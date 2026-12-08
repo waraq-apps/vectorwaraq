@@ -13,14 +13,14 @@
 
 use std::sync::{Arc, RwLock};
 
-use craft::cms::Profile;
-use craft::color_ui::display::{DisplayTransform, check_monitor};
-use craft::color_ui::ui::ProfileWords;
+use waraq::cms::Profile;
+use waraq::color_ui::display::{DisplayTransform, check_monitor};
+use waraq::color_ui::ui::ProfileWords;
 use serde_json::{Value, json};
-use vectorcraft_geom::{Affine, Point, Rect};
+use vectorwaraq_geom::{Affine, Point, Rect};
 
 // `ProfileWords::english` is a `WordSet` method.
-use craft::i18n::WordSet as _;
+use waraq::i18n::WordSet as _;
 
 /// The most bytes of a display profile's ICC file that are read.
 pub const MAX_PROFILE_BYTES: usize = 1 << 20;
@@ -37,9 +37,9 @@ pub struct Reading {
 pub enum Found {
     /// The display's ICC profile, and where it was read from.
     Profile { icc: Vec<u8>, from: String },
-    /// The system converts the window to the display: VectorCraft converts nothing. The reason.
+    /// The system converts the window to the display: VectorWaraq converts nothing. The reason.
     System(String),
-    /// The display has no profile VectorCraft can read: the canvas stays sRGB. The reason.
+    /// The display has no profile VectorWaraq can read: the canvas stays sRGB. The reason.
     NoProfile(String),
 }
 
@@ -261,7 +261,7 @@ fn build(icc: &[u8]) -> Result<DisplayTransform, String> {
     check_profile(icc)?;
     let monitor = Profile::parse(icc).map_err(|e| e.to_string())?;
     // The canvas holds the document's sRGB: a monitor profile of that sRGB converts nothing.
-    let srgb = vectorcraft_color::cms::icc_bytes(vectorcraft_color::cms::SRGB).map_err(|e| e.to_string())?;
+    let srgb = vectorwaraq_color::cms::icc_bytes(vectorwaraq_color::cms::SRGB).map_err(|e| e.to_string())?;
     let source = Profile::parse(&srgb).map_err(|e| e.to_string())?;
     DisplayTransform::new(Arc::new(source), Arc::new(monitor)).map_err(|e| e.to_string())
 }
@@ -568,7 +568,7 @@ pub(crate) mod tests {
 
     /// Display P3's ICC file as a display profile.
     pub(crate) fn p3() -> Vec<u8> {
-        let mut b = vectorcraft_color::cms::icc_bytes(vectorcraft_color::cms::DISPLAY_P3).unwrap().to_vec();
+        let mut b = vectorwaraq_color::cms::icc_bytes(vectorwaraq_color::cms::DISPLAY_P3).unwrap().to_vec();
         b[12..16].copy_from_slice(b"mntr");
         b
     }
@@ -633,7 +633,7 @@ pub(crate) mod tests {
     #[test]
     fn a_profile_that_can_t_be_used_leaves_the_canvas_srgb_and_says_why() {
         let d = DisplayProfile::default();
-        let cmyk = vectorcraft_color::cms::icc_bytes(vectorcraft_color::cms::GENERIC_CMYK).unwrap().to_vec();
+        let cmyk = vectorwaraq_color::cms::icc_bytes(vectorwaraq_color::cms::GENERIC_CMYK).unwrap().to_vec();
         assert!(d.report(reading(Found::Profile { icc: cmyk, from: "printer.icc".into() })));
         let st = d.status(true);
         assert_eq!((st["source"].as_str(), st["applied"].as_bool()), (Some("none"), Some(false)));
@@ -644,7 +644,7 @@ pub(crate) mod tests {
         assert_eq!((st["source"].as_str(), st["applied"].as_bool()), (Some("none"), Some(false)));
         assert!(st["reason"].as_str().is_some_and(|r| r.starts_with("broken.icc: ")), "{st}");
         // An sRGB display profile converts nothing.
-        let mut srgb = vectorcraft_color::cms::icc_bytes(vectorcraft_color::cms::SRGB).unwrap().to_vec();
+        let mut srgb = vectorwaraq_color::cms::icc_bytes(vectorwaraq_color::cms::SRGB).unwrap().to_vec();
         srgb[12..16].copy_from_slice(b"mntr");
         d.report(reading(Found::Profile { icc: srgb, from: "sRGB.icc".into() }));
         assert_eq!((d.status(true)["source"].as_str(), d.status(true)["applied"].as_bool()), (Some("srgbProfile"), Some(false)));

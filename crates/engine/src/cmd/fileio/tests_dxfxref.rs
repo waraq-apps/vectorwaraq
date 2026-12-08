@@ -13,7 +13,7 @@ struct Folder(PathBuf);
 
 impl Folder {
     fn new(name: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("vectorcraft-dxfxref-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("vectorwaraq-dxfxref-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("plans")).unwrap();
         Self(dir)
@@ -111,10 +111,10 @@ fn reference_cycles_compare_file_identities_through_symlinked_folders() {
         assert!(warnings(&r).iter().any(|w| w.contains("naming a drawing that holds them")), "{r}");
         let doc = &s.documents()[s.active_index().unwrap()].doc;
         assert_eq!(symbols(&s), ["Plan"], "the host isn't attached inside its reference");
-        assert!(matches!(&doc.symbols[0].art.kind, vectorcraft_doc::NodeKind::Path { .. }), "the reference keeps only its own line");
+        assert!(matches!(&doc.symbols[0].art.kind, vectorwaraq_doc::NodeKind::Path { .. }), "the reference keeps only its own line");
         let mut paths = 0;
         doc.walk(|n| {
-            if matches!(&n.kind, vectorcraft_doc::NodeKind::Path { .. }) {
+            if matches!(&n.kind, vectorwaraq_doc::NodeKind::Path { .. }) {
                 paths += 1;
             }
         });
@@ -171,12 +171,12 @@ fn xref_paths_must_name_a_reference_and_a_file() {
 #[cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
 #[test]
 fn a_preview_keeps_referenced_dwg_conversions_only_within_its_budget() {
-    vectorcraft_cad::dwg::allow_in_process();
+    vectorwaraq_cad::dwg::allow_in_process();
     let dir = Folder::new("held-budget");
-    dir.write("plan.dwg", &craft_dwg::dxf_to_dwg_as(&plan(), "AC1018").unwrap());
+    dir.write("plan.dwg", &waraq_dwg::dxf_to_dwg_as(&plan(), "AC1018").unwrap());
     let path = dir.write("host.dxf", &host("plan.dwg"));
     let bytes = std::fs::read(&path).unwrap();
-    let o = vectorcraft_cad::ImportOptions::default();
+    let o = vectorwaraq_cad::ImportOptions::default();
     let (all, held) = dxfimport::import_drawing_held_within(&bytes, &o, Some(&path), usize::MAX).unwrap();
     assert_eq!(held.len(), 1, "a conversion within the budget is kept");
     assert_eq!(all.document.symbols.len(), 1);
@@ -188,15 +188,15 @@ fn a_preview_keeps_referenced_dwg_conversions_only_within_its_budget() {
 #[cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
 #[test]
 fn a_dwg_referenced_twice_is_charged_once_against_the_budget() {
-    vectorcraft_cad::dwg::allow_in_process();
+    vectorwaraq_cad::dwg::allow_in_process();
     let dir = Folder::new("held-shared");
     // big.dwg converts to more DXF than small.dwg.
     let big = dxf(
         &[],
         &[(0, "LINE"), (8, "0"), (10, "0"), (20, "0"), (11, "10"), (21, "0"), (0, "LINE"), (8, "0"), (10, "0"), (20, "5"), (11, "10"), (21, "5")],
     );
-    dir.write("big.dwg", &craft_dwg::dxf_to_dwg_as(&big, "AC1018").unwrap());
-    dir.write("small.dwg", &craft_dwg::dxf_to_dwg_as(&plan(), "AC1018").unwrap());
+    dir.write("big.dwg", &waraq_dwg::dxf_to_dwg_as(&big, "AC1018").unwrap());
+    dir.write("small.dwg", &waraq_dwg::dxf_to_dwg_as(&plan(), "AC1018").unwrap());
     let block =
         |name: &'static str, file: &'static str| vec![(0, "BLOCK"), (2, name), (70, "4"), (10, "0"), (20, "0"), (3, name), (1, file), (0, "ENDBLK")];
     let mut blocks = block("A", "small.dwg");
@@ -208,29 +208,29 @@ fn a_dwg_referenced_twice_is_charged_once_against_the_budget() {
     }
     let path = dir.write("host.dxf", &dxf(&blocks, &entities));
     let bytes = std::fs::read(&path).unwrap();
-    let o = vectorcraft_cad::ImportOptions::default();
+    let o = vectorwaraq_cad::ImportOptions::default();
     let (_, held) = dxfimport::import_drawing_held_within(&bytes, &o, Some(&path), usize::MAX).unwrap();
-    let sizes: Vec<usize> = held.iter().map(vectorcraft_cad::dwg::Held::dxf_len).collect();
+    let sizes: Vec<usize> = held.iter().map(vectorwaraq_cad::dwg::Held::dxf_len).collect();
     let (big_len, small_len) = (sizes.iter().copied().max().unwrap(), sizes.iter().copied().min().unwrap());
     assert!(big_len > small_len, "{sizes:?}");
     let (_, held) = dxfimport::import_drawing_held_within(&bytes, &o, Some(&path), big_len + small_len).unwrap();
-    let kept: Vec<usize> = held.iter().map(vectorcraft_cad::dwg::Held::dxf_len).collect();
+    let kept: Vec<usize> = held.iter().map(vectorwaraq_cad::dwg::Held::dxf_len).collect();
     assert!(kept.contains(&big_len) && kept.contains(&small_len), "both drawings fit when the shared one is charged once: {kept:?}");
 }
 
 #[cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
 #[test]
 fn conversions_past_the_budget_are_held_one_at_a_time() {
-    vectorcraft_cad::dwg::allow_in_process();
+    vectorwaraq_cad::dwg::allow_in_process();
     let big = dxf(
         &[],
         &[(0, "LINE"), (8, "0"), (10, "0"), (20, "0"), (11, "10"), (21, "0"), (0, "LINE"), (8, "0"), (10, "0"), (20, "5"), (11, "10"), (21, "5")],
     );
-    let (a_dwg, b_dwg) = (craft_dwg::dxf_to_dwg_as(&big, "AC1018").unwrap(), craft_dwg::dxf_to_dwg_as(&plan(), "AC1018").unwrap());
-    let a = vectorcraft_cad::dwg::hold(&a_dwg).unwrap();
-    let b = vectorcraft_cad::dwg::hold(&b_dwg).unwrap();
+    let (a_dwg, b_dwg) = (waraq_dwg::dxf_to_dwg_as(&big, "AC1018").unwrap(), waraq_dwg::dxf_to_dwg_as(&plan(), "AC1018").unwrap());
+    let a = vectorwaraq_cad::dwg::hold(&a_dwg).unwrap();
+    let b = vectorwaraq_cad::dwg::hold(&b_dwg).unwrap();
     assert!(!a.same(&b));
-    let reading = |held: &dxfimport::HeldConversions, h: &vectorcraft_cad::dwg::Held| held.reading.as_ref().is_some_and(|(_, r)| r.same(h));
+    let reading = |held: &dxfimport::HeldConversions, h: &vectorwaraq_cad::dwg::Held| held.reading.as_ref().is_some_and(|(_, r)| r.same(h));
     let mut held = dxfimport::HeldConversions::default();
     held.add(&a_dwg, a.clone(), 0);
     assert!(reading(&held, &a));
@@ -242,8 +242,8 @@ fn conversions_past_the_budget_are_held_one_at_a_time() {
     assert!(reading(&held, &b));
     assert!(held.kept.is_empty());
     // A drawing already kept needs no conversion, so the one past the budget stays held.
-    let c_dwg = craft_dwg::dxf_to_dwg_as(&dxf(&[], &[(0, "POINT"), (8, "0"), (10, "1"), (20, "1")]), "AC1018").unwrap();
-    let c = vectorcraft_cad::dwg::hold(&c_dwg).unwrap();
+    let c_dwg = waraq_dwg::dxf_to_dwg_as(&dxf(&[], &[(0, "POINT"), (8, "0"), (10, "1"), (20, "1")]), "AC1018").unwrap();
+    let c = vectorwaraq_cad::dwg::hold(&c_dwg).unwrap();
     assert!(!c.same(&b));
     held.add(&c_dwg, c, usize::MAX);
     held.found(&c_dwg);
@@ -292,10 +292,10 @@ fn a_given_path_is_read_even_when_stored_path_policy_refuses_it() {
     assert!(document_path(&given, None).is_err());
     assert!(dxfimport::find_xref(&given, None).is_none());
     // Stored in a drawing, the same path is still refused.
-    assert_eq!(dxfimport::read_xref(&given, None, bytes.len() as u64), vectorcraft_cad::XrefFile::NotFound);
+    assert_eq!(dxfimport::read_xref(&given, None, bytes.len() as u64), vectorwaraq_cad::XrefFile::NotFound);
     let len = bytes.len() as u64;
-    assert_eq!(dxfimport::read_given_xref(&given, len), vectorcraft_cad::XrefFile::Read { path: given.clone(), bytes: bytes.clone() });
-    assert_eq!(dxfimport::read_given_xref(&given, len - 1), vectorcraft_cad::XrefFile::TooLarge { path: given.clone() });
+    assert_eq!(dxfimport::read_given_xref(&given, len), vectorwaraq_cad::XrefFile::Read { path: given.clone(), bytes: bytes.clone() });
+    assert_eq!(dxfimport::read_given_xref(&given, len - 1), vectorwaraq_cad::XrefFile::TooLarge { path: given.clone() });
     let path = dir.write("host.dxf", &host("missing.dxf"));
     let mut s = Session::new();
     let r = s.execute("document.open", &json!({"path": path, "dxf": {"xrefPaths": {"Plan": given}}})).unwrap();
@@ -347,7 +347,7 @@ fn a_drawing_with_only_a_missing_reference_names_it_when_it_cannot_be_placed() {
 fn dxf_info_looks_for_as_many_references_as_an_import_and_lists_the_rest_unchecked() {
     let dir = Folder::new("info-cap");
     dir.write("plan.dxf", &plan());
-    let count = vectorcraft_cad::MAX_XREF_LOOKUPS + 2;
+    let count = vectorwaraq_cad::MAX_XREF_LOOKUPS + 2;
     let names: Vec<String> = (0..count).map(|i| format!("Ref{i:04}")).collect();
     let mut blocks: Vec<(i32, &str)> = vec![];
     for n in &names {
@@ -358,7 +358,7 @@ fn dxf_info_looks_for_as_many_references_as_an_import_and_lists_the_rest_uncheck
     let rows = info["xrefs"].as_array().unwrap();
     assert_eq!(rows.len(), count, "every reference is listed");
     let checked = rows.iter().filter(|r| r["checked"] == json!(true)).count();
-    assert_eq!(checked, vectorcraft_cad::MAX_XREF_LOOKUPS);
+    assert_eq!(checked, vectorwaraq_cad::MAX_XREF_LOOKUPS);
     for r in rows {
         assert_eq!(r["path"], json!("plan.dxf"));
         assert_eq!(r["found"].is_string(), r["checked"] == json!(true), "{r}");

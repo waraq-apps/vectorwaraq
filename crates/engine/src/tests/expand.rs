@@ -2,8 +2,8 @@
 //! effects as images, brushes as art, and the enable rule.
 
 use serde_json::{Value, json};
-use vectorcraft_color::BlendMode;
-use vectorcraft_doc::{Node, NodeKind};
+use vectorwaraq_color::BlendMode;
+use vectorwaraq_doc::{Node, NodeKind};
 
 use crate::tests_menucmds::{place_undecodable_png, warns_undecoded};
 use crate::*;
@@ -31,14 +31,14 @@ fn square(s: &mut Session) -> NodeId {
     id
 }
 
-fn render(s: &Session) -> vectorcraft_render::Rendered {
+fn render(s: &Session) -> vectorwaraq_render::Rendered {
     let doc = s.doc().unwrap().doc.clone();
-    let opts = vectorcraft_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
-    vectorcraft_render::Renderer::new().render(&doc, 200, 200, vectorcraft_geom::Affine::IDENTITY, &opts)
+    let opts = vectorwaraq_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
+    vectorwaraq_render::Renderer::new().render(&doc, 200, 200, vectorwaraq_geom::Affine::IDENTITY, &opts)
 }
 
 /// Pixels (of 200×200) whose colour differs by more than `tol` in any channel.
-fn differing(a: &vectorcraft_render::Rendered, b: &vectorcraft_render::Rendered, tol: u8) -> usize {
+fn differing(a: &vectorwaraq_render::Rendered, b: &vectorwaraq_render::Rendered, tol: u8) -> usize {
     a.pixels
         .as_chunks::<4>()
         .0
@@ -118,7 +118,7 @@ fn a_symbol_instance_fill_with_no_opacity_keeps_swatch_links_when_expanded() {
     assert!(!matches!(n.kind, NodeKind::SymbolInstance { .. }));
     let mut linked = 0;
     n.walk(&mut |part| {
-        if let vectorcraft_color::Paint::Solid { swatch: Some(name), .. } = part.appearance.fill_paint() {
+        if let vectorwaraq_color::Paint::Solid { swatch: Some(name), .. } = part.appearance.fill_paint() {
             assert_eq!(name, "Brand");
             linked += 1;
         }
@@ -204,7 +204,7 @@ fn export_bakes_a_symbol_instance_fill_effect() {
     let (id, row) = instance_with_row(&mut s, "Square", true);
     offset_row(&mut s, id, row, 10.0);
     let doc = s.doc().unwrap().doc.clone();
-    let baked = vectorcraft_render::effects::bake_document(&doc).expect("the instance is baked");
+    let baked = vectorwaraq_render::effects::bake_document(&doc).expect("the instance is baked");
     let n = baked.node(id).expect("the baked art keeps the instance's id").clone();
     assert!(!matches!(n.kind, NodeKind::SymbolInstance { .. }));
     no_effects_left(&n);
@@ -245,9 +245,9 @@ fn a_stroke_effect_reshapes_a_stroke_a_dynamic_instance_adds() {
     run(&mut s, "appearance.addStroke", json!({"ids": [id.0]}));
     let row = node(&s, id).appearance.items.len() - 1;
     run(&mut s, "appearance.setItem", json!({"ids": [id.0], "index": row, "none": true}));
-    let blue = vectorcraft_color::Paint::solid(vectorcraft_color::Color::rgb(0.0, 0.0, 1.0));
+    let blue = vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::rgb(0.0, 0.0, 1.0));
     s.edit("paint", |d, _| {
-        let o = vectorcraft_doc::symbol_overrides::SymbolOverride { path: vec![], stroke: Some(blue), ..Default::default() };
+        let o = vectorwaraq_doc::symbol_overrides::SymbolOverride { path: vec![], stroke: Some(blue), ..Default::default() };
         d.node_mut(id).ok_or(EngineError::NoNode(id))?.extras_mut().symbol_overrides.push(o);
         Ok(())
     })
@@ -256,16 +256,16 @@ fn a_stroke_effect_reshapes_a_stroke_a_dynamic_instance_adds() {
     offset_row(&mut s, id, row, 19.5);
     assert!(near(render(&s).pixel(30, 100), BLUE), "the added stroke moves out with the offset: {:?}", render(&s).pixel(30, 100));
     let doc = s.doc().unwrap().doc.clone();
-    let b = vectorcraft_render::painted_bounds(&doc, doc.node(id).unwrap()).expect("the instance has bounds");
+    let b = vectorwaraq_render::painted_bounds(&doc, doc.node(id).unwrap()).expect("the instance has bounds");
     assert!(b.x0 <= 31.0 && b.x1 >= 169.0, "the bounds take in the offset stroke: {b:?}");
-    let drawn = vectorcraft_render::drawn_bounds(&doc, doc.node(id).unwrap()).expect("the instance is drawn");
+    let drawn = vectorwaraq_render::drawn_bounds(&doc, doc.node(id).unwrap()).expect("the instance is drawn");
     assert!(drawn.x0 <= 31.0 && drawn.x1 >= 169.0, "the drawn bounds take in the offset stroke: {drawn:?}");
-    assert_eq!(hit_at(&s, 30.5, vectorcraft_doc::hit::HitOptions { tol: 1.0, ..Default::default() }), Some(id), "a click on the added stroke");
+    assert_eq!(hit_at(&s, 30.5, vectorwaraq_doc::hit::HitOptions { tol: 1.0, ..Default::default() }), Some(id), "a click on the added stroke");
 }
 
 /// What a click at (`x`, 100) with `opt` hits.
-fn hit_at(s: &Session, x: f64, opt: vectorcraft_doc::hit::HitOptions) -> Option<NodeId> {
-    vectorcraft_doc::hit::hit_test(&s.doc().unwrap().doc, vectorcraft_geom::Point::new(x, 100.0), opt).map(|h| h.leaf)
+fn hit_at(s: &Session, x: f64, opt: vectorwaraq_doc::hit::HitOptions) -> Option<NodeId> {
+    vectorwaraq_doc::hit::hit_test(&s.doc().unwrap().doc, vectorwaraq_geom::Point::new(x, 100.0), opt).map(|h| h.leaf)
 }
 
 /// [`instance_with_row`] of a symbol whose art is an instance of another symbol made of the square.
@@ -319,7 +319,7 @@ fn pathfinder_takes_a_symbol_instance_fill_and_stroke_effects() {
 /// Path Only and outline mode do not.
 #[test]
 fn a_click_where_a_symbol_instance_fill_or_stroke_effect_paints_selects_it() {
-    use vectorcraft_doc::hit::HitOptions;
+    use vectorwaraq_doc::hit::HitOptions;
     let opt = HitOptions { tol: 1.0, ..Default::default() };
     let mut s = session();
     let (id, row) = instance_with_row(&mut s, "Square", true);
@@ -374,11 +374,11 @@ fn a_fill_effect_reshapes_the_fill_of_a_group_in_the_art() {
     offset_row(&mut s, id, row, 20.0);
     assert!(near(render(&s).pixel(35, 100), RED), "the group's fill grows by the offset: {:?}", render(&s).pixel(35, 100));
     let doc = s.doc().unwrap().doc.clone();
-    let b = vectorcraft_render::painted_bounds(&doc, doc.node(id).unwrap()).expect("the instance has bounds");
+    let b = vectorwaraq_render::painted_bounds(&doc, doc.node(id).unwrap()).expect("the instance has bounds");
     assert!(b.x0 <= 31.0 && b.x1 >= 169.0, "the bounds take in the group's grown fill: {b:?}");
-    let drawn = vectorcraft_render::drawn_bounds(&doc, doc.node(id).unwrap()).expect("the instance is drawn");
+    let drawn = vectorwaraq_render::drawn_bounds(&doc, doc.node(id).unwrap()).expect("the instance is drawn");
     assert!(drawn.x0 <= 31.0 && drawn.x1 >= 169.0, "the drawn bounds take in the group's grown fill: {drawn:?}");
-    assert_eq!(hit_at(&s, 35.0, vectorcraft_doc::hit::HitOptions { tol: 1.0, ..Default::default() }), Some(id), "a click on the group's grown fill");
+    assert_eq!(hit_at(&s, 35.0, vectorwaraq_doc::hit::HitOptions { tol: 1.0, ..Default::default() }), Some(id), "a click on the group's grown fill");
 
     let before = render(&s);
     run(&mut s, "effect.expandAppearance", json!({}));
@@ -394,7 +394,7 @@ fn image_with_shaped_fill(s: &mut Session) -> NodeId {
     image::RgbaImage::from_pixel(30, 30, image::Rgba([255, 0, 0, 255]))
         .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
         .unwrap();
-    let r = run(s, "file.place", json!({"name": "red.png", "dataBase64": vectorcraft_format::base64_encode(&png), "at": [100, 100]}));
+    let r = run(s, "file.place", json!({"name": "red.png", "dataBase64": vectorwaraq_format::base64_encode(&png), "at": [100, 100]}));
     let im = NodeId(r["ids"][0].as_u64().unwrap());
     run(s, "select.set", json!({"ids": [im.0]}));
     run(s, "appearance.addFill", json!({}));
@@ -406,8 +406,8 @@ fn image_with_shaped_fill(s: &mut Session) -> NodeId {
 /// The objects a marquee from `x0` to `x1` across y = 100 touches, as the canvas shows them, in
 /// outline with `outline`.
 fn marquee_at(s: &Session, x0: f64, x1: f64, outline: bool) -> Vec<NodeId> {
-    let r = vectorcraft_geom::Rect::new(x0, 90.0, x1, 110.0);
-    vectorcraft_doc::hit::marquee_in_view(&s.doc().unwrap().doc, r, None, true, outline, false)
+    let r = vectorwaraq_geom::Rect::new(x0, 90.0, x1, 110.0);
+    vectorwaraq_doc::hit::marquee_in_view(&s.doc().unwrap().doc, r, None, true, outline, false)
 }
 
 /// A marquee touches a symbol instance where the geometry effects of its fill or stroke paint its
@@ -464,7 +464,7 @@ fn a_click_on_the_grown_fill_of_an_image_in_the_art_selects_the_instance() {
     run(&mut s, "appearance.addFill", json!({"ids": [id.0]}));
     let row = node(&s, id).appearance.items.len() - 1;
     run(&mut s, "appearance.setItem", json!({"ids": [id.0], "index": row, "none": true}));
-    let opt = vectorcraft_doc::hit::HitOptions { tol: 1.0, ..Default::default() };
+    let opt = vectorwaraq_doc::hit::HitOptions { tol: 1.0, ..Default::default() };
     assert_eq!(hit_at(&s, 70.0, opt), None);
     offset_row(&mut s, id, row, 10.0);
     assert!(near(render(&s).pixel(70, 100), BLUE), "the image's fill grows by the offset: {:?}", render(&s).pixel(70, 100));
@@ -491,7 +491,7 @@ fn a_click_on_a_shape_a_pathfinder_effect_in_the_art_subtracts_misses_the_instan
     run(&mut s, "appearance.addFill", json!({"ids": [id.0]}));
     let row = node(&s, id).appearance.items.len() - 1;
     run(&mut s, "appearance.setItem", json!({"ids": [id.0], "index": row, "none": true}));
-    let opt = vectorcraft_doc::hit::HitOptions { tol: 1.0, ..Default::default() };
+    let opt = vectorwaraq_doc::hit::HitOptions { tol: 1.0, ..Default::default() };
     assert_eq!(hit_at(&s, 45.0, opt), None);
     offset_row(&mut s, id, row, 10.0);
     let r = render(&s);
@@ -519,7 +519,7 @@ fn a_click_on_a_shaper_groups_original_shapes_in_the_art_misses_the_instance() {
     run(&mut s, "appearance.addFill", json!({"ids": [id.0]}));
     let row = node(&s, id).appearance.items.len() - 1;
     run(&mut s, "appearance.setItem", json!({"ids": [id.0], "index": row, "none": true}));
-    let opt = vectorcraft_doc::hit::HitOptions { tol: 1.0, ..Default::default() };
+    let opt = vectorwaraq_doc::hit::HitOptions { tol: 1.0, ..Default::default() };
     assert_eq!(hit_at(&s, 57.0, opt), None);
     offset_row(&mut s, id, row, 10.0);
     let r = render(&s);
@@ -555,7 +555,7 @@ fn a_click_on_a_shaper_group_with_a_stroke_below_its_contents_selects_the_instan
     run(&mut s, "appearance.setItem", json!({"ids": [id.0], "index": row, "none": true}));
     offset_row(&mut s, id, row, 10.0);
     let r = render(&s);
-    let opt = vectorcraft_doc::hit::HitOptions { tol: 1.0, ..Default::default() };
+    let opt = vectorwaraq_doc::hit::HitOptions { tol: 1.0, ..Default::default() };
     assert!(near(r.pixel(160, 100), BLUE), "the group's stroke moves out by the offset: {:?}", r.pixel(160, 100));
     assert!(near(r.pixel(125, 100), WHITE), "the original shapes are not drawn: {:?}", r.pixel(125, 100));
     assert_eq!(hit_at(&s, 160.0, opt), Some(id), "a click on the group's moved stroke");
@@ -605,10 +605,10 @@ fn a_nested_symbol_instance_takes_the_outer_fill_effect() {
     assert!(expandable(&s));
     // A view that shows only the grown part, right of the square: the instance is still drawn.
     let doc = s.doc().unwrap().doc.clone();
-    let opts = vectorcraft_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
-    let right = vectorcraft_render::Renderer::new().render(&doc, 200, 200, vectorcraft_geom::Affine::translate((-155.0, 0.0)), &opts);
+    let opts = vectorwaraq_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
+    let right = vectorwaraq_render::Renderer::new().render(&doc, 200, 200, vectorwaraq_geom::Affine::translate((-155.0, 0.0)), &opts);
     assert!(near(right.pixel(20, 100), RED), "the grown art past the square's box is drawn: {:?}", right.pixel(20, 100));
-    let b = vectorcraft_render::painted_bounds(&doc, doc.node(id).unwrap()).expect("the instance has bounds");
+    let b = vectorwaraq_render::painted_bounds(&doc, doc.node(id).unwrap()).expect("the instance has bounds");
     assert!(b.x0 <= 11.0 && b.x1 >= 189.0, "the bounds take in the inner art's offset: {b:?}");
 
     run(&mut s, "effect.expandAppearance", json!({}));
@@ -635,8 +635,8 @@ fn a_fill_effect_on_an_instance_of_a_symbol_that_holds_itself_ends() {
         sym.art = std::sync::Arc::new(Node::group(NodeId(90_000), vec![sym.art.clone(), std::sync::Arc::new(inst)]));
     }
     let doc = s.doc().unwrap().doc.clone();
-    assert!(vectorcraft_render::effects::bake_document(&doc).is_some(), "export bakes the instance");
-    assert!(vectorcraft_render::painted_bounds(&doc, doc.node(id).unwrap()).is_some(), "the instance is measured");
+    assert!(vectorwaraq_render::effects::bake_document(&doc).is_some(), "export bakes the instance");
+    assert!(vectorwaraq_render::painted_bounds(&doc, doc.node(id).unwrap()).is_some(), "the instance is measured");
     render(&s);
     assert!(expandable(&s));
     let e = s.execute("effect.expandAppearance", &json!({})).expect_err("the symbol nests without end");
@@ -652,15 +652,15 @@ fn a_compound_clipping_path_in_the_art_keeps_its_shape() {
     let (id, row) = instance_with_row(&mut s, "Square", true);
     offset_row(&mut s, id, row, 10.0);
     let red = || {
-        let mut ap = vectorcraft_doc::Appearance::default();
-        ap.items.push(vectorcraft_doc::AppearanceItem::Fill(vectorcraft_doc::FillLayer::new(vectorcraft_color::Paint::solid(
-            vectorcraft_color::Color::rgb(1.0, 0.0, 0.0),
+        let mut ap = vectorwaraq_doc::Appearance::default();
+        ap.items.push(vectorwaraq_doc::AppearanceItem::Fill(vectorwaraq_doc::FillLayer::new(vectorwaraq_color::Paint::solid(
+            vectorwaraq_color::Color::rgb(1.0, 0.0, 0.0),
         ))));
         ap
     };
     let square = |id: u64, x: f64| {
-        let rect = vectorcraft_geom::Rect::new(x, 50.0, x + 100.0, 150.0);
-        std::sync::Arc::new(Node::path(NodeId(id), vectorcraft_geom::shapes::rectangle(rect), red()))
+        let rect = vectorwaraq_geom::Rect::new(x, 50.0, x + 100.0, 150.0);
+        std::sync::Arc::new(Node::path(NodeId(id), vectorwaraq_geom::shapes::rectangle(rect), red()))
     };
     let mut clip = Node::new(NodeId(90_001), NodeKind::Compound { children: vec![square(90_002, 40.0)], rule: Default::default() });
     clip.appearance = red().into();
@@ -673,7 +673,7 @@ fn a_compound_clipping_path_in_the_art_keeps_its_shape() {
     };
     let inst = doc.node(id).unwrap();
     let art = doc.symbols.iter().find(|sy| sy.name == "Square").unwrap().art.clone();
-    let out = vectorcraft_render::effects::outline_art(Some(&doc), inst, Some(&art)).expect("the instance's art");
+    let out = vectorwaraq_render::effects::outline_art(Some(&doc), inst, Some(&art)).expect("the instance's art");
     let mut seen = (false, false);
     out.walk(&mut |part| {
         let offset = part.appearance.items.iter().any(|i| i.effects().iter().any(|e| e.id == "path.offsetPath"));
@@ -716,11 +716,11 @@ fn a_symbol_instance_fill_shadow_shadows_its_filled_art() {
     assert!(dark(before.pixel(165, 100)), "the fill's shadow falls right of the square: {:?}", before.pixel(165, 100));
     assert!(near(before.pixel(100, 100), RED), "the art draws over its shadow: {:?}", before.pixel(100, 100));
     let doc = s.doc().unwrap().doc.clone();
-    let b = vectorcraft_render::painted_bounds(&doc, doc.node(id).unwrap()).expect("the instance has bounds");
+    let b = vectorwaraq_render::painted_bounds(&doc, doc.node(id).unwrap()).expect("the instance has bounds");
     assert!(b.x1 >= 169.0, "the bounds take in the shadow: {b:?}");
     // A view that shows only the shadow, right of the square: the instance is still drawn.
-    let opts = vectorcraft_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
-    let right = vectorcraft_render::Renderer::new().render(&doc, 200, 200, vectorcraft_geom::Affine::translate((-155.0, 0.0)), &opts);
+    let opts = vectorwaraq_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
+    let right = vectorwaraq_render::Renderer::new().render(&doc, 200, 200, vectorwaraq_geom::Affine::translate((-155.0, 0.0)), &opts);
     assert!(dark(right.pixel(10, 100)), "the shadow past the square's box is drawn: {:?}", right.pixel(10, 100));
 
     assert!(expandable(&s), "the fill's shadow can be expanded");
@@ -1073,7 +1073,7 @@ fn a_color_adjusted_image_left_by_the_image_limit_adds_no_pixels() {
     image::RgbaImage::from_pixel(30, 30, image::Rgba([255, 0, 0, 255]))
         .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
         .unwrap();
-    let r = run(&mut s, "file.place", json!({"name": "red.png", "dataBase64": vectorcraft_format::base64_encode(&png), "at": [100, 100]}));
+    let r = run(&mut s, "file.place", json!({"name": "red.png", "dataBase64": vectorwaraq_format::base64_encode(&png), "at": [100, 100]}));
     let id = NodeId(r["ids"][0].as_u64().unwrap());
     let images: Vec<String> = s.doc().unwrap().doc.images.keys().cloned().collect();
     let before = adjusted_and_left_by_the_image_limit(&mut s, id);
@@ -1092,10 +1092,10 @@ fn export_draws_a_symbol_instance_fill_shadow() {
     let (id, row) = instance_with_row(&mut s, "Square", true);
     shadow_row(&mut s, id, row);
     let doc = s.doc().unwrap().doc.clone();
-    let baked = vectorcraft_render::effects::bake_document(&doc).expect("the instance is baked");
+    let baked = vectorwaraq_render::effects::bake_document(&doc).expect("the instance is baked");
     let n = baked.node(id).expect("the baked art keeps the instance's id").clone();
     assert!(!matches!(n.kind, NodeKind::SymbolInstance { .. }));
-    let shadowed = |i: &vectorcraft_doc::AppearanceItem| i.effects().iter().any(|e| e.id == "stylize.dropShadow");
+    let shadowed = |i: &vectorwaraq_doc::AppearanceItem| i.effects().iter().any(|e| e.id == "stylize.dropShadow");
     let (mut fills, mut strokes) = (0, 0);
     n.walk(&mut |part| {
         fills += part.appearance.items.iter().filter(|i| i.is_fill() && shadowed(i)).count();
@@ -1328,12 +1328,12 @@ fn an_art_brush_becomes_a_group_of_its_art() {
     let n = node(&s, id);
     assert!(matches!(n.kind, NodeKind::Group { .. }), "{}", n.kind_label());
     let mut brushed = false;
-    n.walk(&mut |c| brushed |= vectorcraft_brush::has_brush(c));
+    n.walk(&mut |c| brushed |= vectorwaraq_brush::has_brush(c));
     assert!(!brushed, "no brush strokes are left");
     let after = render(&s);
     assert!(differing(&before, &after, 24) < 200, "{} pixels differ", differing(&before, &after, 24));
     run(&mut s, "edit.undo", json!({}));
-    assert!(vectorcraft_brush::has_brush(&node(&s, id)));
+    assert!(vectorwaraq_brush::has_brush(&node(&s, id)));
 }
 
 #[test]

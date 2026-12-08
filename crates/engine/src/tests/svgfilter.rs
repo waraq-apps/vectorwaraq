@@ -41,7 +41,7 @@ fn byte_import_keeps_svg_encodings_and_uses_one_undo_step() {
     let latin1: Vec<u8> = format!("<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>{svg}").chars().map(|c| c as u8).collect();
     for bytes in [svg.as_bytes().to_vec(), utf16, latin1] {
         let mut s = session();
-        let out = run(&mut s, "svgFilter.import", json!({"dataBase64": vectorcraft_format::base64_encode(&bytes)}));
+        let out = run(&mut s, "svgFilter.import", json!({"dataBase64": vectorwaraq_format::base64_encode(&bytes)}));
         assert_eq!(out["added"], json!(["café"]));
         assert_eq!(names(&mut s), ["café"]);
         assert_eq!(steps(&s), 1);
@@ -60,8 +60,8 @@ fn byte_import_refuses_invalid_oversized_and_compressed_files_without_an_edit() 
     assert!(err(&mut s, "svgFilter.import", json!({"svg": inline})).contains("larger than 16777216 bytes"));
     assert!(names(&mut s).is_empty());
     assert_eq!(steps(&s), 0);
-    for bytes in [vec![0xff], vec![b' '; (16 << 20) + 1], vectorcraft_svg::compress("<svg/>")] {
-        assert!(s.execute("svgFilter.import", &json!({"dataBase64": vectorcraft_format::base64_encode(&bytes)})).is_err());
+    for bytes in [vec![0xff], vec![b' '; (16 << 20) + 1], vectorwaraq_svg::compress("<svg/>")] {
+        assert!(s.execute("svgFilter.import", &json!({"dataBase64": vectorwaraq_format::base64_encode(&bytes)})).is_err());
         assert!(names(&mut s).is_empty());
         assert_eq!(steps(&s), 0);
     }
@@ -154,7 +154,7 @@ fn import_adds_the_files_filters_it_does_not_have() {
     assert!(err(&mut s, "svgFilter.import", json!({"svg": ["x"]})).contains("`svg` must be a string"));
     assert!(err(&mut s, "svgFilter.delete", json!({"name": 3})).contains("`name` must be a string"));
     let svgz = std::env::temp_dir().join(format!("vc-svgfilters-{}.svgz", std::process::id()));
-    std::fs::write(&svgz, vectorcraft_svg::compress(&format!("<svg xmlns=\"http://www.w3.org/2000/svg\">{BLUR}</svg>"))).unwrap();
+    std::fs::write(&svgz, vectorwaraq_svg::compress(&format!("<svg xmlns=\"http://www.w3.org/2000/svg\">{BLUR}</svg>"))).unwrap();
     let e = err(&mut s, "svgFilter.import", json!({"path": svgz.to_string_lossy()}));
     std::fs::remove_file(&svgz).ok();
     assert!(e.contains("not SVGZ"), "{e}");
@@ -234,7 +234,7 @@ fn deleting_a_filter_in_use_leaves_the_effect_drawing_nothing() {
     run(&mut s, "svgFilter.delete", json!({"name": "Shift"}));
     let fx = s.doc().unwrap().doc.node(a).unwrap().appearance.effects.clone();
     assert_eq!((fx.len(), fx[0].params["name"].as_str()), (1, Some("Shift")), "the effect stays, named");
-    assert!(vectorcraft_render::effects::raster_effects(&fx).is_empty(), "drawn without the filter");
+    assert!(vectorwaraq_render::effects::raster_effects(&fx).is_empty(), "drawn without the filter");
     // Imported again: the effect draws with it.
     run(&mut s, "svgFilter.import", json!({"svg": format!("<svg xmlns=\"http://www.w3.org/2000/svg\">{SHIFT_MORE}</svg>")}));
     assert_eq!(drawn(&s, a), json!(SHIFT_MORE));
@@ -244,7 +244,7 @@ fn deleting_a_filter_in_use_leaves_the_effect_drawing_nothing() {
 fn filter_effects(s: &Session) -> Vec<(String, String)> {
     let mut out = vec![];
     s.doc().unwrap().doc.walk(|n| {
-        for e in n.appearance.effects.iter().filter(|e| e.id == vectorcraft_render::effects::SVG_FILTER) {
+        for e in n.appearance.effects.iter().filter(|e| e.id == vectorwaraq_render::effects::SVG_FILTER) {
             out.push((e.params["name"].as_str().unwrap().to_string(), e.params["xml"].as_str().unwrap().to_string()));
         }
     });
@@ -319,8 +319,8 @@ fn pasted_art_with_a_filter_at_the_size_limit_still_draws_when_renamed() {
         let mut s = session();
         run(&mut s, "svgFilter.define", json!({"xml": held}));
         let (open, close) = (format!(r#"<filter id="{name}"><feOffset dx="9" dy="9" result=""#), r#""/></filter>"#);
-        let big = format!("{open}{}{close}", "a".repeat(vectorcraft_doc::SvgFilter::MAX_XML - open.len() - close.len()));
-        assert!(vectorcraft_render::effects::svg_filter::check(&big).is_ok());
+        let big = format!("{open}{}{close}", "a".repeat(vectorwaraq_doc::SvgFilter::MAX_XML - open.len() - close.len()));
+        assert!(vectorwaraq_render::effects::svg_filter::check(&big).is_ok());
         let svg = format!(
             r#"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><defs>{big}</defs><rect width="30" height="30" filter="url(#{name})"/></svg>"#
         );
@@ -329,7 +329,7 @@ fn pasted_art_with_a_filter_at_the_size_limit_still_draws_when_renamed() {
         let pasted = filter_effects(&s);
         assert_eq!(pasted.len(), 1);
         assert_eq!(pasted[0].0, renamed, "renamed: {}", pasted[0].0);
-        assert_eq!(vectorcraft_render::effects::svg_filter::check(&pasted[0].1), Ok(renamed.to_string()), "the pasted filter draws under its name");
+        assert_eq!(vectorwaraq_render::effects::svg_filter::check(&pasted[0].1), Ok(renamed.to_string()), "the pasted filter draws under its name");
         assert!(pasted[0].1.contains("dx=\"9\""), "its own filter");
         assert_eq!(names(&mut s), [name]);
     }
@@ -385,7 +385,7 @@ fn a_renamed_paste_takes_a_free_capital_letter() {
     }
     run(&mut s, "svgFilter.define", json!({"xml": r#"<filter id="S"><feOffset dx="3" dy="3"/></filter>"#}));
     let (open, close) = (r#"<filter id="S"><feOffset dx="9" dy="9" result=""#, r#""/></filter>"#);
-    let big = format!("{open}{}{close}", "a".repeat(vectorcraft_doc::SvgFilter::MAX_XML - open.len() - close.len()));
+    let big = format!("{open}{}{close}", "a".repeat(vectorwaraq_doc::SvgFilter::MAX_XML - open.len() - close.len()));
     let svg = format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><defs>{big}</defs><rect width="30" height="30" filter="url(#S)"/></svg>"#
     );
@@ -394,7 +394,7 @@ fn a_renamed_paste_takes_a_free_capital_letter() {
     let pasted = filter_effects(&s);
     assert_eq!(pasted.len(), 1);
     assert_eq!(pasted[0].0, "A");
-    assert_eq!(vectorcraft_render::effects::svg_filter::check(&pasted[0].1), Ok("A".to_string()));
+    assert_eq!(vectorwaraq_render::effects::svg_filter::check(&pasted[0].1), Ok("A".to_string()));
     assert!(pasted[0].1.contains("dx=\"9\""), "its own filter");
 }
 
@@ -418,7 +418,7 @@ fn a_renamed_paste_takes_a_free_punctuation_character() {
         run(&mut s, "svgFilter.define", json!({"xml": one_char_filter(n)}));
     }
     let (open, close) = (r#"<filter id="S"><feOffset dx="9" dy="9" result=""#, r#""/></filter>"#);
-    let big = format!("{open}{}{close}", "a".repeat(vectorcraft_doc::SvgFilter::MAX_XML - open.len() - close.len()));
+    let big = format!("{open}{}{close}", "a".repeat(vectorwaraq_doc::SvgFilter::MAX_XML - open.len() - close.len()));
     let svg = format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><defs>{big}</defs><rect width="30" height="30" filter="url(#S)"/></svg>"#
     );
@@ -427,7 +427,7 @@ fn a_renamed_paste_takes_a_free_punctuation_character() {
     let pasted = filter_effects(&s);
     assert_eq!(pasted.len(), 1);
     assert_eq!(pasted[0].0, "!");
-    assert_eq!(vectorcraft_render::effects::svg_filter::check(&pasted[0].1), Ok("!".to_string()));
+    assert_eq!(vectorwaraq_render::effects::svg_filter::check(&pasted[0].1), Ok("!".to_string()));
     assert!(pasted[0].1.contains("dx=\"9\""), "its own filter");
 }
 
@@ -449,7 +449,7 @@ fn a_paste_with_no_free_name_for_its_filter_is_refused() {
         run(&mut s, "svgFilter.delete", json!({"name": name}));
     }
     let (open, close) = (r#"<filter id="S"><feOffset dx="9" dy="9" result=""#, r#""/></filter>"#);
-    let big = format!("{open}{}{close}", "a".repeat(vectorcraft_doc::SvgFilter::MAX_XML - open.len() - close.len()));
+    let big = format!("{open}{}{close}", "a".repeat(vectorwaraq_doc::SvgFilter::MAX_XML - open.len() - close.len()));
     let svg = format!(
         r#"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><defs>{big}</defs><rect width="30" height="30" filter="url(#S)"/></svg>"#
     );
@@ -476,7 +476,7 @@ fn a_renamed_paste_keeps_whitespace_characters_in_its_id() {
         let pasted = filter_effects(&s);
         assert_eq!(pasted.len(), 1);
         assert_ne!(pasted[0].0, names(&mut s)[0], "renamed");
-        assert_eq!(vectorcraft_render::effects::svg_filter::check(&pasted[0].1), Ok(pasted[0].0.clone()), "{c}: its id is its name");
+        assert_eq!(vectorwaraq_render::effects::svg_filter::check(&pasted[0].1), Ok(pasted[0].0.clone()), "{c}: its id is its name");
     }
 }
 
@@ -573,7 +573,7 @@ fn svg_export_leaves_out_a_filter_that_fails_the_check() {
     let a = rect(&mut s, 10.0);
     let bad = r#"<filter id="Bad"><feOffset/><script>alert(1)</script></filter>"#;
     assert!(err(&mut s, "effect.apply", json!({"effect": "svg.filter", "ids": [a.0], "params": {"xml": bad}})).contains("<script>"));
-    let effect = vectorcraft_doc::Effect { id: "svg.filter".into(), params: json!({"name": "Bad", "xml": bad}), visible: true };
+    let effect = vectorwaraq_doc::Effect { id: "svg.filter".into(), params: json!({"name": "Bad", "xml": bad}), visible: true };
     s.edit("Plant", |d, _| {
         d.node_mut(a).unwrap().appearance.effects.push(effect);
         Ok(())
@@ -614,7 +614,7 @@ fn svg_export_writes_an_image_for_a_user_space_import_cannot_store() {
         run(&mut s, "effect.apply", json!({"effect": "svg.filter", "ids": [a.0], "params": {"xml": hue, "scale": scale, "axes": axes}}));
         let out = svg(&mut s);
         assert_eq!((out.contains("<feColorMatrix"), out.contains("<image")), (live, !live), "scale {scale}: {out}");
-        let (back, warnings) = vectorcraft_svg::import_with_report(&out).unwrap();
+        let (back, warnings) = vectorwaraq_svg::import_with_report(&out).unwrap();
         assert!(warnings.is_empty(), "scale {scale}: {warnings:?}");
         let mut kept = 0;
         back.walk(|n| kept += n.appearance.effects.iter().filter(|e| e.id == "svg.filter").count());
@@ -670,7 +670,7 @@ fn filters_survive_a_native_round_trip() {
     run(&mut s, "svgFilter.define", json!({"xml": BLUR}));
     run(&mut s, "svgFilter.apply", json!({"name": "Soft", "ids": [a.0]}));
     let doc = s.doc().unwrap().doc.clone();
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&doc, false)).unwrap();
     assert_eq!(back.svg_filters, doc.svg_filters);
     assert_eq!(back.node(a).unwrap().appearance.effects, doc.node(a).unwrap().appearance.effects);
 }
@@ -691,8 +691,8 @@ fn rect_at(s: &mut Session, at: f64, size: f64) -> NodeId {
     NodeId(run(s, "shape.rectangle", json!({"x": at, "y": at, "width": size, "height": size}))["id"].as_u64().unwrap())
 }
 
-fn render(s: &Session) -> vectorcraft_render::Rendered {
-    vectorcraft_render::Renderer::new().render_region(&s.doc().unwrap().doc, vectorcraft_geom::Rect::new(0.0, 0.0, 200.0, 200.0), 1.0, true)
+fn render(s: &Session) -> vectorwaraq_render::Rendered {
+    vectorwaraq_render::Renderer::new().render_region(&s.doc().unwrap().doc, vectorwaraq_geom::Rect::new(0.0, 0.0, 200.0, 200.0), 1.0, true)
 }
 
 #[test]
@@ -707,8 +707,8 @@ fn the_canvas_and_pdf_draw_the_filter() {
     // PDF writes the effected square as an image that reads back as the canvas shows it.
     let doc = s.doc().unwrap().doc.clone();
     let out = crate::cmd::rasterfx::export_pdf_with_report(&doc, &Default::default()).unwrap();
-    let back = vectorcraft_pdf::import(&out.bytes).unwrap();
-    let again = vectorcraft_render::Renderer::new().render_region(&back, vectorcraft_geom::Rect::new(0.0, 0.0, 200.0, 200.0), 1.0, true);
+    let back = vectorwaraq_pdf::import(&out.bytes).unwrap();
+    let again = vectorwaraq_render::Renderer::new().render_region(&back, vectorwaraq_geom::Rect::new(0.0, 0.0, 200.0, 200.0), 1.0, true);
     let px = again.pixel(100, 100);
     assert!(px[0] > 240 && px[1] < 15 && px[2] < 15, "{px:?}");
 }
@@ -735,7 +735,7 @@ fn svg_export_writes_the_filter_when_it_is_the_last_effect() {
     assert!(out.contains("<g filter=\"url(#"), "{out}");
     assert!(!out.contains("<image"), "the object stays vector art: {out}");
     // SVG import reads it back as the same filter.
-    let (back, warnings) = vectorcraft_svg::import_with_report(&out).unwrap();
+    let (back, warnings) = vectorwaraq_svg::import_with_report(&out).unwrap();
     assert!(warnings.is_empty(), "{warnings:?}");
     let mut kept = vec![];
     back.walk(|n| kept.extend(n.appearance.effects.iter().filter(|e| e.id == "svg.filter").cloned()));
@@ -743,7 +743,7 @@ fn svg_export_writes_the_filter_when_it_is_the_last_effect() {
     assert!(kept[0].params["xml"].as_str().unwrap().ends_with("<feOffset dx=\"3\" dy=\"3\"/></filter>"), "{kept:?}");
     // SVG Tiny 1.2 has no filters: the object is written as an image.
     let tiny = run(&mut s, "document.export", json!({"format": "svg", "profile": "tiny12"}));
-    let tiny = String::from_utf8(vectorcraft_format::base64_decode(tiny["dataBase64"].as_str().unwrap()).unwrap()).unwrap();
+    let tiny = String::from_utf8(vectorwaraq_format::base64_decode(tiny["dataBase64"].as_str().unwrap()).unwrap()).unwrap();
     assert!(tiny.contains("<image") && !tiny.contains("<filter"), "{tiny}");
     // An artboard away from the origin: the object keeps the document's coordinates, which the
     // filter's user space measures, in a group that moves it.
@@ -757,7 +757,7 @@ fn svg_export_writes_the_filter_when_it_is_the_last_effect() {
     assert!(moved[at..].contains("10"), "the object in document coordinates: {moved}");
     assert!(!moved[at..].contains(" 5 5 ") && moved.contains("x=\"0\" y=\"0\" width=\"60\""), "the filter as written: {moved}");
     // Opened again, the filter's user space starts where the group places it.
-    let (back, warnings) = vectorcraft_svg::import_with_report(&moved).unwrap();
+    let (back, warnings) = vectorwaraq_svg::import_with_report(&moved).unwrap();
     assert!(warnings.is_empty(), "{warnings:?}");
     let mut kept = vec![];
     back.walk(|n| kept.extend(n.appearance.effects.iter().filter(|e| e.id == "svg.filter").cloned()));
@@ -778,14 +778,14 @@ fn svg_export_draws_a_filter_too_long_to_read_back_as_an_image() {
     let (mut s, id) = blue_square();
     let (open, close) =
         (r##"<filter id="r"><feFlood flood-color="#ff0000" result=""##, r#""/><feComposite in2="SourceGraphic" operator="in"/></filter>"#);
-    let xml = format!("{open}{}{close}", "a".repeat(vectorcraft_doc::SvgFilter::MAX_XML - open.len() - close.len()));
+    let xml = format!("{open}{}{close}", "a".repeat(vectorwaraq_doc::SvgFilter::MAX_XML - open.len() - close.len()));
     run(&mut s, "effect.apply", json!({"effect": "svg.filter", "ids": [id.0], "params": {"xml": xml}}));
     assert_eq!(&render(&s).pixel(100, 100)[..3], &[255, 0, 0]);
     let out = svg(&mut s);
     assert!(out.contains("<image") && !out.contains("<filter"), "{} bytes", out.len());
-    let (back, warnings) = vectorcraft_svg::import_with_report(&out).unwrap();
+    let (back, warnings) = vectorwaraq_svg::import_with_report(&out).unwrap();
     assert!(warnings.is_empty(), "{warnings:?}");
-    let again = vectorcraft_render::Renderer::new().render_region(&back, vectorcraft_geom::Rect::new(0.0, 0.0, 200.0, 200.0), 1.0, true);
+    let again = vectorwaraq_render::Renderer::new().render_region(&back, vectorwaraq_geom::Rect::new(0.0, 0.0, 200.0, 200.0), 1.0, true);
     let px = again.pixel(100, 100);
     assert!(px[0] > 240 && px[1] < 15 && px[2] < 15, "{px:?}");
 }
@@ -814,7 +814,7 @@ fn defaults(s: &mut Session) -> Vec<(String, bool)> {
 /// the document's copy in one undo step.
 #[test]
 fn a_default_filter_is_listed_and_copied_into_the_document_when_applied() {
-    use vectorcraft_render::effects::svg_filter::defaults::DEFAULT_FILTERS;
+    use vectorwaraq_render::effects::svg_filter::defaults::DEFAULT_FILTERS;
     let mut s = session();
     let listed = defaults(&mut s);
     assert_eq!(listed.len(), DEFAULT_FILTERS.len());
@@ -872,7 +872,7 @@ fn a_default_applied_with_a_full_history_is_still_one_step() {
 /// the document's filter then stands in the default's place, and deleting it lists the default again.
 #[test]
 fn an_edited_default_is_saved_in_the_document_and_delete_restores_the_default() {
-    use vectorcraft_render::effects::svg_filter::defaults::default_filter;
+    use vectorwaraq_render::effects::svg_filter::defaults::default_filter;
     let mut s = session();
     let glow = default_filter("Glow").unwrap();
     // Saved with its own code: nothing to keep, and no undo step.
@@ -971,11 +971,11 @@ fn an_applied_default_survives_svg_export_and_a_native_round_trip() {
     run(&mut s, "svgFilter.apply", json!({"name": "Grayscale", "ids": [a.0]}));
     let out = svg(&mut s);
     assert!(out.contains("<feColorMatrix") && out.contains("saturate"), "{out}");
-    let (back, warnings) = vectorcraft_svg::import_with_report(&out).unwrap();
+    let (back, warnings) = vectorwaraq_svg::import_with_report(&out).unwrap();
     assert!(warnings.is_empty(), "{warnings:?}");
     assert!(back.any_node(|n| n.appearance.effects.iter().any(|e| e.id == "svg.filter")), "SVG import reads the filter back");
     let doc = s.doc().unwrap().doc.clone();
-    let again = vectorcraft_format::load(&vectorcraft_format::save(&doc, false)).unwrap();
+    let again = vectorwaraq_format::load(&vectorwaraq_format::save(&doc, false)).unwrap();
     assert_eq!(again.svg_filters, doc.svg_filters);
     assert_eq!(again.svg_filters[0].name, "Grayscale");
 }

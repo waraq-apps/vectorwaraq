@@ -1,6 +1,6 @@
 //! Generated art objects: art a generator plug-in draws from its parameters alone
-//! ([`vectorcraft_plugins::generate`]), kept in a group with the parameters it was drawn with
-//! ([`vectorcraft_doc::generated`]).
+//! ([`vectorwaraq_plugins::generate`]), kept in a group with the parameters it was drawn with
+//! ([`vectorwaraq_doc::generated`]).
 //!
 //! `plugin.generate` runs a generator and adds its art as a new generated art object, one undo
 //! step. `plugin.editGenerated` runs the object's generator again with changed parameters and
@@ -16,11 +16,11 @@
 use std::sync::Arc;
 
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::generated::{GeneratedArt, MAX_ART_BYTES, State, art_bytes};
-use vectorcraft_doc::{Document, Node, NodeId};
-use vectorcraft_plugins::objects::{self, OutObject};
-use vectorcraft_plugins::permissions::{self, display_text};
-use vectorcraft_plugins::{Plugin, generate, registry};
+use vectorwaraq_doc::generated::{GeneratedArt, MAX_ART_BYTES, State, art_bytes};
+use vectorwaraq_doc::{Document, Node, NodeId};
+use vectorwaraq_plugins::objects::{self, OutObject};
+use vectorwaraq_plugins::permissions::{self, display_text};
+use vectorwaraq_plugins::{Plugin, generate, registry};
 
 use super::{CommandSpec, EngineError, Result, Session, bad, cmd, has_doc, str_param};
 
@@ -32,23 +32,23 @@ const INFO: &str = "plugin.generatedInfo";
 pub const EDIT_LABEL: &str = "Edit Generated Art";
 
 /// What a plug-in error looks like to the user. A run the caller cancelled changed nothing.
-fn err(e: vectorcraft_plugins::Error) -> EngineError {
+fn err(e: vectorwaraq_plugins::Error) -> EngineError {
     match e {
-        vectorcraft_plugins::Error::Cancelled => EngineError::Cancelled,
+        vectorwaraq_plugins::Error::Cancelled => EngineError::Cancelled,
         e => EngineError::Other(e.to_string()),
     }
 }
 
 /// The error of a plug-in's bad parameters for command `c`, others as [`err`] gives them.
-fn params_err(c: &str) -> impl Fn(vectorcraft_plugins::Error) -> EngineError + '_ {
+fn params_err(c: &str) -> impl Fn(vectorwaraq_plugins::Error) -> EngineError + '_ {
     move |e| match e {
-        vectorcraft_plugins::Error::Params(why) => bad(c, why),
+        vectorwaraq_plugins::Error::Params(why) => bad(c, why),
         e => err(e),
     }
 }
 
 /// The limits a generator runs under: its own, with the Plug-in Instruction Budget in force.
-fn limits(s: &Session, plugin: &Plugin) -> vectorcraft_plugins::Limits {
+fn limits(s: &Session, plugin: &Plugin) -> vectorwaraq_plugins::Limits {
     match s.prefs.plugin_instruction_budget {
         crate::PluginBudget::Normal => plugin.limits().clone(),
         crate::PluginBudget::Large => plugin.large_limits(),
@@ -88,7 +88,7 @@ pub fn open_notes(doc: &Document) -> Vec<String> {
         let note = match g.state {
             State::Damaged => DAMAGED.to_string(),
             state => match generate::named(&g.plugin) {
-                Err(vectorcraft_plugins::Error::NotFound(_)) => not_installed(g),
+                Err(vectorwaraq_plugins::Error::NotFound(_)) => not_installed(g),
                 Err(e) => e.to_string(),
                 Ok(_) if state == State::Changed => changed(g),
                 Ok(_) => return,
@@ -99,18 +99,18 @@ pub fn open_notes(doc: &Document) -> Vec<String> {
         }
     };
     for layer in &doc.layers {
-        vectorcraft_doc::swatches::walk_with_masks(layer, &mut visit);
+        vectorwaraq_doc::swatches::walk_with_masks(layer, &mut visit);
     }
     for symbol in &doc.symbols {
-        vectorcraft_doc::swatches::walk_with_masks(&symbol.art, &mut visit);
+        vectorwaraq_doc::swatches::walk_with_masks(&symbol.art, &mut visit);
     }
     for pattern in &doc.patterns {
         for art in &pattern.art {
-            vectorcraft_doc::swatches::walk_with_masks(art, &mut visit);
+            vectorwaraq_doc::swatches::walk_with_masks(art, &mut visit);
         }
     }
     for design in &doc.graph_designs {
-        vectorcraft_doc::swatches::walk_with_masks(&design.art, &mut visit);
+        vectorwaraq_doc::swatches::walk_with_masks(&design.art, &mut visit);
     }
     notes
 }
@@ -122,16 +122,16 @@ fn draw(d: &mut Document, gid: NodeId, out: Vec<OutObject>, settings: &Generated
     if let Some(ch) = d.node_mut(gid).and_then(Node::children_mut) {
         ch.clear();
     }
-    let admit = |fx: &[vectorcraft_doc::Effect], n: &Node| super::plugin::admit_effects_for(GENERATE, fx, n);
+    let admit = |fx: &[vectorwaraq_doc::Effect], n: &Node| super::plugin::admit_effects_for(GENERATE, fx, n);
     let ids = objects::apply_output(d, &[], out, Some(gid), &admit).map_err(err)?;
     let g = d.node_mut(gid).ok_or(EngineError::NoNode(gid))?;
     if let Some(ch) = g.children_mut() {
         for c in ch.iter_mut() {
-            settings.place(Arc::make_mut(c), vectorcraft_render::effects::scale_effect);
+            settings.place(Arc::make_mut(c), vectorwaraq_render::effects::scale_effect);
         }
     }
     if art_bytes(g.children().map_or(&[][..], Vec::as_slice)) > MAX_ART_BYTES {
-        return Err(err(vectorcraft_plugins::Error::Output(format!(
+        return Err(err(vectorwaraq_plugins::Error::Output(format!(
             "the generator's art is larger than the {MAX_ART_BYTES} bytes a generated art object keeps"
         ))));
     }
@@ -218,7 +218,7 @@ fn edit_generated(s: &mut Session, p: &Value) -> Result<Value> {
         return Ok(json!({"id": id.0, "plugin": g.plugin, "changed": false}));
     }
     let out = generate::run(&plugin, &params, &limits(s, &plugin)).map_err(err)?;
-    let settings = GeneratedArt { params, state: State::Intact, name: m.name.chars().take(vectorcraft_doc::generated::MAX_NAME).collect(), ..g };
+    let settings = GeneratedArt { params, state: State::Intact, name: m.name.chars().take(vectorwaraq_doc::generated::MAX_NAME).collect(), ..g };
     s.edit(EDIT_LABEL, |d, _| {
         draw(d, id, out, &settings)?;
         let n = d.node_mut(id).ok_or(EngineError::NoNode(id))?;

@@ -4,10 +4,10 @@
 use std::sync::Arc;
 
 use serde_json::json;
-use vectorcraft_color::{BlendMode, Color, Freeform, FreeformPoint, Gradient, GradientKind, GradientPaint, GradientStop, Paint, Swatch};
-use vectorcraft_doc::{Appearance, Artboard, Document, LayerColor, Node, NodeKind};
-use vectorcraft_geom::{Rect, shapes};
-use vectorcraft_testkit::raster::render_region;
+use vectorwaraq_color::{BlendMode, Color, Freeform, FreeformPoint, Gradient, GradientKind, GradientPaint, GradientStop, Paint, Swatch};
+use vectorwaraq_doc::{Appearance, Artboard, Document, LayerColor, Node, NodeKind};
+use vectorwaraq_geom::{Rect, shapes};
+use vectorwaraq_testkit::raster::render_region;
 
 use crate::*;
 
@@ -335,10 +335,10 @@ fn every_copy_on_a_sheet_draws_the_same_symbol_instances() {
         })
         .collect();
     let art = Node::group(d.alloc_id(), squares);
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Squares".into(), art: Arc::new(art) });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Squares".into(), art: Arc::new(art) });
     let layer = d.default_layer().unwrap();
     for y in [10.0, 50.0] {
-        let instance = NodeKind::SymbolInstance { symbol: "Squares".into(), xf: vectorcraft_geom::Affine::translate((10.0, y)) };
+        let instance = NodeKind::SymbolInstance { symbol: "Squares".into(), xf: vectorwaraq_geom::Affine::translate((10.0, y)) };
         let id = d.alloc_id();
         d.insert(Some(layer), 0, Node::new(id, instance)).unwrap();
     }
@@ -348,16 +348,16 @@ fn every_copy_on_a_sheet_draws_the_same_symbol_instances() {
     // Room for 10 symbol objects: the first copy could write both instances (8) and leave the
     // second copy none.
     ex.symbol_limit = 10;
-    let copies = [vectorcraft_geom::Vec2::ZERO, vectorcraft_geom::Vec2::new(200.0, 0.0)];
+    let copies = [vectorwaraq_geom::Vec2::ZERO, vectorwaraq_geom::Vec2::new(200.0, 0.0)];
     let page = Rect::new(0.0, 0.0, 300.0, 100.0);
     let sheet = crate::export::Sheet {
         size: (300.0, 100.0),
         unit: 1.0,
         trim: page,
         bleed: page,
-        view: vectorcraft_geom::Affine::IDENTITY,
+        view: vectorwaraq_geom::Affine::IDENTITY,
         window: None,
-        place: vectorcraft_geom::Affine::IDENTITY,
+        place: vectorwaraq_geom::Affine::IDENTITY,
         copies: &copies,
         area: Rect::new(0.0, 0.0, 100.0, 100.0),
         clip: false,
@@ -435,9 +435,9 @@ fn a_symbol_instance_prints_by_its_art() {
     let mut d = doc(100.0, 100.0, &[]);
     let red = Appearance::basic(rgb(1.0, 0.0, 0.0), Paint::None, 0.0);
     let art = Node::path(d.alloc_id(), shapes::rectangle(Rect::new(100.0, 100.0, 140.0, 140.0)), red);
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Far".into(), art: Arc::new(art) });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Far".into(), art: Arc::new(art) });
     let (layer, id) = (d.default_layer().unwrap(), d.alloc_id());
-    let xf = vectorcraft_geom::Affine::translate((-50.0, -50.0));
+    let xf = vectorwaraq_geom::Affine::translate((-50.0, -50.0));
     d.insert(Some(layer), 0, Node::new(id, NodeKind::SymbolInstance { symbol: "Far".into(), xf })).unwrap();
     // Skip Blank Artboards keeps the artboard.
     assert_eq!(preview(&d, &settings(json!({"skipBlank": true}))).unwrap().sheets.len(), 1);
@@ -454,18 +454,18 @@ fn a_symbol_instances_brush_art_keeps_its_artboard_printed() {
     // round nib. Drawn from (-5, 0), the line lies left of the artboard, and the nib paints 10 pt
     // either side of it, onto the artboard.
     let mut d = doc(100.0, 100.0, &[]);
-    let mut lib = vectorcraft_brush::library(&d);
-    let Some(vectorcraft_brush::BrushKind::Calligraphic(c)) = lib.iter_mut().find(|b| b.name == "3 pt. Round").map(|b| &mut b.kind) else {
+    let mut lib = vectorwaraq_brush::library(&d);
+    let Some(vectorwaraq_brush::BrushKind::Calligraphic(c)) = lib.iter_mut().find(|b| b.name == "3 pt. Round").map(|b| &mut b.kind) else {
         panic!("the 3 pt. Round brush")
     };
     c.size = 20.0;
-    vectorcraft_brush::store(&mut d, &lib);
+    vectorwaraq_brush::store(&mut d, &lib);
     let mut stroke = Appearance::basic(Paint::None, rgb(1.0, 0.0, 0.0), 1.0);
     stroke.stroke_mut().unwrap().brush = Some("3 pt. Round".into());
     let art = Node::path(d.alloc_id(), shapes::line((0.0, 40.0).into(), (0.0, 60.0).into()), stroke);
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Nib".into(), art: Arc::new(art) });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Nib".into(), art: Arc::new(art) });
     let (layer, id) = (d.default_layer().unwrap(), d.alloc_id());
-    let xf = vectorcraft_geom::Affine::translate((-5.0, 0.0));
+    let xf = vectorwaraq_geom::Affine::translate((-5.0, 0.0));
     d.insert(Some(layer), 0, Node::new(id, NodeKind::SymbolInstance { symbol: "Nib".into(), xf })).unwrap();
     // Skip Blank Artboards keeps the artboard, and its page holds the nib's art.
     let p = pages(&job(&d, json!({"skipBlank": true})).bytes);
@@ -481,22 +481,22 @@ fn a_brushed_paths_brush_art_keeps_its_artboard_printed_and_framed() {
     let line = || {
         let mut stroke = Appearance::basic(Paint::None, rgb(1.0, 0.0, 0.0), 1.0);
         stroke.stroke_mut().unwrap().brush = Some("3 pt. Round".into());
-        Node::path(vectorcraft_doc::NodeId(0), shapes::line((-5.0, 40.0).into(), (-5.0, 60.0).into()), stroke)
+        Node::path(vectorwaraq_doc::NodeId(0), shapes::line((-5.0, 40.0).into(), (-5.0, 60.0).into()), stroke)
     };
     for what in ["path", "group", "symbol instance"] {
         let mut d = doc(100.0, 100.0, &[]);
-        let mut lib = vectorcraft_brush::library(&d);
-        let Some(vectorcraft_brush::BrushKind::Calligraphic(c)) = lib.iter_mut().find(|b| b.name == "3 pt. Round").map(|b| &mut b.kind) else {
+        let mut lib = vectorwaraq_brush::library(&d);
+        let Some(vectorwaraq_brush::BrushKind::Calligraphic(c)) = lib.iter_mut().find(|b| b.name == "3 pt. Round").map(|b| &mut b.kind) else {
             panic!("the 3 pt. Round brush")
         };
         c.size = 20.0;
-        vectorcraft_brush::store(&mut d, &lib);
+        vectorwaraq_brush::store(&mut d, &lib);
         let mut n = match what {
             "path" => line(),
-            "group" => Node::group(vectorcraft_doc::NodeId(0), vec![Arc::new(line())]),
+            "group" => Node::group(vectorwaraq_doc::NodeId(0), vec![Arc::new(line())]),
             _ => {
-                d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Nib".into(), art: Arc::new(line()) });
-                Node::new(vectorcraft_doc::NodeId(0), NodeKind::SymbolInstance { symbol: "Nib".into(), xf: vectorcraft_geom::Affine::IDENTITY })
+                d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Nib".into(), art: Arc::new(line()) });
+                Node::new(vectorwaraq_doc::NodeId(0), NodeKind::SymbolInstance { symbol: "Nib".into(), xf: vectorwaraq_geom::Affine::IDENTITY })
             }
         };
         n.id = d.alloc_id();
@@ -514,7 +514,7 @@ fn a_brushed_paths_brush_art_keeps_its_artboard_printed_and_framed() {
     // A compound path is painted with its own appearance: the brushed stroke left on its path
     // paints nothing, and the artboard stays blank.
     let mut d = doc(100.0, 100.0, &[]);
-    let kind = NodeKind::Compound { children: vec![Arc::new(line())], rule: vectorcraft_geom::FillRule::NonZero };
+    let kind = NodeKind::Compound { children: vec![Arc::new(line())], rule: vectorwaraq_geom::FillRule::NonZero };
     let mut compound = Node::new(d.alloc_id(), kind);
     compound.appearance = Appearance::basic(Paint::None, rgb(1.0, 0.0, 0.0), 1.0).into();
     let layer = d.default_layer().unwrap();
@@ -534,7 +534,7 @@ fn symbol_art_effects_print_where_they_draw() {
     // A red square and the symbol's blue square, each moved 100 pt right by a Transform effect,
     // print at the same distance from the page's left edge.
     let moved = |mut n: Node| {
-        n.appearance.effects.push(vectorcraft_doc::Effect { id: "distort.transform".into(), params: json!({"moveH": 100.0}), visible: true });
+        n.appearance.effects.push(vectorwaraq_doc::Effect { id: "distort.transform".into(), params: json!({"moveH": 100.0}), visible: true });
         n
     };
     let mut d = doc(200.0, 100.0, &[]);
@@ -542,9 +542,9 @@ fn symbol_art_effects_print_where_they_draw() {
     let red = Node::path(id, shapes::rectangle(Rect::new(10.0, 10.0, 20.0, 20.0)), Appearance::basic(rgb(1.0, 0.0, 0.0), Paint::None, 0.0));
     d.insert(Some(layer), 0, moved(red)).unwrap();
     let art = Node::path(d.alloc_id(), shapes::rectangle(Rect::new(10.0, 40.0, 20.0, 50.0)), Appearance::basic(rgb(0.0, 0.0, 1.0), Paint::None, 0.0));
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Moved".into(), art: Arc::new(moved(art)) });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Moved".into(), art: Arc::new(moved(art)) });
     let id = d.alloc_id();
-    d.insert(Some(layer), 0, Node::new(id, NodeKind::SymbolInstance { symbol: "Moved".into(), xf: vectorcraft_geom::Affine::IDENTITY })).unwrap();
+    d.insert(Some(layer), 0, Node::new(id, NodeKind::SymbolInstance { symbol: "Moved".into(), xf: vectorwaraq_geom::Affine::IDENTITY })).unwrap();
     let p = pages(&job(&d, json!({})).bytes);
     assert_eq!(p.len(), 1);
     let left = |c: [u8; 3]| p[0].1.iter().find(|(_, paint)| rgb8(paint) == c).map(|(r, _)| r.x0);
@@ -591,7 +591,7 @@ fn print_layers_and_template_layers() {
 #[test]
 fn cmyk_and_a_spot_separate_into_five_plates() {
     let mut d = doc(200.0, 100.0, &[]);
-    d.color_mode = vectorcraft_doc::ColorMode::Cmyk;
+    d.color_mode = vectorwaraq_doc::ColorMode::Cmyk;
     d.swatches.push(Swatch { name: "Gold".into(), paint: Paint::solid(Color::cmyk(0.0, 0.2, 0.8, 0.1)), global: true, spot: true });
     let layer = d.default_layer().unwrap();
     let cyan = Paint::solid(Color::cmyk(1.0, 0.0, 0.0, 0.0));
@@ -641,7 +641,7 @@ fn cmyk_and_a_spot_separate_into_five_plates() {
 /// at 50%, Pine at 100% and Registration.
 fn gold_and_pine() -> Document {
     let mut d = doc(200.0, 100.0, &[]);
-    d.color_mode = vectorcraft_doc::ColorMode::Cmyk;
+    d.color_mode = vectorwaraq_doc::ColorMode::Cmyk;
     d.swatches.push(Swatch { name: "Gold".into(), paint: Paint::solid(Color::cmyk(0.0, 0.2, 0.8, 0.1)), global: true, spot: true });
     d.swatches.push(Swatch { name: "Pine".into(), paint: Paint::solid(Color::cmyk(0.8, 0.0, 0.3, 0.0)), global: true, spot: true });
     let layer = d.default_layer().unwrap();
@@ -649,7 +649,7 @@ fn gold_and_pine() -> Document {
     let squares = [
         (0.0, linked(Color::cmyk(0.0, 0.1, 0.4, 0.05), "Gold", 0.5)),
         (60.0, linked(Color::cmyk(0.8, 0.0, 0.3, 0.0), "Pine", 1.0)),
-        (120.0, linked(Color::cmyk(1.0, 1.0, 1.0, 1.0), vectorcraft_color::swatch::REGISTRATION, 1.0)),
+        (120.0, linked(Color::cmyk(1.0, 1.0, 1.0, 1.0), vectorwaraq_color::swatch::REGISTRATION, 1.0)),
     ];
     for (x, p) in squares {
         let id = d.alloc_id();
@@ -726,7 +726,7 @@ fn an_ink_option_without_convert_to_process_keeps_its_spot_plate() {
 /// `art` over the cyan.
 fn over_cyan(art: Vec<Node>) -> Document {
     let mut d = doc(200.0, 100.0, &[(Rect::new(0.0, 0.0, 200.0, 100.0), Paint::solid(Color::cmyk(1.0, 0.0, 0.0, 0.0)))]);
-    d.color_mode = vectorcraft_doc::ColorMode::Cmyk;
+    d.color_mode = vectorwaraq_doc::ColorMode::Cmyk;
     d.swatches.push(Swatch { name: "Ink".into(), paint: Paint::solid(Color::cmyk(0.0, 0.0, 0.0, 1.0)), global: true, spot: true });
     let layer = d.default_layer().unwrap();
     for mut n in art {
@@ -743,7 +743,7 @@ fn overprint_black_keeps_the_inks_under_solid_black_on_separations() {
     let stops = vec![GradientStop::new(0.0, Color::cmyk(0.0, 0.0, 0.0, 1.0)), GradientStop::new(1.0, Color::cmyk(0.0, 0.0, 0.0, 0.0))];
     let fade = Paint::Gradient(Box::new(GradientPaint::new(Gradient::new(GradientKind::Linear, stops))));
     let square = |x: f64, fill: Paint, stroke: Paint| {
-        Node::path(vectorcraft_doc::NodeId(0), shapes::rectangle(Rect::new(x, 15.0, x + 20.0, 35.0)), Appearance::basic(fill, stroke, 4.0))
+        Node::path(vectorwaraq_doc::NodeId(0), shapes::rectangle(Rect::new(x, 15.0, x + 20.0, 35.0)), Appearance::basic(fill, stroke, 4.0))
     };
     // (left edge, fill, whether the cyan below prints under it with the option on).
     let cases = [
@@ -758,12 +758,12 @@ fn overprint_black_keeps_the_inks_under_solid_black_on_separations() {
     // A black stroke with no fill: its left side runs down x = 184.
     art.push(square(184.0, Paint::None, k(1.0)));
     let d = over_cyan(art);
-    let plates = |v: serde_json::Value| -> Vec<vectorcraft_testkit::raster::Image> {
+    let plates = |v: serde_json::Value| -> Vec<vectorwaraq_testkit::raster::Image> {
         let opts = PrintOptions { settings: settings(v), ..Default::default() };
         plan(&d, &opts).unwrap().plates.iter().map(|p| render_region(p, Rect::new(0.0, 0.0, 200.0, 100.0), 1.0)).collect()
     };
     // Full ink at x on the plate (a rich black's 60% cyan is not).
-    let inked = |img: &vectorcraft_testkit::raster::Image, x: f64| img.over_white(x as u32, 25)[0] < 40;
+    let inked = |img: &vectorwaraq_testkit::raster::Image, x: f64| img.over_white(x as u32, 25)[0] < 40;
     let off = plates(json!({"output": {"mode": "separations"}}));
     let on = plates(json!({"output": {"mode": "separations", "overprintBlack": true}}));
     for (x, _, overprints) in &cases {
@@ -812,7 +812,7 @@ fn overprint_black_keeps_the_cyan_under_near_and_freeform_blacks_on_postscript_p
         f.points[1].color = Color::cmyk(1.0, 0.0, 0.0, 0.0);
     }
     let square = |x: f64, fill: Paint| {
-        Node::path(vectorcraft_doc::NodeId(0), shapes::rectangle(Rect::new(x, 15.0, x + 20.0, 35.0)), Appearance::basic(fill, Paint::None, 0.0))
+        Node::path(vectorwaraq_doc::NodeId(0), shapes::rectangle(Rect::new(x, 15.0, x + 20.0, 35.0)), Appearance::basic(fill, Paint::None, 0.0))
     };
     let d = over_cyan(vec![square(10.0, near), square(40.0, Paint::Gradient(Box::new(g))), square(70.0, Paint::Gradient(Box::new(linear)))]);
     let opts = PrintOptions {
@@ -835,7 +835,7 @@ fn overprint_black_keeps_the_cyan_under_a_near_black_linked_to_a_missing_swatch_
     // values and the option marks it to overprint, so it counts as black like an unlinked color.
     let near = Paint::Solid { color: Color::cmyk(0.004, 0.0, 0.0, 1.0), swatch: Some("Missing".into()), tint: 1.0 };
     let square =
-        Node::path(vectorcraft_doc::NodeId(0), shapes::rectangle(Rect::new(10.0, 15.0, 30.0, 35.0)), Appearance::basic(near, Paint::None, 0.0));
+        Node::path(vectorwaraq_doc::NodeId(0), shapes::rectangle(Rect::new(10.0, 15.0, 30.0, 35.0)), Appearance::basic(near, Paint::None, 0.0));
     let d = over_cyan(vec![square]);
     assert!(d.swatch("Missing").is_none());
     let opts = PrintOptions {
@@ -863,7 +863,7 @@ fn overprinting_near_blacks_linked_to_a_missing_swatch_keep_the_cyan_on_postscri
     let faint = Color::cmyk(0.004, 0.5, 0.0, 0.0);
     let square = |x: f64, fill: Paint, stroke: Paint| {
         let mut n =
-            Node::path(vectorcraft_doc::NodeId(0), shapes::rectangle(Rect::new(x, 15.0, x + 20.0, 35.0)), Appearance::basic(fill, stroke, 2.0));
+            Node::path(vectorwaraq_doc::NodeId(0), shapes::rectangle(Rect::new(x, 15.0, x + 20.0, 35.0)), Appearance::basic(fill, stroke, 2.0));
         if let Some(f) = n.appearance.fill_mut() {
             f.overprint = true;
         }
@@ -874,14 +874,14 @@ fn overprinting_near_blacks_linked_to_a_missing_swatch_keep_the_cyan_on_postscri
     };
     let stop = |offset: f32| GradientStop { swatch: Some("Missing".into()), ..GradientStop::new(offset, near) };
     let linear = GradientPaint::new(Gradient::new(GradientKind::Linear, vec![stop(0.0), stop(1.0)]));
-    let style = vectorcraft_doc::CharStyle { fill: missing(near), overprint_fill: true, ..Default::default() };
-    let text = vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::new(20.0, 60.0), "Hi", style);
+    let style = vectorwaraq_doc::CharStyle { fill: missing(near), overprint_fill: true, ..Default::default() };
+    let text = vectorwaraq_doc::TextObject::point(vectorwaraq_geom::Point::new(20.0, 60.0), "Hi", style);
     let d = over_cyan(vec![
         square(10.0, missing(near), Paint::None),
         square(40.0, Paint::None, missing(near)),
         square(70.0, Paint::Gradient(Box::new(linear)), Paint::None),
         square(100.0, missing(faint), Paint::None),
-        Node::new(vectorcraft_doc::NodeId(0), NodeKind::Text(Box::new(text))),
+        Node::new(vectorwaraq_doc::NodeId(0), NodeKind::Text(Box::new(text))),
     ]);
     assert!(d.swatch("Missing").is_none());
     // The fills, strokes and character fills plate `plate` draws.
@@ -911,7 +911,7 @@ fn a_white_spot_ink_keeps_overprinting_on_plates_and_in_simulated_composites() {
     let white = Color::cmyk(0.0, 0.0, 0.0, 0.0);
     let square = |paint: Paint| {
         let mut n =
-            Node::path(vectorcraft_doc::NodeId(0), shapes::rectangle(Rect::new(10.0, 15.0, 30.0, 35.0)), Appearance::basic(paint, Paint::None, 0.0));
+            Node::path(vectorwaraq_doc::NodeId(0), shapes::rectangle(Rect::new(10.0, 15.0, 30.0, 35.0)), Appearance::basic(paint, Paint::None, 0.0));
         if let Some(f) = n.appearance.fill_mut() {
             f.overprint = true;
         }
@@ -949,7 +949,7 @@ fn an_overprinting_fill_keeps_its_faint_ink_on_pdf_plates() {
     // 0.4% cyan beside 100% K, set to overprint: a PDF plate draws it with Darken, a PostScript
     // plate (it has no blending modes) draws it as nothing, since the color counts as black.
     let mut square = Node::path(
-        vectorcraft_doc::NodeId(0),
+        vectorwaraq_doc::NodeId(0),
         shapes::rectangle(Rect::new(10.0, 15.0, 30.0, 35.0)),
         Appearance::basic(Paint::solid(Color::cmyk(0.004, 0.0, 0.0, 1.0)), Paint::None, 0.0),
     );
@@ -976,7 +976,7 @@ fn overprinting_paints_keep_their_faint_ink_on_postscript_plates() {
     let magenta = Color::cmyk(0.0, 0.5, 0.0, 0.0);
     let square = |x: f64, fill: Paint, stroke: Paint| {
         let mut n =
-            Node::path(vectorcraft_doc::NodeId(0), shapes::rectangle(Rect::new(x, 15.0, x + 20.0, 35.0)), Appearance::basic(fill, stroke, 2.0));
+            Node::path(vectorwaraq_doc::NodeId(0), shapes::rectangle(Rect::new(x, 15.0, x + 20.0, 35.0)), Appearance::basic(fill, stroke, 2.0));
         if let Some(f) = n.appearance.fill_mut() {
             f.overprint = true;
         }
@@ -990,15 +990,15 @@ fn overprinting_paints_keep_their_faint_ink_on_postscript_plates() {
         GradientPaint::new(Gradient::new(GradientKind::Freeform, vec![GradientStop::new(0.0, magenta), GradientStop::new(1.0, magenta)]));
     let points = vec![FreeformPoint::new(kurbo::Point::new(105.0, 20.0), magenta), FreeformPoint::new(kurbo::Point::new(115.0, 30.0), faint)];
     freeform.freeform = Some(Freeform { points, ..Default::default() });
-    let style = vectorcraft_doc::CharStyle { fill: Paint::solid(faint), overprint_fill: true, ..Default::default() };
-    let text = vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::new(20.0, 60.0), "Hi", style);
+    let style = vectorwaraq_doc::CharStyle { fill: Paint::solid(faint), overprint_fill: true, ..Default::default() };
+    let text = vectorwaraq_doc::TextObject::point(vectorwaraq_geom::Point::new(20.0, 60.0), "Hi", style);
     let d = over_cyan(vec![
         square(10.0, Paint::solid(faint), Paint::None),
         square(40.0, Paint::None, Paint::solid(faint)),
         square(70.0, Paint::Gradient(Box::new(linear)), Paint::None),
         square(100.0, Paint::Gradient(Box::new(freeform)), Paint::None),
         square(130.0, Paint::solid(magenta), Paint::None),
-        Node::new(vectorcraft_doc::NodeId(0), NodeKind::Text(Box::new(text))),
+        Node::new(vectorwaraq_doc::NodeId(0), NodeKind::Text(Box::new(text))),
         // A black linked to the spot swatch at a 0.4% tint: 0.4% on the spot plate, none on the cyan.
         square(160.0, Paint::Solid { color: Color::cmyk(0.0, 0.0, 0.0, 1.0), swatch: Some("Ink".into()), tint: 0.004 }, Paint::None),
     ]);
@@ -1049,7 +1049,7 @@ fn a_near_black_stop_of_an_overprinting_gradient_puts_no_cyan_on_postscript_plat
     let fade = Paint::Gradient(Box::new(GradientPaint::new(Gradient::new(GradientKind::Linear, stops))));
     let square = |x: f64, overprint: bool| {
         let r = shapes::rectangle(Rect::new(x, 15.0, x + 20.0, 35.0));
-        let mut n = Node::path(vectorcraft_doc::NodeId(0), r, Appearance::basic(fade.clone(), Paint::None, 0.0));
+        let mut n = Node::path(vectorwaraq_doc::NodeId(0), r, Appearance::basic(fade.clone(), Paint::None, 0.0));
         if let Some(f) = n.appearance.fill_mut() {
             f.overprint = overprint;
         }
@@ -1078,9 +1078,9 @@ fn a_near_black_stop_of_an_overprinting_gradient_puts_no_cyan_on_postscript_plat
 
 #[test]
 fn overprinting_type_leaves_the_inks_below_on_separations() {
-    let style = vectorcraft_doc::CharStyle { fill: Paint::solid(Color::cmyk(0.0, 0.0, 0.0, 1.0)), ..Default::default() };
-    let text = vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::new(20.0, 60.0), "Hi", style);
-    let mut d = over_cyan(vec![Node::new(vectorcraft_doc::NodeId(0), NodeKind::Text(Box::new(text)))]);
+    let style = vectorwaraq_doc::CharStyle { fill: Paint::solid(Color::cmyk(0.0, 0.0, 0.0, 1.0)), ..Default::default() };
+    let text = vectorwaraq_doc::TextObject::point(vectorwaraq_geom::Point::new(20.0, 60.0), "Hi", style);
+    let mut d = over_cyan(vec![Node::new(vectorwaraq_doc::NodeId(0), NodeKind::Text(Box::new(text)))]);
     let darkens = |d: &Document, v| String::from_utf8_lossy(&job(d, v).bytes).contains("/Darken");
     let seps = json!({"output": {"mode": "separations"}});
     assert!(!darkens(&d, seps.clone()), "black type knocks out");
@@ -1096,9 +1096,9 @@ fn overprinting_type_leaves_the_inks_below_on_separations() {
 #[test]
 fn a_type_objects_own_black_fill_overprints_on_separations() {
     // No character fill: the type object's own fill paints the characters.
-    let style = vectorcraft_doc::CharStyle { fill: Paint::None, ..Default::default() };
-    let text = vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::new(20.0, 60.0), "Hi", style);
-    let mut n = Node::new(vectorcraft_doc::NodeId(0), NodeKind::Text(Box::new(text)));
+    let style = vectorwaraq_doc::CharStyle { fill: Paint::None, ..Default::default() };
+    let text = vectorwaraq_doc::TextObject::point(vectorwaraq_geom::Point::new(20.0, 60.0), "Hi", style);
+    let mut n = Node::new(vectorwaraq_doc::NodeId(0), NodeKind::Text(Box::new(text)));
     n.appearance = Appearance::basic(Paint::solid(Color::cmyk(0.0, 0.0, 0.0, 1.0)), Paint::None, 0.0).into();
     let d = over_cyan(vec![n]);
     let darkens = |v| String::from_utf8_lossy(&job(&d, v).bytes).contains("/Darken");
@@ -1108,24 +1108,24 @@ fn a_type_objects_own_black_fill_overprints_on_separations() {
 
 #[test]
 fn overprint_black_follows_a_symbol_instances_own_fill_on_separations() {
-    use vectorcraft_doc::symbol_overrides::SymbolOverride;
+    use vectorwaraq_doc::symbol_overrides::SymbolOverride;
     let (k, magenta) = (Color::cmyk(0.0, 0.0, 0.0, 1.0), Color::cmyk(0.0, 1.0, 0.0, 0.0));
     let square = |x: f64, c: Color| {
         let r = shapes::rectangle(Rect::new(x, 15.0, x + 20.0, 35.0));
-        Arc::new(Node::path(vectorcraft_doc::NodeId(0), r, Appearance::basic(Paint::solid(c), Paint::None, 0.0)))
+        Arc::new(Node::path(vectorwaraq_doc::NodeId(0), r, Appearance::basic(Paint::solid(c), Paint::None, 0.0)))
     };
     let instance = |symbol: &str, fill: Color| {
-        let mut n = Node::new(vectorcraft_doc::NodeId(0), NodeKind::SymbolInstance { symbol: symbol.into(), xf: Default::default() });
+        let mut n = Node::new(vectorwaraq_doc::NodeId(0), NodeKind::SymbolInstance { symbol: symbol.into(), xf: Default::default() });
         n.extras_mut().symbol_overrides = vec![SymbolOverride { path: vec![], fill: Some(Paint::solid(fill)), ..Default::default() }];
         n
     };
     // An instance of "Outer", whose art is the magenta symbol's instance painted black, moved right.
     let outer =
-        Node::new(vectorcraft_doc::NodeId(0), NodeKind::SymbolInstance { symbol: "Outer".into(), xf: kurbo::Affine::translate((140.0, 0.0)) });
+        Node::new(vectorwaraq_doc::NodeId(0), NodeKind::SymbolInstance { symbol: "Outer".into(), xf: kurbo::Affine::translate((140.0, 0.0)) });
     let mut d = over_cyan(vec![instance("Magenta", k), instance("Black", magenta), outer]);
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: true, name: "Magenta".into(), art: square(10.0, magenta) });
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: true, name: "Black".into(), art: square(40.0, k) });
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Outer".into(), art: Arc::new(instance("Magenta", k)) });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: true, name: "Magenta".into(), art: square(10.0, magenta) });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: true, name: "Black".into(), art: square(40.0, k) });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Outer".into(), art: Arc::new(instance("Magenta", k)) });
     let opts = PrintOptions { settings: settings(json!({"output": {"mode": "separations", "overprintBlack": true}})), ..Default::default() };
     let p = plan(&d, &opts).unwrap();
     let cyan = render_region(&p.plates[0], Rect::new(0.0, 0.0, 200.0, 100.0), 1.0);
@@ -1138,19 +1138,19 @@ fn overprint_black_follows_a_symbol_instances_own_fill_on_separations() {
 
 #[test]
 fn overprint_black_follows_instance_paints_in_inline_graphics() {
-    use vectorcraft_doc::symbol_overrides::SymbolOverride;
+    use vectorwaraq_doc::symbol_overrides::SymbolOverride;
     // Type shows symbol "Holder" inline; its art is an instance of a black symbol painted magenta.
     let k = Paint::solid(Color::cmyk(0.0, 0.0, 0.0, 1.0));
     let r = shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0));
-    let mut inst = Node::new(vectorcraft_doc::NodeId(0), NodeKind::SymbolInstance { symbol: "Black".into(), xf: Default::default() });
+    let mut inst = Node::new(vectorwaraq_doc::NodeId(0), NodeKind::SymbolInstance { symbol: "Black".into(), xf: Default::default() });
     let magenta = Paint::solid(Color::cmyk(0.0, 1.0, 0.0, 0.0));
     inst.extras_mut().symbol_overrides = vec![SymbolOverride { path: vec![], fill: Some(magenta), ..Default::default() }];
-    let mut text = vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::new(20.0, 60.0), "Hi", Default::default());
-    text.runs.push(vectorcraft_doc::TextRun::inline(vectorcraft_doc::InlineArt::new("Holder"), Default::default()));
-    let mut d = over_cyan(vec![Node::new(vectorcraft_doc::NodeId(0), NodeKind::Text(Box::new(text)))]);
-    let black = Arc::new(Node::path(vectorcraft_doc::NodeId(0), r, Appearance::basic(k, Paint::None, 0.0)));
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: true, name: "Black".into(), art: black });
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Holder".into(), art: Arc::new(inst) });
+    let mut text = vectorwaraq_doc::TextObject::point(vectorwaraq_geom::Point::new(20.0, 60.0), "Hi", Default::default());
+    text.runs.push(vectorwaraq_doc::TextRun::inline(vectorwaraq_doc::InlineArt::new("Holder"), Default::default()));
+    let mut d = over_cyan(vec![Node::new(vectorwaraq_doc::NodeId(0), NodeKind::Text(Box::new(text)))]);
+    let black = Arc::new(Node::path(vectorwaraq_doc::NodeId(0), r, Appearance::basic(k, Paint::None, 0.0)));
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: true, name: "Black".into(), art: black });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Holder".into(), art: Arc::new(inst) });
     let printed = printed_document(&d, &settings(json!({"output": {"mode": "separations", "overprintBlack": true}})));
     let holder = printed.symbols.iter().find(|s| s.name == "Holder").unwrap();
     let mut instances = 0;
@@ -1164,12 +1164,12 @@ fn overprint_black_follows_instance_paints_in_inline_graphics() {
 fn overprinting_type_in_an_opacity_mask_does_not_darken_on_separations() {
     // Mask art has no inks: an overprinting gray character in an inverted clipping mask keeps its
     // luminance on every plate.
-    let style = vectorcraft_doc::CharStyle { fill: Paint::solid(Color::cmyk(0.0, 0.0, 0.0, 0.5)), overprint_fill: true, ..Default::default() };
-    let text = vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::new(20.0, 60.0), "Hi", style);
-    let mut mask = vectorcraft_doc::OpacityMask::new(Node::new(vectorcraft_doc::NodeId(0), NodeKind::Text(Box::new(text))), true);
+    let style = vectorwaraq_doc::CharStyle { fill: Paint::solid(Color::cmyk(0.0, 0.0, 0.0, 0.5)), overprint_fill: true, ..Default::default() };
+    let text = vectorwaraq_doc::TextObject::point(vectorwaraq_geom::Point::new(20.0, 60.0), "Hi", style);
+    let mut mask = vectorwaraq_doc::OpacityMask::new(Node::new(vectorwaraq_doc::NodeId(0), NodeKind::Text(Box::new(text))), true);
     mask.invert = true;
     let square = Node::path(
-        vectorcraft_doc::NodeId(0),
+        vectorwaraq_doc::NodeId(0),
         shapes::rectangle(Rect::new(10.0, 10.0, 90.0, 90.0)),
         Appearance::basic(Paint::solid(Color::cmyk(0.0, 1.0, 0.0, 0.0)), Paint::None, 0.0),
     )
@@ -1182,7 +1182,7 @@ fn overprinting_type_in_an_opacity_mask_does_not_darken_on_separations() {
 /// A 100 pt CMYK document with spot swatch `Gold` and a square filled with gradient `g`.
 fn gold_gradient_doc(g: GradientPaint) -> Document {
     let mut d = doc(100.0, 100.0, &[(Rect::new(0.0, 0.0, 50.0, 50.0), Paint::Gradient(Box::new(g)))]);
-    d.color_mode = vectorcraft_doc::ColorMode::Cmyk;
+    d.color_mode = vectorwaraq_doc::ColorMode::Cmyk;
     d.swatches.push(Swatch { name: "Gold".into(), paint: Paint::solid(Color::cmyk(0.0, 0.2, 0.8, 0.1)), global: true, spot: true });
     d
 }
@@ -1242,7 +1242,7 @@ fn a_spot_gradient_stop_whose_tint_is_not_a_number_prints_no_spot_ink() {
 #[test]
 fn a_freeform_gradients_points_separate_into_plates() {
     let mut g = GradientPaint::new(Gradient::new(GradientKind::Freeform, vec![GradientStop::new(0.0, Color::cmyk(0.0, 0.0, 0.0, 1.0))]));
-    let point = FreeformPoint::new(vectorcraft_geom::Point::new(25.0, 25.0), Color::cmyk(0.0, 0.6, 0.0, 0.0));
+    let point = FreeformPoint::new(vectorwaraq_geom::Point::new(25.0, 25.0), Color::cmyk(0.0, 0.6, 0.0, 0.0));
     g.freeform = Some(Freeform { points: vec![point], ..Default::default() });
     let d = gold_gradient_doc(g);
     let set = json!({"output": {"mode": "separations"}});
@@ -1404,7 +1404,7 @@ fn golden_page_one() {
 #[test]
 fn separations_use_the_cmyk_profile_assigned_to_the_document() {
     let mut d = doc(100.0, 100.0, &[(Rect::new(0.0, 0.0, 50.0, 50.0), rgb(0.5, 0.5, 0.5))]);
-    d.color_mode = vectorcraft_doc::ColorMode::Cmyk;
+    d.color_mode = vectorwaraq_doc::ColorMode::Cmyk;
     // The cyan of the grey square, in percent.
     let cyan = |d: &Document| -> f32 {
         let p = pages(&job(d, json!({"output": {"mode": "separations"}})).bytes);
@@ -1415,7 +1415,7 @@ fn separations_use_the_cmyk_profile_assigned_to_the_document() {
     };
     let working = cyan(&d);
     assert!(working > 0.0, "the working CMYK profile separates grey into four inks: cyan {working}");
-    d.color_profiles.cmyk = Some(vectorcraft_color::cms::DEVICE_CMYK.into());
+    d.color_profiles.cmyk = Some(vectorwaraq_color::cms::DEVICE_CMYK.into());
     assert_eq!(cyan(&d), 0.0, "Device CMYK puts a neutral grey on the black plate only");
 }
 

@@ -1,47 +1,47 @@
-# VectorCraft MCP server
+# VectorWaraq MCP server
 
-> **Last updated:** 2026-12-03 · **Change:** plain `vectorcraft-cli mcp` finds the open window through the ArtCraft Launcher's AI agents switch (no port or token to configure), `--when-closed`, the `agent_folders` tool, Preferences › AI Integrations and `prefs.agents`; `--connect` is deprecated. Previously: Anchor Inspector: canceled Corner and Shared Edge option edits restore their opening values; previously: Production Preflight command and report coverage; previously: `text.setFormat {composer}` and paragraph styles also take `standardSingleLine` and `standardEveryLine` (#4935); existing values and responses unchanged. Previously: Pencil ignores Smart Guides and Snap to Point and shows no Smart Guides, #7252; no response-shape change. Previously: Pencil continuation, straight-line and closing cursors; scores and estimates unchanged; no response-shape change. Previously: Snap to Point with Smart Guides off draws no Smart Guides labels or lines, #7250; no response-shape change. Previously: Envelopes: a top object's side whose pieces are all one curve split at anchors follows that curve's parameter (#7097); existing response shapes retained.
+> **Last updated:** 2026-12-03 · **Change:** plain `vectorwaraq-cli mcp` finds the open window through the Waraq Hub's AI agents switch (no port or token to configure), `--when-closed`, the `agent_folders` tool, Preferences › AI Integrations and `prefs.agents`; `--connect` is deprecated. Previously: Anchor Inspector: canceled Corner and Shared Edge option edits restore their opening values; previously: Production Preflight command and report coverage; previously: `text.setFormat {composer}` and paragraph styles also take `standardSingleLine` and `standardEveryLine` (#4935); existing values and responses unchanged. Previously: Pencil ignores Smart Guides and Snap to Point and shows no Smart Guides, #7252; no response-shape change. Previously: Pencil continuation, straight-line and closing cursors; scores and estimates unchanged; no response-shape change. Previously: Snap to Point with Smart Guides off draws no Smart Guides labels or lines, #7250; no response-shape change. Previously: Envelopes: a top object's side whose pieces are all one curve split at anchors follows that curve's parameter (#7097); existing response shapes retained.
 >
 > Tech Circuit update (2026-11-14): three original procedural brushes; ten built-in brush libraries (G5).
 
-`vectorcraft-cli mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io) server on stdio
+`vectorwaraq-cli mcp` runs a [Model Context Protocol](https://modelcontextprotocol.io) server on stdio
 (newline-delimited JSON-RPC 2.0; see [Protocol](#protocol) for version negotiation). Agents use it to
-draw, inspect and look at VectorCraft documents.
+draw, inspect and look at VectorWaraq documents.
 
 It has three ways to run:
 
 | Mode | How | What works |
 |---|---|---|
-| **Open window** | `vectorcraft-cli mcp` while the ArtCraft Launcher's *Settings › AI agents* switch lets agents use VectorCraft (see [Agents in the open window](#agents-in-the-open-window)); `--automation-read-root` or `--automation-write-root` make it headless instead | Everything. Each tool call goes to the open VectorCraft window, so you watch the app change live. |
-| **Headless** | `vectorcraft-cli mcp --headless` or with automation roots, or plain `mcp` while agents may not use the open window | An in-process engine session with a CPU renderer. Everything except the UI-only tools (`inspect_ui` or `ui_inspect`, `type_text`, `answer_dialog`, `open_panel`, `screenshot {window:true}` or `ui_screenshot`). |
-| **Remote** (deprecated) | `vectorcraft-cli mcp --connect 127.0.0.1:7979` (the app must run with `vectorcraft --control 7979` and `VECTORCRAFT_CONTROL_TOKEN`) | Everything, over the [control protocol](control-protocol.md). `--connect` prints a deprecation line and goes away in a later release. |
+| **Open window** | `vectorwaraq-cli mcp` while the Waraq Hub's *Settings › AI agents* switch lets agents use VectorWaraq (see [Agents in the open window](#agents-in-the-open-window)); `--automation-read-root` or `--automation-write-root` make it headless instead | Everything. Each tool call goes to the open VectorWaraq window, so you watch the app change live. |
+| **Headless** | `vectorwaraq-cli mcp --headless` or with automation roots, or plain `mcp` while agents may not use the open window | An in-process engine session with a CPU renderer. Everything except the UI-only tools (`inspect_ui` or `ui_inspect`, `type_text`, `answer_dialog`, `open_panel`, `screenshot {window:true}` or `ui_screenshot`). |
+| **Remote** (deprecated) | `vectorwaraq-cli mcp --connect 127.0.0.1:7979` (the app must run with `vectorwaraq --control 7979` and `VECTORWARAQ_CONTROL_TOKEN`) | Everything, over the [control protocol](control-protocol.md). `--connect` prints a deprecation line and goes away in a later release. |
 
 Logs go to stderr; stdout carries only protocol messages.
 
 ## Agents in the open window
 
-One switch serves every Craft app: the ArtCraft Launcher's *Settings › AI agents › Let AI agents use Craft
-apps* (behind the suite's `AI-MCP` flag). The launcher also adds one `ArtCraft` entry to the MCP clients it
-knows; VectorCraft writes no client configuration of its own.
+One switch serves every Waraq app: the Waraq Hub's *Settings › AI agents › Let AI agents use Waraq
+apps* (behind the suite's `AI-MCP` flag). The launcher also adds one `Waraq` entry to the MCP clients it
+knows; VectorWaraq writes no client configuration of its own.
 
-While the switch names VectorCraft, the open window serves its control channel on loopback and publishes
+While the switch names VectorWaraq, the open window serves its control channel on loopback and publishes
 `agent-connection.json` (port, process id, token file) in its settings folder; the token stays in
-`agent-control.token` there, readable by the user only. Plain `vectorcraft-cli mcp` reads that file before every tool
+`agent-control.token` there, readable by the user only. Plain `vectorwaraq-cli mcp` reads that file before every tool
 call and authenticates with the challenge handshake (the window proves it holds the token first; the token
 itself never crosses the wire). So no port or token goes into a client's configuration, the app may be
 opened after the MCP session started, and it may quit or restart while the session goes on. When the switch
 turns off, the window stops listening and removes the file.
 
 Every file an agent's request opens or saves in the window stays inside the agent folders: those set in
-*Edit › Preferences › AI Integrations*, or `Documents/ArtCraft/Agents/VectorCraft` when none is set (made when
+*Edit › Preferences › AI Integrations*, or `Documents/Waraq/Agents/VectorWaraq` when none is set (made when
 first used). A request outside them is refused, as with `--automation-read-root`. The person at the keyboard
 is not confined. The `agent_folders` tool tells the agent which folders it may use.
 
-While agents may use VectorCraft but it is closed, Preferences › AI Integrations chooses what plain `mcp`
-does: open VectorCraft and wait for it (the default), run the call in a session without a window confined to
-the agent folders, or answer with an error that asks to open VectorCraft. `--when-closed
+While agents may use VectorWaraq but it is closed, Preferences › AI Integrations chooses what plain `mcp`
+does: open VectorWaraq and wait for it (the default), run the call in a session without a window confined to
+the agent folders, or answer with an error that asks to open VectorWaraq. `--when-closed
 launch|headless|error` overrides the choice for one server. A session that went headless stays headless, so
-documents don't move under the agent. While agents may not use VectorCraft, plain `mcp` runs headless with
+documents don't move under the agent. While agents may not use VectorWaraq, plain `mcp` runs headless with
 only the folders given on its command line, as before. If no agent folder is set and the default folder cannot
 be created, a headless agent session has no file access. Its `agent_folders` response lists no folders.
 
@@ -52,7 +52,7 @@ launch, or authentication.
 
 Preferences › AI Integrations shows the switch's state, the port agents connect on, Control Port (0: any free
 port), the two folders and the closed-app choice. Without the `AI-MCP` flag it only says that agents use
-VectorCraft without a window. The same settings are the UI command `prefs.agents {controlPort?, readRoot?,
+VectorWaraq without a window. The same settings are the UI command `prefs.agents {controlPort?, readRoot?,
 writeRoot?, whenAppClosed?}`, which agents' own requests and `--control` clients can read but not change. Once input injected through
 the control channel has reached the open Preferences window, OK and Apply in that window put the agent
 settings back as they were read and save none of them; the person changes them in a Preferences window
@@ -62,15 +62,15 @@ the window serves that channel for the whole run instead, and the page says so.
 
 ### Command catalogue (headless vs remote)
 
-`command_list` / `list_commands` / `vectorcraft://commands` return the live catalogue for the backend in use:
+`command_list` / `list_commands` / `vectorwaraq://commands` return the live catalogue for the backend in use:
 
 - **Headless:** engine and plug-in commands, plus the desktop menu catalogue (`UI_COMMANDS`) marked `"ui": true` so agents can discover ids such as `view.fitArtboard`, `file.newDialog` and `window.*`. Running a UI-only command that the headless host does not implement returns an error that asks for the open window.
   The catalogue is mirrored in `crates/mcp/src/ui_catalog.rs` (mcp does not depend on ui-egui). Regenerate with `cargo xtask ui-commands`; `cargo xtask ci` runs `ui-commands --check` so the mirror cannot drift.
 - **Remote:** the same lists, with each UI entry's `enabled` taken from the live app. Run UI commands with `command_run` / `run_command` or `invoke_menu`.
 
-Effect ids from `effect.list` / `apply_effect` / `vectorcraft://effect/{id}` (for example `warp.arc`, `blur.gaussian`, `threeD.revolve`, `adjust.hueSaturation`, `addon.path.dashes`, `addon.color.halftone`) are not command ids. Apply one with `effect.apply` or the `apply_effect` tool; do not pass an effect id to `command_run`. Path Effects keep the `addon.path.*` effect ids; the Path Tools add-on's *commands* are `addon.pathtools.*`.
+Effect ids from `effect.list` / `apply_effect` / `vectorwaraq://effect/{id}` (for example `warp.arc`, `blur.gaussian`, `threeD.revolve`, `adjust.hueSaturation`, `addon.path.dashes`, `addon.color.halftone`) are not command ids. Apply one with `effect.apply` or the `apply_effect` tool; do not pass an effect id to `command_run`. Path Effects keep the `addon.path.*` effect ids; the Path Tools add-on's *commands* are `addon.pathtools.*`.
 
-A release `vectorcraft-cli` on `PATH` can lag the checkout. Prefer `cargo install --path apps/vectorcraft-cli --locked` and put `$CARGO_HOME/bin` first in the MCP client's environment, or set the client's `command` to that binary's absolute path (#6460).
+A release `vectorwaraq-cli` on `PATH` can lag the checkout. Prefer `cargo install --path apps/vectorwaraq-cli --locked` and put `$CARGO_HOME/bin` first in the MCP client's environment, or set the client's `command` to that binary's absolute path (#6460).
 
 ## Missing-link canvas markers
 
@@ -103,16 +103,16 @@ queries; it has no canvas on which to draw decorations.
 From the repository root, with Rust 1.95+ and the platform's source-build prerequisites installed:
 
 ```sh
-cargo install --path apps/vectorcraft-cli --locked
+cargo install --path apps/vectorwaraq-cli --locked
 # POSIX shells, for Cargo's default install location:
 export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
-vectorcraft-cli --help
-claude mcp add vectorcraft -- vectorcraft-cli mcp
+vectorwaraq-cli --help
+claude mcp add vectorwaraq -- vectorwaraq-cli mcp
 # or always without a window:
-claude mcp add vectorcraft-headless -- vectorcraft-cli mcp --headless
+claude mcp add vectorwaraq-headless -- vectorwaraq-cli mcp --headless
 ```
 
-With the ArtCraft Launcher, its AI agents switch adds the `ArtCraft` entry for you, and these commands are only
+With the Waraq Hub, its AI agents switch adds the `Waraq` entry for you, and these commands are only
 needed for a build of your own.
 
 Cargo installs a binary, not a symlink into `target/`, so it survives `cargo clean`.
@@ -126,56 +126,56 @@ the client after changing its environment. Installing does not start or register
 Other clients use the same command in their JSON config:
 
 ```json
-{"mcpServers": {"vectorcraft": {"command": "vectorcraft-cli", "args": ["mcp"]}}}
+{"mcpServers": {"vectorwaraq": {"command": "vectorwaraq-cli", "args": ["mcp"]}}}
 ```
 
 If a client reports `ENOENT` or "Executable not found in $PATH", verify the install with
-`command -v vectorcraft-cli` (PowerShell: `Get-Command vectorcraft-cli`) in the client's
+`command -v vectorwaraq-cli` (PowerShell: `Get-Command vectorwaraq-cli`) in the client's
 environment. If that environment cannot be changed, set JSON `command` to the absolute
 installed binary path, not a literal `~` or `$HOME` expression. Avoid symlinks into
 `target/release`: cleaning the build directory breaks them. A source build alone does
 not put the CLI on `PATH`.
 
-For a live session, turn on the launcher's AI agents switch (for a build of your own, set the `AI-MCP` flag and name `vectorcraft` in the launcher's app list) and open the app: `cargo run --release -p vectorcraft`.
+For a live session, turn on the launcher's AI agents switch (for a build of your own, set the `AI-MCP` flag and name `vectorwaraq` in the launcher's app list) and open the app: `cargo run --release -p vectorwaraq`.
 
 ### From an installed release
 
-The release packages ship `vectorcraft-cli` alongside the desktop app, so no build is needed:
+The release packages ship `vectorwaraq-cli` alongside the desktop app, so no build is needed:
 
 | Install | CLI |
 |---|---|
-| Windows (MSI) | `%LOCALAPPDATA%\Programs\ArtCraft\VectorCraft\vectorcraft-cli.exe` by default (`C:\Program Files\ArtCraft\VectorCraft\vectorcraft-cli.exe` for an all-users install, under `Program Files (x86)` instead for the 32-bit build, or wherever you installed it otherwise), not on `PATH` |
-| Linux (deb, rpm) | `/usr/bin/vectorcraft-cli` |
-| macOS | `VectorCraft.app/Contents/MacOS/vectorcraft-cli`, beside the app, where the ArtCraft Launcher finds it (`/Applications/VectorCraft.app` by default), or the separate `vectorcraft-cli-<version>-macos-<arch>.zip` release asset |
+| Windows (MSI) | `%LOCALAPPDATA%\Programs\Waraq\VectorWaraq\vectorwaraq-cli.exe` by default (`C:\Program Files\Waraq\VectorWaraq\vectorwaraq-cli.exe` for an all-users install, under `Program Files (x86)` instead for the 32-bit build, or wherever you installed it otherwise), not on `PATH` |
+| Linux (deb, rpm) | `/usr/bin/vectorwaraq-cli` |
+| macOS | `VectorWaraq.app/Contents/MacOS/vectorwaraq-cli`, beside the app, where the Waraq Hub finds it (`/Applications/VectorWaraq.app` by default), or the separate `vectorwaraq-cli-<version>-macos-<arch>.zip` release asset |
 
 ```sh
 # Windows (PowerShell), default install folder
-claude mcp add vectorcraft -- "$env:LOCALAPPDATA\Programs\ArtCraft\VectorCraft\vectorcraft-cli.exe" mcp
-# macOS, VectorCraft in /Applications (the default; put your own path to VectorCraft.app otherwise)
-claude mcp add vectorcraft -- "/Applications/VectorCraft.app/Contents/MacOS/vectorcraft-cli" mcp
+claude mcp add vectorwaraq -- "$env:LOCALAPPDATA\Programs\Waraq\VectorWaraq\vectorwaraq-cli.exe" mcp
+# macOS, VectorWaraq in /Applications (the default; put your own path to VectorWaraq.app otherwise)
+claude mcp add vectorwaraq -- "/Applications/VectorWaraq.app/Contents/MacOS/vectorwaraq-cli" mcp
 # Linux, or macOS with the CLI unzipped onto PATH
-claude mcp add vectorcraft -- vectorcraft-cli mcp
+claude mcp add vectorwaraq -- vectorwaraq-cli mcp
 ```
 
-For a live session, turn on *Settings › AI agents* in the ArtCraft Launcher and open VectorCraft as usual (Dock,
+For a live session, turn on *Settings › AI agents* in the Waraq Hub and open VectorWaraq as usual (Dock,
 Start menu, desktop launcher). The server finds the window whenever it opens, unless the session already went headless
-(a call made while VectorCraft was closed, with the headless closed-app choice); such a session needs a new
+(a call made while VectorWaraq was closed, with the headless closed-app choice); such a session needs a new
 MCP session to use the window. See [Agents in the open window](#agents-in-the-open-window).
 
 ## Confining file access
 
 ```sh
-vectorcraft-cli mcp --automation-read-root /work/project --automation-write-root /work/project/out
-vectorcraft-cli mcp --automation-read-root /work/project --automation-read-root /work/shared-assets \
+vectorwaraq-cli mcp --automation-read-root /work/project --automation-write-root /work/project/out
+vectorwaraq-cli mcp --automation-read-root /work/project --automation-read-root /work/shared-assets \
   --automation-write-root /work/project/out --automation-write-root /tmp/scratch
 ```
 
 ```json
-{"mcpServers": {"vectorcraft": {"command": "vectorcraft-cli",
+{"mcpServers": {"vectorwaraq": {"command": "vectorwaraq-cli",
   "args": ["mcp", "--automation-read-root", "/work/project", "--automation-write-root", "/work/project/out"]}}}
 ```
 
-The two flags (PhotoCraft and the other Craft apps take the same ones, so one client config works across
+The two flags (PhotoWaraq and the other Waraq apps take the same ones, so one client config works across
 the suite) keep the agent to the folders you give it:
 
 - Every file a command reads must lie inside a **read root**: `open_file`, `file.place`, relinking and
@@ -277,7 +277,7 @@ the suite) keep the agent to the folders you give it:
   roots (with their `size` and `match`), a sought link's `path` outside them, and `folder` when the folder searched
   is outside them; `error` then gives the reason without the path (for example `the folder can't be read`). The
   rows keep their `name`, `ids`, family, style and status, and the counts stay. `text.addFontFiles` gives
-  `folder: null` when VectorCraft's Fonts folder is outside the read roots, and only the file name in `copied` and
+  `folder: null` when VectorWaraq's Fonts folder is outside the read roots, and only the file name in `copied` and
   `kept` `to` and in `skipped` `file` for a path outside them; the fonts are still copied.
 - `prefs.get`, `prefs.list`, `prefs.set` and `prefs.reset` show a folder preference outside the read roots
   (`fontsFolder`, `pluginsFolder`, `scratchPrimary`, `scratchSecondary`, `recoveryFolder`, `templatesFolder`) as
@@ -397,10 +397,10 @@ the suite) keep the agent to the folders you give it:
   `file.newProfiles.edit` and `file.newProfiles.reset`) is named
   whole only inside the read roots; outside them the error names it by its file name, or as
   `a file or folder outside the read roots` when it has none, and keeps the roots and the reason, for example
-  `automation path rejected: outside the write root /work/project/out: poster.vectorcraft`.
+  `automation path rejected: outside the write root /work/project/out: poster.vectorwaraq`.
 - The preferences that move folders the app reads or writes on its own (`fontsFolder`,
   `pluginsFolder`, `recoveryFolder`, `templatesFolder`) can only be set inside the roots. The app's own folders
-  (preferences, Data Recovery, the User Defined library folders, VectorCraft's Fonts folder) are not
+  (preferences, Data Recovery, the User Defined library folders, VectorWaraq's Fonts folder) are not
   confined. These commands that act on a file there are confined: `stroke.arrowheads.edit` and
   `stroke.arrowheads.reload` refuse an arrowheads file outside the read roots, and `stroke.arrowheads.list` gives its
   `file` as `null` there (see [Arrowheads](#arrowheads)); `file.newProfiles.edit` needs read and write access to the
@@ -413,7 +413,7 @@ the suite) keep the agent to the folders you give it:
 
 The flags confine the headless server and imply `--headless`; `--connect` with them is an error, since
 the server would otherwise talk to an app that isn't confined. A running app confines itself: start it
-with the same flags, `vectorcraft --control 7979 --automation-read-root <dir> --automation-write-root
+with the same flags, `vectorwaraq --control 7979 --automation-read-root <dir> --automation-write-root
 <dir>`, and connect as usual (see [Control protocol](control-protocol.md#confining-file-access)). The
 server then writes nothing itself: `screenshot {path}` asks the app to write the file.
 
@@ -476,23 +476,23 @@ arguments filled in. A missing required argument is `-32602`.
 
 ```sh
 echo '{"jsonrpc":"2.0","id":1,"method":"prompts/get","params":{"name":"poster","arguments":{"brief":"a jazz festival"}}}' \
-  | vectorcraft-cli mcp --headless
+  | vectorwaraq-cli mcp --headless
 ```
 
 ### Resource templates
 
-`vectorcraft://document` (summary), `vectorcraft://document/json` (the whole model),
-`vectorcraft://commands` (the live command catalog with enabled state) and `vectorcraft://commands/reference` (the
+`vectorwaraq://document` (summary), `vectorwaraq://document/json` (the whole model),
+`vectorwaraq://commands` (the live command catalog with enabled state) and `vectorwaraq://commands/reference` (the
 command API reference in Markdown, `text/markdown; charset=utf-8`; see [Parameter schemas](#parameter-schemas)) are
 the fixed resources. The templates read one thing at a time, which matters on a real document: the full model
 is thousands of lines an agent pays for again on every change.
 
 | `uriTemplate` | Reads |
 |---|---|
-| `vectorcraft://object/{id}` | One layer or object with its children, bounds and paint: `document.node {id, summary: true}`, the node as `document.inspect` lists it. A large container can be sliced with `run_command document.node {id, summary: true, depth?, childLimit?}` (a level that shows fewer children reports `childCount`) |
-| `vectorcraft://command/{id}` | One command: label, menu path, shortcut, parameter description, enablement |
-| `vectorcraft://effect/{id}` | One live effect with its parameters and defaults |
-| `vectorcraft://swatch/{name}` | One swatch, colour, gradient or pattern swatch (percent-encode spaces) |
+| `vectorwaraq://object/{id}` | One layer or object with its children, bounds and paint: `document.node {id, summary: true}`, the node as `document.inspect` lists it. A large container can be sliced with `run_command document.node {id, summary: true, depth?, childLimit?}` (a level that shows fewer children reports `childCount`) |
+| `vectorwaraq://command/{id}` | One command: label, menu path, shortcut, parameter description, enablement |
+| `vectorwaraq://effect/{id}` | One live effect with its parameters and defaults |
+| `vectorwaraq://swatch/{name}` | One swatch, colour, gradient or pattern swatch (percent-encode spaces) |
 
 An unknown URI is `-32002`; a template with no value, or a value that names nothing, is `-32602`.
 
@@ -575,9 +575,9 @@ place. From then on the engine's own `log` records arrive as `notifications/mess
 `logger` and `data`. A `null` level turns it back off. Nothing is sent before the client asks, and
 records queued at the old level are dropped rather than replayed at the new one.
 
-Installing the logger that receives those records is `vectorcraft-cli`'s job, not the library's: a
+Installing the logger that receives those records is `vectorwaraq-cli`'s job, not the library's: a
 crate that installed one would override whatever logger an embedder had already set up. Embedding
-`vectorcraft-mcp` directly means calling `vectorcraft_mcp::logging::install()` yourself if you want
+`vectorwaraq-mcp` directly means calling `vectorwaraq_mcp::logging::install()` yourself if you want
 log records to reach your client.
 
 ### Long calls: cancellation, progress and a busy engine
@@ -611,7 +611,7 @@ while an export runs (#2165, #2171, #2172):
   that sends a few quick calls together sees no difference. At most 64 lines wait; past that the
   server stops reading until the engine catches up.
 
-`vectorcraft_mcp::Server::serve` takes the input and the output on separate threads (`Send`), and
+`vectorwaraq_mcp::Server::serve` takes the input and the output on separate threads (`Send`), and
 `Server::with_busy_after` changes the two seconds. Calling `handle_line` directly is as before:
 one line in, one reply out, no threads.
 
@@ -637,7 +637,7 @@ is here and subscriptions are not.
 
 ### Common command tools
 
-These names match the conventions in [FilmCraft #28](https://github.com/storytold/filmcraft/pull/28).
+These names match the conventions in [FilmWaraq #28](https://github.com/waraq-apps/filmwaraq/pull/28).
 The older names below remain listed because existing workflows use them.
 
 | Tool | Arguments and result |
@@ -705,7 +705,7 @@ Paint values (`fill`, `stroke`) accept `"#rrggbb"`, `"none"`, `[r,g,b]` (0..1), 
 or a full `paint.setFill` params object (`{"gradient": …}`, `{"swatch": "name"}`).
 A color read this way (a fill or stroke color, a swatch's, an artboard's or new type's color, and the other colors
 commands read in these forms) that is given as a hex color with an alpha part (`#rrggbbaa` or `#rgba`, with or without
-the `#`) is an error and changes nothing, as VectorCraft's own rule. So is a color with a component too large to store
+the `#`) is an error and changes nothing, as VectorWaraq's own rule. So is a color with a component too large to store
 as a 32-bit float, such as `{"c": 1e300, "m": 0, "y": 0, "k": 0}`. The `color` of Drop Shadow, Inner Glow, Outer Glow
 and Shift to Color is read differently and takes `#rrggbbaa`, as described below.
 For `draw_shape` and `draw_path`, omitted paint fields inherit the current [new-art appearance](#new-art). Both
@@ -858,7 +858,7 @@ and `picker: true` sends the color to the open Color Picker. A cancel leaves the
 Escape, a click of another mouse button or switching to another window cancels, and a screen that can't be copied shows "the screen
 color sampler failed" in the status bar and ends the wait. On Linux, a session without a portal that has PickColor
 shows "this system has no screen color sampler" in the status bar, a portal that does not return from the call
-within 25 seconds (VectorCraft's own limit) or leaves the bus before it answers shows "the screen color sampler
+within 25 seconds (VectorWaraq's own limit) or leaves the bus before it answers shows "the screen color sampler
 did not answer", and a portal that ends the request in another way shows "the screen color sampler failed"; each
 ends the wait, so the sampler can be shown again. The BSDs and headless sessions have no screen color sampler.
 
@@ -880,9 +880,9 @@ ends the wait, so the sampler can be shown again. The BSDs and headless sessions
 | `invoke_menu` | `{command, params?}` | Invokes a menu item by command id. UI commands such as `view.*` and `window.*` are in `command_list` with `ui: true`; running them needs the desktop app (`--connect`). The app refuses `attributes.openUrl`, `file.export.svg.browser`, `file.saveForWeb.browser` and `file.showPackage` for every control and MCP request, since each opens another app, so the headless error for them does not suggest `--connect`. |
 | `open_panel` | `{panel}` | Remote only. `panel` is a panel id (`layers`, `swatches`, `colorGuide`, …, as `window.panel` takes) or its display label (`"Color Guide"`), in any case. |
 | `screenshot` | `{path?, scale?, artboard?, window?, max_side?, traceViews?}` | Returns MCP image content (`image/png`, base64) plus a text block. Renders the artboard with the pixels of a PNG `export` with `background: "white"` at the same scale; `traceViews:true` draws Image Trace objects in the view set with `imageTrace.setView`, as in the app's window; `window:true` captures the app window (remote only), as `ui_screenshot` does, and `max_side` (1–4096, window captures only) scales the returned image down as described for `ui_screenshot`. With `path` the backend (the headless session or the app) writes the PNG there too; a window capture written there keeps its full size with `max_side`. An app that does not send the image back writes a window capture without `path` to a file in a new folder inside the system's temporary folder (on Unix only the user can open it); the server reads the file and then removes the folder, also when the capture or the read fails. |
-| `open_file` | `{path, importer?, params?}` | Opens any readable file as a new active document: `.vectorcraft`/`.drawcraft`, `.vctemplate`, `.svg`/`.svgz`, `.pdf`/`.ai`, `.ait`, `.eps`/`.epsf`, `.ps`, `.dxf`, `.emf`, `.wmf`, PICT (`.pct`/`.pic`/`.pict`, and a version 2 picture of any extension but `.txt`), binary CGM (`.cgm`, and a binary CGM of any extension but `.txt`), HP-GL (`.plt`/`.hpgl`/`.hgl`/`.hpg`, and a file of an extension no other format reads that starts with plotter instructions), PNG (`.png`/`.pns`), JPEG (`.jpg`/`.jpeg`/`.jpe`), GIF, WebP, TIFF, BMP (`.bmp`/`.dib`/`.rle`), Targa (`.tga`/`.vda`/`.icb`/`.vst`), PCX, Pixar (`.pxr`), JPEG 2000 (`.jpf`/`.jpx`/`.jp2`/`.j2k`/`.j2c`/`.jpc`), HEIC/HEIF (`.heic`/`.heif`), JPEG XL (`.jxl`), PSD (`.psd`/`.pdd`)/PSB (an image opens as a document of its pixel size; a PSD or PSB file with its layers as layers, or as its merged image through `run_command document.open` with `layers: false`; a JPEG XL file as its first frame), CDR drawings of versions 1 to 27 (`.cdr`, `.cdt`), CMX files with 32-bit coordinates (`.cmx`), layered raster `.pcraft` documents (as one image at the canvas size; a warning says when only the smaller preview could be read), DWG drawings (`.dwg`, `.dws`, `.dwt`). Templates (`.vctemplate`, `.ait`, `.cdt`, `.dwt`) open as a new untitled document. A text, RTF or Word file (`.txt`, `.rtf`, `.docx`, `.doc`) opens as a new letter-size document named after the file, its text area type 36 pt inside the artboard as `file.place` sets it; `run_command document.open` with `text` gives a `.txt` file's Text Import Options, and Save asks for a name. A `.txt` file without text, and an RTF file that ends inside a group, are refused and open nothing. A file with one of those extensions that starts with a PDF header or an Affinity signature opens as that format instead. PDF, `.ai` and SVG files saved with Preserve Editing reopen as the document they carry. The reply is `document.open`'s: its `warnings` say what didn't come in as it was (an EPS whose PostScript can't be read opens as its preview, and the warning names the PostScript error, the operator and the procedure). A file of an extension only an installed importer plug-in lists opens with that importer ([Plug-ins](#plug-ins)); `importer: "plugin.<id>"` opens the file with the importer it names, which must list the file's extension, also one a built-in format reads (in the app, as File › Open With does), and `params` gives that importer's parameters (their defaults when omitted). `run_command document.formats` lists the formats. |
-| `save_file` | `{path?, compress?, version?, preview?, precision?, options?}` | Runs `document.save`: the document's own file in its own format (native `.vectorcraft` unless it was opened from or saved as SVG, PDF or a restorable `.ai`; then `warnings` say what that format loses). A path's extension picks the format (`.vectorcraft`, `.vctemplate`, `.pdf`, `.svg`, `.svgz`, `.ai`: a PDF carrying the native document, which reopens editable; `.eps`: by default one file whose bounding box fits the visible art, the first artboard when no art shows; `options.useArtboards: true` makes the chosen artboard the page and, with two or more chosen, the file at the path is the central file of the visible art and each artboard is also written to `<name>_<artboard>.eps` beside it, listed in the reply's `files`). For a native file, `compress: true` gzips it (default: the `useCompression` preference, Preferences › File Handling › Use Compression), `version` (1 to 5) writes it for an older VectorCraft (1 and 2 are never compressed, and `version: 2` with `compress: true` is an error; versions 1 to 4 get each live star as a plain path of its outline, without its point count and ratio, and versions 1 to 3 get placed documents as the art they show), `preview: true` embeds a PNG of the first artboard, and `precision` (0 to 9) rounds path anchors and handles to that many decimal places for that save only (colors, transforms and type stay exact). `options` passes the format's save options as `run_command document.formats` lists them. When `compress`, `version`, `preview` or `precision` is given both at the top level and in `options` with different values, the call is an error (`` `compress: true` and `options.compress: false` disagree: give the option once ``) and nothing is written. A key in `options` that no save format takes is an error, and nothing is written (see Parameter keys). The save drops each option the written format doesn't read. The reply's `warnings` then name each such option given (for example `` `compress` was not used: SVG files don't read it `` for an `.svg` path, and `` `options.preview` was not used: … `` for a key in `options`; a PDF-compatible `.ai` file reads `compress` but not `version`, `preview`, `precision`, `outlineText`, `hiddenObjects`, `transparentImages` or `preserveEditing`, and a legacy `.ai` file reads only its own options). For a `.ai` file, these warnings name the kind of `.ai` written: a legacy .ai (version 7) for `aiVersion: "7"`, a non-PDF-compatible .ai for `pdfCompatible: false`, and a PDF-compatible .ai otherwise, including a save that reuses the options the document was last saved with. `run_command document.save` and the other save commands refuse any option given beside the path and in `options` with different values, and give the same warnings for each key given beside the path or in `options` that the file doesn't read. The headless session and the app receive the same `app.save` params, and the app is also sent `wait: true`: the call returns once the file is written, or with the error (such as a path outside the write root), even with Background Save on. When the save asks first (the question before replacing a file that opened with losses, or on macOS and Linux the file dialog for an untitled document without `path`), the reply is `{pending}` or `"cancelled"` as before, and the save that runs after the answer uses the Background Save preference. Location refusals return `READ_ONLY_LOCATION: <reason>` without a fallback panel for automation; see [Save location errors](#save-location-errors). In the desktop app, a save that runs in the background shows in the progress window after 0.4 s with a moving bar. `file.cancelSave` stops every such save before it replaces its file → `{cancelled: n}`: the file stays as it was, and the document keeps its file and format and stays modified. A save whose file was already being replaced finishes and is reported as saved. `file.saveInBackground` closes the window while the saves go on → `{hidden: n}`. |
-| `export` | `{path?, format?, scale?, artboard?, range?, selection?, outlineText?, options?}` | `svg`, `svgz`, `pdf`, `ai` (the PDF-compatible `.ai` that Save writes, which carries the document when every artboard is written in order), `eps`, `dxf`, `emf`, `wmf`, `pict` (a QuickDraw `.pct` picture), `hpgl` (a `.plt` plot file for plotters and cutters), `png`, `jpg`, `webp`, `gif`, `png8` (an indexed `.png`), `tiff`, `bmp`, `tga`, `psd` (layered), `txt` (the document's text), `vectorcraft` or `template` (a native template). The tool's `format` enum and `document.formats` list them, generated from the engine's format table. When `format` is omitted, it comes from the path's extension. PDF and `.ai` write one page per artboard: all of them, or `artboard` (0-based) / `range` (`"1-3, 5"`, 1-based). SVG and SVGZ write one file per chosen artboard. EPS writes one file of the visible art; with `artboard`, `range`, `options.artboards` or `options: {"useArtboards": true}` it writes one file per chosen artboard, after a central file of the visible art when there are two or more, and `useArtboards: false` keeps the one file. Rasters, DXF, EMF, WMF, PICT and HP-GL write one artboard, or one file per chosen artboard with `options: {"useArtboards": true}`. Rasters also take `options: {"rect": [x, y, width, height]}` (page points, y down): that area of the page at the given `ppi`/`scale`, without an artboard and without changing the document; it is refused with `artboard`, `artboards`, `range` or `useArtboards`, with a non-positive or non-finite size, and for non-raster formats. `options` carries more format options (e.g. `{"quality": 80}` for JPEG). `selection: true` exports the selected objects cropped to their bounds (the reply adds their `bounds`, and reports `format` and the encoder's `warnings` as a whole-document export does); `outlineText: true` writes SVG text as paths. Template layers are left out, live effects are kept, and exporting `vectorcraft` never changes the document's path. Without `path` the bytes come back as `dataBase64`. Both backends run the same `document.export` call. |
+| `open_file` | `{path, importer?, params?}` | Opens any readable file as a new active document: `.vectorwaraq`/`.drawwaraq`, `.vctemplate`, `.svg`/`.svgz`, `.pdf`/`.ai`, `.ait`, `.eps`/`.epsf`, `.ps`, `.dxf`, `.emf`, `.wmf`, PICT (`.pct`/`.pic`/`.pict`, and a version 2 picture of any extension but `.txt`), binary CGM (`.cgm`, and a binary CGM of any extension but `.txt`), HP-GL (`.plt`/`.hpgl`/`.hgl`/`.hpg`, and a file of an extension no other format reads that starts with plotter instructions), PNG (`.png`/`.pns`), JPEG (`.jpg`/`.jpeg`/`.jpe`), GIF, WebP, TIFF, BMP (`.bmp`/`.dib`/`.rle`), Targa (`.tga`/`.vda`/`.icb`/`.vst`), PCX, Pixar (`.pxr`), JPEG 2000 (`.jpf`/`.jpx`/`.jp2`/`.j2k`/`.j2c`/`.jpc`), HEIC/HEIF (`.heic`/`.heif`), JPEG XL (`.jxl`), PSD (`.psd`/`.pdd`)/PSB (an image opens as a document of its pixel size; a PSD or PSB file with its layers as layers, or as its merged image through `run_command document.open` with `layers: false`; a JPEG XL file as its first frame), CDR drawings of versions 1 to 27 (`.cdr`, `.cdt`), CMX files with 32-bit coordinates (`.cmx`), layered raster `.pwaraq` documents (as one image at the canvas size; a warning says when only the smaller preview could be read), DWG drawings (`.dwg`, `.dws`, `.dwt`). Templates (`.vctemplate`, `.ait`, `.cdt`, `.dwt`) open as a new untitled document. A text, RTF or Word file (`.txt`, `.rtf`, `.docx`, `.doc`) opens as a new letter-size document named after the file, its text area type 36 pt inside the artboard as `file.place` sets it; `run_command document.open` with `text` gives a `.txt` file's Text Import Options, and Save asks for a name. A `.txt` file without text, and an RTF file that ends inside a group, are refused and open nothing. A file with one of those extensions that starts with a PDF header or an Affinity signature opens as that format instead. PDF, `.ai` and SVG files saved with Preserve Editing reopen as the document they carry. The reply is `document.open`'s: its `warnings` say what didn't come in as it was (an EPS whose PostScript can't be read opens as its preview, and the warning names the PostScript error, the operator and the procedure). A file of an extension only an installed importer plug-in lists opens with that importer ([Plug-ins](#plug-ins)); `importer: "plugin.<id>"` opens the file with the importer it names, which must list the file's extension, also one a built-in format reads (in the app, as File › Open With does), and `params` gives that importer's parameters (their defaults when omitted). `run_command document.formats` lists the formats. |
+| `save_file` | `{path?, compress?, version?, preview?, precision?, options?}` | Runs `document.save`: the document's own file in its own format (native `.vectorwaraq` unless it was opened from or saved as SVG, PDF or a restorable `.ai`; then `warnings` say what that format loses). A path's extension picks the format (`.vectorwaraq`, `.vctemplate`, `.pdf`, `.svg`, `.svgz`, `.ai`: a PDF carrying the native document, which reopens editable; `.eps`: by default one file whose bounding box fits the visible art, the first artboard when no art shows; `options.useArtboards: true` makes the chosen artboard the page and, with two or more chosen, the file at the path is the central file of the visible art and each artboard is also written to `<name>_<artboard>.eps` beside it, listed in the reply's `files`). For a native file, `compress: true` gzips it (default: the `useCompression` preference, Preferences › File Handling › Use Compression), `version` (1 to 5) writes it for an older VectorWaraq (1 and 2 are never compressed, and `version: 2` with `compress: true` is an error; versions 1 to 4 get each live star as a plain path of its outline, without its point count and ratio, and versions 1 to 3 get placed documents as the art they show), `preview: true` embeds a PNG of the first artboard, and `precision` (0 to 9) rounds path anchors and handles to that many decimal places for that save only (colors, transforms and type stay exact). `options` passes the format's save options as `run_command document.formats` lists them. When `compress`, `version`, `preview` or `precision` is given both at the top level and in `options` with different values, the call is an error (`` `compress: true` and `options.compress: false` disagree: give the option once ``) and nothing is written. A key in `options` that no save format takes is an error, and nothing is written (see Parameter keys). The save drops each option the written format doesn't read. The reply's `warnings` then name each such option given (for example `` `compress` was not used: SVG files don't read it `` for an `.svg` path, and `` `options.preview` was not used: … `` for a key in `options`; a PDF-compatible `.ai` file reads `compress` but not `version`, `preview`, `precision`, `outlineText`, `hiddenObjects`, `transparentImages` or `preserveEditing`, and a legacy `.ai` file reads only its own options). For a `.ai` file, these warnings name the kind of `.ai` written: a legacy .ai (version 7) for `aiVersion: "7"`, a non-PDF-compatible .ai for `pdfCompatible: false`, and a PDF-compatible .ai otherwise, including a save that reuses the options the document was last saved with. `run_command document.save` and the other save commands refuse any option given beside the path and in `options` with different values, and give the same warnings for each key given beside the path or in `options` that the file doesn't read. The headless session and the app receive the same `app.save` params, and the app is also sent `wait: true`: the call returns once the file is written, or with the error (such as a path outside the write root), even with Background Save on. When the save asks first (the question before replacing a file that opened with losses, or on macOS and Linux the file dialog for an untitled document without `path`), the reply is `{pending}` or `"cancelled"` as before, and the save that runs after the answer uses the Background Save preference. Location refusals return `READ_ONLY_LOCATION: <reason>` without a fallback panel for automation; see [Save location errors](#save-location-errors). In the desktop app, a save that runs in the background shows in the progress window after 0.4 s with a moving bar. `file.cancelSave` stops every such save before it replaces its file → `{cancelled: n}`: the file stays as it was, and the document keeps its file and format and stays modified. A save whose file was already being replaced finishes and is reported as saved. `file.saveInBackground` closes the window while the saves go on → `{hidden: n}`. |
+| `export` | `{path?, format?, scale?, artboard?, range?, selection?, outlineText?, options?}` | `svg`, `svgz`, `pdf`, `ai` (the PDF-compatible `.ai` that Save writes, which carries the document when every artboard is written in order), `eps`, `dxf`, `emf`, `wmf`, `pict` (a QuickDraw `.pct` picture), `hpgl` (a `.plt` plot file for plotters and cutters), `png`, `jpg`, `webp`, `gif`, `png8` (an indexed `.png`), `tiff`, `bmp`, `tga`, `psd` (layered), `txt` (the document's text), `vectorwaraq` or `template` (a native template). The tool's `format` enum and `document.formats` list them, generated from the engine's format table. When `format` is omitted, it comes from the path's extension. PDF and `.ai` write one page per artboard: all of them, or `artboard` (0-based) / `range` (`"1-3, 5"`, 1-based). SVG and SVGZ write one file per chosen artboard. EPS writes one file of the visible art; with `artboard`, `range`, `options.artboards` or `options: {"useArtboards": true}` it writes one file per chosen artboard, after a central file of the visible art when there are two or more, and `useArtboards: false` keeps the one file. Rasters, DXF, EMF, WMF, PICT and HP-GL write one artboard, or one file per chosen artboard with `options: {"useArtboards": true}`. Rasters also take `options: {"rect": [x, y, width, height]}` (page points, y down): that area of the page at the given `ppi`/`scale`, without an artboard and without changing the document; it is refused with `artboard`, `artboards`, `range` or `useArtboards`, with a non-positive or non-finite size, and for non-raster formats. `options` carries more format options (e.g. `{"quality": 80}` for JPEG). `selection: true` exports the selected objects cropped to their bounds (the reply adds their `bounds`, and reports `format` and the encoder's `warnings` as a whole-document export does); `outlineText: true` writes SVG text as paths. Template layers are left out, live effects are kept, and exporting `vectorwaraq` never changes the document's path. Without `path` the bytes come back as `dataBase64`. Both backends run the same `document.export` call. |
 | `add_text` | `{text, x?, y?, width?, height?, fit?, fitMinPercent?, path?, mode?, pathEffect?, size?, font?, color?, justify?, vertical?}` | Point type at (x, y) (`justify`: `left`, `center` or `right` starts, centres or ends each line on x); area type with `width`/`height` (`fit`: `none`, `autoHeight`, `shrinkText`, as `text.areaOptions`); or `path` + `mode` (`area`/`onPath`) to flow text in or along a path, with `pathEffect` for type on a path (`rainbow`, `skew`, `3dRibbon`, `stairStep`, `gravity`; SVG export writes type on a path with any effect other than `rainbow` as outlines, with a warning). An invalid effect is rejected before editing. `justify` (also `auto`, `justifyAll`) aligns the paragraphs of every kind, as `text.setStyle` does later. `vertical: true` uses the existing vertical writing mode for every kind (default `false`, horizontal). Returns `{id}`, with `overflow: true` when the text doesn't fit its frame or path. |
 | `apply_effect` | `{effect?, params?, ids?}` | Appends a live effect. Without `effect`, returns the effect catalogue with parameters and defaults. |
 | `pathfinder` | `{operation, ids?}` | `unite`, `minusFront`, `intersect`, `exclude`, `divide`, `trim`, `merge`, `crop`, `outline`, `minusBack`. For a live version, apply the `pathfinder.*` effect to a group (`effect.apply` groups several loose selected objects first). In remote desktop mode, `run_command` and `invoke_menu` can both call `pathfinder.repeat` with `{}`. Successful panel operations, direct `object.pathfinder.*` commands, and `command.batch` steps (including Actions panel playback) set its history. Repeat applies it to the current selection using current Pathfinder Options. Trap, compound-shape edits, live effects and `action.batch` do not set history. With no history it returns "no Pathfinder operation applied yet". |
@@ -890,7 +890,7 @@ ends the wait, so the sampler can be shown again. The BSDs and headless sessions
 | `create_graph` | `{type?, x, y, width, height, csv? \| series?, categories?, rows?}` | The nine Illustrator graph types: column, stacked column, bar, stacked bar, line, area, scatter, pie and radar. An empty CSV cell or a `null` in `rows` is a blank value; a number in straight quotes is a label. Edit later with `graph.setData` / `graph.setType` via `run_command`. `graph.column {design, columnType: vertical\|uniform\|repeating\|sliding, each, fractions: chop\|scale}` draws the columns or bars of the series picked with Group Selection (or `seriesIndexes`, or all of them) with a graph design saved by `graph.design`; with no `design` it returns the series' current design and options. Type in the design that holds a `%` followed by two digits shows each column's value, with at least the first digit's places before the decimal point and the second digit's places after it. |
 | `text_wrap` | `{ids?, offset?, invert?, release?}` | Area type below the objects (same layer) flows around them. A type object in `ids` with another of them above it in its layer is the text to wrap, not a wrap object, so the objects and the type can be selected together. The reply has a `warning` when no area type lies below any of the wrap objects. `offset` is in points, from -1000 to 1000 (default 6). An offset outside that range or not a number, or an `invert` or `release` that is not true or false, is an error and changes nothing; `object.textWrap.make` and `object.textWrap.options` refuse the same values. |
 | `undo` / `redo` | `{}` | Many calls that change nothing record no undo step, for example `object.align` with nothing to move, `object.move` by 0 without `copy`, `path.moveAnchors` by 0, `layer.setProps` with every row already as given and `object.showAll` with nothing hidden. `undo` (`edit.undo`) after such a call undoes the step before it. Settings that change without an undo step stay as they are when `undo` or `redo` brings back a step that did not change them: the perspective grid's view options and active plane, the grid preferences (`gridlineEvery`, `gridSubdivisions`), the export settings (`assets.settings.set`), and the current brush and symbol. A step that changed one of them, such as a perspective grid preset that shows the grid, takes that change back. The point Automatic Plane Positioning holds comes back with the step, and is let go when the active plane kept is another one. `inspect_document` lists the undo steps as `history`. `run_command` with `edit.clearHistory` removes every undo and redo step of the active document and returns `{cleared}`, the number of steps removed; the document stays as it is, and the command records no undo step. `run_command` with `edit.newDocumentFromState` and `{index?, created?}` makes a new document holding the art as it was at that state and makes it the active document, and returns `{index, title}`. `index` is a row of the History panel, with 0 the oldest state kept, and an omitted or null `index` uses the current state. An `index` that names no state fails with `no history state N`, one that is not a whole number with `` `index` must be a whole number ``, and either changes nothing. `created` is File Info's created date in Unix seconds or null, and defaults to now. The new document takes the next `Untitled-N` name, is marked unsaved, has nothing selected and has no steps to undo or redo. It is out of symbol, opacity-mask and pattern editing, and the art drawn in a pattern's tile is stored in the pattern, as `object.pattern.done` stores it. The source document and its steps stay as they are, except that typing or a drag in progress is first kept as a step. When a command keeps a drag whose preview Real-time Drawing off had not applied yet (`edit.undo`, `edit.redo`, `edit.clearHistory`, `edit.newDocumentFromState` and the other commands that end a drag first), and applying that preview gives a warning, the command's result carries it as `previewWarning`, and as `warning` too when the command gives no warning of its own; the app's status bar shows `warning`. Any other command that changes the document during a tool's drag, from `run_command`, a panel or a menu, records its own undo step before the drag's. The command acts on the document without the drag's preview, and the drag then continues from the command's result: with Real-time Drawing on, the drag's preview is applied again at once, and with it off, the release applies it as before. The release records the drag's step after the command's, `undo` takes back the drag first and the command next, and Escape cancels only the drag. The drag acts on the objects it started with, so a selection the command makes (`select.all`, `edit.duplicate`) does not change what the drag moves, and the drag's release and Escape set the selection as they do without the command (with Real-time Drawing on, so does each move of the drag); a command that records no undo step, such as `select.none`, adds no step. When the command deletes or changes the art being dragged, the drag continues with the art the command left, and a drag left with nothing to change records no step. A warning or an error from the drag's preview applied again after the command is in the command's result as `previewWarning`. Typing in progress is kept as a step of its own before the command. Two cases run the command inside the drag, which then keeps the command's edit as part of its own step: a press of the Quick Pen (an edit to its path ends the path), and `object.transform` with `copy` during an Alt-drag, which copies the art as the drag's move left it. A command run while a dialog's or a panel's preview is open runs inside that preview, except during an add-on dialog's preview (Object › Plug-ins, other than Edit Points Only): there a command that changes the document records its own undo step, acts on the document without the preview using the shown selection restricted to objects present in that document, and stays after the dialog's Cancel or OK. A shown selection containing only preview objects becomes empty for the command. A path whose selected anchors or segments the preview renumbered (Set Corners recut it) is left out of that selection, so Clear does not delete its points. A command that is refused leaves the dialog's selection as it was. The dialog previews again from the command's result and selection, including after a failed preview when only the selection changed. An outside selection command's selection and paint defaults stay together after Cancel or OK. `edit.copy` and the `file.*` commands other than `file.documentColorMode` and `file.place` still run on the document as the preview shows it. During an add-on dialog's preview, `file.place` adds its art to the document without the preview, as a step of its own that stays after Cancel. While the Type tool edits type, `undo` and `redo` put its caret, with no characters selected, at the end of the text the step changed: after the text it puts back or retypes, or where the text it takes out was. A step that changes no characters, such as a formatting change, leaves the caret and the selection where they are. |
-| `agent_folders` | `{}` | Where VectorCraft opens and saves files for this session: `{read_folder, write_folder}`, each a path or `null`. In the open window, the agent folders the window enforces: those of Preferences › AI Integrations (`Documents/ArtCraft/Agents/VectorCraft` for an empty one), or `null` for both when a saved folder can't be used (a deleted folder, a file) and the window refuses every file (a window from before `agent.folders` was added answers with the saved folders, even one it can't use); in a headless session started for agents, the folders it was confined to (`read_folders` / `write_folders` list them all when a kind has several); a session started without automation roots answers `unrestricted: true`. An app reached with the deprecated `--connect` answers an error: its own `--automation-*-root` flags, if any, confine it. |
+| `agent_folders` | `{}` | Where VectorWaraq opens and saves files for this session: `{read_folder, write_folder}`, each a path or `null`. In the open window, the agent folders the window enforces: those of Preferences › AI Integrations (`Documents/Waraq/Agents/VectorWaraq` for an empty one), or `null` for both when a saved folder can't be used (a deleted folder, a file) and the window refuses every file (a window from before `agent.folders` was added answers with the saved folders, even one it can't use); in a headless session started for agents, the folders it was confined to (`read_folders` / `write_folders` list them all when a kind has several); a session started without automation roots answers `unrestricted: true`. An app reached with the deprecated `--connect` answers an error: its own `--automation-*-root` flags, if any, confine it. |
 
 For `ui.dialog.*`, until the next pass closes a dialog whose OK the app accepted, it is unreachable: `"top"` names the dialog under it; with no other dialog open, `"top"` goes to Preferences when it is open, otherwise to an open Simplify or Smooth strip. Confirming or canceling a dialog it was opened from, directly or through other dialogs, is refused without setting any fields. A dialog under it that it was not opened from can still be confirmed or canceled.
 
@@ -1371,7 +1371,7 @@ inside an object, group or layer that isolates its blending, the modes blend onl
 `opacity` (0 to 100) replaces that opacity. A given `color` is drawn in Normal mode, at `opacity` or fully opaque.
 While the active tool paints with the proxy's color (the Live Paint Bucket, the Shape Builder's fill), that color is
 drawn the same way, and the selected objects' opacities and blend modes do not apply.
-`against` takes a color, or `"below"` (the default, also for `null`): the color VectorCraft draws at the center of the
+`against` takes a color, or `"below"` (the default, also for `null`): the color VectorWaraq draws at the center of the
 selection's bounds with the selected objects hidden, as the canvas shows it (locked art, opacity, blend modes and
 images included; template layers and guides left out, as exports leave them out; the artboard's white where nothing
 is drawn); a picked object of a dynamic symbol instance hides only itself, and the color is read at its own center.
@@ -1431,7 +1431,7 @@ with a warning. Type names its faces by numeric `font-weight` (600 for Semibold 
 embedded or not. `variableData: true` (SVG Options › Include Variable Data) writes the document's text variables and
 data sets as a `variableSets` element in the layout `variable.loadLibrary` reads, so the SVG works as a data merge
 template ([help](https://helpx.adobe.com/illustrator/desktop/automate-visualize-data/automate-actions/merge-data.html)).
-Each text variable names its bound type object by the element's id, `docRef="id('…')"` (VectorCraft's own form); an
+Each text variable names its bound type object by the element's id, `docRef="id('…')"` (VectorWaraq's own form); an
 unnamed object, or any object with `objectIds: "minimal"`, is given an id for it. A variable bound to several type
 objects names the first by object id. Variables of other kinds, text variables whose names aren't XML names, and data
 sets whose names are blank, have white space at either end, hold characters XML can't hold or repeat a name are left
@@ -1444,7 +1444,7 @@ object its `docRef` names; the art stays as the file draws it. Variables of othe
 that names each kind once, in the order it first comes, with its count: ``variables that aren't text were left out:
 Visibility (2), Linked File (1), Unknown (1), `custom` (1)``. Visibility, Linked File and Graph Data are the
 `visibility`, `fileref` and `graphdata` traits, Unknown is a variable without a `trait`, and any other `trait` is
-written as the file writes it, in backticks, with each backtick in it doubled. The status bar shows the kinds VectorCraft
+written as the file writes it, in backticks, with each backtick in it doubled. The status bar shows the kinds VectorWaraq
 names in the interface language. Variable data that `variable.loadLibrary` would refuse
 is left out with the warning "the file's variable data wasn't read", and the art opens. `svgz` takes the same options and writes the SVG gzipped (`.svgz` files also open,
 place and paste). `run_command document.save {path: "x.svg", svg: {…}}` saves as SVG (or `.svgz`).
@@ -1476,7 +1476,7 @@ lists what the file leaves out of the document or writes differently first. The 
 option not applied or applied another way while the art reaches the file as it looks, or something an option turns
 off, such as `includeImages: false` in DXF. Each kind keeps the order the writers give it. A document saved as SVG or PDF
 remembers its options, so the next save reuses them; a document not yet saved as a native file is offered the
-VectorCraft Options the last native Save or Save As used (not its artboards, nor Use Compression). A PDF opened with `pages`, `cropTo` or `password` is only part
+VectorWaraq Options the last native Save or Save As used (not its artboards, nor Use Compression). A PDF opened with `pages`, `cropTo` or `password` is only part
 of the file, so Save asks for a new name instead of writing it back.
 `file.documentColorMode {mode, convert?, intent?, grays?}` switches the document color mode, converting the colors of
 the art (opacity masks, effect colors and the series paints and label styles that graphs keep included), symbols,
@@ -1517,7 +1517,7 @@ them, to a proof setup file without changing the proof view; the device must be 
 there, at most 100, which View › Proof Setup shows below Customize…. The listing holds the files named
 `<name>.vcproof` whose name `name` accepts, the first 100 by name; `truncated` is true when more are there or an entry
 could not be read or has a file name that is not valid Unicode, and a folder that cannot be read is an error. A name is
-at most 100 characters without path characters. These are VectorCraft's own choices: the file is VectorCraft's own JSON format (extension `.vcproof`) of
+at most 100 characters without path characters. These are VectorWaraq's own choices: the file is VectorWaraq's own JSON format (extension `.vcproof`) of
 at most 64 KiB, checked by size before it is read; a file whose device is a profile that is not loaded is refused
 with an error naming the profile, and nothing changes.
 `view.separationsPreview {soloToggle: plate}` is the Separations panel's Alt-click on a plate's eye: it shows that
@@ -1525,7 +1525,7 @@ plate alone, and when that plate is already the only one of the active document'
 plate, spot plates included ([Print color separations](https://helpx.adobe.com/illustrator/using/printing-color-separations.html)
 describes the second Alt-click or Option-click on the eye bringing every separation back, and the first one showing
 that plate alone). A hidden plate, another plate while one shows alone, or any plate while none is shown becomes
-the only plate shown; these cases are VectorCraft's own rules. `only` always shows just the named plate, so
+the only plate shown; these cases are VectorWaraq's own rules. `only` always shows just the named plate, so
 repeating it changes nothing. Neither adds an undo step.
 The Separations panel's Assign rows (where Edit › Assign Profile… goes) act on the profile of the document's color
 mode: Don't Color Manage This Document runs `edit.assignProfile` with null for that model (no profile, so the colors
@@ -1544,9 +1544,9 @@ found in the SVG's folder; only files on this computer or the SVG's network shar
 absolute paths) stay linked images (see Linked images); SVG files and `data:` SVGs become art; a file that
 can't be read becomes a placeholder in its box, named in `warnings` and `missingLinks`.
 
-Native files: `run_command document.save {compress: true}` writes a gzip-compressed `.vectorcraft` (the
+Native files: `run_command document.save {compress: true}` writes a gzip-compressed `.vectorwaraq` (the
 `useCompression` preference makes that the default for saves; compressed files open like any other, told apart by
-their content). `version: 2` or `1` writes a file older VectorCraft versions open (format name `drawcraft`, never
+their content). `version: 2` or `1` writes a file older VectorWaraq versions open (format name `drawwaraq`, never
 compressed), and `preview: true` embeds a PNG of the first artboard, at most 256 px on its longer side.
 `precision: 4` (0 to 9) rounds the anchors and handles of paths to that many decimal places (in the layers, symbols,
 graph designs, patterns, opacity masks and brushes); colors, transforms, opacity and type are written exactly.
@@ -1569,14 +1569,14 @@ Fixed resources and the four templates (same as [Resource templates](#resource-t
 
 | URI | Content |
 |---|---|
-| `vectorcraft://document` | `document.inspect` summary (JSON) |
-| `vectorcraft://document/json` | The complete document model (JSON) |
-| `vectorcraft://commands` | Live command catalog with enabled state |
-| `vectorcraft://commands/reference` | The command API reference (`engine.apiReference`), as Markdown (`text/markdown; charset=utf-8`) |
-| `vectorcraft://object/{id}` | One layer or object (`document.node {id, summary: true}`) |
-| `vectorcraft://command/{id}` | One command's metadata and enablement |
-| `vectorcraft://effect/{id}` | One live effect with parameters and defaults |
-| `vectorcraft://swatch/{name}` | One swatch (percent-encode spaces) |
+| `vectorwaraq://document` | `document.inspect` summary (JSON) |
+| `vectorwaraq://document/json` | The complete document model (JSON) |
+| `vectorwaraq://commands` | Live command catalog with enabled state |
+| `vectorwaraq://commands/reference` | The command API reference (`engine.apiReference`), as Markdown (`text/markdown; charset=utf-8`) |
+| `vectorwaraq://object/{id}` | One layer or object (`document.node {id, summary: true}`) |
+| `vectorwaraq://command/{id}` | One command's metadata and enablement |
+| `vectorwaraq://effect/{id}` | One live effect with parameters and defaults |
+| `vectorwaraq://swatch/{name}` | One swatch (percent-encode spaces) |
 
 ## Examples
 
@@ -1612,7 +1612,7 @@ the plot draw is measured. The art of an instance that goes through 9-slice guid
 such objects are then left out of the placed art.
 A document whose only visible art is left out is refused, and Export As refuses an HP-GL plot of it before the save
 dialog. A PDF of that page, from either command, carries no Preserve Editing data; when Preserve Editing is on (as it
-is in VectorCraft Default), the export comes back with a warning that says so. A `.ai` export with
+is in VectorWaraq Default), the export comes back with a warning that says so. A `.ai` export with
 `useArtboards: false` writes that one page too, without the native document and without the editing copy for other
 apps (`editingData`), and always comes back with the warning `Preserve editing was left out: an .ai file of the art's
 bounds would replace the document's artboards when reopened`; with `pdfCompatible: false` it is refused, whatever
@@ -1648,7 +1648,7 @@ file from the requested size, the reply's `warnings` name the requested and the 
 their own size (`scale: "512w"`).
 
 WebP is lossless by default (`lossless: true`). `{"format": "webp", "lossless": false, "quality": 60}` writes a lossy
-WebP file: `quality` runs from 0 to 100 (default 90, VectorCraft's own value), and a higher value keeps more detail in
+WebP file: `quality` runs from 0 to 100 (default 90, VectorWaraq's own value), and a higher value keeps more detail in
 a larger file. A lossy file keeps the alpha exactly when some pixels are not opaque. A WebP `quality` above 100, or one
 that is not a whole number, is refused; a lossless file ignores `quality`. A WebP file holds the sRGB profile in an
 `ICCP` chunk unless `embedIcc` is false. Export for Screens takes these options in a WebP row or in `settings.webp`.
@@ -1806,7 +1806,7 @@ Names in the editing data that aren't UTF-8 (layers, objects, artboards, colors,
 swatches, brushes, symbols, variables and data sets, and the text values of data sets) are read as Windows-1252 unless
 `document.open` takes `legacyNameEncoding`: `macintosh`, `windows-949` (also `euc-kr`), `shift_jis`, `gbk` or `big5`. An
 unknown label is refused. The `warnings` of the result name the first three such names as read and count the rest.
-`vectorcraft-cli convert --legacy-name-encoding ENC` passes it on.
+`vectorwaraq-cli convert --legacy-name-encoding ENC` passes it on.
 
 Opening a PDF (or `.ai`) imports every page as an artboard and layer; `document.open` takes `pages` ("2-3, 5", 1-based),
 `cropTo` (`bounding` (the art's bounds), `art`, `crop` (default), `trim`, `bleed`, `media`: the box each artboard gets;
@@ -1822,7 +1822,7 @@ such a page opens from that data at the page's size.
 placed document linked to that page of the file, as `file.place` with `link` places one, instead of as editable art.
 Each page gets an artboard of its `cropTo` box (`bounding`: its art's bounds; a blank page gets its crop box), in a row from the left 36 pt apart, and
 a layer named after the page (`Page 2`). A file whose first PDF page's `PieceInfo` holds a key, in `PieceInfo` itself or in a dictionary nested in it up to four dictionaries deep counting `PieceInfo`, that starts with `AIPrivateData` or `AIPDFPrivateData` gets its trim boxes
-when no box is named, as it does when it opens as art. A PDF with only a VectorCraft native attachment (Preserve Editing) defaults to crop boxes for linked pages.
+when no box is named, as it does when it opens as art. A PDF with only a VectorWaraq native attachment (Preserve Editing) defaults to crop boxes for linked pages.
 `cropTo: "crop"` (or `crop: "crop"`) gives either file its crop boxes. A page on its trim box shows its bleed box round the artboard, and the pages give the document
 their bleed; the artboards are then 36 pt apart plus the bleed on both sides. The document opens in CMYK when most of those pages are painted mostly in
 CMYK, unless `colorMode` names a mode. All the pages' objects share one copy of the file. The Links panel lists each
@@ -1888,8 +1888,8 @@ paints under its layers, which isn't art). `layers: false` gives one layer per p
 {"name":"run_command","arguments":{"command":"document.open","params":{"path":"/tmp/map.pdf","textAs":"outlines","layers":false}}}
 ```
 
-Preserve Editing (`preserveEditing`, on in the `VectorCraft Default` preset) embeds the native document in the PDF as
-an embedded file (`vectorcraft-editing.vectorcraft`; files named `drawcraft-editing.drawcraft` are read too) with a
+Preserve Editing (`preserveEditing`, on in the `VectorWaraq Default` preset) embeds the native document in the PDF as
+an embedded file (`vectorwaraq-editing.vectorwaraq`; files named `drawwaraq-editing.drawwaraq` are read too) with a
 hash of the pages it was written with. `open_file` / `document.open` of such a PDF, `.ai` or `.ait` (no `pages` picked) restores the
 document exactly (`restored: true`); when another app changed the pages, or the data can't be read, the artwork is
 imported instead and the first warning says why. Choosing a standard turns it off (PDF/A refuses it). Under automation
@@ -1912,7 +1912,7 @@ Rotation) is always written as outlines, which keep the rotation; without `outli
 written as outlines, which keep the rotation, and is no longer editable text (legacy .ai text can't rotate
 characters)". An image that can't be decoded is left out of
 the file and does not show in art that is flattened or whose raster effects are expanded; `warnings` carries "an image
-couldn't be decoded and is missing from the picture" once for all such images. From the CLI: `vectorcraft-cli convert in.svg
+couldn't be decoded and is missing from the picture" once for all such images. From the CLI: `vectorwaraq-cli convert in.svg
 out.ai --ai-version 7 [--hidden-objects layer|omit|visible] [--transparent-images flatten|omit] [--outline-text]
 [--range R]`. `document.export`, `serialize`, `exportSelection` and `exportForScreens` refuse a `.ait` path or
 `format: "ait"` with an error that names `file.saveAsTemplate`, which writes it. The CLI's `run --export x.ait` and
@@ -2001,7 +2001,7 @@ another form gives a warning:
 
 Spread (the Gradient panel's menu, beside a Repeats field) says what a linear, radial, conic or diamond gradient
 paints past the ends of its stops. `pad` (the default) carries the first and last colors on. `repeat` and `reflect`
-run the stops `repeats` times along the vector (1 to 100, VectorCraft's own limit; default 1) and keep going past
+run the stops `repeats` times along the vector (1 to 100, VectorWaraq's own limit; default 1) and keep going past
 both ends of it, `repeat` starting the stops again each time and `reflect` running every other run backwards. A
 radial or diamond gradient repeats in rings or squares out from its center (an off-center radial's rings grow about
 its focal point), and a conic one repeats around the turn. A freeform gradient has no ends, so a `spread` other
@@ -2059,7 +2059,7 @@ does not have too many stops (a diamond as four such shadings). An export that c
 CMYK document unless the export converts colors to an RGB destination profile. PDF writes tints of one spot ink as a Separation shading in that ink, and spot inks mixed with other spot, CMYK
 or gray inks as a DeviceN shading. A legacy `.ai` file gets the colors between a Perceptual gradient's stops as stops
 of their own, in process colors (at most 256, with a warning).
-`hue-clockwise` and `hue-counterclockwise` (VectorCraft's own methods) mix a linear, radial, conic or diamond
+`hue-clockwise` and `hue-counterclockwise` (VectorWaraq's own methods) mix a linear, radial, conic or diamond
 gradient's colors around the hue wheel: hue, saturation and brightness each change evenly from one stop to the next.
 With `hue-clockwise` the hue angle falls (red, magenta, blue, cyan, green, yellow, red), which is clockwise on the
 app's color wheels, and with `hue-counterclockwise` it rises. The angle keeps one direction between two stops, as the
@@ -2122,26 +2122,26 @@ printf '%s\n' \
   '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
   '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"draw_shape","arguments":{"shape":"ellipse","x":10,"y":10,"width":100,"height":80,"fill":"#ff0000"}}}' \
   '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"inspect_document","arguments":{}}}' \
-  | target/release/vectorcraft-cli mcp --headless
+  | target/release/vectorwaraq-cli mcp --headless
 ```
 
 ## Headless batch CLI
 
 ```sh
-vectorcraft-cli commands                          # command catalogue (JSON)
-vectorcraft-cli run --in in.svg \
+vectorwaraq-cli commands                          # command catalogue (JSON)
+vectorwaraq-cli run --in in.svg \
   --cmd select.all --cmd paint.setFill --params '{"color":"#ff0000"}' \
   --export out.svg --export out.png --scale 2
-vectorcraft-cli run --cmd file.new --params '{"width":800,"height":600}' \
+vectorwaraq-cli run --cmd file.new --params '{"width":800,"height":600}' \
   --cmd shape.star --params '{"cx":400,"cy":300,"radius1":200,"radius2":90}' \
-  --export star.vectorcraft
+  --export star.vectorwaraq
 ```
 
 `run` prints one JSON line per step (`open`, `cmd`, `export`) and exits non-zero on the first failure, naming the step
 (counting from 0, as `"$N"` references do) and its command. `--params` applies to the `--cmd` just before it. `run`
 also accepts the host commands `file.open`, `file.save`, `file.export`, `file.exportForScreens`, `tool.select` and
 `tool.selectLastSelection`.
-`run --in`, `convert` and `info` read every format `document.open` reads (`vectorcraft-cli --help` lists them).
+`run --in`, `convert` and `info` read every format `document.open` reads (`vectorwaraq-cli --help` lists them).
 
 ### Steps from a file or standard input
 
@@ -2150,7 +2150,7 @@ A command line has a length limit (32,767 characters on Windows), which long par
 `--commands -` from standard input:
 
 ```sh
-vectorcraft-cli run --in sheet.vectorcraft --commands steps.json --export out.pdf
+vectorwaraq-cli run --in sheet.vectorwaraq --commands steps.json --export out.pdf
 ```
 
 ```json
@@ -2170,8 +2170,8 @@ before anything runs, with the step's number and its entry (`entry 3`) or line (
 
 ### What a headless session remembers
 
-`vectorcraft-cli run` and the headless `mcp` server keep these between runs, in folders and files next to the
-preferences (the folder the desktop app uses, so both see the same ones; `VECTORCRAFT_CONFIG_DIR` moves it):
+`vectorwaraq-cli run` and the headless `mcp` server keep these between runs, in folders and files next to the
+preferences (the folder the desktop app uses, so both see the same ones; `VECTORWARAQ_CONFIG_DIR` moves it):
 
 - **Saved PDF presets** (`pdf.preset.save`, `.delete`, `.import`): one `.vcpdfpresets` file per preset in
   `PDF Presets`, written as the command runs. Presets saved earlier are there at the next start and work as
@@ -2227,15 +2227,15 @@ preferences (the folder the desktop app uses, so both see the same ones; `VECTOR
   Template and File › Revert follow the policies without asking.
 
 Not remembered: the document, anything else. Nothing is read or written when
-`VECTORCRAFT_NO_PREFS` is set, and a server confined with `--automation-read-root` or
+`VECTORWARAQ_NO_PREFS` is set, and a server confined with `--automation-read-root` or
 `--automation-write-root` keeps nothing either (the folders are outside its roots). A file that is damaged, too large
 (a profile over 32 MB, a presets file over 1 MB) or not a valid preset or profile is skipped and logged. When the
 desktop app starts, the presets it kept in its preferences file before this folder existed are moved into it; after
-that the folder is the one place they live, so a preset deleted by `vectorcraft-cli` is gone in the app too.
+that the folder is the one place they live, so a preset deleted by `vectorwaraq-cli` is gone in the app too.
 
 ### Reproducible output
 
-PNG, PDF, EPS, legacy `.ai`, packaged zips and saved `.vectorcraft` files record the time they were
+PNG, PDF, EPS, legacy `.ai`, packaged zips and saved `.vectorwaraq` files record the time they were
 made in (PDF `CreationDate` and `ModDate`, the PNG `Creation Time` entry, a zip entry's date, a
 document's `created` and `modified`), so the same commands run twice gave different bytes though the
 pixels matched (#2880). Setting **`SOURCE_DATE_EPOCH`** to a non-negative whole number of seconds
@@ -2243,7 +2243,7 @@ since the epoch records that instant instead of the clock, and the bytes repeat
 (<https://reproducible-builds.org/specs/source-date-epoch/>):
 
 ```sh
-SOURCE_DATE_EPOCH=1791208980 vectorcraft-cli run --cmd file.new --params '{}' --export out.pdf
+SOURCE_DATE_EPOCH=1791208980 vectorwaraq-cli run --cmd file.new --params '{}' --export out.pdf
 ```
 
 A command that takes its own date (`file.new {created}`, a save's `modified`) still wins over the
@@ -2404,7 +2404,7 @@ file written. A legacy `.ai` file (`aiVersion: "7"`) reads `outlineText`, `hidde
 artboard choice and `useArtboards`, and beside `aiVersion` no other option
 ("`compress` was not used: legacy .ai (version 7) files don't read it"). The other `.ai` files don't read those three
 options or `preserveEditing`, which is always on for a `.ai` file. An export doesn't read `separateArtboards`, or
-`range` for a `vectorcraft` or `template` file: a save reads them to write each artboard to a file of its own. In the
+`range` for a `vectorwaraq` or `template` file: a save reads them to write each artboard to a file of its own. In the
 desktop app, `app.export` and `file.exportAs` give these warnings in the reply and the status bar
 when automation asked for the export. An `app.export` that returns before the file is written (`background: true`)
 gives them in that reply. An export that first asks a question (the one before replacing a file) and that a person
@@ -2427,7 +2427,7 @@ The save commands limit them the same way. `document.save`, `file.saveAs`, `file
 `app.save` and `file.save` refuse a key that no save format takes, given beside the path or in `options`, and an
 unknown key inside a PDF option object or the `svg` object, also when the file is not SVG. A save still leaves out a key
 that only another save format takes, and its `warnings` name the key, given beside the path or in `options`
-("`options.marks` was not used: VectorCraft files don't read it"). These warnings follow an export's `.ai` rules: a
+("`options.marks` was not used: VectorWaraq files don't read it"). These warnings follow an export's `.ai` rules: a
 legacy `.ai` file reads only its own options, and the other `.ai` and `.ait` files don't read `outlineText`,
 `hiddenObjects`, `transparentImages` or `preserveEditing`. The Save Options dialog sends a `.ai` save only the options
 the chosen version reads. When the document's own file is already a `.ai`, the `.ai` options that a save doesn't give
@@ -2521,7 +2521,7 @@ Grayscale), Resize Using Percentages, Delete Raster and Use Ratio. With no image
 - `useRatio: "width"` or `"height"`: the tiles are square as drawn, with the spacing taken off. The count on the named
   side (`columns` for `"width"`) stays, and the other count, within 1 to 1000, is the one whose tiles come closest to
   square, measured along the image's own sides when it is turned. `useRatio: true` keeps the `constrain` side, or the
-  width when `constrain` is left out. This rounding is VectorCraft's own rule. The dialog's Use Ratio button sets the
+  width when `constrain` is left out. This rounding is VectorWaraq's own rule. The dialog's Use Ratio button sets the
   counts the same way.
 
 A `width` or `height` outside 0.1 to 1000000 (points, or percent with `percentages`) is refused with
@@ -2536,7 +2536,7 @@ the call is refused with `` the image's proportions leave no size with both side
 On an image changed by Perspective Distort or Free Distort, each tile is its cell of the image's pixels placed between
 the image's corners, so the tiles are four-sided shapes that follow the perspective. A new size scales the tiles from
 the top left of the image's bounds, as it does for any image. The spacing and Use Ratio measure a pixel by the mean
-length of the image's two sides along each axis. This is VectorCraft's own rule.
+length of the image's two sides along each axis. This is VectorWaraq's own rule.
 
 The result also gives the `columns` and `rows` the mosaic was made with, here for a 100 × 50 pt image:
 
@@ -2580,7 +2580,7 @@ were. `graph.setType` refuses `` `columnWidth` must be a number, not "50" `` for
 `rightSuffix`, `pieLegend`, `piePosition` and `pieSort`; and `` `ticks` must be a number, not "5" `` (or
 `` `ticks` must be 0 or more `` for a negative number) for `ticks`, `rightTicks` and the three tick mark counts.
 `lineWidth`, the Line Width of Draw Filled Lines in points (3 when the graph sets none), takes a number from 0.01 to
-1000 (VectorCraft's own range); `"4"` is refused with `` `lineWidth` must be a number, not "4" ``, and a width below
+1000 (VectorWaraq's own range); `"4"` is refused with `` `lineWidth` must be a number, not "4" ``, and a width below
 0.01 or past 1000 with `` `lineWidth` must be from 0.01 to 1000 pt, not 0 ``. The graph stores a width only when it is
 not 3, so a graph without one is saved and drawn as before. In `.ai` the graph records carry Draw Filled Lines and
 widths up to 100 pt; a graph with a wider Line Width is written to `.ai` as its art, without the editable graph
@@ -2699,7 +2699,7 @@ open isn't a step), and `$last…` from the step before. A path goes into object
 reference that names no value fails the step, so a command never runs with one left in it:
 
 ```sh
-vectorcraft-cli run --cmd file.new --params '{"width":600,"height":200}'   --cmd text.create --params '{"x":10,"y":60,"text":"plain and bold words","size":30}'   --cmd text.setRangeStyle --params '{"id":"$1.id","start":10,"end":14,"style":"Bold"}'
+vectorwaraq-cli run --cmd file.new --params '{"width":600,"height":200}'   --cmd text.create --params '{"x":10,"y":60,"text":"plain and bold words","size":30}'   --cmd text.setRangeStyle --params '{"id":"$1.id","start":10,"end":14,"style":"Bold"}'
 ```
 
 ### Parameter schemas
@@ -2714,7 +2714,7 @@ command has a summary, and `deprecated: true` when the command is deprecated. Th
 `enum` for a list of names; `items` for the values of a list; `prefixItems`, `items: false` and `minItems: 2` for a
 point; `anyOf` and `minItems: 3` for a color, which is a string, a list of at least three numbers or an object;
 `description` for a parameter's doc text; `default` for a default the engine fills in; and `deprecated: true` for a
-deprecated parameter. VectorCraft's own fields are `x-since` (the API level that added the command or the parameter), `x-deprecatedSince`, `x-lenient`,
+deprecated parameter. VectorWaraq's own fields are `x-since` (the API level that added the command or the parameter), `x-deprecatedSince`, `x-lenient`,
 `x-unit`, `x-kind` (`id`, `color` or `point`), `x-default` (a default the command works out, such as `toggle`),
 `x-cost`, `x-writes` (`nothing`, `session`, `preferences` or `document`) and `x-returns`. A parameter that reads null
 as left out is an `anyOf` with `{"type": "null"}`. Null params read as `{}`, so a schema with no required parameter has
@@ -2764,7 +2764,7 @@ as the English gives them.
 An omitted value with a `default` takes it (`rotation` 0 in `view.saved.new`); the journal keeps the params as they
 were given. Saved steps played from a journal or an action keep a key the schema does not name, unless its value nests
 more than 16 levels deep, and the values of the parameters it names are checked as in a new call. The schemas of built-in commands belong to API level 4
-(`vectorcraft_engine::schemas::API_VERSION`); a change to any of them raises the level. Level 2 added
+(`vectorwaraq_engine::schemas::API_VERSION`); a change to any of them raises the level. Level 2 added
 `engine.apiReference`; level 3 says that `rotation` in `view.saved.new` and `view.saved.list` turns clockwise; level 4
 adds `view.snapToPixel.options`. Commands that plug-ins add have no schema here.
 
@@ -2782,7 +2782,7 @@ parameter). Text from a schema is escaped as Markdown text: each of `` \ | [ ] <
 after `www` get a backslash, and line breaks, tabs and other control characters become spaces, so a description cannot
 end a table cell or make a link, an image or HTML. A reference larger than 1 MiB (1,048,576 bytes) is an error naming
 `engine.apiReference`, and no part of it is returned. MCP serves the same text as the resource
-`vectorcraft://commands/reference`.
+`vectorwaraq://commands/reference`.
 
 ## Checking scripts written for the reference app
 
@@ -2868,7 +2868,7 @@ the included files too.
 ```
 
 ```sh
-vectorcraft-cli run --cmd script.check --params '{"path": "Tidy Layers.jsx"}'
+vectorwaraq-cli run --cmd script.check --params '{"path": "Tidy Layers.jsx"}'
 ```
 
 `script.run {path? | source?, module?, name?, args?, answers?, maxFuel?}` runs a JavaScript file against the open documents.
@@ -2882,7 +2882,7 @@ describes that menu item. Its warning before the run lists what `script.check` f
 the document, read without running it: each `outside` category of the report (files it writes, moves or deletes,
 files it opens in other apps, messages to other apps, the network, native code, environment variables, the reference
 app's preferences and code the checker can't read), the files and dialogs it needs, features only the reference app
-has, and the files its `#include` lines name (the first 20, then the count of the rest; VectorCraft's own limit). It
+has, and the files its `#include` lines name (the first 20, then the count of the rest; VectorWaraq's own limit). It
 says when the script is too large to check, compiled or not a script, when the check failed, and when a list was cut
 short at its limit. The listing does not stop the run. Run checks the script again, and when the report has changed
 since the warning opened, nothing runs and the warning opens again with the new report. A script from the Scripts
@@ -2907,14 +2907,14 @@ arrow function within one; elsewhere, through an indirect `eval` and in a `Funct
 class can extend a class, a function, `null` or the built-in constructors `Object`, `Function`, `Array`, `String`,
 `Number`, `Boolean`, `RegExp`, `Date`, the error types, `GeneratorFunction` and `AsyncFunction`. A class can name another built-in constructor in
 `extends`, but `new` on that class throws a `TypeError` when it reaches the built-in constructor, a rule that is
-VectorCraft's own. Spread,
+VectorWaraq's own. Spread,
 `for`-`of` and array patterns use the iterator protocol. A loop or pattern left early, by `break`, `return`, a
 `continue` to an outer loop or an exception, calls the iterator's `return` method when it has one. An iterator is not
 closed when its `next()` throws or gives a result that is not an object, when reading the result's `done` or `value`
 throws, or when the result says it is done. Destructuring `undefined` or `null` throws a `TypeError`. Object rest properties
 (`{ a, ...rest }`, ECMAScript 2018) are syntax errors. In an engine that `#targetengine` keeps and a `.jsx` script
 started, which has no `Symbol`, spread, `for`-`of` and array patterns read arrays, proxies of arrays (through their
-traps, reading the length again before each element), `arguments` objects and strings (by code point), by index, and throw a `TypeError` for any other value; that rule is VectorCraft's own. Object
+traps, reading the length again before each element), `arguments` objects and strings (by code point), by index, and throw a `TypeError` for any other value; that rule is VectorWaraq's own. Object
 literals there also take methods (`{m() {}}`, `{[key]() {}}`), and `__proto__: value` sets the new object's
 prototype (https://262.ecma-international.org/6.0/, sections 14.3 and B.3.1). Functions get a `name` property
 (section 9.2.11): a declaration's or expression's own name, or else the name of the binding, parameter, default
@@ -3030,7 +3030,7 @@ also reads two ECMAScript 2020 forms (https://262.ecma-international.org/11.0/):
 `f?.(args)`), which give `undefined` and skip the rest of the chain when the value before `?.` is `undefined` or
 `null`, and `??`, which evaluates its right side only when its left side is `undefined` or `null`. Mixing `??` with `&&`
 or `||` without parentheses, and assigning to an optional chain, are syntax errors. In a `.jsx` file and a `source`
-string that runs as a script, `?.` and `??` are syntax errors. Which files read these forms is VectorCraft's own rule.
+string that runs as a script, `?.` and `??` are syntax errors. Which files read these forms is VectorWaraq's own rule.
 Every script, `.js`, `.jsx` or `source`, also reads ECMAScript for XML (E4X, ECMA-357, 2nd edition,
 https://ecma-international.org/publications-and-standards/standards/ecma-357/): XML and XMLList literals, the `..`,
 `.@`, `.*`, `.()` and `::` selectors, `for each`, `default xml namespace`, and the global `XML`, `XMLList`,
@@ -3039,7 +3039,7 @@ https://ecma-international.org/publications-and-standards/standards/ecma-357/): 
 `Promise` (described below); a `.jsx` file and a script given as `source` that runs as a script do not, except that a named engine
 (`#targetengine`) has `Promise` from the first `.js` or module run that names it and keeps it for every later run, as it keeps
 its globals. An ES5.1 script does not have `Map`, `Set`, `WeakMap`, `WeakSet`, `ArrayBuffer`, `DataView` or the
-typed arrays; the JavaScript engine's ECMAScript 2015 mode (`Options::es2015` in `vectorcraft-js`) adds them, as
+typed arrays; the JavaScript engine's ECMAScript 2015 mode (`Options::es2015` in `vectorwaraq-js`) adds them, as
 `docs/target-app-parity.md` describes. The collector retains tagged-template cache entries only while the site's code
 is reachable. The script reaches the app through the global object `vc`, and writes to the Script Console and runs
 other files through `$`:
@@ -3085,7 +3085,7 @@ names the specifier.
   `Realm::start_module` and `Realm::run_module` end a paused or waiting run before loading replacement source,
   including when that source fails to compile. Existing globals remain available.
 - Module files count against the limits of `#include` files: 8 MiB a file, 32 MiB of source in all, 64 files
-  besides the script, imports 16 deep and 1,024 paths looked up. These limits are VectorCraft's own.
+  besides the script, imports 16 deep and 1,024 paths looked up. These limits are VectorWaraq's own.
 
 The script reaches the app through the global object `vc`, and writes to the Script Console and runs other files
 through `$`:
@@ -3106,7 +3106,7 @@ through `$`:
   below) and `app.executeMenuCommand(name)`. `app.redraw()` returns without changing
   anything. `app.undo()` and `app.redo()` run `edit.undo` and `edit.redo` in the active document and reach
   only the steps the run made; with no such step they change nothing, and with no document open they throw
-  `No active document` (VectorCraft's own rules). After a run that succeeds, each document that was open
+  `No active document` (VectorWaraq's own rules). After a run that succeeds, each document that was open
   before it, is still open and whose content changed has one new undo step. `executeMenuCommand` runs the command of a menu item
   on the active document, as the type definitions at https://www.indesignjs.de/indesignapi/illustrator/illustrator.d.ts
   describe the method, and takes these names from the list at
@@ -3116,12 +3116,12 @@ through `$`:
   `compoundPath` (`object.compoundPath.make`) and `noCompoundPath` (`object.compoundPath.release`), and
   `Fit Artboard to artwork bounds` (https://gist.github.com/shalakolee/df3246659d4289eb99149b9ed00a00ee), which runs
   `artboard.fitToArt` on the active artboard. Names are matched exactly. Any other name throws an error that names
-  it, and a name that is not a string throws a `TypeError`. VectorCraft's own rule: a menu item that is not
+  it, and a name that is not a string throws a `TypeError`. VectorWaraq's own rule: a menu item that is not
   available, with no document open, nothing selected that it acts on, or a locked active artboard or one with no art
   for `Fit Artboard to artwork bounds`, does nothing and adds no undo step. An available menu item runs its command,
   and an error that command returns throws. A script may name the application's members without `app.`, as
   [Accessing and referencing objects](https://ai-scripting.docsforadobe.dev/scriptingJavascript/objectReferences/)
-  describes; in VectorCraft that holds for `activeDocument`, `documents` and `selection`. VectorCraft's own rules:
+  describes; in VectorWaraq that holds for `activeDocument`, `documents` and `selection`. VectorWaraq's own rules:
   assigning `activeDocument` or `selection` without `app.` assigns the application's member. A top-level
   `var selection = ...` does the same and does not make a variable of the script. An assignment to `documents`
   leaves its value unchanged. Outside strict mode the assignment is ignored, and in strict mode code
@@ -3131,7 +3131,7 @@ through `$`:
   names the current tool when the run ends without an error; the tool chosen last in a run is the one that counts,
   and a run that fails leaves the tool as it was. A name no tool has throws `No tool is named "<name>"`, a name that
   is not a string throws a `TypeError`, and a name of more than 4,096 bytes throws a `RangeError`. Which tool each
-  name in that thread chooses is VectorCraft's own reading; names with no VectorCraft tool throw. `app.documents`
+  name in that thread chooses is VectorWaraq's own reading; names with no VectorWaraq tool throw. `app.documents`
   (https://ai-scripting.docsforadobe.dev/jsobjref/Documents/) has `length`, `[i]`, `index(key)`, `getByName(name)`
   and `add(colorSpace?, width?, height?, numArtBoards?, artboardLayout?, artboardSpacing?, artboardRowsOrCols?)`,
   which runs `file.new` (`artboardRowsOrCols` is the number of rows for `GridByCol` and `RLGridByCol` and the number
@@ -3170,12 +3170,12 @@ through `$`:
   has none. `views` has `length`, `[i]` and `index(i)`. The view (https://ai-scripting.docsforadobe.dev/jsobjref/View/) has `typename`,
   `parent`, `bounds` (`[left, top, right, bottom]` of the part of the document the canvas shows, the box around a
   rotated canvas), `centerPoint`, `zoom` and `screenMode`, in the run's coordinate system. `zoom` is 1 at the window's
-  displayed 100%. With Display Print Size at 100% Zoom off, the range is 0.0313 to 640 (VectorCraft's own range).
+  displayed 100%. With Display Print Size at 100% Zoom off, the range is 0.0313 to 640 (VectorWaraq's own range).
   With it enabled, the app divides these limits by the window's scale at 100% (the screen points per inch used for
   that window divided by 72). A zoom outside that range, or a `centerPoint` outside the canvas after
   coordinate conversion, throws a `RangeError`. A `centerPoint` that is not two numbers throws a `TypeError`. `screenMode` reads Normal as
   `ScreenMode.MULTIWINDOW`, Full Screen Mode with Menu Bar as `ScreenMode.DESKTOP` and Full Screen Mode and
-  Presentation Mode as `ScreenMode.FULLSCREEN` (VectorCraft's own mapping); the screen mode is the app's, so setting it
+  Presentation Mode as `ScreenMode.FULLSCREEN` (VectorWaraq's own mapping); the screen mode is the app's, so setting it
   on one view sets it on every view. Changing a view runs no command, adds
   no undo step and stays when the run fails. A view object keeps its target when windows are renumbered. While its
   document remains open, closing its window makes it throw `Stale view`. `pageItems` (https://ai-scripting.docsforadobe.dev/jsobjref/PageItems/)
@@ -3206,7 +3206,7 @@ through `$`:
   group's or a compound path's contents, `PLACEATEND` under them (a compound path takes only paths), `PLACEBEFORE`
   directly above the relative object and `PLACEAFTER` directly below it. A move that leaves the object where it is runs no command. The clipping path of a clip group or clipping layer stays at its bottom: `PLACEATEND` puts the
   object directly above the clipping path, and `PLACEAFTER` with the clipping path as the relative object throws
-  `an object cannot go below a clipping mask` and moves or copies nothing (VectorCraft's own rule). The exceptions
+  `an object cannot go below a clipping mask` and moves or copies nothing (VectorWaraq's own rule). The exceptions
   are `mask.move(mask, ElementPlacement.PLACEAFTER)` on the clipping path itself, `mask.move(art,
   ElementPlacement.PLACEAFTER)` with the object directly above it and `mask.move(group, ElementPlacement.PLACEATEND)`
   with its own clip group, which succeed and leave the document unchanged;
@@ -3230,7 +3230,7 @@ through `$`:
   clipping path, or any method on the clipping path itself. The one exception is `opacity` or `blendingMode` given the value the object already has, which
   changes nothing and does not throw; on a graph's mark or label whose series or kind keeps another opacity or blend mode, that
   value would still change the graph, so it throws `Cannot edit` as well. Its `name` and `note` still change, and an
-  object that is hidden or locked itself takes `hidden`, `locked`, `opacity` and `blendingMode` (VectorCraft's own rule). Position,
+  object that is hidden or locked itself takes `hidden`, `locked`, `opacity` and `blendingMode` (VectorWaraq's own rule). Position,
   size and stacking-order changes also require a selectable object. Other targets excluded by selection filtering,
   including guide paths while Lock Guides is on, throw `Cannot select`. `move` with the object itself
   as the relative object and `PLACEBEFORE` or `PLACEAFTER` leaves it where it is and adds no undo step. When `move`
@@ -3239,7 +3239,7 @@ through `$`:
   `pathItems.removeAll()` also leaves it, empty. `pathItems.removeAll()` throws and deletes nothing when it would
   delete the clipping path of a group or layer that keeps other objects. An object with nothing in it, such
   as an empty group or that compound path, reads its bounds, `position`, `width` and `height` as zeros, and
-  assigning them does nothing (VectorCraft's own rule). `duplicate` on a path inside a compound path throws
+  assigning them does nothing (VectorWaraq's own rule). `duplicate` on a path inside a compound path throws
   `Duplicating a path inside a compound path is not available yet`, and `zOrder` on one throws
   `Reordering a path inside a compound path is not available yet` and leaves the document unchanged. When a placed image is embedded, an
   object a script holds for it is stale, and the next read gives a new `RasterItem` object. The
@@ -3253,7 +3253,7 @@ through `$`:
   changeLineWidths?, scaleAbout?)` scales it by the percentages, and `transform(transformationMatrix, changePositions?,
   changeFillPatterns?, changeFillGradients?, changeStrokePattern?, changeLineWidths?, transformAbout?)` applies a
   `Matrix` record (https://ai-scripting.docsforadobe.dev/jsobjref/PageItem/). Each one runs `object.transform` on the
-  object. VectorCraft's own rules for them: offsets, angles and matrices have Y up whatever `app.coordinateSystem` is,
+  object. VectorWaraq's own rules for them: offsets, angles and matrices have Y up whatever `app.coordinateSystem` is,
   so `translate(0, 10)` moves the object up and a positive angle turns it counterclockwise. `rotate`, `resize` and
   `transform` act about the center of the geometric bounds unless a `Transformation` value names another point of
   them; `Transformation.DOCUMENTORIGIN` is the bottom-left corner of the first artboard. A path without points takes
@@ -3280,24 +3280,24 @@ through `$`:
   `pageItems` lists the art topmost first, as the example on
   [CMYKColor](https://ai-scripting.docsforadobe.dev/jsobjref/CMYKColor/) reads the frontmost path as `pathItems[0]`,
   and a document's `selection` lists the selected objects in the same order, whatever order they were selected or
-  made in. This is VectorCraft's own rule: the page cited below says the first object in a selection is the one last
-  added to the page, and VectorCraft does not follow that sentence. A collection read with a name, such as
+  made in. This is VectorWaraq's own rule: the page cited below says the first object in a selection is the one last
+  added to the page, and VectorWaraq does not follow that sentence. A collection read with a name, such as
   `pageItems["Logo"]` or `documents["Untitled-1"]`, gives the object `getByName` gives, as
   [Accessing and referencing objects](https://ai-scripting.docsforadobe.dev/scriptingJavascript/objectReferences/)
   shows. A read with a name that nothing has, a name the collection class lacks as a member included, throws
   `Not found`; `"name" in pageItems` is false then, and assigning to such a name throws `Not found` too
-  (VectorCraft's own rule). A read with the text of a number that is not an array index, such as
+  (VectorWaraq's own rule). A read with the text of a number that is not an array index, such as
   `pageItems["-1"]`, `pageItems[1.5]` or `documents["NaN"]`, on the document's collections, a layer's, group's or
   compound path's collections and `artboards`, looks for an object of that name and gives `undefined`
   when nothing has it; assigning to such a name is then ignored outside strict mode and throws a `TypeError` in
   strict mode code or with `#strict on`, instead of `Not found`. This applies only to the text JavaScript writes for that number: `pageItems["1.50"]` is a
   plain name and throws `Not found` when nothing has it. `"-1" in pageItems` is true when an object has that name; `index(key)` takes a number as
-  a position only (VectorCraft's own rule). `JSON.stringify` does not read `toJSON` from a collection this way. `name` and `note`
+  a position only (VectorWaraq's own rule). `JSON.stringify` does not read `toJSON` from a collection this way. `name` and `note`
   take a number or a Boolean as the text `String(value)` gives. `String(object)` gives
   `[PathItem Logo]` for a page item named `Logo` (`[PathItem ]` with no name), `[Document <name>]`,
   `[Layer <name>]`, `[Artboard <name>]`, `[Application]`, `[PageItems]`, `[Layers]`, `[GroupItems]`,
-  `[CompoundPathItems]` and `[Artboards]` (VectorCraft's own rule).
-  `documents[0]` is always the active document, as the same page says. VectorCraft's own rules: the other
+  `[CompoundPathItems]` and `[Artboards]` (VectorWaraq's own rule).
+  `documents[0]` is always the active document, as the same page says. VectorWaraq's own rules: the other
   documents follow from the one active most recently to the one active longest ago, and a change a script
   makes to a document in the back does not move it in the list; page items are listed with the objects inside groups and compound paths after their group and without layers and ruler guides (the layers
   paragraph below gives the order of a layer's, a group's and a compound path's lists). A document's
@@ -3388,7 +3388,7 @@ through `$`:
   `rulerOrigin`, `rulerPAR` (0.1 to 10), `showCenter`, `showCrossHairs`, `showSafeAreas` and `remove()`; its
   properties run `artboard.setProps`, and `rulerOrigin` runs `document.setRulerOrigin`. One document always keeps
   one artboard.
-  VectorCraft's own rules: `layers` lists layers top first, as the Layers panel shows them. A layer's or group's
+  VectorWaraq's own rules: `layers` lists layers top first, as the Layers panel shows them. A layer's or group's
   `pageItems`, `groupItems` and `compoundPathItems`, and a compound path's `pathItems`, list the objects directly in
   it, topmost first. The document's `groupItems` and `compoundPathItems` hold every group or compound path at any
   depth, in the order of the document's `pageItems`. A layer's `pageItems` leave out its sublayers. A compound
@@ -3468,11 +3468,11 @@ through `$`:
   `addDocument` with the same preset keeps the preset's own. `startupPresetsList` is a read-only array of the
   startup preset names, each of which `addDocument` and `getPresetSettings` take: `Print`, `Web`, `Mobile`,
   `Film & Video`, `Art & Illustration`, `Branding`, `Social`, `Basic CMYK` and `Basic RGB`, in that order, so
-  `app.startupPresetsList[0]` is `Print`. This order is VectorCraft's own. Each read gives a new array; a script
+  `app.startupPresetsList[0]` is `Print`. This order is VectorWaraq's own. Each read gives a new array; a script
   that changes that array does not change the list a later read gives. As the Document page describes,
   `showPerspectiveGrid` and `setActivePlane` give `true` on success, and `hidePerspectiveGrid` gives `true` when it
   hides a grid and `false` when the grid was already hidden.
-  VectorCraft's own rules: `showPerspectiveGrid` and `setActivePlane` also give `true` when nothing changed.
+  VectorWaraq's own rules: `showPerspectiveGrid` and `setActivePlane` also give `true` when nothing changed.
   `INVALIDGRIDPLANETYPE` makes no plane active. A preset name that is not
   listed, a preset whose grid is not of `gridType`, `InvalidPerspectiveGridType` and a name of more than 4,096 bytes
   throw an error with nothing changed. Changing the `DocumentPreset` `getPresetSettings` gives changes nothing else.
@@ -3501,12 +3501,12 @@ through `$`:
 - `app.preferences` (https://ai-scripting.docsforadobe.dev/jsobjref/Preferences/) has `getBooleanPreference(key)`,
   `getIntegerPreference(key)`, `getRealPreference(key)`, `getStringPreference(key)`, the four matching `set…(key,
   value)` and `removePreference(key)`. The key `ShowExternalJSXWarning` is the preference `showExternalScriptWarning`.
-  Setting it to `true` or removing it turns the warning on. VectorCraft's own rule: setting it to `false` while the
+  Setting it to `true` or removing it turns the warning on. VectorWaraq's own rule: setting it to `false` while the
   warning is on shows a confirm, with No as its default, and turns the warning off only after Yes; with nobody to ask
   (a run with `script.run` outside the app, or a call from a callback of a built-in function) it throws an error that
   names `ShowExternalJSXWarning` and changes nothing, and `answers` cannot answer that confirm. Other keys are
   stored with the preferences under `scriptPreferences`, with the type they were set as, and are kept across runs and restarts; a run that fails or is stopped puts them back.
-  VectorCraft's own rules: a key that was never set reads as `false`, `0`, `0` or `""`; a getter of another type
+  VectorWaraq's own rules: a key that was never set reads as `false`, `0`, `0` or `""`; a getter of another type
   converts the value as `Boolean`, `Number` and `String` do, and `getIntegerPreference` drops the fraction and gives
   `0` for a value that is not a number. A key has a `length` of 1 to 256 UTF-16 code units (a character outside
   the Basic Multilingual Plane, such as an emoji, counts 2) and no control characters, a string value at most
@@ -3522,7 +3522,7 @@ through `$`:
   passed in needs only those six fields; each record a function gives also has `typename` `"Matrix"`. Each
   function other than `isEqualMatrix` and `isSingularMatrix` gives a new record; those two give `true` or `false`.
   No function changes the records passed to it. A record maps `(x, y)` to
-  `(a·x + c·y + tx, b·x + d·y + ty)`, as a PDF `cm` matrix does (ISO 32000-1, 8.3.4), with Y up. VectorCraft's own
+  `(a·x + c·y + tx, b·x + d·y + ty)`, as a PDF `cm` matrix does (ISO 32000-1, 8.3.4), with Y up. VectorWaraq's own
   rules: `concatenateMatrix(m, n)` applies `m` and then `n`, and the other `concatenate…` functions apply the record
   and then the transformation they make; a left-out move or angle is 0, a left-out `scaleX` is 100 and a left-out
   `scaleY` is `scaleX`; quarter turns are exact; each value `concatenateMatrix` gives is its exact sum of products
@@ -3534,8 +3534,8 @@ through `$`:
 - `app.copy()`, `app.cut()` and `app.paste()` (https://ai-scripting.docsforadobe.dev/jsobjref/Application/) run
   `edit.copy`, `edit.cut` and `edit.paste` on the active document inside the run's transaction. With nothing selected
   `copy` and `cut` do nothing, and with the clipboard empty `paste` does nothing; `paste` with no document open throws
-  `No active document`. VectorCraft's own rules: `paste` takes what VectorCraft's clipboard holds (a Copy or Cut in
-  VectorCraft, or what the last Paste took from another app), not art another app copied since. A run that finishes
+  `No active document`. VectorWaraq's own rules: `paste` takes what VectorWaraq's clipboard holds (a Copy or Cut in
+  VectorWaraq, or what the last Paste took from another app), not art another app copied since. A run that finishes
   after a Copy or Cut (these functions, or `edit.copy`, `edit.cut`, `artboard.copy` or `artboard.cut` through
   `vc.run`, also inside `command.batch` or an action), with the clipboard still holding what the Copy or Cut put
   there and not what a `clipboard.import…` command put there since, has `copied: true` in its report, and the desktop
@@ -3577,7 +3577,7 @@ through `$`:
   `unitScaleRatio` (a percentage: at 100 one `unit` is one drawing unit; at least 0.0001 and at most 1000), `colors`, `rasterFormat`,
   `exportOption`, `alterPathsForAppearance`, `convertTextToOutlines`, `exportSelectedArtOnly` and `scaleLineweights`.
   An option the object leaves out takes its help page's default; `colors`, `rasterFormat`, `unit` and
-  `unitScaleRatio`, which have none there, default to true colors, PNG, millimeters and 100, VectorCraft's own values.
+  `unitScaleRatio`, which have none there, default to true colors, PNG, millimeters and 100, VectorWaraq's own values.
   `AutoCADRelease13`, `14` and `15` hold no true color: with them `colors` defaults to `Max256Colors`, and
   `AutoCADColors.TrueColors` throws an error.
   `AutoCADExportFileFormat.DWG`, the help page's default, writes a `.dwg` file of the drawing the DXF export writes,
@@ -3600,7 +3600,7 @@ through `$`:
   `cssProperties` uses, is defined as well. A
   path whose real file name is not valid UTF-8 throws `Script file path is not valid UTF-8` before anything is written
   or opened.
-  VectorCraft's own rules: each path is checked as a `File` opened for reading or writing is checked, before the
+  VectorWaraq's own rules: each path is checked as a `File` opened for reading or writing is checked, before the
   command runs. A resolved path that is not valid UTF-8 throws before the command runs. `app.open` keeps the
   supplied name for format detection, so a `.vctemplate` link to a native document opens an untitled copy.
   A path outside the script's folders throws `Script file access denied`, also when it is an open
@@ -3623,7 +3623,7 @@ through `$`:
   pages do not list throws an error that names it (`PDFFileOptions` also accepts its read-only `typename` and
   `parent`), and an `undefined` one is left out. With `pDFPreset` named, a `PDFSaveOptions` option still at a new object's default
   keeps the preset's value. A `pDFPreset` in square brackets, such as `[Smallest File Size]`, names the built-in
-  preset of the name inside them; the default preset's name in brackets names VectorCraft Default, and
+  preset of the name inside them; the default preset's name in brackets names VectorWaraq Default, and
   `[PDF/X-4:2008]` names PDF/X-4:2010. Any other name throws `unknown PDF preset`. `artboardRange` takes
   a whole number from 1 as well as a string, read as `String(number)` reads it; any other number throws. With `saveMultipleArtboards` true, a `.ai` range
   (every artboard when it is empty) goes to `file.saveAs`'s `separateArtboards`, which also writes each of its
@@ -3680,7 +3680,7 @@ through `$`:
   file's name. The enumerations `ExportForScreensType`, `ExportForScreensScaleType`, `AntiAliasingMethod`,
   `JPEGCompressionMethodType`, `RasterImageLocation`, `SVGCSSPropertyLocation`, `SVGFontType` and `SVGIdType` hold
   strings such as `"ExportForScreensType.SE_PNG24"`.
-  VectorCraft's own rules: the folder is checked as a `File` opened for writing in it is checked, before the command
+  VectorWaraq's own rules: the folder is checked as a `File` opened for writing in it is checked, before the command
   runs: a folder outside the script's folders throws `Script file access denied`, and a file throws `Script folder is
   a file`. A volume root (`/`, `E:\`) is taken when the script's folders and the automation write roots hold it. The command writes only where the script's folders allow. The files go into the folder without
   sub-folders, each named `<fileNamePrefix><name><suffix>.<extension>` as `document.exportForScreens` names them (`@2x`
@@ -3707,7 +3707,7 @@ through `$`:
   has `bitsPerChannel`, `channels`, `imageColorSpace` and `transparent`, read from the header of its encoded pixels,
   and `colorizedGrayscale`, `embedded`, `file`, `status`, `matrix` and `boundingBox`. The enumeration values are
   strings such as `"ImageColorSpace.Grayscale"` and `"RasterLinkState.NODATA"`
-  (https://ai-scripting.docsforadobe.dev/jsobjref/scripting-constants/). VectorCraft's own rules: `file` is assigned
+  (https://ai-scripting.docsforadobe.dev/jsobjref/scripting-constants/). VectorWaraq's own rules: `file` is assigned
   once, on a `placedItems.add()` result, and is read-only after (`PlacedItem.file is read-only: use relink`). A file
   to place or relink must be a `File` the script may read, checked as `app.open` checks its file, of at most
   256 MiB, holding an image; its size is read before its contents, and anything else throws an error with nothing
@@ -3738,7 +3738,7 @@ through `$`:
   the image). `TracingOptions` (https://ai-scripting.docsforadobe.dev/jsobjref/TracingOptions/) has `tracingMode`,
   `threshold`, `maxColors`, `palette`, `fills`, `strokes`, `ignoreWhite`, `minArea`, `viewRaster`, `viewVector`,
   `preset`, `parent`, `loadFromPreset(name)` and `storeToPreset(name)`, and the enumerations `TracingModeType`,
-  `ViewRasterType` and `ViewVectorType` hold strings such as `"TracingModeType.TRACINGMODECOLOR"`. VectorCraft's own
+  `ViewRasterType` and `ViewVectorType` hold strings such as `"TracingModeType.TRACINGMODECOLOR"`. VectorWaraq's own
   rules: `trace()` returns once the trace is made. It throws `The image is the source art of a tracing` on an image an
   Image Trace object holds, and `Linked image is missing` on a linked image whose file is missing. `pathCount` does not
   count the seam fills of an Abutting trace, `usedColorCount` counts the different fill and stroke paints, and
@@ -3799,7 +3799,7 @@ through `$`:
   The enumerations `PrintColorProfile`, `PrintColorIntent`, `PrintColorSeparationMode`, `PrintOrientation`,
   `PrintPosition`, `PrintTiling`, `PrintArtworkDesignation`, `PrintingBounds`, `PrintFontDownloadMode`,
   `FontSubstitutionPolicy`, `PageMarksTypes`, `PostScriptImageCompressionType` and `PrinterPostScriptLevelEnum` hold
-  strings such as `"PrintTiling.TILEFULLPAGES"`. VectorCraft's own rules: `print` writes the file `jobOptions.file`
+  strings such as `"PrintTiling.TILEFULLPAGES"`. VectorWaraq's own rules: `print` writes the file `jobOptions.file`
   names. `jobOptions.file` keeps the assigned File object and uses its current path when printing. When a script
   changes that object's prototype, `jobOptions.file` keeps the path it held at the last call to a host object.
   The file is checked as `saveAs` checks its file: PostScript when the name ends with `.ps` (any case, including `.ps` alone) or `postScriptLevel` is
@@ -3814,7 +3814,7 @@ through `$`:
   the jobs (dialog kind `scriptPrint`, listing each job's document, printer and pages). The dialog does not open
   while a text field or text being typed on the canvas has the keyboard; it opens once neither does. The jobs are
   sent only after the person at the keyboard clicks its Print button, or presses Space once Tab has moved the focus to
-  it: the button takes no click for the first second after the dialog appears (VectorCraft's own value), and Enter
+  it: the button takes no click for the first second after the dialog appears (VectorWaraq's own value), and Enter
   does not print. `ui.dialog.set` refuses `answer: "print"`, `ui.dialog.confirm` is refused unless `answer` is
   `"cancel"`, and a Print that synthetic input gives is refused and the dialog opens again. Cancel, Escape,
   `ui.dialog.cancel` and `answer: "cancel"` drop the jobs and keep the run's changes. A run that fails or is stopped sends
@@ -3879,7 +3879,7 @@ through `$`:
   have the same members, and their `parent` is that layer or group. Their `add()` and shape creators put the new path
   on top of that layer's or group's contents, with the current layer left as it was: the path is made with the
   container's layer as the current one (`layer.setCurrent`) and, for a group, moved into it with `node.move`, in the
-  run's one undo step. VectorCraft's own rules: a layer's or group's `pathItems` list the paths directly in it,
+  run's one undo step. VectorWaraq's own rules: a layer's or group's `pathItems` list the paths directly in it,
   topmost first, leaving out paths in its groups, compound paths and sublayers; a layer or group that is hidden or
   locked, or that is in a hidden or locked layer or group, throws `Cannot add a path to a hidden or locked layer or
   group` and no path is made. A Live Paint group's `pathItems`, `groupItems` and `compoundPathItems` throw
@@ -3925,7 +3925,7 @@ through `$`:
   (https://ai-scripting.docsforadobe.dev/jsobjref/NoColor/) make plain color objects; assigning a `NoColor` removes
   the fill or stroke. The enumerations `PointType`, `PathPointSelection`, `StrokeCap`, `StrokeJoin`, `PolarityValues`
   and `Transformation` hold strings such as `"StrokeCap.ROUNDENDCAP"`.
-  VectorCraft's own rules: a point's index counts across the path's subpaths; `closed` is true when every subpath is
+  VectorWaraq's own rules: a point's index counts across the path's subpaths; `closed` is true when every subpath is
   closed, and assigning it opens or closes them all. An empty path keeps an assigned closure state for its first
   subpath. `setEntirePath` takes at most 100,000 points and gives corner
   points with no handles, keeping the path closed when it was; moving `anchor` leaves its handles where they are, and
@@ -3960,7 +3960,7 @@ through `$`:
   was. Reading `fillColor` or `strokeColor` gives a new object each time, a `GradientColor`, `SpotColor` or `PatternColor` among them (a color linked to a
   global or spot swatch reads as a `SpotColor` with its `tint`, and with its `spot` when the swatch is a spot color or
   Registration). Assigning a `SpotColor` (https://ai-scripting.docsforadobe.dev/jsobjref/SpotColor/) links the fill or
-  stroke to its `spot`, a `Spot` of the path's document, at its `tint` (0 to 100; VectorCraft's own defaults are 100
+  stroke to its `spot`, a `Spot` of the path's document, at its `tint` (0 to 100; VectorWaraq's own defaults are 100
   for `new SpotColor()` and 0 for a color object without a `tint`), with `paint.setFill` or `paint.setStroke`. A `SpotColor` read from a color linked to a global process
   swatch has no `spot` and does not name the swatch, so assigning it, or a `SpotColor` whose `spot` was never set,
   throws an error that says `SpotColor.spot` must be a Spot, and the path keeps its paint. Assigning a `GradientColor` or `PatternColor` throws an error that says it is not available yet. `filled = true` on a path without a fill gives it the fill new
@@ -3991,7 +3991,7 @@ through `$`:
   `defaultStrokeWidth`, `defaultStrokeCap`, `defaultStrokeJoin`, `defaultStrokeMiterLimit`, `defaultStrokeDashes`
   (`[]` or `{}` for a solid line) and `defaultStrokeDashOffset`. Assigning one runs `appearance.setNewArt`, which
   leaves the selection, its art, the active Fill or Stroke proxy and Recent Colors as they were and adds no undo step.
-  A value that changes nothing runs no command, and a bad value throws an error with nothing changed. VectorCraft's
+  A value that changes nothing runs no command, and a bad value throws an error with nothing changed. VectorWaraq's
   own rules: assigning a color also makes `defaultFilled` or `defaultStroked` true, and a `NoColor` makes it false;
   `defaultFilled` or `defaultStroked` set to true with no fill or stroke gives black; an RGB color is stored in the
   front document's color mode, as `paint.setFill` stores it; `defaultStrokeWidth` is 0 to 1000 points, a dash or gap 0
@@ -3999,7 +3999,7 @@ through `$`:
   needs a dash pattern unless it is 0; while New Art Has Basic Appearance is off and an object is selected, assigning
   a default throws an error, since new art then takes that object's appearance. `scaleFactor`
   (https://www.indesignjs.de/indesignapi/illustrator/illustrator.d.ts lists it as read-only) is always 1, since
-  VectorCraft draws every document at its own size; after an assignment it still reads 1.
+  VectorWaraq draws every document at its own size; after an assignment it still reads 1.
 - A `Document` also has `swatches`, `spots`, `swatchGroups`, `symbols`, `symbolItems`, `graphicStyles` and `brushes`
   (https://ai-scripting.docsforadobe.dev/jsobjref/Swatches/, https://ai-scripting.docsforadobe.dev/jsobjref/Spots/,
   https://ai-scripting.docsforadobe.dev/jsobjref/SwatchGroups/, https://ai-scripting.docsforadobe.dev/jsobjref/Symbols/,
@@ -4024,7 +4024,7 @@ through `$`:
   and `remove()` (`graphicStyle.delete`). A `Brush` (https://ai-scripting.docsforadobe.dev/jsobjref/Brush/) has a
   read-only `name` and `applyTo(item)` (`brush.apply`). The enumerations `SymbolRegistrationPoint`, `ColorModel` and
   `SpotColorKind` hold strings such as `"ColorModel.SPOT"`.
-  VectorCraft's own rules: `swatches` lists None, Registration, the other ungrouped swatches and then each color
+  VectorWaraq's own rules: `swatches` lists None, Registration, the other ungrouped swatches and then each color
   group's, and `swatchGroups` lists the color groups. `swatches.add()` saves the current fill (a color, gradient or
   pattern) or black when the fill is None, and `spots.add()` the current fill, converted to the document's color
   space unless it is Lab, or black when it is not a solid color. None and Registration cannot change or be removed,
@@ -4033,7 +4033,7 @@ through `$`:
   colors only; `SwatchGroup.remove()` deletes the group with its swatches, and its `removeAll()` deletes the swatches
   and keeps the group. `spots` lists Registration and the spot colors. A spot's color, set through `Spot.color` or
   `Swatch.color`, takes an `RGBColor`, a `CMYKColor` or a `LabColor` in a document of either color space, and the spot
-  keeps that color space. This is VectorCraft's own rule: the Spot page says a color in another space than the
+  keeps that color space. This is VectorWaraq's own rule: the Spot page says a color in another space than the
   document's gives an error, and `spots.add()` follows the page by converting the fill. A process swatch's
   `Swatch.color` stores a new `RGBColor` in a CMYK document as CMYK, through the profiles that document is assigned. A
   process swatch that holds an RGB color in a CMYK document (one made with `keepModel: true`) and is given that same
@@ -4060,7 +4060,7 @@ through `$`:
   a `PathItem` into area type or type on a path with `text.createInPath`, the orientation being a `TextOrientation`
   value; a `startTValue` or `endTValue` that is given throws an error that says it is not available yet, and
   `baseFrame` and `postFix` thread the new frame as the threaded-type paragraph below describes. A `Layer` and a
-  `GroupItem` have `textFrames` with the same members. VectorCraft's own rules for
+  `GroupItem` have `textFrames` with the same members. VectorWaraq's own rules for
   them: they list the type objects directly in the layer or group, topmost first, and their `add()`, `pointText`,
   `areaText` and `pathText` put the new type on top of the layer's or group's contents, whatever the current layer.
   Point type goes there with `text.create`'s `parent`, which takes a shown, unlocked layer or group and ignores the
@@ -4096,7 +4096,7 @@ through `$`:
   `length`, `[i]`, `index(key)` and `getByName(name)`, which takes the PostScript name of a bundled or installed font, or
   the family and style joined by a space; a `TextFont` has `name` (its PostScript name), `family` and `style`. The enumerations `TextType`,
   `TextOrientation` and `Justification` hold strings such as `"Justification.CENTER"`.
-  VectorCraft's own rules: offsets and lengths count UTF-16 code units, as a JavaScript string does, and an offset
+  VectorWaraq's own rules: offsets and lengths count UTF-16 code units, as a JavaScript string does, and an offset
   inside a surrogate pair takes in its whole character; one item of `characters` is one code point. `contents` gives a
   paragraph break as `\r` and a forced line break as `\u0003`, and takes `\r`, `\n` or `\r\n` for a paragraph break. A
   word is a run of characters that are not white space; a range's `words` and `paragraphs` are the whole words and
@@ -4141,7 +4141,7 @@ through `$`:
   (https://ai-scripting.docsforadobe.dev/jsobjref/TextRange/) list the styles the range's text is in, with `length`,
   `[i]`, `index(key)` and `getByName(name)`. A script loads styles from another document with `vc.run` and
   `charStyle.load`, `paraStyle.load` or `textStyle.loadAll`, from a file the script may read.
-  VectorCraft's own rules: a document's list starts with `[Normal Character Style]` or `[Normal Paragraph Style]`,
+  VectorWaraq's own rules: a document's list starts with `[Normal Character Style]` or `[Normal Paragraph Style]`,
   followed by the panel's order. A name is trimmed and must then have 1 to 256 characters and no control characters.
   An attribute a style does not set reads `undefined`, and setting one changes text in the style where it had the
   style's old value. `applyTo` takes a text range, a text frame or its characters, words or paragraphs, in the
@@ -4166,7 +4166,7 @@ through `$`:
   not available yet. `Document.stories` lists the stories with `length`, `[i]` and `index(key)`. A `Story` has
   `parent` (its document), `length`, `textFrames` (an array of its frames in thread order), `textRange`, `characters`,
   `words` and `paragraphs`; `lines`, `insertionPoints`, `textRanges` and `textSelection` are not available yet.
-  VectorCraft's own rules: point type, a frame of another document, the frame itself, a frame inside a story, a link
+  VectorWaraq's own rules: point type, a frame of another document, the frame itself, a frame inside a story, a link
   that would make a loop and a story with a hidden or locked frame are refused with nothing changed, and assigning the
   link that is already there, or `null` where there is none, runs no command. `postFix` is true when it is left out,
   and a `baseFrame` given with a path inside a compound path is refused before the path is turned into type.
@@ -4197,7 +4197,7 @@ through `$`:
   `variable.setBinding`, `importVariables` runs `variable.loadLibrary` and `exportVariables` runs
   `variable.saveLibrary`. `kind` is one of the strings of the enumeration `VariableKind`
   (`"VariableKind.TEXTUAL"`, `VISIBILITY`, `IMAGE`, `GRAPH` and `Unknown`); `Unknown` cannot be assigned.
-  VectorCraft's own rules: a `Variable` or `Dataset` names its variable or data set by name. A rename made through
+  VectorWaraq's own rules: a `Variable` or `Dataset` names its variable or data set by name. A rename made through
   it keeps it working; once the name leaves the document any other way (a delete, an undo, a rename or kind change by
   another command, or an import that replaces the data sets), it throws `Stale variable` or `Stale data set`, also
   after the name comes back. A run gives out at most 10,000 of each. `visibilityVariable` and `contentVariable` give
@@ -4224,7 +4224,7 @@ through `$`:
   Artwork Bounds step act on those instead, as in the panel's playback, until the script calls
   `setActiveArtboardIndex` on that document or adds, inserts or removes one of its artboards; after a revert discards
   that choice, the selection applies again. A step of a recorded `command.batch` step that
-  names its `artboard` acts on that artboard, or the last one past the end, as `command.batch` gives it. VectorCraft's
+  names its `artboard` acts on that artboard, or the last one past the end, as `command.batch` gives it. VectorWaraq's
   own rules: the action and its set are matched by their exact names, and a name that matches no action or more than
   one throws an error before any step runs, as does an action with no included step. A stop, and a step whose command a script may not run or the engine does not have
   (a View menu step, or a step that plays an action or runs a script), throw an error that names the step before any
@@ -4239,7 +4239,7 @@ through `$`:
 - `PageItem.tags` and `Document.tags` are `Tags` collections (https://ai-scripting.docsforadobe.dev/jsobjref/Tags/)
   with `typename`, `length`, `parent`, `[i]`, `index(key)`, `getByName(name)`, `add()` and `removeAll()`, and each
   `Tag` (https://ai-scripting.docsforadobe.dev/jsobjref/Tag/) has `typename`, `name`, `value`, `parent` (its page
-  item) and `remove()`; they run the `object.tag.*` commands. VectorCraft's own rules: a collection lists the tags in
+  item) and `remove()`; they run the `object.tag.*` commands. VectorWaraq's own rules: a collection lists the tags in
   their order on the object, and `Document.tags` lists every page item's tags in `pageItems` order and throws an error
   on `add()`; `add()` gives a tag with an empty name and value; `getByName` gives the first tag with the name;
   `name` and `value` take strings of at most 65,536 bytes, and an object has at most 64 tags. A tag that was deleted
@@ -4258,7 +4258,7 @@ through `$`:
   document's raster effects settings do not change the result. The enumerations `AntiAliasingMethod` and
   `RasterizationColorModel` (https://ai-scripting.docsforadobe.dev/jsobjref/scripting-constants/) hold strings such
   as `"AntiAliasingMethod.TYPEOPTIMIZED"`.
-  VectorCraft's own rules: `clipBounds` is `[left, top, right, bottom]` in the run's script coordinates, as
+  VectorWaraq's own rules: `clipBounds` is `[left, top, right, bottom]` in the run's script coordinates, as
   `geometricBounds` gives them, and bounds whose right edge is not right of the left one, or whose bottom edge is not
   below the top one, throw an error. For bounds that miss all the art, `rasterize` throws an error and `imageCapture`
   writes a blank image of that area. `rasterize` takes one page item or a list of at most 10,000; an object of another
@@ -4298,7 +4298,7 @@ through `$`:
   `$.evalFile` ran, also when a function that file defined is called after `$.evalFile` returned. It is empty in code
   from a script given as `source`. In code that `eval` or `Function` compiled it is the file being run, which is the
   file `$.evalFile` is running while it runs. `$.includePath` is the current `#includepath` list, separated by `;`. `$.engineName` is
-  the name `#targetengine` gave the engine the script runs in (`VectorCraft` without the line) and is read-only.
+  the name `#targetengine` gave the engine the script runs in (`VectorWaraq` without the line) and is read-only.
 - `alert(message[, title, errorIcon])`, `confirm(message[, noAsDflt, title])` and `prompt(message, preset[, title])`
   open a dialog, described below. `vc.api.has("dialogs")` is true.
 - `vc.args` gives a read-only copy of the `args` object each time it is read.
@@ -4306,7 +4306,7 @@ through `$`:
 
 In a `.js` script, `Promise` follows ECMA-262 11th edition section 25.6
 (https://262.ecma-international.org/11.0/#sec-promise-objects): the constructor, `then`, `catch`, `finally`,
-`Promise.resolve`, `reject`, `all`, `allSettled` and `race`. `Promise.any` is not provided. These are VectorCraft's
+`Promise.resolve`, `reject`, `all`, `allSettled` and `race`. `Promise.any` is not provided. These are VectorWaraq's
 own rules:
 
 - `Promise.prototype[Symbol.toStringTag]` is `"Promise"` when Symbols are available. The property is configurable,
@@ -4343,7 +4343,7 @@ The first run in an engine decides whether the engine has `Symbol` and the itera
 the rule above. A `.jsx` script or a `source` string that starts a new engine has no `Symbol` and no iterators of arrays,
 strings and `arguments` objects: `typeof Symbol` is `"undefined"`, and `Array.prototype.values`, `keys` and `entries`
 are not defined. A `.js` script that starts a new engine has them, through the JavaScript engine's ECMAScript 2015 mode
-(`Options::es2015` in `vectorcraft-js`), as `docs/target-app-parity.md` describes. An engine that `#targetengine` keeps
+(`Options::es2015` in `vectorwaraq-js`), as `docs/target-app-parity.md` describes. An engine that `#targetengine` keeps
 has them only when a `.js` script started it, and then a later `.jsx` run in it has them too while it reads ES5.1 only.
 In such a `.jsx` run, `Object.prototype.toString` gives the ES5.1 result, `[object Object]` or another class name,
 and does not read `Symbol.toStringTag`.
@@ -4358,7 +4358,7 @@ work around it. Async functions cannot be called with `new` and have no `prototy
 reached through `Object.getPrototypeOf(async function () {}).constructor` and is not a global. In script code
 outside an async function `await` is an ordinary name; module code does not accept `await` as a name. In a `.jsx`
 file or a `source` string run as a script, `async` and `await` are ordinary names and an async function is a syntax
-error. These are VectorCraft's own rules: each time a function resumes
+error. These are VectorWaraq's own rules: each time a function resumes
 counts as a job and takes 1 unit of fuel, and a function still waiting when no job is left stays suspended, and the
 run ends.
 
@@ -4366,7 +4366,7 @@ Before any of the script runs, its preprocessor lines are read. The help page
 https://extendscript.docsforadobe.dev/extendscript-tools-features/preprocessor-directives/ describes these lines, and
 https://extendscript.docsforadobe.dev/extendscript-tools-features/dollar-object/ describes `$.evalFile`, `$.fileName`
 and `$.includePath`. A line counts when it starts with `#` or `//@`, after blanks only, outside strings and comments.
-VectorCraft reads them by these rules of its own:
+VectorWaraq reads them by these rules of its own:
 
 - `#include "file"` and `//@include "file"` put the text of that file in place of the line. A value with spaces or
   punctuation goes in single or double quotes. The file is looked for beside the file that includes it, then in each
@@ -4379,7 +4379,7 @@ VectorCraft reads them by these rules of its own:
   included file does not rename the run.
 - `#target` takes any value and does not change how the script runs.
 - `#strict on` turns on the checks the dollar-object help page gives for `$.strict`: an assignment to a read-only
-  property throws a `TypeError`, and so does adding a property to an object that takes no new ones. By VectorCraft's
+  property throws a `TypeError`, and so does adding a property to an object that takes no new ones. By VectorWaraq's
   own rules, an assignment to a property with only a getter is checked as a read-only one, and the objects that take
   no new properties are those that are not extensible: objects passed to `Object.preventExtensions`, `Object.seal` or
   `Object.freeze`, and the frozen `vc` and `$` objects. Other objects take new properties as before. The rest of ES5
@@ -4392,7 +4392,7 @@ VectorCraft reads them by these rules of its own:
 - `#targetengine name` and `//@targetengine name` run the script in the named engine. The help page above describes
   the line: the engine it names lasts for the application session, and a later script that names it sees the globals
   and functions earlier ones left. A script without the line, and `#targetengine main`, get a new engine for each
-  run, as before. The rest are VectorCraft's own rules, described under Script engines below.
+  run, as before. The rest are VectorWaraq's own rules, described under Script engines below.
 - `#engine` ends the run with an unsupported-directive error, and any other `#name` with an unknown-directive error.
   A `//@` line with another name is a comment.
 - A script run from a file reads its included files and the files `$.evalFile` runs only in that file's folder and
@@ -4407,17 +4407,17 @@ VectorCraft reads them by these rules of its own:
 `$` also has the other members the Dollar object page lists, besides `$.evalFile`, `$.fileName` and `$.includePath`
 above. Each run
 starts with its own `$`: what a script changes there lasts until the run ends. The values and rules below are
-VectorCraft's own, and `vc.api.has("dollar")` is true where they are available:
+VectorWaraq's own, and `vc.api.has("dollar")` is true where they are available:
 
-| Member | In VectorCraft |
+| Member | In VectorWaraq |
 |--------|----------------|
-| `about()` | `"VectorCraft script engine <version>"`; no window opens |
+| `about()` | `"VectorWaraq script engine <version>"`; no window opens |
 | `appEncoding` | `"UTF-8"`; setting `"UTF-8"` is accepted, any other encoding throws a `RangeError` |
 | `bp()`, `colorPicker()` | throw an `Error`: scripts have no debugger and cannot show a dialog |
-| `build`, `version` | VectorCraft's version |
+| `build`, `version` | VectorWaraq's version |
 | `buildDate` | `null` |
 | `decimalPoint` | `","` for a locale whose language writes a decimal comma (such as `de`, `fr`, `ru`), otherwise `"."` |
-| `engineName` | the name `#targetengine` gave the engine the script runs in, or `"VectorCraft"` without that line |
+| `engineName` | the name `#targetengine` gave the engine the script runs in, or `"VectorWaraq"` without that line |
 | `error` | the last `Error` object the run threw, caught or not, or `null` before one |
 | `flags` | `0`, or `512` while localization is on; only `0` and `512` can be set, and setting `512` turns `$.localize` on |
 | `gc()` | does nothing; the interpreter collects its own garbage |
@@ -4449,7 +4449,7 @@ date, a regular expression, an error, a host object such as `vc`, an array with 
 object whose prototype is not `Object.prototype`, a property that is not enumerable, or an object that contains
 itself throws a `TypeError`. So does a property that is not writable or not configurable, an object or array after
 `Object.preventExtensions`, `Object.seal` or `Object.freeze`, and an array whose `length` is read-only, since the text
-would make each of them writable, configurable and extensible again (VectorCraft's own rule). A value deeper than 64 levels, with more than 1,048,576 entries or with text longer than 16,777,216
+would make each of them writable, configurable and extensible again (VectorWaraq's own rule). A value deeper than 64 levels, with more than 1,048,576 entries or with text longer than 16,777,216
 characters throws a `RangeError`.
 
 `UnitValue` holds a measurement: a number and a unit
@@ -4465,7 +4465,7 @@ give a new `UnitValue` in its unit; with two, the right one is converted to the 
 `baseUnit` for `px` and `%`, and the result is in the left one's unit. `<`, `<=`, `==` and `!=` compare the numbers the same way, `>` is true when `<=` is false and
 `>=` when `<` is false, and `===` compares objects as usual. Unary `+` and `-` give the number and its negation, `~`
 inverts its 32-bit integer, and `!` is true for a number that is not 0. Other operands, and the other operators,
-work as in standard JavaScript. VectorCraft's own rules: an unknown unit, text that is not a number and a unit (or
+work as in standard JavaScript. VectorWaraq's own rules: an unknown unit, text that is not a number and a unit (or
 longer than 64 characters), and a number that is not finite make an object whose `type` is `?` and whose `value` is
 0, which prints as `UnitValue 0.00000`; converting it, using it with any of these operators, a result that is not finite (a division
 by 0 included) and a comparison with a number that is not finite throw a `RangeError`; an unknown unit given to `as`, `convert` or `type` throws an
@@ -4482,7 +4482,7 @@ array index), `description`, `help`, `type` (`readonly`, `readwrite`, `method`, 
 `dataType`, `defaultValue`, `min`, `max`, `isCollection` and `arguments`; an entry is also under its name in its array
 when that name is not an array index or `length`. `app`, its documents, page items and layers, `DocumentPreset` and
 each class's constructor list the members of their class and its parents, with the types, bounds, defaults and method
-arguments the object model declares for them (VectorCraft's own values); members that are not available yet are left
+arguments the object model declares for them (VectorWaraq's own values); members that are not available yet are left
 out. Any other object lists its own properties: a function value is a method, with a JavaScript function's parameter
 names as its arguments, a data property gives the type of its value, and an accessor gives `unknown`. A string, number
 or boolean lists its prototype's own properties. No getter runs. `reflect` has no setter, and nothing in a reflection
@@ -4561,7 +4561,7 @@ This example creates up to 1,000 labels in one run. Make more room between large
 
 A named engine (`#targetengine`) keeps its globals and functions between the runs that name it, until it is dropped
 or the session ends. Engines stay on the thread that made them: a session used on another thread starts there with
-no engines, and the engines it left are dropped when their own thread next uses engines. These are VectorCraft's own rules:
+no engines, and the engines it left are dropped when their own thread next uses engines. These are VectorWaraq's own rules:
 
 - The name is either a name of ASCII letters, digits and `_` that does not start with a digit, or a name in single or
   double quotes of 1 to 64 bytes of UTF-8 without control characters. Names are matched as written: `Session` and
@@ -4600,7 +4600,7 @@ no engines, and the engines it left are dropped when their own thread next uses 
 - A script cannot run `script.engines` or `script.engine.drop`.
 - The web build has no named engines: a run that names one other than `main` ends with an error before any of it runs.
 
-VectorCraft sets these limits itself:
+VectorWaraq sets these limits itself:
 
 | Limit | Value |
 |-------|-------|
@@ -4658,7 +4658,7 @@ app's own errors, syntax errors and limits. The status bar shows a `script` mess
 ```
 
 ```sh
-vectorcraft-cli run --cmd script.run --params '{"path": "Tidy Layers.js", "args": {"margin": 12}}'
+vectorwaraq-cli run --cmd script.run --params '{"path": "Tidy Layers.js", "args": {"margin": 12}}'
 ```
 
 The help page https://extendscript.docsforadobe.dev/extendscript-tools-features/user-notification-dialogs/
@@ -4701,7 +4701,7 @@ empty object are the same.
 `app.showColorPicker(color)` opens the Color Picker on `color` and returns a color, as the type definitions at
 https://www.indesignjs.de/indesignapi/illustrator/illustrator.d.ts describe it. `color` must be an `RGBColor`,
 `CMYKColor`, `GrayColor` or `LabColor`; anything else throws a `TypeError`, and a component out of its range throws a
-`RangeError`. The rest of this paragraph gives VectorCraft's own rules. OK returns the color picked; in the app,
+`RangeError`. The rest of this paragraph gives VectorWaraq's own rules. OK returns the color picked; in the app,
 when the run's active document (a document the script made included) is in CMYK, an RGB pick is returned as CMYK, so
 the color's `typename` can differ from the picker's model and from the color given. RGB values typed into the
 picker convert from the RGB profile of the document the window shows (the working RGB profile when it shows none) to the RGB profile of the run's active
@@ -4721,7 +4721,7 @@ range (a color key such as `"rgb 300 0 0"` is refused, not clamped), or `{kind: 
 `ui.dialog.set` and `ui.dialog.confirm` answer it as they answer any Color Picker.
 
 ```sh
-vectorcraft-cli run --cmd script.run --params '{"source": "if (confirm(\"Add a frame?\")) vc.log(prompt(\"Name\", \"Frame\"));", "answers": [{"kind": "confirm", "value": true}, {"kind": "prompt", "value": "Border"}]}'
+vectorwaraq-cli run --cmd script.run --params '{"source": "if (confirm(\"Add a frame?\")) vc.log(prompt(\"Name\", \"Frame\"));", "answers": [{"kind": "confirm", "value": true}, {"kind": "prompt", "value": "Border"}]}'
 ```
 
 The help pages https://extendscript.docsforadobe.dev/user-interface-tools/window-object/,
@@ -4740,7 +4740,7 @@ controls. `vc.api.has("scriptui")` is true. A script builds a modal dialog and s
   the container's property `name`, a list's `items` gives its item texts, and every other `name: value` sets that
   property. A value is `null`, `true`, `false`, a quoted string, a number, an inline array or an inline object,
   and the commas between properties may be left out. A malformed specification throws a `SyntaxError`, and one longer than 1 MiB or nested more than 64
-  deep throws a `RangeError` (VectorCraft's own limits).
+  deep throws a `RangeError` (VectorWaraq's own limits).
 - `container.add(type[, bounds, ...])` adds a control to the dialog, a `group` or a `panel` and returns it. The
   types are `group`, `panel`, `statictext`, `edittext`, `button`, `checkbox`, `radiobutton`, `dropdownlist`,
   `listbox`, `slider` and `progressbar`. After `bounds`, a text control takes its text and `properties` (`name`,
@@ -4750,7 +4750,7 @@ controls. `vc.api.has("scriptui")` is true. A script builds a modal dialog and s
   `properties` right after `bounds` in place of its items, with the item texts in `properties.items`; a list given
   items both ways throws a `TypeError`. The `alignment` in `properties`,
   and a container's `orientation`, `alignChildren`, `spacing` and `margins` there, are the control's first values
-  (VectorCraft's own rule). A `listbox` with `multiselect` and the other control types (`tabbedpanel`, `tab`,
+  (VectorWaraq's own rule). A `listbox` with `multiselect` and the other control types (`tabbedpanel`, `tab`,
   `scrollbar`, `image`, `iconbutton`, `treeview` and the rest) throw that they are not available yet, and an
   unknown type throws too. An `edittext` with `noecho` in its `properties` makes `show()` throw that a field that
   hides its text is not available yet, before the dialog opens.
@@ -4761,7 +4761,7 @@ controls. `vc.api.has("scriptui")` is true. A script builds a modal dialog and s
 - A control has `text`, `value`, `enabled`, `visible`, `name`, `bounds`, `preferredSize`, `size`, `minimumSize`,
   `maximumSize`, `alignment`, `parent`, `window`, `show()`, `hide()` and `notify([event])`. Each size starts as an
   object whose `width` and `height` are -1, so a script can set one side, as in `preferredSize.width = 100`; a side
-  of 0 or less is left to the layout (VectorCraft's own starting values). A container also has `children`,
+  of 0 or less is left to the layout (VectorWaraq's own starting values). A container also has `children`,
   `orientation` (`row`, `column` or `stack`; a group starts as a row and the dialog and a panel as a column),
   `alignChildren`, `spacing` (10 to start), `margins` (15 to start, 0 for a group), `findElement(name)`, `update()`
   and `remove(what)`, which removes the control given by its index, the control itself or its text. Removing an item
@@ -4789,7 +4789,7 @@ controls. `vc.api.has("scriptui")` is true. A script builds a modal dialog and s
   and `removeEventListener` with the same arguments removes it, so that it does not run even when the event it was
   waiting for is already running; a function registered twice for the same type and phase runs once. `show` can
   be registered only on the dialog, and on a control it throws an `Error`. A window or control takes at most 256
-  handlers, past which `addEventListener` throws a `RangeError` (VectorCraft's own
+  handlers, past which `addEventListener` throws a `RangeError` (VectorWaraq's own
   limit). A handler gets an event with `type`, `target`, `currentTarget`, `eventPhase`, `bubbles`, `cancelable`
   (always false), `detail` (1 for a click), `stopPropagation()` and `preventDefault()`, which does nothing. The
   containers above the control run their `capture` handlers first, then the control runs its `onClick`,
@@ -4808,7 +4808,7 @@ and a handler that does not end stops the run at its limit. `show()` returns the
 (0 when left out), 1 when the default button is clicked and 2 when the cancel button is clicked, and 0 for the
 close box. The default or cancel button closes the dialog only when it has no `onClick` and no `click` handler of
 its own and no `capture` handler on a container stopped the click; `click` handlers on the containers that do not
-capture do not keep it from closing (VectorCraft's own rule). `onClose` runs before the dialog closes, and
+capture do not keep it from closing (VectorWaraq's own rule). `onClose` runs before the dialog closes, and
 returning `false` keeps it open. The default button is `defaultElement`, else a button named or titled OK, and the
 cancel button is `cancelElement`, else a button named or titled Cancel, in any case; a button found by its name or
 title counts only while it is enabled and visible. A `show()` inside a handler while a dialog is showing, or of a
@@ -4825,7 +4825,7 @@ list was read, or adds or removes a control after the controls were read, it rea
 `alignChildren`, `spacing` and `margins` and each control's `alignment`, `preferredSize` (each side of `size` that
 is above 0 takes the place of `preferredSize`'s), `minimumSize`, `maximumSize` and `bounds`, which places it in its
 container. A control whose `visible` is false, and every control in it, takes no room in the layout. Sizes and places
-are kept within 8,192 pixels. These limits are VectorCraft's own.
+are kept within 8,192 pixels. These limits are VectorWaraq's own.
 
 In the app, the dialog (kind `scriptWindow`) draws the controls where they were laid out and has a Stop button,
 which ends the run as `script.stop` does. It stays open while one of its handlers runs and closes when `show()`
@@ -4855,7 +4855,7 @@ left, when a step names a control the dialog does not have or that cannot take i
 an error in a handler ends `show()`, with steps it did not use.
 
 ```sh
-vectorcraft-cli run --cmd script.run --params '{"source": "var w = new Window(\"dialog\", \"Frame\"); var name = w.add(\"edittext\", undefined, \"Frame\", {name: \"name\"}); w.add(\"button\", undefined, \"OK\"); w.add(\"button\", undefined, \"Cancel\"); if (w.show() == 1) vc.log(name.text);", "answers": [{"kind": "window", "value": [{"control": "name", "event": "change", "value": "Border"}, {"control": "OK", "event": "click"}]}]}'
+vectorwaraq-cli run --cmd script.run --params '{"source": "var w = new Window(\"dialog\", \"Frame\"); var name = w.add(\"edittext\", undefined, \"Frame\", {name: \"name\"}); w.add(\"button\", undefined, \"OK\"); w.add(\"button\", undefined, \"Cancel\"); if (w.show() == 1) vc.log(name.text);", "answers": [{"kind": "window", "value": [{"control": "name", "event": "change", "value": "Border"}, {"control": "OK", "event": "click"}]}]}'
 ```
 
 A palette is a ScriptUI window that stays open beside the documents after the script that showed it has ended, and
@@ -4882,7 +4882,7 @@ the same controls, handlers and limits:
   handlers before it left it, as an event's own run would be, so a click on a control that an earlier handler
   disabled, hid or removed runs no handler. In the app, an `update()` in the script's own code then
   pauses the run so the app draws the palette as it is, at most once every 16 ms of the run's time
-  (VectorCraft's own interval); an `update()` within the same 16 ms does not pause the run, and the app draws
+  (VectorWaraq's own interval); an `update()` within the same 16 ms does not pause the run, and the app draws
   its changes at the next pause or when the run ends. An `update()` in a handler, in a callback of a built-in
   function such as `forEach`, in a getter or in a conversion does not pause the run, since the run cannot
   pause there, and on the web `update()` does not pause the run; the app draws those changes when the run ends.
@@ -4921,7 +4921,7 @@ the same controls, handlers and limits:
   handler; with nobody to ask, a handler's run has no `answers` and ends at the first of them.
 - A session keeps at most 16 palettes, shown or hidden, past which `show()` throws a `RangeError`, and at most 64
   waiting events, past which an event is refused. Hiding or closing a palette drops its waiting events. These
-  limits are VectorCraft's own.
+  limits are VectorWaraq's own.
 
 `script.palettes {}` lists the palettes in the order they were first shown: `{palettes: [{id, engine, title,
 visible, controls: [{index, kind, name, text, enabled, visible, value?, items?, selection?}]}], waiting, limit: 16,
@@ -4939,7 +4939,7 @@ control, and a control that cannot take the event are errors, and with nobody to
 group or a drag in a document other than the active one is open.
 
 ```sh
-vectorcraft-cli run --cmd script.run --params '{"source": "#targetengine tools\nvar p = new Window(\"palette\", \"Tools\"); var go = p.add(\"button\", undefined, \"Add\"); go.onClick = function () { vc.run(\"shape.rectangle\", {x: 0, y: 0, width: 20, height: 20}); }; p.show();"}'
+vectorwaraq-cli run --cmd script.run --params '{"source": "#targetengine tools\nvar p = new Window(\"palette\", \"Tools\"); var go = p.add(\"button\", undefined, \"Add\"); go.onClick = function () { vc.run(\"shape.rectangle\", {x: 0, y: 0, width: 20, height: 20}); }; p.show();"}'
 ```
 
 The help pages https://extendscript.docsforadobe.dev/file-system-access/file-object/ and
@@ -4952,7 +4952,7 @@ script reads files with them:
   without `new` gives a `Folder` for an existing folder, and `Folder(path)` gives a `File` for an existing file. Two
   objects for the same path are different objects.
 - `name`, `displayName`, `localizedName`, `fsName`, `absoluteURI`, `fullName`, `relativeURI`, `path`, `parent` and
-  `toString()` come from the path. `localizedName` gives the same decoded name as `displayName`: VectorCraft does not
+  `toString()` come from the path. `localizedName` gives the same decoded name as `displayName`: VectorWaraq does not
   look up a name the system shows in another language. `exists`, `length`, `created`, `modified`, `hidden`,
   `readonly` and `alias` read the file system. `exists` is true for a `File` only when the path names something
   other than a folder, and for a `Folder` only when it names a folder.
@@ -4967,7 +4967,7 @@ script reads files with them:
   denied`, `Script file does not exist` or `Script file is not open`. A count or a position that is not a finite
   number, or a negative count, throws a `RangeError`.
 
-VectorCraft reads files by these rules of its own:
+VectorWaraq reads files by these rules of its own:
 
 - A script run from a file reads only in that file's folder and the folders below it, as its includes are read, and
   a script given as `source` reads no files. When automation read roots are set, as for a run over MCP or the command
@@ -5032,7 +5032,7 @@ The help page's writing members work as it describes
   picked, and the files it gives a false value for are left out of the result; when none is left, the dialog
   gives `null`. The dialog itself then shows every file.
 
-VectorCraft writes files by these rules of its own:
+VectorWaraq writes files by these rules of its own:
 
 - A script writes only in `Folder.temp`, `Folder.userData` and what a person allowed it in a file dialog. Its own
   folder is only read. `Folder.temp` is a folder for the run, made when the script first names it and deleted when
@@ -5113,7 +5113,7 @@ VectorCraft writes files by these rules of its own:
 
 `new ExternalObject("lib:AdobeXMPScript")` defines the globals `XMPMeta`, `XMPFile` and `XMPConst`
 ([the help page](https://extendscript.docsforadobe.dev/scripting-xmp/xmpscript-object-reference/)); any other library
-name throws `ExternalObject: the library … is not available`, and no native library is loaded. VectorCraft's own
+name throws `ExternalObject: the library … is not available`, and no native library is loaded. VectorWaraq's own
 rules for these objects:
 
 - `XMPMeta` reads a packet given as a string (`new XMPMeta(packet)`) and writes one with `serialize(options?)`, with
@@ -5127,7 +5127,7 @@ rules for these objects:
   or a value with qualifiers that a packet holds is kept as it was written, and `getProperty` gives its options. An
   array item with an `xml:lang` qualifier has the qualifier and language options in `getProperty` and `getArrayItem`.
   `getLocalizedText` returns an `XMPProperty` with the selected text, locale and options; its `namespace` and `path` are empty strings.
-  VectorCraft returns `undefined` when the property is absent or its language alternative array is empty.
+  VectorWaraq returns `undefined` when the property is absent or its language alternative array is empty.
   `appendArrayItem` keeps explicit item options, value and array options in their parameter slots, including `undefined` or `null` item options.
   A string value can use the shorter call form; a null value with numeric array options can also use that form. A
   value with qualifiers in the `rdf:value` form also gives the text of its `rdf:value`, and an empty property element
@@ -5173,7 +5173,7 @@ rules for these objects:
   publishing `ExternalObject`, in both ES5 and ES2015 realms. Serialization consumes fuel even
   when its escaped output exceeds the packet limit. Packet-info scans and metadata size accounting during edits also consume fuel.
   Property getters charge fuel before copying the selected text and locale or scanning whole-array language options.
-  The sidecar-write host binding accepts packets up to VectorCraft's 8 MiB packet limit.
+  The sidecar-write host binding accepts packets up to VectorWaraq's 8 MiB packet limit.
 - A packet over 8 MiB, one that is not well-formed XML, one with a document type declaration or an undefined entity,
   one with text beside its `rdf:Description` elements or their properties, and one nested more than 64 elements deep
   throws. Only spaces, tabs, carriage returns and line feeds count as indentation. A qualified name's prefix
@@ -5210,7 +5210,7 @@ cannot run either command.
 ```
 
 ```sh
-vectorcraft-cli run --cmd script.grants --params '{}'
+vectorwaraq-cli run --cmd script.grants --params '{}'
 ```
 
 Window › Script Console shows the session's script lines, oldest first: each run's start, its `$.write` and
@@ -5242,12 +5242,12 @@ an unselected line selects it. Output goes on while the panel is closed.
   line that counts them. Pass both or neither. It returns `{lines}`, which does not count that line.
 
 ```sh
-vectorcraft-cli run --cmd script.run --params '{"source": "$.writeln(\"layers: \", 3);"}'
+vectorwaraq-cli run --cmd script.run --params '{"source": "$.writeln(\"layers: \", 3);"}'
 ```
 
 File › Scripts lists the scripts of the `Scripts` folder next to the preferences: `~/Library/Application
-Support/VectorCraft/Scripts` on macOS, `%APPDATA%\VectorCraft\Scripts` on Windows, and
-`$XDG_CONFIG_HOME/vectorcraft/Scripts` or `~/.config/vectorcraft/Scripts` on Linux and BSD. VectorCraft does not make
+Support/VectorWaraq/Scripts` on macOS, `%APPDATA%\VectorWaraq\Scripts` on Windows, and
+`$XDG_CONFIG_HOME/vectorwaraq/Scripts` or `~/.config/vectorwaraq/Scripts` on Linux and BSD. VectorWaraq does not make
 the folder: create it, and put `.js` or `.jsx` files in it. Each file is a menu item named after the file without its
 extension, and each subfolder is a submenu that holds the scripts in it. The help page
 https://helpx.adobe.com/illustrator/desktop/automate-visualize-data/automate-actions/install-and-run-scripts.html and
@@ -5255,11 +5255,11 @@ the page https://ai-scripting.docsforadobe.dev/introduction/executingScripts/ de
 way. The listed scripts come first in the menu, above Check Script… and Other Script…. Choosing one runs the file as
 `script.run` runs a file, without the warning that Other Script… shows.
 
-The rest of this section is VectorCraft's own rules:
+The rest of this section is VectorWaraq's own rules:
 
 - The folder is read when the app starts, each time its window becomes the active one, each time the File menu opens
   where the menus are in the window (Windows, Linux and BSD), and each time a menu of the macOS menu bar opens. A
-  script added while VectorCraft runs is listed after the next of these; in the macOS menu bar it shows the next time
+  script added while VectorWaraq runs is listed after the next of these; in the macOS menu bar it shows the next time
   the menu opens. A read takes names only, never a script's text, and runs off the UI thread, one read at a
   time.
 - Each level is sorted by label without regard to case, with scripts and subfolders mixed. A script whose label
@@ -5273,7 +5273,7 @@ The rest of this section is VectorCraft's own rules:
   most 250 ms. A label longer than 128 characters is cut, and control and bidirectional formatting characters in a
   name are shown as `\u{…}` escapes. When a read stops at a limit or cannot read a subfolder, the menu keeps what it
   found and shows `Some scripts were not listed`. The menu also shows that note, and leaves the rows out, when a
-  read finds new names after the menus have shown 16,384 different script and folder names since VectorCraft started.
+  read finds new names after the menus have shown 16,384 different script and folder names since VectorWaraq started.
   When the folder is there and cannot be read, the menu shows
   `The Scripts folder cannot be read`.
 - Until the first read ends, the menu shows `Loading scripts…` in place of the listing, and
@@ -5285,7 +5285,7 @@ The rest of this section is VectorCraft's own rules:
   The file is read once for that check, and the text that read checked is the text that runs; its `#include` lines
   and `$.evalFile` read in the folder that read found. `script.run {path, installed: true}` runs a listed script the
   same way.
-- The web build has no Scripts folder, and neither has a run with `VECTORCRAFT_NO_PREFS` set.
+- The web build has no Scripts folder, and neither has a run with `VECTORWARAQ_NO_PREFS` set.
 
 `script.listInstalled {}` returns the same listing: `{folder, scripts: [{path, label, folders}], truncated,
 unreadable}`, with the scripts in menu order and `folders` the labels of the subfolders a script is in. `folder` is
@@ -5299,22 +5299,22 @@ leaves out the listed scripts outside the read roots.
 ```
 
 ```sh
-vectorcraft-cli run --cmd script.listInstalled --params '{}'
+vectorwaraq-cli run --cmd script.listInstalled --params '{}'
 ```
 
 ### Startup scripts
 
 With Preferences › General › Run Startup Scripts on (`runStartupScripts`, off by default), the `.jsx` files of the
-`Startup Scripts` folder next to the preferences run when VectorCraft starts, and again before each script chosen from
+`Startup Scripts` folder next to the preferences run when VectorWaraq starts, and again before each script chosen from
 File › Scripts, whether a listed script or Other Script…. The folder is `~/Library/Application
-Support/VectorCraft/Startup Scripts` on macOS, `%APPDATA%\VectorCraft\Startup Scripts` on Windows, and
-`$XDG_CONFIG_HOME/vectorcraft/Startup Scripts` or `~/.config/vectorcraft/Startup Scripts` on Linux and BSD.
-VectorCraft does not make the folder. The scripting guide
+Support/VectorWaraq/Startup Scripts` on macOS, `%APPDATA%\VectorWaraq\Startup Scripts` on Windows, and
+`$XDG_CONFIG_HOME/vectorwaraq/Startup Scripts` or `~/.config/vectorwaraq/Startup Scripts` on Linux and BSD.
+VectorWaraq does not make the folder. The scripting guide
 https://web.archive.org/web/20210515232518/https://www.adobe.com/content/dam/acom/en/devnet/illustrator/pdf/Illustrator_Scripting_Guide_cc.pdf
 (page 11) describes startup scripts as `.jsx` files that run when the application starts and each time a script is
 run.
 
-The rest of this section is VectorCraft's own rules:
+The rest of this section is VectorWaraq's own rules:
 
 - Only the folder's own `.jsx` files run, never its subfolders. Links, names that start with a dot, files Windows marks
   hidden or system, names longer than 255 bytes and other file types are left out. A listing stops at 2,048 folder
@@ -5336,8 +5336,8 @@ The rest of this section is VectorCraft's own rules:
   in `disabled`.
 - Running the startup scripts is itself a `script.*` command, which a script cannot run, so a startup script cannot
   start another round of them. `script.run` called from automation runs alone.
-- The web build has no Startup Scripts folder, and neither has a run with `VECTORCRAFT_NO_PREFS` set.
-  `vectorcraft-cli` uses the same folder and runs it only through `script.startup.run`.
+- The web build has no Startup Scripts folder, and neither has a run with `VECTORWARAQ_NO_PREFS` set.
+  `vectorwaraq-cli` uses the same folder and runs it only through `script.startup.run`.
 
 `script.startup.run {reason: launch|menu, then?, maxFuel?}` runs the folder now. `then` holds `script.run`'s
 parameters for a script that runs after the startup scripts. A `then` that `script.run` would refuse, such as a
@@ -5367,7 +5367,7 @@ startup script runs before the chosen script, that reply is `{running: true, que
 then cannot start is named in the status bar.
 
 ```sh
-vectorcraft-cli run --cmd script.startup.run --params '{"reason": "launch"}'
+vectorwaraq-cli run --cmd script.startup.run --params '{"reason": "launch"}'
 ```
 
 ## Transparency and opacity masks
@@ -5634,7 +5634,7 @@ objects like the first selected object by `by` and returns `{count, by}`. `by` i
 `symbolInstance`, which runs the `select.same.*` command of that name, or `all`, which selects the objects whose fill
 and stroke colors, stroke weight, opacity and blending mode all match (tints, compound paths and Live Paint faces as
 `select.same.fillColor`); Select › Reselect repeats `all` as `all`. The menu's items, their order and what `all`
-compares are VectorCraft's own. A `by` given is kept for the session once the selection is made, and the menu checks
+compares are VectorWaraq's own. A `by` given is kept for the session once the selection is made, and the menu checks
 it; without `by` the command uses the kept one, `all` until one is given. Any other `by` is an error that keeps the
 selection and the kept attribute, and an error of the `select.same.*` command it runs (for example "the selection has
 no graphic style") keeps the kept attribute too. It needs a selection and records no undo step; the journal records the
@@ -5718,7 +5718,7 @@ Edit Options (none while a drag is in progress, or when there are none).
 
 Rotated copies are edited together as in [Design a modern geometric
 logo](https://helpx.adobe.com/vn_vi/illustrator/how-to/modern-logo-design.html), where copies of a group rotated
-around a point are edited at once from one of their objects. These rules for them are VectorCraft's own. A copy's
+around a point are edited at once from one of their objects. These rules for them are VectorWaraq's own. A copy's
 angle is the one that lays each anchor and handle of the selected object on the copy's anchor and handle of the same
 order, so a square whose anchors were turned a quarter turn is a copy rotated a quarter turn. The copy is the same
 shape when, laid so, every anchor and handle lies within a millionth of the larger side of the copy's box of its own. A
@@ -5787,8 +5787,8 @@ nothing shows. The command edits no document and adds no undo step. Scripts rais
 {...})`. A plug-in calls it through `vc_call` under the conditions in [Plug-ins](#plug-ins): API level 2, the
 `commands` and `doc.read` permissions, and `app.toast` in its `commandAllowlist`. An action recording records it as a
 step that shows the message again when the action plays, except while a drag or typing is in progress, when no
-command is recorded. A script run that fails puts the documents back, and the messages it raised still show. The headless MCP server and `vectorcraft-cli run` have no window: they keep the last 32 messages they were
-given and show none. These limits are VectorCraft's own values.
+command is recorded. A script run that fails puts the documents back, and the messages it raised still show. The headless MCP server and `vectorwaraq-cli run` have no window: they keep the last 32 messages they were
+given and show none. These limits are VectorWaraq's own values.
 
 ```json
 {"name":"run_command","arguments":{"command":"app.toast","params":{"message":"Exported 4 artboards","level":"success"}}}
@@ -5805,7 +5805,7 @@ The Navigator panel menu's Panel Options… opens the `ui.navigatorPanelOptions`
 and `ui.navigatorPanelOptions {color?, solidDashes?, viewArtboardContentsOnly?}` sets the options without it →
 `{color, solidDashes, viewArtboardContentsOnly}`; with none of the keys it opens the dialog. `color` is the color the
 panel's view box is drawn in: `#rrggbb` or a preset name.
-The presets are VectorCraft's own list: Light Red (`#ff3030`, the default), then the layer colors ("Light Blue",
+The presets are VectorWaraq's own list: Light Red (`#ff3030`, the default), then the layer colors ("Light Blue",
 "Red", "Green" and the rest). `solidDashes` (Draw Dashed Lines as Solid Lines, off by default) makes the panel's
 thumbnail draw dashed strokes without their dashes; the canvas, printing and exports keep the dashes.
 `viewArtboardContentsOnly` is the panel menu's View Artboard Contents Only, on by default: the thumbnail fits the
@@ -5814,7 +5814,7 @@ and a shape that crosses an artboard's edge is cut there. Off, the thumbnail als
 artboards. The view box still shows the canvas's view either way. All three are kept with the UI state and apply to
 every document; UI state saved without `viewArtboardContentsOnly` reads it as on, and a saved off stays off. Fitting
 the thumbnail to the union of the artboards with a small margin, cutting the art at each artboard, and keeping the
-choice with the UI state are VectorCraft's own rules. A `color` that is not a color, or a `solidDashes` or
+choice with the UI state are VectorWaraq's own rules. A `color` that is not a color, or a `solidDashes` or
 `viewArtboardContentsOnly` that is not true or false, is an error and changes none of the options. Behavior
 references: [View artwork](https://helpx.adobe.com/illustrator/using/viewing-artwork.html) and
 [Navigate and zoom artwork](https://helpx.adobe.com/illustrator/desktop/get-started/learn-the-basics/navigate-and-zoom-artwork.html).
@@ -5849,7 +5849,7 @@ the selection's size, `dx` and `dy` during a drag (with the distance and the ang
 percentages. The Zoom tool adds the view's magnification and the Paintbrush its brush's name. Several selected objects
 show only the fill, stroke and type values they share, and Show Options adds a tint's swatch and percentage and the
 name of a gradient's swatch. The number formats, the rows shown between drags and the Direct Selection and Group
-Selection readouts are VectorCraft's own. Behavior reference: the Info panel overview in the
+Selection readouts are VectorWaraq's own. Behavior reference: the Info panel overview in the
 [archived user guide](https://web.archive.org/web/20220911143322/https://helpx.adobe.com/pdf/cs6/illustrator_reference.pdf#page=76).
 
 ```json
@@ -5868,7 +5868,7 @@ off. With no panels docked on the left, both edges put Tools in the same place (
 New Toolbar docked there), and a drop on either docks it where the setting puts it and leaves the setting as it
 is; so does a drop in the column both edges share when left-side panels are collapsed to icons narrower than the
 window's edge strip. With the setting on, `window.panel.dock {panel: "tools"}` docks it beside the canvas. A
-floating Tools panel stays floating when the setting changes. The setting is VectorCraft's own layout option, off
+floating Tools panel stays floating when the setting changes. The setting is VectorWaraq's own layout option, off
 by default; it is kept with the workspace, and built-in workspaces and workspaces saved without it keep Tools at
 the window's edge.
 
@@ -5906,7 +5906,7 @@ range, or only one of `x` and `y` is an error and changes nothing. `window.toolb
 and `order` for each toolbar.
 
 Dragging the toolbar's title bar also docks and floats it. Placement is kept with the
-workspace. These are VectorCraft's own layout rules.
+workspace. These are VectorWaraq's own layout rules.
 
 ```json
 {"name":"invoke_menu","arguments":{"command":"window.toolbar.dock","params":{"name":"Toolbar 1","side":"left","order":0}}}
@@ -5927,7 +5927,7 @@ it answers with the toolbar's command buttons unchanged. A click on a button run
 command whose item ends in … opens its dialog, and the button is dimmed while that item is. A command that is no
 longer installed, such as an uninstalled plug-in's, keeps its button, dimmed and labeled with its id, until it is
 installed again or removed. `toolbar.reset {toolbar}` takes the buttons off with the tools. The buttons are kept with
-the workspace, and toolbars saved before command buttons existed load without any. Command buttons are VectorCraft's
+the workspace, and toolbars saved before command buttons existed load without any. Command buttons are VectorWaraq's
 own.
 
 `toolbar.renameCommand {command, toolbar, label?}` (Rename Button… in the button's context menu) gives a button a
@@ -5950,10 +5950,10 @@ toolbar, Manage Toolbars' copy keeps them, and `toolbar.removeCommand` and `tool
 
 ## Help search
 
-Help › VectorCraft Help… and F1 show the Help panel. `help.discover {query?}` opens it without
-toggling it closed. A supplied string searches tools, menu commands, and VectorCraft's built-in
+Help › VectorWaraq Help… and F1 show the Help panel. `help.discover {query?}` opens it without
+toggling it closed. A supplied string searches tools, menu commands, and VectorWaraq's built-in
 tutorials. Omitting `query` preserves the current search. Empty or whitespace-only text clears
-the results. VectorCraft limits a query to 1024 characters and rejects a longer supplied string.
+the results. VectorWaraq limits a query to 1024 characters and rejects a longer supplied string.
 
 `help.discover.search {query}` runs the same search and shows the panel. Both commands return
 `{query, results: [{kind, id, label, path, shortcut}], selected}`. `kind` is `tool`, `command`, or
@@ -5961,7 +5961,7 @@ the results. VectorCraft limits a query to 1024 characters and rejects a longer 
 words without regard to case, using translated tool labels, command labels as their menus show
 them, and the English labels, ids, and menu paths. A result's `path` names the menus as they are
 drawn, with plug-in submenus and Scripts folders under their own names. Outside macOS, items of
-the VectorCraft application menu, which only the macOS menu bar shows, are left out. Tutorial text remains in English. After a shortcut or the interface
+the VectorWaraq application menu, which only the macOS menu bar shows, are left out. Tutorial text remains in English. After a shortcut or the interface
 language changes, the kept results show the current shortcuts, labels, and menu paths, with the
 query and the selected result unchanged. A command result also shows its menu item's current
 label (Show Grid becomes Hide Grid), and a command that no menu lists any more, such as a removed
@@ -5984,7 +5984,7 @@ not included.
 ## Learn panel
 
 Window › Learn shows and hides the Learn panel. Its For you tab holds a Get started section with a Quick skill guide card; choosing the card opens
-the Skills tab. The Skills tab lists VectorCraft's own skills, each with a progress ring and the count of its tutorials
+the Skills tab. The Skills tab lists VectorWaraq's own skills, each with a progress ring and the count of its tutorials
 finished of all its tutorials. Choosing a skill lists its tutorials, choosing a tutorial shows its numbered steps, and
 Back goes up one level.
 The tutorial text is English. `window.learn {show?}` shows the panel (`show: true`), hides it (`show: false`) or
@@ -6009,12 +6009,12 @@ which shows the panel and goes up one level on the Skills tab, from a tutorial's
 from a skill's tutorials to the list of skills, and answers what `learn.tab` answers; on the list of skills or the For
 you tab the view stays as it is.
 
-Under a tutorial's steps, View more opens the tutorial's practice sample, a small drawing of VectorCraft's own with the
+Under a tutorial's steps, View more opens the tutorial's practice sample, a small drawing of VectorWaraq's own with the
 art its steps work on, as a new untitled document that becomes the active one; Save asks where to save it. Once the
 sample is open, Finish tutorial marks the tutorial finished. A finished tutorial shows Next Up with the title of the
 next tutorial in the same skill, which Next Up shows without opening its sample. A skill's last tutorial, finished,
-says so and shows Back to skills instead; Next Up never moves to another skill. These are VectorCraft's own rules; the
-help page also plays a short video, which VectorCraft does not have. `learn.openSample {tutorial}` runs View more →
+says so and shows Back to skills instead; Next Up never moves to another skill. These are VectorWaraq's own rules; the
+help page also plays a short video, which VectorWaraq does not have. `learn.openSample {tutorial}` runs View more →
 `{tutorial, index, title}` of the new document, and moves the Learn view to that tutorial; each call opens another
 copy and leaves the open documents as they are. `learn.finish {tutorial}` runs Finish tutorial →
 `{tutorial, finished: true, next}`, where `next` is the next tutorial's id in the skill, or null after the skill's
@@ -6032,7 +6032,7 @@ marking every step does not finish the tutorial. Finish tutorial marks all its s
 steps stay marked. Reset progress under the list of skills, shown while there is progress, clears every tutorial
 finished and every step marked. The desktop app keeps the progress in its preferences, so it lasts to the next start;
 when two windows change it, the one that saves last keeps its progress. The web build keeps it while the page is open.
-Marking steps by hand, keeping the progress and Reset progress are VectorCraft's own rules.
+Marking steps by hand, keeping the progress and Reset progress are VectorWaraq's own rules.
 `learn.markStep {tutorial, step, complete?}` runs a step's check box → `{tutorial, step, complete}`: `step` is the
 zero-based step number, and `complete` marks the step done (`true`, omitted or null) or not done (`false`). A missing,
 non-string or unknown `tutorial`, a missing `step` or one the tutorial does not have, a `complete` that is not true or
@@ -6045,7 +6045,7 @@ The Home screen has a Learn section after the new-file presets, as
 lists Learn, with in-app tutorials, among the Home screen's options. Its heading row ends in the Quick skill guide
 link, which runs `learn.skills`, and a card per skill lists that skill's tutorials as links, each running
 `learn.show {tutorial}`. The panel shows beside the Home screen; no document is opened, closed or switched, and a
-second choice keeps the panel shown. The section's place, its layout and what a choice opens are VectorCraft's own
+second choice keeps the panel shown. The section's place, its layout and what a choice opens are VectorWaraq's own
 rules.
 
 ```json
@@ -6071,7 +6071,7 @@ first shows; Escape or the next locate removes it. The reply is `{tool, location
 `flyout`, `strip`, `allTools` or `unavailable`, and `toolbar` names the toolbar made with New Toolbar that holds the
 tool (null for the Tools panel's). While Presentation Mode or Tab hides the toolbars, the reply is `unavailable` with
 a `reason`, and nothing changes. A missing, non-string or unknown `tool` is an error and changes nothing. The mark,
-its 3 seconds, the flyout, strip and All Tools behavior and the hidden-toolbar replies are VectorCraft's own rules;
+its 3 seconds, the flyout, strip and All Tools behavior and the hidden-toolbar replies are VectorWaraq's own rules;
 the help page (https://helpx.adobe.com/illustrator/desktop/get-started/learn-the-basics/learn-skills-quick-skill-guide.html)
 describes selecting a tool's name in a step to find the tool.
 
@@ -6149,7 +6149,7 @@ same way and is made where it is released over the canvas (with the Artboard too
 active artboard), a guide dropped off the canvas onto its ruler is deleted, and hidden guides (View › Guides › Hide
 Guides) can't be picked. An artboard guide is picked, drawn and snapped to across its artboard only.
 Preferences › Guides & Grid › Artboard Guides with Cmd/Ctrl + Ruler Drag (`cmdRulerDragArtboardGuides`, off by
-default) is VectorCraft's own option. With it on, Cmd/Ctrl held when a drag leaves a ruler makes the guide an artboard
+default) is VectorWaraq's own option. With it on, Cmd/Ctrl held when a drag leaves a ruler makes the guide an artboard
 guide of the active artboard, with any tool but the Artboard tool, and with the Artboard tool a canvas guide. The key
 is read when the drag starts, so letting it go during the drag keeps the kind of guide. Such an artboard guide shows,
 and is made, only where it lies within the active artboard: a vertical guide between its left and right edges, a
@@ -6164,7 +6164,7 @@ horizontal guide between its top and bottom. Released anywhere else, it makes no
 
 ## Symbols, brushes, variables and Image Trace
 
-These families are in the live catalog (`command_list` / `vectorcraft://commands`); the prompt `trace-and-style`
+These families are in the live catalog (`command_list` / `vectorwaraq://commands`); the prompt `trace-and-style`
 already walks Image Trace. Short agent entry points:
 
 - Symbols: `symbol.list` (each row includes `registration` 0..8, `exportType`: `movieClip`|`graphic`, `type`:
@@ -6187,7 +6187,7 @@ already walks Image Trace. Short agent entry points:
   vertical straight segments of the paths in the symbol's art snap to whole points (half points for an odd centered
   stroke) as the art is drawn at the symbol's natural size, its stroke weights become whole points, and each instance
   placed at that size, reflected across one axis or not, moves to whole points and goes back to them after every move;
-  VectorCraft leaves a scaled, rotated (a half turn included) or sheared instance, and an instance in another symbol's
+  VectorWaraq leaves a scaled, rotated (a half turn included) or sheared instance, and an instance in another symbol's
   art, where it is, snaps the art again after it is edited, and does not count
   instances in `select.object.notAlignedToPixelGrid`; values the symbol already has, `newName` included, do not change
   the document or its revision and add no undo step),
@@ -6220,7 +6220,7 @@ already walks Image Trace. Short agent entry points:
   name they are given, as `symbol.options` trims `newName`; a blank one gives "New Symbol" or "<name> copy".
 - Reset Transformation (the Symbols panel menu, and Reset on the Control bar while symbol instances are selected):
   `symbol.instance.resetTransform {ids?}` gives the selected symbol instances, in groups too, their symbol's own
-  scale again, without rotation, shear or reflection, as one undo step. VectorCraft's own rules: each instance keeps
+  scale again, without rotation, shear or reflection, as one undo step. VectorWaraq's own rules: each instance keeps
   the center of its bounding box in place; other objects, instances in perspective and instances already at their
   symbol's scale are left as they are, and no undo step is added when nothing changes; an id that names no object, or
   objects without a symbol instance, is an error. It returns `{ids}`, the instances it changed. The menu item and the
@@ -6244,7 +6244,7 @@ already walks Image Trace. Short agent entry points:
   `{scrunch?, size?, spin?, screen?, stain?, style?}`, each `average` or `userDefined`, with `color`, `keepModel` and
   `style` for the User Defined stain and style (with `style: userDefined`, a `style` the document does not have is an
   error). `symbol.setDensity {from, to, ids?|id?}` gives the selected symbol
-  sets a new Symbol Set Density. VectorCraft's own rules:
+  sets a new Symbol Set Density. VectorWaraq's own rules:
   - `random` gives each instance its own share of the tool's change for the whole stroke, from none of it to twice
     it (the Spinner: a turn either way; the Styler without `shift`: from none to the `userDefined` amount), the same
     each time the stroke is applied.
@@ -6281,7 +6281,7 @@ already walks Image Trace. Short agent entry points:
   `shift: true` with `symbol.adjust`: a Shift-click with the Symbol Shifter brings the instances under the brush
   forward in the stacking order and Alt+Shift sends them backward; the Symbol Sizer keeps the set's density while it
   resizes; the Symbol Stainer and the Symbol Styler keep the amount of stain or style and move the color or style
-  toward the current fill or the selected style. VectorCraft's own rules:
+  toward the current fill or the selected style. VectorWaraq's own rules:
   - The Shifter moves each instance within `radius` of any stroke point one place forward among its siblings (with
     `alt`, one place backward), past the next one that is not under the brush, once for the whole stroke. It does not
     move them on the canvas. It returns `{count}`, the instances that moved.
@@ -6299,10 +6299,10 @@ already walks Image Trace. Short agent entry points:
   compound paths, type, groups and layers take both. A symbol instance takes a solid color or `none` as its fill,
   which stains its art, and no gradient or pattern fill and no stroke. An image takes a fill or stroke only when that
   fill or stroke has a Convert to Shape or Outline Object effect. A guide, blend, envelope, Repeat, Intertwine group,
-  gradient mesh or placed document takes neither. A refused fill or stroke (VectorCraft's own rule) gives an error
+  gradient mesh or placed document takes neither. A refused fill or stroke (VectorWaraq's own rule) gives an error
   that names the key and the object, and nothing of the call is applied; `opacity`, `blend` and `null` are taken for
   every object, so a stored change can be taken back. `opacity` is 0..100 and `blend` a blend mode name; `null` gives
-  one back to the symbol. It is refused for a static symbol and for a path that names no object. On the canvas (VectorCraft's own rule), a Direct Selection click on an instance of a
+  one back to the symbol. It is refused for a static symbol and for a path that names no object. On the canvas (VectorWaraq's own rule), a Direct Selection click on an instance of a
   dynamic symbol selects the path, compound path or type object of its art under the pointer and outlines it
   (`symbol.instance.selectPart {id, path}`; Alt or Shift selects the instance whole). While it is selected,
   `paint.setFill` and `paint.setStroke` (solid, none, gradient or pattern) and `paint.invert` and `paint.complement`
@@ -6377,7 +6377,7 @@ already walks Image Trace. Short agent entry points:
   options hidden). Transparency has three: thumbnails and options, thumbnails alone, and neither. A panel whose
   states match none of its sizes goes to its largest. An unknown panel or a panel without display sizes is an error,
   and then nothing changes. It answers `{panel, size, sizes}`, where `size` 0 is the largest. The order of the sizes
-  and the panels that have them are VectorCraft's own.
+  and the panels that have them are VectorWaraq's own.
 - The Brushes panel menu's Select All Unused: `brush.unused` (a query) lists the brushes no stroke paints with, in
   library order, and the panel selects them. Strokes in the art (opacity masks included), symbols, graph designs,
   pattern tiles (with the tiles that pattern editing's Cancel puts back) and graphic styles count, and so do the
@@ -6407,7 +6407,7 @@ already walks Image Trace. Short agent entry points:
   Hue Shift brush's key. A `brush.options` whose `params` and `newName` leave the brush as it is, and a
   `brush.apply` of the current brush whose paths' top strokes already have the brush, paint, a width above 0 and no
   settings of their own, do not change the document or its revision and record no undo step. `brush.apply` clears the own settings
-  (`brush.objectOptions`) of each path's top stroke, and clearing them is one undo step; lower strokes keep theirs. A scatter brush's `hue_jitter` (0 to 180 degrees, VectorCraft's own range; 0, the
+  (`brush.objectOptions`) of each path's top stroke, and clearing them is one undo step; lower strokes keep theirs. A scatter brush's `hue_jitter` (0 to 180 degrees, VectorWaraq's own range; 0, the
   default, leaves every copy's colors as the colorization gives them) turns the hue of each copy's solid fills and
   strokes, its type's characters included, by that copy's own amount between minus and plus that many degrees. The
   turn comes after the colorization: with None it turns the art's own colors, with Tints and Tints and Shades the
@@ -6422,7 +6422,7 @@ already walks Image Trace. Short agent entry points:
   jitter does not change where the copies go or their size and rotation. A value outside the range is clamped, as
   the brush's other values are. A brush saves `hue_jitter` only when it is above 0, and a brush without the key
   reads as 0; `brush.get` shows it for every scatter brush. A scatter brush's `saturation_jitter` (0 to 100
-  percent, VectorCraft's own range; 0, the default, leaves every copy's colors as they are) moves the saturation of
+  percent, VectorWaraq's own range; 0, the default, leaves every copy's colors as they are) moves the saturation of
   each copy's solid fills and strokes, its type's characters included, by that copy's own amount between minus and
   plus that many percentage points, after the colorization and the hue jitter. A color keeps its hue and brightness
   and moves in its own model: RGB in the HSB of its values, CMYK over its C, M and Y with its K kept, and Lab by
@@ -6434,7 +6434,7 @@ already walks Image Trace. Short agent entry points:
   after Save and Open, and in export, and the copies keep their places, sizes and rotations. A value outside the
   range is clamped. A brush saves `saturation_jitter` only when it is above 0, a brush without the key reads as 0,
   and `brush.get` shows it for every scatter brush. A scatter brush's `brightness_jitter` (0 to 100 percent,
-  VectorCraft's own range; 0, the default, leaves every copy's colors as they are) moves the brightness of each
+  VectorWaraq's own range; 0, the default, leaves every copy's colors as they are) moves the brightness of each
   copy's solid fills and strokes, its type's characters included, by that copy's own amount between minus and plus
   that many percentage points, after the colorization and the hue and saturation jitter. A color keeps its hue and
   saturation and moves in its own model: RGB in the HSB of its values, Gray by that much less or more ink, Lab by
@@ -6465,7 +6465,7 @@ already walks Image Trace. Short agent entry points:
   `brush.objectOptions {ids?, params?, reset?}` (the Brushes panel menu's Options of Selected Object…, from the
   [Modify brushes](https://helpx.adobe.com/illustrator/desktop/paint-and-fill/apply-and-edit-strokes/modify-brushes.html)
   page) changes the brush settings of the selected brushed paths on those paths only; the brush and its other strokes
-  keep their settings. The fields a path can set are VectorCraft's own choice: calligraphic `angle` (counter-clockwise from
+  keep their settings. The fields a path can set are VectorWaraq's own choice: calligraphic `angle` (counter-clockwise from
   level), `roundness`, `size`, `variation` and `modes`; scatter `size`, `spacing`, `scatter`, `rotation`
   (counter-clockwise), `modes`,
   `rotation_relative_to_path`, `colorization`, `hue_jitter`, `saturation_jitter` and `brightness_jitter`; art `width`, `width_mode`, `width_max`, `flip_along`, `flip_across`,
@@ -6542,7 +6542,7 @@ already walks Image Trace. Short agent entry points:
   Blob Brush's `path.blob` Fidelity stays in points, 0.01 to 100 pt, and is
   not used when left out or null. `path.blob` rejects a `fidelity` outside 0.01 to 100 pt, an `angle` outside -180° to
   180° and a `roundness` outside 0% to 100% with an error such as `` `angle` must be from -180 to 180 degrees ``; the
-  document does not change and no undo step is recorded. These ranges are VectorCraft's own values.
+  document does not change and no undo step is recorded. These ranges are VectorWaraq's own values.
 - Variables: `variable.list`, `variable.define {name, kind: text|visibility|image|graph}`, `variable.bind {variable, ids?}`,
   `variable.makeTextDynamic`, `variable.makeVisibilityDynamic`, `variable.makeImageDynamic`, `variable.makeGraphDynamic`
   (`variable.bind` and `variable.makeTextDynamic` refuse type that already has another text variable and name it),
@@ -6552,19 +6552,19 @@ already walks Image Trace. Short agent entry points:
   A kind change unbinds each object that can't hold the new kind (a text variable keeps type with no other text
   variable, an image variable keeps image objects, a graph variable keeps graph roots, a visibility variable keeps
   every object; locks and hidden layers don't unbind anything) and drops the variable's values in every data set.
-  That rule is VectorCraft's own. `variable.lock {locked?}` (Lock Variables) locks or unlocks the variables;
+  That rule is VectorWaraq's own. `variable.lock {locked?}` (Lock Variables) locks or unlocks the variables;
   without `locked` it toggles, and the lock is saved with the document. While the variables are locked,
   `variable.define`, `variable.delete`, `variable.rename`, the four `variable.make…Dynamic` commands and a
   `variable.loadLibrary` that would delete or define a variable (below) fail with "variables are locked";
   `variable.bind`, `variable.unbind` and the `dataset.*` commands still run (except a `dataset.import` whose header
   would define a variable, below), and `variable.list` reports `locked`. A variable that an opened `.ai` declares
-  without a kind VectorCraft reads is listed with `kind: "unknown"`: it takes no values, and `variable.bind`
+  without a kind VectorWaraq reads is listed with `kind: "unknown"`: it takes no values, and `variable.bind`
   refuses it. When an opened `.ai`'s layers are read, the objects it binds to its text, visibility and image
   variables come in bound when they are of the variable's kind, locked and hidden objects included, and
   `variable.list` counts them in `bindings`. `variable.sort {by: name|object|type|none, descending?}` sorts the
   Variables panel's list, as a click on its Variables, Objects or type column header does (a second click on the
   same header sends `descending: true`): by variable name, by the name of the bound object, or by type in
-  VectorCraft's order (text, image, graph, visibility, then unknown); `none` is the order the variables were
+  VectorWaraq's order (text, image, graph, visibility, then unknown); `none` is the order the variables were
   defined in. Names compare without regard to case; by object, unbound variables come first and variables bound
   to several objects last, and ties go by name. Another `by` value, or a `descending` that is not true or false,
   is an error. The sort is panel state, not saved and not an undo step; `variable.list` lists the variables in
@@ -6595,7 +6595,7 @@ already walks Image Trace. Short agent entry points:
   graph value, which `dataset.select` applies as `graph.setData` applies it, so the graph gets the data that Import
   Data and Apply give it. The files are read at import. A relative path is taken from `dataset.import`'s `base`
   folder, else from the folder of the CSV file at `path`; with neither (`csv`, `data` or `dataBase64` and no `base`),
-  it fails the import. This is VectorCraft's own rule, and it differs from an `@` column's: an image path is kept as
+  it fails the import. This is VectorWaraq's own rule, and it differs from an `@` column's: an image path is kept as
   the cell gives it, and a relative one is taken from the document's folder when a data set is selected. A `%` path is
   followed as an image path is: a path on another computer, or on a network share other than the one `base` or the
   CSV file is on, a device, and a URL other than a `file:` URL without a host fail the import with the line, the
@@ -6633,7 +6633,7 @@ already walks Image Trace. Short agent entry points:
   the library also declares with the same kind: it keeps its bindings, so selecting one of the library's data sets
   changes the objects bound to it. Then the library's other variables are defined, unbound, with the kind their
   `trait` gives: `textcontent` is text, `visibility` is visibility, `fileref` (a linked file) is image and
-  `graphdata` is graph. A variable without a `trait`, or with one VectorCraft doesn't know, is defined of unknown
+  `graphdata` is graph. A variable without a `trait`, or with one VectorWaraq doesn't know, is defined of unknown
   kind and takes no values. In each data set, the element named after a variable gives its value:
   - text: the text of its `p` elements, one paragraph each; an element without a `p` element gives no value;
   - visibility: `true` or `false`, in any case;
@@ -6682,7 +6682,7 @@ already walks Image Trace. Short agent entry points:
   Export end the file name of a step with `format` in that `format`, in lower case and without a leading dot, when it
   is one of the format's extensions (`.svg` and `SVG` give `.svg`, `.JPEG` gives `.jpeg`), and otherwise in the
   format's first extension (`png8` gives `.png`, `template` gives `.vctemplate`). A step without `format` keeps the
-  source file's extension (`.vectorcraft` over data sets). Override Export gives a `document.exportForScreens` or
+  source file's extension (`.vectorwaraq` over data sets). Override Export gives a `document.exportForScreens` or
   `assets.export` step the `folder` `destinationFolder/<stem>`, in place of the step's own folder or an export
   preset's: one folder for each source file, named after the file without its extension, or for each data set,
   named as its files are (`datasetFileNaming`). Both names drop trailing periods and spaces (`a..svg` gives `a`). The export names
@@ -6694,7 +6694,7 @@ already walks Image Trace. Short agent entry points:
   `destinationFolder` holds source files, only a file's own output takes its name, and no export folder takes the
   name of a subfolder that holds source files: with `a..svg` and `a.svg` saved in place, `a..svg` is saved as
   `a-2.svg` and `a.svg` over itself. A file's artboard files count as its files, as for data sets: with
-  `a.vectorcraft` and `a-Artboard-1.vectorcraft` saved in place with `separateArtboards`, `a.vectorcraft` is saved
+  `a.vectorwaraq` and `a-Artboard-1.vectorwaraq` saved in place with `separateArtboards`, `a.vectorwaraq` is saved
   as `a-2`.
 - Action set files: `ui.actionSet.save {set?: index, id?, path?}` writes the Actions panel's set at `set` (0 is the
   top set; by default the current set) with its actions to an action set file at `path`, else a picked file named
@@ -6714,7 +6714,7 @@ already walks Image Trace. Short agent entry points:
   stepIndex, batchStep?, command}]`, the first 1,000 such steps (`step` and `batchStep` count from 1, `actionIndex` and
   `stepIndex` from 0, and `batchStep` is the command's place in a `command.batch` step), and `unknownCount`, how many
   there are; the status bar names the first and the count, with control characters replaced and long names cut at 80
-  characters. These are VectorCraft's own rules. An action set file (`.vcactions`) is JSON:
+  characters. These are VectorWaraq's own rules. An action set file (`.vcactions`) is JSON:
   `{"format": "vcactions", "version": 1 to 7, "name", "actions": [{"name", "steps": [{"command", "params", "excluded"?}], "automaticAlignTo"?}]}`, each step
   a command id and its params as `command.batch` takes them, or a stop: the command `action.stop` with
   `{message, allowContinue}`. A Select Object step is the command `select.byNote` with `{note, caseSensitive,
@@ -6746,7 +6746,7 @@ already walks Image Trace. Short agent entry points:
   refused (an empty one too), a canceled pick (`cancelled`), or a replace while an action records or plays (also while
   it waits at a stop) is an error and changes nothing. Replace records no undo step. The menu item asks no question
   first, and it is disabled where there is no open dialog (the web) and while an action records or plays. These are
-  VectorCraft's own rules.
+  VectorWaraq's own rules.
 - Actions: `ui.action.rename {set, action, name}` renames the Actions panel's action at `action` in set `set` (0 is
   the top set) to `name` with spaces trimmed from both ends, keeps its steps, function key and color, and returns
   `{name}`. An index past the last set or action, or an empty name, is an error, and then nothing is renamed. So is a
@@ -6773,7 +6773,7 @@ already walks Image Trace. Short agent entry points:
   none is there. `object.distribute` and `object.distributeSpacing` steps play with the `to` they were recorded with.
   The stored steps keep the `to` they were recorded with, and the action plays them as recorded again when the option
   is turned off. It is false when left out or null, and a value that is not true, false or null is an error. These are
-  VectorCraft's own rules. Action function
+  VectorWaraq's own rules. Action function
   keys take priority over command shortcuts and preserve the command's binding. On Windows F1, Ctrl+F4 and Ctrl+F6
   cannot be used. While an action is recording, and for an index past the last set,
   an empty name, or a key or color that is not one of these, it is an error and nothing is added. So is an action that
@@ -6847,7 +6847,7 @@ already walks Image Trace. Short agent entry points:
   [the help page](https://web.archive.org/web/20220911143322/https://helpx.adobe.com/pdf/cs6/illustrator_reference.pdf#page=467)
   describes; a click on a button plays its action (`ui.action.playAt`) without its excluded steps. With `false` the
   panel shows its list again, and with `enabled` left out or null the command switches to the other view. It returns
-  `{enabled}`. The panel menu's Button Mode runs this. VectorCraft's own rules: the menu item shows a check mark while
+  `{enabled}`. The panel menu's Button Mode runs this. VectorWaraq's own rules: the menu item shows a check mark while
   Button Mode is on; the actions of every set show, in set order and then action order; an action without a color is
   an ordinary button; the bottom bar shows only Stop Playing/Recording while an action plays or records, and Play
   Current Selection while one waits at a stop; the panel menu's items for a selected action or the current set are
@@ -6858,7 +6858,7 @@ already walks Image Trace. Short agent entry points:
   `{set, action, step}`. Without them it goes into the recording in progress, after the steps recorded so far, and
   returns `{recording: true}`. `message` is the text playback shows (default: none), and `allowContinue` (default:
   false) offers Continue in the message box. An action with an empty message still waits at the stop, which is
-  VectorCraft's own rule. A stop in an action becomes the panel's selected step, and its action and set become the
+  VectorWaraq's own rule. A stop in an action becomes the panel's selected step, and its action and set become the
   selected ones. An index past the last set, action or step, a param of another type, params that are not an
   object, no action and no recording, or a stop that would give the action more than 10,000 steps or its set's file
   more than 8 MiB is an error, and then nothing changes. The limits count the steps that the recording in progress
@@ -6876,7 +6876,7 @@ already walks Image Trace. Short agent entry points:
   object or with Align to Artboard, else `selection`), so a later Align To choice does not change it, and a step that
   aligns to the key object fails in playback when the selection has no key then. In an action with `automaticAlignTo`
   on (`ui.action.new`), playback sends `to: "auto"` for every `object.align` step instead. With anchor points selected the click
-  sends no `to`, and neither does the step. These are VectorCraft's own rules. A
+  sends no `to`, and neither does the step. These are VectorWaraq's own rules. A
   View menu step plays as `ui.action.play` describes. With `set` and `action`, the
   step goes into that action, after step `step`, else after its last step, becomes the panel's selected step, and the
   command returns `{set, action, step}`. Without them it goes into the recording in progress and returns
@@ -6906,7 +6906,7 @@ already walks Image Trace. Short agent entry points:
   is an error, and the selection stays as it was. So a Select Path step finds its path in the document it was stored
   from, and in another document only an object with the same id and the same fingerprint. A selection change alone adds
   no undo step. In an Accelerated playback the error undoes the steps before it, and at Step by Step and Pause For it
-  ends the playback after them. Returns `{count, ids}`. These rules are VectorCraft's own.
+  ends the playback after them. Returns `{count, ids}`. These rules are VectorWaraq's own.
 - Actions: `ui.action.insertSelectObject {set?, action?, step?, note, caseSensitive?, wholeWord?}` inserts a Select
   Object step without running it. The step is `select.byNote {note, caseSensitive, wholeWord}`: during playback it
   selects the objects whose Attributes note matches `note`, and the steps after it act on them. `note` loses its
@@ -6919,7 +6919,7 @@ already walks Image Trace. Short agent entry points:
   played stay. The panel's row for the step reads `Select Object: <note>`. The panel menu's Select Object… opens the
   `actionSelectObject` dialog, Set Selection (`note`, `caseSensitive`, `wholeWord`, `set`, `action`, `step`), whose OK
   runs this; OK is off while the note is empty. The two options, the 1,024-byte limit and stopping when nothing is
-  found are VectorCraft's own rules.
+  found are VectorWaraq's own rules.
 - Select: `select.byNote {note, caseSensitive?, wholeWord?}` selects the objects whose Attributes note
   (`attributes.set {note}`) holds `note` without its leading and trailing spaces, and returns `{count, ids}`. By default
   the text may be anywhere in the note and in any letter case. `caseSensitive: true` asks for the same letter case, and
@@ -6956,7 +6956,7 @@ already walks Image Trace. Short agent entry points:
 - Actions: `ui.action.playbackOptions {speed?, seconds?}` sets how the Actions panel plays actions and returns
   `{speed, seconds}`. `speed` is `accelerated` (the default: every step at once), `step` (one step at a time, with the
   window drawn after each step before the next runs) or `pause` (a pause of `seconds` between steps). `seconds` is a
-  whole number from 1 to 60, VectorCraft's own range, and stays set while another speed is chosen. A param left out
+  whole number from 1 to 60, VectorWaraq's own range, and stays set while another speed is chosen. A param left out
   keeps its value. Any other `speed` or `seconds` is an error, and then nothing changes. The setting is kept with the UI
   preferences. The panel menu's Playback Options… opens the `actionPlayback` dialog (`speed`, `seconds`), whose OK runs
   this. Batch… (`action.batch`) plays every step at once whatever the setting.
@@ -6982,7 +6982,7 @@ already walks Image Trace. Short agent entry points:
   panel menu's Duplicate runs this for the selected action, else the current set.
   `ui.actionSet.reset {mode?: "replace" | "append"}` is Reset Actions, and returns `{changed, mode, set}` (`set` is
   the index of the first built-in set). `replace`, the default, replaces every set in the panel with a new copy of
-  VectorCraft's built-in Default Actions set, makes it current and selected, clears the panel's selected action and
+  VectorWaraq's built-in Default Actions set, makes it current and selected, clears the panel's selected action and
   step and its expanded actions, and closes an open Set Options, New Action, Batch or step dialog that names a set;
   when the panel already shows only the built-in set as it comes in that state, nothing changes, the sets keep their
   ids and `changed` is false. `append` adds a new copy of the built-in set after the sets there are, with the
@@ -7000,11 +7000,11 @@ already walks Image Trace. Short agent entry points:
   `ids` that is not a list of ids, or a clear while an action records or plays (also while it waits at a stop) is an
   error and changes nothing. Clear records no undo step, and an empty panel stays empty after a restart. The panel
   menu's Clear Actions is disabled with no sets and while an action records or plays; it opens a `confirm` question,
-  OK runs this, and `ui.dialog.cancel` changes nothing. These are VectorCraft's own rules.
+  OK runs this, and `ui.dialog.cancel` changes nothing. These are VectorWaraq's own rules.
 - Image Trace: `imageTrace.presets`, `imageTrace.make {id?, preset?, params?, view?}` (or `imageTrace.makeAndExpand`),
   `imageTrace.setView`, `imageTrace.expand`, `imageTrace.release`. A key inside `params` that is not one of the trace
   settings, such as `colours`, is an error that names it and the nearest setting (`colors`), as for a command's own keys.
-  `imageTrace.setView {view: "split", split?}` is VectorCraft's own view: the window shows the source image on the part of
+  `imageTrace.setView {view: "split", split?}` is VectorWaraq's own view: the window shows the source image on the part of
   the image left of a divider across it and the tracing result everywhere else. `split` (0 to 1, default 0.5) is the fraction of the source
   image's width, measured from its left edge in its own pixels, that shows the image, so the divider turns with the
   image; a value outside 0 to 1, or one that is not a number, is an error. The object keeps `split` when another view is
@@ -7025,7 +7025,7 @@ already walks Image Trace. Short agent entry points:
   An Abutting trace with Fills (not Flat Logo) also holds a clip group named `Seam Fills` under its paths. For each
   color it holds one stroke along the edges where a filled path of that color meets a filled path drawn after it, in
   that color (a gradient path's stroke takes its gradient), with butt caps and round joins. The stroke is 1.5 image
-  pixels wide, VectorCraft's own width. On an image stretched more one way than another, the group holds each
+  pixels wide, VectorWaraq's own width. On an image stretched more one way than another, the group holds each
   stroke's outline in image pixels as a filled path instead; the outline covers 0.75 image pixels on each side of its
   edge. The group clips the strokes or outlines to the image's box within the box of the traced paths, and its
   bounds lie within that box. Where a shared edge ends at, or runs within 0.75 image pixels of, a
@@ -7045,7 +7045,7 @@ already walks Image Trace. Short agent entry points:
   smoothed for a photo) and leaves out the semi-transparent pixels along a cut-out image's edge that are the color
   beside them blended with the transparent background. A single pixel whose
   longest border is tied between two or more colors always joins by border. In Black and White an area has only one
-  neighboring color. These distances and fractions are VectorCraft's own values. The built-in presets 6 Colors and 16
+  neighboring color. These distances and fractions are VectorWaraq's own values. The built-in presets 6 Colors and 16
   Colors use Noise 8, and Black and White Logo uses Noise 5.
   `imageTrace.presets.save {name?, newName?, preset?, enhanced?, params?}` saves tracing settings as a preset kept with
   the preferences: `params` over `preset`'s (default: the saved preset `name`, else Default), checked as `imageTrace.make`
@@ -7056,7 +7056,7 @@ already walks Image Trace. Short agent entry points:
   presets change. `imageTrace.make {preset}` takes a saved preset's name, with ASCII letters matching in either case.
   Its journal entry records the saved preset's settings as `savedPreset`, so a replay traces with them after the preset
   is changed, renamed or deleted. `imageTrace.presets.export {names?, path?}` writes saved presets (default: every one;
-  a built-in preset's name is an error) as a `.vctracepresets` file, VectorCraft's own JSON layout
+  a built-in preset's name is an error) as a `.vctracepresets` file, VectorWaraq's own JSON layout
   (`{"format": "vctracepresets", "version": 1, "presets": [{"name", "params"}]}`), to `path`, else returns its text as
   `data`; it refuses more than 1,000 presets or a file over 4 MiB, the limits of the import.
   `imageTrace.presets.import {path? | data? | dataBase64?, replace?}` adds the presets of such a file (at most
@@ -7119,7 +7119,7 @@ already walks Image Trace. Short agent entry points:
   ```
 
   In the app, `ui.conceptVector` opens the Concept to Vector panel, which runs the same commands; Generate shows a progress bar
-  and Cancel. On the desktop it runs off the UI thread unless `VECTORCRAFT_SYNC_OPEN` is set, in which case it runs at
+  and Cancel. On the desktop it runs off the UI thread unless `VECTORWARAQ_SYNC_OPEN` is set, in which case it runs at
   once on the UI thread; the web build runs it on the UI thread one part a frame, and
   Cancel takes effect before the next part. `ui.conceptVector.generate` does what Generate does and returns
   `{running: true}` while the styles are made, else `{running: false, job}`; `ui.conceptVector.cancel` does what Cancel
@@ -7244,7 +7244,7 @@ already walks Image Trace. Short agent entry points:
   which keeps the dashes, caps, joins and arrowheads of the edge's topmost shown stroke (of its topmost stroke when every
   stroke is hidden), and its fills stay as they are. A part with no fill or stroke gets a fill below its strokes or a stroke
   above its fills. A fill or stroke of none leaves one row of none, so no fill or stroke of the part draws. These rules
-  for what faces and edges join and what paints match are VectorCraft's own. The help page describes the gestures:
+  for what faces and edges join and what paints match are VectorWaraq's own. The help page describes the gestures:
   https://helpx.adobe.com/illustrator/desktop/paint-and-fill/learn-painting-basics/paint-with-the-live-paint-bucket-tool.html.
   `livePaint.fill {scope}` and `livePaint.strokeEdge {scope}` take `scope` as `"one"` (the default), `"connected"` or
   `"samePaint"`; any other value is an error and changes nothing. `match` is a paint in the model JSON that
@@ -7502,7 +7502,7 @@ default) paper white ones knock out instead; `"discard"` writes none. Paper whit
 white. Spot white objects keep overprinting
 ([white overprint](https://helpx.adobe.com/illustrator/desktop/manage-colors/apply-transparency-and-blending/white-overprint.html),
 [reference, White Overprint](https://web.archive.org/web/20210601162814/https://helpx.adobe.com/pdf/illustrator_reference.pdf#page=650)).
-These are VectorCraft's own rules: a spot white is a white linked to a solid spot swatch at a tint above 0% (an opaque
+These are VectorWaraq's own rules: a spot white is a white linked to a solid spot swatch at a tint above 0% (an opaque
 white ink, for example), so a 0% tint of a spot swatch is paper white, and so is a spot white that printed separations
 convert to process inks. A spot white's fills, strokes, characters and colorized image colors keep overprinting in PDF
 export, Overprint Preview, Separations Preview and printed separations, its fills, strokes and colorized image colors
@@ -7601,7 +7601,7 @@ section covers the shaded faces. With `shadow` on, the first light casts a
 shadow of the solid, drawn behind the solid as one path filled black at 50% opacity times the opacity
 of the art that casts it, in that art's blending mode. At the first light's `softness` (or `lightSoftness`) 0 the
 path is hard-edged; above 0 it carries a Gaussian Blur of radius softness × the object's largest size × (5% + 20% ×
-`shadowDistance`), at most 1,000 pt (VectorCraft's own mapping), drawn, measured, exported and expanded (to an
+`shadowDistance`), at most 1,000 pt (VectorWaraq's own mapping), drawn, measured, exported and expanded (to an
 image) as that effect is. `"behind"` puts it
 on a plane square to the view behind the object; `"below"` puts it on the floor under the object, square to the
 object's own vertical axis and turned with it, so with no X rotation the floor is seen edge-on and draws nothing.
@@ -7610,9 +7610,9 @@ limits the plane to a square about the foot of the object's center, four times t
 at 100%. No shadow is drawn when `shade` is false, when the first light's intensity is 0, or when it does not
 reach the plane (a light behind the object for a shadow behind it); a fill, stroke or group member at 0% opacity
 casts none. Values out of range, another `shadowPosition` and a `shadow` that is not a boolean are refused before
-the document changes. A shadow is cast from at most 327,680 faces, the solids of one object together (VectorCraft's
+the document changes. A shadow is cast from at most 327,680 faces, the solids of one object together (VectorWaraq's
 own limit); past that, a command is refused with "The 3D shadow is too complex; turn Shadows off or simplify the
-art", and a loaded file draws the source path, as it does for a solid past its limits. The color, the opacity and how Distance and Bounds scale are VectorCraft's own; the public
+art", and a loaded file draws the source path, as it does for a solid past its limits. The color, the opacity and how Distance and Bounds scale are VectorWaraq's own; the public
 documentation names the controls and their ranges
 ([3D and Materials panel options](https://helpx.adobe.com/illustrator/desktop/special-effects-styles/create-3d-graphics/3d-materials-panel-options.html)).
 The settings are saved in the native file; SVG and PDF exports draw the shadow, and `effect.expandAppearance` keeps
@@ -7629,7 +7629,7 @@ Revolve, Extrude & Bevel, Inflate and Rotate take `render`, an object whose `mod
 Rendered), set with `effect.apply` or
 `effect.setParams` in one undo step. In wireframe mode the effect stays live and draws the edges of the faces it
 builds instead of its shaded surface: each edge once, in the paths [Expand as Wireframes](#expand-as-wireframes)
-gives for the 3D effect, with a 0.5 pt black stroke, round joins and no fill (VectorCraft's own choice), and no shadow or graphics.
+gives for the 3D effect, with a 0.5 pt black stroke, round joins and no fill (VectorWaraq's own choice), and no shadow or graphics.
 The edges are drawn whatever the opacity, blending mode or opacity mask of the fills, strokes and group members; the
 object's own opacity, blending mode and opacity mask apply to them as a whole.
 Geometry effects after the 3D effect reshape the drawn edges. Expand as Wireframes reshapes each face before it
@@ -7638,7 +7638,7 @@ draw the edges, and `effect.expandAppearance` keeps them as paths. Past 1,000,00
 it is for a solid past its limits. In rendered mode the effect draws its solid as one image with a depth buffer, lit
 by every light. With `shadow` and `shade` both on, every light with an intensity above 0 casts shadows on the solid and on the
 effect's shadow plane, drawn in the image; with either off, none does. `render` then also takes
-`quality` (`"low"`, `"medium"` or `"high"`: 1, 2 × 2 or 3 × 3 samples a pixel, default `"medium"`, VectorCraft's own
+`quality` (`"low"`, `"medium"` or `"high"`: 1, 2 × 2 or 3 × 3 samples a pixel, default `"medium"`, VectorWaraq's own
 values), `resolution` (`null` for Document Raster Effects Settings › Resolution, the default, or 1..2400 ppi),
 `background` (`"transparent"`, the default, or `"white"`) and `colorModel` (`"document"`, the default, for RGB
 pixels in every document; `"grayscale"` for the Rec. 709 luma of each pixel; or `"bitmap"` for an image with two
@@ -7656,14 +7656,14 @@ painted below 100% opacity or in a blending mode other than Normal draws its own
 mode. An object or group whose solids are all opaque in Normal blending draws one image with its shadows. When any
 solid is see-through or blended, each solid draws an image of its own, in the order of the fills and strokes, lit and
 shadowed as in the one image, and with `shadow` and `shade` on, a light above 0% intensity, and the bounds of the
-solids' shadows (widened by the shadow's blur plus 5% of the solids' largest size, VectorCraft's own value) falling on the plane, the shadow plane draws first, in an image for each run of solids in the same
+solids' shadows (widened by the shadow's blur plus 5% of the solids' largest size, VectorWaraq's own value) falling on the plane, the shadow plane draws first, in an image for each run of solids in the same
 opacity and blending mode. With `shade` off, every light at 0% intensity, or those bounds missing the plane, no shadow
 plane is drawn. A plane image counts toward the 16-image limit even when no shadow shows in it. An effect on one
 fill or stroke under the same conditions draws the shadow plane in images of its own, behind every fill and stroke of
 the object unless the background is white. A solid at 0% opacity draws nothing, casts no shadow, and is left out of
 the image's mesh budget and choice between one image and several. Its mesh points do not set the image's extent, but
 its shape still counts in the shared bounds the effect's projection uses, so it can change the image's size. The images share the
-16,777,216-pixel limit and the renderer's work limit, past 16 images (VectorCraft's own value) the shaded faces are
+16,777,216-pixel limit and the renderer's work limit, past 16 images (VectorWaraq's own value) the shaded faces are
 drawn, and with `background: "white"` one white rectangle goes behind them all. On one fill or stroke, the rectangle
 stays at that paint's position, followed by the plane images and solids' images. Extrude & Bevel and Inflate check the
 top fill and the strokes they build solids from; Rotate
@@ -7745,11 +7745,11 @@ The graphics are the `graphics` parameter of `threeD.extrude`, `threeD.rotate`, 
 edits: an array of up to 64 `{symbol, face, x, y, scale, rotation}` objects, drawn on the face turned,
 foreshortened and shaded with it and clipped to it ([Map artworks on 3D object](https://helpx.adobe.com/illustrator/desktop/special-effects-styles/create-3d-graphics/map-artwork-on-3d-objects.html)).
 Revolve takes graphics on its swept side and shades them with the object's light ([the archived reference, page 185](https://web.archive.org/web/20210601162814/https://helpx.adobe.com/pdf/illustrator_reference.pdf#page=185));
-how a graphic wraps around the side, and how one follows Inflate's puff, are VectorCraft's own rules. Extrude &
+how a graphic wraps around the side, and how one follows Inflate's puff, are VectorWaraq's own rules. Extrude &
 Bevel takes graphics on its side, its walls and bevels unrolled as one surface; how they are unrolled is
-VectorCraft's own rule.
+VectorWaraq's own rule.
 A graphic naming a symbol the document does not have is refused, unless the effect already holds a graphic of it.
-The drawing rules are VectorCraft's own; see [three-d.md](three-d.md#graphics).
+The drawing rules are VectorWaraq's own; see [three-d.md](three-d.md#graphics).
 
 ```json
 {"name":"run_command","arguments":{"command":"threeD.mapGraphic","params":{"symbol":"Graphic","face":"front","x":10,"scale":80,"rotation":15}}}
@@ -7764,7 +7764,7 @@ the faces the effect draws for the object as it is turned and projected now
 ([three-d.md](three-d.md#3d-and-materials-panel)). Each edge appears once; edges that meet end to end form one
 path, closed where it comes back to its start, and curved edges stay curves. Geometry effects after a 3D effect,
 on the object or on a fill or stroke, reshape its edges as they reshape the drawn surface. The paths have a 0.5 pt
-black stroke with round joins and no fill (VectorCraft's own choice). The group keeps the object's place, id, name,
+black stroke with round joins and no fill (VectorWaraq's own choice). The group keeps the object's place, id, name,
 visibility, lock, opacity, blending mode, knockout, opacity mask, attributes, slice and text wrap, and the groups
 are selected.
 A layer in `ids` stays a layer: its members are replaced by the edges, which are selected, and its ruler guides and paths made into guides stay. A path inside a compound path in `ids` stands for the compound path. Objects without a visible 3D effect do not change. It is one undo step and
@@ -7799,19 +7799,19 @@ All three take `rotationX/Y/Z` (degrees, -180..180, default the Off-Axis Front p
 `perspectiveAngle` and the lighting parameters as Revolve. See [three-d.md](three-d.md) for the Position presets,
 the scope and what differs from the public documentation.
 `threeD.extrude` and `threeD.inflate` take up to 65,536 outline points and build up to 163,840 faces for each solid
-(VectorCraft's own limits); with more faces than that, each curve takes fewer pieces, down to 4. A shape past the
+(VectorWaraq's own limits); with more faces than that, each curve takes fewer pieces, down to 4. A shape past the
 points returns "The shape is too complex for a 3D effect", and one whose faces do not fit at 4 pieces a curve returns
 "The 3D surface is too complex; simplify the shape". `threeD.inflate` also returns the surface error when its outline
 has so many points across so many of its grid's cells that filling the grid would pass its work limit. `threeD.rotate`
 takes up to 65,536 points.
 
-Custom bevels come from the bevels file, `Bevels.vectorcraft` next to the preferences (none on the web or in runs
-with `VECTORCRAFT_NO_PREFS`). `threeD.bevels.edit` (3D and Materials panel › Bevel Shape › Edit Bevels…) opens it,
+Custom bevels come from the bevels file, `Bevels.vectorwaraq` next to the preferences (none on the web or in runs
+with `VECTORWARAQ_NO_PREFS`). `threeD.bevels.edit` (3D and Materials panel › Bevel Shape › Edit Bevels…) opens it,
 and first creates it with one example bevel when it is missing. Each symbol whose art is one open path is one bevel,
-named after the symbol and listed after the built-in shapes. These rules are VectorCraft's own: the path runs from its
+named after the symbol and listed after the built-in shapes. These rules are VectorWaraq's own: the path runs from its
 first anchor at the cap's edge to its last at the side wall, across the page across the bevel's width and down the
 page along its height, and curves are cut into straight lines of at most 64 points. The file is read when the app
-starts and again each time VectorCraft saves it; `threeD.bevels.reload` reads it again. A file larger than 64 MB is
+starts and again each time VectorWaraq saves it; `threeD.bevels.reload` reads it again. A file larger than 64 MB is
 not read, at most 256 symbols are read, and a symbol that is not one open path, has more than 4,096 anchors, is cut
 into more than 8,192 straight lines, needs more point-to-line distances to simplify than are left of the 40,000,000
 the file may take, has ends that are not apart both across and down, or repeats an earlier name is
@@ -7863,19 +7863,19 @@ is tall), `bevelInside` (false adds the bevel around the shape, true carves it i
   over the paint, Separations Preview shows it on the Black plate, and `document.exportPdf` writes it as overprinting
   fills
   ([Shading Color options](https://web.archive.org/web/20210601162814/https://helpx.adobe.com/pdf/illustrator_reference.pdf#page=188)).
-  The highlight is not drawn with `blackOverprint`; that rule is VectorCraft's own. On a pattern face the black covers
+  The highlight is not drawn with `blackOverprint`; that rule is VectorWaraq's own. On a pattern face the black covers
   the whole face, transparent pattern cells included, as the shading of the other shading colors does.
   `drawHiddenFaces` also draws the faces turned away from the viewer, behind the others.
 - `preserveSpotColors` (default false) is the Lighting tab's Preserve Spot Colors checkbox. When it is on, a fill or
   stroke linked to a spot or global swatch stays linked on every face, so a spot color prints on its own plate in
   separations and PDF. The highlight lowers the swatch's tint, and a face that darkens gets black at the shade's
-  strength over the swatch, multiplied and overprinting. These rules for drawing the shading are VectorCraft's own. The
+  strength over the swatch, multiplied and overprinting. These rules for drawing the shading are VectorWaraq's own. The
   option does nothing while `shadingColor` is `custom`, since a custom shading color cannot keep a spot color
   ([Preserve Spot Color](https://help.adobe.com/archive/en_US/illustrator/cs5/illustrator_cs5_help.pdf#page=260)).
   Unlinked colors, gradients, patterns and the Wireframe surface draw as they do with it off. With `blackOverprint`
   every face keeps its paint, swatch link included, whether the option is on or off.
 
-The defaults are VectorCraft's own. An unknown parameter, a number out of range, a flag that is not true or false, or
+The defaults are VectorWaraq's own. An unknown parameter, a number out of range, a flag that is not true or false, or
 an unknown surface or shading color is refused with an error and the document is not changed.
 
 ```json
@@ -7896,7 +7896,7 @@ or layer, whose members turn about one shared axis, or on a fill or stroke. The 
 dialog ([Create 3D objects](https://helpx.adobe.com/illustrator/desktop/special-effects-styles/create-3d-graphics/create-3d-objects.html))
 and its Angle (0 to 360), Cap, Offset (0 to 1000) and Left Edge or Right Edge settings
 ([Revolve options](https://helpx.adobe.com/pdf/cs6/illustrator_reference.pdf#page=283));
-the defaults are VectorCraft's own. An unknown parameter (`segments` included), a number out of range, a flag that
+the defaults are VectorWaraq's own. An unknown parameter (`segments` included), a number out of range, a flag that
 is not true or false, another `edge`, surface or shading color is refused with an error and the document is not
 changed.
 
@@ -7919,7 +7919,7 @@ the Position presets, rotations from -180 to 180 and Perspective from 0 to 160
 ([Set 3D rotation position options](https://help.adobe.com/archive/en_US/illustrator/cs5/illustrator_cs5_help.pdf#page=270)),
 and No Shading and Diffuse Shading as the only surfaces for an object that uses only this effect
 ([Surface shading options](https://help.adobe.com/archive/en_US/illustrator/cs5/illustrator_cs5_help.pdf#page=271)).
-The defaults and the shading are VectorCraft's own. An unknown parameter (`highlightSize` and `drawHiddenFaces`
+The defaults and the shading are VectorWaraq's own. An unknown parameter (`highlightSize` and `drawHiddenFaces`
 included), a number out of range, a flag that is not true or false, a surface other than `none` or `diffuse`, or
 another shading color is refused with an error and the document is not changed.
 In all three Classic dialogs, the track cube retains untouched rotation components at their original precision;
@@ -7944,7 +7944,7 @@ Rotate (Classic) and the other 3D effects take no map.
   bevels follow its caps. A side wall is laid out at its own length, and a bevel at the length of
   the wall below it. Revolve (Classic) has one surface, its swept
   side; on a group it is the side of the member with the longest profile, and the other members take no map. The
-  numbering is VectorCraft's own.
+  numbering is VectorWaraq's own.
 - `symbol` names the symbol mapped onto the surface, and `null` removes the surface's map, also a map kept past the
   object's surface count; `null` with `x`, `y`,
   `scaleX`, `scaleY`, `rotation` or `fit: true` is refused. Omitted, the surface keeps its map's symbol, even one the
@@ -7968,7 +7968,7 @@ The maps are the effects' `mapArt` (up to 64 `{surface, symbol, x, y, scaleX, sc
 `mapShade` and `mapInvisible` parameters, which `effect.setParams` also edits. A map past the object's surface count
 draws nothing, as the archived reference describes; the Wireframe surface draws no mapped art. The canvas, exports and
 `effect.expandAppearance` draw the mapped art the same way, and renaming a symbol renames it in the maps. The limits
-and the shading of the mapped art are VectorCraft's own; see [three-d.md](three-d.md#map-art).
+and the shading of the mapped art are VectorWaraq's own; see [three-d.md](three-d.md#map-art).
 
 ```json
 {"name":"run_command","arguments":{"command":"threeD.mapArt","params":{"surface":1,"symbol":"Label","fit":true}}}
@@ -8125,7 +8125,7 @@ clips, it reads only what shows inside the clipping path or the mask art, and a 
 marquee touches is read whole. The symbol instances read place at most 16,000,000 objects in all, as on the canvas,
 and an instance whose art would pass that is left out. The pixels read inside clip groups are tested against at most
 4,000,000 clipping-path elements in all; the picks of an image inside clip groups that would pass that are left out. Hidden or fully transparent objects and fill or stroke items are left out, and locked
-objects are read. As VectorCraft's own rule, each object read weighs the same, shared among its colors (an image's
+objects are read. As VectorWaraq's own rule, each object read weighs the same, shared among its colors (an image's
 among its pixels; the vector art a symbol instance places counts as one object, and each image it places counts on
 its own), and similar colors merge (k-means in Lab) into at most `colors` (1 to 64, default 5), each shown by its
 most used color in its own model. Picks that touch no art return no colors. In the Recolor Artwork dialog the picks are the `themePicks` field: the rows that aren't
@@ -8142,7 +8142,7 @@ the row that `recolor.apply` recolors it with (rows with a new color first, an e
 the first row that lists it), and otherwise for the first other row that is not excluded and lists it. A current
 color that no art uses counts nothing. Without `weights` the
 rows come back unchanged. `weights` holds one number of 0 or more per row; an excluded row's weight is ignored, and
-at least one other row needs a weight above 0. As VectorCraft's own rule, current colors then move one at a time
+at least one other row needs a weight above 0. As VectorWaraq's own rule, current colors then move one at a time
 between the rows that are not excluded and have a new color (`to`), as long as a move brings each row's share of the uses nearer its share of the
 weights. Of those moves, it takes first the color nearest in Lab to the first color of the row it goes to, compared
 with the row it leaves. A row keeps its first color, and the tints of one global swatch in a row move together. A
@@ -8200,7 +8200,7 @@ The Assign tab's Find button (the dialog field `findColors`) finds the colors of
 While it is on and rows are selected, the art of those rows shows as the preview shows it (its current colors with
 Preview off), and the rest of the selected art shows dimmed; a second click shows the art as before
 ([archived help, Recolor Artwork](https://help.adobe.com/archive/en_US/illustrator/cs5/illustrator_cs5_help.pdf#page=149)).
-As VectorCraft's own rules, a dimmed color is a 25% tint of its current color, or the nearest lighter tint (in steps
+As VectorWaraq's own rules, a dimmed color is a 25% tint of its current color, or the nearest lighter tint (in steps
 of 1%) when that tint is a color a selected row lists (`recolor.apply` gives each current color of the other rows
 and the preserved colors that tint, then recolors the selected rows), a color that a selected row also lists is not
 dimmed, so art that mixes colors dims only its other colors, and nothing is dimmed on the Edit tab or with no row
@@ -8212,7 +8212,7 @@ back and forward one color edit made in the open dialog; Undo Changes has nothin
 again ([Recolor options overview](https://helpx.adobe.com/illustrator/desktop/manage-colors/modify-colors/recolor-options-overview.html)).
 A step restores the rows, `colors`, `method`, the Preserve options, `limitTo`, `rule`, `globalAdjust`, `themePicks`
 and `weights`, and the art previews the result. Both commands return `{changed, canUndo, canRedo}` and are an error
-when Recolor Artwork is not open. VectorCraft's own rules: the dialog's history is separate from the document's undo
+when Recolor Artwork is not open. VectorWaraq's own rules: the dialog's history is separate from the document's undo
 history, which changes when OK records the recolor as one undo step and when a color group is saved (below); Cancel
 discards the history with the edits. A change is one step once the pointer is released, so a drag on the wheel, a
 slider or the Prominent Colors bar is one step, and an action that changes none of those fields is no step. Fields set
@@ -8284,14 +8284,14 @@ covers a pixel at least half opaque counts as at least half opaque, so opaque li
 the outline. The outline is traced the first time it is needed and kept for as long as the image's pixels are loaded.
 After the pixels are gone, it is dropped when another outline is traced or within the next 256 outline lookups. When
 the image's pixels change (`links.update` reading the linked file), the canvas draws the outline of the new pixels.
-These are VectorCraft's own rules. The image's Contents row stands for the image; `appearance.addFill` and
+These are VectorWaraq's own rules. The image's Contents row stands for the image; `appearance.addFill` and
 `appearance.addStroke` put a new item right below that row, so it paints under the image. SVG, PDF, EPS and the other
 vector exports write those items as paths, and `effect.expandAppearance` turns them into objects in a group with the
 image.
 Use Preview Bounds measures an image by its frame and the shapes its own fills and strokes paint.
 A Warp effect (`warp.arc` … `warp.twist`) on an image, or on a group that holds one, bends the image's pixels with its
 frame: after the last effect in the list, the image is cut into 10 × 10 cells of two triangles, each a clipped piece of
-the image under its own affine map. The cell count is VectorCraft's own. Effects after the Warp reshape only the frame,
+the image under its own affine map. The cell count is VectorWaraq's own. Effects after the Warp reshape only the frame,
 a second Warp bends the same pieces, and a Transform effect moves them. A placed gradient on a group that holds the
 image follows the group's bounds as the pieces draw them. The pieces keep the
 image's fill color when it colorizes a grayscale image, and so do the pieces an envelope cuts. Under any geometry
@@ -8318,7 +8318,7 @@ no names the whole library; swatches the document already has (same name and pai
 and not added again. `apply: "fill"|"stroke"` also applies the first one, in the same undo step (what clicking a
 swatch in the library panel does). The pattern libraries Geometric Patterns (`geometric-patterns`), Grit Textures
 (`grit-textures`: seamless black grain, grit, sand, speckle, stipple, scratch and fleck tiles) and Optical Effects
-(`optical-effects`: VectorCraft's own black wave, ring, warped-check, pinched-stripe, chevron and lens tiles),
+(`optical-effects`: VectorWaraq's own black wave, ring, warped-check, pinched-stripe, chevron and lens tiles),
 category `patterns`, hold pattern swatches drawn in code; adding one also adds its pattern, as pasting art painted with it does
 (the same pattern the document has is reused, and a name another pattern or swatch has gets a number).
 `swatch.resetDefaults {replace?}` brings back the missing default swatches.
@@ -8436,12 +8436,12 @@ Painted and Sketched (`painted-sketched`) holds Washed Blue, Bristle Ochre, Past
 Contour, Wet Ink and Fine Pen. Each is a solid fill (Bristle Ochre and Ink Contour add a 1 pt stroke) under one object
 effect that repaints fill and stroke together: `artistic.watercolor`, `artistic.dryBrush`, `artistic.roughPastels`,
 `sketch.charcoal`, `brushStrokes.inkOutlines`, `brushStrokes.sumiE` and `sketch.graphicPen`, in that order. The
-colors and effect settings are VectorCraft's own. These are raster effects, so the document's raster effects
+colors and effect settings are VectorWaraq's own. These are raster effects, so the document's raster effects
 resolution sets how fine they draw.
 
 Paper Cutouts (`paper-cutouts`) holds Coral Layers, Mint Layers, Midnight Layers, Sunflower Sheet,
 Rose Layers and Monochrome Stack. Each original style paints a solid paper face with two colored
-cut edges and a hard, unblurred cast shadow. The colors and shadow offsets are VectorCraft's own.
+cut edges and a hard, unblurred cast shadow. The colors and shadow offsets are VectorWaraq's own.
 
 ```json
 {"name":"run_command","arguments":{"command":"graphicStyle.library","params":{"library":"hand-drawn"}}}
@@ -8456,13 +8456,13 @@ styles and no layers gives the styles of its style list, in that order); a file 
 with the same extension and bytes as one there, loads as that User Defined library. A `.ai` or EPS style that paints a
 fill or stroke with one of the file's gradients by name loads with that gradient at the style's angle. The style stores
 only the gradient's name and angle, so the gradient is fitted to the bounds of each object the style is applied to; this
-placement is VectorCraft's own rule. A style that names a gradient the file doesn't define, or paints with a pattern, is
+placement is VectorWaraq's own rule. A style that names a gradient the file doesn't define, or paints with a pattern, is
 left out.
 
 ## Symbol libraries
 
 Symbol libraries are read-only sets of symbols: seven generated in code (Basic Shapes, UI Frames, Map Markers,
-Inventory Icons, Skill Icons, Weather Icons, Nature Icons with Leaf, Flower, Tree, Mountain and Wave, Media Controls), the `.vectorcraft` files in
+Inventory Icons, Skill Icons, Weather Icons, Nature Icons with Leaf, Flower, Tree, Mountain and Wave, Media Controls), the `.vectorwaraq` files in
 the user library folder of the desktop app (User Defined) and the symbols of any document loaded with
 `symbol.loadLibrary`. `symbol.libraries` lists them (`id`, `name`, `category`: `builtIn`, `user` or `loaded`, `count`)
 and `symbol.library {library}` returns one's symbols (`name`, `size`, `registration`, `exportType`; `library` is an
@@ -8477,10 +8477,10 @@ what dragging a symbol out of the library panel onto the canvas does.
 ```json
 {"name":"run_command","arguments":{"command":"symbol.addFromLibrary","params":{"library":"basic-shapes","name":"Star","place":true,"x":120,"y":80}}}
 ```
-`symbol.saveLibrary {path?, names?, name?, user?}` writes the document's symbols as a symbol library: a `.vectorcraft`
+`symbol.saveLibrary {path?, names?, name?, user?}` writes the document's symbols as a symbol library: a `.vectorwaraq`
 document holding only them and what they use; without `path` it returns `{dataBase64}`, and `user: true` saves into
 the user library folder (category `user`, User Defined). `symbol.loadLibrary {path? | data? | dataBase64?, name?}`
-loads the symbols of any document VectorCraft opens as a library to add from (a `.ai` or EPS whose editing data holds
+loads the symbols of any document VectorWaraq opens as a library to add from (a `.ai` or EPS whose editing data holds
 symbols and no layers gives the symbols it defines, in the order of its symbol list); a file it can't read is an
 error.
 
@@ -8488,7 +8488,7 @@ error.
 
 Brush libraries are read-only sets of brushes: twenty-one generated in code (Art Ribbons, Ink and Wash, Calligraphic Nibs, Pressure Sensitive with Flex Ribbon, Pulse Stroke, Round Flow and Chisel Flow, Bristle
 Brushes with one bristle brush for each tip shape, Paint, Pattern Borders, Decorative with Leaf Vine, Blossom Chain, Pennant Garland and Lantern String, Ornamental, Scatter Shapes, Stipple with Fine, Dense, Soft and Bold dot textures, Game Trails, Energy Beams, Dry Media with the Chalk Grain, Graphite Pencil, Wax Crayon and
-Charcoal Dust art brushes, id `dry-media`, Impact Bursts with Star Burst, Ring Shock, Slash Arc, Spark Fan, Debris Spray and Crack Line art brushes, id `impact-bursts`, Tech Circuit with Circuit Trace (art), Bus Lines and Terminal Nodes (pattern), id `tech-circuit`, Engraving with Fine Hatching, Dense Hatching, Tapered Hatching and Broken Hatching art brushes, id `engraving`, Arrows with Solid, Open, Double, Chevron and Dashed Arrow art brushes, id `arrows`, Image Brush, Artistic Brushes and Vector Packs), the `.vectorcraft` files in the user library folder of the desktop app (User
+Charcoal Dust art brushes, id `dry-media`, Impact Bursts with Star Burst, Ring Shock, Slash Arc, Spark Fan, Debris Spray and Crack Line art brushes, id `impact-bursts`, Tech Circuit with Circuit Trace (art), Bus Lines and Terminal Nodes (pattern), id `tech-circuit`, Engraving with Fine Hatching, Dense Hatching, Tapered Hatching and Broken Hatching art brushes, id `engraving`, Arrows with Solid, Open, Double, Chevron and Dashed Arrow art brushes, id `arrows`, Image Brush, Artistic Brushes and Vector Packs), the `.vectorwaraq` files in the user library folder of the desktop app (User
 Defined) and the brushes of any document loaded with `brush.loadLibrary` (a document without brushes of its own has
 the default ones). `brush.libraries` lists them (`id`, `name`, `category`: `builtIn`, `user` or `loaded`, `count`) and
 `brush.library {library}` returns one's brushes (`name`, `type`; `library` is an id or a name). A name
@@ -8507,10 +8507,10 @@ path, does.
 {"name":"run_command","arguments":{"command":"brush.addFromLibrary","params":{"library":"art-ribbons","name":"Striped Ribbon","apply":true}}}
 ```
 
-`brush.saveLibrary {path?, names?, name?, user?}` writes the document's brushes as a brush library: a `.vectorcraft`
+`brush.saveLibrary {path?, names?, name?, user?}` writes the document's brushes as a brush library: a `.vectorwaraq`
 document holding only them and what their art uses; without `path` it returns `{dataBase64}`, and `user: true`
 saves into the user library folder (category `user`, User Defined). `brush.loadLibrary {path? | data? |
-dataBase64?, name?}` loads the brushes of any document VectorCraft opens as a library to add from; a file it can't
+dataBase64?, name?}` loads the brushes of any document VectorWaraq opens as a library to add from; a file it can't
 read is an error.
 
 ## Library panels
@@ -8766,7 +8766,7 @@ With `pattern.options {moveTileWithArt: true}` (Move Tile with Art), a move of a
 mode moves the tile by the same offset: `object.move`, `object.nudge`, `object.transform` with a translation, and drags
 with the Selection tool. A move of only some of the art, a move of direct-selected anchors, a copy, a rotation and a
 scale leave the tile where it is. The option is off for a new pattern and works the same with `sizeTileToArt` on. These
-details are VectorCraft's own rules; the help page says only that the option moves the tile along with the art
+details are VectorWaraq's own rules; the help page says only that the option moves the tile along with the art
 (<https://helpx.adobe.com/illustrator/desktop/paint-and-fill/create-and-edit-patterns/edit-patterns.html>).
 `pattern.list` reports it as `moveTileWithArt`. A `pattern.options` call that changes nothing records no undo step.
 
@@ -8786,7 +8786,7 @@ pattern swatch runs it with that swatch's pattern; the swatch is outlined while 
 else in the list, or without Alt, the art becomes a new pattern swatch as before. The help page describes replacing a
 pattern by dragging its edited tile onto the old swatch with Alt or Option held, with the pattern updated in the file
 (<https://web.archive.org/web/20220911143322/https://helpx.adobe.com/pdf/cs6/illustrator_reference.pdf#page=226>,
-archived copy). Keeping the tile's size, moving it with the art, the options and the source art are VectorCraft's own
+archived copy). Keeping the tile's size, moving it with the art, the options and the source art are VectorWaraq's own
 rules. The help page describes a tile bounded by a rectangle that is the backmost object, with no fill and no stroke
 (<https://help.adobe.com/archive/en_US/illustrator/cs5/illustrator_cs5_help.pdf#page=204>, archived copy).
 
@@ -8801,7 +8801,7 @@ panel onto an empty part of the canvas runs it at the drop point; dropped on art
 help page describes changing a pattern by dragging its swatch onto the artboard, editing the tile there and Alt-dragging
 it back onto the swatch
 (<https://help.adobe.com/archive/en_US/illustrator/cs5/illustrator_cs5_help.pdf#page=208>, archived copy). The group,
-its rectangle, the centering and the default position are VectorCraft's own rules.
+its rectangle, the centering and the default position are VectorWaraq's own rules.
 
 ```json
 {"name":"run_command","arguments":{"command":"pattern.options","params":{"showSwatchBounds":true}}}
@@ -8998,7 +8998,7 @@ and `layerRows`, the rows highlighted in the panel.
   layer at a time until the top-level layer is left, as the
   [help page](https://helpx.adobe.com/illustrator/desktop/manage-objects/select-objects/isolate-objects.html)
   describes for Exit Isolation Mode; the Layers panel menu item, the isolation bar's back arrow, the Control bar
-  button, the canvas context menu and a double-click outside the art run it this way. As VectorCraft's own rules, a
+  button, the canvas context menu and a double-click outside the art run it this way. As VectorWaraq's own rules, a
   step up records no undo step, a hidden or locked parent layer is not isolated (the call leaves isolation mode), and
   `all: true` (Esc, the top-level layer's crumb on the isolation bar) leaves isolation mode from a sublayer at any
   depth; `all` must be true or false. While a symbol is edited, a group isolated in its art still goes back to the
@@ -9091,14 +9091,14 @@ type, with the image under it. A group's or layer's own fills and strokes become
 members are expanded too. A symbol instance whose topmost fill or topmost stroke is visible, has an opacity above 0
 and has a geometry or raster effect becomes a group of its art: that fill's effects reshape the filled shapes of the
 art and that stroke's effects reshape its stroked shapes, which keep their colors, as the canvas draws them
-(VectorCraft's own rule); the instance's other fills and strokes are dropped. A raster effect on that fill or stroke
+(VectorWaraq's own rule); the instance's other fills and strokes are dropped. A raster effect on that fill or stroke
 draws on the filled or stroked shapes of the art, and expanding makes it an image as for other objects: a shadow or
 glow image goes under the art, and a blur, feather or inner glow replaces the instance with the image. A symbol
 instance in the art whose topmost fill or stroke has a geometry or raster effect, its own or one the outer instance
-passes on, becomes its art and image the same way, and so do the instances in that art (VectorCraft's own rule).
+passes on, becomes its art and image the same way, and so do the instances in that art (VectorWaraq's own rule).
 Before, an instance whose fill or stroke had only a shadow or glow stayed an instance over the image, and a raster
 effect on an instance in the art stayed live.
-One Expand Appearance makes at most 1,024 images of raster effects, holding 256 megapixels in all (VectorCraft's own
+One Expand Appearance makes at most 1,024 images of raster effects, holding 256 megapixels in all (VectorWaraq's own
 limits). An object or symbol instance whose image would go past them stays as it is, with its effects and the objects
 in it; the result then carries a `warning` and `rasterLeft`, the number of objects left so, and when nothing else
 expands the command fails with the same message. A legacy `.ai` save notes it the same way.
@@ -9215,15 +9215,15 @@ is the stroke weight scaled by `arrowScale`, at least 0.25 pt. `LineArrow` has t
 line's weight at 100 % for lines of 0.25 pt or more) at right angles and spreads twice as wide. `NotchedArrow` is
 slender (2.4 weights across at its barbs), its sides bend in halfway back, and it has a V-shaped notch in its back.
 
-Custom arrowheads come from the arrowheads file, `Arrowheads.vectorcraft` next to the preferences (none on the web or
-in runs with `VECTORCRAFT_NO_PREFS`). `stroke.arrowheads.edit` (Stroke panel menu › Edit Arrowheads…) opens it, and
+Custom arrowheads come from the arrowheads file, `Arrowheads.vectorwaraq` next to the preferences (none on the web or
+in runs with `VECTORWARAQ_NO_PREFS`). `stroke.arrowheads.edit` (Stroke panel menu › Edit Arrowheads…) opens it, and
 first creates it with one example head when it is missing. Each symbol in the file is one head, named after the
-symbol and listed after the built-in heads in both arrowhead menus. These rules are VectorCraft's own: a head points
+symbol and listed after the built-in heads in both arrowhead menus. These rules are VectorWaraq's own: a head points
 right, the symbol's registration point is its tip, and the art's height is drawn as wide as the built-in heads (four
 head weights). The visible fills and the outlined visible strokes of its paths, compound paths and groups, and its
 gradient meshes, make the head, with geometry effects applied and clip groups clipped, and the line stops halfway along its length. A head is
 one solid shape in the stroke's paint: art at 0 % opacity is left out, and other opacities, blend modes and opacity
-masks do not change the shape. The file is read when the app starts and again from disk each time VectorCraft saves it;
+masks do not change the shape. The file is read when the app starts and again from disk each time VectorWaraq saves it;
 `stroke.arrowheads.reload` reads it again. A file larger than 64 MB, or whose document or images unpack to more than 64 MB, is
 not read, at most 256 symbols are read, and a symbol that paints nothing, reaches more than 64 head weights from its
 tip, has more than 65,536 anchors in its art or in the shapes it paints, has shapes that cannot be combined into one,
@@ -9351,7 +9351,7 @@ the defaults before that; Cancel and an OK that fails leave the kept choices as 
 launches. Choosing Object → Expand… in the in-window menu bar with Alt (Option on macOS) held sends `immediate: true`, which expands the selection
 at once with those choices, or the defaults before any OK, in one undo step, as OK in the dialog would
 ([the help page](https://helpx.adobe.com/illustrator/desktop/manage-objects/arrange-objects/expand-objects.html)
-describes this shortcut for a gradient; VectorCraft applies it to whatever the choices expand). When none of the kept
+describes this shortcut for a gradient; VectorWaraq applies it to whatever the choices expand). When none of the kept
 choices has something to expand in the selection, `immediate: true` opens the dialog on them instead and changes
 nothing. A selection with appearance attributes refuses both, as the dimmed menu item does. An `immediate` of null is
 treated as omitted, and any other value that is not true or false is an error.
@@ -9392,7 +9392,7 @@ and `ui.attributesPanelOptions {count}` sets the number without it, a whole numb
 count hides the older URLs without removing them from `recentUrls`. The count is kept with the UI state; a count out of
 range is an error and changes nothing. The help page
 [Create image maps for web graphics](https://helpx.adobe.com/illustrator/desktop/save-and-export/export-files-to-different-formats/create-image-maps-for-web-graphics.html)
-describes the same 1 to 30 range; the default of 10 is VectorCraft's own value.
+describes the same 1 to 30 range; the default of 10 is VectorWaraq's own value.
 
 An object's tags are name and value pairs that scripts keep on it (`PageItem.tags`). `object.tags {id}` lists them in
 order → `{tags: [{tag, name, value}]}`, where `tag` tells each one apart from the object's other tags.
@@ -9445,7 +9445,7 @@ it. The native format keeps the events and the files.
 Effect › SVG Filters lists the default SVG filters and then the document's other filters below Apply SVG Filter… and
 Import SVG Filter…; choosing one applies it to the selection
 ([apply SVG filter effects](https://helpx.adobe.com/illustrator/desktop/special-effects-styles/apply-filter-effects/apply-svg-filter-effects.html)).
-The 14 defaults are VectorCraft's own set, written with [SVG 1.1 filter primitives](https://www.w3.org/TR/SVG11/filters.html):
+The 14 defaults are VectorWaraq's own set, written with [SVG 1.1 filter primitives](https://www.w3.org/TR/SVG11/filters.html):
 Soft Blur, Heavy Blur, Soft Shadow, Hard Shadow, Glow, Bevel, Emboss, Thicken, Thin, Rough Edges, Grain, Grayscale,
 Invert and Hue Shift. Every document lists them, and a document holds none of them until one is applied or edited
 there. `svgFilter.apply` with a default's name copies the default into the document in the same undo step (refused
@@ -9497,7 +9497,7 @@ filter is drawn and written rebuilt from its filter elements and their filter at
 text, descriptions or other attributes. An image in a filter is drawn only when its bytes are a PNG, JPEG, GIF or WebP
 within the pixel limit. A filter region in user space given in percentages is measured against the object's box (x
 and y from its top-left corner), and one in em or ex or left out takes the default region of that box (10% beyond
-each side); these are VectorCraft's own rules. Scale Strokes & Effects scales
+each side); these are VectorWaraq's own rules. Scale Strokes & Effects scales
 `scale`. SVG export writes the filter as a `<filter>` element when it is the object's last effect and its only pixel
 effect (with a region measured against the object's box, its only raster effect) and SVG import can store its user
 space again (`scale` and `axes` together within the import limits below), with the object in a
@@ -9569,7 +9569,7 @@ Selection press on two anchors on top of each other takes the selected one. The 
 `path.split` make keep the source path's fill and stroke settings (weight, paint, caps, joins, dashes, width profile,
 effects), but every stroke's alignment becomes Center in the same undo step, so an Inside or Outside stroke is centered
 on the cut paths ([the help page](https://helpx.adobe.com/illustrator/desktop/draw-shapes-and-paths/modify-paths/split-paths.html)).
-VectorCraft's own rules: every stroke row is reset, hidden ones included; a path of several subpaths has one appearance,
+VectorWaraq's own rules: every stroke row is reset, hidden ones included; a path of several subpaths has one appearance,
 so a cut in one subpath centers the strokes of its other subpaths too, closed ones included; a cut member of a compound
 path centers the compound path's strokes; strokes already centered are left as they are. The Pen with Alt
 held over a selected path's handle, anchor or segment works as the Anchor Point tool, except that an Alt-drag on a
@@ -9639,7 +9639,7 @@ retracted at an end of an open path. A handle placed on its anchor gives no dire
 request that leaves the anchor as it is records no undo step, and `link: true` with `independent: true` is refused
 ("`link` and `independent` cannot both be true"), as is an x or y of 1e9 pt or more in size with `link: true`
 ("x and y must be finite"). `object.blend.spine.moveAnchor` takes `link` with `handle` in the
-same way for a blend's spine point; without `handle` it is refused. These rules are VectorCraft's own.
+same way for a blend's spine point; without `handle` it is refused. These rules are VectorWaraq's own.
 `path.moveHandles {handles: [{id, subpath?, anchor, which}], dx, dy, independent?}` moves several direction handles,
 on one path or several, by the same offset as one undo step. An anchor with one handle listed places it as
 `path.setHandle` does, so a smooth anchor turns its other handle in line at its own length; an anchor with both handles
@@ -9654,7 +9654,7 @@ Selection, a click on the end of a direction handle of a path picks that handle,
 handles or takes it away, and Escape lets them go; picked handles show ringed. A Shift-press on a handle moves it only
 once the pointer has moved 3 pixels, so a Shift-click leaves it where it is. Dragging one of two or more picked handles
 moves all of them by the offset of the dragged one (`path.moveHandles`), which snaps as a single handle's drag does,
-and Alt sends `independent`; the handles stay picked after the drag. These rules are VectorCraft's own.
+and Alt sends `independent`; the handles stay picked after the drag. These rules are VectorWaraq's own.
 `path.insertAnchor` keeps the direct-selected anchors and selected segments of the path on the same points: those
 after the new anchor on its subpath are numbered one higher, and a selected segment that the new anchor splits stays
 selected as its two halves, with the new anchor as an end of both that moves with them. Undo restores the path and
@@ -9675,7 +9675,7 @@ anchor there unless one lies within `tol` (3 by default), and moves that point b
 [Adjust path segments](https://helpx.adobe.com/illustrator/desktop/draw-shapes-and-paths/modify-paths/adjust-path-segments.html)
 has the Reshape tool stretch part of a path from the dragged point without losing the path's general form, with every
 highlighted focal point pulling the path. Which anchors stay, how far the stretch reaches and the share of the drag each
-point takes are VectorCraft's own rule. When `focal` is given (an empty list included), the grabbed point and the
+point takes are VectorWaraq's own rule. When `focal` is given (an empty list included), the grabbed point and the
 anchors that `focal` lists as `[subpath, anchor]` pairs are focal points and move by the whole drag; a pair that names no anchor of the path is refused ("`focal` names [0, 7], which is
 not an anchor of the path"). Anchors that are not direct-selected stay in place (on a path selected whole, or not
 selected, every anchor is selected), and so do the two ends of an open path unless they are focal points. A selected
@@ -9697,7 +9697,7 @@ bounding box follow with the smooth falloff. The Reshape tool always sends `foca
 
 With the Reshape tool, a click on an anchor of a selected path makes it the focal point, and a click on a segment adds
 an anchor there (one undo step) that becomes the focal point. Shift-click adds an anchor or a point on a segment to the
-focal points. The rest of the tool's behavior is VectorCraft's own rule: Shift-click on a focal point removes it, and
+focal points. The rest of the tool's behavior is VectorWaraq's own rule: Shift-click on a focal point removes it, and
 the focal points belong to one path, so a click on another selected path starts again there. Each focal point shows a
 filled anchor square in a larger hollow one. A drag from a focal point moves all of them; a drag from another point
 moves that point alone as the focal point, with or without Shift (Shift keeps the drag's angle). After a drag the
@@ -9715,7 +9715,7 @@ negative `sizeVariation` with the same message, and `path.eraseRegion` with "siz
 document and the selection do not change and no undo step is recorded. A null is read as a key left out, and a point given as `[x, y]`
 has no pen values. The pressure and tilt ranges are those of
 [Pointer Events](https://www.w3.org/TR/pointerevents3/); the rotation, wheel, size and size variation ranges are
-VectorCraft's own values.
+VectorWaraq's own values.
 
 `path.eraseRegion` (the Eraser) takes a variation mode for each of its tip's values, as the variation menus of
 Eraser Tool Options set them ([Erase paths using the Eraser
@@ -9729,7 +9729,7 @@ Bearing and Rotation go from less at −180° to more at 180° of the way the pe
 goes from less at 0 to more at 1 of an airbrush pen's finger wheel. The tip at each point of the drag takes what the
 pen read there (the points' pressure, tilt, rotation and wheel, as `path.freehand` takes them); a drag without that
 reading, such as a mouse drag, erases at the value itself. One Random value per drag, which way Tilt, Bearing,
-Rotation and Stylus Wheel run, and the value itself without a reading are VectorCraft's own rules.
+Rotation and Stylus Wheel run, and the value itself without a reading are VectorWaraq's own rules.
 The command refuses another mode, and a variation below 0 or past its range, and erases nothing. In the desktop app
 the Eraser's tip outline at the pointer takes the angle, roundness and size the pen gives while it erases, and the
 outline of the area a drag covers takes, at each step, the tip the pen's readings give halfway along it. A Random
@@ -9742,7 +9742,7 @@ variation where the pen presses lightest to the size plus it where the pen press
 size less the variation at 0 to the size plus it at 1 of an airbrush pen's finger wheel, the seventh value of each
 point; a point without a wheel counts as 0.5, the size itself, and a stroke with no wheel reading, such as a mouse
 drag, paints at the size. With either mode the width is at least 0.1 pt, also where the size less the variation is
-smaller. Which way the wheel runs and the size itself without a reading are VectorCraft's own rules.
+smaller. Which way the wheel runs and the size itself without a reading are VectorWaraq's own rules.
 With Pressure or Stylus Wheel, a stroke whose points all lie at one place paints one dab sized from its first point's
 reading, as a single point does.
 The command refuses another mode with an error that names `sizeMode`, and the document does not change. In the
@@ -9783,11 +9783,11 @@ with `` `in` must be [x, y] ``, naming the key.
 `roundness` outside 1% to 100% with `` `roundness` must be from 1 to 100% ``. `path.split` refuses a `t` outside 0 to 1
 with `` `t` must be from 0 to 1 ``, with `segment` or with `anchor`. The document does not change and no undo step is
 recorded. Left out or null, `angle` is 0° and `roundness` is 100%; left out, `t` is 0.5. The Eraser's ranges are
-VectorCraft's own values.
+VectorWaraq's own values.
 
 `path.eraseSegments` (the Path Eraser) refuses a `width` outside 0.001 to 1000 pt with
 `` `width` must be from 0.001 to 1000 ``. The document and the selection do not change and no undo step is recorded.
-Left out or null, `width` is 8 pt. The range is VectorCraft's own value.
+Left out or null, `width` is 8 pt. The range is VectorWaraq's own value.
 
 `path.smoothRegion` (the Smooth tool) refuses a `radius` outside 0.001 to 1000 pt with
 `` `radius` must be from 0.001 to 1000 `` and a `fidelity` outside 0.000078125 to about 3195 pt (the Smooth tool's
@@ -9795,7 +9795,7 @@ Left out or null, `width` is 8 pt. The range is VectorCraft's own value.
 `path.joinScrub` (the Join tool) refuses a `tolerance` outside 0.001 to 1000 pt with
 `` `tolerance` must be from 0.001 to 1000 ``. The document and the selection do not change and no undo step is
 recorded. Left out or null, `radius` is 12 pt, `fidelity` is 2.5 pt and `tolerance` is 12 pt. The tools send these in screen
-pixels divided by the zoom, kept within the ranges. The `radius` and `tolerance` ranges are VectorCraft's own values.
+pixels divided by the zoom, kept within the ranges. The `radius` and `tolerance` ranges are VectorWaraq's own values.
 
 These commands refuse a string, a number or another value that is not true or false with
 `` `closed` must be true or false ``, naming the key; the document does not change and no undo step is recorded:
@@ -9833,7 +9833,7 @@ Lasso or any other tool leaves the remembered one as it was. Before any of the t
 tool; with the remembered tool already active it keeps it, so running it again does not cycle. It returns `{tool}` and
 adds no undo step. On macOS it has no default shortcut, because the system uses Command+` to switch between an app's
 windows; Edit › Keyboard Shortcuts can assign one. The Selection tool as the first choice and the macOS default are
-VectorCraft's own rules. The headless backend and `vectorcraft-cli run` run it too.
+VectorWaraq's own rules. The headless backend and `vectorwaraq-cli run` run it too.
 
 ```json
 {"name":"pointer_gesture","arguments":{"tool":"pen","events":[{"kind":"down","x":100,"y":300},{"kind":"up","x":100,"y":300},{"kind":"down","x":200,"y":300},{"kind":"drag","x":250,"y":300},{"kind":"up","x":250,"y":300}]}}
@@ -9897,7 +9897,7 @@ the dialog on those settings next time.
 a visible fill, no visible stroke and no effect, so thin that no circle `sliverWidth` across fits inside their fill
 (Unpainted Objects covers shapes with no paint). A compound path is measured as one fill, so a compound path with one
 sliver member and one real shape stays. `sliverWidth` is a distance from 0.001 to 3 pt; it defaults to 0.03 mm,
-VectorCraft's own value, and `hairlineSlivers` is off by default. In the desktop app the Clean Up dialog has a Hairline
+VectorWaraq's own value, and `hairlineSlivers` is off by default. In the desktop app the Clean Up dialog has a Hairline
 Slivers checkbox and a Sliver Width field, shown in the stroke unit, or in points when that unit's field would round
 0.001 pt to 0. `select.object.hairlineSlivers {width?}` (Select › Object › Hairline Slivers…) selects the objects Clean
 Up would remove, only inside the isolated group while one is isolated, and replies `{count, warning?}`. Neither command
@@ -9933,26 +9933,26 @@ keeps the segment's direction when the smoothed path there turns back by 90° or
 path, the curve keeps the direction of the part outside the drag. A segment leading out of the stretch that is within
 `radius` of the drag for no more than 1/64 of `radius` from the stretch's anchor is left as it is, and the stretch ends
 at that anchor, so a call that reaches an anchor an earlier call added at the edge of its reach does not split the
-segment beyond it again (the 1/64 share is VectorCraft's own value). `object.path.smooth` and Simplify keep each end's direction.
+segment beyond it again (the 1/64 share is VectorWaraq's own value). `object.path.smooth` and Simplify keep each end's direction.
 
 `path.smoothRegion` keeps an anchor as a corner where the path turns by more than 57.5° (an angle inside the corner
 under 122.5°) at the anchor and also over `radius` and over twice `radius` on either side of it (on a closed path that the drag reaches all the
 way round, no more than an eighth of its length), measured along the path however many segments it is cut into, so a jag or a bump smaller than `radius` is still smoothed. The stretches on either side of a kept corner are smoothed and refitted on their
 own, and the corner keeps its place and the directions the path arrives and leaves along, on every call and at any
 `fidelity`. A call that changes no anchor returns `{ids: [], before: 0, after: 0}` and adds no undo step. The 57.5°
-threshold is VectorCraft's own value.
+threshold is VectorWaraq's own value.
 
 `path.smoothRegion` measures each curved segment of the paths it searches once whole against `points`, and cuts all of
 them together into no more than 131,072 further pieces while it finds where `radius` reaches them, shared equally by
 the segments in reach. A segment searched after those pieces run out is still smoothed where its middle, or its point
-nearest `points`, is within `radius`. The limit is VectorCraft's own value.
+nearest `points`, is within `radius`. The limit is VectorWaraq's own value.
 
 `path.smoothRegion`'s `smoothness` (0 to 100, 50 when left out) sets how strongly the path is smoothed before it is
 refitted within `fidelity`: each point is averaged with the stretch of path around it, over a stretch that grows in
 proportion to `smoothness`, so a higher value leaves a smoother path. At 0 the path is only refitted within
 `fidelity`, and 100 averages over twice the stretch that 50 does. A `smoothness` outside 0 to 100 is refused with
 "`smoothness` must be from 0 to 100" and changes nothing. The default and the way the percentage scales the smoothing
-are VectorCraft's own. The Smooth tool sends its Smooth Tool Options' Smoothness (`tool.setOption {tool: "smooth",
+are VectorWaraq's own. The Smooth tool sends its Smooth Tool Options' Smoothness (`tool.setOption {tool: "smooth",
 key: "smoothness"}`, 0 to 100, 50 by default) with each drag.
 
 `path.smoothRegion` keeps a subpath's result only when it is smoother. It measures the subpath and the result along
@@ -9966,7 +9966,7 @@ With `t0` and `b0` measured on the subpath, `t1` and `b1` on the result, and `s`
 is kept when `t1 <= t0 + 0.001 * s` and at least one of these holds: it has fewer anchors, `t0 - t1 >= 0.000001 * s`,
 or `b0 - b1 > 0.0001 * b0`. Any other result is dropped and the subpath stays as it was. A path none of whose subpaths is kept stays a Live
 Shape if it was one, is left out of `ids` and is not counted in `before` or `after`. The measure and both thresholds
-are VectorCraft's own.
+are VectorWaraq's own.
 
 In the desktop app, Object › Path › Smooth, the canvas context menu's Smooth… (listed while the selection holds a
 path) and the Contextual Task Bar's Smooth (with a path selected whole with the Direct Selection tool) open the
@@ -10085,7 +10085,7 @@ of the selected paths, and of each path in a selected compound path, while edges
 spaced teeth along the normal, on the outer side of the bend, each as long as the curvature at that point, and a line
 joins the teeth's tips, in the path's layer color. The line starts again where the path turns back on itself at a
 cusp, a straight segment included. A straight segment has teeth of no length, and a point of a curve
-where it has no direction (a handle on its anchor) has no tooth. The length is VectorCraft's own value: a bend with a
+where it has no direction (a handle on its anchor) has no tooth. The length is VectorWaraq's own value: a bend with a
 radius of 100 screen points draws 20-point teeth at any zoom. The comb draws about 20,000 teeth at most, shared among
 the selected paths by their number of segments: a larger selection gets 2 teeth per segment, then teeth on every k-th
 segment. The setting belongs to the view: it is not saved in the document and makes no undo step.
@@ -10107,7 +10107,7 @@ reach.
 
 Curvature Circle Tool Options (`tool.options {tool: "curvatureCircle"}`, or a double-click on the tool, dialog
 `curvatureCircleOptions`) sets the tool's options, which `tool.setOption {tool: "curvatureCircle", values}` also sets
-and the preferences keep. The range, the default and the rule for Snap with Smart Guides Off are VectorCraft's own.
+and the preferences keep. The range, the default and the rule for Snap with Smart Guides Off are VectorWaraq's own.
 Every switch is on by default, and the tool draws as it did before the options existed until one is changed:
 
 - `snapTolerance` (Snap Tolerance, 1 to 40 screen points, 5 by default) is how near a path pulls the pointer. Smart
@@ -10184,7 +10184,7 @@ preview shows the piece the next click adds. Points snap to Smart Guides. Each p
 flips and size changes made during its drag, and each flip or size change made between presses is one undo step. The
 arc size of 180°, its 15° steps, the side an arc bulges to, what C, `[` `]` and the wheel do during a drag, Enter
 ending the path, the mouse wheel changing the arc size, and the wheel's step per net wheel line and its direction are
-VectorCraft's own rules. The tool keeps `action` and `turn` with the preferences
+VectorWaraq's own rules. The tool keeps `action` and `turn` with the preferences
 (`tool.setOption {tool: "quickPen", key, value}`).
 
 While an arc is drawn, by a drag or as the piece the next click adds, the tool shows a protractor around the arc's
@@ -10200,8 +10200,8 @@ setting (Smart Guides, Snap to Point, Snap to Grid, Snap to Pixel or a snapping 
 pointer, the hover's preview, its protractor, its distance label and its Smart Guides are hidden until the pointer
 moves. When the view, the document or the selection changes, the canvas hovers the still pointer again. Shift does not constrain Quick Pen points, so it
 does not change the tick snapping. The
-protractor, its 15° step and the tick snapping are VectorCraft's own behavior. A small cross marks the arc's center
-wherever the protractor shows; the cross is VectorCraft's own behavior too.
+protractor, its 15° step and the tick snapping are VectorWaraq's own behavior. A small cross marks the arc's center
+wherever the protractor shows; the cross is VectorWaraq's own behavior too.
 
 Selecting the tool shows its toolbar on the canvas: Straight Line, Continuous Arc and Sharp Corner Arc set `action`,
 Flip Arc flips the last sharp-corner arc as C does (`tool.quickPen.flipArc {}`, which first finishes any pending tool edit,
@@ -10213,7 +10213,7 @@ The handle at its left end drags it. While a path is being drawn, the toolbar si
 screen points off it diagonally whatever the zoom, on the side the path heads toward (to the right and below for a path
 drawn right and down), away from what was drawn, as the
 [design write-up](https://adobe.design/ideas/behind-the-design-adobe-illustrator-s-quick-pen-tool) describes. The
-following are VectorCraft's own rules. Where the side the path heads toward runs off the canvas, the toolbar goes on the
+following are VectorWaraq's own rules. Where the side the path heads toward runs off the canvas, the toolbar goes on the
 other side; with no path being drawn, it sits at the bottom center of the canvas. A drag's offset moves it from its
 place beside the drawing, or from its resting place, in the document it was made in, and not where it would cover the
 path's last point. More Options also has Pin Toolbar Position (`window.quickPenToolbar.pin {pinned?}`, omitted
@@ -10236,7 +10236,7 @@ it alone and Shift-click adds it to the selected anchors or takes it out (`selec
 `"toggle"`). A click on an end of an open path still goes on drawing from it, a drag there moves the end, and a click
 on a segment starts a new path. With the Quick Pen chosen, the canvas context menu (right-click) has Delete, which
 removes the selected anchors, or the selected objects (`edit.clear {}`). While a path is being drawn, a press on it
-adds a piece as before. Which presses select, which move, and the drag snapping only an anchor are VectorCraft's own
+adds a piece as before. Which presses select, which move, and the drag snapping only an anchor are VectorWaraq's own
 rules.
 
 `path.quickPen {start?: [x, y], id?, subpath?, keep?, pieces?, closed?}` draws such a path and selects it, as one
@@ -10265,7 +10265,7 @@ drag does not change stay pieces: C and `[` `]` still change the last one. The l
 that piece, and as an arc it keeps an arc size of at least 1°. C and `[` `]` do nothing until the drag ends, and the
 end goes where the pointer is let go. A click on a handle that does not drag is an ordinary
 click: it adds a point, closes the path or starts a new one. The handle's place, the 359° limit, the 1° minimum,
-Escape during a drag, the handles on a selected path and the dragged end not snapping are VectorCraft's own rules.
+Escape during a drag, the handles on a selected path and the dragged end not snapping are VectorWaraq's own rules.
 
 `path.quickPenLength {id, subpath?, end?, length}` does the same for scripts and agents: it makes the line or arc at
 `end` (`"end"`, the default, or `"start"`) of the open subpath `subpath` (0 when left out) `length` points long,
@@ -10309,7 +10309,7 @@ information (title, artboard, export date in UTC) are drawn in Registration (`/S
 the colour bars are process, spot and black-tint patches. Layers whose Print option is off (`layer.setProps
 {printable: false}`) are left out unless `includeNonPrinting` (or `createLayers`) is on.
 
-VectorCraft also checks the art against the bleed. When a page has a bleed, the export warns with a count of the
+VectorWaraq also checks the art against the bleed. When a page has a bleed, the export warns with a count of the
 objects that reach the trim edge (within 0.5 pt) on a side whose bleed is more than 0.5 pt but end before the bleed
 edge, for example `3 objects reach the trim edge but stop short of the bleed`. The check measures each object on the
 visible layers (a group counts as one) by its visual bounds, strokes included. It measures a clip group or a clipping
@@ -10348,7 +10348,7 @@ destination and converts from sRGB to a CMYK one. A gray image that carries one 
 sRGB destination and keeps its profile in the others, and a profile the color engine can't
 read leaves the image as it is in an RGB destination, with a warning, and its numbers read as sRGB in a CMYK one.
 In both modes, any other image whose colors are converted (a CMYK image, an RGB image going to a CMYK destination, or
-with `destination` an RGB image going to an RGB one other than sRGB) but whose pixels are more than VectorCraft decodes
+with `destination` an RGB image going to an RGB one other than sRGB) but whose pixels are more than VectorWaraq decodes
 or can't be written that way is left out with the warning "an image couldn't be converted to the Output destination and
 is missing from the picture", rather than written in its own colors. One whose pixel data can't be read is left out with
 the warning "an image couldn't be decoded and is missing from the picture", as without a conversion. A tagged RGB image
@@ -10387,7 +10387,7 @@ copies would number more than 10,000 or take more than 20,000,000 bytes of docum
 effect is written as outlines.
 
 ```json
-{"name":"run_command","arguments":{"command":"document.exportPdf","params":{"path":"/tmp/press.pdf","output":{"conversion":"preserveNumbers","destination":"VectorCraft Generic CMYK (SWOP-like)","profiles":"destination","outputIntent":"VectorCraft Generic CMYK (SWOP-like)","trapped":true},"advanced":{"outlineText":false}}}}
+{"name":"run_command","arguments":{"command":"document.exportPdf","params":{"path":"/tmp/press.pdf","output":{"conversion":"preserveNumbers","destination":"VectorWaraq Generic CMYK (SWOP-like)","profiles":"destination","outputIntent":"VectorWaraq Generic CMYK (SWOP-like)","trapped":true},"advanced":{"outlineText":false}}}}
 ```
 
 ## Scale Strokes & Effects
@@ -10446,7 +10446,7 @@ error, and nothing changes. The shear `angle` runs from -359 to 359 along every 
 ±90 and ±270 are an error. The Shear dialog's Axis has Horizontal, Vertical and Angle; the Axis Angle field beside it
 starts at 0° and takes input while Angle is chosen. The [help page](https://helpx.adobe.com/illustrator/desktop/manage-objects/reshape-transform-objects/shear-objects.html)
 describes the Angle axis as a custom slant direction between -359° and 359°, measured from the horizontal. The
-counter-clockwise direction on the page and the 0° starting value are VectorCraft's own.
+counter-clockwise direction on the page and the 0° starting value are VectorWaraq's own.
 
 ```json
 {"name":"run_command","arguments":{"command":"object.shear","params":{"angle":30,"axis":45}}}
@@ -10465,7 +10465,7 @@ the object's center, as measured before the warp. This covers the objects inside
 group, each at its own center, and the art of a linked opacity mask; an unlinked mask's art keeps its angle. A warp
 that mirrors the object keeps the angle nearer the old one, and an object whose x axis the warp collapses keeps its
 angle. `object.resetBoundingBox` squares the boxes to the page again. Corners that equal the corners of the box being
-warped (`from`, or the selection's bounds) change nothing and add no undo step. This angle rule is VectorCraft's own.
+warped (`from`, or the selection's bounds) change nothing and add no undo step. This angle rule is VectorWaraq's own.
 
 ```json
 {"name":"run_command","arguments":{"command":"object.distort","params":{"from":[-100,0,0,100],"angle":90,"corners":[[0,100],[0,0],[120,-20],[100,100]]}}}
@@ -10519,7 +10519,7 @@ the corners, each in one undo step. Unembed of a distorted image from a PSD or P
 TIFF for a CMYK file), keeps the clip group of that file's clipping path, and so do Relink and Update Links to the
 file it wrote; a path that converts the image writes no clipping path, and the clip group becomes a plain group. Mask
 (`object.maskImage`) draws its clipping path through the image's corners. Rasterize (`object.rasterize`) draws the
-image between its corners and makes a plain image of the result. These rules are VectorCraft's own.
+image between its corners and makes a plain image of the result. These rules are VectorWaraq's own.
 
 ```json
 {"name":"run_command","arguments":{"command":"object.distort","params":{"corners":[[40,0],[60,0],[100,100],[0,100]]}}}
@@ -10538,7 +10538,7 @@ A type object or symbol instance already drawn in perspective takes the warp aft
 fold the box over, put three corners on one line, carry a corner of the box past the warp's horizon or lie too close
 together for a perspective map are an error that names the object, and nothing changes; so is a warp of type that Edit
 Text shows flat, until Edit Text ends. A warp whose corners make a
-parallelogram moves, scales, rotates or shears the object as before. These rules are VectorCraft's own.
+parallelogram moves, scales, rotates or shears the object as before. These rules are VectorWaraq's own.
 
 ## Transform Each: Relative and Absolute
 
@@ -10629,7 +10629,7 @@ It returns `{ids}`, the objects whose property changed. While the property is on
   Release Compound Path gives each released path the property of the compound path. A path pasted into a compound
   path, alone or from a pasted compound path, drops its own property and snaps with the compound path.
 
-Turning the property on snaps the objects at once; turning it off keeps their geometry. These rules are VectorCraft's
+Turning the property on snaps the objects at once; turning it off keeps their geometry. These rules are VectorWaraq's
 own: only paths and compound paths can be aligned, and type, images, groups, guides and other objects are an error
 that leaves the document as it was. The change is one undo step, and when every object already has the value nothing
 changes and no undo step is made. The property is saved in the native file (`pixel_aligned` in `document.node`), and
@@ -10649,7 +10649,7 @@ do (described on the help page,
 `document.setup` with no params reports it. While it is on, every path and compound path drawn in the document (the
 shape, line, arc, spiral, Pen, Curvature, Pencil, Paintbrush, Blob Brush and `addon.shapes.*` commands, and the paths
 in a new rectangular grid, polar grid or flare) takes the pixel-aligned property and is snapped in the undo step that
-makes it. These rules are VectorCraft's own: type, images, groups and guides do not take it; art already in the document stays as it is when the setting changes; objects that Paste, Duplicate, Place and
+makes it. These rules are VectorWaraq's own: type, images, groups and guides do not take it; art already in the document stays as it is when the setting changes; objects that Paste, Duplicate, Place and
 import bring in keep their own property; and `object.setPixelAligned` turns one object's property off without changing
 the document's setting. `file.new {alignNewObjectsToPixelGrid}` sets it for the new document. The Mobile and Web presets
 start with it on and the other built-in presets with it off; saved presets and Recent entries keep the value they were
@@ -10718,7 +10718,7 @@ Direct Selection's corner widgets, which follow `view.cornerWidget` alone, stay 
 While the pointer is within 5 px of a corner widget that shows, with any tool that shows it, the desktop app draws the
 cut of that widget's corner (round, inverted round or chamfer) in a 2 px line of the layer color. A square corner has
 no cut and gets no line, and no line is drawn while a mouse button is down. The 5 px reach, the 2 px width and the
-color are VectorCraft's own values. No command runs and no undo step is added.
+color are VectorWaraq's own values. No command runs and no undo step is added.
 In the desktop app, the Corners link in the Control bar (beside the anchor controls) and in the Properties panel (with
 Direct Selection, while a corner is selected or one live rectangle or polygon is selected) opens the Corners pop-up for the picked corners of every selected path:
 the corners holding a Direct-Selected anchor, or every corner of a path selected whole; a path whose selected anchors
@@ -10772,7 +10772,7 @@ ones; a line whose ends met takes none. The bounding box keeps its angle. An obj
 A live rectangle's Rectangle Angle and a live ellipse's Ellipse Angle are `rectangleAngle` and `ellipseAngle`
 (degrees counterclockwise, 0 for a shape drawn level; any number is read modulo 360). The help page
 (https://helpx.adobe.com/illustrator/desktop/draw-shapes-and-paths/modify-live-shapes/live-shape-properties.html) lists
-both as the shape's rotation on the canvas from 0° to 360°. The rest are VectorCraft's own rules: each selected shape
+both as the shape's rotation on the canvas from 0° to 360°. The rest are VectorWaraq's own rules: each selected shape
 of that kind turns about its own center, keeping its size, corners and pie (an ellipse's pie turns with it), and other
 objects stay as they are. A pixel-aligned shape then goes back on the pixel grid, as after other edits, which can move
 its center or change its size. The Transform and Properties panels show the angle in each shape's Properties section,
@@ -10806,7 +10806,7 @@ below 3 or above 1000 counts as 3 or 1000, and a fractional or negative `sides` 
 
 `object.align {to: "auto"}` chooses the target each time it runs: the key object, key anchor or key guide when the
 selection has one, else the artboard when exactly one object is selected and no anchor points are, else the
-selection. It then aligns as that `to` value does, and it changes neither the selection nor the key. These are VectorCraft's own rules.
+selection. It then aligns as that `to` value does, and it changes neither the selection nor the key. These are VectorWaraq's own rules.
 
 `object.align {to: "artboard", artboard?}` aligns the selected objects to artboard `artboard` (a 0-based index).
 Without `artboard`, or with an index the document doesn't have, it aligns them to the artboard under the center of the
@@ -10998,7 +10998,7 @@ Shortcuts" line and a "Set:" line with the set's name, followed by a Tools secti
 section lists the rows Edit › Keyboard Shortcuts lists, in its order and with names as it shows them: one line per
 row, with the name, a tab and the shortcuts as the dialog shows them on the current platform. A row with no shortcut
 ends after the tab. Without `path` a save dialog asks for the file. A `path` that is not a string, or a file that
-cannot be written, returns an error, and nothing is written. The layout is VectorCraft's own. The reference app's
+cannot be written, returns an error, and nothing is written. The layout is VectorWaraq's own. The reference app's
 [Export keyboard shortcuts list as a text document](https://helpx.adobe.com/illustrator/desktop/get-started/preferences-and-settings/export-keyboard-shortcuts-list.html)
 page describes saving the list from the Keyboard Shortcuts dialog as a text file, and does not describe its layout.
 
@@ -11023,8 +11023,8 @@ groups flow down four columns of landscape pages and onto more pages when they d
 with "Keyboard Shortcuts" and the set's name. A group that continues in the next column repeats its band there. A row
 with several shortcuts has a line for each, kept in one column unless the row is taller than a column. A shortcut is
 never shortened: one too wide for its column is set smaller. A name too long for its column ends in "…". The type is
-Source Sans 3, which VectorCraft bundles and which has the macOS modifier symbols (⌃ ⌥ ⇧ ⌘). Characters it does not
-have are drawn in another font the app has loaded, when one has them. The layout is VectorCraft's own.
+Source Sans 3, which VectorWaraq bundles and which has the macOS modifier symbols (⌃ ⌥ ⇧ ⌘). Characters it does not
+have are drawn in another font the app has loaded, when one has them. The layout is VectorWaraq's own.
 
 The CSV file is UTF-8 with a byte order mark, with CRLF line ends and fields quoted as
 [RFC 4180](https://www.rfc-editor.org/rfc/rfc4180.txt) describes. Its header row is `Group,Command,Shortcut` in every
@@ -11042,7 +11042,7 @@ key), alone or with Shift. Space and the backtick key cannot be hold shortcuts, 
 Alt. Hold shortcuts act only while the preference `holdShortcuts` is on; it is off by default, and Edit › Keyboard
 Shortcuts shows it as the Hold Shortcuts checkbox, with a ? button that explains it. While it is off, the dialog shows
 no Hold column and every key runs on its press. While it is on, the dialog shows a Hold column and the Hold Shortcut
-Delay (`keyHoldDelay`, 0.2 to 1.0 s, 0.35 s by default; VectorCraft's own values). Preferences › General › Options
+Delay (`keyHoldDelay`, 0.2 to 1.0 s, 0.35 s by default; VectorWaraq's own values). Preferences › General › Options
 lists both settings too, with Hold Shortcut Delay dimmed while Hold Shortcuts is off. A key with a hold shortcut then
 waits when it goes down: held for the delay, it runs its hold shortcut once and its repeats are ignored until it is let
 go; let go sooner, it runs what the key runs without a hold shortcut, at the release. Another key pressed while one
@@ -11099,11 +11099,11 @@ destination and overridden Save/Export paths use the chosen stem with the output
 set name under Data Set Name falls back to the document stem plus its three-digit ordinal. Batch writes `/`, `\`,
 `:`, `<`, `>`, `"`, `|`, `?`, `*` and control characters in the data set's name as `-`, and adds the next free `-2`,
 `-3` suffix to a stem already used in the batch (compared without case). An output already in a destination folder
-gets the next free suffix only when the batch may read and write that folder before it starts. A save in VectorCraft,
+gets the next free suffix only when the batch may read and write that folder before it starts. A save in VectorWaraq,
 template, AI or AIT format counts artboard file names when the document has any artboard; a per-artboard export
 counts them when the document has several artboards.
-Under Data Set Name, VectorCraft makes Windows device names safe (`CON` becomes `CON-`). This is
-VectorCraft's naming behavior. Caps: 500
+Under Data Set Name, VectorWaraq makes Windows device names safe (`CON` becomes `CON-`). This is
+VectorWaraq's naming behavior. Caps: 500
 files or data sets, 8 folder levels, 256 steps. `action.batch` refuses `includeSubdirs`, `overrideOpen`,
 `overrideSave`, `overrideExport` or `stopOnError` given as anything but true or false, such as `"false"`, with
 `` `stopOnError` must be true or false ``, and `source`, `folder`, `destination`, `destinationFolder`,
@@ -11113,7 +11113,7 @@ A null is read as a key left out. When a step fails on a file or data set, that 
 place in the `commands` sent, from 1, counting the Open steps the batch skips: with `commands` of an Open, an Unlock
 All and an Align, a failed Align gives `` action step 3 (`object.align`) failed: `` and the reason. The batch's own
 opening of a source file, choosing of a data set and destination save, export or close give their errors without a
-step number. This numbering is VectorCraft's own rule. When a file or data set fails in a batch run from the Batch
+step number. This numbering is VectorWaraq's own rule. When a file or data set fails in a batch run from the Batch
 dialog, the status bar gives the counts and a message lists each failed path or data set name with its `error`: the
 first 10, each error cut to 300 characters, then how many more failed, and a line when Stop on Errors ended the
 batch. Before any file is opened, `action.batch` refuses a step
@@ -11212,7 +11212,7 @@ an error that lists the choices of a `horizontal`, `vertical`, `to`, `axis` or `
 [Shear dialog](https://helpx.adobe.com/illustrator/desktop/manage-objects/reshape-transform-objects/shear-objects.html),
 and shears by its tangent, so 120 slants as -60. An angle of 0 or ±180 (within 1e-9 degrees) has no slant: without
 `copy`, nothing moves and no undo step is recorded, and with `copy` the copies keep the art's place. It returns an error for an angle outside that range, and, as
-VectorCraft's own rule, for ±90 and ±270 (within 1e-9 degrees), which have no finite shear; nothing moves and no undo
+VectorWaraq's own rule, for ±90 and ±270 (within 1e-9 degrees), which have no finite shear; nothing moves and no undo
 step is recorded.
 
 ## Glyph bounds for type
@@ -11224,7 +11224,7 @@ bounding box and its handles, the Transform panel's, Control bar's and Propertie
 `object.setBounds`, the Scale, Rotate and Reflect tools' reference point, and Swap Objects, Replace with Top Object,
 Set Size of Each and Sort Objects measure point type, horizontal or vertical, by the ink of its glyphs: its glyph
 outlines and its underline and strikethrough bars. This applies to each point type object that is selected as an object
-(not inside a selected group), in a selection with other objects too. The option is VectorCraft's own and is off by
+(not inside a selected group), in a selection with other objects too. The option is VectorWaraq's own and is off by
 default.
 
 A width or height typed with the option on scales the type until its ink has that size. The type stays live type: its
@@ -11351,7 +11351,7 @@ in an inch of the display that shows the document's window, measured from the ph
 Linux X11 or the Wayland compositor reports for that display. A document under the tabs counts from the main
 window's display, and a document floating in an OS window of its own counts from that window's display. It also
 applies in Pixel Preview. A window that moves to a display of another density keeps its zoom percentage. Where no
-display is measured (the web build, the headless backend, `vectorcraft-cli`, and the desktop app on other systems),
+display is measured (the web build, the headless backend, `vectorwaraq-cli`, and the desktop app on other systems),
 where the system reports no size, or where it reports a size no display has, an inch is 96 screen points, so Actual
 Size there shows 4/3 screen points per document point. When the first measurement of a display
 arrives, a view that still has the zoom a fit or the document's saved view gave it keeps that zoom, and any other
@@ -11417,7 +11417,7 @@ says whether a reading Refresh Monitor Profile asked for has not started yet.
 `lowLatencyDrawing` (Preferences › Performance › Low-Latency Drawing, off by default; desktop app) is read when the app
 starts. On, the window presents without vsync (wgpu's `AutoNoVsync`, or vsync off on a Mac that draws with the OpenGL
 renderer) and frames start at most 240 times a second.
-`--present-mode` and `VECTORCRAFT_PRESENT_MODE` take precedence over it (see `docs/development.md` › Desktop graphics
+`--present-mode` and `VECTORWARAQ_PRESENT_MODE` take precedence over it (see `docs/development.md` › Desktop graphics
 processor). A value that is not a boolean is an error.
 
 `ctrlWheelScrollsSideways` (on by default): on, Cmd/Ctrl with a mouse wheel's whole notches scrolls the canvas sideways
@@ -11438,7 +11438,7 @@ Tiling tool. It returns `{tool}` and adds no undo step. When the tool cannot be 
 and the drawing tool stay as they were, and it adds no undo step; `tool.select`, `ui.cropImage`,
 `addon.pathtools.cornerTool` and `addon.pathtools.sharedEdgeTool` also return the error when their tool cannot be
 chosen. Pencil as the first drawing tool and the list of selection tools
-are VectorCraft's own rules. A tap in Presentation Mode runs nothing. Under VectorCraft's own rule, a tap on the canvas
+are VectorWaraq's own rules. A tap in Presentation Mode runs nothing. Under VectorWaraq's own rule, a tap on the canvas
 while a modal dialog is open runs nothing, and fingers already down when it opens make no tap when they lift, during
 the dialog or after it closes.
 
@@ -11540,7 +11540,7 @@ help page,
 <https://helpx.adobe.com/illustrator/desktop/measure-and-align/grids-and-guides/draw-pixel-perfect-art.html>):
 `view.snapToPixel.options {drawing?, moving?,
 scaling?}` (or `prefs.get`/`prefs.set` with key `pixelSnap`, a partial object) reads and sets which edits View › Snap to
-Pixel lands on whole pixels. All three are on by default, which is VectorCraft's own default. `drawing` covers the
+Pixel lands on whole pixels. All three are on by default, which is VectorWaraq's own default. `drawing` covers the
 points the drawing tools place, the rulers' origin and measured points; `moving` covers the selection, its anchors and
 segments, artboards and ruler guides moved by dragging, and the Rotate, Reflect and Shear tools' drags; `scaling`
 covers the edges a bounding-box, Free Transform, artboard or slice handle drags, and the Scale tool's drag. An edit
@@ -11588,7 +11588,7 @@ With `backquote` true on a `drag` event, the `rectangle`, `roundedRectangle`, `e
 last copy, or since the first event with the key down; a key change with no pointer travel leaves none. Each copy is
 the shape as that event showed it, with its modifiers and Up/Down counts, and is its own object. The `up` keeps the
 copies and the last shape as one undo step, and Escape takes them all back. One drag leaves at most 128 copies, and a
-shape with no width, height or length leaves none. The spacing and the limit are VectorCraft's own values; the
+shape with no width, height or length leaves none. The spacing and the limit are VectorWaraq's own values; the
 continuous duplicate itself is in the Keys for drawing table of
 [the help page](https://help.adobe.com/archive/en_US/illustrator/cs3/illustrator_cs3_help.pdf#page=469). With Smart
 Guides off, this drag leaves a 70 × 50 and a 90 × 50 copy and the 110 × 70 rectangle:
@@ -11655,7 +11655,7 @@ Guides off, this drag leaves a 70 × 50 and a 90 × 50 copy and the 110 × 70 re
   in the in-window menu bar) draws each family's sample in dark type on a white area in every interface brightness. In
   a menu row the white area leaves 2 pt above and below it, where a highlighted row's color shows; the names and the
   rest of the menu keep the interface's colors. It has an effect only while `fontPreview` is on, and Preferences dims
-  its checkbox while previews are off. It is VectorCraft's own option. `prefs.set` refuses a value that is not a
+  its checkbox while previews are off. It is VectorWaraq's own option. `prefs.set` refuses a value that is not a
   boolean.
 - `hyphenationExceptions` (empty by default): Preferences › Hyphenation › Exceptions. A comma-separated list of words,
   matched without regard to case: a word with no hyphens is never hyphenated (`typography`), and a word with hyphens
@@ -11665,7 +11665,7 @@ Guides off, this drag leaves a 70 × 50 and a 90 × 50 copy and the 110 × 70 re
   stays separate. Agents set it with `prefs.set`; the desktop canvas reads it on the next paint.
 - `showCharacterAlternates` (on by default): Preferences › Type › Show Character Alternates. On, the desktop canvas
   shows the alternate glyphs of the one character selected with a Type tool beside it (see
-  [Alternate glyphs](#alternate-glyphs)). Off, it shows none. It is VectorCraft's own option. `prefs.set` refuses a
+  [Alternate glyphs](#alternate-glyphs)). Off, it shows none. It is VectorWaraq's own option. `prefs.set` refuses a
   value that is not a boolean.
 - `highlightSubstitutedFonts` (on by default): Preferences › Type › Highlight Substituted Fonts. On, the canvas paints
   pink behind text drawn in a substitute for a missing font, in every open document. Off, no document shows that
@@ -11681,9 +11681,9 @@ Guides off, this drag leaves a 70 × 50 and a 90 × 50 copy and the 110 × 70 re
 {"name":"run_command","arguments":{"command":"type.step","params":{"attribute":"tracking","by":-2}}}
 ```
 
-File Handling › `appendConverted` (on by default): an older native file (the former `.drawcraft` extension or an
+File Handling › `appendConverted` (on by default): an older native file (the former `.drawwaraq` extension or an
 older format version) opens titled `<name> [Converted]`, and Save doesn't write over it: `document.save` without a
-`path` answers with a suggested `.vectorcraft` name (the app asks for one). Off, it opens under its own name and Save
+`path` answers with a suggested `.vectorwaraq` name (the app asks for one). Off, it opens under its own name and Save
 writes over it.
 
 ## Width points
@@ -11792,7 +11792,7 @@ path's direction; an inside or outside stroke spans the side it shows on). `pain
 strokeMode: "within"|"along"|"across"}` sets it (the Gradient panel's Stroke buttons), and `document.inspect` reports it
 as `strokeOptions.gradientMode`. Width profiles, dashes and arrowheads keep working: the gradient runs on through gaps
 and into the heads. Outline Stroke and Expand turn such a stroke into gradient meshes clipped to its outline; SVG and PDF
-write it as slices of linear gradients clipped to the outline (`vectorcraft_svg::export_with_report` and the PDF
+write it as slices of linear gradients clipped to the outline (`vectorwaraq_svg::export_with_report` and the PDF
 report warn about it).
 
 ```json
@@ -11863,7 +11863,7 @@ Snap to Grid and Enable Contextual Task Bar when it resets every category or the
 Grid and General), and the app chosen for Edit Original when it resets every category or File Handling. A `category`
 left out or `null` resets every category, and one that is not a string is an error.
 
-`prefs.export {path?}` writes the preferences as a JSON file, `{"format": "vectorcraft-preferences", "version": 1,
+`prefs.export {path?}` writes the preferences as a JSON file, `{"format": "vectorwaraq-preferences", "version": 1,
 "prefs": {…}}`, and replies `{path, count}`; without `path` it replies `{data, count}` with the file's text. The file
 holds every preference `prefs.list` lists and the `eyedropper`, `perspectiveWidget`, `pathfinder`, `glyphSnap` and
 `pixelSnap` groups. It leaves out the folder preferences (`fontsFolder`, `pluginsFolder`, `scratchPrimary`, `scratchSecondary`,
@@ -11876,10 +11876,10 @@ value and the choices `Startup` and `None` are read. Preferences the file leaves
 document's units as they are, records no undo step, and is saved with the other preferences. An open Preferences
 dialog shows the imported values. `prefs.import` is refused as a `command.batch` step. The dialog's Export Preferences… and Import Preferences… buttons run the two
 commands with a save or open dialog; the web build downloads the exported file and has no Import Preferences… button.
-Exporting and importing preferences is an optional VectorCraft feature.
+Exporting and importing preferences is an optional VectorWaraq feature.
 
 ```json
-{"name":"run_command","arguments":{"command":"prefs.import","params":{"data":"{\"format\":\"vectorcraft-preferences\",\"version\":1,\"prefs\":{\"uiAccent\":\"green\"}}"}}}
+{"name":"run_command","arguments":{"command":"prefs.import","params":{"data":"{\"format\":\"vectorwaraq-preferences\",\"version\":1,\"prefs\":{\"uiAccent\":\"green\"}}"}}}
 ```
 
 ## Document Setup
@@ -11941,7 +11941,7 @@ Print category's Letter while Recent is empty. The dialog opens in Preferences �
 also when the Recent entry was made in other units. An entry made in pixels, and an entry that is a saved preset in
 the units it was saved in, keep their units. Clicking another Recent or Saved card brings back the units that card was
 made in. Units chosen in the dialog's Units menu, or set with `ui.dialog.set` (the `units` field), stay when another
-tab or preset is chosen. These are VectorCraft's own rules. `file.newWithoutDialog` (Cmd/Ctrl+Alt+N) runs `file.new`
+tab or preset is chosen. These are VectorWaraq's own rules. `file.newWithoutDialog` (Cmd/Ctrl+Alt+N) runs `file.new`
 with those settings and the next untitled name, without opening the dialog, and returns what `file.new` returns.
 `window.nextDocument` (Cmd/Ctrl+F6) and `window.previousDocument` (Cmd/Ctrl+Shift+F6) make the next and the previous
 open document in tab order the current one, as a click on its tab does, and return `{index}`. After the last document
@@ -11967,7 +11967,7 @@ Vertically: side by side in one row), `horizontal` (Tile All Horizontally: stack
 two) and leave the others under their tabs. Those layouts show the first windows in tab order, and the current
 window takes the last pane when it is not among them, so a click on another tab brings that window into the last
 pane. Any other `layout` is an error, and the view stays as it is. The set of layouts and how each one places the panes
-are VectorCraft's own. The current document's pane is the canvas, and a press in another pane makes its document the
+are VectorWaraq's own. The current document's pane is the canvas, and a press in another pane makes its document the
 current one. `window.arrange.consolidateAllWindows` (Window › Arrange › Consolidate All Windows, also first in Arrange
 Documents) shows one document under its tab again and returns `{tiled: false}`. The arrangement is not saved.
 `ui.inspect` reports `tiled`, `tileLayout` and `panes` (each pane's `document` index, `rect` and whether it is
@@ -12030,7 +12030,7 @@ that is on shows only while the selection or the tool calls for it. With an imag
 is kept with the preferences and with the workspace; a workspace or preferences saved without them show every group,
 and a group id the bar does not have is dropped when they are read. Another `group`, or none, fails with "`group` must
 be one of …", and a `visible` that is not true or false fails with "`visible` must be true or false"; either leaves
-every group as it is. The groups and their contents are VectorCraft's own.
+every group as it is. The groups and their contents are VectorWaraq's own.
 `window.taskBar.actions {action, visible?}` (desktop app) turns one of the Contextual Task Bar's actions or chips on
 (`visible: true`), off (`false`) or toggles it (omitted or null), and returns `{action, visible}`. The actions are `imageTrace`,
 `cropImage`, `removeBackground`, `conceptToVector` (Concept to Vector), `removeAnchorPoints`,
@@ -12052,7 +12052,7 @@ is dropped when they are read. A `visible` of null toggles, as an omitted one do
 with "`action` must be one of …", and a `visible` that is not true, false or null fails with "`visible` must be true
 or false"; either leaves every action as it is.
 `window.taskBar.resetActions {}` (More Options › Reset Bar Actions) turns every action and chip on again and returns
-the ids it turned on. Choosing the bar's actions is VectorCraft's own.
+the ids it turned on. Choosing the bar's actions is VectorWaraq's own.
 
 ```json
 {"name":"run_command","arguments":{"command":"file.new","params":{"preset":"A4","orientation":"landscape","artboards":4,"artboardLayout":{"columns":2},"bleed":9}}}
@@ -12072,7 +12072,7 @@ starts with one empty layer. The grid comes from Preferences › Guides & Grid, 
 preset's color mode differs from the profile's, the profile's colors are converted as `file.documentColorMode`
 converts them.
 
-A profile also sets the default fill and stroke of its documents (VectorCraft's own rule). When the profile's Default
+A profile also sets the default fill and stroke of its documents (VectorWaraq's own rule). When the profile's Default
 Graphic Style differs from the shipped one (white fill, 1 pt black stroke, with the shipped colors converted to the
 document's color mode), `file.new` resets new art to that style's fills, strokes and effects, at full opacity and not
 linked to the style, and `paint.default` (Default Fill and Stroke) gives the defaults and the selected art the same
@@ -12091,9 +12091,9 @@ the document `file.newProfiles.edit` opens, then save), type made in the profile
 and fill. A `font`, `style`, `size` or `color` given to `text.create` still wins
 ([Change the default font](https://helpx.adobe.com/illustrator/desktop/design-with-text/fonts-and-scripts/change-the-default-font-in-illustrator.html)).
 
-The profiles are `.vectorcraft` files named after their category in the `New Document Profiles` folder next to the
-preferences (VectorCraft's own place and form). A category without a file has the shipped profile, which holds the
-defaults. Runs without preferences (`VECTORCRAFT_NO_PREFS`) and the web build have no folder, so every document starts
+The profiles are `.vectorwaraq` files named after their category in the `New Document Profiles` folder next to the
+preferences (VectorWaraq's own place and form). A category without a file has the shipped profile, which holds the
+defaults. Runs without preferences (`VECTORWARAQ_NO_PREFS`) and the web build have no folder, so every document starts
 with the defaults.
 
 - `file.newProfiles` lists `{profiles: [{name, customized?, unusable?, path?}], folder?}`. `customized` is true when the
@@ -12107,7 +12107,7 @@ with the defaults.
 - `file.newProfiles.reset {name}` deletes the category's file, so the shipped profile applies again, and returns
   `{name, reset}`. `reset` is false when there was no file. A link is removed and the file it leads to is kept; a
   folder is not deleted, and the command gives an error. A copy of the profile that is open stays open.
-- `file.newProfiles.applyDefaults {name}` (Use Profile Defaults, VectorCraft's own command) gives the active document
+- `file.newProfiles.applyDefaults {name}` (Use Profile Defaults, VectorWaraq's own command) gives the active document
   the default fill and stroke and the default font of another profile. The document's Default Graphic Style takes the
   fills, strokes, effects and transparency of the profile's, and its [Normal Character Style] takes the profile's
   attributes, with the profile's colors converted to the document's color mode and the swatches, patterns, symbols and
@@ -12126,7 +12126,7 @@ with the defaults.
   otherwise by its file name.
 
 The profile is read on every `file.new`, so a replayed journal or a recorded action uses the profile as it is when it
-runs, as `document.open` reads its file when it runs. A file larger than 64 MiB (VectorCraft's own limit) is not read.
+runs, as `document.open` reads its file when it runs. A file larger than 64 MiB (VectorWaraq's own limit) is not read.
 When the file is a link or a folder, cannot be read, is too large or is not a native document, or the request's read
 roots leave out the folder (whether or not the file exists), the document starts with the defaults and
 `file.new`'s result carries `profileError: {profile, reason}`; the desktop app shows the reason in the status bar, and
@@ -12144,7 +12144,7 @@ lists the names.
 `file.place` puts another file's art into the active document as one undo step without touching the clipboard:
 a raster image at 100% of its physical size (the resolution its file declares, else 72 ppi; linked to its `path`
 unless `link: false`; a Photoshop document as its merged image), an SVG as one group (fitted by its art's bounds; with `crop: "crop"` given, framed and clipped by its viewBox, #788), a PDF/.ai page as one clipped group, with the images, symbols, patterns
-and swatches it uses. A VectorCraft document read from `path` is a placed document: one locked object showing its
+and swatches it uses. A VectorWaraq document read from `path` is a placed document: one locked object showing its
 artboard `page` (or, with `crop: "bounding"`, its art's bounds), linked to the file and read again when it changes
 (see Linked images), and vectors in every output; with `link: false` (or from `dataBase64`) it is an editable copy
 of its art, as one clipped group. A PDF, `.ai` or `.ait` page read from `path` (with neither a non-empty `password` nor
@@ -12187,7 +12187,7 @@ even-odd fill rule stays as it is). The link shows as modified when a plate file
 or is gone, as it does when the DCS file changes, and the app's link watch acts on a changed plate file as on a
 changed DCS file. `links.relink {copy: true}` fails for a DCS file that reads plate files of its own, and copies
 nothing. Opening a document reads a DCS file and its plates again even with the `lowResProxyEps` preference, which
-keeps the saved preview of other linked EPS files. These rules are VectorCraft's own: the screen, composite print and exports show the image as its plates
+keeps the saved preview of other linked EPS files. These rules are VectorWaraq's own: the screen, composite print and exports show the image as its plates
 mixed into CMYK (each ink amount times the ink's CMYK values, plates combined as `1 − (1 − a)(1 − b)`); Separations
 Preview and `file.print` separations show each plate on its own ink, and a spot plate prints as the document's swatch
 of its ink (else its CMYK values) with `spotsToProcess` or that ink's own `convertToProcess`. Separations Preview shows a reduced image's plates as the
@@ -12206,7 +12206,7 @@ pixels still decode. Both keep the decoded pixels (except a CMYK JPEG's) in the 
 that draws the image does not decode the file again.
 Opaque CMYK PSD/PSB merged images retain their 8-bit or 16-bit ink samples, CMYK ICC profile, resolution, and
 clipping path when placed, linked, relinked, updated, or embedded. `file.place.info`, `image.info`, and `links.info`
-report CMYK for these images. VectorCraft's native CMYK limit is 67,108,864 pixels. Composites with transparency,
+report CMYK for these images. VectorWaraq's native CMYK limit is 67,108,864 pixels. Composites with transparency,
 images beyond that limit, and native samples beyond the allocation allowance use the RGB import path, subject to
 its allocation limit. Importing individual layers with `layers: true` retains its existing behavior.
 Editable art that `file.place` places (with `link: false` or from `dataBase64`) and that `links.embed` embeds brings
@@ -12234,7 +12234,7 @@ It stays with that file when other files are placed or discarded; `current` inde
 In the app, same-named files also keep their own queued size and password requirement. Choosing another PDF
 page after a cursor click places that page at its own size; a drag keeps the chosen box.
 The cursor keeps an encrypted PDF, `.ai`
-or `.ait` file that it cannot read without the password, at 612 × 792 pt (VectorCraft's own size) with
+or `.ait` file that it cannot read without the password, at 612 × 792 pt (VectorWaraq's own size) with
 `needsPassword: true` and no thumbnail; in the app a click or drag on it asks for the password, and headless it places
 nothing. `file.place`, `file.place.queue` and
 `file.place.info` refuse, of the keys each one takes, a `link`, `replace` or `template` that is not true or false and a `thumbnail` that is not a
@@ -12258,16 +12258,16 @@ its own size, a DXF drawing at its scale, or on the artboard there when fitted o
 size fits it into the dragged box (a drag to exactly the file's queued size gives the place tool the same box as a click and
 is placed as one). Off, each
 file is placed with the options last confirmed for its format. The default, and the options a file is placed with
-when the checkbox is off, are VectorCraft's own choices.
+when the checkbox is off, are VectorWaraq's own choices.
 
 A Shift-click with the loaded place cursor opens the current file's import options before it is placed, however the
 cursor was loaded (the Place dialog with Show Import Options on or off, or `file.place.queue`); OK places the file at
 the click, and the cursor goes on to the next file. The help page
 ([Place multiple files](https://web.archive.org/web/20210601162814/https://helpx.adobe.com/pdf/illustrator_reference.pdf))
 describes a Shift-click on the file shown in the cursor as the way to change its import options. The rest are
-VectorCraft's own rules: with Show Import Options on, the Shift-click opens one dialog, not two; the dialog opens even
+VectorWaraq's own rules: with Show Import Options on, the Shift-click opens one dialog, not two; the dialog opens even
 when the cursor was loaded with `text`, `dxf`, `page`, `crop`, `layers`, `hiddenLayers` or `importSlices`, and a file
-whose format has no import options dialog in VectorCraft (a PNG image, a one-page PDF, a PSD file that is linked or
+whose format has no import options dialog in VectorWaraq (a PNG image, a one-page PDF, a PSD file that is linked or
 has one layer and no slices) is placed as a click places it, with the options the cursor was loaded with; Cancel
 leaves the file unplaced, as for a click with Show Import Options on; a Shift-drag places at the dragged size, as a
 drag does. Over MCP the Shift-click is a `pointer_gesture` with `mods: {shift: true}`; the place tool's `file.place`
@@ -12445,7 +12445,7 @@ records no undo step → `{renamed: [index…]}`. With no params, a menu click o
 
 Switch Orientation: `artboard.switchOrientation {index? | indices?, scaleArt?, patterns?, lockedAndHidden?}` swaps the width and height of each
 artboard in one undo step, by default those the Artboard tool has selected, else its active one. Each top-left corner
-stays put, as with the Properties panel's Portrait and Landscape buttons. This rule for several artboards is VectorCraft's
+stays put, as with the Properties panel's Portrait and Landscape buttons. This rule for several artboards is VectorWaraq's
 own. A square artboard and a locked one stay as they are, and the call fails with `the artboard is locked` when every
 artboard it names is locked. When no artboard changes, the command records no undo step → `{switched: [index…]}`.
 `scaleArt` scales the art with each artboard and defaults to the Artboard tool's Scale Artwork with Artboard option.
@@ -12473,7 +12473,7 @@ them, stays where it is. With `to: "artboard"` and `spacing`, `artboard.distribu
 `spacing` points apart, outward from that artboard in their order, and `artboard.distributeSpacing` leaves a gap of
 `spacing` points between neighbors; two artboards are enough, a negative `spacing` overlaps them, and an `artboard`
 that is not one of the artboards distributed fails with `no such artboard`. Without `to: "artboard"`, `spacing` is not
-used. These rules for `to`, `artboard` and `spacing` are VectorCraft's own.
+used. These rules for `to`, `artboard` and `spacing` are VectorWaraq's own.
 
 When a call with `to: "artboard"` names no `artboard`, its journal entry records the active artboard it used as
 `activeArtboard`. A replay of the journal aligns to that artboard, and a recorded action leaves the value out and
@@ -12482,7 +12482,7 @@ aligns to the artboard that is active when it plays. An `artboard` the call name
 `moveArt` moves the art fully inside each artboard with it and defaults to the Artboard tool's Move Artwork with
 Artboard option. `patterns` and `lockedAndHidden` work as they do on `artboard.move`. An artboard's own guides move
 with it. A locked artboard stays where it is: it still counts in the bounds and keeps its place in the order, and a
-call fails with `the artboard is locked` when every artboard it names is locked. That rule is VectorCraft's own. Each
+call fails with `the artboard is locked` when every artboard it names is locked. That rule is VectorWaraq's own. Each
 command is one undo step, and records none when no artboard moves (fewer artboards than it needs included). A direction,
 `to`, `axis`, `artboard`, `spacing` or switch with a value outside the ones listed is an error, and nothing changes.
 A `spacing` that would move an artboard past the edge of the canvas fails with
@@ -12554,7 +12554,7 @@ no other control has the keyboard focus, runs it with `at` at the pointer over t
 A press with Space held pans or zooms as usual and places nothing. Esc, another tool or another document cancels it
 without an edit. The status bar reads "Click on the canvas to place the
 artboards (Esc cancels)" meanwhile. The top-left reference point, the outline, the fallback to the first artboard's
-corner and the rules for locked artboards and art on other artboards are VectorCraft's own. Object › Artboards ›
+corner and the rules for locked artboards and art on other artboards are VectorWaraq's own. Object › Artboards ›
 Rearrange All Artboards…, the Artboards panel's Rearrange All Artboards… and the Properties panel's Rearrange All still
 lay out every artboard at once.
 
@@ -12618,7 +12618,7 @@ guides (`guide.add {artboard}`) in the label's color instead of the guide color 
 canvas guides, guides of an artboard without a label and guides whose artboard is gone keep the preference's color, and
 selected guides are still drawn in the selection color. The value is a layer color's name, spelled exactly as Layer
 Options lists it (`"Light Blue"`, `"Red"`, …), or `#rrggbb`; null clears it, and new artboards and older files have none.
-The label is VectorCraft's own (no public documentation describes one): it is screen-only, so exports and print leave
+The label is VectorWaraq's own (no public documentation describes one): it is screen-only, so exports and print leave
 it out, the paper and the artboard's background color stay as they are, and a locked artboard's label can change.
 Anything else (a preset's index, another letter case, `#rrggbbaa`) is refused with "`guideLabel` is null, a layer
 color's name or #rrggbb", and a list with a bad value anywhere changes nothing. Duplicates and copies keep it, the
@@ -12630,7 +12630,7 @@ Artboard Options' Global checkboxes are application preferences, not artboard pr
 (Fade Region Outside Artboard) and `artboardUpdateWhileDragging` (Update While Dragging), both on by default
 (`prefs.set {values: {fadeRegionOutsideArtboard: false}}`; also Edit › Preferences › General › Artboard Options). With
 the first on, the canvas draws everything outside the artboards darker while the Artboard tool is active, the pasteboard
-and the art on it: each color channel at 60% of its value, VectorCraft's own amount. With the second off, that area
+and the art on it: each color channel at 60% of its value, VectorWaraq's own amount. With the second off, that area
 draws as usual while the Artboard tool moves or resizes an artboard and darker again when the drag ends. When crossing
 artboards would leave more than 4,096 separate rectangles in view, only the area outside the box around all the
 artboards draws darker. Presentation Mode, exports and print do not change. The user guide describes both checkboxes under Artboard options
@@ -12708,10 +12708,10 @@ are left out. `fields` takes `file.info`'s editable keys in place of the documen
 metadata templates folder as `<name>.xmp` (the folder is made when it is missing; a name with characters file systems reject, a dot at either end, or a
 device name such as `CON` is refused, and a template of the same name is replaced), `path` writes that file, and with
 neither the reply's `data` is the packet; `name` and `path` together are refused. In the app the folder is
-`Metadata Templates` in VectorCraft's settings folder; the web build has none.
+`Metadata Templates` in VectorWaraq's settings folder; the web build has none.
 `file.info.applyTemplate {path?|name?|data?, mode, apply?, base?}` reads one template (a file, a template in the
 folder, or the packet as text; at most 8 MB, more than any saved template holds) and merges it in one undo step, recording nothing when no field changes.
-`mode` is VectorCraft's own name for the three ways: `replace` clears the fields a template can hold (not the title)
+`mode` is VectorWaraq's own name for the three ways: `replace` clears the fields a template can hold (not the title)
 and takes the template's, `keep` keeps the fields and takes each one the template gives, and `append` keeps the fields,
 adds the template's keywords and takes its other fields only where the field is empty. A value `file.info` would
 refuse is left out. With `apply: false` nothing changes and the reply is the merged File Info, merged into `base` (the
@@ -12808,7 +12808,7 @@ texture they draw Canvas.
 ## Linked images
 
 A placed image linked to its file (`file.place {path}`, Link on) records the file's absolute path, its size,
-modification time and hash, and keeps a low-resolution preview (at most 256 px a side): a `.vectorcraft` save writes
+modification time and hash, and keeps a low-resolution preview (at most 256 px a side): a `.vectorwaraq` save writes
 the preview instead of the pixels, plus the path relative to the saved file. Links inside symbols, graph designs,
 patterns and opacity masks are saved with their relative paths too. `document.open` reads
 the linked files again, looking for each at its path, then at its relative path and by name in the document's folder
@@ -12877,11 +12877,11 @@ that includes a placed document fails and relinks nothing; placed documents are 
 files are. Find in Folder… in the Linked File Not Found dialog and in the Links panel menu (`ui.findLinksInFolder`) runs
 both. The web build has no folder search.
 
-Placed documents (a `.vectorcraft` file, a PDF or `.ai` page, or an EPS or PostScript file, placed linked)
+Placed documents (a `.vectorwaraq` file, a PDF or `.ai` page, or an EPS or PostScript file, placed linked)
 work the same way: the document keeps the file's bytes and a preview (JPEG or PNG, 1 px per point, at most 1024 px
 a side), and a save writes the preview (Include Linked Files: the file); output reads the file again, or uses the
 preview with a warning when it is gone or changed.
-`links.list` and `links.info` give them `document: true`, the file's `format` (`VectorCraft`, `PDF`,
+`links.list` and `links.info` give them `document: true`, the file's `format` (`VectorWaraq`, `PDF`,
 `PDF-compatible .ai`, `EPS`, `PostScript`) and the artboard's or page's `pageWidth` and `pageHeight` (pt). A relinked
 PDF shows the same page and box of the new file. File › Package copies a placed PDF, `.ai` or EPS file as it is. For a `.ai` file read from
 its editing data, or an EPS file read from the native document it carries, Package also copies the files its art
@@ -12957,7 +12957,7 @@ other in a loop.
 
 ## PDF presets
 
-`pdf.preset.list` lists the built-in presets (`VectorCraft Default`, which preserves editing, then High Quality Print,
+`pdf.preset.list` lists the built-in presets (`VectorWaraq Default`, which preserves editing, then High Quality Print,
 Press Quality, Smallest File Size and the PDF/X presets, `builtIn: true`; `supported` says the writer produces the
 preset's standard) and the saved ones, each with its `description` and `settings`. `pdf.preset.save {name?,
 newName?, description?, preset?, …document.exportPdf options}` creates or changes a saved preset (a change starts from
@@ -12966,7 +12966,7 @@ the preset's own settings; `newName` renames it; built-in presets are read-only;
 (without `path` it returns `data`), and `pdf.preset.import {path? | data? | dataBase64?, replace?}` adds a file's
 presets (names in use get a number unless `replace`). Saved presets work as `preset`
 in `document.exportPdf`, `document.pdfSettings`, `document.export`/`serialize` with format `pdf` and `.ai` saves.
-They are kept across restarts, in the desktop app and in `vectorcraft-cli` alike (see
+They are kept across restarts, in the desktop app and in `vectorwaraq-cli` alike (see
 [What a headless session remembers](#what-a-headless-session-remembers)).
 
 ```json
@@ -13006,7 +13006,7 @@ Cut publish the formats to the system clipboard, and a Paste outside text editin
 copied (SVG, then PDF, then text, then a bitmap; SVG markup in text counts as SVG). A background thread makes the
 formats and they are published when they are ready. While that thread has a save, an export, a print or a recovery
 copy to finish, Copy and Cut make and publish them at once. When another Copy or Cut, or a copy of text in
-VectorCraft, comes first, they are dropped. Pasting what VectorCraft copied keeps the lossless internal clipboard,
+VectorWaraq, comes first, they are dropped. Pasting what VectorWaraq copied keeps the lossless internal clipboard,
 also before its formats are published. When the formats could not be written (another app held the clipboard open
 or refused the write), every Paste takes the internal clipboard until another app copies something, and a paste
 into a text field or type takes the copy's text, or nothing when the formats have no text. The app notices that
@@ -13055,7 +13055,7 @@ alone; an open path's fill outline is closed, as the fill is), strokes lines wit
 to PNG or JPEG files (`rasterFormat`) written next to the drawing (`linked` in the result). `includeImages: false`
 leaves placed images out, with no image entity, no linked file and no decoding of their pixels, and `includeHatches:
 false` writes each filled area as its outlines alone, without its solid hatch (both default to `true`; these two
-options are VectorCraft's own). Either one, when it leaves something out, adds one note to `warnings`. Coordinates are y up
+options are VectorWaraq's own). Either one, when it leaves something out, adds one note to `warnings`. Coordinates are y up
 from the bottom-left corner of the first artboard (or `artboard`), in drawing units: `scale` units per `unit` (default
 1 mm = 1 unit, which sets `$INSUNITS`); `scaleLineweights` scales the lineweights with them. `colors` is `8`, `16` or
 `256` indexed colours, or `true` (default; true colour with the nearest index, DXF 2004 and later). `preserve:
@@ -13080,8 +13080,8 @@ no linked file, and `warnings` carries "an image couldn't be decoded and is miss
 images.
 
 `document.export` with `format: "dwg"` (or a `.dwg` path, or `document.exportDxf` with `format: "dwg"`) writes the
-drawing the DXF export writes, with the same options, as a DWG file: craft-dwg converts it, in the `--dwg-worker`
-copy of the program in the desktop app and `vectorcraft-cli` (see DXF import). `version` is `2000`, `2004`, `2007`,
+drawing the DXF export writes, with the same options, as a DWG file: waraq-dwg converts it, in the `--dwg-worker`
+copy of the program in the desktop app and `vectorwaraq-cli` (see DXF import). `version` is `2000`, `2004`, `2007`,
 `2010`, `2013` or `2018` (default); `R12`, `R13` and `R14` are refused with an error that names these. Placed images
 are written next to the file as for DXF. Records the DWG writer can't write in the chosen version are left out, and
 `warnings` carries "DWG: n records of this drawing can't be written in this DWG version and were left out" with their
@@ -13138,7 +13138,7 @@ unit to the host's, as a symbol named after the reference; its layers, linetypes
 renamed: art on it takes the layer of the insert that places the reference. References nest up to
 8 deep, and the blocks of each referenced drawing nest up to 8 deep within it, as the imported drawing's do; a reference back to a drawing that holds it (by any path to that file), and an overlay inside a referenced
 drawing, are not followed. One import reads at most 64 referenced drawings and 256 MB, and looks for at most 256 references at their stored paths, found or not
-(VectorCraft's own limits; a path `xrefPaths` gives is read past the 256 lookups, within the others). A reference that isn't found, is too large or can't be read is left out with a warning naming
+(VectorWaraq's own limits; a path `xrefPaths` gives is read past the 256 lookups, within the others). A reference that isn't found, is too large or can't be read is left out with a warning naming
 it, and the DXF Import Options dialog lists it with Locate…. A drawing placed by the user shows its warnings in the status bar ("Placed with 2 notes: …", each warning in the
 message's hover), and a drawing with no art left to place names the warnings in its error. `dxf.xrefPaths: {name: path}` reads a reference (by its name, `Plan|Doors` for one nested in `Plan`) from another
 file, a relative path from the working folder. `document.dxfInfo` lists `xrefs: [{name, path, found, checked}]`, `found`
@@ -13160,15 +13160,15 @@ Locate… picker is open, and takes the drawing it gave. The dialog reads locate
 opened in, so a request confined to fewer files than that scope gets an error when it sets the dialog's `xrefPaths`.
 Where files are read off the UI thread, the preview reads the references on a background job and Cancel closes the
 dialog at once. A change to the layout or a located file starts its preview at once; a preview of earlier choices still
-running is left to end, and while one is, a further change waits for it. Elsewhere (the web, `VECTORCRAFT_SYNC_OPEN`)
+running is left to end, and while one is, a further change waits for it. Elsewhere (the web, `VECTORWARAQ_SYNC_OPEN`)
 the preview reads the references on the UI thread, and Cancel and Escape wait
 for that read.
 
 DWG drawings (by content or the `.dwg` extension) open, place and answer `document.dxfInfo` the same way, with the
-same `dxf` options, in builds with a DWG decoder (not web builds or FreeBSD on 64-bit ARM): craft-dwg converts the drawing to DXF (acadrust 0.6.6, MPL-2.0) and the DXF reader reads that.
+same `dxf` options, in builds with a DWG decoder (not web builds or FreeBSD on 64-bit ARM): waraq-dwg converts the drawing to DXF (acadrust 0.6.6, MPL-2.0) and the DXF reader reads that.
 Drawing standards files (`.dws`) are read as DWG drawings, and drawing templates (`.dwt`, format `dwt`) too, except
 that a template opens as a new untitled document.
-In the desktop app and `vectorcraft-cli` the conversion runs in a copy of the program started with `--dwg-worker`, so
+In the desktop app and `vectorwaraq-cli` the conversion runs in a copy of the program started with `--dwg-worker`, so
 a damaged file stops that copy, not the app; it gives up after 30 minutes. Files over 512 MiB, or whose DXF would
 pass 1 GiB, are refused. What the conversion skips (objects of types it can't read) is listed in `warnings`. A drawing
 whose version code the converter does not read (R1.0 to R9: `MC0.`, `AC1.`, `AC2.` and `AC1001` to `AC1004`, and any
@@ -13212,7 +13212,7 @@ With automation read roots, a file outside them has no `path` or `found` in `lin
 An image placed from a DCS file has the `format` `DCS`. `links.list {dcsTransparency: true}` (the panel menu's Show
 DCS Transparency Interactions, off by default) adds `dcsTransparency: true` to the rows of such images that
 [are transparent or overlap transparent objects](https://helpx.adobe.com/illustrator/desktop/add-and-import-files/import-other-file-types/eps-and-dcs-file-import-in-illustrator.html),
-and the panel shows a warning mark on them. VectorCraft's rule for it: the image, or a group or layer holding it, has
+and the panel shows a warning mark on them. VectorWaraq's rule for it: the image, or a group or layer holding it, has
 an opacity below 100%, a blend mode other than Normal, an opacity mask or an effect, or its bounds overlap the
 bounds of another visible object that has one of those or a gradient with a transparent stop (in a fill, a stroke or
 a character's fill or stroke); a DCS image with transparency of its own counts as such an object. Bounds are cut to the
@@ -13228,7 +13228,7 @@ with its clip group. A clipping mask released, edited or made in the document st
 image is written in.
 `ids` of one image works as `id` does. `links.unembed {ids?, folder}` writes each embedded image of `ids` (or of
 `id`; default: the selected embedded images) to a new
-file in `folder`, in the format it is stored in (as PNG when that format is not one of VectorCraft's raster file formats), and links each image to its file, keeping its bounds, in one undo
+file in `folder`, in the format it is stored in (as PNG when that format is not one of VectorWaraq's raster file formats), and links each image to its file, keeping its bounds, in one undo
 step; undo does not remove the files. A file is named after its image, with each character a file name can't hold
 (`/ \ : * ? " < > |` and control characters) as `_` and `Image` when nothing is left; when the name is taken it is
 `Name 2.png` … `Name 99.png`, and a file already in the folder is never replaced. Linked images among `ids` are left
@@ -13247,7 +13247,7 @@ The UI commands `links.editOriginal` and
 `links.reveal` open the linked file in its app or show it in its folder (desktop). Edit Original runs only from the app's window,
 except for a placed document, which opens in a tab. With the preference `editOriginalSystemDefaults` (Preferences ›
 File Handling › Use System Defaults for Edit Original, on by default) off, Edit Original opens a raster image in the app
-that made it, PhotoCraft, where it is installed, and anything else in the system's default app (#5236).
+that made it, PhotoWaraq, where it is installed, and anything else in the system's default app (#5236).
 The UI command `links.copyInfo {ids?}` (the panel menu's Copy Info) copies the file names of images and placed
 documents `ids` to the clipboard, one per line in the order given, and returns `{text, names}`. Without `ids` (or with
 `ids: null`, as for the other `ids` commands) it copies the selected ones, and the rows outside the layer tree picked in
@@ -13255,7 +13255,7 @@ the panel, in the order `links.list` gives them; the panel menu passes the selec
 them. An embedded image gives the name its row shows. An id that is not an image or a placed document, a
 malformed `ids`, or nothing to copy is an error, and the clipboard is left as it was.
 
-Draft #5804 adds a local, native-picker-only raster editor override when Use System Defaults is off. Its saved choice and Preferences draft are outside engine preferences and `Dialog::fields`: `prefs.set` (including bulk values), `ui.dialog.set` and `ui.set` cannot assign it. The chooser refuses control requests and synthetic input. If the chosen application is missing, Edit Original tries PhotoCraft and then the system default; validation or launch errors are reported. The existing refusal of automated external Edit Original remains. No executable arguments or shell command are accepted.
+Draft #5804 adds a local, native-picker-only raster editor override when Use System Defaults is off. Its saved choice and Preferences draft are outside engine preferences and `Dialog::fields`: `prefs.set` (including bulk values), `ui.dialog.set` and `ui.set` cannot assign it. The chooser refuses control requests and synthetic input. If the chosen application is missing, Edit Original tries PhotoWaraq and then the system default; validation or launch errors are reported. The existing refusal of automated external Edit Original remains. No executable arguments or shell command are accepted.
 
 ```json
 {"name":"run_command","arguments":{"command":"links.list","params":{"show":"missing"}}}
@@ -13267,10 +13267,10 @@ Draft #5804 adds a local, native-picker-only raster editor override when Use Sys
 ## Package and Document Info
 
 `file.package {folder?, name?, copyLinks?, linksFolder?, relink?, copyFonts?, report?}` copies a saved document (an
-unsaved one is an error) into `folder/name` (default name `<document> Folder`): `<document>.vectorcraft`, its linked
+unsaved one is an error) into `folder/name` (default name `<document> Folder`): `<document>.vectorwaraq`, its linked
 files in `Links/` (relinked: the packaged document points at the copies; the open one doesn't change), the fonts its
 type uses in `Fonts/` (fonts whose licence doesn't allow embedding are listed in `skippedFonts` instead) and
-`<document> Report.txt`. A placed `.vectorcraft` document is packaged with its own linked files and fonts, relinked to
+`<document> Report.txt`. A placed `.vectorwaraq` document is packaged with its own linked files and fonts, relinked to
 the copies (each file copied once); one that can't be read is copied as it is, and a cycle of placed documents or one
 past the nesting limit stops there, each with a line in `warnings` and the report. A `folder/name` where a packaged file
 would replace the document or one of its linked files (the document's own folder, say) is an error, and nothing is
@@ -13439,7 +13439,7 @@ Batch exports (#1935):
   suffix ends the name; `date` sets the day the pattern uses). Different files it names alike get `-2`, `-3`….
 - **Folders:** `folders: "none" | "rows" | "format" | "item" | "itemFormat"` (all in one, a folder per row, per
   extension, per item, or item then extension).
-- **Formats:** rows may also be `eps`, `ai` and `vectorcraft` (a document of the item alone). A PDF row with
+- **Formats:** rows may also be `eps`, `ai` and `vectorwaraq` (a document of the item alone). A PDF row with
   `marks` (`{trim, registration, colorBars, pageInfo}`) and a suffix such as `-print` sits next to a plain PDF row.
 - **Presets:** `document.exportPresets.list` (built-in: Logo Package, Print-Ready PDF), `.save {name, settings}`
   (kept with the preferences; a saved name is replaced) and `.delete {name}`; `exportPreset: "<name>"` uses one under
@@ -13538,7 +13538,7 @@ documents every field:
   then down).
 - `scale.linked` keeps the custom scale's width and height equal, as the link by Custom's width and height does on
   [the help page](https://helpx.adobe.com/illustrator/desktop/save-and-export/export-files-to-different-formats/print-documents-in-illustrator.html),
-  where turning it off scales the two apart. The rest is VectorCraft's own rule. New settings have it on, and a saved
+  where turning it off scales the two apart. The rest is VectorWaraq's own rule. New settings have it on, and a saved
   `scale` without `linked` reads it as false, so settings and presets saved before it print as they did. While it is
   on, a request that gives one percentage sets the other, turning it on sets the height to the width, and a width and
   height that differ are an error. A request that gives a different width and height without `linked` turns it off;
@@ -13561,14 +13561,14 @@ documents every field:
   Print dialog's Document Ink Options list shows an icon before each spot ink's name, and a click on it switches that
   ink between spot and process output, as
   [the help page](https://helpx.adobe.com/illustrator/using/printing-color-separations.html) describes for single
-  spot colors. The rest is VectorCraft's own rule. `spotsToProcess` converts every spot ink whatever each one's
+  spot colors. The rest is VectorWaraq's own rule. `spotsToProcess` converts every spot ink whatever each one's
   own setting says, and the dialog then dims the icons; turning it off again applies each ink's own setting. A
   converted ink's `print`, `frequency` and `angle` are kept for when it prints as a spot ink again, and its Print
   checkbox and fields are dimmed: `print: false` does not leave its color out of the process plates. Process inks and
   Registration have no icon, and `convertToProcess` on a process ink is ignored with a setting note.
 - `output.overprintBlack` (default false) makes black ink overprint in separations, as the Output step of
   [Print color separations](https://helpx.adobe.com/illustrator/using/printing-color-separations.html) describes:
-  black art leaves the inks under it on the other plates. Which paints count as black is VectorCraft's own rule: a
+  black art leaves the inks under it on the other plates. Which paints count as black is VectorWaraq's own rule: a
   fill, stroke or character paint of solid 100% process K or 100% gray, or a gradient whose every stop is (every
   color point of a freeform gradient), each to within half a percent (99.5% K counts, and so does 0.4% cyan beside
   it). Rich black, RGB and Lab black, tints below 99.5% and colors linked to a spot swatch or to Registration are not
@@ -13631,7 +13631,7 @@ Modified documents get recovery copies (`file.recovery.save`; the app runs it ev
 `autosaveRecovery` is on, skipping documents of more than 20,000 objects while `recoveryOffForComplex` is on). A copy
 goes when its document is saved, reverted or closed, so copies still there after the app quits were left by a crash.
 The copies live in the `recoveryFolder` preference's folder (default: `Data Recovery` beside the app's preferences;
-none when the app runs with `VECTORCRAFT_NO_PREFS`) or, on the web, in browser storage. `prefs.set` returns an error
+none when the app runs with `VECTORWARAQ_NO_PREFS`) or, on the web, in browser storage. `prefs.set` returns an error
 and changes nothing when a new `recoveryFolder` is missing, is not a folder, can't be listed, or is a folder that a
 folder can't be created in. It does not check an empty value or the folder the preference already holds, and the web
 build does not check folders. The folder in the example below must exist before the call.
@@ -13646,7 +13646,7 @@ again. Several apps running at once (agents' instances included) never see each 
 and an area being restored or discarded is held, so two apps launched together never both take it.
 
 `file.recovery.list` → `{copies: [{file, title, path, format, saved, open, running}], location}` (`open`: the copy of a
-document open here; `running`: kept by another VectorCraft that is running). `file.recovery.restore {file?}` opens
+document open here; `running`: kept by another VectorWaraq that is running). `file.recovery.restore {file?}` opens
 copies left behind (default: all) as `"<name> [Recovered]"`: modified, and Save asks where to save them (suggesting
 their original file); the copy moves into this app's area. `file.recovery.discard {file?}` deletes them. Without a
 folder or browser storage the commands are disabled and say how to set one.
@@ -13659,7 +13659,7 @@ folder or browser storage the commands are disabled and say how to set one.
 
 ## Native save options
 
-`document.save` / `file.saveAs` / `file.saveCopy` to a native (`.vectorcraft`, `.vctemplate`) or `.ai` file take, flat
+`document.save` / `file.saveAs` / `file.saveCopy` to a native (`.vectorwaraq`, `.vctemplate`) or `.ai` file take, flat
 or in `options` (`file.formatOptions {format}` lists them with their values):
 
 - `separateArtboards: true` also writes each artboard of `range` (`"1-3, 5"`, default `"all"`) to
@@ -13686,11 +13686,11 @@ or in `options` (`file.formatOptions {format}` lists them with their values):
   active artboard of the `.ai` file it was opened from), else the first. A `.ai` file read from its editing copy
   opens on that artboard, and so does a `.ai` file restored from the native document it carries.
 
-File → Save As asks for these in the save options dialog (VectorCraft Options) after the save panel, and Save a Copy
+File → Save As asks for these in the save options dialog (VectorWaraq Options) after the save panel, and Save a Copy
 does too for a `.ai` file; Save, Save a Copy to a native file and Save as Template reuse the options as last saved (or Use Compression).
 
 ```json
-{"name":"run_command","arguments":{"command":"file.saveAs","params":{"path":"/tmp/set.vectorcraft","separateArtboards":true,"range":"2-3","includeLinked":true}}}
+{"name":"run_command","arguments":{"command":"file.saveAs","params":{"path":"/tmp/set.vectorwaraq","separateArtboards":true,"range":"2-3","includeLinked":true}}}
 {"name":"run_command","arguments":{"command":"file.saveAs","params":{"path":"/tmp/set.ai","pdfCompatible":false}}}
 ```
 
@@ -13719,7 +13719,7 @@ split as a single line is. A character cell runs from the font's OS/2
 bottom of its cells at the reference point. Text drawn in the opaque background mode, which a file is in until it
 sets the mode to transparent, gets one filled rectangle of the background color behind the character cells of each
 line, as far as its advances reach (NULs' included), placed before the type. An EMF that
-draws with EMF+ records is read from them. Hatched and pattern brushes fill with their average color. Records VectorCraft doesn't read are skipped with one warning.
+draws with EMF+ records is read from them. Hatched and pattern brushes fill with their average color. Records VectorWaraq doesn't read are skipped with one warning.
 A file, or a metafile image inside it, cut short by one of the reader's limits adds one warning without a count.
 Each of these adds one warning, with a count: images and pattern brushes whose bitmap can't be read, which are left
 out; clips that can't be applied as the file sets them; and raster operations other than a plain copy, drawn as a
@@ -13737,7 +13737,7 @@ The type size comes from the font's height. A negative height is the em. A posit
 the em is the cell times the face's units per em divided by its OS/2 `usWinAscent` plus `usWinDescent`, with a
 variable font's `MVAR` changes at the face's instance (its ascent plus descent when it has no OS/2 table). When the face gives an average width (OS/2 `xAvgCharWidth`), a font's average
 character width, negative or positive, becomes Horizontal Scale: the face's average width at the type size is
-stretched or narrowed to the font's width. VectorCraft's own rules are that a negative width is read as its absolute
+stretched or narrowed to the font's width. VectorWaraq's own rules are that a negative width is read as its absolute
 value and that the width is ignored when the height is 0. For a font the system doesn't have, both values are measured
 in the face that replaces it. Characters that face has no glyph for are drawn from other faces at the same size and
 Horizontal Scale.
@@ -13751,7 +13751,7 @@ Horizontal Scale.
 ## PICT import
 
 `document.open` and `file.place` read QuickDraw pictures, versions 1 and 2 (`.pct`, `.pic`, and `.pict`, which is
-VectorCraft's own name for them), into one artboard, the picture's frame in points, and one layer. A file holds 512 bytes
+VectorWaraq's own name for them), into one artboard, the picture's frame in points, and one layer. A file holds 512 bytes
 of application data before the picture; a picture without them reads too. A version 2 picture also opens by its content
 under any name except one ending in `.txt`, which goes to the text importer. When the application data starts with
 another format's signature, such as a PDF header, that format's reader reads the file instead of the picture reader, and
@@ -13772,7 +13772,7 @@ another format's signature, such as a PDF header, that format's reader reads the
 `file.place` places the picture as one group clipped to its frame. What isn't read comes back in `warnings`, once each:
 inverted shapes, transfer modes other than a copy (drawn as a copy), QuickTime images in formats other than JPEG, and
 regions or images past the reader's limits. A picture cut short keeps what came before it with a warning, and one that
-draws nothing VectorCraft reads opens empty with a warning. A file that holds no picture is refused with
+draws nothing VectorWaraq reads opens empty with a warning. A file that holds no picture is refused with
 "not a PICT file".
 
 ```json
@@ -13855,7 +13855,7 @@ and width (`PW`, `WU`; 0.35 mm by default), with the line type (`LT`, `UL`) as a
 paths, and edged ones (`EA`, `ER`, `EW`, `EP`) become stroked paths. Encoded polylines (`PE`) are read, and printer
 escape sequences and PJL lines around the instructions are skipped.
 
-Two rules are VectorCraft's own: before the first `SP` the pen is pen 1, and the hard-clip limits are 11 × 8.5 in
+Two rules are VectorWaraq's own: before the first `SP` the pen is pen 1, and the hard-clip limits are 11 × 8.5 in
 from the origin, so P2 lies there when the file sets no scaling points.
 `SP0` draws nothing. Labels, the symbols of symbol mode (`SM`) and raster images are not drawn, the input window
 (`IW`) does not clip the art, the art of later pages is drawn over the first page, and hatched and patterned fills are
@@ -13901,13 +13901,13 @@ crossing it or leaving it through a corner is not, and copies of one outline are
 `sortPaths` the paths otherwise keep paint order; with it, the next path is the nearest of those free to draw.
 Curves become straight moves no further than `curveTolerance` points from the curve (default 0.1, from 0.01 to 10).
 These defaults, the 255-pen limit and the rules for pen numbers, colors and the order of paths above are
-VectorCraft's own.
+VectorWaraq's own.
 
 `hpglVersion: "hpgl"` (the default) writes `IN;`, then for each pen `PU;SP<n>;` and each path `PUx,y;PDx,y,…;`, and
 ends with `PU;SP0;`. `"hpgl2"` also writes the palette (`NP` and a `PC` color for each pen) and draws each pen's
 paths as one encoded polyline (`PE`, base 64), which takes fewer bytes than the same moves as text. An `"hpgl"` plot
 with a coordinate outside −32,768 to 32,767 units (about 82 cm from the origin, the range of 16-bit numbers) is written
-as it is, with a warning that older devices may not read it; this check is VectorCraft's own. `warnings` names
+as it is, with a warning that older devices may not read it; this check is VectorWaraq's own. `warnings` names
 type drawn as outlines, inline graphics in type (left out), placed images, opacity masks, raster effects, stroke
 looks that are not drawn, art past the plotter's range, HP-GL coordinates past 16-bit numbers, colors past 255 pens,
 and the limits on points, clipping work, symbols, live art, nesting depth and sorting. Sorting and finding which paths lie inside which share one
@@ -13971,8 +13971,8 @@ checked. Every value is checked: one of the wrong type or out of range is an err
 (the default first), `mediaWidth` and `mediaLength` where they are published, the program's step for each language
 (`steps`, mm), the `speed` and `force` ranges a program may set in the machine's own steps (absent: they are set on
 the machine's panel), its `holders` count, its `tools` for a job in tool holder 1 (the default first), its USB ids where published,
-`notes`, and `verified`, which is false for every machine: the list follows storytold/stencilcraft's machine table
-([`crates/machine/machines.toml`](https://github.com/storytold/stencilcraft/blob/main/crates/machine/machines.toml)),
+`notes`, and `verified`, which is false for every machine: the list follows waraq-apps/stencilwaraq's machine table
+([`crates/machine/machines.toml`](https://github.com/waraq-apps/stencilwaraq/blob/main/crates/machine/machines.toml)),
 and none of its rows has been checked on the machine itself. The reply also lists the `tools` and `languages` with
 what each language sets. With `machine`, the job uses the machine's first language and tool unless `language` and
 `tool` name others it has, its media size stands in for a `mediaWidth` or `mediaLength` left out, and a media size
@@ -14010,14 +14010,14 @@ followed by ETX, then a move below the cut, as the
 describes; the cutter's panel must be set to 0.1 mm steps; `toolSpeed` adds `!` with the speed), or the GP-GL
 dialect of Silhouette cutters in three generations, `"silhouetteLegacy"`, `"silhouetteCameo3"` and
 `"silhouetteCameo4"` (a setup that sets the speed, force and blade offset given and a cutting region of the media's
-size, or of the cut's reach when the job has no media size, then the moves in 0.05 mm steps, as craft-plotter writes
+size, or of the cut's reach when the job has no media size, then the moves in 0.05 mm steps, as waraq-plotter writes
 it). An HP-GL job with a coordinate outside -32,768 to 32,767
 units (about 819 mm from the origin) is written as it is, with a warning that older devices may not read it. A job
 with a coordinate that, rounded to the language's units, falls outside the media's width or length is refused. A
 `path` naming the file the document was opened from, when opening it left things out, is refused unless
 `acknowledgeLoss` is true. Without
 `path` the bytes come back as `dataBase64`. The reply also gives `language`, `bytes`, `pathCount`, `cutLength`, `seconds` and `warnings`. The defaults,
-ranges, layout and order rules above are VectorCraft's own.
+ranges, layout and order rules above are VectorWaraq's own.
 
 ```json
 {"name":"run_command","arguments":{"command":"cut.preview","params":{"position":[10,10],"copies":4,"columns":2,"mediaWidth":300}}}
@@ -14274,7 +14274,7 @@ and an MTL `map_Kd`; OBJ and USDA write the PNG beside them as `<name>-texture-1
 (whitespace, `#` and `@` become `_`). USD reads a face's opacity from the texture's alpha (`outputs:a`), and an OBJ
 whose face is not opaque also gets `<name>-texture-1-opacity.png`, the alpha as gray levels, for the MTL's `map_d`.
 Faces with the same color, graphics and bounds share one texture. `textureSize` (128 to
-4096, default 1024, VectorCraft's own values) is the number of pixels along the longer side of each texture; one export
+4096, default 1024, VectorWaraq's own values) is the number of pixels along the longer side of each texture; one export
 draws at most 67,108,864 texture pixels in all, and past that it is refused. Graphics on Revolve's side are a texture
 of the side unrolled as the canvas lays it out (around the axis, the angle times the distance from the axis; along the
 profile, its length), on a mesh of the side's triangles; its end caps and cut sides stay plain, and a full turn's
@@ -14285,7 +14285,7 @@ With `zip`, the files go into one ZIP named after the document with `-3D` added 
 `3D Assets.zip` when the document's title gives no file name.
 An object whose face has a hole that crosses the face's outline or another hole is refused, by `assets.add3D` and
 `assets.export3D` alike, rather than exported with the hole filled. So is an object whose meshes would hold more than
-2,000,000 triangles together, VectorCraft's own limit.
+2,000,000 triangles together, VectorWaraq's own limit.
 `assets.export` leaves 3D assets out and refuses one named in its `assets`. On the 3D export page
 (<https://helpx.adobe.com/illustrator/desktop/special-effects-styles/create-3d-graphics/export-3d-vector-artwork.html>)
 the 3D asset's Format is picked in Asset Export, with USDA first; the file layouts follow the glTF 2.0 specification
@@ -14339,7 +14339,7 @@ drawn. Files are at most 30000 pixels a side.
 layers that a reader can edit: each holds the text, its fonts (by PostScript name), sizes, leading, tracking, scaling,
 baseline shift, caps, underline, strikethrough, fill color, Fractional Widths, paragraph alignment, orientation and
 anti-aliasing method (None with `antiAlias: none`), at the export's resolution, and keeps its pixels for readers that
-show them. The font is the installed version the character style names, if any. VectorCraft writes only point type in
+show them. The font is the installed version the character style names, if any. VectorWaraq writes only point type in
 solid colors with whole-number tracking whose characters are all in their own font (none drawn with a fallback font),
 that sets no other character attribute (no stroke, kerning, rotation, OpenType feature, small caps, position, East
 Asian setting or language other than the default English: USA), whose paragraphs set nothing but their alignment
@@ -14360,7 +14360,7 @@ has the option as Preserve Text Editability
 With or without layers, the file keeps the document's slices in image resource 1050, in version 6 of the slices
 resource format of the [Photoshop File Formats Specification](https://www.adobe.com/devnet-apps/photoshop/fileformatashtml/).
 `importSlices` reads that form, so the slices of an opened PSD file come back when the export is opened. The rest are
-VectorCraft's own rules:
+VectorWaraq's own rules:
 
 - The user and object slices that reach into the exported artboard are written, each clipped to it, in its pixels,
   at least one pixel each way. Auto slices aren't written; the document that opens the file lays them out again.
@@ -14379,7 +14379,7 @@ again when it changes); Multichannel files are refused.
 brings the hidden layers in, hidden. The
 [PSD import options](https://helpx.adobe.com/illustrator/desktop/add-and-import-files/import-from-other-apps/photoshop-import-options.html)
 offer the conversion and the hidden layers only for a file that is opened or embedded, and a linked file shows its
-flat image. The rest are VectorCraft's own rules:
+flat image. The rest are VectorWaraq's own rules:
 
 - The layers are read as `document.open` reads them (below) and placed as one group named after the file. A layer
   becomes an image and a layer group becomes a group, each with the layer's name, visibility, opacity, blend mode
@@ -14404,7 +14404,7 @@ The [PSD import options](https://helpx.adobe.com/illustrator/desktop/add-and-imp
 keep the slices a file holds, and offer it only for a file that is opened or embedded. The slices are read from
 image resource 1050 as the
 [Photoshop File Formats Specification](https://www.adobe.com/devnet-apps/photoshop/fileformatashtml/) describes it,
-in version 6 and in the descriptor of versions 7 and 8. The rest are VectorCraft's own rules:
+in version 6 and in the descriptor of versions 7 and 8. The rest are VectorWaraq's own rules:
 
 - `document.open` takes `importSlices`, default true, with the layers as objects and with `layers: false` alike.
   The slices lie over the canvas, each clipped to it.
@@ -14459,7 +14459,7 @@ adjustment layers, layers with a knockout option, and layers that hold transpare
 the layers below them. `document.open` applies only Invert, Threshold and Posterize adjustments, applies only
 shallow knockouts inside groups, and otherwise merges a layer by its blend mode alone, as the rules below say.
 
-The rest are VectorCraft's own rules:
+The rest are VectorWaraq's own rules:
 
 - Each layer becomes a layer of the document holding its pixels as an image, with the layer's name, visibility,
   opacity and blend mode.
@@ -14482,7 +14482,7 @@ The rest are VectorCraft's own rules:
   at its fill opacity, and its opacity fades the result back toward them. In a Pass Through group this applies only
   when it and the visible layers below it are in Normal mode. A knockout at 0 opacity, one that draws nothing, one
   with nothing visible below it, and one at 0 fill that covers none of their painted pixels are not merged for the
-  knockout; one in a mode VectorCraft lacks is still merged by its mode.
+  knockout; one in a mode VectorWaraq lacks is still merged by its mode.
 - A merged layer is named after the layers it holds, joined with ` + `.
 - A layer name the file stores only as a one-byte Pascal string, without its Unicode name, is read as Mac Roman.
 - A layer's opacity is multiplied by its fill opacity, in every blend mode. A layer that others are clipped to keeps
@@ -14537,9 +14537,9 @@ orientation their header gives, decoded with jxl-oxide and stored as PNG. 16-bit
 bits, and alpha is kept. Colors are converted to sRGB in XYB-encoded images and when the header names the color space
 or the embedded ICC profile describes one the decoder knows; other images with an embedded ICC profile keep their
 samples as stored. CMYK files are refused, and an image past the pixel allowance is refused from its header, before
-its pixels are decoded. `file.place {path}` links the file like any image. VectorCraft doesn't write JPEG XL.
+its pixels are decoded. `file.place {path}` links the file like any image. VectorWaraq doesn't write JPEG XL.
 
-Layered raster `.pcraft` documents open and place as one image, stored as PNG and sized by the document's resolution.
+Layered raster `.pwaraq` documents open and place as one image, stored as PNG and sized by the document's resolution.
 The image is the file's full-size composite when it has one. Without one, the layers are combined at the canvas size
 when the document is RGB at 8 or 16 bits and every visible layer is a raster layer that blends Normal, with no
 clipping, layer effects, vector mask, frame, advanced blending options or feathered layer mask; hidden layers are not
@@ -14547,8 +14547,8 @@ read, and an RGB ICC profile the document names is kept. Otherwise the composite
 size (at 1 ppi when that would take less), and when it has fewer pixels than the canvas the reply's `warnings` name both sizes and why the layers were not
 combined. A full-size composite or preview the file names but doesn't hold or can't be decoded is an error.
 `file.place {path}` links the file like any image, and `links.update` and `links.relink` read it again the same way;
-their `warnings`, and those of `links.replaceEmbedded`, say when only the preview was read. VectorCraft doesn't write
-`.pcraft` files.
+their `warnings`, and those of `links.replaceEmbedded`, say when only the preview was read. VectorWaraq doesn't write
+`.pwaraq` files.
 
 ```json
 {"name":"export","arguments":{"path":"/tmp/poster.psd","options":{"ppi":300,"maxEditability":true}}}
@@ -14572,13 +14572,13 @@ any other with even-odd. Hidden and locked layers, groups and objects open hidde
 merge and only some of them are hidden or locked, their art is hidden or locked object by object. Hidden guidelines go
 on a hidden layer named Hidden guides, and the other guides go on the top shown layer. A uniform
 transparency (version 13 and later) becomes the object's opacity, and its merge mode the object's blend mode.
-VectorCraft reads the stored value as the transparency in percent, 0 opaque and 100 clear, and a set winding flag as
-the nonzero rule; both are VectorCraft's own readings. Text, bitmaps, blends, contours, brush strokes, other objects the
+VectorWaraq reads the stored value as the transparency in percent, 0 opaque and 100 clear, and a set winding flag as
+the nonzero rule; both are VectorWaraq's own readings. Text, bitmaps, blends, contours, brush strokes, other objects the
 reader doesn't read yet, fountain, pattern, texture and PostScript fills, and outline arrowheads are left out, and
-lenses, other transparency and merge modes without a VectorCraft blend mode are not applied. The `warnings` of
+lenses, other transparency and merge modes without a VectorWaraq blend mode are not applied. The `warnings` of
 `document.open` name each of these kinds the drawing had, and say when damaged parts or parts past the import limits
 were left out. Drawings of versions after 27 are refused with a message, and so are packages that are
-encrypted, ZIP64 archives or split across files. VectorCraft doesn't write `.cdr` files. After a drawing opens with
+encrypted, ZIP64 archives or split across files. VectorWaraq doesn't write `.cdr` files. After a drawing opens with
 warnings, an export or Save As to its own path needs `acknowledgeLoss: true`.
 
 Public specifications cover only parts of versions 1 to 4, so for the rest the importer reads the layouts found in public sample files. A
@@ -14595,7 +14595,7 @@ its header fit the file. A RIFF file that names a version before 3 is refused wi
 
 `.cmx` exchange files with 32-bit coordinates open and place as editable art, found by their content whatever their
 extension. Each page becomes an artboard, side by side, at the size the page gives. A page that gives no size takes
-the size of the drawing's bounds stored with it, centered on the art, or 612 × 792 pt (VectorCraft's own size, as
+the size of the drawing's bounds stored with it, centered on the art, or 612 × 792 pt (VectorWaraq's own size, as
 for a `.cdr` page without one) when it stores none either. Layers keep their names, a layer without one is named by
 its place as in a `.cdr` drawing, and a layer that holds nothing is left out. Groups stay groups, and curves become
 paths with their uniform fills and outlines: colors in CMYK, CMY, RGB or gray, and library colors stored with their
@@ -14609,7 +14609,7 @@ message. After a file opens with warnings, an export or Save As to its own path 
 ## CMX export
 
 `document.export {format: "cmx"}` (and Export As, `.cmx`) writes one `.cmx` exchange file with 32-bit coordinates in
-0.1 µm units, in the layouts the CMX import reads, through `craft-cdr`'s `write_cmx`. The file has a page for the
+0.1 µm units, in the layouts the CMX import reads, through `waraq-cdr`'s `write_cmx`. The file has a page for the
 chosen artboard (`artboard`, default the first), or with `useArtboards: true` a page for each chosen artboard
 (`artboards` or `range`, default all), in one file; `useArtboards: false` writes the bounds of the visible art. Each
 page has a layer, with its name, for each top-level layer that has visible art over that page, holding that art as
@@ -14626,7 +14626,7 @@ even-odd; the warnings say so when the shape crosses itself, or when parts of it
 path of more than 7,281 points is written as a group of curves (one part longer than that is cut into open pieces, so
 a fill of it, and its stroke where the pieces meet, draw differently). Dash offsets and dashes aligned to corners and
 path ends are written as plain dashes from the start of each path. The file holds no miter limit, so mitered
-corners open again with VectorCraft's default limit of 10. A spot color at a low tint opens again with its
+corners open again with VectorWaraq's default limit of 10. A spot color at a low tint opens again with its
 ink's color changed (at 0% as white), a spot swatch without a name opens as a process color, and one whose color is
 not known is written as black at its tint. The `warnings` name each of these losses the document had. A coordinate
 past the 32-bit range, and a file larger than the CMX import reads, are refused with a message.
@@ -14701,7 +14701,7 @@ refused with the list of presets.
 
 `document.open` and `file.place` read `.eps`, `.epsf` and `.ps` files, and PostScript by any name (an `.ai` saved
 without PDF compatibility opens as artwork; an `.ait` one as a new untitled document). A `.ps` file reports the format
-`ps`, which `document.export` doesn't write (`file.print` writes PostScript). An EPS file VectorCraft wrote restores the
+`ps`, which `document.export` doesn't write (`file.print` writes PostScript). An EPS file VectorWaraq wrote restores the
 document it carries (`restored: true`, as Preserve Editing does for PDF and SVG); when that document can't be read the
 PostScript is read instead and the first warning says why.
 
@@ -14738,16 +14738,16 @@ PDF/X-4 always embeds one), a TrimBox on every page (the artboard), `/Trapped` T
 document has none) and dates; type is outlined or embedded; editing data, passwords and, in PDF/X-1a and PDF/X-3, PDF
 layers are refused.
 
-The built-in CMYK working spaces `VectorCraft Coated CMYK (FOGRA51)` and `VectorCraft Uncoated CMYK (FOGRA52)` are
-VectorCraft's own press models, computed when first used from the FOGRA51 and FOGRA52 characterization data that Fogra
+The built-in CMYK working spaces `VectorWaraq Coated CMYK (FOGRA51)` and `VectorWaraq Uncoated CMYK (FOGRA52)` are
+VectorWaraq's own press models, computed when first used from the FOGRA51 and FOGRA52 characterization data that Fogra
 publishes (<https://fogra.org/en/downloads/work-tools/characterisation-data>); the data files ship unmodified in
 `crates/color/data/`. An output intent with one of them, and with `output.outputConditionId` blank, has the
 `/OutputConditionIdentifier` `FOGRA51` or `FOGRA52` and, unless `output.registry` names another, the `/RegistryName`
 `http://www.color.org` (<https://registry.color.org/cmyk-registry/>), with the profile embedded. Their total ink limit
-(300%) and black generation are VectorCraft's own values.
+(300%) and black generation are VectorWaraq's own values.
 
 ```json
-{"name":"run_command","arguments":{"command":"document.exportPdf","params":{"path":"/tmp/press.pdf","preset":"PDF/X-4:2010","output":{"outputIntent":"VectorCraft Coated CMYK (FOGRA51)"}}}}
+{"name":"run_command","arguments":{"command":"document.exportPdf","params":{"path":"/tmp/press.pdf","preset":"PDF/X-4:2010","output":{"outputIntent":"VectorWaraq Coated CMYK (FOGRA51)"}}}}
 ```
 
 - **pdfX1a** (PDF/X-1a:2001, written as PDF 1.3): CMYK, grey and spot colours only. Every colour and image is converted
@@ -14764,7 +14764,7 @@ its standard: what it still breaks (transparency, RGB in PDF/X-1a, a font not em
 writing a file that only claims the standard.
 
 ```json
-{"name":"run_command","arguments":{"command":"document.exportPdf","params":{"path":"/tmp/press.pdf","preset":"PDF/X-1a:2001","output":{"outputIntent":"VectorCraft Generic CMYK (SWOP-like)","outputCondition":"Coated","trapped":false}}}}
+{"name":"run_command","arguments":{"command":"document.exportPdf","params":{"path":"/tmp/press.pdf","preset":"PDF/X-1a:2001","output":{"outputIntent":"VectorWaraq Generic CMYK (SWOP-like)","outputCondition":"Coated","trapped":false}}}}
 ```
 
 ## Print tiling
@@ -14803,7 +14803,7 @@ PDF keeps it live (PostScript, which has none, uses `file.print`'s `flattenerPre
 `printAsBitmap` prints each composite page as one image of the art at `bitmapResolution`, or at the highest
 resolution that fits when the image would be larger than 64 million pixels or longer than 32,768 pixels a side.
 The resolution is measured on paper: a page printed at 200%, or enlarged by Fit to Page, renders that many more
-pixels. `bitmapResolution` is VectorCraft's own range, 1 to 9600 ppi, and 0 (the default) prints at the document's raster
+pixels. `bitmapResolution` is VectorWaraq's own range, 1 to 9600 ppi, and 0 (the default) prints at the document's raster
 effects resolution; any other value is an error. When a page prints below a `bitmapResolution` that was given, the
 reply's `warnings` (and `print.preview`'s) say at what resolution; a page with no art that draws prints no image
 and gets no warning (`print.preview` goes by the bounds of the art, without drawing it). Separations and pages that
@@ -14815,7 +14815,7 @@ colours keep their numbers with `preserveNumbers`), so a CMYK profile writes dev
 CMYK one. Settings saved before these options load with their defaults.
 
 ```json
-{"name":"run_command","arguments":{"command":"file.print","params":{"path":"/tmp/proof.pdf","settings":{"advanced":{"overprints":"simulate","flattenerPreset":"High Resolution"},"color":{"profile":"VectorCraft Generic CMYK (SWOP-like)","intent":"perceptual"}}}}}
+{"name":"run_command","arguments":{"command":"file.print","params":{"path":"/tmp/proof.pdf","settings":{"advanced":{"overprints":"simulate","flattenerPreset":"High Resolution"},"color":{"profile":"VectorWaraq Generic CMYK (SWOP-like)","intent":"perceptual"}}}}}
 ```
 
 ### Rotated bounding boxes
@@ -14941,7 +14941,7 @@ Type Options › First Baseline and Min) sets how far below the top of the type 
 of each row/column cell sits. `emBoxHeight` (Em Box Height) puts the top of the line's ideographic em box at that
 top; on a line of several sizes the largest em box is used, and vertical type measures it from the frame's right
 edge. The em box is the one leading measured from em box top to top uses: an ideograph's cell in the font's
-vertical metrics, or 0.88 em above the baseline when the font has none (VectorCraft's own rule). With every kind but
+vertical metrics, or 0.88 em above the baseline when the font has none (VectorWaraq's own rule). With every kind but
 `fixed`, `firstBaselineMin` is the least distance from the top to the first baseline; with `fixed` it is the
 distance. Each threaded frame keeps its own setting. Native files and `.ai` files save `emBoxHeight` and open it again; other values are refused. The help
 page describes the option:
@@ -15014,7 +15014,7 @@ selected area type, and turning it on makes point type area type with Block on (
 Options › Block is the same setting, and the Properties panel's Paragraph section has a Dynamic Text checkbox, which
 shows Word Gap and Line Gap while it is on. The [Dynamic Text overview](https://helpx.adobe.com/photoshop/desktop/text-typography/work-with-dynamic-text/dynamic-text-overview.html)
 describes Block as text that scales to fill a rectangular box, with settings for the spacing between words and between
-lines. The rest are VectorCraft's own rules:
+lines. The rest are VectorWaraq's own rules:
 
 - Each line as typed (each paragraph, and each forced line break, Shift+Enter, in one) is one line; lines are not
   broken again. Each line is set to the frame's width, less the inset, the gutters between columns and the paragraph's
@@ -15059,7 +15059,7 @@ lines. The rest are VectorCraft's own rules:
 
 Turning it on also takes point type, in the same undo step (the Contextual Task Bar offers it beside Convert To Area
 Type). [Adjust formatting and resize text](https://helpx.adobe.com/photoshop/desktop/text-typography/work-with-dynamic-text/adjust-formatting-and-resize-text-with-dynamic-text.html)
-applies Dynamic Text, Block among its shapes, to existing text. VectorCraft's own rules for point type:
+applies Dynamic Text, Block among its shapes, to existing text. VectorWaraq's own rules for point type:
 
 - It becomes area type with Block on and the default Area Type Options, keeping only its gaps: options it kept from
   an earlier frame (columns, inset, vertical alignment, first baseline) do not carry over. Along its lines, the frame
@@ -15161,7 +15161,7 @@ an available font. With `tolerance` (0 to 0.05), a shape of at most 8 contours t
 glyph it is close to when its leftover distance from that glyph, relative to the shape's outline spread (the root
 mean square distance of its sampled outline points from their center), is at most the
 tolerance: an outline simplified, a curve split in two, or contours in another order, start or direction. The tolerance
-and this measure are VectorCraft's own. When glyphs of several fonts match, exactly or nearly, each shape is set in
+and this measure are VectorWaraq's own. When glyphs of several fonts match, exactly or nearly, each shape is set in
 the font, of those it matches, that the most selected shapes match, and among fonts that as many shapes match, in the
 one whose glyphs fit those shapes closest in all, even when another font has a glyph closer to that one shape. A shape
 that has no match in the font most shapes match is set in the first of its own fonts in that order, so one selection
@@ -15318,10 +15318,10 @@ Type tool's selection touches) hyphenates, else on, and returns the new value.
 
 `text.spelling.check {ids?}` lists the words of the document's type that its dictionaries don't know: every
 visible, unlocked type object in paint order, or those in `ids` (and in the groups `ids` names). Each run is checked
-in its Character panel Language (English when it has none) by craft-proof, one paragraph at a time; a language without
-a spelling dictionary marks nothing (see [Language packs](#language-packs)). English words come from the first dictionary craft-proof finds: a Hunspell
-dictionary in the user's dictionaries folder, the SCOWL dictionary for that English built in from craft-i18n, a
-system Hunspell dictionary, and last the public-domain Moby word list built into craft-proof. Words in capitals, words with digits and web addresses are taken as correct. The result is
+in its Character panel Language (English when it has none) by waraq-proof, one paragraph at a time; a language without
+a spelling dictionary marks nothing (see [Language packs](#language-packs)). English words come from the first dictionary waraq-proof finds: a Hunspell
+dictionary in the user's dictionaries folder, the SCOWL dictionary for that English built in from waraq-i18n, a
+system Hunspell dictionary, and last the public-domain Moby word list built into waraq-proof. Words in capitals, words with digits and web addresses are taken as correct. The result is
 `{words: [{id, start, end, word, lang}], more}`: `start` and `end` are byte offsets in the type object's text, the
 ones `text.editRange` takes, so `text.editRange {id, start, end, insert}` changes a word as one undo step, and
 `text.spelling.change {to, words: [{id, start, end}…]}` changes every listed word to `to` as one undo step (Check
@@ -15347,8 +15347,8 @@ The custom dictionary holds words every check takes as right, in every language.
 adds one (Check Spelling's Add; one word of at most 64 characters, kept in lower case) and says whether it was new;
 `text.spelling.removeWord {word}` deletes one and `text.spelling.changeWord {word, to}` replaces one (Edit Custom
 Dictionary's Delete and Change; an error when `word` isn't there); `text.spelling.dictionary` lists them, sorted. The
-desktop app and `vectorcraft-cli` (its `mcp` and `run` sessions) keep them in `Custom Dictionary.txt` next to the
-preferences, one word per line; without preferences (`VECTORCRAFT_NO_PREFS`, the web app) they last until the app
+desktop app and `vectorwaraq-cli` (its `mcp` and `run` sessions) keep them in `Custom Dictionary.txt` next to the
+preferences, one word per line; without preferences (`VECTORWARAQ_NO_PREFS`, the web app) they last until the app
 closes. `text.spelling.ignoreAll {word}` is Ignore All: the active document's checks skip the word, in
 any case, while the document is open. It is not saved and not an undo step.
 
@@ -15358,7 +15358,7 @@ the words that differ, which deletes and adds them and saves once, all or none (
 and Cancel changes nothing.
 
 ```json
-{"name":"run_command","arguments":{"command":"text.spelling.addWord","params":{"word":"VectorCraft"}}}
+{"name":"run_command","arguments":{"command":"text.spelling.addWord","params":{"word":"VectorWaraq"}}}
 {"name":"run_command","arguments":{"command":"text.spelling.ignoreAll","params":{"word":"Zqvwkx"}}}
 ```
 
@@ -15373,17 +15373,17 @@ entries list them with their params. A right-click on type also has Spelling ›
 ### Language packs
 
 Languages other than English are spell-checked, and hyphenated, from **Language packs**: one per language, with its
-Hunspell dictionary, hyphenation patterns and licence texts, published by storytold/craft-i18n (release
-`language-packs-2`, whose `index.json` VectorCraft pins by its sha256). They are installed into the font store folder
-the Craft apps share, so a pack installed in another Craft app is used here too. A language's dictionary is looked up
-in an installed pack, then in the system's Hunspell dictionaries. The desktop app and `vectorcraft-cli` read the
+Hunspell dictionary, hyphenation patterns and licence texts, published by waraq-apps/waraq-i18n (release
+`language-packs-2`, whose `index.json` VectorWaraq pins by its sha256). They are installed into the font store folder
+the Waraq apps share, so a pack installed in another Waraq app is used here too. A language's dictionary is looked up
+in an installed pack, then in the system's Hunspell dictionaries. The desktop app and `vectorwaraq-cli` read the
 installed packs; the web app has none, and no `proof.*` commands.
 
 - `proof.packs {refresh?}` lists the packs of the index fetched last (`packs`, each with `locale`, `name`, `size` in
   bytes, `licence`, `class`, `spelling`, `hyphenation` and `installed`), the packs in use (`installed`), the installs
   running (`installing`, with bytes `done` of `total`), whether the index is being fetched (`refreshing`), the last
   failure of each locale (`errors`; `""` is the index fetch), whether downloading is on (`downloads`), a test index
-  used instead of the pinned one (`indexOverride`, from `CRAFT_LANGUAGE_PACK_INDEX`) and whether there is a store to
+  used instead of the pinned one (`indexOverride`, from `WARAQ_LANGUAGE_PACK_INDEX`) and whether there is a store to
   install into (`available`), and the languages of the front document's visible, unlocked type that have no
   dictionary (`missing`: each `lang` with its pack's `locale`, `null` before the index is first fetched; a language the
   fetched index has no pack for is left out). `refresh: true` fetches the index again.
@@ -15392,15 +15392,15 @@ installed packs; the web app has none, and no `proof.*` commands.
   like `nl` or `pt-br` (`pt_BR` reads as `pt-br`).
 - `proof.removePack {locale}` removes an installed pack, not while it installs.
 
-Installs and index fetches need downloading on. Only the person using a Craft app turns it on, with their own click
-(in VectorCraft: Install, Refresh List or Get Language Pack in Edit › Preferences › Language Packs, or in the bar over
+Installs and index fetches need downloading on. Only the person using a Waraq app turns it on, with their own click
+(in VectorWaraq: Install, Refresh List or Get Language Pack in Edit › Preferences › Language Packs, or in the bar over
 the canvas that offers a missing language's pack; the setting is the font store's, shared by the apps): no command, and no click the control channel injects (`ui.click`), turns it on, and until then an install is an error
 that says so. A caller with automation roots (`--automation-read-root`, `--automation-write-root`) can list packs
 but not fetch, install or remove them, since the store is outside its roots. A script cannot run the `proof.*`
 commands at all, since a run's rollback cannot put the store back. In the desktop app installs and fetches
 run in the background: `proof.installPack` returns
 `{locale, started: true}` and `proof.packs` shows the install in `installing`, then in `installed` or `errors`. In
-`vectorcraft-cli` they return once done.
+`vectorwaraq-cli` they return once done.
 
 ```json
 {"name":"run_command","arguments":{"command":"proof.packs","params":{"refresh":true}}}
@@ -15421,7 +15421,7 @@ recorded for undo.
   object or group keeps its type out.
 - `backwards` is Search Backwards on that page: the search goes from the bottom of the stacking order to the top.
   Without it, the search goes from the top down.
-- These rules are VectorCraft's own. Inside a type object the matches come in reading order, or from the last with
+- These rules are VectorWaraq's own. Inside a type object the matches come in reading order, or from the last with
   `backwards`. `from: {id, start, end}`, a match the command returned or the range `edit.replaceMatch` returned, is
   where the search goes on from; past the last match it starts again at the first. Without `from` it goes on after the
   first selected type object, and with no type selected, or with `from: null`, it starts at the first match. The Find
@@ -15520,7 +15520,7 @@ sets the Paragraph panel's Mojikumi Set (shown with the East Asian options) of t
 `ids`, or the paragraphs a `start` / `end` range touches): how full-width Japanese punctuation is spaced. The menu lists
 the five predefined sets the help page names, then Line-end Punctuation Half Width
 (https://helpx.adobe.com/illustrator/desktop/design-with-text/edit-format-text/use-mojikumi-for-japanese-text-composition.html).
-The spacing of each set below is VectorCraft's own rule. An opening bracket's empty half em is before it; a closing
+The spacing of each set below is VectorWaraq's own rule. An opening bracket's empty half em is before it; a closing
 bracket's, a comma's and a full stop's is after it; a middle dot (・) has a quarter em on each side.
 
 - **None** sets every character at its full advance.
@@ -15576,7 +15576,7 @@ character after another. `inseparable` lists sequences of 2 to 16 characters tha
 Bunri-Kinshi is on. `cannotStart`, `cannotEnd` and `hanging` keep each character once, sorted; `inseparable` keeps each
 sequence once, sorted, so a sequence may repeat a character (`……`). Each category holds at most 4096 characters (a
 sequence counts each of its characters); a control or space character in a category fails the call. Names are trimmed, 1 to 128 characters, unique in any
-case and never None, Hard or Soft; a document holds at most 256 sets. These limits are VectorCraft's own. A set with
+case and never None, Hard or Soft; a document holds at most 256 sets. These limits are VectorWaraq's own. A set with
 the name of a set the document has (any case) and no `from` edits that set; `from` names the set it renames. Every
 paragraph and paragraph style using an edited set takes its new characters and name, and those using a set left out
 take Hard. An unknown key, a null value, a name used twice, a `from` the document has no set of and a sequence of one
@@ -15630,7 +15630,7 @@ Panel sets it back to Push Out Only. One undo step.
 on or off for the paragraphs of the selected type (or `ids`, or the paragraphs a `start` / `end` range touches). On, a
 line never breaks inside an inseparable pair: two em dashes (U+2014), two horizontal ellipses (U+2026), two two-dot
 leaders (U+2025), or the upper half of a vertical kana repeat mark (U+3033 or U+3034) followed by its lower half
-(U+3035), the pairs W3C JLREQ lists for its class cl-08 (https://www.w3.org/TR/jlreq/#cl-08), which are VectorCraft's
+(U+3035), the pairs W3C JLREQ lists for its class cl-08 (https://www.w3.org/TR/jlreq/#cl-08), which are VectorWaraq's
 set for Hard and Soft. A chain of em dashes stays together as well. With a custom Kinsoku Set, the set's inseparable
 sequences (Kinsoku Shori Settings) replace these pairs: a line never breaks between two characters of an occurrence of
 one of them, such as `AB` or `あいう`, and occurrences may overlap. A custom set keeps a built-in pair together only
@@ -15657,7 +15657,7 @@ of type on a path (which holds one line), is drawn as the character it repeats, 
 searching, the caret and the line breaks stay as they were, and the drawn character takes the mark's place and width.
 SVG export with live type writes the drawn character, and embeds its glyph when fonts are embedded; it writes type on a
 path that starts with such a mark as outlines, with a warning.
-VectorCraft's set of marks and its rules: 々 repeats a Han ideograph, ゝ and ゞ a hiragana, and ヽ and ヾ a katakana; the
+VectorWaraq's set of marks and its rules: 々 repeats a Han ideograph, ゝ and ゞ a hiragana, and ヽ and ヾ a katakana; the
 repeated character is the last one before the mark in the paragraph that is not a repeat mark, a soft return or a
 combining voicing mark (U+3099, U+309A), looking back into the frames before when threaded type continues a paragraph
 from one frame into the next; ゝ and ヽ draw it without its voicing marks, and ゞ and ヾ draw its voiced form, or the
@@ -15752,7 +15752,7 @@ line and is not broken across lines: a block longer than its line stays whole an
 text does. `warichuAlign` sets each line along the block: `"left"`, `"center"` or `"right"` (top, center or bottom in
 vertical type), `"justifyLeft"`, `"justifyCenter"` or `"justifyRight"` (every line but the last spread to the block's
 length, the last set left, centered or right) or `"justifyAll"`. `"auto"`, the default, sets the lines as
-`"justifyLeft"` does. These rules, the ranges and the defaults are VectorCraft's own; the public page
+`"justifyLeft"` does. These rules, the ranges and the defaults are VectorWaraq's own; the public page
 <https://helpx.adobe.com/illustrator/using/formatting-asian-characters.html> describes the Lines, Line Gap, Scale and
 Alignment settings. Type on a path sets warichu characters at their own size along the path. The canvas and every
 export draw the stacked lines; SVG, PDF and the `.ai` writers write type with warichu as outlines, as they do ruby.
@@ -15788,7 +15788,7 @@ justification keeps that width. Live SVG text places each character the space mo
 Insert Aki is written as outlines. An SVG saved without Preserve Editing (`preserveEditing`) reopens without the
 Insert Aki values; save it with Preserve Editing to keep them editable. An `.ai` file's text document keeps both
 values, and opening the file reads them back. The stored values are read in thousandths of an em and a negative
-value opens as 0; these are VectorCraft's own rules. When a legacy `.ai` save writes type as text, it writes type with
+value opens as 0; these are VectorWaraq's own rules. When a legacy `.ai` save writes type as text, it writes type with
 Insert Aki without the values and warns that they are left out. With `outlineText: true` it writes the type as outlines,
 which keep the space Insert Aki adds, and does not warn that the values are left out.
 
@@ -15800,7 +15800,7 @@ which keep the space Insert Aki adds, and does not warn that the values are left
 
 `text.setFormat` and `text.setRangeStyle {tsume?}` set Tsume of the characters, a percentage that narrows the space
 around them ([the help page](https://helpx.adobe.com/illustrator/using/formatting-asian-characters.html)). The range,
-the default and how the space is measured are VectorCraft's own rules: the value is from 0 to 100, 0 by default and
+the default and how the space is measured are VectorWaraq's own rules: the value is from 0 to 100, 0 by default and
 saved only when not 0, and it is the share of the blank space on each side of a character's ink, inside the
 character's own width, that is taken away. 50 halves that space, and 100 sets the ink against the characters before and
 after it; the glyph keeps its shape. The ink of a color glyph is the color art or bitmap drawn for it, not its outline.
@@ -15859,13 +15859,13 @@ A composite font sets each class of character in a font of its own
 `type.compositeFonts.set {fonts: [{name, parts}]}` replaces the active document's composite fonts as one undo step,
 and adds no step when nothing changes. `parts` holds `kanji` (the base font), `kana`, `punctuation`, `symbols`, `roman`
 and `numerals`, each `{font, style?, size?, baseline?, hScale?, vScale?, scaleAtCenter?}`; a part left out copies the
-`kanji` part. Which characters fall in each class is VectorCraft's own rule: Kanji takes ideographs, full-width
+`kanji` part. Which characters fall in each class is VectorWaraq's own rule: Kanji takes ideographs, full-width
 letters and digits and every character no other class takes; Kana takes hiragana and katakana of both widths;
 Punctuation takes East Asian and full-width punctuation, quotes and dashes; Symbols takes arrows, math, shapes and
 other symbols; Roman takes half-width letters, their punctuation and spaces; Numerals takes the digits 0 to 9.
 
 `size` (10 to 400, 100 by default) and `baseline` (-100 to 100, 0 by default; positive raises) are percentages of the
-type's size, VectorCraft's own ranges. `hScale` and `vScale` (10 to 400, 100 by default) scale Kana, Roman and
+type's size, VectorWaraq's own ranges. `hScale` and `vScale` (10 to 400, 100 by default) scale Kana, Roman and
 Numerals only, and `scaleAtCenter` (Kana only) scales kana from the center of the em box instead of the baseline. A
 value out of range, a scale on another class, an unknown class or key, a name that is empty, longer than 255
 characters, shared by two fonts (in any case) or the name of an installed font, and a part set in a composite font are
@@ -15877,7 +15877,7 @@ each `{name, characters?, font?, style?, size?, baseline?, hScale?, vScale?}`. A
 its own font, style, size, baseline and scales, ahead of their class; a value left out is the `kanji` part's. When two
 sets list a character, the later set sets it. A set's name is trimmed and unique in its font in any case. Its
 characters are each listed once, none a control character or past U+FFFF. A set may list no characters, and then sets
-none. A font keeps at most 64 sets and a set at most 8,192 characters, VectorCraft's own limits. A set name that is
+none. A font keeps at most 64 sets and a set at most 8,192 characters, VectorWaraq's own limits. A set name that is
 empty or shared, a character listed twice or not allowed, `scaleAtCenter` on a set, or an unknown key is refused with
 an error, and nothing changes.
 
@@ -15916,7 +15916,7 @@ The em box and ICF box are those of the font of the part that sets the sample's 
 custom set that holds that character), the cap height and x-height those of the face the Roman letters are drawn in (a fallback face when the part's font lacks the character), Max Ascent/Descent the highest
 ascent and lowest descent of the faces the sample uses, and Max Ascender the top of its tallest glyph; each takes its
 part's size, baseline and vertical scale. Zoom draws it at 25% to 800% of 36 pt. The
-sample text, the zoom steps and the size are VectorCraft's own. Highlighting a Zoom choice previews it in the sample;
+sample text, the zoom steps and the size are VectorWaraq's own. Highlighting a Zoom choice previews it in the sample;
 Enter or a click accepts it, and Escape restores the percentage from when the menu opened. A later `ui.dialog.set`
 edit of `zoom` is preserved when the older popup is canceled. These Zoom interactions change only the sample preview,
 without editing the document or its Undo history. OK runs `type.compositeFonts.set` with every font as one
@@ -16052,7 +16052,7 @@ duplicated, copied in the Layers panel, or taken out of a symbol or a placed fil
 numbers in the symbol's art.
 
 `text.setFormat {startNumber: 1..999999999}` gives a numbered paragraph a number of its own, and
-`text.setFormat {restartNumbering: true}` gives it 1. Both are VectorCraft's own. The number goes to the first numbered
+`text.setFormat {restartNumbering: true}` gives it 1. Both are VectorWaraq's own. The number goes to the first numbered
 paragraph the call touches: the first that holds text, or the first when none does, taking the type objects in the
 order of `ids`. A threaded frame's first paragraph is passed over when it continues from the frame before. The
 paragraph given the number shows it, and the numbered paragraphs after it at its level count on from it,
@@ -16196,7 +16196,7 @@ Anti-aliasing Method, which decides how the edges of the characters are drawn as
 (Export As PNG, JPEG and the other raster formats, Export for Screens, Save for Web) and when Object › Rasterize or
 Effect › Rasterize draws the type. The method belongs to the whole type object, and each frame of a thread keeps its
 own method: a `start`/`end` range sets the whole frame, and threading frames or opening a file keeps each frame's
-method. VectorCraft defines what each method does, on the pixels of the picture being drawn (the canvas at its zoom,
+method. VectorWaraq defines what each method does, on the pixels of the picture being drawn (the canvas at its zoom,
 an export at its resolution):
 
 - `sharp`, the default, draws each edge pixel with the share of it the type covers, as before.
@@ -16212,7 +16212,7 @@ stroke or a blend mode other than Normal, when it overprints while Overprint Pre
 shows a substitution highlight.
 With Preferences › General › Anti-aliased Artwork off, the canvas draws all its art with hard edges, type included, and
 so does an export whose own Anti-aliasing option is None. SVG, PDF and EPS export draw the type unchanged. The native
-document such a file carries (an EPS VectorCraft wrote, or an SVG or PDF saved with Preserve Editing) keeps each frame's
+document such a file carries (an EPS VectorWaraq wrote, or an SVG or PDF saved with Preserve Editing) keeps each frame's
 method, and opening the file restores it.
 A graph label given a method keeps it for every label of its kind (value axis numbers, category labels or legend
 labels) when the graph is drawn again; the graph saves it as `valuesAntiAlias`, `categoriesAntiAlias` or
@@ -16336,7 +16336,7 @@ A digit the font lacks comes from a fallback font. Default and saved only when s
 `text.setRangeStyle {id, start, end, diacriticHorizontal?, diacriticVertical?}` (a range) move the characters' diacritical
 marks relative to their letters, as the Character panel's Adjust Horizontal and Adjust Vertical Diacritic Position do
 ([the reference, page 549](https://web.archive.org/web/20210601162814/https://helpx.adobe.com/pdf/illustrator_reference.pdf#page=549)).
-The units, range and direction are VectorCraft's own rules: each value is in thousandths of an em of the characters' size,
+The units, range and direction are VectorWaraq's own rules: each value is in thousandths of an em of the characters' size,
 from -1000 to 1000; a positive horizontal value moves the marks right and a positive vertical value moves them up. Only
 glyphs the font classes as marks (GDEF class 3) move; the letters keep their places and advances, and a font without
 mark classes moves nothing. An Arabic harakat or a Hebrew point styled apart from its letter takes its own values;
@@ -16433,7 +16433,7 @@ tracking tighter than a space gives each space a negative advance). Glyphs track
 one line as long as each one starts after the one before it. Negative tracking is set only on a line that is opaque,
 uses the Normal blend mode, has a solid fill or none and has no stroke; other tightly spaced lines split into one object
 per glyph. A line splits where its type stops drawing the outlines in place, and the glyphs after the split take the
-tracking their own gaps give. These rules are VectorCraft's own. Each entry of the result's `fonts` list has
+tracking their own gaps give. These rules are VectorWaraq's own. Each entry of the result's `fonts` list has
 `tracking`.
 
 No retyped line starts with a combining mark (Unicode general category Mn, Mc or Me). When a shape would start a line
@@ -16441,7 +16441,7 @@ and the first 16 glyphs it matches include another character's glyph, it starts 
 are all marks, the shape stays an outline and is listed in `unmatched`, and the glyph after it starts the line. The
 same holds for a mark at the start of a part that a split leaves: it becomes that other character on a line of its
 own, or stays an outline. A mark that follows another glyph on its line is retyped with
-that glyph. This rule is VectorCraft's own.
+that glyph. This rule is VectorWaraq's own.
 
 ```json
 {"name":"run_command","arguments":{"command":"type.retype","params":{}}}
@@ -16455,7 +16455,7 @@ line's baseline is the same distance below the one before (between 0.25 and 3 ti
 Type's frame, its lines separated by line breaks, with left, right or center alignment, checked in that order. Its
 leading is Auto when Auto puts the last baseline in place, else the mean distance between the baselines, to a
 thousandth of a point when that still puts the last baseline in place. Lines with an opacity below 100%, a blend mode
-other than Normal, a gradient or pattern fill, or a stroke stay one object per line. These rules are VectorCraft's own.
+other than Normal, a gradient or pattern fill, or a stroke stay one object per line. These rules are VectorWaraq's own.
 
 Every joined object is laid out and compared with the outlines. When area type would not draw each glyph where its
 outline was, including after Text Wrap objects above it reflow it, or when its frame would reach past the canvas's
@@ -16504,7 +16504,7 @@ the shapes that matched already included, as the first 96 fonts are. A plain sha
 four straight edges, such as a rectangle or a hyphen) does not start the search, and matches only a font the other
 shapes found. With `installed: false` the installed fonts are not read; `installed` true, omitted or null reads them,
 and any other value is an error. The result's `installed` is `{read, skipped}`: the installed faces compared, and the
-faces the limits left out. These limits are VectorCraft's own.
+faces the limits left out. These limits are VectorWaraq's own.
 
 The fonts a search loads stay loaded for the rest of the session, also when Retype then finds nothing to set, and later
 searches in every open document compare them ahead of the other loaded fonts. A request that is canceled (an MCP
@@ -16591,7 +16591,7 @@ ligature substitutions of the font's `GSUB` features, each glyph once, in this o
 category without glyphs is left out, a stylistic set carries the font's name for it as `name` when the font gives one
 (the menu shows that name, else Set N), and contextual lookups are not followed. Without `style` the family's first
 style is used. The command refuses a family or style that is not available and a `family` or `style` that is not a
-string. The categories, their features, their names and their order are VectorCraft's own; the panel restricting its
+string. The categories, their features, their names and their order are VectorWaraq's own; the panel restricting its
 glyphs to a category chosen from the Show menu is described in [Glyphs panel
 overview](https://helpx.adobe.com/illustrator/desktop/design-with-text/special-characters-glyphs/glyphs-panel-overview.html).
 
@@ -16676,7 +16676,7 @@ was drawn.
 `type.pathCenter.top {ids?|id?}` and `type.pathCenter.bottom {ids?|id?}` (Type › Type on a Path › Center on Top and
 Center on Bottom, and the Contextual Task Bar for type on a closed path) slide the selected type on a closed path along
 it so that the middle of the span between its brackets lands on the path's topmost or bottommost point. This is
-VectorCraft's own behavior. The path is measured as the object is drawn, after its transform, so a rotated, scaled or
+VectorWaraq's own behavior. The path is measured as the object is drawn, after its transform, so a rotated, scaled or
 skewed circle centers on its drawn top. On a level stretch, such as a rectangle's top edge, the middle of the stretch
 is used; with several separate topmost points, the middle of the shortest part of the path that holds them all is
 used. The span keeps its length, and type that runs once round stays once round. The first paragraph's alignment
@@ -16701,7 +16701,7 @@ setting. With Dynamic Text on, the text spans the stretch between its start and 
 the text, growing or shrinking to fill it, and it fits again after each edit to the text and each move of a bracket
 ([Dynamic Text overview](https://helpx.adobe.com/photoshop/desktop/text-typography/work-with-dynamic-text/dynamic-text-overview.html),
 [start and end points](https://helpx.adobe.com/photoshop/desktop/text-typography/work-with-dynamic-text/reposition-start-and-end-points.html)).
-The rest of this entry is VectorCraft's own rules. The layout scales every character's size, leading, baseline shift
+The rest of this entry is VectorWaraq's own rules. The layout scales every character's size, leading, baseline shift
 and tate-chu-yoko offsets by one factor, so runs keep their proportions; Type on a Path Options › Spacing is not
 scaled. The first character's size, in document points, moves in steps of 0.1 pt within 0.1 to 1,296 pt; text that
 still runs past the end bracket at 0.1 pt overflows. Reshaping or scaling the path fits the text again. The stored
@@ -16727,7 +16727,7 @@ of the preset's shape and turns Dynamic Text on, so the text is sized to fill it
 path, Arch on an upward-curving path and Bow on a downward-curving one; `position` sets where the text sits against
 the path (above, center or below) and `flip` turns its direction
 ([Dynamic Text overview](https://helpx.adobe.com/photoshop/desktop/text-typography/work-with-dynamic-text/dynamic-text-overview.html)).
-The shapes and the rest of this entry are VectorCraft's own rules. The circle is as wide as the text, and the text
+The shapes and the rest of this entry are VectorWaraq's own rules. The circle is as wide as the text, and the text
 runs clockwise round all of it from its bottom. Arch and Bow are a 120° arc of a circle whose chord is as wide as the
 text, bulging up or down, and the text runs along it from left to right. The width is, for point type, the length on the
 page of the longer side of the text's bounds, and for type on a path the longer side of its path's bounds on the
@@ -16791,7 +16791,7 @@ the layers, opacity masks, symbols, graph designs, pattern tiles and the art of 
 uses, in panel order and never the Normal style, and the panel highlights them; `charStyle.delete` and
 `paraStyle.delete` take `{names}` to delete several styles in one undo step. `charStyle.load` and `paraStyle.load`
 (Load Character Styles… and Load Paragraph Styles… in the panel menus, where `ui.loadCharStyles` and
-`ui.loadParaStyles` pick the file) copy the styles of that kind from another document VectorCraft opens (`path`, `data`
+`ui.loadParaStyles` pick the file) copy the styles of that kind from another document VectorWaraq opens (`path`, `data`
 or `dataBase64`), and `textStyle.loadAll` (Load All Styles…, `ui.loadAllStyles`) copies both kinds, each in one undo
 step. A file larger than 64 MB is refused without being read in full. The 64 MB limit also applies to `data` and to the
 decoded bytes of `dataBase64`; a `dataBase64` string too long to decode to 64 MB or less is refused before it is decoded. The swatches and patterns the styles paint with, the symbols and brushes those patterns use, and the styles of
@@ -16980,7 +16980,7 @@ panels as they are.
 ## Plug-ins
 
 WebAssembly plug-ins ([plugins.md](plugins.md)) are reached through commands; the desktop app and an unconfined
-`vectorcraft-cli` keep the ones `plugin.install` installs in a `Plug-ins` folder next to the preferences and install
+`vectorwaraq-cli` keep the ones `plugin.install` installs in a `Plug-ins` folder next to the preferences and install
 them again at startup (`plugin.remove` deletes them there). A window or process locks `disabled.lock` in that folder
 while it changes it, so installs, removals, grants and plug-in settings from two of them do not mix; when the file can't
 be locked, `plugin.install` and `plugin.remove` fail and change nothing:
@@ -17020,7 +17020,7 @@ artboard size, bleed and raster effects resolution; every artboard's id, name an
 with its id, parent, depth, name, visibility, lock, template, color and whether it is current; and every swatch as
 `swatch.list` lists it. It holds no path and no object. More than 10,000 rows, or more than 4 MiB of them, make
 `plugin.run` and the command return an error before the plug-in starts, with nothing changed, and each row takes 1,000
-instructions from the run's budget (VectorCraft's own values; docs/plugins.md, Document information). This is narrower
+instructions from the run's budget (VectorWaraq's own values; docs/plugins.md, Document information). This is narrower
 than `document.inspect`, which plug-ins can't call. A filter at plug-in API level 2 whose manifest lists the
 `commands` permission and a `commandAllowlist` (both in its `plugin.list` entry) runs the commands that list names
 while it runs, through `vc_call`: the calls and its output are one undo step, and a run that fails or makes a call that
@@ -17045,7 +17045,7 @@ as ordinary paths with those paints; a result it refuses is drawn as if the effe
 `plugin.list` gives `appearanceOutput: true`) may give each piece, fill and stroke an `opacity` from 0 to 1, a `blend`
 and built-in `effects` (16 at most in one list, 4,096 in one result, no plug-in effect), drawn and expanded with the
 piece; see `docs/plugins.md`. While the app draws a document on screen, the live-effect plug-ins
-of its first view share a 2,000 ms budget (VectorCraft's own value), and each run also keeps to its own 5,000 ms limit:
+of its first view share a 2,000 ms budget (VectorWaraq's own value), and each run also keeps to its own 5,000 ms limit:
 once the budget is spent no run starts, and a result that comes back after it is not used. A stage left out for want
 of time, or one that times out, fails or has no plug-in, draws its input art unchanged and is deferred; the status bar
 then says how many (`Opened with 3 plug-in effects deferred. Effect › Refresh Deferred Effects runs them.`). Later
@@ -17143,17 +17143,17 @@ in the focused window for half a second, counted again for every new question an
 back. A question that a request asked, directly or through a file dialog it opened, can't be approved by the person
 either: the reply adds `approval: "personMustStartInstall"`, OK stays disabled, and the person installs the plug-in
 with Object › Plug-ins › Install Plug-in… themselves. A request's `replace: true` doesn't skip the question about
-taking another module's place. A `vectorcraft-cli mcp` started with `--allow-plugin-grants`
+taking another module's place. A `vectorwaraq-cli mcp` started with `--allow-plugin-grants`
 accepts `grant` and `allowHeavy` from any request, in that session only (headless; it can't be combined with
 `--connect`, `--automation-read-root` or `--automation-write-root`). A server confined to folders has no plug-in
 store, so it reads no `grants.json`, and a module that lists permissions or asks for a heavy budget does not install
 there. Without `--allow-plugin-grants` and without a recorded grant for the module, `plugin.install` returns an error
-naming the permissions needed. With `VECTORCRAFT_NO_PREFS` set there is no store, and a `grant` accepted under the
+naming the permissions needed. With `VECTORWARAQ_NO_PREFS` set there is no store, and a `grant` accepted under the
 flag lasts for that session only. In other sessions the approval, or a `grant` accepted under the flag, is kept with the module's
 hash, counts as approved in later sessions and in the desktop app, and covers only that module: the
 same bytes install again without one, also from a headless session that reads the same `grants.json`, and a module
 with other bytes has `needsApproval: true` and needs a new one even when it lists the same permissions. A
-`grants.json` that does not carry VectorCraft's MAC for its folder, or is at another generation than the one the key
+`grants.json` that does not carry VectorWaraq's MAC for its folder, or is at another generation than the one the key
 store keeps for the folder, such as an earlier copy put back (see [plug-ins](plugins.md#grants-file-integrity)), grants
 nothing, and its plug-ins have `needsApproval: true` again. When the system key store can't be reached, an
 approval lasts for that session only and the file is left as it is. `plugin.remove`
@@ -17182,7 +17182,7 @@ instead. Both return an error with no document open, before a filter ran and onc
 again (the same module too) or no longer takes the parameters as they are; `plugin.dialog {id}` opens a filter's dialog with the
 parameters it last ran with. A plug-in's own commands and live effects don't change what they run. A plug-in that
 lists `settings` or `cache` keeps settings or a cache of its own in the `Plug-ins` folder
-(VectorCraft's own caps: 256 settings and 1 MiB, 512 MiB of cache): `plugin.list` and `plugin.info` give the cache's
+(VectorWaraq's own caps: 256 settings and 1 MiB, 512 MiB of cache): `plugin.list` and `plugin.info` give the cache's
 size as `cacheBytes`, `plugin.clearCache {id?}` empties the cache of one plug-in or of all of them and returns
 `{cleared: [id], bytesFreed}`, replacing a plug-in keeps both, and `plugin.remove` deletes both (also for an id that
 isn't installed but still has them). Files it can't delete stay in the plug-in's folder renamed with `.removed`, where
@@ -17212,22 +17212,22 @@ command, and a run that traps or runs out of its instruction budget returns an e
 name and the command's label and leaves the document and the undo history as they were. For `plugin.run` and plug-in
 commands, `ids` left out or null means the selection, and an `ids` that is not a list of object ids is an error.
 
-Safe Mode starts VectorCraft without plug-ins: `vectorcraft --safe-mode`, `vectorcraft-cli --safe-mode <subcommand>`, or
+Safe Mode starts VectorWaraq without plug-ins: `vectorwaraq --safe-mode`, `vectorwaraq-cli --safe-mode <subcommand>`, or
 the choice the desktop app offers when the last launch stopped while a plug-in was loading (Disable and Continue, Start
 Normally, Start in Safe Mode). It names that plug-in without saying it caused the stop. When several plug-ins were
 loading at once, it lists all of them, and Disable Listed Plug-ins and Continue turns off every one. Until the user picks
 Disable and Continue or Start Normally, the next launch asks again, also after a `--safe-mode` launch, which asks nothing.
-`vectorcraft --safe-mode` opens its files in a window of its own, and on Windows and Linux a file opened from the file
+`vectorwaraq --safe-mode` opens its files in a window of its own, and on Windows and Linux a file opened from the file
 manager while the app is in Safe Mode starts a window with plug-ins. Files given on the command line, or opened from
 the file manager while the choice is up, open after the user picks. On Windows and Linux, when the choice is Start in Safe
-Mode, the files from the file manager open in a new window with plug-ins. `vectorcraft-cli --safe-mode mcp` serves a headless
+Mode, the files from the file manager open in a new window with plug-ins. `vectorwaraq-cli --safe-mode mcp` serves a headless
 session and refuses `--connect`. In Safe Mode no plug-in loads or
 runs: `plugin.install`, `plugin.run`, `plugin.reload` and exporters return an error, and a live-effect plug-in draws its
 object's geometry unchanged while the object keeps the effect: `effect.list` gives that effect `skipped: true`, and the
 Appearance panel shows "(Safe Mode)" after its name and the plug-in's id in its tooltip. `effect.expandAppearance` returns an
 error and changes nothing when an object it would expand holds such an effect, in it or in a symbol it places. That includes a
 visible plain symbol instance in a group or layer with a raster effect, since the group's image draws the symbol's art. A
-hidden instance, or one in a template sublayer, draws nothing in that image, so its symbol's art does not count. `vectorcraft` rejects an option it does not know (such as
+hidden instance, or one in a template sublayer, draws nothing in that image, so its symbol's art does not count. `vectorwaraq` rejects an option it does not know (such as
 `--safe-mod`) instead of opening it as a file; `--` before a file name that starts with `-` opens it. The web build keeps
 no installed plug-ins from one page load to the next and has no launch marker, so it never offers the choice. `plugin.safeMode` returns `{active, source, disabled,
 pendingItem, pendingItems}` (`pendingItems` lists every plug-in the choice names, and `pendingItem` is the first);
@@ -17251,7 +17251,7 @@ Disable and Continue can't save the plug-in it turns off, this launch skips it a
 {"name":"run_command","arguments":{"command":"plugin.safeMode","params":{}}}
 {"name":"run_command","arguments":{"command":"plugin.setEnabled","params":{"id":"org.example.wobble","enabled":true}}}
 {"name":"run_command","arguments":{"command":"plugin.install","params":{"path":"/plugins/desaturate.wasm"}}}
-{"name":"run_command","arguments":{"command":"plugin.run","params":{"id":"org.vectorcraft.example.desaturate","params":{"amount":60}}}}
+{"name":"run_command","arguments":{"command":"plugin.run","params":{"id":"org.vectorwaraq.example.desaturate","params":{"amount":60}}}}
 {"name":"run_command","arguments":{"command":"prefs.set","params":{"key":"pluginInstructionBudget","value":"large"}}}
 {"name":"run_command","arguments":{"command":"effect.apply","params":{"effect":"plugin.org.example.wobble","params":{"size":4}}}}
 {"name":"run_command","arguments":{"command":"document.open","params":{"path":"/tmp/plot.hpgl","importer":"plugin.org.example.hpgl"}}}
@@ -17287,18 +17287,18 @@ art that can't be decoded is sampled as blank (no dots, or full dots with `inver
 
 Type can use the bundled fonts, fonts added to the session and the fonts installed on the system (none on the web):
 the system's and the user's font folders (Windows: `Fonts` and `%LOCALAPPDATA%\Microsoft\Windows\Fonts`, plus fonts
-registered outside them, such as fonts installed as shortcuts, and in the desktop app and `vectorcraft-cli` (MCP
+registered outside them, such as fonts installed as shortcuts, and in the desktop app and `vectorwaraq-cli` (MCP
 included) the fonts in DirectWrite's system font collection, such as those Adobe Fonts activates while Creative Cloud runs; macOS: `/System/Library/Fonts`, `/Library/Fonts`,
-`/Network/Library/Fonts`, `~/Library/Fonts` and downloaded system fonts, plus in the desktop app and `vectorcraft-cli`
+`/Network/Library/Fonts`, `~/Library/Fonts` and downloaded system fonts, plus in the desktop app and `vectorwaraq-cli`
 the fonts CoreText's font manager lists outside them, such as those apps and font managers register from their own
 folders; Linux and BSD: `/usr/share/fonts`,
 `/usr/local/share/fonts`, `~/.fonts` and the XDG data folders' `fonts`, `~/.local/share/fonts` among them, in a
 Flatpak sandbox the host's fonts, and the folders fontconfig's configuration lists (`<dir>` in `/etc/fonts/fonts.conf`
-and the files it includes: where packages add theirs, such as TeX fonts under `/usr/share/texmf/fonts`)). Faces without outlines VectorCraft draws (no `glyf`, `CFF`, `CFF2` or `VARC` table, such
+and the files it includes: where packages add theirs, such as TeX fonts under `/usr/share/texmf/fonts`)). Faces without outlines VectorWaraq draws (no `glyf`, `CFF`, `CFF2` or `VARC` table, such
 as bitmap-only fonts) are left out. The scan also reads the folder the `fontsFolder` preference names (Preferences › Type ›
-Additional Fonts Folder) with its subfolders and, in the desktop app and `vectorcraft-cli`, VectorCraft's own `Fonts` folder
-next to the preferences: `~/Library/Application Support/VectorCraft/Fonts` on macOS, `%APPDATA%\VectorCraft\Fonts` on
-Windows, and `$XDG_CONFIG_HOME/vectorcraft/Fonts` or `~/.config/vectorcraft/Fonts` on Linux and BSD. `text.addFontFiles`
+Additional Fonts Folder) with its subfolders and, in the desktop app and `vectorwaraq-cli`, VectorWaraq's own `Fonts` folder
+next to the preferences: `~/Library/Application Support/VectorWaraq/Fonts` on macOS, `%APPDATA%\VectorWaraq\Fonts` on
+Windows, and `$XDG_CONFIG_HOME/vectorwaraq/Fonts` or `~/.config/vectorwaraq/Fonts` on Linux and BSD. `text.addFontFiles`
 copies fonts into that folder. The installed fonts are cataloged once per session (in the background when the app starts, else on the first lookup
 by family name), so opening, placing, pasting and importing files find them whatever ran before. `text.fontList`
 lists every family available, the installed ones included, each by its English (canonical) name — the same string
@@ -17317,7 +17317,7 @@ itself when its window comes to the front and a font folder changed meanwhile.
 `text.similarFonts {family, limit?}` gives the families `text.fontList` lists in the order a font menu's Show Similar
 Fonts lists them (the ≈ button on a family's row; the ≈ chip under the filters clears it): `{family, families}`, with
 `family` the family's own name first, then the families that set the same script (Japanese, Thai or neither), then the
-others, each group nearest first. The measure is VectorCraft's own. It compares each family's face nearest an upright
+others, each group nearest first. The measure is VectorWaraq's own. It compares each family's face nearest an upright
 Regular by its OS/2 PANOSE digits (only between faces of the same PANOSE family kind), weight and width classes, x-height,
 cap height and average character width, and its `post` italic angle (a named instance of a variable font takes its `wght`
 and `slnt` settings), leaving out a number either face does not give, and counts a family of another kind (serif, sans
@@ -17366,13 +17366,13 @@ folders whose contents are in the cloud, and it follows no links; a picked folde
 that goes through a link is searched at its target. Programs installed in other folders, such as a folder on another
 drive, are searched as any other folder is.
 
-`text.addFontFiles {files}` copies files that the session's last search found into VectorCraft's `Fonts` folder, then
+`text.addFontFiles {files}` copies files that the session's last search found into VectorWaraq's `Fonts` folder, then
 scans the fonts again, and type set in them redraws. It copies only regular `.ttf`, `.otf`, `.ttc`, `.otc`, `.woff`
 and `.woff2` files and suitcase fonts (with their resource fork), at most 256 MB a file and 1 GB in all, and lists any
 other file in `skipped`. It never replaces a file: the names `Name.otf`, `Name 2.otf` up to `Name 99.otf` are tried in
 turn until one is free, which gets the copy, or is a file with the same contents, which is kept (`kept`).
 Copy only fonts you own or are licensed to install. `command.batch` returns before a search ends; later requests over MCP or the control channel poll
-`text.findFontFiles {}`. `vectorcraft-cli run` stops the search when its last step ends. The web build has no Fonts
+`text.findFontFiles {}`. `vectorwaraq-cli run` stops the search when its last step ends. The web build has no Fonts
 folder and no folder search.
 
 A Type tool click, or a Selection or Direct Selection double-click, that would start editing type whose story (every
@@ -17389,7 +17389,7 @@ story. The Type tool's `missingFontEdit {token, ok}` option is how the question 
 text (`text.editRange`, `text.setRangeStyle` and the others) do not ask. This follows the help page
 https://helpx.adobe.com/illustrator/desktop/design-with-text/fonts-and-scripts/edit-text-without-replacing-missing-fonts.html,
 which describes a warning shown when text with missing fonts is double-clicked, and editing after OK. Cancel, asking
-again for each edit, the Type tool's single click and the style-only case are VectorCraft's own rules.
+again for each edit, the Type tool's single click and the style-only case are VectorWaraq's own rules.
 
 ```json
 {"name":"run_command","arguments":{"command":"text.missingFonts","params":{}}}
@@ -17409,7 +17409,7 @@ polygon sides and star points, the Flare Tool Options and the Shape Builder Tool
 intensity), and the Symbolism tools one brush: `diameter` (80), `intensity` (5), `density` (5), `usePressure` (false),
 `method` (`userDefined`), `showBrush` (true), `sprayScrunch`, `spraySize`, `spraySpin`, `sprayScreen`, `sprayStain`
 and `sprayStyle` (each `average`), `proportional` (true) and `affectsDensity` (false); these starting values are
-VectorCraft's own. With `showBrush` the brush's outline follows the pointer, with a dashed ring inside it at
+VectorWaraq's own. With `showBrush` the brush's outline follows the pointer, with a dashed ring inside it at
 `intensity`/10 of its radius (no ring at 10, with `usePressure` or for the Symbol Sprayer, which uses neither). For a
 Symbolism tool, a `method` or Symbol Sprayer value not in those lists, or a `usePressure`, `showBrush`, `proportional`
 or `affectsDensity` that is not true or false, is an error that sets none of the values. Interaction state (pins, a reference point) starts afresh. In the
@@ -17421,7 +17421,7 @@ to that tool), a value of the wrong type, a number outside the tool's range, an 
 `value`, a `values` that is not an object or a `tool` that is not a tool id is an error result that names the tool and
 the option, and nothing changes: no option, no saved preference and no undo step, also when another option given with
 it is good. Parameters that are not an object are an error too. `{}`, or no parameters, reads the options and sets
-nothing. The ranges are VectorCraft's own (for example the Smooth tool's `fidelity` takes 0.05 to 100, the Pencil's
+nothing. The ranges are VectorWaraq's own (for example the Smooth tool's `fidelity` takes 0.05 to 100, the Pencil's
 0.01 to 100); a refused value in a Tool Options dialog keeps the dialog open. The Live Paint tools' `width` and the
 Shape Builder's `gapLength` are set to the nearest end of their range when a number outside it is given, as their
 sections above say.
@@ -17459,7 +17459,7 @@ it while the drag sizes the halo: the halo's radius keeps the ratio to the point
 went down, through `growth` within 0 to 300 %. Letting the key go sizes the center with the drag again, and the flare
 keeps the new `growth`. While the rings' end point is placed, Up and Down Arrow add and remove rings (0 to 50; with
 Rings off they do nothing), and each press of backquote (the ~ key; a pointer event's `backquote` turning true) sends a
-new `ringSeed`, which moves the rings along the path and keeps their count and sizes. In VectorCraft, small seed
+new `ringSeed`, which moves the rings along the path and keeps their count and sizes. In VectorWaraq, small seed
 values, including 0, distribute the first ring along the path; the same seed and parameters reproduce the same
 positions. Each new flare starts from the
 options' counts and growth, without a `ringSeed`. The Artboard tool's are the active artboard's Artboard Options
@@ -17504,7 +17504,7 @@ Values is dimmed. A value of `axisMin`, `axisMax` or `ticks` (or of the right ax
 as it is, and `graph.setType` refuses it. With nothing changed it closes without a step of history. An overridden value
 axis whose maximum is not more than its minimum is the error "Maximum must be more than Minimum." and the dialog stays
 open. The types the dialog dims for picked series (those that cannot go in the graph), the options it dims for a type
-and the pages it lists are VectorCraft's own rules.
+and the pages it lists are VectorWaraq's own rules.
 
 ```json
 {"name":"run_command","arguments":{"command":"tool.setOption","params":{"tool":"flare","values":{"rays":24,"ringsOn":false}}}}
@@ -17734,20 +17734,20 @@ saves a curve in pieces) leaves how the side shares out the content as it was. C
 still move, since one at the outline's nearest point snaps onto an anchor within 0.5% of its segment's parameter. A
 side only partly made of one curve keeps the polygon shares. An envelope opened from an `.ai` file
 keeps the corners the file saves, and they stay on the same anchors when the envelope is moved, rotated or
-reflected. These are VectorCraft's own rules, and existing top-object envelopes redraw by them.
+reflected. These are VectorWaraq's own rules, and existing top-object envelopes redraw by them.
 A warp bends the content's bounds as one Bézier patch. The style sets the patch's control points from the bend and
 the size of the bounds (Arc's top and bottom edges, for example, are cubic curves close to arcs around one center), then
 the horizontal distortion scales each column of control points about its middle, and the vertical distortion scales
 each row. Content with no width or no height takes the middle of the patch along that side. New warp envelopes, and
 those opened from `.ai` files, carry `version` 1 for this map, and `object.envelope.info` reports it. Envelopes in
-`.vectorcraft` documents saved before the version existed read as `version` 0, the earlier map, and keep their look,
+`.vectorwaraq` documents saved before the version existed read as `version` 0, the earlier map, and keep their look,
 and editing an envelope keeps its version. `version` (0 or 1) on `object.envelope.makeWithWarp`,
 `object.envelope.resetWithWarp` and `object.envelope.options` sets the map. The Warp effects (`warp.arc` …
 `warp.twist`) take the same map through the same `version` param: `effect.apply` gives a new Warp `version` 1 unless
 `params.version` is 0, the built-in graphic styles' Warps have 1, and Effect › Warp edits keep each Warp's own version.
 These commands refuse any other value with `` `version` must be 0 or 1 ``; `1.0` counts as 1. An `.ai` file holds a
 warp's settings and not its version, so a `version` 0 warp saved to `.ai` and opened again draws with `version` 1.
-These patches are VectorCraft's own rules; the styles and the ranges of Bend and the distortions are those of the Warp
+These patches are VectorWaraq's own rules; the styles and the ranges of Bend and the distortions are those of the Warp
 options (https://helpx.adobe.com/illustrator/desktop/manage-objects/reshape-transform-objects/distort-and-transform-effects-in-illustrator.html).
 `object.envelope.info` reads the selected envelope's settings (`type`, the warp's or mesh's values, `fidelity` and
 the options, `editing`), or with no envelope selected the options new envelopes get. With an envelope selected,
@@ -17782,7 +17782,7 @@ path. Inline graphics in the type count by their boxes. Rotated type and type in
 their outlines as they are drawn. `object.envelope.makeWithMesh`, `object.envelope.makeWithTopObject` and
 `object.envelope.resetWithMesh` with `maintainShape: false` use those bounds. Type that draws nothing keeps its
 laid-out box, and so does type inside any other object, such as a blend, a repeat or a symbol instance. This is
-VectorCraft's own rule, and envelopes of type in saved files redraw by it.
+VectorWaraq's own rule, and envelopes of type in saved files redraw by it.
 Everything inside bends with the envelope: images as a raster mesh warp (cut into pieces by Fidelity, each a clipped
 image under its own affine map; SVG shares the pixels between the pieces), symbol instances as their symbol's art,
 and with Distort Appearance the strokes of paths (as their filled outlines) and geometry effects; with it, Distort
@@ -17791,7 +17791,7 @@ and those on its own appearance) don't bend, with Distort Appearance or without:
 outlines at their own weight, as `.ai` files draw type in an envelope, so a squeezed or stretched envelope keeps them
 as wide as they are, also in an envelope inside an envelope (#6644). Their geometry effects and an opacity mask on
 the type still bend, and Expand gives the bent outlines with the strokes on them, which Object › Expand or Outline
-Stroke outlines later. Before #6644, VectorCraft bent type's strokes too, so envelopes of stroked type made earlier
+Stroke outlines later. Before #6644, VectorWaraq bent type's strokes too, so envelopes of stroked type made earlier
 now draw their strokes at their own weight. A transformed envelope keeps its warp in its own
 frame (`kind.frame` in `document.inspect`; rotating a warp envelope turns the warp with it), and move and scale keep
 it square to the page.
@@ -17916,7 +17916,7 @@ shows, and so do the click-to-size dialogs (`perspective.draw` with `at`: the cl
 `object.blend.make` blends the selected objects (or `ids`) into a live blend. Spacing and orientation default to
 what `object.blend.options` set with no blend selected (`object.blend.info` reads them: `target: "defaults"`),
 else Smooth Color and Align to Page. Smooth Color counts the steps between each pair of keys on its own, from the
-keys' colors and visible bounds rather than along the spine. The counts below are VectorCraft's own values. The
+keys' colors and visible bounds rather than along the spine. The counts below are VectorWaraq's own values. The
 colors compared are each key's solid fill and stroke, the fills and strokes of two text objects' runs at the same fraction of their characters, and
 those of two groups' members paired in order. When they differ, the count is 255 times the largest change of one
 channel as a fraction of its range, a half step rounding down, from 1 to 254. An RGB channel's range is 256 values,
@@ -18163,7 +18163,7 @@ tables, as all type is set; `standardSingleLine` and `standardEveryLine` break l
 glyph by glyph as the font maps its characters (no conjuncts, reordering, mark placement or joining forms), for legacy
 fonts that keep a script on Latin character codes. The scripts a Standard composer leaves unshaped are Indic, Arabic and the
 other joining scripts (Syriac, N'Ko, Mongolian, Adlam…) and Hebrew; Latin, Greek, Cyrillic, CJK, Thai and the rest keep their
-kerning and ligatures under every composer. Letters left unshaped do not join, so Insert Kashidas adds no tatweel between them. An older VectorCraft cannot open a file that uses a Standard composer. `.ai`, EPS and PDF files carry no composer.
+kerning and ligatures under every composer. Letters left unshaped do not join, so Insert Kashidas adds no tatweel between them. An older VectorWaraq cannot open a file that uses a Standard composer. `.ai`, EPS and PDF files carry no composer.
 Every-line, the default, picks the breaks of the whole paragraph together in area type:
 justified text gets even word spacing, ragged text (left, centre or right aligned) an even rag, so it may move a word
 that fits to the next line to avoid a lone short word on the last line or a full line next to a short one.
@@ -18173,10 +18173,10 @@ scale, or an inline graphic taller than the text) is composed with Every-line in
 columns and text wrap included. In a frame that is not a rectangle, or with text wrap, each line it tries is measured
 where the lines above it put it, across the line's own height, so a taller line that reaches where the frame is
 narrower, or beside a wrap object, gets the room there. When the frame has no room for all of such a paragraph, the
-lines it holds are still composed with the whole paragraph: VectorCraft measures the lines past the frame's end as
+lines it holds are still composed with the whole paragraph: VectorWaraq measures the lines past the frame's end as
 wide as the span of the last line the frame holds, less their indents. Those lines overflow, or go on in the next
 threaded frame, which composes them again at its own widths. Such a paragraph falls back to Single-line when the
-frame has no room for its first line, or when the search for its breaks passes VectorCraft's own limits (1,000,000
+frame has no room for its first line, or when the search for its breaks passes VectorWaraq's own limits (1,000,000
 lines tried and 2,000,000 baseline steps for one paragraph, 2,000,000 lines and 4,000,000 steps for all the
 paragraphs of a frame).
 Single-line measures each line's room the same way: a line that takes in a taller character is placed again across its
@@ -18211,7 +18211,7 @@ envelope or a gradient mesh cancels it: the point goes back and no undo step is 
 
 A warp envelope's points can be edited the same way, with the same commands. Its points are those of its surface
 sampled on 4×4 patches, with handles along it; where 4×4 patches draw more than 0.1% of the warp's diagonal away from
-the warp, on 8×8 or 16×16 patches (these sizes and the 0.1% are VectorCraft's own values). The canvas shows those
+the warp, on 8×8 or 16×16 patches (these sizes and the 0.1% are VectorWaraq's own values). The canvas shows those
 points on a selected warp. The first point or handle moved, or the first line added or deleted, makes the warp a mesh
 envelope on that grid and applies the edit, as one undo step: Undo, or Escape during the drag, gives back the warp
 with its style and bend. From then on the Control bar shows the mesh's rows and columns, Reset with Mesh with Maintain
@@ -18266,7 +18266,7 @@ inside a patch of the selected mesh the click hits. A gradient, a pattern, a fil
 is not selected keeps the earlier behavior (the whole object takes the paint, and the Eyedropper copies the appearance),
 and so does an unselected object on top of the mesh at that place.
 See [Edit mesh objects](https://web.archive.org/web/20210601162814/https://helpx.adobe.com/pdf/illustrator_reference.pdf#page=312);
-the 5-pixel reach is VectorCraft's own.
+the 5-pixel reach is VectorWaraq's own.
 
 `object.mesh.movePoints {id, points: [index…], dx, dy}` (or `{items: [{id, points}…], dx, dy}` over several meshes)
 moves points by (dx, dy), their handles with them; `object.mesh.setPointColor` takes `points` or `items` the same
@@ -18287,9 +18287,9 @@ entry, listed with its `name`, its `section` (the names of the blocks around it)
 (`key`, `modifiers`, `context`, `represent`) and its `line`. `codes` counts the entries that use each key and modifier
 code, and `unread` lists the tokens the reader skipped, with their lines. The reader stops at 4 MiB, 16 open blocks,
 20,000 entries and 8 MiB of names over the entries and their sections, cuts names at 1,024 bytes, and sets `truncated` when it reaches one of these limits. An XML shortcut
-file fails with "This shortcut file is in a form VectorCraft can't read."
+file fails with "This shortcut file is in a form VectorWaraq can't read."
 
-The import matches record what the names and codes in such files stand for in VectorCraft. They are kept with the
+The import matches record what the names and codes in such files stand for in VectorWaraq. They are kept with the
 preferences, and resetting the preferences keeps them. `importMatches.set {matches: [{kind, name, target, label?}]}`
 records them: kind `name` maps an entry name to a command id, `tool:<id>` or `panel:<id>`, and kinds `key` and
 `modifiers` map a code, written in decimal, to a key or to modifiers as Edit › Keyboard Shortcuts writes them (`K`,
@@ -18300,7 +18300,7 @@ the saved `key` or `mods` to each code.
 
 In the desktop app, Edit › Keyboard Shortcuts › Import… and File › Open show such a file in Import Shortcut Set
 (`ui.shortcutImportDialog {path? | dataBase64?, name?}` over the control channel). The dialog proposes targets from
-the entry names and decodes the codes that VectorCraft's default shortcuts agree on.
+the entry names and decodes the codes that VectorWaraq's default shortcuts agree on.
 
 ```json
 {"name":"run_command","arguments":{"command":"shortcutSet.read","params":{"path":"/Users/me/Studio.kys"}}}
@@ -18328,7 +18328,7 @@ number is an error.
 
 `ui.actionSet.load` (the Actions panel menu's Load Actions…) reads such a file too, from `path`, a picked file or
 `data`, and adds its set after the other sets with all its actions. The set's name is the file's `/name`, else the
-file's name, else `Actions`. A step with a label and no recorded values comes in as the VectorCraft command with that
+file's name, else `Actions`. A step with a label and no recorded values comes in as the VectorWaraq command with that
 label, in English or in the interface language, in any case and without a final `…`, when exactly one menu command has
 that label and that command is directly in a top menu, can be recorded in actions, is what its menu bar item runs with
 no values and opens no dialog (Group, Ungroup). A submenu's items, file and document commands, Paste, Undo, Redo and
@@ -18595,7 +18595,7 @@ Tools:
   Options (`tool.setOption`, or a double-click on the tool; kept with the preferences): `radius` (pt, 0.01 to
   1000000, 36); `addPoints` (Add Points to Existing Paths, true or false, false); `center` and `radii` (true or false, both true) show the center cross and the radii; `color` (`red`,
   `blue`, `magenta`, `green`, `black` or `gray`; `red`) is the color of the circle, the cross, the radii and the note;
-  `snapTolerance` (screen pixels, 0 to 25, 3; VectorCraft's own range and default) is how near the pointer picks a
+  `snapTolerance` (screen pixels, 0 to 25, 3; VectorWaraq's own range and default) is how near the pointer picks a
   segment while Smart Guides are on (their Snapping Tolerance counts instead when it is larger) or while they are off
   with `snapWithoutGuides` (true or false, true) on. Otherwise a segment is picked within the Selection Tolerance, which is also the least reach with snapping.
   `askRadius` (Ask For Circle Radius) and `autoUpdateDefault` (Auto-Update Default) are true or false, both false.
@@ -18794,7 +18794,7 @@ Commands:
   segments, when more than 200,000 segments of other paths lie in its box, when the number of paths `rect` or `points`
   reaches times the number of paths that take part is more than 50,000,000, when the paths it trims make more than about
   60,000,000 pairs of segments to compare in all, when the curves are too tangled to find where they cross, or when
-  checking `points` against the paths would take more than 60,000,000 comparisons. These rules are VectorCraft's own.
+  checking `points` against the paths would take more than 60,000,000 comparisons. These rules are VectorWaraq's own.
   → `{ids, removed}`: the paths left of those trimmed, and the stretches removed.
 - `addon.pathtools.shape.create {center, kind?, width?, height?, rotation?, count?, a?, b?, radius?, sliceStart?,
   sliceEnd?}` draws a parametric shape with the current paint, selected. `kind`: `rectangle`, `ellipse`, `polygon`
@@ -19056,7 +19056,7 @@ spirals that keep their settings (`addon.shapes.rectangle`, `ellipse`, `polygon`
 `addon.shapes.configure` changes those settings on the selected shapes (or `ids`). In a drawing command, an omitted or
 null value takes the default in the table. In `configure`, an omitted or null value keeps each shape's setting. A value
 outside its range is an error that names the parameter and the range, and the command then draws or changes nothing.
-The ranges are VectorCraft's own:
+The ranges are VectorWaraq's own:
 
 | Parameter | Commands | Range (default) |
 |---|---|---|
@@ -19087,7 +19087,7 @@ Cutting Tools › Stencil Bridges…, Weed Box and Lines…, Banner Hems and Gro
 `addon.cutting.bridges` cuts bridges out of the selected art so that a stencil cut from it holds together. An island is
 an area the art encloses, such as the inside of an O, A or 8 or a hole in a shape; cut out of a sheet, it would fall
 away. A bridge is a strip of the sheet left uncut across the art, which keeps the island attached
-([stencil islands and bridges](https://en.wikipedia.org/wiki/Stencil)). The rules below are VectorCraft's own.
+([stencil islands and bridges](https://en.wikipedia.org/wiki/Stencil)). The rules below are VectorWaraq's own.
 
 - The art is measured by the area its outlines enclose, whatever their paint: paths and compound paths with their fill
   rule (open paths closed as a fill closes them), groups by their members, and type by its glyph outlines. Hidden
@@ -19136,7 +19136,7 @@ Crossing) and Keep Original.
 `addon.cutting.weed {margin?, box?, direction?, count?, spacing?, gap?, weight?, swatch?}` adds a weed box around the
 selected art and weeding lines across the box, so the waste vinyl around the art lifts off in pieces
 ([what a weeding border is](https://help.arlon.com/what-is-a-weeding-border)). The ranges, defaults and rules below are
-VectorCraft's own. The weed box is a rectangle `margin` points (0 to 100000, default 9) outside the art's bounds;
+VectorWaraq's own. The weed box is a rectangle `margin` points (0 to 100000, default 9) outside the art's bounds;
 `box: false` leaves it out. The weeding lines run `"horizontal"`, `"vertical"` or `"both"` ways (default `"both"`) from
 one side of the box to the other and divide it evenly: `count` lines each way (a whole number from 0 to 1000, default 1),
 or with `spacing` points instead (more than 0 and at most 100000), as few lines as keep them at most that far apart. A
@@ -19175,7 +19175,7 @@ dialog with Preview; a Spacing above 0 is used instead of the Count.
 `addon.cutting.banner {hem?, grommets?, spacing?, grommetInset?, diameter?, top?, right?, bottom?, left?, weight?,
 swatch?, allArtboards?}` marks where a printed banner is hemmed, its edge folded back and sewn
 ([hem](https://en.wikipedia.org/wiki/Hem)), and where grommets, rings set into the material to hang it, are punched
-([grommet](https://en.wikipedia.org/wiki/Grommet)). The ranges, defaults and rules below are VectorCraft's own. The banner
+([grommet](https://en.wikipedia.org/wiki/Grommet)). The ranges, defaults and rules below are VectorWaraq's own. The banner
 is the bounds of the selected art, or each artboard when `allArtboards` is true (the default when nothing is selected).
 `top`, `right`, `bottom` and `left` (each true by default) choose the sides that get marks. On each chosen side a hem
 line runs the whole length of the edge, `hem` points inside it (0 to 100000, default 72; 0 leaves the hem lines out).
@@ -19206,7 +19206,7 @@ Banner Hems and Grommets… opens the command dialog with Preview.
 `addon.cutting.nest {roll?, width?, height?, margin?, spacing?, rotate?, usePreviewBounds?, artboard?, patterns?}` moves
 the selected objects close together onto a sheet or a roll of material
 ([packing problems](https://en.wikipedia.org/wiki/Packing_problems)). The ranges, defaults and rules below are
-VectorCraft's own. The sheet starts at the top-left corner of artboard `artboard` (0-based; by default the artboard
+VectorWaraq's own. The sheet starts at the top-left corner of artboard `artboard` (0-based; by default the artboard
 under the center of the selection, else the first). It is `width` × `height` points (0 to 1000000 each; 0, the default,
 takes the artboard's width or height). With `roll` true it is a roll `width` wide with no end, and `height` is not used.
 `margin` (0 to 100000, default 18) is kept clear inside each edge of the sheet; on a roll, inside the sides and the
@@ -19604,7 +19604,7 @@ app it lives in Object › Plug-ins › Document Tools.
 `addon.document.saveTimestampedCopy {folder?, format?, time?}` writes a copy of the document named
 `<name>_YYYY-MM-DD_HH-MM.<ext>`, with `-2`, `-3`… added when that name is taken. The date and time are `time` (Unix
 seconds; now by default) in UTC. The copy goes in the document's own folder, or in `folder`, which a document never
-saved needs (the desktop app asks for one with the folder picker); `format` is a save format (`vectorcraft`, `pdf`,
+saved needs (the desktop app asks for one with the folder picker); `format` is a save format (`vectorwaraq`, `pdf`,
 `svg`, `svgz`, `ai`, `eps`; the document's own by default). It is written as `file.saveCopy` writes, inside the
 automation roots in force: the document keeps its path, title and modified state, and no undo step is made. The
 command is off where there is no clock (the web). → `{path, format, bytes, warnings}`
@@ -19616,7 +19616,7 @@ command is off where there is no clock (the web). → `{path, format, bytes, war
 
 `addon.document.exportAllOpen {folder, format?}` writes a copy of every open document, in tab order, to `folder`,
 each named after its document (`<name>.<ext>`, with `-2`, `-3`… added when that name is taken there or by another
-copy, so no file is replaced). `format` is a save format (`pdf` by default; `svg`, `svgz`, `vectorcraft`, `ai`,
+copy, so no file is replaced). `format` is a save format (`pdf` by default; `svg`, `svgz`, `vectorwaraq`, `ai`,
 `eps`). Each copy is written as `file.saveCopy` writes it, inside the automation roots in force: every document keeps
 its path, title and modified state, no undo step is made, and the active document stays active. A document that
 can't be written is listed in `failed` and the others are still written (#4920). The desktop app's Export All Open
@@ -19629,7 +19629,7 @@ Documents as PDF and as SVG ask for the folder. → `{files: [{title, path, warn
 `addon.document.batchTraceFolder {folder, destinationFolder, preset?, expand?, format?, includeSubdirs?}` opens each
 image in `folder` (PNG, JPEG, TIFF, BMP, GIF, WebP, PSD; with `includeSubdirs`, in its subfolders too), traces it with
 `preset` (an `imageTrace.presets` name; Default by default; with `expand`, as Make and Expand), saves it into
-`destinationFolder` as `<name>.<ext>` in `format` (`vectorcraft` by default; `svg`, `pdf`, `ai`, `eps`), with `-2`,
+`destinationFolder` as `<name>.<ext>` in `format` (`vectorwaraq` by default; `svg`, `pdf`, `ai`, `eps`), with `-2`,
 `-3`… added when the name is taken so no file is replaced, and closes it again whether it traced or not; the active
 document stays active. Images that can't be traced are listed in `failed` and the others are still traced. Optional
 `format` and `preset` accept strings; `expand` and `includeSubdirs` accept true or false. Null and values of another
@@ -19712,7 +19712,7 @@ Objects that are locked or hidden, in a locked or hidden group or layer, or on a
 counted as skipped, also when `ids` names them. The top stroke is painted with the role's swatch at 100% and shown if
 it was hidden, a path without a stroke gets a 1 pt stroke, and the stroke overprints unless `overprint` is false. When
 the document lacks the role's swatch, the command makes it as a global spot swatch in the document's color mode: Cut 100%
-magenta, Crease 100% cyan, Partial Cut 100% yellow and Perforation 50% magenta and 50% cyan (VectorCraft's own defaults).
+magenta, Crease 100% cyan, Partial Cut 100% yellow and Perforation 50% magenta and 50% cyan (VectorWaraq's own defaults).
 When a color group, or a swatch that can't carry a role such as a process color that is not global, has the swatch's
 name, the swatch is named "Cut 2" (and so on) and the role table names it. `none` takes the role away: the stroke keeps
 the color it shows, no longer linked to the swatch, and stops overprinting. Text, images, symbol instances and other
@@ -19866,7 +19866,7 @@ toward the viewer, in degrees; `zoom` is 0.1 to 8, where 1 fits the folded blank
 160 degrees, 0 for none; `inside` is the name of a swatch with a plain color, or else `#rrggbb`, or `""` for white; `base` is a point in a panel
 of the document's blanks, or null for the largest panel. With perspective, the zoom of 1 keeps the eye at least twice
 the folded blank's radius from its middle. A value of the wrong kind or out of range is an error and sets nothing.
-VectorCraft's own defaults are a Three-Quarter view (`rotateX` 25, `rotateY` 35), no perspective, a white inside and the
+VectorWaraq's own defaults are a Three-Quarter view (`rotateX` 25, `rotateY` 35), no perspective, a white inside and the
 fold lines hidden. Saved settings out of range are brought into range when the window is drawn. Result: the window's
 settings, and `frame`: the last frame's `{width, height}` in pixels and how long the fold and the drawing took (`foldMs`,
 `drawMs`), or null before the first frame. The view is folded and drawn again only when the document, the settings or
@@ -19880,7 +19880,7 @@ the window's size change.
 
 Image Tools is a built-in add-on for placed images: its commands are `addon.image.removeBackground`,
 `addon.image.colorMask`, `addon.image.removeColorMask` and `addon.image.applyColorMask`, and in the desktop app it
-lives in Object › Plug-ins › Image Tools. It is a VectorCraft addition.
+lives in Object › Plug-ins › Image Tools. It is a VectorWaraq addition.
 
 ### Remove Background
 
@@ -19901,7 +19901,7 @@ lowering the alpha of their own pixels. The work runs in the app, and no service
   `match: "channels"`, it is a percentage of 255 steps on the one of red, green and blue that differs most, so a
   tolerance of `t / 255 × 100` clears the colors within `t` 8-bit steps on every channel. `softness` (0 to 100,
   default 10) is the band past the tolerance over which pixels fade from cleared to kept. These ranges and defaults
-  are VectorCraft's own.
+  are VectorWaraq's own.
 - A value outside 0 to 100, a `background` other than `edges`, `corners` or `colors`, a `match` other than `distance`
   or `channels`, a `contiguous` that is not true or false, or a `colors` that lists no color, more than 16, or one that
   is not a color or has an alpha part is refused, and the document stays as it was.
@@ -20013,7 +20013,7 @@ default values, and the seed starts new whenever the document has changed.
 
 `addon.type.releasePath` splits each type on a path (`text.createInPath` with `mode: "onPath"`) into point type that
 holds the same text and the plain path it was set on (#5532). The reference app has no command for this, so it is a
-VectorCraft addition and changes no parity score.
+VectorWaraq addition and changes no parity score.
 
 - **The path** keeps its exact shape (open or closed, every anchor and handle, the object's transform) and goes in the
   type's layer at its place in the stacking order. Type paths carry no paint of their own (making type on a path drops

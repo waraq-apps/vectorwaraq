@@ -20,7 +20,7 @@ impl Exporter<'_> {
 
     /// Color `c` as [`Self::col`] writes it, before it becomes the PDF writer's color.
     pub(super) fn page_color(&mut self, c: &Color) -> Color {
-        let cmyk_doc = self.doc.color_mode == vectorcraft_doc::ColorMode::Cmyk;
+        let cmyk_doc = self.doc.color_mode == vectorwaraq_doc::ColorMode::Cmyk;
         if let (true, true, Color::Rgb { r, g, b }) = (cmyk_doc, self.convert, c) {
             self.rgb_in_cmyk.colours.insert([r.to_bits(), g.to_bits(), b.to_bits()]);
         }
@@ -52,7 +52,7 @@ impl Exporter<'_> {
         if let Color::Lab { l, a, b } = color
             && !self.lab_spots.iter().any(|(n, _)| *n == ink)
         {
-            self.lab_spots.push((ink.clone(), vectorcraft_color::cms::Lab::new(l, a, b)));
+            self.lab_spots.push((ink.clone(), vectorwaraq_color::cms::Lab::new(l, a, b)));
         }
         Some((ink, self.out.cmyk(&color, self.intent)))
     }
@@ -77,7 +77,7 @@ impl Exporter<'_> {
     /// A solid paint, in the Separation colour space at its tint when it's linked to a spot swatch
     /// or to Registration (`/All`: every plate).
     fn solid(&mut self, c: &Color, link: Option<&str>, tint: f32) -> krilla::color::Color {
-        if link == Some(vectorcraft_color::swatch::REGISTRATION) {
+        if link == Some(vectorwaraq_color::swatch::REGISTRATION) {
             let alt = krilla::color::RegularColor::Cmyk(cmyk::Color::new(255, 255, 255, 255));
             return SepColor::new_f32(tint, SeparationSpace::new(SeparationColorant::AllColorants, alt)).into();
         }
@@ -92,7 +92,7 @@ impl Exporter<'_> {
     /// tint and opacity there are halfway). A gradient that mixes a spot ink with other colors
     /// gets [`Self::device_n_stops`]. `None` for gradients without a spot ink that prints
     /// ([`Self::printed_spot`]).
-    fn spot_stops(&mut self, g: &vectorcraft_color::Gradient) -> Option<Vec<(f32, krilla::color::Color, f32)>> {
+    fn spot_stops(&mut self, g: &vectorwaraq_color::Gradient) -> Option<Vec<(f32, krilla::color::Color, f32)>> {
         let drawn = g.drawn_stops();
         let ink = g.stops.iter().zip(&drawn).find_map(|(s, &d)| self.printed_spot(s, d))?;
         let tints: Option<Vec<f32>> = g
@@ -129,16 +129,16 @@ impl Exporter<'_> {
     /// a DeviceN space of the process inks the stops use (in CMYK order) and the spot inks (in
     /// the order the stops name them), with midpoints as explicit stops (the tints and opacity
     /// there are halfway), or for a Perceptual gradient the stops on its curve
-    /// ([`vectorcraft_color::Gradient::ink_mixes`]). Paper white adds no ink; a spot stop with
-    /// process plates ([`vectorcraft_color::GradientStop::plates`]) prints them too. Only the stops
-    /// that color something that draws ([`vectorcraft_color::Gradient::drawn_stops`]) name inks:
+    /// ([`vectorwaraq_color::Gradient::ink_mixes`]). Paper white adds no ink; a spot stop with
+    /// process plates ([`vectorwaraq_color::GradientStop::plates`]) prints them too. Only the stops
+    /// that color something that draws ([`vectorwaraq_color::Gradient::drawn_stops`]) name inks:
     /// the others are written with no ink. `None`, with a warning, when a stop is written in RGB or
     /// Lab or the spot inks can't share a DeviceN space; the gradient is then written in the colors
     /// of its stops.
-    fn device_n_stops(&mut self, g: &vectorcraft_color::Gradient) -> Option<Vec<(f32, krilla::color::Color, f32)>> {
+    fn device_n_stops(&mut self, g: &vectorwaraq_color::Gradient) -> Option<Vec<(f32, krilla::color::Color, f32)>> {
         use krilla::color::device_n::{Color as DnColor, Colorant, DeviceNSpace, Process};
         let doc = self.doc;
-        fn spot_of<'s>(doc: &vectorcraft_doc::Document, s: &'s vectorcraft_color::GradientStop) -> Option<&'s str> {
+        fn spot_of<'s>(doc: &vectorwaraq_doc::Document, s: &'s vectorwaraq_color::GradientStop) -> Option<&'s str> {
             s.swatch.as_deref().filter(|n| doc.swatch(n).is_some_and(|w| w.spot))
         }
         let drawn = g.drawn_stops();
@@ -217,10 +217,10 @@ impl Exporter<'_> {
     }
 
     /// Warn when `effects` (an object's, a fill's or a stroke's) has a visible raster effect: the
-    /// app renders them to images before export (`vectorcraft_engine::export_pdf`), so the ones
+    /// app renders them to images before export (`vectorwaraq_engine::export_pdf`), so the ones
     /// still here (on `what`) can't be written.
-    pub(super) fn warn_raster(&mut self, effects: &[vectorcraft_doc::Effect], what: impl FnOnce() -> String) {
-        if effects.iter().any(|e| e.visible && vectorcraft_effects::is_raster(&e.id)) {
+    pub(super) fn warn_raster(&mut self, effects: &[vectorwaraq_doc::Effect], what: impl FnOnce() -> String) {
+        if effects.iter().any(|e| e.visible && vectorwaraq_effects::is_raster(&e.id)) {
             self.warn(format!("raster effects (shadows, glows, blur, feather) on {} are left out of the PDF", what()));
         }
     }
@@ -259,7 +259,7 @@ impl Exporter<'_> {
                         None => {
                             self.warn_capped(true);
                             let gradient = g.gradient.unrolled().into_owned();
-                            Paint::Gradient(Box::new(vectorcraft_color::GradientPaint { gradient, ..(**g).clone() }))
+                            Paint::Gradient(Box::new(vectorwaraq_color::GradientPaint { gradient, ..(**g).clone() }))
                         }
                     };
                     return self.paint_in(s, &paint, bounds, space);
@@ -276,10 +276,10 @@ impl Exporter<'_> {
                         // models (midpoints sample in RGB) go through RGB, or stay CMYK in a CMYK
                         // document, where `col` separates the rest.
                         let mixed = stops.windows(2).any(|w| w[0].1.model() != w[1].1.model());
-                        let cmyk_doc = self.doc.color_mode == vectorcraft_doc::ColorMode::Cmyk;
+                        let cmyk_doc = self.doc.color_mode == vectorwaraq_doc::ColorMode::Cmyk;
                         let one = |c: Color| match c {
                             Color::Cmyk { .. } if cmyk_doc => c,
-                            _ if mixed => c.in_model(vectorcraft_color::cms::Model::Rgb),
+                            _ if mixed => c.in_model(vectorwaraq_color::cms::Model::Rgb),
                             _ => c,
                         };
                         stops.into_iter().map(|(o, c, a)| (o, self.col(&one(c)), a)).collect()
@@ -356,7 +356,7 @@ impl Exporter<'_> {
                         }
                         let (end_angle, spread_method) = match g.gradient.spread {
                             _ if !g.gradient.is_spread() => (360.0, SpreadMethod::Pad),
-                            vectorcraft_color::GradientSpread::Reflect => (360.0 / g.gradient.repeat_count() as f32, SpreadMethod::Reflect),
+                            vectorwaraq_color::GradientSpread::Reflect => (360.0 / g.gradient.repeat_count() as f32, SpreadMethod::Reflect),
                             _ => (360.0 / g.gradient.repeat_count() as f32, SpreadMethod::Repeat),
                         };
                         Some(
@@ -402,7 +402,7 @@ impl Exporter<'_> {
     }
 
     /// Pattern swatch `name` placed by `at` (pattern space → the current space) as a PDF tiling
-    /// pattern (ISO 32000-1, 8.7.3.1): one period of the tiling ([`vectorcraft_doc::PatternDef::period`],
+    /// pattern (ISO 32000-1, 8.7.3.1): one period of the tiling ([`vectorwaraq_doc::PatternDef::period`],
     /// what the canvas repeats too) with every tile instance reaching into it, in paint order, so
     /// brick and hex tilings and overlapping tiles repeat as they are; clipped to the period when
     /// art reaches out of it. `None` for a pattern nested deeper than [`MAX_PATTERN_DEPTH`], a period
@@ -440,29 +440,29 @@ impl Exporter<'_> {
 
     /// Is stop `s` paper white ([`paper`]), unlinked or linked to a swatch that isn't a spot color
     /// (a white spot color is an ink of its own)? It adds no ink to a Separation or DeviceN shading.
-    fn paper_stop(&self, s: &vectorcraft_color::GradientStop) -> bool {
+    fn paper_stop(&self, s: &vectorwaraq_color::GradientStop) -> bool {
         !s.swatch.as_deref().is_some_and(|n| self.doc.swatch(n).is_some_and(|w| w.spot)) && paper(&s.color)
     }
 
     /// The spot swatch stop `s` prints: the one it is linked to, when the stop colors something
-    /// that draws (`drawn`, [`vectorcraft_color::Gradient::drawn_stops`]) at a tint above 0 or
-    /// with process plates ([`vectorcraft_color::GradientStop::plates`]), which print in the same
+    /// that draws (`drawn`, [`vectorwaraq_color::Gradient::drawn_stops`]) at a tint above 0 or
+    /// with process plates ([`vectorwaraq_color::GradientStop::plates`]), which print in the same
     /// DeviceN space.
-    fn printed_spot<'s>(&self, s: &'s vectorcraft_color::GradientStop, drawn: bool) -> Option<&'s str> {
+    fn printed_spot<'s>(&self, s: &'s vectorwaraq_color::GradientStop, drawn: bool) -> Option<&'s str> {
         s.swatch.as_deref().filter(|n| drawn && (s.tint > 0.0 || s.plates.is_some()) && self.doc.swatch(n).is_some_and(|w| w.spot))
     }
 
     /// Does stop `s` add no ink to a Separation or DeviceN shading: is it paper white
     /// ([`Self::paper_stop`]) or linked to a spot swatch at a tint of 0 without process plates?
-    fn inkless_stop(&self, s: &vectorcraft_color::GradientStop) -> bool {
+    fn inkless_stop(&self, s: &vectorwaraq_color::GradientStop) -> bool {
         let spot = s.swatch.as_deref().is_some_and(|n| self.doc.swatch(n).is_some_and(|w| w.spot));
         self.paper_stop(s) || (spot && self.printed_spot(s, true).is_none())
     }
 
     /// The spot swatch whose tints are every stop of `g` that colors something that draws
-    /// ([`vectorcraft_color::Gradient::drawn_stops`]) and adds ink ([`Self::inkless_stop`]); `None`
+    /// ([`vectorwaraq_color::Gradient::drawn_stops`]) and adds ink ([`Self::inkless_stop`]); `None`
     /// when no such stop prints a spot swatch ([`Self::printed_spot`]) or one has another color.
-    fn one_spot_ink<'g>(&self, g: &'g vectorcraft_color::Gradient) -> Option<&'g str> {
+    fn one_spot_ink<'g>(&self, g: &'g vectorwaraq_color::Gradient) -> Option<&'g str> {
         let drawn = g.drawn_stops();
         let ink = g.stops.iter().zip(&drawn).find_map(|(s, &d)| self.printed_spot(s, d))?;
         g.stops
@@ -476,11 +476,11 @@ impl Exporter<'_> {
     /// print a spot swatch ([`Self::printed_spot`]), and is every other stop that colors something
     /// that draws linked to a spot swatch, paper white ([`Self::paper_stop`]) or written in CMYK or
     /// gray?
-    fn device_n_inks_only(&self, g: &vectorcraft_color::Gradient) -> bool {
+    fn device_n_inks_only(&self, g: &vectorwaraq_color::Gradient) -> bool {
         let doc = self.doc;
-        let cmyk_doc = doc.color_mode == vectorcraft_doc::ColorMode::Cmyk;
-        let spot = |s: &vectorcraft_color::GradientStop| s.swatch.as_deref().is_some_and(|n| doc.swatch(n).is_some_and(|w| w.spot));
-        let inks = |s: &vectorcraft_color::GradientStop| {
+        let cmyk_doc = doc.color_mode == vectorwaraq_doc::ColorMode::Cmyk;
+        let spot = |s: &vectorwaraq_color::GradientStop| s.swatch.as_deref().is_some_and(|n| doc.swatch(n).is_some_and(|w| w.spot));
+        let inks = |s: &vectorwaraq_color::GradientStop| {
             self.paper_stop(s) || matches!(self.out.color(&s.color, self.intent, cmyk_doc, self.convert), Color::Cmyk { .. } | Color::Gray { .. })
         };
         let drawn = g.drawn_stops();
@@ -490,14 +490,14 @@ impl Exporter<'_> {
 
     /// Is `g` a Perceptual linear or radial gradient of spot inks, alone or mixed with process
     /// inks, that paints a fill (`fill`) without dither or a stroke, with a curve short enough for
-    /// [`vectorcraft_color::Gradient::fits_ink_tints`]: one that [`Self::perceptual_spot_stops`]
+    /// [`vectorwaraq_color::Gradient::fits_ink_tints`]: one that [`Self::perceptual_spot_stops`]
     /// writes as a Separation shading, or [`Self::device_n_stops`] as a DeviceN shading, rather
     /// than an image?
-    pub(super) fn perceptual_spot(&self, g: &vectorcraft_color::GradientPaint, fill: bool) -> bool {
+    pub(super) fn perceptual_spot(&self, g: &vectorwaraq_color::GradientPaint, fill: bool) -> bool {
         let gr = &g.gradient;
         // Not one mixed around the hue wheel: its colors between two stops are not tints or
         // mixes of the stops' inks, so it stays an image.
-        gr.method == vectorcraft_color::GradientMethod::Perceptual
+        gr.method == vectorwaraq_color::GradientMethod::Perceptual
             && gr.kind != GradientKind::Freeform
             && !(fill && gr.dither)
             && (self.one_spot_ink(gr).is_some() || self.device_n_inks_only(gr))
@@ -506,11 +506,11 @@ impl Exporter<'_> {
 
     /// The stops of a Perceptual gradient of tints of one spot ink (or paper white, 0% of it) as
     /// tints of that ink, a Separation shading: the stops on its curve with the tints whose
-    /// lightness is the curve's there ([`vectorcraft_color::Gradient::ink_tints`]). `None` for
+    /// lightness is the curve's there ([`vectorwaraq_color::Gradient::ink_tints`]). `None` for
     /// other gradients, and for an ink too light for lightness to tell its tints apart, which
     /// [`Self::spot_stops`] then writes with the stops' own tints.
-    fn perceptual_spot_stops(&mut self, g: &vectorcraft_color::Gradient) -> Option<Vec<(f32, krilla::color::Color, f32)>> {
-        if g.method != vectorcraft_color::GradientMethod::Perceptual {
+    fn perceptual_spot_stops(&mut self, g: &vectorwaraq_color::Gradient) -> Option<Vec<(f32, krilla::color::Color, f32)>> {
+        if g.method != vectorwaraq_color::GradientMethod::Perceptual {
             return None;
         }
         let ink = self.one_spot_ink(g)?;
@@ -527,7 +527,7 @@ impl Exporter<'_> {
     /// Warn when gradient `g`, drawn as an image, has stops that print a spot swatch
     /// ([`Self::printed_spot`]): the image is in process colors, so the spot inks have no plate of
     /// their own.
-    fn warn_spot_image(&mut self, g: &vectorcraft_color::GradientPaint) {
+    fn warn_spot_image(&mut self, g: &vectorwaraq_color::GradientPaint) {
         let from_stops = g.gradient.kind != GradientKind::Freeform || !g.has_freeform_points();
         if from_stops && self.prints_spot(&g.gradient) {
             self.warn(
@@ -537,21 +537,21 @@ impl Exporter<'_> {
     }
 
     /// Does a stop of `g` print a spot swatch ([`Self::printed_spot`]): color something that draws
-    /// ([`vectorcraft_color::Gradient::drawn_stops`]) at a tint above 0 or with process plates? A
+    /// ([`vectorwaraq_color::Gradient::drawn_stops`]) at a tint above 0 or with process plates? A
     /// stop linked to a spot swatch that colors nothing adds no spot ink.
-    fn prints_spot(&self, g: &vectorcraft_color::Gradient) -> bool {
+    fn prints_spot(&self, g: &vectorwaraq_color::Gradient) -> bool {
         g.stops.iter().zip(g.drawn_stops()).any(|(s, d)| self.printed_spot(s, d).is_some())
     }
 
     /// Draw diamond gradient `g`, placed on `bounds`, over `area` (inside the current clip) as four
     /// linear gradients, one for each quadrant of its frame, each equal to the diamond there (PDF
-    /// has no diamond shading; [`vectorcraft_color::GradientGeom::diamond_quadrants`]). The
+    /// has no diamond shading; [`vectorwaraq_color::GradientGeom::diamond_quadrants`]). The
     /// quadrants overlap so no hairline shows between them, which needs opaque stops. False
     /// (nothing drawn) for a diamond with translucent stops or without a frame, for one with a
     /// quadrant whose shading or outline PDF can't hold, and for a Perceptual one of spot inks
     /// whose ink curve has too many tints once its stops are repeated, which
     /// [`Self::field_image`] draws instead.
-    pub(super) fn diamond(&mut self, s: &mut Surface, g: &vectorcraft_color::GradientPaint, bounds: Rect, area: Rect) -> bool {
+    pub(super) fn diamond(&mut self, s: &mut Surface, g: &vectorwaraq_color::GradientPaint, bounds: Rect, area: Rect) -> bool {
         if g.gradient.stops.iter().any(|st| st.opacity < 1.0) {
             return false;
         }
@@ -566,10 +566,10 @@ impl Exporter<'_> {
             return false;
         }
         let Some(quadrants) = geom.diamond_quadrants(area.abs()) else { return false };
-        let gradient = vectorcraft_color::Gradient { kind: GradientKind::Linear, ..diamond };
+        let gradient = vectorwaraq_color::Gradient { kind: GradientKind::Linear, ..diamond };
         let mut drawn = Vec::with_capacity(4);
         for (outline, geom) in quadrants {
-            let linear = Paint::Gradient(Box::new(vectorcraft_color::GradientPaint { gradient: gradient.clone(), geom: Some(geom), ..g.clone() }));
+            let linear = Paint::Gradient(Box::new(vectorwaraq_color::GradientPaint { gradient: gradient.clone(), geom: Some(geom), ..g.clone() }));
             let quadrant = kurbo::BezPath::from_vec(
                 outline
                     .iter()
@@ -595,10 +595,10 @@ impl Exporter<'_> {
     /// Draw linear or radial gradient `g`, placed on `bounds`, that repeats or reflects, over
     /// `area` (inside the current clip): PDF's axial and radial shadings pad past their ends, so
     /// its stops are repeated as many times as the area needs
-    /// ([`vectorcraft_color::Gradient::padded_over`]). False (nothing drawn) for another gradient,
+    /// ([`vectorwaraq_color::Gradient::padded_over`]). False (nothing drawn) for another gradient,
     /// for one whose shading or area PDF can't hold, and for a Perceptual one of spot inks whose
     /// ink curve has too many tints once repeated, which [`Self::field_image`] draws instead.
-    pub(super) fn padded(&mut self, s: &mut Surface, g: &vectorcraft_color::GradientPaint, bounds: Rect, area: Rect) -> bool {
+    pub(super) fn padded(&mut self, s: &mut Surface, g: &vectorwaraq_color::GradientPaint, bounds: Rect, area: Rect) -> bool {
         if !matches!(g.gradient.kind, GradientKind::Linear | GradientKind::Radial) {
             return false;
         }
@@ -627,8 +627,8 @@ impl Exporter<'_> {
         if capped {
             self.warn(format!(
                 "gradients that repeat or reflect are exported with at most {} runs of their stops (at most {} stops); they pad past those",
-                vectorcraft_color::gradient::MAX_SPREAD_RUNS,
-                vectorcraft_color::gradient::MAX_SPREAD_STOPS
+                vectorwaraq_color::gradient::MAX_SPREAD_RUNS,
+                vectorwaraq_color::gradient::MAX_SPREAD_STOPS
             ));
         }
     }
@@ -640,9 +640,9 @@ impl Exporter<'_> {
     /// with dither's noise when it paints a fill (`fill`). A linear or radial gradient whose stops
     /// are all CMYK and none of which prints a spot swatch ([`Self::prints_spot`]) is a CMYK image,
     /// unless its Perceptual curve has too many stops; any other is an RGB image.
-    pub(super) fn field_image(&mut self, s: &mut Surface, g: &vectorcraft_color::GradientPaint, bounds: Rect, area: Rect, fill: bool) {
-        use vectorcraft_color::cms::Model;
-        use vectorcraft_color::freeform::{painted_box, spread_scale};
+    pub(super) fn field_image(&mut self, s: &mut Surface, g: &vectorwaraq_color::GradientPaint, bounds: Rect, area: Rect, fill: bool) {
+        use vectorwaraq_color::cms::Model;
+        use vectorwaraq_color::freeform::{painted_box, spread_scale};
         let Some(b) = painted_box(bounds) else { return };
         let area = area.abs();
         // The area's sides in points on the page.
@@ -659,7 +659,7 @@ impl Exporter<'_> {
         let along = |len: f64| (len * k).ceil().clamp(1.0, max) as u16;
         let (cols, rows) = (along(w), along(h));
         let field = freeform.then(|| g.freeform_on(b).model_field(spread_scale(b)));
-        let cmyk_doc = self.doc.color_mode == vectorcraft_doc::ColorMode::Cmyk;
+        let cmyk_doc = self.doc.color_mode == vectorwaraq_doc::ColorMode::Cmyk;
         if g.gradient.kind == GradientKind::Conic {
             self.warn("conic gradients drawn as pixels (dithered fills, ones mixed around the hue wheel, and Perceptual ones other than spot ink shadings), in a PDF/A file or with more than 97 stops are exported as images");
         } else if g.gradient.kind == GradientKind::Diamond {
@@ -709,9 +709,9 @@ impl Exporter<'_> {
 }
 
 /// `g` written as `padded` gives it: its stops repeated, placed there.
-fn padded_paint(g: &vectorcraft_color::GradientPaint, padded: vectorcraft_color::gradient::Padded) -> Paint {
+fn padded_paint(g: &vectorwaraq_color::GradientPaint, padded: vectorwaraq_color::gradient::Padded) -> Paint {
     let geom = padded.geom;
-    Paint::Gradient(Box::new(vectorcraft_color::GradientPaint { gradient: padded.gradient, geom: Some(geom), angle: geom.angle_deg(), ..g.clone() }))
+    Paint::Gradient(Box::new(vectorwaraq_color::GradientPaint { gradient: padded.gradient, geom: Some(geom), angle: geom.angle_deg(), ..g.clone() }))
 }
 
 /// Is `c` paper white: no ink in CMYK or gray, white in RGB or Lab?

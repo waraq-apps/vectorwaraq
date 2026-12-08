@@ -1,6 +1,6 @@
-use craft::menu::Node;
+use waraq::menu::Node;
 use serde_json::json;
-use vectorcraft_tools::addons::polygonal_lasso;
+use vectorwaraq_tools::addons::polygonal_lasso;
 
 use crate::menus::cp;
 

@@ -1,8 +1,8 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use serde_json::json;
-use vectorcraft_engine::Session;
-use vectorcraft_geom::Shape as _;
+use vectorwaraq_engine::Session;
+use vectorwaraq_geom::Shape as _;
 
 use super::super::outline::{OVERLAY_MAX_ANCHORS, OVERLAY_MAX_EDIT_ANCHORS};
 use super::*;
@@ -11,14 +11,14 @@ fn id_of(made: &serde_json::Value) -> NodeId {
     NodeId(made["id"].as_u64().unwrap())
 }
 
-fn blank() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn blank() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app
 }
 
 /// A curve with handles, a live rectangle, a group, point type and a symbol instance, all selected.
-fn scene() -> (VectorcraftApp, NodeId) {
+fn scene() -> (VectorwaraqApp, NodeId) {
     let mut app = blank();
     let curve = id_of(&app.run("path.create", json!({"d": "M40 40 C60 10 90 10 110 40 S160 70 180 40 L180 90"})).unwrap());
     app.run("shape.rectangle", json!({"x": 200.5, "y": 30.25, "width": 60, "height": 40})).unwrap();
@@ -34,9 +34,9 @@ fn scene() -> (VectorcraftApp, NodeId) {
 }
 
 /// The outlines as (colour, path boxes, key box, revision), for comparing before and after a change.
-type Seen = Vec<(Color32, Vec<vectorcraft_geom::Rect>, Option<vectorcraft_geom::Rect>, u64)>;
+type Seen = Vec<(Color32, Vec<vectorwaraq_geom::Rect>, Option<vectorwaraq_geom::Rect>, u64)>;
 
-fn seen(app: &VectorcraftApp) -> Seen {
+fn seen(app: &VectorwaraqApp) -> Seen {
     let st = app.session.active().unwrap();
     let boxes = |paths: &[BezPath]| paths.iter().map(|p| p.bounding_box()).collect::<Vec<_>>();
     outlines(app, st).iter().map(|o| (o.color, boxes(&o.paths), o.key.as_ref().map(|k| k.bounding_box()), o.revision)).collect()
@@ -46,7 +46,7 @@ fn revisions(seen: &Seen) -> Vec<u64> {
     seen.iter().map(|o| o.3).collect()
 }
 
-fn marks(app: &VectorcraftApp) -> Anchors {
+fn marks(app: &VectorwaraqApp) -> Anchors {
     anchors(app, app.session.active().unwrap(), app.session.tool_id(), false)
 }
 
@@ -173,7 +173,7 @@ fn an_edit_of_a_symbol_outlines_its_instance_again() {
 }
 
 /// A clip group of a wide rectangle and a square: the group is `(group, wide, square)`.
-fn clip_group() -> (VectorcraftApp, NodeId, NodeId) {
+fn clip_group() -> (VectorwaraqApp, NodeId, NodeId) {
     let mut app = blank();
     let wide = id_of(&app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 300, "height": 300})).unwrap());
     let square = id_of(&app.run("shape.rectangle", json!({"x": 100, "y": 100, "width": 100, "height": 100})).unwrap());
@@ -191,7 +191,7 @@ fn a_selected_clip_group_shows_its_clipping_path_not_its_hidden_art() {
         let shown = seen(&app);
         assert_eq!(
             shown.iter().map(|o| o.1.clone()).collect::<Vec<_>>(),
-            vec![vec![vectorcraft_geom::Rect::new(100.0, 100.0, 200.0, 200.0)]],
+            vec![vec![vectorwaraq_geom::Rect::new(100.0, 100.0, 200.0, 200.0)]],
             "{tool}"
         );
     }
@@ -202,7 +202,7 @@ fn the_art_a_clip_group_clips_shows_whole_when_picked() {
     let (mut app, _, wide) = clip_group();
     app.select_tool("groupSelection");
     app.run("select.set", json!({"ids": [wide.0]})).unwrap();
-    assert_eq!(seen(&app)[0].1, vec![vectorcraft_geom::Rect::new(0.0, 0.0, 300.0, 300.0)]);
+    assert_eq!(seen(&app)[0].1, vec![vectorwaraq_geom::Rect::new(0.0, 0.0, 300.0, 300.0)]);
 }
 
 #[test]
@@ -218,7 +218,7 @@ fn a_clip_group_over_a_huge_path_shows_its_clipping_path() {
     app.run("select.set", json!({"ids": [group.0]})).unwrap();
     assert_eq!(
         seen(&app)[0].1,
-        vec![vectorcraft_geom::Rect::new(100.0, 100.0, 200.0, 200.0)],
+        vec![vectorwaraq_geom::Rect::new(100.0, 100.0, 200.0, 200.0)],
         "the square's outline, not the bounds of the huge art"
     );
     assert_eq!(shown_paths(&marks(&app)).iter().map(|p| p.anchor_count()).sum::<usize>(), 4, "and its four anchors");
@@ -276,10 +276,10 @@ fn the_key_object_has_its_own_outline() {
 
 /// A file with a 40 × 40 px red PNG in a new temporary folder named `name`.
 fn red_png(name: &str) -> std::path::PathBuf {
-    use craft_image_codecs::{ChannelLayout, EncodeOptions, Format, Image, SampleType};
-    let png = vectorcraft_testkit::temp_dir(name).join("red.png");
+    use waraq_image_codecs::{ChannelLayout, EncodeOptions, Format, Image, SampleType};
+    let png = vectorwaraq_testkit::temp_dir(name).join("red.png");
     let image = Image::from_raw(40, 40, ChannelLayout::Rgba, SampleType::U8, [200u8, 40, 40, 255].repeat(40 * 40)).unwrap();
-    std::fs::write(&png, craft_image_codecs::encode(&image, Format::Png, &EncodeOptions::default()).unwrap()).unwrap();
+    std::fs::write(&png, waraq_image_codecs::encode(&image, Format::Png, &EncodeOptions::default()).unwrap()).unwrap();
     png
 }
 
@@ -299,16 +299,16 @@ fn frame_of([tl, tr, br, bl]: [Point; 4]) -> Vec<PathEl> {
 #[test]
 fn a_selected_linked_image_is_crossed_and_an_embedded_one_is_not() {
     let png = red_png("selection-linked");
-    let placed = png.with_file_name("art.vectorcraft");
-    std::fs::write(&placed, vectorcraft_format::save_file(&vectorcraft_doc::Document::new(60.0, 40.0))).unwrap();
+    let placed = png.with_file_name("art.vectorwaraq");
+    std::fs::write(&placed, vectorwaraq_format::save_file(&vectorwaraq_doc::Document::new(60.0, 40.0))).unwrap();
     let mut app = blank();
-    let place = |app: &mut VectorcraftApp, path: &std::path::Path, link: bool, at: [f64; 2]| {
+    let place = |app: &mut VectorwaraqApp, path: &std::path::Path, link: bool, at: [f64; 2]| {
         NodeId(app.run("file.place", json!({"path": path, "link": link, "at": at})).unwrap()["ids"][0].as_u64().unwrap())
     };
     let linked = place(&mut app, &png, true, [100.0, 120.0]);
     let embedded = place(&mut app, &png, false, [300.0, 120.0]);
     let document = place(&mut app, &placed, true, [200.0, 230.0]);
-    let corners = |app: &VectorcraftApp, id: NodeId| {
+    let corners = |app: &VectorwaraqApp, id: NodeId| {
         let n = app.session.active().unwrap().doc.node(id).unwrap();
         match &n.kind {
             NodeKind::PlacedDocument(p) => p.corners(),
@@ -316,11 +316,11 @@ fn a_selected_linked_image_is_crossed_and_an_embedded_one_is_not() {
         }
     };
     // Whether the selection's outlines hold a path made of `els`.
-    let drawn = |app: &VectorcraftApp, els: &[PathEl]| {
+    let drawn = |app: &VectorwaraqApp, els: &[PathEl]| {
         outlines(app, app.session.active().unwrap()).iter().any(|o| o.paths.iter().any(|p| p.elements() == els))
     };
     // Whether `id` is crossed, and whether it is outlined along its frame.
-    let marked = |app: &VectorcraftApp, id: NodeId| (drawn(app, &cross_of(corners(app, id))), drawn(app, &frame_of(corners(app, id))));
+    let marked = |app: &VectorwaraqApp, id: NodeId| (drawn(app, &cross_of(corners(app, id))), drawn(app, &frame_of(corners(app, id))));
     app.run("select.all", json!({})).unwrap();
     assert_eq!(marked(&app, linked), (true, true), "a linked image");
     assert!(drawn(&app, &cross_of(corners(&app, document))), "a placed document");
@@ -337,7 +337,7 @@ fn a_selected_linked_image_is_crossed_and_an_embedded_one_is_not() {
                 if let Some(n) = doc.node_mut(id)
                     && let Some([tl, tr, br, bl]) = n.image_corners()
                 {
-                    n.set_image_corners([tl, tr, br.lerp(tr, 0.4), bl]).map_err(|e| vectorcraft_engine::EngineError::Other(format!("{e:?}")))?;
+                    n.set_image_corners([tl, tr, br.lerp(tr, 0.4), bl]).map_err(|e| vectorwaraq_engine::EngineError::Other(format!("{e:?}")))?;
                 }
             }
             Ok(())
@@ -366,21 +366,21 @@ fn a_selected_linked_image_is_crossed_and_an_embedded_one_is_not() {
 #[test]
 fn the_overlay_limit_counts_crossing_lines_only_where_they_are_drawn() {
     use super::super::outline::{too_many_anchors, too_many_marks};
-    let image = |link: Option<vectorcraft_doc::LinkInfo>| {
-        let im = vectorcraft_doc::ImageObject {
+    let image = |link: Option<vectorwaraq_doc::LinkInfo>| {
+        let im = vectorwaraq_doc::ImageObject {
             key: "k".into(),
             width: 10,
             height: 10,
-            xf: vectorcraft_geom::Affine::IDENTITY,
+            xf: vectorwaraq_geom::Affine::IDENTITY,
             link,
             placement: Default::default(),
             pixels: None,
         };
-        vectorcraft_doc::Node::new(NodeId(1), NodeKind::Image(Box::new(im)))
+        vectorwaraq_doc::Node::new(NodeId(1), NodeKind::Image(Box::new(im)))
     };
     // Four corners each fit; with the four ends of the crossing lines they do not.
     let count = OVERLAY_MAX_ANCHORS / 6;
-    let linked = vec![image(Some(vectorcraft_doc::LinkInfo { path: "/a.png".into(), ..Default::default() })); count];
+    let linked = vec![image(Some(vectorwaraq_doc::LinkInfo { path: "/a.png".into(), ..Default::default() })); count];
     let embedded = vec![image(None); count];
     let all = ViewHides::default();
     assert!(!too_many_anchors(&linked, all) && too_many_marks(&linked, all), "linked images");
@@ -404,7 +404,7 @@ fn a_selected_group_leaves_its_hidden_members_unmarked() {
     let group = id_of(&app.run("object.group", json!({})).unwrap());
     // With the group selected after the commands `edit`: its outline paths, the paths that show anchors with their
     // anchor count, and its hover outline.
-    let shown = |app: &mut VectorcraftApp, edit: &[(&str, serde_json::Value)]| {
+    let shown = |app: &mut VectorwaraqApp, edit: &[(&str, serde_json::Value)]| {
         for (command, params) in edit {
             app.run(command, params.clone()).unwrap();
         }
@@ -440,10 +440,10 @@ fn a_selected_group_leaves_out_its_guides_while_guides_are_hidden() {
         "the group holds a guide"
     );
     // With the group selected: the boxes of its outline paths, the paths that show anchors, and its hover outline's box.
-    let shown = |app: &mut VectorcraftApp| {
+    let shown = |app: &mut VectorwaraqApp| {
         app.run("select.set", json!({"ids": [group.0]})).unwrap();
         let st = app.session.active().unwrap();
-        let outlined: Vec<vectorcraft_geom::Rect> = outlines(app, st).into_iter().flat_map(|o| o.paths).map(|p| p.bounding_box()).collect();
+        let outlined: Vec<vectorwaraq_geom::Rect> = outlines(app, st).into_iter().flat_map(|o| o.paths).map(|p| p.bounding_box()).collect();
         let anchored = shown_paths(&marks(app)).iter().map(|p| p.anchor_count()).collect::<Vec<_>>();
         let hovered = outline_of(st, group, ViewHides::of(app)).map(|h| h.path.bounding_box());
         (outlined, anchored, hovered)
@@ -467,10 +467,10 @@ fn a_selected_group_leaves_out_its_guides_while_guides_are_hidden() {
 fn the_marks_leave_out_template_layers_and_guides_the_view_hides() {
     use super::super::outline::{node_outline, too_many_anchors, too_many_marks};
     use std::sync::Arc;
-    use vectorcraft_doc::{Appearance, LayerColor, Node};
-    use vectorcraft_geom::SubPath;
-    let rect = |id: u64, r: vectorcraft_geom::Rect| Node::path(NodeId(id), vectorcraft_geom::shapes::rectangle(r), Appearance::default());
-    let path = Arc::new(rect(2, vectorcraft_geom::Rect::new(0.0, 0.0, 10.0, 10.0)));
+    use vectorwaraq_doc::{Appearance, LayerColor, Node};
+    use vectorwaraq_geom::SubPath;
+    let rect = |id: u64, r: vectorwaraq_geom::Rect| Node::path(NodeId(id), vectorwaraq_geom::shapes::rectangle(r), Appearance::default());
+    let path = Arc::new(rect(2, vectorwaraq_geom::Rect::new(0.0, 0.0, 10.0, 10.0)));
     let points: Vec<Point> = (0..=OVERLAY_MAX_ANCHORS).map(|i| Point::new(i as f64, 0.0)).collect();
     let mut many = Node::path(NodeId(3), PathData::single(SubPath::polyline(&points, false)), Appearance::default());
     let mut template = Node::layer(NodeId(4), "Template", LayerColor::Preset(1));
@@ -486,7 +486,7 @@ fn the_marks_leave_out_template_layers_and_guides_the_view_hides() {
         *guide = true;
     }
     let group = Node::group(NodeId(6), vec![Arc::new(many), path.clone()]);
-    let doc = vectorcraft_doc::Document::new(300.0, 300.0);
+    let doc = vectorwaraq_doc::Document::new(300.0, 300.0);
     let symbols = doc.symbol_boxes();
     let alone = node_outline(&path, &symbols, ViewHides::default()).bounding_box();
     let mut wrong = vec![];
@@ -503,7 +503,7 @@ fn the_marks_leave_out_template_layers_and_guides_the_view_hides() {
     }
     assert!(wrong.is_empty(), "the marks count only what the view draws: {wrong:?}");
     // A compound path made into a guide draws every path, so each stays outlined while the guides are hidden.
-    let guide_rect = |id: u64, r: vectorcraft_geom::Rect| {
+    let guide_rect = |id: u64, r: vectorwaraq_geom::Rect| {
         let mut n = rect(id, r);
         if let NodeKind::Path { guide, .. } = &mut n.kind {
             *guide = true;
@@ -514,10 +514,10 @@ fn the_marks_leave_out_template_layers_and_guides_the_view_hides() {
         NodeId(7),
         NodeKind::Compound {
             children: vec![
-                guide_rect(8, vectorcraft_geom::Rect::new(0.0, 0.0, 100.0, 100.0)),
-                guide_rect(9, vectorcraft_geom::Rect::new(30.0, 30.0, 70.0, 70.0)),
+                guide_rect(8, vectorwaraq_geom::Rect::new(0.0, 0.0, 100.0, 100.0)),
+                guide_rect(9, vectorwaraq_geom::Rect::new(30.0, 30.0, 70.0, 70.0)),
             ],
-            rule: vectorcraft_geom::FillRule::EvenOdd,
+            rule: vectorwaraq_geom::FillRule::EvenOdd,
         },
     );
     let contours = |hides| node_outline(&compound, &symbols, hides).elements().iter().filter(|e| matches!(e, PathEl::MoveTo(_))).count();
@@ -530,13 +530,13 @@ fn the_marks_leave_out_template_layers_and_guides_the_view_hides() {
 fn the_overlay_limit_leaves_out_hidden_members() {
     use super::super::outline::{too_many_anchors, too_many_marks};
     use std::sync::Arc;
-    use vectorcraft_doc::{Appearance, LayerColor, Node};
-    use vectorcraft_geom::SubPath;
+    use vectorwaraq_doc::{Appearance, LayerColor, Node};
+    use vectorwaraq_geom::SubPath;
     let points: Vec<Point> = (0..=OVERLAY_MAX_ANCHORS).map(|i| Point::new(i as f64, 0.0)).collect();
     let many = Arc::new(Node::path(NodeId(2), PathData::single(SubPath::polyline(&points, false)), Appearance::default()));
     let few = Arc::new(Node::path(
         NodeId(3),
-        vectorcraft_geom::shapes::rectangle(vectorcraft_geom::Rect::new(0.0, 0.0, 10.0, 10.0)),
+        vectorwaraq_geom::shapes::rectangle(vectorwaraq_geom::Rect::new(0.0, 0.0, 10.0, 10.0)),
         Appearance::default(),
     ));
     let mut wrong = vec![];
@@ -546,7 +546,7 @@ fn the_overlay_limit_leaves_out_hidden_members() {
         let members = || vec![Arc::new(member.clone()), few.clone()];
         let group = Node::group(NodeId(1), members());
         let blend = Node::new(NodeId(6), NodeKind::Blend { children: members(), spec: Default::default() });
-        let repeat = Node::new(NodeId(7), NodeKind::Repeat(vectorcraft_doc::RepeatSpec::grid(members(), 0.0, 0.0)));
+        let repeat = Node::new(NodeId(7), NodeKind::Repeat(vectorwaraq_doc::RepeatSpec::grid(members(), 0.0, 0.0)));
         let intertwine = Node::new(NodeId(8), NodeKind::Intertwine { children: members() });
         let mut sublayer = Node::layer(NodeId(5), "Sublayer", LayerColor::Preset(1));
         sublayer.visible = visible;
@@ -668,7 +668,7 @@ fn point_type_hover_shows_baseline_only_and_selection_shows_both_box_and_baselin
     assert_eq!(outlines(&app, st)[0].paths.len(), 1, "the selection outlines the baseline; the box is the bounding box's");
 }
 
-fn hover_scene() -> VectorcraftApp {
+fn hover_scene() -> VectorwaraqApp {
     let mut app = blank();
     app.run("shape.rectangle", json!({"x": 100, "y": 100, "width": 100, "height": 100})).unwrap();
     app.run("select.none", json!({})).unwrap();
@@ -676,7 +676,7 @@ fn hover_scene() -> VectorcraftApp {
     app
 }
 
-fn hovered(app: &VectorcraftApp, still: bool) -> bool {
+fn hovered(app: &VectorwaraqApp, still: bool) -> bool {
     hover(app, app.session.active().unwrap(), app.session.tool_id(), Point::new(150.0, 150.0), 1.0, still).is_some()
 }
 
@@ -708,23 +708,23 @@ const NO_KEYS: Mods = Mods { shift: false, alt: false, cmd: false, ctrl: false, 
 
 /// The box of the hover outline at `at` with `held` keys down, as the canvas finds it: the tool whose marks show
 /// (with Cmd, the selection tool a press there borrows), then that tool's outline.
-fn outline_box(app: &mut VectorcraftApp, at: Point, held: Mods) -> Option<vectorcraft_geom::Rect> {
+fn outline_box(app: &mut VectorwaraqApp, at: Point, held: Mods) -> Option<vectorwaraq_geom::Rect> {
     let view = app.view_info();
     let tool = app.session.hover_tool_at(Some(at), &held, view);
     hover_target(app, tool, at, held, 1.0, true).map(|h| h.path.bounding_box())
 }
 
 /// Whether two boxes agree to within a point.
-fn same_box(a: Option<vectorcraft_geom::Rect>, b: vectorcraft_geom::Rect) -> bool {
+fn same_box(a: Option<vectorwaraq_geom::Rect>, b: vectorwaraq_geom::Rect) -> bool {
     a.is_some_and(|a| (a.x0 - b.x0).abs() < 1.0 && (a.y0 - b.y0).abs() < 1.0 && (a.x1 - b.x1).abs() < 1.0 && (a.y1 - b.y1).abs() < 1.0)
 }
 
-fn rect(x0: f64, y0: f64, x1: f64, y1: f64) -> vectorcraft_geom::Rect {
-    vectorcraft_geom::Rect::new(x0, y0, x1, y1)
+fn rect(x0: f64, y0: f64, x1: f64, y1: f64) -> vectorwaraq_geom::Rect {
+    vectorwaraq_geom::Rect::new(x0, y0, x1, y1)
 }
 
 /// A rectangle filled with `color`, its id.
-fn filled(app: &mut VectorcraftApp, x: f64, y: f64, w: f64, h: f64, color: &str) -> NodeId {
+fn filled(app: &mut VectorwaraqApp, x: f64, y: f64, w: f64, h: f64, color: &str) -> NodeId {
     let id = id_of(&app.run("shape.rectangle", json!({"x": x, "y": y, "width": w, "height": h})).unwrap());
     app.run("paint.setFill", json!({"ids": [id.0], "color": color})).unwrap();
     id
@@ -830,11 +830,11 @@ fn eyedropper_hover_outline_is_the_object_the_click_acts_on() {
     let target = filled(&mut app, 20.0, 20.0, 40.0, 40.0, "#00ff00");
     app.run("select.set", json!({"ids": [target.0]})).unwrap();
     app.select_tool("eyedropper");
-    let fill = |app: &VectorcraftApp, id: NodeId| app.session.active().unwrap().doc.node(id).unwrap().appearance.fill_paint();
-    let click = |app: &mut VectorcraftApp, at: Point, mods: Mods| {
+    let fill = |app: &VectorwaraqApp, id: NodeId| app.session.active().unwrap().doc.node(id).unwrap().appearance.fill_paint();
+    let click = |app: &mut VectorwaraqApp, at: Point, mods: Mods| {
         let view = app.view_info();
-        for kind in [vectorcraft_tools::PointerKind::Down, vectorcraft_tools::PointerKind::Up] {
-            let ev = vectorcraft_tools::PointerEvent { mods, ..vectorcraft_tools::PointerEvent::new(kind, at.x, at.y) };
+        for kind in [vectorwaraq_tools::PointerKind::Down, vectorwaraq_tools::PointerKind::Up] {
+            let ev = vectorwaraq_tools::PointerEvent { mods, ..vectorwaraq_tools::PointerEvent::new(kind, at.x, at.y) };
             crate::canvas::dispatch(app, &ev, view);
         }
     };
@@ -870,7 +870,7 @@ fn eyedropper_hover_object_follows_the_stop_a_preview_shows() {
     app.select_tool("eyedropper");
     app.session.set_tool_option("stop", &json!("shapeBuilder"));
     let over = Point::new(150.0, 150.0);
-    let hovered = |app: &mut VectorcraftApp| {
+    let hovered = |app: &mut VectorwaraqApp| {
         let view = app.view_info();
         eyedropper_hover_object(app, over, NO_KEYS, view)
     };
@@ -1014,8 +1014,8 @@ thread_local! {
 
 /// The anchor marks as `show` drew them before [`AnchorMarks`]: two `BezierOverlay`s under `BezierTool::Anchors`.
 pub(super) fn paint_with_overlay(ui: &mut egui::Ui, rect: Rect, anchors: &Anchors) {
-    use craft::draw::ui::{BezierOverlay, BezierTool};
-    use craft::ui::contract::Bind;
+    use waraq::draw::ui::{BezierOverlay, BezierTool};
+    use waraq::ui::contract::Bind;
     if !anchors.paths.is_empty() {
         let mut paths = anchors.paths.clone();
         let _ = BezierOverlay::new("Anchors", Bind::bound(&mut paths), &anchors.selection)
@@ -1038,7 +1038,7 @@ pub(super) fn paint_with_overlay(ui: &mut egui::Ui, rect: Rect, anchors: &Anchor
 }
 
 /// One frame of the canvas alone with `events`.
-fn canvas_frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui::Event>) -> egui::FullOutput {
+fn canvas_frame(app: &mut VectorwaraqApp, ctx: &egui::Context, events: Vec<egui::Event>) -> egui::FullOutput {
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0));
     let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(screen), events, ..Default::default() }, |ui| super::super::show(app, ui));
     out.textures_delta.clear();
@@ -1047,7 +1047,7 @@ fn canvas_frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui:
 
 /// The shapes a canvas frame paints, with the anchor marks drawn by `BezierOverlay` (`overlay`) or by
 /// [`AnchorMarks`] one shape at a time.
-fn canvas_shapes(app: &mut VectorcraftApp, ctx: &egui::Context, overlay: bool) -> Vec<egui::Shape> {
+fn canvas_shapes(app: &mut VectorwaraqApp, ctx: &egui::Context, overlay: bool) -> Vec<egui::Shape> {
     OVERLAY_MARKS.with(|on| on.set(overlay));
     RAW_MARKS.with(|on| on.set(!overlay));
     canvas_frame(app, ctx, vec![]);
@@ -1099,7 +1099,7 @@ fn kept_like(overlay: &[egui::Shape], marks: Vec<egui::Shape>, ctx: &egui::Conte
 }
 
 /// A canvas app with one curve, the task bar off and every frame drawn on this thread.
-fn canvas_app() -> (VectorcraftApp, NodeId) {
+fn canvas_app() -> (VectorwaraqApp, NodeId) {
     let mut app = blank();
     app.ui.task_bar = false;
     app.canvas.worker_started = true;
@@ -1114,7 +1114,7 @@ fn canvas_app() -> (VectorcraftApp, NodeId) {
 fn the_anchor_marks_paint_what_the_bezier_overlay_paints() {
     let (mut app, curve) = scene();
     let ctx = crate::testing::ui_context();
-    let compare = |app: &mut VectorcraftApp, case: &str, change: &dyn Fn(&mut Anchors)| {
+    let compare = |app: &mut VectorwaraqApp, case: &str, change: &dyn Fn(&mut Anchors)| {
         canvas_frame(app, &ctx, vec![]);
         if let Some(marks) = app.canvas.selection_marks.as_mut() {
             change(&mut marks.anchors);
@@ -1145,7 +1145,7 @@ fn the_anchor_marks_paint_what_the_bezier_overlay_paints() {
         compare(&mut app, &format!("one anchor, multiple {multiple}, {style}"), &same);
     }
     // A segment selected in place keeps the revision, so the kept marks are dropped to build them again.
-    let pick_segment = |app: &mut VectorcraftApp| {
+    let pick_segment = |app: &mut VectorwaraqApp| {
         app.session.active_mut().unwrap().selection.segments.insert(curve, [(0, 1)].into_iter().collect());
         app.canvas.selection_marks = None;
     };
@@ -1195,7 +1195,7 @@ fn an_idle_frame_tessellates_no_anchor_marks() {
     app.select_tool("directSelection");
     app.run("select.set", json!({"ids": [curve.0]})).unwrap();
     let ctx = crate::testing::ui_context();
-    let frames = |app: &mut VectorcraftApp, n: usize| {
+    let frames = |app: &mut VectorwaraqApp, n: usize| {
         let before = MESHES_BUILT.with(std::cell::Cell::get);
         for _ in 0..n {
             canvas_frame(app, &ctx, vec![]);
@@ -1216,7 +1216,7 @@ fn an_idle_frame_tessellates_no_anchor_marks() {
 
 /// What a press-drag and Tab presses did: the curve's bounds, its selected anchors, and the focused accessibility node
 /// after each Tab.
-type Reached = (vectorcraft_geom::Rect, Vec<(usize, usize)>, Vec<Option<String>>);
+type Reached = (vectorwaraq_geom::Rect, Vec<(usize, usize)>, Vec<Option<String>>);
 
 /// What the canvas does with a press-drag from the curve's third anchor under `tool`, then Tab presses.
 fn press_and_tab(tool: &str, overlay: bool) -> Reached {
@@ -1272,7 +1272,7 @@ thread_local! {
 }
 
 /// The marks the canvas drew last, for comparing with what the builders give now.
-fn kept(app: &VectorcraftApp) -> (Vec<Vec<vectorcraft_geom::Rect>>, usize) {
+fn kept(app: &VectorwaraqApp) -> (Vec<Vec<vectorwaraq_geom::Rect>>, usize) {
     let marks = app.canvas.selection_marks.as_ref().expect("the canvas drew the selection's marks");
     let boxes = marks.outlines.iter().map(|o| o.paths.iter().map(|p| p.bounding_box()).collect()).collect();
     (boxes, all_selected(&marks.anchors.selection) + all_selected(&marks.anchors.plain_selection))
@@ -1284,7 +1284,7 @@ fn kept(app: &VectorcraftApp) -> (Vec<Vec<vectorcraft_geom::Rect>>, usize) {
 fn the_canvas_builds_the_selection_marks_once_per_change() {
     let (mut app, curve) = scene();
     let ctx = crate::testing::ui_context();
-    let frames = |app: &mut VectorcraftApp, n: usize| {
+    let frames = |app: &mut VectorwaraqApp, n: usize| {
         let before = MARKS_BUILT.with(std::cell::Cell::get);
         for _ in 0..n {
             let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 850.0));
@@ -1325,7 +1325,7 @@ fn points_of(outlines: &[Outlined], anchors: &Anchors, dots: &Dots) -> Vec<Point
 }
 
 /// Whether the marks the canvas keeps are, to rounding, the ones the builders give for the state now.
-fn kept_marks_are_current(app: &VectorcraftApp) -> bool {
+fn kept_marks_are_current(app: &VectorwaraqApp) -> bool {
     let kept = app.canvas.selection_marks.as_ref().expect("the canvas drew the selection's marks");
     let st = app.session.active().unwrap();
     let now = points_of(&outlines(app, st), &anchors(app, st, app.session.tool_id(), false), &dots(app, st));
@@ -1340,7 +1340,7 @@ fn kept_marks_are_current(app: &VectorcraftApp) -> bool {
 fn a_move_of_the_selection_moves_its_marks_without_building_them() {
     let (mut app, _) = scene();
     let ctx = crate::testing::ui_context();
-    let frames = |app: &mut VectorcraftApp, n: usize| {
+    let frames = |app: &mut VectorwaraqApp, n: usize| {
         let before = MARKS_BUILT.with(std::cell::Cell::get);
         for _ in 0..n {
             let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 850.0));
@@ -1377,7 +1377,7 @@ fn a_move_of_the_selection_moves_its_marks_without_building_them() {
 }
 
 /// The mesh of the anchor marks the canvas keeps.
-fn kept_mesh(app: &VectorcraftApp) -> Arc<egui::Mesh> {
+fn kept_mesh(app: &VectorwaraqApp) -> Arc<egui::Mesh> {
     let marks = app.canvas.selection_marks.as_ref().expect("the canvas drew the selection's marks");
     let kept = marks.mesh.borrow();
     Arc::clone(&kept.as_ref().expect("the canvas kept the anchor marks' mesh").mesh)
@@ -1392,7 +1392,7 @@ fn a_drag_of_the_selection_moves_the_anchor_marks_mesh_without_tessellating_it()
     app.select_tool("selection");
     app.run("select.set", json!({"ids": [curve.0]})).unwrap();
     let ctx = crate::testing::ui_context();
-    let frames = |app: &mut VectorcraftApp, n: usize| {
+    let frames = |app: &mut VectorwaraqApp, n: usize| {
         let before = MESHES_BUILT.with(std::cell::Cell::get);
         for _ in 0..n {
             canvas_frame(app, &ctx, vec![]);
@@ -1401,8 +1401,8 @@ fn a_drag_of_the_selection_moves_the_anchor_marks_mesh_without_tessellating_it()
     };
     assert_eq!(frames(&mut app, 2), 1, "the first frame tessellates the marks");
     // A document distance that is `px` physical pixels across on screen.
-    let pixels = |app: &VectorcraftApp, px: f64| px / (app.canvas_view().unwrap().zoom * f64::from(ctx.pixels_per_point()));
-    let step = |app: &mut VectorcraftApp, dx: f64| {
+    let pixels = |app: &VectorwaraqApp, px: f64| px / (app.canvas_view().unwrap().zoom * f64::from(ctx.pixels_per_point()));
+    let step = |app: &mut VectorwaraqApp, dx: f64| {
         app.session.preview("object.transform", &json!({"matrix": [1, 0, 0, 1, dx, 0], "copy": false})).unwrap();
     };
 
@@ -1412,7 +1412,7 @@ fn a_drag_of_the_selection_moves_the_anchor_marks_mesh_without_tessellating_it()
 
     // The kept mesh matches the one marks built now tessellate; the kept marks go back afterwards, so the drag
     // goes on moving them.
-    let matches_new = |app: &mut VectorcraftApp, case: &str| {
+    let matches_new = |app: &mut VectorwaraqApp, case: &str| {
         let moved = kept_mesh(app);
         let kept = app.canvas.selection_marks.take();
         canvas_frame(app, &ctx, vec![]);
@@ -1462,7 +1462,7 @@ fn a_drag_at_an_uneven_zoom_moves_the_anchor_marks_mesh_without_tessellating_it(
     app.select_tool("selection");
     app.run("select.set", json!({"ids": [curve.0]})).unwrap();
     let ctx = crate::testing::ui_context();
-    let frames = |app: &mut VectorcraftApp, n: usize| {
+    let frames = |app: &mut VectorwaraqApp, n: usize| {
         let before = MESHES_BUILT.with(std::cell::Cell::get);
         for _ in 0..n {
             canvas_frame(app, &ctx, vec![]);

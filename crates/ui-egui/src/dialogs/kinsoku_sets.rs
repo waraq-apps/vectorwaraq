@@ -15,29 +15,29 @@
 //! Behavior reference: the help page
 //! <https://helpx.adobe.com/illustrator/desktop/design-with-text/edit-format-text/use-kinsoku-for-japanese-line-breaking.html>.
 
-use craft::theme::variant::Tone;
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, Entry, Politeness, Props as _, Show as _, ShowContainer as _};
-use craft::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, FieldRefusal, HeldAnswer, HeldOk, StackDialog, dialog_id};
-use craft::ui::display::Text;
-use craft::ui::form::{Field, FieldGroup};
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::notices::{Notice, NoticeLayout};
-use craft::ui::patterns::presets::{
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, Entry, Politeness, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, FieldRefusal, HeldAnswer, HeldOk, StackDialog, dialog_id};
+use waraq::ui::display::Text;
+use waraq::ui::form::{Field, FieldGroup};
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::notices::{Notice, NoticeLayout};
+use waraq::ui::patterns::presets::{
     NameCheck, NamedPresetEvent, NamedPresetRow, PickerField, PresetError, PresetPicker, PresetRow, PresetSource, PresetState,
 };
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::Label;
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::text::TextField;
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::text::TextField;
 use egui::{Context, Ui};
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::{Kinsoku, KinsokuSet};
+use vectorwaraq_doc::{Kinsoku, KinsokuSet};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The command OK runs, the menu item's, and the key of the dialog on the host.
-pub const COMMAND: &str = vectorcraft_engine::cmd::kinsokusets::SET;
+pub const COMMAND: &str = vectorwaraq_engine::cmd::kinsokusets::SET;
 
 /// The categories, as the command's keys, in the order the dialog shows them.
 const CATEGORIES: [&str; 4] = ["cannotStart", "cannotEnd", "hanging", "inseparable"];
@@ -84,7 +84,7 @@ pub(crate) struct KinsokuDialog {
 }
 
 /// Open Kinsoku Shori Settings on the active document's custom sets, the first one picked.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let st = app.session.active().ok_or("no document open")?;
     let dialog = KinsokuDialog::new(st.uid, st.reverts, st.doc.kinsoku_sets.iter());
     app.dialogs().ok_or("no window")?.with(|host| host.open(dialog));
@@ -169,7 +169,7 @@ fn built_in(base: &str) -> Result<Map<String, Value>, String> {
         "none" => Kinsoku::None,
         _ => return Err("no Kinsoku set to base the new one on".into()),
     };
-    json!(vectorcraft_text::kinsoku_set_from(kind, "")).as_object().cloned().ok_or_else(|| "no Kinsoku set to base the new one on".into())
+    json!(vectorwaraq_text::kinsoku_set_from(kind, "")).as_object().cloned().ok_or_else(|| "no Kinsoku set to base the new one on".into())
 }
 
 /// The text a field of automation holds.
@@ -516,7 +516,7 @@ impl StackDialog for KinsokuDialog {
 
 /// Runs the OK the dialog filed: the sets go to the document it opened on, also when another tab is active
 /// by now; a document closed since closes the dialog and changes nothing. Called by `dialogs::host::pump`.
-pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, ctx: &Context) {
     let Some(host) = app.dialogs() else { return };
     let Some(request) = host.with(|h| h.get_mut::<KinsokuDialog>().and_then(KinsokuDialog::take_ok)) else { return };
     let answer = apply(app, &request);
@@ -532,7 +532,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &Context) {
     });
 }
 
-fn apply(app: &mut VectorcraftApp, request: &Request) -> Result<(), String> {
+fn apply(app: &mut VectorwaraqApp, request: &Request) -> Result<(), String> {
     let (index, document) =
         app.session.documents().iter().enumerate().find(|(_, st)| st.uid == request.doc).ok_or("that document is no longer open")?;
     if document.reverts != request.reverts {

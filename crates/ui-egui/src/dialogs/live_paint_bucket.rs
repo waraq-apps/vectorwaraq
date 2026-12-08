@@ -9,12 +9,12 @@
 //! color: `#rrggbb`, or a layer color's name such as "Red") and `width` (the width of a face's
 //! highlight in screen pixels; an edge's highlight is half as wide).
 
-use craft::ui::runtime::env::UnitKind;
+use waraq::ui::runtime::env::UnitKind;
 use serde_json::Value;
-use vectorcraft_tools::builder::LP_BUCKET_WIDTH_RANGE;
+use vectorwaraq_tools::builder::LP_BUCKET_WIDTH_RANGE;
 
 use super::option_form::{self, OptionSpec, Rows, is_on};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The dialog kind of the Live Paint Bucket Options.
 pub const KIND: &str = "livePaintBucketOptions";
@@ -40,7 +40,7 @@ pub(super) static SPEC: OptionSpec = OptionSpec {
 };
 
 /// Open the Live Paint Bucket Options with the tool's current values.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     option_form::open_tool(app, &SPEC, TOOL)
 }
 

@@ -191,9 +191,9 @@ pub(crate) use export_for_screens::{
 pub(crate) use new_document::preset_name;
 pub use new_document::{create_without_dialog as new_document_without_dialog, open as open_new_document};
 
-/// The words the window's shell shows its dialogs under: the rows of the open dialogs whose framework words VectorCraft
+/// The words the window's shell shows its dialogs under: the rows of the open dialogs whose framework words VectorWaraq
 /// changes for now (`print::title_words`, `new_document::name_words`), or `None` when no such dialog is open.
-pub(crate) fn shell_words(app: &crate::VectorcraftApp) -> Option<craft::ui::runtime::env::WordRows> {
+pub(crate) fn shell_words(app: &crate::VectorwaraqApp) -> Option<waraq::ui::runtime::env::WordRows> {
     [print::title_words(app), new_document::name_words(app)]
         .into_iter()
         .flatten()

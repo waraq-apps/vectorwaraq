@@ -22,9 +22,9 @@
 //! the ends; a second click on the first end (a double-click) places nothing.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{MAX_COORD, NodeKind};
-use vectorcraft_geom::shapes::CircularArc;
-use vectorcraft_geom::{PathData, Point, SubPath, Vec2};
+use vectorwaraq_doc::{MAX_COORD, NodeKind};
+use vectorwaraq_geom::shapes::CircularArc;
+use vectorwaraq_geom::{PathData, Point, SubPath, Vec2};
 
 use crate::guides::{DrawSnap, Leave};
 use crate::{Action, Cursor, Mods, Overlay, PointerEvent, PointerKind, Tool, ToolContext, ToolKey};

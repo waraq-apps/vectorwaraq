@@ -13,7 +13,7 @@ pub(super) fn curvature(s: &mut Session, p: &Value) -> Result<Value> {
     if pts.is_empty() {
         return Err(bad(C, "need at least one point"));
     }
-    let sp = vectorcraft_tools::draw2::curvature_spline(&pts, switch_or(p, "closed", false, C)?);
+    let sp = vectorwaraq_tools::draw2::curvature_spline(&pts, switch_or(p, "closed", false, C)?);
     if let Some(id) = crate::cmd::object_param(p, "id", C)? {
         s.edit("Curvature", |d, sel| {
             *path_mut(d, id)? = PathData::single(sp);
@@ -39,7 +39,7 @@ enum CurvatureOp {
 }
 
 pub(super) fn curvature_edit(s: &mut Session, p: &Value) -> Result<Value> {
-    use vectorcraft_tools::draw2::{EndCurve, curvature_close, curvature_extend, curvature_insert, curvature_move};
+    use vectorwaraq_tools::draw2::{EndCurve, curvature_close, curvature_extend, curvature_insert, curvature_move};
     const C: &str = "path.curvatureEdit";
     let id = object_param(p, "id", C)?.ok_or_else(|| bad(C, "missing id"))?;
     let si = usize_opt(p, "subpath", C)?.unwrap_or(0);
@@ -119,7 +119,7 @@ pub(super) fn remove_anchor(s: &mut Session, p: &Value) -> Result<Value> {
                     return Err(EngineError::Other("no such anchor".into()));
                 }
                 if curvature {
-                    vectorcraft_tools::draw2::curvature_remove(sp, ai);
+                    vectorwaraq_tools::draw2::curvature_remove(sp, ai);
                 } else {
                     po::remove_anchors(sp, &[ai]);
                 }
@@ -221,7 +221,7 @@ pub(in crate::cmd) fn following_anchors(shape: &[(usize, bool)], removed: &[(usi
 
 /// Remove `anchors` (subpath, anchor) of path `id` without opening it, refitting the curve round
 /// each one, or with `curvature` re-curving it as the Curvature tool curves its points
-/// ([`vectorcraft_tools::draw2::curvature_remove`]). A subpath left with one anchor is removed,
+/// ([`vectorwaraq_tools::draw2::curvature_remove`]). A subpath left with one anchor is removed,
 /// and a path left with no subpath is removed through `emptied`; the caller then takes it out of
 /// the selection. True when the path went.
 pub(in crate::cmd) fn remove_anchors_of(
@@ -237,7 +237,7 @@ pub(in crate::cmd) fn remove_anchors_of(
 
 /// [`remove_anchors_of`], returning `None` when the path went, else the anchors that follow the
 /// removed ones in each subpath ([`following_anchors`]), numbered as the path is after the removal.
-/// A path with cut Live Corners keeps them ([`vectorcraft_doc::remove_corner_anchors`]): the anchors
+/// A path with cut Live Corners keeps them ([`vectorwaraq_doc::remove_corner_anchors`]): the anchors
 /// of its uncut outline that `anchors` come from are removed, so removing either anchor of a cut
 /// corner removes that corner, and the following anchors are those of the outline.
 pub(in crate::cmd) fn remove_anchors_following(
@@ -272,7 +272,7 @@ pub(in crate::cmd) fn remove_anchors_following(
         let Some(sp) = path.subpaths.get_mut(si) else { continue };
         if curvature {
             for &(_, ai) in mine {
-                vectorcraft_tools::draw2::curvature_remove(sp, ai);
+                vectorwaraq_tools::draw2::curvature_remove(sp, ai);
             }
         } else {
             po::remove_anchors(sp, &mine.iter().map(|&(_, ai)| ai).collect::<Vec<_>>());
@@ -289,28 +289,28 @@ pub(in crate::cmd) fn remove_anchors_following(
 }
 
 /// Remove `anchors` (ascending, no repeats) of path `id` when it has cut Live Corners, keeping
-/// them live ([`vectorcraft_doc::remove_corner_anchors`]), and return the anchors as drawn that
+/// them live ([`vectorwaraq_doc::remove_corner_anchors`]), and return the anchors as drawn that
 /// follow the removed ones; `None`, changing nothing, when the corners can't stay live.
 fn remove_live_corner_anchors(d: &mut Document, id: NodeId, anchors: &[(usize, usize)], curvature: bool) -> Option<BTreeSet<(usize, usize)>> {
     let NodeKind::Path { path, live, .. } = &mut d.node_mut(id)?.kind else { return None };
     // A plain path has no corners to keep.
     live.as_ref()?;
     let set: BTreeSet<(usize, usize)> = anchors.iter().copied().collect();
-    let lc = vectorcraft_doc::LiveCorners::new(path, live.as_deref())?;
+    let lc = vectorwaraq_doc::LiveCorners::new(path, live.as_deref())?;
     let shape: Vec<(usize, bool)> = lc.base.subpaths.iter().map(|sp| (sp.anchors.len(), sp.closed)).collect();
     let outline: Vec<(usize, usize)> = lc.outline_anchors(&set).into_iter().collect();
     drop(lc);
-    vectorcraft_doc::remove_corner_anchors(path, live, &set, |sp, gone| {
+    vectorwaraq_doc::remove_corner_anchors(path, live, &set, |sp, gone| {
         if curvature {
             for &ai in gone.iter().rev() {
-                vectorcraft_tools::draw2::curvature_remove(sp, ai);
+                vectorwaraq_tools::draw2::curvature_remove(sp, ai);
             }
         } else {
             po::remove_anchors(sp, gone);
         }
     })?;
     let next = following_anchors(&shape, &outline);
-    Some(match vectorcraft_doc::LiveCorners::new(path, live.as_deref()) {
+    Some(match vectorwaraq_doc::LiveCorners::new(path, live.as_deref()) {
         Some(lc) => lc.drawn_anchors(&next),
         None => next,
     })
@@ -340,7 +340,7 @@ pub(super) fn convert_anchor(s: &mut Session, p: &Value) -> Result<Value> {
                 }
                 // Without a handle position the anchor curves as the Curvature tool curves a point; one
                 // with no direction to take stays as it is.
-                vectorcraft_tools::draw2::curvature_smooth(sp, ai);
+                vectorwaraq_tools::draw2::curvature_smooth(sp, ai);
                 return Ok(());
             }
             let a = sp.anchors.get_mut(ai).ok_or_else(|| EngineError::Other("no such anchor".into()))?;

@@ -4,10 +4,10 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_color::Paint;
-use vectorcraft_doc::{AppearanceItem, Node, NodeKind};
-use vectorcraft_geom::Rect;
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+use vectorwaraq_color::Paint;
+use vectorwaraq_doc::{AppearanceItem, Node, NodeKind};
+use vectorwaraq_geom::Rect;
+use vectorwaraq_tools::{Mods, PointerEvent, PointerKind, ToolKey};
 
 use crate::*;
 
@@ -24,34 +24,34 @@ fn png(w: u32, h: u32, rgba: [u8; 4], ppi: Option<f64>) -> Vec<u8> {
         let __dyn: image::DynamicImage = (image::RgbaImage::from_pixel(w, h, image::Rgba(rgba))).into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| out.extend_from_slice(&__b))
     }
     .unwrap();
@@ -62,7 +62,7 @@ fn png(w: u32, h: u32, rgba: [u8; 4], ppi: Option<f64>) -> Vec<u8> {
 }
 
 fn file(name: &str, bytes: &[u8]) -> Value {
-    json!({ "name": name, "dataBase64": vectorcraft_format::base64_encode(bytes) })
+    json!({ "name": name, "dataBase64": vectorwaraq_format::base64_encode(bytes) })
 }
 
 /// `file.place` of `bytes` named `name`, with `extra` params.
@@ -88,12 +88,12 @@ fn close(a: f64, b: f64) -> bool {
 
 fn serialize(s: &mut Session, format: &str) -> Vec<u8> {
     let v = s.execute("document.serialize", &json!({"format": format})).unwrap();
-    vectorcraft_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap()
+    vectorwaraq_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap()
 }
 
 fn eps_of(s: &mut Session) -> Vec<u8> {
     let v = s.execute("document.exportEps", &json!({})).unwrap();
-    vectorcraft_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap()
+    vectorwaraq_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap()
 }
 
 /// `file.place.info`'s width and height for `bytes` named `name`, with `extra` params.
@@ -106,10 +106,10 @@ fn info_size(s: &mut Session, name: &str, bytes: &[u8], extra: Value) -> (f64, f
     (r["width"].as_f64().unwrap(), r["height"].as_f64().unwrap())
 }
 
-/// The bounds of what the active document's art draws ([`vectorcraft_render::encode::art_bounds`])
+/// The bounds of what the active document's art draws ([`vectorwaraq_render::encode::art_bounds`])
 /// lie within a millionth of a point of `want`.
 fn drawn_at(s: &Session, want: Rect) -> bool {
-    let b = vectorcraft_render::encode::art_bounds(&s.doc().unwrap().doc).unwrap_or_default();
+    let b = vectorwaraq_render::encode::art_bounds(&s.doc().unwrap().doc).unwrap_or_default();
     [b.x0 - want.x0, b.y0 - want.y0, b.x1 - want.x1, b.y1 - want.y1].iter().all(|d| d.abs() < 1e-6)
 }
 
@@ -202,7 +202,7 @@ fn svg_with_a_data_png_renders_and_leaves_the_clipboard_alone() {
     s.execute("select.set", &json!({"ids": [rect]})).unwrap();
     s.execute("edit.copy", &json!({})).unwrap();
     let clipboard = s.clipboard.clone();
-    let red = vectorcraft_format::base64_encode(&png(4, 2, [255, 0, 0, 255], None));
+    let red = vectorwaraq_format::base64_encode(&png(4, 2, [255, 0, 0, 255], None));
     let svg = format!(
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><image width="40" height="20" href="data:image/png;base64,{red}"/><rect width="10" height="10" fill="#0000ff"/></svg>"##
     );
@@ -216,7 +216,7 @@ fn svg_with_a_data_png_renders_and_leaves_the_clipboard_alone() {
     let doc = &s.doc().unwrap().doc;
     assert!(doc.images.len() == 1, "the embedded image joined the document");
     // The group spans 80..120 × 90..110: blue square top left, red image elsewhere.
-    let img = vectorcraft_testkit::raster::render_region(doc, Rect::new(80.0, 90.0, 120.0, 110.0), 1.0);
+    let img = vectorwaraq_testkit::raster::render_region(doc, Rect::new(80.0, 90.0, 120.0, 110.0), 1.0);
     assert_eq!(img.over_white(30, 15), [255, 0, 0]);
     assert_eq!(img.over_white(4, 4), [0, 0, 255]);
 }
@@ -253,8 +253,8 @@ fn replace_keeps_the_transform_and_the_stacking_place() {
 #[test]
 fn image_color_mode_reads_the_header_without_decoding_the_pixels() {
     let raw: Vec<u8> = (0..64u32 * 64).map(|i| (i * 7 % 251) as u8).collect();
-    let gray = craft_image_codecs::Image::from_raw(64, 64, craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, raw).unwrap();
-    let mut png = craft_image_codecs::encode(&gray, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap();
+    let gray = waraq_image_codecs::Image::from_raw(64, 64, waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, raw).unwrap();
+    let mut png = waraq_image_codecs::encode(&gray, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap();
     assert_eq!(cmd::place::color_mode(&png), "Grayscale");
     // Each IDAT chunk's data zeroed (an invalid zlib stream) under a correct CRC.
     let mut at = 8;
@@ -270,7 +270,7 @@ fn image_color_mode_reads_the_header_without_decoding_the_pixels() {
         at += 12 + len;
     }
     assert!(idat > 0, "the PNG has pixel data");
-    assert!(craft_image_codecs::decode(&png).is_err(), "the pixels no longer decode");
+    assert!(waraq_image_codecs::decode(&png).is_err(), "the pixels no longer decode");
     assert_eq!(cmd::place::color_mode(&png), "Grayscale", "the header alone gives the colour mode");
 }
 
@@ -278,8 +278,8 @@ fn image_color_mode_reads_the_header_without_decoding_the_pixels() {
 /// and channel layout the codecs write.
 #[test]
 fn image_color_mode_from_the_header_matches_the_decoded_pixels() {
-    use craft_image_codecs::{ChannelLayout as L, Format as F};
-    let decoded = |bytes: &[u8]| match craft_image_codecs::decode(bytes).map(|i| i.layout()) {
+    use waraq_image_codecs::{ChannelLayout as L, Format as F};
+    let decoded = |bytes: &[u8]| match waraq_image_codecs::decode(bytes).map(|i| i.layout()) {
         Ok(L::Gray | L::GrayA) => "Grayscale",
         Ok(L::Cmyk | L::CmykA) => "CMYK",
         Ok(_) => "RGB",
@@ -291,8 +291,8 @@ fn image_color_mode_from_the_header_matches_the_decoded_pixels() {
         for layout in [L::Gray, L::GrayA, L::Rgb, L::Rgba, L::Cmyk] {
             let n = 16 * 16 * layout.channels();
             let raw: Vec<u8> = (0..n).map(|i| (i * 13 % 256) as u8).collect();
-            let img = craft_image_codecs::Image::from_raw(16, 16, layout, craft_image_codecs::SampleType::U8, raw).unwrap();
-            let Ok(bytes) = craft_image_codecs::encode(&img, format, &craft_image_codecs::EncodeOptions::default()) else { continue };
+            let img = waraq_image_codecs::Image::from_raw(16, 16, layout, waraq_image_codecs::SampleType::U8, raw).unwrap();
+            let Ok(bytes) = waraq_image_codecs::encode(&img, format, &waraq_image_codecs::EncodeOptions::default()) else { continue };
             let want = decoded(&bytes);
             assert_eq!(cmd::place::color_mode(&bytes), want, "{format:?} written from {layout:?}");
             seen.insert(want);
@@ -307,7 +307,7 @@ fn image_color_mode_from_the_header_matches_the_decoded_pixels() {
 fn replace_needs_exactly_one_selected_object() {
     let mut s = session();
     let r = s
-        .execute("file.place", &json!({"replace": true, "name": "b.png", "dataBase64": vectorcraft_format::base64_encode(&png(2, 2, [0; 4], None))}));
+        .execute("file.place", &json!({"replace": true, "name": "b.png", "dataBase64": vectorwaraq_format::base64_encode(&png(2, 2, [0; 4], None))}));
     assert!(r.unwrap_err().to_string().contains("select the one object"));
 }
 
@@ -328,7 +328,7 @@ fn a_file_read_apart_from_the_session_places_as_file_place_does() {
     let mut src = Session::new();
     src.execute("file.new", &json!({"width": 100, "height": 50})).unwrap();
     src.execute("shape.rectangle", &json!({"x": 5, "y": 5, "width": 20, "height": 10})).unwrap();
-    let (pdf, native, eps) = (serialize(&mut src, "pdf"), serialize(&mut src, "vectorcraft"), eps_of(&mut src));
+    let (pdf, native, eps) = (serialize(&mut src, "pdf"), serialize(&mut src, "vectorwaraq"), eps_of(&mut src));
     // SVG is serialized as text.
     let svg = src.execute("document.serialize", &json!({"format": "svg"})).unwrap()["text"].as_str().unwrap().as_bytes().to_vec();
     let dxf = serialize(&mut src, "dxf");
@@ -339,7 +339,7 @@ fn a_file_read_apart_from_the_session_places_as_file_place_does() {
         std::fs::write(&p, bytes).unwrap();
         p.to_string_lossy().into_owned()
     };
-    let (pdf_path, native_path) = (saved("page.pdf", &pdf), saved("art.vectorcraft", &native));
+    let (pdf_path, native_path) = (saved("page.pdf", &pdf), saved("art.vectorwaraq", &native));
     let words = crate::tests_textimport::docx(r#"<w:p><w:r><w:t>Placed words</w:t></w:r></w:p>"#, crate::tests_textimport::STYLES);
     let cases = [
         with(file("red.png", &png(30, 20, [255, 0, 0, 255], Some(144.0))), json!({"at": [150, 100]})),
@@ -370,7 +370,7 @@ fn a_file_read_apart_from_the_session_places_as_file_place_does() {
         assert_eq!(b.place_read(read).map_err(|e| e.to_string()), at_once, "{name}: the same reply");
         let (sa, sb) = (a.doc().unwrap(), b.doc().unwrap());
         // `file.new` stamps each document with the second it was made in, which can differ by one.
-        let undated = |d: &vectorcraft_doc::Document| {
+        let undated = |d: &vectorwaraq_doc::Document| {
             let mut d = d.clone();
             d.metadata.created = None;
             d
@@ -457,7 +457,7 @@ fn a_file_read_apart_from_the_session_replaces_what_was_selected_when_place_star
 
 /// Every open document with its art, selection and undo steps, and the journal, tool and tool
 /// options: what a refused hand-off leaves as it was.
-type Snapshot = (Vec<(u64, Arc<vectorcraft_doc::Document>, Vec<NodeId>, usize)>, usize, &'static str, Value);
+type Snapshot = (Vec<(u64, Arc<vectorwaraq_doc::Document>, Vec<NodeId>, usize)>, usize, &'static str, Value);
 
 fn snapshot(s: &Session) -> Snapshot {
     let docs = s.documents().iter().map(|d| (d.uid, d.doc.clone(), d.selection.objects.clone(), d.history.undo.len())).collect();
@@ -548,9 +548,9 @@ fn files_read_for_the_place_cursor_apart_from_the_session_load_it_only_in_their_
 /// it), so placing the read file does not decode the image again; an embedded image has none.
 #[test]
 fn a_linked_image_keeps_the_preview_made_when_its_file_was_read() {
-    let blob = vectorcraft_doc::ImageBlob::new("image/png", png(600, 300, [9, 9, 9, 255], None)).with_proxy();
+    let blob = vectorwaraq_doc::ImageBlob::new("image/png", png(600, 300, [9, 9, 9, 255], None)).with_proxy();
     let made = blob.proxy.clone().unwrap();
-    let mut d = vectorcraft_doc::Document::new(100.0, 100.0);
+    let mut d = vectorwaraq_doc::Document::new(100.0, 100.0);
     cmd::links::store_image(&mut d, "linked", blob.clone(), true);
     assert!(d.images["linked"].proxy.as_ref().is_some_and(|p| Arc::ptr_eq(p, &made)), "the preview it was read with");
     cmd::links::store_image(&mut d, "embedded", blob, false);
@@ -562,17 +562,17 @@ fn a_linked_image_keeps_the_preview_made_when_its_file_was_read() {
 #[test]
 fn keeping_an_image_decodes_nothing() {
     let bytes = png(600, 300, [9, 9, 9, 255], None);
-    let mut d = vectorcraft_doc::Document::new(100.0, 100.0);
-    cmd::links::store_image(&mut d, "k", vectorcraft_doc::ImageBlob::new("image/png", bytes.clone()), true);
+    let mut d = vectorwaraq_doc::Document::new(100.0, 100.0);
+    cmd::links::store_image(&mut d, "k", vectorwaraq_doc::ImageBlob::new("image/png", bytes.clone()), true);
     assert!(d.images["k"].proxy.is_none(), "no preview is made here");
-    let read = vectorcraft_doc::ImageBlob::new("image/png", bytes).with_proxy();
+    let read = vectorwaraq_doc::ImageBlob::new("image/png", bytes).with_proxy();
     let made = read.proxy.clone().unwrap();
     cmd::links::store_image(&mut d, "k", read, true);
     assert!(d.images["k"].proxy.as_ref().is_some_and(|p| Arc::ptr_eq(p, &made)), "the preview it was read with");
 }
 
 /// `w`×`h` pixels of noise, which compress little, encoded as `format`.
-fn noise(w: u32, h: u32, format: craft_image_codecs::Format) -> Vec<u8> {
+fn noise(w: u32, h: u32, format: waraq_image_codecs::Format) -> Vec<u8> {
     let img = image::RgbImage::from_fn(w, h, |x, y| {
         let v = x.wrapping_mul(2_654_435_761) ^ y.wrapping_mul(40_503).rotate_left(13);
         image::Rgb([v as u8, (v >> 8) as u8, (v >> 16) as u8])
@@ -582,34 +582,34 @@ fn noise(w: u32, h: u32, format: craft_image_codecs::Format) -> Vec<u8> {
         let __dyn: image::DynamicImage = img.into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, format, &craft_image_codecs::EncodeOptions::default()).map(|__b| out.extend_from_slice(&__b))
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, format, &waraq_image_codecs::EncodeOptions::default()).map(|__b| out.extend_from_slice(&__b))
     }
     .unwrap();
     out
@@ -620,7 +620,7 @@ fn noise(w: u32, h: u32, format: craft_image_codecs::Format) -> Vec<u8> {
 /// cut short still decodes, with its missing rows empty, and is placed.
 #[test]
 fn an_image_whose_pixels_cant_be_read_is_not_placed() {
-    let mut cut = noise(600, 300, craft_image_codecs::Format::Png);
+    let mut cut = noise(600, 300, waraq_image_codecs::Format::Png);
     cut.truncate(cut.len() / 2);
     let mut s = session();
     let info = s.execute("file.place.info", &file("cut.png", &cut)).unwrap();
@@ -636,7 +636,7 @@ fn an_image_whose_pixels_cant_be_read_is_not_placed() {
         assert!(top_children(&s).is_empty(), "{p}: nothing placed");
         assert_eq!((s.doc().unwrap().history.undo.len(), s.journal.len()), (undo, journal), "{p}");
     }
-    let mut jpeg = noise(600, 300, craft_image_codecs::Format::Jpeg);
+    let mut jpeg = noise(600, 300, waraq_image_codecs::Format::Jpeg);
     jpeg.truncate(jpeg.len() / 2);
     let r = place(&mut s, "cut.jpg", &jpeg, json!({}));
     assert_eq!(r["format"], "jpg");
@@ -699,16 +699,16 @@ fn pdf_pages_and_native_artboards_place_as_clipped_groups() {
     let b1 = src.doc().unwrap().doc.artboards[1].rect;
     src.execute("shape.rectangle", &json!({"x": b1.x0 + 5.0, "y": 5, "width": 20, "height": 10})).unwrap();
     let pdf = serialize(&mut src, "pdf");
-    let native = serialize(&mut src, "vectorcraft");
+    let native = serialize(&mut src, "vectorwaraq");
     let mut s = session();
-    for (name, bytes) in [("two.pdf", &pdf), ("two.vectorcraft", &native)] {
+    for (name, bytes) in [("two.pdf", &pdf), ("two.vectorwaraq", &native)] {
         let r = place(&mut s, name, bytes, json!({"page": 2}));
         assert!(close(r["width"].as_f64().unwrap(), 40.0) && close(r["height"].as_f64().unwrap(), 50.0), "{name}: {r}");
         let g = node(&s, &r["ids"][0]);
         assert!(matches!(g.kind, NodeKind::Group { clip: true, .. }), "{name}: clipped to the page");
         let r = place(&mut s, name, bytes, json!({"page": 2, "crop": "bounding"}));
         assert!((r["width"].as_f64().unwrap() - 20.0).abs() < 1.5, "{name}: the art's bounds: {r}");
-        let err = s.execute("file.place", &json!({"name": name, "dataBase64": vectorcraft_format::base64_encode(bytes), "page": 3})).unwrap_err();
+        let err = s.execute("file.place", &json!({"name": name, "dataBase64": vectorwaraq_format::base64_encode(bytes), "page": 3})).unwrap_err();
         assert!(err.to_string().contains("has 2"), "{name}: {err}");
     }
 }
@@ -721,16 +721,16 @@ fn bounding_native_placement_measures_aligned_point_type() {
         let square = src.execute("shape.rectangle", &json!({"x": 100, "y": 100, "width": 180, "height": 180})).unwrap()["id"].clone();
         src.execute("paint.setStroke", &json!({"id": square, "none": true})).unwrap();
         src.execute("text.create", &json!({"text": "Sample test", "x": x, "y": 150, "size": 18, "justify": justify})).unwrap();
-        let shown = vectorcraft_render::encode::art_bounds(&src.doc().unwrap().doc).unwrap();
+        let shown = vectorwaraq_render::encode::art_bounds(&src.doc().unwrap().doc).unwrap();
         let width = node(&src, &square).geometric_bounds().unwrap().width();
         assert!(close(shown.width(), width), "the {justify}-aligned text starts inside the square");
-        let native = serialize(&mut src, "vectorcraft");
+        let native = serialize(&mut src, "vectorwaraq");
 
         let mut placed = session();
-        let r = place(&mut placed, "aligned.vectorcraft", &native, json!({"crop": "bounding", "link": false}));
+        let r = place(&mut placed, "aligned.vectorwaraq", &native, json!({"crop": "bounding", "link": false}));
         assert!(close(r["width"].as_f64().unwrap(), width), "{justify}: {r}");
         placed.execute("object.setBounds", &json!({"width": width, "proportional": true})).unwrap();
-        let after = vectorcraft_render::encode::art_bounds(&placed.doc().unwrap().doc).unwrap();
+        let after = vectorwaraq_render::encode::art_bounds(&placed.doc().unwrap().doc).unwrap();
         assert!(close(after.width(), shown.width()), "{justify}: {shown:?} became {after:?}");
     }
 }
@@ -741,13 +741,13 @@ fn bounding_native_placement_measures_aligned_point_type() {
 fn bounding_box_placement_measures_only_the_art_that_shows() {
     let (mut src, shown) = group_with_a_hidden_member();
     let eps = eps_of(&mut src);
-    let native = serialize(&mut src, "vectorcraft");
+    let native = serialize(&mut src, "vectorwaraq");
     let svg = br#"<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><g><rect x="20" y="20" width="40" height="40"/><rect x="100" y="100" width="170" height="42" style="display:none"/></g></svg>"#;
     // The sample's group `Pair` has a hidden member 42 pt tall; what shows is 170 × 40 pt.
-    let sample = vectorcraft_testkit::ai::eps(&vectorcraft_testkit::ai::sample_data(), vectorcraft_testkit::ai::page_ps());
+    let sample = vectorwaraq_testkit::ai::eps(&vectorwaraq_testkit::ai::sample_data(), vectorwaraq_testkit::ai::page_ps());
     let cases: [(&str, &[u8], (f64, f64)); 4] = [
         ("pair.eps", &eps, (shown.width(), shown.height())),
-        ("pair.vectorcraft", &native, (shown.width(), shown.height())),
+        ("pair.vectorwaraq", &native, (shown.width(), shown.height())),
         ("pair.svg", svg, (40.0, 40.0)),
         ("art.eps", &sample, (170.0, 40.0)),
     ];
@@ -771,11 +771,11 @@ fn bounding_box_placement_counts_a_drop_shadow() {
     let id = src.execute("shape.rectangle", &json!({"x": 20, "y": 20, "width": 40, "height": 40})).unwrap()["id"].clone();
     let square = node(&src, &id).visual_bounds().unwrap();
     src.execute("effect.apply", &json!({"effect": "stylize.dropShadow", "ids": [id], "params": {"x": 8, "y": 0, "blur": 0}})).unwrap();
-    let export = vectorcraft_render::encode::art_bounds(&src.doc().unwrap().doc).unwrap();
+    let export = vectorwaraq_render::encode::art_bounds(&src.doc().unwrap().doc).unwrap();
     assert!(export.width() > square.width() + 7.0, "{export:?}");
     let eps = eps_of(&mut src);
-    let native = serialize(&mut src, "vectorcraft");
-    let cases: [(&str, &[u8]); 2] = [("shadow.eps", &eps), ("shadow.vectorcraft", &native)];
+    let native = serialize(&mut src, "vectorwaraq");
+    let cases: [(&str, &[u8]); 2] = [("shadow.eps", &eps), ("shadow.vectorwaraq", &native)];
     for (name, bytes) in cases {
         let mut s = session();
         let (w, h) = info_size(&mut s, name, bytes, json!({"crop": "bounding"}));
@@ -810,9 +810,9 @@ fn a_placed_symbol_instance_is_measured_by_its_art() {
 fn crop_placement_keeps_the_artboard_with_a_hidden_member() {
     let (mut src, _) = group_with_a_hidden_member();
     let eps = eps_of(&mut src);
-    let native = serialize(&mut src, "vectorcraft");
+    let native = serialize(&mut src, "vectorwaraq");
     let svg = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><g><rect x="20" y="20" width="40" height="40"/><rect x="100" y="100" width="170" height="42" style="display:none"/></g></svg>"#;
-    let cases: [(&str, &[u8]); 3] = [("pair.eps", &eps), ("pair.vectorcraft", &native), ("pair.svg", svg)];
+    let cases: [(&str, &[u8]); 3] = [("pair.eps", &eps), ("pair.vectorwaraq", &native), ("pair.svg", svg)];
     for (name, bytes) in cases {
         let mut s = session();
         assert_eq!(info_size(&mut s, name, bytes, json!({"crop": "crop"})), (400.0, 300.0), "{name}");
@@ -835,8 +835,8 @@ fn a_group_whose_only_part_on_the_artboard_is_hidden_is_left_out() {
     let ghost = src.execute("shape.rectangle", &json!({"x": 300, "y": 200, "width": 20, "height": 20})).unwrap()["id"].clone();
     src.execute("object.hide", &json!({"ids": [ghost]})).unwrap();
     let eps = eps_of(&mut src);
-    let native = serialize(&mut src, "vectorcraft");
-    let cases: [(&str, &[u8]); 2] = [("parts.eps", &eps), ("parts.vectorcraft", &native)];
+    let native = serialize(&mut src, "vectorwaraq");
+    let cases: [(&str, &[u8]); 2] = [("parts.eps", &eps), ("parts.vectorwaraq", &native)];
     for (name, bytes) in cases {
         let mut s = session();
         let (w, h) = info_size(&mut s, name, bytes, json!({"crop": "bounding"}));
@@ -858,13 +858,13 @@ fn placed_art_brings_its_symbols_and_swatches_renaming_on_conflict() {
     src.execute("paint.setFill", &json!({"swatch": "Brand"})).unwrap();
     src.execute("shape.ellipse", &json!({"x": 50, "y": 10, "width": 20, "height": 20})).unwrap();
     src.execute("symbol.new", &json!({"name": "Star"})).unwrap();
-    let bytes = serialize(&mut src, "vectorcraft");
+    let bytes = serialize(&mut src, "vectorwaraq");
     // The document: its own, different "Brand" and "Star".
     let mut s = session();
     s.execute("swatch.new", &json!({"name": "Brand", "color": "#00ff00", "global": true})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 5, "height": 5})).unwrap();
     s.execute("symbol.new", &json!({"name": "Star"})).unwrap();
-    let r = place(&mut s, "logo.vectorcraft", &bytes, json!({"crop": "bounding"}));
+    let r = place(&mut s, "logo.vectorwaraq", &bytes, json!({"crop": "bounding"}));
     let g = node(&s, &r["ids"][0]);
     let (mut fill, mut symbol) = (None, None);
     g.walk(&mut |n| match &n.kind {
@@ -882,7 +882,7 @@ fn placed_art_brings_its_symbols_and_swatches_renaming_on_conflict() {
     assert_eq!(doc.swatch("Brand").and_then(|w| w.paint.color()).map(|c| c.to_hex()).as_deref(), Some("#00ff00"));
     // A document without them gets them as they are.
     let mut fresh = session();
-    let r = place(&mut fresh, "logo.vectorcraft", &bytes, json!({}));
+    let r = place(&mut fresh, "logo.vectorwaraq", &bytes, json!({}));
     let doc = &fresh.doc().unwrap().doc;
     assert!(doc.symbols.iter().any(|x| x.name == "Star") && doc.swatch("Brand").is_some());
     let mut linked = false;
@@ -907,14 +907,14 @@ fn placed_art_brings_its_symbols_and_patterns_with_ids_of_the_documents_own() {
     let tile = src.doc().unwrap().selection.objects[0];
     src.execute("object.pattern.make", &json!({"ids": [tile.0], "edit": false, "name": "Dots"})).unwrap();
     src.execute("paint.setFill", &json!({"ids": [tile.0], "swatch": "Dots"})).unwrap();
-    let bytes = serialize(&mut src, "vectorcraft");
+    let bytes = serialize(&mut src, "vectorwaraq");
     // The document's objects take the same ids the file's do.
     let mut s = session();
     for x in [0, 20, 40, 60] {
         s.execute("shape.rectangle", &json!({"x": x, "y": 0, "width": 5, "height": 5})).unwrap();
     }
     s.execute("symbol.new", &json!({"name": "Box"})).unwrap();
-    place(&mut s, "logo.vectorcraft", &bytes, json!({}));
+    place(&mut s, "logo.vectorwaraq", &bytes, json!({}));
     let doc = &s.doc().unwrap().doc;
     assert!(doc.symbols.iter().any(|x| x.name == "Star") && doc.pattern("Dots").is_some());
     let mut ids = vec![];
@@ -934,16 +934,16 @@ fn placing_the_same_art_again_shares_its_symbols_and_patterns() {
     let tile = src.doc().unwrap().selection.objects[0];
     src.execute("object.pattern.make", &json!({"ids": [tile.0], "edit": false, "name": "Dots"})).unwrap();
     src.execute("paint.setFill", &json!({"ids": [tile.0], "swatch": "Dots"})).unwrap();
-    let bytes = serialize(&mut src, "vectorcraft");
+    let bytes = serialize(&mut src, "vectorwaraq");
     let mut s = session();
     let counts = |s: &Session| {
         let doc = &s.doc().unwrap().doc;
         (doc.symbols.len(), doc.patterns.len())
     };
-    place(&mut s, "logo.vectorcraft", &bytes, json!({}));
+    place(&mut s, "logo.vectorwaraq", &bytes, json!({}));
     let once = counts(&s);
     for _ in 0..2 {
-        place(&mut s, "logo.vectorcraft", &bytes, json!({}));
+        place(&mut s, "logo.vectorwaraq", &bytes, json!({}));
     }
     assert_eq!(counts(&s), once);
     let doc = &s.doc().unwrap().doc;
@@ -960,15 +960,15 @@ fn placed_art_does_not_share_a_symbol_whose_pattern_moves() {
     src.execute("object.pattern.make", &json!({"ids": [tile.0], "edit": false, "name": "Dots"})).unwrap();
     src.execute("paint.setFill", &json!({"ids": [tile.0], "swatch": "Dots"})).unwrap();
     src.execute("symbol.new", &json!({"name": "Star", "ids": [tile.0]})).unwrap();
-    let bytes = serialize(&mut src, "vectorcraft");
+    let bytes = serialize(&mut src, "vectorwaraq");
     let mut s = session();
-    place(&mut s, "logo.vectorcraft", &bytes, json!({}));
+    place(&mut s, "logo.vectorwaraq", &bytes, json!({}));
     // The document's "Dots" changes; its "Star" still matches the file's.
     let st = s.doc_mut().unwrap();
     let d = Arc::make_mut(&mut st.doc);
     let dots = d.pattern_mut("Dots").unwrap();
     dots.tile = Rect::new(0.0, 0.0, 50.0, 50.0);
-    let r = place(&mut s, "logo.vectorcraft", &bytes, json!({}));
+    let r = place(&mut s, "logo.vectorwaraq", &bytes, json!({}));
     let mut symbol = None;
     node(&s, &r["ids"][0]).walk(&mut |n| {
         if let NodeKind::SymbolInstance { symbol: name, .. } = &n.kind {
@@ -1000,7 +1000,7 @@ fn placed_art_brings_its_brushes_renaming_on_conflict() {
     src.execute("brush.apply", &json!({"name": "Nib"})).unwrap();
     src.execute("shape.rectangle", &json!({"x": 50, "y": 10, "width": 20, "height": 20})).unwrap();
     src.execute("brush.apply", &json!({"name": "Charcoal"})).unwrap();
-    let bytes = serialize(&mut src, "vectorcraft");
+    let bytes = serialize(&mut src, "vectorwaraq");
     let brushes = |n: &Node| {
         let mut names = vec![];
         n.walk(&mut |c| names.extend(c.appearance.stroke().and_then(|st| st.brush.clone())));
@@ -1010,24 +1010,24 @@ fn placed_art_brings_its_brushes_renaming_on_conflict() {
     let mut s = session();
     s.execute("brush.new", &json!({"type": "calligraphic", "name": "Nib", "params": {"angle": 90, "roundness": 100, "size": 2}})).unwrap();
     let before = s.execute("brush.list", &json!({})).unwrap()["brushes"].as_array().unwrap().len();
-    let r = place(&mut s, "art.vectorcraft", &bytes, json!({"crop": "bounding"}));
+    let r = place(&mut s, "art.vectorwaraq", &bytes, json!({"crop": "bounding"}));
     assert_eq!(brushes(&node(&s, &r["ids"][0])), ["Nib 2", "Charcoal"]);
     assert_eq!(s.execute("brush.get", &json!({"name": "Nib"})).unwrap()["size"], json!(2.0), "its own stays");
     assert_eq!(s.execute("brush.get", &json!({"name": "Nib 2"})).unwrap()["size"], json!(8.0));
     assert_eq!(s.execute("brush.list", &json!({})).unwrap()["brushes"].as_array().unwrap().len(), before + 1, "the same Charcoal is shared");
     // A document without it gets it as it is.
     let mut fresh = session();
-    let r = place(&mut fresh, "art.vectorcraft", &bytes, json!({"crop": "bounding"}));
+    let r = place(&mut fresh, "art.vectorwaraq", &bytes, json!({"crop": "bounding"}));
     assert_eq!(brushes(&node(&fresh, &r["ids"][0])), ["Nib", "Charcoal"]);
     assert_eq!(fresh.execute("brush.get", &json!({"name": "Nib"})).unwrap()["size"], json!(8.0));
     // The name a conflict would take is not one the art already uses.
     src.execute("brush.new", &json!({"type": "calligraphic", "name": "Nib 2", "params": {"angle": 40, "roundness": 50, "size": 5}})).unwrap();
     src.execute("shape.rectangle", &json!({"x": 90, "y": 10, "width": 20, "height": 20})).unwrap();
     src.execute("brush.apply", &json!({"name": "Nib 2"})).unwrap();
-    let bytes = serialize(&mut src, "vectorcraft");
+    let bytes = serialize(&mut src, "vectorwaraq");
     let mut s = session();
     s.execute("brush.new", &json!({"type": "calligraphic", "name": "Nib", "params": {"angle": 90, "roundness": 100, "size": 2}})).unwrap();
-    let r = place(&mut s, "art.vectorcraft", &bytes, json!({"crop": "bounding"}));
+    let r = place(&mut s, "art.vectorwaraq", &bytes, json!({"crop": "bounding"}));
     assert_eq!(brushes(&node(&s, &r["ids"][0])), ["Nib 3", "Charcoal", "Nib 2"]);
     assert_eq!(s.execute("brush.get", &json!({"name": "Nib 3"})).unwrap()["size"], json!(8.0));
     assert_eq!(s.execute("brush.get", &json!({"name": "Nib 2"})).unwrap()["size"], json!(5.0));
@@ -1043,34 +1043,34 @@ fn a_placed_brush_whose_art_uses_a_renamed_image_is_copied() {
             let __dyn: image::DynamicImage = (image::GrayImage::from_pixel(2, 1, image::Luma([pixel]))).into();
             let (__w, __h) = (__dyn.width(), __dyn.height());
             let (__layout, __sample, __raw) = match __dyn {
-                image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
                 image::DynamicImage::ImageLuma16(b) => (
-                    craft_image_codecs::ChannelLayout::Gray,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Gray,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageLumaA16(b) => (
-                    craft_image_codecs::ChannelLayout::GrayA,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::GrayA,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageRgb16(b) => (
-                    craft_image_codecs::ChannelLayout::Rgb,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Rgb,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageRgba16(b) => (
-                    craft_image_codecs::ChannelLayout::Rgba,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Rgba,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
-                other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+                other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
             };
-            let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-            craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+            let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+            waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
                 .map(|__b| png.extend_from_slice(&__b))
         }
         .unwrap();
@@ -1079,9 +1079,9 @@ fn a_placed_brush_whose_art_uses_a_renamed_image_is_copied() {
         s.edit("Brush", |d, _| {
             d.images.insert(
                 "k".into(),
-                vectorcraft_doc::ImageBlob { mime: "image/png".into(), bytes: Arc::new(png), proxy: None, file_font: Default::default() },
+                vectorwaraq_doc::ImageBlob { mime: "image/png".into(), bytes: Arc::new(png), proxy: None, file_font: Default::default() },
             );
-            let im = vectorcraft_doc::ImageObject {
+            let im = vectorwaraq_doc::ImageObject {
                 key: "k".into(),
                 width: 2,
                 height: 1,
@@ -1091,17 +1091,17 @@ fn a_placed_brush_whose_art_uses_a_renamed_image_is_copied() {
                 pixels: None,
             };
             let art = Node::new(d.alloc_id(), NodeKind::Image(Box::new(im)));
-            let brush = vectorcraft_brush::Scatter { art, ..Default::default() };
-            vectorcraft_brush::store(d, &[vectorcraft_brush::Brush { name: "Speck".into(), kind: vectorcraft_brush::BrushKind::Scatter(brush) }]);
+            let brush = vectorwaraq_brush::Scatter { art, ..Default::default() };
+            vectorwaraq_brush::store(d, &[vectorwaraq_brush::Brush { name: "Speck".into(), kind: vectorwaraq_brush::BrushKind::Scatter(brush) }]);
             Ok(())
         })
         .unwrap();
         s.execute("brush.apply", &json!({"name": "Speck"})).unwrap();
-        serialize(&mut s, "vectorcraft")
+        serialize(&mut s, "vectorwaraq")
     };
     let mut s = session();
-    let first = place(&mut s, "one.vectorcraft", &file(0), json!({"crop": "bounding"}));
-    let second = place(&mut s, "two.vectorcraft", &file(255), json!({"crop": "bounding"}));
+    let first = place(&mut s, "one.vectorwaraq", &file(0), json!({"crop": "bounding"}));
+    let second = place(&mut s, "two.vectorwaraq", &file(255), json!({"crop": "bounding"}));
     let brush_of = |r: &Value| {
         let mut name = None;
         node(&s, &r["ids"][0]).walk(&mut |c| name = name.take().or_else(|| c.appearance.stroke().and_then(|st| st.brush.clone())));
@@ -1111,7 +1111,7 @@ fn a_placed_brush_whose_art_uses_a_renamed_image_is_copied() {
     assert_eq!(brush_of(&second).as_deref(), Some("Speck 2"));
     let doc = &s.doc().unwrap().doc;
     let key = |name: &str| {
-        let Some(vectorcraft_brush::Brush { kind: vectorcraft_brush::BrushKind::Scatter(b), .. }) = vectorcraft_brush::find(doc, name) else {
+        let Some(vectorwaraq_brush::Brush { kind: vectorwaraq_brush::BrushKind::Scatter(b), .. }) = vectorwaraq_brush::find(doc, name) else {
             panic!("{name}")
         };
         let NodeKind::Image(im) = &b.art.kind else { panic!("{name}: {:?}", b.art.kind_label()) };
@@ -1128,34 +1128,34 @@ fn info_reports_size_resolution_colour_mode_and_link() {
         let __dyn: image::DynamicImage = (image::GrayImage::from_pixel(300, 150, image::Luma([128]))).into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| gray.extend_from_slice(&__b))
     }
     .unwrap();
@@ -1166,17 +1166,17 @@ fn info_reports_size_resolution_colour_mode_and_link() {
     assert_eq!((info["colorMode"].as_str(), info["pixelWidth"].as_u64()), (Some("Grayscale"), Some(300)));
     assert_eq!(info["ppi"], json!([300.0, 300.0]));
     assert!(close(info["width"].as_f64().unwrap(), 72.0));
-    let thumb = craft_image_codecs::decode(&vectorcraft_format::base64_decode(info["thumbnailBase64"].as_str().unwrap()).unwrap())
+    let thumb = waraq_image_codecs::decode(&vectorwaraq_format::base64_decode(info["thumbnailBase64"].as_str().unwrap()).unwrap())
         .map(|__cimg| {
             let (__w, __h) = __cimg.dimensions();
             match (__cimg.layout(), __cimg.sample_type()) {
-                (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
                 _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -1186,7 +1186,7 @@ fn info_reports_size_resolution_colour_mode_and_link() {
     assert_eq!((thumb.width(), thumb.height()), (16, 8));
     assert!(top_children(&s).is_empty(), "info places nothing");
     // A path is linked by default.
-    let path = std::env::temp_dir().join(format!("vectorcraft-place-{}.png", std::process::id()));
+    let path = std::env::temp_dir().join(format!("vectorwaraq-place-{}.png", std::process::id()));
     std::fs::write(&path, &gray).unwrap();
     let path = path.to_string_lossy().to_string();
     let r = s.execute("file.place", &json!({"path": path})).unwrap();
@@ -1235,7 +1235,7 @@ fn a_queue_of_3_with_click_drag_and_esc_places_2() {
 /// one it links to, is not read then. One loaded outside any roots places as before.
 #[test]
 fn the_place_cursor_places_within_the_roots_it_was_loaded_in() {
-    let base = std::env::temp_dir().join(format!("vectorcraft-place-roots-{}", std::process::id()));
+    let base = std::env::temp_dir().join(format!("vectorwaraq-place-roots-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     std::fs::create_dir_all(base.join("in")).unwrap();
     let outside = base.join("outside.png");
@@ -1280,13 +1280,13 @@ fn a_click_of_the_place_cursor_asks_the_frontend_to_place_the_file_when_asked_to
     let reqs = s.pointer(&PointerEvent::new(PointerKind::Up, 10.0, 10.0), view).unwrap();
     let [UiRequest::Place(p)] = &reqs[..] else { panic!("{reqs:?}") };
     assert_eq!(p["rect"], json!([10.0, 10.0, 40.0, 20.0]));
-    assert_eq!(p[vectorcraft_tools::place::SOURCE_INDEX], 0);
-    assert_eq!(p[vectorcraft_tools::place::CLICK], true);
+    assert_eq!(p[vectorwaraq_tools::place::SOURCE_INDEX], 0);
+    assert_eq!(p[vectorwaraq_tools::place::CLICK], true);
     assert!(top_children(&s).is_empty(), "the frontend places it");
     assert_eq!(s.tool_options()["names"], json!(["b.png"]), "the cursor goes on to the next file");
     // The frontend consumes the private source identity before placing the file.
     let mut p = p.clone();
-    for key in [vectorcraft_tools::place::SOURCE_INDEX, vectorcraft_tools::place::CLICK] {
+    for key in [vectorwaraq_tools::place::SOURCE_INDEX, vectorwaraq_tools::place::CLICK] {
         p.as_object_mut().unwrap().remove(key);
     }
     s.execute("file.place", &p).unwrap();
@@ -1353,7 +1353,7 @@ fn files_read_for_the_place_cursor_apart_from_the_session_load_it_as_file_place_
 /// queue, read with the session or apart from it.
 #[test]
 fn the_place_queue_skips_an_image_whose_pixels_cant_be_read() {
-    let mut cut = noise(600, 300, craft_image_codecs::Format::Png);
+    let mut cut = noise(600, 300, waraq_image_codecs::Format::Png);
     cut.truncate(cut.len() / 2);
     let p = json!({"files": [file("a.png", &png(40, 20, [9, 9, 9, 255], None)), file("cut.png", &cut)], "link": false});
     let (mut a, mut b) = (session(), session());
@@ -1369,7 +1369,7 @@ fn the_place_queue_skips_an_image_whose_pixels_cant_be_read() {
 /// headless, a click on it places nothing.
 #[test]
 fn the_place_queue_keeps_an_encrypted_pdf() {
-    use vectorcraft_testkit::pdf::{PdfPage, pdf};
+    use vectorwaraq_testkit::pdf::{PdfPage, pdf};
     let locked = pdf(&[PdfPage::new(100.0, 50.0, "0 g 0 0 10 10 re f")], Some("pw"));
     let p = json!({"files": [file("locked.pdf", &locked), file("a.png", &png(40, 20, [9, 9, 9, 255], None))], "thumbnail": 8});
     let (mut a, mut b) = (session(), session());
@@ -1404,52 +1404,52 @@ fn the_place_queue_draws_a_thumbnail_without_decoding_the_image_again() {
         let __dyn: image::DynamicImage = img.into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| bytes.extend_from_slice(&__b))
     }
     .unwrap();
     let p = json!({"files": [file("q.png", &bytes)], "link": false, "thumbnail": 64});
-    let decodes = vectorcraft_render::image_decodes();
+    let decodes = vectorwaraq_render::image_decodes();
     let r = session().execute("file.place.queue", &p).unwrap();
     assert!(r["files"][0]["thumbnailBase64"].as_str().is_some_and(|t| !t.is_empty()), "{r}");
-    assert_eq!(vectorcraft_render::image_decodes(), decodes, "the thumbnail is drawn without a decode");
+    assert_eq!(vectorwaraq_render::image_decodes(), decodes, "the thumbnail is drawn without a decode");
 }
 
 #[test]
 fn bad_place_params_are_errors() {
     let mut s = session();
-    let ok = vectorcraft_format::base64_encode(&png(2, 2, [0; 4], None));
+    let ok = vectorwaraq_format::base64_encode(&png(2, 2, [0; 4], None));
     for p in [
         json!({}),
         json!({"name": "x.png", "dataBase64": "%%%"}),
-        json!({"name": "notes.xyz", "dataBase64": vectorcraft_format::base64_encode(b"hello")}),
+        json!({"name": "notes.xyz", "dataBase64": vectorwaraq_format::base64_encode(b"hello")}),
         json!({"name": "x.png", "dataBase64": ok, "rect": [0, 0, 0, 10]}),
         json!({"name": "x.png", "dataBase64": ok, "at": [1e12, 0]}),
         json!({"name": "x.png", "dataBase64": ok, "page": 0}),

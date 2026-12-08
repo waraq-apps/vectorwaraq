@@ -1,16 +1,16 @@
 //! DCS files (`file.place` with Link): an EPS file with one program per printing plate
-//! ([`vectorcraft_eps::dcs`]). It is placed as one linked image whose plates are kept with its
-//! pixels ([`vectorcraft_doc::separated`]): the screen and composite output show the plates mixed
+//! ([`vectorwaraq_eps::dcs`]). It is placed as one linked image whose plates are kept with its
+//! pixels ([`vectorwaraq_doc::separated`]): the screen and composite output show the plates mixed
 //! into CMYK, and print separations put each plate on its own ink. Its spot plates become spot
 //! swatches, and the clipping path its composite is drawn through clips it. A DCS file can't be
 //! opened or embedded (Embed, Place without Link): the image stays linked to its file, which the
 //! Links commands read again ([`raster`]).
 
-use vectorcraft_color::swatch::Swatch;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::separated::PlateFile;
-use vectorcraft_doc::{Document, ImageBlob, Node, NodeKind};
-use vectorcraft_geom::{Affine, Rect};
+use vectorwaraq_color::swatch::Swatch;
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::separated::PlateFile;
+use vectorwaraq_doc::{Document, ImageBlob, Node, NodeKind};
+use vectorwaraq_geom::{Affine, Rect};
 
 use super::super::fileio::{self, RasterImage};
 use super::super::{EngineError, Result};
@@ -36,7 +36,7 @@ pub(crate) struct DcsArt {
 
 /// Is `bytes` a DCS file (an EPS file naming its plates)?
 pub(crate) fn is_dcs(bytes: &[u8]) -> bool {
-    vectorcraft_eps::dcs::read(bytes).is_some()
+    vectorwaraq_eps::dcs::read(bytes).is_some()
 }
 
 /// The most bytes read from the start of a file to look at its DCS header.
@@ -70,7 +70,7 @@ pub(crate) fn head_is_dcs(head: &[u8], size: u64) -> Option<bool> {
     (whole || header_ended(ps)).then_some(false)
 }
 
-/// Does `ps`, the start of some PostScript, hold all of the header [`vectorcraft_eps::dcs::read`]
+/// Does `ps`, the start of some PostScript, hold all of the header [`vectorwaraq_eps::dcs::read`]
 /// looks at (up to `%%EndComments`, a line that isn't a comment, or its 10,000th line)? Its last
 /// line may be cut off, so it doesn't count.
 fn header_ended(ps: &[u8]) -> bool {
@@ -91,10 +91,10 @@ fn header_ended(ps: &[u8]) -> bool {
 /// DCS file `bytes`, read from `path` (when there is one: plate files of their own are found in its
 /// folder), with every plate.
 pub(crate) fn read(bytes: &[u8], path: Option<&str>) -> Result<DcsArt> {
-    let dcs = vectorcraft_eps::dcs::read(bytes).ok_or_else(|| EngineError::Other("not a DCS file".into()))?;
+    let dcs = vectorwaraq_eps::dcs::read(bytes).ok_or_else(|| EngineError::Other("not a DCS file".into()))?;
     let mut files = vec![];
     let mut file = |name: &str| plate_file(path, name, &mut files);
-    let p = vectorcraft_eps::dcs::place(bytes, &dcs, &mut file).map_err(EngineError::Other)?;
+    let p = vectorwaraq_eps::dcs::place(bytes, &dcs, &mut file).map_err(EngineError::Other)?;
     // The clipping path in the image's pixel space, where the Links commands put it again; the
     // image keeps it, so they know a clip group of that path as the file's.
     let to_pixels = (p.xf.determinant().abs() > 1e-12).then(|| p.xf.inverse());
@@ -104,7 +104,7 @@ pub(crate) fn read(bytes: &[u8], path: Option<&str>) -> Result<DcsArt> {
     };
     let blob = ImageBlob::separated_tiff_clipped(&p.separated, p.ppi, &files, clip.as_ref())
         .ok_or_else(|| EngineError::Other("the plates can't be kept".into()))?;
-    let clip = clip.map(|path| (path, vectorcraft_geom::FillRule::NonZero));
+    let clip = clip.map(|path| (path, vectorwaraq_geom::FillRule::NonZero));
     let img = RasterImage { key: blob.content_key(), blob, width: p.separated.width, height: p.separated.height, ppi: p.ppi, clip, note: None };
     let spots = p.separated.spots().map(|s| (s.name.clone(), s.cmyk)).collect();
     Ok(DcsArt { img, xf: p.xf, page: p.page, clip: p.clip, spots, warnings: p.warnings })

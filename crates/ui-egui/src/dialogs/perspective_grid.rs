@@ -14,28 +14,28 @@
 
 use std::cell::Cell;
 
-use craft::theme::variant::Tone;
-use craft::theme::{Rgba, Srgba};
-use craft::ui::buttons::Button;
-use craft::ui::choice::Swatch;
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, clicked};
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, FieldRefusal, HeldAnswer, HeldOk, StackDialog, dialog_id};
-use craft::ui::display::{Shade, Text};
-use craft::ui::form::{Field, SliderField, SliderFieldLayout};
-use craft::ui::layout_components::Row;
-use craft::ui::patterns::form_dialogs::FormDialog;
-use craft::ui::patterns::presets::{PresetPicker, PresetRow, PresetSource, PresetState};
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::{Label, LengthUnits, UnitKind};
-use craft::ui::runtime::overlay::CloseReason;
-use craft::ui::style::TypeRole;
-use craft::ui::text::{NumberField, TextField};
+use waraq::theme::variant::Tone;
+use waraq::theme::{Rgba, Srgba};
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Swatch;
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, clicked};
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, FieldRefusal, HeldAnswer, HeldOk, StackDialog, dialog_id};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::form::{Field, SliderField, SliderFieldLayout};
+use waraq::ui::layout_components::Row;
+use waraq::ui::patterns::form_dialogs::FormDialog;
+use waraq::ui::patterns::presets::{PresetPicker, PresetRow, PresetSource, PresetState};
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::{Label, LengthUnits, UnitKind};
+use waraq::ui::runtime::overlay::CloseReason;
+use waraq::ui::style::TypeRole;
+use waraq::ui::text::{NumberField, TextField};
 use serde_json::{Value, json};
-use vectorcraft_doc::Unit;
-use vectorcraft_tools::distort::perspective::define::is_builtin;
-use vectorcraft_tools::distort::perspective::{GridDefinition, Rgb};
+use vectorwaraq_doc::Unit;
+use vectorwaraq_tools::distort::perspective::define::is_builtin;
+use vectorwaraq_tools::distort::perspective::{GridDefinition, Rgb};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::canvas::rulers::{general_lengths, unit_kind};
 use crate::panels::label_or_name;
 
@@ -125,12 +125,12 @@ impl GridDraft {
 }
 
 /// The active document's grid as Define Grid fields.
-fn grid_fields(app: &mut VectorcraftApp) -> Result<Value, String> {
+fn grid_fields(app: &mut VectorwaraqApp) -> Result<Value, String> {
     Ok(app.session.execute("perspective.grid.get", &json!({})).map_err(|e| e.to_string())?["define"].take())
 }
 
 /// Opens the dialog on `def` as `mode`.
-fn open_on(app: &mut VectorcraftApp, def: GridDefinition, mode: GridMode) -> Result<Value, String> {
+fn open_on(app: &mut VectorwaraqApp, def: GridDefinition, mode: GridMode) -> Result<Value, String> {
     let dialog = GridDialog::new(
         def,
         mode,
@@ -144,13 +144,13 @@ fn open_on(app: &mut VectorcraftApp, def: GridDefinition, mode: GridMode) -> Res
 }
 
 /// Open Define Grid on the active document's grid.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let def = serde_json::from_value(grid_fields(app)?).map_err(|e| e.to_string())?;
     open_on(app, def, GridMode::Define)
 }
 
 /// View → Perspective Grid → Save Grid as Preset…: the grid's fields under a new preset name.
-pub fn open_save(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open_save(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let mut def: GridDefinition = serde_json::from_value(grid_fields(app)?).map_err(|e| e.to_string())?;
     def.name = app.session.new_perspective_preset_name();
     open_on(app, def, GridMode::Save { back: false })
@@ -158,7 +158,7 @@ pub fn open_save(app: &mut VectorcraftApp) -> Result<Value, String> {
 
 /// The preset editor: the saved preset `original` (Edit…), or a new preset starting from `base`
 /// (New…). Its OK returns to Edit → Perspective Grid Presets.
-pub fn open_edit(app: &mut VectorcraftApp, original: Option<&str>, base: &str) -> Result<(), String> {
+pub fn open_edit(app: &mut VectorwaraqApp, original: Option<&str>, base: &str) -> Result<(), String> {
     let name = original.unwrap_or(base);
     let mut def = app.session.perspective_preset(name).ok_or_else(|| format!("no perspective grid preset named `{name}`"))?;
     if original.is_none() {
@@ -373,7 +373,7 @@ fn row(ui: &mut egui::Ui, name: &Label, salt: &str, mut body: impl FnMut(&mut eg
 
 /// A select of `entries` named `name` (an English label), over `value`; `set` takes the entry chosen, not one only
 /// highlighted.
-fn choose<T: craft::behavior::Value>(ui: &mut egui::Ui, name: &str, salt: &str, entries: &[Entry<T>], value: T, mut set: impl FnMut(T)) {
+fn choose<T: waraq::behavior::Value>(ui: &mut egui::Ui, name: &str, salt: &str, entries: &[Entry<T>], value: T, mut set: impl FnMut(T)) {
     let label = word(name);
     row(ui, &label, salt, |ui| {
         if let Some(picked) = Select::new(label.clone(), Bind::given(value.clone()), entries).show(ui).events.committed().cloned() {
@@ -528,7 +528,7 @@ enum Next {
     Presets(String),
 }
 
-fn file(app: &mut VectorcraftApp, mode: &GridMode, source_document: Option<(u64, u64)>, def: &GridDefinition) -> Result<Next, String> {
+fn file(app: &mut VectorwaraqApp, mode: &GridMode, source_document: Option<(u64, u64)>, def: &GridDefinition) -> Result<Next, String> {
     let mut params = serde_json::to_value(def).map_err(|e| e.to_string())?;
     if *mode == GridMode::Define {
         let active = app.session.active().map(|st| (st.uid, st.reverts));
@@ -556,7 +556,7 @@ fn file(app: &mut VectorcraftApp, mode: &GridMode, source_document: Option<(u64,
 
 /// Once a frame: gives the open dialog the app's presets and runs the OK it filed. A failure shows under the rows
 /// and on the status line; the dialog stays.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     if dialogs.with(|host| host.get::<GridDialog>().is_none()) {
         return;

@@ -1,8 +1,8 @@
 use super::*;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::pattern::{PatternEdit, RepeatSpec, pattern_paint};
-use vectorcraft_doc::{Appearance, NodeId, NodeKind};
-use vectorcraft_geom::shapes;
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::pattern::{PatternEdit, RepeatSpec, pattern_paint};
+use vectorwaraq_doc::{Appearance, NodeId, NodeKind};
+use vectorwaraq_geom::shapes;
 
 /// A 20×20 tile with a red 10×10 square in its top-left corner.
 fn doc_with_pattern(tt: TileType) -> Document {
@@ -39,7 +39,7 @@ fn is_white(p: [u8; 4]) -> bool {
 /// pattern's paint transform must not resample the effect's raster).
 #[test]
 fn effects_after_a_pattern_fill_keep_their_place_and_size() {
-    let fx = |id: &str, params: serde_json::Value| vectorcraft_doc::Effect { id: id.into(), params, visible: true };
+    let fx = |id: &str, params: serde_json::Value| vectorwaraq_doc::Effect { id: id.into(), params, visible: true };
     for effect in [
         fx("blur.gaussian", serde_json::json!({"radius": 4.0})),
         fx("stylize.dropShadow", serde_json::json!({"x": 6, "y": 6, "blur": 3, "opacity": 100})),
@@ -132,7 +132,7 @@ fn pattern_follows_zoom_and_paint_transform() {
     assert!(is_red(r.pixel(10, 10)) && is_white(r.pixel(30, 10)) && is_red(r.pixel(50, 10)));
     let mut d2 = d.clone();
     let id = d2.layers[0].children().unwrap()[0].id;
-    vectorcraft_doc::pattern::transform_pattern_paints(d2.node_mut(id).unwrap(), Affine::translate((10.0, 0.0)));
+    vectorwaraq_doc::pattern::transform_pattern_paints(d2.node_mut(id).unwrap(), Affine::translate((10.0, 0.0)));
     let r = render(&d2, 1.0);
     assert!(is_white(r.pixel(5, 5)) && is_red(r.pixel(15, 5)));
 }
@@ -143,7 +143,7 @@ fn doc_with_two_scales(s: f64) -> Document {
     let mut d = doc_with_pattern(TileType::Grid);
     let square = shapes::rectangle(Rect::new(120.0, 120.0, 160.0, 160.0));
     let mut n = Node::path(d.alloc_id(), square, Appearance::basic(pattern_paint("Checks"), Paint::None, 0.0));
-    vectorcraft_doc::pattern::transform_pattern_paints(&mut n, Affine::scale(s));
+    vectorwaraq_doc::pattern::transform_pattern_paints(&mut n, Affine::scale(s));
     let l = d.layers[0].id;
     d.insert(Some(l), 1, n).unwrap();
     d
@@ -250,7 +250,7 @@ fn kept_tiles_stay_within_the_budget() {
 /// tile kept.
 #[test]
 fn kept_tiles_count_the_images_they_could_not_decode() {
-    use vectorcraft_doc::{ImageBlob, ImageObject};
+    use vectorwaraq_doc::{ImageBlob, ImageObject};
     // A tile of art with an image is drawn again when the fonts change, and other tests add
     // fonts, so the frames come from a run in which the fonts stayed the same. Each run draws a
     // new document, whose first frame finds no tile kept from an earlier run.
@@ -283,7 +283,7 @@ fn kept_tiles_count_the_images_they_could_not_decode() {
 /// apart.
 #[test]
 fn tiles_smooth_their_images_when_the_frame_does() {
-    use vectorcraft_doc::{ImageBlob, ImageObject};
+    use vectorwaraq_doc::{ImageBlob, ImageObject};
     let img = image::RgbaImage::from_fn(2, 2, |x, y| image::Rgba(if (x + y) % 2 == 0 { [0, 0, 0, 255] } else { [255, 255, 255, 255] }));
     let mut png = vec![];
     img.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
@@ -318,7 +318,7 @@ fn tiles_draw_their_3d_effects_at_low_quality_in_a_draft() {
             Appearance::basic(Paint::solid(Color::rgb(0.2, 0.5, 0.8)), Paint::None, 0.0),
         );
         let extrude = serde_json::json!({"render": {"mode": "rendered", "quality": quality}});
-        art.appearance.effects = vec![vectorcraft_doc::Effect { id: vectorcraft_effects::EXTRUDE.into(), params: extrude, visible: true }];
+        art.appearance.effects = vec![vectorwaraq_doc::Effect { id: vectorwaraq_effects::EXTRUDE.into(), params: extrude, visible: true }];
         d.patterns[0].art = vec![Arc::new(art)];
         d
     };
@@ -337,13 +337,13 @@ fn tiles_draw_their_3d_effects_at_low_quality_in_a_draft() {
     // Another test that installs a plug-in or changes the fonts between the two frames drops the
     // kept tiles: the frames are drawn again until neither changed.
     let kept_in_draft = |d: &Document| loop {
-        let inputs = (vectorcraft_text::layout_inputs(), crate::effects::plugin_revision());
+        let inputs = (vectorwaraq_text::layout_inputs(), crate::effects::plugin_revision());
         let mut r = Renderer::new();
         let still_px = r.render(d, 160, 160, view, &still).pixels;
         let start = tiles_rasterized();
         let draft_px = r.render(d, 160, 160, view, &draft).pixels;
         let drawn = tiles_rasterized() - start;
-        if (vectorcraft_text::layout_inputs(), crate::effects::plugin_revision()) == inputs {
+        if (vectorwaraq_text::layout_inputs(), crate::effects::plugin_revision()) == inputs {
             return (draft_px == still_px, drawn);
         }
     };
@@ -377,9 +377,9 @@ fn a_draft_shows_the_kept_tile_of_a_pattern_nested_too_deep() {
     // Another test that installs a plug-in or changes the fonts during the frames drops the kept
     // tiles: the frames are drawn again, from new art, until neither changed.
     loop {
-        let inputs = (vectorcraft_text::layout_inputs(), crate::effects::plugin_revision());
+        let inputs = (vectorwaraq_text::layout_inputs(), crate::effects::plugin_revision());
         let (red, counts) = nested_too_deep_frames();
-        if (vectorcraft_text::layout_inputs(), crate::effects::plugin_revision()) == inputs {
+        if (vectorwaraq_text::layout_inputs(), crate::effects::plugin_revision()) == inputs {
             assert!(red[0], "a frame draws P4's kept tile inside P1");
             assert!(red[1], "a draft draws P4's kept tile inside P1");
             assert!(red[2], "the next draft draws P4's draft tile inside P1");
@@ -400,7 +400,7 @@ fn nested_too_deep_frames() -> ([bool; 3], (u64, u64)) {
         shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0)),
         Appearance::basic(Paint::solid(Color::rgb(1.0, 0.0, 0.0)), Paint::None, 0.0),
     );
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Dot".into(), art: Arc::new(dot) });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Dot".into(), art: Arc::new(dot) });
     let tile = |name: &str, art: Node| {
         let mut def = PatternDef::new(name, vec![Arc::new(art)]);
         def.tile = Rect::new(0.0, 0.0, 20.0, 20.0);
@@ -451,10 +451,10 @@ fn a_draft_keeps_no_raster_or_shadow_around_the_kept_tile_of_a_pattern_nested_to
         // Another test that installs a plug-in or changes the fonts during the frames drops the kept
         // tiles: the frames are drawn again, from new art, until neither changed.
         loop {
-            let inputs = (vectorcraft_text::layout_inputs(), crate::effects::plugin_revision());
-            let effects = vec![vectorcraft_doc::Effect { id: id.into(), params: params.clone(), visible: true }];
+            let inputs = (vectorwaraq_text::layout_inputs(), crate::effects::plugin_revision());
+            let effects = vec![vectorwaraq_doc::Effect { id: id.into(), params: params.clone(), visible: true }];
             let counts = filtered_nested_too_deep_frames(effects, count);
-            if (vectorcraft_text::layout_inputs(), crate::effects::plugin_revision()) == inputs {
+            if (vectorwaraq_text::layout_inputs(), crate::effects::plugin_revision()) == inputs {
                 assert_eq!(counts[1], (1, 3), "{id}: the next draft draws the object's content again, with P1, P2 and P3");
                 assert_eq!(counts[2], (0, 0), "{id}: the draft after that draws what it kept");
                 break;
@@ -468,17 +468,17 @@ fn a_draft_keeps_no_raster_or_shadow_around_the_kept_tile_of_a_pattern_nested_to
 #[test]
 fn draft_transform_copies_share_fallback_pixels_without_caching_them_for_later_frames() {
     loop {
-        let inputs = (vectorcraft_text::layout_inputs(), crate::effects::plugin_revision());
+        let inputs = (vectorwaraq_text::layout_inputs(), crate::effects::plugin_revision());
         let effects = vec![
-            vectorcraft_doc::Effect {
+            vectorwaraq_doc::Effect {
                 id: "rasterize".into(),
                 params: serde_json::json!({"useDocumentResolution": false, "resolution": 72}),
                 visible: true,
             },
-            vectorcraft_doc::Effect { id: "distort.transform".into(), params: serde_json::json!({"moveH": 20, "copies": 1}), visible: true },
+            vectorwaraq_doc::Effect { id: "distort.transform".into(), params: serde_json::json!({"moveH": 20, "copies": 1}), visible: true },
         ];
         let counts = filtered_nested_too_deep_frames(effects, &|| crate::fx::RASTERIZED.with(std::cell::Cell::get));
-        if (vectorcraft_text::layout_inputs(), crate::effects::plugin_revision()) == inputs {
+        if (vectorwaraq_text::layout_inputs(), crate::effects::plugin_revision()) == inputs {
             assert_eq!(counts[0].0, 1, "the first draft's copies share one Rasterize grid containing fallback pixels");
             assert_eq!(counts[1], (1, 3), "the next draft draws the content again, with P1, P2 and P3");
             assert_eq!(counts[2], (0, 0), "the draft after that draws what it kept");
@@ -493,19 +493,19 @@ fn draft_transform_copies_share_fallback_pixels_without_caching_them_for_later_f
 fn a_reused_rasterize_grid_counts_its_draft_fallback() {
     let effects = |copies: u32| {
         vec![
-            vectorcraft_doc::Effect {
+            vectorwaraq_doc::Effect {
                 id: "rasterize".into(),
                 params: serde_json::json!({"useDocumentResolution": false, "resolution": 72}),
                 visible: true,
             },
-            vectorcraft_doc::Effect { id: "distort.transform".into(), params: serde_json::json!({"moveH": 20, "copies": copies}), visible: true },
+            vectorwaraq_doc::Effect { id: "distort.transform".into(), params: serde_json::json!({"moveH": 20, "copies": copies}), visible: true },
         ]
     };
     loop {
-        let inputs = (vectorcraft_text::layout_inputs(), crate::effects::plugin_revision());
+        let inputs = (vectorwaraq_text::layout_inputs(), crate::effects::plugin_revision());
         let alone = filtered_nested_too_deep_frames(effects(0), &super::stills_in_draft);
         let copied = filtered_nested_too_deep_frames(effects(1), &super::stills_in_draft);
-        if (vectorcraft_text::layout_inputs(), crate::effects::plugin_revision()) == inputs {
+        if (vectorwaraq_text::layout_inputs(), crate::effects::plugin_revision()) == inputs {
             assert!(alone[0].0 > 0, "the first draft shows a kept tile");
             assert!(copied[0].0 > alone[0].0, "the copy that reuses the grid counts its fallback too");
             break;
@@ -519,14 +519,14 @@ fn a_reused_rasterize_grid_counts_its_draft_fallback() {
 fn a_draft_keeps_no_halftone_art_sampled_around_the_kept_tile_of_a_pattern_nested_too_deep() {
     let sampled = || crate::addons::halftone::SAMPLED.with(std::cell::Cell::get) as u64;
     loop {
-        let inputs = (vectorcraft_text::layout_inputs(), crate::effects::plugin_revision());
-        let effects = vec![vectorcraft_doc::Effect {
-            id: vectorcraft_effects::addons::halftone::HALFTONE.into(),
+        let inputs = (vectorwaraq_text::layout_inputs(), crate::effects::plugin_revision());
+        let effects = vec![vectorwaraq_doc::Effect {
+            id: vectorwaraq_effects::addons::halftone::HALFTONE.into(),
             params: serde_json::json!({"frequency": 18}),
             visible: true,
         }];
         let counts = filtered_nested_too_deep_frames(effects, &sampled);
-        if (vectorcraft_text::layout_inputs(), crate::effects::plugin_revision()) == inputs {
+        if (vectorwaraq_text::layout_inputs(), crate::effects::plugin_revision()) == inputs {
             assert_eq!(counts[1].0, 1, "the next draft samples the object again");
             assert_eq!(counts[2], (0, 0), "the draft after that draws what it kept");
             break;
@@ -535,14 +535,14 @@ fn a_draft_keeps_no_halftone_art_sampled_around_the_kept_tile_of_a_pattern_neste
 }
 
 /// Count content draws and pattern tiles for each of three drafts of an object with `effects`.
-fn filtered_nested_too_deep_frames(effects: Vec<vectorcraft_doc::Effect>, count: &dyn Fn() -> u64) -> [(u64, u64); 3] {
+fn filtered_nested_too_deep_frames(effects: Vec<vectorwaraq_doc::Effect>, count: &dyn Fn() -> u64) -> [(u64, u64); 3] {
     let mut d = Document::new(200.0, 200.0);
     let dot = Node::path(
         NodeId(940),
         shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0)),
         Appearance::basic(Paint::solid(Color::rgb(1.0, 0.0, 0.0)), Paint::None, 0.0),
     );
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Dot".into(), art: Arc::new(dot) });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Dot".into(), art: Arc::new(dot) });
     let tile = |name: &str, art: Node| {
         let mut def = PatternDef::new(name, vec![Arc::new(art)]);
         def.tile = Rect::new(0.0, 0.0, 20.0, 20.0);
@@ -586,9 +586,9 @@ fn a_draft_keeps_no_tiles_around_the_grey_of_a_pattern_nested_too_deep() {
     // Another test that installs a plug-in or changes the fonts during the frames drops the kept
     // tiles: the frames are drawn again, from new art, until neither changed.
     loop {
-        let inputs = (vectorcraft_text::layout_inputs(), crate::effects::plugin_revision());
+        let inputs = (vectorwaraq_text::layout_inputs(), crate::effects::plugin_revision());
         let red = grey_then_kept_frames();
-        if (vectorcraft_text::layout_inputs(), crate::effects::plugin_revision()) == inputs {
+        if (vectorwaraq_text::layout_inputs(), crate::effects::plugin_revision()) == inputs {
             assert!(red, "the draft after P4's tile is kept draws it inside P1");
             return;
         }
@@ -604,7 +604,7 @@ fn grey_then_kept_frames() -> bool {
         shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0)),
         Appearance::basic(Paint::solid(Color::rgb(1.0, 0.0, 0.0)), Paint::None, 0.0),
     );
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Dot".into(), art: Arc::new(dot) });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Dot".into(), art: Arc::new(dot) });
     let tile = |name: &str, art: Node| {
         let mut def = PatternDef::new(name, vec![Arc::new(art)]);
         def.tile = Rect::new(0.0, 0.0, 20.0, 20.0);
@@ -648,16 +648,16 @@ fn draft_can_change_finds_3d_effects_behind_type_paints_and_opacity_masks() {
         |id: u64, fill: Paint| Node::path(NodeId(id), shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0)), Appearance::basic(fill, Paint::None, 0.0));
     let mut solid = rect(910, Paint::solid(Color::rgb(0.2, 0.5, 0.8)));
     let extrude = serde_json::json!({"render": {"mode": "rendered", "quality": "high"}});
-    solid.appearance.effects = vec![vectorcraft_doc::Effect { id: vectorcraft_effects::EXTRUDE.into(), params: extrude, visible: true }];
+    solid.appearance.effects = vec![vectorwaraq_doc::Effect { id: vectorwaraq_effects::EXTRUDE.into(), params: extrude, visible: true }];
     d.patterns.push(PatternDef::new("Solid", vec![Arc::new(solid.clone())]));
     let text = |fill: Paint, stroke: Paint| {
-        let style = vectorcraft_doc::text::CharStyle { fill, stroke, ..Default::default() };
+        let style = vectorwaraq_doc::text::CharStyle { fill, stroke, ..Default::default() };
         Arc::new(Node::new(
             NodeId(911),
-            NodeKind::Text(Box::new(vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::new(0.0, 10.0), "A", style))),
+            NodeKind::Text(Box::new(vectorwaraq_doc::TextObject::point(vectorwaraq_geom::Point::new(0.0, 10.0), "A", style))),
         ))
     };
-    let masked = |art: Node| Arc::new(rect(912, Paint::solid(Color::BLACK)).with_mask(Some(Box::new(vectorcraft_doc::OpacityMask::new(art, true)))));
+    let masked = |art: Node| Arc::new(rect(912, Paint::solid(Color::BLACK)).with_mask(Some(Box::new(vectorwaraq_doc::OpacityMask::new(art, true)))));
     assert!(draft_can_change(&d, &[text(pattern_paint("Solid"), Paint::None)]), "a character fill");
     assert!(draft_can_change(&d, &[text(Paint::None, pattern_paint("Solid"))]), "a character stroke");
     assert!(!draft_can_change(&d, &[text(pattern_paint("Checks"), Paint::None)]), "a character fill without 3D");
@@ -672,8 +672,8 @@ fn tiles_with_plugin_painted_patterns_draw_their_3d_effects_at_low_quality_in_a_
     const ID: &str = "test.render.pattern.paints-inner";
     let piece = json_piece();
     let manifest = format!(r#"{{"id":"{ID}","name":"Test {ID}","version":"1","kind":"effect","api":3,"paintOutput":true,"params":{{}}}}"#);
-    let module = wat::parse_str(vectorcraft_plugins::wat::returning(&manifest, &piece)).unwrap();
-    vectorcraft_plugins::registry::install_bytes(&module).unwrap();
+    let module = wat::parse_str(vectorwaraq_plugins::wat::returning(&manifest, &piece)).unwrap();
+    vectorwaraq_plugins::registry::install_bytes(&module).unwrap();
     let at = |quality: &str| {
         let mut d = doc_with_pattern(TileType::Grid);
         let mut solid = Node::path(
@@ -682,12 +682,12 @@ fn tiles_with_plugin_painted_patterns_draw_their_3d_effects_at_low_quality_in_a_
             Appearance::basic(Paint::solid(Color::rgb(0.2, 0.5, 0.8)), Paint::None, 0.0),
         );
         let extrude = serde_json::json!({"render": {"mode": "rendered", "quality": quality}});
-        solid.appearance.effects = vec![vectorcraft_doc::Effect { id: vectorcraft_effects::EXTRUDE.into(), params: extrude, visible: true }];
+        solid.appearance.effects = vec![vectorwaraq_doc::Effect { id: vectorwaraq_effects::EXTRUDE.into(), params: extrude, visible: true }];
         let mut inner = PatternDef::new("Inner", vec![Arc::new(solid)]);
         inner.tile = Rect::new(0.0, 0.0, 20.0, 20.0);
         d.patterns.push(inner);
         let mut ap = Appearance::basic(Paint::solid(Color::rgb(0.0, 1.0, 0.0)), Paint::None, 0.0);
-        ap.effects = vec![vectorcraft_doc::Effect { id: format!("plugin.{ID}"), params: serde_json::json!({}), visible: true }];
+        ap.effects = vec![vectorwaraq_doc::Effect { id: format!("plugin.{ID}"), params: serde_json::json!({}), visible: true }];
         d.patterns[0].art = vec![Arc::new(Node::path(NodeId(901), shapes::rectangle(Rect::new(0.0, 0.0, 20.0, 20.0)), ap))];
         d
     };

@@ -5,8 +5,8 @@
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, ImageObject, LinkInfo, NodeKind, StoredRoot};
-use vectorcraft_geom::Rect;
+use vectorwaraq_doc::{Document, ImageObject, LinkInfo, NodeKind, StoredRoot};
+use vectorwaraq_geom::Rect;
 
 use crate::*;
 
@@ -15,7 +15,7 @@ pub(crate) struct Folder(pub(crate) PathBuf);
 
 impl Folder {
     pub(crate) fn new(name: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("vectorcraft-links-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("vectorwaraq-links-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Self(dir)
@@ -39,34 +39,34 @@ pub(crate) fn png(w: u32, h: u32, rgb: [u8; 3]) -> Vec<u8> {
         let __dyn: image::DynamicImage = (image::RgbaImage::from_pixel(w, h, image::Rgba([r, g, b, 255]))).into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| out.extend_from_slice(&__b))
     }
     .unwrap();
@@ -109,7 +109,7 @@ pub(crate) fn bounds(s: &Session, id: NodeId) -> Rect {
 
 /// The colour at the centre of the active document's artboard.
 pub(crate) fn centre_colour(doc: &Document) -> [u8; 3] {
-    let img = vectorcraft_render::Renderer::new().render_region(doc, Rect::new(0.0, 0.0, 400.0, 300.0), 1.0, true);
+    let img = vectorwaraq_render::Renderer::new().render_region(doc, Rect::new(0.0, 0.0, 400.0, 300.0), 1.0, true);
     let [r, g, b, _] = img.pixel(200, 150);
     [r, g, b]
 }
@@ -142,11 +142,11 @@ fn a_placed_link_records_the_file_and_the_document_saves_only_a_preview() {
     let im = image(&s, id);
     let link = im.link.clone().unwrap();
     assert_eq!((link.path.as_str(), link.size), (pic.as_str(), Some(bytes.len() as u64)));
-    assert_eq!(link.hash.as_deref(), Some(vectorcraft_doc::links::hash_bytes(&bytes).as_str()));
+    assert_eq!(link.hash.as_deref(), Some(vectorwaraq_doc::links::hash_bytes(&bytes).as_str()));
     assert!(link.modified.is_some_and(|m| m > 1_600_000_000_000), "{link:?}");
     let blob = &s.doc().unwrap().doc.images[&im.key];
     assert!(blob.proxy.is_some() && !blob.is_proxy(), "full pixels, with a preview to save");
-    let doc_path = dir.file("poster.vectorcraft");
+    let doc_path = dir.file("poster.vectorwaraq");
     save(&mut s, &doc_path);
     let mut saved: Value = serde_json::from_slice(&std::fs::read(&doc_path).unwrap()).unwrap();
     let entry = &saved["images"][&im.key];
@@ -238,34 +238,34 @@ fn linked_dib_and_pns_files_place_update_and_relink() {
             let __dyn: image::DynamicImage = (image::RgbImage::from_pixel(w, h, image::Rgb([r, g, b]))).into();
             let (__w, __h) = (__dyn.width(), __dyn.height());
             let (__layout, __sample, __raw) = match __dyn {
-                image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
                 image::DynamicImage::ImageLuma16(b) => (
-                    craft_image_codecs::ChannelLayout::Gray,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Gray,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageLumaA16(b) => (
-                    craft_image_codecs::ChannelLayout::GrayA,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::GrayA,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageRgb16(b) => (
-                    craft_image_codecs::ChannelLayout::Rgb,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Rgb,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageRgba16(b) => (
-                    craft_image_codecs::ChannelLayout::Rgba,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Rgba,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
-                other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+                other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
             };
-            let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-            craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Bmp, &craft_image_codecs::EncodeOptions::default())
+            let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+            waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Bmp, &waraq_image_codecs::EncodeOptions::default())
                 .map(|__b| out.extend_from_slice(&__b))
         }
         .unwrap();
@@ -297,11 +297,11 @@ fn the_relative_path_finds_the_file_after_the_folder_moves() {
     write(&pic, &png(600, 300, RED));
     let mut s = session();
     let id = place(&mut s, &pic);
-    save(&mut s, &a.file("poster.vectorcraft"));
+    save(&mut s, &a.file("poster.vectorwaraq"));
     // Move the document with its links: the old folder is gone.
     std::fs::remove_dir_all(&b.0).unwrap();
     std::fs::rename(&a.0, &b.0).unwrap();
-    let r = open(&mut s, &b.file("poster.vectorcraft"));
+    let r = open(&mut s, &b.file("poster.vectorwaraq"));
     assert_eq!((r["missingLinks"].clone(), r["modifiedLinks"].clone()), (json!([]), json!([])), "{r}");
     let moved = b.file("art/photo.png");
     let im = image(&s, id);
@@ -324,29 +324,29 @@ fn a_missing_link_keeps_its_relative_path_when_the_moved_document_is_saved() {
     write(&pic, &png(600, 300, RED));
     let mut s = session();
     let id = place(&mut s, &pic);
-    save(&mut s, &a.file("poster.vectorcraft"));
+    save(&mut s, &a.file("poster.vectorwaraq"));
     // Move the document and its links, then take the links away.
     std::fs::remove_dir_all(&b.0).unwrap();
     std::fs::rename(&a.0, &b.0).unwrap();
     std::fs::rename(b.0.join("art"), away.0.join("art")).unwrap();
-    let r = open(&mut s, &b.file("poster.vectorcraft"));
+    let r = open(&mut s, &b.file("poster.vectorwaraq"));
     assert_eq!(r["missingLinks"][0]["name"].as_str(), Some("photo.png"), "{r}");
-    save(&mut s, &b.file("poster.vectorcraft"));
+    save(&mut s, &b.file("poster.vectorwaraq"));
     std::fs::create_dir_all(b.0.join("copies")).unwrap();
-    save(&mut s, &b.file("copies/poster.vectorcraft"));
+    save(&mut s, &b.file("copies/poster.vectorwaraq"));
     let relative = |path: &str| {
         let mut saved: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
         saved_image(&mut saved)["link"]["relative"].as_str().map(str::to_string)
     };
-    assert_eq!(relative(&b.file("poster.vectorcraft")).as_deref(), Some("art/photo.png"));
-    assert_eq!(relative(&b.file("copies/poster.vectorcraft")).as_deref(), Some("../art/photo.png"));
+    assert_eq!(relative(&b.file("poster.vectorwaraq")).as_deref(), Some("art/photo.png"));
+    assert_eq!(relative(&b.file("copies/poster.vectorwaraq")).as_deref(), Some("../art/photo.png"));
     // Saved again where the last save put it, the file is still named from the folder it was read from.
     s.execute("document.save", &json!({})).unwrap();
-    assert_eq!(relative(&b.file("copies/poster.vectorcraft")).as_deref(), Some("../art/photo.png"));
+    assert_eq!(relative(&b.file("copies/poster.vectorwaraq")).as_deref(), Some("../art/photo.png"));
     // The links come back: both saved documents find the file.
     std::fs::rename(away.0.join("art"), b.0.join("art")).unwrap();
     let moved = b.file("art/photo.png");
-    for doc in [b.file("poster.vectorcraft"), b.file("copies/poster.vectorcraft")] {
+    for doc in [b.file("poster.vectorwaraq"), b.file("copies/poster.vectorwaraq")] {
         let r = open(&mut s, &doc);
         assert_eq!(&r["missingLinks"], &json!([]), "{doc}: {r}");
         assert_eq!(Path::new(&image(&s, id).link.unwrap().path), Path::new(&moved), "{doc}");
@@ -363,7 +363,7 @@ fn a_file_found_elsewhere_then_missing_keeps_the_place_it_was_found() {
     write(&pic, &png(600, 300, RED));
     let mut s = session();
     let id = place(&mut s, &pic);
-    let doc = dir.file("poster.vectorcraft");
+    let doc = dir.file("poster.vectorwaraq");
     save(&mut s, &doc);
     let beside = dir.file("photo.png");
     std::fs::rename(&pic, &beside).unwrap();
@@ -387,9 +387,9 @@ fn a_file_update_links_finds_after_a_save_elsewhere_keeps_its_place() {
     write(&pic, &png(600, 300, RED));
     let mut s = session();
     let id = place(&mut s, &pic);
-    save(&mut s, &a.file("poster.vectorcraft"));
-    open(&mut s, &a.file("poster.vectorcraft"));
-    let doc = b.file("poster.vectorcraft");
+    save(&mut s, &a.file("poster.vectorwaraq"));
+    open(&mut s, &a.file("poster.vectorwaraq"));
+    let doc = b.file("poster.vectorwaraq");
     save(&mut s, &doc);
     let beside = b.file("photo.png");
     std::fs::rename(&pic, &beside).unwrap();
@@ -412,12 +412,12 @@ fn a_file_found_beside_the_last_save_is_written_where_it_was_found() {
     write(&a.file("art/photo.png"), &png(600, 300, RED));
     let mut s = session();
     place(&mut s, &a.file("art/photo.png"));
-    save(&mut s, &a.file("poster.vectorcraft"));
-    open(&mut s, &a.file("poster.vectorcraft"));
-    save(&mut s, &b.file("poster.vectorcraft"));
+    save(&mut s, &a.file("poster.vectorwaraq"));
+    open(&mut s, &a.file("poster.vectorwaraq"));
+    save(&mut s, &b.file("poster.vectorwaraq"));
     std::fs::rename(a.0.join("art"), b.0.join("art")).unwrap();
-    save(&mut s, &c.file("poster.vectorcraft"));
-    let r = open(&mut s, &c.file("poster.vectorcraft"));
+    save(&mut s, &c.file("poster.vectorwaraq"));
+    let r = open(&mut s, &c.file("poster.vectorwaraq"));
     assert_eq!(&r["missingLinks"], &json!([]), "{r}");
 }
 
@@ -433,17 +433,17 @@ fn a_missing_link_comes_back_where_the_document_saved_elsewhere_looks_for_it() {
     write(&a.file("art/photo.png"), &png(600, 300, RED));
     let mut s = session();
     place(&mut s, &a.file("art/photo.png"));
-    save(&mut s, &a.file("poster.vectorcraft"));
+    save(&mut s, &a.file("poster.vectorwaraq"));
     std::fs::remove_dir_all(&b.0).unwrap();
     std::fs::rename(&a.0, &b.0).unwrap();
     std::fs::rename(b.0.join("art"), away.0.join("art")).unwrap();
-    open(&mut s, &b.file("poster.vectorcraft"));
-    save(&mut s, &c.file("poster.vectorcraft"));
+    open(&mut s, &b.file("poster.vectorwaraq"));
+    save(&mut s, &c.file("poster.vectorwaraq"));
     std::fs::rename(away.0.join("art"), b.0.join("art")).unwrap();
     let r = s.execute("links.check", &json!({})).unwrap();
     let found = r["links"][0]["found"].as_str().map(Path::new);
     assert_eq!((r["missing"].as_u64(), found), (Some(0), Some(Path::new(&b.file("art/photo.png")))), "{r}");
-    let r = open(&mut s, &c.file("poster.vectorcraft"));
+    let r = open(&mut s, &c.file("poster.vectorwaraq"));
     assert_eq!(&r["missingLinks"], &json!([]), "{r}");
 }
 
@@ -497,18 +497,18 @@ fn links_outside_the_layers_find_their_files_after_the_folder_moves() {
         out
     };
     assert_eq!(paths(&s), files(&a));
-    save(&mut s, &a.file("poster.vectorcraft"));
+    save(&mut s, &a.file("poster.vectorwaraq"));
     // Move the document with its links: the old folder is gone.
     std::fs::remove_dir_all(&b.0).unwrap();
     std::fs::rename(&a.0, &b.0).unwrap();
-    let r = open(&mut s, &b.file("poster.vectorcraft"));
+    let r = open(&mut s, &b.file("poster.vectorwaraq"));
     assert_eq!((r["missingLinks"].clone(), r["modifiedLinks"].clone()), (json!([]), json!([])), "{r}");
     assert_eq!(paths(&s), files(&b), "the links follow the files");
     // Saved again and moved again.
-    save(&mut s, &b.file("poster.vectorcraft"));
+    save(&mut s, &b.file("poster.vectorwaraq"));
     std::fs::remove_dir_all(&c.0).unwrap();
     std::fs::rename(&b.0, &c.0).unwrap();
-    let r = open(&mut s, &c.file("poster.vectorcraft"));
+    let r = open(&mut s, &c.file("poster.vectorwaraq"));
     assert_eq!((r["missingLinks"].clone(), r["modifiedLinks"].clone()), (json!([]), json!([])), "{r}");
     assert_eq!(paths(&s), files(&c));
 }
@@ -528,11 +528,11 @@ fn a_symbols_link_to_a_moved_and_modified_file_takes_its_new_path() {
     s.execute("symbol.new", &json!({"name": "Mark", "ids": [id.0]})).unwrap();
     let in_symbol = stored_image_in(&s, StoredRoot::Symbol(0));
     let id = place(&mut s, &pic);
-    save(&mut s, &a.file("poster.vectorcraft"));
+    save(&mut s, &a.file("poster.vectorwaraq"));
     write(&pic, &png(30, 30, BLUE));
     std::fs::remove_dir_all(&b.0).unwrap();
     std::fs::rename(&a.0, &b.0).unwrap();
-    let r = open(&mut s, &b.file("poster.vectorcraft"));
+    let r = open(&mut s, &b.file("poster.vectorwaraq"));
     assert_eq!((r["modifiedLinks"].clone(), r["updatedLinks"][0]["ids"].clone()), (json!([]), json!([id.0, in_symbol.0])), "{r}");
     let moved = PathBuf::from(b.file("art/photo.png"));
     let blue = png(30, 30, BLUE);
@@ -542,7 +542,7 @@ fn a_symbols_link_to_a_moved_and_modified_file_takes_its_new_path() {
         images.push((PathBuf::from(&l.path), l.size, l.hash.clone(), im.width, im.height, im.key.clone()));
     });
     let key = image(&s, id).key;
-    let new = (moved, Some(blue.len() as u64), Some(vectorcraft_doc::links::hash_bytes(&blue)), 30, 30, key);
+    let new = (moved, Some(blue.len() as u64), Some(vectorwaraq_doc::links::hash_bytes(&blue)), 30, 30, key);
     assert_eq!(images, [new.clone(), new], "the layers' image, then the symbol's");
 }
 
@@ -558,7 +558,7 @@ fn a_symbols_link_without_a_relative_path_follows_the_moved_file() {
     let id = place(&mut s, &pic);
     s.execute("symbol.new", &json!({"name": "Mark", "ids": [id.0]})).unwrap();
     place(&mut s, &pic);
-    let doc_path = a.file("poster.vectorcraft");
+    let doc_path = a.file("poster.vectorwaraq");
     save(&mut s, &doc_path);
     // Removes the relative path of every link under `v` → how many it removed.
     fn unrelative(v: &mut Value) -> usize {
@@ -580,7 +580,7 @@ fn a_symbols_link_without_a_relative_path_follows_the_moved_file() {
     std::fs::write(&doc_path, serde_json::to_vec(&saved).unwrap()).unwrap();
     std::fs::remove_dir_all(&b.0).unwrap();
     std::fs::rename(&a.0, &b.0).unwrap();
-    let r = open(&mut s, &b.file("poster.vectorcraft"));
+    let r = open(&mut s, &b.file("poster.vectorwaraq"));
     assert_eq!((r["missingLinks"].clone(), r["modifiedLinks"].clone()), (json!([]), json!([])), "{r}");
     let mut paths = vec![];
     s.doc().unwrap().doc.visit_images(|_, im| paths.push(PathBuf::from(&im.link.as_ref().unwrap().path)));
@@ -607,7 +607,7 @@ fn update_links_keeps_a_distorted_images_corners() {
     // The far corner of the pixels as the transform alone places them.
     let far = |s: &Session| {
         let NodeKind::Image(im) = &s.doc().unwrap().doc.node(id).unwrap().kind else { panic!("an image") };
-        im.xf * vectorcraft_geom::Point::new(f64::from(im.width), f64::from(im.height))
+        im.xf * vectorwaraq_geom::Point::new(f64::from(im.width), f64::from(im.height))
     };
     let far_before = far(&s);
     // Link Info measures the scale where the effective resolution is measured: at the middle.
@@ -680,7 +680,7 @@ fn relink_of_all_instances_keeps_the_corners_of_distorted_images_in_symbols() {
     // The far corner of the pixels as the transform alone places them.
     let far = |s: &Session| {
         let NodeKind::Image(im) = &s.doc().unwrap().doc.node(id).unwrap().kind else { panic!("an image") };
-        im.xf * vectorcraft_geom::Point::new(f64::from(im.width), f64::from(im.height))
+        im.xf * vectorwaraq_geom::Point::new(f64::from(im.width), f64::from(im.height))
     };
     let far_before = far(&s);
     // A distorted copy in a symbol shows the same file.
@@ -843,7 +843,7 @@ fn place_with_replace_keeps_a_distorted_images_corners() {
     let im = image(&s, new);
     assert_eq!((im.width, im.height), (60, 20));
     assert_eq!(im.link.as_ref().map(|l| l.path.as_str()), Some(other.as_str()));
-    let want = old_xf * vectorcraft_geom::Affine::scale_non_uniform(20.0 / 60.0, 10.0 / 20.0);
+    let want = old_xf * vectorwaraq_geom::Affine::scale_non_uniform(20.0 / 60.0, 10.0 / 20.0);
     assert!(im.xf.as_coeffs().iter().zip(want.as_coeffs()).all(|(a, b)| (a - b).abs() < 1e-9), "{:?} against {want:?}", im.xf);
     assert!(near(centre_colour(&s.doc().unwrap().doc), BLUE));
 
@@ -891,7 +891,7 @@ fn embed_reads_a_distorted_images_file_between_its_corners() {
     s.execute("object.distort", &json!({"corners": [[150, 100], [250, 110], [260, 200], [140, 190]]})).unwrap();
     let corners = |s: &Session| s.doc().unwrap().doc.node(id).unwrap().image_corners().unwrap();
     let before = corners(&s);
-    let doc_path = dir.file("poster.vectorcraft");
+    let doc_path = dir.file("poster.vectorwaraq");
     save(&mut s, &doc_path);
     std::fs::remove_file(&photo).unwrap();
     open(&mut s, &doc_path);
@@ -955,7 +955,7 @@ fn update_links_reads_files_again_inside_symbols_patterns_and_masks() {
         out.sort();
         out
     };
-    let shown = |name: &str, bytes: &[u8], size| (name.to_string(), Some(bytes.len() as u64), Some(vectorcraft_doc::links::hash_bytes(bytes)), size);
+    let shown = |name: &str, bytes: &[u8], size| (name.to_string(), Some(bytes.len() as u64), Some(vectorwaraq_doc::links::hash_bytes(bytes)), size);
     let logo_now = shown("logo.png", &green, (40, 20));
     let photo_now = shown("photo.png", &blue, (60, 20));
     assert_eq!(images(&s), [logo_now.clone(), logo_now, photo_now.clone(), photo_now]);
@@ -1116,7 +1116,7 @@ fn links_commands_act_on_images_outside_the_layers_by_id() {
 fn open_reports_links_outside_the_layers_by_id() {
     let dir = Folder::new("nested-open");
     let mut s = nested_links(&dir);
-    let path = dir.file("poster.vectorcraft");
+    let path = dir.file("poster.vectorwaraq");
     save(&mut s, &path);
     let ids: Vec<u64> = NESTED.iter().map(|name| row_id(&mut s, name)).collect();
     std::fs::remove_file(dir.file("symbol.png")).unwrap();
@@ -1136,7 +1136,7 @@ fn nested_objects_that_repeat_ids_open_with_ids_of_their_own() {
     let dir = Folder::new("nested-repeat");
     let mut s = nested_links(&dir);
     let layer_image = place(&mut s, &dir.file("symbol.png"));
-    let path = dir.file("poster.vectorcraft");
+    let path = dir.file("poster.vectorwaraq");
     save(&mut s, &path);
     // The symbol's image takes the id of the image in the layers, the mask's image none.
     let mut saved: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
@@ -1187,7 +1187,7 @@ fn brush_links(dir: &Folder) -> (Session, NodeId) {
 
 /// The image in the art of stored brush `name`, as the document stores it.
 fn brush_image(s: &Session, name: &str) -> ImageObject {
-    let b = vectorcraft_brush::find(&s.doc().unwrap().doc, name).unwrap_or_else(|| panic!("no brush {name}"));
+    let b = vectorwaraq_brush::find(&s.doc().unwrap().doc, name).unwrap_or_else(|| panic!("no brush {name}"));
     let mut found = None;
     b.art()[0].walk(&mut |n| {
         if let (None, NodeKind::Image(im)) = (&found, &n.kind) {
@@ -1199,7 +1199,7 @@ fn brush_image(s: &Session, name: &str) -> ImageObject {
 
 /// The id of the image in the art of stored brush `name`, as the document stores it.
 fn brush_image_id(s: &Session, name: &str) -> u64 {
-    let b = vectorcraft_brush::find(&s.doc().unwrap().doc, name).unwrap();
+    let b = vectorwaraq_brush::find(&s.doc().unwrap().doc, name).unwrap();
     let mut found = None;
     b.art()[0].walk(&mut |n| {
         if found.is_none() && matches!(n.kind, NodeKind::Image(_)) {
@@ -1219,7 +1219,7 @@ fn links_in_stored_brush_art_are_listed_and_checked_with_ids() {
     let list = s.execute("links.list", &json!({})).unwrap();
     let rows = list["links"].as_array().unwrap();
     let owners: Vec<(&str, &Value)> = rows.iter().map(|r| (r["name"].as_str().unwrap(), &r["owner"])).collect();
-    let library = vectorcraft_brush::library(&s.doc().unwrap().doc);
+    let library = vectorwaraq_brush::library(&s.doc().unwrap().doc);
     let index = |name: &str| library.iter().position(|b| b.name == name).unwrap();
     assert_eq!(
         owners,
@@ -1271,9 +1271,9 @@ fn links_commands_act_on_images_in_stored_brush_art_by_id() {
     assert!(s.doc().unwrap().selection.objects.is_empty(), "nothing on the canvas is selected");
     s.execute("links.placementOptions", &json!({"ids": [band], "preserve": "fit"})).unwrap();
     assert_eq!(s.execute("links.placementOptions", &json!({"ids": [band]})).unwrap()["placement"]["preserve"], "fit");
-    assert_eq!(brush_image(&s, "Band").placement.preserve, vectorcraft_doc::links::Preserve::Fit);
+    assert_eq!(brush_image(&s, "Band").placement.preserve, vectorwaraq_doc::links::Preserve::Fit);
     assert_eq!(brush_image_id(&s, "Band"), band, "the brush keeps the id it is listed by");
-    assert_ne!(image(&s, kept).placement.preserve, vectorcraft_doc::links::Preserve::Fit, "the image in the layers is left as it was");
+    assert_ne!(image(&s, kept).placement.preserve, vectorwaraq_doc::links::Preserve::Fit, "the image in the layers is left as it was");
     // Relink: the brush's image shows the new file; the image in the layers keeps its file.
     let other = dir.file("other.png");
     write(&other, &png(40, 20, BLUE));
@@ -1326,13 +1326,13 @@ fn links_in_stored_brush_art_open_by_id_and_unreadable_entries_stay() {
     let (mut s, _) = brush_links(&dir);
     let odd = json!({"name": "Odd", "type": "unknown", "art": {"id": 3}});
     s.edit("Odd brush", |d, _| {
-        if let Some(list) = d.unknown.get_mut(vectorcraft_brush::DOC_KEY).and_then(Value::as_array_mut) {
+        if let Some(list) = d.unknown.get_mut(vectorwaraq_brush::DOC_KEY).and_then(Value::as_array_mut) {
             list.push(odd.clone());
         }
         Ok(())
     })
     .unwrap();
-    let path = dir.file("poster.vectorcraft");
+    let path = dir.file("poster.vectorwaraq");
     save(&mut s, &path);
     std::fs::remove_file(dir.file("scatter.png")).unwrap();
     let r = open(&mut s, &path);
@@ -1342,7 +1342,7 @@ fn links_in_stored_brush_art_open_by_id_and_unreadable_entries_stay() {
     let band = row_id_owned(&mut s, "art.png", "brush");
     s.execute("links.embed", &json!({"ids": [band]})).unwrap();
     let doc = &s.doc().unwrap().doc;
-    let stored = doc.unknown[vectorcraft_brush::DOC_KEY].as_array().unwrap();
+    let stored = doc.unknown[vectorwaraq_brush::DOC_KEY].as_array().unwrap();
     assert_eq!(stored.last(), Some(&odd), "the unreadable entry is left as it was");
     assert!(doc.mounted_art.is_empty());
 }
@@ -1366,7 +1366,7 @@ fn updating_an_image_in_stored_brush_art_makes_its_color_mask_again() {
     let r = s.execute("links.update", &json!({"ids": [row]})).unwrap();
     assert_eq!(r["updated"], json!([row]), "{r}");
     let doc = &s.doc().unwrap().doc;
-    let brush = vectorcraft_brush::find(doc, "Masked").unwrap();
+    let brush = vectorwaraq_brush::find(doc, "Masked").unwrap();
     let mut masks = vec![];
     brush.art()[0].walk(&mut |n| {
         if let (NodeKind::Image(im), Some(m)) = (&n.kind, Document::color_mask_of(n)) {
@@ -1397,7 +1397,7 @@ fn placement_options_clip_an_image_alone_in_a_group_inside_that_group() {
     write(&photo, &png(60, 20, BLUE));
     s.execute("links.update", &json!({})).unwrap();
     // A plain group holding just a clip group of a clipping path and an image.
-    let plain_of_clip = |n: &vectorcraft_doc::Node| match &n.kind {
+    let plain_of_clip = |n: &vectorwaraq_doc::Node| match &n.kind {
         NodeKind::Group { children, clip: false } => matches!(&children[..], [c] if matches!(&c.kind,
             NodeKind::Group { children, clip: true } if matches!(&children[..], [p, im]
                 if matches!(p.kind, NodeKind::Path { clipping: true, .. }) && matches!(im.kind, NodeKind::Image(_))))),
@@ -1420,7 +1420,7 @@ fn a_missing_link_renders_its_preview_and_relinks() {
     let mut s = session();
     let id = place(&mut s, &pic);
     let placed = bounds(&s, id);
-    let doc_path = dir.file("poster.vectorcraft");
+    let doc_path = dir.file("poster.vectorwaraq");
     save(&mut s, &doc_path);
     std::fs::remove_file(&pic).unwrap();
     let r = open(&mut s, &doc_path);
@@ -1498,7 +1498,7 @@ fn relink_missing_links_from_this_folder_finds_the_others_by_name() {
             place(&mut s, &dir.file(n))
         })
         .collect();
-    let doc_path = dir.file("poster.vectorcraft");
+    let doc_path = dir.file("poster.vectorwaraq");
     save(&mut s, &doc_path);
     // d.png stays where it was: it isn't missing.
     for n in &names[..3] {
@@ -1554,7 +1554,7 @@ fn relink_each_with_copy_copies_nothing_when_a_file_cant_be_read() {
     write(&two, &png(60, 30, RED));
     let mut s = session();
     let (a, c) = (place(&mut s, &one), place(&mut s, &two));
-    save(&mut s, &dir.file("doc/poster.vectorcraft"));
+    save(&mut s, &dir.file("doc/poster.vectorwaraq"));
     let (x, bad) = (dir.file("new/x.png"), dir.file("new/broken.png"));
     write(&x, &png(60, 30, BLUE));
     write(&bad, b"not an image");
@@ -1576,7 +1576,7 @@ fn relink_with_copy_names_the_documents_folder_by_its_name_outside_the_read_root
     write(&one, &png(60, 30, RED));
     let mut s = session();
     let a = place(&mut s, &one);
-    save(&mut s, &dir.file("doc/poster.vectorcraft"));
+    save(&mut s, &dir.file("doc/poster.vectorwaraq"));
     let x = dir.file("new/x.png");
     write(&x, &png(60, 30, BLUE));
     let (new, doc) = (Path::new(&x).parent().unwrap().to_path_buf(), Path::new(&one).parent().unwrap().to_path_buf());
@@ -1657,9 +1657,9 @@ fn a_classic_mac_path_is_found_by_its_file_name() {
     write(&pic, &png(600, 300, RED));
     let mut s = session();
     place(&mut s, &pic);
-    let mut v: Value = serde_json::from_slice(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let mut v: Value = serde_json::from_slice(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     saved_image(&mut v)["link"] = json!({ "path": CLASSIC });
-    let doc_path = dir.file("poster.vectorcraft");
+    let doc_path = dir.file("poster.vectorwaraq");
     write(&doc_path, &serde_json::to_vec(&v).unwrap());
     let r = open(&mut s, &doc_path);
     let id = s.doc().unwrap().doc.layers[0].children().unwrap()[0].id;
@@ -1695,34 +1695,34 @@ pub(crate) fn cut_png(w: u32, h: u32) -> Vec<u8> {
         let __dyn: image::DynamicImage = img.into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| out.extend_from_slice(&__b))
     }
     .unwrap();
@@ -1741,7 +1741,7 @@ fn a_linked_file_whose_pixels_cant_be_read_is_not_shown() {
     let mut s = session();
     let id = place(&mut s, &pic);
     let shown = image(&s, id);
-    let doc_path = dir.file("poster.vectorcraft");
+    let doc_path = dir.file("poster.vectorwaraq");
     save(&mut s, &doc_path);
     let cut = dir.file("cut.png");
     write(&cut, &cut_png(300, 100));
@@ -1765,7 +1765,7 @@ fn a_modified_link_follows_the_update_links_preference() {
     let mut s = session();
     let id = place(&mut s, &pic);
     let placed = bounds(&s, id);
-    let doc_path = dir.file("poster.vectorcraft");
+    let doc_path = dir.file("poster.vectorwaraq");
     save(&mut s, &doc_path);
     write(&pic, &png(400, 400, BLUE));
     let c = s.execute("links.check", &json!({})).unwrap();
@@ -1805,7 +1805,7 @@ fn low_res_proxy_eps_keeps_unchanged_preview_and_automatic_update_reads_modified
     write(&pic, &png(600, 300, RED));
     let mut s = session();
     let id = place(&mut s, &pic);
-    let doc_path = dir.file("poster.vectorcraft");
+    let doc_path = dir.file("poster.vectorwaraq");
     save(&mut s, &doc_path);
     s.execute("prefs.set", &json!({"key": "lowResProxyEps", "value": true})).unwrap();
     s.execute("prefs.set", &json!({"key": "updateLinks", "value": "askWhenModified"})).unwrap();
@@ -1829,7 +1829,7 @@ fn low_res_proxy_eps_export_uses_full_resolution_from_the_linked_file() {
     write(&pic, &png(600, 300, RED));
     let mut s = session();
     let id = place(&mut s, &pic);
-    let doc_path = dir.file("poster.vectorcraft");
+    let doc_path = dir.file("poster.vectorwaraq");
     save(&mut s, &doc_path);
     s.execute("prefs.set", &json!({"key": "lowResProxyEps", "value": true})).unwrap();
     let r = open(&mut s, &doc_path);
@@ -1839,21 +1839,21 @@ fn low_res_proxy_eps_export_uses_full_resolution_from_the_linked_file() {
     let (full, warnings) = cmd::links::full_linked_images(&s.doc().unwrap().doc, Default::default());
     assert!(warnings.is_empty(), "{warnings:?}");
     assert!(!full.images[&key].is_proxy());
-    let dim = craft_image_codecs::decode(full.images[&key].bytes.as_ref()).unwrap().dimensions();
+    let dim = waraq_image_codecs::decode(full.images[&key].bytes.as_ref()).unwrap().dimensions();
     assert_eq!(dim, (600, 300));
     let png_out = s.execute("document.export", &json!({"format": "png"})).unwrap();
-    let bytes = vectorcraft_format::base64_decode(png_out["dataBase64"].as_str().unwrap()).unwrap();
-    let rendered = craft_image_codecs::decode(&bytes)
+    let bytes = vectorwaraq_format::base64_decode(png_out["dataBase64"].as_str().unwrap()).unwrap();
+    let rendered = waraq_image_codecs::decode(&bytes)
         .map(|__cimg| {
             let (__w, __h) = __cimg.dimensions();
             match (__cimg.layout(), __cimg.sample_type()) {
-                (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
                 _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -1900,7 +1900,7 @@ fn export_reads_a_changed_svg_link_into_its_own_images_only() {
     write(&dir.file("b.png"), &png(600, 300, RED));
     let mut s = session();
     open(&mut s, &svg_path);
-    let doc_path = dir.file("art.vectorcraft");
+    let doc_path = dir.file("art.vectorwaraq");
     save(&mut s, &doc_path);
     std::fs::remove_file(dir.file("a.png")).unwrap();
     let blue = png(600, 300, BLUE);
@@ -1933,34 +1933,34 @@ fn a_file_read_for_opening_has_its_links_read_and_its_type_laid_out() {
         let __dyn: image::DynamicImage = (image::RgbImage::from_pixel(600, 300, image::Rgb(RED))).into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Tiff, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Tiff, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| tiff.extend_from_slice(&__b))
     }
     .unwrap();
@@ -1976,7 +1976,7 @@ fn a_file_read_for_opening_has_its_links_read_and_its_type_laid_out() {
     let r = s.execute("text.create", &json!({"x": 20, "y": 40, "text": "Linked files and type. ".repeat(12), "area": area})).unwrap();
     let text = NodeId(r["id"].as_u64().unwrap());
     s.execute("text.areaOptions", &json!({"ids": [text.0], "columns": 2})).unwrap();
-    let doc_path = dir.file("poster.vectorcraft");
+    let doc_path = dir.file("poster.vectorwaraq");
     save(&mut s, &doc_path);
     std::fs::remove_file(&gone).unwrap();
     write(&changed, &png(200, 200, RED));
@@ -2012,23 +2012,23 @@ fn a_file_read_for_opening_has_its_links_read_and_its_type_laid_out() {
 #[test]
 fn type_read_for_opening_has_the_layout_of_a_font_database_with_no_plans() {
     let dir = Folder::new("read-for-open-plans");
-    let style = vectorcraft_doc::CharStyle { size: 100.0, ..Default::default() };
-    let manual = vectorcraft_doc::CharStyle { kerning: Some(0.0), ..style.clone() };
-    let turkish = vectorcraft_doc::CharStyle { language: Some("tr".into()), ..style.clone() };
+    let style = vectorwaraq_doc::CharStyle { size: 100.0, ..Default::default() };
+    let manual = vectorwaraq_doc::CharStyle { kerning: Some(0.0), ..style.clone() };
+    let turkish = vectorwaraq_doc::CharStyle { language: Some("tr".into()), ..style.clone() };
     let mut doc = Document::new(800.0, 600.0);
     let layer = doc.layers[0].id;
     for (text, style) in [("AVAV", &style), ("AVAV", &manual), ("office", &turkish), ("To Wa", &style), ("To Wa", &manual)] {
-        let t = vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::new(20.0, 120.0), text, style.clone());
+        let t = vectorwaraq_doc::TextObject::point(vectorwaraq_geom::Point::new(20.0, 120.0), text, style.clone());
         let id = doc.alloc_id();
-        doc.insert(Some(layer), usize::MAX, vectorcraft_doc::Node::new(id, NodeKind::Text(Box::new(t)))).unwrap();
+        doc.insert(Some(layer), usize::MAX, vectorwaraq_doc::Node::new(id, NodeKind::Text(Box::new(t)))).unwrap();
     }
-    let doc_path = dir.file("type.vectorcraft");
-    let bytes = vectorcraft_format::save_file(&doc);
+    let doc_path = dir.file("type.vectorwaraq");
+    let bytes = vectorwaraq_format::save_file(&doc);
     let file = cmd::fileio::read_for_open(&doc_path, &bytes, Some(doc_path.clone()), &Value::Null, false, false).unwrap();
     let mut seen = 0;
     file.document().walk(|node| {
         if let NodeKind::Text(t) = &node.kind {
-            let fresh = vectorcraft_text::layout(&vectorcraft_text::FontDb::with_font_dirs(vec![]), t);
+            let fresh = vectorwaraq_text::layout(&vectorwaraq_text::FontDb::with_font_dirs(vec![]), t);
             assert_eq!(t.cached_bounds, Some(fresh.bounds), "{:?}", t.plain_text());
             assert_eq!(t.cached_baselines, fresh.baselines(), "{:?}", t.plain_text());
             seen += 1;
@@ -2046,11 +2046,11 @@ fn links_from_older_files_load_and_keep_their_pixels() {
     let mut s = session();
     s.execute("file.place", &json!({"path": pic, "at": [200, 150], "link": false})).unwrap();
     // As older versions saved a link: the path alone, the pixels embedded.
-    let mut v: Value = serde_json::from_slice(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let mut v: Value = serde_json::from_slice(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     saved_image(&mut v)["link"] = json!(pic);
-    v["format"] = json!("drawcraft");
+    v["format"] = json!("drawwaraq");
     let legacy = serde_json::to_vec(&v).unwrap();
-    let doc_path = dir.file("old.drawcraft");
+    let doc_path = dir.file("old.drawwaraq");
     write(&doc_path, &legacy);
     let r = open(&mut s, &doc_path);
     assert_eq!((r["missingLinks"].clone(), r["modifiedLinks"].clone()), (json!([]), json!([])), "{r}");
@@ -2076,12 +2076,12 @@ fn without_a_file_system_the_saved_preview_shows() {
     write(&pic, &png(600, 300, RED));
     let mut s = session();
     let id = place(&mut s, &pic);
-    let saved = vectorcraft_format::save(&s.doc().unwrap().doc, false);
+    let saved = vectorwaraq_format::save(&s.doc().unwrap().doc, false);
     std::fs::remove_file(&pic).unwrap();
-    let doc = vectorcraft_format::load(&saved).unwrap();
+    let doc = vectorwaraq_format::load(&saved).unwrap();
     assert!(doc.images.values().all(|b| b.is_proxy()));
     assert!(near(centre_colour(&doc), RED), "the preview renders");
-    let r = s.execute("document.open", &json!({"name": "poster.vectorcraft", "dataBase64": vectorcraft_format::base64_encode(&saved)})).unwrap();
+    let r = s.execute("document.open", &json!({"name": "poster.vectorwaraq", "dataBase64": vectorwaraq_format::base64_encode(&saved)})).unwrap();
     assert_eq!(r["missingLinks"][0]["ids"], json!([id.0]));
     assert!(near(centre_colour(&s.doc().unwrap().doc), RED));
     // Exports carry the preview.
@@ -2104,7 +2104,7 @@ fn relative_paths_are_written_against_the_saved_file() {
         placement: Default::default(),
         pixels: None,
     };
-    d.insert(Some(lid), 0, vectorcraft_doc::Node::new(nid, NodeKind::Image(Box::new(im)))).unwrap();
+    d.insert(Some(lid), 0, vectorwaraq_doc::Node::new(nid, NodeKind::Image(Box::new(im)))).unwrap();
     let rel = |dest: String| {
         let d = cmd::links::with_relative_paths(&d, Default::default(), &dest).unwrap_or_else(|| d.clone());
         match &d.node(nid).unwrap().kind {
@@ -2112,12 +2112,12 @@ fn relative_paths_are_written_against_the_saved_file() {
             _ => None,
         }
     };
-    assert_eq!(rel(format!("{root}{sep}doc.vectorcraft")).as_deref(), Some("art/a.png"));
-    assert_eq!(rel(format!("{root}{sep}docs{sep}deep{sep}doc.vectorcraft")).as_deref(), Some("../../art/a.png"));
-    assert_eq!(rel(format!("{root}{sep}art{sep}doc.vectorcraft")).as_deref(), Some("a.png"));
+    assert_eq!(rel(format!("{root}{sep}doc.vectorwaraq")).as_deref(), Some("art/a.png"));
+    assert_eq!(rel(format!("{root}{sep}docs{sep}deep{sep}doc.vectorwaraq")).as_deref(), Some("../../art/a.png"));
+    assert_eq!(rel(format!("{root}{sep}art{sep}doc.vectorwaraq")).as_deref(), Some("a.png"));
     if cfg!(windows) {
-        assert_eq!(rel("D:\\other\\doc.vectorcraft".into()), None, "another drive");
-        assert_eq!(rel("c:\\WORK\\doc.vectorcraft".into()).as_deref(), Some("art/a.png"), "without case");
+        assert_eq!(rel("D:\\other\\doc.vectorwaraq".into()), None, "another drive");
+        assert_eq!(rel("c:\\WORK\\doc.vectorwaraq".into()).as_deref(), Some("art/a.png"), "without case");
     }
 }
 
@@ -2128,7 +2128,7 @@ fn a_placed_document_brings_its_links_with_the_files_pixels() {
     write(&pic, &png(600, 300, RED));
     let mut s = session();
     place(&mut s, &pic);
-    let doc_path = dir.file("part.vectorcraft");
+    let doc_path = dir.file("part.vectorwaraq");
     save(&mut s, &doc_path);
     let mut s = session();
     // As an editable copy (placed linked, it stays one locked object).
@@ -2146,7 +2146,7 @@ fn a_placed_document_brings_its_links_with_the_files_pixels() {
 /// saved without PDF compatibility, placed without Link, reads the found file too.
 #[test]
 fn links_of_an_imported_file_are_read_where_they_are_found() {
-    use vectorcraft_testkit::ai;
+    use vectorwaraq_testkit::ai;
     let dir = Folder::new("imported");
     let pic = dir.file("photo.png").replace('\\', "/");
     // A 2×1 preview (premultiplied ARGB: a blue at half opacity) of a file of 600 × 300 px placed at
@@ -2190,7 +2190,7 @@ fn links_of_an_imported_file_are_read_where_they_are_found() {
 /// `poster.ai` in `dir`, a `.ai` file another app wrote, placing `src/photo.png` (relative to it)
 /// under a path that no longer exists → its path.
 fn imported_with_placed_file(dir: &Folder) -> String {
-    use vectorcraft_testkit::ai;
+    use vectorwaraq_testkit::ai;
     std::fs::create_dir_all(dir.0.join("src")).unwrap();
     let place = "%AI5_BeginPlace\n%%FileType: 1\n[0.1 0 0 -0.1 20 80] 0 0 600 300 4 4 0\n(/no/such/folder/src/photo.png)`\n\
          %%IncludeFile:/no/such/folder/src/photo.png\n%AI17_Begin_Content_if_version_gt:24 12\n%AI28_BeginPlacedRelativePath\n(src/)\n\
@@ -2224,7 +2224,7 @@ fn links_of_an_imported_file_are_found_by_their_relative_folder() {
     assert_eq!((l.path.as_str(), l.relative.as_deref()), ("/no/such/folder/src/photo.png", Some("src/photo.png")));
     assert!(proxy && l.size.is_none() && l.modified.is_none() && l.hash.is_none(), "{l:?}");
     // Saved beside it while the file is missing, the document keeps the folder the file is in.
-    let native = dir.file("poster.vectorcraft");
+    let native = dir.file("poster.vectorwaraq");
     save(&mut s, &native);
     let mut saved: Value = serde_json::from_slice(&std::fs::read(&native).unwrap()).unwrap();
     assert_eq!(saved_image(&mut saved)["link"]["relative"].as_str(), Some("src/photo.png"));
@@ -2238,7 +2238,7 @@ fn links_of_an_imported_file_are_found_by_their_relative_folder() {
     let (l, proxy) = link(&s);
     assert!(!proxy, "the file's pixels, not the preview");
     assert_eq!(l.path.replace('\\', "/"), pic);
-    assert_eq!((l.size, l.hash.clone()), (Some(bytes.len() as u64), Some(vectorcraft_doc::links::hash_bytes(&bytes))));
+    assert_eq!((l.size, l.hash.clone()), (Some(bytes.len() as u64), Some(vectorwaraq_doc::links::hash_bytes(&bytes))));
     assert!(l.modified.is_some(), "{l:?}");
 }
 
@@ -2260,7 +2260,7 @@ fn a_recovered_copy_of_an_imported_file_keeps_its_links_folder() {
     s.recovery.set_store(store);
     let r = s.execute("file.recovery.restore", &json!({})).unwrap();
     assert_eq!(r["restored"].as_array().map(Vec::len), Some(1), "{r}");
-    let native = dir.file("poster.vectorcraft");
+    let native = dir.file("poster.vectorwaraq");
     save(&mut s, &native);
     let mut saved: Value = serde_json::from_slice(&std::fs::read(&native).unwrap()).unwrap();
     assert_eq!(saved_image(&mut saved)["link"]["relative"].as_str(), Some("src/photo.png"));
@@ -2278,8 +2278,8 @@ fn svg_text(r: &Value) -> String {
     match r["text"].as_str() {
         Some(text) => text.to_string(),
         None => {
-            let bytes = vectorcraft_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap();
-            vectorcraft_svg::text_of(&bytes).unwrap().into_owned()
+            let bytes = vectorwaraq_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap();
+            vectorwaraq_svg::text_of(&bytes).unwrap().into_owned()
         }
     }
 }
@@ -2454,7 +2454,7 @@ fn confined_svg_output_writes_a_colorized_gray_image_without_its_file() {
     let a = place(&mut s, &photo);
     s.execute("paint.setFill", &json!({"ids": [a.0], "color": "#ff0000"})).unwrap();
     let colorized = s.doc().unwrap().doc.node(a).unwrap().extras().colorize.clone();
-    assert!(matches!(colorized.as_deref(), Some(vectorcraft_color::Paint::Solid { .. })), "{colorized:?}");
+    assert!(matches!(colorized.as_deref(), Some(vectorwaraq_color::Paint::Solid { .. })), "{colorized:?}");
     let roots = AutomationRoots::new(&[home.0.as_path()], &[home.0.as_path()]).unwrap();
     let written = |s: &mut Session, cmd: &str, p: Value| {
         let r = confine(roots.as_ref(), || s.execute(cmd, &p)).unwrap_or_else(|e| panic!("{cmd} {p}: {e}"));
@@ -2510,7 +2510,7 @@ fn svg_output_names_linked_image_files_a_caller_may_read() {
     place(&mut s, &inside);
     place(&mut s, &nested);
     place(&mut s, &web);
-    save(&mut s, &home.file("doc.vectorcraft"));
+    save(&mut s, &home.file("doc.vectorwaraq"));
     let doc = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc);
     doc.update_links_where(|l| l.path == nested, |l| l.path = "lib/photo.png".into());
     doc.update_links_where(|l| l.path == web, |l| l.path = url.into());
@@ -2635,7 +2635,7 @@ fn confined_preserve_editing_svg_refuses_a_brush_library_entry_it_cannot_read() 
     confine(roots.as_ref(), || s.execute("document.serialize", &preserve)).unwrap();
     for stored in [json!(["not a brush"]), json!({"link": "/away/photo.png"})] {
         let doc = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc);
-        doc.unknown.insert(vectorcraft_brush::DOC_KEY.into(), stored.clone());
+        doc.unknown.insert(vectorwaraq_brush::DOC_KEY.into(), stored.clone());
         let e = confine(roots.as_ref(), || s.execute("document.serialize", &preserve)).unwrap_err().to_string();
         assert!(e.contains("a linked image file is outside the read roots"), "{stored}: {e}");
         confine(roots.as_ref(), || s.execute("document.serialize", &json!({"format": "svg"}))).unwrap();
@@ -2656,7 +2656,7 @@ fn confined_preserve_editing_svg_leaves_out_an_export_folder_outside_the_read_ro
     let inside = home.file("screens");
     let mut s = session();
     let r = s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 50, "height": 20})).unwrap();
-    let rect: vectorcraft_doc::NodeId = serde_json::from_value(r["id"].clone()).unwrap();
+    let rect: vectorwaraq_doc::NodeId = serde_json::from_value(r["id"].clone()).unwrap();
     let set_folder = |s: &mut Session, folder: &str| {
         let doc = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc);
         doc.export_settings = serde_json::from_value(json!({"folder": folder, "prefix": "web-"})).unwrap();
@@ -2664,8 +2664,8 @@ fn confined_preserve_editing_svg_leaves_out_an_export_folder_outside_the_read_ro
     let roots = AutomationRoots::new(&[home.0.as_path()], &[home.0.as_path()]).unwrap();
     // The native document an SVG's text carries.
     let attached = |text: &str| {
-        let data = vectorcraft_svg::editing_data(text).expect("editing data");
-        vectorcraft_format::load(&vectorcraft_format::base64_decode(&data).unwrap()).unwrap()
+        let data = vectorwaraq_svg::editing_data(text).expect("editing data");
+        vectorwaraq_format::load(&vectorwaraq_format::base64_decode(&data).unwrap()).unwrap()
     };
     let check = |d: &Document, folder: Option<&str>, what: &str| {
         assert_eq!(d.export_settings.get("folder").and_then(Value::as_str), folder, "{what}");
@@ -2686,7 +2686,7 @@ fn confined_preserve_editing_svg_leaves_out_an_export_folder_outside_the_read_ro
             let path = home.file(&format!("export.{format}"));
             run(s, "document.export", json!({"format": format, "path": path, "preserveEditing": true}));
             let bytes = std::fs::read(&path).unwrap();
-            check(&attached(&vectorcraft_svg::text_of(&bytes).unwrap()), folder, &format!("{format} export"));
+            check(&attached(&vectorwaraq_svg::text_of(&bytes).unwrap()), folder, &format!("{format} export"));
         }
     };
     set_folder(&mut s, &outside);
@@ -2695,7 +2695,7 @@ fn confined_preserve_editing_svg_leaves_out_an_export_folder_outside_the_read_ro
     every(&mut s, false, Some(&outside));
     // Without Preserve Editing the SVG carries no native document.
     let r = confine(roots.as_ref(), || s.execute("document.serialize", &json!({"format": "svg"}))).unwrap();
-    assert!(vectorcraft_svg::editing_data(&svg_text(&r)).is_none(), "{r}");
+    assert!(vectorwaraq_svg::editing_data(&svg_text(&r)).is_none(), "{r}");
     set_folder(&mut s, &inside);
     every(&mut s, true, Some(&inside));
 }
@@ -2704,13 +2704,13 @@ fn confined_preserve_editing_svg_leaves_out_an_export_folder_outside_the_read_ro
 /// editing data, or an EPS file's.
 fn carried_document(format: &str, bytes: &[u8]) -> Document {
     let native = if bytes.starts_with(b"%PDF") {
-        vectorcraft_pdf::editing(bytes).expect("editing data").data
+        vectorwaraq_pdf::editing(bytes).expect("editing data").data
     } else if format == "eps" {
-        vectorcraft_eps::native(bytes).expect("native document")
+        vectorwaraq_eps::native(bytes).expect("native document")
     } else {
         bytes.to_vec()
     };
-    vectorcraft_format::load(&native).unwrap()
+    vectorwaraq_format::load(&native).unwrap()
 }
 
 /// A confined caller: every output that carries the native document (a native file or template, a
@@ -2729,7 +2729,7 @@ fn confined_native_output_refuses_a_linked_image_file_outside_the_read_roots() {
     let a = place(&mut s, &photo);
     s.execute("select.set", &json!({"ids": [a.0]})).unwrap();
     s.execute("assets.add", &json!({"ids": [a.0]})).unwrap();
-    let own = home.file("own.vectorcraft");
+    let own = home.file("own.vectorwaraq");
     s.execute("file.saveAs", &json!({"path": own})).unwrap();
     let before = std::fs::read(&own).unwrap();
     let roots = AutomationRoots::new(&[home.0.as_path()], &[home.0.as_path()]).unwrap();
@@ -2746,7 +2746,7 @@ fn confined_native_output_refuses_a_linked_image_file_outside_the_read_roots() {
     let file = |name: &str| home.file(name);
     let out = file("out");
     refused(&mut s, "document.serialize", json!({}));
-    for format in ["vectorcraft", "template", "pdf", "ai", "eps"] {
+    for format in ["vectorwaraq", "template", "pdf", "ai", "eps"] {
         refused(&mut s, "document.serialize", json!({"format": format}));
         refused(&mut s, "document.export", json!({"format": format}));
         refused(&mut s, "document.export", json!({"format": format, "selectedOnly": true}));
@@ -2755,7 +2755,7 @@ fn confined_native_output_refuses_a_linked_image_file_outside_the_read_roots() {
     refused(&mut s, "document.export", json!({"format": "pdf", "path": file("export.pdf")}));
     refused(&mut s, "document.export", json!({"format": "ai", "path": file("export.ai")}));
     refused(&mut s, "document.export", json!({"format": "eps", "path": file("export.eps")}));
-    refused(&mut s, "document.export", json!({"format": "vectorcraft", "path": file("export.vectorcraft")}));
+    refused(&mut s, "document.export", json!({"format": "vectorwaraq", "path": file("export.vectorwaraq")}));
     refused(&mut s, "document.exportPdf", json!({}));
     refused(&mut s, "document.exportPdf", json!({"path": file("direct.pdf")}));
     refused(&mut s, "document.exportEps", json!({"path": file("direct.eps")}));
@@ -2765,16 +2765,16 @@ fn confined_native_output_refuses_a_linked_image_file_outside_the_read_roots() {
     // A saved `.ai` file has the artboards as its pages, whatever `useArtboards` says.
     refused(&mut s, "file.saveAs", json!({"path": file("save-as-art.ai"), "useArtboards": false}));
     refused(&mut s, "file.saveAs", json!({"path": file("save-as.eps")}));
-    refused(&mut s, "file.saveCopy", json!({"path": file("copy.vectorcraft")}));
+    refused(&mut s, "file.saveCopy", json!({"path": file("copy.vectorwaraq")}));
     refused(&mut s, "file.saveAsTemplate", json!({}));
     refused(&mut s, "file.saveAsTemplate", json!({"format": "ait"}));
-    refused(&mut s, "document.exportForScreens", json!({"folder": out, "formats": [{"format": "png"}, {"format": "vectorcraft"}]}));
+    refused(&mut s, "document.exportForScreens", json!({"folder": out, "formats": [{"format": "png"}, {"format": "vectorwaraq"}]}));
     refused(&mut s, "document.exportForScreens", json!({"zip": true, "formats": [{"format": "pdf", "preserveEditing": true}]}));
     refused(&mut s, "assets.export", json!({"folder": out, "formats": [{"format": "ai"}]}));
     refused(&mut s, "assets.export", json!({"folder": out, "formats": [{"format": "eps"}]}));
     assert_eq!(std::fs::read(&own).unwrap(), before, "the document's own file is left as it was");
     let written: Vec<_> = std::fs::read_dir(&home.0).unwrap().map(|e| e.unwrap().file_name()).collect();
-    assert_eq!(written, ["own.vectorcraft"]);
+    assert_eq!(written, ["own.vectorwaraq"]);
     assert_eq!(image(&s, a).link.map(|l| l.path), Some(photo));
 }
 
@@ -2796,8 +2796,8 @@ fn confined_native_output_refuses_a_data_set_image_outside_the_read_roots() {
     s.execute("artboard.new", &json!({"x": 500, "y": 0, "width": 100, "height": 100})).unwrap();
     let set_image = |s: &mut Session, path: &str| {
         let doc = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc);
-        let values = [("Photo".to_string(), vectorcraft_doc::DataValue::Image(path.into()))].into_iter().collect();
-        doc.variables.datasets = vec![vectorcraft_doc::DataSet { name: "Row 1".into(), values }];
+        let values = [("Photo".to_string(), vectorwaraq_doc::DataValue::Image(path.into()))].into_iter().collect();
+        doc.variables.datasets = vec![vectorwaraq_doc::DataSet { name: "Row 1".into(), values }];
     };
     set_image(&mut s, &outside);
     let roots = AutomationRoots::new(&[home.0.as_path()], &[home.0.as_path()]).unwrap();
@@ -2809,7 +2809,7 @@ fn confined_native_output_refuses_a_data_set_image_outside_the_read_roots() {
     let written = |s: &mut Session, p: Value| {
         confine(roots.as_ref(), || s.execute("document.serialize", &p)).unwrap_or_else(|e| panic!("{p}: {e}"));
     };
-    for format in ["vectorcraft", "template", "pdf", "ai", "eps"] {
+    for format in ["vectorwaraq", "template", "pdf", "ai", "eps"] {
         refused(&mut s, "document.serialize", json!({"format": format}));
     }
     refused(&mut s, "document.serialize", json!({"format": "svg", "preserveEditing": true}));
@@ -2828,15 +2828,15 @@ fn confined_native_output_refuses_a_data_set_image_outside_the_read_roots() {
     }
     // Without roots, the native document keeps the data set's image as stored.
     let r = s.execute("document.serialize", &json!({})).unwrap();
-    let bytes = vectorcraft_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap();
-    let carried = carried_document("vectorcraft", &bytes);
-    assert_eq!(carried.variables.datasets[0].values["Photo"], vectorcraft_doc::DataValue::Image(outside.clone()));
+    let bytes = vectorwaraq_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap();
+    let carried = carried_document("vectorwaraq", &bytes);
+    assert_eq!(carried.variables.datasets[0].values["Photo"], vectorwaraq_doc::DataValue::Image(outside.clone()));
     // An image inside the read roots.
     set_image(&mut s, &home.file("photo.png"));
-    written(&mut s, json!({"format": "vectorcraft"}));
+    written(&mut s, json!({"format": "vectorwaraq"}));
     // Stored brushes that cannot be read: their links cannot be checked.
-    std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc).unknown.insert(vectorcraft_brush::DOC_KEY.into(), json!(["not a brush"]));
-    refused(&mut s, "document.serialize", json!({"format": "vectorcraft"}));
+    std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc).unknown.insert(vectorwaraq_brush::DOC_KEY.into(), json!(["not a brush"]));
+    refused(&mut s, "document.serialize", json!({"format": "vectorwaraq"}));
     written(&mut s, json!({"format": "png"}));
 }
 
@@ -2856,7 +2856,7 @@ fn confined_screens_rows_check_the_artboard_each_file_holds() {
     s.execute("artboard.new", &json!({"x": 2000, "y": 0, "width": 100, "height": 100})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 2010, "y": 10, "width": 50, "height": 20})).unwrap();
     let roots = AutomationRoots::new(&[home.0.as_path()], &[home.0.as_path()]).unwrap();
-    for format in ["vectorcraft", "ai", "eps"] {
+    for format in ["vectorwaraq", "ai", "eps"] {
         let p = |range: &str| json!({"range": range, "formats": [{"format": format}]});
         let r = confine(roots.as_ref(), || s.execute("document.exportForScreens", &p("2"))).unwrap_or_else(|e| panic!("{format}: {e}"));
         assert_eq!(r["files"].as_array().map(Vec::len), Some(1), "{format}: {r}");
@@ -2878,7 +2878,7 @@ fn confined_single_file_pdf_checks_every_artboard_it_carries() {
     write(&photo, &png(60, 30, RED));
     let mut s = session();
     let r = s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 50, "height": 20})).unwrap();
-    let rect: vectorcraft_doc::NodeId = serde_json::from_value(r["id"].clone()).unwrap();
+    let rect: vectorwaraq_doc::NodeId = serde_json::from_value(r["id"].clone()).unwrap();
     s.execute("artboard.new", &json!({"x": 2000, "y": 0, "width": 200, "height": 200})).unwrap();
     let roots = AutomationRoots::new(&[home.0.as_path()], &[home.0.as_path()]).unwrap();
     let p = |folder: &str| json!({"range": "1-2", "folder": home.file(folder), "pdfs": "single", "formats": [{"format": "pdf", "preserveEditing": true}]});
@@ -2910,8 +2910,8 @@ fn confined_native_output_leaves_out_an_export_folder_outside_the_read_roots() {
     let inside = home.file("screens");
     let mut s = session();
     let r = s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 50, "height": 20})).unwrap();
-    let rect: vectorcraft_doc::NodeId = serde_json::from_value(r["id"].clone()).unwrap();
-    s.execute("file.saveAs", &json!({"path": home.file("own.vectorcraft")})).unwrap();
+    let rect: vectorwaraq_doc::NodeId = serde_json::from_value(r["id"].clone()).unwrap();
+    s.execute("file.saveAs", &json!({"path": home.file("own.vectorwaraq")})).unwrap();
     let set_folder = |s: &mut Session, folder: &str| {
         let doc = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc);
         doc.export_settings = serde_json::from_value(json!({"folder": folder, "prefix": "web-"})).unwrap();
@@ -2928,9 +2928,9 @@ fn confined_native_output_leaves_out_an_export_folder_outside_the_read_roots() {
             let r = if confined { confine(roots.as_ref(), || s.execute(cmd, &p)) } else { s.execute(cmd, &p) };
             r.unwrap_or_else(|e| panic!("{cmd} {p}: {e}"))
         };
-        for format in ["vectorcraft", "template", "pdf", "ai", "eps"] {
+        for format in ["vectorwaraq", "template", "pdf", "ai", "eps"] {
             let r = run(s, "document.serialize", json!({"format": format}));
-            let bytes = vectorcraft_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap();
+            let bytes = vectorwaraq_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap();
             check(&carried_document(format, &bytes), folder, &format!("{format} serialize"));
         }
         let pdf = home.file("direct.pdf");
@@ -2941,8 +2941,8 @@ fn confined_native_output_leaves_out_an_export_folder_outside_the_read_roots() {
         check(&carried_document("eps", &std::fs::read(&eps).unwrap()), folder, "eps copy");
         let _ = std::fs::remove_dir_all(&package);
         run(s, "file.package", json!({"folder": package, "report": false, "copyFonts": false}));
-        let packaged = std::fs::read(Path::new(&package).join("own Folder").join("own.vectorcraft")).unwrap();
-        check(&vectorcraft_format::load_file(&packaged).unwrap().doc, folder, "package");
+        let packaged = std::fs::read(Path::new(&package).join("own Folder").join("own.vectorwaraq")).unwrap();
+        check(&vectorwaraq_format::load_file(&packaged).unwrap().doc, folder, "package");
     };
     set_folder(&mut s, &outside);
     every(&mut s, true, None);
@@ -2964,7 +2964,7 @@ fn confined_svg_output_checks_the_images_of_placed_documents() {
     let roots = AutomationRoots::new(&[home.0.as_path()], &[home.0.as_path()]).unwrap();
     for (photo, outside) in [(away.file("photo.png"), true), (home.file("photo.png"), false)] {
         write(&photo, &png(60, 30, RED));
-        let src = home.file("src.vectorcraft");
+        let src = home.file("src.vectorwaraq");
         let mut inner = session();
         place(&mut inner, &photo);
         save(&mut inner, &src);

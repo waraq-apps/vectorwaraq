@@ -3,9 +3,9 @@
 //! (https://helpx.adobe.com/illustrator/desktop/draw-shapes-and-paths/modify-paths/refine-path-segments-with-the-smooth-slider.html).
 
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeKind;
-use vectorcraft_geom::kurbo::ParamCurveNearest;
-use vectorcraft_geom::{ParamCurve, PathData, Point};
+use vectorwaraq_doc::NodeKind;
+use vectorwaraq_geom::kurbo::ParamCurveNearest;
+use vectorwaraq_geom::{ParamCurve, PathData, Point};
 
 use crate::*;
 

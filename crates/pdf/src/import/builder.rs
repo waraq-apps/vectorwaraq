@@ -14,7 +14,7 @@ use super::{
     Upright, Walked, clipped, contains, fold_stop_opacity, function_paint, gradient_shape, is_rectangle, luminance, mask_spec, shading_gradient,
 };
 use crate::import_fonts::program_facts;
-use vectorcraft_text::{FileFontInfo, FileGlyph};
+use vectorwaraq_text::{FileFontInfo, FileGlyph};
 
 /// The most lines of type kept for a text-showing operator's stroke pass ([`Builder::park_text`]):
 /// beyond them the oldest is finished, and strokes over its glyphs come in as type of their own.
@@ -40,7 +40,7 @@ const MAX_HELD: usize = 4096;
 /// the stroke before it goes over.
 const MAX_REPLAY_WORK: usize = 1 << 20;
 
-fn is_colour_face(face: &vectorcraft_text::FontFace) -> bool {
+fn is_colour_face(face: &vectorwaraq_text::FontFace) -> bool {
     use skrifa::Tag;
     use skrifa::raw::TableProvider;
     let Ok(font) = skrifa::FontRef::new(face.file_data()) else {
@@ -227,7 +227,7 @@ impl<'p> Builder<'p> {
         // of them overprint can't be trusted. An image's overprint comes from the interpreter
         // itself, so it stays.
         if self.scan.overprints && self.paint_at != self.scan.paints.len() {
-            children.iter_mut().for_each(vectorcraft_doc::overprint::clear_paint_overprints);
+            children.iter_mut().for_each(vectorwaraq_doc::overprint::clear_paint_overprints);
             self.warn(OVERPRINT_UNREAD);
         }
         let groups = std::mem::take(&mut self.root_groups);
@@ -884,12 +884,12 @@ impl<'p> Builder<'p> {
         &mut self,
         path: &BezPath,
         transform: Affine,
-        paint: &craft::pdf::interpret::Paint<'_>,
+        paint: &waraq::pdf::interpret::Paint<'_>,
         draw_mode: &PathDrawMode,
         walked: Option<Walked>,
     ) -> bool {
         let PathDrawMode::Stroke(props) = draw_mode else { return false };
-        if self.mask.is_some() || self.blend != BlendMode::Normal || matches!(paint, craft::pdf::interpret::Paint::Pattern(_)) {
+        if self.mask.is_some() || self.blend != BlendMode::Normal || matches!(paint, waraq::pdf::interpret::Paint::Pattern(_)) {
             return false;
         }
         let (p, opacity) = self.paint(paint, true, walked);
@@ -915,18 +915,18 @@ impl<'p> Builder<'p> {
         true
     }
 
-    /// Convert a hayro paint to a VectorCraft paint and opacity (`stroke`: for a stroke; `walked`:
+    /// Convert a hayro paint to a VectorWaraq paint and opacity (`stroke`: for a stroke; `walked`:
     /// what it paints in the page's walk, which names its ink).
-    pub(super) fn paint(&mut self, p: &craft::pdf::interpret::Paint<'_>, stroke: bool, walked: Option<Walked>) -> (Paint, f32) {
-        let pattern = matches!(p, craft::pdf::interpret::Paint::Pattern(_));
+    pub(super) fn paint(&mut self, p: &waraq::pdf::interpret::Paint<'_>, stroke: bool, walked: Option<Walked>) -> (Paint, f32) {
+        let pattern = matches!(p, waraq::pdf::interpret::Paint::Pattern(_));
         let inks = walked.and_then(|w| self.scan.ink(w, stroke, pattern));
         match p {
-            craft::pdf::interpret::Paint::Color(c) => {
+            waraq::pdf::interpret::Paint::Color(c) => {
                 let [r, g, b, a] = c.to_rgba().components();
                 let paint = self.colors.solid(c, inks).map_or_else(|| Paint::solid(Color::rgb(round3(r), round3(g), round3(b))), Native::paint);
                 (paint, a)
             }
-            craft::pdf::interpret::Paint::Pattern(pat) => match pat.as_ref() {
+            waraq::pdf::interpret::Paint::Pattern(pat) => match pat.as_ref() {
                 Pattern::Shading(sp) => {
                     // The ink names outlive the walk's borrow of `self`.
                     let inks = inks.map(<[String]>::to_vec);
@@ -1011,7 +1011,7 @@ impl<'p> Builder<'p> {
 
     /// Function-based shading `sp` (painting with `inks`) as a paint, read the first time it is
     /// used and within the import's budget of function evaluations; `None` for other shadings.
-    fn function_shading(&mut self, sp: &craft::pdf::interpret::pattern::ShadingPattern, inks: Option<&[String]>) -> Option<Paint> {
+    fn function_shading(&mut self, sp: &waraq::pdf::interpret::pattern::ShadingPattern, inks: Option<&[String]>) -> Option<Paint> {
         let key = (sp.cache_key(), inks.map(<[String]>::to_vec));
         if let Some(paint) = self.function_paints.get(&key) {
             return Some(paint.clone());
@@ -1080,7 +1080,7 @@ impl<'p> Builder<'p> {
     /// ([`crate::import_image::tint_gray`]). `None` for another image, an ink whose colour can't
     /// be told, or tints that can't be read (with a warning): the image opens in RGB. The ink is
     /// only marked used once the tints are read.
-    pub(super) fn separation_image(&mut self, st: &craft::pdf::syntax::object::Stream<'_>, w: u32, h: u32) -> Option<(Paint, Vec<u8>)> {
+    pub(super) fn separation_image(&mut self, st: &waraq::pdf::syntax::object::Stream<'_>, w: u32, h: u32) -> Option<(Paint, Vec<u8>)> {
         let space = self.colors.array_space(&crate::import_image::one_ink_space(st)?)?;
         let gray = crate::import_image::tint_gray(st, w, h).map_err(|why| self.warn(why)).ok()?;
         Some((self.colors.native(space, &[1.0])?.paint(), gray))
@@ -1096,7 +1096,7 @@ impl<'p> Builder<'p> {
     pub(super) fn alpha_mask(
         &mut self,
         key: u128,
-        r: &craft::pdf::interpret::RasterImage<'_>,
+        r: &waraq::pdf::interpret::RasterImage<'_>,
         w: u32,
         h: u32,
         transform: Affine,
@@ -1114,11 +1114,11 @@ impl<'p> Builder<'p> {
                 self.opaque.insert(mkey);
                 return None;
             };
-            let raw = craft_image_codecs::Image::from_raw(
+            let raw = waraq_image_codecs::Image::from_raw(
                 a.width,
                 a.height,
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U8,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U8,
                 a.data,
             )
             .ok()?;
@@ -1176,7 +1176,7 @@ impl<'p> Builder<'p> {
     /// Mesh shadings filling `region` (document space): gradient meshes, clipped to the region
     /// when they reach past it, or always (`clip`: a stroke's outline, which a mesh can lie
     /// within the box of without filling it).
-    pub(super) fn draw_meshes(&mut self, meshes: Vec<vectorcraft_doc::live::GradientMesh>, region: &BezPath, opacity: f32, clip: bool) {
+    pub(super) fn draw_meshes(&mut self, meshes: Vec<vectorwaraq_doc::live::GradientMesh>, region: &BezPath, opacity: f32, clip: bool) {
         let nodes: Vec<Arc<Node>> = meshes.into_iter().map(|m| Arc::new(Node::new(self.id(), NodeKind::Mesh(m)))).collect();
         let Some(art) = bounds(&nodes) else { return };
         let mut content = match <[Arc<Node>; 1]>::try_from(nodes) {
@@ -1195,7 +1195,7 @@ impl<'p> Builder<'p> {
     /// name, else the available family its name reads as; whether it is available.
     /// The character of glyph `glyph` of font `key` that no mapping names, found by its outline in
     /// the installed face of the font's name ([`identify_glyph`]); cached per glyph.
-    fn identified_char(&mut self, key: u128, glyph: u32, o: &craft::pdf::interpret::font::OutlineGlyph) -> Option<char> {
+    fn identified_char(&mut self, key: u128, glyph: u32, o: &waraq::pdf::interpret::font::OutlineGlyph) -> Option<char> {
         if let Some(c) = self.identified.get(&(key, glyph)) {
             return *c;
         }
@@ -1204,7 +1204,7 @@ impl<'p> Builder<'p> {
         c
     }
 
-    fn font_name(&mut self, key: u128, o: &craft::pdf::interpret::font::OutlineGlyph) -> FontInfo {
+    fn font_name(&mut self, key: u128, o: &waraq::pdf::interpret::font::OutlineGlyph) -> FontInfo {
         if let Some(n) = self.font_names.get(&key) {
             return n.clone();
         }
@@ -1212,7 +1212,7 @@ impl<'p> Builder<'p> {
         let name = self.fonts.get(&key).map(|f| f.name.clone()).or_else(|| data.as_ref().and_then(|d| d.postscript_name.clone()));
         let (weight, italic) = data.as_ref().map_or((None, false), |d| (d.weight, d.is_italic));
         let ps = name.as_deref().map(|n| crate::import_scan::without_subset_tag(n).to_string());
-        let installed = ps.as_deref().and_then(|ps| vectorcraft_text::FontDb::global().find_postscript(ps));
+        let installed = ps.as_deref().and_then(|ps| vectorwaraq_text::FontDb::global().find_postscript(ps));
         let n = match (installed, name) {
             (Some(face), _) => FontInfo { family: face.family.clone(), style: face.style.clone(), face: Some(face) },
             (None, Some(name)) => {
@@ -1224,7 +1224,7 @@ impl<'p> Builder<'p> {
                 FontInfo { family, style, face: None }
             }
             (None, None) => {
-                let d = vectorcraft_doc::CharStyle::default();
+                let d = vectorwaraq_doc::CharStyle::default();
                 FontInfo { family: d.font_family, style: d.font_style, face: None }
             }
         };
@@ -1237,7 +1237,7 @@ impl<'p> Builder<'p> {
     /// ([`Self::end_text`]). Nothing for a glyph that shows nothing.
     fn keep_glyph(
         &mut self,
-        o: &craft::pdf::interpret::font::OutlineGlyph,
+        o: &waraq::pdf::interpret::font::OutlineGlyph,
         m: Affine,
         drawn: Option<(Paint, Option<StrokeProps>)>,
         opacity: f32,
@@ -1258,7 +1258,7 @@ impl<'p> Builder<'p> {
             Some((tag, rest)) if tag.len() == 6 && tag.chars().all(|c| c.is_ascii_uppercase()) => rest.to_string(),
             _ => n.to_string(),
         });
-        let installed = ps.as_deref().and_then(|ps| vectorcraft_text::FontDb::global().find_postscript(ps));
+        let installed = ps.as_deref().and_then(|ps| vectorwaraq_text::FontDb::global().find_postscript(ps));
         let n = match (installed, name) {
             (Some(face), _) => FontInfo { family: face.family.clone(), style: face.style.clone(), face: Some(face) },
             (None, Some(name)) => {
@@ -1267,11 +1267,11 @@ impl<'p> Builder<'p> {
                 if !found && !family.is_empty() && !self.missing_fonts.contains(&family) {
                     self.missing_fonts.push(family.clone());
                 }
-                let face = vectorcraft_text::FontDb::global().face(&family, &style);
+                let face = vectorwaraq_text::FontDb::global().face(&family, &style);
                 FontInfo { family, style, face }
             }
             (None, None) => {
-                let d = vectorcraft_doc::CharStyle::default();
+                let d = vectorwaraq_doc::CharStyle::default();
                 FontInfo { family: d.font_family, style: d.font_style, face: None }
             }
         };
@@ -1283,17 +1283,17 @@ impl<'p> Builder<'p> {
     /// `false` in a span whose ActualText is empty, as for [`Self::type_glyph`].
     pub(super) fn type_type3_glyph(
         &mut self,
-        t3: &craft::pdf::interpret::font::Type3Glyph<'_>,
+        t3: &waraq::pdf::interpret::font::Type3Glyph<'_>,
         m: Affine,
         scale: f64,
-        paint: Option<&craft::pdf::interpret::Paint<'_>>,
+        paint: Option<&waraq::pdf::interpret::Paint<'_>>,
         stroke: Option<&StrokeProps>,
         overprint: bool,
     ) -> bool {
         if self.text_as != TextAs::Text || self.nested > 0 || self.actual.textless() {
             return false;
         }
-        let t3_key = craft::pdf::interpret::CacheKey::cache_key(t3);
+        let t3_key = waraq::pdf::interpret::CacheKey::cache_key(t3);
         let Some(&(font_key, has_to_unicode)) = self.scan.type3_cache_map.get(&t3_key) else {
             return false;
         };
@@ -1375,10 +1375,10 @@ impl<'p> Builder<'p> {
     /// type with neither fill nor stroke.
     pub(super) fn type_glyph(
         &mut self,
-        o: &craft::pdf::interpret::font::OutlineGlyph,
+        o: &waraq::pdf::interpret::font::OutlineGlyph,
         m: Affine,
         scale: f64,
-        paint: Option<&craft::pdf::interpret::Paint<'_>>,
+        paint: Option<&waraq::pdf::interpret::Paint<'_>>,
         stroke: Option<&StrokeProps>,
         overprint: bool,
     ) -> bool {
@@ -1460,9 +1460,9 @@ impl<'p> Builder<'p> {
         }
         // A version of the family and style that the two alone don't resolve to: the type names it.
         // Kept per font once its face is decided (until then each glyph asks).
-        let named = |f: &Option<Arc<vectorcraft_text::FontFace>>| {
+        let named = |f: &Option<Arc<vectorwaraq_text::FontFace>>| {
             let f = f.as_ref()?;
-            let default = vectorcraft_text::FontDb::global().face(&f.family, &f.style)?;
+            let default = vectorwaraq_text::FontDb::global().face(&f.family, &f.style)?;
             (default.version != f.version).then(|| f.version.clone())
         };
         let version = match self.versions.get(&key) {
@@ -1585,7 +1585,7 @@ impl<'p> Builder<'p> {
     /// `key` (drawn with `look`) go into: when the file carries the font's program, no installed
     /// face has its PostScript name, and its family and style aren't available as named. Decided
     /// once per font.
-    fn file_font(&mut self, key: u128, o: &craft::pdf::interpret::font::OutlineGlyph, look: &Look) -> Option<usize> {
+    fn file_font(&mut self, key: u128, o: &waraq::pdf::interpret::font::OutlineGlyph, look: &Look) -> Option<usize> {
         if let Some(f) = self.file_fonts.get(&key) {
             return *f;
         }
@@ -1593,7 +1593,7 @@ impl<'p> Builder<'p> {
         let carried = self.embedded_fonts && self.fonts.get(&key).is_some_and(|f| f.embedded) && o.font_data().is_none_or(|d| d.embedded);
         let installed = self.font_names.get(&key).is_some_and(|i| i.face.is_some());
         let available =
-            || vectorcraft_text::FontDb::global().resolve(&look.family, &look.style).is_some_and(|(_, m)| m == vectorcraft_text::FontMatch::Exact);
+            || vectorwaraq_text::FontDb::global().resolve(&look.family, &look.style).is_some_and(|(_, m)| m == vectorwaraq_text::FontMatch::Exact);
         let font = (carried && !installed && !look.family.trim().is_empty() && !available()).then(|| {
             let data = o.font_data();
             let (fs_type, metrics) = data.as_ref().map_or((None, None), |d| program_facts(d.data.as_ref().as_ref(), d.index));
@@ -1615,7 +1615,7 @@ impl<'p> Builder<'p> {
 /// Glyph `o` placed by `m` and drawn with `drawn` as the outline it is kept as
 /// ([`Builder::keep_glyph`]). Nothing for a glyph that shows nothing.
 fn glyph_run(
-    o: &craft::pdf::interpret::font::OutlineGlyph,
+    o: &waraq::pdf::interpret::font::OutlineGlyph,
     m: Affine,
     drawn: Option<(Paint, Option<StrokeProps>)>,
     opacity: f32,
@@ -1639,7 +1639,7 @@ fn visual_glyph_text(text: String) -> String {
     if text.chars().nth(1).is_none() {
         return text;
     }
-    let Some((order, _)) = vectorcraft_text::logical_order(&text) else { return text };
+    let Some((order, _)) = vectorwaraq_text::logical_order(&text) else { return text };
     let chars: Vec<char> = text.chars().collect();
     order.iter().filter_map(|&i| chars.get(i)).collect()
 }

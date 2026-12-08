@@ -1,8 +1,8 @@
 //! Every global and member the script host (`script.run`) adds to the JavaScript engine is in one of
 //! the tables below, and each name that reaches outside the document has the `outside` id
-//! `script.check` (`vectorcraft-scriptcheck`) gives it. The names are read from a run: the own
+//! `script.check` (`vectorwaraq-scriptcheck`) gives it. The names are read from a run: the own
 //! properties of the global object, of each object or function it holds and of each function's
-//! `prototype`, with a setter listed again as `name=`. The names a plain `vectorcraft_js::Realm` with
+//! `prototype`, with a setter listed again as `name=`. The names a plain `vectorwaraq_js::Realm` with
 //! E4X also has are the language's, which reach files and other apps only through the host; `eval` and
 //! `Function` still have rows, since they run code the checker can't read. A name the host adds
 //! without a row fails the test.
@@ -10,9 +10,9 @@
 use std::collections::BTreeSet;
 
 use serde_json::json;
-use vectorcraft_engine::Session;
-use vectorcraft_js::{DirectiveName, JsValue, Options, Realm};
-use vectorcraft_scriptcheck::{Limits, check};
+use vectorwaraq_engine::Session;
+use vectorwaraq_js::{DirectiveName, JsValue, Options, Realm};
+use vectorwaraq_scriptcheck::{Limits, check};
 
 /// The names that reach outside the document: each with a script that uses it and the `outside` id
 /// the checker gives that script.
@@ -61,7 +61,7 @@ const OUTSIDE: &[(&str, &str, &str)] = &[
 /// `PlacedItem.file=` and `PlacedItem.relink` read the image file they are given. The perspective
 /// grid preset files of `Document`, and the workspace methods, `loadColorSettings` and
 /// `showPresets` of `Application`, throw "not available yet". Reading a preference changes nothing,
-/// and the matrix functions return new records. `app.copy` and `app.cut` fill VectorCraft's
+/// and the matrix functions return new records. `app.copy` and `app.cut` fill VectorWaraq's
 /// clipboard, which the desktop app offers to other apps after the run as Edit › Copy does.
 const INSIDE: &[(&str, &str)] = &[
     ("", "$ %vcPaletteEvent File Folder UnitValue Window alert confirm localize prompt toSource"),
@@ -627,7 +627,7 @@ const BARE_CLASSES: &str = "BlendItem CMYKColor EnvelopeItem GradientColor Graph
      ExportForScreensItemToExport ExportForScreensOptionsJPEG ExportForScreensOptionsPNG24 \
      ExportForScreensOptionsPNG8 ExportForScreensOptionsWebOptimizedSVG ExportForScreensPDFOptions";
 
-/// The name the checker does not read, which also stands for its members: `vc` is VectorCraft's
+/// The name the checker does not read, which also stands for its members: `vc` is VectorWaraq's
 /// own API, and what `vc.run` does depends on the command it runs.
 const NOT_CHECKED: &str = "vc";
 
@@ -668,7 +668,7 @@ fn host_names() -> BTreeSet<String> {
 
 /// The names a plain JavaScript engine with E4X has.
 fn language_names() -> BTreeSet<String> {
-    match Realm::with_options(Options { e4x: true, ..Options::default() }, vectorcraft_js::Limits::default()).run(LIST) {
+    match Realm::with_options(Options { e4x: true, ..Options::default() }, vectorwaraq_js::Limits::default()).run(LIST) {
         Ok(JsValue::String(text)) => text.lines().map(str::to_string).collect(),
         other => panic!("no list: {other:?}"),
     }
@@ -709,7 +709,7 @@ fn directive_line(d: DirectiveName) -> &'static str {
         DirectiveName::IncludePath => "#includepath \"lib\"",
         DirectiveName::Script => "#script Tidy",
         DirectiveName::Strict => "#strict on",
-        DirectiveName::Target => "#target vectorcraft",
+        DirectiveName::Target => "#target vectorwaraq",
         DirectiveName::TargetEngine => "#targetengine session",
     }
 }

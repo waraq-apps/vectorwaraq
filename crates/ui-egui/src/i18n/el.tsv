@@ -1,5 +1,5 @@
 # Ελληνικά (el) — VectorWaraq
-# Πλήρης αρχικός κατάλογος μεταφράσεων, κοινή ορολογία με το PhotoCraft.
+# Πλήρης αρχικός κατάλογος μεταφράσεων, κοινή ορολογία με το PhotoWaraq.
 # Original Greek translations from VectorWaraq English source; context<TAB>source<TAB>translation.
 # Preserved the 2,183 source entries and added manually drafted Greek interface strings.
 # Product names and technical format identifiers are intentionally left as-is.
@@ -4290,8 +4290,8 @@ digits	Malayalam	Μαλαγιάλαμ
 	Shows each tool group's name above its tools in the toolbar; off, the groups follow one another with nothing between them.	Εμφανίζει το όνομα κάθε ομάδας εργαλείων πάνω από τα εργαλεία της στη γραμμή εργαλείων· όταν είναι ανενεργό, οι ομάδες ακολουθούν η μία την άλλη χωρίς τίποτα ανάμεσα.
 	From now on, documents you open or create open as tabs; off, each opens in a floating window. Documents already open stay where they are.	Από εδώ και πέρα, τα έγγραφα που ανοίγετε ή δημιουργείτε ανοίγουν σε καρτέλες· όταν είναι ανενεργό, το καθένα ανοίγει σε αιωρούμενο παράθυρο. Τα ήδη ανοιχτά έγγραφα μένουν εκεί που είναι.
 	Makes the document tabs taller and their names larger.	Κάνει τις καρτέλες των εγγράφων ψηλότερες και τα ονόματά τους μεγαλύτερα.
-	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORCRAFT_TITLEBAR variable takes precedence.	Από την επόμενη εκκίνηση, το σύστημα σχεδιάζει τη γραμμή τίτλου του παραθύρου εκεί όπου αλλιώς το VectorWaraq θα σχεδίαζε τη δική του· σε Linux και BSD προηγείται η μεταβλητή VECTORCRAFT_TITLEBAR.
-	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORCRAFT_TITLEBAR variable chooses it.	Από την επόμενη εκκίνηση, το VectorWaraq σχεδιάζει τη γραμμή τίτλου ακόμη κι εκεί όπου θα τη σχεδίαζε η επιφάνεια εργασίας, εκτός αν είναι ενεργή η Γραμμή τίτλου συστήματος ή την επιλέγει η μεταβλητή VECTORCRAFT_TITLEBAR.
+	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORWARAQ_TITLEBAR variable takes precedence.	Από την επόμενη εκκίνηση, το σύστημα σχεδιάζει τη γραμμή τίτλου του παραθύρου εκεί όπου αλλιώς το VectorWaraq θα σχεδίαζε τη δική του· σε Linux και BSD προηγείται η μεταβλητή VECTORWARAQ_TITLEBAR.
+	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORWARAQ_TITLEBAR variable chooses it.	Από την επόμενη εκκίνηση, το VectorWaraq σχεδιάζει τη γραμμή τίτλου ακόμη κι εκεί όπου θα τη σχεδίαζε η επιφάνεια εργασίας, εκτός αν είναι ενεργή η Γραμμή τίτλου συστήματος ή την επιλέγει η μεταβλητή VECTORWARAQ_TITLEBAR.
 	Makes the interface larger or smaller; art on the canvas keeps its size at the same zoom.	Μεγαλώνει ή μικραίνει το περιβάλλον χρήστη· το έργο στον καμβά κρατά το μέγεθός του στο ίδιο ζουμ.
 	The tool pointers VectorWaraq draws grow and shrink with UI Scaling; off, they keep their size.	Οι δείκτες εργαλείων που σχεδιάζει το VectorWaraq μεγαλώνουν και μικραίνουν με την Κλιμάκωση περιβάλλοντος χρήστη· όταν είναι ανενεργό, κρατούν το μέγεθός τους.
 	The language of the interface; Auto uses the system's language. The dialog switches language as soon as you choose one.	Η γλώσσα του περιβάλλοντος χρήστη· το Αυτόματα χρησιμοποιεί τη γλώσσα του συστήματος. Ο διάλογος αλλάζει γλώσσα μόλις επιλέξετε μία.
@@ -4430,7 +4430,7 @@ digits	Malayalam	Μαλαγιάλαμ
 	Saved {path}	Αποθηκεύτηκε το {path}
 	Saves the current bars, toolbar and panel layout.	Αποθηκεύει την τρέχουσα διάταξη γραμμών, γραμμής εργαλείων και πινάκων.
 	Saving	Αποθήκευση σε εξέλιξη
-	Saving Poster.vectorcraft	Αποθήκευση Poster.vectorcraft
+	Saving Poster.vectorwaraq	Αποθήκευση Poster.vectorwaraq
 	Saving recovery data for {}	Αποθήκευση δεδομένων ανάκτησης για {}
 	Saving {}	Αποθήκευση {}
 	Scale Corners	Κλιμάκωση γωνιών
@@ -6171,7 +6171,7 @@ variable-list-end	{0}, {1}	{0} και {1}
 	The pasted colors come from a document whose {model} profile is “{from}”; this document's is “{to}”.	Τα χρώματα που επικολλήθηκαν προέρχονται από έγγραφο με προφίλ {model} «{from}»· το προφίλ αυτού του εγγράφου είναι «{to}».
 	System Title Bar	Γραμμή τίτλου συστήματος
 	VectorWaraq Title Bar on Every Desktop	Γραμμή τίτλου του VectorWaraq σε κάθε επιφάνεια εργασίας
-	The VECTORCRAFT_TITLEBAR environment variable chooses the title bar while it is set.	Όσο είναι ορισμένη, η μεταβλητή περιβάλλοντος VECTORCRAFT_TITLEBAR επιλέγει τη γραμμή τίτλου.
+	The VECTORWARAQ_TITLEBAR environment variable chooses the title bar while it is set.	Όσο είναι ορισμένη, η μεταβλητή περιβάλλοντος VECTORWARAQ_TITLEBAR επιλέγει τη γραμμή τίτλου.
 	System Title Bar takes precedence over this option while it is on.	Όσο είναι ενεργή, η Γραμμή τίτλου συστήματος υπερισχύει αυτής της επιλογής.
 	This desktop draws the window's title bar with this option on or off while VectorWaraq Title Bar on Every Desktop is off.	Όσο η Γραμμή τίτλου του VectorWaraq σε κάθε επιφάνεια εργασίας είναι ανενεργή, αυτή η επιφάνεια εργασίας σχεδιάζει τη γραμμή τίτλου του παραθύρου, είτε αυτή η επιλογή είναι ενεργή είτε όχι.
 	Value Axis	Άξονας τιμών

@@ -258,7 +258,7 @@ class BeforeSaving(unittest.TestCase):
                 return {"actions_caches": []}
             return {"run_started_at": began.isoformat()}
 
-        env = {"GITHUB_REPOSITORY": "storytold/vectorcraft", "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "1"}
+        env = {"GITHUB_REPOSITORY": "waraq-apps/vectorwaraq", "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "1"}
         with mock.patch.object(clear, "gh", gh), mock.patch.object(clear.time, "sleep"), \
                 mock.patch.object(clear, "datetime", PollClock), mock.patch.dict(os.environ, env), \
                 mock.patch.object(clear.subprocess, "run") as delete, contextlib.redirect_stdout(io.StringIO()):
@@ -311,11 +311,11 @@ class AfterDeletion(unittest.TestCase):
             deleted.append(args[-1])
             return subprocess.CompletedProcess(args, 0, "", "")
 
-        env = {"GITHUB_REPOSITORY": "storytold/vectorcraft", "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "1"}
+        env = {"GITHUB_REPOSITORY": "waraq-apps/vectorwaraq", "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "1"}
         with mock.patch.object(clear, "gh", gh), mock.patch.object(clear.subprocess, "run", run), mock.patch.object(clear.time, "sleep"), \
                 mock.patch.object(clear, "datetime", Clock), mock.patch.dict(os.environ, env), contextlib.redirect_stdout(io.StringIO()):
             status = clear.main()
-        self.assertEqual(deleted, ["repos/storytold/vectorcraft/actions/caches/7"])
+        self.assertEqual(deleted, ["repos/waraq-apps/vectorwaraq/actions/caches/7"])
         return status
 
     def test_a_save_that_succeeds_after_the_deletion_exits_0(self):
@@ -332,7 +332,7 @@ class AfterDeletion(unittest.TestCase):
     def test_a_saving_leg_skipped_after_a_failed_split_warm_leg_fails_this_job(self):
         skipped = warm_job("completed", conclusion="skipped")
         failed = {"name": "gate / cache warm 2/5 (ubuntu-24.04)", "status": "completed", "conclusion": "failure"}
-        env = {"GITHUB_REPOSITORY": "storytold/vectorcraft", "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "1"}
+        env = {"GITHUB_REPOSITORY": "waraq-apps/vectorwaraq", "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "1"}
         with mock.patch.object(clear, "gh", lambda url: {"jobs": ME + [failed, skipped]}), mock.patch.object(clear.time, "sleep"), \
                 mock.patch.object(clear, "datetime", Clock), mock.patch.dict(os.environ, env), contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(clear.main(), 1)
@@ -346,7 +346,7 @@ class AfterDeletion(unittest.TestCase):
             deleted.append(args[-1])
             return subprocess.CompletedProcess(args, 0, "", "")
 
-        env = {"GITHUB_REPOSITORY": "storytold/vectorcraft", "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "1"}
+        env = {"GITHUB_REPOSITORY": "waraq-apps/vectorwaraq", "GITHUB_RUN_ID": "1", "GITHUB_RUN_ATTEMPT": "1"}
         with mock.patch.object(clear, "gh", lambda url: {"jobs": ME + [late]}), mock.patch.object(clear.subprocess, "run", run), \
                 mock.patch.object(clear.time, "sleep"), mock.patch.object(clear, "datetime", Clock), mock.patch.dict(os.environ, env), \
                 contextlib.redirect_stdout(io.StringIO()):

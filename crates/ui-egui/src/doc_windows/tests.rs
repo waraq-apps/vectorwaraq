@@ -1,12 +1,12 @@
 use egui::{Pos2, Shape, pos2, vec2};
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::*;
 use crate::menus::enabled;
 
 /// An app with `n` new 400 × 300 pt documents, the last one current.
-fn app_with(n: usize) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app_with(n: usize) -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     for _ in 0..n {
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     }
@@ -16,14 +16,14 @@ fn app_with(n: usize) -> VectorcraftApp {
 /// One headless frame of the canvas panel's body (the tabs and the canvas or panes) on a
 /// 1200 × 800 window, then the floating document windows, which egui draws inside the window, run
 /// as the hosts run a frame → the shapes it drew, `Shape::Vec`s and retained paint chunks flattened.
-fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui::Event>) -> Vec<Shape> {
+fn frame(app: &mut VectorwaraqApp, ctx: &egui::Context, events: Vec<egui::Event>) -> Vec<Shape> {
     let out = run_frame(app, ctx, events);
     crate::tests_labels::flat_painted_shapes(&out.shapes)
 }
 
 /// One headless frame of the canvas panel's body and the floating document windows on a 1200 ×
 /// 800 window. The windows' access nodes, by name, are kept for [`window_of`].
-fn run_frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui::Event>) -> egui::FullOutput {
+fn run_frame(app: &mut VectorwaraqApp, ctx: &egui::Context, events: Vec<egui::Event>) -> egui::FullOutput {
     let screen = egui::Rect::from_min_size(Pos2::ZERO, vec2(1200.0, 800.0));
     // The main window and the OS windows [`native_host`] ran last frame, as egui-winit lists them:
     // a window missing from the list is a closed one.
@@ -97,27 +97,27 @@ fn button(pos: Pos2, pressed: bool) -> egui::Event {
 }
 
 /// A press and release at `pos`, then a frame to settle.
-fn click(app: &mut VectorcraftApp, ctx: &egui::Context, pos: Pos2) {
+fn click(app: &mut VectorwaraqApp, ctx: &egui::Context, pos: Pos2) {
     frame(app, ctx, vec![egui::Event::PointerMoved(pos), button(pos, true)]);
     frame(app, ctx, vec![button(pos, false)]);
     frame(app, ctx, vec![]);
 }
 
 /// Where the last frame drew document `i`'s window body: the area of its view.
-fn body_of(app: &VectorcraftApp, i: usize) -> egui::Rect {
+fn body_of(app: &VectorwaraqApp, i: usize) -> egui::Rect {
     let uid = app.session.documents()[i].uid;
     let w = app.ui.floating.iter().find(|w| w.uid == uid).unwrap();
     view(app, find(app, (w.uid, w.view)).unwrap()).unwrap().rect
 }
 
 /// Where the current window's view drew its art in the last frame.
-fn canvas_rect(app: &VectorcraftApp) -> egui::Rect {
+fn canvas_rect(app: &VectorwaraqApp) -> egui::Rect {
     app.view().unwrap().rect
 }
 
 /// The whole of document `i`'s window, title bar included, as the last frame drew it: the bounds
 /// of its access node, named by its title.
-fn window_of(app: &VectorcraftApp, ctx: &egui::Context, i: usize) -> egui::Rect {
+fn window_of(app: &VectorwaraqApp, ctx: &egui::Context, i: usize) -> egui::Rect {
     let title = app.session.documents()[i].title();
     // The name is the title, a `*` while it has unsaved changes, then the zoom and color mode.
     let window = |name: &str| {
@@ -140,7 +140,7 @@ fn window_tab_at(shapes: &[Shape], title: &str, window: egui::Rect) -> Pos2 {
 }
 
 /// A drag with the primary button from `from` to `to`, then a frame to settle.
-fn drag(app: &mut VectorcraftApp, ctx: &egui::Context, from: Pos2, to: Pos2) {
+fn drag(app: &mut VectorwaraqApp, ctx: &egui::Context, from: Pos2, to: Pos2) {
     frame(app, ctx, vec![egui::Event::PointerMoved(from)]);
     frame(app, ctx, vec![button(from, true)]);
     for k in 1..=4 {
@@ -332,7 +332,7 @@ fn a_script_retains_view_identity_after_renumbering_and_reusing_a_window_number(
     new_window(&mut app).unwrap();
     view_mut(&mut app, (0, 2)).unwrap().zoom = 7.0;
     let shared = crate::script_runs::share_views(&mut app);
-    assert!(app.session.script_answer(vectorcraft_engine::script::DialogAnswer::Ok));
+    assert!(app.session.script_answer(vectorwaraq_engine::script::DialogAnswer::Ok));
     let report = app.session.script_pump().expect("the resumed script ends").unwrap();
     crate::script_runs::take_views(&mut app, &shared);
     assert_eq!(report["log"], json!([2, "Stale view", 2]));
@@ -487,7 +487,7 @@ fn closing_a_floating_window_closes_its_document_and_asks_to_save_an_unsaved_one
     frame(&mut app, &ctx, vec![]);
     // Document 0's window is behind document 1's: its close button is at the top right of its
     // title bar, clear of document 1's window to the right and below.
-    let close_button = |app: &VectorcraftApp, i: usize| {
+    let close_button = |app: &VectorwaraqApp, i: usize| {
         let area = window_of(app, &ctx, i);
         (area, window_strip(&ctx, area))
     };
@@ -498,7 +498,7 @@ fn closing_a_floating_window_closes_its_document_and_asks_to_save_an_unsaved_one
     assert!(app.session.documents()[1].is_dirty());
     frame(&mut app, &ctx, vec![]);
     // The close button sits near the right end of the title bar.
-    let press_close = |app: &mut VectorcraftApp, i: usize| {
+    let press_close = |app: &mut VectorwaraqApp, i: usize| {
         let (area, tabs) = close_button(app, i);
         let bar = (area.top() + tabs.top()) / 2.0;
         let n = app.session.documents().len();
@@ -680,16 +680,16 @@ fn closing_an_os_window_keeps_it_while_its_unsaved_document_stays_open() {
 /// [`crate::testing::ui_context`] with the frame the desktop host gives a window on Windows: no OS title bar, so the
 /// app draws the title bar and its caption buttons.
 fn integrated_frame_context() -> egui::Context {
-    use craft::window::policy::{Backend, Desktop, Os, Runtime, TitleBarPref, WindowKind, decide};
+    use waraq::window::policy::{Backend, Desktop, Os, Runtime, TitleBarPref, WindowKind, decide};
     let desktop = Desktop::detect(Backend::X11);
     let decision = decide(Os::Windows, Runtime::Native, Backend::X11, &desktop, WindowKind::Main, TitleBarPref::Integrated, None);
     assert!(matches!(decision.frame, Frame::Integrated(_)), "{:?}", decision.frame);
     let ctx = egui::Context::default();
-    craft::ui::shell::embed::install(&ctx, craft::ui::testing::install_spec().frame(decision), &crate::ui_fonts()).expect("the runtime installs");
-    craft::ui::testing::windows::set_os(&ctx, Os::Windows);
-    let prefs = vectorcraft_engine::Prefs::default();
+    waraq::ui::shell::embed::install(&ctx, waraq::ui::testing::install_spec().frame(decision), &crate::ui_fonts()).expect("the runtime installs");
+    waraq::ui::testing::windows::set_os(&ctx, Os::Windows);
+    let prefs = vectorwaraq_engine::Prefs::default();
     let print = crate::state::print_ppi(prefs.display_print_size, None);
-    craft::ui::runtime::frame::set_input(&ctx, craft::ui::runtime::frame::FrameInput::new(crate::app::root_env(&prefs, 1.0, print)));
+    waraq::ui::runtime::frame::set_input(&ctx, waraq::ui::runtime::frame::FrameInput::new(crate::app::root_env(&prefs, 1.0, print)));
     ctx
 }
 
@@ -766,7 +766,7 @@ fn the_update_prompt_takes_the_keyboard_from_a_document_window() {
     frame(&mut app, &ctx, vec![]);
     app.run("window.arrange.floatInWindow", json!({})).unwrap();
     frame(&mut app, &ctx, vec![]);
-    let focus_commands = |app: &mut VectorcraftApp| {
+    let focus_commands = |app: &mut VectorwaraqApp| {
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| crate::updates_ui::pump(app, ui.ctx()));
         out.textures_delta.clear();
         out.viewport_output.get(&egui::ViewportId::ROOT).map_or(0, |v| v.commands.iter().filter(|c| **c == egui::ViewportCommand::Focus).count())
@@ -833,7 +833,7 @@ fn a_window_dragged_by_its_tab_onto_the_strip_goes_back_under_the_tabs() {
     app.run("window.arrange.floatAllInWindows", json!({})).unwrap();
     frame(&mut app, &ctx, vec![]);
     frame(&mut app, &ctx, vec![]);
-    let tab_of = |app: &mut VectorcraftApp, i: usize| {
+    let tab_of = |app: &mut VectorwaraqApp, i: usize| {
         let shapes = frame(app, &ctx, vec![]);
         window_tab_at(&shapes, &app.session.documents()[i].title(), window_of(app, &ctx, i))
     };
@@ -941,7 +941,7 @@ fn documents_open_when_the_app_starts_keep_their_tabs() {
     let mut session = Session::new();
     session.prefs.open_documents_as_tabs = false;
     session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
-    let mut app = VectorcraftApp::new(session, Default::default());
+    let mut app = VectorwaraqApp::new(session, Default::default());
     app.sync_views();
     assert_eq!(docked(&app), [0]);
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
@@ -1000,7 +1000,7 @@ fn an_os_windows_tab_docks_on_the_strip() {
     // The OS window's top-left corner is at (300, 300) on the screen; the main window's at (0, 0).
     host.borrow_mut().origin = pos2(300.0, 300.0);
     frame(&mut app, &ctx, vec![]);
-    let os_drag = |app: &mut VectorcraftApp, from: Pos2, to: Pos2| {
+    let os_drag = |app: &mut VectorwaraqApp, from: Pos2, to: Pos2| {
         let steps = [vec![egui::Event::PointerMoved(from)], vec![button(from, true)]]
             .into_iter()
             .chain((1..=4).map(|k| vec![egui::Event::PointerMoved(from + (to - from) * (k as f32 / 4.0))]))
@@ -1029,7 +1029,7 @@ fn the_arrange_items_are_enabled_as_the_documents_allow() {
         "window.arrange.floatAllInWindows",
         "window.arrange.consolidateAllWindows",
     ];
-    let states = |app: &VectorcraftApp| ids.map(|id| enabled(app, id));
+    let states = |app: &VectorwaraqApp| ids.map(|id| enabled(app, id));
     let mut app = app_with(0);
     assert_eq!(states(&app), [false; 5], "no document");
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
@@ -1046,7 +1046,7 @@ fn the_arrange_items_are_enabled_as_the_documents_allow() {
 }
 
 /// The title of window `w`'s tab.
-fn title_of(app: &VectorcraftApp, w: Win) -> String {
+fn title_of(app: &VectorwaraqApp, w: Win) -> String {
     crate::chrome::document_window_title(app, w).unwrap()
 }
 
@@ -1179,14 +1179,14 @@ fn switching_views_targets_the_artboard_the_view_shows() {
 /// One headless frame as the app runs it: a Selection move released off the canvas ends first
 /// ([`crate::canvas::release_over_panel`]), then the tabs and the canvas or panes, then the floating
 /// document windows. → the cursor.
-fn app_frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui::Event>) -> egui::CursorIcon {
+fn app_frame(app: &mut VectorwaraqApp, ctx: &egui::Context, events: Vec<egui::Event>) -> egui::CursorIcon {
     run_frame(app, ctx, events).platform_output.cursor_icon
 }
 
 /// Two 400 × 300 pt documents on `ctx`: the first, current under its tab, holds a 50 pt square at
 /// 300, 230, and the second, in a floating window, a 50 pt square at 50, 50. The Selection tool is
 /// chosen.
-fn floating_pair(ctx: &egui::Context) -> VectorcraftApp {
+fn floating_pair(ctx: &egui::Context) -> VectorwaraqApp {
     let mut app = app_with(0);
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("shape.rectangle", json!({"x": 300, "y": 230, "width": 50, "height": 50})).unwrap();
@@ -1203,7 +1203,7 @@ fn floating_pair(ctx: &egui::Context) -> VectorcraftApp {
 
 /// Press on document point `at` on the canvas, clear of document 1's window when it floats, and
 /// move the pointer 10 × 5 points: the Selection tool moves the art under it.
-fn grab(app: &mut VectorcraftApp, ctx: &egui::Context, at: vectorcraft_geom::Point) {
+fn grab(app: &mut VectorwaraqApp, ctx: &egui::Context, at: vectorwaraq_geom::Point) {
     let p = app.canvas_view().unwrap().to_screen(at);
     if app.session.documents().len() > 1 && app.session.active_index() != Some(1) && is_floating(app, 1) {
         assert!(!window_of(app, ctx, 1).contains(p), "the art is clear of the floating window");
@@ -1215,18 +1215,18 @@ fn grab(app: &mut VectorcraftApp, ctx: &egui::Context, at: vectorcraft_geom::Poi
 
 /// The screen point that shows document point `at` in window `w`'s pane, through the view the pane
 /// last drew with.
-fn in_noted(app: &VectorcraftApp, w: Win, at: vectorcraft_geom::Point) -> Pos2 {
+fn in_noted(app: &VectorwaraqApp, w: Win, at: vectorwaraq_geom::Point) -> Pos2 {
     let v = view(app, w).unwrap();
     v.canvas(1.0, v.rect).to_screen(at)
 }
 
 /// How many objects document `i`'s first layer holds.
-fn objects(app: &VectorcraftApp, i: usize) -> usize {
+fn objects(app: &VectorwaraqApp, i: usize) -> usize {
     app.session.documents()[i].doc.layers[0].children().map_or(0, Vec::len)
 }
 
 /// The center of the one object selected in the current document.
-fn selected_center(app: &VectorcraftApp) -> vectorcraft_geom::Point {
+fn selected_center(app: &VectorwaraqApp) -> vectorwaraq_geom::Point {
     let st = app.session.active().unwrap();
     assert_eq!(st.selection.objects.len(), 1, "one object is selected");
     st.doc.node(st.selection.objects[0]).unwrap().geometric_bounds().unwrap().center()
@@ -1246,8 +1246,8 @@ fn a_selection_drag_released_in_another_documents_floating_window_copies_the_art
     let target = app.session.documents()[1].doc.clone();
     let target_undo = app.session.documents()[1].history.undo.len();
     let clipboard = app.session.clipboard.clone();
-    grab(&mut app, &ctx, vectorcraft_geom::Point::new(325.0, 255.0));
-    let drop = in_noted(&app, (1, 1), vectorcraft_geom::Point::new(170.0, 120.0));
+    grab(&mut app, &ctx, vectorwaraq_geom::Point::new(325.0, 255.0));
+    let drop = in_noted(&app, (1, 1), vectorwaraq_geom::Point::new(170.0, 120.0));
     let cursor = app_frame(&mut app, &ctx, vec![egui::Event::PointerMoved(drop)]);
     assert_eq!(cursor, egui::CursorIcon::Copy, "over another document's window the art is copied");
     assert_eq!(app.session.active_index(), Some(0), "holding the art over the window does not switch documents");
@@ -1271,8 +1271,8 @@ fn a_release_in_the_first_frame_over_a_floating_window_still_copies_the_art() {
     let ctx = crate::testing::ui_context();
     let mut app = floating_pair(&ctx);
     let source = app.session.documents()[0].doc.clone();
-    grab(&mut app, &ctx, vectorcraft_geom::Point::new(325.0, 255.0));
-    let drop = in_noted(&app, (1, 1), vectorcraft_geom::Point::new(200.0, 150.0));
+    grab(&mut app, &ctx, vectorwaraq_geom::Point::new(325.0, 255.0));
+    let drop = in_noted(&app, (1, 1), vectorwaraq_geom::Point::new(200.0, 150.0));
     // The canvas has not handed the move over yet: the pane takes it before the canvas sees the
     // release.
     app_frame(&mut app, &ctx, vec![egui::Event::PointerMoved(drop), button(drop, false)]);
@@ -1288,9 +1288,9 @@ fn a_release_in_the_first_frame_over_a_floating_window_still_copies_the_art() {
 fn a_floating_window_drop_lands_where_the_button_went_up() {
     let ctx = crate::testing::ui_context();
     let mut app = floating_pair(&ctx);
-    grab(&mut app, &ctx, vectorcraft_geom::Point::new(325.0, 255.0));
-    let drop = in_noted(&app, (1, 1), vectorcraft_geom::Point::new(200.0, 150.0));
-    let later = in_noted(&app, (1, 1), vectorcraft_geom::Point::new(120.0, 220.0));
+    grab(&mut app, &ctx, vectorwaraq_geom::Point::new(325.0, 255.0));
+    let drop = in_noted(&app, (1, 1), vectorwaraq_geom::Point::new(200.0, 150.0));
+    let later = in_noted(&app, (1, 1), vectorwaraq_geom::Point::new(120.0, 220.0));
     app_frame(&mut app, &ctx, vec![egui::Event::PointerMoved(drop)]);
     // A pointer move later in the frame of the release does not move the drop.
     app_frame(&mut app, &ctx, vec![button(drop, false), egui::Event::PointerMoved(later)]);
@@ -1310,9 +1310,9 @@ fn art_dragged_from_a_floating_window_drops_into_the_main_windows_document() {
     app_frame(&mut app, &ctx, vec![]);
     assert!(current_floats(&app), "the floating window holds the canvas");
     let target = app.session.documents()[1].doc.clone();
-    grab(&mut app, &ctx, vectorcraft_geom::Point::new(75.0, 75.0));
+    grab(&mut app, &ctx, vectorwaraq_geom::Point::new(75.0, 75.0));
     // The main window draws document 0 as a pane; this point is clear of the floating window.
-    let at = vectorcraft_geom::Point::new(360.0, 40.0);
+    let at = vectorwaraq_geom::Point::new(360.0, 40.0);
     let drop = in_noted(&app, (0, 1), at);
     assert!(!window_of(&app, &ctx, 1).contains(drop), "{drop:?}");
     let cursor = app_frame(&mut app, &ctx, vec![egui::Event::PointerMoved(drop)]);
@@ -1341,8 +1341,8 @@ fn a_selection_drag_into_a_floating_view_of_its_document_moves_the_art() {
     app_frame(&mut app, &ctx, vec![]);
     assert!(floats(&app, (0, 2)) && current(&app) == Some((0, 1)));
     let undo = app.session.documents()[0].history.undo.len();
-    grab(&mut app, &ctx, vectorcraft_geom::Point::new(325.0, 255.0));
-    let drop = in_noted(&app, (0, 2), vectorcraft_geom::Point::new(150.0, 100.0));
+    grab(&mut app, &ctx, vectorwaraq_geom::Point::new(325.0, 255.0));
+    let drop = in_noted(&app, (0, 2), vectorwaraq_geom::Point::new(150.0, 100.0));
     let cursor = app_frame(&mut app, &ctx, vec![egui::Event::PointerMoved(drop)]);
     assert_eq!(cursor, egui::CursorIcon::Move, "another view of the same document moves the art");
     app_frame(&mut app, &ctx, vec![button(drop, false)]);
@@ -1360,10 +1360,10 @@ fn a_drag_released_on_a_floating_windows_title_bar_or_after_escape_changes_nothi
         let ctx = crate::testing::ui_context();
         let mut app = floating_pair(&ctx);
         let docs: Vec<_> = app.session.documents().iter().map(|d| (d.doc.clone(), d.history.undo.len())).collect();
-        grab(&mut app, &ctx, vectorcraft_geom::Point::new(325.0, 255.0));
+        grab(&mut app, &ctx, vectorwaraq_geom::Point::new(325.0, 255.0));
         let (window, body) = (window_of(&app, &ctx, 1), body_of(&app, 1));
         let at = if escape {
-            in_noted(&app, (1, 1), vectorcraft_geom::Point::new(200.0, 150.0))
+            in_noted(&app, (1, 1), vectorwaraq_geom::Point::new(200.0, 150.0))
         } else {
             pos2(window.left() + 60.0, (window.top() + body.top()) / 2.0)
         };
@@ -1390,7 +1390,7 @@ fn a_tab_transfer_whose_source_changed_drops_nothing_in_a_floating_window() {
     app.select_tool("selection");
     app_frame(&mut app, &ctx, vec![]);
     let tab = tab_at(&frame(&mut app, &ctx, vec![]), "Third");
-    grab(&mut app, &ctx, vectorcraft_geom::Point::new(325.0, 255.0));
+    grab(&mut app, &ctx, vectorwaraq_geom::Point::new(325.0, 255.0));
     // Held over the third document's tab, the drag becomes a transfer to that document.
     app_frame(&mut app, &ctx, vec![egui::Event::PointerMoved(tab)]);
     for _ in 0..60 {
@@ -1400,7 +1400,7 @@ fn a_tab_transfer_whose_source_changed_drops_nothing_in_a_floating_window() {
         app_frame(&mut app, &ctx, vec![]);
     }
     assert_eq!(app.session.active_index(), Some(2), "the tab hover switched documents");
-    let drop = in_noted(&app, (1, 1), vectorcraft_geom::Point::new(200.0, 150.0));
+    let drop = in_noted(&app, (1, 1), vectorwaraq_geom::Point::new(200.0, 150.0));
     app_frame(&mut app, &ctx, vec![egui::Event::PointerMoved(drop)]);
     // The source changes between frames, as a command from the control channel would change it.
     app.session.set_active(0);
@@ -1424,7 +1424,7 @@ fn a_tab_transfer_whose_target_is_no_longer_current_drops_nothing_in_a_floating_
     app.select_tool("selection");
     app_frame(&mut app, &ctx, vec![]);
     let tab = tab_at(&frame(&mut app, &ctx, vec![]), "Third");
-    grab(&mut app, &ctx, vectorcraft_geom::Point::new(325.0, 255.0));
+    grab(&mut app, &ctx, vectorwaraq_geom::Point::new(325.0, 255.0));
     app_frame(&mut app, &ctx, vec![egui::Event::PointerMoved(tab)]);
     for _ in 0..60 {
         if app.session.active_index() == Some(2) {
@@ -1433,7 +1433,7 @@ fn a_tab_transfer_whose_target_is_no_longer_current_drops_nothing_in_a_floating_
         app_frame(&mut app, &ctx, vec![]);
     }
     assert_eq!(app.session.active_index(), Some(2), "the tab hover switched documents");
-    let drop = in_noted(&app, (1, 1), vectorcraft_geom::Point::new(200.0, 150.0));
+    let drop = in_noted(&app, (1, 1), vectorwaraq_geom::Point::new(200.0, 150.0));
     app_frame(&mut app, &ctx, vec![egui::Event::PointerMoved(drop)]);
     // Another document becomes current between frames, as a command from the control channel
     // would make it.
@@ -1449,7 +1449,7 @@ fn a_tab_transfer_whose_target_is_no_longer_current_drops_nothing_in_a_floating_
 
 /// Runs view command `command` on window `win`'s view at once, in a 500 × 400 pt canvas at one
 /// pixel per point, as the canvas runs a queued one ([`crate::canvas::show_document`]).
-fn run_view(app: &mut VectorcraftApp, win: Win, command: craft::ui::canvas::ViewCommands) {
+fn run_view(app: &mut VectorwaraqApp, win: Win, command: waraq::ui::canvas::ViewCommands) {
     app.before_view_command(win, command);
     let scheme = crate::app::view::zoom_scheme(app.print_ppi_of(Some(win)), 1.0);
     let target = crate::canvas::view_target(app, win, &scheme);
@@ -1466,9 +1466,9 @@ fn run_view(app: &mut VectorcraftApp, win: Win, command: craft::ui::canvas::View
 /// does, also when that takes it past the device's 100 %: a small artboard, and one shown at print size.
 #[test]
 fn fit_all_zooms_a_lone_artboard_as_far_as_fit_artboard() {
-    use craft::ui::canvas::ViewCommands;
+    use waraq::ui::canvas::ViewCommands;
     for print_ppi in [None, Some(150.0)] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 200, "height": 150})).unwrap();
         if let Some(ppi) = print_ppi {
             app.session.execute("prefs.set", &json!({"key": "displayPrintSize", "value": true})).unwrap();
@@ -1520,7 +1520,7 @@ fn an_os_window_finds_the_display_at_its_own_scale() {
 /// keeps the percentage of the documents under the tabs.
 #[test]
 fn a_floating_window_counts_100_percent_from_its_own_display() {
-    use craft::ui::canvas::ViewCommands;
+    use waraq::ui::canvas::ViewCommands;
     let mut app = app_with(2);
     let ctx = crate::testing::ui_context();
     frame(&mut app, &ctx, vec![]);
@@ -1528,7 +1528,7 @@ fn a_floating_window_counts_100_percent_from_its_own_display() {
     app.set_screen_ppi(Some(127.0));
     run_view(&mut app, (1, 1), ViewCommands::ActualPixels);
     app.run("window.arrange.floatInWindow", json!({})).unwrap();
-    let pct = |app: &VectorcraftApp, i: usize| crate::state::zoom_display_percent(app.views[i].zoom, app.print_ppi_of(Some((i, 1))));
+    let pct = |app: &VectorwaraqApp, i: usize| crate::state::zoom_display_percent(app.views[i].zoom, app.print_ppi_of(Some((i, 1))));
     let uid = app.session.documents()[1].uid;
     set_window_ppi(&mut app, (uid, 1), Some(91.0));
     app.settle_screen_ppi();
@@ -1563,7 +1563,7 @@ fn a_floating_window_counts_100_percent_from_its_own_display() {
 #[test]
 fn a_floating_os_window_takes_the_density_of_the_display_it_is_found_on() {
     use crate::ScreenPpi::Read;
-    use craft::ui::canvas::ViewCommands;
+    use waraq::ui::canvas::ViewCommands;
     let mut app = app_with(2);
     let ctx = crate::testing::ui_context();
     frame(&mut app, &ctx, vec![]);
@@ -1574,7 +1574,7 @@ fn a_floating_os_window_takes_the_density_of_the_display_it_is_found_on() {
     let uid = app.session.documents()[1].uid;
     let win = (1, 1);
     let body = vec2(500.0, 400.0);
-    let inch = |app: &VectorcraftApp| app.views[1].zoom * 72.0;
+    let inch = |app: &VectorwaraqApp| app.views[1].zoom * 72.0;
     take_window_ppi(&mut app, &ctx, ((uid, 1), true), win, (Some(Read(Some(91.0))), Some(body), false));
     assert!((inch(&app) - 91.0).abs() < 1e-9, "its first display keeps 100%: {}", inch(&app));
     take_window_ppi(&mut app, &ctx, ((uid, 1), true), win, (Some(Read(Some(150.0))), Some(body), false));
@@ -1598,7 +1598,7 @@ fn a_floating_os_window_takes_the_density_of_the_display_it_is_found_on() {
 #[test]
 fn a_fit_made_while_a_floating_window_is_unread_counts_from_its_last_reading() {
     use crate::ScreenPpi::Read;
-    use craft::ui::canvas::ViewCommands;
+    use waraq::ui::canvas::ViewCommands;
     let mut app = app_with(2);
     let ctx = crate::testing::ui_context();
     frame(&mut app, &ctx, vec![]);
@@ -1644,7 +1644,7 @@ fn a_zoom_set_before_a_floating_window_is_first_read_keeps_its_percentage() {
 #[test]
 fn a_fitted_floating_window_moved_to_another_density_keeps_fitting() {
     use crate::ScreenPpi::Read;
-    use craft::ui::canvas::ViewCommands;
+    use waraq::ui::canvas::ViewCommands;
     let mut app = app_with(2);
     let ctx = crate::testing::ui_context();
     frame(&mut app, &ctx, vec![]);

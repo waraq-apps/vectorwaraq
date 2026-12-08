@@ -3,11 +3,11 @@
 //! previews on the canvas and runs `addon.cleanup.releaseAll` on OK, one undo step. It opens on the
 //! selection, or the document while nothing is selected, with every kind ticked.
 
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{DialogFields, Param, ParamDialog, ParamKind};
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{DialogFields, Param, ParamDialog, ParamKind};
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::addons::dialogs::{self, Spec};
 use crate::dialogs::form;
 
@@ -36,7 +36,7 @@ pub(crate) fn params(fields: &DialogFields) -> Value {
 
 /// Opens the dialog on the selection, or the document while nothing is selected, with every kind
 /// of container ticked.
-pub(crate) fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let selected = !app.session.active().ok_or("no document open")?.selection.is_empty();
     let scope = if selected { "selection" } else { "document" };
     let opening = json!({ "scope": scope, "groups": true, "clipGroups": true, "compoundPaths": true });

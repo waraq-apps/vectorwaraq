@@ -51,8 +51,8 @@ mod jp2read;
 mod metafile;
 mod naming;
 mod native;
-mod pcraftread;
-pub(crate) use pcraftread::is_pcraft;
+mod pwaraqread;
+pub(crate) use pwaraqread::is_pwaraq;
 mod pcxread;
 pub mod pdf;
 mod pdfimport;
@@ -137,7 +137,7 @@ pub use svg::options_map as svg_options;
 /// Atomic file writes (a temporary file renamed over the target: a failed write never damages the
 /// file it replaces), for the apps' own writers too.
 #[cfg(not(target_arch = "wasm32"))]
-pub use vectorcraft_format::write_atomic;
+pub use vectorwaraq_format::write_atomic;
 
 use super::{CommandSpec, Result, Session, always, bad, cmd, has_doc, has_selection};
 use crate::EngineError;
@@ -285,7 +285,7 @@ mod tests_heifread;
 #[cfg(test)]
 mod tests_jp2read;
 #[cfg(test)]
-mod tests_pcraftread;
+mod tests_pwaraqread;
 #[cfg(test)]
 mod tests_pcxread;
 #[cfg(test)]

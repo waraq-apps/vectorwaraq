@@ -2,9 +2,9 @@
 //! M4.23).
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Document, Node, NodeKind};
-use vectorcraft_geom::{Point, Rect};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Document, Node, NodeKind};
+use vectorwaraq_geom::{Point, Rect};
 
 use crate::*;
 
@@ -65,7 +65,7 @@ fn hex(h: &str) -> Color {
 }
 
 fn render(s: &Session) -> Vec<u8> {
-    vectorcraft_render::Renderer::new().render_region(doc(s), Rect::new(0.0, 0.0, 400.0, 300.0), 1.0, true).pixels
+    vectorwaraq_render::Renderer::new().render_region(doc(s), Rect::new(0.0, 0.0, 400.0, 300.0), 1.0, true).pixels
 }
 
 /// A global swatch `name` of `hex` and a rectangle filled with it.
@@ -145,7 +145,7 @@ fn resource_transfer(drag: bool) {
     assert!(d.symbols.iter().any(|x| x.name == "Badge"));
     assert_eq!(d.images.len(), 1);
     let after = if drag {
-        vectorcraft_render::Renderer::new().render_region(doc(&s), Rect::new(13.0, 17.0, 413.0, 317.0), 1.0, true).pixels
+        vectorwaraq_render::Renderer::new().render_region(doc(&s), Rect::new(13.0, 17.0, 413.0, 317.0), 1.0, true).pixels
     } else {
         render(&s)
     };
@@ -159,7 +159,7 @@ fn a_spot_swatch_brings_its_plate() {
     s.execute("swatch.setSpot", &json!({"name": "Spot Teal"})).unwrap();
     copy(&mut s, &[r]);
     new_doc(&mut s);
-    let plates = |s: &Session| vectorcraft_render::proof::plates(doc(s)).iter().filter(|p| p.spot).map(|p| p.name.clone()).collect::<Vec<_>>();
+    let plates = |s: &Session| vectorwaraq_render::proof::plates(doc(s)).iter().filter(|p| p.spot).map(|p| p.name.clone()).collect::<Vec<_>>();
     assert!(plates(&s).is_empty());
     s.execute("edit.paste", &json!({})).unwrap();
     assert_eq!(plates(&s), ["Spot Teal"]);
@@ -291,7 +291,7 @@ fn a_gradient_swatch_made_from_another_holds_no_link_to_it() {
     s.execute("paint.setFill", &json!({"ids": [r.0], "swatch": "Glow"})).unwrap();
     let Paint::Gradient(applied) = fill(&s, r) else { panic!("a gradient fill") };
     assert_eq!(applied.swatch.as_deref(), Some("Glow"));
-    let mut by_gradient = vectorcraft_tools::params::gradient_params(&applied);
+    let mut by_gradient = vectorwaraq_tools::params::gradient_params(&applied);
     by_gradient["swatch"] = json!("Glow");
     let mut placed = by_gradient.clone();
     placed["start"] = json!([25, 25]);
@@ -480,12 +480,12 @@ fn styled_graph(s: &mut Session) -> NodeId {
     let brand = linked(hex("#ff0000"), "Brand", 1.0);
     let mut extras = doc_mut(s).node_mut(id).unwrap().extras_mut();
     let g = extras.graph.as_mut().unwrap();
-    g.series_paints = vec![vectorcraft_doc::SeriesPaint { fill: Some(brand.clone()), ..Default::default() }];
+    g.series_paints = vec![vectorwaraq_doc::SeriesPaint { fill: Some(brand.clone()), ..Default::default() }];
     let l = &mut g.label_styles;
-    l.values = Some(vectorcraft_doc::CharStyle { fill: brand.clone(), style_name: Some("Emphasis".into()), ..Default::default() });
-    l.values_para = Some(vectorcraft_doc::ParaStyle { style_name: Some("Body".into()), ..Default::default() });
-    let paint = vectorcraft_doc::SeriesPaint { stroke: Some(brand), ..Default::default() };
-    let rows = vectorcraft_doc::graph::LabelRows { paint, ..Default::default() };
+    l.values = Some(vectorwaraq_doc::CharStyle { fill: brand.clone(), style_name: Some("Emphasis".into()), ..Default::default() });
+    l.values_para = Some(vectorwaraq_doc::ParaStyle { style_name: Some("Body".into()), ..Default::default() });
+    let paint = vectorwaraq_doc::SeriesPaint { stroke: Some(brand), ..Default::default() };
+    let rows = vectorwaraq_doc::graph::LabelRows { paint, ..Default::default() };
     (l.legend_rows, l.axis_rows, l.ring_rows) = (Some(rows.clone()), Some(rows.clone()), Some(rows));
     id
 }
@@ -494,7 +494,7 @@ fn styled_graph(s: &mut Session) -> NodeId {
 /// paragraph style names.
 fn graph_links(s: &Session, id: NodeId) -> (Vec<String>, Option<String>, Option<String>) {
     let n = node(s, id);
-    let swatches = vectorcraft_doc::swatches::graph_paints(&n).filter_map(|p| match p {
+    let swatches = vectorwaraq_doc::swatches::graph_paints(&n).filter_map(|p| match p {
         Paint::Solid { swatch: Some(w), .. } => Some(w.clone()),
         _ => None,
     });
@@ -537,7 +537,7 @@ fn a_pasted_graph_brings_and_follows_its_label_styles_and_paints() {
 }
 
 /// Each label of graph `id` (the text of its Axes and Legend groups) with its size and its first paragraph's format.
-fn graph_label_looks(s: &Session, id: NodeId) -> Vec<(String, f64, vectorcraft_doc::ParaStyle)> {
+fn graph_label_looks(s: &Session, id: NodeId) -> Vec<(String, f64, vectorwaraq_doc::ParaStyle)> {
     let mut out = vec![];
     node(s, id).walk(&mut |n| {
         if let NodeKind::Text(t) = &n.kind {
@@ -622,7 +622,7 @@ fn a_graph_pasted_without_formatting_keeps_its_art() {
     });
     let column = column.unwrap();
     let n = doc_mut(&mut s).node_mut(column).unwrap();
-    n.appearance = vectorcraft_doc::Appearance::basic(red.clone(), Paint::None, 0.0).into();
+    n.appearance = vectorwaraq_doc::Appearance::basic(red.clone(), Paint::None, 0.0).into();
     /// Every object of graph `id` that is not type: its kind's name, its fill and its bounds.
     fn art(s: &Session, id: NodeId) -> Vec<(String, Paint, Option<Rect>)> {
         let mut out = vec![];
@@ -640,7 +640,7 @@ fn a_graph_pasted_without_formatting_keeps_its_art() {
     let pasted = art(&s, p);
     let dx = pasted[0].2.unwrap().x0 - copied[0].2.unwrap().x0;
     let dy = pasted[0].2.unwrap().y0 - copied[0].2.unwrap().y0;
-    let moved: Vec<_> = copied.into_iter().map(|(k, f, b)| (k, f, b.map(|b| b + vectorcraft_geom::Vec2::new(dx, dy)))).collect();
+    let moved: Vec<_> = copied.into_iter().map(|(k, f, b)| (k, f, b.map(|b| b + vectorwaraq_geom::Vec2::new(dx, dy)))).collect();
     assert_eq!(pasted.len(), moved.len());
     for (a, b) in pasted.iter().zip(&moved) {
         assert_eq!((&a.0, &a.1), (&b.0, &b.1));
@@ -830,7 +830,7 @@ fn pie_legend_labels_follow_wedges_that_take_the_documents_swatch() {
         let pie = d.node(g).unwrap().clone();
         d.reid(&pie)
     };
-    doc_mut(&mut s).node_mut(r).unwrap().extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new(art, true)));
+    doc_mut(&mut s).node_mut(r).unwrap().extras_mut().mask = Some(Box::new(vectorwaraq_doc::OpacityMask::new(art, true)));
     copy(&mut s, &[r]);
     new_doc(&mut s);
     s.execute("swatch.new", &json!({"name": "Brand", "color": "#202020", "global": true})).unwrap();
@@ -1378,9 +1378,9 @@ fn a_hidden_wedge_fill_does_not_color_its_label() {
     for c in n.children_mut().unwrap().iter_mut().filter(|c| c.extras().series_index == Some(1)) {
         for w in std::sync::Arc::make_mut(c).children_mut().unwrap().iter_mut() {
             let w = std::sync::Arc::make_mut(w);
-            if let Some(vectorcraft_doc::AppearanceItem::Fill(f)) = w.appearance.items.iter().find(|it| it.is_fill()).cloned() {
-                let hidden = vectorcraft_doc::FillLayer { paint: Paint::solid(Color::BLACK), visible: false, ..f };
-                w.appearance.items.push(vectorcraft_doc::AppearanceItem::Fill(hidden));
+            if let Some(vectorwaraq_doc::AppearanceItem::Fill(f)) = w.appearance.items.iter().find(|it| it.is_fill()).cloned() {
+                let hidden = vectorwaraq_doc::FillLayer { paint: Paint::solid(Color::BLACK), visible: false, ..f };
+                w.appearance.items.push(vectorwaraq_doc::AppearanceItem::Fill(hidden));
             }
         }
     }
@@ -1685,21 +1685,21 @@ fn pasted_brushes_are_not_matched_to_brushes_that_use_another_style() {
     let name = s.execute("brush.new", &json!({"type": "art", "name": "Lettering", "ids": [t.0]})).unwrap()["name"].as_str().unwrap().to_string();
     let path = rect(&mut s, 200.0, 200.0, 40.0, 10.0);
     s.execute("brush.apply", &json!({"name": name, "ids": [path.0]})).unwrap();
-    let brush = vectorcraft_brush::find(doc(&s), &name).unwrap();
+    let brush = vectorwaraq_brush::find(doc(&s), &name).unwrap();
     copy(&mut s, &[path]);
     new_doc(&mut s);
     s.execute("charStyle.new", &json!({"name": "Accent", "attrs": {"kerning": 10}})).unwrap();
     let d = doc_mut(&mut s);
-    let mut lib = vectorcraft_brush::library(d);
+    let mut lib = vectorwaraq_brush::library(d);
     lib.push(brush);
-    vectorcraft_brush::store(d, &lib);
+    vectorwaraq_brush::store(d, &lib);
     let v = s.execute("edit.paste", &json!({})).unwrap();
     let names = renamed(&v);
     let copied = names.iter().find(|(k, from, _)| k == "brush" && *from == name).map(|(_, _, to)| to.clone());
     assert!(names.contains(&("charStyle".to_string(), "Accent".to_string(), "Accent 2".to_string())), "{v}");
     let copied = copied.unwrap_or_else(|| panic!("the brush is added under a free name: {v}"));
     let style_of = |s: &Session, b: &str| {
-        let b = vectorcraft_brush::find(doc(s), b).unwrap();
+        let b = vectorwaraq_brush::find(doc(s), b).unwrap();
         let mut found = None;
         for a in b.art() {
             a.walk(&mut |m| {
@@ -1729,9 +1729,9 @@ fn brushes_travel_with_their_strokes() {
     copy(&mut s, &[r]);
     assert_eq!(s.clipboard.brushes.len(), 1);
     new_doc(&mut s);
-    assert!(vectorcraft_brush::find(doc(&s), &name).is_none());
+    assert!(vectorwaraq_brush::find(doc(&s), &name).is_none());
     s.execute("edit.paste", &json!({})).unwrap();
-    assert!(vectorcraft_brush::find(doc(&s), &name).is_some());
+    assert!(vectorwaraq_brush::find(doc(&s), &name).is_some());
 }
 
 #[test]
@@ -1900,9 +1900,9 @@ fn a_copied_member_of_a_compound_path_pastes_with_its_transparency_and_opacity_m
     let p = node(&s, pasted[0]);
     assert!(matches!(p.kind, NodeKind::Path { .. }), "the member pastes as a path");
     assert!((p.opacity - 0.3).abs() < 1e-6, "opacity {}", p.opacity);
-    assert_eq!(p.blend, vectorcraft_color::BlendMode::Screen);
+    assert_eq!(p.blend, vectorwaraq_color::BlendMode::Screen);
     assert!(p.isolate, "Isolate Blending");
-    assert_eq!(p.knockout, vectorcraft_doc::Knockout::On, "Knockout Group");
+    assert_eq!(p.knockout, vectorwaraq_doc::Knockout::On, "Knockout Group");
     let m = p.extras().mask.as_deref().expect("the pasted path has the compound path's opacity mask");
     assert!(m.invert, "Invert Mask comes along");
     assert_ne!(m.art.id, art, "the pasted mask art has an id of its own");
@@ -2354,11 +2354,11 @@ fn paste_remembers_layers_refuses_a_hidden_or_locked_layer() {
 fn paste_remembers_layers_survives_save_and_old_files_load_without_it() {
     let mut s = session();
     s.execute("layer.pasteRemembersLayers", &json!({"on": true})).unwrap();
-    let bytes = vectorcraft_format::save(doc(&s), false);
-    assert!(vectorcraft_format::load(&bytes).unwrap().paste_remembers_layers);
-    let v: Value = serde_json::from_slice(&vectorcraft_format::save(&Document::new(10.0, 10.0), false)).unwrap();
+    let bytes = vectorwaraq_format::save(doc(&s), false);
+    assert!(vectorwaraq_format::load(&bytes).unwrap().paste_remembers_layers);
+    let v: Value = serde_json::from_slice(&vectorwaraq_format::save(&Document::new(10.0, 10.0), false)).unwrap();
     assert!(v.get("paste_remembers_layers").is_none(), "off is not written");
-    assert!(!vectorcraft_format::load(v.to_string().as_bytes()).unwrap().paste_remembers_layers);
+    assert!(!vectorwaraq_format::load(v.to_string().as_bytes()).unwrap().paste_remembers_layers);
 }
 
 /// Verify document-scoped object IDs, grab-point placement and one destination Undo/Redo step.
@@ -2540,18 +2540,18 @@ fn a_symbol_without_a_recorded_natural_size_is_pasted_without_one() {
     sel(&mut s, &[r]);
     s.execute("symbol.new", &json!({"name": "Plain"})).unwrap();
     s.edit("Forget size", |d, _| {
-        if let Some(m) = d.unknown.get_mut(vectorcraft_doc::SYMBOL_SIZES).and_then(Value::as_object_mut) {
+        if let Some(m) = d.unknown.get_mut(vectorwaraq_doc::SYMBOL_SIZES).and_then(Value::as_object_mut) {
             m.remove("Plain");
         }
         Ok(())
     })
     .unwrap();
-    assert_eq!(doc(&s).unknown.get(vectorcraft_doc::SYMBOL_SIZES).and_then(|m| m.get("Plain")), None);
+    assert_eq!(doc(&s).unknown.get(vectorwaraq_doc::SYMBOL_SIZES).and_then(|m| m.get("Plain")), None);
     s.execute("edit.copy", &json!({})).unwrap();
     let before = render(&s);
     new_doc(&mut s);
     s.execute("edit.pasteInPlace", &json!({})).unwrap();
     assert!(doc(&s).symbols.iter().any(|x| x.name == "Plain"));
-    assert_eq!(doc(&s).unknown.get(vectorcraft_doc::SYMBOL_SIZES).and_then(|m| m.get("Plain")), None, "no size is made up for it");
+    assert_eq!(doc(&s).unknown.get(vectorwaraq_doc::SYMBOL_SIZES).and_then(|m| m.get("Plain")), None, "no size is made up for it");
     assert!(before == render(&s), "the pasted instance draws as in the source");
 }

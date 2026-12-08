@@ -2,24 +2,24 @@
 
 use std::sync::Arc;
 
-use craft::behavior::{CancelReason, EditEvent, GestureId};
-use craft::ui::contract::EditResponse;
-use vectorcraft_doc::{Document, Selection};
-use vectorcraft_engine::UndoScope;
-use vectorcraft_engine::journal::JournalEntry;
+use waraq::behavior::{CancelReason, EditEvent, GestureId};
+use waraq::ui::contract::EditResponse;
+use vectorwaraq_doc::{Document, Selection};
+use vectorwaraq_engine::UndoScope;
+use vectorwaraq_engine::journal::JournalEntry;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::panels::Live;
 
 /// The undo scope of an [`EditPath::Scope`] gesture in progress, with the commands that other
 /// callers (automation, a script, a plug-in) ran in it.
 pub(crate) struct OpenScope {
     scope: UndoScope,
-    /// The scope's document ([`vectorcraft_engine::DocState::uid`]).
+    /// The scope's document ([`vectorwaraq_engine::DocState::uid`]).
     uid: Option<u64>,
     /// The journal's length when the scope began.
     start: usize,
-    /// The journal's length and [`vectorcraft_engine::Journal::rewrites`] after the gesture's last
+    /// The journal's length and [`vectorwaraq_engine::Journal::rewrites`] after the gesture's last
     /// run, or when the scope began.
     journaled: (usize, u64),
     /// The document and its selection as the gesture's last run, or the scope's start, left them.
@@ -35,13 +35,13 @@ pub(crate) struct OpenScope {
     unplayable: bool,
 }
 
-/// The journal's length and [`vectorcraft_engine::Journal::rewrites`].
-fn journal_mark(app: &VectorcraftApp) -> (usize, u64) {
+/// The journal's length and [`vectorwaraq_engine::Journal::rewrites`].
+fn journal_mark(app: &VectorwaraqApp) -> (usize, u64) {
     (app.session.journal.len(), app.session.journal.rewrites())
 }
 
-/// The document with [`vectorcraft_engine::DocState::uid`] `uid` and its selection, as they are now.
-fn doc_state(app: &VectorcraftApp, uid: Option<u64>) -> Option<(Arc<Document>, Selection)> {
+/// The document with [`vectorwaraq_engine::DocState::uid`] `uid` and its selection, as they are now.
+fn doc_state(app: &VectorwaraqApp, uid: Option<u64>) -> Option<(Arc<Document>, Selection)> {
     let st = app.session.documents().iter().find(|st| Some(st.uid) == uid)?;
     Some((st.doc.clone(), st.selection.clone()))
 }
@@ -69,7 +69,7 @@ fn replayable_entry((command, _): &JournalEntry) -> bool {
 /// ([`OpenScope::unplayable`]). A command that left the document and its selection as they were
 /// keeps its effect through a cancel and is not run again; when it is not one [`replayable_entry`]
 /// lists and an earlier command is to run again, the scope keeps every edit.
-fn note_other_edits(app: &mut VectorcraftApp, id: &GestureId) {
+fn note_other_edits(app: &mut VectorwaraqApp, id: &GestureId) {
     let Some((uid, (len, rewrites))) = app.edit_scopes.get(id).map(|open| (open.uid, open.journaled)) else { return };
     let (now_len, now_rewrites) = journal_mark(app);
     let entries = app.session.journal.since(len).to_vec();
@@ -94,7 +94,7 @@ fn note_other_edits(app: &mut VectorcraftApp, id: &GestureId) {
 }
 
 /// Records in the scope of gesture `id` what the journal, the document and its selection are now.
-fn note_own_edit(app: &mut VectorcraftApp, id: &GestureId) {
+fn note_own_edit(app: &mut VectorwaraqApp, id: &GestureId) {
     let Some(uid) = app.edit_scopes.get(id).map(|open| open.uid) else { return };
     let mark = journal_mark(app);
     let now = doc_state(app, uid);
@@ -117,10 +117,10 @@ pub(crate) enum EditPath {
 /// Applies the events of `response` in order through `apply`, which gets each value with the phase
 /// it arrives in (`Live::Dragging` for a preview, `Live::Released` for a run).
 pub(crate) fn apply_edits<V: Clone>(
-    app: &mut VectorcraftApp,
+    app: &mut VectorwaraqApp,
     response: &EditResponse<V>,
     path: EditPath,
-    mut apply: impl FnMut(&mut VectorcraftApp, &V, Live),
+    mut apply: impl FnMut(&mut VectorwaraqApp, &V, Live),
 ) {
     for event in response.events.iter() {
         apply_event(app, event, &path, &mut apply);
@@ -130,10 +130,10 @@ pub(crate) fn apply_edits<V: Clone>(
 /// Applies one event. Only the events of the pass that received the input are applied, so a rerun
 /// pass gives none and nothing runs twice.
 pub(crate) fn apply_event<V: Clone>(
-    app: &mut VectorcraftApp,
+    app: &mut VectorwaraqApp,
     event: &EditEvent<V>,
     path: &EditPath,
-    apply: &mut impl FnMut(&mut VectorcraftApp, &V, Live),
+    apply: &mut impl FnMut(&mut VectorwaraqApp, &V, Live),
 ) {
     let scoped = *path == EditPath::Scope;
     match event {
@@ -181,7 +181,7 @@ pub(crate) fn apply_event<V: Clone>(
 /// (`reason`), when another change landed in the scope that cannot run again
 /// ([`OpenScope::unplayable`]), or when another document is active. Replays leave the session's
 /// paint defaults, active proxy, and remembered colors as they were immediately before the cancel.
-fn cancel_scope(app: &mut VectorcraftApp, open: OpenScope, reason: CancelReason) {
+fn cancel_scope(app: &mut VectorwaraqApp, open: OpenScope, reason: CancelReason) {
     let elsewhere = app.session.active().map(|st| st.uid) != open.uid;
     if reason.document_moved() || open.unplayable || (elsewhere && !open.others.is_empty()) {
         app.session.end_undo_scope(open.scope, false);
@@ -219,7 +219,7 @@ fn cancel_scope(app: &mut VectorcraftApp, open: OpenScope, reason: CancelReason)
 /// (`FrameOutput::removed_gestures`), whose `Cancel` never comes: what they applied stays, as one
 /// step, as a removed preview keeps what it showed. The Gradient panel's Location field stops tracking the stop of a
 /// removed gesture.
-pub(crate) fn end_removed(app: &mut VectorcraftApp, removed: &[GestureId]) {
+pub(crate) fn end_removed(app: &mut VectorwaraqApp, removed: &[GestureId]) {
     crate::panels::gradient::end_removed_location_scrub(app, removed);
     for id in removed {
         if let Some(open) = app.edit_scopes.remove(id) {
@@ -230,7 +230,7 @@ pub(crate) fn end_removed(app: &mut VectorcraftApp, removed: &[GestureId]) {
 
 /// Ends a preview that did not commit: rolled back, except where the document moved or the
 /// component went away, which keep what was previewed.
-fn end_preview(app: &mut VectorcraftApp, reason: CancelReason) {
+fn end_preview(app: &mut VectorwaraqApp, reason: CancelReason) {
     if !app.session.in_interaction() {
         return;
     }
@@ -247,25 +247,25 @@ mod tests {
     use std::cell::Cell;
     use std::sync::Arc;
 
-    use craft::behavior::Mixed;
+    use waraq::behavior::Mixed;
     use serde_json::json;
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
     use super::*;
     use crate::Services;
 
-    fn app() -> VectorcraftApp {
-        let mut app = VectorcraftApp::new(Session::new(), Services::default());
+    fn app() -> VectorwaraqApp {
+        let mut app = VectorwaraqApp::new(Session::new(), Services::default());
         app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
         app
     }
 
-    fn steps(app: &VectorcraftApp) -> usize {
+    fn steps(app: &VectorwaraqApp) -> usize {
         app.session.active().map_or(0, |st| st.history.undo.len())
     }
 
     /// A rectangle at `x`: one command run, or one preview.
-    fn rectangle(app: &mut VectorcraftApp, x: &f64, phase: Live) {
+    fn rectangle(app: &mut VectorwaraqApp, x: &f64, phase: Live) {
         crate::panels::live_run(app, "Rectangle", "shape.rectangle", json!({"x": x, "y": 0, "width": 5, "height": 5}), phase);
     }
 
@@ -282,7 +282,7 @@ mod tests {
         EditEvent::cancel(GestureId::new(id), reason, None)
     }
 
-    fn feed(app: &mut VectorcraftApp, path: EditPath, events: &[EditEvent<f64>]) {
+    fn feed(app: &mut VectorwaraqApp, path: EditPath, events: &[EditEvent<f64>]) {
         for event in events {
             apply_event(app, event, &path, &mut |app, v, phase| {
                 if path == EditPath::Scope {
@@ -326,7 +326,7 @@ mod tests {
         assert_eq!(steps(&a), base + 1, "a cancelled preview leaves no step");
 
         // No document: a value on the preview path still runs once, at release.
-        let mut none = VectorcraftApp::new(Session::new(), Services::default());
+        let mut none = VectorwaraqApp::new(Session::new(), Services::default());
         let phases = Cell::new(Vec::new());
         let set = EditEvent::set(Mixed::Same(0.0), 1.0, Arc::from("Test"), None);
         apply_event(&mut none, &set, &EditPath::Preview, &mut |_, _, phase| {
@@ -337,16 +337,16 @@ mod tests {
         assert_eq!(phases.take(), [Live::Released]);
     }
 
-    /// Object `id`'s stroke and fill, in the document with [`vectorcraft_engine::DocState::uid`] `uid`.
-    fn stroke_and_fill(app: &VectorcraftApp, uid: u64, id: u64) -> (String, String) {
+    /// Object `id`'s stroke and fill, in the document with [`vectorwaraq_engine::DocState::uid`] `uid`.
+    fn stroke_and_fill(app: &VectorwaraqApp, uid: u64, id: u64) -> (String, String) {
         let st = app.session.documents().iter().find(|st| st.uid == uid).unwrap();
-        let n = st.doc.node(vectorcraft_doc::NodeId(id)).unwrap();
+        let n = st.doc.node(vectorwaraq_doc::NodeId(id)).unwrap();
         (format!("{:?}", n.appearance.stroke()), format!("{:?}", n.appearance.fill()))
     }
 
     /// Feeds `events` of a stroke gesture on the Scope path. Each value sets the weight and a dash
     /// of that length, in two commands.
-    fn feed_stroke(app: &mut VectorcraftApp, events: &[EditEvent<f64>]) {
+    fn feed_stroke(app: &mut VectorwaraqApp, events: &[EditEvent<f64>]) {
         for event in events {
             apply_event(app, event, &EditPath::Scope, &mut |app, v, _| {
                 app.run("stroke.set", json!({"weight": v})).unwrap();
@@ -356,7 +356,7 @@ mod tests {
     }
 
     /// A rectangle's app, its document and the rectangle.
-    fn rectangle_app() -> (VectorcraftApp, u64, u64) {
+    fn rectangle_app() -> (VectorwaraqApp, u64, u64) {
         let mut a = app();
         let id = a.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap()["id"].as_u64().unwrap();
         let uid = a.session.active().unwrap().uid;
@@ -390,7 +390,7 @@ mod tests {
         // A swap changes both the object's paints and the defaults, each once.
         let (mut a, uid, id) = rectangle_app();
         assert!(a.session.prefs.new_art_basic);
-        let n = a.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap();
+        let n = a.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap();
         let swapped = (n.appearance.fill_paint(), n.appearance.stroke_paint());
         let base = steps(&a);
         feed_stroke(&mut a, &[begin(1), update(1, 4.0)]);
@@ -401,7 +401,7 @@ mod tests {
         assert_eq!(swapped_defaults.stroke, defaults.fill);
         feed_stroke(&mut a, &[escape()]);
         assert_eq!(a.session.paint, swapped_defaults, "the defaults keep the other caller's swap");
-        let n = a.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap();
+        let n = a.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap();
         assert_eq!((n.appearance.stroke_paint(), n.appearance.fill_paint()), swapped, "the object's paints are swapped once");
         assert_eq!(steps(&a), base + 1, "the swap is one step");
         a.run("edit.undo", json!({})).unwrap();
@@ -435,7 +435,7 @@ mod tests {
         a.run("edit.cut", json!({})).unwrap();
         let copied = format!("{:?}", a.session.clipboard.nodes);
         feed_stroke(&mut a, &[escape()]);
-        assert!(a.session.documents().iter().find(|st| st.uid == uid).unwrap().doc.node(vectorcraft_doc::NodeId(id)).is_none());
+        assert!(a.session.documents().iter().find(|st| st.uid == uid).unwrap().doc.node(vectorwaraq_doc::NodeId(id)).is_none());
         assert_eq!(format!("{:?}", a.session.clipboard.nodes), copied, "Cut keeps the clipboard it left");
         assert_eq!(steps(&a), base + 1, "Cut keeps the scope's step");
 
@@ -535,7 +535,7 @@ mod tests {
         a.run("file.new", json!({"width": 50, "height": 50})).unwrap();
         let other = a.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 5, "height": 5})).unwrap()["id"].as_u64().unwrap();
         let position =
-            |a: &VectorcraftApp| a.session.documents()[1].doc.node(vectorcraft_doc::NodeId(other)).unwrap().geometric_bounds().unwrap().center();
+            |a: &VectorwaraqApp| a.session.documents()[1].doc.node(vectorwaraq_doc::NodeId(other)).unwrap().geometric_bounds().unwrap().center();
         let before = position(&a);
         assert!(a.session.set_active(0));
         let base = steps(&a);

@@ -1,9 +1,9 @@
 //! Strokes on type keep every stroke option in PDF: the characters' cap, join, miter limit and
 //! dash array, and the alignment of the object's own strokes.
 
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{AppearanceItem, CharStyle, Dash, Document, LineCap, LineJoin, Node, NodeKind, StrokeAlign, StrokeLayer, TextObject};
-use vectorcraft_geom::Point;
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{AppearanceItem, CharStyle, Dash, Document, LineCap, LineJoin, Node, NodeKind, StrokeAlign, StrokeLayer, TextObject};
+use vectorwaraq_geom::Point;
 
 use crate::*;
 
@@ -61,7 +61,7 @@ fn an_aligned_character_stroke_is_clipped_to_its_side_of_the_glyphs() {
 /// (`ActualText`) too: not butt caps and miter joins (#7741).
 #[test]
 fn imported_stroked_type_keeps_the_files_cap_join_and_miter_limit() {
-    use vectorcraft_testkit::pdf::{PdfPage, pdf};
+    use vectorwaraq_testkit::pdf::{PdfPage, pdf};
     let page = |content: &str| {
         let resources = "/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >>";
         pdf(&[PdfPage { resources: resources.into(), ..PdfPage::new(300.0, 200.0, content) }], None)
@@ -130,7 +130,7 @@ fn imported_stroked_type_keeps_the_files_cap_join_and_miter_limit() {
 /// every one of those modes, once (#8015).
 #[test]
 fn a_word_filled_then_stroked_imports_as_one_filled_and_stroked_type() {
-    use vectorcraft_testkit::pdf::{PdfPage, first_extra, pdf_with};
+    use vectorwaraq_testkit::pdf::{PdfPage, first_extra, pdf_with};
     // `/T3`: a Type 3 font whose glyphs take the text's paint (`d1`), `W A V E` mapped by ToUnicode.
     let t3 = first_extra(1);
     let glyph = crate::tests_import_fidelity::stream("", "600 0 0 0 600 700 d1 0 0 m 600 0 l 300 700 l h f");
@@ -208,7 +208,7 @@ fn a_word_filled_then_stroked_imports_as_one_filled_and_stroked_type() {
 /// Helvetica PDF page drawing `content`, imported: each run of type as its text, size, and
 /// whether it is filled and stroked, in text order.
 fn word_runs(content: &str) -> Vec<(String, f64, bool, bool)> {
-    use vectorcraft_testkit::pdf::{PdfPage, pdf};
+    use vectorwaraq_testkit::pdf::{PdfPage, pdf};
     let resources = "/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >>";
     let bytes = pdf(&[PdfPage { resources: resources.into(), ..PdfPage::new(300.0, 200.0, content) }], None);
     let d = import(&bytes).unwrap();
@@ -301,7 +301,7 @@ fn a_stroke_of_another_glyph_where_one_was_filled_stays_its_own_type() {
 /// Helvetica PDF page drawing `content` (fill cream, stroke black, 3 points wide), imported: each
 /// type object's runs in drawing order, as their text and whether they are filled and stroked.
 fn type_runs(content: &str) -> Vec<Vec<(String, bool, bool)>> {
-    use vectorcraft_testkit::pdf::{PdfPage, pdf};
+    use vectorwaraq_testkit::pdf::{PdfPage, pdf};
     let resources = "/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >>";
     let content = format!("0 0 0 RG 1 1 0.8 rg 3 w {content}");
     let bytes = pdf(&[PdfPage { resources: resources.into(), ..PdfPage::new(300.0, 200.0, &content) }], None);
@@ -395,7 +395,7 @@ fn a_stroked_tj_whose_kerning_starts_a_new_line_stays_stroke_only() {
 /// object and a stroked one for each part, in the order the file draws them (#8015, #8543).
 #[test]
 fn a_translucent_tj_whose_kerning_starts_a_new_line_stays_fill_and_stroke_apart() {
-    use vectorcraft_testkit::pdf::{PdfPage, pdf};
+    use vectorwaraq_testkit::pdf::{PdfPage, pdf};
     let resources = "/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> /ExtGState << /G << /ca 0.5 /CA 0.5 >> >>";
     let content = "/G gs 0 0 0 RG 1 1 0.8 rg 3 w BT 2 Tr /F1 48 Tf 20 80 Td [(AB) -3500 (CD)] TJ 0 Tr ET";
     let bytes = pdf(&[PdfPage { resources: resources.into(), ..PdfPage::new(300.0, 200.0, content) }], None);
@@ -560,7 +560,7 @@ fn a_glyph_stroked_again_where_it_was_drawn_stays_one_type_object() {
 /// into its own run with that stroke; the glyphs before it keep theirs.
 #[test]
 fn the_last_glyph_stroked_again_in_another_color_splits_off_with_that_stroke() {
-    use vectorcraft_testkit::pdf::{PdfPage, pdf};
+    use vectorwaraq_testkit::pdf::{PdfPage, pdf};
     // Helvetica's A is 667 units wide, so in 48-point type B stands at 20 + 32.016.
     let content = "0 0 0 RG 1 1 0.8 rg 3 w BT /F1 48 Tf 1 0 0 1 20 80 Tm 2 Tr (AB) Tj 1 0 0 RG 1 Tr 1 0 0 1 52.016 80 Tm (B) Tj 0 Tr ET";
     let resources = "/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >>";

@@ -11,8 +11,8 @@ use std::path::Path;
 
 use common::TempFolder;
 use serde_json::{Value, json};
-use vectorcraft_engine::file_access::AutomationRoots;
-use vectorcraft_mcp::{Headless, Server};
+use vectorwaraq_engine::file_access::AutomationRoots;
+use vectorwaraq_mcp::{Headless, Server};
 
 const SVG: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="40" height="30"><rect width="20" height="10" fill="red"/></svg>"#;
 
@@ -71,7 +71,7 @@ fn temp_folders_are_removed_when_dropped() {
     assert!(!path.exists(), "{} is removed", path.display());
 
     let mut held = None;
-    let panicked = vectorcraft_testkit::catch_quiet(|| {
+    let panicked = vectorwaraq_testkit::catch_quiet(|| {
         let dir = TempFolder::new("roots-panic-check");
         std::fs::write(dir.join("a.svg"), SVG).unwrap();
         held = Some(dir.to_path_buf());
@@ -113,14 +113,14 @@ fn saves_exports_and_captures_go_only_into_the_write_root() {
     ok(&mut server, "export", json!({"path": s(&base.join("out/art.png"))}));
     assert!(base.join("out/art.png").is_file());
     ok(&mut server, "export", json!({"path": s(&base.join("out/art.svg"))}));
-    ok(&mut server, "save_file", json!({"path": s(&base.join("out/doc.vectorcraft"))}));
+    ok(&mut server, "save_file", json!({"path": s(&base.join("out/doc.vectorwaraq"))}));
     ok(&mut server, "screenshot", json!({"path": s(&base.join("out/shot.png"))}));
     assert!(base.join("out/shot.png").is_file(), "the backend wrote the capture");
 
     refused(&mut server, "export", json!({"path": s(&base.join("in/art.png"))}), "outside the write root");
     refused(&mut server, "export", json!({"path": s(&base.join("outside/art.svg"))}), "outside the write root");
     refused(&mut server, "export", json!({"path": format!("{}{sep}..{sep}outside{sep}up.png", s(&base.join("out")))}), "outside the write root");
-    refused(&mut server, "save_file", json!({"path": s(&base.join("outside/doc.vectorcraft"))}), "outside the write root");
+    refused(&mut server, "save_file", json!({"path": s(&base.join("outside/doc.vectorwaraq"))}), "outside the write root");
     refused(&mut server, "screenshot", json!({"path": s(&base.join("outside/shot.png"))}), "outside the write root");
     refused(
         &mut server,

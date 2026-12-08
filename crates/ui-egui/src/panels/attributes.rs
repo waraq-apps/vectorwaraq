@@ -2,30 +2,30 @@
 //! Direction Off / On, the fill rule (non-zero winding or even-odd), Image Map, URL (with the
 //! recent URLs and a Browser button) and the note. The menu hides the options and shows the note,
 //! and its Panel Options… sets how many recent URLs the URL menu lists ([`PanelOptions`]).
-//! Everything reads `attributes.info` ([`vectorcraft_engine::Session::attributes_info`]) and acts
+//! Everything reads `attributes.info` ([`vectorwaraq_engine::Session::attributes_info`]) and acts
 //! through `attributes.set`, `path.reverse` and `path.setFillRule`.
 
-use craft::behavior::{IconId, Mixed, Value as Valued};
-use craft::keymap::CommandRef;
-use craft::ui::buttons::Button;
-use craft::ui::choice::{Checkbox, Segmented};
-use craft::ui::contract::{Bind, Entry, FieldLayout, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::{Divider, Shade, Text};
-use craft::ui::form::Field;
-use craft::ui::layout_components::Row;
-use craft::ui::menu::PanelRow;
-use craft::ui::pickers::{ComboBox, Select};
-use craft::ui::runtime::commands::{CommandState, CommandStates};
-use craft::ui::text::TextField;
+use waraq::behavior::{IconId, Mixed, Value as Valued};
+use waraq::keymap::CommandRef;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::{Checkbox, Segmented};
+use waraq::ui::contract::{Bind, Entry, FieldLayout, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::{Divider, Shade, Text};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::Row;
+use waraq::ui::menu::PanelRow;
+use waraq::ui::pickers::{ComboBox, Select};
+use waraq::ui::runtime::commands::{CommandState, CommandStates};
+use waraq::ui::text::TextField;
 use egui::Ui;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Value, json};
-use vectorcraft_doc::{ImageMap, NodeId, NodeKind};
-use vectorcraft_engine::cmd::{AttributesInfo, RECENT_URLS};
-use vectorcraft_geom::FillRule;
+use vectorwaraq_doc::{ImageMap, NodeId, NodeKind};
+use vectorwaraq_engine::cmd::{AttributesInfo, RECENT_URLS};
+use vectorwaraq_geom::FillRule;
 
 use super::{part_hidden, selection_len, selection_target, set_part_hidden};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The part store's key for the options (centre, direction, fill rule, image map, URL).
 const OPTIONS_KEY: &str = "attr-hide-options";
@@ -34,7 +34,7 @@ const NOTE_KEY: &str = "attr-hide-note";
 /// The UI command that opens Panel Options.
 const PANEL_OPTIONS: &str = "ui.attributesPanelOptions";
 
-/// How many recent URLs the URL menu lists by default (VectorCraft's own value).
+/// How many recent URLs the URL menu lists by default (VectorWaraq's own value).
 pub const DEFAULT_RECENT_URLS: u8 = 10;
 
 /// Attributes panel options (≡ › Panel Options…), kept with the UI state.
@@ -76,7 +76,7 @@ fn count(v: &Value) -> Option<u8> {
 /// `ui.attributesPanelOptions {count?}`: without `count`, open Panel Options on the panel's
 /// options; otherwise set how many recent URLs the URL menu lists and answer the options. A count
 /// that is not a whole number from 1 to 30 is an error, and nothing changes.
-pub fn set_options(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn set_options(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let Some(c) = p.get("count") else {
         return crate::dialogs::attributes_panel_options::open(app);
     };
@@ -86,7 +86,7 @@ pub fn set_options(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String>
 }
 
 /// The recent URLs the URL menu lists, newest first: as many as Panel Options sets.
-fn menu_urls(app: &VectorcraftApp) -> &[String] {
+fn menu_urls(app: &VectorwaraqApp) -> &[String] {
     let urls = &app.session.recent_urls;
     &urls[..urls.len().min(app.ui.attributes_panel.shown())]
 }
@@ -97,7 +97,7 @@ pub(crate) type AttrKey = (u64, u64, usize, Option<NodeId>, Option<NodeId>);
 
 /// The panel's values and whether the targets hold paths (direction and fill rule apply),
 /// recomputed only when the document or the selection changes.
-fn info(app: &mut VectorcraftApp) -> (AttributesInfo, bool) {
+fn info(app: &mut VectorwaraqApp) -> (AttributesInfo, bool) {
     let Some(st) = app.session.active() else { return Default::default() };
     let sel = &st.selection.objects;
     let key: AttrKey = (st.uid, st.revision, sel.len(), sel.first().copied(), sel.last().copied());
@@ -136,7 +136,7 @@ fn pair<T: Valued>(ui: &mut Ui, name: &'static str, enabled: bool, current: Opti
 }
 
 /// The panel: the rows only read; their edits are collected and run once the rows are drawn.
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let (info, paths) = info(app);
     let has = !info.ids.is_empty();
     // The URL and Note fields drop an unfinished value when the selection target changes.
@@ -214,12 +214,12 @@ fn parts() -> [(&'static str, &'static str, &'static str, &'static str); 2] {
 }
 
 /// The panel menu's rows: hide or show the options and the note, then Panel Options….
-pub(crate) fn menu_rows(_app: &VectorcraftApp) -> Vec<PanelRow> {
+pub(crate) fn menu_rows(_app: &VectorwaraqApp) -> Vec<PanelRow> {
     parts().into_iter().map(|p| p.0).chain([PANEL_OPTIONS]).map(|id| PanelRow::Command(CommandRef::new(id))).collect()
 }
 
 /// The titles of the rows of [`menu_rows`]: Hide or Show by whether the part is hidden.
-pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
+pub(crate) fn menu_states(app: &VectorwaraqApp, states: &mut CommandStates) {
     for (id, key, hide, show) in parts() {
         states.set(CommandRef::new(id), CommandState::new().title(if part_hidden(app, key) { show } else { hide }));
     }
@@ -227,7 +227,7 @@ pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
 }
 
 /// Runs the panel's own UI commands: flips the options or the note; `None` for any other id.
-pub(crate) fn run(app: &mut VectorcraftApp, id: &str, _params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn run(app: &mut VectorwaraqApp, id: &str, _params: &Value) -> Option<Result<Value, String>> {
     let (_, key, ..) = parts().into_iter().find(|p| p.0 == id)?;
     let hidden = !part_hidden(app, key);
     set_part_hidden(app, key, hidden);
@@ -235,7 +235,7 @@ pub(crate) fn run(app: &mut VectorcraftApp, id: &str, _params: &Value) -> Option
 }
 
 /// `attributes.openUrl {url?}`: open `url`, else the selection's URL, in the web browser.
-pub(crate) fn open_url(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn open_url(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     app.refuse_automation("attributes.openUrl")?;
     let url = match p.get("url").and_then(Value::as_str) {
         Some(u) => u.to_string(),
@@ -249,14 +249,14 @@ pub(crate) fn open_url(app: &mut VectorcraftApp, p: &Value) -> Result<Value, Str
 mod tests {
     use super::*;
     use crate::tests::panel_harness::Panel;
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
-    fn run(app: &mut VectorcraftApp, id: &str, p: Value) -> Value {
+    fn run(app: &mut VectorwaraqApp, id: &str, p: Value) -> Value {
         app.session.execute(id, &p).unwrap()
     }
 
     /// The URLs the app asked egui to open in one frame.
-    fn opened(app: &mut VectorcraftApp) -> Vec<String> {
+    fn opened(app: &mut VectorwaraqApp) -> Vec<String> {
         let mut out = crate::testing::ui_context().run_ui(egui::RawInput::default(), |ui| app.tick(ui.ctx()));
         out.textures_delta.clear();
         out.platform_output
@@ -271,7 +271,7 @@ mod tests {
 
     #[test]
     fn panel_shows_the_selections_attributes() {
-        let mut panel = Panel::new(VectorcraftApp::new(Session::new(), Default::default()), show);
+        let mut panel = Panel::new(VectorwaraqApp::new(Session::new(), Default::default()), show);
         run(&mut panel.app(), "file.new", json!({"width": 100, "height": 100}));
         panel.frame();
         assert!(panel.shows("No Selection") && panel.shows("Overprint Fill"));
@@ -305,8 +305,8 @@ mod tests {
     }
 
     /// Two rectangles with the same URL and note, the first selected: the app and both ids.
-    fn twins() -> (VectorcraftApp, u64, u64) {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    fn twins() -> (VectorwaraqApp, u64, u64) {
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         run(&mut app, "file.new", json!({"width": 100, "height": 100}));
         let a = run(&mut app, "shape.rectangle", json!({"x": 0, "y": 0, "width": 30, "height": 30}))["id"].as_u64().unwrap();
         let b = run(&mut app, "shape.rectangle", json!({"x": 50, "y": 0, "width": 30, "height": 30}))["id"].as_u64().unwrap();
@@ -393,10 +393,10 @@ mod tests {
     #[test]
     fn file_revert_drops_an_unfinished_note() {
         let (mut app, a, _) = twins();
-        let dir = vectorcraft_testkit::TempDir::new("attributes-revert");
+        let dir = vectorwaraq_testkit::TempDir::new("attributes-revert");
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
         run(&mut app, "shape.ellipse", json!({"x": 0, "y": 50, "width": 30, "height": 30}));
         run(&mut app, "select.set", json!({"ids": [a]}));
         let mut panel = Panel::new(app, show);
@@ -416,7 +416,7 @@ mod tests {
     /// the same id and no URL: Enter leaves the new object without one.
     #[test]
     fn undo_drops_an_unfinished_url() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         run(&mut app, "file.new", json!({"width": 100, "height": 100}));
         let a = run(&mut app, "shape.rectangle", json!({"x": 0, "y": 0, "width": 30, "height": 30}))["id"].as_u64().unwrap();
         run(&mut app, "select.set", json!({"ids": [a]}));
@@ -481,7 +481,7 @@ mod tests {
     /// instance again and clicking elsewhere leaves the instance's note.
     #[test]
     fn selecting_a_part_of_the_instance_drops_an_unfinished_note() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         run(&mut app, "file.new", json!({"width": 100, "height": 100}));
         let left = run(&mut app, "shape.rectangle", json!({"x": 0, "y": 0, "width": 30, "height": 30}))["id"].clone();
         let right = run(&mut app, "shape.rectangle", json!({"x": 50, "y": 0, "width": 30, "height": 30}))["id"].clone();
@@ -521,7 +521,7 @@ mod tests {
         ] {
             assert!(crate::browsable_url(refused).is_err(), "{refused}");
         }
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         run(&mut app, "file.new", json!({"width": 100, "height": 100}));
         run(&mut app, "shape.rectangle", json!({"x": 0, "y": 0, "width": 50, "height": 50}));
         run(&mut app, "attributes.set", json!({"url": "file:///tmp/run.desktop"}));
@@ -538,7 +538,7 @@ mod tests {
     /// error that changes nothing.
     #[test]
     fn panel_options_set_how_many_recent_urls_the_menu_lists() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         run(&mut app, "file.new", json!({"width": 100, "height": 100}));
         run(&mut app, "shape.rectangle", json!({"x": 0, "y": 0, "width": 50, "height": 50}));
         for i in 0..32 {

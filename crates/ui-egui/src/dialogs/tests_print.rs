@@ -4,13 +4,13 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use craft::print::ui::Printer;
+use waraq::print::ui::Printer;
 use egui::accesskit::Role;
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use crate::print::{Papers, PrintJob, PrintService};
-use crate::{Services, VectorcraftApp};
+use crate::{Services, VectorwaraqApp};
 
 /// What the mock service was sent: (printer, title, PDF).
 type Jobs = Rc<RefCell<Vec<(Option<String>, String, Vec<u8>)>>>;
@@ -32,55 +32,55 @@ impl PrintService for MockPrint {
 }
 
 /// An app with three 120 × 90 artboards and a rectangle, printing through the mock.
-fn app() -> (VectorcraftApp, Jobs) {
+fn app() -> (VectorwaraqApp, Jobs) {
     let jobs = Jobs::default();
     let services = Services { print: Some(Box::new(MockPrint(jobs.clone()))), ..Default::default() };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     app.run("file.new", json!({"width": 120, "height": 90, "artboards": 3})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 40})).unwrap();
     (app, jobs)
 }
 
 /// The app's egui context, over which its window's dialogs run.
-fn ctx(app: &VectorcraftApp) -> egui::Context {
+fn ctx(app: &VectorwaraqApp) -> egui::Context {
     app.ui_ctx.clone().expect("the test app has a context")
 }
 
 /// The topmost open dialog: its id and its json fields.
-fn top(app: &VectorcraftApp) -> Option<(egui::Id, Value)> {
+fn top(app: &VectorwaraqApp) -> Option<(egui::Id, Value)> {
     app.dialogs()?.with(|host| host.open_dialogs().pop()).map(|d| (d.id, d.fields.unwrap_or_default()))
 }
 
 /// Whether a dialog is open.
-pub(super) fn is_open(app: &VectorcraftApp) -> bool {
+pub(super) fn is_open(app: &VectorwaraqApp) -> bool {
     top(app).is_some()
 }
 
 /// The json fields of the topmost open dialog.
-pub(super) fn fields(app: &VectorcraftApp) -> Value {
+pub(super) fn fields(app: &VectorwaraqApp) -> Value {
     top(app).expect("a dialog is open").1
 }
 
 /// Sets a field of the topmost open dialog as the user editing it would; the dialog's refusal is the error.
-pub(super) fn try_set(app: &mut VectorcraftApp, name: &str, value: Value) -> Result<(), String> {
+pub(super) fn try_set(app: &mut VectorwaraqApp, name: &str, value: Value) -> Result<(), String> {
     let ctx = ctx(app);
     let (id, _) = top(app).expect("a dialog is open");
     app.dialogs().expect("a window host").with(|host| host.set_json_field(&ctx, id, name, value))
 }
 
 /// Sets a field that the dialog accepts.
-pub(super) fn set(app: &mut VectorcraftApp, name: &str, value: Value) {
+pub(super) fn set(app: &mut VectorwaraqApp, name: &str, value: Value) {
     try_set(app, name, value).unwrap();
 }
 
 /// One frame of the window: the host shows the dialogs, and the frame's dialog work brings their answers to the app.
-pub(super) fn pump(app: &mut VectorcraftApp) {
+pub(super) fn pump(app: &mut VectorwaraqApp) {
     let ctx = ctx(app);
     crate::testing::app_frame(app, &ctx, Default::default());
 }
 
 /// Presses the topmost dialog's default button (Print, or Done when `choice` says so), then runs its answer.
-pub(super) fn confirm(app: &mut VectorcraftApp) {
+pub(super) fn confirm(app: &mut VectorwaraqApp) {
     let ctx = ctx(app);
     let (id, _) = top(app).expect("a dialog is open");
     // A refused answer is read from the dialog staying open.
@@ -93,18 +93,18 @@ pub(super) fn confirm(app: &mut VectorcraftApp) {
 /// One control request, answered as the control channel answers it: at once, or, for synthetic input (`ui.text`,
 /// `ui.key`), once the frames after it have processed the input, or, for a confirm of Print's held OK, once the app
 /// answered it.
-pub(super) fn call_raw(app: &mut VectorcraftApp, method: &str, params: Value) -> Value {
+pub(super) fn call_raw(app: &mut VectorwaraqApp, method: &str, params: Value) -> Value {
     let ctx = ctx(app);
-    let (req, answer) = craft::automation::ControlRequest::new(method, params);
+    let (req, answer) = waraq::automation::ControlRequest::new(method, params);
     let reply = match crate::control::handle(app, &ctx, &req) {
-        craft::automation::Reply::Done(reply) => reply,
-        craft::automation::Reply::AfterInput => {
+        waraq::automation::Reply::Done(reply) => reply,
+        waraq::automation::Reply::AfterInput => {
             for _ in 0..2 {
                 crate::testing::app_frame(app, &ctx, Default::default());
             }
             json!({"ok": true, "result": null})
         }
-        held @ craft::automation::Reply::AfterHeldOk { .. } => crate::testing::settled_reply(app, &ctx, req, &answer, held),
+        held @ waraq::automation::Reply::AfterHeldOk { .. } => crate::testing::settled_reply(app, &ctx, req, &answer, held),
         _ => panic!("{method} is answered at once, after its input or after the app's answer"),
     };
     pump(app);
@@ -112,7 +112,7 @@ pub(super) fn call_raw(app: &mut VectorcraftApp, method: &str, params: Value) ->
 }
 
 /// A control request that must succeed; its result.
-pub(super) fn call(app: &mut VectorcraftApp, method: &str, params: Value) -> Value {
+pub(super) fn call(app: &mut VectorwaraqApp, method: &str, params: Value) -> Value {
     let r = call_raw(app, method, params);
     assert_eq!(r["ok"], true, "{method}: {r}");
     r["result"].clone()
@@ -120,18 +120,18 @@ pub(super) fn call(app: &mut VectorcraftApp, method: &str, params: Value) -> Val
 
 /// Presses the control named `name` in a frame drawn first, as a user presses what the window shows, then runs the
 /// frame's dialog work.
-pub(super) fn press(app: &mut VectorcraftApp, name: &str) {
+pub(super) fn press(app: &mut VectorwaraqApp, name: &str) {
     press_control(app, json!({ "name": name }));
 }
 
 /// [`press`] of the control `control` names (`{name, role?, within?, index?}`, as `ui.click` takes it).
-pub(super) fn press_control(app: &mut VectorcraftApp, control: Value) {
+pub(super) fn press_control(app: &mut VectorwaraqApp, control: Value) {
     let ctx = ctx(app);
     crate::testing::app_frame(app, &ctx, Default::default());
     let name = control["name"].clone();
-    let (click, _reply) = craft::automation::ControlRequest::new("ui.click", json!({ "control": control }));
+    let (click, _reply) = waraq::automation::ControlRequest::new("ui.click", json!({ "control": control }));
     match crate::control::handle(app, &ctx, &click) {
-        craft::automation::Reply::Done(r) => assert_eq!(r["ok"], true, "ui.click {name}: {r}"),
+        waraq::automation::Reply::Done(r) => assert_eq!(r["ok"], true, "ui.click {name}: {r}"),
         // The click is queued as input: the frames after it press the control.
         _ => {
             for _ in 0..2 {
@@ -143,12 +143,12 @@ pub(super) fn press_control(app: &mut VectorcraftApp, control: Value) {
 }
 
 fn pages(pdf: &[u8]) -> usize {
-    vectorcraft_pdf::info(pdf, None).unwrap().pages.len()
+    vectorwaraq_pdf::info(pdf, None).unwrap().pages.len()
 }
 
 /// The texts the whole window paints, with where each is drawn, once the open dialog has faded in (each frame is a
 /// quarter second on).
-fn window_texts(app: &mut VectorcraftApp) -> Vec<(String, egui::Rect)> {
+fn window_texts(app: &mut VectorwaraqApp) -> Vec<(String, egui::Rect)> {
     let ctx = ctx(app);
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 1000.0));
     let mut texts = vec![];
@@ -177,7 +177,7 @@ fn the_print_dialog_is_titled_print_and_the_preset_editor_keeps_its_title() {
 
     // The preset editor keeps the framework's title.
     let (mut editing, _) = app();
-    editing.run("ui.printPresetDialog", json!({"preset": vectorcraft_engine::cmd::printpresets::DEFAULT_PRESET})).unwrap();
+    editing.run("ui.printPresetDialog", json!({"preset": vectorwaraq_engine::cmd::printpresets::DEFAULT_PRESET})).unwrap();
     let texts = window_texts(&mut editing);
     assert!(!painted(&texts, "Print Settings").is_empty(), "the preset editor is titled Print Settings: {texts:?}");
 }
@@ -250,7 +250,7 @@ fn print_does_not_send_or_update_the_other_drawing() {
     let (mut app, jobs) = app();
     app.run("file.new", json!({"width": 180, "height": 100, "name": "Other drawing"})).unwrap();
     app.run("shape.rectangle", json!({"x": 20, "y": 20, "width": 50, "height": 30})).unwrap();
-    let activate = |app: &mut VectorcraftApp, index| app.run("document.activate", json!({"index": index})).unwrap();
+    let activate = |app: &mut VectorwaraqApp, index| app.run("document.activate", json!({"index": index})).unwrap();
     let undo = app.session.active().unwrap().history.undo.len();
 
     activate(&mut app, 0);
@@ -340,7 +340,7 @@ impl PrintService for SlowPaperPrint {
 fn choosing_a_printer_again_starts_a_new_paper_lookup() {
     let lookups = Lookups::default();
     let services = Services { print: Some(Box::new(SlowPaperPrint(Jobs::default(), lookups.clone()))), ..Default::default() };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     app.run("file.new", json!({"width": 120, "height": 90})).unwrap();
     app.run("file.print", json!({})).unwrap();
     pump(&mut app);
@@ -360,7 +360,7 @@ fn preset_editor_keeps_its_own_sizes_without_asking_the_default_printer() {
     let asked = Asked::default();
     let service = PendingPaperPrint(PaperPrint(Jobs::default(), asked.clone()), Rc::new(Cell::new(2)));
     let services = Services { print: Some(Box::new(service)), ..Default::default() };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     app.run("ui.printPresetDialog", json!({})).unwrap();
     assert!(asked.borrow().is_empty());
     set(&mut app, "media", json!("a3"));
@@ -377,7 +377,7 @@ fn pending_paper_sizes_arrive_on_a_later_frame() {
     let frame = Rc::new(Cell::new(0));
     let service = PendingPaperPrint(PaperPrint(Jobs::default(), asked.clone()), frame.clone());
     let services = Services { print: Some(Box::new(service)), ..Default::default() };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     app.run("file.new", json!({"width": 120, "height": 90})).unwrap();
     app.run("file.print", json!({})).unwrap();
     assert!(try_set(&mut app, "media", json!("printer:CR80")).is_err());
@@ -398,7 +398,7 @@ fn pending_paper_sizes_arrive_on_a_later_frame() {
 fn the_media_sizes_follow_the_printer_chosen() {
     let (jobs, asked) = (Jobs::default(), Asked::default());
     let services = Services { print: Some(Box::new(PaperPrint(jobs.clone(), asked.clone()))), ..Default::default() };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     app.run("file.new", json!({"width": 120, "height": 90})).unwrap();
     app.run("file.print", json!({})).unwrap();
     pump(&mut app);
@@ -414,7 +414,7 @@ fn the_media_sizes_follow_the_printer_chosen() {
     confirm(&mut app);
     assert!(!is_open(&app));
     let job = jobs.borrow();
-    let page = &vectorcraft_pdf::info(&job[0].2, None).unwrap().pages[0];
+    let page = &vectorwaraq_pdf::info(&job[0].2, None).unwrap().pages[0];
     let (short, long) = (page.width.min(page.height), page.width.max(page.height));
     assert!((short - 153.0).abs() < 0.5 && (long - 243.0).abs() < 0.5, "printed on the card: {} × {}", page.width, page.height);
     let saved = app.session.active().unwrap().doc.print_setup.clone().unwrap();
@@ -426,7 +426,7 @@ fn the_media_sizes_follow_the_printer_chosen() {
 #[test]
 fn switching_printers_keeps_an_unlisted_paper_as_a_custom_size() {
     let services = Services { print: Some(Box::new(PaperPrint(Jobs::default(), Asked::default()))), ..Default::default() };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     app.run("file.new", json!({"width": 120, "height": 90})).unwrap();
     app.run("file.print", json!({})).unwrap();
     pump(&mut app);
@@ -463,7 +463,7 @@ impl PrintService for CardPrinters {
 #[test]
 fn a_paper_keyword_another_printer_lists_at_another_size_becomes_a_custom_size() {
     let services = Services { print: Some(Box::new(CardPrinters)), ..Default::default() };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     app.run("file.new", json!({"width": 120, "height": 90})).unwrap();
     app.run("file.print", json!({})).unwrap();
     pump(&mut app);
@@ -504,7 +504,7 @@ impl PrintService for NearLetter {
 #[test]
 fn a_kept_paper_the_new_printer_lists_at_a_built_in_size_becomes_that_size() {
     let services = Services { print: Some(Box::new(NearLetter)), ..Default::default() };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     app.run("file.new", json!({"width": 120, "height": 90})).unwrap();
     app.run("file.print", json!({})).unwrap();
     pump(&mut app);
@@ -540,7 +540,7 @@ impl PrintService for PendingTwin {
 fn a_paper_stays_chosen_while_the_new_printer_looks_up_its_sizes() {
     let ready = Rc::new(Cell::new(false));
     let services = Services { print: Some(Box::new(PendingTwin(ready.clone()))), ..Default::default() };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     app.run("file.new", json!({"width": 120, "height": 90})).unwrap();
     app.run("file.print", json!({})).unwrap();
     pump(&mut app);
@@ -564,7 +564,7 @@ fn a_paper_stays_chosen_while_the_new_printer_looks_up_its_sizes() {
 #[test]
 fn a_preset_saved_as_a_printer_paper_is_chosen_keeps_its_size() {
     let services = Services { print: Some(Box::new(PaperPrint(Jobs::default(), Asked::default()))), ..Default::default() };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     app.run("file.new", json!({"width": 120, "height": 90})).unwrap();
     app.run("file.print", json!({})).unwrap();
     pump(&mut app);
@@ -575,20 +575,20 @@ fn a_preset_saved_as_a_printer_paper_is_chosen_keeps_its_size() {
     call(&mut app, "ui.text", json!({"text": "Cards"}));
     // The card is chosen in the frame the name is confirmed, before Width and Height take its size.
     let ctx = ctx(&app);
-    let (enter, _reply) = craft::automation::ControlRequest::new("ui.key", json!({"key": "Enter"}));
+    let (enter, _reply) = waraq::automation::ControlRequest::new("ui.key", json!({"key": "Enter"}));
     let _ = crate::control::handle(&mut app, &ctx, &enter);
     set(&mut app, "media", json!("printer:CR80"));
     pump(&mut app);
     pump(&mut app);
     let saved = app.session.prefs.print_presets.iter().find(|p| p.name == "Cards").expect("the preset was saved").settings.clone();
-    assert_eq!((saved.media, saved.width, saved.height), (vectorcraft_pdf::Media::Custom, 153.0, 243.0));
+    assert_eq!((saved.media, saved.width, saved.height), (vectorwaraq_pdf::Media::Custom, 153.0, 243.0));
 }
 
 #[test]
 fn confirming_after_switching_printers_keeps_the_selected_paper_size() {
     let jobs = Jobs::default();
     let services = Services { print: Some(Box::new(PaperPrint(jobs.clone(), Asked::default()))), ..Default::default() };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     app.run("file.new", json!({"width": 120, "height": 90})).unwrap();
     app.run("file.print", json!({})).unwrap();
     pump(&mut app);
@@ -601,7 +601,7 @@ fn confirming_after_switching_printers_keeps_the_selected_paper_size() {
     let job = jobs.borrow();
     assert_eq!(job.len(), 1);
     assert_eq!(job[0].0.as_deref(), Some("Office"));
-    let page = &vectorcraft_pdf::info(&job[0].2, None).unwrap().pages[0];
+    let page = &vectorwaraq_pdf::info(&job[0].2, None).unwrap().pages[0];
     let (short, long) = (page.width.min(page.height), page.width.max(page.height));
     assert!((short - 153.0).abs() < 0.5 && (long - 243.0).abs() < 0.5, "printed on the card: {} × {}", page.width, page.height);
 }
@@ -610,7 +610,7 @@ fn confirming_after_switching_printers_keeps_the_selected_paper_size() {
 fn a_printer_paper_prints_at_its_size_and_a_preset_replaces_it() {
     let jobs = Jobs::default();
     let services = Services { print: Some(Box::new(PaperPrint(jobs.clone(), Asked::default()))), ..Default::default() };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     app.run("file.new", json!({"width": 120, "height": 90})).unwrap();
     app.run("print.presets.save", json!({"name": "Big", "settings": {"media": "custom", "width": 400, "height": 500}})).unwrap();
     app.run("file.print", json!({})).unwrap();
@@ -630,7 +630,7 @@ fn a_printer_paper_prints_at_its_size_and_a_preset_replaces_it() {
     confirm(&mut app);
     assert!(!is_open(&app));
     let job = jobs.borrow();
-    let page = &vectorcraft_pdf::info(&job[0].2, None).unwrap().pages[0];
+    let page = &vectorwaraq_pdf::info(&job[0].2, None).unwrap().pages[0];
     let (short, long) = (page.width.min(page.height), page.width.max(page.height));
     assert!((short - 153.0).abs() < 0.5 && (long - 243.0).abs() < 0.5, "printed on the card: {} × {}", page.width, page.height);
 }
@@ -638,7 +638,7 @@ fn a_printer_paper_prints_at_its_size_and_a_preset_replaces_it() {
 #[test]
 fn a_preset_size_the_printer_does_not_list_stays_a_choice() {
     let services = Services { print: Some(Box::new(PaperPrint(Jobs::default(), Asked::default()))), ..Default::default() };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     app.run("file.new", json!({"width": 120, "height": 90})).unwrap();
     app.run("print.presets.save", json!({"name": "Tall", "settings": {"media": "a3"}})).unwrap();
     app.run("file.print", json!({})).unwrap();
@@ -854,7 +854,7 @@ impl PrintService for WindowsForms {
 fn the_job_asks_the_queue_for_the_driver_paper_chosen() {
     let sent = SentPapers::default();
     let services = Services { print: Some(Box::new(KeywordPrint(sent.clone(), true))), ..Default::default() };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     app.run("file.new", json!({"width": 120, "height": 90})).unwrap();
     for (media, keyword) in [("printer:CR80", Some("CR80")), ("letter", Some("Letter")), ("custom", None)] {
         app.run("file.print", json!({})).unwrap();
@@ -890,7 +890,7 @@ fn the_job_asks_the_queue_for_the_driver_paper_chosen() {
 fn a_job_without_a_paper_keyword_prints_while_the_paper_lookup_is_pending() {
     let sent = SentPapers::default();
     let services = Services { print: Some(Box::new(KeywordPrint(sent.clone(), false))), ..Default::default() };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     app.run("file.new", json!({"width": 120, "height": 90})).unwrap();
     app.run("file.print", json!({})).unwrap();
     pump(&mut app);
@@ -929,7 +929,7 @@ fn distinct_windows_sizes_matching_one_built_in_size_are_selectable() {
     assert!(papers[0].width < papers[1].width);
     assert_eq!(papers[0].height, papers[1].height);
     let services = Services { print: Some(Box::new(WindowsForms(out))), ..Default::default() };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     app.run("file.new", json!({"width": 120, "height": 90})).unwrap();
     app.run("file.print", json!({})).unwrap();
     pump(&mut app);
@@ -948,7 +948,7 @@ fn a_held_print_keeps_the_paper_keyword_when_the_lookup_finishes() {
     let ready = Rc::new(Cell::new(false));
     let sent = SentPapers::default();
     let services = Services { print: Some(Box::new(PendingKeywordPrint(ready.clone(), sent.clone()))), ..Default::default() };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     app.run("file.new", json!({"width": 120, "height": 90})).unwrap();
     app.run("file.print", json!({})).unwrap();
     pump(&mut app);
@@ -988,7 +988,7 @@ fn windows_forms_stay_selected_when_queue_enumeration_order_changes() {
             assert_eq!(paper.key, other.key);
         }
         let services = Services { print: Some(Box::new(WindowsForms(out))), ..Default::default() };
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
         app.run("file.new", json!({"width": 120, "height": 90})).unwrap();
         app.run("file.print", json!({})).unwrap();
         pump(&mut app);
@@ -1035,7 +1035,7 @@ impl PrintService for SharedNameForms {
 #[test]
 fn a_windows_paper_stays_chosen_when_another_printer_lists_its_name_at_more_sizes() {
     let services = Services { print: Some(Box::new(SharedNameForms)), ..Default::default() };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     app.run("file.new", json!({"width": 120, "height": 90})).unwrap();
     app.run("file.print", json!({})).unwrap();
     pump(&mut app);
@@ -1136,7 +1136,7 @@ impl PrintService for SetupPrint {
 fn setup_opens_the_settings_of_the_printer_chosen() {
     let setups = Setups::default();
     let services = Services { print: Some(Box::new(SetupPrint(Jobs::default(), setups.clone()))), ..Default::default() };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     app.run("file.new", json!({"width": 120, "height": 90})).unwrap();
     app.run("file.print", json!({})).unwrap();
     pump(&mut app);
@@ -1162,12 +1162,12 @@ fn setup_opens_the_settings_of_the_printer_chosen() {
 
 #[test]
 fn a_landscape_job_goes_upright_to_a_queue_that_does_not_turn_it() {
-    let sizes = |pdf: &[u8]| vectorcraft_pdf::info(pdf, None).unwrap().pages.iter().map(|p| (p.width, p.height)).collect::<Vec<_>>();
+    let sizes = |pdf: &[u8]| vectorwaraq_pdf::info(pdf, None).unwrap().pages.iter().map(|p| (p.width, p.height)).collect::<Vec<_>>();
     let landscape = json!({"settings": {"autoRotate": false, "orientation": "landscape", "artboards": "range", "range": "1"}});
     // The desktop's queue: Letter upright, the art turned on it.
     let jobs = Jobs::default();
     let services = Services { print: Some(Box::new(UprightQueue(jobs.clone()))), ..Default::default() };
-    let mut desktop = VectorcraftApp::new(Session::new(), services);
+    let mut desktop = VectorwaraqApp::new(Session::new(), services);
     desktop.run("file.new", json!({"width": 120, "height": 90})).unwrap();
     desktop.run("file.print", landscape.clone()).unwrap();
     assert_eq!(sizes(&jobs.borrow()[0].2), [(612.0, 792.0)]);
@@ -1179,7 +1179,7 @@ fn a_landscape_job_goes_upright_to_a_queue_that_does_not_turn_it() {
 
 #[test]
 fn without_a_print_service_print_saves_a_pdf() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Services::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Services::default()));
     let picker = crate::tests_picks::scripted(&mut app);
     let written: Written = Rc::default();
     let w = written.clone();
@@ -1301,7 +1301,7 @@ fn the_summary_names_its_pages_options_and_warnings() {
 }
 
 /// Scale W and H of the open dialog, and its link.
-fn scale(app: &VectorcraftApp) -> (f64, f64, bool) {
+fn scale(app: &VectorwaraqApp) -> (f64, f64, bool) {
     let f = fields(app);
     let s = &f["scale"];
     (s["width"].as_f64().unwrap_or(f64::NAN), s["height"].as_f64().unwrap_or(f64::NAN), s["linked"] == true)
@@ -1424,7 +1424,7 @@ fn a_spot_inks_icon_converts_it_to_process_and_back() {
     set(&mut app, "section", json!("Output"));
     set(&mut app, "output.mode", json!("separations"));
     pump(&mut app);
-    let inks = |app: &VectorcraftApp| fields(app)["output"]["inks"].clone();
+    let inks = |app: &VectorwaraqApp| fields(app)["output"]["inks"].clone();
     // Only the spot ink has the icon.
     let r = call_raw(&mut app, "ui.click", json!({"control": {"name": "Convert Cyan to process"}}));
     assert_eq!(r["ok"], false, "{r}");
@@ -1443,7 +1443,7 @@ fn a_spot_inks_icon_converts_it_to_process_and_back() {
 /// What the Advanced section shows, read from the window's access tree after the pump has run: whether
 /// the Resolution field takes input (`None` without the field), and whether the note on the raster
 /// effects resolution shows.
-fn bitmap_rows(app: &mut VectorcraftApp) -> (Option<bool>, bool) {
+fn bitmap_rows(app: &mut VectorwaraqApp) -> (Option<bool>, bool) {
     let ctx = ctx(app);
     ctx.enable_accesskit();
     pump(app);
@@ -1478,10 +1478,10 @@ fn the_advanced_section_sets_the_print_as_bitmap_resolution() {
     assert_eq!(bitmap_rows(&mut app), (Some(true), false), "the note shows only at 0");
     confirm(&mut app);
     assert!(!is_open(&app), "Print closes the dialog");
-    let back = vectorcraft_pdf::import(&jobs.borrow()[0].2).unwrap();
+    let back = vectorwaraq_pdf::import(&jobs.borrow()[0].2).unwrap();
     let mut sizes = vec![];
     back.walk(|n| {
-        if let vectorcraft_doc::NodeKind::Image(im) = &n.kind {
+        if let vectorwaraq_doc::NodeKind::Image(im) = &n.kind {
             sizes.push((im.width, im.height));
         }
     });
@@ -1532,7 +1532,7 @@ const PENDING_MESSAGE: &str = "Finding printers. PDF File and Done are available
 
 /// Checks the dialog's next frame: whether it shows the discovery message, and whether Print is enabled. Done always
 /// is.
-fn discovery_controls(app: &mut VectorcraftApp, pending: bool, enabled: bool) {
+fn discovery_controls(app: &mut VectorwaraqApp, pending: bool, enabled: bool) {
     use egui::accesskit::Role;
     let ctx = ctx(app);
     let out = crate::testing::app_frame(app, &ctx, Default::default());
@@ -1545,14 +1545,14 @@ fn discovery_controls(app: &mut VectorcraftApp, pending: bool, enabled: bool) {
 
 /// An app with a drawing whose print service finds `printers` on a background job that waits until the test runs it,
 /// as a slow print server would; with the count of lists made on the UI thread, the jobs printed, and the jobs.
-fn discovery_app(printers: Vec<Printer>) -> (VectorcraftApp, Rc<Cell<usize>>, Jobs, std::sync::Arc<craft::host::ManualJobs>) {
+fn discovery_app(printers: Vec<Printer>) -> (VectorwaraqApp, Rc<Cell<usize>>, Jobs, std::sync::Arc<waraq::host::ManualJobs>) {
     let listed_here = Rc::new(Cell::new(0));
     let printed = Jobs::default();
     let service = SlowDiscovery { listed_here: listed_here.clone(), jobs: printed.clone(), printers };
     let services = Services { print: Some(Box::new(service)), ..Default::default() };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
-    let jobs = std::sync::Arc::new(craft::host::ManualJobs::new());
-    app.host = std::sync::Arc::new(craft::host::Host::builder(app.host.app().clone()).i18n(crate::i18n::shared()).jobs(jobs.clone()).build());
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
+    let jobs = std::sync::Arc::new(waraq::host::ManualJobs::new());
+    app.host = std::sync::Arc::new(waraq::host::Host::builder(app.host.app().clone()).i18n(crate::i18n::shared()).jobs(jobs.clone()).build());
     app.run("file.new", json!({"width": 120, "height": 90})).unwrap();
     (app, listed_here, printed, jobs)
 }
@@ -1608,9 +1608,9 @@ fn printer_discovery_runs_off_the_ui_thread() {
     assert!(printed.borrow().is_empty());
     let (id, _) = top(&app).unwrap();
     app.dialogs().unwrap().with(|host| {
-        host.get_mut::<craft::print::ui::HostedPrint>().unwrap().set_settings_valid(true);
+        host.get_mut::<waraq::print::ui::HostedPrint>().unwrap().set_settings_valid(true);
         let _ = host.confirm_by_id(&ctx, id);
-        assert_eq!(host.held_state(id), Some(craft::ui::dialog::HeldOk::Waiting));
+        assert_eq!(host.held_state(id), Some(waraq::ui::dialog::HeldOk::Waiting));
     });
     assert_eq!(jobs.run_all(), 1);
     // The frame's pump takes the list and announces it.
@@ -1787,7 +1787,7 @@ fn preset_editor_params_text_matches_what_ui_inspect_lists() {
 /// value it had before it.
 #[test]
 fn a_canceled_ink_frequency_or_angle_restores_the_ink() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
 
     use crate::tests::panel_harness::Panel;

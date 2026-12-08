@@ -1,9 +1,9 @@
-//! DWG drawings, read as DXF: `craft_dwg` converts the bytes and the DXF reader reads the result.
-//! Export writes a DWG the other way: the DXF writer's drawing, converted by `craft_dwg` ([`from_dxf`]).
+//! DWG drawings, read as DXF: `waraq_dwg` converts the bytes and the DXF reader reads the result.
+//! Export writes a DWG the other way: the DXF writer's drawing, converted by `waraq_dwg` ([`from_dxf`]).
 //!
 //! Each conversion runs in a child process once the program has called [`use_own_worker`] (and
 //! [`serve_if_asked`] first thing in `main`), so a damaged file that makes the DWG reader abort
-//! ends that process, not VectorCraft. Without a worker the conversion is refused, unless
+//! ends that process, not VectorWaraq. Without a worker the conversion is refused, unless
 //! [`allow_in_process`] was called (tests). Web builds answer that DWG can't be read or written
 //! there.
 
@@ -13,7 +13,7 @@ use std::time::Duration;
 
 use web_time::Instant;
 
-pub use craft_dwg::{Unwritten, WORKER_ARG, allow_in_process, use_own_worker};
+pub use waraq_dwg::{Unwritten, WORKER_ARG, allow_in_process, use_own_worker};
 
 /// Whether this build decodes DWG drawings. Web builds and FreeBSD on 64-bit ARM have no DWG decoder.
 pub const DECODES: bool = !cfg!(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64")));
@@ -42,7 +42,7 @@ pub fn serve_if_asked() -> Option<i32> {
             std::process::exit(1);
         });
     }
-    craft_dwg::serve_if_asked()
+    waraq_dwg::serve_if_asked()
 }
 
 /// [`use_own_worker`], each worker exiting once `limit` from this call is up (a deadline passed to it
@@ -55,7 +55,7 @@ pub fn use_own_worker_for(limit: std::time::Duration) {
         && let Some(until) = std::time::SystemTime::now().checked_add(limit).and_then(|until| until.duration_since(std::time::UNIX_EPOCH).ok())
         && let Ok(millis) = u64::try_from(until.as_millis())
     {
-        craft_dwg::worker::use_worker(program, vec![WORKER_ARG.into(), WORKER_UNTIL_ARG.into(), millis.to_string().into()]);
+        waraq_dwg::worker::use_worker(program, vec![WORKER_ARG.into(), WORKER_UNTIL_ARG.into(), millis.to_string().into()]);
     }
     #[cfg(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64")))]
     let _ = limit;
@@ -66,7 +66,7 @@ const MAX_KEPT: usize = 128 << 20;
 
 /// Is `bytes` a DWG drawing (an `AC10nn` or `AD10nn` version code first)?
 pub fn is_dwg(bytes: &[u8]) -> bool {
-    craft_dwg::is_dwg(bytes) || craft_dwg::is_dwg(&ac_code(bytes))
+    waraq_dwg::is_dwg(bytes) || waraq_dwg::is_dwg(&ac_code(bytes))
 }
 
 /// The first six bytes of `bytes`, with an `AD10` start read as `AC10`.
@@ -218,7 +218,7 @@ fn hold_in(kept: &Mutex<Kept>, bytes: &[u8], convert: impl FnOnce(&[u8]) -> Resu
 
 static KEPT: LazyLock<Mutex<Kept>> = LazyLock::new(Mutex::default);
 
-/// `bytes` (a DWG drawing) as DXF, within craft-dwg's default limits (512 MiB of DWG, 1 GiB of DXF).
+/// `bytes` (a DWG drawing) as DXF, within waraq-dwg's default limits (512 MiB of DWG, 1 GiB of DXF).
 pub(crate) fn to_dxf(bytes: &[u8]) -> Outcome {
     through(&KEPT, bytes, convert)
 }
@@ -253,15 +253,15 @@ fn convert(bytes: &[u8]) -> Result<Converted, String> {
     if let Some(why) = unreadable(bytes) {
         return Err(why);
     }
-    let (dxf, notes) = craft_dwg::decode(bytes, craft_dwg::Limits::DEFAULT).map_err(|e| worded(&e))?;
+    let (dxf, notes) = waraq_dwg::decode(bytes, waraq_dwg::Limits::DEFAULT).map_err(|e| worded(&e))?;
     Ok(Converted { dxf, notes: notes.iter().map(|n| worded(n)).collect() })
 }
 
-/// Can a DWG file of `version` be written? DWG export writes 2000, 2004, 2007, 2010, 2013 and 2018. craft-dwg also
+/// Can a DWG file of `version` be written? DWG export writes 2000, 2004, 2007, 2010, 2013 and 2018. waraq-dwg also
 /// writes R13 and R14, which DWG export does not offer yet.
 pub fn writes(version: crate::DxfVersion) -> bool {
     !matches!(version, crate::DxfVersion::R12 | crate::DxfVersion::R13 | crate::DxfVersion::R14)
-        && craft_dwg::VERSIONS.iter().any(|(code, _)| *code == version.acadver())
+        && waraq_dwg::VERSIONS.iter().any(|(code, _)| *code == version.acadver())
 }
 
 /// A DWG file of `version` from `dxf`, an ASCII DXF of that version as [`crate::export_drawings`]
@@ -271,11 +271,11 @@ pub fn writes(version: crate::DxfVersion) -> bool {
 /// # Errors
 ///
 /// When `version` is one a DWG can't be written as, or the conversion fails.
-pub fn from_dxf(dxf: &[u8], version: crate::DxfVersion) -> Result<(Vec<u8>, craft_dwg::Unwritten), String> {
+pub fn from_dxf(dxf: &[u8], version: crate::DxfVersion) -> Result<(Vec<u8>, waraq_dwg::Unwritten), String> {
     if !writes(version) {
         return Err(format!("DWG version `{}` can't be written: use {}", version.id(), written_versions()));
     }
-    craft_dwg::encode_noted(dxf, version.acadver())
+    waraq_dwg::encode_noted(dxf, version.acadver())
 }
 
 /// The versions a DWG can be written as, as the `version` param names them ("2000, 2004 … or 2018").
@@ -289,7 +289,7 @@ pub fn written_versions() -> String {
 }
 
 /// The warning for what the DWG writer left out of `files` files, by DXF type, else none.
-pub fn left_out_warning(left_out: &craft_dwg::Unwritten, files: usize) -> Option<String> {
+pub fn left_out_warning(left_out: &waraq_dwg::Unwritten, files: usize) -> Option<String> {
     let total: usize = left_out.values().sum();
     if total == 0 {
         return None;
@@ -300,7 +300,7 @@ pub fn left_out_warning(left_out: &craft_dwg::Unwritten, files: usize) -> Option
     Some(format!("DWG: {total} {records} of {of} can't be written in this DWG version and were left out ({})", kinds.join(", ")))
 }
 
-/// craft-dwg's message or note on reading a DWG, in VectorCraft's words.
+/// waraq-dwg's message or note on reading a DWG, in VectorWaraq's words.
 fn worded(message: &str) -> String {
     message
         .replace("accepted by this bridge", "VectorWaraq opens")
@@ -395,7 +395,7 @@ mod tests {
     }
 
     #[test]
-    fn messages_name_what_vectorcraft_does() {
+    fn messages_name_what_vectorwaraq_does() {
         let m = worded("DWG: the file is 9.9 MB, larger than the 1.0 MB accepted by this bridge");
         assert_eq!(m, "DWG: the file is 9.9 MB, larger than the 1.0 MB VectorWaraq opens");
         let n = worded("DWG: 2 objects of types this bridge can't preserve were left out (X × 2); saving over the original file would lose them");
@@ -412,11 +412,11 @@ mod tests {
 
     #[test]
     fn records_the_dwg_writer_left_out_are_counted_by_type() {
-        assert_eq!(left_out_warning(&craft_dwg::Unwritten::new(), 1), None);
-        let one: craft_dwg::Unwritten = [("ACME_WIDGET".to_string(), 1)].into_iter().collect();
+        assert_eq!(left_out_warning(&waraq_dwg::Unwritten::new(), 1), None);
+        let one: waraq_dwg::Unwritten = [("ACME_WIDGET".to_string(), 1)].into_iter().collect();
         let w = left_out_warning(&one, 1).unwrap();
         assert!(w.contains("1 record of this drawing") && w.contains("ACME_WIDGET × 1"), "{w}");
-        let some: craft_dwg::Unwritten = [("ACME_WIDGET".to_string(), 2), ("ACME_OBJECT".to_string(), 1)].into_iter().collect();
+        let some: waraq_dwg::Unwritten = [("ACME_WIDGET".to_string(), 2), ("ACME_OBJECT".to_string(), 1)].into_iter().collect();
         let w = left_out_warning(&some, 3).unwrap();
         assert!(w.contains("3 records of these 3 drawings") && w.contains("ACME_OBJECT × 1, ACME_WIDGET × 2"), "{w}");
     }

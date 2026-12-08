@@ -19,31 +19,31 @@
 
 use std::cell::Cell;
 
-use craft::color_ui::ui::{ChosenColor, ColorChoice, NamedColor};
-use craft::theme::Srgba;
-use craft::theme::variant::Tone;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _};
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, FieldRefusal, HeldAnswer, HeldOk, StackDialog, dialog_id};
-use craft::ui::display::Text;
-use craft::ui::form::Field;
-use craft::ui::layout_components::Stack;
-use craft::ui::patterns::form_dialogs::HostRequests; // PLAN: assumed re-export of the host requests the form output carries
-use craft::ui::patterns::form_dialogs::{FormCx, FormDialog, ResetFooter, ResetPick};
-use craft::ui::pickers::{Anchor9, ReferencePoint, ReferencePointLook};
-use craft::ui::runtime::env::{Label, LengthUnits};
-use craft::ui::runtime::overlay::CloseReason;
-use craft::ui::runtime::requests::ColorRequest;
-use craft::ui::text::{NumberField, TextField};
+use waraq::color_ui::ui::{ChosenColor, ColorChoice, NamedColor};
+use waraq::theme::Srgba;
+use waraq::theme::variant::Tone;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, FieldRefusal, HeldAnswer, HeldOk, StackDialog, dialog_id};
+use waraq::ui::display::Text;
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::Stack;
+use waraq::ui::patterns::form_dialogs::HostRequests; // PLAN: assumed re-export of the host requests the form output carries
+use waraq::ui::patterns::form_dialogs::{FormCx, FormDialog, ResetFooter, ResetPick};
+use waraq::ui::pickers::{Anchor9, ReferencePoint, ReferencePointLook};
+use waraq::ui::runtime::env::{Label, LengthUnits};
+use waraq::ui::runtime::overlay::CloseReason;
+use waraq::ui::runtime::requests::ColorRequest;
+use waraq::ui::text::{NumberField, TextField};
 use egui::Ui;
 use serde_json::{Value, json};
-use vectorcraft_color::Color;
-use vectorcraft_doc::{LAYER_COLORS, LayerColor, VIDEO_PIXEL_ASPECT_RANGE};
-use vectorcraft_engine::cmd::color_value;
-use vectorcraft_engine::cmd::newdoc::DocSettings;
-use vectorcraft_geom::{Point, Rect};
+use vectorwaraq_color::Color;
+use vectorwaraq_doc::{LAYER_COLORS, LayerColor, VIDEO_PIXEL_ASPECT_RANGE};
+use vectorwaraq_engine::cmd::color_value;
+use vectorwaraq_engine::cmd::newdoc::DocSettings;
+use vectorwaraq_geom::{Point, Rect};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::panels::artboards::{FILLS, fill_colors};
 // PLAN: op.A10 must derive `Debug, PartialEq` on `ArtboardSizeChoice` (the value is compared by the form).
 use crate::panels::properties::{ArtboardSizeChoice, artboard_presets, artboard_size_controls};
@@ -198,7 +198,7 @@ impl StackDialog for ArtboardOptionsDialog {
             .ok_enabled(!self.held.is_waiting())
             .show(ui, |ui, cx, v| {
                 // A measuring run closes nothing: the real run of the pass makes the close.
-                if finish && !craft::ui::runtime::measure::active(ui.ctx()) {
+                if finish && !waraq::ui::runtime::measure::active(ui.ctx()) {
                     cx.request_close_as(CloseReason::Activated);
                 }
                 body(ui, cx, v, setup);
@@ -457,7 +457,7 @@ fn place_rows(ui: &mut Ui, v: &mut ArtboardOptionsValue, s: &Setup, (was, w0, h0
         }
     });
     v.reference = refi;
-    let (r, at) = (v.placed(), vectorcraft_geom::reference_point(v.placed(), refi));
+    let (r, at) = (v.placed(), vectorwaraq_geom::reference_point(v.placed(), refi));
     if let Some(typed) = length_row(ui, tl!("X:"), "x", at.x - s.origin.x, lengths) {
         v.x = artboard_rect(r, refi, Some(typed + s.origin.x), None, None, None, false).x0;
     }
@@ -543,20 +543,20 @@ fn guide_label_row(ui: &mut Ui, cx: &mut FormCx<'_, '_>, v: &mut ArtboardOptions
 }
 
 /// `fields` with the Global checkboxes' values added.
-fn global_fields(app: &VectorcraftApp) -> [(&'static str, bool); 2] {
+fn global_fields(app: &VectorwaraqApp) -> [(&'static str, bool); 2] {
     let prefs = &app.session.prefs;
     [(FADE, prefs.fade_region_outside_artboard), (UPDATE_WHILE_DRAGGING, prefs.artboard_update_while_dragging)]
 }
 
 /// The Global checkboxes' preferences that the form changed.
-fn global_changes(app: &VectorcraftApp, v: &ArtboardOptionsValue) -> serde_json::Map<String, Value> {
+fn global_changes(app: &VectorwaraqApp, v: &ArtboardOptionsValue) -> serde_json::Map<String, Value> {
     let shown = [(FADE, v.fade), (UPDATE_WHILE_DRAGGING, v.update_while_dragging)];
     global_fields(app).into_iter().zip(shown).filter(|((_, now), (_, on))| now != on).map(|(_, (key, on))| (key.to_string(), json!(on))).collect()
 }
 
 /// OK sets the Global checkboxes' preferences that the form changed ([`global_changes`]), in one
 /// `prefs.set`, and leaves the preferences alone when none changed.
-fn set_globals(app: &mut VectorcraftApp, values: serde_json::Map<String, Value>) -> Result<(), String> {
+fn set_globals(app: &mut VectorwaraqApp, values: serde_json::Map<String, Value>) -> Result<(), String> {
     if values.is_empty() {
         return Ok(());
     }
@@ -564,7 +564,7 @@ fn set_globals(app: &mut VectorcraftApp, values: serde_json::Map<String, Value>)
 }
 
 /// The active artboard's index: the Artboard tool's while it is in use, else the window's.
-pub(crate) fn active_index(app: &VectorcraftApp) -> usize {
+pub(crate) fn active_index(app: &VectorwaraqApp) -> usize {
     if app.session.tool_id() == "artboard" {
         app.session.tool_options()["active"].as_u64().and_then(|i| usize::try_from(i).ok()).unwrap_or(0)
     } else {
@@ -574,11 +574,11 @@ pub(crate) fn active_index(app: &VectorcraftApp) -> usize {
 
 /// Opens the dialog over `value`, with the preferences, the shared reference point and what the dialog
 /// shows read from the app.
-fn present(app: &mut VectorcraftApp, mut value: ArtboardOptionsValue, artboard: Option<u32>) -> Result<Value, String> {
+fn present(app: &mut VectorwaraqApp, mut value: ArtboardOptionsValue, artboard: Option<u32>) -> Result<Value, String> {
     let host = app.dialogs().ok_or("no window")?;
     let st = app.session.active().ok_or("no document")?;
     let target = Target { document: st.uid, reverts: st.reverts, artboard };
-    let artwork = vectorcraft_render::encode::art_bounds(&st.doc);
+    let artwork = vectorwaraq_render::encode::art_bounds(&st.doc);
     let [(_, fade), (_, update_while_dragging)] = global_fields(app);
     (value.fade, value.update_while_dragging, value.reference) = (fade, update_while_dragging, app.ui.transform_panel.reference_point);
     let fills = fill_colors(app);
@@ -595,7 +595,7 @@ fn present(app: &mut VectorcraftApp, mut value: ArtboardOptionsValue, artboard: 
 }
 
 /// Open Artboard Options for the active artboard ([`active_index`]).
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let index = active_index(app);
     let st = app.session.active().ok_or("no document")?;
     let a = st.doc.artboards.get(index).ok_or("no artboard")?;
@@ -622,7 +622,7 @@ pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
 /// `ui.newArtboard` (Alt-click on the Artboards panel's New Artboard): Artboard Options for a new
 /// artboard, filled in as `artboard.new {}` would make it: named Artboard N (N one more than the
 /// number of artboards), as large as the last artboard and 20 pt to the right of it.
-pub fn open_new(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open_new(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let st = app.session.active().ok_or("no document")?;
     let abs = &st.doc.artboards;
     let last = abs.last().map_or(Rect::new(0.0, 0.0, 612.0, 792.0), |a| a.rect);
@@ -642,7 +642,7 @@ pub fn open_new(app: &mut VectorcraftApp) -> Result<Value, String> {
 /// Runs once per frame after the shell pass: runs the artboard command of a filed OK and answers it
 /// (a refusal keeps the dialog open with its reason), and gives the Transform panel the reference
 /// point picked in the dialog.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some(host) = app.dialogs() else { return };
     let Some((target, held, reference)) = host.with(|h| h.get_mut::<ArtboardOptionsDialog>().map(|d| (d.target, d.held.take(), d.value.reference)))
     else {
@@ -667,7 +667,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
 /// used (its column and row), all in one undo step. Fitting applies only to this artboard and never
 /// moves its artwork. The Global checkboxes' preferences are set only after the artboard command
 /// succeeds, so an error leaves them as they were.
-fn confirm(app: &mut VectorcraftApp, target: Target, v: &ArtboardOptionsValue) -> Result<Value, String> {
+fn confirm(app: &mut VectorwaraqApp, target: Target, v: &ArtboardOptionsValue) -> Result<Value, String> {
     let st = app
         .session
         .active()
@@ -719,7 +719,7 @@ fn confirm(app: &mut VectorcraftApp, target: Target, v: &ArtboardOptionsValue) -
 /// OK for a new artboard: `artboard.new` with the fields (an empty name gives the default one),
 /// the background color and guide label picked, the display marks ticked and the Video Ruler Pixel Aspect Ratio
 /// typed, and the new artboard becomes the active one.
-fn confirm_new(app: &mut VectorcraftApp, v: &ArtboardOptionsValue) -> Result<Value, String> {
+fn confirm_new(app: &mut VectorwaraqApp, v: &ArtboardOptionsValue) -> Result<Value, String> {
     let mut p = json!({"x": v.x, "y": v.y, "width": v.width, "height": v.height, PIXEL_ASPECT: v.pixel_aspect});
     if !v.name.trim().is_empty() {
         p["name"] = json!(v.name);
@@ -746,11 +746,11 @@ fn confirm_new(app: &mut VectorcraftApp, v: &ArtboardOptionsValue) -> Result<Val
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
     /// An app with one 200 × 150 artboard on a window with a dialog host.
-    fn app() -> VectorcraftApp {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    fn app() -> VectorwaraqApp {
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 200, "height": 150})).unwrap();
         app
     }
@@ -759,24 +759,24 @@ mod tests {
         dialog_id(KIND)
     }
 
-    fn is_open(app: &VectorcraftApp) -> bool {
+    fn is_open(app: &VectorwaraqApp) -> bool {
         app.dialogs().unwrap().with(|h| h.get::<ArtboardOptionsDialog>().is_some())
     }
 
     /// Sets fields as `ui.dialog.set` does, all or none.
-    fn set(app: &VectorcraftApp, fields: &[(&str, Value)]) -> Result<(), String> {
+    fn set(app: &VectorwaraqApp, fields: &[(&str, Value)]) -> Result<(), String> {
         let fields: Vec<(String, Value)> = fields.iter().map(|(k, v)| ((*k).to_string(), v.clone())).collect();
         app.dialogs().unwrap().with(|h| h.set_json_fields(&crate::testing::ui_context(), id(), &fields))
     }
 
     /// Changes the value as the form's controls do (the parts no field names).
-    fn edit(app: &VectorcraftApp, change: impl FnOnce(&mut ArtboardOptionsValue)) {
+    fn edit(app: &VectorwaraqApp, change: impl FnOnce(&mut ArtboardOptionsValue)) {
         app.dialogs().unwrap().with(|h| change(&mut h.get_mut::<ArtboardOptionsDialog>().unwrap().value));
     }
 
     /// Presses OK: the host files the value, `pump` runs the command, and the host closes the dialog
     /// when the command succeeded.
-    fn ok(app: &mut VectorcraftApp) -> Result<(), String> {
+    fn ok(app: &mut VectorwaraqApp) -> Result<(), String> {
         let (ctx, host) = (crate::testing::ui_context(), app.dialogs().unwrap());
         host.with(|h| h.confirm_by_id(&ctx, id()));
         pump(app, &ctx);
@@ -789,11 +789,11 @@ mod tests {
         }
     }
 
-    fn boards(app: &VectorcraftApp) -> Vec<Rect> {
+    fn boards(app: &VectorwaraqApp) -> Vec<Rect> {
         app.session.doc().unwrap().doc.artboards.iter().map(|a| a.rect).collect()
     }
 
-    fn undo_len(app: &VectorcraftApp) -> usize {
+    fn undo_len(app: &VectorwaraqApp) -> usize {
         app.session.doc().unwrap().history.undo.len()
     }
 
@@ -804,7 +804,7 @@ mod tests {
     #[test]
     fn canceled_numbers_preserve_the_pending_orientation_and_reference_metadata() {
         use crate::tests::panel_harness::Panel;
-        use craft::ui::contract::Role;
+        use waraq::ui::contract::Role;
         use egui::{Key, Modifiers};
 
         for (label, typed) in [("Width:", "300"), ("Height:", "250"), ("X:", "25"), ("Y:", "35"), ("Video Ruler Pixel Aspect Ratio:", "1.75")] {
@@ -857,7 +857,7 @@ mod tests {
     #[test]
     fn accepted_width_and_pixel_aspect_commit_before_ok_and_cancel_remains_safe() {
         use crate::tests::panel_harness::Panel;
-        use craft::ui::contract::Role;
+        use waraq::ui::contract::Role;
         use egui::{Key, Modifiers};
 
         for (label, typed, blur, cancel) in [
@@ -981,7 +981,7 @@ mod tests {
             let before = app.session.doc().unwrap().doc.clone();
             ok(&mut app).unwrap();
             assert_eq!(boards(&app)[0].x0, 50.0);
-            let art = app.session.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().geometric_bounds().unwrap().x0;
+            let art = app.session.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().geometric_bounds().unwrap().x0;
             assert_eq!(art, if move_art { 60.0 } else { 10.0 }, "tool in use {tool_in_use}");
             app.run("edit.undo", json!({})).unwrap();
             assert_eq!(*app.session.doc().unwrap().doc, *before);
@@ -993,7 +993,7 @@ mod tests {
     #[test]
     fn fields_reach_their_params() {
         let mut app = app();
-        let board = |app: &VectorcraftApp| app.session.doc().unwrap().doc.artboards[0].clone();
+        let board = |app: &VectorwaraqApp| app.session.doc().unwrap().doc.artboards[0].clone();
         app.run("artboard.setProps", json!({"index": 0, "color": "#336699"})).unwrap();
         open(&mut app).unwrap();
         set(&app, &[("name", json!("Card"))]).unwrap();
@@ -1058,7 +1058,7 @@ mod tests {
     #[test]
     fn globals_set_the_preferences_and_an_error_leaves_them() {
         let mut app = app();
-        let prefs = |app: &VectorcraftApp| (app.session.prefs.fade_region_outside_artboard, app.session.prefs.artboard_update_while_dragging);
+        let prefs = |app: &VectorwaraqApp| (app.session.prefs.fade_region_outside_artboard, app.session.prefs.artboard_update_while_dragging);
         assert_eq!(prefs(&app), (true, true));
         open(&mut app).unwrap();
         set(&app, &[(FADE, json!(false)), (GUIDE_LABEL, json!("purple"))]).unwrap();
@@ -1078,7 +1078,7 @@ mod tests {
     #[test]
     fn video_options_apply_refuse_a_ratio_out_of_range_and_reach_a_new_artboard() {
         let mut app = app();
-        let board = |app: &VectorcraftApp, i: usize| app.session.doc().unwrap().doc.artboards[i].clone();
+        let board = |app: &VectorwaraqApp, i: usize| app.session.doc().unwrap().doc.artboards[i].clone();
         open(&mut app).unwrap();
         assert!(set(&app, &[(PIXEL_ASPECT, json!(1e9))]).is_err(), "out of range");
         let undo = undo_len(&app);
@@ -1173,7 +1173,7 @@ mod tests {
         });
         ok(&mut app).unwrap();
         assert_eq!(boards(&app)[0], art);
-        let moved = app.session.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().geometric_bounds().unwrap().x0;
+        let moved = app.session.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().geometric_bounds().unwrap().x0;
         assert_eq!(moved, 300.0, "the art stays");
         app.run("edit.undo", json!({})).unwrap();
         assert_eq!(*app.session.doc().unwrap().doc, *before);
@@ -1196,7 +1196,7 @@ mod tests {
 
     #[test]
     fn artboard_options_refuses_a_stale_draft_after_confirmed_revert() {
-        let file = std::env::temp_dir().join(format!("vectorcraft-artboard-options-revert-{}.vectorcraft", std::process::id()));
+        let file = std::env::temp_dir().join(format!("vectorwaraq-artboard-options-revert-{}.vectorwaraq", std::process::id()));
         let path = file.to_string_lossy();
         let mut app = app();
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|err| err.to_string())));

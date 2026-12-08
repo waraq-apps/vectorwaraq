@@ -27,31 +27,31 @@
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
-use craft::behavior::IconId;
-use craft::theme::Srgba;
-use craft::ui::buttons::{Button, IconButton};
-use craft::ui::choice::{CellMarks, Segmented, Swatch};
-use craft::ui::contract::{Bind, Entry, Outcome as _, Props as _, Show as _, ShowContainer as _, clicked};
-use craft::ui::dialog::{FieldRefusal, StackDialog};
-use craft::ui::display::{Picture, Text};
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::ThumbAspect;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamKind};
-use craft::ui::pickers::Select;
-use craft::ui::popover::Popover;
-use craft::ui::primitives::IconSpec;
-use craft::ui::runtime::env::UnitKind;
-use craft::ui::runtime::requests::EyedropperRequest;
-use craft::ui::text::NumberField;
-use craft::ui::value_drag::Slider;
+use waraq::behavior::IconId;
+use waraq::theme::Srgba;
+use waraq::ui::buttons::{Button, IconButton};
+use waraq::ui::choice::{CellMarks, Segmented, Swatch};
+use waraq::ui::contract::{Bind, Entry, Outcome as _, Props as _, Show as _, ShowContainer as _, clicked};
+use waraq::ui::dialog::{FieldRefusal, StackDialog};
+use waraq::ui::display::{Picture, Text};
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::ThumbAspect;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamKind};
+use waraq::ui::pickers::Select;
+use waraq::ui::popover::Popover;
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::runtime::env::UnitKind;
+use waraq::ui::runtime::requests::EyedropperRequest;
+use waraq::ui::text::NumberField;
+use waraq::ui::value_drag::Slider;
 use egui::{Color32, ColorImage, Response, Ui};
 use serde_json::{Map, Value, json};
-use vectorcraft_brush::{ArtBrush, ArtScale, Brush, BrushKind, Colorization, CornerSource, Direction, PatternBrush, PatternFit, Scatter, Variation};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, Document, Node, NodeId, NodeKind, PatternDef};
+use vectorwaraq_brush::{ArtBrush, ArtScale, Brush, BrushKind, Colorization, CornerSource, Direction, PatternBrush, PatternFit, Scatter, Variation};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, Document, Node, NodeId, NodeKind, PatternDef};
 
 use super::brush_options::{clamped, mode_key};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// Scatter values: (field, suffix), in [`Scatter::RANGES`] order.
 const SCATTER: [(&str, UnitKind); 4] =
@@ -245,7 +245,7 @@ pub(super) fn fields(b: &Brush, def: Value, f: &mut Map<String, Value>) {
         }
         BrushKind::Calligraphic(_) | BrushKind::Bristle(_) => {}
     }
-    let colors = vectorcraft_brush::art_colors(b.art());
+    let colors = vectorwaraq_brush::art_colors(b.art());
     let colorization = b.kind.colorization();
     let key = match colorization {
         Colorization::HueShift { key } => key,
@@ -827,7 +827,7 @@ fn tips(ui: &mut Ui, def: &Value, ty: &str, key: Color) {
 }
 
 /// A document of `w` × `h` showing brush definition `def` (of type `ty`) with colorization
-/// `method`, drawn by [`vectorcraft_brush::stroke_pieces`] along a gentle S-curve stroked
+/// `method`, drawn by [`vectorwaraq_brush::stroke_pieces`] along a gentle S-curve stroked
 /// [`TIP_STROKE`] 1 pt wide, and scaled to fit, centered.
 pub(super) fn tip_doc(def: &Value, ty: &str, method: Colorization, w: f64, h: f64) -> Option<Document> {
     let mut def = match def {
@@ -839,10 +839,10 @@ pub(super) fn tip_doc(def: &Value, ty: &str, method: Colorization, w: f64, h: f6
     def.insert("colorization".into(), serde_json::to_value(method).ok()?);
     let brush: Brush = serde_json::from_value(Value::Object(def)).ok()?;
     let ap = Appearance::basic(Paint::None, Paint::solid(TIP_STROKE), 1.0);
-    let mut bp = vectorcraft_geom::BezPath::new();
+    let mut bp = vectorwaraq_geom::BezPath::new();
     bp.move_to((0.0, 20.0));
     bp.curve_to((35.0, 6.0), (65.0, 34.0), (100.0, 20.0));
-    let pieces = vectorcraft_brush::stroke_pieces(&Document::new(w, h), &brush, &bp, ap.stroke()?);
+    let pieces = vectorwaraq_brush::stroke_pieces(&Document::new(w, h), &brush, &bp, ap.stroke()?);
     tile_doc(&Node::group(NodeId(0), pieces.into_iter().map(Arc::new).collect()), w, h)
 }
 
@@ -855,9 +855,9 @@ fn tile_doc(art: &Node, w: f64, h: f64) -> Option<Document> {
     }
     let mut doc = Document::new(w, h);
     let mut n = doc.reid(art);
-    let xf = vectorcraft_geom::Affine::translate((w / 2.0, h / 2.0))
-        * vectorcraft_geom::Affine::scale(k)
-        * vectorcraft_geom::Affine::translate(-b.center().to_vec2());
+    let xf = vectorwaraq_geom::Affine::translate((w / 2.0, h / 2.0))
+        * vectorwaraq_geom::Affine::scale(k)
+        * vectorwaraq_geom::Affine::translate(-b.center().to_vec2());
     n.transform(xf, true);
     let l = doc.layers.first()?.id;
     doc.insert(Some(l), 0, n).ok()?;
@@ -867,19 +867,19 @@ fn tile_doc(art: &Node, w: f64, h: f64) -> Option<Document> {
 // ---------- the Key Color pick ----------
 
 /// Whether the active document is the one the pick began on.
-fn key_color_owner_valid(app: &VectorcraftApp) -> bool {
+fn key_color_owner_valid(app: &VectorwaraqApp) -> bool {
     let Some(pick) = app.ui.brush_key_color_pick.as_ref() else { return false };
     app.session.active().is_some_and(|doc| doc.uid == pick.doc)
 }
 
 /// Whether the Eyedropper tool still samples for the pick.
-pub(crate) fn key_color_pick_active(app: &VectorcraftApp) -> bool {
+pub(crate) fn key_color_pick_active(app: &VectorwaraqApp) -> bool {
     key_color_owner_valid(app) && app.session.tool_id() == "eyedropper" && app.session.tool_options()["brushKeyColor"] == true
 }
 
 /// Whether the window lost the focus, or the touch of a press was cancelled, in this frame's input.
 /// The pump runs once a frame, so it reads the frame's events once.
-fn input_lost(app: &VectorcraftApp) -> bool {
+fn input_lost(app: &VectorwaraqApp) -> bool {
     app.ui_ctx.as_ref().is_some_and(|ctx| {
         ctx.input(|input| {
             !input.focused || input.events.iter().any(|event| matches!(event, egui::Event::Touch { phase: egui::TouchPhase::Cancel, .. }))
@@ -892,7 +892,7 @@ fn input_lost(app: &VectorcraftApp) -> bool {
 /// dialog. The pick ends, returning to the tool that armed it, when the dialog ends its sampling
 /// (Escape), the row is toggled off, the window loses focus, a touch is cancelled or another
 /// document becomes active. A pick on a frame where none was asked for changes nothing.
-pub(super) fn key_color_pick(app: &mut VectorcraftApp, dialog: &mut HostedParamDialog) {
+pub(super) fn key_color_pick(app: &mut VectorwaraqApp, dialog: &mut HostedParamDialog) {
     let id = StackDialog::id(dialog);
     let ended = dialog.take_sampling_ended();
     let asked = dialog.take_eyedropper().is_some();
@@ -925,7 +925,7 @@ pub(super) fn key_color_pick(app: &mut VectorcraftApp, dialog: &mut HostedParamD
 
 /// Ends the pick, if there is one: clears the transient mode it set on the Eyedropper tool and, when
 /// `restore` holds and the tool is still the Eyedropper, returns to the tool that armed it.
-pub(crate) fn end_key_color_pick(app: &mut VectorcraftApp, restore: bool) {
+pub(crate) fn end_key_color_pick(app: &mut VectorwaraqApp, restore: bool) {
     let Some(pick) = app.ui.brush_key_color_pick.take() else { return };
     let options = Map::from_iter([("brushKeyColor".into(), json!(false)), ("stop".into(), Value::Null)]);
     app.session.set_tool_options(Some("eyedropper"), &options);
@@ -937,11 +937,11 @@ pub(crate) fn end_key_color_pick(app: &mut VectorcraftApp, restore: bool) {
 /// Applies a sampled colour to the Brush Options dialog that armed the pick (`brushKeyColor` tool
 /// request). Nothing changes without a live pick of the active document, or unless the dialog
 /// shows Hue Shift.
-pub(super) fn apply_key_color_sample(app: &mut VectorcraftApp, color: &Value) {
+pub(super) fn apply_key_color_sample(app: &mut VectorwaraqApp, color: &Value) {
     let Some(id) = app.ui.brush_key_color_pick.as_ref().map(|pick| pick.dialog) else { return };
     let valid = key_color_owner_valid(app);
     end_key_color_pick(app, false);
-    let Some(c) = vectorcraft_engine::cmd::color_value(color).filter(|_| valid) else { return };
+    let Some(c) = vectorwaraq_engine::cmd::color_value(color).filter(|_| valid) else { return };
     let [r, g, b] = c.to_rgb();
     let Some(dialogs) = app.dialogs() else { return };
     dialogs.with(|host| {

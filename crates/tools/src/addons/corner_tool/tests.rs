@@ -1,6 +1,6 @@
-use vectorcraft_doc::corners::set_corners;
-use vectorcraft_doc::{Appearance, Node, Selection};
-use vectorcraft_geom::{PathData, SubPath};
+use vectorwaraq_doc::corners::set_corners;
+use vectorwaraq_doc::{Appearance, Node, Selection};
+use vectorwaraq_geom::{PathData, SubPath};
 
 use super::*;
 use crate::testutil::*;

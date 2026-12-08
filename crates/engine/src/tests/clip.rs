@@ -3,7 +3,7 @@
 //! multi-shape clip paths clip on screen, and the SVG and PDF output clip the same way.
 
 use serde_json::{Value, json};
-use vectorcraft_render::Rendered;
+use vectorwaraq_render::Rendered;
 
 use crate::*;
 
@@ -27,7 +27,7 @@ pub(crate) fn select(s: &mut Session, ids: &[NodeId]) {
 
 /// The active document's 100×100 artboard, rendered transparent.
 pub(crate) fn render(s: &Session) -> Rendered {
-    vectorcraft_render::Renderer::new().render(&s.doc().unwrap().doc, 100, 100, Affine::IDENTITY, &Default::default())
+    vectorwaraq_render::Renderer::new().render(&s.doc().unwrap().doc, 100, 100, Affine::IDENTITY, &Default::default())
 }
 
 pub(crate) fn opaque(r: &Rendered, x: u32, y: u32) -> bool {
@@ -55,7 +55,7 @@ pub(crate) fn assert_outputs_agree(s: &mut Session, probes: &[(u32, u32)]) {
 
 /// The leaf a click at (`x`, `y`) hits.
 pub(crate) fn hit(s: &Session, x: f64, y: f64) -> Option<NodeId> {
-    vectorcraft_doc::hit::hit_test(&s.doc().unwrap().doc, vectorcraft_geom::Point::new(x, y), Default::default()).map(|h| h.leaf)
+    vectorwaraq_doc::hit::hit_test(&s.doc().unwrap().doc, vectorwaraq_geom::Point::new(x, y), Default::default()).map(|h| h.leaf)
 }
 
 /// Art under the whole artboard, then a donut (compound path with a real hole) on top.
@@ -146,9 +146,9 @@ fn a_hidden_member_of_a_clipping_group_leaves_clicks_on_the_type_frame() {
     let mut rect = (*d.remove(r).unwrap()).clone();
     rect.visible = false;
     let text = d.remove(t).unwrap();
-    let group = vectorcraft_doc::Node::group(d.alloc_id(), vec![text, Arc::new(rect)]);
+    let group = vectorwaraq_doc::Node::group(d.alloc_id(), vec![text, Arc::new(rect)]);
     d.insert(Some(g), 0, group).unwrap();
-    let leaf = |x: f64, y: f64| vectorcraft_doc::hit::hit_test(&d, vectorcraft_geom::Point::new(x, y), Default::default()).map(|h| h.leaf);
+    let leaf = |x: f64, y: f64| vectorwaraq_doc::hit::hit_test(&d, vectorwaraq_geom::Point::new(x, y), Default::default()).map(|h| h.leaf);
     let middle = ((b.x0 + b.x1) / 2.0, (b.y0 + b.y1) / 2.0);
     assert_eq!(leaf(middle.0, middle.1), Some(art), "in the counter, inside the frame");
     assert_eq!(leaf(b.x1 + 3.0, middle.1), None, "beside the text");
@@ -169,11 +169,11 @@ fn clicks_follow_the_region_a_clipping_paths_effects_give_it() {
     assert_eq!(hit(&s, 75.0, 50.0), Some(art), "where the effect moved the clipping path");
     assert_eq!(hit(&s, 25.0, 50.0), None, "the clipping path's own place");
     let d = &s.doc().unwrap().doc;
-    let at = |x: f64| vectorcraft_doc::hit::objects_at(d, vectorcraft_geom::Point::new(x, 50.0), Default::default(), None);
+    let at = |x: f64| vectorwaraq_doc::hit::objects_at(d, vectorwaraq_geom::Point::new(x, 50.0), Default::default(), None);
     assert_eq!(at(75.0), [g]);
     assert!(at(25.0).is_empty());
     // A marquee across the art's edge reaches it within the moved region only.
-    let marquee = |x0: f64, x1: f64| vectorcraft_doc::hit::marquee(d, vectorcraft_geom::Rect::new(x0, 40.0, x1, 60.0), None, true);
+    let marquee = |x0: f64, x1: f64| vectorwaraq_doc::hit::marquee(d, vectorwaraq_geom::Rect::new(x0, 40.0, x1, 60.0), None, true);
     assert_eq!(marquee(85.0, 95.0), [art], "the right edge, in the moved region");
     assert!(marquee(5.0, 15.0).is_empty(), "the left edge, in the clipping path's own place");
 
@@ -188,7 +188,7 @@ fn clicks_follow_the_region_a_clipping_paths_effects_give_it() {
         (*children, *clip) = (members, true);
     }
     d.insert(Some(top), 0, sublayer).unwrap();
-    let leaf = |x: f64| vectorcraft_doc::hit::hit_test(&d, vectorcraft_geom::Point::new(x, 50.0), Default::default()).map(|h| h.leaf);
+    let leaf = |x: f64| vectorwaraq_doc::hit::hit_test(&d, vectorwaraq_geom::Point::new(x, 50.0), Default::default()).map(|h| h.leaf);
     assert_eq!(leaf(75.0), Some(art));
     assert_eq!(leaf(25.0), None);
 }
@@ -220,7 +220,7 @@ const SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height
 #[test]
 fn imported_multi_shape_and_even_odd_clip_paths_clip() {
     let mut s = Session::new();
-    s.execute("document.open", &json!({"name": "clips.svg", "dataBase64": vectorcraft_format::base64_encode(SVG.as_bytes())})).unwrap();
+    s.execute("document.open", &json!({"name": "clips.svg", "dataBase64": vectorwaraq_format::base64_encode(SVG.as_bytes())})).unwrap();
     let d = &s.doc().unwrap().doc;
     let mut kinds = vec![];
     d.walk(|n| {

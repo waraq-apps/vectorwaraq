@@ -10,7 +10,7 @@
 //! the command, at the help page's default when the script leaves it out, so the document's raster
 //! effects settings do not change the result.
 //!
-//! VectorCraft's own rules, which the help pages do not state:
+//! VectorWaraq's own rules, which the help pages do not state:
 //! - `clipBounds` is `[left, top, right, bottom]` in the run's script coordinates, as
 //!   `geometricBounds` gives them; the right edge must be right of the left one and the bottom edge
 //!   below the top one, and the numbers are never swapped.
@@ -36,8 +36,8 @@
 use std::rc::Rc;
 
 use serde_json::{Map, Value, json};
-use vectorcraft_geom::Rect;
-use vectorcraft_js::{Data, HostClass, HostError, HostFunction};
+use vectorwaraq_geom::Rect;
+use vectorwaraq_js::{Data, HostClass, HostError, HostFunction};
 
 use super::{
     Answer, Described, Doc, Host, Link, MAX_LISTED, STALE_ITEM, arg, boolean, class, command, command_value, coordinate, current, frame, given,
@@ -115,7 +115,7 @@ fn clip_bounds(h: &Host, doc: Doc, d: &Data) -> std::result::Result<Option<Rect>
 fn check_size(region: Rect, ppi: f64) -> std::result::Result<(), HostError> {
     let scale = ppi / 72.0;
     let (w, h) = ((region.width() * scale).round().max(1.0), (region.height() * scale).round().max(1.0));
-    let side = f64::from(vectorcraft_render::MAX_RASTER_SIDE);
+    let side = f64::from(vectorwaraq_render::MAX_RASTER_SIDE);
     if w * h > crate::cmd::menucmds::MAX_PIXELS || w > side || h > side {
         return Err(HostError::Range(format!(
             "the image would be {w} × {h} pixels; images are limited to 64 megapixels and {side} pixels a side: lower the resolution or the bounds"
@@ -525,7 +525,7 @@ fn ignores_case(folder: &std::path::Path) -> bool {
 /// art inside `clipBounds`, or of all the visible art.
 fn doc_image_capture(h: &Host, a: &[Data]) -> Answer {
     let doc = this_doc(h, a)?;
-    let path = vectorcraft_js::file_ref_path(arg(a, 1)).ok_or_else(|| HostError::Type("imageCapture needs a File".into()))?;
+    let path = vectorwaraq_js::file_ref_path(arg(a, 1)).ok_or_else(|| HostError::Type("imageCapture needs a File".into()))?;
     let name = path.rsplit(['/', '\\']).next().unwrap_or(path).to_lowercase();
     if !name.ends_with(".png") || name.len() <= ".png".len() {
         return Err(HostError::Error("imageCapture writes a PNG file: give it a name that ends with .png".into()));
@@ -643,15 +643,15 @@ mod source_tests {
 
     #[test]
     fn capture_sources_keep_files_outside_automation_read_roots() {
-        let dir = vectorcraft_testkit::TempDir::new("capture-source-roots");
+        let dir = vectorwaraq_testkit::TempDir::new("capture-source-roots");
         let readable = dir.join("readable");
         let writable = dir.join("writable");
         std::fs::create_dir(&readable).unwrap();
         std::fs::create_dir(&writable).unwrap();
-        let inside = readable.join("doc.vectorcraft");
+        let inside = readable.join("doc.vectorwaraq");
         // An open document that only a write root covers: a capture to its path must still be
         // refused.
-        let outside = writable.join("other.vectorcraft");
+        let outside = writable.join("other.vectorwaraq");
         // Outside every root: no capture can write it, so it is not looked up.
         let elsewhere = dir.join("linked.png");
         std::fs::write(&inside, b"document").unwrap();
@@ -673,7 +673,7 @@ mod source_tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn names_in_another_normalization_form_match_only_in_a_casefolded_empty_folder() {
-        let dir = vectorcraft_testkit::TempDir::new("capture-nfd-distinct");
+        let dir = vectorwaraq_testkit::TempDir::new("capture-nfd-distinct");
         let folder = std::fs::canonicalize(&*dir).unwrap();
         let (linked, capture): (Placed, Placed) = ((folder.clone(), "cafe\u{301}.png".into()), (folder.clone(), "caf\u{e9}.png".into()));
         assert_eq!(same_file(&capture, &linked), casefolded(&folder));
@@ -690,7 +690,7 @@ mod source_tests {
         assert!(has_casefold(FS_CASEFOLD_FL | 0x10));
         assert!(!has_casefold(0x10));
         assert!(!has_casefold(0));
-        let dir = vectorcraft_testkit::TempDir::new("capture-nfd-missing");
+        let dir = vectorwaraq_testkit::TempDir::new("capture-nfd-missing");
         assert!(casefolded(&dir.join("missing")));
     }
 }

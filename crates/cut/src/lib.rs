@@ -14,11 +14,11 @@
 //!    before the letter), and each next path is the nearest of those free to cut.
 //! 4. The result is checked against [`Limits`] (media size, passes and overcut a machine takes)
 //!    and the [`Machine`] when one is given (its languages, tools, media size, speed and force
-//!    ranges), and becomes a [`craft_plotter::Job`]: one operation in tool holder 1, with the
+//!    ranges), and becomes a [`waraq_plotter::Job`]: one operation in tool holder 1, with the
 //!    [`Tooling`].
 //!
 //! Media coordinates are millimeters, `x` right and `y` down from the media's top-left corner, as
-//! craft-plotter takes them. [`Plan::to_document`] maps them back to document points, for drawing
+//! waraq-plotter takes them. [`Plan::to_document`] maps them back to document points, for drawing
 //! the toolpaths over the art. [`program`] gives the program in the plan's cutter language, and
 //! [`encode`] its bytes.
 //!
@@ -41,10 +41,10 @@ pub use order::order;
 
 use std::ops::RangeInclusive;
 
-use craft_plotter::Program;
-use craft_plotter::gpgl::silhouette::{self, Generation};
+use waraq_plotter::Program;
+use waraq_plotter::gpgl::silhouette::{self, Generation};
 use kurbo::Affine;
-use vectorcraft_doc::Node;
+use vectorwaraq_doc::Node;
 
 /// Millimeters per point.
 pub const MM_PER_PT: f64 = 25.4 / 72.0;
@@ -52,10 +52,10 @@ pub const MM_PER_PT: f64 = 25.4 / 72.0;
 pub const DEFAULT_TOLERANCE_MM: f64 = 0.05;
 /// The curve tolerances taken, mm.
 pub const TOLERANCE_MM: RangeInclusive<f64> = 0.005..=1.0;
-/// The passes taken: craft-plotter's limit.
-pub const PASSES: RangeInclusive<u8> = 1..=craft_plotter::MAX_PASSES;
-/// The overcuts taken, mm: craft-plotter's limit.
-pub const OVERCUT_MM: RangeInclusive<f64> = 0.0..=craft_plotter::MAX_OVERCUT_MM;
+/// The passes taken: waraq-plotter's limit.
+pub const PASSES: RangeInclusive<u8> = 1..=waraq_plotter::MAX_PASSES;
+/// The overcuts taken, mm: waraq-plotter's limit.
+pub const OVERCUT_MM: RangeInclusive<f64> = 0.0..=waraq_plotter::MAX_OVERCUT_MM;
 /// The media sizes taken as limits, mm.
 pub const MEDIA_MM: RangeInclusive<f64> = 1.0..=100_000.0;
 /// The blade offsets taken, mm.
@@ -77,14 +77,14 @@ pub enum Error {
     #[error("nothing to cut: the objects hold no paths (type, images, symbols and live art are left out)")]
     NothingToCut,
     /// The objects hold more points than a job may.
-    #[error("the paths hold more than {} points once flattened", craft_plotter::MAX_POINTS)]
+    #[error("the paths hold more than {} points once flattened", waraq_plotter::MAX_POINTS)]
     TooManyPoints,
     /// The laid-out job does not fit the machine's limits; the message says how.
     #[error("{0}")]
     PastLimits(String),
-    /// craft-plotter refused the job.
+    /// waraq-plotter refused the job.
     #[error(transparent)]
-    Plotter(#[from] craft_plotter::Error),
+    Plotter(#[from] waraq_plotter::Error),
 }
 
 /// What a machine takes, as far as a cut job is checked against it. `None` leaves a value
@@ -111,7 +111,7 @@ pub struct Tooling {
     /// Force in the machine's own steps; `None` leaves it to the machine's panel. Only the
     /// Silhouette dialect sets it ([`Language::sets_force`]).
     pub force: Option<u32>,
-    /// Blade swivel offset, mm ([`BLADE_OFFSET_MM`]); `None` is craft-plotter's 0.9 mm. Only the
+    /// Blade swivel offset, mm ([`BLADE_OFFSET_MM`]); `None` is waraq-plotter's 0.9 mm. Only the
     /// Silhouette dialect sets it ([`Language::sets_blade_offset`]), and a pen has none.
     pub blade_offset_mm: Option<f64>,
 }
@@ -215,8 +215,8 @@ impl Language {
     /// The program's coordinate steps to the millimeter.
     fn units_per_mm(self) -> f64 {
         match self {
-            Self::Hpgl => craft_plotter::hpgl::UNITS_PER_MM,
-            Self::Gpgl => craft_plotter::gpgl::UNITS_PER_MM,
+            Self::Hpgl => waraq_plotter::hpgl::UNITS_PER_MM,
+            Self::Gpgl => waraq_plotter::gpgl::UNITS_PER_MM,
             Self::Silhouette(_) => silhouette::SU_PER_MM,
         }
     }
@@ -240,8 +240,8 @@ impl Language {
 /// A planned cut job.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Plan {
-    /// The job craft-plotter encodes.
-    pub job: craft_plotter::Job,
+    /// The job waraq-plotter encodes.
+    pub job: waraq_plotter::Job,
     /// The language [`program`] writes the job in.
     pub language: Language,
     /// The machine has a second tool holder, so the Silhouette dialect selects holder 1.
@@ -249,7 +249,7 @@ pub struct Plan {
     /// Media millimeters to document points, for the first copy: other copies map beside the art.
     pub to_document: Affine,
     /// What the blade traces, in order, media mm: each path once per pass, with the overcut.
-    pub toolpaths: Vec<craft_plotter::Path>,
+    pub toolpaths: Vec<waraq_plotter::Path>,
     /// The head-up moves every language makes, media mm: from the end of each path to the start of
     /// the next. [`Plan::travel_in`] adds the moves a language starts and ends the job with.
     pub travel: Vec<[(f64, f64); 2]>,
@@ -274,7 +274,7 @@ impl Plan {
     /// The head-up move `language` starts the job with, media mm: from the program's origin to the
     /// start of the first path. HP-GL's origin is the bottom-left corner that [`encode`] measures
     /// `y` up from; GP-GL's, and the Silhouette dialect's, is the media's top-left corner, less the
-    /// job's origin offsets, which craft-plotter adds to every point.
+    /// job's origin offsets, which waraq-plotter adds to every point.
     pub fn opening_move(&self, language: Language) -> Option<[(f64, f64); 2]> {
         let first = *self.toolpaths.iter().find_map(|p| p.first())?;
         let job = &self.job;
@@ -286,12 +286,12 @@ impl Plan {
     }
 
     /// The head-up move `language` ends the job with, media mm: GP-GL and the Silhouette dialect
-    /// park the head below the cut at the media's left edge, as craft-plotter writes it. HP-GL lifts
+    /// park the head below the cut at the media's left edge, as waraq-plotter writes it. HP-GL lifts
     /// the head where the last path ends, so it has none.
     pub fn closing_move(&self, language: Language) -> Option<[(f64, f64); 2]> {
         let end = *self.toolpaths.iter().rev().find_map(|p| p.last())?;
         let job = &self.job;
-        // craft-plotter adds the job's origin offsets to every media point, and parks at `right` 0
+        // waraq-plotter adds the job's origin offsets to every media point, and parks at `right` 0
         // and the box's bottom plus the offset and the end feed, which GP-GL keeps from going negative.
         let end_feed_mm = match language {
             Language::Hpgl => return None,
@@ -339,28 +339,28 @@ pub fn plan(nodes: &[&Node], options: &Options) -> Result<Plan, Error> {
     warnings.extend(partly.map(str::to_string));
     let path_count = paths.len();
     let tooling = &options.tooling;
-    let job = craft_plotter::Job {
-        operations: vec![craft_plotter::Operation {
+    let job = waraq_plotter::Job {
+        operations: vec![waraq_plotter::Operation {
             pen: tooling.tool.is_pen(),
             holder: 1,
             paths,
-            settings: craft_plotter::ToolSettings {
+            settings: waraq_plotter::ToolSettings {
                 passes: options.passes,
                 overcut_mm: options.overcut_mm,
                 speed: tooling.speed,
                 force: tooling.force,
-                blade_offset_mm: tooling.blade_offset_mm.unwrap_or(craft_plotter::ToolSettings::default().blade_offset_mm),
-                ..craft_plotter::ToolSettings::default()
+                blade_offset_mm: tooling.blade_offset_mm.unwrap_or(waraq_plotter::ToolSettings::default().blade_offset_mm),
+                ..waraq_plotter::ToolSettings::default()
             },
         }],
-        ..craft_plotter::Job::default()
+        ..waraq_plotter::Job::default()
     };
     let prepared = job.prepare()?.ok_or(Error::NothingToCut)?;
     // The box of the toolpaths, overcut included: an overcut can reach past the laid-out paths.
     let (y0, x0, y1, x1) = prepared.bbox_mm;
     let bounds_mm = [x0, y0, x1, y1];
     check_media(&bounds_mm, &limits)?;
-    let toolpaths: Vec<craft_plotter::Path> = prepared.operations.into_iter().flatten().collect();
+    let toolpaths: Vec<waraq_plotter::Path> = prepared.operations.into_iter().flatten().collect();
     let (mut travel, mut at) = (Vec::with_capacity(toolpaths.len()), None);
     for path in &toolpaths {
         if let (Some(&first), Some(&last)) = (path.first(), path.last()) {
@@ -402,12 +402,12 @@ pub fn program(plan: &Plan) -> Result<(Program, Vec<String>), Error> {
     check_rounded(plan)?;
     match plan.language {
         Language::Hpgl => Ok(hpgl(plan)),
-        Language::Gpgl => Ok((craft_plotter::gpgl::encode(&plan.job)?, Vec::new())),
+        Language::Gpgl => Ok((waraq_plotter::gpgl::encode(&plan.job)?, Vec::new())),
         Language::Silhouette(generation) => {
             let setup = silhouette::Setup {
                 generation,
                 two_holders: plan.two_holders,
-                // craft-plotter adds the job's origin offsets to every point, so the cut reaches
+                // waraq-plotter adds the job's origin offsets to every point, so the cut reaches
                 // that much farther.
                 area_down_mm: plan.media_length_mm.unwrap_or(plan.bounds_mm[3] + plan.job.origin_down_mm.max(0.0)),
                 area_right_mm: plan.media_width_mm.unwrap_or(plan.bounds_mm[2] + plan.job.origin_right_mm.max(0.0)),
@@ -426,7 +426,7 @@ pub fn encode(plan: &Plan) -> Result<(Vec<u8>, Vec<String>), Error> {
 /// An error when the plan's box, with each coordinate rounded as its language writes it, reaches
 /// outside the media. HP-GL rounds `y` measured up from the bottom edge [`hpgl`] uses. Each
 /// coordinate is multiplied by the units to the millimeter and rounded, as the writers do. GP-GL and
-/// the Silhouette dialect add the job's origin offsets to every point first, as craft-plotter writes
+/// the Silhouette dialect add the job's origin offsets to every point first, as waraq-plotter writes
 /// them; [`hpgl`] does not use them.
 fn check_rounded(plan: &Plan) -> Result<(), Error> {
     let per_mm = plan.language.units_per_mm();
@@ -453,12 +453,12 @@ fn check_rounded(plan: &Plan) -> Result<(), Error> {
 /// The plan's toolpaths as HP-GL: `IN;` and `SP1;`, then `PUx,y;` to each path's start and
 /// `PDx,y,…;` along it, then `PU;` and `SP0;`, one command per line, 40 units to the millimeter.
 fn hpgl(plan: &Plan) -> (Program, Vec<String>) {
-    use craft_plotter::{Command, Framing};
+    use waraq_plotter::{Command, Framing};
     const CLASSIC_RANGE: RangeInclusive<i64> = -32_768..=32_767;
     const PAST_CLASSIC_RANGE: &str =
         "the job has coordinates past 32,767 plotter units (about 819 mm) from the origin, which older HP-GL devices may not read";
     let bottom = plan.hpgl_bottom_mm();
-    let unit = |mm: f64| (mm * craft_plotter::hpgl::UNITS_PER_MM).round() as i64;
+    let unit = |mm: f64| (mm * waraq_plotter::hpgl::UNITS_PER_MM).round() as i64;
     let mut past_classic_range = false;
     let mut at = |&(x, y): &(f64, f64)| {
         let (x, y) = (unit(x), unit(bottom - y));

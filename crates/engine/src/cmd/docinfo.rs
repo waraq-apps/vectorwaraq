@@ -4,10 +4,10 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use serde_json::{Value, json};
-use vectorcraft_color::Paint;
-use vectorcraft_doc::{ColorMode, Document, Node, NodeId, NodeKind, RepeatKind, RepeatSpec};
-use vectorcraft_geom::{Affine, Rect};
-use vectorcraft_text::embed::Embedding;
+use vectorwaraq_color::Paint;
+use vectorwaraq_doc::{ColorMode, Document, Node, NodeId, NodeKind, RepeatKind, RepeatSpec};
+use vectorwaraq_geom::{Affine, Rect};
+use vectorwaraq_text::embed::Embedding;
 
 use super::{CommandSpec, Result, Session, bad, bool_or, cmd, has_doc, has_selection, str_param, targets};
 
@@ -114,17 +114,17 @@ pub fn embedding_id(fs_type: u16) -> &'static str {
 /// (`match`: `exact`, `style`, `missingWithFallback` or `missing`), so the panel can show them in
 /// the interface language.
 fn font_detail(used: &super::fonts::UsedFont) -> (Value, (String, String)) {
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let (family, style, version) = used;
     let label = super::fonts::font_label(used);
     // Found by any of its names (in the version the type names); a style the family lacks shows in
     // another.
     let resolved = db.resolve(family, style).map(|(f, m)| (db.face_version(family, style, version.as_deref()).unwrap_or(f), m));
     let (entry, detail) = match resolved {
-        Some((f, m)) if m != vectorcraft_text::FontMatch::Missing => {
+        Some((f, m)) if m != vectorwaraq_text::FontMatch::Missing => {
             let file = f.path().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned());
             let found = format!("{}; {}", file.as_deref().unwrap_or("built in"), embedding_label(f.fs_type()));
-            let substituted = m == vectorcraft_text::FontMatch::Style;
+            let substituted = m == vectorwaraq_text::FontMatch::Style;
             let entry = json!({
                 "font": label,
                 "match": if substituted { "style" } else { "exact" },
@@ -148,12 +148,12 @@ fn font_detail(used: &super::fonts::UsedFont) -> (Value, (String, String)) {
 /// type is drawn in (in the version the type names), `unknown` for a font that is not installed in
 /// the family and style it names, or whose face holds neither kind of outline.
 fn font_type(used: &super::fonts::UsedFont) -> &'static str {
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let (family, style, version) = used;
     match db.resolve(family, style) {
-        Some((f, vectorcraft_text::FontMatch::Exact)) => match db.face_version(family, style, version.as_deref()).unwrap_or(f).outline_format() {
-            Some(vectorcraft_text::OutlineFormat::TrueType) => "truetype",
-            Some(vectorcraft_text::OutlineFormat::Cff) => "opentype",
+        Some((f, vectorwaraq_text::FontMatch::Exact)) => match db.face_version(family, style, version.as_deref()).unwrap_or(f).outline_format() {
+            Some(vectorwaraq_text::OutlineFormat::TrueType) => "truetype",
+            Some(vectorwaraq_text::OutlineFormat::Cff) => "opentype",
             None => "unknown",
         },
         _ => "unknown",
@@ -176,7 +176,7 @@ fn font_use(used: &super::fonts::UsedFont, uses: usize) -> (Value, (String, Stri
 
 /// Counts text object `t` once for each font its runs are drawn in, a composite font's parts in
 /// place of its name ([`super::fonts::run_fonts`]).
-fn count_fonts(fonts: &mut BTreeMap<super::fonts::UsedFont, usize>, t: &vectorcraft_doc::TextObject) {
+fn count_fonts(fonts: &mut BTreeMap<super::fonts::UsedFont, usize>, t: &vectorwaraq_doc::TextObject) {
     let own: BTreeSet<super::fonts::UsedFont> = t.runs.iter().flat_map(super::fonts::run_fonts).collect();
     for font in own {
         *fonts.entry(font).or_default() += 1;
@@ -204,10 +204,10 @@ struct ImageRow {
 
 impl ImageRow {
     /// Image object `n` (image `im`) of `d`, `file` the row value of its link.
-    fn of(d: &Document, n: &Node, im: &vectorcraft_doc::ImageObject, file: Option<String>) -> Self {
+    fn of(d: &Document, n: &Node, im: &vectorwaraq_doc::ImageObject, file: Option<String>) -> Self {
         let name = im.link.as_ref().map_or_else(|| n.display_name(), |l| l.name().to_string());
         // A distorted image is measured at its middle, as `image.info` measures it.
-        let xf = vectorcraft_doc::image_quad::nearest_affine(n).unwrap_or(im.xf);
+        let xf = vectorwaraq_doc::image_quad::nearest_affine(n).unwrap_or(im.xf);
         let ppi = super::place::effective_ppi(xf);
         // An image with no pixels across or down has no area, and so does one whose transform lays
         // both pixel axes on one line. The determinant is compared with the product of the two
@@ -268,9 +268,9 @@ impl ImageRow {
 /// The format of image `im` of `d`, as the Links panel names it: for a linked image its file's, by
 /// its extension (DCS for a separated one), else the type of the pixels the document holds for it;
 /// `None` when neither names a known format.
-fn image_format(d: &Document, im: &vectorcraft_doc::ImageObject) -> Option<&'static str> {
+fn image_format(d: &Document, im: &vectorwaraq_doc::ImageObject) -> Option<&'static str> {
     use super::fileio;
-    if im.link.is_some() && d.images.get(&im.key).is_some_and(vectorcraft_doc::ImageBlob::is_separated) {
+    if im.link.is_some() && d.images.get(&im.key).is_some_and(vectorwaraq_doc::ImageBlob::is_separated) {
         return Some("DCS");
     }
     im.link
@@ -543,14 +543,14 @@ fn gradient_kinds(names: &[String], sources: &[String]) -> Vec<Value> {
             sources
                 .iter()
                 .filter_map(|s| s.strip_prefix("kind:"))
-                .find(|k| vectorcraft_color::GradientKind::parse(k).is_some_and(|kind| *name == format!("{} gradient", kind.label())))
+                .find(|k| vectorwaraq_color::GradientKind::parse(k).is_some_and(|kind| *name == format!("{} gradient", kind.label())))
                 .map_or(Value::Null, |k| json!(k))
         })
         .collect()
 }
 
 /// The names of `d`'s spot color swatches: the swatches whose prints go to a plate of their own
-/// ([`vectorcraft_doc::inks::inks`]). A name held by several swatches is the first one's, as
+/// ([`vectorwaraq_doc::inks::inks`]). A name held by several swatches is the first one's, as
 /// [`Document::swatch`] finds it, and the Registration swatch prints on every plate, so it is not
 /// one.
 fn spot_swatches(d: &Document) -> HashSet<&str> {
@@ -558,11 +558,11 @@ fn spot_swatches(d: &Document) -> HashSet<&str> {
     for s in d.swatches_iter() {
         first.entry(s.name.as_str()).or_insert(s.spot && s.paint.color().is_some());
     }
-    first.into_iter().filter(|&(name, spot)| spot && name != vectorcraft_color::swatch::REGISTRATION).map(|(name, _)| name).collect()
+    first.into_iter().filter(|&(name, spot)| spot && name != vectorwaraq_color::swatch::REGISTRATION).map(|(name, _)| name).collect()
 }
 
 /// The spot colors paint `p` prints (`spots`: [`spot_swatches`]): the spot swatch a solid color is
-/// linked to, or those a gradient's drawn stops ([`vectorcraft_color::Gradient::drawn_stops`]) are
+/// linked to, or those a gradient's drawn stops ([`vectorwaraq_color::Gradient::drawn_stops`]) are
 /// linked to, each once, in the order of the stops. A link at a tint of 0 prints no ink, a stop that colors only parts of a
 /// gradient at an opacity of 0 prints none, and a color that only looks like a spot color is not
 /// linked to one.
@@ -594,12 +594,12 @@ fn spot_labels(spots: &HashSet<&str>, p: &Paint) -> Vec<String> {
 /// object's characters carry their own fill and stroke, and the type object's own fills and strokes
 /// paint on its characters, so only those runs paint. The type is laid out with its inline
 /// graphics' bounds resolved from `d`'s symbols, as the renderer lays it out.
-fn painted_runs<'a>(d: &Document, spots: &HashSet<&str>, n: &'a Node) -> Option<(&'a vectorcraft_doc::TextObject, BTreeSet<usize>)> {
+fn painted_runs<'a>(d: &Document, spots: &HashSet<&str>, n: &'a Node) -> Option<(&'a vectorwaraq_doc::TextObject, BTreeSet<usize>)> {
     let NodeKind::Text(t) = &n.kind else { return None };
     let is_listed = |p: &Paint| matches!(p, Paint::Pattern { .. } | Paint::Gradient(_)) || !spot_labels(spots, p).is_empty();
     let own = n.appearance.items.iter().any(|i| match i {
-        vectorcraft_doc::AppearanceItem::Fill(f) => is_listed(&f.paint),
-        vectorcraft_doc::AppearanceItem::Stroke(s) => is_listed(&s.paint),
+        vectorwaraq_doc::AppearanceItem::Fill(f) => is_listed(&f.paint),
+        vectorwaraq_doc::AppearanceItem::Stroke(s) => is_listed(&s.paint),
     });
     if !own && !t.runs.iter().any(|r| is_listed(&r.style.fill) || is_listed(&r.style.stroke)) {
         return None;
@@ -609,12 +609,12 @@ fn painted_runs<'a>(d: &Document, spots: &HashSet<&str>, n: &'a Node) -> Option<
 
 /// The runs of type `t` that its layout draws: those with a glyph outline (list markers and ruby
 /// included) or an underline or strikethrough bar, laid out as the renderer lays it out.
-fn drawn_runs(d: &Document, t: &vectorcraft_doc::TextObject) -> BTreeSet<usize> {
-    let db = vectorcraft_text::FontDb::global();
+fn drawn_runs(d: &Document, t: &vectorwaraq_doc::TextObject) -> BTreeSet<usize> {
+    let db = vectorwaraq_text::FontDb::global();
     let resolved = d.inline_resolved(t);
-    let lay = vectorcraft_text::layout(db, &resolved);
+    let lay = vectorwaraq_text::layout(db, &resolved);
     let mut painted: BTreeSet<usize> = lay.glyphs.iter().chain(&lay.ruby).filter(|g| !g.outline.elements().is_empty()).map(|g| g.run).collect();
-    painted.extend(vectorcraft_text::decorations(&lay, db, &resolved).into_iter().map(|(run, _)| run));
+    painted.extend(vectorwaraq_text::decorations(&lay, db, &resolved).into_iter().map(|(run, _)| run));
     painted
 }
 
@@ -633,7 +633,7 @@ fn own_paints(
     d: &Document,
     n: &Node,
     members: &HashSet<*const Node>,
-    painted_runs: Option<&(&vectorcraft_doc::TextObject, BTreeSet<usize>)>,
+    painted_runs: Option<&(&vectorwaraq_doc::TextObject, BTreeSet<usize>)>,
     label: &PaintNames<'_>,
 ) -> Vec<String> {
     if matches!(n.kind, NodeKind::Path { guide: true, .. })
@@ -646,10 +646,10 @@ fn own_paints(
     // The names an image's shaped fills and strokes paint (their effects can transform the paint,
     // so they are matched by name).
     let shaped: Option<Vec<String>> = matches!(n.kind, NodeKind::Image(_))
-        .then(|| vectorcraft_render::effects::image_paint(Some(d), n).into_iter().flat_map(|(_, _, item)| label(item.paint())).collect());
+        .then(|| vectorwaraq_render::effects::image_paint(Some(d), n).into_iter().flat_map(|(_, _, item)| label(item.paint())).collect());
     let mut out: Vec<String> = vec![];
     for item in &n.appearance.items {
-        if !item.visible() || item.opacity() <= 0.0 || matches!(item, vectorcraft_doc::AppearanceItem::Stroke(s) if s.width <= 0.0) {
+        if !item.visible() || item.opacity() <= 0.0 || matches!(item, vectorwaraq_doc::AppearanceItem::Stroke(s) if s.width <= 0.0) {
             continue;
         }
         for name in label(item.paint()) {
@@ -675,14 +675,14 @@ fn applied_brushes(d: &Document, n: &Node, members: &HashSet<*const Node>) -> Ve
     if matches!(n.kind, NodeKind::Path { guide: true, .. }) || members.contains(&std::ptr::from_ref(n)) {
         return vec![];
     }
-    let brush = |item: &vectorcraft_doc::AppearanceItem| match item {
-        vectorcraft_doc::AppearanceItem::Stroke(st) if item.visible() && st.opacity > 0.0 && !st.paint.is_none() && st.width > 0.0 => {
+    let brush = |item: &vectorwaraq_doc::AppearanceItem| match item {
+        vectorwaraq_doc::AppearanceItem::Stroke(st) if item.visible() && st.opacity > 0.0 && !st.paint.is_none() && st.width > 0.0 => {
             st.brush.clone().filter(|b| !b.is_empty())
         }
         _ => None,
     };
     if matches!(n.kind, NodeKind::Image(_)) {
-        return vectorcraft_render::effects::image_paint(Some(d), n).iter().filter_map(|(_, _, item)| brush(item)).collect();
+        return vectorwaraq_render::effects::image_paint(Some(d), n).iter().filter_map(|(_, _, item)| brush(item)).collect();
     }
     let used: Vec<String> = n.appearance.items.iter().filter_map(brush).collect();
     if used.is_empty() {
@@ -690,7 +690,7 @@ fn applied_brushes(d: &Document, n: &Node, members: &HashSet<*const Node>) -> Ve
     }
     // A path or compound path with no segment gives its strokes nothing to follow, and neither does
     // type whose layout draws nothing (spaces and line breaks without an underline or strikethrough).
-    let segments = |pd: &vectorcraft_geom::PathData| pd.subpaths.iter().any(|sp| sp.segment_count() > 0);
+    let segments = |pd: &vectorwaraq_geom::PathData| pd.subpaths.iter().any(|sp| sp.segment_count() > 0);
     let follows = match &n.kind {
         NodeKind::Path { .. } => n.path_data().is_some_and(segments),
         NodeKind::Compound { children, .. } => children.iter().filter_map(|c| c.path_data()).any(segments),
@@ -762,17 +762,17 @@ fn object_paints(d: &Document, spots: &HashSet<&str>, members: &HashSet<*const N
 }
 
 /// Filled area of a path's closed subpaths under its fill rule (holes subtracted; open subpaths left out).
-fn closed_path_area(path: &vectorcraft_geom::PathData, rule: vectorcraft_geom::FillRule) -> f64 {
-    let closed = vectorcraft_geom::PathData { subpaths: path.subpaths.iter().filter(|s| s.closed).cloned().collect() };
+fn closed_path_area(path: &vectorwaraq_geom::PathData, rule: vectorwaraq_geom::FillRule) -> f64 {
+    let closed = vectorwaraq_geom::PathData { subpaths: path.subpaths.iter().filter(|s| s.closed).cloned().collect() };
     if closed.subpaths.is_empty() {
         return 0.0;
     }
-    let a = vectorcraft_pathops::area(&closed, rule);
+    let a = vectorwaraq_pathops::area(&closed, rule);
     if a.is_finite() && a > 0.0 { a } else { 0.0 }
 }
 
 /// Recursively collects non-guide subpaths from a node and its descendants for compound path area calculation.
-fn collect_compound_subpaths(n: &Node, subs: &mut Vec<vectorcraft_geom::SubPath>) {
+fn collect_compound_subpaths(n: &Node, subs: &mut Vec<vectorwaraq_geom::SubPath>) {
     if n.is_guide() {
         return;
     }
@@ -849,7 +849,7 @@ fn info(s: &mut Session, p: &Value) -> Result<Value> {
     let mut styles: Vec<&str> = if selection_only { vec![] } else { d.graphic_styles.iter().map(|g| g.name.as_str()).collect() };
     // `library` holds the Brushes panel's brushes, and `brushes` the brushes the visited objects' strokes draw with, each once,
     // in walk order.
-    let library = vectorcraft_brush::library(d);
+    let library = vectorwaraq_brush::library(d);
     let mut brushes: Vec<String> = vec![];
     // `repeats` and `repeat_rows` hold the `repeatObjects` entries and the rows of the Repeat objects that the walk visits, in walk order.
     let mut repeats: Vec<Value> = vec![];
@@ -920,7 +920,7 @@ fn info(s: &mut Session, p: &Value) -> Result<Value> {
                         for c in children {
                             collect_compound_subpaths(c, &mut subs);
                         }
-                        path_area += closed_path_area(&vectorcraft_geom::PathData::new(subs), *rule);
+                        path_area += closed_path_area(&vectorwaraq_geom::PathData::new(subs), *rule);
                     }
                     Some("compoundPaths")
                 }
@@ -1023,7 +1023,7 @@ fn info(s: &mut Session, p: &Value) -> Result<Value> {
     // Each brush the art uses with its type, found by name in the Brushes panel as the renderer finds it (the first of two
     // brushes with one name); a brush the panel does not hold draws as a plain stroke and has no type. A row names the type
     // as the New Brush dialog does (`Art Brush`), and the panel translates these values when it shows them.
-    let mut kinds: HashMap<&str, &vectorcraft_brush::BrushKind> = HashMap::new();
+    let mut kinds: HashMap<&str, &vectorwaraq_brush::BrushKind> = HashMap::new();
     for b in &library {
         kinds.entry(b.name.as_str()).or_insert(&b.kind);
     }
@@ -1133,11 +1133,11 @@ fn pixel_perfect(s: &mut Session, p: &Value) -> Result<Value> {
             // Whole-pixel stroke weights; odd ones centre on half pixels.
             let mut odd = false;
             for item in &mut node.appearance.items {
-                if let vectorcraft_doc::AppearanceItem::Stroke(st) = item
+                if let vectorwaraq_doc::AppearanceItem::Stroke(st) = item
                     && st.width > 0.0
                 {
                     st.width = st.width.round().max(1.0);
-                    odd |= st.width as i64 % 2 == 1 && st.align == vectorcraft_doc::StrokeAlign::Center;
+                    odd |= st.width as i64 % 2 == 1 && st.align == vectorwaraq_doc::StrokeAlign::Center;
                 }
             }
             if let Some(b) = node.geometric_bounds() {
@@ -1285,7 +1285,7 @@ mod tests {
             let t = text(&mut s, font);
             s.edit("Mask", |d, _| {
                 let art = d.remove(t)?;
-                d.node_mut(owner).unwrap().extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new((*art).clone(), true)));
+                d.node_mut(owner).unwrap().extras_mut().mask = Some(Box::new(vectorwaraq_doc::OpacityMask::new((*art).clone(), true)));
                 Ok(())
             })
             .unwrap();
@@ -1332,7 +1332,7 @@ mod tests {
         let in_mask = text(&mut s, "Inter", 170.0);
         s.edit("Mask", |d, _| {
             let art = d.remove(in_mask)?;
-            d.node_mut(masked).unwrap().extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new((*art).clone(), true)));
+            d.node_mut(masked).unwrap().extras_mut().mask = Some(Box::new(vectorwaraq_doc::OpacityMask::new((*art).clone(), true)));
             Ok(())
         })
         .unwrap();
@@ -1594,7 +1594,7 @@ mod tests {
         // A compound path's member: the compound path's own stroke draws it.
         let NodeKind::Compound { children, .. } = &mut d.node_mut(NodeId(compound)).unwrap().kind else { panic!("not a compound path") };
         let member = &mut std::sync::Arc::make_mut(&mut children[0]).appearance;
-        member.set_stroke(Paint::solid(vectorcraft_color::Color::BLACK));
+        member.set_stroke(Paint::solid(vectorwaraq_color::Color::BLACK));
         member.stroke_mut().unwrap().brush = Some("Dots".into());
         d.node_mut(NodeId(hidden)).unwrap().appearance.stroke_mut().unwrap().visible = false;
         d.node_mut(NodeId(thin)).unwrap().appearance.stroke_mut().unwrap().width = 0.0;
@@ -1605,7 +1605,7 @@ mod tests {
         }
         // A path with no segment: its stroke follows nothing.
         if let NodeKind::Path { path, .. } = &mut d.node_mut(NodeId(empty)).unwrap().kind {
-            *path = vectorcraft_geom::PathData::default();
+            *path = vectorwaraq_geom::PathData::default();
         }
         d.node_mut(NodeId(missing)).unwrap().appearance.stroke_mut().unwrap().brush = Some("Gone".into());
         let i = s.execute("document.info", &json!({"category": "brushes"})).unwrap();
@@ -1619,11 +1619,11 @@ mod tests {
         let twin = square(&mut s, 140.0);
         s.execute("brush.apply", &json!({"ids": [twin], "name": "Charcoal"})).unwrap();
         let d = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc);
-        let mut lib = vectorcraft_brush::library(d);
-        let kinds: Vec<vectorcraft_brush::BrushKind> =
+        let mut lib = vectorwaraq_brush::library(d);
+        let kinds: Vec<vectorwaraq_brush::BrushKind> =
             ["Charcoal", "Dots"].iter().map(|n| lib.iter().find(|b| b.name == *n).unwrap().kind.clone()).collect();
-        lib.extend(kinds.into_iter().map(|kind| vectorcraft_brush::Brush { name: "Twin".into(), kind }));
-        vectorcraft_brush::store(d, &lib);
+        lib.extend(kinds.into_iter().map(|kind| vectorwaraq_brush::Brush { name: "Twin".into(), kind }));
+        vectorwaraq_brush::store(d, &lib);
         d.node_mut(NodeId(twin)).unwrap().appearance.stroke_mut().unwrap().brush = Some("Twin".into());
         assert_eq!(s.execute("document.info", &json!({"category": "brushes"})).unwrap()["brushes"], json!([{"name": "Twin", "type": "art"}]));
         // Type: a brushed stroke on drawn characters is listed, one on spaces alone is not.
@@ -1632,7 +1632,7 @@ mod tests {
         let d = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc);
         for (id, name) in [(blank, "Dots"), (word, "Arrow")] {
             let ap = &mut d.node_mut(NodeId(id)).unwrap().appearance;
-            ap.set_stroke(Paint::solid(vectorcraft_color::Color::BLACK));
+            ap.set_stroke(Paint::solid(vectorwaraq_color::Color::BLACK));
             ap.stroke_mut().unwrap().brush = Some(name.into());
         }
         let names = s.execute("document.info", &json!({"category": "brushes"})).unwrap()["brushNames"].clone();
@@ -1643,7 +1643,7 @@ mod tests {
         let group = s.execute("object.group", &json!({})).unwrap()["id"].as_u64().unwrap();
         let d = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc);
         let ap = &mut d.node_mut(NodeId(group)).unwrap().appearance;
-        ap.set_stroke(Paint::solid(vectorcraft_color::Color::BLACK));
+        ap.set_stroke(Paint::solid(vectorwaraq_color::Color::BLACK));
         ap.stroke_mut().unwrap().brush = Some("Leaves".into());
         let names = s.execute("document.info", &json!({"category": "brushes"})).unwrap()["brushNames"].clone();
         assert_eq!(names, json!(["Twin", "Arrow"]));
@@ -1780,7 +1780,7 @@ mod tests {
         let compound = s.execute("object.compoundPath.make", &json!({})).unwrap()["id"].clone();
         s.execute("paint.setFill", &json!({"ids": [compound], "color": "#000000"})).unwrap();
         s.execute("paint.setStroke", &json!({"ids": [compound], "none": true})).unwrap();
-        let node = |s: &Session, id: &Value| s.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap().clone();
+        let node = |s: &Session, id: &Value| s.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(id.as_u64().unwrap())).unwrap().clone();
         let (member, paint) = (node(&s, &compound).children().unwrap()[0].id, node(&s, &a).appearance);
         // Nor does an image's pattern fill without an effect that gives it a shape.
         let pic = square(&mut s, 360.0);
@@ -1895,7 +1895,7 @@ mod tests {
         let compound = s.execute("object.compoundPath.make", &json!({})).unwrap()["id"].clone();
         s.execute("paint.setFill", &json!({"ids": [compound], "color": "#000000"})).unwrap();
         s.execute("paint.setStroke", &json!({"ids": [compound], "none": true})).unwrap();
-        let node = |s: &Session, id: &Value| s.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap().clone();
+        let node = |s: &Session, id: &Value| s.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(id.as_u64().unwrap())).unwrap().clone();
         let (member, paint) = (node(&s, &compound).children().unwrap()[0].id, node(&s, &a).appearance);
         let pic = square(&mut s, 360.0);
         s.execute("select.set", &json!({"ids": [pic]})).unwrap();
@@ -2033,7 +2033,7 @@ mod tests {
         let compound = s.execute("object.compoundPath.make", &json!({})).unwrap()["id"].clone();
         s.execute("paint.setFill", &json!({"ids": [compound], "color": "#000000"})).unwrap();
         s.execute("paint.setStroke", &json!({"ids": [compound], "none": true})).unwrap();
-        let node = |s: &Session, id: &Value| s.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap().clone();
+        let node = |s: &Session, id: &Value| s.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(id.as_u64().unwrap())).unwrap().clone();
         let (member, paint) = (node(&s, &compound).children().unwrap()[0].id, node(&s, &a).appearance);
         let pic = square(&mut s, 360.0);
         s.execute("select.set", &json!({"ids": [pic]})).unwrap();
@@ -2093,42 +2093,42 @@ mod tests {
             let __dyn: image::DynamicImage = image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(2, 1, vec![0, 255]).unwrap());
             let (__w, __h) = (__dyn.width(), __dyn.height());
             let (__layout, __sample, __raw) = match __dyn {
-                image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
                 image::DynamicImage::ImageLuma16(b) => (
-                    craft_image_codecs::ChannelLayout::Gray,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Gray,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageLumaA16(b) => (
-                    craft_image_codecs::ChannelLayout::GrayA,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::GrayA,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageRgb16(b) => (
-                    craft_image_codecs::ChannelLayout::Rgb,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Rgb,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageRgba16(b) => (
-                    craft_image_codecs::ChannelLayout::Rgba,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Rgba,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
-                other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+                other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
             };
-            let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-            craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+            let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+            waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
                 .map(|__b| bytes.extend_from_slice(&__b))
         }
         .unwrap();
         let image = s
             .edit("Place", |d, sel| {
-                d.images.insert("gray".into(), vectorcraft_doc::ImageBlob::png(bytes));
+                d.images.insert("gray".into(), vectorwaraq_doc::ImageBlob::png(bytes));
                 let id = d.alloc_id();
-                let im = vectorcraft_doc::ImageObject {
+                let im = vectorwaraq_doc::ImageObject {
                     key: "gray".into(),
                     width: 2,
                     height: 1,
@@ -2179,7 +2179,7 @@ mod tests {
         };
         // The rectangle's fill at an opacity of 0: its stroke still prints the spot color.
         s.execute("select.set", &json!({"ids": [rect]})).unwrap();
-        let fill = items(&s, &rect).iter().position(|i| matches!(i, vectorcraft_doc::AppearanceItem::Fill(_))).unwrap();
+        let fill = items(&s, &rect).iter().position(|i| matches!(i, vectorwaraq_doc::AppearanceItem::Fill(_))).unwrap();
         s.execute("appearance.setItem", &json!({"index": fill, "opacity": 0})).unwrap();
         assert_eq!(spots(&mut s), (vec![rect.as_u64().unwrap(), ramp.as_u64().unwrap()], Some(2), Some(1)));
         // Every fill and stroke of both objects at an opacity of 0.
@@ -2282,42 +2282,42 @@ mod tests {
             let __dyn: image::DynamicImage = image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(2, 1, vec![0, 255]).unwrap());
             let (__w, __h) = (__dyn.width(), __dyn.height());
             let (__layout, __sample, __raw) = match __dyn {
-                image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
                 image::DynamicImage::ImageLuma16(b) => (
-                    craft_image_codecs::ChannelLayout::Gray,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Gray,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageLumaA16(b) => (
-                    craft_image_codecs::ChannelLayout::GrayA,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::GrayA,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageRgb16(b) => (
-                    craft_image_codecs::ChannelLayout::Rgb,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Rgb,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageRgba16(b) => (
-                    craft_image_codecs::ChannelLayout::Rgba,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Rgba,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
-                other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+                other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
             };
-            let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-            craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+            let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+            waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
                 .map(|__b| bytes.extend_from_slice(&__b))
         }
         .unwrap();
         let image = s
             .edit("Place", |d, sel| {
-                d.images.insert("gray".into(), vectorcraft_doc::ImageBlob::png(bytes));
+                d.images.insert("gray".into(), vectorwaraq_doc::ImageBlob::png(bytes));
                 let id = d.alloc_id();
-                let im = vectorcraft_doc::ImageObject {
+                let im = vectorwaraq_doc::ImageObject {
                     key: "gray".into(),
                     width: 2,
                     height: 1,
@@ -2516,7 +2516,7 @@ mod tests {
         let mut s = Session::new();
         s.execute("file.new", &json!({"width": 200, "height": 100})).unwrap();
         s.edit("Units", |d, _| {
-            d.units = vectorcraft_doc::Unit::Millimeters;
+            d.units = vectorwaraq_doc::Unit::Millimeters;
             Ok(())
         })
         .unwrap();
@@ -2551,15 +2551,15 @@ mod tests {
             let mut ids = vec![];
             for (n, (key, mime, link, width, height, xf)) in images.iter().enumerate() {
                 if !d.images.contains_key(*key) {
-                    d.images.insert((*key).into(), vectorcraft_doc::ImageBlob::new(*mime, vec![0; 100 + n]));
+                    d.images.insert((*key).into(), vectorwaraq_doc::ImageBlob::new(*mime, vec![0; 100 + n]));
                 }
                 let id = d.alloc_id();
-                let im = vectorcraft_doc::ImageObject {
+                let im = vectorwaraq_doc::ImageObject {
                     key: (*key).into(),
                     width: *width,
                     height: *height,
                     xf: *xf,
-                    link: link.map(vectorcraft_doc::LinkInfo::new),
+                    link: link.map(vectorwaraq_doc::LinkInfo::new),
                     placement: Default::default(),
                     pixels: None,
                 };

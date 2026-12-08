@@ -9,29 +9,29 @@
 //! the selected flares again with the settings changed in the dialog (`shape.editFlare`); the tool
 //! keeps its options.
 //!
-//! Fields: the options (`vectorcraft_tools::extra::FLARE_OPTIONS`): `diameter` and `pathLength`
+//! Fields: the options (`vectorwaraq_tools::extra::FLARE_OPTIONS`): `diameter` and `pathLength`
 //! (points), `opacity`, `brightness`, `growth`, `fuzziness`, `longest`, `rayFuzziness` and
 //! `largest` (%), `rays` and `rings` (counts), `direction` (degrees); `raysOn` and `ringsOn`. The click
 //! that opened it and the selected flares with the settings the dialog opened with are the open record's
 //! (`ObjectDialogs::flare`), not fields.
 
-// PLAN: the `craft_ui` paths and `LivePreview`'s home (`form`) are assumed; `general_lengths` is cv.B5b's.
+// PLAN: the `waraq_ui` paths and `LivePreview`'s home (`form`) are assumed; `general_lengths` is cv.B5b's.
 use std::sync::Arc;
 
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{HostedParamDialog, Param, ParamDialog, ParamResult};
-use craft::ui::runtime::env::{LengthUnits, UnitKind};
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{HostedParamDialog, Param, ParamDialog, ParamResult};
+use waraq::ui::runtime::env::{LengthUnits, UnitKind};
 use serde_json::{Map, Value, json};
-use vectorcraft_geom::Point;
-use vectorcraft_tools::extra::{FLARE_OPTIONS, flare_params};
+use vectorwaraq_geom::Point;
+use vectorwaraq_tools::extra::{FLARE_OPTIONS, flare_params};
 
 use super::form;
 use super::host::{HeldOptions, PreviewsOn as _, open_held_with, preview_canvas};
 use super::preview::LivePreview;
 use super::tool_options;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::canvas::general_lengths;
-use craft::ui::dialog::DialogId;
+use waraq::ui::dialog::DialogId;
 
 /// The dialog kind of the Flare Tool Options.
 pub const KIND: &str = "flareOptions";
@@ -54,11 +54,11 @@ pub(crate) struct Open {
 const PREVIEW_LABEL: &str = "Flare";
 
 impl Open {
-    fn on_original_drawing(&self, app: &VectorcraftApp) -> bool {
+    fn on_original_drawing(&self, app: &VectorwaraqApp) -> bool {
         self.preview.is_none() || app.session.active().map(|st| (st.uid, st.reverts)) == self.document
     }
 
-    fn cancel_preview(self, app: &mut VectorcraftApp) {
+    fn cancel_preview(self, app: &mut VectorwaraqApp) {
         if self.on_original_drawing(app)
             && !other_preview(app)
             && let Some(preview) = self.preview
@@ -68,14 +68,14 @@ impl Open {
     }
 }
 
-fn other_preview(app: &VectorcraftApp) -> bool {
+fn other_preview(app: &VectorwaraqApp) -> bool {
     app.session.active().and_then(|st| st.interaction.as_ref()).is_some_and(|p| p.label != PREVIEW_LABEL)
 }
 
 /// Open the Flare Tool Options with the tool's values; `at`: where a click opened them, to draw a
 /// flare there on OK. Opened without a click while flares are selected, they show the first one's
 /// settings, to change the selected flares on OK.
-pub fn open(app: &mut VectorcraftApp, at: Option<Point>) -> Value {
+pub fn open(app: &mut VectorwaraqApp, at: Option<Point>) -> Value {
     let mut options = match app.session.tool_options_of("flare") {
         Value::Object(o) => o,
         _ => Map::new(),
@@ -102,7 +102,7 @@ pub fn open(app: &mut VectorcraftApp, at: Option<Point>) -> Value {
     let lengths = general_lengths(app);
     let rows = params(lengths);
     let fields = form::fields_of(&rows, &options);
-    let mut defaults = match vectorcraft_tools::create("flare").options() {
+    let mut defaults = match vectorwaraq_tools::create("flare").options() {
         Value::Object(o) => o,
         _ => Map::new(),
     };
@@ -121,7 +121,7 @@ pub fn open(app: &mut VectorcraftApp, at: Option<Point>) -> Value {
     }
     let opening = Arc::new(());
     let cancelled = Arc::clone(&opening);
-    let cancel: Box<dyn FnOnce(&mut VectorcraftApp)> = Box::new(move |app| {
+    let cancel: Box<dyn FnOnce(&mut VectorwaraqApp)> = Box::new(move |app| {
         if app.object_dialogs.flare.as_ref().is_some_and(|open| Arc::ptr_eq(&open.opening, &cancelled))
             && let Some(open) = app.object_dialogs.flare.take()
         {
@@ -147,14 +147,14 @@ pub fn open(app: &mut VectorcraftApp, at: Option<Point>) -> Value {
 /// The selected flares that can be edited (ids) and the first one's settings as the dialog shows
 /// them: its rings' path length and direction from its center to its end point, where the flare is
 /// drawn now.
-fn selected_flares(app: &VectorcraftApp) -> Option<(Vec<u64>, Map<String, Value>)> {
+fn selected_flares(app: &VectorwaraqApp) -> Option<(Vec<u64>, Map<String, Value>)> {
     let st = app.session.doc().ok()?;
     let flares: Vec<_> = st
         .selection
         .objects
         .iter()
         .filter(|id| st.doc.is_editable(**id))
-        .filter_map(|id| vectorcraft_engine::flare_settings(&st.doc, *id).map(|spec| (id.0, spec)))
+        .filter_map(|id| vectorwaraq_engine::flare_settings(&st.doc, *id).map(|spec| (id.0, spec)))
         .collect();
     let (_, first) = flares.first()?;
     let Value::Object(mut settings) = first.params.clone() else { return None };
@@ -238,13 +238,13 @@ fn params(lengths: LengthUnits) -> Vec<Param> {
 
 /// What the preview and OK run for the dialog `open` with the values `fields`: a click-created flare at that
 /// click, the selected flares with the settings changed; toolbar options draw no artwork.
-fn command(app: &VectorcraftApp, open: &Open, fields: &Map<String, Value>) -> Option<(String, Value)> {
+fn command(app: &VectorwaraqApp, open: &Open, fields: &Map<String, Value>) -> Option<(String, Value)> {
     if let Some((ids, start)) = &open.edit {
         return Some(("shape.editFlare".into(), edit_params(ids, start, fields)));
     }
     let at = open.click?;
     // Use the same clamping and whole-count conversion as accepted tool settings.
-    let mut tool = vectorcraft_tools::create("flare");
+    let mut tool = vectorwaraq_tools::create("flare");
     for (key, default, ..) in FLARE_OPTIONS {
         tool.set_option(key, &json!(number(fields, key, default)));
     }
@@ -252,7 +252,7 @@ fn command(app: &VectorcraftApp, open: &Open, fields: &Map<String, Value>) -> Op
         tool.set_option(key, &json!(on(fields, key)));
     }
     let params = flare_params(&tool.options(), at);
-    Some(vectorcraft_engine::perspective_click(&app.session, "shape.flare", &params, at).unwrap_or_else(|| ("shape.flare".into(), params)))
+    Some(vectorwaraq_engine::perspective_click(&app.session, "shape.flare", &params, at).unwrap_or_else(|| ("shape.flare".into(), params)))
 }
 
 /// The tool options `fields` hold: each option the dialog has, and the two check boxes.
@@ -269,7 +269,7 @@ fn option_values(fields: &Map<String, Value>) -> Map<String, Value> {
 }
 
 /// Keeps the live preview in step with the dialog's values and its Preview check box, once a frame.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     // PLAN: registered in hub-w2's pump file (wg.A18), one line.
     let Some(mut open) = app.object_dialogs.flare.take() else { return };
     if !open.on_original_drawing(app) {
@@ -302,7 +302,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
 
 /// OK: set the tool's options; opened by a click, draw a flare there with them. Opened for the
 /// selected flares, draw them again with the settings changed, leaving the tool's options.
-fn ok(app: &mut VectorcraftApp, result: &ParamResult) -> Result<(), String> {
+fn ok(app: &mut VectorwaraqApp, result: &ParamResult) -> Result<(), String> {
     let open = app.object_dialogs.flare.as_ref().ok_or("the Flare Tool Options dialog is gone")?;
     if !open.on_original_drawing(app) {
         if app.session.active().map(|st| st.uid) == open.document.map(|(uid, _)| uid) {
@@ -325,7 +325,7 @@ fn ok(app: &mut VectorcraftApp, result: &ParamResult) -> Result<(), String> {
 }
 
 /// [`ok`] over the dialog's values `fields`; an `Err` keeps the dialog open.
-fn accept(app: &mut VectorcraftApp, fields: &Map<String, Value>) -> Result<(), String> {
+fn accept(app: &mut VectorwaraqApp, fields: &Map<String, Value>) -> Result<(), String> {
     let editing = app.object_dialogs.flare.as_ref().is_some_and(|open| open.edit.is_some());
     let command = app.object_dialogs.flare.as_ref().and_then(|open| command(app, open, fields));
     let values = option_values(fields);
@@ -334,7 +334,7 @@ fn accept(app: &mut VectorcraftApp, fields: &Map<String, Value>) -> Result<(), S
     };
     if !editing {
         // Options the tool would refuse leave the dialog open, before the flare is accepted.
-        vectorcraft_tools::option_check::check_values(vectorcraft_tools::create("flare").as_ref(), &values)?;
+        vectorwaraq_tools::option_check::check_values(vectorwaraq_tools::create("flare").as_ref(), &values)?;
     }
     match app.object_dialogs.flare.as_mut().and_then(|open| open.preview.take()) {
         // Accept the preview once; option persistence follows successful artwork creation.
@@ -356,29 +356,29 @@ fn accept(app: &mut VectorcraftApp, fields: &Map<String, Value>) -> Result<(), S
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vectorcraft_engine::Session;
-    use vectorcraft_engine::doc::NodeKind;
+    use vectorwaraq_engine::Session;
+    use vectorwaraq_engine::doc::NodeKind;
 
-    fn app() -> VectorcraftApp {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    fn app() -> VectorwaraqApp {
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 600, "height": 600})).unwrap();
         app
     }
 
     /// The children of the newest flare (a group named Flare), by name.
-    fn flare_parts(app: &VectorcraftApp) -> Vec<String> {
+    fn flare_parts(app: &VectorwaraqApp) -> Vec<String> {
         let doc = &app.session.doc().unwrap().doc;
         let flare = doc.layers[0].children().unwrap().iter().rev().find(|n| n.name.as_deref() == Some("Flare")).expect("a flare");
         let NodeKind::Group { children, .. } = &flare.kind else { panic!("a flare is a group") };
         children.iter().filter_map(|c| c.name.clone()).collect()
     }
 
-    fn rings(app: &VectorcraftApp) -> usize {
+    fn rings(app: &VectorwaraqApp) -> usize {
         flare_parts(app).iter().filter(|s| *s == "Ring").count()
     }
 
     /// The id of the open Flare Tool Options.
-    fn id(app: &VectorcraftApp) -> DialogId {
+    fn id(app: &VectorwaraqApp) -> DialogId {
         app.dialogs()
             .unwrap()
             .with(|host| host.open_dialogs().into_iter().find(|d| d.key.as_deref() == Some(KIND)).map(|d| d.id))
@@ -386,41 +386,41 @@ mod tests {
     }
 
     /// The open dialog's values.
-    fn fields(app: &VectorcraftApp) -> Value {
+    fn fields(app: &VectorwaraqApp) -> Value {
         let id = id(app);
         app.dialogs().unwrap().with(|host| host.open_dialogs().into_iter().find(|d| d.id == id).and_then(|d| d.fields)).expect("it lists its fields")
     }
 
-    fn set(app: &VectorcraftApp, key: &str, value: Value) {
+    fn set(app: &VectorwaraqApp, key: &str, value: Value) {
         let (ctx, id) = (window(app), id(app));
         app.dialogs().unwrap().with(|host| host.set_json_field(&ctx, id, key, value)).unwrap();
     }
 
     /// The test app's window context.
-    fn window(app: &VectorcraftApp) -> egui::Context {
+    fn window(app: &VectorwaraqApp) -> egui::Context {
         app.ui_ctx.clone().expect("the app has a window")
     }
 
     /// One frame's pump.
-    fn pump(app: &mut VectorcraftApp) {
+    fn pump(app: &mut VectorwaraqApp) {
         let ctx = window(app);
         crate::dialogs::host::pump(app, &ctx);
     }
 
     /// Presses OK and lets the held answer through.
-    fn press_ok(app: &mut VectorcraftApp) {
+    fn press_ok(app: &mut VectorwaraqApp) {
         let (ctx, id) = (window(app), id(app));
         app.dialogs().unwrap().with(|host| host.confirm_by_id(&ctx, id));
         pump(app);
     }
 
-    fn press_cancel(app: &mut VectorcraftApp) {
+    fn press_cancel(app: &mut VectorwaraqApp) {
         let (ctx, id) = (window(app), id(app));
         app.dialogs().unwrap().with(|host| host.cancel_by_id(&ctx, id));
         pump(app);
     }
 
-    fn press_reset(app: &VectorcraftApp) {
+    fn press_reset(app: &VectorwaraqApp) {
         let (ctx, id) = (window(app), id(app));
         assert!(app.dialogs().unwrap().with(|host| host.reset_by_id(&ctx, id)));
     }
@@ -490,7 +490,7 @@ mod tests {
         let mut app = app();
         open(&mut app, Some(Point::new(100.0, 110.0)));
         app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
-        let count = |app: &VectorcraftApp| app.session.active().unwrap().doc.layers[0].children().unwrap().len();
+        let count = |app: &VectorwaraqApp| app.session.active().unwrap().doc.layers[0].children().unwrap().len();
         pump(&mut app);
         assert_eq!(count(&app), 0, "the other drawing never shows the flare preview");
         press_ok(&mut app);
@@ -527,7 +527,7 @@ mod tests {
         // Still where it was moved to.
         let doc = &app.session.doc().unwrap().doc;
         let id = app.session.doc().unwrap().selection.objects[0];
-        assert!(vectorcraft_engine::flare_settings(doc, id).unwrap().center().unwrap().distance(Point::new(230.0, 200.0)) < 1e-9);
+        assert!(vectorwaraq_engine::flare_settings(doc, id).unwrap().center().unwrap().distance(Point::new(230.0, 200.0)) < 1e-9);
         assert_eq!(app.session.tool_options_of("flare"), options);
         // With nothing selected, the dialog shows the tool's options again.
         app.run("select.none", json!({})).unwrap();
@@ -555,12 +555,12 @@ mod tests {
     #[test]
     fn a_pending_flare_does_not_draw_on_restored_art() {
         let mut app = app();
-        let dir = vectorcraft_testkit::TempDir::new("flare-revert");
+        let dir = vectorwaraq_testkit::TempDir::new("flare-revert");
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
         app.run("shape.ellipse", json!({"x": 5, "y": 5, "width": 20, "height": 20})).unwrap();
-        let count = |app: &VectorcraftApp| app.session.active().unwrap().doc.layers[0].children().unwrap().len();
+        let count = |app: &VectorwaraqApp| app.session.active().unwrap().doc.layers[0].children().unwrap().len();
         open(&mut app, Some(Point::new(100.0, 110.0)));
         pump(&mut app);
         assert_eq!(count(&app), 2, "the original art and the flare preview");

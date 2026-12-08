@@ -8,15 +8,15 @@
 
 use std::sync::Arc;
 
-use craft::ui::patterns::form_dialogs::{PdfExportWords, differences};
-use craft::ui::runtime::env::Env;
+use waraq::ui::patterns::form_dialogs::{PdfExportWords, differences};
+use waraq::ui::runtime::env::Env;
 use serde_json::{Value, json};
-use vectorcraft_engine::cmd::pdfcmds::{PRESET_EXTS, PRESET_FORMAT};
-use vectorcraft_pdf::{APP, builtin_preset, builtin_presets, default_preset_name};
+use vectorwaraq_engine::cmd::pdfcmds::{PRESET_EXTS, PRESET_FORMAT};
+use vectorwaraq_pdf::{APP, builtin_preset, builtin_presets, default_preset_name};
 
 use super::preset_manager::{self, Detail, ManagerAction, ManagerEvent, ManagerRow, Source};
 use super::save_pdf::open_preset;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The dialog key of PDF Presets.
 const KEY: &str = "pdfPresets";
@@ -35,26 +35,26 @@ pub(super) static SOURCE: Source = Source {
 };
 
 /// Open the presets manager on `selected` (default: the app default).
-pub fn open(app: &mut VectorcraftApp, selected: Option<&str>) {
+pub fn open(app: &mut VectorwaraqApp, selected: Option<&str>) {
     preset_manager::open(app, &SOURCE, selected.unwrap_or(&default_preset_name(APP)));
 }
 
 /// The presets, the built-in ones first.
-fn rows(app: &VectorcraftApp) -> Vec<ManagerRow> {
+fn rows(app: &VectorwaraqApp) -> Vec<ManagerRow> {
     let presets = app.session.pdf_presets();
     let built_ins = presets.len().saturating_sub(app.session.prefs.pdf_presets.len());
     presets.iter().enumerate().map(|(i, preset)| ManagerRow::new(preset.name.clone(), i < built_ins)).collect()
 }
 
 /// The stored preset `name`.
-fn stored(app: &VectorcraftApp, name: &str) -> Value {
+fn stored(app: &VectorwaraqApp, name: &str) -> Value {
     let found = app.session.pdf_presets().into_iter().find(|preset| preset.name == name);
     found.and_then(|preset| serde_json::to_value(preset).ok()).unwrap_or_default()
 }
 
 /// The details of the preset `name`: its description, how its settings differ from the app default, and the
 /// notes on what Save PDF can't honour or apply yet.
-fn detail(app: &VectorcraftApp, name: &str) -> Vec<Detail> {
+fn detail(app: &VectorwaraqApp, name: &str) -> Vec<Detail> {
     let presets = app.session.pdf_presets();
     let built_ins = presets.len().saturating_sub(app.session.prefs.pdf_presets.len());
     let Some((at, preset)) = presets.iter().enumerate().find(|(_, preset)| preset.name == name) else { return Vec::new() };
@@ -72,7 +72,7 @@ fn detail(app: &VectorcraftApp, name: &str) -> Vec<Detail> {
 
 /// What sets the preset apart: its settings that differ from the app default, worded with the framework's
 /// words, then what is wrong with them.
-fn differences_of(env: &Env, settings: &vectorcraft_pdf::PdfSettings) -> Vec<Detail> {
+fn differences_of(env: &Env, settings: &vectorwaraq_pdf::PdfSettings) -> Vec<Detail> {
     let words = env.words::<PdfExportWords>();
     let default = default_preset_name(APP);
     let base = builtin_preset(&default, APP).map(|p| p.settings).unwrap_or_default();
@@ -82,8 +82,8 @@ fn differences_of(env: &Env, settings: &vectorcraft_pdf::PdfSettings) -> Vec<Det
         out.push(Detail::Note(tl!("None.").to_string()));
     }
     out.extend(lines.into_iter().map(Detail::Text));
-    // PLAN: assumed `vectorcraft_pdf::ActiveProfiles` (ex.P4), the catalog `check` and `warnings` take.
-    let catalog = vectorcraft_pdf::ActiveProfiles::default();
+    // PLAN: assumed `vectorwaraq_pdf::ActiveProfiles` (ex.P4), the catalog `check` and `warnings` take.
+    let catalog = vectorwaraq_pdf::ActiveProfiles::default();
     if let Err(e) = settings.check(&catalog) {
         out.push(Detail::Warning(words.error_text(&e)));
     }
@@ -92,7 +92,7 @@ fn differences_of(env: &Env, settings: &vectorcraft_pdf::PdfSettings) -> Vec<Det
 }
 
 /// Carries out `event` on the preset `current`.
-fn run(app: &mut VectorcraftApp, event: &ManagerEvent, current: &str) -> Result<Option<String>, String> {
+fn run(app: &mut VectorwaraqApp, event: &ManagerEvent, current: &str) -> Result<Option<String>, String> {
     let ManagerEvent::Action(action) = event else { return Ok(None) };
     match action {
         // The editor replaces the manager (the pump closes it); the editor's OK comes back here.
@@ -112,54 +112,54 @@ fn run(app: &mut VectorcraftApp, event: &ManagerEvent, current: &str) -> Result<
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft::ui::dialog::{DialogHost, StackDialog as _, dialog_id};
-    use craft::ui::patterns::form_dialogs::HostedPdfExport;
-    use vectorcraft_engine::Session;
+    use waraq::ui::dialog::{DialogHost, StackDialog as _, dialog_id};
+    use waraq::ui::patterns::form_dialogs::HostedPdfExport;
+    use vectorwaraq_engine::Session;
 
     use super::super::preset_manager::PresetManager;
 
-    fn app() -> VectorcraftApp {
-        crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()))
+    fn app() -> VectorwaraqApp {
+        crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()))
     }
 
-    fn ctx(app: &VectorcraftApp) -> egui::Context {
+    fn ctx(app: &VectorwaraqApp) -> egui::Context {
         app.ui_ctx.clone().expect("the test app has a window")
     }
 
     /// Runs `f` on the window's dialog host.
-    fn host<R>(app: &VectorcraftApp, f: impl FnOnce(&mut DialogHost) -> R) -> R {
+    fn host<R>(app: &VectorwaraqApp, f: impl FnOnce(&mut DialogHost) -> R) -> R {
         app.dialogs().expect("the test app has a window").with(f)
     }
 
     /// One frame: the host's pump carries out what the manager queued.
-    fn frame(app: &mut VectorcraftApp) {
+    fn frame(app: &mut VectorwaraqApp) {
         let ctx = ctx(app);
         super::super::host::pump(app, &ctx);
     }
 
     /// Press a manager button as the user does: the manager queues it and the pump carries it out.
-    fn press(app: &mut VectorcraftApp, action: ManagerAction) {
+    fn press(app: &mut VectorwaraqApp, action: ManagerAction) {
         host(app, |h| h.get_mut_by_id::<PresetManager>(dialog_id(KEY)).expect("manager is open").queue(ManagerEvent::Action(action)));
         frame(app);
     }
 
-    fn manager_fields(app: &mut VectorcraftApp) -> Value {
+    fn manager_fields(app: &mut VectorwaraqApp) -> Value {
         host(app, |h| h.get_by_id::<PresetManager>(dialog_id(KEY)).and_then(|m| m.json_fields())).expect("manager is open")
     }
 
-    fn manager_open(app: &VectorcraftApp) -> bool {
+    fn manager_open(app: &VectorwaraqApp) -> bool {
         host(app, |h| h.get_by_id::<PresetManager>(dialog_id(KEY)).is_some())
     }
 
-    fn editor_open(app: &VectorcraftApp) -> bool {
+    fn editor_open(app: &VectorwaraqApp) -> bool {
         host(app, |h| h.get::<HostedPdfExport>().is_some())
     }
 
-    fn editor_fields(app: &mut VectorcraftApp) -> Value {
+    fn editor_fields(app: &mut VectorwaraqApp) -> Value {
         host(app, |h| h.get::<HostedPdfExport>().and_then(|e| e.json_fields())).expect("editor is open")
     }
 
-    fn set_editor(app: &mut VectorcraftApp, field: &str, value: Value) -> Result<(), String> {
+    fn set_editor(app: &mut VectorwaraqApp, field: &str, value: Value) -> Result<(), String> {
         let ctx = ctx(app);
         host(app, |h| {
             let id = h.get::<HostedPdfExport>().map(|e| e.id()).expect("editor is open");
@@ -170,7 +170,7 @@ mod tests {
     /// OK in the editor, then the pump that saves it and reopens the manager.
     /// OK of the editor; true once it closed. Its OK is held: the pump answers it, and the press after the answer
     /// closes the dialog.
-    fn confirm_editor(app: &mut VectorcraftApp) -> bool {
+    fn confirm_editor(app: &mut VectorwaraqApp) -> bool {
         let ctx = ctx(app);
         for _ in 0..2 {
             let closed = host(app, |h| h.confirm::<HostedPdfExport>(&ctx));

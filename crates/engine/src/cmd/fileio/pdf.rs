@@ -7,8 +7,8 @@ use std::sync::Arc;
 
 use serde::Deserialize;
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, Node, NodeKind};
-use vectorcraft_pdf::{
+use vectorwaraq_doc::{Document, Node, NodeKind};
+use vectorwaraq_pdf::{
     APP, ActiveProfiles, Overprint, PdfError, PdfOptions, PdfPreset, PdfSettings, Standard, THUMBNAIL_SIZE, Thumbnail, default_preset_name,
     leaves_out_bleed, page_bleed,
 };
@@ -151,13 +151,13 @@ pub fn presets(s: &Session) -> Vec<String> {
 
 /// The built-in preset names, then those of `saved`.
 fn names(saved: &[PdfPreset]) -> Vec<String> {
-    vectorcraft_pdf::builtin_presets(APP).into_iter().map(|p| p.name).chain(saved.iter().map(|p| p.name.clone())).collect()
+    vectorwaraq_pdf::builtin_presets(APP).into_iter().map(|p| p.name).chain(saved.iter().map(|p| p.name.clone())).collect()
 }
 
 /// The preset `name` names: a built-in one (any case; `default` is the app default) or one of
 /// `saved`.
 pub fn find_preset(name: &str, saved: &[PdfPreset]) -> Option<PdfPreset> {
-    vectorcraft_pdf::builtin_preset(name, APP).or_else(|| saved.iter().find(|p| p.name.eq_ignore_ascii_case(name.trim())).cloned())
+    vectorwaraq_pdf::builtin_preset(name, APP).or_else(|| saved.iter().find(|p| p.name.eq_ignore_ascii_case(name.trim())).cloned())
 }
 
 fn preset(cmd: &str, name: &str, saved: &[PdfPreset]) -> Result<PdfSettings> {
@@ -241,7 +241,7 @@ pub fn settings(cmd: &str, p: &Value) -> Result<PdfSettings> {
 /// built-in presets. Params naming none come back as they are.
 pub fn expand_preset<'a>(s: &Session, cmd: &str, p: &'a Value) -> Result<Cow<'a, Value>> {
     let expanded = match str_param(p, "preset") {
-        Some(name) if vectorcraft_pdf::builtin_preset(name, APP).is_none() => {
+        Some(name) if vectorwaraq_pdf::builtin_preset(name, APP).is_none() => {
             let set = settings_with(cmd, p, &s.prefs.pdf_presets)?;
             let mut q = p.clone();
             merge(&mut q, &serde_json::to_value(set).map_err(|e| EngineError::Other(e.to_string()))?);
@@ -260,7 +260,7 @@ pub fn expand_preset<'a>(s: &Session, cmd: &str, p: &'a Value) -> Result<Cow<'a,
 /// time of writing. On the web, which has no clock, the creation date is the modification date too,
 /// and a document without one gets neither.
 pub fn options(cmd: &str, doc: &Document, p: &Value) -> Result<PdfOptions> {
-    options_at(cmd, doc, p, vectorcraft_doc::metadata::output_time())
+    options_at(cmd, doc, p, vectorwaraq_doc::metadata::output_time())
 }
 
 /// [`options`] modified at `now` (Unix seconds) instead of the time of writing.
@@ -317,7 +317,7 @@ pub(super) fn art_page(cmd: &str, doc: &Document, p: &Value) -> Result<Option<(D
 }
 
 /// The warning for a PDF/X file that leaves out the document's bleed
-/// ([`vectorcraft_pdf::leaves_out_bleed`]).
+/// ([`vectorwaraq_pdf::leaves_out_bleed`]).
 pub const BLEED_LEFT_OUT: &str = "the document sets a bleed that this PDF/X file leaves out: turn on Use document bleed settings";
 
 /// How far, in points, an object's edge may sit inside the trim edge, or short of the bleed edge,
@@ -336,14 +336,14 @@ pub fn short_of_bleed(doc: &Document, bleed: [f64; 4], artboards: Option<&[usize
     if bleed.iter().all(|b| *b == 0.0) {
         return 0;
     }
-    let trims: Vec<vectorcraft_geom::Rect> = match artboards {
+    let trims: Vec<vectorwaraq_geom::Rect> = match artboards {
         Some(picked) => picked.iter().filter_map(|&i| doc.artboards.get(i)).map(|a| a.rect).collect(),
         None => doc.artboards.iter().map(|a| a.rect).collect(),
     };
     let symbols = doc.symbol_boxes();
     let mut count = 0;
     // Each object with the clipping path of the layers above it.
-    let mut stack: Vec<(&Node, Option<vectorcraft_geom::Rect>)> = doc.layers.iter().map(|l| (&**l, None)).collect();
+    let mut stack: Vec<(&Node, Option<vectorwaraq_geom::Rect>)> = doc.layers.iter().map(|l| (&**l, None)).collect();
     while let Some((n, clip)) = stack.pop() {
         if let NodeKind::Layer { template, printable, children, clip: clipping, .. } = &n.kind {
             // An opacity mask decides what shows, so a masked layer's art is not measured.
@@ -384,7 +384,7 @@ enum Drawn {
     /// Nothing: it is hidden, a guide, at 0% opacity, or a path that paints nothing.
     Nothing,
     /// Art within these bounds.
-    Bounds(vectorcraft_geom::Rect),
+    Bounds(vectorwaraq_geom::Rect),
     /// Art whose bounds aren't known, which is not measured: brush art paints past the visual
     /// bounds by an amount they don't give, an opacity mask hides part of what they hold, and area
     /// type and type on a path are bounded by their frame or path.
@@ -396,7 +396,7 @@ enum Drawn {
 fn paints(n: &Node) -> bool {
     !matches!(n.kind, NodeKind::Path { .. } | NodeKind::Compound { .. })
         || n.appearance.items.iter().any(|i| {
-            i.visible() && i.opacity() > 0.0 && !i.paint().is_none() && !matches!(i, vectorcraft_doc::AppearanceItem::Stroke(s) if s.width <= 0.0)
+            i.visible() && i.opacity() > 0.0 && !i.paint().is_none() && !matches!(i, vectorwaraq_doc::AppearanceItem::Stroke(s) if s.width <= 0.0)
         })
 }
 
@@ -406,14 +406,14 @@ fn paints(n: &Node) -> bool {
 /// Hidden objects, guides, objects at 0% opacity and paths that paint nothing draw nothing. Art
 /// with a brushed stroke that draws, in `n` or (outside groups) in the objects it holds, art with
 /// an opacity mask, and area type and type on a path are [`Drawn::Unknown`].
-fn drawn_bounds(n: &Node, symbols: &vectorcraft_doc::SymbolBoxes) -> Drawn {
+fn drawn_bounds(n: &Node, symbols: &vectorwaraq_doc::SymbolBoxes) -> Drawn {
     if !n.visible || n.is_guide() || n.opacity <= 0.0 || !paints(n) {
         return Drawn::Nothing;
     }
     // An opacity mask decides what shows of the object, and the bounds of area type and type on a
     // path are its frame or path, not its glyphs.
-    let frame_bounds = matches!(&n.kind, NodeKind::Text(t) if !matches!(t.kind, vectorcraft_doc::TextKind::Point));
-    if vectorcraft_brush::reach(n) > 0.0 || n.extras().mask.is_some() || frame_bounds {
+    let frame_bounds = matches!(&n.kind, NodeKind::Text(t) if !matches!(t.kind, vectorwaraq_doc::TextKind::Point));
+    if vectorwaraq_brush::reach(n) > 0.0 || n.extras().mask.is_some() || frame_bounds {
         return Drawn::Unknown;
     }
     let members = |children: &[Arc<Node>]| {
@@ -421,7 +421,7 @@ fn drawn_bounds(n: &Node, symbols: &vectorcraft_doc::SymbolBoxes) -> Drawn {
         for c in children {
             out = match (out, drawn_bounds(c, symbols)) {
                 (None, _) | (_, Drawn::Unknown) => None,
-                (Some(acc), Drawn::Bounds(b)) => Some(vectorcraft_geom::union_opt(acc, Some(b))),
+                (Some(acc), Drawn::Bounds(b)) => Some(vectorwaraq_geom::union_opt(acc, Some(b))),
                 (keep, Drawn::Nothing) => keep,
             };
         }
@@ -438,11 +438,11 @@ fn drawn_bounds(n: &Node, symbols: &vectorcraft_doc::SymbolBoxes) -> Drawn {
             let art = art.map(|a| region.intersect(a)).filter(|b| b.area() > 0.0);
             match children.first().map_or(Drawn::Nothing, |first| clip_paint_drawn(first, region, symbols)) {
                 Drawn::Unknown => return Drawn::Unknown,
-                Drawn::Bounds(b) => vectorcraft_geom::union_opt(art, Some(b)),
+                Drawn::Bounds(b) => vectorwaraq_geom::union_opt(art, Some(b)),
                 Drawn::Nothing => art,
             }
         }
-        _ if vectorcraft_brush::reach_within(n) > 0.0 => return Drawn::Unknown,
+        _ if vectorwaraq_brush::reach_within(n) > 0.0 => return Drawn::Unknown,
         _ => n.visual_bounds_with(symbols),
     };
     measured.map_or(Drawn::Nothing, Drawn::Bounds)
@@ -450,13 +450,13 @@ fn drawn_bounds(n: &Node, symbols: &vectorcraft_doc::SymbolBoxes) -> Drawn {
 
 /// The region the clipping path of a clip group or clipping layer with `children` clips to: its
 /// geometric bounds, without its strokes.
-fn clip_region(children: &[Arc<Node>], symbols: &vectorcraft_doc::SymbolBoxes) -> Option<vectorcraft_geom::Rect> {
+fn clip_region(children: &[Arc<Node>], symbols: &vectorwaraq_doc::SymbolBoxes) -> Option<vectorwaraq_geom::Rect> {
     children.first()?.geometric_bounds_with(symbols)
 }
 
 /// What clipping path `clip` paints itself ([`Node::clip_paint`]): its fills inside `region`, the
 /// region it clips to, and its strokes over the clipped art, unclipped.
-fn clip_paint_drawn(clip: &Node, region: vectorcraft_geom::Rect, symbols: &vectorcraft_doc::SymbolBoxes) -> Drawn {
+fn clip_paint_drawn(clip: &Node, region: vectorwaraq_geom::Rect, symbols: &vectorwaraq_doc::SymbolBoxes) -> Drawn {
     let paint = clip.clip_paint();
     let mut out = None;
     for (part, clipped) in [(paint.fill, true), (paint.stroke, false)] {
@@ -466,7 +466,7 @@ fn clip_paint_drawn(clip: &Node, region: vectorcraft_geom::Rect, symbols: &vecto
             Drawn::Nothing => {}
             Drawn::Bounds(b) => {
                 let b = if clipped { region.intersect(b) } else { b };
-                out = vectorcraft_geom::union_opt(out, Some(b).filter(|b| b.area() > 0.0));
+                out = vectorwaraq_geom::union_opt(out, Some(b).filter(|b| b.area() > 0.0));
             }
         }
     }
@@ -476,7 +476,7 @@ fn clip_paint_drawn(clip: &Node, region: vectorcraft_geom::Rect, symbols: &vecto
 /// Whether bounds `b` reach the trim edge `t` (within [`EDGE_TOLERANCE`] on either side of it) on a
 /// side where `bleed` (`[top, bottom, left, right]`) is above 0 and end before the bleed edge there.
 /// Document space has y down.
-fn stops_short(b: vectorcraft_geom::Rect, t: vectorcraft_geom::Rect, [top, bottom, left, right]: [f64; 4]) -> bool {
+fn stops_short(b: vectorwaraq_geom::Rect, t: vectorwaraq_geom::Rect, [top, bottom, left, right]: [f64; 4]) -> bool {
     let tol = EDGE_TOLERANCE;
     let across = b.x0 < t.x1 && b.x1 > t.x0;
     let down = b.y0 < t.y1 && b.y1 > t.y0;
@@ -527,7 +527,7 @@ pub(super) fn encode_at(cmd: &str, doc: &Document, p: &Value, modified: Option<i
     let (full, placed) = crate::cmd::place::document::full_documents(doc);
     let mut notes: Vec<Note> = placed.into_iter().map(Note::loss).collect();
     // The editing data leaves out an Export for Screens folder outside the read roots.
-    let native = || Ok(vectorcraft_format::save(&super::access::with_readable_settings_folder(doc), false));
+    let native = || Ok(vectorwaraq_format::save(&super::access::with_readable_settings_folder(doc), false));
     let (bytes, drawn) = encode_carrying_at(cmd, &full, p, modified, true, native, || Ok(None))?;
     notes.extend(drawn);
     if notes.iter().any(|n| n.text.ends_with(SHOWN_SMALLER)) && options(cmd, &full, p)?.settings.standard == Standard::None {
@@ -544,7 +544,7 @@ pub(super) fn encode_at(cmd: &str, doc: &Document, p: &Value, modified: Option<i
 /// chosen, leaving out the layers that don't print unless the PDF writes them.
 fn overflow_warning(cmd: &str, doc: &Document, p: &Value) -> Result<Option<String>> {
     let opts = options(cmd, doc, p)?;
-    let areas = vectorcraft_pdf::page_areas(doc, &opts).map_err(|e| pdf_error(cmd, e))?;
+    let areas = vectorwaraq_pdf::page_areas(doc, &opts).map_err(|e| pdf_error(cmd, e))?;
     let set = &opts.settings;
     let printed = if set.include_non_printing || set.create_layers { None } else { without_non_printing(&doc.layers) };
     Ok(crate::cmd::fonts::export_overflow_warning(doc, printed.as_deref().unwrap_or(&doc.layers), Some(&areas)))
@@ -559,7 +559,7 @@ pub(super) fn encode_carrying(
     doc: &Document,
     p: &Value,
     native: impl FnOnce() -> Result<Vec<u8>>,
-    private: impl FnOnce() -> Result<Option<(vectorcraft_pdf::PrivateData, Vec<String>)>>,
+    private: impl FnOnce() -> Result<Option<(vectorwaraq_pdf::PrivateData, Vec<String>)>>,
 ) -> Result<(Vec<u8>, Vec<Note>)> {
     encode_carrying_at(cmd, doc, p, None, false, native, private)
 }
@@ -573,9 +573,9 @@ fn encode_carrying_at(
     modified: Option<i64>,
     bleed_check: bool,
     native: impl FnOnce() -> Result<Vec<u8>>,
-    private: impl FnOnce() -> Result<Option<(vectorcraft_pdf::PrivateData, Vec<String>)>>,
+    private: impl FnOnce() -> Result<Option<(vectorwaraq_pdf::PrivateData, Vec<String>)>>,
 ) -> Result<(Vec<u8>, Vec<Note>)> {
-    let mut opts = options_at(cmd, doc, p, modified.or_else(vectorcraft_doc::metadata::output_time))?;
+    let mut opts = options_at(cmd, doc, p, modified.or_else(vectorwaraq_doc::metadata::output_time))?;
     // Measured before the pages' background colors join the art. Only art that prints counts:
     // createLayers writes non-printing layers with /PrintState /OFF, so they count only with
     // includeNonPrinting, which writes them as printing art.
@@ -586,7 +586,7 @@ fn encode_carrying_at(
     let filled = super::export::with_artboard_fills(doc, p, pages).map_err(|e| bad(cmd, e))?;
     let doc = &*filled;
     // A page the file can't hold fails the export before the thumbnails and the flattening.
-    vectorcraft_pdf::check_page_sizes(doc, &opts).map_err(|e| pdf_error(cmd, e))?;
+    vectorwaraq_pdf::check_page_sizes(doc, &opts).map_err(|e| pdf_error(cmd, e))?;
     if opts.settings.thumbnails {
         opts.thumbnails = thumbnails(doc, &opts).map_err(|e| pdf_error(cmd, e))?;
     }
@@ -612,10 +612,10 @@ fn encode_carrying_at(
     }
     let set = &opts.settings;
     if set.pdf13() {
-        vectorcraft_doc::cancel::progress(0, 0, "Flattening transparency");
+        vectorwaraq_doc::cancel::progress(0, 0, "Flattening transparency");
     }
     let (flat, flattened) = flatten_for(cmd, doc, set, p)?;
-    vectorcraft_doc::cancel::check()?;
+    vectorwaraq_doc::cancel::check()?;
     if let Some(o) = flattened {
         let kind = if set.standard.flattens() { set.standard.label() } else { set.compatibility.label() };
         let line_ppi = o.line_art_ppi.round() as u32;
@@ -669,7 +669,7 @@ fn flatten_for(cmd: &str, doc: &Document, set: &PdfSettings, p: &Value) -> Resul
 /// the thumbnails Embed Page Thumbnails embeds. Layers the pages leave out (non-printing ones,
 /// unless asked for) are left out of them too.
 fn thumbnails(doc: &Document, opts: &PdfOptions) -> std::result::Result<Vec<Thumbnail>, PdfError> {
-    let areas = vectorcraft_pdf::page_areas(doc, opts)?;
+    let areas = vectorwaraq_pdf::page_areas(doc, opts)?;
     let set = &opts.settings;
     let printed = if set.include_non_printing || set.create_layers { None } else { without_non_printing(&doc.layers) };
     let shown = printed.map(|layers| {
@@ -678,7 +678,7 @@ fn thumbnails(doc: &Document, opts: &PdfOptions) -> std::result::Result<Vec<Thum
         d
     });
     let doc = shown.as_ref().unwrap_or(doc);
-    let mut r = vectorcraft_render::Renderer::new();
+    let mut r = vectorwaraq_render::Renderer::new();
     Ok(areas
         .into_iter()
         .map(|a| {

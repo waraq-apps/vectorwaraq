@@ -4,17 +4,17 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use craft::behavior::NumberCodec;
-use craft::ui::contract::{Bind, Props as _, Show as _};
-use craft::ui::runtime::env::{Env, LengthUnits, UnitKind, Units};
-use craft::ui::testing::Fixture;
-use craft::ui::text::NumberField;
+use waraq::behavior::NumberCodec;
+use waraq::ui::contract::{Bind, Props as _, Show as _};
+use waraq::ui::runtime::env::{Env, LengthUnits, UnitKind, Units};
+use waraq::ui::testing::Fixture;
+use waraq::ui::text::NumberField;
 use egui::{Key, Modifiers};
 use serde_json::json;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::scrub::window;
-use crate::{VectorcraftApp, fields}; // PLAN: assumed `fields` is the module of wg.S8
+use crate::{VectorwaraqApp, fields}; // PLAN: assumed `fields` is the module of wg.S8
 
 /// Points per inch of the documents the fields below measure.
 const PPI: f64 = 72.0;
@@ -55,7 +55,7 @@ fn a_percentage_typed_in_a_field_is_a_share_of_the_value_before_it() {
 /// field is points and a typed unit still wins; off, it is picas. Any other unit's field reads it in its own unit.
 #[test]
 fn bare_numbers_in_picas_fields_are_points_when_the_preference_says_so() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     let mut read = |on: bool, shown: UnitKind, text: &str| {
         app.run("prefs.set", json!({"key": "numbersWithoutUnitsArePoints", "value": on})).expect("the preference is set");
         let flag = app.session.prefs.numbers_without_units_are_points;
@@ -86,14 +86,14 @@ fn bare_numbers_in_picas_fields_are_points_when_the_preference_says_so() {
 /// acts on the press: a click that selects another object must not get the typed value.
 #[test]
 fn a_press_on_the_canvas_commits_to_the_object_being_edited() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).expect("a document");
     // The big rectangle first, so the small one drawn after it is the selection; the click below lands on the big one.
     app.session.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 400, "height": 300})).expect("the big rectangle");
     let big = app.session.doc().map(|d| d.selection.objects.clone()).expect("a document");
     app.session.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 100, "height": 50})).expect("the small rectangle");
     let small = app.session.doc().map(|d| d.selection.objects.clone()).expect("a document");
-    let width = |app: &VectorcraftApp, ids: &_| app.session.transform_box(ids).map(|b| b.rect.width());
+    let width = |app: &VectorwaraqApp, ids: &_| app.session.transform_box(ids).map(|b| b.rect.width());
     assert_eq!(width(&app, &small), Some(100.0));
 
     let app = Rc::new(RefCell::new(app));
@@ -105,7 +105,7 @@ fn a_press_on_the_canvas_commits_to_the_object_being_edited() {
     let label = fixture.by_label("Width").expect("the Transform panel shows the W field");
     fixture.click(&label).idle(2).key(Key::A, Modifiers::COMMAND).type_text("42").idle(1);
     // A point of the big rectangle away from the small one, where the canvas shows it.
-    let canvas = app.borrow().canvas_view().expect("the canvas is laid out").to_screen(vectorcraft_geom::Point::new(250.0, 200.0));
+    let canvas = app.borrow().canvas_view().expect("the canvas is laid out").to_screen(vectorwaraq_geom::Point::new(250.0, 200.0));
     fixture.click_at(canvas).idle(3);
 
     let app = app.borrow();

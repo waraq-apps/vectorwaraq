@@ -1,14 +1,14 @@
 //! What the app does with the commands the key stage fires: tool keys and their holds, the Escape chain,
 //! nudges and the window's panel and artboard shortcuts.
 
-use craft::keymap::{CommandRef, Mods};
-use craft::ui::runtime::commands::{ChromeCommand, CommandSet as _, FirePhase, FireSource, Fired};
-use craft::ui::runtime::keys::{self, Intent};
-use craft::ui::runtime::windows::WindowHost;
+use waraq::keymap::{CommandRef, Mods};
+use waraq::ui::runtime::commands::{ChromeCommand, CommandSet as _, FirePhase, FireSource, Fired};
+use waraq::ui::runtime::keys::{self, Intent};
+use waraq::ui::runtime::windows::WindowHost;
 use serde_json::json;
-use vectorcraft_tools::ToolKey;
+use vectorwaraq_tools::ToolKey;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 mod held_tool;
 mod labels;
@@ -21,17 +21,17 @@ pub(crate) use presentation::presentation_step;
 
 /// Runs one command the key stage fired. A tool key chooses its tool (and starts or ends a hold), `Select All`
 /// with the Artboard tool selects artboards, and every other command runs as its menu item does.
-pub(crate) fn run_fired(app: &mut VectorcraftApp, ctx: &egui::Context, fired: &Fired) {
+pub(crate) fn run_fired(app: &mut VectorwaraqApp, ctx: &egui::Context, fired: &Fired) {
     // A menu's Select All (the macOS menu bar's, or the window's menu that gave the keys back) selects the text of the
     // field that has the keys, as Cmd+A does: it goes to the field as the framework's edit command. The Type tool's
     // text is selected by the app's own Select All.
     if fired.command.id == "select.all" && fired.source == FireSource::Menu && WindowHost::of(ctx).typing() && !app.session.tool_wants_text() {
-        craft::ui::runtime::commands::fire(ctx, CommandRef::new("edit.select_all"), FireSource::Menu);
+        waraq::ui::runtime::commands::fire(ctx, CommandRef::new("edit.select_all"), FireSource::Menu);
         return;
     }
     // A menu's Cut, Copy or Paste that no framework part took, while an egui text field has the keys, goes to that
     // field as its clipboard event, as its keys would; Paste pastes the text of a Copy's formats, written first, or
-    // nothing when they could not be written and have no text ([`VectorcraftApp::field_paste_text`]).
+    // nothing when they could not be written and have no text ([`VectorwaraqApp::field_paste_text`]).
     if fired.source == FireSource::Menu
         && let Some(field) = ctx.memory(|m| m.focused()).filter(|&id| egui::TextEdit::load_state(ctx, id).is_some())
         && let Some(event) = match fired.command.id.as_str() {
@@ -123,7 +123,7 @@ pub(crate) fn run_fired(app: &mut VectorcraftApp, ctx: &egui::Context, fired: &F
 /// A key bound only to commands that can't run now (`FrameOutput::dimmed`) does what production's key did, its menu
 /// item's action, which says why it can't run or does nothing; nothing while a dialog or a text field has the keys or the
 /// gate holds the commands (a file dialog, a shortcut being recorded, Presentation Mode).
-pub(crate) fn run_dimmed(app: &mut VectorcraftApp, ctx: &egui::Context, fired: &Fired) {
+pub(crate) fn run_dimmed(app: &mut VectorwaraqApp, ctx: &egui::Context, fired: &Fired) {
     if !app.any_dialog_open() && !ctx.egui_wants_keyboard_input() && crate::menus::model::gate_lets(app, &fired.command) {
         run_fired(app, ctx, fired);
     }
@@ -140,13 +140,13 @@ pub(crate) fn engine_id(id: &str) -> Option<&'static str> {
 }
 
 /// Once per pass: the returns of held tools that a gesture or a dialog deferred.
-pub(crate) fn follow_holds(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn follow_holds(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     held_tool::follow(app, ctx);
 }
 
 /// On a Mac, Cmd+, opens Settings as in every Mac app (#663), beside Preferences' own shortcut, unless a shortcut
 /// has the chord.
-pub(crate) fn settings_on_a_mac(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn settings_on_a_mac(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     if ctx.os() != egui::os::OperatingSystem::Mac {
         return;
     }
@@ -155,10 +155,10 @@ pub(crate) fn settings_on_a_mac(app: &mut VectorcraftApp, ctx: &egui::Context) {
             matches!(e, egui::Event::Key { key: egui::Key::Comma, pressed: true, repeat: false, modifiers, .. } if modifiers.matches_exact(egui::Modifiers::COMMAND))
         })
     });
-    let chord = craft::keymap::Chord::new(Mods::CMD, craft::keymap::Key::Comma);
+    let chord = waraq::keymap::Chord::new(Mods::CMD, waraq::keymap::Key::Comma);
     let bound = || {
-        craft::ui::runtime::commands::keymap(ctx)
-            .is_some_and(|keymap| !matches!(keymap.lookup(&chord, false, &craft::keymap::Active::NONE), craft::keymap::Lookup::None))
+        waraq::ui::runtime::commands::keymap(ctx)
+            .is_some_and(|keymap| !matches!(keymap.lookup(&chord, false, &waraq::keymap::Active::NONE), waraq::keymap::Lookup::None))
     };
     if pressed
         && !bound()
@@ -170,7 +170,7 @@ pub(crate) fn settings_on_a_mac(app: &mut VectorcraftApp, ctx: &egui::Context) {
 
 /// An Escape the window took (nothing focused, no popup or session took it) leaves Presentation Mode, or else ends
 /// the first thing on: pattern editing, isolation, Global Edit, a rotated view or a full screen mode.
-pub(crate) fn escape(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn escape(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     // Cancel reads the same in either reading direction.
     if !keys::with_window_intents(ctx, false, |window| window.take(Intent::Cancel)) {
         return;
@@ -182,7 +182,7 @@ pub(crate) fn escape(app: &mut VectorcraftApp, ctx: &egui::Context) {
     // An Escape the tool claims (the Type tool ends its edit and goes back to the tool used before) is only the tool's.
     let view = app.view_info();
     if app.session.tool_claims_key(ToolKey::Escape, view) {
-        let r = app.session.tool_key(ToolKey::Escape, vectorcraft_tools::Mods::default(), view);
+        let r = app.session.tool_key(ToolKey::Escape, vectorwaraq_tools::Mods::default(), view);
         crate::canvas::apply_requests(app, r);
         return;
     }
@@ -193,17 +193,17 @@ pub(crate) fn escape(app: &mut VectorcraftApp, ctx: &egui::Context) {
 /// on to the main window: Escape ends one thing as there ([`escape`]), Enter is the canvas's tool's (in
 /// Presentation Mode it opens nothing), and a Copy or Cut that the window's labels copy nothing for runs on the art
 /// ([`leave_to_labels`]).
-pub(crate) fn palette_window_keys(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn palette_window_keys(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     leave_to_labels(app, ctx);
     escape(app, ctx);
     if keys::with_window_intents(ctx, false, |window| window.take(Intent::Submit)) && app.ui.screen_mode != 3 {
         let view = app.view_info();
-        crate::canvas::tool_enter(app, vectorcraft_tools::Mods::default(), view);
+        crate::canvas::tool_enter(app, vectorwaraq_tools::Mods::default(), view);
     }
 }
 
 /// An Escape that nothing else took ends the first of these that is on.
-fn escape_ends_one_thing(app: &mut VectorcraftApp, ctx: &egui::Context) {
+fn escape_ends_one_thing(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     if app.session.active().is_some_and(|d| d.doc.pattern_edit.is_some()) {
         let _ = app.run("object.pattern.done", json!({}));
     } else if app.session.active().is_some_and(|d| d.isolation.is_some()) {
@@ -226,7 +226,7 @@ fn escape_ends_one_thing(app: &mut VectorcraftApp, ctx: &egui::Context) {
 /// An arrow nudge of the window or of a tool that left it. `direction` points the way of the arrow. In
 /// Presentation Mode Left and Right step the artboard and nothing moves; with only type selected, Alt steps the
 /// type's spacing; otherwise the selection moves (Shift ×10, Ctrl/Cmd ÷10, Alt copies, `patterns_only` moves pattern fills only).
-pub(crate) fn nudge(app: &mut VectorcraftApp, direction: egui::Vec2, mods: Mods, patterns_only: bool) {
+pub(crate) fn nudge(app: &mut VectorwaraqApp, direction: egui::Vec2, mods: Mods, patterns_only: bool) {
     if app.ui.screen_mode == 3 {
         if direction.x != 0.0 {
             presentation_step(app, direction.x > 0.0);
@@ -242,7 +242,7 @@ pub(crate) fn nudge(app: &mut VectorcraftApp, direction: egui::Vec2, mods: Mods,
             (_, y) if y < 0.0 => ToolKey::Up,
             _ => ToolKey::Down,
         };
-        if let Some((attribute, by)) = vectorcraft_tools::text::step_key(key, mods.shift, false, vertical) {
+        if let Some((attribute, by)) = vectorwaraq_tools::text::step_key(key, mods.shift, false, vertical) {
             let by = if mods.cmd { by * 5.0 } else { by };
             let _ = app.run("type.step", json!({"attribute": attribute, "by": by}));
         }
@@ -259,14 +259,14 @@ pub(crate) fn nudge(app: &mut VectorcraftApp, direction: egui::Vec2, mods: Mods,
 }
 
 /// Whether the selection is only type, and then whether all of it is vertical.
-fn selected_type_is_vertical(app: &VectorcraftApp) -> Option<bool> {
+fn selected_type_is_vertical(app: &VectorwaraqApp) -> Option<bool> {
     let st = app.session.active()?;
     if !st.selection.guides.is_empty() || st.selection.objects.is_empty() {
         return None;
     }
     let mut all_vertical = true;
     for id in &st.selection.objects {
-        let vectorcraft_doc::NodeKind::Text(t) = &st.doc.node(*id)?.kind else { return None };
+        let vectorwaraq_doc::NodeKind::Text(t) = &st.doc.node(*id)?.kind else { return None };
         all_vertical &= t.vertical;
     }
     Some(all_vertical)
@@ -280,7 +280,7 @@ fn menu_target(c: &CommandRef) -> Option<(String, serde_json::Value)> {
 
 /// What a click on the menu bar's or the canvas menu's row `c` runs ([`crate::menus::click_target`]): a "…" row with
 /// params opens its dialog on them (Clean Up…). `None` for a command that no menu fired.
-fn clicked_row(app: &VectorcraftApp, source: FireSource, c: &CommandRef) -> Option<(String, serde_json::Value)> {
+fn clicked_row(app: &VectorwaraqApp, source: FireSource, c: &CommandRef) -> Option<(String, serde_json::Value)> {
     if source != FireSource::Menu || c.params.as_object().is_none_or(serde_json::Map::is_empty) {
         return None;
     }

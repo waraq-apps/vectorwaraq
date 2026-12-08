@@ -4,8 +4,8 @@
 //! testing need nothing special; after an edit the engine joins the slices and re-distributes them
 //! with [`distribute`].
 
-use vectorcraft_doc::text::ListCounts;
-use vectorcraft_doc::{CharStyle, ParaStyle, TextKind, TextObject, TextRun};
+use vectorwaraq_doc::text::ListCounts;
+use vectorwaraq_doc::{CharStyle, ParaStyle, TextKind, TextObject, TextRun};
 
 use crate::edit::{floor_char, normalize, runs_len};
 use crate::{FontDb, layout};
@@ -311,7 +311,7 @@ fn fit_rest(db: &FontDb, probe: impl Fn(Vec<TextRun>) -> TextObject, frame: &Tex
 /// Whether type on a path made as `head` (the frame with its first paragraph's style) places its
 /// line from the start bracket, glyph by glyph, whatever text follows: see [`fit_rest`].
 fn path_starts_at_bracket(head: &TextObject, no_rtl: bool) -> bool {
-    use vectorcraft_doc::{Justify, ParaDirection};
+    use vectorwaraq_doc::{Justify, ParaDirection};
     let para = head.para_at(0);
     !head.dynamic_text
         && !head.optical_margin
@@ -327,7 +327,7 @@ fn rtl_end(runs: &[TextRun]) -> usize {
     let mut off = 0;
     let mut end = 0;
     for r in runs {
-        if r.style.char_direction == Some(vectorcraft_doc::ParaDirection::RightToLeft) && !r.text.is_empty() {
+        if r.style.char_direction == Some(vectorwaraq_doc::ParaDirection::RightToLeft) && !r.text.is_empty() {
             end = off + r.text.len();
         } else if let Some((i, c)) = r.text.char_indices().rev().find(|&(_, c)| crate::layout::starts_bidi(c)) {
             end = off + i + c.len_utf8();
@@ -360,14 +360,14 @@ impl Slice {
 
 /// The counts of numbered list paragraphs at each level after the paragraphs of `runs` (styles
 /// `paras`, one per paragraph) but the last one, counted on from `counts` as the layout counts them
-/// ([`vectorcraft_doc::text::ParaList::next_marker`]). A slice's last paragraph also starts the
+/// ([`vectorwaraq_doc::text::ParaList::next_marker`]). A slice's last paragraph also starts the
 /// next frame, which counts it.
 fn count_list_paragraphs(runs: &[TextRun], paras: &[ParaStyle], mut counts: ListCounts) -> ListCounts {
     let text: String = runs.iter().map(|r| r.text.as_str()).collect();
     let mut pieces: Vec<&str> = text.split('\n').collect();
     pieces.pop();
     for (piece, para) in pieces.iter().zip(paras) {
-        vectorcraft_doc::text::ParaList::next_marker(para.list, piece.is_empty(), &mut counts);
+        vectorwaraq_doc::text::ParaList::next_marker(para.list, piece.is_empty(), &mut counts);
     }
     counts
 }

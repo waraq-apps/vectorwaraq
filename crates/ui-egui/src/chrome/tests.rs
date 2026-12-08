@@ -2,16 +2,16 @@ use std::cell::{RefCell, RefMut};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use craft::behavior::Mixed;
-use craft::ui::runtime::access::Role;
-use craft::ui::testing::{Fixture, Target};
+use waraq::behavior::Mixed;
+use waraq::ui::runtime::access::Role;
+use waraq::ui::testing::{Fixture, Target};
 use serde_json::json;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use crate::i18n::LangExt;
 
 /// Draws part of the window's chrome over the app.
-type Draw = Box<dyn FnMut(&mut crate::VectorcraftApp, &mut egui::Ui)>;
+type Draw = Box<dyn FnMut(&mut crate::VectorwaraqApp, &mut egui::Ui)>;
 
 /// The app with part of its chrome shown in a framework fixture. Every frame runs on the fixture's one context, so a
 /// press and its release, or a hover and its tooltip, reach the same widgets. The part shown can change between
@@ -19,13 +19,13 @@ type Draw = Box<dyn FnMut(&mut crate::VectorcraftApp, &mut egui::Ui)>;
 /// frames fire run as the window runs them.
 struct Shown {
     fixture: Fixture,
-    app: Rc<RefCell<crate::VectorcraftApp>>,
+    app: Rc<RefCell<crate::VectorwaraqApp>>,
     draw: Rc<RefCell<Draw>>,
 }
 
 impl Shown {
     /// `draw` over `app` in a room of size `room`; no frame has run yet.
-    fn new(app: crate::VectorcraftApp, room: egui::Vec2, draw: impl FnMut(&mut crate::VectorcraftApp, &mut egui::Ui) + 'static) -> Self {
+    fn new(app: crate::VectorwaraqApp, room: egui::Vec2, draw: impl FnMut(&mut crate::VectorwaraqApp, &mut egui::Ui) + 'static) -> Self {
         let app = Rc::new(RefCell::new(app));
         let draw: Rc<RefCell<Draw>> = Rc::new(RefCell::new(Box::new(draw)));
         let (shown, drawn) = (Rc::clone(&app), Rc::clone(&draw));
@@ -40,12 +40,12 @@ impl Shown {
     }
 
     /// The app. Drop the borrow before the next frame: the frames borrow the app to draw.
-    fn app(&self) -> RefMut<'_, crate::VectorcraftApp> {
+    fn app(&self) -> RefMut<'_, crate::VectorwaraqApp> {
         self.app.borrow_mut()
     }
 
     /// Shows `draw` from the next frame on.
-    fn draw(&mut self, draw: impl FnMut(&mut crate::VectorcraftApp, &mut egui::Ui) + 'static) -> &mut Self {
+    fn draw(&mut self, draw: impl FnMut(&mut crate::VectorwaraqApp, &mut egui::Ui) + 'static) -> &mut Self {
         *self.draw.borrow_mut() = Box::new(draw);
         self
     }
@@ -115,7 +115,7 @@ impl Shown {
         let tree = self.fixture.tree();
         let ctx = self.fixture.ctx();
         let window = ctx.content_rect();
-        let title_height = craft::ui::runtime::env::Env::of_root(ctx).tokens.size.bar.title;
+        let title_height = waraq::ui::runtime::env::Env::of_root(ctx).tokens.size.bar.title;
         let title_bar = egui::Rect::from_min_size(window.min, egui::vec2(window.width(), title_height));
         tree.keys()
             .into_iter()
@@ -136,7 +136,7 @@ impl Shown {
     }
 
     /// The latest frame's AccessKit tree.
-    fn tree(&self) -> &craft::ui::runtime::egui::access::AccessTree {
+    fn tree(&self) -> &waraq::ui::runtime::egui::access::AccessTree {
         self.fixture.tree()
     }
 
@@ -273,7 +273,7 @@ fn review_8687_status_snapping_uses_existing_commands_and_accessible_state() {
     {
         let app = bar.app();
         let dialogs = app.dialogs().expect("the native dialog host");
-        let id = craft::ui::dialog::dialog_id(crate::dialogs::pixel_snap_options::KIND);
+        let id = waraq::ui::dialog::dialog_id(crate::dialogs::pixel_snap_options::KIND);
         dialogs.with(|host| {
             let dialog = host.open_dialogs().into_iter().find(|dialog| dialog.id == id).expect("the existing Pixel Snapping Options dialog");
             assert_eq!(dialog.key.as_deref(), Some(crate::dialogs::pixel_snap_options::KIND));
@@ -308,7 +308,7 @@ fn review_8687_menu_row(bar: &Shown, name: &str) -> Target {
 #[test]
 fn review_8687_status_snapping_fits_full_menu_and_omitted_real_frames() {
     let mut bar = status_readout_app();
-    bar.app().hover_doc = Some(vectorcraft_geom::Point::new(7.0, 5.0));
+    bar.app().hover_doc = Some(vectorwaraq_geom::Point::new(7.0, 5.0));
     let mut stages = Vec::new();
     let (mut message_origin, mut info_origin) = (None, None);
     for width in (400..=2200).rev().step_by(10).map(|w| w as f32) {
@@ -370,14 +370,14 @@ fn review_8687_status_snapping_fits_full_menu_and_omitted_real_frames() {
 /// floating ones) keep their places in the documents' order, and a document with two views moves as one (#5663).
 #[test]
 fn a_drop_counts_the_documents_the_strip_does_not_show() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     for _ in 0..6 {
         app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     }
     for index in [1, 3, 4] {
         app.run("window.arrange.floatInWindow", json!({ "index": index })).unwrap();
     }
-    let docked = |app: &crate::VectorcraftApp| crate::doc_windows::docked_windows(app);
+    let docked = |app: &crate::VectorwaraqApp| crate::doc_windows::docked_windows(app);
     assert_eq!(docked(&app).iter().map(|w| w.0).collect::<Vec<_>>(), [0, 2, 5], "documents 1, 3 and 4 float");
     let dropped = |from: usize, before: Option<usize>| {
         let before = before.map(|d| docked(&app).into_iter().find(|w| w.0 == d).unwrap_or_else(|| panic!("document {d} has a tab")));
@@ -389,7 +389,7 @@ fn a_drop_counts_the_documents_the_strip_does_not_show() {
     assert_eq!(dropped(5, Some(2)), 2, "before document 2: the floating document 1 stays before it");
     assert_eq!(dropped(2, None), 5, "after the last tab");
     // Document 1 has two views, side by side on the strip.
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     for _ in 0..3 {
         app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     }
@@ -407,11 +407,11 @@ fn a_drop_counts_the_documents_the_strip_does_not_show() {
 }
 
 /// `layers` without their ruler guides: the art.
-fn art_of(layers: &[Arc<vectorcraft_doc::Node>]) -> Vec<vectorcraft_doc::Node> {
+fn art_of(layers: &[Arc<vectorwaraq_doc::Node>]) -> Vec<vectorwaraq_doc::Node> {
     layers
         .iter()
         .map(|l| {
-            let mut l = vectorcraft_doc::Node::clone(l);
+            let mut l = vectorwaraq_doc::Node::clone(l);
             l.strip_ruler_guides();
             l
         })
@@ -421,10 +421,10 @@ fn art_of(layers: &[Arc<vectorcraft_doc::Node>]) -> Vec<vectorcraft_doc::Node> {
 #[test]
 fn hints_name_keys_as_the_menus_do() {
     // A drawn frame gives the window its keymap, which the Search Commands shortcut is read from.
-    let mut app = crate::VectorcraftApp::new(Session::new(), crate::Services::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), crate::Services::default());
     crate::tests_synthetic::key_frame(&mut app, &crate::testing::ui_context(), vec![]);
     let text = |tool: &str| super::hint_segments(&app, tool).into_iter().map(|(s, _)| s).collect::<String>();
-    for tool in vectorcraft_tools::catalog::all_tools().map(|t| t.id) {
+    for tool in vectorwaraq_tools::catalog::all_tools().map(|t| t.id) {
         let hint = text(tool);
         assert!(!hint.contains("Option"), "{tool}: {hint}");
         assert!(cfg!(target_os = "macos") || !hint.contains("Cmd"), "{tool}: {hint}");
@@ -448,7 +448,7 @@ fn hints_name_keys_as_the_menus_do() {
 #[test]
 fn the_app_bar_gives_up_its_right_hand_controls_in_order() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     // The bar is the shell's title bar, which only the whole window's frame draws.
     let mut bar = Shown::new(app, egui::vec2(1600.0, 600.0), |app, ui| app.ui(ui));
     // In the order the bar gives them up; the search's name goes on with its chord.
@@ -483,21 +483,21 @@ fn the_app_bar_gives_up_its_right_hand_controls_in_order() {
 /// as an OS close does: with a modified document the window stays and the Unsaved Changes question shows.
 #[test]
 fn the_title_bars_close_button_closes_the_window() {
-    use craft::window::policy::{Backend, Desktop, Frame, Os, Runtime, TitleBarPref, WindowKind, decide};
+    use waraq::window::policy::{Backend, Desktop, Frame, Os, Runtime, TitleBarPref, WindowKind, decide};
     crate::i18n::set_current(crate::i18n::Lang::EN);
     // The window the desktop host opens on Windows: decorations off, and the title bar draws the caption buttons.
     let desktop = Desktop::detect(Backend::X11);
     let decision = decide(Os::Windows, Runtime::Native, Backend::X11, &desktop, WindowKind::Main, TitleBarPref::Integrated, None);
     assert!(matches!(decision.frame, Frame::Integrated(_)), "{:?}", decision.frame);
     let ctx = egui::Context::default();
-    craft::ui::shell::embed::install(&ctx, craft::ui::testing::install_spec().frame(decision), &crate::ui_fonts()).expect("the runtime installs");
-    craft::ui::testing::windows::set_os(&ctx, Os::Windows);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
-    app.session.add_document(vectorcraft_doc::Document::new(612.0, 792.0), None);
+    waraq::ui::shell::embed::install(&ctx, waraq::ui::testing::install_spec().frame(decision), &crate::ui_fonts()).expect("the runtime installs");
+    waraq::ui::testing::windows::set_os(&ctx, Os::Windows);
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
+    app.session.add_document(vectorwaraq_doc::Document::new(612.0, 792.0), None);
     app.sync_views();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 100, "height": 50})).unwrap();
     let room = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 600.0));
-    let frame = |app: &mut crate::VectorcraftApp, events: Vec<egui::Event>| {
+    let frame = |app: &mut crate::VectorwaraqApp, events: Vec<egui::Event>| {
         let out = crate::testing::app_frame(app, &ctx, egui::RawInput { screen_rect: Some(room), events, ..Default::default() });
         out.viewport_output.get(&egui::ViewportId::ROOT).is_some_and(|root| root.commands.contains(&egui::ViewportCommand::Close))
     };
@@ -519,7 +519,7 @@ fn the_title_bars_close_button_closes_the_window() {
     let mut decision = None;
     ctx.run_ui(raw, |ui| {
         app.ui(ui);
-        craft::ui::shell::embed::logic(ui.ctx(), || {
+        waraq::ui::shell::embed::logic(ui.ctx(), || {
             let answer = app.close_decision();
             decision = Some(answer);
             answer
@@ -527,8 +527,8 @@ fn the_title_bars_close_button_closes_the_window() {
     })
     .textures_delta
     .clear();
-    assert_eq!(decision, Some(craft::ui::shell::embed::CloseDecision::Hold), "the modified document keeps the window open");
-    let asks = app.dialogs().is_some_and(|dialogs| dialogs.with(|host| host.get::<craft::ui::dialog::HostedUnsavedChangesDialog>().is_some()));
+    assert_eq!(decision, Some(waraq::ui::shell::embed::CloseDecision::Hold), "the modified document keeps the window open");
+    let asks = app.dialogs().is_some_and(|dialogs| dialogs.with(|host| host.get::<waraq::ui::dialog::HostedUnsavedChangesDialog>().is_some()));
     assert!(asks, "the close asks about the modified document");
 }
 
@@ -537,11 +537,11 @@ fn the_title_bars_close_button_closes_the_window() {
 #[test]
 fn the_app_bar_keeps_its_right_hand_controls_an_item_gap_apart() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     let gap = Rc::new(std::cell::Cell::new(0.0_f32));
     let read = Rc::clone(&gap);
     let mut bar = Shown::new(app, egui::vec2(1600.0, 600.0), move |app, ui| {
-        read.set(craft::ui::runtime::env::Env::of(ui).tokens.space.gap.item);
+        read.set(waraq::ui::runtime::env::Env::of(ui).tokens.space.gap.item);
         app.ui(ui);
     });
     bar.frame(Vec::new()).frame(Vec::new());
@@ -559,11 +559,11 @@ fn the_app_bar_keeps_its_right_hand_controls_an_item_gap_apart() {
 #[test]
 fn the_app_bar_home_is_small_and_menu_titles_pad_their_text() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     let read = Rc::new(std::cell::Cell::new((0.0_f32, 0.0_f32)));
     let set = Rc::clone(&read);
     let mut bar = Shown::new(app, egui::vec2(1600.0, 600.0), move |app, ui| {
-        let tokens = &craft::ui::runtime::env::Env::of(ui).tokens;
+        let tokens = &waraq::ui::runtime::env::Env::of(ui).tokens;
         set.set((tokens.size.control.sm, tokens.space.pad.control));
         app.ui(ui);
     });
@@ -601,14 +601,14 @@ fn status_text<'a>(texts: &'a [StatusText], prefix: &str) -> &'a StatusText {
 }
 
 /// The status bar shown alone over `app`, in a window 1200 points wide.
-fn status_shown(app: crate::VectorcraftApp) -> Shown {
+fn status_shown(app: crate::VectorwaraqApp) -> Shown {
     Shown::new(app, egui::vec2(1200.0, 300.0), super::status_bar)
 }
 
 /// An English test document with a status message, its status bar shown in a window 1400 points wide.
 fn status_readout_app() -> Shown {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
     app.ui.status = "Saved recovery data for Untitled-1".to_owned();
     let mut bar = status_shown(app);
@@ -632,7 +632,7 @@ fn the_status_bar_stands_still_while_its_readouts_change() {
         let (x_value, y_value) = {
             let mut app = bar.app();
             app.perf = crate::Perf { render_ms: render, frame_ms: frame, fps, ..Default::default() };
-            app.hover_doc = Some(vectorcraft_geom::Point::new(x, y));
+            app.hover_doc = Some(vectorwaraq_geom::Point::new(x, y));
             (app.session.general_unit().readout(x), app.session.general_unit().readout(y))
         };
         let texts = status_readout_frame(&mut bar);
@@ -672,7 +672,7 @@ fn the_status_bar_stands_still_while_its_readouts_change() {
 fn status_messages_keep_their_origin_when_the_pointer_enters_and_leaves() {
     let mut bar = status_readout_app();
     let mut first = None;
-    for hover in [None, Some(vectorcraft_geom::Point::new(7.0, 5.0)), None] {
+    for hover in [None, Some(vectorwaraq_geom::Point::new(7.0, 5.0)), None] {
         bar.app().hover_doc = hover;
         let texts = status_readout_frame(&mut bar);
         let left = status_text(&texts, "Saved recovery data").at.x;
@@ -738,8 +738,8 @@ fn the_message_of_an_open_with_several_notes_lists_them_on_hover() {
 #[test]
 fn german_script_status_preserves_authored_error_and_translates_native_error() {
     crate::i18n::set_current(crate::i18n::Lang::from_code("de").expect("de registered"));
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
-    let failed = |app: &mut crate::VectorcraftApp, source: &str, frames: bool| {
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
+    let failed = |app: &mut crate::VectorwaraqApp, source: &str, frames: bool| {
         app.session.script_frames = frames;
         let r = app.run("script.run", json!({"source": source, "name": "t.js"}));
         if frames {
@@ -791,12 +791,12 @@ fn german_script_status_preserves_authored_error_and_translates_native_error() {
 /// status message replaces the notice.
 #[test]
 fn plugin_notice_shows_after_the_plug_in_s_name_and_is_never_translated() {
-    use vectorcraft_plugins::wat as tpl;
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    use vectorwaraq_plugins::wat as tpl;
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
-    let install = |app: &mut crate::VectorcraftApp, id: &str, output: &str| {
+    let install = |app: &mut crate::VectorwaraqApp, id: &str, output: &str| {
         let module = wat::parse_str(tpl::returning(&tpl::manifest(id, "filter", "{}"), output)).unwrap();
-        app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&module), "replace": true})).unwrap();
+        app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&module), "replace": true})).unwrap();
     };
     let id = "test.ui.notice";
     install(&mut app, id, r#"{"objects":[],"notice":"invalid array length"}"#);
@@ -827,7 +827,7 @@ fn plugin_notice_shows_after_the_plug_in_s_name_and_is_never_translated() {
     app.status("");
     let run_and_remove = json!({"commands": [{"command": "plugin.run", "params": {"id": id}}, {"command": "plugin.remove", "params": {"id": id}}]});
     app.run("command.batch", run_and_remove).unwrap();
-    assert!(vectorcraft_plugins::registry::get(id).is_none());
+    assert!(vectorwaraq_plugins::registry::get(id).is_none());
     assert_eq!(app.ui.status, format!("Plug-in “Test {id}”: invalid array length"));
     // A name's closing ellipsis is dropped, and a name that is only an ellipsis shows the plug-in's id.
     for (name, shown) in [("Resize…", "Resize"), (" … ", id)] {
@@ -870,7 +870,7 @@ fn combined_open_and_link_status_lists_notes_on_hover_and_for_accessibility() {
 fn current_tool_names_the_selection_tool_cmd_lends() {
     let bar = status_readout_app();
     let app = bar.app();
-    let cmd = vectorcraft_tools::Mods { cmd: true, ..Default::default() };
+    let cmd = vectorwaraq_tools::Mods { cmd: true, ..Default::default() };
     assert_eq!(app.session.tool_id(), "selection");
     assert_eq!(super::status_bar::info_text(&app, &cmd).0, "Direct Selection");
     assert_eq!(super::status_bar::info_text(&app, &Default::default()).0, "Selection");
@@ -900,7 +900,7 @@ fn the_status_bar_info_field_shows_the_chosen_readout() {
     assert!(status_readout_frame(&mut bar).iter().any(|t| t.text == "Back Cover"), "the navigator's artboard");
 
     bar.app().run("view.statusBarShow", json!({"show": "undos"})).unwrap();
-    let counts = |app: &crate::VectorcraftApp| {
+    let counts = |app: &crate::VectorwaraqApp| {
         let h = &app.session.active().unwrap().history;
         format!("Undos: {}  Redos: {}", h.undo.len(), h.redo.len())
     };
@@ -921,19 +921,19 @@ fn the_status_bar_info_field_shows_the_chosen_readout() {
     assert_eq!(french, format!("{}\u{a0}: {before}  {}\u{a0}: 1", crate::i18n::tr(fr, "Undos"), crate::i18n::tr(fr, "Redos")));
 
     bar.app().run("view.statusBarShow", json!({"show": "colorProfile"})).unwrap();
-    let working = vectorcraft_color::cms::working_settings();
-    let mode_working = |app: &crate::VectorcraftApp| match app.session.active().unwrap().doc.color_mode {
-        vectorcraft_doc::ColorMode::Rgb => working.rgb.clone(),
-        vectorcraft_doc::ColorMode::Cmyk => working.cmyk.clone(),
+    let working = vectorwaraq_color::cms::working_settings();
+    let mode_working = |app: &crate::VectorwaraqApp| match app.session.active().unwrap().doc.color_mode {
+        vectorwaraq_doc::ColorMode::Rgb => working.rgb.clone(),
+        vectorwaraq_doc::ColorMode::Cmyk => working.cmyk.clone(),
     };
-    let untagged = vectorcraft_color::cms::canonical_name(&mode_working(&bar.app())).to_string();
+    let untagged = vectorwaraq_color::cms::canonical_name(&mode_working(&bar.app())).to_string();
     assert_eq!(super::color_profile_name(&bar.app().session.active().unwrap().doc), untagged, "untagged: the working space");
     assert!(status_readout_frame(&mut bar).iter().any(|t| t.text == untagged));
     // A profile assigned for the document's color mode shows; one that is not available shows the
     // working space the document draws through.
     let (key, assigned) = match bar.app().session.active().unwrap().doc.color_mode {
-        vectorcraft_doc::ColorMode::Rgb => ("rgb", vectorcraft_color::cms::PROPHOTO_RGB),
-        vectorcraft_doc::ColorMode::Cmyk => ("cmyk", vectorcraft_color::cms::DEVICE_CMYK),
+        vectorwaraq_doc::ColorMode::Rgb => ("rgb", vectorwaraq_color::cms::PROPHOTO_RGB),
+        vectorwaraq_doc::ColorMode::Cmyk => ("cmyk", vectorwaraq_color::cms::DEVICE_CMYK),
     };
     bar.app().run("edit.assignProfile", json!({ key: assigned })).unwrap();
     assert!(status_readout_frame(&mut bar).iter().any(|t| t.text == assigned), "the assigned profile");
@@ -941,7 +941,7 @@ fn the_status_bar_info_field_shows_the_chosen_readout() {
         let mut app = bar.app();
         let st = app.session.active_mut().unwrap();
         std::sync::Arc::make_mut(&mut st.doc).color_profiles =
-            vectorcraft_doc::ColorProfiles { rgb: Some("Not Installed".into()), cmyk: Some("Not Installed".into()) };
+            vectorwaraq_doc::ColorProfiles { rgb: Some("Not Installed".into()), cmyk: Some("Not Installed".into()) };
     }
     assert!(status_readout_frame(&mut bar).iter().any(|t| t.text == untagged), "an unavailable profile: the working space");
 
@@ -1059,7 +1059,7 @@ fn background_activity_keeps_the_status_message_origin() {
         crate::background::run(
             &mut app,
             true,
-            "Saving test.vectorcraft".to_owned(),
+            "Saving test.vectorwaraq".to_owned(),
             None,
             move |_| {
                 rx.recv().unwrap();
@@ -1073,10 +1073,10 @@ fn background_activity_keeps_the_status_message_origin() {
         .unwrap();
     }
     let busy = status_readout_frame(&mut bar);
-    assert_eq!(status_text(&busy, "Saving test.vectorcraft").at.x, before, "the work shows where the message was");
+    assert_eq!(status_text(&busy, "Saving test.vectorwaraq").at.x, before, "the work shows where the message was");
     crate::background::run(&mut bar.app(), true, "Exporting test.svg".to_owned(), None, |_| Ok(json!({})), |_, result| result).unwrap();
     let several = status_readout_frame(&mut bar);
-    let message = status_text(&several, "Saving test.vectorcraft");
+    let message = status_text(&several, "Saving test.vectorwaraq");
     assert!(message.text.ends_with("(+1)"), "{message:?}");
     assert_eq!(message.at.x, before);
     assert!(!bar.fixture.by_role(Role::PROGRESS_INDICATOR).is_empty(), "the busy progress stays accessible: {:?}", bar.names());
@@ -1089,8 +1089,8 @@ fn background_activity_keeps_the_status_message_origin() {
 /// Artboard navigation updates the active artboard and fitted view together.
 #[test]
 fn the_artboard_navigator_goes_to_artboards_and_fitting_shows_the_current_one() {
-    use vectorcraft_geom::Point;
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    use vectorwaraq_geom::Point;
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     // Three 200 × 100 artboards in a row, centred at x = 100, 320 and 540.
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.run("artboard.new", json!({})).unwrap();
@@ -1126,10 +1126,10 @@ fn the_artboard_navigator_goes_to_artboards_and_fitting_shows_the_current_one() 
     assert!(app.run("view.goToArtboard", json!({"index": "sideways"})).is_err());
 }
 
-/// storytold/vectorcraft#2719: status-bar 100% matches Actual Size when Display Print Size is on.
+/// waraq-apps/vectorwaraq#2719: status-bar 100% matches Actual Size when Display Print Size is on.
 #[test]
 fn set_zoom_100_matches_actual_size_with_display_print_size() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.session.execute("prefs.set", &json!({"key": "displayPrintSize", "value": true})).unwrap();
     app.run("view.setZoom", json!({"zoom": 100})).unwrap();
@@ -1140,7 +1140,7 @@ fn set_zoom_100_matches_actual_size_with_display_print_size() {
 /// gets, as at 100%: 200% gives the view the zoom `view.setZoom` gives for 200%.
 #[test]
 fn the_zoom_field_sets_the_typed_zoom_at_any_ui_scaling() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("prefs.set", &json!({"key": "displayPrintSize", "value": false})).unwrap();
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.session.prefs.ui_scaling = 1.5;
@@ -1161,7 +1161,7 @@ fn the_zoom_field_sets_the_typed_zoom_at_any_ui_scaling() {
 /// Read the painted coordinates while checking that drawing never changes the source
 /// position, document, selection or either branch of its edit history.
 fn assert_status_coordinates(bar: &mut Shown, expected: Option<&str>) {
-    let read = |app: &crate::VectorcraftApp| {
+    let read = |app: &crate::VectorwaraqApp| {
         let state =
             app.session.active().map(|st| (st.doc.clone(), st.selection.clone(), st.history.undo.len(), st.history.redo.len(), st.is_dirty()));
         (app.hover_doc, state)
@@ -1179,8 +1179,8 @@ fn assert_status_coordinates(bar: &mut Shown, expected: Option<&str>) {
 
 #[test]
 fn status_coordinates_follow_global_ruler_origins_and_general_units() {
-    use vectorcraft_geom::Point;
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    use vectorwaraq_geom::Point;
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.run("view.globalRulers", json!({"global": true})).unwrap();
     app.session.active_mut().unwrap().mark_saved();
@@ -1204,8 +1204,8 @@ fn status_coordinates_follow_global_ruler_origins_and_general_units() {
 
 #[test]
 fn status_coordinates_follow_the_active_artboard_and_ruler_mode() {
-    use vectorcraft_geom::Point;
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    use vectorwaraq_geom::Point;
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.run("artboard.new", json!({"x": 700, "y": -250, "width": 200, "height": 150})).unwrap();
     app.hover_doc = Some(Point::new(760.0, -210.0));
@@ -1231,9 +1231,9 @@ fn status_coordinates_follow_the_active_artboard_and_ruler_mode() {
 
 #[test]
 fn status_coordinates_handle_missing_pointer_or_document() {
-    let mut bar = status_shown(crate::VectorcraftApp::new(Session::new(), Default::default()));
+    let mut bar = status_shown(crate::VectorwaraqApp::new(Session::new(), Default::default()));
     assert_status_coordinates(&mut bar, None);
-    bar.app().hover_doc = Some(vectorcraft_geom::Point::new(42.0, -21.0));
+    bar.app().hover_doc = Some(vectorwaraq_geom::Point::new(42.0, -21.0));
     assert_status_coordinates(&mut bar, Some("X: 42.00 pt  Y: -21.00 pt"));
     {
         let mut app = bar.app();
@@ -1251,7 +1251,7 @@ fn status_coordinates_keep_the_inspected_point_relative_after_an_origin_change()
         let mut app = bar.app();
         app.run("view.globalRulers", json!({"global": true})).unwrap();
         app.run("document.setRulerOrigin", json!({"x": 36, "y": 72})).unwrap();
-        app.hover_doc = Some(vectorcraft_geom::Point::new(72.0, 144.0));
+        app.hover_doc = Some(vectorwaraq_geom::Point::new(72.0, 144.0));
     }
     // PLAN: the readouts keep no hovered value once the pointer leaves the canvas (the retention memory is gone, :777's verdict), so the point stays inspected through `hover_doc`.
     let inspecting = status_readout_frame(&mut bar);
@@ -1262,7 +1262,7 @@ fn status_coordinates_keep_the_inspected_point_relative_after_an_origin_change()
     let inspecting = status_readout_frame(&mut bar);
     assert_eq!(status_text(&inspecting, "X:").text, "X: 144.00 pt");
     assert_eq!(status_text(&inspecting, "Y:").text, "Y: -72.00 pt");
-    assert_eq!(bar.app().hover_doc, Some(vectorcraft_geom::Point::new(72.0, 144.0)), "the readouts never change the absolute canvas hover state");
+    assert_eq!(bar.app().hover_doc, Some(vectorwaraq_geom::Point::new(72.0, 144.0)), "the readouts never change the absolute canvas hover state");
     assert_eq!(bar.app().session.active().unwrap().doc, before, "painting is read-only");
     bar.app().hover_doc = None;
     let gone = status_readout_frame(&mut bar);
@@ -1275,7 +1275,7 @@ fn status_coordinates_keep_the_inspected_point_relative_after_an_origin_change()
 /// centers on it, and the list closes.
 #[test]
 fn the_artboard_navigator_lists_the_artboards_by_number_and_name() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "artboards": 3})).unwrap();
     app.run("artboard.setProps", json!({"index": 0, "name": "Front"})).unwrap();
     app.run("artboard.setProps", json!({"index": 1, "name": "Back"})).unwrap();
@@ -1313,19 +1313,19 @@ const ARTBOARD_CANVAS: egui::Rect = egui::Rect { min: egui::pos2(0.0, 60.0), max
 const ARTBOARD_ROOM: egui::Vec2 = egui::vec2(1200.0, 700.0);
 
 /// Properties docked at the right, as the window shows it.
-fn properties(app: &mut crate::VectorcraftApp, ui: &mut egui::Ui) {
+fn properties(app: &mut crate::VectorwaraqApp, ui: &mut egui::Ui) {
     egui::Panel::right("navigation-properties").exact_size(300.0).show(ui, |ui| crate::panels::properties::show(app, ui));
 }
 
-fn artboard_navigation_app(tool: &str) -> (Shown, vectorcraft_doc::NodeId) {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+fn artboard_navigation_app(tool: &str) -> (Shown, vectorwaraq_doc::NodeId) {
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "artboards": 3})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap()["id"].as_u64().unwrap();
     app.run("select.set", json!({"ids": [id]})).unwrap();
     app.view_mut().unwrap().rect = ARTBOARD_CANVAS;
     app.select_tool(tool);
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    (Shown::new(app, ARTBOARD_ROOM, super::status_bar), vectorcraft_doc::NodeId(id))
+    (Shown::new(app, ARTBOARD_ROOM, super::status_bar), vectorwaraq_doc::NodeId(id))
 }
 
 /// Click the actual status-bar Next control, without sending a canvas pointer event.
@@ -1349,7 +1349,7 @@ fn properties_delete(bar: &mut Shown, shown: &str) -> Target {
 
 /// A press and release of `key` through the window's whole frame, as the keyboard sends it. The window's first frame
 /// builds its keymap and the keys the tool claims, as a running window has them before any key.
-fn key_through_the_app(app: &mut crate::VectorcraftApp, key: egui::Key, modifiers: egui::Modifiers) {
+fn key_through_the_app(app: &mut crate::VectorwaraqApp, key: egui::Key, modifiers: egui::Modifiers) {
     let ctx = crate::testing::ui_context();
     crate::tests_synthetic::key_frame(app, &ctx, vec![]);
     let event = |pressed| egui::Event::Key { key, physical_key: None, pressed, repeat: false, modifiers };
@@ -1358,7 +1358,7 @@ fn key_through_the_app(app: &mut crate::VectorcraftApp, key: egui::Key, modifier
 }
 
 /// Delete the shown artboard with `key`, or with Properties' Delete Artboard button.
-fn trigger_artboard_delete(bar: &mut Shown, key: Option<egui::Key>, before: &vectorcraft_doc::Document) {
+fn trigger_artboard_delete(bar: &mut Shown, key: Option<egui::Key>, before: &vectorwaraq_doc::Document) {
     if let Some(key) = key {
         key_through_the_app(&mut bar.app(), key, egui::Modifiers::NONE);
     } else {
@@ -1391,7 +1391,7 @@ fn artboard_navigation_delete_case(key: Option<egui::Key>, multiple: bool) {
     delete_navigated_board(&mut bar, key, id, &before, &selection, undo);
 }
 
-fn navigate_to_next_board(bar: &mut Shown, before: &vectorcraft_doc::Document, selection: &vectorcraft_doc::Selection, undo: usize) {
+fn navigate_to_next_board(bar: &mut Shown, before: &vectorwaraq_doc::Document, selection: &vectorwaraq_doc::Selection, undo: usize) {
     artboard_navigation_next(bar);
     let app = bar.app();
     assert_eq!(app.view().unwrap().artboard, 1, "Next shows board 2");
@@ -1409,9 +1409,9 @@ fn navigate_to_next_board(bar: &mut Shown, before: &vectorcraft_doc::Document, s
 fn delete_navigated_board(
     bar: &mut Shown,
     key: Option<egui::Key>,
-    id: vectorcraft_doc::NodeId,
-    before: &vectorcraft_doc::Document,
-    selection: &vectorcraft_doc::Selection,
+    id: vectorwaraq_doc::NodeId,
+    before: &vectorwaraq_doc::Document,
+    selection: &vectorwaraq_doc::Selection,
     undo: usize,
 ) {
     trigger_artboard_delete(bar, key, before);
@@ -1502,7 +1502,7 @@ fn the_tab_title_names_the_opacity_mask_while_it_is_edited() {
 /// #3797: each document's tab names its own Outline or Preview.
 #[test]
 fn only_the_outlined_documents_tab_reads_outline() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
     app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
     app.run("view.outline", json!({})).unwrap();
@@ -1512,7 +1512,7 @@ fn only_the_outlined_documents_tab_reads_outline() {
 }
 
 /// The Control bar shown alone over `app`, in a window 1600 points wide.
-fn control_shown(app: crate::VectorcraftApp) -> Shown {
+fn control_shown(app: crate::VectorwaraqApp) -> Shown {
     Shown::new(app, egui::vec2(1600.0, 300.0), super::control_bar)
 }
 
@@ -1521,7 +1521,7 @@ fn control_shown(app: crate::VectorcraftApp) -> Shown {
 #[test]
 fn the_circle_tool_s_from_center_checkbox_sets_the_option() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     app.select_tool("circle");
     let mut bar = control_shown(app);
@@ -1548,7 +1548,7 @@ fn isolation_button(bar: &mut Shown) -> Option<Target> {
 /// canvas and takes no layout height from it (#3126).
 #[test]
 fn the_isolation_bar_does_not_take_layout_height_from_the_canvas() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap()["id"].as_u64().unwrap();
     // Where the canvas starts below the tabs, as the frame laid it out.
@@ -1570,7 +1570,7 @@ fn the_isolation_bar_does_not_take_layout_height_from_the_canvas() {
 }
 
 /// The isolation bar shown over the top of a 1200 × 700 canvas.
-fn isolation_shown(app: crate::VectorcraftApp) -> Shown {
+fn isolation_shown(app: crate::VectorwaraqApp) -> Shown {
     Shown::new(app, egui::vec2(1200.0, 700.0), |app, ui| {
         let area = ui.max_rect();
         super::isolation_bar(app, ui, area);
@@ -1608,10 +1608,10 @@ fn isolation_back(bar: &mut Shown, name: &str) -> Target {
 /// and clicking ancestor breadcrumbs navigates directly to that isolation level.
 #[test]
 fn isolation_bar_navigation_and_back_button_steps_up() {
-    use vectorcraft_doc::NodeId;
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    use vectorwaraq_doc::NodeId;
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
-    let rect = |app: &mut crate::VectorcraftApp, x: f64| {
+    let rect = |app: &mut crate::VectorwaraqApp, x: f64| {
         app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 30, "height": 20})).unwrap()["id"].as_u64().unwrap()
     };
     let (a, b) = (rect(&mut app, 10.0), rect(&mut app, 50.0));
@@ -1663,8 +1663,8 @@ fn isolation_bar_navigation_and_back_button_steps_up() {
 /// crumb isolates that sublayer.
 #[test]
 fn isolation_bar_back_button_steps_up_through_sublayers() {
-    use vectorcraft_doc::NodeId;
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    use vectorwaraq_doc::NodeId;
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let top = app.session.active().unwrap().doc.layers[0].id;
     let mid = NodeId(app.run("layer.newSublayer", json!({"parent": top.0, "name": "Sublayer B"})).unwrap()["id"].as_u64().unwrap());
@@ -1701,10 +1701,10 @@ fn isolation_bar_back_button_steps_up_through_sublayers() {
 /// leave it.
 #[test]
 fn isolation_bar_background_click_exits_nested_isolation() {
-    use vectorcraft_doc::NodeId;
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    use vectorwaraq_doc::NodeId;
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
-    let rect = |app: &mut crate::VectorcraftApp, x: f64| {
+    let rect = |app: &mut crate::VectorwaraqApp, x: f64| {
         app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 30, "height": 20})).unwrap()["id"].as_u64().unwrap()
     };
     let (a, b) = (rect(&mut app, 10.0), rect(&mut app, 50.0));
@@ -1730,7 +1730,7 @@ fn isolation_bar_background_click_exits_nested_isolation() {
 /// open; the back arrow still ends it as Done does.
 #[test]
 fn isolation_bar_background_click_leaves_pattern_edit_open() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let f = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap()["id"].as_u64().unwrap();
     app.run("select.set", json!({"ids": [f]})).unwrap();
@@ -1755,8 +1755,8 @@ fn isolation_bar_background_click_leaves_pattern_edit_open() {
 /// mask as Exit Isolation Mode does: the masked object is selected again.
 #[test]
 fn isolation_bar_background_click_stops_mask_editing() {
-    use vectorcraft_doc::NodeId;
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    use vectorwaraq_doc::NodeId;
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     let obj = app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 200, "height": 200})).unwrap()["id"].as_u64().unwrap();
     let m = app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 100, "height": 200})).unwrap()["id"].as_u64().unwrap();
@@ -1777,7 +1777,7 @@ fn isolation_bar_background_click_stops_mask_editing() {
 /// group inside the symbol's art is isolated, and the symbol keeps the art drawn while editing.
 #[test]
 fn isolation_bar_background_click_leaves_nested_symbol_editing() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap();
     app.run("symbol.new", json!({"name": "Box"})).unwrap();
@@ -1818,12 +1818,12 @@ fn isolation_bar_background_click_leaves_nested_symbol_editing() {
 /// isolation mode as a click on the bar's empty space does.
 #[test]
 fn isolation_bar_click_on_the_current_name_exits() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let a = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap()["id"].as_u64().unwrap();
     app.run("object.isolate", json!({"id": a})).unwrap();
     // The crumbs are "Layer 1 › <Path>"; the leaf is the isolated path's name.
-    let leaf = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(a)).unwrap().display_name();
+    let leaf = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(a)).unwrap().display_name();
     let mut bar = isolation_shown(app);
     bar.click(&leaf);
     assert_eq!(bar.app().session.active().unwrap().isolation, None);
@@ -1834,16 +1834,16 @@ fn isolation_bar_click_on_the_current_name_exits() {
 /// a link with the name it shows, and the current object's name is not a control.
 #[test]
 fn the_isolation_bars_controls_have_screen_reader_names() {
-    use vectorcraft_doc::NodeId;
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    use vectorwaraq_doc::NodeId;
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
-    let rect = |app: &mut crate::VectorcraftApp, x: f64| {
+    let rect = |app: &mut crate::VectorwaraqApp, x: f64| {
         app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 30, "height": 20})).unwrap()["id"].as_u64().unwrap()
     };
     let (a, b) = (rect(&mut app, 10.0), rect(&mut app, 50.0));
     app.run("select.set", json!({"ids": [a, b]})).unwrap();
     app.run("object.group", json!({})).unwrap();
-    let name = |app: &crate::VectorcraftApp, id: NodeId| app.session.active().unwrap().doc.node(id).unwrap().display_name();
+    let name = |app: &crate::VectorwaraqApp, id: NodeId| app.session.active().unwrap().doc.node(id).unwrap().display_name();
     let st = app.session.active().unwrap();
     let (layer, group) = (st.doc.layer_of(NodeId(a)).unwrap(), st.doc.parent_of(NodeId(a)).unwrap());
     let (layer_name, group_name) = (name(&app, layer), name(&app, group));
@@ -1901,10 +1901,10 @@ fn the_isolation_bars_controls_have_screen_reader_names() {
 /// editing gets no exit button.
 #[test]
 fn the_control_bar_isolates_the_selected_object_and_exits_isolation_mode() {
-    use vectorcraft_doc::NodeId;
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    use vectorwaraq_doc::NodeId;
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
-    let rect = |app: &mut crate::VectorcraftApp, x: f64| {
+    let rect = |app: &mut crate::VectorwaraqApp, x: f64| {
         app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 30, "height": 20})).unwrap()["id"].as_u64().unwrap()
     };
     let (a, b) = (rect(&mut app, 10.0), rect(&mut app, 50.0));
@@ -1966,8 +1966,8 @@ fn the_control_bar_isolates_the_selected_object_and_exits_isolation_mode() {
 /// goes back to the symbol's art.
 #[test]
 fn the_control_bar_exits_symbol_editing_mode() {
-    use vectorcraft_doc::NodeId;
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    use vectorwaraq_doc::NodeId;
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap();
     app.run("symbol.new", json!({"name": "Box"})).unwrap();
@@ -2016,9 +2016,9 @@ fn the_control_bar_exits_symbol_editing_mode() {
 /// panel's Convert buttons, as a path selected whole does; with the Selection tool it doesn't.
 #[test]
 fn a_blend_selected_with_direct_selection_shows_the_convert_buttons() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
-    let rect = |app: &mut crate::VectorcraftApp, x: f64| {
+    let rect = |app: &mut crate::VectorwaraqApp, x: f64| {
         app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 30, "height": 20})).unwrap()["id"].as_u64().unwrap()
     };
     let (a, b) = (rect(&mut app, 10.0), rect(&mut app, 200.0));
@@ -2033,7 +2033,7 @@ fn a_blend_selected_with_direct_selection_shows_the_convert_buttons() {
 /// or (off) zooms into the area dragged across.
 #[test]
 fn the_zoom_hint_follows_animated_zoom() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.select_tool("zoom");
     let mut bar = Shown::new(app, egui::vec2(1600.0, 300.0), super::hint_bar);
     let hint = |bar: &mut Shown| bar.settle().texts().into_iter().map(|t| t.text).collect::<String>();
@@ -2047,7 +2047,7 @@ fn the_zoom_hint_follows_animated_zoom() {
 /// With no document the window's title names the app.
 #[test]
 fn window_title_with_no_document_is_the_app_name() {
-    let app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     let title = super::window_title(&app);
     assert!(title.contains("VectorWaraq"), "{title}");
 }
@@ -2055,7 +2055,7 @@ fn window_title_with_no_document_is_the_app_name() {
 /// The window's title names the active file and the app, and unsaved changes mark it.
 #[test]
 fn window_title_follows_the_active_file() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 100, "height": 100, "name": "foo.svg"})).unwrap();
     let saved = super::window_title(&app);
     assert!(saved.contains("foo.svg") && saved.contains("VectorWaraq"), "{saved}");
@@ -2071,7 +2071,7 @@ fn window_title_follows_the_active_file() {
 /// window and taskbar entry never read the same.
 #[test]
 fn a_nightly_window_title_carries_the_nightly_name() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     let nightly = crate::os_window::name_for(crate::os_window::LaunchIdentity::NightlyV1);
     assert_eq!(super::window_title_named(&app, nightly), "VectorWaraq Nightly");
     app.run("file.new", json!({"width": 100, "height": 100, "name": "foo.svg"})).unwrap();
@@ -2080,7 +2080,7 @@ fn a_nightly_window_title_carries_the_nightly_name() {
 }
 
 /// The document tabs over `app`, with the same per-frame view synchronization as the app.
-fn tabs_with_views(app: &mut crate::VectorcraftApp, ui: &mut egui::Ui) {
+fn tabs_with_views(app: &mut crate::VectorwaraqApp, ui: &mut egui::Ui) {
     app.sync_views();
     super::doc_tabs(app, ui);
 }
@@ -2101,7 +2101,7 @@ fn artboard_document_click_tab(bar: &mut Shown, index: usize) {
 }
 
 fn artboard_document_app() -> Shown {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "artboards": 2})).unwrap();
     app.run("artboard.setProps", json!({"index": 0, "name": "Keep"})).unwrap();
     app.run("artboard.setProps", json!({"index": 1, "name": "Shown"})).unwrap();
@@ -2243,7 +2243,7 @@ fn artboard_document_tab_roundtrip_preserves_other_tools() {
 }
 
 /// Press F6 with `modifiers` through the window's frame.
-fn press_f6(app: &mut crate::VectorcraftApp, modifiers: egui::Modifiers) {
+fn press_f6(app: &mut crate::VectorwaraqApp, modifiers: egui::Modifiers) {
     key_through_the_app(app, egui::Key::F6, modifiers);
 }
 
@@ -2253,7 +2253,7 @@ fn press_f6(app: &mut crate::VectorcraftApp, modifiers: egui::Modifiers) {
 /// With no document open the commands are disabled and fail with "no document open".
 #[test]
 fn cmd_f6_goes_to_the_next_document_and_cmd_shift_f6_to_the_previous_one() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     assert!(!crate::menus::enabled(&app, "window.nextDocument") && !crate::menus::enabled(&app, "window.previousDocument"));
     assert_eq!(app.run("window.nextDocument", json!({})).unwrap_err(), "no document open");
     assert_eq!(app.run("window.previousDocument", json!({})).unwrap_err(), "no document open");
@@ -2285,7 +2285,7 @@ fn cmd_f6_goes_to_the_next_document_and_cmd_shift_f6_to_the_previous_one() {
     press_f6(&mut app, egui::Modifiers::COMMAND | egui::Modifiers::SHIFT);
     assert_eq!((app.session.active_index(), app.ui.home), (Some(2), None), "and Cmd+Shift+F6 the last");
     // One document: the keys keep it current.
-    let mut one = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut one = crate::VectorwaraqApp::new(Session::new(), Default::default());
     one.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     press_f6(&mut one, egui::Modifiers::COMMAND);
     press_f6(&mut one, egui::Modifiers::COMMAND | egui::Modifiers::SHIFT);
@@ -2327,14 +2327,14 @@ fn cmd_f6_switches_documents_as_a_tab_click_does_with_the_artboard_tool() {
 }
 
 /// One history entry: its label, document and selection.
-type HistoryRow = (String, Arc<vectorcraft_doc::Document>, Arc<vectorcraft_doc::Selection>);
+type HistoryRow = (String, Arc<vectorwaraq_doc::Document>, Arc<vectorwaraq_doc::Selection>);
 
 /// The undo and redo entries of a document.
 type HistoryDump = (Vec<HistoryRow>, Vec<HistoryRow>);
 
-fn history_of(st: &vectorcraft_engine::DocState) -> HistoryDump {
+fn history_of(st: &vectorwaraq_engine::DocState) -> HistoryDump {
     let entries =
-        |items: &[vectorcraft_engine::HistoryEntry]| items.iter().map(|e| (e.label.clone(), e.doc.clone(), e.selection.clone())).collect::<Vec<_>>();
+        |items: &[vectorwaraq_engine::HistoryEntry]| items.iter().map(|e| (e.label.clone(), e.doc.clone(), e.selection.clone())).collect::<Vec<_>>();
     (entries(&st.history.undo), entries(&st.history.redo))
 }
 
@@ -2347,11 +2347,11 @@ fn assert_outside_canvas(bar: &Shown) {
 struct Baseline {
     uid: u64,
     revision: u64,
-    before: Arc<vectorcraft_doc::Document>,
-    selection: vectorcraft_doc::Selection,
+    before: Arc<vectorwaraq_doc::Document>,
+    selection: vectorwaraq_doc::Selection,
     history_before: HistoryDump,
     history_limits: (usize, usize),
-    expected: vectorcraft_doc::Document,
+    expected: vectorwaraq_doc::Document,
 }
 
 /// Close document B's tab with its close box, leaving A as it was.
@@ -2457,7 +2457,7 @@ fn delete_shown_board(bar: &mut Shown, base: &Baseline) {
 }
 
 /// Undo and Redo of the deletion that [`delete_shown_board`] made.
-fn undo_and_redo_the_deletion(app: &mut crate::VectorcraftApp, base: &Baseline) {
+fn undo_and_redo_the_deletion(app: &mut crate::VectorwaraqApp, base: &Baseline) {
     let Baseline { uid, before, selection, history_before, history_limits, expected, revision: _ } = base;
     let st = app.session.active().unwrap();
     let history_after = history_of(st);
@@ -2521,7 +2521,7 @@ fn artboard_close_active_tab_properties_delete_uses_shown_board() {
     let mut expected = before.as_ref().clone();
     expected.artboards = vec![before.artboards[0].clone()];
     let keep = before.ruler_guides()[0].id;
-    expected.retain_guides(&mut vectorcraft_doc::Selection::default(), |g| g.id == keep);
+    expected.retain_guides(&mut vectorwaraq_doc::Selection::default(), |g| g.id == keep);
     let base = Baseline { uid, revision, before, selection, history_before, history_limits, expected };
     close_b_tab(&mut bar, &base);
     delete_shown_board(&mut bar, &base);
@@ -2532,8 +2532,8 @@ fn artboard_close_active_tab_properties_delete_uses_shown_board() {
 /// FullScreen (#4365). Entering and leaving the OS's full screen is the shell's.
 #[test]
 fn full_screen_modes_fill_the_screen_and_normal_mode_restores_the_window() {
-    use craft::ui::shell::ScreenMode;
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    use waraq::ui::shell::ScreenMode;
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     for (kept, mode) in [(0, ScreenMode::Standard), (1, ScreenMode::FullScreenWithMenuBar), (2, ScreenMode::FullScreen), (3, ScreenMode::FullScreen)]
     {
         app.ui.screen_mode = kept;
@@ -2556,7 +2556,7 @@ fn the_shape_tools_control_bar_hides_and_shows_the_shape_widgets() {
     }
     let _language = RestoreLanguage(crate::i18n::current());
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap()["id"].clone();
     let mut bar = control_shown(app);
@@ -2591,7 +2591,7 @@ fn the_control_bar_snapping_menu_shares_glyph_and_alignment_settings() {
     }
     let _language = RestoreLanguage(crate::i18n::current());
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.ui.view.snap_to_glyph = false;
     app.run("prefs.set", json!({"key": "alignmentGuides", "value": true})).unwrap();
@@ -2610,7 +2610,7 @@ fn the_control_bar_snapping_menu_shares_glyph_and_alignment_settings() {
         bar.settle();
     };
     let dismiss = |bar: &mut Shown| {
-        let state = |app: &crate::VectorcraftApp| (app.ui.view.snap_to_glyph, app.session.prefs.to_json(), app.run_count);
+        let state = |app: &crate::VectorwaraqApp| (app.ui.view.snap_to_glyph, app.session.prefs.to_json(), app.run_count);
         let before = state(&bar.app());
         bar.key(egui::Key::Escape).settle();
         assert!(bar.find("Snap to Glyph").is_none(), "Escape closes Snapping");
@@ -2643,7 +2643,7 @@ fn the_control_bar_snapping_menu_shares_glyph_and_alignment_settings() {
     assert!(!app.session.prefs.alignment_guides);
     crate::prefs_dialog::snapshot(&mut app);
     let saved = serde_json::to_string(&app.ui.engine_prefs).unwrap();
-    let mut restored = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut restored = crate::VectorwaraqApp::new(Session::new(), Default::default());
     restored.ui.engine_prefs = serde_json::from_str(&saved).unwrap();
     crate::prefs_dialog::restore(&mut restored);
     assert_eq!(
@@ -2677,8 +2677,8 @@ fn the_control_bar_snapping_menu_shares_glyph_and_alignment_settings() {
 /// and changes nothing.
 #[test]
 fn control_bar_commands_set_its_place_and_groups() {
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
-    let edge = |app: &crate::VectorcraftApp, edge: &str| crate::menus::checked(app, "window.control.dock", &json!({ "edge": edge }));
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
+    let edge = |app: &crate::VectorwaraqApp, edge: &str| crate::menus::checked(app, "window.control.dock", &json!({ "edge": edge }));
     assert_eq!(app.run("window.control.dock", json!({"edge": "bottom"})).unwrap(), json!({"edge": "bottom"}));
     assert!(app.ui.control_bar_bottom);
     assert_eq!((edge(&app, "bottom"), edge(&app, "top")), (Some(true), Some(false)));
@@ -2698,11 +2698,11 @@ fn control_bar_commands_set_its_place_and_groups() {
     app.run("window.control.dock", json!({"edge": "float"})).unwrap();
     assert_eq!(app.ui.control_bar_float_pos, Some([240.0, 160.0]), "it floats where it last floated");
 
-    let checked = |app: &crate::VectorcraftApp, group: &str| crate::menus::checked(app, "window.control.options", &json!({ "group": group }));
+    let checked = |app: &crate::VectorwaraqApp, group: &str| crate::menus::checked(app, "window.control.options", &json!({ "group": group }));
     for group in crate::chrome::CONTROL_BAR_GROUPS {
         assert_eq!(checked(&app, group), Some(true), "{group} starts on");
     }
-    let run = |app: &mut crate::VectorcraftApp, p: serde_json::Value| app.run("window.control.options", p);
+    let run = |app: &mut crate::VectorwaraqApp, p: serde_json::Value| app.run("window.control.options", p);
     assert_eq!(run(&mut app, json!({"group": "opacity", "visible": false})).unwrap(), json!({"group": "opacity", "visible": false}));
     assert_eq!(checked(&app, "opacity"), Some(false));
     assert_eq!(run(&mut app, json!({"group": "opacity", "visible": false})).unwrap(), json!({"group": "opacity", "visible": false}), "off stays off");
@@ -2760,7 +2760,7 @@ fn open_control_bar_menu(bar: &mut Shown) {
 #[test]
 fn the_control_bar_keeps_its_label_and_menu_with_every_group_off() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap()["id"].clone();
     app.run("select.set", json!({ "ids": [id] })).unwrap();
@@ -2791,9 +2791,9 @@ fn the_control_bar_keeps_its_label_and_menu_with_every_group_off() {
 fn the_control_bar_label_follows_every_selected_object() {
     use crate::tests_removeanchors::{control_frame, has};
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
-    let id = |v: serde_json::Value| vectorcraft_doc::NodeId(v["id"].as_u64().unwrap());
+    let id = |v: serde_json::Value| vectorwaraq_doc::NodeId(v["id"].as_u64().unwrap());
     let r: Vec<_> = (0..3).map(|i| id(app.run("shape.rectangle", json!({"x": i * 30, "y": 10, "width": 20, "height": 20})).unwrap())).collect();
     let t = id(app.run("text.create", json!({"x": 10, "y": 100, "text": "Hi"})).unwrap());
     app.run("select.set", json!({ "ids": r })).unwrap();
@@ -2814,7 +2814,7 @@ fn the_control_bar_label_follows_every_selected_object() {
 #[test]
 fn groups_that_are_off_leave_their_room_to_the_later_groups() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let ids: Vec<serde_json::Value> =
         [10, 100].iter().map(|x| app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 30, "height": 20})).unwrap()["id"].clone()).collect();
@@ -2847,7 +2847,7 @@ fn groups_that_are_off_leave_their_room_to_the_later_groups() {
 #[test]
 fn the_artboard_tool_s_control_bar_follows_its_two_groups() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     app.select_tool("artboard");
     let mut bar = control_shown(app);
@@ -2895,7 +2895,7 @@ fn half_png(dir: &str) -> std::path::PathBuf {
     let img = image::RgbaImage::from_fn(20, 20, |x, _| image::Rgba(if x < 10 { [0, 0, 0, 255] } else { [255, 255, 255, 255] }));
     let mut png = vec![];
     img.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
-    let dir = vectorcraft_testkit::temp_dir(dir);
+    let dir = vectorwaraq_testkit::temp_dir(dir);
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("half.png");
     std::fs::write(&path, &png).unwrap();
@@ -2908,7 +2908,7 @@ fn half_png(dir: &str) -> std::path::PathBuf {
 #[test]
 fn the_control_bar_leaves_members_out_in_its_priority_order() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let rect = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap()["id"].clone();
     let path = half_png("control-bar-priority");
@@ -2973,7 +2973,7 @@ fn the_control_bar_leaves_members_out_in_its_priority_order() {
 #[test]
 fn the_type_groups_leave_the_control_bar_before_opacity_and_style() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let text = app.run("text.create", json!({"x": 10, "y": 100, "text": "Hi"})).unwrap()["id"].clone();
     app.run("select.set", json!({ "ids": [text] })).unwrap();
@@ -2994,7 +2994,7 @@ fn the_type_groups_leave_the_control_bar_before_opacity_and_style() {
 #[test]
 fn the_paragraph_link_stays_on_the_control_bar_after_its_align_buttons_leave() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let text = app.run("text.create", json!({"x": 10, "y": 100, "text": "Hi"})).unwrap()["id"].clone();
     app.run("select.set", json!({ "ids": [text] })).unwrap();
@@ -3014,7 +3014,7 @@ fn the_paragraph_link_stays_on_the_control_bar_after_its_align_buttons_leave() {
 #[test]
 fn the_vertical_alignment_buttons_leave_the_control_bar_before_opacity_and_style() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let area = json!({"x": 10, "y": 10, "text": "Hi", "area": {"width": 100, "height": 120}});
     let text = app.run("text.create", area).unwrap()["id"].clone();
@@ -3054,7 +3054,7 @@ fn caption(bar: &Shown, field: &str) -> Option<Target> {
 #[test]
 fn label_links_open_their_panels() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let path = half_png("control-bar-image-label");
     let id = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap()["id"].clone();
@@ -3121,7 +3121,7 @@ fn label_links_open_their_panels() {
 fn the_anchor_points_group_holds_convert_and_anchors() {
     use crate::tests_removeanchors::{control_frame, has};
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap()["id"].as_u64().unwrap();
     app.select_tool("directSelection");
@@ -3139,9 +3139,9 @@ fn the_anchor_points_group_holds_convert_and_anchors() {
 /// pop-up; a kind picked there sets those three corners and leaves the fourth, in one undo step.
 #[test]
 fn the_control_bar_corners_link_opens_the_pop_up_for_the_picked_corners() {
-    use vectorcraft_geom::shapes::CornerKind;
+    use vectorwaraq_geom::shapes::CornerKind;
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 50, "y": 50, "width": 100, "height": 100})).unwrap()["id"].clone();
     app.run("select.set", json!({"ids": [id]})).unwrap();
@@ -3158,8 +3158,8 @@ fn the_control_bar_corners_link_opens_the_pop_up_for_the_picked_corners() {
     let depth = bar.app().session.doc().unwrap().history.undo.len();
     bar.click("Chamfer");
     assert_eq!(bar.app().session.doc().unwrap().history.undo.len(), depth + 1, "one undo step");
-    let n = bar.app().session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap().clone();
-    let lc = vectorcraft_doc::LiveCorners::of(&n).unwrap();
+    let n = bar.app().session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id.as_u64().unwrap())).unwrap().clone();
+    let lc = vectorwaraq_doc::LiveCorners::of(&n).unwrap();
     assert_eq!((0..4).map(|k| lc.kind(k)).collect::<Vec<_>>(), [CornerKind::Chamfer, CornerKind::Chamfer, CornerKind::Chamfer, CornerKind::Round]);
 }
 
@@ -3170,16 +3170,16 @@ fn the_control_bar_corners_link_opens_the_pop_up_for_the_picked_corners() {
 fn the_control_bar_opacity_drops_an_unfinished_value_when_the_selection_changes() {
     use egui::{Key, Modifiers};
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
-    let rect = |app: &mut crate::VectorcraftApp, x: f64| {
+    let rect = |app: &mut crate::VectorwaraqApp, x: f64| {
         app.run("shape.rectangle", json!({"x": x, "y": 50, "width": 40, "height": 40})).unwrap()["id"].clone()
     };
     let (a, b) = (rect(&mut app, 20.0), rect(&mut app, 200.0));
     app.run("transparency.set", json!({"ids": [a, b], "opacity": 50})).unwrap();
     app.run("select.set", json!({"ids": [a]})).unwrap();
     let opacity = |bar: &crate::tests::panel_harness::Panel, id: &serde_json::Value| {
-        bar.app().session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap().opacity
+        bar.app().session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id.as_u64().unwrap())).unwrap().opacity
     };
     let mut bar = crate::tests::panel_harness::Panel::new(app, crate::chrome::control_bar);
     bar.room(egui::vec2(2400.0, 300.0)).frame();
@@ -3200,10 +3200,10 @@ fn the_control_bar_opacity_drops_an_unfinished_value_when_the_selection_changes(
 fn the_control_bar_opacity_steps_at_every_arrow_press() {
     use egui::{Key, Modifiers};
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 20, "y": 50, "width": 40, "height": 40})).unwrap()["id"].clone();
-    let node = vectorcraft_doc::NodeId(id.as_u64().unwrap());
+    let node = vectorwaraq_doc::NodeId(id.as_u64().unwrap());
     let mut bar = crate::tests::panel_harness::Panel::new(app, crate::chrome::control_bar);
     bar.room(egui::vec2(2400.0, 300.0)).frame();
     for (start, key, steps) in [(50, Key::ArrowUp, [51.0, 52.0, 53.0]), (100, Key::ArrowDown, [99.0, 98.0, 97.0])] {
@@ -3224,14 +3224,14 @@ fn the_control_bar_opacity_steps_at_every_arrow_press() {
 fn the_control_bar_opacity_drops_an_unfinished_value_on_file_revert() {
     use egui::{Key, Modifiers};
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let a = app.run("shape.rectangle", json!({"x": 20, "y": 50, "width": 40, "height": 40})).unwrap()["id"].clone();
     app.run("transparency.set", json!({"ids": [a], "opacity": 50})).unwrap();
-    let dir = vectorcraft_testkit::TempDir::new("control-bar-opacity-revert");
+    let dir = vectorwaraq_testkit::TempDir::new("control-bar-opacity-revert");
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-    app.run("file.saveAs", json!({"path": dir.join("Opacity.vectorcraft")})).unwrap();
+    app.run("file.saveAs", json!({"path": dir.join("Opacity.vectorwaraq")})).unwrap();
     // An unsaved change for Revert to undo, leaving the rectangle as saved.
     app.run("shape.rectangle", json!({"x": 200, "y": 50, "width": 40, "height": 40})).unwrap();
     app.run("select.set", json!({"ids": [a]})).unwrap();
@@ -3244,7 +3244,7 @@ fn the_control_bar_opacity_drops_an_unfinished_value_on_file_revert() {
     bar.app().run("select.set", json!({"ids": [a]})).unwrap();
     bar.type_text("1");
     bar.key(Key::Enter, Modifiers::NONE);
-    let opacity = bar.app().session.active().unwrap().doc.node(vectorcraft_doc::NodeId(a.as_u64().unwrap())).unwrap().opacity;
+    let opacity = bar.app().session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(a.as_u64().unwrap())).unwrap().opacity;
     assert_eq!(opacity, 0.01, "Revert drops the unfinished value: 1%, not 20+1");
 }
 
@@ -3254,7 +3254,7 @@ fn the_control_bar_opacity_drops_an_unfinished_value_on_file_revert() {
 fn the_control_bar_corner_radius_drops_an_unfinished_value_when_the_corners_change() {
     use egui::{Key, Modifiers};
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 50, "y": 50, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap();
     app.run("select.set", json!({"ids": [id]})).unwrap();
@@ -3271,8 +3271,8 @@ fn the_control_bar_corner_radius_drops_an_unfinished_value_when_the_corners_chan
     assert_eq!(bar.value_role("Corner Radius:", Role::SPIN_BUTTON).as_deref(), Some("0 pt"), "the field shows the new corner's radius");
     bar.type_text("1");
     bar.key(Key::Enter, Modifiers::NONE);
-    let n = bar.app().session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().clone();
-    let lc = vectorcraft_doc::LiveCorners::of(&n).unwrap();
+    let n = bar.app().session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().clone();
+    let lc = vectorwaraq_doc::LiveCorners::of(&n).unwrap();
     assert_eq!((0..4).map(|k| lc.radius(k)).collect::<Vec<_>>(), [0.0, 1.0, 0.0, 0.0], "the second corner takes 1 pt, not 3+1");
 }
 
@@ -3284,7 +3284,7 @@ fn the_control_bar_corner_radius_drops_an_unfinished_value_when_the_corners_chan
 #[test]
 fn the_control_bar_aligns_the_selected_artboards_with_the_artboard_tool() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("artboard.new", json!({"x": 150, "y": 40, "width": 60, "height": 80})).unwrap();
     app.select_tool("artboard");
@@ -3315,9 +3315,9 @@ fn the_control_bar_aligns_the_selected_artboards_with_the_artboard_tool() {
 #[test]
 fn the_control_bar_shows_the_distribute_buttons_for_two_or_more_objects() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
-    let rect = |app: &mut crate::VectorcraftApp, x: f64| {
+    let rect = |app: &mut crate::VectorwaraqApp, x: f64| {
         app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 30, "height": 20})).unwrap()["id"].clone()
     };
     let (a, b, c) = (rect(&mut app, 10.0), rect(&mut app, 100.0), rect(&mut app, 200.0));
@@ -3341,8 +3341,8 @@ fn the_control_bar_shows_the_distribute_buttons_for_two_or_more_objects() {
     assert!(shown.iter().all(Option::is_some), "three objects: {shown:?}");
     let left_edges = shown[3].expect("Horizontal Distribute Left");
     bar.click_on(&left_edges);
-    let left = |app: &crate::VectorcraftApp, id: &serde_json::Value| {
-        app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap().geometric_bounds().unwrap().x0
+    let left = |app: &crate::VectorwaraqApp, id: &serde_json::Value| {
+        app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id.as_u64().unwrap())).unwrap().geometric_bounds().unwrap().x0
     };
     let app = bar.app();
     assert_eq!((left(&app, &a), left(&app, &b), left(&app, &c)), (10.0, 105.0, 200.0), "{}", app.ui.status);
@@ -3358,9 +3358,9 @@ fn the_control_bar_shows_the_distribute_buttons_for_two_or_more_objects() {
 #[test]
 fn the_control_bar_align_to_menu_chooses_what_align_aligns_to() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
-    let rect = |app: &mut crate::VectorcraftApp, x: f64| {
+    let rect = |app: &mut crate::VectorwaraqApp, x: f64| {
         app.run("shape.rectangle", json!({"x": x, "y": 40, "width": 30, "height": 20})).unwrap()["id"].clone()
     };
     let (a, b) = (rect(&mut app, 50.0), rect(&mut app, 150.0));
@@ -3391,8 +3391,8 @@ fn the_control_bar_align_to_menu_chooses_what_align_aligns_to() {
         assert!(bar.settle().find("Align to Artboard").is_none(), "the menu closes");
     };
     let key = |bar: &Shown| bar.app().session.active().unwrap().selection.key;
-    let x0 = |app: &crate::VectorcraftApp, id: &serde_json::Value| {
-        app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap().geometric_bounds().unwrap().x0
+    let x0 = |app: &crate::VectorwaraqApp, id: &serde_json::Value| {
+        app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id.as_u64().unwrap())).unwrap().geometric_bounds().unwrap().x0
     };
 
     // One object: the buttons align it to the artboard, and Align to Key Object is off.
@@ -3415,7 +3415,7 @@ fn the_control_bar_align_to_menu_chooses_what_align_aligns_to() {
 
     // Key Object makes the topmost the key and keeps the stored choice.
     choose(&mut bar, "Align to Artboard", true, Some("Align to Key Object"));
-    assert_eq!(key(&bar), Some(vectorcraft_doc::NodeId(b.as_u64().unwrap())), "the topmost object is the key");
+    assert_eq!(key(&bar), Some(vectorwaraq_doc::NodeId(b.as_u64().unwrap())), "the topmost object is the key");
     assert_eq!(bar.app().ui.align_to, crate::panels::align::AlignTo::Artboard, "the stored choice stays");
     assert_eq!(menu(&mut bar).1.as_deref(), Some("Align to Key Object"));
 
@@ -3490,7 +3490,7 @@ fn style_face(bar: &mut Shown, textures: &mut std::collections::HashMap<egui::Te
 #[test]
 fn the_control_bar_style_picker_is_a_swatch_of_the_linked_style() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("shape.rectangle", json!({"x": 20, "y": 20, "width": 40, "height": 40})).unwrap();
     let mut bar = control_shown(app);
@@ -3530,9 +3530,9 @@ fn the_control_bar_style_picker_is_a_swatch_of_the_linked_style() {
 #[test]
 fn the_control_bar_shows_the_global_edit_options() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
-    let rect = |app: &mut crate::VectorcraftApp, x: f64, size: f64| {
+    let rect = |app: &mut crate::VectorwaraqApp, x: f64, size: f64| {
         app.run("shape.rectangle", json!({"x": x, "y": 20, "width": size, "height": size})).unwrap()["id"].clone()
     };
     let a = rect(&mut app, 20.0, 40.0);
@@ -3567,9 +3567,9 @@ fn the_control_bar_shows_the_global_edit_options() {
 #[test]
 fn the_control_bar_selects_similar_objects() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
-    let rect = |app: &mut crate::VectorcraftApp, x: f64, color: &str| {
+    let rect = |app: &mut crate::VectorwaraqApp, x: f64, color: &str| {
         let id = app.run("shape.rectangle", json!({"x": x, "y": 20, "width": 40, "height": 40})).unwrap()["id"].as_u64().unwrap();
         app.run("paint.setFill", json!({"ids": [id], "color": color})).unwrap();
         id
@@ -3636,7 +3636,7 @@ fn the_control_bar_selects_similar_objects() {
 #[test]
 fn control_bar_panel_links_open_anchored_popovers() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    let mut app = crate::VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = crate::VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap()["id"].clone();
     app.run("select.set", json!({ "ids": [id] })).unwrap();

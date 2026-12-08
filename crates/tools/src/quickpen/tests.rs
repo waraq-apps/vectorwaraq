@@ -1,7 +1,7 @@
 use super::*;
 use crate::testutil::*;
-use vectorcraft_doc::Selection;
-use vectorcraft_geom::{ParamCurve, PathData, PathSeg};
+use vectorwaraq_doc::Selection;
+use vectorwaraq_geom::{ParamCurve, PathData, PathSeg};
 
 fn pt(x: f64, y: f64) -> Point {
     Point::new(x, y)
@@ -275,11 +275,11 @@ fn a_continuous_arc_end_goes_to_the_nearest_tick() {
 /// 59° sweep whose 60° tick is 0.4 pt past the limit.
 #[test]
 fn a_tick_past_the_coordinate_limit_is_not_used() {
-    let x = vectorcraft_doc::MAX_COORD - 87.5;
+    let x = vectorwaraq_doc::MAX_COORD - 87.5;
     let sp = build(&start(pt(x - 100.0, 0.0)), &[piece(x, 0.0, Stroke::Line)], false);
     let half = 29.5f64.to_radians();
     let pc = Piece { to: pt(x + 100.0 * half.cos(), 100.0 * half.sin()), ..piece(0.0, 0.0, Stroke::ContinuousArc) };
-    assert!(pc.to.x < vectorcraft_doc::MAX_COORD);
+    assert!(pc.to.x < vectorwaraq_doc::MAX_COORD);
     assert!(tick_end(&sp, &pc).is_none());
     let inside = Piece { to: pt(pc.to.x - 10.0, pc.to.y), ..pc };
     assert!(tick_end(&sp, &inside).is_some(), "a tick inside the limit is used");

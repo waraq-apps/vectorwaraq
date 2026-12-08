@@ -1,4 +1,4 @@
-//! The key that marks a plug-in store's `grants.json` as written by VectorCraft. The file carries an
+//! The key that marks a plug-in store's `grants.json` as written by VectorWaraq. The file carries an
 //! HMAC-SHA-256 ([RFC 2104](https://www.rfc-editor.org/rfc/rfc2104)) of the grants it holds and of
 //! the plug-in folder it is in, made with a random 32-byte key that the user's key store keeps
 //! ([`GrantKeyStore`]), never a file. A grants file without the MAC of that key for its folder (one
@@ -141,7 +141,7 @@ pub fn keep_grant_keys_in_memory() {
 
 /// Keep the key in the system's key store: Keychain on macOS, Credential Manager on Windows, the
 /// Secret Service on Linux and the BSDs, as the generic secret `hmac-sha256-v1` of the service
-/// `org.storytold.vectorcraft.plugin-grants`.
+/// `com.waraqapps.vectorwaraq.plugin-grants`.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn use_os_grant_keys() {
     set_grant_key_store(Some(Arc::new(OsGrantKeys::default())));
@@ -195,7 +195,7 @@ pub(crate) fn set_current_generation(folder: &Path, generation: u64) -> Result<(
 
 /// The start of every MAC input: what it is a MAC of, and the version of the file.
 #[cfg(not(target_arch = "wasm32"))]
-const DOMAIN: &[u8] = b"VectorCraft plug-in grants v1\0";
+const DOMAIN: &[u8] = b"VectorWaraq plug-in grants v1\0";
 
 /// The MAC of `grants` (the grants list as compact JSON) at `generation` in the plug-in store whose
 /// folder is `folder` ([`super::plugin_store_key`]), made with `key`. The folder and the generation
@@ -271,7 +271,7 @@ struct OsGrantKeys {
     /// The connection to the system's key store, once one is made. A failed connection is not
     /// kept, and a kept one is dropped when the key store can't be reached through it or fails
     /// ([`OsGrantKeys::failed`]): the next call connects again, so a key store that starts after
-    /// VectorCraft, or restarts, is used.
+    /// VectorWaraq, or restarts, is used.
     store: Mutex<Option<Arc<keyring_core::CredentialStore>>>,
     /// How a connection is made ([`connect`]).
     connect: fn() -> Result<Arc<keyring_core::CredentialStore>, keyring_core::Error>,
@@ -286,7 +286,7 @@ impl Default for OsGrantKeys {
 
 #[cfg(not(target_arch = "wasm32"))]
 impl OsGrantKeys {
-    const SERVICE: &str = "org.storytold.vectorcraft.plugin-grants";
+    const SERVICE: &str = "com.waraqapps.vectorwaraq.plugin-grants";
     const ACCOUNT: &str = "hmac-sha256-v1";
 
     /// The system's key store: the connection made before, else a new one.
@@ -420,7 +420,7 @@ impl GrantKeyStore for OsGrantKeys {
     }
 }
 
-/// `vectorcraft-plugin-grant-key.lock` in a folder of this user's own, locked until the file is
+/// `vectorwaraq-plugin-grant-key.lock` in a folder of this user's own, locked until the file is
 /// dropped, waiting while another process holds it: `%LOCALAPPDATA%` on Windows, the temporary
 /// folder on macOS, `$XDG_RUNTIME_DIR` elsewhere. An error when there is no such folder or the file
 /// can't be locked: no key is made then.
@@ -439,7 +439,7 @@ fn creation_lock() -> Result<std::fs::File, KeyStoreError> {
         .truncate(false)
         .read(true)
         .write(true)
-        .open(dir.join("vectorcraft-plugin-grant-key.lock"))
+        .open(dir.join("vectorwaraq-plugin-grant-key.lock"))
         .map_err(|e| KeyStoreError(format!("can't open the key's lock ({e})")))?;
     file.lock().map_err(|e| KeyStoreError(format!("can't lock the key's lock ({e})")))?;
     Ok(file)

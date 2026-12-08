@@ -1,9 +1,9 @@
 //! Layer Options on screen: Preview off draws a layer in outline, Dim Images fades its images;
 //! exports (which leave templates out) draw both as they are.
 
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, ImageBlob, ImageObject, Node, NodeId, NodeKind};
-use vectorcraft_geom::shapes;
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, ImageBlob, ImageObject, Node, NodeId, NodeKind};
+use vectorwaraq_geom::shapes;
 
 use crate::*;
 
@@ -16,34 +16,34 @@ fn doc(layer: impl FnOnce(&mut NodeKind)) -> Document {
         let __dyn: image::DynamicImage = img.into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
@@ -137,7 +137,7 @@ fn a_template_layer_stays_in_preview_in_outline_view() {
             *preview = false;
         }
     });
-    let top = Node::layer(d.alloc_id(), "Drawing", vectorcraft_doc::LayerColor::Preset(0));
+    let top = Node::layer(d.alloc_id(), "Drawing", vectorwaraq_doc::LayerColor::Preset(0));
     let top_id = d.insert(None, 9, top).unwrap();
     let red = Appearance::basic(Paint::solid(Color::rgb(1.0, 0.0, 0.0)), Paint::None, 0.0);
     let sq = Node::path(d.alloc_id(), shapes::rectangle(Rect::new(10.0, 60.0, 40.0, 90.0)), red);
@@ -242,7 +242,7 @@ fn hidden_guide_paths_leave_the_artwork_and_refresh_cached_effects() {
         );
         let mut group = Node::group(d.alloc_id(), vec![Arc::new(guide), Arc::new(art)]);
         if effect {
-            group.appearance.effects.push(vectorcraft_doc::Effect {
+            group.appearance.effects.push(vectorwaraq_doc::Effect {
                 id: "blur.gaussian".into(),
                 params: serde_json::json!({"radius":2}),
                 visible: true,

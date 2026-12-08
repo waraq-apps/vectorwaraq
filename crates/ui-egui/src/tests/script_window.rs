@@ -2,17 +2,17 @@
 //! from the person and from `ui.dialog.confirm`, Enter and Escape, Stop, and quitting while it
 //! waits.
 
-use craft::automation::{ControlRequest, Reply};
-use craft::ui::dialog::StackDialog as _;
+use waraq::automation::{ControlRequest, Reply};
+use waraq::ui::dialog::StackDialog as _;
 use serde_json::{Value, json};
-use vectorcraft_engine::script::{UiEvent, UiKind, UiValue};
+use vectorwaraq_engine::script::{UiEvent, UiKind, UiValue};
 
 use super::script_dialogs::{app, frame, is_open, key, open_id, pump};
 use crate::dialogs::script_run::{CLOSE_KIND, CloseQuestion, GROWTH_KIND, GrowthQuestion, ScriptNotice, with_host};
 use crate::dialogs::script_window::{self, KIND, Queued, ScriptWindow, with_window};
-use crate::{VectorcraftApp, menus, script_runs};
+use crate::{VectorwaraqApp, menus, script_runs};
 
-fn objects(app: &VectorcraftApp) -> usize {
+fn objects(app: &VectorwaraqApp) -> usize {
     app.session.doc().unwrap().doc.layers.iter().map(|l| l.children().map_or(0, Vec::len)).sum()
 }
 
@@ -22,12 +22,12 @@ const FORM: &str = "var w = new Window('dialog', 'Make'); var name = w.add('edit
     var bold = w.add('checkbox', undefined, 'Bold'); bold.onClick = function () { name.text = 'clicked'; }; \
     w.add('button', undefined, 'OK'); w.add('button', undefined, 'Cancel');";
 
-fn start(app: &mut VectorcraftApp, source: &str) {
+fn start(app: &mut VectorwaraqApp, source: &str) {
     menus::run_ui_command(app, "ui.runScript", &json!({"source": source, "name": "w.js"})).unwrap().unwrap();
 }
 
 /// Polls the run until it ends, or until its ScriptUI dialog is open and it waits (true).
-fn until_window(app: &mut VectorcraftApp) -> bool {
+fn until_window(app: &mut VectorwaraqApp) -> bool {
     for _ in 0..10_000 {
         if !app.session.script_running() {
             return false;
@@ -42,7 +42,7 @@ fn until_window(app: &mut VectorcraftApp) -> bool {
 
 /// Sets the dialog's fields as `ui.dialog.set` does, then gives the event as `ui.dialog.confirm`
 /// does.
-fn give(app: &mut VectorcraftApp, event: Value) -> Result<Value, String> {
+fn give(app: &mut VectorwaraqApp, event: Value) -> Result<Value, String> {
     let id = open_id(app, KIND);
     for field in ["event", "control", "value"] {
         let value = event.get(field).cloned().unwrap_or(Value::Null);
@@ -53,35 +53,35 @@ fn give(app: &mut VectorcraftApp, event: Value) -> Result<Value, String> {
 
 /// One pass of the dialog host, then the frame's pump, which gives the run the next event that
 /// waits.
-fn step(app: &mut VectorcraftApp, events: Vec<egui::Event>) {
+fn step(app: &mut VectorwaraqApp, events: Vec<egui::Event>) {
     frame(app, events);
     pump(app);
 }
 
 /// Closes the question quitting asks with Cancel, as Escape does, without the frame's pump.
-fn cancel_close_question(app: &mut VectorcraftApp) {
+fn cancel_close_question(app: &mut VectorwaraqApp) {
     let id = open_id(app, CLOSE_KIND);
     with_host(app, |host, ctx| host.cancel_by_id(ctx, id)).unwrap();
     with_host(app, |host, _| host.take::<CloseQuestion>());
 }
 
-fn typed(app: &VectorcraftApp, i: usize) -> Option<String> {
+fn typed(app: &VectorwaraqApp, i: usize) -> Option<String> {
     with_window(app, |d| d.typed(i).map(str::to_string)).flatten()
 }
 
-fn type_text(app: &VectorcraftApp, i: usize, text: &str) {
+fn type_text(app: &VectorwaraqApp, i: usize, text: &str) {
     with_window(app, |d| d.type_text(i, text)).unwrap();
 }
 
-fn queued(app: &VectorcraftApp) -> Vec<Queued> {
+fn queued(app: &VectorwaraqApp) -> Vec<Queued> {
     with_window(app, |d| d.queued().iter().cloned().collect()).unwrap_or_default()
 }
 
-fn title(app: &VectorcraftApp) -> String {
+fn title(app: &VectorwaraqApp) -> String {
     with_window(app, |d| d.json_fields().unwrap()["title"].as_str().unwrap_or_default().to_string()).unwrap()
 }
 
-fn log(app: &VectorcraftApp) -> Value {
+fn log(app: &VectorwaraqApp) -> Value {
     app.session.script_report().unwrap()["log"].clone()
 }
 
@@ -337,7 +337,7 @@ fn a_typed_text_the_script_refuses_keeps_every_field_and_queues_nothing() {
     let long = "x".repeat(16 * 1024 + 1);
     type_text(&app, 1, &long);
     type_text(&app, 2, "fine");
-    let kept = |app: &VectorcraftApp| {
+    let kept = |app: &VectorwaraqApp| {
         assert!(is_open::<ScriptWindow>(app), "the dialog stays open");
         assert_eq!(typed(app, 1).as_deref(), Some(long.as_str()), "the refused text stays in its field");
         assert_eq!(typed(app, 2).as_deref(), Some("fine"), "and so does the other one");
@@ -388,7 +388,7 @@ fn a_typed_text_the_script_refuses_stays_in_its_field_after_it_loses_the_focus()
 
 /// One pass of the dialog host with accessibility on, drawn as part of the window. → what the pass
 /// gave.
-fn access_frame(app: &mut VectorcraftApp) -> egui::FullOutput {
+fn access_frame(app: &mut VectorwaraqApp) -> egui::FullOutput {
     let ctx = app.ui_ctx.clone().unwrap();
     ctx.enable_accesskit();
     let screen_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 800.0)));
@@ -400,7 +400,7 @@ fn access_frame(app: &mut VectorcraftApp) -> egui::FullOutput {
 }
 
 /// One pass of the dialog host with accessibility on. → the nodes it reports.
-fn access_nodes(app: &mut VectorcraftApp) -> Vec<(egui::accesskit::NodeId, egui::accesskit::Node)> {
+fn access_nodes(app: &mut VectorwaraqApp) -> Vec<(egui::accesskit::NodeId, egui::accesskit::Node)> {
     access_frame(app).platform_output.accesskit_update.map(|u| u.nodes).unwrap_or_default()
 }
 
@@ -418,7 +418,7 @@ fn a_typed_text_the_script_refuses_stays_in_its_field_when_a_click_on_a_button_t
     };
     let field = center(nodes.iter().map(|(_, n)| n).find(|n| n.role() == egui::accesskit::Role::TextInput), "edit field");
     let ok = center(nodes.iter().map(|(_, n)| n).find(|n| n.role() == egui::accesskit::Role::Button && n.label() == Some("OK")), "OK button");
-    let click = |app: &mut VectorcraftApp, at: egui::Pos2| {
+    let click = |app: &mut VectorwaraqApp, at: egui::Pos2| {
         let button =
             |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
         step(app, vec![egui::Event::PointerMoved(at)]);
@@ -512,7 +512,7 @@ fn a_queued_click_reaches_its_button_after_a_handler_adds_a_control_before_it() 
 }
 
 /// Polls the run until the question about its growth opens.
-fn until_growth(app: &mut VectorcraftApp) {
+fn until_growth(app: &mut VectorwaraqApp) {
     for _ in 0..10_000 {
         if is_open::<GrowthQuestion>(app) {
             return;
@@ -550,7 +550,7 @@ fn a_control_request_while_a_run_waits_at_its_dialog_asks_for_the_next_frame() {
     assert!(until_window(&mut app));
     let ctx = app.ui_ctx.clone().unwrap();
     let screen_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 800.0)));
-    let drain = |app: &mut VectorcraftApp| {
+    let drain = |app: &mut VectorwaraqApp| {
         let out = crate::testing::part_frame(app, &ctx, egui::RawInput { screen_rect, ..Default::default() }, |app, ui| app.run_control(ui.ctx()));
         out.viewport_output.get(&egui::ViewportId::ROOT).map_or(std::time::Duration::MAX, |v| v.repaint_delay)
     };
@@ -578,7 +578,7 @@ fn a_pass_that_gives_the_dialog_s_queued_event_asks_for_the_next_frame() {
     let ctx = app.ui_ctx.clone().unwrap();
     let screen_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 800.0)));
     // One pass of the frame's pump, which gives the run the dialog's next queued event.
-    let pass = |app: &mut VectorcraftApp| {
+    let pass = |app: &mut VectorwaraqApp| {
         let out = crate::testing::part_frame(app, &ctx, egui::RawInput { screen_rect, ..Default::default() }, |app, _| script_window::pump(app));
         out.viewport_output.get(&egui::ViewportId::ROOT).map_or(std::time::Duration::MAX, |v| v.repaint_delay)
     };
@@ -672,7 +672,7 @@ fn continue_on_the_growth_question_shows_the_dialog_again_with_its_queued_click_
 }
 
 /// Takes the run through the events its dialog has queued, one wait at a time, to its end.
-fn run_to_end(app: &mut VectorcraftApp) {
+fn run_to_end(app: &mut VectorwaraqApp) {
     for _ in 0..8 {
         if !until_window(app) {
             return;
@@ -845,7 +845,7 @@ fn ui_dialog_set_with_an_action_gives_the_event() {
     start(&mut app, &format!("{FORM} vc.log([w.show(), name.text]);"));
     assert!(until_window(&mut app));
     let ctx = app.ui_ctx.clone().unwrap();
-    let run = |app: &mut VectorcraftApp, method: &str, params: Value| {
+    let run = |app: &mut VectorwaraqApp, method: &str, params: Value| {
         let (req, _) = ControlRequest::new(method, params);
         let Reply::Done(r) = crate::control::handle(app, &ctx, &req) else { panic!("{method}: not done") };
         r
@@ -1098,7 +1098,7 @@ fn ui_dialog_requests_on_the_script_dialog_are_checked_as_on_other_dialogs() {
     start(&mut app, &format!("{FORM} vc.log([w.show(), name.text]);"));
     assert!(until_window(&mut app));
     let ctx = app.ui_ctx.clone().unwrap();
-    let run = |app: &mut VectorcraftApp, method: &str, params: Value| {
+    let run = |app: &mut VectorwaraqApp, method: &str, params: Value| {
         let (req, _) = ControlRequest::new(method, params);
         let Reply::Done(r) = crate::control::handle(app, &ctx, &req) else { panic!("{method}: not done") };
         r
@@ -1282,8 +1282,8 @@ fn a_queued_text_the_script_refuses_goes_back_in_its_field() {
 /// without an `action` still sets the fields. Each request goes to a run of its own.
 #[test]
 fn an_accepted_dialog_over_it_holds_back_its_answers() {
-    use craft::ui::dialog::HeldOk;
-    use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, ParamDialog};
+    use waraq::ui::dialog::HeldOk;
+    use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, ParamDialog};
 
     let click = json!([{"field": "event", "value": "click"}, {"field": "control", "value": "OK"}]);
     let mut wrong = Vec::new();

@@ -9,7 +9,7 @@
 //!   embedded one brings its slices in as user slices, placed with its art (`importSlices`,
 //!   [`fileio::psd_slices`]).
 //! - An SVG becomes one group of its art; so does a DXF drawing, read with the DXF options
-//!   (`dxf`, [`fileio::dxfimport`]), and an HP-GL plot file (`vectorcraft_cad::hpgl`).
+//!   (`dxf`, [`fileio::dxfimport`]), and an HP-GL plot file (`vectorwaraq_cad::hpgl`).
 //! - An EMF, WMF, PICT or CGM picture becomes one group, clipped to its frame (`crop: "crop"`) or
 //!   bounded by its art (`crop: "bounding"`).
 //! - An EPS file (or a PostScript .ai) becomes one group, clipped to its bounding box or bounded by
@@ -21,7 +21,7 @@
 //! - A PDF/.ai/.ait page or a native document's artboard becomes one group, clipped to the page
 //!   (`crop: "crop"`; a PDF page's `art`, `trim`, `bleed` or `media` box too) or bounded by its art
 //!   (`crop: "bounding"`). With Link, a PDF/.ai/.ait page placed from a file becomes a placed
-//!   document instead, as a VectorCraft document does (below).
+//!   document instead, as a VectorWaraq document does (below).
 //! - A text file becomes area type, decoded and cleaned up with the Text Import Options (`text`,
 //!   [`text`]).
 //! - An RTF file becomes area type with its character and paragraph formatting ([`rtf`]).
@@ -29,7 +29,7 @@
 //!   styles and direct formatting give ([`docx`]).
 //! - A Word 97-2003 document (`.doc`) becomes area type the same way, its main text read from its
 //!   compound file, with a warning for each kind of content left out ([`doc`]).
-//! - A VectorCraft document placed from a file with Link (the default) becomes a placed document:
+//! - A VectorWaraq document placed from a file with Link (the default) becomes a placed document:
 //!   one locked object showing the artboard `page`, linked to the file and read again when it
 //!   changes ([`document`]); without Link, an editable copy of its art.
 //! - A file an importer plug-in whose manifest sets `place` reads (the one `importer` names, else
@@ -55,10 +55,10 @@ pub(crate) use doc::PRLS_READ;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_color::Paint;
-use vectorcraft_doc::{Appearance, Document, ImageObject, LinkInfo, Node, NodeId, NodeKind, PageBox, Scaling, SliceOptions, SymbolBoxes};
-use vectorcraft_geom::{Affine, Homography, Point, Rect, shapes};
-use vectorcraft_pdf::CropTo;
+use vectorwaraq_color::Paint;
+use vectorwaraq_doc::{Appearance, Document, ImageObject, LinkInfo, Node, NodeId, NodeKind, PageBox, Scaling, SliceOptions, SymbolBoxes};
+use vectorwaraq_geom::{Affine, Homography, Point, Rect, shapes};
+use vectorwaraq_pdf::CropTo;
 
 use super::fileio::{self, Format, RasterImage};
 use super::{
@@ -128,11 +128,11 @@ pub fn specs() -> Vec<CommandSpec> {
 enum Art {
     /// An image, with the clipping path its file names, in its pixel space (a PSD or PSB file's,
     /// [`fileio::psdread::clipping_path`]).
-    Image(RasterImage, Option<vectorcraft_geom::PathData>),
+    Image(RasterImage, Option<vectorwaraq_geom::PathData>),
     /// A text file's, an RTF file's or a Word document's text, placed as area type filling the
     /// natural box.
     Text(text::Story),
-    /// A VectorCraft document, a PDF/.ai page or an EPS file placed linked: the file read, the
+    /// A VectorWaraq document, a PDF/.ai page or an EPS file placed linked: the file read, the
     /// link, and whether the art's bounds (not the artboard or page) are shown.
     Document(document::Source, LinkInfo, bool),
     /// A DCS file: one linked image of its plates, clipped by its clipping path ([`dcs`]).
@@ -198,7 +198,7 @@ fn load_sliced(p: &Value, cmd: &str, board: Option<Rect>, link_pdf: bool, given:
 /// file is none of these.
 fn text_story(name: &str, bytes: &[u8], p: &Value, cmd: &str) -> Result<Option<(text::Story, &'static Format, Vec<String>)>> {
     // An Affinity file is recognised by its signature, whatever its name says.
-    if fileio::TEXT_EXTS.contains(&fileio::extension(name).as_str()) && !vectorcraft_affinity::is_affinity(bytes) {
+    if fileio::TEXT_EXTS.contains(&fileio::extension(name).as_str()) && !vectorwaraq_affinity::is_affinity(bytes) {
         let text = text::import(bytes, text::TextOptions::parse(p, cmd)?, cmd)?;
         return Ok(Some((text::Story::plain(text), &text::FORMAT, vec![])));
     }
@@ -228,7 +228,7 @@ pub fn opens_as_text(name: &str, bytes: &[u8]) -> bool {
         && bytes.get(5).is_some_and(u8::is_ascii_digit)
         && bytes.get(6) == Some(&b'.')
         && bytes.get(7).is_some_and(u8::is_ascii_digit);
-    fileio::TEXT_DOCUMENT_EXTS.contains(&fileio::extension(name).as_str()) && !pdf && !vectorcraft_affinity::is_affinity(bytes)
+    fileio::TEXT_DOCUMENT_EXTS.contains(&fileio::extension(name).as_str()) && !pdf && !vectorwaraq_affinity::is_affinity(bytes)
 }
 
 /// The size of the document File › Open makes of a text, RTF or Word file: a letter page.
@@ -301,7 +301,7 @@ fn load_into(p: &Value, cmd: &str, board: Option<Rect>, link_pdf: bool, given: O
         opts.dxf.fit_to = (b.width(), b.height());
     }
     // PostScript .ai files are read like EPS.
-    let pdf = matches!(format.id, "pdf" | "ai" | "ait") && !vectorcraft_pdf::is_postscript(&src.bytes);
+    let pdf = matches!(format.id, "pdf" | "ai" | "ait") && !vectorwaraq_pdf::is_postscript(&src.bytes);
     if !pdf && !matches!(opts.crop, CropTo::Crop | CropTo::Bounding) {
         return Err(bad(
             cmd,
@@ -318,8 +318,8 @@ fn load_into(p: &Value, cmd: &str, board: Option<Rect>, link_pdf: bool, given: O
         let (natural, warnings) = (a.page, a.warnings.clone());
         return Ok(Loaded { name, format, art: Art::Dcs(Box::new(a)), natural, warnings, link: Some(link), board: None });
     }
-    // A VectorCraft document: placed linked from its file, else as an editable copy.
-    if matches!(format.id, "vectorcraft" | "template") {
+    // A VectorWaraq document: placed linked from its file, else as an editable copy.
+    if matches!(format.id, "vectorwaraq" | "template") {
         let page = page as u32;
         if let Some(path) = src.path.filter(|_| bool_or(p, "link", true)) {
             let s = document::source(src.name, &src.bytes, Some(path), page, !crop, PageBox::Crop, cmd)?;
@@ -381,9 +381,9 @@ fn load_into(p: &Value, cmd: &str, board: Option<Rect>, link_pdf: bool, given: O
         return Ok(Loaded { name, format, art: Art::Image(img, clip), natural, warnings, link, board: None });
     }
     if pdf {
-        // Linked: placed like a VectorCraft document, read again with the page's box only. A page
+        // Linked: placed like a VectorWaraq document, read again with the page's box only. A page
         // asked for with a password or with its text as outlines is embedded.
-        let linked = link_pdf && bool_or(p, "link", true) && opts.password.is_none() && opts.text_as == vectorcraft_pdf::TextAs::Text;
+        let linked = link_pdf && bool_or(p, "link", true) && opts.password.is_none() && opts.text_as == vectorwaraq_pdf::TextAs::Text;
         if let Some(path) = src.path.filter(|_| linked) {
             let page = page as u32;
             let s = document::source(src.name, &src.bytes, Some(path), page, !crop, document::page_box(opts.crop), cmd)?;
@@ -458,7 +458,7 @@ fn load_into(p: &Value, cmd: &str, board: Option<Rect>, link_pdf: bool, given: O
 /// `params`, as art to place: its objects in paint order, guides left out, in a group whose natural
 /// box is the bounds of what they draw. It is embedded: an importer reads the file once, so there is
 /// nothing to link to.
-fn plugin_art(name: String, src: &str, bytes: &[u8], plugin: &vectorcraft_plugins::Plugin, p: &Value, cmd: &str) -> Result<Loaded> {
+fn plugin_art(name: String, src: &str, bytes: &[u8], plugin: &vectorwaraq_plugins::Plugin, p: &Value, cmd: &str) -> Result<Loaded> {
     let (format, mut doc, warnings) = fileio::importer::read_for_place(src, bytes, plugin, p, cmd)?;
     let layers = std::mem::take(&mut doc.layers);
     let nodes = art_of(layer_art(&layers));
@@ -478,7 +478,7 @@ fn psd_groups(mut doc: Document) -> Option<(Art, Rect)> {
     let nodes = psd_objects(&std::mem::take(&mut doc.layers));
     // Hidden layers count too: showing one later must not draw past the canvas.
     let symbols = doc.symbol_boxes();
-    let reached = nodes.iter().fold(None, |acc, n| vectorcraft_geom::union_opt(acc, reach(&symbols, n)))?;
+    let reached = nodes.iter().fold(None, |acc, n| vectorwaraq_geom::union_opt(acc, reach(&symbols, n)))?;
     let past = reached.union(canvas) != canvas;
     Some((Art::Vector { src: Box::new(doc), nodes, clip: past.then_some(canvas) }, canvas))
 }
@@ -495,7 +495,7 @@ fn psd_slices(bytes: Option<&[u8]>, canvas: Rect, warnings: &mut Vec<String>) ->
 /// The bounds of `n` and every object inside it, hidden ones included.
 fn reach(symbols: &SymbolBoxes, n: &Node) -> Option<Rect> {
     match n.children() {
-        Some(kids) => kids.iter().fold(None, |acc, k| vectorcraft_geom::union_opt(acc, reach(symbols, k))),
+        Some(kids) => kids.iter().fold(None, |acc, k| vectorwaraq_geom::union_opt(acc, reach(symbols, k))),
         None => n.geometric_bounds_with(symbols),
     }
 }
@@ -524,11 +524,11 @@ fn psd_objects(layers: &[Arc<Node>]) -> Vec<Node> {
 /// compatibility is read from its editing data, as it opens, and placed as an EPS is: the art on
 /// artboard `page`, its linked images found from its folder. So is page 1 of a .ai or PDF whose
 /// PDF part can't be read. `opened`, when given, is the PDF `bytes` already read
-/// ([`vectorcraft_pdf::open_pdf`] with `opts`' password): its pages are read without reading the
+/// ([`vectorwaraq_pdf::open_pdf`] with `opts`' password): its pages are read without reading the
 /// file again.
 pub(crate) fn pdf_art(
     src: &str,
-    (bytes, opened): (&[u8], Option<&vectorcraft_pdf::Opened>),
+    (bytes, opened): (&[u8], Option<&vectorwaraq_pdf::Opened>),
     path: Option<&str>,
     page: usize,
     opts: fileio::LoadOptions,
@@ -554,7 +554,7 @@ pub(crate) fn pdf_art(
     let (mut doc, warnings, alone) = fileio::page_or_editing_data(src, bytes, &o, index, read).map_err(|e| bad(cmd, format!("{name}: {e}")))?;
     // Linked images show their files, found from its folder. Its placed documents can place this
     // file again: one already being read further up, or past the most nested reads, keeps its links
-    // as stored, as a VectorCraft document's do.
+    // as stored, as a VectorWaraq document's do.
     if alone && let Some(_reading) = document::Reading::enter(bytes) {
         super::links::resolve(&mut doc, super::links::LinkBase::file(path), false, false);
     }
@@ -576,18 +576,18 @@ pub(crate) fn pdf_art(
 }
 
 /// The bounds of what `nodes` draw, as an export measures art
-/// ([`vectorcraft_render::encode::drawn_bounds`]): hidden objects, guides and template layers
+/// ([`vectorwaraq_render::encode::drawn_bounds`]): hidden objects, guides and template layers
 /// left out, symbol instances measured by their art in `symbols`.
 pub(crate) fn shown_bounds(symbols: &SymbolBoxes, nodes: &[Node]) -> Option<Rect> {
-    nodes.iter().fold(None, |acc, n| vectorcraft_geom::union_opt(acc, vectorcraft_render::encode::drawn_bounds(symbols, n)))
+    nodes.iter().fold(None, |acc, n| vectorwaraq_geom::union_opt(acc, vectorwaraq_render::encode::drawn_bounds(symbols, n)))
 }
 
 /// The placeable art of `layers` that lies on `board`: each object whose drawn bounds
-/// ([`vectorcraft_render::encode::drawn_bounds`]) lie on it, or, for an object that draws nothing,
+/// ([`vectorwaraq_render::encode::drawn_bounds`]) lie on it, or, for an object that draws nothing,
 /// each object whose visual bounds lie on it.
 fn on_artboard(symbols: &SymbolBoxes, layers: &[Arc<Node>], board: Rect) -> Vec<Node> {
     let on_board = |c: &&Arc<Node>| {
-        let b = vectorcraft_render::encode::drawn_bounds(symbols, c).or_else(|| c.visual_bounds_with(symbols));
+        let b = vectorwaraq_render::encode::drawn_bounds(symbols, c).or_else(|| c.visual_bounds_with(symbols));
         b.is_some_and(|b| b.intersect(board).area() > 0.0 || board.contains(b.origin()))
     };
     art_of(layer_art(layers).filter(on_board))
@@ -682,8 +682,8 @@ fn build(d: &mut Document, l: Loaded, link: Option<LinkInfo>) -> Result<Node> {
 
 /// `node` moved and scaled by `m` as a whole: strokes, effects and pattern tiles go along.
 pub(crate) fn transformed(mut node: Node, m: Affine) -> Node {
-    node.transform(m, Scaling { strokes: true, effects: Some(vectorcraft_render::effects::scale_effect), ..Default::default() });
-    adopt::each_mut(&mut node, &mut |n| vectorcraft_doc::pattern::transform_pattern_paints(n, m));
+    node.transform(m, Scaling { strokes: true, effects: Some(vectorwaraq_render::effects::scale_effect), ..Default::default() });
+    adopt::each_mut(&mut node, &mut |n| vectorwaraq_doc::pattern::transform_pattern_paints(n, m));
     node
 }
 
@@ -1314,7 +1314,7 @@ fn read_queue(doc: u64, p: Value, queued: Vec<Value>) -> Result<QueueRead> {
 /// those extensions, as the app's password dialog reads it) that opens only with a password, and
 /// reading it failed with `e` for want of that password (not for a bad option).
 fn locked_pdf(q: &Value, e: &EngineError) -> Option<&'static str> {
-    if !e.to_string().contains(&vectorcraft_pdf::PdfError::NeedsPassword.to_string()) {
+    if !e.to_string().contains(&vectorwaraq_pdf::PdfError::NeedsPassword.to_string()) {
         return None;
     }
     let src = fileio::source(q, QUEUE).ok()?;
@@ -1322,7 +1322,7 @@ fn locked_pdf(q: &Value, e: &EngineError) -> Option<&'static str> {
         return None;
     }
     let format = fileio::detect(src.name, &src.bytes)?;
-    let locked = matches!(vectorcraft_pdf::open_pdf(&src.bytes, None).map(|_| ()), Err(vectorcraft_pdf::PdfError::NeedsPassword));
+    let locked = matches!(vectorwaraq_pdf::open_pdf(&src.bytes, None).map(|_| ()), Err(vectorwaraq_pdf::PdfError::NeedsPassword));
     (matches!(format.id, "pdf" | "ai" | "ait") && locked).then_some(format.id)
 }
 
@@ -1378,15 +1378,15 @@ fn queue(s: &mut Session, p: &Value) -> Result<Value> {
 /// and the Properties panel ask `image.info` again after every change, each step of a drag
 /// included. A file in another format is decoded.
 pub(crate) fn color_mode(bytes: &[u8]) -> &'static str {
-    use craft_image_codecs::{ChannelLayout as L, RasterColorType as T};
-    match craft_image_codecs::inspect_raster(bytes) {
+    use waraq_image_codecs::{ChannelLayout as L, RasterColorType as T};
+    match waraq_image_codecs::inspect_raster(bytes) {
         Ok(Some(i)) => match i.color_type {
             T::Bitmap | T::Gray | T::GrayAlpha => "Grayscale",
             T::Cmyk | T::CmykAlpha => "CMYK",
             _ => "RGB",
         },
-        _ if craft_image_codecs::detect(bytes) == Some(craft_image_codecs::Format::WebP) => "RGB",
-        _ => match craft_image_codecs::decode(bytes).ok().map(|img| img.layout()) {
+        _ if waraq_image_codecs::detect(bytes) == Some(waraq_image_codecs::Format::WebP) => "RGB",
+        _ => match waraq_image_codecs::decode(bytes).ok().map(|img| img.layout()) {
             Some(L::Gray | L::GrayA) => "Grayscale",
             Some(L::Cmyk | L::CmykA) => "CMYK",
             _ => "RGB",
@@ -1402,8 +1402,8 @@ fn thumbnail_png(l: Loaded, px: f64) -> Result<String> {
     let node = build(&mut d, l, None)?;
     d.insert(layer, 0, node)?;
     let k = px.clamp(1.0, MAX_THUMBNAIL) / natural.width().max(natural.height()).max(1e-9);
-    let png = vectorcraft_render::Renderer::new().render_region(&d, natural, k, false).to_png().map_err(EngineError::Other)?;
-    Ok(vectorcraft_format::base64_encode(&png))
+    let png = vectorwaraq_render::Renderer::new().render_region(&d, natural, k, false).to_png().map_err(EngineError::Other)?;
+    Ok(vectorwaraq_format::base64_encode(&png))
 }
 
 fn info(_: &mut Session, p: &Value) -> Result<Value> {
@@ -1471,7 +1471,7 @@ pub(crate) fn image_info(s: &mut Session, p: &Value) -> Result<Value> {
     let n = doc.stored_node(id).map(|(n, _)| &**n).ok_or(EngineError::NoNode(id))?;
     let NodeKind::Image(im) = &n.kind else { return Err(bad(C, format!("object {} is not an image", id.0))) };
     // Effective resolution at the middle of a distorted image.
-    let xf = vectorcraft_doc::image_quad::nearest_affine(n).unwrap_or(im.xf);
+    let xf = vectorwaraq_doc::image_quad::nearest_affine(n).unwrap_or(im.xf);
     let size = n.geometric_bounds().unwrap_or_default();
     // A linked file outside the read roots of the caller asking now is left unnamed, as in Link Info.
     let doc_path = super::links::LinkBase::of(st).doc;

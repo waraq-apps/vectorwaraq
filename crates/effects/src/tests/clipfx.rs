@@ -4,9 +4,9 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, Document, Effect, Node, NodeId, NodeKind};
-use vectorcraft_geom::{Rect, Shape, shapes};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, Document, Effect, Node, NodeId, NodeKind};
+use vectorwaraq_geom::{Rect, Shape, shapes};
 
 use crate::{bake_document, clip_outline};
 
@@ -122,7 +122,7 @@ fn a_compound_paths_member_keeps_its_effect() {
         let outer = Node::path(NodeId(3), shapes::rectangle(Rect::new(50.0, 50.0, 150.0, 150.0)), Appearance::default());
         let mut hole = Node::path(NodeId(4), shapes::rectangle(Rect::new(75.0, 75.0, 125.0, 125.0)), Appearance::default());
         hole.appearance.effects = effects;
-        Node::new(NodeId(2), NodeKind::Compound { children: vec![Arc::new(outer), Arc::new(hole)], rule: vectorcraft_geom::FillRule::EvenOdd })
+        Node::new(NodeId(2), NodeKind::Compound { children: vec![Arc::new(outer), Arc::new(hole)], rule: vectorwaraq_geom::FillRule::EvenOdd })
     };
     let moved = ring(vec![fx("distort.transform", json!({"moveH": 20}))]);
     let mut d = Document::new(400.0, 400.0);
@@ -177,8 +177,8 @@ fn a_clip_group_with_a_fill_or_stroke_of_its_own_clips_as_the_canvas_does() {
     // A clip group with a fill or a stroke of its own and no effects: the export turns its paint
     // into art and still clips by the outline the canvas clips by, Transform copies included.
     let items = [
-        vectorcraft_doc::AppearanceItem::Fill(vectorcraft_doc::FillLayer::new(Paint::solid(Color::BLACK))),
-        vectorcraft_doc::AppearanceItem::Stroke(vectorcraft_doc::StrokeLayer::new(Paint::solid(Color::BLACK), 2.0)),
+        vectorwaraq_doc::AppearanceItem::Fill(vectorwaraq_doc::FillLayer::new(Paint::solid(Color::BLACK))),
+        vectorwaraq_doc::AppearanceItem::Stroke(vectorwaraq_doc::StrokeLayer::new(Paint::solid(Color::BLACK), 2.0)),
     ];
     let copies = || fx("distort.transform", json!({"moveH": 60, "copies": 1}));
     let roughen = fx("distort.roughen", json!({"size": 10, "detail": 10, "relative": false}));
@@ -188,7 +188,7 @@ fn a_clip_group_with_a_fill_or_stroke_of_its_own_clips_as_the_canvas_does() {
         let mut hole = Node::path(NodeId(4), shapes::rectangle(Rect::new(75.0, 75.0, 125.0, 125.0)), Appearance::default());
         hole.appearance.effects = hole_fx;
         let mut c =
-            Node::new(NodeId(2), NodeKind::Compound { children: vec![Arc::new(outer), Arc::new(hole)], rule: vectorcraft_geom::FillRule::EvenOdd });
+            Node::new(NodeId(2), NodeKind::Compound { children: vec![Arc::new(outer), Arc::new(hole)], rule: vectorwaraq_geom::FillRule::EvenOdd });
         c.appearance.effects = own;
         c
     };
@@ -232,7 +232,7 @@ fn nested_effects_apply_before_the_clip_groups() {
     let b = evaluated(Node::group(NodeId(2), vec![Arc::new(moved())]));
     assert!(close(b, want), "group: {b:?}");
     // A compound path of the member, with a Transform of its own moving it 10 pt down.
-    let mut compound = Node::new(NodeId(2), NodeKind::Compound { children: vec![Arc::new(moved())], rule: vectorcraft_geom::FillRule::NonZero });
+    let mut compound = Node::new(NodeId(2), NodeKind::Compound { children: vec![Arc::new(moved())], rule: vectorwaraq_geom::FillRule::NonZero });
     compound.appearance.effects.push(fx("distort.transform", json!({"moveV": 10})));
     let b = evaluated(compound);
     assert!(close(b, Rect::new(100.0, 50.0, 220.0, 170.0)), "compound: {b:?}");
@@ -243,10 +243,10 @@ fn clipping_type_keeps_its_effect_where_other_type_stays_type() {
     // Type moved 30 pt right by its Transform clips a red square, beside other type, in a group
     // that a Transform moves 10 pt down: the export keeps the other type as type and outlines the
     // clipping type, which still clips where the canvas clips.
-    use vectorcraft_doc::text::{CharStyle, TextObject};
+    use vectorwaraq_doc::text::{CharStyle, TextObject};
     let text = |id: u64, effects: Vec<Effect>| {
         let style = CharStyle { size: 40.0, fill: Paint::solid(Color::BLACK), ..Default::default() };
-        let mut t = Node::new(NodeId(id), NodeKind::Text(Box::new(TextObject::point(vectorcraft_geom::Point::new(5.0, 60.0), "IIII", style))));
+        let mut t = Node::new(NodeId(id), NodeKind::Text(Box::new(TextObject::point(vectorwaraq_geom::Point::new(5.0, 60.0), "IIII", style))));
         t.appearance.effects = effects;
         t
     };
@@ -259,8 +259,8 @@ fn clipping_type_keeps_its_effect_where_other_type_stays_type() {
             _ => n.children()?.iter().find_map(|c| clip_of(c)),
         }
     }
-    if vectorcraft_text::CRAFT_FONTS.is_empty() {
-        eprintln!("skipped: built without craft-fonts (set CRAFT_FONTS_DIR to a craft-fonts checkout to run it)");
+    if vectorwaraq_text::WARAQ_FONTS.is_empty() {
+        eprintln!("skipped: built without waraq-fonts (set WARAQ_FONTS_DIR to a waraq-fonts checkout to run it)");
         return;
     }
     let plain = clip_outline(&text(3, vec![])).unwrap().0.bounding_box();
@@ -279,7 +279,7 @@ fn clipping_type_keeps_its_effect_where_other_type_stays_type() {
     // The outlined clipping type keeps its black fill, which paints behind the clipped art.
     let outlined = crate::reshape::clipping_text_outline(&text(3, vec![fx("distort.transform", json!({"moveH": 30}))])).unwrap();
     fn fills(n: &Node) -> usize {
-        n.appearance.items.iter().filter(|i| matches!(i, vectorcraft_doc::AppearanceItem::Fill(f) if f.paint != Paint::None)).count()
+        n.appearance.items.iter().filter(|i| matches!(i, vectorwaraq_doc::AppearanceItem::Fill(f) if f.paint != Paint::None)).count()
             + n.children().into_iter().flatten().map(|c| fills(c)).sum::<usize>()
     }
     assert!(fills(&outlined) > 0, "{outlined:?}");
@@ -289,7 +289,7 @@ fn clipping_type_keeps_its_effect_where_other_type_stays_type() {
 fn a_painted_clipping_paths_gradient_follows_its_effect() {
     // A clipping path filled with a gradient placed across it, moved 60 pt right by its Transform
     // effect, in a clip group with an effect of its own: the gradient moves with the path.
-    use vectorcraft_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
     let stops = vec![GradientStop::new(0.0, Color::BLACK), GradientStop::new(1.0, Color::WHITE)];
     let geom = GradientGeom { start: (50.0, 100.0).into(), end: (150.0, 100.0).into(), aspect: 1.0, focal: None };
     let placed = Paint::Gradient(Box::new(GradientPaint { geom: Some(geom), ..GradientPaint::new(Gradient::new(GradientKind::Linear, stops)) }));
@@ -327,7 +327,7 @@ fn a_fills_geometry_effect_shapes_the_clip_as_an_export_does() {
     let mut clip = clipping_path(2, vec![]);
     clip.appearance = Appearance::basic(Paint::solid(Color::rgb(0.0, 0.0, 0.0)), Paint::None, 0.0).into();
     for item in &mut clip.appearance.items {
-        if let vectorcraft_doc::AppearanceItem::Fill(f) = item {
+        if let vectorwaraq_doc::AppearanceItem::Fill(f) = item {
             f.effects.push(fx("distort.transform", json!({"moveH": 60})));
         }
     }
@@ -343,7 +343,7 @@ fn a_fills_geometry_effect_shapes_the_clip_as_an_export_does() {
     member.appearance = children[0].appearance.clone();
     let other = Node::path(NodeId(5), shapes::rectangle(Rect::new(0.0, 0.0, 20.0, 20.0)), Appearance::default());
     let compound =
-        Node::new(NodeId(3), NodeKind::Compound { children: vec![Arc::new(member), Arc::new(other)], rule: vectorcraft_geom::FillRule::NonZero });
+        Node::new(NodeId(3), NodeKind::Compound { children: vec![Arc::new(member), Arc::new(other)], rule: vectorwaraq_geom::FillRule::NonZero });
     assert_eq!(bounds(&compound), Rect::new(0.0, 0.0, 150.0, 150.0));
 }
 
@@ -356,7 +356,7 @@ fn a_fills_geometry_effect_shapes_the_clip_before_the_effects_around_it() {
         let mut clip = clipping_path(3, vec![]);
         clip.appearance = Appearance::basic(fill, Paint::None, 0.0).into();
         for item in &mut clip.appearance.items {
-            if let vectorcraft_doc::AppearanceItem::Fill(f) = item {
+            if let vectorwaraq_doc::AppearanceItem::Fill(f) = item {
                 f.effects.push(fx("path.offsetPath", json!({"offset": 10})));
             }
         }
@@ -403,8 +403,8 @@ fn a_painted_clipping_paths_fill_and_stroke_effects_apply_before_the_effects_aro
     clip.appearance = Appearance::basic(Paint::solid(Color::BLACK), Paint::solid(Color::rgb(0.0, 0.0, 1.0)), 2.0).into();
     for item in &mut clip.appearance.items {
         match item {
-            vectorcraft_doc::AppearanceItem::Fill(f) => f.effects.push(fx("path.offsetPath", json!({"offset": 10}))),
-            vectorcraft_doc::AppearanceItem::Stroke(s) => s.effects.push(fx("distort.transform", json!({"moveH": 30}))),
+            vectorwaraq_doc::AppearanceItem::Fill(f) => f.effects.push(fx("path.offsetPath", json!({"offset": 10}))),
+            vectorwaraq_doc::AppearanceItem::Stroke(s) => s.effects.push(fx("distort.transform", json!({"moveH": 30}))),
         }
     }
     let mut outer = Node::group(NodeId(1), vec![Arc::new(clip_group(2, clip.clone()))]);
@@ -447,7 +447,7 @@ fn a_painted_clipping_paths_fill_and_stroke_effects_apply_before_the_effects_aro
     let NodeKind::Group { children, .. } = &canvas.kind else { panic!("not the pieces: {canvas:?}") };
     let mut split = canvas.as_ref().clone();
     let mut compound = children[0].as_ref().clone();
-    compound.kind = NodeKind::Compound { children: vec![children[0].clone(), children[0].clone()], rule: vectorcraft_geom::FillRule::NonZero };
+    compound.kind = NodeKind::Compound { children: vec![children[0].clone(), children[0].clone()], rule: vectorwaraq_geom::FillRule::NonZero };
     let copies = Node::group(NodeId(9), vec![children[1].clone(), children[1].clone()]);
     if let Some(ch) = split.children_mut() {
         ch[0] = Arc::new(compound);
@@ -464,17 +464,17 @@ fn a_painted_clipping_paths_stroke_keeps_the_width_its_transform_scales_it_to() 
     // A compound clipping path with a 2 pt stroke whose Transform scales strokes to 200 % without
     // transforming the object: the export paints the stroke at 4 pt.
     let square = Node::path(NodeId(4), shapes::rectangle(Rect::new(50.0, 50.0, 150.0, 150.0)), Appearance::default());
-    let mut clip = Node::new(NodeId(3), NodeKind::Compound { children: vec![Arc::new(square)], rule: vectorcraft_geom::FillRule::NonZero });
+    let mut clip = Node::new(NodeId(3), NodeKind::Compound { children: vec![Arc::new(square)], rule: vectorwaraq_geom::FillRule::NonZero });
     clip.appearance = Appearance::basic(Paint::solid(Color::BLACK), Paint::solid(Color::rgb(0.0, 0.0, 1.0)), 2.0).into();
     let scale = json!({"scaleH": 200, "scaleV": 200, "objects": false, "strokes": true});
     for item in &mut clip.appearance.items {
-        if let vectorcraft_doc::AppearanceItem::Stroke(s) = item {
+        if let vectorwaraq_doc::AppearanceItem::Stroke(s) = item {
             s.effects.push(fx("distort.transform", scale.clone()));
         }
     }
     fn widths(n: &Node, out: &mut Vec<f64>) {
         for item in &n.appearance.items {
-            if let vectorcraft_doc::AppearanceItem::Stroke(s) = item {
+            if let vectorwaraq_doc::AppearanceItem::Stroke(s) = item {
                 out.push(s.width);
             }
         }
@@ -503,8 +503,8 @@ fn a_baked_clipping_path_gives_its_pieces_ids_of_their_own() {
     clip.appearance = Appearance::basic(Paint::None, Paint::None, 1.0).into();
     for item in &mut clip.appearance.items {
         match item {
-            vectorcraft_doc::AppearanceItem::Fill(f) => f.effects.push(fx("distort.transform", json!({"moveH": 60}))),
-            vectorcraft_doc::AppearanceItem::Stroke(s) => s.effects.push(fx("distort.transform", json!({"moveV": 60}))),
+            vectorwaraq_doc::AppearanceItem::Fill(f) => f.effects.push(fx("distort.transform", json!({"moveH": 60}))),
+            vectorwaraq_doc::AppearanceItem::Stroke(s) => s.effects.push(fx("distort.transform", json!({"moveV": 60}))),
         }
     }
     let layer = d.layers[0].id;
@@ -553,14 +553,14 @@ fn green() -> Paint {
 }
 
 /// "IIII" at 40 pt from (5, 60) in a test font built from the bundled Source Sans 3
-/// ([`vectorcraft_text::test_fonts::height_font`]), its characters filled blue when `fill` and
+/// ([`vectorwaraq_text::test_fonts::height_font`]), its characters filled blue when `fill` and
 /// stroked green 2 pt wide when `stroke`.
 fn painted_type(id: u64, fill: bool, stroke: bool) -> Node {
-    use vectorcraft_doc::text::{CharStyle, TextObject};
-    use vectorcraft_text::test_fonts::{HEIGHT_FAMILY, height_font};
+    use vectorwaraq_doc::text::{CharStyle, TextObject};
+    use vectorwaraq_text::test_fonts::{HEIGHT_FAMILY, height_font};
     static FONT: std::sync::Once = std::sync::Once::new();
     FONT.call_once(|| {
-        vectorcraft_text::FontDb::global().add_font(height_font(true).expect("the test font builds"));
+        vectorwaraq_text::FontDb::global().add_font(height_font(true).expect("the test font builds"));
     });
     let style = CharStyle {
         font_family: HEIGHT_FAMILY.into(),
@@ -570,12 +570,12 @@ fn painted_type(id: u64, fill: bool, stroke: bool) -> Node {
         stroke_width: 2.0,
         ..Default::default()
     };
-    Node::new(NodeId(id), NodeKind::Text(Box::new(TextObject::point(vectorcraft_geom::Point::new(5.0, 60.0), "IIII", style))))
+    Node::new(NodeId(id), NodeKind::Text(Box::new(TextObject::point(vectorwaraq_geom::Point::new(5.0, 60.0), "IIII", style))))
 }
 
 /// Does `n` or an object in it have a blue fill (`fill`) or a green stroke?
 fn paints(n: &Node, fill: bool) -> bool {
-    use vectorcraft_doc::AppearanceItem;
+    use vectorwaraq_doc::AppearanceItem;
     let own = n.appearance.items.iter().any(|i| match i {
         AppearanceItem::Fill(f) => fill && f.paint == blue(),
         AppearanceItem::Stroke(s) => !fill && s.paint == green() && s.width > 0.0,
@@ -671,7 +671,7 @@ fn clipping_type_strokes_paint_over_a_knockout_clip_group() {
     // clipped art knocks out as the clip group says, and the type's stroke paints over it without
     // knocking it out, as the canvas draws the live clip group. The type is reshaped by a group's
     // Transform around it, or by its own Offset Path.
-    use vectorcraft_doc::Knockout;
+    use vectorwaraq_doc::Knockout;
     for (knockout, around) in [(Knockout::On, Knockout::Off), (Knockout::Off, Knockout::Off), (Knockout::Neutral, Knockout::Neutral)] {
         for own in [false, true] {
             let mut ty = painted_type(3, true, true);
@@ -716,7 +716,7 @@ fn a_clip_groups_own_fill_stays_in_the_clip_when_its_clipping_type_strokes() {
     assert!(strokes.is_some() && !inside, "{canvas:?}");
     let NodeKind::Group { children, clip: false } = &canvas.kind else { panic!("not a group around the clip: {canvas:?}") };
     let NodeKind::Group { children: clipped, clip: true } = &children[0].kind else { panic!("no clip group first: {children:?}") };
-    let yellow_in = |n: &Node| n.appearance.items.iter().any(|i| matches!(i, vectorcraft_doc::AppearanceItem::Fill(f) if f.paint == yellow));
+    let yellow_in = |n: &Node| n.appearance.items.iter().any(|i| matches!(i, vectorwaraq_doc::AppearanceItem::Fill(f) if f.paint == yellow));
     assert!(clipped.iter().skip(1).any(|c| yellow_in(c)), "the group's fill paints inside the clip: {clipped:?}");
     assert!(!children.iter().skip(1).any(|c| yellow_in(c)), "{children:?}");
 }
@@ -726,13 +726,13 @@ fn a_clip_groups_own_gradient_spans_the_clip_when_its_clipping_type_strokes() {
     // A clip group with an unplaced linear gradient fill of its own and an Offset Path effect,
     // clipped by type with a stroke whose Transform effect moves it 60 pt right: the gradient
     // spans the region the clipping path clips to.
-    use vectorcraft_color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_color::{Gradient, GradientKind, GradientPaint, GradientStop};
     let stops = vec![GradientStop::new(0.0, Color::BLACK), GradientStop::new(1.0, Color::WHITE)];
     let unplaced = Paint::Gradient(Box::new(GradientPaint::new(Gradient::new(GradientKind::Linear, stops))));
     let mut ty = painted_type(3, false, false);
     ty.appearance = Appearance::basic(Paint::None, green(), 2.0).into();
     for item in &mut ty.appearance.items {
-        if let vectorcraft_doc::AppearanceItem::Stroke(s) = item {
+        if let vectorwaraq_doc::AppearanceItem::Stroke(s) = item {
             s.effects.push(fx("distort.transform", json!({"moveH": 60})));
         }
     }
@@ -761,14 +761,14 @@ fn a_groups_own_fill_paints_only_the_clip_of_clipping_type_whose_stroke_moves() 
     // reshaped by the group's effect, and the group's fill paints that region alone, its gradient
     // spanning it: the moved stroke adds nothing to the region, the fill or the box the group's
     // effect scales around.
-    use vectorcraft_color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_color::{Gradient, GradientKind, GradientPaint, GradientStop};
     let yellow = Paint::solid(Color::rgb(1.0, 1.0, 0.0));
     let stops = vec![GradientStop::new(0.0, Color::BLACK), GradientStop::new(1.0, Color::WHITE)];
     let unplaced = Paint::Gradient(Box::new(GradientPaint::new(Gradient::new(GradientKind::Linear, stops))));
     let mut ty = painted_type(3, false, false);
     ty.appearance = Appearance::basic(Paint::None, green(), 2.0).into();
     for item in &mut ty.appearance.items {
-        if let vectorcraft_doc::AppearanceItem::Stroke(s) = item {
+        if let vectorwaraq_doc::AppearanceItem::Stroke(s) = item {
             s.effects.push(fx("distort.transform", json!({"moveH": 60})));
         }
     }
@@ -780,8 +780,8 @@ fn a_groups_own_fill_paints_only_the_clip_of_clipping_type_whose_stroke_moves() 
     // The group's own fill art: every object outside the clip groups whose own fill is `paint`.
     fn own_fills<'a>(n: &'a Node, paint: &Paint, out: &mut Vec<&'a Node>) {
         let mine = n.appearance.items.iter().any(|i| match (i, paint) {
-            (vectorcraft_doc::AppearanceItem::Fill(f), Paint::Gradient(_)) => matches!(f.paint, Paint::Gradient(_)),
-            (vectorcraft_doc::AppearanceItem::Fill(f), p) => f.paint == *p,
+            (vectorwaraq_doc::AppearanceItem::Fill(f), Paint::Gradient(_)) => matches!(f.paint, Paint::Gradient(_)),
+            (vectorwaraq_doc::AppearanceItem::Fill(f), p) => f.paint == *p,
             _ => false,
         });
         if mine {
@@ -837,12 +837,12 @@ fn a_clip_groups_placed_gradient_follows_free_distort_by_the_clip_when_its_clipp
     // clipped by type whose stroke has a Transform effect moving it 60 pt right, outside the clip:
     // the gradient moves and scales from the clip's bounds, as for the same clip group whose type
     // does not stroke. The moved stroke adds nothing to those bounds.
-    use vectorcraft_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
     let stops = vec![GradientStop::new(0.0, Color::BLACK), GradientStop::new(1.0, Color::WHITE)];
     let ramp = GradientPaint::new(Gradient::new(GradientKind::Linear, stops));
     let geom = GradientGeom { start: (10.0, 45.0).into(), end: (30.0, 45.0).into(), aspect: 1.0, focal: None };
     let placed = Paint::Gradient(Box::new(GradientPaint { geom: Some(geom), ..ramp }));
-    fn placed_geom(n: &Node) -> Option<vectorcraft_color::GradientGeom> {
+    fn placed_geom(n: &Node) -> Option<vectorwaraq_color::GradientGeom> {
         if let Paint::Gradient(g) = n.appearance.fill_paint()
             && g.geom.is_some()
         {
@@ -855,7 +855,7 @@ fn a_clip_groups_placed_gradient_follows_free_distort_by_the_clip_when_its_clipp
         if stroke {
             ty.appearance = Appearance::basic(Paint::None, green(), 2.0).into();
             for item in &mut ty.appearance.items {
-                if let vectorcraft_doc::AppearanceItem::Stroke(s) = item {
+                if let vectorwaraq_doc::AppearanceItem::Stroke(s) = item {
                     s.effects.push(fx("distort.transform", json!({"moveH": 60})));
                 }
             }

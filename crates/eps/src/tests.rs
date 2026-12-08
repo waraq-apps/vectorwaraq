@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use vectorcraft_color::{Color, Freeform, FreeformPoint, Gradient, GradientKind, GradientMethod, GradientPaint, GradientStop, Paint, Swatch};
-use vectorcraft_doc::{Appearance, AppearanceItem, Dash, Document, ImageBlob, ImageObject, LineCap, LineJoin, Node, NodeKind};
-use vectorcraft_geom::{Affine, PathData, Point, Rect, shapes};
+use vectorwaraq_color::{Color, Freeform, FreeformPoint, Gradient, GradientKind, GradientMethod, GradientPaint, GradientStop, Paint, Swatch};
+use vectorwaraq_doc::{Appearance, AppearanceItem, Dash, Document, ImageBlob, ImageObject, LineCap, LineJoin, Node, NodeKind};
+use vectorwaraq_geom::{Affine, PathData, Point, Rect, shapes};
 
 use crate::*;
 
@@ -207,7 +207,7 @@ fn conic_gradients_are_solid_wedges_at_both_levels() {
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
     for aspect in [1.0, -0.5] {
         let mut g = GradientPaint::new(Gradient::new(GradientKind::Conic, stops.clone()));
-        g.geom = Some(vectorcraft_color::GradientGeom { start: Point::new(100.0, 70.0), end: Point::new(150.0, 70.0), aspect, focal: None });
+        g.geom = Some(vectorwaraq_color::GradientGeom { start: Point::new(100.0, 70.0), end: Point::new(150.0, 70.0), aspect, focal: None });
         let paint = Paint::Gradient(Box::new(g));
         let d = doc_with(|d| vec![path(d, shapes::rectangle(Rect::new(20.0, 20.0, 180.0, 120.0)), paint, Paint::None, 0.0)]);
         for o in [opts(&d), EpsOptions { level: Level::Two, ..opts(&d) }] {
@@ -219,9 +219,9 @@ fn conic_gradients_are_solid_wedges_at_both_levels() {
         }
         let out = export(&d, &opts(&d), None, None).unwrap();
         let back = import_with(&out.bytes, false).unwrap().document;
-        vectorcraft_testkit::raster::assert_similar(
-            &vectorcraft_testkit::raster::render_artboard(&d),
-            &vectorcraft_testkit::raster::render_artboard(&back),
+        vectorwaraq_testkit::raster::assert_similar(
+            &vectorwaraq_testkit::raster::render_artboard(&d),
+            &vectorwaraq_testkit::raster::render_artboard(&back),
             8.0,
             0.01,
         );
@@ -235,7 +235,7 @@ fn conic_gradients_are_solid_wedges_at_both_levels() {
 fn diamond_gradients_are_four_linear_gradients_clipped_to_quadrants() {
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
     let mut g = GradientPaint::new(Gradient::new(GradientKind::Diamond, stops));
-    g.geom = Some(vectorcraft_color::GradientGeom { start: Point::new(100.0, 70.0), end: Point::new(140.0, 40.0), aspect: 0.6, focal: None });
+    g.geom = Some(vectorwaraq_color::GradientGeom { start: Point::new(100.0, 70.0), end: Point::new(140.0, 40.0), aspect: 0.6, focal: None });
     let paint = Paint::Gradient(Box::new(g));
     let d = doc_with(|d| vec![path(d, shapes::rectangle(Rect::new(20.0, 20.0, 180.0, 120.0)), paint, Paint::None, 0.0)]);
     for (o, shadings) in [(opts(&d), 4), (EpsOptions { level: Level::Two, ..opts(&d) }, 0)] {
@@ -247,9 +247,9 @@ fn diamond_gradients_are_four_linear_gradients_clipped_to_quadrants() {
     }
     let out = export(&d, &opts(&d), None, None).unwrap();
     let back = import_with(&out.bytes, false).unwrap().document;
-    vectorcraft_testkit::raster::assert_similar(
-        &vectorcraft_testkit::raster::render_artboard(&d),
-        &vectorcraft_testkit::raster::render_artboard(&back),
+    vectorwaraq_testkit::raster::assert_similar(
+        &vectorwaraq_testkit::raster::render_artboard(&d),
+        &vectorwaraq_testkit::raster::render_artboard(&back),
         6.0,
         0.01,
     );
@@ -261,13 +261,13 @@ fn diamond_gradients_are_four_linear_gradients_clipped_to_quadrants() {
 /// and Level 2.
 #[test]
 fn spread_gradients_are_written_with_their_stops_repeated() {
-    use vectorcraft_color::{GradientGeom, GradientSpread};
+    use vectorwaraq_color::{GradientGeom, GradientSpread};
     let c = Point::new(100.0, 100.0);
-    let around = GradientGeom { start: c, end: c + vectorcraft_geom::Vec2::new(60.0, -25.0), aspect: 0.7, focal: None };
+    let around = GradientGeom { start: c, end: c + vectorwaraq_geom::Vec2::new(60.0, -25.0), aspect: 0.7, focal: None };
     let cases = [
         (GradientKind::Linear, GradientGeom { start: Point::new(70.0, 80.0), end: Point::new(150.0, 110.0), aspect: 1.0, focal: None }),
         (GradientKind::Radial, around),
-        (GradientKind::Radial, GradientGeom { focal: Some(c + vectorcraft_geom::Vec2::new(-15.0, 12.0)), ..around }),
+        (GradientKind::Radial, GradientGeom { focal: Some(c + vectorwaraq_geom::Vec2::new(-15.0, 12.0)), ..around }),
         (GradientKind::Conic, around),
         (GradientKind::Diamond, around),
     ];
@@ -281,8 +281,8 @@ fn spread_gradients_are_written_with_their_stops_repeated() {
             for o in [opts(&d), EpsOptions { level: Level::Two, ..opts(&d) }] {
                 let out = export(&d, &o, None, None).unwrap();
                 let back = import_with(&out.bytes, false).unwrap().document;
-                let (a, b) = (vectorcraft_testkit::raster::render_artboard(&d), vectorcraft_testkit::raster::render_artboard(&back));
-                let st = vectorcraft_testkit::raster::perceptual_diff(&a, &b, 12.0);
+                let (a, b) = (vectorwaraq_testkit::raster::render_artboard(&d), vectorwaraq_testkit::raster::render_artboard(&back));
+                let st = vectorwaraq_testkit::raster::perceptual_diff(&a, &b, 12.0);
                 assert!(
                     (st.bad_pixels as f64) < 0.03 * st.pixels as f64,
                     "{kind:?} {spread:?} level {:?}: {} of {} pixels differ",
@@ -299,7 +299,7 @@ fn spread_gradients_are_written_with_their_stops_repeated() {
 /// EPS, legacy `.ai` and the `.ai` editing data.
 #[test]
 fn a_spread_gradient_without_stops_is_written() {
-    use vectorcraft_color::GradientSpread;
+    use vectorwaraq_color::GradientSpread;
     for kind in [GradientKind::Linear, GradientKind::Radial, GradientKind::Conic, GradientKind::Diamond] {
         let doc = |spread: GradientSpread| {
             let g = GradientPaint::new(Gradient { spread, repeats: 3, ..Gradient::new(kind, vec![]) });
@@ -325,7 +325,7 @@ fn a_spread_gradient_without_stops_is_written() {
 /// stitching bounds lie where the runs meet, to well under a run's thousandth.
 #[test]
 fn many_repeats_keep_their_places_in_a_smooth_shading() {
-    use vectorcraft_color::{GradientGeom, GradientSpread};
+    use vectorwaraq_color::{GradientGeom, GradientSpread};
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
     // A run of 0.4 pt across a shape 160 pt wide: capped at 256 runs.
     let mut g = GradientPaint::new(Gradient { spread: GradientSpread::Repeat, repeats: 100, ..Gradient::new(GradientKind::Linear, stops) });
@@ -346,7 +346,7 @@ fn many_repeats_keep_their_places_in_a_smooth_shading() {
 /// zero-span (solid fallback), and degenerate zero-length linear/radial gradients cleanly.
 #[test]
 fn smooth_shadings_handle_two_stop_hard_edge_and_degenerate_gradients() {
-    use vectorcraft_color::GradientGeom;
+    use vectorwaraq_color::GradientGeom;
 
     // Two-stop linear gradient emits a single FunctionType 2 (no stitching FunctionType 3).
     let two_stop = Gradient::new(
@@ -427,7 +427,7 @@ fn strokes_keep_their_caps_joins_and_dashes() {
 }
 
 /// The page for a square stroked 4 pt with `paint`, aligned `align`.
-fn aligned_stroke_page(align: vectorcraft_doc::StrokeAlign, paint: impl FnOnce(&mut Document) -> Paint) -> String {
+fn aligned_stroke_page(align: vectorwaraq_doc::StrokeAlign, paint: impl FnOnce(&mut Document) -> Paint) -> String {
     let d = doc_with(|d| {
         let paint = paint(d);
         let mut n = path(d, shapes::rectangle(Rect::new(20.0, 20.0, 80.0, 80.0)), Paint::None, paint, 4.0);
@@ -450,7 +450,7 @@ fn line_at(page: &str, matches: impl Fn(&str) -> bool) -> Option<usize> {
 /// the path, outside to everything but the path (even-odd), so only its own half shows.
 #[test]
 fn inside_and_outside_strokes_are_clipped_to_their_side_and_drawn_twice_as_wide() {
-    use vectorcraft_doc::StrokeAlign;
+    use vectorwaraq_doc::StrokeAlign;
     let black = |_: &mut Document| Paint::solid(Color::BLACK);
     for (align, clip) in [(StrokeAlign::Inside, "W"), (StrokeAlign::Outside, "W*")] {
         let page = aligned_stroke_page(align, black);
@@ -473,10 +473,10 @@ fn inside_and_outside_strokes_are_clipped_to_their_side_and_drawn_twice_as_wide(
 fn a_pattern_stroke_is_written_as_its_filled_outline() {
     let pattern = |d: &mut Document| {
         let square = path(d, shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0)), Paint::solid(Color::rgb(0.0, 0.0, 1.0)), Paint::None, 0.0);
-        d.patterns.push(vectorcraft_doc::PatternDef::new("tile", vec![Arc::new(square)]));
+        d.patterns.push(vectorwaraq_doc::PatternDef::new("tile", vec![Arc::new(square)]));
         Paint::Pattern { pattern: "tile".into(), xf: Affine::IDENTITY }
     };
-    let page = aligned_stroke_page(vectorcraft_doc::StrokeAlign::Center, pattern);
+    let page = aligned_stroke_page(vectorwaraq_doc::StrokeAlign::Center, pattern);
     assert!(page.contains("0 0 1 rg"), "the tile is painted: {page}");
     assert_eq!(line_at(&page, |l| l == "S" || l.contains("strokepath") || l.contains(" w ")), None, "{page}");
 }
@@ -542,7 +542,7 @@ fn tiles_overprint_with_their_overprinting_pattern() {
         Arc::new(n)
     };
     let tile = vec![square(&mut d, Paint::solid(Color::WHITE), true), square(&mut d, Paint::solid(Color::cmyk(1.0, 0.0, 0.0, 0.0)), false)];
-    d.patterns.push(vectorcraft_doc::PatternDef::new("tile", tile));
+    d.patterns.push(vectorwaraq_doc::PatternDef::new("tile", tile));
     let mut n = red_rect(&mut d);
     if let Some(AppearanceItem::Fill(f)) = n.appearance.items.first_mut() {
         f.paint = Paint::Pattern { pattern: "tile".into(), xf: Affine::IDENTITY };
@@ -565,7 +565,7 @@ fn tiles_overprint_with_their_overprinting_pattern() {
 /// out with Discard White Overprint and overprint without it.
 #[test]
 fn white_type_fills_knock_out_with_discard_white_overprint() {
-    use vectorcraft_doc::{CharStyle, FillLayer, TextObject};
+    use vectorwaraq_doc::{CharStyle, FillLayer, TextObject};
     let white = Paint::solid(Color::WHITE);
     let char_fill = CharStyle { size: 30.0, fill: white.clone(), overprint_fill: true, ..CharStyle::default() };
     let object_fill = CharStyle { size: 30.0, fill: Paint::None, ..CharStyle::default() };
@@ -834,7 +834,7 @@ fn spot_inks_named_all_or_none_are_written_under_names_of_their_own() {
         // A fill of the spot ink and a Registration stroke.
         let mut d = doc_with(|_| vec![]);
         d.swatches.push(Swatch { name: name.into(), paint: Paint::solid(GOLD), global: true, spot: true });
-        let n = rect(&mut d, name, vectorcraft_color::swatch::REGISTRATION);
+        let n = rect(&mut d, name, vectorwaraq_color::swatch::REGISTRATION);
         d.insert(Some(d.layers[0].id), 0, n).unwrap();
         let ps = text(&export(&d, &opts(&d), None, None).unwrap());
         assert_eq!(dsc(&ps, "DocumentCustomColors"), Some(format!("({colorant})")), "{ps}");
@@ -975,7 +975,7 @@ fn hue_wheel_gradients_of_spot_inks_are_written_in_process_colors() {
         let mut hue = Gradient::new(GradientKind::Linear, stops.clone());
         hue.method = method;
         // Reflecting, it is written from the stops on its curve, and warns all the same.
-        let reflected = Gradient { spread: vectorcraft_color::GradientSpread::Reflect, repeats: 2, ..hue.clone() };
+        let reflected = Gradient { spread: vectorwaraq_color::GradientSpread::Reflect, repeats: 2, ..hue.clone() };
         let r = spot_gradient_doc_of(reflected);
         let reflected_out = export(&r, &opts(&r), None, None).unwrap();
         let reflected_page = checked_page(&text(&reflected_out));
@@ -1019,7 +1019,7 @@ fn rgb_is_written_as_cmyk_when_asked_and_in_cmyk_documents() {
     let cmyk = page_of(&d, &EpsOptions { cmyk: true, ..opts(&d) });
     assert!(!cmyk.contains(" rg\n") && cmyk.lines().any(|l| l.ends_with(" k") && l.split(' ').count() == 5), "{cmyk}");
     let mut c = d.clone();
-    c.color_mode = vectorcraft_doc::ColorMode::Cmyk;
+    c.color_mode = vectorwaraq_doc::ColorMode::Cmyk;
     assert!(!page_of(&c, &opts(&c)).contains(" rg\n"));
 }
 
@@ -1102,7 +1102,7 @@ fn gray_freeform_points_are_written_as_black_ink_in_a_cmyk_document() {
     let mut g = GradientPaint::new(Gradient { kind: GradientKind::Freeform, ..Default::default() });
     g.freeform = Some(Freeform { points: vec![p(40.0, Color::gray(0.2)), p(160.0, Color::gray(0.8))], ..Default::default() });
     let mut d = doc_with(|d| vec![path(d, shapes::rectangle(Rect::new(0.0, 0.0, 200.0, 200.0)), Paint::Gradient(Box::new(g)), Paint::None, 0.0)]);
-    d.color_mode = vectorcraft_doc::ColorMode::Cmyk;
+    d.color_mode = vectorwaraq_doc::ColorMode::Cmyk;
     let page = text(&export(&d, &opts(&d), None, None).unwrap());
     let size = |key: &str| {
         let at = page.find(key).unwrap() + key.len();
@@ -1305,7 +1305,7 @@ fn gray_colorized_ramp_scales_process_and_spot_inks_over_paper() {
         assert_eq!(warnings.len(), if level == Level::Three { 1 } else { 2 });
 
         let mut cmyk = process.clone();
-        cmyk.color_mode = vectorcraft_doc::ColorMode::Cmyk;
+        cmyk.color_mode = vectorwaraq_doc::ColorMode::Cmyk;
         let (ps, pixels, _) = colorized_samples(&cmyk, level);
         assert!(ps.contains("/DeviceCMYK setcolorspace"));
         assert_eq!(pixels.len(), 12);
@@ -1333,7 +1333,7 @@ fn continuous_colorized_coverage_without_clear_pixels_only_warns_for_midtones() 
 /// overprinting or not.
 fn overprinting_colorized_doc(gray: Vec<u8>, color: Color, overprint: bool) -> Document {
     let mut d = colorized_doc(gray, Some(Paint::solid(color)));
-    d.color_mode = vectorcraft_doc::ColorMode::Cmyk;
+    d.color_mode = vectorwaraq_doc::ColorMode::Cmyk;
     let id = d.layers[0].children().unwrap()[0].id;
     d.node_mut(id).unwrap().extras_mut().colorize_overprint = overprint;
     d
@@ -1426,7 +1426,7 @@ fn an_overprinting_colorized_image_in_an_overprinting_pattern_writes_only_its_pr
     let mut d = overprinting_colorized_doc(vec![0, 128, 255], Color::cmyk(1.0, 0.0, 0.0, 0.0), true);
     let id = d.layers[0].children().unwrap()[0].id;
     let image = d.remove(id).unwrap();
-    d.patterns.push(vectorcraft_doc::PatternDef::new("tile", vec![image]));
+    d.patterns.push(vectorwaraq_doc::PatternDef::new("tile", vec![image]));
     let mut n = red_rect(&mut d);
     if let Some(AppearanceItem::Fill(f)) = n.appearance.items.first_mut() {
         f.paint = Paint::Pattern { pattern: "tile".into(), xf: Affine::IDENTITY };
@@ -1607,7 +1607,7 @@ fn an_envelopes_image_pieces_draw_one_copy_of_its_samples() {
     let mut d = png_doc();
     let mut content = (*d.layers[0].children().unwrap()[0]).clone();
     content.id = d.alloc_id();
-    let kind = vectorcraft_doc::EnvelopeKind::Warp { style: "arc".into(), bend: 50.0, h: 0.0, v: 0.0, horizontal: true, version: 0 };
+    let kind = vectorwaraq_doc::EnvelopeKind::Warp { style: "arc".into(), bend: 50.0, h: 0.0, v: 0.0, horizontal: true, version: 0 };
     let envelope = Node::new(
         d.alloc_id(),
         NodeKind::Envelope {
@@ -1751,9 +1751,9 @@ fn the_page_limit_counts_a_repeated_images_samples_once() {
 /// draws twice keeps its shared samples.
 #[test]
 fn type_taken_back_for_the_page_limit_takes_its_glyph_images_with_it() {
-    use vectorcraft_doc::{CharStyle, TextObject};
-    use vectorcraft_text::test_fonts::{COLOUR_CHAR, colour_bitmap_family, colour_bitmap_font};
-    vectorcraft_text::FontDb::global().add_font(colour_bitmap_font(false).unwrap());
+    use vectorwaraq_doc::{CharStyle, TextObject};
+    use vectorwaraq_text::test_fonts::{COLOUR_CHAR, colour_bitmap_family, colour_bitmap_font};
+    vectorwaraq_text::FontDb::global().add_font(colour_bitmap_font(false).unwrap());
     let black = Paint::solid(Color::rgb(0.0, 0.0, 0.0));
     let type_node = |d: &mut Document, at: Point, text: &str, fill: Paint| {
         let st = CharStyle { font_family: colour_bitmap_family(false).into(), size: 32.0, fill, ..CharStyle::default() };
@@ -2028,7 +2028,7 @@ fn pic_pattern(d: &mut Document, pic: Pic) -> Paint {
         Pic::Colorized => 20.0,
     };
     let tile = pic_node(d, pic, 0.0, 0.0, scale);
-    d.patterns.push(vectorcraft_doc::PatternDef::new("tile", vec![Arc::new(tile)]));
+    d.patterns.push(vectorwaraq_doc::PatternDef::new("tile", vec![Arc::new(tile)]));
     Paint::Pattern { pattern: "tile".into(), xf: Affine::IDENTITY }
 }
 
@@ -2273,14 +2273,14 @@ fn the_native_document_and_thumbnail_come_back() {
         assert_eq!(image::load_from_memory(&png).unwrap().to_rgba8().dimensions(), (3, 2));
         let ps = text(&out);
         checked_page(&ps);
-        assert!(ps.find("%VectorCraft_BeginData: thumbnail").unwrap() < ps.find("%%BeginProlog").unwrap());
-        assert!(ps.find("%VectorCraft_BeginData: native").unwrap() > ps.find("%%Trailer").unwrap());
+        assert!(ps.find("%VectorWaraq_BeginData: thumbnail").unwrap() < ps.find("%%BeginProlog").unwrap());
+        assert!(ps.find("%VectorWaraq_BeginData: native").unwrap() > ps.find("%%Trailer").unwrap());
         assert!(ps.lines().all(|l| l.len() <= 255));
     }
     let plain = export(&d, &opts(&d), None, None).unwrap();
     assert_eq!((super::native(&plain.bytes), super::thumbnail(&plain.bytes)), (None, None));
     // Damaged files give nothing back.
-    assert_eq!(super::native(b"%VectorCraft_BeginData: native\n% 9jqo^\n%VectorCraft_EndData\n"), None);
+    assert_eq!(super::native(b"%VectorWaraq_BeginData: native\n% 9jqo^\n%VectorWaraq_EndData\n"), None);
     let mut bad = vec![0xC5, 0xD0, 0xD3, 0xC6];
     bad.extend([0xFF; 26]);
     assert_eq!(sections(&bad), None);
@@ -2296,7 +2296,7 @@ fn clipping_groups_clip_and_hidden_or_template_art_is_left_out() {
         let id = d.alloc_id();
         vec![Node::new(id, NodeKind::Group { children: vec![Arc::new(clip), Arc::new(inside)], clip: true }), hidden]
     });
-    let mut t = Node::layer(d.alloc_id(), "Template", vectorcraft_doc::LayerColor::Preset(0));
+    let mut t = Node::layer(d.alloc_id(), "Template", vectorwaraq_doc::LayerColor::Preset(0));
     if let NodeKind::Layer { template, .. } = &mut t.kind {
         *template = true;
     }
@@ -2315,7 +2315,7 @@ fn an_instance_whose_art_reaches_the_region_is_written() {
     // while the 20 × 20 square around the origin, moved to (-60, -60) to (-40, -40), is off it.
     let mut d = doc_with(|d| vec![Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: "Far".into(), xf: Affine::translate((-50.0, -50.0)) })]);
     let art = path(&mut d, shapes::rectangle(Rect::new(100.0, 100.0, 140.0, 140.0)), Paint::solid(Color::rgb(1.0, 0.0, 0.0)), Paint::None, 0.0);
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Far".into(), art: Arc::new(art) });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Far".into(), art: Arc::new(art) });
     let page = page_of(&d, &opts(&d));
     assert!(page.contains("1 0 0 rg"), "{page}");
 }
@@ -2329,7 +2329,7 @@ fn a_stained_instance_is_written_in_its_stained_color() {
         vec![n]
     });
     let art = path(&mut d, shapes::rectangle(Rect::new(0.0, 0.0, 40.0, 40.0)), Paint::solid(Color::rgb(1.0, 0.0, 0.0)), Paint::None, 0.0);
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Mark".into(), art: Arc::new(art) });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Mark".into(), art: Arc::new(art) });
     let page = page_of(&d, &opts(&d));
     assert!(page.contains("0 0 1 rg") && !page.contains("1 0 0 rg"), "{page}");
 }
@@ -2340,15 +2340,15 @@ fn an_instance_whose_brush_art_reaches_the_region_is_written() {
     // round nib. Drawn from (-5, 0), the line lies left of the artboard, and the nib paints 10 pt
     // either side of it, onto the artboard.
     let mut d = doc_with(|d| vec![Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: "Nib".into(), xf: Affine::translate((-5.0, 0.0)) })]);
-    let mut lib = vectorcraft_brush::library(&d);
-    let Some(vectorcraft_brush::BrushKind::Calligraphic(c)) = lib.iter_mut().find(|b| b.name == "3 pt. Round").map(|b| &mut b.kind) else {
+    let mut lib = vectorwaraq_brush::library(&d);
+    let Some(vectorwaraq_brush::BrushKind::Calligraphic(c)) = lib.iter_mut().find(|b| b.name == "3 pt. Round").map(|b| &mut b.kind) else {
         panic!("the 3 pt. Round brush")
     };
     c.size = 20.0;
-    vectorcraft_brush::store(&mut d, &lib);
+    vectorwaraq_brush::store(&mut d, &lib);
     let mut art = path(&mut d, shapes::line((0.0, 40.0).into(), (0.0, 60.0).into()), Paint::None, Paint::solid(Color::rgb(1.0, 0.0, 0.0)), 1.0);
     art.appearance.stroke_mut().unwrap().brush = Some("3 pt. Round".into());
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Nib".into(), art: Arc::new(art) });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Nib".into(), art: Arc::new(art) });
     let page = page_of(&d, &opts(&d));
     assert!(page.contains("1 0 0 rg"), "{page}");
 }
@@ -2361,7 +2361,7 @@ fn a_path_whose_brush_art_reaches_the_region_is_written() {
     // nib does not reach it, the line is left out.
     let red = |x: f64, brushed: bool| {
         let mut n = Node::path(
-            vectorcraft_doc::NodeId(0),
+            vectorwaraq_doc::NodeId(0),
             shapes::line((x, 40.0).into(), (x, 60.0).into()),
             Appearance::basic(Paint::None, Paint::solid(Color::rgb(1.0, 0.0, 0.0)), 1.0),
         );
@@ -2379,19 +2379,19 @@ fn a_path_whose_brush_art_reaches_the_region_is_written() {
     ];
     for (what, x, brushed, written) in cases {
         let mut d = Document::new(200.0, 200.0);
-        let mut lib = vectorcraft_brush::library(&d);
-        let Some(vectorcraft_brush::BrushKind::Calligraphic(c)) = lib.iter_mut().find(|b| b.name == "3 pt. Round").map(|b| &mut b.kind) else {
+        let mut lib = vectorwaraq_brush::library(&d);
+        let Some(vectorwaraq_brush::BrushKind::Calligraphic(c)) = lib.iter_mut().find(|b| b.name == "3 pt. Round").map(|b| &mut b.kind) else {
             panic!("the 3 pt. Round brush")
         };
         c.size = 20.0;
-        vectorcraft_brush::store(&mut d, &lib);
+        vectorwaraq_brush::store(&mut d, &lib);
         let line = red(x, brushed);
         let mut n = match what {
-            "group" => Node::group(vectorcraft_doc::NodeId(0), vec![Arc::new(line)]),
+            "group" => Node::group(vectorwaraq_doc::NodeId(0), vec![Arc::new(line)]),
             "compound path" => {
                 let mut c = Node::new(
-                    vectorcraft_doc::NodeId(0),
-                    NodeKind::Compound { children: vec![Arc::new(red(x, false))], rule: vectorcraft_geom::FillRule::NonZero },
+                    vectorwaraq_doc::NodeId(0),
+                    NodeKind::Compound { children: vec![Arc::new(red(x, false))], rule: vectorwaraq_geom::FillRule::NonZero },
                 );
                 c.appearance = line.appearance;
                 c
@@ -2412,12 +2412,12 @@ fn symbol_art_effects_are_written_where_they_draw() {
     // x = 110 and not from x = 10.
     let mut d = doc_with(|d| vec![Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: "Moved".into(), xf: Affine::IDENTITY })]);
     let mut art = path(&mut d, shapes::rectangle(Rect::new(10.0, 40.0, 20.0, 50.0)), Paint::solid(Color::rgb(1.0, 0.0, 0.0)), Paint::None, 0.0);
-    art.appearance.effects.push(vectorcraft_doc::Effect {
+    art.appearance.effects.push(vectorwaraq_doc::Effect {
         id: "distort.transform".into(),
         params: serde_json::json!({"moveH": 100.0}),
         visible: true,
     });
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Moved".into(), art: Arc::new(art) });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Moved".into(), art: Arc::new(art) });
     let page = page_of(&d, &opts(&d));
     let starts: Vec<f64> = page.lines().filter(|l| l.ends_with(" m")).filter_map(|l| l.split_whitespace().next()?.parse().ok()).collect();
     assert!(!starts.is_empty() && starts.iter().all(|x| (110.0..=120.0).contains(x)), "{starts:?}\n{page}");
@@ -2438,7 +2438,7 @@ fn level_preview_and_overprint_ids_read_back() {
 
 #[test]
 fn a_rich_document_is_well_formed_at_both_levels() {
-    let d = (*vectorcraft_testkit::fixtures::rich_session().doc().unwrap().doc).clone();
+    let d = (*vectorwaraq_testkit::fixtures::rich_session().doc().unwrap().doc).clone();
     for level in Level::ALL {
         for cmyk in [false, true] {
             let out = export(&d, &EpsOptions { level, cmyk, ..opts(&d) }, None, None).unwrap();
@@ -2452,9 +2452,9 @@ fn a_rich_document_is_well_formed_at_both_levels() {
 /// paint it.
 #[test]
 fn colour_bitmap_glyphs_are_images() {
-    use vectorcraft_doc::{CharStyle, TextObject};
-    use vectorcraft_text::test_fonts::{COLOUR_CHAR, colour_bitmap_family, colour_bitmap_font};
-    vectorcraft_text::FontDb::global().add_font(colour_bitmap_font(false).unwrap());
+    use vectorwaraq_doc::{CharStyle, TextObject};
+    use vectorwaraq_text::test_fonts::{COLOUR_CHAR, colour_bitmap_family, colour_bitmap_font};
+    vectorwaraq_text::FontDb::global().add_font(colour_bitmap_font(false).unwrap());
     let d = doc_with(|d| {
         let st = CharStyle { font_family: colour_bitmap_family(false).into(), size: 32.0, ..CharStyle::default() };
         vec![Node::new(d.alloc_id(), NodeKind::Text(Box::new(TextObject::point(Point::new(20.0, 100.0), &COLOUR_CHAR.to_string(), st))))]
@@ -2469,11 +2469,11 @@ fn colour_bitmap_glyphs_are_images() {
 
 #[test]
 fn colr_glyphs_are_vector_art() {
-    use vectorcraft_doc::{CharStyle, TextObject};
-    use vectorcraft_text::test_fonts::{COLOUR_CHAR, colr_family, colr_font};
-    vectorcraft_text::FontDb::global().add_font(colr_font(false).unwrap());
+    use vectorwaraq_doc::{CharStyle, TextObject};
+    use vectorwaraq_text::test_fonts::{COLOUR_CHAR, colr_family, colr_font};
+    vectorwaraq_text::FontDb::global().add_font(colr_font(false).unwrap());
     let d = doc_with(|d| {
-        let fill = vectorcraft_color::Paint::solid(vectorcraft_color::Color::rgb(0.0, 0.0, 1.0));
+        let fill = vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::rgb(0.0, 0.0, 1.0));
         let st = CharStyle { font_family: colr_family(false).into(), size: 32.0, fill, ..CharStyle::default() };
         vec![Node::new(d.alloc_id(), NodeKind::Text(Box::new(TextObject::point(Point::new(20.0, 100.0), &COLOUR_CHAR.to_string(), st))))]
     });
@@ -2488,7 +2488,7 @@ fn colr_glyphs_are_vector_art() {
 /// of the reading's glyphs.
 #[test]
 fn ruby_is_written_with_its_type() {
-    use vectorcraft_doc::{CharStyle, RubySpan, TextObject};
+    use vectorwaraq_doc::{CharStyle, RubySpan, TextObject};
     let typed = |ruby: bool| {
         let mut t = TextObject::point(Point::new(20.0, 100.0), "AB", CharStyle { size: 30.0, ..CharStyle::default() });
         if ruby {
@@ -2496,7 +2496,7 @@ fn ruby_is_written_with_its_type() {
         }
         t
     };
-    let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &typed(true));
+    let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &typed(true));
     let reading = lay.ruby.iter().flat_map(|g| g.outline.elements()).filter(|e| matches!(e, kurbo::PathEl::MoveTo(_))).count();
     assert!(reading >= 3, "the reading has ink: {reading}");
     let moves = |ruby: bool| {
@@ -2515,7 +2515,7 @@ fn tiff_preview_round_trips_when_postscript_is_unreadable() {
         let tiff = tiff.unwrap();
         // Corrupt the PostScript body while keeping the binary header and TIFF preview intact.
         let bad_ps = b"%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 100 100\n%%EndComments\nunknown_op\n%%EOF\n";
-        let wrapped = craft_eps::wrap(bad_ps, Some(tiff), None).unwrap();
+        let wrapped = waraq_eps::wrap(bad_ps, Some(tiff), None).unwrap();
         let imported = import_with(&wrapped, false).unwrap();
         assert!(imported.preview, "{kind:?}: expected TIFF preview fallback");
         let mut has_image = false;
@@ -2533,7 +2533,7 @@ fn tiff_preview_round_trips_when_postscript_is_unreadable() {
 fn edit_payloads_and_bounded_malformed_inputs_preserve_benign_fixtures() {
     // Ordinary benign fixture with native edit payload + TIFF preview round-trips cleanly.
     let d = doc_with(|d| vec![red_rect(d)]);
-    let payload = b"vectorcraft-native-edit-payload".to_vec();
+    let payload = b"vectorwaraq-native-edit-payload".to_vec();
     let out = export(&d, &EpsOptions { native: Some(payload.clone()), preview: Preview::TiffColor, ..opts(&d) }, Some(&preview()), None).unwrap();
     assert!(super::has_native(&out.bytes));
     assert_eq!(super::native(&out.bytes).as_deref(), Some(payload.as_slice()));

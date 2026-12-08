@@ -6,14 +6,14 @@
 //! Fields: `__pick` (file name and format editable), `path`, `format`, and one field per option
 //! (agents set them with `ui.dialog.set`); the save command it finishes is the host's
 //! `Export::Save { action }`.
-//! Native and `.ai` files show their save options (VectorCraft Options after Save As): each
+//! Native and `.ai` files show their save options (VectorWaraq Options after Save As): each
 //! artboard to a separate file, with `all` (true: every artboard) or `range`, Include Linked Files,
 //! Embed ICC Profiles, Create PDF-Compatible File and Use Compression. EPS shows Use Artboards
 //! (`useArtboards`, off by default: the bounding box fits the visible art) with the same `all` or
 //! `range` under it, then the options Export's EPS Options shows: Preview, Overprints, Flattener
 //! preset and PostScript are menus that write the option's value (`previewFormat: "tiffColor"`,
 //! `overprints: "preserve"`, `flattenerPreset: "medium"` or a saved preset's name, `level: 3`).
-//! A native file's Version is a menu of the versions VectorCraft writes
+//! A native file's Version is a menu of the versions VectorWaraq writes
 //! (`version`, named by the releases that read each). A
 //! `.ai` file's Version comes first: PDF-compatible, or legacy version 7 (`aiVersion: "7"`, a file
 //! per artboard), which takes only Transparent Images (`transparentImages`), Hidden Objects
@@ -28,25 +28,25 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::Document;
-use vectorcraft_engine::cmd::FlattenOptions;
-use vectorcraft_engine::cmd::fileio::{self, ArtboardPick, Format, FormatOption, SAVE_FORMATS, SaveMode, TEMPLATE_FORMATS};
-use vectorcraft_eps::{Level, Overprint, Preview};
+use vectorwaraq_doc::Document;
+use vectorwaraq_engine::cmd::FlattenOptions;
+use vectorwaraq_engine::cmd::fileio::{self, ArtboardPick, Format, FormatOption, SAVE_FORMATS, SaveMode, TEMPLATE_FORMATS};
+use vectorwaraq_eps::{Level, Overprint, Preview};
 
-use craft::theme::variant::Tone;
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, CollectionEvent, Show as _, ShowCollection as _, ShowContainer as _, TooltipSpec};
-use craft::ui::display::Text;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::{ThumbAspect, ToggleState};
-use craft::ui::notices::Notice;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind};
-use craft::ui::runtime::env::Label;
-use craft::ui::tile_grid::{Tile, TileGrid, TilePartEvent};
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, CollectionEvent, Show as _, ShowCollection as _, ShowContainer as _, TooltipSpec};
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::{ThumbAspect, ToggleState};
+use waraq::ui::notices::Notice;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::tile_grid::{Tile, TileGrid, TilePartEvent};
 
 use super::export_host::{self, After, Export, Open};
 use super::{export_for_screens, form};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// Dialog kind.
 pub const KIND: &str = "saveOptions";
@@ -70,7 +70,7 @@ fn heading(pick: bool, action: &str, legacy: bool, format: &str) -> String {
 
 /// `f`'s options with the values a save would use (`file.formatOptions`: as last saved in that
 /// format, else the defaults). Text options start empty rather than null.
-pub(crate) fn option_values(app: &mut VectorcraftApp, f: &Format) -> Map<String, Value> {
+pub(crate) fn option_values(app: &mut VectorwaraqApp, f: &Format) -> Map<String, Value> {
     let v = app.session.execute("file.formatOptions", &json!({ "format": f.id })).unwrap_or_default();
     f.options
         .iter()
@@ -158,7 +158,7 @@ fn written_label(o: &FormatOption) -> Option<String> {
 }
 
 /// The values of an option that takes one of a fixed set, each with the name its menu shows. The
-/// first `builtins` names are VectorCraft's own (translated where they are shown); the others are
+/// first `builtins` names are VectorWaraq's own (translated where they are shown); the others are
 /// names the user gave (saved flattener presets), shown as they are.
 struct Choices {
     values: Vec<Value>,
@@ -169,7 +169,7 @@ struct Choices {
 /// The choices of `f`'s option `o`, when it takes one of a fixed set of values: EPS's preview
 /// format, overprints, PostScript level and flattener preset (the built-in presets by id, then the
 /// saved ones by name).
-fn choices(app: &VectorcraftApp, f: &Format, o: &FormatOption) -> Option<Choices> {
+fn choices(app: &VectorwaraqApp, f: &Format, o: &FormatOption) -> Option<Choices> {
     if f.id != "eps" {
         return None;
     }
@@ -339,7 +339,7 @@ fn option_rows(f: &Format, o: &FormatOption, menus: &Arc<Menus>, legacy: bool) -
 
 /// The ids of the native versions that can be compressed.
 fn compressed_versions() -> Vec<String> {
-    NATIVE_VERSIONS.iter().filter(|(n, _)| *n >= vectorcraft_format::COMPRESSED_SINCE).map(|(n, _)| n.to_string()).collect()
+    NATIVE_VERSIONS.iter().filter(|(n, _)| *n >= vectorwaraq_format::COMPRESSED_SINCE).map(|(n, _)| n.to_string()).collect()
 }
 
 /// The value of a two-way field of `fields` (a check box, or the All or Range radio's `true` and
@@ -460,8 +460,8 @@ fn boards_picker(ui: &mut egui::Ui, fields: &mut DialogFields, menus: &Menus) ->
 /// The artboards of the picker, keyed by position.
 struct Boards(usize);
 
-// PLAN: assumed DisplayOrder and ItemSource as the tile grid's stories implement them (craft_behavior).
-impl craft::behavior::DisplayOrder<usize> for Boards {
+// PLAN: assumed DisplayOrder and ItemSource as the tile grid's stories implement them (waraq_behavior).
+impl waraq::behavior::DisplayOrder<usize> for Boards {
     fn len(&self) -> usize {
         self.0
     }
@@ -475,13 +475,13 @@ impl craft::behavior::DisplayOrder<usize> for Boards {
     }
 }
 
-impl craft::behavior::ItemSource<usize> for Boards {
-    fn size_hint(&self, _: usize) -> craft::behavior::SizeHint {
-        craft::behavior::SizeHint::Aspect(1.0)
+impl waraq::behavior::ItemSource<usize> for Boards {
+    fn size_hint(&self, _: usize) -> waraq::behavior::SizeHint {
+        waraq::behavior::SizeHint::Aspect(1.0)
     }
 }
 
-/// The native versions VectorCraft writes, newest first, each with the first release that reads
+/// The native versions VectorWaraq writes, newest first, each with the first release that reads
 /// it (the format version each release tag writes: 2 in 0.1, 3 from 0.2, 4 from 0.8, 5 from the
 /// release after 0.25.2).
 const NATIVE_VERSIONS: [(u32, &str); 5] = [(5, "0.25.3"), (4, "0.8"), (3, "0.2"), (2, "0.1"), (1, "0.1")];
@@ -489,12 +489,12 @@ const NATIVE_VERSIONS: [(u32, &str); 5] = [(5, "0.25.3"), (4, "0.8"), (3, "0.2")
 /// The native version the dialog will write (the current one unless chosen).
 fn native_version_of(fields: &DialogFields) -> u32 {
     let chosen = fields.int("version").or_else(|| fields.text("version").and_then(|t| t.trim().parse().ok()));
-    chosen.and_then(|v| u32::try_from(v).ok()).unwrap_or(vectorcraft_format::VERSION)
+    chosen.and_then(|v| u32::try_from(v).ok()).unwrap_or(vectorwaraq_format::VERSION)
 }
 
 /// Is a native file to be saved in a version that can't be compressed?
 fn uncompressed(fields: &DialogFields) -> bool {
-    native_version_of(fields) < vectorcraft_format::COMPRESSED_SINCE
+    native_version_of(fields) < vectorwaraq_format::COMPRESSED_SINCE
 }
 
 /// Web Save As: when the format picked differs from the one the rows show, the old format's
@@ -551,7 +551,7 @@ fn typed(o: &FormatOption, value: Value) -> Value {
 
 /// Opens the save options dialog of format `f` before writing `path`: `action` is the save command
 /// it finishes, and `pick` (the web's Save As) also names the file and chooses the format.
-pub(crate) fn open(app: &mut VectorcraftApp, action: &str, f: &'static Format, path: &str, pick: bool) -> Value {
+pub(crate) fn open(app: &mut VectorwaraqApp, action: &str, f: &'static Format, path: &str, pick: bool) -> Value {
     let Some(ctx) = app.ui_ctx.clone() else { return json!({ "pending": Value::Null }) };
     let formats: Vec<&'static str> = match (pick, SaveMode::of(action)) {
         (false, _) => vec![],
@@ -607,7 +607,7 @@ pub(crate) fn open(app: &mut VectorcraftApp, action: &str, f: &'static Format, p
 
 /// Checks the chosen options and, when they hold, answers the step that writes the file once the
 /// dialog has closed (blank options fall back to the format's defaults).
-pub(crate) fn confirm(app: &mut VectorcraftApp, open: &Open, fields: &DialogFields) -> Result<After, String> {
+pub(crate) fn confirm(app: &mut VectorwaraqApp, open: &Open, fields: &DialogFields) -> Result<After, String> {
     let Export::Save { action } = &open.kind else { return Err("not a save dialog".into()) };
     let f = fileio::format(fields.text("format").unwrap_or_default()).ok_or("unknown format")?;
     let path = fields.text("path").unwrap_or_default().to_string();
@@ -658,7 +658,7 @@ pub(crate) fn confirm(app: &mut VectorcraftApp, open: &Open, fields: &DialogFiel
         }
     }
     let action = action.clone();
-    Ok(Some(Box::new(move |app: &mut VectorcraftApp| match SaveMode::of(&action) {
+    Ok(Some(Box::new(move |app: &mut VectorwaraqApp| match SaveMode::of(&action) {
         Some(mode) if own_dialog(f) => crate::io::ask_format_options(app, mode, f, &path),
         Some(mode) => crate::io::save(app, mode, &json!({ "path": path, "format": f.id, "options": options }), false),
         None => Err(format!("`{action}` is no save command")),

@@ -1,4 +1,4 @@
-use vectorcraft_doc::color::BlendMode;
+use vectorwaraq_doc::color::BlendMode;
 
 use super::catalog::{catalog_index, plugin_info};
 use super::{CROP_MARKS, Effect, Map, Node, PIXEL_EFFECTS, RASTERIZE, Value, is_adjustment, is_pathfinder, is_three_d, json, util};
@@ -38,7 +38,7 @@ pub fn merged_params(id: &str, params: &Value) -> Value {
     let mut out = match catalog_index().get(id).map(|e| &e.defaults) {
         Some(Value::Object(m)) => m.clone(),
         Some(_) => Map::new(),
-        None => vectorcraft_plugins::effect::installed(id).map(|p| p.manifest().defaults()).unwrap_or_default(),
+        None => vectorwaraq_plugins::effect::installed(id).map(|p| p.manifest().defaults()).unwrap_or_default(),
     };
     // Upgraded before the defaults are under it: a default angle is no angle given.
     if let Value::Object(p) = upgrade_params(id, params) {
@@ -78,7 +78,7 @@ fn upgrade_light(id: &str, m: &mut Map<String, Value>) {
         return;
     }
     let degrees = |v: Option<Value>, default: f64| v.and_then(|v| v.as_f64()).unwrap_or(default);
-    let (rotation, height, behind) = vectorcraft_three_d::light_from_azimuth_elevation(degrees(azimuth, -45.0), degrees(elevation, 45.0));
+    let (rotation, height, behind) = vectorwaraq_three_d::light_from_azimuth_elevation(degrees(azimuth, -45.0), degrees(elevation, 45.0));
     m.insert("lightRotation".into(), json!(rotation));
     m.insert("lightHeight".into(), json!(height));
     m.insert("lightBehind".into(), json!(behind));
@@ -90,7 +90,7 @@ fn upgrade_perspective(id: &str, m: &mut Map<String, Value>) {
     }
     let Some(strength) = m.remove("perspective") else { return };
     if !m.contains_key("perspectiveAngle") {
-        let angle = vectorcraft_three_d::perspective_from_strength(strength.as_f64().unwrap_or(0.0) / 100.0);
+        let angle = vectorwaraq_three_d::perspective_from_strength(strength.as_f64().unwrap_or(0.0) / 100.0);
         m.insert("perspectiveAngle".into(), json!(angle));
     }
 }
@@ -126,7 +126,7 @@ fn upgrade_scribble(id: &str, m: &mut Map<String, Value>) {
 /// A new effect record with default parameters (overridden by `params`).
 pub fn new_effect(id: &str, params: &Value) -> Option<Effect> {
     if !catalog_index().contains_key(id) {
-        vectorcraft_plugins::effect::installed(id)?;
+        vectorwaraq_plugins::effect::installed(id)?;
     }
     let mut params = merged_params(id, params);
     // A new Warp takes its style's Bézier net unless a map is given; the catalog's defaults carry
@@ -140,7 +140,7 @@ pub fn new_effect(id: &str, params: &Value) -> Option<Effect> {
 }
 
 /// Checks an effect record that a painted live-effect plug-in returns on a piece, or on one of its
-/// fills or strokes (`row`) ([`vectorcraft_plugins::painted::CheckEffect`]): a built-in effect other
+/// fills or strokes (`row`) ([`vectorwaraq_plugins::painted::CheckEffect`]): a built-in effect other
 /// than a 3D or Pathfinder effect, a raster effect only on a fill or stroke, and parameters that effect takes. A
 /// parameter is one its defaults or its parameter documentation name, of the type its default has,
 /// within the range its documentation gives ([`crate::catalog::any_documented_range`]) and one of the
@@ -148,7 +148,7 @@ pub fn new_effect(id: &str, params: &Value) -> Option<Effect> {
 /// gives it, and an SVG filter's XML one drawable filter. A plug-in effect, the plug-in itself
 /// included, is refused, so the effects a plug-in returns never run a plug-in.
 pub fn check_returned_effect(e: &Effect, row: bool) -> Result<(), String> {
-    if e.id.starts_with(vectorcraft_plugins::effect::PREFIX) {
+    if e.id.starts_with(vectorwaraq_plugins::effect::PREFIX) {
         return Err("plug-in effects are not allowed in returned effects".into());
     }
     let Some(info) = catalog_index().get(e.id.as_str()) else {
@@ -301,9 +301,9 @@ fn is_curve_points(v: &Value) -> bool {
 /// with three numbers from 0 to 1 first, or a color object with its components from 0 to 1 (a Lab
 /// color's lightness from 0 to 100, and finite a and b)?
 ///
-/// [`Color::from_hex`]: vectorcraft_doc::color::Color::from_hex
+/// [`Color::from_hex`]: vectorwaraq_doc::color::Color::from_hex
 fn is_color(v: &Value) -> bool {
-    use vectorcraft_doc::color::Color;
+    use vectorwaraq_doc::color::Color;
     let unit = |x: f32| (0.0..=1.0).contains(&x);
     match v {
         Value::String(s) => Color::from_hex(s).is_some(),
@@ -329,9 +329,9 @@ fn documents_key(doc: &str, key: &str) -> bool {
 }
 
 /// Makes [`check_returned_effect`] how this process checks the effect records painted live-effect
-/// plug-ins return ([`vectorcraft_plugins::painted::set_effect_check`]).
+/// plug-ins return ([`vectorwaraq_plugins::painted::set_effect_check`]).
 pub(crate) fn check_returned_effects() {
-    vectorcraft_plugins::painted::set_effect_check(check_returned_effect);
+    vectorwaraq_plugins::painted::set_effect_check(check_returned_effect);
 }
 
 /// Scale the distance parameters of `e` by `s` (Scale Strokes & Effects; see
@@ -381,7 +381,7 @@ pub fn is_geometry(id: &str) -> bool {
         && id != CROP_MARKS
         && id != crate::addons::halftone::HALFTONE
         && !is_three_d(id)
-        && (catalog_index().contains_key(id) || vectorcraft_plugins::effect::plugin_id(id).is_some())
+        && (catalog_index().contains_key(id) || vectorwaraq_plugins::effect::plugin_id(id).is_some())
 }
 
 /// Any visible geometry effect in the list?
@@ -392,7 +392,7 @@ pub fn has_geometry(effects: &[Effect]) -> bool {
 /// Does `n` have a visible plug-in effect, its own or a fill's or stroke's? Such an effect draws
 /// what the plug-in installed under its id draws ([`plugin_revision`]).
 pub fn has_plugin_effect(n: &Node) -> bool {
-    let plugin = |e: &Effect| e.visible && vectorcraft_plugins::effect::plugin_id(&e.id).is_some();
+    let plugin = |e: &Effect| e.visible && vectorwaraq_plugins::effect::plugin_id(&e.id).is_some();
     n.appearance.effects.iter().any(plugin) || n.appearance.items.iter().any(|i| i.effects().iter().any(plugin))
 }
 
@@ -400,17 +400,17 @@ pub fn has_plugin_effect(n: &Node) -> bool {
 /// plug-in paints the pieces it returns? What such an effect draws also depends on the document's
 /// swatches and patterns, which its pieces may name.
 pub fn has_painted_plugin_effect(n: &Node) -> bool {
-    let painted = |e: &Effect| e.visible && vectorcraft_plugins::effect::plugin_id(&e.id).is_some_and(vectorcraft_plugins::effect::paints_output);
+    let painted = |e: &Effect| e.visible && vectorwaraq_plugins::effect::plugin_id(&e.id).is_some_and(vectorwaraq_plugins::effect::paints_output);
     n.appearance.effects.iter().any(painted) || n.appearance.items.iter().any(|i| i.effects().iter().any(painted))
 }
 
 /// Is a live-effect plug-in that paints the pieces it returns installed?
 pub fn any_plugin_paints_output() -> bool {
-    vectorcraft_plugins::registry::list().iter().any(|p| vectorcraft_plugins::effect::paints_output(&p.manifest().id))
+    vectorwaraq_plugins::registry::list().iter().any(|p| vectorwaraq_plugins::effect::paints_output(&p.manifest().id))
 }
 
 /// Changes whenever a plug-in is installed or removed (the registry's revision), and when deferred
-/// live-effect plug-in stages give results ([`vectorcraft_plugins::deferred::revision`]).
+/// live-effect plug-in stages give results ([`vectorwaraq_plugins::deferred::revision`]).
 pub fn plugin_revision() -> u64 {
-    vectorcraft_plugins::registry::revision() ^ vectorcraft_plugins::deferred::revision().rotate_left(32)
+    vectorwaraq_plugins::registry::revision() ^ vectorwaraq_plugins::deferred::revision().rotate_left(32)
 }

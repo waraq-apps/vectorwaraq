@@ -7,21 +7,21 @@
 //! waits with starts its run ([`crate::script_palettes`]).
 
 use serde_json::{Value, json};
-use vectorcraft_engine::WindowView;
-use vectorcraft_engine::script::DialogKind;
+use vectorwaraq_engine::WindowView;
+use vectorwaraq_engine::script::DialogKind;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::dialogs::color_picker;
 use crate::dialogs::script_run::{self, GrowthQuestion, ScriptFiles, ScriptNotice};
 use crate::dialogs::script_window;
 
 /// Between two queued runs, the next one waits until the last run's print jobs are approved or canceled.
-pub(crate) fn waiting_for_print(app: &VectorcraftApp) -> bool {
+pub(crate) fn waiting_for_print(app: &VectorwaraqApp) -> bool {
     app.session.script_name().is_none() && (app.session.script_prints_waiting() || script_run::asking_to_print(app))
 }
 
 /// Advances the running script by one slice, or asks what its growth needs asked.
-pub fn poll(app: &mut VectorcraftApp) {
+pub fn poll(app: &mut VectorwaraqApp) {
     startup_failures(app);
     script_run::ask_print(app);
     // With no run going, a waiting palette event starts its run.
@@ -106,7 +106,7 @@ pub fn poll(app: &mut VectorcraftApp) {
 /// (`activeArtboards` in the run's report: `{document, artboard}`, both indexes). The end of a run
 /// starts the tool afresh, so the Artboard tool then takes the active document's active artboard as
 /// its only selected one, as choosing it in the Artboards panel does.
-fn show_artboards(app: &mut VectorcraftApp, boards: &[serde_json::Value]) {
+fn show_artboards(app: &mut VectorwaraqApp, boards: &[serde_json::Value]) {
     for b in boards {
         let index = |k: &str| b[k].as_u64().and_then(|i| usize::try_from(i).ok());
         let (Some(doc), Some(board)) = (index("document"), index("artboard")) else { continue };
@@ -126,7 +126,7 @@ fn show_artboards(app: &mut VectorcraftApp, boards: &[serde_json::Value]) {
 
 /// The running script reads each drawn window in `Document.views`, with its last drawn area.
 /// The returned list contains those windows for [`take_views`].
-pub(crate) fn share_views(app: &mut VectorcraftApp) -> Vec<((u64, u64), WindowView)> {
+pub(crate) fn share_views(app: &mut VectorwaraqApp) -> Vec<((u64, u64), WindowView)> {
     // The view's zoom counts screen points before UI scaling; its area is in the interface's points.
     let scaling = f64::from(app.ui_scaling());
     let mode = app.ui.screen_mode;
@@ -150,7 +150,7 @@ pub(crate) fn share_views(app: &mut VectorcraftApp) -> Vec<((u64, u64), WindowVi
 }
 
 /// Applies the zoom, center and screen mode a script assigned to the views from [`share_views`].
-pub(crate) fn take_views(app: &mut VectorcraftApp, shared: &[((u64, u64), WindowView)]) {
+pub(crate) fn take_views(app: &mut VectorwaraqApp, shared: &[((u64, u64), WindowView)]) {
     let (min, max) = WindowView::ZOOM_RANGE;
     for (key, before) in shared {
         let Some(now) = app.session.window_views.iter().find(|(k, _)| k == key).map(|(_, v)| *v) else { continue };
@@ -174,7 +174,7 @@ pub(crate) fn take_views(app: &mut VectorcraftApp, shared: &[((u64, u64), Window
 
 /// Shows each run `script.startup.run` queued that could not start ([`add_notes`]), and once the
 /// round has no run left, the round's notes again ([`end_round`]).
-fn startup_failures(app: &mut VectorcraftApp) {
+fn startup_failures(app: &mut VectorwaraqApp) {
     let failures: Vec<String> = app.session.take_startup_failures().into_iter().map(|(name, error)| format!("{name}: {error}")).collect();
     if app.session.script_running() {
         add_notes(app, failures);
@@ -186,7 +186,7 @@ fn startup_failures(app: &mut VectorcraftApp) {
 
 /// Adds `notes` to those of the startup scripts' round under way and shows them all
 /// ([`show_notes`]); a round with no run left keeps none.
-fn add_notes(app: &mut VectorcraftApp, notes: Vec<String>) {
+fn add_notes(app: &mut VectorwaraqApp, notes: Vec<String>) {
     if notes.is_empty() {
         return;
     }
@@ -199,7 +199,7 @@ fn add_notes(app: &mut VectorcraftApp, notes: Vec<String>) {
 
 /// When the startup scripts' round has notes and its last run has ended: shows them again, before
 /// the message that run ended with and its own notes, so a later message does not hide them.
-fn end_round(app: &mut VectorcraftApp) {
+fn end_round(app: &mut VectorwaraqApp) {
     if app.ui.startup_notes.is_empty() {
         return;
     }
@@ -225,7 +225,7 @@ fn end_round(app: &mut VectorcraftApp) {
 
 /// Shows the first of `notes` in the status bar, and keeps them all for its hover, which lists
 /// them when there are several. Without notes the status bar keeps its message.
-fn show_notes(app: &mut VectorcraftApp, notes: Vec<String>) {
+fn show_notes(app: &mut VectorwaraqApp, notes: Vec<String>) {
     if let Some(first) = notes.first().cloned() {
         crate::io::show_with_notes(app, first, notes);
     }
@@ -235,7 +235,7 @@ fn show_notes(app: &mut VectorcraftApp, notes: Vec<String>) {
 /// the script's own dialog, or the question about its growth. Closes the script's dialog when the
 /// run no longer waits at it, and the ScriptUI dialog when its `show()` ends. → true while the run
 /// waits.
-fn ask(app: &mut VectorcraftApp) -> bool {
+fn ask(app: &mut VectorwaraqApp) -> bool {
     script_window::sync(app);
     if let Some(picker) = app.session.script_picker() {
         if script_run::can_ask(app) {
@@ -280,7 +280,7 @@ fn ask(app: &mut VectorcraftApp) -> bool {
 /// were run: the chosen script's own reply when it ran to its end at once, `{running: true, name}`
 /// when it is running, or `{running: true, queued: true}` while the chosen script waits to start.
 /// A chosen script that could not start gives its error, as `script.run` does.
-pub(crate) fn run_chosen(app: &mut VectorcraftApp, params: Value) -> Result<Value, String> {
+pub(crate) fn run_chosen(app: &mut VectorwaraqApp, params: Value) -> Result<Value, String> {
     if app.session.startup_skip().is_some() {
         return app.run("script.run", params);
     }
@@ -308,7 +308,7 @@ pub(crate) fn run_chosen(app: &mut VectorcraftApp, params: Value) -> Result<Valu
 /// could not start before the first one did), then a listing that was not read in full
 /// (`truncated`) or a folder that cannot be read (`unreadable`). The notes show again when the
 /// round's last run ends ([`end_round`]).
-pub(crate) fn reply_notes(app: &mut VectorcraftApp, reply: &Value) {
+pub(crate) fn reply_notes(app: &mut VectorwaraqApp, reply: &Value) {
     app.ui.startup_notes.clear();
     let mut notes: Vec<String> = reply["failed"]
         .as_array()
@@ -335,7 +335,7 @@ pub(crate) const STARTUP_UNREADABLE: &str = "The Startup Scripts folder cannot b
 /// Scripts is on (`script.startup.run`). A failure to start them, a listing of the folder that was
 /// not read in full, or a Startup Scripts folder that is there and cannot be read shows in the
 /// status bar ([`reply_notes`]).
-pub fn run_at_launch(app: &mut VectorcraftApp) {
+pub fn run_at_launch(app: &mut VectorwaraqApp) {
     if app.session.startup_skip().is_some() {
         return;
     }
@@ -348,7 +348,7 @@ pub fn run_at_launch(app: &mut VectorcraftApp) {
 /// Shows why a run ended without its changes ([`failed`]). When the run was a startup script
 /// (`startup`), the message also stays in the round's notes, so the message of the run that ends
 /// the round does not hide it ([`end_round`]).
-pub(crate) fn ended_with_error(app: &mut VectorcraftApp, startup: bool, error: String) {
+pub(crate) fn ended_with_error(app: &mut VectorwaraqApp, startup: bool, error: String) {
     failed(app, error);
     if startup {
         app.ui.startup_notes.push(app.ui.status.clone());
@@ -357,7 +357,7 @@ pub(crate) fn ended_with_error(app: &mut VectorcraftApp, startup: bool, error: S
 
 /// Shows why a run ended without its changes. A stopped run that wrote no file says only that it
 /// was stopped; any other failure shows its error, which names the files left written.
-pub(crate) fn failed(app: &mut VectorcraftApp, error: String) {
+pub(crate) fn failed(app: &mut VectorwaraqApp, error: String) {
     let stopped = app.session.script_report().is_some_and(|r| r["kind"] == "stopped" && r["written"].as_array().is_none_or(Vec::is_empty));
     if stopped {
         app.status("The script was stopped and its changes were undone");
@@ -368,7 +368,7 @@ pub(crate) fn failed(app: &mut VectorcraftApp, error: String) {
 
 /// Shows that the runs `script.startup.run` queued were stopped between two of them, before the
 /// next one started. The message shows first, before the round's notes ([`end_round`]).
-pub(crate) fn stopped_between_runs(app: &mut VectorcraftApp) {
+pub(crate) fn stopped_between_runs(app: &mut VectorwaraqApp) {
     let message = "The scripts waiting to run were not run";
     let mut notes = vec![message.to_string()];
     notes.append(&mut app.ui.startup_notes);

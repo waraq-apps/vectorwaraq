@@ -56,7 +56,7 @@ pub(super) fn is_container(n: &Node) -> bool {
 /// holds live objects and whose geometry effects reshape them or whose own fills and strokes paint
 /// their evaluated outlines ([`effects::evaluate_container`]).
 pub(super) fn evaluates_live(n: &Node) -> bool {
-    use vectorcraft_doc::live::{is_live, subtree_has_live};
+    use vectorwaraq_doc::live::{is_live, subtree_has_live};
     let to_members = effects::has_geometry(&n.appearance.effects) || n.appearance.items.iter().any(effects::paints);
     is_live(n) || (is_container(n) && to_members && !effects::has_pathfinder(n) && subtree_has_live(n))
 }
@@ -69,7 +69,7 @@ pub(super) fn evaluates_live(n: &Node) -> bool {
 /// (drawn only while the swatches and patterns they name are in the document), or an image with a
 /// fill or stroke that follows the outline of its pixels ([`effects::follows_image_pixels`]: the
 /// document's pixels for it can change), or a placed document (its file read, or in some Outline
-/// frames its crossed box, [`vectorcraft_doc::placed_document::Crossed`]), in it or in the opacity
+/// frames its crossed box, [`vectorwaraq_doc::placed_document::Crossed`]), in it or in the opacity
 /// masks of the objects in it.
 pub(super) fn reads_outside(n: &Node) -> bool {
     let mut reads = false;

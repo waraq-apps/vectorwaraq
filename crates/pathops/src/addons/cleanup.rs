@@ -6,7 +6,7 @@
 use std::collections::{BTreeSet, HashMap};
 
 use kurbo::{Point, Vec2};
-use vectorcraft_geom::{Anchor, AnchorKind, EPS, SubPath};
+use vectorwaraq_geom::{Anchor, AnchorKind, EPS, SubPath};
 
 use crate::fit::{end_tangent, start_tangent};
 

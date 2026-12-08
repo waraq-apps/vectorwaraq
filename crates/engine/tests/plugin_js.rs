@@ -7,9 +7,9 @@
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
-use vectorcraft_color::Color;
-use vectorcraft_engine::Session;
-use vectorcraft_testkit::fixtures::{exec, rect, select, session};
+use vectorwaraq_color::Color;
+use vectorwaraq_engine::Session;
+use vectorwaraq_testkit::fixtures::{exec, rect, select, session};
 
 /// Paints every input object's first fill blue.
 const BLUE: &str = "function run(input, params) {\n\
@@ -47,7 +47,7 @@ fn state(s: &mut Session) -> (Value, usize) {
     (layers, s.doc().unwrap().history.undo.len())
 }
 
-fn fill(s: &Session, id: vectorcraft_doc::NodeId) -> Option<Color> {
+fn fill(s: &Session, id: vectorwaraq_doc::NodeId) -> Option<Color> {
     s.doc().unwrap().doc.node(id).unwrap().appearance.fill_paint().color()
 }
 
@@ -122,6 +122,6 @@ fn a_manifest_without_its_script_is_refused_at_install() {
         let e = s.execute(cmd, &json!({"path": path})).unwrap_err().to_string();
         assert!(e.contains("`runtime` \"js\" needs `script`"), "{cmd}: {e}");
     }
-    assert!(vectorcraft_plugins::registry::get("test.js.engine.noscript").is_none());
+    assert!(vectorwaraq_plugins::registry::get("test.js.engine.noscript").is_none());
     std::fs::remove_dir_all(&dir).unwrap();
 }

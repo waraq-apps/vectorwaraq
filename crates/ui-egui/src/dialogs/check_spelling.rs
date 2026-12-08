@@ -23,10 +23,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 
-use craft::text::ui::spelling::{CheckSpellingDialog, SpellingAction, SpellingItem};
+use waraq::text::ui::spelling::{CheckSpellingDialog, SpellingAction, SpellingItem};
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The command its menu item runs.
 pub const COMMAND: &str = "ui.checkSpelling";
@@ -64,7 +64,7 @@ pub(crate) struct SpellingWalk {
 }
 
 /// Starts the walk on the active document's type and finds the first word.
-fn start(app: &mut VectorcraftApp) -> Result<SpellingWalk, String> {
+fn start(app: &mut VectorwaraqApp) -> Result<SpellingWalk, String> {
     if app.session.active().is_none() {
         return Err("no document".into());
     }
@@ -81,7 +81,7 @@ fn start(app: &mut VectorcraftApp) -> Result<SpellingWalk, String> {
 }
 
 /// Open Check Spelling on the active document's type.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let mut w = start(app)?;
     let dialogs = app.dialogs().ok_or("no window")?;
     let all_layers = dialogs.with(|host| host.get::<CheckSpellingDialog>().is_none_or(CheckSpellingDialog::all_layers_checked));
@@ -102,7 +102,7 @@ pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
 
 /// Runs the action the dialog filed, then hands it the word the walk shows now. Called every frame
 /// by the dialog host; the host's lock is not held while the document is edited.
-pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let Some(mut w) = app.spelling.take() else { return };
     // PLAN: assumed `app.dialogs() -> Option<WindowDialogs>` is an owned handle, not a borrow of `app`
     let Some(dialogs) = app.dialogs() else {
@@ -177,7 +177,7 @@ fn shifted(at: usize, edits: &[(usize, usize)], new_len: usize) -> usize {
 /// one in tests.
 #[cfg(not(test))]
 fn page() -> usize {
-    vectorcraft_engine::cmd::spelling::MAX_WORDS
+    vectorwaraq_engine::cmd::spelling::MAX_WORDS
 }
 
 #[cfg(test)]
@@ -273,8 +273,8 @@ fn word_at(w: &Value) -> Option<Word> {
 /// selected object that another command deleted is left out, so the rest of the selection is still
 /// checked; with every one deleted, the list is empty and the check finds nothing (not the whole
 /// document, which `ids` left out would check).
-fn check_params(app: &VectorcraftApp, w: &SpellingWalk, from: Option<(u64, usize)>, max: usize) -> Value {
-    let exists = |id: &u64| app.session.doc().is_ok_and(|st| st.doc.node(vectorcraft_doc::NodeId(*id)).is_some());
+fn check_params(app: &VectorwaraqApp, w: &SpellingWalk, from: Option<(u64, usize)>, max: usize) -> Value {
+    let exists = |id: &u64| app.session.doc().is_ok_and(|st| st.doc.node(vectorwaraq_doc::NodeId(*id)).is_some());
     let scope = w.layer.map(|layer| vec![layer]).or_else(|| w.ids.clone());
     let ids = match scope {
         Some(ids) => Value::Array(ids.iter().filter(|id| exists(id)).map(|&id| json!(id)).collect()),
@@ -290,7 +290,7 @@ fn check_params(app: &VectorcraftApp, w: &SpellingWalk, from: Option<(u64, usize
 /// words, and shows the first one Ignore did not skip, keeping the rest in `queue`; completes the
 /// spell check when there is none. Past a check whose words were all skipped it lists [`page`]
 /// words at a time.
-fn advance(app: &mut VectorcraftApp, w: &mut SpellingWalk, mut from: Option<(u64, usize)>, mut max: usize) -> Result<(), String> {
+fn advance(app: &mut VectorwaraqApp, w: &mut SpellingWalk, mut from: Option<(u64, usize)>, mut max: usize) -> Result<(), String> {
     let skipped = w.skipped.clone();
     loop {
         let params = check_params(app, w, from, max);
@@ -333,7 +333,7 @@ fn advance(app: &mut VectorcraftApp, w: &mut SpellingWalk, mut from: Option<(u64
 /// with a new check from `queue_from` when the queue runs out. The queue holds what a check listed
 /// at the document revision of the word shown, so callers use it only while [`resume_at`] gives
 /// Some.
-fn step(app: &mut VectorcraftApp, w: &mut SpellingWalk) -> Result<(), String> {
+fn step(app: &mut VectorwaraqApp, w: &mut SpellingWalk) -> Result<(), String> {
     while let Some(word) = w.queue.pop() {
         if is_skipped(&w.skipped, &word) || ignored_all(app, &word.3) {
             continue;
@@ -350,13 +350,13 @@ fn step(app: &mut VectorcraftApp, w: &mut SpellingWalk) -> Result<(), String> {
 }
 
 /// Whether the active document's check skips `word` (Ignore All).
-fn ignored_all(app: &VectorcraftApp, word: &str) -> bool {
-    let Some(w) = vectorcraft_engine::cmd::spelling::custom_word(word) else { return false };
+fn ignored_all(app: &VectorwaraqApp, word: &str) -> bool {
+    let Some(w) = vectorwaraq_engine::cmd::spelling::custom_word(word) else { return false };
     app.session.doc().is_ok_and(|st| st.spelling_ignored.contains(&w))
 }
 
 /// Makes `word` the word shown.
-fn show(app: &VectorcraftApp, w: &mut SpellingWalk, word: Word) -> Result<(), String> {
+fn show(app: &VectorwaraqApp, w: &mut SpellingWalk, word: Word) -> Result<(), String> {
     w.shown = Some(word);
     remember_revision(app, w);
     Ok(())
@@ -364,11 +364,11 @@ fn show(app: &VectorcraftApp, w: &mut SpellingWalk, word: Word) -> Result<(), St
 
 /// The dialog's item for `word`: its sentence and suggestions. Suggestions are asked once per
 /// word shown.
-fn item(app: &mut VectorcraftApp, word: &Word) -> Result<SpellingItem, String> {
+fn item(app: &mut VectorwaraqApp, word: &Word) -> Result<SpellingItem, String> {
     let (id, start, end, text, lang) = word;
     let (before, _, after) = {
         let st = app.session.doc().map_err(|e| e.to_string())?;
-        if let Some(vectorcraft_doc::NodeKind::Text(t)) = st.doc.node(vectorcraft_doc::NodeId(*id)).map(|n| &n.kind) {
+        if let Some(vectorwaraq_doc::NodeKind::Text(t)) = st.doc.node(vectorwaraq_doc::NodeId(*id)).map(|n| &n.kind) {
             extract_sentence_context(&t.plain_text(), *start..*end)
         } else {
             (String::new(), String::new(), String::new())
@@ -384,28 +384,28 @@ fn item(app: &mut VectorcraftApp, word: &Word) -> Result<SpellingItem, String> {
 }
 
 /// The dialog's items for the walk: the word shown, or none when the check is complete.
-fn items_of(app: &mut VectorcraftApp, w: &SpellingWalk) -> Result<Vec<SpellingItem>, String> {
+fn items_of(app: &mut VectorwaraqApp, w: &SpellingWalk) -> Result<Vec<SpellingItem>, String> {
     w.shown.as_ref().map(|word| item(app, word)).transpose().map(|i| i.into_iter().collect())
 }
 
 /// Notes the document's revision and the custom dictionary's generation as of the word shown,
 /// which [`resume_at`] compares.
-fn remember_revision(app: &VectorcraftApp, w: &mut SpellingWalk) {
+fn remember_revision(app: &VectorwaraqApp, w: &mut SpellingWalk) {
     w.revision = revision(app);
 }
 
 /// The document's revision and the custom dictionary's generation: when either moves, the words
 /// before the one shown may have changed.
-fn revision(app: &VectorcraftApp) -> Option<[u64; 2]> {
+fn revision(app: &VectorwaraqApp) -> Option<[u64; 2]> {
     let doc = app.session.doc().map(|st| st.revision).ok()?;
-    Some([doc, vectorcraft_engine::cmd::spelling::dictionary_generation()])
+    Some([doc, vectorwaraq_engine::cmd::spelling::dictionary_generation()])
 }
 
 /// Where the next check goes on from: the start of the word shown. When another command changed
 /// the document or the custom dictionary since the word was shown, the text before the word may
 /// hold new unknown words, and `queue` may be out of date, so the check starts the scope again
 /// (None); [`advance`] still skips the occurrences Ignore skipped.
-fn resume_at(app: &VectorcraftApp, w: &SpellingWalk) -> Option<(u64, usize)> {
+fn resume_at(app: &VectorwaraqApp, w: &SpellingWalk) -> Option<(u64, usize)> {
     let now = revision(app)?;
     if w.revision != Some(now) {
         return None;
@@ -416,16 +416,16 @@ fn resume_at(app: &VectorcraftApp, w: &SpellingWalk) -> Option<(u64, usize)> {
 
 /// The word shown, (id, start, end), and whether its object still holds it at those bytes; None
 /// when there is none or its object is no longer type.
-fn shown_word(app: &VectorcraftApp, w: &SpellingWalk) -> Option<(u64, usize, usize, bool)> {
+fn shown_word(app: &VectorwaraqApp, w: &SpellingWalk) -> Option<(u64, usize, usize, bool)> {
     let (id, start, end, word, _) = w.shown.as_ref()?;
     let st = app.session.doc().ok()?;
-    let Some(vectorcraft_doc::NodeKind::Text(t)) = st.doc.node(vectorcraft_doc::NodeId(*id)).map(|n| &n.kind) else { return None };
+    let Some(vectorwaraq_doc::NodeKind::Text(t)) = st.doc.node(vectorwaraq_doc::NodeId(*id)).map(|n| &n.kind) else { return None };
     let still_there = !word.is_empty() && t.plain_text().get(*start..*end).is_some_and(|text| text == word);
     Some((*id, *start, *end, still_there))
 }
 
 /// Fails when the active drawing's contents are not the ones the walk started on.
-fn check_opening_drawing(app: &VectorcraftApp, w: &SpellingWalk) -> Result<(), String> {
+fn check_opening_drawing(app: &VectorwaraqApp, w: &SpellingWalk) -> Result<(), String> {
     if !app.session.active().is_some_and(|st| st.uid == w.doc && st.reverts == w.reverts) {
         return Err("the document was switched or reverted".into());
     }
@@ -433,12 +433,12 @@ fn check_opening_drawing(app: &VectorcraftApp, w: &SpellingWalk) -> Result<(), S
 }
 
 /// The word shown, when the walk is still going and on the walk's document.
-fn shown_text(app: &VectorcraftApp, w: &SpellingWalk) -> Result<Option<String>, String> {
+fn shown_text(app: &VectorwaraqApp, w: &SpellingWalk) -> Result<Option<String>, String> {
     check_opening_drawing(app, w)?;
     Ok(w.shown.as_ref().map(|s| s.3.clone()))
 }
 
-fn ignore(app: &mut VectorcraftApp, w: &mut SpellingWalk) -> Result<(), String> {
+fn ignore(app: &mut VectorwaraqApp, w: &mut SpellingWalk) -> Result<(), String> {
     let Some(word) = shown_text(app, w)? else { return Ok(()) };
     let unchanged = resume_at(app, w).is_some();
     if let Some((id, start, _, true)) = shown_word(app, w) {
@@ -449,11 +449,11 @@ fn ignore(app: &mut VectorcraftApp, w: &mut SpellingWalk) -> Result<(), String> 
 
 /// On past the word shown: the next word of the queue while nothing changed since it was shown,
 /// otherwise the scope checked again from its start.
-fn go_on(app: &mut VectorcraftApp, w: &mut SpellingWalk, unchanged: bool) -> Result<(), String> {
+fn go_on(app: &mut VectorwaraqApp, w: &mut SpellingWalk, unchanged: bool) -> Result<(), String> {
     if unchanged { step(app, w) } else { advance(app, w, None, page()) }
 }
 
-fn ignore_all(app: &mut VectorcraftApp, w: &mut SpellingWalk) -> Result<(), String> {
+fn ignore_all(app: &mut VectorwaraqApp, w: &mut SpellingWalk) -> Result<(), String> {
     let Some(word) = shown_text(app, w)? else { return Ok(()) };
     let unchanged = resume_at(app, w).is_some();
     if !word.is_empty() {
@@ -463,7 +463,7 @@ fn ignore_all(app: &mut VectorcraftApp, w: &mut SpellingWalk) -> Result<(), Stri
     go_on(app, w, unchanged)
 }
 
-fn change(app: &mut VectorcraftApp, w: &mut SpellingWalk, to: &str) -> Result<(), String> {
+fn change(app: &mut VectorwaraqApp, w: &mut SpellingWalk, to: &str) -> Result<(), String> {
     let Some(word) = shown_text(app, w)? else { return Ok(()) };
     let from = resume_at(app, w);
     // Changed only while the word is still at the bytes shown.
@@ -484,14 +484,14 @@ fn change(app: &mut VectorcraftApp, w: &mut SpellingWalk, to: &str) -> Result<()
 
 /// A new check after a change: on from `from` until the next unknown word, or the scope from its
 /// start when `from` is None.
-fn recheck(app: &mut VectorcraftApp, w: &mut SpellingWalk, from: Option<(u64, usize)>) -> Result<(), String> {
+fn recheck(app: &mut VectorwaraqApp, w: &mut SpellingWalk, from: Option<(u64, usize)>) -> Result<(), String> {
     match from {
         Some(from) => advance(app, w, Some(from), 1),
         None => advance(app, w, None, page()),
     }
 }
 
-fn change_all(app: &mut VectorcraftApp, w: &mut SpellingWalk, to: &str) -> Result<(), String> {
+fn change_all(app: &mut VectorwaraqApp, w: &mut SpellingWalk, to: &str) -> Result<(), String> {
     let Some(word) = shown_text(app, w)? else { return Ok(()) };
     let here = resume_at(app, w);
     if word.is_empty() || to.trim().is_empty() {
@@ -536,7 +536,7 @@ fn change_all(app: &mut VectorcraftApp, w: &mut SpellingWalk, to: &str) -> Resul
     recheck(app, w, from)
 }
 
-fn add_to_dictionary(app: &mut VectorcraftApp, w: &mut SpellingWalk) -> Result<(), String> {
+fn add_to_dictionary(app: &mut VectorwaraqApp, w: &mut SpellingWalk) -> Result<(), String> {
     let Some(word) = shown_text(app, w)? else { return Ok(()) };
     // The check takes the word as right from now on, so it goes on from where the word starts.
     let from = resume_at(app, w);
@@ -551,7 +551,7 @@ mod tests {
     use serde_json::json;
 
     use super::SpellingWalk;
-    use crate::VectorcraftApp;
+    use crate::VectorwaraqApp;
 
     const WORD_A: &str = "zqvspella";
     const WORD_B: &str = "zqvspellb";
@@ -561,40 +561,40 @@ mod tests {
 
     thread_local! {
         /// The most words one Change All check lists in this test thread ([`super::page`]).
-        pub(super) static PAGE: std::cell::Cell<usize> = const { std::cell::Cell::new(vectorcraft_engine::cmd::spelling::MAX_WORDS) };
+        pub(super) static PAGE: std::cell::Cell<usize> = const { std::cell::Cell::new(vectorwaraq_engine::cmd::spelling::MAX_WORDS) };
     }
 
-    type Step = fn(&mut VectorcraftApp, &mut SpellingWalk) -> Result<(), String>;
+    type Step = fn(&mut VectorwaraqApp, &mut SpellingWalk) -> Result<(), String>;
 
     /// Ignore, Ignore All, Change and Change All (both to "fixed"), and Add to Dictionary.
     fn steps() -> [Step; 5] {
         [super::ignore, super::ignore_all, |a, w| super::change(a, w, "fixed"), |a, w| super::change_all(a, w, "fixed"), super::add_to_dictionary]
     }
 
-    fn plain(app: &VectorcraftApp, id: u64) -> String {
-        match &app.session.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().kind {
-            vectorcraft_doc::NodeKind::Text(t) => t.plain_text(),
+    fn plain(app: &VectorwaraqApp, id: u64) -> String {
+        match &app.session.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().kind {
+            vectorwaraq_doc::NodeKind::Text(t) => t.plain_text(),
             _ => panic!("not text"),
         }
     }
 
     /// Starts the walk on the app, as `open` does without a window.
-    fn begin(app: &mut VectorcraftApp) {
+    fn begin(app: &mut VectorwaraqApp) {
         app.spelling = Some(super::start(app).unwrap());
     }
 
     /// The word shown: (id, start, word).
-    fn shown(app: &VectorcraftApp) -> (u64, u64, String) {
+    fn shown(app: &VectorwaraqApp) -> (u64, u64, String) {
         let (id, start, _, word, _) = app.spelling.as_ref().unwrap().shown.clone().unwrap();
         (id, start as u64, word)
     }
 
     /// Whether the walk has no word to show.
-    fn done(app: &VectorcraftApp) -> bool {
+    fn done(app: &VectorwaraqApp) -> bool {
         app.spelling.as_ref().unwrap().shown.is_none()
     }
 
-    fn act(app: &mut VectorcraftApp, f: impl FnOnce(&mut VectorcraftApp, &mut SpellingWalk) -> Result<(), String>) {
+    fn act(app: &mut VectorwaraqApp, f: impl FnOnce(&mut VectorwaraqApp, &mut SpellingWalk) -> Result<(), String>) {
         let mut w = app.spelling.take().unwrap();
         f(app, &mut w).unwrap();
         app.spelling = Some(w);
@@ -681,7 +681,7 @@ mod tests {
     #[test]
     fn change_all_reaches_a_target_past_the_checks_limit_in_one_object() {
         let _dictionary = crate::testing::custom_dictionary();
-        use vectorcraft_engine::cmd::spelling::MAX_WORDS;
+        use vectorwaraq_engine::cmd::spelling::MAX_WORDS;
         let mut app = app();
         // A target, then the most other words one check lists, then a second target, all in one
         // type object.
@@ -804,7 +804,7 @@ mod tests {
 
     /// Marks the first `n` occurrences of WORD_B in `id` (each WORD_B and a space) as skipped by
     /// Ignore, with the last of them shown.
-    fn ignored_b_words(app: &mut VectorcraftApp, id: u64, n: usize) {
+    fn ignored_b_words(app: &mut VectorwaraqApp, id: u64, n: usize) {
         let step = WORD_B.len() + 1;
         let w = app.spelling.as_mut().unwrap();
         w.skipped = (0..n).map(|i| (id, (i * step) as u64, WORD_B.to_string())).collect();
@@ -815,7 +815,7 @@ mod tests {
     #[test]
     fn ignore_reaches_the_last_of_more_unknown_words_than_one_check_lists() {
         let _dictionary = crate::testing::custom_dictionary();
-        use vectorcraft_engine::cmd::spelling::MAX_WORDS;
+        use vectorwaraq_engine::cmd::spelling::MAX_WORDS;
         let mut app = app();
         let id = text(&mut app, 50.0, &vec![WORD_B; MAX_WORDS + 1].join(" "));
         begin(&mut app);
@@ -832,7 +832,7 @@ mod tests {
     #[test]
     fn ignore_and_change_all_reach_a_selected_groups_type_past_the_checks_limit() {
         let _dictionary = crate::testing::custom_dictionary();
-        use vectorcraft_engine::cmd::spelling::MAX_WORDS;
+        use vectorwaraq_engine::cmd::spelling::MAX_WORDS;
         let mut app = app();
         let a = text(&mut app, 50.0, &vec![WORD_B; MAX_WORDS].join(" "));
         let b = text(&mut app, 100.0, &format!("{WORD_A} end"));
@@ -895,7 +895,7 @@ mod tests {
     #[test]
     fn change_to_the_same_word_changes_nothing_and_goes_on() {
         let _dictionary = crate::testing::custom_dictionary();
-        type To = fn(&mut VectorcraftApp, &mut SpellingWalk, &str) -> Result<(), String>;
+        type To = fn(&mut VectorwaraqApp, &mut SpellingWalk, &str) -> Result<(), String>;
         for f in [super::change as To, super::change_all] {
             let mut app = app();
             let id = text(&mut app, 50.0, &format!("{WORD_D} and {WORD_D} {WORD_A}"));
@@ -927,7 +927,7 @@ mod tests {
     #[test]
     fn change_all_changes_a_whole_checks_worth_of_occurrences_in_one_edit() {
         let _dictionary = crate::testing::custom_dictionary();
-        use vectorcraft_engine::cmd::spelling::MAX_WORDS;
+        use vectorwaraq_engine::cmd::spelling::MAX_WORDS;
         let mut app = app();
         let id = text(&mut app, 50.0, &vec![WORD_A; MAX_WORDS + 1].join(" "));
         begin(&mut app);
@@ -979,9 +979,9 @@ mod tests {
     #[test]
     fn reopening_keeps_the_unchecked_all_layers_scope_for_change_all() {
         use crate::tests::panel_harness::Panel;
-        use craft::ui::dialog::StackDialog as _;
+        use waraq::ui::dialog::StackDialog as _;
 
-        fn draw(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+        fn draw(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
             if let Some(dialogs) = app.dialogs() {
                 dialogs.with(|host| host.run(ui));
             }
@@ -1017,17 +1017,17 @@ mod tests {
         assert_eq!(plain(&panel.app(), other), WORD_A, "the unchecked scope leaves the other layer's text alone");
     }
 
-    fn app() -> VectorcraftApp {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), crate::Services::default());
+    fn app() -> VectorwaraqApp {
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
         app
     }
 
-    fn text(app: &mut VectorcraftApp, y: f64, text: &str) -> u64 {
+    fn text(app: &mut VectorwaraqApp, y: f64, text: &str) -> u64 {
         app.run("text.create", json!({"x": 10, "y": y, "text": text})).unwrap()["id"].as_u64().unwrap()
     }
 
-    fn forget(app: &mut VectorcraftApp, words: &[&str]) {
+    fn forget(app: &mut VectorwaraqApp, words: &[&str]) {
         for w in words {
             let _ = app.run("text.spelling.removeWord", json!({ "word": w }));
         }
@@ -1170,10 +1170,10 @@ mod tests {
     #[test]
     fn queued_spelling_changes_leave_reverted_text_unchanged() {
         use crate::tests::panel_harness::Panel;
-        use craft::ui::dialog::StackDialog as _;
+        use waraq::ui::dialog::StackDialog as _;
 
         // The host files the real button's action; the test decides when the app consumes it.
-        fn draw(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+        fn draw(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
             if let Some(dialogs) = app.dialogs() {
                 dialogs.with(|host| host.run(ui));
             }
@@ -1187,8 +1187,8 @@ mod tests {
             app.run("select.none", json!({})).unwrap();
             app.services.read = Some(Box::new(|path: &str| std::fs::read(path).map_err(|error| error.to_string())));
             app.services.write = Some(Box::new(|path: &str, bytes: &[u8]| std::fs::write(path, bytes).map_err(|error| error.to_string())));
-            let dir = vectorcraft_testkit::TempDir::new("spelling-revert");
-            app.run("file.saveAs", json!({"path": dir.join("Spelling.vectorcraft")})).unwrap();
+            let dir = vectorwaraq_testkit::TempDir::new("spelling-revert");
+            app.run("file.saveAs", json!({"path": dir.join("Spelling.vectorwaraq")})).unwrap();
             let state = app.session.active().unwrap();
             let (uid, reverts) = (state.uid, state.reverts);
             app.run("text.editRange", json!({"id": id, "start": saved.len(), "end": saved.len(), "insert": " draft"})).unwrap();
@@ -1196,7 +1196,7 @@ mod tests {
             panel.app().run(super::COMMAND, json!({})).unwrap();
             panel.frame();
             let ctx = panel.ctx().clone();
-            let set_replacement = |app: &VectorcraftApp| {
+            let set_replacement = |app: &VectorwaraqApp| {
                 app.dialogs().unwrap().with(|host| {
                     let dialog = host.get::<super::CheckSpellingDialog>().unwrap().id();
                     host.set_json_field(&ctx, dialog, "changeTo", json!("fixed")).unwrap();

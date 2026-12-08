@@ -2,9 +2,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{ImageBlob, ImageObject, Node, NodeId, NodeKind, OpacityMask};
-use vectorcraft_geom::{Affine, PathData, Point, Rect, SubPath};
-use vectorcraft_trace::Raster;
+use vectorwaraq_doc::{ImageBlob, ImageObject, Node, NodeId, NodeKind, OpacityMask};
+use vectorwaraq_geom::{Affine, PathData, Point, Rect, SubPath};
+use vectorwaraq_trace::Raster;
 
 use super::offline::{self, ID};
 use super::*;
@@ -444,7 +444,7 @@ fn a_stopped_script_stops_generate_and_keeps_no_job() {
 /// The seam fills before the unchanged traced fills, mapped back to the image's pixels.
 fn seam_fills_before_trace<'a>(raster: &Raster, variation: &'a Variation, back: Affine) -> &'a [VectorPath] {
     let params = offline::style_params(&variation.style, 50).unwrap();
-    let traced = vectorcraft_trace::trace(raster, &params);
+    let traced = vectorwaraq_trace::trace(raster, &params);
     let fills: Vec<_> = traced
         .paths
         .into_iter()
@@ -801,7 +801,7 @@ fn insert_keeps_the_stroke_caps_of_each_path() {
     let d = &s.doc().unwrap().doc;
     let group = d.node(NodeId(r["ids"][0].as_u64().unwrap())).unwrap();
     let caps: Vec<_> = group.children().unwrap().iter().map(|n| n.appearance.stroke().unwrap().cap).collect();
-    assert_eq!(caps, [vectorcraft_doc::appearance::LineCap::Square, vectorcraft_doc::appearance::LineCap::Round]);
+    assert_eq!(caps, [vectorwaraq_doc::appearance::LineCap::Square, vectorwaraq_doc::appearance::LineCap::Round]);
 }
 
 /// An image scaled down to fit keeps within the pixel limit whatever its shape, a long thin one
@@ -950,9 +950,9 @@ fn a_failed_script_leaves_the_jobs_as_they_were() {
 }
 
 /// The bounds of object `id` in the document.
-fn bounds(s: &Session, id: u64) -> vectorcraft_geom::Rect {
+fn bounds(s: &Session, id: u64) -> vectorwaraq_geom::Rect {
     let d = &s.doc().unwrap().doc;
-    vectorcraft_render::painted_bounds(d, d.node(NodeId(id)).unwrap()).unwrap()
+    vectorwaraq_render::painted_bounds(d, d.node(NodeId(id)).unwrap()).unwrap()
 }
 
 #[test]
@@ -1241,7 +1241,7 @@ fn insert_puts_the_results_outside_an_objects_on_path_group() {
     s.execute("object.objectsOnPath.attach", &json!({"path": path, "ids": [img.0]})).unwrap();
     let d = &s.doc().unwrap().doc;
     let group = d.parent_of(img).unwrap();
-    assert!(vectorcraft_doc::objects_on_path::is_objects_on_path(d.node(group).unwrap()));
+    assert!(vectorwaraq_doc::objects_on_path::is_objects_on_path(d.node(group).unwrap()));
     let (layer, before) = (d.parent_of(group).unwrap(), d.node(group).unwrap().clone());
     let job = generate(&mut s, json!({"provider": ID, "styles": ["outline"], "id": img.0})).unwrap()["job"].as_u64().unwrap();
     let r = s.execute("conceptVector.insert", &json!({"job": job, "variations": ["outline"]})).unwrap();
@@ -1254,7 +1254,7 @@ fn insert_puts_the_results_outside_an_objects_on_path_group() {
 /// group, whose members stay as they are.
 #[test]
 fn insert_puts_the_results_outside_a_live_paint_group() {
-    use vectorcraft_tools::builder::{LIVE_PAINT_PREFIX, SOURCES_NAME, is_live_paint};
+    use vectorwaraq_tools::builder::{LIVE_PAINT_PREFIX, SOURCES_NAME, is_live_paint};
     let (mut s, img) = doc_with(&art());
     let other = s.execute("shape.rectangle", &json!({"x": 120, "y": 120, "width": 20, "height": 20})).unwrap()["id"].as_u64().unwrap();
     s.execute("select.set", &json!({"ids": [img.0, other]})).unwrap();
@@ -1285,11 +1285,11 @@ fn insert_puts_the_results_outside_a_live_paint_group() {
 /// generated art, the results go beside the group, whose members stay as they are.
 #[test]
 fn insert_puts_the_results_outside_the_other_generated_groups() {
-    use vectorcraft_doc::dimension::{Dimension, DimensionMode, DimensionOptions};
+    use vectorwaraq_doc::dimension::{Dimension, DimensionMode, DimensionOptions};
     type Mark = fn(&mut Node);
     let kinds: [(&str, Mark); 6] = [
         ("plug-in generated art", |g| {
-            g.extras_mut().generated = Some(Box::new(vectorcraft_doc::generated::GeneratedArt::new("test.plugin", "Test", serde_json::Map::new())));
+            g.extras_mut().generated = Some(Box::new(vectorwaraq_doc::generated::GeneratedArt::new("test.plugin", "Test", serde_json::Map::new())));
         }),
         ("graph", |g| g.extras_mut().graph = Some(Box::default())),
         ("Shaper", |g| g.extras_mut().shaper = Some(Box::default())),
@@ -1308,7 +1308,7 @@ fn insert_puts_the_results_outside_the_other_generated_groups() {
                 moved: None,
             }));
         }),
-        ("flare", |g| g.extras_mut().flare = Some(Box::new(vectorcraft_doc::flare::FlareSpec::new(json!({}))))),
+        ("flare", |g| g.extras_mut().flare = Some(Box::new(vectorwaraq_doc::flare::FlareSpec::new(json!({}))))),
         ("compound shape", |g| g.extras_mut().compound_shape = true),
     ];
     for (kind, mark) in kinds {
@@ -1369,7 +1369,7 @@ fn insert_refuses_a_distorted_image() {
     s.edit("distort", |d, _| {
         let n = d.node_mut(img).ok_or(crate::EngineError::NoNode(img))?;
         let [a, b, c, e] = n.image_corners().ok_or(crate::EngineError::NoNode(img))?;
-        n.set_image_corners([a + vectorcraft_geom::Vec2::new(30.0, 0.0), b, c, e]).map_err(|q| crate::EngineError::Other(format!("{q:?}")))
+        n.set_image_corners([a + vectorwaraq_geom::Vec2::new(30.0, 0.0), b, c, e]).map_err(|q| crate::EngineError::Other(format!("{q:?}")))
     })
     .unwrap();
     assert!(s.doc().unwrap().doc.node(img).unwrap().is_distorted_image());

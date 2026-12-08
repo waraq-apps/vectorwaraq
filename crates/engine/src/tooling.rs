@@ -1,12 +1,12 @@
 //! Hosting the active tool: pointer/key events → actions → commands.
 
 use serde_json::{Map, Value};
-use vectorcraft_doc::{NodeId, Selection};
-use vectorcraft_geom::Point;
-use vectorcraft_tools::distort::perspective::widget::WidgetPlace;
-use vectorcraft_tools::draw2::FEEDBACK;
-use vectorcraft_tools::shape::MAX_CORNER_RADIUS;
-use vectorcraft_tools::{Action, Cursor, Mods, Overlay, PointerEvent, PointerKind, Tool, ToolContext, ToolKey, settings};
+use vectorwaraq_doc::{NodeId, Selection};
+use vectorwaraq_geom::Point;
+use vectorwaraq_tools::distort::perspective::widget::WidgetPlace;
+use vectorwaraq_tools::draw2::FEEDBACK;
+use vectorwaraq_tools::shape::MAX_CORNER_RADIUS;
+use vectorwaraq_tools::{Action, Cursor, Mods, Overlay, PointerEvent, PointerKind, Tool, ToolContext, ToolKey, settings};
 
 use crate::{EngineError, Prefs, Result, Session};
 
@@ -66,7 +66,7 @@ pub struct ViewInfo {
     /// widgets to the Selection tool and the shape tools.
     pub shape_widgets: bool,
     /// The document window (none headless): screen-fixed widgets sit in it.
-    pub screen: Option<vectorcraft_tools::ScreenFrame>,
+    pub screen: Option<vectorwaraq_tools::ScreenFrame>,
     /// The view's active artboard (an index): artboard rulers measure from it.
     pub artboard: usize,
     /// Precise cursors in this call: the canvas's `CanvasSpace::precise`, the preference toggled by
@@ -98,7 +98,7 @@ impl Default for ViewInfo {
 
 /// The RGB of a colour preference (`#rrggbb`), or `fallback` when it doesn't parse.
 fn rgb(hex: &str, fallback: [u8; 3]) -> [u8; 3] {
-    vectorcraft_color::Color::from_hex(hex).map_or(fallback, |c| {
+    vectorwaraq_color::Color::from_hex(hex).map_or(fallback, |c| {
         let [r, g, b, _] = c.to_rgba8(1.0);
         [r, g, b]
     })
@@ -183,7 +183,7 @@ impl Session {
         // Choosing a perspective tool shows the document's perspective grid; Hide Grid hides it
         // again, the tool staying chosen.
         if matches!(id, "perspectiveGrid" | "perspectiveSelection")
-            && self.active().is_some_and(|d| !vectorcraft_tools::distort::perspective::PerspectiveGrid::current(&d.doc).visible)
+            && self.active().is_some_and(|d| !vectorwaraq_tools::distort::perspective::PerspectiveGrid::current(&d.doc).visible)
         {
             crate::cmd::distortcmds::silent(self, |g| g.visible = true)?;
         }
@@ -241,7 +241,7 @@ impl Session {
         if let Some(points) = mesh_points {
             self.tool.set_option("meshPoints", &points);
         }
-        if vectorcraft_tools::catalog::is_selection_tool(id) {
+        if vectorwaraq_tools::catalog::is_selection_tool(id) {
             self.last_selection_tool = Some(self.tool.id());
             if id != "selection" {
                 self.last_part_selection_tool = Some(self.tool.id());
@@ -275,7 +275,7 @@ impl Session {
     /// changes with it, so panels that cache by revision show the instance.
     fn select_whole_instance(&mut self, id: &str) {
         if id != "directSelection"
-            && vectorcraft_tools::catalog::is_selection_tool(id)
+            && vectorwaraq_tools::catalog::is_selection_tool(id)
             && let Some(st) = self.active_mut()
             && st.selection.symbol_part.take().is_some()
         {
@@ -294,7 +294,7 @@ impl Session {
     /// Perspective Selection keeps Cmd+Alt drags to copy objects on their perspective plane.
     /// None for the view tools.
     fn lent_tool(&self, id: &str, mods: &Mods) -> Option<&'static str> {
-        use vectorcraft_tools::catalog::{edits_anchors, is_selection_tool};
+        use vectorwaraq_tools::catalog::{edits_anchors, is_selection_tool};
         if matches!(id, "hand" | "zoom" | "rotateView") {
             return None;
         }
@@ -418,11 +418,11 @@ impl Session {
     /// the Selection tool keeps a Cmd press on a selected object to select the object behind it
     /// (Selection & Anchor Display › Command Click to Select Objects Behind), which an earlier Cmd
     /// press armed ([`Self::behind_armed`]); none either when the active tool keeps the press
-    /// ([`vectorcraft_tools::Tool::keeps_cmd_press`]), as Direct Selection keeps one on a shown
+    /// ([`vectorwaraq_tools::Tool::keeps_cmd_press`]), as Direct Selection keeps one on a shown
     /// direction handle to mirror the opposite handle.
     fn lent_tool_at(&mut self, p: Point, mods: &Mods, view: ViewInfo) -> Option<&'static str> {
         let id = self.lent_tool(self.tool.id(), mods)?;
-        let behind = self.tool.id() == "selection" && self.with_tool_cx(view, |_, cx| vectorcraft_tools::select::selects_behind_at(cx, p));
+        let behind = self.tool.id() == "selection" && self.with_tool_cx(view, |_, cx| vectorwaraq_tools::select::selects_behind_at(cx, p));
         let kept = !behind && self.with_tool_cx(view, |t, cx| t.keeps_cmd_press(cx, p, *mods));
         (!behind && !kept).then_some(id)
     }
@@ -441,7 +441,7 @@ impl Session {
     /// and the warnings of a preview that keeping the typing applied.
     fn lend_selection_tool(&mut self, ev: &PointerEvent, view: ViewInfo) -> Result<(PointerEvent, Vec<String>)> {
         let follow_up =
-            matches!(ev.kind, PointerKind::DoubleClick | PointerKind::TripleClick) && vectorcraft_tools::catalog::is_selection_tool(self.tool.id());
+            matches!(ev.kind, PointerKind::DoubleClick | PointerKind::TripleClick) && vectorwaraq_tools::catalog::is_selection_tool(self.tool.id());
         if ev.kind == PointerKind::Down {
             self.press_lent = None;
         }
@@ -532,7 +532,7 @@ impl Session {
     /// A fresh `id` tool with the options it keeps ([`settings`]): its last values, from this
     /// session or a saved one.
     pub(crate) fn make_tool(&self, id: &str) -> Box<dyn Tool> {
-        let mut t = vectorcraft_tools::create(id);
+        let mut t = vectorwaraq_tools::create(id);
         Self::restore_tool_settings(&self.prefs, t.as_mut());
         // General › Corner Radius is the Rounded Rectangle tool's radius (#394).
         if id == ROUNDED_RECTANGLE {
@@ -601,7 +601,7 @@ impl Session {
         Self::store_tool_settings(&mut self.prefs, self.tool.as_ref());
     }
 
-    pub(crate) fn with_tool_cx<R>(&mut self, view: ViewInfo, f: impl FnOnce(&mut dyn vectorcraft_tools::Tool, &ToolContext) -> R) -> R
+    pub(crate) fn with_tool_cx<R>(&mut self, view: ViewInfo, f: impl FnOnce(&mut dyn vectorwaraq_tools::Tool, &ToolContext) -> R) -> R
     where
         R: Default,
     {
@@ -654,9 +654,9 @@ impl Session {
             auto_add_delete: !self.prefs.disable_auto_add_delete,
             selection_tolerance: self.prefs.selection_tolerance,
             marquee_mode: match self.prefs.marquee_selection.as_str() {
-                "enclosed" => vectorcraft_tools::MarqueeMode::Enclosed,
-                "directional" => vectorcraft_tools::MarqueeMode::Directional,
-                _ => vectorcraft_tools::MarqueeMode::Touching,
+                "enclosed" => vectorwaraq_tools::MarqueeMode::Enclosed,
+                "directional" => vectorwaraq_tools::MarqueeMode::Directional,
+                _ => vectorwaraq_tools::MarqueeMode::Touching,
             },
             anchor_size: self.prefs.anchor_size,
             path_only: self.prefs.object_selection_by_path_only,
@@ -675,7 +675,7 @@ impl Session {
             curvature_rubber_band: self.prefs.curvature_rubber_band,
             placeholder_text: self.prefs.placeholder_text,
             typed_lists: self.prefs.typed_lists,
-            smart_guide_color: rgb(&self.prefs.smart_guide_color, vectorcraft_tools::guides::MAGENTA),
+            smart_guide_color: rgb(&self.prefs.smart_guide_color, vectorwaraq_tools::guides::MAGENTA),
             alignment_guides: self.prefs.alignment_guides,
             anchor_path_labels: self.prefs.anchor_path_labels,
             measurement_labels: self.prefs.measurement_labels,
@@ -685,7 +685,7 @@ impl Session {
             snap_to_last_location: self.prefs.snap_to_last_location,
             snapping_tolerance: self.prefs.snapping_tolerance,
             construction_angles: if self.prefs.construction_guides {
-                vectorcraft_tools::guides::construction_angles(&self.prefs.construction_angles)
+                vectorwaraq_tools::guides::construction_angles(&self.prefs.construction_angles)
             } else {
                 &[]
             },
@@ -728,7 +728,7 @@ impl Session {
     }
 
     /// Tell the active tool when the history moved, or another document became active, since it
-    /// last handled a pointer event or was last told ([`vectorcraft_tools::Tool::history_moved`]).
+    /// last handled a pointer event or was last told ([`vectorwaraq_tools::Tool::history_moved`]).
     /// A lent selection tool is not told.
     fn tell_tool_history_moved(&mut self) {
         if self.lender.is_some() {
@@ -1089,7 +1089,7 @@ impl Session {
     fn leave_draw_inside(&mut self, ev: &PointerEvent, view: ViewInfo) -> Result<()> {
         if ev.kind != PointerKind::DoubleClick
             || self.draw_mode != crate::DrawMode::Inside
-            || !vectorcraft_tools::catalog::is_selection_tool(self.tool.id())
+            || !vectorwaraq_tools::catalog::is_selection_tool(self.tool.id())
         {
             return Ok(());
         }
@@ -1120,7 +1120,7 @@ impl Session {
     /// tool the guide is one of the view's active artboard (`view.artboard`), shown and made only
     /// where it lies within that artboard, and with the Artboard tool it is a canvas guide.
     pub fn ruler_guide(&mut self, vertical: bool, ev: &PointerEvent, on_canvas: bool, view: ViewInfo) -> Result<()> {
-        use vectorcraft_tools::rulerguide::NewGuide;
+        use vectorwaraq_tools::rulerguide::NewGuide;
         let g = match self.ruler_guide.take() {
             Some(g) => Some(g),
             None => {
@@ -1147,13 +1147,13 @@ impl Session {
 
     /// The rulers' origin dragged out of their corner, whatever the tool, with the pointer at `p` in
     /// document space (none off the canvas): where it goes, snapped as a drawn point is
-    /// ([`vectorcraft_tools::rulerguide::OriginDrag`]), the targets gathered on the drag's first
+    /// ([`vectorwaraq_tools::rulerguide::OriginDrag`]), the targets gathered on the drag's first
     /// call. It changes nothing: the caller sets the origin where the button is released
     /// (`document.setRulerOrigin`) and ends the drag ([`Session::end_ruler_origin_drag`]).
     pub fn ruler_origin_drag(&mut self, p: Option<Point>, view: ViewInfo) -> Option<Point> {
         let drag = match self.ruler_origin.take() {
             Some(d) => Some(d),
-            None => self.with_tool_cx(view, |_, cx| Some(vectorcraft_tools::rulerguide::OriginDrag::new(cx))),
+            None => self.with_tool_cx(view, |_, cx| Some(vectorwaraq_tools::rulerguide::OriginDrag::new(cx))),
         };
         let Some(mut drag) = drag else { return p };
         let at = self.with_tool_cx(view, |_, cx| drag.pointer(cx, p));
@@ -1189,19 +1189,19 @@ impl Session {
     }
 
     /// Did the active tool leave part of its overlays for the next frame
-    /// ([`vectorcraft_tools::Tool::overlays_pending`])?
+    /// ([`vectorwaraq_tools::Tool::overlays_pending`])?
     pub fn tool_overlays_pending(&self) -> bool {
         self.tool.overlays_pending()
     }
 
     /// Does the active tool build a stroke from every position the pointer passed
-    /// ([`vectorcraft_tools::Tool::wants_samples`])?
+    /// ([`vectorwaraq_tools::Tool::wants_samples`])?
     pub fn tool_wants_samples(&self) -> bool {
         self.tool.wants_samples()
     }
 
     /// Does a stroke the active tool draws now vary with an airbrush pen's finger wheel
-    /// ([`vectorcraft_tools::Tool::reads_wheel`])? False with no document open.
+    /// ([`vectorwaraq_tools::Tool::reads_wheel`])? False with no document open.
     pub fn tool_reads_wheel(&mut self, view: ViewInfo) -> bool {
         self.with_tool_cx(view, |t, cx| t.reads_wheel(cx))
     }
@@ -1384,7 +1384,7 @@ impl Session {
 
     /// Text typed on the keyboard (a key or an IME commit) for the active tool: as
     /// [`Session::tool_text`], and Typographer's Quotes may also set a lone typed `”` as an opening
-    /// quote ([`vectorcraft_tools::ToolContext::typed_from_keyboard`]). The Glyphs panel and pastes
+    /// quote ([`vectorwaraq_tools::ToolContext::typed_from_keyboard`]). The Glyphs panel and pastes
     /// use [`Session::tool_text`], so their quotes stay as inserted.
     pub fn tool_typed_text(&mut self, text: &str, view: ViewInfo) -> Result<Vec<UiRequest>> {
         self.keyboard_text = true;
@@ -1414,7 +1414,7 @@ impl Session {
         &mut self,
         before: usize,
         after: usize,
-        unit: vectorcraft_tools::SurroundingUnit,
+        unit: vectorwaraq_tools::SurroundingUnit,
         view: ViewInfo,
     ) -> Result<Vec<UiRequest>> {
         let acts = self.with_tool_cx(view, |t, cx| t.ime_delete_surrounding(cx, before, after, unit));
@@ -1439,19 +1439,19 @@ impl Session {
         self.with_tool_cx(view, |t, cx| t.ime_caret(cx))
     }
 
-    /// The pointer stopped hovering for the active tool ([`vectorcraft_tools::Tool::hover_ended`]).
+    /// The pointer stopped hovering for the active tool ([`vectorwaraq_tools::Tool::hover_ended`]).
     pub fn tool_hover_ended(&mut self, view: ViewInfo) {
         self.with_tool_cx(view, |t, cx| t.hover_ended(cx));
     }
 
     /// A press on the canvas went to the view tools and not to the active tool
-    /// ([`vectorcraft_tools::Tool::press_elsewhere`]).
+    /// ([`vectorwaraq_tools::Tool::press_elsewhere`]).
     pub fn tool_press_elsewhere(&mut self) {
         self.tool.press_elsewhere();
     }
 
     /// Whether the active tool's hover depends on what lies under a still pointer
-    /// ([`vectorcraft_tools::Tool::wants_rehover`]).
+    /// ([`vectorwaraq_tools::Tool::wants_rehover`]).
     pub fn tool_wants_rehover(&self) -> bool {
         self.tool.wants_rehover()
     }
@@ -1473,8 +1473,8 @@ impl Session {
     }
 
     /// What the Info panel shows for the active tool as it is now
-    /// ([`vectorcraft_tools::Tool::readout`]), in the view of the last pointer event.
-    pub fn tool_readout(&mut self) -> Option<vectorcraft_tools::Readout> {
+    /// ([`vectorwaraq_tools::Tool::readout`]), in the view of the last pointer event.
+    pub fn tool_readout(&mut self) -> Option<vectorwaraq_tools::Readout> {
         self.with_tool_cx(self.last_view, |t, cx| t.readout(cx))
     }
 
@@ -1507,7 +1507,7 @@ impl Session {
     /// Moving and Drawing on, for every tool that moves the selection; off, only for the Selection
     /// tool with Real-time Drawing off, where the document moves on release. `None` for any other
     /// drag, and before a preview has moved the selection.
-    pub fn move_drag_box(&self) -> Option<vectorcraft_doc::OrientedBox> {
+    pub fn move_drag_box(&self) -> Option<vectorwaraq_doc::OrientedBox> {
         if !self.tool.moving() {
             return None;
         }
@@ -1530,9 +1530,9 @@ impl Session {
         }
         let measure = self.bounds_measure();
         let start =
-            (*it.move_box.get_or_init(|| vectorcraft_render::effects::preview::oriented_bounds_with(&it.doc, &it.selection.objects, measure)))?;
+            (*it.move_box.get_or_init(|| vectorwaraq_render::effects::preview::oriented_bounds_with(&it.doc, &it.selection.objects, measure)))?;
         let moved = start.to_local(Point::new(e, f)).to_vec2();
-        Some(vectorcraft_doc::OrientedBox { rect: start.rect + moved, ..start })
+        Some(vectorwaraq_doc::OrientedBox { rect: start.rect + moved, ..start })
     }
 
     /// Does the active tool take `key` ahead of the shortcuts bound to it (see `Tool::claims_key`)?
@@ -1554,7 +1554,7 @@ impl Session {
 
     /// The point a path the active tool is drawing goes on from, and the direction the path
     /// arrives there in (see `Tool::drawing_end`).
-    pub fn tool_drawing_end(&mut self, view: ViewInfo) -> Option<(Point, Option<vectorcraft_geom::Vec2>)> {
+    pub fn tool_drawing_end(&mut self, view: ViewInfo) -> Option<(Point, Option<vectorwaraq_geom::Vec2>)> {
         self.with_tool_cx(view, |t, cx| t.drawing_end(cx))
     }
 
@@ -1565,7 +1565,7 @@ impl Session {
         // The Type tools draw the ports of selected type themselves.
         if !matches!(self.tool.id(), "type" | "areaType" | "typeOnPath" | "verticalType" | "verticalAreaType" | "verticalTypeOnPath") {
             let mut marks = std::mem::take(&mut self.port_marks);
-            v.extend(self.with_tool_cx(view, |_, cx| vectorcraft_tools::text::thread_ports(&mut marks, cx)));
+            v.extend(self.with_tool_cx(view, |_, cx| vectorwaraq_tools::text::thread_ports(&mut marks, cx)));
             self.port_marks = marks;
         }
         if let Some(g) = self.ruler_guide.take() {
@@ -1579,7 +1579,7 @@ impl Session {
         if let Some(d) = self.active() {
             let w = self.prefs.perspective_widget;
             let place = w.show.then_some(WidgetPlace { screen: view.screen.as_ref(), corner: w.position });
-            v.splice(0..0, vectorcraft_tools::distort::perspective::grid_overlays_in(&d.doc, 1.0 / view.zoom.max(1e-9), place));
+            v.splice(0..0, vectorwaraq_tools::distort::perspective::grid_overlays_in(&d.doc, 1.0 / view.zoom.max(1e-9), place));
         }
         // Global Edit: the objects edited with the selected one are highlighted; before it starts,
         // with the Selection tool, the objects it would take.
@@ -1620,7 +1620,7 @@ impl Session {
     }
 
     /// The object a click of the active tool at `p` with `mods` would act on
-    /// ([`vectorcraft_tools::Tool::hover_object`]), for Smart Guides › Object Highlighting. None
+    /// ([`vectorwaraq_tools::Tool::hover_object`]), for Smart Guides › Object Highlighting. None
     /// while Cmd lends a selection tool to the press ([`Self::lent_tool_at`]).
     pub fn hover_object(&mut self, p: Point, mods: Mods, view: ViewInfo) -> Option<NodeId> {
         if mods.cmd && self.lender.is_none() && !self.tool_editing() && self.lent_tool_at(p, &mods, view).is_some() {
@@ -1837,12 +1837,12 @@ impl Session {
     /// the tool active when the call arrives, named before the edit in progress is finished) → its
     /// options. With no option given, the options are read and nothing is set. Parameters that are
     /// not an object are an error; none (null) read the options. Every option given is checked
-    /// first ([`vectorcraft_tools::Tool::check_option`]): an unknown option, a value of the wrong
+    /// first ([`vectorwaraq_tools::Tool::check_option`]): an unknown option, a value of the wrong
     /// type or a number out of range is an error that sets none of them.
     pub fn set_tool_option_cmd(&mut self, p: &Value) -> std::result::Result<Value, String> {
-        let (tool, values) = vectorcraft_tools::option_check::set_option_params(p)?;
+        let (tool, values) = vectorwaraq_tools::option_check::set_option_params(p)?;
         if let Some(t) = tool
-            && vectorcraft_tools::tool_info(t).is_none()
+            && vectorwaraq_tools::tool_info(t).is_none()
         {
             return Err(format!("unknown tool `{t}`"));
         }
@@ -1854,18 +1854,18 @@ impl Session {
             return Ok(self.tool_options_of(id));
         }
         // Every value is checked before any is set, so an invalid one changes nothing.
-        vectorcraft_tools::builder::check_builder_options(id, &values)?;
-        if id == vectorcraft_tools::circle::ID {
-            vectorcraft_tools::circle::check_options(&values)?;
+        vectorwaraq_tools::builder::check_builder_options(id, &values)?;
+        if id == vectorwaraq_tools::circle::ID {
+            vectorwaraq_tools::circle::check_options(&values)?;
         }
-        vectorcraft_tools::symbolism::check_options(id, &values)?;
-        if id == vectorcraft_tools::cropimage::ID {
-            use vectorcraft_tools::cropimage as crop;
+        vectorwaraq_tools::symbolism::check_options(id, &values)?;
+        if id == vectorwaraq_tools::cropimage::ID {
+            use vectorwaraq_tools::cropimage as crop;
             // The most the selected image can be cropped to, when one is selected.
             let max = self.doc().ok().and_then(|st| {
                 let (id, _) = crop::selected_image(&st.doc, &st.selection)?;
                 match &st.doc.node(id)?.kind {
-                    vectorcraft_doc::NodeKind::Image(im) => Some(crop::image_ppi(im).1),
+                    vectorwaraq_doc::NodeKind::Image(im) => Some(crop::image_ppi(im).1),
                     _ => None,
                 }
             });
@@ -1880,7 +1880,7 @@ impl Session {
         }
         if id == "dimension" {
             if let Some(style) = values.get("style") {
-                vectorcraft_doc::dimension::DimensionOptions::from_params(style.clone())?;
+                vectorwaraq_doc::dimension::DimensionOptions::from_params(style.clone())?;
             }
             if let Some(mode) = values.get("mode")
                 && !mode.as_str().is_some_and(|m| ["linear", "angular", "radial", "radius", "diameter"].contains(&m))
@@ -1889,9 +1889,9 @@ impl Session {
             }
         }
         if active {
-            vectorcraft_tools::option_check::check_values(self.tool.as_ref(), &values)?;
+            vectorwaraq_tools::option_check::check_values(self.tool.as_ref(), &values)?;
         } else {
-            vectorcraft_tools::option_check::check_values(self.make_tool(id).as_ref(), &values)?;
+            vectorwaraq_tools::option_check::check_values(self.make_tool(id).as_ref(), &values)?;
         }
         // The active tool's merge being computed is applied with the options it was started with.
         if active {
@@ -1900,13 +1900,13 @@ impl Session {
         Ok(self.set_tool_options(Some(id), &values))
     }
 
-    /// Let the active tool finish work a command from outside it ended ([`vectorcraft_tools::Tool::after_command`]):
+    /// Let the active tool finish work a command from outside it ended ([`vectorwaraq_tools::Tool::after_command`]):
     /// the Type tool and the Eyedropper clear a character range whose text is no longer selected,
     /// and the Curvature Circle tool lets the pointer reach its circles once none is selected.
     /// After `edit.undo` or `edit.redo` (`cmd`), the tool is told first, so the Type tool puts the
     /// caret where the step changed the text.
     pub(crate) fn after_command(&mut self, cmd: Option<&str>) {
-        if self.in_tool_actions || (!self.tool.wants_text() && !matches!(self.tool.id(), "eyedropper" | vectorcraft_tools::curvature_circle::ID)) {
+        if self.in_tool_actions || (!self.tool.wants_text() && !matches!(self.tool.id(), "eyedropper" | vectorwaraq_tools::curvature_circle::ID)) {
             return;
         }
         if let Some(cmd @ ("edit.undo" | "edit.redo")) = cmd {
@@ -2072,7 +2072,7 @@ impl Session {
                 // The place cursor's file, read within the roots of whoever loaded the cursor.
                 Action::Exec(cmd, mut p) if cmd == "file.place" => {
                     if let Some(params) = p.as_object_mut() {
-                        for key in [vectorcraft_tools::place::SOURCE_INDEX, vectorcraft_tools::place::CLICK] {
+                        for key in [vectorwaraq_tools::place::SOURCE_INDEX, vectorwaraq_tools::place::CLICK] {
                             params.remove(key);
                         }
                     }
@@ -2121,7 +2121,7 @@ impl Session {
     /// pending preview of a handle resize or of a shape being drawn leaves it, measured once per
     /// preview step, with the layer color of the first object it measures; `None` when no such
     /// preview is pending, or when the preview fails.
-    pub fn deferred_transform_box(&mut self) -> Option<(vectorcraft_doc::OrientedBox, [u8; 3])> {
+    pub fn deferred_transform_box(&mut self) -> Option<(vectorwaraq_doc::OrientedBox, [u8; 3])> {
         if !self.measures_deferred_box() {
             return None;
         }
@@ -2194,7 +2194,7 @@ pub(crate) struct DeferredFeedback {
     cmd: String,
     params: Value,
     overlays: Vec<Overlay>,
-    transform_box: Option<(vectorcraft_doc::OrientedBox, [u8; 3])>,
+    transform_box: Option<(vectorwaraq_doc::OrientedBox, [u8; 3])>,
 }
 
 /// The most points the outlines of [`outlines_for_selection`] are drawn for, the same number as the
@@ -2206,7 +2206,7 @@ const FEEDBACK_MAX_POINTS: usize = 100_000;
 /// bounds when the outlines' points and the objects evaluated to make them come to more than
 /// [`FEEDBACK_MAX_POINTS`]. A `dimension.update` preview (`cmd`, `p`) that names its dimensions,
 /// as the Dimension tool sends for a dimension it drags, outlines those dimensions instead.
-fn outlines_for_selection(doc: &vectorcraft_doc::Document, selection: &Selection, cmd: &str, p: &Value) -> Vec<Overlay> {
+fn outlines_for_selection(doc: &vectorwaraq_doc::Document, selection: &Selection, cmd: &str, p: &Value) -> Vec<Overlay> {
     let named: Vec<NodeId> = if cmd == "dimension.update" {
         p.get("ids").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_u64).map(NodeId).collect()
     } else {
@@ -2214,7 +2214,7 @@ fn outlines_for_selection(doc: &vectorcraft_doc::Document, selection: &Selection
     };
     let objects = if named.is_empty() { &selection.objects } else { &named };
     let nodes = objects.iter().filter_map(|&id| doc.node(id));
-    let outlines = vectorcraft_render::drawn_outlines(doc, nodes, FEEDBACK_MAX_POINTS)
-        .unwrap_or_else(|| doc.bounds_of(objects, true).map(|b| vectorcraft_geom::shapes::rectangle(b).to_bezpath()).into_iter().collect());
+    let outlines = vectorwaraq_render::drawn_outlines(doc, nodes, FEEDBACK_MAX_POINTS)
+        .unwrap_or_else(|| doc.bounds_of(objects, true).map(|b| vectorwaraq_geom::shapes::rectangle(b).to_bezpath()).into_iter().collect());
     outlines.into_iter().map(|path| Overlay::Path { path, color: FEEDBACK, width: 1.0, dashed: false }).collect()
 }

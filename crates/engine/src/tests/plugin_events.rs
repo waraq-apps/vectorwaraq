@@ -3,8 +3,8 @@
 //! reads; and a handler that keeps failing stops being called.
 
 use serde_json::{Value, json};
-use vectorcraft_plugins::LogLevel;
-use vectorcraft_plugins::wat as tpl;
+use vectorwaraq_plugins::LogLevel;
+use vectorwaraq_plugins::wat as tpl;
 
 use crate::*;
 
@@ -54,7 +54,7 @@ fn install(s: &mut Session, id: &str, events: &str, more: &[&str], imports: &str
     let allow = if allowlist.is_empty() { String::new() } else { format!(r#","commandAllowlist":{}"#, json!(allowlist)) };
     let manifest = format!(r#"{{"id":"{id}","name":"Test {id}","kind":"filter","api":2,"permissions":{},"events":{events}{allow}}}"#, json!(grant));
     let wasm = wat::parse_str(tpl::reacting(&manifest, &format!("{} {imports}", tpl::HOST_IMPORTS), handler)).unwrap();
-    run(s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "grant": grant, "replace": true}));
+    run(s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "grant": grant, "replace": true}));
 }
 
 fn local_session() -> Session {
@@ -67,7 +67,7 @@ fn local_session() -> Session {
 fn subscribe(s: &mut Session, id: &str, events: &str, handler: &str) {
     let manifest = format!(r#"{{"id":"{id}","name":"Test {id}","kind":"filter","api":2,"permissions":["progress","events"],"events":{events}}}"#);
     let wasm = wat::parse_str(tpl::reacting(&manifest, tpl::HOST_IMPORTS, handler)).unwrap();
-    let plugin = vectorcraft_plugins::Plugin::load(&wasm, vectorcraft_plugins::Limits::default()).unwrap();
+    let plugin = vectorwaraq_plugins::Plugin::load(&wasm, vectorwaraq_plugins::Limits::default()).unwrap();
     s.plugin_events.test_subscribers.as_mut().unwrap().push(std::sync::Arc::new(plugin));
     s.plugins_changed_for_events();
 }
@@ -84,7 +84,7 @@ fn types(events: &[Value]) -> Vec<&str> {
 
 #[test]
 fn a_headless_gesture_delivers_events_when_its_actions_finish() {
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use vectorwaraq_tools::{PointerEvent, PointerKind};
     let id = "test.events.headless_gesture";
     for real_time in [true, false] {
         let mut s = session();
@@ -108,7 +108,7 @@ fn a_headless_gesture_delivers_events_when_its_actions_finish() {
 
 #[test]
 fn a_set_aside_drag_holds_events_and_their_baseline() {
-    use vectorcraft_plugins::events::Event;
+    use vectorwaraq_plugins::events::Event;
     let id = "test.events.held_drag";
     let mut s = session();
     let r = rect(&mut s, 10.0);
@@ -141,7 +141,7 @@ fn batch_steps_compare_new_documents_with_their_initial_state() {
     let data = run(&mut s, "document.serialize", json!({}))["dataBase64"].clone();
     for first in [
         json!({"command": "file.new", "params": {}}),
-        json!({"command": "document.open", "params": {"name": "batch.vectorcraft", "dataBase64": data}}),
+        json!({"command": "document.open", "params": {"name": "batch.vectorwaraq", "dataBase64": data}}),
     ] {
         let opened = first["command"] == "document.open";
         run(
@@ -167,7 +167,7 @@ fn background_installs_record_the_baseline_before_the_next_edit() {
     let mut writer = session();
     writer.attach_plugin_store(folder.0.clone());
     install(&mut writer, id, r#"["selection.changed"]"#, &[], "", tpl::LOG_EVENT, &[]);
-    assert!(vectorcraft_plugins::registry::remove(id));
+    assert!(vectorwaraq_plugins::registry::remove(id));
     let mut s = session();
     let r = rect(&mut s, 10.0);
     run(&mut s, "select.none", json!({}));
@@ -175,7 +175,7 @@ fn background_installs_record_the_baseline_before_the_next_edit() {
     s.load_plugins_in_background(true);
     s.attach_plugin_store(folder.0.clone());
     s.finish_plugin_loads();
-    assert!(vectorcraft_plugins::registry::get(id).is_some());
+    assert!(vectorwaraq_plugins::registry::get(id).is_some());
     assert!(given(&mut s, id).is_empty(), "changes before loading are not replayed");
     run(&mut s, "select.set", json!({"ids": [r.0]}));
     s.deliver_plugin_events();
@@ -190,7 +190,7 @@ fn background_installs_during_a_drag_record_the_settled_baseline() {
     let mut writer = session();
     writer.attach_plugin_store(folder.0.clone());
     install(&mut writer, id, r#"["selection.changed"]"#, &["doc.read"], "", tpl::LOG_EVENT, &[]);
-    assert!(vectorcraft_plugins::registry::remove(id));
+    assert!(vectorwaraq_plugins::registry::remove(id));
     for commit in [false, true] {
         for tool_actions in [false, true] {
             for edit_before_delivery in [true, false] {
@@ -203,7 +203,7 @@ fn background_installs_during_a_drag_record_the_settled_baseline() {
                 s.load_plugins_in_background(true);
                 s.attach_plugin_store(folder.0.clone());
                 s.finish_plugin_loads();
-                assert!(vectorcraft_plugins::registry::get(id).is_some());
+                assert!(vectorwaraq_plugins::registry::get(id).is_some());
                 assert!(!s.deliver_plugin_events(), "the preview holds delivery");
                 assert!(given(&mut s, id).is_empty());
                 s.in_tool_actions = tool_actions;
@@ -223,7 +223,7 @@ fn background_installs_during_a_drag_record_the_settled_baseline() {
                 let got = given(&mut s, id);
                 assert_eq!(types(&got), ["selection.changed"], "commit={commit}, tool_actions={tool_actions}");
                 assert_eq!(got[0]["ids"], json!(ids));
-                assert!(vectorcraft_plugins::registry::remove(id));
+                assert!(vectorwaraq_plugins::registry::remove(id));
             }
         }
     }
@@ -231,7 +231,7 @@ fn background_installs_during_a_drag_record_the_settled_baseline() {
 
 #[test]
 fn silent_handlers_report_when_another_frame_is_needed() {
-    use vectorcraft_plugins::events::Event;
+    use vectorwaraq_plugins::events::Event;
     let id = "test.events.silent_pending";
     let mut s = local_session();
     subscribe(&mut s, id, r#"["document.saved"]"#, "(i32.const 0)");
@@ -250,7 +250,7 @@ fn silent_handlers_report_when_another_frame_is_needed() {
 
 #[test]
 fn deliveries_in_one_frame_share_the_handler_budget() {
-    use vectorcraft_plugins::events::Event;
+    use vectorwaraq_plugins::events::Event;
     let id = "test.events.shared_frame_budget";
     let mut s = local_session();
     subscribe(&mut s, id, r#"["document.saved"]"#, tpl::LOG_EVENT);
@@ -271,7 +271,7 @@ fn deliveries_in_one_frame_share_the_handler_budget() {
 
 #[test]
 fn frame_delivery_bounds_handlers_and_resumes_remaining_recipients() {
-    use vectorcraft_plugins::events::Event;
+    use vectorwaraq_plugins::events::Event;
     let mut s = local_session();
     s.plugin_event_frames = true;
     let ids: Vec<String> = (0..=crate::plugin_events::MAX_FRAME_HANDLERS).map(|i| format!("test.events.frame_budget_{i}")).collect();
@@ -322,7 +322,7 @@ fn coalesced_changes_serve_waiting_recipients_before_readded_recipients() {
 
 #[test]
 fn delivery_indexes_subscribers_and_preserves_pending_recipient_order() {
-    use vectorcraft_plugins::events::Event;
+    use vectorwaraq_plugins::events::Event;
     let mut s = local_session();
     let ids: Vec<String> = (0..32).map(|i| format!("test.events.indexed_{i}")).collect();
     for id in &ids {
@@ -391,7 +391,7 @@ fn a_batch_gives_its_changes_to_a_plugin_installed_since_the_last_check() {
     let manifest =
         format!(r#"{{"id":"{id}","name":"Test {id}","kind":"filter","api":2,"permissions":["progress","events"],"events":["layer.changed"]}}"#);
     let wasm = wat::parse_str(tpl::reacting(&manifest, tpl::HOST_IMPORTS, tpl::LOG_EVENT)).unwrap();
-    let plugin = vectorcraft_plugins::Plugin::load(&wasm, vectorcraft_plugins::Limits::default()).unwrap();
+    let plugin = vectorwaraq_plugins::Plugin::load(&wasm, vectorwaraq_plugins::Limits::default()).unwrap();
     s.plugin_events.test_subscribers.as_mut().unwrap().push(std::sync::Arc::new(plugin));
     run(&mut s, "command.batch", json!({"commands": [{"command": "layer.new", "params": {"name": "Batch layer"}}]}));
     s.deliver_plugin_events();
@@ -493,9 +493,9 @@ fn each_event_reaches_the_plugins_that_name_it_once() {
     assert_eq!(got[0]["layer"], json!(layer));
     assert!(got[0]["reasons"].as_array().unwrap().contains(&json!("added")), "{}", got[0]);
 
-    let dir = std::env::temp_dir().join(format!("vectorcraft-engine-plugin-events-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-engine-plugin-events-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("events.vectorcraft").to_string_lossy().into_owned();
+    let path = dir.join("events.vectorwaraq").to_string_lossy().into_owned();
     run(&mut s, "document.save", json!({"path": path}));
     let notices = s.take_plugin_event_notices();
     for id in [all, saves] {
@@ -526,9 +526,9 @@ fn a_save_reaches_the_plugin_when_its_document_closes_first() {
     install(&mut s, id, r#"["selection.changed","document.saved"]"#, &[], "", tpl::LOG_EVENT, &[]);
     s.plugin_event_frames = true;
     run(&mut s, "select.set", json!({"ids": [r.0]}));
-    let dir = std::env::temp_dir().join(format!("vectorcraft-engine-plugin-events-closed-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-engine-plugin-events-closed-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    run(&mut s, "document.save", json!({"path": dir.join("closed.vectorcraft").to_string_lossy()}));
+    run(&mut s, "document.save", json!({"path": dir.join("closed.vectorwaraq").to_string_lossy()}));
     run(&mut s, "file.close", json!({}));
     assert!(s.docs.iter().all(|d| d.uid != doc), "the document closed");
     s.deliver_plugin_events();
@@ -536,7 +536,7 @@ fn a_save_reaches_the_plugin_when_its_document_closes_first() {
 
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     let later = s.doc().unwrap().uid;
-    let p = json!({"path": dir.join("later.vectorcraft").to_string_lossy()});
+    let p = json!({"path": dir.join("later.vectorwaraq").to_string_lossy()});
     let plan = crate::cmd::fileio::save_plan(&s, crate::cmd::fileio::SaveMode::SaveAs, &p).unwrap();
     let job = crate::cmd::fileio::save_job(&mut s, plan).unwrap();
     job.write(|path, bytes| std::fs::write(path, bytes).map_err(|e| EngineError::Other(e.to_string()))).unwrap();
@@ -561,9 +561,9 @@ fn a_plugin_installed_before_the_delivery_gets_no_earlier_events() {
     run(&mut s, "select.none", json!({}));
     install(&mut s, early, events, &[], "", tpl::LOG_EVENT, &[]);
     s.plugin_event_frames = true;
-    let dir = std::env::temp_dir().join(format!("vectorcraft-engine-plugin-events-late-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-engine-plugin-events-late-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    run(&mut s, "document.save", json!({"path": dir.join("late.vectorcraft").to_string_lossy()}));
+    run(&mut s, "document.save", json!({"path": dir.join("late.vectorwaraq").to_string_lossy()}));
     run(&mut s, "select.set", json!({"ids": [a.0]}));
     install(&mut s, late, events, &[], "", tpl::LOG_EVENT, &[]);
     s.deliver_plugin_events();
@@ -607,9 +607,9 @@ fn a_change_after_the_install_in_the_same_frame_reaches_the_plugin() {
 fn a_change_to_a_document_opened_since_the_last_delivery_gives_its_event() {
     let id = "test.events.new_doc";
     let mut s = session();
-    let dir = std::env::temp_dir().join(format!("vectorcraft-engine-plugin-events-new-doc-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-engine-plugin-events-new-doc-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("new-doc.vectorcraft").to_string_lossy().into_owned();
+    let path = dir.join("new-doc.vectorwaraq").to_string_lossy().into_owned();
     run(&mut s, "document.save", json!({"path": path}));
     install(&mut s, id, r#"["selection.changed","document.opened","layer.changed"]"#, &["doc.read"], "", tpl::LOG_EVENT, &[]);
     s.plugin_event_frames = true;
@@ -645,9 +645,9 @@ fn a_module_installed_again_gets_no_event_from_before_its_removal() {
     let mut s = session();
     s.plugin_event_frames = true;
     install(&mut s, id, r#"["document.saved"]"#, &[], "", tpl::LOG_EVENT, &[]);
-    let dir = std::env::temp_dir().join(format!("vectorcraft-engine-plugin-events-again-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-engine-plugin-events-again-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    run(&mut s, "document.save", json!({"path": dir.join("again.vectorcraft").to_string_lossy()}));
+    run(&mut s, "document.save", json!({"path": dir.join("again.vectorwaraq").to_string_lossy()}));
     run(&mut s, "plugin.remove", json!({"id": id}));
     install(&mut s, id, r#"["document.saved"]"#, &[], "", tpl::LOG_EVENT, &[]);
     s.deliver_plugin_events();
@@ -664,9 +664,9 @@ fn a_module_installed_again_by_another_session_gets_no_earlier_event() {
     let mut s = session();
     s.plugin_event_frames = true;
     install(&mut s, id, r#"["document.saved"]"#, &[], "", tpl::LOG_EVENT, &[]);
-    let dir = std::env::temp_dir().join(format!("vectorcraft-engine-plugin-events-elsewhere-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-engine-plugin-events-elsewhere-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    run(&mut s, "document.save", json!({"path": dir.join("elsewhere.vectorcraft").to_string_lossy()}));
+    run(&mut s, "document.save", json!({"path": dir.join("elsewhere.vectorwaraq").to_string_lossy()}));
     let mut other = session();
     run(&mut other, "plugin.remove", json!({"id": id}));
     install(&mut other, id, r#"["document.saved"]"#, &[], "", tpl::LOG_EVENT, &[]);
@@ -709,9 +709,9 @@ fn waiting_events_are_held_while_an_interaction_is_open() {
     let doc = s.doc().unwrap().uid;
     install(&mut s, id, r#"["document.saved"]"#, &[], "", tpl::LOG_EVENT, &[]);
     s.plugin_event_frames = true;
-    let dir = std::env::temp_dir().join(format!("vectorcraft-engine-plugin-events-interaction-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-engine-plugin-events-interaction-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    run(&mut s, "document.save", json!({"path": dir.join("interaction.vectorcraft").to_string_lossy()}));
+    run(&mut s, "document.save", json!({"path": dir.join("interaction.vectorwaraq").to_string_lossy()}));
     s.begin_interaction("Move").unwrap();
     s.deliver_plugin_events();
     assert!(given(&mut s, id).is_empty(), "not while the interaction is open");
@@ -730,9 +730,9 @@ fn a_save_before_a_failed_batch_step_is_delivered() {
     let mut s = session();
     let doc = s.doc().unwrap().uid;
     install(&mut s, id, r#"["document.saved","document.opened"]"#, &[], "", tpl::LOG_EVENT, &[]);
-    let dir = std::env::temp_dir().join(format!("vectorcraft-engine-plugin-events-failed-batch-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-engine-plugin-events-failed-batch-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("failed-batch.vectorcraft").to_string_lossy().into_owned();
+    let path = dir.join("failed-batch.vectorwaraq").to_string_lossy().into_owned();
     let steps = json!([
         {"command": "document.save", "params": {"path": path}},
         {"command": "document.open", "params": {"path": path}},
@@ -756,22 +756,22 @@ fn a_failed_script_gives_its_save_but_not_its_open() {
     let doc = s.doc().unwrap().uid;
     install(&mut s, id, r#"["document.saved","document.opened"]"#, &[], "", tpl::LOG_EVENT, &[]);
     s.plugin_event_frames = true;
-    let dir = std::env::temp_dir().join(format!("vectorcraft-engine-plugin-events-failed-script-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-engine-plugin-events-failed-script-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    run(&mut s, "document.save", json!({"path": dir.join("failed-script.vectorcraft").to_string_lossy()}));
+    run(&mut s, "document.save", json!({"path": dir.join("failed-script.vectorwaraq").to_string_lossy()}));
     s.deliver_plugin_events();
     assert_eq!(given(&mut s, id), [json!({"type": "document.saved", "document": doc})]);
     let data = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
 
     s.script_frames = true;
     let source = format!(
-        "vc.run('document.save', {{}}); vc.run('document.open', {{name: 'b.vectorcraft', dataBase64: '{data}'}}); \
+        "vc.run('document.save', {{}}); vc.run('document.open', {{name: 'b.vectorwaraq', dataBase64: '{data}'}}); \
          for (var i = 0; i < 3000000; i++) {{}} throw new Error('stop');"
     );
     assert_eq!(run(&mut s, "script.run", json!({"source": source, "name": "t.js"}))["running"], true);
     assert!(s.script_pump().is_none(), "paused after its first slice");
-    let bytes = vectorcraft_format::base64_decode(&data).unwrap();
-    let index = crate::cmd::fileio::open_bytes(&mut s, "front.vectorcraft", &bytes, None).unwrap()["index"].as_u64().unwrap();
+    let bytes = vectorwaraq_format::base64_decode(&data).unwrap();
+    let index = crate::cmd::fileio::open_bytes(&mut s, "front.vectorwaraq", &bytes, None).unwrap()["index"].as_u64().unwrap();
     let front = s.documents()[index as usize].uid;
     let mut slices = 0;
     let r = loop {
@@ -799,22 +799,22 @@ fn a_delivery_between_script_slices_holds_the_script_events() {
     let doc = s.doc().unwrap().uid;
     install(&mut s, id, r#"["document.saved","document.opened"]"#, &[], "", tpl::LOG_EVENT, &[]);
     s.plugin_event_frames = true;
-    let dir = std::env::temp_dir().join(format!("vectorcraft-engine-plugin-events-between-slices-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-engine-plugin-events-between-slices-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    run(&mut s, "document.save", json!({"path": dir.join("between-slices.vectorcraft").to_string_lossy()}));
+    run(&mut s, "document.save", json!({"path": dir.join("between-slices.vectorwaraq").to_string_lossy()}));
     s.deliver_plugin_events();
     assert_eq!(given(&mut s, id), [json!({"type": "document.saved", "document": doc})]);
     let data = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
 
     s.script_frames = true;
     let source = format!(
-        "vc.run('document.save', {{}}); vc.run('document.open', {{name: 'b.vectorcraft', dataBase64: '{data}'}}); \
+        "vc.run('document.save', {{}}); vc.run('document.open', {{name: 'b.vectorwaraq', dataBase64: '{data}'}}); \
          for (var i = 0; i < 3000000; i++) {{}} throw new Error('stop');"
     );
     assert_eq!(run(&mut s, "script.run", json!({"source": source, "name": "t.js"}))["running"], true);
     assert!(s.script_pump().is_none(), "paused after its first slice");
-    let bytes = vectorcraft_format::base64_decode(&data).unwrap();
-    let index = crate::cmd::fileio::open_bytes(&mut s, "front.vectorcraft", &bytes, None).unwrap()["index"].as_u64().unwrap();
+    let bytes = vectorwaraq_format::base64_decode(&data).unwrap();
+    let index = crate::cmd::fileio::open_bytes(&mut s, "front.vectorwaraq", &bytes, None).unwrap()["index"].as_u64().unwrap();
     let front = s.documents()[index as usize].uid;
     s.deliver_plugin_events();
     assert_eq!(given(&mut s, id), [json!({"type": "document.opened", "document": front})], "only the frontend's open, while the run is paused");
@@ -1092,7 +1092,7 @@ fn a_document_added_before_the_first_check_gives_its_first_change() {
     let manifest =
         format!(r#"{{"id":"{id}","name":"Test {id}","kind":"filter","api":2,"permissions":["progress","events"],"events":["selection.changed"]}}"#);
     let wasm = wat::parse_str(tpl::reacting(&manifest, tpl::HOST_IMPORTS, tpl::LOG_EVENT)).unwrap();
-    let plugin = vectorcraft_plugins::Plugin::load(&wasm, vectorcraft_plugins::Limits::default()).unwrap();
+    let plugin = vectorwaraq_plugins::Plugin::load(&wasm, vectorwaraq_plugins::Limits::default()).unwrap();
     s.plugin_events.test_subscribers = Some(vec![std::sync::Arc::new(plugin)]);
     run(&mut s, "file.new", json!({"width": 400, "height": 200}));
     rect(&mut s, 10.0);

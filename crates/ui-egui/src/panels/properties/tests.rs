@@ -2,7 +2,7 @@
 // differs from the one assumed here fails with the visible names listed.
 use egui::{Event, Key, Modifiers};
 use serde_json::Value;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::appearance_section::global_edit_results;
 use super::*;
@@ -165,7 +165,7 @@ fn a_selection_change_draws_the_window_in_one_pass() {
     app.run("window.panel", json!({"panel": "properties"})).unwrap();
     let ctx = crate::testing::ui_context();
     let mut time = 0.0;
-    let mut passes = |app: &mut VectorcraftApp| {
+    let mut passes = |app: &mut VectorwaraqApp| {
         time += 1.0 / 60.0;
         let raw = egui::RawInput {
             time: Some(time),
@@ -204,7 +204,7 @@ fn a_drag_does_not_measure_the_sections_on_each_move() {
     let ctx = crate::testing::ui_context();
     let mut time = 0.0;
     // One frame with `events` → (the passes it took, the section measures it made).
-    let mut frame = |app: &mut VectorcraftApp, events: Vec<Event>| {
+    let mut frame = |app: &mut VectorwaraqApp, events: Vec<Event>| {
         time += 1.0 / 60.0;
         let raw = egui::RawInput {
             time: Some(time),
@@ -220,12 +220,12 @@ fn a_drag_does_not_measure_the_sections_on_each_move() {
     for _ in 0..4 {
         frame(&mut app, vec![]);
     }
-    let x = |app: &VectorcraftApp| {
+    let x = |app: &VectorwaraqApp| {
         let st = app.session.active().unwrap();
         st.selection.objects.first().and_then(|id| st.doc.node(*id)).and_then(|n| n.geometric_bounds()).unwrap().x0
     };
     let start_x = x(&app);
-    let start = app.canvas_view().unwrap().to_screen(craft::behavior::kurbo::Point::new(140.0, 140.0));
+    let start = app.canvas_view().unwrap().to_screen(waraq::behavior::kurbo::Point::new(140.0, 140.0));
     let button = |pos, pressed| Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
     frame(&mut app, vec![Event::PointerMoved(start)]);
     assert_eq!(frame(&mut app, vec![button(start, true)]), (1, 0), "the press");
@@ -252,7 +252,7 @@ fn an_edit_during_a_drag_is_measured_when_the_drag_ends_without_a_new_revision()
     app.run("window.panel", json!({"panel": "properties"})).unwrap();
     let ctx = crate::testing::ui_context();
     let mut time = 0.0;
-    let mut frame = |app: &mut VectorcraftApp| {
+    let mut frame = |app: &mut VectorwaraqApp| {
         time += 1.0 / 60.0;
         let raw = egui::RawInput {
             time: Some(time),
@@ -333,11 +333,11 @@ fn global_edit_starting_closes_the_quick_action_options() {
 /// stack gap below the Size option, and the Results line a stack gap below Include Objects On Canvas.
 #[test]
 fn global_edit_options_groups_are_a_stack_gap_apart() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     crate::i18n::set_current(crate::i18n::Lang::EN);
     let stack = std::rc::Rc::new(std::cell::Cell::new(0.0));
     let seen = std::rc::Rc::clone(&stack);
-    craft::ui::testing::Fixture::new(move |ui| seen.set(craft::ui::runtime::env::Env::of(ui).tokens.space.gap.stack)).frame(vec![]);
+    waraq::ui::testing::Fixture::new(move |ui| seen.set(waraq::ui::runtime::env::Env::of(ui).tokens.space.gap.stack)).frame(vec![]);
     let stack = stack.get();
     assert!(stack > 0.0, "the interface resolved its stack gap");
     let mut app = new_app();
@@ -361,7 +361,7 @@ fn global_edit_options_groups_are_a_stack_gap_apart() {
 /// object, not every frame; another selected object or other options find it again.
 #[test]
 fn the_global_edit_result_count_is_cached() {
-    // PLAN: assumed `appearance_section::global_edit_count(&mut VectorcraftApp) -> usize` over `app.canvas.global_edit_count`.
+    // PLAN: assumed `appearance_section::global_edit_count(&mut VectorwaraqApp) -> usize` over `app.canvas.global_edit_count`.
     use super::appearance_section::global_edit_count;
     let mut app = new_app();
     let a = rect(&mut app, 20.0, 20.0, 40.0, 40.0);
@@ -384,9 +384,9 @@ fn the_global_edit_result_count_is_cached() {
 /// Both panels forward the Move Artwork toggle when their actual X field is edited.
 #[test]
 fn artboard_coordinate_fields_move_art_in_properties_and_transform() {
-    for draw in [show as fn(&mut VectorcraftApp, &mut Ui), super::super::transform::show] {
+    for draw in [show as fn(&mut VectorwaraqApp, &mut Ui), super::super::transform::show] {
         for move_art in [false, true] {
-            let mut app = VectorcraftApp::new(Session::new(), Default::default());
+            let mut app = VectorwaraqApp::new(Session::new(), Default::default());
             app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
             let id = app.run("shape.rectangle", json!({"x": 10, "y": 20, "width": 30, "height": 40})).unwrap()["id"].as_u64().unwrap();
             app.select_tool("artboard");
@@ -397,13 +397,13 @@ fn artboard_coordinate_fields_move_art_in_properties_and_transform() {
             let app = panel.app();
             let d = &app.session.doc().unwrap().doc;
             assert_eq!(d.artboards[0].rect.x0, 1.0, "the focused X field steps its position");
-            assert_eq!(d.node(vectorcraft_doc::NodeId(id)).unwrap().geometric_bounds().unwrap().x0, if move_art { 11.0 } else { 10.0 });
+            assert_eq!(d.node(vectorwaraq_doc::NodeId(id)).unwrap().geometric_bounds().unwrap().x0, if move_art { 11.0 } else { 10.0 });
             drop(app);
             panel.app().run("edit.undo", json!({})).unwrap();
             let app = panel.app();
             let d = &app.session.doc().unwrap().doc;
             assert_eq!(d.artboards[0].rect.x0, 0.0);
-            assert_eq!(d.node(vectorcraft_doc::NodeId(id)).unwrap().geometric_bounds().unwrap().x0, 10.0);
+            assert_eq!(d.node(vectorwaraq_doc::NodeId(id)).unwrap().geometric_bounds().unwrap().x0, 10.0);
         }
     }
 }
@@ -412,14 +412,14 @@ fn artboard_coordinate_fields_move_art_in_properties_and_transform() {
 /// unit other than the stored points too.
 #[test]
 fn a_lone_percentage_in_w_is_that_share_of_the_width() {
-    for draw in [show as fn(&mut VectorcraftApp, &mut Ui), super::super::transform::show] {
+    for draw in [show as fn(&mut VectorwaraqApp, &mut Ui), super::super::transform::show] {
         let mut app = new_app();
         app.run("document.setUnits", json!({"units": "Millimeters"})).unwrap();
         let id = rect(&mut app, 10.0, 20.0, 30.0, 40.0);
         app.run("select.set", json!({"ids": [id]})).unwrap();
         let mut panel = Panel::new(app, draw);
         panel.type_into("Width", "50%");
-        let id = vectorcraft_doc::NodeId(id.as_u64().unwrap());
+        let id = vectorwaraq_doc::NodeId(id.as_u64().unwrap());
         let width = panel.app().session.doc().unwrap().doc.node(id).unwrap().geometric_bounds().unwrap().width();
         assert!((width - 15.0).abs() < 1e-6, "the width is {width}");
     }
@@ -427,8 +427,8 @@ fn a_lone_percentage_in_w_is_that_share_of_the_width() {
 
 /// Three landscape artboards, with Artboards 1 and 3 selected with the Artboard tool (Artboard
 /// 1 active): 200 × 100, 200 × 100 and 300 × 150.
-fn two_selected_artboards() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn two_selected_artboards() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "artboards": 3})).unwrap();
     app.run("artboard.setProps", json!({"index": 2, "width": 300, "height": 150})).unwrap();
     app.select_tool("artboard");
@@ -438,7 +438,7 @@ fn two_selected_artboards() -> VectorcraftApp {
 }
 
 /// Each artboard's (x0, y0, width, height).
-fn boards(app: &VectorcraftApp) -> Vec<(f64, f64, f64, f64)> {
+fn boards(app: &VectorwaraqApp) -> Vec<(f64, f64, f64, f64)> {
     app.session.doc().unwrap().doc.artboards.iter().map(|a| (a.rect.x0, a.rect.y0, a.rect.width(), a.rect.height())).collect()
 }
 
@@ -447,7 +447,7 @@ fn boards(app: &VectorcraftApp) -> Vec<(f64, f64, f64, f64)> {
 /// center, their shared default reference point (#5219).
 #[test]
 fn artboard_width_resizes_every_selected_artboard_in_properties_and_transform() {
-    for draw in [show as fn(&mut VectorcraftApp, &mut Ui), super::super::transform::show] {
+    for draw in [show as fn(&mut VectorwaraqApp, &mut Ui), super::super::transform::show] {
         let mut panel = Panel::new(two_selected_artboards(), draw);
         let before = boards(&panel.app());
         let undo = undo_depth(&panel.app());
@@ -467,9 +467,9 @@ fn artboard_width_resizes_every_selected_artboard_in_properties_and_transform() 
 /// Variable fonts get the same Variable Font button in Properties as in the Character panel.
 #[test]
 fn properties_variable_font_button_for_variable_type() {
-    use vectorcraft_text::test_fonts::{TWO_AXIS_FAMILY, two_axis_font};
-    vectorcraft_text::FontDb::global().add_font(two_axis_font().unwrap());
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    use vectorwaraq_text::test_fonts::{TWO_AXIS_FAMILY, two_axis_font};
+    vectorwaraq_text::FontDb::global().add_font(two_axis_font().unwrap());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     let plain = app.run("text.create", json!({"x": 20, "y": 50, "text": "Static"})).unwrap()["id"].clone();
     let id = app.run("text.create", json!({"x": 20, "y": 120, "text": "lIn", "font": TWO_AXIS_FAMILY})).unwrap()["id"].clone();
@@ -485,7 +485,7 @@ fn properties_variable_font_button_for_variable_type() {
 /// trimmed; an empty name changes nothing. One rename is one command and one undo step.
 #[test]
 fn edit_artboards_renames_the_active_artboard() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "artboards": 3})).unwrap();
     app.select_tool("artboard");
     super::super::artboards::select(&mut app, 1);
@@ -537,13 +537,13 @@ fn edit_artboards_fill_sets_every_selected_artboard() {
     let commands = panel.app().run_count;
     panel.click("Black");
     assert_eq!(panel.app().run_count.wrapping_sub(commands), 1, "one command");
-    let black = vectorcraft_color::Color::BLACK;
+    let black = vectorwaraq_color::Color::BLACK;
     assert_eq!(colors(&panel), [Some(black), None, Some(black)]);
     assert_eq!(undo_depth(&panel.app()), undo + 1, "one undo step");
 }
 
-fn artboard_deletion_app(count: usize) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn artboard_deletion_app(count: usize) -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "artboards": count})).unwrap();
     for i in 0..count {
         app.run("shape.rectangle", json!({"x": i * 250 + 10, "y": 10, "width": 30, "height": 20})).unwrap();
@@ -554,7 +554,7 @@ fn artboard_deletion_app(count: usize) -> VectorcraftApp {
 }
 
 /// The Artboards panel over `app`.
-fn artboards_panel(app: VectorcraftApp) -> Panel {
+fn artboards_panel(app: VectorwaraqApp) -> Panel {
     Panel::new(app, super::super::artboards::show)
 }
 
@@ -763,8 +763,8 @@ fn delete_again_after_undo(
     panel: &mut Panel,
     ctx: &egui::Context,
     key: Key,
-    before: &std::sync::Arc<vectorcraft_doc::Document>,
-    selection: &vectorcraft_doc::Selection,
+    before: &std::sync::Arc<vectorwaraq_doc::Document>,
+    selection: &vectorwaraq_doc::Selection,
     undo: usize,
 ) {
     // Capture the state before another panel or pointer can repair it: keyboard deletion used to do nothing.
@@ -915,7 +915,7 @@ fn artboard_history_valid_multiselection_survives_undo_redo() {
 /// orientation; the other orientation swaps its width and height, its corner staying put.
 #[test]
 fn edit_artboards_shows_the_preset_and_flips_the_orientation() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"preset": "Letter"})).unwrap();
     app.run("artboard.setProps", json!({"index": 0, "x": 10, "y": 20})).unwrap();
     app.select_tool("artboard");
@@ -983,7 +983,7 @@ fn edit_artboards_preset_sizes_every_selected_artboard() {
 /// (here the other orientation) takes the art on the artboard along.
 #[test]
 fn edit_artboards_scales_the_art_with_scale_artwork_with_artboard() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     let r = app.run("shape.rectangle", json!({"x": 20, "y": 20, "width": 40, "height": 40})).unwrap()["id"].as_u64().unwrap();
     app.select_tool("artboard");
@@ -998,7 +998,7 @@ fn edit_artboards_scales_the_art_with_scale_artwork_with_artboard() {
     let d = &app.session.active().unwrap().doc;
     let ab = d.artboards[0].rect;
     assert_eq!((ab.width(), ab.height()), (100.0, 200.0));
-    let b = d.node(vectorcraft_doc::NodeId(r)).unwrap().geometric_bounds().unwrap();
+    let b = d.node(vectorwaraq_doc::NodeId(r)).unwrap().geometric_bounds().unwrap();
     assert_eq!((b.x0, b.y0, b.width(), b.height()), (10.0, 40.0, 20.0, 80.0));
 }
 
@@ -1007,13 +1007,13 @@ fn edit_artboards_scales_the_art_with_scale_artwork_with_artboard() {
 /// finishing the old expression.
 #[test]
 fn unfinished_opacity_does_not_reach_the_next_selected_object() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     let mut app = new_app();
     let (a, b) = (rect(&mut app, 20.0, 20.0, 40.0, 40.0), rect(&mut app, 200.0, 20.0, 40.0, 40.0));
     app.run("transparency.set", json!({"ids": [a, b], "opacity": 50})).unwrap();
     app.run("select.set", json!({"ids": [a]})).unwrap();
     let opacity =
-        |panel: &Panel, id: &Value| panel.app().session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap().opacity;
+        |panel: &Panel, id: &Value| panel.app().session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id.as_u64().unwrap())).unwrap().opacity;
     let mut panel = Panel::new(app, show);
     panel.room(egui::vec2(400.0, 2400.0)).frame();
     panel.click_role("Opacity", Role::SPIN_BUTTON);
@@ -1031,14 +1031,14 @@ fn unfinished_opacity_does_not_reach_the_next_selected_object() {
 /// same opacity, selected again before the next frame.
 #[test]
 fn unfinished_opacity_is_dropped_by_file_revert() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     let mut app = new_app();
     let a = rect(&mut app, 20.0, 20.0, 40.0, 40.0);
     app.run("transparency.set", json!({"ids": [a], "opacity": 50})).unwrap();
-    let dir = vectorcraft_testkit::TempDir::new("properties-opacity-revert");
+    let dir = vectorwaraq_testkit::TempDir::new("properties-opacity-revert");
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-    app.run("file.saveAs", json!({"path": dir.join("Opacity.vectorcraft")})).unwrap();
+    app.run("file.saveAs", json!({"path": dir.join("Opacity.vectorwaraq")})).unwrap();
     // An unsaved change for Revert to undo, leaving the rectangle as saved.
     rect(&mut app, 200.0, 20.0, 40.0, 40.0);
     app.run("select.set", json!({"ids": [a]})).unwrap();
@@ -1051,26 +1051,26 @@ fn unfinished_opacity_is_dropped_by_file_revert() {
     panel.app().run("select.set", json!({"ids": [a]})).unwrap();
     panel.type_text("1");
     panel.key(Key::Enter, Modifiers::NONE);
-    let opacity = panel.app().session.active().unwrap().doc.node(vectorcraft_doc::NodeId(a.as_u64().unwrap())).unwrap().opacity;
+    let opacity = panel.app().session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(a.as_u64().unwrap())).unwrap().opacity;
     assert_eq!(opacity, 0.01, "Revert drops the unfinished value: 1%, not 20+1");
 }
 
-fn undo_depth(app: &VectorcraftApp) -> usize {
+fn undo_depth(app: &VectorwaraqApp) -> usize {
     app.session.doc().unwrap().history.undo.len()
 }
 
-fn new_app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn new_app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app
 }
 
-fn rect(app: &mut VectorcraftApp, x: f64, y: f64, w: f64, h: f64) -> serde_json::Value {
+fn rect(app: &mut VectorwaraqApp, x: f64, y: f64, w: f64, h: f64) -> serde_json::Value {
     app.run("shape.rectangle", json!({"x": x, "y": y, "width": w, "height": h})).unwrap()["id"].clone()
 }
 
 /// One selected blend of two rectangles → the blend.
-fn blend(app: &mut VectorcraftApp) -> Value {
+fn blend(app: &mut VectorwaraqApp) -> Value {
     let (a, b) = (rect(app, 20.0, 20.0, 40.0, 40.0), rect(app, 200.0, 20.0, 40.0, 40.0));
     app.run("select.set", json!({"ids": [a, b]})).unwrap();
     let blend = app.run("object.blend.make", json!({})).unwrap()["id"].clone();
@@ -1079,7 +1079,7 @@ fn blend(app: &mut VectorcraftApp) -> Value {
 }
 
 /// One selected repeat made by `command` from a rectangle → the repeat.
-fn repeat(app: &mut VectorcraftApp, command: &str) -> Value {
+fn repeat(app: &mut VectorwaraqApp, command: &str) -> Value {
     let a = rect(app, 20.0, 20.0, 40.0, 40.0);
     let repeat = app.run(command, json!({"ids": [a]})).unwrap()["id"].clone();
     app.run("select.set", json!({"ids": [repeat]})).unwrap();
@@ -1087,7 +1087,7 @@ fn repeat(app: &mut VectorcraftApp, command: &str) -> Value {
 }
 
 /// A Live Paint group of two overlapping rectangles, a separate path and a text → (group, path, text).
-fn live_paint(app: &mut VectorcraftApp) -> (Value, Value, Value) {
+fn live_paint(app: &mut VectorwaraqApp) -> (Value, Value, Value) {
     let (a, b) = (rect(app, 20.0, 20.0, 100.0, 60.0), rect(app, 60.0, 40.0, 100.0, 60.0));
     app.run("select.set", json!({"ids": [a, b]})).unwrap();
     let group = app.run("livePaint.make", json!({})).unwrap()["id"].clone();
@@ -1097,14 +1097,14 @@ fn live_paint(app: &mut VectorcraftApp) -> (Value, Value, Value) {
 }
 
 /// A group of two rectangles at `x`, selected.
-fn group_at(app: &mut VectorcraftApp, x: f64) -> Value {
+fn group_at(app: &mut VectorwaraqApp, x: f64) -> Value {
     let (a, b) = (rect(app, x, 20.0, 40.0, 40.0), rect(app, x + 50.0, 20.0, 40.0, 40.0));
     app.run("select.set", json!({"ids": [a, b]})).unwrap();
     app.run("object.group", json!({})).unwrap()["id"].clone()
 }
 
 /// A dynamic symbol instance, selected → the instance.
-fn dynamic_instance(app: &mut VectorcraftApp) -> Value {
+fn dynamic_instance(app: &mut VectorwaraqApp) -> Value {
     let (a, b) = (rect(app, 20.0, 20.0, 40.0, 40.0), rect(app, 80.0, 20.0, 40.0, 40.0));
     let inst = app.run("symbol.new", json!({"ids": [a, b], "type": "dynamic"})).unwrap()["id"].clone();
     app.run("select.set", json!({"ids": [inst]})).unwrap();
@@ -1112,7 +1112,7 @@ fn dynamic_instance(app: &mut VectorcraftApp) -> Value {
 }
 
 /// A case of the Quick Actions table: the selection's setup, the commands it offers and the ones it does not.
-type QuickCase = (&'static str, fn(&mut VectorcraftApp), &'static [&'static str], &'static [&'static str]);
+type QuickCase = (&'static str, fn(&mut VectorwaraqApp), &'static [&'static str], &'static [&'static str]);
 
 /// Quick Actions offer each command only where it can run. A condition dropped from the rules
 /// shows a command that fails or does nothing.
@@ -1158,7 +1158,7 @@ fn quick_actions_follow_the_selection() {
                 let g = group_at(app, 20.0);
                 app.run("object.isolate", json!({"id": g})).unwrap();
                 let member =
-                    app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(g.as_u64().unwrap())).unwrap().children().unwrap()[0].id.0;
+                    app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(g.as_u64().unwrap())).unwrap().children().unwrap()[0].id.0;
                 app.run("select.set", json!({"ids": [member]})).unwrap();
             },
             &["object.lock", "object.path.offsetPath"],
@@ -1295,13 +1295,13 @@ fn quick_actions_are_listed_again_only_after_a_change() {
     }
     let mut app = new_app();
     // The scan of the installed fonts, which the app starts, changes the fonts' generation when it ends: wait for it.
-    vectorcraft_text::FontDb::global().family_list();
+    vectorwaraq_text::FontDb::global().family_list();
     rect(&mut app, 10.0, 10.0, 40.0, 40.0);
     rect(&mut app, 80.0, 10.0, 40.0, 40.0);
     let ctx = crate::testing::ui_context();
     let screen_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1400.0, 900.0)));
     let mut time = 0.0;
-    let mut frame = |app: &mut VectorcraftApp| {
+    let mut frame = |app: &mut VectorwaraqApp| {
         time += 0.05;
         crate::testing::app_frame(app, &ctx, egui::RawInput { time: Some(time), screen_rect, ..Default::default() });
     };
@@ -1309,7 +1309,7 @@ fn quick_actions_are_listed_again_only_after_a_change() {
         frame(&mut app);
     }
     let lists = || QUICK_ACTION_LISTS.with(|n| n.get());
-    let shown = |app: &VectorcraftApp| app.ui.properties_panel.quick_actions.as_ref().map(|(_, a)| a.iter().map(|a| a.command).collect::<Vec<_>>());
+    let shown = |app: &VectorwaraqApp| app.ui.properties_panel.quick_actions.as_ref().map(|(_, a)| a.iter().map(|a| a.command).collect::<Vec<_>>());
     assert!(shown(&app).is_some_and(|a| !a.contains(&"object.group")), "one object selected: no Group");
     let before = lists();
     frame(&mut app);
@@ -1338,7 +1338,7 @@ fn the_width_profile_of_a_brushed_stroke_offers_only_uniform() {
     panel.click("Uniform");
     let app = panel.app();
     let profile =
-        app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(line.as_u64().unwrap())).unwrap().appearance.stroke().unwrap().profile.clone();
+        app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(line.as_u64().unwrap())).unwrap().appearance.stroke().unwrap().profile.clone();
     assert_eq!(profile, None);
 }
 
@@ -1369,7 +1369,7 @@ fn the_width_profile_shows_while_another_selected_stroke_has_a_variable_width() 
             .active()
             .unwrap()
             .doc
-            .node(vectorcraft_doc::NodeId(b.as_u64().unwrap()))
+            .node(vectorwaraq_doc::NodeId(b.as_u64().unwrap()))
             .unwrap()
             .appearance
             .stroke()
@@ -1417,20 +1417,20 @@ fn direct_selected_corners_show_their_kind_and_radius() {
     panel.frame();
     assert!(panel.shows("Corner") && panel.shows("Corner Radius") && panel.shows("Corners"));
     let corners = |panel: &Panel| {
-        let n = panel.app().session.active().unwrap().doc.node(vectorcraft_doc::NodeId(star)).unwrap().clone();
-        let lc = vectorcraft_doc::LiveCorners::of(&n).unwrap();
+        let n = panel.app().session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(star)).unwrap().clone();
+        let lc = vectorwaraq_doc::LiveCorners::of(&n).unwrap();
         (lc.radius(0), lc.radius(2), lc.kind(0), lc.kind(2))
     };
     let depth = undo_depth(&panel.app());
     panel.type_into("Corner Radius", "6");
     assert_eq!(undo_depth(&panel.app()), depth + 1, "one undo step");
-    let round = vectorcraft_geom::shapes::CornerKind::Round;
+    let round = vectorwaraq_geom::shapes::CornerKind::Round;
     assert_eq!(corners(&panel), (0.0, 6.0, round, round));
     // The kind, from its list.
     panel.click("Corner");
     panel.click("Chamfer");
     assert_eq!(undo_depth(&panel.app()), depth + 2, "one undo step");
-    assert_eq!(corners(&panel), (0.0, 6.0, round, vectorcraft_geom::shapes::CornerKind::Chamfer));
+    assert_eq!(corners(&panel), (0.0, 6.0, round, vectorwaraq_geom::shapes::CornerKind::Chamfer));
     // The whole path selected.
     panel.app().run("select.set", json!({"ids": [star]})).unwrap();
     panel.frame();
@@ -1443,8 +1443,8 @@ fn direct_selected_corners_show_their_kind_and_radius() {
     // And the Corners link, for the pop-up's rounding: Relative on the picked corner's rectangle.
     panel.click("Corners");
     panel.click("Relative");
-    let n = panel.app().session.active().unwrap().doc.node(vectorcraft_doc::NodeId(r)).unwrap().clone();
-    assert!(vectorcraft_doc::LiveCorners::of(&n).unwrap().radii_relative());
+    let n = panel.app().session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(r)).unwrap().clone();
+    assert!(vectorwaraq_doc::LiveCorners::of(&n).unwrap().radii_relative());
 }
 
 /// With Direct Selection, a live rectangle or live polygon selected whole keeps its own rows and
@@ -1467,8 +1467,8 @@ fn a_whole_live_shape_with_direct_selection_shows_the_corners_link() {
     let depth = undo_depth(&panel.app());
     panel.click("Relative");
     assert_eq!(undo_depth(&panel.app()), depth + 1, "one undo step");
-    let n = panel.app().session.active().unwrap().doc.node(vectorcraft_doc::NodeId(r)).unwrap().clone();
-    assert!(vectorcraft_doc::LiveCorners::of(&n).unwrap().radii_relative());
+    let n = panel.app().session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(r)).unwrap().clone();
+    assert!(vectorwaraq_doc::LiveCorners::of(&n).unwrap().radii_relative());
     // A plain path selected whole: no corner selected.
     let path = square_path(&mut panel.app(), 200.0);
     panel.app().select_tool("directSelection");
@@ -1486,15 +1486,15 @@ fn a_relative_live_rectangle_shows_its_radius_as_a_length() {
     app.run("select.set", json!({"ids": [r]})).unwrap();
     app.run("object.setLiveShape", json!({"ids": [r], "radius": 10})).unwrap();
     app.run("object.setLiveShape", json!({"ids": [r], "relativeRadii": true})).unwrap();
-    let n = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(r)).unwrap().clone();
-    assert!(vectorcraft_doc::LiveCorners::of(&n).unwrap().radii_relative());
+    let n = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(r)).unwrap().clone();
+    assert!(vectorwaraq_doc::LiveCorners::of(&n).unwrap().radii_relative());
     let shown = crate::panels::corner_radius(&app, &n).unwrap();
     assert!((shown - 10.0).abs() < 1e-6, "the field shows {shown}");
     assert_eq!(crate::panels::picked_corners(&app).unwrap().radius.map(|r| (r - 10.0).abs() < 1e-6), Some(true), "as the pop-up does");
 }
 
 /// A square path, not a live shape, its top-left corner at (`x`, 50) → its id.
-fn square_path(app: &mut VectorcraftApp, x: f64) -> u64 {
+fn square_path(app: &mut VectorwaraqApp, x: f64) -> u64 {
     let id = rect(app, x, 50.0, 100.0, 100.0);
     app.run("select.set", json!({"ids": [id]})).unwrap();
     app.run("object.expandShape", json!({})).unwrap();
@@ -1502,9 +1502,9 @@ fn square_path(app: &mut VectorcraftApp, x: f64) -> u64 {
 }
 
 /// The radius and kind of each corner of path `id`, from the top-left clockwise.
-fn path_corners(app: &VectorcraftApp, id: u64) -> Vec<(f64, vectorcraft_geom::shapes::CornerKind)> {
-    let n = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().clone();
-    let lc = vectorcraft_doc::LiveCorners::of(&n).unwrap();
+fn path_corners(app: &VectorwaraqApp, id: u64) -> Vec<(f64, vectorwaraq_geom::shapes::CornerKind)> {
+    let n = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().clone();
+    let lc = vectorwaraq_doc::LiveCorners::of(&n).unwrap();
     (0..4).map(|k| (lc.radius(k), lc.kind(k))).collect()
 }
 
@@ -1526,7 +1526,7 @@ fn the_corners_link_opens_the_settings_of_the_picked_corners() {
     let depth = undo_depth(&panel.app());
     panel.type_into("Radius", "18");
     assert_eq!(undo_depth(&panel.app()), depth + 1, "one undo step");
-    let (round, chamfer) = (vectorcraft_geom::shapes::CornerKind::Round, vectorcraft_geom::shapes::CornerKind::Chamfer);
+    let (round, chamfer) = (vectorwaraq_geom::shapes::CornerKind::Round, vectorwaraq_geom::shapes::CornerKind::Chamfer);
     assert_eq!(path_corners(&panel.app(), id), vec![(18.0, round), (18.0, round), (18.0, round), (0.0, round)]);
     // A kind, picked in the pop-up.
     panel.click("Chamfer");
@@ -1535,8 +1535,8 @@ fn the_corners_link_opens_the_settings_of_the_picked_corners() {
     // Relative rounding, for the path the corners are on.
     panel.click("Relative");
     assert_eq!(undo_depth(&panel.app()), depth + 3, "one undo step");
-    let n = panel.app().session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().clone();
-    assert!(vectorcraft_doc::LiveCorners::of(&n).unwrap().radii_relative());
+    let n = panel.app().session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().clone();
+    assert!(vectorwaraq_doc::LiveCorners::of(&n).unwrap().radii_relative());
 }
 
 /// With a corner of each of two paths Direct-Selected and their radii different, the pop-up's
@@ -1555,7 +1555,7 @@ fn the_corners_pop_up_sets_picked_corners_across_paths() {
     let depth = undo_depth(&panel.app());
     panel.type_into("Radius", "7");
     assert_eq!(undo_depth(&panel.app()), depth + 1, "one undo step");
-    let round = vectorcraft_geom::shapes::CornerKind::Round;
+    let round = vectorwaraq_geom::shapes::CornerKind::Round;
     assert_eq!(path_corners(&panel.app(), a), vec![(7.0, round), (0.0, round), (0.0, round), (0.0, round)]);
     assert_eq!(path_corners(&panel.app(), b), vec![(0.0, round), (7.0, round), (0.0, round), (0.0, round)]);
 }
@@ -1583,15 +1583,15 @@ fn the_corners_pop_up_takes_every_corner_of_a_whole_path_and_mixed_rounding() {
     assert_eq!(crate::panels::picked_corners(&panel.app()).unwrap().relative, Some(false), "both Absolute");
     panel.type_into("Radius", "7");
     assert_eq!(undo_depth(&panel.app()), depth + 2, "one undo step");
-    let round = vectorcraft_geom::shapes::CornerKind::Round;
+    let round = vectorwaraq_geom::shapes::CornerKind::Round;
     assert_eq!(path_corners(&panel.app(), a), vec![(7.0, round), (0.0, round), (0.0, round), (0.0, round)]);
     assert_eq!(path_corners(&panel.app(), b), vec![(7.0, round); 4], "every corner of the path selected whole");
 }
 
 /// Types `3+` into number field `name`, runs `change`, checks that the field then shows `shown`,
 /// and types `1` and presses Enter. `case` names the step in a failure.
-fn finish_after_change(panel: &mut Panel, case: &str, name: &str, shown: &str, change: impl FnOnce(&mut VectorcraftApp)) {
-    use craft::ui::contract::Role;
+fn finish_after_change(panel: &mut Panel, case: &str, name: &str, shown: &str, change: impl FnOnce(&mut VectorwaraqApp)) {
+    use waraq::ui::contract::Role;
     panel.click_role(name, Role::SPIN_BUTTON);
     panel.key(Key::A, Modifiers::COMMAND);
     panel.type_text("3+");
@@ -1603,7 +1603,7 @@ fn finish_after_change(panel: &mut Panel, case: &str, name: &str, shown: &str, c
 }
 
 /// The one corner the Direct-Selected anchor picks ([`crate::panels::picked_corners`]).
-fn picked_corner(app: &VectorcraftApp) -> usize {
+fn picked_corner(app: &VectorwaraqApp) -> usize {
     let picked = crate::panels::picked_corners(app).unwrap();
     let corners = picked.items[0]["corners"].as_array().unwrap();
     assert_eq!((picked.items.len(), corners.len()), (1, 1), "one corner is picked");
@@ -1618,9 +1618,9 @@ fn two_corner_radii(panel: &Panel, a: u64, b: u64) -> (Vec<f64>, Vec<f64>) {
 
 /// The radius at each anchor of live-cornered path `id`, by anchor index counted across subpaths,
 /// in document lengths. An anchor that is not a corner, such as an open subpath's end, reads 0.
-fn corner_radii(app: &VectorcraftApp, id: u64) -> Vec<f64> {
-    let n = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().clone();
-    let lc = vectorcraft_doc::LiveCorners::of(&n).unwrap();
+fn corner_radii(app: &VectorwaraqApp, id: u64) -> Vec<f64> {
+    let n = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().clone();
+    let lc = vectorwaraq_doc::LiveCorners::of(&n).unwrap();
     let anchors = lc.base.subpaths.iter().map(|sp| sp.anchors.len()).sum();
     (0..anchors).map(|k| if lc.corner(k).is_some() { crate::panels::corner_length(&lc, k) } else { 0.0 }).collect()
 }
@@ -1631,7 +1631,7 @@ fn corner_radii(app: &VectorcraftApp, id: u64) -> Vec<f64> {
 /// of a live rectangle, the field of Direct-Selected corners and the Corners pop-up's Radius.
 #[test]
 fn an_unfinished_corner_radius_does_not_reach_other_corners() {
-    let polygon = |app: &mut VectorcraftApp, cx: f64| {
+    let polygon = |app: &mut VectorwaraqApp, cx: f64| {
         app.run("shape.polygon", json!({"cx": cx, "cy": 150, "radius": 40, "sides": 5})).unwrap()["id"].as_u64().unwrap()
     };
     let mut app = new_app();
@@ -1719,7 +1719,7 @@ fn rounding_a_direct_selected_corner_keeps_the_corner_fields_target() {
     app.select_tool("directSelection");
     app.run("select.anchors", json!({"id": star, "anchors": [[0, 2]], "mode": "set"})).unwrap();
     let anchors = app.session.active().unwrap().selection.anchors.clone();
-    let target = |app: &VectorcraftApp| {
+    let target = |app: &VectorwaraqApp| {
         let picked = crate::panels::picked_corners(app).unwrap();
         crate::panels::corner_target(app, &picked.corners)
     };
@@ -1761,14 +1761,14 @@ fn an_unfinished_corner_radius_is_dropped_when_the_path_is_reversed() {
         ("small subpath", small, 1),
     ] {
         // Where corner `k` is and the directions its sides leave it in.
-        let corner = |app: &VectorcraftApp, k: usize| {
-            let node = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap();
-            let c = *vectorcraft_doc::LiveCorners::of(node).unwrap().corner(k).unwrap();
+        let corner = |app: &VectorwaraqApp, k: usize| {
+            let node = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap();
+            let c = *vectorwaraq_doc::LiveCorners::of(node).unwrap().corner(k).unwrap();
             (c.at, c.u, c.v)
         };
         // The anchors of the first subpath, where `index` is.
-        let first_subpath = |app: &VectorcraftApp| {
-            app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().path_data().unwrap().subpaths[0].anchors.len()
+        let first_subpath = |app: &VectorwaraqApp| {
+            app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().path_data().unwrap().subpaths[0].anchors.len()
         };
 
         // The picked anchor follows its point to its new index, and the draft is dropped.
@@ -1874,7 +1874,7 @@ fn an_unfinished_corner_radius_stays_while_the_shape_moves_rotates_or_scales() {
     // Moving a path keeps its Direct-Selected corner target; scaling the path drops it.
     let mut app = panel.app();
     for path in [path, slanted] {
-        let target = |app: &mut VectorcraftApp| {
+        let target = |app: &mut VectorwaraqApp| {
             app.select_tool("directSelection");
             app.run("select.anchors", json!({"id": path, "anchors": [[0, 0]], "mode": "set"})).unwrap();
             let picked = crate::panels::picked_corners(app).unwrap();
@@ -2013,10 +2013,10 @@ fn an_unfinished_rectangle_corner_radius_stays_while_its_anchors_change() {
 fn an_unfinished_corner_radius_is_dropped_by_file_revert() {
     let mut app = new_app();
     let id = rect(&mut app, 20.0, 20.0, 60.0, 40.0).as_u64().unwrap();
-    let dir = vectorcraft_testkit::TempDir::new("corner-radius-revert");
+    let dir = vectorwaraq_testkit::TempDir::new("corner-radius-revert");
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-    app.run("file.saveAs", json!({"path": dir.join("Corners.vectorcraft")})).unwrap();
+    app.run("file.saveAs", json!({"path": dir.join("Corners.vectorwaraq")})).unwrap();
     // An unsaved change for Revert to undo, leaving the rectangle as saved.
     rect(&mut app, 200.0, 200.0, 20.0, 20.0);
     app.run("select.set", json!({"ids": [id]})).unwrap();
@@ -2059,7 +2059,7 @@ fn an_unfinished_corner_radius_is_dropped_by_undo_and_redo() {
 fn one_effect_has_a_delete_icon_in_appearance() {
     let mut app = new_app();
     let id = rect(&mut app, 20.0, 20.0, 80.0, 60.0);
-    let node = vectorcraft_doc::NodeId(id.as_u64().unwrap());
+    let node = vectorwaraq_doc::NodeId(id.as_u64().unwrap());
     app.run("select.set", json!({"ids": [id]})).unwrap();
     let mut panel = Panel::new(app, show);
     let effects = |panel: &Panel| {
@@ -2109,7 +2109,7 @@ fn properties_remove_effect_requires_the_whole_symbol_instance() {
     let left = rect(&mut app, 20.0, 20.0, 20.0, 20.0);
     let right = rect(&mut app, 60.0, 20.0, 20.0, 20.0);
     let instance = app.run("symbol.new", json!({"type": "dynamic", "ids": [left, right]})).unwrap()["id"].clone();
-    let node = vectorcraft_doc::NodeId(instance.as_u64().unwrap());
+    let node = vectorwaraq_doc::NodeId(instance.as_u64().unwrap());
     app.run("effect.apply", json!({"ids": [instance], "effect": "stylize.dropShadow"})).unwrap();
     app.run("symbol.instance.selectPart", json!({"id": instance, "path": [0]})).unwrap();
     let mut panel = Panel::new(app, show);
@@ -2131,8 +2131,8 @@ fn properties_remove_effect_requires_the_whole_symbol_instance() {
 
 /// A rectangle at 100, 100, 100 × 60 pt, selected, with `then` run on it, and the Transform
 /// panel's reference point on the top-left square.
-fn reference_setup(then: &[(&str, Value)]) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn reference_setup(then: &[(&str, Value)]) -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app.run("shape.rectangle", json!({"x": 100, "y": 100, "width": 100, "height": 60})).unwrap();
     for (id, p) in then {
@@ -2143,16 +2143,16 @@ fn reference_setup(then: &[(&str, Value)]) -> VectorcraftApp {
 }
 
 /// The Properties panel with the Transform panel below it, as when both are open.
-fn properties_and_transform(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn properties_and_transform(app: &mut VectorwaraqApp, ui: &mut Ui) {
     show(app, ui);
     ui.separator();
     crate::panels::transform::show(app, ui);
 }
 
 /// A panel (or panels) drawn in a test frame.
-type Draw = fn(&mut VectorcraftApp, &mut Ui);
+type Draw = fn(&mut VectorwaraqApp, &mut Ui);
 
-fn near(a: vectorcraft_geom::Point, b: vectorcraft_geom::Point) -> bool {
+fn near(a: vectorwaraq_geom::Point, b: vectorwaraq_geom::Point) -> bool {
     (a - b).hypot() < 1e-6
 }
 
@@ -2207,14 +2207,14 @@ fn a_symbol_instance_turns_about_its_registration_point() {
     let mut app = panel.app();
     let bx = app.selection_box().unwrap();
     assert!((bx.angle - 45.0).abs() < 1e-6, "turned to {}", bx.angle);
-    assert!(near(bx.reference_point(8), vectorcraft_geom::Point::new(200.0, 160.0)), "the registration point moved to {:?}", bx.reference_point(8));
+    assert!(near(bx.reference_point(8), vectorwaraq_geom::Point::new(200.0, 160.0)), "the registration point moved to {:?}", bx.reference_point(8));
 }
 
 /// With nothing selected the panel's heading is No Selection and "Document" appears once, as the
 /// Document section's title, not also as the heading above it.
 #[test]
 fn nothing_selected_shows_document_once() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     let mut panel = Panel::new(app, show);
     panel.frame();
@@ -2228,7 +2228,7 @@ fn nothing_selected_shows_document_once() {
 /// panel shows the art's sections.
 #[test]
 fn selected_guides_show_their_position_in_a_transform_section() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     let v = app.run("guide.add", json!({"vertical": true, "pos": 30})).unwrap()["index"].as_u64().unwrap();
     let h = app.run("guide.add", json!({"vertical": false, "pos": 20})).unwrap()["index"].as_u64().unwrap();
@@ -2256,7 +2256,7 @@ fn selected_guides_show_their_position_in_a_transform_section() {
 
 /// Two 20 pt squares attached to a horizontal line in an Objects on Path group (`rotate` degrees),
 /// with the group selected → the group.
-fn objects_on_path(app: &mut VectorcraftApp, y: f64, rotate: f64) -> Value {
+fn objects_on_path(app: &mut VectorwaraqApp, y: f64, rotate: f64) -> Value {
     let line = app.run("shape.line", json!({"x1": 20, "y1": y, "x2": 380, "y2": y})).unwrap()["id"].clone();
     let a = rect(app, 40.0, y - 60.0, 20.0, 20.0);
     let b = rect(app, 80.0, y - 60.0, 20.0, 20.0);
@@ -2267,14 +2267,14 @@ fn objects_on_path(app: &mut VectorcraftApp, y: f64, rotate: f64) -> Value {
 }
 
 /// The Pivot and Rotate of the Objects on Path group `id`.
-fn pivot_rotate(app: &VectorcraftApp, id: &Value) -> (u8, f64) {
+fn pivot_rotate(app: &VectorwaraqApp, id: &Value) -> (u8, f64) {
     let d = &app.session.active().unwrap().doc;
-    let rec = d.node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap().extras().objects_on_path.as_deref().unwrap();
+    let rec = d.node(vectorwaraq_doc::NodeId(id.as_u64().unwrap())).unwrap().extras().objects_on_path.as_deref().unwrap();
     (rec.pivot, rec.rotate)
 }
 
 /// The Objects on Path Options section alone.
-fn objects_on_path_options(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn objects_on_path_options(app: &mut VectorwaraqApp, ui: &mut Ui) {
     // PLAN: assumed `objects_on_path_section` lives in `object_sections` beside `selected_objects_on_path`.
     if let Some(oop) = super::object_sections::selected_objects_on_path(app) {
         super::object_sections::objects_on_path_section(app, ui, &oop);
@@ -2342,7 +2342,7 @@ fn objects_on_path_options_set_pivot_and_rotate_in_one_undo_step() {
 
 /// Clicks Rotate, selects its text and types `3+`, leaving the value unfinished.
 fn unfinished_rotate(panel: &mut Panel) {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     panel.click_role("Rotate", Role::SPIN_BUTTON);
     panel.key(Key::A, Modifiers::COMMAND);
     panel.type_text("3+");
@@ -2360,7 +2360,7 @@ fn finish_with_one(panel: &mut Panel) {
 /// same groups selected in another order keep the value.
 #[test]
 fn an_unfinished_rotate_value_does_not_reach_another_group() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     let mut app = new_app();
     let a = objects_on_path(&mut app, 150.0, 0.0);
     let b = objects_on_path(&mut app, 250.0, 0.0);
@@ -2424,10 +2424,10 @@ fn an_unfinished_rotate_value_is_dropped_by_another_document() {
 fn an_unfinished_rotate_value_is_dropped_by_file_revert() {
     let mut app = new_app();
     let group = objects_on_path(&mut app, 150.0, 0.0);
-    let dir = vectorcraft_testkit::TempDir::new("objects-on-path-revert");
+    let dir = vectorwaraq_testkit::TempDir::new("objects-on-path-revert");
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-    app.run("file.saveAs", json!({"path": dir.join("Objects on Path.vectorcraft")})).unwrap();
+    app.run("file.saveAs", json!({"path": dir.join("Objects on Path.vectorwaraq")})).unwrap();
     // An unsaved change for Revert to undo, leaving the group as saved.
     rect(&mut app, 300.0, 20.0, 20.0, 20.0);
     app.run("select.set", json!({"ids": [group]})).unwrap();
@@ -2448,7 +2448,7 @@ fn an_unfinished_rotate_value_does_not_reach_a_group_that_takes_an_undone_groups
     let mut app = new_app();
     let line = app.run("shape.line", json!({"x1": 20, "y1": 150, "x2": 380, "y2": 150})).unwrap()["id"].clone();
     let objects = [rect(&mut app, 40.0, 90.0, 20.0, 20.0), rect(&mut app, 80.0, 90.0, 20.0, 20.0)];
-    let attach = |app: &mut VectorcraftApp| {
+    let attach = |app: &mut VectorwaraqApp| {
         app.run("select.set", json!({"ids": objects})).unwrap();
         let group = app.run("object.objectsOnPath.attach", json!({"path": line, "rotate": 0})).unwrap()["id"].clone();
         app.run("select.set", json!({"ids": [group]})).unwrap();
@@ -2492,9 +2492,9 @@ fn an_unfinished_rotate_value_does_not_reach_a_group_that_takes_a_canceled_previ
 }
 
 /// The objects of the Objects on Path group `id`, in their order along the path.
-fn on_path(app: &VectorcraftApp, id: &Value) -> Vec<u64> {
+fn on_path(app: &VectorwaraqApp, id: &Value) -> Vec<u64> {
     let d = &app.session.active().unwrap().doc;
-    let rec = d.node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap().extras().objects_on_path.as_deref().unwrap();
+    let rec = d.node(vectorwaraq_doc::NodeId(id.as_u64().unwrap())).unwrap().extras().objects_on_path.as_deref().unwrap();
     rec.members.iter().map(|m| m.id.0).collect()
 }
 
@@ -2544,15 +2544,15 @@ fn detach_takes_the_chosen_object_off_the_path() {
 /// the buttons off, as the public documentation limits vertical alignment to them.
 #[test]
 fn vertical_alignment_buttons_align_the_selected_area_type() {
-    use vectorcraft_doc::{NodeId, VerticalAlign};
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    use vectorwaraq_doc::{NodeId, VerticalAlign};
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 500, "height": 400})).unwrap();
-    let make = |app: &mut VectorcraftApp, x: f64, y: f64| {
+    let make = |app: &mut VectorwaraqApp, x: f64, y: f64| {
         app.run("text.create", json!({"x": x, "y": y, "text": "Panel", "area": {"width": 100, "height": 120}})).unwrap()["id"].as_u64().unwrap()
     };
     let (a, b) = (make(&mut app, 10.0, 10.0), make(&mut app, 200.0, 10.0));
     let point = app.run("text.create", json!({"x": 10, "y": 350, "text": "Point"})).unwrap()["id"].as_u64().unwrap();
-    let align = |app: &VectorcraftApp, id: u64| match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
+    let align = |app: &VectorwaraqApp, id: u64| match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
         NodeKind::Text(t) => t.area.vertical_align,
         k => panic!("{k:?}"),
     };
@@ -2598,9 +2598,9 @@ fn vertical_alignment_buttons_align_the_selected_area_type() {
 /// threaded frames turn the checkbox off.
 #[test]
 fn dynamic_text_rows_follow_the_selected_area_type() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 500, "height": 400})).unwrap();
-    let make = |app: &mut VectorcraftApp, x: f64, y: f64| {
+    let make = |app: &mut VectorwaraqApp, x: f64, y: f64| {
         app.run("text.create", json!({"x": x, "y": y, "text": "Panel\ntext", "area": {"width": 100, "height": 120}})).unwrap()["id"].as_u64().unwrap()
     };
     let (a, b) = (make(&mut app, 10.0, 10.0), make(&mut app, 200.0, 10.0));
@@ -2629,7 +2629,7 @@ fn dynamic_text_rows_follow_the_selected_area_type() {
 
 /// Two area type frames at `x` 10 and 200 with Dynamic Text on, Word Gap 100% and Line Gap 2 pt, in a new document →
 /// their ids.
-fn dynamic_text_frames(app: &mut VectorcraftApp) -> (u64, u64) {
+fn dynamic_text_frames(app: &mut VectorwaraqApp) -> (u64, u64) {
     app.run("file.new", json!({"width": 500, "height": 400})).unwrap();
     let mut make = |x: f64| {
         let id = app.run("text.create", json!({"x": x, "y": 10, "text": "Panel\ntext", "area": {"width": 100, "height": 120}})).unwrap()["id"]
@@ -2642,16 +2642,16 @@ fn dynamic_text_frames(app: &mut VectorcraftApp) -> (u64, u64) {
 }
 
 /// The Word Gap and Line Gap of area type `id` in the active document.
-fn block_gaps(app: &VectorcraftApp, id: u64) -> (f64, f64) {
-    match &app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().kind {
-        vectorcraft_doc::NodeKind::Text(t) => t.area.block_gaps(),
+fn block_gaps(app: &VectorwaraqApp, id: u64) -> (f64, f64) {
+    match &app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().kind {
+        vectorwaraq_doc::NodeKind::Text(t) => t.area.block_gaps(),
         _ => panic!("object {id} is not type"),
     }
 }
 
 /// Selects all of the field `name`'s value and types `3+`, leaving it unfinished.
 fn type_unfinished(panel: &mut Panel, name: &str) {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     panel.click_role(name, Role::SPIN_BUTTON);
     panel.key(Key::A, Modifiers::COMMAND);
     panel.type_text("3+");
@@ -2661,8 +2661,8 @@ fn type_unfinished(panel: &mut Panel, name: &str) {
 /// selected, so it does not reach that frame. With the selection unchanged, the value typed so far is kept.
 #[test]
 fn dynamic_text_gaps_drop_an_unfinished_value_when_the_selection_changes() {
-    use craft::ui::contract::Role;
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    use waraq::ui::contract::Role;
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     let (a, b) = dynamic_text_frames(&mut app);
     let mut panel = Panel::new(app, type_sections);
     for (name, gap) in [("Word Gap", 0), ("Line Gap", 1)] {
@@ -2695,7 +2695,7 @@ fn dynamic_text_gaps_drop_an_unfinished_value_when_the_selection_changes() {
 /// rectangle added to the selection keeps it, and a frame moved into a selected group drops it.
 #[test]
 fn dynamic_text_gaps_keep_an_unfinished_value_while_the_frames_stay_the_same() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     let (a, b) = dynamic_text_frames(&mut app);
     let square = app.run("shape.rectangle", json!({"x": 10, "y": 300, "width": 20, "height": 20})).unwrap()["id"].as_u64().unwrap();
     app.run("select.set", json!({"ids": [a]})).unwrap();
@@ -2737,7 +2737,7 @@ fn dynamic_text_gaps_keep_an_unfinished_value_while_the_frames_stay_the_same() {
 /// and the same gap becomes active, and when File › Revert restores the frame.
 #[test]
 fn dynamic_text_gaps_drop_an_unfinished_value_in_another_document_or_after_revert() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     let (a, _) = dynamic_text_frames(&mut app);
     let (other, _) = dynamic_text_frames(&mut app);
     assert_eq!(other, a, "both documents' first frames have the same id");
@@ -2757,13 +2757,13 @@ fn dynamic_text_gaps_drop_an_unfinished_value_in_another_document_or_after_rever
     assert_eq!((word_gap(&mut panel, 0), word_gap(&mut panel, 1)), (100.0, 1.0), "the other document's frame takes 1%, not 3+1");
 
     // The second document, saved, then changed so that Revert has something to undo.
-    let dir = vectorcraft_testkit::TempDir::new("dynamic-text-revert");
+    let dir = vectorwaraq_testkit::TempDir::new("dynamic-text-revert");
     {
         let mut app = panel.app();
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
         app.run("type.dynamicText", json!({"ids": [a], "wordGap": 100})).unwrap();
-        app.run("file.saveAs", json!({"path": dir.join("Dynamic Text.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Dynamic Text.vectorwaraq")})).unwrap();
         app.run("shape.rectangle", json!({"x": 100, "y": 300, "width": 20, "height": 20})).unwrap();
         app.run("select.set", json!({"ids": [a]})).unwrap();
     }
@@ -2781,7 +2781,7 @@ fn dynamic_text_gaps_drop_an_unfinished_value_in_another_document_or_after_rever
 /// takes the undone frame's id.
 #[test]
 fn dynamic_text_gaps_drop_an_unfinished_value_when_a_new_frame_takes_an_undone_frames_id() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     let (_, b) = dynamic_text_frames(&mut app);
     app.run("select.set", json!({"ids": [b]})).unwrap();
     let mut panel = Panel::new(app, type_sections);
@@ -2809,7 +2809,7 @@ fn dynamic_text_gaps_drop_an_unfinished_value_when_a_new_frame_takes_an_undone_f
 /// takes the copy away and a new copy with the same gap takes its id.
 #[test]
 fn dynamic_text_gaps_drop_an_unfinished_value_when_a_new_frame_takes_a_canceled_previews_frame_id() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     let (_, b) = dynamic_text_frames(&mut app);
     app.run("select.set", json!({"ids": [b]})).unwrap();
     app.session.begin_interaction("Duplicate").unwrap();
@@ -2833,7 +2833,7 @@ fn dynamic_text_gaps_drop_an_unfinished_value_when_a_new_frame_takes_a_canceled_
 }
 
 /// A document with a graph of `kind` and three series, selected → the graph's id.
-fn graph_doc(app: &mut VectorcraftApp, kind: &str, x: f64) -> u64 {
+fn graph_doc(app: &mut VectorwaraqApp, kind: &str, x: f64) -> u64 {
     if app.session.active().is_none() {
         app.run("file.new", json!({"width": 800, "height": 400})).unwrap();
     }
@@ -2842,12 +2842,12 @@ fn graph_doc(app: &mut VectorcraftApp, kind: &str, x: f64) -> u64 {
 }
 
 /// The ids of graph `graph`'s series groups, in series order.
-fn series_groups(app: &VectorcraftApp, graph: u64) -> Vec<u64> {
+fn series_groups(app: &VectorwaraqApp, graph: u64) -> Vec<u64> {
     let st = app.session.active().unwrap();
     let mut groups: Vec<(u32, u64)> = st
         .doc
-        .node(vectorcraft_doc::NodeId(graph))
-        .and_then(vectorcraft_doc::Node::children)
+        .node(vectorwaraq_doc::NodeId(graph))
+        .and_then(vectorwaraq_doc::Node::children)
         .into_iter()
         .flatten()
         .filter_map(|c| c.extras().series_index.map(|i| (i, c.id.0)))
@@ -2861,7 +2861,7 @@ fn series_groups(app: &VectorcraftApp, graph: u64) -> Vec<u64> {
 /// own, and a combined graph selected whole shows neither.
 #[test]
 fn the_graph_sections_column_and_marker_follow_the_series_they_would_change() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     let g = graph_doc(&mut app, "column", 0.0);
     app.run("graph.setType", json!({"seriesIndexes": [1], "type": "line"})).unwrap();
     app.run("select.set", json!({"ids": [g]})).unwrap();
@@ -2900,7 +2900,7 @@ fn the_graph_sections_column_and_marker_follow_the_series_they_would_change() {
 /// The Graph section shows only while everything selected is one graph or lies in it.
 #[test]
 fn the_graph_section_needs_one_graph_selected() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     let a = graph_doc(&mut app, "column", 0.0);
     let b = graph_doc(&mut app, "column", 300.0);
     let rect = app.run("shape.rectangle", json!({"x": 600, "y": 0, "width": 20, "height": 20})).unwrap()["id"].as_u64().unwrap();
@@ -2924,14 +2924,14 @@ fn the_graph_section_needs_one_graph_selected() {
 /// Selection tool, the first run's (#8189).
 #[test]
 fn character_section_shows_the_type_tool_selections_style() {
-    use vectorcraft_text::test_fonts::{TWO_AXIS_FAMILY, two_axis_font};
-    vectorcraft_text::FontDb::global().add_font(two_axis_font().unwrap());
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    use vectorwaraq_text::test_fonts::{TWO_AXIS_FAMILY, two_axis_font};
+    vectorwaraq_text::FontDb::global().add_font(two_axis_font().unwrap());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     app.session.select_tool("type", Default::default()).unwrap();
     // Regular 0..8, Bold 8..13, Condensed 13..22.
     let id = app.run("text.create", json!({"x": 20, "y": 50, "text": "Regular Bold Condensed", "font": TWO_AXIS_FAMILY})).unwrap()["id"].clone();
-    app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    app.session.apply_actions(vec![vectorwaraq_tools::Action::Notify("text.editNew".into())]).unwrap();
     app.run("text.setRangeStyle", json!({"id": id, "start": 8, "end": 13, "style": "Bold"})).unwrap();
     app.run("text.setRangeStyle", json!({"id": id, "start": 13, "end": 22, "style": "Condensed"})).unwrap();
     let mut panel = Panel::new(app, type_sections);
@@ -2956,7 +2956,7 @@ fn character_section_shows_the_type_tool_selections_style() {
 /// shown when clicked again. A path offers Offset Path and Simplify instead of Create Outlines.
 #[test]
 fn type_quick_actions_show_text_commands_and_create_outlines() {
-    use craft::text::ui::find::FindReplaceDialog;
+    use waraq::text::ui::find::FindReplaceDialog;
     let mut app = new_app();
     let t = app.run("text.create", json!({"x": 50, "y": 200, "text": "Hello"})).unwrap()["id"].clone();
     let mut panel = Panel::new(app, show);
@@ -2978,7 +2978,7 @@ fn type_quick_actions_show_text_commands_and_create_outlines() {
     panel.app().run("edit.undo", json!({})).unwrap();
     {
         let app = panel.app();
-        let node = app.session.doc().unwrap().doc.node(vectorcraft_doc::NodeId(t.as_u64().unwrap())).cloned().unwrap();
+        let node = app.session.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(t.as_u64().unwrap())).cloned().unwrap();
         assert!(matches!(node.kind, NodeKind::Text(_)), "undo brings the type back");
     }
     let r = rect(&mut panel.app(), 20.0, 20.0, 40.0, 40.0);
@@ -3003,9 +3003,9 @@ fn type_quick_actions_show_text_commands_and_create_outlines() {
 
 #[test]
 fn canceled_property_corner_kind_keeps_the_selected_anchors_and_undo() {
-    use craft::ui::contract::Role;
-    use vectorcraft_doc::{LiveCorners, NodeId};
-    use vectorcraft_geom::shapes::CornerKind;
+    use waraq::ui::contract::Role;
+    use vectorwaraq_doc::{LiveCorners, NodeId};
+    use vectorwaraq_geom::shapes::CornerKind;
 
     let mut app = new_app();
     let id = app.run("shape.star", json!({"cx": 200, "cy": 150, "radius1": 80, "radius2": 40})).unwrap()["id"].as_u64().unwrap();

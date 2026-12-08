@@ -14,10 +14,10 @@
 //! geometry.
 
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::{Document, LiveCorners, LiveShape, NodeId, NodeKind, Selection};
-use vectorcraft_geom::corners::{Corner, cut_corners};
-use vectorcraft_geom::shapes::CornerKind;
-use vectorcraft_geom::{Affine, BezPath, PathData, Point, Vec2};
+use vectorwaraq_doc::{Document, LiveCorners, LiveShape, NodeId, NodeKind, Selection};
+use vectorwaraq_geom::corners::{Corner, cut_corners};
+use vectorwaraq_geom::shapes::CornerKind;
+use vectorwaraq_geom::{Affine, BezPath, PathData, Point, Vec2};
 
 use crate::{Action, Overlay, PointerEvent, ToolContext};
 

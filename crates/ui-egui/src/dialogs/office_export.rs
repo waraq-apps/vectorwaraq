@@ -1,14 +1,14 @@
 //! File → Save for Office Documents…: an artboard as a PNG for office documents and slides, at
 //! 72, 150 or 300 ppi, on white or transparent. Fields are `document.exportForOffice` params.
 
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind};
-use craft::ui::runtime::env::Label;
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind};
+use waraq::ui::runtime::env::Label;
 use serde_json::{Value, json};
 
 use super::export_host::{self, After, Export, Open};
 use super::png_options::{RESOLUTION_LABELS, RESOLUTIONS};
-use crate::{VectorcraftApp, io};
+use crate::{VectorwaraqApp, io};
 
 /// The dialog's key.
 pub(crate) const KIND: &str = "saveForOffice";
@@ -21,7 +21,7 @@ struct Boards {
 }
 
 impl Boards {
-    fn of(doc: &vectorcraft_doc::Document) -> Self {
+    fn of(doc: &vectorwaraq_doc::Document) -> Self {
         let sizes = doc
             .artboards
             .iter()
@@ -29,7 +29,7 @@ impl Boards {
                 RESOLUTIONS
                     .iter()
                     .map(|ppi| {
-                        let (w, h) = vectorcraft_render::region_pixels(a.rect, ppi / 72.0);
+                        let (w, h) = vectorwaraq_render::region_pixels(a.rect, ppi / 72.0);
                         format!("{w} × {h} px")
                     })
                     .collect()
@@ -61,7 +61,7 @@ fn params(boards: &Boards, fields: &DialogFields) -> Vec<Param> {
 }
 
 /// Open the dialog (150 ppi on white, the first artboard).
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let boards = Boards::of(&app.session.active().ok_or("no document")?.doc);
     let ctx = app.ui_ctx.clone().ok_or("no window")?;
     let mut fields = DialogFields::from_pairs([("ppi", RESOLUTIONS[1].to_string()), ("artboard", "0".to_string())]);
@@ -75,7 +75,7 @@ pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
 }
 
 /// Pick the file and write it (the command runs first: bad options keep the dialog open).
-pub(super) fn confirm(app: &mut VectorcraftApp, _open: &Open, fields: &DialogFields) -> Result<After, String> {
+pub(super) fn confirm(app: &mut VectorwaraqApp, _open: &Open, fields: &DialogFields) -> Result<After, String> {
     let params = json!({
         "ppi": number(fields, "ppi").unwrap_or(RESOLUTIONS[1]),
         "artboard": number(fields, "artboard").unwrap_or(0.0).max(0.0) as u64,

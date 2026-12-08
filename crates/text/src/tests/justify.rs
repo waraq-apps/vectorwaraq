@@ -3,9 +3,9 @@
 
 use crate::*;
 use kurbo::{Affine, Shape};
-use vectorcraft_doc::text::Kashida;
-use vectorcraft_doc::{CharStyle, JustificationOptions, Justify, SingleWordJustify, TabAlign, TabStop, TextKind, TextRun};
-use vectorcraft_geom::PathData;
+use vectorwaraq_doc::text::Kashida;
+use vectorwaraq_doc::{CharStyle, JustificationOptions, Justify, SingleWordJustify, TabAlign, TabStop, TextKind, TextRun};
+use vectorwaraq_geom::PathData;
 
 fn db() -> &'static FontDb {
     FontDb::global()
@@ -145,7 +145,7 @@ fn vertical_type_and_list_markers_on_a_path_are_not_glyph_scaled() {
     let words = vertical(JustificationOptions { word_spacing: [0.0, 200.0, 300.0], ..JustificationOptions::default() });
     assert!((at(&words, 2).advance - 2.0 * at(&plain, 2).advance).abs() < 1e-6, "a vertical word space at 200%");
 
-    use vectorcraft_doc::text::{Bullet, ParaList};
+    use vectorwaraq_doc::text::{Bullet, ParaList};
     let listed = |j: JustificationOptions| {
         let mut t = on_path("ab cd", 1000.0, j);
         t.para.list = Some(ParaList::bulleted(Bullet::Dot));
@@ -772,7 +772,7 @@ fn a_right_to_left_line_with_a_tab_and_many_breaks_wraps_when_it_does_not_fit_as
 /// right aligned, it ends on the frame's right edge, and it wraps when it does not fit as drawn.
 #[test]
 fn a_right_to_left_tabbed_line_is_measured_without_its_line_end_space() {
-    use vectorcraft_doc::Mojikumi;
+    use vectorwaraq_doc::Mojikumi;
     // א (0), ב (2), tab (4), ג (5), 漢 (7), then a Hebrew word too long for the frame: the first
     // line ends after 漢, which loses the quarter em it had before the Hebrew word.
     let text = format!("אב\tג漢{}", "ד".repeat(40));
@@ -809,8 +809,8 @@ fn justified_point_type_with_a_tab_keeps_its_width() {
     assert!((end(&l, 10) - end(&natural, 10)).abs() < 1e-6, "{} {}", end(&l, 10), end(&natural, 10));
 }
 
-/// An OpenType (GSUB) Arabic face with a tatweel: craft-fonts' Noto Sans Arabic when the build has
-/// craft-fonts (`CRAFT_FONTS_DIR`), else an installed one. None skips the test.
+/// An OpenType (GSUB) Arabic face with a tatweel: waraq-fonts' Noto Sans Arabic when the build has
+/// waraq-fonts (`WARAQ_FONTS_DIR`), else an installed one. None skips the test.
 fn arabic_face(test: &str) -> Option<std::sync::Arc<FontFace>> {
     let opentype = |face: &FontFace| {
         use skrifa::raw::TableProvider;

@@ -2,9 +2,9 @@
 //! there, and the Curvature Circle tool that runs it.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::LiveShape;
-use vectorcraft_geom::{Point, Rect};
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+use vectorwaraq_doc::LiveShape;
+use vectorwaraq_geom::{Point, Rect};
+use vectorwaraq_tools::{Mods, PointerEvent, PointerKind};
 
 use crate::*;
 
@@ -68,7 +68,7 @@ fn the_curvature_circle_of_a_circle_is_the_circle() {
         let id = id_of(&v);
         assert!(bounds_are(&s, id, Rect::new(100.0, 100.0, 300.0, 300.0)));
         let node = s.doc().unwrap().doc.node(id).unwrap().clone();
-        let vectorcraft_doc::NodeKind::Path { live: Some(live), .. } = &node.kind else { panic!("a live shape: {node:?}") };
+        let vectorwaraq_doc::NodeKind::Path { live: Some(live), .. } = &node.kind else { panic!("a live shape: {node:?}") };
         assert!(matches!(**live, LiveShape::Ellipse { .. }));
         assert_eq!(s.doc().unwrap().selection.objects, vec![id]);
     }
@@ -271,7 +271,7 @@ fn the_anchors_go_where_the_circle_touches_or_at_standard_positions() {
     let v = s.execute(C, &json!({"id": path.0, "segment": 0, "t": 0.5, "anchors": "touch"})).unwrap();
     let id = id_of(&v);
     let node = s.doc().unwrap().doc.node(id).unwrap().clone();
-    assert!(matches!(node.kind, vectorcraft_doc::NodeKind::Path { live: None, .. }), "{node:?}");
+    assert!(matches!(node.kind, vectorwaraq_doc::NodeKind::Path { live: None, .. }), "{node:?}");
     let anchors = anchors_of(&s, id);
     assert_eq!(anchors.len(), 4);
     assert!(anchors.iter().any(|a| a.distance(Point::new(200.0, 200.0)) < 1e-6), "{anchors:?}");
@@ -297,7 +297,7 @@ fn the_anchors_go_where_the_circle_touches_or_at_standard_positions() {
 #[test]
 fn the_canvas_check_measures_the_path_drawn() {
     let mut s = session();
-    let edge = vectorcraft_doc::MAX_COORD - 0.05;
+    let edge = vectorwaraq_doc::MAX_COORD - 0.05;
     let v = s.execute("shape.ellipse", &json!({"x": edge - 2000.0, "y": 0, "width": 2000, "height": 2000})).unwrap();
     let path = id_of(&v);
     let count = object_count(&s);
@@ -313,7 +313,7 @@ fn the_canvas_check_measures_the_path_drawn() {
 #[test]
 fn the_tool_options_are_saved_with_the_preferences() {
     let mut s = session();
-    s.select_tool(vectorcraft_tools::curvature_circle::ID, ViewInfo::default()).unwrap();
+    s.select_tool(vectorwaraq_tools::curvature_circle::ID, ViewInfo::default()).unwrap();
     let changed =
         json!({"snapTolerance": 12.0, "snapWithoutGuides": false, "annotateRadius": false, "standardAnchors": false, "constantRadius": false});
     for (k, v) in changed.as_object().unwrap() {
@@ -323,7 +323,7 @@ fn the_tool_options_are_saved_with_the_preferences() {
     let saved = serde_json::to_string(&s.prefs).unwrap();
     let mut next = session();
     next.apply_prefs(serde_json::from_str(&saved).unwrap());
-    next.select_tool(vectorcraft_tools::curvature_circle::ID, ViewInfo::default()).unwrap();
+    next.select_tool(vectorwaraq_tools::curvature_circle::ID, ViewInfo::default()).unwrap();
     assert_eq!(next.tool_options(), changed);
 }
 

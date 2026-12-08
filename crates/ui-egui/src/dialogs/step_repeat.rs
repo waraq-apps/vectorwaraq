@@ -6,15 +6,15 @@
 //! artboard), `rotate` (`none`, `columns` or `rows`), `cutId` (an object of the selection, or
 //! empty for the selection itself).
 
-use craft::ui::contract::Bind;
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
-use craft::ui::runtime::env::{Label, LengthUnits, UnitKind};
+use waraq::ui::contract::Bind;
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::runtime::env::{Label, LengthUnits, UnitKind};
 use serde_json::{Map, Value, json};
 
 use super::host::{HeldOptions, open_held_with};
 use super::preview::LivePreview;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 pub(crate) const CMD: &str = "object.stepAndRepeat";
 
@@ -26,12 +26,12 @@ pub(crate) struct Open {
 }
 
 impl Open {
-    fn in_source(&self, app: &VectorcraftApp) -> bool {
+    fn in_source(&self, app: &VectorwaraqApp) -> bool {
         app.session.active().is_some_and(|doc| (doc.uid, doc.reverts) == self.document)
     }
 
     /// Why OK is refused while the opening document is not the active one, after a revert too.
-    fn away(&self, app: &mut VectorcraftApp) -> Option<String> {
+    fn away(&self, app: &mut VectorwaraqApp) -> Option<String> {
         if self.in_source(app) {
             return None;
         }
@@ -49,7 +49,7 @@ impl Open {
 }
 
 /// Rolls back the preview of an open dialog and drops its record.
-fn cancel_open(app: &mut VectorcraftApp) {
+fn cancel_open(app: &mut VectorwaraqApp) {
     if let Some(open) = app.object_dialogs.step.take()
         && open.in_source(app)
     {
@@ -57,7 +57,7 @@ fn cancel_open(app: &mut VectorcraftApp) {
     }
 }
 
-fn cut_ids(doc: &vectorcraft_doc::Document, selected: &[vectorcraft_doc::NodeId]) -> Vec<(u64, String)> {
+fn cut_ids(doc: &vectorwaraq_doc::Document, selected: &[vectorwaraq_doc::NodeId]) -> Vec<(u64, String)> {
     let mut out = vec![];
     for id in selected {
         if let Some(n) = doc.node(*id) {
@@ -67,7 +67,7 @@ fn cut_ids(doc: &vectorcraft_doc::Document, selected: &[vectorcraft_doc::NodeId]
     out
 }
 
-fn cut_options(app: &VectorcraftApp) -> Vec<(String, Label)> {
+fn cut_options(app: &VectorwaraqApp) -> Vec<(String, Label)> {
     let mut out = vec![(String::new(), Label::from(tl!("Selection")))];
     if let Some(st) = app.session.active() {
         out.extend(cut_ids(&st.doc, &st.selection.objects).into_iter().map(|(id, name)| (id.to_string(), Label::from(name))));
@@ -132,11 +132,11 @@ fn params(f: &DialogFields) -> Value {
     Value::Object(p)
 }
 
-pub(crate) fn open(app: &mut VectorcraftApp) {
+pub(crate) fn open(app: &mut VectorwaraqApp) {
     let _ = try_open(app);
 }
 
-fn try_open(app: &mut VectorcraftApp) -> Result<Value, String> {
+fn try_open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let ctx = app.ui_ctx.clone().ok_or("no window")?;
     // Rolls back the preview of a dialog this one replaces, before the cut paths are listed.
     cancel_open(app);
@@ -152,7 +152,7 @@ fn try_open(app: &mut VectorcraftApp) -> Result<Value, String> {
             None => dialog,
         }
     });
-    let ok = |app: &mut VectorcraftApp, result: &ParamResult| {
+    let ok = |app: &mut VectorwaraqApp, result: &ParamResult| {
         let mut open = app.object_dialogs.step.take().ok_or("the dialog is closed")?;
         if let Some(reason) = open.away(app) {
             app.object_dialogs.step = Some(open);
@@ -164,7 +164,7 @@ fn try_open(app: &mut VectorcraftApp) -> Result<Value, String> {
         }
         done.map(|_| ())
     };
-    let cancel: Box<dyn FnOnce(&mut VectorcraftApp)> = Box::new(cancel_open);
+    let cancel: Box<dyn FnOnce(&mut VectorwaraqApp)> = Box::new(cancel_open);
     let id = open_held_with(app, dialog, ok, HeldOptions { cancel: Some(cancel), ..Default::default() }).ok_or("no window")?;
     app.object_dialogs.step = Some(Open { id, preview: LivePreview::default(), document });
     Ok(Value::Null)
@@ -172,7 +172,7 @@ fn try_open(app: &mut VectorcraftApp) -> Result<Value, String> {
 
 /// Each frame: previews the dialog's values on the opening document while Preview is on. Another
 /// document, or the opening one after a revert, gets no preview.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     if !app.object_dialogs.step.as_ref().is_some_and(|open| open.in_source(app)) {
         return;
     }
@@ -199,7 +199,7 @@ mod tests {
 
     #[test]
     fn cut_choices_reach_objects_nested_in_groups() {
-        let mut s = vectorcraft_engine::Session::new();
+        let mut s = vectorwaraq_engine::Session::new();
         s.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         let a = s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap()["id"].as_u64().unwrap();
         let b = s.execute("shape.rectangle", &json!({"x": 20, "y": 0, "width": 10, "height": 10})).unwrap()["id"].as_u64().unwrap();
@@ -209,15 +209,15 @@ mod tests {
         s.execute("select.set", &json!({"ids": [inner, c]})).unwrap();
         let outer = s.execute("object.group", &json!({})).unwrap()["id"].as_u64().unwrap();
         let doc = &s.doc().unwrap().doc;
-        let ids: Vec<u64> = cut_ids(doc, &[vectorcraft_doc::NodeId(outer)]).into_iter().map(|(i, _)| i).collect();
+        let ids: Vec<u64> = cut_ids(doc, &[vectorwaraq_doc::NodeId(outer)]).into_iter().map(|(i, _)| i).collect();
         assert!([outer, inner, a, b, c].iter().all(|i| ids.contains(i)));
     }
 
-    type Harness = egui_kittest::Harness<'static, VectorcraftApp>;
+    type Harness = egui_kittest::Harness<'static, VectorwaraqApp>;
 
     /// An app with two documents, each with one selected square, the first one active.
-    fn two_documents() -> VectorcraftApp {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    fn two_documents() -> VectorwaraqApp {
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         for x in [20, 70] {
             app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
             app.run("shape.rectangle", json!({"x": x, "y": 20, "width": 50, "height": 50})).unwrap();
@@ -228,10 +228,10 @@ mod tests {
     }
 
     /// A harness that shows the dialog host and runs this module's pump each frame.
-    fn start(app: VectorcraftApp) -> Harness {
+    fn start(app: VectorwaraqApp) -> Harness {
         let mut ready = false;
         let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(900.0, 700.0)).build_ui_state(
-            move |ui, app: &mut VectorcraftApp| {
+            move |ui, app: &mut VectorwaraqApp| {
                 if !std::mem::replace(&mut ready, true) {
                     crate::testing::install(ui.ctx());
                     app.adopt_context(ui.ctx());

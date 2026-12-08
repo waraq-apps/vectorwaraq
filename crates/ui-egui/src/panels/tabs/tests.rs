@@ -1,9 +1,9 @@
 use super::*;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 /// Applies `f` to the ruler's values for the current paragraph and sends the result through the
 /// same path a ruler edit takes.
-fn edit_ruler(app: &mut VectorcraftApp, f: impl FnOnce(&mut RulerValues)) {
+fn edit_ruler(app: &mut VectorwaraqApp, f: impl FnOnce(&mut RulerValues)) {
     let (node, para, span) = current_para(app).unwrap();
     let before = ruler_values(&para, &para.tabs);
     let mut after = before.clone();
@@ -35,26 +35,26 @@ fn stop_at(position: f32) -> RulerStop {
 }
 
 /// Types `value` in the X field, as the field does for the stop or marker picked on the ruler.
-fn type_position(app: &mut VectorcraftApp, value: f64) {
+fn type_position(app: &mut VectorwaraqApp, value: f64) {
     let (node, para, span) = current_para(app).unwrap();
     let picked = (app.ui.tabs_panel.stop, app.ui.tabs_panel.marker);
     set_position(app, &node, &para, span, picked, value);
 }
 
 /// Runs the panel menu command `id` (`ui.tabs.*`) on the app.
-fn tab_command(app: &mut VectorcraftApp, id: &str) {
+fn tab_command(app: &mut VectorwaraqApp, id: &str) {
     app.run(id, json!({})).unwrap();
 }
 
 /// The stops' positions of the current text.
-fn stop_positions(app: &VectorcraftApp) -> Vec<f64> {
+fn stop_positions(app: &VectorwaraqApp) -> Vec<f64> {
     current(app).unwrap().1.iter().map(|s| s.position).collect()
 }
 
 /// A rectangle and two area texts, the first with a stop at 40 pt and the second with one at
 /// 90 pt, nothing selected. → the app and the ids of the rectangle and the two texts.
-fn mixed_selection_app() -> (VectorcraftApp, [u64; 3]) {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn mixed_selection_app() -> (VectorwaraqApp, [u64; 3]) {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({})).unwrap();
     let id = |v: serde_json::Value| v["id"].as_u64().unwrap();
     let rect = id(app.run("shape.rectangle", json!({"x": 10, "y": 200, "width": 40, "height": 40})).unwrap());
@@ -99,7 +99,7 @@ fn the_ruler_shows_text_inside_a_selected_group() {
 #[test]
 fn a_stop_added_on_a_mixed_selection_sets_every_selected_text() {
     let (mut app, [rect, a, b]) = mixed_selection_app();
-    let shape = |app: &VectorcraftApp| app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(rect)).unwrap().clone();
+    let shape = |app: &VectorwaraqApp| app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(rect)).unwrap().clone();
     let before = shape(&app);
     app.run("select.set", json!({"ids": [rect, a, b]})).unwrap();
     edit_ruler(&mut app, |v| v.stops.push(stop_at(60.0)));
@@ -109,15 +109,15 @@ fn a_stop_added_on_a_mixed_selection_sets_every_selected_text() {
     assert_eq!(shape(&app), before);
 }
 
-fn indent_app(left: f64, first: f64) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn indent_app(left: f64, first: f64) -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({})).unwrap();
     app.run("text.create", json!({"x": 10, "y": 20, "text": "one\ntwo", "area": {"width": 300, "height": 100}})).unwrap();
     app.run("text.setFormat", json!({"leftIndent": left, "firstLineIndent": first})).unwrap();
     app
 }
 
-fn indent_values(app: &VectorcraftApp, paragraph: usize) -> (f64, f64) {
+fn indent_values(app: &VectorwaraqApp, paragraph: usize) -> (f64, f64) {
     let (node, _, _) = current(app).unwrap();
     let NodeKind::Text(t) = node.kind else { panic!("selected text") };
     let p = t.para_at(paragraph);
@@ -157,7 +157,7 @@ fn mixed_indent_upper_marker_keeps_each_left_indent_in_one_undo_step() {
     assert_eq!(indent_values(&app, 0), (24.0, 12.0));
     assert_eq!(indent_values(&app, 1), (60.0, -10.0));
 
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({})).unwrap();
     let a = app.run("text.create", json!({"x": 10, "y": 20, "text": "one", "area": {"width": 300, "height": 100}})).unwrap()["id"].clone();
     let b = app.run("text.create", json!({"x": 10, "y": 140, "text": "two", "area": {"width": 300, "height": 100}})).unwrap()["id"].clone();
@@ -167,7 +167,7 @@ fn mixed_indent_upper_marker_keeps_each_left_indent_in_one_undo_step() {
     assert_eq!(current_para(&app).unwrap().1.left_indent, 24.0);
     edit_ruler(&mut app, |v| upper_to(v, 70.0));
     assert_eq!(indent_values(&app, 0), (24.0, 46.0));
-    let second = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(b.as_u64().unwrap())).unwrap();
+    let second = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(b.as_u64().unwrap())).unwrap();
     let NodeKind::Text(second) = &second.kind else { panic!("second text") };
     assert_eq!((second.para_at(0).left_indent, second.para_at(0).first_line_indent), (60.0, 10.0));
 }
@@ -199,7 +199,7 @@ fn lower_marker_keeps_each_first_line_position_in_one_undo_step() {
 /// another frame's differ.
 #[test]
 fn indent_markers_after_select_all_keep_each_story_paragraphs_indents() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 600, "height": 300})).unwrap();
     let story = (1..=12).map(|i| format!("line {i}")).collect::<Vec<_>>().join("\n");
     let a = app.run("text.create", json!({"x": 10, "y": 10, "text": story, "size": 12, "area": {"width": 200, "height": 60}})).unwrap()["id"]
@@ -208,11 +208,11 @@ fn indent_markers_after_select_all_keep_each_story_paragraphs_indents() {
     app.run("text.setFormat", json!({"ids": [a], "leftIndent": 24, "firstLineIndent": 12})).unwrap();
     let b = app.run("text.thread.add", json!({"from": a, "rect": [300, 10, 200, 250]})).unwrap()["id"].as_u64().unwrap();
     app.run("text.setFormat", json!({"ids": [b], "leftIndent": 60, "firstLineIndent": -10})).unwrap();
-    let paragraphs = |app: &VectorcraftApp| -> Vec<(u64, f64, f64)> {
+    let paragraphs = |app: &VectorwaraqApp| -> Vec<(u64, f64, f64)> {
         let st = app.session.active().unwrap();
         [a, b]
             .into_iter()
-            .flat_map(|id| match &st.doc.node(vectorcraft_doc::NodeId(id)).unwrap().kind {
+            .flat_map(|id| match &st.doc.node(vectorwaraq_doc::NodeId(id)).unwrap().kind {
                 NodeKind::Text(t) => {
                     (0..t.paragraph_count()).map(|i| (id, t.para_at(i).left_indent, t.para_at(i).first_line_indent)).collect::<Vec<_>>()
                 }
@@ -221,12 +221,12 @@ fn indent_markers_after_select_all_keep_each_story_paragraphs_indents() {
             .collect()
     };
     assert!(paragraphs(&app).iter().any(|p| p.1 == 24.0) && paragraphs(&app).iter().any(|p| p.1 == 60.0), "{:?}", paragraphs(&app));
-    let select_all = |app: &mut VectorcraftApp| {
+    let select_all = |app: &mut VectorwaraqApp| {
         app.run("select.set", json!({"ids": [a]})).unwrap();
         app.session.select_tool("type", Default::default()).unwrap();
         app.session.set_tool_option("textSelection", &json!({"editing": a, "anchor": 0, "caret": 0}));
         app.run("select.all", json!({})).unwrap();
-        assert_eq!(super::super::character::text_story(app), Some(vec![vectorcraft_doc::NodeId(a), vectorcraft_doc::NodeId(b)]));
+        assert_eq!(super::super::character::text_story(app), Some(vec![vectorwaraq_doc::NodeId(a), vectorwaraq_doc::NodeId(b)]));
     };
     select_all(&mut app);
 
@@ -260,7 +260,7 @@ fn indent_markers_after_select_all_keep_each_story_paragraphs_indents() {
 /// left indent, and the lower marker keeps each first-line position.
 #[test]
 fn indent_markers_after_select_all_follow_text_that_reflows_into_the_next_frame() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 600, "height": 1000})).unwrap();
     let story = (1..=12).map(|i| format!("p{i} aaa bbb ccc")).collect::<Vec<_>>().join("\n");
     let a = app.run("text.create", json!({"x": 10, "y": 10, "text": story, "size": 12, "area": {"width": 200, "height": 60}})).unwrap()["id"]
@@ -271,11 +271,11 @@ fn indent_markers_after_select_all_follow_text_that_reflows_into_the_next_frame(
     // Each paragraph of the story by its first word, with its left indent and first-line position;
     // a paragraph continued from the frame before is counted once. No paragraph of the story is
     // empty, so an empty piece (after a frame's last line break) is not one.
-    let paragraphs = |app: &VectorcraftApp| -> Vec<(String, f64, f64)> {
+    let paragraphs = |app: &VectorwaraqApp| -> Vec<(String, f64, f64)> {
         let st = app.session.active().unwrap();
         [a, b]
             .into_iter()
-            .flat_map(|id| match &st.doc.node(vectorcraft_doc::NodeId(id)).unwrap().kind {
+            .flat_map(|id| match &st.doc.node(vectorwaraq_doc::NodeId(id)).unwrap().kind {
                 NodeKind::Text(t) => t
                     .plain_text()
                     .split('\n')
@@ -290,13 +290,13 @@ fn indent_markers_after_select_all_follow_text_that_reflows_into_the_next_frame(
             })
             .collect()
     };
-    let in_a = |app: &VectorcraftApp| match &app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(a)).unwrap().kind {
+    let in_a = |app: &VectorwaraqApp| match &app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(a)).unwrap().kind {
         NodeKind::Text(t) => t.plain_text().len(),
         _ => panic!("not text"),
     };
     // Select All in the first frame and move `marker` to `to` → the story's paragraphs before and
     // after.
-    let apply = |app: &mut VectorcraftApp, marker, to| {
+    let apply = |app: &mut VectorwaraqApp, marker, to| {
         let before = paragraphs(app);
         assert_eq!(before.len(), 12, "{before:?}");
         let shown = in_a(app);
@@ -331,8 +331,8 @@ fn indent_markers_after_select_all_follow_text_that_reflows_into_the_next_frame(
 /// A story of twelve paragraphs that wrap, threaded through three frames: the first two frames each
 /// end inside a paragraph, which runs on into the next frame. → the app and the frames in thread
 /// order.
-fn split_story_app() -> (VectorcraftApp, [u64; 3]) {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn split_story_app() -> (VectorwaraqApp, [u64; 3]) {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 900, "height": 1000})).unwrap();
     // Each paragraph takes more lines than a short frame holds.
     let words = "aaa bbb ccc ddd eee fff ggg hhh iii jjj ".repeat(3);
@@ -348,8 +348,8 @@ fn split_story_app() -> (VectorcraftApp, [u64; 3]) {
     (app, [a, b, c])
 }
 
-fn text_of(app: &VectorcraftApp, id: u64) -> vectorcraft_doc::TextObject {
-    match &app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().kind {
+fn text_of(app: &VectorwaraqApp, id: u64) -> vectorwaraq_doc::TextObject {
+    match &app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().kind {
         NodeKind::Text(t) => (**t).clone(),
         _ => panic!("not text"),
     }
@@ -394,7 +394,7 @@ fn clear_all_tabs_is_on_when_another_frame_of_the_story_has_stops() {
 
 /// Each paragraph of the story of `frames` by its first word, with its left indent and first-line
 /// position, counted once; each piece of a paragraph split between frames has the same values.
-fn story_paragraphs(app: &VectorcraftApp, frames: &[u64]) -> Vec<(String, f64, f64)> {
+fn story_paragraphs(app: &VectorwaraqApp, frames: &[u64]) -> Vec<(String, f64, f64)> {
     let mut out: Vec<(String, f64, f64)> = vec![];
     for (k, id) in frames.iter().enumerate() {
         let t = text_of(app, *id);
@@ -449,7 +449,7 @@ fn indent_markers_on_selected_threaded_frames_follow_the_story_and_set_a_split_p
 /// nothing.
 #[test]
 fn indent_markers_over_many_threaded_paragraphs_send_one_format_command() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 900, "height": 3000})).unwrap();
     let story = (1..=128).map(|i| format!("p{i}")).collect::<Vec<_>>().join("\n");
     let a = app.run("text.create", json!({"x": 10, "y": 10, "text": story, "size": 12, "area": {"width": 150, "height": 100}})).unwrap()["id"]
@@ -461,8 +461,8 @@ fn indent_markers_over_many_threaded_paragraphs_send_one_format_command() {
     let before = story_paragraphs(&app, &[a, b]);
     assert_eq!(before.len(), 128, "{before:?}");
     assert!(before.iter().any(|p| p.1 == 0.0) && before.iter().any(|p| p.1 == 10.0), "{before:?}");
-    let steps = |app: &VectorcraftApp| (app.session.active().unwrap().history.undo.len(), app.session.journal.len());
-    let drag = |app: &mut VectorcraftApp, marker, to| {
+    let steps = |app: &VectorwaraqApp| (app.session.active().unwrap().history.undo.len(), app.session.journal.len());
+    let drag = |app: &mut VectorwaraqApp, marker, to| {
         let (node, para, span) = current_para(app).unwrap();
         let targets = indent_targets(app, &node);
         assert_eq!(targets.len(), 128);
@@ -498,7 +498,7 @@ fn indent_markers_after_select_all_list_a_split_paragraph_once() {
     app.session.select_tool("type", Default::default()).unwrap();
     app.session.set_tool_option("textSelection", &json!({"editing": a, "anchor": 0, "caret": 0}));
     app.run("select.all", json!({})).unwrap();
-    let ids = [a, b, c].map(vectorcraft_doc::NodeId);
+    let ids = [a, b, c].map(vectorwaraq_doc::NodeId);
     assert_eq!(super::super::character::text_story(&app), Some(ids.to_vec()));
     let (node, _, _) = current_para(&app).unwrap();
     let positions = story_positions(&indent_targets(&app, &node), &[a, b, c]);
@@ -513,8 +513,8 @@ fn indent_markers_after_select_all_list_a_split_paragraph_once() {
 #[test]
 fn indent_markers_on_some_threaded_frames_list_the_whole_story_once() {
     let (mut app, [a, b, c]) = split_story_app();
-    let count = |app: &VectorcraftApp, id: u64| text_of(app, id).paragraph_count();
-    let targets_of = |app: &mut VectorcraftApp, ids: Vec<u64>| {
+    let count = |app: &VectorwaraqApp, id: u64| text_of(app, id).paragraph_count();
+    let targets_of = |app: &mut VectorwaraqApp, ids: Vec<u64>| {
         app.run("select.set", json!({"ids": ids})).unwrap();
         let (node, _, _) = current_para(app).unwrap();
         story_positions(&indent_targets(app, &node), &[a, b, c])
@@ -531,7 +531,7 @@ fn indent_markers_on_some_threaded_frames_list_the_whole_story_once() {
     app.run("select.set", json!({"ids": [empty, c]})).unwrap();
     let group = app.run("object.group", json!({})).unwrap()["id"].as_u64().unwrap();
     app.run("select.set", json!({"ids": [group]})).unwrap();
-    let node = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(c)).unwrap().clone();
+    let node = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(c)).unwrap().clone();
     let targets = indent_targets(&app, &node);
     let ids: Vec<u64> = targets.iter().map(|p| p.id).collect();
     assert_eq!(ids.iter().filter(|id| **id == empty).count(), 1, "{ids:?}");
@@ -634,8 +634,8 @@ fn a_drag_that_moves_no_stop_records_no_undo_step() {
 }
 
 /// Area type at (10, 20), 300 by 100 pt, with stops at `stops` points, and the app.
-fn guide_app(stops: &[f64]) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn guide_app(stops: &[f64]) -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({})).unwrap();
     app.run("text.create", json!({"x": 10, "y": 20, "text": "a\tb\tc", "area": {"width": 300, "height": 100}})).unwrap();
     let stops: Vec<_> = stops.iter().map(|p| json!({"position": p})).collect();
@@ -681,7 +681,7 @@ fn the_stop_guide_starts_where_a_wrap_object_lets_the_line_start() {
     assert!((a.x - 130.0).abs() < 0.01 && (b.x - 130.0).abs() < 0.01, "70 pt right of the wrap object's edge at 60: {a:?} {b:?}");
     // The tab after "a" ends at the stop: "b" starts 70 pt right of the wrap object's edge.
     let NodeKind::Text(t) = &node.kind else { panic!("text") };
-    let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t);
+    let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t);
     let b_at = lay.glyphs.iter().find(|g| t.plain_text().get(g.byte..).is_some_and(|s| s.starts_with('b'))).unwrap().origin.x;
     assert!(((t.xf * Point::new(b_at, 0.0)).x - 130.0).abs() < 0.01, "b at {b_at}");
 }
@@ -715,14 +715,14 @@ fn the_stop_guide_follows_rotated_point_and_vertical_type() {
     assert!((a.x - b.x).abs() > 10.0, "not upright: {a:?} {b:?}");
     // Point type with its origin at (10, 20): the guide is upright at 10 + 70 and crosses the baseline.
     for vertical in [false, true] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({})).unwrap();
         app.run("text.create", json!({"x": 10, "y": 20, "text": "a\tb", "vertical": vertical})).unwrap();
         app.run("text.tabs.set", json!({"stops": [{"position": 50}]})).unwrap();
         let node = current(&app).unwrap().0;
         let (a, b) = guide_of(&node, 70.0).unwrap_or_else(|| panic!("a guide, vertical {vertical}"));
         let NodeKind::Text(t) = &node.kind else { panic!("text") };
-        let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t);
+        let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t);
         let at = t.xf * lay.physical_point(Point::new(70.0, 0.0));
         if vertical {
             assert!((a.y - at.y).abs() < 0.01 && (b.y - at.y).abs() < 0.01, "across the column: {a:?} {b:?}, {at:?}");
@@ -738,7 +738,7 @@ fn the_stop_guide_follows_rotated_point_and_vertical_type() {
 /// stops cannot take (past 100,000 pt) leaves the stops and the selection as they were.
 #[test]
 fn an_x_typed_past_the_next_stop_keeps_the_stop_selected() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({})).unwrap();
     app.session.execute("text.create", &json!({"x": 10, "y": 20, "text": "a\tb", "area": {"width": 300, "height": 100}})).unwrap();
     app.session.execute("text.tabs.set", &json!({"stops": [{"position": 30}, {"position": 50}]})).unwrap();
@@ -760,7 +760,7 @@ fn an_x_typed_past_the_next_stop_keeps_the_stop_selected() {
 }
 
 /// The undo steps of the active document.
-fn undo_steps(app: &VectorcraftApp) -> usize {
+fn undo_steps(app: &VectorwaraqApp) -> usize {
     app.session.active().unwrap().history.undo.len()
 }
 
@@ -768,7 +768,7 @@ fn undo_steps(app: &VectorcraftApp) -> usize {
 /// alignment, keeps its hundredths of a point, picks it, and is one undo step.
 #[test]
 fn typing_x_into_a_paragraph_without_stops_adds_and_selects_a_stop() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({})).unwrap();
     app.run("text.create", json!({"x": 10, "y": 20, "text": "a\tb", "area": {"width": 300, "height": 100}})).unwrap();
     assert!(current(&app).unwrap().1.is_empty());
@@ -788,7 +788,7 @@ fn typing_x_into_a_paragraph_without_stops_adds_and_selects_a_stop() {
 /// stops adds a stop.
 #[test]
 fn typing_y_into_vertical_type_without_stops_adds_a_stop() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({})).unwrap();
     app.run("text.create", json!({"x": 10, "y": 20, "text": "a\tb", "vertical": true})).unwrap();
     type_position(&mut app, 48.0);
@@ -800,7 +800,7 @@ fn typing_y_into_vertical_type_without_stops_adds_a_stop() {
 /// the stop at 0 pt.
 #[test]
 fn a_refused_first_stop_adds_nothing_and_records_no_undo() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({})).unwrap();
     app.run("text.create", json!({"x": 10, "y": 20, "text": "a\tb", "area": {"width": 300, "height": 100}})).unwrap();
     let before = undo_steps(&app);
@@ -816,7 +816,7 @@ fn a_refused_first_stop_adds_nothing_and_records_no_undo() {
 /// stops, becomes every selected text's stops in one undo step, replacing the other text's stop.
 #[test]
 fn typing_the_first_stop_over_mixed_paragraphs_uses_the_displayed_list() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({})).unwrap();
     let id = |v: serde_json::Value| v["id"].as_u64().unwrap();
     let a = id(app.run("text.create", json!({"x": 10, "y": 20, "text": "a\tb", "area": {"width": 300, "height": 60}})).unwrap());
@@ -838,7 +838,7 @@ fn typing_the_first_stop_over_mixed_paragraphs_uses_the_displayed_list() {
 /// ruler, and Clear All Tabs removes every stop.
 #[test]
 fn panel_menu_repeats_deletes_and_clears_tab_stops() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({})).unwrap();
     app.session.execute("text.create", &json!({"x": 10, "y": 20, "text": "a\tb", "area": {"width": 300, "height": 100}})).unwrap();
     app.session.execute("text.tabs.set", &json!({"stops": [{"position": 30}, {"position": 50, "leader": "."}]})).unwrap();
@@ -880,7 +880,7 @@ fn panel_menu_does_not_change_stops_while_an_indent_marker_is_selected() {
 /// limit too.
 #[test]
 fn the_ruler_and_repeat_tab_stop_at_256_stops() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({})).unwrap();
     app.session.execute("text.create", &json!({"x": 10, "y": 20, "text": "a\tb", "area": {"width": 300, "height": 100}})).unwrap();
     // 250 stops 1 pt apart from 0 pt, then six 2 pt apart from 260 pt.
@@ -907,7 +907,7 @@ fn the_ruler_and_repeat_tab_stop_at_256_stops() {
 /// caret is in while the Type tool edits text.
 #[test]
 fn repeat_tab_measures_the_first_stop_from_the_left_indent() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({})).unwrap();
     app.session.execute("text.create", &json!({"x": 10, "y": 20, "text": "a\tb\nc\td", "area": {"width": 300, "height": 100}})).unwrap();
     app.session.execute("text.setFormat", &json!({"leftIndent": 20})).unwrap();
@@ -928,11 +928,11 @@ fn repeat_tab_measures_the_first_stop_from_the_left_indent() {
     assert_eq!(stop_positions(&app)[..3], [50.0, 62.0, 74.0]);
     // The Type tool's caret in the second paragraph, indented 40 pt: its stop at 50 repeats
     // every 10 pt, and the first paragraph keeps its stop.
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({})).unwrap();
     app.session.select_tool("type", Default::default()).unwrap();
     let id = app.run("text.create", json!({"x": 10, "y": 20, "text": "a\tb\nc\td"})).unwrap()["id"].clone();
-    app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    app.session.apply_actions(vec![vectorwaraq_tools::Action::Notify("text.editNew".into())]).unwrap();
     app.run("text.setFormat", json!({"id": id, "leftIndent": 20})).unwrap();
     app.run("text.setFormat", json!({"id": id, "start": 4, "end": 7, "leftIndent": 40})).unwrap();
     app.run("text.tabs.set", json!({"id": id, "stops": [{"position": 50}]})).unwrap();
@@ -947,7 +947,7 @@ fn repeat_tab_measures_the_first_stop_from_the_left_indent() {
 /// Delete Tab removes that one next.
 #[test]
 fn delete_tab_after_the_last_stop_deletes_the_stop_the_ruler_shows_selected() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({})).unwrap();
     app.session.execute("text.create", &json!({"x": 10, "y": 20, "text": "a\tb", "area": {"width": 300, "height": 100}})).unwrap();
     app.session.execute("text.tabs.set", &json!({"stops": [{"position": 30}, {"position": 50}]})).unwrap();
@@ -959,12 +959,12 @@ fn delete_tab_after_the_last_stop_deletes_the_stop_the_ruler_shows_selected() {
 }
 
 /// The panel's rect while it floats.
-fn tabs_rect(app: &VectorcraftApp) -> egui::Rect {
+fn tabs_rect(app: &VectorwaraqApp) -> egui::Rect {
     app.ui.dock_workspace.layout().floating.iter().find(|w| w.contains(&"tabs".to_string())).unwrap().rect
 }
 
 /// Sets the canvas to a 1000 by 700 pt area starting `top` points down the window, at `zoom`.
-fn show_canvas(app: &mut VectorcraftApp, top: f32, zoom: f64) {
+fn show_canvas(app: &mut VectorwaraqApp, top: f32, zoom: f64) {
     if let Some(v) = app.view_mut() {
         v.rect = egui::Rect::from_min_size(egui::pos2(50.0, top), egui::vec2(1000.0, 700.0));
         v.zoom = zoom;
@@ -977,7 +977,7 @@ fn show_canvas(app: &mut VectorcraftApp, top: f32, zoom: f64) {
 /// another document fits the span to its width as before.
 #[test]
 fn above_text_keeps_the_zoom_on_a_ruler_wider_than_asked() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 600, "height": 400})).unwrap();
     app.session.execute("text.create", &json!({"x": 40, "y": 200, "text": "a\tb", "area": {"width": 100, "height": 100}})).unwrap();
     show_canvas(&mut app, 40.0, 0.5);
@@ -987,9 +987,9 @@ fn above_text_keeps_the_zoom_on_a_ruler_wider_than_asked() {
     let asked = tabs_rect(&app).width();
     assert!((asked - RULER_LEFT * 2.0 - 50.0).abs() < 0.01, "{asked}");
     // Screen points per point of text on a ruler `width` wide, for the selected text.
-    let scale = |app: &VectorcraftApp, width: f32| {
+    let scale = |app: &VectorwaraqApp, width: f32| {
         let (node, _, span) = current(app).unwrap();
-        // PLAN: assumed ruler_scale(&VectorcraftApp, &Node, f64, f32) -> f64 (type-w17 note 8)
+        // PLAN: assumed ruler_scale(&VectorwaraqApp, &Node, f64, f32) -> f64 (type-w17 note 8)
         ruler_scale(app, &node, span, width)
     };
     let narrowest = crate::panel_docking::PANEL_MIN_WIDTH;
@@ -1029,7 +1029,7 @@ fn above_text_keeps_the_zoom_on_a_ruler_wider_than_asked() {
 /// edge and a stop's mark over the column it sets, at any zoom (#729).
 #[test]
 fn above_text_puts_the_ruler_over_the_text_at_the_zoom() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 600, "height": 400})).unwrap();
     app.session.execute("text.create", &json!({"x": 40, "y": 200, "text": "a\tb", "area": {"width": 300, "height": 100}})).unwrap();
     for zoom in [1.0, 2.0] {
@@ -1056,7 +1056,7 @@ fn above_text_puts_the_ruler_over_the_text_at_the_zoom() {
 #[test]
 fn above_text_keeps_the_panel_bar_in_the_window() {
     for (text_height, below) in [(100.0, true), (760.0, false)] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 600, "height": 400})).unwrap();
         app.session.execute("text.create", &json!({"x": 40, "y": 10, "text": "a\tb", "area": {"width": 300, "height": text_height}})).unwrap();
         show_canvas(&mut app, 40.0, 1.0);
@@ -1077,14 +1077,14 @@ fn above_text_puts_the_panel_at_the_top_when_below_the_text_does_not_fit() {
     // The view's centre and the text's height: panned so the text is above the canvas, and a text
     // whose bottom leaves the canvas 14 points less room than the height the panel floats at (the
     // text's top is at 60 on screen, the canvas's bottom at 740 and the panel 6 below the text).
-    let floats = crate::panel_docking::floating_height(&VectorcraftApp::new(Session::new(), Default::default()), "tabs");
+    let floats = crate::panel_docking::floating_height(&VectorwaraqApp::new(Session::new(), Default::default()), "tabs");
     for (center_y, text_height) in [(600.0, 100.0), (350.0, f64::from(694.0 - floats))] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 600, "height": 800})).unwrap();
         app.session.execute("text.create", &json!({"x": 40, "y": 20, "text": "a\tb", "area": {"width": 300, "height": text_height}})).unwrap();
         show_canvas(&mut app, 40.0, 1.0);
         if let Some(v) = app.view_mut() {
-            v.center = vectorcraft_geom::Point::new(300.0, center_y);
+            v.center = vectorwaraq_geom::Point::new(300.0, center_y);
         }
         let (node, _, span) = current(&app).unwrap();
         above_text(&mut app, &node, span).unwrap();
@@ -1097,8 +1097,8 @@ fn above_text_puts_the_panel_at_the_top_when_below_the_text_does_not_fit() {
 
 /// An app with area texts that each have decimal stops, aligned on a period with no leader, at
 /// `positions`, and the first text selected. → the app and the texts' ids.
-fn decimal_stops_app(texts: usize, positions: &[f64]) -> (VectorcraftApp, Vec<u64>) {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn decimal_stops_app(texts: usize, positions: &[f64]) -> (VectorwaraqApp, Vec<u64>) {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({})).unwrap();
     let stops: Vec<_> = positions.iter().map(|p| json!({"position": p, "align": "decimal"})).collect();
     let ids: Vec<u64> = (0..texts)
@@ -1116,12 +1116,12 @@ fn decimal_stops_app(texts: usize, positions: &[f64]) -> (VectorcraftApp, Vec<u6
 }
 
 /// The stops of the first paragraph of text `id` as (position, leader, align on).
-fn stops_of(app: &VectorcraftApp, id: u64) -> Vec<(f64, String, char)> {
+fn stops_of(app: &VectorwaraqApp, id: u64) -> Vec<(f64, String, char)> {
     text_of(app, id).para_at(0).tabs.iter().map(|s| (s.position, s.leader.clone(), s.align_on)).collect()
 }
 
 /// Selects all of the focused field's text, types `text` and leaves it unentered.
-fn draft(panel: &mut crate::tests::panel_harness::Panel, label: &str, role: craft::ui::contract::Role, text: &str) {
+fn draft(panel: &mut crate::tests::panel_harness::Panel, label: &str, role: waraq::ui::contract::Role, text: &str) {
     panel.click_role(label, role);
     panel.key(egui::Key::A, egui::Modifiers::COMMAND);
     panel.type_text(text);
@@ -1132,7 +1132,7 @@ fn draft(panel: &mut crate::tests::panel_harness::Panel, label: &str, role: craf
 /// stops as they were. A value typed for the newly selected text still sets its stop.
 #[test]
 fn a_field_value_typed_before_the_selection_changes_does_not_reach_the_new_text() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     for (label, role, typed) in [("X:", Role::SPIN_BUTTON, "70"), ("Leader:", Role::TEXT_INPUT, "-"), ("Align On:", Role::TEXT_INPUT, ",")] {
         let (app, ids) = decimal_stops_app(2, &[40.0]);
         let (a, b) = (ids[0], ids[1]);
@@ -1157,7 +1157,7 @@ fn a_field_value_typed_before_the_selection_changes_does_not_reach_the_new_text(
 /// as they were.
 #[test]
 fn a_field_value_typed_before_undo_does_not_reach_text_that_takes_the_undone_texts_id() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     for (label, role, typed) in [("X:", Role::SPIN_BUTTON, "70"), ("Leader:", Role::TEXT_INPUT, "-"), ("Align On:", Role::TEXT_INPUT, ",")] {
         let (app, ids) = decimal_stops_app(1, &[40.0]);
         let before = stops_of(&app, ids[0]);
@@ -1187,7 +1187,7 @@ fn a_field_value_typed_before_undo_does_not_reach_text_that_takes_the_undone_tex
 /// stops as they were.
 #[test]
 fn a_field_value_typed_before_a_canceled_preview_does_not_reach_text_that_takes_the_copys_id() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     for (label, role, typed) in [("X:", Role::SPIN_BUTTON, "70"), ("Leader:", Role::TEXT_INPUT, "-"), ("Align On:", Role::TEXT_INPUT, ",")] {
         let (mut app, ids) = decimal_stops_app(1, &[40.0]);
         let before = stops_of(&app, ids[0]);
@@ -1220,7 +1220,7 @@ fn a_field_value_typed_before_other_texts_join_the_selection_does_not_reach_them
     let before = stops_of(&app, ids[0]);
     let mut panel = crate::tests::panel_harness::Panel::new(app, show);
     panel.app().run("select.set", json!({"ids": [ids[0], ids[1]]})).unwrap();
-    draft(&mut panel, "Leader:", craft::ui::contract::Role::TEXT_INPUT, "-");
+    draft(&mut panel, "Leader:", waraq::ui::contract::Role::TEXT_INPUT, "-");
     panel.app().run("select.set", json!({"ids": [ids[0], ids[2]]})).unwrap();
     panel.frame();
     panel.key(egui::Key::Enter, egui::Modifiers::NONE);
@@ -1241,7 +1241,7 @@ fn a_field_value_typed_before_other_texts_join_the_selection_does_not_reach_them
 /// picks another stop of the paragraph with the same leader and alignment character.
 #[test]
 fn a_field_value_typed_before_another_stop_is_picked_does_not_reach_that_stop() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     for (label, typed) in [("Leader:", "-"), ("Align On:", ",")] {
         let (app, ids) = decimal_stops_app(1, &[30.0, 60.0]);
         let before = stops_of(&app, ids[0]);
@@ -1259,7 +1259,7 @@ fn a_field_value_typed_before_another_stop_is_picked_does_not_reach_that_stop() 
 /// active, also when the text selected there has the same id and the same stops.
 #[test]
 fn an_x_value_typed_before_another_document_is_activated_does_not_reach_it() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     let ids: Vec<u64> = (0..2)
         .map(|_| {
             app.run("file.new", json!({})).unwrap();
@@ -1274,7 +1274,7 @@ fn an_x_value_typed_before_another_document_is_activated_does_not_reach_it() {
     let id = ids[0];
     let before = stops_of(&app, id);
     let mut panel = crate::tests::panel_harness::Panel::new(app, show);
-    draft(&mut panel, "X:", craft::ui::contract::Role::SPIN_BUTTON, "70");
+    draft(&mut panel, "X:", waraq::ui::contract::Role::SPIN_BUTTON, "70");
     panel.app().run("document.activate", json!({"index": 0})).unwrap();
     panel.frame();
     panel.key(egui::Key::Enter, egui::Modifiers::NONE);
@@ -1285,7 +1285,7 @@ fn an_x_value_typed_before_another_document_is_activated_does_not_reach_it() {
 }
 
 /// The stops of every paragraph of text `id` as (position, leader, align on).
-fn paragraph_stops(app: &VectorcraftApp, id: u64) -> Vec<Vec<(f64, String, char)>> {
+fn paragraph_stops(app: &VectorwaraqApp, id: u64) -> Vec<Vec<(f64, String, char)>> {
     let t = text_of(app, id);
     (0..t.paragraph_count()).map(|i| t.para_at(i).tabs.iter().map(|s| (s.position, s.leader.clone(), s.align_on)).collect()).collect()
 }
@@ -1296,7 +1296,7 @@ fn paragraph_stops(app: &VectorcraftApp, id: u64) -> Vec<Vec<(f64, String, char)
 #[test]
 fn an_x_value_typed_before_the_type_tool_selection_changes_does_not_reach_other_paragraphs() {
     for (anchor, caret) in [(6, 6), (0, 9)] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({})).unwrap();
         let id = app.run("text.create", json!({"x": 10, "y": 20, "text": "a\t1.5\nb\t2.5", "area": {"width": 300, "height": 80}})).unwrap();
         let id = id["id"].as_u64().unwrap();
@@ -1308,7 +1308,7 @@ fn an_x_value_typed_before_the_type_tool_selection_changes_does_not_reach_other_
         app.session.select_tool("type", Default::default()).unwrap();
         app.session.set_tool_option("textSelection", &json!({"editing": id, "anchor": 0, "caret": 0}));
         let mut panel = crate::tests::panel_harness::Panel::new(app, show);
-        draft(&mut panel, "X:", craft::ui::contract::Role::SPIN_BUTTON, "70");
+        draft(&mut panel, "X:", waraq::ui::contract::Role::SPIN_BUTTON, "70");
         panel.app().session.set_tool_option("textSelection", &json!({"editing": id, "anchor": anchor, "caret": caret}));
         panel.frame();
         panel.key(egui::Key::Enter, egui::Modifiers::NONE);
@@ -1327,7 +1327,7 @@ fn an_x_value_typed_before_another_indent_marker_is_picked_does_not_move_it() {
     let mut app = indent_app(0.0, 0.0);
     app.ui.tabs_panel.marker = Some(RulerItem::FirstLine);
     let mut panel = crate::tests::panel_harness::Panel::new(app, show);
-    draft(&mut panel, "X:", craft::ui::contract::Role::SPIN_BUTTON, "20");
+    draft(&mut panel, "X:", waraq::ui::contract::Role::SPIN_BUTTON, "20");
     panel.app().ui.tabs_panel.marker = Some(RulerItem::LeftBox);
     panel.frame();
     panel.key(egui::Key::Enter, egui::Modifiers::NONE);
@@ -1349,13 +1349,13 @@ fn an_x_value_typed_before_file_revert_does_not_reach_the_restored_text() {
     let id = ids[0];
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-    let path = SavedFile(std::env::temp_dir().join(format!("vc-ui-tabs-draft-revert-{}.vectorcraft", std::process::id())));
+    let path = SavedFile(std::env::temp_dir().join(format!("vc-ui-tabs-draft-revert-{}.vectorwaraq", std::process::id())));
     app.run("file.saveAs", json!({"path": path.0})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 200, "width": 40, "height": 40})).unwrap();
     app.run("select.set", json!({"ids": [id]})).unwrap();
     let before = stops_of(&app, id);
     let mut panel = crate::tests::panel_harness::Panel::new(app, show);
-    draft(&mut panel, "X:", craft::ui::contract::Role::SPIN_BUTTON, "70");
+    draft(&mut panel, "X:", waraq::ui::contract::Role::SPIN_BUTTON, "70");
     panel.app().run("file.revert", json!({"confirmed": true})).unwrap();
     panel.app().run("select.set", json!({"ids": [id]})).unwrap();
     panel.frame();
@@ -1368,7 +1368,7 @@ fn an_x_value_typed_before_file_revert_does_not_reach_the_restored_text() {
 /// the same: Enter would set the stops of every frame of the story.
 #[test]
 fn a_field_value_typed_before_select_all_takes_the_story_does_not_reach_it() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({})).unwrap();
     let story = (1..=8).map(|i| format!("{i}\t1.5")).collect::<Vec<_>>().join("\n");
     let a = app.run("text.create", json!({"x": 10, "y": 20, "text": story, "area": {"width": 300, "height": 50}})).unwrap()["id"].as_u64().unwrap();
@@ -1383,7 +1383,7 @@ fn a_field_value_typed_before_select_all_takes_the_story_does_not_reach_it() {
     app.session.set_tool_option("textSelection", &json!({"editing": a, "anchor": 0, "caret": len}));
     let range = super::super::character::text_editing(&app);
     let mut panel = crate::tests::panel_harness::Panel::new(app, show);
-    draft(&mut panel, "Leader:", craft::ui::contract::Role::TEXT_INPUT, "-");
+    draft(&mut panel, "Leader:", waraq::ui::contract::Role::TEXT_INPUT, "-");
     panel.app().run("select.all", json!({})).unwrap();
     assert_eq!(super::super::character::text_editing(&panel.app()), range, "Select All leaves the frame's range as it was");
     assert!(super::super::character::text_story(&panel.app()).is_some(), "Select All takes the story");

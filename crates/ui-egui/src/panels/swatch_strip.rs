@@ -9,17 +9,17 @@
 //! sets the stroke (`paint.setStroke`).
 //! Neither changes which of the Fill and Stroke proxies is active.
 
-use craft::theme::Srgba;
-use craft::ui::choice::Swatch;
-use craft::ui::contract::overlay::offer_context_menu;
-use craft::ui::contract::{Props as _, Scroll, Show as _, ShowContainer as _};
-use craft::ui::layout_components::{Row, Stack};
+use waraq::theme::Srgba;
+use waraq::ui::choice::Swatch;
+use waraq::ui::contract::overlay::offer_context_menu;
+use waraq::ui::contract::{Props as _, Scroll, Show as _, ShowContainer as _};
+use waraq::ui::layout_components::{Row, Stack};
 use egui::{Event, PointerButton, Rect, Ui};
 use serde_json::{Value, json};
-use vectorcraft_color::Paint;
+use vectorwaraq_color::Paint;
 
 use super::srgba;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The panel's id, as `window.panel` takes it.
 pub const ID: &str = "swatchStrip";
@@ -33,7 +33,7 @@ struct Chip {
 
 /// The None chip, then each color swatch of the active document in the Swatches panel's order (the swatches outside
 /// any color group, then each group's), shown in the color its art shows. Gradient and pattern swatches are left out.
-fn chips(app: &VectorcraftApp) -> Vec<Chip> {
+fn chips(app: &VectorwaraqApp) -> Vec<Chip> {
     let Some(st) = app.session.active() else { return Vec::new() };
     let d = &st.doc;
     let index = super::swatches::index_of(app);
@@ -46,14 +46,14 @@ fn chips(app: &VectorcraftApp) -> Vec<Chip> {
 }
 
 /// Sets the fill (`stroke`: the stroke) to the chip's paint, leaving the active proxy as it is.
-fn apply(app: &mut VectorcraftApp, chip: &Chip, stroke: bool) {
+fn apply(app: &mut VectorwaraqApp, chip: &Chip, stroke: bool) {
     let mut params = chip.params.clone();
     params["focus"] = json!(false);
     app.run(if stroke { "paint.setStroke" } else { "paint.setFill" }, params).ok();
 }
 
 /// The panel's body.
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     if app.session.active().is_none() {
         super::empty_state(ui, "swatch-book", tl!("No document"), tl!("Open a document to see its swatches."));
         return;
@@ -137,21 +137,21 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
 
 #[cfg(test)]
 mod tests {
-    use craft::behavior::Axis;
-    use craft::behavior::dock::Node;
+    use waraq::behavior::Axis;
+    use waraq::behavior::dock::Node;
     use egui::{Modifiers, vec2};
     use serde_json::json;
-    use vectorcraft_color::Paint;
-    use vectorcraft_engine::Session;
+    use vectorwaraq_color::Paint;
+    use vectorwaraq_engine::Session;
 
     use super::show;
-    use crate::VectorcraftApp;
+    use crate::VectorwaraqApp;
     use crate::tests::panel_harness::Panel;
 
     /// A document with three global color swatches (art painted with one stays linked to it) and a gradient swatch,
     /// and one selected rectangle.
-    fn app() -> VectorcraftApp {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    fn app() -> VectorwaraqApp {
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         for (name, color) in [("Strip Red", "#cc2222"), ("Strip Green", "#22aa44"), ("Strip Blue", "#2244cc")] {
             app.run("swatch.new", json!({"name": name, "color": color, "global": true})).unwrap();
@@ -341,7 +341,7 @@ mod tests {
     }
 
     /// The strip measured first in an invisible sizing pass elsewhere on the screen, with the same scope id, then shown.
-    fn measured(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+    fn measured(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
         let away = ui.max_rect().translate(vec2(5000.0, 5000.0));
         let mut sizing = ui.new_child(egui::UiBuilder::new().scope_id(ui.scope_id()).max_rect(away).sizing_pass().invisible());
         show(app, &mut sizing);
@@ -374,7 +374,7 @@ mod tests {
     }
 
     /// The strip with a foreground area covering the first 400 by 400 points while [`COVER`] is set.
-    fn covered(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+    fn covered(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
         show(app, ui);
         if COVER.with(|c| c.get()) {
             egui::Area::new(egui::Id::unique("strip-cover")).order(egui::Order::Foreground).fixed_pos(egui::pos2(0.0, 0.0)).show(ui.ctx(), |ui| {

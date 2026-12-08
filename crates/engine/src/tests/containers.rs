@@ -2,8 +2,8 @@
 //! the Contents (Characters) slot, `target: "contents"`, Target Contents and effects on layers.
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Node, NodeKind};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Node, NodeKind};
 
 use crate::*;
 
@@ -36,8 +36,8 @@ fn group(s: &mut Session) -> (NodeId, [NodeId; 2]) {
 
 fn pixel(s: &Session, x: u32, y: u32) -> [u8; 4] {
     let doc = s.doc().unwrap().doc.clone();
-    let opts = vectorcraft_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
-    vectorcraft_render::Renderer::new().render(&doc, 200, 200, vectorcraft_geom::Affine::IDENTITY, &opts).pixel(x, y)
+    let opts = vectorwaraq_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
+    vectorwaraq_render::Renderer::new().render(&doc, 200, 200, vectorwaraq_geom::Affine::IDENTITY, &opts).pixel(x, y)
 }
 
 const GREEN: [u8; 4] = [0, 255, 0, 255];
@@ -125,7 +125,7 @@ fn effects_and_fills_apply_to_layers_by_id() {
     // Two undo steps take both off again.
     run(&mut s, "edit.undo", json!({}));
     run(&mut s, "edit.undo", json!({}));
-    assert_eq!(node(&s, layer).appearance, vectorcraft_doc::Appearance::default());
+    assert_eq!(node(&s, layer).appearance, vectorwaraq_doc::Appearance::default());
     // Nothing selected and no ids: an error, not a silent no-op.
     assert!(s.execute("appearance.addFill", &json!({})).is_err());
 }
@@ -154,11 +154,11 @@ fn an_effect_on_the_types_own_stroke_exports_as_the_offset_outline() {
     run(&mut s, "appearance.moveItem", json!({"from": "contents", "to": 1}));
     run(&mut s, "effect.apply", json!({"effect": "path.offsetPath", "params": {"offset": 4}, "item": 0}));
     let doc = s.doc().unwrap().doc.clone();
-    let svg = vectorcraft_svg::export(&doc, &Default::default());
+    let svg = vectorwaraq_svg::export(&doc, &Default::default());
     assert!(!svg.contains("<text") && svg.contains("<path"), "{svg}");
     // The baked type is its outlines, and the stroke's outline lies 4 pt outside the glyphs on every side.
-    let glyphs = vectorcraft_render::effects::outline_text(&node(&s, t)).unwrap().geometric_bounds().unwrap();
-    let baked = vectorcraft_render::effects::bake_document(&doc).unwrap();
+    let glyphs = vectorwaraq_render::effects::outline_text(&node(&s, t)).unwrap().geometric_bounds().unwrap();
+    let baked = vectorwaraq_render::effects::bake_document(&doc).unwrap();
     let n = baked.node(t).unwrap();
     assert!(!matches!(n.kind, NodeKind::Text(_)), "{n:?}");
     let b = n.geometric_bounds().unwrap();
@@ -179,7 +179,7 @@ fn type_with_an_inline_graphic_stays_type_when_its_own_stroke_has_an_effect() {
     run(&mut s, "paint.setStroke", json!({"color": "#ff0000", "item": 0}));
     run(&mut s, "effect.apply", json!({"effect": "path.offsetPath", "params": {"offset": 4}, "item": 0}));
     // Exports keep it as type, with its inline graphic.
-    let baked = vectorcraft_render::effects::bake_document(&s.doc().unwrap().doc).unwrap();
+    let baked = vectorwaraq_render::effects::bake_document(&s.doc().unwrap().doc).unwrap();
     assert!(matches!(baked.node(t).unwrap().kind, NodeKind::Text(_)));
 }
 
@@ -190,38 +190,38 @@ fn image(s: &mut Session) -> NodeId {
         let __dyn: image::DynamicImage = (image::RgbaImage::from_pixel(30, 30, image::Rgba([255, 0, 0, 255]))).into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
-    let r = run(s, "file.place", json!({"name": "red.png", "dataBase64": vectorcraft_format::base64_encode(&png), "at": [65, 65]}));
+    let r = run(s, "file.place", json!({"name": "red.png", "dataBase64": vectorwaraq_format::base64_encode(&png), "at": [65, 65]}));
     NodeId(r["ids"][0].as_u64().unwrap())
 }
 
@@ -252,7 +252,7 @@ fn an_images_stroke_with_outline_object_draws_exports_and_expands_along_its_fram
     // Without an effect the stroke draws nothing, and Use Preview Bounds measures the frame.
     assert_eq!(pixel(&s, 49, 65), [255; 4]);
     s.prefs.use_preview_bounds = true;
-    assert_eq!(s.transform_bounds(&[im]), Some(vectorcraft_geom::Rect::new(50.0, 50.0, 80.0, 80.0)));
+    assert_eq!(s.transform_bounds(&[im]), Some(vectorwaraq_geom::Rect::new(50.0, 50.0, 80.0, 80.0)));
     assert!(s.execute("effect.expandAppearance", &json!({})).is_err());
     run(&mut s, "effect.apply", json!({"effect": "path.outlineObject", "item": 0}));
     // Under the image, the stroke's outer 2 pt shows.
@@ -260,9 +260,9 @@ fn an_images_stroke_with_outline_object_draws_exports_and_expands_along_its_fram
     assert_eq!(pixel(&s, 47, 65), [255; 4]);
     // SVG and PDF hold the image and the frame stroked 4 pt.
     let doc = s.doc().unwrap().doc.clone();
-    let svg = vectorcraft_svg::export(&doc, &Default::default());
+    let svg = vectorwaraq_svg::export(&doc, &Default::default());
     assert!(svg.contains("<image") && svg.contains("stroke-width=\"4\""), "{svg}");
-    let back = vectorcraft_pdf::import(&vectorcraft_pdf::export(&doc, &Default::default()).unwrap()).unwrap();
+    let back = vectorwaraq_pdf::import(&vectorwaraq_pdf::export(&doc, &Default::default()).unwrap()).unwrap();
     let (mut images, mut frames) = (0, 0);
     for l in &back.layers {
         l.walk(&mut |n| {
@@ -299,34 +299,34 @@ fn disc_png() -> Vec<u8> {
         .into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
@@ -337,7 +337,7 @@ fn disc_png() -> Vec<u8> {
 fn an_images_stroke_with_outline_object_follows_its_opaque_area() {
     let mut s = session();
     // The frame runs from 50 to 150, the disc from 70 to 130.
-    let r = run(&mut s, "file.place", json!({"name": "disc.png", "dataBase64": vectorcraft_format::base64_encode(&disc_png()), "at": [100, 100]}));
+    let r = run(&mut s, "file.place", json!({"name": "disc.png", "dataBase64": vectorwaraq_format::base64_encode(&disc_png()), "at": [100, 100]}));
     let im = NodeId(r["ids"][0].as_u64().unwrap());
     run(&mut s, "appearance.addStroke", json!({}));
     run(&mut s, "appearance.setItem", json!({"index": 0, "weight": 8, "color": "#000000"}));
@@ -354,10 +354,10 @@ fn an_images_stroke_with_outline_object_follows_its_opaque_area() {
     assert_eq!([shade(&s, 49, 100), shade(&s, 52, 100)], ["white", "white"]);
     // SVG and PDF hold the disc's outline stroked 8 pt.
     let doc = s.doc().unwrap().doc.clone();
-    let disc = |b: vectorcraft_geom::Rect| [b.x0 - 70.0, b.y0 - 70.0, b.x1 - 130.0, b.y1 - 130.0].iter().all(|d| d.abs() < 0.5);
-    let svg = vectorcraft_svg::export(&doc, &Default::default());
+    let disc = |b: vectorwaraq_geom::Rect| [b.x0 - 70.0, b.y0 - 70.0, b.x1 - 130.0, b.y1 - 130.0].iter().all(|d| d.abs() < 0.5);
+    let svg = vectorwaraq_svg::export(&doc, &Default::default());
     assert!(svg.contains("<image") && svg.contains("stroke-width=\"8\""), "{svg}");
-    let back = vectorcraft_pdf::import(&vectorcraft_pdf::export(&doc, &Default::default()).unwrap()).unwrap();
+    let back = vectorwaraq_pdf::import(&vectorwaraq_pdf::export(&doc, &Default::default()).unwrap()).unwrap();
     let mut outlines = 0;
     for l in &back.layers {
         l.walk(&mut |n| {
@@ -377,7 +377,7 @@ fn an_images_stroke_with_outline_object_follows_its_opaque_area() {
     run(&mut s, "effect.apply", json!({"effect": "path.offsetPath", "params": {"offset": 3}, "item": 0}));
     assert_eq!([shade(&s, 61, 100), shade(&s, 64, 100)], ["white", "black"]);
     // Relinked to an opaque image, the stroke follows the frame 3 pt out: it shows from 43 to 50.
-    let dir = vectorcraft_testkit::TempDir::new("outline-object-relink");
+    let dir = vectorwaraq_testkit::TempDir::new("outline-object-relink");
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("opaque.png");
     let mut png = vec![];
@@ -385,34 +385,34 @@ fn an_images_stroke_with_outline_object_follows_its_opaque_area() {
         let __dyn: image::DynamicImage = (image::RgbaImage::from_pixel(100, 100, image::Rgba([255, 0, 0, 255]))).into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
@@ -425,14 +425,14 @@ fn an_images_stroke_with_outline_object_follows_its_opaque_area() {
 fn an_images_outline_object_stroke_exports_selects_and_measures_along_its_opaque_area() {
     let mut s = session();
     // The frame runs from 50 to 150, the disc from 70 to 130.
-    let r = run(&mut s, "file.place", json!({"name": "disc.png", "dataBase64": vectorcraft_format::base64_encode(&disc_png()), "at": [100, 100]}));
+    let r = run(&mut s, "file.place", json!({"name": "disc.png", "dataBase64": vectorwaraq_format::base64_encode(&disc_png()), "at": [100, 100]}));
     let im = NodeId(r["ids"][0].as_u64().unwrap());
     run(&mut s, "appearance.addStroke", json!({}));
     run(&mut s, "appearance.setItem", json!({"index": 0, "weight": 20, "color": "#000000"}));
     run(&mut s, "effect.apply", json!({"effect": "path.outlineObject", "item": 0}));
     // EPS and the PDF-compatible .ai draw the disc's outline stroked 20 pt, 20 pt inside the
     // image's frame on each side (EPS moves the art to its bounding box).
-    let disc_outlines = |d: &vectorcraft_doc::Document| {
+    let disc_outlines = |d: &vectorwaraq_doc::Document| {
         let mut frame = None;
         d.walk(|c| {
             if matches!(c.kind, NodeKind::Image(_)) {
@@ -442,7 +442,7 @@ fn an_images_outline_object_stroke_exports_selects_and_measures_along_its_opaque
         let f = frame.unwrap();
         let mut n = 0;
         d.walk(|c| {
-            let disc = |b: vectorcraft_geom::Rect| {
+            let disc = |b: vectorwaraq_geom::Rect| {
                 [b.x0 - f.x0 - 20.0, b.y0 - f.y0 - 20.0, f.x1 - b.x1 - 20.0, f.y1 - b.y1 - 20.0].iter().all(|d| d.abs() < 0.6)
             };
             let stroked = (c.appearance.stroke_width() - 20.0).abs() < 0.01;
@@ -450,9 +450,9 @@ fn an_images_outline_object_stroke_exports_selects_and_measures_along_its_opaque
         });
         n
     };
-    let saved = |s: &mut Session, p: Value| vectorcraft_format::base64_decode(run(s, "file.saveCopy", p)["dataBase64"].as_str().unwrap()).unwrap();
+    let saved = |s: &mut Session, p: Value| vectorwaraq_format::base64_decode(run(s, "file.saveCopy", p)["dataBase64"].as_str().unwrap()).unwrap();
     let eps = saved(&mut s, json!({"format": "eps", "previewFormat": "none", "thumbnails": false}));
-    assert_eq!(disc_outlines(&vectorcraft_eps::import_with(&eps, false).unwrap().document), 1);
+    assert_eq!(disc_outlines(&vectorwaraq_eps::import_with(&eps, false).unwrap().document), 1);
     let ai = saved(&mut s, json!({"format": "ai"}));
     assert_eq!(disc_outlines(&crate::cmd::fileio::page_document(&ai, 0, &Default::default()).unwrap().0), 1);
     // An Offset Path of 30 pt after Outline Object: the stroke runs round a circle of radius 60,
@@ -473,8 +473,8 @@ fn an_images_outline_object_stroke_exports_selects_and_measures_along_its_opaque
 fn click(s: &mut Session, x: f64, y: f64) -> Vec<NodeId> {
     let v = ViewInfo::default();
     s.select_tool("selection", v).unwrap();
-    for k in [vectorcraft_tools::PointerKind::Down, vectorcraft_tools::PointerKind::Up] {
-        s.pointer(&vectorcraft_tools::PointerEvent::new(k, x, y), v).unwrap();
+    for k in [vectorwaraq_tools::PointerKind::Down, vectorwaraq_tools::PointerKind::Up] {
+        s.pointer(&vectorwaraq_tools::PointerEvent::new(k, x, y), v).unwrap();
     }
     s.active().unwrap().selection.objects.clone()
 }
@@ -536,7 +536,7 @@ fn group_appearance_round_trips_and_expands() {
     run(&mut s, "appearance.moveItem", json!({"from": "contents", "to": 1}));
     run(&mut s, "effect.apply", json!({"effect": "distort.transform", "params": {"moveV": 50}}));
     let doc = s.doc().unwrap().doc.clone();
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&doc, false)).unwrap();
     assert_eq!(back.node(g).unwrap().appearance, doc.node(g).unwrap().appearance);
     assert_eq!(back.node(g).unwrap().appearance.contents_index, Some(1));
     // Expand Appearance: the fill and stroke become paths below and above the moved members.
@@ -566,13 +566,13 @@ fn type_in_a_group_with_a_geometry_effect_exports_and_expands_with_its_look() {
     let g = id_of(&run(&mut s, "object.group", json!({})));
     run(&mut s, "effect.apply", json!({"effect": "path.offsetPath", "params": {"offset": 0}}));
     // SVG export writes the type's outlines at its opacity, and none of them while it is hidden.
-    let svg = |s: &Session| vectorcraft_svg::export(&s.doc().unwrap().doc, &Default::default());
+    let svg = |s: &Session| vectorwaraq_svg::export(&s.doc().unwrap().doc, &Default::default());
     let shown = svg(&s);
     assert!(!shown.contains("<text") && shown.contains("opacity=\"0.5\""), "{shown}");
     run(&mut s, "select.set", json!({"ids": [t.0]}));
     run(&mut s, "object.hide", json!({}));
     let hidden = svg(&s);
-    assert_eq!(vectorcraft_testkit::svg_shapes(&hidden) + 1, vectorcraft_testkit::svg_shapes(&shown), "{hidden}");
+    assert_eq!(vectorwaraq_testkit::svg_shapes(&hidden) + 1, vectorwaraq_testkit::svg_shapes(&shown), "{hidden}");
     // Expand Appearance keeps the type's opacity and visibility on its outlines.
     run(&mut s, "select.set", json!({"ids": [g.0]}));
     run(&mut s, "effect.expandAppearance", json!({}));
@@ -587,12 +587,12 @@ fn hidden_type_with_a_geometry_effect_is_left_out_of_svg_export() {
     let mut s = session();
     let t = id_of(&run(&mut s, "text.create", json!({"x": 20, "y": 100, "text": "Hi"})));
     run(&mut s, "effect.apply", json!({"effect": "path.offsetPath", "params": {"offset": 0}, "ids": [t.0]}));
-    let svg = |s: &Session| vectorcraft_svg::export(&s.doc().unwrap().doc, &Default::default());
+    let svg = |s: &Session| vectorwaraq_svg::export(&s.doc().unwrap().doc, &Default::default());
     let shown = svg(&s);
     run(&mut s, "select.set", json!({"ids": [t.0]}));
     run(&mut s, "object.hide", json!({}));
     let hidden = svg(&s);
-    assert_eq!((vectorcraft_testkit::svg_shapes(&shown), vectorcraft_testkit::svg_shapes(&hidden)), (1, 0), "{hidden}");
+    assert_eq!((vectorwaraq_testkit::svg_shapes(&shown), vectorwaraq_testkit::svg_shapes(&hidden)), (1, 0), "{hidden}");
 }
 
 /// A selected group whose stack is, in paint order (bottom first), `F0 S1 FA S3` with the Contents
@@ -622,8 +622,8 @@ fn stack(s: &Session, g: NodeId) -> (Vec<&'static str>, usize) {
         .items
         .iter()
         .map(|it| match it {
-            vectorcraft_doc::AppearanceItem::Stroke(st) if st.width == 1.0 => "S1",
-            vectorcraft_doc::AppearanceItem::Stroke(_) => "S3",
+            vectorwaraq_doc::AppearanceItem::Stroke(st) if st.width == 1.0 => "S1",
+            vectorwaraq_doc::AppearanceItem::Stroke(_) => "S3",
             it if *it.paint() == red => "F0",
             _ => "FA",
         })

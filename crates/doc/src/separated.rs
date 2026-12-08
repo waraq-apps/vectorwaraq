@@ -7,8 +7,8 @@
 use std::io::Cursor;
 use std::sync::Arc;
 
-use vectorcraft_color::cms::PROCESS_PLATES;
-use vectorcraft_geom::PathData;
+use vectorwaraq_color::cms::PROCESS_PLATES;
+use vectorwaraq_geom::PathData;
 
 use crate::ImageBlob;
 use crate::cmyk::{Inks, MAX_CMYK_PIXELS};
@@ -22,10 +22,10 @@ pub const MAX_NAME: usize = 255;
 /// Most ink amounts the plates of one image hold together (512 MB).
 pub const MAX_SAMPLES: u64 = 1 << 29;
 /// How a plate's ImageDescription starts.
-const MARK: &str = "VectorCraft plate ";
+const MARK: &str = "VectorWaraq plate ";
 
 /// How the composite's ImageDescription starts when plates were read from files of their own.
-const FILES_MARK: &str = "VectorCraft plate files";
+const FILES_MARK: &str = "VectorWaraq plate files";
 
 /// A plate file of its own that a separated image was read from, as it was then: a change to it
 /// changes the image as a change to the DCS file does.
@@ -225,7 +225,7 @@ fn files_description(files: &[PlateFile]) -> String {
 }
 
 /// How the composite's ImageDescription line holding the clipping path starts.
-const CLIP_MARK: &str = "VectorCraft clip ";
+const CLIP_MARK: &str = "VectorWaraq clip ";
 
 /// Longest clipping path kept (bytes of its JSON).
 const MAX_CLIP: usize = 16 << 20;
@@ -454,7 +454,7 @@ mod tests {
     #[test]
     fn the_tiff_keeps_the_clipping_path_beside_the_plate_files() {
         let s = two();
-        let clip = vectorcraft_geom::shapes::rectangle(vectorcraft_geom::Rect::new(0.0, 0.0, 1.5, 1.0));
+        let clip = vectorwaraq_geom::shapes::rectangle(vectorwaraq_geom::Rect::new(0.0, 0.0, 1.5, 1.0));
         let files = [PlateFile { name: "a.C".into(), size: 1, modified: 2 }];
         let b = ImageBlob::separated_tiff_clipped(&s, None, &files, Some(&clip)).unwrap();
         assert_eq!(b.separated_clip(), Some(clip.clone()));

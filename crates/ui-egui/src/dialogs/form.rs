@@ -4,15 +4,15 @@
 
 use std::collections::HashMap;
 
-use craft::ui::contract::{Bind, Show as _, ShowContainer as _};
-use craft::ui::layout_components::Stack;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamKind, encode};
-use craft::ui::runtime::env::{Label, LengthUnits, UnitKind};
-use craft::ui::runtime::measure;
-use craft::ui::text::TextField;
-use craft::ui::value_drag::SliderScale;
+use waraq::ui::contract::{Bind, Show as _, ShowContainer as _};
+use waraq::ui::layout_components::Stack;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamKind, encode};
+use waraq::ui::runtime::env::{Label, LengthUnits, UnitKind};
+use waraq::ui::runtime::measure;
+use waraq::ui::text::TextField;
+use waraq::ui::value_drag::SliderScale;
 use serde_json::{Map, Value, json};
-use vectorcraft_plugins::{Manifest, Param as PluginParam, ParamSpec};
+use vectorwaraq_plugins::{Manifest, Param as PluginParam, ParamSpec};
 
 use crate::i18n::LangExt as _;
 
@@ -129,7 +129,7 @@ pub(crate) fn grid_params(kind: &str, fields: &Map<String, Value>, units: Length
                 // Shear's Axis Angle is the axis while the Angle axis is chosen, and keeps its value otherwise.
                 if (kind, key) == ("shear", "axisAngle") { row.enabled_when("axis", "angle") } else { row }
             } else if let Some((low, high)) = skew_ends(kind, key) {
-                let max = vectorcraft_geom::shapes::GRID_SKEW_MAX;
+                let max = vectorwaraq_geom::shapes::GRID_SKEW_MAX;
                 Param::new(key, label(tl!("Skew:")), ParamKind::range(-max, max, number, SliderScale::Linear))
                     .unit(UnitKind::Percent)
                     .marks_labelled([(-max, low.to_owned()), (max, high.to_owned())])
@@ -150,11 +150,11 @@ pub(crate) fn grid_params(kind: &str, fields: &Map<String, Value>, units: Length
 }
 
 /// A colour as a JSON value holds it: `#rrggbb` is display sRGB as typed, a colour object is a colour of the working
-/// RGB space ([`vectorcraft_plugins::manifest::color_value`]).
+/// RGB space ([`vectorwaraq_plugins::manifest::color_value`]).
 fn color_in(value: &Value) -> Option<[f32; 3]> {
     let color = match value {
-        Value::String(hex) => vectorcraft_color::Color::from_hex(hex)?,
-        _ => vectorcraft_plugins::manifest::color_value(value)?,
+        Value::String(hex) => vectorwaraq_color::Color::from_hex(hex)?,
+        _ => vectorwaraq_plugins::manifest::color_value(value)?,
     };
     let [r, g, b, _] = color.to_rgba8(1.0);
     Some([r, g, b].map(|v| f32::from(v) / 255.0))
@@ -177,7 +177,7 @@ fn field_value(row: Option<&Param>, value: &Value) -> Option<FieldValue> {
         // a legacy value that is not text.
         Some(ParamKind::Blend { default, .. }) => value
             .as_str()
-            .map(|s| vectorcraft_effects::blend_mode_id(vectorcraft_effects::blend_mode(s)))
+            .map(|s| vectorwaraq_effects::blend_mode_id(vectorwaraq_effects::blend_mode(s)))
             .or_else(|| default.clone())
             .map(FieldValue::Text),
         // A custom row's list, and one a key no row has carries through (an export's `artboards: [0, 1]`), stay JSON: a
@@ -298,11 +298,11 @@ fn plugin_lang() -> &'static str {
 }
 
 /// Plug-in text `s` as a dialog shows it: each line with its control and bidirectional characters
-/// escaped ([`vectorcraft_plugins::permissions::display_text`]), so a label or help can't reorder
+/// escaped ([`vectorwaraq_plugins::permissions::display_text`]), so a label or help can't reorder
 /// the text around it.
 fn plugin_text(s: &str) -> String {
     let lines: Vec<String> =
-        s.split('\n').map(|l| vectorcraft_plugins::permissions::display_text(l, vectorcraft_plugins::dialog::MAX_HELP)).collect();
+        s.split('\n').map(|l| vectorwaraq_plugins::permissions::display_text(l, vectorwaraq_plugins::dialog::MAX_HELP)).collect();
     lines.join("\n")
 }
 
@@ -323,7 +323,7 @@ pub(crate) fn plugin_option_label(m: &Manifest, k: &str, option: &str) -> String
 }
 
 /// The row of the plug-in parameter `key` of manifest `m`, without its visibility. Its label, help and choices are
-/// the plug-in's text in the UI language ([`vectorcraft_plugins::translations`]), escaped as [`plugin_text`] shows it.
+/// the plug-in's text in the UI language ([`vectorwaraq_plugins::translations`]), escaped as [`plugin_text`] shows it.
 fn plugin_row(m: &Manifest, key: &str, p: &PluginParam) -> Param {
     let unit_text = p.ui.unit.as_deref().unwrap_or_default();
     let unit = unit_kind(unit_text);
@@ -436,7 +436,7 @@ pub(crate) fn plugin_params(manifest: &Manifest, _fields: &Map<String, Value>) -
 
 /// Opens the help page `link` of a plug-in parameter (`ParamRowsOutput::help_link`). The browser is another app: a
 /// click automation sent opens nothing.
-pub(crate) fn open_help(app: &mut crate::VectorcraftApp, link: &str) {
+pub(crate) fn open_help(app: &mut crate::VectorwaraqApp, link: &str) {
     if app.refuse_automation("the plug-in help button").is_ok() {
         app.open_url(link);
     }
@@ -454,7 +454,7 @@ pub(crate) fn number_list_text(cur: &Value) -> String {
 pub(crate) fn read_number_list(text: &str, spec: &ParamSpec) -> Option<Value> {
     let ParamSpec::NumberList { min, max, min_items, max_items, .. } = spec else { return None };
     let parts = text.split([',', ';', ' ']).filter(|p| !p.trim().is_empty());
-    let list: Vec<f64> = parts.map(|p| vectorcraft_doc::parse_number(p).filter(|x| x.is_finite())).collect::<Option<_>>()?;
+    let list: Vec<f64> = parts.map(|p| vectorwaraq_doc::parse_number(p).filter(|x| x.is_finite())).collect::<Option<_>>()?;
     (*min_items..=*max_items).contains(&list.len()).then(|| json!(list.into_iter().map(|x| x.clamp(*min, *max)).collect::<Vec<f64>>()))
 }
 

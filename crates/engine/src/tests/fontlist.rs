@@ -2,8 +2,8 @@
 //! and Refresh Font List (`text.rescanFonts`).
 
 use serde_json::{Value, json};
-use vectorcraft_text::test_fonts::steady_fonts;
-use vectorcraft_text::{FontDb, system_font_dirs};
+use vectorwaraq_text::test_fonts::steady_fonts;
+use vectorwaraq_text::{FontDb, system_font_dirs};
 
 use crate::*;
 
@@ -92,7 +92,7 @@ fn refreshing_the_font_list_redraws_type_without_editing_the_document() {
 /// stylistic set's name, and refuses a font that isn't available and params that aren't strings.
 #[test]
 fn glyph_categories_list_the_glyphs_of_each_kind_of_feature() {
-    use vectorcraft_text::test_fonts::{CATEGORIES_FAMILY, categories_font, source_sans_gid};
+    use vectorwaraq_text::test_fonts::{CATEGORIES_FAMILY, categories_font, source_sans_gid};
     FontDb::global().add_font(categories_font().expect("the test font builds"));
     let mut s = Session::new();
     let g = |c| u32::from(source_sans_gid(c).expect("a glyph"));
@@ -132,7 +132,7 @@ fn refreshing_the_font_list_during_a_save_leaves_the_document_saved() {
     s.execute("file.new", &json!({"width": 200, "height": 200})).unwrap();
     s.execute("text.create", &json!({"x": 10, "y": 40, "text": "Type", "font": "No Such Font"})).unwrap();
     let uid = s.doc().unwrap().uid;
-    let plan = save_plan(&s, SaveMode::SaveAs, &json!({"path": "/x/type.vectorcraft", "modified": 777})).unwrap();
+    let plan = save_plan(&s, SaveMode::SaveAs, &json!({"path": "/x/type.vectorwaraq", "modified": 777})).unwrap();
     let job = save_job(&mut s, plan).unwrap();
     s.execute("text.rescanFonts", &json!({})).unwrap();
     job.write(|_, _| Ok(())).unwrap();

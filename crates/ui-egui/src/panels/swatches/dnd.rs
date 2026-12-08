@@ -2,13 +2,13 @@ use std::collections::HashSet;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::{Arc, Weak};
 
-use super::{Document, IndexCache, Paint, PanelDrag, REGISTRATION, Swatch, SwatchIndex, Value, VectorcraftApp, json, name_of, swatch_params};
+use super::{Document, IndexCache, Paint, PanelDrag, REGISTRATION, Swatch, SwatchIndex, Value, VectorwaraqApp, json, name_of, swatch_params};
 use crate::panel_drag::SwatchRows;
-use craft::color_ui::ui::SwatchKey;
-use craft::keymap::Mods;
-use craft::ui::contract::{DropAt, ReorderMove};
-use vectorcraft_color::SwatchGroup;
-use vectorcraft_engine::{DocState, History, HistoryEntry};
+use waraq::color_ui::ui::SwatchKey;
+use waraq::keymap::Mods;
+use waraq::ui::contract::{DropAt, ReorderMove};
+use vectorwaraq_color::SwatchGroup;
+use vectorwaraq_engine::{DocState, History, HistoryEntry};
 
 /// Swatches take paints, and take swatch rows or canvas art from the current document's current contents.
 pub(super) fn accepts(drag: &PanelDrag, document: u64, reverts: u64) -> bool {
@@ -276,7 +276,7 @@ fn checked(held: HeldRows, st: &DocState, index: &Arc<SwatchIndex>) -> HeldRows 
 /// ([`checked`]), in the drag's order. Empty when the drag started in another document, or before
 /// File › Revert replaced the document. The panel keeps what it found for the drag, so the next
 /// check starts from there.
-pub(super) fn follow(app: &mut VectorcraftApp, r: &SwatchRows) -> Vec<String> {
+pub(super) fn follow(app: &mut VectorwaraqApp, r: &SwatchRows) -> Vec<String> {
     let Some(st) = app.session.active() else { return vec![] };
     if st.uid != r.held.uid || st.reverts != r.held.reverts {
         return vec![];
@@ -304,9 +304,9 @@ pub(super) fn follow(app: &mut VectorcraftApp, r: &SwatchRows) -> Vec<String> {
 
 /// Checks the rows being dragged from the list against the active document after a command ran
 /// ([`follow`]), so that the commands after it cannot replace one unseen.
-pub(crate) fn follow_drag(app: &mut VectorcraftApp) {
+pub(crate) fn follow_drag(app: &mut VectorwaraqApp) {
     let Some(ctx) = app.ui_ctx.clone() else { return };
-    if let Some(PanelDrag::Paint { rows: Some(r), .. }) = craft::ui::runtime::drag::active::<PanelDrag>(&ctx).as_deref() {
+    if let Some(PanelDrag::Paint { rows: Some(r), .. }) = waraq::ui::runtime::drag::active::<PanelDrag>(&ctx).as_deref() {
         follow(app, r);
     }
 }
@@ -327,7 +327,7 @@ fn place(shown: &[SwatchKey], at: &DropAt<SwatchKey>) -> (Option<String>, bool) 
 
 /// `drag` dropped onto a swatch or between rows of the `shown` list (ap.AP2 `Dropped`); a gap with no
 /// row under the pointer is the end of the list.
-pub(super) fn on_dropped(app: &mut VectorcraftApp, shown: &[SwatchKey], at: &DropAt<SwatchKey>, drag: &PanelDrag, mods: Mods) {
+pub(super) fn on_dropped(app: &mut VectorwaraqApp, shown: &[SwatchKey], at: &DropAt<SwatchKey>, drag: &PanelDrag, mods: Mods) {
     if !app.session.active().is_some_and(|st| accepts(drag, st.uid, st.reverts)) {
         return;
     }
@@ -339,7 +339,7 @@ pub(super) fn on_dropped(app: &mut VectorcraftApp, shown: &[SwatchKey], at: &Dro
 
 /// A reorder of the browser: one `swatch.move`, one undo step. `to` counts the `shown` rows left
 /// once the moved ones are taken out, so it names the row the move lands before (or the end).
-pub(super) fn on_reorder(app: &mut VectorcraftApp, shown: &[SwatchKey], mv: &ReorderMove<SwatchKey>) {
+pub(super) fn on_reorder(app: &mut VectorwaraqApp, shown: &[SwatchKey], mv: &ReorderMove<SwatchKey>) {
     let Some(d) = app.session.active().map(|st| &st.doc) else { return };
     let names: Vec<String> = mv.keys.iter().map(|k| name_of(k).to_string()).collect();
     let rest: Vec<&SwatchKey> = shown.iter().filter(|s| !mv.keys.iter().any(|k| name_of(k) == name_of(s))).collect();
@@ -368,7 +368,7 @@ pub(super) enum FooterTarget {
 /// the button does. Only rows the active document has held unchanged since the drag started count
 /// ([`follow`]): a row deleted, edited or replaced under its name meanwhile, and every row of a drag
 /// started in another document, is left alone. Other drags are left to their own targets.
-pub(super) fn on_footer_drop(app: &mut VectorcraftApp, target: FooterTarget, drag: &PanelDrag) {
+pub(super) fn on_footer_drop(app: &mut VectorwaraqApp, target: FooterTarget, drag: &PanelDrag) {
     let PanelDrag::Paint { rows: Some(r), .. } = drag else { return };
     if !app.session.active().is_some_and(|state| (state.uid, state.reverts) == (r.document, r.reverts)) {
         return;
@@ -400,7 +400,7 @@ pub(super) fn on_footer_drop(app: &mut VectorcraftApp, target: FooterTarget, dra
 /// carries every selected row of its kind (swatches or color groups), also those that the find
 /// field or the kind filter hides, in panel order, as a click on the button takes the whole
 /// selection. Any other grabbed row carries the rows `r` holds.
-fn footer_rows(app: &VectorcraftApp, r: &SwatchRows) -> Vec<String> {
+fn footer_rows(app: &VectorwaraqApp, r: &SwatchRows) -> Vec<String> {
     let sel = super::selected(app);
     if !sel.contains(&r.grabbed) {
         return r.names.clone();
@@ -491,7 +491,7 @@ fn shown_color_params(paint: &Paint) -> Value {
 /// the drag shows, tints included), or make a pattern swatch of art (Alt-dropped on a pattern
 /// swatch: the art becomes that pattern's tile art). With Alt also held, a color dropped on a swatch
 /// it can replace replaces that swatch's color with the color the drag shows and makes no spot color.
-pub(super) fn apply_drop(app: &mut VectorcraftApp, drop: Drop) {
+pub(super) fn apply_drop(app: &mut VectorwaraqApp, drop: Drop) {
     let Some(d) = app.session.active().map(|st| &st.doc) else { return };
     let (cmd, params) = match drop {
         // Alt: the swatch grabbed replaces the color, gradient or pattern of the swatch of its kind

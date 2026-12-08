@@ -4,7 +4,7 @@
 //! naming each by a key ([`valid_name`]), never by a path; the host keeps them per plug-in id
 //! ([`Storage`], given with [`crate::registry::set_storage`]), so one plug-in can't reach another's.
 //!
-//! The caps are VectorCraft's own values: [`MAX_SETTINGS`] keys of at most [`MAX_SETTING_BYTES`]
+//! The caps are VectorWaraq's own values: [`MAX_SETTINGS`] keys of at most [`MAX_SETTING_BYTES`]
 //! each in a settings file of at most [`MAX_SETTINGS_BYTES`], and cache entries of at most
 //! [`MAX_CACHE_ENTRY`] bytes, [`MAX_CACHE_BYTES`] and [`MAX_CACHE_ENTRIES`] in all. A write that
 //! would pass one fails with [`StorageError::Full`] and changes nothing.
@@ -51,7 +51,7 @@ pub struct Meter {
     used: u64,
     refused: u64,
     /// Past `free` bytes in all, a read or write happens only before the deadline `until` and
-    /// Cancel ([`vectorcraft_doc::cancel`]); `stopped` records which refused one.
+    /// Cancel ([`vectorwaraq_doc::cancel`]); `stopped` records which refused one.
     free: u64,
     until: Option<web_time::Instant>,
     stopped: Option<Gate>,
@@ -96,7 +96,7 @@ impl Meter {
             let closed = if self.until.is_some_and(|at| web_time::Instant::now() >= at) {
                 Some(Gate::Deadline)
             } else {
-                vectorcraft_doc::cancel::is_cancelled().then_some(Gate::Cancel)
+                vectorwaraq_doc::cancel::is_cancelled().then_some(Gate::Cancel)
             };
             if closed.is_some() {
                 self.stopped = closed;

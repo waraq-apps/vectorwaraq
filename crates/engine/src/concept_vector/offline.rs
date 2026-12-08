@@ -1,15 +1,15 @@
 //! The built-in provider: Concept to Vector styles made with Image Trace on this computer.
 //!
-//! Each style is a fixed set of Image Trace settings of VectorCraft's own, and Detail (0 to 100)
+//! Each style is a fixed set of Image Trace settings of VectorWaraq's own, and Detail (0 to 100)
 //! moves its Paths, Noise and color count within that style's range. The image is decoded once and
 //! traced once per style; an image over [`MAX_PIXELS`] is scaled down first, aspect kept, and
 //! each variation says so. The paths are mapped back to the image's own pixel size.
 
 use std::sync::Arc;
 
-use vectorcraft_geom::kurbo::common::solve_cubic;
-use vectorcraft_geom::{Affine, Anchor, CubicBez, ParamCurve, PathData, Point, SubPath};
-use vectorcraft_trace as tr;
+use vectorwaraq_geom::kurbo::common::solve_cubic;
+use vectorwaraq_geom::{Affine, Anchor, CubicBez, ParamCurve, PathData, Point, SubPath};
+use vectorwaraq_trace as tr;
 
 use super::{Capabilities, MAX_ANCHORS, MAX_PATHS, Output, Parts, ProviderError, Request, Steps, Style, Variation, VectorPath};
 
@@ -232,11 +232,11 @@ impl Decoded {
                 .map(|tp| {
                     let mut tp = within_image(tp, size);
                     if let Some(width) = tp.stroke.take() {
-                        tp.path = vectorcraft_pathops::outline_stroke(
+                        tp.path = vectorwaraq_pathops::outline_stroke(
                             &tp.path,
                             width,
-                            vectorcraft_pathops::Cap::Butt,
-                            vectorcraft_pathops::Join::Round,
+                            vectorwaraq_pathops::Cap::Butt,
+                            vectorwaraq_pathops::Join::Round,
                             4.0,
                         );
                     }

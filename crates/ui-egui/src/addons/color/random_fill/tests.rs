@@ -1,15 +1,15 @@
 use serde_json::json;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::NodeId;
-use vectorcraft_engine::Session;
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::NodeId;
+use vectorwaraq_engine::Session;
 
 use crate::addons::dialogs::tests::{self as host, open_item};
 use crate::tests::panel_harness::Panel as Harness;
-use crate::{VectorcraftApp, menus};
+use crate::{VectorwaraqApp, menus};
 
 /// An app with a window, where its dialogs open, and two filled rectangles, both selected.
-fn app() -> (VectorcraftApp, NodeId, NodeId) {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+fn app() -> (VectorwaraqApp, NodeId, NodeId) {
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let mut rect = |x| NodeId(app.run("shape.rectangle", json!({"x": x, "y": 0, "width": 20, "height": 10})).unwrap()["id"].as_u64().unwrap());
     let (a, b) = (rect(0), rect(100));
@@ -17,11 +17,11 @@ fn app() -> (VectorcraftApp, NodeId, NodeId) {
     (app, a, b)
 }
 
-fn fill(app: &VectorcraftApp, id: NodeId) -> Paint {
+fn fill(app: &VectorwaraqApp, id: NodeId) -> Paint {
     app.session.doc().unwrap().doc.node(id).unwrap().appearance.fill_paint()
 }
 
-fn open(app: &mut VectorcraftApp) {
+fn open(app: &mut VectorwaraqApp) {
     open_item(app, "Color Effects", "Randomize Fill Colors…");
 }
 

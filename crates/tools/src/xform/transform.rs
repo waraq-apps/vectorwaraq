@@ -23,8 +23,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{AnchorRef, NodeId, OrientedBox};
-use vectorcraft_geom::{Affine, Point, Rect, Vec2};
+use vectorwaraq_doc::{AnchorRef, NodeId, OrientedBox};
+use vectorwaraq_geom::{Affine, Point, Rect, Vec2};
 
 use super::target_overlays;
 use crate::bbox::rotate_for_drag;
@@ -213,13 +213,13 @@ impl TransformTool {
             return Some(*p);
         }
         // Anchors selected with Direct Selection transform alone, about their own centre.
-        vectorcraft_effects::preview::anchor_bounds_with(cx.selection, cx.doc, cx.bounds_measure())
+        vectorwaraq_effects::preview::anchor_bounds_with(cx.selection, cx.doc, cx.bounds_measure())
             .map(|b| b.center())
             .or_else(|| if self.guide_lines(cx).is_empty() { selection_box(cx).map(|b| b.center()) } else { self.bounds(cx).map(|b| b.center()) })
     }
 
     /// The selected ruler guides the tool transforms, as the boxes of the lines they stand for
-    /// ([`vectorcraft_doc::Document::guide_line`]): those that can be edited, with objects
+    /// ([`vectorwaraq_doc::Document::guide_line`]): those that can be edited, with objects
     /// selected, and with the Rotate tool also without.
     fn guide_lines(&self, cx: &ToolContext) -> Vec<Rect> {
         if cx.selection.is_empty() && self.kind != TransformKind::Rotate {
@@ -295,10 +295,10 @@ impl TransformTool {
                 if v.hypot() < 1e-9 {
                     v = (frame.to_doc() * Point::new(0.0, 1.0)).to_vec2();
                 } else if shift {
-                    v = (frame.to_doc() * vectorcraft_geom::constrain_angle(local(v).to_vec2(), 45.0).to_point()).to_vec2();
+                    v = (frame.to_doc() * vectorwaraq_geom::constrain_angle(local(v).to_vec2(), 45.0).to_point()).to_vec2();
                 }
                 let theta = v.y.atan2(v.x);
-                (reflect_matrix(o, theta), vectorcraft_geom::normalize_deg(-theta.to_degrees()), 0.0)
+                (reflect_matrix(o, theta), vectorwaraq_geom::normalize_deg(-theta.to_degrees()), 0.0)
             }
             TransformKind::Scale => {
                 let d0 = local(start - o).to_vec2();
@@ -413,7 +413,7 @@ impl Tool for TransformTool {
                 self.axis_to = None;
                 let pivot = self.on_reference_point(cx, p);
                 let origin = self.axis_first(cx).or_else(|| self.reference_point(cx)).unwrap_or(bounds.center());
-                let anchors = vectorcraft_effects::preview::anchor_bounds_with(cx.selection, cx.doc, cx.bounds_measure()).is_some();
+                let anchors = vectorwaraq_effects::preview::anchor_bounds_with(cx.selection, cx.doc, cx.bounds_measure()).is_some();
                 let angle = selection_box(cx).map_or(0.0, |b| b.angle);
                 self.drag = Some(Drag {
                     start: p,
@@ -705,7 +705,7 @@ impl Tool for TransformTool {
 mod tests {
     use super::*;
     use crate::testutil::*;
-    use vectorcraft_doc::Selection;
+    use vectorwaraq_doc::Selection;
 
     fn ev(kind: PointerKind, x: f64, y: f64) -> PointerEvent {
         PointerEvent::new(kind, x, y)
@@ -789,8 +789,8 @@ mod tests {
     /// line, and Alt-click opens its dialog; the Scale tool still needs objects.
     #[test]
     fn the_rotate_tool_turns_a_selected_ruler_guide_alone() {
-        let mut d = vectorcraft_doc::Document::new(500.0, 500.0);
-        let g = d.add_ruler_guide(&vectorcraft_doc::Guide::new(true, 100.0));
+        let mut d = vectorwaraq_doc::Document::new(500.0, 500.0);
+        let g = d.add_ruler_guide(&vectorwaraq_doc::Guide::new(true, 100.0));
         let mut s = Selection::default();
         s.guides.push(g);
         let p = paint();
@@ -1053,14 +1053,14 @@ mod tests {
     /// anchor it grabbed and the pointer lands on another object's anchor, so the scale is exact.
     #[test]
     fn scale_drag_snaps_from_an_anchor_onto_another_objects_anchor() {
-        use vectorcraft_doc::{Appearance, Node};
+        use vectorwaraq_doc::{Appearance, Node};
         let (mut d, id) = doc_with_rect();
         let l = d.layers[0].id;
         let other = d.alloc_id();
         d.insert(
             Some(l),
             1,
-            Node::path(other, vectorcraft_geom::shapes::rectangle(Rect::new(300.0, 260.0, 340.0, 300.0)), Appearance::default_art()),
+            Node::path(other, vectorwaraq_geom::shapes::rectangle(Rect::new(300.0, 260.0, 340.0, 300.0)), Appearance::default_art()),
         )
         .unwrap();
         let mut s = Selection::default();
@@ -1184,10 +1184,10 @@ mod tests {
         d.insert(
             Some(l),
             1,
-            vectorcraft_doc::Node::path(
+            vectorwaraq_doc::Node::path(
                 other,
-                vectorcraft_geom::shapes::rectangle(Rect::new(300.0, 300.0, 340.0, 340.0)),
-                vectorcraft_doc::Appearance::default_art(),
+                vectorwaraq_geom::shapes::rectangle(Rect::new(300.0, 300.0, 340.0, 340.0)),
+                vectorwaraq_doc::Appearance::default_art(),
             ),
         )
         .unwrap();

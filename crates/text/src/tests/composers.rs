@@ -5,7 +5,7 @@
 use crate::test_fonts::{CONJUNCT_FAMILY, conjunct_font, source_sans_gid};
 use crate::*;
 use kurbo::Point;
-use vectorcraft_doc::{CharStyle, Composer, TextObject};
+use vectorwaraq_doc::{CharStyle, Composer, TextObject};
 
 /// Ka, halant, Ka, vowel sign I in Devanagari, then in Gujarati.
 const DEVANAGARI: &str = "क\u{94D}क\u{93F}";
@@ -58,7 +58,7 @@ fn standard_composers_set_indic_text_glyph_by_glyph() {
 fn each_paragraph_follows_its_own_composer() {
     let db = db();
     let mut t = object(&format!("{DEVANAGARI}\n{DEVANAGARI}"), Composer::EveryLine);
-    let standard = vectorcraft_doc::ParaStyle { composer: Composer::StandardEveryLine, ..t.para.clone() };
+    let standard = vectorwaraq_doc::ParaStyle { composer: Composer::StandardEveryLine, ..t.para.clone() };
     t.set_paragraph_styles(vec![t.para.clone(), standard]);
     let l = layout(&db, &t);
     let second = DEVANAGARI.len() + 1;

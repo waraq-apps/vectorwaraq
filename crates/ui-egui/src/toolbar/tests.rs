@@ -1,16 +1,16 @@
 use egui::accesskit::{Node, Role, Toggled};
 use egui::{Event, PointerButton, Pos2};
 use serde_json::json;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
-use craft::ui::dialog::DialogId;
-use craft::ui::rails::ToolTips as _;
+use waraq::ui::dialog::DialogId;
+use waraq::ui::rails::ToolTips as _;
 
 use super::*;
 
 /// A fresh app with a document `width` by `height` points.
-fn app_with(width: u32, height: u32) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app_with(width: u32, height: u32) -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": width, "height": height})).unwrap();
     app
 }
@@ -23,21 +23,21 @@ fn reader() -> egui::Context {
 }
 
 /// One whole app frame in a window 1200 points wide and `height` tall; returns the screen-reader nodes.
-fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64, events: Vec<Event>, height: f32) -> Vec<Node> {
+fn frame(app: &mut VectorwaraqApp, ctx: &egui::Context, time: f64, events: Vec<Event>, height: f32) -> Vec<Node> {
     let screen_rect = Some(egui::Rect::from_min_size(Pos2::ZERO, egui::vec2(1200.0, height)));
     let mut out = crate::testing::app_frame(app, ctx, egui::RawInput { time: Some(time), events, screen_rect, ..Default::default() });
     out.platform_output.accesskit_update.take().map(|update| update.nodes.into_iter().map(|(_, node)| node).collect()).unwrap_or_default()
 }
 
 /// Three frames from `t0`, enough for the dock to measure; returns the last one's nodes.
-fn settled(app: &mut VectorcraftApp, ctx: &egui::Context, t0: f64, height: f32) -> Vec<Node> {
+fn settled(app: &mut VectorwaraqApp, ctx: &egui::Context, t0: f64, height: f32) -> Vec<Node> {
     frame(app, ctx, t0, vec![], height);
     frame(app, ctx, t0 + 0.05, vec![], height);
     frame(app, ctx, t0 + 0.1, vec![], height)
 }
 
 /// A click at `at`, then a settled frame; returns that frame's nodes.
-fn click(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64, at: Pos2, height: f32) -> Vec<Node> {
+fn click(app: &mut VectorwaraqApp, ctx: &egui::Context, time: f64, at: Pos2, height: f32) -> Vec<Node> {
     let button = |pressed| Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: Default::default() };
     frame(app, ctx, time, vec![Event::PointerMoved(at), button(true)], height);
     frame(app, ctx, time + 0.05, vec![button(false)], height);
@@ -46,7 +46,7 @@ fn click(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64, at: Pos2, hei
 
 /// One frame of the canvas alone over the view's rect: a fit or zoom a command asked for waits for the canvas (a view
 /// request, canvas-w10 note 3).
-fn canvas_pass(app: &mut VectorcraftApp) {
+fn canvas_pass(app: &mut VectorwaraqApp) {
     let ctx = app.ui_ctx.clone().expect("a window");
     let screen_rect = app.view().map(|v| v.rect);
     crate::testing::part_frame(app, &ctx, egui::RawInput { screen_rect, ..Default::default() }, crate::canvas::show);
@@ -75,7 +75,7 @@ fn tool_rect(nodes: &[Node], tool: &str) -> egui::Rect {
 }
 
 /// The rects of the Tools rail's tool buttons, top to bottom then left to right.
-fn cells(app: &VectorcraftApp, nodes: &[Node]) -> Vec<egui::Rect> {
+fn cells(app: &VectorwaraqApp, nodes: &[Node]) -> Vec<egui::Rect> {
     let names: Vec<String> = slots(app).iter().flat_map(|(_, tools)| tools.iter()).filter_map(|id| tool_info(id).map(button_name)).collect();
     let mut found: Vec<egui::Rect> = nodes
         .iter()
@@ -94,17 +94,17 @@ fn shown(r: &egui::Rect) -> bool {
 use crate::testing::windowed;
 
 /// The open tool-options dialog: its id and the fields automation reads.
-fn tool_dialog(app: &VectorcraftApp) -> Option<(DialogId, serde_json::Value)> {
+fn tool_dialog(app: &VectorwaraqApp) -> Option<(DialogId, serde_json::Value)> {
     app.dialogs()?.with(|host| host.open_dialogs().pop()).map(|d| (d.id, d.fields.unwrap_or_default()))
 }
 
 /// The field `key` of the open tool-options dialog.
-fn field(app: &VectorcraftApp, key: &str) -> Option<serde_json::Value> {
+fn field(app: &VectorwaraqApp, key: &str) -> Option<serde_json::Value> {
     tool_dialog(app)?.1.get(key).cloned()
 }
 
 /// Types `value` into the field `key` of the open tool-options dialog; a value the dialog refuses fails the test.
-fn set_field(app: &VectorcraftApp, key: &str, value: serde_json::Value) {
+fn set_field(app: &VectorwaraqApp, key: &str, value: serde_json::Value) {
     let (id, _) = tool_dialog(app).expect("the dialog is open");
     let ctx = app.ui_ctx.clone().expect("a window");
     app.dialogs().expect("a window").with(|host| host.set_json_field(&ctx, id, key, value)).unwrap_or_else(|e| panic!("{key}: {e}"));
@@ -112,7 +112,7 @@ fn set_field(app: &VectorcraftApp, key: &str, value: serde_json::Value) {
 
 /// Answers the open tool-options dialog with OK or Cancel; the frame's pump takes the answer. A held OK files the
 /// answer for the pump and the dialog closes once the pump accepted it.
-fn answer(app: &mut VectorcraftApp, ok: bool) {
+fn answer(app: &mut VectorwaraqApp, ok: bool) {
     let (id, _) = tool_dialog(app).expect("the dialog is open");
     let ctx = app.ui_ctx.clone().expect("a window");
     if ok {
@@ -151,7 +151,7 @@ fn shift_tab_hides_the_panels_and_keeps_the_tools() {
 #[test]
 fn tools_open_their_options() {
     let mut app = windowed(app_with(300, 200));
-    let kind = |app: &mut VectorcraftApp, tool: &str| open_options(app, tool).unwrap()["dialog"].clone();
+    let kind = |app: &mut VectorwaraqApp, tool: &str| open_options(app, tool).unwrap()["dialog"].clone();
     // Without the Artboard tool, the window's artboard; with it, its active artboard.
     assert_eq!(kind(&mut app, "artboard"), "artboardOptions");
     app.run("artboard.new", json!({"x": 400, "y": 0, "width": 100, "height": 50})).unwrap();
@@ -230,7 +230,7 @@ fn clicking_the_active_blend_tool_button_finishes_the_blend() {
     app.select_tool("blend");
     let ctx = reader();
     let at = tool_rect(&settled(&mut app, &ctx, 0.0, 2000.0), "blend").center();
-    let down = |x, y| vectorcraft_tools::PointerEvent::new(vectorcraft_tools::PointerKind::Down, x, y);
+    let down = |x, y| vectorwaraq_tools::PointerEvent::new(vectorwaraq_tools::PointerKind::Down, x, y);
     let view = app.view_info();
     app.session.pointer(&down(20.0, 20.0), view).unwrap();
     assert!(app.session.tool_busy(), "the first rectangle is picked");
@@ -251,7 +251,7 @@ fn polygon_and_star_canvas_counts_persist_without_new_toolbar_dialogs() {
         assert!(open_options(&mut app, tool).is_err(), "upstream toolbar opening behavior stays unchanged");
         assert!(tool_dialog(&app).is_none());
         let objects =
-            |app: &VectorcraftApp| app.session.active().unwrap().doc.layers.iter().map(|l| l.children().map_or(0, |c| c.len())).sum::<usize>();
+            |app: &VectorwaraqApp| app.session.active().unwrap().doc.layers.iter().map(|l| l.children().map_or(0, |c| c.len())).sum::<usize>();
         crate::dialogs::open_tool_dialog(&mut app, tool, json!({"x":120,"y":130}));
         assert!(field(&app, if tool == "polygon" { "radius" } else { "radius1" }).is_some());
         set_field(&app, key, json!(count));
@@ -268,11 +268,11 @@ fn polygon_and_star_canvas_counts_persist_without_new_toolbar_dialogs() {
             // star's too) take a press.
             let (dx, dy) = [(0.0, 0.0), (150.0, 150.0), (0.0, 180.0)][round];
             for (kind, x, y) in [
-                (vectorcraft_tools::PointerKind::Down, 50.0 + dx, 50.0 + dy),
-                (vectorcraft_tools::PointerKind::Drag, 90.0 + dx, 90.0 + dy),
-                (vectorcraft_tools::PointerKind::Up, 90.0 + dx, 90.0 + dy),
+                (vectorwaraq_tools::PointerKind::Down, 50.0 + dx, 50.0 + dy),
+                (vectorwaraq_tools::PointerKind::Drag, 90.0 + dx, 90.0 + dy),
+                (vectorwaraq_tools::PointerKind::Up, 90.0 + dx, 90.0 + dy),
             ] {
-                app.session.pointer(&vectorcraft_tools::PointerEvent::new(kind, x, y), view).unwrap();
+                app.session.pointer(&vectorwaraq_tools::PointerEvent::new(kind, x, y), view).unwrap();
             }
             assert_eq!(objects(&app), round + 2);
             let st = app.session.active().unwrap();
@@ -312,7 +312,7 @@ fn the_paint_and_drawing_mode_buttons_fit_the_toolbar_width() {
     let modes = ["Draw Normal (Shift+D)", "Draw Behind (Shift+D)", "Draw Inside (Shift+D)"].map(|label| named_rect(&nodes, label));
     assert!(modes.iter().all(|r| (r.top() - modes[0].top()).abs() < 0.5), "side by side: {modes:?}");
     click(&mut app, &ctx, 20.0, modes[1].center(), height);
-    assert_eq!(app.session.draw_mode, vectorcraft_engine::DrawMode::Behind);
+    assert_eq!(app.session.draw_mode, vectorwaraq_engine::DrawMode::Behind);
 }
 
 /// In one column the Color, Gradient and None chips share one line, and one rule across the rail parts the controls
@@ -440,10 +440,10 @@ fn row_sizes(rects: &[egui::Rect]) -> Vec<usize> {
 /// its buttons out in the columns chosen, Advanced too.
 #[test]
 fn the_columns_command_toggles_or_sets_the_toolbar_columns() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     let ctx = reader();
     // 700 pt: too short for the single column, which scrolls instead of turning into two. The buttons it shows whole.
-    let laid_out = |app: &mut VectorcraftApp, t0: f64| {
+    let laid_out = |app: &mut VectorwaraqApp, t0: f64| {
         let nodes = settled(app, &ctx, t0, 700.0);
         cells(app, &nodes).into_iter().filter(shown).collect::<Vec<_>>()
     };
@@ -464,14 +464,14 @@ fn the_columns_command_toggles_or_sets_the_toolbar_columns() {
 }
 
 /// The Tools group of `first`'s strip panel, with the rect of its floating window.
-fn strip_rect(app: &VectorcraftApp, first: &str) -> Option<egui::Rect> {
+fn strip_rect(app: &VectorwaraqApp, first: &str) -> Option<egui::Rect> {
     crate::panel_docking::layout_of(&app.ui).location(&strip_id(&Owner::Tools, first)).ok()?.floating
 }
 
 #[test]
 fn window_float_tools_floats_and_puts_back_a_group() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
-    let check = |app: &VectorcraftApp| crate::menus::checked(app, "window.floatTools", &json!({"tool": "star"}));
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
+    let check = |app: &VectorwaraqApp| crate::menus::checked(app, "window.floatTools", &json!({"tool": "star"}));
     assert_eq!(app.run("window.floatTools", json!({"tool": "star"})).unwrap(), json!(true));
     // The Basic toolbar's Shapes group, named by its first tool.
     let rect = strip_rect(&app, "rectangle").expect("the Shapes strip floats");
@@ -496,7 +496,7 @@ fn window_float_tools_floats_and_puts_back_a_group() {
 #[test]
 fn a_strip_floated_before_a_view_is_laid_out_opens_beside_the_tools_rail() {
     for (case, document) in [("document just opened", true), ("no document", false)] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         let ctx = crate::testing::ui_context();
         settled(&mut app, &ctx, 0.0, 900.0);
         if document {
@@ -518,7 +518,7 @@ fn a_strip_floated_before_a_view_is_laid_out_opens_beside_the_tools_rail() {
 /// A floated group is a panel of the workspace's layout: a saved workspace brings it back, the built-in ones have none.
 #[test]
 fn workspaces_keep_floating_flyouts_and_reset_puts_them_back() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("window.floatTools", json!({"tool": "pen"})).unwrap();
     app.run("window.workspace.new", json!({"name": "Strips"})).unwrap();
     app.run("window.workspace", json!({"name": "Essentials"})).unwrap();
@@ -549,7 +549,7 @@ fn a_tool_card_shows_what_the_tool_does_and_what_its_keys_do() {
     assert!(!card::Cards::new(&app).has(&"selection".to_string()), "off by default");
     app.run("prefs.set", json!({"key": "showToolCards", "value": true})).unwrap();
     assert!(card::Cards::new(&app).has(&"selection".to_string()));
-    assert_eq!(vectorcraft_tools::catalog::tool_description("lasso"), None);
+    assert_eq!(vectorwaraq_tools::catalog::tool_description("lasso"), None);
     assert!(!card::Cards::new(&app).has(&"lasso".to_string()), "no description: the tool tip");
     app.run("prefs.set", json!({"key": "showToolTips", "value": false})).unwrap();
     assert!(!card::Cards::new(&app).has(&"selection".to_string()), "tool tips off: no card");
@@ -560,25 +560,25 @@ fn a_tool_card_shows_what_the_tool_does_and_what_its_keys_do() {
 /// chosen with Enter sets the option without touching the drawing.
 #[test]
 fn a_highlighted_control_bar_option_applies_only_once_it_is_chosen() {
-    use craft::ui::contract::Role as Kind;
+    use waraq::ui::contract::Role as Kind;
     use egui::{Key, Modifiers};
 
     use crate::tests::panel_harness::Panel;
 
-    let png = vectorcraft_testkit::temp_dir("toolbar-crop-ppi").join("red.png");
-    let image = craft_image_codecs::Image::from_raw(
+    let png = vectorwaraq_testkit::temp_dir("toolbar-crop-ppi").join("red.png");
+    let image = waraq_image_codecs::Image::from_raw(
         40,
         40,
-        craft_image_codecs::ChannelLayout::Rgba,
-        craft_image_codecs::SampleType::U8,
+        waraq_image_codecs::ChannelLayout::Rgba,
+        waraq_image_codecs::SampleType::U8,
         [200u8, 40, 40, 255].repeat(40 * 40),
     )
     .unwrap();
-    let encoded = craft_image_codecs::encode(&image, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap();
+    let encoded = waraq_image_codecs::encode(&image, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap();
     std::fs::write(&png, encoded).unwrap();
-    for (tool, name, key) in [("mirrorCut", "Axis:", "axis"), ("mirrorCut", "Keep:", "keep"), (vectorcraft_tools::cropimage::ID, "PPI", "ppi")] {
+    for (tool, name, key) in [("mirrorCut", "Axis:", "axis"), ("mirrorCut", "Keep:", "keep"), (vectorwaraq_tools::cropimage::ID, "PPI", "ppi")] {
         let mut app = app_with(300, 300);
-        if tool == vectorcraft_tools::cropimage::ID {
+        if tool == vectorwaraq_tools::cropimage::ID {
             app.run("file.place", json!({"path": png, "link": true, "at": [100.0, 100.0]})).unwrap();
             app.run("ui.cropImage", json!({})).unwrap();
         } else {
@@ -631,7 +631,7 @@ fn the_rail_builds_its_slots_only_when_its_tool_groups_change() {
 }
 
 /// The real Tools dock column; distinguishes its footer Search from the app bar's Search.
-fn review_8758_panel(app: &VectorcraftApp, ctx: &egui::Context) -> egui::Rect {
+fn review_8758_panel(app: &VectorwaraqApp, ctx: &egui::Context) -> egui::Rect {
     let report = crate::panel_docking::inspect(app, ctx);
     let columns = report["columns"].as_array().expect("dock columns");
     let r = &columns.iter().find(|column| column["panel"] == "tools").expect("the Tools column")["rect"];
@@ -641,7 +641,7 @@ fn review_8758_panel(app: &VectorcraftApp, ctx: &egui::Context) -> egui::Rect {
     )
 }
 
-fn review_8758_button<'a>(app: &VectorcraftApp, ctx: &egui::Context, nodes: &'a [Node], label: &str) -> &'a Node {
+fn review_8758_button<'a>(app: &VectorwaraqApp, ctx: &egui::Context, nodes: &'a [Node], label: &str) -> &'a Node {
     let panel = review_8758_panel(app, ctx);
     nodes
         .iter()
@@ -657,14 +657,14 @@ fn review_8758_query(nodes: &[Node]) -> &str {
         .expect("the native palette's query field")
 }
 
-fn review_8758_unchanged_content(app: &VectorcraftApp) -> Value {
+fn review_8758_unchanged_content(app: &VectorwaraqApp) -> Value {
     let st = app.session.active().unwrap();
     json!({"document": &*st.doc, "selection": format!("{:?}", st.selection),
         "undo": st.history.undo.len(), "redo": st.history.redo.len(), "slots": slots(app)})
 }
 
 /// Paint the native tooltip over whole app frames, keeping the same window and dock measurements.
-fn review_8758_hovered_texts(app: &mut VectorcraftApp, ctx: &egui::Context, t0: f64, at: Pos2) -> Vec<String> {
+fn review_8758_hovered_texts(app: &mut VectorwaraqApp, ctx: &egui::Context, t0: f64, at: Pos2) -> Vec<String> {
     fn texts(shape: &egui::Shape, out: &mut Vec<String>) {
         match shape {
             egui::Shape::Text(text) => out.push(text.galley.text().to_string()),
@@ -694,7 +694,7 @@ fn review_8758_hovered_texts(app: &mut VectorcraftApp, ctx: &egui::Context, t0: 
     shown
 }
 
-fn review_8758_edit_control(app: &mut VectorcraftApp, ctx: &egui::Context, nodes: &[Node]) {
+fn review_8758_edit_control(app: &mut VectorwaraqApp, ctx: &egui::Context, nodes: &[Node]) {
     let edit = bounds(review_8758_button(app, ctx, nodes, "Edit Toolbar")).unwrap();
     let panel = review_8758_panel(app, ctx);
     let before = slots(app);
@@ -752,7 +752,7 @@ fn review_8758_layout(double: bool) {
     assert!(search.bottom() <= 1400.0 && edit.bottom() <= 1400.0, "both controls fit the window");
     assert!(search.right() <= edit.left() && (search.center().y - edit.center().y).abs() < 0.01, "Search left of Edit on one row");
     let chord = crate::menus::shortcut_of(&app, "help.commandPalette").expect("the native Search command has its current shortcut");
-    let expected = craft::ui::contract::tooltip::with_chord("Search commands, tools, panels and effects", &chord, crate::keymap::platform());
+    let expected = waraq::ui::contract::tooltip::with_chord("Search commands, tools, panels and effects", &chord, crate::keymap::platform());
     let tips = review_8758_hovered_texts(&mut app, &ctx, 4.0, search.center());
     assert!(tips.iter().any(|tip| tip == &expected), "the native Search tooltip includes its command shortcut: {tips:?}");
     let before = review_8758_unchanged_content(&app);
@@ -837,7 +837,7 @@ fn review_8758_toolbar_search_accepts_a_tool_query_and_is_disabled_over_a_dialog
     open_options(&mut app, "lineSegment").unwrap();
     let nodes = settled(&mut app, &ctx, 1.0, 1400.0);
     let dialog = tool_dialog(&app).expect("the real Tool Options dialog");
-    let focus = craft::ui::runtime::focus::focused_rec(&ctx);
+    let focus = waraq::ui::runtime::focus::focused_rec(&ctx);
     let runs = app.run_count;
     let recent = app.ui.recent_commands.clone();
     let search = review_8758_button(&app, &ctx, &nodes, "Search commands");
@@ -845,7 +845,7 @@ fn review_8758_toolbar_search_accepts_a_tool_query_and_is_disabled_over_a_dialog
     click(&mut app, &ctx, 1.2, bounds(search).unwrap().center(), 1400.0);
     assert!(!app.ui.palette_open, "the disabled footer cannot open Search over a dialog");
     assert_eq!(app.run_count, runs, "the disabled footer does not invoke the palette command");
-    assert_eq!(craft::ui::runtime::focus::focused_rec(&ctx), focus, "the existing modal keeps focus");
+    assert_eq!(waraq::ui::runtime::focus::focused_rec(&ctx), focus, "the existing modal keeps focus");
     assert_eq!(app.ui.recent_commands, recent);
     assert_eq!(tool_dialog(&app), Some(dialog));
     assert_eq!(review_8758_unchanged_content(&app), before);
@@ -858,7 +858,7 @@ fn a_short_tools_rail_shows_its_scroll_bar_at_rest() {
     let mut app = app_with(200, 200);
     let ctx = reader();
     app.run("window.toolbarColumns", json!({ "double": false })).unwrap();
-    let bars = |app: &mut VectorcraftApp, t0: f64, height: f32| {
+    let bars = |app: &mut VectorwaraqApp, t0: f64, height: f32| {
         let nodes = settled(app, &ctx, t0, height);
         let rail = nodes.iter().find(|n| n.role() == Role::Toolbar && n.label() == Some("Tools")).and_then(bounds).expect("the rail is drawn");
         let screen_rect = Some(egui::Rect::from_min_size(Pos2::ZERO, egui::vec2(1200.0, height)));

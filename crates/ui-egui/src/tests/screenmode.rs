@@ -3,12 +3,12 @@
 //! artboards and no other key acts.
 
 use serde_json::json;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// One headless frame of the whole window with `events`.
-fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui::Event>) -> egui::FullOutput {
+fn frame(app: &mut VectorwaraqApp, ctx: &egui::Context, events: Vec<egui::Event>) -> egui::FullOutput {
     let raw =
         egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0))), events, ..Default::default() };
 
@@ -27,7 +27,7 @@ fn key(key: egui::Key) -> Vec<egui::Event> {
 }
 
 /// A click of the primary button at `pos`, one event a frame.
-fn click(app: &mut VectorcraftApp, ctx: &egui::Context, pos: egui::Pos2) {
+fn click(app: &mut VectorwaraqApp, ctx: &egui::Context, pos: egui::Pos2) {
     let button = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
     for e in [egui::Event::PointerMoved(pos), button(true), button(false)] {
         frame(app, ctx, vec![e]);
@@ -36,8 +36,8 @@ fn click(app: &mut VectorcraftApp, ctx: &egui::Context, pos: egui::Pos2) {
 
 /// A document with three 200 × 100 artboards and a rectangle in the middle of the first, in
 /// Presentation Mode with the Selection tool, after a frame laid the window out.
-fn presenting(ctx: &egui::Context) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), crate::Services::default());
+fn presenting(ctx: &egui::Context) -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100, "artboards": 3})).unwrap();
     app.run("shape.rectangle", json!({"x": 90, "y": 40, "width": 20, "height": 20})).unwrap();
     app.select_tool("selection");
@@ -48,14 +48,14 @@ fn presenting(ctx: &egui::Context) -> VectorcraftApp {
 }
 
 /// The artboard the view is on, its zoom and the document point at its center.
-fn view(app: &VectorcraftApp) -> (usize, f64, vectorcraft_geom::Point) {
+fn view(app: &VectorwaraqApp) -> (usize, f64, vectorwaraq_geom::Point) {
     let v = app.view().unwrap();
     (v.artboard, v.zoom, v.center)
 }
 
 /// Frames until the view stops moving: the canvas places the view a pass after it is asked to, and a view command eases
 /// there under Animated Zoom.
-fn settle(app: &mut VectorcraftApp, ctx: &egui::Context) {
+fn settle(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let (mut last, mut still) = (None, 0);
     for _ in 0..120 {
         frame(app, ctx, vec![]);
@@ -70,7 +70,7 @@ fn settle(app: &mut VectorcraftApp, ctx: &egui::Context) {
 }
 
 /// A check that the document, the selection and the undo steps are still as they are now.
-fn snapshot(app: &VectorcraftApp) -> impl Fn(&VectorcraftApp) -> bool + use<> {
+fn snapshot(app: &VectorwaraqApp) -> impl Fn(&VectorwaraqApp) -> bool + use<> {
     let st = app.session.active().unwrap();
     let (doc, selection, undo) = (st.doc.clone(), st.selection.clone(), st.history.undo.len());
     move |app| {
@@ -79,8 +79,8 @@ fn snapshot(app: &VectorcraftApp) -> impl Fn(&VectorcraftApp) -> bool + use<> {
     }
 }
 
-fn in_screen_mode(ctx: &egui::Context, mode: u8) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), crate::Services::default());
+fn in_screen_mode(ctx: &egui::Context, mode: u8) -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 90, "y": 40, "width": 20, "height": 20})).unwrap()["id"].clone();
     app.run("select.set", json!({"ids": [id]})).unwrap();
@@ -190,7 +190,7 @@ fn escape_exits_full_screen_then_resets_the_rotation_with_selection_tool() {
 
 #[test]
 fn escape_leaves_presentation_mode() {
-    let mut app = VectorcraftApp::new(Session::new(), crate::Services::default());
+    let mut app = VectorwaraqApp::new(Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let ctx = crate::testing::ui_context();
     frame(&mut app, &ctx, vec![]);
@@ -306,12 +306,12 @@ fn a_click_goes_to_the_next_artboard_in_presentation_mode() {
 fn a_tap_goes_to_the_next_artboard_in_presentation_mode() {
     let ctx = crate::testing::ui_context();
     let mut app = presenting(&ctx);
-    let objects = |app: &VectorcraftApp| app.session.active().unwrap().doc.layers[0].children().unwrap().len();
+    let objects = |app: &VectorwaraqApp| app.session.active().unwrap().doc.layers[0].children().unwrap().len();
     let c = app.canvas_view().unwrap().rect.center();
     let touch = |n: u64, phase, pos| egui::Event::Touch { device_id: egui::TouchDeviceId(1), id: egui::TouchId(n), phase, pos, force: None };
     let button = |pressed| egui::Event::PointerButton { pos: c, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
     // `fingers` fingers tap 50 points apart, the first also pressing and releasing as the pointer.
-    let tap = |app: &mut VectorcraftApp, fingers: u64| {
+    let tap = |app: &mut VectorwaraqApp, fingers: u64| {
         let at = |n: u64| c + egui::vec2(n as f32 * 50.0, 0.0);
         frame(app, &ctx, vec![touch(0, egui::TouchPhase::Start, c), egui::Event::PointerMoved(c), button(true)]);
         frame(app, &ctx, (1..fingers).map(|n| touch(n, egui::TouchPhase::Start, at(n))).collect());
@@ -372,7 +372,7 @@ fn no_other_key_works_in_presentation_mode() {
 
 #[test]
 fn the_screen_mode_is_not_saved() {
-    let mut app = VectorcraftApp::new(Session::new(), crate::Services::default());
+    let mut app = VectorwaraqApp::new(Session::new(), crate::Services::default());
     app.run("view.presentation", json!({})).unwrap();
     let saved = serde_json::to_value(&app.ui).unwrap();
     assert!(saved.get("screen_mode").is_none(), "{saved}");
@@ -386,7 +386,7 @@ fn the_screen_mode_is_not_saved() {
 #[test]
 fn presentation_mode_fits_the_artboard() {
     let ctx = crate::testing::ui_context();
-    let mut app = VectorcraftApp::new(Session::new(), crate::Services::default());
+    let mut app = VectorwaraqApp::new(Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.run("shape.rectangle", json!({"x": 90, "y": 40, "width": 20, "height": 20})).unwrap();
     app.select_tool("selection");

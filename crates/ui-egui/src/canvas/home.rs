@@ -1,16 +1,16 @@
-use craft::behavior::{ColumnWidth, IconId};
-use craft::i18n::WordSet as _;
-use craft::ui::buttons::{Link, LinkLook};
-use craft::ui::contract::{Bind, Gap, Pad, Props as _, Show as _, ShowContainer as _, clicked};
-use craft::ui::display::Text;
-use craft::ui::layout::CellAlign;
-use craft::ui::layout_components::{Grid, Stack};
-use craft::ui::runtime::env::{Env, Overrides, WordRows, WordsOverride, with_env};
-use craft::ui::sections::Section;
-use craft::ui::shell::{RecentFile, ShellWords, StartAction, StartLayout, StartLink, StartPlace, StartScreen, Template};
-use craft::ui::style::{SurfaceKind, TypeRole};
+use waraq::behavior::{ColumnWidth, IconId};
+use waraq::i18n::WordSet as _;
+use waraq::ui::buttons::{Link, LinkLook};
+use waraq::ui::contract::{Bind, Gap, Pad, Props as _, Show as _, ShowContainer as _, clicked};
+use waraq::ui::display::Text;
+use waraq::ui::layout::CellAlign;
+use waraq::ui::layout_components::{Grid, Stack};
+use waraq::ui::runtime::env::{Env, Overrides, WordRows, WordsOverride, with_env};
+use waraq::ui::sections::Section;
+use waraq::ui::shell::{RecentFile, ShellWords, StartAction, StartLayout, StartLink, StartPlace, StartScreen, Template};
+use waraq::ui::style::{SurfaceKind, TypeRole};
 
-use super::{Ui, VectorcraftApp, json};
+use super::{Ui, VectorwaraqApp, json};
 
 /// The presets the Home screen offers as templates (`file.newPresets`).
 const TEMPLATES: [&str; 6] = ["Letter", "A4", "Web 1920×1080", "Phone 390×844", "Postcard", "Social Square Post 1080×1080"];
@@ -23,7 +23,7 @@ const FOUR: &[ColumnWidth] = &[ColumnWidth::fill(1.0); 4];
 const TWO: &[ColumnWidth] = &[ColumnWidth::fill(1.0); 2];
 
 /// The Home screen (`app.home`; with no document open, unless its preference is off).
-pub(super) fn home(app: &mut VectorcraftApp, ui: &mut Ui, rect: egui::Rect) {
+pub(super) fn home(app: &mut VectorwaraqApp, ui: &mut Ui, rect: egui::Rect) {
     let recent: Vec<RecentFile> = crate::io::recent_files(app)
         .iter()
         .map(|path| {
@@ -33,7 +33,7 @@ pub(super) fn home(app: &mut VectorcraftApp, ui: &mut Ui, rect: egui::Rect) {
         .collect();
     let templates: Vec<Template> = TEMPLATES
         .iter()
-        .filter_map(|name| vectorcraft_engine::cmd::newdoc::find(&app.session, name))
+        .filter_map(|name| vectorwaraq_engine::cmd::newdoc::find(&app.session, name))
         .map(|s| Template::new(s.name.clone(), s.name.clone(), s.size_label()).page(s.width, s.height))
         .collect();
     let mut links = vec![];
@@ -75,9 +75,9 @@ pub(super) fn home(app: &mut VectorcraftApp, ui: &mut Ui, rect: egui::Rect) {
     }
 }
 
-/// VectorCraft's heading for the Home screen's recent files, "Recent Files", over the framework's "Recent". Outside
+/// VectorWaraq's heading for the Home screen's recent files, "Recent Files", over the framework's "Recent". Outside
 /// English, a language whose catalog does not translate it keeps the framework's translation.
-// Workaround for craft-libs#4890: once the craft-libs pin includes it, the start screen's `recent_title` heads the
+// Workaround for waraq-libs#4890: once the waraq-libs pin includes it, the start screen's `recent_title` heads the
 // list, and this word row is removed.
 fn recent_words(lang: crate::i18n::Lang) -> Option<WordRows> {
     const ENGLISH: &str = "Recent Files";
@@ -87,8 +87,8 @@ fn recent_words(lang: crate::i18n::Lang) -> Option<WordRows> {
 }
 
 /// What the start screen's user did. A command that fails says why in the status bar (#6160).
-fn run_action(app: &mut VectorcraftApp, action: StartAction) {
-    fn run(app: &mut VectorcraftApp, id: &str, params: serde_json::Value) {
+fn run_action(app: &mut VectorwaraqApp, action: StartAction) {
+    fn run(app: &mut VectorwaraqApp, id: &str, params: serde_json::Value) {
         if let Err(e) = app.run(id, params) {
             app.status(e);
         }

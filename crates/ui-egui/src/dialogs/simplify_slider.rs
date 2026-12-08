@@ -3,37 +3,37 @@
 //! which opens the Simplify dialog at the slider's tolerance. While the strip is open, the canvas
 //! previews `object.path.simplify {level}`; Enter or a click outside the strip keeps the result as
 //! one undo step, and Escape puts the paths back. The slider opens at Auto-Simplify's level for
-//! the selection (`vectorcraft_engine::auto_simplify_level`), so the canvas first shows the
+//! the selection (`vectorwaraq_engine::auto_simplify_level`), so the canvas first shows the
 //! auto-simplified paths, as the Simplify help page describes
 //! (https://helpx.adobe.com/illustrator/desktop/draw-shapes-and-paths/modify-paths/manually-simplify-paths.html).
-//! `vectorcraft_pathops::simplify_level_tolerance` maps levels to tolerances.
+//! `vectorwaraq_pathops::simplify_level_tolerance` maps levels to tolerances.
 //!
 //! The strip ([`Strip`]) is shared with Object › Path › Smooth's slider (`smooth_slider`) through
 //! [`StripKind`]. The canvas body calls [`show`] once per frame.
 
-// PLAN: the framework paths below (`craft_ui_widgets`, `craft_ui_contract`, `craft_behavior`) and
+// PLAN: the framework paths below (`waraq_ui_widgets`, `waraq_ui_contract`, `waraq_behavior`) and
 // `LivePreview`'s module are assumed; no app file imports them yet.
-use craft::automation::dialogs::MAX_DIALOG_FIELDS;
-use craft::automation::protocol::Params;
-use craft::behavior::overlay::{Align, Side};
-use craft::behavior::{CanvasView, IconId};
-use craft::ui::buttons::IconButton;
-use craft::ui::contract::overlay::{Anchor, Dismiss, Outside, Place};
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
-use craft::ui::dialog::dialog_id;
-use craft::ui::layout_components::Row;
-use craft::ui::popover::Popover;
-use craft::ui::primitives::IconSpec;
-use craft::ui::runtime::focus::Initial;
-use craft::ui::runtime::overlay::CloseReason;
-use craft::ui::value_drag::Slider;
+use waraq::automation::dialogs::MAX_DIALOG_FIELDS;
+use waraq::automation::protocol::Params;
+use waraq::behavior::overlay::{Align, Side};
+use waraq::behavior::{CanvasView, IconId};
+use waraq::ui::buttons::IconButton;
+use waraq::ui::contract::overlay::{Anchor, Dismiss, Outside, Place};
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::dialog::dialog_id;
+use waraq::ui::layout_components::Row;
+use waraq::ui::popover::Popover;
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::runtime::focus::Initial;
+use waraq::ui::runtime::overlay::CloseReason;
+use waraq::ui::value_drag::Slider;
 use egui::{Pos2, Rect as ScreenRect};
 use serde_json::{Value, json};
-use vectorcraft_engine::{SIMPLIFY_LEVEL, SMOOTH_AUTO_LEVEL, auto_simplify_level, simplify_level_tolerance};
-use vectorcraft_geom::Rect;
+use vectorwaraq_engine::{SIMPLIFY_LEVEL, SMOOTH_AUTO_LEVEL, auto_simplify_level, simplify_level_tolerance};
+use vectorwaraq_geom::Rect;
 
 use super::preview::LivePreview;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// Which command a slider strip previews.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -118,14 +118,14 @@ pub(crate) struct Strip {
 }
 
 impl Strip {
-    fn in_source(&self, app: &VectorcraftApp) -> bool {
+    fn in_source(&self, app: &VectorwaraqApp) -> bool {
         self.document == app.session.active().map(|doc| (doc.uid, doc.reverts))
     }
 
     /// Rolls back the edit the strip's preview began, also when its last preview was refused and nothing shows.
     /// An edit whose preview another command replaced, or that a tool joined after a refused preview, is left as it
     /// is.
-    fn cancel(self, app: &mut VectorcraftApp) {
+    fn cancel(self, app: &mut VectorwaraqApp) {
         if self.in_source(app)
             && app.session.active().and_then(|doc| doc.interaction.as_ref()).is_some_and(|it| match &it.preview {
                 Some((cmd, _)) => cmd == self.kind.cmd(),
@@ -151,7 +151,7 @@ impl Strip {
 
 /// The level a strip of `kind` opens at: Auto-Simplify's for the selection (or [`SIMPLIFY_LEVEL`]
 /// without a document), or Auto-Smooth's.
-pub(crate) fn opening_level(app: &VectorcraftApp, kind: StripKind) -> f64 {
+pub(crate) fn opening_level(app: &VectorwaraqApp, kind: StripKind) -> f64 {
     match kind {
         StripKind::Simplify => auto_simplify_level(&app.session).unwrap_or(SIMPLIFY_LEVEL),
         StripKind::Smooth => SMOOTH_AUTO_LEVEL,
@@ -159,7 +159,7 @@ pub(crate) fn opening_level(app: &VectorcraftApp, kind: StripKind) -> f64 {
 }
 
 /// Opens the strip of `kind`, replacing (and cancelling the preview of) one that is open.
-pub(crate) fn open(app: &mut VectorcraftApp, kind: StripKind) {
+pub(crate) fn open(app: &mut VectorwaraqApp, kind: StripKind) {
     if let Some(old) = app.object_dialogs.strip.take() {
         old.cancel(app);
     }
@@ -176,12 +176,12 @@ pub(crate) fn open(app: &mut VectorcraftApp, kind: StripKind) {
 }
 
 /// Whether the Simplify slider is open.
-pub(crate) fn showing(app: &VectorcraftApp) -> bool {
+pub(crate) fn showing(app: &VectorwaraqApp) -> bool {
     showing_of(app, StripKind::Simplify)
 }
 
 /// Whether the strip of `kind` is open.
-pub(super) fn showing_of(app: &VectorcraftApp, kind: StripKind) -> bool {
+pub(super) fn showing_of(app: &VectorwaraqApp, kind: StripKind) -> bool {
     app.object_dialogs.strip.as_ref().is_some_and(|s| s.kind == kind)
 }
 
@@ -192,12 +192,12 @@ fn not_open(kind: StripKind) -> String {
 
 /// Auto-Simplify (`ui.simplifyAuto`): the open slider moves to the level `object.path.simplify
 /// {auto: true}` picks for the selection, and the canvas previews it → {level}.
-pub(crate) fn auto(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn auto(app: &mut VectorwaraqApp) -> Result<Value, String> {
     auto_of(app, StripKind::Simplify)
 }
 
 /// The auto button of the strip of `kind`.
-pub(super) fn auto_of(app: &mut VectorcraftApp, kind: StripKind) -> Result<Value, String> {
+pub(super) fn auto_of(app: &mut VectorwaraqApp, kind: StripKind) -> Result<Value, String> {
     if !showing_of(app, kind) {
         return Err(not_open(kind));
     }
@@ -218,7 +218,7 @@ pub(super) fn auto_of(app: &mut VectorcraftApp, kind: StripKind) -> Result<Value
 
 /// More Options (`ui.simplifyMoreOptions`): the Simplify dialog takes the slider's place, at the
 /// slider's tolerance → {tolerance}.
-pub(crate) fn more_options(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn more_options(app: &mut VectorwaraqApp) -> Result<Value, String> {
     if !showing_of(app, StripKind::Simplify) {
         return Err(not_open(StripKind::Simplify));
     }
@@ -228,13 +228,13 @@ pub(crate) fn more_options(app: &mut VectorcraftApp) -> Result<Value, String> {
     }
     let tolerance = simplify_level_tolerance(strip.level());
     strip.cancel(app);
-    // PLAN: assumed `path_ops::open_simplify(app: &mut VectorcraftApp, tolerance: f64)` returning `()`.
+    // PLAN: assumed `path_ops::open_simplify(app: &mut VectorwaraqApp, tolerance: f64)` returning `()`.
     super::path_ops::open_simplify(app, tolerance);
     Ok(json!({ "tolerance": tolerance }))
 }
 
 /// The open strip as `ui.inspect` lists a dialog, `{id, parent, key, fields: {level}}`; `None` when no strip shows.
-pub(crate) fn inspected(app: &VectorcraftApp) -> Option<Value> {
+pub(crate) fn inspected(app: &VectorwaraqApp) -> Option<Value> {
     let strip = app.object_dialogs.strip.as_ref().filter(|strip| strip.in_source(app))?;
     let kind = strip.kind;
     Some(json!({ "id": kind.id(), "parent": null, "key": kind.key(), "fields": { "level": strip.level() } }))
@@ -281,7 +281,7 @@ fn requested_level(kind: StripKind, params: &Value) -> Result<Option<f64>, Strin
 /// `ui.dialog.set {field: "level", value}` moves the slider and previews the level, then answers with `action`
 /// (`confirm` or `cancel`) when one is given; a set it refuses leaves the slider as it was. `ui.dialog.confirm` keeps
 /// the preview as one undo step, as Enter does, and `ui.dialog.cancel` puts the paths back, as Escape does.
-pub(crate) fn dialog_method(app: &mut VectorcraftApp, method: &str, params: &Value, hosted_open: bool) -> Option<Result<Value, String>> {
+pub(crate) fn dialog_method(app: &mut VectorwaraqApp, method: &str, params: &Value, hosted_open: bool) -> Option<Result<Value, String>> {
     let kind = app.object_dialogs.strip.as_ref().filter(|strip| strip.in_source(app))?.kind;
     let ours = match params.get("dialog") {
         None | Some(Value::Null) => !hosted_open,
@@ -376,7 +376,7 @@ fn anchor_rect(view: &CanvasView, bounds: Option<Rect>) -> ScreenRect {
 
 /// Shows the open strip as a popover on the canvas and runs its preview; called once per frame by
 /// the canvas body.
-pub(crate) fn show(app: &mut VectorcraftApp, ui: &mut egui::Ui, view: &CanvasView) {
+pub(crate) fn show(app: &mut VectorwaraqApp, ui: &mut egui::Ui, view: &CanvasView) {
     let Some(mut strip) = app.object_dialogs.strip.take() else { return };
     if !strip.in_source(app) {
         return;

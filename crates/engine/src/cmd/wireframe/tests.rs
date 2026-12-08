@@ -1,7 +1,7 @@
 #![allow(clippy::unwrap_used, clippy::panic)]
 use serde_json::{Value, json};
-use vectorcraft_doc::appearance::AppearanceItem;
-use vectorcraft_doc::{NodeId, NodeKind};
+use vectorwaraq_doc::appearance::AppearanceItem;
+use vectorwaraq_doc::{NodeId, NodeKind};
 
 use crate::Session;
 
@@ -188,16 +188,16 @@ fn objects_without_a_3d_effect_are_left_and_none_at_all_is_an_error() {
 /// swatches reshapes the edges, as it reshapes the drawn surface.
 #[test]
 fn a_painted_effect_after_a_fill_s_3d_effect_finds_the_document_s_swatches() {
-    use vectorcraft_geom::{PathData, Point, SubPath};
-    let mut leaf = serde_json::to_value(vectorcraft_color::Paint::solid(vectorcraft_color::Color::from_hex("#00ff00").unwrap())).unwrap();
+    use vectorwaraq_geom::{PathData, Point, SubPath};
+    let mut leaf = serde_json::to_value(vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::from_hex("#00ff00").unwrap())).unwrap();
     leaf["swatch"] = json!("Leaf");
     let corners = [Point::new(300.0, 300.0), Point::new(320.0, 300.0), Point::new(320.0, 320.0), Point::new(300.0, 320.0)];
     let output = json!({"objects": [{"path": PathData::single(SubPath::polyline(&corners, true)), "fills": [leaf]}]}).to_string();
     let manifest = r#"{"id":"test.engine.wireleaf","name":"Test wireleaf","version":"1","kind":"effect","api":2,"paintOutput":true,"params":{}}"#;
-    let wasm = wat::parse_str(vectorcraft_plugins::wat::returning(manifest, &output)).unwrap();
+    let wasm = wat::parse_str(vectorwaraq_plugins::wat::returning(manifest, &output)).unwrap();
     for effect in ["threeD.extrude", "threeD.revolve"] {
         let (mut s, id) = setup(None);
-        s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "replace": true})).unwrap();
+        s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "replace": true})).unwrap();
         s.execute("paint.setStroke", &json!({"none": true})).unwrap();
         s.execute("swatch.new", &json!({"name": "Leaf", "color": "#00ff00", "global": true})).unwrap();
         let items = &s.doc().unwrap().doc.node(id).unwrap().appearance.items;

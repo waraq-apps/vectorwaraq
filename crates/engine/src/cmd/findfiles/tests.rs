@@ -102,7 +102,7 @@ fn unlock(_: &Path) {}
 /// A fresh folder (canonical, as a search reports it) holding `paths`: files, and folders where
 /// they end in `/`. The folder is removed when the returned [`Tree`] is dropped.
 fn tree(tag: &str, paths: &[&str]) -> Tree {
-    let mut root = Tree(vectorcraft_testkit::temp_dir(&format!("findfiles-{tag}")));
+    let mut root = Tree(vectorwaraq_testkit::temp_dir(&format!("findfiles-{tag}")));
     // Empties what a tree whose removal failed left, keeping the folder as `temp_dir` made it
     // (owner-only on Unix).
     for entry in std::fs::read_dir(&root.0).unwrap().flatten() {
@@ -135,7 +135,7 @@ fn a_tree_is_removed_when_its_test_ends() {
 #[test]
 fn a_tree_is_removed_when_its_test_panics() {
     let mut path = PathBuf::new();
-    let r = vectorcraft_testkit::catch_quiet::<()>(|| {
+    let r = vectorwaraq_testkit::catch_quiet::<()>(|| {
         let root = tree("unwound", &["a/b/one.ttf"]);
         path = root.to_path_buf();
         panic!("a failed assertion");
@@ -158,7 +158,7 @@ fn a_tree_is_private_to_this_user() {
 fn a_tree_with_a_locked_folder_is_removed_when_its_test_panics() {
     use std::os::unix::fs::PermissionsExt;
     let mut path = PathBuf::new();
-    let r = vectorcraft_testkit::catch_quiet::<()>(|| {
+    let r = vectorwaraq_testkit::catch_quiet::<()>(|| {
         let root = tree("locked", &["a/locked/b/one.ttf"]);
         path = root.to_path_buf();
         std::fs::set_permissions(root.join("a/locked"), std::fs::Permissions::from_mode(0o000)).unwrap();

@@ -6,14 +6,14 @@
 //! them with `tool.setOption {tool: "circle", values}`; they last across tool switches and are
 //! saved with the preferences.
 
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
-use craft::ui::runtime::env::Label;
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::runtime::env::Label;
 use serde_json::{Value, json};
-use vectorcraft_tools::circle::{COLORS, ID as TOOL};
+use vectorwaraq_tools::circle::{COLORS, ID as TOOL};
 
 use super::{form, host, tool_options};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The dialog kind of Circle Tool Options.
 pub const KIND: &str = "circleOptions";
@@ -41,12 +41,12 @@ fn params() -> Vec<Param> {
 }
 
 /// Open the tool's options with their current values.
-pub fn open(app: &mut VectorcraftApp) -> Value {
+pub fn open(app: &mut VectorwaraqApp) -> Value {
     let params = params();
     let options = app.session.tool_options_of(TOOL);
     let fields = options.as_object().map(|m| form::fields_of(&params, m)).unwrap_or_default();
     let (title, shown) = (tool_options::title(TOOL), params.clone());
-    let ok = move |app: &mut VectorcraftApp, result: &ParamResult| tool_options::set_options(app, TOOL, form::json_of(&params, &result.fields));
+    let ok = move |app: &mut VectorwaraqApp, result: &ParamResult| tool_options::set_options(app, TOOL, form::json_of(&params, &result.fields));
     let opened = app.ui_ctx.clone().and_then(|ctx| {
         let dialog = HostedParamDialog::new(&ctx, KIND, fields, move |f| ParamDialog::new(KIND, title.clone(), shown.clone()).values(Bind::bound(f)));
         host::open_held(app, dialog, ok)

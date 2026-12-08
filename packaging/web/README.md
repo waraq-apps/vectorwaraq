@@ -1,24 +1,24 @@
-# Hosting VectorCraft for the web
+# Hosting VectorWaraq for the web
 
-`vectorcraft-web-<version>.zip` (from the GitHub release, or `packaging/web/package.sh`) holds a
-static site in `vectorcraft-web-<version>/`:
+`vectorwaraq-web-<version>.zip` (from the GitHub release, or `packaging/web/package.sh`) holds a
+static site in `vectorwaraq-web-<version>/`:
 
 | File | What it is |
 |---|---|
 | `index.html` | The page. It loads everything through relative URLs. |
-| `vectorcraft-web-<hash>.js` | wasm-bindgen glue (generated, ES module) |
-| `vectorcraft-web-<hash>_bg.wasm` | The app, about 13 MB, or 5 MB with compression |
-| `vectorcraft-plugin-worker_loader.js`, `vectorcraft-plugin-worker.js`, `vectorcraft-plugin-worker_bg.wasm` | The plug-in worker, which checks plug-ins and runs filters off the page. These names carry no hash. |
+| `vectorwaraq-web-<hash>.js` | wasm-bindgen glue (generated, ES module) |
+| `vectorwaraq-web-<hash>_bg.wasm` | The app, about 13 MB, or 5 MB with compression |
+| `vectorwaraq-plugin-worker_loader.js`, `vectorwaraq-plugin-worker.js`, `vectorwaraq-plugin-worker_bg.wasm` | The plug-in worker, which checks plug-ins and runs filters off the page. These names carry no hash. |
 | `_headers`, `.htaccess` | Sample header rules for Netlify/Cloudflare Pages and Apache |
 
 There is no server-side code. Upload the folder's contents anywhere that serves static files.
 
 ## Any path works
 
-All URLs in `index.html` are relative (`public_url = "./"` in `apps/vectorcraft-web/Trunk.toml`),
+All URLs in `index.html` are relative (`public_url = "./"` in `apps/vectorwaraq-web/Trunk.toml`),
 so the site works at a domain root (`https://example.com/`), under a prefix
-(`https://example.com/tools/vectorcraft/`) and from a CDN bucket. The app's asset names carry a
-content hash, so they can be cached forever. `index.html` and the three `vectorcraft-plugin-worker`
+(`https://example.com/tools/vectorwaraq/`) and from a CDN bucket. The app's asset names carry a
+content hash, so they can be cached forever. `index.html` and the three `vectorwaraq-plugin-worker`
 files need revalidation.
 
 ## Required server settings
@@ -30,8 +30,8 @@ files need revalidation.
   download from about 13 MB to about 5 MB. You can also precompress (`brotli -k *.wasm`) and let
   the server send `Content-Encoding: br`.
 - **Caching:** `Cache-Control: public, max-age=31536000, immutable` on the hashed
-  `vectorcraft-web-<hash>` `.wasm` and `.js` files, and `no-cache` on `index.html` and the
-  `vectorcraft-plugin-worker` files. The page refuses a cached worker whose messages differ from
+  `vectorwaraq-web-<hash>` `.wasm` and `.js` files, and `no-cache` on `index.html` and the
+  `vectorwaraq-plugin-worker` files. The page refuses a cached worker whose messages differ from
   its own, and plug-ins then fail to install and run until the browser fetches the new worker.
 - **Content Security Policy:** a site that sends one must allow four things
   ([CSP Level 3](https://www.w3.org/TR/CSP3/)):
@@ -54,7 +54,7 @@ files need revalidation.
     files blocks these requests, and neither the app nor the plug-in worker starts.
 - **HTTPS:** WebGPU (and the clipboard) only work in a secure context, which means `https://`
   or `http://localhost`. Over plain HTTP elsewhere, the app falls back to WebGL2.
-- **No special isolation headers:** VectorCraft doesn't use `SharedArrayBuffer`, so it doesn't
+- **No special isolation headers:** VectorWaraq doesn't use `SharedArrayBuffer`, so it doesn't
   need `Cross-Origin-Opener-Policy` or `Cross-Origin-Embedder-Policy`. If your site already sends
   COEP `require-corp`, also send `Cross-Origin-Resource-Policy: same-origin` (or `cross-origin`
   when the files live on a CDN) on the app's files.
@@ -62,12 +62,12 @@ files need revalidation.
 nginx example:
 
 ```nginx
-location /vectorcraft/ {
+location /vectorwaraq/ {
     types { application/wasm wasm; text/javascript js; text/html html; }
     gzip on;
     gzip_types application/wasm text/javascript text/html;
-    location ~* /vectorcraft-web-[^/]*\.(wasm|js)$ { add_header Cache-Control "public, max-age=31536000, immutable"; }
-    location ~* (index\.html|/vectorcraft-plugin-worker[^/]*)$ { add_header Cache-Control "no-cache"; }
+    location ~* /vectorwaraq-web-[^/]*\.(wasm|js)$ { add_header Cache-Control "public, max-age=31536000, immutable"; }
+    location ~* (index\.html|/vectorwaraq-plugin-worker[^/]*)$ { add_header Cache-Control "no-cache"; }
 }
 ```
 
@@ -86,13 +86,13 @@ The wasm is built with WebAssembly SIMD (`-C target-feature=+simd128`, `.cargo/c
 
 Source: caniuse `wasm-simd` and the WebAssembly feature table (webassembly.org/features). An older
 browser can't compile the module. There is no fallback build and no message: the page stays on
-"Loading VectorCraft..." and the console shows a WebAssembly compile error. The app also needs
+"Loading VectorWaraq..." and the console shows a WebAssembly compile error. The app also needs
 WebGPU or WebGL2 (see "Renderer selection" below). If you must serve older browsers, put a
 version check in front of the app on your own page.
 
 ## Fonts folder
 
-Builds made with craft-fonts (`CRAFT_FONTS_DIR`, all releases) have a `fonts/` folder beside the
+Builds made with waraq-fonts (`WARAQ_FONTS_DIR`, all releases) have a `fonts/` folder beside the
 wasm: the Arabic fonts the app fetches instead of embedding (about 8 MB, each next to its OFL
 licence). Serve it with the rest of the site. Noto Sans Arabic is fetched before the app starts;
 the other families load in the background and appear in the font menus as they arrive.
@@ -107,8 +107,8 @@ the other families load in the background and appear in the font menus as they a
 
 ```html
 <iframe
-  src="https://example.com/vectorcraft/"
-  title="VectorCraft vector illustration app"
+  src="https://example.com/vectorwaraq/"
+  title="VectorWaraq vector illustration app"
   style="width: 100%; height: 720px; border: 0;"
   allow="fullscreen; clipboard-read; clipboard-write"
   allowfullscreen>
@@ -128,7 +128,7 @@ the other families load in the background and appear in the font menus as they a
 
 ## Renderer selection and fallback flags
 
-VectorCraft renders with wgpu. It uses **WebGPU** when the browser has it and falls back to
+VectorWaraq renders with wgpu. It uses **WebGPU** when the browser has it and falls back to
 **WebGL2** on its own. URL query flags override this, and they work on the iframe `src` too:
 
 | Flag | Effect |
@@ -137,6 +137,6 @@ VectorCraft renders with wgpu. It uses **WebGPU** when the browser has it and fa
 | `?webgl` | Force the WebGL2 backend (useful when a WebGPU driver misbehaves) |
 | `?cpu` | Force the CPU canvas path (slowest, most compatible) |
 
-For example: `<iframe src="https://example.com/vectorcraft/?webgl" ...>`.
+For example: `<iframe src="https://example.com/vectorwaraq/?webgl" ...>`.
 
 A browser with neither WebGPU nor WebGL2 gets a message in place of the app.

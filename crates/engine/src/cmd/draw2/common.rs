@@ -2,7 +2,7 @@ use super::{
     AngleProfile, Appearance, Arc, Beside, Cap, Color, Document, EngineError, FillRule, Join, Node, NodeId, NodeKind, Paint, PathData, Point,
     PressureProfile, Rect, Result, Selection, Session, SubPath, Value, Vec2, bad, index, json, number_or, po,
 };
-use vectorcraft_doc::{LineCap, LineJoin, StrokeLayer, WidthProfile};
+use vectorwaraq_doc::{LineCap, LineJoin, StrokeLayer, WidthProfile};
 
 // ---------- helpers ----------
 
@@ -256,14 +256,14 @@ pub(super) fn size_profile(p: &Value, samples: &[Sample], cmd: &str) -> Result<O
 }
 
 /// The area a stroke along `spine` covers with Size set to Pressure or Stylus Wheel: as wide at
-/// each point as [`vectorcraft_tools::draw2::pressure_size`] gives for the reading `prof` records there, with
+/// each point as [`vectorwaraq_tools::draw2::pressure_size`] gives for the reading `prof` records there, with
 /// round ends and joins, its overlaps united into one outline.
 pub(super) fn pressure_region(spine: &PathData, size: f64, variation: f64, prof: &PressureProfile) -> Result<PathData> {
     let widest = size + variation;
-    let width = |t: f64| vectorcraft_tools::draw2::pressure_size(size, variation, prof.at(t)) / widest;
+    let width = |t: f64| vectorwaraq_tools::draw2::pressure_size(size, variation, prof.at(t)) / widest;
     let profile = WidthProfile { points: prof.points.iter().map(|&(t, _)| (t, width(t), width(t))).collect() };
     let round = StrokeLayer { cap: LineCap::Round, join: LineJoin::Round, ..StrokeLayer::new(Paint::None, widest) };
-    let outline = PathData::from_bezpath(&vectorcraft_render::width_outline(&spine.to_bezpath(), widest, &profile, &round, 0.05));
+    let outline = PathData::from_bezpath(&vectorwaraq_render::width_outline(&spine.to_bezpath(), widest, &profile, &round, 0.05));
     po::try_unite_all(&[(&outline, FillRule::NonZero)]).map_err(|e| EngineError::Other(e.to_string()))
 }
 
@@ -402,7 +402,7 @@ pub(super) fn has_fill(n: &Node) -> bool {
 /// A visible painted stroke keeps open paths on the existing outline-erasure route.
 pub(super) fn has_painted_stroke(n: &Node) -> bool {
     n.appearance.items.iter().any(
-        |item| matches!(item, vectorcraft_doc::AppearanceItem::Stroke(stroke) if stroke.visible && !stroke.paint.is_none() && stroke.width > 0.0),
+        |item| matches!(item, vectorwaraq_doc::AppearanceItem::Stroke(stroke) if stroke.visible && !stroke.paint.is_none() && stroke.width > 0.0),
     )
 }
 
@@ -487,7 +487,7 @@ pub(super) fn sibling_with(d: &mut Document, id: NodeId, pd: PathData) -> Result
 /// strokes its members show), to Center alignment. Every other stroke and fill setting stays as it
 /// is, and an appearance whose strokes are all centered stays shared with its other copies.
 pub(in super::super) fn center_strokes(d: &mut Document, id: NodeId) {
-    use vectorcraft_doc::{AppearanceItem, StrokeAlign};
+    use vectorwaraq_doc::{AppearanceItem, StrokeAlign};
     let parent = d.parent_of(id).filter(|p| matches!(d.node(*p).map(|n| &n.kind), Some(NodeKind::Compound { .. })));
     for n in [Some(id), parent].into_iter().flatten() {
         let Some(n) = d.node_mut(n) else { continue };

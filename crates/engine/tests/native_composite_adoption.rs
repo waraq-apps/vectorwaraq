@@ -5,10 +5,10 @@ use std::path::Path;
 use std::sync::{Mutex, MutexGuard};
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{CompositeFont, Document, Node, NodeId, NodeKind};
-use vectorcraft_engine::Session;
-use vectorcraft_testkit::TempDir;
-use vectorcraft_text::FontDb;
+use vectorwaraq_doc::{CompositeFont, Document, Node, NodeId, NodeKind};
+use vectorwaraq_engine::Session;
+use vectorwaraq_testkit::TempDir;
+use vectorwaraq_text::FontDb;
 
 struct FontContext {
     fonts: Vec<CompositeFont>,
@@ -66,10 +66,10 @@ fn font_document(font: &CompositeFont) -> Document {
 }
 
 fn write_native(path: &Path, source: &Document) -> Document {
-    let options = vectorcraft_format::SaveOptions { include_linked: true, precision: None, ..Default::default() };
-    let bytes = vectorcraft_format::save_with(source, &options).unwrap();
+    let options = vectorwaraq_format::SaveOptions { include_linked: true, precision: None, ..Default::default() };
+    let bytes = vectorwaraq_format::save_with(source, &options).unwrap();
     std::fs::write(path, &bytes).unwrap();
-    let loaded = vectorcraft_format::load(&bytes).unwrap();
+    let loaded = vectorwaraq_format::load(&bytes).unwrap();
     assert_eq!(loaded.composite_fonts, source.composite_fonts, "CONTROL: native fixture keeps its definitions");
     loaded
 }
@@ -111,9 +111,9 @@ fn placing_a_document_whose_composite_font_names_an_installed_font_keeps_the_ins
     let mut doc: Document = document(&source).clone();
     *doc.composite_fonts = vec![CompositeFont::new("Source Sans 3", "NativeInstalledNamePart", "Regular")];
     let dir = TempDir::new("native-composite-installed");
-    let path = dir.join("installed.vectorcraft");
-    let options = vectorcraft_format::SaveOptions { include_linked: true, precision: None, ..Default::default() };
-    std::fs::write(&path, vectorcraft_format::save_with(&doc, &options).unwrap()).unwrap();
+    let path = dir.join("installed.vectorwaraq");
+    let options = vectorwaraq_format::SaveOptions { include_linked: true, precision: None, ..Default::default() };
+    std::fs::write(&path, vectorwaraq_format::save_with(&doc, &options).unwrap()).unwrap();
     for linked in [false, true] {
         let mut session = destination(&[]);
         let id = place(&mut session, &path, linked);
@@ -127,7 +127,7 @@ fn placing_a_document_whose_composite_font_names_an_installed_font_keeps_the_ins
 fn native_composite_meanings_survive_editable_and_embedded_placement() {
     let _context = FontContext::hold();
     let dir = TempDir::new("native-composite");
-    let path = dir.join("lettering.vectorcraft");
+    let path = dir.join("lettering.vectorwaraq");
     let incoming = CompositeFont::new("NativeAdoptionLettering", "Source Sans 3", "Regular");
     write_native(&path, &font_document(&incoming));
     for linked in [false, true] {
@@ -165,7 +165,7 @@ fn native_composite_meanings_survive_editable_and_embedded_placement() {
 fn native_dimension_label_font_follows_a_renamed_composite_font() {
     let _context = FontContext::hold();
     let dir = TempDir::new("native-composite-dimension");
-    let path = dir.join("dimension.vectorcraft");
+    let path = dir.join("dimension.vectorwaraq");
     // The second name is 255 bytes, so an alias that only counted characters would pass the 256
     // bytes a dimension's family keeps.
     for name in ["NativeAdoptionDimension".to_string(), "\u{3042}".repeat(85)] {
@@ -211,7 +211,7 @@ fn assert_dimension_alias(path: &Path, name: &str) {
 fn native_dimension_reuses_an_equal_same_named_composite_font_with_a_longer_spelling() {
     let _context = FontContext::hold();
     let dir = TempDir::new("native-composite-dimension-same-name");
-    let path = dir.join("dimension.vectorcraft");
+    let path = dir.join("dimension.vectorwaraq");
     // 86 ASCII letters are 86 bytes; 86 Kelvin signs are the same name in any case and 258 bytes.
     let incoming = CompositeFont::new("k".repeat(86), "Source Sans 3", "Regular");
     let mut source = destination(std::slice::from_ref(&incoming));
@@ -244,7 +244,7 @@ fn native_dimension_reuses_an_equal_same_named_composite_font_with_a_longer_spel
 fn native_composite_alias_skips_a_family_named_by_a_dimension_in_brush_art() {
     let _context = FontContext::hold();
     let dir = TempDir::new("native-composite-brush-dimension");
-    let path = dir.join("lettering.vectorcraft");
+    let path = dir.join("lettering.vectorwaraq");
     let incoming = CompositeFont::new("NativeAdoptionBrushDimension", "Source Sans 3", "Regular");
     write_native(&path, &font_document(&incoming));
     let taken = format!("{} 2", incoming.name);
@@ -270,17 +270,17 @@ fn native_composite_alias_skips_a_family_named_by_a_dimension_in_brush_art() {
             relabel(std::sync::Arc::make_mut(child));
         }
     }
-    let mut brushes = vectorcraft_brush::library(&doc);
+    let mut brushes = vectorwaraq_brush::library(&doc);
     for art in brushes.iter_mut().flat_map(|brush| brush.art_mut()) {
         relabel(art);
     }
-    vectorcraft_brush::store(&mut doc, &brushes);
+    vectorwaraq_brush::store(&mut doc, &brushes);
     let mut in_art = Vec::new();
     doc.visit_stored(|node, _| in_art.extend(node.extras().dimension.as_ref().map(|d| d.options.font_family.clone())));
     assert!(in_art.is_empty(), "CONTROL: no dimension is left in the document's art");
     let mut in_brush = Vec::new();
-    for brush in vectorcraft_brush::library(&doc) {
-        if let vectorcraft_brush::BrushKind::Art(art) = &brush.kind {
+    for brush in vectorwaraq_brush::library(&doc) {
+        if let vectorwaraq_brush::BrushKind::Art(art) = &brush.kind {
             art.art.walk(&mut |node| in_brush.extend(node.extras().dimension.as_ref().map(|d| d.options.font_family.clone())));
         }
     }
@@ -303,7 +303,7 @@ fn native_composite_alias_skips_a_family_named_by_a_dimension_in_brush_art() {
 fn native_composite_alias_is_reused_without_changing_destination_art() {
     let _context = FontContext::hold();
     let dir = TempDir::new("native-composite-repeat");
-    let path = dir.join("lettering.vectorcraft");
+    let path = dir.join("lettering.vectorwaraq");
     let incoming = CompositeFont::new("NativeAdoptionRepeated", "Source Sans 3", "Regular");
     write_native(&path, &font_document(&incoming));
     for linked in [false, true] {
@@ -340,9 +340,9 @@ fn plain_text(session: &Session, id: NodeId) -> String {
     text.plain_text()
 }
 
-fn select_type_range(session: &mut Session, id: NodeId) -> (vectorcraft_engine::ViewInfo, Value) {
-    use vectorcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
-    let view = vectorcraft_engine::ViewInfo::default();
+fn select_type_range(session: &mut Session, id: NodeId) -> (vectorwaraq_engine::ViewInfo, Value) {
+    use vectorwaraq_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+    let view = vectorwaraq_engine::ViewInfo::default();
     session.select_tool("type", view).unwrap();
     let bounds = document(session).bounds_of(&[id], false).unwrap();
     for kind in [PointerKind::Down, PointerKind::Up] {
@@ -364,10 +364,10 @@ fn select_type_range(session: &mut Session, id: NodeId) -> (vectorcraft_engine::
 fn native_composite_limit_errors_are_atomic_for_place_embed_and_async_replace() {
     let _context = FontContext::hold();
     let dir = TempDir::new("native-composite-limit");
-    let path = dir.join("one-more-font.vectorcraft");
+    let path = dir.join("one-more-font.vectorwaraq");
     let incoming = CompositeFont::new("NativeAdoptionOneMore", "Source Sans 3", "Regular");
     write_native(&path, &font_document(&incoming));
-    let full: Vec<_> = (0..vectorcraft_doc::text::COMPOSITE_FONTS_MAX)
+    let full: Vec<_> = (0..vectorwaraq_doc::text::COMPOSITE_FONTS_MAX)
         .map(|i| CompositeFont::new(format!("NativeAdoptionHeld{i}"), "Source Sans 3", "Regular"))
         .collect();
     for linked in [false, true] {
@@ -416,7 +416,7 @@ fn native_composite_limit_errors_are_atomic_for_place_embed_and_async_replace() 
 fn native_composite_import_is_independent_of_unrelated_lent_font_names() {
     let _context = FontContext::hold();
     let dir = TempDir::new("native-composite-loan");
-    let path = dir.join("lettering.vectorcraft");
+    let path = dir.join("lettering.vectorwaraq");
     let part = "NativeAdoptionMissingPhysicalFace";
     let incoming = CompositeFont::new("NativeAdoptionWithMissingFace", part, "Regular");
     write_native(&path, &font_document(&incoming));
@@ -433,7 +433,7 @@ fn native_composite_import_is_independent_of_unrelated_lent_font_names() {
     assert_eq!(*db.composite_font(part).unwrap(), foreign, "the caller's loan remains intact");
 }
 
-fn outline_paths(session: &Session, reply: &Value) -> Vec<vectorcraft_geom::PathData> {
+fn outline_paths(session: &Session, reply: &Value) -> Vec<vectorwaraq_geom::PathData> {
     let mut paths = Vec::new();
     for id in reply["ids"].as_array().unwrap() {
         document(session).node(NodeId(id.as_u64().unwrap())).unwrap().walk(&mut |node| {
@@ -450,7 +450,7 @@ fn outline_paths(session: &Session, reply: &Value) -> Vec<vectorcraft_geom::Path
 fn native_composite_fonts_reach_later_batch_outline_steps() {
     let _context = FontContext::hold();
     let dir = TempDir::new("native-composite-batch");
-    let path = dir.join("scaled-lettering.vectorcraft");
+    let path = dir.join("scaled-lettering.vectorwaraq");
     let mut incoming = CompositeFont::new("NativeAdoptionBatch", "Source Sans 3", "Regular");
     incoming.parts.roman.size = 125.0;
     let source = write_native(&path, &font_document(&incoming));
@@ -464,11 +464,11 @@ fn native_composite_fonts_reach_later_batch_outline_steps() {
     let db = FontDb::global();
     let intended = {
         let _loan = db.lend_document_composite_fonts(std::slice::from_ref(&incoming));
-        vectorcraft_text::layout(db, &text)
+        vectorwaraq_text::layout(db, &text)
     };
     let fallback = {
         let _loan = db.lend_document_composite_fonts(&[]);
-        vectorcraft_text::layout(db, &text)
+        vectorwaraq_text::layout(db, &text)
     };
     assert!((intended.bounds.width() - fallback.bounds.width()).abs() > 0.1, "CONTROL: this source distinguishes intended and fallback glyphs");
     let mut old = incoming.clone();
@@ -508,7 +508,7 @@ fn menu_has(reply: &Value, name: &str) -> bool {
 fn native_composite_preview_fonts_follow_cancel_replacement_commit_and_undo() {
     let _context = FontContext::hold();
     let dir = TempDir::new("native-composite-preview");
-    let path = dir.join("lettering.vectorcraft");
+    let path = dir.join("lettering.vectorwaraq");
     let incoming = CompositeFont::new("NativeAdoptionPreview", "Source Sans 3", "Regular");
     write_native(&path, &font_document(&incoming));
     let held = CompositeFont::new("NativeAdoptionPreviewHeld", "Source Sans 3", "Regular");
@@ -553,11 +553,11 @@ fn native_composite_preview_fonts_follow_cancel_replacement_commit_and_undo() {
 
 #[test]
 fn native_composite_alias_forced_symbol_copy_keeps_all_symbol_options() {
-    use vectorcraft_engine::cmd::clipboard::Clipboard;
+    use vectorwaraq_engine::cmd::clipboard::Clipboard;
 
     let _context = FontContext::hold();
     let dir = TempDir::new("native-composite-symbol");
-    let path = dir.join("symbol-lettering.vectorcraft");
+    let path = dir.join("symbol-lettering.vectorwaraq");
     let incoming = CompositeFont::new("NativeAdoptionSymbolFont", "Source Sans 3", "Regular");
     let mut builder = Session::new();
     builder.add_document(font_document(&incoming), None);
@@ -580,9 +580,9 @@ fn native_composite_alias_forced_symbol_copy_keeps_all_symbol_options() {
     let source = write_native(&path, document(&builder));
     let options = Clipboard::from_document(&source).symbol_options.get(symbol).unwrap().clone();
     assert!(options.size.is_some(), "CONTROL: the real symbol constructor recorded its natural size");
-    assert_eq!(options.registration, vectorcraft_doc::SymbolRegistration(0));
-    assert_eq!(options.export_type, vectorcraft_doc::SymbolExportType::Graphic);
-    assert_eq!(options.nine_slice, vectorcraft_doc::SymbolNineSlice::new(0.2, 0.3, 0.25, 0.15));
+    assert_eq!(options.registration, vectorwaraq_doc::SymbolRegistration(0));
+    assert_eq!(options.export_type, vectorwaraq_doc::SymbolExportType::Graphic);
+    assert_eq!(options.nine_slice, vectorwaraq_doc::SymbolNineSlice::new(0.2, 0.3, 0.25, 0.15));
     assert!(options.pixel_aligned);
 
     for linked in [false, true] {
@@ -673,7 +673,7 @@ fn native_resource_counts(doc: &Document) -> Value {
     json!({"fonts": doc.composite_fonts.len(), "symbols": doc.symbols.len(), "patterns": doc.patterns.len(),
         "images": doc.images.len(), "graphicStyles": doc.graphic_styles.len(), "charStyles": doc.char_styles.len(),
         "paraStyles": doc.para_styles.len(), "swatches": doc.swatches.len(), "groups": doc.swatch_groups.len(),
-        "graphDesigns": doc.graph_designs.len(), "brushes": vectorcraft_brush::library(doc).len()})
+        "graphDesigns": doc.graph_designs.len(), "brushes": vectorwaraq_brush::library(doc).len()})
 }
 
 fn assert_original_native_art(doc: &Document, before: &Document) {
@@ -686,8 +686,8 @@ fn assert_original_native_art(doc: &Document, before: &Document) {
     for pattern in &before.patterns {
         assert_eq!(doc.pattern(&pattern.name), Some(pattern), "the original destination pattern meaning is unchanged");
     }
-    for brush in vectorcraft_brush::library(before) {
-        assert_eq!(vectorcraft_brush::find(doc, &brush.name), Some(brush), "the original stored brush meaning is unchanged");
+    for brush in vectorwaraq_brush::library(before) {
+        assert_eq!(vectorwaraq_brush::find(doc, &brush.name), Some(brush), "the original stored brush meaning is unchanged");
     }
     for layer in &before.layers {
         for child in layer.children().unwrap() {
@@ -700,7 +700,7 @@ fn pattern_in_symbol(doc: &Document, symbol: &str) -> String {
     let art = &doc.symbols.iter().find(|definition| definition.name == symbol).unwrap().art;
     let mut names = Vec::new();
     art.walk(&mut |node| {
-        if let vectorcraft_color::Paint::Pattern { pattern, .. } = node.appearance.fill_paint() {
+        if let vectorwaraq_color::Paint::Pattern { pattern, .. } = node.appearance.fill_paint() {
             names.push(pattern.clone());
         }
     });
@@ -734,8 +734,8 @@ fn brush_in_symbol(doc: &Document, symbol: &str) -> String {
 }
 
 fn brush_font_family(doc: &Document, name: &str) -> String {
-    let brush = vectorcraft_brush::find(doc, name).unwrap();
-    let vectorcraft_brush::BrushKind::Art(brush) = &brush.kind else {
+    let brush = vectorwaraq_brush::find(doc, name).unwrap();
+    let vectorwaraq_brush::BrushKind::Art(brush) = &brush.kind else {
         panic!("CONTROL: the imported resource remains an art brush");
     };
     assert_eq!(brush.width, 137.0, "the brush retains the non-default width chosen by its creator");
@@ -784,17 +784,17 @@ fn nested_native_source(path: &std::path::Path, incoming: &CompositeFont, depend
         doc.remove(text_id.unwrap()).unwrap();
         let id = doc.alloc_id();
         let appearance = if dependency == 1 {
-            vectorcraft_doc::Appearance::basic(vectorcraft_doc::pattern::pattern_paint(pattern_name), vectorcraft_color::Paint::None, 0.0)
+            vectorwaraq_doc::Appearance::basic(vectorwaraq_doc::pattern::pattern_paint(pattern_name), vectorwaraq_color::Paint::None, 0.0)
         } else {
-            let mut appearance = vectorcraft_doc::Appearance::basic(
-                vectorcraft_color::Paint::None,
-                vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK),
+            let mut appearance = vectorwaraq_doc::Appearance::basic(
+                vectorwaraq_color::Paint::None,
+                vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::BLACK),
                 1.0,
             );
             appearance.stroke_mut().unwrap().brush = Some(brush_name.into());
             appearance
         };
-        let rectangle = Node::path(id, vectorcraft_geom::shapes::rectangle(vectorcraft_geom::Rect::new(0.0, 0.0, 20.0, 20.0)), appearance);
+        let rectangle = Node::path(id, vectorwaraq_geom::shapes::rectangle(vectorwaraq_geom::Rect::new(0.0, 0.0, 20.0, 20.0)), appearance);
         std::sync::Arc::make_mut(&mut doc.layers[0]).children_mut().unwrap().push(std::sync::Arc::new(rectangle));
         doc.fix_next_id();
         builder = Session::new();
@@ -826,13 +826,13 @@ fn nested_native_source(path: &std::path::Path, incoming: &CompositeFont, depend
 // Check one complete inline or embedded import and its repeat against the same source artifact.
 fn assert_nested_alias_roundtrip(
     source: &Document,
-    source_options: &std::collections::BTreeMap<String, vectorcraft_engine::cmd::clipboard::SymbolOptions>,
+    source_options: &std::collections::BTreeMap<String, vectorwaraq_engine::cmd::clipboard::SymbolOptions>,
     path: &Path,
     incoming: &CompositeFont,
     dependency: usize,
     linked: bool,
 ) {
-    use vectorcraft_engine::cmd::clipboard::Clipboard;
+    use vectorwaraq_engine::cmd::clipboard::Clipboard;
 
     let inner = NESTED_INNER;
     let outer = NESTED_OUTER;
@@ -876,7 +876,7 @@ fn assert_nested_alias_roundtrip(
     let first_symbols = document(&session).symbols.clone();
     let first_fonts = document(&session).composite_fonts.clone();
     let first_resources = native_resource_counts(document(&session));
-    let first_brushes = vectorcraft_brush::library(document(&session));
+    let first_brushes = vectorwaraq_brush::library(document(&session));
     let repeated = place(&mut session, path, linked);
     let repeated_outer = only_symbol_name(document(&session).node(repeated).unwrap());
     let repeated_art = &document(&session).symbols.iter().find(|definition| definition.name == repeated_outer).unwrap().art;
@@ -894,31 +894,31 @@ fn assert_nested_alias_roundtrip(
     assert_eq!(native_resource_counts(document(&session)), first_resources);
     assert_eq!(document(&session).symbols, first_symbols);
     assert_eq!(document(&session).composite_fonts, first_fonts);
-    assert_eq!(vectorcraft_brush::library(document(&session)), first_brushes);
+    assert_eq!(vectorwaraq_brush::library(document(&session)), first_brushes);
     assert_original_native_art(document(&session), &before);
 }
 
 #[test]
 fn native_composite_nested_alias_copies_keep_outer_and_inner_options_and_reuse() {
-    use vectorcraft_engine::cmd::clipboard::Clipboard;
+    use vectorwaraq_engine::cmd::clipboard::Clipboard;
 
     let _context = FontContext::hold();
     let dir = TempDir::new("native-composite-nested");
     let incoming = CompositeFont::new("NativeAdoptionNestedFont", "Source Sans 3", "Regular");
     for dependency in 0..3 {
-        let path = dir.join(format!("nested-lettering-{dependency}.vectorcraft"));
+        let path = dir.join(format!("nested-lettering-{dependency}.vectorwaraq"));
         let inner = NESTED_INNER;
         let outer = NESTED_OUTER;
         let (_builder, source) = nested_native_source(&path, &incoming, dependency);
         let source_options = Clipboard::from_document(&source).symbol_options;
         for (name, registration, guides) in [
-            (inner, 0, vectorcraft_doc::SymbolNineSlice::new(0.2, 0.3, 0.25, 0.15)),
-            (outer, 8, vectorcraft_doc::SymbolNineSlice::new(0.1, 0.2, 0.3, 0.25)),
+            (inner, 0, vectorwaraq_doc::SymbolNineSlice::new(0.2, 0.3, 0.25, 0.15)),
+            (outer, 8, vectorwaraq_doc::SymbolNineSlice::new(0.1, 0.2, 0.3, 0.25)),
         ] {
             let options = source_options.get(name).unwrap();
             assert!(options.size.is_some());
-            assert_eq!(options.registration, vectorcraft_doc::SymbolRegistration(registration));
-            assert_eq!(options.export_type, vectorcraft_doc::SymbolExportType::Graphic);
+            assert_eq!(options.registration, vectorwaraq_doc::SymbolRegistration(registration));
+            assert_eq!(options.export_type, vectorwaraq_doc::SymbolExportType::Graphic);
             assert_eq!(options.nine_slice, guides);
             assert!(options.pixel_aligned);
         }
@@ -930,15 +930,15 @@ fn native_composite_nested_alias_copies_keep_outer_and_inner_options_and_reuse()
 
 #[test]
 fn native_composite_async_replace_is_independent_of_an_unrelated_live_tool_drag() {
-    use vectorcraft_geom::Rect;
-    use vectorcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+    use vectorwaraq_geom::Rect;
+    use vectorwaraq_tools::{Mods, PointerEvent, PointerKind, ToolKey};
 
     let _context = FontContext::hold();
     let dir = TempDir::new("native-composite-drag");
-    let path = dir.join("replacement.vectorcraft");
+    let path = dir.join("replacement.vectorwaraq");
     let incoming = CompositeFont::new("NativeAdoptionDrag", "Source Sans 3", "Regular");
     write_native(&path, &font_document(&incoming));
-    let view = vectorcraft_engine::ViewInfo { smart_guides: false, ..Default::default() };
+    let view = vectorwaraq_engine::ViewInfo { smart_guides: false, ..Default::default() };
     for cancel in [true, false] {
         let mut session = Session::new();
         session.prefs.real_time_drawing = true;
@@ -995,13 +995,13 @@ fn native_composite_async_replace_is_independent_of_an_unrelated_live_tool_drag(
 
 #[test]
 fn native_composite_mapped_symbol_art_shares_only_matching_options() {
-    use vectorcraft_engine::cmd::clipboard::Clipboard;
+    use vectorwaraq_engine::cmd::clipboard::Clipboard;
 
     let _context = FontContext::hold();
     let dir = TempDir::new("native-composite-mapped-options");
-    let path = dir.join("mapped-options.vectorcraft");
+    let path = dir.join("mapped-options.vectorwaraq");
     let incoming = CompositeFont::new("NativeAdoptionMappedOptions", "Source Sans 3", "Regular");
-    assert_native_source_font_geometry(&dir.join("source-geometry.vectorcraft"), &incoming);
+    assert_native_source_font_geometry(&dir.join("source-geometry.vectorwaraq"), &incoming);
     let mut builder = Session::new();
     builder.add_document(font_document(&incoming), None);
     let children = document(&builder).layers[0].children().unwrap();
@@ -1045,9 +1045,9 @@ fn native_composite_mapped_symbol_art_shares_only_matching_options() {
             assert_eq!(symbol_font_family(&target, symbol), alias_family);
             if !matching_options {
                 // Public document storage keeps natural size separately from the symbol's art.
-                target.unknown.get_mut(vectorcraft_doc::SYMBOL_SIZES).unwrap().as_object_mut().unwrap().remove(symbol);
-                target.set_symbol_registration(symbol, vectorcraft_doc::SymbolRegistration(8));
-                target.set_symbol_export_type(symbol, vectorcraft_doc::SymbolExportType::default());
+                target.unknown.get_mut(vectorwaraq_doc::SYMBOL_SIZES).unwrap().as_object_mut().unwrap().remove(symbol);
+                target.set_symbol_registration(symbol, vectorwaraq_doc::SymbolRegistration(8));
+                target.set_symbol_export_type(symbol, vectorwaraq_doc::SymbolExportType::default());
                 target.set_symbol_nine_slice(symbol, None);
                 target.set_symbol_pixel_aligned(symbol, false);
             }
@@ -1126,11 +1126,11 @@ fn assert_native_source_font_geometry(path: &Path, incoming: &CompositeFont) {
 
 #[test]
 fn native_symbol_options_reuse_without_composite_fonts() {
-    use vectorcraft_engine::cmd::clipboard::Clipboard;
+    use vectorwaraq_engine::cmd::clipboard::Clipboard;
 
     let _context = FontContext::hold();
     let dir = TempDir::new("native-no-font-options");
-    let path = dir.join("plain-symbol.vectorcraft");
+    let path = dir.join("plain-symbol.vectorwaraq");
     let mut builder = Session::new();
     builder.add_document(Document::new(100.0, 80.0), None);
     let text = builder.execute("text.create", &json!({"x": 4, "y": 16, "text": "Ab", "font": "Source Sans 3"})).unwrap();
@@ -1149,9 +1149,9 @@ fn native_symbol_options_reuse_without_composite_fonts() {
         for matching_options in [false, true] {
             let mut target = source.clone();
             if !matching_options {
-                target.unknown.get_mut(vectorcraft_doc::SYMBOL_SIZES).unwrap().as_object_mut().unwrap().remove(symbol);
-                target.set_symbol_registration(symbol, vectorcraft_doc::SymbolRegistration(8));
-                target.set_symbol_export_type(symbol, vectorcraft_doc::SymbolExportType::default());
+                target.unknown.get_mut(vectorwaraq_doc::SYMBOL_SIZES).unwrap().as_object_mut().unwrap().remove(symbol);
+                target.set_symbol_registration(symbol, vectorwaraq_doc::SymbolRegistration(8));
+                target.set_symbol_export_type(symbol, vectorwaraq_doc::SymbolExportType::default());
                 target.set_symbol_nine_slice(symbol, None);
                 target.set_symbol_pixel_aligned(symbol, false);
             }
@@ -1190,7 +1190,7 @@ fn native_symbol_options_reuse_without_composite_fonts() {
 fn native_source_without_composites_ignores_front_font_meaning() {
     let _context = FontContext::hold();
     let dir = TempDir::new("native-empty-source-fonts");
-    let path = dir.join("undefined-family.vectorcraft");
+    let path = dir.join("undefined-family.vectorwaraq");
     let mut font = CompositeFont::new("NativeEmptySourceFamily", "Source Sans 3", "Regular");
     let mut source = font_document(&font);
     source.composite_fonts = Vec::new().into();
@@ -1220,7 +1220,7 @@ fn native_source_without_composites_ignores_front_font_meaning() {
 fn placed_family_undefined_in_its_source_keeps_its_measured_size_beside_a_destination_composite() {
     let _context = FontContext::hold();
     let dir = TempDir::new("native-undefined-family-placed");
-    let path = dir.join("undefined-family.vectorcraft");
+    let path = dir.join("undefined-family.vectorwaraq");
     let font = CompositeFont::new("NativePlacedUndefinedFamily", "Source Sans 3", "Regular");
     let mut source = font_document(&font);
     source.composite_fonts = Vec::new().into();
@@ -1235,8 +1235,8 @@ fn placed_family_undefined_in_its_source_keeps_its_measured_size_beside_a_destin
         let again = place(&mut session, &path, false);
         assert_eq!(placed_family(&session, again), placed_family(&session, id), "placing the same art again gives its family the same name");
         // Opening the saved result measures its type again in the fonts it draws with.
-        let bytes = vectorcraft_format::save_with(document(&session), &vectorcraft_format::SaveOptions::default()).unwrap();
-        session.add_document(vectorcraft_format::load(&bytes).unwrap(), None);
+        let bytes = vectorwaraq_format::save_with(document(&session), &vectorwaraq_format::SaveOptions::default()).unwrap();
+        session.add_document(vectorwaraq_format::load(&bytes).unwrap(), None);
         let doc = document(&session);
         placed.push(doc.node(id).unwrap().geometric_bounds_with(&doc.symbol_boxes()).unwrap());
     }
@@ -1244,9 +1244,9 @@ fn placed_family_undefined_in_its_source_keeps_its_measured_size_beside_a_destin
 }
 
 fn native_mapping_source(path: &Path, incoming: &CompositeFont, location: usize, classic: bool, mixed: bool) -> (Session, Document) {
-    use vectorcraft_color::{Color, Paint};
-    use vectorcraft_doc::{Appearance, Effect};
-    use vectorcraft_geom::{Affine, Rect};
+    use vectorwaraq_color::{Color, Paint};
+    use vectorwaraq_doc::{Appearance, Effect};
+    use vectorwaraq_geom::{Affine, Rect};
 
     let (builder, mut source) = nested_native_source(path, incoming, 0);
     let outer = only_symbol_name(&source.layers[0]);
@@ -1256,14 +1256,14 @@ fn native_mapping_source(path: &Path, incoming: &CompositeFont, location: usize,
     let entry = if classic { json!({"surface": 1, "symbol": symbol}) } else { json!({"symbol": symbol}) };
     let rejected = if classic { json!({"surface": 2, "symbol": symbol, "scaleX": 0}) } else { json!({"symbol": symbol, "scale": 0}) };
     if classic {
-        vectorcraft_render::effects::SurfaceMap::from_value(&entry).unwrap();
-        assert!(vectorcraft_render::effects::SurfaceMap::from_value(&rejected).is_err());
+        vectorwaraq_render::effects::SurfaceMap::from_value(&entry).unwrap();
+        assert!(vectorwaraq_render::effects::SurfaceMap::from_value(&rejected).is_err());
     } else {
-        vectorcraft_render::effects::MappedGraphic::from_value(&entry).unwrap();
-        assert!(vectorcraft_render::effects::MappedGraphic::from_value(&rejected).is_err());
+        vectorwaraq_render::effects::MappedGraphic::from_value(&entry).unwrap();
+        assert!(vectorwaraq_render::effects::MappedGraphic::from_value(&rejected).is_err());
     }
     let effect = Effect {
-        id: if classic { vectorcraft_render::effects::CLASSIC_EXTRUDE } else { vectorcraft_render::effects::ROTATE }.into(),
+        id: if classic { vectorwaraq_render::effects::CLASSIC_EXTRUDE } else { vectorwaraq_render::effects::ROTATE }.into(),
         params: if classic {
             json!({"mapArt": [entry, rejected, {"surface": 1, "symbol": symbol}], "graphics": [{"symbol": symbol}]})
         } else {
@@ -1273,7 +1273,7 @@ fn native_mapping_source(path: &Path, incoming: &CompositeFont, location: usize,
     };
     let mut carrier = Node::path(
         source.alloc_id(),
-        vectorcraft_geom::shapes::rectangle(Rect::new(2.0, 2.0, 22.0, 22.0)),
+        vectorwaraq_geom::shapes::rectangle(Rect::new(2.0, 2.0, 22.0, 22.0)),
         Appearance::basic(Paint::solid(Color::BLACK), Paint::solid(Color::BLACK), 1.0),
     );
     match location {
@@ -1281,7 +1281,7 @@ fn native_mapping_source(path: &Path, incoming: &CompositeFont, location: usize,
         1 => carrier.appearance.fill_mut().unwrap().effects.push(effect),
         _ => carrier.appearance.stroke_mut().unwrap().effects.push(effect),
     }
-    assert_eq!(vectorcraft_render::effects::appearance_graphic_symbols(&carrier.appearance), vec![symbol.clone()]);
+    assert_eq!(vectorwaraq_render::effects::appearance_graphic_symbols(&carrier.appearance), vec![symbol.clone()]);
     let mut added = vec![std::sync::Arc::new(carrier)];
     if mixed {
         let xf = Affine::translate((40.0, 40.0)) * Affine::scale(0.1);
@@ -1292,7 +1292,7 @@ fn native_mapping_source(path: &Path, incoming: &CompositeFont, location: usize,
     (builder, source)
 }
 
-fn one_mapping_effect(root: &Node) -> vectorcraft_doc::Effect {
+fn one_mapping_effect(root: &Node) -> vectorwaraq_doc::Effect {
     let mut effects = Vec::new();
     root.walk(&mut |node| {
         effects.extend(node.appearance.effects.iter().cloned());
@@ -1305,7 +1305,7 @@ fn one_mapping_effect(root: &Node) -> vectorcraft_doc::Effect {
 }
 
 fn assert_native_mapping_roundtrip(source: &Document, path: &Path, incoming: &CompositeFont, classic: bool, mixed: bool, linked: bool) {
-    use vectorcraft_engine::cmd::clipboard::Clipboard;
+    use vectorwaraq_engine::cmd::clipboard::Clipboard;
 
     let key = if classic { "mapArt" } else { "graphics" };
     let original_effect = one_mapping_effect(&source.layers[0]);
@@ -1346,7 +1346,7 @@ fn native_mapped_effect_symbols_keep_incoming_font_and_options() {
     let incoming = CompositeFont::new("NativeMappedFont", "Source Sans 3", "Regular");
     // Three distinct storage seams, rather than an effect/backend matrix.
     for (location, classic, mixed) in [(0, false, false), (1, true, false), (2, true, true)] {
-        let path = dir.join(format!("mapped-{location}.vectorcraft"));
+        let path = dir.join(format!("mapped-{location}.vectorwaraq"));
         let (_builder, source) = native_mapping_source(&path, &incoming, location, classic, mixed);
         let source = write_native(&path, &source);
         for linked in [false, true] {
@@ -1355,7 +1355,7 @@ fn native_mapped_effect_symbols_keep_incoming_font_and_options() {
     }
 }
 
-fn one_inline_art(root: &Node) -> vectorcraft_doc::InlineArt {
+fn one_inline_art(root: &Node) -> vectorwaraq_doc::InlineArt {
     let mut found = Vec::new();
     root.walk(&mut |node| {
         if let NodeKind::Text(text) = &node.kind {
@@ -1368,7 +1368,7 @@ fn one_inline_art(root: &Node) -> vectorcraft_doc::InlineArt {
 
 fn assert_inline_native_roundtrip(source: &Document, path: &Path, incoming: &CompositeFont, linked: bool) {
     let original = one_inline_art(&source.layers[0]);
-    let source_size = source.unknown.get(vectorcraft_doc::SYMBOL_SIZES).and_then(|sizes| sizes.get(&original.symbol));
+    let source_size = source.unknown.get(vectorwaraq_doc::SYMBOL_SIZES).and_then(|sizes| sizes.get(&original.symbol));
     let mut target = source.clone();
     target.composite_fonts.iter_mut().find(|font| CompositeFont::same_name(&font.name, &incoming.name)).unwrap().parts.roman.size = 125.0;
     let mut session = Session::new();
@@ -1383,7 +1383,7 @@ fn assert_inline_native_roundtrip(source: &Document, path: &Path, incoming: &Com
     let font = CompositeFont::named(&document(&session).composite_fonts, &family).unwrap();
     assert_eq!((&font.parts, &font.custom), (&incoming.parts, &incoming.custom));
     let imported_doc = document(&session);
-    assert_eq!(imported_doc.unknown.get(vectorcraft_doc::SYMBOL_SIZES).and_then(|sizes| sizes.get(&imported.symbol)), source_size);
+    assert_eq!(imported_doc.unknown.get(vectorwaraq_doc::SYMBOL_SIZES).and_then(|sizes| sizes.get(&imported.symbol)), source_size);
     assert_eq!(imported_doc.symbol_registration(&imported.symbol), source.symbol_registration(&original.symbol));
     assert_eq!(imported_doc.symbol_export_type(&imported.symbol), source.symbol_export_type(&original.symbol));
     assert_eq!(imported_doc.symbol_nine_slice(&imported.symbol), source.symbol_nine_slice(&original.symbol));
@@ -1400,11 +1400,11 @@ fn assert_inline_native_roundtrip(source: &Document, path: &Path, incoming: &Com
 
 #[test]
 fn native_inline_symbol_keeps_incoming_font_and_options() {
-    use vectorcraft_doc::{InlineArt, TextRun};
+    use vectorwaraq_doc::{InlineArt, TextRun};
 
     let _context = FontContext::hold();
     let dir = TempDir::new("native-inline-font");
-    let path = dir.join("inline-lettering.vectorcraft");
+    let path = dir.join("inline-lettering.vectorwaraq");
     let incoming = CompositeFont::new("NativeInlineFont", "Source Sans 3", "Regular");
     let (mut builder, source) = nested_native_source(&path, &incoming, 0);
     let outer = only_symbol_name(&source.layers[0]);
@@ -1432,15 +1432,15 @@ fn native_inline_symbol_keeps_incoming_font_and_options() {
     }
 }
 
-fn one_pattern_override(root: &Node) -> vectorcraft_doc::SymbolOverride {
+fn one_pattern_override(root: &Node) -> vectorwaraq_doc::SymbolOverride {
     let mut found = Vec::new();
     root.walk(&mut |node| found.extend(node.extras().symbol_overrides.iter().cloned()));
     assert_eq!(found.len(), 1, "CONTROL: one stored dynamic override");
     found.pop().unwrap()
 }
 
-fn override_pattern(override_: &vectorcraft_doc::SymbolOverride) -> String {
-    use vectorcraft_color::Paint;
+fn override_pattern(override_: &vectorwaraq_doc::SymbolOverride) -> String {
+    use vectorwaraq_color::Paint;
 
     let Some(Paint::Pattern { pattern: fill, .. }) = &override_.fill else { panic!("CONTROL: a pattern fill override") };
     let Some(Paint::Pattern { pattern: stroke, .. }) = &override_.stroke else { panic!("CONTROL: a pattern stroke override") };
@@ -1449,8 +1449,8 @@ fn override_pattern(override_: &vectorcraft_doc::SymbolOverride) -> String {
 }
 
 fn assert_override_native_roundtrip(source: &Document, path: &Path, incoming: &CompositeFont, linked: bool) {
-    use vectorcraft_color::Paint;
-    use vectorcraft_engine::cmd::clipboard::Clipboard;
+    use vectorwaraq_color::Paint;
+    use vectorwaraq_engine::cmd::clipboard::Clipboard;
 
     let original = one_pattern_override(&source.layers[0]);
     let original_pattern = override_pattern(&original);
@@ -1488,13 +1488,13 @@ fn assert_override_native_roundtrip(source: &Document, path: &Path, incoming: &C
 
 #[test]
 fn native_symbol_override_patterns_keep_incoming_font_meaning() {
-    use vectorcraft_color::{Color, Paint};
-    use vectorcraft_doc::{Appearance, SymbolOverride};
-    use vectorcraft_geom::Affine;
+    use vectorwaraq_color::{Color, Paint};
+    use vectorwaraq_doc::{Appearance, SymbolOverride};
+    use vectorwaraq_geom::Affine;
 
     let _context = FontContext::hold();
     let dir = TempDir::new("native-override-font");
-    let path = dir.join("override-lettering.vectorcraft");
+    let path = dir.join("override-lettering.vectorwaraq");
     let incoming = CompositeFont::new("NativeOverrideFont", "Source Sans 3", "Regular");
     let (_builder, mut source) = nested_native_source(&path, &incoming, 1);
     let outer = only_symbol_name(&source.layers[0]);
@@ -1510,13 +1510,13 @@ fn native_symbol_override_patterns_keep_incoming_font_meaning() {
     instance.appearance = Appearance::basic(Paint::None, Paint::None, 0.0).into();
     instance.extras_mut().symbol_overrides.push(SymbolOverride {
         path: vec![],
-        fill: Some(vectorcraft_doc::pattern::pattern_paint(&pattern)),
+        fill: Some(vectorwaraq_doc::pattern::pattern_paint(&pattern)),
         stroke: Some(Paint::Pattern { pattern, xf: Affine::scale(2.0) }),
         opacity: Some(0.65),
         blend: None,
     });
     let base = &source.symbols.iter().find(|definition| definition.name == inner).unwrap().art;
-    let effective = vectorcraft_doc::symbol_overrides::instance_art(base, &instance);
+    let effective = vectorwaraq_doc::symbol_overrides::instance_art(base, &instance);
     let override_ = &instance.extras().symbol_overrides[0];
     assert_eq!(Some(effective.appearance.fill_paint()), override_.fill);
     assert_eq!(Some(effective.appearance.stroke().unwrap().paint.clone()), override_.stroke);

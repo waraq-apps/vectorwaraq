@@ -1,32 +1,32 @@
 use super::*;
-use craft::behavior::Mixed;
-use craft::ui::contract::ReorderMove;
-use craft::ui::dialog::StackDialog;
+use waraq::behavior::Mixed;
+use waraq::ui::contract::ReorderMove;
+use waraq::ui::dialog::StackDialog;
 use serde_json::Value;
 use std::sync::Arc;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use crate::dialogs::artboard_options::ArtboardOptionsDialog;
 use crate::dialogs::rearrange_artboards::RearrangeArtboardsDialog;
 use crate::dialogs::rename_artboards;
 
 /// The key of every dialog open on the window's host.
-fn open_keys(app: &VectorcraftApp) -> Vec<String> {
+fn open_keys(app: &VectorwaraqApp) -> Vec<String> {
     app.dialogs().map(|d| d.with(|host| host.open_dialogs().into_iter().filter_map(|o| o.key).collect())).unwrap_or_default()
 }
 
 /// Whether a dialog of type `D` is open.
-fn is_open<D: StackDialog>(app: &VectorcraftApp) -> bool {
+fn is_open<D: StackDialog>(app: &VectorwaraqApp) -> bool {
     app.dialogs().is_some_and(|d| d.with(|host| host.is_open::<D>()))
 }
 
 /// The fields of the dialog on top.
-fn dialog_fields(app: &VectorcraftApp) -> Value {
+fn dialog_fields(app: &VectorwaraqApp) -> Value {
     app.dialogs().and_then(|d| d.with(|host| host.open_dialogs().pop().and_then(|o| o.fields))).unwrap_or_default()
 }
 
 /// Cancel every open dialog.
-fn cancel_open(app: &mut VectorcraftApp, ctx: &egui::Context) {
+fn cancel_open(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     if let Some(d) = app.dialogs() {
         d.with(|host| {
             for o in host.open_dialogs() {
@@ -37,7 +37,7 @@ fn cancel_open(app: &mut VectorcraftApp, ctx: &egui::Context) {
 }
 
 /// Set `fields` on the dialog on top and confirm it, as its OK does, then let the app act on the answer.
-fn confirm_open(app: &mut VectorcraftApp, ctx: &egui::Context, fields: &[(&str, Value)]) {
+fn confirm_open(app: &mut VectorwaraqApp, ctx: &egui::Context, fields: &[(&str, Value)]) {
     let Some(id) = app.dialogs().and_then(|d| d.with(|host| host.open_dialogs().pop().map(|o| o.id))) else {
         crate::dialogs::host::pump(app, ctx);
         return;
@@ -51,7 +51,7 @@ fn set_rows(rows: &[usize]) -> PageListEvent {
 }
 
 /// Whether the panel menu's command `id` is enabled.
-fn enabled_state(app: &VectorcraftApp, id: &'static str) -> bool {
+fn enabled_state(app: &VectorwaraqApp, id: &'static str) -> bool {
     let mut states = CommandStates::new();
     menu_states(app, &mut states);
     states.get(&CommandRef::new(id)).is_some_and(CommandState::is_enabled)
@@ -105,7 +105,7 @@ fn list_events_and_menu_rows_reach_their_commands() {
     // The lock click locks and unlocks in one undo step each; Delete leaves a locked artboard.
     let mut app = menu_app(3);
     let steps = undo_steps(&app);
-    let locked = |app: &VectorcraftApp| app.session.active().unwrap().doc.artboards.iter().map(|a| a.locked).collect::<Vec<_>>();
+    let locked = |app: &VectorwaraqApp| app.session.active().unwrap().doc.artboards.iter().map(|a| a.locked).collect::<Vec<_>>();
     apply(&mut app, vec![PageListEvent::lock(1, true)]);
     assert_eq!((locked(&app), undo_steps(&app)), (vec![false, true, false], steps + 1));
     select(&mut app, 1);
@@ -151,11 +151,11 @@ fn list_events_and_menu_rows_reach_their_commands() {
 /// and an explicit artboard still wins.
 #[test]
 fn all_on_active_artboard_takes_the_active_artboard() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.session.execute("file.new", &json!({"width": 100, "height": 100, "units": "Points", "artboards": 2})).unwrap();
     let mut rect = |x| app.session.execute("shape.rectangle", &json!({"x": x, "y": 10, "width": 20, "height": 20})).unwrap()["id"].clone();
     let (a, b) = (rect(10), rect(130));
-    let picked = |app: &mut VectorcraftApp, params| {
+    let picked = |app: &mut VectorwaraqApp, params| {
         crate::menus::invoke(app, "select.allOnArtboard", params);
         let ids: Vec<u64> = app.session.active().unwrap().selection.objects.iter().map(|n| n.0).collect();
         json!(ids)
@@ -173,13 +173,13 @@ fn all_on_active_artboard_takes_the_active_artboard() {
 #[test]
 fn fit_to_artwork_bounds_and_selected_art_resize_the_active_artboard() {
     for id in ["artboard.fitToArt", "artboard.fitToSelection"] {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.session.execute("file.new", &json!({"width": 100, "height": 100, "units": "Points", "artboards": 2})).unwrap();
         // Partly on artboard 1 and partly on artboard 2.
         app.session.execute("shape.rectangle", &json!({"x": 90, "y": 10, "width": 60, "height": 30})).unwrap();
         app.session.execute("paint.setStroke", &json!({"none": true})).unwrap();
-        let boards = |app: &VectorcraftApp| app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect).collect::<Vec<_>>();
-        let (first, art) = (boards(&app)[0], vectorcraft_geom::Rect::new(90.0, 10.0, 150.0, 40.0));
+        let boards = |app: &VectorwaraqApp| app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect).collect::<Vec<_>>();
+        let (first, art) = (boards(&app)[0], vectorwaraq_geom::Rect::new(90.0, 10.0, 150.0, 40.0));
         select(&mut app, 1);
         crate::menus::invoke(&mut app, id, json!({}));
         assert_eq!(boards(&app), [first, art], "{id} resizes Artboard 2, the active one");
@@ -192,20 +192,20 @@ fn fit_to_artwork_bounds_and_selected_art_resize_the_active_artboard() {
 /// Bounds fits each of them to the art on it and leaves artboard 2 as it was.
 #[test]
 fn fit_to_artwork_bounds_fits_each_selected_artboard_to_its_own_art() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.session.execute("file.new", &json!({"width": 100, "height": 100, "units": "Points", "artboards": 3})).unwrap();
     for (x, h) in [(10, 30), (130, 20), (250, 40)] {
         app.session.execute("shape.rectangle", &json!({"x": x, "y": 10, "width": 20, "height": h})).unwrap();
     }
     app.session.execute("select.all", &json!({})).unwrap();
     app.session.execute("paint.setStroke", &json!({"none": true})).unwrap();
-    let boards = |app: &VectorcraftApp| app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect).collect::<Vec<_>>();
+    let boards = |app: &VectorwaraqApp| app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect).collect::<Vec<_>>();
     let was = boards(&app);
     app.select_tool("artboard");
     select(&mut app, 0);
     app.session.set_tool_option("selected", &json!([0, 2]));
     crate::menus::invoke(&mut app, "artboard.fitToArt", json!({}));
-    let rect = vectorcraft_geom::Rect::new;
+    let rect = vectorwaraq_geom::Rect::new;
     assert_eq!(boards(&app), [rect(10.0, 10.0, 30.0, 40.0), was[1], rect(250.0, 10.0, 270.0, 50.0)]);
 }
 
@@ -214,20 +214,20 @@ fn fit_to_artwork_bounds_fits_each_selected_artboard_to_its_own_art() {
 /// as it was.
 #[test]
 fn a_batchs_fit_to_artwork_bounds_step_fits_each_selected_artboard() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.session.execute("file.new", &json!({"width": 100, "height": 100, "units": "Points", "artboards": 3})).unwrap();
     for (x, h) in [(10, 30), (130, 20), (250, 40)] {
         app.session.execute("shape.rectangle", &json!({"x": x, "y": 10, "width": 20, "height": h})).unwrap();
     }
     app.session.execute("select.all", &json!({})).unwrap();
     app.session.execute("paint.setStroke", &json!({"none": true})).unwrap();
-    let boards = |app: &VectorcraftApp| app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect).collect::<Vec<_>>();
+    let boards = |app: &VectorwaraqApp| app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect).collect::<Vec<_>>();
     let was = boards(&app);
     app.select_tool("artboard");
     select(&mut app, 1);
     app.session.set_tool_option("selected", &json!([0, 2]));
     app.run("command.batch", json!({"commands": [{"command": "artboard.fitToArt", "params": {}}]})).unwrap();
-    let rect = vectorcraft_geom::Rect::new;
+    let rect = vectorwaraq_geom::Rect::new;
     assert_eq!(boards(&app), [rect(10.0, 10.0, 30.0, 40.0), was[1], rect(250.0, 10.0, 270.0, 50.0)]);
 }
 
@@ -263,7 +263,7 @@ fn shift_clicking_rows_selects_several_artboards() {
 /// order, in one undo step. With one artboard selected, Rename gives it the name as typed.
 #[test]
 fn the_panel_menus_rename_numbers_several_selected_artboards() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.session.execute("file.new", &json!({"width": 200, "height": 150})).unwrap();
     for x in [400, 800, 1200] {
         app.session.execute("artboard.new", &json!({"x": x, "y": 0, "width": 200, "height": 150})).unwrap();
@@ -291,7 +291,7 @@ fn the_panel_menus_rename_numbers_several_selected_artboards() {
 /// that artboard, not the active one.
 #[test]
 fn the_panel_menus_rename_opens_on_a_selected_artboard() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.session.execute("file.new", &json!({"width": 200, "height": 150, "artboards": 2})).unwrap();
     app.select_tool("artboard");
     select(&mut app, 1);
@@ -309,11 +309,11 @@ fn the_panel_menus_rename_opens_on_a_selected_artboard() {
 /// one the tool then has active.
 #[test]
 fn paste_and_cut_with_the_artboard_tool_make_its_artboard_active() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 200, "height": 150, "artboards": 3})).unwrap();
     app.select_tool("artboard");
     select(&mut app, 1);
-    let active = |app: &VectorcraftApp| (app.view().unwrap().artboard, app.session.tool_options()["active"].clone());
+    let active = |app: &VectorwaraqApp| (app.view().unwrap().artboard, app.session.tool_options()["active"].clone());
     app.run("edit.copy", json!({})).unwrap();
     app.run("edit.paste", json!({})).unwrap();
     assert_eq!(active(&app), (3, json!(3)), "Paste: the pasted Artboard 4");
@@ -329,18 +329,18 @@ fn paste_and_cut_with_the_artboard_tool_make_its_artboard_active() {
 /// selected, on the active one.
 #[test]
 fn in_place_pastes_put_a_copy_on_each_artboard_the_artboard_tool_selects() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 200, "height": 150, "artboards": 3})).unwrap();
     let boards: Vec<_> = app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect.origin()).collect();
     let r = app.run("shape.rectangle", json!({"x": boards[0].x + 10.0, "y": boards[0].y + 20.0, "width": 5, "height": 5})).unwrap()["id"].clone();
     app.run("select.set", json!({"ids": [r]})).unwrap();
     app.run("edit.copy", json!({})).unwrap();
     app.select_tool("artboard");
-    let offset = vectorcraft_geom::Vec2::new(10.0, 20.0);
-    let pasted = |app: &mut VectorcraftApp, id: &str| -> Vec<vectorcraft_geom::Point> {
+    let offset = vectorwaraq_geom::Vec2::new(10.0, 20.0);
+    let pasted = |app: &mut VectorwaraqApp, id: &str| -> Vec<vectorwaraq_geom::Point> {
         let r = app.run(id, json!({})).unwrap();
         let doc = &app.session.active().unwrap().doc;
-        r["ids"].as_array().unwrap().iter().map(|i| doc.bounds_of(&[vectorcraft_doc::NodeId(i.as_u64().unwrap())], false).unwrap().origin()).collect()
+        r["ids"].as_array().unwrap().iter().map(|i| doc.bounds_of(&[vectorwaraq_doc::NodeId(i.as_u64().unwrap())], false).unwrap().origin()).collect()
     };
     for id in ["edit.pasteInPlace", "edit.pasteInFront", "edit.pasteInBack"] {
         app.run("tool.setOption", json!({"key": "selected", "value": [2, 0]})).unwrap();
@@ -354,7 +354,7 @@ fn in_place_pastes_put_a_copy_on_each_artboard_the_artboard_tool_selects() {
 /// then has active the active one.
 #[test]
 fn the_artboard_tools_options_make_its_artboard_active() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 200, "height": 150, "artboards": 3})).unwrap();
     app.select_tool("artboard");
     app.run("tool.setOption", json!({"key": "selected", "value": [2, 0]})).unwrap();
@@ -368,11 +368,11 @@ fn the_artboard_tools_options_make_its_artboard_active() {
 /// tool's artboards keeps the active artboard, and Copy and Paste make the pasted one active.
 #[test]
 fn a_batch_in_one_document_makes_the_artboard_tools_artboard_active() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 200, "height": 150, "artboards": 3})).unwrap();
     app.select_tool("artboard");
     select(&mut app, 1);
-    let active = |app: &VectorcraftApp| (app.view().unwrap().artboard, app.session.tool_options()["active"].clone());
+    let active = |app: &VectorwaraqApp| (app.view().unwrap().artboard, app.session.tool_options()["active"].clone());
     app.run("command.batch", json!({"commands": [{"command": "object.unlockAll", "params": {}}]})).unwrap();
     assert_eq!(active(&app), (1, json!(1)));
     let steps = [json!({"command": "edit.copy", "params": {}}), json!({"command": "edit.paste", "params": {}})];
@@ -384,7 +384,7 @@ fn a_batch_in_one_document_makes_the_artboard_tools_artboard_active() {
 /// switches to the tool's, as choosing the document's tab does.
 #[test]
 fn switching_documents_with_the_artboard_tool_keeps_the_active_artboard() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 200, "height": 150, "artboards": 3})).unwrap();
     app.select_tool("artboard");
     select(&mut app, 2);
@@ -399,7 +399,7 @@ fn switching_documents_with_the_artboard_tool_keeps_the_active_artboard() {
 /// tool's artboard 1 makes the new first artboard active, as Cut on its own makes it.
 #[test]
 fn a_batch_that_switches_documents_and_back_keeps_the_active_artboard() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 200, "height": 150, "artboards": 3})).unwrap();
     app.run("file.new", json!({"width": 200, "height": 150, "artboards": 2})).unwrap();
     app.run("document.activate", json!({"index": 0})).unwrap();
@@ -425,7 +425,7 @@ fn a_batch_that_switches_documents_and_back_keeps_the_active_artboard() {
 /// artboard and for the row's artboard, and leave the tool as it is.
 #[test]
 fn the_panel_menus_artboard_options_opens_the_active_artboards_options() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.session.execute("file.new", &json!({"width": 200, "height": 150})).unwrap();
     app.session.execute("artboard.new", &json!({"x": 400, "y": 300, "width": 100, "height": 50})).unwrap();
     select(&mut app, 1);
@@ -449,7 +449,7 @@ fn the_panel_menus_artboard_options_opens_the_active_artboards_options() {
 /// active artboard's copy active.
 #[test]
 fn the_panel_menus_duplicate_artboards_copies_every_selected_artboard() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.session.execute("file.new", &json!({"width": 200, "height": 150})).unwrap();
     for x in [400, 800] {
         app.session.execute("artboard.new", &json!({"x": x, "y": 0, "width": 200, "height": 150})).unwrap();
@@ -476,7 +476,7 @@ fn the_panel_menus_duplicate_artboards_copies_every_selected_artboard() {
 /// one selected.
 #[test]
 fn the_panel_menus_new_artboard_makes_the_new_artboard_active() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.session.execute("file.new", &json!({"width": 200, "height": 150, "artboards": 2})).unwrap();
     app.view_mut().unwrap().artboard = 0;
     run(&mut app, "ui.artboards.new", &json!({})).unwrap().unwrap();
@@ -502,19 +502,19 @@ fn the_panel_menus_new_artboard_makes_the_new_artboard_active() {
 /// rectangles, in one undo step, as Object › Artboards › Convert to Artboards does.
 #[test]
 fn the_panel_menus_convert_to_artboards_converts_the_selected_objects() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.session.execute("file.new", &json!({"width": 200, "height": 150})).unwrap();
     for x in [10, 60] {
         app.session.execute("shape.rectangle", &json!({"x": x, "y": 10, "width": 20, "height": 30})).unwrap();
     }
-    let boards = |app: &VectorcraftApp| app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect).collect::<Vec<_>>();
+    let boards = |app: &VectorwaraqApp| app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect).collect::<Vec<_>>();
     let first = boards(&app)[0];
     app.session.execute("select.none", &json!({})).unwrap();
     assert!(!enabled_state(&app, "artboard.convertToArtboards"), "off with nothing selected");
     app.session.execute("select.all", &json!({})).unwrap();
     assert!(enabled_state(&app, "artboard.convertToArtboards"));
     crate::menus::invoke(&mut app, "artboard.convertToArtboards", json!({}));
-    let rect = vectorcraft_geom::Rect::new;
+    let rect = vectorwaraq_geom::Rect::new;
     assert_eq!(boards(&app), [first, rect(10.0, 10.0, 30.0, 40.0), rect(60.0, 10.0, 80.0, 40.0)]);
     let d = app.session.active().unwrap();
     assert_eq!((d.doc.layers[0].children().unwrap().len(), d.selection.objects.len()), (0, 0), "the rectangles are removed");
@@ -524,7 +524,7 @@ fn the_panel_menus_convert_to_artboards_converts_the_selected_objects() {
 }
 
 /// The artboards' rectangles, the undo steps and the artboards' names.
-fn boards(app: &VectorcraftApp) -> (Vec<vectorcraft_geom::Rect>, usize, Vec<String>) {
+fn boards(app: &VectorwaraqApp) -> (Vec<vectorwaraq_geom::Rect>, usize, Vec<String>) {
     let st = app.session.active().unwrap();
     (st.doc.artboards.iter().map(|a| a.rect).collect(), st.history.undo.len(), st.doc.artboards.iter().map(|a| a.name.clone()).collect())
 }
@@ -532,15 +532,15 @@ fn boards(app: &VectorcraftApp) -> (Vec<vectorcraft_geom::Rect>, usize, Vec<Stri
 #[test]
 fn control_bar_name_cancels_typing_and_commits_one_rename() {
     use crate::tests::panel_harness::Panel;
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
 
-    fn draw(app: &mut VectorcraftApp, ui: &mut Ui) {
+    fn draw(app: &mut VectorwaraqApp, ui: &mut Ui) {
         assert!(control_bar(app, ui, true, false));
     }
 
     for commit in [Key::Enter, Key::Tab] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 200, "height": 100, "artboards": 3})).unwrap();
         app.select_tool("artboard");
         select(&mut app, 1);
@@ -582,7 +582,7 @@ fn control_bar_name_cancels_typing_and_commits_one_rename() {
 }
 
 /// The artboards' names in each open document.
-fn names_in_every_document(app: &VectorcraftApp) -> Vec<Vec<String>> {
+fn names_in_every_document(app: &VectorwaraqApp) -> Vec<Vec<String>> {
     app.session.documents().iter().map(|st| st.doc.artboards.iter().map(|a| a.name.clone()).collect()).collect()
 }
 
@@ -593,13 +593,13 @@ fn names_in_every_document(app: &VectorcraftApp) -> Vec<Vec<String>> {
 #[test]
 fn a_name_typed_before_the_active_artboard_changes_does_not_rename_another_artboard() {
     use crate::tests::panel_harness::Panel;
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
 
-    fn bar(app: &mut VectorcraftApp, ui: &mut Ui) {
+    fn bar(app: &mut VectorwaraqApp, ui: &mut Ui) {
         assert!(control_bar(app, ui, true, false));
     }
-    type Change = fn(&mut VectorcraftApp);
+    type Change = fn(&mut VectorwaraqApp);
     let changes: [(&str, Change); 4] = [
         ("another artboard became active", |app| select(app, 1)),
         ("another artboard took its number", |app| {
@@ -613,9 +613,9 @@ fn a_name_typed_before_the_active_artboard_changes_does_not_rename_another_artbo
             app.run("document.activate", json!({"index": 1})).unwrap();
         }),
     ];
-    for (field, draw) in [("Name:", bar as fn(&mut VectorcraftApp, &mut Ui)), ("Name", crate::panels::properties::show)] {
+    for (field, draw) in [("Name:", bar as fn(&mut VectorwaraqApp, &mut Ui)), ("Name", crate::panels::properties::show)] {
         for (change, apply) in changes {
-            let mut app = VectorcraftApp::new(Session::new(), Default::default());
+            let mut app = VectorwaraqApp::new(Session::new(), Default::default());
             for _ in 0..2 {
                 app.run("file.new", json!({"width": 200, "height": 100, "artboards": 2})).unwrap();
                 for index in 0..2 {
@@ -653,7 +653,7 @@ fn a_name_typed_before_the_active_artboard_changes_does_not_rename_another_artbo
 /// step: about its center, and from its top-left corner once the top-left point is chosen.
 #[test]
 fn the_control_bar_resizes_the_active_artboard_about_the_reference_point() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 200, "height": 100, "units": "Points", "artboards": 2})).unwrap();
     app.select_tool("artboard");
     select(&mut app, 1);
@@ -664,7 +664,7 @@ fn the_control_bar_resizes_the_active_artboard_about_the_reference_point() {
     let refi = app.ui.transform_panel.reference_point;
     crate::panels::transform::set_artboard(&mut app, 1, refi, [None, None, Some(300.0), None], false);
     let mut want = before.clone();
-    want[1] = vectorcraft_geom::Rect::new(b.x0 - 50.0, b.y0, b.x1 + 50.0, b.y1);
+    want[1] = vectorwaraq_geom::Rect::new(b.x0 - 50.0, b.y0, b.x1 + 50.0, b.y1);
     assert_eq!(boards(&app).0, want, "Artboard 2 widens about its center");
     assert_eq!(boards(&app).1, undo + 1, "one undo step");
     app.run("edit.undo", json!({})).unwrap();
@@ -672,7 +672,7 @@ fn the_control_bar_resizes_the_active_artboard_about_the_reference_point() {
     app.ui.transform_panel.reference_point = 0;
     let refi = app.ui.transform_panel.reference_point;
     crate::panels::transform::set_artboard(&mut app, 1, refi, [None, None, Some(300.0), None], false);
-    want[1] = vectorcraft_geom::Rect::new(b.x0, b.y0, b.x0 + 300.0, b.y1);
+    want[1] = vectorwaraq_geom::Rect::new(b.x0, b.y0, b.x0 + 300.0, b.y1);
     assert_eq!(boards(&app).0, want, "Artboard 2 widens from its left edge");
 }
 
@@ -682,7 +682,7 @@ fn the_control_bar_resizes_the_active_artboard_about_the_reference_point() {
 /// selected.
 #[test]
 fn choosing_the_artboard_tool_starts_it_on_the_active_artboard() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.session.execute("file.new", &json!({"width": 200, "height": 150})).unwrap();
     for x in [400, 800] {
         app.session.execute("artboard.new", &json!({"x": x, "y": 0, "width": 200, "height": 150})).unwrap();
@@ -696,9 +696,9 @@ fn choosing_the_artboard_tool_starts_it_on_the_active_artboard() {
     let ctx = app.ui_ctx.clone().expect("a window");
     cancel_open(&mut app, &ctx);
     let view = app.view_info();
-    crate::canvas::dispatch(&mut app, &vectorcraft_tools::PointerEvent::new(vectorcraft_tools::PointerKind::Move, 100.0, 75.0), view);
+    crate::canvas::dispatch(&mut app, &vectorwaraq_tools::PointerEvent::new(vectorwaraq_tools::PointerKind::Move, 100.0, 75.0), view);
     assert_eq!(selected(&app, 3), 1, "the pointer over Artboard 1 leaves Artboard 2 active");
-    let r = app.session.tool_key(vectorcraft_tools::ToolKey::Delete, Default::default(), view);
+    let r = app.session.tool_key(vectorwaraq_tools::ToolKey::Delete, Default::default(), view);
     crate::canvas::apply_requests(&mut app, r);
     assert_eq!(board_names(&app), ["Artboard 1", "Artboard 3"], "Delete removes Artboard 2");
     // Shift+O while the tool is in use keeps the artboards it has selected.
@@ -713,7 +713,7 @@ fn choosing_the_artboard_tool_starts_it_on_the_active_artboard() {
 /// active artboard; a plain New adds an empty one.
 #[test]
 fn dragging_a_row_onto_new_artboard_duplicates_it() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.session.execute("file.new", &json!({"width": 200, "height": 150})).unwrap();
     app.session.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap();
     apply(&mut app, vec![PageListEvent::new_row(Some(0), false)]);
@@ -764,7 +764,7 @@ fn the_row_menus_rename_opens_the_rename_dialog_for_the_selected_artboards() {
 /// becomes the active one; a locked artboard can be renamed too.
 #[test]
 fn the_row_menu_renames_the_right_clicked_artboard_with_any_tool() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.session.execute("file.new", &json!({"width": 100, "height": 50, "units": "Points", "artboards": 3})).unwrap();
     app.session.execute("artboard.setProps", &json!({"index": 2, "locked": true})).unwrap();
     select(&mut app, 0);
@@ -783,11 +783,11 @@ fn the_row_menu_renames_the_right_clicked_artboard_with_any_tool() {
 /// locked artboard.
 #[test]
 fn the_lock_column_locks_and_unlocks_an_artboard() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.session.execute("file.new", &json!({"width": 200, "height": 150})).unwrap();
     app.session.execute("artboard.new", &json!({"x": 400, "y": 0, "width": 200, "height": 150})).unwrap();
     select(&mut app, 1);
-    let locked = |app: &VectorcraftApp| app.session.active().unwrap().doc.artboards.iter().map(|a| a.locked).collect::<Vec<_>>();
+    let locked = |app: &VectorwaraqApp| app.session.active().unwrap().doc.artboards.iter().map(|a| a.locked).collect::<Vec<_>>();
     apply(&mut app, vec![PageListEvent::lock(1, true)]);
     assert_eq!(locked(&app), [false, true]);
     assert!(deletable(&app, 2).is_empty(), "Delete Artboard leaves it");
@@ -804,7 +804,7 @@ fn the_lock_column_locks_and_unlocks_an_artboard() {
 /// refuses the change. A name typed for them goes to the locked one too.
 #[test]
 fn a_new_size_for_the_selected_artboards_leaves_a_locked_one() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.session.execute("file.new", &json!({"width": 200, "height": 150})).unwrap();
     for x in [400, 800] {
         app.session.execute("artboard.new", &json!({"x": x, "y": 0, "width": 200, "height": 150})).unwrap();
@@ -829,12 +829,12 @@ fn a_new_size_for_the_selected_artboards_leaves_a_locked_one() {
 /// step and makes it the active one.
 #[test]
 fn alt_clicking_new_artboard_opens_artboard_options_for_the_new_artboard() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.session.execute("file.new", &json!({"width": 200, "height": 150})).unwrap();
     app.session.execute("artboard.new", &json!({"x": 400, "y": 300, "width": 100, "height": 50})).unwrap();
     select(&mut app, 0);
     let ctx = app.ui_ctx.clone().expect("a window");
-    let count = |app: &VectorcraftApp| app.session.active().unwrap().doc.artboards.len();
+    let count = |app: &VectorwaraqApp| app.session.active().unwrap().doc.artboards.len();
     // Alt: the dialog for Artboard 3, 20 pt right of Artboard 2 and as large; no artboard yet.
     apply(&mut app, vec![PageListEvent::new_row(None, true)]);
     assert!(is_open::<ArtboardOptionsDialog>(&app));
@@ -846,7 +846,7 @@ fn alt_clicking_new_artboard_opens_artboard_options_for_the_new_artboard() {
     cancel_open(&mut app, &ctx);
     apply(&mut app, vec![PageListEvent::new_row(None, false)]);
     let ab = app.session.active().unwrap().doc.artboards[2].clone();
-    assert_eq!((ab.name.as_str(), ab.rect), ("Artboard 3", vectorcraft_geom::Rect::new(520.0, 300.0, 620.0, 350.0)));
+    assert_eq!((ab.name.as_str(), ab.rect), ("Artboard 3", vectorwaraq_geom::Rect::new(520.0, 300.0, 620.0, 350.0)));
     assert!(open_keys(&app).is_empty());
     app.run("edit.undo", json!({})).unwrap();
     select(&mut app, 0);
@@ -859,7 +859,7 @@ fn alt_clicking_new_artboard_opens_artboard_options_for_the_new_artboard() {
     let undo = app.session.doc().unwrap().history.undo.len();
     confirm_open(&mut app, &ctx, &[("name", json!("Cover")), ("width", json!(300))]);
     let ab = app.session.active().unwrap().doc.artboards[2].clone();
-    assert_eq!((ab.name.as_str(), ab.rect), ("Cover", vectorcraft_geom::Rect::new(520.0, 300.0, 820.0, 350.0)));
+    assert_eq!((ab.name.as_str(), ab.rect), ("Cover", vectorwaraq_geom::Rect::new(520.0, 300.0, 820.0, 350.0)));
     assert_eq!((app.view().unwrap().artboard, app.session.doc().unwrap().history.undo.len()), (2, undo + 1));
     assert!(open_keys(&app).is_empty());
 }
@@ -868,7 +868,7 @@ fn alt_clicking_new_artboard_opens_artboard_options_for_the_new_artboard() {
 /// artboard its default name, and with the Artboard tool in use the tool moves to the new artboard.
 #[test]
 fn new_artboard_options_with_an_empty_name_add_the_default_name() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     let ctx = app.ui_ctx.clone().expect("a window");
     assert!(app.run("ui.newArtboard", json!({})).is_err(), "no document");
     app.session.execute("file.new", &json!({"width": 200, "height": 150})).unwrap();
@@ -885,13 +885,13 @@ fn new_artboard_options_with_an_empty_name_add_the_default_name() {
 /// left active.
 #[test]
 fn delete_empty_artboards_deletes_the_empty_ones_and_selects_one_left() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 200, "height": 150})).unwrap();
     for x in [400, 800] {
         app.run("artboard.new", json!({"x": x, "y": 0, "width": 200, "height": 150})).unwrap();
     }
     let rect =
-        |app: &mut VectorcraftApp, x: f64| app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 20, "height": 20})).unwrap()["id"].clone();
+        |app: &mut VectorwaraqApp, x: f64| app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 20, "height": 20})).unwrap()["id"].clone();
     let ids: Vec<Value> = [10.0, 450.0, 850.0].into_iter().map(|x| rect(&mut app, x)).collect();
     assert!(!enabled_state(&app, "ui.artboards.deleteEmpty"), "every artboard has art");
     app.run("select.set", json!({"ids": [ids[0], ids[2]]})).unwrap();
@@ -909,10 +909,10 @@ fn delete_empty_artboards_deletes_the_empty_ones_and_selects_one_left() {
 /// locks the selected one (the others stay free), Unlock All frees every artboard.
 #[test]
 fn the_artboard_tools_context_menu_locks_and_unlocks_artboards() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.session.execute("file.new", &json!({"width": 100, "height": 100, "units": "Points", "artboards": 3})).unwrap();
-    let locked = |app: &VectorcraftApp| app.session.active().unwrap().doc.artboards.iter().map(|a| a.locked).collect::<Vec<_>>();
-    let run = |app: &mut VectorcraftApp, menu: &str, label: &str| {
+    let locked = |app: &VectorwaraqApp| app.session.active().unwrap().doc.artboards.iter().map(|a| a.locked).collect::<Vec<_>>();
+    let run = |app: &mut VectorwaraqApp, menu: &str, label: &str| {
         let items = crate::menus::context_items(app);
         let Some(sub) = items.iter().find(|i| label_of(i) == menu && !children_of(i).is_empty()) else { panic!("no {menu}") };
         let Some((id, p)) = children_of(sub).iter().find(|i| label_of(i) == label).and_then(command_of) else { panic!("no {label}") };
@@ -933,13 +933,13 @@ fn the_artboard_tools_context_menu_locks_and_unlocks_artboards() {
 }
 
 /// A document of `boards` artboards of 100 × 50 pt with the Artboard tool chosen.
-fn menu_app(boards: usize) -> VectorcraftApp {
+fn menu_app(boards: usize) -> VectorwaraqApp {
     menu_app_with(boards, Default::default())
 }
 
 /// [`menu_app`] over `services`.
-fn menu_app_with(boards: usize, services: crate::Services) -> VectorcraftApp {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+fn menu_app_with(boards: usize, services: crate::Services) -> VectorwaraqApp {
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     app.session.execute("file.new", &json!({"width": 100, "height": 50, "units": "Points", "artboards": boards})).unwrap();
     app.select_tool("artboard");
     app
@@ -976,7 +976,7 @@ fn menu_labels(items: &[crate::menus::Node]) -> Vec<&str> {
 }
 
 /// The entry of the Artboard tool's canvas menu named `label`, chosen as a click on it chooses it.
-fn choose(app: &mut VectorcraftApp, label: &str) {
+fn choose(app: &mut VectorwaraqApp, label: &str) {
     let items = crate::menus::context_items(app);
     let Some((l, (id, p))) = items.iter().filter(|i| label_of(i) == label).find_map(|i| command_of(i).map(|c| (label_of(i), c))) else {
         panic!("no {label}")
@@ -985,11 +985,11 @@ fn choose(app: &mut VectorcraftApp, label: &str) {
     crate::menus::invoke(app, &id, p);
 }
 
-fn undo_steps(app: &VectorcraftApp) -> usize {
+fn undo_steps(app: &VectorwaraqApp) -> usize {
     app.session.active().unwrap().history.undo.len()
 }
 
-fn board_names(app: &VectorcraftApp) -> Vec<String> {
+fn board_names(app: &VectorwaraqApp) -> Vec<String> {
     app.session.active().unwrap().doc.artboards.iter().map(|a| a.name.clone()).collect()
 }
 
@@ -1038,7 +1038,7 @@ fn the_artboard_tools_menu_lists_the_pages_entries_in_order() {
 /// artboard.
 #[test]
 fn the_artboard_tools_menu_leaves_out_what_cannot_run() {
-    let shown = |app: &VectorcraftApp, label: &str| menu_labels(&crate::menus::context_items(app)).contains(&label);
+    let shown = |app: &VectorwaraqApp, label: &str| menu_labels(&crate::menus::context_items(app)).contains(&label);
     let mut app = menu_app(1);
     for label in ["Cut", "Delete Artboards", "Delete Empty Artboards", "Select All Artboards", "Fit to Artwork Bounds"] {
         assert!(!shown(&app, label), "{label} with one empty artboard");
@@ -1079,7 +1079,7 @@ fn the_artboard_tools_menu_entries_run_on_the_selected_artboards() {
 
     let steps = undo_steps(&app);
     choose(&mut app, "Switch Orientation");
-    let sizes = |app: &VectorcraftApp| app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect.width()).collect::<Vec<_>>();
+    let sizes = |app: &VectorwaraqApp| app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect.width()).collect::<Vec<_>>();
     assert_eq!(sizes(&app), [100.0, 50.0, 50.0, 100.0]);
     assert_eq!(undo_steps(&app), steps + 1, "one undo step");
 
@@ -1152,7 +1152,7 @@ fn the_artboard_tools_menu_publishes_its_cut_and_copy() {
     app.session.set_tool_option("selected", &json!([1]));
     app.view_mut().unwrap().artboard = 1;
     for label in ["Copy", "Cut"] {
-        assert_eq!(app.clipboard.write_text("").unwrap(), craft::platform::clipboard::Written::Written, "{label}: the clipboard is cleared");
+        assert_eq!(app.clipboard.write_text("").unwrap(), waraq::platform::clipboard::Written::Written, "{label}: the clipboard is cleared");
         choose(&mut app, label);
         assert!(app.written_clipboard_text().is_some_and(|svg| svg.contains("<svg")), "{label}");
     }
@@ -1163,9 +1163,9 @@ fn the_artboard_tools_menu_publishes_its_cut_and_copy() {
 #[test]
 fn the_artboard_tools_menu_fits_the_selected_artboards_and_undoes() {
     let mut app = menu_app(2);
-    let rects = |app: &VectorcraftApp| app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect).collect::<Vec<_>>();
+    let rects = |app: &VectorwaraqApp| app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect).collect::<Vec<_>>();
     let before = rects(&app);
-    let on = |r: vectorcraft_geom::Rect| json!({"x": r.x0 + 10.0, "y": r.y0 + 10.0, "width": 20, "height": 20});
+    let on = |r: vectorwaraq_geom::Rect| json!({"x": r.x0 + 10.0, "y": r.y0 + 10.0, "width": 20, "height": 20});
     app.session.execute("shape.rectangle", &on(before[0])).unwrap();
     app.session.execute("shape.rectangle", &on(before[1])).unwrap();
     app.session.set_tool_option("selected", &json!([1]));
@@ -1188,7 +1188,7 @@ fn the_artboard_tools_menu_deletes_empty_artboards_and_opens_dialogs() {
     let ctx = app.ui_ctx.clone().expect("a window");
     app.session.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap();
     // PLAN: assumed `crate::dialogs::ExportForScreensDialog` (ex.A8).
-    type IsOpen = fn(&VectorcraftApp) -> bool;
+    type IsOpen = fn(&VectorwaraqApp) -> bool;
     let opened: [(&str, IsOpen); 4] = [
         ("Rename", |app| open_keys(app).iter().any(|k| k == rename_artboards::CMD)),
         ("Rearrange", is_open::<RearrangeArtboardsDialog>),
@@ -1252,7 +1252,7 @@ fn the_artboard_tools_lock_entries_have_something_to_change() {
 /// stays; off every artboard it stays too.
 #[test]
 fn a_right_click_with_the_artboard_tool_selects_the_artboard_under_the_pointer() {
-    use vectorcraft_geom::Point;
+    use vectorwaraq_geom::Point;
     let mut app = menu_app(3);
     let doc = &app.session.active().unwrap().doc;
     let (a, c) = (doc.artboards[0].rect.center(), doc.artboards[2].rect.center());
@@ -1270,7 +1270,7 @@ fn a_right_click_with_the_artboard_tool_selects_the_artboard_under_the_pointer()
 /// no point it puts them right of the last artboard.
 #[test]
 fn the_artboard_tools_paste_goes_to_the_right_click() {
-    use vectorcraft_geom::Point;
+    use vectorwaraq_geom::Point;
     let mut app = menu_app(2);
     app.run("edit.copy", json!({})).unwrap();
     right_click(&mut app, Point::new(-300.0, 700.0));
@@ -1290,7 +1290,7 @@ fn the_artboard_tools_paste_goes_to_the_right_click() {
 /// what it measured stands until the document or the selection changes.
 #[test]
 fn the_open_menu_reads_what_the_right_click_measured() {
-    use vectorcraft_geom::Point;
+    use vectorwaraq_geom::Point;
     let mut app = menu_app(2);
     right_click(&mut app, Point::new(10.0, 10.0));
     let facts = app.ui.context_artboards.as_mut().unwrap();
@@ -1320,10 +1320,10 @@ fn fit_to_art_is_measured_for_each_version_of_the_document() {
     let mut doc = (*st.doc).clone();
     let l = doc.layers[0].id;
     let id = doc.alloc_id();
-    let art = vectorcraft_doc::Node::path(
+    let art = vectorwaraq_doc::Node::path(
         id,
-        vectorcraft_geom::shapes::rectangle(vectorcraft_geom::Rect::new(10.0, 10.0, 20.0, 20.0)),
-        vectorcraft_doc::Appearance::basic(vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK), vectorcraft_color::Paint::None, 0.0),
+        vectorwaraq_geom::shapes::rectangle(vectorwaraq_geom::Rect::new(10.0, 10.0, 20.0, 20.0)),
+        vectorwaraq_doc::Appearance::basic(vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::BLACK), vectorwaraq_color::Paint::None, 0.0),
     );
     doc.insert(Some(l), 0, art).unwrap();
     st.doc = std::sync::Arc::new(doc);
@@ -1339,7 +1339,7 @@ fn select_all_artboards_chooses_the_tool_and_needs_a_document() {
     app.select_tool("selection");
     assert_eq!(app.run("artboard.selectAll", json!({})).unwrap()["selected"], json!([0, 1]));
     assert_eq!(app.session.tool_id(), "artboard");
-    let mut empty = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut empty = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     assert_eq!(empty.run("artboard.selectAll", json!({})).unwrap_err(), "no document");
 }
 
@@ -1352,10 +1352,10 @@ thread_local! {
 /// section gap apart, and the rows inside a group a row gap apart.
 #[test]
 fn artboard_options_groups_are_a_section_gap_apart() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 200, "height": 150})).unwrap();
     let mut panel = crate::tests::panel_harness::Panel::new(app, |app, ui| {
-        let gap = craft::ui::runtime::env::Env::of(ui).tokens.space.gap;
+        let gap = waraq::ui::runtime::env::Env::of(ui).tokens.space.gap;
         GAPS.with(|c| c.set((gap.row, gap.section)));
         crate::tests::picks::dialogs(app, ui);
     });
@@ -1389,7 +1389,7 @@ fn artboard_options_groups_are_a_section_gap_apart() {
 #[test]
 fn the_list_fills_the_panel_and_the_bottom_bar_follows_its_height() {
     use crate::tests::panel_harness::Panel;
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 200, "height": 150, "artboards": 36})).unwrap();
     let mut panel = Panel::new(app, show);
     // The bottom of the footer's New Artboard button in a panel `h` points tall.

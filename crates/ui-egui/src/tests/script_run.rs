@@ -3,14 +3,14 @@
 
 use std::sync::{Arc, Mutex};
 
-use craft::host::{PickKind, Picked};
-use craft::ui::dialog::{DialogResult, StackDialog};
+use waraq::host::{PickKind, Picked};
+use waraq::ui::dialog::{DialogResult, StackDialog};
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
-use vectorcraft_engine::cmd::clipboard::SVG;
-use vectorcraft_engine::cmd::scripts::TOO_LARGE;
-use vectorcraft_engine::script::MAX_SOURCE_BYTES;
-use vectorcraft_engine::script::folder::Clock;
+use vectorwaraq_engine::Session;
+use vectorwaraq_engine::cmd::clipboard::SVG;
+use vectorwaraq_engine::cmd::scripts::TOO_LARGE;
+use vectorwaraq_engine::script::MAX_SOURCE_BYTES;
+use vectorwaraq_engine::script::folder::Clock;
 
 use super::script_dialogs::{cancel, confirm, fields, frame, is_open, key, open_id, pump, set};
 use super::sysclip::{Board, fake, writes, written};
@@ -19,13 +19,13 @@ use crate::dialogs::script_run::{
     self, BY_PERSON, CLOSE_KIND, FilesAnswer, GROWTH_KIND, GrowthQuestion, KIND, PICKER_KIND, RunQuestion, ScriptFiles,
 };
 use crate::tests::picks::{Picker, scripted};
-use crate::{VectorcraftApp, menus, script_runs};
+use crate::{VectorwaraqApp, menus, script_runs};
 
 /// An app with a document, whose folder listings take no time.
-fn app() -> VectorcraftApp {
+fn app() -> VectorwaraqApp {
     let mut session = Session::new();
     session.set_script_listing_clock(Clock::Fixed(std::time::Duration::ZERO));
-    let mut app = crate::testing::windowed(VectorcraftApp::new(session, crate::Services::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(session, crate::Services::default()));
     app.run("file.new", json!({})).unwrap();
     app
 }
@@ -37,11 +37,11 @@ fn folder(name: &str) -> std::path::PathBuf {
     dir
 }
 
-fn objects(app: &VectorcraftApp) -> usize {
+fn objects(app: &VectorwaraqApp) -> usize {
     app.session.doc().unwrap().doc.layers.iter().map(|l| l.children().map_or(0, Vec::len)).sum()
 }
 
-fn finish(app: &mut VectorcraftApp) {
+fn finish(app: &mut VectorwaraqApp) {
     for _ in 0..10_000 {
         if !app.session.script_running() {
             return;
@@ -54,18 +54,18 @@ fn finish(app: &mut VectorcraftApp) {
 const DRAW: &str = "vc.run('shape.rectangle', {x:0,y:0,width:10,height:10}); vc.run('shape.rectangle', {x:20,y:0,width:10,height:10});";
 
 /// The open file dialog's fields, as automation lists them.
-fn files_fields(app: &VectorcraftApp) -> Option<Value> {
+fn files_fields(app: &VectorwaraqApp) -> Option<Value> {
     script_run::with_host(app, |host, _| host.get::<ScriptFiles>().and_then(|d| d.json_fields())).unwrap()
 }
 
 /// The paths the open file dialog holds.
-fn picked(app: &VectorcraftApp) -> Vec<String> {
+fn picked(app: &VectorwaraqApp) -> Vec<String> {
     files_fields(app).and_then(|f| serde_json::from_value(f["paths"].clone()).ok()).unwrap_or_default()
 }
 
 /// Presses Choose… in the open file dialog, answers the host's file dialog with `paths`, and lets
 /// the answer arrive.
-fn choose(app: &mut VectorcraftApp, picker: &Picker, paths: &[&str]) {
+fn choose(app: &mut VectorwaraqApp, picker: &Picker, paths: &[&str]) {
     script_run::with_host(app, |host, _| host.get_mut::<ScriptFiles>().map(|d| d.choose = true)).unwrap().expect("the script's file dialog");
     pump(app);
     picker.answer(paths);
@@ -73,7 +73,7 @@ fn choose(app: &mut VectorcraftApp, picker: &Picker, paths: &[&str]) {
 }
 
 /// The person's click on Allow Once with what the dialog holds: the dialog closes with that answer.
-fn allow_once(app: &mut VectorcraftApp) {
+fn allow_once(app: &mut VectorwaraqApp) {
     let paths = picked(app);
     script_run::forget::<ScriptFiles>(app);
     script_run::settle_files(app, DialogResult::Ok(FilesAnswer { answer: "once", paths, left_out: false, automated: false }));
@@ -144,8 +144,8 @@ fn the_warning_runs_the_script_under_the_access_it_was_asked_with() {
     let (inside, outside) = (folder("scope-in"), folder("scope-out"));
     let path = outside.join("draw.js");
     std::fs::write(&path, DRAW).unwrap();
-    let roots = vectorcraft_engine::file_access::AutomationRoots::new(&[inside.as_path()], &[inside.as_path()]).unwrap();
-    vectorcraft_engine::file_access::confine(roots.as_ref(), || {
+    let roots = vectorwaraq_engine::file_access::AutomationRoots::new(&[inside.as_path()], &[inside.as_path()]).unwrap();
+    vectorwaraq_engine::file_access::confine(roots.as_ref(), || {
         crate::file_asks::as_automated(&mut app, true, |app| {
             menus::run_ui_command(app, "ui.runScript", &json!({"path": path.to_string_lossy()})).unwrap().unwrap();
         })
@@ -168,8 +168,8 @@ fn the_warning_answered_under_narrower_access_keeps_it() {
     let path = outside.join("draw.js");
     std::fs::write(&path, DRAW).unwrap();
     menus::run_ui_command(&mut app, "ui.runScript", &json!({"path": path.to_string_lossy()})).unwrap().unwrap();
-    let roots = vectorcraft_engine::file_access::AutomationRoots::new(&[inside.as_path()], &[inside.as_path()]).unwrap();
-    assert!(vectorcraft_engine::file_access::confine(roots.as_ref(), || confirm(&mut app, KIND)));
+    let roots = vectorwaraq_engine::file_access::AutomationRoots::new(&[inside.as_path()], &[inside.as_path()]).unwrap();
+    assert!(vectorwaraq_engine::file_access::confine(roots.as_ref(), || confirm(&mut app, KIND)));
     assert!(app.ui.status.contains("outside the read root"), "the script outside the folder is refused: {}", app.ui.status);
     assert!(!app.session.script_running());
     let _ = std::fs::remove_dir_all(&inside);
@@ -309,7 +309,7 @@ fn a_web_pick_too_large_to_read_is_reported() {
 }
 
 /// A run that never ends, with the growth question up.
-fn at_the_growth_question(app: &mut VectorcraftApp) {
+fn at_the_growth_question(app: &mut VectorwaraqApp) {
     app.session.prefs.show_external_script_warning = false;
     let source = format!("{DRAW} while (true) {{}}");
     menus::run_ui_command(app, "ui.runScript", &json!({ "source": source })).unwrap().unwrap();
@@ -345,7 +345,7 @@ fn a_stopped_run_closes_its_growth_question() {
 fn finished_background_work_waits_for_the_run_to_end() {
     let mut app = app();
     app.session.prefs.show_external_script_warning = false;
-    app.opening.activate.push(("no such document".to_string(), vectorcraft_engine::file_access::ScopeHandle::capture()));
+    app.opening.activate.push(("no such document".to_string(), vectorwaraq_engine::file_access::ScopeHandle::capture()));
     menus::run_ui_command(&mut app, "ui.runScript", &json!({"source": "while (true) {}"})).unwrap().unwrap();
     app.poll_finished_work();
     assert_eq!(app.opening.activate.len(), 1);
@@ -359,14 +359,14 @@ fn finished_background_work_waits_for_the_run_to_end() {
 /// frame the script ends in: once it has ended, nothing asks for another frame.
 #[test]
 fn a_finished_run_delivers_its_plugin_events_in_the_frame_it_ends() {
-    use vectorcraft_plugins::wat as tpl;
+    use vectorwaraq_plugins::wat as tpl;
 
     /// Removes the plug-in when the test ends, failed or not: the registry serves every session in
     /// the process.
     struct Remove(&'static str);
     impl Drop for Remove {
         fn drop(&mut self) {
-            vectorcraft_plugins::registry::remove(self.0);
+            vectorwaraq_plugins::registry::remove(self.0);
         }
     }
 
@@ -379,11 +379,11 @@ fn a_finished_run_delivers_its_plugin_events_in_the_frame_it_ends() {
     let manifest = format!(r#"{{"id":"{id}","name":"Run Events","kind":"filter","api":2,"permissions":{grant},"events":["selection.changed"]}}"#);
     // The handler writes the event as an information line, which the status bar does not show, so
     // the plug-in leaves the status bar of other tests' sessions alone; this thread's app keeps
-    // what it took ([`VectorcraftApp::take_event_notices_taken`]).
+    // what it took ([`VectorwaraqApp::take_event_notices_taken`]).
     let wasm = wat::parse_str(tpl::reacting(&manifest, tpl::HOST_IMPORTS, tpl::LOG_EVENT)).unwrap();
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "grant": grant, "replace": true})).unwrap();
+    app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "grant": grant, "replace": true})).unwrap();
     app.poll_finished_work();
-    let _ = crate::VectorcraftApp::take_event_notices_taken();
+    let _ = crate::VectorwaraqApp::take_event_notices_taken();
     let source = format!("{DRAW} vc.run('select.all', {{}});");
     menus::run_ui_command(&mut app, "ui.runScript", &json!({ "source": source })).unwrap().unwrap();
     let ctx = egui::Context::default();
@@ -395,7 +395,7 @@ fn a_finished_run_delivers_its_plugin_events_in_the_frame_it_ends() {
         out.textures_delta.clear();
     }
     assert!(!app.session.script_running(), "the script did not end");
-    let ran: Vec<String> = crate::VectorcraftApp::take_event_notices_taken().into_iter().filter(|n| n.plugin == id).map(|n| n.text).collect();
+    let ran: Vec<String> = crate::VectorwaraqApp::take_event_notices_taken().into_iter().filter(|n| n.plugin == id).map(|n| n.text).collect();
     assert_eq!(ran.len(), 1, "{ran:?}");
     assert!(ran[0].contains("selection.changed"), "{ran:?}");
 }
@@ -506,7 +506,7 @@ fn a_stop_names_the_files_the_run_left_written() {
     script_runs::poll(&mut app);
     assert!(is_open::<ScriptFiles>(&app), "the run waits at its folder dialog");
     let paths = vec![dir.to_string_lossy().into_owned()];
-    assert!(app.session.script_pick(vectorcraft_engine::script::files::PickAnswer::Allow { paths, always: false }));
+    assert!(app.session.script_pick(vectorwaraq_engine::script::files::PickAnswer::Allow { paths, always: false }));
     script_runs::poll(&mut app);
     assert!(path.exists());
     script_run::ask_to_close(&mut app);
@@ -705,7 +705,7 @@ fn a_scripts_file_dialog_keeps_at_most_2048_picked_files() {
 
 /// Whether the app wrote the fake system clipboard since `seen` writes, once the formats it is making
 /// are written. `seen` becomes the new count.
-fn offered(app: &mut VectorcraftApp, board: &Arc<Mutex<Board>>, seen: &mut usize) -> bool {
+fn offered(app: &mut VectorwaraqApp, board: &Arc<Mutex<Board>>, seen: &mut usize) -> bool {
     let _ = app.written_clipboard_text();
     let now = writes(board);
     std::mem::replace(seen, now) != now
@@ -715,7 +715,7 @@ fn offered(app: &mut VectorcraftApp, board: &Arc<Mutex<Board>>, seen: &mut usize
 fn a_scripts_copy_is_offered_to_other_apps_when_the_run_ends() {
     let (fake, board) = fake();
     let services = crate::Services { clipboard: Some(Box::new(fake)), ..Default::default() };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     app.run("file.new", json!({})).unwrap();
     app.session.prefs.show_external_script_warning = false;
     let mut seen = writes(&board);
@@ -774,7 +774,7 @@ fn a_scripts_copy_is_offered_to_other_apps_when_the_run_ends() {
 }
 
 /// The texts the open warning draws, after a few frames of the whole app.
-fn dialog_texts(app: &mut VectorcraftApp) -> Vec<String> {
+fn dialog_texts(app: &mut VectorwaraqApp) -> Vec<String> {
     let ctx = app.ui_ctx.clone().unwrap();
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 4000.0));
     let mut out = None;

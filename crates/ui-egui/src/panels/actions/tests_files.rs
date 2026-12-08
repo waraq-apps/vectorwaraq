@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
-use craft::automation::actions::{ActionList, ActionStep};
-use craft::automation::ui::actions::ActionSelection;
+use waraq::automation::actions::{ActionList, ActionStep};
+use waraq::automation::ui::actions::ActionSelection;
 
 use super::tests_support::*;
 use super::*;
@@ -82,10 +82,10 @@ fn the_built_in_reflect_follows_the_turned_box() {
     let mut app = new_app();
     app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
     let id =
-        vectorcraft_doc::NodeId(app.run("shape.rectangle", json!({"x": 100, "y": 100, "width": 100, "height": 50})).unwrap()["id"].as_u64().unwrap());
+        vectorwaraq_doc::NodeId(app.run("shape.rectangle", json!({"x": 100, "y": 100, "width": 100, "height": 50})).unwrap()["id"].as_u64().unwrap());
     app.run("select.set", json!({"ids": [id.0]})).unwrap();
     app.run("object.rotate", json!({"angle": 30})).unwrap();
-    let angle = |app: &VectorcraftApp| app.session.active().unwrap().doc.bbox_angle(&[id]);
+    let angle = |app: &VectorwaraqApp| app.session.active().unwrap().doc.bbox_angle(&[id]);
     let reflect = default_sets().actions.iter().position(|a| a.name == "Reflect Horizontal").unwrap();
     app.ui.actions = default_list();
     play(&mut app, 0, reflect).unwrap();
@@ -101,7 +101,7 @@ fn excluded_steps_do_not_play_and_survive_saved_sets() {
     let mut app = new_app();
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     let id =
-        vectorcraft_doc::NodeId(app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap()["id"].as_u64().unwrap());
+        vectorwaraq_doc::NodeId(app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap()["id"].as_u64().unwrap());
     app.run("select.set", json!({"ids": [id.0]})).unwrap();
     let mut action = action("Move twice", &[("object.move", json!({"dx": 5, "dy": 0})), ("object.move", json!({"dx": 20, "dy": 0}))]);
     action.disabled.insert(1);
@@ -112,7 +112,7 @@ fn excluded_steps_do_not_play_and_survive_saved_sets() {
     );
     app.ui.actions = ActionList::new();
     push_set(&mut app, "Test", vec![action]);
-    let x = |app: &VectorcraftApp| app.session.active().unwrap().doc.node(id).unwrap().geometric_bounds().unwrap().x0;
+    let x = |app: &VectorwaraqApp| app.session.active().unwrap().doc.node(id).unwrap().geometric_bounds().unwrap().x0;
     let before = x(&app);
     play(&mut app, 0, 0).unwrap();
     assert!((x(&app) - before - 5.0).abs() < 1e-9, "the excluded second move did not run");
@@ -496,7 +496,7 @@ fn load_actions_reads_a_file_no_further_than_one_byte_past_its_limit() {
 }
 
 /// Load Actions… reads an action set another app saved as text: its actions come in with the
-/// steps with no recorded values whose label is a VectorCraft command's that takes no values and
+/// steps with no recorded values whose label is a VectorWaraq command's that takes no values and
 /// has no dialog, a step that is off stays excluded from playback, the other steps are left out
 /// and listed, and the status bar says how many. An action plays the steps that are on.
 #[test]
@@ -601,7 +601,7 @@ fn set_selection_values(note: &[u8], whole_word: u8, case_sensitive: u8) -> Vec<
 
 /// Load Actions… reads an `.aia` Set Selection step, found by its internal name whatever its
 /// label, as a Select Object step with its note (trimmed), Case Sensitive and Whole Word, in any
-/// order; a step that is off stays excluded. The set saves to VectorCraft's own file and loads
+/// order; a step that is off stays excluded. The set saves to VectorWaraq's own file and loads
 /// back the same, and playing it selects the objects with that note.
 #[test]
 fn load_actions_reads_set_selection_steps_as_select_object() {
@@ -762,7 +762,7 @@ fn steps_do_not_stand_for_file_commands_paste_undo_or_add_ons() {
     assert_eq!(set_actions(&app, 3)[0].steps, [ActionStep::new("object.group", json!({}))]);
 }
 
-/// A set loaded from another app's file saves to VectorCraft's own file with its excluded steps,
+/// A set loaded from another app's file saves to VectorWaraq's own file with its excluded steps,
 /// and loads back the same.
 #[test]
 fn another_apps_set_saves_and_loads_back_with_its_excluded_steps() {

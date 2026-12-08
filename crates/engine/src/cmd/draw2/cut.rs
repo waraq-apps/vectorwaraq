@@ -8,9 +8,9 @@ use super::{
     Rect, Result, Session, SubPath, Value, Vec2, bad, eraser_area, eraser_tip, f64_or, fill_contains, json, number_or, object_param, po,
 };
 use kurbo::{CubicBez, Line, PathSeg};
-use vectorcraft_brush::{Brush, BrushKind, Calligraphic, Variation};
-use vectorcraft_doc::StrokeLayer;
-use vectorcraft_tools::draw2::MIN_BRUSH_SIZE;
+use vectorwaraq_brush::{Brush, BrushKind, Calligraphic, Variation};
+use vectorwaraq_doc::StrokeLayer;
+use vectorwaraq_tools::draw2::MIN_BRUSH_SIZE;
 
 /// Split a filled path into connected pieces (each outer contour with its holes).
 pub(in super::super) fn components(pd: &PathData) -> Vec<PathData> {
@@ -221,7 +221,7 @@ pub(super) fn split(s: &mut Session, p: &Value) -> Result<Value> {
         let mut pieces = sp.cut_at(&std::collections::BTreeSet::from([k]));
         // The cut leaves one of its two coincident end points selected, as `path.cutAtAnchors`
         // does, so a Direct Selection drag pulls the path apart there.
-        let pick = |sel: &mut vectorcraft_doc::Selection, id: NodeId, si: usize| {
+        let pick = |sel: &mut vectorwaraq_doc::Selection, id: NodeId, si: usize| {
             sel.clear();
             sel.add(id);
             sel.anchors.entry(id).or_default().insert((si, 0));
@@ -318,7 +318,7 @@ pub(super) fn erase_region(s: &mut Session, p: &Value) -> Result<Value> {
     let pts: Vec<Point> = samples.into_iter().map(|s| s.pt).collect();
     let r = size / 2.0;
     // The tip's short axis (its narrowest with Pressure): an open path is sampled at least every half of it.
-    let narrowest = pressure.as_ref().map_or(size, |(_, v)| vectorcraft_tools::draw2::pressure_size(size, *v, 0.0));
+    let narrowest = pressure.as_ref().map_or(size, |(_, v)| vectorwaraq_tools::draw2::pressure_size(size, *v, 0.0));
     let short = narrowest * roundness / 100.0;
     let st = s.doc()?;
     // A point is under the tip when, with the tip squashed back into a circle, it is within the
@@ -330,7 +330,7 @@ pub(super) fn erase_region(s: &mut Session, p: &Value) -> Result<Value> {
     // drag outlined at those widths, stretched back, and a point is under it when the area holds it.
     let pressed = match (&pressure, round.len() > 1) {
         (Some((prof, v)), true) => Some(pressure_region(&PathData::single(SubPath::polyline(&round, false)), size, *v, prof)?.transformed(stretch)),
-        (Some((prof, v)), false) => Some(eraser_area(&pts, vectorcraft_tools::draw2::pressure_size(size, *v, prof.at(0.0)), angle, roundness)),
+        (Some((prof, v)), false) => Some(eraser_area(&pts, vectorwaraq_tools::draw2::pressure_size(size, *v, prof.at(0.0)), angle, roundness)),
         (None, _) => None,
     };
     let reach = pressure.as_ref().map_or(r, |(_, v)| (size + v) / 2.0);
@@ -507,7 +507,7 @@ fn erase_varied(s: &mut Session, samples: &[Sample], tip: [f64; 3], vary: [(Vari
     PenRecord::of_samples(samples).write(&mut stroke);
     let spine = SubPath::polyline(&pts, false);
     let st = s.doc()?;
-    let pieces = vectorcraft_brush::stroke_pieces(&st.doc, &brush, &PathData::single(spine).to_bezpath(), &stroke);
+    let pieces = vectorwaraq_brush::stroke_pieces(&st.doc, &brush, &PathData::single(spine).to_bezpath(), &stroke);
     let areas: Vec<PathData> = pieces.iter().filter_map(|n| n.path_data().cloned()).collect();
     if areas.is_empty() {
         return Ok(json!({ "ids": [] }));
@@ -552,7 +552,7 @@ fn apply_plan(s: &mut Session, label: &str, plan: Vec<(NodeId, Vec<PathData>)>) 
                 if !node.appearance.has_unplaced_gradient() {
                     return None;
                 }
-                vectorcraft_render::pinned_appearance_for_geometry_edit(d, node).map(|appearance| (id, appearance))
+                vectorwaraq_render::pinned_appearance_for_geometry_edit(d, node).map(|appearance| (id, appearance))
             })
             .collect();
         for (id, appearance) in pinned {
@@ -580,7 +580,7 @@ fn apply_plan(s: &mut Session, label: &str, plan: Vec<(NodeId, Vec<PathData>)>) 
     Ok(ids_json(&ids))
 }
 
-/// The Path Eraser's band width, in points (VectorCraft's own range).
+/// The Path Eraser's band width, in points (VectorWaraq's own range).
 const PATH_ERASER_WIDTHS: (f64, f64) = (0.001, 1000.0);
 
 pub(super) fn erase_segments(s: &mut Session, p: &Value) -> Result<Value> {

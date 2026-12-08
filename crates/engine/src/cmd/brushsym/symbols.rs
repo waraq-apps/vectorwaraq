@@ -168,12 +168,12 @@ fn instances_in<'a>(nodes: impl IntoIterator<Item = &'a Node>) -> Vec<NodeId> {
 
 /// The symbols an instance in `n` (its opacity masks included) places, pushed onto `out`.
 fn art_symbols(n: &Node, out: &mut Vec<String>) {
-    vectorcraft_doc::swatches::walk_with_masks(n, &mut |m| {
+    vectorwaraq_doc::swatches::walk_with_masks(n, &mut |m| {
         if let NodeKind::SymbolInstance { symbol, .. } = &m.kind {
             out.push(symbol.clone());
         }
         // A graphic on a 3D object draws its symbol's art too.
-        out.extend(vectorcraft_render::effects::graphic_symbols(m));
+        out.extend(vectorwaraq_render::effects::graphic_symbols(m));
     });
 }
 
@@ -189,7 +189,7 @@ pub(super) fn symbol_unused(s: &mut Session, _: &Value) -> Result<Value> {
     let trees = d.layers.iter().map(|l| &**l).chain(d.graph_designs.iter().map(|g| &*g.art));
     trees.chain(patterns.flat_map(|p| p.art.iter().map(|n| &**n))).chain(lib.iter().flat_map(|b| b.art())).for_each(|n| art_symbols(n, &mut todo));
     // A graphic in a graphic style draws its symbol's art wherever the style is applied.
-    todo.extend(d.graphic_styles.iter().flat_map(|g| vectorcraft_render::effects::appearance_graphic_symbols(&g.appearance)));
+    todo.extend(d.graphic_styles.iter().flat_map(|g| vectorwaraq_render::effects::appearance_graphic_symbols(&g.appearance)));
     let mut used = std::collections::BTreeSet::new();
     while let Some(name) = todo.pop() {
         if !used.contains(&name) {
@@ -379,20 +379,20 @@ pub(super) fn symbol_options(s: &mut Session, p: &Value) -> Result<Value> {
                 .chain(d.symbols.iter_mut().map(|sym| &mut sym.art))
                 .chain(d.graph_designs.iter_mut().map(|g| &mut g.art))
                 .chain(patterns.flat_map(|p| p.art.iter_mut()));
-            for art in trees.filter(|art| vectorcraft_render::effects::names_graphic_symbol(art, &name)) {
-                vectorcraft_render::effects::rename_graphic_symbol_in(Arc::make_mut(art), &name, n);
+            for art in trees.filter(|art| vectorwaraq_render::effects::names_graphic_symbol(art, &name)) {
+                vectorwaraq_render::effects::rename_graphic_symbol_in(Arc::make_mut(art), &name, n);
             }
-            let styled = |g: &vectorcraft_doc::GraphicStyle| vectorcraft_render::effects::appearance_graphic_symbols(&g.appearance).contains(&name);
+            let styled = |g: &vectorwaraq_doc::GraphicStyle| vectorwaraq_render::effects::appearance_graphic_symbols(&g.appearance).contains(&name);
             if d.graphic_styles.iter().any(styled) {
                 for style in d.graphic_styles.iter_mut() {
-                    vectorcraft_render::effects::rename_appearance_graphic_symbol(&mut style.appearance, &name, n);
+                    vectorwaraq_render::effects::rename_appearance_graphic_symbol(&mut style.appearance, &name, n);
                 }
             }
             // The brush library is stored again only when a brush's art changed.
             let mut lib = brush::library(d);
             let mut brushes = false;
             for art in lib.iter_mut().flat_map(|b| b.art_mut()) {
-                brushes |= vectorcraft_render::effects::rename_graphic_symbol_in(art, &name, n);
+                brushes |= vectorwaraq_render::effects::rename_graphic_symbol_in(art, &name, n);
             }
             if brushes {
                 brush::store(d, &lib);
@@ -486,17 +486,17 @@ pub(super) fn symbol_place(s: &mut Session, p: &Value) -> Result<Value> {
 fn expanded_instance(d: &mut Document, inst: &Node, own: bool) -> Option<Node> {
     let NodeKind::SymbolInstance { symbol, xf } = &inst.kind else { return None };
     let sym = d.symbols.iter().find(|s| &s.name == symbol)?;
-    let mut art = if own { vectorcraft_doc::symbol_overrides::dynamic_art(&sym.art, inst) } else { (*sym.art).clone() };
+    let mut art = if own { vectorwaraq_doc::symbol_overrides::dynamic_art(&sym.art, inst) } else { (*sym.art).clone() };
     if let Some((color, amount)) = brush::stain(inst) {
         brush::tint_node(&mut art, &color, amount);
     }
     let mut art = d.place_symbol_art(symbol, &art, *xf)?;
-    let turn = vectorcraft_doc::orient::placed_turn(inst.bbox_angle, *xf);
+    let turn = vectorwaraq_doc::orient::placed_turn(inst.bbox_angle, *xf);
     if turn != 0.0 {
         art.turn_boxes(turn);
     }
     let mut art = d.reid(&art);
-    if inst.opacity < 1.0 || inst.blend != vectorcraft_color::BlendMode::Normal {
+    if inst.opacity < 1.0 || inst.blend != vectorwaraq_color::BlendMode::Normal {
         if !matches!(art.kind, NodeKind::Group { .. }) {
             let id = d.alloc_id();
             art = Node::group(id, vec![Arc::new(art)]);
@@ -518,7 +518,7 @@ fn expanded_instance(d: &mut Document, inst: &Node, own: bool) -> Option<Node> {
 
 /// The most objects [`expanded_instance`] makes of instance `inst` in `d` (`own` as there): its
 /// symbol's object count with the art of its opacity masks, or
-/// [`vectorcraft_doc::NineSliceMap::most_placed`] when it is placed through 9-slice guides, plus
+/// [`vectorwaraq_doc::NineSliceMap::most_placed`] when it is placed through 9-slice guides, plus
 /// the group that opacity, a blending mode or the instance's opacity mask adds, plus the art of
 /// the instance's opacity mask. 0 for any other object.
 fn expanded_bound(d: &Document, inst: &Node, own: bool) -> u64 {
@@ -526,9 +526,9 @@ fn expanded_bound(d: &Document, inst: &Node, own: bool) -> u64 {
     let Some(sym) = d.symbols.iter().find(|s| &s.name == symbol) else { return 0 };
     let dynamic = own && !inst.extras().symbol_overrides.is_empty();
     let most = match d.symbol_slice_map(symbol, *xf) {
-        Some(m) if dynamic => m.most_placed(&vectorcraft_doc::symbol_overrides::dynamic_art(&sym.art, inst), d),
+        Some(m) if dynamic => m.most_placed(&vectorwaraq_doc::symbol_overrides::dynamic_art(&sym.art, inst), d),
         Some(m) => m.most_placed(&sym.art, d),
-        None if dynamic => vectorcraft_doc::symbol_overrides::dynamic_art(&sym.art, inst).count_with_masks() as u64,
+        None if dynamic => vectorwaraq_doc::symbol_overrides::dynamic_art(&sym.art, inst).count_with_masks() as u64,
         None => sym.art.count_with_masks() as u64,
     };
     let mask = inst.extras().mask.as_ref().map_or(0, |m| m.art.count_with_masks() as u64);
@@ -886,7 +886,7 @@ const RESET_TOLERANCE: f64 = 1e-9;
 /// The transform Reset Transformation gives instance `n` of the document of `boxes`: its symbol's
 /// own scale, without rotation, shear or reflection, with the center of its art's bounding box
 /// where it is. `None` when [`reset_transformation_changes`] is false for `n`.
-fn reset_transformation(boxes: &vectorcraft_doc::SymbolBoxes, n: &Node) -> Option<Affine> {
+fn reset_transformation(boxes: &vectorwaraq_doc::SymbolBoxes, n: &Node) -> Option<Affine> {
     let d = boxes.document();
     if !reset_transformation_changes(d, n) {
         return None;
@@ -895,7 +895,7 @@ fn reset_transformation(boxes: &vectorcraft_doc::SymbolBoxes, n: &Node) -> Optio
     let scale = d.symbol_natural_xf(symbol);
     // The art's box in symbol space (the ±HALF square when the art cannot be measured): its
     // center keeps its place on the page.
-    let art = boxes.art_bounds(symbol).unwrap_or_else(|| vectorcraft_geom::Rect::new(-HALF, -HALF, HALF, HALF));
+    let art = boxes.art_bounds(symbol).unwrap_or_else(|| vectorwaraq_geom::Rect::new(-HALF, -HALF, HALF, HALF));
     let center = xf.transform_rect_bbox(art).center();
     Some(Affine::translate(center - scale * art.center()) * scale)
 }
@@ -1413,7 +1413,7 @@ pub(super) fn symbol_adjust(s: &mut Session, p: &Value) -> Result<Value> {
 /// reach it. An instance without a stain or style, or one whose paint does not change, is left as
 /// it is. Returns whether it changed.
 fn recolor_keeping_amount(d: &mut Document, id: NodeId, fill: Option<(Paint, f64)>, to: &Paint, t: f64) -> bool {
-    use vectorcraft_doc::blend::lerp_paint;
+    use vectorwaraq_doc::blend::lerp_paint;
     let Some((own, _)) = fill.filter(|(_, o)| *o > 0.0) else { return false };
     let t = t.clamp(0.0, 1.0) as f32;
     let mut paint = lerp_paint(&own, to, t);

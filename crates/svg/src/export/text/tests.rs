@@ -4,12 +4,12 @@
 //! writer writes.
 
 use super::*;
-use vectorcraft_doc::text::{Bullet, ParaList};
-use vectorcraft_doc::{Document, JustificationOptions, Mojikumi, TextRun};
-use vectorcraft_geom::{Point, shapes};
+use vectorwaraq_doc::text::{Bullet, ParaList};
+use vectorwaraq_doc::{Document, JustificationOptions, Mojikumi, TextRun};
+use vectorwaraq_geom::{Point, shapes};
 
 /// The advances with `t` laid out again as a reader sets it, whatever it holds.
-fn laid_out_again(t: &TextObject, lay: &vectorcraft_text::TextLayout, kerning: bool) -> HashMap<usize, (f64, f64)> {
+fn laid_out_again(t: &TextObject, lay: &vectorwaraq_text::TextLayout, kerning: bool) -> HashMap<usize, (f64, f64)> {
     let mut set = TextObject { kind: TextKind::Point, ..t.clone() };
     for p in std::iter::once(&mut set.para).chain(set.paras.iter_mut()) {
         p.mojikumi = Mojikumi::None;
@@ -21,7 +21,7 @@ fn laid_out_again(t: &TextObject, lay: &vectorcraft_text::TextLayout, kerning: b
         }
     }
     let mut out: HashMap<usize, (f64, f64)> = HashMap::new();
-    for g in vectorcraft_text::layout(FontDb::global(), &set).glyphs.iter().filter(|g| g.len > 0) {
+    for g in vectorwaraq_text::layout(FontDb::global(), &set).glyphs.iter().filter(|g| g.len > 0) {
         let (advance, _) = out.entry(g.byte).or_insert((0.0, (g.xf.translation().x - g.origin.x) * lay.fit_scale));
         *advance += g.advance * lay.fit_scale;
     }
@@ -29,7 +29,7 @@ fn laid_out_again(t: &TextObject, lay: &vectorcraft_text::TextLayout, kerning: b
 }
 
 fn style() -> CharStyle {
-    CharStyle { size: 12.0, fill: Paint::solid(vectorcraft_color::Color::BLACK), ..CharStyle::default() }
+    CharStyle { size: 12.0, fill: Paint::solid(vectorwaraq_color::Color::BLACK), ..CharStyle::default() }
 }
 
 /// Point type with Line-end Punctuation Half Width, the setting new type gets.
@@ -42,7 +42,7 @@ fn point(text: &str) -> TextObject {
 /// How many times [`reader_advances`] laid out `t` again (`kerning` as it is given), after checking
 /// that it gives what laying out again gives.
 fn layouts_again(t: &TextObject, kerning: bool) -> usize {
-    let lay = vectorcraft_text::layout(FontDb::global(), t);
+    let lay = vectorwaraq_text::layout(FontDb::global(), t);
     READER_LAYOUTS.with(|n| n.set(0));
     let got = reader_advances(t, &lay, kerning);
     let again = READER_LAYOUTS.with(std::cell::Cell::get);
@@ -138,7 +138,7 @@ fn list_items_with_latin_markers_are_not_laid_out_again() {
     bullets.para.list = Some(ParaList::bulleted(Bullet::Dot));
     assert_eq!(layouts_again(&bullets, true), 0);
     let mut numbers = point("一つ\n二つ");
-    numbers.para.list = Some(ParaList::numbered(vectorcraft_doc::text::NumberStyle::Arabic));
+    numbers.para.list = Some(ParaList::numbered(vectorwaraq_doc::text::NumberStyle::Arabic));
     assert_eq!(layouts_again(&numbers, true), 1);
 }
 
@@ -170,11 +170,11 @@ fn on_path(text: &str, st: CharStyle) -> TextObject {
 
 /// A character style with a stroke on side `align`.
 fn stroked(align: StrokeAlign) -> CharStyle {
-    CharStyle { stroke: Paint::solid(vectorcraft_color::Color::rgb8(200, 0, 0)), stroke_width: 2.0, stroke_align: align, ..style() }
+    CharStyle { stroke: Paint::solid(vectorwaraq_color::Color::rgb8(200, 0, 0)), stroke_width: 2.0, stroke_align: align, ..style() }
 }
 
 fn red_fill() -> Vec<AppearanceItem> {
-    vec![AppearanceItem::Fill(vectorcraft_doc::FillLayer::new(Paint::solid(vectorcraft_color::Color::rgb8(255, 0, 0))))]
+    vec![AppearanceItem::Fill(vectorwaraq_doc::FillLayer::new(Paint::solid(vectorwaraq_color::Color::rgb8(255, 0, 0))))]
 }
 
 /// The type the writers handle differently, each with how many times its export lays the type
@@ -189,9 +189,9 @@ fn writer_cases() -> Vec<(&'static str, Document, crate::ExportOptions, u64, u64
     let mut many = point("");
     many.runs = (0..200).map(|i| TextRun::new(if i % 7 == 6 { " " } else { "x" }, CharStyle { size: 8.0 + f64::from(i % 5), ..style() })).collect();
     let mut rtl_run = point("abc");
-    rtl_run.runs[0].style.char_direction = Some(vectorcraft_doc::ParaDirection::RightToLeft);
+    rtl_run.runs[0].style.char_direction = Some(vectorwaraq_doc::ParaDirection::RightToLeft);
     let mut skewed = on_path("Skewed", style());
-    skewed.path_effect = vectorcraft_doc::PathEffect::Skew;
+    skewed.path_effect = vectorwaraq_doc::PathEffect::Skew;
     let mut hanging = on_path("\u{201C}Quoted.\u{201D}", style());
     hanging.optical_margin = true;
     let mut inside = point("Inside out");
@@ -223,9 +223,9 @@ fn writer_cases() -> Vec<(&'static str, Document, crate::ExportOptions, u64, u64
 /// layout it is handed, and how many times the export laid type out.
 fn export_counting(d: &Document, opts: &crate::ExportOptions, again: bool) -> (crate::Output, u64) {
     LAY_OUT_AGAIN.with(|a| a.set(again));
-    let before = vectorcraft_text::test_fonts::layouts_on_this_thread();
+    let before = vectorwaraq_text::test_fonts::layouts_on_this_thread();
     let out = crate::export_full(d, opts, None);
-    let laid = vectorcraft_text::test_fonts::layouts_on_this_thread() - before;
+    let laid = vectorwaraq_text::test_fonts::layouts_on_this_thread() - before;
     LAY_OUT_AGAIN.with(|a| a.set(false));
     (out, laid)
 }
@@ -260,7 +260,7 @@ fn median(mut v: Vec<std::time::Duration>) -> std::time::Duration {
 /// Timing, not a check: SVG export of a large document with each writer laying the type out again
 /// and with one layout handed to them, alternating, seven runs each; and grouping the glyphs of
 /// type with 1,000 runs by run, one filter per run against one pass. Run with
-/// `cargo test --release -p vectorcraft-svg --lib svg_type_layout_timing -- --ignored --nocapture`.
+/// `cargo test --release -p vectorwaraq-svg --lib svg_type_layout_timing -- --ignored --nocapture`.
 #[test]
 #[ignore = "timing"]
 fn svg_type_layout_timing() {
@@ -312,7 +312,7 @@ fn svg_type_layout_timing() {
         );
     }
     // The glyphs of one 1,000-run text, grouped by run 300 times.
-    let lay = vectorcraft_text::layout(FontDb::global(), &runs);
+    let lay = vectorwaraq_text::layout(FontDb::global(), &runs);
     let (mut filtered, mut bucketed) = (vec![], vec![]);
     for _ in 0..7 {
         let start = std::time::Instant::now();

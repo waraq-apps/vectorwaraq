@@ -1,7 +1,7 @@
 //! What panels drag onto art and onto each other.
 
 use serde_json::{Value, json};
-use vectorcraft_color::Paint;
+use vectorwaraq_color::Paint;
 
 /// What panels drag onto art and onto each other. One payload type, so the canvas has one drop
 /// handler for all of them (`canvas::panel_drop`); a chip of a dragged paint follows the pointer.
@@ -24,20 +24,20 @@ pub enum PanelDrag {
     /// (`appearance.copyFrom`); the Graphic Styles panel makes a style of it, or with Alt held
     /// replaces the style it is dropped on with it (`graphicStyle.redefine`). `document` is the uid of the
     /// document it came from and `reverts` identifies the contents it came from.
-    Appearance { document: u64, reverts: u64, source: vectorcraft_doc::NodeId },
+    Appearance { document: u64, reverts: u64, source: vectorwaraq_doc::NodeId },
     /// The selected art, dragged off the canvas with the Selection tool (`document`: the uid of the
     /// document it came from): the Graphic Styles panel makes a style of the first object
     /// (`graphicStyle.new`), or with Alt held replaces the style it is dropped on with that
     /// object's look (`graphicStyle.redefine`), the Symbols panel a symbol of it all
     /// (`symbol.new`), the Swatches panel a pattern swatch of a copy (`object.pattern.make`) and
     /// the Brushes panel an Art brush (`brush.new`). `reverts` identifies the contents it came from.
-    Art { document: u64, reverts: u64, ids: Vec<vectorcraft_doc::NodeId> },
+    Art { document: u64, reverts: u64, ids: Vec<vectorwaraq_doc::NodeId> },
     /// A Libraries panel graphic (`item`: its id in `library`): the canvas places a copy centred
     /// where it is dropped (`library.use`); the panel moves it to where it is dropped.
     LibraryGraphic { library: String, item: String },
     /// A Libraries panel text style (`item`: its name in `library`), which the panel moves to where
     /// it is dropped.
-    LibraryItem { library: String, kind: vectorcraft_engine::cmd::library::ItemKind, item: String },
+    LibraryItem { library: String, kind: vectorwaraq_engine::cmd::library::ItemKind, item: String },
 }
 
 /// The Swatches panel rows a drag from that panel moves: the swatch, None, Registration or colour
@@ -63,7 +63,7 @@ pub struct SwatchRows {
 
 impl PanelDrag {
     /// The artwork IDs while the destination still shows the contents the drag came from.
-    pub(crate) fn artwork_for(&self, uid: u64, reload_count: u64) -> Option<&[vectorcraft_doc::NodeId]> {
+    pub(crate) fn artwork_for(&self, uid: u64, reload_count: u64) -> Option<&[vectorwaraq_doc::NodeId]> {
         match self {
             Self::Art { document, reverts, ids } if (*document, *reverts) == (uid, reload_count) => Some(ids),
             _ => None,
@@ -71,7 +71,7 @@ impl PanelDrag {
     }
 
     /// The object whose appearance is dragged while the destination still shows the contents the drag came from.
-    pub(crate) fn appearance_for(&self, uid: u64, reload_count: u64) -> Option<vectorcraft_doc::NodeId> {
+    pub(crate) fn appearance_for(&self, uid: u64, reload_count: u64) -> Option<vectorwaraq_doc::NodeId> {
         match self {
             Self::Appearance { document, reverts, source } if (*document, *reverts) == (uid, reload_count) => Some(*source),
             _ => None,
@@ -95,7 +95,7 @@ impl PanelDrag {
     }
 
     /// The dragged colour (a solid paint's), which the Gradient panel's ramp takes.
-    pub fn color(&self) -> Option<vectorcraft_color::Color> {
+    pub fn color(&self) -> Option<vectorwaraq_color::Color> {
         match self {
             Self::Paint { paint, .. } => paint.color(),
             _ => None,
@@ -140,7 +140,7 @@ impl PanelDrag {
 /// they show: a linked solid becomes its color, and a gradient's stops and the gradient itself lose their swatch
 /// names. Registration, which every document has, stays linked. None when nothing needs unlinking.
 fn unlinked_params(paint: &Paint) -> Option<Value> {
-    let local = |s: &Option<String>| s.as_deref().is_some_and(|n| n != vectorcraft_color::swatch::REGISTRATION);
+    let local = |s: &Option<String>| s.as_deref().is_some_and(|n| n != vectorwaraq_color::swatch::REGISTRATION);
     match paint {
         Paint::Solid { swatch, color, .. } if local(swatch) => Some(json!({"color": crate::panels::color_json(color), "keepModel": true})),
         Paint::Gradient(g) if g.swatch.is_some() || g.gradient.stops.iter().any(|s| local(&s.swatch)) => {

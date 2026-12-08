@@ -4,7 +4,7 @@
 use serde_json::{Value, json};
 
 use crate::Session;
-use vectorcraft_pdf::{APP, default_preset_name};
+use vectorwaraq_pdf::{APP, default_preset_name};
 
 fn session() -> Session {
     let mut s = Session::new();
@@ -19,7 +19,7 @@ fn names(s: &mut Session) -> Vec<String> {
 }
 
 fn pdf(v: &Value) -> Vec<u8> {
-    vectorcraft_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap()
+    vectorwaraq_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap()
 }
 
 fn is_bad_params(r: crate::Result<Value>) -> bool {
@@ -97,7 +97,7 @@ fn presets_export_and_import_round_trip() {
     let r = s.execute("pdf.preset.import", &json!({"data": text})).unwrap();
     assert_eq!(r["imported"], json!(["Proof", "Press Quality 2"]), "a built-in name gets a number");
     assert_eq!(s.prefs.pdf_presets[0], saved[0], "the same preset comes back");
-    let press = vectorcraft_pdf::builtin_preset("Press Quality", APP).unwrap();
+    let press = vectorwaraq_pdf::builtin_preset("Press Quality", APP).unwrap();
     assert_eq!(s.prefs.pdf_presets[1].settings, press.settings);
     // replace: saved presets of the same names are overwritten.
     let r = s.execute("pdf.preset.import", &json!({"data": text, "replace": true})).unwrap();
@@ -134,7 +134,7 @@ fn long_pages_in_points_round_trips_through_presets_and_reopens_at_full_size() {
     s.execute("file.new", &json!({"width": 28_346.456_692_913_386, "height": 2_834.645_669_291_338_5})).unwrap();
     let reopened = |bytes: &[u8]| {
         let mut o = Session::new();
-        o.execute("document.open", &json!({"name": "banner.pdf", "dataBase64": vectorcraft_format::base64_encode(bytes)})).unwrap();
+        o.execute("document.open", &json!({"name": "banner.pdf", "dataBase64": vectorwaraq_format::base64_encode(bytes)})).unwrap();
         let rect = o.doc().unwrap().doc.artboards[0].rect;
         assert!((rect.width() - 28_346.46).abs() < 0.01 && (rect.height() - 2_834.65).abs() < 0.01, "{rect:?}");
     };

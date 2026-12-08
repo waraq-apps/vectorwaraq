@@ -3,7 +3,7 @@ use super::save::{
     report_write_error, saved_status, show_with_notes, target_path, target_path_keeping, view_file, with_path, write_encoded, write_named,
     write_reporting,
 };
-use super::{EngineError, Progress, Value, VectorcraftApp, Writer, background, cancel, fileio, json, progress};
+use super::{EngineError, Progress, Value, VectorwaraqApp, Writer, background, cancel, fileio, json, progress};
 
 /// The status once an export was cancelled.
 pub const EXPORT_CANCELLED: &str = "Export cancelled";
@@ -37,7 +37,7 @@ pub(crate) fn take_selection(params: &Value) -> Result<(bool, Value), String> {
 
 /// File → Cancel Export (the progress dialog's Cancel): every export running in the background
 /// stops and writes nothing more → `{cancelled: n}`.
-pub fn cancel_exports(app: &mut VectorcraftApp) -> Value {
+pub fn cancel_exports(app: &mut VectorwaraqApp) -> Value {
     let n = app.background.cancel_exports();
     if n > 0 {
         app.status(EXPORT_CANCELLED);
@@ -47,7 +47,7 @@ pub fn cancel_exports(app: &mut VectorcraftApp) -> Value {
 
 /// The progress dialog's Continue in Background: the exports go on, shown in the status bar only
 /// → `{hidden: n}`.
-pub fn hide_exports(app: &mut VectorcraftApp) -> Value {
+pub fn hide_exports(app: &mut VectorwaraqApp) -> Value {
     json!({ "hidden": app.background.hide_exports() })
 }
 
@@ -60,7 +60,7 @@ pub fn hide_exports(app: &mut VectorcraftApp) -> Value {
 /// selection alone, cropped to it, as `document.exportSelection` writes it. With Appearance of
 /// Black › Printing / Exporting set to rich black, RGB files draw a CMYK black as RGB black, as in
 /// `document.export`.
-pub fn export(app: &mut VectorcraftApp, format: Option<&str>, path: Option<String>, params: &Value) -> Result<Value, String> {
+pub fn export(app: &mut VectorwaraqApp, format: Option<&str>, path: Option<String>, params: &Value) -> Result<Value, String> {
     // Options given as anything but an object are none: the path and format still reach the
     // encoder (an exporter plug-in is told the file it writes).
     let params = &if params.is_object() { params.clone() } else { json!({}) };
@@ -102,14 +102,14 @@ struct Export {
     f: &'static super::Format,
     selection: bool,
     params: Value,
-    doc: std::sync::Arc<vectorcraft_doc::Document>,
+    doc: std::sync::Arc<vectorwaraq_doc::Document>,
     own_title: bool,
     uid: u64,
 }
 
 /// The rest of an [`export`] once its file is known: the questions about replacing files, then
 /// the write.
-fn write_export(app: &mut VectorcraftApp, export: Export, path: String) -> Result<Value, String> {
+fn write_export(app: &mut VectorwaraqApp, export: Export, path: String) -> Result<Value, String> {
     let Export { f, selection, params, doc, own_title, uid } = export;
     let params = &params;
     let mut again = params.clone();
@@ -158,7 +158,7 @@ fn write_export(app: &mut VectorcraftApp, export: Export, path: String) -> Resul
     let allowed_before = allowed.clone();
     let rerun = with_path(&again, &path);
     // The question whether the export may replace files is asked under the request's scope.
-    let asked_access = (vectorcraft_engine::file_access::ScopeHandle::capture(), app.automation_asked());
+    let asked_access = (vectorwaraq_engine::file_access::ScopeHandle::capture(), app.automation_asked());
     let work = move |write: Writer| {
         progress::scope(&reporting, || {
             cancel::check().map_err(|e| e.to_string())?;
@@ -234,11 +234,11 @@ pub(crate) fn exported_with_notes(what: &str, n: usize, first: &str) -> String {
 // PLAN: callers outside io (print.rs, dialogs/office_export.rs, text_export.rs, the presets dialogs, menus/run.rs,
 // composite_fonts.rs) get the path from this synchronously; their owners move the code after it into `then`.
 pub fn save_command_output(
-    app: &mut VectorcraftApp,
+    app: &mut VectorwaraqApp,
     id: &str,
     ext: &str,
     params: Value,
-    then: impl FnOnce(&mut VectorcraftApp, String) -> Result<Value, String> + 'static,
+    then: impl FnOnce(&mut VectorwaraqApp, String) -> Result<Value, String> + 'static,
 ) -> Result<Value, String> {
     run_to_file(app, id, ext, params, move |app, path, v| {
         report_saved(app, &path, &v);
@@ -250,11 +250,11 @@ pub fn save_command_output(
 /// picked with file name `name` suggested next to the document (the web downloads them as `name`);
 /// `then` gets where they went.
 pub(crate) fn save_command_output_named(
-    app: &mut VectorcraftApp,
+    app: &mut VectorwaraqApp,
     id: &str,
     name: &str,
     params: Value,
-    then: impl FnOnce(&mut VectorcraftApp, String) -> Result<Value, String> + 'static,
+    then: impl FnOnce(&mut VectorwaraqApp, String) -> Result<Value, String> + 'static,
 ) -> Result<Value, String> {
     let mut v = app.session.execute(id, &params).map_err(|e| e.to_string())?;
     let bytes = take_output(&mut v)?;
@@ -269,7 +269,7 @@ pub(crate) fn save_command_output_named(
 fn take_output(v: &mut Value) -> Result<Vec<u8>, String> {
     let o = v.as_object_mut().ok_or("no data")?;
     let bytes = match (o.remove("dataBase64"), o.remove("data")) {
-        (Some(Value::String(b64)), _) => vectorcraft_format::base64_decode(&b64),
+        (Some(Value::String(b64)), _) => vectorwaraq_format::base64_decode(&b64),
         (_, Some(Value::String(text))) => Some(text.into_bytes()),
         _ => None,
     };
@@ -279,20 +279,20 @@ fn take_output(v: &mut Value) -> Result<Vec<u8>, String> {
 /// The file an Export Selection writes, picked in a save panel (the web: the suggested name): a
 /// typed extension of any format is kept, and names the format.
 pub(crate) fn selection_path(
-    app: &mut VectorcraftApp,
-    then: impl FnOnce(&mut VectorcraftApp, String) -> Result<Value, String> + 'static,
+    app: &mut VectorwaraqApp,
+    then: impl FnOnce(&mut VectorwaraqApp, String) -> Result<Value, String> + 'static,
 ) -> Result<Value, String> {
     guarded_selection_path(app, None, "png", then)
 }
 
 /// An unanswered destination belongs to the drawing and selected objects it was opened for.
 fn guarded_selection_path(
-    app: &mut VectorcraftApp,
+    app: &mut VectorwaraqApp,
     path: Option<String>,
     ext: &str,
-    then: impl FnOnce(&mut VectorcraftApp, String) -> Result<Value, String> + 'static,
+    then: impl FnOnce(&mut VectorwaraqApp, String) -> Result<Value, String> + 'static,
 ) -> Result<Value, String> {
-    let source = |app: &VectorcraftApp| {
+    let source = |app: &VectorwaraqApp| {
         let state = app.session.active()?;
         let mut objects = state.selection.objects.clone();
         objects.sort_unstable();
@@ -320,11 +320,11 @@ fn guarded_selection_path(
 /// with a `format` picks a file with that format's extension in place of `ext`. `then` gets the
 /// path and the command's result; while a save panel is open the reply is `{pending: "fileDialog"}`.
 pub(crate) fn run_to_file(
-    app: &mut VectorcraftApp,
+    app: &mut VectorwaraqApp,
     id: &str,
     ext: &str,
     mut params: Value,
-    then: impl FnOnce(&mut VectorcraftApp, String, Value) -> Result<Value, String> + 'static,
+    then: impl FnOnce(&mut VectorwaraqApp, String, Value) -> Result<Value, String> + 'static,
 ) -> Result<Value, String> {
     let path = params.as_object_mut().and_then(|o| o.remove("path")).and_then(|p| p.as_str().map(str::to_string));
     let selection = id == "document.exportSelection";
@@ -343,12 +343,12 @@ pub(crate) fn run_to_file(
 
 /// Runs `id` with `params` and writes its bytes to `path`, else to a picked or suggested file.
 fn write_output(
-    app: &mut VectorcraftApp,
+    app: &mut VectorwaraqApp,
     id: &str,
     ext: &str,
     params: Value,
     path: Option<String>,
-    then: impl FnOnce(&mut VectorcraftApp, String, Value) -> Result<Value, String> + 'static,
+    then: impl FnOnce(&mut VectorwaraqApp, String, Value) -> Result<Value, String> + 'static,
 ) -> Result<Value, String> {
     // The document the bytes are made from: the save panel can answer after another one is active.
     let uid = app.session.active().map(|st| st.uid);
@@ -359,7 +359,7 @@ fn write_output(
         return Ok(v);
     }
     let bytes = take_output(&mut v)?;
-    let write = move |app: &mut VectorcraftApp, path: String| {
+    let write = move |app: &mut VectorwaraqApp, path: String| {
         write_reporting(app, &path, &bytes)?;
         then(app, path, v)
     };
@@ -386,7 +386,7 @@ fn write_output(
 /// downloads it). Writing over the file the document was opened from, when opening it left things
 /// out, asks first, for a given path and for one the save panel picked, and runs
 /// `file.export.pdf` again on OK.
-pub fn export_pdf(app: &mut VectorcraftApp, mut params: Value) -> Result<Value, String> {
+pub fn export_pdf(app: &mut VectorwaraqApp, mut params: Value) -> Result<Value, String> {
     if let Some(path) = params.get("path").and_then(Value::as_str)
         && let Some(r) = ask_before_losing(app, path, "file.export.pdf", &params)
     {
@@ -396,7 +396,7 @@ pub fn export_pdf(app: &mut VectorcraftApp, mut params: Value) -> Result<Value, 
     let given = params.as_object_mut().and_then(|o| o.remove("path")).and_then(|p| p.as_str().map(str::to_string));
     let mut v = app.session.execute("document.exportPdf", &params).map_err(|e| e.to_string())?;
     let bytes = take_output(&mut v)?;
-    let finish = move |app: &mut VectorcraftApp, path: String| {
+    let finish = move |app: &mut VectorwaraqApp, path: String| {
         write_reporting(app, &path, &bytes)?;
         if view {
             view_file(app, &path);
@@ -433,34 +433,34 @@ pub(crate) fn file_url(path: &str) -> String {
 }
 
 /// File → Show in Folder: the document's file in the system file manager.
-pub fn reveal(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn reveal(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let path = app.session.active().and_then(|d| d.path.clone()).ok_or("the document has never been saved")?;
     reveal_path(app, &path)?;
     Ok(json!({ "path": path }))
 }
 
 /// Show the file at `path` in the system file manager (desktop).
-pub(crate) fn reveal_path(app: &mut VectorcraftApp, path: &str) -> Result<(), String> {
+pub(crate) fn reveal_path(app: &mut VectorwaraqApp, path: &str) -> Result<(), String> {
     app.services.reveal.as_mut().ok_or("no file manager here")?(path)
 }
 
 /// Open `path` (a file or a folder) in the system's default app for it (desktop).
-pub(crate) fn open_in_app(app: &mut VectorcraftApp, path: &str) -> Result<(), String> {
+pub(crate) fn open_in_app(app: &mut VectorwaraqApp, path: &str) -> Result<(), String> {
     app.services.open_file.as_mut().ok_or("no app to open files here")?(path)
 }
 
 /// Edit Original: open `path` in the system's default app for it, or with Preferences › File
 /// Handling › Use System Defaults for Edit Original off, in a native-picked raster editor (#5804),
-/// then PhotoCraft where installed (#5236). Other files, or no installed editor, use the system's app.
-pub(crate) fn open_original(app: &mut VectorcraftApp, path: &str) -> Result<(), String> {
+/// then PhotoWaraq where installed (#5236). Other files, or no installed editor, use the system's app.
+pub(crate) fn open_original(app: &mut VectorwaraqApp, path: &str) -> Result<(), String> {
     let ext = std::path::Path::new(path).extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_default();
-    let raster = vectorcraft_engine::cmd::fileio::readable_format(&ext).is_some_and(|f| f.raster);
+    let raster = vectorwaraq_engine::cmd::fileio::readable_format(&ext).is_some_and(|f| f.raster);
     if !app.session.prefs.edit_original_system_defaults && raster && crate::original_editor::try_open(app, path)? {
         return Ok(());
     }
     if !app.session.prefs.edit_original_system_defaults
         && raster
-        && let Some(open) = app.services.open_in_photocraft.as_mut()
+        && let Some(open) = app.services.open_in_photowaraq.as_mut()
         && open(path)?
     {
         return Ok(());
@@ -474,7 +474,7 @@ pub(crate) fn open_original(app: &mut VectorcraftApp, path: &str) -> Result<(), 
 /// export into a folder or a download has warnings, the status bar shows them as [`report_saved`]
 /// shows a save's notes: "Saved <folder, ZIP or first download> with n notes: …", and hovering the
 /// message lists up to 30 of them, fewer when the window is small, with how many were left out.
-pub fn export_for_screens(app: &mut VectorcraftApp, params: Value) -> Result<Value, String> {
+pub fn export_for_screens(app: &mut VectorwaraqApp, params: Value) -> Result<Value, String> {
     export_files(app, "document.exportForScreens", params)
 }
 
@@ -485,7 +485,7 @@ pub fn export_for_screens(app: &mut VectorcraftApp, params: Value) -> Result<Val
 /// and the files are encoded and written on the background thread ([`background`]): this returns
 /// `{background: true, status}` at once, with the progress dialog's Cancel, and the status bar
 /// reports the files once they are written.
-pub(crate) fn export_files(app: &mut VectorcraftApp, id: &str, params: Value) -> Result<Value, String> {
+pub(crate) fn export_files(app: &mut VectorwaraqApp, id: &str, params: Value) -> Result<Value, String> {
     let open_location = params.get("openLocation").and_then(Value::as_bool).unwrap_or(false);
     // The folder written into, and its name when the reply leaves it out.
     let (folder, hidden) = if id == "assets.export3D" {
@@ -528,7 +528,7 @@ pub(crate) fn export_files(app: &mut VectorcraftApp, id: &str, params: Value) ->
 /// written into `folder` (named `hidden` when the reply leaves it out), else the ZIP or the files
 /// downloaded (the web); with `open_location`, the file manager shows the first file written, or
 /// the folder for a ZIP whose path the reply leaves out.
-fn report_exported(app: &mut VectorcraftApp, r: Value, folder: &str, hidden: Option<&str>, open_location: bool) -> Result<Value, String> {
+fn report_exported(app: &mut VectorwaraqApp, r: Value, folder: &str, hidden: Option<&str>, open_location: bool) -> Result<Value, String> {
     let count = r["files"].as_array().map_or(0, Vec::len);
     let warned = r["warnings"].as_array().is_some_and(|w| !w.is_empty());
     // Files that came back as bytes: (name, base64).
@@ -562,7 +562,7 @@ fn report_exported(app: &mut VectorcraftApp, r: Value, folder: &str, hidden: Opt
         // A browser download has no folders: a file from a sub-folder (`2x/Logo@2x.png`) is named alone.
         let returned: Vec<(&str, &str)> = returned.iter().map(|(name, data)| (name.rsplit('/').next().unwrap_or(name), *data)).collect();
         for (name, data) in &returned {
-            let bytes = vectorcraft_format::base64_decode(data).ok_or("the export returned unreadable data")?;
+            let bytes = vectorwaraq_format::base64_decode(data).ok_or("the export returned unreadable data")?;
             download(name, &bytes)?;
         }
         let what = match returned.as_slice() {

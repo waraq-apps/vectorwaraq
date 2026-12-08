@@ -4,28 +4,28 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use craft::ui::testing::Fixture;
+use waraq::ui::testing::Fixture;
 use egui::{Key, Modifiers, vec2};
 use serde_json::{Value, json};
-use vectorcraft_color::{Freeform, Paint};
-use vectorcraft_engine::Session;
+use vectorwaraq_color::{Freeform, Paint};
+use vectorwaraq_engine::Session;
 
 use super::*;
 
 /// A selected rectangle with a freeform fill.
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     run(&mut app, "file.new", json!({"width": 300, "height": 300}));
     run(&mut app, "shape.rectangle", json!({"x": 100, "y": 100, "width": 100, "height": 100}));
     run(&mut app, "paint.editGradient", json!({"kind": "freeform"}));
     app
 }
 
-fn run(app: &mut VectorcraftApp, id: &str, p: Value) -> Value {
+fn run(app: &mut VectorwaraqApp, id: &str, p: Value) -> Value {
     app.session.execute(id, &p).unwrap_or_else(|e| panic!("{id}: {e}"))
 }
 
-fn freeform(app: &VectorcraftApp) -> Freeform {
+fn freeform(app: &VectorwaraqApp) -> Freeform {
     match current_paints(app).0 {
         Paint::Gradient(g) => g.freeform.expect("placed points"),
         p => panic!("expected a gradient fill, got {p:?}"),

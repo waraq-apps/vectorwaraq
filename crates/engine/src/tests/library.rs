@@ -114,7 +114,7 @@ fn colours_come_from_the_selection_and_paint_it() {
 /// The spot swatch of object `id`'s fill: its name, whether it is spot, the paint's tint.
 fn spot_of(s: &Session, id: &Value) -> (String, bool, f32) {
     match paint_of(s, id, false) {
-        vectorcraft_color::Paint::Solid { swatch: Some(name), tint, .. } => {
+        vectorwaraq_color::Paint::Solid { swatch: Some(name), tint, .. } => {
             let spot = s.doc().unwrap().doc.swatch(&name).is_some_and(|w| w.spot);
             (name, spot, tint)
         }
@@ -133,7 +133,7 @@ fn a_spot_colour_stays_spot_in_another_document() {
     let mut s = session();
     s.libraries.set_dir(Some(folder.clone()));
     let lib = run(&mut s, "library.create", json!({"name": "Inks"}))["id"].as_str().unwrap().to_string();
-    let ink = vectorcraft_color::Color::cmyk(0.0, 1.0, 0.0, 0.0);
+    let ink = vectorwaraq_color::Color::cmyk(0.0, 1.0, 0.0, 0.0);
     run(&mut s, "swatch.new", json!({"name": "Kiss-cut", "color": ink, "spot": true}));
     let a = run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 20, "height": 20}))["id"].clone();
     run(&mut s, "paint.setFill", json!({"swatch": "Kiss-cut", "ids": [a]}));
@@ -175,15 +175,15 @@ fn a_spot_colour_stays_spot_in_another_document() {
 }
 
 /// The fill (`stroke`: stroke) paint of object `id`.
-fn paint_of(s: &Session, id: &Value, stroke: bool) -> vectorcraft_color::Paint {
+fn paint_of(s: &Session, id: &Value, stroke: bool) -> vectorwaraq_color::Paint {
     let n = s.doc().unwrap().doc.node(NodeId(id.as_u64().unwrap())).unwrap().clone();
     if stroke { n.appearance.stroke().unwrap().paint.clone() } else { n.appearance.fill().unwrap().paint.clone() }
 }
 
 /// The gradient of paint `p`.
-fn gradient(p: &vectorcraft_color::Paint) -> &vectorcraft_color::GradientPaint {
+fn gradient(p: &vectorwaraq_color::Paint) -> &vectorwaraq_color::GradientPaint {
     match p {
-        vectorcraft_color::Paint::Gradient(g) => g,
+        vectorwaraq_color::Paint::Gradient(g) => g,
         other => panic!("not a gradient: {other:?}"),
     }
 }
@@ -235,8 +235,8 @@ fn a_gradient_goes_into_a_library_and_paints_another_object() {
 #[test]
 fn colors_and_gradients_come_from_compound_paths_groups_and_colorized_objects() {
     use std::sync::Arc;
-    use vectorcraft_color::{Color, Paint};
-    use vectorcraft_doc::{Node, NodeKind};
+    use vectorwaraq_color::{Color, Paint};
+    use vectorwaraq_doc::{Node, NodeKind};
     let mut s = session();
     let lib = run(&mut s, "library.create", json!({}))["id"].as_str().unwrap().to_string();
     let solid = run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 20, "height": 20}))["id"].clone();
@@ -254,7 +254,7 @@ fn colors_and_gradients_come_from_compound_paths_groups_and_colorized_objects() 
             let source = d.node(src).unwrap().clone();
             let fill = source.appearance.fill().unwrap().paint.clone();
             let gradient = matches!(fill, Paint::Gradient(_));
-            let member = |d: &mut vectorcraft_doc::Document| {
+            let member = |d: &mut vectorwaraq_doc::Document| {
                 let mut m = source.clone();
                 (m.id, m.appearance) = (d.alloc_id(), Default::default());
                 Arc::new(m)
@@ -376,11 +376,11 @@ fn a_pattern_item_defines_its_pattern_in_a_new_document() {
     let d = &s.doc().unwrap().doc;
     assert_eq!(d.pattern("Dots").unwrap().art.len(), art.len());
     assert!(d.swatch("Dots").is_some(), "its swatch comes along");
-    assert!(matches!(paint_of(&s, &b, false), vectorcraft_color::Paint::Pattern { ref pattern, .. } if pattern == "Dots"));
+    assert!(matches!(paint_of(&s, &b, false), vectorwaraq_color::Paint::Pattern { ref pattern, .. } if pattern == "Dots"));
     assert_eq!(s.doc().unwrap().history.undo.len(), undo + 1, "one undo step");
     // Used again, on the stroke: the same pattern.
     run(&mut s, "library.use", json!({"library": lib, "kind": "fillPattern", "item": "Dots", "to": "stroke"}));
-    assert!(matches!(paint_of(&s, &b, true), vectorcraft_color::Paint::Pattern { ref pattern, .. } if pattern == "Dots"));
+    assert!(matches!(paint_of(&s, &b, true), vectorwaraq_color::Paint::Pattern { ref pattern, .. } if pattern == "Dots"));
     assert_eq!(s.doc().unwrap().doc.patterns.len(), 1);
     run(&mut s, "edit.undo", json!({}));
     run(&mut s, "edit.undo", json!({}));
@@ -397,7 +397,7 @@ fn a_pattern_item_defines_its_pattern_in_a_new_document() {
     let r = run(&mut s, "library.use", json!({"library": lib, "kind": "fillPattern", "item": "Dots"}));
     let renamed = r["pattern"].as_str().unwrap().to_string();
     assert_ne!(renamed, "Dots");
-    assert!(matches!(paint_of(&s, &c, false), vectorcraft_color::Paint::Pattern { ref pattern, .. } if *pattern == renamed));
+    assert!(matches!(paint_of(&s, &c, false), vectorwaraq_color::Paint::Pattern { ref pattern, .. } if *pattern == renamed));
     assert_eq!(s.doc().unwrap().doc.patterns.len(), 2);
 }
 
@@ -418,7 +418,7 @@ fn a_pattern_item_paints_its_pattern_over_a_color_swatch_of_its_name() {
     let doc = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc);
     for sw in &mut doc.swatches {
         if sw.name == "Dots" {
-            sw.paint = vectorcraft_color::Paint::solid(vectorcraft_color::Color::rgb(0.0, 1.0, 0.0));
+            sw.paint = vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::rgb(0.0, 1.0, 0.0));
         }
     }
     assert!(doc.pattern("Dots").is_some());
@@ -427,7 +427,7 @@ fn a_pattern_item_paints_its_pattern_over_a_color_swatch_of_its_name() {
     let r = run(&mut s, "library.use", json!({"library": lib, "kind": "fillPattern", "item": "Dots"}));
     let used = r["pattern"].as_str().unwrap().to_string();
     let paint = paint_of(&s, &b, false);
-    assert!(matches!(paint, vectorcraft_color::Paint::Pattern { ref pattern, .. } if *pattern == used), "{paint:?}");
+    assert!(matches!(paint, vectorwaraq_color::Paint::Pattern { ref pattern, .. } if *pattern == used), "{paint:?}");
 }
 
 /// A pattern used in a document that holds it without a swatch (as an imported SVG can) gets its
@@ -443,7 +443,7 @@ fn a_pattern_item_adds_the_swatch_of_a_pattern_the_document_holds_without_one() 
     run(&mut s, "paint.setFill", json!({"swatch": "Dots", "ids": [a]}));
     run(&mut s, "select.set", json!({"ids": [a]}));
     run(&mut s, "library.add", json!({"library": lib, "kind": "fillPattern"}));
-    let is_dots = |w: &vectorcraft_color::Swatch| matches!(&w.paint, vectorcraft_color::Paint::Pattern { pattern, .. } if pattern == "Dots");
+    let is_dots = |w: &vectorwaraq_color::Swatch| matches!(&w.paint, vectorwaraq_color::Paint::Pattern { pattern, .. } if pattern == "Dots");
     std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc).swatches.retain(|w| !is_dots(w));
     let b = run(&mut s, "shape.rectangle", json!({"x": 100, "y": 100, "width": 40, "height": 40}))["id"].clone();
     run(&mut s, "select.set", json!({"ids": [b]}));
@@ -478,7 +478,7 @@ fn a_pattern_item_keeps_its_global_color_when_the_document_has_that_name_in_anot
         d.swatches_iter().filter(|w| w.name.starts_with(base)).map(|w| w.name.clone()).collect()
     };
     let art_link = |s: &Session, pattern: &str| match s.doc().unwrap().doc.pattern(pattern).unwrap().art[0].appearance.fill_paint() {
-        vectorcraft_color::Paint::Solid { swatch, color, .. } => (swatch, color.to_hex()),
+        vectorwaraq_color::Paint::Solid { swatch, color, .. } => (swatch, color.to_hex()),
         p => panic!("the pattern's art is not filled with a color: {p:?}"),
     };
     // A document whose Ink is red.
@@ -537,7 +537,7 @@ fn a_merged_pattern_whose_tint_swatch_was_deleted_is_reused() {
     assert_eq!(s.doc().unwrap().doc.patterns.len(), 1, "the pattern is reused");
     let restored = s.doc().unwrap().doc.swatch(&tints[0]).map(|w| w.paint.clone());
     assert!(
-        matches!(&restored, Some(vectorcraft_color::Paint::Solid { swatch: Some(base), tint, .. }) if base == "Ink" && (*tint - 0.5).abs() < 1e-6),
+        matches!(&restored, Some(vectorwaraq_color::Paint::Solid { swatch: Some(base), tint, .. }) if base == "Ink" && (*tint - 0.5).abs() < 1e-6),
         "the tint swatch comes back as a tint of the document's Ink: {restored:?}"
     );
 }
@@ -576,7 +576,7 @@ fn library_gradients_and_patterns_round_trip_and_damaged_ones_fail_cleanly() {
     let stop = |o: f64| json!({"offset": o, "color": {"model": "rgb", "r": 1, "g": 0, "b": 0}});
     let paint = |stops: Vec<Value>| json!({"gradient": {"kind": "Linear", "stops": stops}, "angle": 30});
     let doc = s.doc().unwrap().doc.clone();
-    let empty = vectorcraft_format::base64_encode(&vectorcraft_format::save(&doc, false));
+    let empty = vectorwaraq_format::base64_encode(&vectorwaraq_format::save(&doc, false));
     let messy = json!({
         "name": "Messy",
         "gradients": [
@@ -626,7 +626,7 @@ fn text_styles_come_from_the_selected_type_and_apply_in_one_step() {
     assert_eq!(r["style"], name);
     assert_eq!(s.doc().unwrap().history.undo.len(), undo + 1, "one undo step");
     let size = |s: &Session| match &s.doc().unwrap().doc.node(NodeId(u.as_u64().unwrap())).unwrap().kind {
-        vectorcraft_doc::NodeKind::Text(t) => t.runs[0].style.size,
+        vectorwaraq_doc::NodeKind::Text(t) => t.runs[0].style.size,
         _ => 0.0,
     };
     assert_eq!(size(&s), 31.0);
@@ -717,14 +717,14 @@ fn a_library_style_named_with_spaces_comes_in_trimmed() {
     }
     let d = &s.doc().unwrap().doc;
     assert_eq!((d.char_styles[0].name.as_str(), d.para_styles[0].name.as_str()), ("Body", "Body"));
-    let vectorcraft_doc::NodeKind::Text(text) = &d.node(NodeId(t.as_u64().unwrap())).unwrap().kind else { panic!("not text") };
+    let vectorwaraq_doc::NodeKind::Text(text) = &d.node(NodeId(t.as_u64().unwrap())).unwrap().kind else { panic!("not text") };
     assert_eq!((text.runs[0].style.size, text.runs[0].style.style_name.as_deref()), (31.0, Some("Body")));
 }
 
 /// The size of the first run of text object `id`.
 fn run_size(s: &Session, id: &Value) -> f64 {
     match &s.doc().unwrap().doc.node(NodeId(id.as_u64().unwrap())).unwrap().kind {
-        vectorcraft_doc::NodeKind::Text(t) => t.runs[0].style.size,
+        vectorwaraq_doc::NodeKind::Text(t) => t.runs[0].style.size,
         _ => 0.0,
     }
 }
@@ -760,7 +760,7 @@ fn a_library_character_style_is_added_to_the_document_without_applying_it() {
     let r = run(&mut s, "library.addToCharacterStyles", json!({"library": lib, "item": "Headline"}));
     assert_eq!((r["style"].as_str(), r["existing"].as_bool()), (Some("Headline 2"), Some(false)));
     assert_eq!(run_size(&s, &t), 9.0);
-    let vectorcraft_doc::NodeKind::Text(text) = &s.doc().unwrap().doc.node(NodeId(t.as_u64().unwrap())).unwrap().kind else { panic!("not text") };
+    let vectorwaraq_doc::NodeKind::Text(text) = &s.doc().unwrap().doc.node(NodeId(t.as_u64().unwrap())).unwrap().kind else { panic!("not text") };
     assert_eq!(text.runs[0].style.style_name, None, "no style applied");
     // Undo takes the added style back alone.
     run(&mut s, "edit.undo", json!({}));
@@ -789,18 +789,18 @@ fn a_library_character_style_is_added_to_the_document_without_applying_it() {
 /// keeps the link and gives its color.
 #[test]
 fn a_library_character_style_linked_to_a_missing_swatch_is_added_unlinked() {
-    let base = vectorcraft_color::Color::rgb(0.2, 0.4, 0.6);
+    let base = vectorwaraq_color::Color::rgb(0.2, 0.4, 0.6);
     let shown = base.tinted(0.5);
-    let linked = vectorcraft_color::Paint::Solid { color: shown, swatch: Some("Brand".into()), tint: 0.5 };
+    let linked = vectorwaraq_color::Paint::Solid { color: shown, swatch: Some("Brand".into()), tint: 0.5 };
     let data = json!({"name": "Kept", "charStyles": [{"name": "Accent", "attrs": {"size": 20.0, "fill": linked}}]});
     let mut s = session();
     let lib = run(&mut s, "library.import", json!({"data": data.to_string()}))["id"].as_str().unwrap().to_string();
     let fill = |s: &Session, name: &str| {
         let st = s.doc().unwrap().doc.char_styles.iter().find(|c| c.name == name).map(|c| c.attrs.clone()).unwrap();
-        serde_json::from_value::<vectorcraft_color::Paint>(st["fill"].clone()).unwrap()
+        serde_json::from_value::<vectorwaraq_color::Paint>(st["fill"].clone()).unwrap()
     };
     run(&mut s, "library.addToCharacterStyles", json!({"library": lib, "item": "Accent"}));
-    assert_eq!(fill(&s, "Accent"), vectorcraft_color::Paint::Solid { color: shown, swatch: None, tint: 1.0 });
+    assert_eq!(fill(&s, "Accent"), vectorwaraq_color::Paint::Solid { color: shown, swatch: None, tint: 1.0 });
     // Apply as well, on selected type.
     let t = run(&mut s, "text.create", json!({"x": 10, "y": 50, "text": "Body", "size": 9}))["id"].clone();
     run(&mut s, "select.set", json!({"ids": [t]}));
@@ -809,10 +809,10 @@ fn a_library_character_style_linked_to_a_missing_swatch_is_added_unlinked() {
     assert_eq!(run_size(&s, &t), 20.0);
     // A document with a global swatch of that name keeps the link.
     run(&mut s, "file.new", json!({"width": 200, "height": 200}));
-    let other = vectorcraft_color::Color::rgb(0.8, 0.1, 0.1);
+    let other = vectorwaraq_color::Color::rgb(0.8, 0.1, 0.1);
     run(&mut s, "swatch.new", json!({"name": "Brand", "color": other, "global": true}));
     run(&mut s, "library.addToCharacterStyles", json!({"library": lib, "item": "Accent"}));
-    let vectorcraft_color::Paint::Solid { swatch, tint, .. } = fill(&s, "Accent") else { panic!("not a solid fill") };
+    let vectorwaraq_color::Paint::Solid { swatch, tint, .. } = fill(&s, "Accent") else { panic!("not a solid fill") };
     assert_eq!((swatch.as_deref(), tint), (Some("Brand"), 0.5));
     // The style with the document's swatch color is the same style: added again, it is reused.
     let r = run(&mut s, "library.addToCharacterStyles", json!({"library": lib, "item": "Accent"}));
@@ -821,9 +821,9 @@ fn a_library_character_style_linked_to_a_missing_swatch_is_added_unlinked() {
 
 /// A gradient stop linked to a spot swatch with process plates, as a library file can hold one.
 fn plated_stops() -> Value {
-    let ink = vectorcraft_color::Color::cmyk(0.0, 0.5, 0.0, 0.0);
+    let ink = vectorwaraq_color::Color::cmyk(0.0, 0.5, 0.0, 0.0);
     json!([
-        {"offset": 0, "color": vectorcraft_color::Color::WHITE},
+        {"offset": 0, "color": vectorwaraq_color::Color::WHITE},
         {"offset": 1, "color": ink, "swatch": "Brand", "tint": 0.5, "plates": [0.3, 0, 0, 0]}
     ])
 }
@@ -846,7 +846,7 @@ fn library_stops_unlinked_from_their_swatch_keep_no_process_plates() {
     assert_eq!((st.swatch.as_deref(), st.tint, st.plates), (None, 1.0, None), "{st:?}");
     run(&mut s, "library.addToCharacterStyles", json!({"library": lib, "item": "Accent"}));
     let style = s.doc().unwrap().doc.char_styles.iter().find(|c| c.name == "Accent").map(|c| c.attrs["fill"].clone()).unwrap();
-    let fill = serde_json::from_value::<vectorcraft_color::Paint>(style).unwrap();
+    let fill = serde_json::from_value::<vectorwaraq_color::Paint>(style).unwrap();
     let st = gradient(&fill).gradient.stops[1].clone();
     assert_eq!((st.swatch.as_deref(), st.tint, st.plates), (None, 1.0, None), "{st:?}");
 }
@@ -934,7 +934,7 @@ fn style_order_of(s: &mut Session) -> Vec<String> {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn a_library_item_rename_is_saved_or_taken_back() {
-    let dir = vectorcraft_testkit::TempDir::new("library-rename-item");
+    let dir = vectorwaraq_testkit::TempDir::new("library-rename-item");
     let folder = dir.to_string_lossy().to_string();
     let mut s = session();
     s.libraries.set_dir(Some(folder.clone()));
@@ -1173,7 +1173,7 @@ fn a_new_item_is_added_where_it_is_dropped() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn an_add_that_cannot_be_placed_makes_no_library() {
-    let dir = vectorcraft_testkit::TempDir::new("library-add-unplaced");
+    let dir = vectorwaraq_testkit::TempDir::new("library-add-unplaced");
     let folder = dir.to_string_lossy().to_string();
     let mut s = session();
     s.libraries.set_dir(Some(folder.clone()));
@@ -1213,7 +1213,7 @@ fn a_library_is_exported_and_imported() {
         assert_eq!(a[k], b[k], "{k}");
     }
     // Again: the next number; given a name, that name.
-    let b64 = vectorcraft_format::base64_encode(data.as_bytes());
+    let b64 = vectorwaraq_format::base64_encode(data.as_bytes());
     assert_eq!(run(&mut s, "library.import", json!({"dataBase64": b64}))["name"], "Brand (3)");
     assert_eq!(run(&mut s, "library.import", json!({"data": data, "name": "Client"}))["name"], "Client");
     // Its graphic places in another document.
@@ -1244,7 +1244,7 @@ fn imported_libraries_are_made_consistent() {
         "name": "  ",
         "colors": [{"name": "Red", "color": {"model": "rgb", "r": 1, "g": 0, "b": 0}}, {"name": "Red", "color": {"model": "rgb", "r": 0, "g": 1, "b": 0}}, {"name": "", "color": {"model": "rgb", "r": 0, "g": 0, "b": 1}}],
         "graphics": [
-            {"id": "g", "name": "A", "width": 1, "height": 1, "data": "", "thumbnail": vectorcraft_format::base64_encode(&png)},
+            {"id": "g", "name": "A", "width": 1, "height": 1, "data": "", "thumbnail": vectorwaraq_format::base64_encode(&png)},
             {"id": "g", "name": "B", "width": -5, "height": 1, "data": ""}
         ],
         "groups": [
@@ -1281,7 +1281,7 @@ fn a_library_of_one_repeated_name_imports_numbered() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn a_library_is_exported_to_a_file_and_imported_from_it() {
-    let dir = vectorcraft_testkit::TempDir::new("library-export");
+    let dir = vectorwaraq_testkit::TempDir::new("library-export");
     let path = dir.join("Brand.vclibrary").to_string_lossy().to_string();
     let (mut s, g, ..) = brand();
     run(&mut s, "library.createGroup", json!({"name": "Logos", "items": [{"kind": "graphic", "item": g}]}));

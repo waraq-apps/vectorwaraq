@@ -1,7 +1,7 @@
 //! The 3D and Materials panel's Materials › Properties: a 3D effect's Roughness and Metallic, the
 //! `material` parameter.
 use serde_json::Value;
-use vectorcraft_three_d::Material;
+use vectorwaraq_three_d::Material;
 
 use super::{EXTRUDE, INFLATE, ROTATE};
 

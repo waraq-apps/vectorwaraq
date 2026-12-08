@@ -4,7 +4,7 @@
 //! <https://ai-scripting.docsforadobe.dev/jsobjref/Story/> and
 //! <https://ai-scripting.docsforadobe.dev/jsobjref/Stories/> describe them.
 //!
-//! VectorCraft's own rules, which the help pages do not state:
+//! VectorWaraq's own rules, which the help pages do not state:
 //! - Assigning `nextFrame` links the last frame of a story to the first frame of another story,
 //!   whose text then flows on after it; `previousFrame` links the other way. Assigning `null`
 //!   breaks that link, and no text moves across it. Point type, a frame of another
@@ -29,8 +29,8 @@ use std::rc::Rc;
 use std::sync::{Arc, Weak};
 
 use serde_json::json;
-use vectorcraft_doc::TextKind;
-use vectorcraft_js::{Data, HostClass, HostError, HostFunction, HostMember, MemberInfo, host_ref};
+use vectorwaraq_doc::TextKind;
+use vectorwaraq_js::{Data, HostClass, HostError, HostFunction, HostMember, MemberInfo, host_ref};
 
 use super::super::{
     Answer, Described, Doc, Host, Item, Link, NOT_FOUND, arg, boolean, class, current, doc_of, doc_ref, edit_item, find_doc, float, function, get,

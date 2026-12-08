@@ -2,8 +2,8 @@
 
 use kurbo::common::solve_quadratic;
 use kurbo::{CubicBez, ParamCurve, PathEl, Point, QuadBez};
-use vectorcraft_doc::{Node, NodeKind};
-use vectorcraft_geom::BezPath;
+use vectorwaraq_doc::{Node, NodeKind};
+use vectorwaraq_geom::BezPath;
 
 use crate::Error;
 
@@ -42,7 +42,7 @@ pub fn ignored_appearance(n: &Node) -> impl Iterator<Item = &'static str> {
 /// in paint order, each curve flattened to straight moves no further than `tolerance_pt` from it.
 /// Guides, hidden objects and objects of other kinds are left out; [`Design::warnings`] names the
 /// kinds left out. [`Error::Invalid`] when `tolerance_pt` is not a positive number,
-/// [`Error::NothingToCut`] when no path has a length, [`Error::TooManyPoints`] past craft-plotter's
+/// [`Error::NothingToCut`] when no path has a length, [`Error::TooManyPoints`] past waraq-plotter's
 /// point limit.
 pub fn collect(nodes: &[&Node], tolerance_pt: f64) -> Result<Design, Error> {
     if !(tolerance_pt.is_finite() && tolerance_pt > 0.0) {
@@ -65,7 +65,7 @@ pub fn collect(nodes: &[&Node], tolerance_pt: f64) -> Result<Design, Error> {
                 for sub in &path.subpaths {
                     bez.truncate(0);
                     sub.to_bezpath_into(&mut bez);
-                    for line in flatten(&bez, tolerance_pt, craft_plotter::MAX_POINTS - points)? {
+                    for line in flatten(&bez, tolerance_pt, waraq_plotter::MAX_POINTS - points)? {
                         points = points.saturating_add(line.len());
                         design.paths.push(line);
                     }

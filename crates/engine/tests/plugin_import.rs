@@ -10,10 +10,10 @@
 use std::path::PathBuf;
 
 use serde_json::{Value, json};
-use vectorcraft_engine::cmd::fileio;
-use vectorcraft_engine::{EngineError, Session};
-use vectorcraft_plugins::wat::{self as tpl, Given};
-use vectorcraft_plugins::{Limits, Plugin};
+use vectorwaraq_engine::cmd::fileio;
+use vectorwaraq_engine::{EngineError, Session};
+use vectorwaraq_plugins::wat::{self as tpl, Given};
+use vectorwaraq_plugins::{Limits, Plugin};
 
 /// An importer's output: one red rectangle from (10, 20) to (110, 70) and a warning.
 const RECT: &str = r#"{"objects":[{"type":"path","name":"Box","path":{"subpaths":[{"closed":true,"anchors":[{"p":[10,20]},{"p":[110,20]},{"p":[110,70]},{"p":[10,70]}]}]},"fills":[{"type":"solid","color":{"model":"rgb","r":1,"g":0,"b":0}}]}],"warnings":["2 layers merged"]}"#;
@@ -27,7 +27,7 @@ const SPINS: &str = "(loop $l (br $l)) (i64.const 0)";
 /// Installs the plug-in written in WAT `src` → its `plugin.list` entry.
 fn install(s: &mut Session, src: &str) -> Value {
     let wasm = wat::parse_str(src).unwrap_or_else(|e| panic!("bad test WAT: {e}"));
-    s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&wasm)})).unwrap()
+    s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm)})).unwrap()
 }
 
 /// An importer `id` reading `extensions` (a JSON list) whose objects are the file it is given.
@@ -37,7 +37,7 @@ fn echo(s: &mut Session, id: &str, extensions: &str) -> Value {
 
 /// `document.open` of a file `name` holding `bytes`, with more params `extra`.
 fn open(s: &mut Session, name: &str, bytes: &[u8], extra: Value) -> Result<Value, EngineError> {
-    let mut p = json!({"name": name, "dataBase64": vectorcraft_format::base64_encode(bytes)});
+    let mut p = json!({"name": name, "dataBase64": vectorwaraq_format::base64_encode(bytes)});
     if let (Some(p), Some(extra)) = (p.as_object_mut(), extra.as_object()) {
         p.extend(extra.clone());
     }
@@ -99,9 +99,9 @@ fn scripted_open_converts_importer_output_to_the_requested_color_space() {
     let script = dir.join("main.jsx");
     let path = serde_json::to_string(&file.to_string_lossy()).unwrap();
     for (argument, mode) in [
-        ("", vectorcraft_doc::ColorMode::Rgb),
-        (", DocumentColorSpace.CMYK", vectorcraft_doc::ColorMode::Cmyk),
-        (", DocumentColorSpace.RGB", vectorcraft_doc::ColorMode::Rgb),
+        ("", vectorwaraq_doc::ColorMode::Rgb),
+        (", DocumentColorSpace.CMYK", vectorwaraq_doc::ColorMode::Cmyk),
+        (", DocumentColorSpace.RGB", vectorwaraq_doc::ColorMode::Rgb),
     ] {
         std::fs::write(&script, format!("Folder.userData; var d = app.open(new File({path}){argument}); vc.log(d.documentColorSpace);")).unwrap();
         let count = s.documents().len();
@@ -110,11 +110,11 @@ fn scripted_open_converts_importer_output_to_the_requested_color_space() {
         let doc = &s.doc().unwrap().doc;
         assert_eq!(doc.color_mode, mode, "{argument}: {out}");
         let color = doc.layers[0].children().unwrap()[0].appearance.fill_paint().color().unwrap();
-        if mode == vectorcraft_doc::ColorMode::Cmyk {
-            assert!(matches!(color, vectorcraft_color::Color::Cmyk { .. }), "{color:?}");
+        if mode == vectorwaraq_doc::ColorMode::Cmyk {
+            assert!(matches!(color, vectorwaraq_color::Color::Cmyk { .. }), "{color:?}");
             assert_eq!(out["log"], json!(["DocumentColorSpace.CMYK"]));
         } else {
-            assert!(matches!(color, vectorcraft_color::Color::Rgb { .. }), "{color:?}");
+            assert!(matches!(color, vectorwaraq_color::Color::Rgb { .. }), "{color:?}");
             assert_eq!(out["log"], json!(["DocumentColorSpace.RGB"]));
         }
     }
@@ -259,7 +259,7 @@ fn file_open_lists_only_the_extensions_it_opens_with_an_importer() {
     let filters: Vec<_> = fileio::open_filters().collect();
     assert!(filters.contains(&("Test test.claimed", &["tcl"][..])), "{filters:?}");
     assert!(!filters.iter().any(|(label, _)| *label == "Test test.claimedonly"), "{filters:?}");
-    assert!(filters.contains(&("Composite fonts", vectorcraft_engine::cmd::compositefonts::EXTS)), "{filters:?}");
+    assert!(filters.contains(&("Composite fonts", vectorwaraq_engine::cmd::compositefonts::EXTS)), "{filters:?}");
     s.execute("plugin.remove", &json!({"id": "test.claimed"})).unwrap();
     s.execute("plugin.remove", &json!({"id": "test.claimedonly"})).unwrap();
 }
@@ -328,7 +328,7 @@ fn the_importer_is_given_its_parameters_and_the_file_s_name() {
     for (i, needle) in needles.into_iter().enumerate() {
         // RECT when the parameters hold the needle; the file, which isn't JSON, otherwise.
         let wasm = wat::parse_str(tpl::when_given(&tpl::importer("test.params", r#"["tsc"]"#, params), Given::Params, needle, RECT)).unwrap();
-        s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "replace": i > 0})).unwrap();
+        s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "replace": i > 0})).unwrap();
         let r = open(&mut s, "Shapes.tsc", b"not json", json!({"params": {"density": 12}}));
         assert_eq!(r.map(|r| r["format"].clone()).map_err(|e| e.to_string()), Ok(json!("plugin.test.params")), "{needle}");
     }
@@ -369,9 +369,9 @@ fn failures_open_nothing() {
         assert!(open(&mut s, "x.tsf", b"?", json!({"importer": format!("plugin.{id}")})).is_err(), "{id}");
         assert_eq!(state(&mut s), before, "{id}");
     }
-    let token = vectorcraft_doc::cancel::CancelToken::new();
+    let token = vectorwaraq_doc::cancel::CancelToken::new();
     token.cancel();
-    let r = vectorcraft_doc::cancel::scope(&token, None, || open(&mut s, "x.tsf", b"?", json!({"importer": "plugin.test.fail.spins"})));
+    let r = vectorwaraq_doc::cancel::scope(&token, None, || open(&mut s, "x.tsf", b"?", json!({"importer": "plugin.test.fail.spins"})));
     assert!(matches!(r, Err(EngineError::Cancelled)), "{r:?}");
     assert_eq!(state(&mut s), before, "canceled");
 }
@@ -382,9 +382,9 @@ fn failures_open_nothing() {
 fn a_canceled_open_stops_the_importer() {
     let mut s = Session::new();
     install(&mut s, &tpl::module(&tpl::importer("test.spins", r#"["tss"]"#, "{}"), SPINS, "", 1));
-    let token = vectorcraft_doc::cancel::CancelToken::new();
+    let token = vectorwaraq_doc::cancel::CancelToken::new();
     token.cancel();
-    let r = vectorcraft_doc::cancel::scope(&token, None, || open(&mut s, "x.tss", b"?", json!({})));
+    let r = vectorwaraq_doc::cancel::scope(&token, None, || open(&mut s, "x.tss", b"?", json!({})));
     assert!(matches!(r, Err(EngineError::Cancelled)), "{r:?}");
     assert!(s.documents().is_empty());
 }
@@ -401,7 +401,7 @@ fn an_importer_past_its_budget_opens_nothing() {
     ];
     for (id, limits, _) in &cases {
         let wasm = wat::parse_str(tpl::module(&tpl::importer(id, r#"["tbg"]"#, "{}"), SPINS, "", 1)).unwrap();
-        vectorcraft_plugins::registry::install(Plugin::load(&wasm, limits.clone()).unwrap()).unwrap();
+        vectorwaraq_plugins::registry::install(Plugin::load(&wasm, limits.clone()).unwrap()).unwrap();
     }
     let mut s = Session::new();
     for (id, _, why) in &cases {
@@ -416,7 +416,7 @@ fn an_importer_past_its_budget_opens_nothing() {
         assert_eq!(state(&mut s), before, "{id}");
     }
     for (id, _, _) in &cases {
-        vectorcraft_plugins::registry::remove(id);
+        vectorwaraq_plugins::registry::remove(id);
     }
 }
 
@@ -428,7 +428,7 @@ fn a_file_past_the_input_limit_is_refused() {
     let mut s = Session::new();
     echo(&mut s, "test.large", r#"["tsb"]"#);
     let path = dir.join("big.tsb");
-    let max = vectorcraft_plugins::import::MAX_INPUT_BYTES;
+    let max = vectorwaraq_plugins::import::MAX_INPUT_BYTES;
     std::fs::File::create(&path).unwrap().set_len(max as u64 + 1).unwrap();
     let e = s.execute("document.open", &json!({"path": path_of(&path)})).unwrap_err();
     assert!(e.to_string().contains("larger than"), "{e}");
@@ -472,47 +472,47 @@ fn a_built_in_file_past_the_input_limit_still_opens() {
         let __dyn: image::DynamicImage = (image::RgbaImage::new(2, 2)).into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.get_mut().extend_from_slice(&__b))
     }
     .unwrap();
     std::fs::write(&path, png.get_ref()).unwrap();
-    std::fs::OpenOptions::new().write(true).open(&path).unwrap().set_len(vectorcraft_plugins::import::MAX_INPUT_BYTES as u64 + 1).unwrap();
+    std::fs::OpenOptions::new().write(true).open(&path).unwrap().set_len(vectorwaraq_plugins::import::MAX_INPUT_BYTES as u64 + 1).unwrap();
     let e = s.execute("document.open", &json!({"path": path_of(&path), "importer": "plugin.test.largepng"})).unwrap_err();
     assert!(e.to_string().contains("larger than"), "{e}");
     assert!(s.documents().is_empty());
     let r = s.execute("document.open", &json!({"path": path_of(&path)})).unwrap();
     assert_eq!(r["format"], "png");
     let mut data = png.into_inner();
-    data.resize((vectorcraft_plugins::import::MAX_INPUT_BYTES + 3) / 3 * 3, 0);
-    let encoded = json!({"name": "big.tsp", "dataBase64": vectorcraft_format::base64_encode(&data)});
+    data.resize((vectorwaraq_plugins::import::MAX_INPUT_BYTES + 3) / 3 * 3, 0);
+    let encoded = json!({"name": "big.tsp", "dataBase64": vectorwaraq_format::base64_encode(&data)});
     assert_eq!(s.execute("document.open", &encoded).unwrap()["format"], "png");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -537,7 +537,7 @@ fn rich_output() -> Value {
         "objects": [
             {"type": "type", "text": "Hello\nWorld", "fontFamily": "No Such Family Q9617", "fontSize": 24,
              "fill": {"type": "solid", "color": {"model": "rgb", "r": 0, "g": 0, "b": 1}}, "transform": [1, 0, 0, 1, 10, 40], "name": "Title"},
-            {"type": "image", "pixelSize": [2, 1], "pixelsBase64": vectorcraft_format::base64_encode(&PIXELS), "transform": [10, 0, 0, 10, 0, 100]},
+            {"type": "image", "pixelSize": [2, 1], "pixelsBase64": vectorwaraq_format::base64_encode(&PIXELS), "transform": [10, 0, 0, 10, 0, 100]},
             rect["objects"][0],
         ],
         "layers": [{"name": "Art", "objects": [1, 2]}, {"name": "Words", "visible": false, "locked": true, "objects": [0]}],
@@ -555,10 +555,10 @@ fn structure(
 ) -> (Vec<(String, bool, bool, Vec<&'static str>)>, Vec<(String, [f64; 4])>, Vec<(String, String, f64, String)>, Vec<u8>, Vec<(&'static str, [f64; 6])>)
 {
     let d = &s.doc().unwrap().doc;
-    let kind = |n: &vectorcraft_doc::Node| match &n.kind {
-        vectorcraft_doc::NodeKind::Text(_) => "type",
-        vectorcraft_doc::NodeKind::Image(_) => "image",
-        vectorcraft_doc::NodeKind::Path { .. } => "path",
+    let kind = |n: &vectorwaraq_doc::Node| match &n.kind {
+        vectorwaraq_doc::NodeKind::Text(_) => "type",
+        vectorwaraq_doc::NodeKind::Image(_) => "image",
+        vectorwaraq_doc::NodeKind::Path { .. } => "path",
         _ => "other",
     };
     let layers = d
@@ -569,18 +569,18 @@ fn structure(
     let boards = d.artboards.iter().map(|a| (a.name.clone(), [a.rect.x0, a.rect.y0, a.rect.x1, a.rect.y1])).collect();
     let (mut types, mut pixels, mut transforms) = (Vec::new(), Vec::new(), Vec::new());
     d.walk(|n| match &n.kind {
-        vectorcraft_doc::NodeKind::Text(t) => {
+        vectorwaraq_doc::NodeKind::Text(t) => {
             transforms.push(("type", t.xf.as_coeffs()));
             let st = &t.runs[0].style;
             let text: String = t.runs.iter().map(|r| r.text.as_str()).collect();
             types.push((text, st.font_family.clone(), st.size, serde_json::to_string(&st.fill).unwrap()));
         }
-        vectorcraft_doc::NodeKind::Image(im) => {
+        vectorwaraq_doc::NodeKind::Image(im) => {
             transforms.push(("image", im.xf.as_coeffs()));
             // Read back through the filter input's own decoder, not the importer's.
             if pixels.is_empty() {
-                let o = vectorcraft_plugins::objects::encode_read_only(d, n).unwrap();
-                pixels = vectorcraft_format::base64_decode(o["pixelsBase64"].as_str().unwrap()).unwrap();
+                let o = vectorwaraq_plugins::objects::encode_read_only(d, n).unwrap();
+                pixels = vectorwaraq_format::base64_decode(o["pixelsBase64"].as_str().unwrap()).unwrap();
             }
         }
         _ => {}
@@ -603,7 +603,7 @@ fn an_api_4_importer_opens_type_images_layers_and_artboards() {
     assert_eq!(warnings.first(), Some(&json!("from the importer")));
     assert!(warnings.iter().any(|w| w.as_str().unwrap().contains("No Such Family Q9617")), "{warnings:?}");
     let opened = structure(&s);
-    let blue = serde_json::to_string(&vectorcraft_color::Paint::solid(vectorcraft_color::Color::rgb(0.0, 0.0, 1.0))).unwrap();
+    let blue = serde_json::to_string(&vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::rgb(0.0, 0.0, 1.0))).unwrap();
     assert_eq!(opened.0, [("Art".to_string(), true, false, vec!["image", "path"]), ("Words".to_string(), false, true, vec!["type"])]);
     assert_eq!(opened.1, [("Front".to_string(), [0.0, 0.0, 200.0, 100.0]), ("Back".to_string(), [220.0, 0.0, 420.0, 100.0])]);
     assert_eq!(opened.2, [("Hello\nWorld".to_string(), "No Such Family Q9617".to_string(), 24.0, blue)]);
@@ -615,8 +615,8 @@ fn an_api_4_importer_opens_type_images_layers_and_artboards() {
     let b = d.bounds_of(&[words.id], false).unwrap();
     assert!(b.x0 >= 9.0 && b.x0 < 12.0 && b.y0 < 40.0 && b.y1 > 40.0, "{b:?}");
 
-    let native = fileio::encode(&s.doc().unwrap().doc, "vectorcraft", &json!({})).unwrap();
-    open(&mut s, "Again.vectorcraft", &native, json!({})).unwrap();
+    let native = fileio::encode(&s.doc().unwrap().doc, "vectorwaraq", &json!({})).unwrap();
+    open(&mut s, "Again.vectorwaraq", &native, json!({})).unwrap();
     assert_eq!(structure(&s), opened, "saved and opened again");
 }
 
@@ -629,7 +629,7 @@ fn rich_output_that_fails_its_checks_changes_nothing() {
     rich_echo(&mut s, "test.richsome", r#"["type","image","layer"]"#);
     let before = open_edited(&mut s, "test.richsome.edited");
     let mut short = rich_output();
-    short["objects"][1]["pixelsBase64"] = json!(vectorcraft_format::base64_encode(&PIXELS[..4]));
+    short["objects"][1]["pixelsBase64"] = json!(vectorwaraq_format::base64_encode(&PIXELS[..4]));
     let mut twice = rich_output();
     twice["layers"][1]["objects"] = json!([0, 2]);
     let mut wide = rich_output();

@@ -5,11 +5,11 @@ use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
 use kurbo::{BezPath, ParamCurve, ParamCurveDeriv, PathEl, PathSeg, Shape};
-use vectorcraft_doc::Justify;
-use vectorcraft_geom::{Affine, Point, Vec2};
+use vectorwaraq_doc::Justify;
+use vectorwaraq_geom::{Affine, Point, Vec2};
 
-use craft_dxf::acis;
-use craft_dxf::model::{self, EntityRecord, Groups, HatchEdge, HatchPath};
+use waraq_dxf::acis;
+use waraq_dxf::model::{self, EntityRecord, Groups, HatchEdge, HatchPath};
 
 use super::build::MAX_ELEMENTS;
 use super::curve::{self, Vertex};
@@ -959,11 +959,11 @@ fn text(t: &model::Text, g: &Groups<'_>, attrib: bool, ocs: Affine) -> Option<Te
 }
 
 /// MTEXT. The contents are read from groups 3 and 1 as written, as for [`text`].
-fn mtext(t: &model::MText, tags: &[craft_dxf::Tag]) -> Option<TextItem> {
+fn mtext(t: &model::MText, tags: &[waraq_dxf::Tag]) -> Option<TextItem> {
     // The text comes in 250-character chunks (3) before the last (1), up to an embedded object.
     let (own, _) = model::text::split_embedded(tags);
     let g = Groups(own);
-    let raw: String = own.iter().filter(|t| t.code == 3).map(craft_dxf::Tag::str).chain(g.s(1)).collect();
+    let raw: String = own.iter().filter(|t| t.code == 3).map(waraq_dxf::Tag::str).chain(g.s(1)).collect();
     let (s, family) = super::text::mtext(&raw);
     if s.trim().is_empty() {
         return None;

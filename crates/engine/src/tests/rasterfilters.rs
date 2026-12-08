@@ -5,10 +5,10 @@
 //! as images of the effected object.
 
 use serde_json::{Value, json};
-use vectorcraft_color::cms;
-use vectorcraft_doc::NodeKind;
-use vectorcraft_geom::Rect;
-use vectorcraft_render::{Rendered, Renderer};
+use vectorwaraq_color::cms;
+use vectorwaraq_doc::NodeKind;
+use vectorwaraq_geom::Rect;
+use vectorwaraq_render::{Rendered, Renderer};
 
 use crate::*;
 
@@ -136,7 +136,7 @@ fn listed_applied_edited_and_undone() {
     // Radial Blur's Blur Center is refused outside 0 to 1 instead.
     let center = |id: &str, k: &str| id == "blur.radial" && matches!(k, "centerX" | "centerY");
     for id in ["blur.radial", "sharpen.unsharpMask"] {
-        let defaults = vectorcraft_render::effects::default_params(id).unwrap();
+        let defaults = vectorwaraq_render::effects::default_params(id).unwrap();
         let junk: serde_json::Map<String, Value> = defaults
             .as_object()
             .unwrap()
@@ -195,7 +195,7 @@ fn halftone_pattern_settings_survive_a_save_and_open() {
     let set = json!({"size": 7.0, "contrast": 20.0, "patternType": "line"});
     s.execute("effect.apply", &json!({"effect": "sketch.halftonePattern", "ids": [g], "params": set})).unwrap();
     let drawn = render(&s);
-    let doc = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let doc = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     assert_eq!(doc.node(NodeId(g)).unwrap().appearance.effects[0].params, set);
     assert_eq!(Renderer::new().render_region(&doc, Rect::new(0.0, 0.0, 200.0, 200.0), 1.0, true).pixels, drawn.pixels);
     // Each setting shows: changing any one draws differently.
@@ -259,7 +259,7 @@ fn artistic_settings_survive_a_save_and_open() {
         let g = s.execute("object.group", &json!({})).unwrap()["id"].as_u64().unwrap();
         s.execute("effect.apply", &json!({"effect": id, "ids": [g], "params": set})).unwrap();
         let drawn = render(&s);
-        let doc = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+        let doc = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
         assert_eq!(doc.node(NodeId(g)).unwrap().appearance.effects[0].params, set, "{id}");
         assert_eq!(Renderer::new().render_region(&doc, Rect::new(0.0, 0.0, 200.0, 200.0), 1.0, true).pixels, drawn.pixels, "{id}");
         for change in changes {
@@ -281,34 +281,34 @@ fn rings_png() -> Vec<u8> {
         let __dyn: image::DynamicImage = img.into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
@@ -325,29 +325,29 @@ fn glass_params(s: &Session, g: u64) -> Value {
 #[test]
 fn glass_loads_a_texture_saves_it_and_draws_it() {
     let png = rings_png();
-    let data = vectorcraft_format::base64_encode(&png);
+    let data = vectorwaraq_format::base64_encode(&png);
     let (mut s, g) = striped();
     let file = json!({"name": "rings.png", "dataBase64": data});
     s.execute("effect.apply", &json!({"effect": "distort.glass", "ids": [g], "params": {"distortion": 12, "textureImage": file}})).unwrap();
     let p = glass_params(&s, g);
     assert_eq!(p["texture"], json!("loaded"), "loading a texture picks it");
     let stored = p["textureImage"].as_str().unwrap().to_string();
-    let texture = vectorcraft_render::effects::pixel::texture(&stored).unwrap();
+    let texture = vectorwaraq_render::effects::pixel::texture(&stored).unwrap();
     assert_eq!(texture.size(), (12, 10));
     let loaded = render(&s);
     // The same Glass with each built-in texture draws differently.
-    for (_, builtin) in vectorcraft_render::effects::pixel::GLASS_TEXTURES {
+    for (_, builtin) in vectorwaraq_render::effects::pixel::GLASS_TEXTURES {
         s.execute("effect.setParams", &json!({"index": 0, "ids": [g], "params": {"texture": builtin}})).unwrap();
         assert!(mean_diff(&loaded, &render(&s)) > 0.001, "{builtin}");
     }
     s.execute("effect.setParams", &json!({"index": 0, "ids": [g], "params": {"texture": "loaded"}})).unwrap();
     assert_eq!(render(&s).pixels, loaded.pixels, "the texture stayed with the effect");
     // Saved and opened again: the same texture, drawn the same.
-    let doc = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let doc = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     assert_eq!(doc.node(NodeId(g)).unwrap().appearance.effects[0].params, glass_params(&s, g));
     assert_eq!(Renderer::new().render_region(&doc, Rect::new(0.0, 0.0, 200.0, 200.0), 1.0, true).pixels, loaded.pixels);
     // The same file by path, through Effect Options, stores the same texture.
-    let dir = vectorcraft_testkit::TempDir::new("glass-texture");
+    let dir = vectorwaraq_testkit::TempDir::new("glass-texture");
     let path = dir.join("rings.png");
     std::fs::write(&path, &png).unwrap();
     let (mut t, h) = striped();
@@ -371,7 +371,7 @@ fn glass_loads_a_texture_saves_it_and_draws_it() {
 #[test]
 fn glass_refuses_a_texture_that_is_not_an_image() {
     let (mut s, g) = striped();
-    let junk = vectorcraft_format::base64_encode(b"not an image");
+    let junk = vectorwaraq_format::base64_encode(b"not an image");
     let not_stored = "textureImage: give {path} or {name, dataBase64}";
     let refused = [
         (json!({"name": "a.png", "dataBase64": junk}), "not an image VectorWaraq reads"),
@@ -395,7 +395,7 @@ fn glass_refuses_a_texture_that_is_not_an_image() {
 #[test]
 fn texturizer_loads_a_texture_and_draws_it() {
     let png = rings_png();
-    let data = vectorcraft_format::base64_encode(&png);
+    let data = vectorwaraq_format::base64_encode(&png);
     let (mut s, g) = striped();
     let file = json!({"name": "rings.png", "dataBase64": data});
     s.execute("effect.apply", &json!({"effect": "texture.texturizer", "ids": [g], "params": {"relief": 20, "textureImage": file}})).unwrap();
@@ -403,13 +403,13 @@ fn texturizer_loads_a_texture_and_draws_it() {
     assert_eq!(p["texture"], json!("loaded"));
     let loaded = render(&s);
     assert!(glass_params(&s, g)["textureImage"].as_str().is_some());
-    for (_, builtin) in vectorcraft_render::effects::pixel::TEXTURES {
+    for (_, builtin) in vectorwaraq_render::effects::pixel::TEXTURES {
         s.execute("effect.setParams", &json!({"index": 0, "ids": [g], "params": {"texture": builtin}})).unwrap();
         assert!(mean_diff(&loaded, &render(&s)) > 0.001, "{builtin}");
     }
     s.execute("effect.setParams", &json!({"index": 0, "ids": [g], "params": {"texture": "loaded"}})).unwrap();
     assert_eq!(render(&s).pixels, loaded.pixels);
-    let doc = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let doc = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     assert_eq!(doc.node(NodeId(g)).unwrap().appearance.effects[0].params, glass_params(&s, g));
     assert_eq!(Renderer::new().render_region(&doc, Rect::new(0.0, 0.0, 200.0, 200.0), 1.0, true).pixels, loaded.pixels);
 }
@@ -420,26 +420,26 @@ fn texturizer_loads_a_texture_and_draws_it() {
 #[test]
 fn rough_pastels_loads_a_texture_saves_it_and_draws_it() {
     let png = rings_png();
-    let data = vectorcraft_format::base64_encode(&png);
+    let data = vectorwaraq_format::base64_encode(&png);
     let (mut s, g) = striped();
     let file = json!({"name": "rings.png", "dataBase64": data});
     s.execute("effect.apply", &json!({"effect": "artistic.roughPastels", "ids": [g], "params": {"relief": 20, "textureImage": file}})).unwrap();
     let p = glass_params(&s, g);
     assert_eq!(p["texture"], json!("loaded"), "loading a texture picks it");
     let stored = p["textureImage"].as_str().unwrap().to_string();
-    assert_eq!(vectorcraft_render::effects::pixel::texture(&stored).unwrap().size(), (12, 10));
+    assert_eq!(vectorwaraq_render::effects::pixel::texture(&stored).unwrap().size(), (12, 10));
     let loaded = render(&s);
-    for (_, builtin) in vectorcraft_render::effects::pixel::TEXTURES {
+    for (_, builtin) in vectorwaraq_render::effects::pixel::TEXTURES {
         s.execute("effect.setParams", &json!({"index": 0, "ids": [g], "params": {"texture": builtin}})).unwrap();
         assert!(mean_diff(&loaded, &render(&s)) > 0.001, "{builtin}");
     }
     s.execute("effect.setParams", &json!({"index": 0, "ids": [g], "params": {"texture": "loaded"}})).unwrap();
     assert_eq!(render(&s).pixels, loaded.pixels, "the texture stayed with the effect");
-    let doc = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let doc = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     assert_eq!(doc.node(NodeId(g)).unwrap().appearance.effects[0].params, glass_params(&s, g));
     assert_eq!(Renderer::new().render_region(&doc, Rect::new(0.0, 0.0, 200.0, 200.0), 1.0, true).pixels, loaded.pixels);
     // A file that isn't an image changes nothing.
-    let junk = vectorcraft_format::base64_encode(b"not an image");
+    let junk = vectorwaraq_format::base64_encode(b"not an image");
     let before = glass_params(&s, g);
     let e = s.execute("effect.setParams", &json!({"index": 0, "ids": [g], "params": {"textureImage": {"dataBase64": junk}}})).unwrap_err();
     assert!(e.to_string().contains("textureImage"), "{e}");
@@ -447,7 +447,7 @@ fn rough_pastels_loads_a_texture_saves_it_and_draws_it() {
     assert!(e.to_string().contains("textureImage"), "{e}");
     assert_eq!(glass_params(&s, g), before);
     // The same file by path, through Effect Options, stores the same texture; undo takes it away.
-    let dir = vectorcraft_testkit::TempDir::new("rough-pastels-texture");
+    let dir = vectorwaraq_testkit::TempDir::new("rough-pastels-texture");
     let path = dir.join("rings.png");
     std::fs::write(&path, &png).unwrap();
     let (mut t, h) = striped();
@@ -484,7 +484,7 @@ fn pdf_and_svg_write_the_effected_object_as_an_image() {
         // PDF: an image that reads back as the canvas shows it.
         let r = crate::cmd::rasterfx::export_pdf_with_report(&doc, &Default::default()).unwrap();
         assert!(r.warnings.is_empty(), "{id}: {:?}", r.warnings);
-        let back = vectorcraft_pdf::import(&r.bytes).unwrap();
+        let back = vectorwaraq_pdf::import(&r.bytes).unwrap();
         let diff = mean_diff(&render(&s), &Renderer::new().render_region(&back, Rect::new(0.0, 0.0, 200.0, 200.0), 1.0, true));
         assert!(diff < 0.03, "{id}: PDF reads back {:.2}% off", diff * 100.0);
         // SVG: the object becomes an image; a Gaussian Blur alone stays a live filter.

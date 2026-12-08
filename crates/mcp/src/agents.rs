@@ -1,15 +1,15 @@
 //! Agents in the open window: the CLI's side of the Waraq Hub's switch.
 //!
-//! While the launcher's *Settings › AI agents* switch names VectorCraft (behind the suite's `AI-MCP`
+//! While the launcher's *Settings › AI agents* switch names VectorWaraq (behind the suite's `AI-MCP`
 //! flag), the desktop app serves its control channel on loopback and publishes where in its
-//! settings folder (`craft::automation::agents::AgentLink`, `vectorcraft_ui_egui::agents`). Plain
+//! settings folder (`waraq::automation::agents::AgentLink`, `vectorwaraq_ui_egui::agents`). Plain
 //! `vectorwaraq-cli mcp` reads that file on every tool call ([`LiveBackend`], over the shared
-//! `craft::automation::agents::Live`), so an MCP client's configuration holds no port and no token,
+//! `waraq::automation::agents::Live`), so an MCP client's configuration holds no port and no token,
 //! and the app may start, quit or move to another port while the client stays connected. Adding
-//! VectorCraft to MCP clients is the launcher's job (one entry for every Waraq app); VectorCraft
+//! VectorWaraq to MCP clients is the launcher's job (one entry for every Waraq app); VectorWaraq
 //! writes no client configuration.
 //!
-//! What is VectorCraft's here: its launcher id, its window client ([`Window`], which makes the app
+//! What is VectorWaraq's here: its launcher id, its window client ([`Window`], which makes the app
 //! prove it holds the token before it proves it holds it too) and its headless session
 //! ([`Headless`] with the agent folders as automation roots).
 
@@ -22,19 +22,19 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-use craft::automation::agents::{self as shared, AgentSettings, Consent, HeadlessFolders, Route, WhenAppClosed};
-use craft::automation::client::{CALL_TIMEOUT, CONNECT_TIMEOUT, MAX_REPLY_BYTES};
-use craft::automation::security::{self, ProofRole};
-use craft::control::agents::{AgentFolders, folders_answer};
+use waraq::automation::agents::{self as shared, AgentSettings, Consent, HeadlessFolders, Route, WhenAppClosed};
+use waraq::automation::client::{CALL_TIMEOUT, CONNECT_TIMEOUT, MAX_REPLY_BYTES};
+use waraq::automation::security::{self, ProofRole};
+use waraq::control::agents::{AgentFolders, folders_answer};
 use serde_json::{Value, json};
-use vectorcraft_engine::file_access::{Access, AutomationRoots};
+use vectorwaraq_engine::file_access::{Access, AutomationRoots};
 
 use crate::backend::Backend;
 use crate::headless::Headless;
 
-/// The id the Waraq Hub's app list names VectorCraft by (its catalog id).
+/// The id the Waraq Hub's app list names VectorWaraq by (its catalog id).
 pub const LAUNCHER_APP_ID: &str = "vectorwaraq";
-/// The app's name in messages and its default agent folder (`Documents/Waraq/Agents/VectorCraft`).
+/// The app's name in messages and its default agent folder (`Documents/Waraq/Agents/VectorWaraq`).
 pub const APP_NAME: &str = "VectorWaraq";
 /// The desktop app's file name beside the CLI (without `.exe`).
 pub const APP_EXE: &str = "VectorWaraq";
@@ -43,8 +43,8 @@ pub const FOLDERS_METHOD: &str = "agent.folders";
 /// What a tool that needs the window says in a session without one.
 pub const NEEDS_WINDOW: &str = "needs the open VectorWaraq window: open VectorWaraq with AI agents on and run `vectorwaraq-cli mcp` without --headless";
 
-/// Whether the person lets agents use VectorCraft now: with the suite's `AI-MCP` flag, the
-/// launcher's switch. VectorCraft had no agent consent of its own before the switch, so without
+/// Whether the person lets agents use VectorWaraq now: with the suite's `AI-MCP` flag, the
+/// launcher's switch. VectorWaraq had no agent consent of its own before the switch, so without
 /// the flag agents get a session without a window.
 pub fn allowed_now() -> bool {
     shared::agents_allowed(shared::mcp_flag(), shared::launcher_allows(LAUNCHER_APP_ID), false)
@@ -178,7 +178,7 @@ fn read_line(reader: &mut BufReader<TcpStream>, deadline: Instant, cancellable: 
             Ok(_) if line.len() as u64 > MAX_REPLY_BYTES => return Err("the window's reply is too long".into()),
             Ok(_) => return Err("the window closed the connection".into()),
             Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {
-                if cancellable && vectorcraft_engine::cancel::is_cancelled() {
+                if cancellable && vectorwaraq_engine::cancel::is_cancelled() {
                     return Err("cancelled".into());
                 }
             }
@@ -196,7 +196,7 @@ impl Backend for Window {
         let id = self.next_id;
         self.next_id = self.next_id.wrapping_add(1).max(1);
         let Some(conn) = self.conn.as_mut() else { return Err("not connected".into()) };
-        let cancellable = vectorcraft_engine::cancel::is_cancellable();
+        let cancellable = vectorwaraq_engine::cancel::is_cancellable();
         match round_trip(conn, id, method, params, cancellable) {
             Ok(answer) => answer,
             // Never sent again: the request may have run. The next call reconnects.
@@ -265,7 +265,7 @@ impl LiveConfig {
             launch: None,
             launch_timeout: shared::LAUNCH_TIMEOUT,
             allowed: allowed_now,
-            default_folder: craft::control::agents::default_folder(APP_NAME)
+            default_folder: waraq::control::agents::default_folder(APP_NAME)
                 .and_then(|p| Some(p.parent()?.parent()?.parent()?.join("Waraq").join("Agents").join(APP_NAME))),
             headless: Box::new(|roots| Headless::with_document().with_automation_roots(roots)),
         }
@@ -274,7 +274,7 @@ impl LiveConfig {
 
 /// Plain `vectorwaraq-cli mcp`: every call goes to the open window while the person lets agents
 /// use it, otherwise to a headless session; a closed app follows the closed-app choice. The lookup
-/// is the shared `craft::automation::agents::Live`; a session that went headless stays headless.
+/// is the shared `waraq::automation::agents::Live`; a session that went headless stays headless.
 pub struct LiveBackend {
     live: shared::Live<SharedWindow, SharedHeadless>,
     config_dir: PathBuf,

@@ -11,18 +11,18 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use craft::host::PickRequest;
-use craft::ui::contract::Bind;
-use craft::ui::dialog::dialog_id;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind};
-use craft::ui::runtime::env::Label;
-use craft::ui::runtime::requests::PathKind;
+use waraq::host::PickRequest;
+use waraq::ui::contract::Bind;
+use waraq::ui::dialog::dialog_id;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::runtime::requests::PathKind;
 use serde_json::{Value, json};
-use vectorcraft_engine::EngineError;
+use vectorwaraq_engine::EngineError;
 
 use super::confirm::{ask, ask_in_document};
 use crate::background::{self, Writer};
-use crate::{VectorcraftApp, file_asks, io};
+use crate::{VectorwaraqApp, file_asks, io};
 
 /// The key of the Package dialog on the host.
 const KEY: &str = "package";
@@ -38,12 +38,12 @@ const OPTIONS: [(&str, &str); 5] = [
 ];
 
 /// Is there no file system to write a folder to (the web downloads a zip)?
-fn downloads(app: &VectorcraftApp) -> bool {
+fn downloads(app: &VectorwaraqApp) -> bool {
     app.services.download.is_some()
 }
 
 /// Open the dialog for the active document; one never saved is offered Save As first.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let st = app.session.active().ok_or("no document")?;
     let Some(path) = st.path.clone() else {
         ask_in_document(
@@ -95,7 +95,7 @@ fn params(web: bool) -> Vec<Param> {
 }
 
 /// Answers the Location row's Browse: a folder pick through the file asks, whose answer goes back into the dialog.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     let id = dialog_id(KEY);
     let Some(request) = dialogs.with(|host| host.get_mut_by_id::<HostedParamDialog>(id).map(HostedParamDialog::pick_path)) else {
@@ -107,7 +107,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
     }
 }
 
-fn require_package_document(app: &VectorcraftApp, (document, reverts): (u64, u64)) -> Result<(), String> {
+fn require_package_document(app: &VectorwaraqApp, (document, reverts): (u64, u64)) -> Result<(), String> {
     let Some(active) = app.session.active().filter(|st| st.uid == document) else {
         return Err(tl!("Package can only save and collect the document where it was opened.").to_owned());
     };
@@ -119,7 +119,7 @@ fn require_package_document(app: &VectorcraftApp, (document, reverts): (u64, u64
 
 /// What OK does: save a dirty document, then write the package (on the worker with Background Export on) or
 /// download it. `Err` refuses the OK and keeps the dialog open; the reply says whether the package is in the background.
-pub(super) fn confirm(app: &mut VectorcraftApp, fields: &DialogFields) -> Result<Value, String> {
+pub(super) fn confirm(app: &mut VectorwaraqApp, fields: &DialogFields) -> Result<Value, String> {
     let document = app.package_document.ok_or("no Package dialog open")?;
     require_package_document(app, document)?;
     let text = |key: &str| fields.text(key).unwrap_or_default();
@@ -137,7 +137,7 @@ pub(super) fn confirm(app: &mut VectorcraftApp, fields: &DialogFields) -> Result
     // nothing yet, no package is written.
     let mut saving = None;
     if app.session.active().is_some_and(|st| st.is_dirty()) {
-        let r = io::save(app, vectorcraft_engine::cmd::fileio::SaveMode::Save, &json!({}), false)?;
+        let r = io::save(app, vectorwaraq_engine::cmd::fileio::SaveMode::Save, &json!({}), false)?;
         // The save asks first (it would replace a file that loses what opening it left out).
         if r.get("pending").is_some() {
             return Ok(r);
@@ -176,12 +176,12 @@ pub(super) fn confirm(app: &mut VectorcraftApp, fields: &DialogFields) -> Result
         package.write(&mut write).map_err(|e| e.to_string())
     };
     let start =
-        move |app: &mut VectorcraftApp| background::run(app, enabled, label, None, work, move |app, r| packaged(app, r, web, in_background.get()));
+        move |app: &mut VectorwaraqApp| background::run(app, enabled, label, None, work, move |app, r| packaged(app, r, web, in_background.get()));
     // Both in the background: the package, collected from the document as it is now, starts once
     // the save is written, with the automation roots in force at OK.
     if let Some(id) = saving.filter(|_| enabled) {
         later.set(true);
-        let scope = vectorcraft_engine::file_access::ScopeHandle::capture();
+        let scope = vectorwaraq_engine::file_access::ScopeHandle::capture();
         background::after(app, id, move |app, r| {
             if saved(r)
                 && let Err(e) = scope.run(|| start(app))
@@ -207,7 +207,7 @@ fn saved(r: &Result<Value, String>) -> bool {
 /// Report the package `r` (`file.package`'s reply): the status bar, the web's download, and the
 /// offer to show the package folder. `later`: it was written in the background, after the dialog
 /// closed, and a dialog open now is another one, which stays (the status bar names the folder).
-fn packaged(app: &mut VectorcraftApp, r: Result<Value, String>, web: bool, later: bool) -> Result<Value, String> {
+fn packaged(app: &mut VectorwaraqApp, r: Result<Value, String>, web: bool, later: bool) -> Result<Value, String> {
     let r = r.inspect_err(|e| app.ui.status = e.clone())?;
     let n = r["files"].as_array().map_or(0, Vec::len);
     let missing = r["missingLinks"].as_array().map_or(0, Vec::len);
@@ -216,7 +216,7 @@ fn packaged(app: &mut VectorcraftApp, r: Result<Value, String>, web: bool, later
     let n = n as u64;
     if web {
         let name = r["name"].as_str().unwrap_or("package.zip").to_string();
-        let bytes = vectorcraft_format::base64_decode(r["dataBase64"].as_str().unwrap_or_default()).ok_or("the package came back damaged")?;
+        let bytes = vectorwaraq_format::base64_decode(r["dataBase64"].as_str().unwrap_or_default()).ok_or("the package came back damaged")?;
         // The web shows no dialog, so the status line names every font left out. The download runs the continuation at once.
         let status = package_status(n, None, &package_status_note(missing, &fonts));
         return io::write_named(app, None, &name, bytes, move |app, _path| {
@@ -309,7 +309,7 @@ fn join_notes(missing: Option<String>, fonts: Option<String>) -> String {
 }
 
 /// `file.showPackage {folder}`: show a package folder in the file manager.
-pub fn show_package(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn show_package(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     app.refuse_automation("file.showPackage")?;
     let folder = p.get("folder").and_then(Value::as_str).ok_or("missing `folder`")?.to_string();
     // A package is a folder: an executable, shortcut or app bundle would run, not be shown.

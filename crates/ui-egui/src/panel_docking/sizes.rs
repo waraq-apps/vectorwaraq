@@ -6,7 +6,7 @@
 
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::panels::{part_hidden, set_part_hidden};
 
 /// A part of a panel that can be hidden.
@@ -61,7 +61,7 @@ pub(crate) fn has_sizes(panel: &str) -> bool {
     sizes_of(panel).is_some()
 }
 
-fn hidden(app: &VectorcraftApp, part: Part) -> bool {
+fn hidden(app: &VectorwaraqApp, part: Part) -> bool {
     match part {
         Part::Hide(key) => part_hidden(app, key),
         Part::ColorOptions => app.ui.color_panel.hide_options,
@@ -70,7 +70,7 @@ fn hidden(app: &VectorcraftApp, part: Part) -> bool {
     }
 }
 
-fn set_hidden(app: &mut VectorcraftApp, part: Part, hide: bool) {
+fn set_hidden(app: &mut VectorwaraqApp, part: Part, hide: bool) {
     match part {
         Part::Hide(key) => set_part_hidden(app, key, hide),
         Part::ColorOptions => app.ui.color_panel.hide_options = hide,
@@ -80,7 +80,7 @@ fn set_hidden(app: &mut VectorcraftApp, part: Part, hide: bool) {
 }
 
 /// The size `panel` shows now (0 is the largest), or `None` when its parts match no size.
-fn current(app: &VectorcraftApp, sizes: &Sizes) -> Option<usize> {
+fn current(app: &VectorwaraqApp, sizes: &Sizes) -> Option<usize> {
     let now: Vec<bool> = sizes.parts.iter().map(|&part| hidden(app, part)).collect();
     sizes.sizes.iter().position(|size| *size == now.as_slice())
 }
@@ -89,7 +89,7 @@ fn current(app: &VectorcraftApp, sizes: &Sizes) -> Option<usize> {
 /// triangle in its group's header does. An unknown panel or a panel without display sizes is an
 /// error, and then nothing changes. → {panel, size, sizes}: the size shown now (0 is the largest)
 /// and how many sizes the panel has.
-pub(crate) fn command(app: &mut VectorcraftApp, params: &Value) -> Result<Value, String> {
+pub(crate) fn command(app: &mut VectorwaraqApp, params: &Value) -> Result<Value, String> {
     let raw = params.get("panel").and_then(Value::as_str).unwrap_or_default();
     let panel = super::normalize(raw).ok_or_else(|| format!("unknown panel `{raw}`"))?;
     let sizes = sizes_of(panel).ok_or_else(|| format!("`{panel}` has no display sizes to cycle"))?;

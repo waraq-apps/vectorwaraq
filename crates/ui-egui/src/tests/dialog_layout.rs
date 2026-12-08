@@ -4,11 +4,11 @@
 use egui::{Pos2, Rect};
 use egui_kittest::kittest::{NodeT, Queryable};
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
-type Window = egui_kittest::Harness<'static, VectorcraftApp>;
+type Window = egui_kittest::Harness<'static, VectorwaraqApp>;
 
 /// A document with one selected rectangle, in a window that runs whole app frames.
 fn window() -> Window {
@@ -17,13 +17,13 @@ fn window() -> Window {
 
 /// [`window`] at `size` points.
 fn window_in(size: egui::Vec2) -> Window {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
     app.run("shape.rectangle", json!({"x": 40, "y": 40, "width": 120, "height": 90})).unwrap();
     app.run("select.all", json!({})).unwrap();
     let mut fonts = false;
     let mut h = egui_kittest::Harness::builder().with_size(size).build_ui_state(
-        move |ui, app: &mut VectorcraftApp| {
+        move |ui, app: &mut VectorwaraqApp| {
             if !std::mem::replace(&mut fonts, true) {
                 crate::testing::install(ui.ctx());
                 return;
@@ -47,7 +47,7 @@ fn step(h: &mut Window) {
     let ctx = h.ctx.clone();
     let app = h.state_mut();
     app.adopt_context(&ctx);
-    craft::ui::shell::embed::before_input(&ctx, |out| app.frame_input(out));
+    waraq::ui::shell::embed::before_input(&ctx, |out| app.frame_input(out));
     h.step();
     crate::testing::run_fired(h.state_mut(), &ctx);
 }
@@ -199,7 +199,7 @@ fn scroll_down(h: &mut Window, screen: Rect) -> Vec<(String, Rect)> {
 #[test]
 fn dialogs_on_a_short_screen_keep_their_buttons_and_rows_in_reach() {
     const SET: &str = "/Menus {\n /Edit {\n  /Acme\\ Undo { /Context 0 /Modifiers 11 /Represent 0 /Key 902 }\n }\n}\n";
-    type Open = fn(&mut VectorcraftApp);
+    type Open = fn(&mut VectorwaraqApp);
     // A dialog, how it opens, its buttons, text in its lists or rows, and screen heights with whether
     // that text is then in reach.
     type Case = (&'static str, Open, &'static [&'static str], &'static [&'static str], &'static [(f32, bool)]);
@@ -207,7 +207,7 @@ fn dialogs_on_a_short_screen_keep_their_buttons_and_rows_in_reach() {
         (
             "Import Shortcut Set",
             |app| {
-                let data = vectorcraft_format::base64_encode(SET.as_bytes());
+                let data = vectorwaraq_format::base64_encode(SET.as_bytes());
                 app.run("ui.shortcutImportDialog", json!({"name": "Set.kys", "dataBase64": data})).unwrap();
             },
             &["Import as New Set", "Cancel Import"],
@@ -223,13 +223,13 @@ fn dialogs_on_a_short_screen_keep_their_buttons_and_rows_in_reach() {
         ),
     ];
     // The Keyboard Shortcuts window behind Import Shortcut Set lists the language commands in their own
-    // scripts, which need the craft-fonts faces. A craft-fonts checkout without a Gujarati face (the one
+    // scripts, which need the waraq-fonts faces. A waraq-fonts checkout without a Gujarati face (the one
     // CI pins) draws the Gujarati name as a box: this test checks where rows stand, not glyph coverage.
-    let has = |script: &str| vectorcraft_text::CRAFT_FONTS.iter().any(|f| f.has_script(script));
+    let has = |script: &str| vectorwaraq_text::WARAQ_FONTS.iter().any(|f| f.has_script(script));
     let mut wrong = vec![];
     for (name, open, labels, rows, heights) in opens {
         if name == "Import Shortcut Set" && !has("Deva") {
-            eprintln!("skipped Import Shortcut Set: built without craft-fonts (set CRAFT_FONTS_DIR to a craft-fonts checkout to run it)");
+            eprintln!("skipped Import Shortcut Set: built without waraq-fonts (set WARAQ_FONTS_DIR to a waraq-fonts checkout to run it)");
             continue;
         }
         for &(height, rows_seen) in heights {

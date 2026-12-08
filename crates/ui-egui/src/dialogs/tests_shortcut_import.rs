@@ -4,18 +4,18 @@
 use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::shortcut_import::{foreign_set, remember};
-use crate::{VectorcraftApp, io, shortcut_editor};
+use crate::{VectorwaraqApp, io, shortcut_editor};
 
-fn app() -> VectorcraftApp {
-    VectorcraftApp::new(Session::new(), Default::default())
+fn app() -> VectorwaraqApp {
+    VectorwaraqApp::new(Session::new(), Default::default())
 }
 
 /// One frame of a window, which builds its keymap, then a pass of Keyboard Shortcuts in it, which
 /// takes up a pending review.
-fn frame(app: &mut VectorcraftApp) {
+fn frame(app: &mut VectorwaraqApp) {
     let ctx = crate::testing::ui_context();
     crate::tests::synthetic::key_frame(app, &ctx, vec![]);
     let mut out = ctx.run_ui(egui::RawInput::default(), |ui| shortcut_editor::show(app, ui));
@@ -23,29 +23,29 @@ fn frame(app: &mut VectorcraftApp) {
 }
 
 /// Keyboard Shortcuts' keymap, once a frame has given it one.
-fn dialog_keymap(app: &mut VectorcraftApp) -> &mut craft::keymap::Keymap {
+fn dialog_keymap(app: &mut VectorwaraqApp) -> &mut waraq::keymap::Keymap {
     frame(app);
     app.shortcuts_dialog.as_mut().and_then(|d| d.keymap.as_mut()).expect("the dialog's keymap")
 }
 
 /// A set's name and each entry's item, line and target.
-type Review = (String, Vec<(String, Option<usize>, Option<craft::keymap::CommandRef>)>);
+type Review = (String, Vec<(String, Option<usize>, Option<waraq::keymap::CommandRef>)>);
 
 /// The review the dialog shows.
-fn review(app: &VectorcraftApp) -> Option<Review> {
+fn review(app: &VectorwaraqApp) -> Option<Review> {
     let d = app.shortcuts_dialog.as_ref()?;
     let r = d.state.snapshot(d.keymap.as_ref()?)?.review?;
     Some((r.name, r.entries.into_iter().map(|e| (e.item, e.line, e.target)).collect()))
 }
 
-fn remember_matches(app: &mut VectorcraftApp, matches: Value) {
+fn remember_matches(app: &mut VectorwaraqApp, matches: Value) {
     app.run("importMatches.set", json!({ "matches": matches })).unwrap();
 }
 
 const SET: &str = "/Menus {\n /Edit {\n  /Acme\\ Undo { /Context 0 /Modifiers 11 /Represent 0 /Key 902 }\n  /Acme\\ Copy { /Modifiers 11 /Key 902 }\n }\n /Acme\\ Pen { /Modifiers 11 /Key 901 }\n /Acme\\ Gadget { /Modifiers 0 /Key 48 }\n}\n";
 
 /// The answers an earlier import left for [`SET`].
-fn earlier_answers(app: &mut VectorcraftApp) {
+fn earlier_answers(app: &mut VectorwaraqApp) {
     remember_matches(
         app,
         json!([
@@ -61,7 +61,7 @@ fn earlier_answers(app: &mut VectorcraftApp) {
 }
 
 /// What `shortcutSet.read` makes of `text`.
-fn read(app: &mut VectorcraftApp, text: &str) -> Value {
+fn read(app: &mut VectorwaraqApp, text: &str) -> Value {
     app.run("shortcutSet.read", json!({ "name": "Set.kys", "data": text })).unwrap()
 }
 
@@ -87,7 +87,7 @@ fn kys_files_open_the_review() {
     // A file in another form says so, and opens nothing.
     let mut fresh = self::app();
     let e = io::open_bytes(&mut fresh, "Other.kys", b"<?xml version=\"1.0\"?><shortcuts/>", None).unwrap_err();
-    assert_eq!(e, vectorcraft_engine::cmd::shortcutset::NOT_READABLE);
+    assert_eq!(e, vectorwaraq_engine::cmd::shortcutset::NOT_READABLE);
     frame(&mut fresh);
     assert!(review(&fresh).is_none());
 }
@@ -97,7 +97,7 @@ fn kys_files_open_the_review() {
 #[test]
 fn a_set_dropped_with_no_document_open_opens_the_review() {
     let mut app = app();
-    let dir = vectorcraft_testkit::temp_dir("shortcut-import-drop");
+    let dir = vectorwaraq_testkit::temp_dir("shortcut-import-drop");
     let kys = dir.join("Dropped.kys");
     std::fs::write(&kys, SET).unwrap();
     app.services.read = Some(Box::new(|p: &str| std::fs::read(p).map_err(|e| e.to_string())));
@@ -142,14 +142,14 @@ fn remembered_choices_answer_the_next_import() {
 #[test]
 fn keyboard_shortcuts_import_reads_both_kinds_of_set() {
     let mut app = app();
-    let dir = vectorcraft_testkit::temp_dir("shortcut-import-path");
+    let dir = vectorwaraq_testkit::temp_dir("shortcut-import-path");
     let kys = dir.join("On Disk.kys");
     std::fs::write(&kys, SET).unwrap();
     let kys = kys.to_string_lossy().to_string();
     let files: BTreeMap<&str, Vec<u8>> = BTreeMap::from([
         (
             "/sets/Mine.json",
-            serde_json::to_vec(&json!({"format": "vectorcraft-shortcuts", "version": 1, "set": "Mine", "overrides": {"tool:pen": "Shift+9"}}))
+            serde_json::to_vec(&json!({"format": "vectorwaraq-shortcuts", "version": 1, "set": "Mine", "overrides": {"tool:pen": "Shift+9"}}))
                 .unwrap(),
         ),
         ("/sets/Text.json", b"\xEF\xBB\xBF  /Menus { /Acme\\ Undo { /Key 1 } }".to_vec()),
@@ -185,7 +185,7 @@ fn keyboard_shortcuts_import_reads_both_kinds_of_set() {
     frame(&mut app);
     assert_eq!(review(&app).map(|r| (r.0, r.1.len())), Some(("On Disk".into(), 4)));
     app.shortcuts_dialog = None;
-    let b64 = vectorcraft_format::base64_encode(SET.as_bytes());
+    let b64 = vectorwaraq_format::base64_encode(SET.as_bytes());
     let r = app.run("ui.shortcutImportDialog", json!({"dataBase64": b64, "name": "Sent.kys"})).unwrap();
     frame(&mut app);
     assert_eq!((r["entries"].as_u64(), review(&app).map(|r| r.0)), (Some(4), Some("Sent".into())));
@@ -212,7 +212,7 @@ fn an_imported_function_key_goes_to_its_target() {
     });
     let (set, options) = foreign_set(&kys);
     let keymap = dialog_keymap(&mut app);
-    let planned = craft::keymap::plan(&set, keymap, &options);
+    let planned = waraq::keymap::plan(&set, keymap, &options);
     planned.apply(keymap);
     let f2 = crate::keymap::stored::parse_vc("F2").unwrap();
     assert_eq!(keymap.holder(&f2), Some(crate::keymap::command_of("edit.duplicate")));
@@ -221,7 +221,7 @@ fn an_imported_function_key_goes_to_its_target() {
 /// A name of 1,500 characters and 14 repeats of a label stay within what `plan` reads.
 #[test]
 fn long_names_stay_within_what_plan_reads() {
-    use craft::keymap::import::{MAX_IMPORT_TEXT, MAX_PATH_SEGMENTS};
+    use waraq::keymap::import::{MAX_IMPORT_TEXT, MAX_PATH_SEGMENTS};
     let mut app = app();
     shortcut_editor::open(&mut app);
     let name = "Acme Copy ".repeat(150);
@@ -230,18 +230,18 @@ fn long_names_stay_within_what_plan_reads() {
     let (set, options) = foreign_set(&read);
     let path = &set.entries[0].path;
     assert!(path.len() <= MAX_PATH_SEGMENTS && path.iter().all(|s| s.chars().count() <= MAX_IMPORT_TEXT));
-    let _ = craft::keymap::plan(&set, dialog_keymap(&mut app), &options);
+    let _ = waraq::keymap::plan(&set, dialog_keymap(&mut app), &options);
 }
 
 /// A plug-in row picked as a target stores under its `plugin.dialog {id}` key and reads back under
 /// the filter's id; a removed plug-in is no target.
 #[test]
 fn an_imported_shortcut_reaches_a_filter_plugin_picked_as_its_target() {
-    use vectorcraft_plugins::wat as tpl;
+    use vectorwaraq_plugins::wat as tpl;
     let id = "test.UI.import_filter-one";
     let key = format!("plugin:{id}");
     let manifest = format!(r#"{{"id":"{id}","name":"Acme Import Filter","version":"1","kind":"filter","params":{{}}}}"#);
-    vectorcraft_plugins::registry::install_bytes(&wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap()).unwrap();
+    vectorwaraq_plugins::registry::install_bytes(&wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap()).unwrap();
 
     let mut app = app();
     shortcut_editor::open(&mut app);
@@ -251,7 +251,7 @@ fn an_imported_shortcut_reaches_a_filter_plugin_picked_as_its_target() {
     });
     let (set, options) = foreign_set(&kys);
     let keymap = dialog_keymap(&mut app);
-    let planned = craft::keymap::plan(&set, keymap, &options);
+    let planned = waraq::keymap::plan(&set, keymap, &options);
     planned.apply(keymap);
     let stored = crate::keymap::stored_key(&key);
     let saved = keymap.overrides().get(&stored).map(<[String]>::to_vec).expect("a binding of the filter's item");
@@ -260,7 +260,7 @@ fn an_imported_shortcut_reaches_a_filter_plugin_picked_as_its_target() {
     let reloaded = crate::keymap::stored::from_value(json!({ key.as_str(): saved[0] }));
     assert_eq!(reloaded.get(&stored).map(<[String]>::len), Some(1), "read back under the filter's id");
 
-    vectorcraft_plugins::registry::remove(id);
+    vectorwaraq_plugins::registry::remove(id);
     assert!(shortcut_editor::entries().iter().all(|e| e.key != key), "a removed filter is no target");
 }
 
@@ -271,7 +271,7 @@ fn params_text_names_no_dialog_key_for_the_review() {
     const COMMAND: &str = "ui.shortcutImportDialog";
     let doc = crate::menus::UI_COMMANDS.iter().find(|c| c.0 == COMMAND).expect("registered").3;
     let mut app = crate::testing::windowed(app());
-    let b64 = vectorcraft_format::base64_encode(SET.as_bytes());
+    let b64 = vectorwaraq_format::base64_encode(SET.as_bytes());
     let r = app.run(COMMAND, json!({"dataBase64": b64, "name": "Sent.kys"})).unwrap();
     assert!(r["entries"].is_u64() && r["unread"].is_u64(), "{r}");
     assert!(app.shortcuts_dialog.as_ref().is_some_and(|d| d.pending_review.is_some()), "the review waits in Keyboard Shortcuts");

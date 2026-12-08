@@ -6,9 +6,9 @@
 //! string, takes its default swatch, named after the role.
 
 use serde_json::{Map, Value, json};
-use vectorcraft_color::swatch::REGISTRATION;
-use vectorcraft_color::{Color, Paint, Swatch};
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind};
+use vectorwaraq_color::swatch::REGISTRATION;
+use vectorwaraq_color::{Color, Paint, Swatch};
+use vectorwaraq_doc::{Document, Node, NodeId, NodeKind};
 
 use super::super::super::edit::{outermost, refuse_symbol_part, roots_of};
 use super::super::super::overprint::edit_counted;
@@ -62,7 +62,7 @@ impl Role {
         Role::ALL.into_iter().find(|r| r.id() == id)
     }
 
-    /// The color a missing role swatch is made with (VectorCraft's own values): Cut 100% magenta,
+    /// The color a missing role swatch is made with (VectorWaraq's own values): Cut 100% magenta,
     /// Crease 100% cyan, Partial Cut 100% yellow, Perforation 50% magenta and 50% cyan.
     fn color(self) -> Color {
         match self {
@@ -368,7 +368,7 @@ fn role_paint(d: &mut Document, role: Role) -> Result<Paint> {
         let color = if color.model() == model {
             color
         } else {
-            let cms = vectorcraft_color::cms::active();
+            let cms = vectorwaraq_color::cms::active();
             cms.convert(&color, model, cms.settings().intent)
         };
         d.swatches.push(Swatch { name: name.to_string(), paint: Paint::solid(color), global: true, spot: true });
@@ -411,7 +411,7 @@ fn give_role(d: &mut Document, table: &RoleTable, id: NodeId, paint: Option<&Pai
     if a == *n.appearance {
         return false;
     }
-    n.appearance = vectorcraft_doc::Shared::new(a);
+    n.appearance = vectorwaraq_doc::Shared::new(a);
     true
 }
 

@@ -4,30 +4,30 @@
 //! colour sliders; and the colour chips with Set Current Color As Base Color. Also the Color Theme Picker's canvas
 //! tool, which takes clicks and drags on the document canvas while the picker is on.
 
-use craft::behavior::kurbo::Point;
-use craft::behavior::{CancelReason, Cursor, CursorIcon, EditEvent, IconId, Selection, SelectionChange, keyed};
-use craft::color_ui::ui::{DiscLook, DiscRadius, HarmonyWheel, HarmonyWords};
-use craft::theme::Srgba;
-use craft::theme::variant::Tone;
-use craft::ui::buttons::{IconButton, PopupMark, ToggleButton};
-use craft::ui::canvas::{CanvasTool, ToolAction, ToolContext, ToolPath, ToolPointer};
-use craft::ui::choice::{CellMarks, Segmented, Swatch, SwatchTable};
-use craft::ui::contract::{
+use waraq::behavior::kurbo::Point;
+use waraq::behavior::{CancelReason, Cursor, CursorIcon, EditEvent, IconId, Selection, SelectionChange, keyed};
+use waraq::color_ui::ui::{DiscLook, DiscRadius, HarmonyWheel, HarmonyWords};
+use waraq::theme::Srgba;
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::{IconButton, PopupMark, ToggleButton};
+use waraq::ui::canvas::{CanvasTool, ToolAction, ToolContext, ToolPath, ToolPointer};
+use waraq::ui::choice::{CellMarks, Segmented, Swatch, SwatchTable};
+use waraq::ui::contract::{
     Bind, CollectionEvent, Entry, Props as _, ReorderRule, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Trigger,
 };
-use craft::ui::layout_components::Row;
-use craft::ui::list::{List, ListRow, ThumbAspect, ThumbSize};
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::notices::Notice;
-use craft::ui::pickers::Select;
-use craft::ui::primitives::Draw;
-use craft::ui::runtime::access::PopupKind;
-use craft::ui::runtime::env::{Env, Label};
+use waraq::ui::layout_components::Row;
+use waraq::ui::list::{List, ListRow, ThumbAspect, ThumbSize};
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::notices::Notice;
+use waraq::ui::pickers::Select;
+use waraq::ui::primitives::Draw;
+use waraq::ui::runtime::access::PopupKind;
+use waraq::ui::runtime::env::{Env, Label};
 use egui::{Response, Ui};
 use serde_json::{Value, json};
-use vectorcraft_color::Color;
-use vectorcraft_color::harmony::{Harmony, in_model_of};
-use vectorcraft_color::recolor::ColorKey;
+use vectorwaraq_color::Color;
+use vectorwaraq_color::harmony::{Harmony, in_model_of};
+use vectorwaraq_color::recolor::ColorKey;
 
 use super::prominent::{ProminentBar, ProminentPart, weights};
 use super::{
@@ -36,7 +36,7 @@ use super::{
     from_colors, global_sliders, in_group, keeps_rows, mode_menu, move_bar, move_color, prominent_parts, remove_color, removed, set_base, shade_at,
     sliders, to_color, wheel_axes,
 };
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::panels::{c32, srgba};
 
 /// The `display` ids: the smooth wheel, the segmented wheel and the colour bars.
@@ -596,7 +596,7 @@ impl CanvasTool for ThemePickTool {
 /// Runs `run` with the open Recolor Artwork dialog's [`ThemePickTool`] while its Color Theme Picker is on, then files
 /// the picks the tool released into the dialog's `themePicks` and gives the tool back. Returns whether the picker was
 /// on: the canvas adapter runs the document tool only when it was not.
-pub(crate) fn with_theme_pick(app: &mut VectorcraftApp, run: impl FnOnce(&mut VectorcraftApp, &mut ThemePickTool)) -> bool {
+pub(crate) fn with_theme_pick(app: &mut VectorwaraqApp, run: impl FnOnce(&mut VectorwaraqApp, &mut ThemePickTool)) -> bool {
     let Some(dialogs) = app.dialogs() else { return false };
     let taken =
         dialogs.with(|host| host.get_mut::<RecolorDialog>().filter(|d| d.fields.bool(THEME_PICKER)).map(|d| std::mem::take(&mut d.theme_tool)));

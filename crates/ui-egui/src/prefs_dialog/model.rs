@@ -4,24 +4,24 @@
 use std::collections::BTreeSet;
 use std::sync::{Mutex, PoisonError};
 
-// PLAN: assumed import paths through the `craft_ui` facade, as in `prefs_dialog.rs`.
-use craft::host::{PickKind, PickRequest};
-use craft::theme::Rgba;
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
-use craft::ui::form::{SliderField, SliderFieldLayout};
-use craft::ui::layout_components::Row;
-use craft::ui::patterns::preferences::{GroupSpec, PageSpec, PathSetting, PrefValue, PreferencesDraft, PreferencesModel, RowKind, RowSpec};
-use craft::ui::runtime::env::{LengthUnits, UnitKind};
+// PLAN: assumed import paths through the `waraq_ui` facade, as in `prefs_dialog.rs`.
+use waraq::host::{PickKind, PickRequest};
+use waraq::theme::Rgba;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::form::{SliderField, SliderFieldLayout};
+use waraq::ui::layout_components::Row;
+use waraq::ui::patterns::preferences::{GroupSpec, PageSpec, PathSetting, PrefValue, PreferencesDraft, PreferencesModel, RowKind, RowSpec};
+use waraq::ui::runtime::env::{LengthUnits, UnitKind};
 use serde_json::{Map, Value, json};
-use vectorcraft_engine::Prefs;
-use vectorcraft_engine::cmd::prefscmds::{PREF_CATEGORIES, PREF_SPECS, PrefKind, PrefSpec, folder_check, spec};
+use vectorwaraq_engine::Prefs;
+use vectorwaraq_engine::cmd::prefscmds::{PREF_CATEGORIES, PREF_SPECS, PrefKind, PrefSpec, folder_check, spec};
 
 use super::{APP_TITLE_BAR_SHOWN, PrefsWindow, UI_FIELDS, descriptions, script_access};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::i18n::{Lang, LangExt as _};
-use craft::color_ui::ui::ColorPickerDialog;
-use craft::ui::dialog::{DialogResult, PromptChoice, StandardPrompt};
+use waraq::color_ui::ui::ColorPickerDialog;
+use waraq::ui::dialog::{DialogResult, PromptChoice, StandardPrompt};
 
 /// The pixel size every point-stored length field of this port uses.
 const PIXELS_PER_INCH: f64 = 72.0;
@@ -38,11 +38,11 @@ pub(super) const AGENTS_KEY: &str = "integrations";
 
 /// Preferences › AI Integrations: with the suite's `AI-MCP` flag, the framework's Agents page over the agent settings
 /// in the draft (the Waraq Hub's switch decides; the page has none of its own); without it, a line that says
-/// so, as VectorCraft had no agent settings before the switch. Returns whether the draft changed.
+/// so, as VectorWaraq had no agent settings before the switch. Returns whether the draft changed.
 #[cfg(not(target_arch = "wasm32"))]
 fn agents_page(live: &mut Live<'_>, ui: &mut egui::Ui) -> bool {
-    use craft::ui::contract::Show as _;
-    use craft::ui::display::{Shade, Text};
+    use waraq::ui::contract::Show as _;
+    use waraq::ui::display::{Shade, Text};
     let Some((status, mcp_flag)) = crate::agents::page_state(live.app) else { return false };
     if !mcp_flag {
         Text::new(tl!(
@@ -52,7 +52,7 @@ fn agents_page(live: &mut Live<'_>, ui: &mut egui::Ui) -> bool {
         .show(ui);
         return false;
     }
-    craft::automation::ui::agents::AgentsPage::new(AGENTS_KEY, &mut live.w.draft, &status).mcp_flag(true).show(ui).changed
+    waraq::automation::ui::agents::AgentsPage::new(AGENTS_KEY, &mut live.w.draft, &status).mcp_flag(true).show(ui).changed
 }
 
 /// Turns the warning preferences `keys` back on in the draft, as Reset All Warning Dialogs does; OK or Apply writes
@@ -65,7 +65,7 @@ pub(super) fn reset_warning_dialogs(w: &mut PrefsWindow, keys: &[&str]) {
 
 /// The model of the open window: the app, and the window taken out of it for the pass.
 pub(super) struct Live<'a> {
-    pub(super) app: &'a mut VectorcraftApp,
+    pub(super) app: &'a mut VectorwaraqApp,
     pub(super) w: &'a mut PrefsWindow,
 }
 
@@ -133,7 +133,7 @@ impl Live<'_> {
 
     /// Is one of the Units (General, Stroke, Type, East Asian Type) Picas?
     fn picas_in_use(&self) -> bool {
-        ["unitsGeneral", "unitsStroke", "unitsType", "unitsAsianType"].iter().any(|k| self.text_of(k) == vectorcraft_doc::Unit::Picas.key())
+        ["unitsGeneral", "unitsStroke", "unitsType", "unitsAsianType"].iter().any(|k| self.text_of(k) == vectorwaraq_doc::Unit::Picas.key())
     }
 
     /// Whether the row `key` acts now: a setting that works only while another allows it is dimmed otherwise.
@@ -147,9 +147,9 @@ impl Live<'_> {
             // Draws the samples that Enable in-menu font previews shows.
             "fontSamplesOnWhite" => self.bool_of("fontPreview"),
             "keyHoldDelay" => self.bool_of("holdShortcuts"),
-            // VECTORCRAFT_TITLEBAR chooses the frame while it is set.
+            // VECTORWARAQ_TITLEBAR chooses the frame while it is set.
             "systemTitleBar" => !self.app.titlebar_from_env,
-            // System Title Bar and VECTORCRAFT_TITLEBAR take precedence over it.
+            // System Title Bar and VECTORWARAQ_TITLEBAR take precedence over it.
             "appTitleBar" => !self.app.titlebar_from_env && !self.bool_of("systemTitleBar"),
             // The Classic colour scheme has its own accent.
             "uiAccent" => crate::theme::Scheme::parse(self.text_of("uiColorScheme")).unwrap_or_default() == crate::theme::Scheme::Modern,
@@ -185,7 +185,7 @@ impl Live<'_> {
                     notes.push(applies_at_start());
                 }
                 // Where the desktop draws the frame, its title bar stays with this option on or off until
-                // VectorCraft Title Bar on Every Desktop is turned on.
+                // VectorWaraq Title Bar on Every Desktop is turned on.
                 if APP_TITLE_BAR_SHOWN && self.app.desktop_keeps_frame && !from_env && !self.bool_of("appTitleBar") {
                     notes.push(
                         tl!(
@@ -202,7 +202,7 @@ impl Live<'_> {
                     notes.push(tl!("System Title Bar takes precedence over this option while it is on.").to_string());
                 }
                 notes.push(if from_env {
-                    tl!("The VECTORCRAFT_TITLEBAR environment variable chooses the title bar while it is set.").to_string()
+                    tl!("The VECTORWARAQ_TITLEBAR environment variable chooses the title bar while it is set.").to_string()
                 } else {
                     applies_at_start()
                 });
@@ -253,7 +253,7 @@ impl Live<'_> {
             }
             PrefKind::Length { min, max, measure } => {
                 // In the window's own Units choice, so a change there shows right away.
-                let shown = crate::canvas::rulers::unit_kind(vectorcraft_doc::Unit::named(self.text_of(measure.pref_key())).unwrap_or_default());
+                let shown = crate::canvas::rulers::unit_kind(vectorwaraq_doc::Unit::named(self.text_of(measure.pref_key())).unwrap_or_default());
                 let lengths = LengthUnits::new(UnitKind::Points, shown, PIXELS_PER_INCH);
                 let lengths = crate::fields::bare_points(lengths, self.app.session.prefs.numbers_without_units_are_points);
                 RowKind::length(self.num_of(key).unwrap_or(min), min..=max, lengths)

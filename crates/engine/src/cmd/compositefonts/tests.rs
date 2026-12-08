@@ -1,5 +1,5 @@
 use serde_json::{Value, json};
-use vectorcraft_doc::{NodeId, NodeKind};
+use vectorwaraq_doc::{NodeId, NodeKind};
 
 use crate::Session;
 
@@ -34,7 +34,7 @@ fn import_file_byte_boundaries_preserve_the_document_on_refusal() {
     s.execute("type.compositeFonts.set", &json!({"fonts": [font("Existing")]})).unwrap();
     let before = steps(&s);
     let large = " ".repeat(super::MAX_FILE_BYTES + 1);
-    for params in [json!({"data": large}), json!({"dataBase64": vectorcraft_format::base64_encode(large.as_bytes())})] {
+    for params in [json!({"data": large}), json!({"dataBase64": vectorwaraq_format::base64_encode(large.as_bytes())})] {
         let error = s.execute("type.compositeFonts.import", &params).unwrap_err();
         assert!(error.to_string().contains("the file is larger than 4 MB"), "{error}");
         assert_eq!(names(&s), ["Existing"]);
@@ -48,7 +48,7 @@ fn import_file_byte_boundaries_preserve_the_document_on_refusal() {
     assert_eq!(steps(&s), before);
 }
 
-fn text(s: &Session, id: u64) -> vectorcraft_doc::TextObject {
+fn text(s: &Session, id: u64) -> vectorwaraq_doc::TextObject {
     match &s.doc().unwrap().doc.node(NodeId(id)).unwrap().kind {
         NodeKind::Text(t) => (**t).clone(),
         _ => panic!("not text"),
@@ -57,7 +57,7 @@ fn text(s: &Session, id: u64) -> vectorcraft_doc::TextObject {
 
 /// A scratch folder of the test's own.
 fn folder(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("vectorcraft-composite-fonts-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-composite-fonts-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }
@@ -81,7 +81,7 @@ fn composite_fonts_are_set_as_one_undo_step_and_saved() {
     let listed = s.execute("type.compositeFonts.list", &json!({})).unwrap();
     assert_eq!(listed["fonts"].as_array().map(Vec::len), Some(2));
     // They travel with the file.
-    let back = vectorcraft_format::load(&vectorcraft_format::save_file(&s.doc().unwrap().doc)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save_file(&s.doc().unwrap().doc)).unwrap();
     assert_eq!(*back.composite_fonts, *s.doc().unwrap().doc.composite_fonts);
     s.execute("edit.undo", &json!({})).unwrap();
     assert!(names(&s).is_empty());
@@ -147,9 +147,9 @@ fn type_set_in_a_composite_font_follows_it() {
     assert!(r.get("warning").is_none(), "{r}");
     let t = text(&s, id);
     assert_eq!(t.runs[0].style.font_family, "CF Type");
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let face = |family: &str| db.face(family, "Regular").unwrap().id();
-    let lay = vectorcraft_text::layout(db, &t);
+    let lay = vectorwaraq_text::layout(db, &t);
     let fonts: Vec<u32> = lay.glyphs.iter().map(|g| g.font_id).collect();
     assert_eq!(fonts, [face("JetBrains Mono"), face("JetBrains Mono"), face("Inter"), face("Inter")]);
     let missing = |s: &mut Session| s.execute("text.fonts", &json!({})).unwrap().as_array().unwrap().iter().filter(|f| f["missing"] == true).count();
@@ -179,7 +179,7 @@ fn type_set_in_a_composite_font_follows_it() {
 #[test]
 fn type_in_symbol_art_follows_its_composite_font() {
     fn width(s: &Session) -> f64 {
-        fn find(n: &vectorcraft_doc::Node) -> Option<f64> {
+        fn find(n: &vectorwaraq_doc::Node) -> Option<f64> {
             if let NodeKind::Text(t) = &n.kind {
                 return t.cached_bounds.map(|b| b.width());
             }
@@ -202,7 +202,7 @@ fn type_in_symbol_art_follows_its_composite_font() {
 /// that added it is undone, and after its document closes.
 #[test]
 fn composite_fonts_no_document_defines_are_forgotten() {
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let mut s = session();
     s.execute("type.compositeFonts.set", &json!({"fonts": [font("CF Forgotten Undo")]})).unwrap();
     assert!(db.composite_font("CF Forgotten Undo").is_some());
@@ -225,9 +225,9 @@ fn exports_outline_type_in_a_composite_font() {
     s.execute("type.compositeFonts.set", &json!({"fonts": [font("CF Export")]})).unwrap();
     s.execute("text.create", &json!({"x": 10, "y": 50, "text": "Ab1", "size": 20, "font": "CF Export"})).unwrap();
     let svg = s.execute("document.export", &json!({"format": "svg"})).unwrap();
-    let svg = String::from_utf8(vectorcraft_format::base64_decode(svg["dataBase64"].as_str().unwrap()).unwrap()).unwrap();
+    let svg = String::from_utf8(vectorwaraq_format::base64_decode(svg["dataBase64"].as_str().unwrap()).unwrap()).unwrap();
     assert!(!svg.contains("CF Export") && !svg.contains("<text") && svg.contains("<path"), "{svg}");
-    let ai = vectorcraft_eps::export_legacy_ai(&s.doc().unwrap().doc, &vectorcraft_eps::LegacyAiOptions::default()).unwrap();
+    let ai = vectorwaraq_eps::export_legacy_ai(&s.doc().unwrap().doc, &vectorwaraq_eps::LegacyAiOptions::default()).unwrap();
     assert!(!String::from_utf8_lossy(&ai.bytes).contains("CF Export"));
 }
 
@@ -246,18 +246,18 @@ fn exports_draw_composite_fonts_of_a_document_without_a_session() {
     let doc = (*s.doc().unwrap().doc).clone();
     // The font database forgets the font; the copy of the document still defines it.
     s.execute("type.compositeFonts.set", &json!({"fonts": []})).unwrap();
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     assert!(db.composite_font("CF Standalone").is_none());
     let paths = |svg: &str| svg.split(" d=\"").skip(1).filter_map(|p| p.split('"').next().map(str::to_string)).collect::<Vec<_>>();
-    let svg = vectorcraft_svg::export(&doc, &vectorcraft_svg::ExportOptions::default());
+    let svg = vectorwaraq_svg::export(&doc, &vectorwaraq_svg::ExportOptions::default());
     assert!(!svg.contains("CF Standalone") && !svg.contains("<text"), "{svg}");
     s.execute("text.setStyle", &json!({"ids": [id], "font": "JetBrains Mono"})).unwrap();
-    let plain = vectorcraft_svg::export(&s.doc().unwrap().doc, &vectorcraft_svg::ExportOptions { outline_text: true, ..Default::default() });
+    let plain = vectorwaraq_svg::export(&s.doc().unwrap().doc, &vectorwaraq_svg::ExportOptions { outline_text: true, ..Default::default() });
     assert!(!paths(&svg).is_empty());
     assert_eq!(paths(&svg), paths(&plain));
-    let pdf = vectorcraft_pdf::export(&doc, &vectorcraft_pdf::PdfOptions::uncompressed()).unwrap();
+    let pdf = vectorwaraq_pdf::export(&doc, &vectorwaraq_pdf::PdfOptions::uncompressed()).unwrap();
     assert!(String::from_utf8_lossy(&pdf).contains("JetBrainsMono"));
-    let ai = vectorcraft_eps::export_legacy_ai(&doc, &vectorcraft_eps::LegacyAiOptions::default()).unwrap();
+    let ai = vectorwaraq_eps::export_legacy_ai(&doc, &vectorwaraq_eps::LegacyAiOptions::default()).unwrap();
     assert!(!String::from_utf8_lossy(&ai.bytes).contains("CF Standalone"));
     // The fonts lent for the exports are forgotten again.
     assert!(db.composite_font("CF Standalone").is_none());
@@ -265,7 +265,7 @@ fn exports_draw_composite_fonts_of_a_document_without_a_session() {
     // definition draws its type, and the front document's is put back.
     let inter = json!({"name": "CF Standalone", "parts": {"kanji": {"font": "Inter"}}});
     s.execute("type.compositeFonts.set", &json!({"fonts": [inter]})).unwrap();
-    let svg = vectorcraft_svg::export(&doc, &vectorcraft_svg::ExportOptions::default());
+    let svg = vectorwaraq_svg::export(&doc, &vectorwaraq_svg::ExportOptions::default());
     assert_eq!(paths(&svg), paths(&plain));
     assert_eq!(db.composite_font("CF Standalone").unwrap().parts.kanji.font, "Inter");
 }
@@ -319,7 +319,7 @@ fn font_inventory_checks_the_part_of_each_character() {
     let fonts = s.execute("text.fonts", &json!({})).unwrap();
     let row = fonts.as_array().unwrap().iter().find(|r| r["family"] == "CF Inventory").cloned().unwrap();
     assert_eq!((&row["missing"], &row["status"]), (&json!(true), &json!("missing")), "{row}");
-    assert_eq!(row["resolved"]["family"], vectorcraft_text::FALLBACK_FAMILY, "{row}");
+    assert_eq!(row["resolved"]["family"], vectorwaraq_text::FALLBACK_FAMILY, "{row}");
     // A run that starts with a combining mark after a run ending in kana: the mark is Roman.
     let boundary = json!({"name": "CF Boundary", "parts": {"kanji": {"font": "Source Sans 3"}, "roman": {"font": "No Such Part Font"}}});
     s.execute("type.compositeFonts.set", &json!({"fonts": [boundary]})).unwrap();
@@ -333,7 +333,7 @@ fn font_inventory_checks_the_part_of_each_character() {
     assert_eq!(text(&s, id).runs.len(), 2);
     assert_eq!(row(&mut s).unwrap()["status"], "missing");
     // A symbol the Kanji part's font draws but the Symbols part's font lacks.
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let (mono, sans) = (db.face("JetBrains Mono", "Regular").unwrap(), db.face("Source Sans 3", "Regular").unwrap());
     let c = ('\u{2190}'..='\u{2BFF}').find(|c| mono.covers(*c) && !sans.covers(*c)).expect("a symbol only JetBrains Mono draws");
     let glyphs = json!({"name": "CF Glyphs", "parts": {"kanji": {"font": "JetBrains Mono"}, "symbols": {"font": "Source Sans 3"}}});
@@ -373,7 +373,7 @@ fn the_front_document_defines_a_shared_name() {
     let mut other = font("CF Front");
     other["parts"]["roman"]["size"] = json!(75);
     s.execute("type.compositeFonts.set", &json!({"fonts": [other]})).unwrap();
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     assert_eq!(db.composite_font("CF Front").unwrap().parts.roman.size, 75.0);
     s.execute("document.activate", &json!({"index": 0})).unwrap();
     assert_eq!(db.composite_font("CF Front").unwrap().parts.roman.size, 50.0);
@@ -383,7 +383,7 @@ fn the_front_document_defines_a_shared_name() {
 /// type naming it shows as missing; a click on the back document's tab brings it back.
 #[test]
 fn a_font_only_a_back_document_defines_is_missing_in_front() {
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let mut s = session();
     s.execute("type.compositeFonts.set", &json!({"fonts": [font("CF Back Only")]})).unwrap();
     s.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
@@ -412,7 +412,7 @@ fn opened_document_measures_missing_composite_font_as_missing() {
     assert!(s.set_active(0));
     assert!(s.set_active(1));
     let actual = text(&s, id);
-    let expected = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &actual).bounds;
+    let expected = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &actual).bounds;
     assert_eq!(actual.cached_bounds, Some(expected));
 }
 
@@ -425,7 +425,7 @@ fn full_roman_file(name: &str) -> (Vec<u8>, u64, f64) {
     s.execute("type.compositeFonts.set", &json!({"fonts": [full]})).unwrap();
     let id = s.execute("text.create", &json!({"x": 10, "y": 50, "text": "Ab12", "size": 20, "font": name})).unwrap()["id"].as_u64().unwrap();
     let width = text(&s, id).cached_bounds.unwrap().width();
-    (vectorcraft_format::save_file(&s.doc().unwrap().doc), id, width)
+    (vectorwaraq_format::save_file(&s.doc().unwrap().doc), id, width)
 }
 
 /// Type in a missing font that no composite font is named after keeps the bounds it was measured
@@ -437,7 +437,7 @@ fn opening_leaves_type_in_an_unrelated_missing_font_as_measured() {
     let id =
         s.execute("text.create", &json!({"x": 10, "y": 50, "text": "Ab", "size": 20, "font": "No Such Family CF"})).unwrap()["id"].as_u64().unwrap();
     let mut doc = (*s.doc().unwrap().doc).clone();
-    let kept = vectorcraft_geom::Rect::new(1.0, 2.0, 3.0, 4.0);
+    let kept = vectorwaraq_geom::Rect::new(1.0, 2.0, 3.0, 4.0);
     if let NodeKind::Text(t) = &mut doc.node_mut(NodeId(id)).unwrap().kind {
         t.cached_bounds = Some(kept);
     }
@@ -458,10 +458,10 @@ fn opening_measures_inline_graphics_of_composite_type_in_its_own_definition() {
     let id = s.execute("text.create", &json!({"x": 10, "y": 150, "text": "x", "size": 20})).unwrap()["id"].as_u64().unwrap();
     s.execute("text.insertInline", &json!({"id": id, "at": 0, "symbol": "CF Inline Mark"})).unwrap();
     let width = text(&s, id).cached_bounds.unwrap().width();
-    let bytes = vectorcraft_format::save_file(&s.doc().unwrap().doc);
+    let bytes = vectorwaraq_format::save_file(&s.doc().unwrap().doc);
     let mut s = session();
     s.execute("type.compositeFonts.set", &json!({"fonts": [font("CF Inline")]})).unwrap();
-    let file = crate::cmd::fileio::read_for_open("inline.vectorcraft", &bytes, None, &json!({}), false, false).unwrap();
+    let file = crate::cmd::fileio::read_for_open("inline.vectorwaraq", &bytes, None, &json!({}), false, false).unwrap();
     crate::cmd::fileio::open_read(&mut s, file).unwrap();
     assert!((text(&s, id).cached_bounds.unwrap().width() - width).abs() < 1e-6);
 }
@@ -472,14 +472,14 @@ fn opening_measures_inline_graphics_of_composite_type_in_its_own_definition() {
 fn opening_measures_type_read_in_a_composite_font_closed_since() {
     let mut s = session();
     let id = s.execute("text.create", &json!({"x": 10, "y": 50, "text": "Ab12", "size": 20, "font": "CF Gone"})).unwrap()["id"].as_u64().unwrap();
-    let bytes = vectorcraft_format::save_file(&s.doc().unwrap().doc);
+    let bytes = vectorwaraq_format::save_file(&s.doc().unwrap().doc);
     s.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
     s.execute("type.compositeFonts.set", &json!({"fonts": [font("CF Gone")]})).unwrap();
-    let file = crate::cmd::fileio::read_for_open("gone.vectorcraft", &bytes, None, &json!({}), false, false).unwrap();
+    let file = crate::cmd::fileio::read_for_open("gone.vectorwaraq", &bytes, None, &json!({}), false, false).unwrap();
     assert!(s.close_document(1));
     crate::cmd::fileio::open_read(&mut s, file).unwrap();
     let actual = text(&s, id);
-    let expected = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &actual).bounds;
+    let expected = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &actual).bounds;
     assert_eq!(actual.cached_bounds, Some(expected));
 }
 
@@ -491,35 +491,35 @@ fn an_opened_file_measures_its_type_in_its_own_composite_fonts() {
     let (bytes, id, width) = full_roman_file("CF Opened");
     let mut s = session();
     s.execute("type.compositeFonts.set", &json!({"fonts": [font("CF Opened")]})).unwrap();
-    let file = crate::cmd::fileio::read_for_open("opened.vectorcraft", &bytes, None, &json!({}), false, false).unwrap();
+    let file = crate::cmd::fileio::read_for_open("opened.vectorwaraq", &bytes, None, &json!({}), false, false).unwrap();
     crate::cmd::fileio::open_read(&mut s, file).unwrap();
     let actual = text(&s, id);
     assert!((actual.cached_bounds.unwrap().width() - width).abs() < 1e-6);
-    let expected = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &actual).bounds;
+    let expected = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &actual).bounds;
     assert_eq!(actual.cached_bounds, Some(expected));
 }
 
 /// The label of dimension `id` in `doc`.
-fn label(doc: &vectorcraft_doc::Document, id: u64) -> vectorcraft_doc::TextObject {
+fn label(doc: &vectorwaraq_doc::Document, id: u64) -> vectorwaraq_doc::TextObject {
     let node = doc.node(NodeId(id)).unwrap();
     node.children().unwrap().iter().find_map(|n| if let NodeKind::Text(t) = &n.kind { Some((**t).clone()) } else { None }).unwrap()
 }
 
 /// The center of label `t`'s measured box on the page.
-fn label_center(t: &vectorcraft_doc::TextObject) -> vectorcraft_geom::Point {
+fn label_center(t: &vectorwaraq_doc::TextObject) -> vectorwaraq_geom::Point {
     t.xf * t.cached_bounds.unwrap().center()
 }
 
 /// Whether every character of label `t` is filled in CMYK.
-fn label_in_cmyk(t: &vectorcraft_doc::TextObject) -> bool {
-    !t.runs.is_empty() && t.runs.iter().all(|r| matches!(r.style.fill.color(), Some(vectorcraft_color::Color::Cmyk { .. })))
+fn label_in_cmyk(t: &vectorwaraq_doc::TextObject) -> bool {
+    !t.runs.is_empty() && t.runs.iter().all(|r| matches!(r.style.fill.color(), Some(vectorwaraq_color::Color::Cmyk { .. })))
 }
 
 /// The native file of a CMYK document whose composite font `name` sets Roman at full size, with a
 /// dimension whose label is set in it and whose label's characters are saved in RGB, so opening
 /// the file draws the dimension again → (the file, the dimension's id, the center of its label as
 /// drawn in the document's own composite font).
-fn dimension_file(name: &str) -> (Vec<u8>, u64, vectorcraft_geom::Point) {
+fn dimension_file(name: &str) -> (Vec<u8>, u64, vectorwaraq_geom::Point) {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400, "colorMode": "cmyk"})).unwrap();
     let mut full = font(name);
@@ -547,10 +547,10 @@ fn dimension_file(name: &str) -> (Vec<u8>, u64, vectorcraft_geom::Point) {
     });
     if let Some(NodeKind::Text(t)) = doc.node_mut(label_id.unwrap()).map(|n| &mut n.kind) {
         for r in &mut t.runs {
-            r.style.fill = vectorcraft_color::Paint::solid(vectorcraft_color::Color::rgb8(0, 0, 0));
+            r.style.fill = vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::rgb8(0, 0, 0));
         }
     }
-    (vectorcraft_format::save_file(&doc), id, center)
+    (vectorwaraq_format::save_file(&doc), id, center)
 }
 
 /// A file whose dimensions are drawn again when it opens (their art is not in the document's color
@@ -561,7 +561,7 @@ fn an_opened_file_draws_its_dimension_labels_in_its_own_composite_fonts() {
     let (bytes, id, center) = dimension_file("CF Dimension");
     let mut s = session();
     s.execute("type.compositeFonts.set", &json!({"fonts": [font("CF Dimension")]})).unwrap();
-    let file = crate::cmd::fileio::read_for_open("dimension.vectorcraft", &bytes, None, &json!({}), false, false).unwrap();
+    let file = crate::cmd::fileio::read_for_open("dimension.vectorwaraq", &bytes, None, &json!({}), false, false).unwrap();
     crate::cmd::fileio::open_read(&mut s, file).unwrap();
     let opened = label(&s.doc().unwrap().doc, id);
     assert!(label_in_cmyk(&opened));
@@ -585,11 +585,11 @@ fn an_opened_file_flows_its_threads_in_its_own_composite_fonts() {
     s.execute("text.thread.create", &json!({})).unwrap();
     let first = text(&s, a).plain_text();
     assert!(!first.is_empty() && first.len() < story.len());
-    let bytes = vectorcraft_format::save_file(&s.doc().unwrap().doc);
+    let bytes = vectorwaraq_format::save_file(&s.doc().unwrap().doc);
     // A new front document without the font: the font database no longer holds it.
     s.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
-    assert!(vectorcraft_text::FontDb::global().composite_font("CF Threaded").is_none());
-    let file = crate::cmd::fileio::read_for_open("threaded.vectorcraft", &bytes, None, &json!({}), false, false).unwrap();
+    assert!(vectorwaraq_text::FontDb::global().composite_font("CF Threaded").is_none());
+    let file = crate::cmd::fileio::read_for_open("threaded.vectorwaraq", &bytes, None, &json!({}), false, false).unwrap();
     crate::cmd::fileio::open_read(&mut s, file).unwrap();
     assert_eq!(text(&s, a).plain_text(), first);
 }
@@ -603,11 +603,11 @@ fn a_document_replaced_in_the_back_is_measured_in_its_own_composite_fonts() {
     s.execute("type.compositeFonts.set", &json!({"fonts": [font("CF Replaced")]})).unwrap();
     s.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
     s.execute("type.compositeFonts.set", &json!({"fonts": [font("CF Replaced")]})).unwrap();
-    assert!(s.replace_document(0, vectorcraft_format::load(&bytes).unwrap()));
+    assert!(s.replace_document(0, vectorwaraq_format::load(&bytes).unwrap()));
     assert!(s.set_active(0));
     let actual = text(&s, id);
     assert!((actual.cached_bounds.unwrap().width() - width).abs() < 1e-6);
-    let expected = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &actual).bounds;
+    let expected = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &actual).bounds;
     assert_eq!(actual.cached_bounds, Some(expected));
 }
 
@@ -618,11 +618,11 @@ fn a_document_replaced_in_the_back_is_measured_when_the_front_one_closes() {
     let mut s = session();
     s.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
     s.execute("type.compositeFonts.set", &json!({"fonts": [font("CF Closed")]})).unwrap();
-    assert!(s.replace_document(0, vectorcraft_format::load(&bytes).unwrap()));
+    assert!(s.replace_document(0, vectorwaraq_format::load(&bytes).unwrap()));
     assert!(s.close_document(1));
     let actual = text(&s, id);
     assert!((actual.cached_bounds.unwrap().width() - width).abs() < 1e-6);
-    let expected = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &actual).bounds;
+    let expected = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &actual).bounds;
     assert_eq!(actual.cached_bounds, Some(expected));
 }
 
@@ -633,7 +633,7 @@ fn a_document_replaced_in_front_draws_its_dimension_labels_in_its_own_composite_
     let (bytes, id, center) = dimension_file("CF Reverted");
     let mut s = session();
     s.execute("type.compositeFonts.set", &json!({"fonts": [font("CF Reverted")]})).unwrap();
-    assert!(s.replace_document(0, vectorcraft_format::load(&bytes).unwrap()));
+    assert!(s.replace_document(0, vectorwaraq_format::load(&bytes).unwrap()));
     let replaced = label(&s.doc().unwrap().doc, id);
     assert!(label_in_cmyk(&replaced));
     assert!((label_center(&replaced) - center).hypot() < 1e-6, "{:?} vs {center:?}", label_center(&replaced));
@@ -648,10 +648,10 @@ fn a_document_replaced_in_the_back_draws_its_dimension_labels_in_its_own_composi
     let mut s = session();
     s.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
     s.execute("type.compositeFonts.set", &json!({"fonts": [font("CF Back Dimension")]})).unwrap();
-    assert!(s.replace_document(0, vectorcraft_format::load(&bytes).unwrap()));
+    assert!(s.replace_document(0, vectorwaraq_format::load(&bytes).unwrap()));
     assert_eq!(s.active_index(), Some(1));
-    let front = vectorcraft_text::FontDb::global().composite_font("CF Back Dimension").unwrap();
-    assert_eq!(front.parts.get(vectorcraft_doc::CharClass::Roman).size, 50.0);
+    let front = vectorwaraq_text::FontDb::global().composite_font("CF Back Dimension").unwrap();
+    assert_eq!(front.parts.get(vectorwaraq_doc::CharClass::Roman).size, 50.0);
     let replaced = label(&s.documents()[0].doc, id);
     assert!(label_in_cmyk(&replaced));
     assert!((label_center(&replaced) - center).hypot() < 1e-6, "{:?} vs {center:?}", label_center(&replaced));
@@ -661,7 +661,7 @@ fn a_document_replaced_in_the_back_draws_its_dimension_labels_in_its_own_composi
 }
 
 /// The type of document `index` with id `id`, wherever its tab is.
-fn text_in(s: &Session, index: usize, id: u64) -> vectorcraft_doc::TextObject {
+fn text_in(s: &Session, index: usize, id: u64) -> vectorwaraq_doc::TextObject {
     match &s.documents()[index].doc.node(NodeId(id)).unwrap().kind {
         NodeKind::Text(t) => (**t).clone(),
         _ => panic!("not text"),
@@ -677,10 +677,10 @@ fn a_document_replaced_in_the_back_is_measured_before_it_comes_to_the_front() {
     let mut s = session();
     s.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
     s.execute("type.compositeFonts.set", &json!({"fonts": [font("CF Pane")]})).unwrap();
-    assert!(s.replace_document(0, vectorcraft_format::load(&bytes).unwrap()));
+    assert!(s.replace_document(0, vectorwaraq_format::load(&bytes).unwrap()));
     assert_eq!(s.active_index(), Some(1));
-    let front = vectorcraft_text::FontDb::global().composite_font("CF Pane").unwrap();
-    assert_eq!(front.parts.get(vectorcraft_doc::CharClass::Roman).size, 50.0);
+    let front = vectorwaraq_text::FontDb::global().composite_font("CF Pane").unwrap();
+    assert_eq!(front.parts.get(vectorwaraq_doc::CharClass::Roman).size, 50.0);
     let measured = text_in(&s, 0, id);
     assert!((measured.cached_bounds.unwrap().width() - width).abs() < 1e-6);
     let node = s.documents()[0].doc.node(NodeId(id)).unwrap().geometric_bounds().unwrap();
@@ -696,28 +696,28 @@ fn a_document_replaced_in_the_back_is_measured_before_it_comes_to_the_front() {
 /// document defines no composite font, and still as missing when it comes to the front.
 #[test]
 fn a_document_replaced_in_the_back_measures_a_font_it_lacks_as_missing() {
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let mut s = session();
     let id = s.execute("text.create", &json!({"x": 10, "y": 50, "text": "Ab12", "size": 20, "font": "CF Lacked"})).unwrap()["id"].as_u64().unwrap();
-    let bytes = vectorcraft_format::save_file(&s.doc().unwrap().doc);
+    let bytes = vectorwaraq_format::save_file(&s.doc().unwrap().doc);
     s.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
     s.execute("type.compositeFonts.set", &json!({"fonts": [font("CF Lacked")]})).unwrap();
-    assert!(s.replace_document(0, vectorcraft_format::load(&bytes).unwrap()));
+    assert!(s.replace_document(0, vectorwaraq_format::load(&bytes).unwrap()));
     let back = text_in(&s, 0, id);
     assert!(s.documents()[0].doc.composite_fonts.is_empty());
-    let in_front = vectorcraft_text::layout(db, &back).bounds;
+    let in_front = vectorwaraq_text::layout(db, &back).bounds;
     // The same type set in a family nothing defines.
     let mut nowhere = back.clone();
     for r in &mut nowhere.runs {
         r.style.font_family = "No Such Family CF Lacked".into();
     }
-    let missing = vectorcraft_text::layout(db, &nowhere).bounds;
+    let missing = vectorwaraq_text::layout(db, &nowhere).bounds;
     assert!((in_front.width() - missing.width()).abs() > 1e-6, "the front document's font draws otherwise");
     assert_eq!(back.cached_bounds, Some(missing));
     assert!(s.set_active(0));
-    assert!(vectorcraft_text::FontDb::global().composite_font("CF Lacked").is_none());
+    assert!(vectorwaraq_text::FontDb::global().composite_font("CF Lacked").is_none());
     let actual = text(&s, id);
-    let expected = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &actual).bounds;
+    let expected = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &actual).bounds;
     assert_eq!(actual.cached_bounds, Some(expected));
 }
 
@@ -736,17 +736,17 @@ fn a_document_replaced_in_the_back_measures_inline_graphics_in_its_own_definitio
     let id = s.execute("text.create", &json!({"x": 10, "y": 150, "text": "x", "size": 20})).unwrap()["id"].as_u64().unwrap();
     s.execute("text.insertInline", &json!({"id": id, "at": 0, "symbol": "CF Back Inline Mark"})).unwrap();
     let width = text(&s, id).cached_bounds.unwrap().width();
-    let bytes = vectorcraft_format::save_file(&s.doc().unwrap().doc);
+    let bytes = vectorwaraq_format::save_file(&s.doc().unwrap().doc);
     s.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
     s.execute("type.compositeFonts.set", &json!({"fonts": [font("CF Back Inline")]})).unwrap();
-    assert!(s.replace_document(0, vectorcraft_format::load(&bytes).unwrap()));
+    assert!(s.replace_document(0, vectorwaraq_format::load(&bytes).unwrap()));
     assert!((text_in(&s, 0, id).cached_bounds.unwrap().width() - width).abs() < 1e-6);
 }
 
 /// A failed batch takes back the composite fonts it set, in the font database too.
 #[test]
 fn a_failed_batch_takes_back_its_composite_fonts() {
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let mut s = session();
     let steps = json!([
         {"command": "type.compositeFonts.set", "params": {"fonts": [font("CF Failed Batch")]}},
@@ -761,7 +761,7 @@ fn a_failed_batch_takes_back_its_composite_fonts() {
 /// is not left in the font database.
 #[test]
 fn a_refused_edit_takes_back_its_new_composite_font() {
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let mut s = session();
     let x = crate::MAX_COORD - 1000.0;
     s.execute("text.create", &json!({"x": x, "y": 50, "text": "MMMMMMMM", "size": 100, "font": "CF Refused Edit"})).unwrap();
@@ -778,15 +778,15 @@ fn loaded_composite_font_cannot_take_an_installed_family_name() {
     let mut s = session();
     let id = s.execute("text.create", &json!({"x": 10, "y": 50, "text": "Ab", "size": 20, "font": "Inter"})).unwrap()["id"].as_u64().unwrap();
     let mut doc = (*s.doc().unwrap().doc).clone();
-    doc.composite_fonts.push(vectorcraft_doc::CompositeFont::new("Inter", "Source Sans 3", "Regular"));
+    doc.composite_fonts.push(vectorwaraq_doc::CompositeFont::new("Inter", "Source Sans 3", "Regular"));
     if let NodeKind::Text(t) = &mut doc.node_mut(NodeId(id)).unwrap().kind {
         t.cached_bounds = None;
     }
     s.add_document(doc, None);
     assert!(names(&s).is_empty());
-    assert!(vectorcraft_text::FontDb::global().composite_font("Inter").is_none());
+    assert!(vectorwaraq_text::FontDb::global().composite_font("Inter").is_none());
     let actual = text(&s, id);
-    let expected = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &actual).bounds;
+    let expected = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &actual).bounds;
     assert_eq!(actual.cached_bounds, Some(expected));
 }
 
@@ -794,13 +794,13 @@ fn loaded_composite_font_cannot_take_an_installed_family_name() {
 /// twice) are left out when the file opens.
 #[test]
 fn unusable_composite_fonts_in_a_file_are_left_out() {
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let mut s = session();
     let mut doc = (*s.doc().unwrap().doc).clone();
-    let mut wild = vectorcraft_doc::CompositeFont::new("CF Wild", "Source Sans 3", "Regular");
+    let mut wild = vectorwaraq_doc::CompositeFont::new("CF Wild", "Source Sans 3", "Regular");
     wild.parts.roman.size = 5000.0;
-    let good = vectorcraft_doc::CompositeFont::new("CF Kept", "Source Sans 3", "Regular");
-    let twice = vectorcraft_doc::CompositeFont::new("cf kept", "Inter", "Regular");
+    let good = vectorwaraq_doc::CompositeFont::new("CF Kept", "Source Sans 3", "Regular");
+    let twice = vectorwaraq_doc::CompositeFont::new("cf kept", "Inter", "Regular");
     *doc.composite_fonts = vec![wild, good, twice];
     s.add_document(doc, None);
     assert_eq!(names(&s), ["CF Kept"]);
@@ -906,14 +906,14 @@ fn custom_character_sets_set_their_characters() {
     // The same sets again change nothing.
     s.execute("type.compositeFonts.set", &json!({"fonts": [font_with_sets("CF Sets")]})).unwrap();
     assert_eq!(steps(&s), before + 1);
-    let back = vectorcraft_format::load(&vectorcraft_format::save_file(&s.doc().unwrap().doc)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save_file(&s.doc().unwrap().doc)).unwrap();
     assert_eq!(*back.composite_fonts, *s.doc().unwrap().doc.composite_fonts);
 
     let id = s.execute("text.create", &json!({"x": 10, "y": 50, "text": "xAB", "size": 20})).unwrap()["id"].as_u64().unwrap();
     s.execute("text.setStyle", &json!({"ids": [id], "font": "CF Sets"})).unwrap();
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let face = |family: &str| db.face(family, "Regular").unwrap().id();
-    let lay = vectorcraft_text::layout(db, &text(&s, id));
+    let lay = vectorwaraq_text::layout(db, &text(&s, id));
     let fonts: Vec<u32> = lay.glyphs.iter().map(|g| g.font_id).collect();
     assert_eq!(fonts, [face("Inter"), face("Source Sans 3"), face("JetBrains Mono")]);
     // Taking x out of Marks sets it in its class's font again, measured in the same step.

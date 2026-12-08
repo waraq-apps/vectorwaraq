@@ -1,18 +1,18 @@
-use craft::i18n::Folder as Language;
-use craft::ui::dialog::dialog_id;
-use craft::ui::runtime::commands::{CommandRef, CommandState, CommandStates};
+use waraq::i18n::Folder as Language;
+use waraq::ui::dialog::dialog_id;
+use waraq::ui::runtime::commands::{CommandRef, CommandState, CommandStates};
 use serde_json::{Value, json};
 
 use super::{COMMAND, KIND, LinkStatusDialog, STATUSES, choose_shown, message, refresh, shown, states, with_shift};
 use crate::addons::select::tests::{confirm, host, new_app, set};
-use crate::{VectorcraftApp, menus};
+use crate::{VectorwaraqApp, menus};
 
 /// A fresh folder for one test (removed when dropped).
 struct Folder(std::path::PathBuf);
 
 impl Folder {
     fn new(name: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("vectorcraft-ui-select-links-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("vectorwaraq-ui-select-links-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Self(dir)
@@ -37,34 +37,34 @@ fn png(w: u32, h: u32) -> Vec<u8> {
         let __dyn: image::DynamicImage = (image::RgbaImage::from_pixel(w, h, image::Rgba([200, 40, 40, 255]))).into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| out.extend_from_slice(&__b))
     }
     .unwrap();
@@ -73,10 +73,10 @@ fn png(w: u32, h: u32) -> Vec<u8> {
 
 /// A document with `river.png` linked, `harbour.png` linked and then deleted (missing), and
 /// `stamp.png` embedded → (app, river, harbour, stamp).
-fn app(dir: &Folder) -> (VectorcraftApp, u64, u64, u64) {
+fn app(dir: &Folder) -> (VectorwaraqApp, u64, u64, u64) {
     let mut app = new_app();
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
-    let place = |app: &mut VectorcraftApp, path: &str, at: [u32; 2], link: bool| {
+    let place = |app: &mut VectorwaraqApp, path: &str, at: [u32; 2], link: bool| {
         app.run("file.place", json!({"path": path, "at": at, "link": link})).unwrap()["ids"][0].as_u64().unwrap()
     };
     let (a, b, c) = (dir.file("river.png", &png(40, 30)), dir.file("harbour.png", &png(30, 20)), dir.file("stamp.png", &png(20, 20)));
@@ -89,7 +89,7 @@ fn app(dir: &Folder) -> (VectorcraftApp, u64, u64, u64) {
 }
 
 /// The selected objects' ids, sorted.
-fn selected(app: &VectorcraftApp) -> Vec<u64> {
+fn selected(app: &VectorwaraqApp) -> Vec<u64> {
     let mut ids: Vec<u64> = app.session.active().unwrap().selection.objects.iter().map(|id| id.0).collect();
     ids.sort_unstable();
     ids
@@ -97,7 +97,7 @@ fn selected(app: &VectorcraftApp) -> Vec<u64> {
 
 #[test]
 fn canceling_a_keyboard_show_filter_restores_all_rows_before_selecting() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
 
     let dir = Folder::new("cancel-show-filter");
     let (app, river, harbour, stamp) = app(&dir);
@@ -180,7 +180,7 @@ fn menu_items_are_on_for_the_statuses_present_and_shift_adds() {
     }
     // The Links panel's rows follow the statuses present, per status, and each row and its Shift alternate is named
     // for its status.
-    let enabled_of = |app: &VectorcraftApp, shift: bool| {
+    let enabled_of = |app: &VectorwaraqApp, shift: bool| {
         let mut all = CommandStates::new();
         states(app, &mut all);
         STATUSES.map(|(status, ..)| {
@@ -193,7 +193,7 @@ fn menu_items_are_on_for_the_statuses_present_and_shift_adds() {
     assert_eq!(enabled_of(&app, false), want);
     assert_eq!(enabled_of(&app, true), want, "the Shift alternates");
     // The item's params run as the menu runs them: Shift's alternate is `with_shift` of them.
-    let run = |app: &mut VectorcraftApp, status: &str, shift: bool| {
+    let run = |app: &mut VectorwaraqApp, status: &str, shift: bool| {
         let p = json!({ "status": status });
         menus::invoke(app, COMMAND, if shift { with_shift(p) } else { p });
     };

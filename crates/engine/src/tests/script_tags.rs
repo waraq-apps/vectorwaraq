@@ -2,7 +2,7 @@
 //! they run.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{MAX_TAG_TEXT, MAX_TAGS, ObjectTag};
+use vectorwaraq_doc::{MAX_TAG_TEXT, MAX_TAGS, ObjectTag};
 
 use crate::*;
 
@@ -217,7 +217,7 @@ fn tags_survive_native_save_and_open_and_hostile_ones_are_trimmed() {
     let (mut s, a, b) = doc();
     let tag = s.execute("object.tag.add", &json!({"id": a.0, "name": "size", "value": "XL"})).unwrap()["tag"].as_u64().unwrap();
     let mut doc = (*s.active().unwrap().doc).clone();
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&doc, false)).unwrap();
     let t = crate::cmd::tags::tags_of(back.node(a).unwrap());
     assert_eq!(t.iter().map(|t| (t.name.as_str(), t.value.as_str())).collect::<Vec<_>>(), [("size", "XL")]);
     // The tag keeps its id, so `object.tag.set` and `object.tag.remove` still find it.
@@ -229,7 +229,7 @@ fn tags_survive_native_save_and_open_and_hostile_ones_are_trimmed() {
         at.tags.insert(0, ObjectTag { id: 1, name: "x".repeat(MAX_TAG_TEXT + 1), value: String::new() });
     });
     // The repeated ids get new ids from the next node id on.
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&doc, false)).unwrap();
     let t = crate::cmd::tags::tags_of(back.node(b).unwrap());
     assert_eq!(t[0].id, 7);
     assert!(t[1..].iter().all(|t| t.id > tag && t.id < back.peek_next_id()));
@@ -240,7 +240,7 @@ fn tags_survive_native_save_and_open_and_hostile_ones_are_trimmed() {
         at.tags[0].id = u64::MAX;
         at.tags.insert(0, ObjectTag { id: top, name: "top".into(), value: String::new() });
     });
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&doc, false)).unwrap();
     // Opening gives both new ids below the next node id, which stays within the node id range.
     let fixed: Vec<u64> = crate::cmd::tags::tags_of(back.node(a).unwrap()).iter().map(|t| t.id).collect();
     assert_eq!(fixed.len(), 2);
@@ -270,12 +270,12 @@ fn a_file_with_a_tag_id_that_is_not_a_whole_number_opens_and_the_tag_gets_a_new_
         at.tags =
             ["k0", "k1", "k2"].iter().enumerate().map(|(i, n)| ObjectTag { id: 424_240 + i as u64, name: (*n).into(), value: "v".into() }).collect();
     });
-    let mut hostile = String::from_utf8(vectorcraft_format::save(&doc, false)).unwrap();
+    let mut hostile = String::from_utf8(vectorwaraq_format::save(&doc, false)).unwrap();
     for (from, to) in [("\"id\":424240", "\"id\":-1"), ("\"id\":424241", "\"id\":1.5"), ("\"id\":424242", "\"id\":\"x\"")] {
         assert!(hostile.contains(from), "{from}");
         hostile = hostile.replace(from, to);
     }
-    let back = vectorcraft_format::load(hostile.as_bytes()).unwrap();
+    let back = vectorwaraq_format::load(hostile.as_bytes()).unwrap();
     let t = crate::cmd::tags::tags_of(back.node(a).unwrap());
     assert_eq!(t.iter().map(|t| (t.name.as_str(), t.value.as_str())).collect::<Vec<_>>(), [("k0", "v"), ("k1", "v"), ("k2", "v")]);
     let mut ids: Vec<u64> = t.iter().map(|t| t.id).collect();

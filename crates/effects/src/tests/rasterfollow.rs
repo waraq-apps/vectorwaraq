@@ -2,9 +2,9 @@
 //! what they paint.
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, Document, Effect, Node, NodeId};
-use vectorcraft_geom::{Affine, Anchor, PathData, Point, Rect, SubPath, shapes};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, Document, Effect, Node, NodeId};
+use vectorwaraq_geom::{Affine, Anchor, PathData, Point, Rect, SubPath, shapes};
 
 use crate::geometry::{Budget, MAX_EFFECT_LINES, apply_geometry_carrying_within};
 use crate::pixel::{Light, StrokeDirection};
@@ -848,7 +848,7 @@ fn a_groups_copying_transform_leaves_its_members_shadows() {
 
 /// A layer of `members` with `effects` of its own.
 fn layer(id: u64, members: Vec<Node>, effects: Vec<Effect>) -> Node {
-    let mut l = Node::layer(NodeId(id), "Layer", vectorcraft_doc::LayerColor::Preset(0));
+    let mut l = Node::layer(NodeId(id), "Layer", vectorwaraq_doc::LayerColor::Preset(0));
     if let Some(ch) = l.children_mut() {
         *ch = members.into_iter().map(std::sync::Arc::new).collect();
     }
@@ -888,13 +888,13 @@ fn each_copy_of_a_groups_or_layers_transform_effect_carries_the_shadow_listed_be
             let n = if container == "group" { group(100, members, effects) } else { layer(100, members, effects) };
             assert!(crate::outer_effects(&n).iter().all(|e| e.id != "stylize.dropShadow"), "{params}: {container}");
             let art = crate::evaluate_container(None, &n).unwrap();
-            assert_eq!(matches!(art.kind, vectorcraft_doc::NodeKind::Layer { .. }), container == "layer", "{params}: {container}");
+            assert_eq!(matches!(art.kind, vectorwaraq_doc::NodeKind::Layer { .. }), container == "layer", "{params}: {container}");
             assert!(raster_effects(&art.appearance.effects).is_empty(), "{params}: {container} {:?}", art.appearance.effects);
             let drawn = copy_shadows(&art);
             assert!(close_all(&drawn, &want), "{params}: {container} {drawn:?}");
             assert_eq!(shadows_in(&art).len(), want.len(), "{params}: {container}: the members draw none");
             for c in art.children().into_iter().flatten() {
-                assert!(matches!(c.kind, vectorcraft_doc::NodeKind::Group { .. }) && paths_in(c) == 2, "{params}: {container} {c:?}");
+                assert!(matches!(c.kind, vectorwaraq_doc::NodeKind::Group { .. }) && paths_in(c) == 2, "{params}: {container} {c:?}");
             }
             let b = baked(n);
             assert!(near(&shadows_in(&b), &offsets), "{params}: {container} baked {:?}", shadows_in(&b));
@@ -918,11 +918,11 @@ fn a_groups_copying_transform_leaves_member_and_later_shadows_where_they_paint()
     assert!(near(&shadows_in(&art), &[(0.0, 5.0), (0.0, -10.0), (5.0, 5.0), (10.0, 0.0), (5.0, 5.0)]), "{:?}", shadows_in(&art));
 
     let mut clip = square(121, vec![]);
-    if let vectorcraft_doc::NodeKind::Path { clipping, .. } = &mut clip.kind {
+    if let vectorwaraq_doc::NodeKind::Path { clipping, .. } = &mut clip.kind {
         *clipping = true;
     }
     let mut g = group(120, vec![clip, square(122, vec![])], vec![shadow(10.0, 0.0, 0.0), transform(json!({"moveH": 100, "copies": 1}))]);
-    if let vectorcraft_doc::NodeKind::Group { clip, .. } = &mut g.kind {
+    if let vectorwaraq_doc::NodeKind::Group { clip, .. } = &mut g.kind {
         *clip = true;
     }
     let art = crate::evaluate_container(None, &g).unwrap();
@@ -952,7 +952,7 @@ fn a_groups_copies_past_the_budget_each_keep_their_shadow() {
 /// A layer's ruler guides stay once above the copies of its Transform effect, and carry no shadow.
 #[test]
 fn a_layers_guides_stay_once_above_copies_that_carry_its_shadow() {
-    let guide = Node::new(NodeId(152), vectorcraft_doc::NodeKind::RulerGuide { vertical: true, pos: 3.0, artboard: None });
+    let guide = Node::new(NodeId(152), vectorwaraq_doc::NodeKind::RulerGuide { vertical: true, pos: 3.0, artboard: None });
     let l = layer(150, vec![square(151, vec![]), guide], vec![shadow(10.0, 0.0, 0.0), transform(json!({"moveH": 100, "copies": 2}))]);
     let art = crate::evaluate_container(None, &l).unwrap();
     let ch = art.children().unwrap();
@@ -1032,11 +1032,11 @@ fn a_groups_later_copying_transform_turns_the_shadows_of_earlier_copies() {
 /// and the test is skipped.
 #[test]
 fn a_baked_group_with_type_keeps_a_shadow_on_each_copy() {
-    use vectorcraft_doc::text::{CharStyle, TextObject};
+    use vectorwaraq_doc::text::{CharStyle, TextObject};
     let style = CharStyle { size: 40.0, fill: Paint::solid(Color::BLACK), ..Default::default() };
-    let words = Node::new(NodeId(161), vectorcraft_doc::NodeKind::Text(Box::new(TextObject::point(Point::new(5.0, 60.0), "IIII", style))));
+    let words = Node::new(NodeId(161), vectorwaraq_doc::NodeKind::Text(Box::new(TextObject::point(Point::new(5.0, 60.0), "IIII", style))));
     if !fonts() {
-        eprintln!("skipped: built without fonts (enable vectorcraft-text's bundled-fonts to run it)");
+        eprintln!("skipped: built without fonts (enable vectorwaraq-text's bundled-fonts to run it)");
         return;
     }
     assert!(crate::outline_text(&words).is_some_and(|o| paths_in(&o) > 0), "the type outlines to paths");
@@ -1102,11 +1102,11 @@ fn an_objects_transform_moves_its_fills_shadows() {
 fn image(id: u64, effects: Vec<Effect>) -> Node {
     let mut n = Node::new(
         NodeId(id),
-        vectorcraft_doc::NodeKind::Image(Box::new(vectorcraft_doc::ImageObject {
+        vectorwaraq_doc::NodeKind::Image(Box::new(vectorwaraq_doc::ImageObject {
             key: "k".into(),
             width: 10,
             height: 10,
-            xf: vectorcraft_geom::Affine::IDENTITY,
+            xf: vectorwaraq_geom::Affine::IDENTITY,
             link: None,
             placement: Default::default(),
             pixels: None,
@@ -1152,7 +1152,7 @@ fn a_groups_transform_moves_the_shadows_its_members_copies_hold_back() {
 #[test]
 fn a_groups_transform_moves_the_shadow_in_a_members_mask() {
     let masked = |mut n: Node, id: u64| {
-        n.extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new(square(id, vec![shadow(10.0, 10.0, 0.0)]), true)));
+        n.extras_mut().mask = Some(Box::new(vectorwaraq_doc::OpacityMask::new(square(id, vec![shadow(10.0, 10.0, 0.0)]), true)));
         n
     };
     for strokes in [false, true] {
@@ -1399,7 +1399,7 @@ fn shadow_blurs_in(n: &Node) -> Vec<f64> {
 /// How many paths `n` holds.
 fn paths_in(n: &Node) -> usize {
     let mut count = 0;
-    n.walk(&mut |m| count += usize::from(matches!(m.kind, vectorcraft_doc::NodeKind::Path { .. })));
+    n.walk(&mut |m| count += usize::from(matches!(m.kind, vectorwaraq_doc::NodeKind::Path { .. })));
     count
 }
 
@@ -1473,7 +1473,7 @@ fn copies_past_the_budget_each_keep_their_shadow() {
 /// `effects`.
 fn one_row(mut n: Node, stroke: bool, effects: Vec<Effect>) -> Node {
     let mut item = if stroke {
-        vectorcraft_doc::AppearanceItem::Stroke(vectorcraft_doc::StrokeLayer::new(Paint::solid(Color::rgb(0.0, 0.0, 1.0)), 4.0))
+        vectorwaraq_doc::AppearanceItem::Stroke(vectorwaraq_doc::StrokeLayer::new(Paint::solid(Color::rgb(0.0, 0.0, 1.0)), 4.0))
     } else {
         n.appearance.items.remove(0)
     };
@@ -1575,7 +1575,7 @@ fn each_copy_of_an_objects_transform_carries_its_fills_or_strokes_shadow() {
         }
         // Both a fill and a stroke: only the fill has the shadow.
         let mut n = square(97, vec![transform(params.clone())]);
-        if let Some(vectorcraft_doc::AppearanceItem::Stroke(s)) = n.appearance.items.get_mut(1) {
+        if let Some(vectorwaraq_doc::AppearanceItem::Stroke(s)) = n.appearance.items.get_mut(1) {
             s.paint = Paint::solid(Color::BLACK);
             s.width = 2.0;
         }
@@ -1634,9 +1634,9 @@ fn row_copies_past_the_budget_each_keep_their_shadow() {
 
 /// Black 40 pt "IIII" with its baseline at (5, 60) and `effects`.
 fn type_node(id: u64, effects: Vec<Effect>) -> Node {
-    use vectorcraft_doc::text::{CharStyle, TextObject};
+    use vectorwaraq_doc::text::{CharStyle, TextObject};
     let style = CharStyle { size: 40.0, fill: Paint::solid(Color::BLACK), ..Default::default() };
-    let mut n = Node::new(NodeId(id), vectorcraft_doc::NodeKind::Text(Box::new(TextObject::point(Point::new(5.0, 60.0), "IIII", style))));
+    let mut n = Node::new(NodeId(id), vectorwaraq_doc::NodeKind::Text(Box::new(TextObject::point(Point::new(5.0, 60.0), "IIII", style))));
     n.appearance.effects = effects;
     n
 }
@@ -1644,8 +1644,8 @@ fn type_node(id: u64, effects: Vec<Effect>) -> Node {
 /// Whether the face of the default character style is installed, so that type lays out glyphs.
 /// When it is, `type_node`'s type must outline to paths.
 fn fonts() -> bool {
-    let style = vectorcraft_doc::text::CharStyle::default();
-    if vectorcraft_text::FontDb::global().face(&style.font_family, &style.font_style).is_none() {
+    let style = vectorwaraq_doc::text::CharStyle::default();
+    if vectorwaraq_text::FontDb::global().face(&style.font_family, &style.font_style).is_none() {
         return false;
     }
     assert!(crate::outline_text(&type_node(95, vec![])).is_some_and(|o| paths_in(&o) > 0), "{}: the type outlines to paths", style.font_family);
@@ -1660,7 +1660,7 @@ fn instance(id: u64, effects: Vec<Effect>) -> (Node, Node) {
         shapes::rectangle(Rect::new(-10.0, -10.0, 10.0, 10.0)),
         Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0),
     );
-    let mut n = Node::new(NodeId(id), vectorcraft_doc::NodeKind::SymbolInstance { symbol: "Square".into(), xf: Affine::translate((50.0, 50.0)) });
+    let mut n = Node::new(NodeId(id), vectorwaraq_doc::NodeKind::SymbolInstance { symbol: "Square".into(), xf: Affine::translate((50.0, 50.0)) });
     n.appearance.effects = effects;
     (n, art)
 }
@@ -1674,7 +1674,7 @@ fn instance(id: u64, effects: Vec<Effect>) -> (Node, Node) {
 fn each_copy_of_type_an_image_or_a_symbol_instance_carries_the_shadow_listed_before_it() {
     let fonts = fonts();
     if !fonts {
-        eprintln!("type skipped: built without fonts (enable vectorcraft-text's bundled-fonts to run it)");
+        eprintln!("type skipped: built without fonts (enable vectorwaraq-text's bundled-fonts to run it)");
     }
     let objects = |effects: Vec<Effect>| {
         let (inst, art) = instance(96, effects.clone());
@@ -1715,7 +1715,7 @@ fn each_copy_of_type_an_image_or_a_symbol_instance_carries_the_shadow_listed_bef
 #[test]
 fn baked_type_whose_transform_moves_its_copies_keeps_a_shadow_on_each() {
     if !fonts() {
-        eprintln!("skipped: built without fonts (enable vectorcraft-text's bundled-fonts to run it)");
+        eprintln!("skipped: built without fonts (enable vectorwaraq-text's bundled-fonts to run it)");
         return;
     }
     let n = type_node(99, vec![shadow(10.0, 0.0, 0.0), transform(json!({"moveH": 150, "copies": 1}))]);
@@ -1729,9 +1729,9 @@ fn baked_type_whose_transform_moves_its_copies_keeps_a_shadow_on_each() {
 fn type_with_a_reshaped_fill_keeps_one_shadow_around_its_copies() {
     let effects = vec![shadow(10.0, 0.0, 0.0), transform(json!({"moveH": 100, "copies": 1}))];
     let mut filled = type_node(98, effects.clone());
-    filled.appearance.items.push(vectorcraft_doc::AppearanceItem::Fill(vectorcraft_doc::FillLayer {
+    filled.appearance.items.push(vectorwaraq_doc::AppearanceItem::Fill(vectorwaraq_doc::FillLayer {
         effects: vec![fx("path.offsetPath", json!({"offset": 2}))],
-        ..vectorcraft_doc::FillLayer::new(Paint::solid(Color::BLACK))
+        ..vectorwaraq_doc::FillLayer::new(Paint::solid(Color::BLACK))
     }));
     assert_eq!(crate::outer_effects(&filled).len(), 2);
 }
@@ -1743,15 +1743,15 @@ fn type_with_a_reshaped_fill_keeps_one_shadow_around_its_copies() {
 #[test]
 fn type_carries_its_fills_shadow_on_each_copy() {
     let filled = |mut n: Node, effects: Vec<Effect>| {
-        n.appearance.items.push(vectorcraft_doc::AppearanceItem::Fill(vectorcraft_doc::FillLayer {
+        n.appearance.items.push(vectorwaraq_doc::AppearanceItem::Fill(vectorwaraq_doc::FillLayer {
             effects,
-            ..vectorcraft_doc::FillLayer::new(Paint::solid(Color::BLACK))
+            ..vectorwaraq_doc::FillLayer::new(Paint::solid(Color::BLACK))
         }));
         n
     };
     let copying = vec![shadow(10.0, 0.0, 0.0), transform(json!({"moveH": 100, "copies": 1}))];
     if !fonts() {
-        eprintln!("type skipped: built without fonts (enable vectorcraft-text's bundled-fonts to run it)");
+        eprintln!("type skipped: built without fonts (enable vectorwaraq-text's bundled-fonts to run it)");
         return;
     }
     let later = vec![transform(json!({"patterns": true})), shadow(10.0, 0.0, 0.0), transform(json!({"moveH": 100, "copies": 1}))];

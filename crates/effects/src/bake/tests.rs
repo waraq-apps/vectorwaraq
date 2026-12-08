@@ -1,14 +1,14 @@
 use super::*;
 use serde_json::json;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{CharStyle, Effect, NodeId, TextObject};
-use vectorcraft_geom::{Point, Rect, Shape, shapes};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{CharStyle, Effect, NodeId, TextObject};
+use vectorwaraq_geom::{Point, Rect, Shape, shapes};
 
-/// Type tests need glyph outlines, which only the optional craft-fonts build input provides.
-fn skip_without_craft_fonts() -> bool {
-    let skip = vectorcraft_text::CRAFT_FONTS.is_empty();
+/// Type tests need glyph outlines, which only the optional waraq-fonts build input provides.
+fn skip_without_waraq_fonts() -> bool {
+    let skip = vectorwaraq_text::WARAQ_FONTS.is_empty();
     if skip {
-        eprintln!("skipped: built without craft-fonts (set CRAFT_FONTS_DIR to a craft-fonts checkout to run it)");
+        eprintln!("skipped: built without waraq-fonts (set WARAQ_FONTS_DIR to a waraq-fonts checkout to run it)");
     }
     skip
 }
@@ -18,7 +18,7 @@ fn fx(id: &str, params: serde_json::Value) -> Effect {
 }
 
 /// Asserts that placed gradient `got` has `want`'s start, end, aspect and focal point, within 1e-6.
-fn assert_geom_near(got: vectorcraft_color::GradientGeom, want: vectorcraft_color::GradientGeom, what: &str) {
+fn assert_geom_near(got: vectorwaraq_color::GradientGeom, want: vectorwaraq_color::GradientGeom, what: &str) {
     let near = |a: Point, b: Point| a.distance(b) < 1e-6;
     let focal = match (got.focal, want.focal) {
         (None, None) => true,
@@ -79,13 +79,13 @@ fn path_fills(d: &Document) -> Vec<Color> {
 fn a_stained_instance_is_baked_in_its_stained_colors() {
     let blue = Color::rgb8(30, 90, 220);
     let art = Node::path(NodeId(2), shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0)), Appearance::basic(Paint::solid(blue), Paint::None, 0.0));
-    let mut inst = Node::new(NodeId(50), NodeKind::SymbolInstance { symbol: "Mark".into(), xf: vectorcraft_geom::Affine::translate((20.0, 20.0)) });
+    let mut inst = Node::new(NodeId(50), NodeKind::SymbolInstance { symbol: "Mark".into(), xf: vectorwaraq_geom::Affine::translate((20.0, 20.0)) });
     inst.appearance = Appearance::basic(Paint::solid(Color::rgb(1.0, 0.0, 0.0)), Paint::None, 0.0).into();
     inst.appearance.items.retain(|i| i.is_fill());
-    if let vectorcraft_doc::AppearanceItem::Fill(f) = &mut inst.appearance.items[0] {
+    if let vectorwaraq_doc::AppearanceItem::Fill(f) = &mut inst.appearance.items[0] {
         f.opacity = 0.5;
     }
-    let stained = vectorcraft_doc::symbol_overrides::instance_art(&art, &inst).appearance.fill_paint().color().unwrap();
+    let stained = vectorwaraq_doc::symbol_overrides::instance_art(&art, &inst).appearance.fill_paint().color().unwrap();
     assert_ne!(stained.to_hex(), blue.to_hex());
     let [r, g, b] = stained.to_rgb();
     let inverted = Color::rgb(1.0 - r, 1.0 - g, 1.0 - b);
@@ -93,7 +93,7 @@ fn a_stained_instance_is_baked_in_its_stained_colors() {
         let mut n = inst.clone();
         n.appearance.effects.push(fx(id, params));
         let mut d = doc_with(n);
-        d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Mark".into(), art: Arc::new(art.clone()) });
+        d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Mark".into(), art: Arc::new(art.clone()) });
         let fills = path_fills(&bake_document(&d).unwrap());
         assert_eq!(fills.iter().map(Color::to_hex).collect::<Vec<_>>(), [want.to_hex()], "{id}");
     }
@@ -101,7 +101,7 @@ fn a_stained_instance_is_baked_in_its_stained_colors() {
 
 #[test]
 fn a_baked_transform_moves_a_placed_gradient_with_the_path() {
-    use vectorcraft_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
     let ramp = GradientPaint::new(Gradient::new(GradientKind::Linear, stops));
     let geom = GradientGeom { start: Point::new(0.0, 50.0), end: Point::new(100.0, 50.0), aspect: 1.0, focal: None };
@@ -149,7 +149,7 @@ fn a_baked_transform_moves_a_placed_gradient_with_the_path() {
 /// A stroke's own Transform effect or Free Distort moves the gradient placed on that stroke.
 #[test]
 fn a_strokes_own_transform_and_free_distort_move_its_placed_gradient() {
-    use vectorcraft_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
     let ramp = GradientPaint::new(Gradient::new(GradientKind::Linear, stops));
     let geom = GradientGeom { start: Point::new(0.0, 50.0), end: Point::new(100.0, 50.0), aspect: 1.0, focal: None };
@@ -185,7 +185,7 @@ fn a_strokes_own_transform_and_free_distort_move_its_placed_gradient() {
 
 #[test]
 fn a_fills_gradient_follows_the_effects_around_its_transform_with_options() {
-    use vectorcraft_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
     let ramp = GradientPaint::new(Gradient::new(GradientKind::Linear, stops));
     let geom = GradientGeom { start: Point::new(0.0, 50.0), end: Point::new(100.0, 50.0), aspect: 1.0, focal: None };
@@ -215,7 +215,7 @@ fn a_fills_gradient_follows_the_effects_around_its_transform_with_options() {
 
 #[test]
 fn baked_free_distort_moves_placed_gradients_from_the_bounds_to_the_distorted_bounds() {
-    use vectorcraft_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
     let ramp = |kind| GradientPaint::new(Gradient::new(kind, stops.clone()));
     let linear = GradientGeom { start: Point::new(20.0, 50.0), end: Point::new(80.0, 50.0), aspect: 1.0, focal: None };
@@ -255,7 +255,7 @@ fn baked_free_distort_moves_placed_gradients_from_the_bounds_to_the_distorted_bo
 /// Moves and even scales leave it fitted.
 #[test]
 fn a_fitted_gradient_turns_reflects_and_stretches_with_a_transform_effect() {
-    use vectorcraft_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
     let fitted = |kind| Paint::Gradient(Box::new(GradientPaint::new(Gradient::new(kind, stops.clone()))));
     let geom = |start: (f64, f64), end: (f64, f64)| GradientGeom { start: start.into(), end: end.into(), aspect: 1.0, focal: None };
@@ -350,7 +350,7 @@ fn a_fitted_gradient_turns_reflects_and_stretches_with_a_transform_effect() {
 /// mapping it with the effect would flatten it to one color.
 #[test]
 fn a_transform_effect_that_scales_to_nothing_leaves_a_fitted_gradient_fitted() {
-    use vectorcraft_color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_color::{Gradient, GradientKind, GradientPaint, GradientStop};
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
     let fitted = Paint::Gradient(Box::new(GradientPaint::new(Gradient::new(GradientKind::Linear, stops))));
     // With Scale Strokes & Effects or Transform Patterns on, and for each copy, as without them.
@@ -385,7 +385,7 @@ fn a_transform_effect_that_scales_to_nothing_leaves_a_fitted_gradient_fitted() {
 
 #[test]
 fn baked_warps_move_placed_gradients_from_the_bounds_to_the_warped_bounds() {
-    use vectorcraft_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
     let ramp = |kind| GradientPaint::new(Gradient::new(kind, stops.clone()));
     // A ramp across the square and one down it, so both axes of the box map show.
@@ -484,7 +484,7 @@ fn baked_warps_move_placed_gradients_from_the_bounds_to_the_warped_bounds() {
 /// exactly where it was, even where warping the outline moves its bounds by a rounding error.
 #[test]
 fn a_warp_with_no_bend_leaves_a_placed_gradient_exactly_in_place() {
-    use vectorcraft_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
     let geom = GradientGeom { start: Point::new(13.7, 31.3), end: Point::new(91.1, 47.9), aspect: 1.0, focal: None };
     let placed = Paint::Gradient(Box::new(GradientPaint { geom: Some(geom), ..GradientPaint::new(Gradient::new(GradientKind::Linear, stops)) }));
@@ -514,7 +514,7 @@ fn a_warp_with_no_bend_leaves_a_placed_gradient_exactly_in_place() {
 /// path's bounds before the warp to its bounds after it (a stroke: its stroke-inflated bounds).
 #[test]
 fn a_fills_and_a_strokes_own_warp_move_its_placed_gradient_with_the_bounds() {
-    use vectorcraft_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
     let ramp = GradientPaint::new(Gradient::new(GradientKind::Linear, stops));
     let geom = GradientGeom { start: Point::new(20.0, 60.0), end: Point::new(80.0, 60.0), aspect: 1.0, focal: None };
@@ -587,7 +587,7 @@ fn a_baked_stroke_leaves_dither_behind() {
     // Strokes ignore dither, so the filled outline goes without it and looks as the stroke did.
     let mut n = Node::path(NodeId(50), shapes::rectangle(Rect::new(0.0, 0.0, 100.0, 100.0)), Appearance::default_art());
     if let AppearanceItem::Stroke(s) = &mut n.appearance.items[1] {
-        let mut g = vectorcraft_color::GradientPaint::new(Default::default());
+        let mut g = vectorwaraq_color::GradientPaint::new(Default::default());
         g.gradient.dither = true;
         s.paint = Paint::Gradient(Box::new(g));
     }
@@ -603,8 +603,8 @@ fn a_baked_stroke_with_a_gradient_along_it_becomes_meshes_clipped_to_its_outline
     let mut n = Node::path(NodeId(50), shapes::rectangle(Rect::new(0.0, 0.0, 100.0, 100.0)), Appearance::default_art());
     if let AppearanceItem::Stroke(s) = &mut n.appearance.items[1] {
         s.width = 10.0;
-        s.paint = Paint::Gradient(Box::new(vectorcraft_color::GradientPaint::new(Default::default())));
-        s.gradient_mode = vectorcraft_doc::StrokeGradientMode::Along;
+        s.paint = Paint::Gradient(Box::new(vectorwaraq_color::GradientPaint::new(Default::default())));
+        s.gradient_mode = vectorwaraq_doc::StrokeGradientMode::Along;
         s.opacity = 0.5;
     }
     let m = bake_appearance(None, &n).unwrap();
@@ -670,7 +670,7 @@ fn a_baked_transform_copy_keeps_its_scaled_stroke() {
 
 #[test]
 fn a_baked_transform_copy_keeps_its_moved_pattern() {
-    let paint = Paint::Pattern { pattern: "p".into(), xf: vectorcraft_geom::Affine::IDENTITY };
+    let paint = Paint::Pattern { pattern: "p".into(), xf: vectorwaraq_geom::Affine::IDENTITY };
     let n = transformed(paint, Paint::None, 0.0, json!({"moveH": 30, "copies": 1, "patterns": true}));
     let m = bake_appearance(None, &n).unwrap();
     let xs: Vec<f64> = baked_paths(&m)
@@ -721,7 +721,7 @@ fn type_group(effects: Vec<Effect>) -> Node {
 
 #[test]
 fn type_moved_or_copied_by_a_groups_transform_effect_stays_type() {
-    if skip_without_craft_fonts() {
+    if skip_without_waraq_fonts() {
         return;
     }
     for (params, origins, square) in [
@@ -755,7 +755,7 @@ fn type_moved_or_copied_by_a_groups_transform_effect_stays_type() {
 
 #[test]
 fn hidden_type_in_a_group_that_keeps_its_type_stays_hidden() {
-    if skip_without_craft_fonts() {
+    if skip_without_waraq_fonts() {
         return;
     }
     let mut g = type_group(vec![fx("distort.transform", json!({"moveH": 200, "copies": 1}))]);
@@ -769,7 +769,7 @@ fn hidden_type_in_a_group_that_keeps_its_type_stays_hidden() {
 
 #[test]
 fn type_outlined_next_to_type_that_stays_type_keeps_its_look() {
-    if skip_without_craft_fonts() {
+    if skip_without_waraq_fonts() {
         return;
     }
     let mut g = type_group(vec![fx("distort.transform", json!({"moveH": 200, "copies": 1}))]);
@@ -797,7 +797,7 @@ fn type_outlined_next_to_type_that_stays_type_keeps_its_look() {
 
 #[test]
 fn type_in_a_clipping_group_with_a_fill_of_its_own_keeps_its_effect() {
-    if skip_without_craft_fonts() {
+    if skip_without_waraq_fonts() {
         return;
     }
     let mut g = type_group(vec![fx("distort.transform", json!({"moveH": 200, "copies": 1}))]);
@@ -818,7 +818,7 @@ fn type_in_a_clipping_group_with_a_fill_of_its_own_keeps_its_effect() {
 
 #[test]
 fn clipping_type_whose_fill_has_a_geometry_effect_clips_by_its_plain_outlines() {
-    if skip_without_craft_fonts() {
+    if skip_without_waraq_fonts() {
         return;
     }
     let near = |a: Rect, b: Rect, tol: f64| [a.x0 - b.x0, a.y0 - b.y0, a.x1 - b.x1, a.y1 - b.y1].iter().all(|v| v.abs() < tol);
@@ -868,7 +868,7 @@ fn clipping_type_whose_fill_has_a_geometry_effect_clips_by_its_plain_outlines() 
 
 #[test]
 fn type_with_its_own_transform_effect_copies_stays_type() {
-    if skip_without_craft_fonts() {
+    if skip_without_waraq_fonts() {
         return;
     }
     let mut n = type_node(50);
@@ -917,7 +917,7 @@ fn type_under_other_geometry_effects_is_still_outlined() {
 
 #[test]
 fn type_whose_copies_paint_over_each_other_is_still_outlined() {
-    if skip_without_craft_fonts() {
+    if skip_without_waraq_fonts() {
         return;
     }
     let moves = vec![fx("distort.transform", json!({"moveV": 40, "copies": 1}))];
@@ -935,7 +935,7 @@ fn type_whose_copies_paint_over_each_other_is_still_outlined() {
 
 #[test]
 fn type_with_a_look_of_its_own_in_a_moved_group_is_still_outlined() {
-    if skip_without_craft_fonts() {
+    if skip_without_waraq_fonts() {
         return;
     }
     let moves = vec![fx("distort.transform", json!({"moveV": 40, "copies": 1}))];
@@ -949,7 +949,7 @@ fn type_with_a_look_of_its_own_in_a_moved_group_is_still_outlined() {
     shadowed.appearance.effects.push(fx("stylize.dropShadow", json!({})));
     let mut gradient = type_node(50);
     if let NodeKind::Text(t) = &mut gradient.kind {
-        t.runs[0].style.fill = Paint::Gradient(Box::new(vectorcraft_color::GradientPaint::new(vectorcraft_color::Gradient::default())));
+        t.runs[0].style.fill = Paint::Gradient(Box::new(vectorwaraq_color::GradientPaint::new(vectorwaraq_color::Gradient::default())));
     }
     let mut reshaped = type_node(50);
     let mut fill = FillLayer::new(Paint::solid(Color::BLACK));
@@ -1010,7 +1010,7 @@ fn type_in_a_moved_group_inside_a_moved_group_is_still_outlined() {
 
 #[test]
 fn type_whose_copies_hold_too_much_is_still_outlined() {
-    if skip_without_craft_fonts() {
+    if skip_without_waraq_fonts() {
         return;
     }
     let spaced = |spaces: usize| {
@@ -1050,7 +1050,7 @@ fn copies_are_apart_when_their_boxes_only_touch() {
 
 #[test]
 fn type_in_a_pathfinder_group_inside_a_moved_group_is_still_outlined() {
-    if skip_without_craft_fonts() {
+    if skip_without_waraq_fonts() {
         return;
     }
     let mut inner = type_group(vec![fx("pathfinder.add", json!({}))]);
@@ -1069,7 +1069,7 @@ fn type_is_copied_only_when_the_effect_makes_every_copy() {
     // A 10 pt line with `n` anchors.
     let line = |n: usize| {
         let pts: Vec<Point> = (0..n).map(|i| Point::new(i as f64 * 10.0 / n as f64, 0.0)).collect();
-        PathData::new(vec![vectorcraft_geom::SubPath::polyline(&pts, false)])
+        PathData::new(vec![vectorwaraq_geom::SubPath::polyline(&pts, false)])
     };
     let right = json!({"moveH": 10, "copies": 1000});
     let down = json!({"moveV": 10, "copies": 1});
@@ -1088,7 +1088,7 @@ fn type_is_copied_only_when_the_effect_makes_every_copy() {
 }
 /// A 10 pt square painted with a red to blue gradient and a Transform effect with 2 copies.
 fn gradient_copies(id: u64) -> Node {
-    use vectorcraft_color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_color::{Gradient, GradientKind, GradientPaint, GradientStop};
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
     let paint = Paint::Gradient(Box::new(GradientPaint::new(Gradient::new(GradientKind::Linear, stops))));
     let mut n = Node::path(NodeId(id), shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0)), Appearance::basic(paint, Paint::None, 0.0));
@@ -1126,12 +1126,12 @@ fn moved_square(id: u64) -> Node {
     n
 }
 
-fn instance(id: u64, symbol: &str, xf: vectorcraft_geom::Affine) -> Node {
+fn instance(id: u64, symbol: &str, xf: vectorwaraq_geom::Affine) -> Node {
     Node::new(NodeId(id), NodeKind::SymbolInstance { symbol: symbol.into(), xf })
 }
 
 fn add_symbol(d: &mut Document, name: &str, art: Node) {
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: name.into(), art: Arc::new(art) });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: name.into(), art: Arc::new(art) });
 }
 
 fn bounds(d: &Document, id: u64) -> Rect {
@@ -1147,7 +1147,7 @@ fn near_rect(a: Rect, b: Rect) -> bool {
 /// it, not 200 pt. Plain baking leaves the instances and the symbols' art as they are.
 #[test]
 fn placing_symbols_bakes_their_art_where_each_instance_places_it() {
-    use vectorcraft_geom::Affine;
+    use vectorwaraq_geom::Affine;
     let mut d = doc_with(instance(900, "S", Affine::IDENTITY));
     let layer = d.layers[0].id;
     d.insert(Some(layer), 0, instance(901, "S", Affine::translate((0.0, 100.0)) * Affine::scale(2.0))).unwrap();
@@ -1164,7 +1164,7 @@ fn placing_symbols_bakes_their_art_where_each_instance_places_it() {
 /// art with its effects too.
 #[test]
 fn placing_symbols_reaches_the_art_of_nested_instances() {
-    use vectorcraft_geom::Affine;
+    use vectorwaraq_geom::Affine;
     let mut d = doc_with(instance(900, "Outer", Affine::IDENTITY));
     add_symbol(&mut d, "Inner", moved_square(800));
     add_symbol(&mut d, "Outer", Node::group(NodeId(801), vec![Arc::new(instance(802, "Inner", Affine::translate((0.0, 100.0))))]));
@@ -1175,7 +1175,7 @@ fn placing_symbols_reaches_the_art_of_nested_instances() {
 /// A 10 pt square with id `id`, masked by `art` (the mask enabled unless `disabled`).
 fn masked_square(id: u64, art: Node, disabled: bool) -> Node {
     let mut n = Node::path(NodeId(id), shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0)), Appearance::default_art());
-    let mut mask = vectorcraft_doc::OpacityMask::new(art, false);
+    let mut mask = vectorwaraq_doc::OpacityMask::new(art, false);
     mask.disabled = disabled;
     n.extras_mut().mask = Some(Box::new(mask));
     n
@@ -1193,7 +1193,7 @@ fn mask_art(n: &Node) -> (bool, Option<Rect>) {
 /// a ruler guide's mask, stays as it is.
 #[test]
 fn placing_symbols_reaches_instances_in_opacity_masks() {
-    use vectorcraft_geom::Affine;
+    use vectorwaraq_geom::Affine;
     let mut d = doc_with(masked_square(700, instance(900, "S", Affine::IDENTITY), false));
     let layer = d.layers[0].id;
     d.insert(Some(layer), 1, masked_square(701, instance(901, "S", Affine::IDENTITY), true)).unwrap();
@@ -1206,7 +1206,7 @@ fn placing_symbols_reaches_instances_in_opacity_masks() {
     }
     d.insert(Some(layer), 3, Node::group(NodeId(704), vec![Arc::new(clipping)])).unwrap();
     let mut guide = Node::new(NodeId(705), NodeKind::RulerGuide { vertical: false, pos: 5.0, artboard: None });
-    guide.extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new(instance(905, "S", Affine::IDENTITY), false)));
+    guide.extras_mut().mask = Some(Box::new(vectorwaraq_doc::OpacityMask::new(instance(905, "S", Affine::IDENTITY), false)));
     d.insert(Some(layer), 4, guide).unwrap();
     add_symbol(&mut d, "S", moved_square(800));
     let out = bake_document_placing_symbols(&d, true, ALL).unwrap();
@@ -1224,7 +1224,7 @@ fn placing_symbols_reaches_instances_in_opacity_masks() {
 /// instance in its mask is placed with it.
 #[test]
 fn placing_symbols_reaches_instances_in_the_masks_of_symbol_art() {
-    use vectorcraft_geom::Affine;
+    use vectorwaraq_geom::Affine;
     let mut d = doc_with(instance(900, "Outer", Affine::IDENTITY));
     add_symbol(&mut d, "Inner", moved_square(800));
     add_symbol(&mut d, "Outer", masked_square(803, instance(802, "Inner", Affine::IDENTITY), false));
@@ -1244,7 +1244,7 @@ fn placing_symbols_reaches_instances_in_the_masks_of_symbol_art() {
 /// ends.
 #[test]
 fn placing_a_symbol_that_holds_itself_stops() {
-    use vectorcraft_geom::Affine;
+    use vectorwaraq_geom::Affine;
     let mut d = doc_with(instance(900, "Loop", Affine::IDENTITY));
     add_symbol(
         &mut d,
@@ -1261,7 +1261,7 @@ fn placing_a_symbol_that_holds_itself_stops() {
         n = next;
         depth += 1;
     }
-    assert!(depth <= 3 * (vectorcraft_doc::depth::MAX_DEPTH + 1), "{depth}");
+    assert!(depth <= 3 * (vectorwaraq_doc::depth::MAX_DEPTH + 1), "{depth}");
 }
 
 /// A dynamic symbol instance's own paint for an object of the art applies before the object's
@@ -1269,7 +1269,7 @@ fn placing_a_symbol_that_holds_itself_stops() {
 /// paints in the instance's red, and its sibling keeps the symbol's paint.
 #[test]
 fn placing_symbols_keeps_dynamic_instances_changes() {
-    use vectorcraft_geom::Affine;
+    use vectorwaraq_geom::Affine;
     let red = Paint::solid(Color::rgb(1.0, 0.0, 0.0));
     let mut square = Node::path(NodeId(800), shapes::rectangle(Rect::new(10.0, 40.0, 20.0, 50.0)), Appearance::default_art());
     if let Some(AppearanceItem::Fill(f)) = square.appearance.items.iter_mut().find(|i| matches!(i, AppearanceItem::Fill(_))) {
@@ -1277,7 +1277,7 @@ fn placing_symbols_keeps_dynamic_instances_changes() {
     }
     let sibling = Node::path(NodeId(801), shapes::rectangle(Rect::new(10.0, 60.0, 20.0, 70.0)), Appearance::default_art());
     let mut inst = instance(900, "D", Affine::IDENTITY);
-    inst.extras_mut().symbol_overrides = vec![vectorcraft_doc::SymbolOverride { path: vec![0], fill: Some(red.clone()), ..Default::default() }];
+    inst.extras_mut().symbol_overrides = vec![vectorwaraq_doc::SymbolOverride { path: vec![0], fill: Some(red.clone()), ..Default::default() }];
     let mut d = doc_with(inst);
     add_symbol(&mut d, "D", Node::group(NodeId(802), vec![Arc::new(square), Arc::new(sibling)]));
     d.symbols[0].dynamic = true;
@@ -1299,7 +1299,7 @@ fn placing_symbols_keeps_dynamic_instances_changes() {
 /// inverts the stained color.
 #[test]
 fn placing_symbols_keeps_the_instances_stain() {
-    use vectorcraft_geom::Affine;
+    use vectorwaraq_geom::Affine;
     let blue = Color::rgb8(30, 90, 220);
     let mut inst = instance(900, "Mark", Affine::IDENTITY);
     inst.appearance = Appearance::basic(Paint::solid(Color::rgb(1.0, 0.0, 0.0)), Paint::None, 0.0).into();
@@ -1309,7 +1309,7 @@ fn placing_symbols_keeps_the_instances_stain() {
     }
     let square =
         Node::path(NodeId(800), shapes::rectangle(Rect::new(10.0, 40.0, 20.0, 50.0)), Appearance::basic(Paint::solid(blue), Paint::None, 0.0));
-    let stained = vectorcraft_doc::symbol_overrides::instance_art(&square, &inst).appearance.fill_paint().color().unwrap();
+    let stained = vectorwaraq_doc::symbol_overrides::instance_art(&square, &inst).appearance.fill_paint().color().unwrap();
     assert_ne!(stained.to_hex(), blue.to_hex());
     let [r, g, b] = stained.to_rgb();
     let inverted = Color::rgb(1.0 - r, 1.0 - g, 1.0 - b);
@@ -1342,7 +1342,7 @@ fn is_instance(d: &Document, id: u64) -> bool {
 /// holds the baked art of the instances placed, exactly.
 #[test]
 fn placing_symbols_counts_the_baked_art() {
-    use vectorcraft_geom::Affine;
+    use vectorwaraq_geom::Affine;
     let mut d = doc_with(instance(900, "S", Affine::IDENTITY));
     let layer = d.layers[0].id;
     d.insert(Some(layer), 0, instance(901, "S", Affine::translate((0.0, 100.0)))).unwrap();
@@ -1361,7 +1361,7 @@ fn placing_symbols_counts_the_baked_art() {
 /// the outer instance's baked art places both.
 #[test]
 fn placing_symbols_counts_nested_art_once() {
-    use vectorcraft_geom::Affine;
+    use vectorwaraq_geom::Affine;
     let mut d = doc_with(instance(900, "Outer", Affine::IDENTITY));
     add_symbol(&mut d, "Inner", gradient_copies(800));
     add_symbol(&mut d, "Outer", Node::group(NodeId(801), vec![Arc::new(instance(802, "Inner", Affine::IDENTITY))]));
@@ -1378,7 +1378,7 @@ fn placing_symbols_counts_nested_art_once() {
 /// placed around it.
 #[test]
 fn placing_symbols_holds_the_outer_art_while_it_bakes() {
-    use vectorcraft_geom::Affine;
+    use vectorwaraq_geom::Affine;
     let mut d = doc_with(instance(900, "Outer", Affine::IDENTITY));
     add_symbol(&mut d, "Inner", Node::group(NodeId(803), vec![Arc::new(gradient_copies(800))]));
     let mut art: Vec<Arc<Node>> = (0..5)
@@ -1401,7 +1401,7 @@ fn placing_symbols_holds_the_outer_art_while_it_bakes() {
 /// room for both places both.
 #[test]
 fn placing_symbols_counts_the_art_it_drops() {
-    use vectorcraft_geom::Affine;
+    use vectorwaraq_geom::Affine;
     let mut d = doc_with(instance(901, "Small", Affine::IDENTITY));
     let layer = d.layers[0].id;
     d.insert(Some(layer), 0, instance(900, "Big", Affine::IDENTITY)).unwrap();
@@ -1425,7 +1425,7 @@ fn placing_symbols_counts_the_art_it_drops() {
 /// is placed. An export that writes those layers places their instances first.
 #[test]
 fn placing_symbols_skips_instances_the_export_leaves_out() {
-    use vectorcraft_geom::Affine;
+    use vectorwaraq_geom::Affine;
     let mut d = doc_with(instance(900, "S", Affine::IDENTITY));
     add_symbol(&mut d, "S", gradient_copies(800));
     let each = bake(&d, Some((true, u64::MAX, ALL))).unwrap().node(NodeId(900)).map_or(0, |n| n.count_with_masks() as u64);
@@ -1439,7 +1439,7 @@ fn placing_symbols_skips_instances_the_export_leaves_out() {
     }
     let mut left_out = vec![];
     for (id, template, printable, visible) in [(910, true, true, true), (920, false, false, true), (930, false, true, false)] {
-        let mut l = Node::layer(NodeId(id), &format!("L{id}"), vectorcraft_doc::LayerColor::Preset(0));
+        let mut l = Node::layer(NodeId(id), &format!("L{id}"), vectorwaraq_doc::LayerColor::Preset(0));
         if let NodeKind::Layer { template: t, printable: p, .. } = &mut l.kind {
             *t = template;
             *p = printable;
@@ -1483,8 +1483,8 @@ fn in_groups(id: u64, levels: u64, leaf: Node) -> Node {
 /// a level past it stays an instance, and the instances around it are placed.
 #[test]
 fn placing_symbols_keeps_the_baked_art_within_the_drawn_depth() {
-    use vectorcraft_doc::depth::{DrawnHeights, MAX_DRAWN_DEPTH};
-    use vectorcraft_geom::Affine;
+    use vectorwaraq_doc::depth::{DrawnHeights, MAX_DRAWN_DEPTH};
+    use vectorwaraq_geom::Affine;
     // The instance on the layer is 2 deep; A to D each hold the next 31 objects down, and E's
     // square is 2 deep in its art: 2 + 4 × 31 + 2 = MAX_DRAWN_DEPTH.
     let mut d = doc_with(instance(900, "A", Affine::IDENTITY));
@@ -1511,7 +1511,7 @@ fn placing_symbols_keeps_the_baked_art_within_the_drawn_depth() {
 /// not once they do.
 #[test]
 fn placing_symbols_counts_art_dropped_for_depth_against_later_baked_art() {
-    use vectorcraft_geom::Affine;
+    use vectorwaraq_geom::Affine;
     // The chain of placing_symbols_keeps_the_baked_art_within_the_drawn_depth, then F, whose
     // square becomes a group of copies once baked.
     let mut d = doc_with(instance(900, "A", Affine::IDENTITY));
@@ -1541,7 +1541,7 @@ fn placing_symbols_counts_art_dropped_for_depth_against_later_baked_art() {
 
 /// Instance `id` of `symbol` with a geometry effect, so baking it reshapes its art.
 fn offset_instance(id: u64, symbol: &str) -> Node {
-    let mut n = instance(id, symbol, vectorcraft_geom::Affine::IDENTITY);
+    let mut n = instance(id, symbol, vectorwaraq_geom::Affine::IDENTITY);
     n.appearance.effects.push(fx("path.offsetPath", json!({"offset": 1.0})));
     n
 }

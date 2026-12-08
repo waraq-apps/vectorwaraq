@@ -13,26 +13,26 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_doc::Document;
-use vectorcraft_engine::cmd::webexport::{self, Optimized, WebOutput, WebRender, WebSettings};
-use vectorcraft_render::encode::quantize::Reduction;
+use vectorwaraq_doc::Document;
+use vectorwaraq_engine::cmd::webexport::{self, Optimized, WebOutput, WebRender, WebSettings};
+use vectorwaraq_render::encode::quantize::Reduction;
 
-use craft::behavior::PixelSize;
-use craft::host::PickRequest;
-use craft::theme::Srgba;
-use craft::ui::dialog::{DialogId, DialogResult, StackDialog};
-use craft::ui::patterns::form_dialogs::{
+use waraq::behavior::PixelSize;
+use waraq::host::PickRequest;
+use waraq::theme::Srgba;
+use waraq::ui::dialog::{DialogId, DialogResult, StackDialog};
+use waraq::ui::patterns::form_dialogs::{
     BrowserPreview, ColorTable, ColorTableEdit, ColorTableEvent, HostedSaveForWeb, OptimizeAnswer, OptimizeRequest, OptimizeScope, OptimizeStart,
     PALETTE_COLOR_KEY, SaveForWebOptions, SaveForWebResult, WantedVariant, WebDocument, WebFormat, WebPreset, WebPresetEvent, WebSlice, WebSlices,
     WebVariant,
 };
-use craft::ui::primitives::{Revision, TextureStore, TextureStoreOptions};
-use craft::ui::runtime::requests::PathRequest;
+use waraq::ui::primitives::{Revision, TextureStore, TextureStoreOptions};
+use waraq::ui::runtime::requests::PathRequest;
 use egui::load::SizedTexture;
 
 use super::preview_folders;
 use crate::file_asks::{self, Owner};
-use crate::{VectorcraftApp, io};
+use crate::{VectorwaraqApp, io};
 
 pub(super) mod color_table;
 
@@ -185,7 +185,7 @@ fn settings_of(options: &SaveForWebOptions, table: &Value, kept: &Value, path: O
 }
 
 /// Open on the document's active artboard, keeping the other remembered settings.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let active = app.session.active().ok_or("no document")?;
     let document = (active.uid, active.reverts);
     let host = app.dialogs().ok_or("no window")?;
@@ -255,7 +255,7 @@ pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
 
 /// The remembered settings (the defaults when none are remembered) on the document's active
 /// artboard; no artboard when the document has none.
-fn remembered(app: &VectorcraftApp) -> WebSettings {
+fn remembered(app: &VectorwaraqApp) -> WebSettings {
     let n = app.session.active().map_or(0, |st| st.doc.artboards.len());
     let mut s = app.session.last_web_settings();
     s.artboard = Some(crate::panels::artboards::selected(app, n)).filter(|a| *a < n);
@@ -263,7 +263,7 @@ fn remembered(app: &VectorcraftApp) -> WebSettings {
 }
 
 /// The saved presets and the built-in ones as the dialog lists them; the built-in ones come first.
-fn dialog_presets(app: &VectorcraftApp) -> Vec<WebPreset> {
+fn dialog_presets(app: &VectorwaraqApp) -> Vec<WebPreset> {
     let all = app.session.web_presets();
     let built_in = all.len().saturating_sub(app.session.prefs.web_export_presets.len());
     all.iter()
@@ -279,7 +279,7 @@ fn dialog_presets(app: &VectorcraftApp) -> Vec<WebPreset> {
 /// `file.saveForWeb` with settings: write the files (`path`, else a picked file: the page with HTML
 /// output, else the image); the web downloads them. The status bar shows the export's warnings as
 /// [`io::report_saved`] shows a save's notes.
-pub(crate) fn save(app: &mut VectorcraftApp, mut p: Value) -> Result<Value, String> {
+pub(crate) fn save(app: &mut VectorwaraqApp, mut p: Value) -> Result<Value, String> {
     // Bad settings never open a save panel.
     let s = app.session.web_settings(&p)?;
     let path = p.get("path").and_then(Value::as_str).map(str::to_string);
@@ -288,7 +288,7 @@ pub(crate) fn save(app: &mut VectorcraftApp, mut p: Value) -> Result<Value, Stri
         let mut names = vec![];
         for f in r["files"].as_array().into_iter().flatten() {
             let (Some(name), Some(data)) = (f["name"].as_str(), f["dataBase64"].as_str()) else { continue };
-            let bytes = vectorcraft_format::base64_decode(data).ok_or("the export returned unreadable data")?;
+            let bytes = vectorwaraq_format::base64_decode(data).ok_or("the export returned unreadable data")?;
             io::write_to(&mut app.services, name, &bytes)?;
             names.push(json!(name));
         }
@@ -323,12 +323,12 @@ fn has_warnings(r: &Value) -> bool {
 /// `file.saveForWeb.browser`: the HTML page and its images in a new temporary folder, opened in the
 /// default browser (desktop). When the export has warnings, the status bar shows them as
 /// [`io::report_saved`] shows a save's notes.
-pub(crate) fn browser_preview(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn browser_preview(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     if io::is_web(app) {
         return Err("Preview in Browser needs the desktop app (the web downloads files instead)".into());
     }
     app.refuse_automation("file.saveForWeb.browser")?;
-    let stem = app.session.active().map(|st| vectorcraft_engine::cmd::fileio::file_stem(&st.doc.title)).ok_or("no document")?;
+    let stem = app.session.active().map(|st| vectorwaraq_engine::cmd::fileio::file_stem(&st.doc.title)).ok_or("no document")?;
     let dir = temp_folder()?;
     let path = format!("{dir}/{}.html", preview_folders::preview_name(&stem));
     let mut q = if p.is_object() { p.clone() } else { json!({}) };
@@ -352,7 +352,7 @@ fn temp_folder() -> Result<String, String> {
 
 /// What the rendering for `s` depends on: the active document, its revision and the settings that
 /// change the image's pixels.
-fn render_key(app: &VectorcraftApp, s: &WebSettings) -> Option<String> {
+fn render_key(app: &VectorwaraqApp, s: &WebSettings) -> Option<String> {
     let st = app.session.active()?;
     Some(format!(
         "{}:{}:{:?}:{:?}:{:?}:{}:{}:{:?}:{:?}",
@@ -378,13 +378,13 @@ pub(super) fn optimized_result<'a>(optimized: &'a Option<Value>, art: &str) -> O
 /// Size result was measured on. The selection decides the slices Save writes with `slices: selected`
 /// and the slice Current Slice measures, and a selection made on the canvas or with the Slice
 /// Selection tool leaves the revision as it is.
-pub(super) fn art_key(app: &VectorcraftApp) -> String {
+pub(super) fn art_key(app: &VectorwaraqApp) -> String {
     app.session.active().map_or_else(String::new, |st| format!("{}:{}:{:?}:{:?}", st.uid, st.revision, st.selection.objects, st.selection.slices))
 }
 
 /// The rendering for `s`, made again only when [`render_key`] differs from the kept one. A new
 /// rendering makes the Original pane's picture stale ([`WebExport::original`]).
-fn render_for(app: &mut VectorcraftApp, s: &WebSettings) -> Result<(String, Arc<WebRender>), String> {
+fn render_for(app: &mut VectorwaraqApp, s: &WebSettings) -> Result<(String, Arc<WebRender>), String> {
     let key = render_key(app, s).ok_or("no document")?;
     if app.web_export.render.as_ref().is_none_or(|(k, _)| *k != key) {
         let st = app.session.active().ok_or("no document")?;
@@ -405,7 +405,7 @@ fn original_texture(ctx: &egui::Context, key: &str, r: &WebRender) -> SizedTextu
 }
 
 /// The optimised image for `s`: the file Save writes, with the colour table of an indexed format.
-fn encoded(app: &mut VectorcraftApp, s: &WebSettings) -> Result<Optimized, String> {
+fn encoded(app: &mut VectorwaraqApp, s: &WebSettings) -> Result<Optimized, String> {
     let (_, r) = render_for(app, s)?;
     let st = app.session.active().ok_or("no document")?;
     webexport::preview_image(&st.doc, &r.rgba, r.width, r.height, s)
@@ -458,11 +458,11 @@ impl Asked {
 }
 
 /// Runs `f` on the open Save for Web dialog; `None` when none is open.
-fn on_dialog<R>(host: &craft::ui::shell::WindowDialogs, f: impl FnOnce(&mut HostedSaveForWeb) -> R) -> Option<R> {
+fn on_dialog<R>(host: &waraq::ui::shell::WindowDialogs, f: impl FnOnce(&mut HostedSaveForWeb) -> R) -> Option<R> {
     host.with(|h| h.get_mut::<HostedSaveForWeb>().map(f))
 }
 
-fn document_problem(app: &VectorcraftApp) -> Option<&'static str> {
+fn document_problem(app: &VectorwaraqApp) -> Option<&'static str> {
     match (app.web_export.document, app.session.active()) {
         (Some((uid, reverts)), Some(active)) if uid == active.uid => {
             (reverts != active.reverts).then(|| tl!("The document was reverted. Reopen this dialog to continue."))
@@ -474,7 +474,7 @@ fn document_problem(app: &VectorcraftApp) -> Option<&'static str> {
 /// Answers the open dialog once per frame: its result when it closed, else its requests.
 /// Colour requests (the matte, a palette cell) are routed by the host-wide colour picker routing;
 /// a palette cell's pick is applied to the table by [`take_palette_pick`].
-pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let Some(host) = app.dialogs() else { return };
     match host.with(|h| h.take::<HostedSaveForWeb>()) {
         Some(DialogResult::Ok(result)) => return finish(app, result),
@@ -540,7 +540,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
 }
 
 /// The encodes the dialog wants, as pictures, and the Original pane's picture when the rendering is new.
-fn answer_variants(app: &mut VectorcraftApp, ctx: &egui::Context, host: &craft::ui::shell::WindowDialogs, wanted: &[WantedVariant]) {
+fn answer_variants(app: &mut VectorwaraqApp, ctx: &egui::Context, host: &waraq::ui::shell::WindowDialogs, wanted: &[WantedVariant]) {
     let (table, kept) = (app.web_export.table.clone(), app.web_export.kept.clone());
     let mut answers = Vec::with_capacity(wanted.len());
     for w in wanted {
@@ -565,7 +565,7 @@ fn answer_variants(app: &mut VectorcraftApp, ctx: &egui::Context, host: &craft::
 }
 
 /// Applies the colour table edits the dialog filed. A Delete clears the dialog's colour selection.
-fn edit_table(app: &mut VectorcraftApp, ctx: &egui::Context, host: &craft::ui::shell::WindowDialogs, asked: &Asked) {
+fn edit_table(app: &mut VectorwaraqApp, ctx: &egui::Context, host: &waraq::ui::shell::WindowDialogs, asked: &Asked) {
     let shown = match shown_colors(app, &asked.options) {
         Ok(shown) => shown,
         Err(e) => return app.status(e),
@@ -584,7 +584,7 @@ fn edit_table(app: &mut VectorcraftApp, ctx: &egui::Context, host: &craft::ui::s
 }
 
 /// The source colours of the palette the dialog's settings `options` show, with the table as it stands.
-fn shown_colors(app: &mut VectorcraftApp, options: &SaveForWebOptions) -> Result<Vec<[u8; 3]>, String> {
+fn shown_colors(app: &mut VectorwaraqApp, options: &SaveForWebOptions) -> Result<Vec<[u8; 3]>, String> {
     let settings = app.session.web_settings(&settings_of(options, &app.web_export.table, &app.web_export.kept, None))?;
     Ok(encoded(app, &settings)?.colors.iter().map(|c| c.source).collect())
 }
@@ -593,7 +593,7 @@ fn shown_colors(app: &mut VectorcraftApp, options: &SaveForWebOptions) -> Result
 /// is shifted to `to` in the table at once, so Done or Save in the dialog's next pass keeps the shift. A colour
 /// the palette no longer shows is not shifted, and a refused shift shows in the status line. `false` when
 /// `parent` is not Save for Web or `key` is not its palette, and the picker answers the row instead.
-pub(crate) fn take_palette_pick(app: &mut VectorcraftApp, parent: DialogId, key: &str, from: Srgba, to: Srgba) -> bool {
+pub(crate) fn take_palette_pick(app: &mut VectorwaraqApp, parent: DialogId, key: &str, from: Srgba, to: Srgba) -> bool {
     let Some(host) = app.dialogs() else { return false };
     if key != PALETTE_COLOR_KEY {
         return false;
@@ -618,7 +618,7 @@ pub(crate) fn take_palette_pick(app: &mut VectorcraftApp, parent: DialogId, key:
 }
 
 /// Runs what the preset list asked for and shows a failure in the status line.
-fn update_presets(app: &mut VectorcraftApp, host: &craft::ui::shell::WindowDialogs, events: Vec<WebPresetEvent>, table_changed: bool) {
+fn update_presets(app: &mut VectorwaraqApp, host: &waraq::ui::shell::WindowDialogs, events: Vec<WebPresetEvent>, table_changed: bool) {
     let refresh = table_changed || !events.is_empty();
     for event in events {
         let r = match event {
@@ -643,7 +643,7 @@ fn update_presets(app: &mut VectorcraftApp, host: &craft::ui::shell::WindowDialo
 }
 
 /// Saves the preset `from` under `to`, then deletes `from`.
-fn rename_preset(app: &mut VectorcraftApp, from: &str, to: &str) -> Result<Value, String> {
+fn rename_preset(app: &mut VectorwaraqApp, from: &str, to: &str) -> Result<Value, String> {
     let preset = app.session.web_presets().into_iter().find(|p| p.name == from).ok_or_else(|| format!("no preset named {from}"))?;
     let mut v = preset.settings.to_json();
     v["name"] = json!(to);
@@ -652,12 +652,12 @@ fn rename_preset(app: &mut VectorcraftApp, from: &str, to: &str) -> Result<Value
 }
 
 /// Whether the active document has slices.
-fn has_slices(app: &VectorcraftApp) -> bool {
+fn has_slices(app: &VectorwaraqApp) -> bool {
     app.session.active().is_some_and(|st| !st.doc.slice_layout().is_empty())
 }
 
 /// The `webExport.optimizeToFileSize` params: `options`, the desired size and, with slices, what it covers.
-fn optimize_params(app: &VectorcraftApp, options: &SaveForWebOptions, desired_k: f64, start: Option<&str>, scope: &str) -> Value {
+fn optimize_params(app: &VectorwaraqApp, options: &SaveForWebOptions, desired_k: f64, start: Option<&str>, scope: &str) -> Value {
     let mut p = settings_of(options, &app.web_export.table, &app.web_export.kept, None);
     if let Some(o) = p.as_object_mut() {
         o.insert("desiredK".into(), json!(desired_k));
@@ -673,7 +673,7 @@ fn optimize_params(app: &VectorcraftApp, options: &SaveForWebOptions, desired_k:
 
 /// The size Optimize to File Size… starts at, in bytes: what the current settings give what Use
 /// measures, the image slices' files together when there are slices, else the image's file.
-fn optimize_start(app: &mut VectorcraftApp, options: &SaveForWebOptions) -> Option<u64> {
+fn optimize_start(app: &mut VectorwaraqApp, options: &SaveForWebOptions) -> Option<u64> {
     if has_slices(app) {
         let p = optimize_params(app, options, webexport::MAX_DESIRED_K, None, "allSlices");
         let r = app.run("webExport.optimizeToFileSize", p).ok()?;
@@ -685,7 +685,7 @@ fn optimize_start(app: &mut VectorcraftApp, options: &SaveForWebOptions) -> Opti
 
 /// `webExport.optimizeToFileSize` for the dialog's request. The settings it finds replace the
 /// dialog's, and the result is kept with the art it measured.
-fn run_optimize(app: &mut VectorcraftApp, req: &OptimizeRequest) -> Result<OptimizeAnswer, String> {
+fn run_optimize(app: &mut VectorwaraqApp, req: &OptimizeRequest) -> Result<OptimizeAnswer, String> {
     let start = match req.start {
         OptimizeStart::Auto => "auto",
         _ => "current",
@@ -715,7 +715,7 @@ fn run_optimize(app: &mut VectorcraftApp, req: &OptimizeRequest) -> Result<Optim
 
 /// Answers Save…'s request for a path. Bad settings never open a save panel; the web downloads, so
 /// the suggested name stands in for the path.
-fn ask_path(app: &mut VectorcraftApp, host: &craft::ui::shell::WindowDialogs, id: DialogId, req: PathRequest, options: &SaveForWebOptions) {
+fn ask_path(app: &mut VectorwaraqApp, host: &waraq::ui::shell::WindowDialogs, id: DialogId, req: PathRequest, options: &SaveForWebOptions) {
     let settings = match app.session.web_settings(&settings_of(options, &app.web_export.table, &app.web_export.kept, None)) {
         Ok(s) => s,
         Err(e) => {
@@ -762,7 +762,7 @@ fn ask_path(app: &mut VectorcraftApp, host: &craft::ui::shell::WindowDialogs, id
 }
 
 /// Gives the dialog `id` the path its request `key` asked for.
-fn answer_path(app: &VectorcraftApp, id: DialogId, key: &str, path: PathBuf) {
+fn answer_path(app: &VectorwaraqApp, id: DialogId, key: &str, path: PathBuf) {
     if let Some(host) = app.dialogs() {
         host.with(|h| h.get_mut_by_id::<HostedSaveForWeb>(id).map(|d| d.answer_path(key, path)));
     }
@@ -770,7 +770,7 @@ fn answer_path(app: &VectorcraftApp, id: DialogId, key: &str, path: PathBuf) {
 
 /// The dialog closed with Save… or Done: the settings are remembered, and with a path the files are
 /// written. Failures show in the status line; the dialog has closed.
-fn finish(app: &mut VectorcraftApp, result: SaveForWebResult) {
+fn finish(app: &mut VectorwaraqApp, result: SaveForWebResult) {
     let problem = document_problem(app).filter(|_| result.path.is_some());
     let table = std::mem::take(&mut app.web_export.table);
     let kept = std::mem::take(&mut app.web_export.kept);

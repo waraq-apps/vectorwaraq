@@ -1,14 +1,14 @@
 use super::*;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 #[test]
 fn create_new_swatch_requires_a_drawing_but_copy_color_remains_available() {
-    let enabled = |app: &VectorcraftApp, command| {
+    let enabled = |app: &VectorwaraqApp, command| {
         let mut states = CommandStates::new();
         menu_states(app, &mut states);
         states.get(&CommandRef::from(command)).is_some_and(|state| state.is_enabled())
     };
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     let new_swatch = CommandRef::from(ColorPanelCommand::NewSwatch).id;
     for _ in 0..2 {
         app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
@@ -26,25 +26,25 @@ fn create_new_swatch_requires_a_drawing_but_copy_color_remains_available() {
     }
 }
 
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
     app
 }
 
-fn paints_hex(app: &VectorcraftApp) -> (String, String) {
+fn paints_hex(app: &VectorwaraqApp) -> (String, String) {
     let (f, s) = crate::panels::current_paints(app);
     (f.color().map(|c| c.to_hex()).unwrap_or_default(), s.color().map(|c| c.to_hex()).unwrap_or_default())
 }
 
 /// The fill's R, G and B from 0 to 1.
-fn fill_rgb(app: &VectorcraftApp) -> [f32; 3] {
+fn fill_rgb(app: &VectorwaraqApp) -> [f32; 3] {
     working_rgb(&crate::panels::current_paints(app).0.color().expect("a solid fill"))
 }
 
 /// The mode the panel shows for the current target.
-fn shown_mode(app: &VectorcraftApp) -> Option<ColorPanelMode> {
+fn shown_mode(app: &VectorwaraqApp) -> Option<ColorPanelMode> {
     match shown(app, &target_now(app)) {
         ColorPanelShown::Mode(m) => Some(m),
         _ => None,
@@ -82,12 +82,12 @@ fn create_new_swatch_keeps_the_shown_colors_model_in_a_cmyk_document() {
     let mut app = app();
     app.run("file.documentColorMode", json!({"mode": "cmyk"})).unwrap();
     app.run("swatch.new", json!({"name": "Ink", "color": {"c": 0, "m": 60, "y": 90, "k": 0}, "spot": true})).unwrap();
-    let newest = |app: &VectorcraftApp| app.session.doc().unwrap().doc.swatches.last().cloned().expect("a swatch");
+    let newest = |app: &VectorwaraqApp| app.session.doc().unwrap().doc.swatches.last().cloned().expect("a swatch");
     let ink = app.session.doc().unwrap().doc.swatch("Ink").and_then(|w| w.paint.color()).unwrap();
     for (fill, model) in [
-        (json!({"color": "#336699", "keepModel": true}), vectorcraft_color::cms::Model::Rgb),
-        (json!({"color": {"c": 10, "m": 20, "y": 30, "k": 5}}), vectorcraft_color::cms::Model::Cmyk),
-        (json!({"color": {"gray": 0.4}}), vectorcraft_color::cms::Model::Gray),
+        (json!({"color": "#336699", "keepModel": true}), vectorwaraq_color::cms::Model::Rgb),
+        (json!({"color": {"c": 10, "m": 20, "y": 30, "k": 5}}), vectorwaraq_color::cms::Model::Cmyk),
+        (json!({"color": {"gray": 0.4}}), vectorwaraq_color::cms::Model::Gray),
         (json!({"swatch": "Ink"}), ink.model()),
     ] {
         app.run("paint.setFill", fill.clone()).unwrap();
@@ -183,7 +183,7 @@ fn pure_blue_is_out_of_gamut_in_rgb() {
 /// of, and the generic profile brings it back. Colour settings are process-wide, so it runs alone.
 #[test]
 fn gamut_follows_a_profile_change() {
-    const CHILD: &str = "VECTORCRAFT_TEST_GAMUT_PROFILE_CHANGE";
+    const CHILD: &str = "VECTORWARAQ_TEST_GAMUT_PROFILE_CHANGE";
     if std::env::var_os(CHILD).is_none() {
         let output = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "panels::color::tests::gamut_follows_a_profile_change", "--nocapture"])
@@ -221,7 +221,7 @@ fn color_panel_events_run_their_commands() {
     app.run("paint.setFill", json!({"gradient": {"stops": stops, "start": [10, 35], "end": [60, 35]}})).unwrap();
     app.select_tool("gradient");
     app.run("gradient.selectStop", json!({"index": 1})).unwrap();
-    let stop_hexes = |app: &VectorcraftApp| {
+    let stop_hexes = |app: &VectorwaraqApp| {
         let Paint::Gradient(g) = crate::panels::current_paints(app).0 else { panic!("still a gradient") };
         g.gradient.stops.iter().map(|s| s.color.to_hex()).collect::<Vec<String>>()
     };
@@ -327,10 +327,10 @@ fn ui_color_panel_answers_junk_params_without_a_panic() {
     let doc = crate::menus::UI_COMMANDS.iter().find(|c| c.0 == "ui.colorPanel").expect("registered").3;
     let mut app = app();
     app.run("paint.setFill", json!({"color": "#336699"})).unwrap();
-    for p in vectorcraft_testkit::strategies::junk_params(doc, "/nonexistent").into_iter().chain(vectorcraft_testkit::strategies::junk_values()) {
+    for p in vectorwaraq_testkit::strategies::junk_params(doc, "/nonexistent").into_iter().chain(vectorwaraq_testkit::strategies::junk_values()) {
         let _ = app.run("ui.colorPanel", p);
     }
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     assert_eq!(app.run("ui.colorPanel", json!({"mode": "cmyk"})).unwrap()["mode"], "cmyk");
 }
 
@@ -360,9 +360,9 @@ fn a_mixed_selection_has_no_colour_to_edit() {
 /// updates. The Control bar's opacity is the picked point's.
 #[test]
 fn picked_mesh_points_are_the_color_the_panel_shows_and_edits() {
-    use vectorcraft_doc::NodeKind;
-    use vectorcraft_engine::ViewInfo;
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use vectorwaraq_doc::NodeKind;
+    use vectorwaraq_engine::ViewInfo;
+    use vectorwaraq_tools::{PointerEvent, PointerKind};
     let mut app = app();
     let ctx = crate::testing::ui_context();
     let id = app.session.active().unwrap().selection.objects[0];
@@ -371,14 +371,14 @@ fn picked_mesh_points_are_the_color_the_panel_shows_and_edits() {
     app.run("object.mesh.setPointColor", json!({"id": id.0, "index": 0, "color": "#0000ff", "opacity": 0.5})).unwrap();
     let v = ViewInfo::default();
     app.session.select_tool("mesh", v).unwrap();
-    let click = |app: &mut VectorcraftApp, x: f64, y: f64, shift: bool| {
+    let click = |app: &mut VectorwaraqApp, x: f64, y: f64, shift: bool| {
         for k in [PointerKind::Down, PointerKind::Up] {
             let mut ev = PointerEvent::new(k, x, y);
             ev.mods.shift = shift;
             app.session.pointer(&ev, v).unwrap();
         }
     };
-    let picked = |app: &VectorcraftApp| app.session.fill_mesh_points().into_iter().flat_map(|(_, v)| v).collect::<Vec<_>>();
+    let picked = |app: &VectorwaraqApp| app.session.fill_mesh_points().into_iter().flat_map(|(_, v)| v).collect::<Vec<_>>();
     // The top-left corner point (index 0).
     click(&mut app, 10.0, 10.0, false);
     assert_eq!(picked(&app), vec![0], "the click picks the top-left point");
@@ -439,7 +439,7 @@ fn an_open_color_or_gradient_pop_out_runs_one_pass_a_frame() {
         app.run("window.panel", json!({"panel": panel})).unwrap();
         let ctx = crate::testing::ui_context();
         let mut time = 0.0;
-        let mut passes = |app: &mut VectorcraftApp| {
+        let mut passes = |app: &mut VectorwaraqApp| {
             time += 1.0 / 60.0;
             let raw = egui::RawInput {
                 time: Some(time),
@@ -463,7 +463,7 @@ fn an_open_color_or_gradient_pop_out_runs_one_pass_a_frame() {
 #[test]
 fn the_color_panel_edits_the_selected_stroke_well_without_changing_fill() {
     use crate::tests::panel_harness::Panel;
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
 
     let mut app = app();
     app.run("paint.setFill", json!({"color": "#224466"})).unwrap();

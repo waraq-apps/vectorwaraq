@@ -11,9 +11,9 @@
 //! are on disk, and the error names them. Where that copy of the old file can't be made, the file
 //! is left as it was and the save fails.
 //!
-//! Work canceled ([`vectorcraft_doc::cancel`]) by the time the temporary file is written and flushed
+//! Work canceled ([`vectorwaraq_doc::cancel`]) by the time the temporary file is written and flushed
 //! puts nothing in place: the temporary file is removed, the file stays as it was (or absent), and
-//! the error wraps [`vectorcraft_doc::cancel::Cancelled`].
+//! the error wraps [`vectorwaraq_doc::cancel::Cancelled`].
 //!
 //! On macOS `File::sync_all` is a full flush (`F_FULLFSYNC`), which SMB shares refuse with
 //! `ENOTSUP` and virtiofs shares (folders shared into a macOS VM) with `ENOTTY`, while a plain
@@ -67,7 +67,7 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
 }
 
 /// This function writes `path` atomically with `fill`, which writes content into a temporary file.
-/// A failure from `fill`, flushing that file, or cancellation ([`vectorcraft_doc::cancel`]) leaves `path` unchanged.
+/// A failure from `fill`, flushing that file, or cancellation ([`vectorwaraq_doc::cancel`]) leaves `path` unchanged.
 /// Cleanup attempts to remove the temporary file and ignores removal errors.
 /// When the folder refuses the temporary file or the rename, the content is copied into `path` instead (see the module docs).
 pub fn write_atomic_with(path: &Path, fill: impl FnOnce(&mut File) -> io::Result<()>) -> io::Result<()> {
@@ -722,10 +722,10 @@ pub fn sync_parent(path: &Path) -> io::Result<()> {
     rustix::fs::fsync(&File::open(parent)?).map_err(io::Error::from)
 }
 
-/// `Err` wrapping [`vectorcraft_doc::cancel::Cancelled`] when the work running on this thread has
+/// `Err` wrapping [`vectorwaraq_doc::cancel::Cancelled`] when the work running on this thread has
 /// been canceled: the last check before a written temporary file is put in place.
 fn not_cancelled() -> io::Result<()> {
-    vectorcraft_doc::cancel::check().map_err(io::Error::other)
+    vectorwaraq_doc::cancel::check().map_err(io::Error::other)
 }
 
 /// Create `path` (never replacing anything) with the content of the file `from`; a failed copy
@@ -922,7 +922,7 @@ mod tests {
     #[test]
     fn a_replacement_takes_no_inherited_acl_the_old_file_lacked() {
         let d = dir("acl");
-        let f = d.join("doc.vectorcraft");
+        let f = d.join("doc.vectorwaraq");
         std::fs::write(&f, b"old").unwrap();
         if !set_default_acl_for_nobody(&d) {
             let _ = std::fs::remove_dir_all(&d);
@@ -1585,7 +1585,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_checked_write_canceled_while_it_fills_keeps_the_original() {
-        use vectorcraft_doc::cancel::{CancelToken, Cancelled, scope};
+        use vectorwaraq_doc::cancel::{CancelToken, Cancelled, scope};
         let (d, root, _) = checked_folders("checked-cancel");
         let folder = root.join("inside");
         std::fs::write(folder.join("doc.txt"), b"original").unwrap();
@@ -1720,7 +1720,7 @@ mod tests {
     fn staging_of_a_private_file_is_owner_only() {
         use std::os::unix::fs::PermissionsExt as _;
         let d = dir("private-staging");
-        let path = d.join("doc.vectorcraft");
+        let path = d.join("doc.vectorwaraq");
         std::fs::write(&path, b"secret").unwrap();
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
         let mut staging_mode = 0;
@@ -1740,12 +1740,12 @@ mod tests {
     /// new file is not created, and no temporary file is left.
     #[test]
     fn canceled_work_puts_nothing_in_place() {
-        use vectorcraft_doc::cancel::{CancelToken, Cancelled, scope};
+        use vectorwaraq_doc::cancel::{CancelToken, Cancelled, scope};
         fn cancelled(e: &io::Error) -> bool {
             e.get_ref().is_some_and(|e| e.is::<Cancelled>())
         }
         let d = dir("cancel");
-        let path = d.join("doc.vectorcraft");
+        let path = d.join("doc.vectorwaraq");
         std::fs::write(&path, b"original").unwrap();
         let token = CancelToken::new();
         let r = scope(&token, None, || {
@@ -1760,18 +1760,18 @@ mod tests {
         let r = scope(&token, None, || write_atomic_stepping(&path, |f| f.write_all(b"new"), create_new, refused));
         assert!(r.as_ref().is_err_and(cancelled), "{r:?}");
         assert_eq!(std::fs::read(&path).unwrap(), b"original");
-        let new = d.join("new.vectorcraft");
+        let new = d.join("new.vectorwaraq");
         let r = scope(&token, None, || write_new_with(&new, |f| f.write_all(b"new")));
         assert!(r.as_ref().is_err_and(cancelled), "{r:?}");
         assert!(!new.exists());
-        assert!(leftovers(&d, "doc.vectorcraft").is_empty(), "{:?}", leftovers(&d, "doc.vectorcraft"));
+        assert!(leftovers(&d, "doc.vectorwaraq").is_empty(), "{:?}", leftovers(&d, "doc.vectorwaraq"));
         let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]
     fn the_original_file_survives_a_failed_write() {
         let d = dir("fail");
-        let path = d.join("doc.vectorcraft");
+        let path = d.join("doc.vectorwaraq");
         std::fs::write(&path, b"original").unwrap();
         let r = write_atomic_with(&path, |f| {
             f.write_all(b"half a fi")?;
@@ -1779,20 +1779,20 @@ mod tests {
         });
         assert!(r.is_err());
         assert_eq!(std::fs::read(&path).unwrap(), b"original");
-        assert!(leftovers(&d, "doc.vectorcraft").is_empty(), "the temporary file is removed");
+        assert!(leftovers(&d, "doc.vectorwaraq").is_empty(), "the temporary file is removed");
         write_atomic(&path, b"new").unwrap();
         assert_eq!(std::fs::read(&path).unwrap(), b"new");
-        assert!(leftovers(&d, "doc.vectorcraft").is_empty());
+        assert!(leftovers(&d, "doc.vectorwaraq").is_empty());
         // A folder that doesn't exist: an error, nothing written.
-        assert!(write_atomic(&d.join("missing").join("x.vectorcraft"), b"x").is_err());
+        assert!(write_atomic(&d.join("missing").join("x.vectorwaraq"), b"x").is_err());
         let _ = std::fs::remove_dir_all(&d);
     }
 
     #[cfg(unix)]
     #[test]
     fn a_directory_sync_failure_reports_the_completed_replacement() {
-        let directory = vectorcraft_testkit::TempDir::new("atomic-directory-sync-replace");
-        let path = directory.join("doc.vectorcraft");
+        let directory = vectorwaraq_testkit::TempDir::new("atomic-directory-sync-replace");
+        let path = directory.join("doc.vectorwaraq");
         std::fs::write(&path, b"old").unwrap();
         DIRECTORY_SYNC_FAILS.with(|flag| flag.set(true));
         let result = write_atomic(&path, b"new");
@@ -1803,7 +1803,7 @@ mod tests {
         assert!(error.to_string().contains("The file was written to"), "{error}");
         assert!(!read_only_location(&error), "the file was already replaced: {error}");
         assert_eq!(std::fs::read(&path).unwrap(), b"new");
-        assert!(leftovers(&directory, "doc.vectorcraft").is_empty());
+        assert!(leftovers(&directory, "doc.vectorwaraq").is_empty());
         write_atomic(&path, b"retried").unwrap();
         assert_eq!(std::fs::read(&path).unwrap(), b"retried");
     }
@@ -1811,8 +1811,8 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_directory_sync_failure_preserves_the_completed_new_file() {
-        let directory = vectorcraft_testkit::TempDir::new("atomic-directory-sync-create");
-        let path = directory.join("doc.vectorcraft");
+        let directory = vectorwaraq_testkit::TempDir::new("atomic-directory-sync-create");
+        let path = directory.join("doc.vectorwaraq");
         DIRECTORY_SYNC_FAILS.with(|flag| flag.set(true));
         let result = write_new_with(&path, |file| file.write_all(b"created"));
         DIRECTORY_SYNC_FAILS.with(|flag| flag.set(false));
@@ -1822,7 +1822,7 @@ mod tests {
         assert!(error.to_string().contains("The file was written to"), "{error}");
         assert!(!read_only_location(&error), "the file was already created: {error}");
         assert_eq!(std::fs::read(&path).unwrap(), b"created");
-        assert!(leftovers(&directory, "doc.vectorcraft").is_empty());
+        assert!(leftovers(&directory, "doc.vectorwaraq").is_empty());
         let result = write_new_with(&path, |file| file.write_all(b"replacement"));
         assert_eq!(result.unwrap_err().kind(), io::ErrorKind::AlreadyExists);
         assert_eq!(std::fs::read(&path).unwrap(), b"created");
@@ -1831,8 +1831,8 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn a_directory_sync_failure_is_reported_after_copy_fallbacks() {
-        let directory = vectorcraft_testkit::TempDir::new("atomic-directory-sync-copy");
-        let path = directory.join("doc.vectorcraft");
+        let directory = vectorwaraq_testkit::TempDir::new("atomic-directory-sync-copy");
+        let path = directory.join("doc.vectorwaraq");
         std::fs::write(&path, b"old").unwrap();
         DIRECTORY_SYNC_FAILS.with(|flag| flag.set(true));
         let replaced = write_atomic_stepping(&path, |file| file.write_all(b"new"), create_new, |_, _| denied());
@@ -1840,7 +1840,7 @@ mod tests {
         let error = replaced.unwrap_err();
         assert!(!read_only_location(&error), "the file was already replaced: {error}");
         assert_eq!(std::fs::read(&path).unwrap(), b"new");
-        let new_path = directory.join("new.vectorcraft");
+        let new_path = directory.join("new.vectorwaraq");
         DIRECTORY_SYNC_FAILS.with(|flag| flag.set(true));
         let created = write_new_linking(&new_path, |file| file.write_all(b"created"), |_, _| denied());
         DIRECTORY_SYNC_FAILS.with(|flag| flag.set(false));
@@ -1857,7 +1857,7 @@ mod tests {
     #[test]
     fn a_volume_that_refuses_the_full_flush_still_saves() {
         let d = dir("no-full-sync");
-        let path = d.join("doc.vectorcraft");
+        let path = d.join("doc.vectorwaraq");
         std::fs::write(&path, b"original").unwrap();
         let apple = cfg!(target_vendor = "apple");
         REFUSE_FULL_SYNC.with(|c| c.set(true));
@@ -1874,7 +1874,7 @@ mod tests {
         assert_eq!(fsyncs, if apple { 2 } else { 0 }, "each refused full flush falls back to fsync");
         assert!(failed.is_err(), "a failed fsync still fails the save");
         assert_eq!(std::fs::read(&path).unwrap(), if apple { &b"new"[..] } else { b"original" });
-        let mut left = leftovers(&d, "doc.vectorcraft");
+        let mut left = leftovers(&d, "doc.vectorwaraq");
         left.retain(|n| n != "new.otf");
         assert!(left.is_empty(), "no temporary file is left: {left:?}");
         let _ = std::fs::remove_dir_all(&d);
@@ -1900,13 +1900,13 @@ mod tests {
     #[test]
     fn a_refused_rename_copies_the_content_into_the_file() {
         let d = dir("no-rename");
-        let path = d.join("doc.vectorcraft");
+        let path = d.join("doc.vectorwaraq");
         std::fs::write(&path, b"original, and longer").unwrap();
         write_atomic_stepping(&path, |f| f.write_all(b"new"), create_new, |_, _| denied()).unwrap();
         assert_eq!(std::fs::read(&path).unwrap(), b"new");
-        write_atomic_stepping(&d.join("other.vectorcraft"), |f| f.write_all(b"other"), create_new, |_, _| denied()).unwrap();
-        assert_eq!(std::fs::read(d.join("other.vectorcraft")).unwrap(), b"other");
-        assert_eq!(leftovers(&d, "doc.vectorcraft"), ["other.vectorcraft"], "the temporary files are removed");
+        write_atomic_stepping(&d.join("other.vectorwaraq"), |f| f.write_all(b"other"), create_new, |_, _| denied()).unwrap();
+        assert_eq!(std::fs::read(d.join("other.vectorwaraq")).unwrap(), b"other");
+        assert_eq!(leftovers(&d, "doc.vectorwaraq"), ["other.vectorwaraq"], "the temporary files are removed");
         // A failed write never gets as far as the file.
         let r = write_atomic_stepping(&path, |f| f.write_all(b"half").and(Err(io::Error::other("disk full"))), create_new, |_, _| denied());
         assert_eq!(r.unwrap_err().to_string(), "disk full");
@@ -1919,11 +1919,11 @@ mod tests {
     #[test]
     fn a_refused_rename_over_a_file_that_cannot_be_written_changes_nothing() {
         let d = dir("no-rename-no-write");
-        let path = d.join("doc.vectorcraft");
+        let path = d.join("doc.vectorwaraq");
         std::fs::create_dir(&path).unwrap();
         let r = write_atomic_stepping(&path, |f| f.write_all(b"new"), create_new, |_, _| denied());
         assert_eq!(r.unwrap_err().to_string(), "refused by the share");
-        assert!(path.is_dir() && leftovers(&d, "doc.vectorcraft").is_empty());
+        assert!(path.is_dir() && leftovers(&d, "doc.vectorwaraq").is_empty());
         let _ = std::fs::remove_dir_all(&d);
     }
 
@@ -1933,7 +1933,7 @@ mod tests {
     #[test]
     fn a_failed_copy_into_the_file_keeps_the_old_content_and_the_new() {
         let d = dir("no-rename-copy-fails-late");
-        let path = d.join("doc.vectorcraft");
+        let path = d.join("doc.vectorwaraq");
         std::fs::write(&path, b"original").unwrap();
         let r = write_atomic_stepping(
             &path,
@@ -1947,7 +1947,7 @@ mod tests {
         );
         FLUSHES_LEFT.with(|c| c.set(None));
         let message = r.unwrap_err().to_string();
-        let mut left = leftovers(&d, "doc.vectorcraft");
+        let mut left = leftovers(&d, "doc.vectorwaraq");
         left.sort();
         let [old, tmp] = left.as_slice() else { panic!("the old content and the new: {left:?}") };
         assert!(old.ends_with(".old") && tmp.ends_with(".tmp"), "{left:?}");
@@ -1956,11 +1956,11 @@ mod tests {
         // A new file has nothing to keep, and a save that works leaves neither copy.
         std::fs::remove_file(d.join(old)).unwrap();
         std::fs::remove_file(d.join(tmp)).unwrap();
-        let fresh = d.join("fresh.vectorcraft");
+        let fresh = d.join("fresh.vectorwaraq");
         write_atomic_stepping(&fresh, |f| f.write_all(b"new"), create_new, |_, _| denied()).unwrap();
         write_atomic_stepping(&fresh, |f| f.write_all(b"newer"), create_new, |_, _| denied()).unwrap();
         assert_eq!(std::fs::read(&fresh).unwrap(), b"newer");
-        assert_eq!(leftovers(&d, "doc.vectorcraft"), ["fresh.vectorcraft"]);
+        assert_eq!(leftovers(&d, "doc.vectorwaraq"), ["fresh.vectorwaraq"]);
         let _ = std::fs::remove_dir_all(&d);
     }
 
@@ -1969,7 +1969,7 @@ mod tests {
     #[test]
     fn a_refused_rename_leaves_a_file_already_at_the_backup_name() {
         let d = dir("no-rename-backup-taken");
-        let path = d.join("doc.vectorcraft");
+        let path = d.join("doc.vectorwaraq");
         std::fs::write(&path, b"original").unwrap();
         let r = write_atomic_stepping(
             &path,
@@ -1981,7 +1981,7 @@ mod tests {
             },
         );
         let message = r.unwrap_err().to_string();
-        let mut left = leftovers(&d, "doc.vectorcraft");
+        let mut left = leftovers(&d, "doc.vectorwaraq");
         left.sort();
         let [old, tmp] = left.as_slice() else { panic!("the earlier copy and the new content: {left:?}") };
         assert!(message.contains(tmp.as_str()), "{message}");
@@ -1997,7 +1997,7 @@ mod tests {
     #[test]
     fn a_failed_copy_into_the_file_keeps_the_temporary_file() {
         let d = dir("no-rename-copy-fails");
-        let path = d.join("doc.vectorcraft");
+        let path = d.join("doc.vectorwaraq");
         std::fs::write(&path, b"original").unwrap();
         let r = write_atomic_stepping(
             &path,
@@ -2013,7 +2013,7 @@ mod tests {
         REFUSE_FULL_SYNC.with(|c| c.set(false));
         PLAIN_FSYNC_FAILS.with(|c| c.set(None));
         let message = r.unwrap_err().to_string();
-        let left = leftovers(&d, "doc.vectorcraft");
+        let left = leftovers(&d, "doc.vectorwaraq");
         let [tmp] = left.as_slice() else { panic!("one temporary file: {left:?}") };
         assert!(message.contains(tmp.as_str()), "{message}");
         assert_eq!(std::fs::read(d.join(tmp)).unwrap(), b"new");
@@ -2027,7 +2027,7 @@ mod tests {
     #[test]
     fn a_folder_that_refuses_the_temporary_file_still_saves() {
         let d = dir("no-temp");
-        let path = d.join("doc.vectorcraft");
+        let path = d.join("doc.vectorwaraq");
         std::fs::write(&path, b"original, and longer").unwrap();
         let renamed = std::cell::Cell::new(false);
         let rename = |_: &Path, _: &Path| {
@@ -2036,7 +2036,7 @@ mod tests {
         };
         write_atomic_stepping(&path, |f| f.write_all(b"new"), |_| denied(), rename).unwrap();
         assert_eq!(std::fs::read(&path).unwrap(), b"new");
-        assert!(!renamed.get() && leftovers(&d, "doc.vectorcraft").is_empty());
+        assert!(!renamed.get() && leftovers(&d, "doc.vectorwaraq").is_empty());
         // The file can't be written either (a folder of that name): the folder's error.
         let folder = d.join("folder");
         std::fs::create_dir(&folder).unwrap();
@@ -2053,7 +2053,7 @@ mod tests {
     #[test]
     fn a_check_refused_after_the_fill_keeps_the_file() {
         let d = dir("staged-check");
-        let path = d.join("staged-check.vectorcraft");
+        let path = d.join("staged-check.vectorwaraq");
         std::fs::write(&path, b"old").unwrap();
         let renamed = std::cell::Cell::new(false);
         let rename = |_: &Path, _: &Path| {
@@ -2065,7 +2065,7 @@ mod tests {
         let r = write_atomic_staged(&path, |f| f.write_all(b"new"), |_| denied(), || Err(io::Error::other("moved away")), rename);
         assert_eq!(r.unwrap_err().to_string(), "moved away");
         assert_eq!(std::fs::read(&path).unwrap(), b"old");
-        assert!(!renamed.get() && leftovers(&d, "staged-check.vectorcraft").is_empty());
+        assert!(!renamed.get() && leftovers(&d, "staged-check.vectorwaraq").is_empty());
         // A folder that refuses the rename: the check runs again before the file is written over.
         let calls = std::cell::Cell::new(0);
         let check = || {
@@ -2075,8 +2075,8 @@ mod tests {
         let r = write_atomic_staged(&path, |f| f.write_all(b"new"), create_new, check, |_, _| denied());
         assert!(r.is_err_and(|e| e.to_string().contains("moved away")));
         assert_eq!(std::fs::read(&path).unwrap(), b"old");
-        assert!(leftovers(&d, "staged-check.vectorcraft").is_empty());
-        let staged = format!(".staged-check.vectorcraft.{}-", std::process::id());
+        assert!(leftovers(&d, "staged-check.vectorwaraq").is_empty());
+        let staged = format!(".staged-check.vectorwaraq.{}-", std::process::id());
         let in_system = std::fs::read_dir(std::env::temp_dir()).unwrap().filter_map(Result::ok);
         assert!(!in_system.into_iter().any(|e| e.file_name().to_string_lossy().starts_with(&staged)), "the system's folder keeps no staging file");
         let _ = std::fs::remove_dir_all(&d);
@@ -2088,7 +2088,7 @@ mod tests {
     #[test]
     fn a_checked_write_checks_again_before_the_file_is_put_in_place() {
         let d = dir("checked-twice");
-        let path = d.join("doc.vectorcraft");
+        let path = d.join("doc.vectorwaraq");
         std::fs::write(&path, b"old").unwrap();
         let calls = std::cell::Cell::new(0);
         let r = write_atomic_checked(
@@ -2102,7 +2102,7 @@ mod tests {
         assert_eq!(r.unwrap_err().to_string(), "no longer allowed");
         assert_eq!(calls.get(), 2);
         assert_eq!(std::fs::read(&path).unwrap(), b"old");
-        assert!(leftovers(&d, "doc.vectorcraft").is_empty());
+        assert!(leftovers(&d, "doc.vectorwaraq").is_empty());
         let _ = std::fs::remove_dir_all(&d);
     }
 

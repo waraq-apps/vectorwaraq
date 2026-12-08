@@ -7,9 +7,9 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use serde_json::json;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, Document, LayerColor, Node, NodeId, NodeKind};
-use vectorcraft_geom::{Rect, shapes};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, Document, LayerColor, Node, NodeId, NodeKind};
+use vectorwaraq_geom::{Rect, shapes};
 
 use super::{live_paint_covered, painted, picked_colors, proxy_paint, same_in_proxy};
 use crate::{DocState, Session};
@@ -225,21 +225,21 @@ fn the_question_marks_read_only_the_selected_objects() {
     let st = s.active_mut().unwrap();
     st.selection.objects = vec![rects[777]];
     assert_eq!(st.proxy_mixed(None), (false, false));
-    let (read, walks) = (gathered(), vectorcraft_doc::tree_walks());
+    let (read, walks) = (gathered(), vectorwaraq_doc::tree_walks());
     assert_eq!(st.proxy_mixed(None), (false, false));
     assert_eq!(gathered() - read, 1, "only the selected object is read");
-    assert_eq!(vectorcraft_doc::tree_walks() - walks, 0, "the cached path answers");
+    assert_eq!(vectorwaraq_doc::tree_walks() - walks, 0, "the cached path answers");
 
     st.selection.objects = vec![rects[3], rects[1500]];
-    let (read, walks) = (gathered(), vectorcraft_doc::tree_walks());
+    let (read, walks) = (gathered(), vectorwaraq_doc::tree_walks());
     assert_eq!(st.proxy_mixed(None), (true, false));
-    assert_eq!((gathered() - read, vectorcraft_doc::tree_walks() - walks), (2, 0));
+    assert_eq!((gathered() - read, vectorwaraq_doc::tree_walks() - walks), (2, 0));
 
     st.selection.objects = rects.clone();
-    let (read, walks) = (gathered(), vectorcraft_doc::tree_walks());
+    let (read, walks) = (gathered(), vectorwaraq_doc::tree_walks());
     assert_eq!(st.proxy_mixed(None), (true, false));
     assert_eq!(gathered() - read, rects.len() as u64);
-    assert!(vectorcraft_doc::tree_walks() - walks <= 1, "one walk for a large selection");
+    assert!(vectorwaraq_doc::tree_walks() - walks <= 1, "one walk for a large selection");
 }
 
 /// How many times this thread read the groups around selected objects for their Live Paint faces
@@ -284,7 +284,7 @@ fn live_paint_faces_are_looked_for_once_per_document_version() {
     // A Live Paint group with one of its edges selected too: the edge counts with its group on every ask.
     s.execute("livePaint.make", &json!({"ids": [ids[2].0, ids[3].0]})).unwrap();
     let group = s.active().unwrap().selection.objects[0];
-    let edge = vectorcraft_tools::builder::edges(s.active().unwrap().doc.node(group).unwrap())[0].id;
+    let edge = vectorwaraq_tools::builder::edges(s.active().unwrap().doc.node(group).unwrap())[0].id;
     s.execute("select.set", &json!({"ids": [group.0, edge.0]})).unwrap();
     let st = s.active().unwrap();
     let covered = live_paint_covered(&st.doc, &st.selection.objects);
@@ -370,7 +370,7 @@ fn time(f: impl FnOnce()) -> std::time::Duration {
 }
 
 /// The time of `proxy_mixed` against a walk of the document, on 50,000 rectangles in 500 groups on
-/// 5 layers: `cargo test --release -p vectorcraft-engine --lib proxy_mixed_timing -- --ignored --nocapture`.
+/// 5 layers: `cargo test --release -p vectorwaraq-engine --lib proxy_mixed_timing -- --ignored --nocapture`.
 #[test]
 #[ignore = "timing; run by hand"]
 fn proxy_mixed_timing() {

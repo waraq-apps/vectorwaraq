@@ -12,33 +12,33 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::{Arc, Weak};
 
-use craft::behavior::{ColumnKey, ColumnWidth, IconId, Selection, SelectionChange, keyed};
-use craft::host::PickRequest;
-use craft::keymap::CommandRef;
-use craft::ui::buttons::IconButton;
-use craft::ui::contract::{
+use waraq::behavior::{ColumnKey, ColumnWidth, IconId, Selection, SelectionChange, keyed};
+use waraq::host::PickRequest;
+use waraq::keymap::CommandRef;
+use waraq::ui::buttons::IconButton;
+use waraq::ui::contract::{
     Bind, CollectionEvent, ColumnEvent, ColumnSort, ColumnSpec, PopupKind, Props as _, SelectMode, Show as _, ShowCollection as _,
     ShowContainer as _, Trigger, Validity,
 };
-use craft::ui::display::{Divider, Icon, Shade, Text};
-use craft::ui::form::Field;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::{List, ListRow};
-use craft::ui::menu::{Menu, MenuItem, PanelRow};
-use craft::ui::primitives::IconSpec;
-use craft::ui::runtime::commands::{CommandState, CommandStates};
-use craft::ui::runtime::env::Message;
-use craft::ui::sections::FooterBar;
-use craft::ui::style::TypeRole;
-use craft::ui::table::Table;
-use craft::ui::text::TextField;
+use waraq::ui::display::{Divider, Icon, Shade, Text};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::menu::{Menu, MenuItem, PanelRow};
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::runtime::commands::{CommandState, CommandStates};
+use waraq::ui::runtime::env::Message;
+use waraq::ui::sections::FooterBar;
+use waraq::ui::style::TypeRole;
+use waraq::ui::table::Table;
+use waraq::ui::text::TextField;
 use egui::Ui;
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, NodeId, NodeKind, VariableKind};
-use vectorcraft_engine::DocState;
-use vectorcraft_engine::cmd::{VariableSort, VariableSortKey, variable_order};
+use vectorwaraq_doc::{Document, NodeId, NodeKind, VariableKind};
+use vectorwaraq_engine::DocState;
+use vectorwaraq_engine::cmd::{VariableSort, VariableSortKey, variable_order};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::caches::CanvasCache;
 use crate::file_asks::{self, Owner};
 
@@ -257,7 +257,7 @@ fn bound_objects(st: &DocState, name: &str) -> Vec<u64> {
 }
 
 /// A row click: highlight the row, and select what it drives (its bindings are left alone).
-pub(crate) fn click_row(app: &mut VectorcraftApp, name: &str, bound: &[u64]) {
+pub(crate) fn click_row(app: &mut VectorwaraqApp, name: &str, bound: &[u64]) {
     app.run("variable.highlight", json!({"variable": name})).ok();
     if !bound.is_empty() {
         app.run("select.set", json!({"ids": bound})).ok();
@@ -265,7 +265,7 @@ pub(crate) fn click_row(app: &mut VectorcraftApp, name: &str, bound: &[u64]) {
 }
 
 /// Select Bound Object: select what the highlighted variable drives; its bindings stay.
-pub(crate) fn select_bound_object(app: &mut VectorcraftApp) {
+pub(crate) fn select_bound_object(app: &mut VectorwaraqApp) {
     let ids = app.session.active().map(|st| highlighted_row(st).map(|h| bound_objects(st, &h))).unwrap_or_default().unwrap_or_default();
     if !ids.is_empty() {
         app.run("select.set", json!({"ids": ids})).ok();
@@ -286,7 +286,7 @@ struct Picked {
     selection_graph: bool,
 }
 
-fn picked(st: &vectorcraft_engine::DocState) -> Picked {
+fn picked(st: &vectorwaraq_engine::DocState) -> Picked {
     let selected: Vec<u64> = st.selection.objects.iter().map(|i| i.0).collect();
     let selection_bound = selected.iter().any(|id| st.doc.variables.bindings.contains_key(&NodeId(*id)));
     let single_type = match selected.as_slice() {
@@ -304,19 +304,19 @@ fn picked(st: &vectorcraft_engine::DocState) -> Picked {
 }
 
 /// Delete Variable: the highlighted variable only (the command's default); the rest stay.
-pub(crate) fn delete_highlighted(app: &mut VectorcraftApp) {
+pub(crate) fn delete_highlighted(app: &mut VectorwaraqApp) {
     app.run("variable.delete", json!({})).ok();
 }
 
 /// Delete Data Set: the current one only (the command's default); the rest of the rows stay.
-pub(crate) fn delete_active_dataset(app: &mut VectorcraftApp) {
+pub(crate) fn delete_active_dataset(app: &mut VectorwaraqApp) {
     app.run("dataset.delete", json!({})).ok();
 }
 
 /// The Data Set box: a new name typed over the current data set's renames it with
 /// `dataset.rename`, in one undo step. The same name runs nothing, so no undo step is added; an
 /// empty or taken name is refused, and the status bar says why.
-pub(crate) fn rename_active_dataset(app: &mut VectorcraftApp, from: &str, to: &str) {
+pub(crate) fn rename_active_dataset(app: &mut VectorwaraqApp, from: &str, to: &str) {
     if from.is_empty() || to.trim() == from {
         return;
     }
@@ -423,7 +423,7 @@ enum Act {
 }
 
 /// Draw document variables, data sets and their two-row footer of capture and binding controls.
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let Some(st) = app.session.active() else {
         Text::new(tl!("No document")).shade(Shade::Muted).show(ui);
         return;
@@ -648,7 +648,7 @@ fn footer(ui: &mut Ui, states: &RowStates) -> Option<&'static str> {
 
 /// Runs the button or row of command `id`: the panel's own through [`run`], the rest as their menu
 /// items do.
-fn activate(app: &mut VectorcraftApp, id: &str) {
+fn activate(app: &mut VectorwaraqApp, id: &str) {
     match run(app, id, &json!({})) {
         Some(Err(e)) => app.status(e),
         Some(Ok(_)) => {}
@@ -657,12 +657,12 @@ fn activate(app: &mut VectorcraftApp, id: &str) {
 }
 
 /// The panel menu's rows.
-pub(crate) fn menu_rows(_app: &VectorcraftApp) -> Vec<PanelRow> {
+pub(crate) fn menu_rows(_app: &VectorwaraqApp) -> Vec<PanelRow> {
     MENU.iter().map(|id| if id.is_empty() { PanelRow::Separator } else { PanelRow::Command(CommandRef::new(*id)) }).collect()
 }
 
 /// The titles and enabled states of [`menu_rows`]: the rules the bottom bar follows too.
-pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
+pub(crate) fn menu_states(app: &VectorwaraqApp, states: &mut CommandStates) {
     let rows = app.session.active().map(row_states);
     let locked = rows.as_ref().is_some_and(|s| s.locked);
     for id in MENU.iter().filter(|id| !id.is_empty()) {
@@ -672,8 +672,8 @@ pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
 }
 
 /// Runs the panel's own command `id` (`ui.variables.<row>`); `None` for any other id.
-pub(crate) fn run(app: &mut VectorcraftApp, id: &str, _params: &Value) -> Option<Result<Value, String>> {
-    let done = |act: fn(&mut VectorcraftApp), app: &mut VectorcraftApp| {
+pub(crate) fn run(app: &mut VectorwaraqApp, id: &str, _params: &Value) -> Option<Result<Value, String>> {
+    let done = |act: fn(&mut VectorwaraqApp), app: &mut VectorwaraqApp| {
         act(app);
         Ok(Value::Null)
     };
@@ -700,7 +700,7 @@ pub(crate) fn run(app: &mut VectorcraftApp, id: &str, _params: &Value) -> Option
 
 /// Asks for a file to read with `filters` and runs `command` on it; a cancelled dialog does nothing
 /// → what [`file_asks::ask`] returns.
-fn ask_open(app: &mut VectorcraftApp, filters: &[(&str, &[&str])], command: &'static str) -> Value {
+fn ask_open(app: &mut VectorwaraqApp, filters: &[(&str, &[&str])], command: &'static str) -> Value {
     let request = filters.iter().fold(PickRequest::open("variables"), |r, (name, exts)| r.filter(*name, exts));
     file_asks::ask(app, request, Owner::Document, move |app, picked| match file_asks::open_params(&picked) {
         Some(mut params) => {
@@ -716,7 +716,7 @@ fn ask_open(app: &mut VectorcraftApp, filters: &[(&str, &[&str])], command: &'st
 
 /// Desktop saves run the path command after the picker; browser saves serialize through the
 /// command and give the bytes to the file service for a save or download.
-fn ask_save(app: &mut VectorcraftApp, name: &str, filters: &[(&str, &[&str])], command: &'static str, field: &str) -> Value {
+fn ask_save(app: &mut VectorwaraqApp, name: &str, filters: &[(&str, &[&str])], command: &'static str, field: &str) -> Value {
     let request = filters.iter().fold(PickRequest::save("variables").file_name(name), |r, (name, exts)| r.filter(*name, exts));
     if !app.files_host().files().browser_saves() {
         return file_asks::ask(app, request, Owner::Document, move |app, picked| match picked.first_path() {
@@ -741,27 +741,27 @@ fn ask_save(app: &mut VectorcraftApp, name: &str, filters: &[(&str, &[&str])], c
 
 /// Import…: one file dialog for a CSV, TSV, TXT or XML file, and `variable.import` on the chosen
 /// file, which reads it by its extension.
-fn import_data_source(app: &mut VectorcraftApp) -> Value {
+fn import_data_source(app: &mut VectorwaraqApp) -> Value {
     ask_open(app, &[("Data sources", &["csv", "tsv", "txt", "xml"]), CSV, XML], "variable.import")
 }
 
 /// Import Data Sets…: a comma- or tab-separated file, and `dataset.import` on it.
-fn import_datasets(app: &mut VectorcraftApp) -> Value {
+fn import_datasets(app: &mut VectorwaraqApp) -> Value {
     ask_open(app, &[CSV], "dataset.import")
 }
 
 /// Export Data Sets…: save or download the CSV from `dataset.export`.
-fn export_datasets(app: &mut VectorcraftApp) -> Value {
+fn export_datasets(app: &mut VectorwaraqApp) -> Value {
     ask_save(app, "datasets.csv", &[("CSV", &["csv"])], "dataset.export", "csv")
 }
 
 /// Load Variable Library…: an XML file, and `variable.loadLibrary` on it.
-fn load_library(app: &mut VectorcraftApp) -> Value {
+fn load_library(app: &mut VectorwaraqApp) -> Value {
     ask_open(app, &[XML], "variable.loadLibrary")
 }
 
 /// Save Variable Library…: save or download the XML from `variable.saveLibrary`.
-fn save_library(app: &mut VectorcraftApp) -> Value {
+fn save_library(app: &mut VectorwaraqApp) -> Value {
     ask_save(app, "variables.xml", &[XML], "variable.saveLibrary", "xml")
 }
 
@@ -769,8 +769,8 @@ fn save_library(app: &mut VectorcraftApp) -> Value {
 mod tests {
     use super::*;
 
-    fn pick_variable_source(command: fn(&mut VectorcraftApp) -> Value, name: &str, bytes: &[u8]) -> VectorcraftApp {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+    fn pick_variable_source(command: fn(&mut VectorwaraqApp) -> Value, name: &str, bytes: &[u8]) -> VectorwaraqApp {
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default()));
         app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
         let picker = crate::tests::picks::scripted(&mut app);
         assert_eq!(command(&mut app), json!({"pending": "fileDialog"}));
@@ -781,7 +781,7 @@ mod tests {
     }
 
     fn browser_xml() -> String {
-        let mut source = vectorcraft_engine::Session::new();
+        let mut source = vectorwaraq_engine::Session::new();
         source.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         source.execute("variable.define", &json!({"name": "Caption", "kind": "text"})).unwrap();
         source.execute("variable.saveLibrary", &json!({})).unwrap()["xml"].as_str().unwrap().to_owned()
@@ -817,11 +817,11 @@ mod tests {
         for (command, path, marker) in [(EXPORT_DATA_SETS, "/datasets.csv", "Alice"), (SAVE_LIBRARY, "/variables.xml", "Alice")] {
             let mut app = app_with_data();
             let revision = app.session.active().unwrap().revision;
-            let files = Arc::new(craft::host::ScriptedFiles::held().in_browser());
+            let files = Arc::new(waraq::host::ScriptedFiles::held().in_browser());
             // The web shell installs its browser file service in the window's context only.
             crate::tests::picks::install_window_files(&mut app, files.clone());
             run(&mut app, command, &json!({})).unwrap().unwrap();
-            files.answer(craft::host::Picked::Saved { path: path.into(), file_type: None });
+            files.answer(waraq::host::Picked::Saved { path: path.into(), file_type: None });
             crate::file_asks::poll(&mut app);
             let bytes = files.file(std::path::Path::new(path)).expect("the file service saved the serialized export");
             let text = String::from_utf8(bytes).unwrap();
@@ -837,7 +837,7 @@ mod tests {
 
     #[test]
     fn browser_export_completion_keeps_the_drawing_and_reports_write_failures() {
-        use craft::host::{Picked, ScriptedFiles};
+        use waraq::host::{Picked, ScriptedFiles};
         for command in [EXPORT_DATA_SETS, SAVE_LIBRARY] {
             for answer in [Picked::Downloaded("export".into()), Picked::Cancelled, Picked::Failed("save was refused".into())] {
                 let mut app = app_with_data();
@@ -860,7 +860,7 @@ mod tests {
 
     #[test]
     fn a_failed_variables_download_reports_its_error_after_the_source_closes() {
-        use craft::host::{Picked, ScriptedFiles};
+        use waraq::host::{Picked, ScriptedFiles};
 
         for command in [EXPORT_DATA_SETS, SAVE_LIBRARY] {
             for answer in [Picked::Failed("downloads are blocked".into()), Picked::Cancelled, Picked::Downloaded("export".into())] {
@@ -885,8 +885,8 @@ mod tests {
         }
     }
 
-    fn app_with_data() -> VectorcraftApp {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    fn app_with_data() -> VectorwaraqApp {
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 300, "height": 200})).unwrap();
         let t = app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "Alice"})).unwrap()["id"].as_u64().unwrap();
         app.session.execute("variable.define", &json!({"name": "Name", "kind": "text"})).unwrap();
@@ -908,7 +908,7 @@ mod tests {
             Self { ctx, time: 0.0 }
         }
 
-        fn frame(&mut self, app: &mut VectorcraftApp, events: Vec<egui::Event>) -> egui::FullOutput {
+        fn frame(&mut self, app: &mut VectorwaraqApp, events: Vec<egui::Event>) -> egui::FullOutput {
             self.time += 0.1;
             let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(320.0, 600.0));
             let input = egui::RawInput { events, time: Some(self.time), screen_rect: Some(screen), ..Default::default() };
@@ -918,7 +918,7 @@ mod tests {
         }
 
         /// The center of the panel's one text box, the Data Set box.
-        fn data_set_box(&mut self, app: &mut VectorcraftApp) -> egui::Pos2 {
+        fn data_set_box(&mut self, app: &mut VectorwaraqApp) -> egui::Pos2 {
             use egui::accesskit::Role;
             let nodes = self.nodes(app);
             let (_, node) = nodes.iter().find(|(_, n)| matches!(n.role(), Role::TextInput | Role::MultilineTextInput)).expect("the Data Set box");
@@ -926,7 +926,7 @@ mod tests {
         }
 
         /// Clicks the Data Set box, replaces its text with `text` and presses Enter.
-        fn type_name(&mut self, app: &mut VectorcraftApp, text: &str) {
+        fn type_name(&mut self, app: &mut VectorwaraqApp, text: &str) {
             use egui::{Event, Key, Modifiers, PointerButton};
             let pos = self.data_set_box(app);
             let (button, none) = (PointerButton::Primary, Modifiers::default());
@@ -940,18 +940,18 @@ mod tests {
         }
 
         /// The panel's accessibility nodes after two frames without input.
-        fn nodes(&mut self, app: &mut VectorcraftApp) -> Vec<(egui::accesskit::NodeId, egui::accesskit::Node)> {
+        fn nodes(&mut self, app: &mut VectorwaraqApp) -> Vec<(egui::accesskit::NodeId, egui::accesskit::Node)> {
             self.frame(app, vec![]);
             let out = self.frame(app, vec![]);
             out.platform_output.accesskit_update.expect("an accessibility tree").nodes
         }
 
         /// Clicks the center of `node`.
-        fn click(&mut self, app: &mut VectorcraftApp, node: &egui::accesskit::Node) {
+        fn click(&mut self, app: &mut VectorwaraqApp, node: &egui::accesskit::Node) {
             self.click_button(app, node, egui::PointerButton::Primary);
         }
 
-        fn click_button(&mut self, app: &mut VectorcraftApp, node: &egui::accesskit::Node, button: egui::PointerButton) {
+        fn click_button(&mut self, app: &mut VectorwaraqApp, node: &egui::accesskit::Node, button: egui::PointerButton) {
             use egui::{Event, Modifiers};
             let b = node.bounds().expect("bounds");
             let pos = egui::pos2((b.x0 + b.x1) as f32 * 0.5, (b.y0 + b.y1) as f32 * 0.5);
@@ -968,7 +968,7 @@ mod tests {
         egui::pos2((b.x0 + b.x1) as f32 * 0.5, (b.y0 + b.y1) as f32 * 0.5)
     }
 
-    fn open_row_menu(d: &mut Driver, app: &mut VectorcraftApp, name: &str) -> Vec<egui::accesskit::Node> {
+    fn open_row_menu(d: &mut Driver, app: &mut VectorwaraqApp, name: &str) -> Vec<egui::accesskit::Node> {
         let nodes = d.nodes(app);
         let row = nodes.iter().find(|(_, n)| n.role() == egui::accesskit::Role::ListItem && n.label() == Some(name)).expect("variable row");
         d.click_button(app, &row.1, egui::PointerButton::Secondary);
@@ -1184,12 +1184,12 @@ mod tests {
         assert!(!menu_button(&nodes, "Delete Variable").is_disabled());
     }
 
-    fn set_names(app: &mut VectorcraftApp) -> Vec<String> {
+    fn set_names(app: &mut VectorwaraqApp) -> Vec<String> {
         let sets = app.run("dataset.list", json!({})).unwrap();
         sets["datasets"].as_array().unwrap().iter().map(|d| d["name"].as_str().unwrap_or_default().to_string()).collect()
     }
 
-    fn undo_steps(app: &VectorcraftApp) -> usize {
+    fn undo_steps(app: &VectorwaraqApp) -> usize {
         app.session.active().unwrap().history.undo.len()
     }
 
@@ -1221,7 +1221,7 @@ mod tests {
     }
 
     /// A document whose one data set, "Spring", is current.
-    fn add_spring(app: &mut VectorcraftApp) {
+    fn add_spring(app: &mut VectorwaraqApp) {
         let t = app.run("text.create", json!({"x": 10, "y": 40, "text": "Alice"})).unwrap()["id"].as_u64().unwrap();
         app.run("variable.define", json!({"name": "Name", "kind": "text"})).unwrap();
         app.run("variable.bind", json!({"variable": "Name", "ids": [t]})).unwrap();
@@ -1231,7 +1231,7 @@ mod tests {
 
     /// Clicks the Data Set box and types `text` over its name without pressing Enter.
     fn start_typing(panel: &mut crate::tests::panel_harness::Panel, text: &str) {
-        panel.click_role(tl!("Data Set"), craft::ui::contract::Role::TEXT_INPUT);
+        panel.click_role(tl!("Data Set"), waraq::ui::contract::Role::TEXT_INPUT);
         panel.key(egui::Key::A, egui::Modifiers::COMMAND);
         panel.type_text(text);
     }
@@ -1242,7 +1242,7 @@ mod tests {
     #[test]
     fn an_unfinished_data_set_name_does_not_rename_another_documents_data_set() {
         use crate::tests::panel_harness::Panel;
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         for _ in 0..2 {
             app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
             add_spring(&mut app);
@@ -1259,7 +1259,7 @@ mod tests {
         panel.app().run("document.activate", json!({"index": 1})).unwrap();
         panel.frame();
         panel.frame();
-        let field = craft::ui::contract::Role::TEXT_INPUT;
+        let field = waraq::ui::contract::Role::TEXT_INPUT;
         assert!(panel.focused_nth(field, 0), "the box keeps the focus through the switch");
         assert_eq!(panel.value_role(tl!("Data Set"), field).as_deref(), Some("Spring"), "the box shows the other document's name");
         assert_eq!(names(&panel), [["Spring"], ["Spring"]], "switching documents renames nothing");
@@ -1272,13 +1272,13 @@ mod tests {
     #[test]
     fn an_unfinished_data_set_name_does_not_rename_the_data_set_file_revert_restores() {
         use crate::tests::panel_harness::Panel;
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
         add_spring(&mut app);
-        let dir = vectorcraft_testkit::TempDir::new("variables-revert");
-        app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+        let dir = vectorwaraq_testkit::TempDir::new("variables-revert");
+        app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
         // An unsaved edit, so the revert has changes to throw away.
         app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 20, "height": 20})).unwrap();
         let mut panel = Panel::new(app, show);
@@ -1288,7 +1288,7 @@ mod tests {
         let steps = undo_steps(&panel.app());
         panel.frame();
         panel.frame();
-        let field = craft::ui::contract::Role::TEXT_INPUT;
+        let field = waraq::ui::contract::Role::TEXT_INPUT;
         assert!(panel.focused_nth(field, 0), "the box keeps the focus through the revert");
         assert_eq!(panel.value_role(tl!("Data Set"), field).as_deref(), Some("Spring"), "the box shows the restored name");
         panel.key(egui::Key::Enter, egui::Modifiers::NONE);
@@ -1302,7 +1302,7 @@ mod tests {
     #[test]
     fn an_unfinished_data_set_name_does_not_rename_the_next_data_set() {
         use crate::tests::panel_harness::Panel;
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
         add_spring(&mut app);
         app.run("dataset.capture", json!({"name": "Autumn"})).unwrap();
@@ -1312,7 +1312,7 @@ mod tests {
         panel.app().run("dataset.next", json!({})).unwrap();
         panel.frame();
         panel.frame();
-        let field = craft::ui::contract::Role::TEXT_INPUT;
+        let field = waraq::ui::contract::Role::TEXT_INPUT;
         assert_eq!(panel.value_role(tl!("Data Set"), field).as_deref(), Some("Autumn"), "the box shows the next data set's name");
         panel.key(egui::Key::Enter, egui::Modifiers::NONE);
         assert_eq!(set_names(&mut panel.app()), ["Spring", "Autumn"], "Enter renames neither data set");
@@ -1326,15 +1326,15 @@ mod tests {
     #[test]
     fn a_composed_data_set_name_does_not_rename_the_next_data_set() {
         use crate::tests::panel_harness::Panel;
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
         add_spring(&mut app);
         app.run("dataset.capture", json!({"name": "Autumn"})).unwrap();
         app.run("dataset.select", json!({"name": "Spring"})).unwrap();
         let mut panel = Panel::new(app, show);
-        panel.click_role(tl!("Data Set"), craft::ui::contract::Role::TEXT_INPUT);
+        panel.click_role(tl!("Data Set"), waraq::ui::contract::Role::TEXT_INPUT);
         let preedit = |text: &str| egui::Event::Ime(egui::ImeEvent::Preedit { text: text.into(), active_range_chars: Some(0..text.chars().count()) });
-        let field = craft::ui::contract::Role::TEXT_INPUT;
+        let field = waraq::ui::contract::Role::TEXT_INPUT;
         panel.frame_with(vec![preedit("Sum")]);
         assert!(panel.value_role(tl!("Data Set"), field).is_some_and(|name| name.contains("Sum")), "the box shows the composition");
         panel.app().run("dataset.next", json!({})).unwrap();
@@ -1353,12 +1353,12 @@ mod tests {
     #[test]
     fn leaving_the_data_set_box_renames_once_and_escape_renames_nothing() {
         use crate::tests::panel_harness::Panel;
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
         add_spring(&mut app);
         let steps = undo_steps(&app);
         let mut panel = Panel::new(app, show);
-        let field = craft::ui::contract::Role::TEXT_INPUT;
+        let field = waraq::ui::contract::Role::TEXT_INPUT;
         start_typing(&mut panel, "Summer");
         panel.key(egui::Key::Escape, egui::Modifiers::NONE);
         assert_eq!(panel.value_role(tl!("Data Set"), field).as_deref(), Some("Spring"), "Escape puts the name back");
@@ -1384,11 +1384,11 @@ mod tests {
         app.session.execute("layer.setProps", &json!({"id": alice.0, "name": "Bella"})).unwrap();
         app.session.execute("variable.define", &json!({"name": "age", "kind": "visibility"})).unwrap();
         app.session.execute("variable.bind", &json!({"variable": "age", "ids": [t]})).unwrap();
-        let listed = |app: &mut VectorcraftApp| -> Vec<String> {
+        let listed = |app: &mut VectorwaraqApp| -> Vec<String> {
             let list = app.run("variable.list", json!({})).unwrap();
             list["variables"].as_array().unwrap().iter().map(|v| v["name"].as_str().unwrap().to_string()).collect()
         };
-        let sort = |app: &VectorcraftApp| {
+        let sort = |app: &VectorwaraqApp| {
             let s = app.session.doc().unwrap().variables_sort;
             (s.by, s.descending)
         };
@@ -1422,7 +1422,7 @@ mod tests {
     /// clears the message.
     #[test]
     fn a_data_set_with_nothing_bound_shows_a_status_message() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 300, "height": 200})).unwrap();
         let t = app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "x"})).unwrap()["id"].as_u64().unwrap();
         app.run("dataset.import", json!({"csv": "Name\nAnn\nBob\n"})).unwrap();
@@ -1454,13 +1454,13 @@ mod tests {
     /// Lock row reads Unlock Variables once they are locked.
     #[test]
     fn the_variables_menu_rows_follow_the_row_states() {
-        let states = |app: &VectorcraftApp| {
+        let states = |app: &VectorwaraqApp| {
             let mut states = CommandStates::default();
             menu_states(app, &mut states);
             states
         };
-        let on = |app: &VectorcraftApp, id: &str| states(app).get(&CommandRef::new(id)).is_some_and(CommandState::is_enabled);
-        let check = |app: &VectorcraftApp, rows: &[(&str, bool)], when: &str| {
+        let on = |app: &VectorwaraqApp, id: &str| states(app).get(&CommandRef::new(id)).is_some_and(CommandState::is_enabled);
+        let check = |app: &VectorwaraqApp, rows: &[(&str, bool)], when: &str| {
             for (id, want) in rows {
                 assert_eq!(on(app, id), *want, "{id} {when}");
             }
@@ -1486,7 +1486,7 @@ mod tests {
             [("variable.makeTextDynamic", false), ("variable.define", false), ("variable.rename", false), (DELETE_VARIABLE, false), (UNBIND, true)];
         check(&app, &locked, "while locked");
         assert_eq!(states(&app).get(&CommandRef::new(LOCK)), Some(&CommandState::new().title(tl!("Unlock Variables")).enabled(true)));
-        let none = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let none = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         check(&none, &[("variable.define", false), ("dataset.capture", false)], "without a document");
     }
 
@@ -1507,7 +1507,7 @@ mod tests {
     /// selection lands on what the row drives with the binding intact, and the others remain.
     #[test]
     fn selecting_and_deleting_act_on_the_highlighted_row_only() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 300, "height": 200})).unwrap();
         let a = app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "Alice"})).unwrap()["id"].as_u64().unwrap();
         let b = app.session.execute("text.create", &json!({"x": 10, "y": 80, "text": "Bob"})).unwrap()["id"].as_u64().unwrap();
@@ -1617,7 +1617,7 @@ mod tests {
 
     /// Draws a frame after `what` changed one of the rows' inputs, checks that the frame built the
     /// rows again and that they equal the rows the old per-frame build gives, and returns them.
-    fn rebuilt(d: &mut Driver, app: &mut VectorcraftApp, what: &str) -> Rc<Rows> {
+    fn rebuilt(d: &mut Driver, app: &mut VectorwaraqApp, what: &str) -> Rc<Rows> {
         let before = built();
         d.frame(app, vec![]);
         assert!(built() > before, "{what}: the frame drew the rows it kept");

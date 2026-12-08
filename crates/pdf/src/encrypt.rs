@@ -182,7 +182,7 @@ fn seed_sources() -> SeedSources {
     test_seed_sources().unwrap_or_else(|| {
         let mut os = [0u8; 32];
         let os = getrandom::fill(&mut os).map(|()| os);
-        (os, vectorcraft_doc::metadata::now_unix().unwrap_or_default())
+        (os, vectorwaraq_doc::metadata::now_unix().unwrap_or_default())
     })
 }
 

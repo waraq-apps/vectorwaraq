@@ -2,9 +2,9 @@
 //! curve tolerance, origin, pens, path order), remembered for the next export, and one plot per
 //! artboard with Use Artboards.
 
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue};
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue};
 use serde_json::json;
-use vectorcraft_engine::cmd::fileio;
+use vectorwaraq_engine::cmd::fileio;
 
 // PLAN: assumed `fields(&app)` (values of the top hosted dialog) and `press(&mut app, name)` (the control channel's
 // click on a control by name, export-w23) in export-w9's helpers.
@@ -12,7 +12,7 @@ use super::tests_export::{answer_saves, app, cancel, confirm, frame, kind, names
 use super::tests_print::press_control;
 use super::tests_raster_formats::fields;
 use super::*;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The pen table a dialog holds: null for One Pen per Color.
 fn pens(d: &DialogFields) -> serde_json::Value {
@@ -178,7 +178,7 @@ fn pen_rows_apply_each_press_once() {
     // The second pen's swatch opens the picker over the dialog; its OK colors that pen alone.
     press_control(&mut app, json!({"name": "Pen color", "role": "ColorWell", "index": 1}));
     frame(&mut app);
-    let open = |app: &VectorcraftApp| app.dialogs().map_or(0, |d| d.with(|h| h.open_dialogs().len()));
+    let open = |app: &VectorwaraqApp| app.dialogs().map_or(0, |d| d.with(|h| h.open_dialogs().len()));
     assert_eq!(open(&app), 2, "one picker opens on the dialog");
     set(&mut app, "color", json!("#00ff00"));
     confirm(&mut app);
@@ -311,7 +311,7 @@ fn pen_table_starts_from_the_pens_of_what_the_export_plots() {
     frame(&mut app);
     confirm(&mut app);
     assert_eq!(kind(&app).as_deref(), Some("hpglOptions"));
-    let seed = |app: &VectorcraftApp| hpgl_options::automatic_pens(app, &fields(app), false).unwrap();
+    let seed = |app: &VectorwaraqApp| hpgl_options::automatic_pens(app, &fields(app), false).unwrap();
     assert_eq!(seed(&app), [on_board[0].as_str(), "#0000ff"], "the art's bounds");
     // The rectangle is the selection.
     // Export Selected Art Only comes with Export Selection's fields: the dialog has no row for it.

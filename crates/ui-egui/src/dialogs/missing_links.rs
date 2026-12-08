@@ -5,7 +5,7 @@
 //! `findLinks`, [`super::find_links`]). Afterwards, with Preferences › Update Links: Ask When
 //! Modified, the modified links are offered for update (`links.update`). Files another app changes
 //! while the document is open are offered the same way ([`ask_update_changed`], from
-//! [`vectorcraft_engine::link_watch`]).
+//! [`vectorwaraq_engine::link_watch`]).
 //!
 //! Fields: `missing` (`[{name, path, ids}]`, the one asked about first), `modified` (the ids of
 //! images whose file was modified), `notes` (the open's notes, shown again after the last question
@@ -18,20 +18,20 @@
 
 use std::time::Duration;
 
-// PLAN: crates/ui-egui/Cargo.toml names craft-ui, not the `craft` facade these paths use; the manifest owner adds `craft` with the host, theme and ui features.
-use craft::host::{Host, PickId, PickKind, PickRequest, Picked};
-use craft::theme::TypeRole;
-use craft::ui::buttons::Button;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Props as _, Show as _};
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
-use craft::ui::display::{Elide, Shade, Text};
-use craft::ui::patterns::form_dialogs::FormDialog;
-use craft::ui::runtime::env::Label;
-use craft::ui::sections::{DialogRole, FooterButton};
+// PLAN: crates/ui-egui/Cargo.toml names waraq-ui, not the `waraq` facade these paths use; the manifest owner adds `waraq` with the host, theme and ui features.
+use waraq::host::{Host, PickId, PickKind, PickRequest, Picked};
+use waraq::theme::TypeRole;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Props as _, Show as _};
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
+use waraq::ui::display::{Elide, Shade, Text};
+use waraq::ui::patterns::form_dialogs::FormDialog;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::sections::{DialogRole, FooterButton};
 use serde_json::{Value, json};
 
-use crate::{VectorcraftApp, file_asks};
+use crate::{VectorwaraqApp, file_asks};
 
 /// The dialog kind of a missing linked file.
 pub const KIND: &str = "missingLinks";
@@ -169,7 +169,7 @@ pub(crate) struct MissingLinksDialog {
 
 impl MissingLinksDialog {
     /// The dialog over `ask`; Find in Folder… shows when the app can ask for a folder.
-    fn new(app: &VectorcraftApp, ask: LinkAsk) -> Self {
+    fn new(app: &VectorwaraqApp, ask: LinkAsk) -> Self {
         MissingLinksDialog {
             ask,
             edit: Edit::default(),
@@ -183,7 +183,7 @@ impl MissingLinksDialog {
     /// Replace…: the answer when a file is given, else files the picker for one and waits.
     fn accept(&mut self, ctx: &egui::Context) -> Option<MissingLinksAnswer> {
         if self.edit.path.is_empty() {
-            let request = vectorcraft_engine::cmd::fileio::place_filters().fold(PickRequest::open("links"), |r, (name, exts)| r.filter(name, exts));
+            let request = vectorwaraq_engine::cmd::fileio::place_filters().fold(PickRequest::open("links"), |r, (name, exts)| r.filter(name, exts));
             self.asked.file(ctx, request, Wanted::File);
             return None;
         }
@@ -294,11 +294,11 @@ impl StackDialog for MissingLinksDialog {
 /// `notes` ([`crate::io::show_opened`]). On the web, with both missing and modified files and
 /// Update Links not asking, the line about the missing files comes first and the line about the
 /// modified ones is the first of the notes.
-pub fn after_open(app: &mut VectorcraftApp, r: &Value, notes: Vec<String>) {
+pub fn after_open(app: &mut VectorwaraqApp, r: &Value, notes: Vec<String>) {
     after_open_for(app, r, notes, cfg!(target_arch = "wasm32"));
 }
 
-fn after_open_for(app: &mut VectorcraftApp, r: &Value, mut notes: Vec<String>, web: bool) {
+fn after_open_for(app: &mut VectorwaraqApp, r: &Value, mut notes: Vec<String>, web: bool) {
     // The fonts' dialog waits for these questions (one dialog at a time).
     super::missing_fonts::after_open(app, r);
     let rows = |k: &str| r[k].as_array().cloned().unwrap_or_default();
@@ -335,11 +335,11 @@ fn unreadable_status(n: usize) -> String {
 /// the modified images to offer for update ([`ask_next`]). The web reads no linked files, so the
 /// missing ones get a line there; without Update Links: Ask When Modified the modified ones get a
 /// line instead of the offer.
-pub(crate) fn questions(app: &VectorcraftApp, r: &Value) -> (Vec<String>, Vec<Value>, Vec<Value>) {
+pub(crate) fn questions(app: &VectorwaraqApp, r: &Value) -> (Vec<String>, Vec<Value>, Vec<Value>) {
     questions_for(app, r, cfg!(target_arch = "wasm32"))
 }
 
-fn questions_for(app: &VectorcraftApp, r: &Value, web: bool) -> (Vec<String>, Vec<Value>, Vec<Value>) {
+fn questions_for(app: &VectorwaraqApp, r: &Value, web: bool) -> (Vec<String>, Vec<Value>, Vec<Value>) {
     let rows = |k: &str| r[k].as_array().cloned().unwrap_or_default();
     let (mut missing, mut modified) = (rows("missingLinks"), ids(&rows("modifiedLinks")));
     let mut lines = vec![];
@@ -356,12 +356,12 @@ fn questions_for(app: &VectorcraftApp, r: &Value, web: bool) -> (Vec<String>, Ve
 
 /// Opens the dialog about the first of `missing`, keeping what the questions after it need
 /// ([`LinkAsk`]). A window that isn't up has nothing to show a question in.
-fn open(app: &mut VectorcraftApp, missing: Vec<Value>, modified: Vec<Value>, notes: &[String]) {
+fn open(app: &mut VectorwaraqApp, missing: Vec<Value>, modified: Vec<Value>, notes: &[String]) {
     let Some((document, reverts)) = app.session.active().map(|st| (st.uid, st.reverts)) else { return };
     open_ask(app, LinkAsk { document, reverts, missing, modified, notes: notes.to_vec(), back: false });
 }
 
-fn open_ask(app: &mut VectorcraftApp, ask: LinkAsk) {
+fn open_ask(app: &mut VectorwaraqApp, ask: LinkAsk) {
     let Some(dialogs) = app.dialogs() else { return };
     let dialog = MissingLinksDialog::new(app, ask.clone());
     app.link_asks = Some(ask);
@@ -371,7 +371,7 @@ fn open_ask(app: &mut VectorcraftApp, ask: LinkAsk) {
 /// The status bar shows the open's notes again, after the line about the modified files when
 /// Update Links doesn't ask about them ([`crate::io::show_opened`]): the rest of the questions are
 /// not asked.
-pub(super) fn show_notes_again(app: &mut VectorcraftApp, ask: &LinkAsk) {
+pub(super) fn show_notes_again(app: &mut VectorwaraqApp, ask: &LinkAsk) {
     let modified = ask.modified.len();
     let notice = (modified > 0 && app.session.prefs.update_links != "askWhenModified").then(|| changed_on_disk_status(modified));
     crate::io::show_opened(app, notice, ask.notes.clone());
@@ -381,7 +381,7 @@ pub(super) fn show_notes_again(app: &mut VectorcraftApp, ask: &LinkAsk) {
 /// update. After the last question the status bar shows the open's `notes` again, after the line
 /// about the modified files when there is one ([`crate::io::show_opened`]), so their hover lists
 /// them whatever message the answers showed.
-pub(crate) fn ask_next(app: &mut VectorcraftApp, rest: Vec<Value>, modified: Vec<Value>, notes: Vec<String>) {
+pub(crate) fn ask_next(app: &mut VectorwaraqApp, rest: Vec<Value>, modified: Vec<Value>, notes: Vec<String>) {
     if rest.is_empty() {
         app.link_asks = None;
         let notice = ask_update(app, modified);
@@ -393,7 +393,7 @@ pub(crate) fn ask_next(app: &mut VectorcraftApp, rest: Vec<Value>, modified: Vec
 
 /// With Update Links: Ask When Modified, offer to read the modified linked files `ids` again;
 /// otherwise → the status bar's line for them ([`changed_on_disk_status`]).
-fn ask_update(app: &mut VectorcraftApp, ids: Vec<Value>) -> Option<String> {
+fn ask_update(app: &mut VectorwaraqApp, ids: Vec<Value>) -> Option<String> {
     ask(
         app,
         ids,
@@ -403,9 +403,9 @@ fn ask_update(app: &mut VectorcraftApp, ids: Vec<Value>) -> Option<String> {
 }
 
 /// The same offer for linked files another app changed while the document is open
-/// ([`vectorcraft_engine::link_watch`]).
+/// ([`vectorwaraq_engine::link_watch`]).
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn ask_update_changed(app: &mut VectorcraftApp, ids: Vec<Value>) {
+pub(crate) fn ask_update_changed(app: &mut VectorwaraqApp, ids: Vec<Value>) {
     let status =
         ask(app, ids, "{n} linked image changed on disk. Show the new version?", "{n} linked images changed on disk. Show the new versions?");
     if let Some(status) = status {
@@ -415,7 +415,7 @@ pub(crate) fn ask_update_changed(app: &mut VectorcraftApp, ids: Vec<Value>) {
 
 /// Ask about the modified linked files `ids`; `one` and `other` are the English forms of the
 /// question. Without Update Links: Ask When Modified → the status bar's line for them instead.
-fn ask(app: &mut VectorcraftApp, ids: Vec<Value>, one: &str, other: &str) -> Option<String> {
+fn ask(app: &mut VectorwaraqApp, ids: Vec<Value>, one: &str, other: &str) -> Option<String> {
     if ids.is_empty() {
         return None;
     }
@@ -441,7 +441,7 @@ pub(crate) fn changed_on_disk_status(n: usize) -> String {
 /// the first file, Ignore keeps its preview, and either asks about the next. Find in Folder… opens
 /// Find Linked Files over the files still asked about ([`super::find_links::from_missing_links`]).
 /// A step that fails says why in the status bar and asks about the same files again.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     let Some(result) = dialogs.with(|h| h.take::<MissingLinksDialog>()) else { return };
     let Some(ask) = app.link_asks.take() else { return };
@@ -477,7 +477,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
 
 /// Replace (with `path`) or Ignore the first of `missing` → the files still to ask about. Apply to
 /// All: the others by name in the same folder; any not there are asked about.
-fn apply(app: &mut VectorcraftApp, missing: &[Value], answer: MissingLinksAnswer) -> Result<Vec<Value>, String> {
+fn apply(app: &mut VectorwaraqApp, missing: &[Value], answer: MissingLinksAnswer) -> Result<Vec<Value>, String> {
     let Some((current, rest)) = missing.split_first() else { return Ok(vec![]) };
     let mut rest = rest.to_vec();
     match answer {
@@ -508,37 +508,37 @@ pub(super) mod drive {
     use super::*;
 
     /// An app whose window has a dialog host.
-    pub(crate) fn app() -> VectorcraftApp {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    pub(crate) fn app() -> VectorwaraqApp {
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.adopt_context(&crate::testing::ui_context());
         app
     }
 
     /// Whether dialog `D` is open.
-    pub(crate) fn is_open<D: StackDialog>(app: &VectorcraftApp) -> bool {
+    pub(crate) fn is_open<D: StackDialog>(app: &VectorwaraqApp) -> bool {
         app.dialogs().is_some_and(|d| d.with(|h| h.is_open::<D>()))
     }
 
     /// The fields of the open dialog `D` (`Null` when it is not open).
-    pub(crate) fn fields<D: StackDialog>(app: &VectorcraftApp) -> Value {
+    pub(crate) fn fields<D: StackDialog>(app: &VectorwaraqApp) -> Value {
         app.dialogs().and_then(|d| d.with(|h| h.get::<D>().and_then(|d| d.json_fields()))).unwrap_or(Value::Null)
     }
 
     /// One frame of the window's dialogs, which take the answers of the pickers they filed.
-    pub(crate) fn frame(app: &mut VectorcraftApp) {
+    pub(crate) fn frame(app: &mut VectorwaraqApp) {
         let ctx = app.ui_ctx.clone().expect("the context the app adopted");
         let dialogs = app.dialogs().expect("a window dialog host");
         ctx.run_ui(Default::default(), |ui| dialogs.with(|h| h.run(ui))).textures_delta.clear();
     }
 
     /// One frame's pump.
-    pub(crate) fn pump(app: &mut VectorcraftApp) {
+    pub(crate) fn pump(app: &mut VectorwaraqApp) {
         let ctx = app.ui_ctx.clone().expect("the context the app adopted");
         crate::dialogs::host::pump(app, &ctx);
     }
 
     /// Sets `fields` of the open dialog `D`, then confirms it (`ok`) or cancels it, then pumps.
-    pub(crate) fn answer<D: StackDialog>(app: &mut VectorcraftApp, fields: &[(&str, Value)], ok: bool) {
+    pub(crate) fn answer<D: StackDialog>(app: &mut VectorwaraqApp, fields: &[(&str, Value)], ok: bool) {
         let ctx = app.ui_ctx.clone().expect("the context the app adopted");
         let dialogs = app.dialogs().expect("a window dialog host");
         dialogs.with(|h| {
@@ -562,21 +562,21 @@ mod tests {
 
     fn png(rgb: [u8; 3]) -> Vec<u8> {
         let [r, g, b] = rgb;
-        let img = craft_image_codecs::Image::from_raw(
+        let img = waraq_image_codecs::Image::from_raw(
             400,
             300,
-            craft_image_codecs::ChannelLayout::Rgba,
-            craft_image_codecs::SampleType::U8,
+            waraq_image_codecs::ChannelLayout::Rgba,
+            waraq_image_codecs::SampleType::U8,
             [r, g, b, 255].repeat(400 * 300),
         )
         .unwrap();
-        craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap()
+        waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap()
     }
 
     /// A document with two placed linked files, saved to a fresh folder; the files are then
     /// deleted → (app, folder, document path).
-    fn opened_without_links(name: &str) -> (VectorcraftApp, std::path::PathBuf, String) {
-        let dir = std::env::temp_dir().join(format!("vectorcraft-missing-{name}-{}", std::process::id()));
+    fn opened_without_links(name: &str) -> (VectorwaraqApp, std::path::PathBuf, String) {
+        let dir = std::env::temp_dir().join(format!("vectorwaraq-missing-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let mut app = drive::app();
@@ -587,7 +587,7 @@ mod tests {
             std::fs::write(&p, png([200, 0, 0])).unwrap();
             app.run("file.place", json!({"path": p.to_string_lossy()})).unwrap();
         }
-        let doc = dir.join("doc.vectorcraft").to_string_lossy().into_owned();
+        let doc = dir.join("doc.vectorwaraq").to_string_lossy().into_owned();
         app.run("document.save", json!({"path": doc})).unwrap();
         for n in ["a.png", "b.png"] {
             std::fs::remove_file(dir.join(n)).unwrap();
@@ -599,7 +599,7 @@ mod tests {
     }
 
     /// The name of the file the open dialog asks about.
-    fn asked_name(app: &VectorcraftApp) -> Value {
+    fn asked_name(app: &VectorwaraqApp) -> Value {
         drive::fields::<MissingLinksDialog>(app)["missing"][0]["name"].clone()
     }
 
@@ -810,7 +810,7 @@ mod tests {
 
         app.session.prefs.update_links = "askWhenModified".into();
         after_open_for(&mut app, &r, vec![], true);
-        // PLAN: assumed `confirm::open_question(&VectorcraftApp) -> Option<(String, String, String)>` (message, detail, command; widgets-w10).
+        // PLAN: assumed `confirm::open_question(&VectorwaraqApp) -> Option<(String, String, String)>` (message, detail, command; widgets-w10).
         let (_, _, command) = super::super::confirm::open_question(&app).expect("asks");
         assert_eq!(command, "links.update");
         assert_eq!((app.ui.status.as_str(), &app.ui.status_notes), (unreadable, &None));
@@ -830,7 +830,7 @@ mod tests {
             "missingLinks": [{ "name": "a.png", "path": "/gone/a.png", "ids": [1] }],
             "modifiedLinks": [{ "ids": [2] }],
         });
-        let ignore = |app: &mut VectorcraftApp| {
+        let ignore = |app: &mut VectorwaraqApp| {
             drive::answer::<MissingLinksDialog>(app, &[("choice", json!("ignore"))], true);
             assert!(!drive::is_open::<MissingLinksDialog>(app));
         };
@@ -867,7 +867,7 @@ mod tests {
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         let notes = vec!["a note".to_string(), "another note".to_string()];
         let opened = crate::io::opened_with_notes(2, "a note");
-        let answer = |app: &mut VectorcraftApp, fields: &[(&str, Value)]| {
+        let answer = |app: &mut VectorwaraqApp, fields: &[(&str, Value)]| {
             app.status("Something else");
             let fields: Vec<(&str, Value)> = [("choice", json!("ignore"))].into_iter().chain(fields.iter().cloned()).collect();
             drive::answer::<MissingLinksDialog>(app, &fields, true);
@@ -895,7 +895,7 @@ mod tests {
 
         after_open_for(&mut app, &json!({ "missingLinks": [row(1)], "modifiedLinks": [{ "ids": [3] }] }), notes.clone(), false);
         answer(&mut app, &[]);
-        // PLAN: assumed `confirm::open_question(&VectorcraftApp) -> Option<(String, String, String)>` (widgets-w10).
+        // PLAN: assumed `confirm::open_question(&VectorwaraqApp) -> Option<(String, String, String)>` (widgets-w10).
         let (_, _, command) = super::super::confirm::open_question(&app).expect("asks");
         assert_eq!(command, "links.update");
         assert_eq!((&app.ui.status, &app.ui.status_notes), (&opened, &Some((opened.clone(), notes.clone()))));
@@ -932,7 +932,7 @@ mod tests {
         drive::answer::<MissingLinksDialog>(&mut app, &[("path", json!(found.join("a.png").to_string_lossy()))], true);
         assert_eq!(asked_name(&app), "b.png", "asks about the next");
 
-        // PLAN: assumed `tests::picks::scripted(&mut VectorcraftApp) -> Picker` with `requests()`, `answer(&[&str])` and `cancel()` (fl.A20, files-w7).
+        // PLAN: assumed `tests::picks::scripted(&mut VectorwaraqApp) -> Picker` with `requests()`, `answer(&[&str])` and `cancel()` (fl.A20, files-w7).
         let picker = crate::tests::picks::scripted(&mut app);
         app.status("Something else");
         // Replace… without a file files the picker; the dialog takes its answer in its next frame.
@@ -986,7 +986,7 @@ mod tests {
 
     #[test]
     fn modified_links_are_offered_for_update_when_the_preference_asks() {
-        let dir = std::env::temp_dir().join(format!("vectorcraft-modified-ui-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("vectorwaraq-modified-ui-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let mut app = drive::app();
         app.services.read = Some(Box::new(|p: &str| std::fs::read(p).map_err(|e| e.to_string())));
@@ -994,7 +994,7 @@ mod tests {
         let pic = dir.join("a.png");
         std::fs::write(&pic, png([200, 0, 0])).unwrap();
         app.run("file.place", json!({"path": pic.to_string_lossy()})).unwrap();
-        let doc = dir.join("doc.vectorcraft").to_string_lossy().into_owned();
+        let doc = dir.join("doc.vectorwaraq").to_string_lossy().into_owned();
         app.run("document.save", json!({"path": doc})).unwrap();
         let original_stamp = std::fs::metadata(&pic).unwrap().modified().unwrap();
         let mark_modified = |seconds| {
@@ -1032,7 +1032,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn accepting_a_modified_link_offer_does_not_update_another_drawing() {
-        let dir = std::env::temp_dir().join(format!("vectorcraft-modified-switch-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("vectorwaraq-modified-switch-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let mut app = drive::app();
         app.services.read = Some(Box::new(|p: &str| std::fs::read(p).map_err(|e| e.to_string())));
@@ -1055,7 +1055,7 @@ mod tests {
                 .unwrap();
         }
         assert_eq!(ids[0], ids[1], "the same ID refers to different files");
-        let answer = |app: &mut VectorcraftApp| {
+        let answer = |app: &mut VectorwaraqApp| {
             let question = crate::tests::picks::open_dialogs(app).pop().unwrap().id;
             crate::tests::picks::answer_dialog(app, question, &[], true);
         };

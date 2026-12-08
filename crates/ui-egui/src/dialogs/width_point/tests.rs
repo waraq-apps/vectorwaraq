@@ -1,15 +1,15 @@
 use super::*;
-use craft::ui::contract::Role;
-use craft::ui::dialog::DialogHost;
+use waraq::ui::contract::Role;
+use waraq::ui::dialog::DialogHost;
 use egui::{Key, Modifiers};
-use vectorcraft_engine::Session;
-use vectorcraft_tools::{PointerEvent, PointerKind};
+use vectorwaraq_engine::Session;
+use vectorwaraq_tools::{PointerEvent, PointerKind};
 
 use crate::tests::panel_harness::Panel;
 
 /// A 10 pt line from (100, 150) to (300, 150) with a 4 + 4 pt width point in the middle.
-fn app() -> (VectorcraftApp, u64) {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+fn app() -> (VectorwaraqApp, u64) {
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let id = app.run("shape.line", json!({"x1": 100, "y1": 150, "x2": 300, "y2": 150})).unwrap()["id"].as_u64().unwrap();
     app.run("stroke.set", json!({"ids": [id], "weight": 10})).unwrap();
@@ -17,41 +17,41 @@ fn app() -> (VectorcraftApp, u64) {
     (app, id)
 }
 
-fn points(app: &VectorcraftApp, id: u64) -> Vec<(f64, f64, f64)> {
+fn points(app: &VectorwaraqApp, id: u64) -> Vec<(f64, f64, f64)> {
     let st = app.session.active().unwrap().doc.node(NodeId(id)).unwrap().appearance.stroke().unwrap().clone();
     let round = |v: f64| (v * 1e9).round() / 1e9;
     st.profile.map(|p| p.points.into_iter().map(|(t, l, r)| (round(t), round(l), round(r))).collect()).unwrap_or_default()
 }
 
 /// Runs `f` on the window's dialog host.
-fn host<R>(app: &VectorcraftApp, f: impl FnOnce(&mut DialogHost) -> R) -> R {
+fn host<R>(app: &VectorwaraqApp, f: impl FnOnce(&mut DialogHost) -> R) -> R {
     app.dialogs().expect("the app has a window").with(f)
 }
 
 /// The values of the open Width Point Edit, as automation lists them.
-fn fields(app: &VectorcraftApp) -> Value {
+fn fields(app: &VectorwaraqApp) -> Value {
     host(app, |host| host.get::<WidthPointDialog>().and_then(|dialog| dialog.json_fields())).expect("Width Point Edit is open")
 }
 
 /// Whether Width Point Edit is open.
-fn is_open(app: &VectorcraftApp) -> bool {
+fn is_open(app: &VectorwaraqApp) -> bool {
     host(app, |host| host.is_open::<WidthPointDialog>())
 }
 
 /// Sets `field` of the open dialog as `ui.dialog.set` does.
-fn try_set(app: &VectorcraftApp, field: &str, value: Value) -> Result<(), String> {
+fn try_set(app: &VectorwaraqApp, field: &str, value: Value) -> Result<(), String> {
     let ctx = app.ui_ctx.clone().expect("the app has a window");
     host(app, |host| host.set_json_field(&ctx, dialog_id(KIND), field, value))
 }
 
 /// [`try_set`] for a value the dialog takes.
-fn set(app: &VectorcraftApp, field: &str, value: Value) {
+fn set(app: &VectorwaraqApp, field: &str, value: Value) {
     try_set(app, field, value).unwrap();
 }
 
 /// Presses OK (`choice` `"ok"`) or Delete (`"delete"`) as `ui.dialog.confirm` does, and runs the app's pump,
 /// which answers the held press. A press the app refused is the reason it gave; the dialog stays open then.
-fn press(app: &mut VectorcraftApp, choice: &str) -> Result<(), String> {
+fn press(app: &mut VectorwaraqApp, choice: &str) -> Result<(), String> {
     let ctx = app.ui_ctx.clone().expect("the app has a window");
     let id = dialog_id(KIND);
     set(app, "choice", json!(choice));
@@ -68,17 +68,17 @@ fn press(app: &mut VectorcraftApp, choice: &str) -> Result<(), String> {
 }
 
 /// Presses OK.
-fn ok(app: &mut VectorcraftApp) -> Result<(), String> {
+fn ok(app: &mut VectorwaraqApp) -> Result<(), String> {
     press(app, "ok")
 }
 
 /// Presses Delete.
-fn delete(app: &mut VectorcraftApp) -> Result<(), String> {
+fn delete(app: &mut VectorwaraqApp) -> Result<(), String> {
     press(app, "delete")
 }
 
 /// A press the app is to refuse: Delete for `"delete"`, otherwise OK after setting the side width `field` to 5 pt.
-fn press_field(app: &mut VectorcraftApp, field: &str) -> Result<(), String> {
+fn press_field(app: &mut VectorwaraqApp, field: &str) -> Result<(), String> {
     if field == "delete" {
         return delete(app);
     }
@@ -87,7 +87,7 @@ fn press_field(app: &mut VectorcraftApp, field: &str) -> Result<(), String> {
 }
 
 /// Presses Cancel.
-fn cancel(app: &VectorcraftApp) {
+fn cancel(app: &VectorwaraqApp) {
     let ctx = app.ui_ctx.clone().expect("the app has a window");
     host(app, |host| host.cancel_by_id(&ctx, dialog_id(KIND)));
 }
@@ -568,8 +568,8 @@ fn cancel_typed_width_by_blur(panel: &mut Panel, name: &str, before: &Value, mes
 
 fn press_and_wheel_width(panel: &mut Panel) {
     let at = panel.ctx().input(|i| i.pointer.latest_pos()).expect("the field was clicked");
-    panel.frame_with(vec![craft::ui::testing::pointer::press(at)]);
-    panel.frame_with(vec![craft::ui::testing::pointer::wheel_lines(1.0)]);
+    panel.frame_with(vec![waraq::ui::testing::pointer::press(at)]);
+    panel.frame_with(vec![waraq::ui::testing::pointer::wheel_lines(1.0)]);
 }
 
 fn outside_cancel_action(
@@ -744,7 +744,7 @@ fn delete_removes_the_point() {
     assert!(app.run("ui.widthPointEdit", json!({"id": id, "index": 9})).is_err());
 }
 
-fn creation_app() -> (VectorcraftApp, u64) {
+fn creation_app() -> (VectorwaraqApp, u64) {
     let (mut app, id) = app();
     app.run("stroke.set", json!({"ids": [id], "profile": "uniform"})).unwrap();
     app.run("shape.rectangle", json!({"x": 20, "y": 20, "width": 30, "height": 40})).unwrap();
@@ -753,14 +753,14 @@ fn creation_app() -> (VectorcraftApp, u64) {
     (app, id)
 }
 
-fn creation_history(app: &VectorcraftApp) -> (usize, usize, bool) {
+fn creation_history(app: &VectorwaraqApp) -> (usize, usize, bool) {
     let st = app.session.doc().unwrap();
     (st.history.undo.len(), st.history.redo.len(), st.is_dirty())
 }
 
 /// The actual tool-event sequence from two stationary canvas clicks. No profile or dialog
 /// is installed by the fixture after either click; DoubleClick must open the pending point.
-fn creation_double_click(app: &mut VectorcraftApp, x: f64, y: f64) {
+fn creation_double_click(app: &mut VectorwaraqApp, x: f64, y: f64) {
     let before = app.session.doc().unwrap().doc.clone();
     let history = creation_history(app);
     let view = app.view_info();
@@ -801,7 +801,7 @@ fn new_width_point_double_click_creates_with_history() {
     let after = app.session.doc().unwrap().doc.clone();
     assert_eq!(after.node(NodeId(id)).unwrap().kind, before.node(NodeId(id)).unwrap().kind, "path geometry remains unchanged");
     before.walk(|node| {
-        if node.id != NodeId(id) && matches!(node.kind, vectorcraft_engine::doc::NodeKind::Path { .. }) {
+        if node.id != NodeId(id) && matches!(node.kind, vectorwaraq_engine::doc::NodeKind::Path { .. }) {
             assert_eq!(after.node(node.id), Some(node), "other artwork remains unchanged");
         }
     });
@@ -957,7 +957,7 @@ fn new_width_point_checkbox_adjusts_adjoining_in_one_step() {
         let after = app.session.doc().unwrap().doc.clone();
         assert_eq!(after.node(NodeId(id)).unwrap().kind, before.node(NodeId(id)).unwrap().kind);
         before.walk(|node| {
-            if node.id != NodeId(id) && matches!(node.kind, vectorcraft_engine::doc::NodeKind::Path { .. }) {
+            if node.id != NodeId(id) && matches!(node.kind, vectorwaraq_engine::doc::NodeKind::Path { .. }) {
                 assert_eq!(after.node(node.id), Some(node), "other artwork remains unchanged");
             }
         });
@@ -976,7 +976,7 @@ fn new_width_point_checkbox_adjusts_adjoining_in_one_step() {
 }
 
 /// [`app`]'s line with a discontinuous point in the middle: 4 + 4 pt before it, 2 + 6 pt after it.
-fn pair_app() -> (VectorcraftApp, u64) {
+fn pair_app() -> (VectorwaraqApp, u64) {
     let (mut app, id) = app();
     app.run("stroke.widthProfile.set", json!({"ids": [id], "points": [[0, 1, 1], [0.5, 0.8, 0.8], [0.5, 0.4, 1.2], [1, 1, 1]]})).unwrap();
     app.session.doc_mut().unwrap().mark_saved();
@@ -1133,7 +1133,7 @@ fn a_compound_member_edits_both_halves_of_its_owners_point() {
 
 /// [`app`]'s line with width points at a quarter (4 + 2 pt), the middle (4 + 4 pt) and three
 /// quarters (2 + 6 pt).
-fn three_app() -> (VectorcraftApp, u64) {
+fn three_app() -> (VectorwaraqApp, u64) {
     let (mut app, id) = app();
     let points = json!([[0, 1, 1], [0.25, 0.8, 0.4], [0.5, 0.8, 0.8], [0.75, 0.4, 1.2], [1, 1, 1]]);
     app.run("stroke.widthProfile.set", json!({"ids": [id], "points": points})).unwrap();
@@ -1142,7 +1142,7 @@ fn three_app() -> (VectorcraftApp, u64) {
 }
 
 /// Open Width Point Edit on the points at a quarter and three quarters, set `fields` and press OK.
-fn ok_on_two(fields: &[(&str, Value)]) -> (VectorcraftApp, u64) {
+fn ok_on_two(fields: &[(&str, Value)]) -> (VectorwaraqApp, u64) {
     let (mut app, id) = three_app();
     app.run("ui.widthPointEdit", json!({"id": id, "indices": [3, 1, 3]})).unwrap();
     for (key, value) in fields {
@@ -1449,7 +1449,7 @@ fn several_points_refuse_any_change_since_the_dialog_opened() {
 }
 
 /// Open a second document holding [`three_app`]'s line with the same id, and make it active.
-fn second_document(app: &mut VectorcraftApp, id: u64) {
+fn second_document(app: &mut VectorwaraqApp, id: u64) {
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let other = app.run("shape.line", json!({"x1": 100, "y1": 150, "x2": 300, "y2": 150})).unwrap()["id"].as_u64().unwrap();
     assert_eq!(other, id, "the same id in both documents");
@@ -1470,7 +1470,7 @@ fn exercise_reverted_point(prospective: bool) {
     let (mut app, id) = if prospective { creation_app() } else { app() };
     app.services.read = Some(Box::new(|path: &str| std::fs::read(path).map_err(|e| e.to_string())));
     app.services.write = Some(Box::new(|path: &str, bytes: &[u8]| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-    let path = SavedFile(std::env::temp_dir().join(format!("vc-ui-width-point-revert-{}-{prospective}.vectorcraft", std::process::id())));
+    let path = SavedFile(std::env::temp_dir().join(format!("vc-ui-width-point-revert-{}-{prospective}.vectorwaraq", std::process::id())));
     app.run("file.saveAs", json!({"path": path.0})).unwrap();
     assert!(path.0.is_file());
     let saved = points(&app, id);
@@ -1570,7 +1570,7 @@ fn several_points_refuse_a_change_in_which_points_pair() {
     // and widths.
     let cases = [
         (
-            three_app as fn() -> (VectorcraftApp, u64),
+            three_app as fn() -> (VectorwaraqApp, u64),
             json!([1, 3]),
             json!([[0, 1, 1], [0.25, 0.8, 0.4], [0.5, 0.8, 0.8], [0.75, 0.4, 1.2], [0.75, 0.3, 0.3], [1, 1, 1]]),
         ),

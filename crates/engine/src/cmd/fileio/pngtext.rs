@@ -1,5 +1,5 @@
 //! PNG text chunks (`tEXt`, uncompressed `iTXt`) read back; the PNG writer adds them
-//! ([`vectorcraft_render::encode::png::with_text`]).
+//! ([`vectorwaraq_render::encode::png::with_text`]).
 
 /// The `tEXt` and uncompressed `iTXt` entries of a PNG before its image data: (keyword, text).
 pub fn text(png: &[u8]) -> Vec<(String, String)> {
@@ -29,27 +29,27 @@ pub fn text(png: &[u8]) -> Vec<(String, String)> {
 
 #[cfg(test)]
 mod tests {
-    use vectorcraft_render::encode::png::with_text;
+    use vectorwaraq_render::encode::png::with_text;
 
     use super::*;
 
     #[test]
     fn text_chunks_round_trip_and_stay_valid() {
-        let png = vectorcraft_render::Rendered { width: 2, height: 1, pixels: vec![255; 8] }.to_png().unwrap();
+        let png = vectorwaraq_render::Rendered { width: 2, height: 1, pixels: vec![255; 8] }.to_png().unwrap();
         let out = with_text(png.clone(), &[("Title", "Café".into()), ("Author", "Łukasz".into()), ("bad\u{1}", "x".into())]);
         assert_eq!(text(&out), [("Title".to_string(), "Café".to_string()), ("Author".into(), "Łukasz".into())]);
         // Still a PNG every decoder reads (the CRCs check out).
-        let img = craft_image_codecs::decode(&out)
+        let img = waraq_image_codecs::decode(&out)
             .map(|__cimg| {
                 let (__w, __h) = __cimg.dimensions();
                 match (__cimg.layout(), __cimg.sample_type()) {
-                    (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
-                    (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
-                    (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
                     _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),

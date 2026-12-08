@@ -81,7 +81,7 @@ fn a_pack_in_the_font_store_checks_its_language_until_it_is_removed() {
     let _reset = Reset(root.clone());
     let mut s = dutch_session();
     let without = unknown(&mut s);
-    // A pack another Craft app installed into the shared store.
+    // A pack another Waraq app installed into the shared store.
     let store = packs::font_store_in(root.clone());
     write_dutch_pack(&store.packs_dir());
     packs::set_backend(Some(store));

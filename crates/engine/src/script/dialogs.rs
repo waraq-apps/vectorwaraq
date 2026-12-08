@@ -14,7 +14,7 @@
 //! `answers`; a call with no answer left, or with the next answer for another kind of dialog,
 //! ends the run. The report's `dialogs` lists each dialog and its answer.
 //!
-//! The values here are VectorCraft's own limits: [`MAX_MESSAGE_BYTES`], [`MAX_TITLE_BYTES`],
+//! The values here are VectorWaraq's own limits: [`MAX_MESSAGE_BYTES`], [`MAX_TITLE_BYTES`],
 //! [`MAX_PROMPT_BYTES`], [`MAX_ANSWERS`], [`MAX_ANSWERS_BYTES`], [`MAX_RECORDS`] and
 //! [`MAX_RECORD_BYTES`].
 
@@ -23,8 +23,8 @@ use std::collections::VecDeque;
 use std::rc::Rc;
 
 use serde_json::{Map, Value, json};
-use vectorcraft_color::Color;
-use vectorcraft_js::{Arg, Data, HostError, HostFunction, LimitKind, Realm, RunError, RunErrorKind};
+use vectorwaraq_color::Color;
+use vectorwaraq_js::{Arg, Data, HostError, HostFunction, LimitKind, Realm, RunError, RunErrorKind};
 
 use super::scriptui::{self, ScriptUiDialog, Showing, UiEvent, UiStep};
 use super::{Host, console};

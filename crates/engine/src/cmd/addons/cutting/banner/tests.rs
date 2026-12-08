@@ -3,9 +3,9 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_color::Paint;
-use vectorcraft_doc::{Appearance, Node, NodeKind};
-use vectorcraft_geom::{Point, Rect, shapes};
+use vectorwaraq_color::Paint;
+use vectorwaraq_doc::{Appearance, Node, NodeKind};
+use vectorwaraq_geom::{Point, Rect, shapes};
 
 use super::{grommet_centers, hem_lines};
 use crate::*;

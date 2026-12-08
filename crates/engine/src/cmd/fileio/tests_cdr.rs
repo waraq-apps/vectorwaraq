@@ -2,9 +2,9 @@
 //! artboards, layers, guides, live shapes, solid paint and strokes.
 
 use super::*;
-use craft_cdr::synth::{self, V, chunk, list};
+use waraq_cdr::synth::{self, V, chunk, list};
 use serde_json::json;
-use vectorcraft_doc::{LiveShape, Node, NodeKind};
+use vectorwaraq_doc::{LiveShape, Node, NodeKind};
 
 fn walk(nodes: &[std::sync::Arc<Node>], out: &mut Vec<Node>) {
     for n in nodes {
@@ -16,7 +16,7 @@ fn walk(nodes: &[std::sync::Arc<Node>], out: &mut Vec<Node>) {
     }
 }
 
-fn paths(doc: &vectorcraft_doc::Document) -> Vec<Node> {
+fn paths(doc: &vectorwaraq_doc::Document) -> Vec<Node> {
     let mut out = Vec::new();
     walk(&doc.layers, &mut out);
     out
@@ -69,7 +69,7 @@ fn unreachable_in_test() -> ! {
 }
 
 /// The live rectangle of `doc` that is 100 pt wide, with its node.
-fn sample_rect(doc: &vectorcraft_doc::Document) -> Node {
+fn sample_rect(doc: &vectorwaraq_doc::Document) -> Node {
     paths(doc)
         .into_iter()
         .find(|n| matches!(&n.kind, NodeKind::Path { live: Some(l), .. } if matches!(**l, LiveShape::Rectangle { w, .. } if (w - 100.0).abs() < 0.1)))
@@ -78,8 +78,8 @@ fn sample_rect(doc: &vectorcraft_doc::Document) -> Node {
 
 #[test]
 fn versions_3_and_4_open_and_place_as_editable_art() {
-    use vectorcraft_color::{Color, Paint};
-    use vectorcraft_doc::appearance::{AppearanceItem, LineCap, LineJoin};
+    use vectorwaraq_color::{Color, Paint};
+    use vectorwaraq_doc::appearance::{AppearanceItem, LineCap, LineJoin};
     for version in [300, 400] {
         let bytes = synth::sample(version, false);
         let mut s = Session::new();
@@ -111,15 +111,15 @@ fn versions_3_and_4_open_and_place_as_editable_art() {
         assert!((stroke.width - 2.0).abs() < 0.05, "{version}: {}", stroke.width);
         assert_eq!((stroke.cap, stroke.join), (LineCap::Round, LineJoin::Round), "{version}");
         s.execute("file.new", &json!({"width":100,"height":100})).unwrap();
-        s.execute("file.place", &json!({"name":"art.cdr", "dataBase64":vectorcraft_format::base64_encode(&bytes)})).unwrap();
+        s.execute("file.place", &json!({"name":"art.cdr", "dataBase64":vectorwaraq_format::base64_encode(&bytes)})).unwrap();
         assert!(s.doc().unwrap().doc.layers.iter().any(|l| !l.children().unwrap().is_empty()), "{version}");
     }
 }
 
 #[test]
 fn versions_1_and_2_open_and_place_as_editable_art() {
-    use vectorcraft_color::{Color, Paint};
-    use vectorcraft_doc::appearance::AppearanceItem;
+    use vectorwaraq_color::{Color, Paint};
+    use vectorwaraq_doc::appearance::AppearanceItem;
     for marker in *b"elm" {
         let bytes = synth::wl_sample(marker);
         let mut s = Session::new();
@@ -152,9 +152,9 @@ fn versions_1_and_2_open_and_place_as_editable_art() {
         // The curve is drawn at twice its size by its matrix: 100 pt wide.
         let NodeKind::Path { path, .. } = &p[0].kind else { panic!("{:?}", p[0].kind) };
         assert!((path.bounds().unwrap().width() - 100.0).abs() < 0.2);
-        assert_eq!(doc.color_mode, vectorcraft_doc::ColorMode::Cmyk);
+        assert_eq!(doc.color_mode, vectorwaraq_doc::ColorMode::Cmyk);
         s.execute("file.new", &json!({"width":100,"height":100})).unwrap();
-        s.execute("file.place", &json!({"name":"art.cdr", "dataBase64":vectorcraft_format::base64_encode(&bytes)})).unwrap();
+        s.execute("file.place", &json!({"name":"art.cdr", "dataBase64":vectorwaraq_format::base64_encode(&bytes)})).unwrap();
         assert!(s.doc().unwrap().doc.layers.iter().any(|l| !l.children().unwrap().is_empty()));
     }
     // The two letters alone are not taken for a drawing.
@@ -206,10 +206,10 @@ fn spot_colors_become_spot_swatches_and_cmyk_drawings_open_in_cmyk() {
     assert!(s.spot && s.global);
     assert!(warnings.iter().any(|w| w.contains("library colors")), "{warnings:?}");
     let filled_with_spot = paths(&doc).iter().any(|n| {
-        n.appearance.items.iter().any(|i| matches!(i, vectorcraft_doc::appearance::AppearanceItem::Fill(f) if matches!(&f.paint, vectorcraft_color::Paint::Solid { swatch: Some(name), tint, .. } if name == "Spot 0:7" && (*tint - 0.4).abs() < 1e-6)))
+        n.appearance.items.iter().any(|i| matches!(i, vectorwaraq_doc::appearance::AppearanceItem::Fill(f) if matches!(&f.paint, vectorwaraq_color::Paint::Solid { swatch: Some(name), tint, .. } if name == "Spot 0:7" && (*tint - 0.4).abs() < 1e-6)))
     });
     assert!(filled_with_spot);
-    assert_eq!(doc.color_mode, vectorcraft_doc::ColorMode::Cmyk);
+    assert_eq!(doc.color_mode, vectorwaraq_doc::ColorMode::Cmyk);
 }
 
 #[test]
@@ -232,13 +232,13 @@ fn detection_by_content_place_and_template() {
     assert_eq!(r["format"], "cdt");
     assert!(s.doc().unwrap().path.is_none(), "a template opens untitled");
     s.execute("file.new", &json!({"width":100,"height":100})).unwrap();
-    s.execute("file.place", &json!({"name":"art.cdr", "dataBase64":vectorcraft_format::base64_encode(&bytes)})).unwrap();
+    s.execute("file.place", &json!({"name":"art.cdr", "dataBase64":vectorwaraq_format::base64_encode(&bytes)})).unwrap();
     assert!(s.doc().unwrap().doc.layers.iter().any(|l| !l.children().unwrap().is_empty()));
     // Packages place too.
     for version in [1400, 2700] {
         s.execute("file.new", &json!({"width":100,"height":100})).unwrap();
         let package = synth::sample_file(version, true);
-        s.execute("file.place", &json!({"name":"art.cdr", "dataBase64":vectorcraft_format::base64_encode(&package)})).unwrap();
+        s.execute("file.place", &json!({"name":"art.cdr", "dataBase64":vectorwaraq_format::base64_encode(&package)})).unwrap();
         assert!(s.doc().unwrap().doc.layers.iter().any(|l| !l.children().unwrap().is_empty()), "{version}");
     }
     for ext in ["cdr", "cdt"] {
@@ -360,7 +360,7 @@ fn angled_guides_move_with_their_page() {
     let file = synth::riff(1100, &[chunk(b"vrsn", 1100u16.to_le_bytes().to_vec()), page(angled(45, 0.0, 0.0)), page(angled(30, 50.0, -40.0))]);
     let (doc, _) = super::cdr::import(&file).unwrap();
     assert_eq!(doc.artboards.len(), 2);
-    let guide = |id: &vectorcraft_doc::NodeId| doc.node(*id).is_some_and(|n| matches!(n.kind, NodeKind::Path { guide: true, .. }));
+    let guide = |id: &vectorwaraq_doc::NodeId| doc.node(*id).is_some_and(|n| matches!(n.kind, NodeKind::Path { guide: true, .. }));
     let moving: Vec<Vec<_>> = (0..2).map(|i| doc.art_moving_with(i, false).into_iter().filter(guide).collect()).collect();
     assert_eq!(moving[0].len(), 1, "{moving:?}");
     assert_eq!(moving[1].len(), 1, "{moving:?}");
@@ -382,8 +382,8 @@ fn pages_past_the_longest_artboard_are_cut_with_a_warning() {
 
 #[test]
 fn fills_and_outlines_keep_their_colors_widths_caps_joins_and_dashes() {
-    use vectorcraft_color::{Color, Paint};
-    use vectorcraft_doc::appearance::{AppearanceItem, LineCap, LineJoin};
+    use vectorwaraq_color::{Color, Paint};
+    use vectorwaraq_doc::appearance::{AppearanceItem, LineCap, LineJoin};
     let v = V(1300);
     let red = synth::color(5, [0, 0, 255, 0]);
     let black = synth::color(2, [0, 0, 0, 100]);
@@ -416,7 +416,7 @@ fn fills_and_outlines_keep_their_colors_widths_caps_joins_and_dashes() {
 /// An outline of width 0 opens as a hairline stroke, which draws; a thin outline keeps its width.
 #[test]
 fn outlines_of_width_0_open_as_hairlines() {
-    use vectorcraft_doc::appearance::AppearanceItem;
+    use vectorwaraq_doc::appearance::AppearanceItem;
     let v = V(1100);
     let black = synth::color(2, [0, 0, 0, 100]);
     let doc = list(
@@ -446,7 +446,7 @@ fn outlines_of_width_0_open_as_hairlines() {
 /// An outline behind the fill becomes a stroke painted before the fill.
 #[test]
 fn outlines_behind_the_fill_paint_first() {
-    use vectorcraft_doc::appearance::AppearanceItem;
+    use vectorwaraq_doc::appearance::AppearanceItem;
     let v = V(1100);
     let black = synth::color(2, [0, 0, 0, 100]);
     let doc = list(
@@ -480,7 +480,7 @@ fn outlines_behind_the_fill_paint_first() {
 /// group whose clipping path keeps only the fill.
 #[test]
 fn a_container_outline_behind_the_fill_stays_below_its_contents() {
-    use vectorcraft_doc::appearance::AppearanceItem;
+    use vectorwaraq_doc::appearance::AppearanceItem;
     let v = V(1100);
     let black = synth::color(2, [0, 0, 0, 100]);
     let rect = |w: f64, extra: Vec<(u32, Vec<u8>)>| {
@@ -583,12 +583,12 @@ fn bitmap(model: u32, bpp: u32, top: Vec<u8>, bottom: Vec<u8>) -> synth::Bitmap 
 }
 
 /// The images of `doc`, bottom to top.
-fn images(doc: &vectorcraft_doc::Document) -> Vec<vectorcraft_doc::ImageObject> {
+fn images(doc: &vectorwaraq_doc::Document) -> Vec<vectorwaraq_doc::ImageObject> {
     paths(doc).into_iter().filter_map(|n| if let NodeKind::Image(im) = n.kind { Some(*im) } else { None }).collect()
 }
 
 /// The pixels of image `im` of `doc` as RGBA.
-fn rgba(doc: &vectorcraft_doc::Document, im: &vectorcraft_doc::ImageObject) -> image::RgbaImage {
+fn rgba(doc: &vectorwaraq_doc::Document, im: &vectorwaraq_doc::ImageObject) -> image::RgbaImage {
     let blob = doc.images.get(&im.key).expect("the image is stored");
     image::load_from_memory(&blob.bytes).expect("a PNG").to_rgba8()
 }
@@ -748,8 +748,8 @@ fn transparency_winding_and_flags_open_on_the_art() {
     assert_eq!(states, [("Hidden".to_string(), false), ("Shown".to_string(), true)]);
     let shown = doc.layers[1].children().unwrap();
     let [n] = shown.as_slice() else { panic!("{shown:?}") };
-    assert!(matches!(n.kind, NodeKind::Path { rule: vectorcraft_doc::geom::FillRule::NonZero, .. }), "{:?}", n.kind);
-    assert!((n.opacity - 0.6).abs() < 1e-6 && n.blend == vectorcraft_color::BlendMode::Overlay, "{} {:?}", n.opacity, n.blend);
+    assert!(matches!(n.kind, NodeKind::Path { rule: vectorwaraq_doc::geom::FillRule::NonZero, .. }), "{:?}", n.kind);
+    assert!((n.opacity - 0.6).abs() < 1e-6 && n.blend == vectorwaraq_color::BlendMode::Overlay, "{} {:?}", n.opacity, n.blend);
     assert!(n.locked && n.visible);
 }
 

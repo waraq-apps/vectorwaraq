@@ -6,7 +6,7 @@
 //! the glyphs of up to 96 loaded fonts, those of the document's live type first, and of the
 //! installed fonts not loaded yet (`retype_installed.rs`), by the same matching as `type.retype`
 //! (exact matches only). Of two versions of one font, only the version its
-//! family and style name gives is compared. The order is VectorCraft's own: a font ranks by how many
+//! family and style name gives is compared. The order is VectorWaraq's own: a font ranks by how many
 //! of the shapes it matches, then by how closely, on average, and then by name. The query does not
 //! change the document; the installed fonts that match are loaded.
 
@@ -15,9 +15,9 @@ use std::sync::Arc;
 
 use kurbo::BezPath;
 use serde_json::{Value, json};
-use vectorcraft_doc::Document;
-use vectorcraft_text::retype::{RetypeIndex, shape_key};
-use vectorcraft_text::{FontDb, FontFace};
+use vectorwaraq_doc::Document;
+use vectorwaraq_text::retype::{RetypeIndex, shape_key};
+use vectorwaraq_text::{FontDb, FontFace};
 
 use super::super::{CommandSpec, Result, Session, bad, cmd, has_selected_path};
 use super::installed::Installed;
@@ -38,11 +38,11 @@ pub(in crate::cmd) fn specs() -> Vec<CommandSpec> {
 /// The fonts listed when `count` is left out.
 pub(super) const DEFAULT_COUNT: usize = 10;
 /// The most fonts one query lists: every face the matching indexes.
-pub(super) const MAX_COUNT: usize = vectorcraft_text::retype::MAX_FACES;
+pub(super) const MAX_COUNT: usize = vectorwaraq_text::retype::MAX_FACES;
 
 /// One font that matched some of the shapes.
 pub(super) struct Ranked {
-    face: Arc<vectorcraft_text::FontFace>,
+    face: Arc<vectorwaraq_text::FontFace>,
     /// How many shapes it matched.
     matched: usize,
     /// The sum of those matches' leftover distances.
@@ -145,7 +145,7 @@ fn rank(index: &RetypeIndex, shapes: &[&BezPath], ranked: &mut Vec<Ranked>) {
         // closest fit.
         let mut best: Vec<(Arc<FontFace>, f64, bool)> = vec![];
         for m in index.all_matches(shape) {
-            let character = !vectorcraft_text::retype::is_combining_mark(m.ch);
+            let character = !vectorwaraq_text::retype::is_combining_mark(m.ch);
             match best.iter_mut().find(|(f, _, _)| f.id() == m.face.id()) {
                 Some(b) => {
                     b.1 = b.1.min(m.residual);

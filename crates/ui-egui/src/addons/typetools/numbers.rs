@@ -2,11 +2,11 @@
 //! numbered in and what each number replaces. It previews on the canvas and runs
 //! `addon.type.numbers` on OK.
 
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamDialog, ParamKind};
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamDialog, ParamKind};
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::addons::dialogs::{self, Spec};
 
 /// The command the dialog runs.
@@ -51,7 +51,7 @@ fn radio(list: &[(&str, &'static str)]) -> ParamKind {
 
 /// Opens the dialog numbering from 1 by 1 to the last type object, in stacking order, replacing the
 /// whole text, with a new seed each time the document has changed.
-pub(crate) fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let seed = app.session.active().map_or(0, |st| st.revision % SEEDS);
     let fields = DialogFields::from_pairs([
         ("start", FieldValue::Number(1.0)),

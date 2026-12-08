@@ -3,7 +3,7 @@
 //! the picture assets `assets.export` writes.
 
 use serde_json::{Value, json};
-use vectorcraft_color::Paint;
+use vectorwaraq_color::Paint;
 
 use crate::*;
 
@@ -38,7 +38,7 @@ fn files(r: &Value) -> Vec<(String, Vec<u8>)> {
         .as_array()
         .unwrap()
         .iter()
-        .map(|f| (f["name"].as_str().unwrap().to_string(), vectorcraft_format::base64_decode(f["dataBase64"].as_str().unwrap()).unwrap()))
+        .map(|f| (f["name"].as_str().unwrap().to_string(), vectorwaraq_format::base64_decode(f["dataBase64"].as_str().unwrap()).unwrap()))
         .collect()
 }
 
@@ -104,7 +104,7 @@ fn export_3d_object_leaves_flat_objects_in_the_selection_out() {
     run(&mut s, "effect.apply", json!({"effect": "threeD.extrude"}));
     // `effect.apply` puts a group's 3D effect on the group itself; a file can hold one on its fill.
     s.edit("fill", |d, _| {
-        let n = d.node_mut(vectorcraft_doc::NodeId(group)).unwrap();
+        let n = d.node_mut(vectorwaraq_doc::NodeId(group)).unwrap();
         let fx = n.appearance.effects.remove(0);
         n.appearance.items[0].effects_mut().push(fx);
         Ok(())
@@ -309,7 +309,7 @@ fn export_3d_paints_mapped_graphics_on_their_caps_in_every_format() {
     let out = files(&run(&mut s, "assets.export3D", json!({})));
     let g: Value = serde_json::from_slice(&out[0].1).unwrap();
     assert_eq!(g["images"].as_array().map(Vec::len), Some(2));
-    let png = vectorcraft_format::base64_decode(g["images"][0]["uri"].as_str().unwrap().split(',').nth(1).unwrap()).unwrap();
+    let png = vectorwaraq_format::base64_decode(g["images"][0]["uri"].as_str().unwrap().split(',').nth(1).unwrap()).unwrap();
     assert_eq!(image::load_from_memory(&png).unwrap().to_rgba8().dimensions(), (1024, 1024), "1024 pixels by default");
 }
 
@@ -406,7 +406,7 @@ fn a_revolved_groups_graphics_export_on_its_longest_members_side_only() {
     run(&mut s, "effect.apply", json!({"effect": "threeD.revolve", "params": {"rotationX": 0.0, "rotationY": 0.0, "rotationZ": 0.0}}));
     run(&mut s, "threeD.mapGraphic", json!({"symbol": "Mark", "ids": [g]}));
     let d = &s.doc().unwrap().doc;
-    let parts = vectorcraft_render::effects::three_d_meshes_in(Some(d), d.node(vectorcraft_doc::NodeId(g)).unwrap()).unwrap();
+    let parts = vectorwaraq_render::effects::three_d_meshes_in(Some(d), d.node(vectorwaraq_doc::NodeId(g)).unwrap()).unwrap();
     assert_eq!(parts.len(), 2);
     let textured: Vec<usize> = parts.iter().enumerate().filter(|(_, p)| p.graphics.is_some()).map(|(k, _)| k).collect();
     assert_eq!(textured, [0], "the taller member's side");
@@ -414,7 +414,7 @@ fn a_revolved_groups_graphics_export_on_its_longest_members_side_only() {
     // together, and the graphics keep the opacity of the fill.
     run(&mut s, "transparency.set", json!({"ids": [a], "opacity": 50}));
     let d = &s.doc().unwrap().doc;
-    let parts = vectorcraft_render::effects::three_d_meshes_in(Some(d), d.node(vectorcraft_doc::NodeId(g)).unwrap()).unwrap();
+    let parts = vectorwaraq_render::effects::three_d_meshes_in(Some(d), d.node(vectorwaraq_doc::NodeId(g)).unwrap()).unwrap();
     let graphics = parts[0].graphics.as_ref().unwrap();
     assert_eq!((graphics.opacity, graphics.object), (1.0, 0.5));
     assert!((parts[0].color[3] - 0.5).abs() < 1e-6, "{:?}", parts[0].color);
@@ -428,7 +428,7 @@ fn a_texture_takes_the_opacity_of_the_fill_and_of_the_object_as_the_canvas_draws
     let (mut s, asset) = mapped("usda");
     let doc = &s.active().unwrap().doc;
     let id = doc.asset(asset).unwrap().nodes[0];
-    let fill = doc.node(id).unwrap().appearance.items.iter().position(|i| matches!(i, vectorcraft_doc::AppearanceItem::Fill(_))).unwrap();
+    let fill = doc.node(id).unwrap().appearance.items.iter().position(|i| matches!(i, vectorwaraq_doc::AppearanceItem::Fill(_))).unwrap();
     run(&mut s, "select.set", json!({"ids": [id.0]}));
     run(&mut s, "transparency.set", json!({"item": fill, "opacity": 50}));
     let out = files(&run(&mut s, "assets.export3D", json!({"textureSize": 128})));
@@ -490,7 +490,7 @@ fn texture_pixels_are_counted_across_one_export() {
     let (s, asset) = mapped("gltf");
     let d = &s.doc().unwrap().doc;
     let node = d.node(d.asset(asset).unwrap().nodes[0]).unwrap();
-    let parts = vectorcraft_render::effects::three_d_meshes_in(Some(d), node).unwrap();
+    let parts = vectorwaraq_render::effects::three_d_meshes_in(Some(d), node).unwrap();
     let mut pixels = 0;
     let made = crate::cmd::fileio::textures(d, &parts, 128, &mut pixels).unwrap();
     assert_eq!((made.iter().flatten().count(), pixels), (2, 2 * 128 * 128));
@@ -504,7 +504,7 @@ fn only_graphics_that_draw_count_as_textures() {
     let parts_of = |s: &Session, asset: u64| {
         let d = &s.doc().unwrap().doc;
         let node = d.node(d.asset(asset).unwrap().nodes[0]).unwrap();
-        vectorcraft_render::effects::three_d_meshes_in(Some(d), node).unwrap()
+        vectorwaraq_render::effects::three_d_meshes_in(Some(d), node).unwrap()
     };
     let (mut s, asset) = mapped("obj");
     assert!(crate::cmd::fileio::draws_textures(&s.doc().unwrap().doc, &parts_of(&s, asset)));
@@ -521,8 +521,8 @@ fn three_d_assets_round_trip_through_the_native_format() {
     let a = extruded(&mut s, 10.0, "Box");
     run(&mut s, "assets.add3D", json!({"ids": [a], "format": "usdz"}));
     let saved = s.doc().unwrap().doc.assets.clone();
-    let b64 = run(&mut s, "document.serialize", json!({"format": "vectorcraft"}))["dataBase64"].as_str().unwrap().to_string();
-    run(&mut s, "document.open", json!({"name": "assets3d.vectorcraft", "dataBase64": b64}));
+    let b64 = run(&mut s, "document.serialize", json!({"format": "vectorwaraq"}))["dataBase64"].as_str().unwrap().to_string();
+    run(&mut s, "document.open", json!({"name": "assets3d.vectorwaraq", "dataBase64": b64}));
     assert_eq!(s.doc().unwrap().doc.assets, saved);
     assert_eq!(saved[0].format_3d.as_deref(), Some("usdz"));
 }

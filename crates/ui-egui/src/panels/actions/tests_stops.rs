@@ -3,11 +3,11 @@ use super::tests_support::*;
 use super::*;
 use crate::dialogs::action_playback::PlaybackDialog;
 use crate::dialogs::action_stop::StopMessage;
-use craft::automation::actions::ActionStep;
-use craft::ui::dialog::StackDialog;
+use waraq::automation::actions::ActionStep;
+use waraq::ui::dialog::StackDialog;
 
 /// Makes `steps` the steps of the action [`app_with_three_moves`] builds.
-fn set_steps(app: &mut VectorcraftApp, steps: &[(&str, Value)]) {
+fn set_steps(app: &mut VectorwaraqApp, steps: &[(&str, Value)]) {
     let a = first_action(app);
     for step in (0..app.ui.actions.step_count(a)).rev() {
         app.ui.actions.delete_step(a, step).unwrap();
@@ -18,13 +18,13 @@ fn set_steps(app: &mut VectorcraftApp, steps: &[(&str, Value)]) {
 }
 
 /// Whether a stop's message box is open.
-fn message_open(app: &VectorcraftApp) -> bool {
+fn message_open(app: &VectorwaraqApp) -> bool {
     app.dialogs().unwrap().with(|host| host.is_open::<StopMessage>())
 }
 
 /// Sets the answer of the stop's message box, as automation's `ui.dialog.set` does: `"proceed"` is Continue and
 /// `"cancel"` is Stop. Refused for an answer the box has no button for.
-fn choose(app: &VectorcraftApp, choice: &str) -> Result<(), String> {
+fn choose(app: &VectorwaraqApp, choice: &str) -> Result<(), String> {
     let ctx = app.ui_ctx.clone().unwrap();
     app.dialogs().unwrap().with(|host| -> Result<(), String> {
         let id = host.get::<StopMessage>().map(|stop| stop.id()).ok_or("no stop message is open")?;
@@ -211,7 +211,7 @@ fn stops_first_last_and_in_a_row_each_wait() {
     let moved = ("object.move", json!({"dx": 1, "dy": 0}));
     set_steps(&mut app, &[stop("first"), stop("second"), moved, stop("last")]);
     // Which open of the stop's message box shows: the host numbers every open, so each stop's own box has a new one.
-    let shown = |app: &VectorcraftApp| {
+    let shown = |app: &VectorwaraqApp| {
         app.dialogs()?.with(|host| {
             let id = host.get::<StopMessage>()?.id();
             host.open_serial(id)
@@ -270,7 +270,7 @@ fn a_stop_reached_while_recording_is_recorded() {
 #[test]
 fn the_message_waits_for_a_dialog_already_open() {
     let (mut app, _) = app_with_a_stop(false);
-    let playback_open = |app: &VectorcraftApp| app.dialogs().unwrap().with(|host| host.is_open::<PlaybackDialog>());
+    let playback_open = |app: &VectorwaraqApp| app.dialogs().unwrap().with(|host| host.is_open::<PlaybackDialog>());
     crate::dialogs::action_playback::open(&mut app);
     // The window shows the dialog before the action plays: a dialog is open while the window shows its layer.
     host_frame(&mut app, false);
@@ -306,6 +306,6 @@ fn play_on_from_a_stop_uses_the_document_active_then() {
     app.run("select.set", json!({"ids": [id]})).unwrap();
     app.run(CONTINUE_PLAYBACK, json!({})).unwrap();
     assert!(app.ui.action_playing.is_some(), "a document opened at the stop does not end the playback");
-    let bounds = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().geometric_bounds().unwrap();
+    let bounds = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().geometric_bounds().unwrap();
     assert_eq!(bounds.x0, 2.0, "the next step runs on the document active now");
 }

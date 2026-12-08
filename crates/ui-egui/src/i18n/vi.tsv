@@ -3820,8 +3820,8 @@ mark-style	Japanese	Kiểu Nhật
 	Shows each tool group's name above its tools in the toolbar; off, the groups follow one another with nothing between them.	Hiện tên của từng nhóm công cụ phía trên các công cụ của nhóm trong thanh công cụ; khi tắt, các nhóm nối tiếp nhau mà không có gì ở giữa.
 	From now on, documents you open or create open as tabs; off, each opens in a floating window. Documents already open stay where they are.	Từ giờ, tài liệu bạn mở hoặc tạo sẽ mở dưới dạng tab; khi tắt, mỗi tài liệu mở trong một cửa sổ nổi. Tài liệu đã mở vẫn ở nguyên chỗ.
 	Makes the document tabs taller and their names larger.	Làm cho tab tài liệu cao hơn và tên của chúng lớn hơn.
-	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORCRAFT_TITLEBAR variable takes precedence.	Từ lần khởi động tới, hệ thống vẽ thanh tiêu đề của cửa sổ ở nơi mà nếu không thì VectorWaraq sẽ tự vẽ; trên Linux và BSD, biến VECTORCRAFT_TITLEBAR được ưu tiên.
-	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORCRAFT_TITLEBAR variable chooses it.	Từ lần khởi động tới, VectorWaraq vẽ thanh tiêu đề của cửa sổ ngay cả ở nơi môi trường màn hình nền sẽ vẽ nó, trừ khi Thanh tiêu đề hệ thống đang bật hoặc biến VECTORCRAFT_TITLEBAR chọn nó.
+	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORWARAQ_TITLEBAR variable takes precedence.	Từ lần khởi động tới, hệ thống vẽ thanh tiêu đề của cửa sổ ở nơi mà nếu không thì VectorWaraq sẽ tự vẽ; trên Linux và BSD, biến VECTORWARAQ_TITLEBAR được ưu tiên.
+	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORWARAQ_TITLEBAR variable chooses it.	Từ lần khởi động tới, VectorWaraq vẽ thanh tiêu đề của cửa sổ ngay cả ở nơi môi trường màn hình nền sẽ vẽ nó, trừ khi Thanh tiêu đề hệ thống đang bật hoặc biến VECTORWARAQ_TITLEBAR chọn nó.
 	Makes the interface larger or smaller; art on the canvas keeps its size at the same zoom.	Phóng to hoặc thu nhỏ giao diện; hình vẽ trên vùng vẽ giữ nguyên kích thước ở cùng mức thu phóng.
 	The tool pointers VectorWaraq draws grow and shrink with UI Scaling; off, they keep their size.	Con trỏ công cụ do VectorWaraq vẽ to lên và nhỏ lại theo Tỷ lệ giao diện; khi tắt, chúng giữ nguyên kích thước.
 	The language of the interface; Auto uses the system's language. The dialog switches language as soon as you choose one.	Ngôn ngữ của giao diện; Tự động dùng ngôn ngữ của hệ thống. Hộp thoại đổi ngôn ngữ ngay khi bạn chọn một ngôn ngữ.
@@ -4075,7 +4075,7 @@ mark-style	Japanese	Kiểu Nhật
 	Saves the current bars, toolbar and panel layout.	Lưu bố cục thanh, thanh công cụ và bảng hiện tại.
 	Save…	Lưu…
 	Saving	Đang lưu
-	Saving Poster.vectorcraft	Đang lưu Poster.vectorcraft
+	Saving Poster.vectorwaraq	Đang lưu Poster.vectorwaraq
 	Saving recovery data for {}	Đang lưu dữ liệu khôi phục cho {}
 	Saving {}	Đang lưu {}
 	Scale	Tỷ lệ
@@ -4654,7 +4654,7 @@ mark-style	Japanese	Kiểu Nhật
 	System Layout	Bố cục hệ thống
 	System Title Bar	Thanh tiêu đề hệ thống
 	VectorWaraq Title Bar on Every Desktop	Thanh tiêu đề VectorWaraq trên mọi màn hình nền
-	The VECTORCRAFT_TITLEBAR environment variable chooses the title bar while it is set.	Khi biến môi trường VECTORCRAFT_TITLEBAR được đặt, biến này chọn thanh tiêu đề.
+	The VECTORWARAQ_TITLEBAR environment variable chooses the title bar while it is set.	Khi biến môi trường VECTORWARAQ_TITLEBAR được đặt, biến này chọn thanh tiêu đề.
 	System Title Bar takes precedence over this option while it is on.	Khi Thanh tiêu đề hệ thống được bật, tùy chọn đó được ưu tiên hơn tùy chọn này.
 	This desktop draws the window's title bar with this option on or off while VectorWaraq Title Bar on Every Desktop is off.	Khi Thanh tiêu đề VectorWaraq trên mọi màn hình nền đang tắt, màn hình nền này vẽ thanh tiêu đề của cửa sổ dù tùy chọn này bật hay tắt.
 	Tab	Tab

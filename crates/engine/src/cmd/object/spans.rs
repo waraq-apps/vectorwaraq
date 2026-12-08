@@ -42,14 +42,14 @@ impl Spans {
     pub(super) fn measure(d: &Document, ids: &[NodeId], frame: &OrientedBox, strokes: bool) -> Self {
         let (symbols, without, art) = (d.symbol_boxes(), d.symbol_boxes().without_art_strokes(), d.symbol_boxes().quick());
         let to_local = frame.to_doc().inverse();
-        let measure = |n: &Node, s: &vectorcraft_doc::SymbolBoxes, visual: bool| match (frame.angle == 0.0, visual) {
+        let measure = |n: &Node, s: &vectorwaraq_doc::SymbolBoxes, visual: bool| match (frame.angle == 0.0, visual) {
             (true, false) => n.geometric_bounds_with(s),
             (true, true) => n.visual_bounds_with(s),
             (false, _) => n.bounds_in(s, to_local, visual),
         };
         // The box the strokes of the plain groups around `n` paint along it, square to `frame`
         // (`Node::painted_by_container`).
-        let painted = |n: &Node, groups: &[&Appearance], s: &vectorcraft_doc::SymbolBoxes| {
+        let painted = |n: &Node, groups: &[&Appearance], s: &vectorwaraq_doc::SymbolBoxes| {
             if groups.is_empty() {
                 return None;
             }
@@ -62,7 +62,7 @@ impl Spans {
                 placed = m;
                 &placed
             };
-            groups.iter().fold(None, |acc, a| vectorcraft_geom::union_opt(acc, n.painted_by_container(a, Some(s))))
+            groups.iter().fold(None, |acc, a| vectorwaraq_geom::union_opt(acc, n.painted_by_container(a, Some(s))))
         };
         let roots: Vec<&Node> = ids.iter().filter_map(|id| d.node(*id)).collect();
         let mut parts = vec![];
@@ -74,9 +74,9 @@ impl Spans {
             let (g, v, vs) = match part {
                 Part::Object(n, groups) => {
                     let Some(g) = measure(n, &symbols, false) else { continue };
-                    let v = vectorcraft_geom::union_opt(measure(n, &symbols, true), painted(n, &groups, &symbols)).unwrap_or(g);
+                    let v = vectorwaraq_geom::union_opt(measure(n, &symbols, true), painted(n, &groups, &symbols)).unwrap_or(g);
                     let vs =
-                        if strokes { vectorcraft_geom::union_opt(measure(n, &without, true), painted(n, &groups, &without)).unwrap_or(g) } else { g };
+                        if strokes { vectorwaraq_geom::union_opt(measure(n, &without, true), painted(n, &groups, &without)).unwrap_or(g) } else { g };
                     (g, v, vs)
                 }
                 // Measured as the instance's own box measures its art (`Node::visual_bounds_with`):
@@ -118,7 +118,7 @@ impl Spans {
     pub(super) fn refit(&self, c: Point, refi: usize, size: [f64; 2], closed: (f64, f64, Point)) -> Option<(f64, f64, Point)> {
         let ([w, h], (sx, sy, at)) = (size, closed);
         let b = self.visual(c, sx, sy)?;
-        let p = vectorcraft_geom::reference_point(b, refi);
+        let p = vectorwaraq_geom::reference_point(b, refi);
         let tolerance = 1e-12 * [b.x0, b.y0, b.x1, b.y1, w, h, at.x, at.y].iter().fold(1.0, |m: f64, v| m.max(v.abs()));
         let near = |a: f64, b: f64| (a - b).abs() <= tolerance;
         let placed = near(p.x, at.x) && near(p.y, at.y);
@@ -131,7 +131,7 @@ impl Spans {
             return None;
         }
         let b = self.visual(c, tx, ty)?;
-        Some((tx, ty, vectorcraft_geom::reference_point(b, refi)))
+        Some((tx, ty, vectorwaraq_geom::reference_point(b, refi)))
     }
 
     /// The scales of 0 or more along x and y that give the visual box the size `w` × `h`, each
@@ -198,7 +198,7 @@ fn open<'a>(
     n: &'a Node,
     groups: &[&'a Appearance],
     d: &'a Document,
-    symbols: &vectorcraft_doc::SymbolBoxes,
+    symbols: &vectorwaraq_doc::SymbolBoxes,
     to_local: Affine,
     parts: &mut Vec<Part<'a>>,
 ) -> bool {
@@ -248,7 +248,7 @@ fn open_art<'a>(n: &'a Node, xf: Affine, grow: f64, kept: &[&'a Appearance], par
 /// construction, effects or opacity mask of its own, or a symbol instance without effects or an
 /// opacity mask of its own.
 fn opens(n: &Node) -> bool {
-    let visible = |effects: &[vectorcraft_doc::Effect]| effects.iter().any(|e| e.visible);
+    let visible = |effects: &[vectorwaraq_doc::Effect]| effects.iter().any(|e| e.visible);
     let effects = visible(&n.appearance.effects) || n.appearance.items.iter().any(|i| visible(i.effects()));
     let kind = match n.kind {
         NodeKind::Group { clip, .. } => !clip && !n.is_compound_shape() && n.extras().shaper.is_none(),

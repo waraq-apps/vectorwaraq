@@ -7,7 +7,7 @@
 use std::collections::{HashMap, HashSet};
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, NodeId, NodeKind, TextWrap};
+use vectorwaraq_doc::{Document, NodeId, NodeKind, TextWrap};
 
 use super::typecmd::refresh_bounds;
 use super::{CommandSpec, EngineError, Result, Session, bad, checked_ids_or_selection, cmd, has_selection, number_or, switch_or};
@@ -115,7 +115,7 @@ fn make(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let mut out = json!({ "ids": objects.iter().map(|i| i.0).collect::<Vec<_>>() });
     let mut wraps = false;
-    vectorcraft_doc::text::wrap_source_objects(&s.doc()?.doc, |_, sources| wraps |= sources.iter().any(|n| objects.contains(&n.id)));
+    vectorwaraq_doc::text::wrap_source_objects(&s.doc()?.doc, |_, sources| wraps |= sources.iter().any(|n| objects.contains(&n.id)));
     if !wraps {
         out["warning"] = json!(NO_AREA_TYPE_BELOW);
     }
@@ -180,7 +180,7 @@ fn options(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// Re-resolve the wrap shapes of every area text object (called after each edit).
 pub(crate) fn refresh(before: &Document, doc: &mut Document) {
-    for id in vectorcraft_doc::text::resolve_wrap(Some(before), doc) {
+    for id in vectorwaraq_doc::text::resolve_wrap(Some(before), doc) {
         if let Some(NodeKind::Text(t)) = doc.node_mut(id).map(|n| &mut n.kind) {
             refresh_bounds(t);
         }
@@ -190,13 +190,13 @@ pub(crate) fn refresh(before: &Document, doc: &mut Document) {
 #[cfg(test)]
 mod tests {
     use serde_json::json;
-    use vectorcraft_doc::NodeKind;
+    use vectorwaraq_doc::NodeKind;
 
     use crate::{NodeId, Session};
 
     fn lines(s: &Session, id: u64) -> Vec<(f64, f64)> {
         let Some(NodeKind::Text(t)) = s.doc().unwrap().doc.node(NodeId(id)).map(|n| n.kind.clone()) else { panic!() };
-        vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t).lines.iter().map(|l| l.avail).collect()
+        vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &t).lines.iter().map(|l| l.avail).collect()
     }
 
     /// Invalid explicit ids must not turn a requested multi-object edit into a partial one.
@@ -324,13 +324,13 @@ mod tests {
         }
         // Omitted and null values: Make's 6 pt default.
         s.execute("object.textWrap.make", &json!({"offset": null, "invert": null})).unwrap();
-        assert_eq!(wrap(&s), Some(vectorcraft_doc::TextWrap { offset: 6.0, invert: false }));
+        assert_eq!(wrap(&s), Some(vectorwaraq_doc::TextWrap { offset: 6.0, invert: false }));
         s.execute("object.textWrap.options", &json!({"offset": 40, "invert": true})).unwrap();
         let before = undo(&s);
         for (p, msg) in &refused {
             let e = s.execute("object.textWrap.options", p).unwrap_err().to_string();
             assert!(e.contains(msg), "options {p}: {e}");
-            assert_eq!(wrap(&s), Some(vectorcraft_doc::TextWrap { offset: 40.0, invert: true }), "options {p}");
+            assert_eq!(wrap(&s), Some(vectorwaraq_doc::TextWrap { offset: 40.0, invert: true }), "options {p}");
             assert_eq!(undo(&s), before, "options {p} added history");
         }
         // Null options read the current ones without an undo step; a null one keeps its value.
@@ -349,11 +349,11 @@ mod tests {
         }
         // A stored offset outside the range (from a file) is kept when only Invert Wrap changes.
         let d = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc);
-        d.node_mut(NodeId(id)).unwrap().extras_mut().wrap = Some(vectorcraft_doc::TextWrap { offset: 5000.0, invert: false });
+        d.node_mut(NodeId(id)).unwrap().extras_mut().wrap = Some(vectorwaraq_doc::TextWrap { offset: 5000.0, invert: false });
         assert_eq!(s.execute("object.textWrap.options", &json!({"invert": true})).unwrap(), json!({"offset": 5000.0, "invert": true}));
     }
 
-    fn wrap_of(s: &Session, id: u64) -> Option<vectorcraft_doc::TextWrap> {
+    fn wrap_of(s: &Session, id: u64) -> Option<vectorwaraq_doc::TextWrap> {
         s.doc().unwrap().doc.node(NodeId(id)).unwrap().extras().wrap
     }
 
@@ -455,7 +455,7 @@ mod tests {
         s.execute("select.set", &json!({"ids": [r]})).unwrap();
         s.execute("object.textWrap.make", &json!({})).unwrap();
         let Some(NodeKind::Text(tx)) = s.doc().unwrap().doc.node(NodeId(t)).map(|n| n.kind.clone()) else { panic!() };
-        let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &tx);
+        let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &tx);
         // Beside the circle each line band holds two lines: left of it and right of it.
         let beside: Vec<_> = lay.lines.iter().filter(|l| l.baseline > 120.0 && l.baseline < 180.0).collect();
         assert!(

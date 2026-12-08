@@ -5,15 +5,15 @@ use crate::tests::panel_harness::Panel;
 #[test]
 fn halftone_inline_editor_normalizes_stored_style_case() {
     let mut app = app_with_a_selected_rectangle();
-    let effect = vectorcraft_effects::addons::halftone::HALFTONE;
+    let effect = vectorwaraq_effects::addons::halftone::HALFTONE;
     app.run("effect.apply", json!({"effect": effect, "item": null, "params": {"style": "GRIDDOTS"}})).unwrap();
     let n = node(&app);
     assert_eq!(editor_params(&n.appearance.effects[0])["style"], json!("gridDots"));
 }
 
 /// A selected rectangle, for the panel's rows and footer.
-fn app_with_a_selected_rectangle() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+fn app_with_a_selected_rectangle() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 20, "height": 20})).unwrap()["id"].as_u64().unwrap();
     app.run("select.set", json!({ "ids": [id] })).unwrap();
@@ -21,7 +21,7 @@ fn app_with_a_selected_rectangle() -> VectorcraftApp {
 }
 
 /// The object the panel lists, as the document holds it now.
-fn node(app: &VectorcraftApp) -> Arc<Node> {
+fn node(app: &VectorwaraqApp) -> Arc<Node> {
     first_subject(app).expect("an object")
 }
 
@@ -36,7 +36,7 @@ fn picked(panel: &Panel) -> (Vec<RowKey>, Option<RowKey>, Option<RowKey>) {
 /// plain actions. Add New Effect announces the menu it opens.
 #[test]
 fn the_footer_actions_are_buttons_without_a_pressed_state() {
-    use craft::ui::contract::{PopupKind, Role};
+    use waraq::ui::contract::{PopupKind, Role};
 
     let panel = Panel::new(app_with_a_selected_rectangle(), show);
     for name in ["Add New Stroke", "Add New Fill", "Add New Effect", "Delete Selected Item", "Duplicate Selected Item", "Clear Appearance"] {
@@ -91,7 +91,7 @@ fn a_duplicate_highlights_the_copies_above_the_originals() {
 fn removing_items_keeps_a_surviving_item_opacity_row_selected() {
     let mut app = app_with_a_selected_rectangle();
     app.run("appearance.duplicateItem", json!({ "indices": [0] })).unwrap();
-    let remove = |app: &mut VectorcraftApp, k: usize| {
+    let remove = |app: &mut VectorwaraqApp, k: usize| {
         let n = node(app);
         let sel = current_sel(app, Some(&*n));
         app.run("appearance.removeItem", json!({ "indices": [k] })).unwrap();
@@ -184,11 +184,11 @@ fn the_effect_editor_sets_what_its_dialog_rows_change() {
 /// called `mode` and its value names a blend mode.
 #[test]
 fn a_plug_in_choice_lists_the_plug_ins_values() {
-    use vectorcraft_plugins::wat as tpl;
+    use vectorwaraq_plugins::wat as tpl;
     let params = r#"{"mode":{"type":"choice","options":["normal","screen","dots"],"default":"screen"}}"#;
     let src = tpl::module(&tpl::manifest("test.ui.inlinechoice", "effect", params), tpl::ECHO, "", 1);
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wat::parse_str(src).unwrap())})).unwrap();
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
+    app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wat::parse_str(src).unwrap())})).unwrap();
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 20, "height": 20})).unwrap();
     app.run("effect.apply", json!({"effect": "plugin.test.ui.inlinechoice"})).unwrap();
@@ -212,14 +212,14 @@ fn a_plug_in_choice_lists_the_plug_ins_values() {
 /// list the same way.
 #[test]
 fn a_plug_in_effect_s_editor_follows_its_manifest() {
-    use vectorcraft_plugins::wat as tpl;
+    use vectorwaraq_plugins::wat as tpl;
     let params = r#"{"outline":{"type":"bool","default":true,"label":"Outline"},
             "spacing":{"type":"number","min":0.1,"max":10,"default":1.5,"label":"Spacing","unit":"mm","help":"Distance between the lines."},
             "angles":{"type":"numberList","min":0,"max":360,"default":[45,135],"minItems":1,"maxItems":4,"unit":"°"},
             "width":{"type":"number","min":0,"max":10,"default":0.5,"label":"Width","unit":"pt","visibleWhen":{"outline":[true]}}}"#;
     let src = tpl::module(&tpl::manifest("test.ui.inlinekeys", "effect", params), tpl::ECHO, "", 1);
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wat::parse_str(src).unwrap())})).unwrap();
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
+    app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wat::parse_str(src).unwrap())})).unwrap();
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 20, "height": 20})).unwrap();
     app.run("effect.apply", json!({"effect": "plugin.test.ui.inlinekeys"})).unwrap();
@@ -229,7 +229,7 @@ fn a_plug_in_effect_s_editor_follows_its_manifest() {
         assert!(panel.shows(shown), "no {shown:?}");
     }
     assert!(!panel.shows("spacing") && !panel.shows("width"), "the labels replace the names");
-    let spacing = panel.value_role("Spacing", craft::ui::contract::Role::SPIN_BUTTON);
+    let spacing = panel.value_role("Spacing", waraq::ui::contract::Role::SPIN_BUTTON);
     assert!(spacing.as_deref().is_some_and(|v| v.contains(&crate::tests::regional_text("1.5")) && v.contains("mm")), "{spacing:?}");
     assert!(panel.value("Angles").is_some_and(|v| v.contains("45, 135")), "{:?}", panel.value("Angles"));
     // Without the outline, its width isn't shown.
@@ -245,21 +245,21 @@ fn a_plug_in_effect_s_editor_follows_its_manifest() {
 /// A plug-in effect's editor is named by the plug-in's name in the UI language, as its row is.
 #[test]
 fn a_plug_in_effect_s_editor_is_named_in_the_ui_language() {
-    use vectorcraft_plugins::wat as tpl;
+    use vectorwaraq_plugins::wat as tpl;
     let id = "test.ui.inlinename";
     let manifest = format!(
         r#"{{"id":"{id}","name":"Hatch","version":"1","kind":"effect","params":{{"width":{{"type":"number","min":0,"max":10,"default":1,"label":"Width"}}}},
             "translations":{{"de":{{"name":"Schraffur"}}}}}}"#
     );
     let src = tpl::module(&manifest, tpl::ECHO, "", 1);
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wat::parse_str(src).unwrap())})).unwrap();
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
+    app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wat::parse_str(src).unwrap())})).unwrap();
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 20, "height": 20})).unwrap();
     app.run("effect.apply", json!({"effect": format!("plugin.{id}")})).unwrap();
     app.ui.appearance_panel.open.insert(RowKey::Effect(0));
     let mut panel = Panel::new(app, show);
-    let group = craft::ui::contract::Role::GROUP;
+    let group = waraq::ui::contract::Role::GROUP;
     let en = panel.shows_role("Hatch", group);
     crate::i18n::set_current(crate::i18n::Lang::from_code("de").unwrap());
     panel.frame();
@@ -278,38 +278,38 @@ fn the_effect_editor_lists_a_loaded_glass_texture() {
         let __dyn: image::DynamicImage = (image::RgbaImage::from_pixel(4, 4, image::Rgba([90, 120, 150, 255]))).into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
-    let stored = vectorcraft_engine::cmd::fileio::texture_image(&png).unwrap();
+    let stored = vectorwaraq_engine::cmd::fileio::texture_image(&png).unwrap();
     let mut app = app_with_a_selected_rectangle();
     app.run("effect.apply", json!({"effect": "distort.glass"})).unwrap();
     app.run("effect.setParams", json!({"item": null, "index": 0, "params": {"texture": "loaded", "textureImage": stored}})).unwrap();
@@ -329,7 +329,7 @@ fn the_effect_editor_lists_a_loaded_glass_texture() {
 #[test]
 fn drops_pick_the_command() {
     use super::RowKey::{Contents, ItemEffect, ItemOpacity, Object, Opacity};
-    use vectorcraft_doc::FillLayer;
+    use vectorwaraq_doc::FillLayer;
     let fx = |id: &str| Effect { id: id.into(), params: Value::Null, visible: true };
     let mv = |keys: &[RowKey], to: usize, copy: bool, parent: Option<RowKey>| ReorderMove::new(keys[0], keys.to_vec(), to, copy).in_group(parent);
     let fills = |count: usize, contents: usize| {
@@ -344,7 +344,7 @@ fn drops_pick_the_command() {
     let effects = |p: Value| Some(("effect.move", p));
 
     // A path [F0, S1 (twist, roughen), F2] with a Drop Shadow, the stroke open.
-    let mut path = Node::path(NodeId(1), vectorcraft_geom::PathData::default(), Appearance::default_art());
+    let mut path = Node::path(NodeId(1), vectorwaraq_geom::PathData::default(), Appearance::default_art());
     path.appearance.items.push(AppearanceItem::Fill(FillLayer::new(Paint::None)));
     path.appearance.items[1].effects_mut().extend([fx("distort.twist"), fx("distort.roughen")]);
     path.appearance.effects.push(fx("stylize.dropShadow"));
@@ -392,7 +392,7 @@ fn drops_pick_the_command() {
     }
 
     // Effects a, b, c of a path, a and c dragged together.
-    let mut abc = Node::path(NodeId(2), vectorcraft_geom::PathData::default(), Appearance::default_art());
+    let mut abc = Node::path(NodeId(2), vectorwaraq_geom::PathData::default(), Appearance::default_art());
     abc.appearance.effects.extend([fx("a"), fx("b"), fx("c")]);
     let order = [Object, item(1), item(0), effect(0), effect(1), effect(2), Opacity];
     let ac = [effect(0), effect(2)];
@@ -429,7 +429,7 @@ fn drops_pick_the_command() {
 
 #[test]
 fn groups_show_a_contents_row_and_type_a_characters_row_in_their_slot() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     let a = app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 20, "height": 20})).unwrap()["id"].clone();
     let b = app.run("shape.rectangle", json!({"x": 30, "y": 0, "width": 20, "height": 20})).unwrap()["id"].clone();
@@ -477,45 +477,45 @@ fn add_new_fill_selects_the_new_fill_alone() {
 
 #[test]
 fn images_show_a_contents_row_with_new_fills_and_strokes_below_it() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     let mut png = vec![];
     {
         let __dyn: image::DynamicImage = (image::RgbaImage::from_pixel(4, 4, image::Rgba([255, 0, 0, 255]))).into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
-    app.run("file.place", json!({"name": "red.png", "dataBase64": vectorcraft_format::base64_encode(&png)})).unwrap();
+    app.run("file.place", json!({"name": "red.png", "dataBase64": vectorwaraq_format::base64_encode(&png)})).unwrap();
     let mut panel = Panel::new(app, show);
     assert!(panel.shows("Contents") && !panel.shows("Fill:") && !panel.shows("Stroke:"));
     panel.app().run("appearance.addStroke", json!({})).unwrap();
@@ -525,7 +525,7 @@ fn images_show_a_contents_row_with_new_fills_and_strokes_below_it() {
 
 #[test]
 fn with_nothing_selected_it_lists_what_new_art_gets() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 20, "height": 20})).unwrap();
     app.run("appearance.addFill", json!({})).unwrap();
@@ -569,7 +569,7 @@ fn with_nothing_selected_it_lists_what_new_art_gets() {
 /// Feather and the opacity, not the fills. A path with type names them "Mixed Objects".
 #[test]
 fn a_mixed_selection_lists_what_its_objects_share() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     let mut ids = vec![];
     for (x, color) in [(0, "#ffff00"), (150, "#ff0000")] {
@@ -619,8 +619,8 @@ fn a_mixed_selection_reorders_its_identical_object_effect_lists() {
     for effect in ["distort.twist", "distort.roughen"] {
         app.run("effect.apply", json!({"effect": effect, "item": null})).unwrap();
     }
-    let steps = |app: &VectorcraftApp| app.session.active().unwrap().history.undo.len();
-    let order = |app: &VectorcraftApp| {
+    let steps = |app: &VectorwaraqApp| app.session.active().unwrap().history.undo.len();
+    let order = |app: &VectorwaraqApp| {
         [a, NodeId(b)]
             .map(|id| app.session.active().unwrap().doc.node(id).unwrap().appearance.effects.iter().map(|e| e.id.clone()).collect::<Vec<_>>())
     };
@@ -679,7 +679,7 @@ fn a_mixed_selection_reorders_shared_stroke_effects_at_different_item_indices() 
 
 /// The [`summary`] the canvas cache holds for the active document, checked field by field against
 /// what [`object_label`] and [`mixed`] work out from scratch.
-fn fresh_summary(app: &mut VectorcraftApp) -> Arc<Summary> {
+fn fresh_summary(app: &mut VectorwaraqApp) -> Arc<Summary> {
     let s = summary(app).unwrap();
     assert!(app.canvas.appearance_summary.as_ref().is_some_and(|held| Arc::ptr_eq(held, &s)), "the cache holds it");
     assert_eq!(s.label, object_label(app), "the kind label");
@@ -694,9 +694,9 @@ fn fresh_summary(app: &mut VectorcraftApp) -> Arc<Summary> {
 /// document at the same revision.
 #[test]
 fn the_selection_summary_is_reused_until_the_document_or_its_subjects_change() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     let id = |v: Value| NodeId(v["id"].as_u64().unwrap());
-    let art = |app: &mut VectorcraftApp| -> (Vec<NodeId>, NodeId) {
+    let art = |app: &mut VectorwaraqApp| -> (Vec<NodeId>, NodeId) {
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
         let r = (0..3).map(|i| id(app.run("shape.rectangle", json!({"x": i * 30, "y": 0, "width": 20, "height": 20})).unwrap())).collect();
         (r, id(app.run("text.create", json!({"x": 0, "y": 100, "text": "Hi"})).unwrap()))
@@ -742,14 +742,14 @@ fn the_selection_summary_is_reused_until_the_document_or_its_subjects_change() {
 /// appearance as it is; the same drag started after the revert still duplicates the row.
 #[test]
 fn an_appearance_row_held_across_file_revert_is_not_dropped_on_the_footer() {
-    use craft::ui::runtime::drag;
+    use waraq::ui::runtime::drag;
 
     let mut app = app_with_a_selected_rectangle();
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
     let id = app.session.active().unwrap().selection.objects[0];
-    let folder = vectorcraft_testkit::TempDir::new("appearance-rows-revert");
-    let path = folder.join("drawing.vectorcraft");
+    let folder = vectorwaraq_testkit::TempDir::new("appearance-rows-revert");
+    let path = folder.join("drawing.vectorwaraq");
     app.run("file.saveAs", json!({"path": path.to_string_lossy()})).unwrap();
     app.run("paint.setFill", json!({"color": "#ff0000"})).unwrap();
     let items = |panel: &Panel| node(&panel.app()).appearance.items.len();
@@ -807,7 +807,7 @@ fn the_narrowest_group_shows_the_stroke_and_fill_labels_whole() {
 #[test]
 fn first_subject_is_the_node_the_document_holds() {
     let mut app = app_with_a_selected_rectangle();
-    let held = |app: &VectorcraftApp| {
+    let held = |app: &VectorwaraqApp| {
         let st = app.session.active().unwrap();
         super::super::layers::node_arc(&st.doc, st.selection.subjects()[0]).unwrap()
     };
@@ -827,13 +827,13 @@ fn first_subject_is_the_node_the_document_holds() {
 }
 
 /// The effects of the selected objects, by object.
-fn effects_of_selection(app: &VectorcraftApp) -> Vec<Vec<Effect>> {
+fn effects_of_selection(app: &VectorwaraqApp) -> Vec<Vec<Effect>> {
     let st = app.session.active().unwrap();
     st.selection.subjects().iter().map(|id| st.doc.node(*id).unwrap().appearance.effects.clone()).collect()
 }
 
 /// The undo steps of the active document.
-fn undo_steps(app: &VectorcraftApp) -> usize {
+fn undo_steps(app: &VectorwaraqApp) -> usize {
     app.session.active().unwrap().history.undo.len()
 }
 
@@ -921,7 +921,7 @@ fn other_picked_in_a_rasterize_effect_s_editor_shows_the_field_for_any_resolutio
     app.run("effect.apply", json!({"effect": "rasterize"})).unwrap();
     app.ui.appearance_panel.open.insert(RowKey::Effect(0));
     let mut panel = Panel::new(app, show);
-    let spin = craft::ui::contract::Role::SPIN_BUTTON;
+    let spin = waraq::ui::contract::Role::SPIN_BUTTON;
     let params = |panel: &Panel| node(&panel.app()).appearance.effects[0].params.clone();
     assert!(!panel.shows_role("Resolution", spin), "no field while the document's resolution is used");
     pick_resolution(&mut panel, "Other");
@@ -1021,13 +1021,13 @@ fn other_ends_with_its_effect_s_editor() {
 /// `styleChosen`, Rasterize's `resolutionPreset`) is the plug-in's parameter: its editor sets it.
 #[test]
 fn a_plug_in_parameter_named_as_another_dialog_s_field_is_set() {
-    use vectorcraft_plugins::wat as tpl;
+    use vectorwaraq_plugins::wat as tpl;
     let params = r#"{"styleChosen":{"type":"bool","default":false,"label":"Chosen"},
         "style":{"type":"choice","options":["plain","fancy"],"default":"plain","label":"Look"},
         "resolutionPreset":{"type":"choice","options":["low","high"],"default":"low","label":"Quality"}}"#;
     let src = tpl::module(&tpl::manifest("test.ui.rowonlykeys", "effect", params), tpl::ECHO, "", 1);
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wat::parse_str(src).unwrap())})).unwrap();
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
+    app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wat::parse_str(src).unwrap())})).unwrap();
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 20, "height": 20})).unwrap();
     app.run("effect.apply", json!({"effect": "plugin.test.ui.rowonlykeys"})).unwrap();
@@ -1052,8 +1052,8 @@ fn a_plug_in_parameter_named_as_another_dialog_s_field_is_set() {
 #[test]
 fn an_effect_s_editor_sends_nothing_for_the_defaults_its_rows_fill_in() {
     let mut app = app_with_a_selected_rectangle();
-    for info in vectorcraft_effects::effect_catalog() {
-        let defaults = vectorcraft_effects::default_params(info.id).unwrap_or_default();
+    for info in vectorwaraq_effects::effect_catalog() {
+        let defaults = vectorwaraq_effects::default_params(info.id).unwrap_or_default();
         if info.id == crate::dialogs::free_distort::FREE_DISTORT || defaults.as_object().is_none_or(serde_json::Map::is_empty) {
             continue;
         }
@@ -1071,7 +1071,7 @@ fn an_effect_s_editor_sends_nothing_for_the_defaults_its_rows_fill_in() {
         assert!(!rows.is_empty(), "{}: no rows", e.id);
         let shown = fields_of(&rows, &values);
         let mut filled = shown.clone();
-        craft::ui::patterns::form_dialogs::open_fields(&rows, &mut filled);
+        waraq::ui::patterns::form_dialogs::open_fields(&rows, &mut filled);
         assert_eq!(editor_edit(&e.id, &rows, &shown, &filled), (serde_json::Map::new(), None), "{}", e.id);
     }
 }

@@ -19,11 +19,11 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 use serde_json::{Map, Value, json};
-use vectorcraft_brush::Brush;
-use vectorcraft_color::{Color, Paint, Swatch};
-use vectorcraft_doc::pattern::pattern_paint;
-use vectorcraft_doc::text::{KINSOKU_NAME_MAX, KINSOKU_SETS_MAX};
-use vectorcraft_doc::{
+use vectorwaraq_brush::Brush;
+use vectorwaraq_color::{Color, Paint, Swatch};
+use vectorwaraq_doc::pattern::pattern_paint;
+use vectorwaraq_doc::text::{KINSOKU_NAME_MAX, KINSOKU_SETS_MAX};
+use vectorwaraq_doc::{
     Appearance, AppearanceItem, Document, Effect, GraphDesign, GraphicStyle, Kinsoku, KinsokuSet, Node, NodeKind, PatternDef, Symbol,
     SymbolExportType, SymbolNineSlice, SymbolRegistration, TextStyleDef,
 };
@@ -93,7 +93,7 @@ fn paint_refs(p: &Paint, f: Visit) {
 
 fn appearance_refs(a: &Appearance, f: Visit) {
     // The graphics mapped onto the faces of its 3D effects name symbols.
-    for s in vectorcraft_render::effects::appearance_graphic_symbols(a) {
+    for s in vectorwaraq_render::effects::appearance_graphic_symbols(a) {
         f(Ref::Name(Res::Symbol, &s));
     }
     for it in &a.items {
@@ -135,7 +135,7 @@ fn node_refs(n: &Node, f: Visit) {
         }
         // A graph keeps paints and style names for its series and labels, which a redraw gives them.
         if let Some(g) = m.extras().graph.as_deref() {
-            vectorcraft_doc::swatches::graph_paints(m).for_each(|p| paint_refs(p, f));
+            vectorwaraq_doc::swatches::graph_paints(m).for_each(|p| paint_refs(p, f));
             let l = &g.label_styles;
             for s in [&l.values, &l.categories, &l.legend].into_iter().flatten().filter_map(|st| st.style_name.as_ref()) {
                 f(Ref::Name(Res::CharStyle, s));
@@ -267,7 +267,7 @@ fn named<'l, T>(index: &OnceCell<NameIndex>, list: &'l [T], name_of: impl Fn(&T)
 }
 
 /// The brushes references lead to: a document's library, read the first time a brush is used
-/// (`vectorcraft_brush::library` parses it), or the clipboard's own.
+/// (`vectorwaraq_brush::library` parses it), or the clipboard's own.
 enum Brushes<'a> {
     Lazy(&'a Document, &'a OnceCell<Vec<Brush>>),
     Ready(&'a [Brush]),
@@ -276,7 +276,7 @@ enum Brushes<'a> {
 impl<'a> Brushes<'a> {
     fn get(&self) -> &'a [Brush] {
         match *self {
-            Brushes::Lazy(d, cell) => cell.get_or_init(|| vectorcraft_brush::library(d)),
+            Brushes::Lazy(d, cell) => cell.get_or_init(|| vectorwaraq_brush::library(d)),
             Brushes::Ready(list) => list,
         }
     }
@@ -712,10 +712,10 @@ impl Relink {
         // apply twice.
         let items = a.items.iter_mut().flat_map(|i| i.effects_mut().iter_mut());
         for e in a.effects.iter_mut().chain(items) {
-            let key = if vectorcraft_render::effects::takes_graphics(&e.id) {
-                vectorcraft_render::effects::GRAPHICS
-            } else if vectorcraft_render::effects::takes_map_art(&e.id) {
-                vectorcraft_render::effects::MAP_ART
+            let key = if vectorwaraq_render::effects::takes_graphics(&e.id) {
+                vectorwaraq_render::effects::GRAPHICS
+            } else if vectorwaraq_render::effects::takes_map_art(&e.id) {
+                vectorwaraq_render::effects::MAP_ART
             } else {
                 continue;
             };
@@ -864,7 +864,7 @@ fn same_art(r: &Relink, ours: &[Arc<Node>], theirs: &[Arc<Node>]) -> bool {
 /// compares equal to art drawn the same way, whatever ids each drawing gave it.
 fn without_ids(n: &Node) -> Node {
     let mut n = n.clone();
-    n.id = vectorcraft_doc::NodeId(0);
+    n.id = vectorwaraq_doc::NodeId(0);
     if let Some(mask) = n.extras_if_any().and_then(|e| e.mask.as_deref_mut()) {
         mask.art = Arc::new(without_ids(&mask.art));
     }
@@ -1192,7 +1192,7 @@ impl Imported {
         if self.relinks {
             self.relink.node(n);
         }
-        for note in vectorcraft_text::FontDb::global().bind_node_file_fonts(n, &|key| d.images.get(key)) {
+        for note in vectorwaraq_text::FontDb::global().bind_node_file_fonts(n, &|key| d.images.get(key)) {
             if !self.warnings.contains(&note) {
                 self.warnings.push(note);
             }
@@ -1482,11 +1482,11 @@ impl Clipboard {
                     out.placed(Res::Pattern, &def.name, &p);
                 }
                 Def::Brush(b) => {
-                    let lib = library.get_or_insert_with(|| vectorcraft_brush::library(d));
+                    let lib = library.get_or_insert_with(|| vectorwaraq_brush::library(d));
                     let r = &out.relink;
                     let p = place(lib, b, same_doc, |ours, theirs| !fresh && same_brush(r, ours, theirs));
                     if let Some(name) = p.new_name(&b.name) {
-                        vectorcraft_brush::store(d, lib);
+                        vectorwaraq_brush::store(d, lib);
                         added_brushes.insert(name);
                     }
                     out.placed(Res::Brush, &b.name, &p);
@@ -1512,11 +1512,11 @@ impl Clipboard {
             }
         }
         if !added_brushes.is_empty() {
-            let mut lib = vectorcraft_brush::library(d);
+            let mut lib = vectorwaraq_brush::library(d);
             for b in lib.iter_mut().filter(|b| added_brushes.contains(&b.name)) {
                 b.art_mut().into_iter().for_each(|a| out.relink.node(a));
             }
-            vectorcraft_brush::store(d, &lib);
+            vectorwaraq_brush::store(d, &lib);
         }
         out.relinks = !(out.relink.renames.is_empty()
             && out.relink.filters.is_empty()
@@ -1524,7 +1524,7 @@ impl Clipboard {
             && out.relink.colors.is_empty()
             && out.relink.kinsoku.is_empty()
             && used.styles.is_empty());
-        out.warnings.extend(vectorcraft_text::FontDb::global().bind_document_file_fonts(d));
+        out.warnings.extend(vectorwaraq_text::FontDb::global().bind_document_file_fonts(d));
         Ok(out)
     }
 
@@ -1547,7 +1547,7 @@ impl Clipboard {
         };
         let mut nodes = |n: &Node| {
             // Opacity-mask art included.
-            vectorcraft_doc::swatches::walk_with_masks(n, &mut |m| {
+            vectorwaraq_doc::swatches::walk_with_masks(n, &mut |m| {
                 if let NodeKind::Text(t) = &m.kind {
                     t.para_styles().filter_map(|p| p.kinsoku_set.as_deref()).for_each(&mut note);
                 }
@@ -1650,7 +1650,7 @@ impl Clipboard {
                         node_filter_names(root, &mut taken);
                         node_filters(root, &mut held_effects);
                     }
-                    for a in vectorcraft_brush::library(d).iter().flat_map(Brush::art) {
+                    for a in vectorwaraq_brush::library(d).iter().flat_map(Brush::art) {
                         node_filter_names(a, &mut taken);
                         node_filters(a, &mut held_effects);
                     }
@@ -1664,7 +1664,7 @@ impl Clipboard {
                 // loading the same filter again adds no other name.
                 let earlier = held_effects.iter().find(|(n, x)| {
                     !d.svg_filters.iter().any(|f| &f.name == n)
-                        && vectorcraft_render::effects::svg_filter::with_id(&xml, n).is_some_and(|drawn| drawn == *x)
+                        && vectorwaraq_render::effects::svg_filter::with_id(&xml, n).is_some_and(|drawn| drawn == *x)
                 });
                 if let Some((n, x)) = earlier {
                     links.insert((name, xml), (n.clone(), x.clone()));
@@ -1684,8 +1684,8 @@ impl Clipboard {
                     .map(String::from)
                     .filter(|n| !taken.contains(n));
                 let renamed = shorter.chain(single).find_map(|new| {
-                    let drawn = vectorcraft_render::effects::svg_filter::with_id(&xml, &new)
-                        .filter(|x| vectorcraft_render::effects::svg_filter::check(x).is_ok_and(|id| id == new))?;
+                    let drawn = vectorwaraq_render::effects::svg_filter::with_id(&xml, &new)
+                        .filter(|x| vectorwaraq_render::effects::svg_filter::check(x).is_ok_and(|id| id == new))?;
                     Some((new, drawn))
                 });
                 let Some((new, drawn)) = renamed else {
@@ -1899,7 +1899,7 @@ pub(crate) fn import_looks(
     used.follow(&defs, vec![Source::Appearance(look), Source::Attrs(attrs)]);
     // The look goes on an empty path, so that its SVG filters are renamed where `d` gives their
     // names other filters, as a pasted object's are.
-    let carrier = Node::path(vectorcraft_doc::NodeId(0), vectorcraft_geom::PathData::default(), look.clone());
+    let carrier = Node::path(vectorwaraq_doc::NodeId(0), vectorwaraq_geom::PathData::default(), look.clone());
     let clip = Clipboard::with_used(src, &used, &library, vec![carrier]);
     let out = clip.import_used(d, &used, &SwatchChoices::default(), false)?;
     // Graphs in the symbols added draw with the designs `d` kept, as pasted ones do.

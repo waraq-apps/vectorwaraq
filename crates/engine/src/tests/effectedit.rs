@@ -2,8 +2,8 @@
 //! strokes, duplicating and removing several items, Show All Hidden Attributes.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::Node;
-use vectorcraft_render::encode::{RasterExportOptions, RasterFormat};
+use vectorwaraq_doc::Node;
+use vectorwaraq_render::encode::{RasterExportOptions, RasterFormat};
 
 use crate::*;
 
@@ -157,9 +157,9 @@ fn warps_keep_the_map_their_version_names() {
     let (mut s, id) = session_with_rect();
     let version = |s: &Session| node(s, id).appearance.effects[0].params.get("version").cloned();
     run(&mut s, "effect.apply", json!({"effect": "warp.flag", "params": {"bend": 40}}));
-    assert_eq!(version(&s), Some(json!(vectorcraft_doc::live::WARP_NET)));
+    assert_eq!(version(&s), Some(json!(vectorwaraq_doc::live::WARP_NET)));
     run(&mut s, "effect.setParams", json!({"index": 0, "params": {"bend": 20}, "warpStyle": "arc"}));
-    assert_eq!(version(&s), Some(json!(vectorcraft_doc::live::WARP_NET)));
+    assert_eq!(version(&s), Some(json!(vectorwaraq_doc::live::WARP_NET)));
     // As a file saved before the version existed gives it.
     let doc = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc);
     if let Some(Value::Object(p)) = doc.node_mut(id).and_then(|n| n.appearance.effects.first_mut()).map(|e| &mut e.params) {
@@ -193,7 +193,7 @@ fn rendered_warning_is_in_effect_command_results() {
             {"offset": 0, "color": "#000000"}, {"offset": 1, "color": "#ffffff"}
         ]}}),
     );
-    let warning = vectorcraft_render::effects::rendered::OPAQUE_ONLY;
+    let warning = vectorwaraq_render::effects::rendered::OPAQUE_ONLY;
     let applied = run(&mut s, "effect.apply", json!({"effect": "threeD.extrude", "item": null, "params": {"render": {"mode": "rendered"}}}));
     assert_eq!(applied["warning"], warning);
     let shaded = run(&mut s, "effect.setParams", json!({"index": 0, "item": null, "params": {"render": {"mode": "shaded"}}}));
@@ -237,7 +237,7 @@ fn a_rendered_3d_object_in_a_cmyk_pdf_is_written_as_raster_effects_are() {
         run(&mut s, "paint.setFill", json!({"color": "#338ad6"}));
         run(&mut s, "effect.apply", json!({"effect": effect, "item": null, "params": params}));
         let v = s.execute("document.exportPdf", &preset.map_or(json!({}), |name| json!({"preset": name}))).unwrap();
-        image_spaces(&vectorcraft_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap())
+        image_spaces(&vectorwaraq_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap())
     };
     let rendered = json!({"render": {"mode": "rendered", "quality": "low"}});
     let shadow = json!({"x": 6.0, "y": 6.0, "blur": 3.0, "opacity": 75.0});
@@ -315,22 +315,22 @@ fn a_rendered_3d_color_model_is_checked_saved_and_drawn() {
         "effect.setParams",
         json!({"index": 0, "item": null, "params": {"render": {"mode": "rendered", "quality": "low", "colorModel": "grayscale"}}}),
     );
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let mut models = vec![];
     for l in &back.layers {
         l.walk(&mut |n| {
             for e in n.appearance.effects.iter().filter(|e| e.id == "threeD.extrude") {
-                models.push(vectorcraft_render::effects::render_settings(&e.id, &e.params).map(|r| r.color_model));
+                models.push(vectorwaraq_render::effects::render_settings(&e.id, &e.params).map(|r| r.color_model));
             }
         });
     }
-    assert_eq!(models, vec![Some(vectorcraft_doc::RasterColorModel::Grayscale)], "the saved file keeps the color model");
+    assert_eq!(models, vec![Some(vectorwaraq_doc::RasterColorModel::Grayscale)], "the saved file keeps the color model");
     run(&mut s, "effect.expandAppearance", json!({}));
     let doc = &s.doc().unwrap().doc;
     let mut keys = vec![];
     for l in &doc.layers {
         l.walk(&mut |n| {
-            if let vectorcraft_doc::NodeKind::Image(im) = &n.kind {
+            if let vectorwaraq_doc::NodeKind::Image(im) = &n.kind {
                 keys.push(im.key.clone());
             }
         });
@@ -351,16 +351,16 @@ fn a_rendered_3d_color_model_is_checked_saved_and_drawn() {
 fn export_and_expand_write_one_image_of_a_rendered_3d_object() {
     let mut s = rendered_square(&[]);
     let pdf = s.execute("document.exportPdf", &json!({})).unwrap();
-    let widths = image_widths(&vectorcraft_format::base64_decode(pdf["dataBase64"].as_str().unwrap()).unwrap());
+    let widths = image_widths(&vectorwaraq_format::base64_decode(pdf["dataBase64"].as_str().unwrap()).unwrap());
     assert_eq!(widths.len(), 1, "{widths:?}");
     let svg = s.execute("document.export", &json!({"format": "svg"})).unwrap();
-    let svg = String::from_utf8(vectorcraft_format::base64_decode(svg["dataBase64"].as_str().unwrap()).unwrap()).unwrap();
+    let svg = String::from_utf8(vectorwaraq_format::base64_decode(svg["dataBase64"].as_str().unwrap()).unwrap()).unwrap();
     assert_eq!(svg.matches("<image").count(), 1, "{svg}");
     run(&mut s, "effect.expandAppearance", json!({}));
     let mut found = vec![];
     for l in &s.doc().unwrap().doc.layers {
         l.walk(&mut |n| {
-            if let vectorcraft_doc::NodeKind::Image(im) = &n.kind {
+            if let vectorwaraq_doc::NodeKind::Image(im) = &n.kind {
                 found.push((**im).clone());
             }
         });
@@ -390,12 +390,12 @@ fn png_export_matches_the_canvas_and_the_image_takes_the_raster_effect_size() {
         let render = json!({"mode": "rendered", "quality": "low", "resolution": resolution});
         run(&mut s, "effect.apply", json!({"effect": "threeD.extrude", "item": null, "params": {"render": render}}));
         let png = s.execute("document.export", &json!({"format": "png", "background": "transparent"})).unwrap();
-        let png = image::load_from_memory(&vectorcraft_format::base64_decode(png["dataBase64"].as_str().unwrap()).unwrap()).unwrap().to_rgba8();
+        let png = image::load_from_memory(&vectorwaraq_format::base64_decode(png["dataBase64"].as_str().unwrap()).unwrap()).unwrap().to_rgba8();
         let doc = &s.doc().unwrap().doc;
         // The canvas drawn at export quality (precise, supersampled and with templates left out) and
         // at the resolution PNG export takes by default, the document's raster resolution.
         let quality = RasterExportOptions::default().render_options(RasterFormat::Png);
-        let canvas = vectorcraft_render::Renderer::new().render_region_with(doc, doc.artboards[0].rect, doc_ppi / 72.0, &quality);
+        let canvas = vectorwaraq_render::Renderer::new().render_region_with(doc, doc.artboards[0].rect, doc_ppi / 72.0, &quality);
         assert_eq!((png.width(), png.height()), (canvas.width, canvas.height), "{what}");
         let changed = png.as_raw().chunks(4).zip(canvas.to_straight().chunks(4)).filter(|(a, b)| a != b).count();
         assert_eq!(changed, 0, "{what}: pixels of the PNG export that differ from the canvas");
@@ -409,19 +409,19 @@ fn png_export_matches_the_canvas_and_the_image_takes_the_raster_effect_size() {
                     }
                 });
             }
-            vectorcraft_render::effects::solid_art_drawn_in(Some(doc), &object.unwrap()).unwrap()
+            vectorwaraq_render::effects::solid_art_drawn_in(Some(doc), &object.unwrap()).unwrap()
         };
         let mut images = vec![];
         drawn(&s).walk(&mut |n| {
-            if let vectorcraft_doc::NodeKind::Image(im) = &n.kind {
+            if let vectorwaraq_doc::NodeKind::Image(im) = &n.kind {
                 images.push((**im).clone());
             }
         });
         assert_eq!(images.len(), 1, "{what}");
         run(&mut s, "effect.setParams", json!({"index": 0, "item": null, "params": {"render": {"mode": "shaded"}}}));
-        let mut faces: Option<vectorcraft_geom::Rect> = None;
+        let mut faces: Option<vectorwaraq_geom::Rect> = None;
         drawn(&s).walk(&mut |n| {
-            if let Some(b) = n.path_data().and_then(vectorcraft_geom::PathData::bounds) {
+            if let Some(b) = n.path_data().and_then(vectorwaraq_geom::PathData::bounds) {
                 faces = Some(faces.map_or(b, |f| f.union(b)));
             }
         });
@@ -435,7 +435,7 @@ fn png_export_matches_the_canvas_and_the_image_takes_the_raster_effect_size() {
 /// The page bounds, in whole points, of the pixels the canvas covers in session `s`.
 fn covered(s: &Session) -> (Vec<u8>, [u32; 4]) {
     let img =
-        vectorcraft_render::Renderer::new().render_region(&s.doc().unwrap().doc, vectorcraft_geom::Rect::new(0.0, 0.0, 300.0, 300.0), 1.0, false);
+        vectorwaraq_render::Renderer::new().render_region(&s.doc().unwrap().doc, vectorwaraq_geom::Rect::new(0.0, 0.0, 300.0, 300.0), 1.0, false);
     let mut b = [u32::MAX, u32::MAX, 0, 0];
     for (i, p) in img.pixels.chunks(4).enumerate() {
         if p[3] > 8 {
@@ -466,17 +466,17 @@ fn effects_after_a_rendered_3d_effect_keep_the_image_or_reshape_the_faces() {
         });
     }
     let object = object.unwrap();
-    let art = vectorcraft_render::effects::solid_art_drawn_in(Some(doc), &object).unwrap();
+    let art = vectorwaraq_render::effects::solid_art_drawn_in(Some(doc), &object).unwrap();
     let mut has_image = false;
     let mut has_faces = false;
     art.walk(&mut |n| {
-        has_image |= matches!(n.kind, vectorcraft_doc::NodeKind::Image(_));
+        has_image |= matches!(n.kind, vectorwaraq_doc::NodeKind::Image(_));
         has_faces |= n.path_data().is_some();
     });
     assert!(!has_image);
     assert!(has_faces);
     assert_eq!(
-        vectorcraft_render::effects::rendered_warning(doc, &object).as_deref(),
+        vectorwaraq_render::effects::rendered_warning(doc, &object).as_deref(),
         Some("A later effect reshapes the 3D object's paths; showing the shaded faces instead")
     );
 }

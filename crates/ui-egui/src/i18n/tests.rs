@@ -262,23 +262,23 @@ fn web_offers_a_language_only_when_its_scripts_have_a_face() {
 
 /// The web build embeds only its Japanese interface face and serves the rest (the `startup` and
 /// `demand` lines of `crates/text/web-fonts.txt`): with those, it offers every language the
-/// craft-fonts checkout has faces for, and it has a face for Gujarati and Lao where the checkout
+/// waraq-fonts checkout has faces for, and it has a face for Gujarati and Lao where the checkout
 /// has one. An older checkout that lacks a face leaves that language out on the web only.
 #[test]
 fn web_serves_a_face_for_every_offered_language() {
-    let has = |script: &str| vectorcraft_text::CRAFT_FONTS.iter().any(|f| f.has_script(script));
+    let has = |script: &str| vectorwaraq_text::WARAQ_FONTS.iter().any(|f| f.has_script(script));
     if !has("Jpan") {
-        eprintln!("skipped: built without craft-fonts");
+        eprintln!("skipped: built without waraq-fonts");
         return;
     }
-    let mut web: Vec<&[&str]> = vectorcraft_text::WEB_FONTS.iter().filter(|w| w.startup || w.demand).map(|w| w.scripts).collect();
+    let mut web: Vec<&[&str]> = vectorwaraq_text::WEB_FONTS.iter().filter(|w| w.startup || w.demand).map(|w| w.scripts).collect();
     web.push(&["Jpan"]);
     for (code, script) in [("gu", "Gujr"), ("lo", "Laoo")] {
         if has(script) {
             assert!(has_face_for(code, &web), "{code}: the checkout has a {script} face, but the web does not serve it");
         }
     }
-    let checkout: Vec<&[&str]> = vectorcraft_text::CRAFT_FONTS.iter().map(|f| f.scripts).collect();
+    let checkout: Vec<&[&str]> = vectorwaraq_text::WARAQ_FONTS.iter().map(|f| f.scripts).collect();
     let drawable: Vec<_> = offered_codes(false, &[]).into_iter().filter(|code| has_face_for(code, &checkout)).collect();
     assert_eq!(offered_codes(true, &web), drawable);
 }
@@ -291,8 +291,8 @@ fn persian_is_offered_and_a_saved_preference_restores_it() {
     assert_eq!(fa.name(), "فارسی");
     assert!(Lang::for_picker().contains(&fa));
     assert!(offered_codes(true, &[&["Arab"]]).contains(&"fa") && offered_codes(false, &[]).contains(&"fa"));
-    let saved: vectorcraft_engine::Prefs = serde_json::from_value(serde_json::json!({ "interfaceLanguage": "fa" })).unwrap();
-    let mut app = crate::VectorcraftApp::new(vectorcraft_engine::Session::new(), crate::Services::default());
+    let saved: vectorwaraq_engine::Prefs = serde_json::from_value(serde_json::json!({ "interfaceLanguage": "fa" })).unwrap();
+    let mut app = crate::VectorwaraqApp::new(vectorwaraq_engine::Session::new(), crate::Services::default());
     app.session.prefs = saved;
     assert_eq!(app.ui_language(), fa);
     assert_eq!(tr(fa, "Layers"), "لایه‌ها");
@@ -330,15 +330,15 @@ fn arabic_is_offered_and_a_saved_preference_restores_it() {
 }
 
 /// The web build serves Noto Sans Arabic before the first frame (a `startup` line of
-/// `crates/text/web-fonts.txt`), so the web offers Arabic. Checked where the craft-fonts checkout
+/// `crates/text/web-fonts.txt`), so the web offers Arabic. Checked where the waraq-fonts checkout
 /// has the face.
 #[test]
 fn web_offers_arabic_with_the_served_arabic_face() {
-    if !vectorcraft_text::CRAFT_FONTS.iter().any(|f| f.has_script("Arab")) {
-        eprintln!("skipped: built without craft-fonts, or one without an Arabic face");
+    if !vectorwaraq_text::WARAQ_FONTS.iter().any(|f| f.has_script("Arab")) {
+        eprintln!("skipped: built without waraq-fonts, or one without an Arabic face");
         return;
     }
-    let mut web: Vec<&[&str]> = vectorcraft_text::WEB_FONTS.iter().filter(|w| w.startup || w.demand).map(|w| w.scripts).collect();
+    let mut web: Vec<&[&str]> = vectorwaraq_text::WEB_FONTS.iter().filter(|w| w.startup || w.demand).map(|w| w.scripts).collect();
     web.push(&["Jpan"]);
     assert!(has_face_for("ar", &web), "a served Arabic face counts on the web");
     assert!(offered_codes(true, &web).contains(&"ar"));
@@ -392,8 +392,8 @@ fn bundled_catalogs_are_consistent() {
             // `effect.dialog`, so the effect's own id is what tells them apart.
             let known = id == "language.name"
                 || crate::menus::UI_COMMANDS.iter().any(|c| c.0 == id)
-                || vectorcraft_engine::cmd::command_specs().iter().any(|c| c.id == id)
-                || vectorcraft_effects::effect_catalog().iter().any(|e| e.id == id);
+                || vectorwaraq_engine::cmd::command_specs().iter().any(|c| c.id == id)
+                || vectorwaraq_effects::effect_catalog().iter().any(|e| e.id == id);
             assert!(known, "{code}: unknown command id {id:?}");
         }
     }
@@ -449,9 +449,9 @@ fn message_translations_keep_their_english_edges() {
 /// only: the tests running beside it on other threads still draw in English.
 #[test]
 fn the_engine_follows_the_interface_language() {
-    let mut app = crate::VectorcraftApp::new(vectorcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::VectorwaraqApp::new(vectorwaraq_engine::Session::new(), crate::Services::default());
     let ctx = crate::testing::ui_context();
-    let frame = |app: &mut crate::VectorcraftApp| {
+    let frame = |app: &mut crate::VectorwaraqApp| {
         ctx.run_ui(egui::RawInput::default(), |ui| app.tick(ui.ctx())).textures_delta.clear();
     };
     frame(&mut app);
@@ -477,7 +477,7 @@ fn the_engine_follows_the_interface_language() {
 #[test]
 fn language_command_sets_the_preference() {
     use crate::menus::{checked, run_ui_command};
-    let mut app = crate::VectorcraftApp::new(vectorcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::VectorwaraqApp::new(vectorwaraq_engine::Session::new(), crate::Services::default());
     assert_eq!(checked(&app, "app.language", &serde_json::json!({"lang": "auto"})), Some(true));
     run_ui_command(&mut app, "app.language", &serde_json::json!({"lang": "ja"})).unwrap().unwrap();
     assert_eq!(app.session.prefs.interface_language, "ja");
@@ -494,7 +494,7 @@ fn language_command_sets_the_preference() {
     // Every registered language is in the Mac App menu's Language, by its own name (the in-window
     // bar has no Language menu).
     crate::menus::model::refresh(&mut app, &crate::testing::ui_context());
-    let layout = craft::menu::mac_layout(&app.menus.bar, &crate::menus::native::options());
+    let layout = waraq::menu::mac_layout(&app.menus.bar, &crate::menus::native::options());
     let app_menu = layout.bar.menus.into_iter().find(|m| m.title == "VectorWaraq").expect("App menu");
     fn items(nodes: &[crate::menus::Node], out: &mut Vec<String>) {
         for n in nodes {
@@ -592,7 +592,7 @@ pub fn undo_labels() -> std::collections::BTreeSet<String> {
 /// scan doesn't read, is translated in each language of [`COMPLETE_MESSAGES`].
 #[test]
 fn script_warning_off_question_is_translated() {
-    let question = vectorcraft_engine::script::dom::preferences::WARNING_OFF_QUESTION;
+    let question = vectorwaraq_engine::script::dom::preferences::WARNING_OFF_QUESTION;
     for code in COMPLETE_MESSAGES {
         let lang = lang(code);
         assert_ne!(message(lang, question), question, "{code}");
@@ -996,14 +996,14 @@ fn literal_spans(code: &str) -> Vec<(usize, usize)> {
     out
 }
 
-/// For translators, `cargo test -p vectorcraft-ui-egui dump_source_strings -- --ignored` writes every
-/// English interface string to `VECTORCRAFT_I18N_DUMP=<file>`, and every status and error message as a
-/// catalog template that [`untranslated_report`] checks to `VECTORCRAFT_I18N_DUMP_MESSAGES=<file>`,
+/// For translators, `cargo test -p vectorwaraq-ui-egui dump_source_strings -- --ignored` writes every
+/// English interface string to `VECTORWARAQ_I18N_DUMP=<file>`, and every status and error message as a
+/// catalog template that [`untranslated_report`] checks to `VECTORWARAQ_I18N_DUMP_MESSAGES=<file>`,
 /// one per line.
 #[test]
-#[ignore = "translator tool: writes the files VECTORCRAFT_I18N_DUMP and VECTORCRAFT_I18N_DUMP_MESSAGES name"]
+#[ignore = "translator tool: writes the files VECTORWARAQ_I18N_DUMP and VECTORWARAQ_I18N_DUMP_MESSAGES name"]
 fn dump_source_strings() {
-    if let Ok(path) = std::env::var("VECTORCRAFT_I18N_DUMP") {
+    if let Ok(path) = std::env::var("VECTORWARAQ_I18N_DUMP") {
         let mut all = crate::menus::menu_strings();
         all.extend(tl_literals());
         all.extend(undo_labels());
@@ -1011,7 +1011,7 @@ fn dump_source_strings() {
         let text: String = all.iter().map(|s| format!("{}\n", s.replace('\\', "\\\\").replace('\n', "\\n").replace('\t', "\\t"))).collect();
         std::fs::write(path, text).expect("write dump");
     }
-    if let Ok(path) = std::env::var("VECTORCRAFT_I18N_DUMP_MESSAGES") {
+    if let Ok(path) = std::env::var("VECTORWARAQ_I18N_DUMP_MESSAGES") {
         let text: String = reported_messages().iter().map(|m| format!("{m}\n")).collect();
         std::fs::write(path, text).expect("write dump");
     }
@@ -1187,7 +1187,7 @@ fn menu_items_never_show_an_id() {
 /// with every toggle flipped.
 fn toggled_labels() -> Vec<String> {
     use serde_json::json;
-    let mut app = crate::VectorcraftApp::new(vectorcraft_engine::Session::new(), crate::Services::default());
+    let mut app = crate::VectorwaraqApp::new(vectorwaraq_engine::Session::new(), crate::Services::default());
     app.run("file.new", json!({})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
     app.run("object.envelope.makeWithWarp", json!({})).unwrap();
@@ -1266,20 +1266,20 @@ fn untranslated_report() {
     let scan = undo_scan();
     let mut undo = scan.labels;
     assert!(undo.len() > 300, "scan found only {} undo labels", undo.len());
-    let effect_ids: Vec<&'static str> = vectorcraft_effects::effect_catalog().iter().map(|e| e.id).collect();
+    let effect_ids: Vec<&'static str> = vectorwaraq_effects::effect_catalog().iter().map(|e| e.id).collect();
     let liquify = ["warp", "twirl", "pucker", "bloat", "scallop", "crystallize", "wrinkle"];
-    undo.extend(liquify.iter().filter_map(|k| vectorcraft_tools::distort::liquify::LiquifyKind::parse(k)).map(|k| format!("{} Tool", k.label())));
+    undo.extend(liquify.iter().filter_map(|k| vectorwaraq_tools::distort::liquify::LiquifyKind::parse(k)).map(|k| format!("{} Tool", k.label())));
     assert_eq!(scan.formatted.iter().collect::<Vec<_>>(), ["{} Tool"], "step names built with format! (make them with Session::edit_named)");
     assert!(scan.templates.len() >= 3, "scan found only the templates {:?}", scan.templates);
     let messages = reported_messages();
     assert!(messages.len() > 300, "scan found only {} messages", messages.len());
-    let (swatches, groups) = vectorcraft_color::default_swatches(vectorcraft_color::cms::Model::Rgb);
+    let (swatches, groups) = vectorwaraq_color::default_swatches(vectorwaraq_color::cms::Model::Rgb);
     // The greys' `K=` values read the same in any language.
     let swatch_names: BTreeSet<String> = swatches
         .iter()
         .map(|s| s.name.clone())
         .chain(groups.iter().flat_map(|g| std::iter::once(g.name.clone()).chain(g.swatches.iter().map(|s| s.name.clone()))))
-        .chain([vectorcraft_color::swatch::REGISTRATION.to_string()])
+        .chain([vectorwaraq_color::swatch::REGISTRATION.to_string()])
         .filter(|n| !n.starts_with("K="))
         .collect();
 
@@ -1319,7 +1319,7 @@ fn untranslated_report() {
     shown.extend(toggled_labels());
     shown.extend(crate::menus::CONTEXT_LABELS.iter().map(|l| l.to_string()));
     shown.extend(crate::menus::MAC_LABELS.iter().map(|l| l.to_string()));
-    shown.extend(vectorcraft_engine::cmd::prefscmds::PREF_CATEGORIES.iter().map(|l| l.to_string()));
+    shown.extend(vectorwaraq_engine::cmd::prefscmds::PREF_CATEGORIES.iter().map(|l| l.to_string()));
     for code in KEEPS_MENU_NAMES {
         let lang = lang(code);
         // Labels the menu strings above already listed aren't listed twice.
@@ -1330,7 +1330,7 @@ fn untranslated_report() {
     for code in COMPLETE_MESSAGES {
         let lang = lang(code);
         add(code, "messages", messages.iter().filter(|m| !has_message_row(&catalog, lang, m)).cloned().collect::<BTreeSet<_>>());
-        let meanings = vectorcraft_eps::POSTSCRIPT_ERRORS.iter().filter(|(_, m)| message(lang, m) == *m).map(|(_, m)| m.to_string());
+        let meanings = vectorwaraq_eps::POSTSCRIPT_ERRORS.iter().filter(|(_, m)| message(lang, m) == *m).map(|(_, m)| m.to_string());
         add(code, "PostScript error meanings", meanings.collect());
     }
 
@@ -1936,7 +1936,7 @@ fn f(text: &str) -> Result<u32, String> {
     })?;
     let k = read(text).map_err(|e| {
         let why = if e.is_deep() { format!("its objects are nested too deep ({e})") } else { e.to_string() };
-        FormatError::NotVectorcraft(why)
+        FormatError::NotVectorwaraq(why)
     })?;
     let m = read(text).map_err(|e| {
         let level = if e.is_io() { "warning" } else { "error" };
@@ -2097,8 +2097,8 @@ fn f(p: &Value) -> Result<()> {
 
 /// What the parameter schema's error says a value of `ty` must be, for `bad`, a value of another
 /// type.
-fn schema_expected(ty: vectorcraft_apischema::Type, bad: serde_json::Value) -> String {
-    use vectorcraft_apischema::{Param, ParamSchema, Problem};
+fn schema_expected(ty: vectorwaraq_apischema::Type, bad: serde_json::Value) -> String {
+    use vectorwaraq_apischema::{Param, ParamSchema, Problem};
     let params: &'static [Param] = Box::leak(Box::new([Param::new("v", ty)]));
     let refused = ParamSchema::new(params, "").validate(&serde_json::json!({ "v": bad }));
     match refused {
@@ -2127,7 +2127,7 @@ fn with_placeholders(text: &str, values: &[&str]) -> String {
 /// schema's own values as placeholders.
 #[test]
 fn schema_phrases_hold_what_the_schema_error_says() {
-    use vectorcraft_apischema::{Bound, Type};
+    use vectorwaraq_apischema::{Bound, Type};
     let cases: [(Type, serde_json::Value, &[&str]); 7] = [
         (Type::NUMBER, "x".into(), &[]),
         (Type::Number { min: Some(Bound::Inclusive(1.5)), max: Some(Bound::Inclusive(2.5)), unit: None }, "x".into(), &["1.5", "2.5"]),

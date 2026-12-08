@@ -8,9 +8,9 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use craft::pdf::interpret::hayro_cmap::{BfString, CMap};
-use craft::pdf::syntax::object::{Array, Dict, Name, ObjRef, ObjectIdentifier, Stream};
-use craft::pdf::syntax::page::Resources;
+use waraq::pdf::interpret::hayro_cmap::{BfString, CMap};
+use waraq::pdf::syntax::object::{Array, Dict, Name, ObjRef, ObjectIdentifier, Stream};
+use waraq::pdf::syntax::page::Resources;
 
 use crate::import::replacement;
 use crate::import_scan::{cid_ranges, font_name, without_subset_tag};
@@ -382,7 +382,7 @@ fn win_ansi_char(code: u32) -> Option<char> {
 
 #[cfg(test)]
 mod tests {
-    use vectorcraft_testkit::pdf::{PdfPage, first_extra, pdf_with};
+    use vectorwaraq_testkit::pdf::{PdfPage, first_extra, pdf_with};
 
     /// A simple font named `name`, in `encoding`, whose widths from code `first` on are `widths`.
     fn simple(subtype: &str, name: &str, encoding: &str, first: u32, widths: &str) -> String {
@@ -723,7 +723,7 @@ mod tests {
         let props = &pages.iter().next().unwrap().resources().properties;
         let ranges = |key: &str, per: usize| {
             let mut out = vec![];
-            crate::import_scan::cid_ranges(&props.get::<craft::pdf::syntax::object::Array<'_>>(key).unwrap(), per, |cid, v| {
+            crate::import_scan::cid_ranges(&props.get::<waraq::pdf::syntax::object::Array<'_>>(key).unwrap(), per, |cid, v| {
                 out.push((cid, v.to_vec()))
             });
             out

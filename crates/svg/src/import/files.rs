@@ -24,8 +24,8 @@ use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use usvg::{ImageHrefResolver, ImageKind, roxmltree};
-use vectorcraft_doc::LinkInfo;
-use vectorcraft_doc::links::missing_placeholder;
+use vectorwaraq_doc::LinkInfo;
+use vectorwaraq_doc::links::missing_placeholder;
 
 use super::{Edits, budget, depth, href};
 use crate::{ImportOptions, MAX_ELEMENT_DEPTH, MAX_SVGZ, SvgError};
@@ -45,7 +45,7 @@ pub const MAX_NESTED_SVG_TEXT: u64 = 512 << 20;
 pub const MAX_DATA_URL_BYTES: u64 = 512 << 20;
 
 /// What a data URL's key starts with, the URL's number following it.
-const DATA_URL_KEY: &str = "vectorcraft-data-url-";
+const DATA_URL_KEY: &str = "vectorwaraq-data-url-";
 
 /// The files an SVG's images link to.
 #[derive(Default)]
@@ -125,7 +125,7 @@ enum Decoded {
     Raster(RasterKind, Bytes),
     /// SVG text (unpacked when it was SVGZ), read where it is shown ([`Files::svg`]).
     Svg(Arc<str>),
-    /// Not an image VectorCraft reads, or left out.
+    /// Not an image VectorWaraq reads, or left out.
     Nothing,
 }
 
@@ -265,13 +265,13 @@ fn percent_decoded(s: &str) -> String {
 /// Where href `h` points: the path its link keeps, and the file to read when it may be read (a
 /// local file, or one on the network share the SVG is on). A relative path is taken from
 /// `folder`, the SVG's own, made absolute against the working directory when it isn't; without
-/// a folder, only absolute paths are read (see `craft_docpath`). The link keeps the path as
+/// a folder, only absolute paths are read (see `waraq_docpath`). The link keeps the path as
 /// written (decoded) when the folder does not change the path it resolves to, and the path found
 /// when it does (a relative path, or on Windows a path rooted without a drive); the link of a
 /// `file:` URL keeps the path it names.
 fn target(h: &str, folder: Option<&str>) -> (String, Option<String>) {
     let h = h.trim();
-    // `craft_docpath` decodes a `file:` URL itself; any other href is decoded here, once.
+    // `waraq_docpath` decodes a `file:` URL itself; any other href is decoded here, once.
     let file_url = h.get(..5).is_some_and(|s| s.eq_ignore_ascii_case("file:"));
     let stored = if file_url { h.to_string() } else { percent_decoded(h) };
     if !file_url && stored.contains("://") {
@@ -282,10 +282,10 @@ fn target(h: &str, folder: Option<&str>) -> (String, Option<String>) {
         let f = Path::new(f);
         if f.is_absolute() { f.to_path_buf() } else { std::path::absolute(f).unwrap_or_else(|_| f.to_path_buf()) }.join("-")
     });
-    match craft_docpath::resolve(&stored, document.as_deref()) {
+    match waraq_docpath::resolve(&stored, document.as_deref()) {
         Ok(path) => {
-            let file = craft_docpath::resolve_absolute(&stored, document.as_deref()).ok().map(|p| p.to_string_lossy().into_owned());
-            let as_written = !file_url && craft_docpath::resolve(&stored, None).as_ref() == Ok(&path);
+            let file = waraq_docpath::resolve_absolute(&stored, document.as_deref()).ok().map(|p| p.to_string_lossy().into_owned());
+            let as_written = !file_url && waraq_docpath::resolve(&stored, None).as_ref() == Ok(&path);
             let link = if as_written { stored } else { path.to_string_lossy().into_owned() };
             (link, file)
         }
@@ -871,23 +871,23 @@ fn raster(format: image::ImageFormat) -> Option<RasterKind> {
 
 /// Encoded raster `bytes`, `format` by their type (or by their bytes when they have none), as usvg
 /// gets them, as Open and Place store them: unchanged when usvg reads the format and the image's
-/// orientation ([`vectorcraft_doc::cmyk::exif_orientation`], read for PNG, JPEG, GIF, WebP and
+/// orientation ([`vectorwaraq_doc::cmyk::exif_orientation`], read for PNG, JPEG, GIF, WebP and
 /// TIFF) leaves the pixels as stored. Otherwise the pixels are read ([`decoded`],
 /// [`tiff_pixels`]), turned or flipped as the orientation says, and written as PNG, so usvg sizes
 /// and fits the image as it is shown, with the resolution the file declares
-/// ([`vectorcraft_doc::ppi::resolution`]), its axes swapped by a quarter turn, and the ICC profile
+/// ([`vectorwaraq_doc::ppi::resolution`]), its axes swapped by a quarter turn, and the ICC profile
 /// the file carries when its color space is the written samples' (gray or RGB). A CMYK TIFF also
-/// keeps its inks as a CMYK TIFF ([`vectorcraft_doc::cmyk::stored_cmyk_tiff`]), and a CMYK JPEG
-/// or TIFF that is turned keeps them turned ([`vectorcraft_doc::cmyk::turned_cmyk`]). `None` when
+/// keeps its inks as a CMYK TIFF ([`vectorwaraq_doc::cmyk::stored_cmyk_tiff`]), and a CMYK JPEG
+/// or TIFF that is turned keeps them turned ([`vectorwaraq_doc::cmyk::turned_cmyk`]). `None` when
 /// the pixels can't be read, and for a TIFF with more strips or tiles than the decoder can count
-/// ([`vectorcraft_doc::cmyk::oversized_tiff`]), before any decoder opens it.
+/// ([`vectorwaraq_doc::cmyk::oversized_tiff`]), before any decoder opens it.
 fn shown(bytes: Arc<Vec<u8>>, format: image::ImageFormat) -> Option<Shown> {
     use image::ImageFormat as F;
-    if vectorcraft_doc::cmyk::oversized_tiff(&bytes).is_some() {
+    if vectorwaraq_doc::cmyk::oversized_tiff(&bytes).is_some() {
         return None;
     }
     let orientation =
-        matches!(format, F::Png | F::Jpeg | F::Gif | F::WebP | F::Tiff).then(|| vectorcraft_doc::cmyk::exif_orientation(&bytes)).flatten();
+        matches!(format, F::Png | F::Jpeg | F::Gif | F::WebP | F::Tiff).then(|| vectorwaraq_doc::cmyk::exif_orientation(&bytes)).flatten();
     if let Some(kind) = raster(format)
         && orientation.is_none()
     {
@@ -895,13 +895,13 @@ fn shown(bytes: Arc<Vec<u8>>, format: image::ImageFormat) -> Option<Shown> {
     }
     let tiff = image::guess_format(&bytes).ok() == Some(F::Tiff);
     let (mut img, icc) = if tiff { tiff_pixels(&bytes)? } else { decoded(&bytes, format)? };
-    let ppi = vectorcraft_doc::ppi::resolution(&bytes);
+    let ppi = vectorwaraq_doc::ppi::resolution(&bytes);
     // The resolution describes the stored pixels; a quarter turn swaps its axes.
     let quarter = orientation.is_some_and(|o| o.to_exif() >= 5);
     let shown_ppi = ppi.map(|(x, y)| if quarter { (y, x) } else { (x, y) });
     let cmyk = match orientation {
-        Some(o) if matches!(format, F::Jpeg | F::Tiff) => vectorcraft_doc::cmyk::turned_cmyk(&bytes, o, shown_ppi).map(|(tiff, _)| tiff),
-        None if tiff => vectorcraft_doc::cmyk::stored_cmyk_tiff(&bytes, ppi),
+        Some(o) if matches!(format, F::Jpeg | F::Tiff) => vectorwaraq_doc::cmyk::turned_cmyk(&bytes, o, shown_ppi).map(|(tiff, _)| tiff),
+        None if tiff => vectorwaraq_doc::cmyk::stored_cmyk_tiff(&bytes, ppi),
         _ => None,
     };
     if let Some(orientation) = orientation {
@@ -921,7 +921,7 @@ fn shown(bytes: Arc<Vec<u8>>, format: image::ImageFormat) -> Option<Shown> {
     }
     img.write_with_encoder(encoder).ok()?;
     if let Some(ppi) = shown_ppi {
-        png = vectorcraft_doc::ppi::with_png_resolution(&png, ppi);
+        png = vectorwaraq_doc::ppi::with_png_resolution(&png, ppi);
     }
     Some(Shown { kind: ImageKind::PNG, bytes: Arc::new(png), cmyk })
 }
@@ -930,46 +930,46 @@ fn shown(bytes: Arc<Vec<u8>>, format: image::ImageFormat) -> Option<Shown> {
 /// `GRAY` for gray samples, `RGB ` for RGB ones.
 fn png_takes_icc(img: &image::DynamicImage, icc: &[u8]) -> bool {
     let want = if img.color().has_color() { *b"RGB " } else { *b"GRAY" };
-    vectorcraft_doc::cmyk::icc_color_space(icc) == Some(want)
+    vectorwaraq_doc::cmyk::icc_color_space(icc) == Some(want)
 }
 
 /// The pixels of encoded image `bytes` (`format` when their bytes don't say), as stored, decoded
-/// within [`vectorcraft_doc::MAX_RASTER_ALLOC`], counted as decoded and as RGBA, as Open and Place
+/// within [`vectorwaraq_doc::MAX_RASTER_ALLOC`], counted as decoded and as RGBA, as Open and Place
 /// decode them, with the ICC profile their samples are in when the file carries one the decoder
-/// can read (a TIFF's read by [`vectorcraft_doc::cmyk::tiff_icc_profile`]); `None` when they
+/// can read (a TIFF's read by [`vectorwaraq_doc::cmyk::tiff_icc_profile`]); `None` when they
 /// can't be.
 fn decoded(bytes: &[u8], format: image::ImageFormat) -> Option<(image::DynamicImage, Option<Vec<u8>>)> {
-    let max = vectorcraft_doc::MAX_RASTER_ALLOC;
-    let kind = craft_image_codecs::detect(bytes).or_else(|| format.extensions_str().iter().find_map(|e| craft_image_codecs::from_extension(e)))?;
-    let (w, h, per_pixel) = vectorcraft_doc::decode::decoded_layout(bytes, kind)?;
+    let max = vectorwaraq_doc::MAX_RASTER_ALLOC;
+    let kind = waraq_image_codecs::detect(bytes).or_else(|| format.extensions_str().iter().find_map(|e| waraq_image_codecs::from_extension(e)))?;
+    let (w, h, per_pixel) = vectorwaraq_doc::decode::decoded_layout(bytes, kind)?;
     let pixels = u64::from(w) * u64::from(h);
     if pixels.saturating_mul(per_pixel) > max || pixels * 4 > max {
         return None;
     }
-    let (img, icc) = vectorcraft_doc::decode::decode_image(kind, bytes, max).ok()?;
+    let (img, icc) = vectorwaraq_doc::decode::decode_image(kind, bytes, max).ok()?;
     // A TIFF's profile is read by the TIFF reader, as before.
-    let icc = if kind == craft_image_codecs::Format::Tiff { vectorcraft_doc::cmyk::tiff_icc_profile(bytes) } else { icc };
+    let icc = if kind == waraq_image_codecs::Format::Tiff { vectorwaraq_doc::cmyk::tiff_icc_profile(bytes) } else { icc };
     Some((img, icc))
 }
 
 /// The pixels of TIFF `bytes`, as stored, read as Open and Place read them: a TIFF with extra
 /// samples (CMYK or gray with alpha) as RGBA, CMYK converted with the active color settings
-/// ([`vectorcraft_doc::cmyk::extra_samples_tiff_rgba`]); a 1-bit TIFF compressed with CCITT Group
-/// 3 as RGBA ([`vectorcraft_doc::cmyk::group3_tiff_rgba`]); others by [`decoded`], a CMYK TIFF
+/// ([`vectorwaraq_doc::cmyk::extra_samples_tiff_rgba`]); a 1-bit TIFF compressed with CCITT Group
+/// 3 as RGBA ([`vectorwaraq_doc::cmyk::group3_tiff_rgba`]); others by [`decoded`], a CMYK TIFF
 /// that stores one plane per ink with its inks written together first
-/// ([`vectorcraft_doc::cmyk::stored_cmyk_tiff`]). Pixels the image decoder reads come with the
+/// ([`vectorwaraq_doc::cmyk::stored_cmyk_tiff`]). Pixels the image decoder reads come with the
 /// TIFF's ICC profile; the other readers give sRGB pixels, without one. `None` when they can't be
 /// read.
 fn tiff_pixels(bytes: &[u8]) -> Option<(image::DynamicImage, Option<Vec<u8>>)> {
     use image::DynamicImage::ImageRgba8;
-    let cms = vectorcraft_color::cms::active();
-    if let Some(img) = vectorcraft_doc::cmyk::extra_samples_tiff_rgba(bytes, |c| cms.cmyk_to_srgb(c, false)) {
+    let cms = vectorwaraq_color::cms::active();
+    if let Some(img) = vectorwaraq_doc::cmyk::extra_samples_tiff_rgba(bytes, |c| cms.cmyk_to_srgb(c, false)) {
         return Some((ImageRgba8(img), None));
     }
-    if let Some(read) = vectorcraft_doc::cmyk::group3_tiff_rgba(bytes) {
+    if let Some(read) = vectorwaraq_doc::cmyk::group3_tiff_rgba(bytes) {
         return read.ok().map(|img| (ImageRgba8(img), None));
     }
-    decoded(bytes, image::ImageFormat::Tiff).or_else(|| decoded(&vectorcraft_doc::cmyk::stored_cmyk_tiff(bytes, None)?, image::ImageFormat::Tiff))
+    decoded(bytes, image::ImageFormat::Tiff).or_else(|| decoded(&vectorwaraq_doc::cmyk::stored_cmyk_tiff(bytes, None)?, image::ImageFormat::Tiff))
 }
 
 /// No image: left out, noted in `why` when `noted`.
@@ -1009,7 +1009,7 @@ mod tests {
     }
 
     /// Without a folder, a link keeps its path as the href spells it, on every system; with one, a
-    /// drive path keeps it too. The file to read is the absolute path that `craft_docpath`
+    /// drive path keeps it too. The file to read is the absolute path that `waraq_docpath`
     /// resolves on the running system.
     #[test]
     fn links_keep_hrefs_as_written() {
@@ -1157,7 +1157,7 @@ mod tests {
             log.lock().ok()?.push(name.clone());
             served.iter().find(|(n, _)| *n == name).map(|(_, bytes)| (bytes.clone(), LinkInfo::new(path)))
         };
-        let folder = std::env::temp_dir().join("vectorcraft-svg-limits");
+        let folder = std::env::temp_dir().join("vectorwaraq-svg-limits");
         let folder = folder.to_string_lossy();
         let opts = ImportOptions { folder: Some(&folder), read: Some(&read) };
         let svg = String::from_utf8(linking(hrefs)).unwrap();
@@ -1500,7 +1500,7 @@ mod tests {
         );
     }
 
-    /// SVG import's pixels through craft-image-codecs (#778) are those the image crate decoded:
+    /// SVG import's pixels through waraq-image-codecs (#778) are those the image crate decoded:
     /// the same layout and samples for PNG, GIF, WebP, TIFF and BMP at each depth the image
     /// crate writes, and JPEG samples within two steps.
     #[test]

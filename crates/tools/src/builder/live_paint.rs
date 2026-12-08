@@ -8,8 +8,8 @@ use super::{
     Action, Arc, BezPath, CLICK_TOL_PX, Cursor, Document, EDGE_NAME, FACE_NAME, FillRule, Mods, Node, NodeId, Overlay, Point, PointerEvent,
     PointerKind, Rect, Tool, ToolContext, ToolKey, Value, color_swatches, json, json_ids, path_contains, pick_swatch, plain, swatch_chips,
 };
-use vectorcraft_color::Paint;
-use vectorcraft_pathops as po;
+use vectorwaraq_color::Paint;
+use vectorwaraq_pathops as po;
 
 // ---------- Live Paint Bucket ----------
 
@@ -340,7 +340,7 @@ fn made_leaves(doc: &Document, roots: &[NodeId]) -> LpMade {
 fn made_face_fill(made: &LpMade, p: Point) -> Paint {
     let holds = |l: &Node| {
         node_outline(l).is_some_and(|(path, rule)| {
-            let closed = vectorcraft_geom::PathData::new(path.subpaths.into_iter().filter(|sp| sp.closed && sp.anchors.len() >= 2).collect());
+            let closed = vectorwaraq_geom::PathData::new(path.subpaths.into_iter().filter(|sp| sp.closed && sp.anchors.len() >= 2).collect());
             !closed.is_empty() && path_contains(&closed, rule, p)
         })
     };
@@ -355,7 +355,7 @@ fn made_face_fill(made: &LpMade, p: Point) -> Paint {
             let mut n = l.clone();
             n.pin_gradients();
             n.appearance.items.iter().rev().find_map(|i| match i {
-                vectorcraft_doc::AppearanceItem::Fill(f) if f.visible && !f.paint.is_none() && f.opacity > 0.0 => Some(f.paint.clone()),
+                vectorwaraq_doc::AppearanceItem::Fill(f) if f.visible && !f.paint.is_none() && f.opacity > 0.0 => Some(f.paint.clone()),
                 _ => None,
             })
         })
@@ -401,7 +401,7 @@ impl Default for LivePaintBucketTool {
 impl LivePaintBucketTool {
     /// The active paint the arrow keys step and the preview shows: the fill, or the stroke when the
     /// Stroke proxy is in front.
-    fn active_paint<'a>(cx: &'a ToolContext) -> &'a vectorcraft_color::Paint {
+    fn active_paint<'a>(cx: &'a ToolContext) -> &'a vectorwaraq_color::Paint {
         if cx.fill_active { &cx.paint.fill } else { &cx.paint.stroke }
     }
 
@@ -704,7 +704,7 @@ impl Tool for LivePaintBucketTool {
                         });
                     }
                     return crate::xform::eyedropper::sample_source(cx, p).map_or_else(Vec::new, |(source, _)| {
-                        if cx.doc.node(source).is_some_and(|n| matches!(n.kind, vectorcraft_doc::NodeKind::Image(_))) {
+                        if cx.doc.node(source).is_some_and(|n| matches!(n.kind, vectorwaraq_doc::NodeKind::Image(_))) {
                             return crate::xform::eyedropper::sample_color_at(cx, p).map_or_else(Vec::new, |color| {
                                 vec![Action::Exec(
                                     "paint.sampleColor".into(),
@@ -1082,7 +1082,7 @@ fn lp_parts_in(cx: &ToolContext, r: Rect, faces: bool, edges: bool) -> Vec<NodeI
             let Some(pd) = c.path_data() else { continue };
             let face = faces && c.name.as_deref() == Some(FACE_NAME);
             let edge = edges && c.name.as_deref() == Some(EDGE_NAME);
-            let touched = vectorcraft_geom::hit::intersects_rect(pd, r) || (face && path_contains(pd, FillRule::NonZero, r.center()));
+            let touched = vectorwaraq_geom::hit::intersects_rect(pd, r) || (face && path_contains(pd, FillRule::NonZero, r.center()));
             if (face || edge) && touched {
                 out.push(c.id);
             }
@@ -1094,10 +1094,10 @@ fn lp_parts_in(cx: &ToolContext, r: Rect, faces: bool, edges: bool) -> Vec<NodeI
 /// A highlight color option: `#rrggbb` or a layer color's name (any case).
 pub(super) fn lp_color(v: &Value) -> Option<[u8; 3]> {
     let s = v.as_str()?.trim();
-    if let Some((_, c)) = vectorcraft_doc::LAYER_COLORS.iter().find(|(name, _)| name.eq_ignore_ascii_case(s)) {
+    if let Some((_, c)) = vectorwaraq_doc::LAYER_COLORS.iter().find(|(name, _)| name.eq_ignore_ascii_case(s)) {
         return Some(*c);
     }
-    let [r, g, b, _] = vectorcraft_color::Color::from_hex(s)?.to_rgba8(1.0);
+    let [r, g, b, _] = vectorwaraq_color::Color::from_hex(s)?.to_rgba8(1.0);
     Some([r, g, b])
 }
 

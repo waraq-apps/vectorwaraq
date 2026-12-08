@@ -2,12 +2,12 @@
 //! written as the canvas's filled outlines or art, aligned strokes are clipped or masked, and open
 //! paths stroke centred. Checked by rendering the exported SVG with resvg.
 
-use craft_svg::tree::draw::resvg;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, AppearanceItem, Arrowhead, Dash, Document, LineCap, LineJoin, Node, StrokeAlign, StrokeLayer, WidthProfile};
-use vectorcraft_geom::{PathData, Point, SubPath, shapes};
-use vectorcraft_svg::{ExportOptions, export};
-use vectorcraft_testkit::raster::{Image, assert_similar, render_artboard};
+use waraq_svg::tree::draw::resvg;
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, AppearanceItem, Arrowhead, Dash, Document, LineCap, LineJoin, Node, StrokeAlign, StrokeLayer, WidthProfile};
+use vectorwaraq_geom::{PathData, Point, SubPath, shapes};
+use vectorwaraq_svg::{ExportOptions, export};
+use vectorwaraq_testkit::raster::{Image, assert_similar, render_artboard};
 
 fn add(d: &mut Document, path: PathData, f: impl FnOnce(&mut StrokeLayer)) {
     let mut st = StrokeLayer::new(Paint::solid(Color::rgb(0.1, 0.2, 0.6)), 4.0);

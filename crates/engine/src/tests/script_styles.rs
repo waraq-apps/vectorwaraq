@@ -1,7 +1,7 @@
 //! Character and paragraph styles in the script object model.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{TextObject, TextStyleDef};
+use vectorwaraq_doc::{TextObject, TextStyleDef};
 
 use crate::cmd::textstyles::{NORMAL_CHAR, NORMAL_PARA};
 use crate::script::TEST_RESULT_BYTES;
@@ -376,7 +376,7 @@ fn apply_to_refuses_bad_arguments_with_nothing_changed() {
 fn style_objects_made_before_file_revert_go_stale_even_when_the_style_is_back() {
     let (mut s, _) = doc_with("Hello");
     s.execute("charStyle.new", &json!({"name": "B", "attrs": {"size": 30}})).unwrap();
-    let path = std::env::temp_dir().join(format!("vc-styles-revert-{}.vectorcraft", std::process::id()));
+    let path = std::env::temp_dir().join(format!("vc-styles-revert-{}.vectorwaraq", std::process::id()));
     s.execute("document.save", &json!({"path": path.to_string_lossy()})).unwrap();
     let out = log(
         &mut s,
@@ -421,11 +421,11 @@ fn a_script_loads_styles_only_from_a_file_it_may_read() {
     let (mut s, _) = doc_with("Hello");
     let dir = std::env::temp_dir().join(format!("vc-script-styles-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("Other.vectorcraft");
+    let path = dir.join("Other.vectorwaraq");
     let mut other = Session::new();
     other.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
     other.execute("charStyle.new", &json!({"name": "Loaded", "attrs": {"size": 30}})).unwrap();
-    std::fs::write(&path, vectorcraft_format::save(&other.active().unwrap().doc, false)).unwrap();
+    std::fs::write(&path, vectorwaraq_format::save(&other.active().unwrap().doc, false)).unwrap();
     let p = path.to_string_lossy().replace('\\', "/");
     let e = failure(&mut s, &format!("vc.run('charStyle.load', {{path: '{p}'}});"));
     std::fs::remove_dir_all(&dir).ok();

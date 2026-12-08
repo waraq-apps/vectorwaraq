@@ -5,30 +5,30 @@
 
 use std::sync::{Arc, Weak};
 
-// PLAN: the framework import paths below are assumed from the contract rows (craft-ui-patterns re-exports contract and
-// runtime; the form-dialog items live under `patterns::form_dialogs`; `Field` and `NumberField` under craft-ui-widgets).
-use craft::behavior::ColumnWidth;
-use craft::ui::contract::{Bind, FieldLabelRole, Props as _, Show as _, ShowContainer as _, SideLabel};
-use craft::ui::dialog::DialogId;
-use craft::ui::display::Text;
-use craft::ui::form::Field;
-use craft::ui::layout::GridFit;
-use craft::ui::layout_components::Grid;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind};
-use craft::ui::runtime::env::{LengthUnits, UnitKind};
-use craft::ui::runtime::measure;
-use craft::ui::runtime::memory::{SaveKey, saved_value, set_saved_value};
-use craft::ui::text::{NumberField, NumberOutput};
-use craft::ui::value_drag::SliderScale;
+// PLAN: the framework import paths below are assumed from the contract rows (waraq-ui-patterns re-exports contract and
+// runtime; the form-dialog items live under `patterns::form_dialogs`; `Field` and `NumberField` under waraq-ui-widgets).
+use waraq::behavior::ColumnWidth;
+use waraq::ui::contract::{Bind, FieldLabelRole, Props as _, Show as _, ShowContainer as _, SideLabel};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::display::Text;
+use waraq::ui::form::Field;
+use waraq::ui::layout::GridFit;
+use waraq::ui::layout_components::Grid;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind};
+use waraq::ui::runtime::env::{LengthUnits, UnitKind};
+use waraq::ui::runtime::measure;
+use waraq::ui::runtime::memory::{SaveKey, saved_value, set_saved_value};
+use waraq::ui::text::{NumberField, NumberOutput};
+use waraq::ui::value_drag::SliderScale;
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::{NodeId, NodeKind, Selection};
-use vectorcraft_geom::PathData;
+use vectorwaraq_doc::{NodeId, NodeKind, Selection};
+use vectorwaraq_geom::PathData;
 
 use super::form;
 // PLAN: assumed `LivePreview` is exported by `dialogs::form` (wg.A20, widgets-w11).
 use super::host::{HeldOptions, PreviewsOn as _, open_held, open_held_with, preview_canvas};
 use super::preview::LivePreview;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// Simplify's Corner Point Angle Threshold when the dialog opens, in degrees. An anchor whose
 /// corner is sharper than the threshold stays a corner, so a higher threshold keeps more corners.
@@ -45,11 +45,11 @@ const DEFAULT_TOLERANCE: f64 = 1.0;
 
 // PLAN: the save-key prefix is assumed.
 /// The Simplify settings kept by "Open this dialog with these settings next time" (`None` when unticked).
-pub(crate) const SIMPLIFY_KEY: SaveKey = SaveKey::new("vectorcraft_dialogs.simplify");
+pub(crate) const SIMPLIFY_KEY: SaveKey = SaveKey::new("vectorwaraq_dialogs.simplify");
 /// The Offset Path values confirmed last.
-pub(crate) const OFFSET_KEY: SaveKey = SaveKey::new("vectorcraft_dialogs.offset_path");
+pub(crate) const OFFSET_KEY: SaveKey = SaveKey::new("vectorwaraq_dialogs.offset_path");
 /// The Average & Join anchor confirmed last.
-pub(crate) const JOIN_KEY: SaveKey = SaveKey::new("vectorcraft_dialogs.average_join");
+pub(crate) const JOIN_KEY: SaveKey = SaveKey::new("vectorwaraq_dialogs.average_join");
 
 /// The key of Split Into Grid's command and dialog.
 const SPLIT_COMMAND: &str = "object.path.splitIntoGrid";
@@ -137,7 +137,7 @@ pub(crate) struct SplitOpen {
 }
 
 impl SplitOpen {
-    fn owns_preview(&self, app: &VectorcraftApp) -> bool {
+    fn owns_preview(&self, app: &VectorwaraqApp) -> bool {
         let Some(selection) = &self.preview_selection else { return false };
         app.session.active().is_some_and(|state| {
             state.uid == self.document
@@ -146,7 +146,7 @@ impl SplitOpen {
         })
     }
 
-    fn update_preview(&mut self, app: &mut VectorcraftApp, on: bool, fields: &DialogFields) {
+    fn update_preview(&mut self, app: &mut VectorwaraqApp, on: bool, fields: &DialogFields) {
         let Some(state) = app.session.active().filter(|state| state.uid == self.document && state.reverts == self.reverts) else { return };
         if !self.owns_preview(app) {
             self.preview = LivePreview::default();
@@ -164,7 +164,7 @@ impl SplitOpen {
         }
     }
 
-    fn confirm(&mut self, app: &mut VectorcraftApp, fields: &DialogFields) -> Result<(), String> {
+    fn confirm(&mut self, app: &mut VectorwaraqApp, fields: &DialogFields) -> Result<(), String> {
         let Some(state) = app.session.active().filter(|state| state.uid == self.document) else {
             return Err(tl!("Split Into Grid can only change the document where it was opened.").to_owned());
         };
@@ -178,7 +178,7 @@ impl SplitOpen {
         std::mem::take(&mut self.preview).commit(app, SPLIT_COMMAND, split_params(fields)).map(drop)
     }
 
-    fn cancel(self, app: &mut VectorcraftApp) {
+    fn cancel(self, app: &mut VectorwaraqApp) {
         if self.owns_preview(app) {
             self.preview.cancel(app);
         }
@@ -362,13 +362,13 @@ fn counts_row(ui: &mut egui::Ui, f: &DialogFields) {
 }
 
 /// The record of the open dialog of `op`, taken out of the app.
-fn take_open(app: &mut VectorcraftApp, op: PathOp) -> Option<Open> {
+fn take_open(app: &mut VectorwaraqApp, op: PathOp) -> Option<Open> {
     let i = app.object_dialogs.path.iter().position(|r| r.op == op)?;
     Some(app.object_dialogs.path.remove(i))
 }
 
 impl Open {
-    fn owns_preview(&self, app: &VectorcraftApp) -> bool {
+    fn owns_preview(&self, app: &VectorwaraqApp) -> bool {
         let Some(selection) = &self.preview_selection else { return false };
         app.session.active().is_some_and(|state| {
             state.uid == self.document
@@ -377,13 +377,13 @@ impl Open {
         })
     }
 
-    fn cancel(self, app: &mut VectorcraftApp) {
+    fn cancel(self, app: &mut VectorwaraqApp) {
         if self.owns_preview(app) {
             self.preview.cancel(app);
         }
     }
 
-    fn commit(&mut self, app: &mut VectorcraftApp, cmd: &str, params: Value) -> Result<(), String> {
+    fn commit(&mut self, app: &mut VectorwaraqApp, cmd: &str, params: Value) -> Result<(), String> {
         let Some(state) = app.session.active().filter(|state| state.uid == self.document) else {
             return Err(tl!("Return to the document where this dialog opened.").to_owned());
         };
@@ -402,13 +402,13 @@ impl Open {
 }
 
 /// Whether Object › Path › Simplify opens its dialog (the user kept its settings) instead of the slider.
-pub(crate) fn retained_simplify(app: &VectorcraftApp) -> bool {
+pub(crate) fn retained_simplify(app: &VectorwaraqApp) -> bool {
     let Some(ctx) = app.ui_ctx.as_ref() else { return false };
     saved_value::<Option<DialogFields>>(ctx, &SIMPLIFY_KEY).is_some()
 }
 
 /// Opens the dialog of `op` on its remembered values (Simplify: the ones kept for next time).
-pub(crate) fn open(app: &mut VectorcraftApp, op: PathOp) {
+pub(crate) fn open(app: &mut VectorwaraqApp, op: PathOp) {
     let opening = op.opening();
     let fields = if op == PathOp::Simplify {
         simplify_dialog(DEFAULT_TOLERANCE)
@@ -427,11 +427,11 @@ pub(crate) fn open(app: &mut VectorcraftApp, op: PathOp) {
 
 /// Simplify's More Options: the dialog on its defaults at the slider's `tolerance`. It does not lay the kept values
 /// over the opening, which would replace the slider's tolerance.
-pub(crate) fn open_simplify(app: &mut VectorcraftApp, tolerance: f64) {
+pub(crate) fn open_simplify(app: &mut VectorwaraqApp, tolerance: f64) {
     open_dialog(app, PathOp::Simplify, simplify_dialog(tolerance), None);
 }
 
-fn open_dialog(app: &mut VectorcraftApp, op: PathOp, fields: DialogFields, remember: Option<SaveKey>) {
+fn open_dialog(app: &mut VectorwaraqApp, op: PathOp, fields: DialogFields, remember: Option<SaveKey>) {
     let Some(ctx) = app.ui_ctx.clone() else {
         app.status("There is no window to show the dialog in.");
         return;
@@ -456,7 +456,7 @@ fn open_dialog(app: &mut VectorcraftApp, op: PathOp, fields: DialogFields, remem
         }
         if op == PathOp::Simplify { d.below(counts_row) } else { d }
     });
-    let ok = move |app: &mut VectorcraftApp, result: &craft::ui::patterns::form_dialogs::ParamResult| {
+    let ok = move |app: &mut VectorwaraqApp, result: &waraq::ui::patterns::form_dialogs::ParamResult| {
         let (cmd, params) = command(op, &result.fields);
         if op.previews() {
             let Some(mut record) = take_open(app, op) else { return Err(tl!("The path dialog is closed.").to_owned()) };
@@ -483,7 +483,7 @@ fn open_dialog(app: &mut VectorcraftApp, op: PathOp, fields: DialogFields, remem
     }
     let reverts = app.session.active().map_or(0, |state| state.reverts);
     let id = if op.previews() {
-        let cancel = Box::new(move |app: &mut VectorcraftApp| {
+        let cancel = Box::new(move |app: &mut VectorwaraqApp| {
             // A cancelled opening can leave a replacement with the same dialog ID.
             let id = app.object_dialogs.path.iter().find(|record| record.op == op).map(|record| record.id);
             if let Some(id) = id
@@ -519,7 +519,7 @@ fn open_dialog(app: &mut VectorcraftApp, op: PathOp, fields: DialogFields, remem
 }
 
 /// Opens Split Into Grid on a grid the size of the selection.
-pub(crate) fn open_split(app: &mut VectorcraftApp) {
+pub(crate) fn open_split(app: &mut VectorwaraqApp) {
     let Some(ctx) = app.ui_ctx.clone() else {
         app.status("There is no window to show the dialog in.");
         return;
@@ -536,7 +536,7 @@ pub(crate) fn open_split(app: &mut VectorcraftApp) {
     let dialog = HostedParamDialog::new(&ctx, SPLIT_COMMAND, split_fields(width, height), move |f| {
         ParamDialog::new(SPLIT_COMMAND, tl!("Split Into Grid"), split_rows(lengths)).values(Bind::bound(f)).previews_on(true, canvas)
     });
-    let ok = |app: &mut VectorcraftApp, result: &craft::ui::patterns::form_dialogs::ParamResult| {
+    let ok = |app: &mut VectorwaraqApp, result: &waraq::ui::patterns::form_dialogs::ParamResult| {
         let Some(mut record) = app.object_dialogs.split.take() else { return Err(tl!("The Split Into Grid dialog is closed.").to_owned()) };
         record.confirm(app, &result.fields).inspect_err(|_| app.object_dialogs.split = Some(record))
     };
@@ -550,13 +550,13 @@ pub(crate) fn open_split(app: &mut VectorcraftApp) {
 }
 
 /// Whether the dialog `id` previews, and its values.
-fn dialog_state(app: &VectorcraftApp, id: DialogId) -> Option<(bool, DialogFields)> {
+fn dialog_state(app: &VectorwaraqApp, id: DialogId) -> Option<(bool, DialogFields)> {
     app.dialogs()?.with(|h| h.get_by_id::<HostedParamDialog>(id).map(|d| (d.is_previewing(), d.fields().clone())))
 }
 
 /// Runs the previews of the open dialogs. Each pass applies only the dialog's own values, so a second pass in one
 /// frame finds the same params and runs nothing.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let mut records = std::mem::take(&mut app.object_dialogs.path);
     for r in &mut records {
         step(app, r);
@@ -573,7 +573,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
     }
 }
 
-fn step(app: &mut VectorcraftApp, r: &mut Open) {
+fn step(app: &mut VectorwaraqApp, r: &mut Open) {
     let Some((on, fields)) = dialog_state(app, r.id) else { return };
     let Some(state) = app.session.active().filter(|state| state.uid == r.document && state.reverts == r.reverts) else { return };
     if !r.owns_preview(app) {
@@ -623,7 +623,7 @@ fn step(app: &mut VectorcraftApp, r: &mut Open) {
 /// Simplify's Show Original Path: while the dialog previews with it on, every path the preview ran
 /// on, with its id, as it was before the preview (from the interaction's snapshot). Empty
 /// otherwise.
-pub(crate) fn original_paths(app: &VectorcraftApp) -> Vec<(NodeId, &PathData)> {
+pub(crate) fn original_paths(app: &VectorwaraqApp) -> Vec<(NodeId, &PathData)> {
     let Some(r) = app.object_dialogs.path.iter().find(|r| r.op == PathOp::Simplify && r.shown && r.owns_preview(app)) else { return vec![] };
     let Some(it) = app.session.active().and_then(|st| st.interaction.as_ref()) else { return vec![] };
     r.original
@@ -640,7 +640,7 @@ mod average_document_tests {
     use super::*;
     use crate::dialogs::tests::{app, cancel, confirm, is_open, set};
 
-    fn lines(app: &mut VectorcraftApp, top: i32) -> [u64; 2] {
+    fn lines(app: &mut VectorwaraqApp, top: i32) -> [u64; 2] {
         let a = app.run("shape.line", json!({"x1": 10, "y1": top, "x2": 50, "y2": top})).unwrap()["id"].as_u64().unwrap();
         let b = app.run("shape.line", json!({"x1": 60, "y1": top + 20, "x2": 100, "y2": top + 20})).unwrap()["id"].as_u64().unwrap();
         app.run("select.set", json!({"ids": [a, b]})).unwrap();
@@ -653,9 +653,9 @@ mod average_document_tests {
             let source_paths = lines(&mut app, 20);
             let uid = app.session.active().unwrap().uid;
             let generation = app.session.active().unwrap().reverts;
-            let dir = vectorcraft_testkit::TempDir::new("average-path-dialog-drawing");
+            let dir = vectorwaraq_testkit::TempDir::new("average-path-dialog-drawing");
             if revert {
-                let path = dir.join("saved-paths.vectorcraft");
+                let path = dir.join("saved-paths.vectorwaraq");
                 app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
                 app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
                 app.run("file.saveAs", json!({"path": path.to_string_lossy()})).unwrap();
@@ -665,7 +665,7 @@ mod average_document_tests {
                 assert_eq!(lines(&mut app, 80), source_paths);
                 app.run("document.activate", json!({"index": 0})).unwrap();
             }
-            let open = |app: &mut VectorcraftApp| {
+            let open = |app: &mut VectorwaraqApp| {
                 crate::menus::invoke(app, op.key(), json!({}));
                 assert!(is_open(app));
                 if op == PathOp::Average {
@@ -720,28 +720,28 @@ mod average_document_tests {
 
 #[cfg(test)]
 mod split_tests {
-    use craft::ui::dialog::HeldOk;
+    use waraq::ui::dialog::HeldOk;
     use serde_json::json;
 
     use super::*;
     use crate::dialogs::tests::{app, cancel, confirm, frame, is_open, set};
 
-    fn selected_rectangle(app: &mut VectorcraftApp, width: u32, height: u32) {
+    fn selected_rectangle(app: &mut VectorwaraqApp, width: u32, height: u32) {
         app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": width, "height": height})).unwrap();
         app.run("select.all", json!({})).unwrap();
     }
 
-    fn other_document(app: &mut VectorcraftApp) {
+    fn other_document(app: &mut VectorwaraqApp) {
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
         selected_rectangle(app, 150, 90);
     }
 
-    fn grid_after_file_revert(hold_ok: bool) -> VectorcraftApp {
+    fn grid_after_file_revert(hold_ok: bool) -> VectorwaraqApp {
         let mut app = app();
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        let folder = vectorcraft_testkit::TempDir::new("split-into-grid-revert");
-        let path = folder.join("drawing.vectorcraft");
+        let folder = vectorwaraq_testkit::TempDir::new("split-into-grid-revert");
+        let path = folder.join("drawing.vectorwaraq");
         selected_rectangle(&mut app, 112, 62);
         let original = app.session.active().unwrap().selection.objects[0];
         app.run("file.saveAs", json!({"path": path})).unwrap();
@@ -892,19 +892,19 @@ mod split_tests {
 
 #[cfg(test)]
 mod preview_document_tests {
-    use craft::ui::dialog::HeldOk;
+    use waraq::ui::dialog::HeldOk;
 
     use super::*;
     use crate::dialogs::tests::{app, cancel, confirm, frame, set};
 
-    fn dense_path(app: &mut VectorcraftApp, top: f64) -> u64 {
+    fn dense_path(app: &mut VectorwaraqApp, top: f64) -> u64 {
         let anchors: Vec<_> = (0..20).map(|i| json!({"x": 30 + i * 15, "y": top + (i % 2) as f64 * 0.1})).collect();
         let id = app.run("path.create", json!({"anchors": anchors})).unwrap()["id"].as_u64().unwrap();
         app.run("select.anchors", json!({"id": id, "anchors": [[0, 19]]})).unwrap();
         id
     }
 
-    fn drawings() -> (VectorcraftApp, NodeId) {
+    fn drawings() -> (VectorwaraqApp, NodeId) {
         let mut app = app();
         let id = dense_path(&mut app, 50.0);
         app.run("file.new", json!({"width": 500, "height": 400})).unwrap();
@@ -914,12 +914,12 @@ mod preview_document_tests {
         (app, NodeId(id))
     }
 
-    fn more_options(app: &mut VectorcraftApp) {
+    fn more_options(app: &mut VectorwaraqApp) {
         crate::menus::invoke(app, "object.path.simplify", json!({}));
         crate::dialogs::simplify_slider::more_options(app).unwrap();
     }
 
-    fn show_path_options(app: &mut VectorcraftApp, op: PathOp) {
+    fn show_path_options(app: &mut VectorwaraqApp, op: PathOp) {
         if op == PathOp::Simplify {
             more_options(app);
         } else {
@@ -929,15 +929,15 @@ mod preview_document_tests {
         set(app, "preview", json!(false));
     }
 
-    fn path_options_after_revert(op: PathOp, hold_ok: bool) -> (VectorcraftApp, DialogId) {
+    fn path_options_after_revert(op: PathOp, hold_ok: bool) -> (VectorwaraqApp, DialogId) {
         let mut app = app();
         let id = if op == PathOp::Simplify {
             dense_path(&mut app, 50.0)
         } else {
             app.run("shape.rectangle", json!({"x": 10, "y": 20, "width": 100, "height": 60})).unwrap()["id"].as_u64().unwrap()
         };
-        let folder = vectorcraft_testkit::TempDir::new("path-options-revert");
-        let path = folder.join("paths.vectorcraft");
+        let folder = vectorwaraq_testkit::TempDir::new("path-options-revert");
+        let path = folder.join("paths.vectorwaraq");
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
         app.run("file.saveAs", json!({"path": path})).unwrap();

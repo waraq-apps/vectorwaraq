@@ -22,7 +22,7 @@ impl<'a> Device<'a> for Builder<'_> {
         }
     }
 
-    fn set_blend_mode(&mut self, blend_mode: craft::pdf::interpret::BlendMode) {
+    fn set_blend_mode(&mut self, blend_mode: waraq::pdf::interpret::BlendMode) {
         let b = blend(blend_mode);
         if b != self.blend {
             self.flush_glyphs();
@@ -35,7 +35,7 @@ impl<'a> Device<'a> for Builder<'_> {
         self.fill_overprint = (fill, mode);
     }
 
-    fn draw_path(&mut self, path: &BezPath, transform: Affine, paint: &craft::pdf::interpret::Paint<'a>, draw_mode: &PathDrawMode) {
+    fn draw_path(&mut self, path: &BezPath, transform: Affine, paint: &waraq::pdf::interpret::Paint<'a>, draw_mode: &PathDrawMode) {
         self.flush_glyphs();
         self.flush_type3();
         let walked = self.walked(false);
@@ -50,11 +50,11 @@ impl<'a> Device<'a> for Builder<'_> {
             return;
         }
         let shading = match paint {
-            craft::pdf::interpret::Paint::Pattern(p) => match p.as_ref() {
+            waraq::pdf::interpret::Paint::Pattern(p) => match p.as_ref() {
                 Pattern::Shading(sp) => Some(sp),
                 Pattern::Tiling(_) => None,
             },
-            craft::pdf::interpret::Paint::Color(_) => None,
+            waraq::pdf::interpret::Paint::Color(_) => None,
         };
         // Patch and triangle meshes are gradient meshes; a stroke's, clipped to the stroke's outline
         // (as Illustrator writes a freeform gradient on a stroke).
@@ -148,12 +148,12 @@ impl<'a> Device<'a> for Builder<'_> {
         // as its bounding box but cuts its corners away (#1542).
         let redundant = clip_path.path.elements().len() <= 6
             && self.page.area() > 0.0
-            && vectorcraft_geom::hit::polygon_covers_rect(&clip_path.path, self.page, 0.01);
+            && vectorwaraq_geom::hit::polygon_covers_rect(&clip_path.path, self.page, 0.01);
         let kind = if redundant { FrameKind::Skip } else { FrameKind::Clip(Box::new(self.clip_node(&clip_path.path, fill_rule(clip_path.fill)))) };
         self.stack.push(Frame::new(kind));
     }
 
-    fn push_transparency_group(&mut self, opacity: f32, mask: Option<SoftMask<'a>>, blend_mode: craft::pdf::interpret::BlendMode) {
+    fn push_transparency_group(&mut self, opacity: f32, mask: Option<SoftMask<'a>>, blend_mode: waraq::pdf::interpret::BlendMode) {
         self.flush();
         let mask = mask.map(|m| self.soft_mask(&m));
         self.stack.push(Frame::new(FrameKind::Group { opacity, blend: blend(blend_mode), mask, isolate: false, knockout: false }));
@@ -166,7 +166,7 @@ impl<'a> Device<'a> for Builder<'_> {
         glyph: &Glyph<'a>,
         transform: Affine,
         glyph_transform: Affine,
-        paint: &craft::pdf::interpret::Paint<'a>,
+        paint: &waraq::pdf::interpret::Paint<'a>,
         draw_mode: &GlyphDrawMode,
     ) {
         // Clipping text paints nothing; its outlines arrive separately as a clip path.
@@ -257,7 +257,7 @@ impl<'a> Device<'a> for Builder<'_> {
                 // size and encoding (#9247).
                 let inline = if st.dict().obj_id().is_none() { crate::import_scan::hash128(&*st.raw_data()) } else { 0 };
                 let key =
-                    craft::pdf::interpret::CacheKey::cache_key(&r) ^ inline ^ if white { WHITE_KEY } else { 0 } ^ if intent { INTENT_KEY } else { 0 };
+                    waraq::pdf::interpret::CacheKey::cache_key(&r) ^ inline ^ if white { WHITE_KEY } else { 0 } ^ if intent { INTENT_KEY } else { 0 };
                 let (w, h) = (r.width(), r.height());
                 // CMYK images keep their samples (read once per image).
                 let known = !white && self.cmyk_keys.contains(&key);
@@ -302,7 +302,7 @@ impl<'a> Device<'a> for Builder<'_> {
                 let cs_ok = dict.get::<Name<'_>>(b"ColorSpace").is_some_and(|n| matches!(n.as_ref(), b"DeviceRGB" | b"DeviceGray"));
                 let jpeg = !white
                     && filters.len() == 1
-                    && matches!(filters[0], craft::pdf::syntax::Filter::DctDecode)
+                    && matches!(filters[0], waraq::pdf::syntax::Filter::DctDecode)
                     && cs_ok
                     && !dict.contains_key(b"SMask")
                     && !dict.contains_key(b"Mask")
@@ -354,7 +354,7 @@ impl<'a> Device<'a> for Builder<'_> {
             }
             Image::Stencil(s) => {
                 let white = self.white_images;
-                let key = craft::pdf::interpret::CacheKey::cache_key(&s) ^ if white { WHITE_KEY } else { 0 };
+                let key = waraq::pdf::interpret::CacheKey::cache_key(&s) ^ if white { WHITE_KEY } else { 0 };
                 // A mask painted in a solid color comes in as a grayscale image of what it paints
                 // (black, the rest white) colorized by that color, as the `.ai` reader opens an
                 // image mask: Fill and Recolor Artwork reach the color, a spot color keeps its ink,
@@ -365,7 +365,7 @@ impl<'a> Device<'a> for Builder<'_> {
                 s.with_stencil(
                     |luma, paint| {
                         let px = match paint {
-                            craft::pdf::interpret::Paint::Color(_) if !white => {
+                            waraq::pdf::interpret::Paint::Color(_) if !white => {
                                 // The walk doesn't count images: the ink is found by its color space.
                                 colorize = Some(self.paint(paint, false, None).0);
                                 luma.data.iter().map(|a| u8::MAX - a).collect()

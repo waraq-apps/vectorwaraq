@@ -2,13 +2,13 @@
 //! colour field clipped to the shape (or the stroke's outline), and the SVG reads back looking as
 //! the canvas paints it.
 
-use vectorcraft_color::freeform::spread_scale;
-use vectorcraft_color::{Color, Freeform, FreeformPoint, Gradient, GradientKind, GradientPaint, Paint};
-use vectorcraft_doc::{Appearance, AppearanceItem, Document, Node, NodeId, NodeKind};
-use vectorcraft_geom::{Point, Rect, shapes};
-use vectorcraft_svg::{ExportOptions, ImageMode, export_full, import};
-use vectorcraft_testkit::format::base64_decode;
-use vectorcraft_testkit::raster::{assert_similar, render_artboard};
+use vectorwaraq_color::freeform::spread_scale;
+use vectorwaraq_color::{Color, Freeform, FreeformPoint, Gradient, GradientKind, GradientPaint, Paint};
+use vectorwaraq_doc::{Appearance, AppearanceItem, Document, Node, NodeId, NodeKind};
+use vectorwaraq_geom::{Point, Rect, shapes};
+use vectorwaraq_svg::{ExportOptions, ImageMode, export_full, import};
+use vectorwaraq_testkit::format::base64_decode;
+use vectorwaraq_testkit::raster::{assert_similar, render_artboard};
 
 /// Red at the top left, blue at the bottom right, a half-transparent green at the top right.
 fn freeform() -> Paint {
@@ -38,7 +38,7 @@ fn doc_with(mut n: Node) -> Document {
 /// The data of the one embedded PNG.
 fn png_of(svg: &str) -> image::RgbaImage {
     let data = svg.split("data:image/png;base64,").nth(1).expect("an embedded PNG").split('"').next().unwrap();
-    let decoded = craft_image_codecs::decode(&base64_decode(data).unwrap()).unwrap();
+    let decoded = waraq_image_codecs::decode(&base64_decode(data).unwrap()).unwrap();
     image::RgbaImage::from_raw(decoded.width(), decoded.height(), decoded.to_rgba8()).unwrap()
 }
 
@@ -120,8 +120,8 @@ fn linked_images_write_the_gradient_next_to_the_svg_and_characters_stay_linear()
     assert_eq!(o.linked.len(), 1);
     assert!(o.linked[0].name.ends_with(".png") && o.svg.contains(&format!("xlink:href=\"{}\"", o.linked[0].name)), "{}", o.svg);
     // Characters keep a (linear) gradient paint, with a warning.
-    let style = vectorcraft_doc::CharStyle { size: 30.0, fill: freeform(), ..Default::default() };
-    let t = vectorcraft_doc::TextObject::point(Point::new(20.0, 60.0), "Hi", style);
+    let style = vectorwaraq_doc::CharStyle { size: 30.0, fill: freeform(), ..Default::default() };
+    let t = vectorwaraq_doc::TextObject::point(Point::new(20.0, 60.0), "Hi", style);
     let o = export_full(&doc_with(Node::new(NodeId(0), NodeKind::Text(Box::new(t)))), &ExportOptions::default(), None);
     assert!(o.svg.contains("linearGradient") && !o.svg.contains("<image"), "{}", o.svg);
     assert!(o.warnings.iter().any(|w| w.contains("characters")), "{:?}", o.warnings);
@@ -130,8 +130,8 @@ fn linked_images_write_the_gradient_next_to_the_svg_and_characters_stay_linear()
 /// A shallow grey ramp, dithered or not.
 fn shallow(dither: bool) -> Paint {
     let stops = vec![
-        vectorcraft_color::GradientStop::new(0.0, Color::rgb8(0x40, 0x40, 0x40)),
-        vectorcraft_color::GradientStop::new(1.0, Color::rgb8(0x4a, 0x4a, 0x4a)),
+        vectorwaraq_color::GradientStop::new(0.0, Color::rgb8(0x40, 0x40, 0x40)),
+        vectorwaraq_color::GradientStop::new(1.0, Color::rgb8(0x4a, 0x4a, 0x4a)),
     ];
     let mut g = Gradient::new(GradientKind::Linear, stops);
     g.dither = dither;
@@ -167,10 +167,10 @@ fn a_dithered_fill_is_an_image_at_the_raster_effects_resolution() {
 }
 
 /// Blue to yellow, left to right, mixed `method`'s way.
-fn blue_yellow(method: vectorcraft_color::GradientMethod) -> Paint {
+fn blue_yellow(method: vectorwaraq_color::GradientMethod) -> Paint {
     let stops = vec![
-        vectorcraft_color::GradientStop::new(0.0, Color::rgb(0.0, 0.0, 1.0)),
-        vectorcraft_color::GradientStop::new(1.0, Color::rgb(1.0, 1.0, 0.0)),
+        vectorwaraq_color::GradientStop::new(0.0, Color::rgb(0.0, 0.0, 1.0)),
+        vectorwaraq_color::GradientStop::new(1.0, Color::rgb(1.0, 1.0, 0.0)),
     ];
     let mut g = Gradient::new(GradientKind::Linear, stops);
     g.method = method;
@@ -185,7 +185,7 @@ fn blue_yellow(method: vectorcraft_color::GradientMethod) -> Paint {
 /// Classic gradient stays a vector gradient.
 #[test]
 fn perceptual_gradients_are_images_and_classic_ones_stay_vector() {
-    use vectorcraft_color::GradientMethod;
+    use vectorwaraq_color::GradientMethod;
     let shape = shapes::rectangle(Rect::new(20.0, 20.0, 180.0, 140.0));
     let p = blue_yellow(GradientMethod::Perceptual);
     let mut d = doc_with(Node::path(NodeId(0), shape.clone(), Appearance::basic(p.clone(), p, 4.0)));
@@ -220,12 +220,12 @@ fn perceptual_gradients_are_images_and_classic_ones_stay_vector() {
 /// around the wheel and through magenta the other way.
 #[test]
 fn hue_wheel_gradients_are_images_of_the_turn_around_the_wheel() {
-    use vectorcraft_color::GradientMethod;
+    use vectorwaraq_color::GradientMethod;
     let shape = shapes::rectangle(Rect::new(20.0, 20.0, 180.0, 140.0));
     for (method, middle) in [(GradientMethod::HueCounterclockwise, [0, 255, 0]), (GradientMethod::HueClockwise, [255, 0, 255])] {
         let stops = vec![
-            vectorcraft_color::GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)),
-            vectorcraft_color::GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0)),
+            vectorwaraq_color::GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)),
+            vectorwaraq_color::GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0)),
         ];
         let mut g = Gradient::new(GradientKind::Linear, stops);
         g.method = method;
@@ -253,7 +253,7 @@ fn hue_wheel_gradients_are_images_of_the_turn_around_the_wheel() {
 /// the perceptual mix without noise (dither applies to fills only).
 #[test]
 fn a_dithered_perceptual_fill_is_the_perceptual_mix_with_noise() {
-    use vectorcraft_color::GradientMethod;
+    use vectorwaraq_color::GradientMethod;
     let paint = |dither| {
         let Paint::Gradient(mut g) = blue_yellow(GradientMethod::Perceptual) else { panic!("a gradient") };
         g.gradient.dither = dither;

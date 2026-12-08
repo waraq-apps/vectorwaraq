@@ -2,12 +2,12 @@
 
 use egui::{Pos2, vec2};
 use serde_json::json;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app
 }
@@ -15,7 +15,7 @@ fn app() -> VectorcraftApp {
 /// One headless canvas frame on an 800 × 600 window, then the numbers of the tiles the marks control
 /// shows for the view that frame set.
 // PLAN: needs `pub(crate) mod marks` in canvas.rs (canvas-w10); the sheet's `mod marks;` is private to `canvas`.
-fn tile_numbers(app: &mut VectorcraftApp, ctx: &egui::Context) -> Vec<String> {
+fn tile_numbers(app: &mut VectorwaraqApp, ctx: &egui::Context) -> Vec<String> {
     let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))), ..Default::default() };
     ctx.run_ui(raw, |ui| crate::canvas::show(app, ui)).textures_delta.clear();
     let Some(view) = app.canvas_view() else { return vec![] };

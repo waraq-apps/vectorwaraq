@@ -1,23 +1,23 @@
 //! The desktop's Language packs: the Preferences page's list and the missing-pack bar, over the engine's packs
-//! ([`vectorcraft_engine::packs`]), which the web build doesn't have.
+//! ([`vectorwaraq_engine::packs`]), which the web build doesn't have.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use craft::theme::variant::Tone;
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Politeness, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::{Progress, Text};
-use craft::ui::layout_components::Row;
-use craft::ui::notices::Notice;
-use craft::ui::patterns::language_packs::{
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Politeness, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::{Progress, Text};
+use waraq::ui::layout_components::Row;
+use waraq::ui::notices::Notice;
+use waraq::ui::patterns::language_packs::{
     self, BarOffer, BarState, Consent, LanguagePackWords, MissingPackBar, injected, shown, shown_error, size_text,
 };
-use craft::ui::runtime::env::Env;
+use waraq::ui::runtime::env::Env;
 use egui::Ui;
 use serde_json::json;
-use vectorcraft_engine::packs::{self, Missing, Pack};
+use vectorwaraq_engine::packs::{self, Missing, Pack};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// Most characters of a language's name shown (an index may name it at any length).
 const MAX_NAME: usize = 40;
@@ -82,7 +82,7 @@ type IndexKey = (bool, u64, u64);
 pub(crate) fn language_name(tag: &str, own: Option<&str>) -> String {
     let own = own.map(|o| shown(o, MAX_NAME)).filter(|o| !o.is_empty());
     let primary = |t: &str| t.split(['-', '_']).next().unwrap_or_default().to_ascii_lowercase();
-    let languages = vectorcraft_doc::setup::LANGUAGES;
+    let languages = vectorwaraq_doc::setup::LANGUAGES;
     let known = languages
         .iter()
         .find(|(_, t, _)| t.eq_ignore_ascii_case(tag))
@@ -108,9 +108,9 @@ fn provides(p: &Pack) -> String {
 
 /// Once a frame: announces the installs that ended, and installs the pack the bar asked the list for once it
 /// arrives.
-pub(crate) fn tick(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn tick(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     if !app.language_packs.refused.is_empty() && packs::backend().is_some_and(|b| b.downloads_on()) {
-        // Downloading came on (Refresh List, the bar, another Craft app): the refusals no longer hold.
+        // Downloading came on (Refresh List, the bar, another Waraq app): the refusals no longer hold.
         let refused = std::mem::take(&mut app.language_packs.refused);
         app.language_packs.errors.retain(|key, _| !refused.contains(key));
     }
@@ -148,7 +148,7 @@ pub(crate) fn tick(app: &mut VectorcraftApp, ctx: &egui::Context) {
 }
 
 /// Handles the shared consent decision and remembers which messages are only temporary refusals.
-fn consent(app: &mut VectorcraftApp, ui: &Ui, injected: bool, key: &str) -> bool {
+fn consent(app: &mut VectorwaraqApp, ui: &Ui, injected: bool, key: &str) -> bool {
     app.language_packs.clear(key);
     let Some(backend) = packs::backend() else { return false };
     let decision = language_packs::consent(backend.downloads_on(), injected, packs::enable_downloads);
@@ -163,7 +163,7 @@ fn consent(app: &mut VectorcraftApp, ui: &Ui, injected: bool, key: &str) -> bool
 
 /// `proof.installPack` for `locale`; a refusal is kept for its row. An install that started is watched from now on,
 /// so its end is announced even when it ends before the next frame looks; one that is done already is announced now.
-fn install(app: &mut VectorcraftApp, locale: &str) {
+fn install(app: &mut VectorwaraqApp, locale: &str) {
     app.language_packs.clear(locale);
     match app.run("proof.installPack", json!({ "locale": locale })) {
         Ok(r) if r["installed"] == true => announce_end(app, locale, None),
@@ -179,7 +179,7 @@ fn install(app: &mut VectorcraftApp, locale: &str) {
 }
 
 /// Says in the status bar, a live region, that the install of `locale` ended: installed, or its `error`.
-fn announce_end(app: &mut VectorcraftApp, locale: &str, error: Option<&str>) {
+fn announce_end(app: &mut VectorwaraqApp, locale: &str, error: Option<&str>) {
     let own = packs::installed().into_iter().find(|i| i.locale == locale).map(|i| i.name);
     let name = language_name(locale, own.as_deref());
     let message = match error {
@@ -192,7 +192,7 @@ fn announce_end(app: &mut VectorcraftApp, locale: &str, error: Option<&str>) {
 }
 
 /// Removes through `proof.removePack`; a failure is kept for its row and announced.
-fn remove(app: &mut VectorcraftApp, locale: &str) {
+fn remove(app: &mut VectorwaraqApp, locale: &str) {
     app.language_packs.clear(locale);
     let own = packs::installed().into_iter().find(|p| p.locale == locale).map(|p| p.name);
     let name = language_name(locale, own.as_deref());
@@ -210,7 +210,7 @@ fn remove(app: &mut VectorcraftApp, locale: &str) {
 
 /// `proof.packs {refresh: true}` (fetching runs on the engine's thread); a refusal is kept under `key` → whether
 /// the fetch started.
-fn refresh(app: &mut VectorcraftApp, key: &str) -> bool {
+fn refresh(app: &mut VectorwaraqApp, key: &str) -> bool {
     app.language_packs.index = None;
     match app.run("proof.packs", json!({ "refresh": true })) {
         Ok(_) => true,
@@ -222,7 +222,7 @@ fn refresh(app: &mut VectorcraftApp, key: &str) -> bool {
 }
 
 /// The index fetched last, read again only when a fetch starts or ends or the installed packs change.
-fn index(app: &mut VectorcraftApp) -> Vec<Pack> {
+fn index(app: &mut VectorwaraqApp) -> Vec<Pack> {
     let key = (packs::status().refreshing, packs::index_generation(), packs::generation());
     if let Some((k, list)) = &app.language_packs.index
         && *k == key
@@ -235,7 +235,7 @@ fn index(app: &mut VectorcraftApp) -> Vec<Pack> {
 }
 
 /// The failure to show for `locale` (`""`: the list): the window's own, else the engine's last.
-fn error_of(app: &VectorcraftApp, errors: &BTreeMap<String, String>, locale: &str) -> Option<String> {
+fn error_of(app: &VectorwaraqApp, errors: &BTreeMap<String, String>, locale: &str) -> Option<String> {
     app.language_packs.errors.get(locale).cloned().or_else(|| errors.get(locale).map(|e| shown_error(e)))
 }
 
@@ -251,7 +251,7 @@ fn installing_text(done: u64, total: u64) -> String {
 }
 
 /// The desktop part of Preferences › Language Packs ([`super::page`]).
-pub(super) fn page(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub(super) fn page(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let Some(backend) = packs::backend() else {
         Notice::new(Tone::Warn, tl!("Language packs aren't available: there is no font store folder for this user.")).show(ui);
         return;
@@ -342,7 +342,7 @@ pub(super) fn page(app: &mut VectorcraftApp, ui: &mut Ui) {
 
 /// What the bar offers for the front document, worked out again when the document, the installed packs or the
 /// list change (at most once a [`MISSING_REFRESH_SECS`] while the document is being edited).
-fn missing(app: &mut VectorcraftApp, ctx: &egui::Context) -> Vec<Missing> {
+fn missing(app: &mut VectorwaraqApp, ctx: &egui::Context) -> Vec<Missing> {
     let now = ctx.input(|i| i.time);
     let Some(st) = app.session.active() else { return Vec::new() };
     let key = MissingKey {
@@ -364,7 +364,7 @@ fn missing(app: &mut VectorcraftApp, ctx: &egui::Context) -> Vec<Missing> {
             return m.clone();
         }
     }
-    let m = vectorcraft_engine::cmd::packs::missing(&app.session);
+    let m = vectorwaraq_engine::cmd::packs::missing(&app.session);
     app.language_packs.missing = Some((key, now, m.clone()));
     m
 }
@@ -375,7 +375,7 @@ fn offer_key(m: &Missing) -> String {
 }
 
 /// The offer the bar shows for the front document: the first language missing a pack whose bar wasn't closed.
-fn shown_offer(app: &mut VectorcraftApp, ctx: &egui::Context) -> Option<Missing> {
+fn shown_offer(app: &mut VectorwaraqApp, ctx: &egui::Context) -> Option<Missing> {
     packs::backend()?;
     let document = app.session.active()?.uid;
     missing(app, ctx).into_iter().find(|m| {
@@ -387,7 +387,7 @@ fn shown_offer(app: &mut VectorcraftApp, ctx: &egui::Context) -> Option<Missing>
 /// The missing-pack bar at the foot of the canvas `area`: "<Language> spelling and hyphenation need a Language
 /// pack.", with Install (and the size) when the list has the pack, else Get Language Pack, which fetches the list
 /// and then installs it. Closing it hides it for that language in this document.
-pub(crate) fn bar(app: &mut VectorcraftApp, ui: &mut Ui, area: egui::Rect) {
+pub(crate) fn bar(app: &mut VectorwaraqApp, ui: &mut Ui, area: egui::Rect) {
     let Some(offer) = shown_offer(app, &ui.ctx().clone()) else { return };
     let Some(document) = app.session.active().map(|st| st.uid) else { return };
     let status = packs::status();

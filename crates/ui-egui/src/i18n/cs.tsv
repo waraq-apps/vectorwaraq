@@ -1134,7 +1134,7 @@
 	Texturizer…	Texturovač…
 	System Title Bar	Systémové záhlaví okna
 	VectorWaraq Title Bar on Every Desktop	Záhlaví okna VectorWaraqu v každém desktopovém prostředí
-	The VECTORCRAFT_TITLEBAR environment variable chooses the title bar while it is set.	Dokud je proměnná prostředí VECTORCRAFT_TITLEBAR nastavena, záhlaví okna volí ona.
+	The VECTORWARAQ_TITLEBAR environment variable chooses the title bar while it is set.	Dokud je proměnná prostředí VECTORWARAQ_TITLEBAR nastavena, záhlaví okna volí ona.
 	System Title Bar takes precedence over this option while it is on.	Dokud je Systémové záhlaví okna zapnuté, má přednost před touto volbou.
 	This desktop draws the window's title bar with this option on or off while VectorWaraq Title Bar on Every Desktop is off.	Dokud je Záhlaví okna VectorWaraqu v každém desktopovém prostředí vypnuté, toto desktopové prostředí kreslí záhlaví okna bez ohledu na to, zda je tato volba zapnutá.
 	Exit	Ukončit
@@ -4729,7 +4729,7 @@ axis	Both	Obě
 	Width	Šířka
 	:	:
 effect	Regular	Pravidelný
-	Saving Poster.vectorcraft	Ukládání Poster.vectorcraft
+	Saving Poster.vectorwaraq	Ukládání Poster.vectorwaraq
 	Community	Komunita
 	Hide Bar	Skrýt panel
 	More Options	Další možnosti
@@ -4945,8 +4945,8 @@ font-technology	Variable	Variabilní
 	Shows each tool group's name above its tools in the toolbar; off, the groups follow one another with nothing between them.	Zobrazuje název každé skupiny nástrojů nad jejími nástroji v panelu nástrojů; při vypnutí skupiny následují jedna za druhou bez ničeho mezi nimi.
 	From now on, documents you open or create open as tabs; off, each opens in a floating window. Documents already open stay where they are.	Dokumenty, které od teď otevřete nebo vytvoříte, se otevírají jako karty; při vypnutí se každý otevře v plovoucím okně. Už otevřené dokumenty zůstanou, kde jsou.
 	Makes the document tabs taller and their names larger.	Karty dokumentů budou vyšší a jejich názvy větší.
-	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORCRAFT_TITLEBAR variable takes precedence.	Od příštího spuštění kreslí záhlaví okna systém tam, kde by jinak VectorWaraq kreslil své vlastní; v Linuxu a systémech BSD má přednost proměnná VECTORCRAFT_TITLEBAR.
-	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORCRAFT_TITLEBAR variable chooses it.	Od příštího spuštění kreslí VectorWaraq záhlaví okna i tam, kde by ho kreslilo pracovní prostředí, pokud není zapnuté Systémové záhlaví okna nebo ho nevolí proměnná VECTORCRAFT_TITLEBAR.
+	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORWARAQ_TITLEBAR variable takes precedence.	Od příštího spuštění kreslí záhlaví okna systém tam, kde by jinak VectorWaraq kreslil své vlastní; v Linuxu a systémech BSD má přednost proměnná VECTORWARAQ_TITLEBAR.
+	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORWARAQ_TITLEBAR variable chooses it.	Od příštího spuštění kreslí VectorWaraq záhlaví okna i tam, kde by ho kreslilo pracovní prostředí, pokud není zapnuté Systémové záhlaví okna nebo ho nevolí proměnná VECTORWARAQ_TITLEBAR.
 	Makes the interface larger or smaller; art on the canvas keeps its size at the same zoom.	Zvětší nebo zmenší rozhraní; kresba na plátně si při stejném zvětšení zachová velikost.
 	The tool pointers VectorWaraq draws grow and shrink with UI Scaling; off, they keep their size.	Ukazatele nástrojů, které kreslí VectorWaraq, se zvětšují a zmenšují s Měřítkem rozhraní; při vypnutí si zachovají velikost.
 	The language of the interface; Auto uses the system's language. The dialog switches language as soon as you choose one.	Jazyk rozhraní; Automaticky použije jazyk systému. Dialog přepne jazyk, jakmile nějaký zvolíte.
@@ -9087,7 +9087,7 @@ breakText	Glyphs	Glyfy
 @msg	EPS options: {e}	Volby EPS: {e}
 @msg	EPS {field} `{s}`: {allowed}	EPS {field} `{s}`: {allowed}
 @msg	Error.prototype.toString was called on a value that is not an object	Error.prototype.toString byla zavolána na hodnotě, která není objekt
-@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorcraft	Exportovat pro obrazovky zapisuje png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai nebo vectorcraft
+@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorwaraq	Exportovat pro obrazovky zapisuje png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai nebo vectorwaraq
 @msg	Flare click coordinates must be finite numbers	Souřadnice kliknutí pro Odlesk musí být konečná čísla
 @msg	Function.prototype.toString was called on a value that is not a function	Function.prototype.toString byla zavolána na hodnotě, která není funkce
 @msg	HTML Text applies to object slices of type only	Text HTML se týká jen řezů objektů s textem

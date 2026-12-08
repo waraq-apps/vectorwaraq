@@ -1,4 +1,4 @@
-//! Placed documents (`file.place` of a VectorCraft document, a PDF, a `.ai` file or an EPS file
+//! Placed documents (`file.place` of a VectorWaraq document, a PDF, a `.ai` file or an EPS file
 //! from a file, with `link`): one locked object showing an artboard of the document, a page of the
 //! PDF or the EPS file's art, a [`PlacedDocument`]. An EPS file whose bytes a `.ai` file's editing
 //! data includes opens as one too, read from those bytes.
@@ -19,20 +19,20 @@ use std::borrow::Cow;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use vectorcraft_doc::links::hash_bytes;
-use vectorcraft_doc::placed_document::{PREVIEW_MAX, PREVIEW_PX_PER_PT, key_for};
-use vectorcraft_doc::{ColorMode, Document, ImageBlob, LinkInfo, Node, NodeKind, PageBox, PlacedDocument, PlacementOptions};
-use vectorcraft_geom::{Affine, Rect};
-use vectorcraft_pdf::CropTo;
+use vectorwaraq_doc::links::hash_bytes;
+use vectorwaraq_doc::placed_document::{PREVIEW_MAX, PREVIEW_PX_PER_PT, key_for};
+use vectorwaraq_doc::{ColorMode, Document, ImageBlob, LinkInfo, Node, NodeKind, PageBox, PlacedDocument, PlacementOptions};
+use vectorwaraq_geom::{Affine, Rect};
+use vectorwaraq_pdf::CropTo;
 
 use super::super::fileio;
 use super::super::{EngineError, NodeId, Result, bad};
 
 /// The largest file placed (bytes).
 pub(crate) const MAX_FILE: usize = 256 << 20;
-/// The format ids of VectorCraft documents.
-const NATIVE: [&str; 2] = ["vectorcraft", "template"];
-/// The type a placed VectorCraft document's bytes are stored with (a PDF's: its format's).
+/// The format ids of VectorWaraq documents.
+const NATIVE: [&str; 2] = ["vectorwaraq", "template"];
+/// The type a placed VectorWaraq document's bytes are stored with (a PDF's: its format's).
 const MIME: &str = "application/json";
 /// The type a placed EPS or PostScript file's bytes are stored with.
 pub(crate) const POSTSCRIPT: &str = "application/postscript";
@@ -45,20 +45,20 @@ pub(crate) fn is_postscript_ai_key(key: &str) -> bool {
     key.contains(&format!("{AI_MARK}-"))
 }
 
-/// Is `name` with `bytes` a VectorCraft document?
+/// Is `name` with `bytes` a VectorWaraq document?
 pub(crate) fn is_native(name: &str, bytes: &[u8]) -> bool {
     fileio::detect(name, bytes).is_some_and(|f| NATIVE.contains(&f.id))
 }
 
 /// Is `name` with `bytes` a PDF, or a `.ai` or `.ait` file read as PDF pages (not PostScript)?
 pub(crate) fn is_pdf(name: &str, bytes: &[u8]) -> bool {
-    fileio::detect(name, bytes).is_some_and(|f| matches!(f.id, "pdf" | "ai" | "ait")) && !vectorcraft_pdf::is_postscript(bytes)
+    fileio::detect(name, bytes).is_some_and(|f| matches!(f.id, "pdf" | "ai" | "ait")) && !vectorwaraq_pdf::is_postscript(bytes)
 }
 
 /// Is `bytes` an EPS file, a PostScript file or a PostScript `.ai` or `.ait` file, read by the EPS
 /// importer (not a DCS file, which is placed as a linked image)?
 pub(crate) fn is_postscript(bytes: &[u8]) -> bool {
-    vectorcraft_pdf::is_postscript(bytes) && !super::dcs::is_dcs(bytes)
+    vectorwaraq_pdf::is_postscript(bytes) && !super::dcs::is_dcs(bytes)
 }
 
 /// The editing data of the `.ai` file `name` (`bytes`) when its PDF part is only a placeholder, or
@@ -109,7 +109,7 @@ fn crop_to(b: PageBox) -> CropTo {
     }
 }
 
-/// An artboard of a VectorCraft document, or a page of a PDF or `.ai` file, read as art to place.
+/// An artboard of a VectorWaraq document, or a page of a PDF or `.ai` file, read as art to place.
 pub(crate) struct DocumentArt {
     /// The document, its layers taken: the art's resources.
     pub doc: Document,
@@ -125,7 +125,7 @@ pub(crate) struct DocumentArt {
     pub editing_data: bool,
 }
 
-/// Artboard `page` (1-based) of the VectorCraft document `name` (`bytes`, read from `path` when
+/// Artboard `page` (1-based) of the VectorWaraq document `name` (`bytes`, read from `path` when
 /// there is one, so its linked images are found), clipped to the artboard unless `bounding`; or
 /// page `page` of the PDF or `.ai` file `name`, clipped to its box `page_box` unless `bounding`
 /// ([`super::pdf_art`]); or the art of the EPS or PostScript file `name` ([`is_postscript`]) on
@@ -144,11 +144,11 @@ pub(crate) fn document_art(
 }
 
 /// [`document_art`] of `bytes` and, for a PDF already read, `opened`: the PDF `bytes` as
-/// [`vectorcraft_pdf::open_pdf`] read it without a password, so its page is read without reading
+/// [`vectorwaraq_pdf::open_pdf`] read it without a password, so its page is read without reading
 /// the file again.
 fn opened_document_art(
     name: &str,
-    (bytes, opened): (&[u8], Option<&vectorcraft_pdf::Opened>),
+    (bytes, opened): (&[u8], Option<&vectorwaraq_pdf::Opened>),
     path: Option<&str>,
     page: u32,
     bounding: bool,
@@ -167,7 +167,7 @@ fn opened_document_art(
         let o = fileio::LoadOptions { crop: crop_to(page_box), ..Default::default() };
         return super::pdf_art(name, (bytes, opened), path, page as usize, o, bounding, cmd);
     }
-    // A VectorCraft document, or an EPS or PostScript file: the document our EPS files carry, else
+    // A VectorWaraq document, or an EPS or PostScript file: the document our EPS files carry, else
     // what its PostScript draws.
     let mut l = fileio::load(name, bytes)?;
     // Its linked images show their files; its placed documents stay as they are, unless their
@@ -181,7 +181,7 @@ fn opened_document_art(
     // Measure and crop in this source's composite fonts, not those of the front document.
     // The existing thread-local loan restores its caller's context on every return or unwind.
     let source_fonts = l.doc.composite_fonts.clone();
-    let _source_fonts = vectorcraft_text::FontDb::global().lend_document_composite_fonts(&source_fonts);
+    let _source_fonts = vectorwaraq_text::FontDb::global().lend_document_composite_fonts(&source_fonts);
     // The native file does not store type's layout bounds. Measure them before cropping or
     // copying the art, so the placed group keeps the positions of aligned point type.
     for warning in crate::Session::refresh_text_bounds(&mut l.doc) {
@@ -259,7 +259,7 @@ fn group(nodes: Vec<Node>, clip: Option<Rect>) -> Node {
 }
 
 /// `p`'s file (`bytes`) read as the art it shows: how the document model reads placed documents
-/// ([`vectorcraft_doc::placed_document::set_loader`]).
+/// ([`vectorwaraq_doc::placed_document::set_loader`]).
 /// `None` past [`MAX_NESTED_READS`] placed documents read inside one another: opening a file can
 /// draw the placed documents in it, whose files can place others.
 pub(crate) fn read_document(p: &PlacedDocument, bytes: &[u8]) -> Option<(Document, Node, Rect)> {
@@ -277,7 +277,7 @@ std::thread_local! {
 }
 
 /// `p`'s file read again, while it is the file it was read from (how the document model gets it
-/// when only the preview is stored, [`vectorcraft_doc::placed_document::set_file_reader`]).
+/// when only the preview is stored, [`vectorwaraq_doc::placed_document::set_file_reader`]).
 pub(crate) fn read_file_again(p: &PlacedDocument) -> Option<Vec<u8>> {
     // The stored path is followed as stored paths are, but with no document to share a network
     // folder with: a file on another computer is never read here, even one resolving refused
@@ -294,7 +294,7 @@ pub(crate) fn read_file_again(p: &PlacedDocument) -> Option<Vec<u8>> {
     Some(bytes)
 }
 
-/// A VectorCraft document, or a PDF or `.ai` file, read for placing linked.
+/// A VectorWaraq document, or a PDF or `.ai` file, read for placing linked.
 #[derive(Clone)]
 pub(crate) struct Source {
     /// The file's bytes, with their preview.
@@ -312,7 +312,7 @@ pub(crate) struct Source {
     pub editing_data: bool,
 }
 
-/// The VectorCraft document `name` (`bytes`, from `path` when there is one) read for showing
+/// The VectorWaraq document `name` (`bytes`, from `path` when there is one) read for showing
 /// artboard `page`, or the PDF or `.ai` file for showing page `page` clipped to its box
 /// `page_box` (its art's bounds when `bounding`).
 pub(crate) fn source(name: &str, bytes: &[u8], path: Option<&str>, page: u32, bounding: bool, page_box: PageBox, cmd: &str) -> Result<Source> {
@@ -326,8 +326,8 @@ pub(crate) struct SharedFile<'a> {
     pub bytes: &'a Arc<Vec<u8>>,
     /// The bytes' hash ([`hash_bytes`]).
     pub hash: &'a str,
-    /// The bytes as [`vectorcraft_pdf::open_pdf`] read them, without a password.
-    pub opened: &'a vectorcraft_pdf::Opened,
+    /// The bytes as [`vectorwaraq_pdf::open_pdf`] read them, without a password.
+    pub opened: &'a vectorwaraq_pdf::Opened,
 }
 
 /// [`source`] of page `page` of `file`: several pages of one file read this way share one copy of
@@ -392,7 +392,7 @@ fn read_source(
     blob.proxy = preview(&a.doc, &art, a.frame).map(Arc::new);
     let (color_mode, editing_data) = (a.doc.color_mode, a.editing_data);
     // Drawing it needn't read it again.
-    vectorcraft_doc::placed_document::prime(&shown, blob.bytes.clone(), (a.doc, art, a.frame));
+    vectorwaraq_doc::placed_document::prime(&shown, blob.bytes.clone(), (a.doc, art, a.frame));
     let s = Source { blob, key, page_box, frame: a.frame, warnings: a.warnings, color_mode, editing_data };
     if !confined {
         let mut m = lock_memo();
@@ -423,8 +423,8 @@ fn preview(doc: &Document, art: &Node, frame: Rect) -> Option<Vec<u8>> {
     let (w, h) = (side(frame.width()), side(frame.height()));
     let view = Affine::scale_non_uniform(w as f64 / frame.width().max(1e-9), h as f64 / frame.height().max(1e-9))
         * Affine::translate((-frame.x0, -frame.y0));
-    let mut r = vectorcraft_render::Renderer::new();
-    let img = vectorcraft_render::placed_document::render_inside(&mut r, doc, &Arc::new(art.clone()), w as u16, h as u16, view)?;
+    let mut r = vectorwaraq_render::Renderer::new();
+    let img = vectorwaraq_render::placed_document::render_inside(&mut r, doc, &Arc::new(art.clone()), w as u16, h as u16, view)?;
     // Premultiplied → straight.
     let px = img
         .pixels
@@ -440,26 +440,26 @@ fn preview(doc: &Document, art: &Node, frame: Rect) -> Option<Vec<u8>> {
     let inner = |x: u32, y: u32| x > 0 && y > 0 && x + 1 < w && y + 1 < h;
     if rgba.enumerate_pixels().all(|(x, y, p)| p[3] >= 250 || !inner(x, y)) {
         let rgb = image::DynamicImage::ImageRgba8(rgba).to_rgb8();
-        let raw = craft_image_codecs::Image::from_raw(
+        let raw = waraq_image_codecs::Image::from_raw(
             rgb.width(),
             rgb.height(),
-            craft_image_codecs::ChannelLayout::Rgb,
-            craft_image_codecs::SampleType::U8,
+            waraq_image_codecs::ChannelLayout::Rgb,
+            waraq_image_codecs::SampleType::U8,
             rgb.into_raw(),
         )
         .ok()?;
-        let opts = craft_image_codecs::EncodeOptions { jpeg_quality: 80, ..Default::default() };
-        craft_image_codecs::encode(&raw, craft_image_codecs::Format::Jpeg, &opts).ok()
+        let opts = waraq_image_codecs::EncodeOptions { jpeg_quality: 80, ..Default::default() };
+        waraq_image_codecs::encode(&raw, waraq_image_codecs::Format::Jpeg, &opts).ok()
     } else {
-        let raw = craft_image_codecs::Image::from_raw(
+        let raw = waraq_image_codecs::Image::from_raw(
             rgba.width(),
             rgba.height(),
-            craft_image_codecs::ChannelLayout::Rgba,
-            craft_image_codecs::SampleType::U8,
+            waraq_image_codecs::ChannelLayout::Rgba,
+            waraq_image_codecs::SampleType::U8,
             rgba.into_raw(),
         )
         .ok()?;
-        craft_image_codecs::encode(&raw, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).ok()
+        waraq_image_codecs::encode(&raw, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).ok()
     }
 }
 
@@ -510,7 +510,7 @@ pub(crate) fn full_documents(d: &Document) -> (Cow<'_, Document>, Vec<String>) {
     let mut previews = BTreeSet::new();
     for p in need {
         let Some(blob) = out.images.get(&p.key) else { continue };
-        match vectorcraft_doc::placed_document::full_bytes(&p, blob) {
+        match vectorwaraq_doc::placed_document::full_bytes(&p, blob) {
             Some(bytes) => {
                 out.images.insert(
                     p.key.clone(),
@@ -543,7 +543,7 @@ pub(crate) fn expand(d: &mut Document, id: NodeId, cmd: &str) -> Result<()> {
     let n = d.stored_node(id).map(|(n, _)| Node::clone(n)).ok_or(EngineError::NoNode(id))?;
     let NodeKind::PlacedDocument(p) = &n.kind else { return Err(bad(cmd, format!("object {} is not a placed document", id.0))) };
     let blob = d.images.get(&p.key).ok_or_else(|| bad(cmd, format!("object {} has lost its file's contents: relink it", id.0)))?;
-    let bytes = vectorcraft_doc::placed_document::full_bytes(p, blob)
+    let bytes = vectorwaraq_doc::placed_document::full_bytes(p, blob)
         .ok_or_else(|| bad(cmd, format!("{} can't be read, or changed since it was read: relink or update it first", p.link.path)))?;
     let a = document_art(p.link.name(), &bytes, Some(&p.link.path), p.page(), p.bounding, p.page_box, cmd)?;
     let m = p.art_xf(a.frame).ok_or_else(|| bad(cmd, format!("object {} has no size", id.0)))?;

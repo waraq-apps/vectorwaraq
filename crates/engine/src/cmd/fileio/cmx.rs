@@ -1,20 +1,20 @@
-//! `.cmx` exchange files for every path that writes them (`craft_cdr::write_cmx`):
+//! `.cmx` exchange files for every path that writes them (`waraq_cdr::write_cmx`):
 //! `document.export {format: cmx}` and Export As. The chosen artboard (default the first) is the
 //! file's page; with Use Artboards each chosen artboard (default all) is a page of one file. Each
 //! top-level layer with art over a page is a layer of that page, holding that art as
-//! [`vectorcraft_metafile::painted_layers`] gives it: fills and strokes in their colors (CMYK, RGB,
+//! [`vectorwaraq_metafile::painted_layers`] gives it: fills and strokes in their colors (CMYK, RGB,
 //! gray, spot colors with their tints and Registration), type as glyph outlines, and gradients and
 //! patterns as one color. What the file can't hold comes back in the warnings.
 
-use craft_cdr::Limits;
-use craft_cdr::model as cd;
+use waraq_cdr::Limits;
+use waraq_cdr::model as cd;
 use kurbo::PathEl;
 use serde_json::Value;
-use vectorcraft_color::swatch::REGISTRATION;
-use vectorcraft_color::{Color, Paint, Swatch};
-use vectorcraft_doc::{Document, LineCap, LineJoin, StrokeLayer};
-use vectorcraft_geom::{BezPath, FillRule, Point};
-use vectorcraft_metafile::Painted;
+use vectorwaraq_color::swatch::REGISTRATION;
+use vectorwaraq_color::{Color, Paint, Swatch};
+use vectorwaraq_doc::{Document, LineCap, LineJoin, StrokeLayer};
+use vectorwaraq_geom::{BezPath, FillRule, Point};
+use vectorwaraq_metafile::Painted;
 
 use super::super::{Result, bad};
 use super::{ArtboardPick, Encoded, FormatOption};
@@ -56,7 +56,7 @@ pub(super) fn encode(doc: &Document, f: &super::Format, p: &Value, use_artboards
         .iter()
         .map(|&b| doc.artboards.get(b).map(|a| a.rect).ok_or_else(|| bad(C, format!("no artboard {}", b + 1))))
         .collect::<Result<Vec<_>>>()?;
-    vectorcraft_metafile::check_regions(&rects).map_err(|e| bad(C, e))?;
+    vectorwaraq_metafile::check_regions(&rects).map_err(|e| bad(C, e))?;
     let mut warnings = Vec::new();
     let mut note = |w: &str| {
         if !warnings.iter().any(|x: &String| x == w) {
@@ -65,7 +65,7 @@ pub(super) fn encode(doc: &Document, f: &super::Format, p: &Value, use_artboards
     };
     let mut pages = Vec::with_capacity(rects.len());
     for r in &rects {
-        let art = vectorcraft_metafile::painted_layers(doc, *r).map_err(|e| bad(C, e))?;
+        let art = vectorwaraq_metafile::painted_layers(doc, *r).map_err(|e| bad(C, e))?;
         art.warnings.iter().for_each(|w| note(w));
         if art.images {
             note(IMAGES);
@@ -113,7 +113,7 @@ pub(super) fn encode(doc: &Document, f: &super::Format, p: &Value, use_artboards
         left_out: Default::default(),
     };
     // The limits `document.open` reads `.cmx` files with, so the file opens whole again.
-    let written = craft_cdr::write_cmx(&drawing, Limits::default()).map_err(|e| bad(C, e.to_string()))?;
+    let written = waraq_cdr::write_cmx(&drawing, Limits::default()).map_err(|e| bad(C, e.to_string()))?;
     for (set, w) in [
         (written.nonzero_fills, NONZERO),
         (written.split_paths, SPLIT),

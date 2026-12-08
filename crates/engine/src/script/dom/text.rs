@@ -7,7 +7,7 @@
 //! <https://ai-scripting.docsforadobe.dev/jsobjref/CharacterAttributes/> and
 //! <https://ai-scripting.docsforadobe.dev/jsobjref/TextFonts/> describe them.
 //!
-//! VectorCraft's own rules, which the help pages do not state:
+//! VectorWaraq's own rules, which the help pages do not state:
 //! - A layer's or group's `textFrames` list the type directly in it, topmost first. Their `add()`,
 //!   `pointText`, `areaText` and `pathText` put the new type on top of its contents, and a hidden
 //!   or locked layer or group throws.
@@ -46,9 +46,9 @@ use std::rc::Rc;
 use std::sync::{Arc, Weak};
 
 use serde_json::{Value, json};
-use vectorcraft_color::Paint;
-use vectorcraft_doc::{CharStyle, Justify, TextKind, TextObject};
-use vectorcraft_js::{Data, HostClass, HostError, HostFunction, HostItem, HostMember, MemberInfo, Realm, RunError, host_ref};
+use vectorwaraq_color::Paint;
+use vectorwaraq_doc::{CharStyle, Justify, TextKind, TextObject};
+use vectorwaraq_js::{Data, HostClass, HostError, HostFunction, HostItem, HostMember, MemberInfo, Realm, RunError, host_ref};
 
 use super::{
     Answer, Described, Doc, Host, Item, Link, NOT_FOUND, ON_LOCKED_ARTBOARD, STALE_ITEM, all_editable, arg, boolean, class, colors, command, doc_of,
@@ -516,7 +516,7 @@ fn read_contents(h: &Host, r: Span) -> Answer {
 fn contents_of(value: &Data) -> std::result::Result<String, HostError> {
     match value {
         Data::String(v) => Ok(from_script(v)),
-        Data::Number(n) => Ok(vectorcraft_js::number_to_string(*n)),
+        Data::Number(n) => Ok(vectorwaraq_js::number_to_string(*n)),
         _ => Err(HostError::Type("contents must be a string or a number".into())),
     }
 }
@@ -1023,7 +1023,7 @@ fn attr_value(h: &Host, attr: Attr, t: &TextObject, s: &CharStyle, para: usize) 
 /// Document points per text-space point of a character stroke, as `text.setRangeStyle` scales a
 /// `strokeWidth` it is given.
 fn stroke_scale(t: &TextObject) -> f64 {
-    vectorcraft_doc::Scaling::factor(t.xf).filter(|k| k.is_finite() && *k > 1e-12).unwrap_or(1.0)
+    vectorwaraq_doc::Scaling::factor(t.xf).filter(|k| k.is_finite() && *k > 1e-12).unwrap_or(1.0)
 }
 
 /// The `text.setRangeStyle` parameter for `attr` set to `v`, and the value it reads as after in
@@ -1034,7 +1034,7 @@ fn attr_param(
     name: &str,
     v: &Data,
     first: (&TextObject, &CharStyle, usize),
-    doc: Option<&vectorcraft_doc::Document>,
+    doc: Option<&vectorwaraq_doc::Document>,
 ) -> std::result::Result<(Value, Data), HostError> {
     let finite = || number(v, name);
     Ok(match attr {
@@ -1262,7 +1262,7 @@ fn para_value(attr: ParaAttr, t: &TextObject, index: &Index, i: usize) -> Data {
         ParaAttr::Justification => text(format!(
             "Justification.{}",
             match p.justify {
-                Justify::Auto if vectorcraft_text::paragraph_is_rtl(para_text(index, i), p.direction) => "RIGHT",
+                Justify::Auto if vectorwaraq_text::paragraph_is_rtl(para_text(index, i), p.direction) => "RIGHT",
                 Justify::Auto | Justify::Left => "LEFT",
                 Justify::Center => "CENTER",
                 Justify::Right => "RIGHT",
@@ -1581,7 +1581,7 @@ fn frames_remove_all(h: &Host, a: &[Data]) -> Answer {
 fn with_fonts<T>(h: &Host, f: impl FnOnce(&mut Vec<(String, String)>) -> T) -> T {
     let mut fonts = h.dom.text.fonts.borrow_mut();
     let list = fonts.get_or_insert_with(|| {
-        let db = vectorcraft_text::FontDb::global();
+        let db = vectorwaraq_text::FontDb::global();
         let mut v = Vec::new();
         for family in db.menu_family_list().iter() {
             for style in db.styles(family) {
@@ -1632,7 +1632,7 @@ fn fonts_by_name(h: &Host, a: &[Data]) -> Answer {
     if name.len() > super::MAX_TEXT_BYTES {
         return Err(HostError::Range("the name is too long".into()));
     }
-    let named = vectorcraft_text::FontDb::global().find_postscript(name).map(|f| (f.family.clone(), f.style.clone()));
+    let named = vectorwaraq_text::FontDb::global().find_postscript(name).map(|f| (f.family.clone(), f.style.clone()));
     let i = with_fonts(h, |l| {
         h.charge_call(l.len() as u64)?;
         let by_ps = named.as_ref().and_then(|(f, s)| l.iter().position(|(lf, ls)| lf.eq_ignore_ascii_case(f) && ls.eq_ignore_ascii_case(s)));
@@ -1668,7 +1668,7 @@ fn font_style(h: &Host, a: &[Data]) -> Answer {
 /// installed.
 fn font_name(h: &Host, a: &[Data]) -> Answer {
     let (family, style) = font_of(h, arg(a, 0))?;
-    let face = vectorcraft_text::FontDb::global().face(&family, &style);
+    let face = vectorwaraq_text::FontDb::global().face(&family, &style);
     Ok(text(face.map_or_else(|| format!("{family}-{style}").replace(' ', ""), |f| f.postscript_name())))
 }
 

@@ -4,12 +4,12 @@
 
 use std::sync::Mutex;
 
-use craft::automation::actions::{Action, ActionList, ActionStep};
+use waraq::automation::actions::{Action, ActionList, ActionStep};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, NodeId};
-use vectorcraft_engine::Session;
-use vectorcraft_ui_egui::panels::actions;
-use vectorcraft_ui_egui::{UiState, VectorcraftApp};
+use vectorwaraq_doc::{Document, NodeId};
+use vectorwaraq_engine::Session;
+use vectorwaraq_ui_egui::panels::actions;
+use vectorwaraq_ui_egui::{UiState, VectorwaraqApp};
 
 static CASE: Mutex<()> = Mutex::new(());
 
@@ -21,7 +21,7 @@ struct CenterRecording {
     raw_steps: Value,
 }
 
-fn bounds(app: &VectorcraftApp, id: NodeId) -> [f64; 4] {
+fn bounds(app: &VectorwaraqApp, id: NodeId) -> [f64; 4] {
     let b = app.session.active().unwrap().doc.node(id).unwrap().geometric_bounds().unwrap();
     [b.x0, b.y0, b.x1, b.y1]
 }
@@ -31,7 +31,7 @@ fn close(actual: [f64; 4], expected: [f64; 4]) -> bool {
 }
 
 /// Makes the action list one set, `name`, holding `members` in order.
-fn one_set(app: &mut VectorcraftApp, name: &str, members: Vec<Action>) {
+fn one_set(app: &mut VectorwaraqApp, name: &str, members: Vec<Action>) {
     let mut list = ActionList::new();
     list.new_set(name).unwrap();
     for action in members {
@@ -41,18 +41,18 @@ fn one_set(app: &mut VectorcraftApp, name: &str, members: Vec<Action>) {
 }
 
 /// The list index of action `n` of the first set.
-fn index(app: &VectorcraftApp, n: usize) -> usize {
+fn index(app: &VectorwaraqApp, n: usize) -> usize {
     let list = &app.ui.actions;
     actions::members(list, list.sets()[0])[n]
 }
 
 /// Action `n` of the first set.
-fn action(app: &VectorcraftApp, n: usize) -> &Action {
+fn action(app: &VectorwaraqApp, n: usize) -> &Action {
     app.ui.actions.action(index(app, n)).unwrap()
 }
 
 /// Gives the first action of the first set `params` for its step `step`.
-fn set_params(app: &mut VectorcraftApp, step: usize, params: Value) {
+fn set_params(app: &mut VectorwaraqApp, step: usize, params: Value) {
     let i = index(app, 0);
     let command = app.ui.actions.action(i).unwrap().steps[step].command.clone();
     app.ui.actions.delete_step(i, step).unwrap();
@@ -61,7 +61,7 @@ fn set_params(app: &mut VectorcraftApp, step: usize, params: Value) {
 
 /// Record Center exactly once through New Action, the two actual Align commands, and Stop.
 fn record_center(automatic: bool) -> CenterRecording {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300, "profile": null})).unwrap();
     app.run("paint.setStroke", json!({"none": true})).unwrap();
     let a = NodeId(app.run("shape.rectangle", json!({"x": 20, "y": 40, "width": 40, "height": 20})).unwrap()["id"].as_u64().unwrap());
@@ -86,10 +86,10 @@ fn record_center(automatic: bool) -> CenterRecording {
     CenterRecording { document, a, b, ui, raw_steps }
 }
 
-fn playback_app(recording: &CenterRecording, only_a: bool, key: bool) -> VectorcraftApp {
+fn playback_app(recording: &CenterRecording, only_a: bool, key: bool) -> VectorwaraqApp {
     let mut session = Session::new();
     session.add_document(recording.document.clone(), None);
-    let mut app = VectorcraftApp::new(session, Default::default());
+    let mut app = VectorwaraqApp::new(session, Default::default());
     // Real UiState serialization/deserialization, not a separately authored Center action.
     app.ui = serde_json::from_slice::<UiState>(&serde_json::to_vec(&recording.ui).unwrap()).unwrap();
     let ids = if only_a { vec![recording.a.0] } else { vec![recording.a.0, recording.b.0] };
@@ -164,11 +164,11 @@ fn legacy_center_without_the_option_keeps_its_frozen_key_target() {
     assert_eq!(raw_steps(&app), recording.raw_steps);
 }
 
-fn raw_steps(app: &VectorcraftApp) -> Value {
+fn raw_steps(app: &VectorwaraqApp) -> Value {
     serde_json::to_value(&action(app, 0).steps).unwrap()
 }
 
-fn automatic_flag(app: &VectorcraftApp) -> bool {
+fn automatic_flag(app: &VectorwaraqApp) -> bool {
     actions::automatic_align_to(action(app, 0))
 }
 
@@ -246,7 +246,7 @@ fn automatic_align_step_speed_and_stop_continue_share_the_compiled_choice() {
 // The stored bytes are observable without writing user files or exposing private file helpers.
 type ActionFiles = std::rc::Rc<std::cell::RefCell<std::collections::BTreeMap<String, Vec<u8>>>>;
 
-fn host_files(app: &mut VectorcraftApp) -> ActionFiles {
+fn host_files(app: &mut VectorwaraqApp) -> ActionFiles {
     let files = ActionFiles::default();
     let writes = files.clone();
     app.services.write = Some(Box::new(move |path, bytes| {
@@ -258,12 +258,12 @@ fn host_files(app: &mut VectorcraftApp) -> ActionFiles {
     files
 }
 
-fn save_file(app: &mut VectorcraftApp, files: &ActionFiles, path: &str) -> Value {
+fn save_file(app: &mut VectorwaraqApp, files: &ActionFiles, path: &str) -> Value {
     app.run(actions::SAVE_SET, json!({"set": 0, "path": path})).unwrap();
     serde_json::from_slice(files.borrow().get(path).unwrap()).unwrap()
 }
 
-fn load_only_file(app: &mut VectorcraftApp, path: &str) {
+fn load_only_file(app: &mut VectorwaraqApp, path: &str) {
     app.ui.actions = ActionList::new();
     let result = app.run(actions::LOAD_SET, json!({"path": path})).unwrap();
     assert_eq!(result["set"], 0);
@@ -370,7 +370,7 @@ const LEGACY_V6: &str = r#"{
 #[test]
 fn automatic_align_legacy_files_keep_their_old_bytes_and_versions() {
     let _case = CASE.lock().unwrap_or_else(|e| e.into_inner());
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     let files = host_files(&mut app);
     for (path, wire, version) in [("legacy-v1.vcactions", LEGACY_V1, 1), ("legacy-v6.vcactions", LEGACY_V6, 6)] {
         files.borrow_mut().insert(path.into(), wire.as_bytes().to_vec());
@@ -387,7 +387,7 @@ fn automatic_align_legacy_files_keep_their_old_bytes_and_versions() {
 #[test]
 fn automatic_align_ignores_an_artboard_the_step_stores() {
     let _case = CASE.lock().unwrap_or_else(|e| e.into_inner());
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300, "artboards": 2, "profile": null})).unwrap();
     app.run("paint.setStroke", json!({"none": true})).unwrap();
     let a = NodeId(app.run("shape.rectangle", json!({"x": 20, "y": 40, "width": 40, "height": 20})).unwrap()["id"].as_u64().unwrap());
@@ -414,7 +414,7 @@ fn automatic_align_ignores_an_artboard_the_step_stores() {
 #[test]
 fn automatic_align_inside_a_recorded_batch_run_needs_version_7() {
     let _case = CASE.lock().unwrap_or_else(|e| e.into_inner());
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     let files = host_files(&mut app);
     let align = json!({"command": "object.align", "params": {"horizontal": "center", "to": "auto"}});
     let batch = json!({"commands": [align], "label": "Center", "source": "datasets", "destination": "none"});

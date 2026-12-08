@@ -11,7 +11,7 @@ use crate::justify::is_format_control;
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum KinsokuRules<'a> {
     BuiltIn(Kinsoku),
-    Custom(&'a vectorcraft_doc::KinsokuSet),
+    Custom(&'a vectorwaraq_doc::KinsokuSet),
 }
 
 impl<'a> KinsokuRules<'a> {
@@ -303,12 +303,12 @@ impl Pen<'_> {
 /// stops align the text drawn after the tab (`rest`, in drawing order, up to the next tab) on the
 /// stop.
 pub(super) fn tab_advance<'t, 'g>(
-    tabs: &'t [vectorcraft_doc::TabStop],
+    tabs: &'t [vectorwaraq_doc::TabStop],
     origin: f64,
     x: f64,
     rest: impl IntoIterator<Item = &'g SGlyph>,
 ) -> (f64, &'t str) {
-    use vectorcraft_doc::TabAlign;
+    use vectorwaraq_doc::TabAlign;
     let rel = x - origin;
     // The text after the tab is read only when a right, center or decimal stop is reached, since
     // only those align it. A tab to a default or left stop reads none of it.
@@ -337,7 +337,7 @@ pub(super) fn tab_advance<'t, 'g>(
     let (at, leader) = explicit.unwrap_or_else(|| {
         let last = tabs.iter().map(|t| t.position).fold(0.0, f64::max).max(0.0);
         let base = rel.max(last);
-        (((base / vectorcraft_doc::text::DEFAULT_TAB_INTERVAL).floor() + 1.0) * vectorcraft_doc::text::DEFAULT_TAB_INTERVAL, "")
+        (((base / vectorwaraq_doc::text::DEFAULT_TAB_INTERVAL).floor() + 1.0) * vectorwaraq_doc::text::DEFAULT_TAB_INTERVAL, "")
     });
     ((at - rel).max(0.0), leader)
 }
@@ -353,7 +353,7 @@ pub(super) fn drawn_after_tab<'g>(sg: &'g [SGlyph], drawn: &'g [usize], k: usize
 /// drawn after them, not the width of their glyph. The tab of a list marker (length 0) keeps its
 /// own width. With `end_trim` (a glyph index and an amount), that glyph is set that much narrower
 /// where it is drawn (a line's end trim), before the tabs drawn after it take their stops.
-pub(super) fn drawn_width(sg: &[SGlyph], drawn: &[usize], tabs: &[vectorcraft_doc::TabStop], x_start: f64, end_trim: Option<(usize, f64)>) -> f64 {
+pub(super) fn drawn_width(sg: &[SGlyph], drawn: &[usize], tabs: &[vectorwaraq_doc::TabStop], x_start: f64, end_trim: Option<(usize, f64)>) -> f64 {
     let mut x = x_start;
     for (k, j, g) in drawn.iter().enumerate().filter_map(|(k, &j)| sg.get(j).map(|g| (k, j, g))) {
         x += if g.ch == '\t' && g.len > 0 {
@@ -524,7 +524,7 @@ pub(super) fn break_line<'k>(
     g: &[SGlyph],
     i: usize,
     width: f64,
-    tabs: &[vectorcraft_doc::TabStop],
+    tabs: &[vectorwaraq_doc::TabStop],
     x_start: f64,
     hyphenate: Option<(&HyphenationOptions, f64)>,
     burasagari: Burasagari,
@@ -537,7 +537,7 @@ pub(super) fn break_line<'k>(
 ) -> (usize, bool) {
     let kinsoku = kinsoku.into();
     let settle = |tabbed: bool, checks: usize, chosen: (usize, bool), breaks: &[(usize, bool)]| {
-        craft::font_catalog::settle_line_break(tabbed, checks, i, chosen, breaks, fits)
+        waraq::font_catalog::settle_line_break(tabbed, checks, i, chosen, breaks, fits)
     };
     // How many breaks a line measures as drawn one by one.
     let checks = |back: f64| if back > 0.0 { MAX_DRAWN_CHECKS_STEPPING_BACK } else { MAX_DRAWN_CHECKS };
@@ -562,7 +562,7 @@ pub(super) fn break_line<'k>(
     explicit.dedup();
     let last_explicit = tabs.iter().map(|t| t.position).fold(0.0, f64::max).max(0.0);
     let nth_stop = |n: usize| -> f64 {
-        use vectorcraft_doc::text::DEFAULT_TAB_INTERVAL;
+        use vectorwaraq_doc::text::DEFAULT_TAB_INTERVAL;
         match n.checked_sub(1) {
             None => 0.0,
             Some(k) => explicit
@@ -757,7 +757,7 @@ pub(super) fn hangs(g: &SGlyph, kinsoku: KinsokuRules<'_>) -> bool {
 /// `g` starts or ends a line. Quotation marks, hyphens, full stops and commas hang whole, and
 /// asterisks, tildes, ellipses, en and em dashes, colons and semicolons hang by half (the amounts
 /// published for Roman Hanging Punctuation). A, V, W, Y, v, w and y hang by a tenth of their
-/// advance, VectorCraft's own amount for their slanted sides. Other characters, East Asian
+/// advance, VectorWaraq's own amount for their slanted sides. Other characters, East Asian
 /// punctuation (which burasagari hangs), inline graphics and the characters of a warichu block
 /// don't hang.
 pub(super) fn optical_share(g: &SGlyph) -> f64 {
@@ -1038,7 +1038,7 @@ fn kinsoku_keeps_closing_marks_off_line_starts_and_opening_ones_off_line_ends() 
 #[cfg(test)]
 #[test]
 fn a_custom_kinsoku_set_keeps_its_own_characters_off_line_ends() {
-    let mut set = vectorcraft_doc::KinsokuSet { name: "Custom".into(), cannot_start: vec!['字'], cannot_end: vec!['弧'], ..Default::default() };
+    let mut set = vectorwaraq_doc::KinsokuSet { name: "Custom".into(), cannot_start: vec!['字'], cannot_end: vec!['弧'], ..Default::default() };
     set.normalize();
     let custom = KinsokuRules::Custom(&set);
     assert!(!kinsoku_between('の', Some('字'), custom));

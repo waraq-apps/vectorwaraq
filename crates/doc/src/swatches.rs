@@ -11,8 +11,8 @@ use std::collections::{HashMap, HashSet};
 use std::ops::ControlFlow;
 use std::sync::Arc;
 
-use vectorcraft_color::swatch::REGISTRATION;
-use vectorcraft_color::{Color, Paint, Swatch, tint_percent};
+use vectorwaraq_color::swatch::REGISTRATION;
+use vectorwaraq_color::{Color, Paint, Swatch, tint_percent};
 
 use crate::{AppearanceItem, Document, Node, NodeId, NodeKind};
 
@@ -41,7 +41,7 @@ impl Document {
     pub fn swatches_iter_mut(&mut self) -> impl Iterator<Item = &mut Swatch> {
         self.swatches.iter_mut().chain(self.swatch_groups.iter_mut().flat_map(|g| g.swatches.iter_mut()))
     }
-    /// Swatch `name`, the built-in Registration swatch ([`vectorcraft_color::swatch::registration`])
+    /// Swatch `name`, the built-in Registration swatch ([`vectorwaraq_color::swatch::registration`])
     /// included.
     pub fn swatch(&self, name: &str) -> Option<&Swatch> {
         let found = self.swatches_iter().find(|s| {
@@ -49,7 +49,7 @@ impl Document {
             SWATCH_SCANS.with(|c| c.set(c.get() + 1));
             s.name == name
         });
-        found.or_else(|| (name == REGISTRATION).then(vectorcraft_color::swatch::registration))
+        found.or_else(|| (name == REGISTRATION).then(vectorwaraq_color::swatch::registration))
     }
     pub fn swatch_mut(&mut self, name: &str) -> Option<&mut Swatch> {
         self.swatches_iter_mut().find(|s| s.name == name)
@@ -69,8 +69,8 @@ impl Document {
     pub fn linked_color(&self, color: Color, spot: bool) -> Color {
         match color {
             Color::Lab { .. } if spot && !self.spot_use_lab => {
-                let cms = vectorcraft_color::cms::active();
-                cms.convert(&color, vectorcraft_color::cms::Model::Cmyk, cms.settings().intent)
+                let cms = vectorwaraq_color::cms::active();
+                cms.convert(&color, vectorwaraq_color::cms::Model::Cmyk, cms.settings().intent)
             }
             _ => color,
         }
@@ -603,8 +603,8 @@ fn map_trees(v: &mut [Arc<Node>], f: &mut PaintFn) -> usize {
 
 #[cfg(test)]
 mod tests {
-    use vectorcraft_color::SwatchGroup;
-    use vectorcraft_geom::{Rect, shapes};
+    use vectorwaraq_color::SwatchGroup;
+    use vectorwaraq_geom::{Rect, shapes};
 
     use super::*;
     use crate::Appearance;
@@ -690,7 +690,7 @@ mod tests {
         names.insert("R=255 G=0 B=0 3");
         d.swatch_groups.push(SwatchGroup { name: "R=255 G=0 B=0 3".into(), swatches: vec![] });
         let tint = Paint::Solid { color: red, swatch: Some("Brand".into()), tint: 0.4 };
-        let gradient = Paint::Gradient(Box::new(vectorcraft_color::GradientPaint::new(Default::default())));
+        let gradient = Paint::Gradient(Box::new(vectorwaraq_color::GradientPaint::new(Default::default())));
         let paints = [Paint::solid(red), Paint::solid(red), gradient.clone(), tint.clone(), Paint::solid(red), gradient.clone(), tint, gradient];
         let mut added = vec![];
         for paint in paints {
@@ -985,11 +985,11 @@ mod tests {
     fn color_cases() -> Vec<(&'static str, Node, bool)> {
         let red = Paint::solid(Color::rgb(1.0, 0.0, 0.0));
         let gradient = |stops: usize| {
-            let mut g = vectorcraft_color::Gradient::default();
+            let mut g = vectorwaraq_color::Gradient::default();
             g.stops.truncate(stops);
-            Paint::Gradient(Box::new(vectorcraft_color::GradientPaint::new(g)))
+            Paint::Gradient(Box::new(vectorwaraq_color::GradientPaint::new(g)))
         };
-        let pattern = Paint::Pattern { pattern: "Dots".into(), xf: vectorcraft_geom::Affine::IDENTITY };
+        let pattern = Paint::Pattern { pattern: "Dots".into(), xf: vectorwaraq_geom::Affine::IDENTITY };
         let area = shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0));
         let mesh = crate::GradientMesh::for_path_with(&area, 2, 2, &|_| (Color::BLACK, 1.0)).unwrap();
         let mut empty_mesh = mesh.clone();
@@ -997,7 +997,7 @@ mod tests {
         let text = |fill: Paint| {
             let style = crate::CharStyle { fill, stroke: Paint::None, ..Default::default() };
             let mut n =
-                Node::new(NodeId(20), NodeKind::Text(Box::new(crate::TextObject::point(vectorcraft_geom::Point::new(0.0, 0.0), "Hi", style))));
+                Node::new(NodeId(20), NodeKind::Text(Box::new(crate::TextObject::point(vectorwaraq_geom::Point::new(0.0, 0.0), "Hi", style))));
             n.appearance = Appearance::basic(Paint::None, Paint::None, 0.0).into();
             n
         };
@@ -1006,7 +1006,7 @@ mod tests {
                 key: "k".into(),
                 width: 2,
                 height: 2,
-                xf: vectorcraft_geom::Affine::IDENTITY,
+                xf: vectorwaraq_geom::Affine::IDENTITY,
                 link: None,
                 placement: Default::default(),
                 pixels: None,
@@ -1078,9 +1078,9 @@ mod tests {
     #[test]
     fn has_colors_stops_at_the_first_color() {
         let red = Paint::solid(Color::rgb(1.0, 0.0, 0.0));
-        let mut stops = vectorcraft_color::Gradient::default();
+        let mut stops = vectorwaraq_color::Gradient::default();
         stops.stops.push(stops.stops[0].clone());
-        let gradient = Paint::Gradient(Box::new(vectorcraft_color::GradientPaint::new(stops)));
+        let gradient = Paint::Gradient(Box::new(vectorwaraq_color::GradientPaint::new(stops)));
         let mut later = vec![square(2, gradient, red.clone())];
         later.extend((3..100).map(|id| square(id, red.clone(), red.clone())));
         let n = holder(1, |children| NodeKind::Group { children, clip: false }, later);
@@ -1100,7 +1100,7 @@ mod tests {
     }
 
     /// Times [`node_has_colors`] against the full walk it replaces on one group of 100,000 paths, alternating the two in
-    /// one process: `cargo test --release -p vectorcraft-doc --lib -- --ignored --nocapture has_colors_timing`.
+    /// one process: `cargo test --release -p vectorwaraq-doc --lib -- --ignored --nocapture has_colors_timing`.
     #[test]
     #[ignore = "a timing, not a check"]
     fn has_colors_timing() {

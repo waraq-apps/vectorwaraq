@@ -1,5 +1,5 @@
 //! Installed faces that nothing has loaded yet, read for one search without adding them to the
-//! database (Retype's matching, `vectorcraft_text::retype`).
+//! database (Retype's matching, `vectorwaraq_text::retype`).
 
 #[cfg(not(target_arch = "wasm32"))]
 use super::build::make_face;
@@ -35,7 +35,7 @@ impl FontDb {
                 .faces()
                 .iter()
                 .filter_map(|f| {
-                    let path = catalog.versions(f).into_iter().filter(|v| v.source != craft::font_catalog::Source::Bundled).find_map(|v| v.path)?;
+                    let path = catalog.versions(f).into_iter().filter(|v| v.source != waraq::font_catalog::Source::Bundled).find_map(|v| v.path)?;
                     Some((f.family.clone(), f.style.clone(), path))
                 })
                 .collect();

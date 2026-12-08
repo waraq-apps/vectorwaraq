@@ -1,13 +1,13 @@
 //! The cutters and plotters a cut job can be set up for: each machine's languages, media size,
 //! speed and force ranges and tools.
 //!
-//! The rows follow the machine table of storytold/stencilcraft (`crates/machine/machines.toml`,
+//! The rows follow the machine table of waraq-apps/stencilwaraq (`crates/machine/machines.toml`,
 //! Apache-2.0), which gives the source of each value. No row has been checked on the machine
 //! itself ([`Machine::verified`]).
 
 use std::ops::RangeInclusive;
 
-use craft_plotter::gpgl::silhouette::Generation;
+use waraq_plotter::gpgl::silhouette::Generation;
 
 use crate::Language;
 

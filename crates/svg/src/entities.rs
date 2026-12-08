@@ -5,7 +5,7 @@
 /// Whether the references to the entities `svg` declares expand to more than the limit
 /// bytes in all. False for a file that declares none.
 pub(crate) fn expansion_too_large(svg: &str) -> bool {
-    craft_svg::guard::entities_expand_past(svg, craft_svg::guard::MAX_ENTITY_EXPANSION)
+    waraq_svg::guard::entities_expand_past(svg, waraq_svg::guard::MAX_ENTITY_EXPANSION)
 }
 
 #[cfg(test)]
@@ -23,7 +23,7 @@ mod tests {
         let ns = "<!DOCTYPE svg [<!ENTITY ns_svg \"http://www.w3.org/2000/svg\">]><svg xmlns=\"&ns_svg;\"/>";
         assert!(!expansion_too_large(ns));
         assert!(!expansion_too_large("<svg a=\"&amp;&#10;\"/>"));
-        // Many `&`s with no `;` after them expand to nothing. The guard's own tests in craft-libs
+        // Many `&`s with no `;` after them expand to nothing. The guard's own tests in waraq-libs
         // check that it reads them in linear time.
         let ampersands = format!("<!DOCTYPE svg [<!ENTITY a \"x\">]><svg id=\"{}\"/>", "&".repeat(1 << 20));
         assert!(!expansion_too_large(&ampersands));

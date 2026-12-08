@@ -1,34 +1,34 @@
-use craft::i18n::Folder;
-use craft::ui::dialog::{DialogHost, DialogId, dialog_id};
+use waraq::i18n::Folder;
+use waraq::ui::dialog::{DialogHost, DialogId, dialog_id};
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::{ArtboardsDialog, COMMAND, KIND, choose_shown, merge_chosen, shown};
-use crate::{VectorcraftApp, menus};
+use crate::{VectorwaraqApp, menus};
 
 /// An app with the window the dialogs open in.
-pub(super) fn new_app() -> VectorcraftApp {
-    crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()))
+pub(super) fn new_app() -> VectorwaraqApp {
+    crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()))
 }
 
 /// The window context of `app`.
-pub(super) fn ctx(app: &VectorcraftApp) -> egui::Context {
+pub(super) fn ctx(app: &VectorwaraqApp) -> egui::Context {
     app.ui_ctx.clone().expect("the test context")
 }
 
 /// Runs `f` on the host the dialogs live on.
-pub(super) fn host<R>(app: &VectorcraftApp, f: impl FnOnce(&mut DialogHost) -> R) -> R {
+pub(super) fn host<R>(app: &VectorwaraqApp, f: impl FnOnce(&mut DialogHost) -> R) -> R {
     app.dialogs().expect("a window").with(f)
 }
 
 /// Sets `field` of the open dialog `id` as its control would.
-pub(super) fn set(app: &VectorcraftApp, id: DialogId, field: &str, value: Value) -> Result<(), String> {
+pub(super) fn set(app: &VectorwaraqApp, id: DialogId, field: &str, value: Value) -> Result<(), String> {
     let ctx = ctx(app);
     host(app, |h| h.set_json_field(&ctx, id, field, value))
 }
 
 /// OK on the open dialog `id`, then the frame's pump that runs its command. `false` when OK is refused.
-pub(super) fn confirm(app: &mut VectorcraftApp, id: DialogId) -> bool {
+pub(super) fn confirm(app: &mut VectorwaraqApp, id: DialogId) -> bool {
     let ctx = ctx(app);
     let accepted = host(app, |h| h.confirm_by_id(&ctx, id));
     crate::dialogs::host::pump(app, &ctx);
@@ -41,7 +41,7 @@ fn names(v: &[&str]) -> Vec<String> {
 
 #[test]
 fn canceling_a_keyboard_relation_choice_restores_the_original_selection_rule() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
 
     let mut app = new_app();
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
@@ -59,7 +59,7 @@ fn canceling_a_keyboard_relation_choice_restores_the_original_selection_rule() {
     assert_eq!(host(&panel.app(), |host| host.get::<ArtboardsDialog>().unwrap().fields.relation.clone()), "overlap");
     panel.click("OK");
     let mut actual = panel.app().session.active().unwrap().selection.objects.clone();
-    let mut expected = vec![vectorcraft_doc::NodeId(inside), vectorcraft_doc::NodeId(edge)];
+    let mut expected = vec![vectorwaraq_doc::NodeId(inside), vectorwaraq_doc::NodeId(edge)];
     actual.sort_unstable();
     expected.sort_unstable();
     assert_eq!(actual, expected);
@@ -71,11 +71,11 @@ fn canceling_a_keyboard_relation_choice_restores_the_original_selection_rule() {
     panel.key(egui::Key::Enter, egui::Modifiers::NONE);
     assert_eq!(host(&panel.app(), |host| host.get::<ArtboardsDialog>().unwrap().fields.relation.clone()), "inside");
     panel.click("OK");
-    assert_eq!(panel.app().session.active().unwrap().selection.objects, vec![vectorcraft_doc::NodeId(inside)]);
+    assert_eq!(panel.app().session.active().unwrap().selection.objects, vec![vectorwaraq_doc::NodeId(inside)]);
 }
 
 /// A 100 × 100 document with a Banner artboard at x 150, an object in each artboard, and nothing selected.
-fn banner() -> (VectorcraftApp, u64) {
+fn banner() -> (VectorwaraqApp, u64) {
     let mut app = new_app();
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("artboard.new", json!({"x": 150, "y": 0, "width": 200, "height": 50, "name": "Banner"})).unwrap();
@@ -119,7 +119,7 @@ fn select_by_artboards_opens_on_the_active_artboard_and_selects_on_ok() {
     set(&app, id, "relation", json!("inside")).unwrap();
     assert!(confirm(&mut app, id));
     assert!(host(&app, |h| !h.is_open::<ArtboardsDialog>()));
-    assert_eq!(app.session.active().unwrap().selection.objects, vec![vectorcraft_doc::NodeId(inside)]);
+    assert_eq!(app.session.active().unwrap().selection.objects, vec![vectorwaraq_doc::NodeId(inside)]);
 }
 
 #[test]

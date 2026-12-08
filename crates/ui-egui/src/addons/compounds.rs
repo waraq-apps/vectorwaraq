@@ -4,7 +4,7 @@
 //! acts through `object.compoundShape.*` and `window.pathfinder.compoundShapes`; nothing else
 //! about the Pathfinder panel changes.
 
-use craft::menu::Node;
+use waraq::menu::Node;
 use serde_json::json;
 
 use crate::menus::{Sep, c, cp};

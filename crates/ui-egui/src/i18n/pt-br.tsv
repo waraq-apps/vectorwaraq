@@ -15,7 +15,7 @@
 # pincel, amostra, prancheta ...), following common desktop-software conventions (commands
 # in the infinitive, menus as nouns); no proprietary localisation resource, string table or product
 # UI was consulted or copied; add entries the same way. Product and technology names (VectorWaraq,
-# ArtCraft, SVG, OpenType, CMYK, Lab ...) stay in Latin letters; the trailing "…" of dialog
+# Waraq, SVG, OpenType, CMYK, Lab ...) stay in Latin letters; the trailing "…" of dialog
 # commands is kept.
 #
 # Coverage: the whole interface (every menu string and every `tl!` literal, `complete_menus`,
@@ -2901,8 +2901,8 @@ digits	Malayalam	Malaiala
 	Shows each tool group's name above its tools in the toolbar; off, the groups follow one another with nothing between them.	Mostra o nome de cada grupo de ferramentas acima das ferramentas dele na barra de ferramentas; desativado, os grupos seguem um após o outro sem nada entre eles.
 	From now on, documents you open or create open as tabs; off, each opens in a floating window. Documents already open stay where they are.	De agora em diante, os documentos que você abre ou cria abrem como guias; desativado, cada um abre em uma janela flutuante. Documentos já abertos ficam onde estão.
 	Makes the document tabs taller and their names larger.	Deixa as guias dos documentos mais altas e os nomes delas maiores.
-	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORCRAFT_TITLEBAR variable takes precedence.	A partir da próxima inicialização, o sistema desenha a barra de título da janela onde, de outra forma, o VectorWaraq desenharia a sua própria; no Linux e nos BSDs, a variável VECTORCRAFT_TITLEBAR tem prioridade.
-	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORCRAFT_TITLEBAR variable chooses it.	A partir da próxima inicialização, o VectorWaraq desenha a barra de título da janela mesmo onde a área de trabalho a desenharia, a menos que Barra de título do sistema esteja ativada ou a variável VECTORCRAFT_TITLEBAR a escolha.
+	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORWARAQ_TITLEBAR variable takes precedence.	A partir da próxima inicialização, o sistema desenha a barra de título da janela onde, de outra forma, o VectorWaraq desenharia a sua própria; no Linux e nos BSDs, a variável VECTORWARAQ_TITLEBAR tem prioridade.
+	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORWARAQ_TITLEBAR variable chooses it.	A partir da próxima inicialização, o VectorWaraq desenha a barra de título da janela mesmo onde a área de trabalho a desenharia, a menos que Barra de título do sistema esteja ativada ou a variável VECTORWARAQ_TITLEBAR a escolha.
 	Makes the interface larger or smaller; art on the canvas keeps its size at the same zoom.	Aumenta ou diminui a interface; a arte na tela mantém o tamanho com o mesmo zoom.
 	The tool pointers VectorWaraq draws grow and shrink with UI Scaling; off, they keep their size.	Os ponteiros de ferramenta que o VectorWaraq desenha crescem e diminuem com a Escala da Interface; desativado, mantêm o tamanho.
 	The language of the interface; Auto uses the system's language. The dialog switches language as soon as you choose one.	O idioma da interface; Automático usa o idioma do sistema. A caixa de diálogo troca de idioma assim que você escolhe um.
@@ -4013,7 +4013,7 @@ imageTrace	Outline	Contorno
 	Texturizer…	Texturizador…
 	System Title Bar	Barra de título do sistema
 	VectorWaraq Title Bar on Every Desktop	Barra de título do VectorWaraq em todas as áreas de trabalho
-	The VECTORCRAFT_TITLEBAR environment variable chooses the title bar while it is set.	Enquanto estiver definida, a variável de ambiente VECTORCRAFT_TITLEBAR escolhe a barra de título.
+	The VECTORWARAQ_TITLEBAR environment variable chooses the title bar while it is set.	Enquanto estiver definida, a variável de ambiente VECTORWARAQ_TITLEBAR escolhe a barra de título.
 	System Title Bar takes precedence over this option while it is on.	Enquanto estiver ativada, Barra de título do sistema tem prioridade sobre esta opção.
 	This desktop draws the window's title bar with this option on or off while VectorWaraq Title Bar on Every Desktop is off.	Enquanto Barra de título do VectorWaraq em todas as áreas de trabalho estiver desativada, esta área de trabalho desenha a barra de título da janela com esta opção ativada ou desativada.
 	Exit	Sair
@@ -5934,7 +5934,7 @@ variable-list-end	{0}, {1}	{0} e {1}
 	Saved {n} files beside {path}	{n} arquivos salvos ao lado de {path}
 	Saved {path}	{path} salvo
 	Saving	Salvando
-	Saving Poster.vectorcraft	Salvando Poster.vectorcraft
+	Saving Poster.vectorwaraq	Salvando Poster.vectorwaraq
 	Saving recovery data for {}	Salvando dados de recuperação de {}
 	Saving {}	Salvando {}
 	Scatter	Dispersão
@@ -9140,7 +9140,7 @@ swatch	Yellow Green	Verde-amarelado
 @msg	EPS options: {e}	Opções de EPS: {e}
 @msg	EPS {field} `{s}`: {allowed}	{field} do EPS `{s}`: {allowed}
 @msg	Error.prototype.toString was called on a value that is not an object	Error.prototype.toString foi chamado em um valor que não é um objeto
-@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorcraft	Exportar para Telas grava png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai ou vectorcraft
+@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorwaraq	Exportar para Telas grava png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai ou vectorwaraq
 @msg	Flare click coordinates must be finite numbers	As coordenadas do clique do Brilho de Lente devem ser números finitos
 @msg	Function.prototype.toString was called on a value that is not a function	Function.prototype.toString foi chamado em um valor que não é uma função
 @msg	HTML Text applies to object slices of type only	Texto HTML se aplica somente a fatias de objeto de texto

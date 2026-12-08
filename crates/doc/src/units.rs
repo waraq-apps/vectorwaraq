@@ -433,13 +433,13 @@ pub fn decimal_point(text: &str) -> Cow<'_, str> {
 /// number here is a run of digits, `.` and `,`, and must use one digit set: `1२` and `૧२` are
 /// `None`. Operators, unit suffixes and other characters are left as they are.
 pub fn ascii_digits(text: &str) -> Option<Cow<'_, str>> {
-    craft_i18n::ascii_digits(text, |c| matches!(c, '.' | ',')).ok()
+    waraq_i18n::ascii_digits(text, |c| matches!(c, '.' | ',')).ok()
 }
 
 /// [`ascii_digits`] for text that holds a single number, exponent and unit included: every digit
 /// must come from one set, so `१e२` is `1e2` and `१e2` is `None`.
 pub fn ascii_digits_one_number(text: &str) -> Option<Cow<'_, str>> {
-    craft_i18n::ascii_digits(text, |_| true).ok()
+    waraq_i18n::ascii_digits(text, |_| true).ok()
 }
 
 /// Does the operand contain a thousands comma? Check both parts of a compact pica value and
@@ -499,10 +499,10 @@ pub enum ColorMode {
 
 impl ColorMode {
     /// The colour model new colours take in a document of this mode.
-    pub fn model(self) -> vectorcraft_color::cms::Model {
+    pub fn model(self) -> vectorwaraq_color::cms::Model {
         match self {
-            ColorMode::Rgb => vectorcraft_color::cms::Model::Rgb,
-            ColorMode::Cmyk => vectorcraft_color::cms::Model::Cmyk,
+            ColorMode::Rgb => vectorwaraq_color::cms::Model::Rgb,
+            ColorMode::Cmyk => vectorwaraq_color::cms::Model::Cmyk,
         }
     }
 }

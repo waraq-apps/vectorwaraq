@@ -4,10 +4,10 @@
 
 use std::sync::Arc;
 
-use vectorcraft_color::{BlendMode, Color};
-use vectorcraft_doc::{Document, LayerColor, Node, NodeId, Slice, SliceKind, SliceOptions};
-use vectorcraft_geom::Rect;
-use vectorcraft_testkit::fixtures::DocBuilder;
+use vectorwaraq_color::{BlendMode, Color};
+use vectorwaraq_doc::{Document, LayerColor, Node, NodeId, Slice, SliceKind, SliceOptions};
+use vectorwaraq_geom::Rect;
+use vectorwaraq_testkit::fixtures::DocBuilder;
 
 use super::jpeg::ColorModel;
 use super::psd::{MAX_SIDE, MAX_SLICE_TEXT, MAX_SLICES, PsdOptions, room};
@@ -150,8 +150,8 @@ fn unpack(mut src: &[u8], out: &mut Vec<u8>) {
 
 /// The stored composite: RGB stays white-matted, with its original alpha.
 fn merged(f: &[u8]) -> Vec<u8> {
-    let psd = craft_psd::PsdFile::from_bytes(f).expect("a PSD a reader takes");
-    if psd.header.color_mode != craft_psd::ColorMode::Rgb {
+    let psd = waraq_psd::PsdFile::from_bytes(f).expect("a PSD a reader takes");
+    if psd.header.color_mode != waraq_psd::ColorMode::Rgb {
         return psd.composite_rgba8().expect("composite").data;
     }
     assert_eq!(psd.header.depth, 8);
@@ -181,10 +181,10 @@ fn layers_are_the_top_level_layers_and_the_merged_image_is_the_render() {
     assert_eq!(p.records[1].rect, [0, 0, 50, 60], "the blue square and the corner");
 
     // A reader decodes it: the layers, in place, and the merged image.
-    let psd = craft_psd::PsdFile::from_bytes(&file).unwrap();
+    let psd = waraq_psd::PsdFile::from_bytes(&file).unwrap();
     assert_eq!((psd.header.width, psd.header.height, psd.layers().len()), (100, 60, 2));
     let layer = psd.iter_layers().find(|l| l.name() == "Layer 1").unwrap();
-    assert_eq!(layer.record.rect, craft_psd::layer::Rect { top: 10, left: 10, bottom: 40, right: 40 });
+    assert_eq!(layer.record.rect, waraq_psd::layer::Rect { top: 10, left: 10, bottom: 40, right: 40 });
     let red = layer.rgba8().unwrap().data;
     assert_eq!(pixel(&red, 30, 10, 10), [255, 0, 0, 255]);
 
@@ -214,7 +214,7 @@ fn flat_writes_the_merged_image_alone_on_white() {
     assert_eq!(o.encode(&img, RasterFormat::Psd).unwrap(), file);
     let file = export(&doc, &RasterExportOptions { ppi: 150.0, ..o });
     assert_eq!(u32_at(parse(&file).resources, 12), 150 << 16);
-    assert_eq!(craft_psd::PsdFile::from_bytes(&file).unwrap().header.width, 208);
+    assert_eq!(waraq_psd::PsdFile::from_bytes(&file).unwrap().header.width, 208);
 }
 
 #[test]
@@ -244,10 +244,10 @@ fn maximum_editability_writes_groups_and_an_object_per_layer() {
     assert_eq!((p.records[4].opacity, p.records[4].blend, p.records[4].rect), (128, *b"mul ", [20, 30, 50, 60]));
     assert_eq!((p.records[8].blend, p.records[8].opacity), (*b"pass", 255));
     assert_eq!(p.records[6].rect, [0, 0, 6, 6]);
-    let psd = craft_psd::PsdFile::from_bytes(&file).unwrap();
-    let content_layers = psd.layers().iter().filter(|l| matches!(l.section_type(), craft_psd::SectionType::Other)).count();
+    let psd = waraq_psd::PsdFile::from_bytes(&file).unwrap();
+    let content_layers = psd.layers().iter().filter(|l| matches!(l.section_type(), waraq_psd::SectionType::Other)).count();
     let groups =
-        psd.layers().iter().filter(|l| matches!(l.section_type(), craft_psd::SectionType::OpenFolder | craft_psd::SectionType::ClosedFolder)).count();
+        psd.layers().iter().filter(|l| matches!(l.section_type(), waraq_psd::SectionType::OpenFolder | waraq_psd::SectionType::ClosedFolder)).count();
     assert_eq!((content_layers, groups), (3, 3));
     assert_eq!(merged(&file), merged(&export(&doc, &opts(PsdOptions::default()))), "the same merged image");
 
@@ -280,7 +280,7 @@ fn guides_are_not_layers() {
     let mut b = DocBuilder::new(20.0, 20.0);
     b.rect(Rect::new(0.0, 0.0, 5.0, 5.0), Color::rgb8(0, 0, 0), |_| {});
     b.rect(Rect::new(0.0, 10.0, 20.0, 10.0), Color::rgb8(0, 0, 0), |n: &mut Node| {
-        if let vectorcraft_doc::NodeKind::Path { guide, .. } = &mut n.kind {
+        if let vectorwaraq_doc::NodeKind::Path { guide, .. } = &mut n.kind {
             *guide = true;
         }
     });
@@ -292,7 +292,7 @@ fn guides_are_not_layers() {
 /// without Maximum Editability, the same drawn bounds and the same cached size of each layer.
 #[test]
 fn ruler_guides_are_not_exported() {
-    use vectorcraft_doc::{NodeId, NodeKind};
+    use vectorwaraq_doc::{NodeId, NodeKind};
     let plain = doc();
     let mut guided = plain.clone();
     let guide = |id, vertical, pos| Node::new(NodeId(id), NodeKind::RulerGuide { vertical, pos, artboard: None });
@@ -317,7 +317,7 @@ fn a_background_colour_is_the_bottom_layer() {
     let p = parse(&file);
     assert_eq!((p.channels, p.count), (3, 3), "opaque: no merged alpha");
     assert_eq!((p.records[0].name.as_str(), p.records[0].rect), ("Background", [0, 0, 60, 100]));
-    let psd = craft_psd::PsdFile::from_bytes(&file).unwrap();
+    let psd = waraq_psd::PsdFile::from_bytes(&file).unwrap();
     assert!(psd.iter_layers().find(|l| l.name() == "Background").unwrap().rgba8().unwrap().data.chunks(4).all(|p| p == [0, 0, 255, 255]));
     assert_eq!(pixel(&merged(&file), 100, 5, 50), [0, 0, 255, 255]);
 }
@@ -463,10 +463,10 @@ fn engine_string(s: &str) -> Vec<u8> {
     [0xFE, 0xFF].into_iter().chain(s.encode_utf16().flat_map(u16::to_be_bytes)).collect()
 }
 
-fn type_node(b: &mut DocBuilder, origin: (f64, f64), text: &str, f: impl FnOnce(&mut vectorcraft_doc::TextObject)) -> Node {
-    use vectorcraft_doc::{CharStyle, NodeKind, TextObject};
-    let style = CharStyle { size: 12.0, fill: vectorcraft_color::Paint::solid(Color::rgb8(0, 0, 0)), ..CharStyle::default() };
-    let mut t = TextObject::point(vectorcraft_geom::Point::new(origin.0, origin.1), text, style);
+fn type_node(b: &mut DocBuilder, origin: (f64, f64), text: &str, f: impl FnOnce(&mut vectorwaraq_doc::TextObject)) -> Node {
+    use vectorwaraq_doc::{CharStyle, NodeKind, TextObject};
+    let style = CharStyle { size: 12.0, fill: vectorwaraq_color::Paint::solid(Color::rgb8(0, 0, 0)), ..CharStyle::default() };
+    let mut t = TextObject::point(vectorwaraq_geom::Point::new(origin.0, origin.1), text, style);
     f(&mut t);
     Node::new(b.alloc(), NodeKind::Text(Box::new(t)))
 }
@@ -527,7 +527,7 @@ fn preserve_text_writes_point_type_as_a_type_layer_between_pixel_layers() {
     assert!(has(b"/UseFractionalGlyphWidths true"), "Fractional Widths on");
 
     // A reader takes the file, and the merged image is the same render.
-    assert_eq!(craft_psd::PsdFile::from_bytes(&file).unwrap().layers().len(), p.records.len());
+    assert_eq!(waraq_psd::PsdFile::from_bytes(&file).unwrap().layers().len(), p.records.len());
     let plain = export(&doc, &RasterExportOptions { ppi: 144.0, ..opts(PsdOptions::default()) });
     assert_eq!(merged(&file), merged(&plain));
     assert_eq!(parse(&plain).records.iter().filter(|r| r.type_tool.is_some()).count(), 0, "off: no type layers");
@@ -535,15 +535,15 @@ fn preserve_text_writes_point_type_as_a_type_layer_between_pixel_layers() {
 
 #[test]
 fn type_a_type_layer_cant_draw_stays_pixels() {
-    use vectorcraft_doc::{NodeKind, TextKind};
-    use vectorcraft_geom::PathData;
+    use vectorwaraq_doc::{NodeKind, TextKind};
+    use vectorwaraq_geom::PathData;
     let mut b = DocBuilder::new(100.0, 60.0);
     let area = type_node(&mut b, (10.0, 20.0), "Area", |t| {
-        t.kind = TextKind::Area { frame: PathData::from_bezpath(&vectorcraft_geom::Shape::to_path(&Rect::new(5.0, 5.0, 60.0, 50.0), 0.1)) };
+        t.kind = TextKind::Area { frame: PathData::from_bezpath(&vectorwaraq_geom::Shape::to_path(&Rect::new(5.0, 5.0, 60.0, 50.0), 0.1)) };
     });
     b.add(area);
     let stroked = type_node(&mut b, (10.0, 50.0), "Stroked", |t| {
-        t.runs[0].style.stroke = vectorcraft_color::Paint::solid(Color::rgb8(255, 0, 0));
+        t.runs[0].style.stroke = vectorwaraq_color::Paint::solid(Color::rgb8(255, 0, 0));
         t.runs[0].style.stroke_width = 1.0;
     });
     b.add(stroked);
@@ -551,23 +551,23 @@ fn type_a_type_layer_cant_draw_stays_pixels() {
     b.add(kerned);
     let indented = type_node(&mut b, (70.0, 50.0), "Indented", |t| t.para.first_line_indent = 4.0);
     b.add(indented);
-    let listed = type_node(&mut b, (10.0, 35.0), "Listed", |t| t.para.list = Some(vectorcraft_doc::text::ParaList::default()));
+    let listed = type_node(&mut b, (10.0, 35.0), "Listed", |t| t.para.list = Some(vectorwaraq_doc::text::ParaList::default()));
     b.add(listed);
     let system = type_node(&mut b, (40.0, 35.0), "System", |t| t.system_layout = true);
     b.add(system);
     let hanging = type_node(&mut b, (70.0, 35.0), "\"Hung\"", |t| t.optical_margin = true);
     b.add(hanging);
     let tabbed = type_node(&mut b, (10.0, 10.0), "a\tb", |t| {
-        t.para.tabs = vec![vectorcraft_doc::TabStop { position: 30.0, align: Default::default(), leader: String::new(), align_on: '.' }];
+        t.para.tabs = vec![vectorwaraq_doc::TabStop { position: 30.0, align: Default::default(), leader: String::new(), align_on: '.' }];
     });
     b.add(tabbed);
     let leading = type_node(&mut b, (40.0, 10.0), "Auto", |t| t.para.justification.auto_leading = 150.0);
     b.add(leading);
-    let standard = type_node(&mut b, (40.0, 20.0), "Std", |t| t.para.composer = vectorcraft_doc::Composer::StandardEveryLine);
+    let standard = type_node(&mut b, (40.0, 20.0), "Std", |t| t.para.composer = vectorwaraq_doc::Composer::StandardEveryLine);
     b.add(standard);
     // Hebrew: right to left from its first strong character, so Auto alignment is right. In an
     // installed font that covers it when there is one; otherwise its font lacks it.
-    let hebrew_face = vectorcraft_text::FontDb::global().face_covering('ש');
+    let hebrew_face = vectorwaraq_text::FontDb::global().face_covering('ש');
     let hebrew = type_node(&mut b, (70.0, 10.0), "שלום", |t| {
         if let Some(f) = &hebrew_face {
             (t.runs[0].style.font_family, t.runs[0].style.font_style) = (f.family.clone(), f.style.clone());
@@ -588,7 +588,7 @@ fn type_a_type_layer_cant_draw_stays_pixels() {
     // An empty point type object has no text to edit.
     let empty = Node::new(
         doc.alloc_id(),
-        NodeKind::Text(Box::new(vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::ZERO, "", Default::default()))),
+        NodeKind::Text(Box::new(vectorwaraq_doc::TextObject::point(vectorwaraq_geom::Point::ZERO, "", Default::default()))),
     );
     doc.insert(Some(doc.layers[0].id), usize::MAX, empty).unwrap();
     let file = export(&doc, &opts(PsdOptions { preserve_text: true, ..PsdOptions::default() }));
@@ -636,7 +636,7 @@ fn type_layer_keeps_fractional_widths_off() {
 
 #[test]
 fn type_layer_keeps_the_anti_aliasing_method() {
-    use vectorcraft_doc::text::TypeAntiAlias;
+    use vectorwaraq_doc::text::TypeAntiAlias;
     let engine_anti_alias = |doc: &Document, o: &RasterExportOptions| {
         let file = export(doc, o);
         let p = parse(&file);
@@ -693,8 +693,8 @@ fn hidden_type_left_out_keeps_its_layer_whole() {
 
 #[test]
 fn blending_art_keeps_its_layer_whole() {
-    use vectorcraft_color::BlendMode;
-    use vectorcraft_doc::AppearanceItem;
+    use vectorwaraq_color::BlendMode;
+    use vectorwaraq_doc::AppearanceItem;
     // The square's blend mode, on the object (`fill`: false) or on its fill.
     let build = |blend: BlendMode, above: bool, fill: bool| {
         let mut b = DocBuilder::new(100.0, 60.0);
@@ -758,9 +758,9 @@ fn sliced() -> Document {
 }
 
 /// The slices resource of `file` as an independent reader reads it.
-fn slices_of(file: &[u8]) -> Option<craft_psd::slices::SlicesResource> {
-    let psd = craft_psd::PsdFile::from_bytes(file).expect("a PSD a reader takes");
-    psd.resource(1050).map(|r| craft_psd::slices::SlicesResource::from_bytes(&r.data).expect("a slices resource a reader takes"))
+fn slices_of(file: &[u8]) -> Option<waraq_psd::slices::SlicesResource> {
+    let psd = waraq_psd::PsdFile::from_bytes(file).expect("a PSD a reader takes");
+    psd.resource(1050).map(|r| waraq_psd::slices::SlicesResource::from_bytes(&r.data).expect("a slices resource a reader takes"))
 }
 
 #[test]
@@ -824,8 +824,8 @@ fn slices_are_cut_to_the_exported_region_in_its_pixels() {
 
 #[test]
 fn an_html_text_slice_writes_one_break_for_each_line_ending() {
-    use vectorcraft_doc::{CharStyle, NodeKind, TextObject};
-    use vectorcraft_geom::Point;
+    use vectorwaraq_doc::{CharStyle, NodeKind, TextObject};
+    use vectorwaraq_geom::Point;
     let mut d = DocBuilder::new(100.0, 60.0).build();
     let t = TextObject::point(Point::new(10.0, 30.0), "A\r\nB\rC\nD\u{2029}E", CharStyle { size: 12.0, ..CharStyle::default() });
     let mut n = Node::new(d.alloc_id(), NodeKind::Text(Box::new(t)));

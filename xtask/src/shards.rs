@@ -90,10 +90,10 @@ impl Split {
     }
 }
 
-/// vectorcraft-ui-egui's tests, on two shards. The pinned tests took 18 to 44 s each in CI
+/// vectorwaraq-ui-egui's tests, on two shards. The pinned tests took 18 to 44 s each in CI
 /// run 46267439238.
 pub static UI_EGUI: Split = Split {
-    crates: &["vectorcraft-ui-egui"],
+    crates: &["vectorwaraq-ui-egui"],
     pinned: &[
         &[
             "panels::actions::tests_edits::every_listed_menu_item_runs_from_the_menu_what_its_step_holds",
@@ -114,8 +114,8 @@ pub static UI_EGUI: Split = Split {
 pub const GROUPS: &[Group] = &[
     Group::Part(&UI_EGUI, 1),
     Group::Part(&UI_EGUI, 2),
-    Group::Targets(&[(Targets::All, &["vectorcraft-engine"])]),
-    Group::Targets(&[(Targets::All, &["vectorcraft", "vectorcraft-web", "vectorcraft-cli", "vectorcraft-mcp", "xtask"])]),
+    Group::Targets(&[(Targets::All, &["vectorwaraq-engine"])]),
+    Group::Targets(&[(Targets::All, &["vectorwaraq", "vectorwaraq-web", "vectorwaraq-cli", "vectorwaraq-mcp", "xtask"])]),
     Group::Rest,
 ];
 
@@ -123,7 +123,7 @@ pub const GROUPS: &[Group] = &[
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Member {
     pub name: String,
-    /// The package id, which `-p` takes where the name would be ambiguous: craft-libs builds
+    /// The package id, which `-p` takes where the name would be ambiguous: waraq-libs builds
     /// against this repo's geom and pathops by git, so the graph holds a second copy of each.
     pub id: String,
     pub version: String,
@@ -346,7 +346,7 @@ pub fn assign(groups: &[Group], members: &[Member]) -> Result<Vec<Shard>, String
 
 /// The features `cargo tree -e normal,dev,build --prefix none -f '{p}|{f}'` shows for each of
 /// `members`, by name; a crate the tree holds twice (once for the host, say) has two entries.
-/// Other copies of a member's name (craft-libs' git copies of geom and pathops) are not members.
+/// Other copies of a member's name (waraq-libs' git copies of geom and pathops) are not members.
 pub fn tree_features(tree: &str, members: &[Member]) -> BTreeMap<String, BTreeSet<String>> {
     let mut found: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for line in tree.lines() {
@@ -724,9 +724,9 @@ mod tests {
     fn the_workspace_doc_tests_skip_the_cdylib_thumbnail_handler() {
         let ws = members(&crate::metadata().unwrap()).unwrap();
         let doctests = |name: &str| ws.iter().find(|m| m.name == name).map(|m| m.doctests);
-        assert_eq!(doctests("vectorcraft-thumbnail-handler"), Some(false));
-        assert_eq!(doctests("vectorcraft-geom"), Some(true));
-        assert_eq!(doctests("vectorcraft-cli"), Some(true));
+        assert_eq!(doctests("vectorwaraq-thumbnail-handler"), Some(false));
+        assert_eq!(doctests("vectorwaraq-geom"), Some(true));
+        assert_eq!(doctests("vectorwaraq-cli"), Some(true));
     }
 
     #[test]

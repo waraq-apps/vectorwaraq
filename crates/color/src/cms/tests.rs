@@ -331,7 +331,7 @@ fn bad_icc_rejected() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn loads_icc_files_and_refuses_bad_ones() {
-    let dir = std::env::temp_dir().join(format!("vectorcraft-color-icc-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-color-icc-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let missing = dir.join("missing.icc");
     match load_icc_file(&missing) {

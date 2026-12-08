@@ -1,5 +1,5 @@
 [package]
-name = "vectorcraft-engine"
+name = "vectorwaraq-engine"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,62 +10,62 @@ workspace = true
 
 [features]
 default = ["bundled-fonts", "heif"]
-# The fonts vectorcraft-text bundles (see its `bundled-fonts`). Embedders that supply every font at
-# run time (`vectorcraft_text::FontDb::add_font`) build with `default-features = false`.
-bundled-fonts = ["vectorcraft-text/bundled-fonts"]
+# The fonts vectorwaraq-text bundles (see its `bundled-fonts`). Embedders that supply every font at
+# run time (`vectorwaraq_text::FontDb::add_font`) build with `default-features = false`.
+bundled-fonts = ["vectorwaraq-text/bundled-fonts"]
 # HEIC and HEIF images open and place, decoded by heic-rs (an HEVC decoder). A build without this
 # feature still recognizes the files and refuses them with a message. The apps list it beside
 # `bundled-fonts`.
 heif = ["dep:heic-rs", "dep:rayon"]
 
 [dependencies]
-craft-codepage = { workspace = true }
+waraq-codepage = { workspace = true }
 # Which paths stored in documents may be opened.
-craft-docpath = { workspace = true }
-craft-proof = { workspace = true }
-vectorcraft-geom = { workspace = true }
-vectorcraft-color = { workspace = true }
-vectorcraft-doc = { workspace = true }
-vectorcraft-tools = { workspace = true }
-vectorcraft-text = { workspace = true }
-vectorcraft-render = { workspace = true }
-vectorcraft-pathops = { workspace = true }
+waraq-docpath = { workspace = true }
+waraq-proof = { workspace = true }
+vectorwaraq-geom = { workspace = true }
+vectorwaraq-color = { workspace = true }
+vectorwaraq-doc = { workspace = true }
+vectorwaraq-tools = { workspace = true }
+vectorwaraq-text = { workspace = true }
+vectorwaraq-render = { workspace = true }
+vectorwaraq-pathops = { workspace = true }
 # The panels and hinges of a packaging blank (Packaging Tools' Check Fold Lines).
-vectorcraft-three-d = { workspace = true }
-vectorcraft-brush = { workspace = true }
-vectorcraft-trace = { workspace = true }
-vectorcraft-svg = { workspace = true }
-vectorcraft-format = { workspace = true }
-vectorcraft-pdf = { workspace = true }
-vectorcraft-cad = { workspace = true }
-vectorcraft-cut = { workspace = true }
-vectorcraft-eps = { workspace = true }
-vectorcraft-metafile = { workspace = true }
-vectorcraft-plugins = { workspace = true }
-vectorcraft-affinity = { workspace = true }
-craft-cdr = { workspace = true }
-# `.pcraft` documents opened and placed as images (cmd/fileio/pcraftread.rs).
-craft-doc = { workspace = true }
-vectorcraft-scriptcheck = { workspace = true }
-vectorcraft-js = { workspace = true }
+vectorwaraq-three-d = { workspace = true }
+vectorwaraq-brush = { workspace = true }
+vectorwaraq-trace = { workspace = true }
+vectorwaraq-svg = { workspace = true }
+vectorwaraq-format = { workspace = true }
+vectorwaraq-pdf = { workspace = true }
+vectorwaraq-cad = { workspace = true }
+vectorwaraq-cut = { workspace = true }
+vectorwaraq-eps = { workspace = true }
+vectorwaraq-metafile = { workspace = true }
+vectorwaraq-plugins = { workspace = true }
+vectorwaraq-affinity = { workspace = true }
+waraq-cdr = { workspace = true }
+# `.pwaraq` documents opened and placed as images (cmd/fileio/pwaraqread.rs).
+waraq-doc = { workspace = true }
+vectorwaraq-scriptcheck = { workspace = true }
+vectorwaraq-js = { workspace = true }
 # The commands' parameter schemas (schemas.rs).
-vectorcraft-apischema = { workspace = true }
+vectorwaraq-apischema = { workspace = true }
 image = { workspace = true }
-craft-image-codecs = { workspace = true }
+waraq-image-codecs = { workspace = true }
 tiff = { workspace = true }
 jxl-oxide = { workspace = true }
 jxl-color = { workspace = true }
 jxl-grid = { workspace = true }
-# Pure Rust, no unsafe; pinned at the version photocraft-heif uses.
+# Pure Rust, no unsafe; pinned at the version photowaraq-heif uses.
 heic-rs = { version = "=0.1.4", default-features = false, features = ["std"], optional = true }
 flate2 = { workspace = true }
 chrono = { workspace = true }
 # The XML parts of Word documents placed as type (place/docx.rs).
-craft-xml = { workspace = true }
+waraq-xml = { workspace = true }
 # The compound file that holds a Word 97-2003 document placed as type (place/doc.rs).
 cfb = "0.15"
 # The Text Import Options character sets other than Unicode and ANSI (place/text.rs). Already in
-# Cargo.lock (vectorcraft-eps), so this adds no new crate.
+# Cargo.lock (vectorwaraq-eps), so this adds no new crate.
 encoding_rs = { workspace = true }
 kurbo = { workspace = true }
 serde = { workspace = true }
@@ -95,9 +95,9 @@ windows-native-keyring-store = "1.1"
 heic-rs = { version = "=0.1.4", default-features = false, features = ["std", "parallel"], optional = true }
 rayon = { version = "1.12", optional = true }
 # Language packs (packs.rs): the shared font store installs them and finds its folder. Already in
-# Cargo.lock (craft-font-manager), so this adds no new crate.
-craft-font-store = { workspace = true }
-craft-font-catalog = { workspace = true }
+# Cargo.lock (waraq-font-manager), so this adds no new crate.
+waraq-font-store = { workspace = true }
+waraq-font-catalog = { workspace = true }
 # The MAC that `grants.json` carries (grant_keys.rs) and the random key it is made with, which the
 # user's key store keeps: Keychain on macOS, Credential Manager on Windows, the Secret Service on
 # Linux. All MIT OR Apache-2.0.
@@ -115,44 +115,44 @@ apple-native-keyring-store = { version = "1.0.2", features = ["keychain"] }
 zbus-secret-service-keyring-store = { version = "1.0.1", features = ["crypto-rust"] }
 
 [dev-dependencies]
-# DWG files for the `.dwg` open and place tests, written from DXF by craft-dwg.
-craft-dwg = { workspace = true }
+# DWG files for the `.dwg` open and place tests, written from DXF by waraq-dwg.
+waraq-dwg = { workspace = true }
 # JPEG XL files for the `.jxl` open and place tests.
 zune-jpegxl = { workspace = true }
 zune-core = { workspace = true }
 # JPEG XL files for the import fuzz tests (tests/import_fuzz.rs).
-craft-jxl = { workspace = true }
-# vectorcraft-doc's Group 3 TIFF reader before craft-stream-codecs, the reference
+waraq-jxl = { workspace = true }
+# vectorwaraq-doc's Group 3 TIFF reader before waraq-stream-codecs, the reference
 # tests/it/group3_reference.rs compares it with.
 hayro-ccitt = { workspace = true }
-craft-stream-codecs = { workspace = true }
-vectorcraft-affinity = { workspace = true, features = ["synth"] }
-craft-cdr = { workspace = true, features = ["synth"] }
+waraq-stream-codecs = { workspace = true }
+vectorwaraq-affinity = { workspace = true, features = ["synth"] }
+waraq-cdr = { workspace = true, features = ["synth"] }
 crc32fast = { workspace = true }
-vectorcraft-testkit = { workspace = true }
+vectorwaraq-testkit = { workspace = true }
 proptest = { workspace = true }
 # A variable font built in code (no font file is committed).
-vectorcraft-text = { workspace = true, features = ["test-fonts"] }
+vectorwaraq-text = { workspace = true, features = ["test-fonts"] }
 # Holds the installed plug-ins steady while a test counts what a cache keeps.
-vectorcraft-plugins = { workspace = true, features = ["test-steady"] }
+vectorwaraq-plugins = { workspace = true, features = ["test-steady"] }
 # How many times an open reads a PDF, and the work its import takes.
-vectorcraft-pdf = { workspace = true, features = ["read-count"] }
+vectorwaraq-pdf = { workspace = true, features = ["read-count"] }
 # The work `.ai` blends take to be checked and made live, and how many included EPS open checks
 # an open performs.
-vectorcraft-eps = { workspace = true, features = ["work-count"] }
+vectorwaraq-eps = { workspace = true, features = ["work-count"] }
 # How many times the symbol list is read to find symbols by name, and how many objects are
 # measured against locked artboards.
-vectorcraft-doc = { workspace = true, features = ["symbol-read-count", "locked-artboard-count"] }
+vectorwaraq-doc = { workspace = true, features = ["symbol-read-count", "locked-artboard-count"] }
 wat = { workspace = true }
 # Zstandard streams for the Illustrator editing data fuzz tests.
 ruzstd = { workspace = true }
 # The JavaScript parser's lexer, compared with the script checker's on the same scripts.
-vectorcraft-js = { workspace = true }
+vectorwaraq-js = { workspace = true }
 # A bundled font's own glyph boxes, for the glyph bounds tests.
 skrifa = { workspace = true }
 
 # The files of other crates that this crate compiles or its tests read, for CI's test selection.
-[package.metadata.craft]
+[package.metadata.waraq]
 reads = [
     "crates/affinity/tests/support/corpus.rs",
     "crates/affinity/tests/support/text_fixture.rs",

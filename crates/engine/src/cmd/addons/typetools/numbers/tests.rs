@@ -2,7 +2,7 @@
 //! orders, removed objects, one undo step, and bad params refused without a change.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{NodeId, NodeKind, TextObject, TextRun};
+use vectorwaraq_doc::{NodeId, NodeKind, TextObject, TextRun};
 
 use super::{COMMAND as C, Options, apply, edits, number_spans, placeholder_spans, sequence, text_passes};
 use crate::Session;
@@ -397,7 +397,7 @@ fn one_at_a_time(t: &TextObject, changes: &[(usize, usize, String)]) -> TextObje
     let mut t = t.clone();
     for (a, b, n) in changes {
         t.splice_paras(*a, *b, n);
-        vectorcraft_text::edit::replace_range(&mut t.runs, *a, *b, n);
+        vectorwaraq_text::edit::replace_range(&mut t.runs, *a, *b, n);
         t.ruby_after_replace(*a, *b, n.len());
     }
     t

@@ -1,15 +1,15 @@
 //! A drawing's bitmaps as embedded images: RGB and gray pixels as PNG, opaque CMYK pixels of at
-//! most [`vectorcraft_doc::cmyk::MAX_CMYK_PIXELS`] as a CMYK TIFF that keeps their inks and other
+//! most [`vectorwaraq_doc::cmyk::MAX_CMYK_PIXELS`] as a CMYK TIFF that keeps their inks and other
 //! CMYK pixels as sRGB, Lab pixels as sRGB, and 1-bit pixels as a two-color PNG in the colors the
 //! object gives them, with clear pixels where it gives none.
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use craft_cdr::model::{self as cd, Pixels, Raster};
+use waraq_cdr::model::{self as cd, Pixels, Raster};
 use kurbo::{Affine, Point};
-use vectorcraft_color::Color;
-use vectorcraft_doc::{ImageBlob, ImageObject, Node, NodeKind};
+use vectorwaraq_color::Color;
+use vectorwaraq_doc::{ImageBlob, ImageObject, Node, NodeKind};
 
 use super::shapes::{Builder, affine, blend};
 use crate::Result;
@@ -87,12 +87,12 @@ fn rgb8(c: &cd::Color) -> [u8; 3] {
 }
 
 /// Pixels `r` stored for embedding, 1-bit pixels in `colors`. Fails when the pixels as RGBA would
-/// pass [`vectorcraft_doc::MAX_RASTER_ALLOC`], the limit images are drawn within, or when
+/// pass [`vectorwaraq_doc::MAX_RASTER_ALLOC`], the limit images are drawn within, or when
 /// their buffers don't match their size.
 fn raster(r: &Raster, colors: MonoColors) -> Result<RasterImage> {
     let (w, h) = (r.width, r.height);
     let count = u64::from(w) * u64::from(h);
-    if count == 0 || count.saturating_mul(4) > vectorcraft_doc::MAX_RASTER_ALLOC {
+    if count == 0 || count.saturating_mul(4) > vectorwaraq_doc::MAX_RASTER_ALLOC {
         return Err(err(format!("a bitmap of {w} × {h} pixels is too large to draw")));
     }
     let n = count as usize;
@@ -129,12 +129,12 @@ fn raster(r: &Raster, colors: MonoColors) -> Result<RasterImage> {
             samples(4, px.len())?;
             // Opaque inks are kept as they are; with transparency, or past the size kept as
             // inks, the pixels become sRGB in the active color settings.
-            if alpha.is_none() && count <= vectorcraft_doc::cmyk::MAX_CMYK_PIXELS {
-                let inks = vectorcraft_doc::cmyk::Inks::new(w, h, px.clone()).ok_or_else(bad)?;
+            if alpha.is_none() && count <= vectorwaraq_doc::cmyk::MAX_CMYK_PIXELS {
+                let inks = vectorwaraq_doc::cmyk::Inks::new(w, h, px.clone()).ok_or_else(bad)?;
                 let tiff = ImageBlob::cmyk_tiff(&inks).ok_or_else(|| err("the bitmap's inks couldn't be stored"))?;
                 return stored(Arc::unwrap_or_clone(tiff.bytes), "image/tiff", (w, h), None);
             }
-            let cms = vectorcraft_color::cms::active();
+            let cms = vectorwaraq_color::cms::active();
             let rgb: Vec<[u8; 3]> = px
                 .as_chunks::<4>()
                 .0
@@ -162,8 +162,8 @@ fn raster(r: &Raster, colors: MonoColors) -> Result<RasterImage> {
                     };
                     let palette = vec![fg.unwrap_or_default(), bg.unwrap_or_default()];
                     let indices = (0..h as usize).flat_map(|y| (0..w as usize).map(move |x| (x, y))).map(|(x, y)| index(x, y)).collect();
-                    let img = vectorcraft_render::encode::quantize::Indexed { width: w, height: h, palette, transparent, indices };
-                    let png = vectorcraft_render::encode::png::encode_indexed(&img, &Default::default()).map_err(err)?;
+                    let img = vectorwaraq_render::encode::quantize::Indexed { width: w, height: h, palette, transparent, indices };
+                    let png = vectorwaraq_render::encode::png::encode_indexed(&img, &Default::default()).map_err(err)?;
                     stored(png, "image/png", (w, h), None)
                 }
                 Some(a) => {
@@ -184,8 +184,8 @@ fn raster(r: &Raster, colors: MonoColors) -> Result<RasterImage> {
 
 /// A Lab pixel (L\* from 0 to 100 as 0 to 255, then a\* and b\* plus 128) as 8-bit sRGB.
 fn lab_rgb8(&[l, a, b]: &[u8; 3]) -> [u8; 3] {
-    let lab = vectorcraft_color::cms::Lab::new(f32::from(l) * 100.0 / 255.0, f32::from(a) - 128.0, f32::from(b) - 128.0);
-    vectorcraft_color::cms::lab::lab_to_srgb(lab).map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8)
+    let lab = vectorwaraq_color::cms::Lab::new(f32::from(l) * 100.0 / 255.0, f32::from(a) - 128.0, f32::from(b) - 128.0);
+    vectorwaraq_color::cms::lab::lab_to_srgb(lab).map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8)
 }
 
 /// `rgb` with alpha `a`, 4 bytes a pixel.

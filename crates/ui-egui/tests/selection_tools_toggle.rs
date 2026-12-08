@@ -4,14 +4,14 @@
 
 use std::sync::{Mutex, MutexGuard};
 
-use craft::ui::runtime::frame::take_output;
-use craft::ui::shell::embed;
+use waraq::ui::runtime::frame::take_output;
+use waraq::ui::shell::embed;
 use egui::{Event, Key, Modifiers};
 use serde_json::json;
-use vectorcraft_doc::NodeId;
-use vectorcraft_engine::Session;
-use vectorcraft_geom::PathData;
-use vectorcraft_ui_egui::{UiState, VectorcraftApp, i18n};
+use vectorwaraq_doc::NodeId;
+use vectorwaraq_engine::Session;
+use vectorwaraq_geom::PathData;
+use vectorwaraq_ui_egui::{UiState, VectorwaraqApp, i18n};
 
 const SWITCH: &str = "tool.switchSelectionTools";
 static CASE: Mutex<()> = Mutex::new(());
@@ -37,8 +37,8 @@ impl Drop for Globals {
 }
 
 /// The app with a rectangle, Selection chosen, shown in a window that has drawn a frame, where shortcuts are edited.
-fn app() -> (VectorcraftApp, NodeId, Keyboard) {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> (VectorwaraqApp, NodeId, Keyboard) {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300, "profile": null})).unwrap();
     let shape = app.run("shape.rectangle", json!({"x": 100, "y": 100, "width": 100, "height": 50})).unwrap();
     let id = NodeId(shape["id"].as_u64().unwrap());
@@ -48,7 +48,7 @@ fn app() -> (VectorcraftApp, NodeId, Keyboard) {
     (app, id, keys)
 }
 
-fn path_state(app: &VectorcraftApp, id: NodeId) -> (PathData, Vec<NodeId>, usize) {
+fn path_state(app: &VectorwaraqApp, id: NodeId) -> (PathData, Vec<NodeId>, usize) {
     let state = app.session.doc().unwrap();
     (state.doc.node(id).unwrap().path_data().unwrap().clone(), state.selection.objects.clone(), state.history.undo.len())
 }
@@ -60,11 +60,11 @@ struct Keyboard {
 impl Keyboard {
     fn new() -> Self {
         let ctx = egui::Context::default();
-        embed::install(&ctx, craft::ui::testing::install_spec(), &vectorcraft_ui_egui::ui_fonts()).unwrap();
+        embed::install(&ctx, waraq::ui::testing::install_spec(), &vectorwaraq_ui_egui::ui_fonts()).unwrap();
         Self { ctx, time: 0.0 }
     }
 
-    fn frame(&mut self, app: &mut VectorcraftApp, events: Vec<Event>) {
+    fn frame(&mut self, app: &mut VectorwaraqApp, events: Vec<Event>) {
         self.time += 0.05;
         app.adopt_context(&self.ctx);
         embed::before_input(&self.ctx, |out| app.frame_input(out));
@@ -86,7 +86,7 @@ impl Keyboard {
         out.textures_delta.clear();
     }
 
-    fn key(&mut self, app: &mut VectorcraftApp, key: Key, pressed: bool, modifiers: Modifiers) {
+    fn key(&mut self, app: &mut VectorwaraqApp, key: Key, pressed: bool, modifiers: Modifiers) {
         let mut events = vec![Event::ModifiersChanged(modifiers), Event::Key { key, physical_key: Some(key), pressed, repeat: false, modifiers }];
         // Plain letter shortcuts read the text the native host pairs with the key press.
         // Modified command chords and releases produce no text.
@@ -100,7 +100,7 @@ impl Keyboard {
         self.frame(app, events);
     }
 
-    fn tap(&mut self, app: &mut VectorcraftApp, key: Key, modifiers: Modifiers) {
+    fn tap(&mut self, app: &mut VectorwaraqApp, key: Key, modifiers: Modifiers) {
         self.key(app, key, true, modifiers);
         self.key(app, key, false, modifiers);
         self.frame(app, vec![Event::ModifiersChanged(Modifiers::NONE)]);
@@ -112,7 +112,7 @@ fn control() -> Modifiers {
     Modifiers { ctrl: true, command: !cfg!(target_os = "macos"), ..Modifiers::NONE }
 }
 
-fn configure_control_backtick(app: &mut VectorcraftApp) {
+fn configure_control_backtick(app: &mut VectorwaraqApp) {
     // Main assigns this chord to Select Last Selection Tool. Free that binding explicitly,
     // as a user does in Keyboard Shortcuts, before assigning the configurable toggle.
     app.run("shortcuts.set", json!({"id": "tool.selectLastSelection", "shortcut": ""})).unwrap();
@@ -161,7 +161,7 @@ fn selection_tools_saved_binding_runs_and_reset_removes_it() {
     let (mut restored, id, mut keys) = app();
     // As the host loads saved preferences: the UI state, then what it restores.
     restored.ui = serde_json::from_str::<UiState>(&saved).unwrap();
-    vectorcraft_ui_egui::prefs_dialog::restore(&mut restored);
+    vectorwaraq_ui_egui::prefs_dialog::restore(&mut restored);
     let before = path_state(&restored, id);
     keys.tap(&mut restored, Key::Backtick, control());
     assert_eq!(restored.session.tool_id(), "directSelection");

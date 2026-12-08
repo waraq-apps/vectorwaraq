@@ -1,13 +1,13 @@
 //! MCP prompts (`prompts/list`, `prompts/get`) and `completion/complete`.
 //!
-//! A prompt is a reusable VectorCraft workflow: `prompts/get` hands the model one templated user
+//! A prompt is a reusable VectorWaraq workflow: `prompts/get` hands the model one templated user
 //! message, so a client can offer "make a poster" the way it offers a slash command. Every prompt's
 //! arguments double as completion sources, and the resource templates in [`crate::resources`] share
 //! the same [`Live`] catalogues, so `completion/complete` can suggest real command ids, effect ids,
 //! swatch names and export formats instead of a fixed list that goes stale.
 
 use serde_json::{Value, json};
-use vectorcraft_engine::cmd::fileio::FORMATS;
+use vectorwaraq_engine::cmd::fileio::FORMATS;
 
 use crate::backend::Backend;
 
@@ -79,7 +79,7 @@ fn ids_in(reply: &Value, key: Option<&str>) -> Vec<String> {
     items.iter().take(MAX_VALUES * 8).filter_map(|i| i.get("id").or_else(|| i.get("name"))).filter_map(Value::as_str).map(str::to_string).collect()
 }
 
-/// Ids of every layer and object in the active document, for `vectorcraft://object/{id}`.
+/// Ids of every layer and object in the active document, for `vectorwaraq://object/{id}`.
 fn object_ids(b: &mut dyn Backend) -> Vec<String> {
     let mut out = Vec::new();
     let Ok(v) = b.call("document.inspect", json!({})) else { return out };
@@ -705,7 +705,7 @@ mod tests {
         for params in [
             json!({"ref": {"type": "ref/prompt", "name": "nope"}, "argument": {"name": "x", "value": ""}}),
             json!({"ref": {"type": "ref/prompt", "name": "poster"}, "argument": {"name": "nope", "value": ""}}),
-            json!({"ref": {"type": "ref/resource", "uri": "vectorcraft://nope/{id}"}, "argument": {"name": "id", "value": ""}}),
+            json!({"ref": {"type": "ref/resource", "uri": "vectorwaraq://nope/{id}"}, "argument": {"name": "id", "value": ""}}),
             json!({"ref": {"type": "ref/other"}, "argument": {"name": "x", "value": ""}}),
             json!({}),
         ] {

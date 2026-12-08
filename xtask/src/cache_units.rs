@@ -1,11 +1,11 @@
 //! The build units a CI build used, for the dependency cache entry the gate saves.
 //!
-//! In a gate leg that saves the dependency cache, craft-common-actions' `rust-cache` action names a
-//! file in `CRAFT_CACHE_UNITS`, and its `cache-trim` action deletes every build unit of the target
+//! In a gate leg that saves the dependency cache, waraq-common-actions' `rust-cache` action names a
+//! file in `WARAQ_CACHE_UNITS`, and its `cache-trim` action deletes every build unit of the target
 //! directory that the file does not name before the entry is saved. Cargo prints a JSON message for
 //! every unit a build compiled or found fresh. The builds of `cargo xtask ci archive` append those
 //! messages to the file, so the saved entry holds this build and no older builds of updated
-//! dependencies. Without `CRAFT_CACHE_UNITS` the commands run as they always have.
+//! dependencies. Without `WARAQ_CACHE_UNITS` the commands run as they always have.
 //!
 //! The trim keeps an unrecorded unit that was built during the job, so the integration tests'
 //! builds, which stay out of the record, would put their executables in the entry. `ci archive`
@@ -23,7 +23,7 @@ const MESSAGE_FORMAT: [&str; 2] = ["--message-format", "json-render-diagnostics"
 
 /// The record file, when this leg saves the cache.
 fn file() -> Option<PathBuf> {
-    std::env::var_os("CRAFT_CACHE_UNITS").filter(|v| !v.is_empty()).map(PathBuf::from)
+    std::env::var_os("WARAQ_CACHE_UNITS").filter(|v| !v.is_empty()).map(PathBuf::from)
 }
 
 /// Runs `cmd`, a cargo build shown as `what`, which must exit successfully. When this leg saves the
@@ -199,7 +199,7 @@ mod tests {
     #[test]
     fn a_recorded_build_takes_no_separator() {
         // A program that does not exist: the check comes before anything is spawned.
-        let mut c = Command::new("vectorcraft-no-such-cargo");
+        let mut c = Command::new("vectorwaraq-no-such-cargo");
         c.args(["clippy", "--", "-D", "warnings"]);
         let file = std::env::temp_dir().join(format!("xtask-cache-units-separator-{}.jsonl", std::process::id()));
         let err = run_recorded(c, "cargo clippy -- -D warnings", &file).unwrap_err();

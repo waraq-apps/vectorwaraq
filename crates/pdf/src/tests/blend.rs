@@ -1,8 +1,8 @@
 //! Blend modes and transparency groups in PDF export.
 
-use vectorcraft_color::{BlendMode, Color, Paint};
-use vectorcraft_doc::{Appearance, Document, Node, NodeId};
-use vectorcraft_geom::{Rect, shapes};
+use vectorwaraq_color::{BlendMode, Color, Paint};
+use vectorwaraq_doc::{Appearance, Document, Node, NodeId};
+use vectorwaraq_geom::{Rect, shapes};
 
 use crate::*;
 
@@ -93,7 +93,7 @@ fn a_knockout_group_with_blending_elements_is_non_isolated_unless_isolated() {
         let mut d = half_group(isolate);
         let g = d.layers[0].children().unwrap()[1].id;
         let n = d.node_mut(g).unwrap();
-        (n.opacity, n.knockout) = (1.0, vectorcraft_doc::Knockout::On);
+        (n.opacity, n.knockout) = (1.0, vectorwaraq_doc::Knockout::On);
         assert_eq!(text(&d).contains("/Itrue"), isolate, "isolate {isolate}");
     }
 }
@@ -113,7 +113,7 @@ fn knockout_squares(n: usize, knockout_shape: bool, isolate: bool) -> Document {
         })
         .collect();
     let mut g = Node::group(NodeId(0), squares);
-    (g.knockout, g.isolate) = (vectorcraft_doc::Knockout::On, isolate);
+    (g.knockout, g.isolate) = (vectorwaraq_doc::Knockout::On, isolate);
     add(&mut d, g);
     d
 }
@@ -122,7 +122,7 @@ fn knockout_squares(n: usize, knockout_shape: bool, isolate: bool) -> Document {
 fn knockout_groups(d: &Document) -> Vec<usize> {
     let mut out = vec![];
     d.walk(|n| {
-        if n.knockout == vectorcraft_doc::Knockout::On {
+        if n.knockout == vectorwaraq_doc::Knockout::On {
             out.push(n.children().map_or(0, |c| c.len()));
         }
     });
@@ -141,9 +141,9 @@ fn a_knockout_group_is_written_as_one_pdf_knockout_group() {
         let back = import(&export(&d, &PdfOptions::default()).unwrap()).unwrap_or_else(|e| panic!("{n}: {e}"));
         assert_eq!(knockout_groups(&back), if n > 1 { vec![n] } else { vec![] }, "{n}");
         if n == 200 {
-            vectorcraft_testkit::raster::assert_similar(
-                &vectorcraft_testkit::raster::render_artboard(&back),
-                &vectorcraft_testkit::raster::render_artboard(&d),
+            vectorwaraq_testkit::raster::assert_similar(
+                &vectorwaraq_testkit::raster::render_artboard(&back),
+                &vectorwaraq_testkit::raster::render_artboard(&d),
                 4.0,
                 0.01,
             );
@@ -173,7 +173,7 @@ fn a_knockout_group_without_blending_inside_is_isolated_only_when_it_isolates() 
                     );
                     squares.insert(0, std::sync::Arc::new(c));
                 }
-                d.node_mut(g).unwrap().kind = vectorcraft_doc::NodeKind::Group { children: squares, clip };
+                d.node_mut(g).unwrap().kind = vectorwaraq_doc::NodeKind::Group { children: squares, clip };
                 let case = format!("clip {clip}, opacity {opacity}, isolate {isolate}");
                 let t = text(&d);
                 assert_eq!(t.matches("/Ktrue").count(), 1, "{case}");
@@ -183,7 +183,7 @@ fn a_knockout_group_without_blending_inside_is_isolated_only_when_it_isolates() 
                 let back = import(&export(&d, &PdfOptions::default()).unwrap()).unwrap_or_else(|e| panic!("{case}: {e}"));
                 let mut found = vec![];
                 back.walk(|n| {
-                    if n.knockout == vectorcraft_doc::Knockout::On {
+                    if n.knockout == vectorwaraq_doc::Knockout::On {
                         found.push(n.isolate);
                     }
                 });
@@ -222,7 +222,7 @@ fn an_overprinting_element_of_a_knockout_group_that_does_not_isolate_overprints_
         assert_eq!(knockout_groups(&back), [3], "isolate {isolate}");
         let mut found = vec![];
         back.walk(|n| {
-            if n.knockout == vectorcraft_doc::Knockout::On {
+            if n.knockout == vectorwaraq_doc::Knockout::On {
                 found.push(n.isolate);
             }
         });
@@ -250,7 +250,7 @@ fn an_isolated_group_with_an_overprinting_object_reads_back_isolated() {
         let back = import(&export(&d, &PdfOptions::default()).unwrap()).unwrap_or_else(|e| panic!("isolate {isolate}: {e}"));
         let mut groups = vec![];
         back.walk(|n| {
-            if matches!(n.kind, vectorcraft_doc::NodeKind::Group { .. }) {
+            if matches!(n.kind, vectorwaraq_doc::NodeKind::Group { .. }) {
                 groups.push(n.isolate);
             }
         });
@@ -275,7 +275,7 @@ fn an_isolated_knockout_group_is_one_isolated_pdf_knockout_group() {
         let back = import(&export(&d, &PdfOptions::default()).unwrap()).unwrap();
         let mut found = vec![];
         back.walk(|n| {
-            if n.knockout == vectorcraft_doc::Knockout::On {
+            if n.knockout == vectorwaraq_doc::Knockout::On {
                 found.push(n.isolate);
             }
         });
@@ -296,9 +296,9 @@ fn a_translucent_knockout_group_reads_back_as_one_group() {
         let back = import(&export(&d, &PdfOptions::default()).unwrap()).unwrap();
         let mut found = vec![];
         back.walk(|n| {
-            if matches!(n.kind, vectorcraft_doc::NodeKind::Group { .. }) {
+            if matches!(n.kind, vectorwaraq_doc::NodeKind::Group { .. }) {
                 found.push((
-                    n.knockout == vectorcraft_doc::Knockout::On,
+                    n.knockout == vectorwaraq_doc::Knockout::On,
                     n.isolate,
                     (n.opacity * 100.0).round(),
                     n.children().map_or(0, |c| c.len()),
@@ -320,7 +320,7 @@ fn elements_whose_opacity_defines_their_knockout_shape_are_drawn_through_one_mas
     assert!(!text(&d).contains("/Ktrue"));
     let back = import(&r.bytes).unwrap();
     let mut paths = 0;
-    back.walk(|n| paths += usize::from(matches!(n.kind, vectorcraft_doc::NodeKind::Path { .. })));
+    back.walk(|n| paths += usize::from(matches!(n.kind, vectorwaraq_doc::NodeKind::Path { .. })));
     // The backdrop and the 200 squares (the masks' copies of them are opacity-mask art).
     assert_eq!(paths, 201);
 }
@@ -348,14 +348,14 @@ fn an_element_with_several_paints_is_one_group_in_a_knockout_group() {
         let below = rect(Rect::new(0.0, 0.0, 100.0, 100.0), (0.0, 0.0, 1.0));
         let mut top = rect(Rect::new(50.0, 50.0, 150.0, 150.0), (1.0, 0.0, 0.0));
         if fills == 2 {
-            let mut multiply = vectorcraft_doc::FillLayer::new(Paint::solid(Color::rgb(0.0, 0.0, 1.0)));
+            let mut multiply = vectorwaraq_doc::FillLayer::new(Paint::solid(Color::rgb(0.0, 0.0, 1.0)));
             multiply.blend = BlendMode::Multiply;
-            top.appearance.items.push(vectorcraft_doc::AppearanceItem::Fill(multiply));
+            top.appearance.items.push(vectorwaraq_doc::AppearanceItem::Fill(multiply));
         }
         top.id = d.alloc_id();
         let below = Node { id: d.alloc_id(), ..below };
         let mut g = Node::group(NodeId(0), vec![std::sync::Arc::new(below), std::sync::Arc::new(top)]);
-        g.knockout = vectorcraft_doc::Knockout::On;
+        g.knockout = vectorwaraq_doc::Knockout::On;
         add(&mut d, g);
         let t = text(&d);
         assert_eq!(t.matches("/Ktrue").count(), 1, "{fills}");
@@ -379,7 +379,7 @@ fn knockout_masks_hold_only_the_elements_that_overlap() {
         })
         .collect();
     let mut g = Node::group(NodeId(0), squares);
-    g.knockout = vectorcraft_doc::Knockout::On;
+    g.knockout = vectorwaraq_doc::Knockout::On;
     add(&mut d, g);
     let t = text(&d);
     assert!(!t.contains("/Luminosity") && !t.contains("/Ktrue"), "{t}");
@@ -402,30 +402,30 @@ fn knockout_mask_copies_of_symbol_instances_leave_the_visible_art_its_object_lim
 /// all nine cells, each copy with a disabled opacity mask of `mask_objects`² + `mask_objects` + 1
 /// objects).
 fn panel_instances(mask_objects: usize, xs: &[f64]) -> Document {
-    use vectorcraft_color::{Gradient, GradientPaint};
-    use vectorcraft_geom::Affine;
+    use vectorwaraq_color::{Gradient, GradientPaint};
+    use vectorwaraq_geom::Affine;
     let mut d = Document::new(300.0, 200.0);
     let leaf = std::sync::Arc::new(rect(Rect::new(0.0, 0.0, 1.0, 1.0), (0.0, 0.0, 0.0)));
     let inner = std::sync::Arc::new(Node::group(NodeId(0), vec![leaf; mask_objects]));
-    let mut mask = vectorcraft_doc::OpacityMask::new(Node::group(NodeId(0), vec![inner; mask_objects]), true);
+    let mut mask = vectorwaraq_doc::OpacityMask::new(Node::group(NodeId(0), vec![inner; mask_objects]), true);
     (mask.linked, mask.disabled) = (false, true);
     let gradient = Paint::Gradient(Box::new(GradientPaint::new(Gradient::default())));
     let mut square = Node::path(NodeId(0), shapes::rectangle(Rect::new(0.0, 0.0, 100.0, 100.0)), Appearance::basic(gradient, Paint::None, 0.0));
     square.extras_mut().mask = Some(Box::new(mask));
     let art = Node::group(NodeId(0), vec![std::sync::Arc::new(square)]);
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Panel".into(), art: std::sync::Arc::new(art) });
-    d.set_symbol_nine_slice("Panel", Some(vectorcraft_doc::SymbolNineSlice::default()));
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Panel".into(), art: std::sync::Arc::new(art) });
+    d.set_symbol_nine_slice("Panel", Some(vectorwaraq_doc::SymbolNineSlice::default()));
     let instances = xs
         .iter()
         .map(|&x| {
             let xf = Affine::translate((x, 20.0)) * Affine::scale_non_uniform(2.0, 1.5);
-            let mut n = Node::new(NodeId(0), vectorcraft_doc::NodeKind::SymbolInstance { symbol: "Panel".into(), xf });
+            let mut n = Node::new(NodeId(0), vectorwaraq_doc::NodeKind::SymbolInstance { symbol: "Panel".into(), xf });
             (n.id, n.opacity, n.knockout_shape) = (d.alloc_id(), 0.5, true);
             std::sync::Arc::new(n)
         })
         .collect();
     let mut g = Node::group(NodeId(0), instances);
-    g.knockout = vectorcraft_doc::Knockout::On;
+    g.knockout = vectorwaraq_doc::Knockout::On;
     add(&mut d, g);
     d
 }
@@ -433,7 +433,7 @@ fn panel_instances(mask_objects: usize, xs: &[f64]) -> Document {
 /// The paths of `pdf` read back, the art of opacity masks left out.
 fn painted_paths(pdf: &[u8]) -> usize {
     let mut paths = 0;
-    import(pdf).unwrap().walk(|n| paths += usize::from(matches!(n.kind, vectorcraft_doc::NodeKind::Path { .. })));
+    import(pdf).unwrap().walk(|n| paths += usize::from(matches!(n.kind, vectorwaraq_doc::NodeKind::Path { .. })));
     paths
 }
 
@@ -464,15 +464,15 @@ fn a_knockout_group_whose_masks_would_draw_a_brushed_stroke_is_a_pdf_knockout_gr
                 let mut s = rect(Rect::new(20.0 + x, 50.0, 120.0 + x, 150.0), (0.0, 0.0, 1.0));
                 (s.id, s.opacity, s.knockout_shape) = (d.alloc_id(), 0.5, true);
                 if i == brushed {
-                    let mut st = vectorcraft_doc::StrokeLayer::new(Paint::solid(Color::BLACK), 3.0);
+                    let mut st = vectorwaraq_doc::StrokeLayer::new(Paint::solid(Color::BLACK), 3.0);
                     st.brush = Some("3 pt. Round".into());
-                    s.appearance.items.push(vectorcraft_doc::AppearanceItem::Stroke(st));
+                    s.appearance.items.push(vectorwaraq_doc::AppearanceItem::Stroke(st));
                 }
                 std::sync::Arc::new(s)
             })
             .collect();
         let mut g = Node::group(NodeId(0), squares);
-        g.knockout = vectorcraft_doc::Knockout::On;
+        g.knockout = vectorwaraq_doc::Knockout::On;
         add(&mut d, g);
         let r = export_with_report(&d, &PdfOptions::default()).unwrap();
         assert_eq!(r.warnings.iter().any(|w| w == crate::export::KNOCKOUT_BRUSHES), expected, "{brushed}: {:?}", r.warnings);
@@ -491,7 +491,7 @@ fn warns_of_brushes(mut d: Document, mut upper: Node, knockout_shape: bool) -> b
     let mut top = rect(Rect::new(100.0, 50.0, 180.0, 150.0), (0.0, 0.8, 0.0));
     (top.id, top.opacity, top.knockout_shape) = (d.alloc_id(), 0.5, true);
     let mut g = Node::group(NodeId(0), [lower, upper, top].map(std::sync::Arc::new).to_vec());
-    g.knockout = vectorcraft_doc::Knockout::On;
+    g.knockout = vectorwaraq_doc::Knockout::On;
     add(&mut d, g);
     let r = export_with_report(&d, &PdfOptions::default()).unwrap();
     r.warnings.iter().any(|w| w == crate::export::KNOCKOUT_BRUSHES)
@@ -500,9 +500,9 @@ fn warns_of_brushes(mut d: Document, mut upper: Node, knockout_shape: bool) -> b
 /// A square at (60, 50) with a 3 pt brushed stroke.
 fn brushed_square() -> Node {
     let mut line = rect(Rect::new(60.0, 50.0, 160.0, 150.0), (1.0, 1.0, 1.0));
-    let mut st = vectorcraft_doc::StrokeLayer::new(Paint::solid(Color::BLACK), 3.0);
+    let mut st = vectorwaraq_doc::StrokeLayer::new(Paint::solid(Color::BLACK), 3.0);
     st.brush = Some("3 pt. Round".into());
-    line.appearance.items.push(vectorcraft_doc::AppearanceItem::Stroke(st));
+    line.appearance.items.push(vectorwaraq_doc::AppearanceItem::Stroke(st));
     line
 }
 
@@ -520,7 +520,7 @@ fn brushed_strokes_that_a_mask_does_not_draw_leave_the_masks_as_they_are() {
     // A brushed stroke without paint or width draws nothing.
     for (paint, width) in [(Paint::None, 3.0), (Paint::solid(Color::BLACK), 0.0)] {
         let mut idle = brushed_square();
-        if let Some(vectorcraft_doc::AppearanceItem::Stroke(st)) = idle.appearance.items.last_mut() {
+        if let Some(vectorwaraq_doc::AppearanceItem::Stroke(st)) = idle.appearance.items.last_mut() {
             (st.paint, st.width) = (paint, width);
         }
         assert!(!warns_of_brushes(d.clone(), idle, true), "width {width}");
@@ -533,7 +533,7 @@ fn brushed_strokes_that_a_mask_does_not_draw_leave_the_masks_as_they_are() {
     assert!(warns_of_brushes(d.clone(), stroked_group, true));
     for (knockout_shape, expected) in [(false, false), (true, true)] {
         let mut masked = plain.clone();
-        let mut mask = vectorcraft_doc::OpacityMask::new(brushed_square(), true);
+        let mut mask = vectorwaraq_doc::OpacityMask::new(brushed_square(), true);
         mask.linked = false;
         masked.extras_mut().mask = Some(Box::new(mask));
         assert_eq!(warns_of_brushes(d.clone(), masked, knockout_shape), expected, "knockout shape {knockout_shape}");
@@ -547,7 +547,7 @@ fn a_brushed_stroke_counts_on_a_compound_path_and_not_on_its_members() {
     let d = Document::new(200.0, 200.0);
     let compound = |members: Vec<Node>| {
         let children = members.into_iter().map(std::sync::Arc::new).collect();
-        let mut c = Node::new(NodeId(0), vectorcraft_doc::NodeKind::Compound { children, rule: Default::default() });
+        let mut c = Node::new(NodeId(0), vectorwaraq_doc::NodeKind::Compound { children, rule: Default::default() });
         c.appearance = Appearance::basic(Paint::solid(Color::rgb(0.0, 0.0, 1.0)), Paint::None, 0.0).into();
         c
     };
@@ -564,8 +564,8 @@ fn a_brushed_stroke_in_a_pattern_counts() {
     for (brushed_tile, expected) in [(true, true), (false, false)] {
         let mut d = Document::new(200.0, 200.0);
         let tile = if brushed_tile { brushed_square() } else { rect(Rect::new(60.0, 50.0, 160.0, 150.0), (1.0, 1.0, 1.0)) };
-        d.patterns.push(vectorcraft_doc::pattern::PatternDef::new("Tile", vec![std::sync::Arc::new(tile)]));
-        let pattern = Paint::Pattern { pattern: "Tile".into(), xf: vectorcraft_geom::Affine::IDENTITY };
+        d.patterns.push(vectorwaraq_doc::pattern::PatternDef::new("Tile", vec![std::sync::Arc::new(tile)]));
+        let pattern = Paint::Pattern { pattern: "Tile".into(), xf: vectorwaraq_geom::Affine::IDENTITY };
         let filled = Node::path(NodeId(0), shapes::rectangle(Rect::new(60.0, 50.0, 160.0, 150.0)), Appearance::basic(pattern, Paint::None, 0.0));
         assert_eq!(warns_of_brushes(d, filled, true), expected, "brushed tile {brushed_tile}");
     }
@@ -576,15 +576,15 @@ fn a_brushed_stroke_in_a_pattern_counts() {
 #[test]
 fn strokes_that_draw_no_brush_art_leave_the_masks_as_they_are() {
     let mut unknown = brushed_square();
-    if let Some(vectorcraft_doc::AppearanceItem::Stroke(st)) = unknown.appearance.items.last_mut() {
+    if let Some(vectorwaraq_doc::AppearanceItem::Stroke(st)) = unknown.appearance.items.last_mut() {
         st.brush = Some("No Such Brush".into());
     }
     assert!(!warns_of_brushes(Document::new(200.0, 200.0), unknown, true));
     let mut d = Document::new(200.0, 200.0);
-    d.patterns.push(vectorcraft_doc::pattern::PatternDef::new("Tile", vec![std::sync::Arc::new(brushed_square())]));
-    let pattern = Paint::Pattern { pattern: "Tile".into(), xf: vectorcraft_geom::Affine::IDENTITY };
+    d.patterns.push(vectorwaraq_doc::pattern::PatternDef::new("Tile", vec![std::sync::Arc::new(brushed_square())]));
+    let pattern = Paint::Pattern { pattern: "Tile".into(), xf: vectorwaraq_geom::Affine::IDENTITY };
     let mut thin = rect(Rect::new(60.0, 50.0, 160.0, 150.0), (0.0, 0.0, 1.0));
-    thin.appearance.items.push(vectorcraft_doc::AppearanceItem::Stroke(vectorcraft_doc::StrokeLayer::new(pattern, 0.0)));
+    thin.appearance.items.push(vectorwaraq_doc::AppearanceItem::Stroke(vectorwaraq_doc::StrokeLayer::new(pattern, 0.0)));
     assert!(!warns_of_brushes(d, thin, true));
 }
 
@@ -593,22 +593,22 @@ fn strokes_that_draw_no_brush_art_leave_the_masks_as_they_are() {
 #[test]
 fn brushed_strokes_in_type_patterns_and_inline_graphics_count() {
     let text = |d: &mut Document, fill: Paint, inline: bool| {
-        let style = vectorcraft_doc::CharStyle { size: 60.0, fill, ..Default::default() };
-        let mut t = vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::new(60.0, 120.0), "Type", style.clone());
+        let style = vectorwaraq_doc::CharStyle { size: 60.0, fill, ..Default::default() };
+        let mut t = vectorwaraq_doc::TextObject::point(vectorwaraq_geom::Point::new(60.0, 120.0), "Type", style.clone());
         if inline {
-            d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Brushed".into(), art: std::sync::Arc::new(brushed_square()) });
-            let mut run = vectorcraft_doc::TextRun::new("\u{FFFC}", style);
-            run.inline = Some(vectorcraft_doc::InlineArt::new("Brushed"));
+            d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Brushed".into(), art: std::sync::Arc::new(brushed_square()) });
+            let mut run = vectorwaraq_doc::TextRun::new("\u{FFFC}", style);
+            run.inline = Some(vectorwaraq_doc::InlineArt::new("Brushed"));
             t.runs.push(run);
         }
-        Node::new(NodeId(0), vectorcraft_doc::NodeKind::Text(Box::new(t)))
+        Node::new(NodeId(0), vectorwaraq_doc::NodeKind::Text(Box::new(t)))
     };
     let black = Paint::solid(Color::BLACK);
     let mut d = Document::new(200.0, 200.0);
     let plain = text(&mut d, black.clone(), false);
     assert!(!warns_of_brushes(d.clone(), plain, true));
-    d.patterns.push(vectorcraft_doc::pattern::PatternDef::new("Tile", vec![std::sync::Arc::new(brushed_square())]));
-    let patterned = text(&mut d, Paint::Pattern { pattern: "Tile".into(), xf: vectorcraft_geom::Affine::IDENTITY }, false);
+    d.patterns.push(vectorwaraq_doc::pattern::PatternDef::new("Tile", vec![std::sync::Arc::new(brushed_square())]));
+    let patterned = text(&mut d, Paint::Pattern { pattern: "Tile".into(), xf: vectorwaraq_geom::Affine::IDENTITY }, false);
     assert!(warns_of_brushes(d, patterned, true));
     let mut d = Document::new(200.0, 200.0);
     let inline = text(&mut d, black, true);
@@ -618,9 +618,9 @@ fn brushed_strokes_in_type_patterns_and_inline_graphics_count() {
 /// Type draws the brushed strokes of its appearance as brush art too.
 #[test]
 fn a_brushed_stroke_on_type_counts() {
-    let style = vectorcraft_doc::CharStyle { size: 60.0, ..Default::default() };
-    let text = vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::new(60.0, 120.0), "Type", style);
-    let mut n = Node::new(NodeId(0), vectorcraft_doc::NodeKind::Text(Box::new(text)));
+    let style = vectorwaraq_doc::CharStyle { size: 60.0, ..Default::default() };
+    let text = vectorwaraq_doc::TextObject::point(vectorwaraq_geom::Point::new(60.0, 120.0), "Type", style);
+    let mut n = Node::new(NodeId(0), vectorwaraq_doc::NodeKind::Text(Box::new(text)));
     n.appearance = brushed_square().appearance;
     assert!(warns_of_brushes(Document::new(200.0, 200.0), n, true));
 }
@@ -632,27 +632,27 @@ fn brushed_strokes_in_mask_art_count_only_where_the_mask_is_on() {
     for (in_symbol, disabled, expected) in [(true, false, true), (false, true, false), (false, false, true)] {
         let mut d = Document::new(200.0, 200.0);
         let mut line = rect(Rect::new(0.0, 0.0, 100.0, 100.0), (1.0, 1.0, 1.0));
-        let mut st = vectorcraft_doc::StrokeLayer::new(Paint::solid(Color::BLACK), 3.0);
+        let mut st = vectorwaraq_doc::StrokeLayer::new(Paint::solid(Color::BLACK), 3.0);
         st.brush = Some("3 pt. Round".into());
-        line.appearance.items.push(vectorcraft_doc::AppearanceItem::Stroke(st));
-        let mut mask = vectorcraft_doc::OpacityMask::new(line, true);
+        line.appearance.items.push(vectorwaraq_doc::AppearanceItem::Stroke(st));
+        let mut mask = vectorwaraq_doc::OpacityMask::new(line, true);
         (mask.linked, mask.disabled) = (false, disabled);
         let mut masked = rect(Rect::new(0.0, 0.0, 100.0, 100.0), (0.0, 0.0, 1.0));
         masked.extras_mut().mask = Some(Box::new(mask));
         let mut upper = if in_symbol {
             let art = Node::group(NodeId(0), vec![std::sync::Arc::new(masked)]);
-            d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Masked".into(), art: std::sync::Arc::new(art) });
-            let xf = vectorcraft_geom::Affine::translate((60.0, 50.0));
-            Node::new(NodeId(0), vectorcraft_doc::NodeKind::SymbolInstance { symbol: "Masked".into(), xf })
+            d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Masked".into(), art: std::sync::Arc::new(art) });
+            let xf = vectorwaraq_geom::Affine::translate((60.0, 50.0));
+            Node::new(NodeId(0), vectorwaraq_doc::NodeKind::SymbolInstance { symbol: "Masked".into(), xf })
         } else {
-            masked.transform(vectorcraft_geom::Affine::translate((60.0, 50.0)), false);
+            masked.transform(vectorwaraq_geom::Affine::translate((60.0, 50.0)), false);
             masked
         };
         (upper.id, upper.opacity, upper.knockout_shape) = (d.alloc_id(), 0.5, true);
         let mut lower = rect(Rect::new(20.0, 50.0, 120.0, 150.0), (1.0, 0.0, 0.0));
         (lower.id, lower.opacity, lower.knockout_shape) = (d.alloc_id(), 0.5, true);
         let mut g = Node::group(NodeId(0), vec![std::sync::Arc::new(lower), std::sync::Arc::new(upper)]);
-        g.knockout = vectorcraft_doc::Knockout::On;
+        g.knockout = vectorwaraq_doc::Knockout::On;
         add(&mut d, g);
         let r = export_with_report(&d, &PdfOptions::default()).unwrap();
         let warned = r.warnings.iter().any(|w| w == crate::export::KNOCKOUT_BRUSHES);

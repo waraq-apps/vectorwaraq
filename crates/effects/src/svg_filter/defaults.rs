@@ -1,11 +1,11 @@
 //! The default SVG filters: the filters Effect › SVG Filters and Apply SVG Filter list in every
-//! document. The set, the names and the values are VectorCraft's own, written with the filter
+//! document. The set, the names and the values are VectorWaraq's own, written with the filter
 //! primitives of SVG 1.1 (<https://www.w3.org/TR/SVG11/filters.html>). A default is not part of a
 //! document until it is applied or edited there: the document then holds a copy under the
 //! default's name, and that copy stands in the default's place in the lists. Every default computes
 //! in sRGB (`color-interpolation-filters="sRGB"`), so art a filter passes through keeps its colors.
 
-use vectorcraft_doc::SvgFilter;
+use vectorwaraq_doc::SvgFilter;
 
 /// A default SVG filter: its name (the `<filter>` element's `id`) and the element's XML.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -113,8 +113,8 @@ pub fn listed(held: &[SvgFilter]) -> (Vec<Listed>, usize) {
 #[cfg(test)]
 mod tests {
     use serde_json::json;
-    use vectorcraft_doc::Effect;
-    use vectorcraft_geom::{Affine, Point};
+    use vectorwaraq_doc::Effect;
+    use vectorwaraq_geom::{Affine, Point};
 
     use super::*;
     use crate::pixel::{Channels, PixelSpace};
@@ -128,7 +128,7 @@ mod tests {
             to_doc: Affine::scale(1.0),
             px: 1.0,
             center: Point::new(wd / 2.0, wd / 2.0),
-            size: vectorcraft_geom::Vec2::new(wd, wd),
+            size: vectorwaraq_geom::Vec2::new(wd, wd),
             channels: Channels::Rgb,
             line: 1.0,
             extent: 0.5 * wd.hypot(wd),

@@ -1,10 +1,10 @@
 #[cfg(not(target_arch = "wasm32"))]
 use super::dialogs;
-use craft::ui::runtime::windows::WindowHost;
+use waraq::ui::runtime::windows::WindowHost;
 
-use super::{VectorcraftApp, browsable_url};
+use super::{VectorwaraqApp, browsable_url};
 
-impl VectorcraftApp {
+impl VectorwaraqApp {
     /// Open a link in the browser (Help → Discord, website, GitHub…).
     pub fn open_url(&mut self, url: &str) {
         self.pending_url = Some(url.to_string());
@@ -73,7 +73,7 @@ impl VectorcraftApp {
     /// Linked files another app changed while their document is open: every two seconds, and as
     /// soon as the window comes back to the front, stamp the active document's linked files on a
     /// worker thread and act on the changed ones as Preferences › File Handling › Update Links
-    /// says ([`vectorcraft_engine::link_watch`]). No look starts while a dialog is open, so an
+    /// says ([`vectorwaraq_engine::link_watch`]). No look starts while a dialog is open, so an
     /// Ask When Modified question never goes unseen.
     #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn tick_link_updates(&mut self, ctx: &egui::Context, now: f64) {
@@ -139,12 +139,12 @@ impl VectorcraftApp {
 
 #[cfg(test)]
 mod tests {
-    use super::VectorcraftApp;
+    use super::VectorwaraqApp;
     use std::cell::RefCell;
     use std::rc::Rc;
 
     /// An app whose host opens `file:` URLs by recording them in the returned list.
-    fn app_opening_files() -> (VectorcraftApp, Rc<RefCell<Vec<String>>>) {
+    fn app_opening_files() -> (VectorwaraqApp, Rc<RefCell<Vec<String>>>) {
         let opened = Rc::new(RefCell::new(Vec::new()));
         let seen = Rc::clone(&opened);
         let services = crate::Services {
@@ -154,11 +154,11 @@ mod tests {
             })),
             ..Default::default()
         };
-        (VectorcraftApp::new(vectorcraft_engine::Session::new(), services), opened)
+        (VectorwaraqApp::new(vectorwaraq_engine::Session::new(), services), opened)
     }
 
     /// The URLs the next frame of `app` asked egui to open.
-    fn opened_in_frame(app: &mut VectorcraftApp, ctx: &egui::Context) -> Vec<String> {
+    fn opened_in_frame(app: &mut VectorwaraqApp, ctx: &egui::Context) -> Vec<String> {
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| app.tick(ui.ctx()));
         out.textures_delta.clear();
         out.platform_output
@@ -192,7 +192,7 @@ mod tests {
     /// Without the host's file opener (the web build), a `file:` URL goes to egui as before.
     #[test]
     fn without_a_file_opener_a_file_url_goes_to_egui() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         let ctx = crate::testing::ui_context();
         app.open_url("file:///tmp/out.svg");
         assert_eq!(opened_in_frame(&mut app, &ctx), ["file:///tmp/out.svg"]);

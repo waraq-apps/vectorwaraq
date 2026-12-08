@@ -2,14 +2,14 @@
 //! artboard options and the gradient stop popover.
 
 use serde_json::{Value, json};
-use vectorcraft_geom::Point;
+use vectorwaraq_geom::Point;
 
 use super::shapes::Click;
 use super::{artboard_options, command, flare_options, gradient_stop, shapes, transform};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// Sends an opener's failure to the status line.
-pub(super) fn reported<T>(app: &mut VectorcraftApp, result: Result<T, String>) {
+pub(super) fn reported<T>(app: &mut VectorwaraqApp, result: Result<T, String>) {
     if let Err(e) = result {
         app.status(e);
     }
@@ -23,7 +23,7 @@ fn click_of(p: &Value) -> Option<Click> {
 }
 
 /// A click with a shape tool opens its size dialog.
-pub fn open_tool_dialog(app: &mut VectorcraftApp, kind: &str, p: Value) {
+pub fn open_tool_dialog(app: &mut VectorwaraqApp, kind: &str, p: Value) {
     match kind {
         "rectangle" | "ellipse" | "roundedRectangle" | "polygon" | "star" | "lineSegment" | "spiral" | "arc" | "rectangularGrid" | "polarGrid" => {
             shapes::open(app, kind, click_of(&p));
@@ -108,19 +108,19 @@ pub fn open_tool_dialog(app: &mut VectorcraftApp, kind: &str, p: Value) {
         // A Tangent Circle Tool click with Ask For Circle Radius on: the circle's radius.
         crate::addons::pathtools::tangent_circle_radius::KIND => crate::addons::pathtools::tangent_circle_radius::open(app, &p),
         // A click or double-click that would edit type set in fonts that aren't available.
-        vectorcraft_tools::text::MISSING_FONT_EDIT => super::confirm::ask_missing_font_edit(app, &p),
+        vectorwaraq_tools::text::MISSING_FONT_EDIT => super::confirm::ask_missing_font_edit(app, &p),
         _ => {}
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use craft::ui::dialog::dialog_id;
-    use vectorcraft_engine::Session;
+    use waraq::ui::dialog::dialog_id;
+    use vectorwaraq_engine::Session;
 
     use super::*;
 
-    fn confirm_graph(app: &mut VectorcraftApp) {
+    fn confirm_graph(app: &mut VectorwaraqApp) {
         let ctx = app.ui_ctx.clone().unwrap();
         let host = app.dialogs().unwrap();
         for _ in 0..2 {
@@ -131,7 +131,7 @@ mod tests {
 
     #[test]
     fn graph_size_without_a_document_keeps_the_source_status() {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         open_tool_dialog(&mut app, "graph", json!({"x": 40.0, "y": 30.0}));
 
         assert_eq!(app.ui.status, "Open a document before drawing a graph");
@@ -140,7 +140,7 @@ mod tests {
 
     #[test]
     fn graph_size_does_not_draw_in_a_different_document() {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
         let opening = app.session.doc().unwrap().doc.clone();
         let click = json!({"x": 40.0, "y": 30.0, "type": "column"});
@@ -161,12 +161,12 @@ mod tests {
 
     #[test]
     fn graph_size_does_not_draw_after_file_revert() {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
-        let dir = vectorcraft_testkit::TempDir::new("graph-click-revert");
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
+        let dir = vectorwaraq_testkit::TempDir::new("graph-click-revert");
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
-        app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
         let click = json!({"x": 40.0, "y": 30.0, "type": "column"});
         open_tool_dialog(&mut app, "graph", click.clone());
 

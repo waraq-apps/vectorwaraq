@@ -2,8 +2,8 @@
 //! Symbol Sizer's two options, the Symbol Sprayer's `attributes`, and `symbol.setDensity`.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, Node, NodeKind};
-use vectorcraft_geom::{Affine, Point, Rect};
+use vectorwaraq_doc::{Document, Node, NodeKind};
+use vectorwaraq_geom::{Affine, Point, Rect};
 
 use crate::*;
 
@@ -558,7 +558,7 @@ fn average_sizes_are_sizes_on_the_page_for_every_symbol() {
     s.execute("shape.rectangle", &json!({"x": 0, "y": 200, "width": 20, "height": 20})).unwrap();
     s.execute("symbol.new", &json!({"name": "Loose"})).unwrap();
     s.edit("Forget size", |d, _| {
-        if let Some(m) = d.unknown.get_mut(vectorcraft_doc::SYMBOL_SIZES).and_then(Value::as_object_mut) {
+        if let Some(m) = d.unknown.get_mut(vectorwaraq_doc::SYMBOL_SIZES).and_then(Value::as_object_mut) {
             m.remove("Loose");
         }
         for sym in d.symbols.iter_mut().filter(|sym| sym.name == "Loose") {
@@ -887,7 +887,7 @@ fn the_styler_applies_the_style_by_the_brushs_strength() {
 /// at no opacity is passed over and counts as no stain in the mean amount.
 #[test]
 fn average_spray_passes_over_a_stain_at_no_opacity() {
-    use vectorcraft_color::{Color, Paint};
+    use vectorwaraq_color::{Color, Paint};
     let mut s = session();
     let set =
         NodeId(s.execute("symbol.spray", &json!({"name": "Dot", "points": [[100, 150], [130, 150]], "radius": 4})).unwrap()["id"].as_u64().unwrap());
@@ -896,10 +896,10 @@ fn average_spray_passes_over_a_stain_at_no_opacity() {
     s.edit("Stains", |d, _| {
         for (id, color, amount) in [(ids[0], Color::rgb(1.0, 0.0, 0.0), 0.0), (ids[1], Color::rgb(0.0, 0.0, 1.0), 1.0)] {
             let n = d.node_mut(id).unwrap();
-            n.appearance.items.retain(|i| !matches!(i, vectorcraft_doc::AppearanceItem::Fill(_)));
-            let mut f = vectorcraft_doc::FillLayer::new(Paint::solid(color));
+            n.appearance.items.retain(|i| !matches!(i, vectorwaraq_doc::AppearanceItem::Fill(_)));
+            let mut f = vectorwaraq_doc::FillLayer::new(Paint::solid(color));
             f.opacity = amount;
-            n.appearance.items.insert(0, vectorcraft_doc::AppearanceItem::Fill(f));
+            n.appearance.items.insert(0, vectorwaraq_doc::AppearanceItem::Fill(f));
         }
         Ok(())
     })
@@ -979,15 +979,15 @@ fn an_instance_without_a_size_is_changed_by_every_method_but_average() {
 /// the stain the mean picks, not its hidden paint.
 #[test]
 fn average_stain_replaces_a_stain_at_no_opacity() {
-    use vectorcraft_color::{Color, Paint};
+    use vectorwaraq_color::{Color, Paint};
     let mut s = session();
     let (a, b) = (dot(&mut s, 100.0, 150.0), dot(&mut s, 120.0, 150.0));
     s.edit("Stains", |d, _| {
         for (id, color, amount) in [(a, Color::rgb(1.0, 0.0, 0.0), 0.0), (b, Color::rgb(0.0, 0.0, 1.0), 1.0)] {
             let n = d.node_mut(id).unwrap();
-            let mut f = vectorcraft_doc::FillLayer::new(Paint::solid(color));
+            let mut f = vectorwaraq_doc::FillLayer::new(Paint::solid(color));
             f.opacity = amount;
-            n.appearance.items.insert(0, vectorcraft_doc::AppearanceItem::Fill(f));
+            n.appearance.items.insert(0, vectorwaraq_doc::AppearanceItem::Fill(f));
         }
         Ok(())
     })

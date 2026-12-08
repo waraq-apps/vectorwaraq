@@ -3,10 +3,10 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_color::Paint;
-use vectorcraft_doc::{Node, NodeKind, OrientedBox, Scaling, SymbolBoxes};
-use vectorcraft_geom::{Affine, Homography, Point, Rect, Vec2};
-use vectorcraft_tools::distort::project_node;
+use vectorwaraq_color::Paint;
+use vectorwaraq_doc::{Node, NodeKind, OrientedBox, Scaling, SymbolBoxes};
+use vectorwaraq_geom::{Affine, Homography, Point, Rect, Vec2};
+use vectorwaraq_tools::distort::project_node;
 
 use super::edit::{outermost, selected_roots};
 use super::{
@@ -193,7 +193,7 @@ fn warp_node(n: &mut Node, pr: &Projective) -> Option<Rect> {
         }
     };
     if let Some(b) = before {
-        n.bbox_angle = vectorcraft_doc::orient::transformed_angle(n.bbox_angle, pr.affine_near(b.center()));
+        n.bbox_angle = vectorwaraq_doc::orient::transformed_angle(n.bbox_angle, pr.affine_near(b.center()));
     }
     if let Some(m) = n.extras_if_any().and_then(|x| x.mask.as_mut()).filter(|m| m.linked) {
         warp_node(Arc::make_mut(&mut m.art), pr);
@@ -224,7 +224,7 @@ fn reaches_corners(src: OrientedBox, q: [Point; 4]) -> bool {
 fn warp_children(children: &mut [Arc<Node>], pr: &Projective, counts: impl Fn(usize) -> bool) -> Option<Rect> {
     children.iter_mut().enumerate().fold(None, |acc, (i, c)| {
         let b = warp_node(Arc::make_mut(c), pr);
-        if counts(i) { vectorcraft_geom::union_opt(acc, b) } else { acc }
+        if counts(i) { vectorwaraq_geom::union_opt(acc, b) } else { acc }
     })
 }
 
@@ -232,18 +232,18 @@ fn warp_children(children: &mut [Arc<Node>], pr: &Projective, counts: impl Fn(us
 /// opacity masks, as [`warp_node`] reaches them) whose corners `pr` would fold, collapse or carry
 /// past the warp's horizon, or type being edited flat, with why. `symbols` measures the boxes of
 /// symbol instances.
-fn unwarpable(n: &Node, pr: &Projective, symbols: &SymbolBoxes) -> Option<(vectorcraft_doc::NodeId, Cornered, Unwarpable)> {
+fn unwarpable(n: &Node, pr: &Projective, symbols: &SymbolBoxes) -> Option<(vectorwaraq_doc::NodeId, Cornered, Unwarpable)> {
     if let (Some(q), NodeKind::Image(im)) = (n.image_corners(), &n.kind) {
         if !q.iter().all(|p| pr.in_front(*p)) {
             return Some((n.id, Cornered::Image, Unwarpable::Horizon));
         }
-        if let Err(e) = vectorcraft_doc::image_quad::check_for(im, &q.map(|p| pr.apply(p))) {
+        if let Err(e) = vectorwaraq_doc::image_quad::check_for(im, &q.map(|p| pr.apply(p))) {
             return Some((
                 n.id,
                 Cornered::Image,
                 match e {
-                    vectorcraft_doc::image_quad::QuadError::NotFinite | vectorcraft_doc::image_quad::QuadError::NotConvex => Unwarpable::NotConvex,
-                    vectorcraft_doc::image_quad::QuadError::TooNarrow => Unwarpable::TooNarrow,
+                    vectorwaraq_doc::image_quad::QuadError::NotFinite | vectorwaraq_doc::image_quad::QuadError::NotConvex => Unwarpable::NotConvex,
+                    vectorwaraq_doc::image_quad::QuadError::TooNarrow => Unwarpable::TooNarrow,
                 },
             ));
         }
@@ -279,7 +279,7 @@ fn unwarpable(n: &Node, pr: &Projective, symbols: &SymbolBoxes) -> Option<(vecto
 
 /// The first image, type object or symbol instance in `n` that [`warp_node`] reaches (its children
 /// and the art of linked opacity masks), whose corners follow the warp exactly.
-fn first_cornered(n: &Node) -> Option<(vectorcraft_doc::NodeId, Cornered)> {
+fn first_cornered(n: &Node) -> Option<(vectorwaraq_doc::NodeId, Cornered)> {
     if let Some(kind) = Cornered::of(n) {
         return Some((n.id, kind));
     }
@@ -328,7 +328,7 @@ fn warped_parts(n: &Node) -> Vec<&Node> {
 
 /// The error of `command` on image `id`, which is distorted (Perspective Distort or Free Distort)
 /// in a way the command cannot keep.
-pub(crate) fn distorted_image_error(command: &str, id: vectorcraft_doc::NodeId) -> EngineError {
+pub(crate) fn distorted_image_error(command: &str, id: vectorwaraq_doc::NodeId) -> EngineError {
     bad(command, format!("object {} is an image changed by Perspective Distort or Free Distort, which this command does not work on", id.0))
 }
 
@@ -346,7 +346,7 @@ enum Unwarpable {
 }
 
 /// The error of `object.distort` when object `id` (`kind`) cannot follow its corners.
-fn unwarpable_error(id: vectorcraft_doc::NodeId, kind: Cornered, why: Unwarpable) -> EngineError {
+fn unwarpable_error(id: vectorwaraq_doc::NodeId, kind: Cornered, why: Unwarpable) -> EngineError {
     const C: &str = "object.distort";
     let noun = kind.noun();
     match why {
@@ -373,7 +373,7 @@ fn distort(s: &mut Session, p: &Value) -> Result<Value> {
     if ids.is_empty() {
         return Err(bad(C, "nothing to distort"));
     }
-    let angle = p.get("angle").filter(|v| !v.is_null()).map(|_| f64_req(p, "angle", C)).transpose()?.map_or(0.0, vectorcraft_geom::normalize_deg);
+    let angle = p.get("angle").filter(|v| !v.is_null()).map(|_| f64_req(p, "angle", C)).transpose()?.map_or(0.0, vectorwaraq_geom::normalize_deg);
     let src = match p.get("from").filter(|v| !v.is_null()) {
         None if angle == 0.0 => OrientedBox::aligned(s.doc()?.doc.bounds_of(&ids, false).ok_or_else(|| bad(C, "nothing to distort"))?),
         None => {
@@ -383,7 +383,7 @@ fn distort(s: &mut Session, p: &Value) -> Result<Value> {
             let rect = ids
                 .iter()
                 .filter_map(|id| doc.node(*id))
-                .fold(None, |acc, n| vectorcraft_geom::union_opt(acc, n.bounds_in(&symbols, to_local, false)));
+                .fold(None, |acc, n| vectorwaraq_geom::union_opt(acc, n.bounds_in(&symbols, to_local, false)));
             OrientedBox { angle, rect: rect.ok_or_else(|| bad(C, "nothing to distort"))? }
         }
         Some(v) => {
@@ -406,7 +406,7 @@ fn distort(s: &mut Session, p: &Value) -> Result<Value> {
     let doc = &s.doc()?.doc;
     // Corners that do not make a convex shape give no perspective map (the warp falls back to an
     // affine one), so such an object cannot follow them.
-    if vectorcraft_doc::image_quad::check(&[tl, tr, br, bl]).is_err()
+    if vectorwaraq_doc::image_quad::check(&[tl, tr, br, bl]).is_err()
         && let Some((id, kind)) = ids.iter().filter_map(|id| doc.node(*id)).find_map(first_cornered)
     {
         return Err(unwarpable_error(id, kind, Unwarpable::NotConvex));
@@ -639,7 +639,7 @@ fn sample_color(s: &mut Session, p: &Value) -> Result<Value> {
             let mut stops = g.gradient.stops;
             let n = stops.len();
             stops.get_mut(i).ok_or_else(|| bad(C, format!("no stop {i} (the gradient has {n})")))?.set_color(color, None);
-            ("paint.editGradient", json!({ "stops": vectorcraft_tools::params::stops_json(&stops), "stroke": stroke }))
+            ("paint.editGradient", json!({ "stops": vectorwaraq_tools::params::stops_json(&stops), "stroke": stroke }))
         }
     };
     if let Some(ids) = p.get("ids") {

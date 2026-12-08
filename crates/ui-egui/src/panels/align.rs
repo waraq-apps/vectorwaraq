@@ -3,23 +3,23 @@
 //! artboard). With the Artboard tool chosen, the buttons align and distribute the artboards the
 //! tool has selected.
 
-use craft::behavior::IconId;
-use craft::keymap::CommandRef;
-use craft::ui::bars::{BarItem, BarItems};
-use craft::ui::buttons::{IconButton, PopupMark, ToggleButton};
-use craft::ui::contract::{Bind, Gap, PopupKind, Props as _, Show as _, ShowContainer as _, Trigger};
-use craft::ui::display::Divider;
-use craft::ui::layout_components::Row;
-use craft::ui::menu::{Menu, MenuItem, PanelRow};
-use craft::ui::runtime::commands::{CommandState, CommandStates};
-use craft::ui::text::NumberField;
+use waraq::behavior::IconId;
+use waraq::keymap::CommandRef;
+use waraq::ui::bars::{BarItem, BarItems};
+use waraq::ui::buttons::{IconButton, PopupMark, ToggleButton};
+use waraq::ui::contract::{Bind, Gap, PopupKind, Props as _, Show as _, ShowContainer as _, Trigger};
+use waraq::ui::display::Divider;
+use waraq::ui::layout_components::Row;
+use waraq::ui::menu::{Menu, MenuItem, PanelRow};
+use waraq::ui::runtime::commands::{CommandState, CommandStates};
+use waraq::ui::text::NumberField;
 use egui::Ui;
 use serde::Serialize;
 use serde_json::{Value, json};
 
 // PLAN: assumed `part_hidden(app, key)` and `set_part_hidden(app, key, on)` (op.A5, hub-w2) live in `panels.rs`.
 use super::{part_hidden, selection_len, set_part_hidden};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The `hidden_parts` key of the Align panel's Hide Options state; `panel_docking/sizes.rs` reads it too.
 const HIDE_OPTIONS: &str = "align-hide-options";
@@ -69,26 +69,26 @@ pub fn align_params(base: Value, to: AlignTo, n_selected: usize) -> Value {
 /// bar and the Properties panel send: the key while there is one (a key object, or a key guide:
 /// #2143), else the artboard for a single selected object, else the Align To choice. Object → Align
 /// sends it too while every selected object is selected whole ([`crate::menus::invoke`]).
-pub fn with_align_to(app: &VectorcraftApp, base: Value) -> Value {
+pub fn with_align_to(app: &VectorwaraqApp, base: Value) -> Value {
     align_params(base, align_to(app), objects_aligned(app))
 }
 
 /// The params that an Object → Align menu item with params `p` sends: [`with_align_to`] unless `p`
 /// names `to` or anchor points are selected (Direct Selection), when `p` goes unchanged and the
 /// points align to their own bounds. Insert Menu Item stores the same params as the item's step.
-pub fn menu_align_params(app: &VectorcraftApp, p: Value) -> Value {
+pub fn menu_align_params(app: &VectorwaraqApp, p: Value) -> Value {
     if p.as_object().is_some_and(|o| !o.contains_key("to")) && !has_anchors(app) { with_align_to(app, p) } else { p }
 }
 
 /// The selected objects that Align aligns as objects: none while anchor points are selected
 /// (Direct Selection), since the points align and a single path's points must not go to the
 /// artboard as a single object does (#1636).
-fn objects_aligned(app: &VectorcraftApp) -> usize {
+fn objects_aligned(app: &VectorwaraqApp) -> usize {
     if has_anchors(app) { 0 } else { selection_len(app) }
 }
 
 /// Whether anchor points are selected (Direct Selection): Align and Distribute then act on the points.
-fn has_anchors(app: &VectorcraftApp) -> bool {
+fn has_anchors(app: &VectorwaraqApp) -> bool {
     app.session.active().is_some_and(|st| !st.selection.anchors.is_empty())
 }
 
@@ -163,19 +163,19 @@ impl Button {
 
     /// The engine command a click on the button runs now: the artboard command with the Artboard
     /// tool chosen, else the object command.
-    pub(crate) fn command_now(self, app: &VectorcraftApp) -> &'static str {
+    pub(crate) fn command_now(self, app: &VectorwaraqApp) -> &'static str {
         if on_artboards(app) { self.artboard_command() } else { self.command() }
     }
 }
 
 /// Whether the Align panel's buttons, and the Control bar's, align and distribute artboards: the
 /// Artboard tool is chosen. They then act on the artboards the tool has selected.
-pub(crate) fn on_artboards(app: &VectorcraftApp) -> bool {
+pub(crate) fn on_artboards(app: &VectorwaraqApp) -> bool {
     app.session.tool_id() == "artboard"
 }
 
 /// The number of artboards the Artboard tool has selected ([`super::artboards::picked`]).
-pub(crate) fn artboards_selected(app: &VectorcraftApp) -> usize {
+pub(crate) fn artboards_selected(app: &VectorwaraqApp) -> usize {
     let n = app.session.active().map_or(0, |d| d.doc.artboards.len());
     if n == 0 { 0 } else { super::artboards::picked(app, n).len() }
 }
@@ -184,7 +184,7 @@ pub(crate) fn artboards_selected(app: &VectorcraftApp) -> usize {
 /// bar can space the selected artboards: two or more with Align to Artboard, whose spacing places
 /// the second from the active one (the Artboard tool's selection always holds its active artboard),
 /// else three or more, since the first and the last stay where they are.
-pub(crate) fn artboards_distribute(app: &VectorcraftApp) -> bool {
+pub(crate) fn artboards_distribute(app: &VectorwaraqApp) -> bool {
     artboards_selected(app) >= if app.ui.align_to == AlignTo::Artboard { 2 } else { 3 }
 }
 
@@ -192,7 +192,7 @@ pub(crate) fn artboards_distribute(app: &VectorcraftApp) -> bool {
 /// the artboards the tool has selected. With Align to Artboard chosen, it sends `to: "artboard"`,
 /// which keeps the tool's active artboard in place, and the Distribute buttons send the
 /// Distribute Spacing value. With Align to Selection chosen, it sends `to: "selection"`.
-fn run_on_artboards(app: &mut VectorcraftApp, b: Button) -> Result<Value, String> {
+fn run_on_artboards(app: &mut VectorwaraqApp, b: Button) -> Result<Value, String> {
     let to_artboard = app.ui.align_to == AlignTo::Artboard;
     let mut p = match b {
         Button::Align(axis, v) | Button::Distribute(axis, v) => json!({axis: v}),
@@ -237,7 +237,7 @@ pub(crate) fn button(id: &str) -> Option<Button> {
 /// [`with_align_to`]. A Distribute Objects or Distribute Spacing button sends the key while there
 /// is one, else the Align To choice, and the Distribute Spacing value while there is a key. With
 /// the Artboard tool chosen, the button acts on the selected artboards ([`run_on_artboards`]).
-pub fn run_button(app: &mut VectorcraftApp, b: Button) -> Result<Value, String> {
+pub fn run_button(app: &mut VectorwaraqApp, b: Button) -> Result<Value, String> {
     if on_artboards(app) {
         return run_on_artboards(app, b);
     }
@@ -260,14 +260,14 @@ pub fn run_button(app: &mut VectorcraftApp, b: Button) -> Result<Value, String> 
 /// The Distribute Spacing value ([`crate::UiState::align_spacing`]) while there is a key object
 /// or a key guide (#2143), which the Distribute Objects and Distribute Spacing buttons then send;
 /// else none. With the Artboard tool chosen, the buttons send it while Align to Artboard is chosen.
-fn spacing_sent(app: &VectorcraftApp) -> Option<f64> {
+fn spacing_sent(app: &VectorwaraqApp) -> Option<f64> {
     let sent = if on_artboards(app) { app.ui.align_to == AlignTo::Artboard } else { align_to(app) == AlignTo::Key };
     sent.then_some(app.ui.align_spacing)
 }
 
 /// The lowest Distribute Spacing value the Align panel's field takes: none with the Artboard tool
 /// chosen, since `artboard.distributeSpacing` overlaps the artboards with a negative spacing, else 0.
-fn spacing_min(app: &VectorcraftApp) -> f64 {
+fn spacing_min(app: &VectorwaraqApp) -> f64 {
     if on_artboards(app) { f64::NEG_INFINITY } else { 0.0 }
 }
 
@@ -305,7 +305,7 @@ fn bar_items(buttons: impl Iterator<Item = Button>) -> BarItems {
 /// The seven align buttons of the Control bar and the Properties panel. They align to what the
 /// Align panel's Align To says (the key object while there is one), as its own buttons do (#789),
 /// and the selected artboards with the Artboard tool chosen.
-pub(crate) fn align_buttons(_app: &mut VectorcraftApp, ui: &mut Ui) {
+pub(crate) fn align_buttons(_app: &mut VectorwaraqApp, ui: &mut Ui) {
     Row::new().wrap(true).show(ui, |ui, _| {
         for (icon, b) in align_icons() {
             command_button(ui, bar_glyph(b).unwrap_or(icon), b);
@@ -316,7 +316,7 @@ pub(crate) fn align_buttons(_app: &mut VectorcraftApp, ui: &mut Ui) {
 /// Whether the Align or Distribute button `b` can run now: the one rule of the panel, the Control
 /// bar and Properties (`menus/state.rs` asks it for the command of each button). With the
 /// Artboard tool chosen the buttons act on the artboards it has selected.
-pub(crate) fn button_enabled(app: &VectorcraftApp, b: &Button) -> bool {
+pub(crate) fn button_enabled(app: &VectorwaraqApp, b: &Button) -> bool {
     let boards = on_artboards(app).then(|| artboards_selected(app));
     let n = selection_len(app) + selected_guides(app);
     match b {
@@ -332,12 +332,12 @@ pub(crate) fn button_enabled(app: &VectorcraftApp, b: &Button) -> bool {
 /// [`button_enabled`] dims it, the reason is how many artboards it needs with the Artboard tool
 /// chosen, else the engine's for the object command it runs, whose check `button_enabled` repeats;
 /// otherwise the engine's for the command a click runs.
-pub(crate) fn why_off(app: &VectorcraftApp, b: &Button) -> Option<Option<String>> {
+pub(crate) fn why_off(app: &VectorwaraqApp, b: &Button) -> Option<Option<String>> {
     if button_enabled(app, b) {
         return crate::menus::why_off(app, b.command_now(app));
     }
     if !on_artboards(app) || app.session.active().is_none() {
-        return Some(vectorcraft_engine::find_command(b.command()).and_then(|c| (c.enabled)(&app.session).err()));
+        return Some(vectorwaraq_engine::find_command(b.command()).and_then(|c| (c.enabled)(&app.session).err()));
     }
     Some(Some(
         match b {
@@ -353,7 +353,7 @@ pub(crate) fn why_off(app: &VectorcraftApp, b: &Button) -> Option<Option<String>
 /// of [`shown_align_to`], and the Distribute buttons while they can act (the artboards the Artboard
 /// tool has selected, else two or more objects). The bar's row decides what leaves when it is
 /// narrow.
-pub(crate) fn control_bar_strip(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub(crate) fn control_bar_strip(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let (icon, name) = align_to_icon_name(shown_align_to(app), key_is_anchor(app));
     let distributes = if on_artboards(app) { artboards_distribute(app) } else { objects_aligned(app) > 1 };
     Row::new().show(ui, |ui, _| {
@@ -377,25 +377,25 @@ pub(crate) fn control_bar_strip(app: &mut VectorcraftApp, ui: &mut Ui) {
 }
 
 /// Whether the selection has a key object or a key guide.
-fn has_key(app: &VectorcraftApp) -> bool {
+fn has_key(app: &VectorwaraqApp) -> bool {
     app.session.active().is_some_and(|st| st.selection.has_key())
 }
 
 /// The first selected ruler guide while objects are selected too: the one Align to Key Object
 /// makes the key when there is no other object to be it.
-fn guide_for_key(app: &VectorcraftApp) -> Option<usize> {
+fn guide_for_key(app: &VectorwaraqApp) -> Option<usize> {
     let st = app.session.active().filter(|st| !st.selection.is_empty())?;
     let first = st.selection.guides.first().copied()?;
-    vectorcraft_engine::cmd::guide_indexes(&st.doc, &[first]).first().copied()
+    vectorwaraq_engine::cmd::guide_indexes(&st.doc, &[first]).first().copied()
 }
 
 /// The number of selected ruler guides, which Distribute spaces with the objects (#1597).
-fn selected_guides(app: &VectorcraftApp) -> usize {
+fn selected_guides(app: &VectorwaraqApp) -> usize {
     app.session.active().map_or(0, |st| st.selection.guides.len())
 }
 
 /// The topmost selected object, the last in paint order.
-fn topmost(app: &VectorcraftApp) -> Option<vectorcraft_doc::NodeId> {
+fn topmost(app: &VectorwaraqApp) -> Option<vectorwaraq_doc::NodeId> {
     app.session.active().and_then(|st| st.selection.in_paint_order(&st.doc).last().copied())
 }
 
@@ -404,7 +404,7 @@ fn topmost(app: &VectorcraftApp) -> Option<vectorcraft_doc::NodeId> {
 /// topmost one the key, or a guide selected with a single object; a Shift-click with Direct
 /// Selection makes the point it adds the key anchor), else the stored Align To choice, Selection or
 /// Artboard. The Distribute Objects and Distribute Spacing buttons send it as their `to`.
-fn align_to(app: &VectorcraftApp) -> AlignTo {
+fn align_to(app: &VectorwaraqApp) -> AlignTo {
     if has_key(app) { AlignTo::Key } else { app.ui.align_to }
 }
 
@@ -420,15 +420,15 @@ fn align_to_icon_name(v: AlignTo, anchor: bool) -> (&'static str, &'static str) 
 }
 
 /// Whether the key is an anchor point: the last of two or more anchor points that a Shift-click
-/// with Direct Selection added ([`vectorcraft_doc::Selection::key_anchor`]).
-fn key_is_anchor(app: &VectorcraftApp) -> bool {
+/// with Direct Selection added ([`vectorwaraq_doc::Selection::key_anchor`]).
+fn key_is_anchor(app: &VectorwaraqApp) -> bool {
     app.session.active().is_some_and(|st| st.selection.key_anchor.is_some())
 }
 
 /// The Align To choice that the Align panel and the Control bar show chosen: Artboard while one
 /// object is selected (the buttons then align it to the artboard), else [`align_to`]. With the
 /// Artboard tool chosen, it is the stored choice, Selection or Artboard.
-pub(crate) fn shown_align_to(app: &VectorcraftApp) -> AlignTo {
+pub(crate) fn shown_align_to(app: &VectorwaraqApp) -> AlignTo {
     if on_artboards(app) {
         return app.ui.align_to;
     }
@@ -438,7 +438,7 @@ pub(crate) fn shown_align_to(app: &VectorcraftApp) -> AlignTo {
 /// What Align to Key Object makes the key while there is none, as `select.key` params: the topmost
 /// of two or more selected objects when no other selected object holds it, or with one object, a
 /// ruler guide selected with it. `None`: nothing can be made the key.
-fn key_pick(app: &VectorcraftApp) -> Option<Value> {
+fn key_pick(app: &VectorwaraqApp) -> Option<Value> {
     if selection_len(app) < 2 {
         return guide_for_key(app).map(|g| json!({"guide": g}));
     }
@@ -451,7 +451,7 @@ fn key_pick(app: &VectorcraftApp) -> Option<Value> {
 /// Whether Align To choice `v` can be chosen. Align to Key Object needs a key object, a key guide
 /// or a key anchor, or something to make the key ([`key_pick`]). With the Artboard tool chosen it
 /// is off: Align to Artboard keeps the active artboard in place.
-pub(crate) fn can_choose(app: &VectorcraftApp, v: AlignTo) -> bool {
+pub(crate) fn can_choose(app: &VectorwaraqApp, v: AlignTo) -> bool {
     if on_artboards(app) {
         return v != AlignTo::Key;
     }
@@ -464,7 +464,7 @@ pub(crate) fn can_choose(app: &VectorcraftApp, v: AlignTo) -> bool {
 /// it was, and Align To shows it again once the key is cleared. Align to Selection and Align to
 /// Artboard store the choice and let go of the key object. With the Artboard tool chosen, the
 /// choice is stored and the selected objects keep their key.
-pub(crate) fn choose_align_to(app: &mut VectorcraftApp, v: AlignTo) {
+pub(crate) fn choose_align_to(app: &mut VectorwaraqApp, v: AlignTo) {
     if !can_choose(app, v) {
         return;
     }
@@ -502,7 +502,7 @@ pub(crate) fn align_to_command(id: &str) -> Option<AlignTo> {
 /// can't be chosen: Align to Key Object with the Artboard tool chosen, or with no key and nothing
 /// to make the key ([`key_pick`]), which includes a topmost selected object inside another
 /// selected object.
-pub(crate) fn run_align_to(app: &mut VectorcraftApp, v: AlignTo) -> Result<Value, String> {
+pub(crate) fn run_align_to(app: &mut VectorwaraqApp, v: AlignTo) -> Result<Value, String> {
     if v == AlignTo::Key && on_artboards(app) {
         return Err("Align to Key Object isn't available with the Artboard tool".into());
     }
@@ -519,7 +519,7 @@ pub(crate) fn run_align_to(app: &mut VectorcraftApp, v: AlignTo) -> Result<Value
 /// The Align panel: Align Objects, Distribute Objects and, unless Hide Options is on, Distribute
 /// Spacing with its value and Align To. The buttons are commands, so their state and clicks come
 /// from the command layer ([`button_enabled`], [`run_button`]).
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     // The reference app set the buttons apart in groups: left / centre / right of Align Objects
     // around the both-axes button, and the vertical and horizontal halves of Distribute Objects.
     let align: Vec<_> = align_icons().collect();
@@ -584,7 +584,7 @@ fn button_groups(ui: &mut Ui, groups: &[&[(&'static str, Button)]]) {
 }
 
 /// The rows of the Align panel's menu.
-pub(crate) fn menu_rows(_app: &VectorcraftApp) -> Vec<PanelRow> {
+pub(crate) fn menu_rows(_app: &VectorwaraqApp) -> Vec<PanelRow> {
     vec![
         PanelRow::Command(CommandRef::new("ui.align.hideOptions")),
         PanelRow::Command(CommandRef::new("ui.align.usePreviewBounds")),
@@ -600,7 +600,7 @@ pub(crate) fn menu_rows(_app: &VectorcraftApp) -> Vec<PanelRow> {
 /// The state of the panel menu's rows: Hide Options reads Show Options while the options are
 /// hidden, Use Preview Bounds and the two glyph-bounds rows are checked while their preference is
 /// on, and Cancel Key Object is on while there is a key.
-pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
+pub(crate) fn menu_states(app: &VectorwaraqApp, states: &mut CommandStates) {
     let hidden = part_hidden(app, HIDE_OPTIONS);
     let prefs = &app.session.prefs;
     states.set(CommandRef::new("ui.align.hideOptions"), CommandState::new().title(if hidden { tl!("Show Options") } else { tl!("Hide Options") }));
@@ -616,7 +616,7 @@ pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
 
 /// Runs the Align panel menu command `id`; `None` when `id` is not one of them. The glyph-bounds
 /// rows make Align and Distribute measure point or area text by the ink of its glyphs.
-pub(crate) fn run(app: &mut VectorcraftApp, id: &str, _params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn run(app: &mut VectorwaraqApp, id: &str, _params: &Value) -> Option<Result<Value, String>> {
     let prefs = &app.session.prefs;
     let pref = match id {
         "ui.align.usePreviewBounds" => Some(("usePreviewBounds", prefs.use_preview_bounds)),

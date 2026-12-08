@@ -5,7 +5,7 @@
 
 use std::collections::HashMap;
 
-use vectorcraft_doc::{AppearanceItem, LiveShape, StrokeAlign, changed_nodes};
+use vectorwaraq_doc::{AppearanceItem, LiveShape, StrokeAlign, changed_nodes};
 
 use super::{
     Affine, Arc, Document, EngineError, Node, NodeId, NodeKind, Paint, PathData, Rect, Result, Scaling, Session, Value, Vec2, bad, json,
@@ -570,7 +570,7 @@ fn follow_snap(n: &mut Node, before: Option<Rect>, sc: Scaling) {
     }
     n.appearance.rebase_gradients(f, t);
     if sc.patterns {
-        vectorcraft_doc::pattern::transform_pattern_paints(n, rect_to_rect(f, t));
+        vectorwaraq_doc::pattern::transform_pattern_paints(n, rect_to_rect(f, t));
     }
     if let Some(m) = n.extras_if_any().and_then(|e| e.mask.as_mut())
         && m.linked
@@ -606,7 +606,7 @@ fn round_strokes(n: &mut Node) -> bool {
 /// with Live Corners snaps the outline its corners are cut from. Another live shape is moved and
 /// scaled as a whole instead, from its path's bounds to the bounds of the snapped path, so that it
 /// stays a live shape. Relative radii of corners the snap straightens or bends are converted as an
-/// anchor edit converts them ([`vectorcraft_doc::rebase_relative_radii`]). Returns whether it changed.
+/// anchor edit converts them ([`vectorwaraq_doc::rebase_relative_radii`]). Returns whether it changed.
 fn snap_path_node(n: &mut Node, half: bool, sc: Scaling) -> bool {
     let NodeKind::Path { path, live, .. } = &mut n.kind else { return false };
     let Some(shape) = live.as_deref_mut() else { return snap_segments(path, half) };
@@ -616,7 +616,7 @@ fn snap_path_node(n: &mut Node, half: bool, sc: Scaling) -> bool {
             return false;
         }
         if let Some(before) = before {
-            vectorcraft_doc::rebase_relative_radii(&before, base, radii);
+            vectorwaraq_doc::rebase_relative_radii(&before, base, radii);
         }
         *path = shape.to_path();
         return true;

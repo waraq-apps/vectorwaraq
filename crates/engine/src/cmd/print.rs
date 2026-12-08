@@ -1,13 +1,13 @@
 //! File → Print as a print-ready PDF or a PostScript file (`file.print`), what it would print
 //! (`print.preview`) and the print settings saved with the document (`print.setup`,
-//! [`vectorcraft_doc::Document::print_setup`]).
+//! [`vectorwaraq_doc::Document::print_setup`]).
 
 use serde::Deserialize;
 use serde_json::{Value, json};
-use vectorcraft_doc::Document;
-use vectorcraft_eps::{Level, PrintFonts, PrintJob, PrintPage};
-use vectorcraft_geom::{Affine, Rect};
-use vectorcraft_pdf::{PrintLayers, PrintOptions, PrintPreview, PrintSettings};
+use vectorwaraq_doc::Document;
+use vectorwaraq_eps::{Level, PrintFonts, PrintJob, PrintPage};
+use vectorwaraq_geom::{Affine, Rect};
+use vectorwaraq_pdf::{PrintLayers, PrintOptions, PrintPreview, PrintSettings};
 
 use super::fileio::pdf::{merge, pdf_error};
 use super::fileio::{extension, write_or_return};
@@ -137,7 +137,7 @@ fn preview(s: &mut Session, p: &Value) -> Result<Value> {
     let doc = &s.doc()?.doc;
     let set = preset_or_saved(C, s, doc, p)?;
     super::printadvanced::flattener(C, &set, &s.prefs.flattener_presets)?;
-    let mut pv = vectorcraft_pdf::preview(doc, &set).map_err(|e| pdf_error(C, e))?;
+    let mut pv = vectorwaraq_pdf::preview(doc, &set).map_err(|e| pdf_error(C, e))?;
     if set.advanced.print_as_bitmap && set.advanced.bitmap_resolution > 0.0 {
         // Print as Bitmap renders placed documents' art and the artboards' background colors too.
         let (full, _) = super::place::document::full_documents(doc);
@@ -166,7 +166,7 @@ pub(super) fn preflight_context(s: &Session, indices: &[usize]) -> Result<Prefli
         json!({ "settings": { "artboards": "range", "range": indices.iter().map(|i| (i + 1).to_string()).collect::<Vec<_>>().join(",") } });
     let set = preset_or_saved("document.preflight", s, &s.doc()?.doc, &settings)?;
     super::printadvanced::flattener("document.preflight", &set, &s.prefs.flattener_presets)?;
-    let mut pv = vectorcraft_pdf::preview(&s.doc()?.doc, &set).map_err(|e| pdf_error("document.preflight", e))?;
+    let mut pv = vectorwaraq_pdf::preview(&s.doc()?.doc, &set).map_err(|e| pdf_error("document.preflight", e))?;
     let pages = pv
         .sheets
         .iter()
@@ -205,7 +205,7 @@ fn type_warnings(doc: &Document, which: PrintLayers, areas: &[Rect]) -> Vec<Stri
     // Placed documents print their files' art, which names the resources this adds.
     let doc = doc.with_placed_art();
     let mut layers = doc.layers.clone();
-    vectorcraft_pdf::keep_layers(&mut layers, which);
+    vectorwaraq_pdf::keep_layers(&mut layers, which);
     let (fonts, overflow) = super::fonts::printed_type(&doc, &layers, areas);
     let overflow: Vec<_> = overflow.into_iter().collect();
     super::fonts::substitution_warning_of(fonts).into_iter().chain(super::typecmd::overflow_warning(&overflow)).collect()
@@ -246,7 +246,7 @@ fn print(s: &mut Session, p: &Value) -> Result<Value> {
     // The artboards' background colors print behind the art.
     let filled = super::fileio::with_artboard_fills(&full, p, 0..full.artboards.len()).map_err(|e| bad(PRINT, e))?;
     let doc = &*filled;
-    let bitmap = set.advanced.print_as_bitmap && set.output.mode == vectorcraft_pdf::OutputMode::Composite;
+    let bitmap = set.advanced.print_as_bitmap && set.output.mode == vectorwaraq_pdf::OutputMode::Composite;
     let level = match p.get("level").filter(|v| postscript && !v.is_null()) {
         Some(v) => {
             let t = super::fileio::dxf::text(v);
@@ -260,8 +260,8 @@ fn print(s: &mut Session, p: &Value) -> Result<Value> {
     // are counted again on the prepared art.
     let flattener = super::printadvanced::flattener(PRINT, &set, &s.prefs.flattener_presets)?;
     let by_artboards = !set.skip_blank
-        && !matches!(set.artboards, vectorcraft_pdf::PrintArtboards::Ignore)
-        && set.output.mode == vectorcraft_pdf::OutputMode::Composite;
+        && !matches!(set.artboards, vectorwaraq_pdf::PrintArtboards::Ignore)
+        && set.output.mode == vectorwaraq_pdf::OutputMode::Composite;
     // Those pages are counted on the artboards with no art, which is not prepared for the count.
     if max_pages.is_some() && by_artboards {
         let mut bare = Document::new(0.0, 0.0);
@@ -269,7 +269,7 @@ fn print(s: &mut Session, p: &Value) -> Result<Value> {
         bare.setup.bleed = doc.setup.bleed;
         bare.color_mode = doc.color_mode;
         bare.layers.clear();
-        let pv = vectorcraft_pdf::preview(&bare, &set).map_err(|e| pdf_error(PRINT, e))?;
+        let pv = vectorwaraq_pdf::preview(&bare, &set).map_err(|e| pdf_error(PRINT, e))?;
         if too_many(pv.pages) {
             return Ok(json!({ "pages": pv.pages, "format": if postscript { "postscript" } else { "pdf" } }));
         }
@@ -279,7 +279,7 @@ fn print(s: &mut Session, p: &Value) -> Result<Value> {
     let doc = flat.as_ref().unwrap_or(doc);
     // The flattener expands pattern fills whose tile images need flattening, in the layers that print.
     let tile_images =
-        postscript && !bitmap && flattener.is_some_and(|o| has_transparent_tile_images(&vectorcraft_pdf::printed_document(doc, &set), &o));
+        postscript && !bitmap && flattener.is_some_and(|o| has_transparent_tile_images(&vectorwaraq_pdf::printed_document(doc, &set), &o));
     // Print as Bitmap and the flattener preset (Advanced) render and flatten it first.
     let mut bitmap_notes = vec![];
     let prepared =
@@ -289,14 +289,14 @@ fn print(s: &mut Session, p: &Value) -> Result<Value> {
     let which = set.print_layers;
     if !postscript {
         let printed = prepared.as_ref().unwrap_or(doc);
-        let laid_out = vectorcraft_pdf::preview(printed, &set).map_err(|e| pdf_error(PRINT, e))?;
+        let laid_out = vectorwaraq_pdf::preview(printed, &set).map_err(|e| pdf_error(PRINT, e))?;
         // `maxPages` is checked on the art as it prints, before the job is composed.
         if too_many(laid_out.pages) {
             return Ok(json!({ "pages": laid_out.pages, "format": "pdf" }));
         }
         let typed = type_warnings(&full, which, &areas(&laid_out));
         let mut r =
-            vectorcraft_pdf::print(printed, &PrintOptions { settings: set, for_printer: bool_or(p, "forPrinter", false), ..Default::default() })
+            vectorwaraq_pdf::print(printed, &PrintOptions { settings: set, for_printer: bool_or(p, "forPrinter", false), ..Default::default() })
                 .map_err(|e| pdf_error(PRINT, e))?;
         // What the job loses comes first, then the notes on the options.
         r.warnings.extend(typed);
@@ -309,16 +309,16 @@ fn print(s: &mut Session, p: &Value) -> Result<Value> {
     if !bitmap && (tile_images || doc.layers.iter().any(|l| l.shows_transparency())) {
         warnings.push("transparency is flattened into opaque art and images (PostScript has none): see flattenerPreset".to_string());
     }
-    if !set.color.profile.trim().is_empty() && set.output.mode == vectorcraft_pdf::OutputMode::Composite {
+    if !set.color.profile.trim().is_empty() && set.output.mode == vectorwaraq_pdf::OutputMode::Composite {
         setting_notes.push("the printer profile converts the colours of PDF output: PostScript prints the document's colours".to_string());
     }
     let flatness = (!set.graphics.auto_flatness).then_some(set.graphics.flatness);
     let fonts = match set.graphics.fonts {
-        vectorcraft_pdf::FontDownload::None => PrintFonts::Resident,
-        vectorcraft_pdf::FontDownload::Subset => PrintFonts::Subset,
-        vectorcraft_pdf::FontDownload::Complete => PrintFonts::Complete,
+        vectorwaraq_pdf::FontDownload::None => PrintFonts::Resident,
+        vectorwaraq_pdf::FontDownload::Subset => PrintFonts::Subset,
+        vectorwaraq_pdf::FontDownload::Complete => PrintFonts::Complete,
     };
-    let plan = vectorcraft_pdf::plan(prepared.as_ref().unwrap_or(doc), &PrintOptions { settings: set, postscript: true, ..Default::default() })
+    let plan = vectorwaraq_pdf::plan(prepared.as_ref().unwrap_or(doc), &PrintOptions { settings: set, postscript: true, ..Default::default() })
         .map_err(|e| pdf_error(PRINT, e))?;
     if too_many(plan.order.len()) {
         return Ok(json!({ "pages": plan.order.len(), "format": "postscript" }));
@@ -340,7 +340,7 @@ fn print(s: &mut Session, p: &Value) -> Result<Value> {
         })
         .collect();
     let job = PrintJob { level, title: plan.title.clone(), created: plan.created, flatness, fonts };
-    let out = vectorcraft_eps::print(&pages, &plan.order, &job).map_err(|e| bad(PRINT, e))?;
+    let out = vectorwaraq_eps::print(&pages, &plan.order, &job).map_err(|e| bad(PRINT, e))?;
     for w in plan.warnings.iter().chain(&out.warnings) {
         if !warnings.contains(w) {
             warnings.push(w.clone());

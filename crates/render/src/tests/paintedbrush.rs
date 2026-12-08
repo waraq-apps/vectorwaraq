@@ -5,9 +5,9 @@
 use std::sync::Arc;
 
 use serde_json::json;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, Document, Effect, Node, NodeKind, Symbol};
-use vectorcraft_geom::{Affine, PathData, Point, SubPath};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, Document, Effect, Node, NodeKind, Symbol};
+use vectorwaraq_geom::{Affine, PathData, Point, SubPath};
 
 use crate::{RenderOptions, Renderer};
 
@@ -21,24 +21,24 @@ fn square_at(x: f64) -> PathData {
 /// Installs live-effect plug-in `id`, which declares `paintOutput` and returns one piece: the
 /// square at 120, 40 with a black stroke 10 pt wide.
 fn install(id: &str) {
-    use vectorcraft_plugins::wat as tpl;
+    use vectorwaraq_plugins::wat as tpl;
     let paint = serde_json::to_value(Paint::solid(Color::BLACK)).unwrap();
     let output = json!({"objects": [{"path": square_at(120.0), "strokes": [{"paint": paint, "width": 10.0}]}]}).to_string();
     let manifest = format!(r#"{{"id":"{id}","name":"Test {id}","version":"1","kind":"effect","api":2,"paintOutput":true,"params":{{}}}}"#);
     let module = wat::parse_str(tpl::returning(&manifest, &output)).unwrap();
-    vectorcraft_plugins::registry::install_bytes(&module).unwrap();
+    vectorwaraq_plugins::registry::install_bytes(&module).unwrap();
 }
 
 /// A document whose brush `3 pt. Round` paints a round nib 10 pt across for each point of stroke
 /// weight: 100 pt across on a piece's 10 pt stroke, reaching from 70 to 190 across the piece.
 fn document() -> Document {
     let mut d = Document::new(300.0, 100.0);
-    let mut lib = vectorcraft_brush::library(&d);
-    let Some(vectorcraft_brush::BrushKind::Calligraphic(c)) = lib.iter_mut().find(|b| b.name == BRUSH).map(|b| &mut b.kind) else {
+    let mut lib = vectorwaraq_brush::library(&d);
+    let Some(vectorwaraq_brush::BrushKind::Calligraphic(c)) = lib.iter_mut().find(|b| b.name == BRUSH).map(|b| &mut b.kind) else {
         panic!("the {BRUSH} brush")
     };
     c.size = 10.0;
-    vectorcraft_brush::store(&mut d, &lib);
+    vectorwaraq_brush::store(&mut d, &lib);
     d
 }
 
@@ -89,7 +89,7 @@ fn a_painted_piece_is_culled_by_its_own_brush_art() {
         assert!((whole[0] as u32 + whole[1] as u32 + whole[2] as u32) < 200, "on the stroke: {on_stroke}; {whole:?}");
         let b = crate::brush_fx::cull_bounds(&d.symbol_boxes(), &n).unwrap();
         assert!(b.x0 <= -52.9 && b.x1 >= 312.9 && b.y0 <= -132.9 && b.y1 >= 232.9, "on the stroke: {on_stroke}; {b:?}");
-        vectorcraft_plugins::registry::remove(id);
+        vectorwaraq_plugins::registry::remove(id);
     }
 }
 
@@ -104,7 +104,7 @@ fn a_painted_piece_s_brush_art_is_in_its_drawn_bounds() {
     let d = with(d, n.clone());
     let b = crate::drawn_bounds(&d, &n).unwrap();
     assert!(b.x0 > 65.0 && b.x0 < 75.0 && b.x1 > 185.0 && b.x1 < 195.0, "{b:?}");
-    vectorcraft_plugins::registry::remove(ID);
+    vectorwaraq_plugins::registry::remove(ID);
 }
 
 /// An instance of a symbol whose art is the path, and a one-by-one grid repeat of it, are drawn
@@ -121,19 +121,19 @@ fn a_symbol_and_a_repeat_holding_a_painted_path_are_culled_by_its_pieces_brush_a
     assert!(dark_at(&d, 175.0), "an instance");
     let mut d = document();
     let held = source(&mut d, ID, false, true);
-    let kind = vectorcraft_doc::RepeatKind::Grid {
+    let kind = vectorwaraq_doc::RepeatKind::Grid {
         h_spacing: 0.0,
         v_spacing: 0.0,
         rows: 1,
         cols: 1,
-        grid_type: vectorcraft_doc::TileType::Grid,
+        grid_type: vectorwaraq_doc::TileType::Grid,
         flip_rows: false,
         flip_cols: false,
     };
-    let repeat = Node::new(d.alloc_id(), NodeKind::Repeat(vectorcraft_doc::RepeatSpec { kind, source: vec![Arc::new(held)] }));
+    let repeat = Node::new(d.alloc_id(), NodeKind::Repeat(vectorwaraq_doc::RepeatSpec { kind, source: vec![Arc::new(held)] }));
     let d = with(d, repeat);
     assert!(dark_at(&d, 175.0), "a repeat");
-    vectorcraft_plugins::registry::remove(ID);
+    vectorwaraq_plugins::registry::remove(ID);
 }
 
 /// The room an instance leaves for the pieces' brush art is measured once for a symbol's art: the
@@ -153,7 +153,7 @@ fn the_pieces_brush_width_is_measured_once_for_a_symbol() {
     let measured = symbols.art_measured();
     assert_eq!(crate::brush_fx::pad(&symbols, &b), 168.0);
     assert_eq!(symbols.art_measured(), measured);
-    vectorcraft_plugins::registry::remove(ID);
+    vectorwaraq_plugins::registry::remove(ID);
 }
 
 /// The square at 0, 40 with a black 1 pt stroke painted by the brush, without effects.
@@ -184,7 +184,7 @@ fn a_group_is_culled_by_its_members_brush_art() {
         assert_eq!(crate::painted_bounds(&d, &g), own, "painted: {painted}");
         assert_eq!(Renderer::new().bounds_of(&symbols, &g), own, "painted: {painted}");
     }
-    vectorcraft_plugins::registry::remove(ID);
+    vectorwaraq_plugins::registry::remove(ID);
     // A 4 pt stroke leaves `16 × 4 + 8` pt, past the crop marks. An empty effect id stands for a
     // stroke of the group's own.
     for effect in ["adjust.hueSaturation", "cropMarks", ""] {
@@ -234,5 +234,5 @@ fn painted_pieces_without_a_brush_take_no_room_for_one() {
     let b = crate::brush_fx::cull_bounds(&symbols, &n);
     assert_eq!(b, crate::fx::cull_bounds(&symbols, &n));
     assert!(b.is_some_and(|b| b.x0 > 100.0 && b.x1 < 150.0), "{b:?}");
-    vectorcraft_plugins::registry::remove(ID);
+    vectorwaraq_plugins::registry::remove(ID);
 }

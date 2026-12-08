@@ -5,24 +5,24 @@
 //! in other tests' Open dialog.
 
 use serde_json::json;
-use vectorcraft_engine::Session;
-use vectorcraft_plugins::wat::{self as tpl, Given};
+use vectorwaraq_engine::Session;
+use vectorwaraq_plugins::wat::{self as tpl, Given};
 
 use super::tests_export::{cancel, fields, frame, kind, set, try_confirm};
 use super::*;
 use crate::Services;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::tests::picks::{poll, scripted};
 
 /// Sends `app.open` with `params` through the control channel and returns the reply.
-fn control(app: &mut VectorcraftApp, params: serde_json::Value) -> serde_json::Value {
-    let (req, _rx) = craft::automation::ControlRequest::new("app.open", params);
-    let craft::automation::Reply::Done(r) = crate::control::handle(app, &crate::testing::ui_context(), &req) else { panic!("not done") };
+fn control(app: &mut VectorwaraqApp, params: serde_json::Value) -> serde_json::Value {
+    let (req, _rx) = waraq::automation::ControlRequest::new("app.open", params);
+    let waraq::automation::Reply::Done(r) = crate::control::handle(app, &crate::testing::ui_context(), &req) else { panic!("not done") };
     r
 }
 
 /// The extensions of the filter named `name` in the last request `requests` holds.
-fn filter_exts(requests: &[craft::host::PickRequest], name: &str) -> Option<Vec<String>> {
+fn filter_exts(requests: &[waraq::host::PickRequest], name: &str) -> Option<Vec<String>> {
     requests.last()?.filters.iter().find(|f| f.name == name).map(|f| f.extensions.clone())
 }
 
@@ -31,19 +31,19 @@ const RECT: &str =
     r#"{"objects":[{"type":"path","path":{"subpaths":[{"closed":true,"anchors":[{"p":[10,20]},{"p":[110,20]},{"p":[110,70]},{"p":[10,70]}]}]}}]}"#;
 
 /// An app that reads files from disk, refusing to read one past the importers' input limit.
-fn app() -> VectorcraftApp {
+fn app() -> VectorwaraqApp {
     // A window, where the dialogs open.
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Services::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Services::default()));
     app.services.read = Some(Box::new(|p: &str| match std::fs::metadata(p) {
-        Ok(m) if m.len() > vectorcraft_plugins::import::MAX_INPUT_BYTES as u64 => Err("read past the limit".into()),
+        Ok(m) if m.len() > vectorwaraq_plugins::import::MAX_INPUT_BYTES as u64 => Err("read past the limit".into()),
         _ => std::fs::read(p).map_err(|e| e.to_string()),
     }));
     app
 }
 
-fn install(app: &mut VectorcraftApp, src: &str) {
+fn install(app: &mut VectorwaraqApp, src: &str) {
     let wasm = wat::parse_str(src).unwrap();
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm)})).unwrap();
+    app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm)})).unwrap();
 }
 
 /// A fresh folder for files this test writes.
@@ -55,7 +55,7 @@ fn tmp_dir(tag: &str) -> std::path::PathBuf {
 }
 
 /// The active document's first artboard, as `(x0, y0, x1, y1)`.
-fn artboard(app: &VectorcraftApp) -> (f64, f64, f64, f64) {
+fn artboard(app: &VectorwaraqApp) -> (f64, f64, f64, f64) {
     let r = app.session.doc().unwrap().doc.artboards[0].rect;
     (r.x0, r.y0, r.x1, r.y1)
 }
@@ -69,7 +69,7 @@ fn open_with_lists_importers_and_opens_a_file_with_one() {
     install(&mut app, &tpl::returning(&tpl::importer("test.ui.svgreader", r#"["svg","tui"]"#, "{}"), RECT));
     let menu = plugin::open_with_menu();
     let listed = menu.iter().any(|n| {
-        matches!(n, craft::menu::Node::Item(item) if item.command.id == "file.openWith"
+        matches!(n, waraq::menu::Node::Item(item) if item.command.id == "file.openWith"
             && item.label == "Test test.ui.svgreader…"
             && item.command.params["importer"] == "plugin.test.ui.svgreader")
     });
@@ -173,7 +173,7 @@ fn only_file_open_s_dialog_lists_an_importer_s_files() {
     install(&mut app, &tpl::module(&tpl::importer("test.ui.filters", r#"["tuf"]"#, "{}"), tpl::ECHO, "", 1));
     let picker = scripted(&mut app);
     let lists = |filters: &[(String, Vec<String>)]| filters.iter().any(|(_, exts)| exts.iter().any(|e| e == "tuf"));
-    let shown = |app: &mut VectorcraftApp, cmd: &str| {
+    let shown = |app: &mut VectorwaraqApp, cmd: &str| {
         let before = picker.requests().len();
         let _ = app.run(cmd, json!({}));
         let requests = picker.requests();
@@ -220,8 +220,8 @@ fn a_dropped_file_only_an_importer_reads_opens() {
     let mut app = app();
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.view_mut().unwrap().rect = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(800.0, 600.0));
-    let on_canvas = DropSpot::Canvas(vectorcraft_geom::Point::new(400.0, 300.0));
-    let placed = |app: &VectorcraftApp, name, spot| matches!(app.drop_target(name, spot, false), DropTarget::Place(_));
+    let on_canvas = DropSpot::Canvas(vectorwaraq_geom::Point::new(400.0, 300.0));
+    let placed = |app: &VectorwaraqApp, name, spot| matches!(app.drop_target(name, spot, false), DropTarget::Place(_));
     assert!(placed(&app, "a.tud", on_canvas), "no importer lists the extension yet");
 
     install(&mut app, &tpl::module(&tpl::importer("test.ui.dropped", r#"["tud","tus","png"]"#, "{}"), tpl::ECHO, "", 1));
@@ -246,7 +246,7 @@ fn a_dropped_file_a_placing_importer_reads_is_placed_on_the_canvas() {
     let mut app = app();
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.view_mut().unwrap().rect = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(800.0, 600.0));
-    let on_canvas = DropSpot::Canvas(vectorcraft_geom::Point::new(400.0, 300.0));
+    let on_canvas = DropSpot::Canvas(vectorwaraq_geom::Point::new(400.0, 300.0));
     let manifest = tpl::importer("test.ui.dropplace", r#"["tdp"]"#, "{}").replace(r#""kind":"importer""#, r#""kind":"importer","place":true"#);
     assert!(manifest.contains(r#""place":true"#), "{manifest}");
     install(&mut app, &tpl::returning(&manifest, RECT));
@@ -260,7 +260,7 @@ fn a_dropped_file_a_placing_importer_reads_is_placed_on_the_canvas() {
     assert_eq!(st.history.undo.len(), steps + 1, "one undo step");
     let [id] = st.selection.objects[..] else { panic!("one placed object: {:?}", st.selection.objects) };
     let n = st.doc.node(id).unwrap();
-    assert!(matches!(n.kind, vectorcraft_doc::NodeKind::Group { .. }) && n.name.as_deref() == Some("Drawing.tdp"), "{n:?}");
+    assert!(matches!(n.kind, vectorwaraq_doc::NodeKind::Group { .. }) && n.name.as_deref() == Some("Drawing.tdp"), "{n:?}");
 
     app.run("plugin.remove", json!({"id": "test.ui.dropplace"})).unwrap();
 }
@@ -275,7 +275,7 @@ fn a_named_placing_importer_skips_built_in_import_options() {
     install(&mut app, &tpl::returning(&manifest, RECT));
     for name in ["Notes.txt", "Plan.dxf"] {
         let steps = app.session.active().unwrap().history.undo.len();
-        let p = json!({"name": name, "dataBase64": vectorcraft_format::base64_encode(b"0\nSECTION\n"), "importer": "plugin.test.ui.namedplace"});
+        let p = json!({"name": name, "dataBase64": vectorwaraq_format::base64_encode(b"0\nSECTION\n"), "importer": "plugin.test.ui.namedplace"});
         let r = app.run("file.place", p).unwrap();
         assert!(kind(&app).is_none(), "{name}: no import options dialog");
         assert_eq!(r["format"], "plugin.test.ui.namedplace", "{name}: {r}");
@@ -331,7 +331,7 @@ fn the_place_dialog_does_not_read_a_file_a_named_importer_places() {
     let manifest = tpl::importer("test.ui.placepdf", r#"["pdf"]"#, "{}").replace(r#""kind":"importer""#, r#""kind":"importer","place":true"#);
     install(&mut app, &tpl::returning(&manifest, RECT));
     let path = dir.join("missing.pdf").to_string_lossy().into_owned();
-    let counted = |app: &mut VectorcraftApp, p: serde_json::Value| {
+    let counted = |app: &mut VectorwaraqApp, p: serde_json::Value| {
         app.run("file.place", p).unwrap();
         assert_eq!(kind(app).as_deref(), Some(crate::dialogs::place::KIND));
         let f = fields(app);
@@ -358,7 +358,7 @@ fn a_pick_places_with_the_importer_and_params_given() {
     let picker = scripted(&mut app);
     let ctx = crate::testing::ui_context();
     let with = json!({"importer": "plugin.test.ui.placepick", "params": {"density": 7}, "showImportOptions": false});
-    let picked_files = |app: &VectorcraftApp| {
+    let picked_files = |app: &VectorwaraqApp| {
         let mut files = fields(app)["files"].clone();
         for file in files.as_array_mut().unwrap() {
             let source = file.as_object_mut().unwrap().remove("__pickedSource").expect("browser files keep their source identity");
@@ -413,18 +413,18 @@ fn a_pick_places_with_the_importer_and_params_given() {
 }
 
 /// The name of the one selected object when it is a group: what an importer places.
-fn placed_group(app: &VectorcraftApp) -> Option<String> {
+fn placed_group(app: &VectorwaraqApp) -> Option<String> {
     let st = app.session.active()?;
     let [id] = st.selection.objects[..] else { return None };
     let n = st.doc.node(id)?;
-    matches!(n.kind, vectorcraft_doc::NodeKind::Group { .. }).then(|| n.name.clone()).flatten()
+    matches!(n.kind, vectorwaraq_doc::NodeKind::Group { .. }).then(|| n.name.clone()).flatten()
 }
 
 /// The extensions File › Open's filters leave out of importers' (`fileio::opens_as_other`) are the
 /// ones File › Open installs, imports, checks or loads as something other than a document.
 #[test]
 fn importer_filters_leave_out_what_file_open_opens_as_something_else() {
-    use vectorcraft_engine::cmd::{self, fileio};
+    use vectorwaraq_engine::cmd::{self, fileio};
     let lists: [&[&str]; 11] = [
         cmd::plugin::EXTS,
         cmd::shortcutset::EXTS,
@@ -438,7 +438,7 @@ fn importer_filters_leave_out_what_file_open_opens_as_something_else() {
         cmd::library::LIBRARY_EXTS,
         cmd::swatchlib::LIBRARY_EXTS,
     ];
-    for ext in lists.iter().flat_map(|l| l.iter().copied()).chain([vectorcraft_doc::style_libs::STYLES_EXT]) {
+    for ext in lists.iter().flat_map(|l| l.iter().copied()).chain([vectorwaraq_doc::style_libs::STYLES_EXT]) {
         assert!(crate::io::opens_as(&format!("a.{ext}")).is_some(), "{ext}");
         assert!(fileio::opens_as_other(ext), "{ext}");
     }
@@ -471,7 +471,7 @@ fn file_open_refuses_an_importer_s_file_past_the_limit_before_reading_it() {
     assert_eq!(artboard(&app), (10.0, 20.0, 110.0, 70.0));
 
     let big = dir.join("big.tub");
-    std::fs::File::create(&big).unwrap().set_len(vectorcraft_plugins::import::MAX_INPUT_BYTES as u64 + 1).unwrap();
+    std::fs::File::create(&big).unwrap().set_len(vectorwaraq_plugins::import::MAX_INPUT_BYTES as u64 + 1).unwrap();
     let big = big.to_string_lossy().into_owned();
     let e = crate::io::open_path(&mut app, &big).unwrap_err();
     assert!(e.contains("larger than"), "{e}");

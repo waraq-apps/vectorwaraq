@@ -437,11 +437,11 @@ fn a_framed_run_waits_at_the_color_picker() {
     let mut s = one_doc();
     framed(&mut s, &format!("{PICK_RED} var q = app.showColorPicker(p); vc.log(q.green);"));
     let d = s.script_dialog().unwrap();
-    assert_eq!((d.kind, d.color), (DialogKind::ColorPicker, Some(vectorcraft_color::Color::rgb(1.0, 0.0, 0.0))));
+    assert_eq!((d.kind, d.color), (DialogKind::ColorPicker, Some(vectorwaraq_color::Color::rgb(1.0, 0.0, 0.0))));
     assert!(!s.script_answer(DialogAnswer::Ok), "an answer for another kind of dialog is refused");
-    assert!(s.script_answer(DialogAnswer::ColorPicker(Some(vectorcraft_color::Color::rgb(0.0, 0.0, 1.0)))));
+    assert!(s.script_answer(DialogAnswer::ColorPicker(Some(vectorwaraq_color::Color::rgb(0.0, 0.0, 1.0)))));
     assert!(pump(&mut s).is_none());
-    assert_eq!(s.script_dialog().unwrap().color, Some(vectorcraft_color::Color::rgb(0.0, 0.0, 1.0)), "it opens on the color it is given");
+    assert_eq!(s.script_dialog().unwrap().color, Some(vectorwaraq_color::Color::rgb(0.0, 0.0, 1.0)), "it opens on the color it is given");
     assert!(s.script_answer(DialogAnswer::ColorPicker(None)));
     let r = pump(&mut s).unwrap().unwrap();
     assert_eq!(r["log"], json!(["RGBColor,0,0,255", 0]), "{r}");

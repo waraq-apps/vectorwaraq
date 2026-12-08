@@ -3,38 +3,38 @@
 //! it with a selected object's parameters and draws the object again. Each test installs a
 //! generator of its own and removes it: plug-ins are process-wide.
 
-use craft::menu::Node;
+use waraq::menu::Node;
 use serde_json::json;
-use vectorcraft_engine::Session;
-use vectorcraft_plugins::wat::{self as tpl, Given};
+use vectorwaraq_engine::Session;
+use vectorwaraq_plugins::wat::{self as tpl, Given};
 
 use super::tests_export::{cancel, fields, frame, kind, set, try_confirm, try_set};
 use super::*;
 use crate::Services;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The generator's art: a 10 pt square, and a 20 pt one when its `size` is 20.
 const SMALL: &str = r#"{"objects":[{"type":"path","name":"Small","path":{"subpaths":[{"closed":true,"anchors":[{"p":[0,0]},{"p":[10,0]},{"p":[10,10]},{"p":[0,10]}]}]}}]}"#;
 const BIG: &str = r#"{"objects":[{"type":"path","name":"Big","path":{"subpaths":[{"closed":true,"anchors":[{"p":[0,0]},{"p":[20,0]},{"p":[20,20]},{"p":[0,20]}]}]}}]}"#;
 
 /// An app with a window, where the dialogs open, and generator `id` installed.
-fn app(id: &str) -> VectorcraftApp {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Services::default()));
+fn app(id: &str) -> VectorwaraqApp {
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Services::default()));
     let manifest = tpl::generator(id, r#"{"size":{"type":"int","min":1,"max":100,"default":10}}"#);
     let wasm = wat::parse_str(tpl::when_given_else(&manifest, Given::Params, r#""size":20"#, BIG, SMALL)).unwrap();
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm)})).unwrap();
+    app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm)})).unwrap();
     app
 }
 
 /// The names of the art of generated art object `id`.
-fn art(app: &VectorcraftApp, id: u64) -> Vec<String> {
+fn art(app: &VectorwaraqApp, id: u64) -> Vec<String> {
     let st = app.session.doc().unwrap();
-    let n = st.doc.node(vectorcraft_doc::NodeId(id)).unwrap();
+    let n = st.doc.node(vectorwaraq_doc::NodeId(id)).unwrap();
     n.children().unwrap().iter().map(|c| c.name.clone().unwrap_or_default()).collect()
 }
 
 /// The undo steps of the active document.
-fn steps(app: &VectorcraftApp) -> usize {
+fn steps(app: &VectorwaraqApp) -> usize {
     app.session.doc().unwrap().history.undo.len()
 }
 
@@ -101,7 +101,7 @@ fn generator_dialog_validates_supplied_parameters_and_runs_an_empty_object() {
         let mut app = app(id);
         if !with_parameters {
             let wasm = wat::parse_str(tpl::returning(&tpl::generator(id, "{}"), SMALL)).unwrap();
-            app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "replace": true})).unwrap();
+            app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "replace": true})).unwrap();
         }
         app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
         let before = app.session.doc().unwrap().doc.clone();
@@ -132,7 +132,7 @@ fn editing_generated_art_resolves_saved_parameters_after_an_update() {
         r#"{"show":{"type":"bool","default":false},"size":{"type":"int","min":1,"max":20,"default":10,"visibleWhen":{"show":[true]}}}"#,
     );
     let module = wat::parse_str(tpl::returning(&manifest, BIG)).unwrap();
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&module), "replace": true})).unwrap();
+    app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&module), "replace": true})).unwrap();
     app.run(plugin::EDIT_COMMAND, json!({"id": generated})).unwrap();
     assert_eq!(fields(&app)["size"].as_f64(), Some(20.0));
     frame(&mut app);
@@ -148,7 +148,7 @@ fn editing_generated_art_resolves_saved_parameters_after_an_update() {
 #[test]
 fn edit_generated_art_is_for_one_object_of_the_document_it_opened_in() {
     let mut app = app("test.ui.generator2");
-    let generate = |app: &mut VectorcraftApp| {
+    let generate = |app: &mut VectorwaraqApp| {
         app.run("plugin.generate", json!({"id": "test.ui.generator2", "params": {}})).unwrap();
         app.session.doc().unwrap().selection.objects[0].0
     };

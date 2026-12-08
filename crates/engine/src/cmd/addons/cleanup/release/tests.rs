@@ -2,8 +2,8 @@
 //! the selection, the document and named objects, clipping layers, what stays whole, and refusals.
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, LiveShape, Node, NodeId, NodeKind};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, LiveShape, Node, NodeId, NodeKind};
 
 use crate::Session;
 
@@ -390,12 +390,12 @@ fn release_all_keeps_a_directly_named_descendant_of_a_live_object() {
     let live = group(&mut s, &[sources]);
     change(&mut s, live, |n| n.name = Some("Live Paint Group".into()));
     change(&mut s, sources, |n| n.visible = false);
-    assert!(vectorcraft_tools::builder::is_live_paint(&node(&s, live).unwrap()));
+    assert!(vectorwaraq_tools::builder::is_live_paint(&node(&s, live).unwrap()));
     let steps = undo_steps(&s);
     for id in [sources, inner] {
         let r = s.execute(C, &json!({"ids": [id.0]})).unwrap();
         assert_eq!((counts(&r), undo_steps(&s)), ((0, 0, 0), steps));
-        assert!(vectorcraft_tools::builder::is_live_paint(&node(&s, live).unwrap()));
+        assert!(vectorwaraq_tools::builder::is_live_paint(&node(&s, live).unwrap()));
         assert_eq!(s.doc().unwrap().doc.parent_of(inner), Some(sources));
         assert_eq!(s.doc().unwrap().doc.parent_of(a), Some(inner));
     }
@@ -658,7 +658,7 @@ fn release_all_takes_apart_pattern_editing_art_over_a_locked_artboard() {
     s.edit("Lock Artboard", |d, _| {
         d.artboards[0].locked = true;
         let layer = d.layers[0].id;
-        d.pattern_edit = Some(vectorcraft_doc::PatternEdit { pattern: "Checks".into(), layer, original: None });
+        d.pattern_edit = Some(vectorwaraq_doc::PatternEdit { pattern: "Checks".into(), layer, original: None });
         Ok(())
     })
     .unwrap();

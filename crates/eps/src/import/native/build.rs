@@ -10,7 +10,7 @@ use super::slots::{
 use super::{
     Affine, Arc, BTreeSet, Document, Node, NodeId, NodeKind, PathData, Rect, Scaling, Story, Structure, Texts, Unit, VariableKind, Vec2, ai,
 };
-use vectorcraft_doc::{PlacedDocument, Symbol};
+use vectorwaraq_doc::{PlacedDocument, Symbol};
 
 /// Which box of the editing copy is the page.
 #[derive(Clone, Copy)]
@@ -182,7 +182,7 @@ impl ReadText {
     /// `page_widths` the file's page gives its fonts ([`Texts::with_page_widths`]). They are given
     /// when it is first read, before any of its fonts is found: each is found once, with the widths
     /// it has then. Every check and build of one open passes the same widths.
-    fn texts(&mut self, data: &[u8], page_widths: &vectorcraft_pdf::PageWidths) -> Option<&Texts> {
+    fn texts(&mut self, data: &[u8], page_widths: &vectorwaraq_pdf::PageWidths) -> Option<&Texts> {
         self.forget_in_tests();
         self.texts.get_or_insert_with(|| Texts::read(data).map(|t| t.with_page_widths(page_widths))).as_ref()
     }
@@ -191,8 +191,8 @@ impl ReadText {
     fn texts_with(
         &mut self,
         data: &[u8],
-        paints: std::collections::HashMap<String, vectorcraft_color::Paint>,
-        page_widths: &vectorcraft_pdf::PageWidths,
+        paints: std::collections::HashMap<String, vectorwaraq_color::Paint>,
+        page_widths: &vectorwaraq_pdf::PageWidths,
     ) -> Option<&Texts> {
         self.forget_in_tests();
         let read = self.texts.take().unwrap_or_else(|| Texts::read(data).map(|t| t.with_page_widths(page_widths)));
@@ -426,7 +426,7 @@ pub(super) fn build_weighing(
         }
         let taken: BTreeSet<NodeId> = shown.iter().chain(&hidden).flatten().map(|n| n.id).collect();
         visible.walk(|n| {
-            if vectorcraft_pdf::is_glyph_outlines(n) && !taken.contains(&n.id) {
+            if vectorwaraq_pdf::is_glyph_outlines(n) && !taken.contains(&n.id) {
                 lone.push(vec![Arc::new(n.clone())]);
             }
         });
@@ -707,7 +707,7 @@ fn to_placed_documents(
     n: &mut Node,
     pages: &std::collections::HashMap<NodeId, ai::PlacedPage>,
     eps: &std::collections::HashMap<NodeId, &ai::PlacedEps>,
-    images: &mut std::collections::BTreeMap<String, vectorcraft_doc::ImageBlob>,
+    images: &mut std::collections::BTreeMap<String, vectorwaraq_doc::ImageBlob>,
 ) {
     if let Some(eps) = eps.get(&n.id)
         && let NodeKind::Image(im) = &n.kind
@@ -725,7 +725,7 @@ fn to_placed_documents(
         && xf.as_coeffs().iter().all(|v| v.is_finite())
         && xf.determinant().abs() > 1e-12
     {
-        let link = vectorcraft_doc::LinkInfo { page: Some(page.page), ..link.clone() };
+        let link = vectorwaraq_doc::LinkInfo { page: Some(page.page), ..link.clone() };
         let placed = PlacedDocument {
             link,
             key: im.key.clone(),
@@ -881,13 +881,13 @@ fn settle_warped_type(
     Ok(typed)
 }
 
-/// Most anchors copied into the wrap shapes of a file's area type ([`vectorcraft_doc::text::wrap_work`]).
+/// Most anchors copied into the wrap shapes of a file's area type ([`vectorwaraq_doc::text::wrap_work`]).
 pub(crate) const MAX_WRAP_WORK: usize = 2_000_000;
 
 /// [`relayout_wrapped`], or an error when the wrap shapes would hold more than [`MAX_WRAP_WORK`]
 /// anchors.
 fn resolve_text_wrap(doc: &mut Document) -> Result<(), String> {
-    if has_wraps(doc) && vectorcraft_doc::text::wrap_work(doc) > MAX_WRAP_WORK {
+    if has_wraps(doc) && vectorwaraq_doc::text::wrap_work(doc) > MAX_WRAP_WORK {
         return Err("it has too many text objects".into());
     }
     relayout_wrapped(doc);
@@ -902,14 +902,14 @@ fn has_wraps(doc: &Document) -> bool {
 }
 
 /// Resolve the wrap shapes of the area type in `doc` that has wrap objects above it (see
-/// [`vectorcraft_doc::text::resolve_wrap`]); the type whose shapes changed is laid out again.
+/// [`vectorwaraq_doc::text::resolve_wrap`]); the type whose shapes changed is laid out again.
 /// Nothing is resolved when the shapes would hold more than [`MAX_WRAP_WORK`] anchors (such a
 /// file isn't read from its layers: see [`resolve_text_wrap`]).
 fn relayout_wrapped(doc: &mut Document) {
-    if !has_wraps(doc) || vectorcraft_doc::text::wrap_work(doc) > MAX_WRAP_WORK {
+    if !has_wraps(doc) || vectorwaraq_doc::text::wrap_work(doc) > MAX_WRAP_WORK {
         return;
     }
-    for id in vectorcraft_doc::text::resolve_wrap(None, doc) {
+    for id in vectorwaraq_doc::text::resolve_wrap(None, doc) {
         if let Some(NodeKind::Text(t)) = doc.node_mut(id).map(|n| &mut n.kind) {
             t.cached_bounds = None;
             t.cached_baselines.clear();
@@ -963,7 +963,7 @@ fn page_node_has_drawing_state(node: &Node) -> bool {
         || node.opacity < 1.0
         || node.blend != super::BlendMode::Normal
         || node.isolate
-        || node.knockout != vectorcraft_doc::Knockout::Neutral
+        || node.knockout != vectorwaraq_doc::Knockout::Neutral
         || node.extras().mask.is_some()
         || !node.appearance.items.is_empty()
         || !node.appearance.effects.is_empty()
@@ -994,7 +994,7 @@ fn index_page(node: &Arc<Node>, pages: &[Rect], moves: &[Affine], art: &mut Vec<
 }
 
 /// Node IDs belong to the importing document, not to the pattern's drawing.
-fn same_pattern_art(existing: &vectorcraft_doc::PatternDef, source: &vectorcraft_doc::PatternDef) -> bool {
+fn same_pattern_art(existing: &vectorwaraq_doc::PatternDef, source: &vectorwaraq_doc::PatternDef) -> bool {
     fn clear_ids(node: &mut Node) {
         node.id = NodeId(0);
         if let Some(children) = node.children_mut() {
@@ -1025,10 +1025,10 @@ fn copy_page_resources(doc: &mut Document, page: &Document, nodes: &[&Node]) -> 
         }
         for item in &node.appearance.items {
             match item.paint() {
-                vectorcraft_color::Paint::Solid { swatch: Some(name), .. } => {
+                vectorwaraq_color::Paint::Solid { swatch: Some(name), .. } => {
                     swatches.insert(name.clone());
                 }
-                vectorcraft_color::Paint::Gradient(gradient) => {
+                vectorwaraq_color::Paint::Gradient(gradient) => {
                     if let Some(name) = &gradient.swatch {
                         swatches.insert(name.clone());
                     }
@@ -1038,7 +1038,7 @@ fn copy_page_resources(doc: &mut Document, page: &Document, nodes: &[&Node]) -> 
                         }
                     }
                 }
-                vectorcraft_color::Paint::Pattern { pattern, .. } => {
+                vectorwaraq_color::Paint::Pattern { pattern, .. } => {
                     patterns.insert(pattern.clone());
                 }
                 _ => {}
@@ -1110,9 +1110,9 @@ fn page_carries_state(editing: &Node, page: &[&Node]) -> bool {
     let opacity = editing.opacity >= 0.999 || has(&|node: &Node| (node.opacity - editing.opacity).abs() < 0.001);
     let blend = editing.blend == super::BlendMode::Normal || has(&|node: &Node| node.blend == editing.blend);
     let isolate = !editing.isolate || has(&|node: &Node| node.isolate);
-    let knockout = matches!(editing.knockout, vectorcraft_doc::Knockout::Neutral | vectorcraft_doc::Knockout::Off)
+    let knockout = matches!(editing.knockout, vectorwaraq_doc::Knockout::Neutral | vectorwaraq_doc::Knockout::Off)
         || has(&|node: &Node| node.knockout == editing.knockout);
-    let appearance = !matches!(editing.kind, NodeKind::Group { .. }) || *editing.appearance == vectorcraft_doc::Appearance::default();
+    let appearance = !matches!(editing.kind, NodeKind::Group { .. }) || *editing.appearance == vectorwaraq_doc::Appearance::default();
     opacity && blend && isolate && knockout && appearance
 }
 
@@ -1590,7 +1590,7 @@ fn add_threads(doc: &mut Document, threads: Vec<(u32, Vec<NodeId>)>, frames: &BT
 
 /// The slots of blank stories (nothing but spaces and line ends) that neither the text document nor
 /// the page fills: blank point type draws nothing and has nothing to keep, so it is left out without
-/// a note, as VectorCraft's Type tool discards empty point type (#85, #154); blank area type and
+/// a note, as VectorWaraq's Type tool discards empty point type (#85, #154); blank area type and
 /// type on a path come in as an empty text object with their frame or path, as the Type tool keeps
 /// such an empty frame, also where the page's type went to another text object (`Merged`). An empty
 /// frame draws nothing, so the page can't show it: it is kept without being weighed against the
@@ -1738,7 +1738,7 @@ fn held_back(frame: &Frame<'_>, view: &mut PageView, doc: &Document, drawn: &[(N
             held.insert(id);
             continue;
         }
-        match vectorcraft_geom::union_opt(live.visual_bounds(), art.visual_bounds()) {
+        match vectorwaraq_geom::union_opt(live.visual_bounds(), art.visual_bounds()) {
             Some(b) if past(b) => {
                 held.insert(id);
             }
@@ -1760,12 +1760,12 @@ fn held_back(frame: &Frame<'_>, view: &mut PageView, doc: &Document, drawn: &[(N
             (n.visible, n.opacity) = (true, 1.0);
         }
         let mut one = doc.clone();
-        let mut layer = Node::layer(NodeId(0), "", vectorcraft_doc::LayerColor::Preset(0));
+        let mut layer = Node::layer(NodeId(0), "", vectorwaraq_doc::LayerColor::Preset(0));
         if let Some(children) = layer.children_mut() {
             *children = nodes;
         }
         one.layers = vec![Arc::new(layer)];
-        let bounds = vectorcraft_render::encode::art_bounds(&one);
+        let bounds = vectorwaraq_render::encode::art_bounds(&one);
         if bounds.is_some_and(past) {
             held.insert(id);
             continue;
@@ -1807,7 +1807,7 @@ fn drawn_in_place(nodes: &[Arc<Node>], ids: &BTreeSet<NodeId>, plain: bool, out:
         let Some(children) = n.children() else { continue };
         let keeps = match n.kind {
             NodeKind::Layer { clip, .. } | NodeKind::Group { clip, .. } => {
-                !clip && n.appearance == vectorcraft_doc::Appearance::default() && n.extras().mask.is_none()
+                !clip && n.appearance == vectorwaraq_doc::Appearance::default() && n.extras().mask.is_none()
             }
             _ => false,
         };
@@ -2008,7 +2008,7 @@ fn in_units(board: Option<Rect>, page: &Document, unit: f64) -> bool {
 const MAX_BOARDS_WEIGHED: usize = 16;
 
 /// Does artboard `a` have the size of `page`?
-fn board_fits(a: &vectorcraft_doc::Artboard, page: &Rect) -> bool {
+fn board_fits(a: &vectorwaraq_doc::Artboard, page: &Rect) -> bool {
     (a.rect.width() - page.width()).abs() <= 0.5 && (a.rect.height() - page.height()).abs() <= 0.5
 }
 
@@ -2017,7 +2017,7 @@ fn board_fits(a: &vectorcraft_doc::Artboard, page: &Rect) -> bool {
 /// the last page back, each page's entry is the last artboard of its size before the next page's
 /// entry. The first page's entry is the artboard before the second page's entry, or the last
 /// artboard when there is one page. `None` when the pages after the first have no such artboards.
-fn last_boards(boards: &[vectorcraft_doc::Artboard], pages: &[Rect]) -> Option<Vec<usize>> {
+fn last_boards(boards: &[vectorwaraq_doc::Artboard], pages: &[Rect]) -> Option<Vec<usize>> {
     let mut last = vec![0; pages.len()];
     let mut end = boards.len();
     for (i, page) in pages.iter().enumerate().skip(1).rev() {
@@ -2061,7 +2061,7 @@ fn shown_artboard(doc: &Document, visible: &Document, page: Page, page_rect: Rec
 /// holds them: none when the pages don't show the artboards. They stop before the page that would
 /// take the pixels the comparisons draw (`samples`, [`comparison_samples`]), the first page's
 /// included, past [`MAX_PIXELS_COMPARED`], and after [`MAX_PAGES_COMPARED`] pages.
-fn more_pages(boards: Option<&[vectorcraft_doc::Artboard]>, pages: &[Rect], samples: u32) -> Vec<(Rect, Rect)> {
+fn more_pages(boards: Option<&[vectorwaraq_doc::Artboard]>, pages: &[Rect], samples: u32) -> Vec<(Rect, Rect)> {
     let Some(boards) = boards else { return vec![] };
     let mut left = MAX_PIXELS_COMPARED;
     pages
@@ -2092,7 +2092,7 @@ fn pages_touched(bounds: Rect, pages: &[Rect], margin: f64) -> Vec<usize> {
 /// later pages together, each page's candidates in order: a page takes the best of its candidates
 /// that were weighed, or its first candidate when none of them were. `None` when the pages have no
 /// such artboards.
-fn page_boards(doc: &Document, visible: &Document, first: usize, pages: &[Rect]) -> Option<Vec<vectorcraft_doc::Artboard>> {
+fn page_boards(doc: &Document, visible: &Document, first: usize, pages: &[Rect]) -> Option<Vec<vectorwaraq_doc::Artboard>> {
     let boards = &doc.artboards;
     let same = |j: usize, p: &Rect| boards.get(j).is_some_and(|a| board_fits(a, p));
     let last = last_boards(boards, pages)?;
@@ -2128,7 +2128,7 @@ fn page_boards(doc: &Document, visible: &Document, first: usize, pages: &[Rect])
 /// Drops the guides of artboards `doc` no longer has: an artboard guide goes with its artboard.
 fn drop_guides_off_boards(doc: &mut Document) {
     let kept: Vec<u32> = doc.artboards.iter().map(|a| a.id).collect();
-    doc.retain_guides(&mut vectorcraft_doc::Selection::default(), |g| g.artboard.is_none_or(|id| kept.contains(&id)));
+    doc.retain_guides(&mut vectorwaraq_doc::Selection::default(), |g| g.artboard.is_none_or(|id| kept.contains(&id)));
 }
 
 /// Draw `doc`'s layers, artboards and guides `k` times as large, from the origin, with their
@@ -2150,7 +2150,7 @@ pub(crate) fn scale_document(doc: &mut Document, k: f64, styles: bool) {
     if styles {
         for g in doc.graphic_styles.iter_mut() {
             g.appearance.scale_strokes(k);
-            g.appearance.scale_effects(k, vectorcraft_effects::scale_effect);
+            g.appearance.scale_effects(k, vectorwaraq_effects::scale_effect);
         }
     }
 }
@@ -2158,11 +2158,11 @@ pub(crate) fn scale_document(doc: &mut Document, k: f64, styles: bool) {
 /// What [`scale_document`] and [`scale_symbols`] scale with the art: strokes, effects and pattern
 /// tiles.
 fn document_scaling() -> Scaling {
-    Scaling { strokes: true, effects: Some(vectorcraft_effects::scale_effect), patterns: true, ..Default::default() }
+    Scaling { strokes: true, effects: Some(vectorwaraq_effects::scale_effect), patterns: true, ..Default::default() }
 }
 
 /// A document read in units of `1/k` points drawn at its size: [`scale_document`], and its wrapped
-/// type laid out again. Unless `own_size` (data VectorCraft wrote, whose symbols and opacity masks
+/// type laid out again. Unless `own_size` (data VectorWaraq wrote, whose symbols and opacity masks
 /// that don't move with their object are at their own size), also the art of those masks on the
 /// layers and its symbols ([`scale_symbols`]).
 fn scale_read_document(doc: &mut Document, k: f64, styles: bool, own_size: bool) {
@@ -2232,7 +2232,7 @@ fn transform_unlinked_masks(n: &mut Node, a: Affine, scaling: Scaling) {
 /// the objects on the way to an instance are copied.
 fn place_instances_by(n: &mut Arc<Node>, m: Affine) {
     let mut holds = false;
-    vectorcraft_doc::swatches::walk_with_masks(n, &mut |c| holds |= matches!(c.kind, NodeKind::SymbolInstance { .. }));
+    vectorwaraq_doc::swatches::walk_with_masks(n, &mut |c| holds |= matches!(c.kind, NodeKind::SymbolInstance { .. }));
     if !holds {
         return;
     }
@@ -2413,14 +2413,14 @@ pub(super) fn prune_unseen(frame: &Frame<'_>, view: &mut PageView, doc: &mut Doc
 mod candidate_tests {
     use super::*;
 
-    use vectorcraft_doc::{ImageBlob, ImageObject};
+    use vectorwaraq_doc::{ImageBlob, ImageObject};
 
     /// The pages compared stop where their drawings would take more than the pixels allowed.
     #[test]
     fn the_pages_compared_stop_at_the_pixel_bound() {
         let pages: Vec<Rect> = (0..1000).map(|i| Rect::new(f64::from(i) * 700.0, 0.0, f64::from(i) * 700.0 + 612.0, 792.0)).collect();
         let doc = Document::new(612.0, 792.0);
-        let boards: Vec<vectorcraft_doc::Artboard> = pages
+        let boards: Vec<vectorwaraq_doc::Artboard> = pages
             .iter()
             .map(|page| {
                 let mut board = doc.artboards[0].clone();
@@ -2437,8 +2437,8 @@ mod candidate_tests {
         assert_eq!(more_pages(Some(&boards), &pages, 4).len() + 1, (MAX_PIXELS_COMPARED / (each * 16)) as usize);
         // Tiny pages stop at the page count.
         let tiny: Vec<Rect> = (0..1000).map(|i| Rect::new(f64::from(i) * 2.0, 0.0, f64::from(i) * 2.0 + 1.0, 1.0)).collect();
-        let tiny_boards: Vec<vectorcraft_doc::Artboard> =
-            boards.iter().zip(&tiny).map(|(b, r)| vectorcraft_doc::Artboard { rect: *r, ..b.clone() }).collect();
+        let tiny_boards: Vec<vectorwaraq_doc::Artboard> =
+            boards.iter().zip(&tiny).map(|(b, r)| vectorwaraq_doc::Artboard { rect: *r, ..b.clone() }).collect();
         assert_eq!(more_pages(Some(&tiny_boards), &tiny, 1).len() + 1, MAX_PAGES_COMPARED);
     }
 
@@ -2449,17 +2449,17 @@ mod candidate_tests {
         let square = |doc: &mut Document, x: f64| {
             let art = Node::path(
                 doc.alloc_id(),
-                vectorcraft_geom::shapes::rectangle(Rect::new(x, 10.0, x + 20.0, 30.0)),
-                vectorcraft_doc::Appearance::basic(
-                    vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK),
-                    vectorcraft_color::Paint::None,
+                vectorwaraq_geom::shapes::rectangle(Rect::new(x, 10.0, x + 20.0, 30.0)),
+                vectorwaraq_doc::Appearance::basic(
+                    vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::BLACK),
+                    vectorwaraq_color::Paint::None,
                     0.0,
                 ),
             );
             let layer = doc.layers[0].id;
             doc.insert(Some(layer), 0, art).unwrap();
         };
-        let board = |doc: &Document, x0: f64, width: f64| vectorcraft_doc::Artboard {
+        let board = |doc: &Document, x0: f64, width: f64| vectorwaraq_doc::Artboard {
             rect: Rect::new(x0, 0.0, x0 + width, 100.0),
             ..doc.artboards[0].clone()
         };
@@ -2484,17 +2484,17 @@ mod candidate_tests {
         let square = |doc: &mut Document, x: f64| {
             let art = Node::path(
                 doc.alloc_id(),
-                vectorcraft_geom::shapes::rectangle(Rect::new(x, 10.0, x + 20.0, 30.0)),
-                vectorcraft_doc::Appearance::basic(
-                    vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK),
-                    vectorcraft_color::Paint::None,
+                vectorwaraq_geom::shapes::rectangle(Rect::new(x, 10.0, x + 20.0, 30.0)),
+                vectorwaraq_doc::Appearance::basic(
+                    vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::BLACK),
+                    vectorwaraq_color::Paint::None,
                     0.0,
                 ),
             );
             let layer = doc.layers[0].id;
             doc.insert(Some(layer), 0, art).unwrap();
         };
-        let board = |doc: &Document, x0: f64, width: f64| vectorcraft_doc::Artboard {
+        let board = |doc: &Document, x0: f64, width: f64| vectorwaraq_doc::Artboard {
             rect: Rect::new(x0, 0.0, x0 + width, 100.0),
             ..doc.artboards[0].clone()
         };
@@ -2502,7 +2502,7 @@ mod candidate_tests {
         // wide. The second page's square is on artboard 17 and the third page's on artboard 19.
         let n = MAX_BOARDS_WEIGHED + 2;
         let mut doc = Document::new(100.0, 100.0);
-        let mut boards: Vec<vectorcraft_doc::Artboard> = (0..n).map(|i| board(&doc, i as f64 * 150.0, 100.0)).collect();
+        let mut boards: Vec<vectorwaraq_doc::Artboard> = (0..n).map(|i| board(&doc, i as f64 * 150.0, 100.0)).collect();
         let wide = n as f64 * 150.0;
         boards.push(board(&doc, wide, 200.0));
         boards.push(board(&doc, wide + 250.0, 200.0));
@@ -2527,17 +2527,17 @@ mod candidate_tests {
         let square = |doc: &mut Document, x: f64| {
             let art = Node::path(
                 doc.alloc_id(),
-                vectorcraft_geom::shapes::rectangle(Rect::new(x, 10.0, x + 20.0, 30.0)),
-                vectorcraft_doc::Appearance::basic(
-                    vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK),
-                    vectorcraft_color::Paint::None,
+                vectorwaraq_geom::shapes::rectangle(Rect::new(x, 10.0, x + 20.0, 30.0)),
+                vectorwaraq_doc::Appearance::basic(
+                    vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::BLACK),
+                    vectorwaraq_color::Paint::None,
                     0.0,
                 ),
             );
             let layer = doc.layers[0].id;
             doc.insert(Some(layer), 0, art).unwrap();
         };
-        let board = |doc: &Document, x0: f64| vectorcraft_doc::Artboard { rect: Rect::new(x0, 0.0, x0 + 100.0, 100.0), ..doc.artboards[0].clone() };
+        let board = |doc: &Document, x0: f64| vectorwaraq_doc::Artboard { rect: Rect::new(x0, 0.0, x0 + 100.0, 100.0), ..doc.artboards[0].clone() };
         // Three artboards of one size, a square on the third.
         let mut doc = Document::new(100.0, 100.0);
         doc.artboards = [0.0, 150.0, 300.0].map(|x| board(&doc, x)).to_vec();
@@ -2584,14 +2584,14 @@ mod candidate_tests {
         let mut ids = vec![];
         for (x, offset) in [(0.0, 6.0), (20.0, 200.0), (40.0, -150.0)] {
             let id = doc.alloc_id();
-            let mut n = Node::path(id, vectorcraft_geom::shapes::rectangle(Rect::new(x, 0.0, x + 10.0, 10.0)), Default::default());
-            n.extras_mut().wrap = Some(vectorcraft_doc::TextWrap { offset, invert: true });
+            let mut n = Node::path(id, vectorwaraq_geom::shapes::rectangle(Rect::new(x, 0.0, x + 10.0, 10.0)), Default::default());
+            n.extras_mut().wrap = Some(vectorwaraq_doc::TextWrap { offset, invert: true });
             doc.insert(Some(doc.layers[0].id), 0, n).unwrap();
             ids.push(id);
         }
         scale_document(&mut doc, 10.0, false);
         let offsets: Vec<_> = ids.iter().map(|id| doc.node(*id).and_then(|n| n.extras().wrap)).collect();
-        let wrap = |offset| Some(vectorcraft_doc::TextWrap { offset, invert: true });
+        let wrap = |offset| Some(vectorwaraq_doc::TextWrap { offset, invert: true });
         assert_eq!(offsets, [wrap(60.0), wrap(1000.0), wrap(-1000.0)]);
     }
 
@@ -2601,24 +2601,24 @@ mod candidate_tests {
     #[test]
     fn scaling_the_symbols_keeps_their_instances_in_place() {
         let mut doc = Document::new(100.0, 100.0);
-        let boxed = Node::path(doc.alloc_id(), vectorcraft_geom::shapes::rectangle(Rect::new(-1.0, -0.5, 1.0, 0.5)), Default::default());
+        let boxed = Node::path(doc.alloc_id(), vectorwaraq_geom::shapes::rectangle(Rect::new(-1.0, -0.5, 1.0, 0.5)), Default::default());
         doc.symbols.push(Symbol { name: "Box".into(), art: Arc::new(boxed), dynamic: false });
         let turn = Affine::translate((3.0, 4.0)) * Affine::rotate(0.5) * Affine::scale(2.0);
         let nested = Node::new(doc.alloc_id(), NodeKind::SymbolInstance { symbol: "Box".into(), xf: turn });
         let mut pair = Node::group(doc.alloc_id(), vec![Arc::new(nested)]);
         // An opacity mask that doesn't move with its object, holding an instance too.
         let masking = Node::new(doc.alloc_id(), NodeKind::SymbolInstance { symbol: "Box".into(), xf: turn });
-        let mut unlinked = vectorcraft_doc::OpacityMask::new(masking, true);
+        let mut unlinked = vectorwaraq_doc::OpacityMask::new(masking, true);
         unlinked.linked = false;
         pair.extras_mut().mask = Some(Box::new(unlinked));
         doc.symbols.push(Symbol { name: "Pair".into(), art: Arc::new(pair), dynamic: false });
         let place = Affine::translate((40.0, 30.0)) * Affine::scale(3.0);
         let mut on_layer = Node::new(doc.alloc_id(), NodeKind::SymbolInstance { symbol: "Pair".into(), xf: place });
         let in_mask = Node::new(doc.alloc_id(), NodeKind::SymbolInstance { symbol: "Box".into(), xf: place });
-        on_layer.extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new(in_mask, true)));
+        on_layer.extras_mut().mask = Some(Box::new(vectorwaraq_doc::OpacityMask::new(in_mask, true)));
         doc.insert(Some(doc.layers[0].id), 0, on_layer).unwrap();
         let tiled = Node::new(doc.alloc_id(), NodeKind::SymbolInstance { symbol: "Box".into(), xf: place });
-        doc.patterns.push(vectorcraft_doc::PatternDef::new("Tiles", vec![Arc::new(tiled)]));
+        doc.patterns.push(vectorwaraq_doc::PatternDef::new("Tiles", vec![Arc::new(tiled)]));
         // Each instance's box on the page, by the art of Box it places (through Pair's instance).
         let placed = |d: &Document| {
             let xf = |n: &Node| match &n.kind {
@@ -2650,7 +2650,7 @@ mod candidate_tests {
     }
 
     /// Layers read in the units of a page scaled up to points take the art of their opacity masks
-    /// with them, a mask that doesn't move with its object included, except in data VectorCraft
+    /// with them, a mask that doesn't move with its object included, except in data VectorWaraq
     /// wrote, where that mask's art is at its own size.
     #[test]
     fn scaling_a_read_document_scales_unlinked_opacity_masks() {
@@ -2658,10 +2658,10 @@ mod candidate_tests {
             let mut doc = Document::new(100.0, 100.0);
             let mut boxes = vec![];
             for linked in [true, false] {
-                let mask = Node::path(doc.alloc_id(), vectorcraft_geom::shapes::rectangle(Rect::new(1.0, 2.0, 3.0, 4.0)), Default::default());
-                let mut mask = vectorcraft_doc::OpacityMask::new(mask, true);
+                let mask = Node::path(doc.alloc_id(), vectorwaraq_geom::shapes::rectangle(Rect::new(1.0, 2.0, 3.0, 4.0)), Default::default());
+                let mut mask = vectorwaraq_doc::OpacityMask::new(mask, true);
                 mask.linked = linked;
-                let mut n = Node::path(doc.alloc_id(), vectorcraft_geom::shapes::rectangle(Rect::new(0.0, 0.0, 5.0, 5.0)), Default::default());
+                let mut n = Node::path(doc.alloc_id(), vectorwaraq_geom::shapes::rectangle(Rect::new(0.0, 0.0, 5.0, 5.0)), Default::default());
                 n.extras_mut().mask = Some(Box::new(mask));
                 boxes.push((linked, doc.insert(Some(doc.layers[0].id), 0, n).unwrap()));
             }
@@ -2676,8 +2676,8 @@ mod candidate_tests {
 
     /// Area type in `doc`'s first layer at `index`, in the frame `r`.
     fn insert_area(doc: &mut Document, index: usize, r: Rect) -> NodeId {
-        let mut t = vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::ZERO, "Wrapped", Default::default());
-        t.kind = vectorcraft_doc::TextKind::Area { frame: vectorcraft_geom::shapes::rectangle(r) };
+        let mut t = vectorwaraq_doc::TextObject::point(vectorwaraq_geom::Point::ZERO, "Wrapped", Default::default());
+        t.kind = vectorwaraq_doc::TextKind::Area { frame: vectorwaraq_geom::shapes::rectangle(r) };
         let id = doc.alloc_id();
         doc.insert(Some(doc.layers[0].id), index, Node::new(id, NodeKind::Text(Box::new(t)))).unwrap()
     }
@@ -2693,7 +2693,7 @@ mod candidate_tests {
         bp.close_path();
         let id = doc.alloc_id();
         let mut n = Node::path(id, PathData::from_bezpath(&bp), Default::default());
-        n.extras_mut().wrap = Some(vectorcraft_doc::TextWrap::default());
+        n.extras_mut().wrap = Some(vectorwaraq_doc::TextWrap::default());
         let top = doc.layers[0].children().map_or(0, Vec::len);
         doc.insert(Some(doc.layers[0].id), top, n).unwrap()
     }
@@ -2713,7 +2713,7 @@ mod candidate_tests {
             let mut doc = Document::new(100.0, 100.0);
             let ids: Vec<NodeId> = (0..texts).map(|_| insert_area(&mut doc, 0, Rect::new(0.0, 0.0, 100.0, 100.0))).collect();
             insert_wrap(&mut doc, Rect::new(40.0, 0.0, 60.0, 100.0), 10_000);
-            assert!(vectorcraft_doc::text::wrap_work(&doc) >= texts * 10_000);
+            assert!(vectorwaraq_doc::text::wrap_work(&doc) >= texts * 10_000);
             assert_eq!(resolve_text_wrap(&mut doc).is_ok(), ok, "{texts} text objects");
             // Nor is anything copied on the way, as the placed files' other placement does.
             relayout_wrapped(&mut doc);
@@ -2729,12 +2729,12 @@ mod candidate_tests {
         for (texts, ok) in [(150, true), (250, false)] {
             let mut doc = Document::new(100.0, 100.0);
             (0..texts).for_each(|_| _ = insert_area(&mut doc, 0, Rect::new(0.0, 0.0, 100.0, 100.0)));
-            let t = vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::new(50.0, 50.0), "TILT", Default::default());
+            let t = vectorwaraq_doc::TextObject::point(vectorwaraq_geom::Point::new(50.0, 50.0), "TILT", Default::default());
             let mut text = Node::new(doc.alloc_id(), NodeKind::Text(Box::new(t)));
-            let mut appearance = vectorcraft_doc::Appearance::default();
-            appearance.effects.push(vectorcraft_doc::Effect { id: "warp.arc".into(), params: serde_json::json!({"bend": 40.0}), visible: true });
+            let mut appearance = vectorwaraq_doc::Appearance::default();
+            appearance.effects.push(vectorwaraq_doc::Effect { id: "warp.arc".into(), params: serde_json::json!({"bend": 40.0}), visible: true });
             text.appearance = appearance.into();
-            text.extras_mut().wrap = Some(vectorcraft_doc::TextWrap::default());
+            text.extras_mut().wrap = Some(vectorwaraq_doc::TextWrap::default());
             let top = doc.layers[0].children().map_or(0, Vec::len);
             let id = doc.insert(Some(doc.layers[0].id), top, text).unwrap();
             let look = insert_wrap(&mut doc, Rect::new(40.0, 0.0, 60.0, 100.0), 10_000);
@@ -2770,7 +2770,7 @@ mod candidate_tests {
     /// bound too. Every binding left out, and those the reader left out, are counted in one note.
     #[test]
     fn variable_bindings_take_objects_of_their_kind() {
-        use vectorcraft_doc::{LinkInfo, Variable, Variables};
+        use vectorwaraq_doc::{LinkInfo, Variable, Variables};
         let mut doc = Document::new(100.0, 100.0);
         let made = insert_area(&mut doc, 0, Rect::new(0.0, 0.0, 50.0, 50.0));
         let (one, two) = (insert_area(&mut doc, 1, Rect::new(50.0, 0.0, 60.0, 10.0)), insert_area(&mut doc, 2, Rect::new(60.0, 0.0, 70.0, 10.0)));
@@ -2876,7 +2876,7 @@ mod candidate_tests {
                 pixels: None,
             })),
         );
-        n.extras_mut().wrap = Some(vectorcraft_doc::TextWrap::default());
+        n.extras_mut().wrap = Some(vectorwaraq_doc::TextWrap::default());
         doc.insert(Some(doc.layers[0].id), 1, n).unwrap();
         resolve_text_wrap(&mut doc).unwrap();
         let x0 = |d: &Document| match d.node(text).map(|n| &n.kind) {
@@ -2893,7 +2893,7 @@ mod candidate_tests {
     fn page_image_with_different_proxy_keeps_editing_layer() {
         let mut doc = Document::new(100.0, 100.0);
         let placeholder_id = doc.alloc_id();
-        let placeholder = Node::path(placeholder_id, vectorcraft_geom::shapes::rectangle(Rect::new(50.0, 50.0, 54.0, 54.0)), Default::default());
+        let placeholder = Node::path(placeholder_id, vectorwaraq_geom::shapes::rectangle(Rect::new(50.0, 50.0, 54.0, 54.0)), Default::default());
         doc.insert(Some(doc.layers[0].id), 0, placeholder).unwrap();
 
         let mut page = Document::new(100.0, 100.0);
@@ -2944,17 +2944,17 @@ mod candidate_tests {
         doc.insert(
             Some(doc.layers[0].id),
             0,
-            Node::path(id, vectorcraft_geom::shapes::rectangle(Rect::new(90.0, 10.0, 110.0, 20.0)), Default::default()),
+            Node::path(id, vectorwaraq_geom::shapes::rectangle(Rect::new(90.0, 10.0, 110.0, 20.0)), Default::default()),
         )
         .unwrap();
         let mut page = Document::new(200.0, 100.0);
         for bounds in [Rect::new(91.0, 11.0, 99.0, 19.0), Rect::new(101.0, 11.0, 109.0, 19.0)] {
             let art = Node::path(
                 page.alloc_id(),
-                vectorcraft_geom::shapes::rectangle(bounds),
-                vectorcraft_doc::Appearance::basic(
-                    vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK),
-                    vectorcraft_color::Paint::None,
+                vectorwaraq_geom::shapes::rectangle(bounds),
+                vectorwaraq_doc::Appearance::basic(
+                    vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::BLACK),
+                    vectorwaraq_color::Paint::None,
                     0.0,
                 ),
             );
@@ -2977,19 +2977,19 @@ mod candidate_tests {
     #[test]
     fn unread_object_on_an_artboard_without_a_page_is_not_replaced() {
         let mut doc = Document::new(100.0, 100.0);
-        doc.artboards.push(vectorcraft_doc::Artboard { id: 2, rect: Rect::new(100.0, 0.0, 200.0, 100.0), ..doc.artboards[0].clone() });
+        doc.artboards.push(vectorwaraq_doc::Artboard { id: 2, rect: Rect::new(100.0, 0.0, 200.0, 100.0), ..doc.artboards[0].clone() });
         let id = doc.alloc_id();
         doc.insert(
             Some(doc.layers[0].id),
             0,
-            Node::path(id, vectorcraft_geom::shapes::rectangle(Rect::new(90.0, 10.0, 110.0, 20.0)), Default::default()),
+            Node::path(id, vectorwaraq_geom::shapes::rectangle(Rect::new(90.0, 10.0, 110.0, 20.0)), Default::default()),
         )
         .unwrap();
         let mut page = Document::new(100.0, 100.0);
         let art = Node::path(
             page.alloc_id(),
-            vectorcraft_geom::shapes::rectangle(Rect::new(91.0, 11.0, 99.0, 19.0)),
-            vectorcraft_doc::Appearance::basic(vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK), vectorcraft_color::Paint::None, 0.0),
+            vectorwaraq_geom::shapes::rectangle(Rect::new(91.0, 11.0, 99.0, 19.0)),
+            vectorwaraq_doc::Appearance::basic(vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::BLACK), vectorwaraq_color::Paint::None, 0.0),
         );
         page.insert(Some(page.layers[0].id), 0, art).unwrap();
         let rect = Rect::new(0.0, 0.0, 100.0, 100.0);
@@ -2998,7 +2998,7 @@ mod candidate_tests {
         assert_eq!(result.unwrap_err(), "an unread object lies on an artboard that has no page");
 
         // Half a point onto it is still on it.
-        let narrow = Node::path(id, vectorcraft_geom::shapes::rectangle(Rect::new(90.0, 10.0, 100.5, 20.0)), Default::default());
+        let narrow = Node::path(id, vectorwaraq_geom::shapes::rectangle(Rect::new(90.0, 10.0, 100.5, 20.0)), Default::default());
         *doc.node_mut(id).unwrap() = narrow;
         let result = replace_unread(&mut doc, &frame, &[(id, vec!["placed files".into()])], &[], &BTreeSet::new(), &mut BTreeSet::new());
         assert_eq!(result.unwrap_err(), "an unread object lies on an artboard that has no page");
@@ -3009,9 +3009,9 @@ mod candidate_tests {
     fn nested_placeholder_corner_cannot_replace_readable_sibling() {
         let mut doc = Document::new(100.0, 100.0);
         let group_id = doc.alloc_id();
-        let placeholder = Node::path(doc.alloc_id(), vectorcraft_geom::shapes::rectangle(Rect::new(10.0, 10.0, 20.0, 20.0)), Default::default());
+        let placeholder = Node::path(doc.alloc_id(), vectorwaraq_geom::shapes::rectangle(Rect::new(10.0, 10.0, 20.0, 20.0)), Default::default());
         let placeholder_id = placeholder.id;
-        let sibling = Node::path(doc.alloc_id(), vectorcraft_geom::shapes::rectangle(Rect::new(70.0, 70.0, 74.0, 74.0)), Default::default());
+        let sibling = Node::path(doc.alloc_id(), vectorwaraq_geom::shapes::rectangle(Rect::new(70.0, 70.0, 74.0, 74.0)), Default::default());
         let sibling_id = sibling.id;
         let group = Node::group(group_id, vec![Arc::new(placeholder), Arc::new(sibling)]);
         doc.insert(Some(doc.layers[0].id), 0, group).unwrap();
@@ -3019,8 +3019,8 @@ mod candidate_tests {
         let mut page = Document::new(100.0, 100.0);
         let art = Node::path(
             page.alloc_id(),
-            vectorcraft_geom::shapes::rectangle(Rect::new(81.0, 81.0, 89.0, 89.0)),
-            vectorcraft_doc::Appearance::basic(vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK), vectorcraft_color::Paint::None, 0.0),
+            vectorwaraq_geom::shapes::rectangle(Rect::new(81.0, 81.0, 89.0, 89.0)),
+            vectorwaraq_doc::Appearance::basic(vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::BLACK), vectorwaraq_color::Paint::None, 0.0),
         );
         page.insert(Some(page.layers[0].id), 0, art).unwrap();
         let rect = Rect::new(0.0, 0.0, 100.0, 100.0);
@@ -3043,7 +3043,7 @@ mod candidate_tests {
     fn alternative_box_can_carry_opacity_when_first_box_cannot() {
         let mut doc = Document::new(100.0, 100.0);
         let id = doc.alloc_id();
-        let mut editing = Node::path(id, vectorcraft_geom::shapes::rectangle(Rect::new(10.0, 10.0, 20.0, 20.0)), Default::default());
+        let mut editing = Node::path(id, vectorwaraq_geom::shapes::rectangle(Rect::new(10.0, 10.0, 20.0, 20.0)), Default::default());
         editing.opacity = 0.5;
         doc.insert(Some(doc.layers[0].id), 0, editing).unwrap();
 
@@ -3051,10 +3051,10 @@ mod candidate_tests {
         for (bounds, opacity) in [(Rect::new(11.0, 11.0, 19.0, 19.0), 1.0), (Rect::new(51.0, 51.0, 59.0, 59.0), 0.5)] {
             let mut art = Node::path(
                 page.alloc_id(),
-                vectorcraft_geom::shapes::rectangle(bounds),
-                vectorcraft_doc::Appearance::basic(
-                    vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK),
-                    vectorcraft_color::Paint::None,
+                vectorwaraq_geom::shapes::rectangle(bounds),
+                vectorwaraq_doc::Appearance::basic(
+                    vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::BLACK),
+                    vectorwaraq_color::Paint::None,
                     0.0,
                 ),
             );
@@ -3084,7 +3084,7 @@ mod candidate_tests {
     fn opacity_on_one_of_two_page_objects_is_not_identifiable() {
         let mut doc = Document::new(100.0, 100.0);
         let id = doc.alloc_id();
-        let mut editing = Node::path(id, vectorcraft_geom::shapes::rectangle(Rect::new(10.0, 10.0, 40.0, 40.0)), Default::default());
+        let mut editing = Node::path(id, vectorwaraq_geom::shapes::rectangle(Rect::new(10.0, 10.0, 40.0, 40.0)), Default::default());
         editing.opacity = 0.5;
         doc.insert(Some(doc.layers[0].id), 0, editing).unwrap();
 
@@ -3092,10 +3092,10 @@ mod candidate_tests {
         for (bounds, opacity) in [(Rect::new(11.0, 11.0, 19.0, 19.0), 0.5), (Rect::new(21.0, 21.0, 39.0, 39.0), 1.0)] {
             let mut art = Node::path(
                 page.alloc_id(),
-                vectorcraft_geom::shapes::rectangle(bounds),
-                vectorcraft_doc::Appearance::basic(
-                    vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK),
-                    vectorcraft_color::Paint::None,
+                vectorwaraq_geom::shapes::rectangle(bounds),
+                vectorwaraq_doc::Appearance::basic(
+                    vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::BLACK),
+                    vectorwaraq_color::Paint::None,
                     0.0,
                 ),
             );
@@ -3115,7 +3115,7 @@ mod candidate_tests {
         let first = doc.alloc_id();
         let second = doc.alloc_id();
         for (id, bounds) in [(first, Rect::new(10.0, 10.0, 20.0, 20.0)), (second, Rect::new(12.0, 12.0, 22.0, 22.0))] {
-            let node = Node::path(id, vectorcraft_geom::shapes::rectangle(bounds), Default::default());
+            let node = Node::path(id, vectorwaraq_geom::shapes::rectangle(bounds), Default::default());
             doc.insert(Some(doc.layers[0].id), doc.layers[0].children().unwrap().len(), node).unwrap();
         }
 
@@ -3123,10 +3123,10 @@ mod candidate_tests {
         for bounds in [Rect::new(14.0, 14.0, 16.0, 16.0), Rect::new(51.0, 51.0, 59.0, 59.0)] {
             let art = Node::path(
                 page.alloc_id(),
-                vectorcraft_geom::shapes::rectangle(bounds),
-                vectorcraft_doc::Appearance::basic(
-                    vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK),
-                    vectorcraft_color::Paint::None,
+                vectorwaraq_geom::shapes::rectangle(bounds),
+                vectorwaraq_doc::Appearance::basic(
+                    vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::BLACK),
+                    vectorwaraq_color::Paint::None,
                     0.0,
                 ),
             );
@@ -3158,7 +3158,7 @@ mod candidate_tests {
         doc.insert(
             Some(doc.layers[0].id),
             0,
-            Node::path(id, vectorcraft_geom::shapes::rectangle(Rect::new(10.0, 10.0, 20.0, 20.0)), Default::default()),
+            Node::path(id, vectorwaraq_geom::shapes::rectangle(Rect::new(10.0, 10.0, 20.0, 20.0)), Default::default()),
         )
         .unwrap();
         let mut page = Document::new(100.0, 100.0);
@@ -3166,10 +3166,10 @@ mod candidate_tests {
         for bounds in [Rect::new(12.0, 12.0, 18.0, 18.0), Rect::new(52.0, 52.0, 58.0, 58.0)] {
             let art = Node::path(
                 page.alloc_id(),
-                vectorcraft_geom::shapes::rectangle(bounds),
-                vectorcraft_doc::Appearance::basic(
-                    vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK),
-                    vectorcraft_color::Paint::None,
+                vectorwaraq_geom::shapes::rectangle(bounds),
+                vectorwaraq_doc::Appearance::basic(
+                    vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::BLACK),
+                    vectorwaraq_color::Paint::None,
                     0.0,
                 ),
             );
@@ -3189,12 +3189,12 @@ mod candidate_tests {
     }
 
     /// A rectangle on `rect` filled with `color`, with an id of `doc`'s.
-    fn filled_rect(doc: &mut Document, rect: Rect, color: vectorcraft_color::Color) -> Node {
-        let paint = vectorcraft_color::Paint::solid(color);
+    fn filled_rect(doc: &mut Document, rect: Rect, color: vectorwaraq_color::Color) -> Node {
+        let paint = vectorwaraq_color::Paint::solid(color);
         Node::path(
             doc.alloc_id(),
-            vectorcraft_geom::shapes::rectangle(rect),
-            vectorcraft_doc::Appearance::basic(paint, vectorcraft_color::Paint::None, 0.0),
+            vectorwaraq_geom::shapes::rectangle(rect),
+            vectorwaraq_doc::Appearance::basic(paint, vectorwaraq_color::Paint::None, 0.0),
         )
     }
 
@@ -3209,10 +3209,10 @@ mod candidate_tests {
         let layer = doc.layers[0].id;
         let mut drawn = vec![];
         for (live, art) in lives.iter().zip(arts) {
-            let n = filled_rect(&mut doc, *live, vectorcraft_color::Color::BLACK);
+            let n = filled_rect(&mut doc, *live, vectorwaraq_color::Color::BLACK);
             let id = n.id;
             doc.insert(Some(layer), 0, n).unwrap();
-            let art = filled_rect(&mut doc, *art, vectorcraft_color::Color::BLACK);
+            let art = filled_rect(&mut doc, *art, vectorwaraq_color::Color::BLACK);
             drawn.push((id, vec![art], ai::ENVELOPE_TYPE_DRAWN));
         }
         (doc, drawn)
@@ -3228,7 +3228,7 @@ mod candidate_tests {
         let layer = page.layers[0].id;
         // The first two envelopes' drawn art, and a square the layers don't have.
         for r in [Rect::new(10.0, 10.0, 30.0, 30.0), Rect::new(60.0, 10.0, 80.0, 30.0), Rect::new(10.0, 60.0, 30.0, 80.0)] {
-            let n = filled_rect(&mut page, r, vectorcraft_color::Color::BLACK);
+            let n = filled_rect(&mut page, r, vectorwaraq_color::Color::BLACK);
             page.insert(Some(layer), 0, n).unwrap();
         }
         // Live where its drawn art is; moved off its drawn art; and where the page draws nothing.
@@ -3255,13 +3255,13 @@ mod candidate_tests {
         let mut page = Document::new(100.0, 100.0);
         let layer = page.layers[0].id;
         for r in halves {
-            let n = filled_rect(&mut page, r, vectorcraft_color::Color::BLACK);
+            let n = filled_rect(&mut page, r, vectorwaraq_color::Color::BLACK);
             page.insert(Some(layer), 0, n).unwrap();
         }
         // White lines two pixels high over each, 6 points apart: 8% of what each inks differs, 2% of
         // the page, and none of it with all its neighbors.
         for (i, y) in [3.0, 9.0, 15.0, 21.0, 28.0, 34.0, 40.0, 46.0].into_iter().enumerate() {
-            let n = filled_rect(&mut page, Rect::new(0.0, y, 100.0, y + 0.5), vectorcraft_color::Color::WHITE);
+            let n = filled_rect(&mut page, Rect::new(0.0, y, 100.0, y + 0.5), vectorwaraq_color::Color::WHITE);
             page.insert(Some(layer), halves.len() + i, n).unwrap();
         }
         let (doc, drawn) = stand_ins(&halves, &halves);
@@ -3277,7 +3277,7 @@ mod candidate_tests {
         let mut page = Document::new(100.0, 100.0);
         let layer = page.layers[0].id;
         for r in rects {
-            let n = filled_rect(&mut page, *r, vectorcraft_color::Color::BLACK);
+            let n = filled_rect(&mut page, *r, vectorwaraq_color::Color::BLACK);
             page.insert(Some(layer), 0, n).unwrap();
         }
         page
@@ -3321,14 +3321,14 @@ mod candidate_tests {
         let layer = doc.layers[0].id;
         let mut drawn = vec![];
         let mut stand_in = |doc: &mut Document, r: Rect| {
-            let n = filled_rect(doc, r, vectorcraft_color::Color::BLACK);
-            drawn.push((n.id, vec![filled_rect(doc, r, vectorcraft_color::Color::BLACK)], ai::ENVELOPE_TYPE_DRAWN));
+            let n = filled_rect(doc, r, vectorwaraq_color::Color::BLACK);
+            drawn.push((n.id, vec![filled_rect(doc, r, vectorwaraq_color::Color::BLACK)], ai::ENVELOPE_TYPE_DRAWN));
             Arc::new(n)
         };
         let group = |doc: &mut Document, children: Vec<Arc<Node>>, clip: bool| Node::new(doc.alloc_id(), NodeKind::Group { children, clip });
-        let fill = vectorcraft_doc::Appearance {
-            items: vec![vectorcraft_doc::AppearanceItem::Fill(vectorcraft_doc::FillLayer::new(vectorcraft_color::Paint::solid(
-                vectorcraft_color::Color::BLACK,
+        let fill = vectorwaraq_doc::Appearance {
+            items: vec![vectorwaraq_doc::AppearanceItem::Fill(vectorwaraq_doc::FillLayer::new(vectorwaraq_color::Paint::solid(
+                vectorwaraq_color::Color::BLACK,
             )))],
             ..Default::default()
         };
@@ -3338,7 +3338,7 @@ mod candidate_tests {
         objects.push(group(&mut doc, vec![n], false));
         // 1: in a clip group.
         let n = stand_in(&mut doc, at(1));
-        let mut clip = filled_rect(&mut doc, at(1).inflate(2.0, 2.0), vectorcraft_color::Color::BLACK);
+        let mut clip = filled_rect(&mut doc, at(1).inflate(2.0, 2.0), vectorwaraq_color::Color::BLACK);
         if let NodeKind::Path { clipping, .. } = &mut clip.kind {
             *clipping = true;
         }
@@ -3347,8 +3347,8 @@ mod candidate_tests {
         let n = stand_in(&mut doc, at(2));
         let r = at(2);
         let points = vec![kurbo::Point::new(r.x0, r.y0), kurbo::Point::new(r.x1, r.y0), kurbo::Point::new(r.x0, r.y1), kurbo::Point::new(r.x1, r.y1)];
-        let kind = Box::new(vectorcraft_doc::live::EnvelopeKind::Mesh { rows: 1, cols: 1, points, handles: vec![] });
-        let options = vectorcraft_doc::live::EnvelopeOptions::NEW;
+        let kind = Box::new(vectorwaraq_doc::live::EnvelopeKind::Mesh { rows: 1, cols: 1, points, handles: vec![] });
+        let options = vectorwaraq_doc::live::EnvelopeOptions::NEW;
         objects.push(Node::new(
             doc.alloc_id(),
             NodeKind::Envelope { content: vec![n], kind, fidelity: 50.0, editing: false, options, frame: Box::default() },
@@ -3361,23 +3361,23 @@ mod candidate_tests {
         // 4: in a group with an opacity mask.
         let n = stand_in(&mut doc, at(4));
         let mut masked = group(&mut doc, vec![n], false);
-        let mask = filled_rect(&mut doc, at(4).inflate(2.0, 2.0), vectorcraft_color::Color::WHITE);
-        masked.extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new(mask, true)));
+        let mask = filled_rect(&mut doc, at(4).inflate(2.0, 2.0), vectorwaraq_color::Color::WHITE);
+        masked.extras_mut().mask = Some(Box::new(vectorwaraq_doc::OpacityMask::new(mask, true)));
         objects.push(masked);
         // 5: in a clipping sublayer.
         let n = stand_in(&mut doc, at(5));
-        let mut clip = filled_rect(&mut doc, at(5).inflate(2.0, 2.0), vectorcraft_color::Color::BLACK);
+        let mut clip = filled_rect(&mut doc, at(5).inflate(2.0, 2.0), vectorwaraq_color::Color::BLACK);
         if let NodeKind::Path { clipping, .. } = &mut clip.kind {
             *clipping = true;
         }
-        let mut sublayer = Node::layer(doc.alloc_id(), "Clipped", vectorcraft_doc::LayerColor::Preset(1));
+        let mut sublayer = Node::layer(doc.alloc_id(), "Clipped", vectorwaraq_doc::LayerColor::Preset(1));
         if let NodeKind::Layer { clip: c, children, .. } = &mut sublayer.kind {
             (*c, *children) = (true, vec![Arc::new(clip), n]);
         }
         objects.push(sublayer);
         // 6: in a repeat; 7: in a blend.
         let n = stand_in(&mut doc, at(6));
-        objects.push(Node::new(doc.alloc_id(), NodeKind::Repeat(vectorcraft_doc::RepeatSpec::grid(vec![n], 0.0, 0.0))));
+        objects.push(Node::new(doc.alloc_id(), NodeKind::Repeat(vectorwaraq_doc::RepeatSpec::grid(vec![n], 0.0, 0.0))));
         let n = stand_in(&mut doc, at(7));
         objects.push(Node::new(doc.alloc_id(), NodeKind::Blend { children: vec![n], spec: Box::default() }));
         // 8: off the page in a group with an appearance of its own (an effect could draw it onto the
@@ -3417,7 +3417,7 @@ mod candidate_tests {
         let page = black_page(&[on]);
         let (mut doc, drawn) = stand_ins(&[on], &[on]);
         let effect =
-            vectorcraft_doc::Effect { id: "distort.transform".into(), params: serde_json::json!({"moveH": 100, "copies": 1}), visible: true };
+            vectorwaraq_doc::Effect { id: "distort.transform".into(), params: serde_json::json!({"moveH": 100, "copies": 1}), visible: true };
         doc.node_mut(drawn[0].0).unwrap().appearance.effects.push(effect);
         for (whole, held) in [(true, BTreeSet::from([drawn[0].0])), (false, BTreeSet::new())] {
             let frame = frame_of(&page, whole);
@@ -3442,16 +3442,16 @@ mod candidate_tests {
         let page = black_page(&[a, b, dot, other]);
         let mut doc = Document::new(100.0, 100.0);
         let layer = doc.layers[0].id;
-        let square = filled_rect(&mut doc, other, vectorcraft_color::Color::BLACK);
+        let square = filled_rect(&mut doc, other, vectorwaraq_color::Color::BLACK);
         doc.insert(Some(layer), 0, square).unwrap();
         // The stand-in holds type, hidden; its drawn art is the two rectangles.
-        let style = vectorcraft_doc::CharStyle::default();
+        let style = vectorwaraq_doc::CharStyle::default();
         let mut text =
-            Node::new(doc.alloc_id(), NodeKind::Text(Box::new(vectorcraft_doc::TextObject::point(kurbo::Point::new(12.0, 18.0), "A", style))));
+            Node::new(doc.alloc_id(), NodeKind::Text(Box::new(vectorwaraq_doc::TextObject::point(kurbo::Point::new(12.0, 18.0), "A", style))));
         text.visible = false;
         let parts = vec![
-            Arc::new(filled_rect(&mut doc, a, vectorcraft_color::Color::BLACK)),
-            Arc::new(filled_rect(&mut doc, b, vectorcraft_color::Color::BLACK)),
+            Arc::new(filled_rect(&mut doc, a, vectorwaraq_color::Color::BLACK)),
+            Arc::new(filled_rect(&mut doc, b, vectorwaraq_color::Color::BLACK)),
         ];
         let mut children = parts.clone();
         children.push(Arc::new(text));
@@ -3479,8 +3479,8 @@ mod candidate_tests {
     /// as the page's art.
     #[test]
     fn the_other_placement_of_placed_files_is_weighed_on_its_own() {
-        let black = vectorcraft_color::Color::BLACK;
-        let gray = vectorcraft_color::Color::rgb(0.5, 0.5, 0.5);
+        let black = vectorwaraq_color::Color::BLACK;
+        let gray = vectorwaraq_color::Color::rgb(0.5, 0.5, 0.5);
         let (envelope, fillers) = (Rect::new(10.0, 10.0, 30.0, 30.0), [Rect::new(40.0, 80.0, 50.0, 90.0), Rect::new(70.0, 80.0, 80.0, 90.0)]);
         let placed = Rect::new(60.0, 60.0, 76.0, 76.0);
         // The page draws the envelope's drawn art in two halves.
@@ -3584,7 +3584,7 @@ mod candidate_tests {
 
     /// The check and the build of layers that open without the page, 2,000 objects of point type in
     /// them, timed with the text read afresh for each and read once for both, alternating, seven runs
-    /// of each: `cargo test -p vectorcraft-eps --lib -- --ignored --nocapture text_read_once_timing`.
+    /// of each: `cargo test -p vectorwaraq-eps --lib -- --ignored --nocapture text_read_once_timing`.
     #[test]
     #[ignore = "a timing, run by hand"]
     fn text_read_once_timing() {

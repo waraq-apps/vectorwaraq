@@ -3,8 +3,8 @@ use std::path::PathBuf;
 
 use kurbo::{Affine, BezPath, Shape};
 use serde_json::json;
-use vectorcraft_text::FontDb;
-use vectorcraft_text::retype::shape_key;
+use vectorwaraq_text::FontDb;
+use vectorwaraq_text::retype::shape_key;
 
 use super::{Limits, search, search_within};
 use crate::Session;
@@ -13,11 +13,11 @@ use crate::Session;
 /// `families`, one file each, in a folder of their own: they are installed and not loaded.
 /// Returns the database and the files.
 fn installed(tag: &str, families: &[&str]) -> (FontDb, Vec<PathBuf>) {
-    let dir = vectorcraft_testkit::temp_dir(&format!("retype-installed-{tag}"));
+    let dir = vectorwaraq_testkit::temp_dir(&format!("retype-installed-{tag}"));
     let mut files = vec![];
     for family in families {
         let postscript = format!("{}-Regular", family.replace(' ', ""));
-        let data = vectorcraft_text::test_fonts::named_copy(false, (family, "Regular", "Version 1.000", &postscript)).unwrap();
+        let data = vectorwaraq_text::test_fonts::named_copy(false, (family, "Regular", "Version 1.000", &postscript)).unwrap();
         let path = dir.join(format!("{postscript}.ttf"));
         std::fs::write(&path, data).unwrap();
         files.push(path);
@@ -74,10 +74,10 @@ fn an_installed_face_whose_glyphs_match_is_found_and_loaded() {
 
 #[test]
 fn a_matching_face_loads_without_the_family_s_other_files() {
-    let dir = vectorcraft_testkit::temp_dir("retype-installed-family");
+    let dir = vectorwaraq_testkit::temp_dir("retype-installed-family");
     for style in ["Regular", "Bold"] {
         let data =
-            vectorcraft_text::test_fonts::named_copy(false, ("Retype Copy N", style, "Version 1.000", &format!("RetypeCopyN-{style}"))).unwrap();
+            vectorwaraq_text::test_fonts::named_copy(false, ("Retype Copy N", style, "Version 1.000", &format!("RetypeCopyN-{style}"))).unwrap();
         std::fs::write(dir.join(format!("RetypeCopyN-{style}.ttf")), data).unwrap();
     }
     let db = FontDb::with_font_dirs(vec![dir]);
@@ -95,12 +95,12 @@ fn a_matching_face_loads_without_the_family_s_other_files() {
 
 #[test]
 fn a_loaded_face_of_the_same_names_counts_only_for_the_shapes_it_matches() {
-    use vectorcraft_text::test_fonts::named_copy;
+    use vectorwaraq_text::test_fonts::named_copy;
     let names = ("Retype Twin", "Regular", "Version 1.000", "RetypeTwin-Regular");
     let db = FontDb::with_font_dirs(vec![]);
     // Inter's glyphs, loaded under the names a file of Source Sans 3's glyphs has too.
     db.add_font(named_copy(true, names).unwrap());
-    let dir = vectorcraft_testkit::temp_dir("retype-installed-twin");
+    let dir = vectorwaraq_testkit::temp_dir("retype-installed-twin");
     let path = dir.join("RetypeTwin-Regular.ttf");
     std::fs::write(&path, named_copy(false, names).unwrap()).unwrap();
     let read = db.read_unloaded_file(&path, u64::MAX).faces.into_iter().next().unwrap();
@@ -136,7 +136,7 @@ fn plain_shapes_alone_read_no_installed_font() {
     let (db, _) = installed("plain", &["Retype Copy L"]);
     let mut shapes = glyphs(&db, "-");
     shapes.push(kurbo::Rect::new(0.0, 0.0, 80.0, 40.0).to_path(0.1));
-    assert!(shapes.iter().all(vectorcraft_text::retype::is_plain));
+    assert!(shapes.iter().all(vectorwaraq_text::retype::is_plain));
     let refs: Vec<&BezPath> = shapes.iter().collect();
     for every in [false, true] {
         let found = search(&db, &refs, every).unwrap();
@@ -158,7 +158,7 @@ fn a_shape_without_a_glyph_s_key_does_not_keep_the_search_going() {
     for i in 0..49 {
         dots.extend(kurbo::Circle::new((10.0 * f64::from(i), 300.0), 3.0).path_elements(0.1));
     }
-    assert!(shape_key(&dots).is_none() && !vectorcraft_text::retype::is_plain(&dots));
+    assert!(shape_key(&dots).is_none() && !vectorwaraq_text::retype::is_plain(&dots));
     shapes.push(dots);
     let refs: Vec<&BezPath> = shapes.iter().collect();
     let found = search(&db, &refs, false).unwrap();
@@ -203,7 +203,7 @@ fn faces_past_the_limits_are_skipped_and_counted() {
     let len = files.iter().map(|f| std::fs::metadata(f).unwrap().len()).max().unwrap();
     // Files longer than the limit for one file.
     let open = Limits { file: u64::MAX, read: u64::MAX, glyphs: usize::MAX, faces: usize::MAX };
-    let all = |_: &vectorcraft_text::FontFace| true;
+    let all = |_: &vectorwaraq_text::FontFace| true;
     let small = search_within(&db, &refs, true, Limits { file: len / 2, ..open }, &all).unwrap();
     assert_eq!((small.read, small.skipped, small.faces.len()), (0, 2, 0));
     // Bytes for one file only.
@@ -231,7 +231,7 @@ fn a_file_that_grows_past_the_limits_after_the_listing_is_skipped_and_its_bytes_
     let (first, second) = (len(&files[0]), len(&files[1]));
     let grown = files[0].clone();
     // The first file grows past the limit for one file as its reading starts, after the listing.
-    let sink: vectorcraft_doc::cancel::ProgressSink = std::rc::Rc::new(move |done, _, _| {
+    let sink: vectorwaraq_doc::cancel::ProgressSink = std::rc::Rc::new(move |done, _, _| {
         if done == 0 {
             let mut data = std::fs::read(&grown).unwrap();
             data.resize(data.len() + second as usize + 1, 0);
@@ -241,9 +241,9 @@ fn a_file_that_grows_past_the_limits_after_the_listing_is_skipped_and_its_bytes_
     // Bytes for both files as listed: the grown file's reading takes one more than the limit for
     // one file, which leaves too little for the second.
     let limits = Limits { file: second, read: first + second, glyphs: usize::MAX, faces: usize::MAX };
-    let token = vectorcraft_doc::cancel::CancelToken::new();
-    let all = |_: &vectorcraft_text::FontFace| true;
-    let found = vectorcraft_doc::cancel::scope(&token, Some(sink), || search_within(&db, &refs, true, limits, &all)).unwrap();
+    let token = vectorwaraq_doc::cancel::CancelToken::new();
+    let all = |_: &vectorwaraq_text::FontFace| true;
+    let found = vectorwaraq_doc::cancel::scope(&token, Some(sink), || search_within(&db, &refs, true, limits, &all)).unwrap();
     assert_eq!((found.read, found.skipped, found.faces.len()), (0, 2, 0));
 }
 
@@ -254,7 +254,7 @@ fn the_glyph_budget_counts_the_glyphs_drawn() {
     let refs: Vec<&BezPath> = shapes.iter().collect();
     let face = db.read_unloaded_file(&files[0], u64::MAX).faces.into_iter().next().unwrap();
     let mapped = face.mapped_chars().len();
-    let drawn = vectorcraft_text::retype::encoded_glyphs(&face);
+    let drawn = vectorwaraq_text::retype::encoded_glyphs(&face);
     assert!(drawn < mapped, "{drawn} of {mapped}");
     // A budget below the face's characters and at the glyphs drawn: the face is compared.
     let open = Limits { file: u64::MAX, read: u64::MAX, glyphs: drawn, faces: usize::MAX };
@@ -266,7 +266,7 @@ fn the_glyph_budget_counts_the_glyphs_drawn() {
 fn a_run_away_from_the_list_hands_in_the_loaded_faces_that_match_with_the_installed_ones() {
     let (db, _) = installed("list-run", &["Retype Copy List"]);
     db.add_font(
-        vectorcraft_text::test_fonts::named_copy(false, ("Retype Loaded List", "Regular", "Version 1.000", "RetypeLoadedList-Regular")).unwrap(),
+        vectorwaraq_text::test_fonts::named_copy(false, ("Retype Loaded List", "Regular", "Version 1.000", "RetypeLoadedList-Regular")).unwrap(),
     );
     let loaded: Vec<_> = db.loaded_faces().into_iter().filter(|f| f.family == "Retype Loaded List").collect();
     let search = super::RetypeSearch {
@@ -305,15 +305,15 @@ fn a_cancel_stops_the_search_between_files() {
     let (db, _) = installed("cancel-between", &["Retype Copy U", "Retype Copy V", "Retype Copy W"]);
     let shapes = glyphs(&db, "k");
     let refs: Vec<&BezPath> = shapes.iter().collect();
-    let token = vectorcraft_doc::cancel::CancelToken::new();
+    let token = vectorwaraq_doc::cancel::CancelToken::new();
     let stop = token.clone();
     // The cancel comes as the second file starts: it is read, the third is not.
-    let sink: vectorcraft_doc::cancel::ProgressSink = std::rc::Rc::new(move |done, _, _| {
+    let sink: vectorwaraq_doc::cancel::ProgressSink = std::rc::Rc::new(move |done, _, _| {
         if done == 1 {
             stop.cancel();
         }
     });
-    let r = vectorcraft_doc::cancel::scope(&token, Some(sink), || search(&db, &refs, true));
+    let r = vectorwaraq_doc::cancel::scope(&token, Some(sink), || search(&db, &refs, true));
     assert!(matches!(r, Err(crate::EngineError::Cancelled)));
     let left = ["Retype Copy U", "Retype Copy V", "Retype Copy W"].iter().filter(|f| unloaded(&db, f)).count();
     assert_eq!(left, 1, "two files were read and loaded, the third was not");
@@ -413,9 +413,9 @@ fn a_canceled_search_stops_before_reading_a_file() {
     let (db, _) = installed("cancel", &["Retype Copy J"]);
     let shapes = glyphs(&db, "z");
     let refs: Vec<&BezPath> = shapes.iter().collect();
-    let token = vectorcraft_doc::cancel::CancelToken::new();
+    let token = vectorwaraq_doc::cancel::CancelToken::new();
     token.cancel();
-    let r = vectorcraft_doc::cancel::scope(&token, None, || search(&db, &refs, false));
+    let r = vectorwaraq_doc::cancel::scope(&token, None, || search(&db, &refs, false));
     assert!(matches!(r, Err(crate::EngineError::Cancelled)));
     assert!(unloaded(&db, "Retype Copy J"), "nothing was loaded");
 }
@@ -429,7 +429,7 @@ fn pieces(text: &str) -> Vec<super::super::Piece> {
     s.execute("select.set", &json!({"ids": [id]})).unwrap();
     let group = s.execute("type.createOutlines", &json!({})).unwrap()["ids"][0].as_u64().unwrap();
     let d = &s.doc().unwrap().doc;
-    let node = d.node(vectorcraft_doc::NodeId(group)).unwrap();
+    let node = d.node(vectorwaraq_doc::NodeId(group)).unwrap();
     let (mut barrier, mut truncated, mut pieces) = (true, false, vec![]);
     super::super::collect(node, None, 0, &mut barrier, &mut truncated, &mut pieces);
     pieces
@@ -525,10 +525,10 @@ fn an_installed_face_is_found_through_the_glyphs_of_a_split_shape_and_through_ne
 fn a_split_shape_whose_glyphs_are_in_different_installed_faces_finds_them_all() {
     // A W of Source Sans 3 and a k of Inter, outlined as one compound path, with a copy of each
     // font installed: neither face holds both glyphs.
-    let dir = vectorcraft_testkit::temp_dir("retype-installed-split-two");
+    let dir = vectorwaraq_testkit::temp_dir("retype-installed-split-two");
     for (inter, family) in [(false, "Retype Mix S"), (true, "Retype Mix I")] {
         let postscript = format!("{}-Regular", family.replace(' ', ""));
-        let data = vectorcraft_text::test_fonts::named_copy(inter, (family, "Regular", "Version 1.000", &postscript)).unwrap();
+        let data = vectorwaraq_text::test_fonts::named_copy(inter, (family, "Regular", "Version 1.000", &postscript)).unwrap();
         std::fs::write(dir.join(format!("{postscript}.ttf")), data).unwrap();
     }
     let db = FontDb::with_font_dirs(vec![dir]);
@@ -552,8 +552,8 @@ fn a_split_shape_whose_glyphs_are_in_different_installed_faces_finds_them_all() 
 fn a_split_shape_completes_with_the_loaded_faces_it_is_searched_beside() {
     // A W of Source Sans 3 and a k of Inter, outlined as one compound path. Source Sans 3 is the
     // loaded face compared first; the only other face is an installed copy of Inter.
-    let dir = vectorcraft_testkit::temp_dir("retype-installed-beside");
-    let data = vectorcraft_text::test_fonts::named_copy(true, ("Retype Beside I", "Regular", "Version 1.000", "RetypeBesideI-Regular")).unwrap();
+    let dir = vectorwaraq_testkit::temp_dir("retype-installed-beside");
+    let data = vectorwaraq_text::test_fonts::named_copy(true, ("Retype Beside I", "Regular", "Version 1.000", "RetypeBesideI-Regular")).unwrap();
     std::fs::write(dir.join("RetypeBesideI-Regular.ttf"), data).unwrap();
     let db = FontDb::with_font_dirs(vec![dir]);
     let mut word = BezPath::new();
@@ -576,15 +576,15 @@ fn a_split_shape_completes_with_the_loaded_faces_it_is_searched_beside() {
 fn one_loaded_face_per_glyph_completes_a_split_shape_however_many_hold_it() {
     // A W of Source Sans 3 and a k of Inter in one compound path. More loaded copies of Source
     // Sans 3 than a search finds faces hold the W; an installed copy of Inter holds the k.
-    let n = vectorcraft_text::retype::MAX_FACES + 4;
-    let dir = vectorcraft_testkit::temp_dir("retype-installed-many");
-    let data = vectorcraft_text::test_fonts::named_copy(true, ("Retype Many I", "Regular", "Version 1.000", "RetypeManyI-Regular")).unwrap();
+    let n = vectorwaraq_text::retype::MAX_FACES + 4;
+    let dir = vectorwaraq_testkit::temp_dir("retype-installed-many");
+    let data = vectorwaraq_text::test_fonts::named_copy(true, ("Retype Many I", "Regular", "Version 1.000", "RetypeManyI-Regular")).unwrap();
     std::fs::write(dir.join("RetypeManyI-Regular.ttf"), data).unwrap();
     let db = FontDb::with_font_dirs(vec![dir]);
     for i in 0..n {
         let family = format!("Retype Many {i}");
         db.add_font(
-            vectorcraft_text::test_fonts::named_copy(false, (&family, "Regular", "Version 1.000", &format!("RetypeMany{i}-Regular"))).unwrap(),
+            vectorwaraq_text::test_fonts::named_copy(false, (&family, "Regular", "Version 1.000", &format!("RetypeMany{i}-Regular"))).unwrap(),
         );
     }
     let mut word = BezPath::new();
@@ -599,7 +599,7 @@ fn one_loaded_face_per_glyph_completes_a_split_shape_however_many_hold_it() {
     let copies: Vec<_> = db.loaded_faces().into_iter().filter(|f| f.family.starts_with("Retype Many ")).collect();
     assert_eq!(copies.len(), n);
     let indexes: Vec<super::super::RetypeIndex> = copies
-        .chunks(vectorcraft_text::retype::MAX_FACES)
+        .chunks(vectorwaraq_text::retype::MAX_FACES)
         .map(|g| super::super::RetypeIndex::build_near(&db, g.iter().cloned(), &keys, &near))
         .collect();
     let beside: Vec<&super::super::RetypeIndex> = indexes.iter().collect();
@@ -614,12 +614,12 @@ fn a_split_shape_completes_with_loaded_faces_past_the_first_and_installed_ones()
     // A W of Source Sans 3 and a k of Inter in one compound path. Past the faces compared first
     // (the bundled ones), a loaded copy of Inter holds the k and an installed copy of Source Sans 3
     // the W.
-    let dir = vectorcraft_testkit::temp_dir("retype-installed-kept");
-    let data = vectorcraft_text::test_fonts::named_copy(false, ("Retype Kept S", "Regular", "Version 1.000", "RetypeKeptS-Regular")).unwrap();
+    let dir = vectorwaraq_testkit::temp_dir("retype-installed-kept");
+    let data = vectorwaraq_text::test_fonts::named_copy(false, ("Retype Kept S", "Regular", "Version 1.000", "RetypeKeptS-Regular")).unwrap();
     std::fs::write(dir.join("RetypeKeptS-Regular.ttf"), data).unwrap();
     let db = FontDb::with_font_dirs(vec![dir]);
     let compared: Vec<u32> = db.loaded_faces().iter().map(|f| f.id()).collect();
-    db.add_font(vectorcraft_text::test_fonts::named_copy(true, ("Retype Kept I", "Regular", "Version 1.000", "RetypeKeptI-Regular")).unwrap());
+    db.add_font(vectorwaraq_text::test_fonts::named_copy(true, ("Retype Kept I", "Regular", "Version 1.000", "RetypeKeptI-Regular")).unwrap());
     let mut word = BezPath::new();
     word.extend(glyphs(&db, "W")[0].iter());
     let inter = db.face("Inter", "Regular").unwrap();
@@ -705,14 +705,14 @@ fn loaded_copies(tag: &str, inter: usize, n: usize) -> FontDb {
     let copies = (0..inter).map(|i| (true, format!("{tag} Inter {i}"))).chain((0..n).map(|i| (false, format!("{tag} {i}"))));
     for (inter, family) in copies {
         let postscript = format!("{}-Regular", family.replace(' ', ""));
-        db.add_font(vectorcraft_text::test_fonts::named_copy(inter, (&family, "Regular", "Version 1.000", &postscript)).unwrap());
+        db.add_font(vectorwaraq_text::test_fonts::named_copy(inter, (&family, "Regular", "Version 1.000", &postscript)).unwrap());
     }
     db
 }
 
 #[test]
 fn loaded_faces_past_the_ones_compared_first_are_compared_too() {
-    let n = vectorcraft_text::retype::MAX_FACES + 4;
+    let n = vectorwaraq_text::retype::MAX_FACES + 4;
     let db = loaded_copies("Retype Rest", 0, n);
     let shapes = glyphs(&db, "Rx");
     let refs: Vec<&BezPath> = shapes.iter().collect();
@@ -766,7 +766,7 @@ fn files_past_the_glyph_budget_are_skipped_without_being_read() {
     files.sort_by(|a, b| len(a).cmp(&len(b)).then_with(|| a.cmp(b)));
     assert_eq!(db.unloaded_installed_faces().len(), 2);
     let face = db.read_unloaded_file(&files[0], u64::MAX).faces.into_iter().next().unwrap();
-    let drawn = vectorcraft_text::retype::encoded_glyphs(&face);
+    let drawn = vectorwaraq_text::retype::encoded_glyphs(&face);
     // The second file holds no font after the listing: had it been read, it would give no face
     // to skip.
     std::fs::write(&files[1], vec![0u8; len(&files[1]) as usize]).unwrap();
@@ -777,11 +777,11 @@ fn files_past_the_glyph_budget_are_skipped_without_being_read() {
 
 #[test]
 fn a_run_away_from_the_command_hands_in_the_loaded_faces_past_the_ones_compared_first() {
-    let db = loaded_copies("Retype Run Rest", vectorcraft_text::retype::MAX_FACES, 1);
+    let db = loaded_copies("Retype Run Rest", vectorwaraq_text::retype::MAX_FACES, 1);
     let shapes = glyphs(&db, "Rx");
     // The Inter copies are compared first: none matches, and the copy loaded after them does.
     let faces: Vec<_> = db.loaded_faces().into_iter().filter(|f| f.family.starts_with("Retype Run Rest Inter")).collect();
-    assert_eq!(faces.len(), vectorcraft_text::retype::MAX_FACES);
+    assert_eq!(faces.len(), vectorwaraq_text::retype::MAX_FACES);
     let search =
         super::RetypeSearch { command: "type.retype", doc: 1, shapes: whole(shapes.clone()), faces: super::Faces::Given(faces), tolerance: 0.0 };
     let found = search.run_in(&db).unwrap();
@@ -804,7 +804,7 @@ fn a_full_list_counts_skipped_installed_faces_only_when_a_shape_would_start_a_se
     for i in 0..super::super::fonts::MAX_COUNT {
         let family = format!("Retype Full {i}");
         let postscript = format!("RetypeFull{i}-Regular");
-        db.add_font(vectorcraft_text::test_fonts::named_copy(false, (&family, "Regular", "Version 1.000", &postscript)).unwrap());
+        db.add_font(vectorwaraq_text::test_fonts::named_copy(false, (&family, "Regular", "Version 1.000", &postscript)).unwrap());
     }
     let faces: Vec<_> = db.loaded_faces().into_iter().filter(|f| f.family.starts_with("Retype Full ")).collect();
     // A hyphen is plain: it fills the list and would start no search, so nothing is skipped.

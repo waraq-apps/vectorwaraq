@@ -1,6 +1,6 @@
 //! Generator plug-ins: a plug-in of kind `generator` draws art from its parameters alone. The host
 //! keeps the art in a generated art object with the parameters it was drawn with
-//! ([`vectorcraft_doc::generated`]), so the art can be drawn again when the parameters change.
+//! ([`vectorwaraq_doc::generated`]), so the art can be drawn again when the parameters change.
 //!
 //! A run is given no objects (`{"objects": []}`) and its checked parameters with
 //! `_context.mode` `"generate"`, and returns the art's objects in the form filters return new
@@ -16,7 +16,7 @@ use serde_json::{Map, Value, json};
 use crate::objects::{OutObject, declined, printable};
 use crate::{Error, Kind, Limits, Plugin, Result, registry};
 
-pub use vectorcraft_doc::generated::MAX_PARAMS_BYTES;
+pub use vectorwaraq_doc::generated::MAX_PARAMS_BYTES;
 
 /// The keys a generator's output may have.
 const OUTPUT_KEYS: &[&str] = &["objects", "error"];

@@ -11,7 +11,7 @@
 //! `hidePerspectiveGrid` gives `true` when it hides a grid and `false` when the grid was already
 //! hidden.
 //!
-//! VectorCraft's own rules, which the help pages do not state:
+//! VectorWaraq's own rules, which the help pages do not state:
 //! - `selectPerspectivePreset(gridType, presetName)` throws when no built-in or saved preset has
 //!   that name (in any case), and when the preset's grid is not of `gridType`; nothing changes then.
 //! - A one-point grid takes only the left and the floor plane as its active plane, as the archived
@@ -34,8 +34,8 @@
 //!   files are not available yet.
 
 use serde_json::json;
-use vectorcraft_js::{Data, HostError};
-use vectorcraft_tools::distort::perspective::{PerspectiveGrid, Plane};
+use vectorwaraq_js::{Data, HostError};
+use vectorwaraq_tools::distort::perspective::{PerspectiveGrid, Plane};
 
 use super::{
     Answer, Described, MAX_TEXT_BYTES, arg, get, later, method, named, num, on_doc, returns, startup_preset, text, this_doc, typed, with_doc,

@@ -2,9 +2,9 @@
 //! paths, solid paint and strokes, with their warnings and refusals; and export, read back.
 
 use super::*;
-use craft_cdr::synth_cmx::*;
+use waraq_cdr::synth_cmx::*;
 use serde_json::json;
-use vectorcraft_doc::{Node, NodeKind};
+use vectorwaraq_doc::{Node, NodeKind};
 
 fn paths(nodes: &[std::sync::Arc<Node>], out: &mut Vec<Node>) {
     for n in nodes {
@@ -58,7 +58,7 @@ fn detection_by_content_and_place() {
     assert_eq!(detect("drawing.png", &bytes).map(|f| f.id), Some("cmx"));
     assert_eq!(detect("drawing.cmx", b"").map(|f| f.id), Some("cmx"));
     s.execute("file.new", &json!({"width":100,"height":100})).unwrap();
-    s.execute("file.place", &json!({"name":"art.cmx", "dataBase64":vectorcraft_format::base64_encode(&bytes)})).unwrap();
+    s.execute("file.place", &json!({"name":"art.cmx", "dataBase64":vectorwaraq_format::base64_encode(&bytes)})).unwrap();
     assert!(s.doc().unwrap().doc.layers.iter().any(|l| !l.children().unwrap().is_empty()));
     let f = format("cmx").unwrap();
     assert!(f.read && f.write);
@@ -124,7 +124,7 @@ fn files_that_are_not_read_say_why() {
 }
 
 fn b64(v: &serde_json::Value) -> Vec<u8> {
-    vectorcraft_format::base64_decode(v["dataBase64"].as_str().expect("dataBase64")).unwrap()
+    vectorwaraq_format::base64_decode(v["dataBase64"].as_str().expect("dataBase64")).unwrap()
 }
 
 /// Two artboards of 200 x 100 pt. The first layer holds a CMYK rectangle with a dashed gray stroke on
@@ -151,14 +151,14 @@ fn drawn() -> Session {
 }
 
 /// Every path of a document with its bounds relative to the artboard it is on.
-fn placed(s: &Session) -> Vec<(Node, vectorcraft_geom::Rect)> {
+fn placed(s: &Session) -> Vec<(Node, vectorwaraq_geom::Rect)> {
     let doc = &s.doc().unwrap().doc;
     let mut all = Vec::new();
     paths(&doc.layers, &mut all);
     all.into_iter()
         .map(|n| {
             let b = doc.bounds_of(&[n.id], false).unwrap();
-            let board = doc.artboards.iter().find(|a| a.rect.contains(b.center())).map_or(vectorcraft_geom::Rect::ZERO, |a| a.rect);
+            let board = doc.artboards.iter().find(|a| a.rect.contains(b.center())).map_or(vectorwaraq_geom::Rect::ZERO, |a| a.rect);
             (n, b - board.origin().to_vec2())
         })
         .collect()
@@ -171,7 +171,7 @@ fn an_exported_cmx_file_opens_with_its_pages_layers_colors_and_strokes() {
     assert_eq!(r["format"], "cmx");
     assert!(warnings(&r).is_empty(), "{r}");
     let bytes = b64(&r);
-    assert!(craft_cdr::is_cmx(&bytes), "one file holds both pages");
+    assert!(waraq_cdr::is_cmx(&bytes), "one file holds both pages");
     let mut back = Session::new();
     let opened = open_bytes(&mut back, "drawing.cmx", &bytes, None).unwrap();
     assert!(warnings(&opened).is_empty(), "{opened}");
@@ -189,7 +189,7 @@ fn an_exported_cmx_file_opens_with_its_pages_layers_colors_and_strokes() {
     }
     let fill = |n: &Node| n.appearance.fill().map(|f| f.paint.clone());
     let stroke = |n: &Node| n.appearance.stroke().cloned();
-    use vectorcraft_color::{Color, Paint};
+    use vectorwaraq_color::{Color, Paint};
     let cmyk = &now[0].0;
     assert!(matches!(fill(cmyk).and_then(|p| p.color()), Some(Color::Cmyk { c, .. }) if (c - 0.6).abs() < 0.006), "{:?}", fill(cmyk));
     let st = stroke(cmyk).unwrap();
@@ -215,7 +215,7 @@ fn an_exported_cmx_file_opens_with_its_pages_layers_colors_and_strokes() {
 fn one_artboard_is_one_page_and_what_cmx_leaves_out_is_named() {
     let mut s = drawn();
     let bytes = b64(&s.execute("document.export", &json!({"format": "cmx", "artboard": 1})).unwrap());
-    let d = craft_cdr::read_cmx(&bytes, craft_cdr::Limits::default()).unwrap();
+    let d = waraq_cdr::read_cmx(&bytes, waraq_cdr::Limits::default()).unwrap();
     assert_eq!(d.pages.len(), 1);
     let shapes: usize = d.pages[0].layers.iter().map(|l| l.objects.len()).sum();
     assert_eq!(shapes, 1, "only the art over the second artboard");
@@ -223,7 +223,7 @@ fn one_artboard_is_one_page_and_what_cmx_leaves_out_is_named() {
     // A gradient is written as one color, and a placed image is left out.
     s.execute("shape.rectangle", &json!({"x": 10, "y": 60, "width": 10, "height": 10})).unwrap();
     s.execute("paint.setFill", &json!({"gradient": {"kind": "linear"}})).unwrap();
-    let png = vectorcraft_format::base64_encode(&tiny_png());
+    let png = vectorwaraq_format::base64_encode(&tiny_png());
     s.execute("file.place", &json!({"name": "dot.png", "dataBase64": png, "x": 150, "y": 60})).unwrap();
     let w = warnings(&s.execute("document.export", &json!({"format": "cmx"})).unwrap());
     assert!(w.iter().any(|w| w.contains("gradients are written as one colour")), "{w:?}");
@@ -245,14 +245,14 @@ fn a_nonzero_fill_that_would_fill_differently_even_odd_is_named() {
         s.execute("paint.setFill", &json!({"color": "#cc3333"})).unwrap();
         s.execute("path.setFillRule", &json!({"rule": rule})).unwrap();
         let r = s.execute("document.export", &json!({"format": "cmx"})).unwrap();
-        let shapes: Vec<craft_cdr::model::Shape> = craft_cdr::read_cmx(&b64(&r), craft_cdr::Limits::default())
+        let shapes: Vec<waraq_cdr::model::Shape> = waraq_cdr::read_cmx(&b64(&r), waraq_cdr::Limits::default())
             .unwrap()
             .pages
             .into_iter()
             .flat_map(|p| p.layers)
             .flat_map(|l| l.objects)
             .filter_map(|o| match o {
-                craft_cdr::model::Object::Shape(s) => Some(*s),
+                waraq_cdr::model::Object::Shape(s) => Some(*s),
                 _ => None,
             })
             .collect();

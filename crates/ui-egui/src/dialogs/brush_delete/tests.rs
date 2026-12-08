@@ -1,18 +1,18 @@
-use craft::ui::dialog::StackDialog;
+use waraq::ui::dialog::StackDialog;
 use serde_json::json;
-use vectorcraft_doc::NodeId;
-use vectorcraft_engine::Session;
+use vectorwaraq_doc::NodeId;
+use vectorwaraq_engine::Session;
 
 use super::*;
 
 /// An app with a window context for the dialog host and no document.
-pub(in crate::dialogs) fn app() -> VectorcraftApp {
-    crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()))
+pub(in crate::dialogs) fn app() -> VectorwaraqApp {
+    crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()))
 }
 
 /// Writes a native file for the test to revert to.
-pub(in crate::dialogs) fn save_for_revert(app: &mut VectorcraftApp, tag: &str) -> std::path::PathBuf {
-    let file = std::env::temp_dir().join(format!("vectorcraft-brush-{tag}-{}.vectorcraft", std::process::id()));
+pub(in crate::dialogs) fn save_for_revert(app: &mut VectorwaraqApp, tag: &str) -> std::path::PathBuf {
+    let file = std::env::temp_dir().join(format!("vectorwaraq-brush-{tag}-{}.vectorwaraq", std::process::id()));
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|err| err.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|err| err.to_string())));
     app.run("file.saveAs", json!({"path": file.to_string_lossy()})).unwrap();
@@ -21,7 +21,7 @@ pub(in crate::dialogs) fn save_for_revert(app: &mut VectorcraftApp, tag: &str) -
 
 /// Answers the open question `D` the way its button does (`Some(choice)`: the button of that choice,
 /// `None`: Cancel's close), then runs the module's `pump`.
-pub(in crate::dialogs) fn answer<D: StackDialog>(app: &mut VectorcraftApp, choice: Option<&str>, pump: fn(&mut VectorcraftApp, &egui::Context)) {
+pub(in crate::dialogs) fn answer<D: StackDialog>(app: &mut VectorwaraqApp, choice: Option<&str>, pump: fn(&mut VectorwaraqApp, &egui::Context)) {
     let ctx = app.ui_ctx.clone().unwrap();
     app.dialogs().unwrap().with(|host| {
         let id = host.get::<D>().expect("the question is open").id();
@@ -37,7 +37,7 @@ pub(in crate::dialogs) fn answer<D: StackDialog>(app: &mut VectorcraftApp, choic
 }
 
 /// The `used` flag of the Delete Brush question that is open, if one is.
-fn open_question(app: &VectorcraftApp) -> Option<bool> {
+fn open_question(app: &VectorwaraqApp) -> Option<bool> {
     app.dialogs().unwrap().with(|host| host.get::<BrushDeleteQuestion>().and_then(|q| q.0.tag_as::<BrushDeleteAsk>()).map(|ask| ask.used))
 }
 
@@ -103,9 +103,9 @@ fn stale_delete_approval_keeps_the_saved_brush_after_revert() {
     let tall = app.run("shape.rectangle", json!({"x": 10, "y": 30, "width": 40, "height": 20})).unwrap()["id"].as_u64().unwrap();
     app.run("brush.new", json!({"type": "art", "name": "Bar", "ids": [slim]})).unwrap();
     let file = save_for_revert(&mut app, "delete-revert");
-    let brush_height = |app: &mut VectorcraftApp| {
+    let brush_height = |app: &mut VectorwaraqApp| {
         let brush = app.run("brush.get", json!({"name": "Bar"})).expect("the saved brush still exists");
-        let art: vectorcraft_doc::Node = serde_json::from_value(brush["art"].clone()).unwrap();
+        let art: vectorwaraq_doc::Node = serde_json::from_value(brush["art"].clone()).unwrap();
         art.geometric_bounds().unwrap().height()
     };
     let saved = brush_height(&mut app);

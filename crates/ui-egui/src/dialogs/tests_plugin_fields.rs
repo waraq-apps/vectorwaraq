@@ -5,12 +5,12 @@
 
 use egui_kittest::kittest::Queryable;
 use serde_json::{Map, Value, json};
-use vectorcraft_engine::Session;
-use vectorcraft_plugins::wat as tpl;
+use vectorwaraq_engine::Session;
+use vectorwaraq_plugins::wat as tpl;
 
 use super::tests_export::fields;
 use super::tests_plugin_export::top;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::i18n::LangExt as _;
 
 /// A filter whose parameters use every presentation key.
@@ -30,7 +30,7 @@ fn manifest(id: &str) -> String {
     )
 }
 
-type Harness = egui_kittest::Harness<'static, VectorcraftApp>;
+type Harness = egui_kittest::Harness<'static, VectorwaraqApp>;
 
 /// The dialog of plug-in `id` in a window running whole app frames.
 fn harness(id: &str) -> Harness {
@@ -39,13 +39,13 @@ fn harness(id: &str) -> Harness {
 
 /// The dialog of plug-in `id`, installed from `manifest`, in a window running whole app frames.
 fn harness_of(id: &str, manifest: &str) -> Harness {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     let wasm = wat::parse_str(tpl::module(manifest, tpl::ECHO, "", 1)).unwrap();
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm)})).unwrap();
+    app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm)})).unwrap();
     let mut fonts = false;
     let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(900.0, 800.0)).build_ui_state(
-        move |ui, app: &mut VectorcraftApp| {
+        move |ui, app: &mut VectorwaraqApp| {
             if !std::mem::replace(&mut fonts, true) {
                 crate::testing::install(ui.ctx());
                 return;
@@ -77,7 +77,7 @@ fn remove(h: &mut Harness, id: &str) {
 #[test]
 fn labels_units_sections_text_and_lists_come_from_the_manifest() {
     let id = "test.ui.fields.shown";
-    let parsed = vectorcraft_plugins::manifest::Manifest::parse(manifest(id).as_bytes()).unwrap();
+    let parsed = vectorwaraq_plugins::manifest::Manifest::parse(manifest(id).as_bytes()).unwrap();
     let rows = super::form::plugin_params(&parsed, &Map::new());
     let at = |key: &str| rows.iter().position(|p| p.key == key).unwrap_or_else(|| panic!("no row for {key}"));
     let section = |label: &str| {
@@ -95,11 +95,11 @@ fn labels_units_sections_text_and_lists_come_from_the_manifest() {
 
 #[test]
 fn a_slider_widget_makes_a_whole_number_range_row_of_an_int_parameter() {
-    use craft::ui::patterns::form_dialogs::ParamKind;
+    use waraq::ui::patterns::form_dialogs::ParamKind;
     let manifest = r#"{"id":"test.ui.fields.slider","name":"Slide","version":"1","kind":"filter","params":{
         "count":{"type":"int","min":1,"max":20,"default":4,"widget":"slider"},
         "plain":{"type":"int","min":1,"max":20,"default":4}}}"#;
-    let parsed = vectorcraft_plugins::manifest::Manifest::parse(manifest.as_bytes()).unwrap();
+    let parsed = vectorwaraq_plugins::manifest::Manifest::parse(manifest.as_bytes()).unwrap();
     let rows = super::form::plugin_params(&parsed, &Map::new());
     let kind = |key: &str| &rows.iter().find(|p| p.key == key).unwrap_or_else(|| panic!("no row for {key}")).kind;
     assert!(matches!(kind("count"), ParamKind::Range { min, max, .. } if (*min, *max) == (1.0, 20.0)), "an int slider is a range row");
@@ -182,16 +182,16 @@ fn plugin_dialogs_show_the_plugins_text_in_the_ui_language() {
                 "groups":{{"Shape":"Form"}},"commands":{{"grow":{{"label":"Wachsen","params":{{"by":{{"label":"Um"}}}}}}}}}}}}}}"#
     );
     let module = wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap();
-    let installed = vectorcraft_plugins::registry::install_bytes(&module).unwrap();
+    let installed = vectorwaraq_plugins::registry::install_bytes(&module).unwrap();
     // The rows' labels, section headings and choice labels in `lang`, as (key, label, choices).
-    let shown = |lang: &str, m: &vectorcraft_plugins::Manifest| {
+    let shown = |lang: &str, m: &vectorwaraq_plugins::Manifest| {
         crate::i18n::set_current(crate::i18n::Lang::from_code(lang).expect("language registered"));
         let rows = super::form::plugin_params(m, &Map::new());
         crate::i18n::set_current(crate::i18n::Lang::EN);
         rows.iter()
             .map(|p| {
                 let choices: Vec<(String, String)> = match &p.kind {
-                    craft::ui::patterns::form_dialogs::ParamKind::Choice { options, .. } => {
+                    waraq::ui::patterns::form_dialogs::ParamKind::Choice { options, .. } => {
                         options.iter().map(|(v, l)| (v.clone(), l.as_str().to_string())).collect()
                     }
                     _ => Vec::new(),
@@ -223,7 +223,7 @@ fn plugin_dialogs_show_the_plugins_text_in_the_ui_language() {
     assert_eq!((heading("de", Some(&command), "Grow"), heading("fr", Some(&command), "Grow")), ("Wachsen".to_string(), "Grow".to_string()));
     let grow = m.for_command(m.command("grow").unwrap());
     assert_eq!(label(&shown("de", &grow), "by"), "Um");
-    vectorcraft_plugins::registry::remove(id);
+    vectorwaraq_plugins::registry::remove(id);
     assert_eq!(heading("de", None, "Tidy"), "Tidy", "the manifest's own name once the plug-in is gone");
 }
 
@@ -231,7 +231,7 @@ fn plugin_dialogs_show_the_plugins_text_in_the_ui_language() {
 /// language, and the values set before stay.
 #[test]
 fn an_open_plugin_dialog_follows_a_change_of_language() {
-    use craft::ui::patterns::form_dialogs::HostedParamDialog;
+    use waraq::ui::patterns::form_dialogs::HostedParamDialog;
     let id = "test.ui.fields.relabel";
     let manifest = format!(
         r#"{{"id":"{id}","name":"Relabel","version":"1","kind":"filter","params":{{
@@ -248,7 +248,7 @@ fn an_open_plugin_dialog_follows_a_change_of_language() {
     h.state_mut().session.prefs.interface_language = "de".into();
     h.run_steps(2);
     let shown = labels(&h);
-    let rows = super::form::plugin_params(vectorcraft_plugins::registry::get(id).unwrap().manifest(), &Map::new());
+    let rows = super::form::plugin_params(vectorwaraq_plugins::registry::get(id).unwrap().manifest(), &Map::new());
     let dialogs = h.state().dialogs().unwrap();
     let values = dialogs.with(|host| host.get::<HostedParamDialog>().map(|d| super::form::json_of(&rows, d.fields())));
     h.state_mut().session.prefs.interface_language = "en".into();
@@ -259,7 +259,7 @@ fn an_open_plugin_dialog_follows_a_change_of_language() {
 }
 
 /// The width of every path in the active document together, in points.
-fn paths_width(app: &VectorcraftApp) -> Option<f64> {
+fn paths_width(app: &VectorwaraqApp) -> Option<f64> {
     let doc = &app.session.doc().ok()?.doc;
     let mut ids = Vec::new();
     doc.walk(|n| {
@@ -286,9 +286,9 @@ fn typed_plugin_values_show_rows_and_reach_the_preview_and_the_run() {
     let triangle = r#"{"objects":[{"path":{"subpaths":[{"closed":true,"anchors":[{"p":[0,0]},{"p":[30,0]},{"p":[15,20]}]}]}}]}"#;
     let square = r#"{"objects":[{"path":{"subpaths":[{"closed":true,"anchors":[{"p":[0,0]},{"p":[50,0]},{"p":[50,50]},{"p":[0,50]}]}]}}]}"#;
     let wasm = wat::parse_str(tpl::when_given_else(&manifest, tpl::Given::Params, r#""n":7"#, triangle, square)).unwrap();
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm)})).unwrap();
+    app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm)})).unwrap();
     let mut panel = Panel::new(app, crate::tests::picks::dialogs);
     panel.app().run("plugin.dialog", json!({"id": id})).unwrap();
     panel.frame();

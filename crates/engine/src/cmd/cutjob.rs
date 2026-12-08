@@ -1,13 +1,13 @@
 //! Cutter output: `cut.preview`, `cut.dryRun` and `cut.export` lay the selected paths out on a
-//! cutter's media ([`vectorcraft_cut`]), and give the toolpaths with their length and time, the
+//! cutter's media ([`vectorwaraq_cut`]), and give the toolpaths with their length and time, the
 //! program as text, or the program in a cutter language; `cut.machines` lists the machines a job
 //! can be set up for. None of them changes the document or talks to a device.
 
 use std::collections::HashSet;
 
 use serde_json::{Value, json};
-use vectorcraft_cut::{Language, Layout, Limits, MACHINES, Machine, Options, Origin, Plan, Tool, Tooling};
-use vectorcraft_doc::Node;
+use vectorwaraq_cut::{Language, Layout, Limits, MACHINES, Machine, Options, Origin, Plan, Tool, Tooling};
+use vectorwaraq_doc::Node;
 
 use super::{
     CommandSpec, Result, Session, always, bad, checked_ids_or_selection, cmd, finite_numbers, has_doc, index_opt, number_or, switch_or, text_param,
@@ -110,7 +110,7 @@ fn preview(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "cut.preview";
     let (plan, speed) = planned(s, p, C)?;
     let to_doc = |&(x, y): &(f64, f64)| {
-        let q = plan.to_document * vectorcraft_geom::Point::new(x, y);
+        let q = plan.to_document * vectorwaraq_geom::Point::new(x, y);
         json!([round(q.x), round(q.y)])
     };
     let on_media = |&(x, y): &(f64, f64)| json!([round(x), round(y)]);
@@ -144,7 +144,7 @@ fn preview(s: &mut Session, p: &Value) -> Result<Value> {
 fn dry_run(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "cut.dryRun";
     let (mut plan, speed) = planned(s, p, C)?;
-    let (program, warnings) = vectorcraft_cut::program(&plan).map_err(|e| bad(C, e.to_string()))?;
+    let (program, warnings) = vectorwaraq_cut::program(&plan).map_err(|e| bad(C, e.to_string()))?;
     add_warnings(&mut plan, warnings);
     let mut transcript = program.transcript();
     let lines = transcript.len();
@@ -171,7 +171,7 @@ fn export(s: &mut Session, p: &Value) -> Result<Value> {
         super::fileio::check_not_lossy_overwrite(s.doc()?, path, p, C)?;
     }
     let (mut plan, speed) = planned(s, p, C)?;
-    let (bytes, warnings) = vectorcraft_cut::encode(&plan).map_err(|e| bad(C, e.to_string()))?;
+    let (bytes, warnings) = vectorwaraq_cut::encode(&plan).map_err(|e| bad(C, e.to_string()))?;
     add_warnings(&mut plan, warnings);
     let mut out = json!({
         "language": plan.language.id(),
@@ -186,7 +186,7 @@ fn export(s: &mut Session, p: &Value) -> Result<Value> {
             super::fileio::write_file_with(path, &mut |w| w.write_all(&bytes))?;
             out["path"] = json!(path);
         }
-        None => out["dataBase64"] = json!(vectorcraft_format::base64_encode(&bytes)),
+        None => out["dataBase64"] = json!(vectorwaraq_format::base64_encode(&bytes)),
     }
     Ok(out)
 }
@@ -217,12 +217,12 @@ fn planned(s: &Session, p: &Value, cmd: &str) -> Result<(Plan, f64)> {
     let doc = &s.doc()?.doc;
     // An object inside a hidden group or layer is hidden too.
     let nodes: Vec<&Node> = ids.iter().filter(|&&id| doc.is_visible(id)).filter_map(|&id| doc.node(id)).collect();
-    let mut plan = vectorcraft_cut::plan(&nodes, &options).map_err(|e| bad(cmd, e.to_string()))?;
+    let mut plan = vectorwaraq_cut::plan(&nodes, &options).map_err(|e| bad(cmd, e.to_string()))?;
     for node in &nodes {
         // Ancestry includes the layers and the object itself, which collect already checks.
         for id in doc.ancestry(node.id).into_iter().flatten().filter(|&id| id != node.id) {
             if let Some(container) = doc.node(id) {
-                for warning in vectorcraft_cut::ignored_appearance(container) {
+                for warning in vectorwaraq_cut::ignored_appearance(container) {
                     if !plan.warnings.iter().any(|w| w == warning) {
                         plan.warnings.push(warning.to_string());
                     }
@@ -239,7 +239,7 @@ fn options(p: &Value, cmd: &str) -> Result<Options> {
     let l = Layout::default();
     let machine = match text_param(p, "machine", cmd)? {
         None => None,
-        Some(id) => Some(vectorcraft_cut::machine(id).ok_or_else(|| bad(cmd, format!("`machine` must be a cut.machines id, not {id:?}")))?),
+        Some(id) => Some(vectorwaraq_cut::machine(id).ok_or_else(|| bad(cmd, format!("`machine` must be a cut.machines id, not {id:?}")))?),
     };
     let language = match text_param(p, "language", cmd)? {
         None => machine.map_or(d.language, Machine::default_language),

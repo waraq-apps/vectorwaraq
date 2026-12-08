@@ -46,11 +46,11 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::SystemTime;
 
 use serde_json::Value;
-use vectorcraft_pdf::{APP, PdfPreset, builtin_preset};
-use vectorcraft_plugins::loader::{Job, Loads};
-use vectorcraft_plugins::permissions::GrantToken;
-use vectorcraft_plugins::safe_mode;
-use vectorcraft_plugins::storage::{self, Meter, Storage, StorageError};
+use vectorwaraq_pdf::{APP, PdfPreset, builtin_preset};
+use vectorwaraq_plugins::loader::{Job, Loads};
+use vectorwaraq_plugins::permissions::GrantToken;
+use vectorwaraq_plugins::safe_mode;
+use vectorwaraq_plugins::storage::{self, Meter, Storage, StorageError};
 
 use crate::Session;
 use crate::cmd::pdfcmds::{PRESET_FORMAT, PresetFile};
@@ -297,7 +297,7 @@ impl PluginLoad {
 
     /// The installs and removals it checks its modules against (`None`: a folder that couldn't be
     /// listed, or one ended already).
-    fn changes(&self) -> Option<&vectorcraft_plugins::registry::LoadChanges> {
+    fn changes(&self) -> Option<&vectorwaraq_plugins::registry::LoadChanges> {
         match self {
             PluginLoad::Stored(load) => Some(&load.changes),
             PluginLoad::Folder(load) => load.changes(),
@@ -305,7 +305,7 @@ impl PluginLoad {
     }
 
     /// [`PluginLoad::changes`], to adopt an earlier load's.
-    fn changes_mut(&mut self) -> Option<&mut vectorcraft_plugins::registry::LoadChanges> {
+    fn changes_mut(&mut self) -> Option<&mut vectorwaraq_plugins::registry::LoadChanges> {
         match self {
             PluginLoad::Stored(load) => Some(&mut load.changes),
             PluginLoad::Folder(load) => load.changes_mut(),
@@ -371,7 +371,7 @@ pub(crate) struct StoredLoad {
     files: Vec<StoredFile>,
     loads: Loads<StoredRead>,
     /// Outcomes taken from `loads` and not installed yet, in order.
-    loaded: VecDeque<vectorcraft_plugins::Result<StoredRead>>,
+    loaded: VecDeque<vectorwaraq_plugins::Result<StoredRead>>,
     /// The ids this load installed, in file-name order.
     installed: Vec<String>,
     /// The next file to install.
@@ -379,10 +379,10 @@ pub(crate) struct StoredLoad {
     /// The store's grants this load removed, by id, because the module stored for the id lists no
     /// permissions: a later file holding a module with that id that the grant covers still loads,
     /// and the grant goes back to the store.
-    retired: BTreeMap<String, vectorcraft_plugins::permissions::Grant>,
+    retired: BTreeMap<String, vectorwaraq_plugins::permissions::Grant>,
     /// Installs and removals elsewhere since the store was listed, which a module loaded before
     /// them doesn't undo.
-    changes: vectorcraft_plugins::registry::LoadChanges,
+    changes: vectorwaraq_plugins::registry::LoadChanges,
     /// The files listed after `files`, in file-name order, with their stamps from when the store was
     /// listed, that wait for `files` to load because what is left of [`MAX_PLUGIN_STORE`] may not
     /// cover them until the reads that fail give back what they didn't read
@@ -396,7 +396,7 @@ pub(crate) struct StoredLoad {
 /// What a stored plug-in's load read of its file, at most its listed length, and the module.
 pub(crate) struct StoredRead {
     read: u64,
-    plugin: vectorcraft_plugins::Result<vectorcraft_plugins::Plugin>,
+    plugin: vectorwaraq_plugins::Result<vectorwaraq_plugins::Plugin>,
 }
 
 /// Tests: what runs before a stored module is read, given its path.
@@ -499,7 +499,7 @@ fn too_large(max: u64) -> String {
 /// `left` wouldn't cover even then is skipped with a log record, and once nothing can be given back
 /// to a used-up `left` the rest are, as when the files were read one after the other.
 fn list_stored_plugins(rest: &mut VecDeque<StoredFile>, left: &mut u64) -> (Vec<StoredFile>, Vec<Job<StoredRead>>) {
-    let limits = vectorcraft_plugins::Limits::default();
+    let limits = vectorwaraq_plugins::Limits::default();
     let mut files = Vec::new();
     let mut jobs = Vec::new();
     // What the files taken so far took of `left`.
@@ -535,9 +535,9 @@ fn list_stored_plugins(rest: &mut VecDeque<StoredFile>, left: &mut u64) -> (Vec<
             let mut bytes = vec![];
             let got = std::fs::File::open(&read).and_then(|f| f.take(len + 1).read_to_end(&mut bytes));
             let plugin = match got {
-                Err(e) => Err(vectorcraft_plugins::Error::Io(e.to_string())),
-                Ok(_) if bytes.len() as u64 > len => Err(vectorcraft_plugins::Error::Io(too_large(len))),
-                Ok(_) => vectorcraft_plugins::Plugin::load(&bytes, limits),
+                Err(e) => Err(vectorwaraq_plugins::Error::Io(e.to_string())),
+                Ok(_) if bytes.len() as u64 > len => Err(vectorwaraq_plugins::Error::Io(too_large(len))),
+                Ok(_) => vectorwaraq_plugins::Plugin::load(&bytes, limits),
             };
             #[cfg(test)]
             after_stored_load(&read);
@@ -548,7 +548,7 @@ fn list_stored_plugins(rest: &mut VecDeque<StoredFile>, left: &mut u64) -> (Vec<
                 if std::fs::File::open(&read).is_ok_and(|f| holds(f, &bytes)) {
                     Ok(p)
                 } else {
-                    Err(vectorcraft_plugins::Error::Io(CHANGED_WHILE_LOADING.into()))
+                    Err(vectorwaraq_plugins::Error::Io(CHANGED_WHILE_LOADING.into()))
                 }
             });
             // A read that failed part way read what `bytes` holds.
@@ -587,7 +587,7 @@ fn put(dir: &Path, file: &str, bytes: &[u8]) -> bool {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    vectorcraft_format::write_atomic(path, bytes)
+    vectorwaraq_format::write_atomic(path, bytes)
 }
 
 /// The browser has no folders to keep anything in (the apps there never attach a store).
@@ -826,7 +826,7 @@ impl Session {
             }
             let loaded = read_capped(&path, MAX_PROFILE_FILE.min(left)).and_then(|bytes| {
                 left -= bytes.len() as u64;
-                vectorcraft_color::cms::register_icc(&bytes, None).map_err(|e| e.to_string())
+                vectorwaraq_color::cms::register_icc(&bytes, None).map_err(|e| e.to_string())
             });
             if let Err(e) = loaded {
                 log::warn!("skipping the stored colour profile {}: {e}", path.display());
@@ -856,8 +856,8 @@ impl Session {
     pub fn attach_color_settings(&mut self, path: PathBuf) {
         if path.exists() {
             let restored = read_capped(&path, MAX_PRESET_FILE)
-                .and_then(|bytes| serde_json::from_slice::<vectorcraft_color::cms::ColorSettings>(&bytes).map_err(|e| e.to_string()))
-                .and_then(|settings| vectorcraft_color::cms::set_active(&settings).map_err(|e| e.to_string()));
+                .and_then(|bytes| serde_json::from_slice::<vectorwaraq_color::cms::ColorSettings>(&bytes).map_err(|e| e.to_string()))
+                .and_then(|settings| vectorwaraq_color::cms::set_active(&settings).map_err(|e| e.to_string()));
             if let Err(e) = restored {
                 log::warn!("not using the saved color settings {}: {e}", path.display());
             }
@@ -867,7 +867,7 @@ impl Session {
 
     /// Write `settings` to the file [`Session::attach_color_settings`] named; `false` when they
     /// didn't go there.
-    pub(crate) fn store_color_settings(&self, settings: &vectorcraft_color::cms::ColorSettings) -> bool {
+    pub(crate) fn store_color_settings(&self, settings: &vectorwaraq_color::cms::ColorSettings) -> bool {
         let Some(path) = &self.color_settings_file else { return false };
         let (Some(dir), Some(file)) = (path.parent(), path.file_name().and_then(|f| f.to_str())) else { return false };
         serde_json::to_vec_pretty(settings).is_ok_and(|bytes| put(dir, file, &bytes))
@@ -884,7 +884,7 @@ impl Session {
 
     /// Install the plug-ins kept in the plug-in folder: none in Safe Mode, and none the user
     /// disabled (matched by file name, which is made from the id). The modules load on worker
-    /// threads ([`vectorcraft_plugins::loader`]) and install in file-name order, whatever order
+    /// threads ([`vectorwaraq_plugins::loader`]) and install in file-name order, whatever order
     /// their loads finish in; the launch marker names each file while it loads. A module that
     /// doesn't load (its load panicked or didn't finish in time included), one that changed or
     /// went away while it loaded, and one that lists permissions the grants there don't grant that
@@ -929,7 +929,7 @@ impl Session {
         if safe_mode::active() {
             return None;
         }
-        let module = vectorcraft_plugins::Limits::default().max_module_bytes as u64;
+        let module = vectorwaraq_plugins::Limits::default().max_module_bytes as u64;
         let mut rest = VecDeque::new();
         let disabled: BTreeSet<String> = safe_mode::skipped_ids().iter().map(|id| file_stem(id)).collect();
         // A retry reads its one file without listing the folder again.
@@ -955,7 +955,7 @@ impl Session {
         let mut left = plugin_store_budget();
         let (files, jobs) = list_stored_plugins(&mut rest, &mut left);
         // A change made after the listing, while `held` no longer stops one, is made elsewhere.
-        let mut changes = vectorcraft_plugins::registry::LoadChanges::default();
+        let mut changes = vectorwaraq_plugins::registry::LoadChanges::default();
         changes.start();
         // The modules load after the turn, once the loads queued before them are done.
         drop((turn, held));
@@ -1026,7 +1026,7 @@ impl Session {
             }
             match loaded {
                 Ok(plugin) if load.changes.superseded(plugin.id()) => {
-                    log::warn!("skipping the stored plug-in {}: {}", path.display(), vectorcraft_plugins::registry::SUPERSEDED);
+                    log::warn!("skipping the stored plug-in {}: {}", path.display(), vectorwaraq_plugins::registry::SUPERSEDED);
                 }
                 // Only this store's grants count: one given elsewhere in the process doesn't let a
                 // module stored here load.
@@ -1056,9 +1056,9 @@ impl Session {
                             let token = GrantToken::from_engine_grants_file(g.clone());
                             // The storage is made before the plug-ins are held: making it reads the store.
                             let storage = plugin_storage(Some(&dir), &id, turn);
-                            let attach = || vectorcraft_plugins::registry::set_storage(&id, storage);
+                            let attach = || vectorwaraq_plugins::registry::set_storage(&id, storage);
                             // The id is checked for a change elsewhere again while the plug-ins are held.
-                            let installed = match vectorcraft_plugins::registry::install_for_load(
+                            let installed = match vectorwaraq_plugins::registry::install_for_load(
                                 plugin.with_source(path.display().to_string()),
                                 &load.changes,
                                 Some(token),
@@ -1071,7 +1071,7 @@ impl Session {
                                     true
                                 }
                                 Ok(None) => {
-                                    log::warn!("skipping the stored plug-in {}: {}", path.display(), vectorcraft_plugins::registry::SUPERSEDED);
+                                    log::warn!("skipping the stored plug-in {}: {}", path.display(), vectorwaraq_plugins::registry::SUPERSEDED);
                                     false
                                 }
                                 Err(e) => {
@@ -1098,9 +1098,9 @@ impl Session {
                     let id = plugin.id().to_string();
                     // The storage is made before the plug-ins are held: making it reads the store.
                     let storage = plugin_storage(Some(&dir), &id, turn);
-                    let attach = || vectorcraft_plugins::registry::set_storage(&id, storage);
+                    let attach = || vectorwaraq_plugins::registry::set_storage(&id, storage);
                     // The id is checked for a change elsewhere again while the plug-ins are held.
-                    let p = match vectorcraft_plugins::registry::install_for_load(
+                    let p = match vectorwaraq_plugins::registry::install_for_load(
                         plugin.with_source(path.display().to_string()),
                         &load.changes,
                         None,
@@ -1108,7 +1108,7 @@ impl Session {
                     ) {
                         Ok(Some(p)) => p,
                         Ok(None) => {
-                            log::warn!("skipping the stored plug-in {}: {}", path.display(), vectorcraft_plugins::registry::SUPERSEDED);
+                            log::warn!("skipping the stored plug-in {}: {}", path.display(), vectorwaraq_plugins::registry::SUPERSEDED);
                             continue;
                         }
                         Err(e) => {
@@ -1122,7 +1122,7 @@ impl Session {
                     // In the same turn: the grants for the id stop counting, the process's and the
                     // store's, so no session sees the earlier module as approved. A module installed
                     // in its place meanwhile keeps the process's grant recorded for it.
-                    vectorcraft_plugins::registry::revoke_if_installed(&id, p.serial());
+                    vectorwaraq_plugins::registry::revoke_if_installed(&id, p.serial());
                     if let Some(g) = grants.remove(&id) {
                         load.retired.insert(id.clone(), g);
                     }
@@ -1169,7 +1169,7 @@ impl Session {
                     // measuring, as `measure_back_document` does: the front document's are the
                     // ones registered, and one of the same name may differ.
                     let back_fonts = (self.active != Some(index)).then(|| self.docs.get(index).map(|st| st.doc.composite_fonts.clone())).flatten();
-                    let lent = back_fonts.as_ref().map(|fonts| vectorcraft_text::FontDb::global().lend_document_composite_fonts(fonts));
+                    let lent = back_fonts.as_ref().map(|fonts| vectorwaraq_text::FontDb::global().lend_document_composite_fonts(fonts));
                     // Type in a language of its own may break its lines elsewhere now: it is
                     // measured again (not an edit), so its selection box and hits follow.
                     self.refresh_document_text_bounds(index, |t| t.runs.iter().any(|r| r.style.language.is_some()));
@@ -1412,41 +1412,41 @@ impl Session {
     /// module (its id and SHA-256) was granted every one it lists, in the grants of the attached
     /// plug-in store when there is one ([`grant_covers`]), not counting a grant that should be gone
     /// and could not be removed ([`Session::ignore_stored_grant`]), else in this process's
-    /// ([`vectorcraft_plugins::registry::approved`]).
-    pub(crate) fn plugin_approved(&self, plugin: &vectorcraft_plugins::Plugin) -> bool {
+    /// ([`vectorwaraq_plugins::registry::approved`]).
+    pub(crate) fn plugin_approved(&self, plugin: &vectorwaraq_plugins::Plugin) -> bool {
         self.plugin_approver()(plugin)
     }
 
     /// [`Session::plugin_approved`] for many plug-ins: reads the store's grants once, when it is
     /// made, and checks each plug-in against them.
-    pub(crate) fn plugin_approver(&self) -> impl Fn(&vectorcraft_plugins::Plugin) -> bool + use<> {
+    pub(crate) fn plugin_approver(&self) -> impl Fn(&vectorwaraq_plugins::Plugin) -> bool + use<> {
         let grants = self.plugin_dir.as_deref().map(|dir| self.counted_grants(dir));
         move |plugin| {
             let m = plugin.manifest();
             match &grants {
                 Some(grants) if m.asks_permissions() => grants.get(&m.id).is_some_and(|g| grant_covers(g, plugin)),
-                _ => vectorcraft_plugins::registry::approved(plugin),
+                _ => vectorwaraq_plugins::registry::approved(plugin),
             }
         }
     }
 
     /// [`Session::plugin_approver`] for a folder load: a module the store's grants approve gets
     /// that grant recorded for the process too, since the registry installs only a module that a
-    /// recorded grant covers ([`vectorcraft_plugins::registry::install`]).
+    /// recorded grant covers ([`vectorwaraq_plugins::registry::install`]).
     #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) fn plugin_folder_approver(&self) -> impl Fn(&vectorcraft_plugins::Plugin) -> bool + use<> {
+    pub(crate) fn plugin_folder_approver(&self) -> impl Fn(&vectorwaraq_plugins::Plugin) -> bool + use<> {
         let grants = self.plugin_dir.as_deref().map(|dir| self.counted_grants(dir));
         move |plugin| {
             let m = plugin.manifest();
             match &grants {
                 Some(grants) if m.asks_permissions() => match grants.get(&m.id).filter(|g| grant_covers(g, plugin)) {
                     Some(g) => {
-                        vectorcraft_plugins::registry::grant(GrantToken::from_engine_grants_file(g.clone()));
+                        vectorwaraq_plugins::registry::grant(GrantToken::from_engine_grants_file(g.clone()));
                         true
                     }
                     None => false,
                 },
-                _ => vectorcraft_plugins::registry::approved(plugin),
+                _ => vectorwaraq_plugins::registry::approved(plugin),
             }
         }
     }
@@ -1454,7 +1454,7 @@ impl Session {
     /// The grants kept in the plug-in store `dir` ([`stored_grants`]) without those the process
     /// doesn't count for that folder ([`Session::ignore_stored_grant`]). The folder's key is worked
     /// out on each call, so a path whose link now leads elsewhere is matched with where it leads.
-    fn counted_grants(&self, dir: &Path) -> BTreeMap<String, vectorcraft_plugins::permissions::Grant> {
+    fn counted_grants(&self, dir: &Path) -> BTreeMap<String, vectorwaraq_plugins::permissions::Grant> {
         self.counted(dir, stored_grants(dir))
     }
 
@@ -1463,8 +1463,8 @@ impl Session {
     fn counted(
         &self,
         dir: &Path,
-        mut grants: BTreeMap<String, vectorcraft_plugins::permissions::Grant>,
-    ) -> BTreeMap<String, vectorcraft_plugins::permissions::Grant> {
+        mut grants: BTreeMap<String, vectorwaraq_plugins::permissions::Grant>,
+    ) -> BTreeMap<String, vectorwaraq_plugins::permissions::Grant> {
         let key = plugin_store_key(dir);
         let shared = IGNORED_PLUGIN_GRANTS.lock().unwrap_or_else(|e| e.into_inner());
         for (_, id) in shared.ignored.range((key.clone(), String::new())..).take_while(|(folder, _)| *folder == key) {
@@ -1497,7 +1497,7 @@ impl Session {
         if !path.exists() {
             return Ok(None);
         }
-        let max = vectorcraft_plugins::Limits::default().max_module_bytes as u64;
+        let max = vectorwaraq_plugins::Limits::default().max_module_bytes as u64;
         read_capped(&path, max).map(Some).inspect_err(|e| log::warn!("can't read the stored plug-in {}: {e}", path.display()))
     }
 
@@ -1530,7 +1530,7 @@ impl Session {
     /// Tests: [`Session::store_grant_in`] in a turn of its own ([`Session::plugin_store_turn`]);
     /// `false` when it can't be taken.
     #[cfg(test)]
-    pub(crate) fn store_grant(&self, id: &str, grant: Option<vectorcraft_plugins::permissions::Grant>) -> bool {
+    pub(crate) fn store_grant(&self, id: &str, grant: Option<vectorwaraq_plugins::permissions::Grant>) -> bool {
         self.plugin_store_turn().is_ok_and(|turn| self.store_grant_in(&turn, id, grant))
     }
 
@@ -1542,7 +1542,7 @@ impl Session {
     /// generation ([`put_grants`]). A signed file left empty is removed after raising the generation
     /// ([`take_signed_grants`]). The generation is never lowered: when the file can't be written or
     /// removed after the raise, the file in place grants nothing and its plug-ins ask again. A file
-    /// VectorCraft didn't write for this folder ([`Trust::Unsigned`]) grants nothing: a grant replaces it with a file that holds that grant alone, and removing one
+    /// VectorWaraq didn't write for this folder ([`Trust::Unsigned`]) grants nothing: a grant replaces it with a file that holds that grant alone, and removing one
     /// raises the generation ([`raise_generation`]), then takes out the entry for `id` and leaves the
     /// rest unsigned. Removing a grant when there is no file, or when the file grants nothing
     /// (unsigned, too large or not a list) and has no entry to take out, also raises the generation
@@ -1558,7 +1558,7 @@ impl Session {
     /// written in `turn`. → whether the store now holds what was asked (`false` without a folder,
     /// and when `turn` isn't held). When it does, the grant kept for `id` counts again, for every
     /// session in the process attached to the store ([`Session::ignore_stored_grant`]).
-    pub(crate) fn store_grant_in(&self, turn: &StoreTurn, id: &str, grant: Option<vectorcraft_plugins::permissions::Grant>) -> bool {
+    pub(crate) fn store_grant_in(&self, turn: &StoreTurn, id: &str, grant: Option<vectorwaraq_plugins::permissions::Grant>) -> bool {
         let done = turn.held() && self.write_grant(id, grant);
         if done && let Some(key) = self.plugin_dir.as_deref().map(plugin_store_key) {
             let mut shared = IGNORED_PLUGIN_GRANTS.lock().unwrap_or_else(|e| e.into_inner());
@@ -1606,7 +1606,7 @@ impl Session {
         }
     }
 
-    fn write_grant(&self, id: &str, grant: Option<vectorcraft_plugins::permissions::Grant>) -> bool {
+    fn write_grant(&self, id: &str, grant: Option<vectorwaraq_plugins::permissions::Grant>) -> bool {
         let Some(dir) = &self.plugin_dir else { return false };
         let mut file = match read_grants(dir) {
             Ok(file) => file,
@@ -1681,7 +1681,7 @@ impl Session {
     /// The grant the attached plug-in store's signed grants file holds for the plug-in `id` (`None`
     /// without a folder, and when the file grants nothing: unsigned, unreadable or without an entry
     /// for `id`).
-    pub(crate) fn stored_plugin_grant(&self, id: &str) -> Option<vectorcraft_plugins::permissions::Grant> {
+    pub(crate) fn stored_plugin_grant(&self, id: &str) -> Option<vectorwaraq_plugins::permissions::Grant> {
         self.plugin_dir.as_deref().and_then(|dir| stored_grants(dir).remove(id))
     }
 
@@ -1711,7 +1711,7 @@ impl Session {
     /// one, nowhere (its storage calls then fail as unavailable). Settings and cache that a removal
     /// kept are moved back first, in `turn` ([`plugin_storage`]).
     pub(crate) fn attach_plugin_storage(&self, turn: &StoreTurn, id: &str) {
-        vectorcraft_plugins::registry::set_storage(id, plugin_storage(self.plugin_dir.as_deref(), id, turn));
+        vectorwaraq_plugins::registry::set_storage(id, plugin_storage(self.plugin_dir.as_deref(), id, turn));
     }
 
     /// Does the attached plug-in store have a folder of settings and cache for plug-in `id`, or one
@@ -1742,7 +1742,7 @@ impl Session {
         if self.plugin_dir.is_some() && !turn.held() {
             return Err(StorageError::Io(STORE_NOT_LOCKED.to_string()));
         }
-        vectorcraft_plugins::registry::set_storage(id, None);
+        vectorwaraq_plugins::registry::set_storage(id, None);
         let Some(dir) = &self.plugin_dir else {
             return if forget() { Ok(()) } else { Err(not_forgotten()) };
         };
@@ -2022,7 +2022,7 @@ fn io(e: &std::io::Error) -> StorageError {
 /// permission the module lists? A module with other bytes under the id needs the user's approval
 /// again, and so doesn't get the settings and cache kept for the id without it. A grant whose hash
 /// is missing or not a valid SHA-256 covers no module.
-fn grant_covers(g: &vectorcraft_plugins::permissions::Grant, plugin: &vectorcraft_plugins::Plugin) -> bool {
+fn grant_covers(g: &vectorwaraq_plugins::permissions::Grant, plugin: &vectorwaraq_plugins::Plugin) -> bool {
     let m = plugin.manifest();
     g.covers(&m.id, plugin.hash(), &m.permissions())
 }
@@ -2112,7 +2112,7 @@ impl PluginStorage {
             .and_then(|bytes| serde_json::from_slice::<BTreeMap<String, String>>(&bytes).ok())
             .and_then(|stored| {
                 let decode =
-                    |(k, v): (String, String)| if storage::valid_name(&k) { vectorcraft_format::base64_decode(&v).map(|v| (k, v)) } else { None };
+                    |(k, v): (String, String)| if storage::valid_name(&k) { vectorwaraq_format::base64_decode(&v).map(|v| (k, v)) } else { None };
                 let settings: Option<BTreeMap<String, Vec<u8>>> = stored.into_iter().map(decode).collect();
                 settings.filter(|s| s.len() <= storage::MAX_SETTINGS && s.values().all(|v| v.len() <= storage::MAX_SETTING_BYTES))
             });
@@ -2155,7 +2155,7 @@ impl PluginStorage {
                 _ => Ok(()),
             };
         }
-        let stored: BTreeMap<&str, String> = settings.iter().map(|(k, v)| (k.as_str(), vectorcraft_format::base64_encode(v))).collect();
+        let stored: BTreeMap<&str, String> = settings.iter().map(|(k, v)| (k.as_str(), vectorwaraq_format::base64_encode(v))).collect();
         let bytes = serde_json::to_vec(&stored).map_err(|e| StorageError::Io(e.to_string()))?;
         if bytes.len() > storage::MAX_SETTINGS_BYTES {
             return Err(StorageError::Full);
@@ -2344,10 +2344,10 @@ impl Storage for PluginStorage {
 struct GrantsFile {
     /// The grants this version can use, by plug-in id. They grant something only when the file is
     /// [`Trust::Signed`].
-    grants: BTreeMap<String, vectorcraft_plugins::permissions::Grant>,
+    grants: BTreeMap<String, vectorwaraq_plugins::permissions::Grant>,
     /// The entries it can't use (a permission it doesn't know, an invalid id), as they were.
     other: Vec<serde_json::Value>,
-    /// Whether VectorCraft wrote the grants for this folder.
+    /// Whether VectorWaraq wrote the grants for this folder.
     trust: Trust,
     /// Whether there is a grants file: `false` when there is none, and the file is then empty and
     /// [`Trust::Signed`].
@@ -2361,7 +2361,7 @@ impl GrantsFile {
     }
 }
 
-/// Whether a grants file was written by VectorCraft for its folder ([`grant_keys`]).
+/// Whether a grants file was written by VectorWaraq for its folder ([`grant_keys`]).
 #[derive(Default, Clone, Copy, PartialEq, Eq, Debug)]
 enum Trust {
     /// There is no file, or it is at the generation kept for its folder and carries the MAC of that
@@ -2395,7 +2395,7 @@ struct SignedGrants {
 }
 
 /// Tests: a grants file for the plug-in store `dir` that holds `grants` (a JSON list, written as it
-/// is) at the generation kept for `dir`, with their MAC made with the key in use, as VectorCraft
+/// is) at the generation kept for `dir`, with their MAC made with the key in use, as VectorWaraq
 /// writes one.
 #[cfg(test)]
 pub(crate) fn signed_grants_file(dir: &Path, grants: &str) -> Vec<u8> {
@@ -2605,8 +2605,8 @@ fn read_grants(dir: &Path) -> Result<GrantsFile, GrantsError> {
     let mut file = GrantsFile { trust, present: true, ..GrantsFile::default() };
     let mut first_error = None;
     for entry in entries {
-        let why = match serde_json::from_value::<vectorcraft_plugins::permissions::Grant>(entry.clone()) {
-            Ok(g) if vectorcraft_plugins::manifest::valid_id(&g.id) => {
+        let why = match serde_json::from_value::<vectorwaraq_plugins::permissions::Grant>(entry.clone()) {
+            Ok(g) if vectorwaraq_plugins::manifest::valid_id(&g.id) => {
                 file.grants.insert(g.id.clone(), g);
                 continue;
             }
@@ -2623,16 +2623,16 @@ fn read_grants(dir: &Path) -> Result<GrantsFile, GrantsError> {
 }
 
 /// The grants kept in the plug-in store `dir` that this version can use, by plug-in id: none when
-/// there is no grants file, when VectorCraft didn't write it for `dir` or that can't be checked
+/// there is no grants file, when VectorWaraq didn't write it for `dir` or that can't be checked
 /// ([`Trust`]), and none, with a log record, when it is too large, can't be read or doesn't hold a
 /// list.
-fn stored_grants(dir: &Path) -> BTreeMap<String, vectorcraft_plugins::permissions::Grant> {
+fn stored_grants(dir: &Path) -> BTreeMap<String, vectorwaraq_plugins::permissions::Grant> {
     signed_grants(dir, &read_grants(dir))
 }
 
 /// [`stored_grants`] from `file`, the grants file of the plug-in store `dir` as [`read_grants`]
 /// read it.
-fn signed_grants(dir: &Path, file: &Result<GrantsFile, GrantsError>) -> BTreeMap<String, vectorcraft_plugins::permissions::Grant> {
+fn signed_grants(dir: &Path, file: &Result<GrantsFile, GrantsError>) -> BTreeMap<String, vectorwaraq_plugins::permissions::Grant> {
     match file {
         Ok(file) if file.trust == Trust::Signed => file.grants.clone(),
         Ok(_) => BTreeMap::new(),

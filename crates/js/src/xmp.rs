@@ -4,7 +4,7 @@
 //! <https://raw.githubusercontent.com/adobe/XMP-Toolkit-SDK/main/docs/XMPSpecificationPart1.pdf>)
 //! describes the serialization.
 //!
-//! A packet is read with `craft_xml`, which refuses a document type declaration and every entity
+//! A packet is read with `waraq_xml`, which refuses a document type declaration and every entity
 //! reference other than the predefined and numeric ones, and bounds the input, the nesting, the
 //! nodes and the attributes. The `rdf:Description` elements under `rdf:RDF` give the properties:
 //! a simple value (text, or a URI in `rdf:resource`), an array of simple items (`rdf:Bag`,
@@ -16,7 +16,7 @@
 //! packet gives them, or a new prefix when that one is taken; a namespace the packet declares and no
 //! such name uses is not added.
 //!
-//! VectorCraft's own rules: a packet or a written packet holds at most [`MAX_BYTES`] bytes,
+//! VectorWaraq's own rules: a packet or a written packet holds at most [`MAX_BYTES`] bytes,
 //! elements nest at most 64 deep, and each holds at most 1,024 attributes and has at most 1,024
 //! namespace declarations in scope, both as read and as written; a
 //! child of `rdf:RDF` other than `rdf:Description` and text beside the descriptions or their
@@ -30,7 +30,7 @@
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
-use craft_xml::{Doctype, El, Limits, Names, Node, Options, UnknownEntity, XML_NS};
+use waraq_xml::{Doctype, El, Limits, Names, Node, Options, UnknownEntity, XML_NS};
 
 #[cfg(test)]
 thread_local! {
@@ -376,12 +376,12 @@ impl Registry {
 
 /// Is `s` an XML name without a colon?
 pub(crate) fn is_ncname(s: &str) -> bool {
-    craft_xml::is_name(s) && !s.contains(':')
+    waraq_xml::is_name(s) && !s.contains(':')
 }
 
 /// Does `s` hold only characters XML allows?
 pub(crate) fn is_text(s: &str) -> bool {
-    s.chars().all(craft_xml::is_xml_char)
+    s.chars().all(waraq_xml::is_xml_char)
 }
 
 /// Where a property path leads: the whole property, or one item of an array by its position from 1
@@ -917,9 +917,9 @@ impl Fragment {
             let mut buffer = [0; 4];
             let character = character.encode_utf8(&mut buffer);
             if attribute {
-                craft_xml::push_esc_attr(&mut escaped, character);
+                waraq_xml::push_esc_attr(&mut escaped, character);
             } else {
-                craft_xml::push_esc(&mut escaped, character);
+                waraq_xml::push_esc(&mut escaped, character);
             }
             self.push(&escaped)?;
             escaped.clear();
@@ -1016,11 +1016,11 @@ impl Out {
     }
 
     fn text(&mut self, s: &str) -> Result<(), XmpError> {
-        self.push(&craft_xml::esc(s))
+        self.push(&waraq_xml::esc(s))
     }
 
     fn attr(&mut self, s: &str) -> Result<(), XmpError> {
-        self.push(&craft_xml::esc_attr(s))
+        self.push(&waraq_xml::esc_attr(s))
     }
 }
 
@@ -1123,12 +1123,12 @@ pub(crate) fn pad_size(packet: &str) -> usize {
             Err(error) => Err(error),
         };
         match event {
-            Ok(craft_xml::Event::Start { .. }) => depth += 1,
-            Ok(craft_xml::Event::End { .. }) => {
+            Ok(waraq_xml::Event::Start { .. }) => depth += 1,
+            Ok(waraq_xml::Event::End { .. }) => {
                 depth = depth.saturating_sub(1);
                 rooted |= depth == 0;
             }
-            Ok(craft_xml::Event::Pi { target, data }) if depth == 0 && target == "xpacket" => {
+            Ok(waraq_xml::Event::Pi { target, data }) if depth == 0 && target == "xpacket" => {
                 if !rooted && data.starts_with("begin=") {
                     begun = [format!("id=\"{WRAPPER_ID}\""), format!("id='{WRAPPER_ID}'")].iter().any(|id| data.contains(id));
                 } else if rooted
@@ -1318,11 +1318,11 @@ fn packet_trailer(packet: &[u8]) -> Result<(usize, usize, bool), Option<usize>> 
         #[cfg(test)]
         PACKET_XML_READ_BYTES.with(|bytes| bytes.set(bytes.get() + span.len()));
         match event {
-            craft_xml::Event::Start { .. } => depth += 1,
-            craft_xml::Event::End { .. } => {
+            waraq_xml::Event::Start { .. } => depth += 1,
+            waraq_xml::Event::End { .. } => {
                 depth = depth.saturating_sub(1);
             }
-            craft_xml::Event::Pi { target, data } if depth == 0 && target == "xpacket" => {
+            waraq_xml::Event::Pi { target, data } if depth == 0 && target == "xpacket" => {
                 if span.start != 0 && span.len() <= MAX_HEADER && data.starts_with("begin=") && ids.iter().any(|id| data.contains(id)) {
                     return Err(Some(span.start));
                 }
@@ -1358,8 +1358,8 @@ fn packet_xml_restart(packet: &[u8]) -> Option<usize> {
         #[cfg(test)]
         PACKET_XML_READ_BYTES.with(|bytes| bytes.set(bytes.get() + span.len()));
         match event {
-            Ok(craft_xml::Event::Start { .. }) => open.push(span.start),
-            Ok(craft_xml::Event::End { .. }) => {
+            Ok(waraq_xml::Event::Start { .. }) => open.push(span.start),
+            Ok(waraq_xml::Event::End { .. }) => {
                 open.pop();
                 if open.is_empty() {
                     complete = Some(span.end);

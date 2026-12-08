@@ -1,12 +1,12 @@
 use super::run::{normalize_panel, toolbar_double, toolbar_panel};
 use super::slots::{perspective_grid, recent_slot, saved_selection_name, saved_selection_slot, saved_view, saved_view_slot};
-use super::{Brightness, Value, VectorcraftApp};
+use super::{Brightness, Value, VectorwaraqApp};
 use crate::i18n::LangExt as _;
-use craft::keymap::{Chord, CommandRef};
-use craft::ui::runtime::commands;
+use waraq::keymap::{Chord, CommandRef};
+use waraq::ui::runtime::commands;
 
 /// Checked state for toggle items.
-pub fn checked(app: &VectorcraftApp, id: &str, p: &Value) -> Option<bool> {
+pub fn checked(app: &VectorwaraqApp, id: &str, p: &Value) -> Option<bool> {
     if id == "app.language" {
         let lang = p.get("lang").and_then(Value::as_str).unwrap_or("");
         let pref = app.session.prefs.interface_language.as_str();
@@ -21,13 +21,13 @@ pub fn checked(app: &VectorcraftApp, id: &str, p: &Value) -> Option<bool> {
     // the macOS menu bar can't change an item's kind without rebuilding.
     // The first type object of a kind `kinds` takes among the selected objects and the objects
     // inside them, in the order the type commands act on them.
-    let selected_text = |kinds: fn(&vectorcraft_engine::doc::TextKind) -> bool| {
+    let selected_text = |kinds: fn(&vectorwaraq_engine::doc::TextKind) -> bool| {
         let st = app.session.active()?;
         let mut found = None;
         for n in st.selection.objects.iter().filter_map(|id| st.doc.node(*id)) {
             n.walk(&mut |c| {
                 if found.is_none()
-                    && let vectorcraft_engine::doc::NodeKind::Text(t) = &c.kind
+                    && let vectorwaraq_engine::doc::NodeKind::Text(t) = &c.kind
                     && kinds(&t.kind)
                 {
                     found = Some(t);
@@ -46,14 +46,14 @@ pub fn checked(app: &VectorcraftApp, id: &str, p: &Value) -> Option<bool> {
         "type.opticalMarginAlignment" => crate::panels::character::shared_text_flag(app, |t| t.optical_margin) == Some(true),
         // Dynamic Text of the first selected type, which the item turns the other way (point type
         // counts as off: the item turns it into area type with Block on).
-        "type.dynamicText" => selected_text(|_| true).is_some_and(|t| t.dynamic_text && !matches!(t.kind, vectorcraft_engine::doc::TextKind::Point)),
+        "type.dynamicText" => selected_text(|_| true).is_some_and(|t| t.dynamic_text && !matches!(t.kind, vectorwaraq_engine::doc::TextKind::Point)),
         "view.outline" => app.outline_view(),
         "view.pixelPreview" => v.pixel_preview,
         "view.trimView" => v.trim_view,
         "view.snapToPixel" => v.snap_to_pixel,
         "view.snapToGlyph" => v.snap_to_glyph,
         // Type on a Path effect of the selected path type.
-        "type.pathOptions" if p.get("effect").is_some() => selected_text(|k| matches!(k, vectorcraft_engine::doc::TextKind::OnPath { .. }))
+        "type.pathOptions" if p.get("effect").is_some() => selected_text(|k| matches!(k, vectorwaraq_engine::doc::TextKind::OnPath { .. }))
             .is_some_and(|t| p.get("effect").and_then(Value::as_str) == Some(t.path_effect.id())),
         "view.smartGuides" => v.smart_guides,
         "edit.autoSpellCheck" => v.auto_spell_check,
@@ -114,25 +114,25 @@ pub fn checked(app: &VectorcraftApp, id: &str, p: &Value) -> Option<bool> {
         "window.brightness" => p.get("brightness").and_then(Value::as_str).and_then(Brightness::parse) == Some(app.ui.brightness),
         "view.slices.lock" => app.session.slices_locked(),
         "object.slice.clipToArtboard" => app.session.active().is_some_and(|d| d.doc.slices_clip_to_artboard),
-        "view.proofColors" => vectorcraft_render::proof::view().proof_colors,
-        "view.overprintPreview" => vectorcraft_render::proof::view().overprint,
-        "view.proofSetup" => p.get("target").and_then(Value::as_str) == Some(vectorcraft_render::proof::view().setup.target.id().as_str()),
+        "view.proofColors" => vectorwaraq_render::proof::view().proof_colors,
+        "view.overprintPreview" => vectorwaraq_render::proof::view().overprint,
+        "view.proofSetup" => p.get("target").and_then(Value::as_str) == Some(vectorwaraq_render::proof::view().setup.target.id().as_str()),
         // Customize… is checked while the proof simulates a profile it chose.
         "ui.proofSetupDialog" => {
             matches!(
-                vectorcraft_render::proof::view().setup.target,
-                vectorcraft_color::cms::ProofTarget::Cmyk(_) | vectorcraft_color::cms::ProofTarget::Rgb(_)
+                vectorwaraq_render::proof::view().setup.target,
+                vectorwaraq_color::cms::ProofTarget::Cmyk(_) | vectorwaraq_color::cms::ProofTarget::Rgb(_)
             )
         }
         "perspective.grid.snap" => perspective_grid(app).is_some_and(|g| g.snap),
         "perspective.grid.lockStation" => perspective_grid(app).is_some_and(|g| g.lock_station),
         "file.documentColorMode" | "object.convertDocumentColorMode" => {
-            let cmyk = app.session.active().is_some_and(|d| d.doc.color_mode == vectorcraft_engine::doc::ColorMode::Cmyk);
+            let cmyk = app.session.active().is_some_and(|d| d.doc.color_mode == vectorwaraq_engine::doc::ColorMode::Cmyk);
             p.get("mode").and_then(Value::as_str) == Some(if cmyk { "cmyk" } else { "rgb" })
         }
         // The ruler context menu lists the document units, the current one checked.
         "document.setUnits" => {
-            p.get("units").and_then(Value::as_str).and_then(vectorcraft_engine::doc::Unit::named) == Some(app.session.general_unit())
+            p.get("units").and_then(Value::as_str).and_then(vectorwaraq_engine::doc::Unit::named) == Some(app.session.general_unit())
         }
         _ => return None,
     })
@@ -165,7 +165,7 @@ fn swapped_out(id: &str, why_off: &mut dyn FnMut(&str) -> Option<Option<String>>
 
 /// Menu items shown only with Preferences › Type › Show East Asian Options on: Type › Composite
 /// Fonts… and Type › Kinsoku Shori Settings….
-fn east_asian_hidden(app: &VectorcraftApp, id: &str) -> bool {
+fn east_asian_hidden(app: &VectorwaraqApp, id: &str) -> bool {
     [crate::dialogs::composite_fonts::COMMAND, crate::dialogs::kinsoku_sets::COMMAND].contains(&id) && !app.session.prefs.show_east_asian_options
 }
 
@@ -173,14 +173,14 @@ fn east_asian_hidden(app: &VectorcraftApp, id: &str) -> bool {
 /// or off), or `None` while they leave it out: an empty slot ([`hidden_when_disabled`]), an item
 /// another stands in for ([`swapped_out`]) or an East Asian item with those options hidden
 /// ([`east_asian_hidden`]), or a disabled type conversion.
-pub fn shown_state(app: &VectorcraftApp, id: &str, p: &Value) -> Option<(bool, Option<bool>)> {
+pub fn shown_state(app: &VectorwaraqApp, id: &str, p: &Value) -> Option<(bool, Option<bool>)> {
     shown_state_with(app, id, p, &mut |id| why_off(app, id))
 }
 
 /// [`shown_state`] with `why_off` answering [`why_off`] for each command id it asks about: a caller that keeps the
 /// answers runs each command's check once.
 pub(crate) fn shown_state_with(
-    app: &VectorcraftApp,
+    app: &VectorwaraqApp,
     id: &str,
     p: &Value,
     why_off: &mut dyn FnMut(&str) -> Option<Option<String>>,
@@ -193,7 +193,7 @@ pub(crate) fn shown_state_with(
                 app.session.active().is_some_and(|d| !d.selection.is_empty())
             })
         && (id != crate::addons::select::link_status::COMMAND || crate::addons::select::link_status::enabled(app, p))
-        && (!vectorcraft_engine::cmd::plugin::is_command_id(id) || crate::dialogs::plugin::canvas_item_enabled(app, id, p));
+        && (!vectorwaraq_engine::cmd::plugin::is_command_id(id) || crate::dialogs::plugin::canvas_item_enabled(app, id, p));
     // Keep conversion labels in the catalog while leaving unavailable rows out of the Type menu.
     let hide_disabled = hidden_when_disabled(id) || matches!(id, "type.convertToAreaType" | "type.convertToPointType");
     if (!en && hide_disabled) || swapped_out(id, why_off) || east_asian_hidden(app, id) {
@@ -205,19 +205,19 @@ pub(crate) fn shown_state_with(
 /// Changes whenever a plug-in is installed or removed: Object › Plug-ins and Effect › Plug-ins
 /// list them (the command palette's cache follows it).
 pub fn plugin_revision() -> u64 {
-    vectorcraft_plugins::registry::revision()
+    vectorwaraq_plugins::registry::revision()
 }
 
 /// The shortcut entry `key` ([`crate::keymap`]'s entry keys) shows: its first single-press binding in
 /// the window's keymap, under the user's set in use (Edit → Keyboard Shortcuts). `None` before the
 /// window's first frame.
-pub fn shortcut_of(app: &VectorcraftApp, key: &str) -> Option<Chord> {
+pub fn shortcut_of(app: &VectorwaraqApp, key: &str) -> Option<Chord> {
     command_shortcuts(app)(&crate::keymap::command_of(key))
 }
 
 /// The shortcut each command shows, as [`shortcut_of`] reads it, for a caller that asks for many: the
 /// keymap is read once. `None` for every command before the window's first frame.
-pub(crate) fn command_shortcuts(app: &VectorcraftApp) -> impl Fn(&CommandRef) -> Option<Chord> + '_ {
+pub(crate) fn command_shortcuts(app: &VectorwaraqApp) -> impl Fn(&CommandRef) -> Option<Chord> + '_ {
     let ctx = app.ui_ctx.as_ref();
     let window = ctx.and_then(commands::keymap);
     // The window's keymap takes a change of the set (`shortcuts.set`) from its next frame; the set is read until then.
@@ -235,7 +235,7 @@ pub(crate) fn command_shortcuts(app: &VectorcraftApp) -> impl Fn(&CommandRef) ->
         match &pending {
             None => commands::chord(ctx, command),
             Some(keymap) => {
-                keymap.bindings(command).into_iter().find(|b| b.trigger.press == craft::keymap::PressKind::Single).map(|b| b.trigger.chord)
+                keymap.bindings(command).into_iter().find(|b| b.trigger.press == waraq::keymap::PressKind::Single).map(|b| b.trigger.chord)
             }
         }
     }
@@ -246,7 +246,7 @@ pub(crate) fn command_shortcuts(app: &VectorcraftApp) -> impl Fn(&CommandRef) ->
 /// tool (its marked text isn't committed yet): Undo/Redo — the native menu takes ⌘Z ahead of the
 /// IME —, the clipboard and the selection.
 /// Clear History and New Document from State also wait: they end the typing session as Undo does.
-pub(crate) fn waits_for_ime(app: &VectorcraftApp, id: &str) -> bool {
+pub(crate) fn waits_for_ime(app: &VectorwaraqApp, id: &str) -> bool {
     app.session.tool_composing()
         && (matches!(
             id,
@@ -262,13 +262,13 @@ pub(crate) fn waits_for_ime(app: &VectorcraftApp, id: &str) -> bool {
 pub(super) const SUBJECT_COMMANDS: [&str; 3] = ["appearance.addFill", "appearance.addStroke", "svgFilter.apply"];
 
 /// Is there an Appearance panel subject: a targeted layer, group or object, or a selected one?
-pub(super) fn has_subject(app: &VectorcraftApp) -> bool {
+pub(super) fn has_subject(app: &VectorwaraqApp) -> bool {
     app.session.active().is_some_and(|st| !st.selection.subjects().is_empty())
 }
 
 /// Can command `id` run now? An engine command asks the engine, a UI command the app's state;
 /// none that would act on text an input method is still composing.
-pub fn enabled(app: &VectorcraftApp, id: &str) -> bool {
+pub fn enabled(app: &VectorwaraqApp, id: &str) -> bool {
     why_off(app, id).is_none()
 }
 
@@ -282,7 +282,7 @@ thread_local! {
 /// engine's reason when the engine's check of an engine command fails, and with the reason of
 /// [`crate::panels::align::why_off`] for an Align panel button. The engine's check runs at most
 /// once.
-pub(crate) fn why_off(app: &VectorcraftApp, id: &str) -> Option<Option<String>> {
+pub(crate) fn why_off(app: &VectorwaraqApp, id: &str) -> Option<Option<String>> {
     #[cfg(test)]
     WHY_OFF_ASKED.with_borrow_mut(|asked| asked.push(id.to_string()));
     if waits_for_ime(app, id) {
@@ -300,10 +300,10 @@ pub(crate) fn why_off(app: &VectorcraftApp, id: &str) -> Option<Option<String>> 
     if let Some(b) = crate::panels::align::button(id) {
         return crate::panels::align::why_off(app, &b);
     }
-    if let Some(c) = vectorcraft_engine::find_command(id) {
+    if let Some(c) = vectorwaraq_engine::find_command(id) {
         return match (c.enabled)(&app.session) {
             Ok(()) if matches!(id, "graph.setData" | "graph.setType" | "graph.column" | "graph.marker") => {
-                (!vectorcraft_engine::has_graph_selection(&app.session)).then(|| Some("select a graph".into()))
+                (!vectorwaraq_engine::has_graph_selection(&app.session)).then(|| Some("select a graph".into()))
             }
             Ok(()) => None,
             // The system clipboard's contents can be pasted into an open document with an empty
@@ -327,17 +327,17 @@ thread_local! {
 /// Why Object › Expand… can't open now: dimmed with nothing selected, and with
 /// [`crate::dialogs::expand::appearance_first`] for appearance attributes, which Expand Appearance expands first
 /// (#3089). The selection's appearance is walked once, for the row's state and its tooltip together.
-fn expand_dialog_off(app: &VectorcraftApp) -> Option<Option<String>> {
+fn expand_dialog_off(app: &VectorwaraqApp) -> Option<Option<String>> {
     if !app.session.active().is_some_and(|d| !d.selection.is_empty()) {
         return Some(None);
     }
     #[cfg(test)]
     APPEARANCE_WALKS.set(APPEARANCE_WALKS.get() + 1);
-    vectorcraft_engine::cmd::expand::has_appearance(&app.session).then(|| Some(crate::dialogs::expand::appearance_first().to_string()))
+    vectorwaraq_engine::cmd::expand::has_appearance(&app.session).then(|| Some(crate::dialogs::expand::appearance_first().to_string()))
 }
 
 /// Can UI command `id` run now?
-fn ui_enabled(app: &VectorcraftApp, id: &str) -> bool {
+fn ui_enabled(app: &VectorwaraqApp, id: &str) -> bool {
     match id {
         // Presentation Mode shows no panel.
         "window.panel" => app.ui.screen_mode < 3,
@@ -360,7 +360,7 @@ fn ui_enabled(app: &VectorcraftApp, id: &str) -> bool {
         "file.cancelOpen" => crate::opening::can_cancel(app),
         "file.openInBackground" => crate::opening::any_shown(app),
         "file.cancelPlace" => crate::placing::can_cancel(app),
-        crate::dialogs::failed_plugins::COMMAND => vectorcraft_engine::cmd::plugin::failed_load_count(&app.session) > 0,
+        crate::dialogs::failed_plugins::COMMAND => vectorwaraq_engine::cmd::plugin::failed_load_count(&app.session) > 0,
         "plugin.cancelRuns" => crate::plugin_runs::any_running(app),
         "plugin.hideRuns" => crate::plugin_runs::any_shown(app),
         "imageTrace.cancelRuns" => crate::trace_runs::any_running(app),
@@ -440,7 +440,7 @@ fn ui_enabled(app: &VectorcraftApp, id: &str) -> bool {
         "links.editOriginal" | "links.reveal" => selected_image(app, |im| im.link.is_some()) || selected_placed(app),
         "ui.placementOptionsDialog" => selected_image(app, |_| true) || selected_placed(app),
         "links.copyInfo" => !crate::panels::links::selected_rows_of_app(app).is_empty(),
-        "ui.relinkDialog" => crate::file_asks::can(app, craft::host::PickKind::Open) && (selected_image(app, |_| true) || selected_placed(app)),
+        "ui.relinkDialog" => crate::file_asks::can(app, waraq::host::PickKind::Open) && (selected_image(app, |_| true) || selected_placed(app)),
         "ui.findLinksInFolder" => app.session.active().is_some(),
         "ui.packageDialog" | "docInfo.save" | "ui.cutDialog" => app.session.active().is_some(),
         "ui.cutDryRun" => crate::dialogs::cut::is_open(app),
@@ -484,22 +484,22 @@ fn ui_enabled(app: &VectorcraftApp, id: &str) -> bool {
 }
 
 /// Is a placed document selected?
-fn selected_placed(app: &VectorcraftApp) -> bool {
+fn selected_placed(app: &VectorwaraqApp) -> bool {
     app.session.active().is_some_and(|st| {
-        st.selection.objects.iter().any(|id| st.doc.node(*id).is_some_and(|n| matches!(n.kind, vectorcraft_doc::NodeKind::PlacedDocument(_))))
+        st.selection.objects.iter().any(|id| st.doc.node(*id).is_some_and(|n| matches!(n.kind, vectorwaraq_doc::NodeKind::PlacedDocument(_))))
     })
 }
 
 /// Is an image `keep` accepts selected?
-pub(super) fn selected_image(app: &VectorcraftApp, keep: impl Fn(&vectorcraft_doc::ImageObject) -> bool) -> bool {
+pub(super) fn selected_image(app: &VectorwaraqApp, keep: impl Fn(&vectorwaraq_doc::ImageObject) -> bool) -> bool {
     app.session.active().is_some_and(|st| {
-        st.selection.objects.iter().any(|id| st.doc.node(*id).is_some_and(|n| matches!(&n.kind, vectorcraft_doc::NodeKind::Image(im) if keep(im))))
+        st.selection.objects.iter().any(|id| st.doc.node(*id).is_some_and(|n| matches!(&n.kind, vectorwaraq_doc::NodeKind::Image(im) if keep(im))))
     })
 }
 
 /// Whether the open paragraph (`para`) or character style dialog, its options or a new style, has settings on its
 /// shown tab for Reset Panel to clear.
-fn style_tab_resets(app: &VectorcraftApp, para: bool) -> bool {
+fn style_tab_resets(app: &VectorwaraqApp, para: bool) -> bool {
     use crate::dialogs::char_style_options::CharStyleOptions;
     use crate::dialogs::new_text_style::NewTextStyle;
     use crate::dialogs::para_style_options::ParaStyleOptions;

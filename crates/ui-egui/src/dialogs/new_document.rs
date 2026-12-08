@@ -1,4 +1,4 @@
-//! File → New: the framework's New Document dialog over VectorCraft's settings. The cards (Recent,
+//! File → New: the framework's New Document dialog over VectorWaraq's settings. The cards (Recent,
 //! Saved and the built-in categories of `file.newPresets`) and the Preset Details rows (size and
 //! units, orientation, artboards, bleed, background contents, Advanced Options, More Settings and
 //! Manage Profiles) are this file's; the tabs, the card grid, the name field with Save Preset and
@@ -18,36 +18,36 @@
 use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::{Background, ColorMode, Unit};
-use vectorcraft_engine::cmd::newdoc::{self, ArtboardLayout, DocSettings, MAX_ARTBOARDS, PreviewMode, ProfileFile, RASTER_PPI};
+use vectorwaraq_doc::{Background, ColorMode, Unit};
+use vectorwaraq_engine::cmd::newdoc::{self, ArtboardLayout, DocSettings, MAX_ARTBOARDS, PreviewMode, ProfileFile, RASTER_PPI};
 
-use craft::behavior::{ColumnWidth, CursorIcon, IconId, Input, Metrics, PartKey, Sense};
-use craft::theme::Srgba;
-use craft::ui::buttons::Button;
-use craft::ui::choice::{Checkbox, Segmented, SwatchMetrics};
-use craft::ui::contract::{
+use waraq::behavior::{ColumnWidth, CursorIcon, IconId, Input, Metrics, PartKey, Sense};
+use waraq::theme::Srgba;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::{Checkbox, Segmented, SwatchMetrics};
+use waraq::ui::contract::{
     Access, Bind, Common, Component, Cx, Entry, FieldLayout, Gap, MeasureCx, PaintUi, PartsCx, Props as _, Role, Show as _, ShowContainer as _,
     SideLabel, Sizing, clicked,
 };
-use craft::ui::display::{Shade, Text};
-use craft::ui::form::Field;
-use craft::ui::layout::CellAlign;
-use craft::ui::layout_components::{Grid, Row, Stack};
-use craft::ui::patterns::form_dialogs::{
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::form::Field;
+use waraq::ui::layout::CellAlign;
+use waraq::ui::layout_components::{Grid, Row, Stack};
+use waraq::ui::patterns::form_dialogs::{
     CardCx, CardSource, DetailsCx, DocumentCard, DocumentSettings, HostedNewDocument, NewDocumentDialog, Orientation, PresetCategory,
 };
-use craft::ui::patterns::presets::{GroupPath, NamedPresetEvent, PresetLibrary};
-use craft::ui::pickers::Select;
-use craft::ui::popover::Popover;
-use craft::ui::primitives::{PaintShape, StrokeWidth};
-use craft::ui::runtime::env::{Env, Label, LengthUnits, UnitKind, WordRows};
-use craft::ui::sections::Section;
-use craft::ui::style::{ComponentStyle, DataColor, StyleColor, StyleCx, TypeRole};
-use craft::ui::text::{LinkMode, LinkedWords, NumberField, follow_equal, link_toggle};
+use waraq::ui::patterns::presets::{GroupPath, NamedPresetEvent, PresetLibrary};
+use waraq::ui::pickers::Select;
+use waraq::ui::popover::Popover;
+use waraq::ui::primitives::{PaintShape, StrokeWidth};
+use waraq::ui::runtime::env::{Env, Label, LengthUnits, UnitKind, WordRows};
+use waraq::ui::sections::Section;
+use waraq::ui::style::{ComponentStyle, DataColor, StyleColor, StyleCx, TypeRole};
+use waraq::ui::text::{LinkMode, LinkedWords, NumberField, follow_equal, link_toggle};
 use egui::{Color32, Rect, Response, Vec2};
 
 use super::host::open_held;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The fields `file.new` takes.
 const PARAMS: [&str; 14] = [
@@ -88,7 +88,7 @@ const RESET_PROFILE: &str = "profile.reset";
 const EDIT_PROFILE: &str = "profile.edit";
 /// The size fields' range, in points: the engine accepts a side up to the canvas less both bleeds.
 // PLAN: `newdoc::MAX_SIDE` and `MAX_SPACING` are private to the engine; the two constants repeat their values.
-const MAX_SIDE: f64 = vectorcraft_doc::MAX_COORD - 2.0 * vectorcraft_doc::setup::MAX_BLEED;
+const MAX_SIDE: f64 = vectorwaraq_doc::MAX_COORD - 2.0 * vectorwaraq_doc::setup::MAX_BLEED;
 const MIN_SIDE: f64 = 0.01;
 const MAX_SPACING: f64 = 1.0e5;
 
@@ -182,7 +182,7 @@ pub(crate) struct Setup {
 
 impl Setup {
     /// The setup the app's session gives now.
-    fn of(app: &VectorcraftApp) -> Self {
+    fn of(app: &VectorwaraqApp) -> Self {
         Self {
             untitled: app.session.peek_untitled().to_string(),
             profiles: newdoc::profile_names().map(|name| (name, app.session.new_doc_profile_file(name))).collect(),
@@ -437,8 +437,8 @@ fn background_chip(ui: &mut egui::Ui, background: Background) {
     BackgroundChip::new(name, background).show(ui);
 }
 
-// TEMPORARY: craft-libs on the pinned rev has no display-only PaintChip, so this chip draws the swatch-size well
-// itself. Replace it with `PaintChip::chip_size(PaintChipSize::Swatch).display_only()` once storytold/craft-libs#4953
+// TEMPORARY: waraq-libs on the pinned rev has no display-only PaintChip, so this chip draws the swatch-size well
+// itself. Replace it with `PaintChip::chip_size(PaintChipSize::Swatch).display_only()` once waraq-apps/waraq-libs#4953
 // merges and the pin moves past it.
 
 /// The No Color diagonal stops this many well heights short of the chip's edges, as PaintChip's does.
@@ -469,7 +469,7 @@ pub(crate) struct BackgroundChipStyle {
 ///
 /// - Pointer and keys: none; it is not a Tab stop and draws as an enabled chip.
 /// - AccessKit: a color well named by the label, its value the hex or "No Color".
-#[derive(craft::ui::contract::Component, craft::ui::contract::Props)]
+#[derive(waraq::ui::contract::Component, waraq::ui::contract::Props)]
 #[component(sample = background_chip_sample)]
 pub(crate) struct BackgroundChip {
     #[common]
@@ -590,11 +590,11 @@ fn bleed_row(ui: &mut egui::Ui, s: &mut DocSettings, memory: &mut Memory, length
         let field = Field::new(sides[i].clone()).layout(FieldLayout::Above).side(SideLabel::new().scrub(true)).sizing(Sizing::Content);
         field.id_salt(("bleed", i)).show(ui, |ui, _| {
             let field = NumberField::length(sides[i].clone(), Bind::given(Some(s.bleed[i])), lengths)
-                .range(0.0..=vectorcraft_doc::setup::MAX_BLEED)
+                .range(0.0..=vectorwaraq_doc::setup::MAX_BLEED)
                 .scrub_by_label()
                 .sizing(Sizing::Content);
             if let Some(v) = field.show(ui).edit.events.committed().copied().flatten().filter(|v| v.is_finite()) {
-                edited = Some((i, v.clamp(0.0, vectorcraft_doc::setup::MAX_BLEED)));
+                edited = Some((i, v.clamp(0.0, vectorwaraq_doc::setup::MAX_BLEED)));
             }
         });
     };
@@ -809,7 +809,7 @@ fn manage_profiles(ui: &mut egui::Ui, setup: &Setup, action: &mut Option<String>
 const PROFILE_COLUMNS: [ColumnWidth; 3] = [ColumnWidth::Content, ColumnWidth::Content, ColumnWidth::Content];
 
 /// The category of the settings New Document opens on: the most recent, else Print.
-fn first_category(app: &VectorcraftApp) -> &'static str {
+fn first_category(app: &VectorwaraqApp) -> &'static str {
     if app.session.prefs.recent_new_docs.is_empty() { "Print" } else { "Recent" }
 }
 
@@ -817,7 +817,7 @@ fn first_category(app: &VectorcraftApp) -> &'static str {
 /// the category has none. The most recent entry keeps its size and takes Preferences › Units ›
 /// General, as the built-in presets do, unless it is in pixels or it is a saved preset in the units
 /// it was saved in.
-fn first_settings(app: &VectorcraftApp, category: &str) -> Option<VcNewDocument> {
+fn first_settings(app: &VectorwaraqApp, category: &str) -> Option<VcNewDocument> {
     let first = newdoc::category(&app.session, category)?.into_iter().next()?;
     // `file.new` reads a named preset in its own units, and names the entry Custom in others.
     let as_saved = newdoc::find(&app.session, &first.name).is_some_and(|p| p.units == first.units);
@@ -828,7 +828,7 @@ fn first_settings(app: &VectorcraftApp, category: &str) -> Option<VcNewDocument>
 }
 
 /// The settings New Document opens on.
-fn offered(app: &VectorcraftApp) -> VcNewDocument {
+fn offered(app: &VectorwaraqApp) -> VcNewDocument {
     first_settings(app, first_category(app)).unwrap_or_else(|| VcNewDocument {
         title: app.session.peek_untitled().to_string(),
         settings: DocSettings { units: app.session.default_units(), ..DocSettings::default() },
@@ -838,16 +838,16 @@ fn offered(app: &VectorcraftApp) -> VcNewDocument {
 }
 
 /// The words that name New Document's name field "Document Name" while the dialog is open, for the window's shell to
-/// show its dialogs under. The framework names the field "Name". Temporary: this is removed once the craft-libs pin
-/// includes storytold/craft-libs#5291, which names the field and gives Save Document Preset its save icon.
-pub(crate) fn name_words(app: &VectorcraftApp) -> Option<WordRows> {
+/// show its dialogs under. The framework names the field "Name". Temporary: this is removed once the waraq-libs pin
+/// includes waraq-apps/waraq-libs#5291, which names the field and gives Save Document Preset its save icon.
+pub(crate) fn name_words(app: &VectorwaraqApp) -> Option<WordRows> {
     let open = app.dialogs()?.with(|host| host.is_open::<HostedNewDocument<VcNewDocument>>());
-    open.then(|| WordRows::new().row(craft::i18n::Word::keyed("newDocument.name", "Name"), tl!("Document Name")))
+    open.then(|| WordRows::new().row(waraq::i18n::Word::keyed("newDocument.name", "Name"), tl!("Document Name")))
 }
 
 /// Open New Document on the most recent settings (or Letter), named after the next untitled
 /// document, in Preferences › Units › General.
-pub fn open(app: &mut VectorcraftApp) {
+pub fn open(app: &mut VectorwaraqApp) {
     let Some(ctx) = app.ui_ctx.clone() else {
         app.status(tl!("There is no window to show New Document in."));
         return;
@@ -883,7 +883,7 @@ pub fn open(app: &mut VectorcraftApp) {
 /// (`file.newPresets.save` and `.delete`) and the Manage Profiles buttons (`file.newProfiles.reset`
 /// and `.edit`; an Edit that succeeds closes the dialog). A frame's second pass finds nothing: the
 /// dialog hands each request over once.
-pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     let (presets, actions) = dialogs.with(|host| match host.get_mut::<HostedNewDocument<VcNewDocument>>() {
         Some(d) => {
@@ -940,7 +940,7 @@ enum PresetEdit {
 }
 
 /// Store `doc` as the preset `name`.
-fn save_preset(app: &mut VectorcraftApp, name: &str, doc: &VcNewDocument) -> Result<Value, String> {
+fn save_preset(app: &mut VectorwaraqApp, name: &str, doc: &VcNewDocument) -> Result<Value, String> {
     let mut p = params(app, doc);
     p.insert("name".into(), json!(name));
     p.remove("preset");
@@ -949,7 +949,7 @@ fn save_preset(app: &mut VectorcraftApp, name: &str, doc: &VcNewDocument) -> Res
 
 /// Run the Manage Profiles action `id` (`profile.reset:<name>` or `profile.edit:<name>`); true when
 /// it was an Edit that opened the profile, which closes New Document.
-fn profile_action(app: &mut VectorcraftApp, id: &str) -> bool {
+fn profile_action(app: &mut VectorwaraqApp, id: &str) -> bool {
     let Some((verb, name)) = id.split_once(':') else { return false };
     let command = match verb {
         RESET_PROFILE => "file.newProfiles.reset",
@@ -967,7 +967,7 @@ fn profile_action(app: &mut VectorcraftApp, id: &str) -> bool {
 
 /// Say in the status bar when `file.new`'s result `r` reports a profile it could not read, or
 /// color profiles its file carries that can't be used.
-fn report_profile(app: &mut VectorcraftApp, r: &Value) {
+fn report_profile(app: &mut VectorwaraqApp, r: &Value) {
     if let Some(e) = r.get("profileError") {
         let (name, reason) = (e["profile"].as_str().unwrap_or_default(), e["reason"].as_str().unwrap_or_default());
         app.status(format!("The {name} profile could not be read, so the new document has the default settings: {reason}"));
@@ -978,7 +978,7 @@ fn report_profile(app: &mut VectorcraftApp, r: &Value) {
 
 /// New Without Dialog (`file.newWithoutDialog`, Cmd+Alt+N): create the document [`open`] would
 /// offer, as its Create would, without showing the dialog. A dialog already open stays open.
-pub fn create_without_dialog(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn create_without_dialog(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let p = params(app, &offered(app));
     let r = app.run("file.new", Value::Object(p))?;
     report_profile(app, &r);
@@ -986,7 +986,7 @@ pub fn create_without_dialog(app: &mut VectorcraftApp) -> Result<Value, String> 
 }
 
 /// The `file.new` params of `doc`.
-fn params(app: &VectorcraftApp, doc: &VcNewDocument) -> Map<String, Value> {
+fn params(app: &VectorwaraqApp, doc: &VcNewDocument) -> Map<String, Value> {
     let Value::Object(fields) = doc.value() else { return Map::new() };
     let mut p: Map<String, Value> = PARAMS.iter().filter_map(|k| Some((k.to_string(), fields.get(*k)?.clone()))).collect();
     // Only a preset `file.new` knows keeps its name; Custom and Recent entries made from none don't.
@@ -1010,27 +1010,27 @@ pub(crate) fn preset_name(name: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use crate::tests::panel_harness::Panel;
-    use craft::ui::contract::Role;
-    use craft::ui::dialog::StackDialog;
+    use waraq::ui::contract::Role;
+    use waraq::ui::dialog::StackDialog;
     use egui::{Key, Modifiers};
     use serde_json::json;
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
     use super::*;
 
     type Hosted = HostedNewDocument<VcNewDocument>;
 
     /// An app with a window context, so New Document has a host to open on.
-    fn app() -> VectorcraftApp {
-        crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()))
+    fn app() -> VectorwaraqApp {
+        crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()))
     }
 
-    fn ctx(app: &VectorcraftApp) -> egui::Context {
+    fn ctx(app: &VectorwaraqApp) -> egui::Context {
         app.ui_ctx.clone().unwrap()
     }
 
     /// The open dialog's fields, as `ui.dialog.get` lists them.
-    fn fields(app: &VectorcraftApp) -> Value {
+    fn fields(app: &VectorwaraqApp) -> Value {
         app.dialogs().unwrap().with(|h| h.get::<Hosted>().unwrap().json_fields().unwrap())
     }
 
@@ -1258,7 +1258,7 @@ mod tests {
     }
 
     /// Set a field of the open dialog, as `ui.dialog.set` does.
-    fn set(app: &VectorcraftApp, field: &str, value: Value) -> Result<(), String> {
+    fn set(app: &VectorwaraqApp, field: &str, value: Value) -> Result<(), String> {
         let ctx = ctx(app);
         app.dialogs().unwrap().with(|h| {
             let id = h.get::<Hosted>().unwrap().id();
@@ -1283,7 +1283,7 @@ mod tests {
     }
 
     /// Press Create: the dialog files its answer and the pump runs `file.new` with it.
-    fn create(app: &mut VectorcraftApp) {
+    fn create(app: &mut VectorwaraqApp) {
         let ctx = ctx(app);
         app.dialogs().unwrap().with(|h| h.confirm::<Hosted>(&ctx));
         crate::dialogs::host::pump(app, &ctx);
@@ -1292,23 +1292,23 @@ mod tests {
     }
 
     /// Create, then the new document's units.
-    fn create_units(app: &mut VectorcraftApp) -> Unit {
+    fn create_units(app: &mut VectorwaraqApp) -> Unit {
         create(app);
         assert!(app.dialogs().unwrap().with(|h| !h.is_open::<Hosted>()), "{:?}", app.ui.status);
         app.session.active().unwrap().doc.units
     }
 
-    fn general_units(app: &mut VectorcraftApp, units: &str) {
+    fn general_units(app: &mut VectorwaraqApp, units: &str) {
         app.run("prefs.set", json!({"key": "unitsGeneral", "value": units, "documentUnits": false})).unwrap();
     }
 
     /// The window's frames with the dialog open, laid out; the last frame's output.
-    fn laid_out(app: &mut VectorcraftApp) -> egui::FullOutput {
+    fn laid_out(app: &mut VectorwaraqApp) -> egui::FullOutput {
         laid_out_in(app, egui::vec2(1280.0, 900.0))
     }
 
     /// [`laid_out`] in a window of `size`.
-    fn laid_out_in(app: &mut VectorcraftApp, size: egui::Vec2) -> egui::FullOutput {
+    fn laid_out_in(app: &mut VectorwaraqApp, size: egui::Vec2) -> egui::FullOutput {
         let ctx = ctx(app);
         let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, size);
         let mut frame = |i: u32| {
@@ -1351,8 +1351,8 @@ mod tests {
     /// card that is not selected still stands apart from the dialog.
     #[test]
     fn resting_preset_cards_stand_on_a_tile() {
-        use craft::ui::runtime::env::Env;
-        use craft::ui::style::rgba_color;
+        use waraq::ui::runtime::env::Env;
+        use waraq::ui::style::rgba_color;
         let mut scrim = egui::Color32::TRANSPARENT;
         let mut theme =
             crate::testing::ui_context().run_ui(Default::default(), |ui| scrim = rgba_color(Env::of(ui).tokens.tokens().color.surface.scrim));
@@ -1397,7 +1397,7 @@ mod tests {
     /// the built-in cards turn to the picked orientation (#2860).
     #[test]
     fn recent_cards_keep_the_orientation_they_were_made_in() {
-        let app = VectorcraftApp::new(Session::new(), Default::default());
+        let app = VectorwaraqApp::new(Session::new(), Default::default());
         let a3 = newdoc::find(&app.session, "A3").unwrap();
         let landscape = VcNewDocument::of(DocSettings { width: a3.height, height: a3.width, ..a3.clone() });
         let portrait = VcNewDocument::of(a3.clone());
@@ -1465,7 +1465,7 @@ mod tests {
         let st = app.session.active().unwrap();
         let rects: Vec<_> = st.doc.artboards.iter().map(|a| (a.rect.x0, a.rect.y0)).collect();
         assert_eq!(rects, [(0.0, 0.0), (3850.0, 0.0), (0.0, 2170.0), (3850.0, 2170.0)]);
-        assert_eq!(st.doc.setup.background, vectorcraft_doc::Background::White);
+        assert_eq!(st.doc.setup.background, vectorwaraq_doc::Background::White);
         assert!(app.ui.view.pixel_preview, "Pixel preview mode");
         // Next time it opens on the document just made, named after the next untitled one.
         open(&mut app);
@@ -1481,11 +1481,11 @@ mod tests {
         let ctx = ctx(&app);
         let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 900.0));
         // Each frame gives the app's input once, as the hosts do.
-        let frame = |app: &mut VectorcraftApp, i: u32| {
+        let frame = |app: &mut VectorwaraqApp, i: u32| {
             let mut raw = egui::RawInput { time: Some(0.1 * f64::from(i)), screen_rect: Some(screen), ..Default::default() };
             app.adopt_context(&ctx);
             app.raw_input(&ctx, &mut raw);
-            craft::ui::shell::embed::before_input(&ctx, |out| app.frame_input(out));
+            waraq::ui::shell::embed::before_input(&ctx, |out| app.frame_input(out));
             let mut out = ctx.run_ui(raw, |ui| app.ui(ui));
             out.textures_delta.clear();
             out
@@ -1510,7 +1510,7 @@ mod tests {
     /// and each caption touched the field above it.
     #[test]
     fn preset_details_rows_stand_a_stack_gap_apart() {
-        use craft::ui::contract::Gap;
+        use waraq::ui::contract::Gap;
         let mut stack = 0.0;
         let mut theme = crate::testing::ui_context().run_ui(Default::default(), |ui| stack = Gap::Stack.points(ui));
         theme.textures_delta.clear();
@@ -1822,10 +1822,10 @@ mod tests {
         assert!(setup.profiles.iter().all(|(_, file)| *file == ProfileFile::None));
         assert!(profile_action(&mut app, "profile.edit:Print"), "Edit closes the dialog");
         assert_eq!(app.session.active().unwrap().doc.title, "Print");
-        assert!(dir.join("Print.vectorcraft").is_file());
+        assert!(dir.join("Print.vectorwaraq").is_file());
         assert!(Setup::of(&app).profiles.iter().any(|(name, file)| *name == "Print" && *file == ProfileFile::Plain));
         assert!(!profile_action(&mut app, "profile.reset:Print"), "Reset leaves the dialog open");
-        assert!(!dir.join("Print.vectorcraft").exists());
+        assert!(!dir.join("Print.vectorwaraq").exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -1837,7 +1837,7 @@ mod tests {
         for code in ["en", "de", "fr", "el"] {
             for width in [800.0, 640.0, 540.0, 799.0, 801.0] {
                 let services = crate::Services { download: Some(Box::new(|_: &str, _: &[u8]| Ok(()))), ..Default::default() };
-                let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+                let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
                 app.session.prefs.interface_language = code.into();
                 let lang = crate::i18n::Lang::from_code(code).unwrap();
                 crate::i18n::set_current(lang);
@@ -1849,7 +1849,7 @@ mod tests {
                 let size = vec2(width, 500.0);
                 let screen = Rect::from_min_size(Pos2::ZERO, size);
                 let mut time = 0.0;
-                let mut draw = |app: &mut VectorcraftApp, events| {
+                let mut draw = |app: &mut VectorwaraqApp, events| {
                     time += 0.25;
                     let out = crate::testing::app_frame(
                         app,
@@ -1951,7 +1951,7 @@ mod tests {
         let chip_name = "Background Contents swatch";
         let mut app = app();
         open(&mut app);
-        let look = |app: &mut VectorcraftApp| {
+        let look = |app: &mut VectorwaraqApp| {
             let out = laid_out_in(app, egui::vec2(1280.0, 900.0));
             let nodes = out.platform_output.accesskit_update.map(|u| u.nodes).unwrap_or_default();
             let find = |name: &str, role: Role| {

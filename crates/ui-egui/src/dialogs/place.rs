@@ -4,23 +4,23 @@
 //!
 //! Fields: `files` (`[{path} | {name}]`), `link`, `template`, `replace`, `showImportOptions` (each
 //! PDF, DXF or text file asks for its import options before it is placed), and `__replace` (one file
-//! and one selected object: Replace applies), `__documents` and `__others` (VectorCraft documents
+//! and one selected object: Replace applies), `__documents` and `__others` (VectorWaraq documents
 //! from files are picked, other files are: what Link's tooltip explains), `__info` (a line per
 //! file; on the desktop the lines are read off the UI thread and are empty until they are read,
 //! [`crate::place::fill_lines`]).
 
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
-use craft::ui::display::{Shade, Text};
-use craft::ui::layout_components::Row;
-use craft::ui::patterns::form_dialogs::FormDialog;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::layout_components::Row;
+use waraq::ui::patterns::form_dialogs::FormDialog;
 use egui::Ui;
 use serde_json::{Value, json};
-use vectorcraft_engine::cmd::fileio;
+use vectorwaraq_engine::cmd::fileio;
 
 use crate::place::PlaceOptions;
-// PLAN: assumed craft_ui paths for Checkbox and the other components, as in place.rs.
+// PLAN: assumed waraq_ui paths for Checkbox and the other components, as in place.rs.
 
 /// The host key of the Place dialog.
 pub const KIND: &str = "place";
@@ -48,7 +48,7 @@ pub(crate) struct PlaceDialog {
     options: PlaceOptions,
     /// One file and one selected object: Replace applies.
     replace_enabled: bool,
-    /// VectorCraft documents are among the files.
+    /// VectorWaraq documents are among the files.
     documents: bool,
     /// Other files are among them.
     others: bool,
@@ -156,7 +156,7 @@ impl StackDialog for PlaceDialog {
     }
 }
 
-/// Link's tooltip: what it does for the files picked (images, VectorCraft documents, or both), a
+/// Link's tooltip: what it does for the files picked (images, VectorWaraq documents, or both), a
 /// line each.
 pub(crate) fn link_tip(documents: bool, others: bool) -> String {
     let lines = match (documents, others) {

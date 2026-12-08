@@ -1,7 +1,7 @@
 use serde_json::{Value, json};
-use vectorcraft_doc::color::{Color, Paint};
-use vectorcraft_doc::{Appearance, AppearanceItem, Node, NodeId};
-use vectorcraft_geom::{BezPath, Rect};
+use vectorwaraq_doc::color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, AppearanceItem, Node, NodeId};
+use vectorwaraq_geom::{BezPath, Rect};
 
 use super::*;
 
@@ -269,10 +269,10 @@ fn a_clipping_group_with_revolve_and_rotate_expands_the_art_revolve_cuts() {
     let fill = art.appearance.items.iter().find(|i| matches!(i, AppearanceItem::Fill(_))).cloned().unwrap();
     art.appearance.items = vec![fill; super::super::MAX_MEMBERS + 4];
     let mut clip = Node::path(NodeId(2), square(100.0, 100.0, 50.0), Appearance::default());
-    if let vectorcraft_doc::NodeKind::Path { clipping, .. } = &mut clip.kind {
+    if let vectorwaraq_doc::NodeKind::Path { clipping, .. } = &mut clip.kind {
         *clipping = true;
     }
-    let mut n = Node::new(NodeId(1), vectorcraft_doc::NodeKind::Group { children: vec![Arc::new(clip), Arc::new(art)], clip: true });
+    let mut n = Node::new(NodeId(1), vectorwaraq_doc::NodeKind::Group { children: vec![Arc::new(clip), Arc::new(art)], clip: true });
     n.appearance.effects.push(crate::new_effect(crate::REVOLVE, &json!({})).unwrap());
     let alone = segments(&three_d_wireframe_in(None, &n).unwrap());
     n.appearance.effects.push(crate::new_effect(ROTATE, &json!({})).unwrap());
@@ -385,7 +385,7 @@ fn the_mesh_shows_every_edge_whatever_the_members_transparency() {
         n
     };
     let mut masked = member(150.0, 3, 1.0);
-    masked.extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new(member(0.0, 900, 1.0), true)));
+    masked.extras_mut().mask = Some(Box::new(vectorwaraq_doc::OpacityMask::new(member(0.0, 900, 1.0), true)));
     let mut g = Node::group(NodeId(1), vec![Arc::new(member(100.0, 2, 0.5)), Arc::new(masked)]);
     g.opacity = 0.75;
     g.appearance.effects.push(crate::new_effect(ROTATE, &json!({"render": {"mode": "wireframe"}})).unwrap());
@@ -480,10 +480,10 @@ fn render_settings_are_validated() {
 /// on the object and on a fill.
 #[test]
 fn wireframe_mode_is_checked_against_the_edges_it_draws() {
-    use vectorcraft_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
     let n = solid_square(crate::REVOLVE, json!({}));
     let path = n.path_data().unwrap().clone();
-    let faces = vectorcraft_three_d::revolve(&path, path.bounds().unwrap(), crate::revolve::revolve_options(&json!({}))).unwrap().len();
+    let faces = vectorwaraq_three_d::revolve(&path, path.bounds().unwrap(), crate::revolve::revolve_options(&json!({}))).unwrap().len();
     let stops = crate::revolve::MAX_PAINT_COPIES / (faces * 4) / std::mem::size_of::<GradientStop>() + 1;
     let stops = (0..stops).map(|i| GradientStop::new(i as f32 / stops as f32, Color::BLACK)).collect();
     let gradient = Paint::Gradient(Box::new(GradientPaint::new(Gradient::new(GradientKind::Linear, stops))));

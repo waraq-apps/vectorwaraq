@@ -1,10 +1,10 @@
 //! The script object model's paths, path points and colors.
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{LineCap, LineJoin};
-use vectorcraft_geom::Point;
-use vectorcraft_geom::path::AnchorKind;
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{LineCap, LineJoin};
+use vectorwaraq_geom::Point;
+use vectorwaraq_geom::path::AnchorKind;
 
 use crate::*;
 
@@ -728,8 +728,8 @@ fn opening_a_path_drops_deleted_segments_and_keeps_valid_selection() {
 fn path_point_handles_are_stale_after_revert_even_when_geometry_is_unchanged() {
     let (mut s, a, _) = doc();
     s.execute("select.set", &json!({"ids": [a.0]})).unwrap();
-    let folder = vectorcraft_testkit::TempDir::new("script-dom-path-points-revert");
-    let path = folder.join("saved.vectorcraft");
+    let folder = vectorwaraq_testkit::TempDir::new("script-dom-path-points-revert");
+    let path = folder.join("saved.vectorwaraq");
     s.execute("document.save", &json!({"path": path.to_string_lossy()})).unwrap();
     for operation in ["pp.length", "pp.parent", "pp[0].anchor = [1, 2]", "pp.add()", "q.anchor", "q.anchor = [1, 2]", "picked.anchor = [1, 2]"] {
         s.execute("select.set", &json!({"ids": [a.0]})).unwrap();
@@ -1537,7 +1537,7 @@ fn an_edit_that_regenerates_shaper_art_lists_the_paths_again() {
     }
     s.execute("shaper.scribble", &json!({"points": [[65, 70], [85, 90], [65, 110], [85, 130]]})).unwrap();
     s.execute("select.none", &json!({})).unwrap();
-    let sources = vectorcraft_doc::shaper::SOURCES;
+    let sources = vectorwaraq_doc::shaper::SOURCES;
     let out = log(
         &mut s,
         &format!(
@@ -1560,7 +1560,7 @@ fn an_edit_that_drops_a_shaper_path_lists_the_paths_again() {
     }
     s.execute("shaper.scribble", &json!({"points": [[65, 70], [85, 90], [65, 110], [85, 130]]})).unwrap();
     s.execute("select.none", &json!({})).unwrap();
-    let sources = vectorcraft_doc::shaper::SOURCES;
+    let sources = vectorwaraq_doc::shaper::SOURCES;
     let before = log(&mut s, "vc.log(app.activeDocument.pathItems.length);");
     // The paths are listed again after the first edit. The second edit takes the generated fill
     // away, and a regeneration that makes no path makes no new id.
@@ -1656,7 +1656,7 @@ fn point_edits_are_written_before_the_next_other_member_reads() {
     );
     let out: Vec<Value> = out.iter().map(rounded).collect();
     assert_eq!(out, vec![json!([0, 300, 40, 240]), json!([90, 210, 150, 150]), json!([0, 300, 50, 240])]);
-    assert_eq!(node(&s, a).path_data().unwrap().subpaths[0].anchors[1].p, vectorcraft_geom::Point::new(50.0, 0.0));
+    assert_eq!(node(&s, a).path_data().unwrap().subpaths[0].anchors[1].p, vectorwaraq_geom::Point::new(50.0, 0.0));
 }
 
 #[test]
@@ -1748,9 +1748,9 @@ fn filled_true_on_a_compound_member_places_the_gradient_on_the_compound() {
         let stops = json!([{"offset": 0, "color": "#ff0000"}, {"offset": 1, "color": "#0000ff"}]);
         s.execute("paint.setFill", &json!({"gradient": {"kind": "linear", "stops": stops}})).unwrap();
         if let Paint::Gradient(g) = &mut s.paint.fill {
-            g.geom = Some(vectorcraft_color::GradientGeom {
-                start: vectorcraft_geom::Point::new(0.0, 0.5),
-                end: vectorcraft_geom::Point::new(1.0, 0.5),
+            g.geom = Some(vectorwaraq_color::GradientGeom {
+                start: vectorwaraq_geom::Point::new(0.0, 0.5),
+                end: vectorwaraq_geom::Point::new(1.0, 0.5),
                 aspect: 1.0,
                 focal: None,
             });
@@ -2014,8 +2014,8 @@ fn reading_an_unrelated_path_keeps_point_edits_written_together() {
     assert_eq!(node(&s, b), before);
     let edited = node(&s, a);
     let anchors = &edited.path_data().unwrap().subpaths[0].anchors;
-    assert_eq!(anchors[0].p, vectorcraft_geom::Point::new(20.0, 270.0));
-    assert_eq!(anchors[1].p, vectorcraft_geom::Point::new(50.0, 270.0));
+    assert_eq!(anchors[0].p, vectorwaraq_geom::Point::new(20.0, 270.0));
+    assert_eq!(anchors[1].p, vectorwaraq_geom::Point::new(50.0, 270.0));
 }
 
 /// Removing the one point that was not direct-selected leaves every point selected, which
@@ -2281,8 +2281,8 @@ fn scaling_an_empty_path_with_line_widths_scales_its_stroke() {
 
 #[test]
 fn filled_true_throws_for_a_new_art_pattern_it_cannot_give() {
-    let placed = vectorcraft_color::Paint::Pattern { pattern: "Dots".into(), xf: vectorcraft_geom::Affine::scale(2.0) };
-    for (paint, says) in [(placed, "placement of its own"), (vectorcraft_doc::pattern::pattern_paint("Gone"), "not in this document")] {
+    let placed = vectorwaraq_color::Paint::Pattern { pattern: "Dots".into(), xf: vectorwaraq_geom::Affine::scale(2.0) };
+    for (paint, says) in [(placed, "placement of its own"), (vectorwaraq_doc::pattern::pattern_paint("Gone"), "not in this document")] {
         for fill in [true, false] {
             let (mut s, _) = doc_with_paints();
             if fill {
@@ -2989,7 +2989,7 @@ fn a_point_change_before_a_failed_new_document_is_kept() {
     let dir = std::env::temp_dir().join(format!("vc-script-points-new-doc-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("Print.vectorcraft"), b"not a document").unwrap();
+    std::fs::write(dir.join("Print.vectorwaraq"), b"not a document").unwrap();
     let (mut s, a, _) = doc();
     s.attach_new_doc_profiles(dir.clone());
     let before = node(&s, a).path_data().unwrap().subpaths.clone();

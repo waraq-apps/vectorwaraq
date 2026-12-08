@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, NodeId, NodeKind, tree_walks};
+use vectorwaraq_doc::{Document, NodeId, NodeKind, tree_walks};
 
 use super::*;
 use crate::tests_large_edits::{session, square};
@@ -96,7 +96,7 @@ fn select_direct(s: &mut Session, whole: &[NodeId], partial: &[(NodeId, Value)])
 
 /// The ids of every node of the document, depth first, with the depth of each.
 fn tree(d: &Document) -> Vec<(usize, NodeId)> {
-    fn walk(n: &vectorcraft_doc::Node, depth: usize, out: &mut Vec<(usize, NodeId)>) {
+    fn walk(n: &vectorwaraq_doc::Node, depth: usize, out: &mut Vec<(usize, NodeId)>) {
         out.push((depth, n.id));
         for c in n.children().into_iter().flatten() {
             walk(c, depth + 1, out);
@@ -322,7 +322,7 @@ fn median(mut v: Vec<Duration>) -> Duration {
 
 /// Times Cut of [`many`] and [`reference_cut`] seven times each, in turn, and prints every run's
 /// CPU and wall-clock time with the medians. Run it with
-/// `cargo test --release -p vectorcraft-engine --lib -- --ignored --nocapture direct_selection_cut_timing`.
+/// `cargo test --release -p vectorwaraq-engine --lib -- --ignored --nocapture direct_selection_cut_timing`.
 #[test]
 #[ignore = "timing; prints the numbers"]
 fn direct_selection_cut_timing() {

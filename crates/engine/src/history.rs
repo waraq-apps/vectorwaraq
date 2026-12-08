@@ -32,7 +32,7 @@ pub struct HistoryEntry {
     serial: u64,
     /// Original and changed new-art paints, only for steps that change them: a document color mode
     /// change, and a pattern Cancel, Delete or rename that clears or renames a pattern paint.
-    pub(crate) color_mode_paints: Option<(vectorcraft_tools::PaintDefaults, vectorcraft_tools::PaintDefaults)>,
+    pub(crate) color_mode_paints: Option<(vectorwaraq_tools::PaintDefaults, vectorwaraq_tools::PaintDefaults)>,
     /// Owned new-art snapshots included in both directional estimates.
     color_mode_bytes: usize,
     /// The state that changes without an undo step as the next state had it: undo and redo compare
@@ -70,7 +70,7 @@ fn next_serial() -> u64 {
 /// The name of the undo step that applies or edits built-in effect `id`: its menu label without
 /// the ellipsis. `None` for an id no built-in effect has.
 pub(crate) fn effect_step_label(id: &str) -> Option<&'static str> {
-    vectorcraft_render::effects::built_in_effect(id).map(|(_, label)| label.trim_end_matches('…'))
+    vectorwaraq_render::effects::built_in_effect(id).map(|(_, label)| label.trim_end_matches('…'))
 }
 
 /// A step name made by filling the `{name}` placeholder of a template with a name
@@ -81,7 +81,7 @@ pub struct NamedStep {
     pub template: &'static str,
     /// The name in the placeholder, as the document holds it (a style's name).
     pub name: String,
-    /// The name is one VectorCraft gives (`[Normal Character Style]`), not one the user typed.
+    /// The name is one VectorWaraq gives (`[Normal Character Style]`), not one the user typed.
     pub built_in: bool,
 }
 
@@ -162,11 +162,11 @@ impl HistoryEntry {
 
     /// Recount the separately owned paints after a color-mode step or group changes them.
     pub(crate) fn recost_paints(&mut self) {
-        let owned = |p: &vectorcraft_tools::PaintDefaults| {
-            std::mem::size_of::<vectorcraft_tools::PaintDefaults>()
-                + vectorcraft_doc::paint_heap_bytes(&p.fill)
-                + vectorcraft_doc::paint_heap_bytes(&p.stroke)
-                + p.appearance.as_ref().map_or(0, vectorcraft_doc::appearance_heap_bytes)
+        let owned = |p: &vectorwaraq_tools::PaintDefaults| {
+            std::mem::size_of::<vectorwaraq_tools::PaintDefaults>()
+                + vectorwaraq_doc::paint_heap_bytes(&p.fill)
+                + vectorwaraq_doc::paint_heap_bytes(&p.stroke)
+                + p.appearance.as_ref().map_or(0, vectorwaraq_doc::appearance_heap_bytes)
                 + p.style.as_ref().map_or(0, String::capacity)
         };
         let bytes = self.color_mode_paints.as_ref().map_or(0, |(before, after)| owned(before).saturating_add(owned(after)));
@@ -447,14 +447,14 @@ impl crate::Session {
 
 /// The default [`History::byte_budget`] and [`Session::history_budget`](crate::Session::history_budget),
 /// which the open documents' histories share: a quarter of the installed memory, or on Linux of the
-/// process's cgroup memory limit where that is lower ([`vectorcraft_render::physical_memory`], see
+/// process's cgroup memory limit where that is lower ([`vectorwaraq_render::physical_memory`], see
 /// [`history_budget_for`]); 1 GiB where the installed memory can't be read, and 256 MiB on the web.
 pub fn default_history_budget() -> usize {
     if cfg!(target_arch = "wasm32") {
         return 256 << 20;
     }
     static BUDGET: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    *BUDGET.get_or_init(|| history_budget_for(vectorcraft_render::physical_memory()))
+    *BUDGET.get_or_init(|| history_budget_for(vectorwaraq_render::physical_memory()))
 }
 
 /// The default [`History::byte_budget`] for a reading of `memory` bytes installed: a quarter of it,

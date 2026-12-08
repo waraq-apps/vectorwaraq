@@ -3,7 +3,7 @@
 use std::collections::{BTreeSet, HashSet};
 use std::sync::Arc;
 
-use vectorcraft_doc::{NodeId, Selection, SymbolPart};
+use vectorwaraq_doc::{NodeId, Selection, SymbolPart};
 
 use super::select_anchors;
 

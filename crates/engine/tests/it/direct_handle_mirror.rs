@@ -1,10 +1,10 @@
 //! Temporary Cmd/Control symmetry while Direct Selection drags an existing handle.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Node, NodeId};
-use vectorcraft_engine::{Session, ViewInfo};
-use vectorcraft_geom::{Anchor, AnchorKind, Point};
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+use vectorwaraq_doc::{Node, NodeId};
+use vectorwaraq_engine::{Session, ViewInfo};
+use vectorwaraq_geom::{Anchor, AnchorKind, Point};
+use vectorwaraq_tools::{Mods, PointerEvent, PointerKind};
 
 fn run(s: &mut Session, command: &str, params: Value) -> Value {
     s.execute(command, &params).unwrap()
@@ -192,7 +192,7 @@ fn reflected(a: Point, q: Point) -> Point {
 }
 
 fn constrained(a: Point, q: Point) -> Point {
-    a + vectorcraft_geom::constrain_angle_from(q - a, 45.0, 0.0)
+    a + vectorwaraq_geom::constrain_angle_from(q - a, 45.0, 0.0)
 }
 
 fn assert_mirrored(a: Anchor, q: Point, kind: AnchorKind) {
@@ -269,7 +269,7 @@ fn direct_handle_corner_with_collapsed_partner_is_reversible_without_changing_ki
     handles(anchor(&s, id), Point::new(100.0, 100.0), q, AnchorKind::Corner);
     pointer(&mut s, PointerKind::Drag, q, cmd());
     assert_mirrored(anchor(&s, id), q, AnchorKind::Corner);
-    s.tool_key(vectorcraft_tools::ToolKey::Escape, Mods::default(), view()).unwrap();
+    s.tool_key(vectorwaraq_tools::ToolKey::Escape, Mods::default(), view()).unwrap();
     assert_eq!(snapshot(&s), before);
 }
 
@@ -308,7 +308,7 @@ fn direct_handle_escape_restores_document_selection_and_existing_redo() {
     let q = Point::new(180.0, 160.0);
     pointer(&mut s, PointerKind::Drag, q, cmd());
     assert_mirrored(anchor(&s, id), q, AnchorKind::Smooth);
-    s.tool_key(vectorcraft_tools::ToolKey::Escape, Mods::default(), view()).unwrap();
+    s.tool_key(vectorwaraq_tools::ToolKey::Escape, Mods::default(), view()).unwrap();
     assert!(!s.in_interaction());
     assert_eq!(snapshot(&s), before);
     pointer(&mut s, PointerKind::Up, q, Mods::default());
@@ -434,14 +434,14 @@ fn direct_handle_cmd_held_through_a_pen_lent_drag_leaves_the_opposite_length() {
 
 fn text_anchor(s: &Session, id: NodeId) -> Anchor {
     let n = node(s, id);
-    let vectorcraft_doc::NodeKind::Text(t) = n.kind else { panic!("text on a path") };
+    let vectorwaraq_doc::NodeKind::Text(t) = n.kind else { panic!("text on a path") };
     t.type_path().unwrap().subpaths[0].anchors[1]
 }
 
 fn text_properties(s: &Session, id: NodeId) -> Value {
     let n = node(s, id);
-    let vectorcraft_doc::NodeKind::Text(t) = n.kind else { panic!("text on a path") };
-    let vectorcraft_doc::TextKind::OnPath { start, end, .. } = &t.kind else { panic!("path text") };
+    let vectorwaraq_doc::NodeKind::Text(t) = n.kind else { panic!("text on a path") };
+    let vectorwaraq_doc::TextKind::OnPath { start, end, .. } = &t.kind else { panic!("path text") };
     json!({"runs": t.runs, "para": t.para, "paras": t.paras, "xf": t.xf, "start": start, "end": end,
         "effect": t.path_effect, "align": t.path_align, "spacing": t.path_spacing, "appearance": n.appearance})
 }
@@ -474,7 +474,7 @@ fn direct_handle_affine_path_text_mirrors_in_drawn_space_and_keeps_brackets() {
     near(a.h_out, Point::new(545.0, 242.0));
     assert!((a.h_in.distance(a.p) - a.h_out.distance(a.p)).abs() > 40.0);
     press_handle(&mut s, a.h_out);
-    let raw = a.p + vectorcraft_geom::Vec2::new(80.0, 60.0);
+    let raw = a.p + vectorwaraq_geom::Vec2::new(80.0, 60.0);
     pointer(&mut s, PointerKind::Drag, raw, cmd());
     assert_mirrored(text_anchor(&s, id), raw, AnchorKind::Smooth);
     assert_eq!(text_properties(&s, id), properties);
@@ -493,9 +493,9 @@ fn direct_handle_affine_path_text_mirrors_in_drawn_space_and_keeps_brackets() {
 
 fn blend_state(s: &Session, id: NodeId) -> (Anchor, Value, Vec<u32>) {
     let n = node(s, id);
-    let vectorcraft_doc::NodeKind::Blend { children, spec } = n.kind else { panic!("blend") };
+    let vectorwaraq_doc::NodeKind::Blend { children, spec } = n.kind else { panic!("blend") };
     assert!(spec.spine.is_some(), "the fixture uses an already pinned spine");
-    let path = vectorcraft_doc::live::blend_spine(&children, &spec).unwrap().0;
+    let path = vectorwaraq_doc::live::blend_spine(&children, &spec).unwrap().0;
     (path.subpaths[0].anchors[1], json!(children), spec.key_anchors.clone())
 }
 
@@ -642,8 +642,8 @@ fn symmetric_leaves_the_other_handle_retracted_at_an_open_end() {
     let blend_id = blend(&mut s);
     let end = |s: &Session| {
         let n = node(s, blend_id);
-        let vectorcraft_doc::NodeKind::Blend { children, spec } = n.kind else { panic!("blend") };
-        vectorcraft_doc::live::blend_spine(&children, &spec).unwrap().0.subpaths[0].anchors[0]
+        let vectorwaraq_doc::NodeKind::Blend { children, spec } = n.kind else { panic!("blend") };
+        vectorwaraq_doc::live::blend_spine(&children, &spec).unwrap().0.subpaths[0].anchors[0]
     };
     let start = end(&s);
     run(&mut s, "object.blend.spine.moveAnchor", json!({"id": blend_id.0, "anchor": 0, "handle": "out", "x": 60, "y": 60, "symmetric": true}));
@@ -696,7 +696,7 @@ fn direct_handle_cmd_that_lends_direct_selection_from_the_pen_does_not_mirror_ty
     s.select_tool("pen", view()).unwrap();
     pointer(&mut s, PointerKind::Down, a.h_out, cmd());
     assert_eq!(s.tool_id(), "directSelection");
-    let q = a.p + vectorcraft_geom::Vec2::new(80.0, 60.0);
+    let q = a.p + vectorwaraq_geom::Vec2::new(80.0, 60.0);
     pointer(&mut s, PointerKind::Drag, q, cmd());
     let held = text_anchor(&s, id);
     near(held.h_out, q);

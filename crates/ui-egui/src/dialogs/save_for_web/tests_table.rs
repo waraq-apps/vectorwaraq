@@ -1,13 +1,13 @@
 //! The Save for Web colour table model: the edits over the engine's `colorTable` value.
 
 use serde_json::{Value, json};
-use vectorcraft_engine::cmd::webexport;
+use vectorwaraq_engine::cmd::webexport;
 
-use craft::ui::patterns::form_dialogs::{ColorTableEdit, TableMarks, TableOrder};
+use waraq::ui::patterns::form_dialogs::{ColorTableEdit, TableMarks, TableOrder};
 
 use super::color_table::{apply, marks, restore, shift};
 use super::tests::{app, frame, host, id, save, set};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 const A: [u8; 3] = [0x00, 0x00, 0x00];
 const B: [u8; 3] = [0x11, 0x11, 0x11];
@@ -222,23 +222,23 @@ fn delete_color_compares_lists_written_another_way() {
 }
 
 /// One app frame with `events`, a moment after the last.
-fn app_frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui::Event>) {
+fn app_frame(app: &mut VectorwaraqApp, ctx: &egui::Context, events: Vec<egui::Event>) {
     let time = ctx.input(|i| i.time) + 0.05;
     crate::testing::app_frame(app, ctx, egui::RawInput { time: Some(time), focused: true, events, ..Default::default() });
 }
 
 /// The rectangle of the control named `name`, as automation finds it; `None` when no control has that name.
-fn find(app: &mut VectorcraftApp, ctx: &egui::Context, name: &str) -> Option<Vec<f64>> {
-    let (find, _) = craft::automation::ControlRequest::new("ui.find", json!({"name": name}));
+fn find(app: &mut VectorwaraqApp, ctx: &egui::Context, name: &str) -> Option<Vec<f64>> {
+    let (find, _) = waraq::automation::ControlRequest::new("ui.find", json!({"name": name}));
     match crate::control::handle(app, ctx, &find) {
-        craft::automation::Reply::Done(r) if r["ok"] == true => r["result"]["rect"].as_array().map(|r| r.iter().filter_map(Value::as_f64).collect()),
+        waraq::automation::Reply::Done(r) if r["ok"] == true => r["result"]["rect"].as_array().map(|r| r.iter().filter_map(Value::as_f64).collect()),
         _ => None,
     }
 }
 
 /// Double-clicks the Color Table's cell of `hex` in drawn frames, as a user opens it, and gives the Color Picker the
 /// app opens over the dialog for it.
-fn open_cell(app: &mut VectorcraftApp, ctx: &egui::Context, hex: &str) -> craft::ui::dialog::DialogId {
+fn open_cell(app: &mut VectorwaraqApp, ctx: &egui::Context, hex: &str) -> waraq::ui::dialog::DialogId {
     let parent = id(app);
     // The dialog centres itself again as its panes and table fill in: the cell is clicked once it stays put.
     // The cells are named by their index and colour.
@@ -274,7 +274,7 @@ fn open_cell(app: &mut VectorcraftApp, ctx: &egui::Context, hex: &str) -> craft:
 /// Opening a colour of the table asks the Color Picker for it: its OK shifts the colour, its Cancel shifts nothing.
 #[test]
 fn a_picked_color_becomes_a_shift_and_cancel_shifts_nothing() {
-    let dir = vectorcraft_testkit::temp_dir("sfw-shift-color");
+    let dir = vectorwaraq_testkit::temp_dir("sfw-shift-color");
     let (mut app, _) = app(&dir, false);
     app.run("shape.rectangle", json!({"x": 40, "y": 0, "width": 20, "height": 40})).unwrap();
     app.run("paint.setFill", json!({"color": "#0000ff"})).unwrap();
@@ -302,7 +302,7 @@ fn a_picked_color_becomes_a_shift_and_cancel_shifts_nothing() {
 /// Done right after the Color Picker's OK, before the dialog draws again, remembers the picked shift.
 #[test]
 fn done_right_after_the_color_picker_remembers_the_shift() {
-    let dir = vectorcraft_testkit::temp_dir("sfw-shift-done");
+    let dir = vectorwaraq_testkit::temp_dir("sfw-shift-done");
     let (mut app, _) = app(&dir, false);
     app.run("shape.rectangle", json!({"x": 40, "y": 0, "width": 20, "height": 40})).unwrap();
     app.run("paint.setFill", json!({"color": "#0000ff"})).unwrap();
@@ -323,7 +323,7 @@ fn done_right_after_the_color_picker_remembers_the_shift() {
     for _ in 0..3 {
         app_frame(&mut app, &ctx, vec![]);
     }
-    assert!(host(&app).with(|h| h.get::<craft::ui::patterns::form_dialogs::HostedSaveForWeb>().is_none()), "Done closes the dialog");
+    assert!(host(&app).with(|h| h.get::<waraq::ui::patterns::form_dialogs::HostedSaveForWeb>().is_none()), "Done closes the dialog");
     let remembered = app.session.last_web_settings().color_table.shifted;
     assert_eq!(remembered.get("#0000ff").map(String::as_str), Some("#00ff00"));
 }
@@ -333,7 +333,7 @@ fn done_right_after_the_color_picker_remembers_the_shift() {
 /// keeps the hand shift.
 #[test]
 fn the_dialog_offers_unshift_for_web_shifted_colors_and_keeps_a_hand_shift() {
-    let dir = vectorcraft_testkit::temp_dir("sfw-web-shifted");
+    let dir = vectorwaraq_testkit::temp_dir("sfw-web-shifted");
     let (mut app, _) = app(&dir, false);
     app.run("shape.rectangle", json!({"x": 40, "y": 0, "width": 20, "height": 40})).unwrap();
     app.run("paint.setFill", json!({"color": "#0000ff"})).unwrap();
@@ -354,10 +354,10 @@ fn the_dialog_offers_unshift_for_web_shifted_colors_and_keeps_a_hand_shift() {
         rect = now;
     }
     assert!(rect.is_some(), "the table shows #0000ff");
-    let frames = |app: &mut VectorcraftApp| (0..3).for_each(|_| app_frame(app, &ctx, vec![]));
+    let frames = |app: &mut VectorwaraqApp| (0..3).for_each(|_| app_frame(app, &ctx, vec![]));
     set(&mut app, "colorSelection", json!(["#0000ff"]));
     frames(&mut app);
-    let shown = |app: &mut VectorcraftApp| (find(app, &ctx, "Shift to Web Palette").is_some(), find(app, &ctx, "Unshift Colors").is_some());
+    let shown = |app: &mut VectorwaraqApp| (find(app, &ctx, "Shift to Web Palette").is_some(), find(app, &ctx, "Unshift Colors").is_some());
     assert_eq!(shown(&mut app), (false, true), "a web-shifted selection offers Unshift alone");
     set(&mut app, "colorSelection", json!(["#0000ff", "#cc3300"]));
     frames(&mut app);
@@ -373,7 +373,7 @@ fn the_dialog_offers_unshift_for_web_shifted_colors_and_keeps_a_hand_shift() {
 
 #[test]
 fn restore_brings_back_a_preview_that_failed() {
-    let dir = vectorcraft_testkit::temp_dir("sfw-restore-table");
+    let dir = vectorwaraq_testkit::temp_dir("sfw-restore-table");
     let (mut app, _) = app(&dir, false);
     app.run("shape.rectangle", json!({"x": 40, "y": 0, "width": 20, "height": 40})).unwrap();
     app.run("paint.setFill", json!({"color": "#0000ff"})).unwrap();
@@ -390,7 +390,7 @@ fn restore_brings_back_a_preview_that_failed() {
 /// remembered and reopens with the dialog.
 #[test]
 fn delete_color_reaches_the_saved_file_and_is_remembered() {
-    let dir = vectorcraft_testkit::temp_dir("sfw-delete-color");
+    let dir = vectorwaraq_testkit::temp_dir("sfw-delete-color");
     let (mut app, _) = app(&dir, false);
     app.run("shape.rectangle", json!({"x": 40, "y": 0, "width": 20, "height": 40})).unwrap();
     app.run("paint.setFill", json!({"color": "#0000ff"})).unwrap();

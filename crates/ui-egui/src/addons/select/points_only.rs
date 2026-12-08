@@ -4,12 +4,12 @@
 
 use std::borrow::Cow;
 
-use craft::menu::Node;
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{DialogFields, Param, ParamDialog, ParamKind};
+use waraq::menu::Node;
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{DialogFields, Param, ParamDialog, ParamKind};
 use serde_json::{Map, Value, json};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::addons::dialogs::Spec;
 use crate::dialogs::form;
 use crate::menus::c;
@@ -35,7 +35,7 @@ fn params(fields: &DialogFields) -> Value {
 }
 
 /// Opens the dialog on the active document, with the ends of selected segments left out.
-pub(crate) fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     if app.session.active().is_none() {
         return Err("no document".into());
     }

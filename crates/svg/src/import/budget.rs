@@ -53,7 +53,7 @@ const ELEMENT_BYTES: u64 = 8 << 10;
 /// with an error instead of running out of memory.
 pub(crate) fn max_elements() -> u64 {
     static LIMIT: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
-    *LIMIT.get_or_init(|| elements_for(vectorcraft_render::installed_memory()))
+    *LIMIT.get_or_init(|| elements_for(vectorwaraq_render::installed_memory()))
 }
 
 /// [`max_elements`] with `memory` bytes installed (`None` or 0: not known).
@@ -64,18 +64,18 @@ fn elements_for(memory: Option<u64>) -> u64 {
 /// The error for an SVG past [`max_elements`]: naming the memory when that is what limits it.
 fn too_many_elements() -> SvgError {
     let most = max_elements();
-    match vectorcraft_render::installed_memory() {
+    match vectorwaraq_render::installed_memory() {
         Some(memory) if most < MAX_SVG_ELEMENTS as u64 => SvgError::TooLargeForMemory(most as usize, memory >> 20),
         _ => SvgError::TooLarge(MAX_SVG_ELEMENTS),
     }
 }
 
 /// Most bytes of style values usvg may copy into the elements of an SVG and the SVG images it
-/// shows, all together: VectorCraft's own limit.
+/// shows, all together: VectorWaraq's own limit.
 pub(crate) const MAX_COPIED_STYLES: u64 = 64 << 20;
 
 /// Most tests of a style sheet selector's parts against elements an SVG and the SVG images it
-/// shows may take, all together: VectorCraft's own limit.
+/// shows may take, all together: VectorWaraq's own limit.
 pub(crate) const MAX_SELECTOR_TESTS: u64 = 50_000_000;
 
 /// What usvg keeps for each value it copies besides its bytes (the count and length of a shared
@@ -695,8 +695,8 @@ mod tests {
     fn a_linked_svg_with_a_long_rule_is_refused_before_the_cascade_reads_it() {
         let linked =
             svg(&format!("<style>g{{font-family:{}}}</style>{}<image href='b.png' width='1' height='1'/>", "a".repeat(100_000), "<g/>".repeat(1000)));
-        let read = |path: &str| path.ends_with("a.svg").then(|| (linked.clone().into_bytes(), vectorcraft_doc::LinkInfo::new(path)));
-        let folder = std::env::temp_dir().join("vectorcraft-svg-budget");
+        let read = |path: &str| path.ends_with("a.svg").then(|| (linked.clone().into_bytes(), vectorwaraq_doc::LinkInfo::new(path)));
+        let folder = std::env::temp_dir().join("vectorwaraq-svg-budget");
         let folder = folder.to_string_lossy();
         let opts = crate::ImportOptions { folder: Some(&folder), read: Some(&read) };
         let before = super::super::css::selector_tests();

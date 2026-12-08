@@ -1,10 +1,10 @@
-use craft::automation::ControlChannel;
-use craft::automation::screenshot::{DocumentId, Finished, settle_ms};
-use craft::ui::runtime::windows::WindowHost;
+use waraq::automation::ControlChannel;
+use waraq::automation::screenshot::{DocumentId, Finished, settle_ms};
+use waraq::ui::runtime::windows::WindowHost;
 use serde_json::json;
-use vectorcraft_engine::file_access::AutomationRoots;
+use vectorwaraq_engine::file_access::AutomationRoots;
 
-use super::{VectorcraftApp, file_access};
+use super::{VectorwaraqApp, file_access};
 use crate::control;
 use crate::services::WriteFn;
 
@@ -27,7 +27,7 @@ fn write_automation_file(
     })
 }
 
-impl VectorcraftApp {
+impl VectorwaraqApp {
     /// Once per host iteration: answers the finished captures and runs the control requests the
     /// transport queued, each inside the automation roots. The requests that wait for injected
     /// input are answered by [`Self::poll_input`].
@@ -48,7 +48,7 @@ impl VectorcraftApp {
         while let Some(req) = self.deferred_control.take().or_else(|| self.channel.as_mut().and_then(ControlChannel::next_request)) {
             // A request held past its deadline is answered as one still queued then.
             if req.deadline.is_some_and(|deadline| self.instant() >= deadline) {
-                let _ = req.reply.send(json!({"ok": false, "error": craft::automation::control::expired_error()}));
+                let _ = req.reply.send(json!({"ok": false, "error": waraq::automation::control::expired_error()}));
                 continue;
             }
             // `ui.pointer` and `ui.tool.select` act at once, while `ui.key` and other synthetic input reach the tool
@@ -70,7 +70,7 @@ impl VectorcraftApp {
             let roots = self.automation_roots.clone();
             self.ui.answering_control = true;
             // Guarded per request: a panic must not stop the requests behind it.
-            let answer = file_access::confine(roots.as_ref(), || vectorcraft_engine::guard::catch_panic(|| control::handle(self, ctx, &req)));
+            let answer = file_access::confine(roots.as_ref(), || vectorwaraq_engine::guard::catch_panic(|| control::handle(self, ctx, &req)));
             self.ui.answering_control = false;
             handled += 1;
             let reply = match answer {
@@ -126,26 +126,26 @@ impl VectorcraftApp {
     }
 
     /// Hands the reply to `req` to the control channel ([`ControlChannel::settle_at`]). The app holds the reply of a
-    /// confirm that waits for its answer to a dialog's held OK ([`craft::automation::Reply::AfterHeldOk`],
+    /// confirm that waits for its answer to a dialog's held OK ([`waraq::automation::Reply::AfterHeldOk`],
     /// [`control::HeldConfirm`]), and [`Self::poll_held`] sends it.
     pub(crate) fn settle_control(
         &mut self,
-        mut req: craft::automation::ControlRequest,
-        reply: craft::automation::Reply,
+        mut req: waraq::automation::ControlRequest,
+        reply: waraq::automation::Reply,
         document: Option<DocumentId>,
         settle: f64,
-        now: craft::ui::runtime::motion::Instant,
+        now: waraq::ui::runtime::motion::Instant,
     ) {
         let held_set = self.held_set.take();
         let before = std::mem::take(&mut self.held_before);
         let Some(channel) = self.channel.as_mut() else { return };
-        if matches!(reply, craft::automation::Reply::AfterHeldOk { .. }) {
+        if matches!(reply, waraq::automation::Reply::AfterHeldOk { .. }) {
             self.held_confirms.push(control::HeldConfirm::hold(&mut req, held_set, before));
         }
         channel.settle_at(req, reply, document, settle, now);
     }
 
-    /// Answers the `ui.dialog.confirm` replies held on a dialog's OK ([`craft::automation::Reply::AfterHeldOk`]) once
+    /// Answers the `ui.dialog.confirm` replies held on a dialog's OK ([`waraq::automation::Reply::AfterHeldOk`]) once
     /// the app accepted or refused it, or the dialog closed, each as its request's reply shows it
     /// ([`control::HeldConfirm::forward`]). Called after the dialog pump of a pass, before the next pass's shell
     /// closes a dialog the app accepted, and after the control requests.

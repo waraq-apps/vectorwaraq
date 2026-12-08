@@ -10,10 +10,10 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, Document, Node, NodeId, NodeKind};
-use vectorcraft_geom::{PathData, Point, Rect, SubPath, shapes};
-use vectorcraft_render::drawn_bounds_with;
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, Document, Node, NodeId, NodeKind};
+use vectorwaraq_geom::{PathData, Point, Rect, SubPath, shapes};
+use vectorwaraq_render::drawn_bounds_with;
 
 use super::super::super::edit::selected_roots;
 use super::super::super::object::choice;
@@ -131,7 +131,7 @@ fn plain(n: &Node) -> bool {
         && !e.graph_design_art
         && !e.clip_pieces
         && e.live_paint_gaps.is_none()
-        && !vectorcraft_tools::builder::is_live_paint(n)
+        && !vectorwaraq_tools::builder::is_live_paint(n)
 }
 
 /// The outermost live object that draws a selected part with different geometry or placement.
@@ -142,7 +142,7 @@ fn measured_object(d: &Document, id: NodeId) -> NodeId {
             let redraws = match &n.kind {
                 NodeKind::Compound { .. } | NodeKind::Envelope { .. } | NodeKind::Mesh(_) | NodeKind::Repeat(_) => true,
                 NodeKind::Blend { spec, .. } => {
-                    (spec.spine.is_some() && !spec.no_spine) || spec.orientation == vectorcraft_doc::BlendOrientation::AlignToPath
+                    (spec.spine.is_some() && !spec.no_spine) || spec.orientation == vectorwaraq_doc::BlendOrientation::AlignToPath
                 }
                 _ => {
                     n.extras().shaper.is_some()
@@ -188,7 +188,7 @@ fn mark_bounds(s: &mut Session, p: &Value) -> Result<Value> {
         }
         let Some(n) = d.node(id).filter(|n| !n.is_guide()) else { continue };
         let placed = matches!(n.kind, NodeKind::Blend { .. }).then(|| {
-            let mut art = vectorcraft_render::effects::expand_live_deep(Some(d), n);
+            let mut art = vectorwaraq_render::effects::expand_live_deep(Some(d), n);
             art.appearance = n.appearance.clone();
             art
         });

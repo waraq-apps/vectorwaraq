@@ -1,16 +1,16 @@
 //! OpenType SVG glyphs: the art of a font's glyph from the SVG document its `SVG ` table holds for
 //! it, made as the importer makes art of any SVG file. The text crate asks for it through the
-//! reader the app registers ([`vectorcraft_text::set_svg_glyph_reader`]).
+//! reader the app registers ([`vectorwaraq_text::set_svg_glyph_reader`]).
 
 use std::collections::{HashMap, HashSet};
 use std::ops::Range;
 use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
 
-use craft_svg::tree::usvg::roxmltree;
-use vectorcraft_doc::color::Color;
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind};
-use vectorcraft_geom::Affine;
+use waraq_svg::tree::usvg::roxmltree;
+use vectorwaraq_doc::color::Color;
+use vectorwaraq_doc::{Document, Node, NodeId, NodeKind};
+use vectorwaraq_geom::Affine;
 
 use crate::ImportOptions;
 
@@ -718,7 +718,7 @@ mod tests {
     }
 
     /// The importer's time for 50 distinct glyphs of shared documents, read whole and reduced, the
-    /// two alternating in one process: `cargo test -p vectorcraft-svg --lib glyph::tests::timing --
+    /// two alternating in one process: `cargo test -p vectorwaraq-svg --lib glyph::tests::timing --
     /// --ignored --nocapture`.
     #[test]
     #[ignore = "timing, run by hand"]

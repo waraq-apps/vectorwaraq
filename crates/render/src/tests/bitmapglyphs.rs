@@ -1,10 +1,10 @@
 //! Colour bitmap glyphs (emoji): drawn as their images, which the type's fill doesn't paint.
 
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::text::{CharStyle, TextObject};
-use vectorcraft_doc::{Node, NodeKind};
-use vectorcraft_geom::Point;
-use vectorcraft_text::test_fonts::{COLOUR_CHAR, COLOUR_LARGE, colour_bitmap_family, colour_bitmap_font};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::text::{CharStyle, TextObject};
+use vectorwaraq_doc::{Node, NodeKind};
+use vectorwaraq_geom::Point;
+use vectorwaraq_text::test_fonts::{COLOUR_CHAR, COLOUR_LARGE, colour_bitmap_family, colour_bitmap_font};
 
 use crate::*;
 
@@ -12,7 +12,7 @@ use crate::*;
 /// baseline at (20, 120), on a white 160×160 page.
 fn render(sbix: bool, opts: RenderOptions) -> Rendered {
     let _adding = crate::tests_fontchange::adding_fonts();
-    vectorcraft_text::FontDb::global().add_font(colour_bitmap_font(sbix).unwrap());
+    vectorwaraq_text::FontDb::global().add_font(colour_bitmap_font(sbix).unwrap());
     let mut d = Document::new(160.0, 160.0);
     let st = CharStyle {
         font_family: colour_bitmap_family(sbix).into(),
@@ -47,9 +47,9 @@ fn outline_mode_draws_a_bitmap_glyph_as_its_box() {
 }
 
 /// 100 pt [`COLOUR_CHAR`] in the `CBDT` test font with `effects`, on a white 160×160 page.
-fn render_with(effects: Vec<vectorcraft_doc::Effect>) -> Rendered {
+fn render_with(effects: Vec<vectorwaraq_doc::Effect>) -> Rendered {
     let _adding = crate::tests_fontchange::adding_fonts();
-    vectorcraft_text::FontDb::global().add_font(colour_bitmap_font(false).unwrap());
+    vectorwaraq_text::FontDb::global().add_font(colour_bitmap_font(false).unwrap());
     let mut d = Document::new(160.0, 160.0);
     let st = CharStyle { font_family: colour_bitmap_family(false).into(), size: 100.0, ..Default::default() };
     let mut n = Node::new(d.alloc_id(), NodeKind::Text(Box::new(TextObject::point(Point::new(20.0, 120.0), &COLOUR_CHAR.to_string(), st))));
@@ -61,8 +61,8 @@ fn render_with(effects: Vec<vectorcraft_doc::Effect>) -> Rendered {
     Renderer::new().render(&d, 160, 160, Affine::IDENTITY, &RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() })
 }
 
-fn effect(id: &str, params: serde_json::Value) -> vectorcraft_doc::Effect {
-    vectorcraft_doc::Effect { id: id.into(), params, visible: true }
+fn effect(id: &str, params: serde_json::Value) -> vectorwaraq_doc::Effect {
+    vectorwaraq_doc::Effect { id: id.into(), params, visible: true }
 }
 
 /// Type with a geometry effect is drawn as its outlines: its emoji go with them, as images that
@@ -79,7 +79,7 @@ fn bitmap_glyphs_go_with_type_that_a_geometry_effect_reshapes() {
 #[test]
 fn rasters_of_type_follow_image_smoothing() {
     let _adding = crate::tests_fontchange::adding_fonts();
-    vectorcraft_text::FontDb::global().add_font(colour_bitmap_font(false).unwrap());
+    vectorwaraq_text::FontDb::global().add_font(colour_bitmap_font(false).unwrap());
     let mut d = Document::new(160.0, 160.0);
     let st = CharStyle { font_family: colour_bitmap_family(false).into(), size: 100.0, ..Default::default() };
     let n = Node::new(d.alloc_id(), NodeKind::Text(Box::new(TextObject::point(Point::new(20.0, 120.0), &COLOUR_CHAR.to_string(), st))));
@@ -95,7 +95,7 @@ fn rasters_of_type_follow_image_smoothing() {
             doc: &d,
             symbols: &symbols,
             view: Affine::IDENTITY,
-            visible: vectorcraft_geom::Rect::new(0.0, 0.0, 160.0, 160.0),
+            visible: vectorwaraq_geom::Rect::new(0.0, 0.0, 160.0, 160.0),
             px: 1.0,
             opts: &opts,
             hidden_inputs: Frame::hidden_inputs(&opts),

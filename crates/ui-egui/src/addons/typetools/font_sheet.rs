@@ -3,12 +3,12 @@
 //! entry and a label, and the columns, gap and margin of the pages. Its Preview box starts off;
 //! switched on, it previews on the canvas. It runs `addon.type.fontSheet` on OK.
 
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamDialog, ParamKind};
-use craft::ui::runtime::env::UnitKind;
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamDialog, ParamKind};
+use waraq::ui::runtime::env::UnitKind;
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::addons::dialogs::{self, Spec};
 use crate::canvas::rulers::general_lengths;
 
@@ -40,7 +40,7 @@ pub(crate) fn params(fields: &DialogFields) -> Value {
 
 /// Opens Create Font Sheet's dialog on the command's defaults, with Preview off: each preview sets
 /// the whole sheet again.
-pub(crate) fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let fields = DialogFields::from_pairs([
         ("text", FieldValue::Text(SAMPLE.into())),
         ("size", FieldValue::Number(12.0)),

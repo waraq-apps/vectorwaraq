@@ -6,10 +6,10 @@
 //!
 //! The question is a prompt on the window's dialog host; [`pump`] reads its answer each frame.
 
-use craft::ui::dialog::{DialogResult, PromptChoice, StandardPrompt};
+use waraq::ui::dialog::{DialogResult, PromptChoice, StandardPrompt};
 use serde_json::json;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The key of the Replace Brush Art question.
 pub const KIND: &str = "brushReplaceArt";
@@ -30,7 +30,7 @@ struct ReplaceArtAsk {
 /// Replace the art of brush `name` with the objects `ids`: at once when no stroke uses the brush,
 /// else after asking whether the strokes take the new art. Art the brush cannot take (art with no
 /// width, say) is refused before anything asks, with the reason in the status bar.
-pub fn replace(app: &mut VectorcraftApp, name: &str, ids: &[u64]) {
+pub fn replace(app: &mut VectorwaraqApp, name: &str, ids: &[u64]) {
     let params = json!({"name": name, "ids": ids});
     let Some(used) = super::brush_delete::used(app, &[name.to_string()]) else { return };
     if !used {
@@ -54,7 +54,7 @@ pub fn replace(app: &mut VectorcraftApp, name: &str, ids: &[u64]) {
 }
 
 /// Ask whether the strokes that use brush `name` take the art of the objects `ids`.
-pub fn ask(app: &mut VectorcraftApp, name: &str, ids: &[u64]) {
+pub fn ask(app: &mut VectorwaraqApp, name: &str, ids: &[u64]) {
     let Some(dialogs) = app.dialogs() else {
         app.status("no window");
         return;
@@ -71,7 +71,7 @@ pub fn ask(app: &mut VectorcraftApp, name: &str, ids: &[u64]) {
 }
 
 /// Runs the command of the answer the question got this frame; Cancel and any other close do nothing.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     let Some(DialogResult::Ok(mut answer)) = dialogs.with(|host| host.take::<ReplaceArtQuestion>()) else { return };
     let apply = match answer.choice {
@@ -85,7 +85,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
 }
 
 /// Runs `brush.replaceArt`. When another document has become the active one, no brush changes.
-fn confirm(app: &mut VectorcraftApp, question: ReplaceArtAsk, apply: bool) {
+fn confirm(app: &mut VectorwaraqApp, question: ReplaceArtAsk, apply: bool) {
     if !super::brush_delete::confirmation_is_current(app, question.doc) {
         return;
     }

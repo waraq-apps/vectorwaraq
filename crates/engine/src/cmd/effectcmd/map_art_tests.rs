@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::panic)]
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeId;
+use vectorwaraq_doc::NodeId;
 
 use crate::Session;
 
@@ -217,7 +217,7 @@ fn a_mapped_symbol_is_drawn_expanded_renamed_and_kept_in_use() {
     for l in &d.layers {
         l.walk(&mut |n| {
             for item in &n.appearance.items {
-                if let vectorcraft_doc::AppearanceItem::Fill(f) = item
+                if let vectorwaraq_doc::AppearanceItem::Fill(f) = item
                     && f.paint.color().is_some_and(|c| c.to_rgb()[0] > 0.9 && c.to_rgb()[1] < 0.1 && c.to_rgb()[2] < 0.1)
                     && n.visual_bounds().is_some_and(|b| b.x0 < 250.0)
                 {
@@ -241,7 +241,7 @@ fn pasted_into_another_document_a_map_brings_its_symbol() {
         let st = s.doc().unwrap();
         let n = st.doc.node(st.selection.objects[0]).unwrap();
         let name = n.appearance.effects[0].params["mapArt"][0]["symbol"].as_str().unwrap().to_string();
-        let size = vectorcraft_render::effects::graphic_bounds(&st.doc, &name).map(|r| (r.width(), r.height()));
+        let size = vectorwaraq_render::effects::graphic_bounds(&st.doc, &name).map(|r| (r.width(), r.height()));
         (name, size)
     };
     // A document without the symbol gets it.

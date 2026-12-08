@@ -332,7 +332,7 @@ fn a_spot_takes_a_cmyk_color_in_an_rgb_document() {
     assert_eq!(out, vec![json!("CMYKColor"), json!([35, 50]), json!("SpotColorKind.SPOTCMYK")]);
     let d = &s.active().unwrap().doc;
     let cmyk =
-        matches!(d.swatch("Pea").map(|w| &w.paint), Some(vectorcraft_color::Paint::Solid { color: vectorcraft_color::Color::Cmyk { .. }, .. }));
+        matches!(d.swatch("Pea").map(|w| &w.paint), Some(vectorwaraq_color::Paint::Solid { color: vectorwaraq_color::Color::Cmyk { .. }, .. }));
     assert!(cmyk, "the spot keeps its CMYK color in the RGB document");
     let steps = undo_steps(&s);
     log(&mut s, "var p = app.activeDocument.spots.getByName('Pea'); p.color = p.color;");
@@ -348,7 +348,7 @@ fn a_spot_keeps_an_rgb_color_in_a_cmyk_document() {
     let rgb = |s: &Session, name: &str| {
         matches!(
             s.active().unwrap().doc.swatch(name).map(|w| &w.paint),
-            Some(vectorcraft_color::Paint::Solid { color: vectorcraft_color::Color::Rgb { .. }, .. })
+            Some(vectorwaraq_color::Paint::Solid { color: vectorwaraq_color::Color::Rgb { .. }, .. })
         )
     };
     let assign = |what: &str| format!("var c = new RGBColor(); c.red = 200; c.green = 60; c.blue = 20; {what}.color = c;");
@@ -373,7 +373,7 @@ fn a_spot_keeps_an_rgb_color_in_a_cmyk_document() {
     assert!(!rgb(&s, "Leaf"), "a process swatch stores the RGB color as CMYK in the CMYK document");
     assert_ne!(paint(&s), before, "the first assignment changes Leaf");
     assert!(
-        matches!(paint(&s), Some(vectorcraft_color::Paint::Solid { color: vectorcraft_color::Color::Cmyk { .. }, .. })),
+        matches!(paint(&s), Some(vectorwaraq_color::Paint::Solid { color: vectorwaraq_color::Color::Cmyk { .. }, .. })),
         "Leaf holds a CMYK color"
     );
     assert_eq!(undo_steps(&s), steps + 1, "the first assignment records one step");
@@ -388,7 +388,7 @@ fn a_process_swatch_that_kept_an_rgb_color_takes_it_back_without_a_step() {
     s.execute("file.new", &json!({"width": 400, "height": 300, "colorMode": "cmyk"})).unwrap();
     s.execute("swatch.new", &json!({"name": "Sky", "color": "#3080c0", "keepModel": true})).unwrap();
     let paint = |s: &Session| s.active().unwrap().doc.swatch("Sky").map(|w| w.paint.clone());
-    let rgb = matches!(paint(&s), Some(vectorcraft_color::Paint::Solid { color: vectorcraft_color::Color::Rgb { .. }, .. }));
+    let rgb = matches!(paint(&s), Some(vectorwaraq_color::Paint::Solid { color: vectorwaraq_color::Color::Rgb { .. }, .. }));
     assert!(rgb, "the process swatch holds an RGB color in the CMYK document");
     let before = paint(&s);
     let steps = undo_steps(&s);
@@ -441,7 +441,7 @@ fn spots_add_converts_the_fill_to_the_document_color_space() {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 300, "colorMode": "cmyk"})).unwrap();
     s.execute("paint.setFill", &json!({"color": "#ff0000", "keepModel": true})).unwrap();
-    let rgb = matches!(s.new_art().fill_paint(), vectorcraft_color::Paint::Solid { color: vectorcraft_color::Color::Rgb { .. }, .. });
+    let rgb = matches!(s.new_art().fill_paint(), vectorwaraq_color::Paint::Solid { color: vectorwaraq_color::Color::Rgb { .. }, .. });
     assert!(rgb, "the current fill is RGB in a CMYK document");
     let out = log(&mut s, "var p = app.activeDocument.spots.add(); vc.log(p.spotKind); vc.log(p.color.typename);");
     assert_eq!(out, vec![json!("SpotColorKind.SPOTCMYK"), json!("CMYKColor")]);
@@ -452,7 +452,7 @@ fn spots_add_converts_a_cmyk_or_gray_fill_in_an_rgb_document() {
     for fill in [json!({"c": 0, "m": 100, "y": 100, "k": 0}), json!({"gray": 40})] {
         let (mut s, _) = doc();
         s.execute("paint.setFill", &json!({"color": fill})).unwrap();
-        let rgb = matches!(s.new_art().fill_paint(), vectorcraft_color::Paint::Solid { color: vectorcraft_color::Color::Rgb { .. }, .. });
+        let rgb = matches!(s.new_art().fill_paint(), vectorwaraq_color::Paint::Solid { color: vectorwaraq_color::Color::Rgb { .. }, .. });
         assert!(!rgb, "the current fill {fill} is not RGB in an RGB document");
         let out = log(
             &mut s,
@@ -674,7 +674,7 @@ fn a_swatch_that_undo_removed_stays_stale_when_a_new_swatch_takes_its_name() {
 #[test]
 fn swatch_objects_made_before_a_revert_are_stale() {
     let (mut s, _) = doc();
-    let path = std::env::temp_dir().join(format!("vc-resources-revert-{}.vectorcraft", std::process::id()));
+    let path = std::env::temp_dir().join(format!("vc-resources-revert-{}.vectorwaraq", std::process::id()));
     s.execute("document.save", &json!({"path": path.to_string_lossy()})).unwrap();
     let out = log(
         &mut s,
@@ -813,7 +813,7 @@ fn editing_swatch_colors_is_charged_for_the_swatches_each_change_compares() {
 
 #[test]
 fn a_swatch_color_converts_through_the_profiles_of_its_own_document() {
-    use vectorcraft_color::{Color, cms};
+    use vectorwaraq_color::{Color, cms};
     let _g = crate::tests_colormgmt::GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 300, "colorMode": "cmyk"})).unwrap();
@@ -836,7 +836,7 @@ fn a_swatch_color_converts_through_the_profiles_of_its_own_document() {
          var c = new RGBColor(); c.red = 51; c.green = 128; c.blue = 204; w.color = c;",
     );
     let sky = s.documents().iter().find_map(|st| st.doc.swatch("Sky").map(|w| w.paint.clone()));
-    let Some(vectorcraft_color::Paint::Solid { color, .. }) = sky else { panic!("Sky is a solid color: {sky:?}") };
+    let Some(vectorwaraq_color::Paint::Solid { color, .. }) = sky else { panic!("Sky is a solid color: {sky:?}") };
     assert_ne!(color, working, "the swatch takes the color its own document's profile gives");
     assert_eq!(color, own);
 }

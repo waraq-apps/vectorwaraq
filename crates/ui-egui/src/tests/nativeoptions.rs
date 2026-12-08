@@ -1,23 +1,23 @@
-//! VectorCraft Options after Save As: each artboard to a separate file (All or a range), Include
+//! VectorWaraq Options after Save As: each artboard to a separate file (All or a range), Include
 //! Linked Files, Embed ICC Profiles, Create PDF-Compatible File, Use Compression and Preview; the
 //! web's Save As dialog shows them too.
 
-use craft::ui::dialog::OpenDialog;
+use waraq::ui::dialog::OpenDialog;
 use serde_json::{Value, json};
 
 use crate::dialogs::confirm::REPLACE_FILES;
 use crate::tests_svg::app;
-use crate::{VectorcraftApp, dialogs};
+use crate::{VectorwaraqApp, dialogs};
 
 /// Gives `app` a window to host dialogs in.
-pub(super) fn host(app: &mut VectorcraftApp) {
+pub(super) fn host(app: &mut VectorwaraqApp) {
     let ctx = app.ui_ctx.get_or_insert_with(egui::Context::default).clone();
     crate::testing::install(&ctx);
 }
 
 /// One frame of the host (which opens a queued question), then the pump; first the answers of the save panels, as a
 /// frame's tick takes them.
-pub(super) fn pass(app: &mut VectorcraftApp) {
+pub(super) fn pass(app: &mut VectorwaraqApp) {
     let Some(ctx) = app.ui_ctx.clone() else { return };
     crate::tests_svg::picked(app);
     let Some(dialogs) = app.dialogs() else { return };
@@ -27,12 +27,12 @@ pub(super) fn pass(app: &mut VectorcraftApp) {
 }
 
 /// The open dialogs, the top one last.
-fn open_dialogs(app: &VectorcraftApp) -> Vec<OpenDialog> {
+fn open_dialogs(app: &VectorwaraqApp) -> Vec<OpenDialog> {
     app.dialogs().map(|d| d.with(|host| host.open_dialogs())).unwrap_or_default()
 }
 
 /// Sets `fields` on the top dialog and answers it: OK when `ok`, else Cancel.
-pub(super) fn answer(app: &mut VectorcraftApp, fields: &[(&str, Value)], ok: bool) {
+pub(super) fn answer(app: &mut VectorwaraqApp, fields: &[(&str, Value)], ok: bool) {
     pass(app);
     let ctx = app.ui_ctx.clone().unwrap();
     for (field, value) in fields {
@@ -57,12 +57,12 @@ pub(super) fn answer(app: &mut VectorcraftApp, fields: &[(&str, Value)], ok: boo
 }
 
 /// The files the replace question open now names.
-pub(super) fn replace_files(app: &VectorcraftApp) -> Option<Vec<String>> {
+pub(super) fn replace_files(app: &VectorwaraqApp) -> Option<Vec<String>> {
     dialogs::confirm::open_replace_files(app)
 }
 
 /// Add artboards B and C, a rectangle on each.
-fn three_boards(app: &mut VectorcraftApp) {
+fn three_boards(app: &mut VectorwaraqApp) {
     for (x, name) in [(200, "B"), (400, "C")] {
         app.run("artboard.new", json!({"x": x, "y": 0, "width": 100, "height": 80, "name": name})).unwrap();
         app.run("shape.rectangle", json!({"x": x + 10, "y": 10, "width": 20, "height": 20})).unwrap();
@@ -71,7 +71,7 @@ fn three_boards(app: &mut VectorcraftApp) {
 
 #[test]
 fn save_as_native_asks_for_its_options_and_writes_every_artboard() {
-    let (mut app, written) = app("/tmp/doc.vectorcraft");
+    let (mut app, written) = app("/tmp/doc.vectorwaraq");
     host(&mut app);
     three_boards(&mut app);
     let r = app.run("file.saveAs", Value::Null).unwrap();
@@ -82,16 +82,16 @@ fn save_as_native_asks_for_its_options_and_writes_every_artboard() {
     let f = open[0].fields.clone().unwrap();
     assert_eq!(
         (&f["format"], &f["separateArtboards"], &f["embedProfiles"], &f["pdfCompatible"]),
-        (&json!("vectorcraft"), &json!(false), &json!(true), &json!(true))
+        (&json!("vectorwaraq"), &json!(false), &json!(true), &json!(true))
     );
     assert!(written.borrow().is_empty(), "nothing is written before OK");
     answer(&mut app, &[("separateArtboards", json!(true)), ("all", json!("false")), ("range", json!("9"))], true);
     assert_eq!(open_dialogs(&app).len(), 1, "a bad range keeps the dialog open");
     assert!(written.borrow().is_empty());
     answer(&mut app, &[("range", json!("2-3"))], true);
-    assert_eq!(names(&written), ["/tmp/doc.vectorcraft", "/tmp/doc-B.vectorcraft", "/tmp/doc-C.vectorcraft"]);
+    assert_eq!(names(&written), ["/tmp/doc.vectorwaraq", "/tmp/doc-B.vectorwaraq", "/tmp/doc-C.vectorwaraq"]);
     let st = app.session.active().unwrap();
-    assert_eq!((st.path.as_deref(), st.is_dirty()), (Some("/tmp/doc.vectorcraft"), false));
+    assert_eq!((st.path.as_deref(), st.is_dirty()), (Some("/tmp/doc.vectorwaraq"), false));
     // Save writes them again with the same options, without asking.
     app.run("shape.ellipse", json!({"x": 50, "y": 40, "width": 10, "height": 10})).unwrap();
     app.run("file.save", Value::Null).unwrap();
@@ -115,25 +115,25 @@ fn names(written: &crate::tests_svg::Written) -> Vec<String> {
 /// writes every file, and Save to the document's own file then writes them again without asking.
 #[test]
 fn save_as_asks_before_replacing_an_artboard_file_that_is_there() {
-    let (mut app, written) = app("/tmp/doc.vectorcraft");
+    let (mut app, written) = app("/tmp/doc.vectorwaraq");
     host(&mut app);
     three_boards(&mut app);
-    let there = ["/tmp/doc-B.vectorcraft", "/tmp/doc-D.vectorcraft", "/tmp/doc-E.vectorcraft"];
+    let there = ["/tmp/doc-B.vectorwaraq", "/tmp/doc-D.vectorwaraq", "/tmp/doc-E.vectorwaraq"];
     app.services.exists = Some(std::sync::Arc::new(move |p: &str| there.contains(&p)));
-    let pick = |app: &mut VectorcraftApp| {
+    let pick = |app: &mut VectorwaraqApp| {
         app.run("file.saveAs", Value::Null).unwrap();
         answer(app, &[("separateArtboards", json!(true)), ("all", json!("true"))], true);
     };
     pick(&mut app);
-    assert_eq!(replace_files(&app), Some(vec!["/tmp/doc-B.vectorcraft".to_string()]));
+    assert_eq!(replace_files(&app), Some(vec!["/tmp/doc-B.vectorwaraq".to_string()]));
     assert!(written.borrow().is_empty(), "nothing is written while it asks");
     answer(&mut app, &[], false);
     assert!(written.borrow().is_empty(), "Cancel writes nothing");
     assert!(app.session.active().unwrap().path.is_none());
     pick(&mut app);
     answer(&mut app, &[], true);
-    assert_eq!(names(&written), ["/tmp/doc.vectorcraft", "/tmp/doc-Artboard-1.vectorcraft", "/tmp/doc-B.vectorcraft", "/tmp/doc-C.vectorcraft"]);
-    assert_eq!(app.session.active().unwrap().path.as_deref(), Some("/tmp/doc.vectorcraft"));
+    assert_eq!(names(&written), ["/tmp/doc.vectorwaraq", "/tmp/doc-Artboard-1.vectorwaraq", "/tmp/doc-B.vectorwaraq", "/tmp/doc-C.vectorwaraq"]);
+    assert_eq!(app.session.active().unwrap().path.as_deref(), Some("/tmp/doc.vectorwaraq"));
     app.run("file.save", Value::Null).unwrap();
     assert!(open_dialogs(&app).is_empty());
     assert_eq!(written.borrow().len(), 8);
@@ -142,12 +142,12 @@ fn save_as_asks_before_replacing_an_artboard_file_that_is_there() {
     let r = app.run("file.save", Value::Null).unwrap();
     assert_eq!(r["pending"], REPLACE_FILES, "{r}");
     pass(&mut app);
-    assert_eq!(replace_files(&app), Some(vec!["/tmp/doc-D.vectorcraft".to_string()]));
+    assert_eq!(replace_files(&app), Some(vec!["/tmp/doc-D.vectorwaraq".to_string()]));
     assert_eq!(written.borrow().len(), 8);
     // An artboard added while it asks writes a file the question did not name: OK asks about it.
     app.run("artboard.new", json!({"x": 800, "y": 0, "width": 100, "height": 80, "name": "E"})).unwrap();
     answer(&mut app, &[], true);
-    assert_eq!(replace_files(&app), Some(vec!["/tmp/doc-E.vectorcraft".to_string()]));
+    assert_eq!(replace_files(&app), Some(vec!["/tmp/doc-E.vectorwaraq".to_string()]));
     assert_eq!(written.borrow().len(), 8);
     answer(&mut app, &[], true);
     assert_eq!(written.borrow().len(), 14);
@@ -157,17 +157,17 @@ fn save_as_asks_before_replacing_an_artboard_file_that_is_there() {
 /// A question asked when a Background Save or Export ends waits for a dialog open then to close.
 #[test]
 fn the_question_waits_for_an_open_dialog() {
-    let (mut app, _) = app("/tmp/doc.vectorcraft");
+    let (mut app, _) = app("/tmp/doc.vectorwaraq");
     host(&mut app);
     let uid = app.session.active().unwrap().uid;
     dialogs::confirm::tell(&mut app, "Open", "");
-    dialogs::confirm::ask_replace_files(&mut app, uid, &["/tmp/doc-B.vectorcraft".into()], &[], "file.save", json!({}));
+    dialogs::confirm::ask_replace_files(&mut app, uid, &["/tmp/doc-B.vectorwaraq".into()], &[], "file.save", json!({}));
     pass(&mut app);
     let keys: Vec<_> = open_dialogs(&app).into_iter().map(|o| o.key).collect();
     assert_eq!(keys, [Some(dialogs::confirm::MESSAGE.to_string())]);
     assert_eq!(replace_files(&app), None);
     answer(&mut app, &[], false);
-    assert_eq!(replace_files(&app), Some(vec!["/tmp/doc-B.vectorcraft".to_string()]));
+    assert_eq!(replace_files(&app), Some(vec!["/tmp/doc-B.vectorwaraq".to_string()]));
 }
 
 /// Export with a file per artboard asks the same way, naming every file that is there; OK writes
@@ -194,7 +194,7 @@ fn export_asks_before_replacing_artboard_files_that_are_there() {
 
 #[test]
 fn save_a_copy_and_save_dont_ask_and_options_reach_the_file() {
-    let (mut app, written) = app("/tmp/plain.vectorcraft");
+    let (mut app, written) = app("/tmp/plain.vectorwaraq");
     host(&mut app);
     // Save of an untitled document goes straight to the file, as before.
     app.run("file.save", Value::Null).unwrap();
@@ -205,8 +205,8 @@ fn save_a_copy_and_save_dont_ask_and_options_reach_the_file() {
     app.run("file.saveAs", Value::Null).unwrap();
     answer(&mut app, &[("pdfCompatible", json!(true)), ("compress", json!(false))], true);
     let bytes = written.borrow()[1].1.clone();
-    assert!(vectorcraft_format::pdf_content(&bytes).is_some_and(|p| p.starts_with(b"%PDF")));
-    assert!(!vectorcraft_format::is_compressed(&bytes));
+    assert!(vectorwaraq_format::pdf_content(&bytes).is_some_and(|p| p.starts_with(b"%PDF")));
+    assert!(!vectorwaraq_format::is_compressed(&bytes));
 }
 
 #[test]
@@ -220,7 +220,7 @@ fn the_web_save_as_dialog_shows_the_native_options() {
         })),
         ..Default::default()
     };
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), services);
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), services);
     host(&mut app);
     app.run("file.new", json!({"width": 100, "height": 80})).unwrap();
     three_boards(&mut app);
@@ -230,5 +230,5 @@ fn the_web_save_as_dialog_shows_the_native_options() {
     assert!(f.get("__pick").is_some() && f.get("separateArtboards").is_some());
     answer(&mut app, &[("separateArtboards", json!(true))], true);
     let names: Vec<String> = written.borrow().iter().map(|(p, _)| p.clone()).collect();
-    assert_eq!(names, ["Untitled-1.vectorcraft", "Untitled-1-Artboard-1.vectorcraft", "Untitled-1-B.vectorcraft", "Untitled-1-C.vectorcraft"]);
+    assert_eq!(names, ["Untitled-1.vectorwaraq", "Untitled-1-Artboard-1.vectorwaraq", "Untitled-1-B.vectorwaraq", "Untitled-1-C.vectorwaraq"]);
 }

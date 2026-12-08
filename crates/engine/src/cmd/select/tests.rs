@@ -6,10 +6,10 @@ use std::collections::{BTreeSet, HashSet};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use vectorcraft_color::Color;
-use vectorcraft_doc::{AnchorRef, Document, NodeId, Selection, SymbolPart};
-use vectorcraft_geom::Rect;
-use vectorcraft_testkit::fixtures::DocBuilder;
+use vectorwaraq_color::Color;
+use vectorwaraq_doc::{AnchorRef, Document, NodeId, Selection, SymbolPart};
+use vectorwaraq_geom::Rect;
+use vectorwaraq_testkit::fixtures::DocBuilder;
 
 use super::{OBJECTS_WALKS, select_anchor_items};
 
@@ -239,7 +239,7 @@ fn ms(d: Duration) -> f64 {
 /// Timings of the item loop and the item-by-item loop on 2,000, 20,000 and 50,000 rectangles, run
 /// in turn on clones of the same selection, 7 runs each. Ignored by default; it prints the median,
 /// fastest and slowest run and sets no bound on them:
-/// `cargo test --release -p vectorcraft-engine --lib anchor_items_perf -- --ignored --nocapture`.
+/// `cargo test --release -p vectorwaraq-engine --lib anchor_items_perf -- --ignored --nocapture`.
 #[test]
 #[ignore = "a benchmark: run with --ignored --nocapture"]
 fn anchor_items_perf() {

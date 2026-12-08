@@ -3,33 +3,33 @@
 //! and `.jsxbin` files.
 
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::picks::{poll, scripted};
-use crate::{VectorcraftApp, dialogs, io, menus};
+use crate::{VectorwaraqApp, dialogs, io, menus};
 
 /// An app reading files from disk, whose window has a dialog host.
-fn app() -> VectorcraftApp {
+fn app() -> VectorwaraqApp {
     let services = crate::Services { read: Some(Box::new(|p: &str| std::fs::read(p).map_err(|e| e.to_string()))), ..Default::default() };
-    let mut app = VectorcraftApp::new(Session::new(), services);
+    let mut app = VectorwaraqApp::new(Session::new(), services);
     app.adopt_context(&crate::testing::ui_context());
     app
 }
 
 /// The context of the app's window.
-fn window(app: &VectorcraftApp) -> egui::Context {
+fn window(app: &VectorwaraqApp) -> egui::Context {
     app.ui_ctx.clone().expect("the app's window")
 }
 
 /// One headless frame of the app's dialog host.
-fn frame(app: &VectorcraftApp) {
+fn frame(app: &VectorwaraqApp) {
     let host = app.dialogs().expect("the app has a dialog host");
     let mut out = window(app).run_ui(Default::default(), |ui| host.with(|h| h.run(ui)));
     out.textures_delta.clear();
 }
 
 /// Closes every open dialog as its Close button does.
-fn close_all(app: &VectorcraftApp) {
+fn close_all(app: &VectorwaraqApp) {
     let ctx = window(app);
     app.dialogs().unwrap().with(|h| h.open_dialogs().iter().for_each(|d| assert!(h.cancel_by_id(&ctx, d.id))));
 }
@@ -47,25 +47,25 @@ const SCRIPT: &str = concat!(
 );
 
 /// The fields of the open report: `lines` and `groups`.
-fn fields(app: &VectorcraftApp) -> Value {
+fn fields(app: &VectorwaraqApp) -> Value {
     let host = app.dialogs().expect("the app has a dialog host");
     host.with(|h| h.open_dialogs().into_iter().find_map(|d| d.fields)).expect("the report is shown")
 }
 
 /// The report's groups. PLAN: assumed `json_fields()["groups"]` is `[{heading, notes}]`.
-fn groups(app: &VectorcraftApp) -> Vec<Value> {
+fn groups(app: &VectorwaraqApp) -> Vec<Value> {
     fields(app)["groups"].as_array().cloned().unwrap_or_default()
 }
 
 /// The heading of the first group: the script's name.
-fn name(app: &VectorcraftApp) -> String {
+fn name(app: &VectorwaraqApp) -> String {
     groups(app).first().and_then(|g| g["heading"].as_str()).unwrap_or_default().to_string()
 }
 
 #[test]
 fn check_script_shows_the_report_and_copy_report_copies_it() {
     let mut app = app();
-    let p = json!({"dataBase64": vectorcraft_format::base64_encode(SCRIPT.as_bytes()), "name": "Tidy.jsx"});
+    let p = json!({"dataBase64": vectorwaraq_format::base64_encode(SCRIPT.as_bytes()), "name": "Tidy.jsx"});
     let r = menus::run_ui_command(&mut app, "ui.checkScript", &p).unwrap().unwrap();
     assert_eq!((r["name"].as_str(), r["kind"].as_str()), (Some("Tidy.jsx"), Some("script")));
     assert_eq!(r["needs"], json!(["language", "dom", "files", "menuCommands"]));
@@ -189,7 +189,7 @@ fn check_script_asks_off_the_ui_thread_and_needs_no_document() {
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("picked.jsx");
     std::fs::write(&path, "alert('picked');\n").unwrap();
-    let mut app = VectorcraftApp::new(Session::new(), crate::Services::default());
+    let mut app = VectorwaraqApp::new(Session::new(), crate::Services::default());
     let picker = scripted(&mut app);
     app.run("file.new", json!({"width": 100, "height": 80})).unwrap();
     let pending = menus::run_ui_command(&mut app, "ui.checkScript", &json!({})).unwrap().unwrap();
@@ -208,7 +208,7 @@ fn check_script_asks_off_the_ui_thread_and_needs_no_document() {
 #[test]
 fn every_id_a_report_holds_has_a_label() {
     use dialogs::script_check::{need_label, outside_label, problem_label, status_label};
-    use vectorcraft_engine::cmd::scripts::{IncludeStatus, Need, OUTSIDE, PROBLEMS};
+    use vectorwaraq_engine::cmd::scripts::{IncludeStatus, Need, OUTSIDE, PROBLEMS};
     for need in Need::ALL {
         assert!(need_label(need.id()).is_some(), "{need:?}");
     }

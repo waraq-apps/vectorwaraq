@@ -5,21 +5,21 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use serde_json::json;
-use vectorcraft_engine::Session;
-use vectorcraft_geom::Point;
+use vectorwaraq_engine::Session;
+use vectorwaraq_geom::Point;
 
 use super::picks::{self, answer_dialog, answer_replace, cancel_dialog, open_dialogs, scripted};
 use crate::dialogs::confirm;
-use crate::{Services, VectorcraftApp, io, menus};
+use crate::{Services, VectorwaraqApp, io, menus};
 
 /// An app that reads and writes real files.
-fn app() -> VectorcraftApp {
+fn app() -> VectorwaraqApp {
     let services = Services {
         read: Some(Box::new(|p: &str| std::fs::read(p).map_err(|e| e.to_string()))),
         write: Some(Box::new(|p: &str, b: &[u8]| std::fs::write(p, b).map_err(|e| e.to_string()))),
         ..Default::default()
     };
-    crate::testing::windowed(VectorcraftApp::new(Session::new(), services))
+    crate::testing::windowed(VectorwaraqApp::new(Session::new(), services))
 }
 
 /// A fresh folder for one test.
@@ -30,21 +30,21 @@ fn dir(tag: &str) -> std::path::PathBuf {
     d
 }
 
-fn rect(app: &mut VectorcraftApp) {
+fn rect(app: &mut VectorwaraqApp) {
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap();
 }
 
-fn objects(app: &VectorcraftApp) -> usize {
+fn objects(app: &VectorwaraqApp) -> usize {
     app.session.doc().unwrap().doc.node_count()
 }
 
 /// Press OK (or Cancel) on the dialog or question open on top.
-fn answer_top(app: &mut VectorcraftApp, ok: bool) {
+fn answer_top(app: &mut VectorwaraqApp, ok: bool) {
     let id = open_dialogs(app).pop().map(|d| d.id).expect("a dialog is open");
     if ok { answer_dialog(app, id, &[], true) } else { cancel_dialog(app, id) }
 }
 
-fn poll(app: &mut VectorcraftApp) {
+fn poll(app: &mut VectorwaraqApp) {
     let ctx = app.ui_ctx.clone().expect("a window context");
     picks::poll(app, &ctx);
 }
@@ -52,7 +52,7 @@ fn poll(app: &mut VectorcraftApp) {
 #[test]
 fn revert_asks_then_reloads_in_the_same_tab_keeping_every_zoom() {
     let d = dir("revert");
-    let path = d.join("a.vectorcraft").to_string_lossy().to_string();
+    let path = d.join("a.vectorwaraq").to_string_lossy().to_string();
     let mut app = app();
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     rect(&mut app);
@@ -89,7 +89,7 @@ fn revert_asks_then_reloads_in_the_same_tab_keeping_every_zoom() {
 #[test]
 fn revert_with_the_artboard_tool_keeps_the_active_artboard() {
     let d = dir("revert-artboard");
-    let path = d.join("a.vectorcraft").to_string_lossy().to_string();
+    let path = d.join("a.vectorwaraq").to_string_lossy().to_string();
     let mut app = app();
     app.run("file.new", json!({"width": 100, "height": 100, "artboards": 3})).unwrap();
     app.run("file.saveAs", json!({"path": path})).unwrap();
@@ -107,7 +107,7 @@ fn revert_with_the_artboard_tool_keeps_the_active_artboard() {
 #[test]
 fn a_batch_that_reverts_with_the_artboard_tool_keeps_the_active_artboard() {
     let d = dir("revert-batch");
-    let path = d.join("a.vectorcraft").to_string_lossy().to_string();
+    let path = d.join("a.vectorwaraq").to_string_lossy().to_string();
     let mut app = app();
     app.run("file.new", json!({"width": 100, "height": 100, "artboards": 3})).unwrap();
     app.run("file.saveAs", json!({"path": path})).unwrap();
@@ -118,7 +118,7 @@ fn a_batch_that_reverts_with_the_artboard_tool_keeps_the_active_artboard() {
     let revert = json!({"command": "file.revert", "params": {"confirmed": true}});
     app.run("command.batch", json!({"commands": [revert]})).unwrap();
     assert_eq!(objects(&app), saved, "the batch reverted");
-    let active = |app: &VectorcraftApp| (app.view().unwrap().artboard, app.session.tool_options()["selected"].clone());
+    let active = |app: &VectorwaraqApp| (app.view().unwrap().artboard, app.session.tool_options()["selected"].clone());
     assert_eq!(active(&app), (2, json!([2])));
     app.run("edit.copy", json!({})).unwrap();
     rect(&mut app);
@@ -137,8 +137,8 @@ fn batch_with_the_artboard_tool_keeps_the_active_artboard() {
     std::fs::create_dir_all(&src).unwrap();
     let mut other = app();
     other.run("file.new", json!({"width": 50, "height": 50})).unwrap();
-    other.run("file.saveAs", json!({"path": src.join("b.vectorcraft").to_string_lossy()})).unwrap();
-    let path = d.join("a.vectorcraft").to_string_lossy().to_string();
+    other.run("file.saveAs", json!({"path": src.join("b.vectorwaraq").to_string_lossy()})).unwrap();
+    let path = d.join("a.vectorwaraq").to_string_lossy().to_string();
     let mut app = app();
     app.run("file.new", json!({"width": 100, "height": 100, "artboards": 3})).unwrap();
     app.run("dataset.new", json!({"name": "a"})).unwrap();
@@ -146,7 +146,7 @@ fn batch_with_the_artboard_tool_keeps_the_active_artboard() {
     let saved = objects(&app);
     app.select_tool("artboard");
     crate::panels::artboards::select(&mut app, 2);
-    let active = |app: &VectorcraftApp| (app.view().unwrap().artboard, app.session.tool_options()["selected"].clone());
+    let active = |app: &VectorwaraqApp| (app.view().unwrap().artboard, app.session.tool_options()["selected"].clone());
     let unlock = json!([{"command": "object.unlockAll", "params": {}}]);
     let r = app.run("action.batch", json!({"folder": src.to_string_lossy(), "destination": "saveAndClose", "commands": unlock})).unwrap();
     assert_eq!((r["count"].clone(), r["failed"].clone(), app.session.documents().len()), (json!(1), json!(0), 1), "{r}");
@@ -222,21 +222,21 @@ fn show_in_folder_needs_a_saved_document_and_a_file_manager() {
     let mut app = app();
     app.run("file.new", json!({})).unwrap();
     assert!(!menus::enabled(&app, "file.reveal"));
-    app.session.doc_mut().unwrap().path = Some("/art/a.vectorcraft".into());
+    app.session.doc_mut().unwrap().path = Some("/art/a.vectorwaraq".into());
     assert!(!menus::enabled(&app, "file.reveal"), "no file manager (web)");
     app.services.reveal = Some(Box::new(move |p: &str| {
         s.borrow_mut().push(p.to_string());
         Ok(())
     }));
     assert!(menus::enabled(&app, "file.reveal"));
-    assert_eq!(app.run("file.reveal", json!({})).unwrap()["path"], "/art/a.vectorcraft");
-    assert_eq!(*shown.borrow(), ["/art/a.vectorcraft"]);
+    assert_eq!(app.run("file.reveal", json!({})).unwrap()["path"], "/art/a.vectorwaraq");
+    assert_eq!(*shown.borrow(), ["/art/a.vectorwaraq"]);
 }
 
 #[test]
 fn a_document_reopens_at_its_saved_view() {
     let d = dir("view");
-    let path = d.join("v.vectorcraft").to_string_lossy().to_string();
+    let path = d.join("v.vectorwaraq").to_string_lossy().to_string();
     let mut app = app();
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     {
@@ -277,7 +277,7 @@ fn a_saved_ai_file_reopens_on_the_artboard_active_when_saved() {
 #[test]
 fn replacing_a_file_that_opening_left_things_out_of_asks_first() {
     let d = dir("lossy");
-    let path = d.join("a.vectorcraft").to_string_lossy().to_string();
+    let path = d.join("a.vectorwaraq").to_string_lossy().to_string();
     let mut app = app();
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     rect(&mut app);
@@ -402,7 +402,7 @@ fn file_save_does_not_replace_the_file_read_from_through_a_file_written_beside_t
 }
 
 /// The app checks for files that are there, as the desktop app does.
-fn checks_files_there(app: &mut VectorcraftApp) {
+fn checks_files_there(app: &mut VectorwaraqApp) {
     app.services.exists = Some(std::sync::Arc::new(|p: &str| std::path::Path::new(p).exists()));
 }
 
@@ -423,7 +423,7 @@ fn an_eps_save_with_use_artboards_asks_before_replacing_an_artboard_file_that_is
     let d = dir("eps-artboards-there");
     let path = d.join("Art.eps").to_string_lossy().to_string();
     let options = json!({"useArtboards": true, "previewFormat": "none", "thumbnails": false});
-    let save_as = |app: &mut VectorcraftApp| {
+    let save_as = |app: &mut VectorwaraqApp| {
         let r = app.run("file.saveAs", json!({"path": path, "options": options}));
         crate::background::wait_all(app);
         r
@@ -484,8 +484,8 @@ fn a_background_save_asks_about_replacing_files_under_the_access_of_the_request_
     app.services.write_shared = Some(std::sync::Arc::new(|p: &str, b: &[u8]| std::fs::write(p, b).map_err(|e| e.to_string())));
     app.run("file.new", json!({"width": 200, "height": 100, "artboards": 2})).unwrap();
     rect(&mut app);
-    let roots = vectorcraft_engine::file_access::AutomationRoots::new(&[d.as_path()], &[d.as_path()]).unwrap();
-    let r = vectorcraft_engine::file_access::confine(roots.as_ref(), || {
+    let roots = vectorwaraq_engine::file_access::AutomationRoots::new(&[d.as_path()], &[d.as_path()]).unwrap();
+    let r = vectorwaraq_engine::file_access::confine(roots.as_ref(), || {
         crate::file_asks::as_automated(&mut app, true, |app| app.run("file.saveAs", json!({"path": path, "options": options})))
     })
     .unwrap();
@@ -510,12 +510,12 @@ fn native_saves_stream_into_the_file() {
     }));
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     rect(&mut app);
-    let native = d.join("a.vectorcraft").to_string_lossy().to_string();
+    let native = d.join("a.vectorwaraq").to_string_lossy().to_string();
     let r = app.run("file.saveAs", json!({"path": native, "compress": true})).unwrap();
     let bytes = std::fs::read(&native).unwrap();
     assert_eq!(r["bytes"], bytes.len(), "{r}");
-    assert!(vectorcraft_format::is_compressed(&bytes));
-    assert_eq!(vectorcraft_format::load(&bytes).unwrap().node_count(), objects(&app));
+    assert!(vectorwaraq_format::is_compressed(&bytes));
+    assert_eq!(vectorwaraq_format::load(&bytes).unwrap().node_count(), objects(&app));
     assert!(!app.session.doc().unwrap().is_dirty(), "the file is the document's own");
     assert_eq!(*streamed.lock().unwrap(), [native]);
     let _ = std::fs::remove_dir_all(&d);
@@ -533,8 +533,8 @@ fn file_save_writes_opened_eps_back_without_another_save_as_dialog() {
     crate::background::wait_all(&mut app);
     assert!(!app.any_dialog_open(), "ordinary EPS Save does not require another format dialog");
     let bytes = std::fs::read(&path).unwrap();
-    assert!(vectorcraft_eps::sections(&bytes).unwrap().0.starts_with(b"%!PS-Adobe-3.0 EPSF-3.0"));
-    assert!(vectorcraft_eps::native(&bytes).is_some());
+    assert!(vectorwaraq_eps::sections(&bytes).unwrap().0.starts_with(b"%!PS-Adobe-3.0 EPSF-3.0"));
+    assert!(vectorwaraq_eps::native(&bytes).is_some());
     assert_eq!(app.session.active().unwrap().format, "eps");
     assert_eq!(app.session.active().unwrap().path.as_deref(), Some(path.as_str()));
     std::fs::remove_dir_all(d).unwrap();
@@ -544,7 +544,7 @@ fn file_save_writes_opened_eps_back_without_another_save_as_dialog() {
 fn revert_confirmation_never_discards_another_drawings_changes() {
     let d = dir("revert-drawing-switch");
     let mut app = app();
-    for name in ["first.vectorcraft", "second.vectorcraft"] {
+    for name in ["first.vectorwaraq", "second.vectorwaraq"] {
         app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
         let path = d.join(name).to_string_lossy().to_string();
         app.run("file.saveAs", json!({"path": path})).unwrap();
@@ -564,7 +564,7 @@ fn revert_confirmation_never_discards_another_drawings_changes() {
 #[test]
 fn acknowledging_import_loss_does_not_overwrite_the_source_with_another_drawing() {
     let d = dir("lossy-drawing-switch");
-    let path = d.join("source.vectorcraft").to_string_lossy().to_string();
+    let path = d.join("source.vectorwaraq").to_string_lossy().to_string();
     let mut app = app();
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("file.saveAs", json!({"path": path})).unwrap();
@@ -607,7 +607,7 @@ fn put_back(path: &str, bytes: &[u8]) {
 #[test]
 fn save_asks_about_a_changed_file_only_when_its_bytes_changed() {
     let d = dir("same-bytes");
-    let path = d.join("a.vectorcraft").to_string_lossy().to_string();
+    let path = d.join("a.vectorwaraq").to_string_lossy().to_string();
     let mut writer = app();
     writer.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     rect(&mut writer);
@@ -617,9 +617,9 @@ fn save_asks_about_a_changed_file_only_when_its_bytes_changed() {
     io::open_path(&mut app, &path).unwrap();
     assert!(io::save::wait_for_contents(&app).is_some(), "the opened file's baseline is recorded before sync");
 
-    let saved = |app: &VectorcraftApp| vectorcraft_format::load(&std::fs::read(&path).unwrap()).unwrap().node_count() == objects(app);
+    let saved = |app: &VectorwaraqApp| vectorwaraq_format::load(&std::fs::read(&path).unwrap()).unwrap().node_count() == objects(app);
     // File › Save, once the file has been compared: did it ask?
-    let save = |app: &mut VectorcraftApp| {
+    let save = |app: &mut VectorwaraqApp| {
         rect(app);
         // The comparison stays pending until the test waits for it.
         app.saves.hold_answers = true;
@@ -655,9 +655,9 @@ fn save_asks_about_a_changed_file_only_when_its_bytes_changed() {
 /// Opens a file saved by another app, with the file then put back (with other bytes of the same
 /// length unless `same`), and one more object: File › Save compares the file before it writes, and
 /// the comparison stays pending until the test waits for it or a pass collects it.
-fn opened_then_put_back(tag: &str, same: bool) -> (std::path::PathBuf, String, VectorcraftApp) {
+fn opened_then_put_back(tag: &str, same: bool) -> (std::path::PathBuf, String, VectorwaraqApp) {
     let d = dir(tag);
-    let path = d.join("a.vectorcraft").to_string_lossy().to_string();
+    let path = d.join("a.vectorwaraq").to_string_lossy().to_string();
     let mut writer = app();
     writer.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     rect(&mut writer);
@@ -685,8 +685,8 @@ fn a_save_whose_scope_may_not_read_the_file_asks_without_comparing() {
     // The save answers without a comparison: nothing to keep pending.
     app.saves.hold_answers = false;
     let before = std::fs::read(&path).unwrap();
-    let roots = vectorcraft_engine::file_access::AutomationRoots::new(&[], &[d.as_path()]).unwrap();
-    let out = vectorcraft_engine::file_access::confine(roots.as_ref(), || app.run("file.save", json!({})));
+    let roots = vectorwaraq_engine::file_access::AutomationRoots::new(&[], &[d.as_path()]).unwrap();
+    let out = vectorwaraq_engine::file_access::confine(roots.as_ref(), || app.run("file.save", json!({})));
     let pending = io::save::checks_pending(&app);
     let asked = app.any_dialog_open();
     let after = std::fs::read(&path).unwrap();
@@ -702,12 +702,12 @@ fn a_save_whose_scope_may_not_read_the_file_asks_without_comparing() {
 #[test]
 fn a_save_whose_scope_may_not_read_the_file_takes_no_digest_of_it() {
     let d = dir("written-unreadable");
-    let path = d.join("a.vectorcraft").to_string_lossy().to_string();
+    let path = d.join("a.vectorwaraq").to_string_lossy().to_string();
     let mut app = app();
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     rect(&mut app);
-    let roots = vectorcraft_engine::file_access::AutomationRoots::new(&[], &[d.as_path()]).unwrap();
-    let out = vectorcraft_engine::file_access::confine(roots.as_ref(), || app.run("file.saveAs", json!({"path": path})));
+    let roots = vectorwaraq_engine::file_access::AutomationRoots::new(&[], &[d.as_path()]).unwrap();
+    let out = vectorwaraq_engine::file_access::confine(roots.as_ref(), || app.run("file.saveAs", json!({"path": path})));
     crate::background::wait_all(&mut app);
     let written = std::path::Path::new(&path).exists();
     let digest = io::save::wait_for_contents(&app);
@@ -722,7 +722,7 @@ fn a_save_whose_scope_may_not_read_the_file_takes_no_digest_of_it() {
 fn a_comparison_for_a_file_the_document_no_longer_uses_asks_nothing() {
     let (d, path, mut app) = opened_then_put_back("compare-retargeted", false);
     assert_eq!(app.run("file.save", json!({})).unwrap()["pending"], "checkingFile");
-    let other = d.join("b.vectorcraft").to_string_lossy().to_string();
+    let other = d.join("b.vectorwaraq").to_string_lossy().to_string();
     app.session.doc_mut().unwrap().path = Some(other.clone());
     let before = std::fs::read(&path).unwrap();
     io::save::wait_for_checks(&mut app);
@@ -750,7 +750,7 @@ fn a_comparison_waits_while_a_dialog_is_open_over_another_document() {
     let before = std::fs::read(&path).unwrap();
     assert_eq!(app.run("file.save", json!({})).unwrap()["pending"], "checkingFile");
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
-    let prompt = craft::ui::dialog::StandardPrompt::changed_on_disk("other");
+    let prompt = waraq::ui::dialog::StandardPrompt::changed_on_disk("other");
     app.dialogs().unwrap().with(|h| h.open(prompt));
     io::save::wait_for_answers(&mut app);
     let ctx = egui::Context::default();
@@ -790,7 +790,7 @@ fn a_comparison_held_by_a_dialog_asks_for_a_frame_once_the_dialog_closes() {
     let (d, _path, mut app) = opened_then_put_back("compare-wake", true);
     assert_eq!(app.run("file.save", json!({})).unwrap()["pending"], "checkingFile");
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
-    let prompt = craft::ui::dialog::StandardPrompt::changed_on_disk("other");
+    let prompt = waraq::ui::dialog::StandardPrompt::changed_on_disk("other");
     app.dialogs().unwrap().with(|h| h.open(prompt));
     io::save::wait_for_answers(&mut app);
     io::save::pump(&mut app, &egui::Context::default());
@@ -802,7 +802,7 @@ fn a_comparison_held_by_a_dialog_asks_for_a_frame_once_the_dialog_closes() {
     let window = app.ui_ctx.clone().expect("a window context");
     app.dialogs().unwrap().with(|h| {
         assert!(h.cancel_by_id(&window, id));
-        let _ = h.take_by_id::<craft::ui::dialog::StandardPrompt>(id);
+        let _ = h.take_by_id::<waraq::ui::dialog::StandardPrompt>(id);
     });
     let closed = settled();
     io::save::after_ui(&mut app, &closed);

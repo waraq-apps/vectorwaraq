@@ -2,7 +2,7 @@
 //! typed is set to the frame's width by changing its font size, after every edit
 //! ([`super::refresh_bounds`]).
 
-use vectorcraft_doc::{CharStyle, TextKind, TextObject, TextRun};
+use vectorwaraq_doc::{CharStyle, TextKind, TextObject, TextRun};
 
 /// The font size range a line's first character is fitted within, in document points (the
 /// Character panel's).
@@ -53,7 +53,7 @@ pub(crate) fn size_at(runs: &[TextRun], byte: usize) -> f64 {
         }
         off = end;
     }
-    vectorcraft_text::edit::style_at(runs, byte).size
+    vectorwaraq_text::edit::style_at(runs, byte).size
 }
 
 /// The run that holds the character at `byte` (not the one before it), else the last run.
@@ -88,13 +88,13 @@ fn first_sizes(runs: &[TextRun], lines: &[TypedLine]) -> Vec<f64> {
 
 /// Each line's content width (trailing spaces left out) by its first byte, with `t` laid out as
 /// point type, where no line wraps, with the word spacing `t`'s layout uses.
-fn line_widths(db: &vectorcraft_text::FontDb, t: &TextObject) -> std::collections::HashMap<usize, f64> {
+fn line_widths(db: &vectorwaraq_text::FontDb, t: &TextObject) -> std::collections::HashMap<usize, f64> {
     let mut probe = t.clone();
     for p in probe.para_styles_mut() {
         p.justification = t.layout_justification(p);
     }
     probe.kind = TextKind::Point;
-    let laid = vectorcraft_text::layout(db, &probe);
+    let laid = vectorwaraq_text::layout(db, &probe);
     let mut out = std::collections::HashMap::with_capacity(laid.lines.len());
     for m in &laid.lines {
         out.entry(m.start).or_insert(m.x1 - m.x0);
@@ -111,7 +111,7 @@ pub(crate) fn needed_room(t: &TextObject) -> Option<(f64, usize, usize)> {
     let points = t.style_scale().map(|s| s.points).filter(|p| p.is_finite() && *p > 1e-12)?;
     let text = t.plain_text();
     let lines = typed_lines(&text);
-    let widths = line_widths(vectorcraft_text::FontDb::global(), t);
+    let widths = line_widths(vectorwaraq_text::FontDb::global(), t);
     let sizes = first_sizes(&t.runs, &lines);
     lines
         .iter()
@@ -148,7 +148,7 @@ fn block_leadings(t: &TextObject, points: f64) -> bool {
 /// frame's line gap, so the change goes to the line gap instead. The lines are fitted, so the
 /// character at `at` has the size Block gives it (a size set by the same change included); the gap
 /// is then the leading `leading` gives that character (in text space; None: Auto) less its size, in
-/// document points and kept within [`vectorcraft_doc::AreaOptions::LINE_GAP`]. That moves the gap
+/// document points and kept within [`vectorwaraq_doc::AreaOptions::LINE_GAP`]. That moves the gap
 /// by the change to the character's leading, so every line spreads or tightens by the same amount.
 /// A new gap moves the lines, which in a shaped frame changes the room each one has and so the size
 /// Block gives the character, so the lines are fitted again and the gap worked out again from the
@@ -175,7 +175,7 @@ pub(crate) fn leading_to_line_gap(t: &mut TextObject, at: usize, leading: Option
             None => {
                 // Auto leading as the layout sets it: the paragraph's Auto Leading share of the em size
                 // the font height reference gives the character. An inline graphic keeps its size.
-                let em = if run.inline.is_some() { size } else { vectorcraft_text::FontDb::global().em_size(&run.style, t.vertical) };
+                let em = if run.inline.is_some() { size } else { vectorwaraq_text::FontDb::global().em_size(&run.style, t.vertical) };
                 t.para_at(para).effective_leading(&CharStyle { size: em, leading: None, ..run.style.clone() })
             }
         };
@@ -183,7 +183,7 @@ pub(crate) fn leading_to_line_gap(t: &mut TextObject, at: usize, leading: Option
         if !gap.is_finite() {
             return true;
         }
-        let (lo, hi) = vectorcraft_doc::AreaOptions::LINE_GAP;
+        let (lo, hi) = vectorwaraq_doc::AreaOptions::LINE_GAP;
         let next = gap.clamp(lo, hi);
         if (next - t.area.line_gap).abs() <= 1e-9 {
             return true;
@@ -246,7 +246,7 @@ pub(crate) fn block_fit(t: &mut TextObject) -> bool {
     let Some((points, line_gap, cell)) = fit_metrics(t) else { return false };
     let before = t.runs.clone();
 
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let text = t.plain_text();
     let lines = typed_lines(&text);
     let widths = line_widths(db, t);
@@ -311,7 +311,7 @@ pub(crate) fn block_fit(t: &mut TextObject) -> bool {
             }
             off = end;
         }
-        vectorcraft_text::edit::normalize(&mut out);
+        vectorwaraq_text::edit::normalize(&mut out);
         t.runs = out;
     };
     let start = t.runs.clone();
@@ -347,7 +347,7 @@ pub(crate) fn block_fit(t: &mut TextObject) -> bool {
             }
         }
         if !again {
-            let laid = vectorcraft_text::layout(db, t);
+            let laid = vectorwaraq_text::layout(db, t);
             // Per typed line: how many laid-out lines it took, and the room of its first.
             let mut parts: Vec<(usize, f64)> = vec![(0, 0.0); lines.len()];
             for m in &laid.lines {

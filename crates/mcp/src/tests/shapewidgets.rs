@@ -4,7 +4,7 @@
 //! side widget.
 
 use serde_json::{Value, json};
-use vectorcraft_tools::corners::CornerWidgets;
+use vectorwaraq_tools::corners::CornerWidgets;
 
 use crate::{Backend, Headless, call_tool};
 
@@ -36,11 +36,11 @@ fn a_corner_widget_double_click_with_a_shape_tool_requests_the_transform_panel()
 }
 
 /// The selected live polygon's sides, radius and transform.
-fn polygon(h: &mut Headless) -> (u32, f64, vectorcraft_geom::Affine) {
+fn polygon(h: &mut Headless) -> (u32, f64, vectorwaraq_geom::Affine) {
     let st = h.session.doc().unwrap();
     let id = st.selection.objects[0];
-    let vectorcraft_doc::NodeKind::Path { live, .. } = &st.doc.node(id).unwrap().kind else { panic!("not a path") };
-    let Some(vectorcraft_doc::LiveShape::Polygon { sides, radius, xf, .. }) = live.as_deref() else { panic!("not a live polygon: {live:?}") };
+    let vectorwaraq_doc::NodeKind::Path { live, .. } = &st.doc.node(id).unwrap().kind else { panic!("not a path") };
+    let Some(vectorwaraq_doc::LiveShape::Polygon { sides, radius, xf, .. }) = live.as_deref() else { panic!("not a live polygon: {live:?}") };
     (*sides, *radius, *xf)
 }
 
@@ -54,8 +54,8 @@ fn a_side_widget_drag_changes_a_polygons_sides_in_one_undo_step() {
     let st = h.session.doc().unwrap();
     let id = st.selection.objects[0];
     let b = st.doc.node(id).unwrap().geometric_bounds_with(&st.doc.symbol_boxes()).expect("bounds");
-    let bx = vectorcraft_doc::OrientedBox::aligned(b);
-    let w = vectorcraft_tools::sidewidget::SideWidget::of(&st.doc, &st.selection, &bx, h.view.zoom).expect("a side widget");
+    let bx = vectorwaraq_doc::OrientedBox::aligned(b);
+    let w = vectorwaraq_tools::sidewidget::SideWidget::of(&st.doc, &st.selection, &bx, h.view.zoom).expect("a side widget");
     let steps = st.history.undo.len();
     let before = polygon(&mut h);
     assert_eq!(before.0, 5);
@@ -85,8 +85,8 @@ fn a_batch_that_switches_documents_during_a_side_widget_drag_keeps_its_steps() {
     let st = h.session.doc().unwrap();
     let (uid, id) = (st.uid, st.selection.objects[0]);
     let b = st.doc.node(id).unwrap().geometric_bounds_with(&st.doc.symbol_boxes()).expect("bounds");
-    let bx = vectorcraft_doc::OrientedBox::aligned(b);
-    let w = vectorcraft_tools::sidewidget::SideWidget::of(&st.doc, &st.selection, &bx, h.view.zoom).expect("a side widget");
+    let bx = vectorwaraq_doc::OrientedBox::aligned(b);
+    let w = vectorwaraq_tools::sidewidget::SideWidget::of(&st.doc, &st.selection, &bx, h.view.zoom).expect("a side widget");
     let steps = st.history.undo.len();
     let zoom = h.view.zoom;
     let ev = |kind: &str, dy: f64| json!({"kind": kind, "x": w.at.x, "y": w.at.y + dy / zoom});
@@ -100,8 +100,8 @@ fn a_batch_that_switches_documents_during_a_side_widget_drag_keeps_its_steps() {
     assert_eq!(h.session.active_index(), Some(0), "the batch activates document 0");
     assert_ne!(h.session.doc().unwrap().uid, uid, "the batch leaves the polygon's document");
     let st = h.session.documents().iter().find(|d| d.uid == uid).expect("the polygon's document");
-    let vectorcraft_doc::NodeKind::Path { live, .. } = &st.doc.node(id).unwrap().kind else { panic!("not a path") };
-    assert!(matches!(live.as_deref(), Some(vectorcraft_doc::LiveShape::Polygon { sides: 7, .. })), "the settled drag: {live:?}");
+    let vectorwaraq_doc::NodeKind::Path { live, .. } = &st.doc.node(id).unwrap().kind else { panic!("not a path") };
+    assert!(matches!(live.as_deref(), Some(vectorwaraq_doc::LiveShape::Polygon { sides: 7, .. })), "the settled drag: {live:?}");
     assert_eq!(st.history.undo.len(), steps + 2, "the drag and the batch, each one undo step");
     let rect = st.selection.objects[0];
     assert_ne!(rect, id, "the batch's rectangle is selected");

@@ -4,11 +4,11 @@
 use std::path::PathBuf;
 
 use serde_json::{Value, json};
-use vectorcraft_engine::cmd::fileio::SaveMode;
+use vectorwaraq_engine::cmd::fileio::SaveMode;
 #[cfg(not(target_arch = "wasm32"))]
-use vectorcraft_engine::cmd::fileio::{self, SavePlan};
+use vectorwaraq_engine::cmd::fileio::{self, SavePlan};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 pub(super) struct Retry {
     path: Option<String>,
@@ -32,7 +32,7 @@ impl Retry {
     /// dialog then stays in charge; there is no queue of deferred Save As requests. Otherwise the
     /// Save As picker opens (`{pending: "fileDialog"}`); the document takes the new path only once
     /// the write succeeded.
-    pub(super) fn instead(self, app: &mut VectorcraftApp, uid: u64) -> Option<Result<Value, String>> {
+    pub(super) fn instead(self, app: &mut VectorwaraqApp, uid: u64) -> Option<Result<Value, String>> {
         if app.automation_asked() || app.file_dialog_open() || super::save::is_web(app) {
             return None;
         }

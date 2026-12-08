@@ -6,11 +6,11 @@
 //! tool themselves ([`wanted`], [`take_reveal`]); it lasts [`LIFETIME`] seconds after the first
 //! pass that follows, until Escape, or until the next locate replaces it.
 
-use craft::ui::runtime::keys::{self, Intent};
+use waraq::ui::runtime::keys::{self, Intent};
 use egui::Context;
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::state::UiState;
 use crate::toolbar::Owner;
 
@@ -81,7 +81,7 @@ pub(crate) fn take_reveal(ui: &mut UiState, home: &Home, holds: impl Fn(&str) ->
 
 /// After the toolbars and panels have drawn: an Escape that no component took ends the locate,
 /// and so does the closing of the All Tools drawer a locate showed, and so does [`LIFETIME`].
-pub(crate) fn tidy(app: &mut VectorcraftApp, ctx: &Context) {
+pub(crate) fn tidy(app: &mut VectorwaraqApp, ctx: &Context) {
     let Some(l) = app.ui.learn_locate.as_mut() else { return };
     if keys::with_window_intents(ctx, false, |window| window.take(Intent::Cancel)) {
         app.ui.learn_locate = None;
@@ -107,7 +107,7 @@ fn unavailable(tool: &str, reason: &str) -> Value {
 
 /// Locate `tool` on `target` from the next pass, replacing an earlier locate; the drawer an
 /// earlier one opened closes.
-fn start(app: &mut VectorcraftApp, tool: &'static str, target: Target) {
+fn start(app: &mut VectorwaraqApp, tool: &'static str, target: Target) {
     if let Some(old) = app.ui.learn_locate.take()
         && old.target == Target::AllTools
         && target != Target::AllTools
@@ -126,14 +126,14 @@ fn start(app: &mut VectorcraftApp, tool: &'static str, target: Target) {
 /// holds it (null for the Tools panel's). A Tools panel that Window › Tools hid shows again; the
 /// tool is not chosen, and the remembered tool of its group stays. A missing, non-string or unknown
 /// id is an error and changes nothing.
-pub(crate) fn locate_tool(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn locate_tool(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let key = "tool";
     let tool = match p.get(key) {
         None | Some(Value::Null) => return Err("tool (a tool id) is required".into()),
         Some(Value::String(tool)) => tool.as_str(),
         Some(_) => return Err(format!("`{key}` must be a string")),
     };
-    let tool = vectorcraft_tools::tool_info(tool).ok_or_else(|| format!("unknown tool `{tool}`"))?.id;
+    let tool = vectorwaraq_tools::tool_info(tool).ok_or_else(|| format!("unknown tool `{tool}`"))?.id;
     let found = match find(app, tool, false) {
         Ok(found) => found,
         Err(reason) => return Ok(unavailable(tool, reason)),
@@ -180,7 +180,7 @@ pub(crate) struct Found {
 /// toolbar first, also while Window › Tools hides it, then the shown toolbars made with New
 /// Toolbar, else the All Tools drawer. With `shown_first`, a hidden Tools panel comes after the
 /// toolbars made with New Toolbar. An error names why no toolbar can show the tool now.
-pub(crate) fn find(app: &VectorcraftApp, tool: &'static str, shown_first: bool) -> Result<Found, &'static str> {
+pub(crate) fn find(app: &VectorwaraqApp, tool: &'static str, shown_first: bool) -> Result<Found, &'static str> {
     if app.ui.screen_mode >= 3 {
         return Err("Presentation Mode hides the toolbars: change the screen mode to show them");
     }
@@ -204,7 +204,7 @@ pub(crate) fn find(app: &VectorcraftApp, tool: &'static str, shown_first: bool) 
     let custom =
         app.ui.custom_toolbars.iter().filter(|b| crate::panel_docking::visible(app, &crate::custom_toolbars::panel_id(b.id))).find_map(|bar| {
             let slot = bar.slots.iter().find(|s| s.iter().any(|t| t == tool))?;
-            let tools: Vec<&'static str> = slot.iter().filter_map(|id| vectorcraft_tools::tool_info(id).map(|t| t.id)).collect();
+            let tools: Vec<&'static str> = slot.iter().filter_map(|id| vectorwaraq_tools::tool_info(id).map(|t| t.id)).collect();
             let first = *tools.first()?;
             let target = Target::Custom(bar.name.clone());
             if tools.len() > 1 && crate::toolbar::is_floating(app, Some(&bar.name), first) {

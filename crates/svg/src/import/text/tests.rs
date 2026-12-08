@@ -1,5 +1,5 @@
 use super::*;
-use vectorcraft_doc::Document;
+use vectorwaraq_doc::Document;
 
 /// The texts [`prepare`] builds from `body` and how many times it read a `<textPath>`'s path.
 fn prepared(body: &str) -> (usize, u64, Vec<String>) {
@@ -68,7 +68,7 @@ fn imported(body: &str, linear: bool) -> (Document, Vec<String>) {
 fn text_objects(d: &Document) -> Vec<TextObject> {
     let mut v = vec![];
     d.walk(|n| {
-        if let vectorcraft_doc::NodeKind::Text(t) = &n.kind {
+        if let vectorwaraq_doc::NodeKind::Text(t) = &n.kind {
             v.push((**t).clone());
         }
     });
@@ -123,7 +123,7 @@ fn a_text_path_follows_the_first_element_with_its_id() {
 /// Times importing a file with 20,000 paths and 2,000 texts on paths, finding each `<textPath>`'s
 /// element through the map of ids and by walking the document for each one, after checking that
 /// the two give the same document. Run it with
-/// `cargo test --release -p vectorcraft-svg --lib text_path_lookup_timing -- --ignored --nocapture`.
+/// `cargo test --release -p vectorwaraq-svg --lib text_path_lookup_timing -- --ignored --nocapture`.
 #[test]
 #[ignore = "timing; run by hand in a release build"]
 fn text_path_lookup_timing() {

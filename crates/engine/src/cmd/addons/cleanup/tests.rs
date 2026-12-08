@@ -2,9 +2,9 @@
 //! fixed one by one, Fix as one undo step, scopes, Show, Deep Ungroup and Rejoin Path Pieces.
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, LayerColor, Node, NodeId, NodeKind};
-use vectorcraft_geom::{FillRule, Rect};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, LayerColor, Node, NodeId, NodeKind};
+use vectorwaraq_geom::{FillRule, Rect};
 
 use crate::Session;
 
@@ -343,8 +343,8 @@ fn each_check_finds_and_fixes_its_issue_and_leaves_clean_art_alone() {
 
 /// The pixel at (100, 100) of the document drawn on white.
 fn pixel(s: &Session) -> [u8; 4] {
-    let opts = vectorcraft_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
-    vectorcraft_render::Renderer::new().render(&s.doc().unwrap().doc, 400, 300, vectorcraft_geom::Affine::IDENTITY, &opts).pixel(100, 100)
+    let opts = vectorwaraq_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
+    vectorwaraq_render::Renderer::new().render(&s.doc().unwrap().doc, 400, 300, vectorwaraq_geom::Affine::IDENTITY, &opts).pixel(100, 100)
 }
 
 /// A clipping path hides the art outside it: empty type that clips a group, and type off every
@@ -590,14 +590,14 @@ fn deleting_many_empty_artboards_walks_the_artboards_and_guides_once() {
     let (keep, gone) = s
         .edit("t", |d, _| {
             let first = d.artboards[0].id;
-            let keep = d.add_ruler_guide(&vectorcraft_doc::Guide { artboard: Some(first), ..vectorcraft_doc::Guide::new(true, 100.0) });
+            let keep = d.add_ruler_guide(&vectorwaraq_doc::Guide { artboard: Some(first), ..vectorwaraq_doc::Guide::new(true, 100.0) });
             let mut gone = vec![];
             for i in 0..40 {
                 let mut a = d.artboards[0].clone();
                 a.id = d.next_artboard_id();
                 let x = 1000.0 + i as f64 * 200.0;
                 a.rect = Rect::new(x, 1000.0, x + 100.0, 1100.0);
-                gone.push(d.add_ruler_guide(&vectorcraft_doc::Guide { artboard: Some(a.id), ..vectorcraft_doc::Guide::new(true, x + 50.0) }));
+                gone.push(d.add_ruler_guide(&vectorwaraq_doc::Guide { artboard: Some(a.id), ..vectorwaraq_doc::Guide::new(true, x + 50.0) }));
                 d.artboards.push(a);
             }
             Ok((keep, gone))

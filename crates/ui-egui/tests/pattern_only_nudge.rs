@@ -4,16 +4,16 @@
 use egui::{Event, Key, Modifiers, Pos2, RawInput};
 use serde_json::json;
 use std::sync::Mutex;
-use vectorcraft_color::Paint;
-use vectorcraft_doc::{Node, NodeId};
-use vectorcraft_engine::Session;
-use vectorcraft_ui_egui::VectorcraftApp;
+use vectorwaraq_color::Paint;
+use vectorwaraq_doc::{Node, NodeId};
+use vectorwaraq_engine::Session;
+use vectorwaraq_ui_egui::VectorwaraqApp;
 
 // Integration tests link the production global shortcut mirror; each App owns it until its case ends.
 static INPUT: Mutex<()> = Mutex::new(());
 
 struct Scene {
-    app: VectorcraftApp,
+    app: VectorwaraqApp,
     ctx: egui::Context,
     time: f64,
     fill: NodeId,
@@ -28,9 +28,9 @@ fn key(key: Key, pressed: bool, modifiers: Modifiers) -> Event {
 
 impl Scene {
     fn new() -> Self {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
-        let rect = |app: &mut VectorcraftApp, x, y, width, height| {
+        let rect = |app: &mut VectorwaraqApp, x, y, width, height| {
             NodeId(app.run("shape.rectangle", json!({"x": x, "y": y, "width": width, "height": height})).unwrap()["id"].as_u64().unwrap())
         };
         let seed = rect(&mut app, 0, 0, 10, 10);
@@ -53,8 +53,8 @@ impl Scene {
         app.select_tool("selection");
         let ctx = egui::Context::default();
         let spec =
-            craft::ui::InstallSpec::new(craft::host::target::ShellInfo::default(), std::sync::Arc::new(craft::ui::testing::windows::NoWindows));
-        craft::ui::shell::embed::install(&ctx, spec, &vectorcraft_ui_egui::ui_fonts()).unwrap();
+            waraq::ui::InstallSpec::new(waraq::host::target::ShellInfo::default(), std::sync::Arc::new(waraq::ui::testing::windows::NoWindows));
+        waraq::ui::shell::embed::install(&ctx, spec, &vectorwaraq_ui_egui::ui_fonts()).unwrap();
         let mut scene = Self { app, ctx, time: 0.0, fill, stroke, solid, other };
         for _ in 0..3 {
             scene.frame(vec![]);
@@ -72,9 +72,9 @@ impl Scene {
             ..Default::default()
         };
         // As the hosts run a frame: the app gives its input, and the commands the pass fired run as the next frame begins.
-        craft::ui::shell::embed::before_input(&self.ctx, |out| self.app.frame_input(out));
+        waraq::ui::shell::embed::before_input(&self.ctx, |out| self.app.frame_input(out));
         let mut out = self.ctx.run_ui(raw, |ui| self.app.ui(ui));
-        let _ = self.app.frame_input(craft::ui::runtime::frame::take_output(&self.ctx));
+        let _ = self.app.frame_input(waraq::ui::runtime::frame::take_output(&self.ctx));
         out.textures_delta.clear();
     }
 
@@ -195,7 +195,7 @@ fn pattern_nudge_partial_anchors_and_idle_shape_tool_preserve_owner_geometry() {
             let a: Vec<_> = before.path_data().unwrap().anchors().map(|(_, _, a)| a.p).collect();
             let b: Vec<_> = ordinary.path_data().unwrap().anchors().map(|(_, _, a)| a.p).collect();
             assert_eq!(a.len(), b.len());
-            assert_eq!(b[0], a[0] + vectorcraft_geom::Vec2::new(0.0, 2.0));
+            assert_eq!(b[0], a[0] + vectorwaraq_geom::Vec2::new(0.0, 2.0));
             assert_eq!(&b[1..], &a[1..], "ordinary Direct Selection nudges only the selected anchor");
         } else {
             let (a, b) = (before.geometric_bounds().unwrap(), ordinary.geometric_bounds().unwrap());

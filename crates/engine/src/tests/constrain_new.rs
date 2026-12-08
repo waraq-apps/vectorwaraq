@@ -4,9 +4,9 @@
 //! before; quarter turns are exact.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{LiveShape, NodeKind, TextKind};
-use vectorcraft_geom::{PathData, Point, Rect};
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+use vectorwaraq_doc::{LiveShape, NodeKind, TextKind};
+use vectorwaraq_geom::{PathData, Point, Rect};
+use vectorwaraq_tools::{Mods, PointerEvent, PointerKind};
 
 use crate::*;
 

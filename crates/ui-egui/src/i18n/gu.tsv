@@ -3504,8 +3504,8 @@ arrowhead	Feather	પીંછું
 	Shows each tool group's name above its tools in the toolbar; off, the groups follow one another with nothing between them.	ટૂલબારમાં દરેક ટૂલ ગ્રૂપનું નામ તેના ટૂલ્સની ઉપર બતાવે છે; બંધ હોય ત્યારે, ગ્રૂપ વચ્ચે કંઈ રાખ્યા વિના એક પછી એક આવે છે.
 	From now on, documents you open or create open as tabs; off, each opens in a floating window. Documents already open stay where they are.	હવેથી તમે ખોલો કે બનાવો તે દસ્તાવેજો ટેબ તરીકે ખૂલે છે; બંધ હોય ત્યારે, દરેક એક ફ્લોટિંગ વિન્ડોમાં ખૂલે છે. પહેલેથી ખુલ્લા દસ્તાવેજો જ્યાં છે ત્યાં જ રહે છે.
 	Makes the document tabs taller and their names larger.	દસ્તાવેજના ટૅબને ઊંચા અને તેમનાં નામ મોટાં બનાવે છે.
-	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORCRAFT_TITLEBAR variable takes precedence.	આગલી શરૂઆતથી, જ્યાં VectorWaraq અન્યથા પોતાનો ટાઇટલ બાર દોરે ત્યાં સિસ્ટમ વિન્ડોનો ટાઇટલ બાર દોરે છે; Linux અને BSD પર VECTORCRAFT_TITLEBAR ચલને અગ્રતા મળે છે.
-	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORCRAFT_TITLEBAR variable chooses it.	આગલી શરૂઆતથી, ડેસ્કટોપ વિન્ડોનો ટાઇટલ બાર દોરે ત્યાં પણ VectorWaraq તેને દોરે છે, સિવાય કે સિસ્ટમ ટાઇટલ બાર ચાલુ હોય અથવા VECTORCRAFT_TITLEBAR ચલ તેને પસંદ કરે.
+	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORWARAQ_TITLEBAR variable takes precedence.	આગલી શરૂઆતથી, જ્યાં VectorWaraq અન્યથા પોતાનો ટાઇટલ બાર દોરે ત્યાં સિસ્ટમ વિન્ડોનો ટાઇટલ બાર દોરે છે; Linux અને BSD પર VECTORWARAQ_TITLEBAR ચલને અગ્રતા મળે છે.
+	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORWARAQ_TITLEBAR variable chooses it.	આગલી શરૂઆતથી, ડેસ્કટોપ વિન્ડોનો ટાઇટલ બાર દોરે ત્યાં પણ VectorWaraq તેને દોરે છે, સિવાય કે સિસ્ટમ ટાઇટલ બાર ચાલુ હોય અથવા VECTORWARAQ_TITLEBAR ચલ તેને પસંદ કરે.
 	Makes the interface larger or smaller; art on the canvas keeps its size at the same zoom.	ઇન્ટરફેસને મોટું કે નાનું બનાવે છે; સમાન ઝૂમ પર કેનવાસ પરની આર્ટ પોતાનું કદ જાળવે છે.
 	The tool pointers VectorWaraq draws grow and shrink with UI Scaling; off, they keep their size.	VectorWaraq જે ટૂલ પોઇન્ટર દોરે છે તે UI સ્કેલિંગ સાથે મોટા અને નાના થાય છે; બંધ હોય ત્યારે, તે પોતાનું કદ જાળવે છે.
 	The language of the interface; Auto uses the system's language. The dialog switches language as soon as you choose one.	ઇન્ટરફેસની ભાષા; ઑટો સિસ્ટમની ભાષા વાપરે છે. તમે ભાષા પસંદ કરો કે તરત જ ડાયલોગ તે ભાષામાં બદલાય છે.
@@ -4404,7 +4404,7 @@ arrowhead	Feather	પીંછું
 	The Scripts folder cannot be read	સ્ક્રિપ્ટ્સ ફોલ્ડર વાંચી શકાતું નથી
 	Loading scripts…	સ્ક્રિપ્ટ લોડ થઈ રહી છે…
 	The Scripts folder is still being read	સ્ક્રિપ્ટ્સ ફોલ્ડર હજી વંચાઈ રહ્યું છે
-	The VECTORCRAFT_TITLEBAR environment variable chooses the title bar while it is set.	જ્યારે VECTORCRAFT_TITLEBAR એન્વાયર્નમેન્ટ વેરિએબલ સેટ હોય ત્યારે તે ટાઇટલ બાર પસંદ કરે છે.
+	The VECTORWARAQ_TITLEBAR environment variable chooses the title bar while it is set.	જ્યારે VECTORWARAQ_TITLEBAR એન્વાયર્નમેન્ટ વેરિએબલ સેટ હોય ત્યારે તે ટાઇટલ બાર પસંદ કરે છે.
 	The active document changed while the screen color sampler was open	સ્ક્રીન રંગ સેમ્પલર ખુલ્લું હતું ત્યારે સક્રિય દસ્તાવેજ બદલાયો
 	The art keeps its own colors.	આર્ટમાં પોતાના રંગો રહે છે.
 	The bounds of the visible art.	દેખાતી આર્ટની સીમાઓ.
@@ -6140,7 +6140,7 @@ swatch	[Registration]	[રજિસ્ટ્રેશન]
 @msg	Expand: no gradient fills	વિસ્તૃત કરો: કોઈ ગ્રેડિયન્ટ ફિલ નથી
 @msg	Expand: nothing to expand	વિસ્તૃત કરો: વિસ્તૃત કરવા માટે કંઈ નથી
 @msg	Export cancelled	એક્સપોર્ટ રદ કર્યું
-@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorcraft	સ્ક્રીન માટે એક્સપોર્ટ કરો png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai અથવા vectorcraft લખે છે
+@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorwaraq	સ્ક્રીન માટે એક્સપોર્ટ કરો png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai અથવા vectorwaraq લખે છે
 @msg	ExportType.{other} is not available yet	ExportType.{other} હજી ઉપલબ્ધ નથી
 @msg	File.length: the length must be a finite number, 0 or more	File.length: લંબાઈ 0 કે તેથી વધુની સીમિત સંખ્યા હોવી જોઈએ
 @msg	File.seek: takes a position and a mode	File.seek: સ્થાન અને મોડ લે છે
@@ -7386,7 +7386,7 @@ swatch	[Registration]	[રજિસ્ટ્રેશન]
 @msg	a host value names the unknown class {name}	હોસ્ટ કિંમત અજાણ્યા ક્લાસ {name} નું નામ આપે છે
 @msg	a key object sits on that point	તે પોઇન્ટ પર કી ઑબ્જેક્ટ છે
 @msg	a layer can't be merged into its own sublayer	લેયરને તેના પોતાના સબલેયરમાં મર્જ કરી શકાતું નથી
-@msg	a layer of the .pcraft document doesn't cover its canvas	.pcraft દસ્તાવેજનું એક લેયર તેના કૅનવાસને ઢાંકતું નથી
+@msg	a layer of the .pwaraq document doesn't cover its canvas	.pwaraq દસ્તાવેજનું એક લેયર તેના કૅનવાસને ઢાંકતું નથી
 @msg	a layer of the PSD file is too large to read	PSD ફાઇલનું એક લેયર વાંચવા માટે ખૂબ મોટું છે
 @msg	a layer's form box isn't an array	લેયરના ફોર્મનું બૉક્સ એરે નથી
 @msg	a layer's form can't be read	લેયરનું ફોર્મ વાંચી શકાતું નથી
@@ -9528,11 +9528,11 @@ swatch	[Registration]	[રજિસ્ટ્રેશન]
 @msg	that makes too many pieces (at most 100000) or dash steps: simplify the dash pattern or make the dashes longer	તેનાથી ઘણા બધા ટુકડા (વધુમાં વધુ 100000) અથવા ડૅશ પગલાં બને છે: ડૅશ પેટર્ન સરળ બનાવો અથવા ડૅશ લાંબા કરો
 @msg	that object is not in the overlap	તે ઑબ્જેક્ટ ઓવરલેપમાં નથી
 @msg	that plug-in isn't disabled (see plugin.safeMode)	તે પ્લગ-ઇન નિષ્ક્રિય નથી (plugin.safeMode જુઓ)
-@msg	the .pcraft document has no full-size image or preview, and its layers can't be combined: {reason}	.pcraft દસ્તાવેજમાં પૂર્ણ-કદની ઇમેજ કે પ્રીવ્યૂ નથી, અને તેના લેયર જોડી શકાતા નથી: {reason}
-@msg	the .pcraft document's canvas of {w} × {h} pixels is empty	.pcraft દસ્તાવેજનો {w} × {h} પિક્સેલનો કેનવાસ ખાલી છે
-@msg	the .pcraft document's full-size image is {_1} × {_2} pixels, not {w} × {h} as its canvas	.pcraft દસ્તાવેજની પૂર્ણ-કદની ઇમેજ {_1} × {_2} પિક્સેલ છે, તેના કેનવાસ જેટલી {w} × {h} નહીં
-@msg	the .pcraft document's preview isn't a PNG image	.pcraft દસ્તાવેજનો પ્રીવ્યૂ PNG ઇમેજ નથી
-@msg	the .pcraft document's {what} isn't a PNG image	.pcraft દસ્તાવેજનું {what} PNG ઇમેજ નથી
+@msg	the .pwaraq document has no full-size image or preview, and its layers can't be combined: {reason}	.pwaraq દસ્તાવેજમાં પૂર્ણ-કદની ઇમેજ કે પ્રીવ્યૂ નથી, અને તેના લેયર જોડી શકાતા નથી: {reason}
+@msg	the .pwaraq document's canvas of {w} × {h} pixels is empty	.pwaraq દસ્તાવેજનો {w} × {h} પિક્સેલનો કેનવાસ ખાલી છે
+@msg	the .pwaraq document's full-size image is {_1} × {_2} pixels, not {w} × {h} as its canvas	.pwaraq દસ્તાવેજની પૂર્ણ-કદની ઇમેજ {_1} × {_2} પિક્સેલ છે, તેના કેનવાસ જેટલી {w} × {h} નહીં
+@msg	the .pwaraq document's preview isn't a PNG image	.pwaraq દસ્તાવેજનો પ્રીવ્યૂ PNG ઇમેજ નથી
+@msg	the .pwaraq document's {what} isn't a PNG image	.pwaraq દસ્તાવેજનું {what} PNG ઇમેજ નથી
 @msg	the 3D dialog is gone	3D ડાયલોગ હવે નથી
 @msg	the <filter> element needs an id, the filter's name	<filter> ઘટકને id જોઈએ, જે ફિલ્ટરનું નામ છે
 @msg	the Affinity document has no page with a size	Affinity દસ્તાવેજમાં કદ ધરાવતું કોઈ પેજ નથી

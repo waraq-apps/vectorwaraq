@@ -5,11 +5,11 @@
 use egui::accesskit::Role;
 use egui::{Event, Pos2, Rect, Vec2, pos2, vec2};
 use serde_json::json;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::tests::{SCREEN, confirm, frame, set, settle, window};
 use super::*;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The name of the strip's slider in the access tree: the command's, as production named it.
 const STRIP_SLIDER: &str = "Simplify";
@@ -23,7 +23,7 @@ fn button(pos: Pos2, pressed: bool) -> Event {
 }
 
 /// Drag with the mouse from `from` by `by`, in steps, then let go.
-fn drag(app: &mut VectorcraftApp, from: Pos2, by: Vec2) {
+fn drag(app: &mut VectorwaraqApp, from: Pos2, by: Vec2) {
     frame(app, vec![Event::PointerMoved(from), button(from, true)]);
     for i in 1..=6 {
         frame(app, vec![Event::PointerMoved(from + by * (i as f32 / 6.0))]);
@@ -32,14 +32,14 @@ fn drag(app: &mut VectorcraftApp, from: Pos2, by: Vec2) {
     frame(app, vec![]);
 }
 
-fn click(app: &mut VectorcraftApp, pos: Pos2) {
+fn click(app: &mut VectorwaraqApp, pos: Pos2) {
     frame(app, vec![Event::PointerMoved(pos), button(pos, true)]);
     frame(app, vec![button(pos, false)]);
     frame(app, vec![]);
 }
 
 /// The strip's slider, found by its role and name in the access tree.
-fn strip_slider(app: &mut VectorcraftApp) -> Rect {
+fn strip_slider(app: &mut VectorwaraqApp) -> Rect {
     settle(app);
     let out = frame(app, vec![]);
     let update = out.platform_output.accesskit_update.expect("an accessibility tree");
@@ -53,14 +53,14 @@ fn strip_slider(app: &mut VectorcraftApp) -> Rect {
 }
 
 /// Drags the strip's slider to its start (level 0) or its end (level 100).
-fn drag_strip(app: &mut VectorcraftApp, to_end: bool) {
+fn drag_strip(app: &mut VectorwaraqApp, to_end: bool) {
     let rail = strip_slider(app);
     let by = rail.width() * if to_end { 2.0 } else { -2.0 };
     drag(app, rail.center(), vec2(by, 0.0));
 }
 
-fn app_with_dense_path() -> VectorcraftApp {
-    let mut app = window(VectorcraftApp::new(Session::new(), Default::default()));
+fn app_with_dense_path() -> VectorwaraqApp {
+    let mut app = window(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let anchors: Vec<_> = (0..20).map(|i| json!({"x": 30 + i * 15, "y": 100.0 + (i % 2) as f64 * 0.1})).collect();
     let id = app.run("path.create", json!({"anchors": anchors})).unwrap()["id"].as_u64().unwrap();
@@ -69,16 +69,16 @@ fn app_with_dense_path() -> VectorcraftApp {
 }
 
 /// Object › Path › Simplify, then the slider's More Options: the Simplify dialog.
-fn open_simplify_dialog(app: &mut VectorcraftApp) {
+fn open_simplify_dialog(app: &mut VectorwaraqApp) {
     crate::menus::invoke(app, "object.path.simplify", json!({}));
     simplify_slider::more_options(app).unwrap();
 }
 
 /// The anchors of the paths in `app`'s document.
-fn anchor_count(app: &VectorcraftApp) -> usize {
+fn anchor_count(app: &VectorwaraqApp) -> usize {
     let mut n = 0;
     app.session.doc().unwrap().doc.walk(|node| {
-        if let vectorcraft_doc::NodeKind::Path { path, .. } = &node.kind {
+        if let vectorwaraq_doc::NodeKind::Path { path, .. } = &node.kind {
             n += path.anchor_count();
         }
     });
@@ -86,7 +86,7 @@ fn anchor_count(app: &VectorcraftApp) -> usize {
 }
 
 /// The parameters of the Simplify preview on the canvas.
-fn simplify_preview(app: &VectorcraftApp) -> serde_json::Value {
+fn simplify_preview(app: &VectorwaraqApp) -> serde_json::Value {
     app.session.doc().unwrap().interaction.as_ref().and_then(|it| it.preview.clone()).expect("a preview").1
 }
 
@@ -128,8 +128,8 @@ fn the_simplify_dialog_names_its_anchor_point_counts() {
 }
 
 /// A wave of 20 anchors `width` pt wide and `width / 5` pt high, selected.
-fn app_with_wave(width: f64) -> VectorcraftApp {
-    let mut app = window(VectorcraftApp::new(Session::new(), Default::default()));
+fn app_with_wave(width: f64) -> VectorwaraqApp {
+    let mut app = window(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 2000, "height": 2000})).unwrap();
     let anchors: Vec<_> = (0..20)
         .map(|i| {
@@ -211,14 +211,14 @@ fn path_sliders_close_on_a_drawing_switch() {
 /// drag doesn't move the rail under the pointer.
 #[test]
 fn simplify_slider_stays_where_it_opened_while_the_preview_changes_the_bounds() {
-    let mut app = window(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = window(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.view_mut().unwrap().rect = Rect::from_min_size(Pos2::ZERO, SCREEN);
     // A hump 20 pt high, which level 0 (32 pt) fits with a lower curve, seen at 400%.
     let anchors: Vec<_> = (0..20).map(|i| json!({"x": 30 + i * 15, "y": 100.0 + 20.0 * (std::f64::consts::PI * i as f64 / 19.0).sin()})).collect();
     app.run("path.create", json!({"anchors": anchors})).unwrap();
     app.run("view.setZoom", json!({"zoom": 400})).unwrap();
-    app.view_mut().unwrap().center = vectorcraft_geom::Point::new(172.5, 60.0);
+    app.view_mut().unwrap().center = vectorwaraq_geom::Point::new(172.5, 60.0);
     let before = app.selection_bounds().unwrap();
     crate::menus::invoke(&mut app, "object.path.simplify", json!({}));
     let opened = strip_slider(&mut app);
@@ -256,18 +256,18 @@ fn simplify_slider_auto_simplify_and_a_click_outside_keep_the_result() {
 /// Simplify dialog (More Options) does the same.
 #[test]
 fn simplify_slider_and_dialog_simplify_only_the_direct_selected_part_of_a_path() {
-    let mut app = window(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = window(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let anchors: Vec<_> = (0..=40).map(|i| json!({"x": 20 + i * 8, "y": 150.0 + 60.0 * (f64::from(i) / 6.0).sin()})).collect();
     let id = app.run("path.create", json!({"anchors": anchors})).unwrap()["id"].as_u64().unwrap();
-    let path = |app: &VectorcraftApp| {
-        app.session.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id)).and_then(|n| n.path_data()).expect("a path").subpaths[0].anchors.to_vec()
+    let path = |app: &VectorwaraqApp| {
+        app.session.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).and_then(|n| n.path_data()).expect("a path").subpaths[0].anchors.to_vec()
     };
     let original = path(&app);
     let run: Vec<_> = (10..=30).map(|i| json!([0, i])).collect();
     app.run("select.anchors", json!({"id": id, "anchors": run})).unwrap();
     let undo_len = app.session.doc().unwrap().history.undo.len();
-    let kept = |app: &VectorcraftApp, how: &str| {
+    let kept = |app: &VectorwaraqApp, how: &str| {
         let now = path(app);
         assert!(now.len() < 41, "{how}: the run loses anchors");
         assert_eq!(now[..10], original[..10], "{how}: the anchors before the run");
@@ -301,10 +301,10 @@ fn path_sliders_close_when_file_revert_restores_the_artwork() {
     {
         let mut app = app_with_dense_path();
         let id = app.session.active().unwrap().selection.objects[0];
-        let dir = vectorcraft_testkit::TempDir::new("path-slider-revert");
+        let dir = vectorwaraq_testkit::TempDir::new("path-slider-revert");
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
         app.run("object.move", json!({"dx": 10, "dy": 0})).unwrap();
         app.run("select.anchors", json!({"id": id.0, "anchors": [[0, 19]]})).unwrap();
         crate::menus::invoke(&mut app, command, json!({}));
@@ -332,15 +332,15 @@ const PATH_SLIDERS: [(&str, &str, &str); 2] =
     [("simplifySlider", "object.path.simplify", "Simplify"), ("smoothSlider", "object.path.smooth", "Smooth")];
 
 /// One control channel request, answered at once.
-fn control(app: &mut VectorcraftApp, method: &str, params: serde_json::Value) -> serde_json::Value {
+fn control(app: &mut VectorwaraqApp, method: &str, params: serde_json::Value) -> serde_json::Value {
     let ctx = app.ui_ctx.clone().unwrap();
-    let (req, _) = craft::automation::ControlRequest::new(method, params);
-    let craft::automation::Reply::Done(r) = crate::control::handle(app, &ctx, &req) else { panic!("{method} answered later") };
+    let (req, _) = waraq::automation::ControlRequest::new(method, params);
+    let waraq::automation::Reply::Done(r) = crate::control::handle(app, &ctx, &req) else { panic!("{method} answered later") };
     r
 }
 
 /// The open dialog `key` in `ui.inspect`'s `dialogs`.
-fn inspected_dialog(app: &mut VectorcraftApp, key: &str) -> Option<serde_json::Value> {
+fn inspected_dialog(app: &mut VectorwaraqApp, key: &str) -> Option<serde_json::Value> {
     let r = control(app, "ui.inspect", json!({}));
     r["result"]["dialogs"].as_array()?.iter().find(|d| d["key"] == key).cloned()
 }
@@ -478,7 +478,7 @@ fn path_sliders_answer_ui_dialog_cancel_and_refuse_bad_fields() {
 #[test]
 fn path_sliders_cancel_ends_the_edit_after_a_refused_preview() {
     for (key, kind) in [("simplifySlider", simplify_slider::StripKind::Simplify), ("smoothSlider", simplify_slider::StripKind::Smooth)] {
-        let mut app = window(VectorcraftApp::new(Session::new(), Default::default()));
+        let mut app = window(VectorwaraqApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app.run("text.create", json!({"x": 100, "y": 100, "text": "Hello", "size": 20})).unwrap();
         let before = app.session.active().unwrap().doc.clone();
@@ -500,12 +500,12 @@ fn path_sliders_cancel_ends_the_edit_after_a_refused_preview() {
 /// A Measure drag joins no edit: `ui.dialog.cancel` and Escape still end the edit a refused preview left open.
 #[test]
 fn path_sliders_cancel_a_refused_preview_during_a_measure_drag() {
-    use vectorcraft_engine::ViewInfo;
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use vectorwaraq_engine::ViewInfo;
+    use vectorwaraq_tools::{PointerEvent, PointerKind};
 
     for (key, kind) in [("simplifySlider", simplify_slider::StripKind::Simplify), ("smoothSlider", simplify_slider::StripKind::Smooth)] {
         for escape in [false, true] {
-            let mut app = window(VectorcraftApp::new(Session::new(), Default::default()));
+            let mut app = window(VectorwaraqApp::new(Session::new(), Default::default()));
             app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
             let before = app.session.active().unwrap().doc.clone();
             let undo_len = app.session.doc().unwrap().history.undo.len();
@@ -541,11 +541,11 @@ fn path_sliders_cancel_a_refused_preview_during_a_measure_drag() {
 /// its release records one undo step.
 #[test]
 fn path_sliders_cancel_preserves_a_joined_selection_drag_before_its_first_preview() {
-    use vectorcraft_engine::ViewInfo;
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use vectorwaraq_engine::ViewInfo;
+    use vectorwaraq_tools::{PointerEvent, PointerKind};
 
     for (key, kind) in [("simplifySlider", simplify_slider::StripKind::Simplify), ("smoothSlider", simplify_slider::StripKind::Smooth)] {
-        let mut app = window(VectorcraftApp::new(Session::new(), Default::default()));
+        let mut app = window(VectorwaraqApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app.run("text.create", json!({"x": 100, "y": 100, "text": "Hello", "size": 20})).unwrap();
         let view = ViewInfo { show_bbox: true, ..ViewInfo::default() };
@@ -556,7 +556,7 @@ fn path_sliders_cancel_preserves_a_joined_selection_drag_before_its_first_previe
         let r = control(&mut app, "ui.dialog.set", json!({"dialog": key, "field": "level", "value": 30}));
         assert_eq!(r["ok"], false, "{key}: {r}");
         let selection = app.session.doc().unwrap().interaction.as_ref().unwrap().selection.clone();
-        let grab = app.session.with_tool_context(view, vectorcraft_tools::select::bbox_handle_points)[0];
+        let grab = app.session.with_tool_context(view, vectorwaraq_tools::select::bbox_handle_points)[0];
 
         app.session.pointer(&PointerEvent::new(PointerKind::Down, grab.x, grab.y), view).unwrap();
         assert!(app.session.tool_busy());

@@ -1,4 +1,4 @@
-use vectorcraft_doc::graph::graph_art_without_type as art_bounds;
+use vectorwaraq_doc::graph::graph_art_without_type as art_bounds;
 
 use super::axis::{MAX_TICK_MARKS, count_given, one_line};
 use super::data::apply_data;
@@ -227,7 +227,7 @@ pub fn graph_type_subject(s: &Session) -> Result<GraphTypeSubject> {
     let p = json!({});
     let id = target(s, &p, C)?;
     let spec = spec_of(s, id)?;
-    let count = spec.rows.iter().map(Vec::len).max().unwrap_or(0).min(vectorcraft_doc::MAX_GRAPH_SERIES);
+    let count = spec.rows.iter().map(Vec::len).max().unwrap_or(0).min(vectorwaraq_doc::MAX_GRAPH_SERIES);
     Ok(GraphTypeSubject { id, series: picked_series(s, &p, id, count, C)?, calculated: calculated_axes(&spec) })
 }
 
@@ -294,7 +294,7 @@ pub(super) fn set_type(s: &mut Session, p: &Value) -> Result<Value> {
     let stored = spec.clone();
     // The series to retype: `seriesIndexes`, else, with no `id`, a selection made only of this graph's series (Group
     // Selection). Anything else selected, the graph itself for one, is the whole graph.
-    let count = spec.rows.iter().map(Vec::len).max().unwrap_or(0).min(vectorcraft_doc::MAX_GRAPH_SERIES);
+    let count = spec.rows.iter().map(Vec::len).max().unwrap_or(0).min(vectorwaraq_doc::MAX_GRAPH_SERIES);
     // A file's list of right-axis series, kept to series the graph has, at most once each.
     spec.right_series.retain(|i| *i < count);
     spec.right_series.sort_unstable();
@@ -400,10 +400,10 @@ pub(super) fn set_type(s: &mut Session, p: &Value) -> Result<Value> {
     spec.ticks_between_labels = switch_or(p, "ticksBetweenLabels", spec.ticks_between_labels, C)?;
     if let Some(v) = text_param(p, "piePosition", C)? {
         spec.pie_position =
-            vectorcraft_doc::PiePosition::parse(v).ok_or_else(|| bad(C, format!("unknown piePosition `{v}` (even, ratio or stacked)")))?;
+            vectorwaraq_doc::PiePosition::parse(v).ok_or_else(|| bad(C, format!("unknown piePosition `{v}` (even, ratio or stacked)")))?;
     }
     if let Some(v) = text_param(p, "pieSort", C)? {
-        spec.pie_sort = vectorcraft_doc::PieSort::parse(v).ok_or_else(|| bad(C, format!("unknown pieSort `{v}` (none, all or first)")))?;
+        spec.pie_sort = vectorwaraq_doc::PieSort::parse(v).ok_or_else(|| bad(C, format!("unknown pieSort `{v}` (none, all or first)")))?;
     }
     for (key, slot) in
         [("prefix", &mut spec.prefix), ("suffix", &mut spec.suffix), ("rightPrefix", &mut spec.right_prefix), ("rightSuffix", &mut spec.right_suffix)]
@@ -433,12 +433,12 @@ pub(super) fn set_type(s: &mut Session, p: &Value) -> Result<Value> {
     spec.filled_lines = switch_or(p, "filledLines", spec.filled_lines, C)?;
     if let Some(w) = p.get("lineWidth").filter(|v| !v.is_null()) {
         let w = w.as_f64().ok_or_else(|| bad(C, format!("`lineWidth` must be a number, not {w}")))?;
-        let (min, max) = (vectorcraft_doc::MIN_FILLED_LINE_WIDTH, vectorcraft_doc::MAX_FILLED_LINE_WIDTH);
+        let (min, max) = (vectorwaraq_doc::MIN_FILLED_LINE_WIDTH, vectorwaraq_doc::MAX_FILLED_LINE_WIDTH);
         if !(min..=max).contains(&w) {
             return Err(bad(C, format!("`lineWidth` must be from {min} to {max} pt, not {w}")));
         }
         // The default width is stored as no width.
-        spec.line_width = (w != vectorcraft_doc::DEFAULT_FILLED_LINE_WIDTH).then_some(w);
+        spec.line_width = (w != vectorwaraq_doc::DEFAULT_FILLED_LINE_WIDTH).then_some(w);
     }
     spec.legend_across_top = switch_or(p, "legendAcrossTop", spec.legend_across_top, C)?;
     // After `legend`, which the Graph Type dialog sends too.

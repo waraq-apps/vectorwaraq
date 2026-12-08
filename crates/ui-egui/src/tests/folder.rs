@@ -8,13 +8,13 @@ use std::path::PathBuf;
 pub(crate) struct Folder(PathBuf);
 
 impl Folder {
-    /// A new empty folder `vectorcraft-<name>-<process id>-<n>` in the system temporary folder,
+    /// A new empty folder `vectorwaraq-<name>-<process id>-<n>` in the system temporary folder,
     /// `n` counting this process's folders so two tests running at once under one name don't
     /// remove each other's. One left there by an earlier process with the same id is removed first.
     pub(crate) fn new(name: &str) -> Self {
         static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
         let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        let dir = std::env::temp_dir().join(format!("vectorcraft-{name}-{}-{n}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("vectorwaraq-{name}-{}-{n}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Self(dir)
@@ -60,7 +60,7 @@ fn a_folder_is_removed_when_its_test_ends() {
 #[test]
 fn a_folder_is_removed_when_its_test_panics() {
     let path = std::sync::Mutex::new(PathBuf::new());
-    let r = vectorcraft_testkit::catch_quiet::<()>(|| {
+    let r = vectorwaraq_testkit::catch_quiet::<()>(|| {
         let folder = Folder::new("ui-folder-panics");
         folder.file("a.txt", b"a");
         *path.lock().unwrap() = folder.to_path_buf();
@@ -82,7 +82,7 @@ fn two_folders_under_one_name_are_apart() {
 
 #[test]
 fn an_adopted_test_kit_folder_is_removed_when_its_test_ends() {
-    let folder = Folder::adopt(vectorcraft_testkit::temp_dir("ui-folder-adopted"));
+    let folder = Folder::adopt(vectorwaraq_testkit::temp_dir("ui-folder-adopted"));
     let path = folder.to_path_buf();
     folder.file("a.txt", b"a");
     drop(folder);

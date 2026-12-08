@@ -17,16 +17,16 @@ use std::borrow::Cow;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_color::{BlendMode, Paint};
-use vectorcraft_doc::{Appearance, AppearanceItem, ColorMode, DEFAULT_GRAPHIC_STYLE, Document, FillLayer, GraphicStyle, Node, NodeKind, StrokeLayer};
-use vectorcraft_tools::PaintDefaults;
+use vectorwaraq_color::{BlendMode, Paint};
+use vectorwaraq_doc::{Appearance, AppearanceItem, ColorMode, DEFAULT_GRAPHIC_STYLE, Document, FillLayer, GraphicStyle, Node, NodeKind, StrokeLayer};
+use vectorwaraq_tools::PaintDefaults;
 
 /// The object new art takes its appearance from, with that appearance
 /// ([`Session::new_art_source`]).
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct NewArtSource {
     doc: u64,
-    id: vectorcraft_doc::NodeId,
+    id: vectorwaraq_doc::NodeId,
     appearance: Appearance,
     opacity: f32,
     blend: BlendMode,
@@ -105,15 +105,15 @@ pub(crate) fn dash_fault(lengths: &[f64]) -> Option<DashFault> {
 
 /// `c` as `appearance.setNewArt` stores it without `keepModel`: an RGB color in the color mode of
 /// the document in front.
-pub(crate) fn stored_color(s: &Session, c: vectorcraft_color::Color) -> vectorcraft_color::Color {
+pub(crate) fn stored_color(s: &Session, c: vectorwaraq_color::Color) -> vectorwaraq_color::Color {
     super::paint::new_color(s, &json!({}), c)
 }
 
 /// `c` as a paint command without `keepModel` stores it in `d`: an RGB color in a CMYK document
 /// becomes CMYK through the document's own color settings ([`super::colormgmt::doc_cms`]).
-pub(crate) fn stored_color_in(d: &vectorcraft_doc::Document, c: vectorcraft_color::Color) -> vectorcraft_color::Color {
-    let model = (d.color_mode != vectorcraft_doc::ColorMode::Rgb).then(|| d.color_mode.model());
-    vectorcraft_color::cms::with_active(super::colormgmt::doc_cms(d), || super::paint::stored_color(model, c))
+pub(crate) fn stored_color_in(d: &vectorwaraq_doc::Document, c: vectorwaraq_color::Color) -> vectorwaraq_color::Color {
+    let model = (d.color_mode != vectorwaraq_doc::ColorMode::Rgb).then(|| d.color_mode.model());
+    vectorwaraq_color::cms::with_active(super::colormgmt::doc_cms(d), || super::paint::stored_color(model, c))
 }
 
 /// `appearance.setNewArt`: new art's fill, stroke and stroke options, every value checked before
@@ -302,7 +302,7 @@ impl NewArt {
     /// it links to the style, taking its isolate and knockout too (type keeps its own transparency
     /// unless the look is a graphic style's). A look that no longer matches the style's definition
     /// (the style was redefined after it was picked) is given unlinked ([`NewArt::linked_style`]).
-    pub(crate) fn apply(&self, d: &mut vectorcraft_doc::Document, n: &mut Node) {
+    pub(crate) fn apply(&self, d: &mut vectorwaraq_doc::Document, n: &mut Node) {
         self.place(n);
         if matches!(n.kind, NodeKind::Text(_)) && !self.styled {
             return;

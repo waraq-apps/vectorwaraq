@@ -1,6 +1,6 @@
-//! Sandboxed WebAssembly plug-ins for VectorCraft.
+//! Sandboxed WebAssembly plug-ins for VectorWaraq.
 //!
-//! A plug-in is a WebAssembly module that implements the VectorCraft plug-in ABI (v1, documented
+//! A plug-in is a WebAssembly module that implements the VectorWaraq plug-in ABI (v1, documented
 //! in `docs/plugins.md`). It runs in [`wasmi`], a pure-Rust interpreter, with:
 //!
 //! - **no host imports but those of API level 2** ([`host`]: progress, Cancel and log lines with
@@ -41,7 +41,7 @@
 //! build checks modules and runs filters in a worker of its own ([`worker`]).
 //!
 //! An object filter may also be written in JavaScript ([`js`]): its manifest gives
-//! `"runtime": "js"` and names a `.js` file, which runs in a fresh `vectorcraft-js` realm for each
+//! `"runtime": "js"` and names a `.js` file, which runs in a fresh `vectorwaraq-js` realm for each
 //! run, with the same input, output, permissions and budgets.
 #![forbid(unsafe_code)]
 #![doc(test(attr(forbid(unsafe_code))))]
@@ -107,7 +107,7 @@ pub enum Error {
     Failed(String),
     #[error("no plug-in {0:?} is installed")]
     NotFound(String),
-    /// The caller asked the run to stop ([`vectorcraft_doc::cancel`]), between two slices of
+    /// The caller asked the run to stop ([`vectorwaraq_doc::cancel`]), between two slices of
     /// its instruction budget.
     #[error("cancelled")]
     Cancelled,

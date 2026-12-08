@@ -1,16 +1,16 @@
 use std::collections::HashSet;
 
-use craft::behavior::{EditEvent, SelectionChange};
-use craft::keymap::{CommandRef, Mods};
-use craft::layers::ui::panel::{ActivateOn, LayerColumn, LayerDrop, LayerMove, LayerPosition, LayerSelect, LayerToggle, LayersEvent};
-use craft::layers::ui::tree::{LayerRowKey, LayerTree};
-use craft::ui::contract::{DropPayload, OpenChange, ReorderMove};
-use vectorcraft_engine::DocState;
-use vectorcraft_tools::intertwine::{in_intertwine, refused_member};
+use waraq::behavior::{EditEvent, SelectionChange};
+use waraq::keymap::{CommandRef, Mods};
+use waraq::layers::ui::panel::{ActivateOn, LayerColumn, LayerDrop, LayerMove, LayerPosition, LayerSelect, LayerToggle, LayersEvent};
+use waraq::layers::ui::tree::{LayerRowKey, LayerTree};
+use waraq::ui::contract::{DropPayload, OpenChange, ReorderMove};
+use vectorwaraq_engine::DocState;
+use vectorwaraq_tools::intertwine::{in_intertwine, refused_member};
 
 use super::cells::ArtDrag;
 use super::model::{DocLayers, RowId, opens};
-use super::{Document, LayerFilter, Node, NodeId, NodeKind, Value, VectorcraftApp, json};
+use super::{Document, LayerFilter, Node, NodeId, NodeKind, Value, VectorwaraqApp, json};
 use crate::edits::{EditPath, apply_event};
 use crate::panels::Live;
 
@@ -223,7 +223,7 @@ fn listed_range(tree: &DocLayers<'_>, filter: &LayerFilter, start: NodeId, end: 
 /// and while the filter is on every row it keeps and every row holding one, open or not.
 fn listed_nodes(tree: &DocLayers<'_>, filter: &LayerFilter) -> Vec<NodeId> {
     fn walk(tree: &DocLayers<'_>, filter: &LayerFilter, parent: Option<&RowId>, out: &mut Vec<NodeId>) -> bool {
-        use craft::layers::ui::tree::LayerTree as _;
+        use waraq::layers::ui::tree::LayerTree as _;
         let filtered = filter.active();
         let mut any = false;
         for row in tree.children(parent) {
@@ -269,7 +269,7 @@ pub(super) fn has_styled_target(n: &Node) -> bool {
 }
 
 /// Applies what the panel reported this pass, in order, each through its commands.
-pub(super) fn apply(app: &mut VectorcraftApp, events: Vec<LayersEvent<RowId>>) {
+pub(super) fn apply(app: &mut VectorwaraqApp, events: Vec<LayersEvent<RowId>>) {
     for event in events {
         match event {
             LayersEvent::Toggle(toggle) => apply_toggle(app, &toggle),
@@ -283,10 +283,10 @@ pub(super) fn apply(app: &mut VectorcraftApp, events: Vec<LayersEvent<RowId>>) {
 
 /// Runs the commands of one event other than a toggle sweep or an open. A plug-in command from a
 /// row's menu asks for its parameters first, as its menu item does.
-fn run_commands(app: &mut VectorcraftApp, event: LayersEvent<RowId>) {
+fn run_commands(app: &mut VectorwaraqApp, event: LayersEvent<RowId>) {
     let Some(st) = app.session.active() else { return };
     for (c, p) in commands(app, st, event) {
-        if vectorcraft_engine::cmd::plugin::is_command_id(&c) {
+        if vectorwaraq_engine::cmd::plugin::is_command_id(&c) {
             crate::menus::invoke(app, &c, p);
         } else {
             app.run(&c, p).ok();
@@ -295,7 +295,7 @@ fn run_commands(app: &mut VectorcraftApp, event: LayersEvent<RowId>) {
 }
 
 /// The commands of one event other than a toggle sweep or an open.
-fn commands(app: &VectorcraftApp, st: &DocState, event: LayersEvent<RowId>) -> Vec<(String, Value)> {
+fn commands(app: &VectorwaraqApp, st: &DocState, event: LayersEvent<RowId>) -> Vec<(String, Value)> {
     match event {
         LayersEvent::Select(select) => select_commands(st, &select),
         LayersEvent::ShowOnly(LayerRowKey::Layer(row)) => {
@@ -375,7 +375,7 @@ fn select_commands(st: &DocState, select: &LayerSelect<RowId>) -> Vec<(String, V
         }
         [id] if toggle => out.push(("layer.highlight".into(), json!({"ids": [id.0], "mode": "toggle"}))),
         [id] => {
-            let selected_guides = vectorcraft_engine::cmd::guide_indexes(&st.doc, &st.selection.guides);
+            let selected_guides = vectorwaraq_engine::cmd::guide_indexes(&st.doc, &st.selection.guides);
             if !selected_guides.is_empty() {
                 // Toggled out of the selection, so the selected art stays.
                 out.push(("guide.select".into(), json!({"indexes": selected_guides, "toggle": true})));
@@ -410,7 +410,7 @@ fn cell_click(st: &DocState, row: &RowId, column: LayerColumn, mods: Mods) -> Op
 
 /// A sweep down the eye or lock column: live while it runs, one undo step at its release, taken
 /// back by Escape. A ruler guide's row sets its guide alone.
-fn apply_toggle(app: &mut VectorcraftApp, toggle: &LayerToggle<RowId>) {
+fn apply_toggle(app: &mut VectorwaraqApp, toggle: &LayerToggle<RowId>) {
     let Some(st) = app.session.active() else { return };
     let ids: Vec<u64> = toggle
         .rows
@@ -424,13 +424,13 @@ fn apply_toggle(app: &mut VectorcraftApp, toggle: &LayerToggle<RowId>) {
         LayerColumn::Visibility => ("visible", "Visibility"),
         _ => ("locked", "Lock"),
     };
-    apply_event(app, &toggle.edit, &EditPath::Preview, &mut |app: &mut VectorcraftApp, on: &bool, phase: Live| {
+    apply_event(app, &toggle.edit, &EditPath::Preview, &mut |app: &mut VectorwaraqApp, on: &bool, phase: Live| {
         crate::panels::live_run(app, label, "layer.setProps", json!({"ids": ids, prop: on}), phase);
     });
 }
 
 /// A row opened or closed; Alt opens or closes every row inside it too. A view change: no undo step.
-fn set_open(app: &mut VectorcraftApp, change: &OpenChange<RowId>) {
+fn set_open(app: &mut VectorwaraqApp, change: &OpenChange<RowId>) {
     let RowId::Node(id) = change.key else { return };
     let opts = &app.ui.layers_panel;
     let Some(st) = app.session.active_mut() else { return };
@@ -460,7 +460,7 @@ fn place(position: LayerPosition) -> &'static str {
 /// (`layer.move`); ruler guides go to the layer of the row, its own for a layer (`guide.setLayer`).
 /// A place beside a ruler guide's row is at the top of its layer's art; a place just above a
 /// spine's row is below the blend's last key object. Rows dropped in the empty space under the last
-/// row arrive as a place after the bottom layer (`layer_drop` in craft-layers' `panel/drag.rs`); the
+/// row arrive as a place after the bottom layer (`layer_drop` in waraq-layers' `panel/drag.rs`); the
 /// engine's `layer.move` takes the bottom layer there only as a copy (#8237).
 fn drop_command(tree: &DocLayers<'_>, mv: &LayerMove<RowId>) -> Option<(String, Value)> {
     // Only where the list takes the rows (in isolation mode, inside the isolated art): the group they

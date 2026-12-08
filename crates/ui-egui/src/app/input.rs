@@ -1,6 +1,6 @@
-use super::{VectorcraftApp, menus, shortcuts};
+use super::{VectorwaraqApp, menus, shortcuts};
 
-impl VectorcraftApp {
+impl VectorwaraqApp {
     /// Each pass, before the UI: the Copy or Cut the last pass left to labels that copied nothing,
     /// the rich clipboard formats a paste into a text field must find written, the clicks of the
     /// native menu bar, and a Copy or Cut this pass leaves to the labels. egui gives a frame's
@@ -21,8 +21,8 @@ impl VectorcraftApp {
     /// tool held by its key goes back once what deferred its return has ended. Both read only the
     /// intents of their own pass, so a second pass of a frame applies none of the first's.
     pub(super) fn window_keys(&mut self, ctx: &egui::Context) {
-        // PLAN: assumed `craft::menu::bar::{is_open, is_focused}(&egui::Context) -> bool` (menus-w6's request names them; the framework tree has neither yet).
-        if !craft::menu::bar::is_open(ctx) && !craft::menu::bar::is_focused(ctx) {
+        // PLAN: assumed `waraq::menu::bar::{is_open, is_focused}(&egui::Context) -> bool` (menus-w6's request names them; the framework tree has neither yet).
+        if !waraq::menu::bar::is_open(ctx) && !waraq::menu::bar::is_focused(ctx) {
             shortcuts::escape(self, ctx);
         }
         shortcuts::follow_holds(self, ctx);

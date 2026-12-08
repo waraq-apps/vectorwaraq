@@ -3,8 +3,8 @@
 //! Pixels are checked against the stored tiles in `raster.rs`. Input authenticity is checked
 //! with SHA256 by the corpus gate.
 use std::collections::{BTreeMap, BTreeSet};
-use vectorcraft_affinity::model::{Document, Kind, Node};
-use vectorcraft_affinity::paint::Paint;
+use vectorwaraq_affinity::model::{Document, Kind, Node};
+use vectorwaraq_affinity::paint::Paint;
 
 pub fn signature(doc: &Document) -> String {
     fn visit(nodes: &[Node], counts: &mut BTreeMap<&'static str, usize>, fonts: &mut BTreeSet<String>, boards: &mut Vec<String>, depth: usize) {

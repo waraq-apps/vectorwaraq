@@ -3,9 +3,9 @@
 
 use std::sync::Arc;
 
-use vectorcraft_color::{Color, GradientKind, Paint};
-use vectorcraft_doc::{AppearanceItem, ColorMode, Document, LineCap, LineJoin, Node, NodeKind};
-use vectorcraft_geom::{Point, Rect};
+use vectorwaraq_color::{Color, GradientKind, Paint};
+use vectorwaraq_doc::{AppearanceItem, ColorMode, Document, LineCap, LineJoin, Node, NodeKind};
+use vectorwaraq_geom::{Point, Rect};
 
 use crate::import::data::{max_data, measured, with_data_limit};
 use crate::import::graphics::{GState, Out, tilings_compared};
@@ -248,7 +248,7 @@ pub(super) fn fill(n: &Node) -> Option<&Paint> {
     })
 }
 
-pub(super) fn stroke(n: &Node) -> Option<&vectorcraft_doc::StrokeLayer> {
+pub(super) fn stroke(n: &Node) -> Option<&vectorwaraq_doc::StrokeLayer> {
     n.appearance.items.iter().find_map(|i| match i {
         AppearanceItem::Stroke(s) => Some(s),
         _ => None,
@@ -483,7 +483,7 @@ fn clips_nest_only_so_deep() {
         depth += 1;
         n = children.last().unwrap().clone();
     }
-    assert_eq!(depth, vectorcraft_doc::clipnest::MAX_NEST);
+    assert_eq!(depth, vectorwaraq_doc::clipnest::MAX_NEST);
     assert!(r.warnings.iter().any(|w| w.contains("clips nested more than")), "{:?}", r.warnings);
 }
 
@@ -612,17 +612,17 @@ fn images_and_image_masks() {
     let NodeKind::Image(im) = &o[0].kind else { panic!("{:?} {:?}", o, r.warnings) };
     assert_eq!((im.width, im.height), (2, 2));
     assert!(near(bounds(&o[0]), Rect::new(10.0, 70.0, 30.0, 90.0)), "{:?}", bounds(&o[0]));
-    let png = craft_image_codecs::decode(&r.document.images[&im.key].bytes)
+    let png = waraq_image_codecs::decode(&r.document.images[&im.key].bytes)
         .map(|__cimg| {
             let (__w, __h) = __cimg.dimensions();
             match (__cimg.layout(), __cimg.sample_type()) {
-                (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
                 _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -639,17 +639,17 @@ fn images_and_image_masks() {
          << /ImageType 1 /Width 2 /Height 1 /BitsPerComponent 8 /Decode [1 0] /ImageMatrix [2 0 0 1 0 0] /DataSource src >> image\n{rl}"
     ));
     let NodeKind::Image(im) = &objects(&r.document)[0].kind else { panic!("{:?}", r.warnings) };
-    let png = craft_image_codecs::decode(&r.document.images[&im.key].bytes)
+    let png = waraq_image_codecs::decode(&r.document.images[&im.key].bytes)
         .map(|__cimg| {
             let (__w, __h) = __cimg.dimensions();
             match (__cimg.layout(), __cimg.sample_type()) {
-                (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
                 _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -661,17 +661,17 @@ fn images_and_image_masks() {
     // An image mask paints the current colour where its bits say.
     let r = read("1 0 0 setrgbcolor 8 1 true [8 0 0 1 0 0] <f0> imagemask");
     let NodeKind::Image(im) = &objects(&r.document)[0].kind else { panic!() };
-    let png = craft_image_codecs::decode(&r.document.images[&im.key].bytes)
+    let png = waraq_image_codecs::decode(&r.document.images[&im.key].bytes)
         .map(|__cimg| {
             let (__w, __h) = __cimg.dimensions();
             match (__cimg.layout(), __cimg.sample_type()) {
-                (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
                 _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -704,8 +704,8 @@ fn type_becomes_point_type_in_the_font_named() {
 
 #[test]
 fn the_writers_own_output_reads_back() {
-    use vectorcraft_doc::{Appearance, Dash};
-    use vectorcraft_geom::shapes;
+    use vectorwaraq_doc::{Appearance, Dash};
+    use vectorwaraq_geom::shapes;
     let mut d = Document::new(200.0, 100.0);
     let layer = d.layers[0].id;
     let look = Appearance::basic(Paint::solid(Color::rgb(1.0, 0.0, 0.0)), Paint::solid(Color::rgb(0.0, 0.0, 1.0)), 4.0);
@@ -715,8 +715,8 @@ fn the_writers_own_output_reads_back() {
         s.cap = LineCap::Round;
     }
     d.insert(Some(layer), 0, red).unwrap();
-    let mut g = vectorcraft_color::GradientPaint::new(vectorcraft_color::Gradient::default());
-    g.geom = Some(vectorcraft_color::GradientGeom { start: Point::new(110.0, 50.0), end: Point::new(190.0, 50.0), aspect: 1.0, focal: None });
+    let mut g = vectorwaraq_color::GradientPaint::new(vectorwaraq_color::Gradient::default());
+    g.geom = Some(vectorwaraq_color::GradientGeom { start: Point::new(110.0, 50.0), end: Point::new(190.0, 50.0), aspect: 1.0, focal: None });
     let grad = Node::path(
         d.alloc_id(),
         shapes::ellipse(Rect::new(110.0, 10.0, 190.0, 90.0)),
@@ -824,9 +824,9 @@ fn embedded_font_programs_are_skipped() {
 /// A document with what the writer writes in its own ways: gradients, type, an image with
 /// transparent pixels, a clipping group, a spot colour, dashes.
 fn rich_doc() -> Document {
-    use vectorcraft_color::{Gradient, GradientGeom, GradientPaint, Swatch};
-    use vectorcraft_doc::{Appearance, CharStyle, ImageBlob, ImageObject, TextObject};
-    use vectorcraft_geom::{Affine, shapes};
+    use vectorwaraq_color::{Gradient, GradientGeom, GradientPaint, Swatch};
+    use vectorwaraq_doc::{Appearance, CharStyle, ImageBlob, ImageObject, TextObject};
+    use vectorwaraq_geom::{Affine, shapes};
     let mut d = Document::new(300.0, 200.0);
     let layer = d.layers[0].id;
     let add = |d: &mut Document, n: Node| d.insert(Some(layer), usize::MAX, n).unwrap();
@@ -855,34 +855,34 @@ fn rich_doc() -> Document {
         let __dyn: image::DynamicImage = img.into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
@@ -906,8 +906,8 @@ fn rich_doc() -> Document {
     }
     let mut inner = Node::path(d.alloc_id(), shapes::rectangle(Rect::new(190.0, 100.0, 300.0, 150.0)), Appearance::basic(spot, Paint::None, 0.0));
     inner.appearance.items.push(AppearanceItem::Stroke({
-        let mut st = vectorcraft_doc::StrokeLayer::new(solid(0.0, 0.0, 0.0), 2.0);
-        st.dash = Some(vectorcraft_doc::Dash { pattern: vec![4.0, 2.0], offset: 0.0, align_corners: false });
+        let mut st = vectorwaraq_doc::StrokeLayer::new(solid(0.0, 0.0, 0.0), 2.0);
+        st.dash = Some(vectorwaraq_doc::Dash { pattern: vec![4.0, 2.0], offset: 0.0, align_corners: false });
         st
     }));
     let g = Node::new(d.alloc_id(), NodeKind::Group { children: vec![Arc::new(clip), Arc::new(inner)], clip: true });
@@ -919,7 +919,7 @@ fn rich_doc() -> Document {
 fn the_writers_output_reads_back_looking_the_same() {
     let d = rich_doc();
     let r = d.artboards[0].rect;
-    let mut renderer = vectorcraft_render::Renderer::new();
+    let mut renderer = vectorwaraq_render::Renderer::new();
     let want = renderer.render_region(&d, r, 1.0, true);
     for level in [Level::Three, Level::Two] {
         let o = EpsOptions { region: r, origin: Point::new(r.x0, r.y1), preview: Preview::None, level, ..EpsOptions::default() };
@@ -1306,7 +1306,7 @@ fn run_looking<T>(body: &str, look: fn(&Interp) -> T) -> T {
     let ps = super::program(&file).unwrap();
     let mut doc = Document::new(100.0, 100.0);
     doc.layers.clear();
-    let page = vectorcraft_geom::Affine::new([1.0, 0.0, 0.0, -1.0, 0.0, 100.0]);
+    let page = vectorwaraq_geom::Affine::new([1.0, 0.0, 0.0, -1.0, 0.0, 100.0]);
     let mut it = Interp::new(ps, GState::default(), Out::new(doc, page, Rect::new(0.0, 0.0, 100.0, 100.0)));
     assert!(it.run().is_ok(), "running {body} failed");
     let found = look(&it);
@@ -1563,17 +1563,17 @@ fn a_palette_preview_with_alpha_is_placed() {
         let NodeKind::Image(im) = &o[0].kind else { panic!("{:?}", o[0].kind) };
         assert_eq!((im.width, im.height), (20, 10));
         assert!(near(bounds(&o[0]), Rect::new(0.0, 0.0, 100.0, 100.0)));
-        let png = craft_image_codecs::decode(&r.document.images[&im.key].bytes)
+        let png = waraq_image_codecs::decode(&r.document.images[&im.key].bytes)
             .map(|__cimg| {
                 let (__w, __h) = __cimg.dimensions();
                 match (__cimg.layout(), __cimg.sample_type()) {
-                    (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
-                    (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
-                    (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
                     _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),

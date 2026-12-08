@@ -1,7 +1,7 @@
 //! `.cdr` drawings of versions 1 to 27 (`.cdr`, and `.cdt` templates): the pages, layers,
 //! guidelines, groups, curves, rectangles, ellipses, arcs and polygons with uniform fills and
 //! outlines, bitmaps, their hidden and locked states, fill rules and uniform transparency that
-//! `craft-cdr` reads, mapped to editable VectorCraft art. Pages become
+//! `waraq-cdr` reads, mapped to editable VectorWaraq art. Pages become
 //! artboards side by side; layers of the same name on different pages become one layer where the
 //! pages stack them in the same order. What the
 //! reader leaves out is listed in the warnings, one line for each kind ([`note`]). `.cmx` exchange
@@ -10,10 +10,10 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use craft_cdr::model::{self as cd, LayerKind};
-use craft_cdr::{Limits, Warning};
+use waraq_cdr::model::{self as cd, LayerKind};
+use waraq_cdr::{Limits, Warning};
 use kurbo::{Affine, Rect};
-use vectorcraft_doc::{Artboard, ColorMode, Document, Guide, LayerColor, Node, NodeKind};
+use vectorwaraq_doc::{Artboard, ColorMode, Document, Guide, LayerColor, Node, NodeKind};
 
 use super::load::err;
 use crate::Result;
@@ -30,12 +30,12 @@ const ENVELOPES: &str = "CDR envelopes were not applied, and the shapes under th
 const LENSES: &str = "CDR lenses and object transparency were not applied, and the objects they are on show opaque";
 const TOO_DEEP: &str = "parts of the drawing nested too deeply, or past the import limits, were left out";
 const DAMAGED: &str = "damaged parts of the drawing were left out";
-/// Shown with [`UNSUPPORTED_OBJECTS`] or [`TOO_DEEP`]: `craft-cdr` opens a PowerClip frame whose
+/// Shown with [`UNSUPPORTED_OBJECTS`] or [`TOO_DEEP`]: `waraq-cdr` opens a PowerClip frame whose
 /// contents were all left out as a plain shape. Its warnings name neither the kinds of objects
 /// left out nor the frames that lost their contents, so this line is shown whenever objects were
-/// left out. Once `craft-cdr` reports which frames lost their contents, show it only for those.
+/// left out. Once `waraq-cdr` reports which frames lost their contents, show it only for those.
 const EMPTY_FRAMES: &str = "CDR PowerClip frames whose contents were left out opened empty, as plain shapes";
-/// The first version, in hundreds, whose PowerClip frames `craft-cdr` reads: earlier versions
+/// The first version, in hundreds, whose PowerClip frames `waraq-cdr` reads: earlier versions
 /// store their objects' styles inline, and the reader opens none of them as frames.
 const FRAMES_FROM: u16 = 400;
 const PAGES_CUT: &str = "CDR pages longer than 163,830 pt were opened at that length, and art near their edges lies outside the artboard";
@@ -81,7 +81,7 @@ fn cmx_note(w: Warning) -> &'static str {
 }
 
 /// The page size used when neither the page nor the document settings give one: US Letter,
-/// VectorCraft's own choice.
+/// VectorWaraq's own choice.
 const FALLBACK_PAGE: (f64, f64) = (612.0, 792.0);
 /// The layer that holds guidelines at angles other than horizontal and vertical, as guide paths.
 const GUIDES_LAYER: &str = "Guides";
@@ -98,17 +98,17 @@ const PAGE_GAP: f64 = 36.0;
 const MAX_MASTER_COPIES: usize = 1 << 23;
 /// The most guides and guide paths made, the master page's copied onto every page included.
 const MAX_GUIDES: usize = 100_000;
-/// The most layers made from the master page's and the pages' layers: VectorCraft's own limit.
+/// The most layers made from the master page's and the pages' layers: VectorWaraq's own limit.
 const MAX_LAYERS: usize = 10_000;
 
 /// Is `bytes` a `.cdr` drawing this importer reads?
 pub(super) fn is_cdr(bytes: &[u8]) -> bool {
-    craft_cdr::is_cdr(bytes)
+    waraq_cdr::is_cdr(bytes)
 }
 
 pub(super) fn import(bytes: &[u8]) -> Result<(Document, Vec<String>)> {
-    let d = craft_cdr::read(bytes, Limits::default()).map_err(|e| match e {
-        craft_cdr::Error::Version(v) => {
+    let d = waraq_cdr::read(bytes, Limits::default()).map_err(|e| match e {
+        waraq_cdr::Error::Version(v) => {
             let version = v / 100;
             err(format!("CDR {version} drawings can't be opened: VectorWaraq reads versions 1 to 27"))
         }
@@ -126,13 +126,13 @@ pub(super) fn import(bytes: &[u8]) -> Result<(Document, Vec<String>)> {
 
 /// Is `bytes` a `.cmx` file, of any byte order or coordinate size?
 pub(super) fn is_cmx(bytes: &[u8]) -> bool {
-    craft_cdr::is_cmx(bytes)
+    waraq_cdr::is_cmx(bytes)
 }
 
 /// A `.cmx` file with 32-bit coordinates: its pages, layers, groups and curves with uniform fills
 /// and outlines, mapped as a `.cdr` drawing's are.
 pub(super) fn import_cmx(bytes: &[u8]) -> Result<(Document, Vec<String>)> {
-    let d = craft_cdr::read_cmx(bytes, Limits::default()).map_err(|why| err(format!("this CMX file can't be read ({why})")))?;
+    let d = waraq_cdr::read_cmx(bytes, Limits::default()).map_err(|why| err(format!("this CMX file can't be read ({why})")))?;
     let (doc, warnings, _) = build(&d, cmx_note, CMX_PAGES_CUT, CMX_BITMAPS_CUT);
     Ok((doc, warnings))
 }

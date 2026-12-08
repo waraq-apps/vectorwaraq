@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
 use serde_json::json;
-use vectorcraft_doc::color::{Color, Paint};
-use vectorcraft_doc::{Appearance, Document, Effect, Node};
-use vectorcraft_geom::{Affine, Point, Rect, shapes};
+use vectorwaraq_doc::color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, Document, Effect, Node};
+use vectorwaraq_geom::{Affine, Point, Rect, shapes};
 
 use super::{DRAG_PIXEL_BUDGET, Drawn, PIXEL_BUDGET, drag_scale, filter_region, filter_region_within, pan_margin};
 use crate::tests_fontchange::{fonts_steady, with_fonts_unchanged};
@@ -14,13 +14,13 @@ use crate::{RenderOptions, Rendered, Renderer};
 #[test]
 fn reads_follow_progressive_placed_documents_in_content_and_art() {
     use super::Reads;
-    use vectorcraft_doc::{ImageObject, LinkInfo, NodeKind, PlacedDocument};
+    use vectorwaraq_doc::{ImageObject, LinkInfo, NodeKind, PlacedDocument};
 
     let mut d = Document::new(100.0, 100.0);
     let placed = Node::new(
         d.alloc_id(),
         NodeKind::PlacedDocument(Box::new(PlacedDocument {
-            link: LinkInfo::new("/art/card.vectorcraft"),
+            link: LinkInfo::new("/art/card.vectorwaraq"),
             key: "placed".into(),
             bounding: false,
             page_box: Default::default(),
@@ -70,7 +70,7 @@ fn reads_follow_progressive_placed_documents_in_content_and_art() {
 #[test]
 fn reads_follow_images_in_brush_and_symbol_art() {
     use super::Reads;
-    use vectorcraft_doc::NodeKind;
+    use vectorwaraq_doc::NodeKind;
 
     let mut d = Document::new(100.0, 100.0);
     let mut appearance = Appearance::basic(Paint::None, Paint::solid(Color::BLACK), 1.0);
@@ -87,9 +87,9 @@ fn reads_follow_images_in_brush_and_symbol_art() {
 /// plug-in on it paints its piece with that pattern, which the object's own paints do not name.
 #[test]
 fn editing_a_symbol_in_pattern_art_filters_a_painted_plugins_raster_again_after_a_pan() {
-    use vectorcraft_doc::pattern::PatternDef;
-    use vectorcraft_doc::{NodeKind, Symbol};
-    use vectorcraft_geom::{PathData, SubPath};
+    use vectorwaraq_doc::pattern::PatternDef;
+    use vectorwaraq_doc::{NodeKind, Symbol};
+    use vectorwaraq_geom::{PathData, SubPath};
 
     let _fonts = fonts_steady();
     const ID: &str = "test.render.fx.painted-pattern";
@@ -100,9 +100,9 @@ fn editing_a_symbol_in_pattern_art_filters_a_painted_plugins_raster_again_after_
     let stamps = serde_json::to_value(Paint::Pattern { pattern: "Stamps".into(), xf: Affine::IDENTITY }).unwrap();
     let output = json!({"objects": [{"path": piece, "fills": [stamps]}]}).to_string();
     let manifest = format!(r#"{{"id":"{ID}","name":"Test {ID}","version":"1","kind":"effect","api":3,"paintOutput":true,"params":{{}}}}"#);
-    let module = wat::parse_str(vectorcraft_plugins::wat::returning(&manifest, &output)).unwrap();
-    vectorcraft_plugins::registry::install_bytes(&module).unwrap();
-    let plugins = vectorcraft_plugins::steady::steady_plugins();
+    let module = wat::parse_str(vectorwaraq_plugins::wat::returning(&manifest, &output)).unwrap();
+    vectorwaraq_plugins::registry::install_bytes(&module).unwrap();
+    let plugins = vectorwaraq_plugins::steady::steady_plugins();
 
     let mut d = Document::new(160.0, 100.0);
     let art = Node::path(
@@ -131,7 +131,7 @@ fn editing_a_symbol_in_pattern_art_filters_a_painted_plugins_raster_again_after_
         let mut d = d.clone();
         let mut art = art.clone();
         let mut r = Renderer::new();
-        let before = vectorcraft_text::layout_inputs();
+        let before = vectorwaraq_text::layout_inputs();
         let _ = r.render(&d, 160, 100, Affine::IDENTITY, &opts);
         let kept = r.pixel_fx.values().next().unwrap();
         assert!(kept.view.is_none(), "a raster of the whole object");
@@ -142,18 +142,18 @@ fn editing_a_symbol_in_pattern_art_filters_a_painted_plugins_raster_again_after_
         d.symbols[0].art = Arc::new(art);
         let pixels = r.render(&d, 160, 100, view, &opts).pixels;
         let fresh = Renderer::new().render(&d, 160, 100, view, &opts).pixels;
-        if before != vectorcraft_text::layout_inputs() {
+        if before != vectorwaraq_text::layout_inputs() {
             continue;
         }
         assert!(!r.pixel_fx.values().any(|e| Arc::ptr_eq(&e.image, &image)), "editing a symbol in the painted pattern filters the content again");
         assert!(pixels == fresh, "the edited symbol draws as a new renderer does");
         assert!(pixels != unchanged, "the edited symbol changes the painted piece through the effect");
         drop(plugins);
-        assert!(vectorcraft_plugins::registry::remove(ID), "the plug-in was installed");
+        assert!(vectorwaraq_plugins::registry::remove(ID), "the plug-in was installed");
         return;
     }
     drop(plugins);
-    assert!(vectorcraft_plugins::registry::remove(ID), "the plug-in was installed");
+    assert!(vectorwaraq_plugins::registry::remove(ID), "the plug-in was installed");
     panic!("the fonts changed during all 5 painted pattern attempts");
 }
 
@@ -161,14 +161,14 @@ fn editing_a_symbol_in_pattern_art_filters_a_painted_plugins_raster_again_after_
 #[test]
 fn rendered_three_d_painted_bounds_hold_both_shadows() {
     let d = Document::new(400.0, 400.0);
-    for id in [vectorcraft_effects::EXTRUDE, vectorcraft_effects::REVOLVE] {
+    for id in [vectorwaraq_effects::EXTRUDE, vectorwaraq_effects::REVOLVE] {
         let mut n = Node::path(
-            vectorcraft_doc::NodeId(100),
+            vectorwaraq_doc::NodeId(100),
             shapes::rectangle(Rect::new(100.0, 100.0, 200.0, 200.0)),
             Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0),
         );
         n.appearance.effects.push(
-            vectorcraft_effects::new_effect(
+            vectorwaraq_effects::new_effect(
                 id,
                 &json!({
                     "depth": 40, "rotationX": 0, "rotationY": 0, "rotationZ": 0, "shadow": true,
@@ -180,10 +180,10 @@ fn rendered_three_d_painted_bounds_hold_both_shadows() {
         );
         let rasterize = crate::drawn_bounds(&d, &n).unwrap();
         let culling = crate::painted_bounds(&d, &n).unwrap();
-        let art = vectorcraft_effects::revolve_art_drawn_in(Some(&d), &n).or_else(|| vectorcraft_effects::solid_art_drawn_in(Some(&d), &n)).unwrap();
+        let art = vectorwaraq_effects::revolve_art_drawn_in(Some(&d), &n).or_else(|| vectorwaraq_effects::solid_art_drawn_in(Some(&d), &n)).unwrap();
         let mut images = 0;
         art.walk(&mut |piece| {
-            if matches!(piece.kind, vectorcraft_doc::NodeKind::Image(_)) {
+            if matches!(piece.kind, vectorwaraq_doc::NodeKind::Image(_)) {
                 images += 1;
                 let image = piece.visual_bounds().unwrap();
                 for bounds in [rasterize, culling] {
@@ -203,7 +203,7 @@ fn rendered_three_d_painted_bounds_hold_both_shadows() {
 #[test]
 fn paint_names_follow_global_swatch_colors_and_spot_flags() {
     let mut d = Document::new(100.0, 100.0);
-    d.swatches.push(vectorcraft_doc::color::Swatch {
+    d.swatches.push(vectorwaraq_doc::color::Swatch {
         name: "Brand".into(),
         paint: Paint::solid(Color::rgb(1.0, 0.0, 0.0)),
         global: true,
@@ -291,14 +291,14 @@ fn doc_with(r: Rect, fill: Color, effects: Vec<(&str, serde_json::Value)>) -> Do
 /// A stroked line from (10, 50) to (60, 50) beside a lone anchor at (90, 90), closed or open
 /// (`line` false: the lone anchor alone), its stroke 4 pt wide with `cap`, round joins and the
 /// object-level `object` and stroke-level `stroke` effects.
-fn lone_anchor_doc(line: bool, closed: bool, cap: vectorcraft_doc::LineCap, object: &[Effect], stroke: &[Effect]) -> Document {
-    use vectorcraft_geom::{PathData, SubPath};
+fn lone_anchor_doc(line: bool, closed: bool, cap: vectorwaraq_doc::LineCap, object: &[Effect], stroke: &[Effect]) -> Document {
+    use vectorwaraq_geom::{PathData, SubPath};
     let mut d = Document::new(100.0, 100.0);
     let lone = SubPath::polyline(&[Point::new(90.0, 90.0)], closed);
     let subpaths = if line { vec![SubPath::polyline(&[Point::new(10.0, 50.0), Point::new(60.0, 50.0)], false), lone] } else { vec![lone] };
     let mut ap = Appearance::basic(Paint::None, Paint::solid(Color::BLACK), 4.0);
     let s = ap.stroke_mut().unwrap();
-    (s.cap, s.join) = (cap, vectorcraft_doc::LineJoin::Round);
+    (s.cap, s.join) = (cap, vectorwaraq_doc::LineJoin::Round);
     s.effects = stroke.to_vec();
     ap.effects = object.to_vec();
     let n = Node::path(d.alloc_id(), PathData::new(subpaths), ap);
@@ -315,7 +315,7 @@ fn lone_anchor_doc(line: bool, closed: bool, cap: vectorcraft_doc::LineCap, obje
 /// alone has them.
 #[test]
 fn effect_bounds_hold_a_lone_anchors_dot_only_where_its_cap_draws_one() {
-    use vectorcraft_doc::LineCap;
+    use vectorwaraq_doc::LineCap;
     let fx = |id: &str, p: serde_json::Value| Effect { id: id.into(), params: p, visible: true };
     // The object's effect moves the dot to (91, 90), the stroke's own effect to (130, 90), and the
     // stroke's shadow paints a copy 30 pt below.
@@ -355,7 +355,7 @@ fn effect_bounds_hold_a_lone_anchors_dot_only_where_its_cap_draws_one() {
 /// paints around what the path draws (a drop shadow) is drawn over the dot a round cap draws there.
 #[test]
 fn a_path_of_a_lone_anchor_is_measured_at_its_dot() {
-    use vectorcraft_doc::LineCap;
+    use vectorwaraq_doc::LineCap;
     let moved = Effect { id: "distort.transform".into(), params: json!({"moveH": 1}), visible: true };
     let d = lone_anchor_doc(false, true, LineCap::Round, std::slice::from_ref(&moved), &[]);
     let n = &d.layers[0].children().unwrap()[0];
@@ -553,8 +553,8 @@ fn per_stroke_raster_effects_use_the_single_threaded_pipeline() {
     let id = d.layers[0].children().unwrap()[0].id;
     let mut n = (*d.node(id).unwrap()).clone();
     n.appearance = Appearance::basic(Paint::None, Paint::solid(Color::BLACK), 4.0).into();
-    if let Some(vectorcraft_doc::AppearanceItem::Stroke(s)) =
-        n.appearance.items.iter_mut().find(|i| matches!(i, vectorcraft_doc::AppearanceItem::Stroke(_)))
+    if let Some(vectorwaraq_doc::AppearanceItem::Stroke(s)) =
+        n.appearance.items.iter_mut().find(|i| matches!(i, vectorwaraq_doc::AppearanceItem::Stroke(_)))
     {
         s.effects = vec![Effect { id: "stylize.outerGlow".into(), params: json!({"color": "#ff0000", "opacity": 100, "blur": 6}), visible: true }];
     }
@@ -688,7 +688,7 @@ fn a_transform_scales_the_shadows_of_fills_and_members_with_the_art() {
 
 /// A red square's drop shadow at Darkness `darkness` (%), opaque and sharp, 10 pt down and
 /// right; `shade` "color" or "darkness".
-fn shaded_doc(mode: vectorcraft_doc::ColorMode, fill: Color, shade: &str, darkness: f64) -> Document {
+fn shaded_doc(mode: vectorwaraq_doc::ColorMode, fill: Color, shade: &str, darkness: f64) -> Document {
     let mut d = doc_with(
         Rect::new(20.0, 20.0, 60.0, 60.0),
         fill,
@@ -704,7 +704,7 @@ fn shaded_doc(mode: vectorcraft_doc::ColorMode, fill: Color, shade: &str, darkne
 /// raster and, at 6000 %, in the filter layer that a raster too large to cache is drawn with.
 #[test]
 fn drop_shadow_darkness_darkens_the_objects_own_color() {
-    let rgb = vectorcraft_doc::ColorMode::Rgb;
+    let rgb = vectorwaraq_doc::ColorMode::Rgb;
     let red = Color::rgb(1.0, 0.0, 0.0);
     // At 6000 %, the view's center is (65, 65), where only the shadow lies.
     let zoomed = Affine::translate((50.0, 50.0)) * Affine::scale(60.0) * Affine::translate((-65.0, -65.0));
@@ -722,7 +722,7 @@ fn drop_shadow_darkness_darkens_the_objects_own_color() {
 /// gray black before ink conversion; its output below uses this application's gray-color model.
 #[test]
 fn drop_shadow_darkness_adds_black_in_a_cmyk_document() {
-    let cmyk = vectorcraft_doc::ColorMode::Cmyk;
+    let cmyk = vectorwaraq_doc::ColorMode::Cmyk;
     let inks = |d: &Document| {
         let i = Renderer::new().render_region_inks(d, Rect::new(0.0, 0.0, 100.0, 100.0), 1.0, &RenderOptions::default());
         let at = (66 * 100 + 66) * 4;
@@ -744,7 +744,7 @@ fn drop_shadow_darkness_adds_black_in_a_cmyk_document() {
 /// The top endpoint is gray black before document/profile conversion, independently of source model.
 #[test]
 fn darkness_black_endpoint_and_gray_source_follow_their_stored_models() {
-    for mode in [vectorcraft_doc::ColorMode::Rgb, vectorcraft_doc::ColorMode::Cmyk] {
+    for mode in [vectorwaraq_doc::ColorMode::Rgb, vectorwaraq_doc::ColorMode::Cmyk] {
         for source in [Color::rgb(0.8, 0.4, 0.2), Color::cmyk(0.1, 0.3, 0.4, 0.2), Color::gray(0.2)] {
             let got = render(&shaded_doc(mode, source, "darkness", 100.0)).pixel(66, 66);
             let want = render(&shaded_doc(mode, Color::gray(1.0), "darkness", 0.0)).pixel(66, 66);
@@ -760,7 +760,7 @@ fn darkness_black_endpoint_and_gray_source_follow_their_stored_models() {
 /// Darkness value, draw the same pixels, which a shadow with Darkness does not.
 #[test]
 fn a_drop_shadow_with_color_draws_as_before() {
-    let rgb = vectorcraft_doc::ColorMode::Rgb;
+    let rgb = vectorwaraq_doc::ColorMode::Rgb;
     let red = Color::rgb(1.0, 0.0, 0.0);
     let old = doc_with(
         Rect::new(20.0, 20.0, 60.0, 60.0),
@@ -900,9 +900,9 @@ fn thirty_stacked_glows_draw_thirty_silhouettes_cached_or_not() {
         shapes::rectangle(Rect::new(0.0, 0.0, 40.0, 40.0)),
         Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0),
     );
-    instanced.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Square".into(), art: std::sync::Arc::new(art) });
+    instanced.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Square".into(), art: std::sync::Arc::new(art) });
     let mut instance =
-        Node::new(instanced.alloc_id(), vectorcraft_doc::NodeKind::SymbolInstance { symbol: "Square".into(), xf: Affine::translate((30.0, 30.0)) });
+        Node::new(instanced.alloc_id(), vectorwaraq_doc::NodeKind::SymbolInstance { symbol: "Square".into(), xf: Affine::translate((30.0, 30.0)) });
     instance.appearance.effects = glows.into_iter().map(|(id, p)| Effect { id: id.into(), params: p, visible: true }).collect();
     let l = instanced.layers[0].id;
     instanced.insert(Some(l), 0, instance).unwrap();
@@ -955,31 +955,31 @@ fn a_shadow_after_a_3d_effect_reaches_past_the_solid_once() {
 /// Revolve builds no art from type: the type draws its glyphs, and its bounds hold them.
 #[test]
 fn revolved_type_is_measured_by_the_glyphs_it_draws() {
-    use vectorcraft_doc::NodeKind;
-    use vectorcraft_doc::text::{CharStyle, TextObject};
+    use vectorwaraq_doc::NodeKind;
+    use vectorwaraq_doc::text::{CharStyle, TextObject};
     let _fonts = fonts_steady();
     let mut d = Document::new(100.0, 100.0);
     let style = CharStyle { size: 30.0, fill: Paint::solid(Color::BLACK), ..Default::default() };
-    let mut n = Node::new(d.alloc_id(), NodeKind::Text(Box::new(TextObject::point(vectorcraft_geom::Point::new(20.0, 60.0), "KW", style))));
+    let mut n = Node::new(d.alloc_id(), NodeKind::Text(Box::new(TextObject::point(vectorwaraq_geom::Point::new(20.0, 60.0), "KW", style))));
     n.appearance.effects = vec![Effect { id: "threeD.revolve".into(), params: json!({}), visible: true }];
     let l = d.layers[0].id;
     let id = d.insert(Some(l), 0, n).unwrap();
     let (img, b) = with_fonts_unchanged(|| (render(&d), super::cull_bounds(&d.symbol_boxes(), d.node(id).unwrap()).unwrap()));
     let inked: Vec<(u32, u32)> = (0..100).flat_map(|y| (0..100).map(move |x| (x, y))).filter(|&(x, y)| img.pixel(x, y)[0] < 250).collect();
     assert!(!inked.is_empty());
-    assert!(inked.iter().all(|&(x, y)| b.inflate(1.0, 1.0).contains(vectorcraft_geom::Point::new(f64::from(x), f64::from(y)))), "{b:?}");
+    assert!(inked.iter().all(|&(x, y)| b.inflate(1.0, 1.0).contains(vectorwaraq_geom::Point::new(f64::from(x), f64::from(y)))), "{b:?}");
 }
 
 /// An export crops to the solid a 3D effect draws on type, not to the letters, and so does
 /// Object › Rasterize.
 #[test]
 fn an_export_and_rasterize_hold_the_solid_of_3d_type() {
-    use vectorcraft_doc::NodeKind;
-    use vectorcraft_doc::text::{CharStyle, TextObject};
+    use vectorwaraq_doc::NodeKind;
+    use vectorwaraq_doc::text::{CharStyle, TextObject};
     let _fonts = fonts_steady();
     let mut d = Document::new(100.0, 100.0);
     let style = CharStyle { size: 30.0, fill: Paint::solid(Color::BLACK), ..Default::default() };
-    let mut n = Node::new(d.alloc_id(), NodeKind::Text(Box::new(TextObject::point(vectorcraft_geom::Point::new(20.0, 60.0), "K", style))));
+    let mut n = Node::new(d.alloc_id(), NodeKind::Text(Box::new(TextObject::point(vectorwaraq_geom::Point::new(20.0, 60.0), "K", style))));
     let letters = with_fonts_unchanged(|| crate::encode::art_bounds(&doc_of(&mut d.clone(), n.clone())).unwrap());
     n.appearance.effects = vec![Effect { id: "threeD.extrude".into(), params: json!({"depth": 60.0, "position": "isometricTop"}), visible: true }];
     let solid_doc = doc_of(&mut d, n.clone());
@@ -995,7 +995,7 @@ fn an_export_and_rasterize_hold_the_solid_of_3d_type() {
 /// their solids on the canvas, in an export and in Object › Rasterize, not their flat art.
 #[test]
 fn a_symbol_instance_a_blend_and_a_clipping_group_draw_their_solids() {
-    use vectorcraft_doc::{BlendSpacing, BlendSpec, NodeId, NodeKind, Symbol};
+    use vectorwaraq_doc::{BlendSpacing, BlendSpec, NodeId, NodeKind, Symbol};
     let square = |x: f64, y: f64| {
         Arc::new(Node::path(
             NodeId(0),
@@ -1033,7 +1033,7 @@ fn a_symbol_instance_a_blend_and_a_clipping_group_draw_their_solids() {
         assert!(size(rasterized) > size(flat) + 20.0, "{what}: {flat:?} {rasterized:?}");
         // The renderer builds the solid from the object itself, with the document's symbols, as
         // the effect builds it: one solid built, not the object's art drawn again with the effect.
-        let built = vectorcraft_effects::solid_art_in(Some(&solid_doc), n).and_then(|a| a.visual_bounds()).unwrap();
+        let built = vectorwaraq_effects::solid_art_in(Some(&solid_doc), n).and_then(|a| a.visual_bounds()).unwrap();
         assert!((solid.x0 - built.x0).abs() < 1.0 && (solid.x1 - built.x1).abs() < 1.0, "{what}: {built:?} {solid:?}");
         let mut r = Renderer::new();
         r.art_bounds_on(&solid_doc, Rect::new(0.0, 0.0, 200.0, 200.0));
@@ -1046,7 +1046,7 @@ fn a_symbol_instance_a_blend_and_a_clipping_group_draw_their_solids() {
 /// as it does without the effect, and drawing it does not fail.
 #[test]
 fn art_past_the_three_d_limits_draws_as_without_the_effect() {
-    use vectorcraft_doc::{BlendSpacing, BlendSpec, NodeId, NodeKind};
+    use vectorwaraq_doc::{BlendSpacing, BlendSpec, NodeId, NodeKind};
     let square = |x: f64| {
         Arc::new(Node::path(
             NodeId(0),
@@ -1075,7 +1075,7 @@ fn art_past_the_three_d_limits_draws_as_without_the_effect() {
             vec![Effect { id: "threeD.extrude".into(), params: json!({"depth": 60.0, "position": "isometricTop"}), visible: true }];
         let loaded = doc_of(&mut d.clone(), n);
         let n = &loaded.layers[0].children().unwrap()[0];
-        assert!(vectorcraft_effects::validate_three_d_in(Some(&loaded), n, "threeD.extrude", &json!({})).is_err(), "{what}");
+        assert!(vectorwaraq_effects::validate_three_d_in(Some(&loaded), n, "threeD.extrude", &json!({})).is_err(), "{what}");
         assert_eq!(crate::encode::art_bounds(&loaded), Some(flat), "{what}");
         assert!(crate::drawn_bounds(&loaded, n).is_some(), "{what}");
     }
@@ -1117,15 +1117,15 @@ fn a_brushed_stroke_beside_a_fills_3d_effect_is_measured_with_its_brush() {
     let id = d.layers[0].children().unwrap()[0].id;
     {
         let n = d.node_mut(id).unwrap();
-        n.appearance.items.push(vectorcraft_doc::AppearanceItem::Stroke(vectorcraft_doc::StrokeLayer::new(Paint::solid(Color::BLACK), 1.0)));
-        if let Some(vectorcraft_doc::AppearanceItem::Stroke(s)) = n.appearance.items.last_mut() {
+        n.appearance.items.push(vectorwaraq_doc::AppearanceItem::Stroke(vectorwaraq_doc::StrokeLayer::new(Paint::solid(Color::BLACK), 1.0)));
+        if let Some(vectorwaraq_doc::AppearanceItem::Stroke(s)) = n.appearance.items.last_mut() {
             s.brush = Some("10 pt. Oval".into());
         }
         n.appearance.fill_mut().unwrap().effects =
             vec![Effect { id: "threeD.extrude".into(), params: json!({"depth": 20.0, "position": "isometricTop"}), visible: true }];
     }
     let n = d.node(id).unwrap();
-    let brush = vectorcraft_brush::expand(&d, n).and_then(|art| art.visual_bounds()).unwrap();
+    let brush = vectorwaraq_brush::expand(&d, n).and_then(|art| art.visual_bounds()).unwrap();
     let symbols = d.symbol_boxes();
     let rasterized = crate::drawn_bounds(&d, n).unwrap();
     let exported = crate::effect_bounds(&symbols, n).unwrap();
@@ -1134,7 +1134,7 @@ fn a_brushed_stroke_beside_a_fills_3d_effect_is_measured_with_its_brush() {
     }
     // The solid alone, without the stroke: what else may be measured.
     let mut plain = d.clone();
-    plain.node_mut(id).unwrap().appearance.items.retain(|i| !matches!(i, vectorcraft_doc::AppearanceItem::Stroke(_)));
+    plain.node_mut(id).unwrap().appearance.items.retain(|i| !matches!(i, vectorwaraq_doc::AppearanceItem::Stroke(_)));
     let solid = crate::drawn_bounds(&plain, plain.node(id).unwrap()).unwrap();
     let most = solid.union(brush).inflate(1.0, 1.0);
     for (what, b) in [("Rasterize", rasterized), ("exports", exported)] {
@@ -1362,9 +1362,9 @@ fn the_brush_library_is_checked_only_after_3d_art_is_measured() {
     r.render(&d, 100, 100, Affine::IDENTITY, &RenderOptions::default());
     assert!(r.brush_library.is_some());
     // A library changed: the bounds measured with the old one go, and so does its key.
-    let mut lib = vectorcraft_brush::library(&d);
+    let mut lib = vectorwaraq_brush::library(&d);
     lib.retain(|b| b.name != "3 pt. Round");
-    vectorcraft_brush::store(&mut d, &lib);
+    vectorwaraq_brush::store(&mut d, &lib);
     r.check_symbols(&d);
     assert_eq!(r.brush_library, None);
 }
@@ -1488,12 +1488,12 @@ fn a_pass_measures_brushed_art_as_exports_do() {
         shapes::rectangle(Rect::new(-10.0, -10.0, 10.0, 10.0)),
         Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0),
     );
-    art.appearance.items.push(vectorcraft_doc::AppearanceItem::Stroke(vectorcraft_doc::StrokeLayer::new(Paint::solid(Color::BLACK), 1.0)));
-    if let Some(vectorcraft_doc::AppearanceItem::Stroke(s)) = art.appearance.items.last_mut() {
+    art.appearance.items.push(vectorwaraq_doc::AppearanceItem::Stroke(vectorwaraq_doc::StrokeLayer::new(Paint::solid(Color::BLACK), 1.0)));
+    if let Some(vectorwaraq_doc::AppearanceItem::Stroke(s)) = art.appearance.items.last_mut() {
         s.brush = Some("10 pt. Oval".into());
     }
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Brushed".into(), art: Arc::new(art) });
-    let mut n = Node::new(d.alloc_id(), vectorcraft_doc::NodeKind::SymbolInstance { symbol: "Brushed".into(), xf: Affine::translate((50.0, 50.0)) });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Brushed".into(), art: Arc::new(art) });
+    let mut n = Node::new(d.alloc_id(), vectorwaraq_doc::NodeKind::SymbolInstance { symbol: "Brushed".into(), xf: Affine::translate((50.0, 50.0)) });
     n.appearance.effects = vec![Effect { id: "threeD.extrude".into(), params: json!({"depth": 20.0}), visible: true }];
     let l = d.layers[0].id;
     d.insert(Some(l), 0, n).unwrap();
@@ -1518,12 +1518,12 @@ fn a_3d_objects_wider_brush_is_drawn_where_it_reaches() {
     let opts = RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
     let mut r = Renderer::new();
     r.render(&d, 100, 100, Affine::IDENTITY, &opts);
-    let mut lib = vectorcraft_brush::library(&d);
+    let mut lib = vectorwaraq_brush::library(&d);
     let round = lib.iter_mut().find(|b| b.name == "3 pt. Round").unwrap();
-    if let vectorcraft_brush::BrushKind::Calligraphic(c) = &mut round.kind {
+    if let vectorwaraq_brush::BrushKind::Calligraphic(c) = &mut round.kind {
         c.size = 30.0;
     }
-    vectorcraft_brush::store(&mut d, &lib);
+    vectorwaraq_brush::store(&mut d, &lib);
     let drawn = r.render(&d, 100, 100, Affine::IDENTITY, &opts).pixels;
     let fresh = Renderer::new().render(&d, 100, 100, Affine::IDENTITY, &opts).pixels;
     assert!(fresh.iter().any(|c| *c < 128), "the wider brush reaches into the view");
@@ -1546,12 +1546,12 @@ fn drawn_after_a_brush_widens(x: f64, size: f64) -> (Vec<u8>, Vec<u8>) {
     let opts = RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
     let mut r = Renderer::new();
     r.render(&d, 100, 100, Affine::IDENTITY, &opts);
-    let mut lib = vectorcraft_brush::library(&d);
+    let mut lib = vectorwaraq_brush::library(&d);
     let b = lib.iter_mut().find(|b| b.name == brush).unwrap();
-    if let vectorcraft_brush::BrushKind::Calligraphic(c) = &mut b.kind {
+    if let vectorwaraq_brush::BrushKind::Calligraphic(c) = &mut b.kind {
         c.size = size;
     }
-    vectorcraft_brush::store(&mut d, &lib);
+    vectorwaraq_brush::store(&mut d, &lib);
     let drawn = r.render(&d, 100, 100, Affine::IDENTITY, &opts).pixels;
     (drawn, Renderer::new().render(&d, 100, 100, Affine::IDENTITY, &opts).pixels)
 }
@@ -1699,7 +1699,7 @@ fn photoshop_filters_draw_and_follow_a_pan_from_the_cache() {
 /// ([`crate::paint::decode_failures`]), from a new raster or from the raster kept.
 #[test]
 fn cached_effect_rasters_count_the_images_they_could_not_decode() {
-    use vectorcraft_doc::{ImageBlob, ImageObject, NodeKind};
+    use vectorwaraq_doc::{ImageBlob, ImageObject, NodeKind};
     let mut d = Document::new(100.0, 100.0);
     // A PNG signature with nothing after it.
     d.images.insert("cut".into(), ImageBlob::new("image/png", b"\x89PNG\r\n\x1a\n".to_vec()));
@@ -1731,7 +1731,7 @@ fn cached_effect_rasters_count_the_images_they_could_not_decode() {
 /// content are drawn from the rasters kept.
 #[test]
 fn rasters_drawn_from_a_kept_rasterize_image_count_the_images_it_could_not_decode() {
-    use vectorcraft_doc::{ImageBlob, ImageObject, NodeKind};
+    use vectorwaraq_doc::{ImageBlob, ImageObject, NodeKind};
     let mut d = Document::new(100.0, 100.0);
     // A PNG signature with nothing after it.
     d.images.insert("cut".into(), ImageBlob::new("image/png", b"\x89PNG\r\n\x1a\n".to_vec()));
@@ -1857,14 +1857,14 @@ fn a_plain_patch_does_not_build_unrelated_3d_art_to_cull_it() {
     let art = doc.layers[0].children().unwrap()[0].clone();
     doc.remove(art.id).unwrap();
     let mut group = Node::group(doc.alloc_id(), vec![art.clone()]);
-    group.appearance.effects.push(vectorcraft_doc::Effect { id: "stylize.innerGlow".into(), params: json!({"blur": 4}), visible: true });
+    group.appearance.effects.push(vectorwaraq_doc::Effect { id: "stylize.innerGlow".into(), params: json!({"blur": 4}), visible: true });
     assert!(super::has_object_fx(&group), "this group uses the alternate bounds path");
     let group = doc.insert(Some(layer), 0, group).unwrap();
     assert!(scratch.render_plain_patch(&doc, 40, 30, patch, &opts).is_none(), "alternate group bounds also need the 3D child");
     doc.remove(group).unwrap();
 
-    let mut template = Node::layer(doc.alloc_id(), "Template", vectorcraft_doc::LayerColor::Preset(0));
-    if let vectorcraft_doc::NodeKind::Layer { template: flag, children, .. } = &mut template.kind {
+    let mut template = Node::layer(doc.alloc_id(), "Template", vectorwaraq_doc::LayerColor::Preset(0));
+    if let vectorwaraq_doc::NodeKind::Layer { template: flag, children, .. } = &mut template.kind {
         *flag = true;
         children.push(art.clone());
     }
@@ -1874,8 +1874,8 @@ fn a_plain_patch_does_not_build_unrelated_3d_art_to_cull_it() {
     assert_eq!(scratch.stats.three_d_built, 0);
 
     doc.remove(template).unwrap();
-    doc.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Solid".into(), art });
-    let instance = Node::new(doc.alloc_id(), vectorcraft_doc::NodeKind::SymbolInstance { symbol: "Solid".into(), xf: Affine::IDENTITY });
+    doc.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Solid".into(), art });
+    let instance = Node::new(doc.alloc_id(), vectorwaraq_doc::NodeKind::SymbolInstance { symbol: "Solid".into(), xf: Affine::IDENTITY });
     doc.insert(Some(layer), 0, instance).unwrap();
     assert!(scratch.render_plain_patch(&doc, 40, 30, patch, &opts).is_none(), "a symbol's definition also needs 3D bounds");
 }
@@ -1919,7 +1919,7 @@ fn a_drag_renders_raster_effects_within_the_drag_budget() {
     let shadowed = doc_with(Rect::new(20.0, 20.0, 50.0, 46.0), Color::rgb(0.9, 0.4, 0.1), vec![("stylize.dropShadow", json!({"blur": 2}))]);
     let mut scaled = shadowed.clone();
     let id = scaled.layers[0].children().unwrap()[0].id;
-    scaled.node_mut(id).unwrap().transform(Affine::scale_about(1.05, vectorcraft_geom::Point::new(35.0, 33.0)), false);
+    scaled.node_mut(id).unwrap().transform(Affine::scale_about(1.05, vectorwaraq_geom::Point::new(35.0, 33.0)), false);
     let view = Affine::translate((800.0, 500.0)) * Affine::scale(40.0) * Affine::translate((-35.0, -33.0));
     let mut r = threaded();
     let _ = r.render(&shadowed, 1600, 1000, view, &still);
@@ -2084,7 +2084,7 @@ fn pans_draw_the_lower_resolution_raster_of_the_whole_object_again() {
     assert!(!drawn(&r, &image), "a new fill filters the content again");
     assert!(pixels == Renderer::new().render(&d, 1280, 800, view(64.0, 40.0), &opts).pixels, "with the new fill");
     let image = r.pixel_fx.values().next().unwrap().image.clone();
-    d.color_mode = vectorcraft_doc::ColorMode::Cmyk;
+    d.color_mode = vectorwaraq_doc::ColorMode::Cmyk;
     let pixels = r.render(&d, 1280, 800, view(64.0, 40.0), &opts).pixels;
     assert!(!drawn(&r, &image), "a new color mode filters the content again");
     assert!(pixels == Renderer::new().render(&d, 1280, 800, view(64.0, 40.0), &opts).pixels, "in the new color mode");
@@ -2259,8 +2259,8 @@ fn hiding_a_member_filters_the_whole_object_raster_again_after_a_pan() {
 /// Image smoothing changes the pixels of an effected stroke whose scatter brush holds an image.
 #[test]
 fn image_smoothing_filters_a_brushed_strokes_raster_again_after_a_pan() {
-    use vectorcraft_brush::{Brush, BrushKind, Colorization, Scatter};
-    use vectorcraft_doc::{ImageBlob, ImageObject, NodeKind};
+    use vectorwaraq_brush::{Brush, BrushKind, Colorization, Scatter};
+    use vectorwaraq_doc::{ImageBlob, ImageObject, NodeKind};
 
     let mut d = Document::new(160.0, 100.0);
     let rgba = [0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 255];
@@ -2278,7 +2278,7 @@ fn image_smoothing_filters_a_brushed_strokes_raster_again_after_a_pan() {
             pixels: None,
         })),
     );
-    vectorcraft_brush::store(
+    vectorwaraq_brush::store(
         &mut d,
         &[Brush { name: "Checks".into(), kind: BrushKind::Scatter(Scatter { art, colorization: Colorization::None, ..Default::default() }) }],
     );
@@ -2304,8 +2304,8 @@ fn image_smoothing_filters_a_brushed_strokes_raster_again_after_a_pan() {
 /// A symbol's fill color changes the pixels of an effected stroke whose scatter brush shows it.
 #[test]
 fn editing_a_symbol_in_brush_art_filters_a_brushed_strokes_raster_again_after_a_pan() {
-    use vectorcraft_brush::{Brush, BrushKind, Colorization, Scatter};
-    use vectorcraft_doc::{NodeKind, Symbol};
+    use vectorwaraq_brush::{Brush, BrushKind, Colorization, Scatter};
+    use vectorwaraq_doc::{NodeKind, Symbol};
 
     let mut d = Document::new(160.0, 100.0);
     let mut art = Node::path(
@@ -2315,7 +2315,7 @@ fn editing_a_symbol_in_brush_art_filters_a_brushed_strokes_raster_again_after_a_
     );
     d.symbols.push(Symbol { dynamic: false, name: "Stamp".into(), art: Arc::new(art.clone()) });
     let instance = Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: "Stamp".into(), xf: Affine::IDENTITY });
-    vectorcraft_brush::store(
+    vectorwaraq_brush::store(
         &mut d,
         &[Brush {
             name: "Stamps".into(),
@@ -2347,23 +2347,23 @@ fn editing_a_symbol_in_brush_art_filters_a_brushed_strokes_raster_again_after_a_
 /// Removing a plug-in used only in brush art filters a stroke again after a whole-pixel pan.
 #[test]
 fn removing_a_plugin_in_brush_art_filters_a_brushed_strokes_raster_again_after_a_pan() {
-    use vectorcraft_brush::{Brush, BrushKind, Colorization, Scatter};
-    use vectorcraft_geom::{PathData, SubPath};
-    use vectorcraft_plugins::wat as tpl;
+    use vectorwaraq_brush::{Brush, BrushKind, Colorization, Scatter};
+    use vectorwaraq_geom::{PathData, SubPath};
+    use vectorwaraq_plugins::wat as tpl;
 
     let _fonts = fonts_steady();
     const ID: &str = "test.render.fx.brush-art";
     let triangle = PathData::single(SubPath::polyline(&[Point::new(-4.0, -4.0), Point::new(4.0, -4.0), Point::new(0.0, 4.0)], true));
     let output = json!({"objects": [{"path": triangle}]}).to_string();
     let module = wat::parse_str(tpl::returning(&tpl::manifest(ID, "effect", "{}"), &output)).unwrap();
-    vectorcraft_plugins::registry::install_bytes(&module).unwrap();
+    vectorwaraq_plugins::registry::install_bytes(&module).unwrap();
 
     let mut d = Document::new(160.0, 100.0);
     let mut r = Renderer::new();
     let mut art =
         Node::path(d.alloc_id(), shapes::rectangle(Rect::new(-4.0, -4.0, 4.0, 4.0)), Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0));
     art.appearance.effects = vec![Effect { id: format!("plugin.{ID}"), params: json!({}), visible: true }];
-    vectorcraft_brush::store(
+    vectorwaraq_brush::store(
         &mut d,
         &[Brush { name: "Stamps".into(), kind: BrushKind::Scatter(Scatter { art, colorization: Colorization::None, ..Default::default() }) }],
     );
@@ -2380,7 +2380,7 @@ fn removing_a_plugin_in_brush_art_filters_a_brushed_strokes_raster_again_after_a
     let image = kept.image.clone();
     let view = Affine::translate((4.0, 0.0));
     let unchanged = Renderer::new().render(&d, 160, 100, view, &opts).pixels;
-    assert!(vectorcraft_plugins::registry::remove(ID), "the plug-in was installed");
+    assert!(vectorwaraq_plugins::registry::remove(ID), "the plug-in was installed");
     let pixels = r.render(&d, 160, 100, view, &opts).pixels;
     assert!(!r.pixel_fx.values().any(|e| Arc::ptr_eq(&e.image, &image)), "removing the brush art's plug-in filters the content again");
     assert!(pixels != unchanged, "the plug-in changes the brush art through the effect");
@@ -2390,7 +2390,7 @@ fn removing_a_plugin_in_brush_art_filters_a_brushed_strokes_raster_again_after_a
 /// Symbol editing leaves out the original instance inside a group's whole-object raster.
 #[test]
 fn symbol_editing_filters_the_whole_object_raster_again_after_a_pan() {
-    use vectorcraft_doc::{NodeKind, Symbol, SymbolEdit};
+    use vectorwaraq_doc::{NodeKind, Symbol, SymbolEdit};
 
     let mut d = Document::new(100.0, 100.0);
     let white = Node::path(
@@ -2446,8 +2446,8 @@ fn hiding_templates_filters_the_whole_object_raster_again_after_a_pan() {
         |r: Rect, c: Color| Arc::new(Node::path(d.alloc_id(), shapes::rectangle(r), Appearance::basic(Paint::solid(c), Paint::None, 0.0)));
     let white = square(Rect::new(100.0, 100.0, 300.0, 250.0), Color::WHITE);
     let black = square(Rect::new(200.0, 100.0, 300.0, 250.0), Color::BLACK);
-    let mut template = Node::layer(d.alloc_id(), "Template", vectorcraft_doc::LayerColor::Preset(0));
-    if let vectorcraft_doc::NodeKind::Layer { template: flag, children, .. } = &mut template.kind {
+    let mut template = Node::layer(d.alloc_id(), "Template", vectorwaraq_doc::LayerColor::Preset(0));
+    if let vectorwaraq_doc::NodeKind::Layer { template: flag, children, .. } = &mut template.kind {
         *flag = true;
         children.push(black);
     }
@@ -2474,7 +2474,7 @@ fn hiding_templates_filters_the_whole_object_raster_again_after_a_pan() {
 /// an embedded image in a sublayer with Preview off again after a pan by whole pixels.
 #[test]
 fn outline_images_filters_the_whole_object_raster_again_after_a_pan() {
-    use vectorcraft_doc::{ImageBlob, ImageObject, NodeKind};
+    use vectorwaraq_doc::{ImageBlob, ImageObject, NodeKind};
 
     let mut d = Document::new(100.0, 100.0);
     let l = d.layers[0].id;
@@ -2496,7 +2496,7 @@ fn outline_images_filters_the_whole_object_raster_again_after_a_pan() {
         pixels: None,
     };
     let image = Arc::new(Node::new(d.alloc_id(), NodeKind::Image(Box::new(im))));
-    let mut outlined = Node::layer(d.alloc_id(), "Outlined", vectorcraft_doc::LayerColor::Preset(0));
+    let mut outlined = Node::layer(d.alloc_id(), "Outlined", vectorwaraq_doc::LayerColor::Preset(0));
     if let NodeKind::Layer { preview, children, .. } = &mut outlined.kind {
         *preview = false;
         children.push(image);
@@ -2531,11 +2531,11 @@ fn guide_style_and_layer_options_filter_the_whole_object_raster_again_after_a_pa
     let white = square(Rect::new(100.0, 100.0, 300.0, 250.0), Color::WHITE);
     let black = square(Rect::new(200.0, 100.0, 300.0, 250.0), Color::BLACK);
     let mut guide = Arc::unwrap_or_clone(square(Rect::new(150.0, 120.0, 290.0, 230.0), Color::BLACK));
-    if let vectorcraft_doc::NodeKind::Path { guide: flag, .. } = &mut guide.kind {
+    if let vectorwaraq_doc::NodeKind::Path { guide: flag, .. } = &mut guide.kind {
         *flag = true;
     }
-    let mut outlined = Node::layer(d.alloc_id(), "Outlined", vectorcraft_doc::LayerColor::Preset(0));
-    if let vectorcraft_doc::NodeKind::Layer { preview, children, .. } = &mut outlined.kind {
+    let mut outlined = Node::layer(d.alloc_id(), "Outlined", vectorwaraq_doc::LayerColor::Preset(0));
+    if let vectorwaraq_doc::NodeKind::Layer { preview, children, .. } = &mut outlined.kind {
         *preview = false;
         children.push(black);
     }
@@ -2587,8 +2587,8 @@ fn render_mode_filters_the_whole_object_raster_again_after_a_pan() {
 /// a pan by whole pixels.
 #[test]
 fn anti_aliasing_mode_filters_the_whole_object_text_raster_again_after_a_pan() {
-    use vectorcraft_doc::NodeKind;
-    use vectorcraft_doc::text::{CharStyle, TextObject};
+    use vectorwaraq_doc::NodeKind;
+    use vectorwaraq_doc::text::{CharStyle, TextObject};
 
     let _fonts = fonts_steady();
     let mut d = Document::new(100.0, 100.0);
@@ -2775,11 +2775,11 @@ fn a_moved_group_draws_the_shadow_of_the_instance_art_in_it_while_interacting() 
     let mut base = Document::new(100.0, 100.0);
     let orange = Appearance::basic(Paint::solid(Color::rgb(0.9, 0.4, 0.1)), Paint::None, 0.0);
     let art = Node::path(base.alloc_id(), shapes::rectangle(Rect::new(100.0, 100.0, 130.0, 126.0)), orange);
-    base.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Far".into(), art: std::sync::Arc::new(art) });
+    base.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Far".into(), art: std::sync::Arc::new(art) });
     // The instance draws the art from (20, 20) to (50, 46), and the 20 × 20 square around the
     // origin from (-90, -90) to (-70, -70).
     let xf = Affine::translate((-80.0, -80.0));
-    let instance = Node::new(base.alloc_id(), vectorcraft_doc::NodeKind::SymbolInstance { symbol: "Far".into(), xf });
+    let instance = Node::new(base.alloc_id(), vectorwaraq_doc::NodeKind::SymbolInstance { symbol: "Far".into(), xf });
     let mut group = Node::group(base.alloc_id(), vec![std::sync::Arc::new(instance)]);
     let shadow = json!({"x": 4, "y": 3, "blur": 2, "opacity": 80});
     group.appearance.effects.push(Effect { id: "stylize.dropShadow".into(), params: shadow, visible: true });
@@ -2824,16 +2824,16 @@ fn a_moved_group_draws_the_shadow_of_the_instance_art_in_it_while_interacting() 
 fn a_shadow_on_art_across_nine_slice_guides_reaches_past_the_outer_cells() {
     let _fonts = fonts_steady();
     let mut d = Document::new(300.0, 200.0);
-    let gradient = Paint::Gradient(Box::new(vectorcraft_doc::color::GradientPaint::new(Default::default())));
+    let gradient = Paint::Gradient(Box::new(vectorwaraq_doc::color::GradientPaint::new(Default::default())));
     let frame = Node::path(d.alloc_id(), shapes::rectangle(Rect::new(0.0, 0.0, 100.0, 100.0)), Appearance::default());
     let mut bar = Node::path(d.alloc_id(), shapes::rectangle(Rect::new(0.0, 40.0, 100.0, 60.0)), Appearance::basic(gradient, Paint::None, 0.0));
     let shadow = json!({"x": 8, "y": 0, "blur": 0, "opacity": 100});
     bar.appearance.effects.push(Effect { id: "stylize.dropShadow".into(), params: shadow, visible: true });
     let art = Node::group(d.alloc_id(), vec![std::sync::Arc::new(frame), std::sync::Arc::new(bar)]);
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Bar".into(), art: std::sync::Arc::new(art) });
-    d.set_symbol_nine_slice("Bar", Some(vectorcraft_doc::SymbolNineSlice::default()));
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Bar".into(), art: std::sync::Arc::new(art) });
+    d.set_symbol_nine_slice("Bar", Some(vectorwaraq_doc::SymbolNineSlice::default()));
     let xf = Affine::translate((20.0, 20.0)) * Affine::scale_non_uniform(2.0, 1.0);
-    let instance = Node::new(d.alloc_id(), vectorcraft_doc::NodeKind::SymbolInstance { symbol: "Bar".into(), xf });
+    let instance = Node::new(d.alloc_id(), vectorwaraq_doc::NodeKind::SymbolInstance { symbol: "Bar".into(), xf });
     let l = d.layers[0].id;
     d.insert(Some(l), 0, instance).unwrap();
     let opts = RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
@@ -2869,7 +2869,7 @@ fn moved_rasters_need_the_same_content_and_effects() {
         let mut d = d.clone();
         let id = d.layers[0].children().unwrap()[0].id;
         let n = d.node_mut(id).unwrap();
-        n.transform(Affine::translate((5.0, 3.0)), vectorcraft_doc::Scaling { patterns, ..Default::default() });
+        n.transform(Affine::translate((5.0, 3.0)), vectorwaraq_doc::Scaling { patterns, ..Default::default() });
         edit(n);
         d
     };
@@ -2880,11 +2880,11 @@ fn moved_rasters_need_the_same_content_and_effects() {
     assert_eq!(drag(&base, &moved(&base, false, &recolor)), (0, true), "recolored");
     let spacing = |n: &mut Node| n.appearance.effects[0].params = json!({"crackSpacing": 9});
     assert_eq!(drag(&base, &moved(&base, false, &spacing)), (0, true), "other effect settings");
-    let resize = |n: &mut Node| n.transform(Affine::scale_about(1.5, vectorcraft_geom::Point::new(25.0, 23.0)), false);
+    let resize = |n: &mut Node| n.transform(Affine::scale_about(1.5, vectorwaraq_geom::Point::new(25.0, 23.0)), false);
     assert_eq!(drag(&base, &moved(&base, false, &resize)), (0, true), "resized");
     // A square added beyond the old raster leaves the content inside it as it was.
     let beyond = |n: &mut Node| {
-        if let vectorcraft_doc::NodeKind::Path { path, .. } = &mut n.kind {
+        if let vectorwaraq_doc::NodeKind::Path { path, .. } = &mut n.kind {
             path.subpaths.extend(shapes::rectangle(Rect::new(75.0, 30.0, 80.0, 35.0)).subpaths);
         }
     };
@@ -2896,15 +2896,15 @@ fn moved_rasters_need_the_same_content_and_effects() {
     // A pattern fill: its tiles stay on the page unless they move with the object.
     let mut tiled = base.clone();
     let red = Node::path(
-        vectorcraft_doc::NodeId(900),
+        vectorwaraq_doc::NodeId(900),
         shapes::rectangle(Rect::new(0.0, 0.0, 3.0, 3.0)),
         Appearance::basic(Paint::solid(Color::rgb(1.0, 0.0, 0.0)), Paint::None, 0.0),
     );
-    let mut def = vectorcraft_doc::pattern::PatternDef::new("Dots", vec![std::sync::Arc::new(red)]);
+    let mut def = vectorwaraq_doc::pattern::PatternDef::new("Dots", vec![std::sync::Arc::new(red)]);
     def.tile = Rect::new(0.0, 0.0, 7.0, 7.0);
     tiled.patterns.push(def);
     let id = tiled.layers[0].children().unwrap()[0].id;
-    tiled.node_mut(id).unwrap().appearance.fill_mut().unwrap().paint = vectorcraft_doc::pattern::pattern_paint("Dots");
+    tiled.node_mut(id).unwrap().appearance.fill_mut().unwrap().paint = vectorwaraq_doc::pattern::pattern_paint("Dots");
     assert_eq!(drag(&tiled, &moved(&tiled, false, &|_| {})), (0, true), "tiles that stay on the page");
     assert_eq!(drag(&tiled, &moved(&tiled, true, &|_| {})), (1, true), "tiles that move with the object");
     // Feather clips to the outline: a notch in the top edge where the tiles paint nothing
@@ -2913,14 +2913,14 @@ fn moved_rasters_need_the_same_content_and_effects() {
     feathered.node_mut(id).unwrap().appearance.effects = vec![Effect { id: "stylize.feather".into(), params: json!({"radius": 3}), visible: true }];
     assert_eq!(drag(&feathered, &moved(&feathered, true, &|_| {})), (1, true), "feathered");
     let notch = |n: &mut Node| {
-        let mut bp = vectorcraft_geom::BezPath::new();
+        let mut bp = vectorwaraq_geom::BezPath::new();
         bp.move_to((25.0, 23.0));
         for p in [(30.0, 23.0), (30.5, 23.6), (31.5, 23.6), (32.0, 23.0), (55.0, 23.0), (55.0, 49.0), (25.0, 49.0)] {
             bp.line_to(p);
         }
         bp.close_path();
-        if let vectorcraft_doc::NodeKind::Path { path, .. } = &mut n.kind {
-            *path = vectorcraft_geom::PathData::from_bezpath(&bp);
+        if let vectorwaraq_doc::NodeKind::Path { path, .. } = &mut n.kind {
+            *path = vectorwaraq_geom::PathData::from_bezpath(&bp);
         }
     };
     assert_eq!(drag(&feathered, &moved(&feathered, true, &notch)), (0, true), "a notch in the feathered outline");
@@ -2973,13 +2973,13 @@ fn rasters_made_over_moved_rasters_count_as_moved() {
 /// and the next eight render as the canvas renders a drag's frames (`interacting`). Then the
 /// eighth position renders as the canvas renders the frame after the drag, and that frame
 /// renders once more with every raster cached. Both draw what a fresh renderer draws.
-/// Run with `cargo test -p vectorcraft-render texture_drag_perf -- --ignored --nocapture`.
+/// Run with `cargo test -p vectorwaraq-render texture_drag_perf -- --ignored --nocapture`.
 #[test]
 #[ignore = "manual timing probe; wall-clock performance depends on machine load"]
 fn texture_drag_perf() {
     for effect in ["texture.craquelure", "texture.mosaicTiles", "texture.stainedGlass"] {
         let mut base = Document::new(600.0, 500.0);
-        base.color_mode = vectorcraft_doc::ColorMode::Cmyk;
+        base.color_mode = vectorwaraq_doc::ColorMode::Cmyk;
         let (layer, id) = (base.layers[0].id, base.alloc_id());
         let mut n = Node::path(
             id,
@@ -3029,7 +3029,7 @@ fn texture_drag_perf() {
 /// render as a drag's frames, once with `interacting` alone and once with `dragging` as well (as
 /// the canvas renders them). Then the eighth position renders as the canvas renders the frame
 /// after the drag, which draws what a fresh renderer draws.
-/// Run with `cargo test -p vectorcraft-render zoomed_drag_perf -- --ignored --nocapture`.
+/// Run with `cargo test -p vectorwaraq-render zoomed_drag_perf -- --ignored --nocapture`.
 #[test]
 #[ignore = "manual timing probe; wall-clock performance depends on machine load"]
 fn zoomed_drag_perf() {
@@ -3102,7 +3102,7 @@ fn photoshop_filters_on_content_larger_than_the_budget() {
 /// zoom keeps, which reaches the stripes.
 #[test]
 fn glowing_edges_zoomed_in_glow_as_bright_as_in_the_whole_object() {
-    use vectorcraft_geom::{PathData, SubPath};
+    use vectorwaraq_geom::{PathData, SubPath};
     let rect = |x0: f64, y0: f64, x1: f64, y1: f64| {
         SubPath::polyline(&[Point::new(x0, y0), Point::new(x1, y0), Point::new(x1, y1), Point::new(x0, y1)], true)
     };
@@ -3149,7 +3149,7 @@ fn glowing_edges_zoomed_in_glow_as_bright_as_in_the_whole_object() {
 /// (inside the frame), on the single-threaded and the multithreaded renderer alike.
 #[test]
 fn an_image_inner_glow_follows_its_visible_pixels() {
-    use vectorcraft_doc::{ImageBlob, ImageObject, NodeKind};
+    use vectorwaraq_doc::{ImageBlob, ImageObject, NodeKind};
     let rgba: Vec<u8> = (0..40 * 40).flat_map(|i| if i % 40 < 20 { [0, 0, 0, 0] } else { [0, 0, 0, 255] }).collect();
     let png = crate::encode::png::encode(&rgba, 40, 40, &Default::default()).unwrap();
     let mut d = Document::new(100.0, 100.0);
@@ -3200,7 +3200,7 @@ fn a_3d_effect_that_builds_nothing_draws_the_item_as_without_it() {
     let revolve = Effect { id: "threeD.revolve".into(), params: json!({}), visible: true };
     // A gradient of one color with 1,000 stops.
     let ramp = |c: Color| {
-        use vectorcraft_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
+        use vectorwaraq_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
         let stops = (0..1000).map(|i| GradientStop::new(i as f32 / 1000.0, c)).collect();
         Paint::Gradient(Box::new(GradientPaint::new(Gradient::new(GradientKind::Linear, stops))))
     };
@@ -3263,13 +3263,13 @@ fn a_3d_effect_that_builds_nothing_draws_the_item_as_without_it() {
 /// anchor, and a path of one anchor stays where it is.
 #[test]
 fn geometry_effects_work_from_bounds_that_hold_lone_anchors() {
-    use vectorcraft_geom::{PathData, PathEl, SubPath};
+    use vectorwaraq_geom::{PathData, PathEl, SubPath};
     let scale = Effect { id: "distort.transform".into(), params: json!({"scaleH": 200, "scaleV": 200}), visible: true };
     let line = SubPath::polyline(&[Point::new(0.0, 0.0), Point::new(10.0, 0.0)], false);
     let lone = SubPath::polyline(&[Point::new(100.0, 50.0)], false);
     let d = Document::new(200.0, 200.0);
     for (path, first) in [(PathData::new(vec![line, lone.clone()]), Point::new(-50.0, -25.0)), (PathData::single(lone), Point::new(100.0, 50.0))] {
-        let mut n = Node::path(vectorcraft_doc::NodeId(1), path.clone(), Appearance::basic(Paint::None, Paint::solid(Color::BLACK), 1.0));
+        let mut n = Node::path(vectorwaraq_doc::NodeId(1), path.clone(), Appearance::basic(Paint::None, Paint::solid(Color::BLACK), 1.0));
         n.appearance.effects.push(scale.clone());
         let bp = super::bounds::node_bezpath(&n).unwrap_or_default();
         let want = crate::effects::apply_geometry(std::slice::from_ref(&scale), &path, path.bounds().unwrap_or_default()).to_bezpath();
@@ -3299,7 +3299,7 @@ fn rendered_art_follows_document_raster_resolution() {
     let image_width = |art: &Node| {
         let mut width = 0;
         art.walk(&mut |n| {
-            if let vectorcraft_doc::NodeKind::Image(image) = &n.kind {
+            if let vectorwaraq_doc::NodeKind::Image(image) = &n.kind {
                 assert!(image.pixels.is_some(), "the rendered image has no pixels");
                 width = image.width;
             }
@@ -3326,7 +3326,7 @@ fn a_three_d_draft_draws_low_quality_until_it_ends() {
     let view = Affine::scale(2.0);
     for blur in [false, true] {
         let at = |quality: &str| {
-            let mut effects = vec![(vectorcraft_effects::EXTRUDE, json!({"render": {"mode": "rendered", "quality": quality}}))];
+            let mut effects = vec![(vectorwaraq_effects::EXTRUDE, json!({"render": {"mode": "rendered", "quality": quality}}))];
             if blur {
                 effects.push(("blur.gaussian", json!({"radius": 2})));
             }

@@ -1,10 +1,10 @@
 use super::*;
 // PLAN: assumed `crate::tests::panel_harness::Panel` (object-panels-w8, op.A15)
 use crate::tests::panel_harness::Panel;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
-fn app() -> (VectorcraftApp, Value) {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> (VectorwaraqApp, Value) {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({ "width": 500, "height": 400 })).unwrap();
     let id = app.run("text.create", json!({ "x": 10, "y": 10, "text": "Ab\nCd\nEf\nGh", "font": "Preflight UI Missing 917", "size": 12, "area": { "width": 100, "height": 20 } })).unwrap()["id"].clone();
     app.run("object.setProps", json!({ "ids": [id], "name": "Delivery headline" })).unwrap();
@@ -15,10 +15,10 @@ fn app() -> (VectorcraftApp, Value) {
 /// A deliberate choice still takes that output's default threshold.
 #[test]
 fn cancelling_output_choices_preserves_custom_ppi_and_the_diagnostic_report() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
 
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 40, "height": 40})).unwrap();
     let mut panel = Panel::new(app, show);
@@ -76,7 +76,7 @@ fn cancelling_output_choices_preserves_custom_ppi_and_the_diagnostic_report() {
 }
 
 /// The accessible name of the row of the first finding with `code`, as the list words it.
-fn row(app: &mut VectorcraftApp, code: &str) -> String {
+fn row(app: &mut VectorwaraqApp, code: &str) -> String {
     let report = app.session.execute("document.preflight", &json!({})).unwrap();
     let finding = report["findings"].as_array().unwrap().iter().find(|f| f["code"] == code).unwrap();
     format!("{}, {}, Warning", finding["name"].as_str().unwrap(), reason(code))
@@ -84,7 +84,7 @@ fn row(app: &mut VectorcraftApp, code: &str) -> String {
 
 /// Whole-app frames in a window wide enough for a canvas that zooms in on the art, where the canvas, once laid out,
 /// takes the view request a zoom to the selection made.
-fn app_frame(app: &mut VectorcraftApp) {
+fn app_frame(app: &mut VectorwaraqApp) {
     let ctx = app.ui_ctx.get_or_insert_with(crate::testing::ui_context).clone();
     for _ in 0..2 {
         let time = ctx.input(|i| i.time) + 0.05;
@@ -93,7 +93,7 @@ fn app_frame(app: &mut VectorcraftApp) {
     }
 }
 
-fn big_canvas(app: &mut VectorcraftApp) {
+fn big_canvas(app: &mut VectorwaraqApp) {
     app.view_mut().unwrap().rect = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0));
 }
 
@@ -126,7 +126,7 @@ fn clicking_a_preflight_finding_selects_and_zooms_to_its_artwork() {
     panel.click(&overflow);
     app_frame(&mut panel.app());
     let app = panel.app();
-    assert_eq!(app.session.active().unwrap().selection.objects, vec![vectorcraft_doc::NodeId(id.as_u64().unwrap())]);
+    assert_eq!(app.session.active().unwrap().selection.objects, vec![vectorwaraq_doc::NodeId(id.as_u64().unwrap())]);
     assert!(app.view().unwrap().fitted);
     assert!(app.view().unwrap().zoom > 1.0);
 }
@@ -161,7 +161,7 @@ fn a_finding_menu_can_be_opened_dismissed_and_run_from_the_keyboard() {
     panel.key(Key::Enter, Modifiers::NONE);
     app_frame(&mut panel.app());
     let app = panel.app();
-    assert_eq!(app.session.active().unwrap().selection.objects, vec![vectorcraft_doc::NodeId(id.as_u64().unwrap())]);
+    assert_eq!(app.session.active().unwrap().selection.objects, vec![vectorwaraq_doc::NodeId(id.as_u64().unwrap())]);
     assert!(app.view().unwrap().fitted);
 }
 
@@ -181,7 +181,7 @@ fn a_finding_menu_stays_on_its_original_finding_after_recheck() {
     panel.frame();
     assert!(!panel.shows(&overflow("Delivery headline")));
     panel.click_menu_item("Select and Zoom");
-    assert_eq!(panel.app().session.active().unwrap().selection.objects, vec![vectorcraft_doc::NodeId(second.as_u64().unwrap())]);
+    assert_eq!(panel.app().session.active().unwrap().selection.objects, vec![vectorwaraq_doc::NodeId(second.as_u64().unwrap())]);
 }
 
 #[test]
@@ -191,7 +191,7 @@ fn switching_documents_dismisses_the_finding_menu() {
     let mut panel = Panel::new(app, show);
     panel.secondary_click(&font);
     panel.frame();
-    assert!(panel.shows_role("Find Font…", craft::ui::contract::Role::MENU_ITEM));
+    assert!(panel.shows_role("Find Font…", waraq::ui::contract::Role::MENU_ITEM));
 
     panel.app().run("file.new", json!({ "width": 500, "height": 400 })).unwrap();
     panel.frame();
@@ -243,7 +243,7 @@ fn preflight_navigation_reports_partial_selection_and_zooms_to_selectable_artwor
     assert!(finding["ids"].as_array().unwrap().contains(&locked));
     locate(&mut app, finding);
     app_frame(&mut app);
-    assert_eq!(app.session.active().unwrap().selection.objects, vec![vectorcraft_doc::NodeId(free.as_u64().unwrap())]);
+    assert_eq!(app.session.active().unwrap().selection.objects, vec![vectorwaraq_doc::NodeId(free.as_u64().unwrap())]);
     assert!(app.view().unwrap().fitted);
     assert!(app.view().unwrap().zoom > 1.0);
     assert!(app.ui.status.contains("could not be selected"), "{}", app.ui.status);
@@ -267,13 +267,13 @@ fn preflight_panel_does_not_present_stale_results_during_a_drag() {
 
 #[test]
 fn preflight_panel_rechecks_missing_files_on_its_timer_and_on_request() {
-    let dir = vectorcraft_testkit::temp_dir("ui-preflight-timer");
+    let dir = vectorwaraq_testkit::temp_dir("ui-preflight-timer");
     let path = dir.join("picture.png");
-    let image = craft_image_codecs::Image::from_raw(2, 2, craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, vec![255; 16])
+    let image = waraq_image_codecs::Image::from_raw(2, 2, waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, vec![255; 16])
         .unwrap();
-    let bytes = craft_image_codecs::encode(&image, craft_image_codecs::Format::Png, &Default::default()).unwrap();
+    let bytes = waraq_image_codecs::encode(&image, waraq_image_codecs::Format::Png, &Default::default()).unwrap();
     std::fs::write(&path, &bytes).unwrap();
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({ "width": 500, "height": 400 })).unwrap();
     app.run("file.place", json!({ "path": path.to_string_lossy(), "at": [100, 100] })).unwrap();
     let mut panel = Panel::new(app, show);
@@ -291,7 +291,7 @@ fn preflight_panel_rechecks_missing_files_on_its_timer_and_on_request() {
     assert_eq!(rev, panel.app().session.active().unwrap().revision);
     panel.secondary_click(&missing);
     panel.frame();
-    assert!(panel.shows_role("Relink…", craft::ui::contract::Role::MENU_ITEM));
+    assert!(panel.shows_role("Relink…", waraq::ui::contract::Role::MENU_ITEM));
     std::fs::write(&path, &bytes).unwrap();
     panel.advance(2.0);
     panel.frame();

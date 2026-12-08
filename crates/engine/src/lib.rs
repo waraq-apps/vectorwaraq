@@ -1,4 +1,4 @@
-//! The VectorCraft engine façade.
+//! The VectorWaraq engine façade.
 //!
 //! Every user-visible action is a command with a stable id (`object.group`, `select.same.fillColor`,
 //! `shape.rectangle`…) and JSON parameters. The egui UI, the CLI, the control channel and the MCP
@@ -26,10 +26,10 @@ pub mod units;
 use std::sync::Arc;
 
 use serde_json::Value;
-use vectorcraft_color::{Color, GradientPaint, Paint};
-use vectorcraft_doc::{Document, NodeId, NodeKind, Selection};
-use vectorcraft_geom::Affine;
-use vectorcraft_tools::{PaintDefaults, Tool};
+use vectorwaraq_color::{Color, GradientPaint, Paint};
+use vectorwaraq_doc::{Document, NodeId, NodeKind, Selection};
+use vectorwaraq_geom::Affine;
+use vectorwaraq_tools::{PaintDefaults, Tool};
 
 pub use cmd::clipboard::{Clipboard, SourceLayer};
 pub use cmd::create::constrain_click;
@@ -49,15 +49,15 @@ pub use journal::Journal;
 pub use tooling::{UiRequest, ViewInfo};
 /// DWG drawings are converted in a child process: a program calls `dwg::serve_if_asked` first in
 /// `main` and `dwg::use_own_worker` at startup.
-pub use vectorcraft_cad::dwg;
-pub use vectorcraft_doc as doc;
-pub use vectorcraft_doc::cancel;
-pub use vectorcraft_pathops::{SIMPLIFY_LEVEL, SMOOTH_AUTO_LEVEL, simplify_level_tolerance};
-pub use vectorcraft_tools as tools;
+pub use vectorwaraq_cad::dwg;
+pub use vectorwaraq_doc as doc;
+pub use vectorwaraq_doc::cancel;
+pub use vectorwaraq_pathops::{SIMPLIFY_LEVEL, SMOOTH_AUTO_LEVEL, simplify_level_tolerance};
+pub use vectorwaraq_tools as tools;
 
 /// Coordinates beyond this (points) are rejected: ~1,400 m, far past Illustrator's large canvas.
-pub use vectorcraft_doc::MAX_COORD;
-const _: () = assert!(vectorcraft_doc::MAX_DEPTH == 32, "TOO_DEEP (and its catalog rows) names the cap");
+pub use vectorwaraq_doc::MAX_COORD;
+const _: () = assert!(vectorwaraq_doc::MAX_DEPTH == 32, "TOO_DEEP (and its catalog rows) names the cap");
 
 pub struct ArtboardDeletionGuard {
     pub document: (u64, u64),
@@ -125,16 +125,16 @@ pub struct Session {
     held_ui: Vec<UiRequest>,
     /// The active document (its uid) and its [`History::step`] when the tool last handled a pointer
     /// event or drew its overlays: when they differ at the next one, the tool is told first
-    /// ([`vectorcraft_tools::Tool::history_moved`]). None until the first.
+    /// ([`vectorwaraq_tools::Tool::history_moved`]). None until the first.
     pub(crate) tool_step: Option<(u64, (u64, u64))>,
     /// The selection of the active document (its uid) as Cmd lent `tool`: what the lent tool's
     /// gesture found, so that one that leaves it as it was picks nothing.
-    pub(crate) selection_at_lend: Option<(u64, vectorcraft_doc::Selection)>,
+    pub(crate) selection_at_lend: Option<(u64, vectorwaraq_doc::Selection)>,
     /// The selection a lent tool's gesture changed and left as it gave `lender` back, in the
     /// document (its uid) it was made in: while it is still that document's selection, the anchors
     /// in it are ones picked, not the Pen's last anchor, and Copy and Cut take them with the Pen or
     /// Curvature tool back too (#6123).
-    pub(crate) lent_selection: Option<(u64, vectorcraft_doc::Selection)>,
+    pub(crate) lent_selection: Option<(u64, vectorwaraq_doc::Selection)>,
     /// The selection tool chosen last (Selection, Direct Selection or Group Selection): the one Cmd
     /// lends the other tools. None until one is chosen.
     pub(crate) last_selection_tool: Option<&'static str>,
@@ -158,7 +158,7 @@ pub struct Session {
     pub(crate) last_view: ViewInfo,
     /// The selection tools' measurements for the active document as it is: a pointer move or a
     /// cursor asked for again over an unchanged document and selection measures nothing again.
-    pub(crate) preview_memo: vectorcraft_tools::select::PreviewMemo,
+    pub(crate) preview_memo: vectorwaraq_tools::select::PreviewMemo,
     depth: u32,
     /// Set while saved steps play ([`Session::replay`]): [`Session::execute`] then takes keys the
     /// command's params description doesn't name instead of refusing them.
@@ -192,7 +192,7 @@ pub struct Session {
     pub(crate) active_appearance_item: Option<cmd::appearance::ActiveItem>,
     /// What the Eyedropper picked up last (`appearance.copyFrom`): an Alt-click with nothing
     /// selected puts it on the object clicked (#4382). Not saved.
-    pub(crate) eyedropper_sample: Option<Arc<vectorcraft_doc::Node>>,
+    pub(crate) eyedropper_sample: Option<Arc<vectorwaraq_doc::Node>>,
     /// The last solid colour applied (the toolbar's Color button; `,` applies it again).
     pub last_solid: Color,
     /// The last gradient applied (the toolbar's Gradient button; `.` applies it again).
@@ -277,7 +277,7 @@ pub struct Session {
     plugin_output: Option<cmd::plugin::HandedIn>,
     /// What each panel plug-in keeps between its events, by plug-in id (`plugin.panelEvent`): the
     /// `state` it last returned, handed back with its next event, with the plug-in's
-    /// [`vectorcraft_plugins::registry::removed_at`] when it was given the state it answered: a
+    /// [`vectorwaraq_plugins::registry::removed_at`] when it was given the state it answered: a
     /// removal in any session since ends it. Not saved.
     panel_states: std::collections::BTreeMap<String, (u64, serde_json::Value)>,
     /// The modules a load in another place checked, with the manifest it read
@@ -391,7 +391,7 @@ pub struct Session {
     /// The named script engines this session keeps ([`script`]).
     pub(crate) script_engines: script::EnginesKey,
     /// Stops the running script at its next instruction; the same flag for every run.
-    pub(crate) script_stop: vectorcraft_js::Interrupt,
+    pub(crate) script_stop: vectorwaraq_js::Interrupt,
     /// The report of the run that ended last.
     pub(crate) script_report: Option<Value>,
     /// The Script Console's lines ([`script::console`]).
@@ -409,8 +409,8 @@ pub struct Session {
     pub(crate) script_queue_scope: Option<file_access::ScopeHandle>,
     pub(crate) script_queue_then: Option<script::Request>,
     /// While a startup script runs: the launch marker's entry naming it
-    /// ([`vectorcraft_plugins::safe_mode::loading`]).
-    pub(crate) startup_loading: Option<vectorcraft_plugins::safe_mode::Loading>,
+    /// ([`vectorwaraq_plugins::safe_mode::loading`]).
+    pub(crate) startup_loading: Option<vectorwaraq_plugins::safe_mode::Loading>,
     /// The queued runs that could not start, as (name, error), until the frontend takes them
     /// ([`Session::take_startup_failures`]).
     pub(crate) startup_failures: Vec<(String, String)>,
@@ -467,7 +467,7 @@ pub struct Session {
     pub(crate) decoded_images: cmd::DecodedImages,
     /// Envelope Options with no envelope selected: the options and fidelity new envelopes get
     /// (`None`: the reference app's defaults, fidelity 50); not saved.
-    pub(crate) envelope_defaults: Option<(vectorcraft_doc::live::EnvelopeOptions, f64)>,
+    pub(crate) envelope_defaults: Option<(vectorwaraq_doc::live::EnvelopeOptions, f64)>,
     /// The Liquify stroke the last live preview applied, which the next sample of the drag goes on
     /// from ([`cmd::distortcmds::LiquifyStroke`]).
     pub(crate) liquify_stroke: Option<Box<cmd::distortcmds::LiquifyStroke>>,
@@ -495,11 +495,11 @@ pub struct Session {
     /// dropped press selects again ([`Session::drop_tool_press`]).
     pub(crate) press_point: Option<Option<(usize, cmd::gradient::StopOwner)>>,
     /// A guide being dragged out of a ruler ([`Session::ruler_guide`]).
-    pub(crate) ruler_guide: Option<vectorcraft_tools::rulerguide::NewGuide>,
+    pub(crate) ruler_guide: Option<vectorwaraq_tools::rulerguide::NewGuide>,
     /// The rulers' origin being dragged out of their corner ([`Session::ruler_origin_drag`]).
-    pub(crate) ruler_origin: Option<vectorcraft_tools::rulerguide::OriginDrag>,
+    pub(crate) ruler_origin: Option<vectorwaraq_tools::rulerguide::OriginDrag>,
     /// Which selected type overflows its frame, for the ports every tool but the Type tools shows.
-    pub(crate) port_marks: vectorcraft_tools::text::PortMarks,
+    pub(crate) port_marks: vectorwaraq_tools::text::PortMarks,
     /// The last search for the files of missing fonts (`text.findFontFiles`), until another
     /// starts; dropping it stops it.
     pub(crate) font_search: Option<cmd::fontfiles::FontSearch>,
@@ -528,7 +528,7 @@ pub struct Session {
     /// [`cmd::SIMILAR`]; not saved.
     pub select_similar: &'static str,
     /// Set while [`Session::tool_typed_text`] passes keyboard input to the active tool
-    /// ([`vectorcraft_tools::ToolContext::typed_from_keyboard`]).
+    /// ([`vectorwaraq_tools::ToolContext::typed_from_keyboard`]).
     keyboard_text: bool,
     /// The messages `app.toast` and [`Session::toast`] queued for the app to show; not saved.
     pub(crate) toasts: cmd::toast::Queue,
@@ -540,7 +540,7 @@ impl Default for Session {
     }
 }
 
-/// Held by the tests that add fonts to the shared [`vectorcraft_text::FontDb::global`] for as long
+/// Held by the tests that add fonts to the shared [`vectorwaraq_text::FontDb::global`] for as long
 /// as they run: adding a font clears the database's caches, which would change how another such
 /// test's type resolves between its layout and its export.
 #[cfg(test)]

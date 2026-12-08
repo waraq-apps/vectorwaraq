@@ -9,8 +9,8 @@
 //! the selection, as the Selection tool's does: its handles scale, shear and distort along the selection's own sides.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::OrientedBox;
-use vectorcraft_geom::{Affine, Point, Rect, Vec2};
+use vectorwaraq_doc::OrientedBox;
+use vectorwaraq_geom::{Affine, Point, Rect, Vec2};
 
 use super::{BLUE, polygon, rect_corners};
 use crate::bbox::{Handle, hit_handle, in_rotate_zone, move_delta, rotate_for_drag, scale_for_drag};
@@ -408,7 +408,7 @@ impl Tool for FreeTransformTool {
 mod tests {
     use super::*;
     use crate::testutil::*;
-    use vectorcraft_doc::Selection;
+    use vectorwaraq_doc::Selection;
 
     fn ev(kind: PointerKind, x: f64, y: f64) -> PointerEvent {
         PointerEvent::new(kind, x, y)
@@ -458,14 +458,14 @@ mod tests {
     /// selection's geometric edge with the other art's geometric edge.
     #[test]
     fn handle_drag_lines_up_geometric_edges_with_use_preview_bounds_on() {
-        use vectorcraft_color::{Color, Paint};
-        use vectorcraft_doc::{Appearance, Document, Node};
+        use vectorwaraq_color::{Color, Paint};
+        use vectorwaraq_doc::{Appearance, Document, Node};
         let mut d = Document::new(1000.0, 1000.0);
         let l = d.layers[0].id;
         let mut add = |r: Rect| {
             let id = d.alloc_id();
             let wide = Appearance::basic(Paint::solid(Color::WHITE), Paint::solid(Color::BLACK), 20.0);
-            d.insert(Some(l), 0, Node::path(id, vectorcraft_geom::shapes::rectangle(r), wide)).unwrap();
+            d.insert(Some(l), 0, Node::path(id, vectorwaraq_geom::shapes::rectangle(r), wide)).unwrap();
             id
         };
         let a = add(Rect::new(100.0, 100.0, 200.0, 200.0));
@@ -651,7 +651,7 @@ mod tests {
     }
 
     /// A 200 × 100 rectangle at (100, 100)–(300, 200), selected.
-    fn wide_rect() -> (vectorcraft_doc::Document, Selection, vectorcraft_doc::NodeId) {
+    fn wide_rect() -> (vectorwaraq_doc::Document, Selection, vectorwaraq_doc::NodeId) {
         let (mut d, id) = doc_with_rect();
         let wide = Affine::translate((100.0, 100.0)) * Affine::scale_non_uniform(2.0, 1.0) * Affine::translate((-100.0, -100.0));
         d.node_mut(id).unwrap().transform(wide, false);

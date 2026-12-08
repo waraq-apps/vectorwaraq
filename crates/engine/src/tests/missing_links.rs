@@ -48,8 +48,8 @@ fn missing_link_markers_follow_files_relink_update_and_embed() {
     let doc = s.doc().unwrap().doc.clone();
     let selection = s.doc().unwrap().selection.clone();
     let undo = s.doc().unwrap().history.undo.len();
-    let saved = vectorcraft_format::save_file(&doc);
-    let pixels = vectorcraft_render::Renderer::new().render_region(&doc, vectorcraft_geom::Rect::new(0.0, 0.0, 400.0, 300.0), 1.0, true).pixels;
+    let saved = vectorwaraq_format::save_file(&doc);
+    let pixels = vectorwaraq_render::Renderer::new().render_region(&doc, vectorwaraq_geom::Rect::new(0.0, 0.0, 400.0, 300.0), 1.0, true).pixels;
     s.execute("view.showMissingLinks", &json!({"on": false})).unwrap();
     assert!(marked(&mut s).is_empty());
     s.execute("view.showMissingLinks", &json!({"on": true})).unwrap();
@@ -57,9 +57,9 @@ fn missing_link_markers_follow_files_relink_update_and_embed() {
     let st = s.doc().unwrap();
     assert_eq!(st.selection, selection);
     assert_eq!(st.history.undo.len(), undo);
-    assert_eq!(vectorcraft_format::save_file(&st.doc), saved);
+    assert_eq!(vectorwaraq_format::save_file(&st.doc), saved);
     assert_eq!(
-        vectorcraft_render::Renderer::new().render_region(&st.doc, vectorcraft_geom::Rect::new(0.0, 0.0, 400.0, 300.0), 1.0, true).pixels,
+        vectorwaraq_render::Renderer::new().render_region(&st.doc, vectorwaraq_geom::Rect::new(0.0, 0.0, 400.0, 300.0), 1.0, true).pixels,
         pixels
     );
     s.execute("links.relink", &json!({"ids": [id.0], "path": replacement})).unwrap();
@@ -226,11 +226,11 @@ fn missing_link_hidden_when_the_overlay_turns_on_is_marked_once_shown() {
 #[test]
 fn missing_link_markers_include_placed_documents_and_exclude_hidden_art() {
     let dir = Folder::new("marker-placed");
-    let path = dir.file("placed.vectorcraft");
-    write(&path, &vectorcraft_format::save_file(&vectorcraft_doc::Document::new(40.0, 20.0)));
+    let path = dir.file("placed.vectorwaraq");
+    write(&path, &vectorwaraq_format::save_file(&vectorwaraq_doc::Document::new(40.0, 20.0)));
     let mut s = session();
     let id = place(&mut s, &path);
-    assert!(matches!(s.doc().unwrap().doc.node(id).unwrap().kind, vectorcraft_doc::NodeKind::PlacedDocument(_)));
+    assert!(matches!(s.doc().unwrap().doc.node(id).unwrap().kind, vectorwaraq_doc::NodeKind::PlacedDocument(_)));
     std::fs::remove_file(&path).unwrap();
     s.execute("view.showMissingLinks", &json!({"on": true})).unwrap();
     assert_eq!(marked(&mut s), vec![id.0]);

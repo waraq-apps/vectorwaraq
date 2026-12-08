@@ -1,5 +1,5 @@
 [package]
-name = "vectorcraft-geom"
+name = "vectorwaraq-geom"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -13,6 +13,6 @@ kurbo = { workspace = true }
 serde = { workspace = true }
 
 [dev-dependencies]
-vectorcraft-testkit = { workspace = true }
+vectorwaraq-testkit = { workspace = true }
 proptest = { workspace = true }
 serde_json = { workspace = true }

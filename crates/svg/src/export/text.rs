@@ -69,17 +69,17 @@ impl Writer<'_> {
     /// as the canvas paints them, the object's own fills and strokes on the glyph outlines: those
     /// below the Characters row under the characters, the others over them.
     ///
-    /// Inline graphics ([`vectorcraft_doc::TextRun::inline`]) are written after the characters as
+    /// Inline graphics ([`vectorwaraq_doc::TextRun::inline`]) are written after the characters as
     /// instances of their symbols (a `<use>` of the symbol's def where it can be shared), all in
     /// one group carrying the object's transparency. The live text skips their characters and
     /// places the text after each one; type on a path with inline graphics is written as outlines
     /// (a `<textPath>` couldn't leave room for the art). A run whose font size measures a height
     /// other than the em box is written at the em size it is drawn at
-    /// ([`vectorcraft_text::FontDb::font_heights_resolved`]).
+    /// ([`vectorwaraq_text::FontDb::font_heights_resolved`]).
     pub(super) fn text_node(&mut self, n: &Node, t: &TextObject) {
         let doc = self.doc;
         let resolved = doc.inline_resolved(t);
-        let heights = vectorcraft_text::FontDb::global().font_heights_resolved(&resolved);
+        let heights = vectorwaraq_text::FontDb::global().font_heights_resolved(&resolved);
         let t = &*heights;
         let inline = t.runs.iter().any(|r| r.inline.is_some());
         // Ruby is written as outlines with its base text: a reader's <text> can't place it. So is
@@ -91,11 +91,11 @@ impl Writer<'_> {
         // font puts them.
         let unwritable = t.runs.iter().any(|r| {
             r.style.small_caps.is_some()
-                || r.style.position != vectorcraft_doc::CharPosition::Normal
+                || r.style.position != vectorwaraq_doc::CharPosition::Normal
                 || r.style.glyph_alternate.is_some()
                 || r.style.diacritic_horizontal != 0.0
                 || r.style.diacritic_vertical != 0.0
-                || vectorcraft_doc::CompositeFont::named(&doc.composite_fonts, &r.style.font_family).is_some()
+                || vectorwaraq_doc::CompositeFont::named(&doc.composite_fonts, &r.style.font_family).is_some()
         }) || std::iter::once(&t.para).chain(&t.paras).any(|p| p.tabs.iter().any(|tab| !tab.leader.is_empty()));
         let outlined = self.opts.outline_text
             || t.vertical
@@ -104,8 +104,8 @@ impl Writer<'_> {
             || (inline && matches!(t.kind, TextKind::OnPath { .. }))
             || unwritable;
         // Every writer below draws this one layout of the type.
-        let db = vectorcraft_text::FontDb::global();
-        let lay = vectorcraft_text::layout(db, t);
+        let db = vectorwaraq_text::FontDb::global();
+        let lay = vectorwaraq_text::layout(db, t);
         let chars = |w: &mut Self, n: &Node| if outlined { w.text_outlines(n, t, &lay) } else { w.text(n, t, &lay) };
         let painted = n.appearance.items.iter().any(|i| i.visible() && !i.paint().is_none());
         // Live type with an inside or outside character stroke writes that stroke apart from the
@@ -121,7 +121,7 @@ impl Writer<'_> {
         self.line(&format!("<g{id}{a}>"));
         self.depth += 1;
         let mut all = lay.to_bezpath();
-        for (_, bar) in vectorcraft_text::decorations(&lay, db, t) {
+        for (_, bar) in vectorwaraq_text::decorations(&lay, db, t) {
             all.extend(bar.iter());
         }
         let pd = PathData::from_bezpath(&all).transformed(t.xf);
@@ -130,7 +130,7 @@ impl Writer<'_> {
         let (below, above) = n.appearance.split_contents();
         let glyphs = |w: &mut Self, items: &[AppearanceItem]| {
             if !items.is_empty() {
-                let ap = vectorcraft_doc::Appearance { items: items.to_vec(), ..Default::default() };
+                let ap = vectorwaraq_doc::Appearance { items: items.to_vec(), ..Default::default() };
                 w.shape(&Node::path(NodeId(u64::MAX), pd.clone(), ap), &d, None, &[&pd], FillRule::NonZero, tb);
             }
         };
@@ -158,10 +158,10 @@ impl Writer<'_> {
 
     /// Text as glyph outlines: one compound path per run, painted like the run (gradients span
     /// the whole text), over its colour glyphs, as on the canvas. `lay` is the layout of `t`.
-    fn text_outlines(&mut self, n: &Node, t: &TextObject, lay: &vectorcraft_text::TextLayout) {
+    fn text_outlines(&mut self, n: &Node, t: &TextObject, lay: &vectorwaraq_text::TextLayout) {
         let mut again = None;
         let lay = handed(t, lay, &mut again);
-        let db = vectorcraft_text::FontDb::global();
+        let db = vectorwaraq_text::FontDb::global();
         let mut runs = vec![kurbo::BezPath::new(); t.runs.len()];
         // Each run's glyphs, in layout order.
         let mut run_glyphs = vec![Vec::new(); t.runs.len()];
@@ -172,7 +172,7 @@ impl Writer<'_> {
         }
         // Underline and strikethrough bars join their run's outlines; ruby glyphs are painted
         // with the run of the text they annotate.
-        let bars = vectorcraft_text::decorations(lay, db, t);
+        let bars = vectorwaraq_text::decorations(lay, db, t);
         for (run, outline) in lay
             .glyphs
             .iter()
@@ -191,7 +191,7 @@ impl Writer<'_> {
         // a path and the like) names its text for screen readers and search; Convert to Outlines
         // leaves only the paths, except for bent glyphs. Inline graphics are written apart from the
         // glyphs, so their placeholder characters stay out of the name; empty text has none.
-        let text: String = t.plain_text().chars().filter(|&c| c != vectorcraft_doc::text::INLINE_CHAR).collect();
+        let text: String = t.plain_text().chars().filter(|&c| c != vectorwaraq_doc::text::INLINE_CHAR).collect();
         let label = if !text.trim().is_empty() && (!self.opts.outline_text || lay.glyphs.iter().any(|g| g.bend.is_some())) {
             // SVG import names an object by its `aria-label` before its id, so an id that stands for
             // the name is written as `data-name` too, and the object keeps its name.
@@ -245,14 +245,14 @@ impl Writer<'_> {
     /// (`text-anchor`) at their centre or right end, so they stay aligned in a viewer whose font
     /// differs; other lines are placed where each style run (and, justified, each word) starts.
     /// `lay` is the layout of `t`.
-    fn text(&mut self, n: &Node, t: &TextObject, lay: &vectorcraft_text::TextLayout) {
+    fn text(&mut self, n: &Node, t: &TextObject, lay: &vectorwaraq_text::TextLayout) {
         // Live SVG text is written in logical order from left-aligned pieces: bidirectional text
         // (and right-to-left paragraphs) keep their look as outlines until it is written with
         // `direction`/`unicode-bidi`. So do runs set Right to Left (Character Direction), whose
         // `direction="rtl"` would anchor their pieces at the right end.
         let mut again = None;
         let lay = handed(t, lay, &mut again);
-        let rtl_runs = t.runs.iter().any(|r| r.style.char_direction == Some(vectorcraft_doc::ParaDirection::RightToLeft));
+        let rtl_runs = t.runs.iter().any(|r| r.style.char_direction == Some(vectorwaraq_doc::ParaDirection::RightToLeft));
         if lay.glyphs.iter().any(|g| g.rtl) || lay.lines.iter().any(|l| l.rtl) || rtl_runs {
             self.warn("bidirectional text is outlined to preserve shaping and visual order");
             return self.text_outlines(n, t, lay);
@@ -266,13 +266,13 @@ impl Writer<'_> {
             }
             // `<textPath>` has a start offset only: an end bracket, Align to Path and Spacing
             // keep their look as outlines.
-            if end.is_some() || t.path_align != vectorcraft_doc::PathAlign::Baseline || t.path_spacing != 0.0 {
+            if end.is_some() || t.path_align != vectorwaraq_doc::PathAlign::Baseline || t.path_spacing != 0.0 {
                 self.warn("type on a path with an end bracket, Align to Path or Spacing is outlined to keep its look");
                 return self.text_outlines(n, t, lay);
             }
             // A reader turns each `<textPath>` glyph with the path, as Rainbow does: Skew, 3D
             // Ribbon, Stair Step and Gravity keep their look as outlines.
-            if t.path_effect != vectorcraft_doc::PathEffect::Rainbow {
+            if t.path_effect != vectorwaraq_doc::PathEffect::Rainbow {
                 self.warn("type on a path with an effect other than Rainbow is outlined to keep its look");
                 return self.text_outlines(n, t, lay);
             }
@@ -288,7 +288,7 @@ impl Writer<'_> {
             let spaced_break = t.runs.iter().any(|r| {
                 let start = at;
                 at += r.text.len();
-                r.style.kerning_before != 0.0 && (start..at).any(|b| b > 0 && vectorcraft_text::line_start_space(&plain, b, &r.style, false) != 0.0)
+                r.style.kerning_before != 0.0 && (start..at).any(|b| b > 0 && vectorwaraq_text::line_start_space(&plain, b, &r.style, false) != 0.0)
             });
             if spaced_break {
                 self.warn("type on a path with space before a character after a line break is outlined to keep its look");
@@ -326,7 +326,7 @@ impl Writer<'_> {
         self.note_fonts(t, lay);
         let lines = text_lines(t, lay, self.opts.fewer_tspans);
         // `drawn` holds the styles the layout draws the text in: Shrink Text to Fit scales its sizes, explicit leading and baseline shifts.
-        let fitted = (lay.fit_scale != 1.0).then(|| vectorcraft_text::scaled(t, lay.fit_scale));
+        let fitted = (lay.fit_scale != 1.0).then(|| vectorwaraq_text::scaled(t, lay.fit_scale));
         let drawn = fitted.as_ref().unwrap_or(t);
         // Each line is anchored as its paragraph is aligned. A tab starts a new chunk at its
         // stop, and so does the text after an inline graphic: lines with tabs, and text with
@@ -394,14 +394,14 @@ impl Writer<'_> {
     /// (which goes without them, see [`Self::char_props`]): each such run's stroke on its glyph
     /// outlines, drawn twice as wide and clipped or masked to its side as aligned path strokes are
     /// ([`Self::side_attr`]). The text stays live; only the stroke follows the outlines.
-    fn aligned_char_strokes(&mut self, t: &TextObject, lay: &vectorcraft_text::TextLayout) {
+    fn aligned_char_strokes(&mut self, t: &TextObject, lay: &vectorwaraq_text::TextLayout) {
         if !t.runs.iter().any(|r| aligned(&r.style)) {
             return;
         }
         let mut again = None;
         let lay = handed(t, lay, &mut again);
-        let db = vectorcraft_text::FontDb::global();
-        let bars = vectorcraft_text::decorations(lay, db, t);
+        let db = vectorwaraq_text::FontDb::global();
+        let bars = vectorwaraq_text::decorations(lay, db, t);
         // Each such run's glyph outlines and then its bars, in layout order.
         let mut outlines = vec![BezPath::new(); t.runs.len()];
         for (run, outline) in lay.glyphs.iter().map(|g| (g.run, &g.outline)).chain(bars.iter().map(|(r, b)| (*r, b))) {
@@ -417,7 +417,7 @@ impl Writer<'_> {
                 continue;
             }
             let pd = PathData::from_bezpath(bp);
-            let ap = vectorcraft_doc::Appearance { items: vec![AppearanceItem::Stroke(run.style.stroke_layer())], ..Default::default() };
+            let ap = vectorwaraq_doc::Appearance { items: vec![AppearanceItem::Stroke(run.style.stroke_layer())], ..Default::default() };
             let d = self.path_d(&pd, self.xf);
             self.shape(&Node::path(NodeId(u64::MAX), pd.clone(), ap), &d, None, &[&pd], FillRule::NonZero, Some(lay.bounds));
         }
@@ -442,7 +442,7 @@ impl Writer<'_> {
             let Some(run_style) = t.runs.get(seg.run).map(|r| &r.style) else { continue };
             let marker_style;
             let st = if seg.marker {
-                marker_style = vectorcraft_doc::text::ParaList::marker_style(run_style);
+                marker_style = vectorwaraq_doc::text::ParaList::marker_style(run_style);
                 &marker_style
             } else {
                 run_style
@@ -485,7 +485,7 @@ impl Writer<'_> {
 
     /// Record the characters of laid-out type `t` under the faces that supply them, for
     /// [`Self::font_faces`] (when fonts are embedded).
-    fn note_fonts(&mut self, t: &TextObject, lay: &vectorcraft_text::TextLayout) {
+    fn note_fonts(&mut self, t: &TextObject, lay: &vectorwaraq_text::TextLayout) {
         if !self.opts.embed_fonts || self.opts.outline_text {
             return;
         }
@@ -589,7 +589,7 @@ impl Writer<'_> {
     }
 
     /// Type on a path, laid out as `lay`: a `<textPath>` along the path (a def).
-    fn text_on_path(&mut self, n: &Node, t: &TextObject, lay: &vectorcraft_text::TextLayout, path: &PathData, start: f64) {
+    fn text_on_path(&mut self, n: &Node, t: &TextObject, lay: &vectorwaraq_text::TextLayout, path: &PathData, start: f64) {
         let id = self.id_attr(n);
         let pid = self.fresh_id("text-path");
         let d = self.path_d(path, self.xf * t.xf);
@@ -599,7 +599,7 @@ impl Writer<'_> {
         let lay = handed(t, lay, &mut again);
         self.note_fonts(t, lay);
         // The styles the layout draws the text in: Dynamic Text scales its sizes, leading and baseline shifts.
-        let fitted = (lay.fit_scale != 1.0).then(|| vectorcraft_text::scaled(t, lay.fit_scale));
+        let fitted = (lay.fit_scale != 1.0).then(|| vectorwaraq_text::scaled(t, lay.fit_scale));
         let drawn = fitted.as_ref().unwrap_or(t);
         let space = (lay.bounds, self.xf * t.xf);
         let base = self.char_props(&drawn.first_style(), space);
@@ -633,7 +633,7 @@ impl Writer<'_> {
             diff.extend(direction_props(&run.style));
             let mut a = self.attrs(&diff);
             // The space before the first character (`kerningBefore`) moves it along the path.
-            let before = if first == Some(i) { vectorcraft_text::line_start_space(&plain, 0, &run.style, false) } else { 0.0 };
+            let before = if first == Some(i) { vectorwaraq_text::line_start_space(&plain, 0, &run.style, false) } else { 0.0 };
             if before != 0.0 && before.is_finite() {
                 a.push_str(&format!(" dx=\"{}\"", fmt_num(before, self.opts.decimals)));
             }
@@ -665,13 +665,13 @@ thread_local! {
 /// `t` laid out again, kept in `again`.
 fn handed<'a>(
     t: &TextObject,
-    lay: &'a vectorcraft_text::TextLayout,
-    again: &'a mut Option<vectorcraft_text::TextLayout>,
-) -> &'a vectorcraft_text::TextLayout {
+    lay: &'a vectorwaraq_text::TextLayout,
+    again: &'a mut Option<vectorwaraq_text::TextLayout>,
+) -> &'a vectorwaraq_text::TextLayout {
     #[cfg(test)]
     let lay = {
         let draw_handed = DRAW_HANDED.with(|d| d.replace(false));
-        if LAY_OUT_AGAIN.with(std::cell::Cell::get) && !draw_handed { &*again.insert(vectorcraft_text::layout(FontDb::global(), t)) } else { lay }
+        if LAY_OUT_AGAIN.with(std::cell::Cell::get) && !draw_handed { &*again.insert(vectorwaraq_text::layout(FontDb::global(), t)) } else { lay }
     };
     #[cfg(not(test))]
     let _ = (t, again);
@@ -681,7 +681,7 @@ fn handed<'a>(
 /// Does type on a path `t`, laid out as `lay`, hang glyphs outside its brackets? It does when
 /// Optical Margin Alignment or its first paragraph's Roman Hanging Punctuation is on and its
 /// glyphs sit elsewhere with both off.
-fn hangs_on_path(t: &TextObject, lay: &vectorcraft_text::TextLayout) -> bool {
+fn hangs_on_path(t: &TextObject, lay: &vectorwaraq_text::TextLayout) -> bool {
     if !t.optical_margin && !t.para_at(0).roman_hanging {
         return false;
     }
@@ -692,7 +692,7 @@ fn hangs_on_path(t: &TextObject, lay: &vectorcraft_text::TextLayout) -> bool {
         p.roman_hanging = false;
     }
     flush.set_paragraph_styles(styles);
-    let flush = vectorcraft_text::layout(FontDb::global(), &flush);
+    let flush = vectorwaraq_text::layout(FontDb::global(), &flush);
     lay.glyphs.len() != flush.glyphs.len() || lay.glyphs.iter().zip(&flush.glyphs).any(|(a, b)| a.origin != b.origin)
 }
 
@@ -702,7 +702,7 @@ fn hangs_on_path(t: &TextObject, lay: &vectorcraft_text::TextLayout) -> bool {
 /// outlines ([`Writer::text`]), so live text writes `direction="ltr"` only.
 fn direction_props(st: &CharStyle) -> Props {
     let Some(d) = st.char_direction else { return Props::new() };
-    let direction = if d == vectorcraft_doc::ParaDirection::RightToLeft { "rtl" } else { "ltr" };
+    let direction = if d == vectorwaraq_doc::ParaDirection::RightToLeft { "rtl" } else { "ltr" };
     vec![("direction", direction.into()), ("unicode-bidi", "embed".into())]
 }
 
@@ -773,7 +773,7 @@ struct Segment {
     /// (Kurikaeshi Moji Shori), which a reader stretches it to (`textLength`); 0 for other segments.
     repeat_widen: f64,
     /// A list marker's characters and tab, written in
-    /// [`vectorcraft_doc::text::ParaList::marker_style`] of the run's style.
+    /// [`vectorwaraq_doc::text::ParaList::marker_style`] of the run's style.
     marker: bool,
 }
 
@@ -782,8 +782,8 @@ struct Segment {
 const PLACE_TOLERANCE: f64 = 1e-6;
 
 /// Kurikaeshi Moji Shori: the character glyph `i` of `lay` shows when the layout drew a repeat mark
-/// as the character it repeats ([`vectorcraft_text::TextLayout::repeat_marks`]), or None.
-fn shown_repeat(lay: &vectorcraft_text::TextLayout, i: usize, g: &vectorcraft_text::PositionedGlyph) -> Option<char> {
+/// as the character it repeats ([`vectorwaraq_text::TextLayout::repeat_marks`]), or None.
+fn shown_repeat(lay: &vectorwaraq_text::TextLayout, i: usize, g: &vectorwaraq_text::PositionedGlyph) -> Option<char> {
     if lay.repeat_marks.is_empty() || g.len == 0 || lay.marker_text(i).is_some() {
         return None;
     }
@@ -795,7 +795,7 @@ fn shown_repeat(lay: &vectorcraft_text::TextLayout, i: usize, g: &vectorcraft_te
 /// Kurikaeshi Moji Shori: how much wider than repeat mark `cluster` the canvas draws glyph `g`, the
 /// character the mark is drawn as in the mark's place (text space), or 0 when the face or the
 /// mark's glyph is not found.
-fn repeat_widen(g: &vectorcraft_text::PositionedGlyph, cluster: &str) -> f64 {
+fn repeat_widen(g: &vectorwaraq_text::PositionedGlyph, cluster: &str) -> f64 {
     let Some(face) = FontDb::global().face_by_id(g.font_id) else { return 0.0 };
     // ゝ or ヽ with a combining voicing mark is drawn as one glyph, the voiced mark's.
     let mark = match cluster {
@@ -824,7 +824,7 @@ fn repeat_widen(g: &vectorcraft_text::PositionedGlyph, cluster: &str) -> f64 {
 /// the segment would ([`reader_advances`]): a Justify All line's letter gaps, the gaps between
 /// the characters of a justified Japanese line, and the spacing Mojikumi changes. Text with Insert
 /// Aki or Tsume does so on every line, with `fewer` too.
-fn text_lines(t: &TextObject, lay: &vectorcraft_text::TextLayout, fewer: bool) -> Vec<Line> {
+fn text_lines(t: &TextObject, lay: &vectorwaraq_text::TextLayout, fewer: bool) -> Vec<Line> {
     let plain = t.plain_text();
     let mut lines = Vec::with_capacity(lay.lines.len());
     let (mut kerned, mut unkerned) = (None, None);
@@ -850,7 +850,7 @@ fn text_lines(t: &TextObject, lay: &vectorcraft_text::TextLayout, fewer: bool) -
         let mut segs: Vec<Segment> = Vec::new();
         let mut cluster = None;
         // A list marker's glyphs write its characters and then a tab (glyph `i` of the layout).
-        let source = |i: usize, g: &vectorcraft_text::PositionedGlyph| {
+        let source = |i: usize, g: &vectorwaraq_text::PositionedGlyph| {
             lay.marker_text(i).unwrap_or_else(|| if g.len == 0 { "-" } else { plain.get(g.byte..g.byte + g.len).unwrap_or("") })
         };
         let mut glyphs = lay.glyphs.get(line.glyph_start..line.glyph_end).unwrap_or_default();
@@ -898,7 +898,7 @@ fn text_lines(t: &TextObject, lay: &vectorcraft_text::TextLayout, fewer: bool) -
                 // moves it along the line: a reader sets it that far along, without it. (Shrink
                 // Text to Fit scales it with the sizes.)
                 None if !lay.vertical && !g.rtl && g.len > 0 && run.style.kerning_before != 0.0 => {
-                    let before = vectorcraft_text::line_start_space(&plain, g.byte, &run.style, false) * lay.fit_scale;
+                    let before = vectorwaraq_text::line_start_space(&plain, g.byte, &run.style, false) * lay.fit_scale;
                     let before = if before.is_finite() { before } else { 0.0 };
                     (g.advance - before, g.origin.x + before)
                 }
@@ -962,7 +962,7 @@ fn end_segment(
     seg: &mut Segment,
     tail: Option<(usize, f64)>,
     t: &TextObject,
-    lay: &vectorcraft_text::TextLayout,
+    lay: &vectorwaraq_text::TextLayout,
     unkerned: &mut Option<HashMap<usize, (f64, f64)>>,
 ) {
     let Some((byte, advance)) = tail else { return };
@@ -986,16 +986,16 @@ thread_local! {
 /// Shrink Text to Fit. Without `kerning`, the font's pair kerning is left out (as manual
 /// kerning leaves it out). When that leaves `t` as it is, its glyphs are read from `lay`, which
 /// is `t`'s layout, instead of laying it out again.
-fn reader_advances(t: &TextObject, lay: &vectorcraft_text::TextLayout, kerning: bool) -> HashMap<usize, (f64, f64)> {
+fn reader_advances(t: &TextObject, lay: &vectorwaraq_text::TextLayout, kerning: bool) -> HashMap<usize, (f64, f64)> {
     // Mojikumi that spaces none of the characters sets them as Mojikumi None does.
     let mojikumi = lay.mojikumi_applies(&t.plain_text());
     let mut set = TextObject { kind: TextKind::Point, ..t.clone() };
     for p in std::iter::once(&mut set.para).chain(set.paras.iter_mut()) {
         if mojikumi {
-            p.mojikumi = vectorcraft_doc::Mojikumi::None;
+            p.mojikumi = vectorwaraq_doc::Mojikumi::None;
         }
         // A reader spaces words and letters as the font does.
-        p.justification = vectorcraft_doc::JustificationOptions::default();
+        p.justification = vectorwaraq_doc::JustificationOptions::default();
     }
     for r in &mut set.runs {
         if !kerning {
@@ -1014,7 +1014,7 @@ fn reader_advances(t: &TextObject, lay: &vectorcraft_text::TextLayout, kerning: 
     } else {
         #[cfg(test)]
         READER_LAYOUTS.with(|n| n.set(n.get() + 1));
-        relaid = vectorcraft_text::layout(FontDb::global(), &set);
+        relaid = vectorwaraq_text::layout(FontDb::global(), &set);
         &relaid.glyphs
     };
     let mut out: HashMap<usize, (f64, f64)> = HashMap::new();

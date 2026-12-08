@@ -1,4 +1,4 @@
-//! The Learn panel's tutorials, VectorCraft's own short lessons, grouped by skill. The text is
+//! The Learn panel's tutorials, VectorWaraq's own short lessons, grouped by skill. The text is
 //! English data: the panel shows it as written in every interface language.
 
 /// One step of a tutorial: what to do, and the tool it chooses or the command it runs, if any.
@@ -6,7 +6,7 @@ pub struct Step {
     /// The step as the panel shows it. In a step that names a tool, the tool's name is in square
     /// brackets, and the panel draws it as a link that shows where the tool is.
     pub text: &'static str,
-    /// A tool id ([`vectorcraft_tools::catalog::tool_info`]) the step names.
+    /// A tool id ([`vectorwaraq_tools::catalog::tool_info`]) the step names.
     pub tool: Option<&'static str>,
     /// A command id the step names.
     pub command: Option<&'static str>,

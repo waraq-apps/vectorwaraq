@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
-use vectorcraft_pathops::addons::pathtools as pt;
-use vectorcraft_pathops::start_nearest;
+use vectorwaraq_pathops::addons::pathtools as pt;
+use vectorwaraq_pathops::start_nearest;
 
 use super::common::{dist_to_polyline, ids_json, path_mut, path_of, points_param, poly_bounds, ranged, subpath_len, target_paths};
 use super::{
@@ -15,16 +15,16 @@ use super::{
 /// refitting it at the default Smoothness ([`SMOOTH_SMOOTHNESS`]), as a share of the tool's reach: a
 /// third, so each point is averaged with the stretch of path within the reach on either side of it.
 /// The spread grows in proportion to the Smoothness, from none at 0% to twice this at 100%.
-/// VectorCraft's own value.
+/// VectorWaraq's own value.
 const SMOOTH_SPREAD: f64 = 1.0 / 3.0;
 
-/// The Smoothness (percent) `path.smoothRegion` smooths with when the drag leaves it out. VectorCraft's
+/// The Smoothness (percent) `path.smoothRegion` smooths with when the drag leaves it out. VectorWaraq's
 /// own value.
 const SMOOTH_SMOOTHNESS: f64 = 50.0;
 
 /// The degrees by which a path must turn at an anchor, and over the tool's reach and twice its reach
 /// on either side of it, for the Smooth tool to keep the anchor as a corner ([`smooth_corners`]): a
-/// turn of more than 57.5°, an angle inside the corner of less than 122.5°. VectorCraft's own value,
+/// turn of more than 57.5°, an angle inside the corner of less than 122.5°. VectorWaraq's own value,
 /// the same on every drag and at any Fidelity.
 const SMOOTH_CORNER_DEG: f64 = 57.5;
 
@@ -522,7 +522,7 @@ fn segments_in_reach(pd: &PathData, reach: &DragReach) -> usize {
         .map(|sp| {
             (0..sp.segment_count())
                 .filter(|&i| {
-                    if vectorcraft_tools::draw2::segment_is_straight(sp, i) {
+                    if vectorwaraq_tools::draw2::segment_is_straight(sp, i) {
                         return false;
                     }
                     let b = control_box(sp.segment(i));
@@ -595,7 +595,7 @@ fn mark_reached(sp: &SubPath, reach: &DragReach, (share, shared): (usize, &mut u
     let marked: Vec<bool> = sp.anchors.iter().map(|a| reach.in_reach(a.p, 0.0)).collect();
     let mut places = vec![];
     for i in 0..sp.segment_count() {
-        if vectorcraft_tools::draw2::segment_is_straight(sp, i) {
+        if vectorwaraq_tools::draw2::segment_is_straight(sp, i) {
             continue;
         }
         let c = sp.segment(i);
@@ -646,7 +646,7 @@ fn mark_reached(sp: &SubPath, reach: &DragReach, (share, shared): (usize, &mut u
 
 /// `sp` with the anchors in the drag's reach smoothed and refitted, `None` when none are in reach.
 /// A closed path whose first anchor is in reach starts at the point of the refitted path nearest
-/// that anchor's place (VectorCraft's own rule). `search` is each curved segment's share of the
+/// that anchor's place (VectorWaraq's own rule). `search` is each curved segment's share of the
 /// drag's search and the pieces the drag has left ([`mark_reached`]).
 fn smooth_subpath(sp: &SubPath, reach: &DragReach, search: (usize, &mut usize), tol: f64, sigma: f64) -> Option<SubPath> {
     if sp.anchors.len() < 2 {
@@ -724,7 +724,7 @@ enum Reach {
 }
 
 /// Share of the tool's reach that the part of a segment in reach must be longer than for
-/// [`split_at_reach`] to split the segment. VectorCraft's own value.
+/// [`split_at_reach`] to split the segment. VectorWaraq's own value.
 const REACH_SLIVER: f64 = 1.0 / 64.0;
 
 /// The segment `c`, which ends in the drag's reach (`near`, `radius` points) and starts outside it,
@@ -933,7 +933,7 @@ fn roughness(sp: &SubPath, step: f64) -> Option<(f64, f64)> {
 }
 
 /// Whether the Smooth tool keeps `new`, the subpath `old` smoothed with the reach `radius`
-/// (VectorCraft's own rule). Both are measured with [`roughness`] at one spacing, an eighth of the
+/// (VectorWaraq's own rule). Both are measured with [`roughness`] at one spacing, an eighth of the
 /// reach or 1/512 of the diagonal of `old`'s control points, whichever is smaller. `new` must turn
 /// no more than a thousandth more than `old` (counting a turn of less than 1 radian as 1), and it
 /// must have fewer anchors, turn less, or bend more than a ten-thousandth less. A result that would
@@ -953,9 +953,9 @@ fn smoother(old: &SubPath, new: &SubPath, radius: f64) -> bool {
 pub(super) fn smooth_region(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "path.smoothRegion";
     let pts = points_param(p, "points", C)?;
-    let radius = ranged(p, "radius", 12.0, vectorcraft_tools::draw2::REACH_RANGE, C)?;
+    let radius = ranged(p, "radius", 12.0, vectorwaraq_tools::draw2::REACH_RANGE, C)?;
     let tol = number_or(p, "fidelity", 2.5, C)?;
-    let (lo, hi) = (vectorcraft_tools::draw2::SMOOTH_MIN_TOLERANCE, vectorcraft_tools::draw2::SMOOTH_MAX_TOLERANCE);
+    let (lo, hi) = (vectorwaraq_tools::draw2::SMOOTH_MIN_TOLERANCE, vectorwaraq_tools::draw2::SMOOTH_MAX_TOLERANCE);
     if !(lo..=hi).contains(&tol) {
         return Err(bad(C, format!("`fidelity` must be from {lo} to {hi} pt")));
     }
@@ -1073,7 +1073,7 @@ struct TrimJoin {
 /// #5844: two open subpaths among `ids` that cross, where the scrub runs over the part of each
 /// that overhangs the crossing, trimmed at the crossing and joined there with a corner. When
 /// several pairs or ends qualify, the one trimming the least wins.
-fn trim_join(d: &vectorcraft_doc::Document, ids: &[NodeId], pts: &[Point], tol: f64) -> Result<Option<TrimJoin>> {
+fn trim_join(d: &vectorwaraq_doc::Document, ids: &[NodeId], pts: &[Point], tol: f64) -> Result<Option<TrimJoin>> {
     let mut open = vec![];
     for &id in ids {
         let (pd, _) = path_of(d, id)?;
@@ -1103,7 +1103,7 @@ fn trim_join(d: &vectorcraft_doc::Document, ids: &[NodeId], pts: &[Point], tol: 
                     rest.reverse();
                     let (Some(last), Some(first)) = (joined.anchors.last_mut(), rest.anchors.first()) else { continue };
                     *last =
-                        Anchor { p: last.p, h_in: last.h_in, h_out: first.h_out + (last.p - first.p), kind: vectorcraft_geom::AnchorKind::Corner };
+                        Anchor { p: last.p, h_in: last.h_in, h_out: first.h_out + (last.p - first.p), kind: vectorwaraq_geom::AnchorKind::Corner };
                     joined.anchors.extend(rest.anchors.into_iter().skip(1));
                     best = Some((trimmed, TrimJoin { a: (*ida, *sa), b: (*idb, *sb), joined }));
                 }
@@ -1116,7 +1116,7 @@ fn trim_join(d: &vectorcraft_doc::Document, ids: &[NodeId], pts: &[Point], tol: 
 pub(super) fn join_scrub(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "path.joinScrub";
     let pts = points_param(p, "points", C)?;
-    let tol = ranged(p, "tolerance", 12.0, vectorcraft_tools::draw2::REACH_RANGE, C)?;
+    let tol = ranged(p, "tolerance", 12.0, vectorwaraq_tools::draw2::REACH_RANGE, C)?;
     let st = s.doc()?;
     let targets = target_paths(&st.doc, &st.selection, poly_bounds(&pts, tol));
     // Paths that cross with their ends scrubbed are trimmed there and joined (#5844).
@@ -1243,7 +1243,7 @@ pub(super) fn join_scrub(s: &mut Session, p: &Value) -> Result<Value> {
 
 #[cfg(test)]
 mod tests {
-    use vectorcraft_pathops::START_SNAP;
+    use vectorwaraq_pathops::START_SNAP;
 
     use super::*;
 

@@ -7,28 +7,28 @@
 
 use std::collections::HashSet;
 
-use craft::keymap::CommandRef;
-use craft::text::ui::DocUnit;
-use craft::text::ui::ruler::{RulerItem, RulerValues, TabAlign as RulerAlign, TabLeader, TabStop as RulerStop, TextRuler};
-use craft::theme::variant::Tone;
-use craft::ui::buttons::{Button, ToggleButton};
-use craft::ui::canvas::CanvasSpace;
-use craft::ui::canvas_controls::{SmartGuides, SmartLine};
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
-use craft::ui::form::Field;
-use craft::ui::layout::RowAlign;
-use craft::ui::layout_components::Row;
-use craft::ui::menu::PanelRow;
-use craft::ui::notices::{Notice, NoticeLayout};
-use craft::ui::runtime::commands::{CommandState, CommandStates};
-use craft::ui::runtime::env::Label;
-use craft::ui::text::{NumberField, TextField};
+use waraq::keymap::CommandRef;
+use waraq::text::ui::DocUnit;
+use waraq::text::ui::ruler::{RulerItem, RulerValues, TabAlign as RulerAlign, TabLeader, TabStop as RulerStop, TextRuler};
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::{Button, ToggleButton};
+use waraq::ui::canvas::CanvasSpace;
+use waraq::ui::canvas_controls::{SmartGuides, SmartLine};
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::form::Field;
+use waraq::ui::layout::RowAlign;
+use waraq::ui::layout_components::Row;
+use waraq::ui::menu::PanelRow;
+use waraq::ui::notices::{Notice, NoticeLayout};
+use waraq::ui::runtime::commands::{CommandState, CommandStates};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::text::{NumberField, TextField};
 use egui::Ui;
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind, ParaStyle, TabAlign, TabStop, TextKind, TextObject};
-use vectorcraft_geom::{Point, Vec2};
+use vectorwaraq_doc::{Document, Node, NodeId, NodeKind, ParaStyle, TabAlign, TabStop, TextKind, TextObject};
+use vectorwaraq_geom::{Point, Vec2};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::canvas::rulers::{general_lengths, unit_kind};
 
 const ALIGNS: [(TabAlign, &str); 4] = [(TabAlign::Left, "⇥"), (TabAlign::Center, "⇹"), (TabAlign::Right, "⇤"), (TabAlign::Decimal, ".⇥")];
@@ -167,7 +167,7 @@ fn append_story_targets(doc: &Document, story: &[NodeId], targets: &mut Vec<Inde
 /// threaded text), or all paragraphs of selected text objects. A selected frame of a threaded story
 /// selects the whole story, its locked and hidden frames included. Each paragraph of a threaded
 /// story is listed once, in story order ([`append_story_targets`]).
-fn indent_targets(app: &VectorcraftApp, node: &Node) -> Vec<IndentTarget> {
+fn indent_targets(app: &VectorwaraqApp, node: &Node) -> Vec<IndentTarget> {
     let mut targets = Vec::new();
     if let Some((_, a, b)) = super::character::text_editing(app) {
         if let (Some(story), Some(st)) = (super::character::text_story(app), app.session.active()) {
@@ -230,7 +230,7 @@ fn bounded_marker_position(marker: IndentMarker, target: f64, span: f64, targets
 /// Apply an absolute ruler position through paragraph-format commands. When the paragraphs need
 /// values of their own, one command sets each paragraph's ([`set_each_indent`]), and threaded text
 /// flows again once.
-fn set_marker(app: &mut VectorcraftApp, marker: IndentMarker, target: f64, para: &ParaStyle, span: f64, targets: &[IndentTarget], both: bool) {
+fn set_marker(app: &mut VectorwaraqApp, marker: IndentMarker, target: f64, para: &ParaStyle, span: f64, targets: &[IndentTarget], both: bool) {
     if targets.is_empty() || !target.is_finite() {
         return;
     }
@@ -266,7 +266,7 @@ fn set_marker(app: &mut VectorcraftApp, marker: IndentMarker, target: f64, para:
 /// Run one `text.setFormat` with `params` on the paragraphs the Paragraph panel acts on while typing,
 /// and with the Selection tool on every type object of `targets`, so a selected frame of a threaded
 /// story sets the whole story ([`indent_targets`]).
-fn run_on_targets(app: &mut VectorcraftApp, targets: &[IndentTarget], mut params: Value) {
+fn run_on_targets(app: &mut VectorwaraqApp, targets: &[IndentTarget], mut params: Value) {
     if super::character::text_editing(app).is_none() {
         let mut seen = HashSet::new();
         params["ids"] = json!(targets.iter().map(|p| p.id).filter(|id| seen.insert(*id)).collect::<Vec<_>>());
@@ -279,7 +279,7 @@ fn run_on_targets(app: &mut VectorcraftApp, targets: &[IndentTarget], mut params
 /// Give each paragraph its own left and first-line indents (None: as it is) in one `text.setFormat`
 /// with `paragraphIndents`, one undo step named `label`. Paragraphs that keep their indents are
 /// left out, and when every paragraph keeps them nothing is run.
-fn set_each_indent(app: &mut VectorcraftApp, label: &str, changes: Vec<(&IndentTarget, Option<f64>, Option<f64>)>) {
+fn set_each_indent(app: &mut VectorwaraqApp, label: &str, changes: Vec<(&IndentTarget, Option<f64>, Option<f64>)>) {
     // As `text.setFormat` keeps a paragraph's indents, within 1296 pt either way.
     let bound = |v: Option<f64>| v.map(|v| v.clamp(-1296.0, 1296.0));
     let entries: Vec<Value> = changes
@@ -312,7 +312,7 @@ fn set_each_indent(app: &mut VectorcraftApp, label: &str, changes: Vec<(&IndentT
 
 /// The text object, the stops of the active paragraph and the ruler span for panel tests.
 #[cfg(test)]
-fn current(app: &VectorcraftApp) -> Option<(Node, Vec<TabStop>, f64)> {
+fn current(app: &VectorwaraqApp) -> Option<(Node, Vec<TabStop>, f64)> {
     current_para(app).map(|(n, para, span)| (n, para.tabs, span))
 }
 
@@ -321,7 +321,7 @@ fn current(app: &VectorcraftApp) -> Option<(Node, Vec<TabStop>, f64)> {
 /// the ruler shows it. Without the Type tool editing text, the panel shows the first paragraph of
 /// the first selected text object, also when that text is in a selected group or follows a
 /// selected object that is not text.
-fn current_para(app: &VectorcraftApp) -> Option<(Node, ParaStyle, f64)> {
+fn current_para(app: &VectorwaraqApp) -> Option<(Node, ParaStyle, f64)> {
     let editing = super::character::text_editing(app);
     let n = match editing {
         Some((id, _, _)) => app.session.active()?.doc.node(id)?.clone(),
@@ -340,7 +340,7 @@ fn current_para(app: &VectorcraftApp) -> Option<(Node, ParaStyle, f64)> {
 
 /// The index of the paragraph of text `t` whose stops the panel shows: the paragraph of the Type
 /// tool's insertion point, else the first.
-fn shown_paragraph(app: &VectorcraftApp, t: &TextObject) -> usize {
+fn shown_paragraph(app: &VectorwaraqApp, t: &TextObject) -> usize {
     super::character::text_editing(app).map_or(0, |(_, a, _)| t.paragraphs_in(a, a).start)
 }
 
@@ -350,7 +350,7 @@ fn shown_paragraph(app: &VectorcraftApp, t: &TextObject) -> usize {
 /// story, and the text and paragraph whose stops the panel shows.
 /// A value typed in a field is dropped when this changes before it is entered, so it does not set
 /// the stops of other text, even text whose stop holds the same values.
-fn edited_paragraph(app: &VectorcraftApp, n: &Node) -> egui::IdSalt {
+fn edited_paragraph(app: &VectorwaraqApp, n: &Node) -> egui::IdSalt {
     let para = match &n.kind {
         NodeKind::Text(t) => shown_paragraph(app, t),
         _ => 0,
@@ -364,20 +364,20 @@ fn edited_paragraph(app: &VectorcraftApp, n: &Node) -> egui::IdSalt {
 /// at least [`crate::panel_docking::PANEL_MIN_WIDTH`] wide, so for narrow text at a low zoom the
 /// panel comes out wider than asked; the ruler then draws text `n` at [`screen_scale`] and runs
 /// on past the text's width ([`ruler_scale`]).
-fn place_above_text(app: &mut VectorcraftApp, n: &Node, span: f64) {
+fn place_above_text(app: &mut VectorwaraqApp, n: &Node, span: f64) {
     if above_text(app, n, span).is_some() {
         app.ui.tabs_panel.above = app.session.active().map(|doc| (doc.uid, n.id));
     }
 }
 
 /// Text `n`'s bounds on the screen under `view`.
-fn on_screen_bounds(view: &craft::behavior::CanvasView, n: &Node) -> Option<egui::Rect> {
+fn on_screen_bounds(view: &waraq::behavior::CanvasView, n: &Node) -> Option<egui::Rect> {
     Some(egui::Rect::from_points(&view.quad(n.geometric_bounds()?)))
 }
 
 /// Screen points per point of text `n` at the canvas zoom, as [`above_text`] sizes the ruler:
 /// across the frame for area type, the zoom for point type.
-fn screen_scale(app: &VectorcraftApp, n: &Node, span: f64) -> Option<f64> {
+fn screen_scale(app: &VectorwaraqApp, n: &Node, span: f64) -> Option<f64> {
     let view = app.canvas_view()?;
     let per = match &n.kind {
         NodeKind::Text(t) if matches!(t.kind, TextKind::Area { .. }) => f64::from(on_screen_bounds(&view, n)?.width()) / span,
@@ -389,7 +389,7 @@ fn screen_scale(app: &VectorcraftApp, n: &Node, span: f64) -> Option<f64> {
 /// Position Panel Above Text: float the panel just above text `n`, as wide as its ruler needs to
 /// put 0 on the text's left edge and its marks at the canvas zoom, so each stop sits over the
 /// column it sets (#729). `span`: the ruler's length in the text's points.
-fn above_text(app: &mut VectorcraftApp, n: &Node, span: f64) -> Option<()> {
+fn above_text(app: &mut VectorwaraqApp, n: &Node, span: f64) -> Option<()> {
     let view = app.canvas_view()?;
     let on_screen = on_screen_bounds(&view, n)?;
     let per = screen_scale(app, n, span)? as f32;
@@ -416,7 +416,7 @@ fn above_text(app: &mut VectorcraftApp, n: &Node, span: f64) -> Option<()> {
 /// Position Panel Above Text on this text, while the panel floats no wider than the narrowest
 /// floating window, a ruler wider than the text is on screen draws the text at its screen scale and
 /// runs on past its width. Any other ruler fits the span to its width.
-fn ruler_scale(app: &VectorcraftApp, node: &Node, span: f64, w: f32) -> f64 {
+fn ruler_scale(app: &VectorwaraqApp, node: &Node, span: f64, w: f32) -> f64 {
     let w = f64::from(w);
     let at = app.session.active().map(|doc| (doc.uid, node.id));
     let narrowest = crate::panel_docking::layout_of(&app.ui)
@@ -445,7 +445,7 @@ fn stops_json(stops: &[TabStop]) -> Value {
 /// Run `text.tabs.set` with `stops` on the text the panel acts on: with the Selection tool, every
 /// frame of the selected stories ([`super::character::selected_stories`]). Returns false when it
 /// fails.
-fn apply(app: &mut VectorcraftApp, stops: &[TabStop]) -> bool {
+fn apply(app: &mut VectorwaraqApp, stops: &[TabStop]) -> bool {
     let Ok(editing) = super::character::text_editing_kept(app) else { return false };
     if let Some((id, a, b)) = editing {
         let p = match super::character::text_story(app) {
@@ -464,7 +464,7 @@ fn apply(app: &mut VectorcraftApp, stops: &[TabStop]) -> bool {
 /// Move stop `i` to `position`, sort the stops by position and set them. Returns the index of the
 /// first stop within 1e-6 pt of `position`, the stop `text.tabs.set` keeps of those it merges, or
 /// `None` when the stops are not set and `stops` stays as it was.
-fn apply_moved(app: &mut VectorcraftApp, stops: &mut Vec<TabStop>, i: usize, position: f64) -> Option<usize> {
+fn apply_moved(app: &mut VectorwaraqApp, stops: &mut Vec<TabStop>, i: usize, position: f64) -> Option<usize> {
     let mut moved = stops.clone();
     moved.get_mut(i)?.position = position;
     moved.sort_by(|a, b| a.position.total_cmp(&b.position));
@@ -483,7 +483,7 @@ fn apply_moved(app: &mut VectorcraftApp, stops: &mut Vec<TabStop>, i: usize, pos
 /// it runs across the columns. `None` for type on a path and for a paragraph that does not fit in
 /// the frame.
 fn guide_axis(t: &TextObject, para: usize) -> Option<(Point, Point, Vec2)> {
-    let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t);
+    let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t);
     if lay.on_path {
         return None;
     }
@@ -530,7 +530,7 @@ fn guide_at(axis: (Point, Point, Vec2), position: f64) -> (Point, Point) {
 /// text while the ruler reports a dragged stop (`TextRuler::dragging`, which is `None` once the drag
 /// ends, is cancelled, leaves the ruler for deleting the stop, or the panel stops showing). Paint
 /// only, and none for type on a path.
-pub(crate) fn stop_guide(app: &mut VectorcraftApp, ui: &mut Ui, _space: &CanvasSpace) {
+pub(crate) fn stop_guide(app: &mut VectorwaraqApp, ui: &mut Ui, _space: &CanvasSpace) {
     // PLAN: `_space` is unused: `SmartGuides` reads the canvas view from the canvas body itself; canvas-w10 still passes it (ty.S13).
     let Some(drag) = TextRuler::dragging(ui.ctx(), egui::Id::unique(RULER_ID)).filter(|d| matches!(d.item, RulerItem::Stop(_))) else { return };
     let Some(revision) = app.session.active().map(|doc| (doc.uid, doc.revision)) else { return };
@@ -638,7 +638,7 @@ fn pair_stops(old: &[TabStop], after: &[RulerStop]) -> Vec<Option<usize>> {
 /// its leader and "align on"; a new one takes the panel's alignment. A full list takes no more
 /// stops: the edit leaves the stops as they are and the status bar shows the limit. The pick follows
 /// the moved stop, or goes to the added one.
-fn apply_ruler_stops(app: &mut VectorcraftApp, para: &ParaStyle, after: &[RulerStop]) {
+fn apply_ruler_stops(app: &mut VectorwaraqApp, para: &ParaStyle, after: &[RulerStop]) {
     let max = TabStop::MAX_STOPS;
     if after.len() > max {
         app.status(format!("at most {max} tab stops"));
@@ -672,7 +672,7 @@ fn apply_ruler_stops(app: &mut VectorcraftApp, para: &ParaStyle, after: &[RulerS
 /// Apply the ruler's whole new values `after` of a finished edit (`before`: the values it showed) to
 /// the paragraph `para` of text `node`, whose ruler is `span` points long: the stops, then the
 /// indents. A drag has no preview, so this runs once, when the edit commits.
-pub(crate) fn apply_ruler_edit(app: &mut VectorcraftApp, node: &Node, para: &ParaStyle, span: f64, before: &RulerValues, after: &RulerValues) {
+pub(crate) fn apply_ruler_edit(app: &mut VectorwaraqApp, node: &Node, para: &ParaStyle, span: f64, before: &RulerValues, after: &RulerValues) {
     if before == after {
         return;
     }
@@ -698,7 +698,7 @@ pub(crate) fn apply_ruler_edit(app: &mut VectorcraftApp, node: &Node, para: &Par
 /// gets a stop there with the panel's alignment, which is then picked, as a click on the ruler adds
 /// one. A position past [`MAX_STOP`] is refused by `text.tabs.set` and nothing changes. `picked`:
 /// the stop and the marker of [`TabsPanel`].
-pub(crate) fn set_position(app: &mut VectorcraftApp, node: &Node, para: &ParaStyle, span: f64, picked: (usize, Option<RulerItem>), value: f64) {
+pub(crate) fn set_position(app: &mut VectorwaraqApp, node: &Node, para: &ParaStyle, span: f64, picked: (usize, Option<RulerItem>), value: f64) {
     let (stop, marker) = picked;
     match marker {
         Some(RulerItem::Right) => {
@@ -729,7 +729,7 @@ pub(crate) fn set_position(app: &mut VectorcraftApp, node: &Node, para: &ParaSty
 
 /// The Tabs panel. It reads no frame input itself: every edit comes from a component's events, and
 /// a component reports only its own pass's input, so a second pass in a frame applies nothing again.
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let Some((node, para, span)) = current_para(app) else {
         Notice::new(Tone::Neutral, tl!("Select a text object to set its tab stops."))
             .layout(NoticeLayout::Centred)
@@ -843,7 +843,7 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
 /// Whether a paragraph of the whole story Clear All Tabs acts on has tab stops: after Select All in
 /// threaded text, every frame of the edited story; with the Selection tool, every frame of the
 /// selected stories ([`super::character::selected_stories`]).
-fn story_has_tabs(app: &VectorcraftApp) -> bool {
+fn story_has_tabs(app: &VectorwaraqApp) -> bool {
     let has_tabs = |t: &TextObject| (0..t.paragraph_count()).any(|i| !t.para_at(i).tabs.is_empty());
     match (super::character::text_editing(app), super::character::text_story(app), app.session.active()) {
         (Some(_), Some(story), Some(st)) => {
@@ -855,12 +855,12 @@ fn story_has_tabs(app: &VectorcraftApp) -> bool {
 }
 
 /// The panel menu's rows: Clear All Tabs, Delete Tab and Repeat Tab.
-pub(crate) fn menu_rows(_app: &VectorcraftApp) -> Vec<PanelRow> {
+pub(crate) fn menu_rows(_app: &VectorwaraqApp) -> Vec<PanelRow> {
     COMMANDS.iter().map(|id| PanelRow::Command(CommandRef::new(*id))).collect()
 }
 
 /// Enable or disable the panel menu's commands as [`can`] says.
-pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
+pub(crate) fn menu_states(app: &VectorwaraqApp, states: &mut CommandStates) {
     for (id, label) in COMMANDS.into_iter().zip([tl!("Clear All Tabs"), tl!("Delete Tab"), tl!("Repeat Tab")]) {
         states.set(CommandRef::new(id), CommandState::new().enabled(can(app, id)).title(label));
     }
@@ -869,7 +869,7 @@ pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
 /// Whether the panel command `id` can run now. With no text all are off. Clear All needs a stop in
 /// the shown paragraph or tab stops anywhere in the story; Delete Tab and Repeat Tab need a picked
 /// stop and no picked marker.
-fn can(app: &VectorcraftApp, id: &str) -> bool {
+fn can(app: &VectorwaraqApp, id: &str) -> bool {
     let Some((_, para, _)) = current_para(app) else { return false };
     let panel = &app.ui.tabs_panel;
     let on_stop = panel.marker.is_none() && panel.stop_in(para.tabs.len()) < para.tabs.len();
@@ -883,8 +883,8 @@ fn can(app: &VectorcraftApp, id: &str) -> bool {
 /// Run the panel command `id` (`None`: not one of this panel's). A command that [`can`] not run
 /// returns an error and changes nothing, whether it was asked for by its menu row, the palette or
 /// automation.
-// PLAN: assumed `run(app: &mut VectorcraftApp, id: &str, params: &Value) -> Option<Result<Value, String>>` (hub-w2, ty.S8)
-pub(crate) fn run(app: &mut VectorcraftApp, id: &str, _params: &Value) -> Option<Result<Value, String>> {
+// PLAN: assumed `run(app: &mut VectorwaraqApp, id: &str, params: &Value) -> Option<Result<Value, String>>` (hub-w2, ty.S8)
+pub(crate) fn run(app: &mut VectorwaraqApp, id: &str, _params: &Value) -> Option<Result<Value, String>> {
     if !COMMANDS.contains(&id) {
         return None;
     }
@@ -899,12 +899,12 @@ pub(crate) fn run(app: &mut VectorcraftApp, id: &str, _params: &Value) -> Option
 }
 
 /// Set `stops` as the panel's stops.
-fn set_stops(app: &mut VectorcraftApp, stops: &[TabStop]) -> Result<Value, String> {
+fn set_stops(app: &mut VectorwaraqApp, stops: &[TabStop]) -> Result<Value, String> {
     apply(app, stops).then_some(Value::Null).ok_or_else(|| "the tab stops were not set".to_string())
 }
 
 /// Remove the picked stop; the pick moves to the new last stop when it was the last.
-fn delete_tab(app: &mut VectorcraftApp) -> Result<Value, String> {
+fn delete_tab(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let (_, para, _) = current_para(app).ok_or("no text")?;
     let mut stops = para.tabs;
     let at = app.ui.tabs_panel.stop_in(stops.len());
@@ -920,7 +920,7 @@ fn delete_tab(app: &mut VectorcraftApp) -> Result<Value, String> {
 /// Copies of the picked stop across the ruler, spaced by its distance from the previous stop, or
 /// from the paragraph's left indent plus its list level's indent when it is the first stop. The
 /// copies stop at the 256-stop limit, which the status bar then shows.
-fn repeat_tab(app: &mut VectorcraftApp) -> Result<Value, String> {
+fn repeat_tab(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let (_, para, _) = current_para(app).ok_or("no text")?;
     let mut stops = para.tabs;
     let at = app.ui.tabs_panel.stop_in(stops.len());

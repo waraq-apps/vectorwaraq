@@ -1,6 +1,6 @@
 use serde_json::json;
-use vectorcraft_doc::Symbol;
-use vectorcraft_geom::shapes;
+use vectorwaraq_doc::Symbol;
+use vectorwaraq_geom::shapes;
 
 use super::super::super::{CLASSIC_EXTRUDE, CLASSIC_ROTATE, MapSurface, map_surfaces_at, solid_art_in, validate_three_d_at_in, validate_three_d_in};
 use super::*;
@@ -225,8 +225,8 @@ fn art_on_a_facet_with_a_curved_edge_is_clipped_to_that_edge() {
     };
     let (mut budget, mut copies) = (MapBudget::default(), 0);
     let out = cell_art(NodeId(1), &[art], &cell, &facet, &|c| c, &mut budget, &mut copies).unwrap();
-    let area: f64 = out.iter().filter_map(|n| n.path_data()).map(|p| vectorcraft_geom::kurbo::Shape::area(&p.to_bezpath()).abs()).sum();
-    let want = vectorcraft_geom::kurbo::Shape::area(&curved).abs();
+    let area: f64 = out.iter().filter_map(|n| n.path_data()).map(|p| vectorwaraq_geom::kurbo::Shape::area(&p.to_bezpath()).abs()).sum();
+    let want = vectorwaraq_geom::kurbo::Shape::area(&curved).abs();
     assert!((area - want).abs() < 1e-2, "{area} drawn, {want} inside the curved edge");
 }
 
@@ -273,8 +273,8 @@ fn art_on_a_facet_whose_curved_edge_bows_out_covers_the_whole_facet() {
     };
     let (mut budget, mut copies) = (MapBudget::default(), 0);
     let out = cell_art(NodeId(1), &[art], &cell, &facet, &|c| c, &mut budget, &mut copies).unwrap();
-    let area: f64 = out.iter().filter_map(|n| n.path_data()).map(|p| vectorcraft_geom::kurbo::Shape::area(&p.to_bezpath()).abs()).sum();
-    let want = vectorcraft_geom::kurbo::Shape::area(&curved).abs();
+    let area: f64 = out.iter().filter_map(|n| n.path_data()).map(|p| vectorwaraq_geom::kurbo::Shape::area(&p.to_bezpath()).abs()).sum();
+    let want = vectorwaraq_geom::kurbo::Shape::area(&curved).abs();
     assert!((area - want).abs() < 1e-2, "{area} drawn, {want} inside the curved edge");
 }
 
@@ -465,15 +465,15 @@ fn art_past_the_paint_copies_allowance_leaves_the_allowance_to_later_art() {
     );
     let art = MapArt::of(Some(&d), CLASSIC_REVOLVE, &p).unwrap();
     let bounds = path.bounds().unwrap();
-    let options = vectorcraft_three_d::Revolve { map_surface: true, ..crate::revolve::options_of(CLASSIC_REVOLVE, &p) };
-    let (width, height) = vectorcraft_three_d::revolve_surface_size(&path, bounds, options).unwrap();
+    let options = vectorwaraq_three_d::Revolve { map_surface: true, ..crate::revolve::options_of(CLASSIC_REVOLVE, &p) };
+    let (width, height) = vectorwaraq_three_d::revolve_surface_size(&path, bounds, options).unwrap();
     let layout = SolidLayout { first: 0, surfaces: vec![SolidSurface { kind: SurfaceKind::Side, width, height, center: None }], ends: None };
-    let facets = vectorcraft_three_d::revolve_facets(&path, bounds, options).unwrap();
+    let facets = vectorwaraq_three_d::revolve_facets(&path, bounds, options).unwrap();
     // The side's art, with the copies of its paint and its points counted from `copies` and
     // `budget` already used.
     let draw = |copies: &mut usize, budget: &mut MapBudget| {
         let mapped = crate::solids::classic::Mapped { art: &art, layout: &layout, budget, copies };
-        let blend = vectorcraft_doc::color::BlendMode::Normal;
+        let blend = vectorwaraq_doc::color::BlendMode::Normal;
         crate::solids::classic::surface(&n, &facets, &gray, (1.0, blend), &p, Some(mapped), false).0
     };
     let (mut copies, mut budget) = (0, MapBudget::default());
@@ -660,8 +660,8 @@ fn a_mapped_symbol_whose_curves_cut_into_too_many_pieces_is_refused() {
         let mut b = BezPath::new();
         for k in 0..count {
             let r = 1e5;
-            let circle = vectorcraft_geom::kurbo::Circle::new((k as f64 * 2.1 * r, 0.0), r);
-            b.extend(vectorcraft_geom::kurbo::Shape::path_elements(&circle, 0.1));
+            let circle = vectorwaraq_geom::kurbo::Circle::new((k as f64 * 2.1 * r, 0.0), r);
+            b.extend(vectorwaraq_geom::kurbo::Shape::path_elements(&circle, 0.1));
         }
         let art = Node::path(NodeId(0), PathData::from_bezpath(&b), Appearance::basic(Paint::solid(RED), Paint::None, 0.0));
         Symbol { dynamic: false, name: name.into(), art: Arc::new(art) }

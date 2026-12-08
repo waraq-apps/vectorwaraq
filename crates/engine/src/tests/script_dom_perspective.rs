@@ -50,7 +50,7 @@ fn show_and_hide_change_the_view_without_an_undo_step() {
 
 #[test]
 fn grid_view_migrates_legacy_attachments_without_an_undo_step() {
-    use vectorcraft_tools::distort::perspective::{self as persp, PerspectiveGrid, Plane};
+    use vectorwaraq_tools::distort::perspective::{self as persp, PerspectiveGrid, Plane};
 
     for (call, edit) in [("showPerspectiveGrid", false), ("hidePerspectiveGrid", false), ("showPerspectiveGrid", true), ("hidePerspectiveGrid", true)]
     {
@@ -326,7 +326,7 @@ fn startup_presets_list_names_presets_add_document_takes() {
          var d = app.documents.addDocument(n); vc.log([n, d.width === p.width && d.documentColorSpace === p.colorMode]); }",
     );
     let names: Vec<&str> = out[0].as_array().map(|a| a.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
-    // VectorCraft's own order puts Print first.
+    // VectorWaraq's own order puts Print first.
     assert_eq!(names.first(), Some(&"Print"));
     // Every New Document profile and both Basic presets, each once.
     let mut sorted = names.clone();

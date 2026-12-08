@@ -1,4 +1,4 @@
-//! VectorCraft brushes: definitions (calligraphic, scatter, art, pattern, bristle), the default
+//! VectorWaraq brushes: definitions (calligraphic, scatter, art, pattern, bristle), the default
 //! library, and the geometry that turns a brushed stroke into filled art.
 //!
 //! Brush definitions live in the document under `Document::unknown["brushes"]` (a JSON array of
@@ -22,9 +22,9 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use vectorcraft_color::Paint;
-use vectorcraft_doc::{Appearance, AppearanceItem, Document, FillLayer, Node, NodeId, NodeKind, StrokeLayer};
-use vectorcraft_geom::{BezPath, Rect};
+use vectorwaraq_color::Paint;
+use vectorwaraq_doc::{Appearance, AppearanceItem, Document, FillLayer, Node, NodeId, NodeKind, StrokeLayer};
+use vectorwaraq_geom::{BezPath, Rect};
 
 pub use colorize::{art_colors, colorize, instance_art, stain, tint_node};
 pub use defaults::defaults;
@@ -97,7 +97,7 @@ pub enum Colorization {
     /// Black and white stay; mid tones become the stroke colour, darker ones shades of it.
     TintsAndShades,
     /// The key colour becomes the stroke colour; other colours rotate by the same hue offset.
-    HueShift { key: vectorcraft_color::Color },
+    HueShift { key: vectorwaraq_color::Color },
 }
 
 impl Colorization {
@@ -112,7 +112,7 @@ impl Colorization {
         }
     }
     /// The method named `id` (`key`: the key colour of Hue Shift).
-    pub fn parse(id: &str, key: vectorcraft_color::Color) -> Option<Self> {
+    pub fn parse(id: &str, key: vectorwaraq_color::Color) -> Option<Self> {
         Some(match id {
             "none" => Colorization::None,
             "tints" => Colorization::Tints,
@@ -174,7 +174,7 @@ impl Calligraphic {
         if !x.is_finite() {
             value.clamp(lo, hi)
         } else if i == 0 {
-            vectorcraft_geom::normalize_deg(x)
+            vectorwaraq_geom::normalize_deg(x)
         } else {
             x.clamp(lo, hi)
         }
@@ -279,8 +279,8 @@ impl PenAt {
     }
     /// What `stroke` recorded at `f` (the fraction of its path's length).
     pub(crate) fn of(stroke: &StrokeLayer, f: f64) -> Self {
-        let mid = vectorcraft_doc::PressureProfile::MID;
-        let turn = |p: Option<&vectorcraft_doc::AngleProfile>| 0.5 + p.map_or(0.0, |p| p.at(f)) / 360.0;
+        let mid = vectorwaraq_doc::PressureProfile::MID;
+        let turn = |p: Option<&vectorwaraq_doc::AngleProfile>| 0.5 + p.map_or(0.0, |p| p.at(f)) / 360.0;
         Self {
             pressure: stroke.pressure.as_ref().map_or(mid, |p| p.at(f)),
             tilt: 1.0 - stroke.tilt.as_ref().map_or(mid, |p| p.at(f)),
@@ -716,7 +716,7 @@ impl Colorization {
         if let Colorization::HueShift { key } = self
             && !key.to_rgb().iter().all(|c| c.is_finite())
         {
-            *key = vectorcraft_color::Color::BLACK;
+            *key = vectorwaraq_color::Color::BLACK;
         }
     }
 }
@@ -761,7 +761,7 @@ impl Brush {
                 o.remove("colorization");
             }
             let b: Brush = serde_json::from_value(plain)?;
-            let key = art_colors(b.art()).first().copied().unwrap_or(vectorcraft_color::Color::BLACK);
+            let key = art_colors(b.art()).first().copied().unwrap_or(vectorwaraq_color::Color::BLACK);
             if let Some(c) = v.get_mut("colorization").and_then(serde_json::Value::as_object_mut) {
                 c.insert("key".into(), serde_json::to_value(key)?);
             }
@@ -1026,7 +1026,7 @@ impl Brush {
             && c.get("method").and_then(serde_json::Value::as_str) == Some("hueShift")
             && c.get("key").is_none_or(serde_json::Value::is_null)
         {
-            let key = art_colors(self.art()).first().copied().unwrap_or(vectorcraft_color::Color::BLACK);
+            let key = art_colors(self.art()).first().copied().unwrap_or(vectorwaraq_color::Color::BLACK);
             c.insert("key".into(), serde_json::to_value(key).map_err(|e| e.to_string())?);
         }
         let mut b = self.clone();
@@ -1229,7 +1229,7 @@ fn named(n: &Node) -> impl Iterator<Item = Named<'_>> {
         NodeKind::SymbolInstance { symbol, .. } => Some((false, symbol.as_str())),
         _ => None,
     };
-    let patterns = vectorcraft_doc::swatches::node_paints(n).filter_map(|p| match p {
+    let patterns = vectorwaraq_doc::swatches::node_paints(n).filter_map(|p| match p {
         Paint::Pattern { pattern, .. } => Some((true, pattern.as_str())),
         _ => None,
     });
@@ -1279,7 +1279,7 @@ fn draws_brushed(doc: &Document, def: Named<'_>, known: &mut Known) -> bool {
 /// pattern holding art stroked with the brush itself would draw the brush again, without end.
 fn leave_out_brushed(doc: &Document, nodes: &mut Vec<Node>, known: &mut Known) {
     fn walk(doc: &Document, n: &mut Node, known: &mut Known) {
-        for paint in vectorcraft_doc::swatches::node_paints_mut(n) {
+        for paint in vectorwaraq_doc::swatches::node_paints_mut(n) {
             if let Paint::Pattern { pattern, .. } = paint
                 && draws_brushed(doc, (true, pattern.as_str()), known)
             {
@@ -1334,7 +1334,7 @@ pub fn node_pieces(doc: &Document, n: &Node) -> Option<Vec<Node>> {
         any = true;
         for mut p in stroke_pieces(doc, b, &bp, st) {
             p.opacity *= st.opacity;
-            if st.blend != vectorcraft_color::BlendMode::Normal {
+            if st.blend != vectorwaraq_color::BlendMode::Normal {
                 p.blend = st.blend;
             }
             out.push(p);
@@ -1390,7 +1390,7 @@ pub fn reach(n: &Node) -> f64 {
 /// live objects. Of a group or layer with a clipping path only the clipping path counts, as the
 /// clip keeps its members' brush art inside it. A compound path counts its own strokes only, as
 /// it is painted with its own appearance and not its paths'. Symbol art is not looked into
-/// ([`vectorcraft_doc::SymbolBoxes::with_brush_art`] measures it).
+/// ([`vectorwaraq_doc::SymbolBoxes::with_brush_art`] measures it).
 pub fn reach_within(n: &Node) -> f64 {
     let members = match &n.kind {
         NodeKind::Group { children, clip: true } | NodeKind::Layer { children, clip: true, .. } => children.get(..1).unwrap_or_default(),
@@ -1424,7 +1424,7 @@ pub fn expand(doc: &Document, n: &Node) -> Option<Node> {
 }
 
 /// A filled path node painted with `paint` (brush output).
-pub(crate) fn filled(path: vectorcraft_geom::PathData, paint: &Paint) -> Node {
+pub(crate) fn filled(path: vectorwaraq_geom::PathData, paint: &Paint) -> Node {
     Node::path(NodeId(0), path, Appearance { items: vec![AppearanceItem::Fill(FillLayer::new(paint.clone()))], ..Default::default() })
 }
 
@@ -1439,7 +1439,7 @@ pub fn preview_path(w: f64, h: f64) -> BezPath {
 
 /// Union of the geometric bounds of `nodes`.
 pub fn pieces_bounds(nodes: &[Node]) -> Option<Rect> {
-    nodes.iter().fold(None, |acc, n| vectorcraft_geom::union_opt(acc, n.visual_bounds()))
+    nodes.iter().fold(None, |acc, n| vectorwaraq_geom::union_opt(acc, n.visual_bounds()))
 }
 
 #[cfg(test)]

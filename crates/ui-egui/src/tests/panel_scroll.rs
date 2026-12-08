@@ -4,9 +4,9 @@ use std::cell::RefCell;
 
 use egui::{Ui, pos2, vec2};
 use serde_json::json;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::tests::panel_harness::Panel;
 
 thread_local! {
@@ -14,7 +14,7 @@ thread_local! {
     static SHOWN: RefCell<String> = const { RefCell::new(String::new()) };
 }
 
-fn draw(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn draw(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let id = SHOWN.with(|s| s.borrow().clone());
     crate::dock::panel_body(app, ui, &id);
 }
@@ -24,7 +24,7 @@ fn unreachable_panels(room_height: f32) -> Vec<String> {
     let mut stuck = Vec::new();
     for (id, _) in crate::state::all_panels() {
         SHOWN.with(|s| *s.borrow_mut() = id.to_owned());
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         if let Err(e) = app.run("file.new", json!({"width": 200, "height": 200})) {
             panic!("file.new: {e}");
         }

@@ -1,18 +1,18 @@
-//! vectorcraft-doc's Group 3 TIFF reader (`cmyk::group3_tiff_rgba`) reads CCITT data through
-//! craft-stream-codecs; this keeps the reader it had on hayro-ccitt as the reference it matches.
+//! vectorwaraq-doc's Group 3 TIFF reader (`cmyk::group3_tiff_rgba`) reads CCITT data through
+//! waraq-stream-codecs; this keeps the reader it had on hayro-ccitt as the reference it matches.
 
-use vectorcraft_doc::cmyk::{Group3Error, group3_tiff_rgba};
-use vectorcraft_testkit::tiff::{Group3, group3};
+use vectorwaraq_doc::cmyk::{Group3Error, group3_tiff_rgba};
+use vectorwaraq_testkit::tiff::{Group3, group3};
 
 /// What the reference refused a file for, as [`Group3Error`] says it.
 #[derive(Debug, PartialEq)]
 enum Refused {
     TooLarge,
-    Damaged(craft_stream_codecs::CcittErrorKind),
+    Damaged(waraq_stream_codecs::CcittErrorKind),
 }
 
-fn kind_of(e: hayro_ccitt::DecodeError) -> craft_stream_codecs::CcittErrorKind {
-    use craft_stream_codecs::CcittErrorKind as K;
+fn kind_of(e: hayro_ccitt::DecodeError) -> waraq_stream_codecs::CcittErrorKind {
+    use waraq_stream_codecs::CcittErrorKind as K;
     match e {
         hayro_ccitt::DecodeError::UnexpectedEof => K::UnexpectedEof,
         hayro_ccitt::DecodeError::Overflow => K::Overflow,
@@ -20,11 +20,11 @@ fn kind_of(e: hayro_ccitt::DecodeError) -> craft_stream_codecs::CcittErrorKind {
     }
 }
 
-/// `group3_tiff_rgba` as it read before craft-stream-codecs.
+/// `group3_tiff_rgba` as it read before waraq-stream-codecs.
 fn reference(bytes: &[u8]) -> Option<Result<image::RgbaImage, Refused>> {
     use hayro_ccitt::{DecodeError, DecodeSettings, DecoderContext, EncodingMode};
     use tiff::tags::Tag;
-    if !(bytes.starts_with(b"II*\0") || bytes.starts_with(b"MM\0*")) || vectorcraft_doc::cmyk::oversized_tiff(bytes).is_some() {
+    if !(bytes.starts_with(b"II*\0") || bytes.starts_with(b"MM\0*")) || vectorwaraq_doc::cmyk::oversized_tiff(bytes).is_some() {
         return None;
     }
     let mut d = tiff::decoder::Decoder::new(std::io::Cursor::new(bytes)).ok()?;
@@ -40,7 +40,7 @@ fn reference(bytes: &[u8]) -> Option<Result<image::RgbaImage, Refused>> {
         Some(1) => 0,
         _ => return None,
     };
-    if u64::from(w) * u64::from(h) > vectorcraft_doc::MAX_RASTER_ALLOC / 4 {
+    if u64::from(w) * u64::from(h) > vectorwaraq_doc::MAX_RASTER_ALLOC / 4 {
         return Some(Err(Refused::TooLarge));
     }
     let t4_options = d.find_tag_unsigned::<u32>(Tag::Unknown(292)).ok().flatten().unwrap_or(0);
@@ -63,7 +63,7 @@ fn reference(bytes: &[u8]) -> Option<Result<image::RgbaImage, Refused>> {
     };
     let damaged = |e: DecodeError| Some(Err(Refused::Damaged(kind_of(e))));
     // A tile is held to the allowance the image is held to; a strip is no larger than the image.
-    if u64::from(cw) * u64::from(ch) > vectorcraft_doc::MAX_RASTER_ALLOC / 4 {
+    if u64::from(cw) * u64::from(ch) > vectorwaraq_doc::MAX_RASTER_ALLOC / 4 {
         return damaged(DecodeError::Overflow);
     }
     let offsets = d.find_tag_unsigned_vec::<u64>(offsets).ok().flatten().unwrap_or_default();
@@ -191,12 +191,12 @@ fn samples() -> Vec<Vec<u8>> {
 
 /// Every sample, and every sample cut short or with bytes changed, reads to the same pixels or is
 /// refused for the same reason as with the reference; strips or tiles wider than
-/// `craft_stream_codecs::MAX_CCITT_COLUMNS` (2^20) are refused as an overflow where the reference
+/// `waraq_stream_codecs::MAX_CCITT_COLUMNS` (2^20) are refused as an overflow where the reference
 /// gave another reason.
 #[test]
 fn group3_tiffs_read_as_the_hayro_reader_read_them() {
     let files = samples();
-    use craft_stream_codecs::CcittErrorKind::Overflow;
+    use waraq_stream_codecs::CcittErrorKind::Overflow;
     let (mut same, mut refused, mut checked, mut wider) = (0, 0, 0, 0);
     for (n, file) in files.iter().enumerate() {
         let theirs = reference(file);
@@ -220,7 +220,7 @@ fn group3_tiffs_read_as_the_hayro_reader_read_them() {
                 }
                 _ => {
                     let (ours, theirs) = (ours.map(|r| r.err()), theirs.map(|r| r.err()));
-                    // A strip or tile wider than craft-stream-codecs reads (MAX_CCITT_COLUMNS)
+                    // A strip or tile wider than waraq-stream-codecs reads (MAX_CCITT_COLUMNS)
                     // is refused as an overflow before decoding; hayro-ccitt ran out of data or
                     // found a bad code in it instead.
                     let wide = matches!((&ours, &theirs), (Some(Some(Refused::Damaged(Overflow))), Some(Some(Refused::Damaged(_)))));

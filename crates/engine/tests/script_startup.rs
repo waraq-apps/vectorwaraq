@@ -12,10 +12,10 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
-use vectorcraft_engine::script::folder::{self, Clock};
-use vectorcraft_plugins::safe_mode;
-use vectorcraft_testkit::TempDir;
+use vectorwaraq_engine::Session;
+use vectorwaraq_engine::script::folder::{self, Clock};
+use vectorwaraq_plugins::safe_mode;
+use vectorwaraq_testkit::TempDir;
 
 static LOCK: Mutex<()> = Mutex::new(());
 
@@ -199,12 +199,12 @@ fn a_startup_script_larger_than_a_script_may_be_is_refused_unread() {
     let _f = fresh();
     let dir = tmp_dir("large");
     let mut big = "//".to_string();
-    big.push_str(&"x".repeat(vectorcraft_engine::script::MAX_SOURCE_BYTES));
+    big.push_str(&"x".repeat(vectorwaraq_engine::script::MAX_SOURCE_BYTES));
     write(&dir, "big.jsx", &big);
     let mut s = session(&dir);
     let r = s.execute("script.startup.run", &json!({"reason": "launch"})).unwrap();
-    assert_eq!(r["failed"], json!([{"name": "big.jsx", "error": vectorcraft_engine::cmd::scripts::TOO_LARGE}]));
-    assert!(console(&s, "error").iter().any(|l| l.contains(vectorcraft_engine::cmd::scripts::TOO_LARGE)), "the console names it");
+    assert_eq!(r["failed"], json!([{"name": "big.jsx", "error": vectorwaraq_engine::cmd::scripts::TOO_LARGE}]));
+    assert!(console(&s, "error").iter().any(|l| l.contains(vectorwaraq_engine::cmd::scripts::TOO_LARGE)), "the console names it");
 }
 
 #[test]
@@ -252,7 +252,7 @@ fn in_the_app_the_runs_are_queued_and_the_launch_marker_names_the_running_startu
     write(&dir, "a.jsx", "vc.log(1);");
     write(&dir, "b.jsx", "throw new Error('broken');");
     let mut big = "//".to_string();
-    big.push_str(&"x".repeat(vectorcraft_engine::script::MAX_SOURCE_BYTES));
+    big.push_str(&"x".repeat(vectorwaraq_engine::script::MAX_SOURCE_BYTES));
     write(&dir, "bb.jsx", &big);
     write(&dir, "c.jsx", "vc.log(3);");
     assert!(safe_mode::begin_launch(&launch).is_empty());
@@ -283,7 +283,7 @@ fn in_the_app_the_runs_are_queued_and_the_launch_marker_names_the_running_startu
     assert!(!s.script_running());
     assert_eq!(results, [true, false, true, true], "each run reports as it ends");
     assert_eq!(started(&s), ["a.jsx", "b.jsx", "bb.jsx", "c.jsx", "chosen"]);
-    let too_large = vectorcraft_engine::cmd::scripts::TOO_LARGE.to_string();
+    let too_large = vectorwaraq_engine::cmd::scripts::TOO_LARGE.to_string();
     assert_eq!(s.take_startup_failures(), [("bb.jsx".to_string(), too_large)], "the one that could not start is kept for the app");
     assert!(s.take_startup_failures().is_empty());
     assert!(marker().is_empty(), "the marker names nothing once they have run");
@@ -429,7 +429,7 @@ fn an_installed_chosen_script_runs_the_text_read_before_startup_scripts() {
         let startup = dir.join("startup");
         let entry = write(&startup, "a.jsx", "");
         let real = std::fs::canonicalize(&entry).unwrap();
-        let key = vectorcraft_plugins::permissions::sha256_hex(real.to_string_lossy().as_bytes());
+        let key = vectorwaraq_plugins::permissions::sha256_hex(real.to_string_lossy().as_bytes());
         let installed = data.join(&key[..16]);
         let chosen = write(&installed, "chosen.jsx", "vc.log('chosen');");
         let quoted = serde_json::to_string(&chosen.to_string_lossy()).unwrap();
@@ -470,7 +470,7 @@ fn in_the_app_a_stopped_startup_script_keeps_its_report_until_the_next_pump_star
     assert!(s.script_running(), "the chosen script waits for the next pump");
     // Nothing else starts ahead of the queued run.
     let e = s.execute("script.run", &json!({"source": "vc.log(9);", "name": "direct"})).unwrap_err();
-    assert!(matches!(e, vectorcraft_engine::EngineError::Busy), "{e}");
+    assert!(matches!(e, vectorwaraq_engine::EngineError::Busy), "{e}");
     assert_eq!(started(&s), ["a.jsx"]);
     let r = (0..10_000).find_map(|_| s.script_pump()).unwrap();
     assert_eq!(r.unwrap()["ok"], true);
@@ -544,13 +544,13 @@ fn in_the_app_startup_scripts_that_cannot_start_are_in_the_reply() {
     let _f = fresh();
     let dir = tmp_dir("app-unread");
     let mut big = "//".to_string();
-    big.push_str(&"x".repeat(vectorcraft_engine::script::MAX_SOURCE_BYTES));
+    big.push_str(&"x".repeat(vectorwaraq_engine::script::MAX_SOURCE_BYTES));
     write(&dir, "big.jsx", &big);
     let mut s = session(&dir);
     s.script_frames = true;
     let r = s.execute("script.startup.run", &json!({"reason": "launch"})).unwrap();
     assert_eq!(r["running"], json!(false));
-    assert_eq!(r["failed"], json!([{"name": "big.jsx", "error": vectorcraft_engine::cmd::scripts::TOO_LARGE}]));
+    assert_eq!(r["failed"], json!([{"name": "big.jsx", "error": vectorwaraq_engine::cmd::scripts::TOO_LARGE}]));
     assert!(s.take_startup_failures().is_empty(), "the reply names them, so the status bar does not again");
 }
 
@@ -563,13 +563,13 @@ fn in_the_app_every_queued_run_keeps_the_automation_roots_of_the_request_that_qu
                   vc.log(ok ? 'wrote' : 'refused');";
     write(&dir, "a.jsx", source);
     write(&dir, "b.jsx", source);
-    let roots = vectorcraft_engine::file_access::AutomationRoots::new(&[dir.as_path()], &[]).unwrap().unwrap();
+    let roots = vectorwaraq_engine::file_access::AutomationRoots::new(&[dir.as_path()], &[]).unwrap().unwrap();
     for confined in [false, true] {
         let mut s = session(&dir);
         s.script_frames = true;
         let params = json!({"reason": "menu", "then": {"source": source, "name": "chosen"}});
         let mut request = || s.execute("script.startup.run", &params).unwrap();
-        let r = if confined { vectorcraft_engine::file_access::confine(Some(&roots), request) } else { request() };
+        let r = if confined { vectorwaraq_engine::file_access::confine(Some(&roots), request) } else { request() };
         assert_eq!(r["queued"], json!(3));
         // The frames that start the later runs are outside the request.
         for _ in 0..1000 {

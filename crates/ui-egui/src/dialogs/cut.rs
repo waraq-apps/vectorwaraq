@@ -17,27 +17,27 @@
 
 use std::sync::{Arc, Weak};
 
-use craft::theme::variant::Tone;
-use craft::ui::contract::{Bind, Politeness, Scroll, Show as _, ShowContainer as _};
-use craft::ui::dialog::dialog_id;
-use craft::ui::display::{Picture, PictureSize, Text};
-use craft::ui::layout_components::Stack;
-use craft::ui::list::{ThumbAspect, ThumbSize};
-use craft::ui::notices::{Notice, NoticeLayout};
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
-use craft::ui::primitives::{ContentPainterCx, StrokeWidth};
-use craft::ui::runtime::env::Label;
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::text::SelectableText;
+use waraq::theme::variant::Tone;
+use waraq::ui::contract::{Bind, Politeness, Scroll, Show as _, ShowContainer as _};
+use waraq::ui::dialog::dialog_id;
+use waraq::ui::display::{Picture, PictureSize, Text};
+use waraq::ui::layout_components::Stack;
+use waraq::ui::list::{ThumbAspect, ThumbSize};
+use waraq::ui::notices::{Notice, NoticeLayout};
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::primitives::{ContentPainterCx, StrokeWidth};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::text::SelectableText;
 use egui::{Color32, Rect, Stroke, pos2};
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::Selection;
-use vectorcraft_engine::cmd::fileio;
+use vectorwaraq_doc::Selection;
+use vectorwaraq_engine::cmd::fileio;
 
 use super::dxf_options::{check_param, choice_param};
 use super::form;
 use super::host::open_held;
-use crate::{VectorcraftApp, io};
+use crate::{VectorwaraqApp, io};
 
 /// The dialog kind of Cut.
 pub const KIND: &str = "cut";
@@ -175,7 +175,7 @@ struct Made {
     /// The params of `cut.preview` or `cut.dryRun`.
     params: Value,
     /// The active document; held weakly so that its allocation is not reused for another document while compared.
-    document: Weak<vectorcraft_doc::Document>,
+    document: Weak<vectorwaraq_doc::Document>,
     /// The selection.
     selection: Selection,
 }
@@ -187,7 +187,7 @@ impl PartialEq for Made {
 }
 
 /// What `params` are made from in the active document now.
-fn preview_key(app: &VectorcraftApp, params: &Value) -> Option<Made> {
+fn preview_key(app: &VectorwaraqApp, params: &Value) -> Option<Made> {
     let st = app.session.active()?;
     Some(Made { params: params.clone(), document: Arc::downgrade(&st.doc), selection: st.selection.clone() })
 }
@@ -205,7 +205,7 @@ pub(crate) struct Open {
 }
 
 /// Whether Cut is open.
-pub(crate) fn is_open(app: &VectorcraftApp) -> bool {
+pub(crate) fn is_open(app: &VectorwaraqApp) -> bool {
     app.cut_dialog.is_some() && app.dialogs().is_some_and(|d| d.with(|h| h.get_by_id::<HostedParamDialog>(dialog_id(KIND)).is_some()))
 }
 
@@ -320,7 +320,7 @@ fn params(catalog: &Catalog, fields: &DialogFields) -> Value {
 }
 
 /// The fields Cut opens with: the last settings, over the tool settings of their machine.
-fn opening(app: &VectorcraftApp, catalog: &Arc<Catalog>) -> DialogFields {
+fn opening(app: &VectorwaraqApp, catalog: &Arc<Catalog>) -> DialogFields {
     let saved = app.ui.cut.as_object().cloned().unwrap_or_default();
     let machine =
         saved.get("machine").and_then(Value::as_str).filter(|id| catalog.machines.iter().any(|m| m.id == *id)).unwrap_or(FIRST_USE).to_string();
@@ -333,7 +333,7 @@ fn opening(app: &VectorcraftApp, catalog: &Arc<Catalog>) -> DialogFields {
 }
 
 /// The tool settings remembered for `machine`, with its first language and tool where none are.
-fn preset(app: &VectorcraftApp, catalog: &Catalog, machine: &str) -> Map<String, Value> {
+fn preset(app: &VectorwaraqApp, catalog: &Catalog, machine: &str) -> Map<String, Value> {
     let mut out = app.ui.cut["presets"][machine].as_object().cloned().unwrap_or_default();
     out.retain(|k, _| TOOL_KEYS.contains(&k.as_str()));
     if let Some(m) = catalog.machines.iter().find(|m| m.id == machine) {
@@ -349,7 +349,7 @@ fn preset(app: &VectorcraftApp, catalog: &Catalog, machine: &str) -> Map<String,
 }
 
 /// Open Cut for the selected paths.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     if app.session.active().is_none() {
         return Err("no document".into());
     }
@@ -380,7 +380,7 @@ pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
 }
 
 /// Remembers the settings of `fields`: the machine and layout, and the tool settings under the machine.
-fn remember(app: &mut VectorcraftApp, catalog: &Arc<Catalog>, fields: &DialogFields) {
+fn remember(app: &mut VectorwaraqApp, catalog: &Arc<Catalog>, fields: &DialogFields) {
     let mut json = form::json_of(&rows(catalog, fields), fields);
     json.remove(PATH);
     let Some(machine) = json.get("machine").and_then(Value::as_str).map(str::to_string) else { return };
@@ -395,7 +395,7 @@ fn remember(app: &mut VectorcraftApp, catalog: &Arc<Catalog>, fields: &DialogFie
 
 /// OK: encodes the program with `cut.export`, remembers the settings and writes the program to a
 /// file asked for in a save panel (the web downloads it). A refused setting keeps the dialog open.
-fn confirm(app: &mut VectorcraftApp, catalog: &Arc<Catalog>, fields: &DialogFields) -> Result<(), String> {
+fn confirm(app: &mut VectorwaraqApp, catalog: &Arc<Catalog>, fields: &DialogFields) -> Result<(), String> {
     let mut p = params(catalog, fields);
     if let Some(path) = fields.text(PATH).filter(|p| !p.is_empty()) {
         // `io::run_to_file` writes the bytes itself, so `cut.export` never sees the path: the file the
@@ -424,12 +424,12 @@ fn confirm(app: &mut VectorcraftApp, catalog: &Arc<Catalog>, fields: &DialogFiel
 }
 
 /// The open dialog's fields.
-fn fields_of(app: &VectorcraftApp) -> Option<DialogFields> {
+fn fields_of(app: &VectorwaraqApp) -> Option<DialogFields> {
     app.dialogs()?.with(|h| h.get_by_id::<HostedParamDialog>(dialog_id(KIND)).map(|d| d.fields().clone()))
 }
 
 /// Sets (or, for `None`, clears) the open dialog's `key`.
-fn set_field(app: &VectorcraftApp, key: &str, value: Option<FieldValue>) {
+fn set_field(app: &VectorwaraqApp, key: &str, value: Option<FieldValue>) {
     let Some(dialogs) = app.dialogs() else { return };
     dialogs.with(|h| {
         if let Some(d) = h.get_mut_by_id::<HostedParamDialog>(dialog_id(KIND)) {
@@ -442,7 +442,7 @@ fn set_field(app: &VectorcraftApp, key: &str, value: Option<FieldValue>) {
 }
 
 /// Dry Run: shows the program the open dialog's settings write, as text, and remembers the settings.
-pub(crate) fn dry_run(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn dry_run(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let catalog = app.cut_dialog.as_ref().map(|o| Arc::clone(&o.catalog)).ok_or("Cut is not open")?;
     let fields = fields_of(app).ok_or("Cut is not open")?;
     // A machine chosen since the last frame: its tool settings are loaded before they are remembered under it.
@@ -459,7 +459,7 @@ pub(crate) fn dry_run(app: &mut VectorcraftApp) -> Result<Value, String> {
 }
 
 /// Loads `machine`'s tool settings into the open dialog.
-fn load_machine(app: &VectorcraftApp, catalog: &Arc<Catalog>, machine: &str) {
+fn load_machine(app: &VectorwaraqApp, catalog: &Arc<Catalog>, machine: &str) {
     let json = preset(app, catalog, machine);
     let probe = DialogFields::from_pairs([("machine", machine)]);
     let loaded = form::fields_of(&rows(catalog, &probe), &json);
@@ -470,7 +470,7 @@ fn load_machine(app: &VectorcraftApp, catalog: &Arc<Catalog>, machine: &str) {
 
 /// Loads the tool settings of a machine chosen in `fields` since the last call into the open dialog
 /// → the dialog's fields after that.
-fn sync_machine(app: &mut VectorcraftApp, fields: DialogFields) -> DialogFields {
+fn sync_machine(app: &mut VectorwaraqApp, fields: DialogFields) -> DialogFields {
     let Some(open) = app.cut_dialog.as_ref() else { return fields };
     let catalog = Arc::clone(&open.catalog);
     let machine = catalog.machine(&fields).map(|m| m.id.clone());
@@ -486,7 +486,7 @@ fn sync_machine(app: &mut VectorcraftApp, fields: DialogFields) -> DialogFields 
 
 /// Once per frame while Cut is open: answers Dry Run, loads a newly chosen machine's tool settings, and
 /// runs `cut.preview` again when the fields, the selection or the document have changed.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some(open) = app.cut_dialog.take() else { return };
     let Some(dialogs) = app.dialogs() else { return };
     let Some(action) = dialogs.with(|h| h.get_mut_by_id::<HostedParamDialog>(dialog_id(KIND)).map(|d| d.take_action())) else {

@@ -1,8 +1,8 @@
 # Plug-ins: the WebAssembly plug-in API (ABI v1)
 
-VectorCraft does not host native plug-ins built for other illustration apps: that needs unsafe FFI into
+VectorWaraq does not host native plug-ins built for other illustration apps: that needs unsafe FFI into
 arbitrary machine code and cannot work in the browser build. Instead, plug-ins are **WebAssembly modules** run in a
-sandbox. One `.wasm` file works on macOS, Windows, Linux and the web. The design follows PhotoCraft's plug-in API (same
+sandbox. One `.wasm` file works on macOS, Windows, Linux and the web. The design follows PhotoWaraq's plug-in API (same
 sandbox, same manifest and parameter schema), extended for vector documents.
 
 There are five kinds of plug-in:
@@ -39,7 +39,7 @@ in `crates/engine/src/cmd/plugin.rs`).
 | `plugin.info` | `{"id"}` | One plug-in: the `plugin.list` entry plus `manifest`, `defaults` and `lastError` (a live effect's last failure). |
 | `plugin.run` | `{"id", "params"?: {…}, "ids"?: [...]}` (plug-in params may also be top-level keys) | Runs an object filter on the selection (or `ids`; an `ids` that is not a list of object ids is an error). One undo step; the result is selected, except the objects it locked or made guides. An output that changes no object and none of the data it keeps with the document ([`documentData`](#output)) records no undo step and leaves the document unmodified. |
 | `plugin.panelEvent` | `{"id", "event": {"type": "open"\|"click"\|"change"\|"file"\|"selection", "target"?, "value"?, "name"?, "dataBase64"?}, "values"?: {…}}` | Hands a [panel](#panels) an event (`target` names the field for `click`, `change` and `file`; `value` is a `change`'s new value; `name` and `dataBase64` are a `file` event's file name and bytes; `selection` goes only to a panel that asks for it) and runs the commands it returns. → `{plugin, panel, results}` |
-| `plugin.install` | `{"path": "/x/y.wasm"}` or a [JavaScript filter's](#javascript-filters) `.vcplugin` (desktop) or `{"dataBase64": "…", "name"?}`, `"replace"?: bool`, `"allowHeavy": bool = false`, `"grant"?: [permission]`, `"hash"?: "sha256 hex"` | Validates and installs a module; returns its `plugin.list` entry. The desktop app and `vectorcraft-cli` keep it in the `Plug-ins` folder next to the preferences, so it is installed again after a restart (#2541). A module with other bytes than the plug-in installed with its id, or, with none installed, one whose id has [settings and a cache](#settings-and-cache) in the `Plug-ins` folder, installs only with `replace: true`, once the user agreed; it takes that plug-in's place and gets its settings and cache. The same module installs again without `replace`, and `replace: false` refuses a module whose id is installed. A [heavy filter](#heavy-filters) installs only with `allowHeavy: true`. A plug-in whose manifest lists [permissions](#permissions) installs only when `grant` lists every one of them, unless a grant is already recorded for a module with the same SHA-256. A request's `grant` and `allowHeavy` are refused except in a session started with `vectorcraft-cli --allow-plugin-grants`. With `hash`, a module whose SHA-256 differs is refused. A module whose `commandAllowlist` lists a command no plug-in may call is refused; ids no command has are listed as `unknownCommands` ([command calls](#command-calls)). |
+| `plugin.install` | `{"path": "/x/y.wasm"}` or a [JavaScript filter's](#javascript-filters) `.vcplugin` (desktop) or `{"dataBase64": "…", "name"?}`, `"replace"?: bool`, `"allowHeavy": bool = false`, `"grant"?: [permission]`, `"hash"?: "sha256 hex"` | Validates and installs a module; returns its `plugin.list` entry. The desktop app and `vectorwaraq-cli` keep it in the `Plug-ins` folder next to the preferences, so it is installed again after a restart (#2541). A module with other bytes than the plug-in installed with its id, or, with none installed, one whose id has [settings and a cache](#settings-and-cache) in the `Plug-ins` folder, installs only with `replace: true`, once the user agreed; it takes that plug-in's place and gets its settings and cache. The same module installs again without `replace`, and `replace: false` refuses a module whose id is installed. A [heavy filter](#heavy-filters) installs only with `allowHeavy: true`. A plug-in whose manifest lists [permissions](#permissions) installs only when `grant` lists every one of them, unless a grant is already recorded for a module with the same SHA-256. A request's `grant` and `allowHeavy` are refused except in a session started with `vectorwaraq-cli --allow-plugin-grants`. With `hash`, a module whose SHA-256 differs is refused. A module whose `commandAllowlist` lists a command no plug-in may call is refused; ids no command has are listed as `unknownCommands` ([command calls](#command-calls)). |
 | `plugin.inspect` | as `plugin.install`: `{"path"}` or `{"dataBase64", "name"?}` | Validates a module without installing it; returns the `plugin.list` entry it would have, plus `needsApproval` (true when installing it needs a person's approval), `needsReplace` (true when `plugin.install` needs `replace: true`), and the `commandAllowlist` ids no command has (`unknownCommands`) and those no plug-in may call (`refusedCommands`). |
 | `plugin.remove` | `{"id"}` | Uninstalls, and deletes it from the `Plug-ins` folder with its [settings and cache](#settings-and-cache). |
 | `plugin.clearCache` | `{"id"?}` | Deletes every entry in the [cache](#settings-and-cache) of plug-in `id`, or of every installed plug-in; settings stay. Returns `{"cleared": [id], "bytesFreed"}`. |
@@ -86,7 +86,7 @@ also one a built-in format reads (an importer that lists `svg` opens an `.svg` o
 built-in format reports that format's error, and the file is not handed to an importer. The importer's objects become a
 new document whose artboard is their bounds (at least 1 pt wide and high, and within ±4,000,000 pt); the document keeps
 no path, so Save asks for a name. A file only an importer reads opens as a new document when it is dropped on the
-canvas, unless an importer that places its files reads it (below). These rules are VectorCraft's own.
+canvas, unless an importer that places its files reads it (below). These rules are VectorWaraq's own.
 
 An importer whose manifest has `"place": true` also places its files. `document.formats` and `plugin.list` mark it with
 `place: true`. `file.place`, `file.place.info` and `file.place.queue` read a file with it by the rules above, among the
@@ -111,7 +111,7 @@ reads, by its extension or its content, is placed on the canvas by the first pla
 extension (the desktop opens a dropped document, as it does an SVG); a dropped file that a built-in format reads goes
 to that format. The importer then runs with its parameters' defaults. A file placed with `importer` goes to that
 importer without the import options File › Place shows for a text file, a DXF drawing, a PDF or a PSD file. These rules
-are VectorCraft's own.
+are VectorWaraq's own.
 
 In the app, installed filters appear under **Object › Plug-ins**, next to **Install Plug-in…** and **Reload
 Plug-ins**; live effects under **Effect › Plug-ins** and in the Appearance panel's effect menu. A plug-in with
@@ -131,7 +131,7 @@ that same plug-in, or reloads plug-ins. Both items are grayed out with no docume
 ran last was removed, installed again (the same module too) or no longer takes those parameters as they are;
 installing another plug-in keeps them. They don't need a selection: a filter given no objects can still add new ones. The parameters are
 kept for the session only, for at most 64 filters. Where the two items sit, when they are grayed out and how long the
-parameters are kept are VectorCraft's own rules. Edit › Keyboard Shortcuts lists each installed filter under Object ›
+parameters are kept are VectorWaraq's own rules. Edit › Keyboard Shortcuts lists each installed filter under Object ›
 Plug-ins, where
 it can be given a shortcut (`plugin:<id>`); the shortcut stays saved while the plug-in is removed and applies again
 when it is reinstalled. Parameters too many for the window's height scroll inside the dialog, which keeps its
@@ -195,7 +195,7 @@ art was drawn with and the art itself, so the art can be drawn again when the pa
   has settings on such an object anyway opens with them left out, and the outer object reads as `changed`.
 - **Permissions.** A generator implies `doc.write`, and a list of `permissions` must hold it.
 
-These rules are VectorCraft's own.
+These rules are VectorWaraq's own.
 
 ### Commands
 
@@ -251,7 +251,7 @@ Inverse.
   letters and digits, ignoring case, as a built-in item or submenu of that menu (`Paste (in Place)` and Edit › Paste
   in Place, `Hide (Edges)` and View › Hide Edges; either label of one that switches between two), or as a command that
   a plug-in with a lower id, or an earlier command of the same plug-in, places in that menu. The desktop app and
-  `vectorcraft-cli` give the same result. `plugin.list` then gives the command's `menu` with
+  `vectorwaraq-cli` give the same result. `plugin.list` then gives the command's `menu` with
   `"placed": false`.
 - Commands of several plug-ins placed at the same spot are listed in plug-in id order, then in manifest order. A
   plug-in whose commands all name another menu is listed in Object › Plug-ins (or Effect › Plug-ins) as a single item,
@@ -292,7 +292,7 @@ puts it (or in its plug-in's submenu) as well.
 `*.wasm` in that folder (not recursive) is installed at startup and whenever the preference changes (desktop builds;
 the web build installs from bytes). On the desktop, Choose… beside the field picks the folder; the dialog refuses a
 picked or typed folder whose contents can't be listed, and `prefs.set` refuses such a folder too. A folder load reads at
-most 1,000 `.wasm` files, the first ones by file name (VectorCraft's own limit); its report counts the files left out
+most 1,000 `.wasm` files, the first ones by file name (VectorWaraq's own limit); its report counts the files left out
 (`leftOut`). An entry that is not a regular file, such as a subfolder or a named pipe with a `.wasm` name, is listed in
 the report and skipped, and the load does not wait on a named pipe.
 
@@ -302,9 +302,9 @@ to be installed at once. When the desktop app starts, its window shows while the
 finish. Plug-in commands, commands that edit a document, exports, File › Open, control-channel requests and files
 opened at launch wait for them first; view commands and queries chosen from a menu do not. Until then a live effect
 whose plug-in is still loading is drawn as if it weren't there, and another window's `plugin.list` reports the folder
-as `{"folder", "loading": true}`. A folder set later in Preferences, `vectorcraft-cli` and `plugin.reload` wait for
+as `{"folder", "loading": true}`. A folder set later in Preferences, `vectorwaraq-cli` and `plugin.reload` wait for
 the loads before they go on. A module whose load panics is skipped with a log record and listed as one that
-[didn't load](#plug-ins-that-didnt-load), and the others install. So is a module whose read and load take 10 s or longer (VectorCraft's own limit), also one that would have
+[didn't load](#plug-ins-that-didnt-load), and the others install. So is a module whose read and load take 10 s or longer (VectorWaraq's own limit), also one that would have
 finished later, such as a module on a slow network share. The launch marker names every module still loading, so when
 the app stops during the loads, the next launch's Safe Mode choice lists all of them. A module whose load panicked or
 failed is no longer named; one past its 10 s limit is named until its load returns. A module is also skipped when the
@@ -395,15 +395,15 @@ nested at most 6 deep. A failed event keeps the plug-in's last answer and says w
 edited keeps the edited value, so the panel can look different from before the event. A panel's text is the plug-in's, never translated. A panel
 whose plug-in is removed closes.
 
-The plug-in capability model proposed for PhotoCraft
-([storytold/photocraft#662](https://github.com/storytold/photocraft/issues/662)) also has a declarative panel kind
-drawn by the host. VectorCraft's differs in one way: the panel's events go to the plug-in, which answers with the
+The plug-in capability model proposed for PhotoWaraq
+([waraq-apps/photowaraq#662](https://github.com/waraq-apps/photowaraq/issues/662)) also has a declarative panel kind
+drawn by the host. VectorWaraq's differs in one way: the panel's events go to the plug-in, which answers with the
 host's own commands from its `commandAllowlist`, rather than to commands the plug-in registers.
 
 ## The sandbox
 
 The host is [`wasmi`](https://github.com/wasmi-labs/wasmi), a pure-Rust WebAssembly interpreter (MIT OR Apache-2.0). It
-builds for `wasm32-unknown-unknown` too, so plug-ins also run in the web build. Limits (`vectorcraft_plugins::Limits`,
+builds for `wasm32-unknown-unknown` too, so plug-ins also run in the web build. Limits (`vectorwaraq_plugins::Limits`,
 defaults):
 
 | Limit | Default | On violation |
@@ -414,7 +414,7 @@ defaults):
 | Output | 64 MiB of JSON | `Limit("output size")` |
 | Instructions (fuel) | 50 M per call + 4,000 per input byte for `vc_run`; an object filter with the [Large instruction budget](#instruction-budget-preference) 250 M + 4,000 per byte; a [heavy filter](#heavy-filters) 1 G + 4,000 per byte; an export or import 10 G + 4,000 per byte; [storage calls](#settings-and-cache) take one more for every 64 bytes they move | `Limit("instruction budget")` |
 | Wall clock | 60 s per filter run, 5 s per live-effect run, 300 s per heavy filter run, export or import (checked every 20 M instructions and after each [storage call](#settings-and-cache); the web build reads the page's `performance.now()`) | `Limit("time budget")` |
-| Import input | 128 MiB of the file (`vectorcraft_plugins::import::MAX_INPUT_BYTES`) | the file doesn't open; a larger file named by `path` is not read past that |
+| Import input | 128 MiB of the file (`vectorwaraq_plugins::import::MAX_INPUT_BYTES`) | the file doesn't open; a larger file named by `path` is not read past that |
 | Call depth | 1,024 frames | trap |
 | Module shape | wasmi's strict limits (≤ 10,000 functions, 1 memory, …) | rejected |
 
@@ -424,12 +424,12 @@ open it runs in is cancelled, and nothing opens then.
 
 ### Instruction budget preference
 
-Preferences › Plug-ins & Scratch Disks › Plug-in Instruction Budget (`pluginInstructionBudget`, VectorCraft's own
+Preferences › Plug-ins & Scratch Disks › Plug-in Instruction Budget (`pluginInstructionBudget`, VectorWaraq's own
 setting) sets the instructions each object filter run gets, from the app, `plugin.run`, a plug-in's commands, scripts
 and MCP alike:
 
 - **Normal** (`normal`, the default): the limits in the table above, 50 M + 4,000 per input byte.
-- **Large** (`large`): 250 M + 4,000 per input byte (`vectorcraft_plugins::LARGE_FUEL`, 5 times Normal). The 60 s time
+- **Large** (`large`): 250 M + 4,000 per input byte (`vectorwaraq_plugins::LARGE_FUEL`, 5 times Normal). The 60 s time
   budget, the memory, output and call depth limits stay as they are.
 
 A [heavy filter](#heavy-filters) keeps its 1 G and 300 s with either choice. Live effects, exporters and importers keep
@@ -441,7 +441,7 @@ value; a saved preferences file with another value reads as Normal.
 ### Live effects while a document opens
 
 While the app draws a document on screen, the live-effect runs of its first view share a 2,000 ms budget
-(`vectorcraft_plugins::deferred::OPENING_BUDGET_MS`, VectorCraft's own value), measured from the first run. Each run
+(`vectorwaraq_plugins::deferred::OPENING_BUDGET_MS`, VectorWaraq's own value), measured from the first run. Each run
 takes the lesser of its 5 s limit and what is left of the budget; once the budget is spent no run starts, and a result
 that comes back after it is not used. A stage left out this way, or one that times out, traps, returns output the host
 refuses or has no plug-in, draws its input art unchanged and is deferred. The status bar then says how many stages
@@ -457,12 +457,12 @@ Some filters do heavy but legitimate work, such as routing a plotter's pen, pack
 simulation, which a minute and 50 M instructions don't cover. Such a filter declares `"budget": "heavy"` in its
 manifest (only a filter may: a live effect runs whenever the document is drawn, an exporter has an export's budget and
 an importer an import's). Each of its runs gets 1 G instructions (20 times a light run's) plus the 4,000 per input byte,
-and 300 s (`vectorcraft_plugins::{HEAVY_FUEL, HEAVY_WALL_TIME_MS}`). Its output can't add to the budget: the host learns
+and 300 s (`vectorwaraq_plugins::{HEAVY_FUEL, HEAVY_WALL_TIME_MS}`). Its output can't add to the budget: the host learns
 how much there is only once the run has ended.
 
 - **Installing asks first.** Install Plug-in… and File › Open show what the filter asks for, with its ID and file
   SHA-256, and install it once the user clicks OK (see [Permissions](#permissions) for who can). `plugin.install` refuses it without `allowHeavy: true`,
-  and refuses `allowHeavy` from a request except in a session started with `vectorcraft-cli --allow-plugin-grants`
+  and refuses `allowHeavy` from a request except in a session started with `vectorwaraq-cli --allow-plugin-grants`
   (`plugin.inspect` shows the budget beforehand). A filter kept in the `Plug-ins` folder was agreed to and is installed
   again at startup. The Additional Plug-ins Folder skips heavy filters with a note in its report, since loading a folder
   asks nobody.
@@ -480,8 +480,8 @@ how much there is only once the run has ended.
 The web build checks plug-ins in Web Workers, and runs there the filters and plug-in commands that the menus and
 their dialogs start, so that code of a plug-in does not run on the page (the last item below lists the runs that
 still do). Trunk
-builds the worker, `vectorcraft-plugin-worker` (`apps/vectorcraft-plugin-worker`), beside the app, and the page starts
-one worker for each check and each run (`vectorcraft_plugins::worker` describes the messages).
+builds the worker, `vectorwaraq-plugin-worker` (`apps/vectorwaraq-plugin-worker`), beside the app, and the page starts
+one worker for each check and each run (`vectorwaraq_plugins::worker` describes the messages).
 
 - **Installing.** Install Plug-in… and File › Open send the module to a worker, which loads it as the desktop app
   does: its start function, `vc_abi_version` and `vc_manifest` run there. The page then makes the checks that run
@@ -509,8 +509,8 @@ one worker for each check and each run (`vectorcraft_plugins::worker` describes 
 ### Permissions
 
 A manifest may list what the plug-in may do in `permissions`. `doc.read`, `doc.write` and `state` follow the
-capability model proposed for PhotoCraft plug-ins
-([storytold/photocraft#662](https://github.com/storytold/photocraft/issues/662)); the other names are VectorCraft's own:
+capability model proposed for PhotoWaraq plug-ins
+([waraq-apps/photowaraq#662](https://github.com/waraq-apps/photowaraq/issues/662)); the other names are VectorWaraq's own:
 
 | Permission | Kinds | What it allows |
 |---|---|---|
@@ -530,7 +530,7 @@ capability model proposed for PhotoCraft plug-ins
 - A manifest without `permissions` gets the ones its kind implies, as plug-ins did before the key existed: a filter
   `doc.read`, `doc.write` and `state`; an effect `doc.read` and `effect.render`, and also `doc.write` and `state`
   when it declares [commands](#commands); an exporter `doc.read` and `export.write`; an importer `import.read`; a generator `doc.write`.
-  Such a plug-in installs without a prompt. This rule is VectorCraft's own. A filter whose list is empty may do none of
+  Such a plug-in installs without a prompt. This rule is VectorWaraq's own. A filter whose list is empty may do none of
   these, and also installs without a prompt.
 - An effect, an exporter, an importer or a generator that lists permissions lists all of its implied ones (`doc.read`
   and `effect.render`; `doc.read` and `export.write`; `import.read`; `doc.write`). An effect with commands may add `doc.write` and
@@ -547,7 +547,7 @@ capability model proposed for PhotoCraft plug-ins
   and are cut to 64 characters. Only a person can press its OK: `ui.dialog.confirm`, MCP's `answer_dialog` and injected
   input (`ui.key`, `ui.click`) are refused and the dialog stays open. Enter confirms it only when OK has the keyboard
   focus. `ui.dialog.set` can't change what it installs. OK stays disabled until the question has been on screen in the
-  focused window for half a second (VectorCraft's own value, from the delay the security guidance at
+  focused window for half a second (VectorWaraq's own value, from the delay the security guidance at
   https://chromium.googlesource.com/chromium/src/+/refs/heads/main/docs/security/security-considerations-for-browser-ui.md
   gives for dialog boxes), so a click, Enter or Space, or a press begun before then, installs nothing. The half second
   starts over for every new question, even one that reads the same, and when the window gets the focus back. Cancel
@@ -560,10 +560,10 @@ capability model proposed for PhotoCraft plug-ins
   closes it. To install the plug-in, the person chooses Object › Plug-ins › Install Plug-in… and picks the file, or
   opens it with File › Open or drops it on the window: the module is inspected again and the new question waits its
   half second. A request's `replace: true` does not skip asking about taking another module's place. A module that
-  needs no approval still installs at once from any request. This is VectorCraft's own rule.
+  needs no approval still installs at once from any request. This is VectorWaraq's own rule.
 - `plugin.install` refuses the module, naming the permissions it needs, unless this module already has a recorded grant
   (`plugin.inspect`'s `needsApproval` tells it beforehand). A request's `grant` is refused too: `plugin.install` takes
-  it only with the approval the dialog gives. A `vectorcraft-cli mcp` or `run` started with `--allow-plugin-grants`
+  it only with the approval the dialog gives. A `vectorwaraq-cli mcp` or `run` started with `--allow-plugin-grants`
   takes `grant` and `allowHeavy` from any request; only the person starting the process can set that flag, and it
   doesn't apply to a running app. `mcp` refuses the flag together with `--automation-read-root` or
   `--automation-write-root`: a server confined to folders has no plug-in store, so it reads no `grants.json`, and a
@@ -571,17 +571,17 @@ capability model proposed for PhotoCraft plug-ins
   mode and the CLI install a module that lists permissions only when its hash is recorded in the shared `grants.json`.
   A person's approval in the desktop app records it, and so does a `grant` accepted under `--allow-plugin-grants`. A
   recorded grant counts as approved in later sessions without the flag and in the desktop app. With
-  `VECTORCRAFT_NO_PREFS` set there is no store, and a `grant` accepted under the flag lasts for that session only.
+  `VECTORWARAQ_NO_PREFS` set there is no store, and a `grant` accepted under the flag lasts for that session only.
   With `--allow-plugin-grants`, pass `hash` set to the `plugin.inspect` entry's `hash` so that the module installed is
   the one the user saw.
 - The approval protects against plug-ins and automation clients (MCP, scripts and CLI requests): none of them can
-  approve a module's permissions. VectorCraft's own code records a grant only after that approval and when it loads
+  approve a module's permissions. VectorWaraq's own code records a grant only after that approval and when it loads
   `grants.json`, and installs a module that lists permissions only under a grant recorded for this very module,
   also when it loads the Additional Plug-ins Folder. The approval does not protect against native code linked into
-  VectorCraft or against another program running as the same user, which can change the files in the `Plug-ins`
+  VectorWaraq or against another program running as the same user, which can change the files in the `Plug-ins`
   folder. `grants.json` carries a MAC made with a key kept in the system key store ([grants file
   integrity](#grants-file-integrity)), so a program that only edits the file can't add a grant to it; one running as
-  the same user can still read the key or change VectorCraft. `--allow-plugin-grants` is a choice the person starting
+  the same user can still read the key or change VectorWaraq. `--allow-plugin-grants` is a choice the person starting
   a headless session makes.
 - **Replacing asks first.** When the file is another module than the plug-in installed with its id, or, with none
   installed, its id has settings and a cache in the `Plug-ins` folder, Install Plug-in… and File › Open show its id
@@ -610,7 +610,7 @@ capability model proposed for PhotoCraft plug-ins
   if the other plug-in would need `replace: true` or the changed grant no longer approves the module. A
   `plugin.remove` in another session waits until the install has written the `Plug-ins` folder, and then removes the
   module and its grant. Loading the `Plug-ins` folder or a plug-ins folder in another session waits for it too.
-  Another process using the same `Plug-ins` folder, for example `vectorcraft-cli` beside the app, waits as well: each
+  Another process using the same `Plug-ins` folder, for example `vectorwaraq-cli` beside the app, waits as well: each
   window or process locks `disabled.lock` in the folder while it reads and changes the stored modules, `grants.json`,
   `disabled.json` and the plug-ins' settings and caches. An install therefore keeps a module with its own grant, and a
   grant or setting written in one process does not undo one written in another. When `disabled.lock` can't be
@@ -623,7 +623,7 @@ capability model proposed for PhotoCraft plug-ins
   the grant stops counting. The grant also stops counting when the folder held no module for that id. A
   `grants.json` larger than 1 MiB, or one that is neither a grants object nor a JSON list, grants nothing: the new
   module stays in the folder, and `plugin.remove` removes the plug-in. A `grants.json` that can't be opened or read counts as a grant that can't be
-  removed. When VectorCraft loads the `Plug-ins` folder, it forgets any grant for an id whose stored module lists no
+  removed. When VectorWaraq loads the `Plug-ins` folder, it forgets any grant for an id whose stored module lists no
   permissions. When it can't remove that grant from `grants.json`, or can't read the file, the grant stops counting,
   including for the next load, which tries the removal again. When a later file in the folder holds a module with the
   same id that the forgotten grant covers, the grant is written back and that module installs. When the grant can't be
@@ -631,9 +631,9 @@ capability model proposed for PhotoCraft plug-ins
   stops counting in either of these cases
   does not count for any session in the same process that uses the same `Plug-ins` folder, by any path to it, until
   `grants.json` can be written for that plug-in, as when the plug-in is granted again. Another process on the same
-  folder, for example `vectorcraft-cli` beside the app, still reads `grants.json` as it is written. A grant for the
+  folder, for example `vectorwaraq-cli` beside the app, still reads `grants.json` as it is written. A grant for the
   same id kept in another `Plug-ins` folder counts. In Safe Mode, and for a stored module that the user disabled,
-  VectorCraft does not read the module, and `grants.json` keeps the grant for its id. The Additional Plug-ins Folder
+  VectorWaraq does not read the module, and `grants.json` keeps the grant for its id. The Additional Plug-ins Folder
   and `plugin.reload` do not change the `Plug-ins` folder: when they leave a module that lists no permissions under an
   id, the process forgets its own grant for that id, and a grant kept in `grants.json` stays with the stored module it
   covers. An entry of `grants.json` that this version can't use (a permission it doesn't know, an invalid id) is
@@ -688,8 +688,8 @@ each time it is drawn, and a paint linked to a global swatch is drawn in that sw
 `grants.json` holds the grants in a JSON object, `{"version": 1, "generation": 3, "grants": [...], "mac": "..."}`.
 `mac` is an HMAC-SHA-256 ([RFC 2104](https://www.rfc-editor.org/rfc/rfc2104)), in lower-case hexadecimal, of the
 folder the file is in, the `generation` and the `grants` list written as compact JSON. The key is 32 random bytes that
-VectorCraft makes when it records the first grant. VectorCraft keeps the key in the system key store, as the secret of
-the account `hmac-sha256-v1` of the service `org.storytold.vectorcraft.plugin-grants`, written as 64 lower-case
+VectorWaraq makes when it records the first grant. VectorWaraq keeps the key in the system key store, as the secret of
+the account `hmac-sha256-v1` of the service `org.storytold.vectorwaraq.plugin-grants`, written as 64 lower-case
 hexadecimal digits, and never in a file:
 
 - On macOS the key is in the user's Keychain.
@@ -697,11 +697,11 @@ hexadecimal digits, and never in a file:
 - On Linux and the BSDs the key is in the Secret Service, for example GNOME Keyring. When its collection is locked,
   the desktop may ask to unlock it.
 
-When VectorCraft can't connect to the key store, it tries again the next time it needs the key, so a key store that
-starts after VectorCraft is used without a restart. VectorCraft reads the key from the key store each time it checks or
+When VectorWaraq can't connect to the key store, it tries again the next time it needs the key, so a key store that
+starts after VectorWaraq is used without a restart. VectorWaraq reads the key from the key store each time it checks or
 signs `grants.json`, so a key removed or replaced there is not used.
 
-VectorCraft makes the key while it holds `vectorcraft-plugin-grant-key.lock` in `%LOCALAPPDATA%` on Windows, in the
+VectorWaraq makes the key while it holds `vectorwaraq-plugin-grant-key.lock` in `%LOCALAPPDATA%` on Windows, in the
 temporary folder on macOS, and in `$XDG_RUNTIME_DIR` elsewhere. When that file can't be locked, or `%LOCALAPPDATA%` or
 `$XDG_RUNTIME_DIR` is not set, no key is made, and approvals last for the session only, as when the key store can't be
 reached.
@@ -709,18 +709,18 @@ reached.
 The key store also keeps a generation for each `Plug-ins` folder, as a secret of 16 lower-case hexadecimal digits (the
 generation as an 8-byte big-endian number) of the account `generation-v1-` followed by the SHA-256 of the folder's
 resolved path in hexadecimal, in the same service. A key store that holds no generation for a folder counts as
-generation 0. VectorCraft reads the generation from the key store only, never from `grants.json`. Each time VectorCraft writes a signed `grants.json`, in the folder's turn (`disabled.lock`), it first
+generation 0. VectorWaraq reads the generation from the key store only, never from `grants.json`. Each time VectorWaraq writes a signed `grants.json`, in the folder's turn (`disabled.lock`), it first
 raises the kept generation by two, then writes the file at the generation after the raised one, and then keeps that
 generation. When it removes a signed `grants.json`, it raises the generation by two first. The kept generation never
 goes down: when the file can't be written or removed after the raise, the generation stays raised, the file left in
-place grants nothing, and each plug-in it names that lists permissions asks for approval again. VectorCraft checks
-before the raise whether the signed file would be larger than 1 MiB; when it would, VectorCraft logs a warning and
+place grants nothing, and each plug-in it names that lists permissions asks for approval again. VectorWaraq checks
+before the raise whether the signed file would be larger than 1 MiB; when it would, VectorWaraq logs a warning and
 leaves the file and the generation as they are, and the file keeps its grants. When the key store can't keep the generation of a write, the file
 just written grants nothing, and the write reports a failure. That file is one generation past the kept one, so the
-next raise by two moves past it. When the kept generation is within two of the largest 64-bit value, VectorCraft
+next raise by two moves past it. When the kept generation is within two of the largest 64-bit value, VectorWaraq
 logs a warning and leaves the file and the generation as they are.
 
-VectorCraft compares the MAC in constant time. A `grants.json` without the MAC of its generation, its grants and its
+VectorWaraq compares the MAC in constant time. A `grants.json` without the MAC of its generation, its grants and its
 folder, or at another generation than the one the key store keeps for the folder, grants nothing, and each plug-in it
 names that lists permissions asks for approval again. This covers a file that an earlier version wrote (a plain JSON
 list), a grant that another program edited or added, a file whose `mac` was removed or changed, a file copied from
@@ -728,21 +728,21 @@ another `Plug-ins` folder or another computer, an earlier copy of the file put b
 file was removed, a write whose generation the key store didn't keep, a file left in place by a write or removal that
 failed after the generation was raised, and a file whose key is no longer in the key store. The next approval replaces such a file with a signed file that holds that grant alone, making a key first when
 the key store has none. When a grant is forgotten without an approval (`plugin.remove`, installing a module that lists
-no permissions under that id, or a folder load that forgets the grant), VectorCraft raises the generation by two, then
+no permissions under that id, or a folder load that forgets the grant), VectorWaraq raises the generation by two, then
 takes that entry out of such a file and leaves the rest unsigned, so no earlier signed copy brings the entry back. It
 also raises the generation by two when a grant is forgotten while there is no `grants.json`, or while the file in its
 place grants nothing (no valid MAC, too large, or neither a grants object nor a JSON list) and has no entry to take out,
 whenever the key store holds a key. A `generation` written into such a file has no effect on the raise. When the key
-store can't raise the generation, VectorCraft logs a warning.
+store can't raise the generation, VectorWaraq logs a warning.
 
 When the key store can't be reached (it is locked, or a headless Linux session has no Secret Service), no
-`grants.json` grants anything and VectorCraft writes none: an approval lasts for the session only, the module stored
+`grants.json` grants anything and VectorWaraq writes none: an approval lasts for the session only, the module stored
 for the id is not replaced, and `plugin.remove` of a plug-in returns an error and leaves the plug-in installed, as for a
 grant that can't be removed. This also happens when there is no `grants.json` or the file doesn't name the plug-in.
 `plugin.remove` of an id that isn't installed deletes the module stored for it that didn't load, such as one an
-earlier version's `grants.json` approved, and returns `{removed}`. With `VECTORCRAFT_NO_PREFS` set there is no plug-in store, and the web build keeps no grants file. The
+earlier version's `grants.json` approved, and returns `{removed}`. With `VECTORWARAQ_NO_PREFS` set there is no plug-in store, and the web build keeps no grants file. The
 MAC does not protect against another program running as the same user, which can read the key from the key store or
-change VectorCraft itself.
+change VectorWaraq itself.
 
 ## ABI v1
 
@@ -779,7 +779,7 @@ function then runs at the start of each run.
   are decoded. A section that is not UTF-8, not JSON or not a valid manifest is refused too, and so is one whose
   manifest does not give `"abi": 1`.
 - When a module has both the section and a `vc_manifest` export, the section is the manifest and the export is never
-  called. Keep both to load in versions of VectorCraft that read only the export.
+  called. Keep both to load in versions of VectorWaraq that read only the export.
 - A module without the section is loaded as before: the host instantiates it and calls `vc_abi_version` and
   `vc_manifest`.
 
@@ -811,7 +811,7 @@ still returns `1`. `vc_progress`, `vc_cancelled` and `vc_log` need `progress`; t
   change of `done` is passed on. After 2,000 reports in a run, one change in 1,000 is passed on, and so is the first
   report after the total becomes known or unknown. A live effect's progress is not shown, since it is drawn as part of
   something else.
-- Log lines go to the app's log (target `vectorcraft_plugins`) as `<plug-in id>: <text>`, with control and
+- Log lines go to the app's log (target `vectorwaraq_plugins`) as `<plug-in id>: <text>`, with control and
   bidirectional characters escaped. The whole text must be UTF-8. A line shows its first 1,024 bytes, as at most 1,024
   characters with the escapes, and ends with `…` when it is cut. A run writes at most 200 lines and 32 KiB of shown
   text, and the host reads at most 1 MiB of log text in a run; past any of these, one "log truncated" line is written
@@ -839,7 +839,7 @@ its 10,000 storage calls or its 1 GiB of storage reads and writes. Each call cou
 settings call counts the whole settings file when it reads the file, and a set or delete also counts the whole file
 when it writes the file; a cache call counts the entry it reads or writes. A read counts them even when the value
 doesn't fit and nothing is copied. A call that would pass the 1 GiB returns `-7` before it reads or writes anything.
-The bytes the calls count also cost the run one instruction of its budget for every 64 bytes (VectorCraft's own
+The bytes the calls count also cost the run one instruction of its budget for every 64 bytes (VectorWaraq's own
 value), counted over the whole run, so the 1 GiB costs about 16.8 M instructions. A get also pays at that rate for the
 bytes it copies into the module's memory that it didn't count, such as a value answered from memory. A call stops
 before a read or write of a file that the run's instructions can't pay for, and the run ends with
@@ -857,12 +857,12 @@ the run waits for it. A live effect runs while the art draws, so keep the entrie
 
 - A key is 1 to 64 characters from `A-Z`, `a-z`, `0-9`, `_` and `-`, and is not a Windows device name (`CON`, `PRN`,
   `AUX`, `NUL`, `COM0` to `COM9`, `LPT0` to `LPT9`, in any case). Keys differ in case: `tile` and `Tile` are two.
-- These caps are VectorCraft's own values: at most 256 settings of at most 64 KiB each, in a settings file of at most
+- These caps are VectorWaraq's own values: at most 256 settings of at most 64 KiB each, in a settings file of at most
   1 MiB; cache entries of at most 64 MiB each, at most 4,096 entries and 512 MiB per plug-in. The cache has no
   automatic eviction: a write past a cap fails with `-4`, and the plug-in or the user clears entries. A cache write
   also fails with `-4` when the `cache` folder holds more than 8,192 items; clearing the cache removes every file in
   it.
-- The desktop app and `vectorcraft-cli` keep them in a folder named from the id under `storage/` in the `Plug-ins`
+- The desktop app and `vectorwaraq-cli` keep them in a folder named from the id under `storage/` in the `Plug-ins`
   folder (ids that differ only in case get two folders): `settings.json` and a `cache` folder with one file per entry,
   named by the host. A settings file that is too large or doesn't parse is moved to `settings.unreadable.json`,
   replacing an earlier one there, and the settings start empty. A link in that folder is refused (`-5`). Writes go to a
@@ -872,7 +872,7 @@ the run waits for it. A live effect runs while the art draws, so keep the entrie
   (`plugin.install` with `replace: true`, after the user agreed) keeps the storage; `plugin.remove` deletes it, and a
   run of the plug-in still going gets `-5` from every storage call after that. `plugin.remove` first renames the folder,
   adding `.removed` to its name (or `.removing` while a `.removed` folder holds settings an earlier removal kept). When
-  that fails, `plugin.remove` fails and the plug-in stays installed with its storage as it was. Before VectorCraft
+  that fails, `plugin.remove` fails and the plug-in stays installed with its storage as it was. Before VectorWaraq
   deletes a renamed folder, it writes an empty file beside it with `.delete` added to the folder's name, and removes
   that file once the folder is gone. When that file can't be written, the folder is not deleted and is treated like any
   renamed folder without a `.delete` file (see below). Files that can't be deleted stay in the renamed folder with the
@@ -916,7 +916,7 @@ handler, or after a call in the run failed).
   the view, runs a script, an action or a plug-in (a `plugin.*` command, or arguments naming one, such as an
   `effect.apply` of `plugin.<id>`), opens, closes or switches documents, or undoes or redoes, whatever its manifest
   lists. The same goes for a command that changes a tool's options, keeps a drag's state or adds font names for the
-  whole app, and for a command VectorCraft adds later until it has been checked for plug-in calls. Installing a
+  whole app, and for a command VectorWaraq adds later until it has been checked for plug-in calls. Installing a
   manifest that lists such a command is refused, and the error names it; `plugin.inspect` lists them as
   `refusedCommands`.
 - A call whose arguments hold a file or folder key (`path`, `paths`, `file`, `files`, `folder`, `folders`, `dir`,
@@ -928,7 +928,7 @@ handler, or after a call in the run failed).
   `doc.read`).
 - Without `doc.read`, every call of a listed id fails with `-6`, since a command's result describes the document.
   Without `doc.write`, a call that changes the document fails with `-6`.
-- These limits are VectorCraft's own values: at most 1,000 calls a run, 8 MiB of arguments or result a call and 64 MiB
+- These limits are VectorWaraq's own values: at most 1,000 calls a run, 8 MiB of arguments or result a call and 64 MiB
   of arguments and results a run. Each call costs 10,000 instructions of the run's budget, plus one for every 64 bytes
   of its arguments and its result, and the run checks Cancel and its time budget before and after each call.
 - A filter that calls commands runs on the app's main thread, so it can't ask for a heavy budget: a manifest with
@@ -938,7 +938,7 @@ handler, or after a call in the run failed).
 ### Events (API level 2)
 
 A plug-in of any kind whose manifest gives `"api": 2`, lists the `events` permission and names events in `events`
-exports `vc_event`, and VectorCraft calls it after each change of those kinds:
+exports `vc_event`, and VectorWaraq calls it after each change of those kinds:
 
 ```json
 {"id": "org.example.watch", "name": "Watch", "kind": "filter", "api": 2,
@@ -955,7 +955,7 @@ exports `vc_event`, and VectorCraft calls it after each change of those kinds:
 `document` is a number that names the open document for the rest of the session. No event carries a path, a file name
 or the document's contents.
 
-- VectorCraft calls `vc_event(event, event_len)` in a fresh instance with the UTF-8 event JSON in a block from
+- VectorWaraq calls `vc_event(event, event_len)` in a fresh instance with the UTF-8 event JSON in a block from
   `vc_alloc`, after the change has finished: after the command, after Undo or Redo, after the file was written or the
   document opened. Nothing happens while a drag is still being previewed, for a failed command, or for a command that
   leaves the document as it was (a Layer Options that sets the name it had). Installing a plug-in hands it no past
@@ -966,30 +966,30 @@ or the document's contents.
   in each frame, after the work that finished in the background and again at the end of the frame, after the canvas,
   panels, dialogs and window keys have run, so a burst of selection changes in one frame is one `selection.changed` and an idle window does
   not hold an event back. Requests through the control channel, and through MCP in remote mode, run in the desktop app
-  and are delivered by the frame too, and several of them can run in one frame. `vectorcraft-cli` and headless MCP
+  and are delivered by the frame too, and several of them can run in one frame. `vectorwaraq-cli` and headless MCP
   deliver after each request, also one that fails: a save in a `command.batch` whose later step fails still gives its
   `document.saved`. Opens and saves are each their own event, in order, and are delivered even when the
   document closed before the delivery. The opens and saves of a running script wait until its run ends, also
   through any delivery between its slices. The desktop app does not deliver while a script runs; a frontend that
   does can give its own opens and saves made while the run was paused before the script's earlier ones. A run that fails gives its saves and none of its opens. At most 32
   events wait; past that the oldest is dropped.
-- A handler only reads. VectorCraft applies nothing it returns, and it is outside any undo step. With `commands` and a
+- A handler only reads. VectorWaraq applies nothing it returns, and it is outside any undo step. With `commands` and a
   `commandAllowlist`, it may [call](#command-calls) these commands, when the allowlist also names them, on the active
   document: `dataset.list`, `graphicStyle.list`, `guide.list`, `image.info`, `object.blend.info`, `swatch.list`,
   `symbol.list`, `text.getRange`, `transparency.info` and `variable.list`. A call of any other command fails with `-6`
   before it runs, the error names the event (`a selection.changed handler only reads: …`), and the handler fails.
-  Afterwards VectorCraft puts back every document, its selection, current layer and undo history, which document is
+  Afterwards VectorWaraq puts back every document, its selection, current layer and undo history, which document is
   active, and the session state a command call can change (paint defaults, the Appearance panel's active row,
   preferences); a call that changed a document is refused the same way. An event raised while a handler runs waits
   for the next delivery: handlers never run inside one another.
 - A handler gets at most 5,000,000 instructions and 200 ms, or its plug-in's own budget when that is smaller, for the
   module's start function, `vc_alloc` and `vc_event` together; its settings, cache and log lines work as in a run.
-  These limits are VectorCraft's own values. A handler that returns anything but `0`, traps or runs out of budget
+  These limits are VectorWaraq's own values. A handler that returns anything but `0`, traps or runs out of budget
   leaves the change it was told of as it is. Every failure goes to the log, and the first failure in a row also shows
-  in the status bar; after 3 failures in a row, the plug-in gets no more events until VectorCraft
+  in the status bar; after 3 failures in a row, the plug-in gets no more events until VectorWaraq
   starts again or a module is installed with its id again, the same module included. A warning or error line a handler writes with `vc_log`
   shows in the status bar after the plug-in's name. `plugin.info` gives `eventsOff` and `lastEventError`.
-- In Safe Mode no handler runs. When no installed plug-in names an event, VectorCraft does not compare anything.
+- In Safe Mode no handler runs. When no installed plug-in names an event, VectorWaraq does not compare anything.
 
 ### Manifest
 
@@ -1178,7 +1178,7 @@ objects). A live effect gets one object: its geometry (`type`, `path`, `fillRule
 draw as wide as a stroke or use a fill's colour to decide its shape, but it changes only the geometry, unless it
 declares `paintOutput` ([painted live effects](#painted-live-effects)).
 
-An **exporter** gets something else: the native `.vectorcraft` document JSON without indentation, optional preview/PDF
+An **exporter** gets something else: the native `.vectorwaraq` document JSON without indentation, optional preview/PDF
 renditions or save-preference metadata (the format is documented in
 [`crates/format/src/lib.rs`](../crates/format/src/lib.rs)). That is every layer, object, appearance and effect record,
 artboard, swatch and symbol, so an exporter reads whatever the document holds; it checks `version`, since a later host
@@ -1208,7 +1208,7 @@ An **importer** gets the bytes of the file being opened, as they are (not JSON),
 ```
 
 - `type`: `"path"` or `"compound"` (a compound path: `path` holds its members' subpaths, painted as one).
-- `path`: VectorCraft's own path form. Each subpath is a run of anchors; `p` is the anchor, `in` / `out` its handles
+- `path`: VectorWaraq's own path form. Each subpath is a run of anchors; `p` is the anchor, `in` / `out` its handles
   (absent: no handle), `kind` `"Smooth"` when the handles stay collinear. Coordinates are points, y down.
 - `fills`, `strokes`: the object's fills and strokes in paint order (bottom first); `null` is no paint. A stroke has its
   `paint`, `width` in points, `join` (`"miter"`, `"round"` or `"bevel"`), `cap` (`"butt"`, `"round"` or `"square"`)
@@ -1357,7 +1357,7 @@ can tell that a call changed the document. Only the sections the manifest lists 
 
 ```json
 "document": {"revision": 7,
- "settings": {"name": "Poster.vectorcraft", "colorMode": "cmyk", "units": "Millimeters", "width": 612, "height": 792,
+ "settings": {"name": "Poster.vectorwaraq", "colorMode": "cmyk", "units": "Millimeters", "width": 612, "height": 792,
               "bleed": [9, 9, 9, 9], "rasterEffectsPpi": 300, "activeArtboard": 1},
  "artboards": [{"id": 1, "index": 0, "name": "Front", "rect": [0, 0, 612, 792], "active": true}],
  "layers": [{"id": 2, "parentId": null, "depth": 0, "name": "Art", "visible": true, "locked": false, "template": false,
@@ -1389,7 +1389,7 @@ another document. A document with more than 10,000 rows in the sections asked fo
 and swatches together), or whose rows take more than 4 MiB of JSON, fails the run before the plug-in starts, with `the
 document information the plug-in asks for is too large to hand over`, and the document stays as it was. Each row takes
 1,000 instructions from the run's [instruction budget](#instruction-budget-preference), and the document information
-counts toward the half of the memory cap that the input and the parameters share. These rules are VectorCraft's own.
+counts toward the half of the memory cap that the input and the parameters share. These rules are VectorWaraq's own.
 
 ### Parameters
 
@@ -1483,7 +1483,7 @@ characters that are not escaped (soft hyphen, zero-width and filler characters, 
 count as visible. A run that declines, fails, is refused, is canceled or
 finishes after the document changed shows none; an output that changes nothing still shows its notice. The status
 bar translates the words around the notice, never the notice itself. A live effect's
-`notice`, painted or not, is ignored without being checked, since the effect runs whenever its object is drawn. These limits are VectorCraft's own values. Hosts
+`notice`, painted or not, is ignored without being checked, since the effect runs whenever its object is drawn. These limits are VectorWaraq's own values. Hosts
 from before `notice` ignore it.
 
 For a **live effect**, the geometry of every returned object's `path` (their subpaths, in order) replaces the
@@ -1678,7 +1678,7 @@ array static marked `#[unsafe(link_section = "vc_manifest")]` (the Rust Referenc
 [`link_section`](https://doc.rust-lang.org/reference/abi.html#the-link_section-attribute)), and keeps the
 `vc_manifest` export for older hosts. Any language that targets core WebAssembly works (C, Zig, AssemblyScript,
 WAT…), as long as the module imports nothing but the host imports: in Rust, `std` on `wasm32-unknown-unknown` is fine as
-long as it never touches WASI. `vectorcraft_plugins::wat::module` is the skeleton of a plug-in in WebAssembly text,
+long as it never touches WASI. `vectorwaraq_plugins::wat::module` is the skeleton of a plug-in in WebAssembly text,
 which the tests build their plug-ins from, and `wat::sectioned` the same plug-in with its manifest in the [manifest
 section](#manifest-section) and no `vc_abi_version` or `vc_manifest` export (in WebAssembly text, a custom section is
 written `(@custom "vc_manifest" "…")`); `wat::echo_exporter` is an exporter whose file is its input or its parameters
@@ -1703,7 +1703,7 @@ take more than the 4 MiB the panel may keep, or with a quoted cell that isn't cl
 
 ## JavaScript filters
 
-An object filter may also be written in JavaScript (ECMAScript 5.1, the language VectorCraft's scripts use). The
+An object filter may also be written in JavaScript (ECMAScript 5.1, the language VectorWaraq's scripts use). The
 plug-in is two files in one folder: a manifest, `<name>.vcplugin`, and the `.js` file it names in `script`.
 
 ```json

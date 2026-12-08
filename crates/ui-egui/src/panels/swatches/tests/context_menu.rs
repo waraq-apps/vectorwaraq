@@ -6,13 +6,13 @@ use super::*;
 const ITEMS: [&str; 3] = ["options", "duplicate", "delete"];
 
 /// The row menu's item actions on swatch `name`, each with whether it is enabled.
-fn enabled(app: &VectorcraftApp, name: &str) -> Vec<(String, bool)> {
+fn enabled(app: &VectorwaraqApp, name: &str) -> Vec<(String, bool)> {
     let items = row_items(app, &key_of(app, name));
     items.iter().filter_map(|e| e.value().filter(|id| ITEMS.contains(&id.as_str())).map(|id| (id.clone(), e.is_enabled()))).collect()
 }
 
 /// Item `item` of swatch `name`'s row menu chosen.
-fn menu(app: &mut VectorcraftApp, name: &str, item: &str) {
+fn menu(app: &mut VectorwaraqApp, name: &str, item: &str) {
     let key = key_of(app, name);
     menu_command(app, &key, item);
 }

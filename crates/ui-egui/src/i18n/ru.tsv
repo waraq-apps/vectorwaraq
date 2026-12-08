@@ -3489,8 +3489,8 @@ digits	Malayalam	Малаялам
 	Shows each tool group's name above its tools in the toolbar; off, the groups follow one another with nothing between them.	Показывает название каждой группы инструментов над её инструментами на панели инструментов; если выключено, группы идут друг за другом без промежутков.
 	From now on, documents you open or create open as tabs; off, each opens in a floating window. Documents already open stay where they are.	Теперь документы, которые вы открываете или создаёте, открываются во вкладках; если выключено, каждый открывается в плавающем окне. Уже открытые документы остаются на месте.
 	Makes the document tabs taller and their names larger.	Делает вкладки документов выше, а их названия крупнее.
-	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORCRAFT_TITLEBAR variable takes precedence.	Со следующего запуска система рисует строку заголовка окна там, где иначе VectorWaraq рисовал бы свою; в Linux и BSD приоритет у переменной VECTORCRAFT_TITLEBAR.
-	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORCRAFT_TITLEBAR variable chooses it.	Со следующего запуска VectorWaraq рисует строку заголовка окна даже там, где её нарисовала бы среда рабочего стола, если не включена «Системная строка заголовка» и её не выбирает переменная VECTORCRAFT_TITLEBAR.
+	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORWARAQ_TITLEBAR variable takes precedence.	Со следующего запуска система рисует строку заголовка окна там, где иначе VectorWaraq рисовал бы свою; в Linux и BSD приоритет у переменной VECTORWARAQ_TITLEBAR.
+	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORWARAQ_TITLEBAR variable chooses it.	Со следующего запуска VectorWaraq рисует строку заголовка окна даже там, где её нарисовала бы среда рабочего стола, если не включена «Системная строка заголовка» и её не выбирает переменная VECTORWARAQ_TITLEBAR.
 	Makes the interface larger or smaller; art on the canvas keeps its size at the same zoom.	Увеличивает или уменьшает интерфейс; графика на холсте сохраняет размер при том же масштабе.
 	The tool pointers VectorWaraq draws grow and shrink with UI Scaling; off, they keep their size.	Указатели инструментов, которые рисует VectorWaraq, растут и уменьшаются вместе с «Масштабом интерфейса»; если выключено, сохраняют свой размер.
 	The language of the interface; Auto uses the system's language. The dialog switches language as soon as you choose one.	Язык интерфейса; «Авто» использует язык системы. Диалог переключает язык, как только вы выбираете один из них.
@@ -3721,7 +3721,7 @@ digits	Malayalam	Малаялам
 	Saves the current bars, toolbar and panel layout.	Сохраняет текущее расположение панелей, панели инструментов и панелей.
 	Save…	Сохранить…
 	Saving	Сохранение
-	Saving Poster.vectorcraft	Сохранение Poster.vectorcraft
+	Saving Poster.vectorwaraq	Сохранение Poster.vectorwaraq
 	Saving recovery data for {}	Сохранение данных восстановления для {}
 	Saving {}	Сохранение {}
 	Scale	Масштабировать
@@ -6286,7 +6286,7 @@ variable-list-end	{0}, {1}	{0} и {1}
 	Edge	Край
 	System Title Bar	Системная строка заголовка
 	VectorWaraq Title Bar on Every Desktop	Строка заголовка VectorWaraq на любом рабочем столе
-	The VECTORCRAFT_TITLEBAR environment variable chooses the title bar while it is set.	Пока переменная среды VECTORCRAFT_TITLEBAR задана, строку заголовка выбирает она.
+	The VECTORWARAQ_TITLEBAR environment variable chooses the title bar while it is set.	Пока переменная среды VECTORWARAQ_TITLEBAR задана, строку заголовка выбирает она.
 	System Title Bar takes precedence over this option while it is on.	Пока включена «Системная строка заголовка», она имеет приоритет над этим параметром.
 	This desktop draws the window's title bar with this option on or off while VectorWaraq Title Bar on Every Desktop is off.	Пока «Строка заголовка VectorWaraq на любом рабочем столе» выключена, этот рабочий стол рисует строку заголовка окна независимо от того, включён ли этот параметр.
 	Value Axis	Ось значений
@@ -9079,7 +9079,7 @@ shape	Open	Открытый
 @msg	EPS options: {e}	Параметры EPS: {e}
 @msg	EPS {field} `{s}`: {allowed}	EPS, {field} `{s}`: {allowed}
 @msg	Error.prototype.toString was called on a value that is not an object	Error.prototype.toString вызван для значения, которое не является объектом
-@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorcraft	«Экспортировать для экранов» записывает png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai или vectorcraft
+@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorwaraq	«Экспортировать для экранов» записывает png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai или vectorwaraq
 @msg	Flare click coordinates must be finite numbers	Координаты щелчка для блика должны быть конечными числами
 @msg	Function.prototype.toString was called on a value that is not a function	Function.prototype.toString вызван для значения, которое не является функцией
 @msg	HTML Text applies to object slices of type only	«Текст HTML» применяется только к фрагментам текстовых объектов

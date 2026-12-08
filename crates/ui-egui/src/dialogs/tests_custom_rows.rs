@@ -3,13 +3,13 @@
 
 use egui::accesskit::Role;
 use serde_json::{Value, json};
-use vectorcraft_engine::cmd::fileio::FORMATS;
+use vectorwaraq_engine::cmd::fileio::FORMATS;
 
 use super::tests::{SCREEN, app, frame, settle};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The width of the dialog named `title` once it has settled.
-fn dialog_width(app: &mut VectorcraftApp, title: &str) -> f32 {
+fn dialog_width(app: &mut VectorwaraqApp, title: &str) -> f32 {
     settle(app);
     let out = frame(app, vec![]);
     let update = out.platform_output.accesskit_update.expect("an accessibility tree");
@@ -19,7 +19,7 @@ fn dialog_width(app: &mut VectorcraftApp, title: &str) -> f32 {
 }
 
 /// Writes `value` into `key` of the top dialog, as automation does.
-fn set(app: &VectorcraftApp, key: &str, value: Value) {
+fn set(app: &VectorwaraqApp, key: &str, value: Value) {
     let ctx = app.ui_ctx.clone().expect("a window app");
     let host = app.dialogs().expect("a dialog host");
     host.with(|h| {
@@ -30,7 +30,7 @@ fn set(app: &VectorcraftApp, key: &str, value: Value) {
 }
 
 /// Opens the options of raster format `id` for an export.
-fn raster_options(app: &mut VectorcraftApp, id: &str) {
+fn raster_options(app: &mut VectorwaraqApp, id: &str) {
     let f = FORMATS.iter().find(|f| f.id == id).expect("a raster format");
     super::png_options::open(app, f, json!({"format": id, "path": format!("/out/a.{id}")}));
 }

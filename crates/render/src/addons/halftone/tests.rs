@@ -2,10 +2,10 @@
 //! change, and refused past the caps.
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, Document, Effect, Node};
-use vectorcraft_effects::addons::halftone::HALFTONE;
-use vectorcraft_geom::{Affine, Rect, shapes};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, Document, Effect, Node};
+use vectorwaraq_effects::addons::halftone::HALFTONE;
+use vectorwaraq_geom::{Affine, Rect, shapes};
 
 use super::{SAMPLED, art, drafted_art};
 use crate::{RenderOptions, Renderer};
@@ -109,7 +109,7 @@ fn a_draft_samples_the_3d_effect_at_low_quality() {
         let (mut d, n) = doc(20.0, 60.0, json!({"frequency": 18}));
         let extrude = json!({"render": {"mode": "rendered", "quality": quality}});
         let effects = &mut d.node_mut(n.id).unwrap().appearance.effects;
-        effects.insert(0, Effect { id: vectorcraft_effects::EXTRUDE.into(), params: extrude, visible: true });
+        effects.insert(0, Effect { id: vectorwaraq_effects::EXTRUDE.into(), params: extrude, visible: true });
         let n = (*d.layers[0].children().unwrap()[0]).clone();
         (d, n)
     };

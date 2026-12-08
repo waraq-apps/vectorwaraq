@@ -4,11 +4,11 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Gradient, GradientPaint, Paint};
-use vectorcraft_doc::live::EnvelopeOptions;
-use vectorcraft_doc::{AppearanceItem, Node, NodeKind, PatternDef, Symbol};
-use vectorcraft_geom::{Affine, Point, Rect, shapes};
-use vectorcraft_render::effects;
+use vectorwaraq_color::{Color, Gradient, GradientPaint, Paint};
+use vectorwaraq_doc::live::EnvelopeOptions;
+use vectorwaraq_doc::{AppearanceItem, Node, NodeKind, PatternDef, Symbol};
+use vectorwaraq_geom::{Affine, Point, Rect, shapes};
+use vectorwaraq_render::effects;
 
 use crate::*;
 
@@ -34,7 +34,7 @@ fn sel(s: &mut Session, ids: &[NodeId]) {
 fn rect(s: &mut Session) -> NodeId {
     let a = id_of(&s.execute("shape.rectangle", &json!({"x": 100, "y": 100, "width": 200, "height": 100})).unwrap());
     s.edit("red", |d, _| {
-        d.node_mut(a).unwrap().appearance = vectorcraft_doc::Appearance::basic(Paint::solid(Color::rgb(1.0, 0.0, 0.0)), Paint::None, 0.0).into();
+        d.node_mut(a).unwrap().appearance = vectorwaraq_doc::Appearance::basic(Paint::solid(Color::rgb(1.0, 0.0, 0.0)), Paint::None, 0.0).into();
         Ok(())
     })
     .unwrap();
@@ -105,7 +105,7 @@ fn the_frame_round_trips_natively() {
     let e = arch(&mut s, 50.0, json!({}));
     s.execute("object.rotate", &json!({"angle": 30})).unwrap();
     let d = &s.doc().unwrap().doc;
-    let back = vectorcraft_format::load(&vectorcraft_format::save(d, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(d, false)).unwrap();
     assert_eq!(back.node(e), d.node(e));
     let mut old = serde_json::to_value(node(&s, e)).unwrap();
     old["kind"].as_object_mut().unwrap().remove("frame");
@@ -121,42 +121,42 @@ fn red_image(s: &mut Session) -> NodeId {
         let __dyn: image::DynamicImage = img.into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
     s.edit("Place", |d, sel| {
-        d.images.insert("pic".into(), vectorcraft_doc::ImageBlob::png(png));
+        d.images.insert("pic".into(), vectorwaraq_doc::ImageBlob::png(png));
         let id = d.alloc_id();
         let xf = Affine::translate((100.0, 100.0)) * Affine::scale(10.0);
-        let im = vectorcraft_doc::ImageObject { key: "pic".into(), width: 4, height: 4, xf, link: None, placement: Default::default(), pixels: None };
+        let im = vectorwaraq_doc::ImageObject { key: "pic".into(), width: 4, height: 4, xf, link: None, placement: Default::default(), pixels: None };
         d.insert(d.default_layer(), 0, Node::new(id, NodeKind::Image(Box::new(im))))?;
         sel.set([id]);
         Ok(id)
@@ -175,7 +175,7 @@ fn images_bend_as_a_raster_mesh_warp() {
     out[0].walk(&mut |c| pieces += matches!(c.kind, NodeKind::Image(_)) as usize);
     assert!(pieces >= 32, "{pieces} pieces");
     // The arch lifts the image's middle above its top edge, not its corners.
-    let img = vectorcraft_render::Renderer::new().render_region(&s.doc().unwrap().doc, Rect::new(0.0, 0.0, 200.0, 200.0), 1.0, true);
+    let img = vectorwaraq_render::Renderer::new().render_region(&s.doc().unwrap().doc, Rect::new(0.0, 0.0, 200.0, 200.0), 1.0, true);
     let b = node(&s, e).geometric_bounds().unwrap();
     assert!(b.y0 < 95.0, "{b:?}");
     let mid = img.pixel(120, 97);
@@ -183,7 +183,7 @@ fn images_bend_as_a_raster_mesh_warp() {
     assert!(img.pixel(101, 95)[1] > 200, "the corner stayed: {:?}", img.pixel(101, 95));
     // The pieces export as clipped images, bent in the SVG too.
     let svg = s.execute("document.export", &json!({"format": "svg"})).unwrap()["dataBase64"].as_str().unwrap().to_string();
-    let svg = String::from_utf8(vectorcraft_format::base64_decode(&svg).unwrap()).unwrap();
+    let svg = String::from_utf8(vectorwaraq_format::base64_decode(&svg).unwrap()).unwrap();
     assert!(svg.matches("<use").count() >= 32 && svg.contains("clip"), "{}", &svg[..svg.len().min(400)]);
     assert_eq!(svg.matches("<image").count(), 1, "the pieces share the image's pixels");
 }
@@ -197,44 +197,44 @@ fn a_colorized_image_keeps_its_color_in_an_envelope() {
         let __dyn: image::DynamicImage = image::DynamicImage::ImageLuma8(img);
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
     let im = s
         .edit("Place", |d, sel| {
-            d.images.insert("gray".into(), vectorcraft_doc::ImageBlob::png(png));
+            d.images.insert("gray".into(), vectorwaraq_doc::ImageBlob::png(png));
             let id = d.alloc_id();
             let xf = Affine::translate((100.0, 100.0)) * Affine::scale(10.0);
             let im =
-                vectorcraft_doc::ImageObject { key: "gray".into(), width: 4, height: 4, xf, link: None, placement: Default::default(), pixels: None };
+                vectorwaraq_doc::ImageObject { key: "gray".into(), width: 4, height: 4, xf, link: None, placement: Default::default(), pixels: None };
             d.insert(d.default_layer(), 0, Node::new(id, NodeKind::Image(Box::new(im))))?;
             sel.set([id]);
             Ok(id)
@@ -243,7 +243,7 @@ fn a_colorized_image_keeps_its_color_in_an_envelope() {
     s.execute("paint.setFill", &json!({"color": "#ff0000", "ids": [im.0]})).unwrap();
     sel(&mut s, &[im]);
     arch(&mut s, 80.0, json!({}));
-    let img = vectorcraft_render::Renderer::new().render_region(&s.doc().unwrap().doc, Rect::new(0.0, 0.0, 200.0, 200.0), 1.0, true);
+    let img = vectorwaraq_render::Renderer::new().render_region(&s.doc().unwrap().doc, Rect::new(0.0, 0.0, 200.0, 200.0), 1.0, true);
     // The black pixels draw in the fill color, in the bent shape.
     let mid = img.pixel(120, 97);
     assert!(mid[0] > 200 && mid[1] < 60 && mid[2] < 60, "the middle rose, red: {mid:?}");
@@ -259,42 +259,42 @@ fn two_color_image(s: &mut Session) -> NodeId {
         let __dyn: image::DynamicImage = img.into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
     s.edit("Place", |d, sel| {
-        d.images.insert("two".into(), vectorcraft_doc::ImageBlob::png(png));
+        d.images.insert("two".into(), vectorwaraq_doc::ImageBlob::png(png));
         let id = d.alloc_id();
         let xf = Affine::translate((100.0, 100.0)) * Affine::scale(40.0);
-        let im = vectorcraft_doc::ImageObject { key: "two".into(), width: 2, height: 2, xf, link: None, placement: Default::default(), pixels: None };
+        let im = vectorwaraq_doc::ImageObject { key: "two".into(), width: 2, height: 2, xf, link: None, placement: Default::default(), pixels: None };
         d.insert(d.default_layer(), 0, Node::new(id, NodeKind::Image(Box::new(im))))?;
         sel.set([id]);
         Ok(id)
@@ -305,7 +305,7 @@ fn two_color_image(s: &mut Session) -> NodeId {
 /// The pixels well inside the image's frame (the clip edges left out) that are a mix of its red
 /// and blue rather than one of them.
 fn mixed_pixels(s: &Session) -> usize {
-    let img = vectorcraft_render::Renderer::new().render_region(&s.doc().unwrap().doc, Rect::new(110.0, 110.0, 170.0, 170.0), 2.0, true);
+    let img = vectorwaraq_render::Renderer::new().render_region(&s.doc().unwrap().doc, Rect::new(110.0, 110.0, 170.0, 170.0), 2.0, true);
     let mut mixed = 0;
     for y in 0..img.height {
         for x in 0..img.width {
@@ -335,7 +335,7 @@ fn anti_alias_off_draws_distorted_images_without_smoothing() {
     // The SVG asks viewers not to smooth the pieces either.
     let svg = |s: &mut Session| {
         let b64 = s.execute("document.export", &json!({"format": "svg"})).unwrap()["dataBase64"].as_str().unwrap().to_string();
-        String::from_utf8(vectorcraft_format::base64_decode(&b64).unwrap()).unwrap()
+        String::from_utf8(vectorwaraq_format::base64_decode(&b64).unwrap()).unwrap()
     };
     assert!(svg(&mut s).matches("image-rendering").count() >= 32);
     s.execute("object.envelope.options", &json!({"antiAlias": true})).unwrap();
@@ -344,7 +344,7 @@ fn anti_alias_off_draws_distorted_images_without_smoothing() {
     // Expanded, the pieces keep it through a native save.
     s.execute("object.envelope.expand", &json!({})).unwrap();
     let d = &s.doc().unwrap().doc;
-    let back = vectorcraft_format::load(&vectorcraft_format::save(d, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(d, false)).unwrap();
     let mut kept = 0;
     back.walk(|c| kept += (matches!(c.kind, NodeKind::Image(_)) && c.extras().pixelated) as usize);
     assert_eq!(kept, pieces);
@@ -365,7 +365,7 @@ fn transparency_masks_distorted_images_instead_of_clipping_them() {
     sel(&mut s, &[im]);
     let e = arch(&mut s, 80.0, json!({}));
     let region = Rect::new(80.0, 60.0, 160.0, 160.0);
-    let clipped = vectorcraft_render::Renderer::new().render_region(&s.doc().unwrap().doc, region, 2.0, true);
+    let clipped = vectorwaraq_render::Renderer::new().render_region(&s.doc().unwrap().doc, region, 2.0, true);
     assert!(clip_groups_in(&evaluated(&s, e)) >= 32);
     s.execute("object.envelope.options", &json!({"preserveShape": "transparency"})).unwrap();
     let out = evaluated(&s, e);
@@ -381,7 +381,7 @@ fn transparency_masks_distorted_images_instead_of_clipping_them() {
     }
     assert!(images >= 32 && masked == images, "{masked} of {images} pieces masked");
     // It draws as the clipping masks did.
-    let alpha = vectorcraft_render::Renderer::new().render_region(&s.doc().unwrap().doc, region, 2.0, true);
+    let alpha = vectorwaraq_render::Renderer::new().render_region(&s.doc().unwrap().doc, region, 2.0, true);
     let (mut sum, mut n) = (0u64, 0u64);
     for y in 0..clipped.height {
         for x in 0..clipped.width {
@@ -403,7 +403,7 @@ fn symbols_bend_with_the_envelope() {
             let art = Node::path(
                 NodeId(0),
                 shapes::rectangle(Rect::new(-10.0, -10.0, 10.0, 10.0)),
-                vectorcraft_doc::Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0),
+                vectorwaraq_doc::Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0),
             );
             d.symbols.push(Symbol { dynamic: false, name: "Box".into(), art: Arc::new(art) });
             let id = d.alloc_id();
@@ -419,7 +419,7 @@ fn symbols_bend_with_the_envelope() {
     assert!(pts.iter().any(|p| p.y < 90.0), "the symbol's art rose in the middle");
     // Editing the symbol redraws the envelope (the renderer's cache follows the symbol's art). The
     // arch lifts the middle of the 100..200 box by about 51, so (200, 120) is inside it.
-    let mut r = vectorcraft_render::Renderer::new();
+    let mut r = vectorwaraq_render::Renderer::new();
     let region = Rect::new(0.0, 0.0, 400.0, 300.0);
     assert!(r.render_region(&s.doc().unwrap().doc, region, 1.0, true).pixel(200, 120)[1] < 60);
     s.edit("edit symbol", |d, _| {
@@ -464,7 +464,7 @@ fn distort_appearance_bends_strokes_and_effects_with_the_art() {
     assert!(anchors(&out).len() > anchors(&[node(&s, a)]).len());
 }
 
-fn gradient_geom(nodes: &[Node]) -> Option<vectorcraft_color::GradientGeom> {
+fn gradient_geom(nodes: &[Node]) -> Option<vectorwaraq_color::GradientGeom> {
     let mut g = None;
     for n in nodes {
         n.walk(&mut |c| {
@@ -505,12 +505,12 @@ fn pattern_fills_bend_when_asked() {
         let dot = Node::path(
             NodeId(0),
             shapes::rectangle(Rect::new(0.0, 0.0, 5.0, 5.0)),
-            vectorcraft_doc::Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0),
+            vectorwaraq_doc::Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0),
         );
         let mut def = PatternDef::new("Dots", vec![Arc::new(dot)]);
         def.tile = Rect::new(0.0, 0.0, 20.0, 20.0);
         d.patterns.push(def);
-        d.node_mut(a).unwrap().appearance.set_fill(vectorcraft_doc::pattern::pattern_paint("Dots"));
+        d.node_mut(a).unwrap().appearance.set_fill(vectorwaraq_doc::pattern::pattern_paint("Dots"));
         Ok(())
     })
     .unwrap();
@@ -557,7 +557,7 @@ const SQUEEZED_WEIGHT: f64 = 8.0;
 /// half its width (a horizontal squeeze, the same everywhere): the session, the envelope and the
 /// height of the envelope's middle.
 fn squeezed(make: fn(&mut Session) -> NodeId, stroked: Stroked) -> (Session, NodeId, f64) {
-    use vectorcraft_doc::live::EnvelopeKind;
+    use vectorwaraq_doc::live::EnvelopeKind;
     let mut s = session();
     let a = make(&mut s);
     sel(&mut s, &[a]);
@@ -573,7 +573,7 @@ fn squeezed(make: fn(&mut Session) -> NodeId, stroked: Stroked) -> (Session, Nod
                 let mut appearance = (*n.appearance).clone();
                 appearance
                     .items
-                    .push(AppearanceItem::Stroke(vectorcraft_doc::StrokeLayer::new(Paint::solid(Color::rgb(1.0, 0.0, 0.0)), SQUEEZED_WEIGHT)));
+                    .push(AppearanceItem::Stroke(vectorwaraq_doc::StrokeLayer::new(Paint::solid(Color::rgb(1.0, 0.0, 0.0)), SQUEEZED_WEIGHT)));
                 n.appearance = appearance.into();
                 Ok(())
             })
@@ -602,7 +602,7 @@ fn squeezed(make: fn(&mut Session) -> NodeId, stroked: Stroked) -> (Session, Nod
 fn ink_across(s: &Session, y: f64) -> (f64, f64) {
     let scale = 8.0;
     let region = Rect::new(0.0, y - 0.5, 800.0, y + 0.5);
-    let r = vectorcraft_render::Renderer::new().render_region(&s.doc().unwrap().doc, region, scale, true);
+    let r = vectorwaraq_render::Renderer::new().render_region(&s.doc().unwrap().doc, region, scale, true);
     let row = (r.height / 2) as usize;
     let inked: Vec<usize> = (0..r.width as usize).filter(|i| r.pixels[(row * r.width as usize + i) * 4..][..3].iter().any(|c| *c < 128)).collect();
     let (first, last) = (inked.first().unwrap(), inked.last().unwrap());

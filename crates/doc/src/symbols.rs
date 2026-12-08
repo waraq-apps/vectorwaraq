@@ -6,7 +6,7 @@ use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use vectorcraft_geom::{Affine, Rect};
+use vectorwaraq_geom::{Affine, Rect};
 
 use crate::symbol_nine_slice::transformed;
 use crate::{AppearanceItem, Document, MAX_SYMBOL_NODES, NineSliceMap, Node, NodeKind, SYMBOL_HALF, Symbol};
@@ -543,7 +543,7 @@ impl<'a> SymbolBoxes<'a> {
     /// How far the visual box of an instance of the symbol named `name` grows in boxes made by
     /// [`Self::with_brush_art`]: `16 × max(w, 1) + 8` for the widest stroke `w` that
     /// [`Self::brush_width`] finds, as far as the renderer grows the cull bounds of a brushed path
-    /// (`brush_fx::cull_bounds` in vectorcraft-render). 0 in other boxes, while symbol art is
+    /// (`brush_fx::cull_bounds` in vectorwaraq-render). 0 in other boxes, while symbol art is
     /// measured, and when the art has no brushed stroke.
     pub(crate) fn brush_pad(&self, name: &str) -> f64 {
         if !self.brush_art.get() {
@@ -781,7 +781,7 @@ fn art_box(art: &Arc<Node>, symbols: &SymbolBoxes) -> Option<ArtBox> {
                 _ if n.clips() => n.children().and_then(|c| c.first()).and_then(|c| crate::hit::reshaped_clip_box(c)),
                 _ => None,
             };
-            reshaped = vectorcraft_geom::union_opt(reshaped, b.filter(finite));
+            reshaped = vectorwaraq_geom::union_opt(reshaped, b.filter(finite));
         });
     }
     Some(ArtBox { geometric, visual, reach, effects, brush, sliced, reshaped })
@@ -789,8 +789,8 @@ fn art_box(art: &Arc<Node>, symbols: &SymbolBoxes) -> Option<ArtBox> {
 
 #[cfg(test)]
 mod tests {
-    use vectorcraft_color::{Color, Paint};
-    use vectorcraft_geom::{Point, shapes};
+    use vectorwaraq_color::{Color, Paint};
+    use vectorwaraq_geom::{Point, shapes};
 
     use super::*;
     use crate::{Appearance, NodeId, Symbol};

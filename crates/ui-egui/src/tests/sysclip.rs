@@ -4,16 +4,16 @@
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use craft::platform::clipboard::{ClipboardBackend, ClipboardError, ClipboardImage, EventClipboard, Flavor, RGBA8};
+use waraq::platform::clipboard::{ClipboardBackend, ClipboardError, ClipboardImage, EventClipboard, Flavor, RGBA8};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Node, NodeKind};
-use vectorcraft_engine::Session;
-use vectorcraft_engine::cmd::clipboard::{BITMAP, Flavour, PDF, PNG, SVG, TEXT};
-use vectorcraft_geom::Point;
-use vectorcraft_tools::{PointerEvent, PointerKind};
+use vectorwaraq_doc::{Node, NodeKind};
+use vectorwaraq_engine::Session;
+use vectorwaraq_engine::cmd::clipboard::{BITMAP, Flavour, PDF, PNG, SVG, TEXT};
+use vectorwaraq_geom::Point;
+use vectorwaraq_tools::{PointerEvent, PointerKind};
 
 use crate::sysclip::engine_flavour;
-use crate::{Services, VectorcraftApp, background};
+use crate::{Services, VectorwaraqApp, background};
 
 /// The fake clipboard's contents: what the app wrote, or what "another app" copied.
 #[derive(Default)]
@@ -135,16 +135,16 @@ pub(super) fn fake() -> (Fake, Arc<Mutex<Board>>) {
 }
 
 /// Services with a fake system clipboard, for a test elsewhere that reads what a Copy wrote
-/// through [`VectorcraftApp::written_clipboard_text`].
+/// through [`VectorwaraqApp::written_clipboard_text`].
 pub(crate) fn fake_clipboard_services() -> Services {
     Services { clipboard: Some(Box::new(fake().0)), ..Default::default() }
 }
 
 /// An app with a document and a fake system clipboard, the view centred on (250, 180).
-pub(super) fn app() -> (VectorcraftApp, Arc<Mutex<Board>>) {
+pub(super) fn app() -> (VectorwaraqApp, Arc<Mutex<Board>>) {
     let (fake, board) = fake();
     let services = Services { clipboard: Some(Box::new(fake)), ..Default::default() };
-    let mut app = VectorcraftApp::new(Session::new(), services);
+    let mut app = VectorwaraqApp::new(Session::new(), services);
     run(&mut app, "file.new", json!({"width": 400, "height": 300}));
     let v = app.view_mut().unwrap();
     (v.center, v.fitted) = (Point::new(250.0, 180.0), true);
@@ -195,11 +195,11 @@ pub(super) fn copy_during_next_write(board: &Arc<Mutex<Board>>, mime: &'static s
     b.race_with_our_formats = our_formats;
 }
 
-pub(super) fn run(app: &mut VectorcraftApp, id: &str, p: Value) -> Value {
+pub(super) fn run(app: &mut VectorwaraqApp, id: &str, p: Value) -> Value {
     app.run(id, p).unwrap_or_else(|e| panic!("{id}: {e}"))
 }
 
-pub(super) fn copy_rect(app: &mut VectorcraftApp) {
+pub(super) fn copy_rect(app: &mut VectorwaraqApp) {
     let id = run(app, "shape.rectangle", json!({"x": 10, "y": 10, "width": 40, "height": 20}))["id"].clone();
     run(app, "paint.setFill", json!({"color": "#ff0000"}));
     run(app, "select.set", json!({"ids": [id]}));
@@ -216,13 +216,13 @@ pub(super) fn written(board: &Arc<Mutex<Board>>) -> Vec<&'static str> {
 }
 
 /// The objects the last paste selected.
-pub(super) fn pasted(app: &VectorcraftApp) -> Vec<Node> {
+pub(super) fn pasted(app: &VectorwaraqApp) -> Vec<Node> {
     let st = app.session.active().unwrap();
     st.selection.objects.iter().map(|id| st.doc.node(*id).unwrap().clone()).collect()
 }
 
 /// The objects on the first layer (its ruler guides left out).
-pub(super) fn count(app: &VectorcraftApp) -> usize {
+pub(super) fn count(app: &VectorwaraqApp) -> usize {
     app.session.active().unwrap().doc.layers[0].children().unwrap().iter().filter(|c| !c.is_ruler_guide()).count()
 }
 
@@ -281,34 +281,34 @@ pub(crate) fn blue_png() -> Vec<u8> {
         let __dyn: image::DynamicImage = img.into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
@@ -318,7 +318,7 @@ pub(crate) fn blue_png() -> Vec<u8> {
 /// One headless frame of the app delivering `events` (its tick, then its pass: shortcuts too, from
 /// the second frame on), then the commands the frame fired, which the window runs before its next
 /// frame; in the test's one context (in a new one the app starts its fonts over).
-pub(super) fn frame(app: &mut VectorcraftApp, events: Vec<egui::Event>) -> egui::FullOutput {
+pub(super) fn frame(app: &mut VectorwaraqApp, events: Vec<egui::Event>) -> egui::FullOutput {
     thread_local! {
         static CTX: egui::Context = crate::testing::ui_context();
     }
@@ -336,7 +336,7 @@ fn key(key: egui::Key, pressed: bool, modifiers: egui::Modifiers) -> egui::Event
 }
 
 /// [`app`] with the background worker of a host that writes from any thread, as the desktop app's.
-fn app_with_worker() -> (VectorcraftApp, Arc<Mutex<Board>>) {
+fn app_with_worker() -> (VectorwaraqApp, Arc<Mutex<Board>>) {
     let (mut app, board) = app();
     app.services.write_shared = Some(Arc::new(|_: &str, _: &[u8]| Err("no files are written here".into())));
     (app, board)
@@ -344,7 +344,7 @@ fn app_with_worker() -> (VectorcraftApp, Arc<Mutex<Board>>) {
 
 /// [`app_with_worker`], its worker busy with a job labeled `label` (none: another Copy's formats)
 /// until the sender is dropped.
-pub(super) fn app_with_busy_worker(label: &str) -> (VectorcraftApp, Arc<Mutex<Board>>, Sender<()>) {
+pub(super) fn app_with_busy_worker(label: &str) -> (VectorwaraqApp, Arc<Mutex<Board>>, Sender<()>) {
     let (mut app, board) = app_with_worker();
     let hold = hold_worker(&mut app, label);
     (app, board, hold)
@@ -353,7 +353,7 @@ pub(super) fn app_with_busy_worker(label: &str) -> (VectorcraftApp, Arc<Mutex<Bo
 /// Start a job labeled `label` that holds the worker until the sender is dropped (also when the
 /// test panics). No time limit: a test slowed past one by a loaded machine would see the held
 /// work run early.
-fn hold_worker(app: &mut VectorcraftApp, label: &str) -> Sender<()> {
+fn hold_worker(app: &mut VectorwaraqApp, label: &str) -> Sender<()> {
     let (hold, held) = channel::<()>();
     let work = move |_: background::Writer| {
         let _ = held.recv();
@@ -366,7 +366,7 @@ fn hold_worker(app: &mut VectorcraftApp, label: &str) -> Sender<()> {
 /// One headless frame of the whole window (app logic, then layout), in a context this test thread
 /// keeps for these frames; `copy`: text copied through egui in it, as a text field or the Type
 /// tool copies.
-fn window_frame(app: &mut VectorcraftApp, copy: Option<&str>) {
+fn window_frame(app: &mut VectorwaraqApp, copy: Option<&str>) {
     thread_local! {
         static CTX: egui::Context = crate::testing::ui_context();
     }
@@ -419,7 +419,7 @@ fn closed_paths_svg() -> String {
 }
 
 /// Paste the objects of [`closed_paths_svg`] from another app and select them all → their count.
-fn paste_closed_paths(app: &mut VectorcraftApp, board: &Arc<Mutex<Board>>) -> usize {
+fn paste_closed_paths(app: &mut VectorwaraqApp, board: &Arc<Mutex<Board>>) -> usize {
     copy_elsewhere(board, vec![(SVG, closed_paths_svg().into_bytes())]);
     run(app, "edit.paste", json!({}));
     run(app, "select.all", json!({}));
@@ -537,7 +537,7 @@ fn a_later_copy_replaces_formats_not_written_yet() {
 /// formats at once: they don't wait for that work.
 #[test]
 fn a_copy_while_the_worker_saves_writes_the_formats_at_once() {
-    let (mut app, board, hold) = app_with_busy_worker("Saving a.vectorcraft");
+    let (mut app, board, hold) = app_with_busy_worker("Saving a.vectorwaraq");
     copy_elsewhere(&board, vec![(TEXT, b"Words another app copied".to_vec())]);
     copy_rect(&mut app);
     assert_eq!(written(&board), [TEXT, SVG, PNG]);
@@ -555,34 +555,34 @@ pub(super) fn cut_short_png() -> Vec<u8> {
         let __dyn: image::DynamicImage = (image::RgbaImage::from_pixel(64, 32, image::Rgba([200, 30, 30, 255]))).into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
@@ -605,7 +605,7 @@ fn copy_says_in_the_status_bar_when_an_image_could_not_be_decoded() {
         background::wait_all(&mut app);
         assert_eq!((app.ui.status.as_str(), &app.ui.status_notes), ("Ready", &None), "worker {worker}: no note");
         for (id, said) in [("edit.copy", "Copied"), ("artboard.copy", "Copied"), ("edit.cut", "Cut")] {
-            vectorcraft_testkit::fixtures::place_cut_png(&mut app.session, &png, json!({}));
+            vectorwaraq_testkit::fixtures::place_cut_png(&mut app.session, &png, json!({}));
             app.status("Ready");
             let p = if id == "artboard.copy" { json!({"index": 0}) } else { json!({}) };
             run(&mut app, id, p);
@@ -641,9 +641,9 @@ fn copy_notes_are_counted_and_kept_in_order() {
 #[test]
 fn a_copy_note_does_not_replace_a_scripts_recording_limit() {
     let (mut app, board) = app_with_worker();
-    vectorcraft_testkit::fixtures::place_cut_png(&mut app.session, &cut_short_png(), json!({}));
+    vectorwaraq_testkit::fixtures::place_cut_png(&mut app.session, &cut_short_png(), json!({}));
     run(&mut app, crate::panels::actions::START_RECORDING, json!({}));
-    for _ in 0..vectorcraft_engine::script::actions::MAX_ACTION_STEPS - 1 {
+    for _ in 0..vectorwaraq_engine::script::actions::MAX_ACTION_STEPS - 1 {
         app.session.journal.push(("object.group".to_string(), json!({})));
     }
     app.session.script_frames = true;
@@ -664,9 +664,9 @@ fn a_copy_note_does_not_replace_a_scripts_recording_limit() {
 }
 
 /// Runs a script whose Copy is followed by commands that take a recording past its limit, to its end.
-fn run_copy_script_past_recording_limit(app: &mut VectorcraftApp) {
+fn run_copy_script_past_recording_limit(app: &mut VectorwaraqApp) {
     run(app, crate::panels::actions::START_RECORDING, json!({}));
-    for _ in 0..vectorcraft_engine::script::actions::MAX_ACTION_STEPS - 1 {
+    for _ in 0..vectorwaraq_engine::script::actions::MAX_ACTION_STEPS - 1 {
         app.session.journal.push(("object.group".to_string(), json!({})));
     }
     app.session.script_frames = true;
@@ -685,8 +685,8 @@ fn run_copy_script_past_recording_limit(app: &mut VectorcraftApp) {
 /// does not replace the recording limit's message either.
 #[test]
 fn a_copy_note_written_at_once_does_not_replace_a_scripts_recording_limit() {
-    let (mut app, board, hold) = app_with_busy_worker("Saving a.vectorcraft");
-    vectorcraft_testkit::fixtures::place_cut_png(&mut app.session, &cut_short_png(), json!({}));
+    let (mut app, board, hold) = app_with_busy_worker("Saving a.vectorwaraq");
+    vectorwaraq_testkit::fixtures::place_cut_png(&mut app.session, &cut_short_png(), json!({}));
     run_copy_script_past_recording_limit(&mut app);
     assert_eq!(written(&board), [TEXT, SVG, PNG], "the formats are written before the save ends");
     let limit = "the action already has 10,000 steps";
@@ -700,8 +700,8 @@ fn a_copy_note_written_at_once_does_not_replace_a_scripts_recording_limit() {
 /// in place of the recording limit's message.
 #[test]
 fn a_copy_written_at_once_that_fails_is_reported_over_a_scripts_recording_limit() {
-    let (mut app, board, hold) = app_with_busy_worker("Saving a.vectorcraft");
-    vectorcraft_testkit::fixtures::place_cut_png(&mut app.session, &cut_short_png(), json!({}));
+    let (mut app, board, hold) = app_with_busy_worker("Saving a.vectorwaraq");
+    vectorwaraq_testkit::fixtures::place_cut_png(&mut app.session, &cut_short_png(), json!({}));
     refuse_writes(&board, true);
     run_copy_script_past_recording_limit(&mut app);
     assert!(app.ui.status.starts_with("Couldn't copy to the system clipboard: "), "the failure is shown: {}", app.ui.status);
@@ -714,14 +714,14 @@ fn a_copy_written_at_once_that_fails_is_reported_over_a_scripts_recording_limit(
 #[test]
 fn a_copy_note_does_not_replace_a_newer_message() {
     let (mut app, board, hold) = app_with_busy_worker("");
-    vectorcraft_testkit::fixtures::place_cut_png(&mut app.session, &cut_short_png(), json!({}));
+    vectorwaraq_testkit::fixtures::place_cut_png(&mut app.session, &cut_short_png(), json!({}));
     app.status("Ready");
     run(&mut app, "edit.copy", json!({}));
-    app.status("Saved /out/a.vectorcraft");
+    app.status("Saved /out/a.vectorwaraq");
     drop(hold);
     background::wait_all(&mut app);
     assert_eq!(written(&board), [TEXT, SVG, PNG]);
-    assert_eq!((app.ui.status.as_str(), &app.ui.status_notes), ("Saved /out/a.vectorcraft", &None));
+    assert_eq!((app.ui.status.as_str(), &app.ui.status_notes), ("Saved /out/a.vectorwaraq", &None));
 }
 
 /// A message set while a Copy's formats are made on the worker stays even when its text is the
@@ -730,7 +730,7 @@ fn a_copy_note_does_not_replace_a_newer_message() {
 fn a_copy_note_does_not_replace_a_message_with_the_same_text() {
     for then in ["status", "file.new"] {
         let (mut app, board, hold) = app_with_busy_worker("");
-        vectorcraft_testkit::fixtures::place_cut_png(&mut app.session, &cut_short_png(), json!({}));
+        vectorwaraq_testkit::fixtures::place_cut_png(&mut app.session, &cut_short_png(), json!({}));
         app.status("");
         run(&mut app, "edit.copy", json!({}));
         if then == "status" {
@@ -754,7 +754,7 @@ fn a_copy_without_notes_clears_an_earlier_copys_notes() {
     for worker in [false, true] {
         for (then, kept) in [(None, ""), (Some("Ready"), "Ready"), (Some(earlier.as_str()), earlier.as_str())] {
             let (mut app, _) = if worker { app_with_worker() } else { app() };
-            vectorcraft_testkit::fixtures::place_cut_png(&mut app.session, &cut_short_png(), json!({}));
+            vectorwaraq_testkit::fixtures::place_cut_png(&mut app.session, &cut_short_png(), json!({}));
             run(&mut app, "edit.copy", json!({}));
             background::wait_all(&mut app);
             assert_eq!(app.ui.status, earlier, "worker {worker}, {then:?}");
@@ -798,14 +798,14 @@ fn the_menus_paste_into_a_field_waits_for_the_formats() {
     run(&mut app, "select.set", json!({"ids": [t]}));
     copy_elsewhere(&board, vec![(TEXT, b"Words another app copied".to_vec())]);
     run(&mut app, "edit.copy", json!({}));
-    let hold = hold_worker(&mut app, "Saving a.vectorcraft");
+    let hold = hold_worker(&mut app, "Saving a.vectorwaraq");
     // A text field with the keyboard; in the second frame Paste is chosen from the menu.
     let (ctx, id, mut field) = (crate::testing::ui_context(), egui::Id::unique("field"), String::new());
     for paste in [false, true] {
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
             if paste {
-                craft::ui::runtime::commands::fire(ui.ctx(), "edit.paste", craft::ui::runtime::commands::FireSource::Menu);
-                for fired in &craft::ui::runtime::frame::take_output(ui.ctx()).fired {
+                waraq::ui::runtime::commands::fire(ui.ctx(), "edit.paste", waraq::ui::runtime::commands::FireSource::Menu);
+                for fired in &waraq::ui::runtime::frame::take_output(ui.ctx()).fired {
                     crate::shortcuts::run_fired(&mut app, ui.ctx(), fired);
                 }
             }
@@ -839,8 +839,8 @@ fn the_menus_paste_into_a_field_after_a_refused_textless_copy_takes_nothing() {
     for paste in [false, true] {
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
             if paste {
-                craft::ui::runtime::commands::fire(ui.ctx(), "edit.paste", craft::ui::runtime::commands::FireSource::Menu);
-                for fired in &craft::ui::runtime::frame::take_output(ui.ctx()).fired {
+                waraq::ui::runtime::commands::fire(ui.ctx(), "edit.paste", waraq::ui::runtime::commands::FireSource::Menu);
+                for fired in &waraq::ui::runtime::frame::take_output(ui.ctx()).fired {
                     crate::shortcuts::run_fired(&mut app, ui.ctx(), fired);
                 }
             }
@@ -884,12 +884,12 @@ fn a_paste_chord_into_type_waits_for_the_formats() {
     let (mut app, board) = app_with_worker();
     frame(&mut app, vec![]);
     frame(&mut app, vec![]);
-    let texts = |app: &VectorcraftApp| -> Vec<String> {
+    let texts = |app: &VectorwaraqApp| -> Vec<String> {
         let layer = &app.session.active().unwrap().doc.layers[0];
         layer.children().unwrap().iter().filter_map(|n| if let NodeKind::Text(t) = &n.kind { Some(t.plain_text()) } else { None }).collect()
     };
     let read = || vec![egui::Event::Paste("Words another app copied".into())];
-    let paste_into_new_type = |app: &mut VectorcraftApp, y: f64, frames: Vec<Vec<egui::Event>>| {
+    let paste_into_new_type = |app: &mut VectorwaraqApp, y: f64, frames: Vec<Vec<egui::Event>>| {
         app.select_tool("type");
         let view = app.view_info();
         for kind in [PointerKind::Down, PointerKind::Up] {
@@ -953,15 +953,15 @@ fn the_worker_makes_the_formats_the_session_makes() {
     // Copy the selection, then compare the formats the worker wrote with the session's. A PDF is
     // dated to the second it is made in, so when formats with a PDF differ and the clock has moved
     // to another second since the Copy, they are compared again after another Copy.
-    let check = |app: &mut VectorcraftApp, what: &str, mimes: &[&str]| {
+    let check = |app: &mut VectorwaraqApp, what: &str, mimes: &[&str]| {
         for _ in 0..100 {
-            let second = vectorcraft_doc::metadata::output_time();
+            let second = vectorwaraq_doc::metadata::output_time();
             run(app, "edit.copy", json!({}));
             assert_eq!(app.background.jobs.len(), 1, "{what}: made on the worker");
             background::wait_all(app);
             assert_eq!(written(&board), mimes, "{what}");
             let session = app.session.clipboard_flavours();
-            let dated = mimes.contains(&PDF) && vectorcraft_doc::metadata::output_time() != second;
+            let dated = mimes.contains(&PDF) && vectorwaraq_doc::metadata::output_time() != second;
             if board.lock().unwrap().flavours == session || !dated {
                 assert_eq!(board.lock().unwrap().flavours, session, "{what}");
                 return;
@@ -981,7 +981,7 @@ fn the_worker_makes_the_formats_the_session_makes() {
     run(&mut app, "effect.apply", json!({"effect": "stylize.dropShadow", "params": {"x": 3}}));
     run(&mut app, "object.setProps", json!({"opacity": 50}));
     check(&mut app, "a group", &[TEXT, SVG, PNG]);
-    run(&mut app, "clipboard.importImage", json!({"dataBase64": vectorcraft_format::base64_encode(&blue_png())}));
+    run(&mut app, "clipboard.importImage", json!({"dataBase64": vectorwaraq_format::base64_encode(&blue_png())}));
     run(&mut app, "edit.paste", json!({}));
     check(&mut app, "an embedded image", &[TEXT, SVG, PNG]);
     let t = run(&mut app, "text.create", json!({"x": 20, "y": 250, "text": "Words"}))["id"].clone();
@@ -1062,23 +1062,23 @@ fn a_bitmap_read_off_the_ui_thread_is_not_decoded_again() {
     img.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
     copy_elsewhere(&board, vec![(TEXT, b"https://example.com/images/cat.png".to_vec()), (PNG, png)]);
     let make = app.adopt_system_clipboard_or_defer(true).unwrap().expect("the picture is read later");
-    let before = vectorcraft_doc::decode::decodes();
+    let before = vectorwaraq_doc::decode::decodes();
     let (mime, read) = crate::sysclip::read_bitmap(make().expect("a picture"));
     app.adopt_image_read(mime, Some([250.0, 180.0]), read).unwrap();
     // The paste the read was for, of the internal clipboard the read loaded.
     app.session.execute("edit.paste", &json!({})).unwrap();
-    assert_eq!(vectorcraft_doc::decode::decodes() - before, 0, "the pixels were decoded again");
+    assert_eq!(vectorwaraq_doc::decode::decodes() - before, 0, "the pixels were decoded again");
     let NodeKind::Image(im) = &pasted(&app)[0].kind else { panic!("not an image: {:?}", pasted(&app)[0].kind) };
     assert_eq!((im.width, im.height), (3, 2));
     let blob = &app.session.active().unwrap().doc.images[&im.key];
     assert_eq!(image::load_from_memory(&blob.bytes).unwrap().to_rgba8(), img, "the document keeps the copied pixels");
     // The first draw paints the image from the pixels the read kept.
     let center = im.xf * Point::new(1.5, 1.0);
-    let decodes = vectorcraft_render::image_decodes();
+    let decodes = vectorwaraq_render::image_decodes();
     let doc = &app.session.active().unwrap().doc;
-    let opts = vectorcraft_render::RenderOptions::default();
-    let r = vectorcraft_render::Renderer::new().render(doc, 800, 800, vectorcraft_geom::Affine::IDENTITY, &opts);
-    assert_eq!(vectorcraft_render::image_decodes(), decodes, "the first draw decoded the pasted image");
+    let opts = vectorwaraq_render::RenderOptions::default();
+    let r = vectorwaraq_render::Renderer::new().render(doc, 800, 800, vectorwaraq_geom::Affine::IDENTITY, &opts);
+    assert_eq!(vectorwaraq_render::image_decodes(), decodes, "the first draw decoded the pasted image");
     assert!(r.pixel(center.x as u32, center.y as u32)[3] > 0, "the pasted image is drawn at {center:?}");
 }
 
@@ -1166,9 +1166,9 @@ fn keyboard_paste_of_a_bitmap_without_a_paste_event() {
 }
 
 /// An app on a host that reads its clipboard only inside a paste event (the web).
-fn web_app() -> VectorcraftApp {
+fn web_app() -> VectorwaraqApp {
     let clipboard = EventClipboard::new(|| 0, |_| Ok(0));
-    VectorcraftApp::new(Session::new(), Services { clipboard: Some(Box::new(clipboard)), ..Default::default() })
+    VectorwaraqApp::new(Session::new(), Services { clipboard: Some(Box::new(clipboard)), ..Default::default() })
 }
 
 #[test]

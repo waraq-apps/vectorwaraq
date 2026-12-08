@@ -3,9 +3,9 @@
 //! tool's do, through the whole engine (#5477).
 
 use serde_json::json;
-use vectorcraft_doc::{LiveShape, NodeKind};
-use vectorcraft_geom::{Point, Rect, Vec2};
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+use vectorwaraq_doc::{LiveShape, NodeKind};
+use vectorwaraq_geom::{Point, Rect, Vec2};
+use vectorwaraq_tools::{Mods, PointerEvent, PointerKind, ToolKey};
 
 use crate::*;
 

@@ -1,9 +1,9 @@
 //! Engine-only controls for explicit automatic Align references.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeId;
-use vectorcraft_engine::Session;
-use vectorcraft_geom::Point;
+use vectorwaraq_doc::NodeId;
+use vectorwaraq_engine::Session;
+use vectorwaraq_geom::Point;
 
 fn session() -> Session {
     let mut s = Session::new();

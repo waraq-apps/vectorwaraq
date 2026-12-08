@@ -16,7 +16,7 @@ fn session() -> (Session, u64) {
 /// `file.print {p}` → (PDF bytes, its answer).
 fn print(s: &mut Session, p: Value) -> (Vec<u8>, Value) {
     let v = s.execute("file.print", &p).unwrap_or_else(|e| panic!("{p}: {e}"));
-    (vectorcraft_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap(), v)
+    (vectorwaraq_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap(), v)
 }
 
 #[test]
@@ -35,16 +35,16 @@ fn setup_is_saved_with_the_document_as_one_undo_step() {
     assert_eq!(s.doc().unwrap().history.undo.len(), undo + 1);
     // Saved in the native file, and gone again after undoing both steps.
     let doc = &s.doc().unwrap().doc;
-    let back = vectorcraft_format::load(&vectorcraft_format::save(doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(doc, false)).unwrap();
     assert_eq!(back.print_setup, doc.print_setup);
     assert!(back.print_setup.as_ref().is_some_and(|p| p["copies"] == 3));
     s.execute("edit.undo", &json!({})).unwrap();
     s.execute("edit.undo", &json!({})).unwrap();
     assert!(s.doc().unwrap().doc.print_setup.is_none());
     // Files from before print settings load without them.
-    let mut v: Value = serde_json::from_slice(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let mut v: Value = serde_json::from_slice(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     v.as_object_mut().unwrap().remove("print_setup");
-    assert!(vectorcraft_format::load(v.to_string().as_bytes()).unwrap().print_setup.is_none());
+    assert!(vectorwaraq_format::load(v.to_string().as_bytes()).unwrap().print_setup.is_none());
 }
 
 #[test]
@@ -54,10 +54,10 @@ fn overprint_black_is_saved_with_the_setup_and_in_presets() {
     let v = s.execute("print.setup", &json!({"settings": {"output": {"mode": "separations", "overprintBlack": true}}})).unwrap();
     assert_eq!(v["settings"]["output"]["overprintBlack"], true);
     let doc = &s.doc().unwrap().doc;
-    let back = vectorcraft_format::load(&vectorcraft_format::save(doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(doc, false)).unwrap();
     assert!(back.print_setup.as_ref().is_some_and(|p| p["output"]["overprintBlack"] == true), "kept in the native file");
     // Settings saved before the option load with it off; a value that is not true or false is refused.
-    let old: vectorcraft_pdf::PrintSettings = serde_json::from_value(json!({"output": {"mode": "separations"}})).unwrap();
+    let old: vectorwaraq_pdf::PrintSettings = serde_json::from_value(json!({"output": {"mode": "separations"}})).unwrap();
     assert!(!old.output.overprint_black);
     assert!(matches!(s.execute("print.setup", &json!({"settings": {"output": {"overprintBlack": "yes"}}})), Err(EngineError::BadParams { .. })));
     // Print presets keep it and list it as a change from [Default].
@@ -95,7 +95,7 @@ fn the_scale_link_keeps_width_and_height_equal() {
     assert_eq!(s.execute("print.preview", &json!({})).unwrap()["sheets"][0]["scale"], json!([50.0, 50.0]));
     // Kept in the native file and in print presets.
     let doc = &s.doc().unwrap().doc;
-    let back = vectorcraft_format::load(&vectorcraft_format::save(doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(doc, false)).unwrap();
     assert_eq!(back.print_setup.as_ref().map(|p| p["scale"].clone()), Some(json!({"width": 50.0, "height": 50.0, "linked": true})));
     s.execute("print.presets.save", &json!({"name": "Apart", "settings": {"scaling": "custom", "scale": {"width": 30, "height": 90}}})).unwrap();
     let preset = s.prefs.print_presets.iter().find(|p| p.name == "Apart").map(|p| p.settings.scale.clone());
@@ -109,7 +109,7 @@ fn the_scale_link_keeps_width_and_height_equal() {
 fn a_scale_saved_without_the_link_keeps_its_width_and_height() {
     let (mut s, _) = session();
     // Settings saved before the link had no `linked`: they print as they did, unlinked.
-    let mut old = serde_json::to_value(vectorcraft_pdf::PrintSettings::default()).unwrap();
+    let mut old = serde_json::to_value(vectorwaraq_pdf::PrintSettings::default()).unwrap();
     old["scaling"] = json!("custom");
     old["scale"] = json!({"width": 50, "height": 200});
     let mut doc = (*s.doc().unwrap().doc).clone();
@@ -128,7 +128,7 @@ fn print_writes_the_saved_setup_with_overrides() {
     s.execute("print.setup", &json!({"settings": {"media": "a4", "scaling": "fit"}})).unwrap();
     let (bytes, v) = print(&mut s, json!({"settings": {"copies": 2}}));
     assert_eq!(v["pages"], 2);
-    let info = vectorcraft_pdf::info(&bytes, None).unwrap();
+    let info = vectorwaraq_pdf::info(&bytes, None).unwrap();
     assert_eq!(info.pages.len(), 2);
     // A4 turned landscape for the wide artboard.
     assert_eq!((info.pages[0].width.round(), info.pages[0].height.round()), (842.0, 595.0));
@@ -156,7 +156,7 @@ fn print_takes_a_print_preset_by_name() {
     let mut s = four_artboards_and_a_preset();
     // The preset's settings stand in for the document's: one copy of artboard 4.
     let (bytes, v) = print(&mut s, json!({"preset": "sheet"}));
-    assert_eq!((v["pages"].clone(), vectorcraft_pdf::info(&bytes, None).unwrap().pages.len()), (json!(1), 1));
+    assert_eq!((v["pages"].clone(), vectorwaraq_pdf::info(&bytes, None).unwrap().pages.len()), (json!(1), 1));
     let (_, v) = print(&mut s, json!({"preset": "Sheet", "settings": {"copies": 3}}));
     assert_eq!(v["pages"], 3, "settings apply over the preset's");
     let (_, v) = print(&mut s, json!({"preset": "[Default]"}));
@@ -235,7 +235,7 @@ fn copies_per_sheet_print_a_grid_of_the_artboard() {
     // The PDF draws the card's paths nine times.
     let cards = |bytes: &[u8]| {
         let mut n = 0;
-        vectorcraft_pdf::import(bytes).unwrap().walk(|node| {
+        vectorwaraq_pdf::import(bytes).unwrap().walk(|node| {
             n += usize::from(node.path_data().and_then(|p| p.bounds()).is_some_and(|b| (b.width().round(), b.height().round()) == (144.0, 252.0)))
         });
         n
@@ -247,7 +247,7 @@ fn copies_per_sheet_print_a_grid_of_the_artboard() {
     // PostScript places the art once per copy.
     let mut ps = |p: Value| {
         let v = s.execute("file.print", &p).unwrap();
-        String::from_utf8(vectorcraft_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap()).unwrap()
+        String::from_utf8(vectorwaraq_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap()).unwrap()
     };
     let one = ps(json!({"format": "postscript"})).matches(" cm\n").count();
     let grid = ps(json!({"format": "postscript", "settings": {"copiesPerSheet": true, "gutter": 18}})).matches(" cm\n").count();
@@ -344,7 +344,7 @@ fn what_a_print_loses_comes_before_the_notes_on_the_options() {
         assert!(n.last().is_some_and(|w| w.starts_with("a fixed flatness")), "{n:?}");
     }
     // PostScript doesn't apply the printer profile.
-    let profile = json!({"format": "postscript", "settings": {"color": {"profile": vectorcraft_color::cms::SRGB}}});
+    let profile = json!({"format": "postscript", "settings": {"color": {"profile": vectorwaraq_color::cms::SRGB}}});
     let n = notes(&s.execute("file.print", &profile).unwrap());
     assert!(n.iter().any(|w| w.contains("Nonexistent Sans Probe")), "{n:?}");
     assert!(n.last().is_some_and(|w| w.starts_with("the printer profile")), "{n:?}");
@@ -383,7 +383,7 @@ fn type_that_does_not_fit_its_frame_is_named() {
 #[test]
 fn for_a_printer_a_landscape_page_is_written_upright() {
     let (mut s, _) = session();
-    let size = |pdf: &[u8]| vectorcraft_pdf::info(pdf, None).unwrap().pages.iter().map(|p| (p.width, p.height)).collect::<Vec<_>>();
+    let size = |pdf: &[u8]| vectorwaraq_pdf::info(pdf, None).unwrap().pages.iter().map(|p| (p.width, p.height)).collect::<Vec<_>>();
     let settings = json!({"autoRotate": false, "orientation": "landscape"});
     let (saved, _) = print(&mut s, json!({"settings": settings}));
     assert_eq!(size(&saved), [(792.0, 612.0)]);
@@ -400,7 +400,7 @@ fn a_spot_ink_converted_to_process_is_saved_and_listed_without_a_plate() {
     let v = s.execute("print.setup", &json!({"settings": {"output": {"mode": "separations", "inks": [ink]}}})).unwrap();
     assert_eq!(v["settings"]["output"]["inks"], json!([{"name": "Gold", "print": true, "convertToProcess": true}]));
     let doc = &s.doc().unwrap().doc;
-    let back = vectorcraft_format::load(&vectorcraft_format::save(doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(doc, false)).unwrap();
     assert_eq!(back.print_setup.as_ref().map(|p| p["output"]["inks"][0]["convertToProcess"].clone()), Some(json!(true)), "kept in the file");
     let pv = s.execute("print.preview", &json!({})).unwrap();
     let names = |list: &Value| list.as_array().unwrap().iter().map(|i| i["name"].as_str().unwrap().to_string()).collect::<Vec<_>>();

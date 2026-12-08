@@ -1,4 +1,4 @@
-//! Commands a filter plug-in calls with `vc_call` ([`vectorcraft_plugins::host`]): which commands a
+//! Commands a filter plug-in calls with `vc_call` ([`vectorwaraq_plugins::host`]): which commands a
 //! plug-in may never call ([`denied`]), the call itself ([`call`]), and the run around the calls
 //! ([`transaction`]).
 //!
@@ -25,7 +25,7 @@ mod reviewed;
 use std::sync::Arc;
 
 use serde_json::Value;
-use vectorcraft_plugins::host::{CALL_COMMAND_FAILED, CALL_DENIED_COMMAND, CALL_DISABLED, CALL_UNKNOWN_COMMAND, CallFailure};
+use vectorwaraq_plugins::host::{CALL_COMMAND_FAILED, CALL_DENIED_COMMAND, CALL_DISABLED, CALL_UNKNOWN_COMMAND, CallFailure};
 
 use super::CommandSpec;
 use crate::{EngineError, Result, Session};
@@ -346,7 +346,7 @@ fn denied_by_rule(spec: &CommandSpec) -> Option<&'static str> {
 
 /// The ids `m`'s `commandAllowlist` names that no command has (a later version may add them; a
 /// call of one fails), and those a plug-in may never call ([`denied`]).
-pub(crate) fn check_allowlist(m: &vectorcraft_plugins::Manifest) -> (Vec<&str>, Vec<&str>) {
+pub(crate) fn check_allowlist(m: &vectorwaraq_plugins::Manifest) -> (Vec<&str>, Vec<&str>) {
     let (mut unknown, mut refused) = (Vec::new(), Vec::new());
     for id in &m.command_allowlist {
         match super::find_command(id) {
@@ -363,7 +363,7 @@ pub(crate) fn check_allowlist(m: &vectorcraft_plugins::Manifest) -> (Vec<&str>, 
 /// (`plugin.panelEvent`), or `None` when it may: its `commandAllowlist` names the command, a
 /// plug-in may call it ([`denied`]), and `args` names no plug-in ([`names_plugin`]) and no file or
 /// folder ([`names_file`]), as for a filter's call ([`call`]).
-pub(crate) fn panel_refuses(m: &vectorcraft_plugins::Manifest, id: &str, args: &Value) -> Option<&'static str> {
+pub(crate) fn panel_refuses(m: &vectorwaraq_plugins::Manifest, id: &str, args: &Value) -> Option<&'static str> {
     if !m.allows_call(id) {
         return Some("its manifest's `commandAllowlist` doesn't list it");
     }
@@ -426,7 +426,7 @@ fn names_plugin(id: &str, args: &Value) -> bool {
             continue;
         }
         match v {
-            Value::String(s) if named && s.starts_with(vectorcraft_plugins::PREFIX) => return true,
+            Value::String(s) if named && s.starts_with(vectorwaraq_plugins::PREFIX) => return true,
             Value::Array(a) => stack.extend(a.iter().enumerate().map(|(i, x)| (x, place.item(i, None), named))),
             Value::Object(o) => stack.extend(o.iter().map(|(k, x)| (x, place.member(k, None).0, PLUGIN_KEYS.contains(&k.as_str())))),
             _ => {}
@@ -688,7 +688,7 @@ pub(crate) struct Saved {
     paint: crate::PaintDefaults,
     fill_active: bool,
     draw_mode: crate::DrawMode,
-    draw_inside: Option<vectorcraft_doc::NodeId>,
+    draw_inside: Option<vectorwaraq_doc::NodeId>,
     clipboard: crate::Clipboard,
     clipboard_copied: bool,
     copies: u64,
@@ -699,14 +699,14 @@ pub(crate) struct Saved {
     gradient_stop: Option<(usize, super::gradient::StopOwner)>,
     freeform_point: Option<(usize, super::gradient::StopOwner)>,
     active_appearance_item: Option<super::appearance::ActiveItem>,
-    eyedropper_sample: Option<Arc<vectorcraft_doc::Node>>,
-    last_solid: vectorcraft_color::Color,
-    last_gradient: vectorcraft_color::GradientPaint,
-    recent_colors: Vec<vectorcraft_color::Color>,
+    eyedropper_sample: Option<Arc<vectorwaraq_doc::Node>>,
+    last_solid: vectorwaraq_color::Color,
+    last_gradient: vectorwaraq_color::GradientPaint,
+    recent_colors: Vec<vectorwaraq_color::Color>,
     recent_urls: Vec<String>,
     global_edit_options: super::globaledit::Options,
     select_similar: &'static str,
-    envelope_defaults: Option<(vectorcraft_doc::live::EnvelopeOptions, f64)>,
+    envelope_defaults: Option<(vectorwaraq_doc::live::EnvelopeOptions, f64)>,
 }
 
 impl Saved {
@@ -992,7 +992,7 @@ mod tests {
     fn a_confined_call_reads_no_file() {
         use serde_json::json;
         let file = std::env::temp_dir().join(format!("vc-plugin-call-texture-{}.png", std::process::id()));
-        let png = vectorcraft_trace::Raster::from_fn(8, 8, |x, y| if (x + y) % 2 == 0 { [0, 0, 0, 255] } else { [255, 255, 255, 255] }).encode_png();
+        let png = vectorwaraq_trace::Raster::from_fn(8, 8, |x, y| if (x + y) % 2 == 0 { [0, 0, 0, 255] } else { [255, 255, 255, 255] }).encode_png();
         std::fs::write(&file, png).unwrap();
         let mut s = Session::new();
         s.execute("file.new", &json!({"width": 200, "height": 200})).unwrap();

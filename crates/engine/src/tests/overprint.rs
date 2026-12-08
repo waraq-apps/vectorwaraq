@@ -2,9 +2,9 @@
 //! legacy Overprint Black list, and Edit → Edit Colors → Overprint Black.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, Node, NodeKind};
-use vectorcraft_geom::Affine;
-use vectorcraft_render::{RenderOptions, Renderer};
+use vectorwaraq_doc::{Document, Node, NodeKind};
+use vectorwaraq_geom::Affine;
+use vectorwaraq_render::{RenderOptions, Renderer};
 
 use crate::*;
 
@@ -87,7 +87,7 @@ fn cyan_stroke_overprinting_yellow_previews_green_under_the_stroke_only() {
     // Separations Preview implies overprint preview.
     let mut r = Renderer::new();
     r.threads = 0;
-    let seps = vectorcraft_render::proof::ProofSetup { separations: Some(vec!["Yellow".into()]), ..Default::default() };
+    let seps = vectorwaraq_render::proof::ProofSetup { separations: Some(vec!["Yellow".into()]), ..Default::default() };
     let opts = RenderOptions { background: Some([255, 255, 255, 255]), proof: Some(seps), ..Default::default() };
     let px = r.render(&doc, 100, 100, Affine::IDENTITY, &opts).pixel(stroke.0, stroke.1);
     assert!(px[0] < 100, "the yellow plate keeps its ink under the overprinting stroke: {px:?}");
@@ -159,7 +159,7 @@ fn overprinting_type_previews_through() {
     let t = NodeId(s.execute("text.create", &json!({"x": 5, "y": 90, "text": "H", "size": 90})).unwrap()["id"].as_u64().unwrap());
     s.execute("paint.setFill", &json!({"ids": [t.0], "color": cyan_ink()})).unwrap();
     let doc = s.doc().unwrap().doc.clone();
-    let b = vectorcraft_render::Renderer::new().render(&doc, 100, 100, Affine::IDENTITY, &RenderOptions::default());
+    let b = vectorwaraq_render::Renderer::new().render(&doc, 100, 100, Affine::IDENTITY, &RenderOptions::default());
     // A pixel the glyph covers.
     let (x, y) = (0..100u32).flat_map(|y| (0..100u32).map(move |x| (x, y))).find(|&(x, y)| cyan(b.pixel(x, y))).expect("the glyph draws");
     s.execute("object.setOverprint", &json!({"fill": true, "ids": [t.0]})).unwrap();
@@ -175,11 +175,11 @@ fn old_documents_with_an_overprint_black_list_still_preview() {
     // How older versions stored Overprint Black.
     let mut old = (*s.doc().unwrap().doc).clone();
     old.unknown.insert("overprintBlack".into(), json!([k.0]));
-    let bytes = vectorcraft_format::save(&old, false);
+    let bytes = vectorwaraq_format::save(&old, false);
     let text = String::from_utf8(bytes.clone()).unwrap();
     assert!(text.contains("\"overprintBlack\"") && !text.contains("\"overprint\""));
 
-    let doc = vectorcraft_format::load(&bytes).unwrap();
+    let doc = vectorwaraq_format::load(&bytes).unwrap();
     assert!(!doc.unknown.contains_key("overprintBlack"), "migrated on load");
     let n = doc.node(k).unwrap();
     assert!(n.appearance.fill().unwrap().overprint && !n.appearance.stroke().unwrap().overprint, "the black fill, not the cyan stroke");
@@ -189,7 +189,7 @@ fn old_documents_with_an_overprint_black_list_still_preview() {
     assert!((knock[0] as i32 - knock[2] as i32).abs() < 8, "knockout without the preview: {knock:?}");
 
     // The flags round-trip through the native format.
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&doc, false)).unwrap();
     assert_eq!(back.node(k).unwrap().appearance, n.appearance);
 }
 
@@ -287,7 +287,7 @@ fn plate(doc: &Document, plate: &str) -> Vec<u8> {
 
 fn plate_with_renderer(r: &mut Renderer, doc: &Document, plate: &str) -> Vec<u8> {
     r.threads = 0;
-    let seps = vectorcraft_render::proof::ProofSetup { separations: Some(vec![plate.into()]), ..Default::default() };
+    let seps = vectorwaraq_render::proof::ProofSetup { separations: Some(vec![plate.into()]), ..Default::default() };
     let opts = RenderOptions { background: Some([255, 255, 255, 255]), proof: Some(seps), ..Default::default() };
     let image = r.render(doc, 100, 100, Affine::IDENTITY, &opts);
     (0..100 * 100).map(|i| image.pixel(i % 100, i / 100)[0]).collect()
@@ -342,7 +342,7 @@ fn classic_3d_black_overprint_shades_on_the_black_plate() {
 
     let pdf_overprints = |s: &mut Session| {
         let v = s.execute("document.exportPdf", &json!({"compression": {"compressText": false}, "preserveEditing": false})).unwrap();
-        let bytes = vectorcraft_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap();
+        let bytes = vectorwaraq_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap();
         String::from_utf8_lossy(&bytes).matches("/OP true/op true/OPM 1").count()
     };
     let (mut over, mut black) = (over, black);

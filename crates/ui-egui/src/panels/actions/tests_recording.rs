@@ -1,9 +1,9 @@
 use super::tests_support::*;
 use super::*;
-use craft::ui::dialog::StackDialog;
+use waraq::ui::dialog::StackDialog;
 use std::collections::BTreeSet;
-use vectorcraft_engine::Session;
-use vectorcraft_engine::cmd::toast::{Level, Toast};
+use vectorwaraq_engine::Session;
+use vectorwaraq_engine::cmd::toast::{Level, Toast};
 
 use crate::dialogs::action_stop::RecordStopDialog;
 
@@ -11,7 +11,7 @@ use crate::dialogs::action_stop::RecordStopDialog;
 /// recording began.
 #[test]
 fn a_recording_keeps_its_steps_when_a_canceled_undo_group_drops_earlier_entries() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     let rect = |x: i32| json!({"x": x, "y": 10, "width": 20, "height": 20});
     for (id, p) in [
         ("file.new", json!({"width": 200, "height": 100})),
@@ -75,7 +75,7 @@ fn insert_select_path_goes_into_the_recording() {
     let (mut app, _, [first, _]) = app_with_two_rectangles();
     app.run(START_RECORDING, json!({})).unwrap();
     assert_eq!(app.run(INSERT_SELECT_PATH, json!({})).unwrap(), json!({"recording": true}));
-    assert_eq!(app.session.active().unwrap().selection.objects, [vectorcraft_doc::NodeId(first)]);
+    assert_eq!(app.session.active().unwrap().selection.objects, [vectorwaraq_doc::NodeId(first)]);
     app.run(STOP_RECORDING, json!({})).unwrap();
     let recorded = set_actions(&app, 0).pop().unwrap();
     assert_eq!(recorded.steps.len(), 1);
@@ -190,7 +190,7 @@ fn a_stop_inserted_while_recording_goes_at_the_recording_position() {
 /// adds no undo step.
 #[test]
 fn an_action_records_a_message_and_shows_it_again_when_played() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run(START_RECORDING, json!({})).unwrap();
     app.run("app.toast", json!({"message": "Step done", "level": "success"})).unwrap();

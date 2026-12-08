@@ -17,7 +17,7 @@
 //! computes.
 //!
 //! The web build has no threads. There the app runs every filter it starts here in a Web Worker
-//! of its own ([`Workers`], [`vectorcraft_plugins::worker`]), and it checks a module being installed
+//! of its own ([`Workers`], [`vectorwaraq_plugins::worker`]), and it checks a module being installed
 //! in one too ([`check_install`]), so neither runs plug-in code on the page. The page posts the module,
 //! the input, the parameters and the limits, and reads the replies each frame ([`poll`]) from a
 //! bounded inbox ([`Inbox`]). Cancel terminates the worker at once, and so does a run past its
@@ -34,13 +34,13 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 
 use serde_json::{Value, json};
-use vectorcraft_engine::EngineError;
-use vectorcraft_engine::cmd::fileio::progress::{self, Progress};
-use vectorcraft_engine::cmd::plugin::{self, FilterRun};
-use vectorcraft_plugins::worker::{FromWorker, PROTOCOL, ToWorker, unexpected};
-use vectorcraft_plugins::{permissions, registry};
+use vectorwaraq_engine::EngineError;
+use vectorwaraq_engine::cmd::fileio::progress::{self, Progress};
+use vectorwaraq_engine::cmd::plugin::{self, FilterRun};
+use vectorwaraq_plugins::worker::{FromWorker, PROTOCOL, ToWorker, unexpected};
+use vectorwaraq_plugins::{permissions, registry};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::export_progress;
 
 /// What a run's thread hands back: the run, and its output or why it has none.
@@ -115,9 +115,9 @@ pub trait Workers {
 }
 
 /// [`crate::Services::plugin_workers`] for `workers`. The plug-ins installed from now on keep their
-/// module's bytes, which a worker is given ([`vectorcraft_plugins::keep_modules`]).
+/// module's bytes, which a worker is given ([`vectorwaraq_plugins::keep_modules`]).
 pub fn workers(workers: Box<dyn Workers>) -> Option<Box<dyn Workers>> {
-    vectorcraft_plugins::keep_modules(true);
+    vectorwaraq_plugins::keep_modules(true);
     Some(workers)
 }
 
@@ -135,7 +135,7 @@ struct InWorker {
 
 impl InWorker {
     /// Starts a worker for `request`, which must be answered within `budget_ms`.
-    fn start(app: &VectorcraftApp, request: Vec<u8>, budget_ms: u64) -> Result<InWorker, String> {
+    fn start(app: &VectorwaraqApp, request: Vec<u8>, budget_ms: u64) -> Result<InWorker, String> {
         let workers = app.services.plugin_workers.as_ref().ok_or_else(unexpected)?;
         let inbox = SharedInbox::default();
         let link = workers.start(Rc::clone(&inbox))?;
@@ -152,12 +152,12 @@ impl InWorker {
         }
         let late = now >= self.deadline;
         if late && inbox.messages.is_empty() {
-            return Err(vectorcraft_plugins::Error::Limit("time budget".into()).to_string());
+            return Err(vectorwaraq_plugins::Error::Limit("time budget".into()).to_string());
         }
         match inbox.messages.pop_front() {
             // Past the deadline the request is not posted: the run would end before it answers.
             Some(FromWorker::Ready { protocol }) if protocol == PROTOCOL && late => {
-                Err(vectorcraft_plugins::Error::Limit("time budget".into()).to_string())
+                Err(vectorwaraq_plugins::Error::Limit("time budget".into()).to_string())
             }
             Some(FromWorker::Ready { protocol }) if protocol == PROTOCOL => {
                 drop(inbox);
@@ -185,7 +185,7 @@ impl InWorker {
             return Some(e);
         }
         let answered = inbox.messages.iter().any(|m| matches!(m, FromWorker::Done(..) | FromWorker::Checked(_)));
-        (now >= self.deadline && !answered).then(|| vectorcraft_plugins::Error::Limit("time budget".into()).to_string())
+        (now >= self.deadline && !answered).then(|| vectorwaraq_plugins::Error::Limit("time budget".into()).to_string())
     }
 }
 
@@ -269,13 +269,13 @@ pub fn available() -> bool {
 }
 
 /// Does every filter run in a worker here ([`crate::Services::plugin_workers`], the web build)?
-pub fn in_workers(app: &VectorcraftApp) -> bool {
+pub fn in_workers(app: &VectorwaraqApp) -> bool {
     app.services.plugin_workers.is_some()
 }
 
 /// Runs filter `p` (`plugin.run`'s params) on a thread of its own, or in a worker on the web →
 /// `{background: true, status}`; where neither can run it, at once (`plugin.run`'s result).
-pub fn start(app: &mut VectorcraftApp, p: Value) -> Result<Value, String> {
+pub fn start(app: &mut VectorwaraqApp, p: Value) -> Result<Value, String> {
     if in_workers(app) {
         return start_in_worker(app, "plugin.run", p);
     }
@@ -295,13 +295,13 @@ pub fn start(app: &mut VectorcraftApp, p: Value) -> Result<Value, String> {
     let shown = Progress::new();
     let reporting = Arc::clone(&shown);
     let job = move || {
-        let output = vectorcraft_engine::guard::catch_panic(|| progress::scope(&reporting, || run.run()))
+        let output = vectorwaraq_engine::guard::catch_panic(|| progress::scope(&reporting, || run.run()))
             .map_err(|msg| format!("internal error: {msg} (please report this bug)"))
             .and_then(|r| r.map_err(|e| e.to_string()));
         // The app may have quit meanwhile: nothing to hand it to.
         let _ = tx.send((run, output));
     };
-    app.host.jobs().spawn("vectorcraft-plugin", Box::new(job));
+    app.host.jobs().spawn("vectorwaraq-plugin", Box::new(job));
     Ok(push(app, Started { who, plugin, command: "plugin.run".into(), params, progress: shown, backend: Backend::Thread(done) }))
 }
 
@@ -325,7 +325,7 @@ struct Started {
 }
 
 /// Adds the run, says so in the status bar → `start`'s result.
-fn push(app: &mut VectorcraftApp, s: Started) -> Value {
+fn push(app: &mut VectorwaraqApp, s: Started) -> Value {
     let Started { who, plugin, command, params, progress, backend } = s;
     let label = format!("Running {who}…");
     let started = export_progress::now(app);
@@ -338,20 +338,20 @@ fn push(app: &mut VectorcraftApp, s: Started) -> Value {
 /// Does command `id` go to a worker here: a plug-in command, on the web, that the app doesn't run
 /// to apply a worker's output ([`start_command`])? A command automation runs directly runs where
 /// it is called and returns its result, as `plugin.run` does.
-pub fn routes(app: &VectorcraftApp, id: &str) -> bool {
-    in_workers(app) && vectorcraft_engine::cmd::plugin::is_command_id(id) && !app.plugin_runs.applying && !app.automation_asked()
+pub fn routes(app: &VectorwaraqApp, id: &str) -> bool {
+    in_workers(app) && vectorwaraq_engine::cmd::plugin::is_command_id(id) && !app.plugin_runs.applying && !app.automation_asked()
 }
 
 /// Runs plug-in command `id` (`plugin.<id>.<command>`) with params `p` in a worker (the web) →
 /// `{background: true, status}`. It applies as the command, as one undo step named after it.
-pub fn start_command(app: &mut VectorcraftApp, id: &str, p: Value) -> Result<Value, String> {
+pub fn start_command(app: &mut VectorwaraqApp, id: &str, p: Value) -> Result<Value, String> {
     start_in_worker(app, id, p)
 }
 
 /// [`start`] on the web: the run of command `c` (`plugin.run`, or a plug-in command) goes to a
 /// worker of its own. A filter that calls commands holds the documents until it ends
 /// ([`FilterRun::begin_calls`]).
-fn start_in_worker(app: &mut VectorcraftApp, c: &str, p: Value) -> Result<Value, String> {
+fn start_in_worker(app: &mut VectorwaraqApp, c: &str, p: Value) -> Result<Value, String> {
     // Its output could not apply before the script ends.
     if app.session.script_running() {
         return Err(EngineError::Busy.to_string());
@@ -359,7 +359,7 @@ fn start_in_worker(app: &mut VectorcraftApp, c: &str, p: Value) -> Result<Value,
     if app.plugin_runs.in_workers() >= MAX_WORKERS || app.session.plugin_calls_open() {
         return Err(EngineError::PluginBusy.to_string());
     }
-    vectorcraft_plugins::safe_mode::check().map_err(|e| e.to_string())?;
+    vectorwaraq_plugins::safe_mode::check().map_err(|e| e.to_string())?;
     // Bad parameters fail first; then the edit in progress is its own undo step, so the run applies
     // as one of its own, given the document with that edit.
     let run = FilterRun::prepare_for(&app.session, c, &p).map_err(|e| e.to_string())?;
@@ -403,18 +403,18 @@ fn start_in_worker(app: &mut VectorcraftApp, c: &str, p: Value) -> Result<Value,
 /// while it checks: once it has, the install goes on as it would have ([`crate::io::open`]), and the
 /// page loads the module without running any of its code. `None`: nothing to check here (no
 /// workers, bytes already checked, or a module the page refuses before it runs anything).
-pub fn check_install(app: &mut VectorcraftApp, module: &Value, automated: bool) -> Option<Result<Value, String>> {
+pub fn check_install(app: &mut VectorwaraqApp, module: &Value, automated: bool) -> Option<Result<Value, String>> {
     if !in_workers(app) {
         return None;
     }
     let data = module.get("dataBase64")?.as_str()?;
-    let limits = vectorcraft_plugins::Limits::default();
+    let limits = vectorwaraq_plugins::Limits::default();
     // Too large, or not base64: `plugin.inspect` refuses it before anything runs.
     if data.len() > limits.max_module_bytes.div_ceil(3) * 4 {
         return None;
     }
-    let bytes = vectorcraft_format::base64_decode(data)?;
-    let hash = vectorcraft_plugins::permissions::sha256_hex(&bytes);
+    let bytes = vectorwaraq_format::base64_decode(data)?;
+    let hash = vectorwaraq_plugins::permissions::sha256_hex(&bytes);
     if app.session.plugin_checked(&hash) {
         return None;
     }
@@ -430,20 +430,20 @@ pub fn check_install(app: &mut VectorcraftApp, module: &Value, automated: bool) 
 }
 
 /// How many install checks run now, for [`report_checks_as_opened`].
-pub fn checks_started(app: &VectorcraftApp) -> usize {
+pub fn checks_started(app: &VectorwaraqApp) -> usize {
     app.plugin_runs.checks.len()
 }
 
 /// Reports a failure of each install check started since there were `from` as File › Open reports
 /// one for file `name` ([`crate::io::report_open_error`]), not only in the status bar.
-pub fn report_checks_as_opened(app: &mut VectorcraftApp, from: usize, name: &str) {
+pub fn report_checks_as_opened(app: &mut VectorwaraqApp, from: usize, name: &str) {
     for c in app.plugin_runs.checks.iter_mut().skip(from) {
         c.opened = Some(name.to_string());
     }
 }
 
 /// The page's clock, when workers run plug-ins.
-fn now(app: &VectorcraftApp) -> f64 {
+fn now(app: &VectorwaraqApp) -> f64 {
     app.services.plugin_workers.as_ref().map_or(0.0, |w| w.now_ms())
 }
 
@@ -454,7 +454,7 @@ fn now(app: &VectorcraftApp) -> f64 {
 /// still gets its request, and Cancel, a passed deadline and a change to its document still end
 /// it. While a script runs, the runs wait as they do for a dialog: every change to the documents
 /// is refused until it ends.
-pub fn poll(app: &mut VectorcraftApp) {
+pub fn poll(app: &mut VectorwaraqApp) {
     poll_checks(app);
     let mut i = 0;
     while let Some(r) = app.plugin_runs.running.get(i) {
@@ -494,7 +494,7 @@ enum Ended {
 
 /// Worker run `i` while a dialog is open ([`InWorker::watch`]) → how it ended, if Cancel, its
 /// deadline or a change to its document or its plug-in ended it.
-fn watch_worker(app: &mut VectorcraftApp, i: usize) -> Option<Ended> {
+fn watch_worker(app: &mut VectorwaraqApp, i: usize) -> Option<Ended> {
     let t = now(app);
     let r = app.plugin_runs.running.get_mut(i)?;
     if r.progress.cancelled() {
@@ -517,14 +517,14 @@ fn watch_worker(app: &mut VectorcraftApp, i: usize) -> Option<Ended> {
     if matches!(inbox.messages.front(), Some(FromWorker::Done(Err(_), _)))
         && let Some(FromWorker::Done(Err(e), lines)) = inbox.messages.pop_front()
     {
-        vectorcraft_plugins::worker::log_lines(&r.plugin, &lines);
+        vectorwaraq_plugins::worker::log_lines(&r.plugin, &lines);
         return Some(Ended::Worker(Some(Err(e.to_string()))));
     }
     None
 }
 
 /// Reads the inbox of worker run `i` → how it ended, if it has.
-fn poll_worker(app: &mut VectorcraftApp, i: usize) -> Option<Ended> {
+fn poll_worker(app: &mut VectorwaraqApp, i: usize) -> Option<Ended> {
     let t = now(app);
     let r = app.plugin_runs.running.get_mut(i)?;
     if r.progress.cancelled() {
@@ -544,7 +544,7 @@ fn poll_worker(app: &mut VectorcraftApp, i: usize) -> Option<Ended> {
         return Some(Ended::Worker(Some(Ok(output))));
     }
     if let Some((done, total)) = worker.inbox.borrow_mut().progress.take() {
-        progress::scope(&r.progress, || vectorcraft_doc::cancel::progress(done, total, vectorcraft_plugins::host::PROGRESS_STEP));
+        progress::scope(&r.progress, || vectorwaraq_doc::cancel::progress(done, total, vectorwaraq_plugins::host::PROGRESS_STEP));
     }
     loop {
         let r = app.plugin_runs.running.get_mut(i)?;
@@ -563,7 +563,7 @@ fn poll_worker(app: &mut VectorcraftApp, i: usize) -> Option<Ended> {
                 }
             }
             Ok(Some(FromWorker::Done(out, lines))) => {
-                vectorcraft_plugins::worker::log_lines(&r.plugin, &lines);
+                vectorwaraq_plugins::worker::log_lines(&r.plugin, &lines);
                 return match out {
                     // Another run holds the documents: this output waits for it to end.
                     Ok(output) if !holds && app.session.plugin_calls_open() => {
@@ -581,11 +581,11 @@ fn poll_worker(app: &mut VectorcraftApp, i: usize) -> Option<Ended> {
 /// Applies worker run `r`'s output, as [`finish`] does a thread's: through `plugin.run`, in the
 /// undo step the session holds for a filter that calls commands. `None`: it stopped because its
 /// document or its plug-in changed.
-fn finish_worker(app: &mut VectorcraftApp, r: Running, out: Option<Result<Vec<u8>, String>>) {
+fn finish_worker(app: &mut VectorwaraqApp, r: Running, out: Option<Result<Vec<u8>, String>>) {
     let Backend::Worker(worker, run) = r.backend else { return };
     // The worker ends here, whatever it was doing.
     drop(worker);
-    let changed = |app: &mut VectorcraftApp| app.status(format!("{} stopped: the document or the plug-in changed meanwhile: run it again", r.who));
+    let changed = |app: &mut VectorwaraqApp| app.status(format!("{} stopped: the document or the plug-in changed meanwhile: run it again", r.who));
     let output = match out {
         Some(Ok(output)) => output,
         failed => {
@@ -627,7 +627,7 @@ fn finish_worker(app: &mut VectorcraftApp, r: Running, out: Option<Result<Vec<u8
 /// Reads the install checks' inboxes, and goes on with each checked install; while a dialog is
 /// open (one an install before it opened to ask, too), a run holds the documents or a script runs,
 /// only a failed or overdue check ends ([`InWorker::watch`]), and a checked install waits.
-fn poll_checks(app: &mut VectorcraftApp) {
+fn poll_checks(app: &mut VectorwaraqApp) {
     let t = now(app);
     let mut i = 0;
     loop {
@@ -672,7 +672,7 @@ fn poll_checks(app: &mut VectorcraftApp) {
 
 /// Applies run `r`'s result: its output, as `plugin.run`, while the document and the plug-in are as
 /// they were; else why it has none, in the status bar.
-fn finish(app: &mut VectorcraftApp, r: Running, done: Option<Done>) {
+fn finish(app: &mut VectorwaraqApp, r: Running, done: Option<Done>) {
     // Cancel changes nothing, even when the run ended just before it.
     if r.progress.cancelled() {
         app.status(EngineError::Cancelled.to_string());
@@ -706,13 +706,13 @@ fn finish(app: &mut VectorcraftApp, r: Running, done: Option<Done>) {
 /// it (escaped and capped by the host) and never translated. A result without a notice leaves the
 /// status bar as it is. For a `command.batch`, such as an action's steps, the last plug-in run among
 /// its steps with a notice shows it.
-pub fn show_notice(app: &mut VectorcraftApp, cmd: &str, r: &Value) {
+pub fn show_notice(app: &mut VectorwaraqApp, cmd: &str, r: &Value) {
     let r = if cmd == "command.batch" {
         match last_batch_notice(r) {
             Some(step) => step,
             None => return,
         }
-    } else if cmd == "plugin.run" || vectorcraft_engine::cmd::plugin::is_command_id(cmd) {
+    } else if cmd == "plugin.run" || vectorwaraq_engine::cmd::plugin::is_command_id(cmd) {
         r
     } else {
         return;
@@ -743,7 +743,7 @@ fn last_batch_notice(r: &Value) -> Option<&Value> {
 
 /// The progress window's Cancel (also Esc): every filter running in the background stops (at once when it checks
 /// `vc_cancelled`, else at the next slice of its budget; in a worker, at once) and changes nothing → `{cancelled: n}`.
-pub fn cancel_all(app: &mut VectorcraftApp) -> Value {
+pub fn cancel_all(app: &mut VectorwaraqApp) -> Value {
     let mut n = 0;
     for r in app.plugin_runs.running.iter().filter(|r| !r.progress.cancelled()) {
         r.progress.cancel();
@@ -756,7 +756,7 @@ pub fn cancel_all(app: &mut VectorcraftApp) -> Value {
 
 /// The progress window's Continue in Background: the runs go on, shown in the status bar only →
 /// `{hidden: n}`. A run that holds the documents stays shown.
-pub fn hide_all(app: &mut VectorcraftApp) -> Value {
+pub fn hide_all(app: &mut VectorwaraqApp) -> Value {
     let mut n = 0;
     for r in app.plugin_runs.running.iter_mut().filter(|r| r.shown() && !r.holds()) {
         r.hidden = true;
@@ -767,29 +767,29 @@ pub fn hide_all(app: &mut VectorcraftApp) -> Value {
 
 /// Is a filter running, or an install being checked? The frames go on then, to read their results
 /// and end those past their deadline.
-pub fn any_pending(app: &VectorcraftApp) -> bool {
+pub fn any_pending(app: &VectorwaraqApp) -> bool {
     !app.plugin_runs.running.is_empty() || !app.plugin_runs.checks.is_empty()
 }
 
 /// Is a heavy filter running that hasn't been cancelled?
-pub fn any_running(app: &VectorcraftApp) -> bool {
+pub fn any_running(app: &VectorwaraqApp) -> bool {
     app.plugin_runs.running.iter().any(|r| !r.progress.cancelled())
 }
 
 /// Is a heavy filter running that the progress window shows?
-pub fn any_shown(app: &VectorcraftApp) -> bool {
+pub fn any_shown(app: &VectorwaraqApp) -> bool {
     app.plugin_runs.running.iter().any(Running::shown)
 }
 
 /// Is a filter running that holds the documents? Every command but Cancel waits for it then.
-pub fn holds_documents(app: &VectorcraftApp) -> bool {
+pub fn holds_documents(app: &VectorwaraqApp) -> bool {
     app.session.plugin_calls_open() && app.plugin_runs.running.iter().any(Running::holds)
 }
 
 /// The progress window of the first run it shows. `export_progress::show` orders the job tables and
 /// decides when a window may appear. The run that holds the documents comes first, since only its
 /// Cancel goes through; its window shows at once and has Cancel only.
-pub(crate) fn shown(app: &VectorcraftApp) -> Option<export_progress::Shown> {
+pub(crate) fn shown(app: &VectorwaraqApp) -> Option<export_progress::Shown> {
     let runs = &app.plugin_runs.running;
     let first = runs.iter().find(|r| r.shown() && r.holds()).or_else(|| runs.iter().find(|r| r.shown()))?;
     let holds = first.holds();

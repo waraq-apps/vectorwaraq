@@ -7,24 +7,24 @@
 
 use std::sync::Arc;
 
-use craft::behavior::IconId;
-use craft::keymap::CommandRef;
-use craft::theme::variant::Tone;
-use craft::ui::contract::{Props as _, Scroll, Show as _, ShowContainer as _};
-use craft::ui::display::{Shade, Text};
-use craft::ui::layout_components::Stack;
-use craft::ui::menu::PanelRow;
-use craft::ui::notices::{Notice, NoticeIcon, NoticeLayout};
-use craft::ui::primitives::{IconSpec, Span};
-use craft::ui::runtime::commands::{CommandState, CommandStates};
-use craft::ui::sections::{FooterAction, FooterBar};
-use craft::ui::style::{SurfaceKind, TypeRole};
-use craft::ui::text::SelectableText;
+use waraq::behavior::IconId;
+use waraq::keymap::CommandRef;
+use waraq::theme::variant::Tone;
+use waraq::ui::contract::{Props as _, Scroll, Show as _, ShowContainer as _};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::layout_components::Stack;
+use waraq::ui::menu::PanelRow;
+use waraq::ui::notices::{Notice, NoticeIcon, NoticeLayout};
+use waraq::ui::primitives::{IconSpec, Span};
+use waraq::ui::runtime::commands::{CommandState, CommandStates};
+use waraq::ui::sections::{FooterAction, FooterBar};
+use waraq::ui::style::{SurfaceKind, TypeRole};
+use waraq::ui::text::SelectableText;
 use egui::Ui;
 use serde_json::{Value, json};
-use vectorcraft_svg::{CssOptions, CssUnits};
+use vectorwaraq_svg::{CssOptions, CssUnits};
 
-use crate::{VectorcraftApp, io};
+use crate::{VectorwaraqApp, io};
 
 pub const ID: &str = "cssProperties";
 /// The most rules the code view shows (Export All writes every one).
@@ -96,7 +96,7 @@ fn spans(rules: &[String]) -> Vec<Span<'_>> {
 }
 
 /// The CSS for the panel, made again only when the document, the scope or the options change.
-fn shown(app: &mut VectorcraftApp, opts: &CssOptions, all: bool) -> Option<Arc<Shown>> {
+fn shown(app: &mut VectorwaraqApp, opts: &CssOptions, all: bool) -> Option<Arc<Shown>> {
     let st = app.session.active()?;
     let key: CssKey = (st.uid, st.revision, all, opts.clone());
     if let Some((k, v)) = &app.canvas.css_shown
@@ -124,7 +124,7 @@ fn sentence(w: &str) -> String {
     c.next().map(|f| f.to_uppercase().chain(c).chain(['.']).collect()).unwrap_or_default()
 }
 
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let Some(selected) = app.session.active().map(|st| !st.selection.is_empty()) else {
         Text::new(tl!("No document")).shade(Shade::Muted).show(ui);
         return;
@@ -201,7 +201,7 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
 
 /// `css.copy {scope?, …css.selection options}`: copy the CSS of the selection (or with scope
 /// `all` the document's) → `{css, rules}`.
-pub(crate) fn copy(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn copy(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let id = if p.get("scope").and_then(Value::as_str) == Some("all") { "css.generate" } else { "css.selection" };
     let r = app.session.execute(id, p).map_err(|e| e.to_string())?;
     let css = r["css"].as_str().filter(|c| !c.is_empty()).ok_or("no CSS to copy: select objects with CSS of their own")?.to_string();
@@ -214,7 +214,7 @@ pub(crate) fn copy(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String>
 /// `css.exportFile {path?, scope?, …css.selection options}`: `css.export` written to `path`, else
 /// a picked file (the web downloads it), its pictures next to it → `{path, rules, images,
 /// warnings}`.
-pub(crate) fn export_file(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn export_file(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let mut q = p.clone();
     let path = q.as_object_mut().and_then(|o| o.remove("path")).and_then(|v| v.as_str().map(str::to_string));
     let r = app.session.execute("css.export", &q).map_err(|e| e.to_string())?;
@@ -223,13 +223,13 @@ pub(crate) fn export_file(app: &mut VectorcraftApp, p: &Value) -> Result<Value, 
 }
 
 /// The sheet and the pictures of `css.export`'s reply `r`, written at `path` and beside it.
-fn write_export(app: &mut VectorcraftApp, r: &Value, path: &str) -> Result<Value, String> {
+fn write_export(app: &mut VectorwaraqApp, r: &Value, path: &str) -> Result<Value, String> {
     io::write_to(&mut app.services, path, r["data"].as_str().unwrap_or_default().as_bytes())?;
     let folder = std::path::Path::new(path).parent().map(std::path::Path::to_path_buf);
     let mut images = Vec::new();
     for im in r["images"].as_array().into_iter().flatten() {
         let (Some(name), Some(data)) = (im["name"].as_str(), im["dataBase64"].as_str()) else { continue };
-        let bytes = vectorcraft_format::base64_decode(data).ok_or("the export returned unreadable data")?;
+        let bytes = vectorwaraq_format::base64_decode(data).ok_or("the export returned unreadable data")?;
         let at = folder.as_ref().map_or_else(|| name.to_string(), |f| f.join(name).to_string_lossy().into_owned());
         io::write_to(&mut app.services, &at, &bytes)?;
         images.push(at);
@@ -264,7 +264,7 @@ fn option_ref(name: &str) -> CommandRef {
 }
 
 /// The panel (≡) menu's rows: copy and export, Generate CSS and the export options.
-pub(crate) fn menu_rows(app: &VectorcraftApp) -> Vec<PanelRow> {
+pub(crate) fn menu_rows(app: &VectorwaraqApp) -> Vec<PanelRow> {
     let units = crate::i18n::fmt(tl!("Units: {units}"), &[("units", app.ui.css_properties_panel.options.units.name())]);
     let mut rows = vec![
         PanelRow::Command(CommandRef::new(COPY_SELECTED)),
@@ -281,7 +281,7 @@ pub(crate) fn menu_rows(app: &VectorcraftApp) -> Vec<PanelRow> {
 
 /// The rows' states: the copy and export of the selection need a selection, Export All and Generate CSS a
 /// document; Generate CSS, the units and the options show what is set.
-pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
+pub(crate) fn menu_states(app: &VectorwaraqApp, states: &mut CommandStates) {
     let panel = &app.ui.css_properties_panel;
     let selection = app.session.active().map(|st| !st.selection.is_empty());
     let (has_doc, selected) = (selection.is_some(), selection == Some(true));
@@ -301,7 +301,7 @@ pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
 }
 
 /// The panel menu's `ui.cssProperties.*` commands; `None` for any other id.
-pub(crate) fn run(app: &mut VectorcraftApp, id: &str, p: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn run(app: &mut VectorwaraqApp, id: &str, p: &Value) -> Option<Result<Value, String>> {
     let name = id.strip_prefix("ui.cssProperties.")?;
     let opts = app.ui.css_properties_panel.options.clone();
     Some(match name {
@@ -332,11 +332,11 @@ pub(crate) fn run(app: &mut VectorcraftApp, id: &str, p: &Value) -> Option<Resul
 mod tests {
     use super::*;
     use crate::tests::panel_harness::Panel;
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
     #[test]
     fn generated_css_notices_keep_the_actions_in_a_short_panel() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({ "width": 100, "height": 100 })).unwrap();
         for card in 0..12 {
             let id = app.run("shape.rectangle", json!({ "x": 0, "y": 0, "width": 20, "height": 20 })).unwrap()["id"].clone();

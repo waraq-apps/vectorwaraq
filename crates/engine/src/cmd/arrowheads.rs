@@ -8,20 +8,20 @@
 //! their geometry effects applied and clip groups clipped. A head is one solid shape in the stroke's paint: art at 0 %
 //! opacity is left out, and other opacities, blend modes and opacity masks do not change the
 //! shape. Saving the file reloads the heads. A stroke that uses a custom head carries a copy of its art
-//! ([`vectorcraft_doc::CustomArrowhead`]), so its document draws it anywhere.
+//! ([`vectorwaraq_doc::CustomArrowhead`]), so its document draws it anywhere.
 
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, AppearanceItem, CustomArrowhead, Document, Node, NodeId, NodeKind, Symbol, SymbolRegistration};
-use vectorcraft_geom::{Affine, FillRule, PathData, Point, SubPath};
-use vectorcraft_pathops::BoolOp;
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, AppearanceItem, CustomArrowhead, Document, Node, NodeId, NodeKind, Symbol, SymbolRegistration};
+use vectorwaraq_geom::{Affine, FillRule, PathData, Point, SubPath};
+use vectorwaraq_pathops::BoolOp;
 
 use super::{CommandSpec, EngineError, Result, Session, always, bad, cmd};
 
 /// The arrowheads file's name, in the folder of the preferences.
-pub const FILE_NAME: &str = "Arrowheads.vectorcraft";
+pub const FILE_NAME: &str = "Arrowheads.vectorwaraq";
 /// The largest arrowheads file read, and the most its document or its images may unpack to when
 /// compressed.
 pub const MAX_FILE_BYTES: u64 = 64 << 20;
@@ -100,7 +100,7 @@ pub struct Read {
 /// The heads of document `doc`: one per symbol, up to [`MAX_HEADS`] (see the module docs).
 pub fn heads_of(doc: &Document) -> Read {
     let mut d = doc.clone();
-    let brushes = vectorcraft_brush::library(&d);
+    let brushes = vectorwaraq_brush::library(&d);
     let mut out = Read::default();
     for (i, sym) in doc.symbols.iter().enumerate() {
         if i >= MAX_HEADS {
@@ -120,7 +120,7 @@ pub fn heads_of(doc: &Document) -> Read {
 }
 
 /// Symbol `sym` of `d` as a head.
-fn head(d: &mut Document, brushes: &[vectorcraft_brush::Brush], sym: &Symbol) -> std::result::Result<CustomArrowhead, &'static str> {
+fn head(d: &mut Document, brushes: &[vectorwaraq_brush::Brush], sym: &Symbol) -> std::result::Result<CustomArrowhead, &'static str> {
     const TOO_DETAILED: &str = "its art is too long or too detailed for a head";
     const UNITED: &str = "its shapes could not be combined into one";
     if art_anchors(&sym.art) > MAX_ART_ANCHORS {
@@ -166,7 +166,7 @@ fn baked_art(d: &Document, sym: &Symbol) -> Node {
     tmp.layers = Document::new(1.0, 1.0).layers;
     let Some(children) = tmp.layers.first_mut().and_then(|l| Arc::make_mut(l).children_mut()) else { return (*sym.art).clone() };
     *children = vec![sym.art.clone()];
-    let baked = vectorcraft_render::effects::bake_document(&tmp);
+    let baked = vectorwaraq_render::effects::bake_document(&tmp);
     baked.as_ref().and_then(|b| b.layers.first()?.children()?.first().map(|c| (**c).clone())).unwrap_or_else(|| (*sym.art).clone())
 }
 
@@ -196,7 +196,7 @@ impl Shapes {
     /// The shapes united, or `None` when one of them could not be (the union would miss it).
     fn united(&self) -> Option<PathData> {
         let refs: Vec<(&PathData, FillRule)> = self.list.iter().map(|(p, r)| (p, *r)).collect();
-        vectorcraft_pathops::try_unite_all(&refs).ok()
+        vectorwaraq_pathops::try_unite_all(&refs).ok()
     }
     /// The shapes of `inside` clipped to `outline` (filled under `rule`), added as one.
     fn push_clipped(&mut self, inside: Shapes, outline: &PathData, rule: FillRule) {
@@ -206,7 +206,7 @@ impl Shapes {
         }
         self.failed |= inside.failed;
         let clip = |art: PathData| {
-            vectorcraft_pathops::try_boolean(&art, FillRule::NonZero, outline, rule, BoolOp::Intersect, vectorcraft_pathops::DEFAULT_PRECISION).ok()
+            vectorwaraq_pathops::try_boolean(&art, FillRule::NonZero, outline, rule, BoolOp::Intersect, vectorwaraq_pathops::DEFAULT_PRECISION).ok()
         };
         let Some(clipped) = inside.united().and_then(clip) else {
             self.failed = true;
@@ -225,7 +225,7 @@ impl Shapes {
 /// its clipping path, whose own fill and stroke paint unclipped, as on the canvas; a group used as
 /// the clipping path paints nothing ([`clip_paint`]). Hidden or fully
 /// transparent art is left out.
-fn painted(d: &mut Document, brushes: &[vectorcraft_brush::Brush], n: &Node, out: &mut Shapes) {
+fn painted(d: &mut Document, brushes: &[vectorwaraq_brush::Brush], n: &Node, out: &mut Shapes) {
     if !n.visible || n.opacity <= 0.0 || out.too_detailed {
         return;
     }
@@ -242,7 +242,7 @@ fn painted(d: &mut Document, brushes: &[vectorcraft_brush::Brush], n: &Node, out
             let Some((clip, rest)) = children.split_first() else { return };
             clip_paint(clip).iter().for_each(|part| painted(d, brushes, part, out));
             // Nothing to clip by hides the clipped art, as on the canvas.
-            let Some((outline, rule)) = vectorcraft_render::effects::clip_outline(clip) else { return };
+            let Some((outline, rule)) = vectorwaraq_render::effects::clip_outline(clip) else { return };
             let mut inside = Shapes { anchors: out.anchors, ..Default::default() };
             rest.iter().for_each(|c| painted(d, brushes, c, &mut inside));
             inside.anchors -= out.anchors;
@@ -274,7 +274,7 @@ fn fills_in(n: &Node, out: &mut Shapes) {
         NodeKind::Group { children, clip: true } => {
             let Some((clip, rest)) = children.split_first() else { return };
             clip_paint(clip).iter().for_each(|part| fills_in(part, out));
-            let Some((outline, rule)) = vectorcraft_render::effects::clip_outline(clip) else { return };
+            let Some((outline, rule)) = vectorwaraq_render::effects::clip_outline(clip) else { return };
             let mut inside = Shapes { anchors: out.anchors, ..Default::default() };
             rest.iter().for_each(|c| fills_in(c, &mut inside));
             inside.anchors -= out.anchors;
@@ -289,12 +289,12 @@ fn fills_in(n: &Node, out: &mut Shapes) {
 
 /// The anchors [`mesh_area`] makes at most of mesh `m`: its outline's, one a patch along each side,
 /// when no point of it is fully transparent, else four by four quads of four anchors a patch.
-fn mesh_anchors(m: &vectorcraft_doc::GradientMesh) -> usize {
+fn mesh_anchors(m: &vectorwaraq_doc::GradientMesh) -> usize {
     let (rows, cols) = (m.rows as usize, m.cols as usize);
     if opaque(m) { rows.saturating_add(cols).saturating_mul(2) } else { rows.saturating_mul(cols).saturating_mul(64) }
 }
 
-fn opaque(m: &vectorcraft_doc::GradientMesh) -> bool {
+fn opaque(m: &vectorwaraq_doc::GradientMesh) -> bool {
     m.points.iter().all(|p| p.opacity > 0.0)
 }
 
@@ -398,7 +398,7 @@ pub(super) fn read(path: &str) -> std::result::Result<Option<Document>, String> 
     let bytes = crate::file_access::unconfined(|| super::fileio::read_file(path)).map_err(|e| e.to_string())?;
     // A compressed file's document, and its images, may unpack to no more than an uncompressed
     // file may hold.
-    let parse = || vectorcraft_format::load_file_capped(&bytes, MAX_FILE_BYTES).map(|f| f.doc).map_err(|e| format!("{path}: {e}"));
+    let parse = || vectorwaraq_format::load_file_capped(&bytes, MAX_FILE_BYTES).map(|f| f.doc).map_err(|e| format!("{path}: {e}"));
     crate::guard::catch_panic(parse).map_err(|_| format!("{path}: could not be read"))?.map(Some)
 }
 
@@ -457,7 +457,7 @@ fn edit(s: &mut Session, _: &Value) -> Result<Value> {
         std::fs::create_dir_all(&*dir).map_err(|e| super::fileio::naming_in_error(bad(C, format!("{dir}: {e}")), &dir))?;
     }
     // Made only when no file is there, also when another run makes one at the same moment.
-    let bytes = vectorcraft_format::save_file(&starter());
+    let bytes = vectorwaraq_format::save_file(&starter());
     let created = match crate::file_access::unconfined(|| super::fileio::write_new_file(&path, &bytes)) {
         Ok(()) => true,
         Err(_) if std::path::Path::new(&path).exists() => false,

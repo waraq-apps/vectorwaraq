@@ -2,9 +2,9 @@
 //! Clipboard Handling preferences.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{NodeKind, TextObject};
-use vectorcraft_geom::Point;
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+use vectorwaraq_doc::{NodeKind, TextObject};
+use vectorwaraq_geom::Point;
+use vectorwaraq_tools::{Mods, PointerEvent, PointerKind, ToolKey};
 
 use crate::cmd::clipboard::{AI, BITMAP, EPS, FILE_HEAD, PASTE_ORDER, PDF, PNG, SVG, TEXT, file_flavour};
 use crate::*;
@@ -36,16 +36,16 @@ fn copy_text(s: &mut Session, texts: &[&str]) {
 }
 
 fn decode(v: &Value) -> Vec<u8> {
-    vectorcraft_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap()
+    vectorwaraq_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap()
 }
 
 /// The pasted objects (the selection after a paste).
-fn pasted(s: &Session) -> Vec<vectorcraft_doc::Node> {
+fn pasted(s: &Session) -> Vec<vectorwaraq_doc::Node> {
     let st = s.doc().unwrap();
     st.selection.objects.iter().map(|id| st.doc.node(*id).unwrap().clone()).collect()
 }
 
-fn text_of(n: &vectorcraft_doc::Node) -> &TextObject {
+fn text_of(n: &vectorwaraq_doc::Node) -> &TextObject {
     match &n.kind {
         NodeKind::Text(t) => t,
         k => panic!("not type: {k:?}"),
@@ -59,17 +59,17 @@ fn exported_png_of_a_red_square_is_red() {
     copy_red_square(&mut s);
     let r = run(&mut s, "clipboard.exportPng", json!({"scale": 2}));
     assert_eq!((r["width"].as_u64(), r["height"].as_u64()), (Some(80), Some(80)));
-    let img = craft_image_codecs::decode(&decode(&r))
+    let img = waraq_image_codecs::decode(&decode(&r))
         .map(|__cimg| {
             let (__w, __h) = __cimg.dimensions();
             match (__cimg.layout(), __cimg.sample_type()) {
-                (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
                 _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -110,7 +110,7 @@ fn exported_pdf_pastes_back_as_vectors() {
         n.walk(&mut |c| red |= c.appearance.fill_paint().color().is_some_and(|c| c.to_hex() == "#ff0000"));
     }
     assert!(red, "the square keeps its red fill");
-    assert!(t.execute("clipboard.importPdf", &json!({"dataBase64": vectorcraft_format::base64_encode(b"not a pdf")})).is_err());
+    assert!(t.execute("clipboard.importPdf", &json!({"dataBase64": vectorwaraq_format::base64_encode(b"not a pdf")})).is_err());
     assert!(t.execute("clipboard.importPdf", &json!({})).is_err());
 }
 
@@ -163,7 +163,7 @@ fn import_image_then_paste_gives_an_image() {
     assert!((b.center().x - 300.0).abs() < 1e-6 && (b.center().y - 200.0).abs() < 1e-6 && (b.width() - 40.0).abs() < 1e-6, "{b:?}");
     // Not a bitmap.
     assert!(s.execute("clipboard.importImage", &json!({"dataBase64": png["dataBase64"], "mime": "image/svg+xml"})).is_err());
-    assert!(s.execute("clipboard.importImage", &json!({"dataBase64": vectorcraft_format::base64_encode(b"hello")})).is_err());
+    assert!(s.execute("clipboard.importImage", &json!({"dataBase64": vectorwaraq_format::base64_encode(b"hello")})).is_err());
     assert!(s.execute("clipboard.importImage", &json!({"dataBase64": "!!"})).is_err());
 }
 
@@ -176,48 +176,48 @@ fn an_image_read_apart_loads_as_import_image_loads_it() {
         let __dyn: image::DynamicImage = (image::RgbImage::from_pixel(30, 20, image::Rgb([200, 40, 40]))).into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Bmp, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Bmp, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| bmp.extend_from_slice(&__b))
     }
     .unwrap();
     let (mut at_once, mut apart) = (session(), session());
     let p = json!({"mime": "image/bmp", "center": [100, 80]});
     let mut with_data = p.clone();
-    with_data["dataBase64"] = json!(vectorcraft_format::base64_encode(&bmp));
+    with_data["dataBase64"] = json!(vectorwaraq_format::base64_encode(&bmp));
     let r = run(&mut at_once, "clipboard.importImage", with_data);
     let read = crate::cmd::clipboard::read_image(&bmp).unwrap();
     assert_eq!(apart.import_image_read(read, &p).unwrap(), r);
     assert_eq!(apart.clipboard, at_once.clipboard);
     assert!(apart.image_hand_off.is_none());
     // Errors: bytes that aren't a picture, and a type that isn't a bitmap.
-    let not_a_picture = at_once.execute("clipboard.importImage", &json!({"dataBase64": vectorcraft_format::base64_encode(b"hello")})).unwrap_err();
+    let not_a_picture = at_once.execute("clipboard.importImage", &json!({"dataBase64": vectorwaraq_format::base64_encode(b"hello")})).unwrap_err();
     assert_eq!(crate::cmd::clipboard::read_image(b"hello").err().map(|e| e.to_string()), Some(not_a_picture.to_string()));
     let read = crate::cmd::clipboard::read_image(&bmp).unwrap();
     let svg = apart.import_image_read(read, &json!({"mime": SVG})).unwrap_err();
@@ -233,7 +233,7 @@ fn a_bitmap_whose_pixels_cant_be_read_is_not_pasted() {
     copy_red_square(&mut s);
     let held = s.clipboard.clone();
     let cut = crate::tests_links::cut_png(600, 300);
-    let e = s.execute("clipboard.importImage", &json!({"dataBase64": vectorcraft_format::base64_encode(&cut), "mime": "image/png"})).unwrap_err();
+    let e = s.execute("clipboard.importImage", &json!({"dataBase64": vectorwaraq_format::base64_encode(&cut), "mime": "image/png"})).unwrap_err();
     assert!(e.to_string().ends_with("the image's pixels can't be read"), "{e}");
     assert_eq!(crate::cmd::clipboard::read_image(&cut).err().map(|e| e.to_string()), Some(e.to_string()));
     assert_eq!(s.clipboard.nodes, held.nodes);
@@ -250,47 +250,47 @@ fn a_pasted_bitmap_is_drawn_without_decoding_it_again() {
         let __dyn: image::DynamicImage = img.into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
     let mut s = session();
-    run(&mut s, "clipboard.importImage", json!({"dataBase64": vectorcraft_format::base64_encode(&png), "mime": "image/png"}));
+    run(&mut s, "clipboard.importImage", json!({"dataBase64": vectorwaraq_format::base64_encode(&png), "mime": "image/png"}));
     run(&mut s, "edit.paste", json!({}));
     let n = &pasted(&s)[0];
     let NodeKind::Image(im) = &n.kind else { panic!("not an image: {:?}", n.kind) };
     let d = s.doc().unwrap().doc.clone();
-    assert!(vectorcraft_render::image_cached(&d.images[&im.key]), "kept before it is drawn");
-    let decodes = vectorcraft_render::image_decodes();
-    let r = vectorcraft_render::Renderer::new().render(&d, 400, 300, vectorcraft_geom::Affine::IDENTITY, &Default::default());
-    assert_eq!(vectorcraft_render::image_decodes(), decodes, "drawn without a decode");
+    assert!(vectorwaraq_render::image_cached(&d.images[&im.key]), "kept before it is drawn");
+    let decodes = vectorwaraq_render::image_decodes();
+    let r = vectorwaraq_render::Renderer::new().render(&d, 400, 300, vectorwaraq_geom::Affine::IDENTITY, &Default::default());
+    assert_eq!(vectorwaraq_render::image_decodes(), decodes, "drawn without a decode");
     let at = im.xf * Point::new(150.0, 100.0);
     let px = r.pixel(at.x as u32, at.y as u32);
     assert!(px[3] > 0 && px[2] < 100, "the image is drawn at its middle: {px:?}");
@@ -299,7 +299,7 @@ fn a_pasted_bitmap_is_drawn_without_decoding_it_again() {
 #[test]
 fn copied_svgz_files_paste_as_svg() {
     let svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\"><rect width=\"40\" height=\"40\" fill=\"#ff0000\"/></svg>";
-    let svgz = vectorcraft_svg::compress(svg);
+    let svgz = vectorwaraq_svg::compress(svg);
     let of = |name: &str, bytes: &[u8]| file_flavour(name, &bytes[..bytes.len().min(FILE_HEAD)], &PASTE_ORDER);
     assert_eq!(of("art.svgz", &svgz), Some(SVG));
     assert_eq!(of("art.gz", &svgz), Some(SVG), "the content tells");
@@ -315,8 +315,8 @@ fn copied_svgz_files_paste_as_svg() {
     // UTF-16 after a byte order mark, as SVG Options' UTF-16 encoding writes it.
     let utf16 =
         |text: &str, unit: fn(u16) -> [u8; 2], bom: [u8; 2]| -> Vec<u8> { bom.into_iter().chain(text.encode_utf16().flat_map(unit)).collect() };
-    assert_eq!(of("be.svgz", &vectorcraft_svg::compress_bytes(&utf16(svg, u16::to_be_bytes, [0xfe, 0xff]))), Some(SVG));
-    assert_eq!(of("le.svgz", &vectorcraft_svg::compress_bytes(&utf16(svg, u16::to_le_bytes, [0xff, 0xfe]))), Some(SVG));
+    assert_eq!(of("be.svgz", &vectorwaraq_svg::compress_bytes(&utf16(svg, u16::to_be_bytes, [0xfe, 0xff]))), Some(SVG));
+    assert_eq!(of("le.svgz", &vectorwaraq_svg::compress_bytes(&utf16(svg, u16::to_le_bytes, [0xff, 0xfe]))), Some(SVG));
     // Stored without compression, the head unpacks to fewer than FILE_HEAD bytes (an odd number)
     // before it ends.
     let stored = |bytes: &[u8]| {
@@ -326,11 +326,11 @@ fn copied_svgz_files_paste_as_svg() {
     };
     assert_eq!(of("stored.svgz", &stored(big.as_bytes())), Some(SVG));
     assert_eq!(of("stored16.svgz", &stored(&utf16(&big, u16::to_be_bytes, [0xfe, 0xff]))), Some(SVG));
-    let big = vectorcraft_svg::compress(&big);
+    let big = vectorwaraq_svg::compress(&big);
     assert!(big.len() > 2 * FILE_HEAD, "{}", big.len());
     assert_eq!(of("big.svgz", &big), Some(SVG));
     // Other gzip data, whole or cut short, pastes as nothing.
-    let notes = vectorcraft_svg::compress("plain text, not SVG");
+    let notes = vectorwaraq_svg::compress("plain text, not SVG");
     assert_eq!(of("notes.txt.gz", &notes), None);
     assert_eq!(of("notes.svgz", &notes), None);
     let mut text = String::new();
@@ -338,7 +338,7 @@ fn copied_svgz_files_paste_as_svg() {
         seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
         text += &format!("line {i}: {seed}\n");
     }
-    let text = vectorcraft_svg::compress(&text);
+    let text = vectorwaraq_svg::compress(&text);
     assert!(text.len() > FILE_HEAD, "{}", text.len());
     assert_eq!(of("log.gz", &text), None);
     // Cut within the gzip header (10 bytes) or at its end: nothing unpacks.
@@ -347,7 +347,7 @@ fn copied_svgz_files_paste_as_svg() {
     }
     // The SVG flavor's command reads the SVGZ bytes: the red square pastes.
     let mut s = session();
-    let r = run(&mut s, "clipboard.importSvg", json!({"dataBase64": vectorcraft_format::base64_encode(&svgz), "center": [200, 150]}));
+    let r = run(&mut s, "clipboard.importSvg", json!({"dataBase64": vectorwaraq_format::base64_encode(&svgz), "center": [200, 150]}));
     assert_eq!(r["count"], 1, "{r}");
     run(&mut s, "edit.paste", json!({}));
     let n = &pasted(&s)[0];
@@ -367,34 +367,34 @@ fn copied_files_paste_by_their_content() {
         let __dyn: image::DynamicImage = (image::RgbImage::new(2, 2)).into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Jpeg, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Jpeg, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| jpeg.extend_from_slice(&__b))
     }
     .unwrap();
@@ -431,7 +431,7 @@ fn copied_ai_files_paste_as_the_pdf_or_postscript_inside() {
     assert_eq!(file_flavour("art.ai", &pdf, &[EPS]), None);
     assert_eq!(file_flavour("art.ait", ps, &[PDF]), None);
     // clipboard.importEps, the EPS flavor's command, reads the PostScript.
-    let r = run(&mut s, "clipboard.importEps", json!({"dataBase64": vectorcraft_format::base64_encode(ps)}));
+    let r = run(&mut s, "clipboard.importEps", json!({"dataBase64": vectorwaraq_format::base64_encode(ps)}));
     assert_eq!(r["count"], 1, "{r}");
 }
 
@@ -443,7 +443,7 @@ fn import_text_then_paste_gives_point_text() {
     run(&mut s, "edit.paste", json!({"center": [200, 150]}));
     let n = &pasted(&s)[0];
     let t = text_of(n);
-    assert!(matches!(t.kind, vectorcraft_doc::TextKind::Point));
+    assert!(matches!(t.kind, vectorwaraq_doc::TextKind::Point));
     assert_eq!(t.plain_text(), "Hello\nworld");
     let b = n.geometric_bounds().unwrap();
     assert!((b.center().x - 200.0).abs() < 1.0 && (b.center().y - 150.0).abs() < 1.0, "{b:?}");
@@ -521,17 +521,17 @@ fn copy_leaves_out_the_png_of_art_too_large_to_scale_down() {
     run(&mut s, "select.set", json!({"ids": [id]}));
     run(&mut s, "edit.copy", json!({}));
     let png = s.clipboard.flavours(false, false).into_iter().find(|f| f.mime == PNG).expect("a PNG");
-    let img = craft_image_codecs::decode(&png.data)
+    let img = waraq_image_codecs::decode(&png.data)
         .map(|__cimg| {
             let (__w, __h) = __cimg.dimensions();
             match (__cimg.layout(), __cimg.sample_type()) {
-                (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
                 _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -584,34 +584,34 @@ fn noise_png(side: u32) -> Vec<u8> {
         let __dyn: image::DynamicImage = (image::RgbImage::from_raw(side, side, px).unwrap()).into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| out.extend_from_slice(&__b))
     }
     .unwrap();
@@ -628,7 +628,7 @@ fn a_copy_with_a_large_image_offers_no_svg_text() {
     for (side, text) in [(700, false), (64, true)] {
         let png = noise_png(side);
         assert_eq!(png.len() > 1 << 20, !text, "{} bytes", png.len());
-        run(&mut s, "clipboard.importImage", json!({"dataBase64": vectorcraft_format::base64_encode(&png)}));
+        run(&mut s, "clipboard.importImage", json!({"dataBase64": vectorwaraq_format::base64_encode(&png)}));
         run(&mut s, "edit.paste", json!({}));
         run(&mut s, "edit.copy", json!({}));
         let want: &[&str] = if text { &[TEXT, SVG, PNG] } else { &[SVG, PNG] };
@@ -686,14 +686,14 @@ fn keep_plain_text_preference_drops_pasted_formatting() {
 /// current fill.
 #[test]
 fn pasted_plain_text_takes_the_normal_character_style_fill() {
-    use vectorcraft_color::{Color, Paint};
+    use vectorwaraq_color::{Color, Paint};
     let mut s = session();
     run(&mut s, "paint.setFill", json!({"color": "#ff0000"}));
     run(&mut s, "clipboard.importText", json!({"text": "Plain"}));
     run(&mut s, "edit.paste", json!({"center": [200, 150]}));
     assert_eq!(text_of(&pasted(&s)[0]).runs[0].style.fill, Paint::solid(Color::BLACK));
     let blue = Paint::solid(Color::rgb(0.0, 0.0, 1.0));
-    let attrs = crate::cmd::textstyles::char_attrs(&vectorcraft_doc::CharStyle { fill: blue.clone(), ..Default::default() });
+    let attrs = crate::cmd::textstyles::char_attrs(&vectorwaraq_doc::CharStyle { fill: blue.clone(), ..Default::default() });
     run(&mut s, "charStyle.setAttrs", json!({"name": "[Normal Character Style]", "attrs": {"fill": attrs["fill"]}}));
     run(&mut s, "clipboard.importText", json!({"text": "Plain"}));
     run(&mut s, "edit.paste", json!({"center": [200, 150]}));

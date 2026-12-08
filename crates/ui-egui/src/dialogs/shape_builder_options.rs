@@ -9,19 +9,19 @@
 //! `highlightStroke` (Highlight: Stroke When Editable) and `highlightColor` (its color: `#rrggbb`,
 //! or a layer color's name such as "Red").
 
-use craft::ui::contract::ShowContainer as _;
-use craft::ui::layout_components::Row;
-use craft::ui::runtime::env::UnitKind;
+use waraq::ui::contract::ShowContainer as _;
+use waraq::ui::layout_components::Row;
+use waraq::ui::runtime::env::UnitKind;
 use serde_json::{Value, json};
-use vectorcraft_tools::builder::{GAP_LENGTHS, SHAPE_BUILDER_MAX_GAP};
+use vectorwaraq_tools::builder::{GAP_LENGTHS, SHAPE_BUILDER_MAX_GAP};
 
 use super::option_form::{self, OptionSpec, Rows, is_on, pick};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The dialog kind of Shape Builder Tool Options.
 pub const KIND: &str = "shapeBuilderOptions";
 
-/// The tool whose options the dialog sets. The Fill Area tool shares them (`vectorcraft_tools::settings`), so its
+/// The tool whose options the dialog sets. The Fill Area tool shares them (`vectorwaraq_tools::settings`), so its
 /// Gap Detection and open-filled-path options take them too.
 // PLAN: the sheet has `run` take the tool from `extra` ("fillArea"); the engine already gives Fill Area the Shape
 // Builder's options, so the dialog always sets "shapeBuilder".
@@ -64,7 +64,7 @@ pub(super) static SPEC: OptionSpec = OptionSpec {
 };
 
 /// Open the Shape Builder's options with their current values.
-pub fn open(app: &mut VectorcraftApp) -> Value {
+pub fn open(app: &mut VectorwaraqApp) -> Value {
     option_form::open_tool(app, &SPEC, TOOL).unwrap_or_else(|e| json!({ "error": e }))
 }
 
@@ -145,17 +145,17 @@ mod tests {
         app.run("shape.rectangle", json!({"x": 180, "y": 50, "width": 40, "height": 100})).unwrap();
         // A drag that goes up into the tall rectangle's top and back down; the bounds of each
         // object afterwards.
-        let drag = |app: &mut VectorcraftApp| {
+        let drag = |app: &mut VectorwaraqApp| {
             app.run("select.all", json!({})).unwrap();
             app.select_tool("shapeBuilder");
             let view = app.view_info();
-            let ev = |kind, (x, y): (f64, f64)| vectorcraft_tools::PointerEvent::new(kind, x, y);
+            let ev = |kind, (x, y): (f64, f64)| vectorwaraq_tools::PointerEvent::new(kind, x, y);
             let pts = [(120.0, 180.0), (200.0, 75.0), (280.0, 180.0)];
-            crate::canvas::dispatch(app, &ev(vectorcraft_tools::PointerKind::Down, pts[0]), view);
+            crate::canvas::dispatch(app, &ev(vectorwaraq_tools::PointerKind::Down, pts[0]), view);
             for p in &pts[1..] {
-                crate::canvas::dispatch(app, &ev(vectorcraft_tools::PointerKind::Drag, *p), view);
+                crate::canvas::dispatch(app, &ev(vectorwaraq_tools::PointerKind::Drag, *p), view);
             }
-            crate::canvas::dispatch(app, &ev(vectorcraft_tools::PointerKind::Up, pts[2]), view);
+            crate::canvas::dispatch(app, &ev(vectorwaraq_tools::PointerKind::Up, pts[2]), view);
             let doc = &app.session.doc().unwrap().doc;
             let ids: Vec<_> = doc.layers[0].children().unwrap().iter().map(|n| n.id).collect();
             ids.iter().filter_map(|id| doc.bounds_of(&[*id], false)).map(|b| [b.x0, b.y0, b.x1, b.y1].map(f64::round)).collect::<Vec<_>>()

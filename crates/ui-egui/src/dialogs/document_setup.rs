@@ -15,33 +15,33 @@
 
 use std::sync::Arc;
 
-use craft::behavior::Mixed;
-use craft::color_ui::display::DisplayTransform;
-use craft::theme::{Rgba, Srgba};
-use craft::ui::buttons::Button;
-use craft::ui::choice::Swatch;
-use craft::ui::contract::{Bind, Entry, Show as _, ShowContainer as _, clicked};
-use craft::ui::dialog::dialog_id;
-use craft::ui::display::Picture;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::ThumbAspect;
-use craft::ui::patterns::form_dialogs::{
+use waraq::behavior::Mixed;
+use waraq::color_ui::display::DisplayTransform;
+use waraq::theme::{Rgba, Srgba};
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Swatch;
+use waraq::ui::contract::{Bind, Entry, Show as _, ShowContainer as _, clicked};
+use waraq::ui::dialog::dialog_id;
+use waraq::ui::display::Picture;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::ThumbAspect;
+use waraq::ui::patterns::form_dialogs::{
     CustomContext, DialogFields, FieldValue, HostedPropertiesDialog, Param, ParamKind, PropertiesDialog, PropertiesTab, PropertyRow,
 };
-use craft::ui::pickers::Select;
-use craft::ui::primitives::Checker;
-use craft::ui::runtime::env::{LengthUnits, UnitKind};
-use craft::ui::style::DataColor;
-use craft::ui::text::{HexField, LinkMode, LinkedFields, LinkedLayout};
+use waraq::ui::pickers::Select;
+use waraq::ui::primitives::Checker;
+use waraq::ui::runtime::env::{LengthUnits, UnitKind};
+use waraq::ui::style::DataColor;
+use waraq::ui::text::{HexField, LinkMode, LinkedFields, LinkedLayout};
 use serde_json::{Map, Value, json};
-use vectorcraft_color::Color;
-use vectorcraft_color::cms::ProfileKind;
-use vectorcraft_doc::setup::{GRID_COLOR_PRESETS, LANGUAGES, MAX_BLEED, bleed_in_range, language_quotes};
-use vectorcraft_doc::{ColorMode, DocSetup, GridSize, Quotes, Unit};
-use vectorcraft_engine::cmd::colormgmt::doc_profiles;
-use vectorcraft_engine::cmd::fileio::pdf;
+use vectorwaraq_color::Color;
+use vectorwaraq_color::cms::ProfileKind;
+use vectorwaraq_doc::setup::{GRID_COLOR_PRESETS, LANGUAGES, MAX_BLEED, bleed_in_range, language_quotes};
+use vectorwaraq_doc::{ColorMode, DocSetup, GridSize, Quotes, Unit};
+use vectorwaraq_engine::cmd::colormgmt::doc_profiles;
+use vectorwaraq_engine::cmd::fileio::pdf;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 pub(super) const KIND: &str = "documentSetup";
 const TABS: [&str; 4] = ["General", "Transparency", "Type", "Color"];
@@ -61,7 +61,7 @@ const WORKING_CMYK: &str = "Working CMYK (don't tag)";
 type Display = Option<Arc<DisplayTransform>>;
 
 /// Open Document Setup on the active document's settings.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let mut fields = app.session.execute("document.setup", &json!({})).map_err(|e| e.to_string())?;
     let linked = fields["bleed"].as_array().is_some_and(|b| b.windows(2).all(|w| w[0] == w[1]));
     fields["bleedLinked"] = json!(linked);
@@ -147,7 +147,7 @@ fn is_ui_only(key: &str) -> bool {
 /// then File › Document Color Mode. Empty when the tab matches the active document. A field the
 /// dialog holds with a value of the wrong kind is an error, and then nothing runs; an omitted
 /// field leaves its setting as it is (`convertColors`: converts).
-fn color_commands(app: &VectorcraftApp, fields: &Map<String, Value>) -> Result<Vec<Value>, String> {
+fn color_commands(app: &VectorwaraqApp, fields: &Map<String, Value>) -> Result<Vec<Value>, String> {
     let Some(st) = app.session.active() else { return Ok(vec![]) };
     let mut out = vec![];
     let (rgb, cmyk) = doc_profiles(&st.doc);
@@ -185,7 +185,7 @@ fn color_commands(app: &VectorcraftApp, fields: &Map<String, Value>) -> Result<V
     Ok(out)
 }
 
-fn confirm(app: &mut VectorcraftApp, fields: &DialogFields) -> Result<Value, String> {
+fn confirm(app: &mut VectorwaraqApp, fields: &DialogFields) -> Result<Value, String> {
     let source = app.document_setup_source.and_then(|(uid, reverts)| app.session.active().filter(|st| st.uid == uid).map(|st| (st, reverts)));
     let Some((doc, reverts)) = source else {
         return Err(tl!("Document Setup can only change the document where it was opened.").to_owned());
@@ -214,7 +214,7 @@ fn confirm(app: &mut VectorcraftApp, fields: &DialogFields) -> Result<Value, Str
 /// The status note after OK raised the bleed on a side from `before`: how many objects reach an
 /// artboard's trim edge on a side whose bleed grew but stop short of the new bleed there. `None`
 /// when no side grew or no object stops short.
-fn short_of_bleed_note(app: &VectorcraftApp, before: [f64; 4]) -> Option<String> {
+fn short_of_bleed_note(app: &VectorwaraqApp, before: [f64; 4]) -> Option<String> {
     let doc = &app.session.active()?.doc;
     // In the range the PDF pages keep the document's bleed to.
     let (bleed, before) = (bleed_in_range(doc.setup.bleed), bleed_in_range(before));
@@ -225,7 +225,7 @@ fn short_of_bleed_note(app: &VectorcraftApp, before: [f64; 4]) -> Option<String>
 /// Runs Edit Artboards when the open dialog asked for it this frame: it applies the settings, then
 /// edits the artboards with the Artboard tool and closes the dialog; a refusal keeps the dialog
 /// open. OK is the held OK [`open`] gives the dialog.
-pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     let id = dialog_id(KIND);
     let Some(edit) = dialogs.with(|host| {
@@ -499,7 +499,7 @@ fn preview_grid(fields: &Map<String, Value>, setup: &DocSetup) -> (GridSize, [Co
 fn grid_colors(fields: &Map<String, Value>, setup: &DocSetup) -> [Color; 2] {
     let colors = match fields.get("gridColors") {
         Some(Value::String(name)) => GRID_COLOR_PRESETS.iter().find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|(_, pair)| *pair),
-        Some(Value::Array(a)) if a.len() == 2 => a.iter().map(vectorcraft_engine::cmd::color_value).collect::<Option<Vec<_>>>().map(|c| [c[0], c[1]]),
+        Some(Value::Array(a)) if a.len() == 2 => a.iter().map(vectorwaraq_engine::cmd::color_value).collect::<Option<Vec<_>>>().map(|c| [c[0], c[1]]),
         _ => None,
     };
     colors.unwrap_or(setup.grid_colors)
@@ -509,7 +509,7 @@ fn grid_colors(fields: &Map<String, Value>, setup: &DocSetup) -> [Color; 2] {
 /// they are.
 fn pending_grid_pair(fields: &Map<String, Value>) -> Option<Vec<Value>> {
     let entries = fields.get("gridColors").and_then(Value::as_array)?;
-    (entries.len() == 2 && entries.iter().all(|c| vectorcraft_engine::cmd::color_value(c).is_some())).then(|| entries.clone())
+    (entries.len() == 2 && entries.iter().all(|c| vectorwaraq_engine::cmd::color_value(c).is_some())).then(|| entries.clone())
 }
 
 /// Color `c` as an entry of the dialog's `gridColors` that `document.setup` reads back as `c`: its
@@ -517,7 +517,7 @@ fn pending_grid_pair(fields: &Map<String, Value>) -> Option<Vec<Value>> {
 /// an RGB color whose hex code is converted to display RGB or rounded).
 fn grid_color_entry(c: &Color) -> Value {
     let hex = json!(c.to_hex());
-    if vectorcraft_engine::cmd::color_value(&hex) == Some(*c) { hex } else { serde_json::to_value(c).unwrap_or(hex) }
+    if vectorwaraq_engine::cmd::color_value(&hex) == Some(*c) { hex } else { serde_json::to_value(c).unwrap_or(hex) }
 }
 
 /// The Type tab: language and quotes, the script sizes and the text export.
@@ -580,18 +580,18 @@ fn color(mode: ColorMode) -> Vec<PropertyRow> {
 
 #[cfg(test)]
 mod tests {
-    use craft::theme::Srgba;
-    use craft::ui::contract::Role;
-    use craft::ui::dialog::{DialogId, HeldOk, dialog_id};
-    use craft::ui::patterns::form_dialogs::{DialogFields, HostedPropertiesDialog};
+    use waraq::theme::Srgba;
+    use waraq::ui::contract::Role;
+    use waraq::ui::dialog::{DialogId, HeldOk, dialog_id};
+    use waraq::ui::patterns::form_dialogs::{DialogFields, HostedPropertiesDialog};
     use egui::{Key, Modifiers, Pos2, Rect, vec2};
     use serde_json::{Value, json};
-    use vectorcraft_color::{Color, Paint, cms};
-    use vectorcraft_doc::setup::{GRID_COLOR_PRESETS, LANGUAGES};
-    use vectorcraft_doc::{ColorMode, NodeId, Quotes};
-    use vectorcraft_engine::Session;
+    use vectorwaraq_color::{Color, Paint, cms};
+    use vectorwaraq_doc::setup::{GRID_COLOR_PRESETS, LANGUAGES};
+    use vectorwaraq_doc::{ColorMode, NodeId, Quotes};
+    use vectorwaraq_engine::Session;
 
-    use crate::VectorcraftApp;
+    use crate::VectorwaraqApp;
     use crate::tests::panel_harness::Panel;
 
     /// The dialog's id.
@@ -600,36 +600,36 @@ mod tests {
     }
 
     /// An app with a 200 × 200 document and a window to show dialogs in.
-    fn new_app() -> (VectorcraftApp, egui::Context) {
+    fn new_app() -> (VectorwaraqApp, egui::Context) {
         let ctx = crate::testing::ui_context();
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.ui_ctx = Some(ctx.clone());
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         (app, ctx)
     }
 
     /// An app with Document Setup open.
-    fn setup_open() -> (VectorcraftApp, egui::Context) {
+    fn setup_open() -> (VectorwaraqApp, egui::Context) {
         let (mut app, ctx) = new_app();
         app.run("file.documentSetup", json!({})).unwrap();
         (app, ctx)
     }
 
     /// Sets the field `key` as the automation channel does.
-    fn set(app: &VectorcraftApp, ctx: &egui::Context, key: &str, value: Value) {
+    fn set(app: &VectorwaraqApp, ctx: &egui::Context, key: &str, value: Value) {
         app.dialogs().unwrap().with(|h| h.set_json_field(ctx, id(), key, value)).unwrap();
     }
 
-    fn fields(app: &VectorcraftApp) -> DialogFields {
+    fn fields(app: &VectorwaraqApp) -> DialogFields {
         app.dialogs().unwrap().with(|h| h.get_by_id::<HostedPropertiesDialog>(id()).map(|d| d.fields().clone())).unwrap()
     }
 
-    fn is_open(app: &VectorcraftApp) -> bool {
+    fn is_open(app: &VectorwaraqApp) -> bool {
         app.dialogs().unwrap().with(|h| h.get_by_id::<HostedPropertiesDialog>(id()).is_some())
     }
 
     /// Runs one frame of the dialog host.
-    fn frame(app: &VectorcraftApp, ctx: &egui::Context) {
+    fn frame(app: &VectorwaraqApp, ctx: &egui::Context) {
         let raw = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1200.0, 900.0))), ..Default::default() };
         let dialogs = app.dialogs().unwrap();
         let mut out = ctx.run_ui(raw, |ui| dialogs.with(|h| h.run(ui)));
@@ -637,14 +637,14 @@ mod tests {
     }
 
     /// Frames enough for the dialog to show its tab and apply answers.
-    fn settle(app: &VectorcraftApp, ctx: &egui::Context) {
+    fn settle(app: &VectorwaraqApp, ctx: &egui::Context) {
         for _ in 0..4 {
             frame(app, ctx);
         }
     }
 
     /// Presses OK: whether the app accepted it (the dialog then closes).
-    fn press_ok(app: &mut VectorcraftApp, ctx: &egui::Context) -> bool {
+    fn press_ok(app: &mut VectorwaraqApp, ctx: &egui::Context) -> bool {
         let dialogs = app.dialogs().unwrap();
         dialogs.with(|h| h.confirm_by_id(ctx, id()));
         crate::dialogs::host::pump(app, ctx);
@@ -655,13 +655,13 @@ mod tests {
         accepted
     }
 
-    fn undo_steps(app: &VectorcraftApp) -> usize {
+    fn undo_steps(app: &VectorwaraqApp) -> usize {
         app.session.active().unwrap().history.undo.len()
     }
 
     /// Document Setup open on `tab` over a 200 × 200 document, drawn in the panel harness.
     fn setup_panel(tab: &str) -> Panel {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         let mut panel = Panel::new(app, crate::tests::picks::dialogs);
         panel.room(vec2(1280.0, 1100.0));
@@ -801,7 +801,7 @@ mod tests {
         set(&app, &ctx, "bleed", json!([9, 9, 9, 9]));
         set(&app, &ctx, "colorMode", json!("cmyk"));
 
-        let apply = |app: &mut VectorcraftApp| {
+        let apply = |app: &mut VectorwaraqApp| {
             if edit_artboards {
                 set(app, &ctx, "editArtboards", json!(true));
                 super::pump(app, &ctx);
@@ -845,8 +845,8 @@ mod tests {
             let (mut app, ctx) = new_app();
             app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
             app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-            let dir = vectorcraft_testkit::TempDir::new("document-setup-revert");
-            let path = dir.join("setup.vectorcraft");
+            let dir = vectorwaraq_testkit::TempDir::new("document-setup-revert");
+            let path = dir.join("setup.vectorwaraq");
             app.run("document.setup", json!({"bleed": [2, 2, 2, 2]})).unwrap();
             app.run("file.saveAs", json!({"path": path})).unwrap();
             app.run("document.setup", json!({"bleed": [7, 7, 7, 7]})).unwrap();
@@ -912,12 +912,12 @@ mod tests {
     #[test]
     fn a_later_tab_picked_before_the_first_frame_stays_shown() {
         for tab in ["Transparency", "Type", "Color"] {
-            let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+            let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
             app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
             let ctx = app.ui_ctx.clone().unwrap();
             let screen = Rect::from_min_size(Pos2::ZERO, vec2(1200.0, 900.0));
             let mut time = 0.0;
-            let mut frame = |app: &mut VectorcraftApp| {
+            let mut frame = |app: &mut VectorwaraqApp| {
                 time += 0.25;
                 crate::testing::app_frame(app, &ctx, egui::RawInput { time: Some(time), screen_rect: Some(screen), ..Default::default() });
             };
@@ -928,7 +928,7 @@ mod tests {
                 frame(&mut app);
             }
             let shown = app.dialogs().unwrap().with(|h| {
-                use craft::ui::dialog::StackDialog as _;
+                use waraq::ui::dialog::StackDialog as _;
                 h.get_by_id::<HostedPropertiesDialog>(id()).and_then(|d| d.json_fields())
             });
             assert_eq!(shown.map(|f| f["tab"].clone()), Some(json!(tab)), "Document Setup left {tab}");
@@ -957,7 +957,7 @@ mod tests {
         assert!(!is_open(&app));
         let st = app.session.active().unwrap();
         assert_eq!((st.doc.setup.bleed, st.doc.setup.grid_colors_name()), ([9.0; 4], "Blue"));
-        assert_eq!((st.doc.setup.quotes.double, st.doc.units), (['„', '“'], vectorcraft_doc::Unit::Millimeters));
+        assert_eq!((st.doc.setup.quotes.double, st.doc.units), (['„', '“'], vectorwaraq_doc::Unit::Millimeters));
         assert_eq!(st.history.undo.len(), 1);
         // A bad value keeps the dialog open.
         app.run("file.documentSetup", json!({})).unwrap();
@@ -970,8 +970,8 @@ mod tests {
     /// smaller bleed, or a larger one that no object falls short of, shows no such note.
     #[test]
     fn ok_with_a_larger_bleed_counts_the_art_short_of_it() {
-        let short = |app: &VectorcraftApp| app.ui.status.contains("short of the bleed");
-        let ok_with_sides = |app: &mut VectorcraftApp, ctx: &egui::Context, bleed: [f64; 4]| {
+        let short = |app: &VectorwaraqApp| app.ui.status.contains("short of the bleed");
+        let ok_with_sides = |app: &mut VectorwaraqApp, ctx: &egui::Context, bleed: [f64; 4]| {
             app.status("");
             app.run("file.documentSetup", json!({})).unwrap();
             set(app, ctx, "bleed", json!(bleed));
@@ -1008,19 +1008,19 @@ mod tests {
     }
 
     /// A new document with a red square → the app, its window and the square.
-    fn red_square() -> (VectorcraftApp, egui::Context, NodeId) {
+    fn red_square() -> (VectorwaraqApp, egui::Context, NodeId) {
         let (mut app, ctx) = new_app();
         let id = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap()["id"].as_u64().unwrap();
         app.run("paint.setFill", json!({"ids": [id], "color": "#ff0000"})).unwrap();
         (app, ctx, NodeId(id))
     }
 
-    fn fill(app: &VectorcraftApp, id: NodeId) -> Paint {
+    fn fill(app: &VectorwaraqApp, id: NodeId) -> Paint {
         app.session.active().unwrap().doc.node(id).unwrap().appearance.fill().unwrap().paint.clone()
     }
 
     /// Opens Document Setup on the Color tab and sets `values` in it.
-    fn color_tab(app: &mut VectorcraftApp, ctx: &egui::Context, values: Value) {
+    fn color_tab(app: &mut VectorwaraqApp, ctx: &egui::Context, values: Value) {
         app.run("file.documentSetup", json!({})).unwrap();
         set(app, ctx, "tab", json!("Color"));
         for (k, v) in values.as_object().unwrap() {
@@ -1149,20 +1149,20 @@ mod tests {
     }
 
     /// The grid colors the dialog holds.
-    fn dialog_grid(app: &VectorcraftApp) -> Vec<Color> {
+    fn dialog_grid(app: &VectorwaraqApp) -> Vec<Color> {
         let map = super::json_map(&fields(app));
-        map["gridColors"].as_array().unwrap().iter().map(|c| vectorcraft_engine::cmd::color_value(c).unwrap()).collect()
+        map["gridColors"].as_array().unwrap().iter().map(|c| vectorwaraq_engine::cmd::color_value(c).unwrap()).collect()
     }
 
     /// The pair and name the Grid Colors row shows for the dialog's `gridColors`.
-    fn shown_grid(app: &VectorcraftApp) -> ([Color; 2], &'static str) {
+    fn shown_grid(app: &VectorwaraqApp) -> ([Color; 2], &'static str) {
         let setup = &app.session.active().unwrap().doc.setup;
         let pair = super::grid_colors(&super::json_map(&fields(app)), setup);
         (pair, super::grid_preset_name(pair))
     }
 
     /// Document Setup open on its Transparency tab, drawn.
-    fn transparency_tab() -> (VectorcraftApp, egui::Context) {
+    fn transparency_tab() -> (VectorwaraqApp, egui::Context) {
         let (app, ctx) = setup_open();
         set(&app, &ctx, "tab", json!("Transparency"));
         settle(&app, &ctx);
@@ -1170,7 +1170,7 @@ mod tests {
     }
 
     /// The Color Picker answers `color` for grid entry `index`, and the dialog applies it.
-    fn answer(app: &VectorcraftApp, ctx: &egui::Context, index: usize, color: &str) {
+    fn answer(app: &VectorwaraqApp, ctx: &egui::Context, index: usize, color: &str) {
         let c = Srgba::from_hex(color).unwrap();
         app.dialogs().unwrap().with(|h| h.answer_color(id(), super::GRID_KEYS[index], c));
         settle(app, ctx);
@@ -1341,18 +1341,18 @@ mod tests {
     fn the_transparency_tab_previews_the_pending_grid_size_and_colors() {
         let (app, ctx) = transparency_tab();
         let setup = app.session.active().unwrap().doc.setup.clone();
-        assert_eq!(super::preview_grid(&super::json_map(&fields(&app)), &setup), (vectorcraft_doc::GridSize::Medium, LIGHT.map(hex)));
+        assert_eq!(super::preview_grid(&super::json_map(&fields(&app)), &setup), (vectorwaraq_doc::GridSize::Medium, LIGHT.map(hex)));
         set(&app, &ctx, "gridSize", json!("small"));
         set(&app, &ctx, "gridColors", json!(["#ff0000", "#0000ff"]));
         set(&app, &ctx, "simulatePaper", json!(true));
         assert_eq!(
             super::preview_grid(&super::json_map(&fields(&app)), &setup),
-            (vectorcraft_doc::GridSize::Small, [hex("#ff0000"), hex("#0000ff")])
+            (vectorwaraq_doc::GridSize::Small, [hex("#ff0000"), hex("#0000ff")])
         );
         let st = app.session.active().unwrap();
         assert_eq!(
             (st.doc.setup.grid_size, st.doc.setup.grid_colors, st.doc.setup.simulate_paper),
-            (vectorcraft_doc::GridSize::Medium, LIGHT.map(hex), false)
+            (vectorwaraq_doc::GridSize::Medium, LIGHT.map(hex), false)
         );
         assert_eq!(undo_steps(&app), 0);
         app.dialogs().unwrap().with(|h| h.cancel_by_id(&ctx, id()));
@@ -1365,8 +1365,8 @@ mod tests {
     /// document's setting.
     #[test]
     fn the_grid_preview_shows_the_document_setting_for_a_bad_field() {
-        let setup = vectorcraft_doc::DocSetup {
-            grid_size: vectorcraft_doc::GridSize::Large,
+        let setup = vectorwaraq_doc::DocSetup {
+            grid_size: vectorwaraq_doc::GridSize::Large,
             grid_colors: [hex("#111111"), hex("#222222")],
             ..Default::default()
         };
@@ -1381,9 +1381,9 @@ mod tests {
             assert_eq!(super::preview_grid(&fields(bad.clone()), &setup), (setup.grid_size, setup.grid_colors), "{bad}");
         }
         let good = fields(json!({"gridSize": "small", "gridColors": ["#ff0000", "#0000ff"]}));
-        assert_eq!(super::preview_grid(&good, &setup), (vectorcraft_doc::GridSize::Small, [hex("#ff0000"), hex("#0000ff")]));
+        assert_eq!(super::preview_grid(&good, &setup), (vectorwaraq_doc::GridSize::Small, [hex("#ff0000"), hex("#0000ff")]));
         let preset = fields(json!({"gridColors": "blue"}));
-        assert_eq!(super::preview_grid(&preset, &setup), (vectorcraft_doc::GridSize::Large, [hex("#ffffff"), hex("#c4dcff")]));
+        assert_eq!(super::preview_grid(&preset, &setup), (vectorwaraq_doc::GridSize::Large, [hex("#ffffff"), hex("#c4dcff")]));
     }
 
     /// The grid preview the open dialog draws in `ctx`, in frames run as the hosts run them
@@ -1392,7 +1392,7 @@ mod tests {
     /// the pixels of each 2 × 2 texture uploaded so far in `ctx`, so every frame drawn in `ctx`
     /// goes through this function. The preview is the largest rect drawn with such a texture.
     fn drawn_preview(
-        app: &mut VectorcraftApp,
+        app: &mut VectorwaraqApp,
         ctx: &egui::Context,
         tiles: &mut std::collections::HashMap<egui::TextureId, Vec<egui::Color32>>,
     ) -> (Rect, egui::Vec2, Vec<egui::Color32>) {
@@ -1454,7 +1454,7 @@ mod tests {
         let (_, _, pixels) = drawn_preview(&mut app, &ctx, &mut tiles);
         assert_eq!(pixels, tile("#666666", "#4d4d4d"), "preset edit");
         let st = app.session.active().unwrap();
-        assert_eq!((st.doc.setup.grid_size, st.doc.setup.grid_colors), (vectorcraft_doc::GridSize::Medium, LIGHT.map(hex)));
+        assert_eq!((st.doc.setup.grid_size, st.doc.setup.grid_colors), (vectorwaraq_doc::GridSize::Medium, LIGHT.map(hex)));
         assert_eq!(undo_steps(&app), 0);
     }
 }

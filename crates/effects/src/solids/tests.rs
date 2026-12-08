@@ -1,6 +1,6 @@
 use serde_json::json;
-use vectorcraft_doc::{Document, FillLayer, NodeId, StrokeLayer};
-use vectorcraft_geom::{Affine, BezPath, Point, Shape};
+use vectorwaraq_doc::{Document, FillLayer, NodeId, StrokeLayer};
+use vectorwaraq_geom::{Affine, BezPath, Point, Shape};
 
 use super::*;
 
@@ -235,11 +235,11 @@ fn a_fills_walls_are_drawn_before_the_stroke_faces_over_them() {
     }
     // Strokes aligned inside or outside keep the fill's walls, in that order. A dashed stroke
     // leaves the fill's walls in the gaps between its dashes, and they keep their depths.
-    use vectorcraft_doc::StrokeAlign;
+    use vectorwaraq_doc::StrokeAlign;
     for (dash, align) in [(true, StrokeAlign::Center), (false, StrokeAlign::Inside), (false, StrokeAlign::Outside)] {
         let mut n = stroked(&letter_c());
         if let Some(AppearanceItem::Stroke(s)) = n.appearance.items.iter_mut().find(|i| matches!(i, AppearanceItem::Stroke(_))) {
-            s.dash = dash.then(|| vectorcraft_doc::Dash { pattern: vec![12.0, 12.0], offset: 0.0, align_corners: false });
+            s.dash = dash.then(|| vectorwaraq_doc::Dash { pattern: vec![12.0, 12.0], offset: 0.0, align_corners: false });
             s.align = align;
         }
         n.appearance.effects.push(fx(EXTRUDE, views[1].clone()));
@@ -374,7 +374,7 @@ fn misdrawn(faces: &[(Facet, usize, bool)]) -> Vec<Point> {
 /// Inflate, where curved puffs cross.
 #[test]
 fn fill_walls_and_strokes_that_leave_gaps_draw_in_the_order_of_their_depths_where_they_overlap() {
-    use vectorcraft_doc::{Dash, WidthProfile};
+    use vectorwaraq_doc::{Dash, WidthProfile};
     let views = [
         json!({"rotationX": -20, "rotationY": -40, "rotationZ": 0}),
         json!({"rotationX": 25, "rotationY": -55, "rotationZ": 10}),
@@ -452,7 +452,7 @@ fn face_paths(art: &Node) -> Vec<PathData> {
 fn a_masked_members_fill_and_stroke_faces_go_in_one_order() {
     let mut member = stroked(&letter_c());
     if let Some(AppearanceItem::Stroke(s)) = member.appearance.items.iter_mut().find(|i| matches!(i, AppearanceItem::Stroke(_))) {
-        s.dash = Some(vectorcraft_doc::Dash { pattern: vec![12.0, 12.0], offset: 0.0, align_corners: false });
+        s.dash = Some(vectorwaraq_doc::Dash { pattern: vec![12.0, 12.0], offset: 0.0, align_corners: false });
     }
     let solid = |member: Node| {
         let mut g = Node::group(NodeId(2), vec![Arc::new(member)]);
@@ -461,7 +461,7 @@ fn a_masked_members_fill_and_stroke_faces_go_in_one_order() {
     };
     let cover = Node::path(
         NodeId(900),
-        vectorcraft_geom::shapes::rectangle(Rect::new(0.0, 0.0, 400.0, 400.0)),
+        vectorwaraq_geom::shapes::rectangle(Rect::new(0.0, 0.0, 400.0, 400.0)),
         Appearance::basic(Paint::solid(Color::WHITE), Paint::None, 0.0),
     );
     let mut masked = member.clone();
@@ -495,7 +495,7 @@ fn a_masked_members_fill_and_stroke_faces_go_in_one_order() {
 /// Inflate in solid colors.
 #[test]
 fn a_colored_inflate_in_gradients_draws_its_faces_in_one_order() {
-    use vectorcraft_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
     let gradient = |c: Color| {
         Paint::Gradient(Box::new(GradientPaint::new(Gradient::new(
             GradientKind::Linear,
@@ -508,7 +508,7 @@ fn a_colored_inflate_in_gradients_draws_its_faces_in_one_order() {
             AppearanceItem::Fill(f) => f.paint = gradient(RED),
             AppearanceItem::Stroke(s) => {
                 s.paint = gradient(BLUE);
-                s.dash = Some(vectorcraft_doc::Dash { pattern: vec![12.0, 12.0], offset: 0.0, align_corners: false });
+                s.dash = Some(vectorwaraq_doc::Dash { pattern: vec![12.0, 12.0], offset: 0.0, align_corners: false });
             }
         }
     }
@@ -594,11 +594,11 @@ fn a_colored_inflate_with_a_graphic_lies_over_an_underlay_of_its_faces() {
     let mut d = Document::new(1000.0, 1000.0);
     let mark = Node::path(
         NodeId(0),
-        vectorcraft_geom::shapes::rectangle(Rect::new(500.0, 500.0, 510.0, 510.0)),
+        vectorwaraq_geom::shapes::rectangle(Rect::new(500.0, 500.0, 510.0, 510.0)),
         Appearance::basic(Paint::solid(BLUE), Paint::None, 0.0),
     );
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Mark".into(), art: Arc::new(mark) });
-    let square = vectorcraft_geom::shapes::rectangle(Rect::new(0.0, 0.0, 100.0, 100.0));
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Mark".into(), art: Arc::new(mark) });
+    let square = vectorwaraq_geom::shapes::rectangle(Rect::new(0.0, 0.0, 100.0, 100.0));
     let mut n = Node::path(NodeId(7), square, Appearance::basic(Paint::solid(RED), Paint::None, 0.0));
     let p = json!({"rotationX": -20, "rotationY": -30, "rotationZ": 0, "lights": [{"color": "#ff8080"}], "graphics": [{"symbol": "Mark", "scale": 300.0}]});
     n.appearance.effects.push(fx(INFLATE, p));
@@ -618,7 +618,7 @@ fn a_colored_inflate_with_a_graphic_lies_over_an_underlay_of_its_faces() {
 /// stroke's, shows farther faces on top.
 #[test]
 fn colored_solid_fills_and_strokes_share_face_depth_order() {
-    use vectorcraft_doc::{Dash, WidthProfile};
+    use vectorwaraq_doc::{Dash, WidthProfile};
     type Style<'a> = (&'a str, &'a dyn Fn(&mut StrokeLayer));
     let styles: [Style; 3] = [
         ("plain", &|_| {}),
@@ -668,7 +668,7 @@ fn colored_solid_fills_and_strokes_share_face_depth_order() {
                 if id == INFLATE && *style == "plain" {
                     let cover = Node::path(
                         NodeId(900),
-                        vectorcraft_geom::shapes::rectangle(Rect::new(0.0, 0.0, 400.0, 400.0)),
+                        vectorwaraq_geom::shapes::rectangle(Rect::new(0.0, 0.0, 400.0, 400.0)),
                         Appearance::basic(Paint::solid(Color::WHITE), Paint::None, 0.0),
                     );
                     let mut masked = n.clone();
@@ -703,7 +703,7 @@ fn colored_solid_fills_and_strokes_share_face_depth_order() {
 /// over an underlay of its own faces, so no underlay reaches under the other surface's faces.
 #[test]
 fn a_colored_inflate_in_gradients_lies_over_underlays_of_each_surfaces_runs() {
-    use vectorcraft_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
     let gradient = |c: Color| {
         Paint::Gradient(Box::new(GradientPaint::new(Gradient::new(
             GradientKind::Linear,
@@ -716,7 +716,7 @@ fn a_colored_inflate_in_gradients_lies_over_underlays_of_each_surfaces_runs() {
             AppearanceItem::Fill(f) => f.paint = gradient(RED),
             AppearanceItem::Stroke(s) => {
                 s.paint = gradient(BLUE);
-                s.dash = Some(vectorcraft_doc::Dash { pattern: vec![12.0, 12.0], offset: 0.0, align_corners: false });
+                s.dash = Some(vectorwaraq_doc::Dash { pattern: vec![12.0, 12.0], offset: 0.0, align_corners: false });
             }
         }
     }
@@ -1454,12 +1454,12 @@ fn the_draw_order_moves_a_fill_wall_before_the_stroke_faces_it_overlaps() {
     assert!(holds_edge(EXTRUDE, &closed) && holds_edge(CLASSIC_EXTRUDE, &closed));
     assert!(!holds_edge(INFLATE, &closed), "an inflated fill can rise in front of its stroke");
     assert!(Paints::of(&stroke(&|s| s.width = 0.0), true) == Paints::Other, "no width");
-    let dash = vectorcraft_doc::Dash { pattern: vec![4.0, 4.0], offset: 0.0, align_corners: false };
+    let dash = vectorwaraq_doc::Dash { pattern: vec![4.0, 4.0], offset: 0.0, align_corners: false };
     assert!(Paints::of(&stroke(&|s| s.dash = Some(dash.clone())), true) == Paints::Other, "dashes");
     assert!(Paints::of(&stroke(&|s| s.brush = Some("brush".into())), true) == Paints::Other);
     assert!(Paints::of(&stroke(&|s| s.paint = Paint::None), true) == Paints::Other);
     assert!(Paints::of(&stroke(&|s| s.paint = Paint::Pattern { pattern: "p".into(), xf: Affine::IDENTITY }), true) == Paints::Other, "a pattern");
-    use vectorcraft_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
     let gradient = |opacity: f32| {
         let mut end = GradientStop::new(1.0, RED);
         end.opacity = opacity;
@@ -1505,7 +1505,7 @@ fn a_stroke_past_the_limits_is_left_out() {
             Point::new(20_000.0 + r * c, 20_000.0 + r * s)
         })
         .collect();
-    let path = PathData::single(vectorcraft_geom::SubPath::polyline(&points, true));
+    let path = PathData::single(vectorwaraq_geom::SubPath::polyline(&points, true));
     for id in [EXTRUDE, INFLATE] {
         let mut n = Node::path(NodeId(1), path.clone(), Appearance::basic(Paint::solid(RED), Paint::solid(BLUE), 2.0));
         n.appearance.effects.push(fx(id, json!({})));
@@ -1537,7 +1537,7 @@ fn an_objects_solids_count_their_faces_together() {
         let total: usize = counts.iter().sum();
         assert!(solid_faces(id, &n, total).iter().all(Result::is_ok), "{id}: at the limit");
         let past = solid_faces(id, &n, total - 1);
-        assert_eq!(past.last(), Some(&Err(vectorcraft_three_d::TOO_COMPLEX_SOLID.to_string())), "{id}");
+        assert_eq!(past.last(), Some(&Err(vectorwaraq_three_d::TOO_COMPLEX_SOLID.to_string())), "{id}");
         SOLIDS_BUILT.with(|b| b.set(0));
         let past = solid_faces(id, &n, counts[0] + counts[1] - 1);
         assert!(past.len() == 2 && past[1].is_err(), "{id}: {past:?}");
@@ -1624,7 +1624,7 @@ fn the_check_builds_a_filled_shape_about_the_bounds_its_solid_draws_about() {
     let p = json!({"bevel": "rounded", "bevelRepeat": 6});
     let (path, rule) = profile(&filled).unwrap();
     let own = path.bounds().unwrap().union(wide.path_data().unwrap().bounds().unwrap());
-    assert_eq!(facets(EXTRUDE, &path, rule, own, &p).map(|_| ()), Err(vectorcraft_three_d::TOO_COMPLEX_SOLID.to_string()), "about its own bounds");
+    assert_eq!(facets(EXTRUDE, &path, rule, own, &p).map(|_| ()), Err(vectorwaraq_three_d::TOO_COMPLEX_SOLID.to_string()), "about its own bounds");
     let mut g = Node::group(NodeId(9999), vec![Arc::new(filled), Arc::new(wide)]);
     assert_eq!(validate_solid(&g, EXTRUDE, &p), Ok(()));
     g.appearance.effects.push(fx(EXTRUDE, p));
@@ -1639,7 +1639,7 @@ fn polygon_node(id: u64, corners: usize) -> Node {
             Point::new(20_000.0 + 10_000.0 * c, 20_000.0 + 10_000.0 * s)
         })
         .collect();
-    let path = PathData::single(vectorcraft_geom::SubPath::polyline(&points, true));
+    let path = PathData::single(vectorwaraq_geom::SubPath::polyline(&points, true));
     Node::path(NodeId(id), path, Appearance::basic(Paint::solid(RED), Paint::None, 0.0))
 }
 
@@ -1689,10 +1689,10 @@ fn a_groups_solids_together_past_the_limit_draw_the_source() {
     assert!(validate_solid(&within, EXTRUDE, &json!({})).is_ok(), "{fits} × {each} faces");
     assert!(solid_art(&within).is_some());
     let past = group(fits + 1);
-    assert_eq!(validate_solid(&past, EXTRUDE, &json!({})), Err(vectorcraft_three_d::TOO_COMPLEX_SOLID.to_string()));
+    assert_eq!(validate_solid(&past, EXTRUDE, &json!({})), Err(vectorwaraq_three_d::TOO_COMPLEX_SOLID.to_string()));
     assert!(solid_art(&past).is_none(), "the source art draws");
-    assert_eq!(three_d_meshes(&past), Err(vectorcraft_three_d::TOO_COMPLEX_SOLID.to_string()));
-    assert_eq!(three_d_wireframe_in(None, &past), Err(vectorcraft_three_d::TOO_COMPLEX_SOLID.to_string()));
+    assert_eq!(three_d_meshes(&past), Err(vectorwaraq_three_d::TOO_COMPLEX_SOLID.to_string()));
+    assert_eq!(three_d_wireframe_in(None, &past), Err(vectorwaraq_three_d::TOO_COMPLEX_SOLID.to_string()));
 }
 
 /// An Inflate group whose second member's fill is past the limits draws its source art, and its
@@ -1742,7 +1742,7 @@ fn a_fill_and_strokes_together_past_the_limit_draw_the_source() {
     let art = solid_art(&n).unwrap();
     assert!(faces(&art).iter().any(|f| blue(f)));
     n.appearance.items.push(AppearanceItem::Stroke(StrokeLayer::new(Paint::solid(BLUE), 20.0)));
-    assert_eq!(validate_solid(&n, EXTRUDE, &json!({})), Err(vectorcraft_three_d::TOO_COMPLEX_SOLID.to_string()));
+    assert_eq!(validate_solid(&n, EXTRUDE, &json!({})), Err(vectorwaraq_three_d::TOO_COMPLEX_SOLID.to_string()));
     assert!(solid_art(&n).is_none(), "the source art draws");
 }
 
@@ -1812,7 +1812,7 @@ fn a_flat_inflate_draws_the_strokes_front_above_the_fills() {
 fn inflate_sees_the_fill_and_the_stroke_from_one_eye() {
     let mut n = stroked_rect(100.0);
     if let Some(AppearanceItem::Stroke(s)) = n.appearance.items.iter_mut().find(|i| matches!(i, AppearanceItem::Stroke(_))) {
-        s.align = vectorcraft_doc::StrokeAlign::Outside;
+        s.align = vectorwaraq_doc::StrokeAlign::Outside;
     }
     let params = json!({"volume": 100, "depth": 100, "perspectiveAngle": 120, "rotationX": 15, "rotationY": 160, "rotationZ": 0});
     n.appearance.effects.push(fx(INFLATE, params));
@@ -1852,7 +1852,7 @@ fn a_translucent_stroke_is_a_surface_of_its_own() {
 /// gradient itself and no mask.
 #[test]
 fn a_masked_surface_under_a_colored_light_keeps_the_shared_face_order() {
-    use vectorcraft_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
     let mut half = GradientStop::new(1.0, RED);
     half.opacity = 0.5;
     let gradient = GradientPaint::new(Gradient::new(GradientKind::Linear, vec![GradientStop::new(0.0, RED), half]));
@@ -1919,7 +1919,7 @@ fn even_odd_shapes(items: Vec<AppearanceItem>) -> [Node; 2] {
 /// Check that `art` draws `item` as one flat child: an even-odd path with a hole in the middle,
 /// below the 3D art after it.
 fn assert_flat_item_keeps_the_hole(art: &Node, item: &AppearanceItem, what: &str) {
-    use vectorcraft_geom::hit::fill_contains;
+    use vectorwaraq_geom::hit::fill_contains;
     let children = art.children().unwrap();
     let flat: Vec<usize> =
         (0..children.len()).filter(|&i| children[i].appearance.items == [item.clone()] && children[i].path_data().is_some()).collect();
@@ -1934,8 +1934,8 @@ fn assert_flat_item_keeps_the_hole(art: &Node, item: &AppearanceItem, what: &str
 
 #[test]
 fn a_fill_or_stroke_without_the_effect_keeps_the_even_odd_hole() {
-    let red = AppearanceItem::Fill(vectorcraft_doc::FillLayer::new(Paint::solid(RED)));
-    let blue = AppearanceItem::Fill(vectorcraft_doc::FillLayer::new(Paint::solid(BLUE)));
+    let red = AppearanceItem::Fill(vectorwaraq_doc::FillLayer::new(Paint::solid(RED)));
+    let blue = AppearanceItem::Fill(vectorwaraq_doc::FillLayer::new(Paint::solid(BLUE)));
     let stroke = AppearanceItem::Stroke(StrokeLayer::new(Paint::solid(Color::BLACK), 4.0));
     for id in SOLIDS {
         // The top fill and then the top stroke take the effect; the fill below stays flat.
@@ -2018,7 +2018,7 @@ fn an_earlier_perspective_strength_draws_as_its_angle() {
             n.appearance.effects.push(Effect { id: id.into(), params, visible: true });
             art(&n, id).unwrap().visual_bounds().unwrap()
         };
-        let angle = vectorcraft_three_d::perspective_from_strength(0.6);
+        let angle = vectorwaraq_three_d::perspective_from_strength(0.6);
         let old = with(view(json!({"perspective": 60})));
         let new = with(view(json!({"perspectiveAngle": angle})));
         let none = with(view(json!({})));
@@ -2060,7 +2060,7 @@ fn an_earlier_light_direction_shades_as_its_rotation_and_height() {
                 colours(&art, &mut out);
                 out
             };
-            let (r, h, behind) = vectorcraft_three_d::light_from_azimuth_elevation(azimuth, elevation);
+            let (r, h, behind) = vectorwaraq_three_d::light_from_azimuth_elevation(azimuth, elevation);
             let old = with(json!({"lightAzimuth": azimuth, "lightElevation": elevation}));
             let new = with(json!({"lightRotation": r, "lightHeight": h, "lightBehind": behind}));
             assert!(!old.is_empty() && old.len() == new.len(), "{id}");
@@ -2191,7 +2191,7 @@ fn legacy_white_inflate_keeps_polygon_faces_and_its_seam_range() {
         assert!((0.05..=0.75).contains(&stroke.width));
         // Round, as every seam is: a facet seen almost edge-on is a sliver, and a mitered seam
         // reached past the solid as a thorn.
-        assert_eq!(stroke.join, vectorcraft_doc::LineJoin::Round);
+        assert_eq!(stroke.join, vectorwaraq_doc::LineJoin::Round);
     }
     // A tiny shape exercises the lower bound, which otherwise disappears at grazing angles.
     n.transform(Affine::scale(0.001), false);
@@ -2495,7 +2495,7 @@ fn classic_shading_color_blend_steps_and_lights() {
 }
 
 /// The fills, then the strokes, of face `face`.
-fn layers_of(face: &Node) -> (Vec<&vectorcraft_doc::FillLayer>, Vec<&StrokeLayer>) {
+fn layers_of(face: &Node) -> (Vec<&vectorwaraq_doc::FillLayer>, Vec<&StrokeLayer>) {
     let fills = face.appearance.items.iter().filter_map(|i| if let AppearanceItem::Fill(f) = i { Some(f) } else { None }).collect();
     let strokes = face.appearance.items.iter().filter_map(|i| if let AppearanceItem::Stroke(s) = i { Some(s) } else { None }).collect();
     (fills, strokes)
@@ -2552,10 +2552,10 @@ fn classic_black_overprint_keeps_the_paint_under_overprinting_black() {
 /// (Classic) draws its plane the same way.
 #[test]
 fn classic_black_overprint_keeps_gradients_and_shades_rotate() {
-    use vectorcraft_doc::color::{Gradient, GradientKind, GradientPaint};
+    use vectorwaraq_doc::color::{Gradient, GradientKind, GradientPaint};
     let gradient = Paint::Gradient(Box::new(GradientPaint::new(Gradient::new(
         GradientKind::Linear,
-        vec![vectorcraft_doc::color::GradientStop::new(0.0, RED), vectorcraft_doc::color::GradientStop::new(1.0, BLUE)],
+        vec![vectorwaraq_doc::color::GradientStop::new(0.0, RED), vectorwaraq_doc::color::GradientStop::new(1.0, BLUE)],
     ))));
     let mut n = classic(json!({"shadingColor": "blackOverprint", "surface": "diffuse"}));
     if let Some(AppearanceItem::Fill(f)) = n.appearance.items.first_mut() {
@@ -2601,7 +2601,7 @@ fn classic_bevel_height_extent_and_cap_shape_the_solid() {
 /// the shading does not cover the transparent part; an opaque gradient needs no mask.
 #[test]
 fn classic_shading_keeps_a_gradients_transparency() {
-    use vectorcraft_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
     for (end, masked) in [(0.25, true), (1.0, false)] {
         let mut stop = GradientStop::new(1.0, RED);
         stop.opacity = end;
@@ -2635,7 +2635,7 @@ fn classic_shading_keeps_a_gradients_transparency() {
 /// placed in the document keeps its placement.
 #[test]
 fn a_transparent_unplaced_gradient_has_one_placement_for_color_and_mask() {
-    use vectorcraft_doc::color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_doc::color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
     // The source's stops carry an unusual midpoint, so its color and mask copies can be told from
     // the light ramps.
     const MARK: f32 = 0.37;
@@ -2687,7 +2687,7 @@ fn a_transparent_unplaced_gradient_has_one_placement_for_color_and_mask() {
 /// and its front cap is in front of the square's walls.
 #[test]
 fn a_member_in_a_transparent_gradient_keeps_the_shared_face_order() {
-    use vectorcraft_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
     let square = |b: &mut BezPath, x0: f64, x1: f64, clockwise: bool| {
         let corners = [(x0, x0), (x1, x0), (x1, x1), (x0, x1)];
         let mut points = corners.to_vec();
@@ -2917,7 +2917,7 @@ fn classic_rotate_parameters_are_checked() {
 /// corner a miter would spike from.
 #[test]
 fn a_faces_seam_stays_within_half_its_width_of_the_face() {
-    use vectorcraft_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
     let gradient = Paint::Gradient(Box::new(GradientPaint::new(Gradient::new(
         GradientKind::Linear,
         vec![GradientStop::new(0.0, RED), GradientStop::new(1.0, BLUE)],
@@ -3084,7 +3084,7 @@ fn a_faces_seam_stays_within_half_its_width_of_the_face() {
                     sliver[which] |= acute_here.unwrap_or(false);
                     which += 1;
                     checked += 1;
-                    assert_eq!(seam.join, vectorcraft_doc::LineJoin::Round, "{what}: a seam's joins");
+                    assert_eq!(seam.join, vectorwaraq_doc::LineJoin::Round, "{what}: a seam's joins");
                     // The seam outlined as it is drawn: no point of it farther from the face than
                     // half its width.
                     let drawn = crate::stroke::line_outline(&outline, seam, seam.width, seam.width * 1e-3);
@@ -3113,7 +3113,7 @@ fn a_faces_seam_stays_within_half_its_width_of_the_face() {
 /// than half its width past its face as it is outlined (the reach Revolve's overlap test counts on).
 #[test]
 fn classic_revolves_seams_are_round() {
-    use vectorcraft_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
     let gradient = Paint::Gradient(Box::new(GradientPaint::new(Gradient::new(
         GradientKind::Linear,
         vec![GradientStop::new(0.0, RED), GradientStop::new(1.0, BLUE)],
@@ -3138,7 +3138,7 @@ fn classic_revolves_seams_are_round() {
                     continue;
                 }
                 seams += 1;
-                assert_eq!(s.join, vectorcraft_doc::LineJoin::Round, "{what}: a seam's joins");
+                assert_eq!(s.join, vectorwaraq_doc::LineJoin::Round, "{what}: a seam's joins");
                 let drawn = crate::stroke::line_outline(&path.to_bezpath(), s, s.width, s.width * 1e-3);
                 let mut farthest: f64 = 0.0;
                 kurbo::flatten(drawn.iter(), s.width * 1e-4, |el| {

@@ -5,7 +5,7 @@
 //!
 //! System clipboard: the copied objects as SVG markup (what other apps paste), and SVG markup from
 //! other apps turned into clipboard objects (pasted with the Paste commands). The UI owns the
-//! platform clipboard; these commands only convert. Within VectorCraft the internal clipboard stays
+//! platform clipboard; these commands only convert. Within VectorWaraq the internal clipboard stays
 //! lossless (live effects, masks, symbols); SVG is the outside format, with PNG, PDF and plain
 //! text besides it (see `flavours`).
 
@@ -17,10 +17,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_brush::Brush;
-use vectorcraft_color::Swatch;
-use vectorcraft_doc::{Document, GraphDesign, GraphicStyle, ImageBlob, Node, NodeId, NodeKind, PatternDef, Selection, Symbol, TextStyleDef};
-use vectorcraft_geom::{PathData, Rect};
+use vectorwaraq_brush::Brush;
+use vectorwaraq_color::Swatch;
+use vectorwaraq_doc::{Document, GraphDesign, GraphicStyle, ImageBlob, Node, NodeId, NodeKind, PatternDef, Selection, Symbol, TextStyleDef};
+use vectorwaraq_geom::{PathData, Rect};
 
 pub use flavours::{
     AI, BITMAP, DWG, DXF, EMF, EPS, FILE_HEAD, Flavour, HPGL, PASTE_ORDER, PDF, PNG, SVG, TEXT, file_flavour, is_address, names_a_picture,
@@ -110,10 +110,10 @@ pub struct Clipboard {
     pub source_doc: Option<u64>,
     /// The artboards copied with the Artboard tool (`artboard.copy`); `nodes` are then their art.
     /// Pasting adds a copy of each with the art.
-    pub artboards: Vec<vectorcraft_doc::Artboard>,
+    pub artboards: Vec<vectorwaraq_doc::Artboard>,
     /// The selected ruler guides copied with (or without) the objects (#3226), as canvas guides on
     /// no layer: pasting puts them on the layer new art goes to, moved as the objects are.
-    pub guides: Vec<vectorcraft_doc::Guide>,
+    pub guides: Vec<vectorwaraq_doc::Guide>,
     /// The Symbol Set Density recorded at Copy for each copied symbol set, by its id in
     /// [`Self::nodes`]: a pasted set packs from it.
     pub set_densities: BTreeMap<NodeId, Value>,
@@ -153,7 +153,7 @@ impl SourceLayer {
 
 /// Indices of segments selected on `sp` (either explicitly or via incident anchors).
 pub(crate) fn subpath_selected_segments(
-    sp: &vectorcraft_geom::SubPath,
+    sp: &vectorwaraq_geom::SubPath,
     si: usize,
     seg_refs: Option<&BTreeSet<(usize, usize)>>,
     anchor_refs: Option<&BTreeSet<(usize, usize)>>,
@@ -279,7 +279,7 @@ impl Clipboard {
         self.nodes.is_empty() && self.artboards.is_empty() && self.guides.is_empty()
     }
 
-    /// Does it hold art (objects or artboards) for other apps? Ruler guides stay in VectorCraft:
+    /// Does it hold art (objects or artboards) for other apps? Ruler guides stay in VectorWaraq:
     /// a Copy of guides alone empties the system clipboard (#3226).
     pub fn has_art(&self) -> bool {
         !self.nodes.is_empty() || !self.artboards.is_empty()
@@ -300,7 +300,7 @@ impl Clipboard {
         let mut nodes = vec![];
         let mut source_layers = vec![];
         // Each compound's bounds, measured once however many of its members are copied.
-        let mut compound_bounds: std::collections::HashMap<NodeId, Option<vectorcraft_geom::Rect>> = std::collections::HashMap::new();
+        let mut compound_bounds: std::collections::HashMap<NodeId, Option<vectorwaraq_geom::Rect>> = std::collections::HashMap::new();
         for id in roots {
             let (Some(n), Some(anc)) = (d.node(*id), d.ancestry(*id)) else { continue };
             let source_layer = SourceLayer::of(d, &anc);
@@ -406,7 +406,7 @@ impl Clipboard {
         d.para_styles = self.para_styles.clone().into();
         d.graph_designs = self.graph_designs.clone();
         if !self.brushes.is_empty() {
-            let mut lib = vectorcraft_brush::library(&d);
+            let mut lib = vectorwaraq_brush::library(&d);
             // Each brush's place in the library by name: finding it by scanning the growing list
             // made a library of N brushes cost N² comparisons.
             let mut at: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
@@ -422,7 +422,7 @@ impl Clipboard {
                     }
                 }
             }
-            vectorcraft_brush::store(&mut d, &lib);
+            vectorwaraq_brush::store(&mut d, &lib);
         }
         // The layer's id is above every copied object's, so the document saves and reopens as
         // a native file.
@@ -430,7 +430,7 @@ impl Clipboard {
         for n in &self.nodes {
             n.walk(&mut |c| top = top.max(c.id.0));
         }
-        let mut layer = Node::layer(NodeId(top.saturating_add(1)), "Clipboard", vectorcraft_doc::LayerColor::Preset(0));
+        let mut layer = Node::layer(NodeId(top.saturating_add(1)), "Clipboard", vectorwaraq_doc::LayerColor::Preset(0));
         if let Some(ch) = layer.children_mut() {
             *ch = self.nodes.iter().cloned().map(Arc::new).collect();
         }
@@ -444,14 +444,14 @@ impl Clipboard {
     /// colors of copied artboards) mapped by `conv`, as Document Color Mode maps a document's
     /// ([`super::colormgmt::convert_art_and_style_colors`]).
     /// Images keep their pixels.
-    pub(crate) fn with_colors(&self, conv: &dyn Fn(&vectorcraft_color::Color) -> vectorcraft_color::Color) -> Self {
+    pub(crate) fn with_colors(&self, conv: &dyn Fn(&vectorwaraq_color::Color) -> vectorwaraq_color::Color) -> Self {
         let mut d = self.to_document();
         // Only what the clipboard carries: not the swatches, graphic styles and brushes every new
         // document starts with.
         d.swatches = self.swatches.clone().into();
         d.swatch_groups = Default::default();
         d.graphic_styles = self.graphic_styles.clone().into();
-        vectorcraft_brush::store(&mut d, &self.brushes);
+        vectorwaraq_brush::store(&mut d, &self.brushes);
         // Not the stand-in document's own artboard and Document Setup colors: only what the
         // clipboard carries is mapped.
         super::colormgmt::convert_art_and_style_colors(&mut d, conv);
@@ -465,7 +465,7 @@ impl Clipboard {
             graphic_styles: d.graphic_styles.to_vec(),
             char_styles: d.char_styles.to_vec(),
             para_styles: d.para_styles.to_vec(),
-            brushes: vectorcraft_brush::library(&d),
+            brushes: vectorwaraq_brush::library(&d),
             graph_designs: d.graph_designs.clone(),
             images: self.images.clone(),
             symbol_options: self.symbol_options.clone(),
@@ -499,9 +499,9 @@ impl Clipboard {
         let d = self.to_document();
         // SVG has no filters for the Photoshop-style effects: their objects go in as images.
         let flat = super::rasterfx::flatten_pixel_effects(&d);
-        Some(vectorcraft_svg::export(
+        Some(vectorwaraq_svg::export(
             flat.as_ref().unwrap_or(&d),
-            &vectorcraft_svg::ExportOptions { artboard: None, object_ids: vectorcraft_svg::ObjectIds::Minimal, ..Default::default() },
+            &vectorwaraq_svg::ExportOptions { artboard: None, object_ids: vectorwaraq_svg::ObjectIds::Minimal, ..Default::default() },
         ))
     }
 }
@@ -545,8 +545,8 @@ fn import_svg(s: &mut Session, p: &Value) -> Result<Value> {
     let svg = match (str_param(p, "svg"), str_param(p, "dataBase64")) {
         (Some(svg), _) => std::borrow::Cow::Borrowed(svg),
         (None, Some(b64)) => {
-            let bytes = vectorcraft_format::base64_decode(b64).ok_or_else(|| bad(C, "bad base64"))?;
-            vectorcraft_svg::text_of(&bytes).map_err(|e| bad(C, e.to_string()))?.into_owned().into()
+            let bytes = vectorwaraq_format::base64_decode(b64).ok_or_else(|| bad(C, "bad base64"))?;
+            vectorwaraq_svg::text_of(&bytes).map_err(|e| bad(C, e.to_string()))?.into_owned().into()
         }
         (None, None) => return Err(bad(C, "give svg, or dataBase64 of an SVG or SVGZ file")),
     };
@@ -645,7 +645,7 @@ mod tests {
         s.execute("edit.copy", &json!({})).unwrap();
         let svg = s.execute("clipboard.exportSvg", &json!({})).unwrap()["svg"].as_str().unwrap().to_string();
         assert!(looks_like_svg(&svg) && svg.contains("#12ab34"), "{svg}");
-        // As if pasted into another VectorCraft window.
+        // As if pasted into another VectorWaraq window.
         let mut t = session();
         assert_eq!(t.execute("clipboard.importSvg", &json!({"svg": svg, "center": [200, 150]})).unwrap()["count"], 1);
         t.execute("edit.pasteInPlace", &json!({})).unwrap();
@@ -665,9 +665,9 @@ mod tests {
         s.execute("edit.paste", &json!({})).unwrap();
         let mut checked = 0;
         s.doc().unwrap().doc.walk(|n| {
-            let vectorcraft_doc::NodeKind::Text(t) = &n.kind else { return };
+            let vectorwaraq_doc::NodeKind::Text(t) = &n.kind else { return };
             let cached = t.cached_bounds.expect("pasted type computed its bounds");
-            let real = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t).bounds;
+            let real = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t).bounds;
             assert!((cached.width() - real.width()).abs() < 1e-6, "{cached:?} {real:?}");
             assert!(cached.width() > t.estimate_bounds().width() + 1.0, "{cached:?} is just the estimate");
             checked += 1;

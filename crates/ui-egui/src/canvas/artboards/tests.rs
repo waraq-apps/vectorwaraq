@@ -1,22 +1,22 @@
-use craft::ui::canvas::{PageBorder, PageFill, PasteboardColor};
+use waraq::ui::canvas::{PageBorder, PageFill, PasteboardColor};
 use serde_json::json;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::*;
 use crate::menus;
 
-fn app_with(boards: usize) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app_with(boards: usize) -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200, "artboards": boards})).unwrap();
     app
 }
 
-fn frames_of(app: &VectorcraftApp, outline: bool) -> Vec<PageFrame> {
+fn frames_of(app: &VectorwaraqApp, outline: bool) -> Vec<PageFrame> {
     let st = app.session.active().unwrap();
     frames(app, st, app.view().unwrap(), outline)
 }
 
-fn use_tool(app: &mut VectorcraftApp, id: &str) {
+fn use_tool(app: &mut VectorwaraqApp, id: &str) {
     let info = app.view_info();
     app.session.select_tool(id, info).unwrap();
 }
@@ -184,7 +184,7 @@ fn paper_is_the_artboard_color_times_the_simulated_paper() {
     let st = app.session.active().unwrap();
     assert_eq!(paper_color(&st.doc.setup), Color32::WHITE);
     let mut ab = st.doc.artboards[0].clone();
-    ab.color = Some(vectorcraft_color::Color::rgb(0.2, 0.4, 0.6));
+    ab.color = Some(vectorwaraq_color::Color::rgb(0.2, 0.4, 0.6));
     let paper = Color32::from_rgb(255, 238, 204);
     assert_eq!(artboard_paper(&ab, paper), Color32::from_rgb(51, 95, 122));
     assert_eq!(artboard_paper(&ab, Color32::WHITE), Color32::from_rgb(51, 102, 153));
@@ -208,7 +208,7 @@ fn marks_follow_the_artboard_options_at_any_zoom() {
 
 #[test]
 fn the_transparency_grid_follows_each_document_and_the_view_menu_label() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     assert!(!shows_transparency_grid(app.session.active().unwrap()));

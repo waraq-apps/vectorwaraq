@@ -1,12 +1,12 @@
 use std::sync::Arc;
 
-use vectorcraft_color::{BlendMode, Color, Gradient, GradientGeom, GradientKind, GradientPaint, Paint};
-use vectorcraft_doc::{
+use vectorwaraq_color::{BlendMode, Color, Gradient, GradientGeom, GradientKind, GradientPaint, Paint};
+use vectorwaraq_doc::{
     Appearance, AppearanceItem, CharStyle, Dash, Document, FillLayer, ImageBlob, ImageObject, LineCap, LineJoin, Node, NodeId, NodeKind, StrokeAlign,
     StrokeLayer, TextKind, TextObject,
 };
-use vectorcraft_geom::{Affine, FillRule, PathData, Point, Rect, shapes};
-use vectorcraft_svg::{ExportOptions, ObjectIds, SizeUnit, Styling, export, import, import_with_report};
+use vectorwaraq_geom::{Affine, FillRule, PathData, Point, Rect, shapes};
+use vectorwaraq_svg::{ExportOptions, ObjectIds, SizeUnit, Styling, export, import, import_with_report};
 
 fn doc_with(nodes: Vec<Node>) -> Document {
     let mut d = Document::new(200.0, 200.0);
@@ -331,15 +331,15 @@ fn hidden_and_guides_omitted() {
 
 #[test]
 fn image_roundtrip() {
-    let img = craft_image_codecs::Image::from_raw(
+    let img = waraq_image_codecs::Image::from_raw(
         4,
         2,
-        craft_image_codecs::ChannelLayout::Rgba,
-        craft_image_codecs::SampleType::U8,
+        waraq_image_codecs::ChannelLayout::Rgba,
+        waraq_image_codecs::SampleType::U8,
         [255u8, 0, 0, 255].repeat(8),
     )
     .unwrap();
-    let png = craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap();
+    let png = waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap();
     let mut d = Document::new(200.0, 200.0);
     let id = d.alloc_id();
     let n = Node::new(
@@ -412,7 +412,7 @@ fn scaled_text_roundtrips_at_the_size_it_draws() {
     for (xf, size) in [(at * Affine::scale(2.0), 18.0), (at * Affine::rotate(0.5) * Affine::scale(3.0), 27.0), (stretch, 9.0)] {
         let mut t = TextObject::point(Point::ZERO, "Scaled\ntype", CharStyle { size: 9.0, leading: Some(11.0), ..CharStyle::default() });
         t.xf = xf;
-        let drawn = |t: &TextObject| t.xf.transform_rect_bbox(vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t).bounds);
+        let drawn = |t: &TextObject| t.xf.transform_rect_bbox(vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t).bounds);
         let before = drawn(&t);
         let id = Document::new(200.0, 200.0).alloc_id();
         let d = doc_with(vec![Node::new(id, NodeKind::Text(Box::new(t)))]);
@@ -433,7 +433,7 @@ fn scaled_text_roundtrips_at_the_size_it_draws() {
 #[test]
 fn text_on_path_roundtrip() {
     let mut d = Document::new(200.0, 200.0);
-    let mut curve = vectorcraft_geom::BezPath::new();
+    let mut curve = vectorwaraq_geom::BezPath::new();
     curve.move_to((20.0, 150.0));
     curve.curve_to((60.0, 40.0), (140.0, 40.0), (180.0, 150.0));
     let mut t = TextObject::point(Point::new(0.0, 0.0), "On a curve", CharStyle { size: 14.0, ..CharStyle::default() });
@@ -454,13 +454,13 @@ fn text_on_path_roundtrip() {
 /// end of its span, wrapped on a closed path. It reads back drawn where it was.
 #[test]
 fn aligned_text_on_path_anchors_within_its_span() {
-    use vectorcraft_doc::Justify;
-    use vectorcraft_geom::Shape;
-    let mut curve = vectorcraft_geom::BezPath::new();
+    use vectorwaraq_doc::Justify;
+    use vectorwaraq_geom::Shape;
+    let mut curve = vectorwaraq_geom::BezPath::new();
     curve.move_to((20.0, 150.0));
     curve.curve_to((60.0, 40.0), (140.0, 40.0), (180.0, 150.0));
-    let circle = vectorcraft_geom::kurbo::Circle::new((100.0, 100.0), 60.0).to_path(0.01);
-    let drawn = |t: &TextObject| t.xf.transform_rect_bbox(vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t).bounds);
+    let circle = vectorwaraq_geom::kurbo::Circle::new((100.0, 100.0), 60.0).to_path(0.01);
+    let drawn = |t: &TextObject| t.xf.transform_rect_bbox(vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t).bounds);
     for (path, start, justify, offset) in [
         (&curve, 0.25, Justify::Center, "62.5%"),
         (&curve, 0.25, Justify::Right, "100%"),
@@ -488,14 +488,14 @@ fn aligned_text_on_path_anchors_within_its_span() {
 /// reads back starting there, with the same characters drawn.
 #[test]
 fn text_on_an_open_path_starting_before_it_round_trips() {
-    let mut line = vectorcraft_geom::BezPath::new();
+    let mut line = vectorwaraq_geom::BezPath::new();
     line.move_to((0.0, 100.0));
     line.line_to((200.0, 100.0));
     let mut d = Document::new(200.0, 200.0);
     let mut t = TextObject::point(Point::ZERO, "Before", CharStyle { size: 14.0, ..CharStyle::default() });
     t.kind = TextKind::OnPath { path: PathData::from_bezpath(&line), start: -0.1, end: None };
     let shown = |t: &TextObject| {
-        vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t).glyphs.iter().map(|g| !g.outline.elements().is_empty()).collect::<Vec<_>>()
+        vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t).glyphs.iter().map(|g| !g.outline.elements().is_empty()).collect::<Vec<_>>()
     };
     let before = shown(&t);
     assert!(before.contains(&true) && before.contains(&false), "{before:?}");
@@ -513,7 +513,7 @@ fn text_on_an_open_path_starting_before_it_round_trips() {
 /// outlines (#429).
 #[test]
 fn text_on_path_options_svg_cannot_express_are_outlined() {
-    let mut curve = vectorcraft_geom::BezPath::new();
+    let mut curve = vectorwaraq_geom::BezPath::new();
     curve.move_to((20.0, 150.0));
     curve.curve_to((60.0, 40.0), (140.0, 40.0), (180.0, 150.0));
     for set in [0, 1, 2] {
@@ -521,7 +521,7 @@ fn text_on_path_options_svg_cannot_express_are_outlined() {
         let mut t = TextObject::point(Point::ZERO, "On a curve", CharStyle { size: 14.0, ..CharStyle::default() });
         t.kind = TextKind::OnPath { path: PathData::from_bezpath(&curve), start: 0.1, end: (set == 0).then_some(0.8) };
         if set == 1 {
-            t.path_align = vectorcraft_doc::PathAlign::Center;
+            t.path_align = vectorwaraq_doc::PathAlign::Center;
         }
         if set == 2 {
             t.path_spacing = 4.0;
@@ -537,8 +537,8 @@ fn text_on_path_options_svg_cannot_express_are_outlined() {
 /// Rainbow stays a `<textPath>`.
 #[test]
 fn text_on_path_effects_svg_cannot_express_are_outlined() {
-    use vectorcraft_doc::PathEffect;
-    let mut curve = vectorcraft_geom::BezPath::new();
+    use vectorwaraq_doc::PathEffect;
+    let mut curve = vectorwaraq_geom::BezPath::new();
     curve.move_to((20.0, 150.0));
     curve.curve_to((60.0, 40.0), (140.0, 40.0), (180.0, 150.0));
     for effect in PathEffect::ALL {
@@ -550,7 +550,7 @@ fn text_on_path_effects_svg_cannot_express_are_outlined() {
             t.path_spacing = spacing;
             let id = d.alloc_id();
             let (svg, warnings) =
-                vectorcraft_svg::export_with_report(&doc_with(vec![Node::new(id, NodeKind::Text(Box::new(t)))]), &ExportOptions::default());
+                vectorwaraq_svg::export_with_report(&doc_with(vec![Node::new(id, NodeKind::Text(Box::new(t)))]), &ExportOptions::default());
             let live = effect == PathEffect::Rainbow && spacing == 0.0;
             assert_eq!(svg.contains("<textPath"), live, "{effect:?} {spacing}: {svg}");
             assert_eq!(warnings.iter().any(|w| w.contains("outlined")), !live, "{effect:?} {spacing}: {warnings:?}");
@@ -564,8 +564,8 @@ fn text_on_path_effects_svg_cannot_express_are_outlined() {
 /// either.
 #[test]
 fn text_outlined_for_svg_keeps_an_accessible_name() {
-    use vectorcraft_doc::PathEffect;
-    let mut curve = vectorcraft_geom::BezPath::new();
+    use vectorwaraq_doc::PathEffect;
+    let mut curve = vectorwaraq_geom::BezPath::new();
     curve.move_to((20.0, 150.0));
     curve.curve_to((60.0, 40.0), (140.0, 40.0), (180.0, 150.0));
     let style = || CharStyle { size: 14.0, ..CharStyle::default() };
@@ -581,7 +581,7 @@ fn text_outlined_for_svg_keeps_an_accessible_name() {
     let mut vertical = TextObject::point(Point::new(50.0, 20.0), "On a curve", style());
     vertical.vertical = true;
     let mut rtl = TextObject::point(Point::new(20.0, 50.0), "On a curve", style());
-    rtl.runs[0].style.char_direction = Some(vectorcraft_doc::ParaDirection::RightToLeft);
+    rtl.runs[0].style.char_direction = Some(vectorwaraq_doc::ParaDirection::RightToLeft);
     for (name, t) in [("skew", skewed), ("vertical", vertical), ("rtl", rtl)] {
         let svg = svg_of(t.clone(), false);
         assert!(!svg.contains("<text"), "{name}: {svg}");
@@ -593,7 +593,7 @@ fn text_outlined_for_svg_keeps_an_accessible_name() {
     assert!(!svg_of(empty, false).contains("aria-label"));
     // An inline graphic's placeholder character stays out of the name; type on a path holding
     // only inline graphics gets none.
-    let inline = || vectorcraft_doc::TextRun::inline(vectorcraft_doc::InlineArt::new("Mark"), style());
+    let inline = || vectorwaraq_doc::TextRun::inline(vectorwaraq_doc::InlineArt::new("Mark"), style());
     let mut mixed = TextObject::point(Point::ZERO, "On a curve", style());
     mixed.kind = TextKind::OnPath { path: PathData::from_bezpath(&curve), start: 0.1, end: None };
     mixed.runs.insert(0, inline());
@@ -623,7 +623,7 @@ fn text_outlined_for_svg_keeps_an_accessible_name() {
 /// hang, it stays a `<textPath>`.
 #[test]
 fn text_on_path_with_hanging_punctuation_is_outlined() {
-    let mut curve = vectorcraft_geom::BezPath::new();
+    let mut curve = vectorwaraq_geom::BezPath::new();
     curve.move_to((20.0, 150.0));
     curve.curve_to((60.0, 40.0), (140.0, 40.0), (180.0, 150.0));
     for (text, optical, roman, live) in [
@@ -702,7 +702,7 @@ fn options_decimals_minify_responsive_artboard() {
 #[test]
 fn svg_in_physical_units_reopens_at_the_same_size() {
     let mut d = Document::new(200.0, 100.0);
-    d.units = vectorcraft_doc::Unit::Millimeters;
+    d.units = vectorwaraq_doc::Unit::Millimeters;
     let n = rect_node(&mut d, Rect::new(10.0, 10.0, 60.0, 50.0), Appearance::default_art());
     let l = d.layers[0].id;
     d.insert(Some(l), usize::MAX, n).unwrap();
@@ -923,9 +923,9 @@ fn area_type_exports_its_wrapped_lines() {
     let mut d = Document::new(400.0, 300.0);
     let text = "Centred area text that wraps onto more than one line here";
     let mut t = TextObject::point(Point::new(0.0, 0.0), text, CharStyle { size: 18.0, ..CharStyle::default() });
-    t.kind = vectorcraft_doc::TextKind::Area { frame: shapes::rectangle(Rect::new(0.0, 0.0, 200.0, 150.0)) };
+    t.kind = vectorwaraq_doc::TextKind::Area { frame: shapes::rectangle(Rect::new(0.0, 0.0, 200.0, 150.0)) };
     t.xf = Affine::translate((100.0, 50.0));
-    t.para.justify = vectorcraft_doc::Justify::Center;
+    t.para.justify = vectorwaraq_doc::Justify::Center;
     let id = d.alloc_id();
     let d = doc_with(vec![Node::new(id, NodeKind::Text(Box::new(t)))]);
     let svg = export(&d, &ExportOptions::default());
@@ -1012,7 +1012,7 @@ fn import_tspan_on_the_same_baseline_stays_on_the_line() {
     // The styled runs stay (a kerned space may split the first one: "world" keeps its x).
     let red: Vec<&str> = t.runs.iter().filter(|r| r.style.fill.color().is_some_and(|c| c.to_hex() == "#ff0000")).map(|r| r.text.trim()).collect();
     assert_eq!(red, ["world"], "{:?}", t.runs);
-    let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t);
+    let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t);
     let w = lay.glyphs.iter().find(|g| t.plain_text()[g.byte..].starts_with('w')).unwrap();
     assert!(((t.xf * w.origin).x - 65.6).abs() < 0.05, "{:?}", t.xf * w.origin);
 }
@@ -1105,7 +1105,7 @@ fn masked_doc(clip: bool, invert: bool) -> Document {
     let white = Appearance::basic(Paint::solid(Color::WHITE), Paint::None, 0.0);
     let mut n = rect_node(&mut d, Rect::new(10.0, 10.0, 90.0, 90.0), red);
     let art = rect_node(&mut d, Rect::new(10.0, 10.0, 50.0, 90.0), white);
-    let mut m = vectorcraft_doc::OpacityMask::new(art, clip);
+    let mut m = vectorwaraq_doc::OpacityMask::new(art, clip);
     m.invert = invert;
     n.extras_mut().mask = Some(Box::new(m));
     let l = d.layers[0].id;
@@ -1156,7 +1156,7 @@ fn opentype_features_export_as_css() {
 fn live_effects_export_as_geometry_and_filters() {
     let mut d = Document::new(400.0, 400.0);
     let mut n = rect_node(&mut d, Rect::new(100.0, 100.0, 200.0, 200.0), Appearance::default_art());
-    let fx = |id: &str, p: serde_json::Value| vectorcraft_doc::Effect { id: id.into(), params: p, visible: true };
+    let fx = |id: &str, p: serde_json::Value| vectorwaraq_doc::Effect { id: id.into(), params: p, visible: true };
     n.appearance.effects.push(fx("path.offsetPath", serde_json::json!({"offset": 10.0})));
     n.appearance.effects.push(fx("stylize.dropShadow", serde_json::json!({"x": 7.0, "y": 7.0, "blur": 5.0})));
     let l = d.layers[0].id;
@@ -1193,7 +1193,7 @@ fn outline_text_writes_glyph_paths() {
 fn bidirectional_svg_export_preserves_shaped_appearance_as_outlines() {
     let t = TextObject::point(Point::new(10.0, 40.0), "שלום Rust 123 مرحبا", CharStyle::default());
     let expected =
-        vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t).glyphs.iter().filter(|g| !g.outline.elements().is_empty()).count();
+        vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &t).glyphs.iter().filter(|g| !g.outline.elements().is_empty()).count();
     assert!(expected > 0);
     let d = doc_with(vec![Node::new(NodeId(100), NodeKind::Text(Box::new(t)))]);
     let svg = export(&d, &ExportOptions::default());

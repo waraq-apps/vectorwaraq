@@ -4,23 +4,23 @@
 //! selected text (every frame of each selected threaded story) or the Type tool's selected
 //! characters.
 
-use craft::behavior::Mixed;
-use craft::keymap::CommandRef;
-use craft::ui::buttons::Button;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, Trigger};
-use craft::ui::display::{Divider, Shade, Text};
-use craft::ui::form::Field;
-use craft::ui::menu::{Menu, MenuItem, PanelRow};
-use craft::ui::pickers::Select;
-use craft::ui::runtime::commands::{CommandState, CommandStates};
+use waraq::behavior::Mixed;
+use waraq::keymap::CommandRef;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, Trigger};
+use waraq::ui::display::{Divider, Shade, Text};
+use waraq::ui::form::Field;
+use waraq::ui::menu::{Menu, MenuItem, PanelRow};
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::commands::{CommandState, CommandStates};
 use egui::Ui;
 use serde_json::{Value, json};
-use vectorcraft_doc::{CharStyle, NodeKind};
-use vectorcraft_text::{EXTRA_FEATURES, FontDb, OtFeatures, StylisticSet};
+use vectorwaraq_doc::{CharStyle, NodeKind};
+use vectorwaraq_text::{EXTRA_FEATURES, FontDb, OtFeatures, StylisticSet};
 
 use super::character::{any_style, shared, text_editing, text_style};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The panel menu's Reset OpenType Features command.
 const RESET: &str = "ui.openType.reset";
@@ -129,12 +129,12 @@ fn set_position(f: &mut OtFeatures, i: usize) {
 
 /// The Position menu entry for the characters the panel acts on, or `None` when they differ or
 /// one of them turns on more than one position.
-fn shown_position(app: &VectorcraftApp) -> Option<usize> {
+fn shown_position(app: &VectorwaraqApp) -> Option<usize> {
     shared(app, |s| position(&OtFeatures::from_tags(s.features.iter().map(String::as_str)))).flatten()
 }
 
 /// The Figure menu entry for the characters the panel acts on, or `None` when they differ.
-fn shown_figure(app: &VectorcraftApp) -> Option<usize> {
+fn shown_figure(app: &VectorwaraqApp) -> Option<usize> {
     shared(app, |s| figure(&OtFeatures::from_tags(s.features.iter().map(String::as_str))))
 }
 
@@ -143,13 +143,13 @@ fn shown_figure(app: &VectorcraftApp) -> Option<usize> {
 /// threaded story, the command styles all the text ([`run_features`]), so every character of it
 /// counts, as in [`edit`]. There, and with the Selection tool, a run with no text (an empty
 /// frame's) counts only when no run has text.
-fn shown_flag(app: &VectorcraftApp, flag: Flag) -> Option<bool> {
+fn shown_flag(app: &VectorwaraqApp, flag: Flag) -> Option<bool> {
     shown(app, |s| flag.get(&OtFeatures::from_tags(s.features.iter().map(String::as_str))))
 }
 
 /// Whether `on` holds for every character a menu item changes (`Some(true)`), for none of them
 /// (`Some(false)`), or only for some (`None`), read as [`shown_flag`] reads a feature.
-fn shown(app: &VectorcraftApp, on: impl Fn(&CharStyle) -> bool) -> Option<bool> {
+fn shown(app: &VectorwaraqApp, on: impl Fn(&CharStyle) -> bool) -> Option<bool> {
     let runs = match whole_text_runs(app) {
         Some(runs) => Some(runs),
         // With the Selection tool: every run of every frame of the selected stories.
@@ -173,7 +173,7 @@ fn shown(app: &VectorcraftApp, on: impl Fn(&CharStyle) -> bool) -> Option<bool> 
 /// The runs the panel's commands style as a whole while the Type tool edits text: those of every
 /// frame of the story after Select All in threaded text, else at a caret (an empty selection)
 /// those of the text object. `None` for a range in one text object, or with no Type tool editing.
-fn whole_text_runs(app: &VectorcraftApp) -> Option<Vec<&vectorcraft_doc::TextRun>> {
+fn whole_text_runs(app: &VectorwaraqApp) -> Option<Vec<&vectorwaraq_doc::TextRun>> {
     let (id, a, b) = text_editing(app)?;
     let st = app.session.active()?;
     let ids = match super::character::text_story(app) {
@@ -216,7 +216,7 @@ impl Change {
 /// features (`featureChanges`), unless it changes none of them. At a Type tool caret, and after
 /// Select All in a threaded story, the command styles all the text, so every character of it is
 /// checked ([`whole_text_runs`]).
-fn edit(app: &mut VectorcraftApp, change: Change) {
+fn edit(app: &mut VectorwaraqApp, change: Change) {
     let same = |s: &CharStyle| {
         let before = OtFeatures::from_tags(s.features.iter().map(String::as_str));
         let mut after = before;
@@ -233,14 +233,14 @@ fn edit(app: &mut VectorcraftApp, change: Change) {
 }
 
 /// Apply `f` to the selection's features (the Type tool range, or whole objects).
-fn set(app: &mut VectorcraftApp, f: OtFeatures) {
+fn set(app: &mut VectorwaraqApp, f: OtFeatures) {
     run_features(app, "features", f.to_tags());
 }
 
 /// Send `tags` as the `key` param (`features` or `featureChanges`) for the Type tool's range or
 /// caret, or else for every frame of the selected stories
 /// ([`super::character::selected_stories`]).
-fn run_features(app: &mut VectorcraftApp, key: &str, tags: Vec<String>) {
+fn run_features(app: &mut VectorwaraqApp, key: &str, tags: Vec<String>) {
     // After Select All in threaded text: every frame of the story.
     let story = super::character::text_story(app).and_then(|story| story.first().copied());
     let (cmd, mut p) = match (text_editing(app), story) {
@@ -275,7 +275,7 @@ fn choose(ui: &mut Ui, label: &'static str, names: &[&'static str], shown: Optio
         .and_then(|r| r.events.committed().map(|i| usize::from(*i)))
 }
 
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let Some((st, _)) = text_style(app) else {
         Text::new(tl!("Select text to set its OpenType features.")).shade(Shade::Muted).show(ui);
         return;
@@ -326,7 +326,7 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
 /// (`shown` is `Some(true)`); Turn On when it is off or mixed, through the same toggle a click
 /// uses, so a mixed row turns the feature on for every character the panel acts on. Reset
 /// OpenType Features applies the panel menu's default and is enabled on the same condition.
-fn feature_row_menu(app: &VectorcraftApp, ui: &mut Ui, flag: Flag, shown: Option<bool>) -> Option<Change> {
+fn feature_row_menu(app: &VectorwaraqApp, ui: &mut Ui, flag: Flag, shown: Option<bool>) -> Option<Change> {
     let on = shown == Some(true);
     let mut chosen = None;
     if MenuItem::new(if on { tl!("Turn Off") } else { tl!("Turn On") }).show(ui).ran {
@@ -339,13 +339,13 @@ fn feature_row_menu(app: &VectorcraftApp, ui: &mut Ui, flag: Flag, shown: Option
 }
 
 /// Whether tracking turns off the standard ligatures of any character the panel acts on: one with
-/// Standard Ligatures on, tracked past [`vectorcraft_text::ligatures_suppressed_by`]'s limit and
-/// without an explicit `liga` or `clig` tag ([`vectorcraft_text::explicit_ligatures`]).
-fn tracking_drops_ligatures(app: &VectorcraftApp) -> bool {
+/// Standard Ligatures on, tracked past [`vectorwaraq_text::ligatures_suppressed_by`]'s limit and
+/// without an explicit `liga` or `clig` tag ([`vectorwaraq_text::explicit_ligatures`]).
+fn tracking_drops_ligatures(app: &VectorwaraqApp) -> bool {
     any_style(app, |s| {
         OtFeatures::from_tags(s.features.iter().map(String::as_str)).ligatures
-            && vectorcraft_text::ligatures_suppressed_by(s.tracking)
-            && !vectorcraft_text::explicit_ligatures(&s.features)
+            && vectorwaraq_text::ligatures_suppressed_by(s.tracking)
+            && !vectorwaraq_text::explicit_ligatures(&s.features)
     })
 }
 
@@ -359,7 +359,7 @@ fn set_tag(set: &StylisticSet) -> Option<&'static str> {
 /// not the text, decides which numbered sets can be offered. Each set is an independent feature,
 /// so the menu permits several at once. A font's own label wins over the numbered fallback. See
 /// the public Stylistic Sets help page. A set is checked when every character has it.
-fn set_entries(app: &VectorcraftApp, st: &CharStyle) -> Vec<(StylisticSet, Flag, bool)> {
+fn set_entries(app: &VectorwaraqApp, st: &CharStyle) -> Vec<(StylisticSet, Flag, bool)> {
     offered_sets(st)
         .into_iter()
         .filter_map(|set| {
@@ -372,7 +372,7 @@ fn set_entries(app: &VectorcraftApp, st: &CharStyle) -> Vec<(StylisticSet, Flag,
 
 /// The stylistic sets of the font `st` names. A font that is not available offers none, rather than
 /// the sets of the face drawn in its place.
-fn offered_sets(st: &vectorcraft_doc::CharStyle) -> Vec<StylisticSet> {
+fn offered_sets(st: &vectorwaraq_doc::CharStyle) -> Vec<StylisticSet> {
     let db = FontDb::global();
     let (family, _) = db.canonical(&st.font_family, &st.font_style);
     if !db.has_family(&family) {
@@ -422,7 +422,7 @@ fn toggle_ref(tag: &str) -> CommandRef {
 /// The panel menu's rows: Reset, the Stylistic Sets submenu while the font offers sets, and with
 /// Show East Asian Options Proportional Metrics and the two East Asian items. `PanelRow::Submenu`
 /// has no disabled state, so the submenu is absent while the font offers no sets.
-pub(crate) fn menu_rows(app: &VectorcraftApp) -> Vec<PanelRow> {
+pub(crate) fn menu_rows(app: &VectorwaraqApp) -> Vec<PanelRow> {
     let mut rows = vec![PanelRow::Command(CommandRef::new(RESET))];
     let sets: Vec<PanelRow> = text_style(app)
         .map(|(st, _)| offered_sets(&st))
@@ -444,7 +444,7 @@ pub(crate) fn menu_rows(app: &VectorcraftApp) -> Vec<PanelRow> {
 
 /// The titles, checks and enabled states of the rows [`menu_rows`] lists. A set or item is checked
 /// when every character it changes has it; chosen then, it turns off.
-pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
+pub(crate) fn menu_states(app: &VectorwaraqApp, states: &mut CommandStates) {
     let style = text_style(app);
     let has = style.is_some();
     states.set(CommandRef::new(RESET), CommandState::new().enabled(has).title(tl!("Reset OpenType Features")));
@@ -471,7 +471,7 @@ pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
 /// The panel menu's commands: `ui.openType.reset`, `ui.openType.toggle {tag}` and
 /// `ui.openType.proportionalMetrics`. A set or item chosen while only some characters have it
 /// turns it on for all of them.
-pub(crate) fn run(app: &mut VectorcraftApp, id: &str, p: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn run(app: &mut VectorwaraqApp, id: &str, p: &Value) -> Option<Result<Value, String>> {
     Some(match id {
         RESET => {
             set(app, OtFeatures::default());
@@ -486,7 +486,7 @@ pub(crate) fn run(app: &mut VectorcraftApp, id: &str, p: &Value) -> Option<Resul
 /// `ui.openType.proportionalMetrics`: turn the `proportionalMetrics` character attribute off when
 /// every character the item changes has it, else on, through the Character panel's format route
 /// ([`super::character::run_format`]). With no type it changes nothing.
-fn proportional_metrics(app: &mut VectorcraftApp) -> Result<Value, String> {
+fn proportional_metrics(app: &mut VectorwaraqApp) -> Result<Value, String> {
     // The typing Real-time Drawing off left unapplied is applied before the text is read.
     super::character::text_editing_kept(app)?;
     if text_style(app).is_none() {
@@ -498,7 +498,7 @@ fn proportional_metrics(app: &mut VectorcraftApp) -> Result<Value, String> {
 }
 
 /// `ui.openType.toggle {tag}`: turn the feature off when every character has it, else on.
-fn toggle(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+fn toggle(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let tag = p.get("tag").and_then(Value::as_str).ok_or("`tag` must be an OpenType feature tag")?;
     let tag = EXTRA_FEATURES.iter().copied().find(|t| *t == tag).ok_or_else(|| format!("`{tag}` is not an OpenType feature the panel sets"))?;
     let flag = Flag::Extra(tag);
@@ -511,20 +511,20 @@ fn toggle(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
 
 #[cfg(test)]
 mod tests {
-    use vectorcraft_doc::NodeId;
+    use vectorwaraq_doc::NodeId;
 
     use super::*;
     use crate::tests::panel_harness::Panel;
 
-    fn selected_text() -> VectorcraftApp {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    fn selected_text() -> VectorwaraqApp {
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         let id = app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "Ag 12"})).unwrap()["id"].clone();
         app.session.execute("select.set", &json!({"ids": [id]})).unwrap();
         app
     }
 
-    fn features(app: &VectorcraftApp) -> OtFeatures {
+    fn features(app: &VectorwaraqApp) -> OtFeatures {
         OtFeatures::from_tags(text_style(app).unwrap().0.features.iter().map(String::as_str))
     }
 
@@ -587,12 +587,12 @@ mod tests {
     /// some.
     #[test]
     fn a_missing_font_offers_no_stylistic_sets() {
-        let fallback = vectorcraft_doc::CharStyle { font_family: vectorcraft_text::FALLBACK_FAMILY.into(), ..Default::default() };
+        let fallback = vectorwaraq_doc::CharStyle { font_family: vectorwaraq_text::FALLBACK_FAMILY.into(), ..Default::default() };
         // Builds without the bundled fonts have no fallback face to draw in a missing font's place.
-        if FontDb::global().has_family(vectorcraft_text::FALLBACK_FAMILY) {
+        if FontDb::global().has_family(vectorwaraq_text::FALLBACK_FAMILY) {
             assert!(!offered_sets(&fallback).is_empty(), "the fallback face lists its sets");
         }
-        let missing = vectorcraft_doc::CharStyle { font_family: "No Such Family Zq".into(), ..fallback };
+        let missing = vectorwaraq_doc::CharStyle { font_family: "No Such Family Zq".into(), ..fallback };
         assert!(offered_sets(&missing).is_empty());
     }
 
@@ -653,7 +653,7 @@ mod tests {
         }
     }
 
-    fn undo_steps(app: &VectorcraftApp) -> usize {
+    fn undo_steps(app: &VectorwaraqApp) -> usize {
         app.session.active().unwrap().history.undo.len()
     }
 
@@ -662,7 +662,7 @@ mod tests {
     /// step, and each keeps its other features.
     #[test]
     fn mixed_positions_show_mixed_and_take_the_choice() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         let a = app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "x2"})).unwrap()["id"].clone();
         let b = app.session.execute("text.create", &json!({"x": 10, "y": 80, "text": "y2"})).unwrap()["id"].clone();
@@ -684,8 +684,8 @@ mod tests {
     }
 
     /// The features of every run of `id`, each as its tags.
-    fn frame_features(app: &VectorcraftApp, id: u64) -> Vec<Vec<String>> {
-        match &app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().kind {
+    fn frame_features(app: &VectorwaraqApp, id: u64) -> Vec<Vec<String>> {
+        match &app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().kind {
             NodeKind::Text(t) => t.runs.iter().map(|r| r.style.features.clone()).collect(),
             _ => panic!("not text"),
         }
@@ -697,7 +697,7 @@ mod tests {
     /// its own. A story selected through two frames and a group is changed once.
     #[test]
     fn selection_tool_features_reach_every_frame_of_the_story() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 900, "height": 300})).unwrap();
         let story = "The quick brown fox jumps over the lazy dog 1234.\n".repeat(12);
         let area = json!({"x": 10, "y": 10, "text": story, "size": 12, "area": {"width": 150, "height": 60}});
@@ -717,7 +717,7 @@ mod tests {
         assert_eq!(shown_figure(&app), None, "the hidden frame's figures differ");
         assert_eq!(shown_position(&app), None, "the hidden frame's position differs");
         let hidden = frame_features(&app, c);
-        let has = |app: &VectorcraftApp, id: u64, tag: &str| frame_features(app, id).iter().all(|f| f.iter().any(|t| t == tag));
+        let has = |app: &VectorwaraqApp, id: u64, tag: &str| frame_features(app, id).iter().all(|f| f.iter().any(|t| t == tag));
 
         let undo = undo_steps(&app);
         edit(&mut app, Change::Figure(1));
@@ -762,7 +762,7 @@ mod tests {
     }
 
     /// The runs of `id`'s characters `0..end`, each as its text and its features.
-    fn run_features(app: &mut VectorcraftApp, id: &Value, end: usize) -> Vec<(String, Value)> {
+    fn run_features(app: &mut VectorwaraqApp, id: &Value, end: usize) -> Vec<(String, Value)> {
         let runs = app.session.execute("text.getRange", &json!({"id": id, "start": 0, "end": end})).unwrap()["runs"].clone();
         runs.as_array().unwrap().iter().map(|r| (r["text"].as_str().unwrap_or("").to_string(), r["style"]["features"].clone())).collect()
     }
@@ -773,7 +773,7 @@ mod tests {
     /// the limit.
     #[test]
     fn ligature_note_reads_every_frame_of_the_story() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 900, "height": 300})).unwrap();
         let story = "The quick brown fox jumps over the lazy dog and keeps running far beyond the first frame. ".repeat(6);
         let area = json!({"x": 10, "y": 10, "text": story, "size": 12, "area": {"width": 150, "height": 60}});
@@ -808,12 +808,12 @@ mod tests {
     /// every character has it, it adds no undo step.
     #[test]
     fn caret_with_the_same_position_still_applies_it() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         app.session.select_tool("type", Default::default()).unwrap();
         let id = app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "1/23"})).unwrap()["id"].clone();
         app.session.execute("text.setRangeStyle", &json!({"id": id, "start": 0, "end": 1, "features": ["dnom"]})).unwrap();
-        app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+        app.session.apply_actions(vec![vectorwaraq_tools::Action::Notify("text.editNew".into())]).unwrap();
         app.session.set_tool_option("select", &json!({"start": 1, "end": 1}));
         assert_eq!(text_editing(&app).map(|(_, a, b)| (a, b)), Some((1, 1)));
         assert_eq!(shown_position(&app), Some(4));
@@ -826,7 +826,7 @@ mod tests {
     }
 
     /// The state the panel menu gives the command `r`.
-    fn state_of(app: &VectorcraftApp, r: &CommandRef) -> Option<CommandState> {
+    fn state_of(app: &VectorwaraqApp, r: &CommandRef) -> Option<CommandState> {
         let mut states = CommandStates::new();
         menu_states(app, &mut states);
         states.get(r).cloned()
@@ -912,7 +912,7 @@ mod tests {
     #[test]
     fn kana_style_and_roman_italics_show_with_the_east_asian_options() {
         let mut app = selected_text();
-        let shown = |app: &VectorcraftApp| ["hkna", "ital"].map(|tag| has_row(&menu_rows(app), &toggle_ref(tag)));
+        let shown = |app: &VectorwaraqApp| ["hkna", "ital"].map(|tag| has_row(&menu_rows(app), &toggle_ref(tag)));
         assert_eq!(shown(&app), [false, false]);
         app.session.prefs.show_east_asian_options = true;
         assert_eq!(shown(&app), [true, true]);
@@ -925,13 +925,13 @@ mod tests {
     #[test]
     fn kana_style_and_roman_italics_turn_on_and_off() {
         for (label, tag) in [("H or V Style", "hkna"), ("Roman Italics", "ital")] {
-            let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+            let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
             app.session.prefs.show_east_asian_options = true;
             app.session.execute("file.new", &json!({"width": 300, "height": 200})).unwrap();
             app.session.select_tool("type", Default::default()).unwrap();
             let id = app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "かなAB"})).unwrap()["id"].clone();
             app.session.execute("text.setRangeStyle", &json!({"id": id, "start": 0, "end": 3, "features": [tag, "smcp"]})).unwrap();
-            app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+            app.session.apply_actions(vec![vectorwaraq_tools::Action::Notify("text.editNew".into())]).unwrap();
             // "かなAB" is 8 bytes.
             app.session.set_tool_option("select", &json!({"start": 0, "end": 8}));
             let r = toggle_ref(tag);
@@ -959,13 +959,13 @@ mod tests {
     #[test]
     fn caret_items_read_every_character_they_change() {
         for (label, tag) in [("H or V Style", "hkna"), ("Roman Italics", "ital")] {
-            let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+            let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
             app.session.prefs.show_east_asian_options = true;
             app.session.execute("file.new", &json!({"width": 300, "height": 200})).unwrap();
             app.session.select_tool("type", Default::default()).unwrap();
             let id = app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "かなAB"})).unwrap()["id"].clone();
             app.session.execute("text.setRangeStyle", &json!({"id": id, "start": 0, "end": 3, "features": [tag, "smcp"]})).unwrap();
-            app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+            app.session.apply_actions(vec![vectorwaraq_tools::Action::Notify("text.editNew".into())]).unwrap();
             // The caret after "か", whose style the next typed character takes.
             app.session.set_tool_option("select", &json!({"start": 3, "end": 3}));
             assert_eq!(text_editing(&app).map(|(_, a, b)| (a, b)), Some((3, 3)));
@@ -985,7 +985,7 @@ mod tests {
     #[test]
     fn select_all_from_an_empty_frame_reads_the_whole_story() {
         for (label, tag) in [("H or V Style", "hkna"), ("Roman Italics", "ital")] {
-            let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+            let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
             app.session.prefs.show_east_asian_options = true;
             app.run("file.new", json!({"width": 600, "height": 300})).unwrap();
             let story = "The quick brown fox jumps over the lazy dog and keeps running far beyond the first frame. ".repeat(4);
@@ -1018,7 +1018,7 @@ mod tests {
     }
 
     /// The text, Proportional Metrics and features of each run of `id`.
-    fn metrics_runs(app: &VectorcraftApp, id: &Value) -> Vec<(String, bool, Vec<String>)> {
+    fn metrics_runs(app: &VectorwaraqApp, id: &Value) -> Vec<(String, bool, Vec<String>)> {
         let Some(id) = id.as_u64() else { panic!("no id: {id}") };
         match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
             NodeKind::Text(t) => t.runs.iter().map(|r| (r.text.clone(), r.style.proportional_metrics, r.style.features.clone())).collect(),
@@ -1060,14 +1060,14 @@ mod tests {
     /// and shows checked; run again, it turns off in one undo step.
     #[test]
     fn proportional_metrics_turns_on_and_off_for_a_mixed_range() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.prefs.show_east_asian_options = true;
         app.session.execute("file.new", &json!({"width": 300, "height": 200})).unwrap();
         app.session.select_tool("type", Default::default()).unwrap();
         let id = app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "かなAB"})).unwrap()["id"].clone();
         let first = json!({"id": id, "start": 0, "end": 3, "features": ["smcp"], "proportionalMetrics": true});
         app.session.execute("text.setRangeStyle", &first).unwrap();
-        app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+        app.session.apply_actions(vec![vectorwaraq_tools::Action::Notify("text.editNew".into())]).unwrap();
         // "かなAB" is 8 bytes.
         app.session.set_tool_option("select", &json!({"start": 0, "end": 8}));
         let metrics = CommandRef::new(METRICS);
@@ -1092,7 +1092,7 @@ mod tests {
     /// running it turns it on for the whole text.
     #[test]
     fn proportional_metrics_reaches_a_selected_object_and_the_text_at_a_caret() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.prefs.show_east_asian_options = true;
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         let id = app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "かなAB"})).unwrap()["id"].clone();
@@ -1100,13 +1100,13 @@ mod tests {
         run(&mut app, METRICS, &json!({})).unwrap().unwrap();
         assert_eq!(text_where(&metrics_runs(&app, &id), |on, _| on), "かなAB");
 
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.prefs.show_east_asian_options = true;
         app.session.execute("file.new", &json!({"width": 300, "height": 200})).unwrap();
         app.session.select_tool("type", Default::default()).unwrap();
         let id = app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "かなAB"})).unwrap()["id"].clone();
         app.session.execute("text.setRangeStyle", &json!({"id": id, "start": 0, "end": 3, "proportionalMetrics": true})).unwrap();
-        app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+        app.session.apply_actions(vec![vectorwaraq_tools::Action::Notify("text.editNew".into())]).unwrap();
         // The caret after "か", whose style the next typed character takes.
         app.session.set_tool_option("select", &json!({"start": 3, "end": 3}));
         assert_eq!(text_editing(&app).map(|(_, a, b)| (a, b)), Some((3, 3)));
@@ -1127,7 +1127,7 @@ mod tests {
             ("H or V Style", TOGGLE, json!({"tag": "hkna"}), json!({"features": ["hkna"]}), |s| s.features.iter().any(|f| f == "hkna")),
         ];
         for (label, cmd, params, set, get) in items {
-            let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+            let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
             app.session.prefs.show_east_asian_options = true;
             app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
             app.session.execute("prefs.set", &json!({"key": "realTimeDrawing", "value": false})).unwrap();
@@ -1139,7 +1139,7 @@ mod tests {
             app.run("text.setRangeStyle", range).unwrap();
             app.run("select.set", json!({"ids": [id.clone()]})).unwrap();
             app.select_tool("type");
-            app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+            app.session.apply_actions(vec![vectorwaraq_tools::Action::Notify("text.editNew".into())]).unwrap();
             app.session.set_tool_option("select", &json!({"start": 1, "end": 1}));
             let mut app = crate::testing::windowed(app);
             let ctx = app.ui_ctx.clone().unwrap();
@@ -1149,7 +1149,7 @@ mod tests {
             crate::tests::synthetic::key_frame(&mut app, &ctx, vec![]);
             crate::tests::synthetic::key_frame(&mut app, &ctx, vec![backspace(true), backspace(false)]);
             assert_eq!(app.session.tool_options()["typing"], json!(true), "{label}");
-            let node = |app: &VectorcraftApp| match &app.session.active().unwrap().doc.node(NodeId(id.as_u64().unwrap())).unwrap().kind {
+            let node = |app: &VectorwaraqApp| match &app.session.active().unwrap().doc.node(NodeId(id.as_u64().unwrap())).unwrap().kind {
                 NodeKind::Text(t) => (t.plain_text(), t.runs.iter().map(|r| get(&r.style)).collect::<Vec<_>>()),
                 _ => panic!("text"),
             };
@@ -1186,7 +1186,7 @@ mod tests {
             ),
         ];
         for (label, item, cmd, params, set, get) in items {
-            let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+            let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
             app.session.prefs.show_east_asian_options = true;
             app.run("file.new", json!({"width": 600, "height": 300})).unwrap();
             let area = json!({"x": 10, "y": 10, "text": "かなAB", "size": 12, "area": {"width": 150, "height": 60}});
@@ -1267,7 +1267,7 @@ mod tests {
         app.session.select_tool("type", Default::default()).unwrap();
         let id = app.run("text.create", json!({"x": 0, "y": 20, "text": "abcd"})).unwrap()["id"].clone();
         app.run("text.setRangeStyle", json!({"id": id, "start": 1, "end": 2, "features": ["frac"]})).unwrap();
-        app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+        app.session.apply_actions(vec![vectorwaraq_tools::Action::Notify("text.editNew".into())]).unwrap();
         app.session.set_tool_option("select", &json!({"start": 1, "end": 3}));
         let range = Some((NodeId(id.as_u64().unwrap()), 1, 3));
         assert_eq!(text_editing(&app), range);

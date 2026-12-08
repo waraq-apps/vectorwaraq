@@ -2,7 +2,7 @@
 //! the width-profile presets.
 
 use serde_json::json;
-use vectorcraft_doc::{ArrowAlign, Arrowhead, StrokeLayer, WidthProfile};
+use vectorwaraq_doc::{ArrowAlign, Arrowhead, StrokeLayer, WidthProfile};
 
 use crate::*;
 
@@ -23,7 +23,7 @@ fn arrow_align_is_set_per_stroke_and_validated() {
     assert_eq!(stroke(&s, id).arrow_align, ArrowAlign::Extend);
     s.execute("stroke.set", &json!({"endArrow": "TriangleOpen", "arrowAlign": "tip"})).unwrap();
     let st = stroke(&s, id);
-    assert_eq!((st.end_arrow, st.arrow_align), (Some(vectorcraft_doc::Arrowhead::TriangleOpen), ArrowAlign::Tip));
+    assert_eq!((st.end_arrow, st.arrow_align), (Some(vectorwaraq_doc::Arrowhead::TriangleOpen), ArrowAlign::Tip));
     s.execute("stroke.set", &json!({"arrowAlign": "extend", "ids": [id.0]})).unwrap();
     assert_eq!(stroke(&s, id).arrow_align, ArrowAlign::Extend);
     assert!(s.execute("stroke.set", &json!({"arrowAlign": "middle"})).is_err());
@@ -48,7 +48,7 @@ fn profiles_come_from_the_preset_catalogue() {
     }
     assert!(spec.params.contains("arrowAlign"));
     // …and every arrowhead name `startArrow`/`endArrow` accept.
-    for a in vectorcraft_doc::Arrowhead::ALL {
+    for a in vectorwaraq_doc::Arrowhead::ALL {
         let name = serde_json::to_value(&a).unwrap();
         assert!(spec.params.contains(name.as_str().unwrap()), "{name}");
     }
@@ -66,9 +66,9 @@ fn the_notched_arrow_survives_the_native_format() {
     let st = stroke(&s, id);
     assert_eq!((st.start_arrow, st.end_arrow), (Some(Arrowhead::NotchedArrow), Some(Arrowhead::NotchedArrow)));
     let doc = &s.doc().unwrap().doc;
-    let text = String::from_utf8(vectorcraft_format::save(doc, true)).unwrap();
+    let text = String::from_utf8(vectorwaraq_format::save(doc, true)).unwrap();
     assert_eq!(text.matches("\"NotchedArrow\"").count(), 2, "saved by name");
-    let back = vectorcraft_format::load(text.as_bytes()).unwrap();
+    let back = vectorwaraq_format::load(text.as_bytes()).unwrap();
     assert_eq!(back.node(id).unwrap().appearance.stroke().unwrap(), &stroke(&s, id));
 }
 
@@ -81,10 +81,10 @@ fn arrow_align_and_profiles_survive_the_native_format() {
     )
     .unwrap();
     let doc = &s.doc().unwrap().doc;
-    let back = vectorcraft_format::load(&vectorcraft_format::save(doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(doc, false)).unwrap();
     assert_eq!(back.node(id).unwrap().appearance.stroke().unwrap(), &stroke(&s, id));
     // A stroke with the default alignment writes nothing new, so older builds read it unchanged.
     s.execute("stroke.set", &json!({"arrowAlign": "extend"})).unwrap();
-    let text = String::from_utf8(vectorcraft_format::save(&s.doc().unwrap().doc, true)).unwrap();
+    let text = String::from_utf8(vectorwaraq_format::save(&s.doc().unwrap().doc, true)).unwrap();
     assert!(!text.contains("arrow_align"));
 }

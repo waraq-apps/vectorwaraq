@@ -8,7 +8,7 @@
 //! others, for use as live text. Illustrator ranks candidate fonts in a panel; this phase is local
 //! and exact instead, and sets the text itself, as #4934 asks. Each selected glyph shape (a path or compound
 //! path, inside groups too) is compared with the glyphs of the candidate fonts
-//! ([`vectorcraft_text::retype`]), the same up to uniform scale, rotation and translation. Matched
+//! ([`vectorwaraq_text::retype`]), the same up to uniform scale, rotation and translation. Matched
 //! glyphs map back to characters through the font's cmap and are rebuilt as point text, one object
 //! per line of glyphs, with the first glyph's fill and stroke. A line whose glyphs are evenly spaced
 //! apart takes that spacing as its tracking ([`Line::tracked`]), and lines stacked at one leading
@@ -19,18 +19,18 @@
 //! version of the font, or the outline simplified or built another way
 //! ([`RetypeIndex::near_matches`]); each line reports how closely its glyphs fit. A compound path
 //! holding several glyphs (a word outlined as one path) is split into its glyphs
-//! ([`vectorcraft_text::retype::clusters`]), and becomes type only when every one of them does.
-//! The tolerance, the score and the splitting rules are VectorCraft's own. Images are phase 2.
+//! ([`vectorwaraq_text::retype::clusters`]), and becomes type only when every one of them does.
+//! The tolerance, the score and the splitting rules are VectorWaraq's own. Images are phase 2.
 
 use std::f64::consts::{PI, TAU};
 use std::sync::Arc;
 
 use kurbo::{BezPath, Point, Vec2};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Appearance, CharStyle, Document, Node, NodeId, NodeKind, TextObject};
-use vectorcraft_geom::FillRule;
-use vectorcraft_text::FontDb;
-use vectorcraft_text::retype::{GlyphMatch, RetypeIndex};
+use vectorwaraq_doc::{Appearance, CharStyle, Document, Node, NodeId, NodeKind, TextObject};
+use vectorwaraq_geom::FillRule;
+use vectorwaraq_text::FontDb;
+use vectorwaraq_text::retype::{GlyphMatch, RetypeIndex};
 
 use super::edit::selected_roots;
 use super::{CommandSpec, EngineError, Result, Session, bad, cmd, has_selected_path};
@@ -78,7 +78,7 @@ struct Piece {
     appearance: Appearance,
     /// The shape's own transparency, which the new type takes.
     opacity: f32,
-    blend: vectorcraft_color::BlendMode,
+    blend: vectorwaraq_color::BlendMode,
     /// The shape has what type cannot take (its own opacity mask, more than one fill or stroke,
     /// effects, a brush, width profile or arrowheads): it stays an outline.
     keeps_outline: bool,
@@ -147,18 +147,18 @@ fn type_can_paint(ap: &Appearance) -> bool {
 
 /// The faces to match against: the families in `fonts`, the document's fonts, the faces earlier
 /// searches of the installed fonts loaded ([`installed::found`]), then every other loaded face.
-fn candidate_faces(db: &FontDb, d: &Document, fonts: &[String]) -> Vec<Arc<vectorcraft_text::FontFace>> {
+fn candidate_faces(db: &FontDb, d: &Document, fonts: &[String]) -> Vec<Arc<vectorwaraq_text::FontFace>> {
     let mut families: Vec<String> = fonts.iter().take(MAX_FONT_PARAMS).cloned().collect();
     d.walk(|n| {
         if let NodeKind::Text(t) = &n.kind {
             for r in &t.runs {
-                if !families.contains(&r.style.font_family) && families.len() < vectorcraft_text::retype::MAX_FACES {
+                if !families.contains(&r.style.font_family) && families.len() < vectorwaraq_text::retype::MAX_FACES {
                     families.push(r.style.font_family.clone());
                 }
             }
         }
     });
-    let cap = vectorcraft_text::retype::MAX_FACES;
+    let cap = vectorwaraq_text::retype::MAX_FACES;
     let mut faces = vec![];
     'families: for f in &families {
         for style in db.styles(f) {
@@ -167,7 +167,7 @@ fn candidate_faces(db: &FontDb, d: &Document, fonts: &[String]) -> Vec<Arc<vecto
                 break 'families;
             }
             if let Some(face) = db.face(f, &style)
-                && !faces.iter().any(|k: &Arc<vectorcraft_text::FontFace>| k.id() == face.id())
+                && !faces.iter().any(|k: &Arc<vectorwaraq_text::FontFace>| k.id() == face.id())
             {
                 faces.push(face);
             }
@@ -197,7 +197,7 @@ struct Line {
     /// which one it is (see [`join`]).
     first_cands: Vec<GlyphMatch>,
     text: String,
-    face: Arc<vectorcraft_text::FontFace>,
+    face: Arc<vectorwaraq_text::FontFace>,
     scale: f64,
     angle: f64,
     origin: Point,
@@ -205,7 +205,7 @@ struct Line {
     appearance: Appearance,
     parent: Option<NodeId>,
     opacity: f32,
-    blend: vectorcraft_color::BlendMode,
+    blend: vectorwaraq_color::BlendMode,
     /// The tolerance near matches were taken with (0: exact only): a near-matched glyph may differ
     /// that much in size, turn and place from the rest of its line ([`Self::slack_for`]).
     slack: f64,
@@ -693,11 +693,11 @@ fn paints_as_one(l: &Line) -> bool {
 
 /// Does art with `opacity`, `blend` and `appearance` paint its overlaps the same as one object
 /// and as several ([`paints_as_one`])?
-fn paints_once(opacity: f32, blend: vectorcraft_color::BlendMode, appearance: &Appearance) -> bool {
+fn paints_once(opacity: f32, blend: vectorwaraq_color::BlendMode, appearance: &Appearance) -> bool {
     opacity == 1.0
-        && blend == vectorcraft_color::BlendMode::Normal
-        && matches!(appearance.fill_paint(), vectorcraft_color::Paint::None | vectorcraft_color::Paint::Solid { .. })
-        && matches!(appearance.stroke_paint(), vectorcraft_color::Paint::None)
+        && blend == vectorwaraq_color::BlendMode::Normal
+        && matches!(appearance.fill_paint(), vectorwaraq_color::Paint::None | vectorwaraq_color::Paint::Solid { .. })
+        && matches!(appearance.stroke_paint(), vectorwaraq_color::Paint::None)
 }
 
 /// The tracking Retype sets, in 1/1000 em.
@@ -759,7 +759,7 @@ fn first_mismatch(t: &TextObject, matches: &[GlyphMatch], size: f64, slack: f64)
 /// one, which for a change of size and turn alone is that distance exactly. The second is how far
 /// apart the two draw the center of the glyph's bounding box. Both are infinite when they cannot
 /// be measured.
-fn set_apart(t: &TextObject, g: &vectorcraft_text::PositionedGlyph, m: &GlyphMatch) -> (f64, f64) {
+fn set_apart(t: &TextObject, g: &vectorwaraq_text::PositionedGlyph, m: &GlyphMatch) -> (f64, f64) {
     let (sin, cos) = m.angle.sin_cos();
     let matched = kurbo::Affine::new([m.scale * cos, m.scale * sin, -m.scale * sin, m.scale * cos, m.origin.x, m.origin.y]);
     let (gd, md) = (g.xf.determinant(), matched.determinant());
@@ -820,7 +820,7 @@ fn verified(
         // a line becomes the other character its shape is (`spacing`), alone on a line, or else
         // stays an outline, and the line goes on from the glyph after it ([`new_line`] starts no
         // line with one).
-        if l.matches.first().is_some_and(|m| vectorcraft_text::retype::is_combining_mark(m.ch)) {
+        if l.matches.first().is_some_and(|m| vectorwaraq_text::retype::is_combining_mark(m.ch)) {
             let first = l.pieces.first().copied();
             let alone = first.zip(l.matches.first()).and_then(|(id, mark)| spacing.get(&part_key(id, mark)).map(|m| reposed(&l, id, m)));
             if alone.is_none() {
@@ -832,7 +832,7 @@ fn verified(
                 // with a mark too is not measured here: its own pass leaves that mark out and
                 // measures the glyphs after it.
                 let measurable = n > 3 && remeasured >= (n - 1).saturating_mul(6) && track_budget >= (n - 1).saturating_mul(6);
-                let rest = if l.matches.get(1).is_some_and(|m| vectorcraft_text::retype::is_combining_mark(m.ch)) {
+                let rest = if l.matches.get(1).is_some_and(|m| vectorwaraq_text::retype::is_combining_mark(m.ch)) {
                     l.part(1, n)
                 } else if measurable {
                     remeasured = remeasured.saturating_sub((n - 1).saturating_mul(6));
@@ -979,7 +979,7 @@ fn rest_after_split(l: &Line, k: usize, system_layout: bool, budget: &mut usize,
 
 /// Most units (anchors, subpaths and shapes) that Text Wrap objects may copy into the wrap shapes
 /// of the area type on the layers Retype changes
-/// ([`vectorcraft_doc::text::wrap_copy_units`]) when Retype checks how they flow new area type.
+/// ([`vectorwaraq_doc::text::wrap_copy_units`]) when Retype checks how they flow new area type.
 const MAX_WRAP_WORK: usize = 2_000_000;
 
 #[cfg(not(test))]
@@ -1005,8 +1005,8 @@ thread_local! {
 }
 
 /// Type `t` laid out, for a check of where it draws its glyphs.
-fn lay_out(t: &TextObject) -> vectorcraft_text::TextLayout {
-    let lay = vectorcraft_text::layout(FontDb::global(), t);
+fn lay_out(t: &TextObject) -> vectorwaraq_text::TextLayout {
+    let lay = vectorwaraq_text::layout(FontDb::global(), t);
     #[cfg(test)]
     GLYPHS_LAID_OUT.with(|n| n.set(n.get().saturating_add(lay.glyphs.len())));
     lay
@@ -1025,7 +1025,7 @@ struct Made {
     matches: Vec<GlyphMatch>,
     pieces: Vec<NodeId>,
     text: String,
-    face: Arc<vectorcraft_text::FontFace>,
+    face: Arc<vectorwaraq_text::FontFace>,
     size: f64,
     /// The tolerance near matches were taken with ([`Line::slack`]).
     slack: f64,
@@ -1033,7 +1033,7 @@ struct Made {
     /// The leading set on the type: None for Auto or a single line.
     leading: Option<f64>,
     opacity: f32,
-    blend: vectorcraft_color::BlendMode,
+    blend: vectorwaraq_color::BlendMode,
 }
 
 impl Made {
@@ -1057,7 +1057,7 @@ impl Made {
 
 /// The alignments lines can share, in the order one is chosen: their starts, their ends, their
 /// centers.
-const ALIGNS: [vectorcraft_doc::Justify; 3] = [vectorcraft_doc::Justify::Left, vectorcraft_doc::Justify::Right, vectorcraft_doc::Justify::Center];
+const ALIGNS: [vectorwaraq_doc::Justify; 3] = [vectorwaraq_doc::Justify::Left, vectorwaraq_doc::Justify::Right, vectorwaraq_doc::Justify::Center];
 
 /// A run of lines that may become one object: lines after the first, each one leading further
 /// across, in the same group, paint, transparency, font, size, turn and tracking, lined up alike.
@@ -1294,7 +1294,7 @@ impl FrontParts for std::collections::VecDeque<Line> {
     }
 }
 
-fn space_advance(face: &vectorcraft_text::FontFace) -> f64 {
+fn space_advance(face: &vectorwaraq_text::FontFace) -> f64 {
     face.mapped_chars().iter().find(|(c, _)| *c == ' ').map(|(_, g)| face.advance(*g)).unwrap_or(0.0)
 }
 
@@ -1317,7 +1317,7 @@ fn join(l: &mut Line, pc: &Piece, cands: &[GlyphMatch]) -> bool {
         .flat_map(|c| c.poses())
         .filter(|fp| !(fp.gid == current.gid && fp.face.id() == current.face.id() && fp.angle == current.angle))
         // No line starts with a combining mark (see [`new_line`]).
-        .filter(|fp| !vectorcraft_text::retype::is_combining_mark(fp.ch))
+        .filter(|fp| !vectorwaraq_text::retype::is_combining_mark(fp.ch))
         .collect();
     for fp in others {
         let mut turned = reposed(l, id, &fp);
@@ -1356,7 +1356,7 @@ fn reposed(l: &Line, id: NodeId, m: &GlyphMatch) -> Line {
 /// combining mark (none: `None`), with near matches taken at tolerance `slack`. No line starts
 /// with a mark: a mark combines with the character before it.
 fn new_line(pc: &Piece, cands: &[GlyphMatch], slack: f64) -> Option<Line> {
-    let m = cands.iter().find(|m| !vectorcraft_text::retype::is_combining_mark(m.ch))?;
+    let m = cands.iter().find(|m| !vectorwaraq_text::retype::is_combining_mark(m.ch))?;
     let dir = Vec2::new(m.angle.cos(), m.angle.sin());
     Some(Line {
         pieces: vec![pc.id],
@@ -1395,7 +1395,7 @@ fn tolerance_param(p: &Value) -> Result<f64> {
     match p.get("tolerance") {
         None => Ok(0.0),
         Some(v) => match v.as_f64() {
-            Some(t) if (0.0..=vectorcraft_text::retype::MAX_TOLERANCE).contains(&t) => Ok(t),
+            Some(t) if (0.0..=vectorwaraq_text::retype::MAX_TOLERANCE).contains(&t) => Ok(t),
             _ => Err(bad(C, "tolerance must be a number from 0 to 0.05")),
         },
     }
@@ -1464,8 +1464,8 @@ const MAX_SPLIT_CONTOURS: usize = 512;
 const MAX_SPLIT_TOTAL_CONTOURS: usize = 16_384;
 
 /// A shape of more path elements than this is not split, and its contours are not grouped: 16
-/// times the most a glyph may have ([`vectorcraft_text::retype::MAX_ELEMENTS`]).
-const MAX_SPLIT_ELEMENTS: usize = 16 * vectorcraft_text::retype::MAX_ELEMENTS;
+/// times the most a glyph may have ([`vectorwaraq_text::retype::MAX_ELEMENTS`]).
+const MAX_SPLIT_ELEMENTS: usize = 16 * vectorwaraq_text::retype::MAX_ELEMENTS;
 
 /// `path`'s contour groups when it is split into glyphs: none for fewer than two or more than
 /// [`MAX_SPLIT_GROUPS`], for more than [`MAX_SPLIT_CONTOURS`] contours or [`MAX_SPLIT_ELEMENTS`]
@@ -1478,7 +1478,7 @@ fn split_groups(path: &BezPath, budget: &mut usize) -> Vec<BezPath> {
         return vec![];
     }
     *budget -= n;
-    let groups = vectorcraft_text::retype::clusters(path);
+    let groups = vectorwaraq_text::retype::clusters(path);
     if (2..=MAX_SPLIT_GROUPS).contains(&groups.len()) { groups } else { vec![] }
 }
 
@@ -1702,16 +1702,16 @@ fn runs(groups: &[BezPath]) -> Vec<BezPath> {
 }
 
 /// The keys the index looks glyphs up by for the `shapes` (each with its contour groups) and
-/// every run of their groups: their exact [`shape_key`](vectorcraft_text::retype::shape_key)s and,
-/// with a `tolerance` above 0, at most [`MAX_NEAR_KEYS`](vectorcraft_text::retype::MAX_NEAR_KEYS)
-/// distinct [`near_key`](vectorcraft_text::retype::near_key)s: every whole shape's first, in the
+/// every run of their groups: their exact [`shape_key`](vectorwaraq_text::retype::shape_key)s and,
+/// with a `tolerance` above 0, at most [`MAX_NEAR_KEYS`](vectorwaraq_text::retype::MAX_NEAR_KEYS)
+/// distinct [`near_key`](vectorwaraq_text::retype::near_key)s: every whole shape's first, in the
 /// order the shapes come, then the runs of their groups. Paths past that many near keys are not
 /// looked up for near matches.
 fn lookup_keys<'a>(
     shapes: impl IntoIterator<Item = (&'a BezPath, &'a [BezPath])>,
     tolerance: f64,
-) -> (std::collections::BTreeSet<u64>, Vec<vectorcraft_text::retype::NearKey>) {
-    use vectorcraft_text::retype::{MAX_NEAR_KEYS, near_key, shape_key};
+) -> (std::collections::BTreeSet<u64>, Vec<vectorwaraq_text::retype::NearKey>) {
+    use vectorwaraq_text::retype::{MAX_NEAR_KEYS, near_key, shape_key};
     let mut wanted = std::collections::BTreeSet::new();
     let mut near_wanted = vec![];
     let mut add = |run: &BezPath| {
@@ -1793,8 +1793,8 @@ fn shape_parts(path: &BezPath, groups: &[BezPath], fill: Option<bool>, once: boo
         }
         let nearly = near && runs.iter().any(|r| find(r, true, false).is_empty());
         let tol = if nearly { tolerance } else { 0.0 };
-        fill.is_none_or(|nz| vectorcraft_text::retype::parts_paint_alike(path, runs, nz, tol))
-            && (once || vectorcraft_text::retype::parts_paint_alike(&joined(runs), runs, false, tol))
+        fill.is_none_or(|nz| vectorwaraq_text::retype::parts_paint_alike(path, runs, nz, tol))
+            && (once || vectorwaraq_text::retype::parts_paint_alike(&joined(runs), runs, false, tol))
     };
     parts(path, groups, &find, &together)
 }
@@ -1857,7 +1857,7 @@ fn retype(s: &mut Session, p: &Value) -> Result<Value> {
         let keyed = !(wanted.is_empty() && near_wanted.is_empty());
         let cands = if keyed { candidate_faces(db, d, &fonts) } else { vec![] };
         let mut compared: Vec<u32> = cands.iter().map(|f| f.id()).collect();
-        let build = |faces: Vec<Arc<vectorcraft_text::FontFace>>| {
+        let build = |faces: Vec<Arc<vectorwaraq_text::FontFace>>| {
             if keyed { RetypeIndex::build_near(db, faces, &wanted, &near_wanted) } else { RetypeIndex::default() }
         };
         let index = build(cands.clone());
@@ -1903,7 +1903,7 @@ fn retype(s: &mut Session, p: &Value) -> Result<Value> {
         // The faces found join the candidates, the way the loaded ones are matched (near matches
         // and split shapes included), and every shape is matched again with them all, so a shape
         // that matched already can take the face its neighbors found.
-        let mut extra: Vec<Arc<vectorcraft_text::FontFace>> = vec![];
+        let mut extra: Vec<Arc<vectorwaraq_text::FontFace>> = vec![];
         for f in more {
             if !cands.iter().chain(&extra).any(|k| k.id() == f.id()) {
                 extra.push(f);
@@ -1916,7 +1916,7 @@ fn retype(s: &mut Session, p: &Value) -> Result<Value> {
             // candidates are indexed again for this pass.
             let first = if tolerance > 0.0 { build(cands) } else { index };
             let mut all = vec![first];
-            all.extend(extra.chunks(vectorcraft_text::retype::MAX_FACES).map(|g| build(g.to_vec())));
+            all.extend(extra.chunks(vectorwaraq_text::retype::MAX_FACES).map(|g| build(g.to_vec())));
             found = match_pieces(&pieces, &groups, &all.iter().collect::<Vec<_>>(), tolerance);
             all
         };
@@ -1992,7 +1992,7 @@ fn retype(s: &mut Session, p: &Value) -> Result<Value> {
                 // that face or else in the face most shapes fit of those it is a character in: the
                 // character, should a split leave the part first on a line ([`verified`]). Kept by
                 // the glyph the part joined as, since the parts of a compound path share its id.
-                let is_mark = |m: &GlyphMatch| vectorcraft_text::retype::is_combining_mark(m.ch);
+                let is_mark = |m: &GlyphMatch| vectorwaraq_text::retype::is_combining_mark(m.ch);
                 if joined
                     && cands.iter().any(is_mark)
                     && let Some(m) = cands
@@ -2116,18 +2116,18 @@ fn retype(s: &mut Session, p: &Value) -> Result<Value> {
             let Some(n) = d.node(g) else { continue };
             let NodeKind::Group { children, clip: false } = &n.kind else { continue };
             let plain = n.opacity == 1.0
-                && n.blend == vectorcraft_color::BlendMode::Normal
+                && n.blend == vectorwaraq_color::BlendMode::Normal
                 && *n.appearance == Appearance::default()
                 && n.name.is_none()
                 // Its mask, Attributes note and the rest of what few objects have stay with it.
                 && {
                     let mut ex = n.extras().clone();
                     ex.type_outlines = false;
-                    ex == vectorcraft_doc::NodeExtras::default()
+                    ex == vectorwaraq_doc::NodeExtras::default()
                 }
                 // Isolation and knockout change how the group composites its type.
                 && !n.isolate
-                && n.knockout == vectorcraft_doc::Knockout::default()
+                && n.knockout == vectorwaraq_doc::Knockout::default()
                 && !n.knockout_shape;
             let only_type = children.iter().all(|c| ids.contains(&c.id));
             if children.is_empty() {
@@ -2160,11 +2160,11 @@ fn retype(s: &mut Session, p: &Value) -> Result<Value> {
                 })
                 .map(|(_, layer)| layer.clone())
                 .collect();
-            let units = vectorcraft_doc::text::wrap_copy_units(&probe);
+            let units = vectorwaraq_doc::text::wrap_copy_units(&probe);
             let flowed = units <= max_wrap_work();
             probe.layers = all;
             if flowed && units > 0 {
-                vectorcraft_doc::text::resolve_wrap(Some(before), &mut probe);
+                vectorwaraq_doc::text::resolve_wrap(Some(before), &mut probe);
             }
             // With nothing to copy, no area type on those layers has a wrap shape.
             for (l, id) in lines.iter().zip(&ids).filter(|_| units > 0) {
@@ -2185,7 +2185,7 @@ fn retype(s: &mut Session, p: &Value) -> Result<Value> {
     })?;
     let d = &s.doc()?.doc;
     let area =
-        |id: &NodeId| matches!(d.node(*id).map(|n| &n.kind), Some(NodeKind::Text(t)) if matches!(t.kind, vectorcraft_doc::TextKind::Area { .. }));
+        |id: &NodeId| matches!(d.node(*id).map(|n| &n.kind), Some(NodeKind::Text(t)) if matches!(t.kind, vectorwaraq_doc::TextKind::Area { .. }));
     Ok(json!({
         "ids": made.iter().map(|i| i.0).collect::<Vec<_>>(),
         "texts": lines.iter().map(|l| l.text.clone()).collect::<Vec<_>>(),

@@ -9,20 +9,20 @@
 //! readers. The widget edits the panel's fields as the light settings do, so the panel previews a
 //! drag and records it as one undo step when the pointer is released.
 
-// PLAN: assumed the app depends on craft-behavior, craft-ui-widgets and craft-ui-patterns (hub-w2 owns Cargo.toml).
-use craft::behavior::{CursorIcon, HitLevel, HitPriority, HitShape, Metrics, NavMove, PartKey, PointerButton, PressPhase, Sense};
-use craft::ui::buttons::Button;
-use craft::ui::contract::{
+// PLAN: assumed the app depends on waraq-behavior, waraq-ui-widgets and waraq-ui-patterns (hub-w2 owns Cargo.toml).
+use waraq::behavior::{CursorIcon, HitLevel, HitPriority, HitShape, Metrics, NavMove, PartKey, PointerButton, PressPhase, Sense};
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{
     Access, Bind, BindMut, Common, Component, Cx, DisabledLook, Edit as _, EditResponse, Focus as _, Input, MeasureCx, Name, Outcome, PaintUi,
     PartsCx, Pointer as _, Props as _, Remember as _, Role, Show as _,
 };
-use craft::ui::patterns::form_dialogs::{CustomContext, DialogFields};
-use craft::ui::runtime::focus::{ActivateKeys, KeepKeys, KeyUse};
-use craft::ui::style::{ComponentStyle, FocusLook, StyleColor, StyleCx};
+use waraq::ui::patterns::form_dialogs::{CustomContext, DialogFields};
+use waraq::ui::runtime::focus::{ActivateKeys, KeepKeys, KeyUse};
+use waraq::ui::style::{ComponentStyle, FocusLook, StyleColor, StyleCx};
 use egui::{Pos2, Rect, Response, Stroke, Vec2, vec2};
 use serde_json::{Value, json};
-use vectorcraft_geom::Point;
-use vectorcraft_three_d::{DEFAULT_LIGHT, Revolve};
+use vectorwaraq_geom::Point;
+use vectorwaraq_three_d::{DEFAULT_LIGHT, Revolve};
 
 use super::revolve::{c3, explicit_lights, light_record, set_light_value};
 use super::revolve_gizmo::{snap_height, wrap};
@@ -97,7 +97,7 @@ fn round(n: f64) -> f64 {
 
 /// [`lights`] for a light editor that already knows whether it edits a 3D (Classic) effect.
 fn lights_for(fields: &DialogFields, classic: bool) -> Lights {
-    let defaults = vectorcraft_effects::default_params(fields.text("__effect").unwrap_or_default()).unwrap_or(json!({}));
+    let defaults = vectorwaraq_effects::default_params(fields.text("__effect").unwrap_or_default()).unwrap_or(json!({}));
     let list = explicit_lights(fields).unwrap_or_else(|| vec![light_record(fields)]);
     list.iter()
         .map(|light| {
@@ -107,8 +107,8 @@ fn lights_for(fields: &DialogFields, classic: bool) -> Lights {
             let [r, g, b] = color
                 .as_str()
                 .filter(|s| s.len() == 7 && s.starts_with('#'))
-                .and_then(vectorcraft_color::Color::from_hex)
-                .unwrap_or(vectorcraft_color::Color::WHITE)
+                .and_then(vectorwaraq_color::Color::from_hex)
+                .unwrap_or(vectorwaraq_color::Color::WHITE)
                 .to_rgb_uncalibrated()
                 .map(|c| (c * 255.0).round() as u8);
             Light {
@@ -217,7 +217,7 @@ struct Hold {
 /// - Keyboard: each light is a Tab stop; Left and Right turn the light, Up and Down raise and lower it, 1° a press and 15°
 ///   with Shift, each press one step.
 /// - AccessKit: a `Slider` per light named by its number, Rotation, Height and side.
-#[derive(craft::ui::contract::Component, craft::ui::contract::Props)]
+#[derive(waraq::ui::contract::Component, waraq::ui::contract::Props)]
 #[component(content_painter)]
 pub(crate) struct LightSphere<'a> {
     #[common]
@@ -234,7 +234,7 @@ pub(crate) struct LightSphere<'a> {
 
 impl<'a> LightSphere<'a> {
     /// A sphere named `label` showing `lights`.
-    pub(crate) fn new(label: impl Into<craft::ui::runtime::env::Label>, lights: Bind<'a, Lights>) -> Self {
+    pub(crate) fn new(label: impl Into<waraq::ui::runtime::env::Label>, lights: Bind<'a, Lights>) -> Self {
         LightSphere { common: Common::new(), lights, selected: 0, picked: None, hot: None }.label(label)
     }
 }
@@ -428,8 +428,8 @@ pub(crate) fn sphere(ui: &mut egui::Ui, fields: &mut DialogFields, cx: &mut Cust
         select(fields, current);
         set_light_value(fields, "lightBehind", json!(!behind));
         // The rows hear of a custom row's change through its events: the move is one step.
-        let mut moved = craft::behavior::EditEvents::new();
-        moved.push(craft::behavior::EditEvent::set(craft::behavior::Mixed::Same(behind), !behind, text.into(), None));
+        let mut moved = waraq::behavior::EditEvents::new();
+        moved.push(waraq::behavior::EditEvent::set(waraq::behavior::Mixed::Same(behind), !behind, text.into(), None));
         cx.gesture(&moved);
     }
     out.edit.response

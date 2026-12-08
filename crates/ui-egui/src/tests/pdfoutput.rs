@@ -2,7 +2,7 @@
 //! chosen in the dialog reach the written file, with nothing reported as not applied.
 
 use serde_json::json;
-use vectorcraft_color::cms::GENERIC_CMYK;
+use vectorwaraq_color::cms::GENERIC_CMYK;
 
 use super::pathtype::{confirm, frame, set_field, shown};
 use crate::tests_svg::app;

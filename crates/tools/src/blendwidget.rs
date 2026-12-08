@@ -17,9 +17,9 @@
 //! from the same geometry.
 
 use serde_json::json;
-use vectorcraft_doc::live::{Spine, blend_layout_line};
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind, Selection};
-use vectorcraft_geom::{Point, Rect, Vec2};
+use vectorwaraq_doc::live::{Spine, blend_layout_line};
+use vectorwaraq_doc::{Document, Node, NodeId, NodeKind, Selection};
+use vectorwaraq_geom::{Point, Rect, Vec2};
 
 use crate::{Action, Overlay, PointerEvent, ToolContext};
 
@@ -272,9 +272,9 @@ mod tests {
     use crate::testutil::*;
     use crate::{Mods, PointerKind, Tool, ToolKey};
     use std::sync::Arc;
-    use vectorcraft_doc::live::{BlendEase, BlendEaseType, BlendOrientation, BlendSpec};
-    use vectorcraft_doc::{Appearance, Node};
-    use vectorcraft_geom::{PathData, Rect, SubPath, shapes};
+    use vectorwaraq_doc::live::{BlendEase, BlendEaseType, BlendOrientation, BlendSpec};
+    use vectorwaraq_doc::{Appearance, Node};
+    use vectorwaraq_geom::{PathData, Rect, SubPath, shapes};
 
     const UP: Vec2 = Vec2::new(0.0, -1.0);
 

@@ -15,20 +15,20 @@
 
 use std::sync::Arc;
 
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Props as _, Show as _, ShowContainer as _, clicked};
-use craft::ui::layout_components::Row;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedPropertiesDialog, Param, ParamKind, PropertiesTab, PropertyRow};
-use craft::ui::runtime::env::Label;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Props as _, Show as _, ShowContainer as _, clicked};
+use waraq::ui::layout_components::Row;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedPropertiesDialog, Param, ParamKind, PropertiesTab, PropertyRow};
+use waraq::ui::runtime::env::Label;
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::text::DEFAULT_TAB_INTERVAL;
-use vectorcraft_doc::{HyphenationOptions, JustificationOptions, TabAlign, TabStop, Unit};
-use vectorcraft_engine::cmd::textstyles::NORMAL_PARA;
+use vectorwaraq_doc::text::DEFAULT_TAB_INTERVAL;
+use vectorwaraq_doc::{HyphenationOptions, JustificationOptions, TabAlign, TabStop, Unit};
+use vectorwaraq_engine::cmd::textstyles::NORMAL_PARA;
 
 use super::char_style_options::{
     Refusals, Values, canonical_map, general_rows, pump_in_opening_document, rows, select, style_dialog, text, to_fields, tri_state, value_of,
 };
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 pub const KIND: &str = "paraStyleOptions";
 
@@ -118,7 +118,7 @@ pub(crate) fn form_fields(attrs: &Map<String, Value>, unit: Unit) -> DialogField
 
 /// Whether the first selected text is vertical type, where the Tabs section names a stop's
 /// position Y and its Left and Right alignments Top and Bottom.
-pub(crate) fn vertical_text(app: &VectorcraftApp) -> bool {
+pub(crate) fn vertical_text(app: &VectorwaraqApp) -> bool {
     crate::panels::character::first_selected_text(app).is_some_and(|t| t.vertical)
 }
 
@@ -283,7 +283,7 @@ fn distance(d: &Values, key: &str, unit: Unit, lo: f64, hi: f64) -> Result<Optio
 fn number(d: &Values, key: &str, lo: f64, hi: f64) -> Result<Option<f64>, String> {
     let Some(s) = typed(d, key) else { return Ok(None) };
     let label = caption(label_of(key));
-    let n = vectorcraft_doc::parse_number(s.trim_end_matches('%').trim_end()).filter(|n| n.is_finite());
+    let n = vectorwaraq_doc::parse_number(s.trim_end_matches('%').trim_end()).filter(|n| n.is_finite());
     let n = n.ok_or_else(|| format!("{label} must be a number"))?;
     if !(lo..=hi).contains(&n) {
         let (min, max) = (format_number(lo), format_number(hi));
@@ -814,8 +814,8 @@ pub(crate) fn hosted(key: &'static str, title: &'static str, opening: &Arc<Openi
     let rows_of = Arc::clone(opening);
     HostedPropertiesDialog::new(key, opening.fields(name), move |values| {
         let now = values.value().cloned().unwrap_or_else(DialogFields::new);
-        craft::ui::patterns::form_dialogs::PropertiesDialog::new(key, title, tabs(&now, &rows_of), values)
-            .tab_layout(craft::ui::patterns::form_dialogs::TabLayout::List)
+        waraq::ui::patterns::form_dialogs::PropertiesDialog::new(key, title, tabs(&now, &rows_of), values)
+            .tab_layout(waraq::ui::patterns::form_dialogs::TabLayout::List)
     })
     .held_ok()
 }
@@ -841,7 +841,7 @@ impl ParaStyleOptions {
 }
 style_dialog!(ParaStyleOptions, KIND);
 
-pub fn open(app: &mut VectorcraftApp, name: &str) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp, name: &str) -> Result<Value, String> {
     crate::panels::character::end_typing(app);
     let unit = app.session.general_unit();
     let state = app.session.active().ok_or("no document open")?;
@@ -860,7 +860,7 @@ pub fn open(app: &mut VectorcraftApp, name: &str) -> Result<Value, String> {
 
 /// Reset Panel: clears the settings of the tab the open Paragraph Style Options or New Paragraph Style
 /// dialog shows.
-pub fn reset_panel(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn reset_panel(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let dialogs = app.dialogs().ok_or("no dialog open")?;
     let reset = dialogs.with(|host| {
         let options = host.get_mut::<ParaStyleOptions>().map(|d| (KIND, d.hosted_mut().reset_tab()));
@@ -876,7 +876,7 @@ pub fn reset_panel(app: &mut VectorcraftApp) -> Result<Value, String> {
 }
 
 /// The dialog's frame work: previews the values, commits at OK, and rolls the preview back at Cancel.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let refusals = Refusals {
         busy: "finish the active edit before applying Paragraph Style Options",
         elsewhere: "switch back to the document where Paragraph Style Options was opened",

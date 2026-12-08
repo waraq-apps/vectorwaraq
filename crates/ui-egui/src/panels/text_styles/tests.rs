@@ -2,15 +2,15 @@ use super::*;
 use crate::testing::ui_context;
 use crate::tests::picks::{answer_dialog, cancel_dialog, open_dialogs, poll, scripted};
 use crate::tests::synthetic::key_frame;
-use vectorcraft_doc::{NodeId, NodeKind};
+use vectorwaraq_doc::{NodeId, NodeKind};
 
 #[test]
 fn switching_documents_dismisses_text_styles_row_menus() {
     use crate::tests::panel_harness::Panel;
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
     for kind in [Kind::Char, Kind::Para] {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         let command = format!("{}.new", kind.prefix());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app.run(&command, json!({"name": "First Style"})).unwrap();
@@ -23,7 +23,7 @@ fn switching_documents_dismisses_text_styles_row_menus() {
         assert_eq!(first, second, "the two documents carry styles at the same list index");
         app.run("window.previousDocument", json!({})).unwrap();
 
-        let draw: fn(&mut VectorcraftApp, &mut Ui) = match kind {
+        let draw: fn(&mut VectorwaraqApp, &mut Ui) = match kind {
             Kind::Char => |app, ui| show(app, ui, Kind::Char),
             Kind::Para => |app, ui| show(app, ui, Kind::Para),
         };
@@ -58,44 +58,44 @@ fn switching_documents_dismisses_text_styles_row_menus() {
 // style id that is the style's row in `styles` (Normal is 0).
 
 /// Runs `action` as the panel's button or menu does.
-fn act(app: &mut VectorcraftApp, kind: Kind, action: TextStyleAction) {
+fn act(app: &mut VectorwaraqApp, kind: Kind, action: TextStyleAction) {
     run_action(app, kind, action);
 }
 
 /// `kind`'s panel state.
-fn panel_of(app: &mut VectorcraftApp, kind: Kind) -> &mut StylesPanel {
+fn panel_of(app: &mut VectorwaraqApp, kind: Kind) -> &mut StylesPanel {
     if kind == Kind::Char { &mut app.ui.text_styles.char } else { &mut app.ui.text_styles.para }
 }
 
 /// One `show` pass of `kind`'s panel.
-fn draw(app: &mut VectorcraftApp, ctx: &egui::Context, kind: Kind) {
+fn draw(app: &mut VectorwaraqApp, ctx: &egui::Context, kind: Kind) {
     ctx.run_ui(egui::RawInput::default(), |ui| show(app, ui, kind)).textures_delta.clear();
 }
 
 /// The id `run_action` takes for the style `name`: its row in the list, Normal being 0.
-fn style_id(app: &mut VectorcraftApp, kind: Kind, name: &str) -> u64 {
+fn style_id(app: &mut VectorwaraqApp, kind: Kind, name: &str) -> u64 {
     styles(app, kind).iter().position(|s| s.0 == name).expect("the style is listed") as u64
 }
 
-fn undo_len(app: &VectorcraftApp) -> usize {
+fn undo_len(app: &VectorwaraqApp) -> usize {
     app.session.doc().unwrap().history.undo.len()
 }
 
 /// The styles `kind`'s panel highlights after one `show` pass.
-fn highlighted_now(app: &mut VectorcraftApp, ctx: &egui::Context, kind: Kind) -> Vec<String> {
+fn highlighted_now(app: &mut VectorwaraqApp, ctx: &egui::Context, kind: Kind) -> Vec<String> {
     draw(app, ctx, kind);
     let all = styles(app, kind);
     highlighted(app, kind, &all.iter().map(|s| s.0.as_str()).collect::<Vec<_>>())
 }
 
 /// Highlights `names` in `kind`'s panel through a `show` pass, as a row click does.
-fn highlight(app: &mut VectorcraftApp, ctx: &egui::Context, kind: Kind, names: &[&str]) {
+fn highlight(app: &mut VectorwaraqApp, ctx: &egui::Context, kind: Kind, names: &[&str]) {
     panel_of(app, kind).highlight = names.iter().map(|n| n.to_string()).collect();
     draw(app, ctx, kind);
 }
 
 /// Applies the character style `name` to the selected type and highlights its row, as clicking it does.
-fn pick_row(app: &mut VectorcraftApp, ctx: &egui::Context, name: &str) {
+fn pick_row(app: &mut VectorwaraqApp, ctx: &egui::Context, name: &str) {
     let id = style_id(app, Kind::Char, name);
     act(app, Kind::Char, TextStyleAction::apply(id, false));
     highlight(app, ctx, Kind::Char, &[name]);
@@ -107,17 +107,17 @@ fn options_key(kind: Kind) -> &'static str {
 }
 
 /// The values of the open hosted dialog `key`.
-// PLAN: assumed `OpenDialog::key` and `fields` as in craft-ui-panels, and the field names type-w21 fixes.
-fn fields_of(app: &VectorcraftApp, key: &str) -> Option<Value> {
+// PLAN: assumed `OpenDialog::key` and `fields` as in waraq-ui-panels, and the field names type-w21 fixes.
+fn fields_of(app: &VectorwaraqApp, key: &str) -> Option<Value> {
     open_dialogs(app).into_iter().find(|d| d.key.as_deref() == Some(key)).and_then(|d| d.fields.clone())
 }
 
-fn is_open(app: &VectorcraftApp, key: &str) -> bool {
+fn is_open(app: &VectorwaraqApp, key: &str) -> bool {
     open_dialogs(app).iter().any(|d| d.key.as_deref() == Some(key))
 }
 
 /// Sets `fields` of the open dialog `key` and confirms it (`ok`) or cancels it.
-fn answer(app: &mut VectorcraftApp, key: &str, fields: &[(&str, Value)], ok: bool) {
+fn answer(app: &mut VectorwaraqApp, key: &str, fields: &[(&str, Value)], ok: bool) {
     let id = open_dialogs(app).into_iter().find(|d| d.key.as_deref() == Some(key)).map(|d| d.id).expect("the dialog is open");
     answer_dialog(app, id, fields, ok);
     if !ok {
@@ -126,19 +126,19 @@ fn answer(app: &mut VectorcraftApp, key: &str, fields: &[(&str, Value)], ok: boo
 }
 
 /// Names the style in the open New Style dialog and confirms it. A refused name leaves the dialog open.
-fn confirm_new(app: &mut VectorcraftApp, name: &str) {
+fn confirm_new(app: &mut VectorwaraqApp, name: &str) {
     answer(app, "newTextStyle", &[("name", json!(name))], true);
 }
 
 /// Whether the type the panel acts on overrides the style `name`.
-fn overridden(app: &mut VectorcraftApp, kind: Kind, name: &str) -> bool {
+fn overridden(app: &mut VectorwaraqApp, kind: Kind, name: &str) -> bool {
     let attrs = styles(app, kind).into_iter().find(|s| s.0 == name).expect("the style is listed").1;
     has_overrides(app, kind, &attrs)
 }
 
 #[test]
 fn auto_leading_style_marks_only_real_overrides() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     let id = app.run("text.create", json!({"x": 10, "y": 40, "text": "Hi"})).unwrap()["id"].clone();
     app.run("select.set", json!({"ids": [id]})).unwrap();
@@ -156,7 +156,7 @@ fn auto_leading_style_marks_only_real_overrides() {
 /// the type they were made from shows no override until one of those attributes changes.
 #[test]
 fn styles_made_from_type_mark_only_real_overrides() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     let id = app.run("text.create", json!({"x": 10, "y": 40, "text": "Hi"})).unwrap()["id"].clone();
     app.run("select.set", json!({"ids": [id]})).unwrap();
@@ -176,8 +176,8 @@ fn styles_made_from_type_mark_only_real_overrides() {
 }
 
 /// A document with type that both kinds' style `Body` is applied to, the type selected.
-fn drag_app() -> (VectorcraftApp, NodeId) {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+fn drag_app() -> (VectorwaraqApp, NodeId) {
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     let id = NodeId(app.run("text.create", json!({"x": 20, "y": 50, "text": "Hi", "size": 18})).unwrap()["id"].as_u64().unwrap());
     app.run("select.set", json!({"ids": [id.0]})).unwrap();
@@ -246,8 +246,8 @@ fn a_panel_action_runs_its_style_command() {
     }
 }
 
-fn capture_app() -> (VectorcraftApp, NodeId, egui::Context) {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+fn capture_app() -> (VectorwaraqApp, NodeId, egui::Context) {
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     app.run("charStyle.new", json!({"name": "Untouched", "attrs": {"size": 22}})).unwrap();
     let other = app.run("text.create", json!({"x": 20, "y": 100, "text": "Other", "size": 22})).unwrap()["id"].clone();
@@ -260,10 +260,10 @@ fn capture_app() -> (VectorcraftApp, NodeId, egui::Context) {
     (app, id, ctx)
 }
 
-fn select_type_range(app: &mut VectorcraftApp, id: NodeId, start: usize, end: usize) {
+fn select_type_range(app: &mut VectorwaraqApp, id: NodeId, start: usize, end: usize) {
     // The same editing handshake and selection API as character::tests::scaled_range_fields_follow_the_type_tool_selection.
     app.session.select_tool("type", Default::default()).unwrap();
-    app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    app.session.apply_actions(vec![vectorwaraq_tools::Action::Notify("text.editNew".into())]).unwrap();
     app.session.set_tool_option("select", &json!({"start": start, "end": end}));
     super::super::character::end_typing(app);
     assert_eq!(app.session.tool_options()["typing"], json!(false));
@@ -276,14 +276,14 @@ fn select_type_range(app: &mut VectorcraftApp, id: NodeId, start: usize, end: us
 #[test]
 fn double_clicking_the_normal_style_opens_its_options() {
     use crate::tests::panel_harness::Panel;
-    use vectorcraft_engine::cmd::textstyles::{NORMAL_CHAR, NORMAL_PARA};
+    use vectorwaraq_engine::cmd::textstyles::{NORMAL_CHAR, NORMAL_PARA};
 
     for kind in [Kind::Char, Kind::Para] {
         let what = kind.what();
         let normal = if kind == Kind::Char { NORMAL_CHAR } else { NORMAL_PARA };
-        let mut app = crate::testing::windowed(VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default()));
         app.run("file.new", json!({"width": 200, "height": 150})).unwrap();
-        let draw: fn(&mut VectorcraftApp, &mut Ui) = match kind {
+        let draw: fn(&mut VectorwaraqApp, &mut Ui) = match kind {
             Kind::Char => |app, ui| show(app, ui, Kind::Char),
             Kind::Para => |app, ui| show(app, ui, Kind::Para),
         };
@@ -303,12 +303,12 @@ fn double_clicking_the_normal_style_opens_its_options() {
 fn normal_style_options_keep_the_name_and_define_the_style() {
     use crate::tests::panel_harness::Panel;
     use crate::tests::picks::dialogs;
-    use vectorcraft_engine::cmd::textstyles::{NORMAL_CHAR, NORMAL_PARA};
+    use vectorwaraq_engine::cmd::textstyles::{NORMAL_CHAR, NORMAL_PARA};
 
     for (kind, field, value) in [(Kind::Char, "size", 20.0), (Kind::Para, "left_indent", 12.0)] {
         let what = kind.what();
         let normal = if kind == Kind::Char { NORMAL_CHAR } else { NORMAL_PARA };
-        let mut app = crate::testing::windowed(VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default()));
         app.run("file.new", json!({"width": 200, "height": 150})).unwrap();
         let id = NodeId(app.run("text.create", json!({"x": 20, "y": 40, "text": "Hi"})).unwrap()["id"].as_u64().unwrap());
         app.run(&format!("{}.new", kind.prefix()), json!({"name": "Body"})).unwrap();
@@ -341,12 +341,12 @@ fn normal_style_options_keep_the_name_and_define_the_style() {
 #[test]
 fn panel_menu_duplicate_and_delete_update_the_highlighted_style() {
     for kind in [Kind::Char, Kind::Para] {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
         app.run(&format!("{}.new", kind.prefix()), json!({"name": "Body"})).unwrap();
         let ctx = ui_context();
         let what = kind.what();
-        let has = |app: &mut VectorcraftApp, name: &str| styles(app, kind).iter().any(|s| s.0 == name);
+        let has = |app: &mut VectorwaraqApp, name: &str| styles(app, kind).iter().any(|s| s.0 == name);
         highlight(&mut app, &ctx, kind, &["Body"]);
 
         let body = style_id(&mut app, kind, "Body");
@@ -367,7 +367,7 @@ fn panel_menu_duplicate_and_delete_update_the_highlighted_style() {
 
 #[test]
 fn character_style_options_menu_opens_format_sections() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.ui_ctx = Some(ui_context());
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("charStyle.new", json!({"name": "Body", "attrs": {"size": 24.0}})).unwrap();
@@ -381,13 +381,13 @@ fn character_style_options_menu_opens_format_sections() {
     assert_eq!(fields["preview"], true);
 }
 
-fn text_runs(app: &VectorcraftApp, id: NodeId) -> Vec<(String, f64, Option<String>)> {
+fn text_runs(app: &VectorwaraqApp, id: NodeId) -> Vec<(String, f64, Option<String>)> {
     let st = app.session.doc().unwrap();
     let NodeKind::Text(text) = &st.doc.node(id).unwrap().kind else { panic!("expected text") };
     text.runs.iter().map(|r| (r.text.clone(), r.style.size, r.style.style_name.clone())).collect()
 }
 
-fn assert_new_style_highlight(app: &mut VectorcraftApp, redefine: bool, name: &str) {
+fn assert_new_style_highlight(app: &mut VectorwaraqApp, redefine: bool, name: &str) {
     if !redefine {
         assert_eq!(app.ui.text_styles.char.highlight, [name], "New highlights the style it made");
     }
@@ -528,8 +528,8 @@ fn character_style_range_apply_from_panel_control() {
 }
 
 /// A document with selected type and both kinds' styles A, B, C and D, the type using B.
-fn several_app() -> (VectorcraftApp, NodeId) {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+fn several_app() -> (VectorwaraqApp, NodeId) {
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     let id = NodeId(app.run("text.create", json!({"x": 20, "y": 50, "text": "Hi", "size": 18})).unwrap()["id"].as_u64().unwrap());
     app.run("select.set", json!({"ids": [id.0]})).unwrap();
@@ -624,7 +624,7 @@ fn the_styles_are_listed_once_per_document_version() {
 }
 
 /// The style names of `id`'s runs (`Kind::Para`: of its paragraphs).
-fn frame_style_names(app: &VectorcraftApp, kind: Kind, id: u64) -> Vec<Option<String>> {
+fn frame_style_names(app: &VectorwaraqApp, kind: Kind, id: u64) -> Vec<Option<String>> {
     match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
         NodeKind::Text(t) if kind == Kind::Char => t.runs.iter().map(|r| r.style.style_name.clone()).collect(),
         NodeKind::Text(t) => (0..t.paragraph_count()).map(|i| t.para_at(i).style_name.clone()).collect(),
@@ -640,7 +640,7 @@ fn frame_style_names(app: &VectorcraftApp, kind: Kind, id: u64) -> Vec<Option<St
 fn selection_tool_styles_reach_every_frame_of_the_story() {
     for kind in [Kind::Char, Kind::Para] {
         let what = kind.what();
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 900, "height": 300})).unwrap();
         let story = "The quick brown fox jumps over the lazy dog.\n".repeat(12);
         let area = json!({"x": 10, "y": 10, "text": story, "size": 12, "area": {"width": 150, "height": 60}});
@@ -688,16 +688,16 @@ fn selection_tool_styles_reach_every_frame_of_the_story() {
 /// loads nothing.
 #[test]
 fn panel_menus_load_the_styles_of_a_picked_document() {
-    let mut src = vectorcraft_engine::Session::new();
+    let mut src = vectorwaraq_engine::Session::new();
     src.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
     src.execute("charStyle.new", &json!({"name": "Lead", "attrs": {"size": 30.0}})).unwrap();
     src.execute("paraStyle.new", &json!({"name": "Centered", "attrs": {"justify": "Center"}})).unwrap();
     let dir = std::env::temp_dir().join(format!("vc-panel-load-styles-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("Styles.vectorcraft");
-    std::fs::write(&path, vectorcraft_format::save(&src.doc().unwrap().doc, false)).unwrap();
+    let path = dir.join("Styles.vectorwaraq");
+    std::fs::write(&path, vectorwaraq_format::save(&src.doc().unwrap().doc, false)).unwrap();
     let picked = path.to_string_lossy().to_string();
-    let names = |app: &mut VectorcraftApp, kind| styles(app, kind).into_iter().skip(1).map(|s| s.0).collect::<Vec<_>>();
+    let names = |app: &mut VectorwaraqApp, kind| styles(app, kind).into_iter().skip(1).map(|s| s.0).collect::<Vec<_>>();
     for kind in [Kind::Char, Kind::Para] {
         let (mut app, _) = several_app();
         let ctx = ui_context();
@@ -734,7 +734,7 @@ fn panel_menus_load_the_styles_of_a_picked_document() {
 fn alt_clicking_new_character_style_asks_for_its_name() {
     let (mut app, id, _ctx) = capture_app();
     select_type_range(&mut app, id, 3, 5);
-    let names = |app: &VectorcraftApp| app.session.doc().unwrap().doc.char_styles.iter().map(|s| s.name.clone()).collect::<Vec<_>>();
+    let names = |app: &VectorwaraqApp| app.session.doc().unwrap().doc.char_styles.iter().map(|s| s.name.clone()).collect::<Vec<_>>();
     let before = names(&app);
     act(&mut app, Kind::Char, TextStyleAction::new_style(true, true));
     let fields = fields_of(&app, "newTextStyle").expect("New with a name opens a dialog");
@@ -764,7 +764,7 @@ fn alt_clicking_new_character_style_asks_for_its_name() {
 
 #[test]
 fn new_character_style_without_selection_uses_japanese_defaults() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     let ctx = ui_context();
     app.ui_ctx = Some(ctx.clone());
     app.session.prefs.interface_language = "ja".into();
@@ -792,7 +792,7 @@ fn new_character_style_without_selection_uses_japanese_defaults() {
     assert_ne!(fields_of(&app, "newTextStyle").unwrap().get("charAlign"), Some(&json!("emBoxCenter")), "Reset Panel drops charAlign");
     answer(&mut app, "newTextStyle", &[], false);
 
-    let defaults = vectorcraft_engine::cmd::textstyles::default_new_style_attrs(&app.session, true);
+    let defaults = vectorwaraq_engine::cmd::textstyles::default_new_style_attrs(&app.session, true);
     act(&mut app, Kind::Para, TextStyleAction::new_style(false, true));
     let edited = app.dialogs().unwrap().with(|host| host.get_mut::<crate::dialogs::new_text_style::NewTextStyle>().map(|d| d.edited()));
     assert_eq!(edited, Some(Ok(defaults.clone())), "the dialog opens with the paragraph defaults");
@@ -908,7 +908,7 @@ fn new_style_dialog_keeps_the_attributes_from_when_it_opened() {
     assert_eq!((size("Range"), size("Object")), (Some(34.0), Some(18.0)));
 }
 
-fn create_redefined_texts(app: &mut VectorcraftApp, ctx: &egui::Context, id: NodeId) -> (Option<NodeId>, Option<NodeId>) {
+fn create_redefined_texts(app: &mut VectorwaraqApp, ctx: &egui::Context, id: NodeId) -> (Option<NodeId>, Option<NodeId>) {
     let mut follower = None;
     let mut local_override = None;
 
@@ -929,10 +929,10 @@ fn create_redefined_texts(app: &mut VectorcraftApp, ctx: &egui::Context, id: Nod
 
 /// Undo and Redo each commit one distinct typing or style-capture history entry.
 fn assert_typing_undo_redo(
-    app: &mut VectorcraftApp,
-    undo_states: [&std::sync::Arc<vectorcraft_doc::Document>; 3],
-    redo_states: [&std::sync::Arc<vectorcraft_doc::Document>; 3],
-    selection: &vectorcraft_doc::Selection,
+    app: &mut VectorwaraqApp,
+    undo_states: [&std::sync::Arc<vectorwaraq_doc::Document>; 3],
+    redo_states: [&std::sync::Arc<vectorwaraq_doc::Document>; 3],
+    selection: &vectorwaraq_doc::Selection,
     undo: usize,
 ) {
     assert_typing_undo(app, undo_states, selection, undo);
@@ -940,9 +940,9 @@ fn assert_typing_undo_redo(
 }
 
 fn assert_typing_undo(
-    app: &mut VectorcraftApp,
-    states: [&std::sync::Arc<vectorcraft_doc::Document>; 3],
-    selection: &vectorcraft_doc::Selection,
+    app: &mut VectorwaraqApp,
+    states: [&std::sync::Arc<vectorwaraq_doc::Document>; 3],
+    selection: &vectorwaraq_doc::Selection,
     undo: usize,
 ) {
     for (step, expected) in states.into_iter().enumerate() {
@@ -961,9 +961,9 @@ fn assert_typing_undo(
 }
 
 fn assert_typing_redo(
-    app: &mut VectorcraftApp,
-    states: [&std::sync::Arc<vectorcraft_doc::Document>; 3],
-    selection: &vectorcraft_doc::Selection,
+    app: &mut VectorwaraqApp,
+    states: [&std::sync::Arc<vectorwaraq_doc::Document>; 3],
+    selection: &vectorwaraq_doc::Selection,
     undo: usize,
 ) {
     for (step, expected) in states.into_iter().enumerate() {
@@ -988,7 +988,7 @@ fn capture_during_live_typing(redefine: bool) {
     let selection = app.session.doc().unwrap().selection.clone();
     let undo = undo_len(&app);
     app.session.select_tool("type", Default::default()).unwrap();
-    app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    app.session.apply_actions(vec![vectorwaraq_tools::Action::Notify("text.editNew".into())]).unwrap();
     assert_eq!(text_editing(&app), Some((id, 0, 6)));
     // The canvas's text editor takes the keyboard in the first frame that shows it.
     key_frame(&mut app, &ctx, Vec::new());
@@ -1054,12 +1054,12 @@ fn capture_during_live_typing(redefine: bool) {
     assert_typing_undo_redo(&mut app, [&captured, &typed, &before], [&typed, &captured, &after], &selection, undo);
 }
 
-fn capture_style_from_typing(app: &mut VectorcraftApp, redefine: bool) {
+fn capture_style_from_typing(app: &mut VectorwaraqApp, redefine: bool) {
     let action = if redefine { TextStyleAction::Redefine(style_id(app, Kind::Char, "Body")) } else { TextStyleAction::new_style(true, false) };
     act(app, Kind::Char, action);
 }
 
-fn assert_related_text_styles(app: &VectorcraftApp, follower: Option<NodeId>, local_override: Option<NodeId>) {
+fn assert_related_text_styles(app: &VectorwaraqApp, follower: Option<NodeId>, local_override: Option<NodeId>) {
     if let Some(user) = follower {
         assert_eq!(text_runs(app, user), vec![("Follower".into(), 18.0, Some("Body".into()))]);
     }

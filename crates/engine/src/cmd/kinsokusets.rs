@@ -1,21 +1,21 @@
 //! Type › Kinsoku Shori Settings…: the document's custom Kinsoku Shori sets
-//! ([`vectorcraft_doc::KinsokuSet`]). Each set lists the characters that may not start a line,
+//! ([`vectorwaraq_doc::KinsokuSet`]). Each set lists the characters that may not start a line,
 //! those that may not end one, the hanging punctuation Burasagari hangs, and the inseparable
 //! sequences Bunri-Kinshi keeps together. A paragraph chooses one by name in Kinsoku Set
 //! (`text.setFormat {kinsoku: name}`) and holds a copy of it, which an edit of the set replaces.
 //!
 //! Behavior reference: the help page
 //! <https://helpx.adobe.com/illustrator/desktop/design-with-text/edit-format-text/use-kinsoku-for-japanese-line-breaking.html>.
-//! The name rules, the limits and Hard as the set a deleted set's paragraphs take are VectorCraft's
+//! The name rules, the limits and Hard as the set a deleted set's paragraphs take are VectorWaraq's
 //! own.
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::graph::LabelStyles;
-use vectorcraft_doc::text::{KINSOKU_CATEGORY_MAX, KINSOKU_NAME_MAX, KINSOKU_SEQUENCE, KINSOKU_SETS_MAX};
-use vectorcraft_doc::{Document, Kinsoku, KinsokuSet, Node, NodeKind, ParaStyle};
+use vectorwaraq_doc::graph::LabelStyles;
+use vectorwaraq_doc::text::{KINSOKU_CATEGORY_MAX, KINSOKU_NAME_MAX, KINSOKU_SEQUENCE, KINSOKU_SETS_MAX};
+use vectorwaraq_doc::{Document, Kinsoku, KinsokuSet, Node, NodeKind, ParaStyle};
 
 use super::textstyles::each_node_with_text_mut;
 use super::typecmd::refresh_bounds;
@@ -62,12 +62,12 @@ pub fn specs() -> Vec<CommandSpec> {
 /// Call `f` with every node in `d`'s layers (opacity masks included), symbols, graph designs,
 /// pattern tiles and brush art, the trees [`each_node_with_text_mut`] reaches.
 fn each_node(d: &Document, f: &mut impl FnMut(&Node)) {
-    let brushes = vectorcraft_brush::library(d);
+    let brushes = vectorwaraq_brush::library(d);
     let trees = d.layers.iter().map(|l| &**l).chain(d.symbols.iter().map(|s| &*s.art)).chain(d.graph_designs.iter().map(|g| &*g.art));
     let patterns = d.patterns.iter().chain(d.pattern_edit.iter().filter_map(|pe| pe.original.as_ref()));
     let trees = trees.chain(patterns.flat_map(|p| p.art.iter().map(|a| &**a))).chain(brushes.iter().flat_map(|b| b.art()));
     for tree in trees {
-        vectorcraft_doc::swatches::walk_with_masks(tree, &mut |n| f(n));
+        vectorwaraq_doc::swatches::walk_with_masks(tree, &mut |n| f(n));
     }
 }
 
@@ -133,9 +133,9 @@ fn list(s: &mut Session, _: &Value) -> Result<Value> {
 /// case).
 fn named_base(sets: &[KinsokuSet], name: &str) -> Option<KinsokuSet> {
     match name {
-        "none" => Some(vectorcraft_text::kinsoku_set_from(Kinsoku::None, "")),
-        "hard" => Some(vectorcraft_text::kinsoku_set_from(Kinsoku::Hard, "")),
-        "soft" => Some(vectorcraft_text::kinsoku_set_from(Kinsoku::Soft, "")),
+        "none" => Some(vectorwaraq_text::kinsoku_set_from(Kinsoku::None, "")),
+        "hard" => Some(vectorwaraq_text::kinsoku_set_from(Kinsoku::Hard, "")),
+        "soft" => Some(vectorwaraq_text::kinsoku_set_from(Kinsoku::Soft, "")),
         _ => KinsokuSet::named(sets, name.trim()).cloned(),
     }
 }

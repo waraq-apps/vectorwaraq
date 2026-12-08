@@ -3,10 +3,10 @@
 //! plane (its object coordinate system), where the boundary and the pattern lines are given.
 
 use kurbo::{BezPath, PathEl};
-use vectorcraft_color::{GradientGeom, GradientKind};
-use vectorcraft_geom::{Affine, Point, Vec2};
+use vectorwaraq_color::{GradientGeom, GradientKind};
+use vectorwaraq_geom::{Affine, Point, Vec2};
 
-use craft_dxf::model::{self, PatternLine};
+use waraq_dxf::model::{self, PatternLine};
 
 use super::entity::Col;
 use super::reader::aci_paper;
@@ -411,7 +411,7 @@ fn col(c: model::Color) -> Col {
 
 /// The fill of gradient `g` over `boundary` (in the hatch's plane; `ocs` takes it to world
 /// coordinates), `own` standing in for colors the gradient lacks. The gradient runs at its angle
-/// across the boundary's extent in that direction. VectorCraft draws the named gradients this way:
+/// across the boundary's extent in that direction. VectorWaraq draws the named gradients this way:
 /// `LINEAR` the first color to the second; `CYLINDER` the second color in the middle of the first;
 /// `SPHERICAL` a circle from the second color at the center to the first; `HEMISPHERICAL` the same
 /// circle centered on the bottom edge; `CURVED` the second color at the bottom to the first at the

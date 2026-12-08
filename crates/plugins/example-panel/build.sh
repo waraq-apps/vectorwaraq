@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 # the web build: the plug-in host does not accept SIMD instructions.
 RUSTFLAGS= cargo build --release --target wasm32-unknown-unknown
 # Cargo writes to CARGO_TARGET_DIR (or CARGO_BUILD_TARGET_DIR) when one is set.
-out="${CARGO_TARGET_DIR:-${CARGO_BUILD_TARGET_DIR:-target}}/wasm32-unknown-unknown/release/vectorcraft_plugin_csv_rows.wasm"
+out="${CARGO_TARGET_DIR:-${CARGO_BUILD_TARGET_DIR:-target}}/wasm32-unknown-unknown/release/vectorwaraq_plugin_csv_rows.wasm"
 if [ ! -f "$out" ]; then
     echo "the build wrote no $out" >&2
     exit 1

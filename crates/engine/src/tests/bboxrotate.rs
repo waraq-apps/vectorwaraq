@@ -3,10 +3,10 @@
 //! the box to the page again.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Node, OrientedBox};
-use vectorcraft_geom::{Affine, Point, Rect};
-use vectorcraft_tools::bbox::Handle;
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+use vectorwaraq_doc::{Node, OrientedBox};
+use vectorwaraq_geom::{Affine, Point, Rect};
+use vectorwaraq_tools::bbox::Handle;
+use vectorwaraq_tools::{Mods, PointerEvent, PointerKind};
 
 use crate::*;
 
@@ -129,7 +129,7 @@ fn free_transform_handles_turn_with_the_object_and_scale_along_its_axes() {
     let b = selection_box(&s);
     // The Right handle of the turned box, dragged 50 pt further out along the object's own x axis.
     let right = b.to_doc() * Handle::Right.pos(b.rect);
-    let to = b.to_doc() * (Handle::Right.pos(b.rect) + vectorcraft_geom::Vec2::new(50.0, 0.0));
+    let to = b.to_doc() * (Handle::Right.pos(b.rect) + vectorwaraq_geom::Vec2::new(50.0, 0.0));
     let n = undo_len(&s);
     s.select_tool("freeTransform", ViewInfo::default()).unwrap();
     drag_with(&mut s, &[right, to, to], Mods::default());
@@ -155,7 +155,7 @@ fn free_transform_shears_along_the_turned_side() {
     // started (a Cmd press is the temporary Selection tool) slides that side along itself; the
     // bottom side stays.
     let top = b.to_doc() * Handle::Top.pos(b.rect);
-    let along = b.to_doc() * (Handle::Top.pos(b.rect) + vectorcraft_geom::Vec2::new(20.0, 0.0));
+    let along = b.to_doc() * (Handle::Top.pos(b.rect) + vectorwaraq_geom::Vec2::new(20.0, 0.0));
     let shift = along - top;
     let v = ViewInfo::default();
     s.select_tool("freeTransform", v).unwrap();
@@ -178,7 +178,7 @@ fn free_transform_distort_starts_from_the_turned_box() {
     let [tl, tr, br, bl] = b.corners();
     s.select_tool("freeTransform", ViewInfo::default()).unwrap();
     s.set_tool_option("mode", &json!("distort"));
-    let to = br + vectorcraft_geom::Vec2::new(10.0, 20.0);
+    let to = br + vectorwaraq_geom::Vec2::new(10.0, 20.0);
     let n = undo_len(&s);
     drag_with(&mut s, &[br, to, to], Mods::default());
     assert_eq!(undo_len(&s), n + 1);
@@ -203,7 +203,7 @@ fn direction(from: Point, to: Point) -> f64 {
 }
 
 fn near_deg(a: f64, b: f64) -> bool {
-    vectorcraft_geom::normalize_deg(a - b).abs() < 1e-6
+    vectorwaraq_geom::normalize_deg(a - b).abs() < 1e-6
 }
 
 fn json_points(pts: [Point; 4]) -> Value {
@@ -397,14 +397,14 @@ fn distort_angles_undo_redo_and_reopen_together() {
     assert!(near(angle(&s, a), 30.0));
     // A native file keeps the angle.
     let data = s.execute("document.save", &json!({})).unwrap()["dataBase64"].as_str().unwrap().to_string();
-    s.execute("document.open", &json!({"name": "warped.vectorcraft", "dataBase64": data})).unwrap();
+    s.execute("document.open", &json!({"name": "warped.vectorwaraq", "dataBase64": data})).unwrap();
     assert!(near(angle(&s, a), 30.0));
     sel(&mut s, &[a]);
     let b = selection_box(&s);
     assert!(near(b.angle, 30.0) && near(b.rect.width(), 100.0) && near(b.rect.height(), 100.0), "{b:?}");
     // The next handle drag scales along the turned box: the Right handle 50 pt further out.
     let right = b.to_doc() * Handle::Right.pos(b.rect);
-    let to = b.to_doc() * (Handle::Right.pos(b.rect) + vectorcraft_geom::Vec2::new(50.0, 0.0));
+    let to = b.to_doc() * (Handle::Right.pos(b.rect) + vectorwaraq_geom::Vec2::new(50.0, 0.0));
     s.select_tool("selection", ViewInfo::default()).unwrap();
     drag_with(&mut s, &[right, to, to], Mods::default());
     let nb = selection_box(&s);
@@ -805,7 +805,7 @@ fn expand_instance(s: &mut Session, command: &str, inst: NodeId) {
     sel(s, &[inst]);
     let params = if command == "symbol.breakLink" { json!({"ids": [inst.0]}) } else { json!({"object": true, "fill": false, "stroke": false}) };
     s.execute(command, &params).unwrap();
-    assert!(s.doc().unwrap().doc.node(inst).is_none_or(|n| !matches!(n.kind, vectorcraft_doc::NodeKind::SymbolInstance { .. })), "{command}");
+    assert!(s.doc().unwrap().doc.node(inst).is_none_or(|n| !matches!(n.kind, vectorwaraq_doc::NodeKind::SymbolInstance { .. })), "{command}");
 }
 
 /// The angles of the objects inside the document's only top-level object, that object included.
@@ -1137,10 +1137,10 @@ fn native_files_keep_the_angle() {
     let plain = rect(&mut s, 0.0, 0.0, 10.0, 10.0);
     let a = turned_rect(&mut s);
     let data = s.execute("document.save", &json!({})).unwrap()["dataBase64"].as_str().unwrap().to_string();
-    let text = String::from_utf8(vectorcraft_format::base64_decode(&data).unwrap()).unwrap();
+    let text = String::from_utf8(vectorwaraq_format::base64_decode(&data).unwrap()).unwrap();
     // Only turned objects write it.
     assert_eq!(text.matches("bbox_angle").count(), 1);
-    s.execute("document.open", &json!({"name": "turned.vectorcraft", "dataBase64": data})).unwrap();
+    s.execute("document.open", &json!({"name": "turned.vectorwaraq", "dataBase64": data})).unwrap();
     assert!(near(angle(&s, a), 45.0));
     assert_eq!(angle(&s, plain), 0.0);
     sel(&mut s, &[a]);

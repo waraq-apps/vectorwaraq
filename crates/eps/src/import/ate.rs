@@ -26,13 +26,13 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 use kurbo::{BezPath, CubicBez, ParamCurve, ParamCurveArclen};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::text::MAX_AKI;
-use vectorcraft_doc::{
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::text::MAX_AKI;
+use vectorwaraq_doc::{
     Burasagari, CharStyle, HyphenationOptions, JustificationOptions, Justify, Kinsoku, KinsokuShoriType, LineCap, LineJoin, Node, NodeId, NodeKind,
     ParaDirection, ParaStyle, PathAlign, PathEffect, TabAlign, TabStop, TextKind, TextObject, TextRun, TextStyleDef,
 };
-use vectorcraft_geom::{Affine, PathData, Point, Rect};
+use vectorwaraq_geom::{Affine, PathData, Point, Rect};
 
 mod names;
 
@@ -415,7 +415,7 @@ struct AreaFrame {
     column_gutter: Option<f64>,
     /// Key 10, the first baseline (`0` its kind, `1` its minimum). Without it the first baseline
     /// is Ascent.
-    first_baseline: Option<(vectorcraft_doc::FirstBaseline, f64)>,
+    first_baseline: Option<(vectorwaraq_doc::FirstBaseline, f64)>,
 }
 
 /// Longest gutter or first-baseline minimum, as `text.areaOptions` caps them: read in the units of
@@ -427,11 +427,11 @@ impl AreaFrame {
     fn read(carries: &Val) -> AreaFrame {
         // A whole number, at most `max`.
         let whole = |v: &Val, max: f64| v.num().filter(|n| n.fract() == 0.0 && *n >= 0.0).map(|n| n.min(max) as usize);
-        let max = vectorcraft_doc::AreaOptions::MAX_ROWS_COLUMNS;
+        let max = vectorwaraq_doc::AreaOptions::MAX_ROWS_COLUMNS;
         let count = |k: &str| carries.get(k).and_then(|v| whole(v, max as f64)).filter(|n| *n >= 1);
         let length = |v: Option<&Val>| v.and_then(Val::num).filter(|n| *n >= 0.0).map(|n| n.min(MAX_AREA_LENGTH));
         let first_baseline = carries.get("10").and_then(|b| {
-            use vectorcraft_doc::FirstBaseline as F;
+            use vectorwaraq_doc::FirstBaseline as F;
             let kind = match whole(b.get("0")?, 99.0)? {
                 0 => F::Fixed,
                 2 => F::CapHeight,
@@ -454,7 +454,7 @@ impl AreaFrame {
     }
 
     /// Sets the options it keeps on `area`, its lengths at `scale` (document points to a unit).
-    fn apply(&self, area: &mut vectorcraft_doc::AreaOptions, scale: f64) {
+    fn apply(&self, area: &mut vectorwaraq_doc::AreaOptions, scale: f64) {
         if let Some(n) = self.rows {
             area.rows = n;
         }
@@ -523,7 +523,7 @@ struct Para {
 const KINSOKU_HARD: &str = "PhotoshopKinsokuHard";
 /// The name of the document's predefined Soft Kinsoku set.
 const KINSOKU_SOFT: &str = "PhotoshopKinsokuSoft";
-/// The warning when a paragraph's Kinsoku set is one VectorCraft doesn't have.
+/// The warning when a paragraph's Kinsoku set is one VectorWaraq doesn't have.
 pub(crate) const KINSOKU_SETS_LEFT_OUT: &str = "custom Kinsoku sets were left out: their paragraphs take the set their paragraph style has";
 
 /// The Kinsoku sets of text document `doc` (the list at key 0 of key 4 of its resources), in
@@ -661,7 +661,7 @@ struct DocFont {
     /// The widths the file's page gives the font's characters, when it has them
     /// ([`Texts::with_page_widths`]): without a version, they tell the copies apart. Every record
     /// of the font shares them.
-    widths: Option<Arc<vectorcraft_pdf::FontWidths>>,
+    widths: Option<Arc<vectorwaraq_pdf::FontWidths>>,
     /// [`Self::font`]'s answer, found once for every run that names the record, and shared by the
     /// records of the same name and version, which give the same answer.
     font: Arc<std::sync::OnceLock<Font>>,
@@ -723,11 +723,11 @@ impl Texts {
         Texts { paints, ..self }
     }
 
-    /// The text document with the widths `page` (the file's page, [`vectorcraft_pdf::PageWidths`])
+    /// The text document with the widths `page` (the file's page, [`vectorwaraq_pdf::PageWidths`])
     /// gives the characters of its fonts, by each record's PostScript name: a record that keeps no
     /// version is set in the installed copy of its font that sets them at those widths
     /// ([`super::text::postscript_face`]).
-    pub(super) fn with_page_widths(mut self, page: &vectorcraft_pdf::PageWidths) -> Texts {
+    pub(super) fn with_page_widths(mut self, page: &vectorwaraq_pdf::PageWidths) -> Texts {
         for f in &mut self.fonts {
             f.widths = page.widths(super::text::bare_name(&f.name)).cloned();
         }
@@ -1214,7 +1214,7 @@ fn length_fraction(segments: &[[f64; 8]], t: f64) -> f64 {
 /// The spacing (Type on a Path Options › Spacing) that the layout `f` of type on a path implies.
 /// The file closes its glyphs up round the outside of a curve and opens them up round the inside,
 /// even where its frame keeps no spacing; the text engine spaces glyphs that way by the spacing
-/// (`vectorcraft_text`'s `path_steps`): between two glyphs' centres, the path's length `s`, their
+/// (`vectorwaraq_text`'s `path_steps`): between two glyphs' centres, the path's length `s`, their
 /// advances' mean `a` and how far it turns `t` (away from their tops) make `s + t × spacing = a`.
 /// Fitted over every pair of the layout's glyphs; none where the path doesn't turn under them.
 /// The length `s` is on the path: Align to Path moves the baselines off it, by the distance `G`
@@ -1414,7 +1414,7 @@ impl Story {
     }
 
     /// For a blank story (nothing but spaces and line ends) in an area frame or on a path, an empty
-    /// text object with that frame or path, as [`Self::node`] would make it, as VectorCraft's Type
+    /// text object with that frame or path, as [`Self::node`] would make it, as VectorWaraq's Type
     /// tool keeps such an empty frame (#85, #154). Its text is the story's, spaces kept. `None` for
     /// any other story or frame.
     pub(super) fn blank_frame_node(&self, id: NodeId, frame: usize, template: (f64, f64), to_doc: Affine) -> Option<Node> {
@@ -1545,18 +1545,18 @@ impl Story {
     /// Area type that the file lays lines out in, in a frame too short for its first line as it is
     /// laid out here: a font that isn't available shows in the fallback font, whose lines may be
     /// taller, and type that doesn't fit its frame isn't drawn. The frame is made taller, from its
-    /// top, by what the first line needs (`vectorcraft_text::fit_first_line`). Whether it was.
+    /// top, by what the first line needs (`vectorwaraq_text::fit_first_line`). Whether it was.
     pub(super) fn fit_first_line(&self, t: &mut TextObject) -> bool {
-        !self.lines.is_empty() && vectorcraft_text::fit_first_line(vectorcraft_text::FontDb::global(), t)
+        !self.lines.is_empty() && vectorwaraq_text::fit_first_line(vectorwaraq_text::FontDb::global(), t)
     }
 
     /// Area type of one frame that the file lays more lines out in than fit here: in the fallback
     /// font, or a last line whose descent the file lets pass the frame's bottom. The frame is made
-    /// taller from its bottom (`vectorcraft_text::fit_source_lines`) so the file's lines show.
+    /// taller from its bottom (`vectorwaraq_text::fit_source_lines`) so the file's lines show.
     /// Whether it was.
     pub(super) fn fit_last_lines(&self, t: &mut TextObject) -> bool {
         matches!(self.frames.as_slice(), [FrameKind::Area(..)])
-            && vectorcraft_text::fit_source_lines(vectorcraft_text::FontDb::global(), t, self.lines.len())
+            && vectorwaraq_text::fit_source_lines(vectorwaraq_text::FontDb::global(), t, self.lines.len())
     }
 
     /// Were tab stops past [`MAX_STORY_TABS`] left out of its paragraphs (so far: making its text
@@ -1565,7 +1565,7 @@ impl Story {
         self.tabs_left_out.get()
     }
 
-    /// Does a paragraph have a Kinsoku set VectorCraft doesn't have ([`Para::kinsoku_custom`])?
+    /// Does a paragraph have a Kinsoku set VectorWaraq doesn't have ([`Para::kinsoku_custom`])?
     pub(super) fn kinsoku_sets_left_out(&self) -> bool {
         self.paras.iter().any(|(_, p)| p.kinsoku_custom)
     }
@@ -1583,17 +1583,17 @@ impl Story {
             return false;
         }
         let NodeKind::Text(t) = &mut node.kind else { return false };
-        if !matches!(t.kind, TextKind::Area { .. }) || t.area.vertical_align != vectorcraft_doc::VerticalAlign::Top {
+        if !matches!(t.kind, TextKind::Area { .. }) || t.area.vertical_align != vectorwaraq_doc::VerticalAlign::Top {
             return false;
         }
         let Some((_, (x, y))) = self.line_starts(template).into_iter().next() else { return false };
         // In the text's own space, where its lines are laid out (turned area type's is turned).
         let at = t.xf.inverse() * (to_doc * Point::new(x, y));
-        let db = vectorcraft_text::FontDb::global();
+        let db = vectorwaraq_text::FontDb::global();
         // A frame too short for the line lays nothing out: as the line needs it (see `fit_first_line`).
         let mut probe = TextObject::clone(t);
-        vectorcraft_text::fit_first_line(db, &mut probe);
-        let laid = vectorcraft_text::layout(db, &probe);
+        vectorwaraq_text::fit_first_line(db, &mut probe);
+        let laid = vectorwaraq_text::layout(db, &probe);
         let Some(first) = laid.lines.first().filter(|l| l.region == 0) else { return false };
         // Where the first baseline goes in the layout's line space. Vertical type's line space is a
         // quarter turn from the document (a line's height is how far left of the frame's right edge
@@ -1604,7 +1604,7 @@ impl Story {
         if (want - first.baseline).abs() <= SAME || !min.is_finite() || min <= 0.0 {
             return false;
         }
-        t.area.first_baseline = vectorcraft_doc::FirstBaseline::Fixed;
+        t.area.first_baseline = vectorwaraq_doc::FirstBaseline::Fixed;
         t.area.first_baseline_min = min;
         true
     }
@@ -1781,7 +1781,7 @@ fn char_style(s: &Style, scale: f64, to_text: Affine) -> CharStyle {
         stroke_miter_limit,
         all_caps: s.caps == 2,
         // At the default Small Caps size of Document Setup: the file's own isn't read.
-        small_caps: (s.caps == 1).then(|| vectorcraft_doc::DocSetup::default().small_caps_size),
+        small_caps: (s.caps == 1).then(|| vectorwaraq_doc::DocSetup::default().small_caps_size),
         tate_chu_yoko: s.tate_chu_yoko,
         standard_vertical_roman: s.standard_vertical_roman,
         // In ems of the type's own size, so the art's scale does not apply.
@@ -1848,14 +1848,14 @@ mod tests {
             cmap.push_str(&format!("<{hi:02X}00> <{hi:02X}FF> <{hi:02X}00>\n"));
         }
         cmap.push_str("endbfrange\nendcmap\n");
-        let extra = vectorcraft_testkit::pdf::first_extra(1);
+        let extra = vectorwaraq_testkit::pdf::first_extra(1);
         let font = format!(
             "/Font << /F1 << /Type /Font /Subtype /Type0 /BaseFont /ABCDEF+Sharetest-Regular /Encoding /Identity-H /ToUnicode {extra} 0 R \
              /DescendantFonts [<< /Type /Font /Subtype /CIDFontType2 /BaseFont /ABCDEF+Sharetest-Regular /W [256 4351 500] >>] >> >>"
         );
-        let page = vectorcraft_testkit::pdf::PdfPage { resources: font, ..vectorcraft_testkit::pdf::PdfPage::new(100.0, 100.0, "") };
-        let pdf = vectorcraft_testkit::pdf::pdf_with(&[page], &[&format!("<< /Length {} >>\nstream\n{cmap}endstream", cmap.len())], None);
-        let widths = vectorcraft_pdf::open_pdf(&pdf, None).unwrap().page_widths();
+        let page = vectorwaraq_testkit::pdf::PdfPage { resources: font, ..vectorwaraq_testkit::pdf::PdfPage::new(100.0, 100.0, "") };
+        let pdf = vectorwaraq_testkit::pdf::pdf_with(&[page], &[&format!("<< /Length {} >>\nstream\n{cmap}endstream", cmap.len())], None);
+        let widths = vectorwaraq_pdf::open_pdf(&pdf, None).unwrap().page_widths();
         let shared = widths.widths("Sharetest-Regular").unwrap();
         assert_eq!(shared.len(), 4096);
         let texts = Texts::read(data.as_bytes()).unwrap().with_page_widths(&widths);
@@ -1957,7 +1957,7 @@ mod tests {
     }
 
     /// The document's Kinsoku sets are known by their names, in order: the predefined Hard and
-    /// Soft sets, in either string form, and any other set as one VectorCraft doesn't have.
+    /// Soft sets, in either string form, and any other set as one VectorWaraq doesn't have.
     #[test]
     fn the_documents_kinsoku_sets_are_known_by_name() {
         let utf16: Vec<u8> = b"(\xfe\xff".iter().copied().chain(KINSOKU_SOFT.bytes().flat_map(|c| [0, c])).chain(*b")").collect();
@@ -1977,7 +1977,7 @@ mod tests {
     /// Keys 23 to 27 are the paragraph's East Asian settings: Bunri-Kinshi (23), Burasagari (24:
     /// 0 None, 1 Regular, 2 Force), Kinsoku Shori Type (25: 0 Push In First, 1 Push Out First, 2
     /// Push Out Only) and the Kinsoku set (27: `/nil` for None, else the index of one of the
-    /// document's sets). A value that can't be read, and a set VectorCraft doesn't have, take the
+    /// document's sets). A value that can't be read, and a set VectorWaraq doesn't have, take the
     /// paragraph style's, or else the document's.
     #[test]
     fn a_paragraph_keeps_its_east_asian_settings() {
@@ -2006,7 +2006,7 @@ mod tests {
         // The paragraph style it is based on (key 6), then [Normal Paragraph Style].
         assert_eq!(settings(b"/5 << >> /6 1"), (Kinsoku::Soft, KinsokuShoriType::PushOutOnly, Burasagari::Forced, true));
         assert_eq!(settings(b"/5 << /23 false >> /6 1"), (Kinsoku::Soft, KinsokuShoriType::PushOutOnly, Burasagari::Forced, false));
-        // A set VectorCraft doesn't have takes the paragraph style's, and the paragraph says so.
+        // A set VectorWaraq doesn't have takes the paragraph style's, and the paragraph says so.
         assert_eq!(settings(b"/5 << /27 2 >>"), normal);
         assert!(para(b"/5 << /27 2 >>").kinsoku_custom);
         assert!(!para(b"/5 << /27 0 >>").kinsoku_custom && !para(b"/5 << >>").kinsoku_custom);
@@ -2030,7 +2030,7 @@ mod tests {
             assert_eq!(settings(unreadable), normal, "{}", String::from_utf8_lossy(unreadable));
             assert!(!para(unreadable).kinsoku_custom, "{}", String::from_utf8_lossy(unreadable));
         }
-        // Without any of the keys, VectorCraft's defaults.
+        // Without any of the keys, VectorWaraq's defaults.
         let bare = Texts { para_defaults: Val::Dict(BTreeMap::new()), para_sheets: vec![], kinsoku_sets: vec![], ..texts };
         let p = para_style(&bare.para(Some(&read(b"/5 << >>").unwrap())), 1.0);
         let d = ParaStyle::default();
@@ -2530,9 +2530,9 @@ mod tests {
         }
         // Laid out, the space after "W" is 140 thousandths of the em tighter than with a value of
         // 0, of the em as the run's Horizontal Scale (50%) draws it.
-        let db = vectorcraft_text::FontDb::global();
+        let db = vectorwaraq_text::FontDb::global();
         let gap = |t: &TextObject| {
-            let laid = vectorcraft_text::layout(db, t);
+            let laid = vectorwaraq_text::layout(db, t);
             laid.glyphs[1].origin.x - laid.glyphs[0].origin.x
         };
         let (with, zero) = (gap(&text(kerned)), gap(&text(b"/8 << /0 [ << /0 << /0 0 >> /1 1 >> ] >>")));
@@ -2711,7 +2711,7 @@ mod tests {
         let mut node = st.node(NodeId(1), frame, (0.0, 0.0), Affine::IDENTITY).unwrap();
         st.flip_on_path(&mut node, frame);
         let NodeKind::Text(t) = node.kind else { panic!("not type") };
-        let vectorcraft_doc::TextKind::OnPath { path, .. } = &t.kind else { panic!("type on a path") };
+        let vectorwaraq_doc::TextKind::OnPath { path, .. } = &t.kind else { panic!("type on a path") };
         let Some(kurbo::PathEl::MoveTo(first)) = path.to_bezpath().elements().first().copied() else { panic!("a path") };
         (first.x + CANVAS_CENTRE, t.kind.path_span().unwrap())
     }
@@ -2795,7 +2795,7 @@ mod tests {
         assert!((half - 0.5).abs() < 1e-3, "{half}");
         let (t, full) = on_path("type", on_path_frame(&circle(), [1.0, 5.0]).unwrap());
         assert!((full - 1.0).abs() < 1e-9, "{full}");
-        assert!(!vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t).overflow, "a short line fits a full turn");
+        assert!(!vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &t).overflow, "a short line fits a full turn");
     }
 
     /// An open path keeps clamping: a range past its end stops at it.
@@ -3098,7 +3098,7 @@ mod tests {
     fn baselines_of(story: &Story) -> Vec<f64> {
         let Some(node) = story.node(NodeId(1), 0, (0.0, 0.0), Affine::IDENTITY) else { return vec![] };
         let NodeKind::Text(t) = &node.kind else { return vec![] };
-        vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t).baselines().iter().map(|b| b.0.y).collect()
+        vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t).baselines().iter().map(|b| b.0.y).collect()
     }
 
     /// Auto leading stays auto: each line takes the paragraph's share of the largest type on it, as
@@ -3185,12 +3185,12 @@ mod tests {
         let s = story("Heading\r", &[0.0], &Para::default());
         let area = |height: f64| {
             let mut t = TextObject::point(Point::ZERO, "Heading", CharStyle { size: 13.0, ..CharStyle::default() });
-            t.kind = TextKind::Area { frame: vectorcraft_geom::shapes::rectangle(Rect::new(10.0, 20.0, 210.0, 20.0 + height)) };
+            t.kind = TextKind::Area { frame: vectorwaraq_geom::shapes::rectangle(Rect::new(10.0, 20.0, 210.0, 20.0 + height)) };
             t
         };
         let height =
             |t: &TextObject| if let TextKind::Area { frame } = &t.kind { frame.bounds().map(|b| (b.x0, b.y0, b.x1, b.height())) } else { None };
-        let lines = |t: &TextObject| vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t).lines.len();
+        let lines = |t: &TextObject| vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t).lines.len();
         let mut t = area(13.0);
         assert_eq!(lines(&t), 0, "nothing of it shows");
         assert!(s.fit_first_line(&mut t));
@@ -3209,22 +3209,22 @@ mod tests {
     /// grows from its bottom so the third shows. Only when the story's one frame is area type.
     #[test]
     fn the_last_lines_the_file_sets_in_its_frame_show() {
-        let db = vectorcraft_text::FontDb::global();
+        let db = vectorwaraq_text::FontDb::global();
         let area = |height: f64| {
             let mut t = TextObject::point(Point::ZERO, "one\ntwo\nthree", CharStyle { size: 13.0, ..CharStyle::default() });
-            t.kind = TextKind::Area { frame: vectorcraft_geom::shapes::rectangle(Rect::new(10.0, 20.0, 210.0, 20.0 + height)) };
+            t.kind = TextKind::Area { frame: vectorwaraq_geom::shapes::rectangle(Rect::new(10.0, 20.0, 210.0, 20.0 + height)) };
             t
         };
-        let tall = vectorcraft_text::layout(db, &area(400.0));
+        let tall = vectorwaraq_text::layout(db, &area(400.0));
         let third = &tall.lines[2];
         let mut t = area(third.baseline - 20.0 + third.descent / 2.0);
-        assert_eq!(vectorcraft_text::layout(db, &t).lines.len(), 2);
+        assert_eq!(vectorwaraq_text::layout(db, &t).lines.len(), 2);
         let mut s = story("one\rtwo\rthree\r", &[0.0, 15.6, 31.2], &Para::default());
         // A point-type frame (the helper's) isn't fitted.
         assert!(!s.fit_last_lines(&mut t));
         s.frames = vec![FrameKind::Area(vec![], AreaFrame::default(), NO_MATRIX)];
         assert!(s.fit_last_lines(&mut t));
-        assert_eq!(vectorcraft_text::layout(db, &t).lines.len(), 3);
+        assert_eq!(vectorwaraq_text::layout(db, &t).lines.len(), 3);
         // A story threaded through two frames: its lines are the first frame's alone.
         let mut t = area(third.baseline - 20.0 + third.descent / 2.0);
         s.frames.push(FrameKind::Area(vec![], AreaFrame::default(), NO_MATRIX));
@@ -3248,7 +3248,7 @@ mod tests {
             let mut node = s.node(NodeId(0), 0, template, to_doc).unwrap();
             let placed = s.place_first_line(&mut node, 0, template, to_doc);
             let NodeKind::Text(t) = node.kind else { panic!("area type") };
-            let l = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t);
+            let l = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &t);
             (placed, l.lines.first().map(|l| l.baseline), t.area.first_baseline)
         };
         let mut s = story("Heading\r", &[], &Para::default());
@@ -3257,11 +3257,11 @@ mod tests {
         s.lines = vec![(10.0, 20.0)];
         let (_, Some(own), _) = first(&s) else { panic!("a line") };
         s.lines = vec![(10.0, own)];
-        assert_eq!(first(&s), (false, Some(own), vectorcraft_doc::FirstBaseline::Ascent));
+        assert_eq!(first(&s), (false, Some(own), vectorwaraq_doc::FirstBaseline::Ascent));
         // Higher in the file: there.
         s.lines = vec![(10.0, own - 3.0)];
         let (placed, at, fb) = first(&s);
-        assert!(placed && fb == vectorcraft_doc::FirstBaseline::Fixed, "{fb:?}");
+        assert!(placed && fb == vectorwaraq_doc::FirstBaseline::Fixed, "{fb:?}");
         assert!(at.is_some_and(|y| (y - (own - 3.0)).abs() < 1e-6), "{at:?} for {}", own - 3.0);
     }
 
@@ -3275,7 +3275,7 @@ mod tests {
             let mut node = s.node(NodeId(0), 0, template, to_doc).unwrap();
             let placed = s.place_first_line(&mut node, 0, template, to_doc);
             let NodeKind::Text(t) = node.kind else { panic!("area type") };
-            let l = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t);
+            let l = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &t);
             (placed, l.lines.first().map(|l| l.baseline), t.area.first_baseline)
         };
         let mut s = story("Heading\r", &[], &Para::default());
@@ -3284,10 +3284,10 @@ mod tests {
         s.lines = vec![(10.0, 20.0)];
         let (_, Some(own), _) = first(&s) else { panic!("a line") };
         s.lines = vec![(10.0, own)];
-        assert_eq!(first(&s), (false, Some(own), vectorcraft_doc::FirstBaseline::Ascent));
+        assert_eq!(first(&s), (false, Some(own), vectorwaraq_doc::FirstBaseline::Ascent));
         s.lines = vec![(10.0, own - 3.0)];
         let (placed, at, fb) = first(&s);
-        assert!(placed && fb == vectorcraft_doc::FirstBaseline::Fixed, "{fb:?}");
+        assert!(placed && fb == vectorwaraq_doc::FirstBaseline::Fixed, "{fb:?}");
         assert!(at.is_some_and(|y| (y - (own - 3.0)).abs() < 1e-6), "{at:?} for {}", own - 3.0);
     }
 
@@ -3319,7 +3319,7 @@ mod tests {
 
     /// The area options of the text object a story of `frames` comes in as at frame `frame`, the
     /// art's units `scale` document points each.
-    fn area_of(frames: Vec<FrameKind>, frame: usize, scale: f64) -> vectorcraft_doc::AreaOptions {
+    fn area_of(frames: Vec<FrameKind>, frame: usize, scale: f64) -> vectorwaraq_doc::AreaOptions {
         let mut s = story("Some area type\r", &[], &Para::default());
         s.frames = frames;
         let to_doc = Affine::scale(scale) * Affine::new([1.0, 0.0, 0.0, -1.0, 0.0, 0.0]);
@@ -3341,7 +3341,7 @@ mod tests {
 
     /// Width and height of the area frame of `t`, in its own space.
     fn own_frame_size(t: &TextObject) -> (f64, f64) {
-        let vectorcraft_doc::TextKind::Area { frame } = &t.kind else { panic!("area type") };
+        let vectorwaraq_doc::TextKind::Area { frame } = &t.kind else { panic!("area type") };
         let r = frame.bounds().unwrap();
         (r.width(), r.height())
     }
@@ -3386,7 +3386,7 @@ mod tests {
         let open = [[0.0, 0.0, 30.0, 0.0, 70.0, 0.0, 100.0, 0.0], [100.0, 0.0, 130.0, 0.0, 170.0, 0.0, 200.0, 0.0]];
         let path = |options: &str| {
             let (t, _) = on_path("type", on_path_frame_with(&open, [0.0, 2.0], options).unwrap());
-            let vectorcraft_doc::TextKind::OnPath { path, .. } = &t.kind else { panic!("type on a path") };
+            let vectorwaraq_doc::TextKind::OnPath { path, .. } = &t.kind else { panic!("type on a path") };
             path.bounds().unwrap()
         };
         let plain = path("");
@@ -3428,7 +3428,7 @@ mod tests {
 
     #[test]
     fn area_frame_first_baseline_kinds_and_minimum_are_read() {
-        use vectorcraft_doc::FirstBaseline as F;
+        use vectorwaraq_doc::FirstBaseline as F;
         for (code, kind) in [(0, F::Fixed), (2, F::CapHeight), (3, F::Leading), (4, F::XHeight), (5, F::EmBoxHeight)] {
             let a = area_of(vec![area_frame(&format!("/10 << /0 {code} /1 30 >>"))], 0, 2.0);
             assert_eq!((a.first_baseline, a.first_baseline_min), (kind, 60.0), "code {code}");
@@ -3452,7 +3452,7 @@ mod tests {
         let mut s = story("Heading\r", &[], &Para::default());
         s.frames = vec![area_frame("")];
         let NodeKind::Text(t) = s.node(NodeId(0), 0, template, to_doc).unwrap().kind else { panic!("area type") };
-        let own = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t).lines.first().map(|l| l.baseline).unwrap();
+        let own = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &t).lines.first().map(|l| l.baseline).unwrap();
         let placed_in = |frames: &[&str]| {
             let mut s = story("Heading\r", &[], &Para::default());
             s.frames = frames.iter().map(|o| area_frame(o)).collect();
@@ -3464,18 +3464,18 @@ mod tests {
             (placed, t.area.first_baseline)
         };
         let placed = |options: &str| placed_in(&[options]);
-        assert_eq!(placed("/10 << /0 2 /1 0 >>"), (false, vectorcraft_doc::FirstBaseline::CapHeight));
-        assert_eq!(placed("/10 << /0 5 /1 0 >>"), (false, vectorcraft_doc::FirstBaseline::EmBoxHeight));
+        assert_eq!(placed("/10 << /0 2 /1 0 >>"), (false, vectorwaraq_doc::FirstBaseline::CapHeight));
+        assert_eq!(placed("/10 << /0 5 /1 0 >>"), (false, vectorwaraq_doc::FirstBaseline::EmBoxHeight));
         // Without one (Ascent), or with one that isn't read, the line goes where the file has it.
-        assert_eq!(placed(""), (true, vectorcraft_doc::FirstBaseline::Fixed));
-        assert_eq!(placed("/10 << /0 6 /1 0 >>"), (true, vectorcraft_doc::FirstBaseline::Fixed));
+        assert_eq!(placed(""), (true, vectorwaraq_doc::FirstBaseline::Fixed));
+        assert_eq!(placed("/10 << /0 6 /1 0 >>"), (true, vectorwaraq_doc::FirstBaseline::Fixed));
         // Another frame of the thread keeping one doesn't count for the first.
-        assert_eq!(placed_in(&["", "/10 << /0 2 /1 0 >>"]), (true, vectorcraft_doc::FirstBaseline::Fixed));
+        assert_eq!(placed_in(&["", "/10 << /0 2 /1 0 >>"]), (true, vectorwaraq_doc::FirstBaseline::Fixed));
     }
 
     #[test]
     fn area_frame_options_that_cannot_be_read_keep_their_defaults() {
-        let defaults = vectorcraft_doc::AreaOptions::default();
+        let defaults = vectorwaraq_doc::AreaOptions::default();
         let bad = [
             "/3 0 /4 2.5 /7 -1 /8 (x)",
             "/3 NaN /4 inf /7 NaN /8 -inf /10 [ 1 2 ]",
@@ -3498,7 +3498,7 @@ mod tests {
 
     #[test]
     fn area_frame_without_options_comes_in_as_before() {
-        assert_eq!(area_of(vec![area_frame("")], 0, 1.0), vectorcraft_doc::AreaOptions::default());
+        assert_eq!(area_of(vec![area_frame("")], 0, 1.0), vectorwaraq_doc::AreaOptions::default());
         assert_eq!(area_frame(""), FrameKind::Area(area_segments(), AreaFrame::default(), NO_MATRIX));
     }
 
@@ -3518,9 +3518,9 @@ mod tests {
         let frames = vec![area_frame("/3 2 /7 10 /8 10 /10 << /0 0 /1 12 >>"), area_frame("/4 3 /7 6 /8 8")];
         let (first, second) = (area_of(frames.clone(), 0, 1.0), area_of(frames, 1, 1.0));
         assert_eq!((first.rows, first.columns, first.gutter, first.row_gutter), (2, 1, 10.0, None));
-        assert_eq!((first.first_baseline, first.first_baseline_min), (vectorcraft_doc::FirstBaseline::Fixed, 12.0));
+        assert_eq!((first.first_baseline, first.first_baseline_min), (vectorwaraq_doc::FirstBaseline::Fixed, 12.0));
         assert_eq!((second.rows, second.columns, second.gutter, second.row_gutter), (1, 3, 8.0, Some(6.0)));
-        assert_eq!(second.first_baseline, vectorcraft_doc::FirstBaseline::Ascent);
+        assert_eq!(second.first_baseline, vectorwaraq_doc::FirstBaseline::Ascent);
     }
 
     /// Vertical area type: the file's first line is its first column's centre line, so far left of
@@ -3542,7 +3542,7 @@ mod tests {
             let placed = place && s.place_first_line(&mut node, 0, template, to_doc);
             let NodeKind::Text(t) = node.kind else { panic!("area type") };
             assert!(t.vertical);
-            let l = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t);
+            let l = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &t);
             (placed, l.baselines().first().map(|b| b.0.x), t.area.first_baseline)
         };
         let mut s = story("§§\r", &[], &Para::default());
@@ -3555,11 +3555,11 @@ mod tests {
         // The file's column where this lays it out on its own (so far left of the anchor, the
         // frame's top right): nothing changes.
         s.lines = vec![(0.0, 210.0 - own)];
-        assert_eq!(first(&s, true), (false, Some(own), vectorcraft_doc::FirstBaseline::Ascent));
+        assert_eq!(first(&s, true), (false, Some(own), vectorwaraq_doc::FirstBaseline::Ascent));
         // Further right in the file: there.
         s.lines = vec![(0.0, 210.0 - own - 3.0)];
         let (placed, at, fb) = first(&s, true);
-        assert!(placed && fb == vectorcraft_doc::FirstBaseline::Fixed, "{fb:?}");
+        assert!(placed && fb == vectorwaraq_doc::FirstBaseline::Fixed, "{fb:?}");
         assert!(at.is_some_and(|x| (x - (own + 3.0)).abs() < 1e-6), "{at:?} for {}", own + 3.0);
         // Scaled characters (a column of another width) go there too.
         s.runs[0].1.v_scale = 2.0;

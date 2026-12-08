@@ -1,4 +1,4 @@
-//! Fonts files carried for type whose fonts aren't available here ([`vectorcraft_doc::FileFonts`]):
+//! Fonts files carried for type whose fonts aren't available here ([`vectorwaraq_doc::FileFonts`]):
 //! a TrueType font built from the glyphs a file drew, each with the outline and advance the file
 //! gave it, for the character it shows. Built from outlines, it is the same whatever the file's
 //! font program was (Type 1, CFF or TrueType, simple or CID-keyed): CFF's cubic curves become
@@ -356,7 +356,7 @@ mod tests {
         let font = skrifa::FontRef::new(&bytes).unwrap();
         assert_eq!(font.metrics(skrifa::instance::Size::unscaled(), skrifa::instance::LocationRef::default()).units_per_em, FILE_FONT_UPEM);
         let db = FontDb::with_font_dirs(vec![]);
-        let face = db.keep_file_font(&vectorcraft_doc::ImageBlob::new(vectorcraft_doc::FILE_FONT_MIME, bytes)).unwrap();
+        let face = db.keep_file_font(&vectorwaraq_doc::ImageBlob::new(vectorwaraq_doc::FILE_FONT_MIME, bytes)).unwrap();
         assert_eq!((face.family.as_str(), face.style.as_str()), ("Kept Serif", "Regular"));
         assert_eq!(face.postscript_name(), "KeptSerif-Regular");
         // Kept apart: no family name finds it.
@@ -397,7 +397,7 @@ mod tests {
         ] {
             let bytes = build_file_font(&FileFontInfo { fs_type, ..info() }, &from).unwrap();
             let db = FontDb::with_font_dirs(vec![]);
-            let face = db.keep_file_font(&vectorcraft_doc::ImageBlob::new(vectorcraft_doc::FILE_FONT_MIME, bytes)).unwrap();
+            let face = db.keep_file_font(&vectorwaraq_doc::ImageBlob::new(vectorwaraq_doc::FILE_FONT_MIME, bytes)).unwrap();
             assert_eq!(face.embedding(), want, "fsType {fs_type:?}");
         }
     }
@@ -415,7 +415,7 @@ mod tests {
         from.push(FileGlyph { ch: 'w', outline: wild, advance: 500.0 });
         let bytes = build_file_font(&info(), &from).unwrap();
         let db = FontDb::with_font_dirs(vec![]);
-        let face = db.keep_file_font(&vectorcraft_doc::ImageBlob::new(vectorcraft_doc::FILE_FONT_MIME, bytes)).unwrap();
+        let face = db.keep_file_font(&vectorwaraq_doc::ImageBlob::new(vectorwaraq_doc::FILE_FONT_MIME, bytes)).unwrap();
         assert_ne!(face.glyph_for('a'), 0);
         assert_eq!(face.glyph_for('w'), 0);
     }
@@ -440,7 +440,7 @@ mod tests {
         dot.move_to((5.0, 5.0));
         from.push(FileGlyph { ch: 'e', outline: dot, advance: f64::NAN });
         let db = FontDb::with_font_dirs(vec![]);
-        let blob = vectorcraft_doc::ImageBlob::new(vectorcraft_doc::FILE_FONT_MIME, build_file_font(&info(), &from).unwrap());
+        let blob = vectorwaraq_doc::ImageBlob::new(vectorwaraq_doc::FILE_FONT_MIME, build_file_font(&info(), &from).unwrap());
         let face = db.keep_file_font(&blob).unwrap();
         assert!(face.covers('a') && face.covers('b') && face.covers('e'));
         assert!(!face.covers('c') && !face.covers('d'));
@@ -449,7 +449,7 @@ mod tests {
         assert!(db.outline(&face, face.glyph_for('e')).elements().is_empty());
         assert!(build_file_font(&info(), &[]).is_none());
         // Bytes that aren't a font are kept by no one.
-        assert!(db.keep_file_font(&vectorcraft_doc::ImageBlob::new(vectorcraft_doc::FILE_FONT_MIME, b"not a font".to_vec())).is_none());
+        assert!(db.keep_file_font(&vectorwaraq_doc::ImageBlob::new(vectorwaraq_doc::FILE_FONT_MIME, b"not a font".to_vec())).is_none());
     }
 
     #[test]

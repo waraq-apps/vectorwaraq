@@ -1,11 +1,11 @@
 //! `cargo xtask web-fonts`: the Trunk `post_build` hook (`apps/*-web/Trunk.toml`). Copies the
-//! craft-fonts faces listed in `crates/text/web-fonts.txt` from `$CRAFT_FONTS_DIR` into the site,
+//! waraq-fonts faces listed in `crates/text/web-fonts.txt` from `$WARAQ_FONTS_DIR` into the site,
 //! each at `fonts/<first 16 hex digits of its SHA-256>/<file>` with its licence beside it: the URLs
 //! `crates/text/build.rs` puts in `WEB_FONTS` (both use `crates/text/build/web_fonts.rs`). The
 //! `startup` and `demand` faces are also published under `fonts/ui/`, where the interface font stack
-//! fetches them (`SERVED_FONTS`), with the craft-fonts-build `Embed::serve` that build.rs uses.
+//! fetches them (`SERVED_FONTS`), with the waraq-fonts-build `Embed::serve` that build.rs uses.
 //!
-//! A no-op without `CRAFT_FONTS_DIR`. A listed face the checkout lacks (an older craft-fonts) is
+//! A no-op without `WARAQ_FONTS_DIR`. A listed face the checkout lacks (an older waraq-fonts) is
 //! skipped with a warning, as `build.rs` does; a file whose SHA-256 doesn't match the manifest is an
 //! error (a corrupt checkout). Rust rather than a shell script, so the hook runs wherever cargo does.
 
@@ -17,20 +17,20 @@ use crate::sha256;
 #[path = "../../crates/text/build/web_fonts.rs"]
 mod list;
 
-/// The hook: reads `CRAFT_FONTS_DIR` and Trunk's `TRUNK_STAGING_DIR`.
+/// The hook: reads `WARAQ_FONTS_DIR` and Trunk's `TRUNK_STAGING_DIR`.
 pub fn run(root: &Path) -> Result<(), String> {
     let var = |name| std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from);
-    run_with(root, var("CRAFT_FONTS_DIR"), var("TRUNK_STAGING_DIR"))
+    run_with(root, var("WARAQ_FONTS_DIR"), var("TRUNK_STAGING_DIR"))
 }
 
-fn run_with(root: &Path, craft_fonts: Option<PathBuf>, staging: Option<PathBuf>) -> Result<(), String> {
-    let Some(dir) = craft_fonts else { return Ok(()) };
+fn run_with(root: &Path, waraq_fonts: Option<PathBuf>, staging: Option<PathBuf>) -> Result<(), String> {
+    let Some(dir) = waraq_fonts else { return Ok(()) };
     // Relative like build.rs: from the workspace root, not the directory Trunk runs hooks in.
     let dir = if dir.is_absolute() { dir } else { root.join(dir) };
     let staging = staging.ok_or("TRUNK_STAGING_DIR is unset: run this as the Trunk post_build hook")?;
     let (copied, skipped) = copy(&root.join("crates/text/web-fonts.txt"), &dir, &staging)?;
     if !skipped.is_empty() {
-        eprintln!("warning: web build won't fetch {} (not in CRAFT_FONTS_DIR={}; an older craft-fonts?)", skipped.join(", "), dir.display());
+        eprintln!("warning: web build won't fetch {} (not in WARAQ_FONTS_DIR={}; an older waraq-fonts?)", skipped.join(", "), dir.display());
     }
     println!("web-fonts: copied {copied} font(s) into {}", staging.join("fonts").display());
     let served = serve(&root.join("crates/text/web-fonts.txt"), &dir, &staging, None)?;
@@ -44,9 +44,9 @@ const SERVED_URL: &str = "fonts/ui/";
 
 /// Publish the faces the web interface's font stack fetches (the list's `startup` and `demand`
 /// lines) into `site` at their `fonts/ui/…` URLs. `crates/text/build.rs` serves the same faces with
-/// the same craft-fonts-build `Embed::serve` into its `OUT_DIR`, for the URLs, sizes and integrity
+/// the same waraq-fonts-build `Embed::serve` into its `OUT_DIR`, for the URLs, sizes and integrity
 /// values of `SERVED_FONTS`; this puts the files where those URLs point. `required` overrides
-/// `CRAFT_FONTS_REQUIRED`, which decides it otherwise, as in build.rs. Returns how many faces.
+/// `WARAQ_FONTS_REQUIRED`, which decides it otherwise, as in build.rs. Returns how many faces.
 fn serve(list_path: &Path, dir: &Path, site: &Path, required: Option<bool>) -> Result<usize, String> {
     let list = std::fs::read_to_string(list_path).map_err(|e| format!("{}: {e}", list_path.display()))?;
     let faces: Vec<(String, String)> =
@@ -54,8 +54,8 @@ fn serve(list_path: &Path, dir: &Path, site: &Path, required: Option<bool>) -> R
     // build.rs's table is the one the app uses; this copy, and Embed's hash cache beside it, go.
     // A private folder this call creates (random name, created exclusively, owner-only on Unix)
     // and removes when `scratch` drops, so nothing another process made is reused or removed.
-    let scratch = tempfile::Builder::new().prefix("vectorcraft-web-fonts-").tempdir().map_err(|e| format!("scratch folder: {e}"))?;
-    let embed = craft_fonts_build::Embed::new().dir(dir);
+    let scratch = tempfile::Builder::new().prefix("vectorwaraq-web-fonts-").tempdir().map_err(|e| format!("scratch folder: {e}"))?;
+    let embed = waraq_fonts_build::Embed::new().dir(dir);
     let embed = match required {
         Some(required) => embed.required(required),
         None => embed,
@@ -67,7 +67,7 @@ fn serve(list_path: &Path, dir: &Path, site: &Path, required: Option<bool>) -> R
     served.map(|faces| faces.len()).map_err(|e| e.to_string())
 }
 
-/// Copy the faces `list_path` names from the craft-fonts checkout `dir` into `site` (at their
+/// Copy the faces `list_path` names from the waraq-fonts checkout `dir` into `site` (at their
 /// `fonts/…` URLs). Returns how many were copied and the listed faces the checkout lacks.
 fn copy(list_path: &Path, dir: &Path, site: &Path) -> Result<(usize, Vec<String>), String> {
     let read = |p: &Path| std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()));
@@ -121,11 +121,11 @@ fn inside(root: &Path, file: &str) -> Result<PathBuf, String> {
 mod tests {
     use super::*;
 
-    /// A fake craft-fonts checkout with one face, and a list naming it plus one it lacks.
+    /// A fake waraq-fonts checkout with one face, and a list naming it plus one it lacks.
     fn fixture(name: &str, manifest_sha: Option<&str>) -> (PathBuf, PathBuf, PathBuf, String) {
         let base = std::env::temp_dir().join(format!("xtask-web-fonts-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
-        let dir = base.join("craft-fonts");
+        let dir = base.join("waraq-fonts");
         std::fs::create_dir_all(dir.join("fonts/a")).unwrap();
         std::fs::write(dir.join("fonts/a/A-Regular.ttf"), b"font bytes").unwrap();
         std::fs::write(dir.join("fonts/a/OFL.txt"), b"licence").unwrap();
@@ -219,15 +219,15 @@ mod tests {
     }
 
     /// The real hook on the real list: every `startup` and `demand` face (Gujarati and Lao included) lands
-    /// in the packaged site under `fonts/ui/`, byte for byte the file the craft-fonts manifest
-    /// hashes. Needs a craft-fonts checkout in `CRAFT_FONTS_DIR`; skips without one unless
-    /// `CRAFT_FONTS_REQUIRED=1`.
+    /// in the packaged site under `fonts/ui/`, byte for byte the file the waraq-fonts manifest
+    /// hashes. Needs a waraq-fonts checkout in `WARAQ_FONTS_DIR`; skips without one unless
+    /// `WARAQ_FONTS_REQUIRED=1`.
     #[test]
     fn the_packaged_site_serves_every_interface_face_as_the_manifest_hashes_it() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
-        let Some(dir) = std::env::var_os("CRAFT_FONTS_DIR").filter(|v| !v.is_empty()).map(PathBuf::from) else {
-            assert!(std::env::var("CRAFT_FONTS_REQUIRED").as_deref() != Ok("1"), "CRAFT_FONTS_REQUIRED=1 but CRAFT_FONTS_DIR is unset");
-            eprintln!("skipping: set CRAFT_FONTS_DIR to a craft-fonts checkout");
+        let Some(dir) = std::env::var_os("WARAQ_FONTS_DIR").filter(|v| !v.is_empty()).map(PathBuf::from) else {
+            assert!(std::env::var("WARAQ_FONTS_REQUIRED").as_deref() != Ok("1"), "WARAQ_FONTS_REQUIRED=1 but WARAQ_FONTS_DIR is unset");
+            eprintln!("skipping: set WARAQ_FONTS_DIR to a waraq-fonts checkout");
             return;
         };
         let dir = if dir.is_absolute() { dir } else { root.join(dir) };
@@ -242,13 +242,13 @@ mod tests {
                 .lines()
                 .map(|l| l.split(" | ").map(str::trim).collect::<Vec<_>>())
                 .find(|r| r.first() == Some(&e.family) && r.get(1) == Some(&e.style));
-            let Some(row) = row else { continue }; // an older craft-fonts lacks it; build.rs skips it too
+            let Some(row) = row else { continue }; // an older waraq-fonts lacks it; build.rs skips it too
             let file = row[2].strip_prefix("fonts/").unwrap();
             let bytes = std::fs::read(site.path().join(SERVED_URL).join(file)).unwrap_or_else(|err| panic!("{SERVED_URL}{file}: {err}"));
             assert_eq!(sha256::hex(&bytes), row[6], "{SERVED_URL}{file} differs from the manifest");
             checked.push(e.family.to_owned());
         }
-        // An older craft-fonts without the Gujarati or Lao face stays valid; one that has it must publish it.
+        // An older waraq-fonts without the Gujarati or Lao face stays valid; one that has it must publish it.
         for family in ["Noto Sans Gujarati", "Noto Sans Lao"] {
             if manifest.lines().any(|l| l.starts_with(&format!("{family} | Regular |"))) {
                 assert!(checked.iter().any(|f| f == family), "{family} was not published: {checked:?}");
@@ -257,7 +257,7 @@ mod tests {
     }
 
     #[test]
-    fn without_craft_fonts_the_hook_does_nothing() {
+    fn without_waraq_fonts_the_hook_does_nothing() {
         let (_, _, site, _) = fixture("noop", None);
         run_with(Path::new("/nonexistent"), None, None).unwrap();
         assert!(!site.exists());

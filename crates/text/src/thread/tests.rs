@@ -1,10 +1,10 @@
 use super::*;
 use crate::edit::{slice_runs, style_at};
-use vectorcraft_doc::{Justify, TextKind};
-use vectorcraft_geom::{Affine, PathData, Rect, shapes};
+use vectorwaraq_doc::{Justify, TextKind};
+use vectorwaraq_geom::{Affine, PathData, Rect, shapes};
 
 fn frame(x: f64) -> TextObject {
-    let mut t = TextObject::point(vectorcraft_geom::Point::ZERO, "", CharStyle::default());
+    let mut t = TextObject::point(vectorwaraq_geom::Point::ZERO, "", CharStyle::default());
     t.kind = TextKind::Area { frame: shapes::rectangle(Rect::new(x, 0.0, x + 120.0, 60.0)) };
     t.xf = Affine::IDENTITY;
     t
@@ -12,7 +12,7 @@ fn frame(x: f64) -> TextObject {
 
 /// Type on a straight path `length` long.
 fn path_frame(length: f64) -> TextObject {
-    let mut t = TextObject::point(vectorcraft_geom::Point::ZERO, "", CharStyle::default());
+    let mut t = TextObject::point(vectorwaraq_geom::Point::ZERO, "", CharStyle::default());
     let line = kurbo::Line::new((0.0, 0.0), (length, 0.0));
     t.kind = TextKind::OnPath { path: PathData::from_bezpath(&kurbo::Shape::to_path(&line, 0.1)), start: 0.0, end: None };
     t.xf = Affine::IDENTITY;
@@ -137,7 +137,7 @@ fn paragraph_styles_flow_with_their_paragraphs() {
     let text = "The quick brown fox jumps over the lazy dog. ".repeat(4) + "\nSecond paragraph.\nThird.";
     let story = vec![TextRun { text, style: CharStyle::default(), inline: None }];
     let style = |j| ParaStyle { justify: j, ..Default::default() };
-    use vectorcraft_doc::Justify::*;
+    use vectorwaraq_doc::Justify::*;
     let paras = vec![style(Left), style(Center), style(Right)];
     let parts = distribute(db, &[&a, &b], &story, &paras);
     assert!(!parts[0].runs.is_empty() && !parts[1].runs.is_empty());
@@ -253,7 +253,7 @@ fn restyled_empty_last_paragraph_wins_over_unedited_next_frame() {
 /// in the first frame only, and the paragraph after it takes the next number.
 #[test]
 fn numbered_list_paragraphs_count_on_through_the_frames() {
-    use vectorcraft_doc::text::{NumberStyle, ParaList};
+    use vectorwaraq_doc::text::{NumberStyle, ParaList};
     let db = FontDb::global();
     let (a, mut b) = (frame(0.0), frame(200.0));
     b.kind = TextKind::Area { frame: shapes::rectangle(Rect::new(200.0, 0.0, 320.0, 400.0)) };
@@ -307,7 +307,7 @@ fn line_start(lay: &crate::TextLayout, k: usize) -> f64 {
 /// keeps both there.
 #[test]
 fn a_paragraph_continued_into_the_next_frame_has_no_first_line_indent_or_bullet_there() {
-    use vectorcraft_doc::text::{Bullet, ParaList};
+    use vectorwaraq_doc::text::{Bullet, ParaList};
     let db = FontDb::global();
     let (a, b, mut c) = (frame(0.0), frame(200.0), frame(400.0));
     c.kind = TextKind::Area { frame: shapes::rectangle(Rect::new(400.0, 0.0, 520.0, 300.0)) };
@@ -420,11 +420,11 @@ fn stepped_frame(w: f64, narrow: f64, y: f64, bottom: f64) -> TextObject {
 /// when each is measured with the whole rest of the story.
 #[test]
 fn a_mixed_size_paragraph_continued_from_a_shaped_frame_is_composed_in_both() {
-    use vectorcraft_doc::Composer;
+    use vectorwaraq_doc::Composer;
     let db = FontDb::global();
     let small = CharStyle { size: 12.0, ..CharStyle::default() };
     let big = CharStyle { size: 36.0, ..CharStyle::default() };
-    let probe = layout(db, &TextObject::point(vectorcraft_geom::Point::ZERO, "Destroy all creatures with toughness X or", small.clone()));
+    let probe = layout(db, &TextObject::point(vectorwaraq_geom::Point::ZERO, "Destroy all creatures with toughness X or", small.clone()));
     let w = probe.lines[0].x1 - probe.lines[0].x0 + 2.0;
     let story = vec![
         TextRun { text: "Destroy all creatures with toughness ".into(), style: small.clone(), inline: None },
@@ -488,7 +488,7 @@ fn filled(frames: &[&TextObject], parts: &[Slice]) -> Vec<TextObject> {
 /// A paragraph that continues onto type on a path starts the path without its bullet.
 #[test]
 fn a_list_paragraph_continued_onto_a_path_has_no_bullet_there() {
-    use vectorcraft_doc::text::{Bullet, ParaList};
+    use vectorwaraq_doc::text::{Bullet, ParaList};
     let db = FontDb::global();
     let para = ParaStyle { left_indent: 18.0, first_line_indent: -18.0, list: Some(ParaList::bulleted(Bullet::Dot)), ..Default::default() };
     let text = "The quick brown fox jumps over the lazy dog. ".repeat(6);
@@ -509,7 +509,7 @@ fn a_list_paragraph_continued_onto_a_path_has_no_bullet_there() {
 /// frame going on with the count its paragraphs reached in the frame before.
 #[test]
 fn list_levels_count_on_through_the_frames() {
-    use vectorcraft_doc::text::{NumberStyle, ParaList};
+    use vectorwaraq_doc::text::{NumberStyle, ParaList};
     let db = FontDb::global();
     let (a, mut b) = (frame(0.0), frame(200.0));
     b.kind = TextKind::Area { frame: shapes::rectangle(Rect::new(200.0, 0.0, 320.0, 400.0)) };
@@ -633,8 +633,8 @@ fn paragraphs(n: usize) -> String {
 /// text and paragraph style that changes how much a frame holds.
 #[test]
 fn frames_take_the_shares_the_whole_rest_gives_them() {
-    use vectorcraft_doc::VerticalAlign;
-    use vectorcraft_doc::text::{NumberStyle, ParaList};
+    use vectorwaraq_doc::VerticalAlign;
+    use vectorwaraq_doc::text::{NumberStyle, ParaList};
     let db = FontDb::global();
     let plain = CharStyle::default();
     let big = CharStyle { size: 20.0, ..Default::default() };
@@ -682,11 +682,11 @@ fn frames_take_the_shares_the_whole_rest_gives_them() {
         let mut style = [&plain, &big, &small][i % 3].clone();
         if i % 4 == 0 {
             let ch = text.chars().next().unwrap_or('I');
-            style.glyph_alternate = Some(vectorcraft_doc::GlyphChoice { ch, gid: 1, font: "Test".into(), version: String::new() });
+            style.glyph_alternate = Some(vectorwaraq_doc::GlyphChoice { ch, gid: 1, font: "Test".into(), version: String::new() });
         }
         styled.push(TextRun::new(text, style));
         if i % 7 == 0 {
-            styled.push(TextRun::inline(vectorcraft_doc::InlineArt::new("sym"), plain.clone()));
+            styled.push(TextRun::inline(vectorwaraq_doc::InlineArt::new("sym"), plain.clone()));
         }
         if i % 11 == 0 {
             styled.push(TextRun::new("", big.clone()));
@@ -733,8 +733,8 @@ fn frames_take_the_shares_the_whole_rest_gives_them() {
     }
     took += same_as_whole_rest(db, &refs(&vertical), &story(&paragraphs(80)), &[], "vertical type");
     let mut mixed = frames.clone();
-    mixed[1].area.fit = vectorcraft_doc::AreaFit::ShrinkText { min_percent: 60.0 };
-    mixed[2].area.vertical_align = vectorcraft_doc::VerticalAlign::Center;
+    mixed[1].area.fit = vectorwaraq_doc::AreaFit::ShrinkText { min_percent: 60.0 };
+    mixed[2].area.vertical_align = vectorwaraq_doc::VerticalAlign::Center;
     mixed[3] = path_frame(300.0);
     took += same_as_whole_rest(db, &refs(&mixed), &story(&paragraphs(120)), &[], "other kinds of frame");
     let two = [&frames[0], &frames[1]];
@@ -764,11 +764,11 @@ fn frames_take_the_shares_the_whole_rest_gives_them() {
         let mut wrapped = rects.clone();
         for (k, f) in wrapped.iter_mut().enumerate() {
             let x = 200.0 * k as f64;
-            f.wrap = vec![vectorcraft_doc::WrapShape { path: shapes::ellipse(Rect::new(x + 40.0, 10.0, x + 90.0, 40.0)), wrap: Default::default() }];
+            f.wrap = vec![vectorwaraq_doc::WrapShape { path: shapes::ellipse(Rect::new(x + 40.0, 10.0, x + 90.0, 40.0)), wrap: Default::default() }];
         }
         took += same_as_whole_rest(db, &refs(&wrapped), &story(&paragraphs(120)), &[], &format!("{align:?}, wrapped"));
         let mut shrink = rects.clone();
-        shrink[2].area.fit = vectorcraft_doc::AreaFit::ShrinkText { min_percent: 60.0 };
+        shrink[2].area.fit = vectorwaraq_doc::AreaFit::ShrinkText { min_percent: 60.0 };
         took += same_as_whole_rest(db, &refs(&shrink), &story(&paragraphs(120)), &[], &format!("{align:?}, Shrink Text to Fit"));
     }
 
@@ -800,7 +800,7 @@ fn frames_take_the_shares_the_whole_rest_gives_them() {
         slice_runs(&whole, 0, at),
         vec![TextRun::new(
             " set right to left ",
-            CharStyle { char_direction: Some(vectorcraft_doc::ParaDirection::RightToLeft), ..Default::default() },
+            CharStyle { char_direction: Some(vectorwaraq_doc::ParaDirection::RightToLeft), ..Default::default() },
         )],
         slice_runs(&whole, at, runs_len(&whole)),
     ]
@@ -832,10 +832,10 @@ fn frames_take_the_shares_the_whole_rest_gives_them() {
         ("path, Optical Margin Alignment", |t| t.optical_margin = true),
         ("path, Roman Hanging Punctuation", |t| t.para.roman_hanging = true),
         ("path, Dynamic Text", |t| t.dynamic_text = true),
-        ("path, right to left", |t| t.para.direction = Some(vectorcraft_doc::ParaDirection::RightToLeft)),
+        ("path, right to left", |t| t.para.direction = Some(vectorwaraq_doc::ParaDirection::RightToLeft)),
         ("path, Auto right to left", |t| {
             t.para.justify = Justify::Auto;
-            t.para.direction = Some(vectorcraft_doc::ParaDirection::RightToLeft);
+            t.para.direction = Some(vectorwaraq_doc::ParaDirection::RightToLeft);
         }),
         ("vertical path", |t| t.vertical = true),
         ("vertical path, Center", |t| {
@@ -950,7 +950,7 @@ fn seeded_stories_take_the_shares_the_whole_rest_gives_them() {
             (0..2 + next(6)).map(|k| sized(200.0 * k as f64, 40.0 + next(120) as f64, 10.0 + next(120) as f64)).collect();
         // Lines aligned every way, and type on a path, horizontal or vertical.
         for f in &mut frames {
-            use vectorcraft_doc::VerticalAlign;
+            use vectorwaraq_doc::VerticalAlign;
             f.area.vertical_align = [VerticalAlign::Top, VerticalAlign::Center, VerticalAlign::Bottom, VerticalAlign::Justify][next(4) as usize];
             if next(4) == 0 {
                 *f = if next(2) == 0 { path_frame(80.0 + next(400) as f64) } else { curved_path_frame() };
@@ -985,7 +985,7 @@ fn measures_about_the_text_taken(db: &FontDb, frames: &[TextObject], case: &str)
 /// shapes, and for type on a path whose line starts at the start bracket, horizontal or vertical.
 #[test]
 fn many_frames_measure_about_the_text_they_take() {
-    use vectorcraft_doc::VerticalAlign;
+    use vectorwaraq_doc::VerticalAlign;
     let db = FontDb::global();
     let frames: Vec<TextObject> = (0..40).map(|k| frame(200.0 * k as f64)).collect();
     measures_about_the_text_taken(db, &frames, "top");

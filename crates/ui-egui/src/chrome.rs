@@ -3,22 +3,22 @@
 use std::borrow::Cow;
 use std::cell::RefCell;
 
-use craft::behavior::IconId;
-use craft::menu::MenuBarUi;
-use craft::theme::ControlSize;
-use craft::ui::buttons::{Button, IconButton, ToggleButton};
-use craft::ui::contract::{Bind, BodyCx, Gap, Props, Show, ShowContainer};
-use craft::ui::display::Picture;
-use craft::ui::layout_components::Row;
-use craft::ui::primitives::IconSpec;
-use craft::ui::runtime::windows::{WindowAction, WindowHost};
-use craft::ui::shell::{Frame, Title, TitleBar};
-use craft::ui::style::{SurfaceKind, Variant};
+use waraq::behavior::IconId;
+use waraq::menu::MenuBarUi;
+use waraq::theme::ControlSize;
+use waraq::ui::buttons::{Button, IconButton, ToggleButton};
+use waraq::ui::contract::{Bind, BodyCx, Gap, Props, Show, ShowContainer};
+use waraq::ui::display::Picture;
+use waraq::ui::layout_components::Row;
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::runtime::windows::{WindowAction, WindowHost};
+use waraq::ui::shell::{Frame, Title, TitleBar};
+use waraq::ui::style::{SurfaceKind, Variant};
 use egui::Ui;
 use serde_json::json;
 
 use crate::state::{ROTATE_VIEW_ANGLES, zoom_label};
-use crate::{VectorcraftApp, brand, menus};
+use crate::{VectorwaraqApp, brand, menus};
 
 mod control_bar;
 mod hints;
@@ -73,7 +73,7 @@ impl Trailing {
     }
 
     /// Shows the control.
-    fn show(self, app: &mut VectorcraftApp, ui: &mut Ui) {
+    fn show(self, app: &mut VectorwaraqApp, ui: &mut Ui) {
         match self {
             Trailing::Safe => {
                 let shown = Button::new(tl!("Safe Mode")).variant(Variant::GHOST).tooltip(tl!("Safe Mode…")).show(ui);
@@ -85,14 +85,14 @@ impl Trailing {
             Trailing::Search => {
                 IconButton::command(IconId::new("search"), PALETTE).label(tl!("Search commands")).show(ui);
             }
-            // PLAN: assumed `crate::workspaces::switcher(app: &mut VectorcraftApp, ui: &mut Ui)` (chrome-w14's `WorkspaceSwitcher`).
+            // PLAN: assumed `crate::workspaces::switcher(app: &mut VectorwaraqApp, ui: &mut Ui)` (chrome-w14's `WorkspaceSwitcher`).
             Trailing::Switcher => crate::workspaces::switcher(app, ui),
         }
     }
 }
 
 /// The start of the bar: the brand mark (the OS draws its own icon in a native frame), Home and the menus.
-fn leading(ui: &mut Ui, app: &mut VectorcraftApp) {
+fn leading(ui: &mut Ui, app: &mut VectorwaraqApp) {
     if !matches!(WindowHost::of(ui.ctx()).frame(), Frame::Native) {
         let image = || (*brand::image()).clone();
         Picture::new(tl!("VectorWaraq"), brand::BRAND_KEY, &image).show(ui);
@@ -115,8 +115,8 @@ fn leading(ui: &mut Ui, app: &mut VectorcraftApp) {
 /// The end of the bar: each ranked control in a row of its own, which the fitted title bar gives up whole, lowest rank
 /// first, before the menus narrow. The controls are `space.gap.item` apart, the gap between neighboring controls in a
 /// bar.
-fn trailing(ui: &mut Ui, app: &mut VectorcraftApp) {
-    let safe = vectorcraft_plugins::safe_mode::active();
+fn trailing(ui: &mut Ui, app: &mut VectorwaraqApp) {
+    let safe = vectorwaraq_plugins::safe_mode::active();
     Row::new().gap(Gap::Item).show(ui, |ui, _| {
         for t in Trailing::SHOWN.into_iter().filter(|t| safe || *t != Trailing::Safe) {
             match t.rank() {
@@ -133,7 +133,7 @@ fn trailing(ui: &mut Ui, app: &mut VectorcraftApp) {
 /// the search and the workspace switcher at the end. The title bar draws
 /// the caption buttons and drags the window; it shows the title only while the menus are in the macOS
 /// menu bar, where the bar has the room the menus leave.
-pub fn app_bar(ui: &mut Ui, _cx: &mut BodyCx<'_>, app: &mut VectorcraftApp) {
+pub fn app_bar(ui: &mut Ui, _cx: &mut BodyCx<'_>, app: &mut VectorwaraqApp) {
     let titled = app.services.native_menu.is_some();
     let app = RefCell::new(app);
     // Both closures need the app; the bar runs them one after the other.
@@ -159,18 +159,18 @@ pub fn app_bar(ui: &mut Ui, _cx: &mut BodyCx<'_>, app: &mut VectorcraftApp) {
 /// marks unsaved changes, like the `*` in the document tabs), or just the app name with no
 /// document open; in Safe Mode, followed by "(Safe Mode)". The app name is the build's own
 /// ([`crate::os_window::name`]): a nightly's window is not the stable app's.
-pub fn window_title(app: &VectorcraftApp) -> String {
+pub fn window_title(app: &VectorwaraqApp) -> String {
     window_title_named(app, crate::os_window::name())
 }
 
 /// [`window_title`] with the app name given, so both channels' titles can be read in one build.
-fn window_title_named(app: &VectorcraftApp, app_name: &str) -> String {
+fn window_title_named(app: &VectorwaraqApp, app_name: &str) -> String {
     let title = app
         .session
         .active()
         .map(|d| format!("{}{} \u{2014} {app_name}", if d.is_dirty() { "*" } else { "" }, d.title()))
         .unwrap_or_else(|| app_name.to_string());
-    if vectorcraft_plugins::safe_mode::active() { format!("{title} ({})", tl!("Safe Mode")) } else { title }
+    if vectorwaraq_plugins::safe_mode::active() { format!("{title} ({})", tl!("Safe Mode")) } else { title }
 }
 
 #[cfg(test)]

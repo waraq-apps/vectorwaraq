@@ -1,18 +1,18 @@
-//! VectorCraft's keymap on [`craft_keymap`]: the catalogue of everything a shortcut can run, the
-//! bridge between VectorCraft's chord spellings and the crate's, and the loader of the user's
+//! VectorWaraq's keymap on [`waraq_keymap`]: the catalogue of everything a shortcut can run, the
+//! bridge between VectorWaraq's chord spellings and the crate's, and the loader of the user's
 //! saved shortcut sets.
 //!
-//! Entry keys are VectorCraft's everywhere outside this module: a command id, `tool:<id>`, or
+//! Entry keys are VectorWaraq's everywhere outside this module: a command id, `tool:<id>`, or
 //! `panel:<id>` for the Window menu item showing a panel (`window.panel {panel}`), `effect:<id>`
 //! for an Effect menu item, or `plugin:<id>` for a filter plug-in's Object › Plug-ins item
-//! (`plugin.dialog {id}`). Chord texts read by [`stored`] are VectorCraft's (`Cmd+Shift+]`,
+//! (`plugin.dialog {id}`). Chord texts read by [`stored`] are VectorWaraq's (`Cmd+Shift+]`,
 //! `Comma`, `Period`, `~` for the backtick key, `=` for Plus with modifiers). Inside an
 //! [`Overrides`] keys and texts are the crate's.
 
 use std::sync::RwLock;
 
-use craft::keymap::{Binding, Chord, CommandDef, CommandKind, CommandRef, Key, Mods, Overrides, Platform, Scope};
-use craft::ui::runtime::commands::{ChromeCommand, CommandSet as _};
+use waraq::keymap::{Binding, Chord, CommandDef, CommandKind, CommandRef, Key, Mods, Overrides, Platform, Scope};
+use waraq::ui::runtime::commands::{ChromeCommand, CommandSet as _};
 use serde_json::{Value, json};
 
 use crate::shortcut_editor::{self, EffectItem, Entry, Snapshot};
@@ -161,7 +161,7 @@ pub fn chord_of_press(key: egui::Key, modifiers: egui::Modifiers, platform: Plat
     Some(Chord::new(mods, plus_rule(mods, key)))
 }
 
-/// A VectorCraft chord text as the menus show it on this platform; text that is no chord is
+/// A VectorWaraq chord text as the menus show it on this platform; text that is no chord is
 /// shown as written.
 pub(crate) fn chord_text(s: &str) -> String {
     stored::parse_vc(s).map_or_else(|| s.to_string(), |c| c.display(platform()))
@@ -250,7 +250,7 @@ pub fn platform() -> Platform {
 /// Records the operating system egui reports, which the web build reads from the browser.
 pub fn note_os(ctx: &egui::Context) {
     if cfg!(target_arch = "wasm32") {
-        let p = craft::keymap::egui::platform(ctx);
+        let p = waraq::keymap::egui::platform(ctx);
         if let Ok(mut web) = WEB_PLATFORM.write()
             && *web != Some(p)
         {
@@ -261,10 +261,10 @@ pub fn note_os(ctx: &egui::Context) {
 
 /// The loader of saved shortcut sets. [`profiles`] is the form this version writes; [`legacy`]
 /// reads the three keys earlier versions wrote (`shortcut_overrides`, `shortcut_set`,
-/// `shortcut_holds`), in VectorCraft's own spelling. Loading never fails: what cannot be used is
+/// `shortcut_holds`), in VectorWaraq's own spelling. Loading never fails: what cannot be used is
 /// dropped or kept for `Keymap::problems`, and only an entry's first text is kept.
 pub(crate) mod stored {
-    use craft::keymap::{Binding, Chord, Key, Mods, Overrides, Platform, Profiles};
+    use waraq::keymap::{Binding, Chord, Key, Mods, Overrides, Platform, Profiles};
     use serde::{Deserialize, Deserializer, Serialize, Serializer};
     use serde_json::{Map, Value};
 
@@ -348,7 +348,7 @@ pub(crate) mod stored {
         }
     }
 
-    /// Reads VectorCraft chord text. `~` is the backtick key; `+` and `=` are one key: Plus alone,
+    /// Reads VectorWaraq chord text. `~` is the backtick key; `+` and `=` are one key: Plus alone,
     /// Equals with modifiers.
     pub(crate) fn parse_vc(text: &str) -> Option<Chord> {
         let text = text.trim();
@@ -372,7 +372,7 @@ pub(crate) mod stored {
         Some(Chord::new(chord.mods, plus_rule(chord.mods, chord.key)))
     }
 
-    /// VectorCraft text → the crate's. Text both read as one chord stays as written (`Comma`,
+    /// VectorWaraq text → the crate's. Text both read as one chord stays as written (`Comma`,
     /// `Ctrl+Cmd+H`), so it is saved back as the user wrote it; text neither reads is kept for
     /// `Keymap::problems`.
     fn vc_to_crate(text: &str) -> String {
@@ -423,7 +423,7 @@ pub(crate) mod stored {
 mod tests {
     use super::*;
     use crate::state::UiState;
-    use craft::keymap::{Active, Keymap, Lookup, Scopes, Trigger};
+    use waraq::keymap::{Active, Keymap, Lookup, Scopes, Trigger};
 
     /// The settings of an earlier version: the three old keys in place of `shortcut_sets`.
     fn old_file(keys: Value, set: Option<&str>) -> UiState {
@@ -515,7 +515,7 @@ mod tests {
         // One snapshot: tests running beside this one install and remove plug-ins.
         let snapshot = shortcut_editor::snapshot();
         for p in [Platform::Windows, Platform::Linux, Platform::Mac] {
-            let km = Keymap::new(catalog_defs(p, &snapshot), Scopes::new(), p).with_reserved(craft::keymap::reserved::system(p));
+            let km = Keymap::new(catalog_defs(p, &snapshot), Scopes::new(), p).with_reserved(waraq::keymap::reserved::system(p));
             assert_eq!(km.conflicts(), vec![], "{p:?}");
             assert_eq!(km.problems(), vec![], "{p:?}");
             assert_eq!(km.catalog().len(), snapshot.entries.len(), "{p:?}: every entry is bindable");
@@ -543,7 +543,7 @@ mod tests {
         };
         for p in [Platform::Windows, Platform::Linux, Platform::Mac] {
             for (alias, edit, primary) in [("F2", "edit.cut", "Cmd+X"), ("F3", "edit.copy", "Cmd+C"), ("F4", "edit.paste", "Cmd+V")] {
-                let keymap = |sets: &craft::keymap::Profiles| {
+                let keymap = |sets: &waraq::keymap::Profiles| {
                     Keymap::new(catalog_defs(p, &snapshot), Scopes::new(), p)
                         .with_overrides(sets.active_overrides(&shortcut_editor::BUILTINS).clone())
                 };

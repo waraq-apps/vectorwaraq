@@ -15,9 +15,9 @@
 //! in a browser the end changes when the pen presses: a press of the eraser end selects the Eraser
 //! before that press, and a press of the tip selects the tool used before.
 
-use craft::ui::runtime::pen::PenSource;
+use waraq::ui::runtime::pen::PenSource;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The tool the pen's eraser end selects.
 const ERASER: &str = "eraser";
@@ -62,7 +62,7 @@ impl PenEnd {
 /// The canvas calls this once a frame while no press is held and the pointer is in the window, so
 /// a turn during a press takes effect after the release, and a turn over another window takes
 /// effect when the pointer comes in.
-pub(crate) fn sync_eraser_tool(app: &mut VectorcraftApp) -> bool {
+pub(crate) fn sync_eraser_tool(app: &mut VectorwaraqApp) -> bool {
     let Some(eraser) = app.pen_end.take_flip(app.services.pen.as_ref()) else { return false };
     let tool = app.session.tool_id();
     if eraser {
@@ -91,15 +91,15 @@ pub(crate) fn sync_eraser_tool(app: &mut VectorcraftApp) -> bool {
 /// changes; the tool is asked again only when the document, its current brush, the tool or its
 /// options change.
 ///
-/// [`VectorcraftApp::tick`] calls this once a frame, with no document open too, and the canvas
+/// [`VectorwaraqApp::tick`] calls this once a frame, with no document open too, and the canvas
 /// calls it again when the pen's end changes the tool ([`sync_eraser_tool`]).
-pub(crate) fn sync_wheel_use(app: &mut VectorcraftApp) {
+pub(crate) fn sync_wheel_use(app: &mut VectorwaraqApp) {
     if app.services.stylus_wheel.is_none() {
         return;
     }
     let st = app.session.active();
     let key =
-        (st.map(|s| (s.uid, s.revision)), st.and_then(|s| vectorcraft_brush::current(&s.doc)), app.session.tool_id(), app.session.tool_options());
+        (st.map(|s| (s.uid, s.revision)), st.and_then(|s| vectorwaraq_brush::current(&s.doc)), app.session.tool_id(), app.session.tool_options());
     if app.pen_end.wheel.as_ref().is_some_and(|(k, _)| *k == key) {
         return;
     }
@@ -115,8 +115,8 @@ pub(crate) fn sync_wheel_use(app: &mut VectorcraftApp) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft::behavior::PointerSample;
-    use vectorcraft_engine::Session;
+    use waraq::behavior::PointerSample;
+    use vectorwaraq_engine::Session;
 
     fn reading(eraser: bool) -> Option<PointerSample> {
         let mut sample = PointerSample::new(0.0);
@@ -127,7 +127,7 @@ mod tests {
     #[test]
     fn turning_the_pen_swaps_to_the_eraser_and_back_after_the_press() {
         let pen = PenSource::default();
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.services.pen = Some(pen.clone());
         app.session.execute("file.new", &serde_json::json!({"width": 800, "height": 600})).unwrap();
         app.select_tool("paintbrush");
@@ -164,12 +164,12 @@ mod tests {
     fn the_host_is_told_when_the_tool_starts_and_stops_reading_the_wheel() {
         use serde_json::json;
         let told = std::rc::Rc::new(std::cell::RefCell::new(vec![]));
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         let tell = told.clone();
         app.services.stylus_wheel = Some(Box::new(move |used| tell.borrow_mut().push(used)));
         app.session.execute("file.new", &json!({"width": 800, "height": 600})).unwrap();
         app.select_tool("paintbrush");
-        let frame = |app: &mut VectorcraftApp| {
+        let frame = |app: &mut VectorwaraqApp| {
             sync_wheel_use(app);
             told.borrow().clone()
         };

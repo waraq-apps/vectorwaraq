@@ -1,11 +1,11 @@
 //! The dock area as the user sees it: whole-window frames driven by pointer and key events.
 
 use egui::{Event, PointerButton, Pos2, Rect, ViewportId, pos2, vec2};
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
-use craft::keymap::Trigger;
-use craft::ui::runtime::commands;
-use craft::ui::runtime::frame::{ChromeToggle, request_chrome_toggle};
+use waraq::keymap::Trigger;
+use waraq::ui::runtime::commands;
+use waraq::ui::runtime::frame::{ChromeToggle, request_chrome_toggle};
 
 use super::*;
 use crate::tests_synthetic::key_frame;
@@ -13,7 +13,7 @@ use crate::tests_synthetic::key_frame;
 const SCREEN: Rect = Rect::from_min_max(Pos2::ZERO, pos2(1600.0, 1000.0));
 
 struct Harness {
-    app: VectorcraftApp,
+    app: VectorwaraqApp,
     ctx: egui::Context,
     time: f64,
     nodes: Vec<(egui::accesskit::NodeId, egui::accesskit::Node)>,
@@ -25,7 +25,7 @@ struct Harness {
 impl Harness {
     /// Create a blank document and settle the initial docking layout over three frames.
     fn new() -> Self {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         let ctx = crate::testing::ui_context();
         ctx.enable_accesskit();
@@ -183,7 +183,7 @@ fn in_iconic_column(layout: &Layout<String>, panel: &str) -> bool {
 
 /// Answers the topmost open dialog with OK or Cancel, then runs the frame's dialog pump. A held OK is answered
 /// through the pump.
-fn answer(app: &mut VectorcraftApp, ok: bool) {
+fn answer(app: &mut VectorwaraqApp, ok: bool) {
     let ctx = app.ui_ctx.clone().expect("a frame ran");
     let id = app.dialogs().expect("a window").with(|host| host.open_dialogs().last().map(|d| d.id)).expect("a dialog is open");
     if ok {
@@ -460,7 +460,7 @@ fn panel_commands_give_the_placement_the_old_tests_checked() {
             // selects it wherever it is: closed, floating, behind another tab, in an icon column or in a hidden dock.
             let ask_twice = |h: &mut Harness, case: &str| {
                 for n in 1..=2 {
-                    crate::canvas::apply_requests(&mut h.app, Ok(vec![vectorcraft_engine::UiRequest::Panel("transform".into())]));
+                    crate::canvas::apply_requests(&mut h.app, Ok(vec![vectorwaraq_engine::UiRequest::Panel("transform".into())]));
                     h.frames(2);
                     assert!(visible(&h.app, "transform"), "{case}: request {n}");
                 }
@@ -865,14 +865,14 @@ fn other_function_keys_and_keyboard_guards_keep_their_routes() {
     h.f7();
     assert!(!showing(&h.app.ui, "layers"), "F7 toggles when the field releases focus");
 
-    let dir = vectorcraft_testkit::temp_dir("panel-shortcut-revert");
-    let path = dir.join(format!("panel-shortcut-revert-{}.vectorcraft", std::process::id()));
+    let dir = vectorwaraq_testkit::temp_dir("panel-shortcut-revert");
+    let path = dir.join(format!("panel-shortcut-revert-{}.vectorwaraq", std::process::id()));
     let services = crate::Services {
         read: Some(Box::new(|p| std::fs::read(p).map_err(|e| e.to_string()))),
         write: Some(Box::new(|p, data| std::fs::write(p, data).map_err(|e| e.to_string()))),
         ..Default::default()
     };
-    let mut saved = VectorcraftApp::new(Session::new(), services);
+    let mut saved = VectorwaraqApp::new(Session::new(), services);
     saved.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     saved.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap();
     saved.run("file.saveAs", json!({"path": path.to_string_lossy()})).unwrap();
@@ -1135,7 +1135,7 @@ fn the_docked_tools_card_keeps_its_rounded_top_corners() {
     for scheme in ["classic", "modern"] {
         for scaling in [1.0, 2.0] {
             let case = format!("{scheme} at {scaling}");
-            let mut app = VectorcraftApp::new(Session::new(), Default::default());
+            let mut app = VectorwaraqApp::new(Session::new(), Default::default());
             app.session.prefs.ui_color_scheme = scheme.into();
             app.session.prefs.ui_scaling = scaling;
             Arc::make_mut(&mut app.ui.dock_workspace).replace(builtin_workspace(&[], 2));
@@ -1418,7 +1418,7 @@ fn a_popover_opened_from_an_auto_collapsing_flyout_leaves_the_flyout_open() {
     h.frames(3);
     let flyout = h.app.ui.open_panel.clone();
     assert!(flyout.is_some(), "the Gradient panel opens in its icon column's flyout");
-    let popover = craft::ui::dialog::dialog_id(crate::dialogs::gradient_stop::KIND);
+    let popover = waraq::ui::dialog::dialog_id(crate::dialogs::gradient_stop::KIND);
     let popover_open = |h: &Harness| h.app.dialogs().unwrap().with(|host| host.stack().contains(popover));
     let chip = h
         .nodes

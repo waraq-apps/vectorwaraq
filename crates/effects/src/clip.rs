@@ -1,9 +1,9 @@
 //! The region a clip group clips to ([`Node::clip_outline`]) with text outlined by the font engine
 //! and several shapes united, so the renderer and the SVG and PDF writers clip alike.
 
-use vectorcraft_doc::color::{Color, Paint};
-use vectorcraft_doc::{Appearance, Document, Node, NodeKind};
-use vectorcraft_geom::{BezPath, FillRule, PathData};
+use vectorwaraq_doc::color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, Document, Node, NodeKind};
+use vectorwaraq_geom::{BezPath, FillRule, PathData};
 
 /// The clipping path `clip` of a clip group as one path and fill rule: compound paths keep their
 /// holes, even-odd paths their rule, text clips by its glyph outlines and a group by the union of
@@ -32,7 +32,7 @@ pub fn reshaped_clip_outline(clip: &Node) -> Option<Option<(BezPath, FillRule)>>
 /// geometry effects becomes a group of one path per fill and stroke, reshaped by the path's effects
 /// and then by that fill's or stroke's, as an export bakes it; [`clip_outline`] clips by their
 /// union, and the group is marked as such pieces
-/// ([`vectorcraft_doc::NodeExtras::clip_pieces`]), so a clipping path that paints still paints
+/// ([`vectorwaraq_doc::NodeExtras::clip_pieces`]), so a clipping path that paints still paints
 /// them ([`Node::clip_paint`]). `None` when nothing in it has a geometry effect. Effects on the
 /// clip group or around it then reshape the result, after its own.
 pub(crate) fn with_clip_effects_applied(n: &Node) -> Option<Node> {
@@ -170,7 +170,7 @@ pub fn knockout_silhouette(n: &Node, color: Color) -> Option<Node> {
     let (bp, rule) = clip_outline(outline)?;
     let paint = Appearance::basic(Paint::solid(color), Paint::None, 0.0);
     if n.clips() && n.extras().mask.is_none() {
-        let cover = Node::path(n.id, vectorcraft_geom::shapes::rectangle(vectorcraft_geom::Shape::bounding_box(&bp).inflate(1.0, 1.0)), paint);
+        let cover = Node::path(n.id, vectorwaraq_geom::shapes::rectangle(vectorwaraq_geom::Shape::bounding_box(&bp).inflate(1.0, 1.0)), paint);
         let children = vec![outline.clone(), std::sync::Arc::new(cover)];
         return Some(Node::new(n.id, NodeKind::Group { children, clip: true }));
     }
@@ -188,7 +188,7 @@ pub fn knockout_silhouette(n: &Node, color: Color) -> Option<Node> {
 /// image's pixels are scanned once. Pieces of an opaque image overlap without showing it, so the SVG
 /// and PDF writers draw them one over another without masks.
 pub fn warp_pieces_translucent(doc: &Document, pieces: &[&Node]) -> bool {
-    let mut scanned: Vec<*const vectorcraft_doc::ImageBlob> = vec![];
+    let mut scanned: Vec<*const vectorwaraq_doc::ImageBlob> = vec![];
     for n in pieces {
         let Some(image) = n.warp_piece_image() else { continue };
         let NodeKind::Image(im) = &image.kind else { continue };
@@ -220,9 +220,9 @@ pub struct WarpSeams {
 /// A piece of a mesh-warped image whose pixels decide whether its overlaps show through.
 struct SeamPiece {
     /// The piece's triangle, in document space.
-    triangle: [vectorcraft_geom::Point; 3],
+    triangle: [vectorwaraq_geom::Point; 3],
     /// Maps document space to the pixels of its image as decoded.
-    to_pixels: vectorcraft_geom::Affine,
+    to_pixels: vectorwaraq_geom::Affine,
     /// The index of its image's alpha in [`WarpSeams::alphas`].
     alpha: usize,
 }
@@ -235,7 +235,7 @@ impl WarpSeams {
     /// The overlaps of `pieces` (pieces of a mesh-warped image, in paint order), with the pixels of
     /// their images looked up in `doc`. Each distinct image is decoded once.
     pub fn new(doc: &Document, pieces: &[&Node]) -> Self {
-        let mut images: Vec<*const vectorcraft_doc::ImageBlob> = vec![];
+        let mut images: Vec<*const vectorwaraq_doc::ImageBlob> = vec![];
         let mut alphas = vec![];
         let pieces = pieces
             .iter()
@@ -260,7 +260,7 @@ impl WarpSeams {
                 if im.width == 0 || im.height == 0 || im.xf.determinant().abs() < 1e-12 {
                     return None;
                 }
-                let scale = vectorcraft_geom::Affine::scale_non_uniform(f64::from(*w) / f64::from(im.width), f64::from(*h) / f64::from(im.height));
+                let scale = vectorwaraq_geom::Affine::scale_non_uniform(f64::from(*w) / f64::from(im.width), f64::from(*h) / f64::from(im.height));
                 Some(SeamPiece { triangle, to_pixels: scale * im.xf.inverse(), alpha })
             })
             .collect();
@@ -280,9 +280,9 @@ impl WarpSeams {
 
     /// Whether a pixel of piece `p`'s image within [`SEAM_MARGIN`] of the convex polygon `overlap`
     /// (document space) is less than opaque.
-    fn translucent_near(&self, p: &SeamPiece, overlap: &[vectorcraft_geom::Point]) -> bool {
+    fn translucent_near(&self, p: &SeamPiece, overlap: &[vectorwaraq_geom::Point]) -> bool {
         let Some((w, h, alpha)) = self.alphas.get(p.alpha) else { return true };
-        let poly: Vec<vectorcraft_geom::Point> = overlap.iter().map(|q| p.to_pixels * *q).collect();
+        let poly: Vec<vectorwaraq_geom::Point> = overlap.iter().map(|q| p.to_pixels * *q).collect();
         let (mut x0, mut y0, mut x1, mut y1) = (f64::INFINITY, f64::INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
         for q in &poly {
             (x0, y0, x1, y1) = (x0.min(q.x), y0.min(q.y), x1.max(q.x), y1.max(q.y));
@@ -295,7 +295,7 @@ impl WarpSeams {
         let orientation = signed_area(&poly).signum();
         for y in span(y0, y1, *h) {
             for x in span(x0, x1, *w) {
-                let c = vectorcraft_geom::Point::new(f64::from(x) + 0.5, f64::from(y) + 0.5);
+                let c = vectorwaraq_geom::Point::new(f64::from(x) + 0.5, f64::from(y) + 0.5);
                 let near = poly.iter().zip(poly.iter().cycle().skip(1)).all(|(s, e)| {
                     let edge = *e - *s;
                     orientation * edge.cross(c - *s) >= -SEAM_MARGIN * edge.hypot()
@@ -311,15 +311,15 @@ impl WarpSeams {
 }
 
 /// The three corners of the straight-sided triangle `outline` draws, in document space.
-fn triangle(outline: &Node) -> Option<[vectorcraft_geom::Point; 3]> {
+fn triangle(outline: &Node) -> Option<[vectorwaraq_geom::Point; 3]> {
     let (bp, _) = clip_outline(outline)?;
     let mut points = vec![];
     for el in bp.elements() {
         match el {
-            vectorcraft_geom::PathEl::MoveTo(p) | vectorcraft_geom::PathEl::LineTo(p) if points.is_empty() || points.last() != Some(p) => {
+            vectorwaraq_geom::PathEl::MoveTo(p) | vectorwaraq_geom::PathEl::LineTo(p) if points.is_empty() || points.last() != Some(p) => {
                 points.push(*p)
             }
-            vectorcraft_geom::PathEl::MoveTo(_) | vectorcraft_geom::PathEl::LineTo(_) | vectorcraft_geom::PathEl::ClosePath => {}
+            vectorwaraq_geom::PathEl::MoveTo(_) | vectorwaraq_geom::PathEl::LineTo(_) | vectorwaraq_geom::PathEl::ClosePath => {}
             _ => return None,
         }
     }
@@ -331,13 +331,13 @@ fn triangle(outline: &Node) -> Option<[vectorcraft_geom::Point; 3]> {
 }
 
 /// Twice the signed area of polygon `poly`.
-fn signed_area(poly: &[vectorcraft_geom::Point]) -> f64 {
+fn signed_area(poly: &[vectorwaraq_geom::Point]) -> f64 {
     poly.iter().zip(poly.iter().cycle().skip(1)).map(|(a, b)| a.to_vec2().cross(b.to_vec2())).sum()
 }
 
 /// The intersection of convex polygons `subject` and `clip`, as a convex polygon (empty when they
 /// do not overlap).
-fn convex_intersection(subject: &[vectorcraft_geom::Point], clip: &[vectorcraft_geom::Point]) -> Vec<vectorcraft_geom::Point> {
+fn convex_intersection(subject: &[vectorwaraq_geom::Point], clip: &[vectorwaraq_geom::Point]) -> Vec<vectorwaraq_geom::Point> {
     let orientation = signed_area(clip).signum();
     if orientation == 0.0 {
         return vec![];
@@ -345,7 +345,7 @@ fn convex_intersection(subject: &[vectorcraft_geom::Point], clip: &[vectorcraft_
     let mut out = subject.to_vec();
     for (s, e) in clip.iter().zip(clip.iter().cycle().skip(1)) {
         let edge = *e - *s;
-        let side = |p: vectorcraft_geom::Point| orientation * edge.cross(p - *s);
+        let side = |p: vectorwaraq_geom::Point| orientation * edge.cross(p - *s);
         let input = std::mem::take(&mut out);
         for (p, q) in input.iter().zip(input.iter().cycle().skip(1)) {
             let (sp, sq) = (side(*p), side(*q));
@@ -366,7 +366,7 @@ fn convex_intersection(subject: &[vectorcraft_geom::Point], clip: &[vectorcraft_
 /// Text as one path of its glyph outlines, in document space.
 fn outline_text(n: &Node) -> Option<Node> {
     let NodeKind::Text(t) = &n.kind else { return None };
-    let mut bp = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t).to_bezpath();
+    let mut bp = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t).to_bezpath();
     bp.apply_affine(t.xf);
     Some(Node::path(n.id, PathData::from_bezpath(&bp), Appearance::default()))
 }
@@ -374,5 +374,5 @@ fn outline_text(n: &Node) -> Option<Node> {
 fn unite(shapes: &[(BezPath, FillRule)]) -> BezPath {
     let paths: Vec<(PathData, FillRule)> = shapes.iter().map(|(bp, r)| (PathData::from_bezpath(bp), *r)).collect();
     let refs: Vec<(&PathData, FillRule)> = paths.iter().map(|(p, r)| (p, *r)).collect();
-    vectorcraft_pathops::unite_all(&refs).to_bezpath()
+    vectorwaraq_pathops::unite_all(&refs).to_bezpath()
 }

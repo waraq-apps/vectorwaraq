@@ -1,15 +1,15 @@
 //! The Color Wheel panel's Copy Color As: the text each item puts on the clipboard, the opacity it
 //! carries, the status bar message, and that `color.parse` reads each text back.
 
-use craft::keymap::CommandRef;
-use craft::ui::menu::PanelRow;
-use craft::ui::runtime::commands::{CommandState, CommandStates};
+use waraq::keymap::CommandRef;
+use waraq::ui::menu::PanelRow;
+use waraq::ui::runtime::commands::{CommandState, CommandStates};
 use serde_json::{Value, json};
-use vectorcraft_color::cms;
-use vectorcraft_engine::Session;
+use vectorwaraq_color::cms;
+use vectorwaraq_engine::Session;
 
 use super::color_wheel::{menu_rows, menu_states, run};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The command ids of Copy Color As's items, in the menu's order.
 const ITEMS: [&str; 6] = [
@@ -22,8 +22,8 @@ const ITEMS: [&str; 6] = [
 ];
 
 /// An app with a selected rectangle filled with #336699 at `opacity` %.
-fn app(opacity: f64) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app(opacity: f64) -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
     app.run("paint.setFill", json!({"color": "#336699", "opacity": opacity})).unwrap();
@@ -31,7 +31,7 @@ fn app(opacity: f64) -> VectorcraftApp {
 }
 
 /// Run Copy Color As › `notation` in one frame: its answer and the texts it put on the clipboard.
-fn copy(app: &mut VectorcraftApp, notation: &str) -> (Result<Value, String>, Vec<String>) {
+fn copy(app: &mut VectorwaraqApp, notation: &str) -> (Result<Value, String>, Vec<String>) {
     let ctx = crate::testing::ui_context();
     let mut answer = None;
     let out =
@@ -42,16 +42,16 @@ fn copy(app: &mut VectorcraftApp, notation: &str) -> (Result<Value, String>, Vec
 }
 
 /// The texts Copy Color As › `notation` puts on the clipboard.
-fn copied(app: &mut VectorcraftApp, notation: &str) -> Vec<String> {
+fn copied(app: &mut VectorwaraqApp, notation: &str) -> Vec<String> {
     copy(app, notation).1
 }
 
-fn undo_count(app: &VectorcraftApp) -> usize {
+fn undo_count(app: &VectorwaraqApp) -> usize {
     app.session.doc().unwrap().history.undo.len()
 }
 
 /// Whether the panel menu's command `id` is enabled.
-fn enabled(app: &VectorcraftApp, id: &str) -> bool {
+fn enabled(app: &VectorwaraqApp, id: &str) -> bool {
     let mut states = CommandStates::new();
     menu_states(app, &mut states);
     states.get(&CommandRef::new(id.to_string())).is_some_and(CommandState::is_enabled)
@@ -189,7 +189,7 @@ fn copy_color_as_is_gray_without_a_solid_color() {
 /// not, and copying as oklch() puts the error in the status bar and nothing on the clipboard.
 #[test]
 fn css_oklch_is_gray_while_the_working_space_is_not_srgb() {
-    const CHILD: &str = "VECTORCRAFT_TEST_COLOR_WHEEL_COPY_P3";
+    const CHILD: &str = "VECTORWARAQ_TEST_COLOR_WHEEL_COPY_P3";
     if std::env::var_os(CHILD).is_none() {
         // Color settings are process-wide: change them in a separate test process.
         let output = std::process::Command::new(std::env::current_exe().unwrap())

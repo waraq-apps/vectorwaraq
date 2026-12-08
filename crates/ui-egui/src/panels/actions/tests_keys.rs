@@ -1,8 +1,8 @@
 use super::tests_support::*;
 use super::*;
-use craft::automation::actions::{ActionColor, ActionList};
-use craft::keymap::{CommandRef, Trigger};
-use craft::ui::runtime::commands;
+use waraq::automation::actions::{ActionColor, ActionList};
+use waraq::keymap::{CommandRef, Trigger};
+use waraq::ui::runtime::commands;
 
 use crate::tests_synthetic::key_frame;
 
@@ -31,20 +31,20 @@ fn tap(key: egui::Key, modifiers: egui::Modifiers) -> Vec<egui::Event> {
 }
 
 /// A context whose first whole app frame has run, so the board holds the app's keymap.
-fn ready(app: &mut VectorcraftApp) -> egui::Context {
+fn ready(app: &mut VectorwaraqApp) -> egui::Context {
     let ctx = crate::testing::ui_context();
     key_frame(app, &ctx, vec![]);
     ctx
 }
 
 /// Gives action `action` of set `set` the function key `key`, as Action Options… does.
-fn give_key(app: &mut VectorcraftApp, set: usize, action: usize, key: FunctionKey) {
+fn give_key(app: &mut VectorwaraqApp, set: usize, action: usize, key: FunctionKey) {
     app.run(ACTION_OPTIONS, json!({"set": set, "action": action, "key": key.key, "cmd": key.cmd, "shift": key.shift})).unwrap();
 }
 
 /// Gives Duplicate the shortcut `shortcut` in the active shortcut set.
 // PLAN: shortcuts-w7's `shortcuts.set` must take a chord that only an action's function key holds without `force` (the base's `shortcut_editor.rs:1597-1647` did): an action key is the action's own option, not a binding to steal.
-fn set_duplicate(app: &mut VectorcraftApp, shortcut: &str) {
+fn set_duplicate(app: &mut VectorwaraqApp, shortcut: &str) {
     app.run("shortcuts.set", json!({"id": "edit.duplicate", "shortcut": shortcut})).unwrap();
 }
 
@@ -63,7 +63,7 @@ fn keys_of(list: &ActionList, set: usize) -> Vec<Option<FunctionKey>> {
 /// go through. The binding is read, not looked up: a lookup of a chord an action also holds answers
 /// the action first.
 // PLAN: `command_on` (lookup of a chord pressed once or twice) is replaced by this read: with the Actions play rows in the keymap, a single-press lookup answers the action, so it could no longer tell whether Duplicate kept its binding.
-fn duplicate_on(app: &mut VectorcraftApp, trigger: &str) -> bool {
+fn duplicate_on(app: &mut VectorwaraqApp, trigger: &str) -> bool {
     let ctx = ready(app);
     let platform = crate::keymap::platform();
     let want = Trigger::parse(trigger).expect("a trigger").effective(platform);
@@ -77,7 +77,7 @@ fn shortcut_precedence_assignment_preserves_command_bindings() {
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap();
     set_duplicate(&mut app, "Shift+F14");
-    let shortcuts = |app: &VectorcraftApp| {
+    let shortcuts = |app: &VectorwaraqApp| {
         let builtins = &crate::shortcut_editor::BUILTINS;
         (app.ui.shortcut_sets.active_name(builtins).to_string(), app.ui.shortcut_sets.active_overrides(builtins).clone())
     };
@@ -133,7 +133,7 @@ fn shortcut_precedence_applies_while_the_type_tool_edits() {
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.run("text.create", json!({"x": 20, "y": 50, "text": "Hi"})).unwrap();
     app.select_tool("type");
-    app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    app.session.apply_actions(vec![vectorwaraq_tools::Action::Notify("text.editNew".into())]).unwrap();
     assert!(app.session.tool_wants_text());
     give_key(&mut app, 1, 0, FunctionKey { key: 15, cmd: true, shift: false });
     set_duplicate(&mut app, "Cmd+F15");
@@ -162,7 +162,7 @@ fn shortcut_precedence_command_edits_retain_action_keys() {
 fn function_keys_play_their_action_and_preserve_other_assignments() {
     let mut app = app_with_sets();
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
-    let keys = |app: &VectorcraftApp| keys_of(&app.ui.actions, 1);
+    let keys = |app: &VectorwaraqApp| keys_of(&app.ui.actions, 1);
     let f15 = FunctionKey { key: 15, cmd: false, shift: false };
     give_key(&mut app, 1, 0, f15);
     assert_eq!(keys(&app), [Some(f15), None]);
@@ -181,12 +181,12 @@ fn function_keys_play_their_action_and_preserve_other_assignments() {
     let rect = ActionStep::new("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20}));
     app.ui.actions.replace_step(second, 0, rect).unwrap();
     let ctx = ready(&mut app);
-    let last = |app: &VectorcraftApp| app.session.active().unwrap().history.undo.last().map(|s| s.label.clone());
+    let last = |app: &VectorwaraqApp| app.session.active().unwrap().history.undo.last().map(|s| s.label.clone());
     let before = undo_steps(&app);
     key_frame(&mut app, &ctx, tap(egui::Key::F15, egui::Modifiers::NONE));
     assert_eq!((last(&app), undo_steps(&app)), (Some("Nudge Again".to_string()), before + 1), "F15 plays Nudge Again");
     let id = app.session.active().unwrap().selection.objects.clone();
-    let x = |app: &VectorcraftApp| app.session.active().unwrap().doc.bounds_of(&id, false).unwrap().x0;
+    let x = |app: &VectorwaraqApp| app.session.active().unwrap().doc.bounds_of(&id, false).unwrap().x0;
     let before = x(&app);
     key_frame(&mut app, &ctx, tap(egui::Key::F14, egui::Modifiers::SHIFT));
     assert_eq!((last(&app), x(&app)), (Some("Nudge".to_string()), before + 1.0), "Shift+F14 plays Nudge");
@@ -252,7 +252,7 @@ fn action_keys_and_a_command_shortcut_in_one_frame_all_run() {
     give_key(&mut app, 1, 0, FunctionKey { key: 15, cmd: false, shift: false });
     give_key(&mut app, 1, 1, FunctionKey { key: 14, cmd: false, shift: false });
     set_duplicate(&mut app, "F13");
-    let undo = |app: &VectorcraftApp| app.session.active().unwrap().history.undo.iter().map(|s| s.label.clone()).collect::<Vec<_>>();
+    let undo = |app: &VectorwaraqApp| app.session.active().unwrap().history.undo.iter().map(|s| s.label.clone()).collect::<Vec<_>>();
     let before = undo(&app).len();
     let events = [egui::Key::F15, egui::Key::F14, egui::Key::F13].into_iter().flat_map(|key| tap(key, egui::Modifiers::NONE)).collect();
     let ctx = ready(&mut app);
@@ -326,7 +326,7 @@ fn loaded_preferences_keep_function_keys_and_skip_reserved_keys_at_playback() {
     let set_keys = |set: usize| keys_of(&ui.actions, set);
     let f13 = FunctionKey { key: 13, cmd: false, shift: false };
     assert_eq!(set_keys(1), [Some(f13), Some(f13)]);
-    let windows = crate::keymap::platform() == craft::keymap::Platform::Windows;
+    let windows = crate::keymap::platform() == waraq::keymap::Platform::Windows;
     let f1 = FunctionKey { key: 1, cmd: false, shift: false };
     let ctrl_f4 = FunctionKey { key: 4, cmd: true, shift: false };
     let shift_f12 = FunctionKey { key: 12, cmd: false, shift: true };

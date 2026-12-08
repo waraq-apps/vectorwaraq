@@ -121,7 +121,7 @@ pub const SOURCE_AUDITS: &[&str] = &[
 /// Variables the shared gate workflow and its setup action set on every leg, besides those named
 /// in `.github/workflows/*.yml`.
 const SHARED_GATE_ENV: &[&str] =
-    &["CRAFT_FONTS_DIR", "CRAFT_FONTS_REQUIRED", "GATE_SHARD", "GATE_SHARDS", "NEXTEST_PARTITION", "NEXTEST_ARCHIVE_FILE"];
+    &["WARAQ_FONTS_DIR", "WARAQ_FONTS_REQUIRED", "GATE_SHARD", "GATE_SHARDS", "NEXTEST_PARTITION", "NEXTEST_ARCHIVE_FILE"];
 
 /// Variables the runner, the operating system or cargo set.
 const SYSTEM_ENV: &[&str] = &[
@@ -6707,10 +6707,10 @@ const SKIP_GUARDS: &[&str] = &[
     "OWN_PROCESS",
     "_TEST_CHILD",
     "current_exe()",
-    "skip_without_craft_fonts",
-    "CRAFT_FONTS",
+    "skip_without_waraq_fonts",
+    "WARAQ_FONTS",
     "japanese_fonts",
-    "craft_fonts",
+    "waraq_fonts",
     "env::var",
     "cfg!(",
     "target_os",
@@ -8658,7 +8658,7 @@ const PLATFORM_TARGETS: &[(&str, Target)] = &[
 ];
 
 fn windows_runs(path: &str) -> bool {
-    path.starts_with("apps/vectorcraft/") || path == "crates/ui-egui/src/tests/printps.rs"
+    path.starts_with("apps/vectorwaraq/") || path == "crates/ui-egui/src/tests/printps.rs"
 }
 
 /// The value of the contents of an ordinary Rust string literal: `\x`, `\u{…}` and the single-character
@@ -11900,7 +11900,7 @@ mod tests {
         let any = "#[cfg(any(target_os = \"macos\", target_os = \"linux\"))]\n#[test]\nfn t() {\n    assert_eq!(f(), 1);\n}\n";
         assert_eq!(only("never-run", any), []);
         let win = "#[cfg(windows)]\n#[test]\nfn t() {\n    assert_eq!(f(), 1);\n}\n";
-        assert_eq!(hits_in("apps/vectorcraft/src/printing/tests.rs", win, &ctx()), [], "the printing workflow runs it on Windows");
+        assert_eq!(hits_in("apps/vectorwaraq/src/printing/tests.rs", win, &ctx()), [], "the printing workflow runs it on Windows");
         assert_eq!(hits_in("crates/x/src/tests.rs", win, &ctx()), [(3, "never-run")]);
         let other = "#[cfg(target_os = \"macos\")]\nfn helper() {}\n#[test]\nfn t() {\n    assert_eq!(f(), 1);\n}\n";
         assert_eq!(only("never-run", other), [], "a cfg on another item");
@@ -11917,11 +11917,11 @@ mod tests {
         // A touchpad gesture test that egui can only drive on macOS.
         assert!(check("crates/ui-egui/src/tests/quickpenwheel.rs", "target_os = \"macos\"").is_ok(), "macOS");
         // A test of performance counters that only Windows has.
-        assert!(check("apps/vectorcraft-cli/src/perf.rs", "windows").is_ok(), "Windows");
+        assert!(check("apps/vectorwaraq-cli/src/perf.rs", "windows").is_ok(), "Windows");
         assert!(check("crates/x/src/tests.rs", "all(target_os = \"macos\", target_arch = \"aarch64\")").is_ok(), "Apple silicon");
         assert!(check("crates/x/src/tests.rs", "target_os = \"ios\"").is_err(), "no desktop target builds it");
         assert!(check("crates/x/src/tests.rs", "all(windows, unix)").is_err(), "no target builds it");
-        let found = lint_file("apps/vectorcraft-cli/src/perf.rs", &test("windows"), &ctx());
+        let found = lint_file("apps/vectorwaraq-cli/src/perf.rs", &test("windows"), &ctx());
         assert!(found[0].note.ends_with("it builds on Windows, so run it there"), "{}", found[0].note);
     }
 

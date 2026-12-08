@@ -1,4 +1,4 @@
-use craft::font_catalog::{Catalog, FontEnv, Os, Source};
+use waraq::font_catalog::{Catalog, FontEnv, Os, Source};
 
 use super::build::make_face;
 use super::cache::{CanonicalNames, GlyphCache};
@@ -20,12 +20,12 @@ static NEXT_ID: AtomicU64 = AtomicU64::new(0);
 /// [`FontDb::global`].
 static GLOBAL: std::sync::OnceLock<FontDb> = std::sync::OnceLock::new();
 
-/// The fonts a database starts with: the bundled fonts first, then explicitly supplied craft-fonts
+/// The fonts a database starts with: the bundled fonts first, then explicitly supplied waraq-fonts
 /// faces: Japanese (Mincho first), Arabic, Thai, then remaining faces in manifest order. Existing
 /// script fallback priorities stay ahead of the additional families users can now pick by name.
 fn bundled_fonts() -> impl Iterator<Item = &'static [u8]> {
-    let craft = crate::craft_fonts::document_fonts().into_iter().map(|f| f.bytes);
-    BUNDLED.iter().copied().chain(craft)
+    let waraq = crate::waraq_fonts::document_fonts().into_iter().map(|f| f.bytes);
+    BUNDLED.iter().copied().chain(waraq)
 }
 
 impl FontDb {
@@ -38,7 +38,7 @@ impl FontDb {
     /// [`FontDb::with_font_dirs`] whose every scan also calls `lister` before it reads a folder,
     /// for tests that hold a scan until they let it go on.
     #[cfg(test)]
-    pub(crate) fn with_font_dirs_and_lister(font_dirs: Vec<PathBuf>, lister: craft::font_catalog::Lister) -> Self {
+    pub(crate) fn with_font_dirs_and_lister(font_dirs: Vec<PathBuf>, lister: waraq::font_catalog::Lister) -> Self {
         Self::new(font_dirs_catalog(font_dirs).with_lister(lister))
     }
 

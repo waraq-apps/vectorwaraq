@@ -1,20 +1,20 @@
-use craft::behavior::{CanvasView, EditEvent};
-use craft::ui::canvas::{ArtboardEdge, PageBorder, PageFrame, Pasteboard, PasteboardColor, PasteboardOutput};
-use craft::ui::contract::{Rename, Show as _};
-use craft::ui::primitives::Checker;
-use craft::ui::style::DataColor;
+use waraq::behavior::{CanvasView, EditEvent};
+use waraq::ui::canvas::{ArtboardEdge, PageBorder, PageFrame, Pasteboard, PasteboardColor, PasteboardOutput};
+use waraq::ui::contract::{Rename, Show as _};
+use waraq::ui::primitives::Checker;
+use waraq::ui::style::DataColor;
 use egui::Color32;
 use serde_json::json;
-use vectorcraft_geom::{BezPath, Point};
+use vectorwaraq_geom::{BezPath, Point};
 
-use super::{BodyKind, CanvasSpace, VectorcraftApp};
+use super::{BodyKind, CanvasSpace, VectorwaraqApp};
 use crate::View;
 use crate::doc_windows::Win;
 
 /// The length on screen, in points, of each arm of an artboard's center mark (a cross), at any zoom.
 const CENTER_MARK_ARM: f32 = 6.0;
 
-fn closed(r: vectorcraft_geom::Rect) -> BezPath {
+fn closed(r: vectorwaraq_geom::Rect) -> BezPath {
     let mut path = BezPath::new();
     path.move_to(Point::new(r.x0, r.y0));
     for (x, y) in [(r.x1, r.y0), (r.x1, r.y1), (r.x0, r.y1)] {
@@ -25,7 +25,7 @@ fn closed(r: vectorcraft_geom::Rect) -> BezPath {
 }
 
 /// The transparency grid's cells: the setup's two colors and its cell size.
-pub(super) fn checker_of(setup: &vectorcraft_doc::DocSetup) -> Checker {
+pub(super) fn checker_of(setup: &vectorwaraq_doc::DocSetup) -> Checker {
     let [light, dark] = setup.grid_colors.map(|c| DataColor::new(crate::panels::c32(&c)));
     Checker::new().size(setup.grid_size.cell()).colors(light, dark)
 }
@@ -33,7 +33,7 @@ pub(super) fn checker_of(setup: &vectorcraft_doc::DocSetup) -> Checker {
 /// The page frames of document `st` seen through `view`: one per artboard, named "01 - name" with the
 /// Artboard tool or several boards, filled with its paper or the transparency grid (white in Outline).
 /// Empty while the artboards are hidden.
-pub(super) fn frames(app: &VectorcraftApp, st: &vectorcraft_engine::DocState, view: &View, outline: bool) -> Vec<PageFrame> {
+pub(super) fn frames(app: &VectorwaraqApp, st: &vectorwaraq_engine::DocState, view: &View, outline: bool) -> Vec<PageFrame> {
     if !shows_artboards(app) {
         return Vec::new();
     }
@@ -66,7 +66,7 @@ pub(super) fn frames(app: &VectorcraftApp, st: &vectorcraft_engine::DocState, vi
 pub(super) fn border(outline: bool) -> PageBorder {
     if outline {
         PageBorder::Line
-    } else if vectorcraft_render::proof::overprint_preview_on() {
+    } else if vectorwaraq_render::proof::overprint_preview_on() {
         PageBorder::None
     } else {
         PageBorder::DropShadow
@@ -76,12 +76,12 @@ pub(super) fn border(outline: bool) -> PageBorder {
 /// The pasteboard's color: white in Outline, the paper under Hide Artboards, white in Overprint Preview (and Separations
 /// Preview, which turns it on), else User Interface › Canvas Color, or the interface's when that matches the interface
 /// brightness.
-pub(super) fn pasteboard_color(app: &VectorcraftApp, st: &vectorcraft_engine::DocState, outline: bool) -> PasteboardColor {
+pub(super) fn pasteboard_color(app: &VectorwaraqApp, st: &vectorwaraq_engine::DocState, outline: bool) -> PasteboardColor {
     if outline {
         PasteboardColor::Custom(DataColor::new(Color32::WHITE))
     } else if !shows_artboards(app) {
         PasteboardColor::Custom(DataColor::new(paper_color(&st.doc.setup)))
-    } else if vectorcraft_render::proof::overprint_preview_on() {
+    } else if vectorwaraq_render::proof::overprint_preview_on() {
         PasteboardColor::Custom(DataColor::new(Color32::WHITE))
     } else {
         crate::prefs_dialog::canvas_color(&app.session.prefs.canvas_color)
@@ -91,7 +91,7 @@ pub(super) fn pasteboard_color(app: &VectorcraftApp, st: &vectorcraft_engine::Do
 
 /// Applies what the pasteboard reported: a click on a name selects its artboard, a committed rename
 /// renames it. Returns the document point for the pasteboard menu. `Begin` and `Cancel` change nothing.
-pub(super) fn apply(app: &mut VectorcraftApp, out: &PasteboardOutput) -> Option<Point> {
+pub(super) fn apply(app: &mut VectorwaraqApp, out: &PasteboardOutput) -> Option<Point> {
     if let Some((i, mods)) = out.name_clicked {
         select_named_artboard(app, i, mods.shift);
     }
@@ -103,7 +103,7 @@ pub(super) fn apply(app: &mut VectorcraftApp, out: &PasteboardOutput) -> Option<
 
 /// Shows the pasteboard and artboards of window `win`'s document. `Live` applies what it reports and
 /// returns the menu point; `Pane` is display only.
-pub(super) fn show(app: &mut VectorcraftApp, ui: &mut egui::Ui, space: &CanvasSpace, win: Win, kind: BodyKind) -> Option<Point> {
+pub(super) fn show(app: &mut VectorwaraqApp, ui: &mut egui::Ui, space: &CanvasSpace, win: Win, kind: BodyKind) -> Option<Point> {
     let (Some(st), Some(view)) = (app.session.documents().get(win.0), crate::doc_windows::view(app, win)) else { return None };
     let outline = view.outline;
     let list = frames(app, st, view, outline);
@@ -122,7 +122,7 @@ pub(super) fn fade_quads(view: &CanvasView, frames: &[PageFrame]) -> Vec<[egui::
 }
 
 /// The outline of each artboard's bleed, in document space.
-pub(super) fn bleed_paths(st: &vectorcraft_engine::DocState) -> Vec<BezPath> {
+pub(super) fn bleed_paths(st: &vectorwaraq_engine::DocState) -> Vec<BezPath> {
     let setup = &st.doc.setup;
     if !setup.has_bleed() {
         return Vec::new();
@@ -134,7 +134,7 @@ pub(super) fn bleed_paths(st: &vectorcraft_engine::DocState) -> Vec<BezPath> {
 /// middle of each side to the middle of the opposite side; with Show Center Mark, a cross at the
 /// center whose arms run along the sides, [`CENTER_MARK_ARM`] points long on screen at `zoom`; with
 /// Show Video Safe Areas, the outlines of its action-safe and title-safe areas.
-pub(super) fn mark_paths(st: &vectorcraft_engine::DocState, zoom: f64) -> Vec<BezPath> {
+pub(super) fn mark_paths(st: &vectorwaraq_engine::DocState, zoom: f64) -> Vec<BezPath> {
     let arm = f64::from(CENTER_MARK_ARM) / zoom.max(1e-9);
     let line = |a: (f64, f64), b: (f64, f64)| {
         let mut path = BezPath::new();
@@ -162,32 +162,32 @@ pub(super) fn mark_paths(st: &vectorcraft_engine::DocState, zoom: f64) -> Vec<Be
 
 /// Do the artboards show? View › Hide Artboards hides them, except for the Artboard tool, which
 /// edits them.
-pub(super) fn shows_artboards(app: &VectorcraftApp) -> bool {
+pub(super) fn shows_artboards(app: &VectorwaraqApp) -> bool {
     app.ui.view.artboards || app.session.tool_id() == "artboard"
 }
 
 /// The color of the paper: Simulate Colored Paper's, else white.
-pub(super) fn paper_color(setup: &vectorcraft_doc::DocSetup) -> Color32 {
+pub(super) fn paper_color(setup: &vectorwaraq_doc::DocSetup) -> Color32 {
     if setup.simulate_paper { crate::panels::c32(&setup.paper()) } else { Color32::WHITE }
 }
 
 /// The color of artboard `ab`'s paper, the paper `paper`: an artboard with a background color
 /// multiplies it with the paper, each sRGB channel artboard × paper / 255, rounded.
-pub(super) fn artboard_paper(ab: &vectorcraft_doc::Artboard, paper: Color32) -> Color32 {
+pub(super) fn artboard_paper(ab: &vectorwaraq_doc::Artboard, paper: Color32) -> Color32 {
     ab.color.map_or(paper, |c| crate::panels::c32(&c) * paper)
 }
 
 /// The transparency grid covers the artboards of document `st`: it is shown, and the Background
 /// Contents are transparent.
-pub(super) fn shows_transparency_grid(st: &vectorcraft_engine::DocState) -> bool {
-    st.transparency_grid && st.doc.setup.background == vectorcraft_doc::Background::Transparent
+pub(super) fn shows_transparency_grid(st: &vectorwaraq_engine::DocState) -> bool {
+    st.transparency_grid && st.doc.setup.background == vectorwaraq_doc::Background::Transparent
 }
 
 /// Does the area outside the artboards draw darker? Artboard Options › Fade Region Outside Artboard
 /// darkens it while the Artboard tool is active, and with Update While Dragging off it draws as
 /// usual while the tool moves or resizes an artboard. Presentation Mode, exports and prints never
 /// draw the fade.
-pub(super) fn fades_outside_artboards(app: &VectorcraftApp) -> bool {
+pub(super) fn fades_outside_artboards(app: &VectorwaraqApp) -> bool {
     let prefs = &app.session.prefs;
     app.ui.screen_mode != 3
         && app.session.tool_id() == "artboard"
@@ -195,7 +195,7 @@ pub(super) fn fades_outside_artboards(app: &VectorcraftApp) -> bool {
         && (prefs.artboard_update_while_dragging || !app.session.tool_transforming())
 }
 
-pub(super) fn select_named_artboard(app: &mut VectorcraftApp, index: usize, shift: bool) {
+pub(super) fn select_named_artboard(app: &mut VectorwaraqApp, index: usize, shift: bool) {
     let n = app.session.active().map(|st| st.doc.artboards.len()).unwrap_or(0);
     if index >= n {
         return;
@@ -212,7 +212,7 @@ pub(super) fn select_named_artboard(app: &mut VectorcraftApp, index: usize, shif
     }
 }
 
-pub(super) fn commit_artboard_name(app: &mut VectorcraftApp, index: usize, text: &str) {
+pub(super) fn commit_artboard_name(app: &mut VectorwaraqApp, index: usize, text: &str) {
     let trimmed = text.trim();
     if trimmed.is_empty() {
         return;

@@ -5,11 +5,11 @@
 //! Fields: `color` (`#rrggbb`, or a preset's name such as "Light Blue").
 
 use serde_json::{Map, Value, json};
-use vectorcraft_color::Color;
-use vectorcraft_doc::LAYER_COLORS;
+use vectorwaraq_color::Color;
+use vectorwaraq_doc::LAYER_COLORS;
 
 use super::option_form::{self, OptionSpec};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The dialog kind of Tile Edge Color.
 pub const KIND: &str = "tileEdgeColor";
@@ -28,14 +28,14 @@ pub(super) static SPEC: OptionSpec = OptionSpec {
 };
 
 /// Open Tile Edge Color on the current preference.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let values = Map::from_iter([("color".to_owned(), json!(app.session.prefs.pattern_tile_edge_color))]);
     option_form::open(app, &SPEC, values, Value::Null).ok_or("no window")?;
     Ok(Value::Null)
 }
 
 /// OK: the colour as `#rrggbb` is the preference.
-fn run(app: &mut VectorcraftApp, values: &Map<String, Value>, _: &Value) -> Result<Value, String> {
+fn run(app: &mut VectorwaraqApp, values: &Map<String, Value>, _: &Value) -> Result<Value, String> {
     let hex = checked(values.get("color").and_then(Value::as_str).unwrap_or_default())?.to_hex();
     app.run("prefs.set", json!({ "key": "patternTileEdgeColor", "value": hex }))
 }
@@ -69,7 +69,7 @@ pub(super) fn checked(color: &str) -> Result<Color, String> {
 mod tests {
     use super::super::option_form::tests::{app, fields, held, is_open, press_ok, set};
     use super::*;
-    use craft::ui::dialog::HeldOk;
+    use waraq::ui::dialog::HeldOk;
 
     #[test]
     fn presets_or_custom_colours_set_the_preference() {

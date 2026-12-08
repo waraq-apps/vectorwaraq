@@ -4,14 +4,14 @@
 
 use std::sync::{Mutex, MutexGuard};
 
-use craft::ui::shell::embed;
+use waraq::ui::shell::embed;
 use egui_kittest::Harness;
 use serde_json::json;
-use vectorcraft_color::Color;
-use vectorcraft_color::cms::{self, ColorSettings, DISPLAY_P3, PROPHOTO_RGB, SRGB, WIDE_GAMUT_RGB};
-use vectorcraft_engine::Session;
-use vectorcraft_ui_egui::VectorcraftApp;
-use vectorcraft_ui_egui::panels::color::{color_of_values, model_values, show};
+use vectorwaraq_color::Color;
+use vectorwaraq_color::cms::{self, ColorSettings, DISPLAY_P3, PROPHOTO_RGB, SRGB, WIDE_GAMUT_RGB};
+use vectorwaraq_engine::Session;
+use vectorwaraq_ui_egui::VectorwaraqApp;
+use vectorwaraq_ui_egui::panels::color::{color_of_values, model_values, show};
 
 // This integration binary contains only these tests; its app-wide CMS is independent of other
 // test binaries. Serialize its cases and restore settings even when an assertion fails.
@@ -78,11 +78,11 @@ fn rgb_edits_preserve_untouched_working_channels() {
 /// installed on its context, the app has the window as the hosts hand it, and the first frame had the app's input.
 fn harness(
     size: egui::Vec2,
-    mut app: VectorcraftApp,
-    mut pass: impl FnMut(&mut egui::Ui, &mut VectorcraftApp) + 'static,
-) -> Harness<'static, VectorcraftApp> {
+    mut app: VectorwaraqApp,
+    mut pass: impl FnMut(&mut egui::Ui, &mut VectorwaraqApp) + 'static,
+) -> Harness<'static, VectorwaraqApp> {
     let ctx = egui::Context::default();
-    embed::install(&ctx, craft::ui::testing::install_spec(), &vectorcraft_ui_egui::ui_fonts()).unwrap();
+    embed::install(&ctx, waraq::ui::testing::install_spec(), &vectorwaraq_ui_egui::ui_fonts()).unwrap();
     app.adopt_context(&ctx);
     embed::before_input(&ctx, |out| app.frame_input(out));
     let mut harness =
@@ -93,13 +93,13 @@ fn harness(
 
 /// Runs the commands the frames since the last call fired and gives the runtime the app's input for the next frame,
 /// as the hosts do before each frame.
-fn input(harness: &mut Harness<'static, VectorcraftApp>) {
+fn input(harness: &mut Harness<'static, VectorwaraqApp>) {
     let ctx = harness.ctx.clone();
     embed::before_input(&ctx, |out| harness.state_mut().frame_input(out));
 }
 
 /// `n` frames of `harness`, each followed by the app's input.
-fn frames(harness: &mut Harness<'static, VectorcraftApp>, n: usize) {
+fn frames(harness: &mut Harness<'static, VectorwaraqApp>, n: usize) {
     for _ in 0..n {
         harness.step();
         input(harness);
@@ -113,7 +113,7 @@ fn picker_rgb_fields_show_working_values() {
 
     for profile in [SRGB, DISPLAY_P3, WIDE_GAMUT_RGB, PROPHOTO_RGB] {
         let _space = WorkingSpace::new(profile);
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
         let mut harness = harness(egui::vec2(1280.0, 900.0), app, |ui, app| {
             app.tick(ui.ctx());
@@ -137,7 +137,7 @@ fn color_panel_slider_preserves_native_channels_and_undo() {
     use egui_kittest::kittest::Queryable;
 
     let _space = WorkingSpace::new(DISPLAY_P3);
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
     app.run("paint.setFill", json!({"color": [0.4, 0.3, 0.2]})).unwrap();

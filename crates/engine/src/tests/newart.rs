@@ -4,8 +4,8 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_color::{BlendMode, Paint};
-use vectorcraft_doc::{Appearance, Dash, LineCap, Node};
+use vectorwaraq_color::{BlendMode, Paint};
+use vectorwaraq_doc::{Appearance, Dash, LineCap, Node};
 
 use crate::*;
 
@@ -60,7 +60,7 @@ fn stroke_options_set_with_nothing_selected_carry_to_the_next_object() {
     let st = node(&s, id).appearance.stroke().unwrap().clone();
     assert_eq!((st.cap, st.width, st.end_arrow.is_some()), (LineCap::Round, 3.0, true));
     assert_eq!(st.dash, Some(Dash { pattern: vec![4.0, 2.0], ..Default::default() }));
-    assert_eq!(node(&s, id).appearance.fill_paint(), Paint::solid(vectorcraft_color::Color::WHITE), "the fill stays the proxy's");
+    assert_eq!(node(&s, id).appearance.fill_paint(), Paint::solid(vectorwaraq_color::Color::WHITE), "the fill stays the proxy's");
     assert_eq!(node(&s, before).appearance.stroke().unwrap().cap, LineCap::Butt, "art drawn before keeps its stroke");
     // Editing a selected object's stroke leaves the template alone.
     run(&mut s, "stroke.set", json!({"cap": "square"}));
@@ -328,7 +328,7 @@ fn selecting_leaves_the_stroke_panels_options_for_new_art_alone() {
 fn a_sampled_paint_stays_until_the_selection_changes() {
     let mut s = session();
     let a = painted(&mut s, 20.0, "#ff0000", "#00ff00", 5.0);
-    let sampled = Paint::solid(vectorcraft_color::Color::WHITE);
+    let sampled = Paint::solid(vectorwaraq_color::Color::WHITE);
     s.paint.fill = sampled.clone();
     run(&mut s, "transparency.set", json!({"opacity": 50}));
     assert_eq!(s.paint.fill, sampled, "not a selection command");
@@ -400,7 +400,7 @@ fn set_new_art_changes_the_next_object_and_not_the_selection() {
     let id = rect(&mut s, 200.0);
     let ap = node(&s, id).appearance;
     let (fill, st) = (ap.fill().unwrap(), ap.stroke().unwrap());
-    assert_eq!(fill.paint, Paint::solid(vectorcraft_color::Color::rgb(1.0, 0.0, 0.0)));
+    assert_eq!(fill.paint, Paint::solid(vectorwaraq_color::Color::rgb(1.0, 0.0, 0.0)));
     assert!(fill.overprint);
     assert_eq!((st.paint.clone(), st.width, st.cap), (Paint::None, 4.0, LineCap::Round));
     assert_eq!(st.dash, Some(Dash { pattern: vec![3.0, 1.0], offset: 1.0, ..Default::default() }));
@@ -483,7 +483,7 @@ fn new_type(s: &mut Session, p: Value) -> Node {
 /// The fill of `n`'s first run of characters.
 fn char_fill(n: &Node) -> Paint {
     match &n.kind {
-        vectorcraft_doc::NodeKind::Text(t) => t.runs[0].style.fill.clone(),
+        vectorwaraq_doc::NodeKind::Text(t) => t.runs[0].style.fill.clone(),
         _ => panic!("{} is not type", n.id.0),
     }
 }
@@ -618,7 +618,7 @@ fn new_type_that_text_wrap_moves_takes_the_styles_gradient_on_the_frame_it_ends_
         let b = n.geometric_bounds().unwrap();
         assert!(b.height() > 80.0, "the frame grows below the wrap object: {b:?} ({p})");
         let mut placed = style.appearance.clone();
-        placed.rebase_gradients(vectorcraft_doc::GraphicStyle::UNIT_BOX, b);
+        placed.rebase_gradients(vectorwaraq_doc::GraphicStyle::UNIT_BOX, b);
         assert_eq!(*n.appearance, placed, "{p}");
     }
 }

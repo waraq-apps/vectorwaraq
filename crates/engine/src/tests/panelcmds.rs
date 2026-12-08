@@ -1,8 +1,8 @@
 //! Panel-support commands (`cmd/{panelcmds,gradient,appearance,stroke,swatch,style}.rs`).
 
 use serde_json::json;
-use vectorcraft_color::{Color, GradientKind, Paint};
-use vectorcraft_doc::{AppearanceItem, LayerColor, NodeKind};
+use vectorwaraq_color::{Color, GradientKind, Paint};
+use vectorwaraq_doc::{AppearanceItem, LayerColor, NodeKind};
 
 use crate::*;
 
@@ -17,7 +17,7 @@ fn rect(s: &mut Session) -> NodeId {
     NodeId(r["id"].as_u64().unwrap())
 }
 
-fn node(s: &Session, id: NodeId) -> vectorcraft_doc::Node {
+fn node(s: &Session, id: NodeId) -> vectorwaraq_doc::Node {
     s.doc().unwrap().doc.node(id).unwrap().clone()
 }
 
@@ -132,20 +132,20 @@ fn artboards_are_added_and_duplicated_on_a_side() {
     let src = board(&s, 0);
     let before = undo(&s);
     assert_eq!(s.execute("artboard.new", &json!({"beside": 0, "side": "bottom"})).unwrap()["index"], 1);
-    assert_eq!(board(&s, 1), src + vectorcraft_geom::Vec2::new(0.0, src.height() + 20.0), "same size, 20 pt below");
+    assert_eq!(board(&s, 1), src + vectorwaraq_geom::Vec2::new(0.0, src.height() + 20.0), "same size, 20 pt below");
     assert_eq!(undo(&s), before + 1, "one undo step");
     assert!(!s.doc().unwrap().doc.artboard_has_art(board(&s, 1)), "the new artboard is empty");
     s.execute("artboard.new", &json!({"beside": 0, "side": "left"})).unwrap();
-    assert_eq!(board(&s, 2), src + vectorcraft_geom::Vec2::new(-(src.width() + 20.0), 0.0));
+    assert_eq!(board(&s, 2), src + vectorwaraq_geom::Vec2::new(-(src.width() + 20.0), 0.0));
     s.execute("artboard.new", &json!({"side": "top"})).unwrap();
-    assert_eq!(board(&s, 3), board(&s, 2) + vectorcraft_geom::Vec2::new(0.0, -(src.height() + 20.0)), "by default beside the last");
+    assert_eq!(board(&s, 3), board(&s, 2) + vectorwaraq_geom::Vec2::new(0.0, -(src.height() + 20.0)), "by default beside the last");
     s.execute("artboard.new", &json!({"side": "top", "beside": null, "x": null})).unwrap();
     s.execute("edit.undo", &json!({})).unwrap();
 
     let before = undo(&s);
     let out = s.execute("artboard.duplicate", &json!({"index": 0, "side": "right", "art": true})).unwrap();
     assert_eq!(out["index"], 4);
-    let dv = vectorcraft_geom::Vec2::new(src.width() + 20.0, 0.0);
+    let dv = vectorwaraq_geom::Vec2::new(src.width() + 20.0, 0.0);
     assert_eq!(board(&s, 4), src + dv, "the copy sits 20 pt right of the artboard it copies");
     let copies: Vec<NodeId> = out["ids"].as_array().unwrap().iter().map(|v| NodeId(v.as_u64().unwrap())).collect();
     assert_eq!(copies.len(), 1);
@@ -319,12 +319,12 @@ fn artboard_color_round_trips_through_the_native_format() {
     let mut s = session();
     s.execute("artboard.new", &json!({})).unwrap();
     s.execute("artboard.setProps", &json!({"index": 1, "color": {"c": 10, "m": 20, "y": 30, "k": 40}})).unwrap();
-    let bytes = vectorcraft_format::save(&s.doc().unwrap().doc, false);
+    let bytes = vectorwaraq_format::save(&s.doc().unwrap().doc, false);
     let saved: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
     let keys = |i: usize| saved["document"]["artboards"][i].as_object().unwrap().keys().cloned().collect::<Vec<_>>();
     assert_eq!(keys(0), ["id", "name", "rect", "show_center_mark", "show_cross_hairs"]);
     assert!(keys(1).contains(&"color".to_string()), "{:?}", keys(1));
-    let back = vectorcraft_format::load(&bytes).unwrap();
+    let back = vectorwaraq_format::load(&bytes).unwrap();
     assert_eq!(back.artboards[0].color, None);
     assert_eq!(back.artboards[1].color, Some(Color::cmyk(0.1, 0.2, 0.3, 0.4)));
     assert_eq!(back.artboards, s.doc().unwrap().doc.artboards);
@@ -819,7 +819,7 @@ fn duplicate_artboards_copies_every_selected_artboard_in_one_step() {
 /// doesn't move on its own.
 #[test]
 fn artboard_tool_arrow_keys_move_the_selected_artboards_with_their_art() {
-    use vectorcraft_tools::{Mods, ToolKey};
+    use vectorwaraq_tools::{Mods, ToolKey};
     let mut s = session();
     let [a, b, c] = two_selected_artboards(&mut s);
     s.execute("prefs.set", &json!({"key": "keyboardIncrement", "value": 4})).unwrap();
@@ -961,7 +961,7 @@ fn copied_artboards_take_a_free_id_and_keep_their_own_guides() {
         ("edit.paste", json!({})),
     ] {
         let mut s = Session::new();
-        let mut d = vectorcraft_doc::Document::new(800.0, 600.0);
+        let mut d = vectorwaraq_doc::Document::new(800.0, 600.0);
         d.artboards[0].id = u32::MAX;
         s.add_document(d, None);
         s.execute("guide.add", &json!({"vertical": true, "pos": 100, "artboard": 0})).unwrap();
@@ -1072,7 +1072,7 @@ fn art_on_a_locked_artboard_added_after_another_object_stays_unselected() {
 /// keeps the members selected.
 #[test]
 fn new_art_on_a_locked_artboard_stays_editable_until_the_selection_leaves_it() {
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use vectorwaraq_tools::{PointerEvent, PointerKind};
     let mut s = session();
     let a = rect(&mut s);
     s.execute("artboard.new", &json!({"x": 1000, "y": 0, "width": 400, "height": 400})).unwrap();
@@ -1252,7 +1252,7 @@ fn locked_art_session(on: bool) -> Session {
 }
 
 /// The bounds of every object in the document, and how many objects the clipboard holds.
-fn art_and_clipboard(s: &Session) -> (Vec<Option<vectorcraft_geom::Rect>>, usize) {
+fn art_and_clipboard(s: &Session) -> (Vec<Option<vectorwaraq_geom::Rect>>, usize) {
     let mut art = vec![];
     for layer in &s.doc().unwrap().doc.layers {
         layer.walk(&mut |n| {
@@ -1401,7 +1401,7 @@ fn a_list_of_artboards_takes_each_entrys_lock() {
 fn artboard_lock_round_trips_through_the_native_format() {
     let mut s = session();
     s.execute("artboard.new", &json!({})).unwrap();
-    let save = |s: &Session| vectorcraft_format::save(&s.doc().unwrap().doc, false);
+    let save = |s: &Session| vectorwaraq_format::save(&s.doc().unwrap().doc, false);
     let before = save(&s);
     s.execute("artboard.setProps", &json!({"index": 1, "locked": true})).unwrap();
     let bytes = save(&s);
@@ -1409,7 +1409,7 @@ fn artboard_lock_round_trips_through_the_native_format() {
     let keys = saved["document"]["artboards"][0].as_object().unwrap().keys().cloned().collect::<Vec<_>>();
     assert_eq!(keys, ["id", "name", "rect", "show_center_mark", "show_cross_hairs"]);
     assert_eq!(saved["document"]["artboards"][1]["locked"], true);
-    let back = vectorcraft_format::load(&bytes).unwrap();
+    let back = vectorwaraq_format::load(&bytes).unwrap();
     assert!(back.artboards[1].locked && !back.artboards[0].locked);
     assert_eq!(back.artboards, s.doc().unwrap().doc.artboards);
     s.execute("artboard.setProps", &json!({"index": 1, "locked": false})).unwrap();
@@ -1481,7 +1481,7 @@ fn artboard_display_marks_are_set_and_cleared_in_one_undo_step() {
 fn artboard_display_marks_round_trip_through_the_native_format() {
     let mut s = session();
     s.execute("artboard.new", &json!({})).unwrap();
-    let save = |s: &Session| vectorcraft_format::save(&s.doc().unwrap().doc, false);
+    let save = |s: &Session| vectorwaraq_format::save(&s.doc().unwrap().doc, false);
     let before = save(&s);
     s.execute("artboard.setProps", &json!({"artboards": [{"index": 0, "showCenterMark": true}, {"index": 1, "showCrossHairs": true}]})).unwrap();
     let bytes = save(&s);
@@ -1489,7 +1489,7 @@ fn artboard_display_marks_round_trip_through_the_native_format() {
     let ab = |i: usize| saved["document"]["artboards"][i].clone();
     assert_eq!((ab(0)["show_center_mark"].clone(), ab(0)["show_cross_hairs"].clone()), (json!(true), json!(false)));
     assert_eq!((ab(1)["show_center_mark"].clone(), ab(1)["show_cross_hairs"].clone()), (json!(false), json!(true)));
-    let back = vectorcraft_format::load(&bytes).unwrap();
+    let back = vectorwaraq_format::load(&bytes).unwrap();
     assert_eq!(back.artboards, s.doc().unwrap().doc.artboards);
     s.execute("artboard.setProps", &json!({"artboards": [{"index": 0, "showCenterMark": false}, {"index": 1, "showCrossHairs": false}]})).unwrap();
     assert_eq!(save(&s), before, "off again, the file is as it was");
@@ -1500,7 +1500,7 @@ fn artboard_display_marks_round_trip_through_the_native_format() {
         a.remove("show_center_mark");
         a.remove("show_cross_hairs");
     }
-    let back = vectorcraft_format::load(&serde_json::to_vec(&old).unwrap()).unwrap();
+    let back = vectorwaraq_format::load(&serde_json::to_vec(&old).unwrap()).unwrap();
     assert!(back.artboards.iter().all(|a| !a.show_center_mark && !a.show_cross_hairs));
 }
 
@@ -1520,9 +1520,9 @@ fn artboard_display_marks_stay_out_of_exports() {
     .unwrap();
     let on = doc(&s);
     assert_ne!(on.artboards, off.artboards);
-    assert_eq!(vectorcraft_svg::export(&on, &Default::default()), vectorcraft_svg::export(&off, &Default::default()));
+    assert_eq!(vectorwaraq_svg::export(&on, &Default::default()), vectorwaraq_svg::export(&off, &Default::default()));
     // Fix the export date so metadata does not change between the two exports.
-    let options = vectorcraft_pdf::PdfOptions { created: Some(0), ..Default::default() };
+    let options = vectorwaraq_pdf::PdfOptions { created: Some(0), ..Default::default() };
     assert_eq!(crate::export_pdf(&on, &options).unwrap(), crate::export_pdf(&off, &options).unwrap());
 }
 
@@ -1691,7 +1691,7 @@ fn artboard_guide_labels_round_trip_through_the_native_format() {
     let mut s = session();
     rect(&mut s);
     s.execute("artboard.new", &json!({})).unwrap();
-    let save = |s: &Session| vectorcraft_format::save(&s.doc().unwrap().doc, false);
+    let save = |s: &Session| vectorwaraq_format::save(&s.doc().unwrap().doc, false);
     let before = save(&s);
     let plain = (*s.doc().unwrap().doc).clone();
     s.execute("artboard.setProps", &json!({"artboards": [{"index": 0, "guideLabel": "Green"}, {"index": 1, "guideLabel": "#102030"}]})).unwrap();
@@ -1699,12 +1699,12 @@ fn artboard_guide_labels_round_trip_through_the_native_format() {
     let saved: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
     let ab = |i: usize| saved["document"]["artboards"][i]["guide_label"].clone();
     assert_eq!((ab(0), ab(1)), (json!({"Preset": 2}), json!({"Custom": [16, 32, 48]})));
-    let back = vectorcraft_format::load(&bytes).unwrap();
+    let back = vectorwaraq_format::load(&bytes).unwrap();
     assert_eq!(back.artboards, s.doc().unwrap().doc.artboards);
     // Screen-only: SVG and PDF exports are the same as without the labels.
     let on = (*s.doc().unwrap().doc).clone();
-    assert_eq!(vectorcraft_svg::export(&on, &Default::default()), vectorcraft_svg::export(&plain, &Default::default()));
-    let options = vectorcraft_pdf::PdfOptions { created: Some(0), ..Default::default() };
+    assert_eq!(vectorwaraq_svg::export(&on, &Default::default()), vectorwaraq_svg::export(&plain, &Default::default()));
+    let options = vectorwaraq_pdf::PdfOptions { created: Some(0), ..Default::default() };
     assert_eq!(crate::export_pdf(&on, &options).unwrap(), crate::export_pdf(&plain, &options).unwrap());
     s.execute("artboard.setProps", &json!({"artboards": [{"index": 0, "guideLabel": null}, {"index": 1, "guideLabel": null}]})).unwrap();
     assert_eq!(save(&s), before, "without labels, the file is as it was");
@@ -1713,14 +1713,14 @@ fn artboard_guide_labels_round_trip_through_the_native_format() {
     let mut edited = saved.clone();
     edited["document"]["artboards"][0]["guide_label"] = json!({"Preset": 27});
     edited["document"]["artboards"][1]["guide_label"] = json!({"Preset": 26});
-    let back = vectorcraft_format::load(&serde_json::to_vec(&edited).unwrap()).unwrap();
+    let back = vectorwaraq_format::load(&serde_json::to_vec(&edited).unwrap()).unwrap();
     assert_eq!((back.artboards[0].guide_label, back.artboards[1].guide_label), (None, Some(LayerColor::Preset(26))));
     for bad in [json!({"Preset": 256}), json!({"Custom": [1, 2]}), json!("Red"), json!({"Custom": [1, 2, 300]})] {
         edited["document"]["artboards"][0]["guide_label"] = bad.clone();
-        assert!(vectorcraft_format::load(&serde_json::to_vec(&edited).unwrap()).is_err(), "{bad}");
+        assert!(vectorwaraq_format::load(&serde_json::to_vec(&edited).unwrap()).is_err(), "{bad}");
     }
     edited["document"]["artboards"][0]["guide_label"] = json!(null);
-    let back = vectorcraft_format::load(&serde_json::to_vec(&edited).unwrap()).unwrap();
+    let back = vectorwaraq_format::load(&serde_json::to_vec(&edited).unwrap()).unwrap();
     assert_eq!(back.artboards[0].guide_label, None);
 }
 
@@ -1732,7 +1732,7 @@ fn artboard_guide_labels_round_trip_through_the_native_format() {
 fn artboard_video_display_options_round_trip_through_the_native_format() {
     let mut s = session();
     s.execute("artboard.new", &json!({})).unwrap();
-    let save = |s: &Session| vectorcraft_format::save(&s.doc().unwrap().doc, false);
+    let save = |s: &Session| vectorwaraq_format::save(&s.doc().unwrap().doc, false);
     let before = save(&s);
     s.execute(
         "artboard.setProps",
@@ -1746,7 +1746,7 @@ fn artboard_video_display_options_round_trip_through_the_native_format() {
     assert!(ab(0).get("video_ruler_pixel_aspect_ratio").is_none(), "square pixels aren't written: {}", ab(0));
     assert_eq!(ab(1)["video_ruler_pixel_aspect_ratio"], json!(0.9));
     assert!(ab(1).get("show_video_safe_areas").is_none(), "hidden safe areas aren't written: {}", ab(1));
-    let back = vectorcraft_format::load(&bytes).unwrap();
+    let back = vectorwaraq_format::load(&bytes).unwrap();
     assert_eq!(back.artboards, s.doc().unwrap().doc.artboards);
     assert_eq!((back.artboards[0].show_video_safe_areas, back.artboards[1].video_ruler_pixel_aspect_ratio), (true, 0.9));
     s.execute("artboard.setProps", &json!({"artboards": [{"index": 0, "showVideoSafeAreas": false}, {"index": 1, "videoRulerPixelAspectRatio": 1}]}))
@@ -1759,12 +1759,12 @@ fn artboard_video_display_options_round_trip_through_the_native_format() {
         a.remove("show_video_safe_areas");
         a.remove("video_ruler_pixel_aspect_ratio");
     }
-    let back = vectorcraft_format::load(&serde_json::to_vec(&old).unwrap()).unwrap();
+    let back = vectorwaraq_format::load(&serde_json::to_vec(&old).unwrap()).unwrap();
     assert!(back.artboards.iter().all(|a| !a.show_video_safe_areas && a.video_ruler_pixel_aspect_ratio == 1.0));
     for (written, opens) in [(json!(0), 0.1), (json!(-3), 0.1), (json!(1e9), 10.0), (json!(2.5), 2.5)] {
         let mut file: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
         file["document"]["artboards"][1]["video_ruler_pixel_aspect_ratio"] = written.clone();
-        let back = vectorcraft_format::load(&serde_json::to_vec(&file).unwrap()).unwrap();
+        let back = vectorwaraq_format::load(&serde_json::to_vec(&file).unwrap()).unwrap();
         assert_eq!(back.artboards[1].video_ruler_pixel_aspect_ratio, opens, "{written}");
     }
 }
@@ -1828,22 +1828,22 @@ fn text_set_format() {
     assert_eq!(t.first_style().kerning, None);
     assert!(s.execute("text.setFormat", &json!({"ids": [id.0]})).is_err());
     // Paragraph composer: Every-line by default, undoable.
-    assert_eq!(t.para.composer, vectorcraft_doc::Composer::EveryLine);
+    assert_eq!(t.para.composer, vectorwaraq_doc::Composer::EveryLine);
     s.execute("text.setFormat", &json!({"ids": [id.0], "composer": "singleLine"})).unwrap();
     let NodeKind::Text(t) = node(&s, id).kind else { panic!() };
-    assert_eq!(t.para.composer, vectorcraft_doc::Composer::SingleLine);
+    assert_eq!(t.para.composer, vectorwaraq_doc::Composer::SingleLine);
     assert!(s.execute("text.setFormat", &json!({"ids": [id.0], "composer": "best"})).is_err());
     assert!(s.execute("text.setFormat", &json!({"ids": [id.0], "composer": 1})).is_err());
     s.execute("edit.undo", &json!({})).unwrap();
     let NodeKind::Text(t) = node(&s, id).kind else { panic!() };
-    assert_eq!(t.para.composer, vectorcraft_doc::Composer::EveryLine);
+    assert_eq!(t.para.composer, vectorwaraq_doc::Composer::EveryLine);
 }
 
 /// `text.setFormat {composer}` takes the two Middle Eastern & South Asian and the two Standard
 /// composers, each per paragraph and one undo step; any other value is refused and names them all.
 #[test]
 fn text_set_format_takes_the_four_composers() {
-    use vectorcraft_doc::Composer;
+    use vectorwaraq_doc::Composer;
     let mut s = session();
     let r = s.execute("text.create", &json!({"x": 10, "y": 100, "text": "One\nTwo"})).unwrap();
     let id = NodeId(r["id"].as_u64().unwrap());
@@ -1879,9 +1879,9 @@ fn stroke_advanced_scale_swap_flip() {
     let n = node(&s, id);
     let st = n.appearance.stroke().unwrap();
     assert_eq!(st.start_arrow, None);
-    assert_eq!(st.end_arrow, Some(vectorcraft_doc::Arrowhead::Triangle));
+    assert_eq!(st.end_arrow, Some(vectorwaraq_doc::Arrowhead::Triangle));
     assert_eq!(st.arrow_scale, (200.0, 50.0));
-    assert_eq!(st.profile.as_ref().unwrap().points, vectorcraft_doc::WidthProfile::taper_start().points);
+    assert_eq!(st.profile.as_ref().unwrap().points, vectorwaraq_doc::WidthProfile::taper_start().points);
     assert!(s.execute("stroke.setAdvanced", &json!({})).is_err());
     assert!(s.execute("stroke.setAdvanced", &json!({"flipProfile": "sideways"})).is_err());
 }
@@ -1932,7 +1932,7 @@ fn delete_empty_artboards_deletes_those_with_no_art_in_one_step() {
 fn artboards_with_selected_guides(n: usize, key: usize) -> Session {
     let mut s = row_of_artboards(n);
     s.edit("selection fixture", |d, sel| {
-        d.add_ruler_guide(&vectorcraft_doc::Guide::new(false, 75.0));
+        d.add_ruler_guide(&vectorwaraq_doc::Guide::new(false, 75.0));
         sel.guides = d.ruler_guides().iter().filter_map(|g| g.id).collect();
         let on_key = d.artboards[key].id;
         sel.key_guide = d.ruler_guides().iter().find(|g| g.artboard == Some(on_key)).and_then(|g| g.id);
@@ -1943,7 +1943,7 @@ fn artboards_with_selected_guides(n: usize, key: usize) -> Session {
 }
 
 /// A document's artboards, ruler guides, selected guides and key guide.
-type BoardsAndGuides = (Vec<vectorcraft_doc::Artboard>, Vec<vectorcraft_doc::Guide>, Vec<NodeId>, Option<NodeId>);
+type BoardsAndGuides = (Vec<vectorwaraq_doc::Artboard>, Vec<vectorwaraq_doc::Guide>, Vec<NodeId>, Option<NodeId>);
 
 /// The artboards, guides, selected guides and key guide after deleting artboards `indices` of the
 /// open document one at a time, the last first. A clone shares the document's retired artboard id,
@@ -2087,7 +2087,7 @@ fn delete_empty_artboards_measures_clipped_art_through_the_clip() {
     assert_eq!(layer.children().unwrap().len(), 2, "both in their own layer");
     s.execute("layer.clippingMask.toggle", &json!({"id": layer.id.0})).unwrap();
     let layer = layer_of(&s);
-    assert!(matches!(layer.kind, vectorcraft_doc::NodeKind::Layer { clip: true, .. }));
+    assert!(matches!(layer.kind, vectorwaraq_doc::NodeKind::Layer { clip: true, .. }));
     let first = layer.children().unwrap()[0].id;
     assert_eq!(first, layer_clip, "the layer's first object clips the rest");
     assert_eq!(s.execute("artboard.deleteEmpty", &json!({})).unwrap(), json!({"deleted": [1, 3]}));
@@ -2405,8 +2405,8 @@ fn delete_empty_artboards_check_matches_measuring_after_varied_changes() {
 /// [`Document::any_artboard_without_art`] answers as asking [`Document::artboard_has_art`] of each.
 #[test]
 fn empty_artboard_checks_match_the_visual_bounds_on_varied_strokes() {
-    use vectorcraft_doc::{Appearance, AppearanceItem, Arrowhead, Dash, LineCap, LineJoin, StrokeAlign, StrokeLayer, WidthProfile};
-    use vectorcraft_geom::Rect;
+    use vectorwaraq_doc::{Appearance, AppearanceItem, Arrowhead, Dash, LineCap, LineJoin, StrokeAlign, StrokeLayer, WidthProfile};
+    use vectorwaraq_geom::Rect;
     let mut seed: u64 = 0xa27b_0a2d_e6b7;
     let mut next = |n: u64| {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);

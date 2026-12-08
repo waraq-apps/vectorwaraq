@@ -19,14 +19,14 @@
 //! Load Actions… also reads the action sets another app saves as text (`.aia`, through
 //! `actionSet.read`), a Set Selection step as a Select Object step.
 
-use craft::automation::actions::{Action, ActionColor, ActionStep, ActionsFile};
-use craft::host::{PickKind, PickRequest, Picked}; // PLAN: assumed path of the host's picker types in the app's `craft` facade
+use waraq::automation::actions::{Action, ActionColor, ActionStep, ActionsFile};
+use waraq::host::{PickKind, PickRequest, Picked}; // PLAN: assumed path of the host's picker types in the app's `waraq` facade
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::keys::FunctionKey;
 use super::model;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::file_asks::{self, Owner}; // PLAN: assumed home of fl.A3 and fl.A6
 
 /// The command that saves an action set to a file ([`save_set`]).
@@ -194,12 +194,12 @@ fn ui_steps_in<'a>(command: &str, params: &'a Value) -> Vec<&'a Value> {
 }
 
 /// A folder preference whose value in a step running `command` with `params` names a folder
-/// ([`vectorcraft_engine::cmd::prefscmds::names_a_folder`]): in a `prefs.set` step, given as
+/// ([`vectorwaraq_engine::cmd::prefscmds::names_a_folder`]): in a `prefs.set` step, given as
 /// `{key, value}` or in `values`, and in a `command.batch` step, in any of its commands at any depth.
 /// Every such value is found, also one under `values` that `{key, value}` replaces when the step runs,
 /// because [`write_set`] writes the params as they are.
 fn folder_pref_in(command: &str, params: &Value) -> Option<String> {
-    use vectorcraft_engine::cmd::prefscmds::names_a_folder;
+    use vectorwaraq_engine::cmd::prefscmds::names_a_folder;
     match command {
         "prefs.set" => {
             let names = |key: &str, value: &Value| value.as_str().is_some_and(|v| names_a_folder(key, v));
@@ -292,7 +292,7 @@ pub fn read_set(text: &str, name: &str) -> Result<(String, Vec<Action>), String>
         return Err("not an action set file".into());
     }
     let mut select_paths = f.actions.iter().flat_map(|a| &a.steps).flat_map(|s| select_paths_in(&s.command, &s.params));
-    if select_paths.any(|p| vectorcraft_engine::stored_path_params(p).is_err()) {
+    if select_paths.any(|p| vectorwaraq_engine::stored_path_params(p).is_err()) {
         return Err("not an action set file".into());
     }
     let mut select_objects = f.actions.iter().flat_map(|a| &a.steps).flat_map(|s| select_objects_in(&s.command, &s.params));
@@ -346,7 +346,7 @@ pub(super) fn set_file_stem(name: &str) -> String {
 /// file, more than 1,000 actions, an action with more than 10,000 steps) is not written, nor is a set
 /// with a step that sets a folder preference to a folder ([`folder_pref_in`]), which names a folder
 /// on this computer: the error names the action and the preference.
-pub fn save_set(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn save_set(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let sets = app.ui.actions.sets();
     let set: String = match (p.get("name"), p.get("set")) {
         (Some(name), _) if !name.is_null() => name.as_str().filter(|n| sets.contains(n)).ok_or("no such action set")?.to_string(),
@@ -370,7 +370,7 @@ pub fn save_set(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
 }
 
 /// Whether Load Actions… can ask for a file: not where there is no open dialog (the web).
-pub(crate) fn can_load(app: &VectorcraftApp) -> bool {
+pub(crate) fn can_load(app: &VectorwaraqApp) -> bool {
     file_asks::can(app, PickKind::Open)
 }
 
@@ -418,7 +418,7 @@ fn step_name(step: &Value) -> (String, bool) {
 /// label of a submenu's item does not say which command it is: Select › Same › Opacity is "Opacity".
 fn step_commands() -> std::collections::HashMap<String, Option<&'static str>> {
     let mut by_label = std::collections::HashMap::new();
-    for c in vectorcraft_engine::command_specs().iter().filter(|c| !c.menu.is_empty()) {
+    for c in vectorwaraq_engine::command_specs().iter().filter(|c| !c.menu.is_empty()) {
         let can_stand =
             may_stand_for(c.id) && c.journal && c.menu.len() == 1 && !c.label.contains('…') && crate::shortcut_editor::runs_with_no_values(c);
         let mut labels = vec![bare_label(c.label), bare_label(crate::i18n::t_id(c.id, c.label))];
@@ -545,7 +545,7 @@ struct FileRead {
 
 /// The set of an action set another app saved as text, which `actionSet.read` reads with `params`,
 /// with its left-out steps.
-fn read_aia(app: &mut VectorcraftApp, params: Value) -> Result<FileRead, String> {
+fn read_aia(app: &mut VectorwaraqApp, params: Value) -> Result<FileRead, String> {
     // Text that starts `/version` and no number is not an action set either.
     let read = app.run("actionSet.read", params).map_err(|_| "not an action set file")?;
     // A set read only in part would play actions that differ from the file's.
@@ -557,7 +557,7 @@ fn read_aia(app: &mut VectorcraftApp, params: Value) -> Result<FileRead, String>
 }
 
 /// The set of the file's text `data`.
-fn read_data(app: &mut VectorcraftApp, data: &str) -> Result<FileRead, String> {
+fn read_data(app: &mut VectorwaraqApp, data: &str) -> Result<FileRead, String> {
     // Checked before the copy: `read_set` checks it again.
     if data.len() > MAX_SET_FILE {
         return Err("the action set file is larger than 8 MiB".into());
@@ -570,7 +570,7 @@ fn read_data(app: &mut VectorcraftApp, data: &str) -> Result<FileRead, String> {
 }
 
 /// The set of the file at `path`.
-fn read_path(app: &mut VectorcraftApp, path: &str) -> Result<FileRead, String> {
+fn read_path(app: &mut VectorwaraqApp, path: &str) -> Result<FileRead, String> {
     // One byte past the limit tells a larger file apart without reading all of it.
     let bytes = match (&app.services.read_head, &app.services.read) {
         (Some(read_head), _) => read_head(path, MAX_SET_FILE + 1)?,
@@ -581,12 +581,12 @@ fn read_path(app: &mut VectorcraftApp, path: &str) -> Result<FileRead, String> {
 }
 
 /// A desktop or browser file's contents, with its name used only as the unnamed set's fallback.
-fn read_bytes(app: &mut VectorcraftApp, name: &str, bytes: &[u8]) -> Result<FileRead, String> {
+fn read_bytes(app: &mut VectorwaraqApp, name: &str, bytes: &[u8]) -> Result<FileRead, String> {
     if bytes.len() > MAX_SET_FILE {
         return Err("the action set file is larger than 8 MiB".into());
     }
     if is_aia(bytes) {
-        return read_aia(app, json!({ "name": name, "dataBase64": vectorcraft_format::base64_encode(bytes) }));
+        return read_aia(app, json!({ "name": name, "dataBase64": vectorwaraq_format::base64_encode(bytes) }));
     }
     let stem = std::path::Path::new(name).file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     let text = std::str::from_utf8(bytes).map_err(|_| "not an action set file")?;
@@ -599,9 +599,9 @@ fn read_bytes(app: &mut VectorcraftApp, name: &str, bytes: &[u8]) -> Result<File
 /// answers. Nothing in `app` changes but its status before `then` runs, and an error leaves the
 /// sets as they are.
 fn read_file(
-    app: &mut VectorcraftApp,
+    app: &mut VectorwaraqApp,
     p: &Value,
-    then: impl FnOnce(&mut VectorcraftApp, FileRead) -> Result<Value, String> + 'static,
+    then: impl FnOnce(&mut VectorwaraqApp, FileRead) -> Result<Value, String> + 'static,
 ) -> Result<Value, String> {
     match p.get("data") {
         Some(Value::String(data)) => {
@@ -615,7 +615,7 @@ fn read_file(
         let read = read_path(app, path)?;
         return then(app, read);
     }
-    let exts = [&[ACTIONS_EXT], vectorcraft_engine::cmd::actionset::EXTS].concat();
+    let exts = [&[ACTIONS_EXT], vectorwaraq_engine::cmd::actionset::EXTS].concat();
     let request = PickRequest::open("actions").filter("Action sets", &exts);
     Ok(file_asks::ask(app, request, Owner::Free, move |app, picked| {
         let read = match picked {
@@ -643,7 +643,7 @@ fn file_of(name: &str, actions: Vec<Action>) -> ActionsFile {
 /// The answer of [`load_set`] and [`replace_set`] for the set `name` with `actions`, which goes at
 /// index `at`, with its left-out steps `aia` ([`read_file`]); the status bar names what was left out
 /// or kept.
-fn loaded(app: &mut VectorcraftApp, name: &str, actions: &[Action], at: usize, aia: LeftOut) -> Value {
+fn loaded(app: &mut VectorwaraqApp, name: &str, actions: &[Action], at: usize, aia: LeftOut) -> Value {
     let count = actions.len();
     if let Some((skipped, left_out)) = aia {
         if left_out > 0 {
@@ -691,14 +691,14 @@ fn loaded(app: &mut VectorcraftApp, name: &str, actions: &[Action], at: usize, a
 /// actionIndex, step, stepIndex, batchStep?, command}] (at most 1,000), unknownCount: n}`.
 ///
 /// An action set another app saved as text (`.aia`, read with `actionSet.read`) comes in with its
-/// actions and the steps that stand for a VectorCraft command ([`step_name`], [`step_commands`]),
+/// actions and the steps that stand for a VectorWaraq command ([`step_name`], [`step_commands`]),
 /// with no params, and its Set Selection steps as Select Object steps ([`select_object_step`]); a
 /// step that is off in the file is excluded from playback. A set with no name is
 /// called after the file, else `Actions`. The other steps are left out and listed, and the status
 /// bar says how many → `{set, name, actions, skipped: [{action, step}] (at most 1,000), leftOut: n}`.
 /// Such a file that `actionSet.read` marks `truncated` is refused, and so is one whose set Save
 /// Actions… would write larger than 8 MiB; then no set is added.
-pub fn load_set(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn load_set(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     read_file(app, p, |app, read| {
         let name = model::free_set_name(&app.ui.actions, &read.name);
         // A number added to the name can make a file at the limit larger than it, and the set of an
@@ -720,7 +720,7 @@ pub fn load_set(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
 /// while an action records or plays (also while it waits at a stop). On any error, a canceled
 /// pick included, nothing changes. No undo step is recorded → `{changed, set: 0, name, actions}`,
 /// with what [`load_set`] reports of left-out steps and unknown commands.
-pub fn replace_set(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn replace_set(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     match p {
         Value::Null => {}
         Value::Object(m) => {
@@ -748,7 +748,7 @@ pub fn replace_set(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String>
         let after = (app.ui.actions.actions().to_vec(), app.ui.actions.sets().into_iter().map(str::to_string).collect::<Vec<_>>());
         let changed = before != after;
         if changed {
-            super::edits::replace_sets(app); // PLAN: assumed menus-w18 `pub(super) fn replace_sets(&mut VectorcraftApp)`: the panel follow-up (selection, current set, dialogs)
+            super::edits::replace_sets(app); // PLAN: assumed menus-w18 `pub(super) fn replace_sets(&mut VectorwaraqApp)`: the panel follow-up (selection, current set, dialogs)
         }
         answer["changed"] = json!(changed);
         Ok(answer)

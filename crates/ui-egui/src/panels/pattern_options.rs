@@ -3,29 +3,29 @@
 //! Tile with Art, Overlap, Copies, Dim Copies, Show Tile Edge, Show Swatch Bounds; Save a Copy / Done / Cancel. Outside editing
 //! mode it lists the document's patterns with an Edit button.
 
-use craft::behavior::IconId;
-use craft::keymap::CommandRef;
-use craft::theme::variant::Tone;
-use craft::ui::buttons::Button;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::{Divider, Shade, Text};
-use craft::ui::form::{Field, FieldGroup};
-use craft::ui::layout_components::Row;
-use craft::ui::menu::PanelRow;
-use craft::ui::notices::{Notice, NoticeIcon, NoticeLayout};
-use craft::ui::pickers::Select;
-use craft::ui::runtime::commands::{CommandState, CommandStates};
-use craft::ui::runtime::env::LengthUnits;
-use craft::ui::runtime::focus::{self, FocusTarget};
-use craft::ui::text::{NumberField, TextField};
+use waraq::behavior::IconId;
+use waraq::keymap::CommandRef;
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::{Divider, Shade, Text};
+use waraq::ui::form::{Field, FieldGroup};
+use waraq::ui::layout_components::Row;
+use waraq::ui::menu::PanelRow;
+use waraq::ui::notices::{Notice, NoticeIcon, NoticeLayout};
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::commands::{CommandState, CommandStates};
+use waraq::ui::runtime::env::LengthUnits;
+use waraq::ui::runtime::focus::{self, FocusTarget};
+use waraq::ui::text::{NumberField, TextField};
 use egui::Ui;
 use serde_json::{Value, json};
-use vectorcraft_doc::pattern::{PatternDef, RepeatKind, TileType};
-use vectorcraft_doc::{NodeId, NodeKind};
+use vectorwaraq_doc::pattern::{PatternDef, RepeatKind, TileType};
+use vectorwaraq_doc::{NodeId, NodeKind};
 
 use super::attributes::side_name;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::canvas::rulers::general_lengths;
 
 const TILE_LABELS: [&str; 5] = ["Grid", "Brick by Row", "Brick by Column", "Hex by Column", "Hex by Row"];
@@ -41,13 +41,13 @@ pub(crate) struct PatternOptionsPanel {
     pub(crate) chosen: String,
 }
 
-fn editing(app: &VectorcraftApp) -> Option<(PatternDef, (u64, NodeId))> {
+fn editing(app: &VectorwaraqApp) -> Option<(PatternDef, (u64, NodeId))> {
     let st = app.session.active()?;
     let pe = st.doc.pattern_edit.as_ref()?;
     Some((st.doc.pattern(&pe.pattern)?.clone(), (st.uid, pe.layer)))
 }
 
-fn set(app: &mut VectorcraftApp, name: &str, mut p: Value) {
+fn set(app: &mut VectorwaraqApp, name: &str, mut p: Value) {
     p["name"] = json!(name);
     if let Err(e) = app.run("pattern.options", p) {
         app.status(e);
@@ -55,7 +55,7 @@ fn set(app: &mut VectorcraftApp, name: &str, mut p: Value) {
 }
 
 /// Runs an engine command of the panel; its error shows in the status bar.
-fn command(app: &mut VectorcraftApp, id: &str, params: Value) {
+fn command(app: &mut VectorwaraqApp, id: &str, params: Value) {
     if let Err(e) = app.run(id, params) {
         app.status(e);
     }
@@ -86,7 +86,7 @@ fn check(ui: &mut Ui, label: &'static str, on: bool) -> Option<bool> {
     Checkbox::new(Bind::given(on)).label(label).show(ui).events.committed().copied()
 }
 
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     if app.session.active().is_none() {
         Notice::new(Tone::Neutral, tl!("Open a document to edit its patterns."))
             .layout(NoticeLayout::Centred)
@@ -189,7 +189,7 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
 }
 
 /// Not editing: the document's patterns, one to pick and edit.
-fn idle(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn idle(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let names: Vec<String> = app.session.active().map(|st| st.doc.patterns.iter().map(|p| p.name.clone()).collect()).unwrap_or_default();
     Text::new(tl!("Pattern options are available in pattern editing mode.")).shade(Shade::Muted).show(ui);
     if names.is_empty() {
@@ -215,12 +215,12 @@ fn idle(app: &mut VectorcraftApp, ui: &mut Ui) {
 }
 
 /// The panel menu's rows: Save a Copy, Done and Cancel.
-pub(crate) fn menu_rows(_app: &VectorcraftApp) -> Vec<PanelRow> {
+pub(crate) fn menu_rows(_app: &VectorwaraqApp) -> Vec<PanelRow> {
     COMMANDS.into_iter().map(|id| PanelRow::Command(CommandRef::new(id))).collect()
 }
 
 /// The rows of [`menu_rows`] work only while a pattern is being edited.
-pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
+pub(crate) fn menu_states(app: &VectorwaraqApp, states: &mut CommandStates) {
     let editing = editing(app).is_some();
     for id in COMMANDS {
         states.set(CommandRef::new(id), CommandState::new().enabled(editing));
@@ -228,12 +228,12 @@ pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
 }
 
 /// The panel has no UI commands of its own: its menu rows are engine commands.
-pub(crate) fn run(_app: &mut VectorcraftApp, _id: &str, _params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn run(_app: &mut VectorwaraqApp, _id: &str, _params: &Value) -> Option<Result<Value, String>> {
     None
 }
 
 /// Current values of the selected repeat as Repeat Options dialog fields.
-pub fn repeat_fields(app: &VectorcraftApp) -> Option<Value> {
+pub fn repeat_fields(app: &VectorwaraqApp) -> Option<Value> {
     let st = app.session.active()?;
     let spec = st.selection.objects.iter().find_map(|id| {
         st.doc.ancestry(*id)?.into_iter().rev().find_map(|a| match &st.doc.node(a)?.kind {
@@ -256,11 +256,11 @@ pub fn repeat_fields(app: &VectorcraftApp) -> Option<Value> {
 mod tests {
     use super::*;
     use crate::tests::panel_harness::Panel;
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
     /// A panel over a document with one pattern, "Dots", in editing mode.
     fn editing_panel() -> Panel {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap();
         app.run("object.pattern.make", json!({"name": "Dots"})).unwrap();
@@ -269,7 +269,7 @@ mod tests {
 
     #[test]
     fn scrolling_a_short_docked_form_reaches_its_last_action() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap();
         app.run("object.pattern.make", json!({"name": "Dots"})).unwrap();
@@ -316,7 +316,7 @@ mod tests {
             app.run("object.pattern.make", json!({"name": "Dots"})).unwrap();
         }
         let source = panel.app().session.active().unwrap().uid;
-        panel.click_role("Name", craft::ui::contract::Role::TEXT_INPUT);
+        panel.click_role("Name", waraq::ui::contract::Role::TEXT_INPUT);
         panel.type_text("Stripes");
         assert_eq!(panel.value("Name").as_deref(), Some("Stripes"));
 
@@ -345,7 +345,7 @@ mod tests {
     /// or over the unfocused Height field, the wheel scrolls the panel and the tile keeps its size.
     #[test]
     fn the_wheel_steps_the_focused_number_field_only_under_the_pointer() {
-        use craft::ui::contract::Role;
+        use waraq::ui::contract::Role;
         let mut panel = editing_panel();
         panel.room(egui::vec2(220.0, 320.0));
         panel.frame();

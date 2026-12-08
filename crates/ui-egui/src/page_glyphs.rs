@@ -1,8 +1,8 @@
 //! Glyphs drawn in code for the page-orientation and artboard-layout toggles.
 
-use craft::ui::contract::MemoProps;
-use craft::ui::primitives::Glyph;
-use craft::ui::style::UiTokens;
+use waraq::ui::contract::MemoProps;
+use waraq::ui::primitives::Glyph;
+use waraq::ui::style::UiTokens;
 use egui::{Painter, Pos2, Rect, Shape, Stroke, vec2};
 
 /// A portrait or landscape sheet with a folded corner. The selected look is the button's own.

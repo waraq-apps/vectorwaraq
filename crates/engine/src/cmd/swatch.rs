@@ -3,10 +3,10 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Gradient, GradientKind, GradientMethod, GradientStop, Paint, Swatch, SwatchGroup, tint_percent};
-use vectorcraft_doc::pattern::pattern_paint;
-use vectorcraft_doc::swatches::{LinkFn, PaintFn, color_name, map_node_paints, map_node_solid_paints, node_colors};
-use vectorcraft_doc::{Document, NodeId, Selection};
+use vectorwaraq_color::{Color, Gradient, GradientKind, GradientMethod, GradientStop, Paint, Swatch, SwatchGroup, tint_percent};
+use vectorwaraq_doc::pattern::pattern_paint;
+use vectorwaraq_doc::swatches::{LinkFn, PaintFn, color_name, map_node_paints, map_node_solid_paints, node_colors};
+use vectorwaraq_doc::{Document, NodeId, Selection};
 
 use super::paint::paint_from;
 use super::{
@@ -246,14 +246,14 @@ fn stored_paint(paint: Paint, p: &Value) -> Paint {
         // A gradient given an `aspect` but no vector is placed on a box so that the swatch keeps
         // the aspect, as `paint.setFill` places it on each object.
         Paint::Gradient(ref g) if g.geom.is_none() && g.freeform.is_none() => {
-            match super::gradient::place_paint(&paint, p, Some(vectorcraft_geom::Rect::new(0.0, 0.0, 100.0, 100.0))) {
-                Paint::Gradient(g) => Paint::Gradient(Box::new(vectorcraft_color::GradientPaint { swatch: None, ..*g })),
+            match super::gradient::place_paint(&paint, p, Some(vectorwaraq_geom::Rect::new(0.0, 0.0, 100.0, 100.0))) {
+                Paint::Gradient(g) => Paint::Gradient(Box::new(vectorwaraq_color::GradientPaint { swatch: None, ..*g })),
                 other => other,
             }
         }
         // The swatch holds the gradient itself, not a link to the swatch it may have come from.
         // It keeps `geom`, which holds the aspect the swatch is applied with.
-        Paint::Gradient(g) => Paint::Gradient(Box::new(vectorcraft_color::GradientPaint { swatch: None, ..*g })),
+        Paint::Gradient(g) => Paint::Gradient(Box::new(vectorwaraq_color::GradientPaint { swatch: None, ..*g })),
         // The swatch holds the pattern untransformed, not the placement of the art it came from.
         Paint::Pattern { pattern, .. } => pattern_paint(&pattern),
         other => other,
@@ -396,7 +396,7 @@ fn artwork_colors(d: &Document, ids: &[NodeId], tints: bool, swatches: &mut Vec<
 /// built-in Registration swatch when no swatch has its name.
 fn swatches_by_name(d: &Document) -> HashMap<&str, &Swatch> {
     let mut by_name = HashMap::new();
-    for w in d.swatches_iter().chain([vectorcraft_color::swatch::registration()]) {
+    for w in d.swatches_iter().chain([vectorwaraq_color::swatch::registration()]) {
         by_name.entry(w.name.as_str()).or_insert(w);
     }
     by_name
@@ -434,7 +434,7 @@ fn float_key(v: f32) -> Option<u32> {
 type StopKey<'a> = (u32, ColorKey, u32, u32, Option<&'a str>, u32, Option<[u32; 4]>);
 
 /// A gradient's kind, method, dither, spread and count as it paints them, and stops, as keys.
-type GradientKey<'a> = (u8, u8, bool, (vectorcraft_color::GradientSpread, u32), Vec<StopKey<'a>>);
+type GradientKey<'a> = (u8, u8, bool, (vectorwaraq_color::GradientSpread, u32), Vec<StopKey<'a>>);
 
 /// A key that is equal for two gradients exactly when the gradients are equal (`==`), apart from
 /// a count that a gradient which pads does not use ([`Gradient::painted_spread`]); `None` when any
@@ -472,7 +472,7 @@ fn link_colors(d: &mut Document, ids: &[NodeId], links: &[(Color, String)]) -> u
     if links.is_empty() {
         return 0;
     }
-    let live: HashSet<String> = d.swatches_iter().chain([vectorcraft_color::swatch::registration()]).map(|w| w.name.clone()).collect();
+    let live: HashSet<String> = d.swatches_iter().chain([vectorwaraq_color::swatch::registration()]).map(|w| w.name.clone()).collect();
     let mut by_color: HashMap<ColorKey, &String> = HashMap::new();
     for (c, n) in links {
         if let Some(k) = color_key(c) {
@@ -650,8 +650,8 @@ fn name_param(p: &Value, key: &str) -> Option<String> {
 /// `c` converted to a Swatch Options colour mode through the colour settings (HSB is an RGB view;
 /// Web snaps each channel to a multiple of 0x33).
 fn convert_to_mode(c: Color, mode: &str, cmd: &str) -> Result<Color> {
-    use vectorcraft_color::cms::Model;
-    let cms = vectorcraft_color::cms::active();
+    use vectorwaraq_color::cms::Model;
+    let cms = vectorwaraq_color::cms::active();
     let to = |m: Model| cms.convert(&c, m, cms.settings().intent);
     Ok(match mode.to_ascii_lowercase().as_str() {
         "gray" | "grayscale" => to(Model::Gray),
@@ -733,8 +733,8 @@ fn map_default_paints_by(s: &mut Session, f: &mut dyn FnMut(&mut Paint) -> bool)
     let start = super::colormgmt::new_art_colors_before(s)?;
     let pd = &mut s.paint;
     let template = pd.appearance.iter_mut().flat_map(|a| a.items.iter_mut()).map(|it| match it {
-        vectorcraft_doc::AppearanceItem::Fill(f) => &mut f.paint,
-        vectorcraft_doc::AppearanceItem::Stroke(s) => &mut s.paint,
+        vectorwaraq_doc::AppearanceItem::Fill(f) => &mut f.paint,
+        vectorwaraq_doc::AppearanceItem::Stroke(s) => &mut s.paint,
     });
     let mut changed = false;
     for p in [&mut pd.fill, &mut pd.stroke].into_iter().chain(template) {
@@ -760,7 +760,7 @@ fn map_default_paints_by(s: &mut Session, f: &mut dyn FnMut(&mut Paint) -> bool)
 /// paint changed is merged into its entry ([`merge_stored`]), so fields the brush definition does
 /// not read are kept at every level.
 pub(super) fn map_swatch_links(d: &mut Document, f: &mut LinkFn) -> usize {
-    use vectorcraft_brush::{BrushKind, Colorization};
+    use vectorwaraq_brush::{BrushKind, Colorization};
     let n = d.map_solid_paints(f);
     n + edit_brush_library(d, &mut |b| {
         let key = match b.kind.colorization() {
@@ -803,14 +803,14 @@ pub(super) fn map_all_paints(d: &mut Document, f: &mut PaintFn) -> usize {
 /// read, except that a brush whose paint changed is merged into its entry ([`merge_stored`]), so
 /// fields the brush definition does not read are kept at every level. Returns the number of
 /// changed paints.
-fn edit_brush_library(d: &mut Document, edit: &mut dyn FnMut(&mut vectorcraft_brush::Brush) -> usize) -> usize {
-    use vectorcraft_brush::Brush;
+fn edit_brush_library(d: &mut Document, edit: &mut dyn FnMut(&mut vectorwaraq_brush::Brush) -> usize) -> usize {
+    use vectorwaraq_brush::Brush;
     // Each stored entry, its brush when it parses, the brush as written before the edit (only
     // when its paint changed), and whether its paint changed.
-    let mut lib: Vec<(Value, Option<Brush>, Value, bool)> = match d.unknown.get(vectorcraft_brush::DOC_KEY) {
+    let mut lib: Vec<(Value, Option<Brush>, Value, bool)> = match d.unknown.get(vectorwaraq_brush::DOC_KEY) {
         Some(v) => v.as_array().into_iter().flatten().map(|e| (e.clone(), Brush::from_json(e.clone()).ok(), Value::Null, false)).collect(),
         None => {
-            vectorcraft_brush::library(d).into_iter().map(|b| (serde_json::to_value(&b).unwrap_or_default(), Some(b), Value::Null, false)).collect()
+            vectorwaraq_brush::library(d).into_iter().map(|b| (serde_json::to_value(&b).unwrap_or_default(), Some(b), Value::Null, false)).collect()
         }
     };
     let mut in_brushes = 0;
@@ -832,7 +832,7 @@ fn edit_brush_library(d: &mut Document, edit: &mut dyn FnMut(&mut vectorcraft_br
                 None => raw,
             })
             .collect();
-        d.unknown.insert(vectorcraft_brush::DOC_KEY.into(), Value::Array(lib));
+        d.unknown.insert(vectorwaraq_brush::DOC_KEY.into(), Value::Array(lib));
     }
     in_brushes
 }
@@ -869,18 +869,18 @@ pub(super) fn merge_stored(raw: Value, base: &Value, new: Value) -> Value {
 }
 
 /// The solid colors of the fills and strokes under `nodes` (type runs' fills and strokes included,
-/// opacity masks left out), in tree order and with repeats, the paints [`vectorcraft_brush::art_colors`]
+/// opacity masks left out), in tree order and with repeats, the paints [`vectorwaraq_brush::art_colors`]
 /// counts.
-fn art_paint_colors(nodes: Vec<&vectorcraft_doc::Node>) -> Vec<Color> {
-    fn walk(n: &vectorcraft_doc::Node, out: &mut Vec<Color>) {
+fn art_paint_colors(nodes: Vec<&vectorwaraq_doc::Node>) -> Vec<Color> {
+    fn walk(n: &vectorwaraq_doc::Node, out: &mut Vec<Color>) {
         for it in &n.appearance.items {
             let (visible, paint) = match it {
-                vectorcraft_doc::AppearanceItem::Fill(f) => (f.visible, &f.paint),
-                vectorcraft_doc::AppearanceItem::Stroke(s) => (s.visible, &s.paint),
+                vectorwaraq_doc::AppearanceItem::Fill(f) => (f.visible, &f.paint),
+                vectorwaraq_doc::AppearanceItem::Stroke(s) => (s.visible, &s.paint),
             };
             out.extend(paint.color().filter(|_| visible));
         }
-        if let vectorcraft_doc::NodeKind::Text(t) = &n.kind {
+        if let vectorwaraq_doc::NodeKind::Text(t) = &n.kind {
             for r in &t.runs {
                 let stroke = (r.style.stroke_width > 0.0).then_some(&r.style.stroke);
                 out.extend([Some(&r.style.fill), stroke].into_iter().flatten().filter_map(Paint::color));
@@ -1035,7 +1035,7 @@ pub(super) fn listed_swatches<'a>(
 ) -> impl Iterator<Item = (&'a Swatch, Option<&'a str>)> + 'a {
     let none = d.swatches.iter().take_while(|w| w.paint.is_none()).count();
     let (specials, rest) = d.swatches.split_at(none);
-    let all = specials.iter().chain([vectorcraft_color::swatch::registration()]).chain(rest);
+    let all = specials.iter().chain([vectorwaraq_color::swatch::registration()]).chain(rest);
     let ungrouped = all.filter(move |_| ungrouped).map(|w| (w, None));
     let grouped = groups.into_iter().flat_map(|g| g.swatches.iter().map(move |w| (w, Some(g.name.as_str()))));
     ungrouped.chain(grouped)
@@ -1148,14 +1148,14 @@ fn swatch_unused(s: &mut Session, _: &Value) -> Result<Value> {
         .chain(d.graph_designs.iter().map(|g| &g.art))
         .chain(d.patterns.iter().flat_map(|p| &p.art))
     {
-        vectorcraft_doc::swatches::walk_with_masks(root, &mut |n| {
-            if let vectorcraft_doc::NodeKind::Image(im) = &n.kind {
+        vectorwaraq_doc::swatches::walk_with_masks(root, &mut |n| {
+            if let vectorwaraq_doc::NodeKind::Image(im) = &n.kind {
                 shown.insert(im.key.as_str());
             }
         });
     }
     let plate_inks: HashSet<String> =
-        shown.iter().filter_map(|k| d.images.get(*k)).flat_map(vectorcraft_doc::ImageBlob::spot_plates).map(|(name, _)| name).collect();
+        shown.iter().filter_map(|k| d.images.get(*k)).flat_map(vectorwaraq_doc::ImageBlob::spot_plates).map(|(name, _)| name).collect();
     let used = |w: &Swatch| {
         gradient_links.contains(&w.name)
             // A spot swatch prints the plate; a process one gives the color it prints as process.
@@ -1458,13 +1458,13 @@ fn swatch_edit_group(s: &mut Session, p: &Value) -> Result<Value> {
     let old: Vec<Option<Color>> =
         s.doc()?.doc.swatch_groups.iter().find(|g| g.name == group).map(|g| g.swatches.iter().map(|w| w.paint.color()).collect()).unwrap_or_default();
     let entries = p.get("colors").and_then(Value::as_array);
-    let is_key = |i: usize| entries.and_then(|a| a.get(i)).and_then(Value::as_str).and_then(vectorcraft_color::recolor::ColorKey::parse);
+    let is_key = |i: usize| entries.and_then(|a| a.get(i)).and_then(Value::as_str).and_then(vectorwaraq_color::recolor::ColorKey::parse);
     let mut colors: Vec<Option<Color>> = colors
         .into_iter()
         .enumerate()
         .map(|(i, c)| {
             c.map(|c| match old.get(i).copied().flatten() {
-                Some(o) if o == c || is_key(i).is_some_and(|k| k == vectorcraft_color::recolor::ColorKey::of(&o)) => o,
+                Some(o) if o == c || is_key(i).is_some_and(|k| k == vectorwaraq_color::recolor::ColorKey::of(&o)) => o,
                 _ => super::paint::new_color(s, p, c),
             })
         })

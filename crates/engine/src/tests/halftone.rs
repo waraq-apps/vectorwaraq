@@ -50,7 +50,7 @@ fn halftone_options() {
     let g = node(&s, NodeId(r["id"].as_u64().unwrap()));
     let inks: Vec<String> = g.children().unwrap().iter().map(|c| fill_hex(c)).collect();
     assert_eq!(inks.len(), 2, "{inks:?}");
-    assert!(g.children().unwrap().iter().all(|c| c.blend == vectorcraft_color::BlendMode::Multiply));
+    assert!(g.children().unwrap().iter().all(|c| c.blend == vectorwaraq_color::BlendMode::Multiply));
     // Light art gets no dots; inverted, it does.
     let mut s = session();
     let id = red_rect(&mut s);
@@ -67,7 +67,7 @@ fn halftone_options() {
 }
 
 /// The dot path Vector Halftone makes from a gray square with `params`.
-fn dots_of(params: serde_json::Value) -> vectorcraft_geom::PathData {
+fn dots_of(params: serde_json::Value) -> vectorwaraq_geom::PathData {
     let mut s = session();
     red_rect(&mut s);
     s.execute("paint.setFill", &json!({"color": "#808080"})).unwrap();

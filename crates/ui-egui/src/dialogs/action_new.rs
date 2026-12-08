@@ -3,24 +3,24 @@
 //!
 //! Fields: `set` (the index of the set the action goes into), `name`, `key` (0 for none, 1 to 15
 //! for F1 to F15), `cmd` (Ctrl, Command on macOS), `shift`, `color` (the file name of an
-//! [`ActionColor`](craft::automation::actions::ActionColor), `""` for none) and `automaticAlignTo`,
+//! [`ActionColor`](waraq::automation::actions::ActionColor), `""` for none) and `automaticAlignTo`,
 //! which chooses the live selection's reference for Align at playback while keeping recorded step
 //! targets. An invalid set or function key is an error: Record then adds nothing and the dialog
 //! stays open.
 
-use craft::automation::actions::ActionList;
-use craft::ui::contract::{Bind, Entry, Show as _, ShowContainer as _};
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, HeldOk, StackDialog, dialog_id};
-use craft::ui::form::{Field, FieldGroup};
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::Label;
-use craft::ui::text::TextField;
+use waraq::automation::actions::ActionList;
+use waraq::ui::contract::{Bind, Entry, Show as _, ShowContainer as _};
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, HeldOk, StackDialog, dialog_id};
+use waraq::ui::form::{Field, FieldGroup};
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::text::TextField;
 use egui::{Context, Ui};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::actions::{ActionDialog, ActionOptions, Form, automatic_align_options, key_and_color, key_and_color_params, key_reason, label};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::panels::actions::{NEW_ACTION, model};
 
 /// The key the dialog answers for.
@@ -74,7 +74,7 @@ impl NewActionDialog {
 }
 
 /// Whether New Action can open: there is a set to put the action in and nothing is recording.
-pub fn can_open(app: &VectorcraftApp) -> bool {
+pub fn can_open(app: &VectorwaraqApp) -> bool {
     !app.ui.actions.sets().is_empty() && app.ui.recording.is_none()
 }
 
@@ -88,7 +88,7 @@ fn free_name(list: &ActionList, set: &str) -> String {
 
 /// Opens New Action for the current set, else the first set, named by [`free_name`], with no
 /// function key and no color.
-pub fn open(app: &mut VectorcraftApp) -> Result<(), String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<(), String> {
     if app.ui.recording.is_some() {
         return Err("an action is already recording".into());
     }
@@ -111,7 +111,7 @@ impl ActionDialog for NewActionDialog {
         self.form.answer(answer);
     }
 
-    fn run(app: &mut VectorcraftApp, fields: NewActionFields) -> Result<(), String> {
+    fn run(app: &mut VectorwaraqApp, fields: NewActionFields) -> Result<(), String> {
         let mut params = key_and_color_params(&fields.options);
         params["set"] = json!(fields.set);
         params["name"] = json!(fields.name.trim());
@@ -165,8 +165,8 @@ impl StackDialog for NewActionDialog {
 
 #[cfg(test)]
 mod tests {
-    use craft::automation::actions::{ActionColor, ActionList};
-    use craft::ui::contract::Role;
+    use waraq::automation::actions::{ActionColor, ActionList};
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
 
     use super::*;
@@ -175,7 +175,7 @@ mod tests {
     use crate::tests::panel_harness::Panel;
 
     fn panel() -> Panel {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default()));
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         app.ui.actions = ActionList::new();
         app.ui.actions.new_set("First").unwrap();

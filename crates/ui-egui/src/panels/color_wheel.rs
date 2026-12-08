@@ -73,39 +73,39 @@ use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
-// PLAN: assumed `craft-color-ui`, `craft-theme`, `craft-behavior` and `craft-keymap` are dependencies of
-// vectorcraft-ui-egui (Cargo.toml is not in this set's table); `craft_ui` does not re-export them at the base.
-use craft::behavior::ColumnWidth;
-use craft::behavior::Mixed;
-use craft::behavior::Selection;
-use craft::color_ui::AreaMode;
-use craft::color_ui::ui::{ChannelRow, ChannelUnit, ColorArea, ColorStrip, ColorWheel, WheelInner};
-use craft::keymap::CommandRef;
-use craft::theme::{ColorModel, HsbModel, ModelValues, RgbModel, Srgba};
-use craft::ui::choice::{SwatchSpacing, SwatchTable};
-use craft::ui::contract::{ActivateOn, Bind, EditResponse, Props as _, Show as _, ShowContainer as _, Sizing};
-use craft::ui::display::{Shade, Text};
-use craft::ui::layout::CellAlign;
-use craft::ui::layout_components::{Grid, Row, Stack};
-use craft::ui::menu::PanelRow;
-use craft::ui::runtime::commands::{CommandState, CommandStates};
-use craft::ui::runtime::env::Label;
-use craft::ui::text::TextField;
+// PLAN: assumed `waraq-color-ui`, `waraq-theme`, `waraq-behavior` and `waraq-keymap` are dependencies of
+// vectorwaraq-ui-egui (Cargo.toml is not in this set's table); `waraq_ui` does not re-export them at the base.
+use waraq::behavior::ColumnWidth;
+use waraq::behavior::Mixed;
+use waraq::behavior::Selection;
+use waraq::color_ui::AreaMode;
+use waraq::color_ui::ui::{ChannelRow, ChannelUnit, ColorArea, ColorStrip, ColorWheel, WheelInner};
+use waraq::keymap::CommandRef;
+use waraq::theme::{ColorModel, HsbModel, ModelValues, RgbModel, Srgba};
+use waraq::ui::choice::{SwatchSpacing, SwatchTable};
+use waraq::ui::contract::{ActivateOn, Bind, EditResponse, Props as _, Show as _, ShowContainer as _, Sizing};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::layout::CellAlign;
+use waraq::ui::layout_components::{Grid, Row, Stack};
+use waraq::ui::menu::PanelRow;
+use waraq::ui::runtime::commands::{CommandState, CommandStates};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::text::TextField;
 use egui::{Color32, Rect, Stroke, Ui};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use vectorcraft_color::cms::{self, Cms, ProofSetup, ProofTarget};
-use vectorcraft_color::harmony::{self, Harmony};
-use vectorcraft_color::oklab::{self, CHROMA_FULL};
-use vectorcraft_color::wcag::{self, Category};
-use vectorcraft_color::{Color, Paint, hsb_to_rgb, hsl_to_rgb, rgb_to_hsb, rgb_to_hsl};
-use vectorcraft_doc::{ColorMode, NodeId};
-use vectorcraft_engine::cmd::{Backdrop, contrast_measure, contrast_pick_backdrop};
+use vectorwaraq_color::cms::{self, Cms, ProofSetup, ProofTarget};
+use vectorwaraq_color::harmony::{self, Harmony};
+use vectorwaraq_color::oklab::{self, CHROMA_FULL};
+use vectorwaraq_color::wcag::{self, Category};
+use vectorwaraq_color::{Color, Paint, hsb_to_rgb, hsl_to_rgb, rgb_to_hsb, rgb_to_hsl};
+use vectorwaraq_doc::{ColorMode, NodeId};
+use vectorwaraq_engine::cmd::{Backdrop, contrast_measure, contrast_pick_backdrop};
 
 // PLAN: assumed `crate::edits::{apply_edits, EditPath}` (wg.A16, widgets-w13) and `crate::panels::Live` (co.A2, hub-w2).
 use super::color::{Target, apply, gamut, target_now, wheel_target};
 use super::{Live, alt_held, color_json};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::edits::{EditPath, apply_edits};
 
 pub const ID: &str = "colorWheel";
@@ -337,8 +337,8 @@ fn deserialize_category<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Catego
 /// paint commands take); anything else, a color with a component too large to store included,
 /// reads as no pin.
 fn background_value(v: &Value) -> Option<Color> {
-    let saved = serde_json::from_value(v.clone()).ok().filter(vectorcraft_engine::cmd::color_is_finite);
-    saved.or_else(|| vectorcraft_engine::cmd::color_value(v))
+    let saved = serde_json::from_value(v.clone()).ok().filter(vectorwaraq_engine::cmd::color_is_finite);
+    saved.or_else(|| vectorwaraq_engine::cmd::color_value(v))
 }
 
 fn deserialize_background<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Color>, D::Error> {
@@ -362,7 +362,7 @@ pub fn deserialize_settings<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Se
 /// that are not an object, another key or a value off the list are an error and change nothing.
 /// `sliders: "oklch"` is an error while the active document's RGB space (its assigned profile,
 /// else the working RGB space) is not sRGB. → the settings.
-pub(crate) fn command(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn command(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     set(&mut app.ui.color_wheel, p, &cms::active())?;
     Ok(json!(app.ui.color_wheel))
 }
@@ -588,7 +588,7 @@ fn copy_notations() -> [(&'static str, &'static str); 6] {
 /// Colors; HSL Sliders and OKLCH Sliders; Show Harmony and Harmony Rule while the wheel shows; Show
 /// Opacity and Show Hex Field; Show Contrast, Contrast For and Contrast Background; Show Color
 /// Vision Preview; Show Document Colors; and Copy Color As.
-pub(crate) fn menu_rows(_app: &VectorcraftApp) -> Vec<PanelRow> {
+pub(crate) fn menu_rows(_app: &VectorwaraqApp) -> Vec<PanelRow> {
     let command = |row: String| PanelRow::Command(CommandRef::new(row_id(&row)));
     let mut rows = vec![command("view.wheel".into()), command("view.box".into())];
     rows.push(PanelRow::Submenu(
@@ -618,7 +618,7 @@ pub(crate) fn menu_rows(_app: &VectorcraftApp) -> Vec<PanelRow> {
 
 /// The labels, checks and enabled states of [`menu_rows`]. The items of Copy Color As are gray
 /// without a solid color, and CSS oklch() also while the active document's RGB space is not sRGB.
-pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
+pub(crate) fn menu_states(app: &VectorwaraqApp, states: &mut CommandStates) {
     let srgb = cms::active().rgb_is_srgb();
     let color = target_now(app).color();
     for item in items(&app.ui.color_wheel, srgb, color) {
@@ -645,7 +645,7 @@ pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
 /// null; an error of `color.format` goes to the status bar. Without a window to copy through,
 /// nothing is copied and the status bar stays as it was, and the answer still holds the text.
 /// → `{text}`.
-pub(crate) fn copy_color_as(app: &mut VectorcraftApp, notation: &str) -> Result<Value, String> {
+pub(crate) fn copy_color_as(app: &mut VectorwaraqApp, notation: &str) -> Result<Value, String> {
     let tgt = target_now(app);
     let Some(color) = tgt.color() else { return Ok(Value::Null) };
     let (o, live) = shown_opacity(app, &tgt);
@@ -669,7 +669,7 @@ pub(crate) fn copy_color_as(app: &mut VectorcraftApp, notation: &str) -> Result<
 }
 
 /// Run the menu row `id` (`ui.colorWheel.<row>`); `None` when it is not one of this panel's.
-pub(crate) fn run(app: &mut VectorcraftApp, id: &str, _params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn run(app: &mut VectorwaraqApp, id: &str, _params: &Value) -> Option<Result<Value, String>> {
     let row = id.strip_prefix("ui.colorWheel.")?;
     if let Some(notation) = row.strip_prefix("copy.") {
         let (notation, _) = copy_notations().into_iter().find(|(n, _)| *n == notation)?;
@@ -764,7 +764,7 @@ pub struct WheelUi {
 /// preview raises the revision on every frame of a drag). In art with more than [`LARGE_USES`]
 /// color uses, an edit reads them again only after [`LARGE_EVERY`] seconds. `now` is the frame's
 /// running time.
-fn used_colors(app: &mut VectorcraftApp, panel: &mut WheelUi, ctx: &egui::Context, now: f64) -> Arc<UsedCache> {
+fn used_colors(app: &mut VectorwaraqApp, panel: &mut WheelUi, ctx: &egui::Context, now: f64) -> Arc<UsedCache> {
     let key: UsedKey = app.session.active().map(|d| {
         let mut h = std::collections::hash_map::DefaultHasher::new();
         d.selection.objects.hash(&mut h);
@@ -805,7 +805,7 @@ fn used_colors(app: &mut VectorcraftApp, panel: &mut WheelUi, ctx: &egui::Contex
 
 /// The Show Document Colors row: a heading (Selection Colors or Document Colors) and the colors,
 /// most used first, in one row. Returns the color clicked.
-fn document_colors_row(app: &mut VectorcraftApp, panel: &mut WheelUi, ui: &mut Ui, cms: &Cms, now: f64) -> Option<Used> {
+fn document_colors_row(app: &mut VectorwaraqApp, panel: &mut WheelUi, ui: &mut Ui, cms: &Cms, now: f64) -> Option<Used> {
     let cache = used_colors(app, panel, ui.ctx(), now);
     Text::new(if cache.selected { tl!("Selection Colors").to_string() } else { tl!("Document Colors").to_string() }).shade(Shade::Muted).show(ui);
     let entries: Vec<(Label, Srgba)> = cache
@@ -833,7 +833,7 @@ fn document_colors_row(app: &mut VectorcraftApp, panel: &mut WheelUi, ui: &mut U
 /// Apply a color of the Show Document Colors row as a pick does, to the inactive proxy when
 /// `behind`. A color linked to a swatch stays linked at its tint, except at a freeform gradient's
 /// point, which takes the color alone.
-fn apply_used(app: &mut VectorcraftApp, tgt: &Target, u: &Used, behind: bool) {
+fn apply_used(app: &mut VectorwaraqApp, tgt: &Target, u: &Used, behind: bool) {
     let Some((name, tint)) = &u.link else { return apply(app, tgt, u.color, Live::Released, behind) };
     match tgt {
         Target::Stop { paint: Paint::Gradient(g), index, .. } if !behind => {
@@ -1199,7 +1199,7 @@ fn chain(segments: Vec<[FieldPoint; 2]>) -> Vec<Vec<FieldPoint>> {
 /// of the chosen category against `backdrop`. While a drag is live and the field differs from the
 /// one the kept lines were found for, the lines are found coarsely ([`COARSE_LINE_SAMPLES`]), and
 /// in full once the drag ends.
-fn lines_for(app: &VectorcraftApp, panel: &mut WheelUi, backdrop: &Backdrop, cx: &Pick) -> Lines {
+fn lines_for(app: &VectorwaraqApp, panel: &mut WheelUi, backdrop: &Backdrop, cx: &Pick) -> Lines {
     let set = &app.ui.color_wheel;
     let (category, view) = (set.contrast_for, set.view);
     // The wheel's square is the field of the hue box.
@@ -1251,14 +1251,14 @@ fn under() -> Under {
 }
 
 /// The path of the picked object of a dynamic symbol instance, if one is picked.
-fn picked_part(st: &vectorcraft_engine::DocState) -> Option<Vec<u32>> {
+fn picked_part(st: &vectorwaraq_engine::DocState) -> Option<Vec<u32>> {
     st.selection.symbol_part.as_ref().map(|sp| sp.path.clone())
 }
 
 /// The background the contrast row measures against: the pinned color, else the color
 /// `color.contrast` reads behind the selection, kept per document revision and selection, so a
 /// drag that moves the selection reads it again. None with nothing selected.
-fn background(app: &mut VectorcraftApp, panel: &mut WheelUi) -> Option<Color> {
+fn background(app: &mut VectorwaraqApp, panel: &mut WheelUi) -> Option<Color> {
     if let Some(c) = app.ui.color_wheel.contrast_background {
         return Some(c);
     }
@@ -1288,7 +1288,7 @@ struct Measured {
 /// The `color.contrast` answer for the chosen category against the pinned background, else
 /// against the color behind the selection (`against: "below"`), with what it measured the color
 /// against, kept per [`RatioKey`].
-fn measure(app: &VectorcraftApp, panel: &mut WheelUi) -> Measured {
+fn measure(app: &VectorwaraqApp, panel: &mut WheelUi) -> Measured {
     let category = app.ui.color_wheel.contrast_for;
     let pinned = app.ui.color_wheel.contrast_background;
     let st = app.session.active();
@@ -1336,7 +1336,7 @@ fn measure(app: &VectorcraftApp, panel: &mut WheelUi) -> Measured {
 /// background read on its own ([`background`]), so the chip still shows it. The chip is named
 /// Background, with the background's hex value as its value, as the color vision chips are.
 /// Returns the fix color when its chip is clicked or activated.
-fn contrast_row(app: &mut VectorcraftApp, panel: &mut WheelUi, ui: &mut Ui, cms: &Cms, m: &Measured) -> Option<Color> {
+fn contrast_row(app: &mut VectorwaraqApp, panel: &mut WheelUi, ui: &mut Ui, cms: &Cms, m: &Measured) -> Option<Color> {
     let category = app.ui.color_wheel.contrast_for;
     let pinned = app.ui.color_wheel.contrast_background;
     let answer = m.answer.as_ref();
@@ -1412,7 +1412,7 @@ fn fix_chip(ui: &mut Ui, cms: &Cms, answer: Option<&Value>, aa: bool, aaa: Optio
 #[derive(Clone, Debug, PartialEq)]
 struct Owner {
     doc: Option<u64>,
-    /// The document's [`History::step`](vectorcraft_engine::History::step): another edit, an Undo
+    /// The document's [`History::step`](vectorwaraq_engine::History::step): another edit, an Undo
     /// or a Redo changes it, also when the same color comes back.
     step: Option<(u64, u64)>,
     selection: Vec<NodeId>,
@@ -1429,7 +1429,7 @@ struct Owner {
 }
 
 impl Owner {
-    fn of(app: &VectorcraftApp, tgt: &Target, color: Color) -> Self {
+    fn of(app: &VectorwaraqApp, tgt: &Target, color: Color) -> Self {
         let st = app.session.active();
         let slot = match tgt {
             Target::Paint(..) => None,
@@ -1456,7 +1456,7 @@ impl Owner {
 /// later.
 fn recall<T: Clone>(
     slot: &mut Option<(Owner, [f32; 3], T)>,
-    app: &VectorcraftApp,
+    app: &VectorwaraqApp,
     tgt: &Target,
     color: Option<Color>,
     cms: &Cms,
@@ -1526,7 +1526,7 @@ fn stored_rgb(cms: &Cms, rgb: Color, was: Option<&Color>, cmyk_doc: bool) -> Col
 
 /// The color a pick replaces, which sets the model of the new one: the target's, or with Alt
 /// (`behind`) the inactive proxy's solid color. None for a tint of a global swatch.
-fn replaced(app: &VectorcraftApp, tgt: &Target, behind: bool) -> Option<Color> {
+fn replaced(app: &VectorwaraqApp, tgt: &Target, behind: bool) -> Option<Color> {
     if !behind {
         return tgt.color().filter(|_| tgt.tint().is_none());
     }
@@ -1660,7 +1660,7 @@ fn rebased(v: ModelValues, drawn: [f32; 3], now: [f32; 3]) -> ModelValues {
 
 impl Pick<'_> {
     /// Apply the pick of display HSB `hsb` in `phase` and remember it.
-    fn hsb(&self, app: &mut VectorcraftApp, panel: &mut WheelUi, hsb: [f32; 3], phase: Live) {
+    fn hsb(&self, app: &mut VectorwaraqApp, panel: &mut WheelUi, hsb: [f32; 3], phase: Live) {
         let c = stored(self.cms, hsb, replaced(app, self.tgt, self.behind).as_ref(), self.cmyk_doc);
         apply(app, self.tgt, c, phase, self.behind);
         if !self.behind {
@@ -1669,7 +1669,7 @@ impl Pick<'_> {
     }
 
     /// Apply the pick of display sRGB `srgb` a slider row asked for as `asked`, in `phase`.
-    fn rows(&self, app: &mut VectorcraftApp, panel: &mut WheelUi, srgb: [f32; 3], phase: Live, asked: Remembered) {
+    fn rows(&self, app: &mut VectorwaraqApp, panel: &mut WheelUi, srgb: [f32; 3], phase: Live, asked: Remembered) {
         // A hue on a gray, or a saturation on black or white, leaves the displayed color as it is:
         // the rows keep what they were given, and the paint (a Gray color too) stays unchanged.
         let current = self.color.filter(|c| {
@@ -1689,7 +1689,7 @@ impl Pick<'_> {
     }
 
     /// Apply the picks a wheel, field or strip edit carries.
-    fn edits(&self, app: &mut VectorcraftApp, panel: &mut WheelUi, edit: &EditResponse<ModelValues>) {
+    fn edits(&self, app: &mut VectorwaraqApp, panel: &mut WheelUi, edit: &EditResponse<ModelValues>) {
         apply_edits(app, edit, EditPath::Preview, |app, v, phase| {
             let v = match self.drawn {
                 Some(drawn) => rebased(*v, drawn, self.shown),
@@ -1700,7 +1700,7 @@ impl Pick<'_> {
     }
 
     /// Apply what the wheel or the box reported in the frame.
-    fn picked(&self, app: &mut VectorcraftApp, panel: &mut WheelUi, picked: Picked) {
+    fn picked(&self, app: &mut VectorwaraqApp, panel: &mut WheelUi, picked: Picked) {
         if let Some(hsb) = picked.marker {
             self.hsb(app, panel, hsb, Live::Released);
         }
@@ -1740,7 +1740,7 @@ fn oklch_stops(panel: &mut WheelUi, lch: [f64; 3], i: usize, max: f64, max_c: f6
 /// sRGB, and a mark on the C track sits at the largest chroma sRGB holds at the row's L and H. The
 /// rows are gray with no color to edit and while the working RGB space is not sRGB. The edits apply
 /// as picks.
-fn oklch_rows(app: &mut VectorcraftApp, panel: &mut WheelUi, ui: &mut Ui, cx: &Pick) {
+fn oklch_rows(app: &mut VectorwaraqApp, panel: &mut WheelUi, ui: &mut Ui, cx: &Pick) {
     let enabled = cx.color.is_some() && cx.cms.rgb_is_srgb();
     let lch = match (cx.color, recall(&mut panel.oklch, app, cx.tgt, cx.color, cx.cms)) {
         (Some(c), Some((shown, lch))) => remembered_oklch(cx.cms, &c, shown, lch),
@@ -1785,7 +1785,7 @@ fn oklch_rows(app: &mut VectorcraftApp, panel: &mut WheelUi, ui: &mut Ui, cx: &P
 /// from 0 to 360°, saturation and lightness from 0 to 100 %, CSS Color 4's HSL of the display sRGB.
 /// Each track shows the colors its slider reaches. The rows are gray with no color to edit. The
 /// edits apply as picks.
-fn hsl_rows(app: &mut VectorcraftApp, panel: &mut WheelUi, ui: &mut Ui, cx: &Pick) {
+fn hsl_rows(app: &mut VectorwaraqApp, panel: &mut WheelUi, ui: &mut Ui, cx: &Pick) {
     let enabled = cx.color.is_some();
     let hsl = match (cx.color, recall(&mut panel.hsl, app, cx.tgt, cx.color, cx.cms)) {
         (Some(c), Some((shown, hsl))) => remembered_hsl(cx.cms, &c, shown, hsl),
@@ -1825,14 +1825,14 @@ fn hsl_rows(app: &mut VectorcraftApp, panel: &mut WheelUi, ui: &mut Ui, cx: &Pic
 /// The opacity (0 to 1) the row shows for `tgt` and whether the row can set it: the selected
 /// gradient stop's or freeform point's (the first when none is selected, as [`wheel_target`]
 /// picks it), else that of the fill or stroke item
-/// ([`vectorcraft_engine::Session::proxy_opacity`]), which nothing selected and type characters
+/// ([`vectorwaraq_engine::Session::proxy_opacity`]), which nothing selected and type characters
 /// do not have. A stop or point of a gradient on type characters belongs to the gradient, so the
 /// row sets it. With nothing selected, or while the active tool paints with the chosen fill or
-/// stroke of the proxy in front ([`vectorcraft_engine::Session::tool_paints`]: the Live Paint
+/// stroke of the proxy in front ([`vectorwaraq_engine::Session::tool_paints`]: the Live Paint
 /// Bucket's, the Shape Builder's fill), the stop or point belongs to the defaults for new art,
 /// which the row leaves alone, and an object selected in a symbol instance has no opacity the row
 /// can set.
-fn shown_opacity(app: &VectorcraftApp, tgt: &Target) -> (f32, bool) {
+fn shown_opacity(app: &VectorwaraqApp, tgt: &Target) -> (f32, bool) {
     let stroke = !app.session.fill_active;
     let selected =
         !app.session.tool_paints(stroke) && app.session.active().is_some_and(|d| !d.selection.is_empty() && d.selection.symbol_part.is_none());
@@ -1852,7 +1852,7 @@ fn shown_opacity(app: &VectorcraftApp, tgt: &Target) -> (f32, bool) {
 /// Set the opacity (0 to 1) of what the row edits for `tgt`: a stop through the Gradient panel's
 /// edit, a freeform point through `paint.freeform.setPoint`, else the fill or stroke item through
 /// `paint.setFill` or `paint.setStroke`. A drag previews and commits as one undo step.
-fn apply_opacity(app: &mut VectorcraftApp, tgt: &Target, o: f32, phase: Live) {
+fn apply_opacity(app: &mut VectorwaraqApp, tgt: &Target, o: f32, phase: Live) {
     let o = o.clamp(0.0, 1.0);
     match tgt {
         Target::Stop { paint: Paint::Gradient(g), index, .. } => {
@@ -1876,7 +1876,7 @@ fn apply_opacity(app: &mut VectorcraftApp, tgt: &Target, o: f32, phase: Live) {
 /// End the drag of the Show Opacity row when the row is hidden (`ui.colorWheel {opacity: false}`)
 /// or turned gray before the release: the preview is kept as one undo step and the interaction
 /// ends.
-fn end_opacity_drag(app: &mut VectorcraftApp, panel: &mut WheelUi) {
+fn end_opacity_drag(app: &mut VectorwaraqApp, panel: &mut WheelUi) {
     if !panel.opacity_live {
         return;
     }
@@ -1893,7 +1893,7 @@ fn end_opacity_drag(app: &mut VectorcraftApp, panel: &mut WheelUi) {
 /// the transparency checkerboard, and a percent field. Gray when [`shown_opacity`] finds nothing
 /// to set. Returns the row's edit when it has events, for [`apply_opacity_edit`] after the hex
 /// field's text.
-fn opacity_row(app: &mut VectorcraftApp, panel: &mut WheelUi, ui: &mut Ui, tgt: &Target, color: &Color, cms: &Cms) -> Option<EditResponse<f64>> {
+fn opacity_row(app: &mut VectorwaraqApp, panel: &mut WheelUi, ui: &mut Ui, tgt: &Target, color: &Color, cms: &Cms) -> Option<EditResponse<f64>> {
     let (o, live) = shown_opacity(app, tgt);
     let [r, g, b] = cms.display_rgb(color).map(|v| v.clamp(0.0, 1.0));
     let track = vec![Srgba::new(r, g, b, 0.0), Srgba::new(r, g, b, 1.0)];
@@ -1915,7 +1915,7 @@ fn opacity_row(app: &mut VectorcraftApp, panel: &mut WheelUi, ui: &mut Ui, tgt: 
 }
 
 /// Apply the Show Opacity row's `edit` to `tgt`.
-fn apply_opacity_edit(app: &mut VectorcraftApp, panel: &mut WheelUi, tgt: &Target, edit: &EditResponse<f64>) {
+fn apply_opacity_edit(app: &mut VectorwaraqApp, panel: &mut WheelUi, tgt: &Target, edit: &EditResponse<f64>) {
     apply_edits(app, edit, EditPath::Preview, |app, v, phase| {
         apply_opacity(app, tgt, (*v / 100.0) as f32, phase);
         panel.opacity_live = phase == Live::Dragging;
@@ -1944,7 +1944,7 @@ pub(crate) fn hex_text(color: Option<&Color>, o: Option<f32>) -> String {
 /// Apply `c`, typed into the hex field, to `tgt` in one undo step, as a pick applies a color; the
 /// alpha `alpha` (0 to 1) also sets the opacity of what the row of Show Opacity edits, when it has
 /// something to edit.
-fn apply_typed(app: &mut VectorcraftApp, tgt: &Target, c: Color, alpha: Option<f32>) {
+fn apply_typed(app: &mut VectorwaraqApp, tgt: &Target, c: Color, alpha: Option<f32>) {
     let alpha = alpha.filter(|_| shown_opacity(app, tgt).1).map(|a| a.clamp(0.0, 1.0));
     match tgt {
         Target::Stop { paint: Paint::Gradient(g), index, .. } => {
@@ -1976,7 +1976,7 @@ fn apply_typed(app: &mut VectorcraftApp, tgt: &Target, c: Color, alpha: Option<f
 }
 
 /// The text the hex field shows for `tgt` and its color, as [`hex_text`] gives it.
-fn hex_shown(app: &VectorcraftApp, tgt: &Target, color: Option<&Color>) -> String {
+fn hex_shown(app: &VectorwaraqApp, tgt: &Target, color: Option<&Color>) -> String {
     let (o, live) = shown_opacity(app, tgt);
     hex_text(color, live.then_some(o))
 }
@@ -1985,7 +1985,7 @@ fn hex_shown(app: &VectorcraftApp, tgt: &Target, color: Option<&Color>) -> Strin
 /// characters, the object selected in a symbol instance, the appearance item, the proxy and the
 /// gradient stop or freeform point, but not the color, so a text typed for one of them is dropped
 /// when another one is targeted, even one showing the same hex.
-fn hex_field_salt(app: &VectorcraftApp, tgt: &Target) -> u64 {
+fn hex_field_salt(app: &VectorwaraqApp, tgt: &Target) -> u64 {
     let o = Owner::of(app, tgt, Color::rgb8(0, 0, 0));
     let part = app.session.active().and_then(|d| d.selection.symbol_part.as_ref().map(|p| (p.instance, p.path.clone())));
     let mut h = std::collections::hash_map::DefaultHasher::new();
@@ -1995,7 +1995,7 @@ fn hex_field_salt(app: &VectorcraftApp, tgt: &Target) -> u64 {
 
 /// The Show Hex Field row for `tgt`: a field as wide as the row with a `#` before the text,
 /// showing `shown`. Returns the text committed with Enter or by moving the focus away.
-fn hex_row(app: &VectorcraftApp, ui: &mut Ui, tgt: &Target, shown: &str) -> Option<String> {
+fn hex_row(app: &VectorwaraqApp, ui: &mut Ui, tgt: &Target, shown: &str) -> Option<String> {
     let edit = TextField::new(tl!("Hex or CSS color").to_string(), Bind::given(shown.to_owned()))
         .prefix("#")
         .submits()
@@ -2012,7 +2012,7 @@ fn hex_row(app: &VectorcraftApp, ui: &mut Ui, tgt: &Target, shown: &str) -> Opti
 /// commits the text keeps the opacity it set. When the text is the one the field shows
 /// (`retyped`), its alpha stands for the opacity the field shows, not the value its two digits
 /// round to, so retyping it leaves that opacity as it was.
-fn apply_text(app: &mut VectorcraftApp, ui: &Ui, text: &str, opacity_set: bool, retyped: bool) {
+fn apply_text(app: &mut VectorwaraqApp, ui: &Ui, text: &str, opacity_set: bool, retyped: bool) {
     match app.run("color.parse", json!({ "text": text })) {
         Ok(r) => {
             let Ok(rgb) = serde_json::from_value::<Color>(r["color"].clone()) else { return };
@@ -2031,7 +2031,7 @@ fn apply_text(app: &mut VectorcraftApp, ui: &Ui, text: &str, opacity_set: bool, 
 /// The wheel: the hue ring around the saturation and brightness square, with Show Harmony's markers
 /// on the ring. A click on a marker applies its color; a press held on one keeps the ring from
 /// picking. Returns the picks and the square's rect.
-fn show_wheel(app: &VectorcraftApp, ui: &mut Ui, cx: &Pick, set: &Settings) -> (Picked, Option<Rect>) {
+fn show_wheel(app: &VectorwaraqApp, ui: &mut Ui, cx: &Pick, set: &Settings) -> (Picked, Option<Rect>) {
     let marked = cx.color.is_some();
     let others: Vec<[f32; 3]> = if set.harmony && marked { set.harmony_rule.apply_hsb(cx.shown).into_iter().skip(1).collect() } else { Vec::new() };
     let markers: Vec<Srgba> = others.iter().map(|&hsb| srgb(hsb_to_rgb(hsb))).collect();
@@ -2055,7 +2055,7 @@ fn show_wheel(app: &VectorcraftApp, ui: &mut Ui, cx: &Pick, set: &Settings) -> (
 
 /// The box: the field of channel `set.channel` and its strip. Returns the picks and the field's
 /// rect.
-fn show_box(app: &VectorcraftApp, ui: &mut Ui, cx: &Pick, set: &Settings) -> (Picked, Option<Rect>) {
+fn show_box(app: &VectorwaraqApp, ui: &mut Ui, cx: &Pick, set: &Settings) -> (Picked, Option<Rect>) {
     let ch = set.channel;
     let mode = area_mode(ch);
     let values = cx.color.map(|_| box_values(ch, cx.shown));
@@ -2069,7 +2069,7 @@ fn show_box(app: &VectorcraftApp, ui: &mut Ui, cx: &Pick, set: &Settings) -> (Pi
     (Picked { marker: None, edits: vec![field, strip] }, Some(rect))
 }
 
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     // The panel's state is taken out of the app so that the picks can borrow both.
     let mut panel = std::mem::take(&mut app.ui.color_wheel_panel);
     show_with(app, &mut panel, ui);
@@ -2078,14 +2078,14 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
 
 /// The HSB the wheel shows for `tgt`'s `color`: the one picked last while it still applies, else
 /// the color's display HSB. With None, a pattern or a "?" proxy, that of the last solid color.
-fn shown_hsb(app: &VectorcraftApp, panel: &mut WheelUi, tgt: &Target, color: Option<Color>, cms: &Cms) -> [f32; 3] {
+fn shown_hsb(app: &VectorwaraqApp, panel: &mut WheelUi, tgt: &Target, color: Option<Color>, cms: &Cms) -> [f32; 3] {
     match (color, recall(&mut panel.hsb, app, tgt, color, cms)) {
         (Some(c), Some((shown, hsb))) => remembered_hsb(cms, &c, shown, hsb),
         (c, _) => display_hsb(cms, &c.unwrap_or(app.session.last_solid)),
     }
 }
 
-fn show_with(app: &mut VectorcraftApp, panel: &mut WheelUi, ui: &mut Ui) {
+fn show_with(app: &mut VectorwaraqApp, panel: &mut WheelUi, ui: &mut Ui) {
     let tgt = wheel_target(app, ui);
     let color = tgt.color();
     let cms = cms::active();
@@ -2102,7 +2102,7 @@ fn show_with(app: &mut VectorcraftApp, panel: &mut WheelUi, ui: &mut Ui) {
 
 /// The panel's rows: the Fill/Stroke proxy beside the box or the wheel, level with its top, then the opacity row, the
 /// hex field, the slider rows, the contrast row, the color vision row and the document colors row that `set` turns on.
-fn show_rows(app: &mut VectorcraftApp, panel: &mut WheelUi, ui: &mut Ui, cx: &Pick, set: &Settings, now: f64) {
+fn show_rows(app: &mut VectorwaraqApp, panel: &mut WheelUi, ui: &mut Ui, cx: &Pick, set: &Settings, now: f64) {
     let (cms, behind, cmyk_doc, hsb) = (cx.cms, cx.behind, cx.cmyk_doc, cx.shown);
     let mut picked = Picked::default();
     let measured = set.contrast.then(|| measure(app, panel));

@@ -13,9 +13,9 @@ use std::sync::Arc;
 
 use kurbo::BezPath;
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, NodeId};
-use vectorcraft_text::retype::{MAX_FACES, NearKey, RetypeIndex, encoded_glyphs, is_plain, shape_key};
-use vectorcraft_text::{FontDb, FontFace};
+use vectorwaraq_doc::{Document, NodeId};
+use vectorwaraq_text::retype::{MAX_FACES, NearKey, RetypeIndex, encoded_glyphs, is_plain, shape_key};
+use vectorwaraq_text::{FontDb, FontFace};
 
 use super::super::{EngineError, Result, Session, bad};
 
@@ -174,7 +174,7 @@ pub(super) fn loaded_rest_for(db: &FontDb, shapes: &[Sought], beside: &[&RetypeI
     // yet: the latest [`MAX_KEPT_GROUPS`].
     let mut kept: Vec<RetypeIndex> = vec![];
     for group in rest.chunks(MAX_FACES) {
-        vectorcraft_doc::cancel::check()?;
+        vectorwaraq_doc::cancel::check()?;
         let index = RetypeIndex::build_near(db, group.iter().cloned(), &keys, &near);
         let with: Vec<&RetypeIndex> = beside.iter().copied().chain(&kept).chain(std::iter::once(&index)).collect();
         for (k, s) in &looked {
@@ -269,8 +269,8 @@ fn search_sought(
     let (mut bytes_left, mut glyphs_left) = (limits.read, limits.glyphs);
     let total = files.len() as u64;
     for (i, (path, len, styles)) in files.iter().enumerate() {
-        vectorcraft_doc::cancel::check()?;
-        vectorcraft_doc::cancel::progress(i as u64, total, "Retype: reading installed fonts");
+        vectorwaraq_doc::cancel::check()?;
+        vectorwaraq_doc::cancel::progress(i as u64, total, "Retype: reading installed fonts");
         // A file too long for what is left, or read when no glyph is left to draw, is not read.
         if *len > limits.file || *len > bytes_left || glyphs_left == 0 {
             out.skipped += styles.len();

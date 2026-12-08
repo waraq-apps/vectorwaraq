@@ -6,18 +6,18 @@
 //! values stand for once a frame; the dialog closes when the command accepts them and shows the
 //! reason under its rows when the command refuses them.
 
-use craft::automation::actions::ActionColor;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
-use craft::ui::dialog::{DialogResult, FieldRefusal, HeldAnswer, HeldOk, PromptChoice, StackDialog, serde_fields, set_serde_field};
-use craft::ui::display::{Shade, Text};
-use craft::ui::form::Field;
-use craft::ui::layout_components::Row;
-use craft::ui::list::{ListWords, label_color_label};
-use craft::ui::patterns::form_dialogs::FormDialog;
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::{Env, Label};
-use craft::ui::runtime::overlay::CloseReason;
+use waraq::automation::actions::ActionColor;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::dialog::{DialogResult, FieldRefusal, HeldAnswer, HeldOk, PromptChoice, StackDialog, serde_fields, set_serde_field};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::Row;
+use waraq::ui::list::{ListWords, label_color_label};
+use waraq::ui::patterns::form_dialogs::FormDialog;
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::{Env, Label};
+use waraq::ui::runtime::overlay::CloseReason;
 use egui::{Context, Ui};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -29,7 +29,7 @@ use super::action_new::NewActionDialog;
 use super::action_select_object::SelectObjectDialog;
 use super::action_set_options::SetOptionsDialog;
 use super::action_stop::{RecordStopDialog, StopMessage};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 // PLAN: `edits` and `playback` are private modules of `panels::actions` (menus-w13); the sheet calls `edits::take_answers`, `new_set` and `rename_set`, and menus-w15's `playback::included_commands`, from here, so both need `pub(crate) mod`.
 use crate::panels::actions::{CONTINUE_PLAYBACK, FUNCTION_KEYS, FunctionKey, edits, key_error};
 
@@ -67,7 +67,7 @@ impl<V: Fields> Form<V> {
     /// closes the dialog with them, and a refusal shows under the rows until a value changes.
     pub(crate) fn show(&mut self, ui: &mut Ui, title: Label, ok: Option<Label>, mut body: impl FnMut(&mut Ui, &mut V)) -> Option<DialogResult<V>> {
         // A measuring run closes nothing.
-        let finish = self.held.is_accepted() && !craft::ui::runtime::measure::active(ui.ctx());
+        let finish = self.held.is_accepted() && !waraq::ui::runtime::measure::active(ui.ctx());
         let refusal = self.held.refusal().map(|(reason, refused)| (reason.clone(), refused.clone()));
         let reason = (self.check)(&self.values);
         let check = self.check;
@@ -240,7 +240,7 @@ pub(crate) fn key_reason(options: &ActionOptions) -> Option<Label> {
 pub(crate) fn key_and_color(ui: &mut Ui, options: &mut ActionOptions) {
     let keys: Vec<Entry<u8>> =
         std::iter::once(Entry::new(0, label("None"))).chain((1..=FUNCTION_KEYS).map(|n| Entry::new(n, Label::from(format!("F{n}"))))).collect();
-    let modifier = if crate::keymap::platform() == craft::keymap::Platform::Mac { "⌘" } else { "Ctrl" };
+    let modifier = if crate::keymap::platform() == waraq::keymap::Platform::Mac { "⌘" } else { "Ctrl" };
     Field::new(label("Function Key:")).show(ui, |ui, _| {
         Row::new().show(ui, |ui, _| {
             Select::new(label("Function Key:"), Bind::bound(&mut options.key), &keys).show(ui);
@@ -281,14 +281,14 @@ pub(crate) fn key_and_color_params(options: &ActionOptions) -> Value {
 }
 
 /// Opens `dialog` on the window's dialog host; `Err` when the app has no window to show it in.
-pub(crate) fn open<D: StackDialog>(app: &VectorcraftApp, dialog: D) -> Result<(), String> {
+pub(crate) fn open<D: StackDialog>(app: &VectorwaraqApp, dialog: D) -> Result<(), String> {
     let dialogs = app.dialogs().ok_or("no window")?;
     dialogs.with(|host| host.open(dialog));
     Ok(())
 }
 
 /// [`open`] for the openers that return nothing: a missing window is said in the status line.
-pub(crate) fn open_or_say<D: StackDialog>(app: &mut VectorcraftApp, dialog: D) {
+pub(crate) fn open_or_say<D: StackDialog>(app: &mut VectorwaraqApp, dialog: D) {
     if let Err(message) = open(app, dialog) {
         app.status(message);
     }
@@ -306,12 +306,12 @@ pub(crate) trait ActionDialog: StackDialog + Sized {
     fn answer_ok(&mut self, answer: Result<(), Label>);
 
     /// Runs the command the answer stands for.
-    fn run(app: &mut VectorcraftApp, answer: Self::Answer) -> Result<(), String>;
+    fn run(app: &mut VectorwaraqApp, answer: Self::Answer) -> Result<(), String>;
 }
 
 /// Answers the filed OK of the open `D`, if there is one; whether it answered one. A finished
 /// dialog's result carries nothing the app needs, so it is taken to keep the host tidy.
-fn settle<D: ActionDialog>(app: &mut VectorcraftApp) -> bool {
+fn settle<D: ActionDialog>(app: &mut VectorwaraqApp) -> bool {
     let Some(dialogs) = app.dialogs() else { return false };
     let filed = dialogs.with(|host| {
         let _ = host.take::<D>();
@@ -330,7 +330,7 @@ fn settle<D: ActionDialog>(app: &mut VectorcraftApp) -> bool {
 
 /// Gives the open dialogs the app data they show: the set names, the Batch warning, the Insert Menu
 /// Item rows.
-fn push_app_data(app: &VectorcraftApp) {
+fn push_app_data(app: &VectorwaraqApp) {
     let Some(dialogs) = app.dialogs() else { return };
     let sets: Vec<String> = app.ui.actions.sets().into_iter().map(str::to_owned).collect();
     let batch = dialogs.with(|host| {
@@ -360,7 +360,7 @@ fn push_app_data(app: &VectorcraftApp) {
 }
 
 /// Files the folder picks the Batch dialog asked for with the identity of that opening.
-fn ask_batch_folders(app: &mut VectorcraftApp) {
+fn ask_batch_folders(app: &mut VectorwaraqApp) {
     let Some(dialogs) = app.dialogs() else { return };
     let asked = dialogs.with(|host| host.get_mut::<BatchDialog>().map(BatchDialog::take_asked));
     let Some((owner, folders)) = asked else { return };
@@ -372,7 +372,7 @@ fn ask_batch_folders(app: &mut VectorcraftApp) {
 /// Runs once a frame after the shell pass: gives the open dialogs the app data they show, answers
 /// every OK the dialogs of the Actions panel filed, and takes the answer of a stop's message box.
 /// A pass answers only the OK filed in its own pass, so a second pass of the frame finds none.
-pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, ctx: &Context) {
     push_app_data(app);
     ask_batch_folders(app);
     let mut answered = settle::<NewActionDialog>(app);

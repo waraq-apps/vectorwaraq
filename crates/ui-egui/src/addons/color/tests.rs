@@ -1,14 +1,14 @@
-use craft::ui::dialog::HeldOk;
+use waraq::ui::dialog::HeldOk;
 use serde_json::json;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::{ADJUSTMENTS, Picked};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::i18n::LangExt;
 
 /// An app in a window with a selected red rectangle.
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 40, "height": 40})).unwrap();
     app.run("paint.setFill", json!({"color": "#ff0000"})).unwrap();
@@ -17,26 +17,26 @@ fn app() -> VectorcraftApp {
 
 /// The fields of the hosted dialog open on top and its id.
 // PLAN: `app.dialogs()` and the host's `open_dialogs`/`set_json_field`/`confirm_by_id` are taken from the hosted-dialog
-// trials of other sets (craft-ui-panels `dialog/host.rs`); widgets-w10 owns the app side of `dialogs()`.
-fn top(app: &VectorcraftApp) -> (craft::ui::dialog::DialogId, serde_json::Value) {
+// trials of other sets (waraq-ui-panels `dialog/host.rs`); widgets-w10 owns the app side of `dialogs()`.
+fn top(app: &VectorwaraqApp) -> (waraq::ui::dialog::DialogId, serde_json::Value) {
     let dialogs = app.dialogs().expect("a window");
     dialogs.with(|host| host.open_dialogs().pop().map(|d| (d.id, d.fields.unwrap_or_default()))).expect("an open dialog")
 }
 
 /// Opens the effect dialog of `p` as the Appearance panel and the menus do, and runs its preview.
-fn open(app: &mut VectorcraftApp, ctx: &egui::Context, p: serde_json::Value) {
+fn open(app: &mut VectorwaraqApp, ctx: &egui::Context, p: serde_json::Value) {
     app.run("effect.dialog", p).unwrap();
     crate::dialogs::host::pump(app, ctx);
 }
 
 /// Sets `field` of the top dialog.
-fn set(app: &VectorcraftApp, ctx: &egui::Context, field: &str, value: serde_json::Value) {
+fn set(app: &VectorwaraqApp, ctx: &egui::Context, field: &str, value: serde_json::Value) {
     let (id, _) = top(app);
     app.dialogs().expect("a window").with(|host| host.set_json_field(ctx, id, field, value)).unwrap();
 }
 
 /// OK on the top dialog, then the pump that takes its answer.
-fn ok(app: &mut VectorcraftApp, ctx: &egui::Context) {
+fn ok(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let (id, _) = top(app);
     // A held OK reports `false` and files its answer for the app; the dialog closes at its next pass.
     assert!(app.dialogs().expect("a window").with(|host| host.confirm_by_id(ctx, id) || host.held_state(id) == Some(HeldOk::Waiting)));
@@ -45,7 +45,7 @@ fn ok(app: &mut VectorcraftApp, ctx: &egui::Context) {
 }
 
 /// The effects of the selected object: (id, params).
-fn effects(app: &VectorcraftApp) -> Vec<(String, serde_json::Value)> {
+fn effects(app: &VectorwaraqApp) -> Vec<(String, serde_json::Value)> {
     let st = app.session.active().unwrap();
     st.doc.node(st.selection.objects[0]).unwrap().appearance.effects.iter().map(|fx| (fx.id.clone(), fx.params.clone())).collect()
 }
@@ -53,8 +53,8 @@ fn effects(app: &VectorcraftApp) -> Vec<(String, serde_json::Value)> {
 #[test]
 fn every_adjustment_offered_is_a_colour_adjustment_with_its_defaults() {
     for (i, (id, _, fields)) in ADJUSTMENTS.iter().enumerate() {
-        assert!(vectorcraft_effects::is_adjustment(id), "{id}");
-        let defaults = vectorcraft_effects::effect_info(id).unwrap().defaults;
+        assert!(vectorwaraq_effects::is_adjustment(id), "{id}");
+        let defaults = vectorwaraq_effects::effect_info(id).unwrap().defaults;
         let (picked, params) = Picked { index: i, ..Picked::default() }.params();
         assert_eq!(picked, *id);
         for (key, ..) in fields.iter() {
@@ -83,7 +83,7 @@ fn history_names_a_filter_step_as_the_panel_names_its_adjustment() {
         app.addon_panels.color = Picked { index: i, ..Picked::default() };
         let app = std::rc::Rc::new(std::cell::RefCell::new(app));
         let shown = std::rc::Rc::clone(&app);
-        let mut fixture = craft::ui::testing::Fixture::new(move |ui| super::show(&mut shown.borrow_mut(), ui));
+        let mut fixture = waraq::ui::testing::Fixture::new(move |ui| super::show(&mut shown.borrow_mut(), ui));
         fixture.room(egui::vec2(320.0, 700.0));
         for lang in [crate::i18n::Lang::EN, crate::i18n::Lang::from_code("de").expect("German")] {
             crate::i18n::set_current(lang);
@@ -104,7 +104,7 @@ fn the_halftone_effect_dialog_has_the_command_fields_and_edits_the_effect() {
     let (_, fields) = top(&app);
     // Preview is the dialog's own switch, not a value of the effect.
     let shown: std::collections::BTreeSet<&str> = fields.as_object().unwrap().keys().map(String::as_str).filter(|k| *k != "preview").collect();
-    let info = vectorcraft_effects::effect_info("addon.color.halftone").unwrap();
+    let info = vectorwaraq_effects::effect_info("addon.color.halftone").unwrap();
     let live: std::collections::BTreeSet<&str> = info.defaults.as_object().unwrap().keys().map(String::as_str).collect();
     assert_eq!(shown, live, "the effect's own values");
     assert!(!shown.contains("keepOriginal"), "the effect keeps its object");

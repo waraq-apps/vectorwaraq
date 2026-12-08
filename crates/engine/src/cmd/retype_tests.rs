@@ -1,5 +1,5 @@
 use serde_json::json;
-use vectorcraft_doc::{NodeId, NodeKind, TextObject};
+use vectorwaraq_doc::{NodeId, NodeKind, TextObject};
 
 use crate::Session;
 
@@ -68,7 +68,7 @@ fn turned_bold_and_serif_type_keeps_its_font_and_angle() {
     assert_eq!(bold.first_style().font_style, "Bold");
     assert!(near(bold.first_style().size, 24.0, 0.01));
     // text.create turns as kurbo does: compare the turn the new type has with the old one's.
-    let turned = kurbo::Affine::translate((100.0, 200.0)) * vectorcraft_geom::rotate_deg(30.0);
+    let turned = kurbo::Affine::translate((100.0, 200.0)) * vectorwaraq_geom::rotate_deg(30.0);
     for (x, y) in bold.xf.as_coeffs().iter().zip(turned.as_coeffs()) {
         assert!(near(*x, y, 1e-3), "{:?} vs {:?}", bold.xf, turned);
     }
@@ -99,9 +99,9 @@ fn a_drawn_shape_is_reported_and_left_alone() {
 
 #[test]
 fn a_mark_in_one_font_starts_its_line_as_another_fonts_character() {
-    use vectorcraft_text::test_fonts::{SPACING_COMMA_FAMILY, spacing_comma_font};
+    use vectorwaraq_text::test_fonts::{SPACING_COMMA_FAMILY, spacing_comma_font};
     // The comma below of Source Sans 3 is only marks there, and a modifier letter in this face.
-    vectorcraft_text::FontDb::global().add_font(spacing_comma_font().unwrap());
+    vectorwaraq_text::FontDb::global().add_font(spacing_comma_font().unwrap());
     // Named, so it is among the fonts compared first, however many faces are loaded before it.
     let fonts = json!([SPACING_COMMA_FAMILY]);
     let mut s = session();
@@ -284,9 +284,9 @@ fn two_words_keep_their_space() {
 }
 
 #[test]
-fn craft_fonts_glyphs_retype_too() {
-    let Some(f) = vectorcraft_text::CRAFT_FONTS.iter().find(|f| f.has_script("Jpan")) else {
-        eprintln!("skipped: built without craft-fonts (set CRAFT_FONTS_DIR to a craft-fonts checkout to run it)");
+fn waraq_fonts_glyphs_retype_too() {
+    let Some(f) = vectorwaraq_text::WARAQ_FONTS.iter().find(|f| f.has_script("Jpan")) else {
+        eprintln!("skipped: built without waraq-fonts (set WARAQ_FONTS_DIR to a waraq-fonts checkout to run it)");
         return;
     };
     let mut s = session();
@@ -442,8 +442,8 @@ fn a_masked_glyph_stays_an_outline() {
     let g = outlined(&mut s, json!({"x": 40, "y": 100, "text": "AB", "size": 40}));
     let a = children_of(&s, g)[0];
     s.edit("test", |d, _| {
-        let art = vectorcraft_doc::Node::path(d.alloc_id(), vectorcraft_geom::PathData::default(), Default::default());
-        d.node_mut(NodeId(a)).unwrap().extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new(art, true)));
+        let art = vectorwaraq_doc::Node::path(d.alloc_id(), vectorwaraq_geom::PathData::default(), Default::default());
+        d.node_mut(NodeId(a)).unwrap().extras_mut().mask = Some(Box::new(vectorwaraq_doc::OpacityMask::new(art, true)));
         Ok(())
     })
     .unwrap();
@@ -465,7 +465,7 @@ fn shapes_past_the_limits_are_reported_as_left_out() {
         let mut n = d.node(NodeId(deep)).unwrap().clone();
         d.remove(NodeId(deep))?;
         for _ in 0..20 {
-            n = vectorcraft_doc::Node::group(d.alloc_id(), vec![std::sync::Arc::new(n)]);
+            n = vectorwaraq_doc::Node::group(d.alloc_id(), vec![std::sync::Arc::new(n)]);
         }
         let wrapper = n.id.0;
         d.insert(par, idx, n)?;
@@ -527,7 +527,7 @@ fn an_isolated_or_knockout_group_keeps_its_type_inside() {
             let n = d.node_mut(NodeId(g)).unwrap();
             match case {
                 "isolate" => n.isolate = true,
-                "knockout" => n.knockout = vectorcraft_doc::Knockout::On,
+                "knockout" => n.knockout = vectorwaraq_doc::Knockout::On,
                 _ => n.knockout_shape = true,
             }
             Ok(())
@@ -573,7 +573,7 @@ fn a_drawn_dot_or_bar_beside_type_stays_art() {
 #[test]
 #[ignore = "timing: needs an installed CJK font"]
 fn timing_with_a_large_cjk_face() {
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let Some(family) = ["Microsoft YaHei", "Yu Gothic", "MS Gothic", "Noto Sans CJK JP", "Hiragino Sans"].into_iter().find(|f| db.has_family(f))
     else {
         eprintln!("skipped: no large CJK font installed");
@@ -628,8 +628,8 @@ fn nothing_retypable_reads_no_font() {
     let g = outlined(&mut s, json!({"x": 40, "y": 100, "text": "A", "size": 40}));
     let a = children_of(&s, g)[0];
     s.edit("test", |d, _| {
-        let art = vectorcraft_doc::Node::path(d.alloc_id(), vectorcraft_geom::PathData::default(), Default::default());
-        d.node_mut(NodeId(a)).unwrap().extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new(art, true)));
+        let art = vectorwaraq_doc::Node::path(d.alloc_id(), vectorwaraq_geom::PathData::default(), Default::default());
+        d.node_mut(NodeId(a)).unwrap().extras_mut().mask = Some(Box::new(vectorwaraq_doc::OpacityMask::new(art, true)));
         Ok(())
     })
     .unwrap();
@@ -661,7 +661,7 @@ fn tracked_one_contour_letters_still_become_type() {
 #[test]
 #[ignore = "timing: needs an installed CJK font"]
 fn timing_with_hundreds_of_cjk_outlines() {
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let Some(family) = ["Microsoft YaHei", "Yu Gothic", "MS Gothic", "Noto Sans CJK JP", "Hiragino Sans"].into_iter().find(|f| db.has_family(f))
     else {
         eprintln!("skipped: no large CJK font installed");
@@ -754,7 +754,7 @@ fn simplify_paths(s: &mut Session, ids: &[NodeId], tol: f64) {
                 }
                 out.close_path();
             }
-            *data = vectorcraft_geom::PathData::from_bezpath(&out);
+            *data = vectorwaraq_geom::PathData::from_bezpath(&out);
         }
         Ok(())
     })
@@ -816,7 +816,7 @@ fn exact_matches_with_a_small_leftover_still_score_one() {
             let p = data.to_bezpath();
             let c = kurbo::Shape::bounding_box(&p).center();
             let xf = kurbo::Affine::translate(c.to_vec2()) * kurbo::Affine::scale_non_uniform(1.001, 1.0) * kurbo::Affine::translate(-c.to_vec2());
-            *data = vectorcraft_geom::PathData::from_bezpath(&(xf * p));
+            *data = vectorwaraq_geom::PathData::from_bezpath(&(xf * p));
         }
         Ok(())
     })
@@ -848,7 +848,7 @@ fn two_overlapping_lone_glyphs_beside_art_stay_outlines() {
 
 /// Where type `t` draws each glyph that has ink, in document space.
 fn glyph_places(t: &TextObject) -> Vec<kurbo::Point> {
-    let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t);
+    let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t);
     lay.glyphs.iter().filter(|g| !g.outline.elements().is_empty()).map(|g| t.xf * (g.xf * kurbo::Point::ORIGIN)).collect()
 }
 
@@ -897,7 +897,7 @@ fn exact_glyphs_of_another_size_are_another_line_even_with_a_tolerance() {
         let xf = kurbo::Affine::translate(at) * kurbo::Affine::scale(1.04) * kurbo::Affine::translate(-at);
         for id in &paths {
             let data = d.node_mut(NodeId(*id)).unwrap().path_data_mut().unwrap();
-            *data = vectorcraft_geom::PathData::from_bezpath(&(xf * data.to_bezpath()));
+            *data = vectorwaraq_geom::PathData::from_bezpath(&(xf * data.to_bezpath()));
         }
         Ok(())
     })
@@ -934,7 +934,7 @@ fn several_lines_become_one_area_type_object() {
     assert_eq!(r["fonts"][0]["area"], json!(true), "{r}");
     assert_eq!(r["fonts"][0]["leading"], json!(null), "Auto leading gives the lines' spacing: {r}");
     let t = text_of(&s, r["ids"][0].as_u64().unwrap());
-    assert!(matches!(t.kind, vectorcraft_doc::TextKind::Area { .. }));
+    assert!(matches!(t.kind, vectorwaraq_doc::TextKind::Area { .. }));
     assert_eq!(t.plain_text(), text);
     assert_same_places(&before, &t);
 }
@@ -971,7 +971,7 @@ fn lines_keep_their_leading_and_alignment() {
         assert!(near(r["fonts"][0]["leading"].as_f64().unwrap(), 31.0, 1e-3), "{justify}: {r}");
         assert_eq!(r["fonts"][0]["area"], json!(true), "{justify}: {r}");
         let t = text_of(&s, r["ids"][0].as_u64().unwrap());
-        assert!(matches!(t.kind, vectorcraft_doc::TextKind::Area { .. }), "{justify}");
+        assert!(matches!(t.kind, vectorwaraq_doc::TextKind::Area { .. }), "{justify}");
         assert_eq!(t.para.justify, before.para.justify, "{justify}");
         assert_same_places(&before, &t);
     }
@@ -1042,7 +1042,7 @@ fn lines_whose_frame_would_pass_the_coordinate_limit_stay_point_type() {
     let right = s.doc().unwrap().doc.node(NodeId(id)).unwrap().geometric_bounds().unwrap().x1;
     s.execute("select.set", &json!({"ids": [id]})).unwrap();
     // The ink ends 2 pt short of the limit; Convert To Area Type's slack would reach past it.
-    s.execute("object.move", &json!({"dx": vectorcraft_doc::MAX_COORD - 2.0 - right, "dy": 0})).unwrap();
+    s.execute("object.move", &json!({"dx": vectorwaraq_doc::MAX_COORD - 2.0 - right, "dy": 0})).unwrap();
     let before = text_of(&s, id);
     let g = s.execute("type.createOutlines", &json!({})).unwrap()["ids"][0].as_u64().unwrap();
     s.execute("select.set", &json!({"ids": [g]})).unwrap();
@@ -1226,7 +1226,7 @@ fn a_near_glyph_moved_by_more_than_the_tolerance_ends_the_line() {
         let m = *children_of(&s, g).last().unwrap();
         s.edit("test", |d, _| {
             let data = d.node_mut(NodeId(m)).unwrap().path_data_mut().unwrap();
-            *data = vectorcraft_geom::PathData::from_bezpath(&(kurbo::Affine::translate((40.0 * shift, 0.0)) * data.to_bezpath()));
+            *data = vectorwaraq_geom::PathData::from_bezpath(&(kurbo::Affine::translate((40.0 * shift, 0.0)) * data.to_bezpath()));
             Ok(())
         })
         .unwrap();
@@ -1244,7 +1244,7 @@ fn a_near_glyph_moved_by_more_than_the_tolerance_ends_the_line() {
 fn shape_box(s: &Session, id: u64) -> kurbo::Rect {
     let d = &s.doc().unwrap().doc;
     let n = d.node(NodeId(id)).unwrap();
-    let paths: Vec<&vectorcraft_doc::Node> = match n.children() {
+    let paths: Vec<&vectorwaraq_doc::Node> = match n.children() {
         Some(c) => c.iter().map(|c| &**c).collect(),
         None => vec![n],
     };
@@ -1260,7 +1260,7 @@ fn shape_box(s: &Session, id: u64) -> kurbo::Rect {
 
 /// The bounding box of each glyph with ink that type `t` draws, in document space.
 fn drawn_boxes(t: &TextObject) -> Vec<kurbo::Rect> {
-    let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t);
+    let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t);
     lay.glyphs.iter().filter(|g| !g.outline.elements().is_empty()).map(|g| kurbo::Shape::bounding_box(&(t.xf * g.outline.clone()))).collect()
 }
 
@@ -1282,7 +1282,7 @@ fn a_near_glyph_whose_size_and_turn_differ_past_the_tolerance_ends_the_line() {
             let at = kurbo::Vec2::new(x0, 100.0);
             let xf = kurbo::Affine::translate(at) * kurbo::Affine::rotate(turn) * kurbo::Affine::scale(scale) * kurbo::Affine::translate(-at);
             let data = d.node_mut(NodeId(m)).unwrap().path_data_mut().unwrap();
-            *data = vectorcraft_geom::PathData::from_bezpath(&(xf * data.to_bezpath()));
+            *data = vectorwaraq_geom::PathData::from_bezpath(&(xf * data.to_bezpath()));
             Ok(())
         })
         .unwrap();
@@ -1316,7 +1316,7 @@ fn an_exact_glyph_moved_splits_the_line_whatever_the_tolerance() {
     let m = *children_of(&s, g).last().unwrap();
     s.edit("test", |d, _| {
         let data = d.node_mut(NodeId(m)).unwrap().path_data_mut().unwrap();
-        *data = vectorcraft_geom::PathData::from_bezpath(&(kurbo::Affine::translate((40.0 * 0.03, 0.0)) * data.to_bezpath()));
+        *data = vectorwaraq_geom::PathData::from_bezpath(&(kurbo::Affine::translate((40.0 * 0.03, 0.0)) * data.to_bezpath()));
         Ok(())
     })
     .unwrap();
@@ -1339,7 +1339,7 @@ fn an_exact_glyph_after_a_near_one_keeps_the_exact_limits() {
     let m = kids[2];
     s.edit("test", |d, _| {
         let data = d.node_mut(NodeId(m)).unwrap().path_data_mut().unwrap();
-        *data = vectorcraft_geom::PathData::from_bezpath(&(kurbo::Affine::translate((40.0 * 0.03, 0.0)) * data.to_bezpath()));
+        *data = vectorwaraq_geom::PathData::from_bezpath(&(kurbo::Affine::translate((40.0 * 0.03, 0.0)) * data.to_bezpath()));
         Ok(())
     })
     .unwrap();
@@ -1490,13 +1490,13 @@ fn a_translucent_compound_whose_glyphs_overlap_stays_an_outline() {
                 let data = d.node_mut(NodeId(*p)).unwrap().path_data_mut().unwrap();
                 let b = data.to_bezpath();
                 if kurbo::Shape::area(&b) < 0.0 {
-                    *data = vectorcraft_geom::PathData::from_bezpath(&b.reverse_subpaths());
+                    *data = vectorwaraq_geom::PathData::from_bezpath(&b.reverse_subpaths());
                 }
             }
             let n = d.node_mut(NodeId(c)).unwrap();
             n.opacity = opacity;
             if let NodeKind::Compound { rule, .. } = &mut n.kind {
-                *rule = vectorcraft_geom::FillRule::NonZero;
+                *rule = vectorwaraq_geom::FillRule::NonZero;
             }
             Ok(())
         })
@@ -1582,7 +1582,7 @@ fn a_glyph_with_only_some_contours_turned_in_an_even_odd_compound_still_becomes_
         let p = paths[paths.len() - turned];
         s.edit("test", |d, _| {
             let data = d.node_mut(NodeId(p)).unwrap().path_data_mut().unwrap();
-            *data = vectorcraft_geom::PathData::from_bezpath(&data.to_bezpath().reverse_subpaths());
+            *data = vectorwaraq_geom::PathData::from_bezpath(&data.to_bezpath().reverse_subpaths());
             Ok(())
         })
         .unwrap();
@@ -1847,7 +1847,7 @@ fn a_compound_of_too_many_path_elements_is_not_grouped() {
 #[test]
 fn the_runs_and_near_keys_a_selection_is_looked_up_by_are_bounded() {
     use kurbo::Shape;
-    use vectorcraft_text::retype::MAX_NEAR_KEYS;
+    use vectorwaraq_text::retype::MAX_NEAR_KEYS;
     // A compound path of `n` rectangles side by side, each of another width: every run of up to
     // three of them has its own near key.
     let row = |n: usize| {
@@ -1884,14 +1884,14 @@ fn the_runs_and_near_keys_a_selection_is_looked_up_by_are_bounded() {
         nested.extend(kurbo::Rect::new(x + 50.0, 50.0, x + 80.0, 80.0).path_elements(0.1));
     }
     assert!(all_groups(&nested).is_empty(), "600 contours");
-    assert_eq!(vectorcraft_text::retype::clusters(&nested).len(), 200, "which would make 200 groups");
+    assert_eq!(vectorwaraq_text::retype::clusters(&nested).len(), 200, "which would make 200 groups");
     // Many shapes with many runs each: the near keys stop at the cap.
     let mut shapes: Vec<kurbo::BezPath> = (0..8).map(|k| kurbo::Affine::scale_non_uniform(1.0, 1.0 + k as f64 * 0.5) * row(200)).collect();
     let (_, keys) = keys_of(&with_groups(&shapes), 0.01);
     assert_eq!(keys.len(), MAX_NEAR_KEYS);
     // A plain shape selected after them still gets its own near key: whole shapes come first.
     let plain = kurbo::Circle::new((0.0, 0.0), 30.0).to_path(0.1);
-    let key = vectorcraft_text::retype::near_key(&plain).unwrap();
+    let key = vectorwaraq_text::retype::near_key(&plain).unwrap();
     shapes.push(plain);
     let (_, keys) = keys_of(&with_groups(&shapes), 0.01);
     assert!(keys.contains(&key));
@@ -1929,8 +1929,8 @@ fn lines_in_family(s: &Session, g: u64, family: Option<&str>) -> Vec<super::Line
     let d = &s.doc().unwrap().doc;
     let (mut barrier, mut truncated, mut pieces) = (true, false, vec![]);
     super::collect(d.node(NodeId(g)).unwrap(), d.parent_of(NodeId(g)), 0, &mut barrier, &mut truncated, &mut pieces);
-    let db = vectorcraft_text::FontDb::global();
-    let wanted = pieces.iter().filter_map(|pc| vectorcraft_text::retype::shape_key(&pc.path)).collect();
+    let db = vectorwaraq_text::FontDb::global();
+    let wanted = pieces.iter().filter_map(|pc| vectorwaraq_text::retype::shape_key(&pc.path)).collect();
     let fonts: Vec<String> = family.into_iter().map(str::to_string).collect();
     let index = super::RetypeIndex::build(db, super::candidate_faces(db, d, &fonts), &wanted);
     // Every match, as Retype reads them: the first MAX_CANDIDATES can all be faces drawn alike.
@@ -2179,9 +2179,9 @@ fn a_long_rest_with_a_positive_pair_kerning_that_matches_a_space_gains_no_space_
     // The font adds 120 units to each i before an i. Tracking that leaves a space 120 wide makes the
     // gap a kerned pair leaves the same as the gap a word space leaves; the joined reading wins the
     // tie, as it does for the glyphs the tracking is measured from.
-    use vectorcraft_text::test_fonts::{POSITIVE_KERNING_FAMILY, POSITIVE_KERNING_UNITS, positive_kerning_font};
+    use vectorwaraq_text::test_fonts::{POSITIVE_KERNING_FAMILY, POSITIVE_KERNING_UNITS, positive_kerning_font};
 
-    vectorcraft_text::FontDb::global().add_font(positive_kerning_font().unwrap());
+    vectorwaraq_text::FontDb::global().add_font(positive_kerning_font().unwrap());
     let mut s = session();
     let text = "i".repeat(60);
     let probe = s.execute("text.create", &json!({"x": 10, "y": 200, "text": "i", "size": 10, "font": POSITIVE_KERNING_FAMILY})).unwrap()["id"]
@@ -2214,9 +2214,9 @@ fn a_long_rest_with_a_positive_pair_kerning_that_matches_a_space_gains_no_space_
 fn a_long_rest_with_a_positive_pair_kerning_that_matches_a_space_gains_no_space_when_the_budget_runs_short() {
     // As above, with a measuring budget that covers the tracking's measure but not the layout of
     // the pairs after the glyphs measured: those pairs still read no space.
-    use vectorcraft_text::test_fonts::{POSITIVE_KERNING_FAMILY, POSITIVE_KERNING_UNITS, positive_kerning_font};
+    use vectorwaraq_text::test_fonts::{POSITIVE_KERNING_FAMILY, POSITIVE_KERNING_UNITS, positive_kerning_font};
 
-    vectorcraft_text::FontDb::global().add_font(positive_kerning_font().unwrap());
+    vectorwaraq_text::FontDb::global().add_font(positive_kerning_font().unwrap());
     let mut s = session();
     let text = "i".repeat(60);
     let probe = s.execute("text.create", &json!({"x": 10, "y": 200, "text": "i", "size": 10, "font": POSITIVE_KERNING_FAMILY})).unwrap()["id"]
@@ -2257,9 +2257,9 @@ fn a_word_space_after_a_glyph_kerned_against_it_reads_as_one_space_past_the_glyp
     // The font adds 130 units to an i before a space, so the gap before the next glyph is more than
     // one and a half spaces wide; the distance the pair with one space between them is laid out at
     // fits one space.
-    use vectorcraft_text::test_fonts::{SPACE_KERNING_FAMILY, space_kerning_font};
+    use vectorwaraq_text::test_fonts::{SPACE_KERNING_FAMILY, space_kerning_font};
 
-    vectorcraft_text::FontDb::global().add_font(space_kerning_font().unwrap());
+    vectorwaraq_text::FontDb::global().add_font(space_kerning_font().unwrap());
     let mut s = session();
     let id = s.execute("text.create", &json!({"x": 10, "y": 100, "text": "ii ii", "size": 10, "font": SPACE_KERNING_FAMILY})).unwrap()["id"]
         .as_u64()
@@ -2281,9 +2281,9 @@ fn a_word_space_after_a_glyph_kerned_against_it_reads_as_one_space_past_the_glyp
 fn a_word_space_after_a_glyph_kerned_toward_it_is_kept_past_the_glyphs_measured() {
     // The font takes 130 units off an i before a space, so the gap before the next glyph is under
     // half a space wide; the distance the pair with one space between them is laid out at fits it.
-    use vectorcraft_text::test_fonts::{SPACE_NARROWING_FAMILY, space_narrowing_font};
+    use vectorwaraq_text::test_fonts::{SPACE_NARROWING_FAMILY, space_narrowing_font};
 
-    vectorcraft_text::FontDb::global().add_font(space_narrowing_font().unwrap());
+    vectorwaraq_text::FontDb::global().add_font(space_narrowing_font().unwrap());
     let mut s = session();
     let id = s.execute("text.create", &json!({"x": 10, "y": 100, "text": "ii ii", "size": 10, "font": SPACE_NARROWING_FAMILY})).unwrap()["id"]
         .as_u64()
@@ -2502,7 +2502,7 @@ fn translucent_gradient_or_stroked_lines_stay_apart() {
                         if case == "opacity" {
                             n.opacity = 0.5;
                         } else {
-                            n.blend = vectorcraft_color::BlendMode::Multiply;
+                            n.blend = vectorwaraq_color::BlendMode::Multiply;
                         }
                     }
                     Ok(())
@@ -2554,20 +2554,20 @@ fn empty_subpaths_of_a_text_wrap_object_count_as_wrap_work() {
     s.execute("type.convertToAreaType", &json!({"ids": [t]})).unwrap();
     let rect = s.execute("shape.rectangle", &json!({"x": 300, "y": 300, "width": 20, "height": 20})).unwrap()["id"].as_u64().unwrap();
     s.execute("object.textWrap.make", &json!({"ids": [rect]})).unwrap();
-    let base = vectorcraft_doc::text::wrap_copy_units(&s.doc().unwrap().doc);
-    let file_work = vectorcraft_doc::text::wrap_work(&s.doc().unwrap().doc);
+    let base = vectorwaraq_doc::text::wrap_copy_units(&s.doc().unwrap().doc);
+    let file_work = vectorwaraq_doc::text::wrap_work(&s.doc().unwrap().doc);
     s.edit("test", |d, _| {
         if let NodeKind::Path { path, .. } = &mut d.node_mut(NodeId(rect)).unwrap().kind {
             for _ in 0..100 {
-                path.subpaths.push(vectorcraft_geom::SubPath::new(vec![], true));
+                path.subpaths.push(vectorwaraq_geom::SubPath::new(vec![], true));
             }
         }
         Ok(())
     })
     .unwrap();
-    assert!(vectorcraft_doc::text::wrap_copy_units(&s.doc().unwrap().doc) >= base + 100);
+    assert!(vectorwaraq_doc::text::wrap_copy_units(&s.doc().unwrap().doc) >= base + 100);
     // The count file import and the `.ai` editing copy use stays anchors and shapes only.
-    assert_eq!(vectorcraft_doc::text::wrap_work(&s.doc().unwrap().doc), file_work);
+    assert_eq!(vectorwaraq_doc::text::wrap_work(&s.doc().unwrap().doc), file_work);
 }
 
 #[test]
@@ -2586,6 +2586,6 @@ fn lines_under_a_text_wrap_object_stay_point_type() {
     assert_eq!(r["texts"], json!([text]), "{r}");
     assert_eq!(r["fonts"][0]["area"], json!(false), "{r}");
     let t = text_of(&s, r["ids"][0].as_u64().unwrap());
-    assert!(matches!(t.kind, vectorcraft_doc::TextKind::Point));
+    assert!(matches!(t.kind, vectorwaraq_doc::TextKind::Point));
     assert_same_places(&before, &t);
 }

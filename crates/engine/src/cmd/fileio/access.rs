@@ -59,7 +59,7 @@ pub(crate) fn shown_link<'a>(stored: &'a str, resolved: Option<&str>) -> std::bo
     if shown(resolved.unwrap_or(stored)) {
         return std::borrow::Cow::Borrowed(stored);
     }
-    let name = stored.rsplit(vectorcraft_doc::links::path_separators(stored)).next().unwrap_or_default();
+    let name = stored.rsplit(vectorwaraq_doc::links::path_separators(stored)).next().unwrap_or_default();
     std::borrow::Cow::Borrowed(if matches!(name, "." | "..") { "" } else { name })
 }
 
@@ -134,7 +134,7 @@ pub fn check_linked_scripts(cmd: &str, format: &str, st: &crate::DocState, p: &V
 
 /// `doc`, saved at `doc_path`, may be written by `cmd` in a file that names its linked JavaScript
 /// files when `names` says so: as [`check_linked_scripts`] allows it.
-pub(crate) fn check_scripts_of(cmd: &str, doc: &vectorcraft_doc::Document, doc_path: Option<&str>, names: impl FnOnce() -> bool) -> Result<()> {
+pub(crate) fn check_scripts_of(cmd: &str, doc: &vectorwaraq_doc::Document, doc_path: Option<&str>, names: impl FnOnce() -> bool) -> Result<()> {
     if crate::file_access::current().is_none() || !doc.svg_scripts.iter().any(|f| crate::cmd::links::script_hidden(f, doc_path)) || !names() {
         return Ok(());
     }
@@ -157,8 +157,8 @@ pub(crate) fn names_linked_scripts(cmd: &str, format: &str, p: &Value, artboards
     };
     let art_page = || super::encode::use_artboards(cmd, p).is_ok_and(|u| u == Some(false));
     match format {
-        "svg" | "svgz" | "vectorcraft" | "template" | "eps" => true,
-        _ if vectorcraft_plugins::export::plugin_id(format).is_some() => true,
+        "svg" | "svgz" | "vectorwaraq" | "template" | "eps" => true,
+        _ if vectorwaraq_plugins::export::plugin_id(format).is_some() => true,
         "ai" | "ait" => {
             let legacy = super::format(format).is_some_and(|f| super::legacy_ai::wanted(cmd, f, p).unwrap_or(false));
             !legacy && !(format == "ai" && art_page()) && every_artboard()
@@ -187,13 +187,13 @@ pub(crate) const IMAGE_OUTSIDE: &str = "a linked image file is outside the read 
 /// placed document, and of the symbols, patterns and brushes that art uses; with
 /// Preserve Editing Capabilities, the native document the file carries names every linked file, the relative paths kept of them
 /// and each data set's image. The error names no file or folder.
-pub fn check_linked_images(cmd: &str, format: &str, st: &crate::DocState, d: &vectorcraft_doc::Document, p: &Value) -> Result<()> {
+pub fn check_linked_images(cmd: &str, format: &str, st: &crate::DocState, d: &vectorwaraq_doc::Document, p: &Value) -> Result<()> {
     check_images_in(cmd, format, d, crate::cmd::links::LinkBase::of(st), p)
 }
 
 /// [`check_linked_images`] for `d`, a document whose links are looked for from `base` (the
 /// objects on the clipboard, looked for from the document they came from).
-pub(crate) fn check_images_in(cmd: &str, format: &str, d: &vectorcraft_doc::Document, base: crate::cmd::links::LinkBase, p: &Value) -> Result<()> {
+pub(crate) fn check_images_in(cmd: &str, format: &str, d: &vectorwaraq_doc::Document, base: crate::cmd::links::LinkBase, p: &Value) -> Result<()> {
     if crate::file_access::current().is_none() {
         return Ok(());
     }
@@ -212,7 +212,7 @@ pub(crate) fn check_images_in(cmd: &str, format: &str, d: &vectorcraft_doc::Docu
     };
     // The opacity-mask and symbol editing layers are never written.
     let d = &*d.without_edit_modes();
-    let names = |d: &vectorcraft_doc::Document| crate::cmd::links::svg_names_hidden_image(d, base, link, hidden, tiny);
+    let names = |d: &vectorwaraq_doc::Document| crate::cmd::links::svg_names_hidden_image(d, base, link, hidden, tiny);
     // The SVG draws the objects with effects it has no filters for as images of them, as the
     // encoder and the clipboard prepare them.
     let drawing_names = || {
@@ -237,7 +237,7 @@ pub(crate) fn check_images_in(cmd: &str, format: &str, d: &vectorcraft_doc::Docu
 pub(crate) fn check_native_images(
     cmd: &str,
     format: &str,
-    d: &vectorcraft_doc::Document,
+    d: &vectorwaraq_doc::Document,
     base: crate::cmd::links::LinkBase,
     p: &Value,
 ) -> Result<()> {
@@ -249,7 +249,7 @@ pub(crate) fn check_native_images(
 /// `doc` as a file written for the request being served carries it: without an Export for Screens
 /// `folder` outside the read roots ([`super::screens::leave_out_unreadable_settings_folder`]). The
 /// open document keeps it.
-pub(crate) fn with_readable_settings_folder(doc: &vectorcraft_doc::Document) -> std::borrow::Cow<'_, vectorcraft_doc::Document> {
+pub(crate) fn with_readable_settings_folder(doc: &vectorwaraq_doc::Document) -> std::borrow::Cow<'_, vectorwaraq_doc::Document> {
     let settings = super::screens::leave_out_unreadable_settings_folder(doc.export_settings.clone());
     if settings.len() == doc.export_settings.len() {
         return std::borrow::Cow::Borrowed(doc);
@@ -278,7 +278,7 @@ pub(crate) fn may_write_file(path: &str) -> Result<()> {
 
 /// The most a file read during a script command holds, the limit an importer reads.
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) const SCRIPT_OPEN_MAX_BYTES: usize = vectorcraft_plugins::import::MAX_INPUT_BYTES;
+pub(crate) const SCRIPT_OPEN_MAX_BYTES: usize = vectorwaraq_plugins::import::MAX_INPUT_BYTES;
 /// The error of a file past [`SCRIPT_OPEN_MAX_BYTES`].
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) const SCRIPT_OPEN_TOO_LARGE: &str = "file exceeds 128 MiB";
@@ -365,24 +365,24 @@ pub(crate) fn read_file_head(path: &str, max: usize) -> Result<Vec<u8>> {
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn write_file(path: &str, bytes: &[u8]) -> Result<()> {
     // Work that stops early for a cancel can leave a truncated result: none of it is written.
-    vectorcraft_doc::cancel::check()?;
+    vectorwaraq_doc::cancel::check()?;
     may_write(path)?;
-    // Never a half-written file: see [`vectorcraft_format::write_atomic`].
+    // Never a half-written file: see [`vectorwaraq_format::write_atomic`].
     write_checked(path, |f| std::io::Write::write_all(f, bytes)).map_err(|e| write_error(path, e))
 }
 
-/// [`vectorcraft_format::write_atomic_with`] for `path`, which [`may_write`] allowed. While writes
+/// [`vectorwaraq_format::write_atomic_with`] for `path`, which [`may_write`] allowed. While writes
 /// are checked ([`crate::file_access::writes_checked`]), the folder that receives the file is
 /// checked again as it is opened, and the file goes into that open folder
-/// ([`vectorcraft_format::write_atomic_checked`]): a folder on the path that is replaced after the
+/// ([`vectorwaraq_format::write_atomic_checked`]): a folder on the path that is replaced after the
 /// check does not redirect the write.
 #[cfg(not(target_arch = "wasm32"))]
 fn write_checked(path: &str, fill: impl FnOnce(&mut std::fs::File) -> std::io::Result<()>) -> std::io::Result<()> {
     let path = std::path::Path::new(path);
     if !crate::file_access::writes_checked() {
-        return vectorcraft_format::write_atomic_with(path, fill);
+        return vectorwaraq_format::write_atomic_with(path, fill);
     }
-    vectorcraft_format::write_atomic_checked(path, fill, |opened| {
+    vectorwaraq_format::write_atomic_checked(path, fill, |opened| {
         // On Unix `opened` is the open folder's real path with the file's name: compared as it is,
         // without looking the folder up again. Elsewhere it is `path` itself.
         #[cfg(unix)]
@@ -394,10 +394,10 @@ fn write_checked(path: &str, fill: impl FnOnce(&mut std::fs::File) -> std::io::R
 }
 
 /// The error writing `path` failed with: [`EngineError::Cancelled`] for work canceled before the
-/// file was put in place ([`vectorcraft_format::write_atomic_with`]), otherwise the path and the reason.
+/// file was put in place ([`vectorwaraq_format::write_atomic_with`]), otherwise the path and the reason.
 #[cfg(not(target_arch = "wasm32"))]
 fn write_error(path: &str, error: std::io::Error) -> EngineError {
-    if error.get_ref().is_some_and(|e| e.is::<vectorcraft_doc::cancel::Cancelled>()) {
+    if error.get_ref().is_some_and(|e| e.is::<vectorwaraq_doc::cancel::Cancelled>()) {
         return EngineError::Cancelled;
     }
     EngineError::Other(format!("{path}: {error}"))
@@ -406,7 +406,7 @@ fn write_error(path: &str, error: std::io::Error) -> EngineError {
 /// [`write_file`] with what `fill` writes into the file (a save streamed into it).
 #[cfg(not(target_arch = "wasm32"))]
 pub fn write_file_with(path: &str, fill: &mut dyn FnMut(&mut dyn std::io::Write) -> std::io::Result<()>) -> Result<()> {
-    vectorcraft_doc::cancel::check()?;
+    vectorwaraq_doc::cancel::check()?;
     may_write(path)?;
     write_checked(path, |f| fill(f)).map_err(|e| write_error(path, e))
 }
@@ -420,14 +420,14 @@ pub fn write_save_file(path: &str, bytes: &[u8]) -> Result<()> {
 /// [`write_save_file`] for a streamed save.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn write_save_file_with(path: &str, fill: &mut dyn FnMut(&mut dyn std::io::Write) -> std::io::Result<()>) -> Result<()> {
-    vectorcraft_doc::cancel::check()?;
+    vectorwaraq_doc::cancel::check()?;
     may_write(path)?;
     write_checked(path, |f| fill(f)).map_err(|e| save_write_error(path, e))
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) fn save_write_error(path: &str, error: std::io::Error) -> EngineError {
-    if !vectorcraft_format::read_only_location(&error) {
+    if !vectorwaraq_format::read_only_location(&error) {
         return write_error(path, error);
     }
     EngineError::ReadOnlyLocation(format!("{path}: {error}"))
@@ -452,7 +452,7 @@ pub(crate) fn write_new_file(path: &str, bytes: &[u8]) -> Result<()> {
     may_write(path)?;
     let err = |e: std::io::Error| EngineError::Other(format!("{path}: {e}"));
     let mut f = std::fs::OpenOptions::new().write(true).create_new(true).open(path).map_err(err)?;
-    let written = f.write_all(bytes).and_then(|()| vectorcraft_format::sync_file(&f));
+    let written = f.write_all(bytes).and_then(|()| vectorwaraq_format::sync_file(&f));
     drop(f);
     written.map_err(|e| {
         // Best effort: the partly written file is all there is to clean up.
@@ -590,14 +590,14 @@ pub(crate) fn absolute_path(path: &str) -> String {
 /// The file to open for `stored`, a path or `file:` URL stored in a document (a linked file, an
 /// SVG image's href), or why it is not followed. `document` is the path of the document it is
 /// stored in, when it has one: a relative path is taken from its folder. Only files on this
-/// computer, or on the network share the document is on, are followed (see `craft_docpath`); a
+/// computer, or on the network share the document is on, are followed (see `waraq_docpath`); a
 /// path that is still relative (no document) is refused, as the working directory isn't the
 /// document's choice. On Windows, a document on a mapped drive is on the share behind the drive
 /// ([`share_path`]): a path refused as on another computer is checked again against the
 /// document's path on that share. A path on a drive mapped to a network share other than the
 /// document's ([`drive_share_path`]) is refused as on another computer. Every stored path
 /// reaches the file system through this.
-pub(crate) fn document_path(stored: &str, document: Option<&str>) -> std::result::Result<String, craft_docpath::Refused> {
+pub(crate) fn document_path(stored: &str, document: Option<&str>) -> std::result::Result<String, waraq_docpath::Refused> {
     document_path_on(stored, document, share_path, drive_share_path)
 }
 
@@ -606,10 +606,10 @@ pub(crate) fn document_path_with(
     stored: &str,
     document: Option<&str>,
     share: impl FnOnce(&str) -> Option<String>,
-) -> std::result::Result<String, craft_docpath::Refused> {
-    use craft_docpath::Refused;
+) -> std::result::Result<String, waraq_docpath::Refused> {
+    use waraq_docpath::Refused;
     let document = document.map(absolute_path);
-    let resolve = |document: Option<&str>| craft_docpath::resolve_absolute(stored, document.map(std::path::Path::new));
+    let resolve = |document: Option<&str>| waraq_docpath::resolve_absolute(stored, document.map(std::path::Path::new));
     let path = match resolve(document.as_deref()) {
         Err(Refused::Network) => {
             let share = document.as_deref().and_then(share).ok_or(Refused::Network)?;
@@ -622,7 +622,7 @@ pub(crate) fn document_path_with(
 
 /// [`document_path_with`], also refusing a path on a drive that is mapped to a network share other
 /// than the document's (or, for a document on this computer or without a path, to any share) as
-/// [`craft_docpath::Refused::Network`]. `drive_share` gives a path's path on the share behind its
+/// [`waraq_docpath::Refused::Network`]. `drive_share` gives a path's path on the share behind its
 /// drive (`Y:\art\x.png` on `\\server\other\art\x.png`), or `None` for a path on this computer. A
 /// path on the document's own drive is not looked up. A document written `\\?\Z:\…` is looked up
 /// on its share as `Z:\…` is.
@@ -631,7 +631,7 @@ pub(crate) fn document_path_on(
     document: Option<&str>,
     share: impl Fn(&str) -> Option<String>,
     drive_share: impl FnOnce(&str) -> Option<String>,
-) -> std::result::Result<String, craft_docpath::Refused> {
+) -> std::result::Result<String, waraq_docpath::Refused> {
     let share = |d: &str| share(d.strip_prefix(r"\\?\").filter(|d| drive_letter(d).is_some()).unwrap_or(d));
     let path = document_path_with(stored, document, share)?;
     let document = document.map(absolute_path);
@@ -641,7 +641,7 @@ pub(crate) fn document_path_on(
     }
     let Some(on_share) = drive_share(&path) else { return Ok(path) };
     let home = document.map(|d| share(&d).unwrap_or(d));
-    craft_docpath::resolve(&on_share, home.as_deref().map(std::path::Path::new))?;
+    waraq_docpath::resolve(&on_share, home.as_deref().map(std::path::Path::new))?;
     Ok(path)
 }
 
@@ -682,8 +682,8 @@ pub(crate) fn drive_share_of(path: &str, final_path: impl FnOnce(&str) -> Option
     })
 }
 
-/// The path of `document` (on a drive, `Z:\jobs\doc.vectorcraft`) on the network share the drive is
-/// mapped to (`\\server\share\jobs\doc.vectorcraft`), when its folder is on one and automation may
+/// The path of `document` (on a drive, `Z:\jobs\doc.vectorwaraq`) on the network share the drive is
+/// mapped to (`\\server\share\jobs\doc.vectorwaraq`), when its folder is on one and automation may
 /// read the folder. The folder's final path ([`std::fs::canonicalize`]) names the share as
 /// `\\?\UNC\server\share\…`.
 #[cfg(windows)]

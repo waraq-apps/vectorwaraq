@@ -4,9 +4,9 @@
 //! selection's bounding box.
 
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
-use crate::{VectorcraftApp, menus};
+use crate::{VectorwaraqApp, menus};
 
 /// These are the status bar's angles and their labels, in the status bar's order.
 const ANGLES: [(&str, f64); 12] = [
@@ -24,21 +24,21 @@ const ANGLES: [(&str, f64); 12] = [
     ("-90°", -90.0),
 ];
 
-fn with_document() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), crate::Services::default());
+fn with_document() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), crate::Services::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app
 }
 
 /// Send a control request and keep its success/error value for protocol assertions.
-fn control_response(app: &mut VectorcraftApp, ctx: &egui::Context, method: &str, params: Value) -> Value {
-    let (request, _) = craft::automation::control::ControlRequest::new(method, params);
-    let craft::automation::control::Reply::Done(reply) = crate::control::handle(app, ctx, &request) else { panic!("not done") };
+fn control_response(app: &mut VectorwaraqApp, ctx: &egui::Context, method: &str, params: Value) -> Value {
+    let (request, _) = waraq::automation::control::ControlRequest::new(method, params);
+    let waraq::automation::control::Reply::Done(reply) = crate::control::handle(app, ctx, &request) else { panic!("not done") };
     reply
 }
 
 /// Returns the labels of the View › Rotate View items that are checked.
-fn checked(app: &VectorcraftApp) -> Vec<&'static str> {
+fn checked(app: &VectorwaraqApp) -> Vec<&'static str> {
     ANGLES.iter().filter(|(_, a)| menus::checked(app, "view.rotate", &json!({ "angle": a })) == Some(true)).map(|(l, _)| *l).collect()
 }
 
@@ -58,7 +58,7 @@ fn view_rotate_turns_the_view_to_any_angle() {
         assert_eq!(app.run("view.rotate", p.clone()).unwrap_err(), "`angle` must be a number", "{p}");
     }
     assert_eq!(app.view().unwrap().rotation, 12.5, "an error leaves the view as it was");
-    let mut empty = VectorcraftApp::new(Session::new(), crate::Services::default());
+    let mut empty = VectorwaraqApp::new(Session::new(), crate::Services::default());
     assert_eq!(empty.run("view.rotate", json!({"angle": 30})).unwrap_err(), "no document");
 }
 
@@ -70,7 +70,7 @@ fn control_rotate_view_gesture_turns_the_canvas_and_reset_restores_it() {
     let ctx = crate::testing::ui_context();
     super::synthetic::key_frame(&mut app, &ctx, vec![]);
     let view = app.view_mut().unwrap();
-    view.center = vectorcraft_geom::Point::new(200.0, 150.0);
+    view.center = vectorwaraq_geom::Point::new(200.0, 150.0);
     view.zoom = 1.0;
     let revision = app.session.active().unwrap().revision;
     let send = super::synthetic::control;
@@ -89,7 +89,7 @@ fn control_rotate_view_gesture_turns_the_canvas_and_reset_restores_it() {
     );
     let view = app.view().unwrap();
     assert!((view.rotation - 90.0).abs() < 1e-3, "{}", view.rotation);
-    assert_eq!(view.center, vectorcraft_geom::Point::new(200.0, 150.0));
+    assert_eq!(view.center, vectorwaraq_geom::Point::new(200.0, 150.0));
     assert_eq!(view.zoom, 1.0);
     assert_eq!(app.session.active().unwrap().revision, revision, "navigation does not edit the document");
     let reset = control_response(&mut app, &ctx, "engine.execute", json!({"command": "view.rotateReset", "params": {}}));
@@ -105,7 +105,7 @@ fn control_rotate_view_keeps_press_coordinates_and_shift_snapping_across_request
     let ctx = crate::testing::ui_context();
     super::synthetic::key_frame(&mut app, &ctx, vec![]);
     let view = app.view_mut().unwrap();
-    view.center = vectorcraft_geom::Point::new(200.0, 150.0);
+    view.center = vectorwaraq_geom::Point::new(200.0, 150.0);
     view.zoom = 1.0;
     view.rotation = 30.0;
     let send = super::synthetic::control;
@@ -163,7 +163,7 @@ fn control_rotate_view_rejects_malformed_packets_without_leaving_a_press() {
         let ctx = crate::testing::ui_context();
         super::synthetic::key_frame(&mut app, &ctx, vec![]);
         let view = app.view_mut().unwrap();
-        view.center = vectorcraft_geom::Point::new(200.0, 150.0);
+        view.center = vectorwaraq_geom::Point::new(200.0, 150.0);
         view.zoom = 1.0;
         super::synthetic::control(&mut app, &ctx, "ui.tool.select", json!({"tool": "rotateView"}));
         super::synthetic::control(&mut app, &ctx, "ui.pointer", json!({"events": [{"kind": "down", "x": 300, "y": 150}]}));
@@ -185,7 +185,7 @@ fn control_rotate_view_screen_events_require_a_live_press() {
     super::synthetic::key_frame(&mut app, &ctx, vec![]);
     let c = app.canvas_view().unwrap().rect.center();
     let view = app.view_mut().unwrap();
-    view.center = vectorcraft_geom::Point::new(1200.0, 900.0);
+    view.center = vectorwaraq_geom::Point::new(1200.0, 900.0);
     view.zoom = 2.0;
     let send = super::synthetic::control;
     send(&mut app, &ctx, "ui.tool.select", json!({"tool": "rotateView"}));
@@ -251,26 +251,26 @@ fn rotate_view_without_an_angle_asks_for_one() {
     assert!(!app.any_dialog_open());
     assert_eq!(app.view().unwrap().rotation, -45.0);
     // Without a document no dialog opens, and the status bar shows "no document".
-    let mut empty = VectorcraftApp::new(Session::new(), crate::Services::default());
+    let mut empty = VectorwaraqApp::new(Session::new(), crate::Services::default());
     menus::invoke(&mut empty, "view.rotate", json!({}));
     assert!(!empty.any_dialog_open());
     assert_eq!(empty.ui.status, "no document");
 }
 
 /// Selects the object `id` alone and turns it by `angle` degrees.
-fn turn(app: &mut VectorcraftApp, id: &Value, angle: f64) {
+fn turn(app: &mut VectorwaraqApp, id: &Value, angle: f64) {
     app.run("select.set", json!({ "ids": [id] })).unwrap();
     app.run("object.rotate", json!({ "angle": angle })).unwrap();
 }
 
 /// Draws a 120 × 60 pt rectangle at `x` and returns its id.
-fn rectangle(app: &mut VectorcraftApp, x: f64) -> Value {
+fn rectangle(app: &mut VectorwaraqApp, x: f64) -> Value {
     app.run("shape.rectangle", json!({"x": x, "y": 80, "width": 120, "height": 60})).unwrap()["id"].clone()
 }
 
 /// Says whether the sides of the selection's bounding box run across and down the window, as the
 /// canvas draws the box in the active view.
-fn square_on_screen(app: &VectorcraftApp) -> bool {
+fn square_on_screen(app: &VectorwaraqApp) -> bool {
     let st = app.session.active().unwrap();
     let corners = st.doc.oriented_bounds(&st.selection.objects, false).unwrap().corners();
     let to_screen = app.canvas_view().unwrap().affine();
@@ -281,7 +281,7 @@ fn square_on_screen(app: &VectorcraftApp) -> bool {
 
 /// Runs Rotate View to Selection and returns the angle it reports, after checking that the view is
 /// turned to that angle and that it is the selection's angle `document.inspect` reports.
-fn rotate_to_selection(app: &mut VectorcraftApp) -> f64 {
+fn rotate_to_selection(app: &mut VectorwaraqApp) -> f64 {
     let shared = app.run("document.inspect", json!({})).unwrap()["selectionRotation"].as_f64().unwrap();
     let angle = app.run("view.rotateToSelection", json!({})).unwrap()["angle"].as_f64().unwrap();
     assert_eq!((angle, app.view().unwrap().rotation), (shared, shared));
@@ -341,7 +341,7 @@ fn the_rotate_view_compass_is_clear_of_the_vertical_scroll_bar() {
 /// The window, with a 400 × 300 document whose view is turned to 30°, and the Selection tool. Each
 /// frame comes the given number of seconds, zero or more, after the one before it.
 struct Window {
-    app: VectorcraftApp,
+    app: VectorwaraqApp,
     ctx: egui::Context,
     time: f64,
 }
@@ -388,7 +388,7 @@ fn key(key: egui::Key, repeat: bool) -> Vec<egui::Event> {
     [true, false].map(|pressed| egui::Event::Key { key, physical_key: None, pressed, repeat, modifiers: Default::default() }).to_vec()
 }
 
-fn selected(app: &VectorcraftApp) -> usize {
+fn selected(app: &VectorwaraqApp) -> usize {
     app.session.active().unwrap().selection.objects.len()
 }
 
@@ -443,7 +443,7 @@ fn one_escape_resets_a_rotated_view() {
     w.app.run("shape.rectangle", json!({"x": 20, "y": 20, "width": 40, "height": 40})).unwrap();
     w.app.select_tool("objectsOnPath");
     let view = w.app.view_info();
-    let over = vectorcraft_tools::PointerEvent::new(vectorcraft_tools::PointerKind::Move, 150.0, 140.0);
+    let over = vectorwaraq_tools::PointerEvent::new(vectorwaraq_tools::PointerKind::Move, 150.0, 140.0);
     w.app.session.pointer(&over, view).unwrap();
     assert!(!w.app.session.overlays(view).is_empty(), "Objects on Path highlights the path under the pointer");
     w.escape(0.0);

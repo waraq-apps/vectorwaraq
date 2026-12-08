@@ -5,46 +5,46 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use craft::host::{AppInfo, Host, ManualJobs, ThreadJobs};
-use craft::menu::Node;
+use waraq::host::{AppInfo, Host, ManualJobs, ThreadJobs};
+use waraq::menu::Node;
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use crate::i18n::LangExt as _;
 use crate::menus;
-use crate::{VectorcraftApp, script_runs, scripts_menu};
+use crate::{VectorwaraqApp, script_runs, scripts_menu};
 
 /// This thread's context, with a host whose jobs run on threads. Tests run on threads of their
 /// own, each with its own listing.
 fn ctx() -> egui::Context {
     thread_local!(static CTX: egui::Context = {
         let ctx = crate::testing::ui_context();
-        Host::builder(AppInfo { id: "vectorcraft", name: "VectorWaraq", version: "0" }).jobs(Arc::new(ThreadJobs)).install(&ctx);
+        Host::builder(AppInfo { id: "vectorwaraq", name: "VectorWaraq", version: "0" }).jobs(Arc::new(ThreadJobs)).install(&ctx);
         ctx
     });
     CTX.with(Clone::clone)
 }
 
 /// A fresh folder for test `name`, holding an empty `Scripts` folder, removed when the test ends.
-fn folder(name: &str) -> vectorcraft_testkit::TempDir {
-    let dir = vectorcraft_testkit::TempDir::new(&format!("scripts-menu-{name}"));
+fn folder(name: &str) -> vectorwaraq_testkit::TempDir {
+    let dir = vectorwaraq_testkit::TempDir::new(&format!("scripts-menu-{name}"));
     std::fs::create_dir_all(dir.join("Scripts")).unwrap();
     dir
 }
 
 /// An app with a document whose Scripts folder is `dir`'s, and whose folder listings take no time.
-fn app(dir: &std::path::Path) -> VectorcraftApp {
+fn app(dir: &std::path::Path) -> VectorwaraqApp {
     let mut session = Session::new();
-    session.set_script_listing_clock(vectorcraft_engine::script::folder::Clock::Fixed(Duration::ZERO));
+    session.set_script_listing_clock(vectorwaraq_engine::script::folder::Clock::Fixed(Duration::ZERO));
     session.attach_scripts_dir(dir.join("Scripts"));
-    let mut app = VectorcraftApp::new(session, crate::Services::default());
+    let mut app = VectorwaraqApp::new(session, crate::Services::default());
     app.ui_ctx = Some(ctx());
     app.run("file.new", json!({})).unwrap();
     app
 }
 
 /// Reads the folder again and waits for the listing.
-fn read(app: &VectorcraftApp) {
+fn read(app: &VectorwaraqApp) {
     scripts_menu::refresh(app, &ctx());
     scripts_menu::finish();
 }
@@ -98,11 +98,11 @@ fn shape(nodes: &[Node]) -> String {
     nodes.iter().map(one).collect::<Vec<_>>().join(", ")
 }
 
-fn objects(app: &VectorcraftApp) -> usize {
+fn objects(app: &VectorwaraqApp) -> usize {
     app.session.doc().unwrap().doc.layers.iter().map(|l| l.children().map_or(0, Vec::len)).sum()
 }
 
-fn finish(app: &mut VectorcraftApp) {
+fn finish(app: &mut VectorwaraqApp) {
     for _ in 0..10_000 {
         if !app.session.script_running() {
             return;
@@ -263,7 +263,7 @@ fn the_read_after_a_script_that_left_the_folder_asks_for_a_frame() {
     // The reads' lanes wait until the test runs them, so the test knows when the read has ended.
     let jobs = Arc::new(ManualJobs::new());
     let held = crate::testing::ui_context();
-    Host::builder(AppInfo { id: "vectorcraft", name: "VectorWaraq", version: "0" }).jobs(jobs.clone()).install(&held);
+    Host::builder(AppInfo { id: "vectorwaraq", name: "VectorWaraq", version: "0" }).jobs(jobs.clone()).install(&held);
     app.ui_ctx = Some(held.clone());
     let gone = write(&dir, "gone.js", DRAW);
     scripts_menu::refresh(&app, &held);
@@ -294,12 +294,12 @@ fn the_read_after_a_script_that_left_the_folder_asks_for_a_frame() {
 fn the_menu_notes_a_listing_that_stopped_and_a_folder_it_cannot_read() {
     let dir = folder("notes");
     let app = app(&dir);
-    for n in 0..vectorcraft_engine::script::folder::MAX_SCRIPTS + 1 {
+    for n in 0..vectorwaraq_engine::script::folder::MAX_SCRIPTS + 1 {
         write(&dir, &format!("s{n:04}.js"), "");
     }
     read(&app);
     let items = scripts();
-    assert_eq!(items.len(), vectorcraft_engine::script::folder::MAX_SCRIPTS + 4);
+    assert_eq!(items.len(), vectorwaraq_engine::script::folder::MAX_SCRIPTS + 4);
     assert_eq!(shape(&items[items.len() - 4..]), format!("({}), -, {FIXED}", scripts_menu::TRUNCATED));
     // A file where the folder should be.
     std::fs::remove_dir_all(dir.join("Scripts")).unwrap();
@@ -308,7 +308,7 @@ fn the_menu_notes_a_listing_that_stopped_and_a_folder_it_cannot_read() {
     assert_eq!(shape(&scripts()), format!("({}), -, {FIXED}", scripts_menu::UNREADABLE));
     // The menu layout keeps the note.
     let mut laid = scripts();
-    craft::menu::tidy(&mut laid);
+    waraq::menu::tidy(&mut laid);
     assert_eq!(shape(&laid), format!("({}), -, {FIXED}", scripts_menu::UNREADABLE));
     let _ = std::fs::remove_dir_all(dir);
 }
@@ -318,18 +318,18 @@ fn the_menu_listing_stops_when_the_sessions_clock_is_past_the_time_limit() {
     let dir = folder("clock");
     let mut app = app(&dir);
     write(&dir, "a.js", "");
-    let late = vectorcraft_engine::script::folder::MAX_SCAN + Duration::from_millis(1);
-    app.session.set_script_listing_clock(vectorcraft_engine::script::folder::Clock::Fixed(late));
+    let late = vectorwaraq_engine::script::folder::MAX_SCAN + Duration::from_millis(1);
+    app.session.set_script_listing_clock(vectorwaraq_engine::script::folder::Clock::Fixed(late));
     read(&app);
     assert_eq!(shape(&scripts()), format!("({}), -, {FIXED}", scripts_menu::TRUNCATED));
-    app.session.set_script_listing_clock(vectorcraft_engine::script::folder::Clock::Fixed(Duration::ZERO));
+    app.session.set_script_listing_clock(vectorwaraq_engine::script::folder::Clock::Fixed(Duration::ZERO));
     read(&app);
     assert_eq!(shape(&scripts()), format!("a, -, {FIXED}"));
 }
 
 #[test]
 fn a_menu_listing_under_a_read_root_leaves_out_scripts_outside_it() {
-    use vectorcraft_engine::file_access::{AutomationRoots, confine};
+    use vectorwaraq_engine::file_access::{AutomationRoots, confine};
     let dir = folder("read-root");
     let app = app(&dir);
     let path = write(&dir, "Export/All Artboards.js", "");
@@ -408,7 +408,7 @@ fn the_folder_is_read_at_the_first_frame_and_when_the_window_becomes_active() {
 
 #[test]
 fn an_app_without_a_scripts_folder_keeps_the_two_fixed_items() {
-    let mut app = VectorcraftApp::new(Session::new(), crate::Services::default());
+    let mut app = VectorwaraqApp::new(Session::new(), crate::Services::default());
     read(&app);
     assert_eq!(shape(&scripts()), FIXED, "no loading note: there is no folder to read");
     let e = menus::run_ui_command(&mut app, scripts_menu::COMMAND, &json!({ "path": "draw.js" })).unwrap().unwrap_err();
@@ -470,9 +470,9 @@ fn a_slow_first_read_says_so_until_its_listing_comes() {
     let dir = folder("slow");
     let app = app(&dir);
     write(&dir, "first.js", "");
-    let asked = craft::platform::clock::monotonic_ms() / 1000.0;
+    let asked = waraq::platform::clock::monotonic_ms() / 1000.0;
     scripts_menu::refresh(&app, &ctx());
-    let started = craft::platform::clock::monotonic_ms() / 1000.0;
+    let started = waraq::platform::clock::monotonic_ms() / 1000.0;
     // The read started between `asked` and `started`, and its result is not taken in yet.
     let before = scripts_menu::revision();
     assert_eq!(shape(&scripts_menu::items_at(asked + scripts_menu::SLOW_SECS / 2.0)), format!("({}), -, {FIXED}", scripts_menu::LOADING));
@@ -484,13 +484,13 @@ fn a_slow_first_read_says_so_until_its_listing_comes() {
 }
 
 /// The names of the runs the Script Console started, in order.
-fn started(app: &VectorcraftApp) -> Vec<String> {
+fn started(app: &VectorwaraqApp) -> Vec<String> {
     let lines = app.session.script_console().to_json();
     lines["lines"].as_array().unwrap().iter().filter(|l| l["kind"] == "start").map(|l| l["name"].as_str().unwrap().to_string()).collect()
 }
 
 /// `dir`'s `Startup Scripts` folder, attached to `app`, holding `a.jsx` that draws one rectangle.
-fn startup_folder(app: &mut VectorcraftApp, dir: &std::path::Path) {
+fn startup_folder(app: &mut VectorwaraqApp, dir: &std::path::Path) {
     let startup = dir.join("Startup Scripts");
     std::fs::create_dir_all(&startup).unwrap();
     std::fs::write(startup.join("a.jsx"), "vc.run('shape.rectangle', {x:40,y:0,width:10,height:10});").unwrap();
@@ -612,21 +612,21 @@ fn a_last_startup_script_that_cannot_start_shows_in_the_status_bar_when_the_runs
     let mut app = app(&dir);
     startup_folder(&mut app, &dir);
     let mut big = "//".to_string();
-    big.push_str(&"x".repeat(vectorcraft_engine::script::MAX_SOURCE_BYTES));
+    big.push_str(&"x".repeat(vectorwaraq_engine::script::MAX_SOURCE_BYTES));
     std::fs::write(dir.join("Startup Scripts").join("b.jsx"), big).unwrap();
     app.run("prefs.set", json!({"key": "runStartupScripts", "value": true})).unwrap();
     script_runs::run_at_launch(&mut app);
     finish(&mut app);
     assert_eq!(started(&app), ["a.jsx", "b.jsx"]);
-    assert_eq!(app.ui.status, format!("b.jsx: {}", vectorcraft_engine::cmd::scripts::TOO_LARGE));
+    assert_eq!(app.ui.status, format!("b.jsx: {}", vectorwaraq_engine::cmd::scripts::TOO_LARGE));
 }
 
 /// `dir`'s `Startup Scripts` folder, attached to `app`, holding only `0.jsx`, too large to run.
-fn oversized_startup_folder(app: &mut VectorcraftApp, dir: &std::path::Path) {
+fn oversized_startup_folder(app: &mut VectorwaraqApp, dir: &std::path::Path) {
     let startup = dir.join("Startup Scripts");
     std::fs::create_dir_all(&startup).unwrap();
     let mut big = "//".to_string();
-    big.push_str(&"x".repeat(vectorcraft_engine::script::MAX_SOURCE_BYTES));
+    big.push_str(&"x".repeat(vectorwaraq_engine::script::MAX_SOURCE_BYTES));
     std::fs::write(startup.join("0.jsx"), big).unwrap();
     app.session.attach_startup_scripts_dir(startup);
 }
@@ -639,7 +639,7 @@ fn a_launch_whose_only_startup_script_cannot_start_shows_it_in_the_status_bar() 
     app.run("prefs.set", json!({"key": "runStartupScripts", "value": true})).unwrap();
     app.status("before");
     script_runs::run_at_launch(&mut app);
-    let shown = format!("0.jsx: {}", vectorcraft_engine::cmd::scripts::TOO_LARGE);
+    let shown = format!("0.jsx: {}", vectorwaraq_engine::cmd::scripts::TOO_LARGE);
     assert_eq!(app.ui.status, shown);
     assert!(!app.session.script_running());
     script_runs::poll(&mut app);
@@ -658,7 +658,7 @@ fn a_menu_run_after_a_first_startup_script_that_cannot_start_shows_it_and_runs_t
     let reply = menus::run_ui_command(&mut app, "ui.runScript", &json!({ "source": DRAW, "name": "chosen" })).unwrap().unwrap();
     assert_eq!(reply["running"], true, "{reply}");
     assert_eq!(reply["queued"], true, "{reply}");
-    let shown = format!("0.jsx: {}", vectorcraft_engine::cmd::scripts::TOO_LARGE);
+    let shown = format!("0.jsx: {}", vectorwaraq_engine::cmd::scripts::TOO_LARGE);
     assert_eq!(app.ui.status, shown);
     finish(&mut app);
     assert_eq!(started(&app), ["0.jsx", "chosen"]);
@@ -731,10 +731,10 @@ fn a_menu_run_with_a_startup_scripts_folder_that_cannot_be_read_says_so_and_runs
 
 /// `dir`'s `Startup Scripts` folder, attached to `app`, holding one more entry than a listing reads
 /// and no script.
-fn overfull_startup_folder(app: &mut VectorcraftApp, dir: &std::path::Path) {
+fn overfull_startup_folder(app: &mut VectorwaraqApp, dir: &std::path::Path) {
     let startup = dir.join("Startup Scripts");
     std::fs::create_dir_all(&startup).unwrap();
-    for n in 0..=vectorcraft_engine::script::folder::Limits::default().entries {
+    for n in 0..=vectorwaraq_engine::script::folder::Limits::default().entries {
         std::fs::write(startup.join(format!("{n}.txt")), "").unwrap();
     }
     app.session.attach_startup_scripts_dir(startup);

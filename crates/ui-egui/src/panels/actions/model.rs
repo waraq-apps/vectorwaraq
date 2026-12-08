@@ -1,17 +1,17 @@
 //! Helpers over the framework's [`ActionList`]: addressing by set order, the app's own action
 //! options, the built-in set, and the limits an action set file keeps.
 
-use craft::automation::actions::{Action, ActionList, ActionStep, ActionsFile};
+use waraq::automation::actions::{Action, ActionList, ActionStep, ActionsFile};
 use serde::{Deserialize, Deserializer};
 use serde_json::{Value, json};
 
 use super::files;
 use super::keys::FunctionKey;
-// PLAN: assumed menus-w15 gives recording.rs `pub(super) fn recording_start(&VectorcraftApp) -> Option<usize>`,
-// `pub(super) fn recording_target(&VectorcraftApp) -> Option<(String, Option<usize>)>` (the set's name and the
+// PLAN: assumed menus-w15 gives recording.rs `pub(super) fn recording_start(&VectorwaraqApp) -> Option<usize>`,
+// `pub(super) fn recording_target(&VectorwaraqApp) -> Option<(String, Option<usize>)>` (the set's name and the
 // list index of the action recorded into) and `pub(super) fn put_recorded(&mut Action, Vec<ActionStep>, Option<usize>)`.
 use super::recording::{put_recorded, recording_start, recording_target};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The option holding an action's function key.
 const KEY: &str = "key";
@@ -142,14 +142,14 @@ const SET_LIMITS: [(usize, &str); 3] = [
 ];
 
 /// The steps the journal holds from entry `start` on.
-fn recorded_steps(app: &VectorcraftApp, start: usize) -> Vec<ActionStep> {
+fn recorded_steps(app: &VectorwaraqApp, start: usize) -> Vec<ActionStep> {
     steps_from(app.session.journal_for_action(start))
 }
 
 /// `actions`, the members of `set`, as Stop Playing/Recording leaves them when the recording in
 /// progress records `steps` into `set`, with the index of the action they go into. None when the
 /// recording goes to another set, or to none.
-fn set_with_recorded(app: &VectorcraftApp, set: &str, actions: &[Action], steps: Vec<ActionStep>) -> Option<(Vec<Action>, usize)> {
+fn set_with_recorded(app: &VectorwaraqApp, set: &str, actions: &[Action], steps: Vec<ActionStep>) -> Option<(Vec<Action>, usize)> {
     let (holder, _) = recording_target(app)?;
     if holder != set {
         return None;
@@ -169,7 +169,7 @@ fn set_with_recorded(app: &VectorcraftApp, set: &str, actions: &[Action], steps:
 /// The sizes of the set `set` with members `actions` that [`SET_LIMITS`] bound: the most steps one
 /// action has, the actions and the length of the file. When the recording in progress records into
 /// the set, its steps count too.
-pub(super) fn set_sizes(app: &VectorcraftApp, set: &str, actions: &[Action]) -> [usize; 3] {
+pub(super) fn set_sizes(app: &VectorwaraqApp, set: &str, actions: &[Action]) -> [usize; 3] {
     let recorded = with_recording(app, set, actions);
     let actions = recorded.as_deref().unwrap_or(actions);
     [actions.iter().map(|a| a.steps.len()).max().unwrap_or(0), actions.len(), files::write_set(set, actions).len()]
@@ -177,7 +177,7 @@ pub(super) fn set_sizes(app: &VectorcraftApp, set: &str, actions: &[Action]) -> 
 
 /// `actions`, the members of `set`, with the steps recorded so far when the recording in progress
 /// records into the set; None when it records into another set, or nothing records.
-fn with_recording(app: &VectorcraftApp, set: &str, actions: &[Action]) -> Option<Vec<Action>> {
+fn with_recording(app: &VectorwaraqApp, set: &str, actions: &[Action]) -> Option<Vec<Action>> {
     let start = recording_start(app)?;
     set_with_recorded(app, set, actions, recorded_steps(app, start)).map(|(with, _)| with)
 }
@@ -185,7 +185,7 @@ fn with_recording(app: &VectorcraftApp, set: &str, actions: &[Action]) -> Option
 /// Err when naming the set `set` (None: a new, empty set) `name` would give it an action set file
 /// larger than Load Actions… reads, counting the steps the recording in progress adds to it. A
 /// name that leaves the file as large as it is, or makes it smaller, is not refused.
-pub(crate) fn name_keeps_set_loadable(app: &VectorcraftApp, set: Option<&str>, name: &str) -> Result<(), String> {
+pub(crate) fn name_keeps_set_loadable(app: &VectorwaraqApp, set: Option<&str>, name: &str) -> Result<(), String> {
     let (actions, was) = match set {
         Some(set) => {
             let stored = stored_actions(&app.ui.actions, set);
@@ -205,7 +205,7 @@ pub(crate) fn name_keeps_set_loadable(app: &VectorcraftApp, set: Option<&str>, n
 /// Err when `after`, in place of `before` as the members of `set`, would give an action set file
 /// that Load Actions… refuses ([`SET_LIMITS`]), counting the steps that the recording in progress
 /// adds to it. An edit that leaves the set no further past a limit than it is now is not refused.
-pub(crate) fn edit_keeps_set_loadable(app: &VectorcraftApp, set: &str, before: &[Action], after: &[Action]) -> Result<(), String> {
+pub(crate) fn edit_keeps_set_loadable(app: &VectorwaraqApp, set: &str, before: &[Action], after: &[Action]) -> Result<(), String> {
     let after = set_sizes(app, set, after);
     if after.iter().zip(SET_LIMITS).all(|(&size, (limit, _))| size <= limit) {
         return Ok(());
@@ -221,7 +221,7 @@ pub(crate) fn edit_keeps_set_loadable(app: &VectorcraftApp, set: &str, before: &
 
 /// The number of steps the action that the recording in progress records into has of its own: 0
 /// for the new action Stop Playing/Recording adds.
-fn recording_target_steps(app: &VectorcraftApp) -> usize {
+fn recording_target_steps(app: &VectorwaraqApp) -> usize {
     recording_target(app).and_then(|(_, at)| app.ui.actions.action(at?)).map_or(0, |a| a.steps.len())
 }
 
@@ -229,7 +229,7 @@ fn recording_target_steps(app: &VectorcraftApp) -> usize {
 /// ([`files::step_bytes`]), at least as many as the steps recorded from them add. Only the entries
 /// journaled since the last count are counted, unless the journal rewrote entries since
 /// ([`crate::UiState::recording_tail`]).
-fn recorded_bytes(app: &mut VectorcraftApp, start: usize) -> usize {
+fn recorded_bytes(app: &mut VectorwaraqApp, start: usize) -> usize {
     let journal = &app.session.journal;
     let (rewrites, len) = (journal.rewrites(), journal.len());
     let (from, counted) = match app.ui.recording_tail {
@@ -243,7 +243,7 @@ fn recorded_bytes(app: &mut VectorcraftApp, start: usize) -> usize {
 
 /// The length of the action set file that Stop Playing/Recording would leave without the steps
 /// recorded so far ([`crate::UiState::recording_base`]).
-fn recording_base(app: &mut VectorcraftApp) -> usize {
+fn recording_base(app: &mut VectorwaraqApp) -> usize {
     if let Some(base) = app.ui.recording_base {
         return base;
     }
@@ -264,7 +264,7 @@ fn recording_base(app: &mut VectorcraftApp) -> usize {
 /// recorded so far is measured once ([`recording_base`]), and the recorded steps add
 /// [`recorded_bytes`] to it. Only when that sum is past the limit is the whole file written out to
 /// measure it.
-pub(super) fn recording_room(app: &mut VectorcraftApp, command: &str, params: &Value) -> Result<(), String> {
+pub(super) fn recording_room(app: &mut VectorwaraqApp, command: &str, params: &Value) -> Result<(), String> {
     let Some(start) = recording_start(app) else { return Err("no such action".into()) };
     let Some((holder, _)) = recording_target(app) else { return Ok(()) };
     let stored = recording_target_steps(app);
@@ -289,7 +289,7 @@ pub(super) fn recording_room(app: &mut VectorcraftApp, command: &str, params: &V
 /// them ([`steps_that_fit`]): a command added values to its step after [`recording_room`] measured
 /// it. The steps are written out to measure them only when [`recorded_bytes`] puts them past the
 /// limit.
-pub(super) fn recorded_steps_fit(app: &mut VectorcraftApp) -> Result<(), String> {
+pub(super) fn recorded_steps_fit(app: &mut VectorwaraqApp) -> Result<(), String> {
     let Some(start) = recording_start(app) else { return Ok(()) };
     let stored = recording_target_steps(app);
     let recorded = app.session.journal.since(start).len();
@@ -307,8 +307,8 @@ pub(super) fn recorded_steps_fit(app: &mut VectorcraftApp) -> Result<(), String>
 /// The saved shapes of the action list and of Button Mode: the shapes earlier versions wrote, so old
 /// and new builds read each other's preferences.
 pub mod prefs {
-    use craft::automation::actions::{Action, ActionColor, ActionList, ActionStep};
-    use craft::automation::ui::actions::ActionsPanelState;
+    use waraq::automation::actions::{Action, ActionColor, ActionList, ActionStep};
+    use waraq::automation::ui::actions::ActionsPanelState;
     use serde::{Deserialize, Deserializer, Serialize, Serializer};
     use serde_json::{Map, Value, json};
 
@@ -409,7 +409,7 @@ pub mod prefs {
 /// How many of `steps`, from the first, Stop Playing/Recording can give the recording's action so
 /// that its set stays one that Load Actions… reads ([`recording_room`]), and the error that names
 /// the limit when that is fewer than all of them.
-pub(super) fn steps_that_fit(app: &VectorcraftApp, steps: &[(String, Value)]) -> (usize, Option<&'static str>) {
+pub(super) fn steps_that_fit(app: &VectorwaraqApp, steps: &[(String, Value)]) -> (usize, Option<&'static str>) {
     let Some((holder, _)) = recording_target(app) else { return (steps.len(), None) };
     let stored_set = stored_actions(&app.ui.actions, &holder);
     let Some((with, _)) = set_with_recorded(app, &holder, &stored_set, vec![]) else { return (steps.len(), None) };

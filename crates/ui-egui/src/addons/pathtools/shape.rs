@@ -6,24 +6,24 @@
 //! edit is one undo step that the cancel takes back, and the tool's next shape keeps its option.
 //! For the tool's next shape, a highlighted Shape entry applies only once it is chosen.
 
-use craft::behavior::EditEvents;
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, Sizing, clicked};
-use craft::ui::display::{Divider, Text};
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::UnitKind;
-use craft::ui::text::NumberField;
+use waraq::behavior::EditEvents;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, Sizing, clicked};
+use waraq::ui::display::{Divider, Text};
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::UnitKind;
+use waraq::ui::text::NumberField;
 use egui::Ui;
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeId;
-use vectorcraft_geom::Point;
-use vectorcraft_tools::addons::parametric_shape::{self as tool, MAX_COUNT, MAX_SIZE, MIN_COUNT, MIN_SIZE, ParametricShape, ShapeKind, apply, read};
+use vectorwaraq_doc::NodeId;
+use vectorwaraq_geom::Point;
+use vectorwaraq_tools::addons::parametric_shape::{self as tool, MAX_COUNT, MAX_SIZE, MIN_COUNT, MIN_SIZE, ParametricShape, ShapeKind, apply, read};
 
 use super::{row, run};
 use crate::canvas::rulers::general_lengths;
 use crate::edits::{EditPath, apply_event};
 use crate::panels::empty_state;
-use crate::{VectorcraftApp, fields};
+use crate::{VectorwaraqApp, fields};
 
 /// The panel's id (`window.panel {panel: "parametricShape"}`).
 pub const ID: &str = "parametricShape";
@@ -58,7 +58,7 @@ fn value_labels(kind: ShapeKind) -> [&'static str; 2] {
 }
 
 /// The one selected object that reads as a parametric shape.
-fn selected(app: &VectorcraftApp) -> Option<(NodeId, ParametricShape)> {
+fn selected(app: &VectorwaraqApp) -> Option<(NodeId, ParametricShape)> {
     let st = app.session.active()?;
     match st.selection.objects.as_slice() {
         [id] => st.doc.node(*id).and_then(read).map(|s| (*id, s)),
@@ -67,7 +67,7 @@ fn selected(app: &VectorcraftApp) -> Option<(NodeId, ParametricShape)> {
 }
 
 /// What the panel edits: the selected parametric shape, else the tool's next shape over a 100 × 100 polygon.
-pub(super) fn target(app: &VectorcraftApp) -> (Option<NodeId>, ParametricShape) {
+pub(super) fn target(app: &VectorwaraqApp) -> (Option<NodeId>, ParametricShape) {
     if let Some((id, shape)) = selected(app) {
         return (Some(id), shape);
     }
@@ -76,14 +76,14 @@ pub(super) fn target(app: &VectorcraftApp) -> (Option<NodeId>, ParametricShape) 
 }
 
 /// Whether anchors are direct-selected, so that the selection's box is the box around them.
-fn anchors_selected(app: &VectorcraftApp) -> bool {
+fn anchors_selected(app: &VectorwaraqApp) -> bool {
     app.session
         .active()
-        .is_some_and(|st| vectorcraft_effects::preview::anchor_bounds_with(&st.selection, &st.doc, app.session.bounds_measure()).is_some())
+        .is_some_and(|st| vectorwaraq_effects::preview::anchor_bounds_with(&st.selection, &st.doc, app.session.bounds_measure()).is_some())
 }
 
 /// Whether something is selected and none of it is a parametric shape Convert could take.
-pub(super) fn plain_selected(app: &VectorcraftApp) -> bool {
+pub(super) fn plain_selected(app: &VectorwaraqApp) -> bool {
     app.session.active().is_some_and(|st| !st.selection.is_empty()) && selected(app).is_none()
 }
 
@@ -94,7 +94,7 @@ fn number(events: EditEvents<Option<f64>>, to: impl Fn(f64) -> Value) -> EditEve
 }
 
 /// Runs `addon.pathtools.shape.set` with `p` on the selected shape `id`.
-fn set(app: &mut VectorcraftApp, id: NodeId, p: &Value) {
+fn set(app: &mut VectorwaraqApp, id: NodeId, p: &Value) {
     let mut p = p.clone();
     p["id"] = json!(id.0);
     // The Transform panel and the Control bar share one reference point locator. W and H
@@ -106,7 +106,7 @@ fn set(app: &mut VectorcraftApp, id: NodeId, p: &Value) {
     run(app, "addon.pathtools.shape.set", p);
 }
 
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     if app.session.active().is_none() {
         empty_state(ui, "dc-parametric-shape", tl!("No document"), tl!("Open a document to draw parametric shapes."));
         return;
@@ -193,9 +193,9 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
 mod tests {
     use super::*;
     use crate::tests::panel_harness::Panel;
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use vectorwaraq_tools::{PointerEvent, PointerKind};
 
     /// The text fields with what each test types: the tool kind that shows the field, its label, its option key and
     /// the text typed.
@@ -209,26 +209,26 @@ mod tests {
         ("gear", "Corner Radius", "radius", "7"),
     ];
 
-    fn app(kind: &str) -> VectorcraftApp {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    fn app(kind: &str) -> VectorwaraqApp {
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
         app.run("tool.setOption", json!({"tool": tool::ID, "values": {"kind": kind}})).unwrap();
         app
     }
 
     /// `app` with a shape of `kind` drawn and selected.
-    fn app_with_shape(kind: &str) -> (VectorcraftApp, NodeId) {
+    fn app_with_shape(kind: &str) -> (VectorwaraqApp, NodeId) {
         let mut app = app(kind);
         let params = json!({"kind": kind, "center": [150, 150], "width": 100, "height": 80, "radius": 2});
         let id = NodeId(app.run("addon.pathtools.shape.create", params).unwrap()["id"].as_u64().unwrap());
         (app, id)
     }
 
-    fn shape_of(app: &VectorcraftApp, id: NodeId) -> ParametricShape {
+    fn shape_of(app: &VectorwaraqApp, id: NodeId) -> ParametricShape {
         app.session.active().and_then(|st| st.doc.node(id)).and_then(read).unwrap()
     }
 
-    fn undo_len(app: &VectorcraftApp) -> usize {
+    fn undo_len(app: &VectorwaraqApp) -> usize {
         app.session.active().unwrap().history.undo.len()
     }
 
@@ -239,7 +239,7 @@ mod tests {
     }
 
     /// Double-clicks the canvas with the Parametric Shape Tool and answers the shape it places.
-    fn draw_next(app: &mut VectorcraftApp) -> ParametricShape {
+    fn draw_next(app: &mut VectorwaraqApp) -> ParametricShape {
         app.run("select.set", json!({"ids": []})).unwrap();
         app.select_tool(tool::ID);
         let view = app.view_info();

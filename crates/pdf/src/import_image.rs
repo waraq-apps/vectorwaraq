@@ -13,11 +13,11 @@
 //! Separation, or a DeviceN of one colorant) keeps it: its tints are read as a grayscale image
 //! ([`tint_gray`]) that the ink colorizes. Every other image is read as RGB by the interpreter.
 
-use craft::pdf::syntax::object::stream::{ImageColorSpace, ImageDecodeParams};
-use craft::pdf::syntax::object::{Array, Dict, Name, Stream};
-use craft::pdf::syntax::{Filter, Pdf};
-use vectorcraft_doc::ImageBlob;
-use vectorcraft_doc::cmyk::{Inks, MAX_CMYK_PIXELS, jpeg_components, jpeg_with_icc};
+use waraq::pdf::syntax::object::stream::{ImageColorSpace, ImageDecodeParams};
+use waraq::pdf::syntax::object::{Array, Dict, Name, Stream};
+use waraq::pdf::syntax::{Filter, Pdf};
+use vectorwaraq_doc::ImageBlob;
+use vectorwaraq_doc::cmyk::{Inks, MAX_CMYK_PIXELS, jpeg_components, jpeg_with_icc};
 
 use crate::images::{MAX_ICC, valid_icc};
 use crate::import_color::ink_names;

@@ -2,8 +2,8 @@
 //! Character/Paragraph attributes.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Composer, JustificationOptions, NodeKind, Scaling, SingleWordJustify, TextRun};
-use vectorcraft_geom::{Rect, Vec2};
+use vectorwaraq_doc::{Composer, JustificationOptions, NodeKind, Scaling, SingleWordJustify, TextRun};
+use vectorwaraq_geom::{Rect, Vec2};
 
 use super::{Affine, CommandSpec, NodeId, Result, Session, bad, bool_or, check_switches, cmd, has_doc, index, ok, switch_or};
 use crate::{Clipboard, EngineError};
@@ -222,19 +222,19 @@ fn artboard_switch_orientation(s: &mut Session, p: &Value) -> Result<Value> {
 /// The one artboard `cmd` acts on: `index`, an artboard of `d`. Left out or null, it is
 /// `missing index`; a value that is not a whole number is "`index` must be a whole number"; a
 /// whole number past the last artboard is `no such artboard`.
-pub(crate) fn artboard_index(d: &vectorcraft_doc::Document, p: &Value, cmd: &str) -> Result<usize> {
+pub(crate) fn artboard_index(d: &vectorwaraq_doc::Document, p: &Value, cmd: &str) -> Result<usize> {
     artboard_at(d, p, "index", cmd)?.ok_or_else(|| bad(cmd, "missing index"))
 }
 
 /// The artboard of `d` that `key` of `p` names, or `None` when `p` leaves it out or gives null. A
 /// value that is not a whole number is "`{key}` must be a whole number", and a whole number past the
 /// last artboard is `no such artboard`.
-pub(crate) fn artboard_at(d: &vectorcraft_doc::Document, p: &Value, key: &str, cmd: &str) -> Result<Option<usize>> {
+pub(crate) fn artboard_at(d: &vectorwaraq_doc::Document, p: &Value, key: &str, cmd: &str) -> Result<Option<usize>> {
     super::index_opt(p, key, cmd)?.map(|i| on_board(d, i)).transpose()
 }
 
 /// `i` when it is an artboard of `d`, else `no such artboard`.
-pub(crate) fn on_board(d: &vectorcraft_doc::Document, i: usize) -> Result<usize> {
+pub(crate) fn on_board(d: &vectorwaraq_doc::Document, i: usize) -> Result<usize> {
     match i < d.artboards.len() {
         true => Ok(i),
         false => Err(EngineError::Other("no such artboard".into())),
@@ -244,7 +244,7 @@ pub(crate) fn on_board(d: &vectorcraft_doc::Document, i: usize) -> Result<usize>
 /// The artboards `cmd` acts on: `indices` (several), else `index` (one), each an artboard of `d`,
 /// in order and once each. `indices` is read as [`listed_artboards`] reads it, and `index` as
 /// [`artboard_index`] reads it.
-pub(crate) fn artboard_indices(d: &vectorcraft_doc::Document, p: &Value, cmd: &str) -> Result<Vec<usize>> {
+pub(crate) fn artboard_indices(d: &vectorwaraq_doc::Document, p: &Value, cmd: &str) -> Result<Vec<usize>> {
     match p.get("indices") {
         Some(v) => listed_artboards(d, v, "indices", cmd),
         None => Ok(vec![artboard_index(d, p, cmd)?]),
@@ -256,7 +256,7 @@ pub(crate) fn artboard_indices(d: &vectorcraft_doc::Document, p: &Value, cmd: &s
 /// list of artboard indices", and a list with an entry that is not a whole number is "`{key}` must
 /// contain whole numbers"; a whole number past the last artboard is `no such artboard`. Every entry
 /// is checked for its form before any is checked against the artboards.
-pub(crate) fn listed_artboards(d: &vectorcraft_doc::Document, v: &Value, key: &str, cmd: &str) -> Result<Vec<usize>> {
+pub(crate) fn listed_artboards(d: &vectorwaraq_doc::Document, v: &Value, key: &str, cmd: &str) -> Result<Vec<usize>> {
     let entries = v.as_array().ok_or_else(|| bad(cmd, format!("`{key}` must be a list of artboard indices")))?;
     if entries.is_empty() {
         return Err(bad(cmd, format!("`{key}` must be a non-empty list of artboard indices")));
@@ -271,7 +271,7 @@ pub(crate) fn listed_artboards(d: &vectorcraft_doc::Document, v: &Value, key: &s
 
 /// An error when one of artboards `indices` of `d` is locked: a locked artboard isn't moved,
 /// resized or deleted.
-pub(crate) fn refuse_locked(d: &vectorcraft_doc::Document, indices: &[usize]) -> Result<()> {
+pub(crate) fn refuse_locked(d: &vectorwaraq_doc::Document, indices: &[usize]) -> Result<()> {
     match indices.iter().any(|i| d.artboards.get(*i).is_some_and(|a| a.locked)) {
         true => Err(EngineError::Other("the artboard is locked".into())),
         false => Ok(()),
@@ -293,7 +293,7 @@ pub(crate) fn locked_and_hidden(s: &mut Session, p: &Value, art: bool, cmd: &str
 /// inside, within its bleed or centered/overlapping on it, #4479); with `moving` (a move or a cut),
 /// the objects fully inside it (locked and hidden ones only when `all`), in paint order. With
 /// `moving`, the art also on another locked artboard stays unless `all`
-/// ([`vectorcraft_doc::Document::art_moving_with`]); a copy takes it.
+/// ([`vectorwaraq_doc::Document::art_moving_with`]); a copy takes it.
 pub(crate) fn artboard_art(s: &Session, i: usize, art: bool, all: bool, moving: bool) -> Result<Vec<NodeId>> {
     let d = &s.doc()?.doc;
     if i >= d.artboards.len() {
@@ -312,7 +312,7 @@ pub(crate) fn artboard_art(s: &Session, i: usize, art: bool, all: bool, moving: 
 /// layer count; a group whose artboard was deleted stays where it is.
 /// `held(i, id)` says group `id` stays put for artboard `i`.
 pub(crate) fn marks_with_owners(
-    d: &vectorcraft_doc::Document,
+    d: &vectorwaraq_doc::Document,
     arts: Vec<(usize, Vec<NodeId>)>,
     held: impl Fn(usize, NodeId) -> bool,
 ) -> Vec<(usize, Vec<NodeId>)> {
@@ -377,7 +377,7 @@ pub(crate) fn artboards_art(s: &Session, indices: &[usize], art: bool, all: bool
 }
 
 /// How far a copy of `rect` moves to sit right of the last artboard (Duplicate Artboards, Paste).
-pub(crate) fn beside_artboards(d: &vectorcraft_doc::Document, rect: Rect) -> Vec2 {
+pub(crate) fn beside_artboards(d: &vectorwaraq_doc::Document, rect: Rect) -> Vec2 {
     let right = d.artboards.iter().map(|a| a.rect.x1).fold(f64::MIN, f64::max);
     Vec2::new(right + 20.0 - rect.x0, 0.0)
 }
@@ -450,7 +450,7 @@ pub(crate) fn artboard_copy(s: &mut Session, p: &Value, cut: bool) -> Result<Val
 /// Add a copy of artboard `i` moved by `dv`, with copies of its guides and of its `art` (each just
 /// above its original) moved along → (the copy's index, the art's copies). When `sc.patterns`, the
 /// pattern tiles of the art's copies move with them. Duplicate Artboards and Alt-drag.
-pub(crate) fn copy_artboard(d: &mut vectorcraft_doc::Document, i: usize, dv: Vec2, art: &[NodeId], sc: Scaling) -> Result<(usize, Vec<NodeId>)> {
+pub(crate) fn copy_artboard(d: &mut vectorwaraq_doc::Document, i: usize, dv: Vec2, art: &[NodeId], sc: Scaling) -> Result<(usize, Vec<NodeId>)> {
     let src = d.artboards.get(i).cloned().ok_or_else(|| EngineError::Other("no such artboard".into()))?;
     let index = push_artboard_copy(d, &src, src.rect + dv);
     // Its guides come along.
@@ -471,7 +471,7 @@ pub(crate) fn copy_artboard(d: &mut vectorcraft_doc::Document, i: usize, dv: Vec
 
 /// Add a copy of artboard `src` at `rect`, unlocked, with an id of its own and its name, or
 /// `<name> copy` (`<name> copy 2`…) when that is taken → its index.
-pub(crate) fn push_artboard_copy(d: &mut vectorcraft_doc::Document, src: &vectorcraft_doc::Artboard, rect: Rect) -> usize {
+pub(crate) fn push_artboard_copy(d: &mut vectorwaraq_doc::Document, src: &vectorwaraq_doc::Artboard, rect: Rect) -> usize {
     let mut a = src.clone();
     a.id = d.next_artboard_id();
     a.locked = false;
@@ -489,25 +489,25 @@ pub(crate) fn push_artboard_copy(d: &mut vectorcraft_doc::Document, src: &vector
 // ---------- text ----------
 
 /// Largest indent or paragraph spacing (points; Illustrator's limit).
-const MAX_PARA: f64 = vectorcraft_doc::text::MAX_PARA_DISTANCE;
+const MAX_PARA: f64 = vectorwaraq_doc::text::MAX_PARA_DISTANCE;
 
 /// `text.setFormat`'s `bullet` values and the bullets they pick.
-const BULLETS: [(&str, vectorcraft_doc::text::Bullet); 4] = [
-    ("dot", vectorcraft_doc::text::Bullet::Dot),
-    ("dash", vectorcraft_doc::text::Bullet::Dash),
-    ("circle", vectorcraft_doc::text::Bullet::Circle),
-    ("square", vectorcraft_doc::text::Bullet::Square),
+const BULLETS: [(&str, vectorwaraq_doc::text::Bullet); 4] = [
+    ("dot", vectorwaraq_doc::text::Bullet::Dot),
+    ("dash", vectorwaraq_doc::text::Bullet::Dash),
+    ("circle", vectorwaraq_doc::text::Bullet::Circle),
+    ("square", vectorwaraq_doc::text::Bullet::Square),
 ];
 
 /// `text.setFormat`'s `number` values and the number styles they pick.
-const NUMBERS: [(&str, vectorcraft_doc::text::NumberStyle); 7] = [
-    ("arabic", vectorcraft_doc::text::NumberStyle::Arabic),
-    ("upperLetters", vectorcraft_doc::text::NumberStyle::UpperLetters),
-    ("lowerLetters", vectorcraft_doc::text::NumberStyle::LowerLetters),
-    ("upperRoman", vectorcraft_doc::text::NumberStyle::UpperRoman),
-    ("lowerRoman", vectorcraft_doc::text::NumberStyle::LowerRoman),
-    ("twoDigits", vectorcraft_doc::text::NumberStyle::TwoDigits),
-    ("threeDigits", vectorcraft_doc::text::NumberStyle::ThreeDigits),
+const NUMBERS: [(&str, vectorwaraq_doc::text::NumberStyle); 7] = [
+    ("arabic", vectorwaraq_doc::text::NumberStyle::Arabic),
+    ("upperLetters", vectorwaraq_doc::text::NumberStyle::UpperLetters),
+    ("lowerLetters", vectorwaraq_doc::text::NumberStyle::LowerLetters),
+    ("upperRoman", vectorwaraq_doc::text::NumberStyle::UpperRoman),
+    ("lowerRoman", vectorwaraq_doc::text::NumberStyle::LowerRoman),
+    ("twoDigits", vectorwaraq_doc::text::NumberStyle::TwoDigits),
+    ("threeDigits", vectorwaraq_doc::text::NumberStyle::ThreeDigits),
 ];
 
 /// A justification spacing of `text.setFormat` (`wordSpacing`, `letterSpacing`, `glyphScaling`):
@@ -539,11 +539,11 @@ fn spacing_param(p: &Value, key: &str, c: &str) -> Result<Option<[Option<f64>; 3
 }
 
 /// The list level `listLevel` gives (None without one): a whole number from 1 to
-/// [`vectorcraft_doc::text::LIST_LEVELS`], written `2` or `2.0`.
+/// [`vectorwaraq_doc::text::LIST_LEVELS`], written `2` or `2.0`.
 fn list_level_param(p: &Value, cmd: &str) -> Result<Option<u8>> {
     let key = "listLevel";
     let Some(v) = p.get(key).filter(|v| !v.is_null()) else { return Ok(None) };
-    let (min, max) = (1, vectorcraft_doc::text::LIST_LEVELS);
+    let (min, max) = (1, vectorwaraq_doc::text::LIST_LEVELS);
     match v.as_f64() {
         Some(x) if x.fract() == 0.0 && (min as f64..=max as f64).contains(&x) => Ok(Some(x as u8)),
         Some(x) => Err(bad(cmd, format!("`{key}` must be a whole number between {min} and {max} (got {x})"))),
@@ -552,7 +552,7 @@ fn list_level_param(p: &Value, cmd: &str) -> Result<Option<u8>> {
 }
 
 /// The number a numbered paragraph is given, from `startNumber` (a whole number from 1 to
-/// [`vectorcraft_doc::text::MAX_LIST_START`]) or `restartNumbering` (true: 1): `Some(Some(n))`,
+/// [`vectorwaraq_doc::text::MAX_LIST_START`]) or `restartNumbering` (true: 1): `Some(Some(n))`,
 /// or `Some(None)` for `restartNumbering` false, which numbers paragraphs on from the one before.
 /// None without either; giving both is an error.
 fn list_start_param(p: &Value, cmd: &str) -> Result<Option<Option<u32>>> {
@@ -563,7 +563,7 @@ fn list_start_param(p: &Value, cmd: &str) -> Result<Option<Option<u32>>> {
         return Err(bad(cmd, format!("give `{key}` or `{other}`, not both")));
     }
     if let Some(v) = start {
-        let (min, max) = (1, vectorcraft_doc::text::MAX_LIST_START);
+        let (min, max) = (1, vectorwaraq_doc::text::MAX_LIST_START);
         return match v.as_f64() {
             Some(x) if x.fract() == 0.0 && (f64::from(min)..=f64::from(max)).contains(&x) => Ok(Some(Some(x as u32))),
             Some(x) => Err(bad(cmd, format!("`{key}` must be a whole number between {min} and {max} (got {x})"))),
@@ -579,8 +579,8 @@ fn list_start_param(p: &Value, cmd: &str) -> Result<Option<Option<u32>>> {
 /// continues from the frame before ([`TextObject::first_para_continues`]) keeps its number: its
 /// item begins in that frame.
 ///
-/// [`TextObject::first_para_continues`]: vectorcraft_doc::text::TextObject::first_para_continues
-fn clear_list_start(t: &mut vectorcraft_doc::text::TextObject, paras: Option<std::ops::Range<usize>>) {
+/// [`TextObject::first_para_continues`]: vectorwaraq_doc::text::TextObject::first_para_continues
+fn clear_list_start(t: &mut vectorwaraq_doc::text::TextObject, paras: Option<std::ops::Range<usize>>) {
     let mut paras = paras.unwrap_or(0..t.paragraph_count());
     if paras.start == 0 && t.first_para_continues {
         paras.start = 1;
@@ -600,8 +600,8 @@ fn clear_list_start(t: &mut vectorcraft_doc::text::TextObject, paras: Option<std
 /// A first paragraph that continues from the frame before ([`TextObject::first_para_continues`]) is
 /// skipped: its item begins in that frame.
 ///
-/// [`TextObject::first_para_continues`]: vectorcraft_doc::text::TextObject::first_para_continues
-fn list_start_candidates(t: &vectorcraft_doc::text::TextObject, paras: Option<std::ops::Range<usize>>) -> (Option<usize>, Option<usize>) {
+/// [`TextObject::first_para_continues`]: vectorwaraq_doc::text::TextObject::first_para_continues
+fn list_start_candidates(t: &vectorwaraq_doc::text::TextObject, paras: Option<std::ops::Range<usize>>) -> (Option<usize>, Option<usize>) {
     let paras = paras.unwrap_or(0..t.paragraph_count());
     let text = t.plain_text();
     let pieces: Vec<&str> = text.split('\n').collect();
@@ -614,12 +614,12 @@ fn list_start_candidates(t: &vectorcraft_doc::text::TextObject, paras: Option<st
 /// Set the Warichu and Warichu Settings of `st` that are given: Warichu on or off, Lines, Line Gap
 /// (in the type's own units), Scale and Alignment.
 fn set_warichu(
-    st: &mut vectorcraft_doc::CharStyle,
+    st: &mut vectorwaraq_doc::CharStyle,
     on: Option<bool>,
     lines: Option<u8>,
     gap: Option<f64>,
     scale: Option<f64>,
-    align: Option<vectorcraft_doc::WarichuAlign>,
+    align: Option<vectorwaraq_doc::WarichuAlign>,
 ) {
     st.warichu = on.unwrap_or(st.warichu);
     st.warichu_lines = lines.unwrap_or(st.warichu_lines);
@@ -772,7 +772,7 @@ fn set_format(s: &mut Session, p: &Value) -> Result<Value> {
         None | Some(Value::Null) => None,
         Some(v) => Some(
             v.as_str()
-                .and_then(vectorcraft_doc::text::TypeAntiAlias::from_id)
+                .and_then(vectorwaraq_doc::text::TypeAntiAlias::from_id)
                 .ok_or_else(|| bad(C, "`antiAlias` must be \"none\", \"sharp\", \"crisp\" or \"strong\""))?,
         ),
     };
@@ -808,12 +808,12 @@ fn set_format(s: &mut Session, p: &Value) -> Result<Value> {
     let mojikumi = match p.get("mojikumi") {
         None | Some(Value::Null) => None,
         Some(v) => Some(match v.as_str() {
-            Some("none") => vectorcraft_doc::Mojikumi::None,
-            Some("lineEndHalf") => vectorcraft_doc::Mojikumi::LineEndHalf,
-            Some("yakumonoHankaku") => vectorcraft_doc::Mojikumi::YakumonoHankaku,
-            Some("gyomatsuYakumonoHankaku") => vectorcraft_doc::Mojikumi::GyomatsuYakumonoHankaku,
-            Some("gyomatsuYakumonoZenkaku") => vectorcraft_doc::Mojikumi::GyomatsuYakumonoZenkaku,
-            Some("yakumonoZenkaku") => vectorcraft_doc::Mojikumi::YakumonoZenkaku,
+            Some("none") => vectorwaraq_doc::Mojikumi::None,
+            Some("lineEndHalf") => vectorwaraq_doc::Mojikumi::LineEndHalf,
+            Some("yakumonoHankaku") => vectorwaraq_doc::Mojikumi::YakumonoHankaku,
+            Some("gyomatsuYakumonoHankaku") => vectorwaraq_doc::Mojikumi::GyomatsuYakumonoHankaku,
+            Some("gyomatsuYakumonoZenkaku") => vectorwaraq_doc::Mojikumi::GyomatsuYakumonoZenkaku,
+            Some("yakumonoZenkaku") => vectorwaraq_doc::Mojikumi::YakumonoZenkaku,
             _ => {
                 return Err(bad(
                     C,
@@ -827,11 +827,11 @@ fn set_format(s: &mut Session, p: &Value) -> Result<Value> {
         // A custom set (Type › Kinsoku Shori Settings…) by name: the paragraph holds a copy of it
         // and keeps Hard, which builds without custom sets read.
         Some(v) => Some(match v.as_str() {
-            Some("none") => (vectorcraft_doc::Kinsoku::None, None),
-            Some("hard") => (vectorcraft_doc::Kinsoku::Hard, None),
-            Some("soft") => (vectorcraft_doc::Kinsoku::Soft, None),
+            Some("none") => (vectorwaraq_doc::Kinsoku::None, None),
+            Some("hard") => (vectorwaraq_doc::Kinsoku::Hard, None),
+            Some("soft") => (vectorwaraq_doc::Kinsoku::Soft, None),
             name => match name.map(|n| super::kinsokusets::chosen(s, n)).transpose()?.flatten() {
-                Some(set) => (vectorcraft_doc::Kinsoku::Hard, Some(set)),
+                Some(set) => (vectorwaraq_doc::Kinsoku::Hard, Some(set)),
                 None => {
                     return Err(bad(
                         C,
@@ -844,9 +844,9 @@ fn set_format(s: &mut Session, p: &Value) -> Result<Value> {
     let kinsoku_type = match p.get("kinsokuType") {
         None | Some(Value::Null) => None,
         Some(v) => Some(match v.as_str() {
-            Some("pushInFirst") => vectorcraft_doc::KinsokuShoriType::PushInFirst,
-            Some("pushOutFirst") => vectorcraft_doc::KinsokuShoriType::PushOutFirst,
-            Some("pushOutOnly") => vectorcraft_doc::KinsokuShoriType::PushOutOnly,
+            Some("pushInFirst") => vectorwaraq_doc::KinsokuShoriType::PushInFirst,
+            Some("pushOutFirst") => vectorwaraq_doc::KinsokuShoriType::PushOutFirst,
+            Some("pushOutOnly") => vectorwaraq_doc::KinsokuShoriType::PushOutOnly,
             _ => return Err(bad(C, "`kinsokuType` must be \"pushInFirst\", \"pushOutFirst\" or \"pushOutOnly\"")),
         }),
     };
@@ -854,36 +854,36 @@ fn set_format(s: &mut Session, p: &Value) -> Result<Value> {
         None | Some(Value::Null) => None,
         Some(v) => Some(match v.as_str() {
             Some("auto") => None,
-            Some("leftToRight") => Some(vectorcraft_doc::ParaDirection::LeftToRight),
-            Some("rightToLeft") => Some(vectorcraft_doc::ParaDirection::RightToLeft),
+            Some("leftToRight") => Some(vectorwaraq_doc::ParaDirection::LeftToRight),
+            Some("rightToLeft") => Some(vectorwaraq_doc::ParaDirection::RightToLeft),
             _ => return Err(bad(C, "`direction` must be \"auto\", \"leftToRight\" or \"rightToLeft\"")),
         }),
     };
     let leading_model = match p.get("leadingModel") {
         None | Some(Value::Null) => None,
         Some(v) => Some(match v.as_str() {
-            Some("romanBaseline") => vectorcraft_doc::LeadingModel::RomanBaseline,
-            Some("emBoxTop") => vectorcraft_doc::LeadingModel::EmBoxTop,
+            Some("romanBaseline") => vectorwaraq_doc::LeadingModel::RomanBaseline,
+            Some("emBoxTop") => vectorwaraq_doc::LeadingModel::EmBoxTop,
             _ => return Err(bad(C, "`leadingModel` must be \"romanBaseline\" or \"emBoxTop\"")),
         }),
     };
     let burasagari = match p.get("burasagari") {
         None | Some(Value::Null) => None,
         Some(v) => Some(match v.as_str() {
-            Some("none") => vectorcraft_doc::Burasagari::None,
-            Some("standard") => vectorcraft_doc::Burasagari::Standard,
-            Some("forced") => vectorcraft_doc::Burasagari::Forced,
+            Some("none") => vectorwaraq_doc::Burasagari::None,
+            Some("standard") => vectorwaraq_doc::Burasagari::Standard,
+            Some("forced") => vectorwaraq_doc::Burasagari::Forced,
             _ => return Err(bad(C, "`burasagari` must be \"none\", \"standard\" or \"forced\"")),
         }),
     };
     let kashida = match p.get("kashida") {
         None | Some(Value::Null) => None,
         Some(v) => Some(match v.as_str() {
-            Some("none") => vectorcraft_doc::text::Kashida::None,
-            Some("short") => vectorcraft_doc::text::Kashida::Short,
-            Some("medium") => vectorcraft_doc::text::Kashida::Medium,
-            Some("long") => vectorcraft_doc::text::Kashida::Long,
-            Some("stylistic") => vectorcraft_doc::text::Kashida::Stylistic,
+            Some("none") => vectorwaraq_doc::text::Kashida::None,
+            Some("short") => vectorwaraq_doc::text::Kashida::Short,
+            Some("medium") => vectorwaraq_doc::text::Kashida::Medium,
+            Some("long") => vectorwaraq_doc::text::Kashida::Long,
+            Some("stylistic") => vectorwaraq_doc::text::Kashida::Stylistic,
             _ => return Err(bad(C, "`kashida` must be \"none\", \"short\", \"medium\", \"long\" or \"stylistic\"")),
         }),
     };
@@ -901,7 +901,7 @@ fn set_format(s: &mut Session, p: &Value) -> Result<Value> {
     .map(|n| NUMBERS.iter().find(|(k, _)| *k == n).map(|&(_, style)| style));
     // …and `listAlign` where the marker stands before the text, in every list paragraph.
     let list_align = super::object::choice(p, C, "listAlign", &["left", "right"])?
-        .map(|a| if a == "right" { vectorcraft_doc::text::ListAlign::Right } else { vectorcraft_doc::text::ListAlign::Left });
+        .map(|a| if a == "right" { vectorwaraq_doc::text::ListAlign::Right } else { vectorwaraq_doc::text::ListAlign::Left });
     // …and `listLevel` the level of every list paragraph, 1 to 9.
     let list_level = list_level_param(p, C)?;
     // …and `startNumber` or `restartNumbering` the number of the first numbered paragraph.
@@ -928,7 +928,7 @@ fn set_format(s: &mut Session, p: &Value) -> Result<Value> {
     let range = super::typecmd::TextRange::parse(p, C)?;
     // The character attributes, given the baseline shift, horizontal scale, Tate-chu-yoko offsets
     // and warichu Line Gap in the type's own units.
-    let chars = |st: &mut vectorcraft_doc::CharStyle,
+    let chars = |st: &mut vectorwaraq_doc::CharStyle,
                  baseline_shift: Option<f64>,
                  h_scale: Option<f64>,
                  tcy: (Option<f64>, Option<f64>),
@@ -1022,7 +1022,7 @@ fn set_format(s: &mut Session, p: &Value) -> Result<Value> {
         }
     };
     // The list settings of one paragraph: `list`, `bullet`, `number`, `listAlign` and `listLevel`.
-    let lists = |para: &mut vectorcraft_doc::ParaStyle| {
+    let lists = |para: &mut vectorwaraq_doc::ParaStyle| {
         if list.is_some() || bullet.is_some() || number.is_some() {
             let on = list != Some("none") && bullet != Some(None) && number != Some(None);
             let had = para.list;
@@ -1030,7 +1030,7 @@ fn set_format(s: &mut Session, p: &Value) -> Result<Value> {
             let numbered = list == Some("number") || (list.is_none() && number.is_some());
             // The list's other settings (the marker's alignment) stay as they were.
             // A paragraph made bulleted keeps no number of its own.
-            para.list = on.then(|| vectorcraft_doc::text::ParaList {
+            para.list = on.then(|| vectorwaraq_doc::text::ParaList {
                 bullet: bullet.flatten().or(had.map(|l| l.bullet)).unwrap_or_default(),
                 number: numbered.then(|| number.flatten().or(had.and_then(|l| l.number)).unwrap_or_default()),
                 start: had.and_then(|l| l.start).filter(|_| numbered),
@@ -1039,8 +1039,8 @@ fn set_format(s: &mut Session, p: &Value) -> Result<Value> {
             // A paragraph that joins a list with no left or first-line indent gets a
             // hanging indent, unless the call sets an indent.
             if on && had.is_none() && !indents_given && para.left_indent == 0.0 && para.first_line_indent == 0.0 {
-                para.left_indent = vectorcraft_doc::text::LIST_HANGING_INDENT;
-                para.first_line_indent = -vectorcraft_doc::text::LIST_HANGING_INDENT;
+                para.left_indent = vectorwaraq_doc::text::LIST_HANGING_INDENT;
+                para.first_line_indent = -vectorwaraq_doc::text::LIST_HANGING_INDENT;
             }
         }
         if let Some(l) = para.list.as_mut() {
@@ -1070,10 +1070,10 @@ fn set_format(s: &mut Session, p: &Value) -> Result<Value> {
             let local = |v: Option<f64>| v.map(|v| super::typecmd::local_type_value(t, v, (-1296.0, 1296.0), false, C)).transpose();
             let tcy = (local(tcy_up_down)?, local(tcy_left_right)?);
             let gap =
-                warichu_gap.map(|v| super::typecmd::local_type_value(t, v, (0.0, vectorcraft_doc::text::MAX_WARICHU_GAP), false, C)).transpose()?;
+                warichu_gap.map(|v| super::typecmd::local_type_value(t, v, (0.0, vectorwaraq_doc::text::MAX_WARICHU_GAP), false, C)).transpose()?;
             super::typecmd::style_chars(t, range, |st| chars(st, baseline_shift, h_scale, tcy, gap));
             let span = super::typecmd::para_span(range, t);
-            let paras = |para: &mut vectorcraft_doc::ParaStyle, out_of_order: &mut Option<&'static str>| {
+            let paras = |para: &mut vectorwaraq_doc::ParaStyle, out_of_order: &mut Option<&'static str>| {
                 if let Some(v) = num("leftIndent") {
                     para.left_indent = v.clamp(-MAX_PARA, MAX_PARA);
                 }
@@ -1330,7 +1330,7 @@ fn set_paragraph_indents(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let ids = json!({ "ids": frames.iter().map(|f| f.id.0).collect::<Vec<_>>() });
     // Only the type objects with a paragraph whose indents change are edited.
-    let differs = |t: &vectorcraft_doc::TextObject, i: usize, c: &ParagraphIndent| {
+    let differs = |t: &vectorwaraq_doc::TextObject, i: usize, c: &ParagraphIndent| {
         let para = t.para_at(i);
         c.left.is_some_and(|v| v != para.left_indent) || c.first_line.is_some_and(|v| v != para.first_line_indent)
     };
@@ -1366,9 +1366,9 @@ struct ParagraphPart {
     frame: usize,
     index: usize,
     bytes: std::ops::Range<usize>,
-    list: Option<vectorcraft_doc::text::ParaList>,
+    list: Option<vectorwaraq_doc::text::ParaList>,
     marker: Option<String>,
-    count: vectorcraft_doc::text::ListCounts,
+    count: vectorwaraq_doc::text::ListCounts,
 }
 
 /// A paragraph of a story: its parts in thread order (a later frame's first paragraph goes on
@@ -1381,7 +1381,7 @@ struct StoryParagraph {
 
 impl StoryParagraph {
     /// The part whose style a re-flowed thread gives the whole paragraph
-    /// (`vectorcraft_text::thread::story_paras`) and whose marker the layout draws: the first part
+    /// (`vectorwaraq_text::thread::story_paras`) and whose marker the layout draws: the first part
     /// with text, else the last part.
     fn main_part(&self) -> Option<&ParagraphPart> {
         self.parts.iter().find(|p| !p.bytes.is_empty()).or(self.parts.last())
@@ -1390,7 +1390,7 @@ impl StoryParagraph {
 
 /// The style of the character at byte `b` of `t`, as the layout reads it: the run that holds `b`,
 /// else the one before it, else the first.
-fn char_style_at(t: &vectorcraft_doc::TextObject, b: usize) -> vectorcraft_doc::CharStyle {
+fn char_style_at(t: &vectorwaraq_doc::TextObject, b: usize) -> vectorwaraq_doc::CharStyle {
     let mut runs = vec![];
     let mut off = 0;
     for r in &t.runs {
@@ -1406,13 +1406,13 @@ fn char_style_at(t: &vectorcraft_doc::TextObject, b: usize) -> vectorcraft_doc::
 /// out (overset text) is laid out on its own, as a paragraph that starts there, numbered on from
 /// `count`.
 fn marker_extent(
-    t: &vectorcraft_doc::TextObject,
-    lay: &vectorcraft_text::TextLayout,
+    t: &vectorwaraq_doc::TextObject,
+    lay: &vectorwaraq_text::TextLayout,
     index: usize,
     bytes: std::ops::Range<usize>,
-    count: vectorcraft_doc::text::ListCounts,
+    count: vectorwaraq_doc::text::ListCounts,
 ) -> (f64, f64) {
-    let width = |lay: &vectorcraft_text::TextLayout, start: usize| {
+    let width = |lay: &vectorwaraq_text::TextLayout, start: usize| {
         lay.markers.iter().find(|m| lay.glyphs.get(m.glyphs.start).is_some_and(|g| g.byte == start)).map(|m| {
             let advance = |g: usize| lay.glyphs.get(g).map_or(0.0, |g| g.advance);
             (m.glyphs.clone().filter(|&g| g != m.tab).map(advance).sum::<f64>(), advance(m.tab))
@@ -1420,30 +1420,30 @@ fn marker_extent(
     };
     width(lay, bytes.start).unwrap_or_else(|| {
         let mut probe = t.clone();
-        probe.kind = vectorcraft_doc::TextKind::Point;
-        probe.runs = vectorcraft_text::edit::slice_runs(&t.runs, bytes.start, bytes.end);
+        probe.kind = vectorwaraq_doc::TextKind::Point;
+        probe.runs = vectorwaraq_text::edit::slice_runs(&t.runs, bytes.start, bytes.end);
         probe.ruby.clear();
         probe.set_all_paras(t.para_at(index).clone());
         probe.set_list_counts(count);
         probe.first_para_continues = false;
-        width(&vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &probe), 0).unwrap_or((0.0, 0.0))
+        width(&vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &probe), 0).unwrap_or((0.0, 0.0))
     })
 }
 
 /// Whether tab stop `tab` is at position `x`.
-fn stop_at(tab: &vectorcraft_doc::TabStop, x: f64) -> bool {
+fn stop_at(tab: &vectorwaraq_doc::TabStop, x: f64) -> bool {
     (tab.position - x).abs() <= 1e-6
 }
 
 /// Whether `tabs` hold one stop at position `x`, left-aligned and without a leader.
-fn plain_stop_at(tabs: &[vectorcraft_doc::TabStop], x: f64) -> bool {
-    let there: Vec<&vectorcraft_doc::TabStop> = tabs.iter().filter(|tab| stop_at(tab, x)).collect();
-    matches!(there.as_slice(), [only] if only.align == vectorcraft_doc::TabAlign::Left && only.leader.is_empty())
+fn plain_stop_at(tabs: &[vectorwaraq_doc::TabStop], x: f64) -> bool {
+    let there: Vec<&vectorwaraq_doc::TabStop> = tabs.iter().filter(|tab| stop_at(tab, x)).collect();
+    matches!(there.as_slice(), [only] if only.align == vectorwaraq_doc::TabAlign::Left && only.leader.is_empty())
 }
 
 /// Whether tab stop `tab` lies between positions `from` and `x` and is not left-aligned.
-fn aligned_between(tab: &vectorcraft_doc::TabStop, from: f64, x: f64) -> bool {
-    tab.align != vectorcraft_doc::TabAlign::Left && tab.position > from + 1e-6 && tab.position < x - 1e-6
+fn aligned_between(tab: &vectorwaraq_doc::TabStop, from: f64, x: f64) -> bool {
+    tab.align != vectorwaraq_doc::TabAlign::Left && tab.position > from + 1e-6 && tab.position < x - 1e-6
 }
 
 /// The frames of the story that type object `id` belongs to (its thread in thread order, else `id`
@@ -1531,7 +1531,7 @@ pub(crate) fn select_story_range(s: &mut Session, id: NodeId, anchor: usize, car
 /// characters inserted at or before them ([`move_editing_selection`]).
 fn convert_list_to_text(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "text.convertListToText";
-    use vectorcraft_doc::text::ParaList;
+    use vectorwaraq_doc::text::ParaList;
     let range = super::typecmd::TextRange::parse(p, C)?;
     // After Select All in a frame of threaded text, a call that names no type and no range takes
     // every paragraph of every frame of the story, its locked and hidden frames included: the story
@@ -1566,12 +1566,12 @@ fn convert_list_to_text(s: &mut Session, p: &Value) -> Result<Value> {
     }
     // Per frame: the paragraphs whose list goes (with the style each gets) and the characters that
     // go in at a byte.
-    type Stops = Vec<(usize, vectorcraft_doc::ParaStyle)>;
+    type Stops = Vec<(usize, vectorwaraq_doc::ParaStyle)>;
     type Inserts = Vec<(usize, TextRun)>;
     let mut edits: Vec<(NodeId, Stops, Inserts)> = vec![];
     let mut converted = 0;
     for story in &stories {
-        let frames: Vec<&vectorcraft_doc::TextObject> = story.iter().filter_map(|id| text(*id)).collect();
+        let frames: Vec<&vectorwaraq_doc::TextObject> = story.iter().filter_map(|id| text(*id)).collect();
         let mut paras: Vec<StoryParagraph> = vec![];
         let mut named_parts = vec![];
         let plains: Vec<String> = frames.iter().map(|t| t.plain_text()).collect();
@@ -1611,14 +1611,14 @@ fn convert_list_to_text(s: &mut Session, p: &Value) -> Result<Value> {
                 p.main_part().map(|m| (m, tabs, p))
             })
             .collect();
-        let layouts: Vec<Option<vectorcraft_text::TextLayout>> = frames
+        let layouts: Vec<Option<vectorwaraq_text::TextLayout>> = frames
             .iter()
             .enumerate()
             .map(|(f, t)| {
                 main_parts
                     .iter()
                     .any(|(p, _, _)| p.marker.is_some() && p.frame == f)
-                    .then(|| vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t))
+                    .then(|| vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t))
             })
             .collect();
         let mut frame_edits: Vec<(Stops, Inserts)> = vec![(vec![], vec![]); frames.len()];
@@ -1649,7 +1649,7 @@ fn convert_list_to_text(s: &mut Session, p: &Value) -> Result<Value> {
                     stop = Some((pen, indent)).filter(|&(_, x)| needed(x));
                 } else if (end < indent - 1e-6 || !own_tabs)
                     && style.tabs.iter().any(|tab| {
-                        let past = tab.position > end - 1e-6 && (!tab.leader.is_empty() || tab.align != vectorcraft_doc::TabAlign::Left);
+                        let past = tab.position > end - 1e-6 && (!tab.leader.is_empty() || tab.align != vectorwaraq_doc::TabAlign::Left);
                         past || aligned_between(tab, pen, end)
                     })
                 {
@@ -1660,9 +1660,9 @@ fn convert_list_to_text(s: &mut Session, p: &Value) -> Result<Value> {
                 // before right-to-left text), the paragraph gets the direction it ran in.
                 if style.direction.is_none() {
                     let body = plains.get(para.frame).and_then(|s| s.get(para.bytes.clone())).unwrap_or_default();
-                    let was = vectorcraft_text::paragraph_is_rtl(body, None);
-                    if vectorcraft_text::paragraph_is_rtl(&format!("{marker}\t{body}"), None) != was {
-                        direction = Some(if was { vectorcraft_doc::ParaDirection::RightToLeft } else { vectorcraft_doc::ParaDirection::LeftToRight });
+                    let was = vectorwaraq_text::paragraph_is_rtl(body, None);
+                    if vectorwaraq_text::paragraph_is_rtl(&format!("{marker}\t{body}"), None) != was {
+                        direction = Some(if was { vectorwaraq_doc::ParaDirection::RightToLeft } else { vectorwaraq_doc::ParaDirection::LeftToRight });
                     }
                 }
                 let run = TextRun { text: format!("{marker}\t"), style: ParaList::marker_style(&char_style_at(t, para.bytes.start)), inline: None };
@@ -1684,7 +1684,7 @@ fn convert_list_to_text(s: &mut Session, p: &Value) -> Result<Value> {
             if let Some((from, x)) = stop {
                 style.tabs.retain(|tab| !stop_at(tab, x) && !aligned_between(tab, from, x));
                 let i = style.tabs.iter().position(|tab| tab.position > x).unwrap_or(style.tabs.len());
-                let tab = vectorcraft_doc::TabStop { position: x, align: vectorcraft_doc::TabAlign::Left, leader: String::new(), align_on: '.' };
+                let tab = vectorwaraq_doc::TabStop { position: x, align: vectorwaraq_doc::TabAlign::Left, leader: String::new(), align_on: '.' };
                 style.tabs.insert(i, tab);
             }
             for part in story_para.parts.iter().filter(|q| std::ptr::eq(*q, para) || q.bytes.is_empty()) {
@@ -1717,7 +1717,7 @@ fn convert_list_to_text(s: &mut Session, p: &Value) -> Result<Value> {
                 inserts.sort_by_key(|(at, _)| std::cmp::Reverse(*at));
                 for (at, run) in inserts {
                     let len = run.text.len();
-                    vectorcraft_text::edit::replace_range_styled(&mut t.runs, at, at, &[run]);
+                    vectorwaraq_text::edit::replace_range_styled(&mut t.runs, at, at, &[run]);
                     t.ruby_after_replace(at, at, len);
                 }
                 super::typecmd::refresh_bounds(t);

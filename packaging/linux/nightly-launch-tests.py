@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Synthetic launcher tests: every VectorCraft Nightly placement starts the GUI the flavor's way.
+"""Synthetic launcher tests: every VectorWaraq Nightly placement starts the GUI the flavor's way.
 
 No build and no window: a recorder script stands in for the GUI, so the argv and environment the
 launcher passes are read directly.
@@ -15,13 +15,13 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 LAUNCHER = HERE / "nightly-launch.sh"
-# The plain tar's entrypoint is craft-common-actions' template rendered for this app; these are its bytes.
+# The plain tar's entrypoint is waraq-common-actions' template rendered for this app; these are its bytes.
 TAR_LAUNCHER = HERE / "nightly-tar-launch.sh"
-TAR_PROFILE = "ai.storyteller.vectorcraft.nightly"
+TAR_PROFILE = "com.waraqapps.vectorwaraq.nightly"
 TAR_LAUNCHER_SHA256 = "bf00f60a1644c1fd0ce440f4c992cd009f812e539c729a4b63638b1b8aed0c01"
 
 RECORDER = """#!/bin/sh
-printf 'config=<%s>\n' "${VECTORCRAFT_CONFIG_DIR:-}"
+printf 'config=<%s>\n' "${VECTORWARAQ_CONFIG_DIR:-}"
 for arg in "$@"; do
   printf '<%s>\n' "$arg"
 done
@@ -31,11 +31,11 @@ done
 # AppImage's AppRun, the Arch handoff and the Flatpak (see package.sh, nightly-arch-tar.sh and
 # flatpak-bundle.sh).
 PLACEMENTS = {
-    "tar": ("vectorcraft", "vectorcraft-bin"),
-    "deb-rpm": ("usr/bin/vectorcraft-nightly", "usr/lib/vectorcraft-nightly/vectorcraft-bin"),
-    "appimage": ("AppRun", "usr/bin/vectorcraft-bin"),
-    "arch": ("bin/vectorcraft", "bin/.vectorcraft-nightly/vectorcraft-bin"),
-    "flatpak": ("bin/vectorcraft", "libexec/vectorcraft-bin"),
+    "tar": ("vectorwaraq", "vectorwaraq-bin"),
+    "deb-rpm": ("usr/bin/vectorwaraq-nightly", "usr/lib/vectorwaraq-nightly/vectorwaraq-bin"),
+    "appimage": ("AppRun", "usr/bin/vectorwaraq-bin"),
+    "arch": ("bin/vectorwaraq", "bin/.vectorwaraq-nightly/vectorwaraq-bin"),
+    "flatpak": ("bin/vectorwaraq", "libexec/vectorwaraq-bin"),
 }
 
 
@@ -47,7 +47,7 @@ class Launchers(unittest.TestCase):
         self.home = self.root / "home with space"
         self.home.mkdir()
         self.env = {"HOME": str(self.home), "PATH": "/usr/bin:/bin"}
-        self.profile = f"{self.home}/.local/share/vectorcraft-nightly"
+        self.profile = f"{self.home}/.local/share/vectorwaraq-nightly"
 
     def place(self, name):
         launcher_rel, gui_rel = PLACEMENTS[name]
@@ -110,7 +110,7 @@ class Launchers(unittest.TestCase):
                 xdg = f"{self.root}/xdg with space"
                 self.expect(
                     launcher,
-                    ["config=<>", "<--launch-profile>", "<nightly-v1>", "<--profile-root>", f"<{xdg}/vectorcraft-nightly>", "<-->"],
+                    ["config=<>", "<--launch-profile>", "<nightly-v1>", "<--profile-root>", f"<{xdg}/vectorwaraq-nightly>", "<-->"],
                     env={"XDG_DATA_HOME": xdg},
                 )
 
@@ -174,7 +174,7 @@ class Launchers(unittest.TestCase):
 
 
 class TarLauncher(unittest.TestCase):
-    """The plain tar's entrypoint: the shared template, rendered for VectorCraft."""
+    """The plain tar's entrypoint: the shared template, rendered for VectorWaraq."""
 
     def setUp(self):
         self.scratch = tempfile.TemporaryDirectory()
@@ -185,14 +185,14 @@ class TarLauncher(unittest.TestCase):
         self.env = {"HOME": str(self.home), "PATH": "/usr/bin:/bin"}
 
     def place(self):
-        """The kit's flat tar: the `vectorcraft` launcher beside the `vectorcraft-bin` GUI."""
+        """The kit's flat tar: the `vectorwaraq` launcher beside the `vectorwaraq-bin` GUI."""
         tree = self.root / "tar"
         tree.mkdir()
-        (tree / "vectorcraft-bin").write_text(RECORDER, encoding="utf-8")
-        (tree / "vectorcraft-bin").chmod(0o755)
-        (tree / "vectorcraft").write_bytes(TAR_LAUNCHER.read_bytes())
-        (tree / "vectorcraft").chmod(0o755)
-        return tree / "vectorcraft"
+        (tree / "vectorwaraq-bin").write_text(RECORDER, encoding="utf-8")
+        (tree / "vectorwaraq-bin").chmod(0o755)
+        (tree / "vectorwaraq").write_bytes(TAR_LAUNCHER.read_bytes())
+        (tree / "vectorwaraq").chmod(0o755)
+        return tree / "vectorwaraq"
 
     def lines(self, launcher, *args, env=None):
         result = subprocess.run([str(launcher), *args], cwd=str(self.root), env=env or self.env,
@@ -234,23 +234,23 @@ class TarLauncher(unittest.TestCase):
 
     def test_a_missing_gui_fails_rather_than_starting_another_binary(self):
         launcher = self.place()
-        (self.root / "tar/vectorcraft-bin").unlink()
+        (self.root / "tar/vectorwaraq-bin").unlink()
         result = subprocess.run([str(launcher)], cwd=str(self.root), env=self.env,
                                 capture_output=True, text=True, timeout=30)
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(result.stdout, "")
 
-    def test_the_bytes_are_the_shared_template_rendered_for_vectorcraft(self):
+    def test_the_bytes_are_the_shared_template_rendered_for_vectorwaraq(self):
         data = TAR_LAUNCHER.read_bytes()
         self.assertEqual(hashlib.sha256(data).hexdigest(), TAR_LAUNCHER_SHA256,
-                         "the tar launcher must stay byte for byte scripts/nightly-launcher.sh.in rendered for vectorcraft")
-        self.assertIn(b'target="$dir/vectorcraft-bin"', data)
+                         "the tar launcher must stay byte for byte scripts/nightly-launcher.sh.in rendered for vectorwaraq")
+        self.assertIn(b'target="$dir/vectorwaraq-bin"', data)
         self.assertIn(f'{TAR_PROFILE}"'.encode(), data)
 
     def test_the_flat_tar_stages_the_template(self):
         source = (HERE / "nightly.sh").read_text(encoding="utf-8")
-        self.assertIn('"$ROOT/packaging/linux/nightly-tar-launch.sh" "$STAGE/vectorcraft"', source)
-        self.assertNotIn('"$ROOT/packaging/linux/nightly-launch.sh" "$STAGE/vectorcraft"', source)
+        self.assertIn('"$ROOT/packaging/linux/nightly-tar-launch.sh" "$STAGE/vectorwaraq"', source)
+        self.assertNotIn('"$ROOT/packaging/linux/nightly-launch.sh" "$STAGE/vectorwaraq"', source)
 
 
 # Stand-ins for the producer run. `cargo` builds a GUI only in the nightly profile, where Cargo puts
@@ -260,9 +260,9 @@ PRODUCER_TOOLS = {
     "cargo": (
         '#!/bin/sh\nset -eu\n'
         'case " $* " in *" --profile nightly "*) ;; *) echo "not a nightly-profile build: $*" >&2; exit 9 ;; esac\n'
-        'gui="$CARGO_TARGET_DIR/x86_64-unknown-linux-gnu/nightly/vectorcraft"\n'
+        'gui="$CARGO_TARGET_DIR/x86_64-unknown-linux-gnu/nightly/vectorwaraq"\n'
         'mkdir -p "$(dirname "$gui")"\n'
-        "printf '#!/bin/sh\\n# symbols\\necho \"VectorCraft %s (nightly-v1)\"\\n' \"$VECTORCRAFT_VERSION\" >\"$gui\"\n"
+        "printf '#!/bin/sh\\n# symbols\\necho \"VectorWaraq %s (nightly-v1)\"\\n' \"$VECTORWARAQ_VERSION\" >\"$gui\"\n"
         'chmod 755 "$gui"\n'
     ),
     "strip": '#!/bin/sh\nset -eu\ngrep -v "^# symbols$" "$1" >"$1.stripped"\nmv "$1.stripped" "$1"\n',
@@ -286,7 +286,7 @@ class TarProducer(unittest.TestCase):
         for relative in ("README.md", "LICENSE-MIT", "LICENSE-APACHE", "NOTICE", "ATTRIBUTION.md",
                          "packaging/env.sh", "packaging/nightly-common.sh", "packaging/nightly_paths.py",
                          "packaging/nightly-archive.py", "packaging/linux/nightly.sh",
-                         "packaging/linux/nightly-tar-launch.sh", "assets/app-icon/vectorcraft-nightly.png"):
+                         "packaging/linux/nightly-tar-launch.sh", "assets/app-icon/vectorwaraq-nightly.png"):
             (checkout / relative).parent.mkdir(parents=True, exist_ok=True)
             (checkout / relative).write_bytes((source / relative).read_bytes())
         env = {"PATH": f"{tools}:{os.environ['PATH']}", "HOME": str(root)}
@@ -304,16 +304,16 @@ class TarProducer(unittest.TestCase):
         target = root / "target"
         result = subprocess.run(
             ["bash", str(checkout / "packaging/linux/nightly.sh"), "--arch", "x86_64"], cwd=root,
-            env={**env, "DIST": str(dist), "CARGO_TARGET_DIR": str(target), "VECTORCRAFT_BUILD_CHANNEL": "nightly-v1",
-                 "VECTORCRAFT_VERSION": version, "VECTORCRAFT_BUILD_SHA": commit, "VECTORCRAFT_BUILD_DATE": "2026-11-23"},
+            env={**env, "DIST": str(dist), "CARGO_TARGET_DIR": str(target), "VECTORWARAQ_BUILD_CHANNEL": "nightly-v1",
+                 "VECTORWARAQ_VERSION": version, "VECTORWARAQ_BUILD_SHA": commit, "VECTORWARAQ_BUILD_DATE": "2026-11-23"},
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
         self.assertEqual(result.returncode, 0, result.stdout)
-        with tarfile.open(dist / f"vectorcraft-{version}-linux-x86_64-nightly.tar.gz") as archive:
-            gui = next(m for m in archive.getmembers() if m.name.rsplit("/", 1)[-1] == "vectorcraft-bin")
+        with tarfile.open(dist / f"vectorwaraq-{version}-linux-x86_64-nightly.tar.gz") as archive:
+            gui = next(m for m in archive.getmembers() if m.name.rsplit("/", 1)[-1] == "vectorwaraq-bin")
             data = archive.extractfile(gui).read()
-        self.assertIn(f"VectorCraft {version} (nightly-v1)".encode(), data)
+        self.assertIn(f"VectorWaraq {version} (nightly-v1)".encode(), data)
         self.assertNotIn(b"# symbols", data, "the staged GUI is stripped")
-        built = target / "nightly-v1/linux-x86_64/x86_64-unknown-linux-gnu/nightly/vectorcraft"
+        built = target / "nightly-v1/linux-x86_64/x86_64-unknown-linux-gnu/nightly/vectorwaraq"
         self.assertIn(b"# symbols", built.read_bytes(), "strip runs on the staged copy, not the build output")
 
 

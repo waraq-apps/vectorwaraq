@@ -6,23 +6,23 @@
 //! the script's `#include` lines name. Without a file it asks for one, and File › Open of a `.jsx`,
 //! `.jsxinc` or `.jsxbin` file opens it too.
 
-use craft::theme::variant::Tone;
-use craft::ui::patterns::form_dialogs::{HostedReport, ReportGroup, ReportNote};
+use waraq::theme::variant::Tone;
+use waraq::ui::patterns::form_dialogs::{HostedReport, ReportGroup, ReportNote};
 use serde_json::{Value, json};
 
-// PLAN: assumed `craft::host::PickRequest` and `crate::file_asks::{ask, open_params, Owner}` (fl.A3, fl.A23)
-use crate::VectorcraftApp;
+// PLAN: assumed `waraq::host::PickRequest` and `crate::file_asks::{ask, open_params, Owner}` (fl.A3, fl.A23)
+use crate::VectorwaraqApp;
 use crate::file_asks::{self, Owner};
-use craft::host::PickRequest;
+use waraq::host::PickRequest;
 
 /// `ui.checkScript`: check the script at `path` (and the files it includes) or given as `data` or
 /// `dataBase64`, and show the report; without any of them, ask for a `.jsx`, `.jsxinc` or `.jsxbin`
 /// file and show the report when it is picked.
-pub(crate) fn command(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn command(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     if ["path", "data", "dataBase64"].iter().any(|k| p.get(k).is_some()) {
         return check(app, p);
     }
-    let request = PickRequest::open("script").filter("Scripts", vectorcraft_engine::cmd::scripts::EXTS);
+    let request = PickRequest::open("script").filter("Scripts", vectorwaraq_engine::cmd::scripts::EXTS);
     Ok(file_asks::ask(app, request, Owner::Free, |app, picked| match file_asks::open_params(&picked) {
         Some(params) => check(app, &Value::Object(params)),
         // A cancelled pick runs nothing.
@@ -31,7 +31,7 @@ pub(crate) fn command(app: &mut VectorcraftApp, p: &Value) -> Result<Value, Stri
 }
 
 /// Runs `script.check` on `p` (a path also checks its includes) and opens its report.
-fn check(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+fn check(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let mut params = p.clone();
     if params.get("path").is_some()
         && let Some(o) = params.as_object_mut()
@@ -48,7 +48,7 @@ fn check(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
 }
 
 /// Puts the text Copy copied on the clipboard.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     if let Some(text) = dialogs.with(|host| host.get_mut::<HostedReport>().and_then(HostedReport::take_copied)) {
         app.clipboard_out = Some(text);

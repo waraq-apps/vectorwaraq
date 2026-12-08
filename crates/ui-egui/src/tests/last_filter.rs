@@ -4,19 +4,19 @@
 //! once that filter was removed or installed again.
 
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
-use vectorcraft_plugins::wat as tpl;
+use vectorwaraq_engine::Session;
+use vectorwaraq_plugins::wat as tpl;
 
 use super::plugins::{Window, at, window};
 use crate::dialogs::plugin::{APPLY_LAST, LAST, NO_LAST_FILTER};
-use crate::{VectorcraftApp, dialogs, menus};
+use crate::{VectorwaraqApp, dialogs, menus};
 
 /// The whole-number parameter `n` of [`filter`]: 0 to 10, 3 by default.
 const N: &str = r#"{"n":{"type":"int","min":0,"max":10,"default":3}}"#;
 
 /// An app with a new 200 × 200 pt document.
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.allow_plugin_grants_from_requests();
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app
@@ -32,28 +32,28 @@ fn filter(id: &str, name: &str, params: &str) -> Vec<u8> {
 }
 
 /// Installs `wasm`, in place of a plug-in with its id if there is one.
-fn install(app: &mut VectorcraftApp, wasm: &[u8]) {
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(wasm), "replace": true})).unwrap();
+fn install(app: &mut VectorwaraqApp, wasm: &[u8]) {
+    app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(wasm), "replace": true})).unwrap();
 }
 
 /// The width of what a filter run returned as `ids`, in points.
-fn width(app: &VectorcraftApp, ran: &Value) -> f64 {
-    let ids: Vec<vectorcraft_doc::NodeId> = ran["ids"].as_array().unwrap().iter().map(|i| vectorcraft_doc::NodeId(i.as_u64().unwrap())).collect();
+fn width(app: &VectorwaraqApp, ran: &Value) -> f64 {
+    let ids: Vec<vectorwaraq_doc::NodeId> = ran["ids"].as_array().unwrap().iter().map(|i| vectorwaraq_doc::NodeId(i.as_u64().unwrap())).collect();
     let r = app.session.doc().unwrap().doc.bounds_of(&ids, false).unwrap();
     r.x1 - r.x0
 }
 
-fn undo_len(app: &VectorcraftApp) -> usize {
+fn undo_len(app: &VectorwaraqApp) -> usize {
     app.session.doc().unwrap().history.undo.len()
 }
 
 /// The id of the dialog on top of the host.
-fn top(app: &VectorcraftApp) -> Option<egui::Id> {
+fn top(app: &VectorwaraqApp) -> Option<egui::Id> {
     app.dialogs()?.with(|host| host.open_dialogs().last().map(|d| d.id))
 }
 
 /// The values of the dialog on top of the host, as automation lists them.
-fn fields(app: &VectorcraftApp) -> Value {
+fn fields(app: &VectorwaraqApp) -> Value {
     app.dialogs().and_then(|d| d.with(|host| host.open_dialogs().last().and_then(|d| d.fields.clone()))).unwrap_or(Value::Null)
 }
 
@@ -262,9 +262,9 @@ fn every_filter_step_of_a_batch_counts() {
     // filter's parameters.
     let (c, d) = ("test.ui.last.batch.c", "test.ui.last.batch.d");
     let steps = json!([
-        {"command": "plugin.install", "params": {"dataBase64": vectorcraft_format::base64_encode(&filter(c, "Batch C", N)), "replace": true}},
+        {"command": "plugin.install", "params": {"dataBase64": vectorwaraq_format::base64_encode(&filter(c, "Batch C", N)), "replace": true}},
         {"command": "plugin.run", "params": {"id": c, "params": {"n": 7}}},
-        {"command": "plugin.install", "params": {"dataBase64": vectorcraft_format::base64_encode(&filter(d, "Batch D", N)), "replace": true}},
+        {"command": "plugin.install", "params": {"dataBase64": vectorwaraq_format::base64_encode(&filter(d, "Batch D", N)), "replace": true}},
         {"command": "plugin.run", "params": {"id": d, "params": {"n": 2}}},
     ]);
     h.state_mut().run("command.batch", json!({"commands": steps})).unwrap();
@@ -331,7 +331,7 @@ fn the_last_filter_is_off_once_its_plugin_is_removed_or_replaced() {
     let other = filter(id, "Stale", r#"{"n":{"type":"int","min":0,"max":20,"default":3}}"#);
     let steps = json!([
         {"command": "plugin.run", "params": {"id": id, "params": {"n": 7}}},
-        {"command": "plugin.install", "params": {"dataBase64": vectorcraft_format::base64_encode(&other), "replace": true}},
+        {"command": "plugin.install", "params": {"dataBase64": vectorwaraq_format::base64_encode(&other), "replace": true}},
     ]);
     app.run("command.batch", json!({"commands": steps})).unwrap();
     assert_eq!(app.last_filters.last_id(), Some(id));
@@ -342,7 +342,7 @@ fn the_last_filter_is_off_once_its_plugin_is_removed_or_replaced() {
     let unrelated = filter("test.ui.last.unrelated", "Unrelated", N);
     let steps = json!([
         {"command": "plugin.run", "params": {"id": id, "params": {"n": 7}}},
-        {"command": "plugin.install", "params": {"dataBase64": vectorcraft_format::base64_encode(&unrelated), "replace": true}},
+        {"command": "plugin.install", "params": {"dataBase64": vectorwaraq_format::base64_encode(&unrelated), "replace": true}},
     ]);
     app.run("command.batch", json!({"commands": steps})).unwrap();
     assert!(menus::enabled(app, APPLY_LAST), "another plug-in installed after it ran in the batch");
@@ -351,7 +351,7 @@ fn the_last_filter_is_off_once_its_plugin_is_removed_or_replaced() {
     let steps = json!([
         {"command": "plugin.run", "params": {"id": id, "params": {"n": 7}}},
         {"command": "plugin.remove", "params": {"id": id}},
-        {"command": "plugin.install", "params": {"dataBase64": vectorcraft_format::base64_encode(&wasm), "replace": true}},
+        {"command": "plugin.install", "params": {"dataBase64": vectorwaraq_format::base64_encode(&wasm), "replace": true}},
     ]);
     app.run("command.batch", json!({"commands": steps})).unwrap();
     assert!(!menus::enabled(app, APPLY_LAST), "installed again in the batch after it ran");
@@ -364,7 +364,7 @@ fn a_retry_that_replaces_the_filter_after_it_ran_in_a_batch_forgets_it() {
     let mut h = window(app());
     let app = h.state_mut();
     let id = "test.ui.last.retried";
-    let store = std::env::temp_dir().join(format!("vectorcraft-ui-last-filter-retry-{}", std::process::id()));
+    let store = std::env::temp_dir().join(format!("vectorwaraq-ui-last-filter-retry-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&store);
     std::fs::create_dir_all(&store).unwrap();
     app.session.attach_plugin_store(store.clone());
@@ -383,9 +383,9 @@ fn a_retry_that_replaces_the_filter_after_it_ran_in_a_batch_forgets_it() {
     ]);
     let r = app.run("command.batch", json!({"commands": steps})).unwrap();
     assert_eq!(app.last_filters.last_id(), Some(id), "{r}");
-    assert_eq!(vectorcraft_plugins::registry::get(id).map(|p| p.manifest().name.clone()).as_deref(), Some("Other"), "the retry installed it");
+    assert_eq!(vectorwaraq_plugins::registry::get(id).map(|p| p.manifest().name.clone()).as_deref(), Some("Other"), "the retry installed it");
     assert!(!menus::enabled(app, APPLY_LAST) && !menus::enabled(app, LAST), "replaced by the retry after it ran: {r}");
-    vectorcraft_plugins::registry::remove(id);
+    vectorwaraq_plugins::registry::remove(id);
     let _ = std::fs::remove_dir_all(&store);
 }
 
@@ -398,7 +398,7 @@ fn a_background_run_becomes_the_last_filter_only_when_applied() {
     let id = "test.ui.last.heavy";
     let manifest = format!(r#"{{"id":"{id}","name":"Heavy Last","version":"1","kind":"filter","budget":"heavy"}}"#);
     let wasm = wat::parse_str(tpl::spinning(&manifest, 1_000_000_000, r#"{"objects":[]}"#)).unwrap();
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "allowHeavy": true})).unwrap();
+    app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "allowHeavy": true})).unwrap();
     assert_eq!(app.run("plugin.dialog", json!({"id": id})).unwrap()["background"], true);
     assert_eq!(app.last_filters.last_id(), None, "started");
     crate::plugin_runs::cancel_all(&mut app);
@@ -413,7 +413,7 @@ fn a_background_run_becomes_the_last_filter_only_when_applied() {
     // A filter with parameters, so Last Filter… would open its dialog.
     let with_params = "test.ui.last.nodoc";
     install(&mut app, &filter(with_params, "No Document", N));
-    let mut empty = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut empty = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     dialogs::plugin::record(&mut empty, &json!({"id": with_params, "params": {"n": 7}}));
     assert_eq!(empty.last_filters.last_id(), Some(with_params));
     assert!(!menus::enabled(&empty, APPLY_LAST) && !menus::enabled(&empty, LAST), "no document");

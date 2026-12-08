@@ -3376,8 +3376,8 @@ digits	Malayalam	Malayalam
 	Shows each tool group's name above its tools in the toolbar; off, the groups follow one another with nothing between them.	Visar varje verktygsgrupps namn ovanför dess verktyg i verktygsfältet; avstängt följer grupperna på varandra utan något emellan.
 	From now on, documents you open or create open as tabs; off, each opens in a floating window. Documents already open stay where they are.	Från och med nu öppnas dokument som du öppnar eller skapar som flikar; avstängt öppnas vart och ett i ett flytande fönster. Dokument som redan är öppna stannar där de är.
 	Makes the document tabs taller and their names larger.	Gör dokumentflikarna högre och deras namn större.
-	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORCRAFT_TITLEBAR variable takes precedence.	Från nästa start ritar systemet fönstrets namnlist där VectorWaraq annars skulle rita sin egen; på Linux och BSD-systemen har variabeln VECTORCRAFT_TITLEBAR företräde.
-	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORCRAFT_TITLEBAR variable chooses it.	Från nästa start ritar VectorWaraq fönstrets namnlist även där skrivbordsmiljön skulle rita den, om inte Systemets namnlist är på eller variabeln VECTORCRAFT_TITLEBAR väljer den.
+	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORWARAQ_TITLEBAR variable takes precedence.	Från nästa start ritar systemet fönstrets namnlist där VectorWaraq annars skulle rita sin egen; på Linux och BSD-systemen har variabeln VECTORWARAQ_TITLEBAR företräde.
+	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORWARAQ_TITLEBAR variable chooses it.	Från nästa start ritar VectorWaraq fönstrets namnlist även där skrivbordsmiljön skulle rita den, om inte Systemets namnlist är på eller variabeln VECTORWARAQ_TITLEBAR väljer den.
 	Makes the interface larger or smaller; art on the canvas keeps its size at the same zoom.	Gör gränssnittet större eller mindre; bilder på arbetsytan behåller sin storlek vid samma zoom.
 	The tool pointers VectorWaraq draws grow and shrink with UI Scaling; off, they keep their size.	Verktygspekarna som VectorWaraq ritar växer och krymper med Gränssnittsskalning; avstängt behåller de sin storlek.
 	The language of the interface; Auto uses the system's language. The dialog switches language as soon as you choose one.	Gränssnittets språk; Auto använder systemets språk. Dialogrutan byter språk så fort du väljer ett.
@@ -3605,7 +3605,7 @@ digits	Malayalam	Malayalam
 	Saves the current bars, toolbar and panel layout.	Sparar aktuella fält, verktygsfält och panellayout.
 	Save…	Spara…
 	Saving	Sparar
-	Saving Poster.vectorcraft	Sparar Poster.vectorcraft
+	Saving Poster.vectorwaraq	Sparar Poster.vectorwaraq
 	Saving recovery data for {}	Sparar återställningsdata för {}
 	Saving {}	Sparar {}
 	Scale	Skala
@@ -6155,7 +6155,7 @@ effect	Soft	Mjuk
 	Edge	Kant
 	System Title Bar	Systemets namnlist
 	VectorWaraq Title Bar on Every Desktop	VectorWaraqs namnlist på alla skrivbord
-	The VECTORCRAFT_TITLEBAR environment variable chooses the title bar while it is set.	Miljövariabeln VECTORCRAFT_TITLEBAR väljer namnlisten så länge den är angiven.
+	The VECTORWARAQ_TITLEBAR environment variable chooses the title bar while it is set.	Miljövariabeln VECTORWARAQ_TITLEBAR väljer namnlisten så länge den är angiven.
 	System Title Bar takes precedence over this option while it is on.	Systemets namnlist har företräde framför det här alternativet så länge den är på.
 	This desktop draws the window's title bar with this option on or off while VectorWaraq Title Bar on Every Desktop is off.	Så länge VectorWaraqs namnlist på alla skrivbord är av ritar det här skrivbordet fönstrets namnlist, oavsett om det här alternativet är på eller av.
 	Value Axis	Värdeaxel
@@ -9376,7 +9376,7 @@ digits	Hindi	Hindi
 @msg	expected {{"dataBase64": "…"}}	förväntade {{"dataBase64": "…"}}
 @msg	expected {{"objects": [...]}}	förväntade {{"objects": [...]}}
 @msg	export `{name}`: {e}	export av `{name}`: {e}
-@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorcraft	Exportera för skärmar skriver png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai eller vectorcraft
+@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorwaraq	Exportera för skärmar skriver png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai eller vectorwaraq
 @msg	export presets file is larger than {MAX_PRESET_FILE_BYTES} bytes	filen med exportförinställningar är större än {MAX_PRESET_FILE_BYTES} byte
 @msg	exportText must be editable or appearance	exportText måste vara editable eller appearance
 @msg	exportType must be movieClip or graphic, not `{s}`	exportType måste vara movieClip eller graphic, inte `{s}`

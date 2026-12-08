@@ -6,24 +6,24 @@
 
 // PLAN: `mod tool_options;` in dialogs.rs and the `shapes::open` arms of `open_tool_dialog` in dialogs/tools.rs
 // belong to object-dialogs-w5.
-use craft::behavior::Mixed;
-use craft::ui::contract::{Bind, Show as _, SideLabel};
-use craft::ui::dialog::dialog_id;
-use craft::ui::display::{Picture, PictureSize};
-use craft::ui::list::{ThumbAspect, ThumbSize};
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
-use craft::ui::primitives::{PaintShape, StrokeWidth};
-use craft::ui::runtime::env::{Label, LengthUnits};
-use craft::ui::style::DataColor;
-use craft::ui::text::{LinkMode, LinkedFields, LinkedLayout};
-use craft::ui::value_drag::SliderScale;
+use waraq::behavior::Mixed;
+use waraq::ui::contract::{Bind, Show as _, SideLabel};
+use waraq::ui::dialog::dialog_id;
+use waraq::ui::display::{Picture, PictureSize};
+use waraq::ui::list::{ThumbAspect, ThumbSize};
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::primitives::{PaintShape, StrokeWidth};
+use waraq::ui::runtime::env::{Label, LengthUnits};
+use waraq::ui::style::DataColor;
+use waraq::ui::text::{LinkMode, LinkedFields, LinkedLayout};
+use waraq::ui::value_drag::SliderScale;
 use serde_json::{Map, Value, json};
-use vectorcraft_geom::{Point, Rect};
+use vectorwaraq_geom::{Point, Rect};
 
 use super::form;
 use super::host::open_held;
 use super::tool_options::{length_of, reference_index, reference_param, set_options};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::canvas::rulers::general_lengths;
 
 /// The tools whose Tool Options are this dialog.
@@ -72,7 +72,7 @@ fn title(kind: &str, tool_options: bool) -> &'static str {
 /// (<https://helpx.adobe.com/illustrator/using/tool-techniques/rectangular-grid-tool.html>,
 /// <https://helpx.adobe.com/illustrator/using/tool-techniques/arc-tool.html>): the click dialog's
 /// fields at the tool's options, with no click to draw at.
-pub(crate) fn open_options(app: &mut VectorcraftApp, tool: &str) -> Result<Value, String> {
+pub(crate) fn open_options(app: &mut VectorwaraqApp, tool: &str) -> Result<Value, String> {
     if !OPTION_TOOLS.contains(&tool) {
         return Err(format!("the {tool} tool has no options"));
     }
@@ -82,7 +82,7 @@ pub(crate) fn open_options(app: &mut VectorcraftApp, tool: &str) -> Result<Value
 
 /// Opens the `kind` dialog on the tool's options: a click dialog that draws at `click`, or with no click the
 /// tool's Tool Options, which draw nothing. Without a window it reports that on the status line.
-pub(crate) fn open(app: &mut VectorcraftApp, kind: &str, click: Option<Click>) {
+pub(crate) fn open(app: &mut VectorwaraqApp, kind: &str, click: Option<Click>) {
     let Some(ctx) = app.ui_ctx.clone() else {
         app.status(format!("no window to show the {kind} dialog"));
         return;
@@ -112,7 +112,7 @@ pub(crate) fn open(app: &mut VectorcraftApp, kind: &str, click: Option<Click>) {
         ParamDialog::new(key.clone(), title, params.clone()).values(Bind::bound(fields))
     });
     let kind_owned = kind.to_owned();
-    let ok = move |app: &mut VectorcraftApp, result: &ParamResult| confirm(app, &kind_owned, &result.fields);
+    let ok = move |app: &mut VectorwaraqApp, result: &ParamResult| confirm(app, &kind_owned, &result.fields);
     if open_held(app, dialog, ok).is_none() {
         app.status(format!("no window to show the {kind} dialog"));
     }
@@ -120,7 +120,7 @@ pub(crate) fn open(app: &mut VectorcraftApp, kind: &str, click: Option<Click>) {
 
 /// The values the `kind` dialog opens with: the tool's options (and General › Corner Radius for the Rounded
 /// Rectangle), as numbers in points. A key with no value is left out, so its row opens on its default.
-fn start_values(app: &VectorcraftApp, kind: &str) -> Map<String, Value> {
+fn start_values(app: &VectorwaraqApp, kind: &str) -> Map<String, Value> {
     let o = app.session.tool_options_of(kind);
     let kept = |key: &str, default: Value| o.get(key).cloned().unwrap_or(default);
     let size = |key: &str, default: f64| json!(o.get(key).and_then(Value::as_f64).filter(|n| n.is_finite()).unwrap_or(default));
@@ -326,15 +326,15 @@ const ARC_PREVIEW_MARGIN: f32 = 12.0;
 /// or 100, which OK refuses, is drawn at that end, and a Base Along other than Y along X), as `shape.arc` draws it
 /// with its reference point at the origin and General › Constrain Angle `constrain` (degrees)
 /// turning it about that point. `None` when a length or the slope is not finite.
-fn arc_preview_path(fields: &DialogFields, constrain: f64) -> Option<vectorcraft_geom::path::PathData> {
+fn arc_preview_path(fields: &DialogFields, constrain: f64) -> Option<vectorwaraq_geom::path::PathData> {
     let o = arc_options(fields);
     let num = |key: &str| o[key].as_f64().filter(|v| v.is_finite());
     let (lx, ly, slope) = (num("lengthX")?, num("lengthY")?, num("slope")?.clamp(-100.0, 100.0));
     let base_x = !o["baseAlong"].as_str().is_some_and(|b| b.eq_ignore_ascii_case("y"));
     let closed = o["closed"].as_bool().unwrap_or(false);
-    let path = vectorcraft_geom::shapes::arc_segment(Point::ZERO, reference_index(fields, "reference"), lx, ly, base_x, slope, closed);
-    Some(match vectorcraft_geom::constrain_rotation(constrain) {
-        Some(rotation) => path.transformed(vectorcraft_geom::rotate_deg(rotation)),
+    let path = vectorwaraq_geom::shapes::arc_segment(Point::ZERO, reference_index(fields, "reference"), lx, ly, base_x, slope, closed);
+    Some(match vectorwaraq_geom::constrain_rotation(constrain) {
+        Some(rotation) => path.transformed(vectorwaraq_geom::rotate_deg(rotation)),
         None => path,
     })
 }
@@ -362,13 +362,13 @@ fn arc_preview_shape(fields: &DialogFields, constrain: f64, rect: egui::Rect) ->
         return None;
     }
     let c = rect.center();
-    let to_screen = vectorcraft_geom::Affine::translate((f64::from(c.x), f64::from(c.y)))
-        * vectorcraft_geom::Affine::scale(scale)
-        * vectorcraft_geom::Affine::translate(-b.center().to_vec2());
+    let to_screen = vectorwaraq_geom::Affine::translate((f64::from(c.x), f64::from(c.y)))
+        * vectorwaraq_geom::Affine::scale(scale)
+        * vectorwaraq_geom::Affine::translate(-b.center().to_vec2());
     let pos = |p: Point| egui::pos2(p.x as f32, p.y as f32);
     let mut outline = Vec::new();
-    vectorcraft_geom::flatten(path.transformed(to_screen).to_bezpath(), 0.25, |el| match el {
-        vectorcraft_geom::PathEl::MoveTo(p) | vectorcraft_geom::PathEl::LineTo(p) => outline.push(pos(p)),
+    vectorwaraq_geom::flatten(path.transformed(to_screen).to_bezpath(), 0.25, |el| match el {
+        vectorwaraq_geom::PathEl::MoveTo(p) | vectorwaraq_geom::PathEl::LineTo(p) => outline.push(pos(p)),
         _ => {}
     });
     // A closed arc's last segment ends where it starts; the outline keeps its corner as the last point.
@@ -382,10 +382,10 @@ fn arc_preview_shape(fields: &DialogFields, constrain: f64, rect: egui::Rect) ->
 }
 
 /// A paint as one color for the arc picture: a solid color as it is, a gradient or pattern gray.
-fn arc_preview_color(paint: &vectorcraft_color::Paint) -> Option<egui::Color32> {
+fn arc_preview_color(paint: &vectorwaraq_color::Paint) -> Option<egui::Color32> {
     match paint {
-        vectorcraft_color::Paint::None => None,
-        vectorcraft_color::Paint::Solid { color, tint, .. } => Some(crate::panels::c32(&color.tinted(*tint))),
+        vectorwaraq_color::Paint::None => None,
+        vectorwaraq_color::Paint::Solid { color, tint, .. } => Some(crate::panels::c32(&color.tinted(*tint))),
         _ => Some(egui::Color32::from_gray(160)),
     }
 }
@@ -400,7 +400,7 @@ struct ArcInk {
 }
 
 impl ArcInk {
-    fn of(session: &vectorcraft_engine::Session) -> Self {
+    fn of(session: &vectorwaraq_engine::Session) -> Self {
         ArcInk {
             fill: arc_preview_color(&session.paint.fill),
             stroke: arc_preview_color(&session.paint.stroke).unwrap_or(egui::Color32::BLACK),
@@ -449,7 +449,7 @@ fn box_origin(click: Click, width: f64, height: f64) -> (f64, f64) {
 
 /// The top-left corner of a grid of `width` × `height` whose reference point `reference` sits on the click.
 fn placed(click: Click, reference: usize, width: f64, height: f64) -> Point {
-    let at = vectorcraft_geom::reference_point(Rect::new(0.0, 0.0, width, height), reference);
+    let at = vectorwaraq_geom::reference_point(Rect::new(0.0, 0.0, width, height), reference);
     Point::new(click.at.x - at.x, click.at.y - at.y)
 }
 
@@ -482,7 +482,7 @@ fn option_values(kind: &str, fields: &DialogFields) -> Option<Map<String, Value>
 /// OK of the `kind` dialog: Tool Options set the tool's options and draw nothing; a click dialog draws at the
 /// click, then keeps the options and General › Corner Radius. Every refusal comes before the draw, so a refused OK
 /// draws nothing and the dialog stays open for a second OK.
-fn confirm(app: &mut VectorcraftApp, kind: &str, fields: &DialogFields) -> Result<(), String> {
+fn confirm(app: &mut VectorwaraqApp, kind: &str, fields: &DialogFields) -> Result<(), String> {
     let options = option_values(kind, fields);
     let Some(document) = fields.text(CLICK_DOCUMENT) else {
         return match options {
@@ -585,12 +585,12 @@ fn confirm(app: &mut VectorcraftApp, kind: &str, fields: &DialogFields) -> Resul
     });
     // Options the tool would refuse leave the dialog open, before anything is drawn.
     if let Some(options) = &options {
-        vectorcraft_tools::option_check::check_values(vectorcraft_tools::create(kind).as_ref(), options)?;
+        vectorwaraq_tools::option_check::check_values(vectorwaraq_tools::create(kind).as_ref(), options)?;
     }
     // On the active plane while the perspective grid shows, sized in plane units from the click; else along
     // General › Constrain Angle, turned about the click (a grid's reference point, the other shapes' anchor).
-    let (id, params) = vectorcraft_engine::perspective_click(&app.session, id, &params, click.at)
-        .unwrap_or_else(|| (id.to_owned(), vectorcraft_engine::constrain_click(&app.session, id, params, click.at)));
+    let (id, params) = vectorwaraq_engine::perspective_click(&app.session, id, &params, click.at)
+        .unwrap_or_else(|| (id.to_owned(), vectorwaraq_engine::constrain_click(&app.session, id, params, click.at)));
     app.run(&id, params)?;
     if let Some(options) = options {
         set_options(app, kind, options)?;
@@ -604,16 +604,16 @@ fn confirm(app: &mut VectorcraftApp, kind: &str, fields: &DialogFields) -> Resul
 
 /// The Rounded Rectangle dialog's radius in points, checked as General › Corner Radius checks it
 /// (an error leaves the dialog open and draws nothing). Without the field, the preference.
-fn rounded_radius(app: &VectorcraftApp, fields: &DialogFields) -> Result<f64, String> {
+fn rounded_radius(app: &VectorwaraqApp, fields: &DialogFields) -> Result<f64, String> {
     let r = if fields.contains("radius") { length_of(fields, "radius", f64::NAN) } else { app.session.prefs.corner_radius };
-    vectorcraft_engine::cmd::prefscmds::validate("cornerRadius", &json!(r))?;
+    vectorwaraq_engine::cmd::prefscmds::validate("cornerRadius", &json!(r))?;
     Ok(r)
 }
 
 /// Keeps the link of the next size dialog as the open one leaves it: copies the open Rectangle, Rounded
 /// Rectangle or Ellipse dialog's `constrain` into `ObjectDialogs::shape_link` each frame, so the link carries
 /// over also when the dialog is cancelled.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     let link =
         dialogs.with(|host| SIZE_KINDS.iter().find_map(|kind| host.get_by_id::<HostedParamDialog>(dialog_id(*kind))?.fields().bool("constrain")));
@@ -625,25 +625,25 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft::ui::testing::Fixture;
-    use vectorcraft_engine::Session;
+    use waraq::ui::testing::Fixture;
+    use vectorwaraq_engine::Session;
 
     /// An app whose window's dialog host shows in a fixture, over a new 300 × 300 document.
-    fn shown() -> (VectorcraftApp, Fixture) {
+    fn shown() -> (VectorwaraqApp, Fixture) {
         // PLAN: assumed `dialogs::host::window_dialogs(ctx) -> WindowDialogs` (wg.S1, hub-w2).
         let fixture = Fixture::new(|ui| crate::dialogs::host::window_dialogs(ui.ctx()).with(|host| host.run(ui)));
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.ui_ctx = Some(fixture.ctx().clone());
         app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
         (app, fixture)
     }
 
-    fn is_open(app: &VectorcraftApp, kind: &str) -> bool {
+    fn is_open(app: &VectorwaraqApp, kind: &str) -> bool {
         app.dialogs().expect("a window").with(|host| host.get_by_id::<HostedParamDialog>(dialog_id(kind)).is_some())
     }
 
     /// The values the open `kind` dialog holds.
-    fn open_fields(app: &VectorcraftApp, kind: &str) -> DialogFields {
+    fn open_fields(app: &VectorwaraqApp, kind: &str) -> DialogFields {
         app.dialogs()
             .expect("a window")
             .with(|host| host.get_by_id::<HostedParamDialog>(dialog_id(kind)).map(|dialog| dialog.fields().clone()))
@@ -651,14 +651,14 @@ mod tests {
     }
 
     /// Sets `key` of the open `kind` dialog as automation does.
-    fn set(app: &VectorcraftApp, fx: &Fixture, kind: &str, key: &str, value: Value) -> Result<(), String> {
+    fn set(app: &VectorwaraqApp, fx: &Fixture, kind: &str, key: &str, value: Value) -> Result<(), String> {
         let ctx = fx.ctx().clone();
         app.dialogs().expect("a window").with(|host| host.set_json_field(&ctx, dialog_id(kind), key, value))
     }
 
     /// Two frames of the window, each followed by the module pumps: the held OK is filed in the first and answered
     /// in the second.
-    fn settle(app: &mut VectorcraftApp, fx: &mut Fixture) {
+    fn settle(app: &mut VectorwaraqApp, fx: &mut Fixture) {
         let ctx = fx.ctx().clone();
         for _ in 0..2 {
             fx.frame(vec![]);
@@ -666,20 +666,20 @@ mod tests {
         }
     }
 
-    fn press_ok(app: &mut VectorcraftApp, fx: &mut Fixture, kind: &str) {
+    fn press_ok(app: &mut VectorwaraqApp, fx: &mut Fixture, kind: &str) {
         let ctx = fx.ctx().clone();
         // Whether OK filed its answer shows in the asserts of the trial that pressed it.
         let _ = app.dialogs().expect("a window").with(|host| host.confirm_by_id(&ctx, dialog_id(kind)));
         settle(app, fx);
     }
 
-    fn cancel(app: &mut VectorcraftApp, fx: &mut Fixture, kind: &str) {
+    fn cancel(app: &mut VectorwaraqApp, fx: &mut Fixture, kind: &str) {
         let ctx = fx.ctx().clone();
         let _ = app.dialogs().expect("a window").with(|host| host.cancel_by_id(&ctx, dialog_id(kind)));
         settle(app, fx);
     }
 
-    fn drawn(app: &VectorcraftApp) -> usize {
+    fn drawn(app: &VectorwaraqApp) -> usize {
         app.session.doc().unwrap().doc.layers[0].children().unwrap().len()
     }
 
@@ -708,10 +708,10 @@ mod tests {
     #[test]
     fn rectangle_click_draws_nothing_after_file_revert() {
         let (mut app, mut fx) = shown();
-        let dir = vectorcraft_testkit::TempDir::new("shape-click-revert");
+        let dir = vectorwaraq_testkit::TempDir::new("shape-click-revert");
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
         super::super::open_tool_dialog(&mut app, "rectangle", json!({"x": 40.0, "y": 60.0}));
         set(&app, &fx, "rectangle", "width", json!(32.0)).unwrap();
 
@@ -723,7 +723,7 @@ mod tests {
         assert_eq!(app.session.doc().unwrap().history.undo.len(), undo);
         assert!(matches!(
             app.dialogs().unwrap().with(|h| h.held_state(dialog_id("rectangle"))),
-            Some(craft::ui::dialog::HeldOk::Refused(reason)) if reason.as_str().contains("document was reverted")
+            Some(waraq::ui::dialog::HeldOk::Refused(reason)) if reason.as_str().contains("document was reverted")
         ));
 
         cancel(&mut app, &mut fx, "rectangle");
@@ -824,12 +824,12 @@ mod tests {
         d.set("baseAlong", "x");
         d.set("arcType", "open");
         for (k, v) in fields.as_object().into_iter().flatten() {
-            d.set(k.clone(), serde_json::from_value::<craft::ui::patterns::form_dialogs::FieldValue>(v.clone()).unwrap());
+            d.set(k.clone(), serde_json::from_value::<waraq::ui::patterns::form_dialogs::FieldValue>(v.clone()).unwrap());
         }
         d
     }
 
-    fn anchor_points(p: &vectorcraft_geom::path::PathData) -> Vec<(f64, f64, f64, f64, f64, f64)> {
+    fn anchor_points(p: &vectorwaraq_geom::path::PathData) -> Vec<(f64, f64, f64, f64, f64, f64)> {
         p.anchors().map(|(_, _, a)| (a.p.x, a.p.y, a.h_in.x, a.h_in.y, a.h_out.x, a.h_out.y)).collect()
     }
 
@@ -837,7 +837,7 @@ mod tests {
     /// each Type, Base Along, reference point and slope, and turned by General › Constrain Angle.
     #[test]
     fn the_arc_preview_is_the_arc_shape_arc_draws() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
         for constrain in [0.0, 30.0] {
             app.run("prefs.set", json!({"key": "constrainAngle", "value": constrain})).unwrap();
@@ -848,7 +848,7 @@ mod tests {
                     arc_dialog(json!({"arcType": if closed { "closed" } else { "open" }, "baseAlong": base, "reference": reference, "slope": slope}));
                 let preview = arc_preview_path(&d, app.session.prefs.constrain_angle).expect("an arc");
                 let params = json!({"x": 0.0, "y": 0.0, "lengthX": 100.0, "lengthY": 60.0, "reference": reference, "baseAlong": base, "slope": slope, "closed": closed});
-                let params = vectorcraft_engine::constrain_click(&app.session, "shape.arc", params, Point::ZERO);
+                let params = vectorwaraq_engine::constrain_click(&app.session, "shape.arc", params, Point::ZERO);
                 app.run("shape.arc", params).unwrap();
                 let doc = &app.session.doc().unwrap().doc;
                 let drawn = doc.layers[0].children().unwrap().last().unwrap().path_data().unwrap().clone();
@@ -1040,7 +1040,7 @@ mod tests {
     fn the_ellipse_dialog_draws_and_keeps_its_anchor_count() {
         let (mut app, mut fx) = shown();
         app.run("tool.select", json!({"tool": "ellipse"})).unwrap();
-        let last = |app: &VectorcraftApp| {
+        let last = |app: &VectorwaraqApp| {
             let doc = &app.session.doc().unwrap().doc;
             doc.layers[0].children().unwrap().last().cloned().expect("an ellipse")
         };
@@ -1049,7 +1049,7 @@ mod tests {
         assert_eq!(open_fields(&app, "ellipse").number("anchors"), Some(4.0));
         press_ok(&mut app, &mut fx, "ellipse");
         let n = last(&app);
-        assert!(matches!(n.live_shape(), Some(vectorcraft_doc::LiveShape::Ellipse { .. })), "{:?}", n.live_shape());
+        assert!(matches!(n.live_shape(), Some(vectorwaraq_doc::LiveShape::Ellipse { .. })), "{:?}", n.live_shape());
 
         super::super::open_tool_dialog(&mut app, "ellipse", json!({"x": 150.0, "y": 150.0}));
         set(&app, &fx, "ellipse", "anchors", json!(6)).unwrap();
@@ -1074,7 +1074,7 @@ mod tests {
     fn clicking_height_in_the_ellipse_dialog_copies_width_into_height() {
         let (mut app, mut fx) = shown();
         let click = Some(Click { at: Point::new(10.0, 10.0), alt: false });
-        let undo = |app: &VectorcraftApp| app.session.active().unwrap().history.undo.len();
+        let undo = |app: &VectorwaraqApp| app.session.active().unwrap().history.undo.len();
         let before = undo(&app);
 
         open(&mut app, "ellipse", click);
@@ -1087,7 +1087,7 @@ mod tests {
         settle(&mut app, &mut fx);
         // The caption, a link, not the Height field its name also labels.
         let height = fx
-            .by_role(craft::ui::contract::Role::LINK)
+            .by_role(waraq::ui::contract::Role::LINK)
             .into_iter()
             .find(|t| fx.tree().name_of(t.node) == Some("Height:"))
             .expect("the Height caption");
@@ -1108,7 +1108,7 @@ mod tests {
     fn a_negative_line_length_draws_and_keeps_the_same_direction() {
         let (mut app, mut fx) = shown();
         app.run("tool.select", json!({"tool": "lineSegment"})).unwrap();
-        let line_bounds = |app: &VectorcraftApp, i: usize| {
+        let line_bounds = |app: &VectorwaraqApp, i: usize| {
             let doc = &app.session.doc().unwrap().doc;
             let n = &doc.layers[0].children().unwrap()[i];
             n.path_data().and_then(|p| p.bounds()).expect("line bounds")

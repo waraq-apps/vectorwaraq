@@ -1,7 +1,7 @@
 //! Type in the script object model: `textFrames`, text ranges, their attributes and `textFonts`.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::Justify;
+use vectorwaraq_doc::Justify;
 
 use crate::*;
 
@@ -173,7 +173,7 @@ fn ranges_follow_model_edits_and_go_stale_after_other_edits() {
 #[test]
 fn ranges_made_before_file_revert_go_stale_even_when_the_text_is_the_same() {
     let (mut s, _) = doc_with("one two");
-    let path = std::env::temp_dir().join(format!("vc-text-revert-{}.vectorcraft", std::process::id()));
+    let path = std::env::temp_dir().join(format!("vc-text-revert-{}.vectorwaraq", std::process::id()));
     s.execute("document.save", &json!({"path": path.to_string_lossy()})).unwrap();
     let out = log(
         &mut s,
@@ -192,7 +192,7 @@ fn ranges_made_before_file_revert_go_stale_even_when_the_text_is_the_same() {
 #[test]
 fn a_frame_and_its_ranges_held_across_file_revert_go_stale() {
     let (mut s, _) = doc_with("one two");
-    let path = std::env::temp_dir().join(format!("vc-text-revert-held-{}.vectorcraft", std::process::id()));
+    let path = std::env::temp_dir().join(format!("vc-text-revert-held-{}.vectorwaraq", std::process::id()));
     s.execute("document.save", &json!({"path": path.to_string_lossy()})).unwrap();
     let out = log(
         &mut s,
@@ -334,7 +334,7 @@ fn an_rgb_paint_on_text_in_a_background_rgb_document_is_kept_as_rgb() {
          f.fillColor = red; b.fillColor = f.fillColor; b.fillColor = red; vc.log(b.fillColor.typename);",
     );
     assert_eq!(out[0], json!("RGBColor"), "the RGB document keeps the RGB color it is given: {out:?}");
-    let rgb = s.documents().iter().find(|d| d.doc.color_mode == vectorcraft_doc::ColorMode::Rgb).expect("the RGB document");
+    let rgb = s.documents().iter().find(|d| d.doc.color_mode == vectorwaraq_doc::ColorMode::Rgb).expect("the RGB document");
     let NodeKind::Text(t) = &rgb.doc.node(id).expect("the RGB document's text").kind else { panic!("not text") };
     assert!(t.runs.iter().all(|r| r.style.fill == Paint::solid(Color::rgb(1.0, 0.0, 0.0))), "{:?}", t.runs);
 }
@@ -503,7 +503,7 @@ fn auto_leading_reads_the_paragraph_of_the_range_inside_one_run() {
 #[test]
 fn a_font_that_missing_glyph_protection_keeps_off_some_characters_throws() {
     let (from, to, c) = ("Source Sans 3", "JetBrains Mono", '\u{180}');
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     // Both faces ship in assets/fonts: with the bundled fonts the test fails when either one is
     // missing, and without them it is skipped. A lookup that falls back to another face counts
     // as missing.
@@ -631,7 +631,7 @@ fn members_not_built_yet_throw_after_the_stale_check() {
 #[test]
 fn text_fonts_list_and_assign_fonts_by_name() {
     // The last font in the menu that draws "abc", so Missing Glyph Protection keeps no character.
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let listed: Vec<(String, String)> = db.menu_family_list().iter().flat_map(|f| db.styles(f).into_iter().map(move |st| (f.clone(), st))).collect();
     let covers = |(f, st): &&(String, String)| db.face(f, st).is_some_and(|face| "abc".chars().all(|c| face.covers(c)));
     let Some((pos, (family, style))) = listed.iter().enumerate().rev().find(|(_, fs)| covers(fs)) else {
@@ -820,7 +820,7 @@ fn text_added_after_half_a_character_goes_after_it() {
 
 #[test]
 fn text_fonts_find_a_bundled_face_by_its_postscript_name() {
-    let Some(face) = vectorcraft_text::FontDb::global().loaded_faces().into_iter().find(|f| f.family == "Source Sans 3") else {
+    let Some(face) = vectorwaraq_text::FontDb::global().loaded_faces().into_iter().find(|f| f.family == "Source Sans 3") else {
         return; // Built without the bundled fonts.
     };
     let ps = face.postscript_name();

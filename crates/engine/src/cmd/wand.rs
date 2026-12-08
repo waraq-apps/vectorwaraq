@@ -6,8 +6,8 @@ use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use vectorcraft_color::Paint;
-use vectorcraft_doc::{ColorMode, Document, Node, NodeId, NodeKind};
+use vectorwaraq_color::Paint;
+use vectorwaraq_doc::{ColorMode, Document, Node, NodeId, NodeKind};
 
 use super::select::selectable_ids;
 use super::{CommandSpec, EngineError, Result, Session, always, bad, cmd, has_doc, object_param, str_param, switch_or};
@@ -129,7 +129,7 @@ fn set(s: &mut Session, p: &Value) -> Result<Value> {
 /// without any, the default character fill, as `document.inspect` reports it).
 pub(crate) fn fill_of(n: &Node) -> Paint {
     match &n.kind {
-        NodeKind::Text(t) => t.runs.first().map(|r| r.style.fill.clone()).unwrap_or_else(|| vectorcraft_doc::CharStyle::default().fill),
+        NodeKind::Text(t) => t.runs.first().map(|r| r.style.fill.clone()).unwrap_or_else(|| vectorwaraq_doc::CharStyle::default().fill),
         _ => n.appearance.fill_paint(),
     }
 }
@@ -471,16 +471,16 @@ mod tests {
     }
 
     /// A red fill for an even `k` and a blue one for an odd `k`, with a 1 pt black stroke.
-    fn bench_paint(k: usize) -> vectorcraft_doc::Appearance {
-        use vectorcraft_color::Color;
+    fn bench_paint(k: usize) -> vectorwaraq_doc::Appearance {
+        use vectorwaraq_color::Color;
         let fill = if k.is_multiple_of(2) { Color::rgb(1.0, 0.0, 0.0) } else { Color::rgb(0.0, 0.0, 1.0) };
-        vectorcraft_doc::Appearance::basic(Paint::solid(fill), Paint::solid(Color::BLACK), 1.0)
+        vectorwaraq_doc::Appearance::basic(Paint::solid(fill), Paint::solid(Color::BLACK), 1.0)
     }
 
     /// Path `k`: a 10 × 10 rectangle painted as [`bench_paint`]. Every 97th path is locked and
     /// every 89th hidden.
     fn bench_path(d: &mut Document, k: usize) -> Node {
-        use vectorcraft_geom::{Rect, shapes};
+        use vectorwaraq_geom::{Rect, shapes};
         let (x, y) = ((k % 200) as f64 * 20.0, (k / 200) as f64 * 20.0);
         let mut n = Node::path(d.alloc_id(), shapes::rectangle(Rect::new(x, y, x + 10.0, y + 10.0)), bench_paint(k));
         n.locked = k % 97 == 5;
@@ -494,7 +494,7 @@ mod tests {
     /// a few are locked or hidden.
     fn wand_session(blocks: usize) -> Session {
         use std::sync::Arc;
-        use vectorcraft_geom::FillRule;
+        use vectorwaraq_geom::FillRule;
         let mut d = Document::new(4000.0, 4000.0);
         let mut k = 0;
         let mut next = |d: &mut Document| {
@@ -581,7 +581,7 @@ mod tests {
     /// on documents of 2,000, 20,000 and 50,000 paths, with membership sets and with the searches
     /// they replace, alternating 7 runs of each and giving the medians in ms. On Linux the times are
     /// the thread's CPU time.
-    /// Run with `cargo test --release -p vectorcraft-engine --lib magic_wand_membership_timing -- --ignored --nocapture`.
+    /// Run with `cargo test --release -p vectorwaraq-engine --lib magic_wand_membership_timing -- --ignored --nocapture`.
     #[test]
     #[ignore = "manual timing probe; performance depends on machine load"]
     fn magic_wand_membership_timing() {

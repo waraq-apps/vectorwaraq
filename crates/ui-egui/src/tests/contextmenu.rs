@@ -1,27 +1,27 @@
 //! The canvas context menu: right-click selects the object under the pointer and lists what
 //! applies to the selection.
 
-use craft::menu::Node;
+use waraq::menu::Node;
 use egui::{Event, PointerButton, Pos2, Rect, vec2};
 use serde_json::json;
-use vectorcraft_doc::{NodeId, NodeKind};
-use vectorcraft_engine::Session;
-use vectorcraft_geom::Point;
+use vectorwaraq_doc::{NodeId, NodeKind};
+use vectorwaraq_engine::Session;
+use vectorwaraq_geom::Point;
 
-use crate::{VectorcraftApp, canvas, menus};
+use crate::{VectorwaraqApp, canvas, menus};
 
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app
 }
 
-fn rect(app: &mut VectorcraftApp, x: f64, y: f64) -> NodeId {
+fn rect(app: &mut VectorwaraqApp, x: f64, y: f64) -> NodeId {
     NodeId(app.run("shape.rectangle", json!({"x": x, "y": y, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap())
 }
 
 /// One headless frame of the canvas on an 800 × 600 window.
-fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<Event>) {
+fn frame(app: &mut VectorwaraqApp, ctx: &egui::Context, events: Vec<Event>) {
     let raw = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))), events, ..Default::default() };
     let mut out = ctx.run_ui(raw, |ui| canvas::show(app, ui));
     out.textures_delta.clear();
@@ -32,7 +32,7 @@ fn press(pos: Pos2, button: PointerButton, pressed: bool) -> Event {
 }
 
 /// Click `button` at `pos` (move, press, release, then a frame to show the result).
-fn click(app: &mut VectorcraftApp, ctx: &egui::Context, pos: Pos2, button: PointerButton) {
+fn click(app: &mut VectorwaraqApp, ctx: &egui::Context, pos: Pos2, button: PointerButton) {
     frame(app, ctx, vec![Event::PointerMoved(pos)]);
     frame(app, ctx, vec![press(pos, button, true)]);
     frame(app, ctx, vec![press(pos, button, false)]);
@@ -40,18 +40,18 @@ fn click(app: &mut VectorcraftApp, ctx: &egui::Context, pos: Pos2, button: Point
 }
 
 /// Escape, which closes an open menu.
-fn escape(app: &mut VectorcraftApp, ctx: &egui::Context) {
+fn escape(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     frame(app, ctx, vec![Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: Default::default() }]);
 }
 
 /// Where document point `(x, y)` is on screen (after a first frame laid the canvas out).
-fn screen(app: &VectorcraftApp, x: f64, y: f64) -> Pos2 {
+fn screen(app: &VectorwaraqApp, x: f64, y: f64) -> Pos2 {
     app.canvas_view().unwrap().to_screen(Point::new(x, y))
 }
 
 /// The labels of the menu's rows, submenus and headings included, depth first. A spelling suggestion
 /// shows the word it puts in, not a label of the menu.
-fn labels(app: &VectorcraftApp) -> Vec<String> {
+fn labels(app: &VectorwaraqApp) -> Vec<String> {
     fn walk(nodes: &[Node], out: &mut Vec<String>) {
         for n in nodes {
             match n {
@@ -72,7 +72,7 @@ fn labels(app: &VectorcraftApp) -> Vec<String> {
 }
 
 /// The command (id and params) of every row of the menu, depth first.
-fn commands(app: &VectorcraftApp) -> Vec<(String, serde_json::Value)> {
+fn commands(app: &VectorwaraqApp) -> Vec<(String, serde_json::Value)> {
     fn walk(nodes: &[Node], out: &mut Vec<(String, serde_json::Value)>) {
         for n in nodes {
             match n {
@@ -87,11 +87,11 @@ fn commands(app: &VectorcraftApp) -> Vec<(String, serde_json::Value)> {
     out
 }
 
-fn has(app: &VectorcraftApp, label: &str) -> bool {
+fn has(app: &VectorwaraqApp, label: &str) -> bool {
     labels(app).iter().any(|l| l == label)
 }
 
-fn has_command(app: &VectorcraftApp, id: &str) -> bool {
+fn has_command(app: &VectorwaraqApp, id: &str) -> bool {
     commands(app).iter().any(|(c, _)| c == id)
 }
 
@@ -135,20 +135,20 @@ fn right_click_on_empty_canvas_offers_the_view_and_selects_nothing() {
 }
 
 /// The document point at the centre of the canvas view, where a key request reports itself.
-fn view_centre(app: &VectorcraftApp) -> Point {
+fn view_centre(app: &VectorwaraqApp) -> Point {
     let view = app.canvas_view().unwrap();
     view.to_doc(view.rect.center())
 }
 
 /// `key` with `modifiers`, pressed on the focused canvas, then a frame to show the result.
-fn menu_key(app: &mut VectorcraftApp, ctx: &egui::Context, key: egui::Key, modifiers: egui::Modifiers) {
+fn menu_key(app: &mut VectorwaraqApp, ctx: &egui::Context, key: egui::Key, modifiers: egui::Modifiers) {
     frame(app, ctx, vec![Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers }]);
     frame(app, ctx, vec![]);
 }
 
 /// Rectangle A, selected with a click (which also gives the canvas the keyboard focus), and an unselected
 /// rectangle B under the view's centre with a locked rectangle over it.
-fn selection_away_from_the_centre(app: &mut VectorcraftApp, ctx: &egui::Context) -> (NodeId, NodeId) {
+fn selection_away_from_the_centre(app: &mut VectorwaraqApp, ctx: &egui::Context) -> (NodeId, NodeId) {
     let a = rect(app, 0.0, 0.0);
     frame(app, ctx, vec![]);
     let c = view_centre(app);
@@ -163,7 +163,7 @@ fn selection_away_from_the_centre(app: &mut VectorcraftApp, ctx: &egui::Context)
 }
 
 /// Asserts the menu opened for `a` as selected, at a point over it, without what lies under the view's centre.
-fn opened_for_the_selection(app: &VectorcraftApp, a: NodeId) {
+fn opened_for_the_selection(app: &VectorwaraqApp, a: NodeId) {
     assert_eq!(app.session.active().unwrap().selection.objects, [a], "a key request keeps the selection");
     let at = app.ui.context_menu_at.expect("the menu is open");
     let over_a = Rect::from_two_pos(screen(app, 0.0, 0.0), screen(app, 100.0, 100.0));
@@ -216,7 +216,7 @@ fn shift_f10_with_nothing_selected_opens_the_menu_at_the_view_centre() {
 /// the menu's Paste would put artboards on it.
 #[test]
 fn shift_f10_with_the_artboard_tool_keeps_the_selected_artboard() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 100, "height": 100, "artboards": 3})).unwrap();
     let ctx = crate::testing::ui_context();
     frame(&mut app, &ctx, vec![]);
@@ -224,7 +224,7 @@ fn shift_f10_with_the_artboard_tool_keeps_the_selected_artboard() {
     for _ in 0..3 {
         frame(&mut app, &ctx, vec![]);
     }
-    let boards: Vec<vectorcraft_geom::Rect> = app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect).collect();
+    let boards: Vec<vectorwaraq_geom::Rect> = app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect).collect();
     let centre = view_centre(&app);
     let away = boards.iter().position(|r| !r.contains(centre)).unwrap();
     app.select_tool("artboard");
@@ -284,11 +284,11 @@ fn right_click_on_a_locked_object_offers_unlock_by_its_name() {
 /// the ruler's menu (wrapping from Feet to Points), and Smart Guides (Cmd+U) stay as they are.
 #[test]
 fn cmd_alt_shift_u_switches_to_the_next_unit() {
-    use vectorcraft_doc::Unit;
+    use vectorwaraq_doc::Unit;
     let mut app = app();
     crate::tests_synthetic::key_frame(&mut app, &crate::testing::ui_context(), vec![]);
     assert_eq!(app.run("shortcuts.conflicts", json!({})).unwrap(), json!([]), "no other default has the key");
-    fn press(app: &mut VectorcraftApp) {
+    fn press(app: &mut VectorwaraqApp) {
         let ctx = crate::testing::ui_context();
         crate::tests_synthetic::key_frame(app, &ctx, vec![]);
         let modifiers = egui::Modifiers::COMMAND | egui::Modifiers::ALT | egui::Modifiers::SHIFT;
@@ -354,7 +354,7 @@ fn the_menu_follows_the_selection() {
 }
 
 /// The labels of the context menu's isolation items.
-fn isolate_labels(app: &VectorcraftApp) -> Vec<String> {
+fn isolate_labels(app: &VectorwaraqApp) -> Vec<String> {
     labels(app).into_iter().filter(|l| l.starts_with("Isolate Selected")).collect()
 }
 
@@ -406,7 +406,7 @@ fn isolation_context_item_follows_selected_kind() {
 fn isolation_context_item_skips_objects_that_cannot_be_isolated() {
     let mut app = app();
     let (a, b) = (rect(&mut app, 0.0, 0.0), rect(&mut app, 50.0, 50.0));
-    let set = |app: &mut VectorcraftApp, id: NodeId, f: fn(&mut vectorcraft_doc::Node)| {
+    let set = |app: &mut VectorwaraqApp, id: NodeId, f: fn(&mut vectorwaraq_doc::Node)| {
         let st = app.session.doc_mut().unwrap();
         f(std::sync::Arc::make_mut(&mut st.doc).node_mut(id).unwrap());
         st.selection.set([id]);
@@ -464,7 +464,7 @@ fn simplify_and_smooth_follow_the_selections_paths() {
     let (a, b) = (rect(&mut app, 0.0, 0.0), rect(&mut app, 150.0, 0.0));
     let t = NodeId(app.run("text.create", json!({"x": 10, "y": 250, "text": "Type"})).unwrap()["id"].as_u64().unwrap());
     // Both or neither, never one without the other.
-    let smooth = |app: &VectorcraftApp| {
+    let smooth = |app: &VectorwaraqApp| {
         let (simplify, smooth) = (has(app, "Simplify…"), has(app, "Smooth…"));
         assert_eq!(simplify, smooth, "Simplify… and Smooth… follow the same rule: {:?}", labels(app));
         smooth
@@ -503,7 +503,7 @@ fn selected_type_has_apply_bullets() {
     let mut app = app();
     let r = rect(&mut app, 0.0, 0.0);
     app.run("select.set", json!({"ids": [r.0]})).unwrap();
-    let bullets = |app: &VectorcraftApp| menus::context_entries(app).into_iter().find(|e| e.command.as_deref() == Some("type.applyBullets"));
+    let bullets = |app: &VectorwaraqApp| menus::context_entries(app).into_iter().find(|e| e.command.as_deref() == Some("type.applyBullets"));
     assert!(bullets(&app).is_none(), "a rectangle has no paragraphs");
     let t = NodeId(app.run("text.create", json!({"x": 10, "y": 200, "text": "Item"})).unwrap()["id"].as_u64().unwrap());
     app.run("select.set", json!({"ids": [t.0]})).unwrap();
@@ -523,7 +523,7 @@ fn selected_type_has_apply_numbers() {
     let mut app = app();
     let r = rect(&mut app, 0.0, 0.0);
     app.run("select.set", json!({"ids": [r.0]})).unwrap();
-    let numbers = |app: &VectorcraftApp| menus::context_entries(app).into_iter().position(|e| e.command.as_deref() == Some("type.applyNumbers"));
+    let numbers = |app: &VectorwaraqApp| menus::context_entries(app).into_iter().position(|e| e.command.as_deref() == Some("type.applyNumbers"));
     assert!(numbers(&app).is_none(), "a rectangle has no paragraphs");
     let t = NodeId(app.run("text.create", json!({"x": 10, "y": 200, "text": "Item"})).unwrap()["id"].as_u64().unwrap());
     app.run("select.set", json!({"ids": [t.0]})).unwrap();
@@ -536,7 +536,7 @@ fn selected_type_has_apply_numbers() {
     assert_eq!(typed.path, ["Type", "Bullets and Numbering"]);
     menus::invoke(&mut app, "type.applyNumbers", json!({}));
     let Some(NodeKind::Text(text)) = app.session.active().unwrap().doc.node(t).map(|n| &n.kind) else { panic!("text") };
-    assert_eq!(text.para_at(0).list.and_then(|l| l.number), Some(vectorcraft_doc::text::NumberStyle::Arabic));
+    assert_eq!(text.para_at(0).list.and_then(|l| l.number), Some(vectorwaraq_doc::text::NumberStyle::Arabic));
 }
 
 /// With the Intertwine tool, a right-click where three or more objects of the group overlap lists
@@ -546,7 +546,7 @@ fn selected_type_has_apply_numbers() {
 fn right_click_where_three_intertwined_objects_overlap_arranges_the_nearest_one() {
     let mut app = app();
     // Rectangles from x = 50, 90 and 130, 120 wide: all three overlap from x = 130 to 170.
-    let wide = |app: &mut VectorcraftApp, x: f64| {
+    let wide = |app: &mut VectorwaraqApp, x: f64| {
         NodeId(app.run("shape.rectangle", json!({"x": x, "y": 50, "width": 120, "height": 100})).unwrap()["id"].as_u64().unwrap())
     };
     let (a, b, c) = (wide(&mut app, 50.0), wide(&mut app, 90.0), wide(&mut app, 130.0));
@@ -634,15 +634,15 @@ fn every_context_label_is_a_menu_string() {
 
 /// A canvas in the same fixture and command lifecycle as a window.
 struct CanvasMenu {
-    app: std::rc::Rc<std::cell::RefCell<VectorcraftApp>>,
-    fixture: craft::ui::testing::Fixture,
+    app: std::rc::Rc<std::cell::RefCell<VectorwaraqApp>>,
+    fixture: waraq::ui::testing::Fixture,
 }
 
 impl CanvasMenu {
-    fn new(app: VectorcraftApp) -> Self {
+    fn new(app: VectorwaraqApp) -> Self {
         let app = std::rc::Rc::new(std::cell::RefCell::new(app));
         let shown = std::rc::Rc::clone(&app);
-        let mut fixture = craft::ui::testing::Fixture::new(move |ui| canvas::show(&mut shown.borrow_mut(), ui));
+        let mut fixture = waraq::ui::testing::Fixture::new(move |ui| canvas::show(&mut shown.borrow_mut(), ui));
         fixture.room(vec2(800.0, 600.0));
         app.borrow_mut().ui_ctx = Some(fixture.ctx().clone());
         let mut canvas = Self { app, fixture };
@@ -665,12 +665,12 @@ impl CanvasMenu {
         assert!(self.app.borrow().ui.context_menu_at.is_some(), "the menu opened");
     }
 
-    fn outline_item(&self) -> Option<craft::ui::testing::Target> {
+    fn outline_item(&self) -> Option<waraq::ui::testing::Target> {
         let app = self.app.borrow();
         let entry = menus::menu_entries(&app).into_iter().find(|e| e.command.as_deref() == Some("object.path.outlineStroke")).unwrap();
         let label = menus::shown_label(&app, entry.command.as_deref().unwrap(), &entry.params, &entry.label);
         let tree = self.fixture.tree();
-        self.fixture.by_role(craft::ui::contract::Role::MENU_ITEM).into_iter().find(|item| tree.name_of(item.node) == Some(label.as_str()))
+        self.fixture.by_role(waraq::ui::contract::Role::MENU_ITEM).into_iter().find(|item| tree.name_of(item.node) == Some(label.as_str()))
     }
 
     fn click_outline(&mut self) {
@@ -728,7 +728,7 @@ fn create_outlines_from_the_canvas_menu_converts_selected_text_in_one_undo_step(
     let tree = canvas.fixture.tree();
     let item = canvas
         .fixture
-        .by_role(craft::ui::contract::Role::MENU_ITEM)
+        .by_role(waraq::ui::contract::Role::MENU_ITEM)
         .into_iter()
         .find(|item| tree.name_of(item.node).is_some_and(|name| name.starts_with("Create Outlines")))
         .expect("the rendered canvas menu offers Create Outlines");
@@ -779,12 +779,12 @@ fn create_outlines_is_offered_for_a_selected_group_with_nested_text() {
 /// stroke to outline has no such item.
 #[test]
 fn the_canvas_context_menu_offers_outline_stroke_for_a_stroked_selection() {
-    use vectorcraft_doc::AppearanceItem;
+    use vectorwaraq_doc::AppearanceItem;
     let mut app = app();
     let id = rect(&mut app, 50.0, 50.0);
     // Stroked: a visible stroke of some weight.
     app.run("stroke.set", json!({"weight": 6})).unwrap();
-    let strokes = |app: &VectorcraftApp| {
+    let strokes = |app: &VectorwaraqApp| {
         let st = app.session.active().unwrap();
         let n = st.doc.node(st.selection.objects[0]).unwrap();
         n.appearance.items.iter().filter(|i| matches!(i, AppearanceItem::Stroke(s) if s.visible && !s.paint.is_none() && s.width > 0.0)).count()
@@ -836,7 +836,7 @@ fn outline_stroke_menu_ignores_a_point_with_a_nonpainting_cap() {
             assert!(st.doc.node(visible).is_some(), "the fill-only object is unchanged");
             let outlined = st.selection.objects.iter().find(|&&id| id != visible).and_then(|&id| st.doc.node(id)).expect("selected outline art");
             assert!(
-                outlined.appearance.items.iter().any(|i| matches!(i, vectorcraft_doc::AppearanceItem::Fill(f) if f.visible && !f.paint.is_none())),
+                outlined.appearance.items.iter().any(|i| matches!(i, vectorwaraq_doc::AppearanceItem::Fill(f) if f.visible && !f.paint.is_none())),
                 "{cap} cap becomes filled art"
             );
             let bounds = outlined.geometric_bounds().expect("the cap outline has geometry");
@@ -929,7 +929,7 @@ fn outline_stroke_ignores_a_linked_dimensions_lines_when_its_source_is_selected(
 }
 
 /// Point type holding `t` at (20, 60), with Auto Spell Check on.
-fn spelled(app: &mut VectorcraftApp, t: &str) -> NodeId {
+fn spelled(app: &mut VectorwaraqApp, t: &str) -> NodeId {
     let id = NodeId(app.run("text.create", json!({"x": 20, "y": 60, "text": t, "size": 24})).unwrap()["id"].as_u64().unwrap());
     app.run("select.none", json!({})).unwrap();
     app.run("edit.autoSpellCheck", json!({})).unwrap();
@@ -937,11 +937,11 @@ fn spelled(app: &mut VectorcraftApp, t: &str) -> NodeId {
 }
 
 /// Where on screen the middle of bytes `a..b` of type object `id` is.
-fn word_at(app: &VectorcraftApp, id: NodeId, a: usize, b: usize) -> Pos2 {
+fn word_at(app: &VectorwaraqApp, id: NodeId, a: usize, b: usize) -> Pos2 {
     let st = app.session.active().unwrap();
     let Some(NodeKind::Text(t)) = st.doc.node(id).map(|n| &n.kind) else { panic!("type") };
-    let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t);
-    let q = vectorcraft_text::selection_quads(&lay, a, b)[0].map(|c| t.xf * c);
+    let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t);
+    let q = vectorwaraq_text::selection_quads(&lay, a, b)[0].map(|c| t.xf * c);
     let c = Point::new(q.iter().map(|p| p.x).sum::<f64>() / 4.0, q.iter().map(|p| p.y).sum::<f64>() / 4.0);
     screen(app, c.x, c.y)
 }
@@ -1031,8 +1031,8 @@ fn in_an_intertwine_group_the_type_drawn_on_top_is_the_one_right_clicked() {
     let quad = {
         let st = app.session.active().unwrap();
         let Some(NodeKind::Text(t)) = st.doc.node(under).map(|n| &n.kind) else { panic!("type") };
-        let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t);
-        vectorcraft_text::selection_quads(&lay, 0, 8)[0].map(|c| t.xf * c)
+        let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t);
+        vectorwaraq_text::selection_quads(&lay, 0, 8)[0].map(|c| t.xf * c)
     };
     let (x0, x1) = (quad.iter().map(|c| c.x).fold(f64::MAX, f64::min), quad.iter().map(|c| c.x).fold(f64::MIN, f64::max));
     let (y0, y1) = (quad.iter().map(|c| c.y).fold(f64::MAX, f64::min), quad.iter().map(|c| c.y).fold(f64::MIN, f64::max));

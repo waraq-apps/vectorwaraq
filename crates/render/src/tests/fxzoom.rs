@@ -1,10 +1,10 @@
 //! Raster effects stay where they are, and look the same, at every zoom and pan (#755).
 
 use serde_json::json;
-use vectorcraft_color::{BlendMode, Color, Paint};
-use vectorcraft_doc::text::{CharStyle, TextObject};
-use vectorcraft_doc::{Appearance, Effect, Node, NodeKind};
-use vectorcraft_geom::{Point, shapes};
+use vectorwaraq_color::{BlendMode, Color, Paint};
+use vectorwaraq_doc::text::{CharStyle, TextObject};
+use vectorwaraq_doc::{Appearance, Effect, Node, NodeKind};
+use vectorwaraq_geom::{Point, shapes};
 
 use crate::*;
 

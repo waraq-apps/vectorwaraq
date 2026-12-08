@@ -1,12 +1,12 @@
 use std::collections::BTreeSet;
 
-use craft::automation::actions::{Action, ActionList, ActionListError, ActionStep};
-use craft::automation::ui::actions::ActionSelection;
+use waraq::automation::actions::{Action, ActionList, ActionListError, ActionStep};
+use waraq::automation::ui::actions::ActionSelection;
 use serde_json::{Value, json};
 
 use super::model::{self, recorded_steps_fit, recording_room, steps_that_fit};
 use super::playback::close_stop_message;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The command that begins a plain recording ([`record`]).
 pub const START_RECORDING: &str = "ui.action.record";
@@ -25,7 +25,7 @@ pub const STOP_RECORDING: &str = "ui.action.stop";
 /// ([`model::edit_keeps_set_loadable`]: 1,000 actions, 8 MiB) is an error and leaves the panel
 /// unchanged. While it records, a command whose step does not fit in the action
 /// ([`recording_room`]) does not run. → {set, name}, and with `action` {set, action, name}
-pub fn record(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn record(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     if app.ui.recording.is_some() {
         return Err("an action is already recording".into());
     }
@@ -69,7 +69,7 @@ pub fn record(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
 /// [`record`] with `action`: records into the action at index `action` of set `set`, after step
 /// `after` or after its last step. The set becomes current and the only selected set, and the
 /// action stays selected. → {set, action, name}
-fn record_into(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+fn record_into(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let index = |k: &str| p.get(k).and_then(Value::as_u64).and_then(|i| usize::try_from(i).ok());
     let (set, at) = index("set").zip(index("action")).ok_or("no such action")?;
     let flat = model::flat(&app.ui.actions, set, at).ok_or("no such action")?;
@@ -96,7 +96,7 @@ fn record_into(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
 /// waits at a stop, whose message box closes: the steps already played stay, and the rest do not
 /// run. With nothing recording or playing it changes nothing. Recorded steps past the limits of an
 /// action set file are left out ([`stop_recording`]). → {stopped}
-pub fn stop(app: &mut VectorcraftApp, _: &Value) -> Result<Value, String> {
+pub fn stop(app: &mut VectorwaraqApp, _: &Value) -> Result<Value, String> {
     let playing = app.ui.action_playing.take().is_some();
     close_stop_message(app);
     let recording = app.ui.recording.is_some();
@@ -105,7 +105,7 @@ pub fn stop(app: &mut VectorcraftApp, _: &Value) -> Result<Value, String> {
 }
 
 /// The journal entry the recording in progress records from.
-pub(super) fn recording_start(app: &VectorcraftApp) -> Option<usize> {
+pub(super) fn recording_start(app: &VectorwaraqApp) -> Option<usize> {
     let (_, _, start) = app.ui.recording.as_ref()?;
     // A canceled undo group numbers the steps down when it drops entries made before them.
     Some(app.session.journal.held().unwrap_or(*start))
@@ -115,7 +115,7 @@ pub(super) fn recording_start(app: &VectorcraftApp) -> Option<usize> {
 /// and the list index of the action it records into ([`crate::UiState::recording_into`]), or None
 /// for the new action Stop adds after the set's last action. None when there is no recording, no
 /// set to put them in, or the action it records into is gone, so that Stop keeps none of them.
-pub(super) fn recording_target(app: &VectorcraftApp) -> Option<(String, Option<usize>)> {
+pub(super) fn recording_target(app: &VectorwaraqApp) -> Option<(String, Option<usize>)> {
     let (set, ..) = app.ui.recording.as_ref()?;
     let list = &app.ui.actions;
     let Some(into) = app.ui.recording_into.as_deref() else {
@@ -131,8 +131,8 @@ pub(super) fn recording_target(app: &VectorcraftApp) -> Option<(String, Option<u
 /// when it is journaled, a batch (`command.batch`, which journals itself) too, and Find Objects
 /// when it selects what it finds. Undo and Redo are steps too, and are refused when they do not
 /// fit.
-pub(crate) fn before_recorded_command(app: &mut VectorcraftApp, id: &str, params: &Value) -> Result<(), String> {
-    let journaled = vectorcraft_engine::find_command(id).is_some_and(|c| c.journal)
+pub(crate) fn before_recorded_command(app: &mut VectorwaraqApp, id: &str, params: &Value) -> Result<(), String> {
+    let journaled = vectorwaraq_engine::find_command(id).is_some_and(|c| c.journal)
         || id == "command.batch"
         || (id == "document.find" && params.get("select").and_then(Value::as_bool) == Some(true));
     if app.ui.recording.is_none() || !journaled || app.session.active().is_some_and(|d| d.interaction.is_some()) {
@@ -146,7 +146,7 @@ pub(crate) fn before_recorded_command(app: &mut VectorcraftApp, id: &str, params
 /// no longer fit ([`after_journaled_edit`]), the command's edit and its result stay, the status bar
 /// names the limit, no later recorded command runs, and Stop Playing/Recording leaves the steps
 /// out ([`steps_that_fit`]) → the command's result.
-pub(crate) fn after_recorded_command(app: &mut VectorcraftApp, r: Result<Value, String>) -> Result<Value, String> {
+pub(crate) fn after_recorded_command(app: &mut VectorwaraqApp, r: Result<Value, String>) -> Result<Value, String> {
     if r.is_ok() {
         after_journaled_edit(app);
     }
@@ -159,7 +159,7 @@ pub(crate) fn after_recorded_command(app: &mut VectorcraftApp, r: Result<Value, 
 /// ([`recorded_steps_fit`]), the edit and the journal stay, the status bar names the limit, no
 /// later recorded command runs, and Stop Playing/Recording keeps the steps that fit
 /// ([`steps_that_fit`]) → whether the status bar names a limit.
-pub(crate) fn after_journaled_edit(app: &mut VectorcraftApp) -> bool {
+pub(crate) fn after_journaled_edit(app: &mut VectorwaraqApp) -> bool {
     if app.ui.recording.is_none() {
         return false;
     }
@@ -190,7 +190,7 @@ pub(super) struct Recorded {
 
 /// What Stop Playing/Recording adds to the set at index `set`; None when the recording in progress
 /// adds nothing to it.
-pub(super) fn recorded_into(app: &VectorcraftApp, set: usize) -> Option<Recorded> {
+pub(super) fn recorded_into(app: &VectorwaraqApp, set: usize) -> Option<Recorded> {
     let (recording_set, _, _) = app.ui.recording.as_ref()?;
     let list = &app.ui.actions;
     let into = match app.ui.recording_into.as_deref() {
@@ -207,7 +207,7 @@ pub(super) fn recorded_into(app: &VectorcraftApp, set: usize) -> Option<Recorded
 
 /// Starts recording into the set at index `set`: Stop Playing/Recording adds an action named
 /// `name` with the steps, or, with `into`, gives them to the action of that name.
-pub(super) fn start_recording(app: &mut VectorcraftApp, set: usize, name: String, into: Option<String>) {
+pub(super) fn start_recording(app: &mut VectorwaraqApp, set: usize, name: String, into: Option<String>) {
     let start = app.session.journal.len();
     // Keep every step from here on until recording stops, however long it runs.
     app.session.journal.hold(Some(start));
@@ -259,7 +259,7 @@ fn put_recorded_in(list: &mut ActionList, flat: usize, steps: Vec<ActionStep>, a
 /// Stop Playing/Recording: ends the recording and keeps its steps (see [`start_recording`]). An
 /// action New Action made that was deleted while it recorded keeps nothing. Steps past the limits
 /// of an action set file ([`steps_that_fit`]) are left out, and the status bar names the limit.
-pub(super) fn stop_recording(app: &mut VectorcraftApp) {
+pub(super) fn stop_recording(app: &mut VectorwaraqApp) {
     let Some(start) = recording_start(app) else { return };
     let mut steps = app.session.journal_for_action(start);
     let (keep, limit) = steps_that_fit(app, &steps);
@@ -295,7 +295,7 @@ pub(super) fn stop_recording(app: &mut VectorcraftApp) {
 /// After Stop Playing/Recording put `added` steps into the action at list index `flat` before its
 /// step at index `from`: the selected step and a Record Stop, Insert Menu Item or Set Selection
 /// dialog open on a later step of the action follow their step down.
-fn follow_recorded(app: &mut VectorcraftApp, flat: usize, from: usize, added: usize) {
+fn follow_recorded(app: &mut VectorwaraqApp, flat: usize, from: usize, added: usize) {
     if added == 0 {
         return;
     }

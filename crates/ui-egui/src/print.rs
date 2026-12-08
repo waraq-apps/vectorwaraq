@@ -11,13 +11,13 @@
 //! ([`crate::dialogs::script_run::PRINT_KIND`], [`send_script_prints`]).
 
 use serde_json::{Value, json};
-use vectorcraft_engine::cmd::fileio;
-use vectorcraft_engine::script::printing::{PreparedPrint, Printers};
-use vectorcraft_pdf::Media;
+use vectorwaraq_engine::cmd::fileio;
+use vectorwaraq_engine::script::printing::{PreparedPrint, Printers};
+use vectorwaraq_pdf::Media;
 
-use crate::{VectorcraftApp, io};
+use crate::{VectorwaraqApp, io};
 
-pub use craft::print::ui::Printer;
+pub use waraq::print::ui::Printer;
 
 /// A print job: a print-ready PDF, every copy and page in it.
 pub struct PrintJob<'a> {
@@ -351,7 +351,7 @@ fn pwg_size(name: &str) -> Option<(f64, f64)> {
 }
 
 /// `print.printers`: the system's printers, and what the print service offers.
-pub fn printers(app: &mut VectorcraftApp) -> Value {
+pub fn printers(app: &mut VectorwaraqApp) -> Value {
     let (printers, setup) = app.services.print.as_mut().map(|s| (s.printers(), s.has_setup())).unwrap_or_default();
     let printers: Vec<Value> = printers.iter().map(|p| json!({ "name": p.name, "default": p.default })).collect();
     json!({ "printers": printers, "service": app.services.print.is_some(), "setup": setup })
@@ -359,7 +359,7 @@ pub fn printers(app: &mut VectorcraftApp) -> Value {
 
 /// The printers a script run may print to: the print service's, by name, when it lets scripts
 /// print; `None` otherwise.
-pub fn script_printers(app: &mut VectorcraftApp) -> Option<Printers> {
+pub fn script_printers(app: &mut VectorwaraqApp) -> Option<Printers> {
     let service = app.services.print.as_mut().filter(|s| s.scripts_may_print())?;
     let for_printer = !service.turns_landscape();
     Some(Printers::new(service.printers().into_iter().map(|p| (p.name, p.default)), for_printer))
@@ -370,7 +370,7 @@ pub fn script_printers(app: &mut VectorcraftApp) -> Option<Printers> {
 /// only that run lists them; the runs `script.startup.run` queues list the same printers as they
 /// start ([`crate::script_runs::poll`]). The startup scripts run at launch list no printers, so the
 /// first window does not wait on the print service.
-pub(crate) fn execute_listing_printers(app: &mut VectorcraftApp, id: &str, params: &Value) -> Result<Value, String> {
+pub(crate) fn execute_listing_printers(app: &mut VectorwaraqApp, id: &str, params: &Value) -> Result<Value, String> {
     let lists = id == "script.run" || (id == "script.startup.run" && params.get("reason").and_then(Value::as_str) != Some("launch"));
     let listed = if lists { script_printers(app) } else { None };
     app.session.script_printers = listed.clone();
@@ -394,7 +394,7 @@ const SCRIPT_PRINT_FAILED: &str = "Printing from a script failed";
 /// were submitted and keeps its other hover notes; it shows a failure reported since then, or else
 /// the last job's note. → `{sent}`, or
 /// `{background: true}` while the desktop's worker sends them.
-pub(crate) fn send_script_prints(app: &mut VectorcraftApp, jobs: Vec<PreparedPrint>) -> Result<Value, String> {
+pub(crate) fn send_script_prints(app: &mut VectorwaraqApp, jobs: Vec<PreparedPrint>) -> Result<Value, String> {
     let service = app.services.print.as_mut().filter(|s| s.scripts_may_print()).ok_or(NO_SCRIPT_PRINTING)?;
     let listed: Vec<String> = service.printers().into_iter().map(|p| p.name).collect();
     if let Some(gone) = jobs.iter().find(|j| !listed.contains(&j.printer)) {
@@ -551,7 +551,7 @@ pub fn is_paper_keyword(k: &str) -> bool {
 /// `path` or no print service. A PostScript file
 /// (`format: "postscript"` or a `.ps` path, at `level`, flattened with `flattenerPreset`) is saved
 /// the same way.
-pub fn run(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn run(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let s = |k: &str| p.get(k).and_then(Value::as_str).map(str::to_string);
     let postscript = s("format").as_deref() == Some("postscript") || s("path").is_some_and(|path| fileio::extension(&path) == "ps");
     let to_file = p.get("toFile").and_then(Value::as_bool).unwrap_or(false) || s("path").is_some() || postscript;
@@ -594,7 +594,7 @@ pub fn run(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
         return Ok(v);
     }
     let data = v.as_object_mut().and_then(|o| o.remove("dataBase64"));
-    let pdf = data.as_ref().and_then(Value::as_str).and_then(vectorcraft_format::base64_decode).ok_or("the print job has no data")?;
+    let pdf = data.as_ref().and_then(Value::as_str).and_then(vectorwaraq_format::base64_decode).ok_or("the print job has no data")?;
     let title = app.session.active().map(|d| d.title()).unwrap_or_default();
     let printer = s("printer").filter(|n| !n.is_empty());
     let service = app.services.print.as_mut().ok_or("no print service")?;

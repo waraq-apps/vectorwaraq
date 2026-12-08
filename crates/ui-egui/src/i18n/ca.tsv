@@ -4207,8 +4207,8 @@ digits	Malayalam	Malaiàlam
 	Shows each tool group's name above its tools in the toolbar; off, the groups follow one another with nothing between them.	Mostra el nom de cada grup d’eines damunt de les seves eines a la barra d’eines; desactivat, els grups se succeeixen sense res entre ells.
 	From now on, documents you open or create open as tabs; off, each opens in a floating window. Documents already open stay where they are.	A partir d’ara, els documents que obriu o creeu s’obren com a pestanyes; desactivat, cadascun s’obre en una finestra flotant. Els documents ja oberts es queden on són.
 	Makes the document tabs taller and their names larger.	Fa les pestanyes dels documents més altes i els seus noms més grans.
-	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORCRAFT_TITLEBAR variable takes precedence.	A partir del pròxim inici, el sistema dibuixa la barra de títol de la finestra on VectorWaraq, si no, dibuixaria la seva; a Linux i als BSD, la variable VECTORCRAFT_TITLEBAR té prioritat.
-	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORCRAFT_TITLEBAR variable chooses it.	A partir del pròxim inici, VectorWaraq dibuixa la barra de títol de la finestra fins i tot on l’escriptori la dibuixaria, tret que Barra de títol del sistema estigui activada o la variable VECTORCRAFT_TITLEBAR la triï.
+	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORWARAQ_TITLEBAR variable takes precedence.	A partir del pròxim inici, el sistema dibuixa la barra de títol de la finestra on VectorWaraq, si no, dibuixaria la seva; a Linux i als BSD, la variable VECTORWARAQ_TITLEBAR té prioritat.
+	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORWARAQ_TITLEBAR variable chooses it.	A partir del pròxim inici, VectorWaraq dibuixa la barra de títol de la finestra fins i tot on l’escriptori la dibuixaria, tret que Barra de títol del sistema estigui activada o la variable VECTORWARAQ_TITLEBAR la triï.
 	Makes the interface larger or smaller; art on the canvas keeps its size at the same zoom.	Fa la interfície més gran o més petita; l’art del llenç conserva la mida amb el mateix zoom.
 	The tool pointers VectorWaraq draws grow and shrink with UI Scaling; off, they keep their size.	Els punters d’eina que dibuixa VectorWaraq creixen i s’encongeixen amb l’Escalat de la interfície; desactivat, conserven la mida.
 	The language of the interface; Auto uses the system's language. The dialog switches language as soon as you choose one.	La llengua de la interfície; Automàtic fa servir la llengua del sistema. El diàleg canvia de llengua tan bon punt en trieu una.
@@ -4490,7 +4490,7 @@ digits	Malayalam	Malaiàlam
 	Saves the current bars, toolbar and panel layout.	Desa la disposició actual de barres, barra d’eines i panells.
 	Save…	Desa…
 	Saving	Desant
-	Saving Poster.vectorcraft	Desant Poster.vectorcraft
+	Saving Poster.vectorwaraq	Desant Poster.vectorwaraq
 	Saving recovery data for {}	Desant les dades de recuperació de {}
 	Saving {}	Desant {}
 	Scale	Escala
@@ -5500,7 +5500,7 @@ digits	Malayalam	Malaiàlam
 	System Layout	Disposició del sistema
 	System Title Bar	Barra de títol del sistema
 	VectorWaraq Title Bar on Every Desktop	Barra de títol de VectorWaraq a tots els escriptoris
-	The VECTORCRAFT_TITLEBAR environment variable chooses the title bar while it is set.	Mentre està definida, la variable d’entorn VECTORCRAFT_TITLEBAR determina la barra de títol.
+	The VECTORWARAQ_TITLEBAR environment variable chooses the title bar while it is set.	Mentre està definida, la variable d’entorn VECTORWARAQ_TITLEBAR determina la barra de títol.
 	System Title Bar takes precedence over this option while it is on.	Mentre està activada, Barra de títol del sistema té prioritat sobre aquesta opció.
 	This desktop draws the window's title bar with this option on or off while VectorWaraq Title Bar on Every Desktop is off.	Mentre Barra de títol de VectorWaraq a tots els escriptoris està desactivada, aquest escriptori dibuixa la barra de títol de la finestra tant si aquesta opció està activada com si no.
 	Tab	Tabulació

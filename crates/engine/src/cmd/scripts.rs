@@ -1,15 +1,15 @@
 //! `script.check`: a script written for the reference app (`.jsx`, `.jsxinc`, `.js`, or a compiled
-//! `.jsxbin`) checked without running any of it, by `vectorcraft-scriptcheck`: what kind of file it
+//! `.jsxbin`) checked without running any of it, by `vectorwaraq-scriptcheck`: what kind of file it
 //! is, what it needs, its directives and includes, the platform features and document-model member
 //! chains it uses, the menu commands it runs, what it does outside the document, and its problems.
 //! With a path and `includes`, the files its `#include` lines name are read from inside its folder,
 //! each through the same checks as every other file a command reads.
 
 use serde_json::{Value, json};
-use vectorcraft_scriptcheck::{Limits, Loaded, Loader, Report};
+use vectorwaraq_scriptcheck::{Limits, Loaded, Loader, Report};
 
 /// The ids a reply can hold, for the windows that show it.
-pub use vectorcraft_scriptcheck::{IncludeStatus, Need, OUTSIDE, PROBLEMS};
+pub use vectorwaraq_scriptcheck::{IncludeStatus, Need, OUTSIDE, PROBLEMS};
 
 use super::{CommandSpec, EngineError, Result, Session, always, bad, bool_or, cmd, str_param, switch_or};
 use crate::script;
@@ -113,7 +113,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Run Startup Scripts",
             [],
             None,
-            "{reason: launch|menu (launch: the app starting; menu: before a script chosen from File › Scripts), then?: script.run's parameters (the script to run once the startup scripts have run; its source is read once and must compile before enabled startup scripts run), maxFuel?: whole number from 1 to 100000000000 (each startup script's instructions; default 1000000000)} run the .jsx files of the Startup Scripts folder next to the settings, one at a time, as script.run runs a file, each with the same limits as any script and its own undo step; nothing runs, and the reply says why, when the runStartupScripts preference is off (the default), in Safe Mode, or in a session without the folder (the web, and a run with VECTORCRAFT_NO_PREFS); only the folder's own .jsx files run, sorted by name without regard to case, then by name; links, hidden files, names starting with a dot, subfolders and other files are left out, and so is a script the Safe Mode choice disabled; a missing folder runs nothing; a script that cannot be read, is larger than 8 MiB, fails or is stopped is named in failed and in the Script Console, and the next one runs, then the script of then; while a startup script runs, the launch marker names it, so a launch that stops there offers to disable it; script.* commands are refused inside a script, so a startup script does not start another startup run. VectorWaraq's own rules: the folder, the order, the limits of a listing (2048 folder entries, 512 scripts, 250 ms) and what a failure does → {reason, skipped: true, why: off|safeMode|noFolder, then?: script.run's reply} | {reason, skipped: false, ran: [names], failed: [{name, error}], disabled: [names], truncated, unreadable, then?: script.run's reply}, or, in the app, {reason, skipped: false, running, queued: the runs queued, then's included, failed: [{name, error}] (the runs that could not start before the first one did), disabled, truncated, unreadable, then?: script.run's reply when it ran to its end at once}, each run then reporting as script.run's do, and a later run that cannot start is named in the status bar, where the message of a startup script that fails or is stopped also stays; included files are read again when the chosen run starts; a preflight compilation failure clears the previous script report; each app queue pump processes at most one startup entry; in the app, a run lists the printers once when the runs are queued and each queued run may print to them, except with reason launch, whose runs list no printers and cannot print to a printer, and a queued run waits while the jobs the run before it prepared for a printer wait for Print or Cancel",
+            "{reason: launch|menu (launch: the app starting; menu: before a script chosen from File › Scripts), then?: script.run's parameters (the script to run once the startup scripts have run; its source is read once and must compile before enabled startup scripts run), maxFuel?: whole number from 1 to 100000000000 (each startup script's instructions; default 1000000000)} run the .jsx files of the Startup Scripts folder next to the settings, one at a time, as script.run runs a file, each with the same limits as any script and its own undo step; nothing runs, and the reply says why, when the runStartupScripts preference is off (the default), in Safe Mode, or in a session without the folder (the web, and a run with VECTORWARAQ_NO_PREFS); only the folder's own .jsx files run, sorted by name without regard to case, then by name; links, hidden files, names starting with a dot, subfolders and other files are left out, and so is a script the Safe Mode choice disabled; a missing folder runs nothing; a script that cannot be read, is larger than 8 MiB, fails or is stopped is named in failed and in the Script Console, and the next one runs, then the script of then; while a startup script runs, the launch marker names it, so a launch that stops there offers to disable it; script.* commands are refused inside a script, so a startup script does not start another startup run. VectorWaraq's own rules: the folder, the order, the limits of a listing (2048 folder entries, 512 scripts, 250 ms) and what a failure does → {reason, skipped: true, why: off|safeMode|noFolder, then?: script.run's reply} | {reason, skipped: false, ran: [names], failed: [{name, error}], disabled: [names], truncated, unreadable, then?: script.run's reply}, or, in the app, {reason, skipped: false, running, queued: the runs queued, then's included, failed: [{name, error}] (the runs that could not start before the first one did), disabled, truncated, unreadable, then?: script.run's reply when it ran to its end at once}, each run then reporting as script.run's do, and a later run that cannot start is named in the status bar, where the message of a startup script that fails or is stopped also stays; included files are read again when the chosen run starts; a preflight compilation failure clears the previous script report; each app queue pump processes at most one startup entry; in the app, a run lists the printers once when the runs are queued and each queued run may print to them, except with reason launch, whose runs list no printers and cannot print to a printer, and a queued run waits while the jobs the run before it prepared for a printer wait for Print or Cancel",
             always,
             startup_run
         ),
@@ -446,7 +446,7 @@ impl Session {
     pub fn startup_skip(&self) -> Option<&'static str> {
         if !self.prefs.run_startup_scripts {
             Some("off")
-        } else if vectorcraft_plugins::safe_mode::active() {
+        } else if vectorwaraq_plugins::safe_mode::active() {
             Some("safeMode")
         } else if self.startup_scripts_dir().is_none() {
             Some("noFolder")
@@ -458,7 +458,7 @@ impl Session {
     /// The startup script that ran has ended: the launch marker no longer names it.
     pub(crate) fn startup_ended(&mut self) {
         if let Some(token) = self.startup_loading.take() {
-            vectorcraft_plugins::safe_mode::loaded(token);
+            vectorwaraq_plugins::safe_mode::loaded(token);
         }
     }
 
@@ -482,7 +482,7 @@ impl Session {
             }
         };
         let item = startup_item(path);
-        self.startup_loading = Some(vectorcraft_plugins::safe_mode::loading(&item));
+        self.startup_loading = Some(vectorwaraq_plugins::safe_mode::loading(&item));
         let locale = script::dollar::ui_locale(self.ui_language.as_deref().unwrap_or(&self.prefs.interface_language));
         let request = script::Request {
             name: name.clone(),
@@ -589,9 +589,9 @@ fn then_name(params: &Value) -> String {
 }
 
 /// The launch marker's entry for the startup script at `path`: its file and its file name.
-fn startup_item(path: &std::path::Path) -> vectorcraft_plugins::safe_mode::Item {
+fn startup_item(path: &std::path::Path) -> vectorwaraq_plugins::safe_mode::Item {
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned());
-    vectorcraft_plugins::safe_mode::Item { id: None, file: Some(path.to_string_lossy().into_owned()), name }
+    vectorwaraq_plugins::safe_mode::Item { id: None, file: Some(path.to_string_lossy().into_owned()), name }
 }
 
 fn startup_run(s: &mut Session, p: &Value) -> Result<Value> {
@@ -650,7 +650,7 @@ fn startup_run(s: &mut Session, p: &Value) -> Result<Value> {
     let listing = script::startup::list(&root, s.script_listing_clock);
     let name_of = |path: &std::path::Path| path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let (disabled, scripts): (Vec<_>, Vec<_>) =
-        listing.scripts.into_iter().partition(|path| vectorcraft_plugins::safe_mode::skipped(&startup_item(path)));
+        listing.scripts.into_iter().partition(|path| vectorwaraq_plugins::safe_mode::skipped(&startup_item(path)));
     let disabled: Vec<String> = disabled.iter().map(|p| name_of(p)).collect();
     if s.script_frames {
         s.script_queue =
@@ -819,7 +819,7 @@ pub(super) fn decode_head(b64: &str, max: usize) -> Option<Vec<u8>> {
             kept > chars
         })
         .unwrap_or(b64.len());
-    vectorcraft_format::base64_decode(b64.get(..end)?)
+    vectorwaraq_format::base64_decode(b64.get(..end)?)
 }
 
 fn check(_: &mut Session, p: &Value) -> Result<Value> {
@@ -839,7 +839,7 @@ fn check(_: &mut Session, p: &Value) -> Result<Value> {
     // `name` names the reply.
     let file = path.map(super::fileio::file_name).unwrap_or_else(|| name.clone());
     let mut folder = path.filter(|_| bool_or(p, "includes", false)).map(Folder::of);
-    let report = vectorcraft_scriptcheck::check(&file, &bytes, folder.as_mut().map(|f| f as &mut dyn Loader), &limits);
+    let report = vectorwaraq_scriptcheck::check(&file, &bytes, folder.as_mut().map(|f| f as &mut dyn Loader), &limits);
     Ok(report_json(&name, &report))
 }
 

@@ -2,7 +2,7 @@
 //! panel shows them.
 
 use serde_json::{Value, json};
-use vectorcraft_render::effects;
+use vectorwaraq_render::effects;
 
 use super::{CommandSpec, Result, Session, always, cmd};
 
@@ -46,7 +46,7 @@ fn readout(s: &mut Session, _: &Value) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use serde_json::json;
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use vectorwaraq_tools::{PointerEvent, PointerKind};
 
     use crate::{Session, ViewInfo};
 

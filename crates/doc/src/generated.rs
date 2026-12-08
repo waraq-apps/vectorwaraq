@@ -21,7 +21,7 @@ use std::sync::Arc;
 
 use serde::Serialize;
 use serde_json::{Map, Value};
-use vectorcraft_geom::Affine;
+use vectorwaraq_geom::Affine;
 
 use crate::Effect;
 use crate::node::{Node, NodeKind, Scaling};
@@ -352,7 +352,7 @@ mod tests {
     use crate::node::NodeId;
     use serde_json::json;
     use std::sync::Arc;
-    use vectorcraft_geom::{Rect, shapes};
+    use vectorwaraq_geom::{Rect, shapes};
 
     fn art() -> Node {
         let square = Node::path(NodeId(2), shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0)), Default::default());
@@ -416,19 +416,19 @@ mod tests {
                 assert_eq!(generated_in(&back), vec![(0, State::Intact)], "{depth} deep");
                 // Settings on every level, each with a hash: none is hashed, the inner ones are
                 // dropped, and the outermost reads as changed.
-                let mut crafted = v.clone();
+                let mut built = v.clone();
                 let settings = v["generated"].clone();
-                let mut at = crafted.pointer_mut("/kind/children/0");
+                let mut at = built.pointer_mut("/kind/children/0");
                 while let Some(c) = at {
                     if c.pointer("/kind/children/0").is_some() {
                         c["generated"] = settings.clone();
                     }
                     at = c.pointer_mut("/kind/children/0");
                 }
-                let (crafted_back, reading) = hashed(|| reread(&crafted));
-                assert!(reading <= bytes.len(), "{depth} deep, crafted: {reading} bytes hashed to read {}", bytes.len());
-                assert_eq!(generated_in(&crafted_back), vec![(0, State::Changed)], "{depth} deep, crafted");
-                assert_eq!(crafted_back.children(), back.children(), "{depth} deep, crafted");
+                let (built_back, reading) = hashed(|| reread(&built));
+                assert!(reading <= bytes.len(), "{depth} deep, built: {reading} bytes hashed to read {}", bytes.len());
+                assert_eq!(generated_in(&built_back), vec![(0, State::Changed)], "{depth} deep, built");
+                assert_eq!(built_back.children(), back.children(), "{depth} deep, built");
             }
         });
     }
@@ -443,11 +443,11 @@ mod tests {
         outer.extras_mut().generated = Some(Box::new(GeneratedArt::new("org.example.gen", "Squares", Map::new())));
         let v = serde_json::to_value(&outer).unwrap();
         assert!(v.pointer("/kind/children/0/generated").is_none() && v.pointer("/kind/children/0/mask/art/generated").is_none());
-        let mut crafted = v.clone();
+        let mut built = v.clone();
         let settings = v["generated"].clone();
-        crafted["kind"]["children"][0]["generated"] = settings.clone();
-        crafted["kind"]["children"][0]["mask"]["art"]["generated"] = settings;
-        let back = reread(&crafted);
+        built["kind"]["children"][0]["generated"] = settings.clone();
+        built["kind"]["children"][0]["mask"]["art"]["generated"] = settings;
+        let back = reread(&built);
         assert_eq!(back.extras().generated.as_ref().map(|g| g.state), Some(State::Changed));
         let inner = &back.children().unwrap()[0];
         assert!(inner.extras().generated.is_none());

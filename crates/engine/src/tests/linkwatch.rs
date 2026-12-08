@@ -60,7 +60,7 @@ fn update_changed_reads_a_file_only_a_symbol_shows() {
     s.execute("edit.clear", &json!({"ids": [instance.0]})).unwrap();
     let mut in_symbol = None;
     s.doc().unwrap().doc.symbols[0].art.walk(&mut |n| {
-        if matches!(n.kind, vectorcraft_doc::NodeKind::Image(_)) {
+        if matches!(n.kind, vectorwaraq_doc::NodeKind::Image(_)) {
             in_symbol = Some(n.id.0);
         }
     });

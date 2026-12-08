@@ -5,7 +5,7 @@
 //! glyphs are hand-made charstrings (Adobe Type 1 Font Format, chapter 6), Type 2 glyphs come
 //! from the bundled Source Sans 3.
 
-use vectorcraft_doc::NodeKind;
+use vectorwaraq_doc::NodeKind;
 
 use super::tests::{all, bounds, check};
 use super::tests_composite::{glyph, sfnts};
@@ -129,7 +129,7 @@ fn program(hex_data: bool, body: &str) -> Vec<u8> {
     [head, cid_font(hex_data), CMAP.as_bytes().to_vec(), format!("{body}\nshowpage\n%%EOF\n").into_bytes()].concat()
 }
 
-fn paths(r: &crate::Imported) -> Vec<vectorcraft_geom::Rect> {
+fn paths(r: &crate::Imported) -> Vec<vectorwaraq_geom::Rect> {
     all(&r.document).iter().filter(|n| matches!(n.kind, NodeKind::Path { .. })).map(|n| bounds(n)).collect()
 }
 
@@ -542,7 +542,7 @@ fn cmaps_map_codes_to_base_fonts_codes_and_glyph_names() {
 /// whether found as `CIDFont-CMap` or composed.
 #[test]
 fn named_cidfonts_over_unicode_cmaps_set_their_characters_as_type() {
-    let texts = |r: &crate::Imported| -> Vec<vectorcraft_doc::TextObject> {
+    let texts = |r: &crate::Imported| -> Vec<vectorwaraq_doc::TextObject> {
         all(&r.document)
             .iter()
             .filter_map(|n| match &n.kind {
@@ -564,7 +564,7 @@ fn named_cidfonts_over_unicode_cmaps_set_their_characters_as_type() {
 }
 
 /// The text objects of an import.
-fn texts(r: &crate::Imported) -> Vec<vectorcraft_doc::TextObject> {
+fn texts(r: &crate::Imported) -> Vec<vectorwaraq_doc::TextObject> {
     all(&r.document)
         .iter()
         .filter_map(|n| match &n.kind {
@@ -830,7 +830,7 @@ fn latin_names_ending_in_h_and_cmaps_that_cannot_be_read() {
     // `H` or `V` without the file defining them or a face of their name being installed. A face
     // with the whole name, when installed, is that face's.
     for (font, vertical) in [("Ryumin-Light-H", false), ("GothicBBB-Medium-V", true)] {
-        if vectorcraft_text::FontDb::global().find_postscript(font).is_some() {
+        if vectorwaraq_text::FontDb::global().find_postscript(font).is_some() {
             continue;
         }
         let r = super::tests::read(&format!("/{font} findfont 20 scalefont setfont 10 20 moveto <467c> show"));

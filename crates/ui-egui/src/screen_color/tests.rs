@@ -1,14 +1,14 @@
-use craft::color_ui::ui::StillCapture;
-use craft::platform::screen::ScreenError;
-use vectorcraft_color::cms::{ColorSettings, DISPLAY_P3};
-use vectorcraft_engine::Session;
+use waraq::color_ui::ui::StillCapture;
+use waraq::platform::screen::ScreenError;
+use vectorwaraq_color::cms::{ColorSettings, DISPLAY_P3};
+use vectorwaraq_engine::Session;
 
 use super::*;
 
 /// An app with a document and a selected rectangle, and the window the pick runs in.
-fn app() -> (VectorcraftApp, egui::Context) {
+fn app() -> (VectorwaraqApp, egui::Context) {
     let ctx = crate::testing::ui_context();
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.ui_ctx = Some(ctx.clone());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
@@ -16,11 +16,11 @@ fn app() -> (VectorcraftApp, egui::Context) {
 }
 
 /// The capture ends in `result`, and the pass takes it.
-fn finish(app: &mut VectorcraftApp, ctx: &egui::Context, result: Result<Srgba, ScreenError>) {
+fn finish(app: &mut VectorwaraqApp, ctx: &egui::Context, result: Result<Srgba, ScreenError>) {
     for _ in 0..2 {
         let result = result.clone();
         app.screen_pick.tick_with(ctx, target(ctx), &move || {
-            Box::new(StillCapture::new(result.clone().map(|c| craft::platform::screen::Capture::Color([c.r, c.g, c.b]))))
+            Box::new(StillCapture::new(result.clone().map(|c| waraq::platform::screen::Capture::Color([c.r, c.g, c.b]))))
         });
     }
     settle(app, ctx);
@@ -30,12 +30,12 @@ fn srgba(hex: &str) -> Srgba {
     Srgba::from_hex(hex).unwrap()
 }
 
-fn paints(app: &VectorcraftApp) -> (String, String) {
+fn paints(app: &VectorwaraqApp) -> (String, String) {
     let (f, s) = crate::panels::current_paints(app);
     (f.color().map_or("none".into(), |c| c.to_hex()), s.color().map_or("none".into(), |c| c.to_hex()))
 }
 
-fn undo_len(app: &VectorcraftApp) -> usize {
+fn undo_len(app: &VectorwaraqApp) -> usize {
     app.session.doc().unwrap().history.undo.len()
 }
 
@@ -169,8 +169,8 @@ fn a_wide_working_space_shows_the_sampled_color() {
 fn junk_params_never_panic() {
     let (mut app, ctx) = app();
     let doc = crate::menus::UI_COMMANDS.iter().find(|c| c.0 == "ui.sampleScreenColor").unwrap().3;
-    let mut params = vectorcraft_testkit::strategies::junk_params(doc, "/nonexistent");
-    params.extend(vectorcraft_testkit::strategies::junk_values());
+    let mut params = vectorwaraq_testkit::strategies::junk_params(doc, "/nonexistent");
+    params.extend(vectorwaraq_testkit::strategies::junk_values());
     assert!(params.len() > 40);
     for p in params {
         let _ = app.run("ui.sampleScreenColor", p);

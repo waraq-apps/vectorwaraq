@@ -18,21 +18,21 @@
 
 use std::sync::Arc;
 
-use craft::behavior::{DisplayOrder, ItemSource, Selection};
-use craft::host::{PickRequest, Picked};
-use craft::ui::buttons::Button;
-use craft::ui::contract::{ActivateOn, Bind, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::dialog::dialog_id;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::{List, ListRow, RowInk};
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamResult};
-use craft::ui::runtime::env::Label;
-use craft::ui::text::TextField;
+use waraq::behavior::{DisplayOrder, ItemSource, Selection};
+use waraq::host::{PickRequest, Picked};
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{ActivateOn, Bind, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::dialog::dialog_id;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::{List, ListRow, RowInk};
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamResult};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::text::TextField;
 use serde_json::{Value, json};
-use vectorcraft_effects::svg_filter::defaults::{DEFAULT_FILTERS, Listed, default_filter, listed};
-use vectorcraft_engine::doc::SvgFilter;
+use vectorwaraq_effects::svg_filter::defaults::{DEFAULT_FILTERS, Listed, default_filter, listed};
+use vectorwaraq_engine::doc::SvgFilter;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::file_asks::{self, Owner};
 use crate::menus::Node;
 
@@ -55,7 +55,7 @@ struct Opening {
 }
 
 impl Opening {
-    fn check(&self, app: &VectorcraftApp) -> Result<(), String> {
+    fn check(&self, app: &VectorwaraqApp) -> Result<(), String> {
         let Some(doc) = app.session.active().filter(|doc| doc.uid == self.document) else {
             return Err(tl!("Return to the original drawing to edit its SVG filters").into());
         };
@@ -70,7 +70,7 @@ fn opening_id() -> egui::Id {
     egui::Id::unique((KIND, "opening"))
 }
 
-fn opening(app: &VectorcraftApp) -> Option<Arc<Opening>> {
+fn opening(app: &VectorwaraqApp) -> Option<Arc<Opening>> {
     with_dialog(app, |_| ())?;
     app.ui_ctx.as_ref()?.data(|d| d.get_temp(opening_id()))
 }
@@ -81,13 +81,13 @@ fn heading() -> String {
 }
 
 /// The filters the dialog lists for the active document, and how many come first as the defaults.
-fn filters(app: &VectorcraftApp) -> (Vec<Listed>, usize) {
+fn filters(app: &VectorwaraqApp) -> (Vec<Listed>, usize) {
     listed(app.session.active().map(|st| st.doc.svg_filters.as_slice()).unwrap_or_default())
 }
 
 /// The listing the dialog keeps in `__list`: each filter's name, whether it is a default the
 /// document holds no copy of, and how many come first as the defaults.
-fn listing(app: &VectorcraftApp) -> Value {
+fn listing(app: &VectorwaraqApp) -> Value {
     let (list, defaults) = filters(app);
     let filters: Vec<Value> = list.iter().map(|f| json!({ "name": f.filter.name, "default": f.default })).collect();
     json!({ "filters": filters, "defaults": defaults })
@@ -182,7 +182,7 @@ fn pressed(ui: &mut egui::Ui, label: &'static str, enabled: bool) -> bool {
 }
 
 /// The list and its buttons. A button sets `__action` for [`pump`], which has the app.
-fn list_row(ui: &mut egui::Ui, fields: &mut DialogFields, _cx: &mut craft::ui::patterns::form_dialogs::CustomContext) -> egui::Response {
+fn list_row(ui: &mut egui::Ui, fields: &mut DialogFields, _cx: &mut waraq::ui::patterns::form_dialogs::CustomContext) -> egui::Response {
     let rows = Rows::of(fields);
     let (entries, _) = listed_entries(fields);
     let selected = text(fields, SELECTED);
@@ -246,7 +246,7 @@ fn list_row(ui: &mut egui::Ui, fields: &mut DialogFields, _cx: &mut craft::ui::p
 }
 
 /// The code box with Save and Cancel, shown while a filter's code is open.
-fn code_row(ui: &mut egui::Ui, fields: &mut DialogFields, _cx: &mut craft::ui::patterns::form_dialogs::CustomContext) -> egui::Response {
+fn code_row(ui: &mut egui::Ui, fields: &mut DialogFields, _cx: &mut waraq::ui::patterns::form_dialogs::CustomContext) -> egui::Response {
     if text(fields, EDITING).is_empty() {
         return ui.allocate_response(egui::Vec2::ZERO, egui::Sense::hover());
     }
@@ -279,7 +279,7 @@ fn code_row(ui: &mut egui::Ui, fields: &mut DialogFields, _cx: &mut craft::ui::p
 /// document's filter of its name selected, or the default of its name when the effect draws with
 /// the default's code or with nothing; when neither has its name, the name shown above the list if
 /// the filter was deleted, or else its code open as a new filter.
-pub fn open(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let doc = app.session.active().ok_or("no document open")?;
     let source = Arc::new(Opening { document: doc.uid, reverts: doc.reverts });
     let mut fields = json!({ "selected": "", "code": "", "editing": "", "__action": "" });
@@ -289,7 +289,7 @@ pub fn open(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
             q["item"] = item.clone();
         }
         let applied = app.session.appearance_effect_target(&q).map(|(_, fx)| fx.to_vec()).unwrap_or_default();
-        let e = applied.get(k as usize).filter(|e| e.id == vectorcraft_effects::SVG_FILTER).ok_or_else(|| format!("no SVG filter at index {k}"))?;
+        let e = applied.get(k as usize).filter(|e| e.id == vectorwaraq_effects::SVG_FILTER).ok_or_else(|| format!("no SVG filter at index {k}"))?;
         let name = e.params.get("name").and_then(Value::as_str).unwrap_or_default().to_string();
         let xml = e.params.get("xml").and_then(Value::as_str).unwrap_or_default().to_string();
         let held = app.session.active().is_some_and(|st| st.doc.svg_filters.iter().any(|f| f.name == name));
@@ -340,7 +340,7 @@ fn build(fields: &mut DialogFields) -> ParamDialog<'_> {
 
 /// OK: the selected filter to the selection, or in the applied effect's place. A default the
 /// document holds no copy of is copied into it in the same undo step.
-fn confirm(app: &mut VectorcraftApp, fields: &DialogFields) -> Result<(), String> {
+fn confirm(app: &mut VectorwaraqApp, fields: &DialogFields) -> Result<(), String> {
     let name = text(fields, SELECTED);
     let f = filters(app).0.into_iter().find(|f| f.filter.name == name).ok_or("select an SVG filter")?;
     let mut p = json!({ "name": f.filter.name });
@@ -354,12 +354,12 @@ fn confirm(app: &mut VectorcraftApp, fields: &DialogFields) -> Result<(), String
 }
 
 /// Runs `f` on the open dialog; `None` when it is not open.
-fn with_dialog<R>(app: &VectorcraftApp, f: impl FnOnce(&mut HostedParamDialog) -> R) -> Option<R> {
+fn with_dialog<R>(app: &VectorwaraqApp, f: impl FnOnce(&mut HostedParamDialog) -> R) -> Option<R> {
     app.dialogs()?.with(|h| h.get_mut_by_id::<HostedParamDialog>(dialog_id(KIND)).map(f))
 }
 
 /// Sets `fields` on the open dialog.
-fn set(app: &mut VectorcraftApp, fields: &[(&str, Value)]) {
+fn set(app: &mut VectorwaraqApp, fields: &[(&str, Value)]) {
     with_dialog(app, |d| {
         for (k, v) in fields {
             d.set_field(*k, field_value(v.clone()));
@@ -369,7 +369,7 @@ fn set(app: &mut VectorcraftApp, fields: &[(&str, Value)]) {
 
 /// Each frame: pushes the listed filters into the dialog (the build closure has no app) and runs the
 /// button pressed, once.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some(source) = opening(app) else { return };
     if let Err(error) = source.check(app) {
         let has_action = with_dialog(app, |d| !text(d.fields(), ACTION).is_empty()).unwrap_or_default();
@@ -448,7 +448,7 @@ pub(crate) fn menu_items(names: &[String]) -> Vec<Node> {
 
 /// `ui.importSvgFilter {}`: add the filters of an SVG file the user picks to the active document.
 /// The answer is `{pending: "fileDialog"}`; the continuation runs the import.
-pub fn import_file(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn import_file(app: &mut VectorwaraqApp) -> Result<Value, String> {
     Ok(ask_import(app, None))
 }
 
@@ -462,7 +462,7 @@ pub(crate) fn pick() -> PickRequest {
 
 /// Asks for an SVG file; once picked, its filters are added to the document and the first one
 /// added is selected in the dialog when it is open.
-fn ask_import(app: &mut VectorcraftApp, source: Option<Arc<Opening>>) -> Value {
+fn ask_import(app: &mut VectorwaraqApp, source: Option<Arc<Opening>>) -> Value {
     let dialog = source.clone().or_else(|| opening(app).filter(|opening| opening.check(app).is_ok()));
     file_asks::ask_while(
         app,
@@ -474,10 +474,10 @@ fn ask_import(app: &mut VectorcraftApp, source: Option<Arc<Opening>>) -> Value {
                 // The browser answers with the file's contents, not a path.
                 Picked::Contents(files) => {
                     let (_, bytes) = files.first().ok_or("cancelled")?;
-                    if bytes.len() > vectorcraft_engine::cmd::MAX_SVG_FILTER_IMPORT_BYTES {
+                    if bytes.len() > vectorwaraq_engine::cmd::MAX_SVG_FILTER_IMPORT_BYTES {
                         return Err("The SVG file is larger than 16 MB".into());
                     }
-                    json!({ "dataBase64": vectorcraft_format::base64_encode(bytes) })
+                    json!({ "dataBase64": vectorwaraq_format::base64_encode(bytes) })
                 }
                 other => json!({ "path": other.first_path().ok_or("cancelled")?.to_string_lossy() }),
             };
@@ -498,7 +498,7 @@ fn ask_import(app: &mut VectorcraftApp, source: Option<Arc<Opening>>) -> Value {
 mod tests {
     use super::*;
     use crate::tests::picks::{answer_dialog, open_dialogs, poll, scripted};
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
     const SHIFT: &str = r#"<filter id="Shift"><feOffset dx="3"/></filter>"#;
 
@@ -521,28 +521,28 @@ mod tests {
         }
     }
 
-    fn app() -> VectorcraftApp {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    fn app() -> VectorwaraqApp {
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         app
     }
 
-    fn rect(app: &mut VectorcraftApp) -> u64 {
+    fn rect(app: &mut VectorwaraqApp) -> u64 {
         app.session.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap()["id"].as_u64().unwrap()
     }
 
     /// The fields of the open dialog, as automation lists them.
-    fn fields(app: &VectorcraftApp) -> Value {
+    fn fields(app: &VectorwaraqApp) -> Value {
         open_dialogs(app).last().and_then(|d| d.fields.clone()).unwrap_or(Value::Null)
     }
 
-    fn effects(app: &VectorcraftApp, id: u64) -> Vec<vectorcraft_doc::Effect> {
-        app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().appearance.effects.clone()
+    fn effects(app: &VectorwaraqApp, id: u64) -> Vec<vectorwaraq_doc::Effect> {
+        app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().appearance.effects.clone()
     }
 
     #[test]
     fn lists_the_documents_filters_and_ok_applies_the_selected_one() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         assert!(open(&mut app, &json!({})).is_err(), "no document");
         let mut app = self::app();
         app.session.execute("svgFilter.define", &json!({"xml": SHIFT})).unwrap();
@@ -574,7 +574,7 @@ mod tests {
         app.run("file.new", json!({"width": 120, "height": 120})).unwrap();
         app.run("svgFilter.define", json!({"xml": SHIFT})).unwrap();
         assert_eq!(rect(&mut app), id);
-        let activate = |app: &mut VectorcraftApp, index| app.run("document.activate", json!({"index": index})).unwrap();
+        let activate = |app: &mut VectorwaraqApp, index| app.run("document.activate", json!({"index": index})).unwrap();
         let undo = app.session.active().unwrap().history.undo.len();
 
         activate(&mut app, 0);
@@ -613,8 +613,8 @@ mod tests {
         let mut app = self::app();
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        let dir = vectorcraft_testkit::TempDir::new("svg-filter-drawing-revert");
-        let path = dir.join("drawing.vectorcraft");
+        let dir = vectorwaraq_testkit::TempDir::new("svg-filter-drawing-revert");
+        let path = dir.join("drawing.vectorwaraq");
         app.run("svgFilter.define", json!({"xml": SHIFT})).unwrap();
         let object = rect(&mut app);
         app.run("file.saveAs", json!({"path": path})).unwrap();
@@ -659,7 +659,7 @@ mod tests {
         app.session.execute("svgFilter.apply", &json!({"name": "Shift"})).unwrap();
         app.session.execute("appearance.setActiveItem", &json!({"index": 0})).unwrap();
         let dialog = dialog_id(KIND);
-        let reopen = |app: &mut VectorcraftApp| app.run("effect.dialog", json!({"effect": "svg.filter", "index": 0, "item": null})).unwrap();
+        let reopen = |app: &mut VectorwaraqApp| app.run("effect.dialog", json!({"effect": "svg.filter", "index": 0, "item": null})).unwrap();
         // A held filter is selected; OK puts the other in its place.
         reopen(&mut app);
         assert_eq!(fields(&app)[SELECTED], "Shift");
@@ -676,10 +676,10 @@ mod tests {
         // Deleted: shown as missing, nothing selected, OK off.
         app.session.execute("svgFilter.delete", &json!({"name": "Other"})).unwrap();
         app.session.execute("svgFilter.apply", &json!({"name": "Other", "index": 0, "item": null, "xml": ""})).ok();
-        let gone = vectorcraft_doc::Effect { id: "svg.filter".into(), params: json!({"name": "Gone"}), visible: true };
+        let gone = vectorwaraq_doc::Effect { id: "svg.filter".into(), params: json!({"name": "Gone"}), visible: true };
         app.session
             .edit("Plant", |d, _| {
-                d.node_mut(vectorcraft_doc::NodeId(id)).unwrap().appearance.effects = vec![gone];
+                d.node_mut(vectorwaraq_doc::NodeId(id)).unwrap().appearance.effects = vec![gone];
                 Ok(())
             })
             .unwrap();
@@ -688,14 +688,14 @@ mod tests {
         answer_dialog(&mut app, dialog, &[], true);
         assert_eq!(open_dialogs(&app).len(), 1, "OK waits for a choice");
         // An applied filter the document never held opens as code to save.
-        let kept = vectorcraft_doc::Effect {
+        let kept = vectorwaraq_doc::Effect {
             id: "svg.filter".into(),
             params: json!({"name": "Kept", "xml": "<filter id=\"Kept\"><feOffset dx=\"1\"/></filter>"}),
             visible: true,
         };
         app.session
             .edit("Plant", |d, _| {
-                d.node_mut(vectorcraft_doc::NodeId(id)).unwrap().appearance.effects = vec![kept];
+                d.node_mut(vectorwaraq_doc::NodeId(id)).unwrap().appearance.effects = vec![kept];
                 Ok(())
             })
             .unwrap();

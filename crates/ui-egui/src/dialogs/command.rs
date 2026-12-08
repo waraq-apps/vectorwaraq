@@ -4,15 +4,15 @@
 
 use std::sync::Arc;
 
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind};
-use craft::ui::runtime::env::{Label, LengthUnits, UnitKind};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind};
+use waraq::ui::runtime::env::{Label, LengthUnits, UnitKind};
 use serde_json::{Map, Value};
 
 use super::form;
 use super::host::{HeldOptions, PreviewsOn as _, open_held_with, preview_canvas};
 use super::preview::LivePreview;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The open parameter dialog and what it keeps between frames.
 #[derive(Default)]
@@ -65,10 +65,10 @@ struct Setting {
 }
 
 impl Setting {
-    fn of(app: &VectorcraftApp) -> Self {
+    fn of(app: &VectorwaraqApp) -> Self {
         Self {
-            cmyk: app.session.active().is_some_and(|s| s.doc.color_mode == vectorcraft_doc::ColorMode::Cmyk),
-            // PLAN: assumed `canvas::rulers::general_lengths(&VectorcraftApp) -> LengthUnits` (cv.B5)
+            cmyk: app.session.active().is_some_and(|s| s.doc.color_mode == vectorwaraq_doc::ColorMode::Cmyk),
+            // PLAN: assumed `canvas::rulers::general_lengths(&VectorwaraqApp) -> LengthUnits` (cv.B5)
             units: crate::canvas::rulers::general_lengths(app),
             sliver_units: crate::canvas::rulers::lengths(app, sliver_unit(app.session.stroke_unit())),
         }
@@ -85,14 +85,14 @@ impl Setting {
 
 /// The unit Hairline Slivers' widths show in for the stroke unit `stroke`: `stroke`, or points
 /// when `stroke` rounds the narrowest width to 0.
-fn sliver_unit(stroke: vectorcraft_doc::Unit) -> vectorcraft_doc::Unit {
-    if stroke.number(*vectorcraft_engine::HAIRLINE_SLIVER_WIDTH_RANGE.start()) == "0" { vectorcraft_doc::Unit::Points } else { stroke }
+fn sliver_unit(stroke: vectorwaraq_doc::Unit) -> vectorwaraq_doc::Unit {
+    if stroke.number(*vectorwaraq_engine::HAIRLINE_SLIVER_WIDTH_RANGE.start()) == "0" { vectorwaraq_doc::Unit::Points } else { stroke }
 }
 
 /// Opens the parameter dialog of `command`, headed `label`, on `params` (a menu item's own values, `__params` for the
 /// fixed ones, `__rowGutterLinked` for Area Type Options' linked Row Gutter and `__doc` for the uid of the document
 /// whose objects the dialog edits).
-pub(crate) fn open(app: &mut VectorcraftApp, command: &str, label: &str, mut params: Map<String, Value>) -> Result<Value, String> {
+pub(crate) fn open(app: &mut VectorwaraqApp, command: &str, label: &str, mut params: Map<String, Value>) -> Result<Value, String> {
     let doc = match params.remove("__doc") {
         None => None,
         Some(value) => Some(value.as_u64().ok_or("`__doc` must be a document id")?),
@@ -125,14 +125,14 @@ pub(crate) fn open(app: &mut VectorcraftApp, command: &str, label: &str, mut par
         HostedParamDialog::command(&ctx, command, fields, move |fields| {
             ParamDialog::command(key.clone(), heading.clone(), command_params(&key, &opening, setting))
                 .previews_on(previews, canvas)
-                .values(craft::ui::contract::Bind::bound(fields))
+                .values(waraq::ui::contract::Bind::bound(fields))
         })
         // The Preview box starts off, as production's dialogs did (#5360).
         .preview_off()
     };
     let ok_token = token.clone();
     let cancel_token = token.clone();
-    let options = HeldOptions { cancel: Some(Box::new(move |app: &mut VectorcraftApp| cancel(app, &cancel_token))), ..Default::default() };
+    let options = HeldOptions { cancel: Some(Box::new(move |app: &mut VectorwaraqApp| cancel(app, &cancel_token))), ..Default::default() };
     let id = open_held_with(app, dialog, move |app, answer| confirm(app, &ok_token, &answer.fields).map(|_| ()), options).ok_or("no window")?;
     app.command_dialog.open = Some(Open {
         id,
@@ -153,7 +153,7 @@ pub(crate) fn open(app: &mut VectorcraftApp, command: &str, label: &str, mut par
 
 /// One pass of the open dialog, after the shell's: the rules that tie rows together, then the live preview. Never
 /// runs a command inside the dialog host's lock.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some(mut open) = app.command_dialog.open.take() else { return };
     step(app, &mut open);
     // Nothing the step runs opens a dialog; a holder set meanwhile is the newer one.
@@ -162,7 +162,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
     }
 }
 
-fn step(app: &mut VectorcraftApp, open: &mut Open) {
+fn step(app: &mut VectorwaraqApp, open: &mut Open) {
     if !on_document(app, open) {
         return;
     }
@@ -210,7 +210,7 @@ fn step(app: &mut VectorcraftApp, open: &mut Open) {
 /// error keeps it open with the reason under its rows. A dialog opened on one document's objects (`__doc`, its uid)
 /// closes as Cancel does and runs nothing once another document is the active one. That dialog, and a dialog that
 /// previews, stays open and runs nothing once File > Revert replaced the content of the document it opened on.
-fn confirm(app: &mut VectorcraftApp, token: &Arc<()>, fields: &DialogFields) -> Result<Value, String> {
+fn confirm(app: &mut VectorwaraqApp, token: &Arc<()>, fields: &DialogFields) -> Result<Value, String> {
     let open = app.command_dialog.open.take_if(|o| Arc::ptr_eq(&o.token, token)).ok_or("the dialog is gone")?;
     if reverted(app, &open) {
         app.command_dialog.open = Some(open);
@@ -225,8 +225,8 @@ fn confirm(app: &mut VectorcraftApp, token: &Arc<()>, fields: &DialogFields) -> 
         open.preview.clone().commit(app, &open.command, value)
     } else {
         // A tool's click-to-size shape (Flare) goes on the active perspective plane while the grid shows.
-        let at = |x: &str, y: &str| Some(vectorcraft_geom::Point::new(value.get(x)?.as_f64()?, value.get(y)?.as_f64()?));
-        match at("cx", "cy").or_else(|| at("x", "y")).and_then(|pt| vectorcraft_engine::perspective_click(&app.session, &open.command, &value, pt)) {
+        let at = |x: &str, y: &str| Some(vectorwaraq_geom::Point::new(value.get(x)?.as_f64()?, value.get(y)?.as_f64()?));
+        match at("cx", "cy").or_else(|| at("x", "y")).and_then(|pt| vectorwaraq_engine::perspective_click(&app.session, &open.command, &value, pt)) {
             Some((c, p)) => app.run(&c, p),
             None => app.run(&open.command, value),
         }
@@ -238,7 +238,7 @@ fn confirm(app: &mut VectorcraftApp, token: &Arc<()>, fields: &DialogFields) -> 
 }
 
 /// Cancel: rolls back the preview of the dialog `token` names.
-fn cancel(app: &mut VectorcraftApp, token: &Arc<()>) {
+fn cancel(app: &mut VectorwaraqApp, token: &Arc<()>) {
     if let Some(open) = app.command_dialog.open.take_if(|o| Arc::ptr_eq(&o.token, token))
         && on_document(app, &open)
         && !reverted(app, &open)
@@ -247,14 +247,14 @@ fn cancel(app: &mut VectorcraftApp, token: &Arc<()>) {
     }
 }
 
-fn on_document(app: &VectorcraftApp, open: &Open) -> bool {
+fn on_document(app: &VectorwaraqApp, open: &Open) -> bool {
     open.doc.is_none_or(|(uid, _)| app.session.active().is_some_and(|st| st.uid == uid))
 }
 
 /// Whether the active document is the one the dialog opened on (`__doc`, or the active one for a dialog that
 /// previews), with its content replaced by File > Revert since: a preview shown before belonged to the content
 /// thrown away.
-fn reverted(app: &VectorcraftApp, open: &Open) -> bool {
+fn reverted(app: &VectorwaraqApp, open: &Open) -> bool {
     open.reverts_of.is_some_and(|(uid, reverts)| app.session.active().is_some_and(|st| st.uid == uid && st.reverts != reverts))
 }
 
@@ -382,7 +382,7 @@ fn call(command: &str, fixed: &Map<String, Value>, linked: Option<f64>, mut para
     if command == crate::addons::cutting::WEED {
         let zero = |s: &Value| match s {
             Value::Null => true,
-            Value::String(t) => vectorcraft_doc::Unit::Points.parse(t).or_else(|| t.trim().parse().ok()) == Some(0.0),
+            Value::String(t) => vectorwaraq_doc::Unit::Points.parse(t).or_else(|| t.trim().parse().ok()) == Some(0.0),
             v => v.as_f64() == Some(0.0),
         };
         let by_count = params.get("spacing").is_none_or(zero);
@@ -394,10 +394,10 @@ fn call(command: &str, fixed: &Map<String, Value>, linked: Option<f64>, mut para
 /// Does `command` take parameter `key` (its params description names it)?
 fn takes(command: &str, key: &str) -> bool {
     // An app command (Rotate View) is checked against its own params doc.
-    let params = vectorcraft_engine::find_command(command)
+    let params = vectorwaraq_engine::find_command(command)
         .map(|c| c.params)
         .or_else(|| crate::menus::UI_COMMANDS.iter().find(|c| c.0 == command).map(|c| c.3));
-    params.is_some_and(|params| vectorcraft_engine::check_keys(command, params, &serde_json::json!({ key: null })).is_ok())
+    params.is_some_and(|params| vectorwaraq_engine::check_keys(command, params, &serde_json::json!({ key: null })).is_ok())
 }
 
 /// The parameters of the commands this dialog edits that are distances.
@@ -426,13 +426,13 @@ fn lengths(command: &str) -> &'static [&'static str] {
 /// command has one: the field refuses a distance typed outside it.
 pub(crate) fn length_range(command: &str, key: &str) -> Option<std::ops::RangeInclusive<f64>> {
     match (command, key) {
-        ("object.textWrap.options", "offset") => Some(vectorcraft_engine::TEXT_WRAP_OFFSET_RANGE),
+        ("object.textWrap.options", "offset") => Some(vectorwaraq_engine::TEXT_WRAP_OFFSET_RANGE),
         // The bounding shapes take an offset of 0 or more, and the command refuses one that takes
         // the shape past the canvas edge.
         (crate::addons::pathtools::BOUNDING_RECTANGLE | crate::addons::pathtools::BOUNDING_CIRCLE, "offset") => {
-            Some(0.0..=vectorcraft_engine::MAX_COORD)
+            Some(0.0..=vectorwaraq_engine::MAX_COORD)
         }
-        ("object.path.cleanUp", "sliverWidth") | ("select.object.hairlineSlivers", "width") => Some(vectorcraft_engine::HAIRLINE_SLIVER_WIDTH_RANGE),
+        ("object.path.cleanUp", "sliverWidth") | ("select.object.hairlineSlivers", "width") => Some(vectorwaraq_engine::HAIRLINE_SLIVER_WIDTH_RANGE),
         _ => None,
     }
 }
@@ -492,7 +492,7 @@ fn choices(command: &str, key: &str) -> Option<form::Choices> {
     }
 }
 
-/// Object › Rasterize › Anti-aliasing: the modes `vectorcraft_render::AntiAlias` names, with its
+/// Object › Rasterize › Anti-aliasing: the modes `vectorwaraq_render::AntiAlias` names, with its
 /// labels, as the Rasterize effect's dialog lists them (`effect.rs`, `own_choices`).
 const RASTERIZE_ANTI_ALIAS: form::Choices = &[("None", "none"), ("Art Optimized", "art"), ("Type Optimized", "type")];
 
@@ -548,23 +548,23 @@ const VERTICAL_ALIGN: form::Choices = &[("Top", "top"), ("Center", "center"), ("
 #[cfg(test)]
 mod tests {
     use serde_json::json;
-    use vectorcraft_doc::{NodeKind, TextFlow, VerticalAlign};
-    use vectorcraft_engine::Session;
+    use vectorwaraq_doc::{NodeKind, TextFlow, VerticalAlign};
+    use vectorwaraq_engine::Session;
 
     use super::*;
     use crate::i18n::LangExt as _;
 
     /// An app with a window context, so a dialog can open.
-    fn windowed() -> VectorcraftApp {
-        crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()))
+    fn windowed() -> VectorwaraqApp {
+        crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()))
     }
 
-    fn id_of(app: &VectorcraftApp) -> DialogId {
+    fn id_of(app: &VectorwaraqApp) -> DialogId {
         app.command_dialog.open.as_ref().expect("a command dialog is open").id
     }
 
     /// One frame's pump, twice: the pump of this dialog and then the host's drain of its answers.
-    fn pump(app: &mut VectorcraftApp) {
+    fn pump(app: &mut VectorwaraqApp) {
         let ctx = app.ui_ctx.clone().unwrap();
         for _ in 0..2 {
             crate::dialogs::host::pump(app, &ctx);
@@ -572,19 +572,19 @@ mod tests {
     }
 
     /// Sets `field` as automation does and runs a frame.
-    fn set(app: &mut VectorcraftApp, field: &str, value: Value) {
+    fn set(app: &mut VectorwaraqApp, field: &str, value: Value) {
         let (ctx, id) = (app.ui_ctx.clone().unwrap(), id_of(app));
         app.dialogs().unwrap().with(|h| h.set_json_field(&ctx, id, field, value)).unwrap();
         pump(app);
     }
 
-    fn answer_ok(app: &mut VectorcraftApp) {
+    fn answer_ok(app: &mut VectorwaraqApp) {
         let (ctx, id) = (app.ui_ctx.clone().unwrap(), id_of(app));
         app.dialogs().unwrap().with(|h| h.confirm_by_id(&ctx, id));
         pump(app);
     }
 
-    fn answer_cancel(app: &mut VectorcraftApp) {
+    fn answer_cancel(app: &mut VectorwaraqApp) {
         let (ctx, id) = (app.ui_ctx.clone().unwrap(), id_of(app));
         app.dialogs().unwrap().with(|h| h.cancel_by_id(&ctx, id));
         pump(app);
@@ -593,7 +593,7 @@ mod tests {
     /// The text area of node `$id`.
     macro_rules! area {
         ($app:expr, $id:expr) => {
-            match &$app.session.doc().unwrap().doc.node(vectorcraft_doc::NodeId($id)).unwrap().kind {
+            match &$app.session.doc().unwrap().doc.node(vectorwaraq_doc::NodeId($id)).unwrap().kind {
                 NodeKind::Text(t) => &t.area,
                 _ => panic!("text"),
             }
@@ -601,7 +601,7 @@ mod tests {
     }
 
     /// A window app with the object `command` edits selected → the object's id.
-    fn prepared(command: &str) -> (VectorcraftApp, u64) {
+    fn prepared(command: &str) -> (VectorwaraqApp, u64) {
         let mut app = windowed();
         app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
         let rect = json!({"x": 10, "y": 10, "width": 20, "height": 20});
@@ -627,24 +627,24 @@ mod tests {
     }
 
     /// The top-left pixel of the selected raster.
-    fn corner(app: &VectorcraftApp) -> [u8; 4] {
+    fn corner(app: &VectorwaraqApp) -> [u8; 4] {
         pixel(app, false)
     }
 
     /// The top-left or the middle pixel of the selected raster.
-    fn pixel(app: &VectorcraftApp, middle: bool) -> [u8; 4] {
+    fn pixel(app: &VectorwaraqApp, middle: bool) -> [u8; 4] {
         let st = app.session.active().unwrap();
         let key = st.selection.objects.iter().find_map(|id| match st.doc.node(*id).map(|n| &n.kind) {
             Some(NodeKind::Image(i)) => Some(i.key.clone()),
             _ => None,
         });
-        let decoded = craft_image_codecs::decode(&st.doc.images[&key.expect("the object became an image")].bytes).unwrap();
+        let decoded = waraq_image_codecs::decode(&st.doc.images[&key.expect("the object became an image")].bytes).unwrap();
         let img = image::RgbaImage::from_raw(decoded.width(), decoded.height(), decoded.to_rgba8()).unwrap();
         let (x, y) = if middle { (img.width() / 2, img.height() / 2) } else { (0, 0) };
         img.get_pixel(x, y).0
     }
 
-    fn cols(app: &VectorcraftApp) -> u64 {
+    fn cols(app: &VectorwaraqApp) -> u64 {
         crate::panels::pattern_options::repeat_fields(app).unwrap()["cols"].as_u64().unwrap()
     }
 
@@ -654,15 +654,15 @@ mod tests {
         use egui::{Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect, pos2, vec2};
 
         let viewport = Rect::from_min_size(Pos2::ZERO, vec2(800.0, 500.0));
-        let type_and_accept = |app: &mut VectorcraftApp, command: &str, name: &str, role: Role, value: &str, preview: bool| {
+        let type_and_accept = |app: &mut VectorwaraqApp, command: &str, name: &str, role: Role, value: &str, preview: bool| {
             let ctx = app.ui_ctx.clone().unwrap();
             let time = std::cell::Cell::new(0.0);
-            let frame = |app: &mut VectorcraftApp, events: Vec<Event>| {
+            let frame = |app: &mut VectorwaraqApp, events: Vec<Event>| {
                 ctx.enable_accesskit();
                 time.set(time.get() + 0.1);
                 crate::testing::app_frame(app, &ctx, RawInput { events, time: Some(time.get()), screen_rect: Some(viewport), ..Default::default() })
             };
-            let locate = |app: &mut VectorcraftApp, label: &str, role: Role| {
+            let locate = |app: &mut VectorwaraqApp, label: &str, role: Role| {
                 frame(app, vec![]);
                 let nodes = frame(app, vec![]).platform_output.accesskit_update.unwrap().nodes;
                 let node = nodes
@@ -679,7 +679,7 @@ mod tests {
                 assert!(viewport.contains(at), "{command}: {label} is reachable");
                 at
             };
-            let click = |app: &mut VectorcraftApp, at: Pos2| {
+            let click = |app: &mut VectorwaraqApp, at: Pos2| {
                 frame(app, vec![Event::PointerMoved(at)]);
                 for pressed in [true, false] {
                     frame(app, vec![Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE }]);
@@ -719,7 +719,7 @@ mod tests {
 
     #[test]
     fn area_type_options_choices_match_the_params_doc() {
-        let doc = vectorcraft_engine::find_command("text.areaOptions").unwrap().params;
+        let doc = vectorwaraq_engine::find_command("text.areaOptions").unwrap().params;
         for key in ["firstBaseline", "verticalAlign"] {
             let values: Vec<&str> = choices("text.areaOptions", key).unwrap().iter().map(|(_, v)| *v).collect();
             assert!(doc.contains(&format!("{key}?: {}", values.join("|"))), "{key}: {values:?}");
@@ -736,7 +736,7 @@ mod tests {
             command: &'static str,
             field: &'static str,
             value: Value,
-            effect: fn(&VectorcraftApp, u64) -> bool,
+            effect: fn(&VectorwaraqApp, u64) -> bool,
         }
         let rows = [
             Row {
@@ -749,7 +749,7 @@ mod tests {
                 command: "text.areaOptions",
                 field: "firstBaseline",
                 value: json!("emBoxHeight"),
-                effect: |app, id| area!(app, id).first_baseline == vectorcraft_doc::FirstBaseline::EmBoxHeight,
+                effect: |app, id| area!(app, id).first_baseline == vectorwaraq_doc::FirstBaseline::EmBoxHeight,
             },
             Row { command: "text.areaOptions", field: "flow", value: json!("rows"), effect: |app, id| area!(app, id).flow == TextFlow::Rows },
             Row { command: "object.rasterize", field: "background", value: json!("white"), effect: |app, _| corner(app) == [255, 255, 255, 255] },
@@ -786,7 +786,7 @@ mod tests {
     #[test]
     fn a_row_gutter_left_as_opened_follows_the_gutter() {
         let (mut app, id) = prepared("text.areaOptions");
-        let gutters = |app: &VectorcraftApp| (area!(app, id).gutter, area!(app, id).row_gutter);
+        let gutters = |app: &VectorwaraqApp| (area!(app, id).gutter, area!(app, id).row_gutter);
         crate::menus::invoke(&mut app, "text.areaOptions", json!({}));
         set(&mut app, "rowGutter", json!(30.0));
         answer_ok(&mut app);
@@ -862,10 +862,10 @@ mod tests {
     #[test]
     fn grid_repeat_options_refuse_values_from_before_file_revert() {
         let (mut app, id) = prepared("object.repeat.options");
-        let dir = vectorcraft_testkit::TempDir::new("grid-repeat-revert");
+        let dir = vectorwaraq_testkit::TempDir::new("grid-repeat-revert");
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
         crate::menus::invoke(&mut app, "object.repeat.options", json!({}));
         set(&mut app, "preview", json!(true));
         set(&mut app, "cols", json!(3));
@@ -884,7 +884,7 @@ mod tests {
         assert_eq!(app.session.active().unwrap().history.undo.len(), undo);
         assert!(matches!(
             app.dialogs().unwrap().with(|h| h.held_state(dialog)),
-            Some(craft::ui::dialog::HeldOk::Refused(reason)) if reason.as_str().contains("document was reverted")
+            Some(waraq::ui::dialog::HeldOk::Refused(reason)) if reason.as_str().contains("document was reverted")
         ));
 
         answer_cancel(&mut app);
@@ -920,7 +920,7 @@ mod tests {
         assert!(lengths("object.textWrap.options").contains(&"offset"));
         assert!(!lengths("object.textWrap.options").contains(&"invert"));
         let range = length_range("object.textWrap.options", "offset").expect("a range");
-        assert_eq!(range, vectorcraft_engine::TEXT_WRAP_OFFSET_RANGE);
+        assert_eq!(range, vectorwaraq_engine::TEXT_WRAP_OFFSET_RANGE);
         assert_eq!(length_range("object.textWrap.options", "invert"), None);
         assert_eq!(length_range("text.areaOptions", "inset"), None);
         let mut s = Session::new();
@@ -976,13 +976,13 @@ mod tests {
     /// menus has a row for each label.
     #[test]
     fn choice_fields_list_the_values_their_commands_take() {
-        use vectorcraft_doc::pattern::TileType;
-        use vectorcraft_render::AntiAlias;
+        use vectorwaraq_doc::pattern::TileType;
+        use vectorwaraq_render::AntiAlias;
         let listed = |command: &str, key: &str| choices(command, key).unwrap_or_else(|| panic!("{command} {key}: a choice"));
         let aa: Vec<(&str, &str)> = AntiAlias::ALL.iter().map(|a| (a.label(), a.id())).collect();
         assert_eq!(listed("object.rasterize", "antiAlias"), aa.as_slice());
         for (_, value) in listed("object.rasterize", "background") {
-            assert!(vectorcraft_doc::Background::parse(value).is_some(), "{value}");
+            assert!(vectorwaraq_doc::Background::parse(value).is_some(), "{value}");
         }
         for (label, value) in listed("object.repeat.options", "gridType") {
             let tile = TileType::parse(value, None).unwrap_or_else(|| panic!("{value}"));
@@ -1016,10 +1016,10 @@ mod tests {
     use crate::addons::packaging::{SET_FOLD_ANGLE, SET_ROLE};
 
     /// A window app with two rectangles, `a` a crease and `b` a cut line, nothing selected → (app, a, b).
-    fn fold_lines() -> (VectorcraftApp, u64, u64) {
+    fn fold_lines() -> (VectorwaraqApp, u64, u64) {
         let mut app = windowed();
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
-        let rect = |app: &mut VectorcraftApp, x: f64| {
+        let rect = |app: &mut VectorwaraqApp, x: f64| {
             app.run("shape.rectangle", json!({"x": x, "y": 20, "width": 40, "height": 40})).unwrap()["id"].as_u64().unwrap()
         };
         let (a, b) = (rect(&mut app, 20.0), rect(&mut app, 100.0));
@@ -1030,14 +1030,14 @@ mod tests {
     }
 
     /// The angle the open Set Fold Angle… dialog shows.
-    fn shown_angle(app: &VectorcraftApp) -> Option<f64> {
+    fn shown_angle(app: &VectorwaraqApp) -> Option<f64> {
         let id = id_of(app);
         app.dialogs().unwrap().with(|h| h.get_by_id::<HostedParamDialog>(id).and_then(|d| d.fields().number("angle")))
     }
 
     /// Set Fold Angle… from its menu item → the angle its dialog opens on, the dialog then canceled; `None` when no
     /// dialog opens.
-    fn opened_angle(app: &mut VectorcraftApp) -> Option<f64> {
+    fn opened_angle(app: &mut VectorwaraqApp) -> Option<f64> {
         crate::menus::invoke(app, SET_FOLD_ANGLE, json!({}));
         app.command_dialog.open.as_ref()?;
         pump(app);
@@ -1047,9 +1047,9 @@ mod tests {
     }
 
     /// The angle the selection's fold lines fold at, after selecting `id`.
-    fn fold_angle(app: &mut VectorcraftApp, id: u64) -> Option<f64> {
+    fn fold_angle(app: &mut VectorwaraqApp, id: u64) -> Option<f64> {
         app.run("select.set", json!({"ids": [id]})).unwrap();
-        vectorcraft_engine::cmd::selection_fold_angles(&app.session).angle
+        vectorwaraq_engine::cmd::selection_fold_angles(&app.session).angle
     }
 
     #[test]
@@ -1126,10 +1126,10 @@ mod tests {
     #[test]
     fn set_fold_angle_s_ok_refuses_the_lines_file_revert_restored() {
         let (mut app, a, _) = fold_lines();
-        let dir = vectorcraft_testkit::TempDir::new("fold-angle-revert");
+        let dir = vectorwaraq_testkit::TempDir::new("fold-angle-revert");
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
         app.run("select.set", json!({"ids": [a]})).unwrap();
         crate::menus::invoke(&mut app, SET_FOLD_ANGLE, json!({}));
         pump(&mut app);
@@ -1144,7 +1144,7 @@ mod tests {
         assert_eq!(app.session.active().unwrap().history.undo.len(), undo);
         assert!(matches!(
             app.dialogs().unwrap().with(|h| h.held_state(id)),
-            Some(craft::ui::dialog::HeldOk::Refused(reason)) if reason.as_str().contains("document was reverted")
+            Some(waraq::ui::dialog::HeldOk::Refused(reason)) if reason.as_str().contains("document was reverted")
         ));
 
         answer_cancel(&mut app);
@@ -1181,18 +1181,18 @@ mod tests {
     /// narrowest width (0.001 pt) to 0.
     #[test]
     fn sliver_widths_show_in_the_stroke_unit_unless_it_rounds_them_to_zero() {
-        use vectorcraft_doc::Unit;
+        use vectorwaraq_doc::Unit;
         assert_eq!(sliver_unit(Unit::Points), Unit::Points);
         assert_eq!(sliver_unit(Unit::Millimeters), Unit::Millimeters);
         assert_eq!(sliver_unit(Unit::Inches), Unit::Points);
         assert!(lengths("object.path.cleanUp").contains(&"sliverWidth"));
         assert!(lengths("select.object.hairlineSlivers").contains(&"width"));
-        assert_eq!(length_range("object.path.cleanUp", "sliverWidth"), Some(vectorcraft_engine::HAIRLINE_SLIVER_WIDTH_RANGE));
+        assert_eq!(length_range("object.path.cleanUp", "sliverWidth"), Some(vectorwaraq_engine::HAIRLINE_SLIVER_WIDTH_RANGE));
     }
 
     /// The dialogs `ui.inspect` lists, by id and key.
-    fn inspected_kinds(app: &VectorcraftApp) -> Vec<Value> {
-        let dialogs = app.dialogs().unwrap().with(|host| craft::automation::dialogs::inspect(host));
+    fn inspected_kinds(app: &VectorwaraqApp) -> Vec<Value> {
+        let dialogs = app.dialogs().unwrap().with(|host| waraq::automation::dialogs::inspect(host));
         dialogs.as_array().unwrap().iter().map(|d| json!([d["id"], d["key"]])).collect()
     }
 
@@ -1221,7 +1221,7 @@ mod tests {
         pump(&mut app);
         let (id, kinds) = (id_of(&app), inspected_kinds(&app));
         // Which opening of the dialog shows: the host numbers every open, so a dialog opened again has a new number.
-        let shown_serial = |app: &VectorcraftApp, id: DialogId| app.dialogs().unwrap().with(|host| host.open_serial(id));
+        let shown_serial = |app: &VectorwaraqApp, id: DialogId| app.dialogs().unwrap().with(|host| host.open_serial(id));
         let serial = shown_serial(&app, id);
         assert_eq!(kinds.len(), 1, "{kinds:?}");
         assert!(serial.is_some());
@@ -1238,9 +1238,9 @@ mod tests {
     /// opens its dialog, as running the command waits for it.
     #[test]
     fn param_dialog_waits_for_a_plug_in_still_loading() {
-        use vectorcraft_plugins::wat as tpl;
+        use vectorwaraq_plugins::wat as tpl;
         let id = "test.ui.paramdialogloading";
-        let dir = std::env::temp_dir().join(format!("vectorcraft-ui-param-dialog-loading-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("vectorwaraq-ui-param-dialog-loading-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let manifest = format!(r#"{{"id":"{id}","name":"Test {id}","version":"1","kind":"filter","commands":[{{"id":"look","label":"Look"}}]}}"#);
@@ -1250,10 +1250,10 @@ mod tests {
         app.session.attach_plugin_store(dir.clone());
         let command = format!("plugin.{id}.look");
         let loading = app.session.plugins_loading();
-        let before = vectorcraft_engine::find_command(&command).is_some();
+        let before = vectorwaraq_engine::find_command(&command).is_some();
         let opened = app.run("ui.paramDialog", json!({"command": command, "params": {}}));
-        let (after, shown) = (vectorcraft_engine::find_command(&command).is_some(), app.command_dialog.open.is_some());
-        vectorcraft_plugins::registry::remove(id);
+        let (after, shown) = (vectorwaraq_engine::find_command(&command).is_some(), app.command_dialog.open.is_some());
+        vectorwaraq_plugins::registry::remove(id);
         let _ = std::fs::remove_dir_all(&dir);
         assert!(loading, "the store loads in the background");
         assert!(!before, "the plug-in's command is not registered while it loads");

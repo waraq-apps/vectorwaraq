@@ -2,12 +2,12 @@
 //! Temporarily, `holdToolKeys`): the tool it chose stays until the key is let go, and then the tool
 //! active before comes back. A quick press chooses the tool for good.
 
-use craft::ui::runtime::commands::{FirePhase, FireSource, Fired};
+use waraq::ui::runtime::commands::{FirePhase, FireSource, Fired};
 
-use super::VectorcraftApp;
+use super::VectorwaraqApp;
 
 /// A key let go this many seconds or more after its press returns to the tool active before it.
-/// VectorCraft's own value.
+/// VectorWaraq's own value.
 pub(crate) const HOLD_SECONDS: f64 = 0.25;
 
 /// A tool shortcut's key held down since it chose its tool.
@@ -34,7 +34,7 @@ pub(crate) struct HeldTool {
 /// returns to the earlier key's tool, and letting go of the earlier key then returns to the tool before
 /// both. With the preference on, a key's repeats choose nothing: a key held down chooses its tool once.
 /// With it off, each repeat chooses the tool again.
-pub(super) fn choose(app: &mut VectorcraftApp, ctx: &egui::Context, fired: &Fired) {
+pub(super) fn choose(app: &mut VectorwaraqApp, ctx: &egui::Context, fired: &Fired) {
     let Some(tool) = fired.command.id.strip_prefix("tool:") else { return };
     // Only a key is held: a click on a Tools button, a menu row or the palette chooses the tool and no more.
     let hold = app.session.prefs.hold_tool_keys && fired.source == FireSource::Key;
@@ -70,7 +70,7 @@ pub(super) fn choose(app: &mut VectorcraftApp, ctx: &egui::Context, fired: &Fire
 /// A press that reaches the active tool, a drag of the Zoom, Hand or Rotate View tool, or the
 /// tool's dialog opened with Enter, uses the tool of the key held last when that tool is active,
 /// also when that and the key's release come between two passes of [`follow`].
-pub(crate) fn note_tool_use(app: &mut VectorcraftApp) {
+pub(crate) fn note_tool_use(app: &mut VectorwaraqApp) {
     let active = app.session.tool_id();
     if let Some(held) = app.held_tool.last_mut().filter(|h| h.tool == active) {
         held.used = true;
@@ -79,7 +79,7 @@ pub(crate) fn note_tool_use(app: &mut VectorcraftApp) {
 
 /// The release of a tool key: times the hold it ended, then decides. A release that comes with the window
 /// losing the keyboard goes to another window, so it ends every hold without going back.
-pub(super) fn release(app: &mut VectorcraftApp, ctx: &egui::Context, fired: &Fired) {
+pub(super) fn release(app: &mut VectorwaraqApp, ctx: &egui::Context, fired: &Fired) {
     if ctx.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::WindowFocused(false)))) {
         app.held_tool.clear();
         return;
@@ -95,7 +95,7 @@ pub(super) fn release(app: &mut VectorcraftApp, ctx: &egui::Context, fired: &Fir
 /// quick and the tool was not used. A key let go during a drag, with the button held or with a dialog
 /// open, goes back once that ends. Choosing another tool or turning the preference off ends every
 /// hold without going back.
-pub(super) fn follow(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(super) fn follow(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     // The keys go to another window: whatever release comes later, or none, ends this window's holds without going
     // back.
     if ctx.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::WindowFocused(false)))) {

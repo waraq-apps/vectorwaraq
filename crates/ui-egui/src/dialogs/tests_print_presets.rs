@@ -6,22 +6,22 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use serde_json::json;
-use vectorcraft_engine::Session;
-use vectorcraft_engine::cmd::printpresets::DEFAULT_PRESET;
+use vectorwaraq_engine::Session;
+use vectorwaraq_engine::cmd::printpresets::DEFAULT_PRESET;
 
 use super::preset_manager::{ManagerAction, ManagerEvent, PresetManager};
 use super::tests_print::{call, confirm, fields, is_open, pump, set, try_set};
-use crate::{Services, VectorcraftApp};
+use crate::{Services, VectorwaraqApp};
 
 /// A manager button, as the manager files it; the pump carries it out.
-fn press(app: &mut VectorcraftApp, act: ManagerAction) {
+fn press(app: &mut VectorwaraqApp, act: ManagerAction) {
     let dialogs = app.dialogs().expect("the test app has a window");
     dialogs.with(|h| h.get_mut::<PresetManager>().expect("the manager is open").queue(ManagerEvent::Action(act)));
     pump(app);
 }
 
-fn new_app(services: Services) -> VectorcraftApp {
-    crate::testing::windowed(VectorcraftApp::new(Session::new(), services))
+fn new_app(services: Services) -> VectorwaraqApp {
+    crate::testing::windowed(VectorwaraqApp::new(Session::new(), services))
 }
 
 #[test]
@@ -44,7 +44,7 @@ fn the_print_dialog_saves_and_loads_presets() {
     assert!(is_open(&app), "the Print dialog stays open");
     assert_eq!(fields(&app)["preset"], "Proofs");
     let saved = &app.session.prefs.print_presets[0].settings;
-    assert_eq!((saved.copies, saved.media), (4, vectorcraft_pdf::Media::A4));
+    assert_eq!((saved.copies, saved.media), (4, vectorwaraq_pdf::Media::A4));
     // Applying a preset (the list, or an agent) loads its settings.
     set(&mut app, "preset", json!(DEFAULT_PRESET));
     pump(&mut app);
@@ -72,12 +72,12 @@ fn file_print_with_params_prints_a_preset_by_name() {
         w.borrow_mut().push(b.to_vec());
         Ok(())
     };
-    let mut app = VectorcraftApp::new(Session::new(), Services { write: Some(Box::new(write)), ..Default::default() });
+    let mut app = VectorwaraqApp::new(Session::new(), Services { write: Some(Box::new(write)), ..Default::default() });
     app.run("file.new", json!({"width": 200, "height": 100, "artboards": 4})).unwrap();
     app.run("print.presets.save", json!({"name": "Sheet", "settings": {"artboards": "range", "range": "4"}})).unwrap();
     let r = app.run("file.print", json!({"path": "/tmp/sheet.pdf", "preset": "Sheet"})).unwrap();
     assert_eq!(r["pages"], 1, "{r}");
-    assert_eq!(vectorcraft_pdf::info(&written.borrow()[0], None).unwrap().pages.len(), 1);
+    assert_eq!(vectorwaraq_pdf::info(&written.borrow()[0], None).unwrap().pages.len(), 1);
 }
 
 #[test]
@@ -148,7 +148,7 @@ fn print_presets_difference_caption_uses_the_visible_default_name() {
             ctx.enable_accesskit();
             let screen = Rect::from_min_size(Pos2::ZERO, vec2(800.0, height));
             let mut time = 0.0;
-            let mut draw = |app: &mut VectorcraftApp, events| {
+            let mut draw = |app: &mut VectorwaraqApp, events| {
                 time += 0.25;
                 crate::testing::app_frame(app, &ctx, RawInput { events, time: Some(time), screen_rect: Some(screen), ..Default::default() })
             };

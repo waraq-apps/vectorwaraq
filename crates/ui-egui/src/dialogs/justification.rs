@@ -16,18 +16,18 @@
 //! Behaviour reference (public documentation):
 //! <https://helpx.adobe.com/illustrator/desktop/design-with-text/edit-format-text/adjust-word-and-letterspacing-in-justified-text.html>.
 
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind};
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind};
 // PLAN: assumed paths of `UnitKind` and `DialogId`
-use craft::ui::dialog::DialogId;
-use craft::ui::runtime::env::UnitKind;
+use waraq::ui::dialog::DialogId;
+use waraq::ui::runtime::env::UnitKind;
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::{JustificationOptions, SingleWordJustify};
+use vectorwaraq_doc::{JustificationOptions, SingleWordJustify};
 
 use super::host::{PreviewsOn as _, preview_canvas};
 use super::preview::LivePreview;
 use super::warichu::set_shared;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The dialog kind of Justification.
 pub const KIND: &str = "justification";
@@ -52,7 +52,7 @@ pub(crate) struct Open {
 }
 
 impl Open {
-    fn in_opening_document(&self, app: &VectorcraftApp) -> bool {
+    fn in_opening_document(&self, app: &VectorwaraqApp) -> bool {
         app.session.active().is_some_and(|st| (st.uid, st.reverts) == self.document)
     }
 }
@@ -117,7 +117,7 @@ fn form(fields: &mut DialogFields, canvas: Option<egui::Id>) -> ParamDialog<'_> 
 }
 
 /// Open Justification on the paragraph attributes the Paragraph panel shows.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     crate::panels::character::text_style(app).ok_or("select some type first")?;
     let active = app.session.active().ok_or("no document open")?;
     let document = (active.uid, active.reverts);
@@ -180,11 +180,11 @@ pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
 /// on the dialog's type and range. After Select All in threaded text the type is every frame of
 /// the edited frame's thread as the document holds it now; when that frame is no longer threaded,
 /// every paragraph in that frame.
-fn params(app: &VectorcraftApp, fields: &DialogFields, open: &Open) -> Map<String, Value> {
+fn params(app: &VectorwaraqApp, fields: &DialogFields, open: &Open) -> Map<String, Value> {
     let was = |key: &str| open.initial.number(key);
     let mut p = open.targets.as_object().cloned().unwrap_or_default();
     if let (Some(id), Some(st)) = (open.story, app.session.active()) {
-        let story = st.doc.story_of(vectorcraft_doc::NodeId(id));
+        let story = st.doc.story_of(vectorwaraq_doc::NodeId(id));
         p.remove("start");
         p.remove("end");
         if story.len() >= 2 {
@@ -219,7 +219,7 @@ fn changes(p: &Map<String, Value>) -> bool {
 
 /// Runs once per frame: previews the dialog's values while Preview is on and they are in order, and
 /// rolls the preview back when the dialog went away without OK.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some(mut open) = app.justification.take() else { return };
     let shown =
         app.dialogs().and_then(|d| d.with(|h| h.get_mut_by_id::<HostedParamDialog>(open.id).map(|d| (d.is_previewing(), d.fields().clone()))));
@@ -245,12 +245,12 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
 mod tests {
     use super::super::warichu::driver;
     use super::*;
-    use vectorcraft_engine::Session;
-    use vectorcraft_engine::doc::{NodeId, NodeKind, ParaStyle};
+    use vectorwaraq_engine::Session;
+    use vectorwaraq_engine::doc::{NodeId, NodeKind, ParaStyle};
 
     /// A selected area type object with two paragraphs.
-    fn app() -> (VectorcraftApp, u64) {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    fn app() -> (VectorwaraqApp, u64) {
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
         let id = app.run("text.create", json!({"x": 10, "y": 10, "text": "One\nTwo", "area": {"width": 200, "height": 100}})).unwrap()["id"]
             .as_u64()
@@ -259,7 +259,7 @@ mod tests {
         (app, id)
     }
 
-    fn paras(app: &VectorcraftApp, id: u64) -> (ParaStyle, ParaStyle) {
+    fn paras(app: &VectorwaraqApp, id: u64) -> (ParaStyle, ParaStyle) {
         match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
             NodeKind::Text(t) => (t.para_at(0).clone(), t.para_at(1).clone()),
             _ => panic!("not text"),
@@ -341,7 +341,7 @@ mod tests {
                 let screen = Rect::from_min_size(Pos2::ZERO, vec2(800.0, height));
                 let undo = app.session.active().unwrap().history.undo.len();
                 let mut time = 0.0;
-                let mut draw = |app: &mut VectorcraftApp, events| {
+                let mut draw = |app: &mut VectorwaraqApp, events| {
                     time += 0.25;
                     crate::testing::app_frame(app, &ctx, RawInput { events, time: Some(time), screen_rect: Some(screen), ..Default::default() })
                 };
@@ -378,7 +378,7 @@ mod tests {
                         .unwrap_or_else(|| panic!("{lang} 800x{height}: missing {role:?} {name:?}"));
                     (target, disabled)
                 };
-                let click = |draw: &mut dyn FnMut(&mut VectorcraftApp, Vec<Event>) -> egui::FullOutput, app: &mut VectorcraftApp, at| {
+                let click = |draw: &mut dyn FnMut(&mut VectorwaraqApp, Vec<Event>) -> egui::FullOutput, app: &mut VectorwaraqApp, at| {
                     draw(app, vec![Event::PointerMoved(at)]);
                     for pressed in [true, false] {
                         draw(app, vec![Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE }]);
@@ -434,8 +434,8 @@ mod tests {
 
     /// A threaded story of three frames, first selected with the Type tool and Select All; a
     /// frame joined or left while the dialog is open is read at OK.
-    fn threaded(frames: usize) -> (VectorcraftApp, Vec<u64>) {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    fn threaded(frames: usize) -> (VectorwaraqApp, Vec<u64>) {
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 900, "height": 300})).unwrap();
         let story = "The quick brown fox jumps over the lazy dog and keeps running far beyond the first frame.\n".repeat(6);
         let area = json!({"x": 10, "y": 10, "text": story, "size": 12, "area": {"width": 150, "height": 60}});
@@ -490,8 +490,8 @@ mod tests {
     /// A threaded story of three frames, its second frame locked and its third hidden, a type object
     /// of its own, and the first frame selected with the Selection tool → the app, the frames and
     /// the other type object.
-    fn story_selected_in_its_first_frame() -> (VectorcraftApp, [u64; 3], u64) {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    fn story_selected_in_its_first_frame() -> (VectorwaraqApp, [u64; 3], u64) {
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 900, "height": 300})).unwrap();
         let story = "The quick brown fox jumps over the lazy dog.\n".repeat(12);
         let area = json!({"x": 10, "y": 10, "text": story, "size": 12, "area": {"width": 150, "height": 60}});
@@ -508,7 +508,7 @@ mod tests {
     }
 
     /// Every paragraph's Auto Leading in `id`.
-    fn auto_leadings(app: &VectorcraftApp, id: u64) -> Vec<f64> {
+    fn auto_leadings(app: &VectorwaraqApp, id: u64) -> Vec<f64> {
         match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
             NodeKind::Text(t) => (0..t.paragraph_count()).map(|i| t.para_at(i).justification.auto_leading).collect(),
             _ => panic!("not text"),
@@ -555,7 +555,7 @@ mod tests {
         assert!(auto_leadings(&app, c).iter().all(|l| *l == 150.0), "undo restores the hidden frame");
     }
 
-    fn two_drawings() -> (VectorcraftApp, u64) {
+    fn two_drawings() -> (VectorwaraqApp, u64) {
         let (mut app, id) = app();
         app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
         let second = app.run("text.create", json!({"x": 10, "y": 10, "text": "Other drawing"})).unwrap()["id"].as_u64().unwrap();
@@ -616,10 +616,10 @@ mod tests {
     #[test]
     fn justification_does_not_preview_or_apply_after_revert() {
         let (mut app, id) = app();
-        let dir = vectorcraft_testkit::TempDir::new("justification-revert");
+        let dir = vectorwaraq_testkit::TempDir::new("justification-revert");
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
         app.run("text.setFormat", json!({"ids": [id], "autoLeading": 145})).unwrap();
         app.run("ui.justification", json!({})).unwrap();
         driver::set(&mut app, "autoLeading", json!(180));
@@ -631,10 +631,10 @@ mod tests {
         app.run("select.set", json!({"ids": [id]})).unwrap();
         driver::pump(&mut app);
         assert_eq!(paras(&app, id).0.justification.auto_leading, 120.0);
-        let dialog = craft::ui::dialog::dialog_id(KIND);
+        let dialog = waraq::ui::dialog::dialog_id(KIND);
         crate::tests::picks::answer_dialog(&mut app, dialog, &[], true);
         assert_eq!(paras(&app, id).0.justification.auto_leading, 120.0);
-        assert!(matches!(app.dialogs().unwrap().with(|h| h.held_state(dialog)), Some(craft::ui::dialog::HeldOk::Refused(_))));
+        assert!(matches!(app.dialogs().unwrap().with(|h| h.held_state(dialog)), Some(waraq::ui::dialog::HeldOk::Refused(_))));
 
         driver::cancel(&mut app);
         app.run("ui.justification", json!({})).unwrap();

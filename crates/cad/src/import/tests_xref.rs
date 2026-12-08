@@ -6,9 +6,9 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use kurbo::ParamCurve;
-use vectorcraft_color::Paint;
-use vectorcraft_doc::{Document, Node, NodeKind, Unit};
-use vectorcraft_geom::Point;
+use vectorwaraq_color::Paint;
+use vectorwaraq_doc::{Document, Node, NodeKind, Unit};
+use vectorwaraq_geom::Point;
 
 use super::*;
 
@@ -118,7 +118,7 @@ fn stroke(n: &Node) -> [u8; 4] {
 }
 
 /// The one symbol instance of `doc` and its transform.
-fn instance(doc: &Document) -> (String, vectorcraft_geom::Affine) {
+fn instance(doc: &Document) -> (String, vectorwaraq_geom::Affine) {
     let mut out = vec![];
     doc.walk(|n| {
         if let NodeKind::SymbolInstance { symbol, xf } = &n.kind {

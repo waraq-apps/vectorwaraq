@@ -10,27 +10,27 @@
 use std::borrow::Cow;
 use std::sync::Arc;
 
-use craft::behavior::{DisplayOrder, ItemSource, Selection};
-use craft::host::PickRequest;
-use craft::theme::variant::Tone;
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, FieldRefusal, StackDialog, dialog_id};
-use craft::ui::display::{Shade, Text};
-use craft::ui::form::Field;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::{List, ListRow};
-use craft::ui::notices::Notice;
-use craft::ui::patterns::form_dialogs::{DialogFields, Param, ParamRows, set_param_field};
-use craft::ui::runtime::env::{Env, Label};
-use craft::ui::runtime::overlay::CloseReason;
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::style::TypeRole;
-use craft::ui::text::TextField;
+use waraq::behavior::{DisplayOrder, ItemSource, Selection};
+use waraq::host::PickRequest;
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, FieldRefusal, StackDialog, dialog_id};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::notices::Notice;
+use waraq::ui::patterns::form_dialogs::{DialogFields, Param, ParamRows, set_param_field};
+use waraq::ui::runtime::env::{Env, Label};
+use waraq::ui::runtime::overlay::CloseReason;
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::style::TypeRole;
+use waraq::ui::text::TextField;
 use serde_json::Value;
 
 use super::{flattener_presets, pdf_presets, print_presets};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::file_asks::{self, Owner};
 
 /// The most presets the list shows before it scrolls (about ten rows).
@@ -140,13 +140,13 @@ pub(crate) struct Source {
     /// The selected saved preset's name is a field in the detail column.
     pub renames: bool,
     /// The presets, built-in ones first.
-    pub rows: fn(&VectorcraftApp) -> Vec<ManagerRow>,
+    pub rows: fn(&VectorwaraqApp) -> Vec<ManagerRow>,
     /// The stored value of the preset `name`, to see that the details no longer show what is stored.
-    pub stored: fn(&VectorcraftApp, &str) -> Value,
+    pub stored: fn(&VectorwaraqApp, &str) -> Value,
     /// The detail column of the preset `name`.
-    pub detail: fn(&VectorcraftApp, &str) -> Vec<Detail>,
+    pub detail: fn(&VectorwaraqApp, &str) -> Vec<Detail>,
     /// Carries out an event on the selected preset; the name to select afterwards, `None` to keep the selection.
-    pub run: fn(&mut VectorcraftApp, &ManagerEvent, &str) -> Result<Option<String>, String>,
+    pub run: fn(&mut VectorwaraqApp, &ManagerEvent, &str) -> Result<Option<String>, String>,
 }
 
 /// The row whose name is `name`, case and surrounding space ignored.
@@ -163,7 +163,7 @@ pub(crate) fn above(saved: Option<usize>, built_ins: usize) -> usize {
 /// Ask for a preset file and run `command` on it. Select the first imported preset if the manager
 /// that opened the picker is still open.
 pub(crate) fn import(
-    app: &mut VectorcraftApp,
+    app: &mut VectorwaraqApp,
     key: &'static str,
     command: &'static str,
     filter: &str,
@@ -191,7 +191,7 @@ pub(crate) fn import(
 
 /// Export…: run `command` on the preset `name` and write its file through a save panel that suggests
 /// [`export_file_name`] (the web downloads it under that name). Returns at once: the answer arrives later.
-pub(crate) fn export(app: &mut VectorcraftApp, command: &str, ext: &str, name: &str) -> Result<Option<String>, String> {
+pub(crate) fn export(app: &mut VectorwaraqApp, command: &str, ext: &str, name: &str) -> Result<Option<String>, String> {
     let file = export_file_name(name, ext);
     crate::io::save_command_output_named(app, command, &file, serde_json::json!({ "names": [name] }), |_, _| Ok(Value::Null))?;
     Ok(None)
@@ -203,11 +203,11 @@ pub(crate) fn export(app: &mut VectorcraftApp, command: &str, ext: &str, name: &
 pub(crate) fn export_file_name(name: &str, ext: &str) -> String {
     let stem = name.trim().trim_start_matches('[').trim_end_matches(']').trim();
     let stem = if stem.is_empty() { "Preset" } else { stem };
-    format!("{}.{ext}", vectorcraft_engine::cmd::library::file_stem_for(stem))
+    format!("{}.{ext}", vectorwaraq_engine::cmd::library::file_stem_for(stem))
 }
 
 /// Opens the manager of `source` on the preset `selected` (the first one when none has that name).
-pub(crate) fn open(app: &mut VectorcraftApp, source: &'static Source, selected: &str) {
+pub(crate) fn open(app: &mut VectorwaraqApp, source: &'static Source, selected: &str) {
     let rows = (source.rows)(app);
     let selected = find(&rows, selected).or(rows.first()).map(|row| row.name.clone()).unwrap_or_default();
     let stored = (source.stored)(app, &selected);
@@ -219,7 +219,7 @@ pub(crate) fn open(app: &mut VectorcraftApp, source: &'static Source, selected: 
 }
 
 /// Runs `f` on the open manager `id`; `None` when it is not open.
-fn with_manager<R>(app: &VectorcraftApp, id: DialogId, f: impl FnOnce(&mut PresetManager) -> R) -> Option<R> {
+fn with_manager<R>(app: &VectorwaraqApp, id: DialogId, f: impl FnOnce(&mut PresetManager) -> R) -> Option<R> {
     app.dialogs()?.with(|h| h.get_mut_by_id::<PresetManager>(id).map(f))
 }
 
@@ -487,14 +487,14 @@ fn show_detail(ui: &mut egui::Ui, detail: &mut [Detail], events: &mut Vec<Manage
 /// the selected preset's details are rebuilt when they differ from the store, so a value being typed is never
 /// overwritten and a change made elsewhere (an import, the editor's OK, a command) shows at once. A pass drains the
 /// queue once, so a second pass of the same frame finds none.
-pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     // PLAN: assumed `print_presets::SOURCE` (export-w20): a `static Source` like `pdf_presets::SOURCE`.
     for source in [&pdf_presets::SOURCE, &print_presets::SOURCE, &flattener_presets::SOURCE] {
         pump_source(app, ctx, source);
     }
 }
 
-fn pump_source(app: &mut VectorcraftApp, ctx: &egui::Context, source: &'static Source) {
+fn pump_source(app: &mut VectorwaraqApp, ctx: &egui::Context, source: &'static Source) {
     let id = dialog_id(source.key);
     let Some((events, mut selected)) = with_manager(app, id, |m| (m.take_events(), m.selected.clone())) else {
         return;

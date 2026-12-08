@@ -1,53 +1,53 @@
 //! The Import PDF dialog: opening and placing multi-page and password-protected PDFs.
 
-use craft::ui::dialog::{HeldOk, StackDialog};
+use waraq::ui::dialog::{HeldOk, StackDialog};
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
-use vectorcraft_doc::NodeKind;
-use vectorcraft_engine::Session;
-use vectorcraft_testkit::ai;
-use vectorcraft_testkit::pdf::{PdfPage, first_extra, pdf, pdf_with};
+use vectorwaraq_doc::NodeKind;
+use vectorwaraq_engine::Session;
+use vectorwaraq_testkit::ai;
+use vectorwaraq_testkit::pdf::{PdfPage, first_extra, pdf, pdf_with};
 
 use super::import_pdf::ImportPdfDialog;
 use super::*;
-use crate::{VectorcraftApp, io};
+use crate::{VectorwaraqApp, io};
 
-fn app() -> VectorcraftApp {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+fn app() -> VectorwaraqApp {
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
     app
 }
 
-fn ctx(app: &VectorcraftApp) -> egui::Context {
+fn ctx(app: &VectorwaraqApp) -> egui::Context {
     app.ui_ctx.clone().expect("a UI context")
 }
 
 /// The id of the open Import PDF dialog.
-fn dialog_id(app: &VectorcraftApp) -> Option<craft::ui::dialog::DialogId> {
+fn dialog_id(app: &VectorwaraqApp) -> Option<waraq::ui::dialog::DialogId> {
     app.dialogs()?.with(|host| host.get::<ImportPdfDialog>().map(|d| d.id()))
 }
 
-fn is_open(app: &VectorcraftApp) -> bool {
+fn is_open(app: &VectorwaraqApp) -> bool {
     dialog_id(app).is_some()
 }
 
 /// `ui.dialog.set` on the open dialog.
-fn try_set(app: &VectorcraftApp, key: &str, v: serde_json::Value) -> Result<(), String> {
+fn try_set(app: &VectorwaraqApp, key: &str, v: serde_json::Value) -> Result<(), String> {
     let (ctx, id) = (ctx(app), dialog_id(app).ok_or("no Import PDF dialog")?);
     app.dialogs().ok_or("no dialog host")?.with(|host| host.set_json_field(&ctx, id, key, v))
 }
 
-fn set(app: &mut VectorcraftApp, key: &str, v: serde_json::Value) {
+fn set(app: &mut VectorwaraqApp, key: &str, v: serde_json::Value) {
     try_set(app, key, v).unwrap();
 }
 
-fn field(app: &VectorcraftApp, key: &str) -> serde_json::Value {
+fn field(app: &VectorwaraqApp, key: &str) -> serde_json::Value {
     app.dialogs().unwrap().with(|host| host.get::<ImportPdfDialog>().unwrap().json_fields().unwrap()[key].clone())
 }
 
 /// OK as the user presses it: the dialog files it, the pump opens or places, and the dialog closes on success.
 /// `Err` when the pump refused it.
-fn confirm(app: &mut VectorcraftApp) -> Result<(), String> {
+fn confirm(app: &mut VectorwaraqApp) -> Result<(), String> {
     let (ctx, id) = (ctx(app), dialog_id(app).ok_or("no Import PDF dialog")?);
     let dialogs = app.dialogs().ok_or("no dialog host")?;
     dialogs.with(|host| host.confirm_by_id(&ctx, id));
@@ -69,14 +69,14 @@ fn three_pages() -> Vec<u8> {
     pdf(&[PdfPage::new(100.0, 100.0, "0 g 0 0 10 10 re f"), second, PdfPage::new(300.0, 100.0, "1 0 0 rg 0 0 30 30 re f")], None)
 }
 
-fn artboard_widths(app: &VectorcraftApp) -> Vec<f64> {
+fn artboard_widths(app: &VectorwaraqApp) -> Vec<f64> {
     app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect.width()).collect()
 }
 
-fn click_page_footer_ok(app: VectorcraftApp, dismiss: bool) -> egui_kittest::Harness<'static, VectorcraftApp> {
+fn click_page_footer_ok(app: VectorwaraqApp, dismiss: bool) -> egui_kittest::Harness<'static, VectorwaraqApp> {
     let mut fonts = false;
     let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(900.0, 700.0)).build_ui_state(
-        move |ui, app: &mut VectorcraftApp| {
+        move |ui, app: &mut VectorwaraqApp| {
             if !std::mem::replace(&mut fonts, true) {
                 crate::testing::install(ui.ctx());
                 return;
@@ -164,14 +164,14 @@ fn all_pages_and_a_crop_box() {
 }
 
 /// Each layer's objects in the active document: placed documents (true) or not.
-fn placed_pages(app: &VectorcraftApp) -> Vec<bool> {
+fn placed_pages(app: &VectorwaraqApp) -> Vec<bool> {
     let doc = &app.session.active().unwrap().doc;
     doc.layers.iter().flat_map(|l| l.children().cloned().unwrap_or_default()).map(|n| matches!(n.kind, NodeKind::PlacedDocument(_))).collect()
 }
 
 #[test]
 fn import_pdf_pages_as_links_opens_each_page_linked() {
-    let dir = vectorcraft_testkit::TempDir::new("import-pdf-link-pages");
+    let dir = vectorwaraq_testkit::TempDir::new("import-pdf-link-pages");
     let path = dir.join("three.pdf").to_string_lossy().into_owned();
     std::fs::write(&path, three_pages()).unwrap();
     let mut app = app();
@@ -214,7 +214,7 @@ fn import_pdf_pages_as_links_opens_each_page_linked() {
 fn picking_all_or_a_range_sets_the_links_default() {
     let mut app = app();
     io::open_bytes(&mut app, "three.pdf", &three_pages(), Some("/tmp/three.pdf".into())).unwrap();
-    let on = |app: &VectorcraftApp| field(app, "linksOn") == json!(true);
+    let on = |app: &VectorwaraqApp| field(app, "linksOn") == json!(true);
     assert!(on(&app), "All: checked");
     set(&mut app, "allPages", json!(false));
     assert!(!on(&app), "Range: cleared");
@@ -272,15 +272,15 @@ fn a_password_protected_pdf_asks_for_its_password() {
 }
 
 /// The placed object: its kind (clip group or not) and bounds.
-fn placed(app: &VectorcraftApp) -> (bool, vectorcraft_geom::Rect) {
+fn placed(app: &VectorwaraqApp) -> (bool, vectorwaraq_geom::Rect) {
     let st = app.session.active().unwrap();
     let n = st.doc.node(st.selection.objects[0]).unwrap();
     let NodeKind::Group { clip, .. } = n.kind else { panic!("{:?}", n.kind) };
     (clip, n.geometric_bounds().unwrap())
 }
 
-fn place(app: &mut VectorcraftApp, bytes: &[u8], extra: serde_json::Value) -> Result<serde_json::Value, String> {
-    let mut p = json!({"name": "three.pdf", "dataBase64": vectorcraft_format::base64_encode(bytes)});
+fn place(app: &mut VectorwaraqApp, bytes: &[u8], extra: serde_json::Value) -> Result<serde_json::Value, String> {
+    let mut p = json!({"name": "three.pdf", "dataBase64": vectorwaraq_format::base64_encode(bytes)});
     if let (Some(o), serde_json::Value::Object(e)) = (p.as_object_mut(), extra) {
         o.extend(e);
     }
@@ -321,7 +321,7 @@ fn placing_a_pdf_page_asks_for_the_page_and_crop_box() {
     let (clip, b) = placed(&app);
     assert!(clip, "clipped to the art box");
     assert_eq!((b.width(), b.height()), (50.0, 60.0));
-    assert_eq!(b.center(), vectorcraft_geom::Point::new(100.0, 120.0), "where `at` asked");
+    assert_eq!(b.center(), vectorwaraq_geom::Point::new(100.0, 120.0), "where `at` asked");
     assert_eq!(app.session.clipboard, clipboard, "the clipboard is untouched");
     assert_eq!(app.session.doc().unwrap().history.undo.len(), undo + 1, "one undo step");
     // With a page, no dialog; Bounding Box places the art itself.
@@ -337,7 +337,7 @@ fn placing_a_pdf_page_asks_for_the_page_and_crop_box() {
     assert_eq!(placed(&app).1.width(), 80.0);
 }
 
-/// A saved `.ai` with several artboards carries its VectorCraft document: opening it restores that
+/// A saved `.ai` with several artboards carries its VectorWaraq document: opening it restores that
 /// document (artboards, layers) instead of asking which pages to import.
 #[test]
 fn opening_a_saved_ai_with_several_artboards_restores_it_without_asking() {
@@ -346,8 +346,8 @@ fn opening_a_saved_ai_with_several_artboards_restores_it_without_asking() {
     app.run("layer.new", json!({"name": "Front"})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 40})).unwrap();
     let saved = app.run("document.save", json!({"format": "ai"})).unwrap();
-    let bytes = vectorcraft_format::base64_decode(saved["dataBase64"].as_str().unwrap()).unwrap();
-    assert!(vectorcraft_pdf::info(&bytes, None).unwrap().pages.len() > 1, "a page per artboard");
+    let bytes = vectorwaraq_format::base64_decode(saved["dataBase64"].as_str().unwrap()).unwrap();
+    assert!(vectorwaraq_pdf::info(&bytes, None).unwrap().pages.len() > 1, "a page per artboard");
 
     io::open_bytes(&mut app, "two.ai", &bytes, Some("/tmp/two.ai".into())).unwrap();
     assert!(!is_open(&app), "no Import PDF dialog");
@@ -358,13 +358,13 @@ fn opening_a_saved_ai_with_several_artboards_restores_it_without_asking() {
     assert!(doc.layers.iter().any(|l| l.name.as_deref() == Some("Front")), "layers come back");
 }
 
-/// A PDF without a VectorCraft document still asks, and placing a saved `.ai` still asks for the page.
+/// A PDF without a VectorWaraq document still asks, and placing a saved `.ai` still asks for the page.
 #[test]
 fn placing_a_saved_ai_still_asks_for_the_page() {
     let mut app = app();
     app.run("artboard.new", json!({"width": 200, "height": 100})).unwrap();
     let saved = app.run("document.save", json!({"format": "ai"})).unwrap();
-    let bytes = vectorcraft_format::base64_decode(saved["dataBase64"].as_str().unwrap()).unwrap();
+    let bytes = vectorwaraq_format::base64_decode(saved["dataBase64"].as_str().unwrap()).unwrap();
     assert!(import_pdf::offer(&mut app, "two.ai", &bytes, None, Some(&json!({}))));
     assert_eq!(field(&app, "mode"), "place");
 }
@@ -509,18 +509,18 @@ fn text_pages(pages: usize) -> Vec<u8> {
 }
 
 /// The type objects of the active document.
-fn type_objects(app: &VectorcraftApp) -> usize {
+fn type_objects(app: &VectorwaraqApp) -> usize {
     let mut n = 0;
     app.session.active().unwrap().doc.walk(|node| n += usize::from(matches!(node.kind, NodeKind::Text(_))));
     n
 }
 
-fn set_pdf_text(app: &mut VectorcraftApp, value: &str) {
+fn set_pdf_text(app: &mut VectorwaraqApp, value: &str) {
     app.run("prefs.set", json!({"key": "pdfTextAs", "value": value})).unwrap();
 }
 
 /// The Import PDF dialog is closed; the fonts the open asked about are let go.
-fn opened(app: &mut VectorcraftApp) {
+fn opened(app: &mut VectorwaraqApp) {
     assert!(!is_open(app), "the Import PDF dialog closed");
     app.ui.pending_fonts.clear();
 }
@@ -579,7 +579,7 @@ fn a_pdf_opened_without_the_dialog_takes_the_pdf_text_preference() {
     opened(&mut app);
     assert_eq!(app.session.prefs.pdf_text_as, "outlines", "the preference stays");
     // An open with linkPages keeps the file's own text, which linked pages show.
-    let dir = vectorcraft_testkit::TempDir::new("import-pdf-text-link-pages");
+    let dir = vectorwaraq_testkit::TempDir::new("import-pdf-text-link-pages");
     let path = dir.join("one.pdf").to_string_lossy().into_owned();
     std::fs::write(&path, &one).unwrap();
     io::open_document(&mut app, &path, &one, Some(path.clone()), &json!({"linkPages": true})).unwrap();
@@ -601,7 +601,7 @@ fn the_text_choice_applies_to_embedded_places_only() {
     assert_eq!(type_objects(&app), 0, "placed as outlines");
     assert_eq!(app.session.prefs.pdf_text_as, "outlines");
     // One page asks nothing: placed by the user, it takes the preference.
-    let one = json!({"name": "one.pdf", "dataBase64": vectorcraft_format::base64_encode(&text_pages(1))});
+    let one = json!({"name": "one.pdf", "dataBase64": vectorwaraq_format::base64_encode(&text_pages(1))});
     crate::place::run_for_user(&mut app, &one).unwrap();
     assert_eq!(type_objects(&app), 0, "the preference");
     set_pdf_text(&mut app, "text");
@@ -610,7 +610,7 @@ fn the_text_choice_applies_to_embedded_places_only() {
 
     // Linked: the choice is not sent, and OK leaves the preference as it is.
     set_pdf_text(&mut app, "outlines");
-    let dir = vectorcraft_testkit::TempDir::new("import-pdf-text-linked");
+    let dir = vectorwaraq_testkit::TempDir::new("import-pdf-text-linked");
     let path = dir.join("two.pdf").to_string_lossy().into_owned();
     std::fs::write(&path, text_pages(2)).unwrap();
     assert!(import_pdf::offer(&mut app, &path, &text_pages(2), Some(path.clone()), Some(&json!({"link": true}))));
@@ -640,7 +640,7 @@ fn the_text_choice_applies_to_embedded_places_only() {
 fn file_place_without_the_dialog_takes_the_pdf_text_preference() {
     let mut app = app();
     set_pdf_text(&mut app, "outlines");
-    let dir = vectorcraft_testkit::TempDir::new("import-pdf-text-at-once");
+    let dir = vectorwaraq_testkit::TempDir::new("import-pdf-text-at-once");
     let path = dir.join("two.pdf").to_string_lossy().into_owned();
     std::fs::write(&path, text_pages(2)).unwrap();
     let embedded = json!({"path": path, "link": false, "showImportOptions": false});
@@ -648,7 +648,7 @@ fn file_place_without_the_dialog_takes_the_pdf_text_preference() {
     assert!(!is_open(&app), "no dialog");
     assert_eq!(type_objects(&app), 0, "the preference: outlines");
 
-    let one = json!({"name": "one.pdf", "dataBase64": vectorcraft_format::base64_encode(&text_pages(1))});
+    let one = json!({"name": "one.pdf", "dataBase64": vectorwaraq_format::base64_encode(&text_pages(1))});
     crate::place::run(&mut app, &one).unwrap();
     assert_eq!(type_objects(&app), 0, "one page from bytes: outlines");
 
@@ -680,7 +680,7 @@ fn file_place_without_the_dialog_takes_the_pdf_text_preference() {
 fn pdf_bytes_without_a_pdf_name_take_the_pdf_text_preference() {
     let mut app = app();
     set_pdf_text(&mut app, "outlines");
-    let data = vectorcraft_format::base64_encode(&text_pages(1));
+    let data = vectorwaraq_format::base64_encode(&text_pages(1));
     crate::place::run(&mut app, &json!({"dataBase64": data, "showImportOptions": false})).unwrap();
     assert!(!is_open(&app), "no dialog");
     assert_eq!(type_objects(&app), 0, "unnamed bytes: outlines");
@@ -714,7 +714,7 @@ fn an_empty_password_asks_for_the_password_of_an_encrypted_pdf() {
 fn an_empty_password_keeps_a_place_linked() {
     let mut app = app();
     set_pdf_text(&mut app, "outlines");
-    let dir = vectorcraft_testkit::TempDir::new("import-pdf-empty-password");
+    let dir = vectorwaraq_testkit::TempDir::new("import-pdf-empty-password");
     let path = dir.join("one.pdf").to_string_lossy().into_owned();
     std::fs::write(&path, text_pages(1)).unwrap();
     for password in [json!(""), json!(null)] {
@@ -739,8 +739,8 @@ fn an_empty_password_keeps_a_place_linked() {
 fn an_empty_password_still_asks_for_the_password() {
     let mut app = app();
     let bytes = pdf(&[PdfPage::new(120.0, 60.0, "1 0 0 rg 0 0 20 20 re f")], Some("pw"));
-    let data = vectorcraft_format::base64_encode(&bytes);
-    let close = |app: &VectorcraftApp| {
+    let data = vectorwaraq_format::base64_encode(&bytes);
+    let close = |app: &VectorwaraqApp| {
         let id = dialog_id(app).expect("an Import PDF dialog");
         assert!(app.dialogs().unwrap().with(|host| host.cancel_by_id(&ctx(app), id)));
         assert!(!is_open(app));

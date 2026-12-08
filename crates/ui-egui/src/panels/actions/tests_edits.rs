@@ -1,8 +1,8 @@
 use std::collections::BTreeSet;
 
-use craft::automation::actions::{ActionColor, ActionList, ActionStep};
-use craft::automation::ui::actions::LibraryPrompt;
-use craft::ui::dialog::{PromptChoice, StackDialog};
+use waraq::automation::actions::{ActionColor, ActionList, ActionStep};
+use waraq::automation::ui::actions::LibraryPrompt;
+use waraq::ui::dialog::{PromptChoice, StackDialog};
 use serde_json::{Value, json};
 
 use super::edits::{self, ActionsQuestion};
@@ -15,32 +15,32 @@ use crate::dialogs::action_set_options::SetOptionsDialog;
 use crate::dialogs::action_stop::RecordStopDialog;
 
 /// The index in `ActionList::actions` of action `action` of set `set` (both in panel order).
-fn global(app: &VectorcraftApp, set: usize, action: usize) -> usize {
+fn global(app: &VectorwaraqApp, set: usize, action: usize) -> usize {
     model::flat(&app.ui.actions, set, action).expect("the action exists")
 }
 
-fn at(app: &VectorcraftApp, set: usize, action: usize) -> &Action {
+fn at(app: &VectorwaraqApp, set: usize, action: usize) -> &Action {
     app.ui.actions.action(global(app, set, action)).expect("the action exists")
 }
 
 /// The steps of action `action` in set `set`, each as its command and params.
-fn steps(app: &VectorcraftApp, set: usize, action: usize) -> Vec<(String, Value)> {
+fn steps(app: &VectorwaraqApp, set: usize, action: usize) -> Vec<(String, Value)> {
     at(app, set, action).steps.iter().map(|s| (s.command.clone(), s.params.clone())).collect()
 }
 
 /// Excludes the given steps of an action that has none excluded.
-fn exclude(app: &mut VectorcraftApp, set: usize, action: usize, steps: &[usize]) {
+fn exclude(app: &mut VectorwaraqApp, set: usize, action: usize, steps: &[usize]) {
     let at = global(app, set, action);
     for &step in steps {
         app.ui.actions.set_step(at, step, false).expect("the step exists");
     }
 }
 
-fn excluded(app: &VectorcraftApp, set: usize, action: usize) -> BTreeSet<usize> {
+fn excluded(app: &VectorwaraqApp, set: usize, action: usize) -> BTreeSet<usize> {
     at(app, set, action).disabled.clone()
 }
 
-fn clear_steps(app: &mut VectorcraftApp, set: usize, action: usize) {
+fn clear_steps(app: &mut VectorwaraqApp, set: usize, action: usize) {
     let at = global(app, set, action);
     while app.ui.actions.step_count(at) > 0 {
         app.ui.actions.delete_step(at, 0).expect("the step exists");
@@ -48,7 +48,7 @@ fn clear_steps(app: &mut VectorcraftApp, set: usize, action: usize) {
 }
 
 /// The function key of an action as `(key, cmd, shift)`; none for no key.
-fn key_of(app: &VectorcraftApp, set: usize, action: usize) -> Option<(u8, bool, bool)> {
+fn key_of(app: &VectorwaraqApp, set: usize, action: usize) -> Option<(u8, bool, bool)> {
     model::function_key(at(app, set, action)).map(|k| (k.key, k.cmd, k.shift))
 }
 
@@ -58,51 +58,51 @@ fn built_in() -> Value {
 }
 
 /// The current set: where a recording goes.
-fn current_set(app: &VectorcraftApp) -> Option<String> {
+fn current_set(app: &VectorwaraqApp) -> Option<String> {
     app.ui.action_set.clone()
 }
 
 /// Clicks the header of the set `name`: it is selected and current.
-fn select_set(app: &mut VectorcraftApp, name: &str) {
+fn select_set(app: &mut VectorwaraqApp, name: &str) {
     app.ui.actions_panel.selected = Some(ActionSelection::Set(name.to_string()));
     app.ui.action_set = Some(name.to_string());
 }
 
 /// The name of the set the recording in progress goes into.
-fn recording_set(app: &VectorcraftApp) -> Option<String> {
+fn recording_set(app: &VectorwaraqApp) -> Option<String> {
     let (set, ..) = app.ui.recording.as_ref()?;
     model::set_name(&app.ui.actions, *set).map(str::to_string)
 }
 
 /// Field `field` of the open `D`, as `ui.inspect` reports it.
-fn dialog_field<D: StackDialog>(app: &VectorcraftApp, field: &str) -> Value {
+fn dialog_field<D: StackDialog>(app: &VectorwaraqApp, field: &str) -> Value {
     let fields = app.dialogs().and_then(|d| d.with(|h| h.get::<D>().and_then(StackDialog::json_fields)));
     fields.expect("the dialog is open")[field].clone()
 }
 
 /// The index field `field` of the open `D`.
-fn dialog_index<D: StackDialog>(app: &VectorcraftApp, field: &str) -> Option<usize> {
+fn dialog_index<D: StackDialog>(app: &VectorwaraqApp, field: &str) -> Option<usize> {
     dialog_field::<D>(app, field).as_u64().and_then(|i| usize::try_from(i).ok())
 }
 
 /// The name of the set the open `D` holds.
-fn dialog_set<D: StackDialog>(app: &VectorcraftApp) -> Option<String> {
+fn dialog_set<D: StackDialog>(app: &VectorwaraqApp) -> Option<String> {
     set_names(app).get(dialog_index::<D>(app, "set")?).cloned()
 }
 
 /// The name of the action the open `D` holds.
-fn dialog_action<D: StackDialog>(app: &VectorcraftApp) -> Option<String> {
+fn dialog_action<D: StackDialog>(app: &VectorwaraqApp) -> Option<String> {
     let flat = model::flat(&app.ui.actions, dialog_index::<D>(app, "set")?, dialog_index::<D>(app, "action")?)?;
     app.ui.actions.action(flat).map(|a| a.name.clone())
 }
 
 /// What the open Actions question asks, when it is Reset's or Clear's.
-fn library_question(app: &VectorcraftApp) -> Option<LibraryPrompt> {
+fn library_question(app: &VectorwaraqApp) -> Option<LibraryPrompt> {
     app.dialogs()?.with(|h| h.get::<ActionsQuestion>().and_then(|q| q.0.tag_as::<LibraryPrompt>().cloned()))
 }
 
 /// Answers the open Actions question as its buttons do, and takes the answer as the frame's pump does.
-fn answer(app: &mut VectorcraftApp, choice: PromptChoice) {
+fn answer(app: &mut VectorwaraqApp, choice: PromptChoice) {
     if choice == PromptChoice::Cancel {
         cancel_dialog::<ActionsQuestion>(app);
     } else {
@@ -119,12 +119,12 @@ fn answer(app: &mut VectorcraftApp, choice: PromptChoice) {
 }
 
 /// The panel menu's Delete.
-fn menu_delete(app: &mut VectorcraftApp) {
+fn menu_delete(app: &mut VectorwaraqApp) {
     let ran = menu::run(app, &CommandRef::from(ActionsPanelCommands::Delete).id, &Value::Null);
     ran.expect("Delete is a row of the panel menu").expect("the menu runs it");
 }
 
-fn new_doc(app: &mut VectorcraftApp) {
+fn new_doc(app: &mut VectorwaraqApp) {
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
 }
 
@@ -231,7 +231,7 @@ fn stale_set_options_do_not_rename_the_set_that_took_its_index() {
 #[test]
 fn deleting_sets_moves_or_clears_the_selected_action() {
     let mut app = app_with_sets();
-    let named = |app: &VectorcraftApp| match app.ui.actions_panel.selected {
+    let named = |app: &VectorwaraqApp| match app.ui.actions_panel.selected {
         Some(ActionSelection::Action(i)) => app.ui.actions.action(i).map(|a| a.name.clone()),
         _ => None,
     };
@@ -672,7 +672,7 @@ fn new_action_refuses_bad_params_and_adds_nothing() {
     ] {
         assert_eq!(app.run(NEW_ACTION, p.clone()).unwrap_err(), want, "{p}");
     }
-    if crate::keymap::platform() == craft::keymap::Platform::Windows {
+    if crate::keymap::platform() == waraq::keymap::Platform::Windows {
         for (key, cmd) in [(1, false), (1, true), (4, true), (6, true)] {
             let want = format!("{} cannot be used on Windows", FunctionKey { key, cmd, shift: false }.text());
             assert_eq!(app.run(NEW_ACTION, json!({"set": 1, "name": "A", "key": key, "cmd": cmd})).unwrap_err(), want);
@@ -711,7 +711,7 @@ fn action_options_sets_the_function_key_and_color_and_keeps_the_steps() {
     use crate::dialogs::action_set_options::open_action;
     let mut app = app_with_sets();
     open_action(&mut app, 1, 1);
-    let fill = |app: &mut VectorcraftApp| {
+    let fill = |app: &mut VectorwaraqApp| {
         assert_eq!(
             (
                 dialog_field::<SetOptionsDialog>(app, "key"),
@@ -994,7 +994,7 @@ fn every_pathfinder_effect_item_step_holds_the_options_its_click_applies() {
         .into_iter()
         .filter(|item| {
             item.command == "effect.apply"
-                && item.params.get("effect").and_then(Value::as_str).is_some_and(vectorcraft_effects::takes_pathfinder_options)
+                && item.params.get("effect").and_then(Value::as_str).is_some_and(vectorwaraq_effects::takes_pathfinder_options)
         })
         .collect();
     assert!(!items.is_empty());
@@ -1072,7 +1072,7 @@ fn insert_select_path_stores_the_selected_path_changes_nothing_and_plays_by_sele
     app.run("select.set", json!({"ids": [second]})).unwrap();
     let before = undo_steps(&app);
     play(&mut app, 0, 0).unwrap();
-    assert_eq!(app.session.active().unwrap().selection.objects, [vectorcraft_doc::NodeId(first)], "the step selected the stored path");
+    assert_eq!(app.session.active().unwrap().selection.objects, [vectorwaraq_doc::NodeId(first)], "the step selected the stored path");
     assert_eq!(x(&app), 2.0, "the move after it moved the stored path");
     assert_eq!(left_of(&app, second), 110.0, "and not the path selected before");
     assert_eq!(undo_steps(&app), before + 1, "the action plays as one undo step");
@@ -1082,7 +1082,7 @@ fn insert_select_path_stores_the_selected_path_changes_nothing_and_plays_by_sele
 fn insert_select_path_refuses_what_is_not_one_whole_path_and_changes_nothing() {
     let (mut app, _, [first, second]) = app_with_two_rectangles();
     let place = json!({"set": 0, "action": 0});
-    let refused = |app: &mut VectorcraftApp, params: Value, want: &str| {
+    let refused = |app: &mut VectorwaraqApp, params: Value, want: &str| {
         let selection = app.session.active().map(|st| st.selection.objects.clone());
         assert_eq!(app.run(INSERT_SELECT_PATH, params.clone()).unwrap_err(), want, "{params}");
         assert_eq!(steps(app, 0, 0).len(), 3, "{params}");

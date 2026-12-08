@@ -7,11 +7,11 @@
 use crate::{Action, Cursor, Mods, Overlay, PointerEvent, PointerKind, Tool, ToolContext, ToolKey};
 use serde_json::{Value, json};
 use std::collections::HashMap;
-use vectorcraft_doc::{
+use vectorwaraq_doc::{
     Node, NodeId, NodeKind,
     dimension::{self, Dimension, DimensionMode, DimensionOptions, DimensionSource, FreePoint, Orientation, PointRef, SegmentRef},
 };
-use vectorcraft_geom::{BezPath, Point, Rect, Vec2};
+use vectorwaraq_geom::{BezPath, Point, Rect, Vec2};
 
 /// The three kinds of dimension the tool draws.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -60,7 +60,7 @@ type WholeBox = (WholeBoxKey, Option<[(Point, Point); 2]>);
 
 /// The document a path's box is read from, with what identifies it: while an interaction is in
 /// progress, the document as it began; otherwise the document `cx` shows, at its revision.
-fn whole_box_source<'a>(cx: &ToolContext<'a>, node: NodeId) -> (&'a vectorcraft_doc::Document, WholeBoxKey) {
+fn whole_box_source<'a>(cx: &ToolContext<'a>, node: NodeId) -> (&'a vectorwaraq_doc::Document, WholeBoxKey) {
     match cx.interaction_doc {
         Some(began) => (began, (node, (cx.revision.0, 0, std::ptr::from_ref(began).addr()))),
         None => (cx.doc, (node, (cx.revision.0, cx.revision.1, 0))),
@@ -71,7 +71,7 @@ fn whole_box_source<'a>(cx: &ToolContext<'a>, node: NodeId) -> (&'a vectorcraft_
 /// ([`dimension::preview_extents`]): moved out to the outside of the path's strokes, whether Use
 /// Preview Bounds is on or off. The dimension records `"preview": true`, so it measures to there
 /// after later edits too.
-fn whole_ends(doc: &vectorcraft_doc::Document, node: NodeId) -> Option<[(Point, Point); 2]> {
+fn whole_ends(doc: &vectorwaraq_doc::Document, node: NodeId) -> Option<[(Point, Point); 2]> {
     dimension::preview_extents(doc, node)
 }
 
@@ -146,7 +146,7 @@ pub struct DimensionTool {
 }
 
 /// What a linear dimension between `a` and `b` measures with the pointer at `p` while it is
-/// placed (VectorCraft's own rule). Beside the points, where the nearest point of the line
+/// placed (VectorWaraq's own rule). Beside the points, where the nearest point of the line
 /// through them lies between them, the dimension is aligned: it measures the distance between
 /// them. Past either point it measures along an axis. The line through the points and the
 /// perpendicular at that point bound a quarter on each side; the pointer's quarter holds either
@@ -184,7 +184,7 @@ fn extent_box([(left, right), (top, bottom)]: [(Point, Point); 2]) -> Rect {
 }
 
 /// What a dimension of a whole path whose outermost points span `b` ([`extent_box`]) measures
-/// with the pointer at `p` while it is placed (VectorCraft's own rule): above or below the box,
+/// with the pointer at `p` while it is placed (VectorWaraq's own rule): above or below the box,
 /// the path's width (horizontal); to the left or right of it, its height (vertical); past a
 /// corner, the side the pointer is farther out on. Inside the box, or as far out on both sides,
 /// it keeps `current`. A path with no height gives its width, and one with no width its height.
@@ -214,7 +214,7 @@ const ANCHOR_REACH: f64 = 8.0;
 /// `at` as a Shift click picks it: the direction from `last` snapped to 45° steps (from the
 /// constrain angle), the distance kept.
 fn constrained(cx: &ToolContext, last: Point, at: Point) -> Point {
-    last + vectorcraft_geom::constrain_angle_from(at - last, 45.0, cx.constrain_angle)
+    last + vectorwaraq_geom::constrain_angle_from(at - last, 45.0, cx.constrain_angle)
 }
 
 /// Nearest editable segment, with bounded work and no snapping to dimension artwork itself.
@@ -238,7 +238,7 @@ fn pick_among<'a>(cx: &ToolContext, p: Point, roots: impl Iterator<Item = &'a No
                         return;
                     }
                     *budget -= 1;
-                    use vectorcraft_geom::kurbo::ParamCurveNearest;
+                    use vectorwaraq_geom::kurbo::ParamCurveNearest;
                     let near = sp.segment(i).nearest(p, 1e-4);
                     if near.distance_sq < *dist * *dist {
                         *dist = near.distance_sq.sqrt();
@@ -362,8 +362,8 @@ struct PreviewCorner {
 /// revision.
 fn preview_snap(cx: &ToolContext, p: Point, cache: &mut PreviewBoxes) -> PreviewSnap {
     struct Walk<'a, 'c> {
-        symbols: Option<vectorcraft_doc::SymbolBoxes<'a>>,
-        doc: &'a vectorcraft_doc::Document,
+        symbols: Option<vectorwaraq_doc::SymbolBoxes<'a>>,
+        doc: &'a vectorwaraq_doc::Document,
         cache: &'c mut PreviewBoxes,
         p: Point,
         reach: f64,
@@ -388,7 +388,7 @@ fn preview_snap(cx: &ToolContext, p: Point, cache: &mut PreviewBoxes) -> Preview
     /// Whether a point at `q` can be held against `holder`: a path holds it by its anchors, except
     /// a path that cannot (a stroked dot, whose anchors all coincide). Type has no anchors to hold
     /// a point against: a point on it stays where it was picked.
-    fn holds(doc: &vectorcraft_doc::Document, holder: NodeId, q: Point) -> bool {
+    fn holds(doc: &vectorwaraq_doc::Document, holder: NodeId, q: Point) -> bool {
         doc.node(holder).is_some_and(|h| h.path_data().is_none() || FreePoint::on(doc, holder, q).is_some())
     }
     /// The objects that can hold a corner of `n`'s preview bounds, each with whether it can be
@@ -473,7 +473,7 @@ fn preview_snap(cx: &ToolContext, p: Point, cache: &mut PreviewBoxes) -> Preview
         let container = matches!(n.kind, NodeKind::Group { .. } | NodeKind::Layer { .. });
         let measures = match &n.kind {
             NodeKind::Path { .. } | NodeKind::Compound { .. } | NodeKind::Text(_) => true,
-            _ => container && vectorcraft_effects::has_container_appearance(n),
+            _ => container && vectorwaraq_effects::has_container_appearance(n),
         };
         // A path made into a guide draws as a guide, without its strokes or effects. The pointer
         // test includes the right and bottom edges, as the distance test below does.
@@ -509,7 +509,7 @@ fn preview_snap(cx: &ToolContext, p: Point, cache: &mut PreviewBoxes) -> Preview
                 Some(r) => Some(*r),
                 None => read.take().or_else(|| members(n, &mut w.work)).map(|m| {
                     let symbols = w.symbols.get_or_insert_with(|| doc.symbol_boxes());
-                    let r = vectorcraft_effects::preview::visual_bounds(symbols, n);
+                    let r = vectorwaraq_effects::preview::visual_bounds(symbols, n);
                     w.cache.preview.insert(n.id, r);
                     if let Some(r) = r
                         && r != geometric
@@ -583,7 +583,7 @@ fn preview_snap(cx: &ToolContext, p: Point, cache: &mut PreviewBoxes) -> Preview
 }
 
 /// The anchor a pick at `p` lands on instead of `corner`, given `anchor`, the nearest anchor
-/// within reach; `None` when the corner takes it (VectorCraft's own rule). The corner takes the
+/// within reach; `None` when the corner takes it (VectorWaraq's own rule). The corner takes the
 /// pick from the anchors of the path holding it at the same corner of the object's geometric
 /// bounds, which sit on the stroke's centerline. An anchor right on the corner takes it, and so
 /// does the nearest other anchor, of this object or of other art, when it is nearer the pointer
@@ -620,7 +620,7 @@ fn anchor_over_corner(cx: &ToolContext, p: Point, corner: &PreviewCorner, anchor
 /// an end here: it lies a few points off that point. Only with Smart Guides or Snap to Point on.
 /// Bounded work, and the topmost dimension wins a tie, as in [`anchor_under`].
 fn on_dimensions(cx: &ToolContext, p: Point) -> Option<(Point, bool)> {
-    use vectorcraft_geom::kurbo::{ParamCurve, ParamCurveNearest};
+    use vectorwaraq_geom::kurbo::{ParamCurve, ParamCurveNearest};
     #[derive(Default)]
     struct Best {
         end: Option<(f64, Point)>,
@@ -712,7 +712,7 @@ fn on_dimensions(cx: &ToolContext, p: Point) -> Option<(Point, bool)> {
 /// a geometry effect on it, on a part of it or on a group around it draws elsewhere is not taken
 /// where effects are drawn.
 fn dimension_under(cx: &ToolContext, p: Point) -> Option<(NodeId, f64)> {
-    use vectorcraft_geom::kurbo::ParamCurveNearest;
+    use vectorwaraq_geom::kurbo::ParamCurveNearest;
     fn art(n: &Node, p: Point, budget: &mut usize, near: &mut f64) {
         if *budget == 0 || !n.visible {
             return;
@@ -745,8 +745,8 @@ fn dimension_under(cx: &ToolContext, p: Point) -> Option<(NodeId, f64)> {
     if !cx.doc.dimensions {
         return None;
     }
-    let opt = vectorcraft_doc::hit::HitOptions { tol: cx.tol(8.0), ..cx.hit_options() };
-    let hit = vectorcraft_doc::hit::hit_test(cx.doc, p, opt)?;
+    let opt = vectorwaraq_doc::hit::HitOptions { tol: cx.tol(8.0), ..cx.hit_options() };
+    let hit = vectorwaraq_doc::hit::hit_test(cx.doc, p, opt)?;
     let chain: Vec<NodeId> = hit.ancestry.iter().copied().chain([hit.leaf]).collect();
     // The innermost dimension holding the object hit: the one that draws it.
     let at = chain.iter().rposition(|id| cx.doc.node(*id).is_some_and(|n| n.extras().dimension.is_some()))?;
@@ -764,13 +764,13 @@ fn dimension_under(cx: &ToolContext, p: Point) -> Option<(NodeId, f64)> {
     let nodes: Vec<&Node> = chain.iter().filter_map(|id| cx.doc.node(*id)).collect();
     let below = scope_at.map_or(0, |i| i + 1);
     let outline = opt.outline || nodes.iter().skip(below).any(|n| matches!(n.kind, NodeKind::Layer { preview: false, .. }));
-    let item_geometry = |n: &Node| n.appearance.items.iter().any(|item| item.visible() && vectorcraft_effects::has_geometry(item.effects()));
-    let displaced = nodes.iter().enumerate().any(|(i, n)| vectorcraft_effects::has_geometry(&n.appearance.effects) || (i >= at && item_geometry(n)));
+    let item_geometry = |n: &Node| n.appearance.items.iter().any(|item| item.visible() && vectorwaraq_effects::has_geometry(item.effects()));
+    let displaced = nodes.iter().enumerate().any(|(i, n)| vectorwaraq_effects::has_geometry(&n.appearance.effects) || (i >= at && item_geometry(n)));
     // The parts of the dimension the press did not land on count too: a geometry effect on any of
     // them is drawn elsewhere as well.
     let parts_displaced = cx.doc.node(id).is_some_and(|d| {
         d.try_walk(&mut |n| {
-            if vectorcraft_effects::has_geometry(&n.appearance.effects) || item_geometry(n) {
+            if vectorwaraq_effects::has_geometry(&n.appearance.effects) || item_geometry(n) {
                 std::ops::ControlFlow::Break(())
             } else {
                 std::ops::ControlFlow::Continue(())
@@ -822,7 +822,7 @@ type DimensionLine = ((Point, Point), Vec2);
 /// The lines of the visible, unlocked linear dimensions in `doc`, except the preview of the
 /// dimension being placed: a dimension with the id `preview.0` that measures the points
 /// `preview.1`. Bounded work, as in [`on_dimensions`].
-fn dimension_lines(doc: &vectorcraft_doc::Document, preview: (u64, [Point; 2])) -> Vec<DimensionLine> {
+fn dimension_lines(doc: &vectorwaraq_doc::Document, preview: (u64, [Point; 2])) -> Vec<DimensionLine> {
     fn visit(n: &Node, preview: (u64, [Point; 2]), budget: &mut usize, out: &mut Vec<DimensionLine>) {
         let is_preview = n.id.0 == preview.0
             && n.extras().dimension.as_ref().is_some_and(|d| d.a.distance(preview.1[0]) < 1e-9 && d.b.distance(preview.1[1]) < 1e-9);
@@ -889,14 +889,14 @@ fn line_level(levels: &[DimensionLine], d: &Dimension, p: Point, reach: f64) -> 
 
 /// The point of `edge` closest to `p`.
 fn nearest_on(cx: &ToolContext, edge: &SegmentRef, p: Point) -> Option<Point> {
-    use vectorcraft_geom::kurbo::ParamCurveNearest;
+    use vectorwaraq_geom::kurbo::ParamCurveNearest;
     let sp = cx.doc.node(edge.node)?.path_data()?.subpaths.get(edge.subpath)?;
     if edge.segment >= sp.segment_count() {
         return None;
     }
     let c = sp.segment(edge.segment);
     let t = c.nearest(p, 1e-4).t;
-    use vectorcraft_geom::kurbo::ParamCurve;
+    use vectorwaraq_geom::kurbo::ParamCurve;
     let q = c.eval(t);
     (q.x.is_finite() && q.y.is_finite()).then_some(q)
 }
@@ -1642,7 +1642,7 @@ impl Tool for DimensionTool {
 mod tests {
     use super::*;
     use crate::testutil::*;
-    use vectorcraft_doc::Selection;
+    use vectorwaraq_doc::Selection;
 
     /// A dropped click picks nothing and keeps the point an earlier click picked. A dropped drag
     /// out from a segment is canceled as by Escape.
@@ -1727,11 +1727,11 @@ mod tests {
     /// off within reach that keeps the line within the limit.
     #[test]
     fn a_level_past_the_distance_limit_is_passed_over() {
-        use vectorcraft_doc::{Node, NodeKind};
+        use vectorwaraq_doc::{Node, NodeKind};
         let pt = Point::new;
         let (mut d, _) = doc_with_rect();
         let l = d.layers[0].id;
-        let add_level = |d: &mut vectorcraft_doc::Document, y: f64| {
+        let add_level = |d: &mut vectorwaraq_doc::Document, y: f64| {
             let id = d.alloc_id();
             let mut drawn = Node::new(id, NodeKind::Group { children: vec![], clip: false });
             drawn.extras_mut().dimension =
@@ -1763,7 +1763,7 @@ mod tests {
     /// read with Smart Guides off too, so a line placed after Smart Guides are turned on lines up.
     #[test]
     fn dimension_lines_are_read_only_for_a_linear_dimension() {
-        use vectorcraft_doc::{Node, NodeKind};
+        use vectorwaraq_doc::{Node, NodeKind};
         let (mut d, _) = doc_with_rect();
         let id = d.alloc_id();
         let mut drawn = Node::new(id, NodeKind::Group { children: vec![], clip: false });
@@ -1793,8 +1793,8 @@ mod tests {
         assert!(t.levels.is_empty(), "an angular dimension reads no lines");
         // A radius (dragged outwards from a circle) and a diameter (inwards) read none either.
         let circle = d.alloc_id();
-        let round = vectorcraft_geom::shapes::ellipse(Rect::new(400.0, 150.0, 500.0, 250.0));
-        d.insert(Some(l), usize::MAX, Node::path(circle, round, vectorcraft_doc::Appearance::default_art())).unwrap();
+        let round = vectorwaraq_geom::shapes::ellipse(Rect::new(400.0, 150.0, 500.0, 250.0));
+        d.insert(Some(l), usize::MAX, Node::path(circle, round, vectorwaraq_doc::Appearance::default_art())).unwrap();
         let c = cx(&d, &s, &p);
         for (to, mode) in [(530.0, "radius"), (470.0, "diameter")] {
             let mut t = DimensionTool::default();
@@ -1814,7 +1814,7 @@ mod tests {
     /// a level.
     #[test]
     fn dimension_lines_are_read_again_when_the_document_changes() {
-        use vectorcraft_doc::{Node, NodeKind};
+        use vectorwaraq_doc::{Node, NodeKind};
         let (mut d, _) = doc_with_rect();
         let pt = Point::new;
         let line = |y: f64| Some(Box::new(DimensionTool::default().recipe(DimensionMode::Linear, pt(300.0, y), pt(400.0, y), pt(350.0, y), None)));
@@ -1888,7 +1888,7 @@ mod tests {
     /// dimension moved or hidden there stays a level where it was.
     #[test]
     fn dimension_lines_are_read_from_the_document_the_preview_applies_to() {
-        use vectorcraft_doc::{Node, NodeKind};
+        use vectorwaraq_doc::{Node, NodeKind};
         let (mut d, _) = doc_with_rect();
         let pt = Point::new;
         let line = |y: f64| Some(Box::new(DimensionTool::default().recipe(DimensionMode::Linear, pt(300.0, y), pt(400.0, y), pt(350.0, y), None)));
@@ -1936,7 +1936,7 @@ mod tests {
     #[test]
     fn the_preview_does_not_push_the_last_dimension_read_out_of_reach() {
         use std::sync::Arc;
-        use vectorcraft_doc::{Node, NodeKind};
+        use vectorwaraq_doc::{Node, NodeKind};
         let (mut d, _) = doc_with_rect();
         let pt = Point::new;
         let line = |y: f64| Some(Box::new(DimensionTool::default().recipe(DimensionMode::Linear, pt(300.0, y), pt(400.0, y), pt(350.0, y), None)));
@@ -2076,7 +2076,7 @@ mod tests {
     /// path, as the anchor at the other end does.
     #[test]
     fn points_off_anchors_are_held_against_the_path() {
-        use vectorcraft_doc::dimension::FreePoint;
+        use vectorwaraq_doc::dimension::FreePoint;
         let (d, id) = doc_with_rect();
         let (s, p) = (Selection::default(), paint());
         let c = cx(&d, &s, &p);
@@ -2111,7 +2111,7 @@ mod tests {
     /// it, against the anchors of the path at the other end.
     #[test]
     fn a_point_smart_guides_place_is_held_against_the_path() {
-        use vectorcraft_doc::dimension::FreePoint;
+        use vectorwaraq_doc::dimension::FreePoint;
         let (d, id) = doc_with_rect();
         let (s, p) = (Selection::default(), paint());
         let c = cx(&d, &s, &p);
@@ -2136,7 +2136,7 @@ mod tests {
     /// stroke as W and H do. Without a stroke, or with the preference off, the anchors are picked.
     #[test]
     fn with_preview_bounds_points_land_on_the_corners_of_the_stroke() {
-        use vectorcraft_doc::dimension::FreePoint;
+        use vectorwaraq_doc::dimension::FreePoint;
         let (d, id) = doc_with_rect();
         let (s, p) = (Selection::default(), paint());
         let pick = |c: &ToolContext| {
@@ -2162,8 +2162,8 @@ mod tests {
         // A line of another path through the corner leaves the point held against the rectangle.
         let mut crossed = d.clone();
         let (l, line) = (crossed.layers[0].id, crossed.alloc_id());
-        let path = vectorcraft_geom::PathData::single(vectorcraft_geom::SubPath::polyline(&[Point::new(0.0, 99.5), Point::new(300.0, 99.5)], false));
-        crossed.insert(Some(l), 1, Node::path(line, path, vectorcraft_doc::Appearance::default_art())).expect("the line");
+        let path = vectorwaraq_geom::PathData::single(vectorwaraq_geom::SubPath::polyline(&[Point::new(0.0, 99.5), Point::new(300.0, 99.5)], false));
+        crossed.insert(Some(l), 1, Node::path(line, path, vectorwaraq_doc::Appearance::default_art())).expect("the line");
         let pending = pick(&ToolContext { preview_bounds: true, ..cx(&crossed, &s, &p) });
         assert!(near(pending.a, Point::new(99.5, 99.5)), "{:?}", pending.a);
         let Some(DimensionSource::Points { free_a: Some(free_a), .. }) = &pending.source else { panic!("{:?}", pending.source) };
@@ -2174,19 +2174,19 @@ mod tests {
         let off = pick(&cx(&d, &s, &p));
         assert_eq!(anchors(&off), (Point::new(100.0, 100.0), Point::new(200.0, 200.0), Some(linked.clone())), "preference off");
         let mut bare = d.clone();
-        bare.node_mut(id).expect("the rectangle").appearance = vectorcraft_doc::Appearance::default().into();
+        bare.node_mut(id).expect("the rectangle").appearance = vectorwaraq_doc::Appearance::default().into();
         let c = ToolContext { preview_bounds: true, ..cx(&bare, &s, &p) };
         assert_eq!(anchors(&pick(&c)), (Point::new(100.0, 100.0), Point::new(200.0, 200.0), Some(linked)), "no stroke");
         // A compound path's stroke: the points are held against the member that reaches the
         // corner, not the small hole drawn first.
-        let mut compound = vectorcraft_doc::Document::new(500.0, 500.0);
+        let mut compound = vectorwaraq_doc::Document::new(500.0, 500.0);
         let (l, hole, part, whole) = (compound.layers[0].id, compound.alloc_id(), compound.alloc_id(), compound.alloc_id());
         let square = |id, a: f64, b: f64| {
-            std::sync::Arc::new(Node::path(id, vectorcraft_geom::shapes::rectangle(vectorcraft_geom::Rect::new(a, a, b, b)), Default::default()))
+            std::sync::Arc::new(Node::path(id, vectorwaraq_geom::shapes::rectangle(vectorwaraq_geom::Rect::new(a, a, b, b)), Default::default()))
         };
         let children = vec![square(hole, 140.0, 160.0), square(part, 100.0, 200.0)];
         let mut n = Node::new(whole, NodeKind::Compound { children, rule: Default::default() });
-        n.appearance = vectorcraft_doc::Appearance::default_art().into();
+        n.appearance = vectorwaraq_doc::Appearance::default_art().into();
         compound.insert(Some(l), 0, n).expect("the compound path");
         let pending = pick(&ToolContext { preview_bounds: true, ..cx(&compound, &s, &p) });
         assert!(near(pending.a, Point::new(99.5, 99.5)) && near(pending.b, Point::new(200.5, 200.5)), "{:?} {:?}", pending.a, pending.b);
@@ -2198,11 +2198,11 @@ mod tests {
         }
         // A 40 point stroke, and an Offset Path effect on the fill, put the corners further from
         // the path than a click on the path reaches: the points still land there and stay linked.
-        let mut wide = vectorcraft_doc::Appearance::default_art();
+        let mut wide = vectorwaraq_doc::Appearance::default_art();
         wide.stroke_mut().expect("a stroke").width = 40.0;
-        let mut offset = vectorcraft_doc::Appearance::default_art();
+        let mut offset = vectorwaraq_doc::Appearance::default_art();
         let effect =
-            vectorcraft_doc::Effect { id: "path.offsetPath".into(), params: serde_json::json!({"offset": 30, "joins": "miter"}), visible: true };
+            vectorwaraq_doc::Effect { id: "path.offsetPath".into(), params: serde_json::json!({"offset": 30, "joins": "miter"}), visible: true };
         offset.effects_mut(Some(0)).expect("the fill").push(effect);
         for (appearance, out) in [(wide, 20.0), (offset, 30.0)] {
             let mut d = d.clone();
@@ -2227,11 +2227,11 @@ mod tests {
         // A press on a corner over another path's segment picks the corner when the pointer moves
         // a few pixels before the release, as on an anchor.
         let mut d = d.clone();
-        let mut wide = vectorcraft_doc::Appearance::default_art();
+        let mut wide = vectorwaraq_doc::Appearance::default_art();
         wide.stroke_mut().expect("a stroke").width = 40.0;
         d.node_mut(id).expect("the rectangle").appearance = wide.into();
         let (l, line) = (d.layers[0].id, d.alloc_id());
-        let path = vectorcraft_geom::PathData::single(vectorcraft_geom::SubPath::polyline(&[Point::new(0.0, 82.0), Point::new(95.0, 82.0)], false));
+        let path = vectorwaraq_geom::PathData::single(vectorwaraq_geom::SubPath::polyline(&[Point::new(0.0, 82.0), Point::new(95.0, 82.0)], false));
         d.insert(Some(l), 1, Node::path(line, path, Default::default())).expect("the line");
         let c = ToolContext { preview_bounds: true, ..cx(&d, &s, &p) };
         let mut t = DimensionTool::default();
@@ -2243,17 +2243,17 @@ mod tests {
 
     /// A stroked compound path of a small hole and `extra` more tiny squares inside a square from
     /// 100 to 200, with the ids of the compound, the hole and the square.
-    fn stroked_compound(extra: usize) -> (vectorcraft_doc::Document, [NodeId; 3]) {
-        let mut d = vectorcraft_doc::Document::new(500.0, 500.0);
+    fn stroked_compound(extra: usize) -> (vectorwaraq_doc::Document, [NodeId; 3]) {
+        let mut d = vectorwaraq_doc::Document::new(500.0, 500.0);
         let (l, hole, part, whole) = (d.layers[0].id, d.alloc_id(), d.alloc_id(), d.alloc_id());
         let square =
-            |id, a: f64, b: f64| std::sync::Arc::new(Node::path(id, vectorcraft_geom::shapes::rectangle(Rect::new(a, a, b, b)), Default::default()));
+            |id, a: f64, b: f64| std::sync::Arc::new(Node::path(id, vectorwaraq_geom::shapes::rectangle(Rect::new(a, a, b, b)), Default::default()));
         let mut children = vec![square(hole, 140.0, 160.0), square(part, 100.0, 200.0)];
         for _ in 0..extra {
             children.push(square(d.alloc_id(), 150.0, 151.0));
         }
         let mut n = Node::new(whole, NodeKind::Compound { children, rule: Default::default() });
-        n.appearance = vectorcraft_doc::Appearance::default_art().into();
+        n.appearance = vectorwaraq_doc::Appearance::default_art().into();
         d.insert(Some(l), 0, n).expect("the compound path");
         (d, [whole, hole, part])
     }
@@ -2343,7 +2343,7 @@ mod tests {
         // An unstroked line whose end lies 2.5 points outside the corner.
         let mut other = d.clone();
         let (l, line) = (other.layers[0].id, other.alloc_id());
-        let path = vectorcraft_geom::PathData::single(vectorcraft_geom::SubPath::polyline(&[Point::new(97.0, 97.0), Point::new(50.0, 50.0)], false));
+        let path = vectorwaraq_geom::PathData::single(vectorwaraq_geom::SubPath::polyline(&[Point::new(97.0, 97.0), Point::new(50.0, 50.0)], false));
         other.insert(Some(l), 1, Node::path(line, path, Default::default())).expect("the line");
         let c = ToolContext { preview_bounds: true, ..cx(&other, &s, &p) };
         let pending = pick(&c, [(97.5, 97.5), (199.0, 199.0)]);
@@ -2357,7 +2357,7 @@ mod tests {
         let mut beside = d.clone();
         let (l, line) = (beside.layers[0].id, beside.alloc_id());
         let path =
-            vectorcraft_geom::PathData::single(vectorcraft_geom::SubPath::polyline(&[Point::new(100.5, 100.0), Point::new(150.0, 50.0)], false));
+            vectorwaraq_geom::PathData::single(vectorwaraq_geom::SubPath::polyline(&[Point::new(100.5, 100.0), Point::new(150.0, 50.0)], false));
         beside.insert(Some(l), 1, Node::path(line, path, Default::default())).expect("the line");
         let pending = pick(&ToolContext { preview_bounds: true, ..cx(&beside, &s, &p) }, [(100.0, 100.0), (199.0, 199.0)]);
         let Some(DimensionSource::Points { a: Some(a), .. }) = &pending.source else { panic!("{:?}", pending.source) };
@@ -2366,17 +2366,17 @@ mod tests {
         let pending = pick(&ToolContext { preview_bounds: true, ..cx(&d, &s, &p) }, [(101.0, 101.0), (199.0, 199.0)]);
         let Some(DimensionSource::Points { free_a: Some(free), .. }) = &pending.source else { panic!("{:?}", pending.source) };
         let mut moved = d.clone();
-        moved.node_mut(id).expect("the rectangle").transform(vectorcraft_geom::Affine::translate((10.0, 0.0)), false);
+        moved.node_mut(id).expect("the rectangle").transform(vectorwaraq_geom::Affine::translate((10.0, 0.0)), false);
         assert!(free.position(&moved).is_some_and(|q| near(q, Point::new(109.5, 99.5))), "{:?}", free.position(&moved));
         let mut wider = d.clone();
-        let mut wide = vectorcraft_doc::Appearance::default_art();
+        let mut wide = vectorwaraq_doc::Appearance::default_art();
         wide.stroke_mut().expect("a stroke").width = 40.0;
         wider.node_mut(id).expect("the rectangle").appearance = wide.into();
         assert!(free.position(&wider).is_some_and(|q| near(q, Point::new(99.5, 99.5))), "{:?}", free.position(&wider));
         // Scaled 200% with Scale Strokes off, the point moves with the anchors and no longer sits
         // on the corner of the preview bounds, which the 1 point stroke puts at (199.5, 199.5).
         let mut scaled = d.clone();
-        scaled.node_mut(id).expect("the rectangle").transform(vectorcraft_geom::Affine::scale(2.0), false);
+        scaled.node_mut(id).expect("the rectangle").transform(vectorwaraq_geom::Affine::scale(2.0), false);
         assert!(free.position(&scaled).is_some_and(|q| near(q, Point::new(199.0, 199.0))), "{:?}", free.position(&scaled));
     }
 
@@ -2389,10 +2389,10 @@ mod tests {
     fn a_corner_takes_only_the_anchor_it_stands_for() {
         let (s, p) = (Selection::default(), paint());
         let near = |a: Point, b: Point| a.distance(b) < 1e-9;
-        let mut d = vectorcraft_doc::Document::new(500.0, 500.0);
+        let mut d = vectorwaraq_doc::Document::new(500.0, 500.0);
         let (l, circle) = (d.layers[0].id, d.alloc_id());
-        let path = vectorcraft_geom::shapes::ellipse(Rect::new(296.0, 296.0, 304.0, 304.0));
-        d.insert(Some(l), 0, Node::path(circle, path, vectorcraft_doc::Appearance::default_art())).expect("the circle");
+        let path = vectorwaraq_geom::shapes::ellipse(Rect::new(296.0, 296.0, 304.0, 304.0));
+        d.insert(Some(l), 0, Node::path(circle, path, vectorwaraq_doc::Appearance::default_art())).expect("the circle");
         let c = ToolContext { preview_bounds: true, ..cx(&d, &s, &p) };
         let mut t = DimensionTool::default();
         let (q, reference) = t.snap_linear(&c, Point::new(300.0, 296.0));
@@ -2404,7 +2404,7 @@ mod tests {
         let (mut d, id) = doc_with_rect();
         let (l, line) = (d.layers[0].id, d.alloc_id());
         let path =
-            vectorcraft_geom::PathData::single(vectorcraft_geom::SubPath::polyline(&[Point::new(100.0, 100.0), Point::new(50.0, 20.0)], false));
+            vectorwaraq_geom::PathData::single(vectorwaraq_geom::SubPath::polyline(&[Point::new(100.0, 100.0), Point::new(50.0, 20.0)], false));
         d.insert(Some(l), 1, Node::path(line, path, Default::default())).expect("the line");
         let c = ToolContext { preview_bounds: true, ..cx(&d, &s, &p) };
         let mut t = DimensionTool::default();
@@ -2415,7 +2415,7 @@ mod tests {
         // Another path's end right on the corner: a click on the rectangle's anchor picks that end.
         let (mut d, _) = doc_with_rect();
         let (l, line) = (d.layers[0].id, d.alloc_id());
-        let path = vectorcraft_geom::PathData::single(vectorcraft_geom::SubPath::polyline(&[Point::new(99.5, 99.5), Point::new(50.0, 20.0)], false));
+        let path = vectorwaraq_geom::PathData::single(vectorwaraq_geom::SubPath::polyline(&[Point::new(99.5, 99.5), Point::new(50.0, 20.0)], false));
         d.insert(Some(l), 0, Node::path(line, path, Default::default())).expect("the line");
         let c = ToolContext { preview_bounds: true, ..cx(&d, &s, &p) };
         let mut t = DimensionTool::default();
@@ -2423,13 +2423,13 @@ mod tests {
         assert!(near(q, Point::new(99.5, 99.5)) && reference.as_ref().is_some_and(|r| r.node == line), "{q:?} {reference:?}");
         // A stroked dot, a path whose two anchors coincide, cannot hold a point at a corner: a
         // click by it picks its anchor.
-        let mut d = vectorcraft_doc::Document::new(500.0, 500.0);
+        let mut d = vectorwaraq_doc::Document::new(500.0, 500.0);
         let (l, dot) = (d.layers[0].id, d.alloc_id());
         let path =
-            vectorcraft_geom::PathData::single(vectorcraft_geom::SubPath::polyline(&[Point::new(300.0, 300.0), Point::new(300.0, 300.0)], false));
-        let mut round = vectorcraft_doc::Appearance::default_art();
+            vectorwaraq_geom::PathData::single(vectorwaraq_geom::SubPath::polyline(&[Point::new(300.0, 300.0), Point::new(300.0, 300.0)], false));
+        let mut round = vectorwaraq_doc::Appearance::default_art();
         let stroke = round.stroke_mut().expect("a stroke");
-        (stroke.width, stroke.cap) = (10.0, vectorcraft_doc::LineCap::Round);
+        (stroke.width, stroke.cap) = (10.0, vectorwaraq_doc::LineCap::Round);
         d.insert(Some(l), 0, Node::path(dot, path, round)).expect("the dot");
         let c = ToolContext { preview_bounds: true, ..cx(&d, &s, &p) };
         let mut t = DimensionTool::default();
@@ -2439,7 +2439,7 @@ mod tests {
         // a stroke of its own, give no corners.
         for kind in ["guide", "member"] {
             let (mut d, id) = doc_with_rect();
-            let mut wide = vectorcraft_doc::Appearance::default_art();
+            let mut wide = vectorwaraq_doc::Appearance::default_art();
             wide.stroke_mut().expect("a stroke").width = 40.0;
             if kind == "guide" {
                 let n = d.node_mut(id).expect("the rectangle");
@@ -2448,9 +2448,9 @@ mod tests {
                     *guide = true;
                 }
             } else {
-                let mut fresh = vectorcraft_doc::Document::new(500.0, 500.0);
+                let mut fresh = vectorwaraq_doc::Document::new(500.0, 500.0);
                 let (l, part, whole) = (fresh.layers[0].id, fresh.alloc_id(), fresh.alloc_id());
-                let mut member = Node::path(part, vectorcraft_geom::shapes::rectangle(Rect::new(100.0, 100.0, 200.0, 200.0)), Default::default());
+                let mut member = Node::path(part, vectorwaraq_geom::shapes::rectangle(Rect::new(100.0, 100.0, 200.0, 200.0)), Default::default());
                 member.appearance = wide.into();
                 let n = Node::new(whole, NodeKind::Compound { children: vec![std::sync::Arc::new(member)], rule: Default::default() });
                 fresh.insert(Some(l), 0, n).expect("the compound path");
@@ -2463,16 +2463,16 @@ mod tests {
         }
         // A visible, unlocked member of a stroked compound path made into a guide does not hold
         // the corner its box puts there.
-        let mut d = vectorcraft_doc::Document::new(500.0, 500.0);
+        let mut d = vectorwaraq_doc::Document::new(500.0, 500.0);
         let (l, hole, part, whole) = (d.layers[0].id, d.alloc_id(), d.alloc_id(), d.alloc_id());
-        let mut guide = Node::path(part, vectorcraft_geom::shapes::rectangle(Rect::new(100.0, 100.0, 200.0, 200.0)), Default::default());
+        let mut guide = Node::path(part, vectorwaraq_geom::shapes::rectangle(Rect::new(100.0, 100.0, 200.0, 200.0)), Default::default());
         if let NodeKind::Path { guide, .. } = &mut guide.kind {
             *guide = true;
         }
-        let small = Node::path(hole, vectorcraft_geom::shapes::rectangle(Rect::new(140.0, 140.0, 160.0, 160.0)), Default::default());
+        let small = Node::path(hole, vectorwaraq_geom::shapes::rectangle(Rect::new(140.0, 140.0, 160.0, 160.0)), Default::default());
         let mut n =
             Node::new(whole, NodeKind::Compound { children: vec![std::sync::Arc::new(small), std::sync::Arc::new(guide)], rule: Default::default() });
-        n.appearance = vectorcraft_doc::Appearance::default_art().into();
+        n.appearance = vectorwaraq_doc::Appearance::default_art().into();
         d.insert(Some(l), 0, n).expect("the compound path");
         let c = ToolContext { preview_bounds: true, ..cx(&d, &s, &p) };
         let mut t = DimensionTool::default();
@@ -2481,8 +2481,8 @@ mod tests {
         // Two stroked rectangles sharing the edge x = 200; the right one is on top.
         let (mut d, left) = doc_with_rect();
         let (l, right) = (d.layers[0].id, d.alloc_id());
-        let path = vectorcraft_geom::shapes::rectangle(Rect::new(200.0, 100.0, 300.0, 200.0));
-        d.insert(Some(l), 1, Node::path(right, path, vectorcraft_doc::Appearance::default_art())).expect("the right rectangle");
+        let path = vectorwaraq_geom::shapes::rectangle(Rect::new(200.0, 100.0, 300.0, 200.0));
+        d.insert(Some(l), 1, Node::path(right, path, vectorwaraq_doc::Appearance::default_art())).expect("the right rectangle");
         let c = ToolContext { preview_bounds: true, ..cx(&d, &s, &p) };
         for (pointer, corner, holder) in [((200.4, 99.6), (200.5, 99.5), left), ((199.6, 99.6), (199.5, 99.5), right)] {
             let mut t = DimensionTool::default();
@@ -2505,7 +2505,7 @@ mod tests {
     fn a_point_is_held_for_a_corner_only_when_picked_on_it() {
         let (mut d, id) = doc_with_rect();
         let (l, line) = (d.layers[0].id, d.alloc_id());
-        let path = vectorcraft_geom::PathData::single(vectorcraft_geom::SubPath::polyline(&[Point::new(0.0, 99.5), Point::new(300.0, 99.5)], false));
+        let path = vectorwaraq_geom::PathData::single(vectorwaraq_geom::SubPath::polyline(&[Point::new(0.0, 99.5), Point::new(300.0, 99.5)], false));
         d.insert(Some(l), 1, Node::path(line, path, Default::default())).expect("the line");
         let (s, p) = (Selection::default(), paint());
         let c = ToolContext { preview_bounds: true, ..cx(&d, &s, &p) };
@@ -2535,15 +2535,15 @@ mod tests {
     /// A group of a small square and the unpainted square from 100 to 200, with a 10 point stroke
     /// of its own with round joins, its preview bounds from 95 to 205, and the ids of the group and
     /// the square.
-    fn group_stroked_on_its_own() -> (vectorcraft_doc::Document, [NodeId; 2]) {
-        let mut d = vectorcraft_doc::Document::new(500.0, 500.0);
+    fn group_stroked_on_its_own() -> (vectorwaraq_doc::Document, [NodeId; 2]) {
+        let mut d = vectorwaraq_doc::Document::new(500.0, 500.0);
         let (l, small, square, group) = (d.layers[0].id, d.alloc_id(), d.alloc_id(), d.alloc_id());
         let path =
-            |id, a: f64, b: f64| std::sync::Arc::new(Node::path(id, vectorcraft_geom::shapes::rectangle(Rect::new(a, a, b, b)), Default::default()));
+            |id, a: f64, b: f64| std::sync::Arc::new(Node::path(id, vectorwaraq_geom::shapes::rectangle(Rect::new(a, a, b, b)), Default::default()));
         let mut g = Node::group(group, vec![path(small, 140.0, 160.0), path(square, 100.0, 200.0)]);
-        let mut stroked = vectorcraft_doc::Appearance::default_art();
+        let mut stroked = vectorwaraq_doc::Appearance::default_art();
         let stroke = stroked.stroke_mut().expect("a stroke");
-        (stroke.width, stroke.join) = (10.0, vectorcraft_doc::LineJoin::Round);
+        (stroke.width, stroke.join) = (10.0, vectorwaraq_doc::LineJoin::Round);
         g.appearance = stroked.into();
         d.insert(Some(l), 0, g).expect("the group");
         (d, [group, square])
@@ -2554,7 +2554,7 @@ mod tests {
     /// point on a corner of type has no link.
     #[test]
     fn a_groups_own_stroke_and_stroked_type_give_preview_corners() {
-        use vectorcraft_doc::dimension::FreePoint;
+        use vectorwaraq_doc::dimension::FreePoint;
         let (s, p) = (Selection::default(), paint());
         let near = |a: Point, b: Point| a.distance(b) < 1e-9;
         let (d, [_, square]) = group_stroked_on_its_own();
@@ -2573,7 +2573,7 @@ mod tests {
         let mut held = d.clone();
         let (group, id, line) = (held.layers[0].children().and_then(|c| c.first()).map(|g| g.id), held.alloc_id(), held.alloc_id());
         let rule =
-            vectorcraft_geom::PathData::single(vectorcraft_geom::SubPath::polyline(&[Point::new(100.0, 300.0), Point::new(200.0, 300.0)], false));
+            vectorwaraq_geom::PathData::single(vectorwaraq_geom::SubPath::polyline(&[Point::new(100.0, 300.0), Point::new(200.0, 300.0)], false));
         let mut drawn =
             Node::new(id, NodeKind::Group { children: vec![std::sync::Arc::new(Node::path(line, rule, Default::default()))], clip: false });
         let recipe = DimensionTool::default().recipe(DimensionMode::Linear, Point::new(100.0, 300.0), Point::new(200.0, 300.0), Point::ZERO, None);
@@ -2587,13 +2587,13 @@ mod tests {
         // rectangle's corner.
         let (mut d, rect) = doc_with_rect();
         let (l, text) = (d.layers[0].id, d.alloc_id());
-        let style = vectorcraft_doc::CharStyle {
-            stroke: vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK),
+        let style = vectorwaraq_doc::CharStyle {
+            stroke: vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::BLACK),
             stroke_width: 20.0,
             ..Default::default()
         };
-        let mut t = vectorcraft_doc::TextObject::point(Point::new(300.0, 300.0), "Some words", style);
-        t.kind = vectorcraft_doc::TextKind::Area { frame: vectorcraft_geom::shapes::rectangle(Rect::new(0.0, 0.0, 120.0, 40.0)) };
+        let mut t = vectorwaraq_doc::TextObject::point(Point::new(300.0, 300.0), "Some words", style);
+        t.kind = vectorwaraq_doc::TextKind::Area { frame: vectorwaraq_geom::shapes::rectangle(Rect::new(0.0, 0.0, 120.0, 40.0)) };
         d.insert(Some(l), 1, Node::new(text, NodeKind::Text(Box::new(t)))).expect("the type");
         let c = ToolContext { preview_bounds: true, smart_guides: false, snap_to_point: false, ..cx(&d, &s, &p) };
         let pending = linear_picks(&c, [(289.0, 289.0), (199.0, 199.0)]);
@@ -2620,7 +2620,7 @@ mod tests {
             let (mut d, [group, _]) = group_stroked_on_its_own();
             for _ in 0..extra {
                 let (id, at) = (d.alloc_id(), d.node(group).map_or(0, |g| g.children().map_or(0, Vec::len)));
-                let dot = Node::path(id, vectorcraft_geom::shapes::rectangle(Rect::new(150.0, 150.0, 151.0, 151.0)), Default::default());
+                let dot = Node::path(id, vectorwaraq_geom::shapes::rectangle(Rect::new(150.0, 150.0, 151.0, 151.0)), Default::default());
                 d.insert(Some(group), at, dot).expect("a member");
             }
             let c = ToolContext { preview_bounds: true, ..cx(&d, &s, &p) };
@@ -2639,11 +2639,11 @@ mod tests {
     /// segment takes it.
     #[test]
     fn with_preview_bounds_points_land_on_the_edges_of_the_stroke() {
-        use vectorcraft_doc::dimension::FreePoint;
+        use vectorwaraq_doc::dimension::FreePoint;
         let (s, p) = (Selection::default(), paint());
         let near = |a: Point, b: Point| a.distance(b) < 1e-9;
         let (mut d, id) = doc_with_rect();
-        let mut wide = vectorcraft_doc::Appearance::default_art();
+        let mut wide = vectorwaraq_doc::Appearance::default_art();
         wide.stroke_mut().expect("a stroke").width = 10.0;
         d.node_mut(id).expect("the rectangle").appearance = wide.into();
         let c = ToolContext { preview_bounds: true, smart_guides: false, snap_to_point: false, ..cx(&d, &s, &p) };
@@ -2682,7 +2682,7 @@ mod tests {
         let near = |a: Point, b: Point| a.distance(b) < 1e-9;
         let moved = |by: (f64, f64)| {
             let mut m = d.clone();
-            m.node_mut(id).expect("the rectangle").transform(vectorcraft_geom::Affine::translate(by), false);
+            m.node_mut(id).expect("the rectangle").transform(vectorwaraq_geom::Affine::translate(by), false);
             m
         };
         let click = |t: &mut DimensionTool, c: &ToolContext, (x, y): (f64, f64), shift: bool| {
@@ -2715,7 +2715,7 @@ mod tests {
         gone.remove(id).expect("the rectangle");
         let (l, line) = (gone.layers[0].id, gone.alloc_id());
         let path =
-            vectorcraft_geom::PathData::single(vectorcraft_geom::SubPath::polyline(&[Point::new(0.0, 300.0), Point::new(400.0, 300.0)], false));
+            vectorwaraq_geom::PathData::single(vectorwaraq_geom::SubPath::polyline(&[Point::new(0.0, 300.0), Point::new(400.0, 300.0)], false));
         gone.insert(Some(l), 0, Node::path(line, path, Default::default())).expect("the line");
         let mut t = DimensionTool::default();
         click(&mut t, &base(&d), (101.0, 101.0), false);
@@ -2752,7 +2752,7 @@ mod tests {
         let mut covered = down.clone();
         let (l, line) = (covered.layers[0].id, covered.alloc_id());
         let path =
-            vectorcraft_geom::PathData::single(vectorcraft_geom::SubPath::polyline(&[Point::new(0.0, 120.0), Point::new(300.0, 120.0)], false));
+            vectorwaraq_geom::PathData::single(vectorwaraq_geom::SubPath::polyline(&[Point::new(0.0, 120.0), Point::new(300.0, 120.0)], false));
         covered.insert(Some(l), 0, Node::path(line, path, Default::default())).expect("the line");
         let c = unbounded(&covered);
         let at = Point::new(150.0, 120.0);
@@ -2774,10 +2774,10 @@ mod tests {
     /// Hovering right on the end of a dimension's line shows the anchor ring there.
     #[test]
     fn hovering_right_on_a_dimension_lines_end_shows_the_anchor_ring() {
-        let mut d = vectorcraft_doc::Document::new(500.0, 500.0);
+        let mut d = vectorwaraq_doc::Document::new(500.0, 500.0);
         let (l, id) = (d.layers[0].id, d.alloc_id());
         let path =
-            vectorcraft_geom::PathData::single(vectorcraft_geom::SubPath::polyline(&[Point::new(300.0, 300.0), Point::new(400.0, 300.0)], false));
+            vectorwaraq_geom::PathData::single(vectorwaraq_geom::SubPath::polyline(&[Point::new(300.0, 300.0), Point::new(400.0, 300.0)], false));
         let mut n = Node::path(id, path, Default::default());
         let recipe = DimensionTool::default().recipe(DimensionMode::Linear, Point::new(0.0, 0.0), Point::new(50.0, 0.0), Point::ZERO, None);
         n.extras_mut().dimension = Some(Box::new(recipe));
@@ -2813,13 +2813,13 @@ mod tests {
     #[test]
     fn an_anchor_under_another_objects_edge_is_picked() {
         use std::sync::Arc;
-        use vectorcraft_doc::{Appearance, NodeKind};
-        use vectorcraft_geom::Rect;
+        use vectorwaraq_doc::{Appearance, NodeKind};
+        use vectorwaraq_geom::Rect;
         let (mut d, _) = doc_with_rect();
         let l = d.layers[0].id;
         let (outer, inner, compound) = (d.alloc_id(), d.alloc_id(), d.alloc_id());
-        let mut path = vectorcraft_geom::shapes::rectangle(Rect::new(20.0, 20.0, 40.0, 40.0));
-        path.subpaths.extend(vectorcraft_geom::shapes::rectangle(Rect::new(150.0, 103.0, 180.0, 130.0)).subpaths);
+        let mut path = vectorwaraq_geom::shapes::rectangle(Rect::new(20.0, 20.0, 40.0, 40.0));
+        path.subpaths.extend(vectorwaraq_geom::shapes::rectangle(Rect::new(150.0, 103.0, 180.0, 130.0)).subpaths);
         let art = Node::path(compound, path, Appearance::default_art());
         let inner_group = Node::new(inner, NodeKind::Group { children: vec![Arc::new(art)], clip: false });
         let group = Node::new(outer, NodeKind::Group { children: vec![Arc::new(inner_group)], clip: false });
@@ -3043,8 +3043,8 @@ mod tests {
     /// point reaches. With Snap to Perpendicular and Snap to Tangent off it stays at the pointer.
     #[test]
     fn the_second_point_lands_square_to_a_segment_or_grazing_a_curve() {
-        use vectorcraft_doc::Appearance;
-        use vectorcraft_geom::{Rect, shapes};
+        use vectorwaraq_doc::Appearance;
+        use vectorwaraq_geom::{Rect, shapes};
         let (mut d, _) = doc_with_rect();
         let l = d.layers[0].id;
         let (line, circle) = (d.alloc_id(), d.alloc_id());

@@ -1,6 +1,6 @@
 //! Brushed strokes and symbol-instance staining in the renderer.
 //!
-//! A stroke with `brush: Some(name)` is painted as the filled art `vectorcraft_brush::stroke_pieces`
+//! A stroke with `brush: Some(name)` is painted as the filled art `vectorwaraq_brush::stroke_pieces`
 //! generates. Pieces are cached per (node id, stroke item, path) and validated by the path, the
 //! stroke layer and the brush definition (an `Arc` from the per-frame parsed library), so edits to
 //! any of them regenerate the art and nothing else does. The copies of an object that share its id
@@ -15,9 +15,9 @@ use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::{Arc, Weak};
 
-use vectorcraft_brush::{Brush, BrushKind};
-use vectorcraft_doc::{AppearanceItem, Document, Node, NodeKind, StrokeLayer, SymbolBoxes};
-use vectorcraft_geom::{BezPath, PathEl, Point, Rect};
+use vectorwaraq_brush::{Brush, BrushKind};
+use vectorwaraq_doc::{AppearanceItem, Document, Node, NodeKind, StrokeLayer, SymbolBoxes};
+use vectorwaraq_geom::{BezPath, PathEl, Point, Rect};
 use vello_cpu::RenderContext;
 
 use crate::lru::{self, FrameCache};
@@ -43,7 +43,7 @@ fn shows_definitions(brush: &Brush, st: &StrokeLayer) -> bool {
         }
         BrushKind::Calligraphic(_) | BrushKind::Bristle(_) => vec![],
     };
-    matches!(st.paint, vectorcraft_color::Paint::Pattern { .. }) || crate::fx::Reads::of_all(art.into_iter()).shows_definitions()
+    matches!(st.paint, vectorwaraq_color::Paint::Pattern { .. }) || crate::fx::Reads::of_all(art.into_iter()).shows_definitions()
 }
 
 /// The names and art of `doc`'s patterns and symbols, in order.
@@ -54,7 +54,7 @@ fn definitions(doc: &Document) -> impl Iterator<Item = (&str, &Arc<Node>)> {
 /// Parsed brush library and generated brush art.
 pub(crate) struct BrushCache {
     /// The document value the library was parsed from (`None` = defaults).
-    src: Option<Option<vectorcraft_brush::serde_json::Value>>,
+    src: Option<Option<vectorwaraq_brush::serde_json::Value>>,
     /// A hash of that value (0 for the defaults), which rasters drawing brushed strokes record
     /// ([`crate::fx::Inputs`]).
     key: u64,
@@ -104,20 +104,20 @@ impl BrushCache {
             self.definitions = definitions(doc).map(|(n, a)| (n.to_string(), Arc::downgrade(a))).collect();
             self.entries.retain(|e| !e.definitions);
         }
-        let cur = doc.unknown.get(vectorcraft_brush::DOC_KEY);
+        let cur = doc.unknown.get(vectorwaraq_brush::DOC_KEY);
         if self.src.as_ref().is_some_and(|s| s.as_ref() == cur) {
             return;
         }
         self.src = Some(cur.cloned());
         self.key = cur.map_or(0, |v| {
             let mut h = DefaultHasher::new();
-            vectorcraft_brush::serde_json::to_string(v).unwrap_or_default().hash(&mut h);
+            vectorwaraq_brush::serde_json::to_string(v).unwrap_or_default().hash(&mut h);
             h.finish()
         });
         // Of two brushes with one name, a stroke that names it draws with the first, as
-        // `vectorcraft_brush::find` and the exports take it.
+        // `vectorwaraq_brush::find` and the exports take it.
         self.lib.clear();
-        for b in vectorcraft_brush::library(doc) {
+        for b in vectorwaraq_brush::library(doc) {
             self.lib.entry(b.name.clone()).or_insert_with(|| Arc::new(b));
         }
         self.plugins = self.lib.values().any(|b| b.art().into_iter().any(crate::holds_plugin_effect));
@@ -177,9 +177,9 @@ pub(crate) fn path_cull_bounds(symbols: &SymbolBoxes, n: &Node, visual: impl FnO
 /// has a visible brushed stroke with a paint and of the objects in that art that have one
 /// ([`SymbolBoxes::brush_width`]) or the pieces live-effect plug-ins paint for them
 /// ([`crate::fx::painted_brush_width`]), and 0 when neither has one. The room for `n`'s own strokes
-/// is [`vectorcraft_brush::reach`], which the exports leave too.
+/// is [`vectorwaraq_brush::reach`], which the exports leave too.
 pub(crate) fn pad(symbols: &SymbolBoxes, n: &Node) -> f64 {
-    let own = vectorcraft_brush::reach(n);
+    let own = vectorwaraq_brush::reach(n);
     let art = match &n.kind {
         NodeKind::SymbolInstance { symbol, .. } => {
             symbols.brush_width(symbol).into_iter().chain(crate::fx::painted_brush_width(symbols, symbol)).reduce(f64::max).map(|w| w.max(1.0))
@@ -189,7 +189,7 @@ pub(crate) fn pad(symbols: &SymbolBoxes, n: &Node) -> f64 {
     art.map_or(own, |w| own.max(16.0 * w + 8.0))
 }
 
-pub use vectorcraft_brush::instance_art;
+pub use vectorwaraq_brush::instance_art;
 
 /// A hash of the kinds and points of `bp`'s elements. With the node id and the stroke item, it
 /// forms the key of the brush art made along `bp`.
@@ -229,7 +229,7 @@ impl Renderer {
                     self.brushes.made += 1;
                 }
                 let pieces: Arc<Vec<Arc<Node>>> =
-                    Arc::new(vectorcraft_brush::stroke_pieces(f.doc, &brush, bp, st).into_iter().map(Arc::new).collect());
+                    Arc::new(vectorwaraq_brush::stroke_pieces(f.doc, &brush, bp, st).into_iter().map(Arc::new).collect());
                 let bytes = size_of::<Entry>() + lru::path_bytes(bp) + pieces.iter().map(|p| lru::node_bytes(p)).sum::<usize>();
                 let definitions = shows_definitions(&brush, st);
                 let entry = Entry { path: bp.clone(), stroke: st.clone(), brush, pieces: pieces.clone(), definitions };
@@ -238,7 +238,7 @@ impl Renderer {
             }
         };
         let mut draw = |r: &mut Self, c: &mut RenderContext, fr: &Frame| r.draw_brush_pieces(c, fr, &pieces, kept);
-        if st.opacity < 1.0 || st.blend != vectorcraft_color::BlendMode::Normal {
+        if st.opacity < 1.0 || st.blend != vectorwaraq_color::BlendMode::Normal {
             self.group(ctx, f, crate::group::Composite { blend: st.blend, opacity: st.opacity, ..Default::default() }, &mut draw);
         } else {
             draw(self, ctx, f);
@@ -271,9 +271,9 @@ impl Renderer {
 
 #[cfg(test)]
 mod tests {
-    use vectorcraft_color::{Color, Paint};
-    use vectorcraft_doc::{Appearance, Document, Node};
-    use vectorcraft_geom::{Affine, Rect, shapes};
+    use vectorwaraq_color::{Color, Paint};
+    use vectorwaraq_doc::{Appearance, Document, Node};
+    use vectorwaraq_geom::{Affine, Rect, shapes};
 
     use crate::{RenderOptions, Rendered, Renderer};
 
@@ -312,8 +312,8 @@ mod tests {
 
     #[test]
     fn art_brush_piece_applies_its_root_mask() {
-        use vectorcraft_brush::{ArtBrush, ArtScale, Brush, BrushKind, Colorization};
-        use vectorcraft_doc::OpacityMask;
+        use vectorwaraq_brush::{ArtBrush, ArtScale, Brush, BrushKind, Colorization};
+        use vectorwaraq_doc::OpacityMask;
 
         let mut d = doc_with_line(Some("Masked art"), 1.0);
         let mut art = Node::path(
@@ -331,7 +331,7 @@ mod tests {
             name: "Masked art".into(),
             kind: BrushKind::Art(ArtBrush { art, scale: ArtScale::Stretch, colorization: Colorization::None, ..Default::default() }),
         };
-        vectorcraft_brush::store(&mut d, &[brush]);
+        vectorwaraq_brush::store(&mut d, &[brush]);
 
         let mut renderer = Renderer::new();
         for _ in 0..2 {
@@ -344,8 +344,8 @@ mod tests {
     /// the document's: the brush's blue shows as the simulated device shows that color's numbers.
     #[test]
     fn a_proof_that_preserves_numbers_proofs_brush_art() {
-        use vectorcraft_brush::{ArtBrush, ArtScale, Brush, BrushKind, Colorization};
-        use vectorcraft_color::cms;
+        use vectorwaraq_brush::{ArtBrush, ArtScale, Brush, BrushKind, Colorization};
+        use vectorwaraq_color::cms;
 
         let mut d = doc_with_line(Some("Blue art"), 1.0);
         let blue = Color::rgb(0.0, 0.0, 1.0);
@@ -355,7 +355,7 @@ mod tests {
             name: "Blue art".into(),
             kind: BrushKind::Art(ArtBrush { art, scale: ArtScale::Stretch, colorization: Colorization::None, ..Default::default() }),
         };
-        vectorcraft_brush::store(&mut d, &[brush]);
+        vectorwaraq_brush::store(&mut d, &[brush]);
         let proof = cms::ProofSetup { target: cms::ProofTarget::Cmyk(cms::DEVICE_CMYK.into()), preserve_numbers: true, ..Default::default() };
         let want = cms::active().proof_color(&blue, &proof).map(|v| (v * 255.0).round() as i32);
         let opts = RenderOptions { proof: Some(proof), background: Some([255, 255, 255, 255]), ..Default::default() };
@@ -371,21 +371,21 @@ mod tests {
     /// on: an art brush's Color Halftone screens ink channels with the proof on, as with it off.
     #[test]
     fn a_proof_that_preserves_numbers_keeps_cmyk_filter_channels() {
-        use vectorcraft_brush::{ArtBrush, ArtScale, Brush, BrushKind, Colorization};
-        use vectorcraft_color::cms;
+        use vectorwaraq_brush::{ArtBrush, ArtScale, Brush, BrushKind, Colorization};
+        use vectorwaraq_color::cms;
 
         let mut d = doc_with_line(Some("Halftone art"), 40.0);
-        d.color_mode = vectorcraft_doc::ColorMode::Cmyk;
+        d.color_mode = vectorwaraq_doc::ColorMode::Cmyk;
         let grey = Color::cmyk(0.3, 0.3, 0.3, 0.2);
         let mut art =
             Node::path(d.alloc_id(), shapes::rectangle(Rect::new(0.0, -10.0, 10.0, 10.0)), Appearance::basic(Paint::solid(grey), Paint::None, 0.0));
         art.appearance.effects =
-            vec![vectorcraft_doc::Effect { id: "pixelate.colorHalftone".into(), params: serde_json::json!({"maxRadius": 4}), visible: true }];
+            vec![vectorwaraq_doc::Effect { id: "pixelate.colorHalftone".into(), params: serde_json::json!({"maxRadius": 4}), visible: true }];
         let brush = Brush {
             name: "Halftone art".into(),
             kind: BrushKind::Art(ArtBrush { art, scale: ArtScale::Stretch, colorization: Colorization::None, ..Default::default() }),
         };
-        vectorcraft_brush::store(&mut d, &[brush]);
+        vectorwaraq_brush::store(&mut d, &[brush]);
         let shown = |proof: Option<cms::ProofSetup>| {
             let opts = RenderOptions { proof, background: Some([255, 255, 255, 255]), ..Default::default() };
             Renderer::new().render(&d, 200, 100, Affine::IDENTITY, &opts).pixels
@@ -410,7 +410,7 @@ mod tests {
                 let st = ap.stroke_mut().unwrap();
                 st.brush = Some("10 pt. Oval".into());
                 if dashed {
-                    st.dash = Some(vectorcraft_doc::Dash { pattern: vec![12.0, 4.0], ..Default::default() });
+                    st.dash = Some(vectorwaraq_doc::Dash { pattern: vec![12.0, 4.0], ..Default::default() });
                 }
                 let mut n = Node::path(id, shapes::rectangle(Rect::new(30.0, 30.0, 170.0, 70.0)), ap);
                 n.opacity = opacity;
@@ -461,11 +461,11 @@ mod tests {
         let mut r = Renderer::new();
         let mut d = doc_with_line(Some("3 pt. Round"), 1.0);
         let a = render(&mut r, &d);
-        let mut lib = vectorcraft_brush::library(&d);
-        if let vectorcraft_brush::BrushKind::Calligraphic(c) = &mut lib[0].kind {
+        let mut lib = vectorwaraq_brush::library(&d);
+        if let vectorwaraq_brush::BrushKind::Calligraphic(c) = &mut lib[0].kind {
             c.size = 20.0;
         }
-        vectorcraft_brush::store(&mut d, &lib);
+        vectorwaraq_brush::store(&mut d, &lib);
         let b = render(&mut r, &d);
         assert!(!dark(a.pixel(100, 58)) && dark(b.pixel(100, 58)));
     }
@@ -473,11 +473,11 @@ mod tests {
     /// Of two brushes with one name, a stroke that names it draws with the first.
     #[test]
     fn a_stroke_draws_with_the_first_of_two_brushes_with_its_name() {
-        use vectorcraft_brush::{Brush, BrushKind, Calligraphic};
+        use vectorwaraq_brush::{Brush, BrushKind, Calligraphic};
         let nib = |size: f64| Brush { name: "Twin".into(), kind: BrushKind::Calligraphic(Calligraphic { size, ..Default::default() }) };
         let doc = |lib: &[Brush]| {
             let mut d = doc_with_line(Some("Twin"), 1.0);
-            vectorcraft_brush::store(&mut d, lib);
+            vectorwaraq_brush::store(&mut d, lib);
             d
         };
         let (thin, wide) = (nib(1.0), nib(20.0));
@@ -492,13 +492,13 @@ mod tests {
     fn stained_symbol_instance() {
         let mut d = Document::new(100.0, 100.0);
         let art = Node::path(
-            vectorcraft_doc::NodeId(0),
+            vectorwaraq_doc::NodeId(0),
             shapes::rectangle(Rect::new(-10.0, -10.0, 10.0, 10.0)),
             Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0),
         );
-        d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "S".into(), art: std::sync::Arc::new(art) });
+        d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "S".into(), art: std::sync::Arc::new(art) });
         let id = d.alloc_id();
-        let mut inst = Node::new(id, vectorcraft_doc::NodeKind::SymbolInstance { symbol: "S".into(), xf: Affine::translate((50.0, 50.0)) });
+        let mut inst = Node::new(id, vectorwaraq_doc::NodeKind::SymbolInstance { symbol: "S".into(), xf: Affine::translate((50.0, 50.0)) });
         inst.appearance.set_fill(Paint::solid(Color::rgb(1.0, 0.0, 0.0)));
         let l = d.layers[0].id;
         d.insert(Some(l), 0, inst).unwrap();
@@ -511,18 +511,18 @@ mod tests {
         // The art: a line from (0, 40) to (0, 60) with a 1 pt stroke painted by a 20 pt round nib,
         // drawn from x -6. The line lies left of the view, and the nib paints 10 pt either side of it.
         let mut d = Document::new(100.0, 100.0);
-        let mut lib = vectorcraft_brush::library(&d);
-        let Some(vectorcraft_brush::BrushKind::Calligraphic(c)) = lib.iter_mut().find(|b| b.name == "3 pt. Round").map(|b| &mut b.kind) else {
+        let mut lib = vectorwaraq_brush::library(&d);
+        let Some(vectorwaraq_brush::BrushKind::Calligraphic(c)) = lib.iter_mut().find(|b| b.name == "3 pt. Round").map(|b| &mut b.kind) else {
             panic!("the 3 pt. Round brush")
         };
         c.size = 20.0;
-        vectorcraft_brush::store(&mut d, &lib);
+        vectorwaraq_brush::store(&mut d, &lib);
         let mut ap = Appearance::basic(Paint::None, Paint::solid(Color::BLACK), 1.0);
         ap.stroke_mut().unwrap().brush = Some("3 pt. Round".into());
-        let art = Node::path(vectorcraft_doc::NodeId(0), shapes::line((0.0, 40.0).into(), (0.0, 60.0).into()), ap);
-        d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Nib".into(), art: std::sync::Arc::new(art) });
+        let art = Node::path(vectorwaraq_doc::NodeId(0), shapes::line((0.0, 40.0).into(), (0.0, 60.0).into()), ap);
+        d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Nib".into(), art: std::sync::Arc::new(art) });
         let id = d.alloc_id();
-        let inst = Node::new(id, vectorcraft_doc::NodeKind::SymbolInstance { symbol: "Nib".into(), xf: Affine::translate((-6.0, 0.0)) });
+        let inst = Node::new(id, vectorwaraq_doc::NodeKind::SymbolInstance { symbol: "Nib".into(), xf: Affine::translate((-6.0, 0.0)) });
         let l = d.layers[0].id;
         d.insert(Some(l), 0, inst).unwrap();
         let img = render(&mut Renderer::new(), &d);
@@ -541,24 +541,24 @@ mod tests {
         };
         for instance in [false, true] {
             let mut d = Document::new(100.0, 100.0);
-            let mut lib = vectorcraft_brush::library(&d);
-            let Some(vectorcraft_brush::BrushKind::Calligraphic(c)) = lib.iter_mut().find(|b| b.name == "3 pt. Round").map(|b| &mut b.kind) else {
+            let mut lib = vectorwaraq_brush::library(&d);
+            let Some(vectorwaraq_brush::BrushKind::Calligraphic(c)) = lib.iter_mut().find(|b| b.name == "3 pt. Round").map(|b| &mut b.kind) else {
                 panic!("the 3 pt. Round brush")
             };
             c.size = 20.0;
-            vectorcraft_brush::store(&mut d, &lib);
+            vectorwaraq_brush::store(&mut d, &lib);
             let moved = Affine::translate((-8.0, 0.0));
             let source = if instance {
                 let art = line(&mut d);
-                d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Nib".into(), art: std::sync::Arc::new(art) });
-                Node::new(d.alloc_id(), vectorcraft_doc::NodeKind::SymbolInstance { symbol: "Nib".into(), xf: moved })
+                d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Nib".into(), art: std::sync::Arc::new(art) });
+                Node::new(d.alloc_id(), vectorwaraq_doc::NodeKind::SymbolInstance { symbol: "Nib".into(), xf: moved })
             } else {
                 let mut n = line(&mut d);
                 n.transform(moved, false);
                 n
             };
-            let grid = vectorcraft_doc::TileType::Grid;
-            let kind = vectorcraft_doc::RepeatKind::Grid {
+            let grid = vectorwaraq_doc::TileType::Grid;
+            let kind = vectorwaraq_doc::RepeatKind::Grid {
                 h_spacing: 0.0,
                 v_spacing: 0.0,
                 rows: 1,
@@ -567,8 +567,8 @@ mod tests {
                 flip_rows: false,
                 flip_cols: false,
             };
-            let spec = vectorcraft_doc::RepeatSpec { kind, source: vec![std::sync::Arc::new(source)] };
-            let repeat = Node::new(d.alloc_id(), vectorcraft_doc::NodeKind::Repeat(spec));
+            let spec = vectorwaraq_doc::RepeatSpec { kind, source: vec![std::sync::Arc::new(source)] };
+            let repeat = Node::new(d.alloc_id(), vectorwaraq_doc::NodeKind::Repeat(spec));
             let l = d.layers[0].id;
             d.insert(Some(l), 0, repeat).unwrap();
             let img = render(&mut Renderer::new(), &d);

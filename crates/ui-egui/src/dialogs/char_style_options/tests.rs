@@ -1,29 +1,29 @@
 use super::*;
 // PLAN: assumed paths for the framework items; the hosted dialogs come from type-w21, the pump from hub-w2.
 use crate::dialogs::new_text_style::NewTextStyle;
-use craft::ui::dialog::{DialogHost, DialogId, StackDialog};
-use craft::ui::patterns::form_dialogs::{FieldValue, PropertiesDialog};
-use vectorcraft_doc::DocSetup;
-use vectorcraft_engine::Session;
+use waraq::ui::dialog::{DialogHost, DialogId, StackDialog};
+use waraq::ui::patterns::form_dialogs::{FieldValue, PropertiesDialog};
+use vectorwaraq_doc::DocSetup;
+use vectorwaraq_engine::Session;
 
 /// The dialog of an existing style.
 type Existing = CharStyleOptions;
 /// The dialog that makes a style.
 type Fresh = NewTextStyle;
 
-fn app() -> VectorcraftApp {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+fn app() -> VectorwaraqApp {
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     app
 }
 
 /// Opens Character Style Options on the style `name` through its command.
-fn open(app: &mut VectorcraftApp, name: &str) {
+fn open(app: &mut VectorwaraqApp, name: &str) {
     app.run("ui.charStyleOptions", json!({"name": name})).unwrap();
 }
 
 /// Runs `f` on the host with the id of the open dialog `D`; never call a session method inside `f`.
-fn with_dialog<D: StackDialog, R>(app: &VectorcraftApp, f: impl FnOnce(&mut DialogHost, DialogId) -> R) -> R {
+fn with_dialog<D: StackDialog, R>(app: &VectorwaraqApp, f: impl FnOnce(&mut DialogHost, DialogId) -> R) -> R {
     let dialogs = app.dialogs().expect("the window has a dialog host");
     dialogs.with(|host| {
         let id = host.get::<D>().expect("the dialog is open").id();
@@ -31,29 +31,29 @@ fn with_dialog<D: StackDialog, R>(app: &VectorcraftApp, f: impl FnOnce(&mut Dial
     })
 }
 
-fn is_open<D: StackDialog>(app: &VectorcraftApp) -> bool {
+fn is_open<D: StackDialog>(app: &VectorwaraqApp) -> bool {
     app.dialogs().is_some_and(|dialogs| dialogs.with(|host| host.get::<D>().is_some()))
 }
 
 /// The open dialog's values as automation lists them.
-fn fields<D: StackDialog>(app: &VectorcraftApp) -> Value {
+fn fields<D: StackDialog>(app: &VectorwaraqApp) -> Value {
     with_dialog::<D, _>(app, |host, id| host.get_by_id::<D>(id).and_then(|d| d.json_fields())).unwrap_or(Value::Null)
 }
 
 /// Sets a value as the user editing that control would.
-fn set<D: StackDialog>(app: &VectorcraftApp, key: &str, value: Value) {
+fn set<D: StackDialog>(app: &VectorwaraqApp, key: &str, value: Value) {
     let ctx = app.ui_ctx.clone().expect("a window");
     with_dialog::<D, _>(app, |host, id| host.set_json_field(&ctx, id, key, value)).unwrap_or_else(|why| panic!("{key}: {why}"));
 }
 
 /// One pass of the per-frame dialog pump: previews run, results are applied.
-fn pump(app: &mut VectorcraftApp) {
+fn pump(app: &mut VectorwaraqApp) {
     let ctx = app.ui_ctx.clone().expect("a window");
     crate::dialogs::host::pump(app, &ctx);
 }
 
 /// Presses OK; true when the dialog closed with its answer (a refused OK leaves it open).
-fn ok<D: StackDialog>(app: &mut VectorcraftApp) -> bool {
+fn ok<D: StackDialog>(app: &mut VectorwaraqApp) -> bool {
     // A second round answers an OK the dialog held for the app.
     for _ in 0..2 {
         if !is_open::<D>(app) {
@@ -66,19 +66,19 @@ fn ok<D: StackDialog>(app: &mut VectorcraftApp) -> bool {
     !is_open::<D>(app)
 }
 
-fn cancel<D: StackDialog>(app: &mut VectorcraftApp) {
+fn cancel<D: StackDialog>(app: &mut VectorwaraqApp) {
     let ctx = app.ui_ctx.clone().expect("a window");
     with_dialog::<D, _>(app, |host, id| host.cancel_by_id(&ctx, id));
     pump(app);
 }
 
 /// Presses Reset Panel on the shown tab.
-fn reset_shown<D: StackDialog>(app: &VectorcraftApp) {
+fn reset_shown<D: StackDialog>(app: &VectorwaraqApp) {
     let ctx = app.ui_ctx.clone().expect("a window");
     assert!(with_dialog::<D, _>(app, |host, id| host.reset_by_id(&ctx, id)), "the shown tab has a Reset Panel");
 }
 
-fn can_reset_shown<D: StackDialog>(app: &VectorcraftApp) -> bool {
+fn can_reset_shown<D: StackDialog>(app: &VectorwaraqApp) -> bool {
     with_dialog::<D, _>(app, |host, id| host.can_reset_by_id(id))
 }
 
@@ -119,14 +119,14 @@ fn dialog_for(original: Value) -> (DialogFields, Opening) {
 }
 
 /// A style, a text object in it, and the document before anything is edited.
-fn styled(app: &mut VectorcraftApp, attrs: Value, text: &str) -> u64 {
+fn styled(app: &mut VectorwaraqApp, attrs: Value, text: &str) -> u64 {
     app.run("charStyle.new", json!({"name": "Body", "attrs": attrs})).unwrap();
     let id = app.run("text.create", json!({"x": 10, "y": 40, "text": text})).unwrap()["id"].as_u64().unwrap();
     app.run("charStyle.apply", json!({"name": "Body", "id": id})).unwrap();
     id
 }
 
-fn options_in_the_first_of_two_documents() -> VectorcraftApp {
+fn options_in_the_first_of_two_documents() -> VectorwaraqApp {
     let mut app = app();
     styled(&mut app, json!({"size": 24.0}), "Opening document");
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
@@ -162,10 +162,10 @@ fn the_style_preview_stays_in_its_opening_document() {
 fn style_options_refuse_their_draft_after_file_revert() {
     let mut app = app();
     styled(&mut app, json!({"size": 24.0}), "Opening document");
-    let dir = vectorcraft_testkit::TempDir::new("char-style-options-revert");
+    let dir = vectorwaraq_testkit::TempDir::new("char-style-options-revert");
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-    app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+    app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
     open(&mut app, "Body");
     set::<Existing>(&app, "name", json!("Revised"));
     pump(&mut app);
@@ -181,7 +181,7 @@ fn style_options_refuse_their_draft_after_file_revert() {
     assert_eq!(app.session.doc().unwrap().doc, restored, "OK leaves the restored document's Body style unchanged");
     assert_eq!(app.session.doc().unwrap().history.undo.len(), undo);
     let refusal = with_dialog::<Existing, _>(&app, |host, id| host.held_state(id));
-    assert!(matches!(refusal, Some(craft::ui::dialog::HeldOk::Refused(reason)) if reason.as_str().contains("document was reverted")));
+    assert!(matches!(refusal, Some(waraq::ui::dialog::HeldOk::Refused(reason)) if reason.as_str().contains("document was reverted")));
 }
 
 #[test]
@@ -238,7 +238,7 @@ fn switching_back_leaves_a_new_gesture_in_the_opening_document() {
     assert!(app.session.in_interaction());
 }
 
-fn options_with_a_newer_gesture() -> VectorcraftApp {
+fn options_with_a_newer_gesture() -> VectorwaraqApp {
     let mut app = app();
     styled(&mut app, json!({"size": 24.0}), "Opening document");
     open(&mut app, "Body");
@@ -336,8 +336,8 @@ fn unchanged_options_keep_local_small_caps_and_history() {
         assert_eq!(state.doc, before);
         assert_eq!((state.history.undo.len(), state.history.redo.len()), history);
         assert_eq!(
-            state.doc.node(vectorcraft_doc::NodeId(id)).and_then(|node| match &node.kind {
-                vectorcraft_doc::NodeKind::Text(text) => text.runs.first().map(|run| run.style.small_caps),
+            state.doc.node(vectorwaraq_doc::NodeId(id)).and_then(|node| match &node.kind {
+                vectorwaraq_doc::NodeKind::Text(text) => text.runs.first().map(|run| run.style.small_caps),
                 _ => None,
             }),
             Some(Some(state.doc.setup.small_caps_size))
@@ -408,7 +408,7 @@ fn standard_vertical_roman_alignment_has_its_own_row() {
     assert!(ok::<Existing>(&mut app));
     let doc = &app.session.doc().unwrap().doc;
     assert_eq!(doc.char_styles[0].attrs["standardVerticalRoman"], json!(true));
-    let vectorcraft_doc::NodeKind::Text(t) = &doc.node(vectorcraft_doc::NodeId(id)).unwrap().kind else { panic!("text") };
+    let vectorwaraq_doc::NodeKind::Text(t) = &doc.node(vectorwaraq_doc::NodeId(id)).unwrap().kind else { panic!("text") };
     assert!(t.runs.iter().all(|r| r.style.standard_vertical_roman));
 }
 
@@ -518,7 +518,7 @@ fn advanced_options_preview_cancel_reset_and_commit() {
         state.doc.char_styles[0].attrs,
         attrs(json!({"size": 18.0, "h_scale": 80.0, "v_scale": 60.0, "baseline_shift": 2.0, "rotation": 45.0, "language": "tr"}))
     );
-    let vectorcraft_doc::NodeKind::Text(t) = &state.doc.node(vectorcraft_doc::NodeId(id)).unwrap().kind else { panic!("text") };
+    let vectorwaraq_doc::NodeKind::Text(t) = &state.doc.node(vectorwaraq_doc::NodeId(id)).unwrap().kind else { panic!("text") };
     assert_eq!(
         t.runs
             .iter()
@@ -603,7 +603,7 @@ fn tate_chu_yoko_offsets_preview_cancel_and_commit_to_the_style_and_its_text() {
     let state = app.session.doc().unwrap();
     assert_eq!(state.history.undo.len(), undo + 1);
     assert_eq!(state.doc.char_styles[0].attrs, attrs(json!({"size": 24.0, "tcyUpDown": 4.0, "tcyLeftRight": -3.0})));
-    let vectorcraft_doc::NodeKind::Text(t) = &state.doc.node(vectorcraft_doc::NodeId(id)).unwrap().kind else { panic!("text") };
+    let vectorwaraq_doc::NodeKind::Text(t) = &state.doc.node(vectorwaraq_doc::NodeId(id)).unwrap().kind else { panic!("text") };
     assert_eq!(t.runs.iter().map(|r| (r.style.tcy_up_down, r.style.tcy_left_right)).collect::<Vec<_>>(), [(4.0, -3.0), (4.0, 5.0)]);
     app.run("edit.undo", json!({})).unwrap();
     assert_eq!(app.session.doc().unwrap().doc, before);
@@ -650,7 +650,7 @@ fn insert_aki_fields_commit_to_the_style_and_its_text() {
     assert!(ok::<Existing>(&mut app));
     let state = app.session.doc().unwrap();
     assert_eq!(state.doc.char_styles[0].attrs, attrs(json!({"size": 24.0, "akiLeft": 250.0, "akiRight": 1000.0})));
-    let vectorcraft_doc::NodeKind::Text(t) = &state.doc.node(vectorcraft_doc::NodeId(id)).unwrap().kind else { panic!("text") };
+    let vectorwaraq_doc::NodeKind::Text(t) = &state.doc.node(vectorwaraq_doc::NodeId(id)).unwrap().kind else { panic!("text") };
     assert!(t.runs.iter().all(|r| (r.style.aki_left, r.style.aki_right) == (250.0, 1000.0)));
 }
 
@@ -682,7 +682,7 @@ fn diacritic_position_fields_show_set_reset_and_commit() {
     assert!(ok::<Existing>(&mut app));
     let state = app.session.doc().unwrap();
     assert_eq!(state.doc.char_styles[0].attrs, attrs(json!({"size": 24.0, "diacriticHorizontal": -120.0, "diacriticVertical": 1000.0})));
-    let vectorcraft_doc::NodeKind::Text(t) = &state.doc.node(vectorcraft_doc::NodeId(id)).unwrap().kind else { panic!("text") };
+    let vectorwaraq_doc::NodeKind::Text(t) = &state.doc.node(vectorwaraq_doc::NodeId(id)).unwrap().kind else { panic!("text") };
     assert!(t.runs.iter().all(|r| (r.style.diacritic_horizontal, r.style.diacritic_vertical) == (-120.0, 1000.0)));
 }
 
@@ -753,7 +753,7 @@ fn tsume_field_shows_sets_resets_and_commits() {
     assert!(ok::<Existing>(&mut app));
     let state = app.session.doc().unwrap();
     assert_eq!(state.doc.char_styles[0].attrs, attrs(json!({"size": 24.0, "tsume": 75.0})));
-    let vectorcraft_doc::NodeKind::Text(t) = &state.doc.node(vectorcraft_doc::NodeId(id)).unwrap().kind else { panic!("text") };
+    let vectorwaraq_doc::NodeKind::Text(t) = &state.doc.node(vectorwaraq_doc::NodeId(id)).unwrap().kind else { panic!("text") };
     assert!(t.runs.iter().all(|r| r.style.tsume == 75.0));
 }
 
@@ -761,10 +761,10 @@ fn tsume_field_shows_sets_resets_and_commits() {
 /// preset picked from it is the field's value and commits to the style, with each frame drawn once.
 #[test]
 fn aki_tsume_and_diacritic_rows_pick_from_the_character_panel_presets() {
-    use craft::ui::testing::Fixture;
+    use waraq::ui::testing::Fixture;
     let mut fx = Fixture::new(|ui| crate::dialogs::host::window_dialogs(ui.ctx()).with(|host| host.run(ui)));
     fx.room(egui::vec2(900.0, 900.0));
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.ui_ctx = Some(fx.ctx().clone());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     styled(&mut app, json!({"size": 24.0}), "Text");
@@ -794,7 +794,7 @@ fn aki_tsume_and_diacritic_rows_pick_from_the_character_panel_presets() {
 
 /// The negated tags of the twenty stylistic sets: an explicit empty Stylistic Sets choice.
 fn no_sets() -> Vec<String> {
-    vectorcraft_text::EXTRA_FEATURES[..20].iter().map(|s| format!("-{s}")).collect()
+    vectorwaraq_text::EXTRA_FEATURES[..20].iter().map(|s| format!("-{s}")).collect()
 }
 
 #[test]
@@ -947,7 +947,7 @@ fn color_and_features_preview_cancel_commit_and_new_style() {
     let before = app.session.doc().unwrap().doc.clone();
     let undo = app.session.doc().unwrap().history.undo.len();
     let brand = json!(before.tint_paint("Brand", 1.0).unwrap());
-    let edit = |app: &VectorcraftApp| {
+    let edit = |app: &VectorwaraqApp| {
         set::<Existing>(app, "tab", json!("color"));
         set::<Existing>(app, "fill", brand.clone());
         set::<Existing>(app, "stroke", brand.clone());
@@ -975,7 +975,7 @@ fn color_and_features_preview_cancel_commit_and_new_style() {
     let def = state.doc.char_styles[0].attrs.clone();
     assert_eq!(def["stroke"], json!(tint40));
     assert_eq!(def["features"], json!(["dlig", "tnum", "lnum", "-onum", "-pnum"]));
-    let vectorcraft_doc::NodeKind::Text(t) = &state.doc.node(vectorcraft_doc::NodeId(id)).unwrap().kind else { panic!("text") };
+    let vectorwaraq_doc::NodeKind::Text(t) = &state.doc.node(vectorwaraq_doc::NodeId(id)).unwrap().kind else { panic!("text") };
     for run in &t.runs {
         assert_eq!(
             (run.style.fill.clone(), run.style.stroke.clone(), run.style.stroke_width),
@@ -1003,7 +1003,7 @@ fn color_and_features_preview_cancel_commit_and_new_style() {
     let doc = &app.session.doc().unwrap().doc;
     let def = doc.char_styles.iter().find(|def| def.name == "Ink").unwrap();
     assert_eq!(def.attrs["features"], json!(["-frac", "-ss02", "ss04"]));
-    let vectorcraft_doc::NodeKind::Text(t) = &doc.node(vectorcraft_doc::NodeId(id)).unwrap().kind else { panic!("text") };
+    let vectorwaraq_doc::NodeKind::Text(t) = &doc.node(vectorwaraq_doc::NodeId(id)).unwrap().kind else { panic!("text") };
     assert!(t.runs.iter().all(|r| r.style.style_name.as_deref() == Some("Body")));
 }
 
@@ -1011,7 +1011,7 @@ fn color_and_features_preview_cancel_commit_and_new_style() {
 /// document as it was, Escape closes the list with the dialog open and nothing changed, and Enter sets the paint.
 #[test]
 fn a_highlighted_character_color_paint_applies_only_once_it_is_chosen() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
 
     use crate::tests::panel_harness::Panel;
@@ -1090,7 +1090,7 @@ fn a_style_dialog_opened_on_a_later_tab_keeps_it_through_its_first_frames() {
     let ctx = app.ui_ctx.clone().unwrap();
     let screen = Rect::from_min_size(Pos2::ZERO, vec2(800.0, 500.0));
     let mut time = 0.0;
-    let mut frame = |app: &mut VectorcraftApp| {
+    let mut frame = |app: &mut VectorwaraqApp| {
         time += 0.25;
         crate::testing::app_frame(app, &ctx, RawInput { time: Some(time), screen_rect: Some(screen), ..Default::default() });
     };

@@ -3,13 +3,13 @@
 //! Preview shows them on the canvas while it is open (#5360).
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{NodeId, NodeKind, TextKind};
-use vectorcraft_engine::Session;
+use vectorwaraq_doc::{NodeId, NodeKind, TextKind};
+use vectorwaraq_engine::Session;
 
-use crate::{VectorcraftApp, dialogs, menus};
+use crate::{VectorwaraqApp, dialogs, menus};
 
 /// The start and end brackets of type on a path `id`.
-fn brackets(app: &VectorcraftApp, id: NodeId) -> (f64, Option<f64>) {
+fn brackets(app: &VectorwaraqApp, id: NodeId) -> (f64, Option<f64>) {
     match app.session.doc().unwrap().doc.node(id).map(|n| &n.kind) {
         Some(NodeKind::Text(t)) => match t.kind {
             TextKind::OnPath { start, end, .. } => (start, end),
@@ -21,52 +21,52 @@ fn brackets(app: &VectorcraftApp, id: NodeId) -> (f64, Option<f64>) {
 
 /// One whole frame of the app, then the dialog pump: the dialog host runs inside the app's pass, and a held OK or a
 /// Cancel is answered by the pump.
-pub(super) fn frame(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(super) fn frame(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     crate::testing::app_frame(app, ctx, egui::RawInput::default());
     dialogs::host::pump(app, ctx);
 }
 
 /// The top open dialog's id and its script fields.
-pub(super) fn top(app: &VectorcraftApp) -> (egui::Id, Value) {
+pub(super) fn top(app: &VectorwaraqApp) -> (egui::Id, Value) {
     // PLAN: assumed `DialogId` is `egui::Id` (ui-panels dialog/stack.rs:6).
     let open = app.dialogs().expect("a window").with(|h| h.open_dialogs()).pop().expect("a dialog is open");
     (open.id, open.fields.expect("the dialog lists its values"))
 }
 
 /// Sets the top dialog's script field `key`, as the user editing that control would.
-pub(super) fn set_field(app: &VectorcraftApp, ctx: &egui::Context, key: &str, value: Value) {
+pub(super) fn set_field(app: &VectorwaraqApp, ctx: &egui::Context, key: &str, value: Value) {
     let (id, _) = top(app);
     app.dialogs().expect("a window").with(|h| h.set_json_field(ctx, id, key, value)).unwrap();
 }
 
 /// OK on the top dialog, whose held OK the pump answers, then the frame after it.
-pub(super) fn confirm(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(super) fn confirm(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let (id, _) = top(app);
     super::picks::answer_dialog(app, id, &[], true);
     frame(app, ctx);
 }
 
 /// Cancel on the top dialog, then the frame that answers it.
-fn cancel(app: &mut VectorcraftApp, ctx: &egui::Context) {
+fn cancel(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let (id, _) = top(app);
     assert!(app.dialogs().expect("a window").with(|h| h.cancel_by_id(ctx, id)));
     frame(app, ctx);
 }
 
 /// Whether any dialog is still open.
-fn any_open(app: &VectorcraftApp) -> bool {
+fn any_open(app: &VectorwaraqApp) -> bool {
     !app.dialogs().expect("a window").with(|h| h.open_dialogs()).is_empty()
 }
 
 /// The app with its window shown once (the dialog host lives in it), and the context it runs in.
-pub(super) fn shown(app: &mut VectorcraftApp) -> egui::Context {
+pub(super) fn shown(app: &mut VectorwaraqApp) -> egui::Context {
     let ctx = crate::testing::ui_context();
     frame(app, &ctx);
     ctx
 }
 
 /// Open Type on a Path Options… from its menu item.
-fn open_options(app: &mut VectorcraftApp, ctx: &egui::Context) {
+fn open_options(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let entry = menus::menu_entries(app).into_iter().find(|e| e.label == "Type on a Path Options…").expect("menu item");
     assert_eq!(entry.path, ["Type", "Type on a Path"]);
     assert!(entry.enabled);
@@ -77,7 +77,7 @@ fn open_options(app: &mut VectorcraftApp, ctx: &egui::Context) {
 
 #[test]
 fn type_on_a_path_options_keep_the_type_where_it_is() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
     let path = app.run("path.create", json!({"d": "M100 200 L500 200"})).unwrap()["id"].as_u64().unwrap();
     let r = app.run("text.createInPath", json!({"path": path, "mode": "onPath", "text": "Along", "at": [300, 210]})).unwrap();
@@ -107,7 +107,7 @@ fn type_on_a_path_options_keep_the_type_where_it_is() {
 }
 
 /// The effect, alignment and spacing of type on a path `id`.
-fn options(app: &VectorcraftApp, id: NodeId) -> (&'static str, &'static str, f64) {
+fn options(app: &VectorwaraqApp, id: NodeId) -> (&'static str, &'static str, f64) {
     match app.session.doc().unwrap().doc.node(id).map(|n| &n.kind) {
         Some(NodeKind::Text(t)) => (t.path_effect.id(), t.path_align.id(), t.path_spacing),
         k => panic!("not text: {k:?}"),
@@ -120,15 +120,15 @@ fn options(app: &VectorcraftApp, id: NodeId) -> (&'static str, &'static str, f64
 /// step of history; OK keeps what was previewed as one step, and none when nothing changed.
 #[test]
 fn type_on_a_path_options_preview_on_the_canvas() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
     let path = app.run("path.create", json!({"d": "M100 200 L500 200"})).unwrap()["id"].as_u64().unwrap();
     let r = app.run("text.createInPath", json!({"path": path, "mode": "onPath", "text": "Along", "at": [300, 210]})).unwrap();
     let id = NodeId(r["id"].as_u64().unwrap());
     app.run("select.set", json!({"ids": [id.0]})).unwrap();
     let original = (brackets(&app, id), options(&app, id));
-    let state = |app: &VectorcraftApp| (brackets(app, id), options(app, id));
-    let steps = |app: &VectorcraftApp| app.session.doc().unwrap().history.undo.len();
+    let state = |app: &VectorwaraqApp| (brackets(app, id), options(app, id));
+    let steps = |app: &VectorwaraqApp| app.session.doc().unwrap().history.undo.len();
     let before = steps(&app);
     let ctx = shown(&mut app);
 

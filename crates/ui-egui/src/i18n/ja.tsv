@@ -3461,8 +3461,8 @@ mark-style	Japanese	日本式
 	Shows each tool group's name above its tools in the toolbar; off, the groups follow one another with nothing between them.	ツールバーで、各ツールグループの名前をそのツールの上に表示します。オフの場合、グループは間に何も入らずに続けて並びます。
 	From now on, documents you open or create open as tabs; off, each opens in a floating window. Documents already open stay where they are.	今後開くまたは作成するドキュメントをタブで開きます。オフの場合は、それぞれフローティングウィンドウで開きます。すでに開いているドキュメントはそのままです。
 	Makes the document tabs taller and their names larger.	ドキュメントのタブを高くし、名前を大きく表示します。
-	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORCRAFT_TITLEBAR variable takes precedence.	次回の起動から、VectorWaraq が独自のタイトルバーを描画する場所で、代わりにシステムがウィンドウのタイトルバーを描画します。Linux と BSD では VECTORCRAFT_TITLEBAR 変数が優先されます。
-	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORCRAFT_TITLEBAR variable chooses it.	次回の起動から、デスクトップがタイトルバーを描画する場所でも VectorWaraq がウィンドウのタイトルバーを描画します。ただし、システムのタイトルバーがオンの場合と、VECTORCRAFT_TITLEBAR 変数が選択する場合を除きます。
+	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORWARAQ_TITLEBAR variable takes precedence.	次回の起動から、VectorWaraq が独自のタイトルバーを描画する場所で、代わりにシステムがウィンドウのタイトルバーを描画します。Linux と BSD では VECTORWARAQ_TITLEBAR 変数が優先されます。
+	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORWARAQ_TITLEBAR variable chooses it.	次回の起動から、デスクトップがタイトルバーを描画する場所でも VectorWaraq がウィンドウのタイトルバーを描画します。ただし、システムのタイトルバーがオンの場合と、VECTORWARAQ_TITLEBAR 変数が選択する場合を除きます。
 	Makes the interface larger or smaller; art on the canvas keeps its size at the same zoom.	インターフェイスを拡大または縮小します。同じズームでは、カンバス上のアートワークのサイズは変わりません。
 	The tool pointers VectorWaraq draws grow and shrink with UI Scaling; off, they keep their size.	VectorWaraq が描画するツールのポインターを UI のスケーリングに合わせて拡大・縮小します。オフの場合はサイズを保ちます。
 	The language of the interface; Auto uses the system's language. The dialog switches language as soon as you choose one.	インターフェイスの言語です。自動ではシステムの言語を使います。言語を選ぶとすぐにダイアログの表示が切り替わります。
@@ -6334,7 +6334,7 @@ effect	Vertical	垂直
 	Edge	エッジ
 	System Title Bar	システムのタイトルバー
 	VectorWaraq Title Bar on Every Desktop	すべてのデスクトップで VectorWaraq のタイトルバー
-	The VECTORCRAFT_TITLEBAR environment variable chooses the title bar while it is set.	環境変数 VECTORCRAFT_TITLEBAR が設定されている間は、この変数でタイトルバーが決まります。
+	The VECTORWARAQ_TITLEBAR environment variable chooses the title bar while it is set.	環境変数 VECTORWARAQ_TITLEBAR が設定されている間は、この変数でタイトルバーが決まります。
 	System Title Bar takes precedence over this option while it is on.	システムのタイトルバーがオンの間は、そちらがこのオプションより優先されます。
 	This desktop draws the window's title bar with this option on or off while VectorWaraq Title Bar on Every Desktop is off.	すべてのデスクトップで VectorWaraq のタイトルバーがオフの間は、このオプションのオンとオフにかかわらず、このデスクトップがウィンドウのタイトルバーを描画します。
 	Value Axis	数値軸
@@ -7821,7 +7821,7 @@ axis	Y Axis	Y 軸
 @msg	EPS flattener: {e}	EPS の分割・統合: {e}
 @msg	EPS options: {e}	EPS オプション: {e}
 @msg	EPS {field} `{s}`: {allowed}	EPS {field} `{s}`: {allowed}
-@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorcraft	「スクリーン用に書き出し」で書き出せるのは png、png8、jpg、webp、gif、tiff、bmp、tga、psd、svg、svgz、pdf、eps、ai、vectorcraft です
+@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorwaraq	「スクリーン用に書き出し」で書き出せるのは png、png8、jpg、webp、gif、tiff、bmp、tga、psd、svg、svgz、pdf、eps、ai、vectorwaraq です
 @msg	Flare click coordinates must be finite numbers	フレアのクリック座標には有限の数値を指定してください
 @msg	HTML Text applies to object slices of type only	「HTML テキスト」を適用できるのは文字のオブジェクトスライスだけです
 @msg	Identify Objects By is XML ID: the name must be a valid XML ID (start with a letter, underscore or colon; no spaces)	「オブジェクトの識別方法」が XML ID になっています: 名前には有効な XML ID を指定してください (先頭は文字、アンダースコア、コロンのいずれか。スペースは使用できません)

@@ -9,9 +9,9 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, LiveShape, LockedArtboards, Node, NodeId, NodeKind};
-use vectorcraft_geom::PathData;
-use vectorcraft_tools::builder::is_live_paint;
+use vectorwaraq_doc::{Document, LiveShape, LockedArtboards, Node, NodeId, NodeKind};
+use vectorwaraq_geom::PathData;
+use vectorwaraq_tools::builder::is_live_paint;
 
 use super::checks::{MAX_OBJECTS, Scope};
 use super::{named, retain_targets, scope_of};

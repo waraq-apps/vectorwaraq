@@ -1,15 +1,15 @@
 //! The track cube on the Rotation tab of Extrude & Bevel (Classic), Revolve (Classic) and Rotate
 //! (Classic): a cube drawn at the current X, Y and Z rotation inside a ring, dragged or keyed to turn the object.
 
-// PLAN: assumed the app depends on craft-behavior and craft-ui-patterns (hub-w2 owns Cargo.toml).
-use craft::behavior::{CursorIcon, CursorPriority, Mixed, PartKey, PointerButton, PressPhase, Sense};
-use craft::ui::contract::{
+// PLAN: assumed the app depends on waraq-behavior and waraq-ui-patterns (hub-w2 owns Cargo.toml).
+use waraq::behavior::{CursorIcon, CursorPriority, Mixed, PartKey, PointerButton, PressPhase, Sense};
+use waraq::ui::contract::{
     Access, Bind, BindMut, Common, Component, Cx, DisabledLook, Edit as _, EditResponse, Focus as _, Input, MeasureCx, Name, PaintUi, PartsCx,
     Pointer as _, Props as _, Remember as _, Role, Show as _,
 };
-use craft::ui::patterns::form_dialogs::Param;
-use craft::ui::runtime::focus::{ActivateKeys, KeepKeys, KeyUse};
-use craft::ui::style::StyleCx;
+use waraq::ui::patterns::form_dialogs::Param;
+use waraq::ui::runtime::focus::{ActivateKeys, KeepKeys, KeyUse};
+use waraq::ui::style::StyleCx;
 use egui::{Color32, Pos2, Rect, Stroke, Vec2, vec2};
 use serde_json::json;
 
@@ -254,7 +254,7 @@ fn dragged(drag: &mut CubeDrag, p: Pos2, center: Pos2, shift: bool, near: [f64; 
 /// - Keyboard: one Tab stop; the arrows turn the cube about the screen's axes and Page Up and Page Down in the screen
 ///   plane, 1° a press (15° with Shift), every press of a pass in turn.
 /// - AccessKit: a `Slider` named by the label with the three angles as its value text.
-#[derive(craft::ui::contract::Component, craft::ui::contract::Props)]
+#[derive(waraq::ui::contract::Component, waraq::ui::contract::Props)]
 #[component(content_painter)]
 pub(crate) struct TrackCube<'a> {
     #[common]
@@ -266,7 +266,7 @@ pub(crate) struct TrackCube<'a> {
 
 impl<'a> TrackCube<'a> {
     /// A cube named `label` showing `angles`.
-    pub(crate) fn new(label: impl Into<craft::ui::runtime::env::Label>, angles: Bind<'a, [Mixed<f64>; 3]>) -> Self {
+    pub(crate) fn new(label: impl Into<waraq::ui::runtime::env::Label>, angles: Bind<'a, [Mixed<f64>; 3]>) -> Self {
         TrackCube { common: Common::new(), angles, active: None }.label(label)
     }
 }
@@ -354,7 +354,7 @@ impl Component for TrackCube<'_> {
             let mut m = rotation(now);
             let mut turned = false;
             while let Some((key, mods)) = cx.intents().take_move() {
-                use craft::behavior::NavMove;
+                use waraq::behavior::NavMove;
                 let (axis, sign) = match key {
                     NavMove::Forward => (1, 1.0),
                     NavMove::Back => (1, -1.0),
@@ -400,7 +400,7 @@ impl Component for TrackCube<'_> {
 /// A screen-plane turn changes Z while retaining the original precision of X and Y.
 pub(crate) fn row() -> Param {
     Param::custom("__trackCube", tl!("Track cube"), |ui, fields, cx| {
-        let defaults = vectorcraft_effects::default_params(fields.text("__effect").unwrap_or_default()).unwrap_or(json!({}));
+        let defaults = vectorwaraq_effects::default_params(fields.text("__effect").unwrap_or_default()).unwrap_or(json!({}));
         let now = ROTATION_KEYS.map(|key| {
             if fields.is_mixed(key) {
                 Mixed::Mixed
@@ -465,19 +465,19 @@ mod tests;
 #[cfg(test)]
 mod precision_tests {
     use super::*;
-    use crate::VectorcraftApp;
+    use crate::VectorwaraqApp;
     use crate::tests::panel_harness::Panel;
-    use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog};
+    use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog};
     use egui::{Key, Modifiers};
     use serde_json::Value;
-    use vectorcraft_effects::CLASSIC_ROTATE;
+    use vectorwaraq_effects::CLASSIC_ROTATE;
 
     fn fields(panel: &Panel) -> DialogFields {
         panel.app().dialogs().unwrap().with(|host| host.get::<HostedParamDialog>().unwrap().fields().clone())
     }
 
     fn stored(panel: &Panel, node: u64) -> Value {
-        panel.app().session.active().unwrap().doc.node(vectorcraft_doc::NodeId(node)).unwrap().appearance.effects[0].params.clone()
+        panel.app().session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(node)).unwrap().appearance.effects[0].params.clone()
     }
 
     #[test]
@@ -485,7 +485,7 @@ mod precision_tests {
         let initial = [17.234567, 23.456789, 9.06];
         for (key, z) in [(Key::PageDown, 10.06), (Key::PageUp, 8.06)] {
             for save in [false, true] {
-                let mut app = crate::testing::windowed(VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+                let mut app = crate::testing::windowed(VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default()));
                 app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
                 let node = app.run("shape.rectangle", json!({"x": 20, "y": 20, "width": 80, "height": 80})).unwrap()["id"].as_u64().unwrap();
                 app.run("select.set", json!({"ids": [node]})).unwrap();

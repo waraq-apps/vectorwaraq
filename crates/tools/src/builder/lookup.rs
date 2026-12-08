@@ -174,10 +174,10 @@ fn nearest_edge<'a>(edges: impl IntoIterator<Item = &'a Arc<Node>>, p: Point, to
 pub const LP_JOIN_TOL: f64 = 1e-4;
 
 /// The greatest distance (pt) between the middle of a Live Paint face's outline segment and an edge
-/// it runs along. The planar map refits outlines to [`vectorcraft_pathops::DEFAULT_PRECISION`],
+/// it runs along. The planar map refits outlines to [`vectorwaraq_pathops::DEFAULT_PRECISION`],
 /// keeping each refit segment's ends, and with Gap Detection on, the faces and the edges come from
 /// two maps, so an outline can lie that far off its edges between its ends.
-const LP_FACE_EDGE_TOL: f64 = vectorcraft_pathops::DEFAULT_PRECISION;
+const LP_FACE_EDGE_TOL: f64 = vectorwaraq_pathops::DEFAULT_PRECISION;
 
 /// The cell [`LP_JOIN_TOL`] wide that holds `p`, for finding the points near it; two points within
 /// [`LP_JOIN_TOL`] of each other lie in the same or neighboring cells. The cast saturates, so a
@@ -204,7 +204,7 @@ pub fn lp_stroke_paint(edge: &Node) -> Paint {
         .iter()
         .rev()
         .find_map(|i| match i {
-            vectorcraft_doc::appearance::AppearanceItem::Stroke(s) if s.visible && !s.paint.is_none() && s.width > 0.0 && s.opacity > 0.0 => {
+            vectorwaraq_doc::appearance::AppearanceItem::Stroke(s) if s.visible && !s.paint.is_none() && s.width > 0.0 && s.opacity > 0.0 => {
                 Some(s.paint.clone())
             }
             _ => None,
@@ -661,7 +661,7 @@ fn shapes_of<'a>(doc: &'a Document, roots: &[NodeId], builder: bool) -> (Vec<po:
 /// `open_filled_as_closed`. Unfilled open paths and straight lines stay open and cut the regions
 /// they cross, and so do filled open paths without `open_filled_as_closed`. A path, face or edge
 /// counts as filled or stroked when any of its fill or stroke rows draws
-/// ([`vectorcraft_doc::Appearance::has_drawn_fill`], [`vectorcraft_doc::Appearance::has_drawn_stroke`]),
+/// ([`vectorwaraq_doc::Appearance::has_drawn_fill`], [`vectorwaraq_doc::Appearance::has_drawn_stroke`]),
 /// whichever row is on top. A Live Paint group contributes its filled faces as shapes and its
 /// stroked edges as open lines; its unfilled faces, its edges without a stroke, and its faces and
 /// edges whose own opacity is 0 are left out. Locked objects, and objects in a locked group or

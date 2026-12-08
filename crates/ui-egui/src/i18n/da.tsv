@@ -1112,7 +1112,7 @@ liquify-list-end	{0}, {1}	{0} og {1}
 @msg	EPS options: {e}	EPS-indstillinger: {e}
 @msg	EPS {field} `{s}`: {allowed}	EPS {field} `{s}`: {allowed}
 @msg	Error.prototype.toString was called on a value that is not an object	Error.prototype.toString blev kaldt på en værdi, der ikke er et objekt
-@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorcraft	Eksportér til skærme skriver png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai eller vectorcraft
+@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorwaraq	Eksportér til skærme skriver png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai eller vectorwaraq
 @msg	Flare click coordinates must be finite numbers	Flare-klikkets koordinater skal være endelige tal
 @msg	Function.prototype.toString was called on a value that is not a function	Function.prototype.toString blev kaldt på en værdi, der ikke er en funktion
 @msg	GIF encoding failed: the palette image is malformed	GIF-kodning mislykkedes: paletbilledet er misdannet
@@ -3929,7 +3929,7 @@ liquify-list-end	{0}, {1}	{0} og {1}
 	Texturizer…	Teksturér…
 	System Title Bar	Systemtitellinje
 	VectorWaraq Title Bar on Every Desktop	VectorWaraqs titellinje på alle skriveborde
-	The VECTORCRAFT_TITLEBAR environment variable chooses the title bar while it is set.	Miljøvariablen VECTORCRAFT_TITLEBAR vælger titellinjen, så længe den er angivet.
+	The VECTORWARAQ_TITLEBAR environment variable chooses the title bar while it is set.	Miljøvariablen VECTORWARAQ_TITLEBAR vælger titellinjen, så længe den er angivet.
 	System Title Bar takes precedence over this option while it is on.	Systemtitellinje har forrang for denne indstilling, så længe den er slået til.
 	This desktop draws the window's title bar with this option on or off while VectorWaraq Title Bar on Every Desktop is off.	Så længe VectorWaraqs titellinje på alle skriveborde er slået fra, tegner dette skrivebord vinduets titellinje, uanset om denne indstilling er slået til eller fra.
 	Exit	Afslut
@@ -7294,7 +7294,7 @@ axis	Both	Begge
 	Width	Bredde
 	:	:
 effect	Regular	Regular
-	Saving Poster.vectorcraft	Gemmer Poster.vectorcraft
+	Saving Poster.vectorwaraq	Gemmer Poster.vectorwaraq
 	Community	Fællesskab
 	Hide Bar	Skjul linjen
 	More Options	Flere indstillinger
@@ -7508,8 +7508,8 @@ font-technology	Variable	Variable
 	Shows each tool group's name above its tools in the toolbar; off, the groups follow one another with nothing between them.	Viser hver værktøjsgruppes navn over dens værktøjer i værktøjslinjen; slået fra følger grupperne efter hinanden uden noget imellem.
 	From now on, documents you open or create open as tabs; off, each opens in a floating window. Documents already open stay where they are.	Fremover åbner dokumenter, du åbner eller opretter, som faner; slået fra åbner hvert i et flydende vindue. Dokumenter, der allerede er åbne, bliver, hvor de er.
 	Makes the document tabs taller and their names larger.	Gør dokumentfanerne højere og deres navne større.
-	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORCRAFT_TITLEBAR variable takes precedence.	Fra næste start tegner systemet vinduets titellinje, hvor VectorWaraq ellers ville tegne sin egen; på Linux og BSD-systemerne har variablen VECTORCRAFT_TITLEBAR forrang.
-	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORCRAFT_TITLEBAR variable chooses it.	Fra næste start tegner VectorWaraq vinduets titellinje, også hvor skrivebordsmiljøet ville tegne den, medmindre Systemtitellinje er slået til eller variablen VECTORCRAFT_TITLEBAR vælger den.
+	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORWARAQ_TITLEBAR variable takes precedence.	Fra næste start tegner systemet vinduets titellinje, hvor VectorWaraq ellers ville tegne sin egen; på Linux og BSD-systemerne har variablen VECTORWARAQ_TITLEBAR forrang.
+	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORWARAQ_TITLEBAR variable chooses it.	Fra næste start tegner VectorWaraq vinduets titellinje, også hvor skrivebordsmiljøet ville tegne den, medmindre Systemtitellinje er slået til eller variablen VECTORWARAQ_TITLEBAR vælger den.
 	Makes the interface larger or smaller; art on the canvas keeps its size at the same zoom.	Gør brugergrænsefladen større eller mindre; grafik på lærredet beholder sin størrelse ved samme zoom.
 	The tool pointers VectorWaraq draws grow and shrink with UI Scaling; off, they keep their size.	De værktøjsmarkører, VectorWaraq tegner, vokser og krymper med UI-skalering; slået fra beholder de deres størrelse.
 	The language of the interface; Auto uses the system's language. The dialog switches language as soon as you choose one.	Brugergrænsefladens sprog; Auto bruger systemets sprog. Dialogen skifter sprog, så snart du vælger et.

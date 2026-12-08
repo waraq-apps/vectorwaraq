@@ -19,22 +19,22 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 
-use craft::behavior::Mixed;
-use craft::ui::buttons::Button;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::{Divider, Picture, PictureSize, Progress, Shade, Text};
-use craft::ui::form::{Field, SliderField, SliderFieldLayout};
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::{ThumbAspect, ThumbSize};
-use craft::ui::text::TextField;
+use waraq::behavior::Mixed;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::{Divider, Picture, PictureSize, Progress, Shade, Text};
+use waraq::ui::form::{Field, SliderField, SliderFieldLayout};
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::{ThumbAspect, ThumbSize};
+use waraq::ui::text::TextField;
 use egui::{Color32, Pos2, Rect, Ui, vec2};
 use serde_json::{Value, json};
-use vectorcraft_doc::cancel::CancelToken;
-use vectorcraft_engine::cmd::conceptvector::{ConceptRun, PartRun, provider_error};
-use vectorcraft_engine::concept_vector::{MAX_STYLES, ProviderError, Variation, offline};
+use vectorwaraq_doc::cancel::CancelToken;
+use vectorwaraq_engine::cmd::conceptvector::{ConceptRun, PartRun, provider_error};
+use vectorwaraq_engine::concept_vector::{MAX_STYLES, ProviderError, Variation, offline};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 pub const ID: &str = "conceptVector";
 
@@ -105,7 +105,7 @@ struct Preview {
 /// The job the panel shows.
 struct Shown {
     job: u64,
-    /// The document the job was made in ([`vectorcraft_engine::DocState::uid`]): the results show
+    /// The document the job was made in ([`vectorwaraq_engine::DocState::uid`]): the results show
     /// only while it is the active one.
     doc: u64,
     previews: Vec<Preview>,
@@ -157,28 +157,28 @@ impl ConceptRuns {
 }
 
 /// The params of `conceptVector.generate` for the panel's settings.
-fn params(app: &VectorcraftApp) -> Value {
+fn params(app: &VectorwaraqApp) -> Value {
     json!({ "provider": app.concept_runs.provider, "styles": app.concept_runs.styles, "detail": app.concept_runs.detail })
 }
 
 /// Whether the panel can make styles of the selection; else why not.
-pub fn eligible(app: &VectorcraftApp) -> Result<(), String> {
+pub fn eligible(app: &VectorwaraqApp) -> Result<(), String> {
     let p = json!({ "provider": offline::ID, "styles": [offline::STYLES[0].id] });
     ConceptRun::prepare(&app.session, &p).map(|_| ()).map_err(|e| match e {
-        vectorcraft_engine::EngineError::BadParams { msg, .. } => msg,
+        vectorwaraq_engine::EngineError::BadParams { msg, .. } => msg,
         e => e.to_string(),
     })
 }
 
 /// `ui.conceptVector`: opens the panel for the selection; an error when it has nothing to use.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     eligible(app)?;
     app.run("window.panel.activate", json!({ "panel": ID }))
 }
 
 /// Makes the ticked styles of the selection: off the UI thread where it can; on the web, one part
-/// a frame; else (unit tests, `VECTORCRAFT_SYNC_OPEN`) at once.
-pub fn generate(app: &mut VectorcraftApp) -> Result<(), String> {
+/// a frame; else (unit tests, `VECTORWARAQ_SYNC_OPEN`) at once.
+pub fn generate(app: &mut VectorwaraqApp) -> Result<(), String> {
     let p = params(app);
     let frames = cfg!(target_arch = "wasm32") || app.concept_runs.by_frames;
     if !(frames || app.concept_runs.off_the_ui_thread || crate::opening::available()) {
@@ -212,7 +212,7 @@ fn spawn(run: ConceptRun, token: &CancelToken, steps: &Arc<[AtomicU64; 2]>) -> R
     let stop = token.clone();
     let counts = Arc::clone(steps);
     std::thread::Builder::new()
-        .name("vectorcraft-concept".into())
+        .name("vectorwaraq-concept".into())
         .spawn(move || {
             let [done_now, total_now] = &*counts;
             let report = |done: u64, total: u64| {
@@ -241,7 +241,7 @@ fn worker_ended(runs: &mut ConceptRuns) -> bool {
 /// Cancel: the run stops at its next check (on the web, before its next part), and its results
 /// are dropped. A run on a thread is kept track of until its thread ends, and the next Generate
 /// waits for that.
-pub fn cancel(app: &mut VectorcraftApp) {
+pub fn cancel(app: &mut VectorwaraqApp) {
     if let Some(r) = app.concept_runs.running.take() {
         r.token.cancel();
         if let Work::Thread(rx) = r.work {
@@ -256,26 +256,26 @@ pub fn cancel(app: &mut VectorcraftApp) {
 /// `ui.conceptVector.generate`, the panel's Generate: makes the ticked styles of the selection
 /// with the panel's Detail → `{running: true}` while they are made off the UI thread (or one part
 /// a frame on the web), else `{running: false, job}` with the job shown.
-pub fn generate_run(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn generate_run(app: &mut VectorwaraqApp) -> Result<Value, String> {
     generate(app)?;
     Ok(if app.concept_runs.busy() { json!({ "running": true }) } else { json!({ "running": false, "job": app.concept_runs.job() }) })
 }
 
 /// `ui.conceptVector.cancel`, the panel's Cancel: stops the styles being made, and says so in the
 /// status bar → `{canceled: 0 or 1}`.
-pub fn cancel_run(app: &mut VectorcraftApp) -> Value {
+pub fn cancel_run(app: &mut VectorwaraqApp) -> Value {
     if !app.concept_runs.busy() {
         return json!({ "canceled": 0 });
     }
     cancel(app);
-    app.status(vectorcraft_engine::EngineError::Cancelled.to_string());
+    app.status(vectorwaraq_engine::EngineError::Cancelled.to_string());
     json!({ "canceled": 1 })
 }
 
 /// Each frame: makes the next part of a run made one part a frame, and keeps a finished run's
 /// results as a job and shows it. Not while a dialog or an interaction is open, as
 /// [`crate::trace_runs::poll`].
-pub fn poll(app: &mut VectorcraftApp) {
+pub fn poll(app: &mut VectorwaraqApp) {
     if app.asking_dialog_open() || app.session.in_interaction() {
         return;
     }
@@ -327,7 +327,7 @@ pub fn poll(app: &mut VectorcraftApp) {
 
 /// Keeps a run's results `done` as a job and shows it; else why there are none, in the status bar.
 /// Nothing when `token` was canceled.
-fn finish(app: &mut VectorcraftApp, token: &CancelToken, done: Option<Done>) {
+fn finish(app: &mut VectorwaraqApp, token: &CancelToken, done: Option<Done>) {
     if app.ui.status == format!("{}…", crate::i18n::msg(LABEL)) {
         app.ui.status.clear();
     }
@@ -348,7 +348,7 @@ fn finish(app: &mut VectorcraftApp, token: &CancelToken, done: Option<Done>) {
 
 /// Shows the variations of `job` (a job as `conceptVector.generate` returns it), every one ticked,
 /// each named as the job names its style: by the name its provider gives the style.
-fn show_job(app: &mut VectorcraftApp, job: &Value) {
+fn show_job(app: &mut VectorwaraqApp, job: &Value) {
     let Some(id) = job["job"].as_u64() else { return };
     let Some(doc) = app.session.concept_job_doc(id) else { return };
     let Some((variations, (w, h))) = app.session.concept_variations(id) else { return };
@@ -501,8 +501,8 @@ fn stroke_rings(img: &mut egui::ColorImage, rings: &[Vec<Pos2>], width: f32, col
 
 /// `path`'s elements, made as they are taken, so that taking the first few of a long path does
 /// not convert the rest.
-fn elements(path: &vectorcraft_geom::PathData) -> impl Iterator<Item = vectorcraft_geom::PathEl> + '_ {
-    use vectorcraft_geom::PathEl;
+fn elements(path: &vectorwaraq_geom::PathData) -> impl Iterator<Item = vectorwaraq_geom::PathEl> + '_ {
+    use vectorwaraq_geom::PathEl;
     path.subpaths.iter().filter_map(|sp| sp.anchors.first().map(|first| (sp, first.p))).flat_map(|(sp, start)| {
         let segments = (0..sp.segment_count()).map(move |i| {
             let c = sp.segment(i);
@@ -515,14 +515,14 @@ fn elements(path: &vectorcraft_geom::PathData) -> impl Iterator<Item = vectorcra
 /// `els` until no point is `left` to take, checked as each element is taken; a closing element
 /// still closes its ring.
 fn within_budget<'a>(
-    els: impl Iterator<Item = vectorcraft_geom::PathEl> + 'a,
+    els: impl Iterator<Item = vectorwaraq_geom::PathEl> + 'a,
     left: &'a std::cell::Cell<usize>,
-) -> impl Iterator<Item = vectorcraft_geom::PathEl> + 'a {
-    els.take_while(move |el| left.get() > 0 || matches!(el, vectorcraft_geom::PathEl::ClosePath))
+) -> impl Iterator<Item = vectorwaraq_geom::PathEl> + 'a {
+    els.take_while(move |el| left.get() > 0 || matches!(el, vectorwaraq_geom::PathEl::ClosePath))
 }
 
 /// How many elements [`elements`] makes of `path`.
-fn element_count(path: &vectorcraft_geom::PathData) -> usize {
+fn element_count(path: &vectorwaraq_geom::PathData) -> usize {
     path.subpaths.iter().filter(|sp| !sp.anchors.is_empty()).map(|sp| 1 + sp.segment_count() + usize::from(sp.closed)).sum()
 }
 
@@ -534,7 +534,7 @@ fn preview(v: &Variation, label: String, size: (u32, u32)) -> Preview {
     let aspect = (w / h) as f32;
     let mut image = egui::ColorImage::filled(image_size(aspect), PAPER);
     let left = std::cell::Cell::new(PREVIEW_POINTS);
-    let at = |q: vectorcraft_geom::Point| Pos2::new((q.x / w) as f32, (q.y / h) as f32);
+    let at = |q: vectorwaraq_geom::Point| Pos2::new((q.x / w) as f32, (q.y / h) as f32);
     let rgb = |[r, g, b]: [u8; 3]| Color32::from_rgb(r, g, b);
     let cut = std::cell::Cell::new(false);
     for p in &v.paths {
@@ -549,17 +549,17 @@ fn preview(v: &Variation, label: String, size: (u32, u32)) -> Preview {
         let els = within_budget(elements(&p.path), &left).inspect(|_| taken.set(taken.get() + 1));
         // `flatten` takes an element only after the points of the one before, and makes a bounded
         // number of each curve, so the elements past the points left are neither made nor flattened.
-        vectorcraft_geom::flatten(els, (w.max(h) / 400.0).max(0.25), |el| {
+        vectorwaraq_geom::flatten(els, (w.max(h) / 400.0).max(0.25), |el| {
             let q = match el {
-                vectorcraft_geom::PathEl::MoveTo(q) => {
+                vectorwaraq_geom::PathEl::MoveTo(q) => {
                     if ring.len() > 1 {
                         rings.push(std::mem::take(&mut ring));
                     }
                     ring.clear();
                     q
                 }
-                vectorcraft_geom::PathEl::LineTo(q) => q,
-                vectorcraft_geom::PathEl::ClosePath => {
+                vectorwaraq_geom::PathEl::LineTo(q) => q,
+                vectorwaraq_geom::PathEl::ClosePath => {
                     if let Some(first) = ring.first().copied() {
                         ring.push(first);
                     }
@@ -597,7 +597,7 @@ fn preview(v: &Variation, label: String, size: (u32, u32)) -> Preview {
 }
 
 /// Insert Selected: the ticked variations go to the right of the image, as one undo step.
-pub fn insert(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn insert(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let Some(shown) = &app.concept_runs.shown else { return Err("`job` must be a job number from conceptVector.generate".into()) };
     let p = json!({ "job": shown.job, "variations": shown.picked });
     app.run("conceptVector.insert", p)
@@ -622,7 +622,7 @@ fn draw_preview(ui: &mut Ui, p: &Preview) {
 /// The panel: the provider's note, a check box for each style (at most [`MAX_STYLES`] ticked),
 /// Detail, the prompt field the built-in provider leaves disabled, then Generate (`ui.conceptVector.generate`)
 /// or, while styles are made, their progress and Cancel (`ui.conceptVector.cancel`), and the results.
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     Text::new(tl!("Offline Image Trace styles, made on this computer")).shade(Shade::Muted).show(ui);
     let ready = eligible(app);
     let count = app.concept_runs.styles.len();
@@ -688,7 +688,7 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
 /// The comparison strip of the job shown, with a tick on each and Insert Selected, while the
 /// document it was made in is the active one. Nothing, and the job is no longer shown, once the
 /// session has dropped it (its document closed).
-fn show_results(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn show_results(app: &mut VectorwaraqApp, ui: &mut Ui) {
     if app.concept_runs.job().is_some_and(|job| app.session.concept_variations(job).is_none()) {
         app.concept_runs.shown = None;
     }

@@ -21,27 +21,27 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use craft::behavior::{IconId, Selection, SelectionModel};
-use craft::host::{PickKind, PickRequest};
-use craft::theme::variant::Tone;
-use craft::ui::contract::{Bind, Entry, MemoKey, MemoProps, SelectMode, Show as _, ShowContainer as _, Trigger};
-use craft::ui::menu::{Menu, MenuItem, PanelRow};
-use craft::ui::notices::{Notice, NoticeAction, NoticeLayout};
-use craft::ui::patterns::presets::{PresetBrowser, PresetEvent, PresetFns, PresetRow, PresetRowMenu, PresetSource, PresetState, PresetView};
-use craft::ui::primitives::{ContentPainterCx, IconSpec};
-use craft::ui::runtime::access::PopupKind;
-use craft::ui::runtime::commands::{CommandRef, CommandState, CommandStates};
-use craft::ui::sections::{FooterAction, FooterBar, FooterOutput, Panel};
-use craft::ui::tile_grid::TileZoom;
+use waraq::behavior::{IconId, Selection, SelectionModel};
+use waraq::host::{PickKind, PickRequest};
+use waraq::theme::variant::Tone;
+use waraq::ui::contract::{Bind, Entry, MemoKey, MemoProps, SelectMode, Show as _, ShowContainer as _, Trigger};
+use waraq::ui::menu::{Menu, MenuItem, PanelRow};
+use waraq::ui::notices::{Notice, NoticeAction, NoticeLayout};
+use waraq::ui::patterns::presets::{PresetBrowser, PresetEvent, PresetFns, PresetRow, PresetRowMenu, PresetSource, PresetState, PresetView};
+use waraq::ui::primitives::{ContentPainterCx, IconSpec};
+use waraq::ui::runtime::access::PopupKind;
+use waraq::ui::runtime::commands::{CommandRef, CommandState, CommandStates};
+use waraq::ui::sections::{FooterAction, FooterBar, FooterOutput, Panel};
+use waraq::ui::tile_grid::TileZoom;
 use egui::{Rect, Ui};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use vectorcraft_doc::style_libs::STYLES_EXT;
-use vectorcraft_engine::cmd::fileio;
-use vectorcraft_engine::cmd::swatchlib::{self, LibraryInfo};
+use vectorwaraq_doc::style_libs::STYLES_EXT;
+use vectorwaraq_engine::cmd::fileio;
+use vectorwaraq_engine::cmd::swatchlib::{self, LibraryInfo};
 
 use super::swatches::View;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::file_asks::{self, Owner};
 use crate::state::UiState;
 
@@ -129,13 +129,13 @@ pub(crate) trait LibraryKind {
     /// from); `()` for nothing.
     type Thumbs: MemoProps + Send;
     /// Every library, in menu order.
-    fn list(app: &VectorcraftApp) -> Vec<LibraryRef>;
+    fn list(app: &VectorwaraqApp) -> Vec<LibraryRef>;
     /// Library `id`: its name and contents.
-    fn get(app: &VectorcraftApp, id: &str) -> Option<(String, Self::Lib)>;
+    fn get(app: &VectorwaraqApp, id: &str) -> Option<(String, Self::Lib)>;
     /// Library `key` (an id or a name).
-    fn find(app: &VectorcraftApp, key: &str) -> Found;
+    fn find(app: &VectorwaraqApp, key: &str) -> Found;
     /// The file library `id` was read from, if any.
-    fn path(app: &VectorcraftApp, id: &str) -> Option<String>;
+    fn path(app: &VectorwaraqApp, id: &str) -> Option<String>;
     /// Whether `a` and `b` are the same contents, not only equal ones: the panel reuses the browser rows it built for
     /// `a` while [`get`](Self::get) returns `b`.
     fn same(a: &Self::Lib, b: &Self::Lib) -> bool;
@@ -151,23 +151,23 @@ pub(crate) trait LibraryKind {
     /// sets the row's key.
     fn row(id: &str, item: &Self::Item, label: &str) -> PresetRow<LibraryKey>;
     /// What the thumbnails of `lib` paint with.
-    fn thumbs(app: &VectorcraftApp, lib: &Self::Lib) -> Self::Thumbs;
+    fn thumbs(app: &VectorwaraqApp, lib: &Self::Lib) -> Self::Thumbs;
     /// An item's thumbnail in `rect`, painted with `thumbs`.
     fn thumb(thumbs: &Self::Thumbs, cx: &ContentPainterCx, rect: Rect, item: &Self::Item);
     /// An item described in words, for list tooltips.
     fn describe(item: &Self::Item) -> String;
     /// A plain click on item `name` of library `id`: add it to the document and apply it.
-    fn click(app: &mut VectorcraftApp, ui: &Ui, id: &str, name: &str);
+    fn click(app: &mut VectorwaraqApp, ui: &Ui, id: &str, name: &str);
     /// Add the items and folders `names` of library `id` to the document.
-    fn add(app: &mut VectorcraftApp, id: &str, names: Vec<String>);
+    fn add(app: &mut VectorwaraqApp, id: &str, names: Vec<String>);
     /// Whether items of this kind drag out of the panel.
     fn drags() -> bool {
         false
     }
     /// Items heading the libraries menu.
-    fn menu_head(_app: &mut VectorcraftApp, _ui: &mut Ui) {}
+    fn menu_head(_app: &mut VectorwaraqApp, _ui: &mut Ui) {}
     /// Items closing the libraries menu.
-    fn menu_tail(_app: &mut VectorcraftApp, _ui: &mut Ui) {}
+    fn menu_tail(_app: &mut VectorwaraqApp, _ui: &mut Ui) {}
 }
 
 /// A library looked up by its id or name: its id, name and item count.
@@ -180,12 +180,12 @@ pub(crate) struct Kind {
     list: &'static str,
     load: &'static str,
     view: View,
-    name: fn(&VectorcraftApp, &str) -> Option<String>,
-    find: fn(&VectorcraftApp, &str) -> Found,
-    path: fn(&VectorcraftApp, &str) -> Option<String>,
-    neighbour: fn(&VectorcraftApp, &str, isize) -> Option<String>,
+    name: fn(&VectorwaraqApp, &str) -> Option<String>,
+    find: fn(&VectorwaraqApp, &str) -> Found,
+    path: fn(&VectorwaraqApp, &str) -> Option<String>,
+    neighbour: fn(&VectorwaraqApp, &str, isize) -> Option<String>,
     add_label: &'static str,
-    body: fn(&mut VectorcraftApp, &mut Ui, &str),
+    body: fn(&mut VectorwaraqApp, &mut Ui, &str),
 }
 
 fn kind_of<K: LibraryKind>() -> Kind {
@@ -226,7 +226,7 @@ fn add_command(kind: &str) -> Option<&'static str> {
     }
 }
 
-fn can_add(app: &VectorcraftApp, kind: &str) -> bool {
+fn can_add(app: &VectorwaraqApp, kind: &str) -> bool {
     add_command(kind).is_some_and(|command| crate::menus::enabled(app, command))
 }
 
@@ -276,7 +276,7 @@ fn settings<'a>(ui: &'a UiState, kind: &str, id: &str) -> Option<&'a LibraryPane
 }
 
 /// The settings of library `id`'s panel, made when it has none.
-fn settings_mut<'a>(app: &'a mut VectorcraftApp, k: Kind, id: &str) -> Option<&'a mut LibraryPanel> {
+fn settings_mut<'a>(app: &'a mut VectorwaraqApp, k: Kind, id: &str) -> Option<&'a mut LibraryPanel> {
     if settings(&app.ui, k.kind, id).is_none() {
         let path = if id.starts_with("loaded/") { (k.path)(app, id) } else { None };
         app.ui.library_panels.push(LibraryPanel { kind: k.kind.into(), id: id.into(), path, view: None, hide_find: false, persistent: false });
@@ -287,28 +287,28 @@ fn settings_mut<'a>(app: &'a mut VectorcraftApp, k: Kind, id: &str) -> Option<&'
 /// The file of library `id` of `k` when the library is missing: its panel is persistent and the
 /// library can't be found (its file was gone at startup, or a User Defined library's file was
 /// deleted). The file is the path the library was read from, else the library's id.
-fn missing_file(app: &VectorcraftApp, k: Kind, id: &str) -> Option<String> {
+fn missing_file(app: &VectorwaraqApp, k: Kind, id: &str) -> Option<String> {
     let s = settings(&app.ui, k.kind, id).filter(|s| s.persistent)?;
     (k.name)(app, id).is_none().then(|| s.path.clone().unwrap_or_else(|| id.to_string()))
 }
 
 /// The file of library `id` of `k` when its panel is open and the library can't be found,
 /// Persistent or not (a panel whose Persistent a command turned off stays open until [`tidy`]).
-fn open_missing_file(app: &VectorcraftApp, k: Kind, id: &str) -> Option<String> {
+fn open_missing_file(app: &VectorwaraqApp, k: Kind, id: &str) -> Option<String> {
     let s = settings(&app.ui, k.kind, id).filter(|_| is_open(&app.ui, &panel_id(k.kind, id)))?;
     (k.name)(app, id).is_none().then(|| s.path.clone().unwrap_or_else(|| id.to_string()))
 }
 
 /// The name of missing library `id` of `k` ([`missing_file`], or [`open_missing_file`]): its file's
 /// name without the extension.
-fn missing_name(app: &VectorcraftApp, k: Kind, id: &str) -> Option<String> {
+fn missing_name(app: &VectorwaraqApp, k: Kind, id: &str) -> Option<String> {
     let file = missing_file(app, k, id).or_else(|| open_missing_file(app, k, id))?;
     Some(std::path::Path::new(&file).file_stem().map_or_else(|| file.clone(), |s| s.to_string_lossy().into_owned()))
 }
 
 /// Library panel `panel`'s tab label: its library's name (a built-in one's in the UI language), or
 /// a missing library's [`missing_name`].
-pub(crate) fn tab_label(app: &VectorcraftApp, panel: &str) -> Option<String> {
+pub(crate) fn tab_label(app: &VectorwaraqApp, panel: &str) -> Option<String> {
     let (k, id) = parse(panel)?;
     match (k.name)(app, id) {
         Some(name) => Some(library_name(id, &name).to_string()),
@@ -317,7 +317,7 @@ pub(crate) fn tab_label(app: &VectorcraftApp, panel: &str) -> Option<String> {
 }
 
 /// Library panel `panel`'s contents (the dock or its floating group draws its tab and menu button).
-pub(crate) fn show(app: &mut VectorcraftApp, ui: &mut Ui, panel: &str) {
+pub(crate) fn show(app: &mut VectorwaraqApp, ui: &mut Ui, panel: &str) {
     if let Some((k, id)) = parse(panel) {
         (k.body)(app, ui, id);
     }
@@ -326,7 +326,7 @@ pub(crate) fn show(app: &mut VectorcraftApp, ui: &mut Ui, panel: &str) {
 /// Per frame, before the panels are drawn: close the panels of libraries that are gone (a User
 /// Defined library whose file was deleted), except persistent ones, which show the library as
 /// missing ([`missing_file`]).
-pub fn tidy(app: &mut VectorcraftApp) {
+pub fn tidy(app: &mut VectorwaraqApp) {
     for panel in open_panels(&app.ui) {
         if parse(&panel).is_some_and(|(k, id)| (k.name)(app, id).is_none() && missing_file(app, k, id).is_none()) {
             close(app, &panel);
@@ -334,7 +334,7 @@ pub fn tidy(app: &mut VectorcraftApp) {
     }
 }
 
-fn close(app: &mut VectorcraftApp, panel: &str) {
+fn close(app: &mut VectorwaraqApp, panel: &str) {
     if let Err(e) = app.run("window.panel.close", json!({ "panel": panel })) {
         app.status(e);
     }
@@ -344,7 +344,7 @@ fn close(app: &mut VectorcraftApp, panel: &str) {
 /// saved layout has them or floating, their libraries read again (a loaded one from its file); the
 /// others closed with the app. A panel whose library can't be found reopens showing the library
 /// as missing ([`missing_file`]) and stays in the preferences, and the status bar names its file.
-pub fn restore(app: &mut VectorcraftApp) {
+pub fn restore(app: &mut VectorwaraqApp) {
     let saved = std::mem::take(&mut app.ui.library_panels);
     let mut missing = vec![];
     for mut p in saved.into_iter().filter(|p| p.persistent).take(MAX_RESTORED) {
@@ -405,7 +405,7 @@ pub(crate) fn library_name<'a>(id: &str, name: &'a str) -> &'a str {
 /// in its own panel, floating, or bring its panel forward when it is open; `null` closes every
 /// panel of `K`'s libraries. → {open, panel, name, count} (a missing library: its
 /// [`missing_name`], count 0)
-pub(crate) fn open_command<K: LibraryKind>(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn open_command<K: LibraryKind>(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let Some(key) = p.get("library").filter(|v| !v.is_null()) else {
         for panel in open_panels(&app.ui).into_iter().filter(|p| parse(p).is_some_and(|(k, _)| k.kind == K::KIND)) {
             app.run("window.panel.close", json!({ "panel": panel }))?;
@@ -432,7 +432,7 @@ pub(crate) fn open_command<K: LibraryKind>(app: &mut VectorcraftApp, p: &Value) 
 }
 
 /// Float library panel `panel`, as tall as its body in the kind's view, beside the window floated last.
-pub(crate) fn float(app: &mut VectorcraftApp, panel: &str) -> Result<Value, String> {
+pub(crate) fn float(app: &mut VectorwaraqApp, panel: &str) -> Result<Value, String> {
     let large = parse(panel).is_some_and(|(k, _)| k.view == View::LargeThumb);
     let height = if large { 400.0 } else { 340.0 };
     let mut p = json!({ "panel": panel, "height": height });
@@ -447,7 +447,7 @@ pub(crate) fn float(app: &mut VectorcraftApp, panel: &str) -> Result<Value, Stri
 /// open library panel (Previous / Next Library; one open in a panel of its own is brought forward
 /// instead), and set a panel's view, Show Find Field and Persistent (also a closed persistent one's).
 /// → its settings
-pub(crate) fn command(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn command(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let given = p.get("panel").and_then(Value::as_str).unwrap_or_default();
     let (k, id) = parse(given).ok_or_else(|| format!("`{given}` isn't a library panel (see window.swatchLibrary)"))?;
     let mut id = id.to_string();
@@ -508,7 +508,7 @@ pub(crate) fn command(app: &mut VectorcraftApp, p: &Value) -> Result<Value, Stri
 /// Persistent. When the file's library has a panel open already, `panel` closes and is forgotten,
 /// and that panel is brought forward, made persistent when `panel` was. → what `ui.libraryPanel`
 /// answers
-pub(crate) fn locate(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn locate(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let given = p.get("panel").and_then(Value::as_str).unwrap_or_default();
     let (k, id) = parse(given).ok_or_else(|| format!("`{given}` isn't a library panel (see window.swatchLibrary)"))?;
     if !is_open(&app.ui, given) {
@@ -523,7 +523,7 @@ pub(crate) fn locate(app: &mut VectorcraftApp, p: &Value) -> Result<Value, Strin
 }
 
 /// Locate Library… answered with the chosen file for missing library panel `given`.
-fn located(app: &mut VectorcraftApp, given: &str, params: Value) -> Result<Value, String> {
+fn located(app: &mut VectorwaraqApp, given: &str, params: Value) -> Result<Value, String> {
     let (k, id) = parse(given).ok_or_else(|| format!("`{given}` isn't a library panel (see window.swatchLibrary)"))?;
     let r = app.run(k.load, params)?;
     let next = r["library"].as_str().unwrap_or_default().to_string();
@@ -543,7 +543,7 @@ fn located(app: &mut VectorcraftApp, given: &str, params: Value) -> Result<Value
 }
 
 /// Run `ui.libraryPanel` on panel `panel` with `params`.
-fn set(app: &mut VectorcraftApp, panel: &str, mut params: Value) {
+fn set(app: &mut VectorwaraqApp, panel: &str, mut params: Value) {
     params["panel"] = json!(panel);
     if let Err(e) = app.run("ui.libraryPanel", params) {
         app.status(e);
@@ -563,10 +563,10 @@ pub(crate) fn library_pick_filters(kind: &str) -> Vec<(&'static str, &'static [&
 /// Other Library… and Locate Library…: `then` gets the load command parameters for the file at
 /// `path`, or for the picked file. A browser pick supplies the name and contents.
 pub(crate) fn pick_library_file(
-    app: &mut VectorcraftApp,
+    app: &mut VectorwaraqApp,
     path: Option<String>,
     filters: Vec<(&'static str, &'static [&'static str])>,
-    then: impl FnOnce(&mut VectorcraftApp, Value) -> Result<Value, String> + 'static,
+    then: impl FnOnce(&mut VectorwaraqApp, Value) -> Result<Value, String> + 'static,
 ) -> Result<Value, String> {
     if let Some(path) = path {
         return then(app, json!({ "path": path }));
@@ -587,7 +587,7 @@ pub(crate) fn user_slot(id: &str, prefix: &str, libraries: Vec<LibraryInfo>) -> 
 
 /// Test frames: the panel opened last, as the dock or a floating group draws its body.
 #[cfg(test)]
-pub(crate) fn show_window(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn show_window(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let Some(panel) = last_open(&app.ui).map(LibraryPanel::panel) else { return };
     let area = egui::Area::new(egui::Id::unique("test-library-panel")).fixed_pos(egui::pos2(20.0, 20.0));
     area.show(ctx, |ui| {
@@ -702,12 +702,12 @@ impl<K: LibraryKind> MemoProps for Shown<'_, K> {
 }
 
 /// The selected items and folders of panel `panel`.
-fn selected(app: &VectorcraftApp, panel: &str) -> Selection<LibraryKey> {
+fn selected(app: &VectorwaraqApp, panel: &str) -> Selection<LibraryKey> {
     app.ui.library_selection.get(panel).cloned().unwrap_or_default()
 }
 
 /// The browser of library `id`, the footer and, for a missing library, [`missing`].
-fn body<K: LibraryKind>(app: &mut VectorcraftApp, ui: &mut Ui, id: &str) {
+fn body<K: LibraryKind>(app: &mut VectorwaraqApp, ui: &mut Ui, id: &str) {
     let Some((name, lib)) = K::get(app, id) else {
         missing::<K>(app, ui, id);
         return;
@@ -794,7 +794,7 @@ fn footer_bar<K: LibraryKind>(any: bool) -> FooterBar {
 
 /// What the footer `out` reported: the libraries menu opened, a library stepped to, or Add to … for the selection
 /// `names`.
-fn footer<K: LibraryKind>(app: &mut VectorcraftApp, ui: &mut Ui, id: &str, names: Vec<String>, out: FooterOutput) {
+fn footer<K: LibraryKind>(app: &mut VectorwaraqApp, ui: &mut Ui, id: &str, names: Vec<String>, out: FooterOutput) {
     if let Some(menu) = out.responses.first() {
         Menu::new(K::MENU).opened_by(menu, Trigger::Click).show(ui, |ui, _| library_menu::<K>(app, ui));
     }
@@ -808,7 +808,7 @@ fn footer<K: LibraryKind>(app: &mut VectorcraftApp, ui: &mut Ui, id: &str, names
 
 /// The body of the panel of library `id` when the library is missing ([`missing_file`]): its file,
 /// and Locate Library…, dimmed where the app has no open dialog.
-fn missing<K: LibraryKind>(app: &mut VectorcraftApp, ui: &mut Ui, id: &str) {
+fn missing<K: LibraryKind>(app: &mut VectorwaraqApp, ui: &mut Ui, id: &str) {
     let Some(file) = missing_file(app, kind_of::<K>(), id) else { return };
     let text = crate::i18n::fmt(tl!("Missing: {path}"), &[("path", &file)]);
     let locate = NoticeAction::new(tl!("Locate Library…")).enabled(file_asks::can(app, PickKind::Open));
@@ -821,7 +821,7 @@ fn missing<K: LibraryKind>(app: &mut VectorcraftApp, ui: &mut Ui, id: &str) {
 }
 
 /// The library `step` places after (or before, when negative) `id` in menu order, wrapping.
-fn neighbour<K: LibraryKind>(app: &VectorcraftApp, id: &str, step: isize) -> Option<String> {
+fn neighbour<K: LibraryKind>(app: &VectorwaraqApp, id: &str, step: isize) -> Option<String> {
     let all = K::list(app);
     let i = all.iter().position(|l| l.id == id)? as isize;
     let n = all.len() as isize;
@@ -829,14 +829,14 @@ fn neighbour<K: LibraryKind>(app: &VectorcraftApp, id: &str, step: isize) -> Opt
 }
 
 /// Show the library `step` places after (or before) `id` in its panel.
-fn step<K: LibraryKind>(app: &mut VectorcraftApp, id: &str, step: isize) {
+fn step<K: LibraryKind>(app: &mut VectorwaraqApp, id: &str, step: isize) {
     if let Some(next) = neighbour::<K>(app, id, step) {
         set(app, &panel_id(K::KIND, id), json!({ "library": next }));
     }
 }
 
 /// Open library `id` in its panel.
-fn open<K: LibraryKind>(app: &mut VectorcraftApp, id: &str) {
+fn open<K: LibraryKind>(app: &mut VectorwaraqApp, id: &str) {
     if let Err(e) = app.run(K::OPEN, json!({ "library": id })) {
         app.status(e);
     }
@@ -851,7 +851,7 @@ enum MenuEntry {
 
 /// The rows of library panel `panel`'s menu with their states: Add to …, the views, Show Find Field,
 /// Previous and Next Library (dimmed for a missing library), Persistent and Close Library.
-fn menu_entries(app: &VectorcraftApp, panel: &str) -> Vec<MenuEntry> {
+fn menu_entries(app: &VectorwaraqApp, panel: &str) -> Vec<MenuEntry> {
     let Some((k, id)) = parse(panel) else { return vec![] };
     let s = settings(&app.ui, k.kind, id);
     let (view, hide_find, persistent) = s.map_or((k.view, false, false), |s| (s.view.unwrap_or(k.view), s.hide_find, s.persistent));
@@ -883,7 +883,7 @@ fn menu_entries(app: &VectorcraftApp, panel: &str) -> Vec<MenuEntry> {
 }
 
 /// Library panel `panel`'s (≡) menu rows.
-pub(crate) fn menu_rows(app: &VectorcraftApp, panel: &str) -> Vec<PanelRow> {
+pub(crate) fn menu_rows(app: &VectorwaraqApp, panel: &str) -> Vec<PanelRow> {
     menu_entries(app, panel)
         .into_iter()
         .map(|e| match e {
@@ -895,7 +895,7 @@ pub(crate) fn menu_rows(app: &VectorcraftApp, panel: &str) -> Vec<PanelRow> {
 
 /// Gives library panel `panel`'s [`menu_rows`] their names, enabled and checked states: one command
 /// names several rows with different params.
-pub(crate) fn menu_states(app: &VectorcraftApp, panel: &str, states: &mut CommandStates) {
+pub(crate) fn menu_states(app: &VectorwaraqApp, panel: &str, states: &mut CommandStates) {
     for e in menu_entries(app, panel) {
         if let MenuEntry::Row { command, label, enabled, checked } = e {
             let mut state = CommandState::new().title(tl!(label)).enabled(enabled);
@@ -909,7 +909,7 @@ pub(crate) fn menu_states(app: &VectorcraftApp, panel: &str, states: &mut Comman
 
 /// Runs a library panel command that the engine does not know: `ui.libraryPanel.add {panel}` adds the
 /// panel's selection to the document. A refused addition returns its command's error.
-pub(crate) fn run(app: &mut VectorcraftApp, id: &str, params: &Value) -> Result<Value, String> {
+pub(crate) fn run(app: &mut VectorwaraqApp, id: &str, params: &Value) -> Result<Value, String> {
     if id != "ui.libraryPanel.add" {
         return Err(format!("`{id}` isn't a library panel command"));
     }
@@ -938,7 +938,7 @@ fn grouped(libs: &[LibraryRef]) -> (Vec<&LibraryRef>, Vec<(&'static str, Vec<&Li
 /// The "Open … Library" rows of a panel menu of kind `K`: every library by submenu, each a
 /// `K::OPEN {library}` command row.
 // PLAN: a command row takes its label from the command; the library's name needs a label override (ch.P8).
-pub(crate) fn library_rows<K: LibraryKind>(app: &VectorcraftApp) -> Vec<PanelRow> {
+pub(crate) fn library_rows<K: LibraryKind>(app: &VectorwaraqApp) -> Vec<PanelRow> {
     let libs = K::list(app);
     let (top, subs) = grouped(&libs);
     let open = |l: &&LibraryRef| PanelRow::Command(CommandRef::with_params(K::OPEN, json!({ "library": l.id })));
@@ -949,7 +949,7 @@ pub(crate) fn library_rows<K: LibraryKind>(app: &VectorcraftApp) -> Vec<PanelRow
 
 /// The libraries menu (the footer's library button, the Swatches panel's): every library by submenu,
 /// the open ones checked, between `K`'s head and tail items. Shown in the body of a `Menu`.
-pub(crate) fn library_menu<K: LibraryKind>(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub(crate) fn library_menu<K: LibraryKind>(app: &mut VectorwaraqApp, ui: &mut Ui) {
     K::menu_head(app, ui);
     let shown = open_panels(&app.ui);
     if let Some(id) = library_items(ui, &K::list(app), &|id| shown.contains(&panel_id(K::KIND, id))) {

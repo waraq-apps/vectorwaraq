@@ -4045,8 +4045,8 @@ mark-style	Japanese	Japán
 	Shows each tool group's name above its tools in the toolbar; off, the groups follow one another with nothing between them.	Az eszköztárban minden eszközcsoport nevét az eszközei fölött mutatja; kikapcsolva a csoportok egymás után következnek, semmi sincs köztük.
 	From now on, documents you open or create open as tabs; off, each opens in a floating window. Documents already open stay where they are.	Mostantól a megnyitott vagy létrehozott dokumentumok lapfülön nyílnak meg; kikapcsolva mindegyik lebegő ablakban nyílik meg. A már megnyitott dokumentumok a helyükön maradnak.
 	Makes the document tabs taller and their names larger.	Magasabbá teszi a dokumentumok lapfüleit, a nevüket pedig nagyobbá.
-	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORCRAFT_TITLEBAR variable takes precedence.	A következő indítástól a rendszer rajzolja az ablak címsorát ott, ahol a VectorWaraq egyébként a sajátját rajzolná; Linuxon és a BSD-rendszereken a VECTORCRAFT_TITLEBAR változó élvez elsőbbséget.
-	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORCRAFT_TITLEBAR variable chooses it.	A következő indítástól a VectorWaraq rajzolja az ablak címsorát ott is, ahol az asztali környezet rajzolná, hacsak nincs bekapcsolva a Rendszer címsora, vagy a VECTORCRAFT_TITLEBAR változó nem választja ki.
+	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORWARAQ_TITLEBAR variable takes precedence.	A következő indítástól a rendszer rajzolja az ablak címsorát ott, ahol a VectorWaraq egyébként a sajátját rajzolná; Linuxon és a BSD-rendszereken a VECTORWARAQ_TITLEBAR változó élvez elsőbbséget.
+	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORWARAQ_TITLEBAR variable chooses it.	A következő indítástól a VectorWaraq rajzolja az ablak címsorát ott is, ahol az asztali környezet rajzolná, hacsak nincs bekapcsolva a Rendszer címsora, vagy a VECTORWARAQ_TITLEBAR változó nem választja ki.
 	Makes the interface larger or smaller; art on the canvas keeps its size at the same zoom.	Nagyobbá vagy kisebbé teszi a felületet; a vásznon lévő grafika azonos nagyításnál megtartja a méretét.
 	The tool pointers VectorWaraq draws grow and shrink with UI Scaling; off, they keep their size.	A VectorWaraq által rajzolt eszközmutatók a Felület méretezésével együtt nőnek és kisebbednek; kikapcsolva megtartják a méretüket.
 	The language of the interface; Auto uses the system's language. The dialog switches language as soon as you choose one.	A felület nyelve; az Automatikus a rendszer nyelvét használja. A párbeszédablak azonnal nyelvet vált, amint választ egyet.
@@ -4306,7 +4306,7 @@ mark-style	Japanese	Japán
 	Saves the current bars, toolbar and panel layout.	Menti a sávok, az eszköztár és a panelek aktuális elrendezését.
 	Save…	Mentés…
 	Saving	Mentés
-	Saving Poster.vectorcraft	Mentés: Poster.vectorcraft
+	Saving Poster.vectorwaraq	Mentés: Poster.vectorwaraq
 	Saving recovery data for {}	Helyreállítási adatok mentése: {}
 	Saving {}	Mentés: {}
 	Scale	Méretezés
@@ -4920,7 +4920,7 @@ mark-style	Japanese	Japán
 	System Layout	Rendszerszintű elrendezés
 	System Title Bar	Rendszer címsora
 	VectorWaraq Title Bar on Every Desktop	A VectorWaraq címsora minden asztali környezetben
-	The VECTORCRAFT_TITLEBAR environment variable chooses the title bar while it is set.	Amíg a VECTORCRAFT_TITLEBAR környezeti változó be van állítva, az választja ki a címsort.
+	The VECTORWARAQ_TITLEBAR environment variable chooses the title bar while it is set.	Amíg a VECTORWARAQ_TITLEBAR környezeti változó be van állítva, az választja ki a címsort.
 	System Title Bar takes precedence over this option while it is on.	Amíg a Rendszer címsora be van kapcsolva, elsőbbséget élvez ezzel a beállítással szemben.
 	This desktop draws the window's title bar with this option on or off while VectorWaraq Title Bar on Every Desktop is off.	Amíg a VectorWaraq címsora minden asztali környezetben beállítás ki van kapcsolva, ez az asztali környezet rajzolja az ablak címsorát, akár be van kapcsolva ez a beállítás, akár nem.
 	Tab	Tabulátor
@@ -8958,7 +8958,7 @@ breakText	Glyphs	Glifák
 @msg	EPS options: {e}	EPS-beállítások: {e}
 @msg	EPS {field} `{s}`: {allowed}	EPS {field} `{s}`: {allowed}
 @msg	Error.prototype.toString was called on a value that is not an object	az Error.prototype.toString hívása olyan értéken történt, amely nem objektum
-@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorcraft	Az Exportálás képernyőkre ezeket írja: png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai vagy vectorcraft
+@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorwaraq	Az Exportálás képernyőkre ezeket írja: png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai vagy vectorwaraq
 @msg	Flare click coordinates must be finite numbers	A Fényvillanás kattintási koordinátái véges számok legyenek
 @msg	Function.prototype.toString was called on a value that is not a function	a Function.prototype.toString hívása olyan értéken történt, amely nem függvény
 @msg	HTML Text applies to object slices of type only	A HTML-szöveg csak szövegobjektumból készült szeletekre alkalmazható

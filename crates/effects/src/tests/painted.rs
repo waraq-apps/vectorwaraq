@@ -1,10 +1,10 @@
 //! Live-effect plug-ins that paint what they return, run on each fill a painted effect returned.
 
 use serde_json::json;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, Effect, Node, NodeId, NodeKind};
-use vectorcraft_geom::{Anchor, PathData, Point, Rect, SubPath, shapes};
-use vectorcraft_plugins::wat as tpl;
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, Effect, Node, NodeId, NodeKind};
+use vectorwaraq_geom::{Anchor, PathData, Point, Rect, SubPath, shapes};
+use vectorwaraq_plugins::wat as tpl;
 
 use crate::geometry::Budget;
 use crate::reshape;
@@ -15,7 +15,7 @@ use crate::reshape::{DRESSED, HELD_PEAK, PLUGIN_RUNS};
 fn install_painting(id: &str, output: &serde_json::Value) {
     let manifest = format!(r#"{{"id":"{id}","name":"Test {id}","version":"1","kind":"effect","api":2,"paintOutput":true,"params":{{}}}}"#);
     let module = wat::parse_str(tpl::returning(&manifest, &output.to_string())).unwrap();
-    vectorcraft_plugins::registry::install_bytes(&module).unwrap();
+    vectorwaraq_plugins::registry::install_bytes(&module).unwrap();
 }
 
 /// An open path of `curves` tall curves, each drawn with about 5,200 lines.
@@ -35,7 +35,7 @@ fn tall_curves(curves: u32) -> PathData {
 fn install_reshaping(id: &str, output: &serde_json::Value) {
     let manifest = format!(r#"{{"id":"{id}","name":"Test {id}","version":"1","kind":"effect","params":{{}}}}"#);
     let module = wat::parse_str(tpl::returning(&manifest, &output.to_string())).unwrap();
-    vectorcraft_plugins::registry::install_bytes(&module).unwrap();
+    vectorwaraq_plugins::registry::install_bytes(&module).unwrap();
 }
 
 /// `curves` curves from `x`, each `h` tall at its handles.
@@ -148,7 +148,7 @@ fn fills_then(name: &str, n: u8, square: &PathData, paints: bool, (first, rest):
     let manifest = format!(r#"{{"id":"{each_id}","name":"Test {each_id}","version":"1","kind":"effect"{declared},"params":{{}}}}"#);
     let (on_first, on_rest) = (json!({"objects": [{"path": first}]}).to_string(), json!({"objects": [{"path": rest}]}).to_string());
     let module = wat::parse_str(tpl::when_given_else(&manifest, tpl::Given::Params, r#""item":{"fill":0}"#, &on_first, &on_rest)).unwrap();
-    vectorcraft_plugins::registry::install_bytes(&module).unwrap();
+    vectorwaraq_plugins::registry::install_bytes(&module).unwrap();
     let mut n =
         Node::path(NodeId(9), shapes::rectangle(Rect::new(0.0, 0.0, 20.0, 20.0)), Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0));
     let fill = n.appearance.items.iter().position(|i| i.is_fill()).unwrap();
@@ -391,7 +391,7 @@ fn a_piece_s_own_geometry_effects_keep_to_the_budget() {
         r#"{{"id":"{id}","name":"Test {id}","version":"1","kind":"effect","api":3,"paintOutput":true,"appearanceOutput":true,"params":{{}}}}"#
     );
     let module = wat::parse_str(tpl::returning(&manifest, &json!({ "objects": [piece] }).to_string())).unwrap();
-    vectorcraft_plugins::registry::install_bytes(&module).unwrap();
+    vectorwaraq_plugins::registry::install_bytes(&module).unwrap();
     let mut n = Node::path(NodeId(9), source.clone(), Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0));
     let fill = n.appearance.items.iter().position(|i| i.is_fill()).unwrap();
     n.appearance.items[fill].effects_mut().push(Effect { id: format!("plugin.{id}"), params: json!({}), visible: true });
@@ -403,7 +403,7 @@ fn a_piece_s_own_geometry_effects_keep_to_the_budget() {
         }
     });
     assert!(!bounds.is_empty() && bounds.iter().all(|b| b.x1 < 2_000.0), "{bounds:?}");
-    vectorcraft_plugins::registry::remove(id);
+    vectorwaraq_plugins::registry::remove(id);
 }
 
 /// Where [`many_heavy_pieces`] puts its effect.
@@ -431,7 +431,7 @@ fn many_heavy_pieces(on: HeavyOn) {
         r#"{{"id":"{id}","name":"Test {id}","version":"1","kind":"effect","api":3,"paintOutput":true,"appearanceOutput":true,"params":{{}}}}"#
     );
     let module = wat::parse_str(tpl::returning(&manifest, &json!({ "objects": pieces }).to_string())).unwrap();
-    vectorcraft_plugins::registry::install_bytes(&module).unwrap();
+    vectorwaraq_plugins::registry::install_bytes(&module).unwrap();
     let square = shapes::rectangle(Rect::new(0.0, 0.0, 20.0, 20.0));
     let first = format!("{id}.first");
     install_painting(&first, &json!({"objects": [{"path": square}]}));
@@ -460,8 +460,8 @@ fn many_heavy_pieces(on: HeavyOn) {
     // On a fill, the fill and the stroke are paths of their own.
     assert!(!bounds.is_empty() && bounds.iter().all(|b| *b == square.bounds()), "{on:?}: {bounds:?}");
     assert!(Budget::EFFECTS.fits(drawn), "{on:?}: the art costs {drawn:?}");
-    vectorcraft_plugins::registry::remove(&id);
-    vectorcraft_plugins::registry::remove(&first);
+    vectorwaraq_plugins::registry::remove(&id);
+    vectorwaraq_plugins::registry::remove(&first);
 }
 
 /// [`many_heavy_pieces`] from the object's own effect.
@@ -494,7 +494,7 @@ fn later_source_effects_run_after_generated_effects_once() {
         r#"{{"id":"{id}","name":"Test {id}","version":"1","kind":"effect","api":3,"paintOutput":true,"appearanceOutput":true,"params":{{}}}}"#
     );
     let module = wat::parse_str(tpl::returning(&manifest, &json!({ "objects": [piece] }).to_string())).unwrap();
-    vectorcraft_plugins::registry::install_bytes(&module).unwrap();
+    vectorwaraq_plugins::registry::install_bytes(&module).unwrap();
     let mut n =
         Node::path(NodeId(9), shapes::rectangle(Rect::new(0.0, 0.0, 20.0, 20.0)), Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0));
     n.appearance.effects.push(Effect { id: format!("plugin.{id}"), params: json!({}), visible: true });
@@ -505,16 +505,16 @@ fn later_source_effects_run_after_generated_effects_once() {
         if let Some(p) = c.path_data() {
             paths.push(p.bounds());
         }
-        if c.opacity != 1.0 || c.blend != vectorcraft_doc::color::BlendMode::Normal {
+        if c.opacity != 1.0 || c.blend != vectorwaraq_doc::color::BlendMode::Normal {
             looks.push((c.opacity, c.blend));
         }
     });
     assert_eq!(paths.len(), 1, "{paths:?}");
     // Once, on the piece and what holds it.
-    assert_eq!(looks, [(0.5, vectorcraft_doc::color::BlendMode::Multiply)]);
+    assert_eq!(looks, [(0.5, vectorwaraq_doc::color::BlendMode::Multiply)]);
     let b = paths[0].unwrap();
     assert!((b.x0 - 210.0).abs() < 0.5 && (b.x1 - 250.0).abs() < 0.5 && (b.y0 - 30.0).abs() < 0.5, "{b:?}");
-    vectorcraft_plugins::registry::remove(id);
+    vectorwaraq_plugins::registry::remove(id);
 }
 
 /// A piece's look reshapes it by its own geometry effects alone: the Transform effect of the fill
@@ -525,7 +525,7 @@ fn a_piece_s_look_runs_only_its_own_geometry_effects() {
         Node::path(NodeId(9), shapes::rectangle(Rect::new(0.0, 0.0, 20.0, 20.0)), Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0));
     let fill = n.appearance.items.iter().position(|i| i.is_fill()).unwrap();
     n.appearance.items[fill].effects_mut().push(Effect { id: "distort.transform".into(), params: json!({"moveH": 100.0}), visible: true });
-    let look = vectorcraft_plugins::painted::Look {
+    let look = vectorwaraq_plugins::painted::Look {
         effects: vec![Effect { id: "path.offsetPath".into(), params: json!({"offset": 10.0}), visible: true }],
         ..Default::default()
     };
@@ -546,11 +546,11 @@ fn a_piece_s_look_runs_only_its_own_geometry_effects() {
 /// becomes a group in its mode around the piece in the piece's.
 #[test]
 fn a_piece_s_blending_mode_nests_in_the_object_s_same_mode() {
-    use vectorcraft_doc::color::BlendMode;
+    use vectorwaraq_doc::color::BlendMode;
     let mut n =
         Node::path(NodeId(9), shapes::rectangle(Rect::new(0.0, 0.0, 20.0, 20.0)), Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0));
     n.blend = BlendMode::Multiply;
-    let look = vectorcraft_plugins::painted::Look { blend: Some(BlendMode::Multiply), ..Default::default() };
+    let look = vectorwaraq_plugins::painted::Look { blend: Some(BlendMode::Multiply), ..Default::default() };
     crate::reshape::dress_piece(&mut n, &look, Budget::EFFECTS, None).unwrap();
     let mut blends = vec![];
     n.walk(&mut |c| blends.push(c.blend));
@@ -561,10 +561,10 @@ fn a_piece_s_blending_mode_nests_in_the_object_s_same_mode() {
 /// reshaped piece becomes carries them, and the path inside it draws at full opacity in Normal.
 #[test]
 fn a_reshaped_piece_s_opacity_and_blending_mode_apply_once() {
-    use vectorcraft_doc::color::BlendMode;
+    use vectorwaraq_doc::color::BlendMode;
     let mut n =
         Node::path(NodeId(9), shapes::rectangle(Rect::new(0.0, 0.0, 20.0, 20.0)), Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0));
-    let look = vectorcraft_plugins::painted::Look {
+    let look = vectorwaraq_plugins::painted::Look {
         opacity: Some(0.5),
         blend: Some(BlendMode::Screen),
         effects: vec![Effect { id: "path.offsetPath".into(), params: json!({"offset": 10.0}), visible: true }],
@@ -589,7 +589,7 @@ fn a_piece_s_raster_effects_follow_its_transform_effect() {
     let mut n =
         Node::path(NodeId(9), shapes::rectangle(Rect::new(0.0, 0.0, 20.0, 20.0)), Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0));
     let hidden = Effect { id: "path.offsetPath".into(), params: json!({"offset": 10.0}), visible: false };
-    let look = vectorcraft_plugins::painted::Look {
+    let look = vectorwaraq_plugins::painted::Look {
         effects: vec![
             Effect { id: "stylize.dropShadow".into(), params: json!({"x": 3.0, "y": 4.0}), visible: true },
             hidden.clone(),
@@ -643,7 +643,7 @@ fn each_copy_of_a_piece_carries_its_own_raster_effects() {
     assert_eq!(expected.0.len(), 2, "{expected:?}");
     assert_eq!(expected.1, 0, "{expected:?}");
     let mut n = square();
-    let look = vectorcraft_plugins::painted::Look { effects: vec![shadow, copying], ..Default::default() };
+    let look = vectorwaraq_plugins::painted::Look { effects: vec![shadow, copying], ..Default::default() };
     crate::reshape::dress_piece(&mut n, &look, Budget::EFFECTS, None).expect("the piece is dressed");
     assert_eq!(shadows(&n), expected);
 }
@@ -654,7 +654,7 @@ fn each_copy_of_a_piece_carries_its_own_raster_effects() {
 fn a_piece_s_copies_with_raster_effects_keep_to_its_room() {
     let square = shapes::rectangle(Rect::new(0.0, 0.0, 20.0, 20.0));
     let mut n = Node::path(NodeId(9), square.clone(), Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0));
-    let look = vectorcraft_plugins::painted::Look {
+    let look = vectorwaraq_plugins::painted::Look {
         effects: vec![
             Effect { id: "stylize.dropShadow".into(), params: json!({"x": 3.0, "y": 4.0}), visible: true },
             Effect { id: "distort.transform".into(), params: json!({"moveH": 30.0, "copies": 5}), visible: true },
@@ -671,7 +671,7 @@ fn a_piece_s_copies_with_raster_effects_keep_to_its_room() {
 fn a_piece_s_transform_without_copies_scaling_strokes_moves_it() {
     let mut n =
         Node::path(NodeId(9), shapes::rectangle(Rect::new(0.0, 0.0, 20.0, 20.0)), Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0));
-    let look = vectorcraft_plugins::painted::Look {
+    let look = vectorwaraq_plugins::painted::Look {
         effects: vec![Effect { id: "distort.transform".into(), params: json!({"moveH": 30.0, "copies": 0, "strokes": true}), visible: true }],
         ..Default::default()
     };
@@ -693,7 +693,7 @@ fn a_fill_s_later_effects_run_after_its_piece_s_effects_once() {
         r#"{{"id":"{id}","name":"Test {id}","version":"1","kind":"effect","api":3,"paintOutput":true,"appearanceOutput":true,"params":{{}}}}"#
     );
     let module = wat::parse_str(tpl::returning(&manifest, &json!({ "objects": [piece] }).to_string())).unwrap();
-    vectorcraft_plugins::registry::install_bytes(&module).unwrap();
+    vectorwaraq_plugins::registry::install_bytes(&module).unwrap();
     let mut n =
         Node::path(NodeId(9), shapes::rectangle(Rect::new(0.0, 0.0, 20.0, 20.0)), Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0));
     let fill = n.appearance.items.iter().position(|i| i.is_fill()).unwrap();
@@ -712,5 +712,5 @@ fn a_fill_s_later_effects_run_after_its_piece_s_effects_once() {
     assert_eq!(paths.len(), 1, "{paths:?}");
     let b = paths[0];
     assert!((b.x0 - 210.0).abs() < 0.5 && (b.x1 - 250.0).abs() < 0.5 && (b.y0 - 30.0).abs() < 0.5, "{b:?}");
-    vectorcraft_plugins::registry::remove(id);
+    vectorwaraq_plugins::registry::remove(id);
 }

@@ -1,10 +1,10 @@
 //! Project links: the URLs About and Home list.
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The Waraq apps website and GitHub links as (English label, URL), in that order: the one source
 /// About and Home list them from.
-pub fn link_urls(app: &mut VectorcraftApp) -> [(&'static str, String); 2] {
+pub fn link_urls(app: &mut VectorwaraqApp) -> [(&'static str, String); 2] {
     let l = app.session.execute("help.links", &serde_json::json!({})).unwrap_or_default();
     let url = |k: &str| l[k].as_str().unwrap_or("").to_string();
     [(tl!("More Waraq Apps"), url("website")), (tl!("Source code on GitHub"), url("github"))]
@@ -15,7 +15,7 @@ mod tests {
     use super::*;
 
     /// The URLs the frame after `app`'s last action asked to open.
-    fn opened_in_frame(app: &mut VectorcraftApp, ctx: &egui::Context) -> Vec<String> {
+    fn opened_in_frame(app: &mut VectorwaraqApp, ctx: &egui::Context) -> Vec<String> {
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| app.tick(ui.ctx()));
         out.textures_delta.clear();
         out.platform_output
@@ -30,7 +30,7 @@ mod tests {
 
     #[test]
     fn link_clicks_open_the_right_urls() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         let ctx = crate::testing::ui_context();
         let mut opened = vec![];
         for id in ["help.website", "help.github"] {
@@ -47,7 +47,7 @@ mod tests {
     #[test]
     fn link_urls_reads_the_two_help_links() {
         crate::i18n::set_current(crate::i18n::Lang::EN);
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         let links = link_urls(&mut app);
         assert_eq!(links.each_ref().map(|(label, _)| *label), ["More Waraq Apps", "Source code on GitHub"]);
         for (label, url) in &links {

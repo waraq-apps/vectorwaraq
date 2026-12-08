@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::panic)]
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeId;
+use vectorwaraq_doc::NodeId;
 
 use crate::Session;
 
@@ -34,11 +34,11 @@ fn add_as_single_graphic_keeps_the_art_and_makes_a_symbol() {
     // The art stays a plain path: no instance replaced it.
     let mut instances = 0;
     for l in &d.layers {
-        l.walk(&mut |n| instances += usize::from(matches!(n.kind, vectorcraft_doc::NodeKind::SymbolInstance { .. })));
+        l.walk(&mut |n| instances += usize::from(matches!(n.kind, vectorwaraq_doc::NodeKind::SymbolInstance { .. })));
     }
     assert_eq!(instances, 0);
     // The 10 × 20 rectangle and its 1 pt stroke.
-    assert_eq!(vectorcraft_render::effects::graphic_bounds(d, "Mark").map(|r| (r.width(), r.height())), Some((11.0, 21.0)));
+    assert_eq!(vectorwaraq_render::effects::graphic_bounds(d, "Mark").map(|r| (r.width(), r.height())), Some((11.0, 21.0)));
 }
 
 #[test]
@@ -71,13 +71,13 @@ fn a_large_graphic_starts_inside_its_object() {
 #[test]
 fn map_graphic_puts_a_graphic_on_the_side_of_a_revolve() {
     let (mut s, id) = setup("threeD.revolve");
-    let plain = vectorcraft_render::effects::revolve_art_in(Some(&s.doc().unwrap().doc), s.doc().unwrap().doc.node(id).unwrap());
+    let plain = vectorwaraq_render::effects::revolve_art_in(Some(&s.doc().unwrap().doc), s.doc().unwrap().doc.node(id).unwrap());
     let history = undo_len(&s);
     s.execute("threeD.mapGraphic", &json!({"symbol": "Mark", "ids": [id.0]})).unwrap();
     assert_eq!(graphics(&s, id), json!([{"symbol": "Mark", "face": "front", "x": 0.0, "y": 0.0, "scale": 100.0, "rotation": 0.0}]));
     assert_eq!(undo_len(&s), history + 1);
     let d = &s.doc().unwrap().doc;
-    assert_ne!(vectorcraft_render::effects::revolve_art_in(Some(d), d.node(id).unwrap()), plain, "the graphic is drawn");
+    assert_ne!(vectorwaraq_render::effects::revolve_art_in(Some(d), d.node(id).unwrap()), plain, "the graphic is drawn");
     // A large graphic starts inside the half of the side seen from the front: 100π around the
     // axis (the square's far edge is 100 from it) and 300 along the profile (its edge on the axis
     // sweeps nothing).
@@ -169,8 +169,8 @@ fn map_graphic_puts_a_graphic_on_the_side_of_an_extrude() {
     s.execute("threeD.addGraphic", &json!({"name": "Wide", "ids": [wide]})).unwrap();
     s.execute("threeD.mapGraphic", &json!({"symbol": "Wide", "face": "side", "ids": [id.0]})).unwrap();
     let d = &s.doc().unwrap().doc;
-    let (span, _) = vectorcraft_render::effects::graphic_side_size(Some(d), d.node(id).unwrap(), None, 0).unwrap();
-    let art = vectorcraft_render::effects::graphic_bounds(d, "Wide").unwrap();
+    let (span, _) = vectorwaraq_render::effects::graphic_side_size(Some(d), d.node(id).unwrap(), None, 0).unwrap();
+    let art = vectorwaraq_render::effects::graphic_bounds(d, "Wide").unwrap();
     assert!((span - 300.0).abs() < 1e-6 || (span - 303.0).abs() < 1e-6, "{span}");
     let scale = graphics(&s, id)[0]["scale"].as_f64().unwrap();
     assert!((scale - 100.0 * span / art.width()).abs() < 1e-9, "{scale}");
@@ -200,14 +200,14 @@ fn map_graphic_puts_a_graphic_on_an_inflate_and_its_back_only_with_both_sides() 
     let (mut s, id) = setup("threeD.inflate");
     let plain = {
         let d = &s.doc().unwrap().doc;
-        vectorcraft_render::effects::solid_art_in(Some(d), d.node(id).unwrap())
+        vectorwaraq_render::effects::solid_art_in(Some(d), d.node(id).unwrap())
     };
     let history = undo_len(&s);
     s.execute("threeD.mapGraphic", &json!({"symbol": "Mark", "ids": [id.0]})).unwrap();
     assert_eq!(graphics(&s, id), json!([{"symbol": "Mark", "face": "front", "x": 0.0, "y": 0.0, "scale": 100.0, "rotation": 0.0}]));
     assert_eq!(undo_len(&s), history + 1);
     let d = &s.doc().unwrap().doc;
-    assert_ne!(vectorcraft_render::effects::solid_art_in(Some(d), d.node(id).unwrap()), plain, "the graphic is drawn");
+    assert_ne!(vectorwaraq_render::effects::solid_art_in(Some(d), d.node(id).unwrap()), plain, "the graphic is drawn");
     // The back is flat until Both sides puffs it.
     let history = undo_len(&s);
     let e = s.execute("threeD.mapGraphic", &json!({"symbol": "Mark", "face": "back", "ids": [id.0]})).unwrap_err().to_string();
@@ -253,7 +253,7 @@ fn a_symbol_a_graphic_uses_is_used_and_follows_a_rename() {
     let d = &s.doc().unwrap().doc;
     let holder = d.symbols.iter().find(|sym| sym.name == "Holder").unwrap();
     let mut held = vec![];
-    holder.art.walk(&mut |n| held.extend(vectorcraft_render::effects::graphic_symbols(n)));
+    holder.art.walk(&mut |n| held.extend(vectorwaraq_render::effects::graphic_symbols(n)));
     assert_eq!(held, vec!["Label".to_string()]);
 }
 
@@ -263,23 +263,23 @@ fn a_rename_reaches_graphics_in_graph_designs_and_opacity_masks() {
     s.execute("threeD.mapGraphic", &json!({"symbol": "Mark"})).unwrap();
     let d = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc);
     let held = d.node(id).unwrap().clone();
-    d.graph_designs.push(vectorcraft_doc::GraphDesign { name: "Bars".into(), art: std::sync::Arc::new(held.clone()) });
-    d.graphic_styles.push(vectorcraft_doc::GraphicStyle::new("Boxed", (*held.appearance).clone()));
-    let mut lib = vectorcraft_brush::library(d);
+    d.graph_designs.push(vectorwaraq_doc::GraphDesign { name: "Bars".into(), art: std::sync::Arc::new(held.clone()) });
+    d.graphic_styles.push(vectorwaraq_doc::GraphicStyle::new("Boxed", (*held.appearance).clone()));
+    let mut lib = vectorwaraq_brush::library(d);
     let scatter = lib.iter_mut().find(|b| !b.art().is_empty()).unwrap();
     *scatter.art_mut()[0] = held.clone();
-    vectorcraft_brush::store(d, &lib);
-    d.node_mut(id).unwrap().extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new(held, true)));
+    vectorwaraq_brush::store(d, &lib);
+    d.node_mut(id).unwrap().extras_mut().mask = Some(Box::new(vectorwaraq_doc::OpacityMask::new(held, true)));
     s.execute("symbol.options", &json!({"name": "Mark", "newName": "Label"})).unwrap();
     let d = &s.doc().unwrap().doc;
     let style = d.graphic_styles.iter().find(|g| g.name == "Boxed").unwrap();
-    assert_eq!(vectorcraft_render::effects::appearance_graphic_symbols(&style.appearance), vec!["Label".to_string()]);
+    assert_eq!(vectorwaraq_render::effects::appearance_graphic_symbols(&style.appearance), vec!["Label".to_string()]);
     let brush: Vec<String> =
-        vectorcraft_brush::library(d).iter().flat_map(|b| b.art()).flat_map(vectorcraft_render::effects::graphic_symbols).collect();
+        vectorwaraq_brush::library(d).iter().flat_map(|b| b.art()).flat_map(vectorwaraq_render::effects::graphic_symbols).collect();
     assert_eq!(brush, vec!["Label".to_string()]);
-    let names = |n: &vectorcraft_doc::Node| {
+    let names = |n: &vectorwaraq_doc::Node| {
         let mut out = vec![];
-        n.walk(&mut |c| out.extend(vectorcraft_render::effects::graphic_symbols(c)));
+        n.walk(&mut |c| out.extend(vectorwaraq_render::effects::graphic_symbols(c)));
         out
     };
     assert_eq!(names(&d.graph_designs[0].art), vec!["Label".to_string()]);
@@ -299,7 +299,7 @@ fn pasted_into_another_document_a_graphic_brings_its_symbol() {
         let st = s.doc().unwrap();
         let n = st.doc.node(st.selection.objects[0]).unwrap();
         let name = n.appearance.effects[0].params["graphics"][0]["symbol"].as_str().unwrap().to_string();
-        let size = vectorcraft_render::effects::graphic_bounds(&st.doc, &name).map(|r| (r.width(), r.height()));
+        let size = vectorwaraq_render::effects::graphic_bounds(&st.doc, &name).map(|r| (r.width(), r.height()));
         (name, size)
     };
     // A document without the symbol gets it.
@@ -322,7 +322,7 @@ fn a_symbol_only_a_graphic_style_uses_is_used() {
     s.execute("effect.setParams", &json!({"index": 0, "item": null, "params": {"graphics": []}})).unwrap();
     let unused = |s: &mut Session| s.execute("symbol.unused", &json!({})).unwrap()["names"].clone();
     assert!(unused(&mut s).as_array().unwrap().iter().any(|n| n == "Mark"));
-    std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc).graphic_styles.push(vectorcraft_doc::GraphicStyle::new("Boxed", appearance));
+    std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc).graphic_styles.push(vectorwaraq_doc::GraphicStyle::new("Boxed", appearance));
     assert!(!unused(&mut s).as_array().unwrap().iter().any(|n| n == "Mark"));
 }
 
@@ -359,10 +359,10 @@ fn the_graphic_is_drawn_on_the_object() {
     let (mut s, id) = setup("threeD.extrude");
     s.execute("threeD.mapGraphic", &json!({"symbol": "Mark"})).unwrap();
     let d = &s.doc().unwrap().doc;
-    let art = vectorcraft_render::effects::solid_art_in(Some(d), d.node(id).unwrap()).unwrap();
+    let art = vectorwaraq_render::effects::solid_art_in(Some(d), d.node(id).unwrap()).unwrap();
     let mut red = None;
     art.walk(&mut |n| {
-        if let (Some(p), Some(vectorcraft_doc::AppearanceItem::Fill(f))) = (n.path_data(), n.appearance.items.first())
+        if let (Some(p), Some(vectorwaraq_doc::AppearanceItem::Fill(f))) = (n.path_data(), n.appearance.items.first())
             && f.paint.color().is_some_and(|c| c.to_rgb()[0] > 0.3 && c.to_rgb()[1] < 0.1)
         {
             red = p.bounds();

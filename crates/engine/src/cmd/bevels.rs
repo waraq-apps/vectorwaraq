@@ -11,16 +11,16 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, Document, Node, NodeId, NodeKind, Symbol};
-use vectorcraft_geom::{Affine, PathData, PathEl, Point, SubPath};
-use vectorcraft_render::effects::{BEVEL_NAME, BEVEL_PROFILE, BevelProfile};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, Document, Node, NodeId, NodeKind, Symbol};
+use vectorwaraq_geom::{Affine, PathData, PathEl, Point, SubPath};
+use vectorwaraq_render::effects::{BEVEL_NAME, BEVEL_PROFILE, BevelProfile};
 
 use super::arrowheads::{may_reach, read, same_file, shown_error};
 use super::{CommandSpec, Result, Session, always, bad, cmd};
 
 /// The bevels file's name, in the folder of the preferences.
-pub const FILE_NAME: &str = "Bevels.vectorcraft";
+pub const FILE_NAME: &str = "Bevels.vectorwaraq";
 /// The most bevels read from the file; symbols past it are skipped.
 pub const MAX_BEVELS: usize = 256;
 /// The most anchors a bevel's path may have; a symbol past it is skipped.
@@ -163,7 +163,7 @@ fn points_of(n: &Node, work: &mut u64) -> std::result::Result<Vec<(f64, f64)>, &
         }
         match (el, at) {
             (PathEl::MoveTo(p), _) => line.push(p),
-            (_, Some(start)) => vectorcraft_geom::flatten([PathEl::MoveTo(start), el], tolerance, |e| {
+            (_, Some(start)) => vectorwaraq_geom::flatten([PathEl::MoveTo(start), el], tolerance, |e| {
                 if let PathEl::LineTo(p) = e {
                     line.push(p);
                 }
@@ -354,7 +354,7 @@ fn edit(s: &mut Session, _: &Value) -> Result<Value> {
         std::fs::create_dir_all(&*dir).map_err(|e| super::fileio::naming_in_error(bad(C, format!("{dir}: {e}")), &dir))?;
     }
     // Made only when no file is there, also when another run makes one at the same moment.
-    let bytes = vectorcraft_format::save_file(&starter());
+    let bytes = vectorwaraq_format::save_file(&starter());
     let created = match crate::file_access::unconfined(|| super::fileio::write_new_file(&path, &bytes)) {
         Ok(()) => true,
         Err(_) if std::path::Path::new(&path).exists() => false,

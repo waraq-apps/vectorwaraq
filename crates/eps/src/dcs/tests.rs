@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use vectorcraft_doc::NodeKind;
+use vectorwaraq_doc::NodeKind;
 
 use super::*;
 
@@ -128,18 +128,18 @@ fn a_plate_program_clipping_its_image_is_an_error() {
 #[test]
 fn only_an_image_inside_a_clipping_group_or_layer_is_clipped() {
     use std::sync::Arc;
-    use vectorcraft_color::Paint;
-    use vectorcraft_doc::NodeId;
+    use vectorwaraq_color::Paint;
+    use vectorwaraq_doc::NodeId;
     let clip_path = || {
-        let rect = vectorcraft_geom::shapes::rectangle(Rect::new(0.0, 0.0, 1.0, 1.0));
-        let mut p = Node::path(NodeId(1), rect, vectorcraft_doc::Appearance::basic(Paint::None, Paint::None, 0.0));
+        let rect = vectorwaraq_geom::shapes::rectangle(Rect::new(0.0, 0.0, 1.0, 1.0));
+        let mut p = Node::path(NodeId(1), rect, vectorwaraq_doc::Appearance::basic(Paint::None, Paint::None, 0.0));
         if let NodeKind::Path { clipping, .. } = &mut p.kind {
             *clipping = true;
         }
         Arc::new(p)
     };
     let image = || {
-        let im = vectorcraft_doc::ImageObject {
+        let im = vectorwaraq_doc::ImageObject {
             key: "k".into(),
             width: 1,
             height: 1,
@@ -202,7 +202,7 @@ fn every_plate_is_read_with_the_clipping_path() {
     assert_eq!(s.plates[0].data, [255, 255, 0, 0], "a dark plate pixel is ink");
     assert_eq!(s.plates[1].data, [128, 0, 128, 0]);
     assert_eq!(s.plates[1].cmyk, [0.0, 0.91, 0.76, 0.0]);
-    assert_eq!(p.xf * vectorcraft_geom::Point::new(2.0, 2.0), vectorcraft_geom::Point::new(20.0, 10.0));
+    assert_eq!(p.xf * vectorwaraq_geom::Point::new(2.0, 2.0), vectorwaraq_geom::Point::new(20.0, 10.0));
     assert_eq!(p.ppi, Some((7.2, 14.4)));
     let clip = p.clip.expect("the composite's clipping path");
     assert!(matches!(clip.kind, NodeKind::Path { clipping: true, .. }));
@@ -252,7 +252,7 @@ fn the_plates_grid_grows_to_hold_every_plate() {
     assert_eq!((p.separated.width, p.separated.height), (2, 1), "the first plate's pixels, grown over the second");
     assert_eq!(p.separated.plates[0].data, [255, 0]);
     assert_eq!(p.separated.plates[1].data, [0, 255], "nothing of the second plate is cut off");
-    assert_eq!(p.xf * vectorcraft_geom::Point::new(2.0, 1.0), vectorcraft_geom::Point::new(20.0, 10.0));
+    assert_eq!(p.xf * vectorwaraq_geom::Point::new(2.0, 1.0), vectorwaraq_geom::Point::new(20.0, 10.0));
 }
 
 #[test]

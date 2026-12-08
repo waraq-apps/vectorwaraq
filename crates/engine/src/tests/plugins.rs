@@ -3,15 +3,15 @@
 //! commands.
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_geom::{PathData, Point, SubPath};
-use vectorcraft_plugins::wat as tpl;
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_geom::{PathData, Point, SubPath};
+use vectorwaraq_plugins::wat as tpl;
 
 use crate::*;
 
 /// The example Desaturate plug-in (built from `crates/plugins/example`).
 const DESATURATE: &[u8] = include_bytes!("../../../plugins/tests/fixtures/desaturate.wasm");
-const DESATURATE_ID: &str = "org.vectorcraft.example.desaturate";
+const DESATURATE_ID: &str = "org.vectorwaraq.example.desaturate";
 
 /// Held by the tests that set the Additional Plug-ins Folder preference or run `plugin.reload`:
 /// the folder last loaded and its report are kept for the whole process, so another test loading
@@ -24,7 +24,7 @@ fn run(s: &mut Session, cmd: &str, p: Value) -> Value {
 
 /// Installs `wasm`, in place of any module installed with its id (`replace: true`).
 fn install(s: &mut Session, wasm: &[u8]) -> Value {
-    run(s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(wasm), "replace": true}))
+    run(s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(wasm), "replace": true}))
 }
 
 fn install_wat(s: &mut Session, src: &str) -> Value {
@@ -53,7 +53,7 @@ fn rect(s: &mut Session, x: f64, fill: &str) -> NodeId {
     id
 }
 
-fn node(s: &Session, id: NodeId) -> vectorcraft_doc::Node {
+fn node(s: &Session, id: NodeId) -> vectorwaraq_doc::Node {
     s.doc().unwrap().doc.node(id).unwrap().clone()
 }
 
@@ -175,7 +175,7 @@ fn filters_make_guides_and_locked_objects_left_unselected() {
     let undo = s.doc().unwrap().history.undo.len();
     let r = run(&mut s, "plugin.run", json!({"id": "test.engine.guides"}));
     let ids: Vec<NodeId> = r["ids"].as_array().unwrap().iter().map(|v| NodeId(v.as_u64().unwrap())).collect();
-    assert!(matches!(node(&s, ids[0]).kind, vectorcraft_doc::NodeKind::Path { guide: true, .. }));
+    assert!(matches!(node(&s, ids[0]).kind, vectorwaraq_doc::NodeKind::Path { guide: true, .. }));
     assert!(node(&s, ids[1]).locked);
     let st = s.doc().unwrap();
     assert_eq!(st.selection.objects, [ids[2]]);
@@ -188,8 +188,8 @@ fn filters_make_guides_and_locked_objects_left_unselected() {
 #[test]
 fn a_filter_keeps_or_replaces_a_compound_path_s_members_whole() {
     use std::sync::Arc;
-    use vectorcraft_doc::{Appearance, Node, NodeKind};
-    use vectorcraft_geom::FillRule;
+    use vectorwaraq_doc::{Appearance, Node, NodeKind};
+    use vectorwaraq_geom::FillRule;
     let mut s = session();
     let compound_of = |s: &mut Session, members: Vec<Node>| {
         let mut id = NodeId(0);
@@ -347,7 +347,7 @@ fn a_filter_s_notice_is_returned_once_its_output_is_applied() {
     assert_eq!((&r["plugin"], &r["notice"]), (&json!(quiet), &json!("Nothing to tidy")));
     assert_eq!(r["pluginName"], json!(format!("Test {quiet}")));
     let reading = |s: &mut Session, id: &str, output: &Value| {
-        let data = vectorcraft_format::base64_encode(&asking(id, r#"["doc.read"]"#, output));
+        let data = vectorwaraq_format::base64_encode(&asking(id, r#"["doc.read"]"#, output));
         run(s, "plugin.install", json!({"dataBase64": data, "grant": ["doc.read"], "replace": true}))
     };
     let noisy = "test.engine.notice.escaped";
@@ -355,7 +355,7 @@ fn a_filter_s_notice_is_returned_once_its_output_is_applied() {
     reading(&mut s, noisy, &json!({"objects": [{"id": id}], "notice": long}));
     let shown = run(&mut s, "plugin.run", json!({"id": noisy, "ids": [id]}))["notice"].as_str().unwrap_or_default().to_string();
     assert!(shown.starts_with("Done\\u{202E}\\u{000A}xx") && shown.ends_with('…'), "{shown}");
-    assert_eq!(shown.chars().count(), vectorcraft_plugins::objects::MAX_NOTICE_CHARS);
+    assert_eq!(shown.chars().count(), vectorwaraq_plugins::objects::MAX_NOTICE_CHARS);
     let plain = "test.engine.notice.plain";
     reading(&mut s, plain, &json!({"objects": [{"id": id}]}));
     let r = run(&mut s, "plugin.run", json!({"id": plain, "ids": [id]}));
@@ -410,7 +410,7 @@ fn live_effect_plugins_reshape_editable_art_and_expand() {
         let n = node(s, a);
         let path = n.path_data().unwrap().clone();
         let b = path.bounds().unwrap();
-        vectorcraft_render::effects::apply_geometry(&n.appearance.effects, &path, b)
+        vectorwaraq_render::effects::apply_geometry(&n.appearance.effects, &path, b)
     };
     run(&mut s, "effect.apply", json!({"ids": [a.0], "effect": "plugin.test.engine.echo"}));
     assert_eq!(effected(&s), *node(&s, a).path_data().unwrap(), "identity");
@@ -464,15 +464,15 @@ fn live_effects_are_given_their_object_s_paints() {
     let effected = |s: &Session, item: Option<usize>| {
         let n = node(s, id);
         let path = n.path_data().unwrap().clone();
-        let ctx = vectorcraft_render::effects::GeomContext::of(&n);
+        let ctx = vectorwaraq_render::effects::GeomContext::of(&n);
         let (effects, ctx) = match item {
             Some(i) => match &n.appearance.items[i] {
-                vectorcraft_doc::AppearanceItem::Stroke(st) => (st.effects.clone(), ctx.item(&n.appearance.items[i])),
+                vectorwaraq_doc::AppearanceItem::Stroke(st) => (st.effects.clone(), ctx.item(&n.appearance.items[i])),
                 other => panic!("not a stroke: {other:?}"),
             },
             None => (n.appearance.effects.clone(), ctx),
         };
-        vectorcraft_render::effects::apply_geometry_with(&effects, &path, path.bounds().unwrap(), &ctx)
+        vectorwaraq_render::effects::apply_geometry_with(&effects, &path, path.bounds().unwrap(), &ctx)
     };
     let own = node(&s, id).path_data().unwrap().clone();
     let remove = |s: &mut Session| run(s, "effect.remove", json!({"ids": [id.0], "index": 0, "item": null}));
@@ -509,8 +509,8 @@ fn expanding_a_fill_gives_its_plug_in_effect_the_fill_it_sits_on() {
     let fill = node(&s, id).appearance.items.iter().position(|i| i.is_fill()).unwrap();
     run(&mut s, "effect.apply", json!({"ids": [id.0], "effect": "plugin.test.engine.onfill", "item": fill}));
     // Drawn, the gradient fills the triangle: a point of it outside the rectangle is painted.
-    let opts = vectorcraft_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
-    let drawn = vectorcraft_render::Renderer::new().render(&s.doc().unwrap().doc, 40, 40, vectorcraft_geom::Affine::IDENTITY, &opts);
+    let opts = vectorwaraq_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
+    let drawn = vectorwaraq_render::Renderer::new().render(&s.doc().unwrap().doc, 40, 40, vectorwaraq_geom::Affine::IDENTITY, &opts);
     assert_ne!(drawn.pixel(15, 1), [255, 255, 255, 255], "drawn as a triangle");
     run(&mut s, "select.set", json!({"ids": [id.0]}));
     run(&mut s, "object.expand", json!({"steps": 2}));
@@ -535,12 +535,12 @@ fn a_fills_revolve_gives_the_plug_in_effect_before_it_the_fill_it_sits_on() {
     let n = node(&s, id);
     // The same object with the triangle as its path and only the Revolve on its fill.
     let mut expected = n.clone();
-    if let vectorcraft_doc::NodeKind::Path { path, .. } = &mut expected.kind {
+    if let vectorwaraq_doc::NodeKind::Path { path, .. } = &mut expected.kind {
         *path = triangle();
     }
     expected.appearance.items[fill].effects_mut().retain(|e| e.id == "threeD.revolve");
-    let art = vectorcraft_render::effects::revolve_art(&n).unwrap();
-    assert_eq!(art, vectorcraft_render::effects::revolve_art(&expected).unwrap(), "the fill revolves the triangle");
+    let art = vectorwaraq_render::effects::revolve_art(&n).unwrap();
+    assert_eq!(art, vectorwaraq_render::effects::revolve_art(&expected).unwrap(), "the fill revolves the triangle");
 }
 
 /// The manifest of a test live effect `id` that declares `paintOutput` (at `api` 2), or that
@@ -560,9 +560,9 @@ fn solid(hex: &str) -> Value {
 }
 
 /// The 200 × 200 top left of the document, drawn on white.
-fn drawn(s: &Session) -> vectorcraft_render::Rendered {
-    let opts = vectorcraft_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
-    vectorcraft_render::Renderer::new().render(&s.doc().unwrap().doc, 200, 200, vectorcraft_geom::Affine::IDENTITY, &opts)
+fn drawn(s: &Session) -> vectorwaraq_render::Rendered {
+    let opts = vectorwaraq_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
+    vectorwaraq_render::Renderer::new().render(&s.doc().unwrap().doc, 200, 200, vectorwaraq_geom::Affine::IDENTITY, &opts)
 }
 
 const WHITE: [u8; 4] = [255, 255, 255, 255];
@@ -600,7 +600,7 @@ fn a_painted_live_effect_draws_its_pieces_with_their_own_paints() {
     assert_eq!(drawn(&s).pixel(90, 50), BLUE);
     run(&mut s, "edit.undo", json!({}));
     let svg = s.execute("document.export", &json!({"format": "svg"})).unwrap();
-    let svg = String::from_utf8(vectorcraft_format::base64_decode(svg["dataBase64"].as_str().unwrap()).unwrap()).unwrap();
+    let svg = String::from_utf8(vectorwaraq_format::base64_decode(svg["dataBase64"].as_str().unwrap()).unwrap()).unwrap();
     assert!(svg.contains("#00ff00") && svg.contains("#ff0000"), "{svg}");
     assert_eq!(s.doc().unwrap().doc, before, "drawing and export don't change the document");
     assert_eq!(s.doc().unwrap().history.undo.len(), undo);
@@ -645,14 +645,14 @@ fn a_painted_piece_s_look_is_exported_and_expanded() {
     let before = s.doc().unwrap().doc.clone();
     let undo = s.doc().unwrap().history.undo.len();
     let svg = s.execute("document.export", &json!({"format": "svg"})).unwrap();
-    let svg = String::from_utf8(vectorcraft_format::base64_decode(svg["dataBase64"].as_str().unwrap()).unwrap()).unwrap();
+    let svg = String::from_utf8(vectorwaraq_format::base64_decode(svg["dataBase64"].as_str().unwrap()).unwrap()).unwrap();
     assert!(svg.contains("#00ff00") && svg.contains("multiply") && svg.contains("0.5"), "{svg}");
     let pdf = s.execute("document.export", &json!({"format": "pdf"})).unwrap();
-    let pdf = vectorcraft_format::base64_decode(pdf["dataBase64"].as_str().unwrap()).unwrap();
+    let pdf = vectorwaraq_format::base64_decode(pdf["dataBase64"].as_str().unwrap()).unwrap();
     assert!(pdf.windows(9).any(|w| w == b"/Multiply"), "the PDF sets the blending mode");
-    let back = vectorcraft_pdf::import(&pdf).unwrap();
-    let opts = vectorcraft_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
-    let read = vectorcraft_render::Renderer::new().render(&back, 200, 200, vectorcraft_geom::Affine::IDENTITY, &opts);
+    let back = vectorwaraq_pdf::import(&pdf).unwrap();
+    let opts = vectorwaraq_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
+    let read = vectorwaraq_render::Renderer::new().render(&back, 200, 200, vectorwaraq_geom::Affine::IDENTITY, &opts);
     let (got_inside, got_grown) = (read.pixel(50, 50), read.pixel(37, 50));
     assert!(
         near(got_inside, [128, 255, 128]) && near(got_grown, [128, 255, 128]),
@@ -667,7 +667,7 @@ fn a_painted_piece_s_look_is_exported_and_expanded() {
     s.doc().unwrap().doc.walk(|n| {
         assert!(n.appearance.effects.iter().all(|e| !e.id.starts_with("plugin.")), "no plug-in effect left");
         opacity *= n.opacity;
-        multiplies += usize::from(n.blend == vectorcraft_color::BlendMode::Multiply);
+        multiplies += usize::from(n.blend == vectorwaraq_color::BlendMode::Multiply);
     });
     assert_eq!((opacity, multiplies), (0.5, 1), "the look applies once");
     let img = drawn(&s);
@@ -756,16 +756,16 @@ fn a_transform_after_a_painted_fill_effect_leaves_the_later_shadow_on_every_pain
     run(&mut s, "effect.apply", json!({"ids": [id.0], "effect": "plugin.test.engine.twopaints", "item": fill}));
     let mut n = node(&s, id);
     let later = [
-        vectorcraft_doc::Effect { id: "distort.transform".into(), params: json!({"scaleH": 200, "scaleV": 200, "strokes": true}), visible: true },
-        vectorcraft_doc::Effect { id: "stylize.dropShadow".into(), params: json!({"x": 10.0, "y": 0.0, "blur": 0.0}), visible: true },
+        vectorwaraq_doc::Effect { id: "distort.transform".into(), params: json!({"scaleH": 200, "scaleV": 200, "strokes": true}), visible: true },
+        vectorwaraq_doc::Effect { id: "stylize.dropShadow".into(), params: json!({"x": 10.0, "y": 0.0, "blur": 0.0}), visible: true },
     ];
     n.appearance.items[fill].effects_mut().extend(later);
-    let art = vectorcraft_render::effects::reshape(Some(&s.doc().unwrap().doc), &n, None).unwrap();
+    let art = vectorwaraq_render::effects::reshape(Some(&s.doc().unwrap().doc), &n, None).unwrap();
     let mut offsets = vec![];
     art.walk(&mut |m| {
         for item in &m.appearance.items {
-            for r in vectorcraft_render::effects::raster_effects(item.effects()) {
-                if let vectorcraft_render::effects::RasterFx::DropShadow { dx, dy, .. } = r {
+            for r in vectorwaraq_render::effects::raster_effects(item.effects()) {
+                if let vectorwaraq_render::effects::RasterFx::DropShadow { dx, dy, .. } = r {
                     offsets.push((dx, dy));
                 }
             }
@@ -842,7 +842,7 @@ fn a_painted_group_effect_leaves_art_with_a_linked_mask_as_it_is() {
     let out = json!({"objects": [{"path": square_at(40.0), "fills": [solid("#00ff00")]}]}).to_string();
     install_wat(&mut s, &tpl::returning(&painting("test.engine.maskedpaint", true), &out));
     run(&mut s, "effect.apply", json!({"ids": [g.0], "effect": "plugin.test.engine.maskedpaint"}));
-    let art = vectorcraft_render::effects::evaluate_container(Some(&s.doc().unwrap().doc), &node(&s, g)).unwrap();
+    let art = vectorwaraq_render::effects::evaluate_container(Some(&s.doc().unwrap().doc), &node(&s, g)).unwrap();
     let mut masked = vec![];
     art.walk(&mut |c| masked.extend(c.extras().mask.as_ref().map(|k| (c.geometric_bounds(), k.art.geometric_bounds()))));
     assert!(!masked.is_empty(), "the masked path");
@@ -879,7 +879,7 @@ fn pathfinder_and_baked_appearance_take_painted_pieces_with_swatch_links() {
     let id = rect(&mut s, 120.0, "#ff0000");
     run(&mut s, "effect.apply", json!({"ids": [id.0], "effect": "plugin.test.engine.leafpaint"}));
     let st = s.doc().unwrap();
-    let baked = vectorcraft_render::effects::bake_appearance(Some(&st.doc), st.doc.node(id).unwrap()).unwrap();
+    let baked = vectorwaraq_render::effects::bake_appearance(Some(&st.doc), st.doc.node(id).unwrap()).unwrap();
     let mut fills = vec![];
     baked.walk(&mut |n| {
         if let Some(p) = n.path_data() {
@@ -916,7 +916,7 @@ fn a_piece_s_own_stroke_counts_in_the_bounds_of_what_is_drawn() {
     let id = rect(&mut s, -300.0, "#ff0000");
     run(&mut s, "effect.apply", json!({"ids": [id.0], "effect": "plugin.test.engine.widestroke"}));
     assert_eq!(drawn(&s).pixel(30, 50), GREEN, "only the piece's stroke is on screen");
-    let bounds = |s: &Session, id: NodeId| vectorcraft_render::drawn_bounds(&s.doc().unwrap().doc, &node(s, id)).unwrap();
+    let bounds = |s: &Session, id: NodeId| vectorwaraq_render::drawn_bounds(&s.doc().unwrap().doc, &node(s, id)).unwrap();
     assert!(bounds(&s, id).x1 >= 50.0, "{:?}", bounds(&s, id));
 
     let blurred = rect(&mut s, -300.0, "#ff0000");
@@ -935,10 +935,10 @@ fn a_retained_renderer_shows_a_piece_once_its_swatch_exists() {
     let id = rect(&mut s, 500.0, "#ff0000");
     install_wat(&mut s, &tpl::returning(&painting("test.engine.lateleaf", true), &leaf_square()));
     run(&mut s, "effect.apply", json!({"ids": [id.0], "effect": "plugin.test.engine.lateleaf"}));
-    let opts = vectorcraft_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
-    let mut r = vectorcraft_render::Renderer::new();
-    let at_piece = |r: &mut vectorcraft_render::Renderer, s: &Session| {
-        r.render(&s.doc().unwrap().doc, 200, 200, vectorcraft_geom::Affine::IDENTITY, &opts).pixel(50, 50)
+    let opts = vectorwaraq_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
+    let mut r = vectorwaraq_render::Renderer::new();
+    let at_piece = |r: &mut vectorwaraq_render::Renderer, s: &Session| {
+        r.render(&s.doc().unwrap().doc, 200, 200, vectorwaraq_geom::Affine::IDENTITY, &opts).pixel(50, 50)
     };
     assert_eq!(at_piece(&mut r, &s), WHITE, "the piece is refused");
     run(&mut s, "select.none", json!({}));
@@ -1034,13 +1034,13 @@ fn expanding_a_pattern_fill_keeps_each_piece_s_own_paint() {
 }
 
 /// A path's bounds and the paints of its fills and strokes, each stroke with its weight.
-type PaintedPath = (Option<vectorcraft_geom::Rect>, Vec<(Paint, Option<f64>)>);
+type PaintedPath = (Option<vectorwaraq_geom::Rect>, Vec<(Paint, Option<f64>)>);
 
 /// The paths of `id`'s reshaped art that paint, in paint order, each with the fills and strokes of
 /// it that paint.
 fn painted_paths(s: &Session, id: NodeId) -> Vec<PaintedPath> {
     let st = s.doc().unwrap();
-    let art = vectorcraft_render::effects::reshape(Some(&st.doc), st.doc.node(id).unwrap(), None).unwrap();
+    let art = vectorwaraq_render::effects::reshape(Some(&st.doc), st.doc.node(id).unwrap(), None).unwrap();
     let mut paths = vec![];
     art.walk(&mut |n| {
         if let Some(p) = n.path_data() {
@@ -1049,8 +1049,8 @@ fn painted_paths(s: &Session, id: NodeId) -> Vec<PaintedPath> {
                 .items
                 .iter()
                 .map(|i| match i {
-                    vectorcraft_doc::AppearanceItem::Fill(f) => (f.paint.clone(), None),
-                    vectorcraft_doc::AppearanceItem::Stroke(st) => (st.paint.clone(), Some(st.width)),
+                    vectorwaraq_doc::AppearanceItem::Fill(f) => (f.paint.clone(), None),
+                    vectorwaraq_doc::AppearanceItem::Stroke(st) => (st.paint.clone(), Some(st.width)),
                 })
                 .filter(|(paint, _)| !paint.is_none())
                 .collect();
@@ -1164,19 +1164,19 @@ fn a_later_outline_stroke_uses_each_generated_stroke_s_weight() {
     run(&mut s, "effect.apply", json!({"ids": [id.0], "effect": "plugin.test.engine.outlinestrokes", "item": stroke}));
     run(&mut s, "effect.apply", json!({"ids": [id.0], "effect": "path.outlineStroke", "params": {}, "item": stroke}));
     let st = s.doc().unwrap();
-    let art = vectorcraft_render::effects::reshape(Some(&st.doc), st.doc.node(id).unwrap(), None).unwrap();
+    let art = vectorwaraq_render::effects::reshape(Some(&st.doc), st.doc.node(id).unwrap(), None).unwrap();
     // Each outline is a compound path (the ring around the square): its width and its strokes.
     let mut outlines = vec![];
     art.walk(&mut |n| {
-        if let vectorcraft_doc::NodeKind::Compound { children, .. } = &n.kind {
+        if let vectorwaraq_doc::NodeKind::Compound { children, .. } = &n.kind {
             let bounds = children.iter().filter_map(|c| c.path_data().and_then(PathData::bounds)).reduce(|a, b| a.union(b));
             let strokes: Vec<_> = n
                 .appearance
                 .items
                 .iter()
                 .filter_map(|i| match i {
-                    vectorcraft_doc::AppearanceItem::Stroke(st) => Some((st.paint.clone(), st.width)),
-                    vectorcraft_doc::AppearanceItem::Fill(_) => None,
+                    vectorwaraq_doc::AppearanceItem::Stroke(st) => Some((st.paint.clone(), st.width)),
+                    vectorwaraq_doc::AppearanceItem::Fill(_) => None,
                 })
                 .collect();
             outlines.push((bounds.map(|b| (b.width() * 1000.0).round() / 1000.0), strokes));
@@ -1196,7 +1196,7 @@ fn a_later_outline_stroke_uses_each_generated_stroke_s_weight() {
 fn painted_fills_share_the_budget_without_partial_results() {
     let mut s = session();
     let id = rect(&mut s, 10.0, "#ff0000");
-    let fills = vec![solid("#ff0000"); vectorcraft_plugins::objects::MAX_ITEMS];
+    let fills = vec![solid("#ff0000"); vectorwaraq_plugins::objects::MAX_ITEMS];
     let first = json!({"objects": [{"path": square_at(40.0), "fills": fills}]}).to_string();
     let tiny = PathData::single(SubPath::polyline(&[Point::new(0.0, 0.0), Point::new(0.1, 0.0), Point::new(0.0, 0.1)], true));
     let many = json!({"objects": vec![json!({"path": tiny}); 400]}).to_string();
@@ -1210,10 +1210,10 @@ fn painted_fills_share_the_budget_without_partial_results() {
     let tinies = paths.iter().filter(|(b, _)| *b == tiny.bounds()).count();
     let kept: Vec<_> = paths.iter().filter(|(b, _)| *b == square_at(40.0).bounds()).collect();
     assert_eq!(kept.len(), 1, "the fills left out stay together");
-    let ran = vectorcraft_plugins::objects::MAX_ITEMS - kept[0].1.len();
+    let ran = vectorwaraq_plugins::objects::MAX_ITEMS - kept[0].1.len();
     assert!(ran > 1 && !kept[0].1.is_empty(), "{ran} runs gave their pieces");
     assert_eq!(tinies, ran * 400, "every run that fit gave all its pieces");
-    assert!(paths.len() <= vectorcraft_plugins::objects::MAX_OBJECTS, "{} paths", paths.len());
+    assert!(paths.len() <= vectorwaraq_plugins::objects::MAX_OBJECTS, "{} paths", paths.len());
 }
 
 /// A later painted effect runs on each of 256 fills a painted effect returned on an 8,000-anchor
@@ -1225,7 +1225,7 @@ fn a_later_painted_effect_runs_on_many_fills_of_a_large_piece_when_its_results_f
     let id = rect(&mut s, 10.0, "#ff0000");
     let zigzag: Vec<Point> = (0..8_000).map(|i| Point::new(40.0 + f64::from(i) * 20.0 / 8_000.0, if i % 2 == 0 { 40.0 } else { 60.0 })).collect();
     let large = PathData::single(SubPath::polyline(&zigzag, true));
-    let fills = vec![solid("#ff0000"); vectorcraft_plugins::objects::MAX_ITEMS];
+    let fills = vec![solid("#ff0000"); vectorwaraq_plugins::objects::MAX_ITEMS];
     let first = json!({"objects": [{"path": large, "fills": fills}]}).to_string();
     let tiny = PathData::single(SubPath::polyline(&[Point::new(0.0, 0.0), Point::new(0.1, 0.0), Point::new(0.0, 0.1)], true));
     let small = json!({"objects": [{"path": tiny}]}).to_string();
@@ -1237,7 +1237,7 @@ fn a_later_painted_effect_runs_on_many_fills_of_a_large_piece_when_its_results_f
     }
     let paths = painted_paths(&s, id);
     let tinies = paths.iter().filter(|(b, _)| *b == tiny.bounds()).count();
-    assert_eq!(tinies, vectorcraft_plugins::objects::MAX_ITEMS, "every fill's run");
+    assert_eq!(tinies, vectorwaraq_plugins::objects::MAX_ITEMS, "every fill's run");
     assert!(paths.iter().all(|(b, _)| *b != large.bounds()), "no fill left on the large path");
 }
 
@@ -1247,7 +1247,7 @@ fn tall_curves(curves: u32) -> PathData {
     let anchors = (0..=curves)
         .map(|i| {
             let x = 40.0 + f64::from(i);
-            vectorcraft_geom::Anchor::with_handles(Point::new(x, 0.0), Point::new(x, -h), Point::new(x, h))
+            vectorwaraq_geom::Anchor::with_handles(Point::new(x, 0.0), Point::new(x, -h), Point::new(x, h))
         })
         .collect();
     PathData::single(SubPath::new(anchors, false))
@@ -1322,7 +1322,7 @@ fn a_painted_effect_on_a_fill_keeps_a_placed_gradient_with_its_moved_shape() {
         run(&mut s, "effect.apply", json!({"ids": [id.0], "effect": "distort.transform", "params": {"moveH": 100}, "item": fill}));
         run(&mut s, "effect.apply", json!({"ids": [id.0], "effect": format!("plugin.{plugin}"), "item": fill}));
         let st = s.doc().unwrap();
-        let art = vectorcraft_render::effects::reshape(Some(&st.doc), st.doc.node(id).unwrap(), None).unwrap();
+        let art = vectorwaraq_render::effects::reshape(Some(&st.doc), st.doc.node(id).unwrap(), None).unwrap();
         let mut seen = vec![];
         art.walk(&mut |n| {
             if let (Some(p), Some(Paint::Gradient(g))) = (n.path_data(), n.appearance.items.iter().find(|i| i.is_fill()).map(|i| i.paint())) {
@@ -1337,7 +1337,7 @@ fn a_painted_effect_on_a_fill_keeps_a_placed_gradient_with_its_moved_shape() {
 /// swatch: without a document, and with one that lacks it, the effect keeps its input.
 #[test]
 fn painted_geometry_is_used_only_when_its_references_are_in_the_document() {
-    use vectorcraft_render::effects::{GeomContext, apply_geometry_with};
+    use vectorwaraq_render::effects::{GeomContext, apply_geometry_with};
     let mut s = session();
     let id = rect(&mut s, 10.0, "#ff0000");
     install_wat(&mut s, &tpl::returning(&painting("test.engine.geomref", true), &leaf_square()));
@@ -1345,7 +1345,7 @@ fn painted_geometry_is_used_only_when_its_references_are_in_the_document() {
     let n = node(&s, id);
     let path = n.path_data().unwrap().clone();
     let input = path.bounds().unwrap();
-    let geometry = |doc: Option<&vectorcraft_doc::Document>| {
+    let geometry = |doc: Option<&vectorwaraq_doc::Document>| {
         apply_geometry_with(&n.appearance.effects, &path, input, &GeomContext { doc, ..GeomContext::of(&n) }).bounds()
     };
     assert_eq!(geometry(None), Some(input), "no document");
@@ -1398,38 +1398,38 @@ fn an_image_s_painted_fill_is_hit_and_measured_as_drawn() {
         let __dyn: image::DynamicImage = (image::RgbaImage::from_pixel(30, 30, image::Rgba([255, 0, 0, 255]))).into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
-    let r = run(&mut s, "file.place", json!({"name": "red.png", "dataBase64": vectorcraft_format::base64_encode(&png), "at": [65, 65]}));
+    let r = run(&mut s, "file.place", json!({"name": "red.png", "dataBase64": vectorwaraq_format::base64_encode(&png), "at": [65, 65]}));
     let im = NodeId(r["ids"][0].as_u64().unwrap());
     run(&mut s, "swatch.new", json!({"name": "Leaf", "color": "#00ff00"}));
     let mut leaf = solid("#00ff00");
@@ -1443,7 +1443,7 @@ fn an_image_s_painted_fill_is_hit_and_measured_as_drawn() {
     run(&mut s, "effect.apply", json!({"effect": "plugin.test.engine.imagepaint", "item": 0}));
     assert_eq!(drawn(&s).pixel(130, 50), GREEN, "the canvas draws the piece");
     let doc = &s.doc().unwrap().doc;
-    assert!(vectorcraft_doc::hit::hit_test(doc, Point::new(130.0, 50.0), Default::default()).is_some(), "a click on the piece hits the image");
+    assert!(vectorwaraq_doc::hit::hit_test(doc, Point::new(130.0, 50.0), Default::default()).is_some(), "a click on the piece hits the image");
     let boxes = doc.symbol_boxes();
     assert!(doc.node(im).unwrap().reach_bounds_with(&boxes).unwrap().x1 >= 140.0, "the bounds take in the piece");
 }
@@ -1467,8 +1467,8 @@ fn a_path_with_a_painted_effect_takes_part_in_pathfinder_as_its_pieces() {
     run(&mut s, "select.set", json!({"ids": [id.0]}));
     run(&mut s, "transparency.set", json!({"item": null, "opacity": 50}));
     let st = s.doc().unwrap();
-    let hook = |c: &vectorcraft_doc::Node| vectorcraft_render::effects::outline_object(Some(&st.doc), c);
-    let faces = vectorcraft_render::effects::pathfinder_children(Some(&st.doc), st.doc.node(g).unwrap(), Some(&hook)).unwrap();
+    let hook = |c: &vectorwaraq_doc::Node| vectorwaraq_render::effects::outline_object(Some(&st.doc), c);
+    let faces = vectorwaraq_render::effects::pathfinder_children(Some(&st.doc), st.doc.node(g).unwrap(), Some(&hook)).unwrap();
     let faces: Vec<_> = faces.iter().map(|f| (f.appearance.fill().map(|f| f.paint.clone()), f.opacity)).collect();
     let fill = |hex: &str| Some(Paint::solid(Color::from_hex(hex).unwrap()));
     assert_eq!(faces, [(fill("#0000ff"), 0.5), (fill("#00ff00"), 0.5)]);
@@ -1484,10 +1484,10 @@ fn kept_art_follows_the_swatches_painted_pieces_name() {
     run(&mut s, "swatch.new", json!({"name": "Leaf", "color": "#00ff00"}));
     install_wat(&mut s, &tpl::returning(&painting("test.engine.keptpaint", true), &leaf_square()));
     run(&mut s, "effect.apply", json!({"ids": [id.0], "effect": "plugin.test.engine.keptpaint"}));
-    let mut r = vectorcraft_render::Renderer::new();
-    let opts = vectorcraft_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
+    let mut r = vectorwaraq_render::Renderer::new();
+    let opts = vectorwaraq_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
     let mut draw = |s: &Session| {
-        let img = r.render(&s.doc().unwrap().doc, 200, 200, vectorcraft_geom::Affine::IDENTITY, &opts);
+        let img = r.render(&s.doc().unwrap().doc, 200, 200, vectorwaraq_geom::Affine::IDENTITY, &opts);
         (img.pixel(50, 50), img.pixel(15, 15))
     };
     assert_eq!(draw(&s), (GREEN, WHITE), "the piece, green");
@@ -1511,9 +1511,9 @@ fn a_piece_linked_to_a_global_swatch_takes_its_edited_color() {
         }
         run(&mut s, "select.none", json!({}));
         run(&mut s, "swatch.new", json!({"name": "Leaf", "color": "#00ff00", "global": true}));
-        let mut r = vectorcraft_render::Renderer::new();
-        let opts = vectorcraft_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
-        let mut at_piece = |s: &Session| r.render(&s.doc().unwrap().doc, 200, 200, vectorcraft_geom::Affine::IDENTITY, &opts).pixel(50, 50);
+        let mut r = vectorwaraq_render::Renderer::new();
+        let opts = vectorwaraq_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
+        let mut at_piece = |s: &Session| r.render(&s.doc().unwrap().doc, 200, 200, vectorwaraq_geom::Affine::IDENTITY, &opts).pixel(50, 50);
         assert!(near(at_piece(&s), GREEN), "the piece, in the swatch's color (blur {blur})");
         run(&mut s, "swatch.edit", json!({"name": "Leaf", "color": "#0000ff"}));
         let px = at_piece(&s);
@@ -1532,10 +1532,10 @@ fn kept_art_follows_the_swatches_once_a_replaced_plugin_paints() {
     run(&mut s, "swatch.new", json!({"name": "Leaf", "color": "#00ff00"}));
     install_wat(&mut s, &tpl::returning(&painting("test.engine.laterpaint", false), &leaf_square()));
     run(&mut s, "effect.apply", json!({"ids": [id.0], "effect": "plugin.test.engine.laterpaint"}));
-    let mut r = vectorcraft_render::Renderer::new();
-    let opts = vectorcraft_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
+    let mut r = vectorwaraq_render::Renderer::new();
+    let opts = vectorwaraq_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
     let mut draw = |s: &Session| {
-        let img = r.render(&s.doc().unwrap().doc, 200, 200, vectorcraft_geom::Affine::IDENTITY, &opts);
+        let img = r.render(&s.doc().unwrap().doc, 200, 200, vectorwaraq_geom::Affine::IDENTITY, &opts);
         (img.pixel(50, 50), img.pixel(15, 15))
     };
     assert_eq!(draw(&s), (RED, WHITE), "the square in the object's paint");
@@ -1562,9 +1562,9 @@ fn a_kept_raster_follows_the_swatches_painted_pieces_name() {
     install_wat(&mut s, &tpl::returning(&painting("test.engine.blurpaint", true), &leaf_square()));
     run(&mut s, "effect.apply", json!({"ids": [id.0], "effect": "plugin.test.engine.blurpaint"}));
     run(&mut s, "effect.apply", json!({"ids": [id.0], "effect": "blur.gaussian", "params": {"radius": 1}}));
-    let mut r = vectorcraft_render::Renderer::new();
-    let opts = vectorcraft_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
-    let mut draw = |s: &Session| r.render(&s.doc().unwrap().doc, 200, 200, vectorcraft_geom::Affine::IDENTITY, &opts);
+    let mut r = vectorwaraq_render::Renderer::new();
+    let opts = vectorwaraq_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
+    let mut draw = |s: &Session| r.render(&s.doc().unwrap().doc, 200, 200, vectorwaraq_geom::Affine::IDENTITY, &opts);
     let img = draw(&s);
     assert!(near(img.pixel(50, 50), GREEN) && near(img.pixel(15, 15), WHITE), "the piece, green and blurred");
     run(&mut s, "swatch.delete", json!({"name": "Leaf"}));
@@ -1583,20 +1583,20 @@ fn a_kept_raster_follows_the_tiles_of_patterns_painted_pieces_name() {
     let id = rect(&mut s, 10.0, "#ff0000");
     let green = rect(&mut s, 300.0, "#00ff00");
     let blue = rect(&mut s, 320.0, "#0000ff");
-    let tile = |r: f64, art: vectorcraft_doc::Node| vectorcraft_doc::pattern::PatternDef {
-        tile: vectorcraft_geom::Rect::new(r, 10.0, r + 10.0, 20.0),
-        ..vectorcraft_doc::pattern::PatternDef::new("Tiles", vec![std::sync::Arc::new(art)])
+    let tile = |r: f64, art: vectorwaraq_doc::Node| vectorwaraq_doc::pattern::PatternDef {
+        tile: vectorwaraq_geom::Rect::new(r, 10.0, r + 10.0, 20.0),
+        ..vectorwaraq_doc::pattern::PatternDef::new("Tiles", vec![std::sync::Arc::new(art)])
     };
     let (first, second) = (tile(300.0, node(&s, green)), tile(320.0, node(&s, blue)));
     std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc).patterns.push(first);
-    let paint = serde_json::to_value(Paint::Pattern { pattern: "Tiles".into(), xf: vectorcraft_geom::Affine::IDENTITY }).unwrap();
+    let paint = serde_json::to_value(Paint::Pattern { pattern: "Tiles".into(), xf: vectorwaraq_geom::Affine::IDENTITY }).unwrap();
     let out = json!({"objects": [{"path": square_at(40.0), "fills": [paint]}]}).to_string();
     install_wat(&mut s, &tpl::returning(&painting("test.engine.tilepaint", true), &out));
     run(&mut s, "effect.apply", json!({"ids": [id.0], "effect": "plugin.test.engine.tilepaint"}));
     run(&mut s, "effect.apply", json!({"ids": [id.0], "effect": "blur.gaussian", "params": {"radius": 1}}));
-    let mut r = vectorcraft_render::Renderer::new();
-    let opts = vectorcraft_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
-    let mut draw = |s: &Session| r.render(&s.doc().unwrap().doc, 200, 200, vectorcraft_geom::Affine::IDENTITY, &opts).pixel(50, 50);
+    let mut r = vectorwaraq_render::Renderer::new();
+    let opts = vectorwaraq_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
+    let mut draw = |s: &Session| r.render(&s.doc().unwrap().doc, 200, 200, vectorwaraq_geom::Affine::IDENTITY, &opts).pixel(50, 50);
     assert!(near(draw(&s), GREEN), "the piece in the green tile");
     std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc).patterns[0] = second;
     let px = draw(&s);
@@ -1617,15 +1617,15 @@ fn painted_pieces_keep_to_the_effects_budget() {
         run(&mut s, "effect.apply", json!({"ids": [id.0], "effect": "plugin.test.engine.many"}));
     }
     let st = s.doc().unwrap();
-    let art = vectorcraft_render::effects::reshape(Some(&st.doc), st.doc.node(id).unwrap(), None).unwrap();
+    let art = vectorwaraq_render::effects::reshape(Some(&st.doc), st.doc.node(id).unwrap(), None).unwrap();
     let mut paths = 0;
-    art.walk(&mut |n| paths += usize::from(matches!(n.kind, vectorcraft_doc::NodeKind::Path { .. })));
+    art.walk(&mut |n| paths += usize::from(matches!(n.kind, vectorwaraq_doc::NodeKind::Path { .. })));
     assert!((350..=100_000).contains(&paths), "{paths} paths");
 }
 
 /// A clock for a document's deferrals that reads `step` milliseconds later each time it is read;
 /// the test changes the step as it goes.
-fn stepping_clock(step: &std::sync::Arc<std::sync::atomic::AtomicU64>) -> vectorcraft_plugins::deferred::Clock {
+fn stepping_clock(step: &std::sync::Arc<std::sync::atomic::AtomicU64>) -> vectorwaraq_plugins::deferred::Clock {
     let (now, step) = (std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0)), step.clone());
     std::sync::Arc::new(move || Some(now.fetch_add(step.load(std::sync::atomic::Ordering::Relaxed), std::sync::atomic::Ordering::Relaxed)))
 }
@@ -1648,7 +1648,7 @@ fn the_first_view_defers_plug_in_effects_past_its_budget() {
     // Each reading is 3 s later: the first run's result comes back after the budget, and the
     // second run doesn't start.
     let step = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(3_000));
-    let fx = vectorcraft_plugins::deferred::Deferrals::with_clock(stepping_clock(&step));
+    let fx = vectorwaraq_plugins::deferred::Deferrals::with_clock(stepping_clock(&step));
     s.doc_mut().unwrap().plugin_effects = fx.clone();
     let img = fx.view(|| drawn(&s));
     fx.first_view_done();
@@ -1671,7 +1671,7 @@ fn the_first_view_defers_plug_in_effects_past_its_budget() {
 
     // An export draws every stage; the view then uses the result.
     let svg = s.execute("document.export", &json!({"format": "svg"})).unwrap();
-    let svg = String::from_utf8(vectorcraft_format::base64_decode(svg["dataBase64"].as_str().unwrap()).unwrap()).unwrap();
+    let svg = String::from_utf8(vectorwaraq_format::base64_decode(svg["dataBase64"].as_str().unwrap()).unwrap()).unwrap();
     assert!(svg.contains(r#"<rect x="140" y="40" width="20" height="20""#), "the square at 140: {svg}");
     assert_eq!(fx.view(|| drawn(&s)).pixel(150, 50), RED);
     assert_eq!(run(&mut s, "effect.deferredStatus", json!({}))["effects"], json!([]));
@@ -1684,7 +1684,7 @@ fn the_first_view_defers_plug_in_effects_past_its_budget() {
     install_wat(&mut other, &tpl::returning(&tpl::manifest("test.engine.deferred.c", "effect", "{}"), &out));
     run(&mut other, "effect.apply", json!({"ids": [c.0], "effect": "plugin.test.engine.deferred.c"}));
     let still = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
-    let fx_c = vectorcraft_plugins::deferred::Deferrals::with_clock(stepping_clock(&still));
+    let fx_c = vectorwaraq_plugins::deferred::Deferrals::with_clock(stepping_clock(&still));
     other.doc_mut().unwrap().plugin_effects = fx_c.clone();
     assert_eq!(fx_c.view(|| drawn(&other)).pixel(180, 50), RED);
     fx_c.first_view_done();
@@ -1707,7 +1707,7 @@ fn deferred_runs_on_the_fills_a_piece_returned_keep_the_fill_s_stage() {
     assert_eq!(drawn(&s).pixel(50, 50), GREEN);
     run(&mut s, "effect.apply", json!({"ids": [id.0], "effect": "plugin.test.engine.deferred.later", "item": fill}));
     let step = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(3_000));
-    let fx = vectorcraft_plugins::deferred::Deferrals::with_clock(stepping_clock(&step));
+    let fx = vectorwaraq_plugins::deferred::Deferrals::with_clock(stepping_clock(&step));
     s.doc_mut().unwrap().plugin_effects = fx.clone();
     let img = fx.view(|| drawn(&s));
     assert_eq!((img.pixel(50, 50), img.pixel(90, 50)), (GREEN, WHITE), "the fills on the first effect's piece");
@@ -1746,7 +1746,7 @@ fn deferred_stages_are_listed_at_their_effects_places() {
     }
     // No run has time to give a result.
     let step = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(3_000));
-    let fx = vectorcraft_plugins::deferred::Deferrals::with_clock(stepping_clock(&step));
+    let fx = vectorwaraq_plugins::deferred::Deferrals::with_clock(stepping_clock(&step));
     s.doc_mut().unwrap().plugin_effects = fx.clone();
     fx.view(|| drawn(&s));
     let places = run(&mut s, "effect.deferredStatus", json!({}))["effects"]
@@ -1773,7 +1773,7 @@ fn refresh_keeps_stages_it_did_not_draw_and_drops_removed_ones() {
     run(&mut s, "select.set", json!({"ids": [c.0]}));
     let g = NodeId(run(&mut s, "object.group", json!({}))["id"].as_u64().unwrap());
     let step = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(3_000));
-    let fx = vectorcraft_plugins::deferred::Deferrals::with_clock(stepping_clock(&step));
+    let fx = vectorwaraq_plugins::deferred::Deferrals::with_clock(stepping_clock(&step));
     s.doc_mut().unwrap().plugin_effects = fx.clone();
     fx.view(|| drawn(&s));
     fx.first_view_done();
@@ -1809,7 +1809,7 @@ fn deferred_stages_in_symbol_art_are_listed_and_refreshed() {
     run(&mut s, "select.set", json!({"ids": [a.0]}));
     let instance = run(&mut s, "symbol.new", json!({"name": "Deferred"}))["id"].as_u64().unwrap();
     let step = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(3_000));
-    let fx = vectorcraft_plugins::deferred::Deferrals::with_clock(stepping_clock(&step));
+    let fx = vectorwaraq_plugins::deferred::Deferrals::with_clock(stepping_clock(&step));
     s.doc_mut().unwrap().plugin_effects = fx.clone();
     fx.view(|| drawn(&s));
     fx.first_view_done();
@@ -1859,10 +1859,10 @@ fn refresh_takes_objects_in_definition_art() {
     let bare = rect(&mut s, 150.0, "#ff0000");
 
     // The ids of the objects of `art` that are not in the layers.
-    let nested = |s: &Session, art: &vectorcraft_doc::Node| {
+    let nested = |s: &Session, art: &vectorwaraq_doc::Node| {
         let d = &s.doc().unwrap().doc;
         let mut ids = Vec::new();
-        vectorcraft_doc::swatches::walk_with_masks(art, &mut |n| {
+        vectorwaraq_doc::swatches::walk_with_masks(art, &mut |n| {
             if d.node(n.id).is_none() {
                 ids.push(n.id.0);
             }
@@ -1872,7 +1872,7 @@ fn refresh_takes_objects_in_definition_art() {
     let d = s.doc().unwrap().doc.clone();
     let in_symbol = nested(&s, &d.symbols[0].art);
     let in_pattern = d.patterns.iter().flat_map(|p| p.art.iter().flat_map(|a| nested(&s, a))).collect::<Vec<_>>();
-    let brushes = vectorcraft_brush::library(&d);
+    let brushes = vectorwaraq_brush::library(&d);
     let in_brush = brushes.iter().flat_map(|b| b.art().into_iter().flat_map(|a| nested(&s, a)).collect::<Vec<_>>()).collect::<Vec<_>>();
     let in_mask = d.node(masked).and_then(|n| n.extras().mask.as_ref()).map(|m| nested(&s, &m.art)).unwrap_or_default();
     for (what, ids) in [("symbol", &in_symbol), ("pattern", &in_pattern), ("brush", &in_brush), ("opacity mask", &in_mask)] {
@@ -1880,7 +1880,7 @@ fn refresh_takes_objects_in_definition_art() {
     }
 
     let step = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(3_000));
-    let fx = vectorcraft_plugins::deferred::Deferrals::with_clock(stepping_clock(&step));
+    let fx = vectorwaraq_plugins::deferred::Deferrals::with_clock(stepping_clock(&step));
     s.doc_mut().unwrap().plugin_effects = fx.clone();
     fx.view(|| drawn(&s));
     fx.first_view_done();
@@ -1937,10 +1937,10 @@ fn filters_set_effects_and_stroke_styles() {
     filter(&mut s, "test.engine.setfx", fx).unwrap();
     let n = node(&s, id);
     let st = n.appearance.stroke().unwrap();
-    assert_eq!((st.width, st.join, st.cap, st.miter_limit), (4.0, vectorcraft_doc::LineJoin::Round, vectorcraft_doc::LineCap::Square, 4.0));
+    assert_eq!((st.width, st.join, st.cap, st.miter_limit), (4.0, vectorwaraq_doc::LineJoin::Round, vectorwaraq_doc::LineCap::Square, 4.0));
     let effects = &n.appearance.effects;
     assert_eq!(effects.iter().map(|e| (e.id.as_str(), e.visible)).collect::<Vec<_>>(), [("distort.roughen", true), ("plugin.test.engine.fx", false)]);
-    assert_eq!(effects[0].params, vectorcraft_render::effects::merged_params("distort.roughen", &json!({"size": 3})), "filled in");
+    assert_eq!(effects[0].params, vectorwaraq_render::effects::merged_params("distort.roughen", &json!({"size": 3})), "filled in");
     assert_eq!(effects[1].params, json!({"n": 2}));
     // Handed back unchanged (an echo), nothing changes, not even the records' parameters.
     install_wat(&mut s, &tpl::module(&tpl::manifest("test.engine.same", "filter", "{}"), tpl::ECHO, "", 1));
@@ -1997,12 +1997,12 @@ fn filters_keep_their_data_with_the_document() {
     filter(&mut s, other).unwrap();
     assert_eq!(node(&s, id).name.as_deref(), Some("Nothing kept"));
     // Saved with the document, among its foreign data.
-    let saved = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let saved = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     assert_eq!(saved.plugin_data(pid), Some(&json!({"pen": 2})));
-    assert_eq!(saved.unknown.get(vectorcraft_doc::plugin_data::PLUGIN_DATA), Some(&json!({pid: {"pen": 2}})));
+    assert_eq!(saved.unknown.get(vectorwaraq_doc::plugin_data::PLUGIN_DATA), Some(&json!({pid: {"pen": 2}})));
     // Too much is refused, and the document stays as it was; null removes the data.
     let before = s.doc().unwrap().doc.clone();
-    let big = "x".repeat(vectorcraft_plugins::objects::MAX_DOCUMENT_DATA);
+    let big = "x".repeat(vectorwaraq_plugins::objects::MAX_DOCUMENT_DATA);
     install_wat(&mut s, &returning(keep(json!(big))));
     let e = filter(&mut s, pid).unwrap_err().to_string();
     assert!(e.contains("documentData"), "{e}");
@@ -2108,7 +2108,7 @@ fn plugin_management_commands() {
         json!({}),
         json!({"dataBase64": "!!"}),
         json!({"dataBase64": "AGFzbQ=="}),
-        json!({"dataBase64": vectorcraft_format::base64_encode(DESATURATE), "replace": false}),
+        json!({"dataBase64": vectorwaraq_format::base64_encode(DESATURATE), "replace": false}),
     ] {
         assert!(s.execute("plugin.install", &bad).is_err(), "{bad}");
     }
@@ -2117,13 +2117,13 @@ fn plugin_management_commands() {
     assert!(s.execute("plugin.reload", &json!({})).is_err(), "no folder set");
 
     // The Additional Plug-ins Folder preference installs what's in it.
-    let dir = std::env::temp_dir().join(format!("vectorcraft-engine-plugins-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-engine-plugins-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let src = tpl::returning(&tpl::manifest("test.engine.folder", "filter", "{}"), r#"{"objects":[]}"#);
     std::fs::write(dir.join("folder.wasm"), wat::parse_str(src).unwrap()).unwrap();
     std::fs::write(dir.join("broken.wasm"), b"\0asm?").unwrap();
     run(&mut s, "prefs.set", json!({"key": "pluginsFolder", "value": dir.display().to_string()}));
-    assert!(vectorcraft_plugins::registry::get("test.engine.folder").is_some());
+    assert!(vectorwaraq_plugins::registry::get("test.engine.folder").is_some());
     run(&mut s, "plugin.remove", json!({"id": "test.engine.folder"}));
     let r = run(&mut s, "plugin.reload", json!({}));
     assert_eq!(r["loaded"], json!(["test.engine.folder"]));
@@ -2146,7 +2146,7 @@ fn plugins_folder_set_again_after_clearing_installs_its_plugins() {
     run(&mut s, "prefs.set", folder.clone());
     assert_eq!(run(&mut s, "plugin.list", json!({}))["folder"]["loaded"], json!([id]), "installed from the folder");
     run(&mut s, "plugin.remove", json!({"id": id}));
-    assert!(vectorcraft_plugins::registry::get(id).is_none());
+    assert!(vectorwaraq_plugins::registry::get(id).is_none());
     run(&mut s, "prefs.set", json!({"key": "pluginsFolder", "value": ""}));
     assert_eq!(run(&mut s, "plugin.list", json!({}))["folder"]["loaded"], json!(null), "a cleared folder loads nothing");
     run(&mut s, "prefs.set", folder);
@@ -2232,7 +2232,7 @@ fn a_script_loads_no_plugin_from_outside_its_folder_through_a_name_that_is_not_t
     let mut s = session();
     let folder = inside.to_string_lossy().to_string();
     let r = with_script_gate(gate, || s.execute("plugin.reload", &json!({"path": folder})));
-    let installed = [text_id, bytes_id].map(vectorcraft_plugins::registry::remove);
+    let installed = [text_id, bytes_id].map(vectorwaraq_plugins::registry::remove);
     assert_eq!(installed, [false, false], "a script loaded a module from outside its folder: {r:?}");
     let r = r.unwrap();
     assert_eq!(r["loaded"], json!([]), "{r}");
@@ -2294,11 +2294,11 @@ fn installed_plugins_are_kept_in_the_store() {
     s.attach_plugin_store(folder.0.clone());
     install_wat(&mut s, &src);
     assert_eq!(store_files(&folder.0), 1, "one file in the store");
-    vectorcraft_plugins::registry::remove(id);
+    vectorwaraq_plugins::registry::remove(id);
 
     let mut next = session();
     next.attach_plugin_store(folder.0.clone());
-    assert!(vectorcraft_plugins::registry::get(id).is_some(), "installed again from the store");
+    assert!(vectorwaraq_plugins::registry::get(id).is_some(), "installed again from the store");
     run(&mut next, "plugin.remove", json!({"id": id}));
     assert_eq!(store_files(&folder.0), 0, "removed from the store");
 
@@ -2306,7 +2306,7 @@ fn installed_plugins_are_kept_in_the_store() {
     std::fs::write(folder.0.join("broken.wasm"), b"\0asm?").unwrap();
     let mut third = session();
     third.attach_plugin_store(folder.0.clone());
-    assert!(vectorcraft_plugins::registry::get(id).is_none());
+    assert!(vectorwaraq_plugins::registry::get(id).is_none());
 }
 
 /// Held by the tests that set [`crate::store::BEFORE_STORED_LOAD`].
@@ -2409,8 +2409,8 @@ fn a_stored_plugin_whose_load_panicked_is_listed_and_loads_on_retry() {
         s.attach_plugin_store(folder.0.clone());
         *crate::store::BEFORE_STORED_LOAD.lock().unwrap_or_else(|e| e.into_inner()) = None;
     }
-    assert!(vectorcraft_plugins::registry::get("test.engine.retryloads").is_some(), "the other stored plug-in installs");
-    assert!(vectorcraft_plugins::registry::get("test.engine.retrypanics").is_none());
+    assert!(vectorwaraq_plugins::registry::get("test.engine.retryloads").is_some(), "the other stored plug-in installs");
+    assert!(vectorwaraq_plugins::registry::get("test.engine.retrypanics").is_none());
     let list = run(&mut s, "plugin.list", json!({}));
     let row = list["failed"].as_array().unwrap().iter().find(|r| r["file"] == json!(file)).cloned();
     assert!(row.as_ref().is_some_and(|r| r["from"] == "store" && r["error"].as_str().unwrap().contains("panicked")), "{list}");
@@ -2422,11 +2422,11 @@ fn a_stored_plugin_whose_load_panicked_is_listed_and_loads_on_retry() {
     let name = "test.engine.retrypanics.wasm";
     let r = crate::file_access::confine(roots.as_ref(), || s.execute("plugin.retry", &json!({"file": name}))).unwrap();
     assert_eq!((&r["retried"][0]["file"], &r["retried"][0]["loaded"]), (&json!(name), &json!(false)), "{r}");
-    assert!(vectorcraft_plugins::registry::get("test.engine.retrypanics").is_none(), "not loaded outside the roots");
+    assert!(vectorwaraq_plugins::registry::get("test.engine.retrypanics").is_none(), "not loaded outside the roots");
 
     let r = run(&mut s, "plugin.retry", json!({"file": file}));
     assert_eq!(r["retried"], json!([{"file": file, "loaded": true, "id": "test.engine.retrypanics"}]), "{r}");
-    assert!(vectorcraft_plugins::registry::get("test.engine.retrypanics").is_some(), "installed on retry");
+    assert!(vectorwaraq_plugins::registry::get("test.engine.retrypanics").is_some(), "installed on retry");
     assert!(!failed_rows(&mut s).iter().any(|(f, _)| *f == file), "no longer listed as failed");
     assert!(s.execute("plugin.retry", &json!({"file": file})).is_err(), "a file that didn't fail is refused");
     run(&mut s, "plugin.remove", json!({"id": "test.engine.retrypanics"}));
@@ -2535,7 +2535,7 @@ fn removing_or_replacing_a_stored_plugin_clears_its_folder_failure() {
         assert!(failed_rows(&mut s).contains(&(file.clone(), "store".into())));
         if replace {
             install_wat(&mut s, &tpl::returning(&tpl::manifest(id, "filter", "{}"), r#"{"objects":[]}"#));
-            assert!(vectorcraft_plugins::registry::get(id).is_some());
+            assert!(vectorwaraq_plugins::registry::get(id).is_some());
         } else {
             run(&mut s, "plugin.remove", json!({"id": id}));
             assert!(!stored.exists(), "the broken module was removed");
@@ -2559,7 +2559,7 @@ fn retrying_a_missing_stored_plugin_does_not_count_its_old_installation() {
     let file = stored.display().to_string();
     let mut s = session();
     s.attach_plugin_store(store.0.clone());
-    let installed = vectorcraft_plugins::registry::get(id).unwrap();
+    let installed = vectorwaraq_plugins::registry::get(id).unwrap();
     assert_eq!(installed.source(), Some(file.as_str()));
     std::fs::write(&stored, b"\0asm?").unwrap();
     s.load_stored_plugins();
@@ -2571,7 +2571,7 @@ fn retrying_a_missing_stored_plugin_does_not_count_its_old_installation() {
     let row = &retry["retried"][0];
     assert_eq!(row["loaded"], json!(false), "{retry}");
     assert!(row.get("id").is_none() && row["error"].as_str().is_some_and(|e| !e.is_empty()), "{retry}");
-    assert_eq!(vectorcraft_plugins::registry::get(id).unwrap().serial(), installed.serial(), "the old installation stays");
+    assert_eq!(vectorwaraq_plugins::registry::get(id).unwrap().serial(), installed.serial(), "the old installation stays");
     assert!(failed_rows(&mut s).contains(&(file.clone(), "store".into())), "still listed, so a later retry can load it");
     run(&mut s, "plugin.remove", json!({"id": id}));
 }
@@ -2591,7 +2591,7 @@ fn a_store_load_that_installs_a_failed_file_clears_its_folder_row() {
     std::fs::write(&stored, wat::parse_str(tpl::returning(&tpl::manifest(id, "filter", "{}"), r#"{"objects":[]}"#)).unwrap()).unwrap();
     let mut other = session();
     other.attach_plugin_store(store.0.clone());
-    assert!(vectorcraft_plugins::registry::get(id).is_some(), "the other session's store load installed it");
+    assert!(vectorwaraq_plugins::registry::get(id).is_some(), "the other session's store load installed it");
     let list = run(&mut s, "plugin.list", json!({}));
     assert!(!list["folder"]["failed"].as_array().unwrap().iter().any(|r| std::path::Path::new(r["file"].as_str().unwrap()) == stored), "{list}");
     assert!(!list["failed"].as_array().unwrap().iter().any(|r| std::path::Path::new(r["file"].as_str().unwrap()) == stored), "{list}");
@@ -2614,7 +2614,7 @@ fn a_reload_that_installs_a_failed_stored_file_takes_it_off_the_list() {
 
     std::fs::write(&stored, wat::parse_str(tpl::returning(&tpl::manifest(id, "filter", "{}"), r#"{"objects":[]}"#)).unwrap()).unwrap();
     run(&mut s, "plugin.reload", json!({"path": store.0.display().to_string()}));
-    assert!(vectorcraft_plugins::registry::get(id).is_some(), "the reload installed it");
+    assert!(vectorwaraq_plugins::registry::get(id).is_some(), "the reload installed it");
     let rows = failed_rows(&mut s);
     assert!(!rows.iter().any(|(f, _)| std::path::Path::new(f) == stored), "{rows:?}");
     run(&mut s, "plugin.remove", json!({"id": id}));
@@ -2662,13 +2662,13 @@ fn a_store_attached_with_background_loads_returns_before_its_plugins_load() {
         std::thread::yield_now();
     }
     assert!(returned_while_loading, "attaching the store waited for the module to load");
-    assert!(vectorcraft_plugins::registry::get(id).is_none(), "nothing installs before its load is done");
+    assert!(vectorwaraq_plugins::registry::get(id).is_none(), "nothing installs before its load is done");
     assert!(s.poll_plugin_loads(), "still loading");
     held.release();
     let listed = run(&mut s, "plugin.list", json!({}));
     assert!(listed.to_string().contains(id), "plugin.list waits for the load and lists it: {listed}");
     assert!(!s.poll_plugin_loads());
-    assert!(vectorcraft_plugins::registry::remove(id));
+    assert!(vectorwaraq_plugins::registry::remove(id));
 }
 
 /// Stored files that can't be opened take nothing from the bytes the stored plug-ins may read
@@ -2679,7 +2679,7 @@ fn unreadable_stored_files_leave_the_store_budget_to_the_others() {
     use std::os::unix::fs::PermissionsExt;
     let id = "test.engine.budget.after";
     let (folder, _) = store_with("plugin-budget-unreadable", id);
-    let per_file = vectorcraft_plugins::Limits::default().max_module_bytes as u64;
+    let per_file = vectorwaraq_plugins::Limits::default().max_module_bytes as u64;
     let locked: Vec<_> = (0..crate::store::MAX_PLUGIN_STORE.div_ceil(per_file))
         .map(|n| {
             // Sparse files sorted before the module, each as long as a module may be.
@@ -2695,12 +2695,12 @@ fn unreadable_stored_files_leave_the_store_budget_to_the_others() {
     }
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
-    let installed = vectorcraft_plugins::registry::get(id).is_some();
+    let installed = vectorwaraq_plugins::registry::get(id).is_some();
     for path in &locked {
         std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600)).unwrap();
     }
     assert!(installed, "the files that couldn't be opened used up the store's bytes");
-    assert!(vectorcraft_plugins::registry::remove(id));
+    assert!(vectorwaraq_plugins::registry::remove(id));
 }
 
 /// A stored file whose read fails on the worker thread gives back what it took of the bytes the
@@ -2733,10 +2733,10 @@ fn stored_files_whose_reads_fail_leave_the_store_budget_to_the_others() {
     }));
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
-    let installed = vectorcraft_plugins::registry::get(id).is_some();
+    let installed = vectorwaraq_plugins::registry::get(id).is_some();
     crate::store::PLUGIN_STORE_BUDGET.with(|b| b.set(crate::store::MAX_PLUGIN_STORE));
     assert!(installed, "the files whose reads failed used up the store's bytes");
-    assert!(vectorcraft_plugins::registry::remove(id));
+    assert!(vectorwaraq_plugins::registry::remove(id));
 }
 
 /// Sets the bytes the stored plug-ins of this thread's stores may read together, and puts the
@@ -2782,10 +2782,10 @@ fn stored_plugins_past_the_store_budget_are_listed_as_failed() {
         s.attach_plugin_store(folder.0.clone());
     }
     let installed: Vec<bool> =
-        ["a", "b", "c"].iter().map(|n| vectorcraft_plugins::registry::get(&format!("test.engine.budgetused.{n}")).is_some()).collect();
+        ["a", "b", "c"].iter().map(|n| vectorwaraq_plugins::registry::get(&format!("test.engine.budgetused.{n}")).is_some()).collect();
     let failed = stored_failures_in(&folder.0);
     for n in ["a", "b", "c"] {
-        vectorcraft_plugins::registry::remove(&format!("test.engine.budgetused.{n}"));
+        vectorwaraq_plugins::registry::remove(&format!("test.engine.budgetused.{n}"));
     }
     assert_eq!(installed, [true, false, false], "only the first file fits the budget");
     let why = format!("the stored plug-ins hold more than {} bytes together", crate::store::MAX_PLUGIN_STORE);
@@ -2804,7 +2804,7 @@ fn a_stored_plugin_larger_than_the_store_budget_is_skipped() {
         let _budget = StoreBudget::set(len - 1);
         s.attach_plugin_store(folder.0.clone());
     }
-    let installed = vectorcraft_plugins::registry::remove(id);
+    let installed = vectorwaraq_plugins::registry::remove(id);
     assert!(!installed, "a file over the budget is not read");
     let failed = stored_failures_in(&folder.0);
     assert_eq!(failed.len(), 1, "{failed:?}");
@@ -2846,7 +2846,7 @@ fn a_stored_file_replaced_with_the_same_stamp_while_it_loaded_is_skipped() {
         }));
         let mut s = session();
         s.attach_plugin_store(folder.0.clone());
-        let installed = vectorcraft_plugins::registry::remove(&id);
+        let installed = vectorwaraq_plugins::registry::remove(&id);
         assert!(rewritten.load(std::sync::atomic::Ordering::SeqCst), "the file was not replaced while it loaded ({n})");
         assert!(!installed, "the module installed from a file that no longer holds it ({n})");
     }
@@ -2870,7 +2870,7 @@ fn another_session_lists_a_folder_still_loading_as_loading() {
     assert_eq!(listed["folder"]["loading"], true, "{listed}");
     background.finish_plugin_loads();
     let listed = run(&mut other, "plugin.list", json!({}));
-    assert!(vectorcraft_plugins::registry::remove(id));
+    assert!(vectorwaraq_plugins::registry::remove(id));
     assert_eq!(listed["folder"]["loaded"], json!([id]), "{listed}");
     assert!(listed["folder"].get("loading").is_none(), "{listed}");
 }
@@ -2901,7 +2901,7 @@ fn a_reload_keeps_the_record_of_a_folder_load_started_after_it() {
     let mut background = other.borrow_mut().take().expect("the other session's load started while the reload loaded");
     background.finish_plugin_loads();
     let listed = run(&mut s, "plugin.list", json!({}));
-    assert!(vectorcraft_plugins::registry::remove(reloaded) && vectorcraft_plugins::registry::remove(later));
+    assert!(vectorwaraq_plugins::registry::remove(reloaded) && vectorwaraq_plugins::registry::remove(later));
     assert_eq!(listed["folder"]["loaded"], json!([later]), "{listed}");
 }
 
@@ -2916,12 +2916,12 @@ fn a_folder_in_which_a_file_found_no_thread_is_loaded_again() {
     let (folder, _) = store_with("plugin-no-thread", id);
     let mut s = session();
     run(&mut s, "prefs.set", json!({"values": {"pluginsFolder": folder.0.display().to_string()}}));
-    assert!(vectorcraft_plugins::registry::remove(id), "installed from the folder");
+    assert!(vectorwaraq_plugins::registry::remove(id), "installed from the folder");
     crate::cmd::plugin::sync_prefs(&mut s);
-    assert!(vectorcraft_plugins::registry::get(id).is_none(), "a folder already loaded was loaded again");
+    assert!(vectorwaraq_plugins::registry::get(id).is_none(), "a folder already loaded was loaded again");
     crate::cmd::plugin::folder_found_no_thread();
     crate::cmd::plugin::sync_prefs(&mut s);
-    assert!(vectorcraft_plugins::registry::remove(id), "the folder wasn't loaded again");
+    assert!(vectorwaraq_plugins::registry::remove(id), "the folder wasn't loaded again");
 }
 
 /// A folder listed while the stored plug-ins still load, in the same session, replaces a stored
@@ -2944,8 +2944,8 @@ fn a_folder_queued_behind_the_stored_plugins_replaces_one_with_its_id() {
     crate::cmd::plugin::sync_prefs(&mut s);
     held.release();
     s.finish_plugin_loads();
-    let source = vectorcraft_plugins::registry::get(id).and_then(|p| p.source().map(str::to_string));
-    assert!(vectorcraft_plugins::registry::remove(id));
+    let source = vectorwaraq_plugins::registry::get(id).and_then(|p| p.source().map(str::to_string));
+    assert!(vectorwaraq_plugins::registry::remove(id));
     assert_eq!(source.as_deref(), Some(from_folder.display().to_string().as_str()), "the folder's module replaces the stored one");
 }
 
@@ -2969,7 +2969,7 @@ fn a_query_runs_while_the_plugins_load() {
     held.release();
     assert!(!waited, "document.info waited for the plug-ins to load");
     s.finish_plugin_loads();
-    assert!(vectorcraft_plugins::registry::remove(id));
+    assert!(vectorwaraq_plugins::registry::remove(id));
 }
 
 /// The stored plug-ins load without holding the lock that `plugin.install` and `plugin.remove`
@@ -2993,7 +2993,7 @@ fn stored_plugins_load_without_holding_the_plugin_changes_lock() {
     }
     held.release();
     s.finish_plugin_loads();
-    assert!(vectorcraft_plugins::registry::remove(id));
+    assert!(vectorwaraq_plugins::registry::remove(id));
 }
 
 /// Loads canceled as the app quits still end for what they installed: a stored module listing no
@@ -3001,7 +3001,7 @@ fn stored_plugins_load_without_holding_the_plugin_changes_lock() {
 /// in the process and in `grants.json`, and the module still loading doesn't install.
 #[test]
 fn canceled_loads_forget_the_grants_of_what_they_installed() {
-    use vectorcraft_plugins::permissions::sha256_hex;
+    use vectorwaraq_plugins::permissions::sha256_hex;
     let (first, later) = ("test.engine.cancel.a", "test.engine.cancel.b");
     let (folder, _) = store_with("plugin-cancel", first);
     let held_path = folder.0.join(format!("{later}.wasm"));
@@ -3015,11 +3015,11 @@ fn canceled_loads_forget_the_grants_of_what_they_installed() {
     let mut s = session();
     s.load_plugins_in_background(true);
     s.attach_plugin_store(folder.0.clone());
-    while vectorcraft_plugins::registry::get(first).is_none() && !held.gave_up() {
+    while vectorwaraq_plugins::registry::get(first).is_none() && !held.gave_up() {
         s.poll_plugin_loads();
         std::thread::yield_now();
     }
-    assert!(vectorcraft_plugins::registry::get(first).is_some(), "the first module installed while the second loads");
+    assert!(vectorwaraq_plugins::registry::get(first).is_some(), "the first module installed while the second loads");
     assert!(s.plugins_loading(), "the second module is still loading");
     // Canceling waits for a running load until its deadline; the second module, let go, loads
     // while the cancel runs or before it, and doesn't install either way.
@@ -3028,18 +3028,18 @@ fn canceled_loads_forget_the_grants_of_what_they_installed() {
     // The file goes once it holds no grant.
     let listed: Vec<Value> = std::fs::read(&grants).map(|b| serde_json::from_slice(&b).unwrap()).unwrap_or_default();
     assert!(listed.iter().all(|e| e["id"] != first), "{listed:?}");
-    assert!(vectorcraft_plugins::registry::granted(first).is_none());
-    assert!(vectorcraft_plugins::registry::get(later).is_none(), "the module still loading doesn't install");
+    assert!(vectorwaraq_plugins::registry::granted(first).is_none());
+    assert!(vectorwaraq_plugins::registry::get(later).is_none(), "the module still loading doesn't install");
     assert!(!s.plugins_loading());
     drop(held);
-    assert!(vectorcraft_plugins::registry::remove(first));
+    assert!(vectorwaraq_plugins::registry::remove(first));
 }
 
 /// The grants for a stored module that lists no permissions stop counting when it installs, in the
 /// same turn, while a later module of the load is still loading.
 #[test]
 fn a_stored_module_without_permissions_ends_its_grant_when_it_installs() {
-    use vectorcraft_plugins::permissions::sha256_hex;
+    use vectorwaraq_plugins::permissions::sha256_hex;
     let (first, later) = ("test.engine.retire.a", "test.engine.retire.b");
     let (folder, _) = store_with("plugin-retire", first);
     let held_path = folder.0.join(format!("{later}.wasm"));
@@ -3053,19 +3053,19 @@ fn a_stored_module_without_permissions_ends_its_grant_when_it_installs() {
     let mut s = session();
     s.load_plugins_in_background(true);
     s.attach_plugin_store(folder.0.clone());
-    while vectorcraft_plugins::registry::get(first).is_none() && !held.gave_up() {
+    while vectorwaraq_plugins::registry::get(first).is_none() && !held.gave_up() {
         s.poll_plugin_loads();
         std::thread::yield_now();
     }
-    assert!(vectorcraft_plugins::registry::get(first).is_some(), "the first module installed while the second loads");
+    assert!(vectorwaraq_plugins::registry::get(first).is_some(), "the first module installed while the second loads");
     assert!(s.plugins_loading(), "the second module is still loading");
     let listed: Vec<Value> = std::fs::read(&grants).map(|b| serde_json::from_slice(&b).unwrap()).unwrap_or_default();
     assert!(listed.iter().all(|e| e["id"] != first), "{listed:?}");
-    assert!(vectorcraft_plugins::registry::granted(first).is_none());
+    assert!(vectorwaraq_plugins::registry::granted(first).is_none());
     drop(held);
     s.finish_plugin_loads();
-    assert!(vectorcraft_plugins::registry::remove(first));
-    assert!(vectorcraft_plugins::registry::remove(later));
+    assert!(vectorwaraq_plugins::registry::remove(first));
+    assert!(vectorwaraq_plugins::registry::remove(later));
 }
 
 /// A grant the load removed for a stored module without permissions doesn't go back for a later
@@ -3073,7 +3073,7 @@ fn a_stored_module_without_permissions_ends_its_grant_when_it_installs() {
 /// the later module, which it doesn't cover, is skipped.
 #[test]
 fn a_grant_given_elsewhere_since_the_load_removed_one_is_kept() {
-    use vectorcraft_plugins::permissions::sha256_hex;
+    use vectorwaraq_plugins::permissions::sha256_hex;
     let id = "test.engine.retire.kept";
     let folder = crate::tests_links::Folder::new("plugin-retire-kept");
     std::fs::create_dir_all(&folder.0).unwrap();
@@ -3090,7 +3090,7 @@ fn a_grant_given_elsewhere_since_the_load_removed_one_is_kept() {
     let mut s = session();
     s.load_plugins_in_background(true);
     s.attach_plugin_store(folder.0.clone());
-    while vectorcraft_plugins::registry::get(id).is_none() && !held.gave_up() {
+    while vectorwaraq_plugins::registry::get(id).is_none() && !held.gave_up() {
         s.poll_plugin_loads();
         std::thread::yield_now();
     }
@@ -3099,8 +3099,8 @@ fn a_grant_given_elsewhere_since_the_load_removed_one_is_kept() {
     std::fs::write(&grants, entry(sha256_hex(&other))).unwrap();
     drop(held);
     s.finish_plugin_loads();
-    let source = vectorcraft_plugins::registry::get(id).and_then(|p| p.source().map(str::to_string));
-    assert!(vectorcraft_plugins::registry::remove(id));
+    let source = vectorwaraq_plugins::registry::get(id).and_then(|p| p.source().map(str::to_string));
+    assert!(vectorwaraq_plugins::registry::remove(id));
     let listed = crate::store::grant_entries(&std::fs::read(&grants).unwrap());
     assert_eq!(source.as_deref(), Some(first.display().to_string().as_str()), "the later module installed");
     assert_eq!(listed.iter().map(|e| e["hash"].clone()).collect::<Vec<_>>(), [json!(sha256_hex(&other))], "{listed:?}");
@@ -3110,7 +3110,7 @@ fn a_grant_given_elsewhere_since_the_load_removed_one_is_kept() {
 /// a later file with the same id leaves that file's module uninstalled: the store doesn't grant it.
 #[test]
 fn a_grant_that_cannot_be_put_back_leaves_the_later_module_uninstalled() {
-    use vectorcraft_plugins::permissions::sha256_hex;
+    use vectorwaraq_plugins::permissions::sha256_hex;
     let id = "test.engine.retire.unwritten";
     let folder = crate::tests_links::Folder::new("plugin-retire-unwritten");
     std::fs::create_dir_all(&folder.0).unwrap();
@@ -3137,9 +3137,9 @@ fn a_grant_that_cannot_be_put_back_leaves_the_later_module_uninstalled() {
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
     crate::store::AFTER_GRANTS_READ.set(None);
-    let source = vectorcraft_plugins::registry::get(id).and_then(|p| p.source().map(str::to_string));
+    let source = vectorwaraq_plugins::registry::get(id).and_then(|p| p.source().map(str::to_string));
     let _ = std::fs::remove_dir(&grants);
-    assert!(vectorcraft_plugins::registry::remove(id));
+    assert!(vectorwaraq_plugins::registry::remove(id));
     assert_eq!(source.as_deref(), Some(first.display().to_string().as_str()), "the later module installed without its grant in the store");
 }
 
@@ -3148,7 +3148,7 @@ fn a_grant_that_cannot_be_put_back_leaves_the_later_module_uninstalled() {
 /// grant bytes that weren't installed.
 #[test]
 fn a_grant_put_back_for_a_module_that_did_not_install_is_removed_again() {
-    use vectorcraft_plugins::permissions::sha256_hex;
+    use vectorwaraq_plugins::permissions::sha256_hex;
     let id = "test.engine.retire.superseded";
     let folder = crate::tests_links::Folder::new("plugin-retire-superseded");
     std::fs::create_dir_all(&folder.0).unwrap();
@@ -3168,14 +3168,14 @@ fn a_grant_put_back_for_a_module_that_did_not_install_is_removed_again() {
     // elsewhere.
     crate::store::AFTER_GRANTS_READ.set(Some(Box::new(move || {
         crate::store::AFTER_GRANTS_READ.set(Some(Box::new(move || {
-            vectorcraft_plugins::registry::install_bytes(&plain).unwrap();
+            vectorwaraq_plugins::registry::install_bytes(&plain).unwrap();
         })));
     })));
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
     crate::store::AFTER_GRANTS_READ.set(None);
-    let source = vectorcraft_plugins::registry::get(id).and_then(|p| p.source().map(str::to_string));
-    assert!(vectorcraft_plugins::registry::remove(id));
+    let source = vectorwaraq_plugins::registry::get(id).and_then(|p| p.source().map(str::to_string));
+    assert!(vectorwaraq_plugins::registry::remove(id));
     // A grants file that went away holds no grant; one still there must read as a list.
     let listed: Vec<Value> = match std::fs::read(&grants) {
         Ok(b) => match serde_json::from_slice::<Value>(&b).unwrap() {
@@ -3208,10 +3208,10 @@ fn a_folder_another_session_is_loading_is_loaded_by_a_session_that_waits() {
     assert!(background.plugins_loading(), "the folder loads in the background");
     let mut waits = session();
     run(&mut waits, "prefs.set", json!({"values": {"pluginsFolder": path}}));
-    assert!(vectorcraft_plugins::registry::get(id).is_some(), "prefs.set returned before the folder's plug-in installed");
+    assert!(vectorwaraq_plugins::registry::get(id).is_some(), "prefs.set returned before the folder's plug-in installed");
     let report = run(&mut background, "plugin.list", json!({}));
     assert!(!background.plugins_loading());
-    assert!(vectorcraft_plugins::registry::remove(id), "{report}");
+    assert!(vectorwaraq_plugins::registry::remove(id), "{report}");
 }
 
 /// A heavy test filter `id` that counts `steps` down, then adds a triangle named "Plug-in".
@@ -3227,18 +3227,18 @@ fn heavy(id: &str, steps: u64) -> Vec<u8> {
 fn a_heavy_filter_installs_once_the_user_agrees() {
     let mut s = session();
     let id = "test.engine.heavy";
-    let data = vectorcraft_format::base64_encode(&heavy(id, 1));
+    let data = vectorwaraq_format::base64_encode(&heavy(id, 1));
     // With the file's name, as the app passes it.
     let inspected = run(&mut s, "plugin.inspect", json!({"dataBase64": data, "name": "route.wasm"}));
     assert_eq!((inspected["id"].as_str(), inspected["budget"].as_str()), (Some(id), Some("heavy")));
     assert_eq!(inspected["source"], "route.wasm");
-    assert!(vectorcraft_plugins::registry::get(id).is_none(), "inspecting installs nothing");
+    assert!(vectorwaraq_plugins::registry::get(id).is_none(), "inspecting installs nothing");
     let e = s.execute("plugin.install", &json!({"dataBase64": data})).unwrap_err().to_string();
     assert!(e.contains("heavy budget") && e.contains("5 minutes") && e.contains("allowHeavy"), "{e}");
-    assert!(vectorcraft_plugins::registry::get(id).is_none());
+    assert!(vectorwaraq_plugins::registry::get(id).is_none());
     let info = run(&mut s, "plugin.install", json!({"dataBase64": data, "allowHeavy": true}));
     assert_eq!(info["budget"], "heavy");
-    assert_eq!(vectorcraft_plugins::registry::get(id).unwrap().limits().fuel_base, vectorcraft_plugins::HEAVY_FUEL);
+    assert_eq!(vectorwaraq_plugins::registry::get(id).unwrap().limits().fuel_base, vectorwaraq_plugins::HEAVY_FUEL);
     let listed = run(&mut s, "plugin.list", json!({}));
     assert!(listed["plugins"].as_array().unwrap().iter().any(|p| p["id"] == id && p["budget"] == "heavy"));
     // A light plug-in's entry says nothing of budgets.
@@ -3254,7 +3254,7 @@ fn a_heavy_filter_refusal_escapes_its_name() {
     let rlo = format!("\\u{:04X}", 0x202E);
     let manifest = format!(r#"{{"id":"test.engine.heavy.name","name":"Route{rlo}txt.exe","version":"1","kind":"filter","budget":"heavy"}}"#);
     let module = wat::parse_str(tpl::spinning(&manifest, 1, r#"{"objects":[]}"#)).unwrap();
-    let e = s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&module)})).unwrap_err().to_string();
+    let e = s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&module)})).unwrap_err().to_string();
     assert!(e.contains("“Route\\u{202E}txt.exe” asks for a heavy budget"), "{e}");
 }
 
@@ -3266,12 +3266,12 @@ fn a_plugin_with_a_manifest_section_installs_without_running() {
     let id = "test.engine.section";
     let manifest = format!(r#"{{"id":"{id}","name":"Test {id}","version":"1","kind":"filter","abi":1}}"#);
     let extra = r#"(func (export "vc_manifest") (result i64) (loop $l (br $l)) (i64.const 0)) (func $trap unreachable) (start $trap)"#;
-    let data = vectorcraft_format::base64_encode(&wat::parse_str(tpl::sectioned(&manifest, tpl::ECHO, extra, 1)).unwrap());
+    let data = vectorwaraq_format::base64_encode(&wat::parse_str(tpl::sectioned(&manifest, tpl::ECHO, extra, 1)).unwrap());
     let inspected = run(&mut s, "plugin.inspect", json!({"dataBase64": data}));
     assert_eq!(inspected["id"], id);
-    assert!(vectorcraft_plugins::registry::get(id).is_none(), "inspecting installs nothing");
+    assert!(vectorwaraq_plugins::registry::get(id).is_none(), "inspecting installs nothing");
     assert_eq!(run(&mut s, "plugin.install", json!({"dataBase64": data}))["id"], id);
-    assert!(vectorcraft_plugins::registry::get(id).is_some());
+    assert!(vectorwaraq_plugins::registry::get(id).is_some());
     run(&mut s, "plugin.remove", json!({"id": id}));
 }
 
@@ -3279,11 +3279,11 @@ fn a_plugin_with_a_manifest_section_installs_without_running() {
 fn invalid_install_flags_are_refused() {
     let mut s = session();
     let id = "test.engine.heavy.flags";
-    let data = vectorcraft_format::base64_encode(&heavy(id, 1));
+    let data = vectorwaraq_format::base64_encode(&heavy(id, 1));
     for allow in [json!("true"), json!(1)] {
         let e = s.execute("plugin.install", &json!({"dataBase64": data, "allowHeavy": allow})).unwrap_err().to_string();
         assert!(e.contains("`allowHeavy` must be true or false"), "allowHeavy {allow}: {e}");
-        assert!(vectorcraft_plugins::registry::get(id).is_none(), "installed with allowHeavy {allow}");
+        assert!(vectorwaraq_plugins::registry::get(id).is_none(), "installed with allowHeavy {allow}");
     }
     // Null, as for every command, is the same as leaving the flag out.
     let e = s.execute("plugin.install", &json!({"dataBase64": data, "allowHeavy": null})).unwrap_err().to_string();
@@ -3294,15 +3294,15 @@ fn invalid_install_flags_are_refused() {
         assert!(e.contains("`replace` must be true or false"), "replace {replace}: {e}");
     }
     run(&mut s, "plugin.install", json!({"dataBase64": data, "allowHeavy": true, "replace": null}));
-    assert!(vectorcraft_plugins::registry::get(id).is_some());
+    assert!(vectorwaraq_plugins::registry::get(id).is_some());
     // A plug-in with the usual budget is refused too.
     let light = "test.engine.light.flags";
     let manifest = format!(r#"{{"id":"{light}","name":"Test {light}","version":"1","kind":"filter"}}"#);
     let output = json!({"objects": [{"path": triangle(), "name": "Plug-in"}]});
-    let data = vectorcraft_format::base64_encode(&wat::parse_str(tpl::spinning(&manifest, 1, &output.to_string())).unwrap());
+    let data = vectorwaraq_format::base64_encode(&wat::parse_str(tpl::spinning(&manifest, 1, &output.to_string())).unwrap());
     let e = s.execute("plugin.install", &json!({"dataBase64": data, "allowHeavy": "false"})).unwrap_err().to_string();
     assert!(e.contains("`allowHeavy` must be true or false"), "{e}");
-    assert!(vectorcraft_plugins::registry::get(light).is_none());
+    assert!(vectorwaraq_plugins::registry::get(light).is_none());
 }
 
 /// A test filter `id` (named "Test `id`") whose manifest lists `permissions` (a JSON list) and that
@@ -3322,13 +3322,13 @@ fn a_plugin_that_lists_permissions_installs_once_they_are_granted() {
     let mut s = session();
     let id = "test.engine.permissions.install";
     let empty = json!({"objects": []});
-    let data = |perms: &str| vectorcraft_format::base64_encode(&asking(id, perms, &empty));
+    let data = |perms: &str| vectorwaraq_format::base64_encode(&asking(id, perms, &empty));
     let reads = data(r#"["doc.read"]"#);
     let inspected = run(&mut s, "plugin.inspect", json!({"dataBase64": reads}));
     assert_eq!((&inspected["needsApproval"], &inspected["permissions"]), (&json!(true), &json!(["doc.read"])));
-    let hash = vectorcraft_plugins::permissions::sha256_hex(&asking(id, r#"["doc.read"]"#, &empty));
+    let hash = vectorwaraq_plugins::permissions::sha256_hex(&asking(id, r#"["doc.read"]"#, &empty));
     assert_eq!(inspected["hash"], hash);
-    assert!(vectorcraft_plugins::registry::get(id).is_none(), "inspecting installs nothing");
+    assert!(vectorwaraq_plugins::registry::get(id).is_none(), "inspecting installs nothing");
     // Refused without a grant that holds every permission it lists, naming them.
     for (grant, says) in [
         (Value::Null, "asks for the permissions doc.read"),
@@ -3340,40 +3340,40 @@ fn a_plugin_that_lists_permissions_installs_once_they_are_granted() {
     ] {
         let e = s.execute("plugin.install", &json!({"dataBase64": reads, "grant": grant})).unwrap_err().to_string();
         assert!(e.contains(says), "grant {grant}: {e}");
-        assert!(vectorcraft_plugins::registry::get(id).is_none(), "installed with grant {grant}");
+        assert!(vectorwaraq_plugins::registry::get(id).is_none(), "installed with grant {grant}");
     }
     // `hash` pins the module the user was shown.
     for wrong in [json!("0".repeat(64)), json!(1)] {
         let e = s.execute("plugin.install", &json!({"dataBase64": reads, "grant": ["doc.read"], "hash": wrong})).unwrap_err().to_string();
         assert!(e.contains("SHA-256 `hash`"), "hash {wrong}: {e}");
-        assert!(vectorcraft_plugins::registry::get(id).is_none(), "installed with hash {wrong}");
+        assert!(vectorwaraq_plugins::registry::get(id).is_none(), "installed with hash {wrong}");
     }
     let installed = run(&mut s, "plugin.install", json!({"dataBase64": reads, "grant": ["doc.read"], "hash": hash}));
     assert_eq!(installed["permissions"], json!(["doc.read"]));
-    let g = vectorcraft_plugins::registry::granted(id).unwrap();
-    assert_eq!((g.hash.as_str(), g.permissions.as_slice()), (hash.as_str(), &[vectorcraft_plugins::permissions::Permission::DocRead][..]));
+    let g = vectorwaraq_plugins::registry::granted(id).unwrap();
+    assert_eq!((g.hash.as_str(), g.permissions.as_slice()), (hash.as_str(), &[vectorwaraq_plugins::permissions::Permission::DocRead][..]));
     // Replaced with another module that lists the same permissions: granted again, the grant now
     // records the new module's hash.
     let other = asking(id, r#"["doc.read"]"#, &json!({"objects": [], "error": null}));
-    assert_eq!(run(&mut s, "plugin.inspect", json!({"dataBase64": vectorcraft_format::base64_encode(&other)}))["needsApproval"], true);
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&other), "grant": ["doc.read"], "replace": true}));
-    assert_eq!(vectorcraft_plugins::registry::granted(id).unwrap().hash, vectorcraft_plugins::permissions::sha256_hex(&other));
+    assert_eq!(run(&mut s, "plugin.inspect", json!({"dataBase64": vectorwaraq_format::base64_encode(&other)}))["needsApproval"], true);
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&other), "grant": ["doc.read"], "replace": true}));
+    assert_eq!(vectorwaraq_plugins::registry::granted(id).unwrap().hash, vectorwaraq_plugins::permissions::sha256_hex(&other));
     // One that asks for more is refused until it is granted all of them.
     let more = data(r#"["doc.read","doc.write"]"#);
     assert_eq!(run(&mut s, "plugin.inspect", json!({"dataBase64": more}))["needsApproval"], true);
     let e = s.execute("plugin.install", &json!({"dataBase64": more, "replace": true})).unwrap_err().to_string();
     assert!(e.contains("doc.read, doc.write") && e.contains("`grant`"), "{e}");
-    assert_eq!(vectorcraft_plugins::registry::get(id).unwrap().manifest().permissions().len(), 1, "the one installed stays");
+    assert_eq!(vectorwaraq_plugins::registry::get(id).unwrap().manifest().permissions().len(), 1, "the one installed stays");
     run(&mut s, "plugin.install", json!({"dataBase64": more, "grant": ["doc.write", "doc.read", "state"], "replace": true}));
-    assert_eq!(vectorcraft_plugins::registry::granted(id).unwrap().permissions.len(), 2, "only what it lists is recorded");
+    assert_eq!(vectorwaraq_plugins::registry::granted(id).unwrap().permissions.len(), 2, "only what it lists is recorded");
     // Removed, it is asked again.
     run(&mut s, "plugin.remove", json!({"id": id}));
-    assert!(vectorcraft_plugins::registry::granted(id).is_none());
+    assert!(vectorwaraq_plugins::registry::granted(id).is_none());
     assert_eq!(run(&mut s, "plugin.inspect", json!({"dataBase64": reads}))["needsApproval"], true);
     // A plug-in without `permissions` installs as before, with its kind's.
     let plain = install(&mut s, DESATURATE);
     assert_eq!(plain["permissions"], json!(["doc.read", "doc.write", "state"]));
-    assert_eq!(run(&mut s, "plugin.inspect", json!({"dataBase64": vectorcraft_format::base64_encode(DESATURATE)}))["needsApproval"], false);
+    assert_eq!(run(&mut s, "plugin.inspect", json!({"dataBase64": vectorwaraq_format::base64_encode(DESATURATE)}))["needsApproval"], false);
 }
 
 /// A module with other bytes under an id that was granted is not covered, even when it lists the
@@ -3382,12 +3382,12 @@ fn a_plugin_that_lists_permissions_installs_once_they_are_granted() {
 /// install again without asking, and a module that lists no permissions never asks.
 #[test]
 fn a_grant_covers_only_the_module_that_was_approved() {
-    use vectorcraft_plugins::permissions::sha256_hex;
+    use vectorwaraq_plugins::permissions::sha256_hex;
     let mut s = session();
     let id = "test.engine.permissions.bytes";
     let first = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
     let changed = asking(id, r#"["doc.read"]"#, &json!({"objects": [], "error": null}));
-    let (first_data, changed_data) = (vectorcraft_format::base64_encode(&first), vectorcraft_format::base64_encode(&changed));
+    let (first_data, changed_data) = (vectorwaraq_format::base64_encode(&first), vectorwaraq_format::base64_encode(&changed));
     let (first_hash, changed_hash) = (sha256_hex(&first), sha256_hex(&changed));
     run(&mut s, "plugin.install", json!({"dataBase64": first_data, "grant": ["doc.read"]}));
     assert_eq!(run(&mut s, "plugin.inspect", json!({"dataBase64": changed_data}))["needsApproval"], true);
@@ -3395,22 +3395,22 @@ fn a_grant_covers_only_the_module_that_was_approved() {
     assert!(e.contains("doc.read") && e.contains("`grant`"), "{e}");
     let e = s.execute("plugin.install", &json!({"dataBase64": changed_data, "replace": true, "hash": changed_hash})).unwrap_err().to_string();
     assert!(e.contains("`grant`"), "`hash` is not an approval: {e}");
-    assert_eq!(vectorcraft_plugins::registry::get(id).unwrap().hash(), first_hash, "the installed module stays");
-    assert_eq!(vectorcraft_plugins::registry::granted(id).unwrap().hash, first_hash, "its grant stays");
+    assert_eq!(vectorwaraq_plugins::registry::get(id).unwrap().hash(), first_hash, "the installed module stays");
+    assert_eq!(vectorwaraq_plugins::registry::granted(id).unwrap().hash, first_hash, "its grant stays");
     // The same bytes need no new grant.
     assert_eq!(run(&mut s, "plugin.inspect", json!({"dataBase64": first_data}))["needsApproval"], false);
     run(&mut s, "plugin.install", json!({"dataBase64": first_data}));
     // A new grant installs the changed module, and the old bytes are no longer covered.
     run(&mut s, "plugin.install", json!({"dataBase64": changed_data, "grant": ["doc.read"], "hash": changed_hash, "replace": true}));
-    assert_eq!(vectorcraft_plugins::registry::get(id).unwrap().hash(), changed_hash);
-    assert_eq!(vectorcraft_plugins::registry::granted(id).unwrap().hash, changed_hash);
+    assert_eq!(vectorwaraq_plugins::registry::get(id).unwrap().hash(), changed_hash);
+    assert_eq!(vectorwaraq_plugins::registry::granted(id).unwrap().hash, changed_hash);
     assert_eq!(run(&mut s, "plugin.inspect", json!({"dataBase64": first_data}))["needsApproval"], true);
     run(&mut s, "plugin.remove", json!({"id": id}));
 
     // A manifest without a list, or with an empty one, asks for nothing, whatever its bytes.
     let exempt = "test.engine.permissions.exempt";
     for (permissions, out) in [("null", json!({"objects": []})), ("null", json!({"objects": [], "error": null})), ("[]", json!({"objects": []}))] {
-        let data = vectorcraft_format::base64_encode(&asking(exempt, permissions, &out));
+        let data = vectorwaraq_format::base64_encode(&asking(exempt, permissions, &out));
         assert_eq!(run(&mut s, "plugin.inspect", json!({"dataBase64": data}))["needsApproval"], false, "{permissions}");
         run(&mut s, "plugin.install", json!({"dataBase64": data, "replace": true}));
     }
@@ -3422,15 +3422,15 @@ fn a_grant_covers_only_the_module_that_was_approved() {
 /// that lists permissions keeps replacing it as before.
 #[test]
 fn a_module_without_permissions_ends_the_grant_of_its_id() {
-    use vectorcraft_plugins::permissions::sha256_hex;
+    use vectorwaraq_plugins::permissions::sha256_hex;
     let mut s = session();
     let id = "test.engine.permissions.replaced";
     let empty = json!({"objects": []});
     let approved = asking(id, r#"["doc.read"]"#, &empty);
-    let approved_data = vectorcraft_format::base64_encode(&approved);
-    let granted = || vectorcraft_plugins::registry::granted(id).map(|g| g.hash);
+    let approved_data = vectorwaraq_format::base64_encode(&approved);
+    let granted = || vectorwaraq_plugins::registry::granted(id).map(|g| g.hash);
     for permissions in ["null", "[]"] {
-        let plain = vectorcraft_format::base64_encode(&asking(id, permissions, &empty));
+        let plain = vectorwaraq_format::base64_encode(&asking(id, permissions, &empty));
         run(&mut s, "plugin.install", json!({"dataBase64": approved_data, "grant": ["doc.read"], "replace": true}));
         // Refused installs change nothing.
         let e = s.execute("plugin.install", &json!({"dataBase64": plain, "hash": "0".repeat(64), "replace": true})).unwrap_err().to_string();
@@ -3446,12 +3446,12 @@ fn a_module_without_permissions_ends_the_grant_of_its_id() {
         assert_eq!(run(&mut s, "plugin.inspect", json!({"dataBase64": approved_data}))["needsApproval"], true, "{permissions}");
         let e = s.execute("plugin.install", &json!({"dataBase64": approved_data, "replace": true})).unwrap_err().to_string();
         assert!(e.contains("`grant`"), "{permissions}: {e}");
-        assert!(!vectorcraft_plugins::registry::get(id).unwrap().manifest().asks_permissions(), "{permissions}: the module installed stays");
+        assert!(!vectorwaraq_plugins::registry::get(id).unwrap().manifest().asks_permissions(), "{permissions}: the module installed stays");
     }
     // With no module installed under the id, the grant ends the same way.
     run(&mut s, "plugin.install", json!({"dataBase64": approved_data, "grant": ["doc.read"], "replace": true}));
-    vectorcraft_plugins::registry::remove(id);
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&asking(id, "null", &empty))}));
+    vectorwaraq_plugins::registry::remove(id);
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&asking(id, "null", &empty))}));
     assert_eq!(granted(), None);
     // A module that lists permissions records its own grant.
     run(&mut s, "plugin.install", json!({"dataBase64": approved_data, "grant": ["doc.read"], "replace": true}));
@@ -3464,13 +3464,13 @@ fn a_module_without_permissions_ends_the_grant_of_its_id() {
 /// that holds such a module and a grant for its id has that grant forgotten when it is attached.
 #[test]
 fn a_module_without_permissions_ends_the_grant_kept_in_the_store() {
-    use vectorcraft_plugins::permissions::{Grant, GrantToken, Permission, sha256_hex};
+    use vectorwaraq_plugins::permissions::{Grant, GrantToken, Permission, sha256_hex};
     let folder = crate::tests_links::Folder::new("plugin-store-stale-grant");
     let id = "test.engine.permissions.storedstale";
     let other = "test.engine.permissions.storedother";
     let empty = json!({"objects": []});
     let approved = asking(id, r#"["doc.read"]"#, &empty);
-    let approved_data = vectorcraft_format::base64_encode(&approved);
+    let approved_data = vectorwaraq_format::base64_encode(&approved);
     let plain = asking(id, "null", &empty);
     let other_wasm = asking(other, r#"["doc.read"]"#, &empty);
     let grants = folder.0.join("grants.json");
@@ -3479,15 +3479,15 @@ fn a_module_without_permissions_ends_the_grant_kept_in_the_store() {
     };
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&other_wasm), "grant": ["doc.read"]}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&other_wasm), "grant": ["doc.read"]}));
     run(&mut s, "plugin.install", json!({"dataBase64": approved_data, "grant": ["doc.read"]}));
     assert_eq!(ids().len(), 2);
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&plain), "replace": true}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&plain), "replace": true}));
     assert_eq!(ids(), vec![other.to_string()], "only this id's entry goes");
-    assert!(vectorcraft_plugins::registry::granted(id).is_none());
-    assert!(vectorcraft_plugins::registry::granted(other).is_some(), "the other plug-in's grant stays");
+    assert!(vectorwaraq_plugins::registry::granted(id).is_none());
+    assert!(vectorwaraq_plugins::registry::granted(other).is_some(), "the other plug-in's grant stays");
 
-    vectorcraft_plugins::registry::remove(id);
+    vectorwaraq_plugins::registry::remove(id);
     let mut next = session();
     next.attach_plugin_store(folder.0.clone());
     assert_eq!(run(&mut next, "plugin.inspect", json!({"dataBase64": approved_data}))["needsApproval"], true);
@@ -3496,18 +3496,18 @@ fn a_module_without_permissions_ends_the_grant_kept_in_the_store() {
     let entry = json!({"id": id, "hash": sha256_hex(&approved), "permissions": ["doc.read"]});
     let other_entry = json!({"id": other, "hash": sha256_hex(&other_wasm), "permissions": ["doc.read"]});
     std::fs::write(&grants, crate::store::signed_grants_file(&folder.0, &json!([entry, other_entry]).to_string())).unwrap();
-    vectorcraft_plugins::registry::remove(id);
+    vectorwaraq_plugins::registry::remove(id);
     let mut third = session();
     third.attach_plugin_store(folder.0.clone());
-    assert!(vectorcraft_plugins::registry::get(id).is_some(), "the module that lists nothing still loads");
+    assert!(vectorwaraq_plugins::registry::get(id).is_some(), "the module that lists nothing still loads");
     assert_eq!(ids(), vec![other.to_string()]);
-    assert!(vectorcraft_plugins::registry::get(other).is_some());
+    assert!(vectorwaraq_plugins::registry::get(other).is_some());
 
     // So does an entry this version can't read, and a grant held only by the process.
     let future = json!({"id": id, "hash": "00", "permissions": ["doc.read", "ui.tool"]});
     std::fs::write(&grants, crate::store::signed_grants_file(&folder.0, &json!([future, other_entry]).to_string())).unwrap();
-    vectorcraft_plugins::registry::remove(id);
-    vectorcraft_plugins::registry::grant(GrantToken::after_engine_approval(Grant {
+    vectorwaraq_plugins::registry::remove(id);
+    vectorwaraq_plugins::registry::grant(GrantToken::after_engine_approval(Grant {
         id: id.into(),
         hash: sha256_hex(&approved),
         permissions: vec![Permission::DocRead],
@@ -3515,7 +3515,7 @@ fn a_module_without_permissions_ends_the_grant_kept_in_the_store() {
     let mut fourth = session();
     fourth.attach_plugin_store(folder.0.clone());
     assert_eq!(ids(), vec![other.to_string()]);
-    assert!(vectorcraft_plugins::registry::granted(id).is_none());
+    assert!(vectorwaraq_plugins::registry::granted(id).is_none());
     run(&mut fourth, "plugin.remove", json!({"id": id}));
     run(&mut fourth, "plugin.remove", json!({"id": other}));
 }
@@ -3532,15 +3532,15 @@ fn a_failed_store_write_of_a_module_without_permissions_keeps_the_stored_grant()
     let grants = folder.0.join("grants.json");
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&approved), "grant": ["doc.read"]}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&approved), "grant": ["doc.read"]}));
     let before = std::fs::read(&grants).unwrap();
     let file = s.stored_plugin_file(id).unwrap();
     std::fs::remove_file(&file).unwrap();
     std::fs::create_dir(&file).unwrap();
 
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&plain), "replace": true}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&plain), "replace": true}));
     assert_eq!(std::fs::read(&grants).unwrap(), before, "the grant stays with the module left in the store");
-    assert!(vectorcraft_plugins::registry::granted(id).is_none(), "the process runs the module that lists nothing");
+    assert!(vectorwaraq_plugins::registry::granted(id).is_none(), "the process runs the module that lists nothing");
 
     std::fs::remove_dir(&file).unwrap();
     run(&mut s, "plugin.remove", json!({"id": id}));
@@ -3557,11 +3557,11 @@ fn a_grant_that_cannot_be_removed_keeps_the_stored_module() {
     let empty = json!({"objects": []});
     let approved = asking(id, r#"["doc.read"]"#, &empty);
     let plain = asking(id, "null", &empty);
-    let replace = json!({"dataBase64": vectorcraft_format::base64_encode(&plain), "replace": true});
+    let replace = json!({"dataBase64": vectorwaraq_format::base64_encode(&plain), "replace": true});
     let grants = folder.0.join("grants.json");
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&approved), "grant": ["doc.read"]}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&approved), "grant": ["doc.read"]}));
     let file = s.stored_plugin_file(id).unwrap();
     // An entry this version can't use is written back as it was read: `1e9` as `1000000000.0`, which
     // makes the rewritten file larger than the 1 MiB that is read.
@@ -3572,14 +3572,14 @@ fn a_grant_that_cannot_be_removed_keeps_the_stored_module() {
     run(&mut s, "plugin.install", replace.clone());
     assert_eq!(std::fs::read(&file).unwrap(), approved, "the store gets the module the grant covers back");
     assert_eq!(std::fs::read(&grants).unwrap(), full);
-    assert!(vectorcraft_plugins::registry::granted(id).is_none(), "the process runs the module that lists nothing");
+    assert!(vectorwaraq_plugins::registry::granted(id).is_none(), "the process runs the module that lists nothing");
 
-    let oversized = vectorcraft_plugins::Limits::default().max_module_bytes as u64 + 1;
+    let oversized = vectorwaraq_plugins::Limits::default().max_module_bytes as u64 + 1;
     std::fs::File::options().write(true).open(&file).unwrap().set_len(oversized).unwrap();
     run(&mut s, "plugin.install", replace.clone());
     assert_eq!(std::fs::read(&file).unwrap(), plain, "a module that can't be read back can't be put back");
     assert_eq!(std::fs::read(&grants).unwrap(), full);
-    let inspect = json!({"dataBase64": vectorcraft_format::base64_encode(&approved)});
+    let inspect = json!({"dataBase64": vectorwaraq_format::base64_encode(&approved)});
     assert_eq!(run(&mut s, "plugin.inspect", inspect)["needsApproval"], true, "the grant left behind stops counting");
 
     std::fs::write(&file, &approved).unwrap();
@@ -3605,7 +3605,7 @@ fn a_grant_left_behind_when_its_module_cannot_go_back_stops_counting() {
     let id = "test.engine.permissions.failedputback";
     let empty = json!({"objects": []});
     let approved = asking(id, r#"["doc.read"]"#, &empty);
-    let approved_data = vectorcraft_format::base64_encode(&approved);
+    let approved_data = vectorwaraq_format::base64_encode(&approved);
     let plain = asking(id, "null", &empty);
     let grants = folder.0.join("grants.json");
     let mut s = session();
@@ -3618,7 +3618,7 @@ fn a_grant_left_behind_when_its_module_cannot_go_back_stops_counting() {
     std::fs::write(&grants, &full).unwrap();
 
     crate::store::PUT_BACK_FAILS.set(true);
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&plain), "replace": true}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&plain), "replace": true}));
     crate::store::PUT_BACK_FAILS.set(false);
     assert_eq!(std::fs::read(&file).unwrap(), plain, "the store keeps the new module");
     assert_eq!(std::fs::read(&grants).unwrap(), full);
@@ -3642,7 +3642,7 @@ fn an_unusable_entry_that_cannot_be_removed_stops_plugin_remove() {
     let grants = folder.0.join("grants.json");
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&first)}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&first)}));
     let file = s.stored_plugin_file(id).unwrap();
     let entry = json!({"id": id, "hash": "0".repeat(64), "permissions": ["no.such.permission"]});
     // `1e9` is written back as `1000000000.0`, which makes the rewritten file larger than the 1 MiB that is read.
@@ -3651,16 +3651,16 @@ fn an_unusable_entry_that_cannot_be_removed_stops_plugin_remove() {
 
     let refused = s.execute("plugin.remove", &json!({"id": id})).unwrap_err().to_string();
     assert!(refused.contains(crate::store::GRANT_NOT_REMOVED), "{refused}");
-    assert!(vectorcraft_plugins::registry::get(id).is_some(), "the plug-in stays installed");
+    assert!(vectorwaraq_plugins::registry::get(id).is_some(), "the plug-in stays installed");
     assert_eq!(std::fs::read(&file).unwrap(), first, "the store keeps the module");
     assert_eq!(std::fs::read(&grants).unwrap(), full);
 
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&second), "replace": true}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&second), "replace": true}));
     assert_eq!(std::fs::read(&file).unwrap(), first, "the store gets its module back");
 
     std::fs::write(&grants, serde_json::to_vec(&json!([entry])).unwrap()).unwrap();
     run(&mut s, "plugin.remove", json!({"id": id}));
-    assert!(vectorcraft_plugins::registry::get(id).is_none());
+    assert!(vectorwaraq_plugins::registry::get(id).is_none());
     assert!(!grants.exists(), "the removal takes the entry out of the file");
 }
 
@@ -3672,7 +3672,7 @@ fn a_grant_that_cannot_be_removed_and_has_no_stored_module_stops_counting() {
     let id = "test.engine.permissions.forgetnomodule";
     let empty = json!({"objects": []});
     let approved = asking(id, r#"["doc.read"]"#, &empty);
-    let approved_data = vectorcraft_format::base64_encode(&approved);
+    let approved_data = vectorwaraq_format::base64_encode(&approved);
     let plain = asking(id, "null", &empty);
     let grants = folder.0.join("grants.json");
     let mut s = session();
@@ -3684,7 +3684,7 @@ fn a_grant_that_cannot_be_removed_and_has_no_stored_module_stops_counting() {
     std::fs::write(&grants, &full).unwrap();
     std::fs::remove_file(&file).unwrap();
 
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&plain), "replace": true}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&plain), "replace": true}));
     assert!(!std::path::Path::new(&file).exists(), "the store keeps no module");
     assert_eq!(std::fs::read(&grants).unwrap(), full);
     assert_eq!(run(&mut s, "plugin.inspect", json!({"dataBase64": approved_data}))["needsApproval"], true);
@@ -3698,13 +3698,13 @@ fn a_grant_that_cannot_be_removed_and_has_no_stored_module_stops_counting() {
 /// A grant recorded later counts again, and another store's grant for the id counts.
 #[test]
 fn a_grant_the_load_cannot_remove_stops_counting_in_the_process() {
-    use vectorcraft_plugins::permissions::sha256_hex;
+    use vectorwaraq_plugins::permissions::sha256_hex;
     let folder = crate::tests_links::Folder::new("plugin-store-load-forget");
     let elsewhere = crate::tests_links::Folder::new("plugin-store-load-forget-other");
     let id = "test.engine.permissions.loadforget";
     let empty = json!({"objects": []});
     let approved = asking(id, r#"["doc.read"]"#, &empty);
-    let approved_data = vectorcraft_format::base64_encode(&approved);
+    let approved_data = vectorwaraq_format::base64_encode(&approved);
     let plain = asking(id, "null", &empty);
     let needs_approval = json!({"dataBase64": approved_data});
     let grants = folder.0.join("grants.json");
@@ -3713,12 +3713,12 @@ fn a_grant_the_load_cannot_remove_stops_counting_in_the_process() {
     let recorded = |dir: &std::path::Path| crate::store::signed_grants_file(dir, &list);
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&plain)}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&plain)}));
 
     // `1e9` is written back as `1000000000.0`, which makes the rewritten file larger than the 1 MiB that is read.
     let full = crate::store::signed_grants_file(&folder.0, &format!(r#"[{entry},{{"n":[{}]}}]"#, vec!["1e9"; 200_000].join(",")));
     std::fs::write(&grants, &full).unwrap();
-    vectorcraft_plugins::registry::remove(id);
+    vectorwaraq_plugins::registry::remove(id);
     let mut next = session();
     next.attach_plugin_store(folder.0.clone());
     assert_eq!(std::fs::read(&grants).unwrap(), full, "the load can't rewrite the file");
@@ -3737,7 +3737,7 @@ fn a_grant_the_load_cannot_remove_stops_counting_in_the_process() {
 
     // A directory at the file's path gives a read error on every platform.
     std::fs::create_dir(&grants).unwrap();
-    vectorcraft_plugins::registry::remove(id);
+    vectorwaraq_plugins::registry::remove(id);
     let mut third = session();
     third.attach_plugin_store(folder.0.clone());
     std::fs::remove_dir(&grants).unwrap();
@@ -3752,9 +3752,9 @@ fn a_grant_the_load_cannot_remove_stops_counting_in_the_process() {
 
     // A later load in the session doesn't count it either, for the bytes it covers.
     std::fs::write(&file, &approved).unwrap();
-    vectorcraft_plugins::registry::remove(id);
+    vectorwaraq_plugins::registry::remove(id);
     third.load_stored_plugins();
-    assert!(vectorcraft_plugins::registry::get(id).is_none(), "the formerly approved module isn't loaded");
+    assert!(vectorwaraq_plugins::registry::get(id).is_none(), "the formerly approved module isn't loaded");
 
     run(&mut third, "plugin.install", json!({"dataBase64": approved_data, "grant": ["doc.read"], "replace": true}));
     assert_eq!(run(&mut third, "plugin.inspect", needs_approval)["needsApproval"], false, "the user granted it again");
@@ -3767,13 +3767,13 @@ fn a_grant_the_load_cannot_remove_stops_counting_in_the_process() {
 /// grant in any of them makes it count in all of them again.
 #[test]
 fn an_ignored_stored_grant_is_shared_by_sessions_on_the_same_folder() {
-    use vectorcraft_plugins::permissions::sha256_hex;
+    use vectorwaraq_plugins::permissions::sha256_hex;
     let folder = crate::tests_links::Folder::new("plugin-store-shared-ignore");
     let elsewhere = crate::tests_links::Folder::new("plugin-store-shared-ignore-other");
     let id = "test.engine.permissions.sharedignore";
     let empty = json!({"objects": []});
     let approved = asking(id, r#"["doc.read"]"#, &empty);
-    let approved_data = vectorcraft_format::base64_encode(&approved);
+    let approved_data = vectorwaraq_format::base64_encode(&approved);
     let plain = asking(id, "null", &empty);
     let needs_approval = json!({"dataBase64": approved_data});
     let grants = folder.0.join("grants.json");
@@ -3792,7 +3792,7 @@ fn an_ignored_stored_grant_is_shared_by_sessions_on_the_same_folder() {
     // `1e9` is written back as `1000000000.0`, which makes the rewritten file larger than the 1 MiB that is read.
     let full = crate::store::signed_grants_file(&folder.0, &format!(r#"[{entry},{{"n":[{}]}}]"#, vec!["1e9"; 200_000].join(",")));
     std::fs::write(&grants, &full).unwrap();
-    run(&mut first, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&plain)}));
+    run(&mut first, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&plain)}));
     let file = first.stored_plugin_file(id).unwrap();
     assert!(!std::path::Path::new(&file).exists(), "the store keeps no module");
     assert_eq!(std::fs::read(&grants).unwrap(), full);
@@ -3801,9 +3801,9 @@ fn an_ignored_stored_grant_is_shared_by_sessions_on_the_same_folder() {
     let refused = other.execute("plugin.install", &json!({"dataBase64": approved_data, "replace": true})).unwrap_err().to_string();
     assert!(refused.contains("doc.read"), "{refused}");
     std::fs::write(&file, &approved).unwrap();
-    vectorcraft_plugins::registry::remove(id);
+    vectorwaraq_plugins::registry::remove(id);
     other.load_stored_plugins();
-    assert!(vectorcraft_plugins::registry::get(id).is_none(), "the formerly approved module isn't loaded");
+    assert!(vectorwaraq_plugins::registry::get(id).is_none(), "the formerly approved module isn't loaded");
     std::fs::remove_file(&file).unwrap();
 
     let mut later = session();
@@ -3850,11 +3850,11 @@ fn a_plugin_folder_has_one_key_for_every_path_to_it() {
 /// writes while another fails to remove it keeps counting.
 #[test]
 fn sessions_attached_before_the_folder_exists_share_its_ignored_grants() {
-    use vectorcraft_plugins::permissions::sha256_hex;
+    use vectorwaraq_plugins::permissions::sha256_hex;
     let folder = crate::tests_links::Folder::new("plugin-store-late-folder");
     let id = "test.engine.permissions.latefolder";
     let approved = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
-    let needs_approval = json!({"dataBase64": vectorcraft_format::base64_encode(&approved)});
+    let needs_approval = json!({"dataBase64": vectorwaraq_format::base64_encode(&approved)});
     let entry = json!({"id": id, "hash": sha256_hex(&approved), "permissions": ["doc.read"]});
     std::fs::create_dir_all(folder.0.join("a").join("b")).unwrap();
     let dir = folder.0.join("a").join("Plug-ins");
@@ -3909,11 +3909,11 @@ fn the_process_keeps_a_bounded_number_of_grant_writes() {
 #[cfg(unix)]
 #[test]
 fn a_linked_plugin_folder_uses_the_ignored_grants_of_where_the_link_leads() {
-    use vectorcraft_plugins::permissions::sha256_hex;
+    use vectorwaraq_plugins::permissions::sha256_hex;
     let folder = crate::tests_links::Folder::new("plugin-store-relinked");
     let id = "test.engine.permissions.relinked";
     let approved = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
-    let needs_approval = json!({"dataBase64": vectorcraft_format::base64_encode(&approved)});
+    let needs_approval = json!({"dataBase64": vectorwaraq_format::base64_encode(&approved)});
     let entry = json!({"id": id, "hash": sha256_hex(&approved), "permissions": ["doc.read"]});
     let (old, new, link) = (folder.0.join("old"), folder.0.join("new"), folder.0.join("Plug-ins"));
     for dir in [&old, &new] {
@@ -3948,25 +3948,25 @@ fn a_grants_file_that_cannot_be_read_keeps_the_grant_and_the_module_it_covers() 
     let grants = folder.0.join("grants.json");
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&approved), "grant": ["doc.read"]}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&approved), "grant": ["doc.read"]}));
     let file = s.stored_plugin_file(id).unwrap();
     let recorded = std::fs::read(&grants).unwrap();
     std::fs::remove_file(&grants).unwrap();
     std::fs::create_dir(&grants).unwrap();
 
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&plain), "replace": true}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&plain), "replace": true}));
     assert_eq!(std::fs::read(&file).unwrap(), approved, "the store gets the module the grant covers back");
 
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&approved), "grant": ["doc.read"], "replace": true}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&approved), "grant": ["doc.read"], "replace": true}));
     let refused = s.execute("plugin.remove", &json!({"id": id})).unwrap_err().to_string();
     assert!(refused.contains(crate::store::GRANT_NOT_REMOVED), "{refused}");
-    assert!(vectorcraft_plugins::registry::get(id).is_some(), "the plug-in stays installed");
+    assert!(vectorwaraq_plugins::registry::get(id).is_some(), "the plug-in stays installed");
     assert_eq!(std::fs::read(&file).unwrap(), approved, "the store keeps the module");
 
     std::fs::remove_dir(&grants).unwrap();
     std::fs::write(&grants, &recorded).unwrap();
     run(&mut s, "plugin.remove", json!({"id": id}));
-    assert!(vectorcraft_plugins::registry::get(id).is_none());
+    assert!(vectorwaraq_plugins::registry::get(id).is_none());
     assert!(!grants.exists(), "the file reads again and the grant goes");
 }
 
@@ -3977,7 +3977,7 @@ fn a_grant_that_cannot_be_removed_stops_plugin_remove() {
     let folder = crate::tests_links::Folder::new("plugin-store-failed-remove");
     let id = "test.engine.permissions.removefail";
     let approved = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
-    let approved_data = vectorcraft_format::base64_encode(&approved);
+    let approved_data = vectorwaraq_format::base64_encode(&approved);
     let grants = folder.0.join("grants.json");
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
@@ -3993,8 +3993,8 @@ fn a_grant_that_cannot_be_removed_stops_plugin_remove() {
     std::fs::write(data.join("settings.json"), b"{}").unwrap();
 
     assert!(s.execute("plugin.remove", &json!({"id": id})).is_err());
-    assert!(vectorcraft_plugins::registry::get(id).is_some(), "the plug-in stays installed");
-    assert!(vectorcraft_plugins::registry::granted(id).is_some(), "it keeps its grant");
+    assert!(vectorwaraq_plugins::registry::get(id).is_some(), "the plug-in stays installed");
+    assert!(vectorwaraq_plugins::registry::granted(id).is_some(), "it keeps its grant");
     assert_eq!(std::fs::read(&file).unwrap(), approved, "the store keeps the module the grant covers");
     assert_eq!(std::fs::read(&grants).unwrap(), full);
     assert!(data.join("settings.json").is_file(), "it keeps its settings");
@@ -4015,17 +4015,17 @@ fn a_grant_that_cannot_be_removed_stops_plugin_remove() {
     #[cfg(windows)]
     drop(held);
     assert_eq!(std::fs::read(&grants).unwrap(), recorded, "the grant stays while the settings do");
-    assert!(vectorcraft_plugins::registry::get(id).is_some());
+    assert!(vectorwaraq_plugins::registry::get(id).is_some());
     let _ = std::fs::remove_file(&aside);
 
     run(&mut s, "plugin.remove", json!({"id": id}));
-    assert!(vectorcraft_plugins::registry::get(id).is_none());
+    assert!(vectorwaraq_plugins::registry::get(id).is_none());
     assert!(!grants.exists(), "the second removal forgets the grant");
 
     run(&mut s, "plugin.install", json!({"dataBase64": approved_data, "grant": ["doc.read"]}));
     std::fs::write(&grants, b"not a list").unwrap();
     run(&mut s, "plugin.remove", json!({"id": id}));
-    assert!(vectorcraft_plugins::registry::get(id).is_none(), "a grants file that isn't a list approves nothing");
+    assert!(vectorwaraq_plugins::registry::get(id).is_none(), "a grants file that isn't a list approves nothing");
     assert!(!std::path::Path::new(&file).exists());
 }
 
@@ -4041,7 +4041,7 @@ fn settings_that_cannot_be_moved_back_are_reported_and_moved_back_later() {
     let grants = folder.0.join("grants.json");
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&approved), "grant": ["doc.read"]}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&approved), "grant": ["doc.read"]}));
     let recorded = std::fs::read(&grants).unwrap();
     // `1e9` is written back as `1000000000.0`, which makes the rewritten file larger than the 1 MiB that is read.
     let entry = crate::store::grant_entries(&recorded).remove(0);
@@ -4060,10 +4060,10 @@ fn settings_that_cannot_be_moved_back_are_reported_and_moved_back_later() {
     crate::store::MOVE_BACK_FAILS.set(false);
     assert!(refused.contains(crate::store::GRANT_NOT_REMOVED), "{refused}");
     assert!(refused.contains(&aside.display().to_string()) && refused.contains("the folder is in use"), "{refused}");
-    assert!(vectorcraft_plugins::registry::get(id).is_some(), "the plug-in stays installed");
+    assert!(vectorwaraq_plugins::registry::get(id).is_some(), "the plug-in stays installed");
     assert!(!data.exists());
     assert_eq!(std::fs::read(aside.join("settings.json")).unwrap(), settings);
-    assert!(vectorcraft_plugins::registry::storage(id).is_none(), "no empty settings take their place");
+    assert!(vectorwaraq_plugins::registry::storage(id).is_none(), "no empty settings take their place");
 
     let refused = s.execute("plugin.remove", &json!({"id": id})).unwrap_err().to_string();
     assert_eq!(refused, crate::store::GRANT_NOT_REMOVED);
@@ -4088,15 +4088,15 @@ fn settings_that_cannot_be_moved_back_are_reported_and_moved_back_later() {
 
     // A restart loads the plug-in again with its settings.
     std::fs::write(&grants, &recorded).unwrap();
-    vectorcraft_plugins::registry::remove(id);
+    vectorwaraq_plugins::registry::remove(id);
     let mut next = session();
     next.attach_plugin_store(folder.0.clone());
-    assert!(vectorcraft_plugins::registry::get(id).is_some(), "the plug-in loads");
+    assert!(vectorwaraq_plugins::registry::get(id).is_some(), "the plug-in loads");
     assert_eq!(std::fs::read(data.join("settings.json")).unwrap(), settings, "the load moves the settings back");
     assert!(!aside.exists());
 
     run(&mut next, "plugin.remove", json!({"id": id}));
-    assert!(vectorcraft_plugins::registry::get(id).is_none());
+    assert!(vectorwaraq_plugins::registry::get(id).is_none());
     assert!(!data.exists() && !aside.exists(), "the removal deletes the settings");
     assert_eq!(std::fs::read_dir(data.parent().unwrap()).unwrap().count(), 0, "nothing is left beside them");
 }
@@ -4109,7 +4109,7 @@ fn a_removal_deletes_only_folders_it_marked() {
     let folder = crate::tests_links::Folder::new("plugin-store-delete-mark");
     let id = "test.engine.permissions.deletemark";
     let approved = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
-    let install = json!({"dataBase64": vectorcraft_format::base64_encode(&approved), "grant": ["doc.read"]});
+    let install = json!({"dataBase64": vectorwaraq_format::base64_encode(&approved), "grant": ["doc.read"]});
     let mut next = session();
     next.attach_plugin_store(folder.0.clone());
     let data = crate::store::plugin_data_dir(&folder.0, id);
@@ -4138,11 +4138,11 @@ fn a_removal_deletes_only_folders_it_marked() {
     let removed = next.execute("plugin.remove", &json!({"id": id}));
     crate::store::MARKER_WRITE_FAILS.set(false);
     assert_eq!(removed.unwrap(), json!({"removed": id}));
-    assert!(vectorcraft_plugins::registry::get(id).is_none());
+    assert!(vectorwaraq_plugins::registry::get(id).is_none());
     assert_eq!(std::fs::read(aside.join("settings.json")).unwrap(), settings, "nothing is deleted without the mark");
     assert!(!std::path::Path::new(&marker).exists());
     assert!(next.execute("plugin.install", &install).is_err(), "the kept settings go to a new install only with `replace`");
-    assert!(vectorcraft_plugins::registry::get(id).is_none());
+    assert!(vectorwaraq_plugins::registry::get(id).is_none());
     assert_eq!(std::fs::read(aside.join("settings.json")).unwrap(), settings);
     run(&mut next, "plugin.remove", json!({"id": id}));
     assert_eq!(std::fs::read_dir(data.parent().unwrap()).unwrap().count(), 0, "the removal of the id deletes the kept folder");
@@ -4164,11 +4164,11 @@ fn a_grants_file_that_cannot_be_deleted_keeps_the_stored_module() {
     let grants = folder.0.join("grants.json");
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&approved), "grant": ["doc.read"]}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&approved), "grant": ["doc.read"]}));
     let file = s.stored_plugin_file(id).unwrap();
 
     let held = std::fs::File::options().read(true).share_mode(FILE_SHARE_READ).open(&grants).unwrap();
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&plain), "replace": true}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&plain), "replace": true}));
     drop(held);
     assert_eq!(std::fs::read(&file).unwrap(), approved, "the store gets the module the grant covers back");
     assert!(grants.exists());
@@ -4186,7 +4186,7 @@ fn a_grants_file_whose_deletion_fails_keeps_the_stored_module() {
     let id = "test.engine.permissions.undeletablegrants";
     let empty = json!({"objects": []});
     let approved = asking(id, r#"["doc.read"]"#, &empty);
-    let approved_data = vectorcraft_format::base64_encode(&approved);
+    let approved_data = vectorwaraq_format::base64_encode(&approved);
     let plain = asking(id, "null", &empty);
     let grants = folder.0.join("grants.json");
     let mut s = session();
@@ -4196,7 +4196,7 @@ fn a_grants_file_whose_deletion_fails_keeps_the_stored_module() {
     let recorded = std::fs::read(&grants).unwrap();
 
     crate::store::GRANTS_DELETE_FAILS.set(true);
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&plain), "replace": true}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&plain), "replace": true}));
     crate::store::GRANTS_DELETE_FAILS.set(false);
     assert_eq!(std::fs::read(&file).unwrap(), approved, "the store gets the module the grant covers back");
     assert_eq!(std::fs::read(&grants).unwrap(), recorded, "the file stays as it was");
@@ -4216,7 +4216,7 @@ fn a_plugin_folder_ends_the_process_grant_of_an_id_it_replaces() {
     let id = "test.engine.permissions.folderstale";
     let empty = json!({"objects": []});
     let approved = asking(id, r#"["doc.read"]"#, &empty);
-    let approved_data = vectorcraft_format::base64_encode(&approved);
+    let approved_data = vectorwaraq_format::base64_encode(&approved);
     let plain = asking(id, "null", &empty);
     let dir = crate::tests_links::Folder::new("plugin-folder-stale-grant");
     std::fs::write(dir.0.join("a-plain.wasm"), &plain).unwrap();
@@ -4226,12 +4226,12 @@ fn a_plugin_folder_ends_the_process_grant_of_an_id_it_replaces() {
 
     let r = run(&mut s, "plugin.reload", path.clone());
     assert_eq!(r["failed"], json!([]), "{r}");
-    assert!(vectorcraft_plugins::registry::granted(id).is_some(), "the granted module is the one left");
+    assert!(vectorwaraq_plugins::registry::granted(id).is_some(), "the granted module is the one left");
 
     std::fs::remove_file(dir.0.join("b-approved.wasm")).unwrap();
     let r = run(&mut s, "plugin.reload", path.clone());
     assert_eq!(r["loaded"], json!([id]), "{r}");
-    assert!(vectorcraft_plugins::registry::granted(id).is_none());
+    assert!(vectorwaraq_plugins::registry::granted(id).is_none());
     assert_eq!(run(&mut s, "plugin.inspect", json!({"dataBase64": approved_data}))["needsApproval"], true);
     run(&mut s, "plugin.remove", json!({"id": id}));
 
@@ -4252,14 +4252,14 @@ fn a_plugin_folder_ends_the_process_grant_of_an_id_it_replaces() {
 /// With a store attached, a matching grant held only by the process doesn't count.
 #[test]
 fn a_stored_grant_covers_only_the_stored_module_it_recorded() {
-    use vectorcraft_plugins::permissions::{Grant, GrantToken, Permission, sha256_hex};
+    use vectorwaraq_plugins::permissions::{Grant, GrantToken, Permission, sha256_hex};
     let folder = crate::tests_links::Folder::new("plugin-store-recorded-module");
     let id = "test.engine.permissions.storedbytes";
     let first = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
     let changed = asking(id, r#"["doc.read"]"#, &json!({"objects": [], "error": null}));
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&first), "grant": ["doc.read"]}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&first), "grant": ["doc.read"]}));
     let grants = folder.0.join("grants.json");
     let recorded = std::fs::read(&grants).unwrap();
     let module = std::fs::read_dir(&folder.0)
@@ -4268,14 +4268,14 @@ fn a_stored_grant_covers_only_the_stored_module_it_recorded() {
         .find(|p| p.extension().is_some_and(|x| x == "wasm"))
         .expect("the stored module");
     let forget = || {
-        vectorcraft_plugins::registry::remove(id);
-        vectorcraft_plugins::registry::revoke(id);
+        vectorwaraq_plugins::registry::remove(id);
+        vectorwaraq_plugins::registry::revoke(id);
     };
     let starts = || {
         forget();
         let mut next = session();
         next.attach_plugin_store(folder.0.clone());
-        vectorcraft_plugins::registry::get(id).is_some()
+        vectorwaraq_plugins::registry::get(id).is_some()
     };
     assert!(starts(), "the module that was approved loads");
     std::fs::write(&module, &changed).unwrap();
@@ -4301,12 +4301,12 @@ fn a_stored_grant_covers_only_the_stored_module_it_recorded() {
     assert!(starts());
     let mut attached = session();
     attached.attach_plugin_store(folder.0.clone());
-    vectorcraft_plugins::registry::grant(GrantToken::after_engine_approval(Grant {
+    vectorwaraq_plugins::registry::grant(GrantToken::after_engine_approval(Grant {
         id: id.into(),
         hash: sha256_hex(&changed),
         permissions: vec![Permission::DocRead],
     }));
-    let inspected = run(&mut attached, "plugin.inspect", json!({"dataBase64": vectorcraft_format::base64_encode(&changed)}));
+    let inspected = run(&mut attached, "plugin.inspect", json!({"dataBase64": vectorwaraq_format::base64_encode(&changed)}));
     assert_eq!(inspected["needsApproval"], true, "a grant held only by the process doesn't count with a store attached");
     run(&mut attached, "plugin.remove", json!({"id": id}));
 }
@@ -4317,13 +4317,13 @@ fn a_stored_grant_covers_only_the_stored_module_it_recorded() {
 /// the new module out again.
 #[test]
 fn a_failed_store_write_keeps_the_stored_module_with_its_grant() {
-    use vectorcraft_plugins::permissions::sha256_hex;
+    use vectorwaraq_plugins::permissions::sha256_hex;
     let folder = crate::tests_links::Folder::new("plugin-store-failed-write");
     let id = "test.engine.permissions.failedwrite";
     let first = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
     let changed = asking(id, r#"["doc.read","doc.write"]"#, &json!({"objects": []}));
-    let first_data = vectorcraft_format::base64_encode(&first);
-    let update = json!({"dataBase64": vectorcraft_format::base64_encode(&changed), "grant": ["doc.read", "doc.write"], "replace": true});
+    let first_data = vectorwaraq_format::base64_encode(&first);
+    let update = json!({"dataBase64": vectorwaraq_format::base64_encode(&changed), "grant": ["doc.read", "doc.write"], "replace": true});
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
     run(&mut s, "plugin.install", json!({"dataBase64": first_data, "grant": ["doc.read"]}));
@@ -4331,11 +4331,11 @@ fn a_failed_store_write_keeps_the_stored_module_with_its_grant() {
     let recorded = std::fs::read(&grants).unwrap();
     let module = std::path::PathBuf::from(s.stored_plugin_file(id).unwrap());
     let starts = || {
-        vectorcraft_plugins::registry::remove(id);
-        vectorcraft_plugins::registry::revoke(id);
+        vectorwaraq_plugins::registry::remove(id);
+        vectorwaraq_plugins::registry::revoke(id);
         let mut next = session();
         next.attach_plugin_store(folder.0.clone());
-        vectorcraft_plugins::registry::get(id).map(|p| p.hash().to_string())
+        vectorwaraq_plugins::registry::get(id).map(|p| p.hash().to_string())
     };
     let block = |path: &std::path::Path| {
         std::fs::remove_file(path).unwrap();
@@ -4373,7 +4373,7 @@ fn a_failed_store_write_keeps_the_stored_module_with_its_grant() {
     assert_eq!(starts(), Some(sha256_hex(&first)), "the old module loads once the grants are readable");
 
     // A stored module that can't be read back isn't replaced, so a failed grant write can't lose it.
-    let oversized = vectorcraft_plugins::Limits::default().max_module_bytes as u64 + 1;
+    let oversized = vectorwaraq_plugins::Limits::default().max_module_bytes as u64 + 1;
     std::fs::File::options().write(true).open(&module).unwrap().set_len(oversized).unwrap();
     block(&grants);
     run(&mut s, "plugin.install", update);
@@ -4388,8 +4388,8 @@ fn a_failed_store_write_keeps_the_stored_module_with_its_grant() {
     std::fs::create_dir_all(grants.join("block")).unwrap();
     run(&mut s, "plugin.install", json!({"dataBase64": first_data, "grant": ["doc.read"]}));
     assert!(!module.exists(), "the store holds no module its grants don't cover");
-    vectorcraft_plugins::registry::remove(id);
-    vectorcraft_plugins::registry::revoke(id);
+    vectorwaraq_plugins::registry::remove(id);
+    vectorwaraq_plugins::registry::revoke(id);
 }
 
 /// An install refused because another session revoked the grant its checks relied on writes
@@ -4398,12 +4398,12 @@ fn a_failed_store_write_keeps_the_stored_module_with_its_grant() {
 /// approves the module by itself.
 #[test]
 fn a_grant_revoked_while_installing_leaves_the_store_as_it_was() {
-    use vectorcraft_plugins::permissions::sha256_hex;
-    use vectorcraft_plugins::registry;
+    use vectorwaraq_plugins::permissions::sha256_hex;
+    use vectorwaraq_plugins::registry;
     let folder = crate::tests_links::Folder::new("plugin-store-revoked-while-installing");
     let id = "test.engine.permissions.revokedwhileinstalling";
     let bytes = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
-    let data = vectorcraft_format::base64_encode(&bytes);
+    let data = vectorwaraq_format::base64_encode(&bytes);
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
     run(&mut s, "plugin.install", json!({"dataBase64": data, "grant": ["doc.read"]}));
@@ -4436,13 +4436,13 @@ fn a_grant_revoked_while_installing_leaves_the_store_as_it_was() {
 /// module and leaves that plug-in installed; with `replace: true` the module takes its place.
 #[test]
 fn a_plug_in_installed_while_installing_needs_replace() {
-    use vectorcraft_plugins::permissions::sha256_hex;
-    use vectorcraft_plugins::registry;
+    use vectorwaraq_plugins::permissions::sha256_hex;
+    use vectorwaraq_plugins::registry;
     let folder = crate::tests_links::Folder::new("plugin-store-installed-while-installing");
     let id = "test.engine.installedwhileinstalling";
     let ours = asking(id, "[]", &json!({"objects": []}));
     let theirs = asking(id, "[]", &json!({"objects": [], "documentData": null}));
-    let data = vectorcraft_format::base64_encode(&ours);
+    let data = vectorwaraq_format::base64_encode(&ours);
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
     let module = std::path::PathBuf::from(s.stored_plugin_file(id).unwrap());
@@ -4474,11 +4474,11 @@ fn a_plug_in_installed_while_installing_needs_replace() {
 /// nothing, so a revoke that follows it can't be undone by the install recording it again.
 #[test]
 fn a_grant_recorded_and_revoked_while_installing_approves_nothing() {
-    use vectorcraft_plugins::permissions::{Grant, GrantToken, Permission, sha256_hex};
-    use vectorcraft_plugins::registry;
+    use vectorwaraq_plugins::permissions::{Grant, GrantToken, Permission, sha256_hex};
+    use vectorwaraq_plugins::registry;
     let id = "test.engine.permissions.recordedwhileinstalling";
     let bytes = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
-    let data = vectorcraft_format::base64_encode(&bytes);
+    let data = vectorwaraq_format::base64_encode(&bytes);
     let mut s = session();
     let g = Grant { id: id.into(), hash: sha256_hex(&bytes), permissions: vec![Permission::DocRead] };
     crate::cmd::plugin::AFTER_GRANT_READ.set(Some(Box::new(move || {
@@ -4495,11 +4495,11 @@ fn a_grant_recorded_and_revoked_while_installing_approves_nothing() {
 /// the store for the next launch.
 #[test]
 fn a_removal_while_installing_leaves_nothing_in_the_store() {
-    use vectorcraft_plugins::registry;
+    use vectorwaraq_plugins::registry;
     let folder = crate::tests_links::Folder::new("plugin-store-removed-while-installing");
     let id = "test.engine.permissions.removedwhileinstalling";
     let bytes = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
-    let data = vectorcraft_format::base64_encode(&bytes);
+    let data = vectorwaraq_format::base64_encode(&bytes);
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
     let module = std::path::PathBuf::from(s.stored_plugin_file(id).unwrap());
@@ -4538,15 +4538,15 @@ fn a_removal_while_installing_leaves_nothing_in_the_store() {
 /// store keeps for the next launch.
 #[test]
 fn a_store_loaded_while_installing_loads_the_new_version() {
-    use vectorcraft_plugins::permissions::sha256_hex;
-    use vectorcraft_plugins::registry;
+    use vectorwaraq_plugins::permissions::sha256_hex;
+    use vectorwaraq_plugins::registry;
     let folder = crate::tests_links::Folder::new("plugin-store-loaded-while-installing");
     let id = "test.engine.permissions.loadedwhileinstalling";
     let old = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
     let new = asking(id, r#"["doc.read"]"#, &json!({"objects": [], "documentData": null}));
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&old), "grant": ["doc.read"]}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&old), "grant": ["doc.read"]}));
 
     let (said, heard) = std::sync::mpsc::channel::<&'static str>();
     let (handed, loader) = std::sync::mpsc::channel();
@@ -4564,7 +4564,7 @@ fn a_store_loaded_while_installing_loads_the_new_version() {
         let first = heard.recv().unwrap_or("gone");
         let _ = handed.send((first, thread));
     })));
-    let data = vectorcraft_format::base64_encode(&new);
+    let data = vectorwaraq_format::base64_encode(&new);
     run(&mut s, "plugin.install", json!({"dataBase64": data, "grant": ["doc.read"], "replace": true}));
     let (first, thread) = loader.recv().unwrap();
     thread.join().unwrap();
@@ -4575,7 +4575,7 @@ fn a_store_loaded_while_installing_loads_the_new_version() {
 }
 
 /// A grant of `doc.read` to plug-in `id`, the module with the SHA-256 `hash`.
-fn doc_read_grant(id: &str, hash: &str) -> vectorcraft_plugins::permissions::Grant {
+fn doc_read_grant(id: &str, hash: &str) -> vectorwaraq_plugins::permissions::Grant {
     serde_json::from_value(json!({"id": id, "hash": hash, "permissions": ["doc.read"]})).unwrap()
 }
 
@@ -4605,7 +4605,7 @@ fn stored_grant_hashes(dir: &std::path::Path) -> std::collections::BTreeMap<Stri
 /// between this install's module and its grant, and then writes both of its own.
 #[test]
 fn installs_from_two_processes_into_one_store_keep_each_module_with_its_grant() {
-    use vectorcraft_plugins::permissions::sha256_hex;
+    use vectorwaraq_plugins::permissions::sha256_hex;
     let folder = crate::tests_links::Folder::new("plugin-store-installs-take-turns");
     let id = "test.engine.permissions.installsturns";
     let ours = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
@@ -4628,7 +4628,7 @@ fn installs_from_two_processes_into_one_store_keep_each_module_with_its_grant() 
         let first = heard.recv().unwrap_or("gone");
         let _ = handed.send((first, thread));
     })));
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&ours), "grant": ["doc.read"]}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&ours), "grant": ["doc.read"]}));
     let (first, thread) = other.recv().unwrap();
     thread.join().unwrap();
 
@@ -4660,7 +4660,7 @@ fn an_ended_store_turn_frees_the_store_while_a_copy_of_its_handle_is_open() {
 fn grants_written_by_two_processes_into_one_store_keep_both() {
     let folder = crate::tests_links::Folder::new("plugin-store-grants-take-turns");
     let (ours, theirs) = ("test.engine.permissions.grantturnsa", "test.engine.permissions.grantturnsb");
-    let hash = vectorcraft_plugins::permissions::sha256_hex(b"module");
+    let hash = vectorwaraq_plugins::permissions::sha256_hex(b"module");
     let s = other_process(folder.0.clone());
 
     let (said, heard) = std::sync::mpsc::channel::<&'static str>();
@@ -4688,19 +4688,19 @@ fn grants_written_by_two_processes_into_one_store_keep_both() {
 /// A setting a plug-in changes in one process and another setting it changes in a second process
 /// using the same `Plug-ins` folder are both kept: the second process waits for the first's turn on
 /// the folder and reads what it wrote. The second process is this test run again with
-/// `VECTORCRAFT_TEST_PLUGIN_SETTINGS_STORE` naming the folder; it prints when it waits and when it
+/// `VECTORWARAQ_TEST_PLUGIN_SETTINGS_STORE` naming the folder; it prints when it waits and when it
 /// is done.
 #[test]
 fn settings_changed_by_two_processes_keep_both() {
     use std::io::{BufRead, Write};
-    use vectorcraft_plugins::storage::Meter;
-    const CHILD: &str = "VECTORCRAFT_TEST_PLUGIN_SETTINGS_STORE";
+    use vectorwaraq_plugins::storage::Meter;
+    const CHILD: &str = "VECTORWARAQ_TEST_PLUGIN_SETTINGS_STORE";
     const NAME: &str = "tests::plugins::settings_changed_by_two_processes_keep_both";
     let id = "test.engine.storagetwoprocesses";
     // Nothing a removal kept is moved back, so the storage is made without a turn on the folder.
     let attached = |s: &Session| {
         s.attach_plugin_storage(&crate::store::StoreTurn::unheld(), id);
-        vectorcraft_plugins::registry::storage(id).unwrap()
+        vectorwaraq_plugins::registry::storage(id).unwrap()
     };
     if let Some(dir) = std::env::var_os(CHILD) {
         let st = attached(&other_process(std::path::PathBuf::from(dir)));
@@ -4742,7 +4742,7 @@ fn settings_changed_by_two_processes_keep_both() {
         serde_json::from_slice(&std::fs::read(crate::store::plugin_data_dir(&folder.0, id).join("settings.json")).unwrap()).unwrap();
     assert_eq!(file.keys().map(String::as_str).collect::<Vec<_>>(), ["ours", "theirs"], "both settings are kept");
     assert_eq!(first, Some("waiting"), "the other process waits for this change");
-    vectorcraft_plugins::registry::set_storage(id, None);
+    vectorwaraq_plugins::registry::set_storage(id, None);
 }
 
 /// When the `Plug-ins` folder can't be locked (here `disabled.lock` is a folder), `plugin.install`
@@ -4750,20 +4750,20 @@ fn settings_changed_by_two_processes_keep_both() {
 /// the stored module stay as they were.
 #[test]
 fn a_store_that_cant_be_locked_refuses_installs_and_removals() {
-    use vectorcraft_plugins::{permissions::sha256_hex, registry};
+    use vectorwaraq_plugins::{permissions::sha256_hex, registry};
     let folder = crate::tests_links::Folder::new("plugin-store-not-locked");
     let id = "test.engine.permissions.notlocked";
     let first = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
     let second = asking(id, r#"["doc.read"]"#, &json!({"objects": [], "documentData": null}));
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&first), "grant": ["doc.read"]}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&first), "grant": ["doc.read"]}));
     let lock = folder.0.join(crate::store::DISABLED_LOCK);
     std::fs::remove_file(&lock).unwrap();
     std::fs::create_dir(&lock).unwrap();
     let grants = std::fs::read(folder.0.join("grants.json")).unwrap();
 
-    let update = json!({"dataBase64": vectorcraft_format::base64_encode(&second), "grant": ["doc.read"], "replace": true});
+    let update = json!({"dataBase64": vectorwaraq_format::base64_encode(&second), "grant": ["doc.read"], "replace": true});
     let refused = s.execute("plugin.install", &update).unwrap_err().to_string();
     assert!(refused.contains(crate::store::STORE_NOT_LOCKED) && refused.contains("nothing was installed"), "{refused}");
     assert_eq!(registry::get(id).map(|p| p.hash().to_string()), Some(sha256_hex(&first)), "the installed plug-in stays");
@@ -4785,7 +4785,7 @@ fn a_store_that_cant_be_locked_refuses_installs_and_removals() {
 /// process. The list of disabled plug-ins is kept for the whole process, and the other tests here
 /// read it again each time they attach a plug-in store.
 fn in_own_process(name: &str) -> bool {
-    const CHILD: &str = "VECTORCRAFT_TEST_PLUGIN_DISABLED_LIST";
+    const CHILD: &str = "VECTORWARAQ_TEST_PLUGIN_DISABLED_LIST";
     if std::env::var_os(CHILD).is_some() {
         return true;
     }
@@ -4811,14 +4811,14 @@ fn an_update_left_in_the_store_by_a_failed_put_back_turns_a_disabled_plugin_on()
     if !in_own_process("an_update_left_in_the_store_by_a_failed_put_back_turns_a_disabled_plugin_on") {
         return;
     }
-    use vectorcraft_plugins::{permissions::sha256_hex, registry, safe_mode};
+    use vectorwaraq_plugins::{permissions::sha256_hex, registry, safe_mode};
     let folder = crate::tests_links::Folder::new("plugin-store-failed-put-back-update");
     let id = "test.engine.permissions.putbackupdate";
     let first = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
     let changed = asking(id, r#"["doc.read","doc.write"]"#, &json!({"objects": []}));
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&first), "grant": ["doc.read"]}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&first), "grant": ["doc.read"]}));
     run(&mut s, "plugin.setEnabled", json!({"id": id, "enabled": false}));
     let grants = folder.0.join("grants.json");
     let recorded = std::fs::read(&grants).unwrap();
@@ -4826,7 +4826,7 @@ fn an_update_left_in_the_store_by_a_failed_put_back_turns_a_disabled_plugin_on()
     std::fs::create_dir_all(grants.join("block")).unwrap();
 
     crate::store::PUT_BACK_FAILS.set(true);
-    let update = json!({"dataBase64": vectorcraft_format::base64_encode(&changed), "grant": ["doc.read", "doc.write"], "replace": true});
+    let update = json!({"dataBase64": vectorwaraq_format::base64_encode(&changed), "grant": ["doc.read", "doc.write"], "replace": true});
     let installed = s.execute("plugin.install", &update);
     crate::store::PUT_BACK_FAILS.set(false);
     assert_eq!(installed.unwrap()["hash"], sha256_hex(&changed), "the new module runs in this session");
@@ -4854,14 +4854,14 @@ fn an_update_put_back_that_fails_after_writing_keeps_a_disabled_plugin_off() {
     if !in_own_process("an_update_put_back_that_fails_after_writing_keeps_a_disabled_plugin_off") {
         return;
     }
-    use vectorcraft_plugins::{registry, safe_mode};
+    use vectorwaraq_plugins::{registry, safe_mode};
     let folder = crate::tests_links::Folder::new("plugin-store-put-back-fails-after-write");
     let id = "test.engine.permissions.putbacklate";
     let first = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
     let changed = asking(id, r#"["doc.read","doc.write"]"#, &json!({"objects": []}));
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&first), "grant": ["doc.read"]}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&first), "grant": ["doc.read"]}));
     run(&mut s, "plugin.setEnabled", json!({"id": id, "enabled": false}));
     let disabled = safe_mode::disabled();
     assert!(!disabled.is_empty());
@@ -4871,7 +4871,7 @@ fn an_update_put_back_that_fails_after_writing_keeps_a_disabled_plugin_off() {
     std::fs::create_dir_all(grants.join("block")).unwrap();
 
     crate::store::PUT_BACK_FAILS_AFTER_WRITE.set(true);
-    let update = json!({"dataBase64": vectorcraft_format::base64_encode(&changed), "grant": ["doc.read", "doc.write"], "replace": true});
+    let update = json!({"dataBase64": vectorwaraq_format::base64_encode(&changed), "grant": ["doc.read", "doc.write"], "replace": true});
     let installed = s.execute("plugin.install", &update);
     crate::store::PUT_BACK_FAILS_AFTER_WRITE.set(false);
     installed.unwrap();
@@ -4898,7 +4898,7 @@ fn a_plain_update_put_back_that_fails_after_writing_keeps_a_disabled_plugin_off(
     if !in_own_process("a_plain_update_put_back_that_fails_after_writing_keeps_a_disabled_plugin_off") {
         return;
     }
-    use vectorcraft_plugins::safe_mode;
+    use vectorwaraq_plugins::safe_mode;
     let folder = crate::tests_links::Folder::new("plugin-store-plain-put-back-fails-after-write");
     let id = "test.engine.permissions.plainputbacklate";
     let empty = json!({"objects": []});
@@ -4907,7 +4907,7 @@ fn a_plain_update_put_back_that_fails_after_writing_keeps_a_disabled_plugin_off(
     let grants = folder.0.join("grants.json");
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&approved), "grant": ["doc.read"]}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&approved), "grant": ["doc.read"]}));
     run(&mut s, "plugin.setEnabled", json!({"id": id, "enabled": false}));
     let disabled = safe_mode::disabled();
     assert!(!disabled.is_empty());
@@ -4918,7 +4918,7 @@ fn a_plain_update_put_back_that_fails_after_writing_keeps_a_disabled_plugin_off(
     std::fs::write(&grants, &full).unwrap();
 
     crate::store::PUT_BACK_FAILS_AFTER_WRITE.set(true);
-    let installed = s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&plain), "replace": true}));
+    let installed = s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&plain), "replace": true}));
     crate::store::PUT_BACK_FAILS_AFTER_WRITE.set(false);
     installed.unwrap();
     assert_eq!(std::fs::read(&file).unwrap(), approved, "the store holds the old module");
@@ -4939,7 +4939,7 @@ fn a_first_install_left_in_the_store_by_a_failed_put_back_turns_its_file_on() {
     if !in_own_process("a_first_install_left_in_the_store_by_a_failed_put_back_turns_its_file_on") {
         return;
     }
-    use vectorcraft_plugins::{registry, safe_mode};
+    use vectorwaraq_plugins::{registry, safe_mode};
     let folder = crate::tests_links::Folder::new("plugin-store-failed-put-back-first");
     let id = "test.engine.permissions.putbackfirst";
     let first = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
@@ -4951,7 +4951,7 @@ fn a_first_install_left_in_the_store_by_a_failed_put_back_turns_its_file_on() {
     std::fs::create_dir_all(grants.join("block")).unwrap();
 
     crate::store::PUT_BACK_FAILS.set(true);
-    let installed = s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&first), "grant": ["doc.read"]}));
+    let installed = s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&first), "grant": ["doc.read"]}));
     crate::store::PUT_BACK_FAILS.set(false);
     installed.unwrap();
     assert!(registry::get(id).is_some(), "the module runs in this session");
@@ -4984,7 +4984,7 @@ fn a_plugin_folder_skips_a_changed_module_until_it_is_approved() {
     let file = dir.0.join("asks.wasm");
     std::fs::write(&file, &first).unwrap();
     std::fs::write(dir.0.join("plain.wasm"), asking(plain, "null", &json!({"objects": []}))).unwrap();
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&first), "grant": ["doc.read"]}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&first), "grant": ["doc.read"]}));
     let path = json!({"path": dir.0.display().to_string()});
     let r = run(&mut s, "plugin.reload", path.clone());
     assert_eq!((r["loaded"].as_array().unwrap().len(), r["failed"].as_array().unwrap().len()), (2, 0), "{r}");
@@ -4997,10 +4997,10 @@ fn a_plugin_folder_skips_a_changed_module_until_it_is_approved() {
     assert!(failed[0]["file"].as_str().unwrap().ends_with("asks.wasm"), "{r}");
     let why = failed[0]["error"].as_str().unwrap();
     assert!(why.contains("needs approval") && why.contains("doc.read"), "{why}");
-    let hash = vectorcraft_plugins::permissions::sha256_hex(&first);
-    assert_eq!(vectorcraft_plugins::registry::get(id).unwrap().hash(), hash, "the module installed earlier stays");
+    let hash = vectorwaraq_plugins::permissions::sha256_hex(&first);
+    assert_eq!(vectorwaraq_plugins::registry::get(id).unwrap().hash(), hash, "the module installed earlier stays");
 
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&changed), "grant": ["doc.read"], "replace": true}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&changed), "grant": ["doc.read"], "replace": true}));
     let r = run(&mut s, "plugin.reload", path);
     assert_eq!(r["failed"], json!([]), "approved on its own, it loads: {r}");
     run(&mut s, "plugin.remove", json!({"id": id}));
@@ -5016,7 +5016,7 @@ fn a_filter_does_only_what_its_permissions_allow() {
     let id = rect(&mut s, 10.0, "#ff0000");
     let filter = |s: &mut Session, pid: &str| s.execute("plugin.run", &json!({"id": pid, "ids": [id.0]}));
     let grant = |s: &mut Session, wasm: &[u8], perms: Value| {
-        run(s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(wasm), "grant": perms, "replace": true}));
+        run(s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(wasm), "grant": perms, "replace": true}));
     };
     // Denied `doc.write`: renaming the object is refused, and the document and history stay.
     let reader = "test.engine.permissions.reader";
@@ -5051,7 +5051,7 @@ fn a_filter_does_only_what_its_permissions_allow() {
     run(
         &mut s,
         "plugin.install",
-        json!({"dataBase64": vectorcraft_format::base64_encode(&asking("test.engine.permissions.keeper", "null", &json!({"objects": [{"id": id.0}], "documentData": {"pen": 1}})))}),
+        json!({"dataBase64": vectorwaraq_format::base64_encode(&asking("test.engine.permissions.keeper", "null", &json!({"objects": [{"id": id.0}], "documentData": {"pen": 1}})))}),
     );
     filter(&mut s, "test.engine.permissions.keeper").unwrap();
     let stateless = "test.engine.permissions.keeper";
@@ -5088,12 +5088,12 @@ fn read_only_kind_field_and_omission_refuse_without_undo() {
         |id: &str| format!(r#"{{"id":"{id}","name":"Test {id}","kind":"filter","api":2,"permissions":["doc.read","doc.write"],"inputs":["type"]}}"#);
     // Each case installs another module under the same id, in place of the last (`replace: true`).
     let install_wat = |s: &mut Session, src: &str| {
-        let data = vectorcraft_format::base64_encode(&wat::parse_str(src).unwrap());
+        let data = vectorwaraq_format::base64_encode(&wat::parse_str(src).unwrap());
         run(s, "plugin.install", json!({"dataBase64": data, "grant": ["doc.read", "doc.write"], "replace": true}))
     };
     let echo = "test.engine.inputs.echo";
     let module = tpl::module(&reads(echo), tpl::ECHO, "", 1);
-    let data = vectorcraft_format::base64_encode(&wat::parse_str(&module).unwrap());
+    let data = vectorwaraq_format::base64_encode(&wat::parse_str(&module).unwrap());
     let e = s.execute("plugin.install", &json!({"dataBase64": data})).unwrap_err().to_string();
     assert!(e.contains("asks for the permissions doc.read, doc.write"), "{e}");
     let listed = install_wat(&mut s, &module);
@@ -5126,10 +5126,10 @@ fn read_only_kind_field_and_omission_refuse_without_undo() {
     install_wat(&mut s, &tpl::returning(&tpl::manifest(legacy, "filter", "{}"), &json!({"objects": [{"id": r.0, "name": "Kept"}]}).to_string()));
     assert_eq!(run(&mut s, "plugin.run", p(legacy))["ids"], json!([r.0]));
     assert_eq!(node(&s, r).name.as_deref(), Some("Kept"));
-    assert!(matches!(node(&s, t).kind, vectorcraft_doc::NodeKind::Text(_)), "the type stays");
+    assert!(matches!(node(&s, t).kind, vectorwaraq_doc::NodeKind::Text(_)), "the type stays");
     // A manifest that lists `inputs` below `api` 2 doesn't install.
     let old = format!(r#"{{"id":"{echo}","name":"Old","kind":"filter","inputs":["type"]}}"#);
-    let data = vectorcraft_format::base64_encode(&wat::parse_str(tpl::module(&old, tpl::ECHO, "", 1)).unwrap());
+    let data = vectorwaraq_format::base64_encode(&wat::parse_str(tpl::module(&old, tpl::ECHO, "", 1)).unwrap());
     let e = s.execute("plugin.install", &json!({"dataBase64": data})).unwrap_err().to_string();
     assert!(e.contains("`inputs` needs `api` 2"), "{e}");
 }
@@ -5142,8 +5142,8 @@ fn read_only_kind_field_and_omission_refuse_without_undo() {
 #[test]
 fn a_filter_that_writes_type_images_and_instances_is_one_undo_step() {
     use std::sync::Arc;
-    use vectorcraft_doc::{Appearance, Node, NodeKind, Symbol};
-    use vectorcraft_geom::Affine;
+    use vectorwaraq_doc::{Appearance, Node, NodeKind, Symbol};
+    use vectorwaraq_geom::Affine;
     let mut s = session();
     let r = rect(&mut s, 10.0, "#ff0000");
     let t = NodeId(run(&mut s, "text.create", json!({"x": 10, "y": 80, "text": "Hi"}))["id"].as_u64().unwrap());
@@ -5154,7 +5154,7 @@ fn a_filter_that_writes_type_images_and_instances_is_one_undo_step() {
             d.symbols.push(Symbol { name: name.into(), art, dynamic: false });
         }
         let layer = d.layers[0].id;
-        let im = vectorcraft_doc::ImageObject {
+        let im = vectorwaraq_doc::ImageObject {
             key: "none".into(),
             width: 4,
             height: 2,
@@ -5177,7 +5177,7 @@ fn a_filter_that_writes_type_images_and_instances_is_one_undo_step() {
     };
     let all = r#","writes":["type","image","symbolInstance"]"#;
     let put = |s: &mut Session, src: &str| {
-        let data = vectorcraft_format::base64_encode(&wat::parse_str(src).unwrap());
+        let data = vectorwaraq_format::base64_encode(&wat::parse_str(src).unwrap());
         run(s, "plugin.install", json!({"dataBase64": data, "grant": ["doc.read", "doc.write"], "replace": true}))
     };
     let p = |id: &str| json!({"id": id, "ids": [r.0, t.0, image.0, inst.0]});
@@ -5197,7 +5197,7 @@ fn a_filter_that_writes_type_images_and_instances_is_one_undo_step() {
     let (before, undo) = (s.doc().unwrap().doc.clone(), s.doc().unwrap().history.undo.len());
     assert_eq!(run(&mut s, "plugin.run", p(writer))["ids"], json!([r.0, t.0, image.0, inst.0]));
     assert_eq!(s.doc().unwrap().history.undo.len(), undo + 1, "one undo step");
-    let check = |d: &vectorcraft_doc::Document| {
+    let check = |d: &vectorwaraq_doc::Document| {
         let NodeKind::Text(x) = &d.node(t).unwrap().kind else { panic!("type") };
         assert_eq!(x.plain_text(), "Bye now");
         let NodeKind::Image(im) = &d.node(image).unwrap().kind else { panic!("image") };
@@ -5214,7 +5214,7 @@ fn a_filter_that_writes_type_images_and_instances_is_one_undo_step() {
     assert_eq!(s.doc().unwrap().doc.layers, before.layers);
     run(&mut s, "edit.redo", json!({}));
     assert_eq!(s.doc().unwrap().doc.layers, after.layers);
-    check(&vectorcraft_format::load(&vectorcraft_format::save(&after, false)).unwrap());
+    check(&vectorwaraq_format::load(&vectorwaraq_format::save(&after, false)).unwrap());
     // An echo changes nothing and records no undo step.
     let echo = "test.engine.writes.echo";
     put(&mut s, &tpl::module(&manifest(echo, all), tpl::ECHO, "", 1));
@@ -5255,7 +5255,7 @@ fn context_manifest(id: &str, context: &str, rest: &str) -> String {
 
 /// Installs `src` granted `doc.read` and `doc.write`, in place of any module with its id.
 fn install_reading(s: &mut Session, src: &str) -> Value {
-    let data = vectorcraft_format::base64_encode(&wat::parse_str(src).unwrap());
+    let data = vectorwaraq_format::base64_encode(&wat::parse_str(src).unwrap());
     run(s, "plugin.install", json!({"dataBase64": data, "grant": ["doc.read", "doc.write"], "replace": true}))
 }
 
@@ -5274,7 +5274,7 @@ fn an_unselected_filter_reads_the_document_context_it_asks_for() {
     run(&mut s, "layer.setCurrent", json!({"id": locked}));
     run(&mut s, "swatch.new", json!({"name": "Tone", "color": "#ff0000", "global": true}));
     run(&mut s, "select.none", json!({}));
-    s.doc_mut().unwrap().path = Some("/private/folder/Poster.vectorcraft".into());
+    s.doc_mut().unwrap().path = Some("/private/folder/Poster.vectorwaraq".into());
     let second = s.doc().unwrap().doc.artboards[1].id;
     s.doc_mut().unwrap().active_artboard = Some(second);
     let id = "test.engine.context";
@@ -5289,7 +5289,7 @@ fn an_unselected_filter_reads_the_document_context_it_asks_for() {
     assert_eq!(given["revision"], json!(st.revision));
     let board = &d.artboards[1];
     let settings = json!({
-        "name": "Poster.vectorcraft", "colorMode": "rgb", "units": d.units.label(), "width": board.rect.width(),
+        "name": "Poster.vectorwaraq", "colorMode": "rgb", "units": d.units.label(), "width": board.rect.width(),
         "height": board.rect.height(), "bleed": d.setup.bleed, "rasterEffectsPpi": d.raster_ppi(), "activeArtboard": second,
     });
     assert_eq!(given["settings"], settings);
@@ -5331,7 +5331,7 @@ fn an_unselected_filter_reads_the_document_context_it_asks_for() {
         format!(r#"{{"id":"{some}","name":"x","kind":"filter","api":3,"permissions":["doc.write"],"context":["layers"]}}"#),
         format!(r#"{{"id":"{some}","name":"x","kind":"filter","api":2,"permissions":["doc.read"],"context":["layers"]}}"#),
     ] {
-        let data = vectorcraft_format::base64_encode(&wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap());
+        let data = vectorwaraq_format::base64_encode(&wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap());
         let e = s.execute("plugin.install", &json!({"dataBase64": data, "grant": ["doc.read", "doc.write"], "replace": true})).unwrap_err();
         assert!(e.to_string().contains(needs), "{manifest}: {e}");
     }
@@ -5351,7 +5351,7 @@ fn a_plugin_command_reads_the_document_context_without_a_selection() {
             r#"{{"id":"{id}","name":"Test {id}","kind":"{kind}","api":3,"permissions":{permissions},"context":["layers"],"commands":[{{"id":"look","label":"Look"}}]}}"#
         );
         let src = tpl::when_given_else(&manifest, tpl::Given::Params, r#""layers":["#, &made, r#"{"objects":[]}"#);
-        let data = vectorcraft_format::base64_encode(&wat::parse_str(src).unwrap());
+        let data = vectorwaraq_format::base64_encode(&wat::parse_str(src).unwrap());
         let grant: Vec<Value> = serde_json::from_str(permissions).unwrap();
         run(&mut s, "plugin.install", json!({"dataBase64": data, "grant": grant, "replace": true}));
         run(&mut s, "select.none", json!({}));
@@ -5377,7 +5377,7 @@ fn the_document_context_is_capped_and_its_rows_cost_instructions() {
         s.edit("Set up", |d, _| {
             let base = d.swatches.last().unwrap().clone();
             let at = d.swatches.len();
-            d.swatches.extend((at..at + n).map(|i| vectorcraft_color::Swatch { name: format!("Many {i}"), ..base.clone() }));
+            d.swatches.extend((at..at + n).map(|i| vectorwaraq_color::Swatch { name: format!("Many {i}"), ..base.clone() }));
             Ok(())
         })
         .unwrap();
@@ -5414,15 +5414,15 @@ fn the_document_context_is_capped_and_its_rows_cost_instructions() {
 /// progress, and off it is kept as its own step before the plug-in is given its input.
 #[test]
 fn a_filter_that_writes_type_is_given_the_typing_in_progress() {
-    use vectorcraft_doc::NodeKind;
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use vectorwaraq_doc::NodeKind;
+    use vectorwaraq_tools::{PointerEvent, PointerKind};
     let manifest = |id: &str| {
         format!(
             r#"{{"id":"{id}","name":"Retype","kind":"filter","api":3,"permissions":["doc.read","doc.write"],"inputs":["type"],"writes":["type"]}}"#
         )
     };
     let put = |s: &mut Session, src: &str| {
-        let data = vectorcraft_format::base64_encode(&wat::parse_str(src).unwrap());
+        let data = vectorwaraq_format::base64_encode(&wat::parse_str(src).unwrap());
         run(s, "plugin.install", json!({"dataBase64": data, "grant": ["doc.read", "doc.write"], "replace": true}))
     };
     let plain = |s: &Session, t: NodeId| match &node(s, t).kind {
@@ -5483,9 +5483,9 @@ fn a_filter_that_writes_type_is_given_the_typing_in_progress() {
 #[test]
 fn a_run_past_the_memory_budget_fails_before_the_plugin_starts() {
     use std::sync::Arc;
-    use vectorcraft_doc::{Appearance, Node, NodeKind};
-    use vectorcraft_geom::FillRule;
-    use vectorcraft_plugins::{Limits, Plugin, registry};
+    use vectorwaraq_doc::{Appearance, Node, NodeKind};
+    use vectorwaraq_geom::FillRule;
+    use vectorwaraq_plugins::{Limits, Plugin, registry};
     let id = "test.engine.inputs.budget";
     let params: Vec<String> = (0..9).map(|i| format!(r#""p{i}":{{"type":"string","maxLength":4096}}"#)).collect();
     let manifest = format!(
@@ -5496,7 +5496,7 @@ fn a_run_past_the_memory_budget_fails_before_the_plugin_starts() {
     // One page of memory: the input and the parameters share 32 KiB. The module lists permissions,
     // so its grant is recorded first.
     let plugin = Plugin::load(&module, Limits { max_memory_bytes: 1 << 16, ..Limits::default() }).unwrap();
-    registry::grant(vectorcraft_plugins::permissions::GrantToken::after_engine_approval(vectorcraft_plugins::permissions::Grant {
+    registry::grant(vectorwaraq_plugins::permissions::GrantToken::after_engine_approval(vectorwaraq_plugins::permissions::Grant {
         id: id.into(),
         hash: plugin.hash().to_string(),
         permissions: plugin.manifest().permissions(),
@@ -5557,37 +5557,37 @@ fn granted_permissions_are_kept_and_folders_skip_the_rest() {
     let wasm = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "grant": ["doc.read"]}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "grant": ["doc.read"]}));
     assert!(folder.0.join("grants.json").is_file());
-    vectorcraft_plugins::registry::remove(id);
-    vectorcraft_plugins::registry::revoke(id);
+    vectorwaraq_plugins::registry::remove(id);
+    vectorwaraq_plugins::registry::revoke(id);
     let mut next = session();
     next.attach_plugin_store(folder.0.clone());
-    assert!(vectorcraft_plugins::registry::get(id).is_some(), "installed again from the store, as granted");
+    assert!(vectorwaraq_plugins::registry::get(id).is_some(), "installed again from the store, as granted");
     // Only a store's own grants count: the same module in another store without a grant is
     // skipped, and a grant given elsewhere is not written to that store.
     let other = crate::tests_links::Folder::new("plugin-store-grants-other");
     std::fs::write(other.0.join("copy.wasm"), &wasm).unwrap();
-    vectorcraft_plugins::registry::remove(id);
+    vectorwaraq_plugins::registry::remove(id);
     let mut elsewhere = session();
     elsewhere.attach_plugin_store(other.0.clone());
-    assert!(vectorcraft_plugins::registry::get(id).is_none(), "granted in another store only");
-    let e = elsewhere.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&wasm)})).unwrap_err().to_string();
+    assert!(vectorwaraq_plugins::registry::get(id).is_none(), "granted in another store only");
+    let e = elsewhere.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm)})).unwrap_err().to_string();
     assert!(e.contains("`grant`"), "a grant kept in another store doesn't count here: {e}");
     let lone = "test.engine.permissions.lone";
     let lone_wasm = asking(lone, r#"["doc.read"]"#, &json!({"objects": []}));
-    run(&mut elsewhere, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&lone_wasm), "grant": ["doc.read"]}));
+    run(&mut elsewhere, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&lone_wasm), "grant": ["doc.read"]}));
     let kept = std::fs::read_to_string(other.0.join("grants.json")).unwrap();
     assert!(kept.contains(lone) && !kept.contains(id), "{kept}");
     run(&mut elsewhere, "plugin.remove", json!({"id": lone}));
     assert!(!other.0.join("grants.json").exists(), "the last grant removed takes the file with it");
     // Without the grant it is skipped, and the file stays.
-    vectorcraft_plugins::registry::remove(id);
-    vectorcraft_plugins::registry::revoke(id);
+    vectorwaraq_plugins::registry::remove(id);
+    vectorwaraq_plugins::registry::revoke(id);
     std::fs::remove_file(folder.0.join("grants.json")).unwrap();
     let mut third = session();
     third.attach_plugin_store(folder.0.clone());
-    assert!(vectorcraft_plugins::registry::get(id).is_none(), "nobody granted it");
+    assert!(vectorwaraq_plugins::registry::get(id).is_none(), "nobody granted it");
     assert_eq!(store_files(&folder.0), 1, "the module stays in the store");
 
     // The Additional Plug-ins Folder skips it with a note until it is granted.
@@ -5597,39 +5597,39 @@ fn granted_permissions_are_kept_and_folders_skip_the_rest() {
     assert_eq!(r["loaded"], json!([]));
     let why = r["failed"][0]["error"].as_str().unwrap();
     assert!(why.contains("needs approval") && why.contains("doc.read"), "{why}");
-    run(&mut third, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "grant": ["doc.read"]}));
+    run(&mut third, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "grant": ["doc.read"]}));
     let r = run(&mut third, "plugin.reload", json!({"path": dir.0.display().to_string()}));
     assert_eq!(r["loaded"], json!([id]));
     run(&mut third, "plugin.remove", json!({"id": id}));
     // With a store attached, only that store's grants load it from the folder: a grant given in a
     // session without a store doesn't count.
     let mut storeless = session();
-    run(&mut storeless, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "grant": ["doc.read"]}));
-    vectorcraft_plugins::registry::remove(id);
-    assert!(vectorcraft_plugins::registry::granted(id).is_some(), "granted in the process");
+    run(&mut storeless, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "grant": ["doc.read"]}));
+    vectorwaraq_plugins::registry::remove(id);
+    assert!(vectorwaraq_plugins::registry::granted(id).is_some(), "granted in the process");
     let empty = crate::tests_links::Folder::new("plugin-store-grants-empty");
     let mut scoped = session();
     scoped.attach_plugin_store(empty.0.clone());
     let r = run(&mut scoped, "plugin.reload", json!({"path": dir.0.display().to_string()}));
-    vectorcraft_plugins::registry::revoke(id);
+    vectorwaraq_plugins::registry::revoke(id);
     assert_eq!(r["loaded"], json!([]), "a grant outside this store doesn't load it");
     let why = r["failed"][0]["error"].as_str().unwrap();
     assert!(why.contains("needs approval"), "{why}");
-    assert!(vectorcraft_plugins::registry::get(id).is_none(), "not installed");
+    assert!(vectorwaraq_plugins::registry::get(id).is_none(), "not installed");
     // The preference's folder is loaded again for a session whose store holds other grants.
     let pref_dir = crate::tests_links::Folder::new("plugin-folder-pref-grants");
     std::fs::write(pref_dir.0.join("asks.wasm"), &wasm).unwrap();
     let pref = json!({"key": "pluginsFolder", "value": pref_dir.0.display().to_string()});
     run(&mut scoped, "prefs.set", pref.clone());
-    assert!(vectorcraft_plugins::registry::get(id).is_none(), "nothing granted in this store");
+    assert!(vectorwaraq_plugins::registry::get(id).is_none(), "nothing granted in this store");
     let granting = crate::tests_links::Folder::new("plugin-store-grants-pref");
     let mut granted = session();
     granted.attach_plugin_store(granting.0.clone());
-    run(&mut granted, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "grant": ["doc.read"]}));
-    vectorcraft_plugins::registry::remove(id);
-    vectorcraft_plugins::registry::revoke(id);
+    run(&mut granted, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "grant": ["doc.read"]}));
+    vectorwaraq_plugins::registry::remove(id);
+    vectorwaraq_plugins::registry::revoke(id);
     run(&mut granted, "prefs.set", pref);
-    assert!(vectorcraft_plugins::registry::get(id).is_some(), "loaded under this store's grant");
+    assert!(vectorwaraq_plugins::registry::get(id).is_some(), "loaded under this store's grant");
     run(&mut granted, "plugin.remove", json!({"id": id}));
 }
 
@@ -5645,26 +5645,26 @@ fn stored_and_reload_grants_still_install() {
     let wasm = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
     let mut s = session();
     s.attach_plugin_store(store.0.clone());
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "grant": ["doc.read"]}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "grant": ["doc.read"]}));
     let forget = || {
-        vectorcraft_plugins::registry::remove(id);
-        vectorcraft_plugins::registry::revoke(id);
+        vectorwaraq_plugins::registry::remove(id);
+        vectorwaraq_plugins::registry::revoke(id);
     };
     forget();
     let mut next = session();
     next.attach_plugin_store(store.0.clone());
-    assert!(vectorcraft_plugins::registry::get(id).is_some(), "installed again from the store");
-    assert_eq!(vectorcraft_plugins::registry::granted(id).map(|g| g.hash), Some(vectorcraft_plugins::permissions::sha256_hex(&wasm)));
+    assert!(vectorwaraq_plugins::registry::get(id).is_some(), "installed again from the store");
+    assert_eq!(vectorwaraq_plugins::registry::granted(id).map(|g| g.hash), Some(vectorwaraq_plugins::permissions::sha256_hex(&wasm)));
     forget();
     let dir = crate::tests_links::Folder::new("plugin-folder-grants-reload");
     std::fs::write(dir.0.join("granted.wasm"), &wasm).unwrap();
     std::fs::write(dir.0.join("lone.wasm"), asking(lone, r#"["doc.read"]"#, &json!({"objects": []}))).unwrap();
     let r = run(&mut next, "plugin.reload", json!({"path": dir.0.display().to_string()}));
     assert_eq!(r["loaded"], json!([id]), "{r}");
-    assert!(vectorcraft_plugins::registry::granted(id).is_some(), "the store's grant is the process's too");
+    assert!(vectorwaraq_plugins::registry::granted(id).is_some(), "the store's grant is the process's too");
     let why = r["failed"][0]["error"].as_str().unwrap();
     assert!(why.contains("needs approval") && r["failed"][0]["file"].as_str().unwrap().ends_with("lone.wasm"), "{r}");
-    assert!(vectorcraft_plugins::registry::get(lone).is_none() && vectorcraft_plugins::registry::granted(lone).is_none());
+    assert!(vectorwaraq_plugins::registry::get(lone).is_none() && vectorwaraq_plugins::registry::granted(lone).is_none());
     run(&mut next, "plugin.remove", json!({"id": id}));
 }
 
@@ -5688,15 +5688,15 @@ fn a_grant_covers_only_the_module_it_was_given_to() {
         std::fs::read_dir(&folder.0).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|x| x == "wasm")).collect();
     assert_eq!(stored.len(), 1, "{stored:?}");
     std::fs::write(&stored[0], &other).unwrap();
-    vectorcraft_plugins::registry::remove(id);
-    vectorcraft_plugins::registry::revoke(id);
-    vectorcraft_plugins::registry::set_storage(id, None);
+    vectorwaraq_plugins::registry::remove(id);
+    vectorwaraq_plugins::registry::revoke(id);
+    vectorwaraq_plugins::registry::set_storage(id, None);
     let no_storage = |how: &str| {
-        assert!(vectorcraft_plugins::registry::storage(id).is_none(), "{how} gives another module the id's settings and cache");
+        assert!(vectorwaraq_plugins::registry::storage(id).is_none(), "{how} gives another module the id's settings and cache");
     };
     let mut next = session();
     next.attach_plugin_store(folder.0.clone());
-    assert!(vectorcraft_plugins::registry::get(id).is_none(), "another module isn't loaded under the grant");
+    assert!(vectorwaraq_plugins::registry::get(id).is_none(), "another module isn't loaded under the grant");
     no_storage("the next start");
     let dir = crate::tests_links::Folder::new("plugin-folder-grant-hash");
     std::fs::write(dir.0.join("other.wasm"), &other).unwrap();
@@ -5705,7 +5705,7 @@ fn a_grant_covers_only_the_module_it_was_given_to() {
     let why = r["failed"][0]["error"].as_str().unwrap();
     assert!(why.contains("needs approval"), "{why}");
     no_storage("a folder load");
-    let data = vectorcraft_format::base64_encode(&other);
+    let data = vectorwaraq_format::base64_encode(&other);
     let e = next.execute("plugin.install", &json!({"dataBase64": data, "replace": true})).unwrap_err().to_string();
     assert!(e.contains("`grant`"), "{e}");
     no_storage("a refused install");
@@ -5717,11 +5717,11 @@ fn a_grant_covers_only_the_module_it_was_given_to() {
     // installed at the next start and `plugin.inspect` asks for approval.
     for entry in [json!({"id": id, "permissions": ["settings", "cache"]}), json!({"id": id, "hash": "", "permissions": ["settings", "cache"]})] {
         std::fs::write(folder.0.join("grants.json"), crate::store::signed_grants_file(&folder.0, &json!([entry]).to_string())).unwrap();
-        vectorcraft_plugins::registry::remove(id);
-        vectorcraft_plugins::registry::revoke(id);
+        vectorwaraq_plugins::registry::remove(id);
+        vectorwaraq_plugins::registry::revoke(id);
         let mut again = session();
         again.attach_plugin_store(folder.0.clone());
-        assert!(vectorcraft_plugins::registry::get(id).is_none(), "a grant without a hash doesn't load the module: {entry}");
+        assert!(vectorwaraq_plugins::registry::get(id).is_none(), "a grant without a hash doesn't load the module: {entry}");
         assert_eq!(run(&mut again, "plugin.inspect", json!({"dataBase64": data}))["needsApproval"], json!(true), "{entry}");
         next = again;
     }
@@ -5745,15 +5745,15 @@ fn grants_this_version_cant_read_are_kept() {
     let later_wasm = asking(later, r#"["doc.read"]"#, &empty);
     let future = json!({"id": later, "hash": "00", "permissions": ["doc.read", "ui.tool"]});
     let invalid = json!({"id": "bad id/", "hash": "00", "permissions": ["doc.read"]});
-    let grant = json!({"id": kept, "hash": vectorcraft_plugins::permissions::sha256_hex(&kept_wasm), "permissions": ["doc.read"]});
+    let grant = json!({"id": kept, "hash": vectorwaraq_plugins::permissions::sha256_hex(&kept_wasm), "permissions": ["doc.read"]});
     let grants = folder.0.join("grants.json");
     std::fs::write(&grants, crate::store::signed_grants_file(&folder.0, &json!([future, grant, invalid]).to_string())).unwrap();
     std::fs::write(folder.0.join("kept.wasm"), &kept_wasm).unwrap();
     let entries = || crate::store::grant_entries(&std::fs::read(&grants).unwrap());
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
-    assert!(vectorcraft_plugins::registry::get(kept).is_some(), "the entries this version can't read don't drop the grant next to them");
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&added_wasm), "grant": ["doc.read"]}));
+    assert!(vectorwaraq_plugins::registry::get(kept).is_some(), "the entries this version can't read don't drop the grant next to them");
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&added_wasm), "grant": ["doc.read"]}));
     let now = entries();
     assert_eq!(now.len(), 4, "{now:?}");
     assert!(now.contains(&future) && now.contains(&invalid), "written back as they were: {now:?}");
@@ -5761,7 +5761,7 @@ fn grants_this_version_cant_read_are_kept() {
     run(&mut s, "plugin.remove", json!({"id": added}));
     assert_eq!(entries().len(), 3);
     // Granting the plug-in an entry names replaces that entry.
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&later_wasm), "grant": ["doc.read"]}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&later_wasm), "grant": ["doc.read"]}));
     let now = entries();
     assert!(!now.contains(&future), "{now:?}");
     assert_eq!(now.iter().filter(|e| e["id"] == later).count(), 1, "{now:?}");
@@ -5772,8 +5772,8 @@ fn grants_this_version_cant_read_are_kept() {
     // A file that doesn't hold a list is left as it is: installing still works in this session.
     for broken in [&b"[{\"id\": "[..], &b"{\"id\": \"x\"}"[..]] {
         std::fs::write(&grants, broken).unwrap();
-        run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&added_wasm), "grant": ["doc.read"]}));
-        assert!(vectorcraft_plugins::registry::get(added).is_some());
+        run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&added_wasm), "grant": ["doc.read"]}));
+        assert!(vectorwaraq_plugins::registry::get(added).is_some());
         assert_eq!(std::fs::read(&grants).unwrap(), broken, "not overwritten");
         run(&mut s, "plugin.remove", json!({"id": added}));
         assert_eq!(std::fs::read(&grants).unwrap(), broken, "not overwritten by a removal either");
@@ -5786,11 +5786,11 @@ fn grants_this_version_cant_read_are_kept() {
     let compact = crate::store::signed_grants_file(&folder.0, &serde_json::to_string(&many).unwrap());
     assert!(compact.len() < cap && serde_json::to_vec_pretty(&many).unwrap().len() > cap);
     std::fs::write(&grants, &compact).unwrap();
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&added_wasm), "grant": ["doc.read"]}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&added_wasm), "grant": ["doc.read"]}));
     let written = std::fs::read(&grants).unwrap();
     assert!(written.len() <= cap, "{}", written.len());
     assert_eq!(entries().len(), many.len() + 1);
-    let inspected = run(&mut s, "plugin.inspect", json!({"dataBase64": vectorcraft_format::base64_encode(&added_wasm)}));
+    let inspected = run(&mut s, "plugin.inspect", json!({"dataBase64": vectorwaraq_format::base64_encode(&added_wasm)}));
     assert_eq!(inspected["needsApproval"], json!(false), "the compact file is read back");
     run(&mut s, "plugin.remove", json!({"id": added}));
     let full = crate::store::signed_grants_file(
@@ -5799,7 +5799,7 @@ fn grants_this_version_cant_read_are_kept() {
     );
     assert!(full.len() < cap);
     std::fs::write(&grants, &full).unwrap();
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&added_wasm), "grant": ["doc.read"]}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&added_wasm), "grant": ["doc.read"]}));
     assert_eq!(std::fs::read(&grants).unwrap(), full, "not written past the cap");
     run(&mut s, "plugin.remove", json!({"id": added}));
 }
@@ -5890,29 +5890,29 @@ fn kept_generation(keys: &crate::store::grant_keys::MemoryGrantKeys, dir: &std::
 /// Whether the stored plug-in `id` loads from the plug-in store `dir` at a new start, and whether
 /// `plugin.inspect` of `data` (its module) then asks for approval.
 fn starts_from(dir: &std::path::Path, id: &str, data: &str) -> (bool, bool) {
-    vectorcraft_plugins::registry::remove(id);
-    vectorcraft_plugins::registry::revoke(id);
+    vectorwaraq_plugins::registry::remove(id);
+    vectorwaraq_plugins::registry::revoke(id);
     let mut next = session();
     next.attach_plugin_store(dir.to_path_buf());
     let asks = run(&mut next, "plugin.inspect", json!({"dataBase64": data}))["needsApproval"] == json!(true);
-    (vectorcraft_plugins::registry::get(id).is_some(), asks)
+    (vectorwaraq_plugins::registry::get(id).is_some(), asks)
 }
 
-/// The grants file as VectorCraft wrote it keeps its grants; once it is changed outside VectorCraft
+/// The grants file as VectorWaraq wrote it keeps its grants; once it is changed outside VectorWaraq
 /// it grants nothing, and its plug-ins ask again: a grant given more permissions, a grant added, the
 /// MAC taken out or cut short, a MAC made with another key, the file cut short, and the file copied
 /// into another plug-in folder.
 #[test]
-fn a_grants_file_changed_outside_vectorcraft_grants_nothing() {
+fn a_grants_file_changed_outside_vectorwaraq_grants_nothing() {
     use crate::store::grant_keys::{GrantKey, MemoryGrantKeys};
-    use vectorcraft_plugins::permissions::sha256_hex;
+    use vectorwaraq_plugins::permissions::sha256_hex;
     let folder = crate::tests_links::Folder::new("plugin-store-signed");
     let copy = crate::tests_links::Folder::new("plugin-store-signed-copy");
     let id = "test.engine.permissions.signed";
     let added = "test.engine.permissions.signedadded";
     let wasm = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
     let added_wasm = asking(added, r#"["doc.read"]"#, &json!({"objects": []}));
-    let (data, added_data) = (vectorcraft_format::base64_encode(&wasm), vectorcraft_format::base64_encode(&added_wasm));
+    let (data, added_data) = (vectorwaraq_format::base64_encode(&wasm), vectorwaraq_format::base64_encode(&added_wasm));
     let grants = folder.0.join("grants.json");
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
@@ -5970,13 +5970,13 @@ fn a_grants_file_changed_outside_vectorcraft_grants_nothing() {
 /// its entry out and leaves the rest unsigned.
 #[test]
 fn an_unsigned_grants_file_is_replaced_by_the_next_approval() {
-    use vectorcraft_plugins::permissions::sha256_hex;
+    use vectorwaraq_plugins::permissions::sha256_hex;
     let folder = crate::tests_links::Folder::new("plugin-store-unsigned");
     let id = "test.engine.permissions.unsigned";
     let other = "test.engine.permissions.unsignedother";
     let wasm = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
     let other_wasm = asking(other, r#"["doc.read"]"#, &json!({"objects": []}));
-    let data = vectorcraft_format::base64_encode(&wasm);
+    let data = vectorwaraq_format::base64_encode(&wasm);
     let grants = folder.0.join("grants.json");
     let entry = |id: &str, wasm: &[u8]| json!({"id": id, "hash": sha256_hex(wasm), "permissions": ["doc.read"]});
     let unsigned = serde_json::to_vec(&json!([entry(id, &wasm), entry(other, &other_wasm)])).unwrap();
@@ -6008,12 +6008,12 @@ fn an_unsigned_grants_file_is_replaced_by_the_next_approval() {
 #[test]
 fn a_grants_file_without_its_key_is_replaced_by_the_next_approval() {
     use crate::store::grant_keys::{GrantKey, GrantKeyStore, MemoryGrantKeys};
-    use vectorcraft_plugins::permissions::sha256_hex;
+    use vectorwaraq_plugins::permissions::sha256_hex;
     let folder = crate::tests_links::Folder::new("plugin-store-no-key");
     let id = "test.engine.permissions.nokey";
     let other = "test.engine.permissions.nokeyother";
     let wasm = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
-    let data = vectorcraft_format::base64_encode(&wasm);
+    let data = vectorwaraq_format::base64_encode(&wasm);
     let grants = folder.0.join("grants.json");
     let list = json!([{"id": id, "hash": sha256_hex(&wasm), "permissions": ["doc.read"]}, {"id": other, "hash": "0".repeat(64), "permissions": ["doc.read"]}]);
     let signed = {
@@ -6046,7 +6046,7 @@ fn an_unreachable_key_store_keeps_approvals_in_the_session() {
     let folder = crate::tests_links::Folder::new("plugin-store-unreachable-keys");
     let id = "test.engine.permissions.unreachable";
     let wasm = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
-    let data = vectorcraft_format::base64_encode(&wasm);
+    let data = vectorwaraq_format::base64_encode(&wasm);
     let grants = folder.0.join("grants.json");
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
@@ -6059,10 +6059,10 @@ fn an_unreachable_key_store_keeps_approvals_in_the_session() {
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
     let changed = asking(id, r#"["doc.read"]"#, &json!({"objects": [], "error": null}));
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&changed), "grant": ["doc.read"], "replace": true}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&changed), "grant": ["doc.read"], "replace": true}));
     assert_eq!(
-        vectorcraft_plugins::registry::get(id).map(|p| p.hash().to_string()),
-        Some(vectorcraft_plugins::permissions::sha256_hex(&changed)),
+        vectorwaraq_plugins::registry::get(id).map(|p| p.hash().to_string()),
+        Some(vectorwaraq_plugins::permissions::sha256_hex(&changed)),
         "it runs in this session"
     );
     assert_eq!(std::fs::read(&grants).unwrap(), written, "the grants file is left as it is");
@@ -6088,7 +6088,7 @@ fn a_removal_the_key_store_cannot_make_last_fails() {
     let folder = crate::tests_links::Folder::new("plugin-store-unreachable-remove");
     let id = "test.engine.permissions.unreachableremove";
     let wasm = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
-    let data = vectorcraft_format::base64_encode(&wasm);
+    let data = vectorwaraq_format::base64_encode(&wasm);
     let grants = folder.0.join("grants.json");
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
@@ -6100,7 +6100,7 @@ fn a_removal_the_key_store_cannot_make_last_fails() {
     let locked = ThreadKeys::using(UnreachableKeys);
     let refused = s.execute("plugin.remove", &json!({"id": id})).unwrap_err().to_string();
     assert!(refused.contains(crate::store::GRANT_NOT_REMOVED), "with the grants file gone: {refused}");
-    assert!(vectorcraft_plugins::registry::get(id).is_some() && module.exists(), "the plug-in stays installed");
+    assert!(vectorwaraq_plugins::registry::get(id).is_some() && module.exists(), "the plug-in stays installed");
     drop(locked);
     run(&mut s, "plugin.remove", json!({"id": id}));
     std::fs::write(&grants, &written).unwrap();
@@ -6110,8 +6110,8 @@ fn a_removal_the_key_store_cannot_make_last_fails() {
     std::fs::remove_file(&module).unwrap();
 
     let other = "test.engine.permissions.unreachableremoveother";
-    let plain = vectorcraft_format::base64_encode(&asking(id, "[]", &json!({"objects": []})));
-    let other_data = vectorcraft_format::base64_encode(&asking(other, r#"["doc.read"]"#, &json!({"objects": []})));
+    let plain = vectorwaraq_format::base64_encode(&asking(id, "[]", &json!({"objects": []})));
+    let other_data = vectorwaraq_format::base64_encode(&asking(other, r#"["doc.read"]"#, &json!({"objects": []})));
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
     run(&mut s, "plugin.install", json!({"dataBase64": other_data, "grant": ["doc.read"]}));
@@ -6121,7 +6121,7 @@ fn a_removal_the_key_store_cannot_make_last_fails() {
     let locked = ThreadKeys::using(UnreachableKeys);
     let refused = s.execute("plugin.remove", &json!({"id": id})).unwrap_err().to_string();
     assert!(refused.contains(crate::store::GRANT_NOT_REMOVED), "with a grants file that can't be checked: {refused}");
-    assert!(vectorcraft_plugins::registry::get(id).is_some() && module.exists(), "the plug-in stays installed");
+    assert!(vectorwaraq_plugins::registry::get(id).is_some() && module.exists(), "the plug-in stays installed");
     drop(locked);
     run(&mut s, "plugin.remove", json!({"id": id}));
     run(&mut s, "plugin.remove", json!({"id": other}));
@@ -6133,11 +6133,11 @@ fn a_removal_the_key_store_cannot_make_last_fails() {
 /// Removing an invalid id leaves the kept generation as it is.
 #[test]
 fn removing_a_stored_plugin_that_did_not_load_reports_it_removed() {
-    use vectorcraft_plugins::permissions::sha256_hex;
+    use vectorwaraq_plugins::permissions::sha256_hex;
     let folder = crate::tests_links::Folder::new("plugin-store-unloaded-remove");
     let id = "test.engine.permissions.unloadedremove";
     let wasm = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
-    let data = vectorcraft_format::base64_encode(&wasm);
+    let data = vectorwaraq_format::base64_encode(&wasm);
     let grants = folder.0.join("grants.json");
     let module = folder.0.join(format!("{}.wasm", crate::store::file_stem(id)));
     std::fs::write(&grants, serde_json::to_vec(&json!([{"id": id, "hash": sha256_hex(&wasm), "permissions": ["doc.read"]}])).unwrap()).unwrap();
@@ -6186,7 +6186,7 @@ fn removing_an_installed_plugin_whose_module_cant_be_deleted_keeps_it_installed(
     let _keys = ThreadKeys::using(SharedKeys::new(&keys));
     let folder = crate::tests_links::Folder::new("plugin-store-installed-remove-held");
     let id = "test.engine.permissions.installedremoveheld";
-    let data = vectorcraft_format::base64_encode(&asking(id, r#"["doc.read"]"#, &json!({"objects": []})));
+    let data = vectorwaraq_format::base64_encode(&asking(id, r#"["doc.read"]"#, &json!({"objects": []})));
     let module = folder.0.join(format!("{}.wasm", crate::store::file_stem(id)));
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
@@ -6205,14 +6205,14 @@ fn removing_an_installed_plugin_whose_module_cant_be_deleted_keeps_it_installed(
     std::fs::create_dir_all(module.join("held")).unwrap();
     let refused = s.execute("plugin.remove", &json!({"id": id})).unwrap_err().to_string();
     assert!(refused.contains("can't delete"), "{refused}");
-    assert!(vectorcraft_plugins::registry::get(id).is_some(), "the plug-in stays installed");
+    assert!(vectorwaraq_plugins::registry::get(id).is_some(), "the plug-in stays installed");
     assert!(module.exists());
     assert!(s.stored_plugin_grant(id) == stored_grant, "the stored grant is kept for the next launch");
     assert_eq!(std::fs::read(&setting).ok().as_deref(), Some(&b"{}"[..]), "the settings are moved back");
 
     std::fs::remove_dir_all(&module).unwrap();
     assert_eq!(s.execute("plugin.remove", &json!({"id": id})).ok(), Some(json!({"removed": id})), "a second removal removes it");
-    assert!(vectorcraft_plugins::registry::get(id).is_none() && !module.exists() && !data_dir.exists());
+    assert!(vectorwaraq_plugins::registry::get(id).is_none() && !module.exists() && !data_dir.exists());
     assert!(!s.holds_plugin_grant(id), "and its grant");
 }
 
@@ -6283,7 +6283,7 @@ fn an_earlier_grants_file_put_back_grants_nothing() {
     let other = "test.engine.permissions.earlierother";
     let wasm = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
     let other_wasm = asking(other, r#"["doc.read"]"#, &json!({"objects": []}));
-    let (data, other_data) = (vectorcraft_format::base64_encode(&wasm), vectorcraft_format::base64_encode(&other_wasm));
+    let (data, other_data) = (vectorwaraq_format::base64_encode(&wasm), vectorwaraq_format::base64_encode(&other_wasm));
     let grants = folder.0.join("grants.json");
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
@@ -6306,7 +6306,7 @@ fn an_earlier_grants_file_put_back_grants_nothing() {
     std::fs::write(&grants, &one).unwrap();
     assert_eq!(starts_from(&folder.0, id, &data), (false, true), "the last revoked grant doesn't come back");
 
-    // A grant revoked from a file edited outside VectorCraft doesn't come back with a signed copy
+    // A grant revoked from a file edited outside VectorWaraq doesn't come back with a signed copy
     // made before the edit either.
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
@@ -6334,7 +6334,7 @@ fn a_grant_revoked_without_a_signed_file_doesnt_come_back_with_one() {
     let folder = crate::tests_links::Folder::new("plugin-store-revoke-without-file");
     let id = "test.engine.permissions.revokedgone";
     let other = "test.engine.permissions.revokedgoneother";
-    let data = vectorcraft_format::base64_encode(&asking(id, r#"["doc.read"]"#, &json!({"objects": []})));
+    let data = vectorwaraq_format::base64_encode(&asking(id, r#"["doc.read"]"#, &json!({"objects": []})));
     let grants = folder.0.join("grants.json");
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
@@ -6391,8 +6391,8 @@ fn a_signed_grants_write_raises_the_generation_and_stays_signed() {
     let folder = crate::tests_links::Folder::new("plugin-store-generation");
     let id = "test.engine.permissions.generation";
     let other = "test.engine.permissions.generationother";
-    let data = vectorcraft_format::base64_encode(&asking(id, r#"["doc.read"]"#, &json!({"objects": []})));
-    let other_data = vectorcraft_format::base64_encode(&asking(other, r#"["doc.read"]"#, &json!({"objects": []})));
+    let data = vectorwaraq_format::base64_encode(&asking(id, r#"["doc.read"]"#, &json!({"objects": []})));
+    let other_data = vectorwaraq_format::base64_encode(&asking(other, r#"["doc.read"]"#, &json!({"objects": []})));
     let grants = folder.0.join("grants.json");
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
@@ -6422,7 +6422,7 @@ fn two_plugin_folders_keep_their_own_generations() {
     let first = crate::tests_links::Folder::new("plugin-store-generation-a");
     let second = crate::tests_links::Folder::new("plugin-store-generation-b");
     let ids = ["test.engine.permissions.foldera", "test.engine.permissions.folderaother", "test.engine.permissions.folderb"];
-    let data: Vec<String> = ids.iter().map(|id| vectorcraft_format::base64_encode(&asking(id, r#"["doc.read"]"#, &json!({"objects": []})))).collect();
+    let data: Vec<String> = ids.iter().map(|id| vectorwaraq_format::base64_encode(&asking(id, r#"["doc.read"]"#, &json!({"objects": []})))).collect();
     let mut a = session();
     a.attach_plugin_store(first.0.clone());
     run(&mut a, "plugin.install", json!({"dataBase64": data[0], "grant": ["doc.read"]}));
@@ -6445,14 +6445,14 @@ fn two_plugin_folders_keep_their_own_generations() {
 /// version runs, reads generation 0: a file signed at 0 keeps its grants, and the next write is at 3.
 #[test]
 fn a_key_without_a_generation_reads_generation_zero() {
-    use vectorcraft_plugins::permissions::sha256_hex;
+    use vectorwaraq_plugins::permissions::sha256_hex;
     let keys = std::sync::Arc::new(crate::store::grant_keys::MemoryGrantKeys::with_key(crate::store::grant_keys::GrantKey::from_bytes([5; 32])));
     let _keys = ThreadKeys::using(SharedKeys::new(&keys));
     let folder = crate::tests_links::Folder::new("plugin-store-generation-zero");
     let id = "test.engine.permissions.generationzero";
     let other = "test.engine.permissions.generationzeroother";
     let wasm = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
-    let data = vectorcraft_format::base64_encode(&wasm);
+    let data = vectorwaraq_format::base64_encode(&wasm);
     let grants = folder.0.join("grants.json");
     assert_eq!(crate::store::grant_keys::current_generation(&crate::store::plugin_store_key(&folder.0)), Ok(0));
     let file = crate::store::signed_grants_file(&folder.0, &json!([{"id": id, "hash": sha256_hex(&wasm), "permissions": ["doc.read"]}]).to_string());
@@ -6462,7 +6462,7 @@ fn a_key_without_a_generation_reads_generation_zero() {
     assert_eq!(starts_from(&folder.0, id, &data), (true, false), "the file at generation 0 keeps its grant");
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
-    let other_data = vectorcraft_format::base64_encode(&asking(other, r#"["doc.read"]"#, &json!({"objects": []})));
+    let other_data = vectorwaraq_format::base64_encode(&asking(other, r#"["doc.read"]"#, &json!({"objects": []})));
     run(&mut s, "plugin.install", json!({"dataBase64": other_data, "grant": ["doc.read"]}));
     assert_eq!(generation_of(&std::fs::read(&grants).unwrap()), Some(3));
     assert_eq!(starts_from(&folder.0, id, &data), (true, false));
@@ -6476,13 +6476,13 @@ fn a_key_without_a_generation_reads_generation_zero() {
 /// put back: with a key kept, the revoke raises the generation from 0.
 #[test]
 fn a_grant_revoked_while_a_generation_zero_file_is_gone_doesnt_come_back() {
-    use vectorcraft_plugins::permissions::sha256_hex;
+    use vectorwaraq_plugins::permissions::sha256_hex;
     let keys = std::sync::Arc::new(crate::store::grant_keys::MemoryGrantKeys::with_key(crate::store::grant_keys::GrantKey::from_bytes([6; 32])));
     let _keys = ThreadKeys::using(SharedKeys::new(&keys));
     let folder = crate::tests_links::Folder::new("plugin-store-generation-zero-revoke");
     let id = "test.engine.permissions.generationzerorevoke";
     let wasm = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
-    let data = vectorcraft_format::base64_encode(&wasm);
+    let data = vectorwaraq_format::base64_encode(&wasm);
     let grants = folder.0.join("grants.json");
     let file = crate::store::signed_grants_file(&folder.0, &json!([{"id": id, "hash": sha256_hex(&wasm), "permissions": ["doc.read"]}]).to_string());
     assert_eq!(generation_of(&file), Some(0));
@@ -6508,8 +6508,8 @@ fn a_grants_file_whose_generation_was_not_kept_grants_nothing() {
     let store = crate::store::plugin_store_key(&folder.0);
     let id = "test.engine.permissions.generationunkept";
     let other = "test.engine.permissions.generationunkeptother";
-    let data = vectorcraft_format::base64_encode(&asking(id, r#"["doc.read"]"#, &json!({"objects": []})));
-    let other_data = vectorcraft_format::base64_encode(&asking(other, r#"["doc.read"]"#, &json!({"objects": []})));
+    let data = vectorwaraq_format::base64_encode(&asking(id, r#"["doc.read"]"#, &json!({"objects": []})));
+    let other_data = vectorwaraq_format::base64_encode(&asking(other, r#"["doc.read"]"#, &json!({"objects": []})));
     let grants = folder.0.join("grants.json");
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
@@ -6545,8 +6545,8 @@ fn a_revoke_over_a_file_ahead_of_its_generation_leaves_it_granting_nothing() {
     let folder = crate::tests_links::Folder::new("plugin-store-revoke-ahead");
     let id = "test.engine.permissions.revokeahead";
     let other = "test.engine.permissions.revokeaheadother";
-    let data = vectorcraft_format::base64_encode(&asking(id, r#"["doc.read"]"#, &json!({"objects": []})));
-    let other_data = vectorcraft_format::base64_encode(&asking(other, r#"["doc.read"]"#, &json!({"objects": []})));
+    let data = vectorwaraq_format::base64_encode(&asking(id, r#"["doc.read"]"#, &json!({"objects": []})));
+    let other_data = vectorwaraq_format::base64_encode(&asking(other, r#"["doc.read"]"#, &json!({"objects": []})));
     let grants = folder.0.join("grants.json");
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
@@ -6578,7 +6578,7 @@ fn a_revoke_after_a_write_whose_generation_wasnt_kept_keeps_that_write_granting_
     let _keys = ThreadKeys::using(shared);
     let folder = crate::tests_links::Folder::new("plugin-store-revoke-after-unkept");
     let ids = ["test.engine.permissions.afterunkept", "test.engine.permissions.afterunkeptother", "test.engine.permissions.afterunkeptthird"];
-    let data: Vec<String> = ids.iter().map(|id| vectorcraft_format::base64_encode(&asking(id, r#"["doc.read"]"#, &json!({"objects": []})))).collect();
+    let data: Vec<String> = ids.iter().map(|id| vectorwaraq_format::base64_encode(&asking(id, r#"["doc.read"]"#, &json!({"objects": []})))).collect();
     let grants = folder.0.join("grants.json");
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
@@ -6610,7 +6610,7 @@ fn a_revoke_after_a_write_whose_generation_wasnt_kept_keeps_that_write_granting_
 /// when the file would not fit with a longer generation number.
 #[test]
 fn a_grants_file_that_fits_at_its_generation_is_written() {
-    use vectorcraft_plugins::permissions::sha256_hex;
+    use vectorwaraq_plugins::permissions::sha256_hex;
     let keys = std::sync::Arc::new(crate::store::grant_keys::MemoryGrantKeys::default());
     let _keys = ThreadKeys::using(SharedKeys::new(&keys));
     let folder = crate::tests_links::Folder::new("plugin-store-grants-fit");
@@ -6635,7 +6635,7 @@ fn a_grants_file_that_fits_at_its_generation_is_written() {
 /// comes from the key store alone.
 #[test]
 fn a_grants_file_at_the_largest_generations_doesnt_stop_a_revoke() {
-    use vectorcraft_plugins::permissions::sha256_hex;
+    use vectorwaraq_plugins::permissions::sha256_hex;
     for carried in [u64::MAX, u64::MAX - 1] {
         let keys = std::sync::Arc::new(crate::store::grant_keys::MemoryGrantKeys::default());
         let _keys = ThreadKeys::using(SharedKeys::new(&keys));
@@ -6643,7 +6643,7 @@ fn a_grants_file_at_the_largest_generations_doesnt_stop_a_revoke() {
         let folder = crate::tests_links::Folder::new(&format!("plugin-store-largest-generation-{}", u64::MAX - carried));
         let id = "test.engine.permissions.largestgeneration";
         let wasm = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
-        let data = vectorcraft_format::base64_encode(&wasm);
+        let data = vectorwaraq_format::base64_encode(&wasm);
         let grants = folder.0.join("grants.json");
         let edited = |entries: Value| json!({"version": 1, "generation": carried, "grants": entries, "mac": "0".repeat(64)}).to_string();
         let mut s = session();
@@ -6677,7 +6677,7 @@ fn a_grants_file_at_the_largest_generations_doesnt_stop_a_revoke() {
 /// and one that removes the last grant of a signed file.
 #[test]
 fn a_write_whose_generation_wasnt_kept_grants_nothing_after_a_revoke() {
-    use vectorcraft_plugins::permissions::sha256_hex;
+    use vectorwaraq_plugins::permissions::sha256_hex;
     for path in ["unsigned", "gone", "not-a-list", "signed"] {
         let keys = std::sync::Arc::new(crate::store::grant_keys::MemoryGrantKeys::default());
         let shared = SharedKeys::new(&keys);
@@ -6689,7 +6689,7 @@ fn a_write_whose_generation_wasnt_kept_grants_nothing_after_a_revoke() {
         let other = "test.engine.permissions.unkeptcopyother";
         let wasm = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
         let other_wasm = asking(other, r#"["doc.read"]"#, &json!({"objects": []}));
-        let (data, other_data) = (vectorcraft_format::base64_encode(&wasm), vectorcraft_format::base64_encode(&other_wasm));
+        let (data, other_data) = (vectorwaraq_format::base64_encode(&wasm), vectorwaraq_format::base64_encode(&other_wasm));
         let grants = folder.0.join("grants.json");
         let mut s = session();
         s.attach_plugin_store(folder.0.clone());
@@ -6732,8 +6732,8 @@ fn a_grants_write_that_fails_leaves_the_generation_raised() {
     let folder = crate::tests_links::Folder::new("plugin-store-write-fails");
     let id = "test.engine.permissions.writefails";
     let other = "test.engine.permissions.writefailsother";
-    let data = vectorcraft_format::base64_encode(&asking(id, r#"["doc.read"]"#, &json!({"objects": []})));
-    let other_data = vectorcraft_format::base64_encode(&asking(other, r#"["doc.read"]"#, &json!({"objects": []})));
+    let data = vectorwaraq_format::base64_encode(&asking(id, r#"["doc.read"]"#, &json!({"objects": []})));
+    let other_data = vectorwaraq_format::base64_encode(&asking(other, r#"["doc.read"]"#, &json!({"objects": []})));
     let grants = folder.0.join("grants.json");
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
@@ -6742,10 +6742,10 @@ fn a_grants_write_that_fails_leaves_the_generation_raised() {
     assert_eq!((generation_of(&earlier), kept(&folder.0)), (Some(3), Some(3)));
 
     crate::store::GRANTS_WRITE_FAILS.set(true);
-    let grant = vectorcraft_plugins::permissions::Grant {
+    let grant = vectorwaraq_plugins::permissions::Grant {
         id: other.into(),
-        hash: vectorcraft_plugins::permissions::sha256_hex(b"module"),
-        permissions: vec![vectorcraft_plugins::permissions::Permission::DocRead],
+        hash: vectorwaraq_plugins::permissions::sha256_hex(b"module"),
+        permissions: vec![vectorwaraq_plugins::permissions::Permission::DocRead],
     };
     let written = s.store_grant(other, Some(grant));
     crate::store::GRANTS_WRITE_FAILS.set(false);
@@ -6777,7 +6777,7 @@ fn a_revoke_whose_grants_file_cant_be_removed_doesnt_bring_the_grant_back() {
     let kept = |dir: &std::path::Path| kept_generation(&keys, dir);
     let folder = crate::tests_links::Folder::new("plugin-store-remove-fails");
     let id = "test.engine.permissions.removefails";
-    let data = vectorcraft_format::base64_encode(&asking(id, r#"["doc.read"]"#, &json!({"objects": []})));
+    let data = vectorwaraq_format::base64_encode(&asking(id, r#"["doc.read"]"#, &json!({"objects": []})));
     let grants = folder.0.join("grants.json");
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
@@ -6825,7 +6825,7 @@ fn the_kept_grants_generation_is_never_lowered() {
 /// to the largest value.
 #[test]
 fn a_kept_generation_near_the_largest_value_isnt_raised() {
-    use vectorcraft_plugins::permissions::{Grant, Permission, sha256_hex};
+    use vectorwaraq_plugins::permissions::{Grant, Permission, sha256_hex};
     for (kept_before, written) in [(u64::MAX - 2, None), (u64::MAX - 3, Some(u64::MAX))] {
         let keys = std::sync::Arc::new(crate::store::grant_keys::MemoryGrantKeys::default());
         let _keys = ThreadKeys::using(SharedKeys::new(&keys));
@@ -6834,7 +6834,7 @@ fn a_kept_generation_near_the_largest_value_isnt_raised() {
         let id = "test.engine.permissions.nearmax";
         let other = "test.engine.permissions.nearmaxother";
         let wasm = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
-        let data = vectorcraft_format::base64_encode(&wasm);
+        let data = vectorwaraq_format::base64_encode(&wasm);
         let grants = folder.0.join("grants.json");
         let mut s = session();
         s.attach_plugin_store(folder.0.clone());
@@ -6864,8 +6864,8 @@ fn a_kept_generation_near_the_largest_value_isnt_raised() {
             }
         }
         std::fs::remove_file(&grants).unwrap();
-        vectorcraft_plugins::registry::remove(id);
-        vectorcraft_plugins::registry::revoke(id);
+        vectorwaraq_plugins::registry::remove(id);
+        vectorwaraq_plugins::registry::revoke(id);
     }
 }
 
@@ -6877,12 +6877,12 @@ fn a_stored_heavy_filter_keeps_its_budget() {
     let id = "test.engine.storedheavy";
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&heavy(id, 1)), "allowHeavy": true}));
-    vectorcraft_plugins::registry::remove(id);
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&heavy(id, 1)), "allowHeavy": true}));
+    vectorwaraq_plugins::registry::remove(id);
     let mut next = session();
     next.attach_plugin_store(folder.0.clone());
-    let plugin = vectorcraft_plugins::registry::get(id).expect("installed again from the store");
-    assert_eq!(plugin.limits().fuel_base, vectorcraft_plugins::HEAVY_FUEL);
+    let plugin = vectorwaraq_plugins::registry::get(id).expect("installed again from the store");
+    assert_eq!(plugin.limits().fuel_base, vectorwaraq_plugins::HEAVY_FUEL);
     run(&mut next, "plugin.remove", json!({"id": id}));
 }
 
@@ -6895,7 +6895,7 @@ fn a_filter_run_made_elsewhere_is_applied_by_plugin_run() {
     use cmd::plugin::FilterRun;
     let mut s = session();
     let id = "test.engine.handin";
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&heavy(id, 1)), "allowHeavy": true}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&heavy(id, 1)), "allowHeavy": true}));
     let p = json!({"id": id, "ids": []});
     let named = |s: &Session, ids: &Value| s.doc().unwrap().doc.node(NodeId(ids[0].as_u64().unwrap())).unwrap().name.clone();
     // What it computed, as the app hands it in; here marked, so the test sees which output applied.
@@ -6921,7 +6921,7 @@ fn a_filter_run_made_elsewhere_is_applied_by_plugin_run() {
     assert_eq!(named(&s, &made).as_deref(), Some("Plug-in"), "made for objects that changed since");
     // A plug-in installed again is another one.
     let again = FilterRun::prepare(&s, &p).unwrap();
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&heavy(id, 1)), "allowHeavy": true}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&heavy(id, 1)), "allowHeavy": true}));
     assert!(!again.current(&s));
     again.hand_in(&mut s, output.into_bytes());
     let made = run(&mut s, "plugin.run", p)["ids"].clone();
@@ -6938,7 +6938,7 @@ fn a_filter_run_made_elsewhere_keeps_its_document_data() {
     let id = "test.engine.handindata";
     let manifest = format!(r#"{{"id":"{id}","name":"Test {id}","version":"1","kind":"filter","budget":"heavy"}}"#);
     let install = |s: &mut Session, src: String| {
-        let data = vectorcraft_format::base64_encode(&wat::parse_str(src).unwrap());
+        let data = vectorwaraq_format::base64_encode(&wat::parse_str(src).unwrap());
         run(s, "plugin.install", json!({"dataBase64": data, "allowHeavy": true, "replace": true}));
     };
     // It first keeps the pens it found with the document.
@@ -6973,7 +6973,7 @@ fn a_level_2_filter_installs_with_progress_granted_and_reports_to_the_caller() {
     let id = "test.engine.level2";
     let manifest = format!(r#"{{"id":"{id}","name":"Test {id}","kind":"filter","api":2,"permissions":["doc.read","doc.write","progress"]}}"#);
     let wasm = wat::parse_str(tpl::cooperating(&manifest, 1000, r#"{"objects":[]}"#, r#"{"objects":[]}"#)).unwrap();
-    let data = vectorcraft_format::base64_encode(&wasm);
+    let data = vectorwaraq_format::base64_encode(&wasm);
     let inspected = run(&mut s, "plugin.inspect", json!({"dataBase64": data}));
     assert_eq!((&inspected["needsApproval"], &inspected["permissions"]), (&json!(true), &json!(["doc.read", "doc.write", "progress"])));
     let e = s.execute("plugin.install", &json!({"dataBase64": data, "grant": ["doc.read", "doc.write"]})).unwrap_err().to_string();
@@ -6995,7 +6995,7 @@ fn a_level_2_filter_installs_with_progress_granted_and_reports_to_the_caller() {
 fn approval(id: &str, wasm: &[u8], permissions: &[&str], heavy: bool) -> crate::cmd::plugin::InstallApproval {
     crate::cmd::plugin::InstallApproval {
         id: id.into(),
-        hash: vectorcraft_plugins::permissions::sha256_hex(wasm),
+        hash: vectorwaraq_plugins::permissions::sha256_hex(wasm),
         permissions: permissions.iter().map(|p| p.to_string()).collect(),
         heavy,
     }
@@ -7010,7 +7010,7 @@ fn a_request_cannot_grant_what_only_a_person_approves() {
     let mut s = strict_session();
     let id = "test.engine.approval";
     let wasm = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
-    let data = vectorcraft_format::base64_encode(&wasm);
+    let data = vectorwaraq_format::base64_encode(&wasm);
     let refused = "take effect only in a session started with --allow-plugin-grants";
     let e = s.execute("plugin.install", &json!({"dataBase64": data, "grant": ["doc.read"]})).unwrap_err().to_string();
     assert!(e.contains(refused), "{e}");
@@ -7019,7 +7019,7 @@ fn a_request_cannot_grant_what_only_a_person_approves() {
     let batch = json!({"commands": [{"command": "plugin.install", "params": {"dataBase64": data, "grant": ["doc.read"]}}]});
     let e = s.execute("command.batch", &batch).unwrap_err().to_string();
     assert!(e.contains(refused), "a batch can't grant: {e}");
-    assert!(vectorcraft_plugins::registry::get(id).is_none());
+    assert!(vectorwaraq_plugins::registry::get(id).is_none());
 
     // Approved for other bytes, for another id or for other permissions: refused, and spent.
     let other = asking(id, r#"["doc.read"]"#, &json!({"objects": [{"name": "x"}]}));
@@ -7032,12 +7032,12 @@ fn a_request_cannot_grant_what_only_a_person_approves() {
         let e = s.execute("plugin.install", &json!({"dataBase64": data, "grant": ["doc.read"]})).unwrap_err().to_string();
         assert!(e.contains(refused), "{e}");
     }
-    assert!(vectorcraft_plugins::registry::get(id).is_none());
+    assert!(vectorwaraq_plugins::registry::get(id).is_none());
 
     // The approval for this module installs it once.
     s.approve_plugin_install(approval(id, &wasm, &["doc.read"], false));
     run(&mut s, "plugin.install", json!({"dataBase64": data, "grant": ["doc.read"]}));
-    assert_eq!(vectorcraft_plugins::registry::granted(id).map(|g| g.hash), Some(vectorcraft_plugins::permissions::sha256_hex(&wasm)));
+    assert_eq!(vectorwaraq_plugins::registry::granted(id).map(|g| g.hash), Some(vectorwaraq_plugins::permissions::sha256_hex(&wasm)));
     let e = s.execute("plugin.install", &json!({"dataBase64": data, "grant": ["doc.read"]})).unwrap_err().to_string();
     assert!(e.contains(refused), "the approval was spent: {e}");
     // A hash already approved installs without one.
@@ -7059,7 +7059,7 @@ fn a_request_cannot_grant_what_only_a_person_approves() {
     // The heavy budget needs its own agreement.
     let heavy_id = "test.engine.approval.heavy";
     let heavy_wasm = heavy(heavy_id, 1);
-    let heavy_data = vectorcraft_format::base64_encode(&heavy_wasm);
+    let heavy_data = vectorwaraq_format::base64_encode(&heavy_wasm);
     let e = s.execute("plugin.install", &json!({"dataBase64": heavy_data, "allowHeavy": true})).unwrap_err().to_string();
     assert!(e.contains(refused), "{e}");
     // Without a `permissions` list it has the ones its kind implies.
@@ -7088,7 +7088,7 @@ fn a_module_approved_in_the_app_installs_from_a_strict_session_with_its_store() 
     let folder = crate::tests_links::Folder::new("plugin-approval-store");
     let id = "test.engine.approval.store";
     let wasm = asking(id, r#"["doc.read"]"#, &json!({"objects": []}));
-    let data = vectorcraft_format::base64_encode(&wasm);
+    let data = vectorwaraq_format::base64_encode(&wasm);
     let mut desktop = strict_session();
     desktop.attach_plugin_store(folder.0.clone());
     desktop.approve_plugin_install(approval(id, &wasm, &["doc.read"], false));
@@ -7097,23 +7097,23 @@ fn a_module_approved_in_the_app_installs_from_a_strict_session_with_its_store() 
 
     // Another process starts with an empty registry and the store's grants.
     let forget = || {
-        vectorcraft_plugins::registry::remove(id);
-        vectorcraft_plugins::registry::revoke(id);
+        vectorwaraq_plugins::registry::remove(id);
+        vectorwaraq_plugins::registry::revoke(id);
     };
     forget();
     let mut headless = strict_session();
     headless.attach_plugin_store(folder.0.clone());
     forget();
     run(&mut headless, "plugin.install", json!({"dataBase64": data}));
-    assert_eq!(vectorcraft_plugins::registry::get(id).map(|p| p.hash().to_string()), Some(vectorcraft_plugins::permissions::sha256_hex(&wasm)));
+    assert_eq!(vectorwaraq_plugins::registry::get(id).map(|p| p.hash().to_string()), Some(vectorwaraq_plugins::permissions::sha256_hex(&wasm)));
 
     let other = asking(id, r#"["doc.read"]"#, &json!({"objects": [{"name": "x"}]}));
-    let other_data = vectorcraft_format::base64_encode(&other);
+    let other_data = vectorwaraq_format::base64_encode(&other);
     let e = headless.execute("plugin.install", &json!({"dataBase64": other_data, "replace": true})).unwrap_err().to_string();
     assert!(e.contains("approve them in the desktop app"), "{e}");
     let e = headless.execute("plugin.install", &json!({"dataBase64": other_data, "replace": true, "grant": ["doc.read"]})).unwrap_err().to_string();
     assert!(e.contains("take effect only in a session started with --allow-plugin-grants"), "{e}");
-    assert_eq!(vectorcraft_plugins::registry::get(id).map(|p| p.hash().to_string()), Some(vectorcraft_plugins::permissions::sha256_hex(&wasm)));
+    assert_eq!(vectorwaraq_plugins::registry::get(id).map(|p| p.hash().to_string()), Some(vectorwaraq_plugins::permissions::sha256_hex(&wasm)));
     run(&mut headless, "plugin.remove", json!({"id": id}));
 }
 
@@ -7123,11 +7123,11 @@ fn a_module_approved_in_the_app_installs_from_a_strict_session_with_its_store() 
 fn a_cancelled_filter_run_changes_nothing() {
     let mut s = session();
     let id = "test.engine.cancelled";
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&heavy(id, 1 << 40)), "allowHeavy": true}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&heavy(id, 1 << 40)), "allowHeavy": true}));
     let before = s.doc().unwrap().doc.clone();
-    let token = vectorcraft_doc::cancel::CancelToken::new();
+    let token = vectorwaraq_doc::cancel::CancelToken::new();
     token.cancel();
-    let r = vectorcraft_doc::cancel::scope(&token, None, || s.execute("plugin.run", &json!({"id": id})));
+    let r = vectorwaraq_doc::cancel::scope(&token, None, || s.execute("plugin.run", &json!({"id": id})));
     assert!(matches!(r, Err(EngineError::Cancelled)), "{r:?}");
     assert_eq!(s.doc().unwrap().doc, before);
 }
@@ -7151,14 +7151,14 @@ fn the_plugin_instruction_budget_preference_sets_a_filter_run_s_instructions() {
     assert_eq!((&s.doc().unwrap().doc, s.doc().unwrap().history.undo.len()), (&before, undo));
 
     run(&mut s, "prefs.set", json!({"key": "pluginInstructionBudget", "value": "large"}));
-    let light = vectorcraft_plugins::Limits::default();
+    let light = vectorwaraq_plugins::Limits::default();
     let large = FilterRun::prepare(&s, &p).unwrap().limits().clone();
-    assert_eq!(large, vectorcraft_plugins::Limits { fuel_base: vectorcraft_plugins::LARGE_FUEL, ..light.clone() });
+    assert_eq!(large, vectorwaraq_plugins::Limits { fuel_base: vectorwaraq_plugins::LARGE_FUEL, ..light.clone() });
     assert_eq!((large.fuel_per_byte, large.wall_time_ms), (light.fuel_per_byte, light.wall_time_ms));
     // Cancel still stops it, and it changes nothing.
-    let token = vectorcraft_doc::cancel::CancelToken::new();
+    let token = vectorwaraq_doc::cancel::CancelToken::new();
     token.cancel();
-    let r = vectorcraft_doc::cancel::scope(&token, None, || s.execute("plugin.run", &p));
+    let r = vectorwaraq_doc::cancel::scope(&token, None, || s.execute("plugin.run", &p));
     assert!(matches!(r, Err(EngineError::Cancelled)), "{r:?}");
     assert_eq!((&s.doc().unwrap().doc, s.doc().unwrap().history.undo.len()), (&before, undo));
     let made = run(&mut s, "plugin.run", p.clone())["ids"].clone();
@@ -7167,12 +7167,12 @@ fn the_plugin_instruction_budget_preference_sets_a_filter_run_s_instructions() {
 
     // A heavy filter keeps its larger budget with either choice.
     let heavy_id = "test.engine.largebudget.heavy";
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&heavy(heavy_id, 1)), "allowHeavy": true}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&heavy(heavy_id, 1)), "allowHeavy": true}));
     let hp = json!({"id": heavy_id, "ids": []});
     for budget in ["large", "normal"] {
         run(&mut s, "prefs.set", json!({"key": "pluginInstructionBudget", "value": budget}));
         let limits = FilterRun::prepare(&s, &hp).unwrap().limits().clone();
-        let heavy_limits = (vectorcraft_plugins::HEAVY_FUEL, vectorcraft_plugins::HEAVY_WALL_TIME_MS);
+        let heavy_limits = (vectorwaraq_plugins::HEAVY_FUEL, vectorwaraq_plugins::HEAVY_WALL_TIME_MS);
         assert_eq!((limits.fuel_base, limits.wall_time_ms), heavy_limits, "{budget}");
     }
 
@@ -7317,7 +7317,7 @@ fn placed_plugin_commands_are_listed_in_their_menu() {
     // Inspecting a plug-in that is not installed reports what installing it gives: of two commands
     // with one label at one spot, the second stays in its submenu.
     let twice = r#"[{"id":"a","label":"Low","menu":{"path":["Select"]}},{"id":"b","label":"Low","menu":{"path":["Select"]}}]"#;
-    let data = vectorcraft_format::base64_encode(&wat::parse_str(placing("test.engine.place.eel", "Eel", twice)).unwrap());
+    let data = vectorwaraq_format::base64_encode(&wat::parse_str(placing("test.engine.place.eel", "Eel", twice)).unwrap());
     let inspected = run(&mut s, "plugin.inspect", json!({"dataBase64": data}));
     assert!(inspected["commands"][0]["menu"].get("placed").is_none(), "{inspected}");
     assert_eq!(inspected["commands"][1]["menu"]["placed"], json!(false), "{inspected}");
@@ -7485,8 +7485,8 @@ fn effect_commands_labels_and_malformed_entries() {
         r#"{{"id":"{id}","name":"Cmd Test","version":"1","kind":"effect","permissions":["doc.read","effect.render"],"commands":[{{"id":"flip","label":"Flip"}}]}}"#
     );
     let wasm = wat::parse_str(tpl::returning(&listed, triangle)).unwrap();
-    let hash = vectorcraft_plugins::permissions::sha256_hex(&wasm);
-    let grant = json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "grant": ["doc.read", "effect.render"], "hash": hash});
+    let hash = vectorwaraq_plugins::permissions::sha256_hex(&wasm);
+    let grant = json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "grant": ["doc.read", "effect.render"], "hash": hash});
     run(&mut s, "plugin.install", grant);
     let (before, undo) = (s.doc().unwrap().doc.clone(), s.doc().unwrap().history.undo.len());
     let e = s.execute(&crate::cmd::plugin::command_id(id, "flip"), &json!({})).unwrap_err().to_string();
@@ -7497,9 +7497,9 @@ fn effect_commands_labels_and_malformed_entries() {
 
     let bad = id.replace("effect", "bad");
     let wasm = wat::parse_str(tpl::module(&with_commands(&bad, "filter", r#"[{"id":"ok","label":"A"},{"id":"Bad","label":"B"}]"#), tpl::ECHO, "", 1));
-    let e = s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&wasm.unwrap())})).unwrap_err().to_string();
+    let e = s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm.unwrap())})).unwrap_err().to_string();
     assert!(e.contains("command `Bad`"), "{e}");
-    assert!(vectorcraft_plugins::registry::get(&bad).is_none());
+    assert!(vectorwaraq_plugins::registry::get(&bad).is_none());
 }
 
 /// A filter `id` of API level 2 that lists `settings` and `cache`, whose `vc_run` runs `first`
@@ -7521,13 +7521,13 @@ const READS: &str =
     (if (i32.ne (i32.load (i32.const 0x3000)) (i32.load (i32.const 0x2100))) (then unreachable))";
 
 fn install_storing(s: &mut Session, id: &str, first: &str) -> Value {
-    let data = vectorcraft_format::base64_encode(&storing(id, first));
+    let data = vectorwaraq_format::base64_encode(&storing(id, first));
     run(s, "plugin.install", json!({"dataBase64": data, "grant": ["settings", "cache"]}))
 }
 
 /// [`install_storing`] in place of another module with the same id (`replace: true`).
 fn replace_storing(s: &mut Session, id: &str, first: &str) -> Value {
-    let data = vectorcraft_format::base64_encode(&storing(id, first));
+    let data = vectorwaraq_format::base64_encode(&storing(id, first));
     run(s, "plugin.install", json!({"dataBase64": data, "grant": ["settings", "cache"], "replace": true}))
 }
 
@@ -7551,7 +7551,7 @@ fn plugins_keep_settings_and_a_cache_of_their_own_in_the_store() {
     assert_eq!(run(&mut s, "plugin.info", json!({"id": id}))["cacheBytes"], json!(3));
 
     // A restart: installed again from the store, and replaced by a module that reads.
-    vectorcraft_plugins::registry::remove(id);
+    vectorwaraq_plugins::registry::remove(id);
     let mut next = session();
     next.attach_plugin_store(folder.0.clone());
     let listed = run(&mut next, "plugin.list", json!({}));
@@ -7611,9 +7611,9 @@ fn plugin_storage_behind_a_link_is_left_alone() {
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
     install_storing(&mut s, id, "");
-    let st = vectorcraft_plugins::registry::storage(id).unwrap();
-    let m = &mut vectorcraft_plugins::storage::Meter::unlimited();
-    assert_eq!(st.set_setting("zoom", b"hello", m), Err(vectorcraft_plugins::storage::StorageError::Unavailable));
+    let st = vectorwaraq_plugins::registry::storage(id).unwrap();
+    let m = &mut vectorwaraq_plugins::storage::Meter::unlimited();
+    assert_eq!(st.set_setting("zoom", b"hello", m), Err(vectorwaraq_plugins::storage::StorageError::Unavailable));
     run(&mut s, "plugin.remove", json!({"id": id}));
     assert!(kept.is_file(), "left where the link leads");
 }
@@ -7630,7 +7630,7 @@ fn removing_an_id_that_is_not_installed_deletes_its_storage() {
     std::fs::create_dir_all(dir.join("cache")).unwrap();
     std::fs::write(dir.join("settings.json"), b"{}").unwrap();
     std::fs::write(dir.join("cache").join("tile.bin"), b"abc").unwrap();
-    assert!(vectorcraft_plugins::registry::get(id).is_none());
+    assert!(vectorwaraq_plugins::registry::get(id).is_none());
     assert_eq!(run(&mut s, "plugin.remove", json!({"id": id})), json!({"removed": id}));
     assert!(!dir.exists(), "the storage of an id that isn't installed is deleted");
     assert!(s.execute("plugin.remove", &json!({"id": id})).is_err(), "nothing left to remove");
@@ -7674,13 +7674,13 @@ fn plugin_commands_run_with_empty_params_keep_other_plugins_caches() {
 /// settings start empty; a write past a cap fails and changes nothing; cache entries whose names
 /// differ only in case are two files; a removed plug-in's storage takes no more writes.
 fn plugin_storage_is_capped_and_survives_a_damaged_settings_file() {
-    use vectorcraft_plugins::storage::{self, Meter, StorageError};
+    use vectorwaraq_plugins::storage::{self, Meter, StorageError};
     let folder = crate::tests_links::Folder::new("plugin-storage-caps");
     let id = "test.engine.storagecaps";
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
     install_storing(&mut s, id, "");
-    let st = vectorcraft_plugins::registry::storage(id).unwrap();
+    let st = vectorwaraq_plugins::registry::storage(id).unwrap();
     let dir = crate::store::plugin_data_dir(&folder.0, id);
     std::fs::create_dir_all(&dir).unwrap();
     let m = &mut Meter::unlimited();
@@ -7708,7 +7708,7 @@ fn plugin_storage_is_capped_and_survives_a_damaged_settings_file() {
 
     // At most 1 MiB in all: eleven values of 64 KiB fit, a twelfth doesn't, and nothing changes.
     let big = vec![7_u8; storage::MAX_SETTING_BYTES];
-    let keys: std::collections::BTreeMap<String, String> = (0..11).map(|i| (format!("k{i}"), vectorcraft_format::base64_encode(&big))).collect();
+    let keys: std::collections::BTreeMap<String, String> = (0..11).map(|i| (format!("k{i}"), vectorwaraq_format::base64_encode(&big))).collect();
     std::fs::write(dir.join("settings.json"), serde_json::to_vec(&keys).unwrap()).unwrap();
     assert_eq!(st.set_setting("k11", &big, m), Err(StorageError::Full));
     assert_eq!((st.setting("k11", m).unwrap(), st.setting("k0", m).unwrap()), (None, Some(big.clone())));
@@ -7747,7 +7747,7 @@ fn plugin_storage_is_capped_and_survives_a_damaged_settings_file() {
     // An id that differs only in case has storage of its own, which removing this one leaves.
     let upper_id = "test.engine.StorageCaps";
     s.attach_plugin_storage(&s.plugin_store_turn().unwrap(), upper_id);
-    let upper = vectorcraft_plugins::registry::storage(upper_id).unwrap();
+    let upper = vectorwaraq_plugins::registry::storage(upper_id).unwrap();
     assert_eq!(upper.setting("k0", m).unwrap(), None);
     upper.set_setting("k0", b"upper", m).unwrap();
     assert_eq!(st.setting("k0", m).unwrap(), Some(big));
@@ -7770,10 +7770,10 @@ fn plugin_storage_is_capped_and_survives_a_damaged_settings_file() {
 /// Files larger than the storage reads are not read: a settings file larger than 1 MiB, although
 /// each of its values would fit, is moved aside and the settings start empty; a cache entry file
 /// larger than an entry may be fails as unavailable. `st` is the storage in `dir`.
-fn plugin_storage_skips_oversize_files(st: &dyn vectorcraft_plugins::storage::Storage, dir: &std::path::Path) {
-    use vectorcraft_plugins::storage::{self, Meter, StorageError};
+fn plugin_storage_skips_oversize_files(st: &dyn vectorwaraq_plugins::storage::Storage, dir: &std::path::Path) {
+    use vectorwaraq_plugins::storage::{self, Meter, StorageError};
     let m = &mut Meter::unlimited();
-    let value = vectorcraft_format::base64_encode(&vec![7_u8; storage::MAX_SETTING_BYTES]);
+    let value = vectorwaraq_format::base64_encode(&vec![7_u8; storage::MAX_SETTING_BYTES]);
     let keys: std::collections::BTreeMap<String, String> = (0..13).map(|i| (format!("k{i}"), value.clone())).collect();
     let oversize = serde_json::to_vec(&keys).unwrap();
     assert!(oversize.len() > storage::MAX_SETTINGS_BYTES);
@@ -7790,8 +7790,8 @@ fn plugin_storage_skips_oversize_files(st: &dyn vectorcraft_plugins::storage::St
 /// Writes are atomic: a new file takes the old one's name, so another name for the old file (a hard
 /// link) keeps its content. `st` is the storage in `dir` and holds the setting "zoom"; `outside` is
 /// a folder outside it.
-fn plugin_storage_writes_are_atomic(st: &dyn vectorcraft_plugins::storage::Storage, dir: &std::path::Path, outside: &std::path::Path) {
-    let m = &mut vectorcraft_plugins::storage::Meter::unlimited();
+fn plugin_storage_writes_are_atomic(st: &dyn vectorwaraq_plugins::storage::Storage, dir: &std::path::Path, outside: &std::path::Path) {
+    let m = &mut vectorwaraq_plugins::storage::Meter::unlimited();
     let settings_copy = outside.join("settings-copy.json");
     let before = std::fs::read(dir.join("settings.json")).unwrap();
     std::fs::hard_link(dir.join("settings.json"), &settings_copy).unwrap();
@@ -7819,13 +7819,13 @@ fn set_modified(path: &std::path::Path, when: std::time::SystemTime) {
 /// whole settings file when it reads the file and the whole file when it writes it, a cache call the
 /// entry it reads or writes. A call that would pass what its meter has left fails and changes nothing.
 fn plugin_storage_calls_are_charged_the_files_they_read_and_write() {
-    use vectorcraft_plugins::storage::{Meter, StorageError};
+    use vectorwaraq_plugins::storage::{Meter, StorageError};
     let folder = crate::tests_links::Folder::new("plugin-storage-meter");
     let id = "test.engine.storagemeter";
     let mut s = session();
     s.attach_plugin_store(folder.0.clone());
     install_storing(&mut s, id, "");
-    let st = vectorcraft_plugins::registry::storage(id).unwrap();
+    let st = vectorwaraq_plugins::registry::storage(id).unwrap();
     let file = crate::store::plugin_data_dir(&folder.0, id).join("settings.json");
     let size = || std::fs::metadata(&file).unwrap().len();
     st.set_setting("big", &[7; 60_000], &mut Meter::unlimited()).unwrap();
@@ -7875,10 +7875,10 @@ fn storage_in(
     s: &mut Session,
     folder: &crate::tests_links::Folder,
     id: &str,
-) -> (std::sync::Arc<dyn vectorcraft_plugins::storage::Storage>, std::path::PathBuf) {
+) -> (std::sync::Arc<dyn vectorwaraq_plugins::storage::Storage>, std::path::PathBuf) {
     s.attach_plugin_store(folder.0.clone());
     install_storing(s, id, "");
-    (vectorcraft_plugins::registry::storage(id).unwrap(), crate::store::plugin_data_dir(&folder.0, id).join("settings.json"))
+    (vectorwaraq_plugins::registry::storage(id).unwrap(), crate::store::plugin_data_dir(&folder.0, id).join("settings.json"))
 }
 
 /// The settings stay in memory while the file keeps its size and modified time: a read doesn't open
@@ -7886,7 +7886,7 @@ fn storage_in(
 /// the call returns, and a file with another time is read again.
 #[test]
 fn plugin_settings_are_read_from_memory_until_the_file_changes() {
-    use vectorcraft_plugins::storage::{Meter, StorageError};
+    use vectorwaraq_plugins::storage::{Meter, StorageError};
     let folder = crate::tests_links::Folder::new("plugin-storage-kept");
     let id = "test.engine.storagekept";
     let mut s = session();
@@ -7897,7 +7897,7 @@ fn plugin_settings_are_read_from_memory_until_the_file_changes() {
     // Other bytes of the same size and the same time: the storage can't tell, so what it answers
     // shows that it did not read the file.
     let other =
-        std::fs::read_to_string(&file).unwrap().replace(&vectorcraft_format::base64_encode(b"hello"), &vectorcraft_format::base64_encode(b"world"));
+        std::fs::read_to_string(&file).unwrap().replace(&vectorwaraq_format::base64_encode(b"hello"), &vectorwaraq_format::base64_encode(b"world"));
     std::fs::write(&file, &other).unwrap();
     set_modified(&file, written);
     let mut m = Meter::unlimited();
@@ -7930,7 +7930,7 @@ fn plugin_settings_are_read_from_memory_until_the_file_changes() {
 /// read from disk by the storage of the id installed again.
 #[test]
 fn removing_a_plugin_drops_its_settings_from_memory() {
-    use vectorcraft_plugins::storage::Meter;
+    use vectorwaraq_plugins::storage::Meter;
     let folder = crate::tests_links::Folder::new("plugin-storage-kept-removed");
     let id = "test.engine.storagekeptremoved";
     let mut s = session();
@@ -7943,7 +7943,7 @@ fn removing_a_plugin_drops_its_settings_from_memory() {
     std::fs::write(&file, &bytes).unwrap();
     set_modified(&file, written);
     s.attach_plugin_storage(&s.plugin_store_turn().unwrap(), id);
-    let st = vectorcraft_plugins::registry::storage(id).unwrap();
+    let st = vectorwaraq_plugins::registry::storage(id).unwrap();
     let mut m = Meter::unlimited();
     assert_eq!(st.setting("zoom", &mut m).unwrap(), Some(b"hello".to_vec()));
     assert_eq!(m.used(), bytes.len() as u64, "read from the file");
@@ -7955,7 +7955,7 @@ fn removing_a_plugin_drops_its_settings_from_memory() {
 /// the folder's time alone, so the total it reports shows that it did not list the folder.
 #[test]
 fn plugin_cache_total_is_kept_and_follows_writes_removals_and_clears() {
-    use vectorcraft_plugins::storage::Meter;
+    use vectorwaraq_plugins::storage::Meter;
     let folder = crate::tests_links::Folder::new("plugin-storage-kept-cache");
     let id = "test.engine.storagekeptcache";
     let mut s = session();
@@ -8000,7 +8000,7 @@ fn another_module_under_an_id_with_settings_needs_replace() {
     // The same module again.
     install_storing(&mut s, id, WRITES);
 
-    let reads = vectorcraft_format::base64_encode(&storing(id, READS));
+    let reads = vectorwaraq_format::base64_encode(&storing(id, READS));
     let install = |s: &mut Session, extra: Value| {
         let mut p = json!({"dataBase64": reads, "grant": ["settings", "cache"]});
         p.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
@@ -8022,8 +8022,8 @@ fn another_module_under_an_id_with_settings_needs_replace() {
     assert_eq!(run(&mut s, "plugin.info", json!({"id": id}))["cacheBytes"], json!(3));
 
     // Not installed, but with settings in the store: another module needs `replace` too.
-    vectorcraft_plugins::registry::remove(id);
-    let writes = vectorcraft_format::base64_encode(&storing(id, WRITES));
+    vectorwaraq_plugins::registry::remove(id);
+    let writes = vectorwaraq_format::base64_encode(&storing(id, WRITES));
     assert_eq!(run(&mut s, "plugin.inspect", json!({"dataBase64": writes}))["needsReplace"], json!(true));
     assert!(s.execute("plugin.install", &json!({"dataBase64": writes, "grant": ["settings", "cache"]})).is_err());
     run(&mut s, "plugin.install", json!({"dataBase64": writes, "grant": ["settings", "cache"], "replace": true}));
@@ -8044,7 +8044,7 @@ fn a_filter_that_calls_commands_is_given_the_edit_in_progress() {
     let grant = json!(["doc.read", "doc.write", "commands"]);
     let manifest = format!(r#"{{"id":"{id}","name":"Test {id}","kind":"filter","api":2,"permissions":{grant},"commandAllowlist":["select.all"]}}"#);
     let wasm = wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap();
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "grant": grant, "replace": true}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "grant": grant, "replace": true}));
     let paths = |s: &Session| s.doc().unwrap().doc.layers.first().and_then(|l| l.children()).map_or(0, |c| c.len());
     run(&mut s, "shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50}));
     s.begin_interaction("Move").unwrap();
@@ -8068,7 +8068,7 @@ fn install_echo_calling(s: &mut Session, id: &str, commands: &str) {
         r#"{{"id":"{id}","name":"Test {id}","kind":"filter","api":2,"permissions":{grant},"commandAllowlist":["select.all"],"commands":{commands}}}"#
     );
     let wasm = wat::parse_str(tpl::module(&manifest, tpl::ECHO, "", 1)).unwrap();
-    run(s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "grant": grant, "replace": true}));
+    run(s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "grant": grant, "replace": true}));
 }
 
 /// With Real-time Drawing off, a 50 × 50 rectangle at (10, 10) whose move by 7 pt is still being
@@ -8076,8 +8076,8 @@ fn install_echo_calling(s: &mut Session, id: &str, commands: &str) {
 fn deferred_move(s: &mut Session) -> NodeId {
     let r = NodeId(run(s, "shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50}))["id"].as_u64().unwrap());
     run(s, "prefs.set", json!({"key": "realTimeDrawing", "value": false}));
-    let move_by = vectorcraft_tools::Action::Preview("object.move".into(), json!({"dx": 7, "dy": 0}));
-    s.apply_actions(vec![vectorcraft_tools::Action::Begin("Move".into()), move_by]).unwrap();
+    let move_by = vectorwaraq_tools::Action::Preview("object.move".into(), json!({"dx": 7, "dy": 0}));
+    s.apply_actions(vec![vectorwaraq_tools::Action::Begin("Move".into()), move_by]).unwrap();
     assert_eq!(node(s, r).geometric_bounds().unwrap().x0, 10.0, "the move is not applied while it is dragged");
     r
 }
@@ -8128,7 +8128,7 @@ fn install_select_all_then_remove(s: &mut Session, id: &str) {
   (data (i32.const 0x2100) "{}")"#;
     let first = "(drop (call $vc_call (i32.const 0x2000) (i32.const 10) (i32.const 0x2100) (i32.const 2)))";
     let wasm = wat::parse_str(tpl::with_imports(&manifest, imports, first, r#"{"objects":[]}"#)).unwrap();
-    run(s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "grant": grant, "replace": true}));
+    run(s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "grant": grant, "replace": true}));
 }
 
 /// Installs a filter `id` that calls `shape.rectangle` and then returns no objects.
@@ -8141,7 +8141,7 @@ fn install_draw_rectangle_then_remove(s: &mut Session, id: &str) {
   (data (i32.const 0x2100) "{\22x\22:0,\22y\22:0,\22width\22:5,\22height\22:5}")"#;
     let first = "(drop (call $vc_call (i32.const 0x2000) (i32.const 15) (i32.const 0x2100) (i32.const 34)))";
     let wasm = wat::parse_str(tpl::with_imports(&manifest, imports, first, r#"{"objects":[]}"#)).unwrap();
-    run(s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "grant": grant, "replace": true}));
+    run(s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "grant": grant, "replace": true}));
 }
 
 /// Runs the job of a run that [`FilterRun::begin_calls`] started as the web build's plug-in worker
@@ -8150,8 +8150,8 @@ fn run_job_away(s: &mut Session, job: &cmd::plugin::FilterJob) -> Vec<u8> {
     let (mut held, mut step) = job.plugin.begin_run(&job.input, &job.params, &job.limits, true);
     loop {
         match step {
-            vectorcraft_plugins::Step::Done(out, _) => return out.unwrap(),
-            vectorcraft_plugins::Step::Call { command, args } => {
+            vectorwaraq_plugins::Step::Done(out, _) => return out.unwrap(),
+            vectorwaraq_plugins::Step::Call { command, args } => {
                 let answer = s.plugin_call(&command, &args);
                 step = job.plugin.resume_run(&mut held, answer);
             }
@@ -8202,7 +8202,7 @@ fn a_panel_event_waits_for_a_calling_run_made_away_from_the_session() {
     let answer = r#"{"panel":{},"commands":[{"command":"shape.rectangle","params":{"x":0,"y":0,"width":5,"height":5}}]}"#;
     let wasm = wat::parse_str(tpl::returning(&manifest, answer)).unwrap();
     let grant: Value = serde_json::from_str(tpl::PANEL_PERMISSIONS).unwrap();
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "grant": grant, "replace": true}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "grant": grant, "replace": true}));
     let (a, b) = (rect(&mut s, 10.0, "#ff0000"), rect(&mut s, 40.0, "#00ff00"));
     run(&mut s, "select.set", json!({"ids": [a.0]}));
     let before = s.doc().unwrap().history.undo.len();
@@ -8314,7 +8314,7 @@ fn a_plugin_command_run_made_away_from_the_session_applies_through_the_command()
     );
     let renamed = json!({"objects": [{"id": a.0, "name": "Renamed"}]});
     let wasm = wat::parse_str(tpl::returning(&manifest, &renamed.to_string())).unwrap();
-    run(&mut s, "plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "grant": grant, "replace": true}));
+    run(&mut s, "plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "grant": grant, "replace": true}));
     let cmd = format!("plugin.{id}.same");
     run(&mut s, "select.set", json!({"ids": [a.0]}));
     let undo = s.doc().unwrap().history.undo.len();
@@ -8364,14 +8364,14 @@ fn a_checked_module_installs_without_running_its_code() {
     let manifest = tpl::manifest(id, "filter", "{}");
     let spins = "(start $spin) (func $spin (loop $l (br $l)))";
     let wasm = wat::parse_str(tpl::module(&manifest, tpl::ECHO, spins, 1)).unwrap();
-    let data = vectorcraft_format::base64_encode(&wasm);
+    let data = vectorwaraq_format::base64_encode(&wasm);
     assert!(s.execute("plugin.inspect", &json!({"dataBase64": data})).is_err(), "loading here runs the start function");
-    s.hand_in_checked_plugin(&vectorcraft_plugins::permissions::sha256_hex(&wasm), manifest.clone().into_bytes());
+    s.hand_in_checked_plugin(&vectorwaraq_plugins::permissions::sha256_hex(&wasm), manifest.clone().into_bytes());
     assert_eq!(run(&mut s, "plugin.inspect", json!({"dataBase64": data}))["id"], json!(id));
     assert_eq!(run(&mut s, "plugin.install", json!({"dataBase64": data, "replace": true}))["id"], json!(id));
     // Other bytes are loaded here, as before.
     let other = wat::parse_str(tpl::module(&manifest, tpl::ECHO, "(start $spin) (func $spin (loop $l (br $l))) (func $x)", 1)).unwrap();
-    assert!(s.execute("plugin.inspect", &json!({"dataBase64": vectorcraft_format::base64_encode(&other)})).is_err());
+    assert!(s.execute("plugin.inspect", &json!({"dataBase64": vectorwaraq_format::base64_encode(&other)})).is_err());
     run(&mut s, "plugin.remove", json!({"id": id}));
 }
 
@@ -8480,7 +8480,7 @@ fn a_failing_panel_answer_puts_back_the_session_state_its_commands_changed() {
         let manifest = tpl::panel(id, r#"["object.envelope.options","shape.rectangle"]"#, "[]");
         let wasm = wat::parse_str(tpl::returning(&manifest, &json!({"panel": {}, "commands": commands}).to_string())).unwrap();
         let grant: Value = serde_json::from_str(tpl::PANEL_PERMISSIONS).unwrap();
-        json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "grant": grant, "replace": true})
+        json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "grant": grant, "replace": true})
     };
     let options = json!({"command": "object.envelope.options", "params": {"fidelity": 80}});
     let bad = json!({"command": "shape.rectangle", "params": {"x": 0, "y": 0, "width": "wide", "height": 20}});
@@ -8494,5 +8494,5 @@ fn a_failing_panel_answer_puts_back_the_session_state_its_commands_changed() {
     run(&mut s, "plugin.install", answer(json!([options])));
     run(&mut s, "plugin.panelEvent", click);
     assert_eq!(fidelity(&s), Some(80.0));
-    vectorcraft_plugins::registry::remove(id);
+    vectorwaraq_plugins::registry::remove(id);
 }

@@ -9,8 +9,8 @@ use std::fmt::Debug;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use vectorcraft_doc::Document;
-use vectorcraft_geom::{Affine, Rect};
+use vectorwaraq_doc::Document;
+use vectorwaraq_geom::{Affine, Rect};
 
 use super::data::Stream;
 use super::graphics::{GState, Out};
@@ -342,7 +342,7 @@ fn compare<T: PartialEq>(what: &str, src: &[u8], one_pass: Reader<T>, by_bytes: 
 /// process: the hexadecimal samples of a 1000 × 1000 RGB image in lines of 64 digits, read a row
 /// of 3,000 bytes at a time, and 200,000 lines of 40 bytes read by `readline` into an 80-byte
 /// string. Run it in release:
-/// `cargo test --release -p vectorcraft-eps --lib tests_reads::one_pass_reads_timed -- --ignored --nocapture`.
+/// `cargo test --release -p vectorwaraq-eps --lib tests_reads::one_pass_reads_timed -- --ignored --nocapture`.
 #[test]
 #[ignore = "manual timing probe; wall-clock performance depends on machine load"]
 fn one_pass_reads_timed() {

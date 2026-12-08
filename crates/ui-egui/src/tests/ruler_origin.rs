@@ -2,14 +2,14 @@
 
 use egui::{Event, Key, PointerButton, Pos2, Rect, Ui, pos2, vec2};
 use serde_json::json;
-use vectorcraft_doc::{NodeId, Unit};
-use vectorcraft_engine::Session;
-use vectorcraft_geom::Point;
+use vectorwaraq_doc::{NodeId, Unit};
+use vectorwaraq_engine::Session;
+use vectorwaraq_geom::Point;
 
-use crate::{VectorcraftApp, canvas, chrome, panels};
+use crate::{VectorwaraqApp, canvas, chrome, panels};
 
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.ui.view.rulers = true;
     app.ui.control_bar = true;
@@ -22,7 +22,7 @@ fn context() -> egui::Context {
 
 /// One frame of `draw` with `events`: the texts it painted and where. The window is wide enough for the Control bar to
 /// keep its inline X/Y/W/H fields beside the align strip.
-fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<Event>, draw: fn(&mut VectorcraftApp, &mut Ui)) -> Vec<(String, Rect)> {
+fn frame(app: &mut VectorwaraqApp, ctx: &egui::Context, events: Vec<Event>, draw: fn(&mut VectorwaraqApp, &mut Ui)) -> Vec<(String, Rect)> {
     let raw = egui::RawInput {
         screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(2200.0, 900.0))),
         time: Some(ctx.input(|i| i.time) + 0.05),
@@ -60,12 +60,12 @@ fn key(key: Key) -> Event {
 
 /// The middle of the rulers' corner. The view starts one strip thickness in from the corner of the canvas area, which
 /// is the screen's, so the corner's middle is half of the view's start.
-pub(crate) fn corner(app: &VectorcraftApp) -> Pos2 {
+pub(crate) fn corner(app: &VectorwaraqApp) -> Pos2 {
     let min = app.view().map_or(Pos2::ZERO, |v| v.rect.min);
     pos2(min.x / 2.0, min.y / 2.0)
 }
 
-fn start_drag(app: &mut VectorcraftApp, ctx: &egui::Context, to: Pos2) {
+fn start_drag(app: &mut VectorwaraqApp, ctx: &egui::Context, to: Pos2) {
     let at = corner(app);
     frame(app, ctx, vec![Event::PointerMoved(at)], canvas::show);
     frame(app, ctx, vec![press(at, true)], canvas::show);
@@ -204,7 +204,7 @@ fn ruler_origin_cancelled_drags_do_not_modify_either_document() {
 
 #[test]
 fn ruler_origin_position_fields_show_relative_values_and_edit_absolute_positions() {
-    for draw in [panels::properties::show as fn(&mut VectorcraftApp, &mut Ui), panels::transform::show, chrome::control_bar] {
+    for draw in [panels::properties::show as fn(&mut VectorwaraqApp, &mut Ui), panels::transform::show, chrome::control_bar] {
         for (label, arrow) in [("X", (1.0, 0.0)), ("Y", (0.0, 1.0))] {
             let mut app = app();
             let id = NodeId(app.run("shape.rectangle", json!({"x": 100, "y": 50, "width": 80, "height": 40})).unwrap()["id"].as_u64().unwrap());
@@ -229,7 +229,7 @@ fn ruler_origin_position_fields_show_relative_values_and_edit_absolute_positions
 
 #[test]
 fn ruler_origin_artboard_fields_preserve_the_absolute_reference_point() {
-    for draw in [panels::properties::show as fn(&mut VectorcraftApp, &mut Ui), panels::transform::show] {
+    for draw in [panels::properties::show as fn(&mut VectorwaraqApp, &mut Ui), panels::transform::show] {
         for label in ["X", "Y"] {
             let mut app = app();
             app.run("document.setRulerOrigin", json!({"x": 120, "y": 50})).unwrap();
@@ -255,7 +255,7 @@ fn ruler_origin_artboard_fields_preserve_the_absolute_reference_point() {
 // rulers from one zero point for the whole document.
 
 /// A document with a second artboard at (700, -250) and a rectangle on it at (720, -230).
-fn two_boards() -> (VectorcraftApp, NodeId) {
+fn two_boards() -> (VectorwaraqApp, NodeId) {
     let mut app = app();
     app.run("artboard.new", json!({"x": 700, "y": -250, "width": 200, "height": 150})).unwrap();
     let id = NodeId(app.run("shape.rectangle", json!({"x": 720, "y": -230, "width": 80, "height": 40})).unwrap()["id"].as_u64().unwrap());
@@ -264,7 +264,7 @@ fn two_boards() -> (VectorcraftApp, NodeId) {
 
 #[test]
 fn artboard_rulers_position_fields_count_from_the_active_artboard() {
-    for draw in [panels::properties::show as fn(&mut VectorcraftApp, &mut Ui), panels::transform::show, chrome::control_bar] {
+    for draw in [panels::properties::show as fn(&mut VectorwaraqApp, &mut Ui), panels::transform::show, chrome::control_bar] {
         let (mut app, id) = two_boards();
         let ctx = context();
         frame(&mut app, &ctx, vec![], draw);
@@ -321,10 +321,10 @@ fn change_to_global_rulers_menu_item_toggles_and_names_the_other_mode() {
     let (mut app, _) = two_boards();
     assert_eq!(crate::menus::dynamic_label(&app, "view.globalRulers", "Change to Global Rulers"), "Change to Global Rulers");
     app.run("view.globalRulers", json!({})).unwrap();
-    assert_eq!(app.session.doc().unwrap().doc.rulers, vectorcraft_doc::RulerMode::Global);
+    assert_eq!(app.session.doc().unwrap().doc.rulers, vectorwaraq_doc::RulerMode::Global);
     assert_eq!(crate::menus::dynamic_label(&app, "view.globalRulers", "Change to Global Rulers"), "Change to Artboard Rulers");
     app.run("view.globalRulers", json!({})).unwrap();
-    assert_eq!(app.session.doc().unwrap().doc.rulers, vectorcraft_doc::RulerMode::Artboard);
+    assert_eq!(app.session.doc().unwrap().doc.rulers, vectorwaraq_doc::RulerMode::Artboard);
 }
 
 /// #2849: View › Rulers › Show Video Rulers shows the rulers in video pixels (what they read is
@@ -334,7 +334,7 @@ fn change_to_global_rulers_menu_item_toggles_and_names_the_other_mode() {
 fn show_video_rulers_command_state_follows_the_rulers() {
     let (mut app, _) = two_boards();
     app.ui.view.rulers = false;
-    let label = |app: &VectorcraftApp| crate::menus::dynamic_label(app, "view.videoRulers", "Show Video Rulers");
+    let label = |app: &VectorwaraqApp| crate::menus::dynamic_label(app, "view.videoRulers", "Show Video Rulers");
     assert_eq!(label(&app), "Show Video Rulers");
     assert_eq!(app.run("view.videoRulers", json!({})).unwrap(), json!(true));
     assert!(app.ui.view.rulers && app.ui.view.video_rulers, "the rulers show");

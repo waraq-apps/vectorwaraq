@@ -4,10 +4,10 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use serde_json::json;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use crate::print::{PrintJob, PrintService, Printer};
-use crate::{Services, VectorcraftApp};
+use crate::{Services, VectorwaraqApp};
 
 /// What the app wrote: (path, bytes).
 type Written = Rc<RefCell<Vec<(String, Vec<u8>)>>>;
@@ -32,7 +32,7 @@ fn postscript_is_saved_not_printed() {
     let written: Written = Rc::default();
     let w = written.clone();
     let services = Services { print: Some(Box::new(Counting(sent.clone()))), ..Default::default() };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     let picker = crate::tests_picks::scripted(&mut app);
     app.services.write = Some(Box::new(move |p: &str, b: &[u8]| {
         w.borrow_mut().push((p.to_string(), b.to_vec()));
@@ -96,7 +96,7 @@ fn desktop_print_pending_receipt_and_refusal_are_distinct() {
             write_shared: Some(Arc::new(|_, _| Err("printing must not write a document".into()))),
             ..Default::default()
         };
-        let mut app = VectorcraftApp::new(Session::new(), services);
+        let mut app = VectorwaraqApp::new(Session::new(), services);
         app.run("file.new", json!({ "width": 100, "height": 80 })).unwrap();
         let pending = app.run("file.print", json!({ "printer": "Office Laser" })).unwrap();
         assert_eq!(pending["background"], true);

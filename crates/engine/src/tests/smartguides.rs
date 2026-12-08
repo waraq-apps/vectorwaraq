@@ -2,9 +2,9 @@
 //! tool's corners and the Pen's anchors land, and the guides they show.
 
 use serde_json::json;
-use vectorcraft_doc::NodeId;
-use vectorcraft_geom::{Point, Rect};
-use vectorcraft_tools::{Mods, Overlay, PointerEvent, PointerKind};
+use vectorwaraq_doc::NodeId;
+use vectorwaraq_geom::{Point, Rect};
+use vectorwaraq_tools::{Mods, Overlay, PointerEvent, PointerKind};
 
 use crate::tooling::ViewInfo;
 use crate::*;

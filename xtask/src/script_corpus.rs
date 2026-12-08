@@ -25,7 +25,7 @@
 //! summary on the console; it names each script by its repository and path and holds no script
 //! text.
 //!
-//! The limits, the fuel, the timeout and the report's outcomes are VectorCraft's own.
+//! The limits, the fuel, the timeout and the report's outcomes are VectorWaraq's own.
 //!
 //! Moving a pin: change the repository's `source` line, list its files with their new sizes and
 //! SHA-256, and review the manifest diff.
@@ -430,7 +430,7 @@ fn download(url: &str, out: &Path, max: u64) -> Result<(), String> {
         "--retry",
         "3",
         "-A",
-        "VectorCraft-dev",
+        "VectorWaraq-dev",
         "--max-filesize",
         &max.max(1).to_string(),
         "-o",
@@ -592,10 +592,10 @@ fn check_corpus(sources: &[Source], dest: &Path) -> Result<(), String> {
 
 /// Builds the engine's `script_corpus` test and returns its program.
 fn build_runner() -> Result<PathBuf, String> {
-    let what = "cargo test -p vectorcraft-engine --release --test script_corpus --no-run --message-format=json";
+    let what = "cargo test -p vectorwaraq-engine --release --test script_corpus --no-run --message-format=json";
     eprintln!("$ {what}");
     let mut c = cargo();
-    c.args(["test", "-p", "vectorcraft-engine", "--release", "--test", "script_corpus", "--no-run", "--message-format=json"])
+    c.args(["test", "-p", "vectorwaraq-engine", "--release", "--test", "script_corpus", "--no-run", "--message-format=json"])
         .stderr(Stdio::inherit());
     let out = c.output().map_err(|e| format!("{what}: failed to spawn: {e}"))?;
     if !out.status.success() {
@@ -762,9 +762,9 @@ fn run_child(exe: &Path, script: &Path, folder: &Path, row_dir: &Path) -> Result
     std::fs::create_dir_all(&tmp).map_err(|e| format!("create {}: {e}", tmp.display()))?;
     let child = Command::new(exe)
         .args(["row", "--exact", "--ignored", "--nocapture", "--test-threads=1"])
-        .env("VECTORCRAFT_SCRIPT_CORPUS_ROW", script)
-        .env("VECTORCRAFT_SCRIPT_CORPUS_SOURCE", folder)
-        .env("VECTORCRAFT_SCRIPT_CORPUS_WORK", row_dir)
+        .env("VECTORWARAQ_SCRIPT_CORPUS_ROW", script)
+        .env("VECTORWARAQ_SCRIPT_CORPUS_SOURCE", folder)
+        .env("VECTORWARAQ_SCRIPT_CORPUS_WORK", row_dir)
         .env("TMPDIR", &tmp)
         .env("TMP", &tmp)
         .env("TEMP", &tmp)

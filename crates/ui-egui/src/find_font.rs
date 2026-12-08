@@ -7,25 +7,25 @@
 use std::borrow::Cow;
 use std::sync::Arc;
 
-use craft::behavior::{DisplayOrder, IconId, ItemSource, Selection};
-use craft::host::PickKind;
-use craft::theme::variant::Tone;
-use craft::ui::buttons::Button;
-use craft::ui::contract::{
+use waraq::behavior::{DisplayOrder, IconId, ItemSource, Selection};
+use waraq::host::PickKind;
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{
     Bind, CollectionEvent, Entry, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing, clicked,
 };
-use craft::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, FieldRefusal, StackDialog, dialog_id};
-use craft::ui::form::Field;
-use craft::ui::layout_components::Stack;
-use craft::ui::list::{List, ListRow};
-use craft::ui::pickers::Select;
-use craft::ui::primitives::IconSpec;
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::text::TextField;
+use waraq::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, FieldRefusal, StackDialog, dialog_id};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::Stack;
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::pickers::Select;
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::text::TextField;
 use egui::{Context, Ui};
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::caches::{FindFontCache, FontsKey};
 use crate::file_asks;
 
@@ -77,19 +77,19 @@ pub(crate) struct FindFontDialog {
 }
 
 /// The document's fonts and whether Find in Folder… is offered for them.
-fn current_fonts(app: &mut VectorcraftApp) -> (Arc<Vec<Value>>, bool) {
+fn current_fonts(app: &mut VectorwaraqApp) -> (Arc<Vec<Value>>, bool) {
     let can_pick = file_asks::can(app, PickKind::Folder);
     document_fonts(app, can_pick)
 }
 
 /// Open the dialog.
-pub fn open(app: &mut VectorcraftApp) {
+pub fn open(app: &mut VectorwaraqApp) {
     open_at(app, 0);
 }
 
 /// Open the dialog on the first font the document misses, to replace it (Missing Fonts' Find
 /// Fonts).
-pub fn open_on_missing(app: &mut VectorcraftApp) {
+pub fn open_on_missing(app: &mut VectorwaraqApp) {
     let first = document_fonts(app, false).0.iter().position(|f| matches!(f["status"].as_str(), Some("missing" | "substitute")));
     open_at(app, first.unwrap_or(0));
 }
@@ -97,7 +97,7 @@ pub fn open_on_missing(app: &mut VectorcraftApp) {
 /// Open the dialog with the document's font `selected` (an index into `text.fonts`) chosen,
 /// System's font ([`system_family`]) to change to, and the last Find In choice (Document at first).
 /// Before the window has a context there is no host, and nothing opens.
-fn open_at(app: &mut VectorcraftApp, selected: usize) {
+fn open_at(app: &mut VectorwaraqApp, selected: usize) {
     let Some(dialogs) = app.dialogs() else { return };
     let find_in = FIND_IN.iter().find(|f| **f == app.ui.find_font_in).copied().unwrap_or("document");
     let (used, offer_folder) = current_fonts(app);
@@ -124,7 +124,7 @@ fn open_at(app: &mut VectorcraftApp, selected: usize) {
 /// The font System chooses: Source Sans 3 when it is installed, otherwise the font menu's first
 /// family (none when the menu is empty).
 fn system_family() -> String {
-    system_family_in(installed, &vectorcraft_text::FontDb::global().menu_family_list())
+    system_family_in(installed, &vectorwaraq_text::FontDb::global().menu_family_list())
 }
 
 /// [`system_family`] for the installed check `is_installed` and the font menu `menu`.
@@ -142,11 +142,11 @@ const SOURCE_LABELS: [&str; 3] = ["Document", "Recent", "System"];
 /// family. Document lists the families `text.fonts` names, once each, in its order; Recent lists
 /// the font menu's recent families (newest first, Number of Recent Fonts at most) that are
 /// installed.
-fn replacement_families(app: &VectorcraftApp, source: &str, used: &[Value]) -> Option<Vec<String>> {
+fn replacement_families(app: &VectorwaraqApp, source: &str, used: &[Value]) -> Option<Vec<String>> {
     let names: Vec<String> = match source {
         "document" => used.iter().filter_map(|f| f["family"].as_str()).map(str::to_string).collect(),
         "recent" => {
-            let installed = vectorcraft_text::FontDb::global().menu_family_list();
+            let installed = vectorwaraq_text::FontDb::global().menu_family_list();
             app.recent_fonts().iter().filter_map(|r| installed.iter().find(|f| f.eq_ignore_ascii_case(r)).cloned()).collect()
         }
         _ => return None,
@@ -181,8 +181,8 @@ fn row_matches(family: &str, style: &str, query: &str) -> bool {
 /// Replace With Font's rows for `source` ([`SOURCES`]). Document lists the family and style pairs
 /// `text.fonts` names, once each, in its order; Recent and System list their families with each
 /// family's closest style and then its styles.
-fn replacement_rows(app: &VectorcraftApp, source: &str, used: &[Value]) -> Vec<Row> {
-    let db = vectorcraft_text::FontDb::global();
+fn replacement_rows(app: &VectorwaraqApp, source: &str, used: &[Value]) -> Vec<Row> {
+    let db = vectorwaraq_text::FontDb::global();
     let mut rows: Vec<Row> = vec![];
     match source {
         "document" => {
@@ -209,7 +209,7 @@ fn replacement_rows(app: &VectorcraftApp, source: &str, used: &[Value]) -> Vec<R
 }
 
 /// Add `family` to `rows`: each style once, the closest style first, every row naming its style.
-fn push_family(rows: &mut Vec<Row>, db: &vectorcraft_text::FontDb, family: &str) {
+fn push_family(rows: &mut Vec<Row>, db: &vectorwaraq_text::FontDb, family: &str) {
     if family.is_empty() {
         return;
     }
@@ -240,7 +240,7 @@ fn rows_json(rows: &[Row]) -> Value {
 /// Can the replacement name that very face: `family` and `style` both exist, no stand-in. A row of
 /// an unavailable style stays listed, but only a font with that style is chosen as the replacement.
 fn exact(family: &str, style: &str) -> bool {
-    !family.is_empty() && vectorcraft_text::FontDb::global().resolve(family, style).is_some_and(|(_, m)| m == vectorcraft_text::FontMatch::Exact)
+    !family.is_empty() && vectorwaraq_text::FontDb::global().resolve(family, style).is_some_and(|(_, m)| m == vectorwaraq_text::FontMatch::Exact)
 }
 
 /// Can a row be chosen as the replacement: its family is installed and the style is the font's own
@@ -252,7 +252,7 @@ fn listed(row: &Row) -> bool {
 /// Is `family` installed: it resolves to a face of its own, as `text.replaceFont` requires.
 fn installed(family: &str) -> bool {
     !family.is_empty()
-        && vectorcraft_text::FontDb::global().resolve(family, "Regular").is_some_and(|(_, m)| m != vectorcraft_text::FontMatch::Missing)
+        && vectorwaraq_text::FontDb::global().resolve(family, "Regular").is_some_and(|(_, m)| m != vectorwaraq_text::FontMatch::Missing)
 }
 
 /// Can Change and Change All replace with the dialog's font: a family is chosen, it is installed,
@@ -264,7 +264,7 @@ fn can_replace(d: &FindFontDialog, families: Option<&[String]>) -> bool {
     }
     match families {
         Some(list) => can_replace_in(family, installed, list),
-        None => can_replace_in(family, installed, &vectorcraft_text::FontDb::global().menu_family_list()),
+        None => can_replace_in(family, installed, &vectorwaraq_text::FontDb::global().menu_family_list()),
     }
 }
 
@@ -276,7 +276,7 @@ fn can_replace_in(family: &str, is_installed: impl Fn(&str) -> bool, list: &[Str
 /// Show list `source` ([`SOURCES`]): the chosen family stays when the list has it and it is
 /// installed, otherwise the list's first installed family (none when there is none) is chosen in
 /// its closest style. System chooses [`system_family`]. A new list starts with an empty search.
-fn set_source(app: &VectorcraftApp, d: &mut FindFontDialog, source: &str, used: &[Value]) {
+fn set_source(app: &VectorwaraqApp, d: &mut FindFontDialog, source: &str, used: &[Value]) {
     d.replace_from = source.into();
     d.search.clear();
     d.families = replacement_families(app, source, used);
@@ -303,13 +303,13 @@ const FIND_IN_LABELS: [&str; 3] = ["Document", "Artboard", "Layers"];
 
 /// The `scope` Find passes `select.font` for Find In choice `find_in`. A document without
 /// artboards, or without a layer to look in, is looked through whole.
-fn find_scope(app: &VectorcraftApp, find_in: &str) -> Value {
+fn find_scope(app: &VectorwaraqApp, find_in: &str) -> Value {
     let Some(st) = app.session.active() else { return json!("document") };
     let n = st.doc.artboards.len();
     match find_in {
         "artboard" if n > 0 => json!({ "artboards": [crate::panels::artboards::selected(app, n)] }),
         "layers" => {
-            let is_layer = |id: &vectorcraft_doc::NodeId| st.doc.node(*id).is_some_and(vectorcraft_doc::Node::is_layer);
+            let is_layer = |id: &vectorwaraq_doc::NodeId| st.doc.node(*id).is_some_and(vectorwaraq_doc::Node::is_layer);
             let mut layers: Vec<u64> = st.highlighted_rows().into_iter().filter(is_layer).map(|id| id.0).collect();
             if layers.is_empty() {
                 layers.extend(st.current_layer().map(|id| id.0));
@@ -321,7 +321,7 @@ fn find_scope(app: &VectorcraftApp, find_in: &str) -> Value {
 }
 
 /// Run the dialog's button `button` (Find, Change or Change All) on the document font `from`.
-fn run_button(app: &mut VectorcraftApp, d: &FindFontDialog, button: Action, from: &Value) -> Result<Value, String> {
+fn run_button(app: &mut VectorwaraqApp, d: &FindFontDialog, button: Action, from: &Value) -> Result<Value, String> {
     match button {
         Action::Find => {
             let scope = find_scope(app, &d.find_in);
@@ -338,21 +338,21 @@ thread_local! {
     static FONT_LISTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
-fn fonts(app: &mut VectorcraftApp) -> Vec<Value> {
+fn fonts(app: &mut VectorwaraqApp) -> Vec<Value> {
     #[cfg(test)]
     FONT_LISTS.set(FONT_LISTS.get() + 1);
     app.session.execute("text.fonts", &json!({})).ok().and_then(|v| v.as_array().cloned()).unwrap_or_default()
 }
 
 /// The active document's fonts ([`fonts`]) and, when `missing` is asked for, whether it misses a
-/// font ([`vectorcraft_engine::cmd::fontfiles::missing_fonts`]; `false` when it is not asked
+/// font ([`vectorwaraq_engine::cmd::fontfiles::missing_fonts`]; `false` when it is not asked
 /// for). Both are kept in [`crate::CanvasCache::find_font`] and worked out again only for another
 /// document, another version of its content or another font generation. No document: no fonts.
-fn document_fonts(app: &mut VectorcraftApp, missing: bool) -> (Arc<Vec<Value>>, bool) {
+fn document_fonts(app: &mut VectorwaraqApp, missing: bool) -> (Arc<Vec<Value>>, bool) {
     let Some(st) = app.session.active() else { return (Arc::default(), false) };
     // The generation is read first: fonts loaded while the answers are worked out leave the entry
     // under the older generation, so the next frame works them out again.
-    let key = FontsKey { uid: st.uid, doc: Arc::downgrade(&st.doc), generation: vectorcraft_text::FontDb::global().generation() };
+    let key = FontsKey { uid: st.uid, doc: Arc::downgrade(&st.doc), generation: vectorwaraq_text::FontDb::global().generation() };
     if app.canvas.find_font.as_ref().is_none_or(|c| c.key != key) {
         let fonts = Arc::new(fonts(app));
         app.canvas.find_font = Some(FindFontCache { key, fonts, missing: None });
@@ -362,14 +362,14 @@ fn document_fonts(app: &mut VectorcraftApp, missing: bool) -> (Arc<Vec<Value>>, 
         && c.missing.is_none()
         && let Some(st) = app.session.active()
     {
-        c.missing = Some(!vectorcraft_engine::cmd::fontfiles::missing_fonts(&st.doc).is_empty());
+        c.missing = Some(!vectorwaraq_engine::cmd::fontfiles::missing_fonts(&st.doc).is_empty());
     }
     let c = app.canvas.find_font.as_ref();
     (c.map(|c| c.fonts.clone()).unwrap_or_default(), missing && c.and_then(|c| c.missing).unwrap_or(false))
 }
 
 /// Replace the selected document font with the chosen one (`all`: everywhere, else the selection).
-fn change(app: &mut VectorcraftApp, d: &FindFontDialog, from: &Value, all: bool) -> Result<Value, String> {
+fn change(app: &mut VectorwaraqApp, d: &FindFontDialog, from: &Value, all: bool) -> Result<Value, String> {
     let to = if d.style.is_empty() { json!({ "family": d.family }) } else { json!({ "family": d.family, "style": d.style }) };
     app.run("text.replaceFont", json!({ "from": { "family": from["family"], "style": from["style"] }, "to": to, "selectionOnly": !all }))
 }
@@ -380,7 +380,7 @@ fn change(app: &mut VectorcraftApp, d: &FindFontDialog, from: &Value, all: bool)
 /// The press is taken out of the dialog when it runs, so a second pass of the same frame finds none
 /// and runs nothing twice. Nothing runs inside the host's lock: the dialog is copied out, the app
 /// acts, and the copy goes back.
-pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, ctx: &Context) {
     let Some(dialogs) = app.dialogs() else { return };
     // The document's fonts are listed only while the dialog is open.
     if !dialogs.with(|host| host.get_mut::<FindFontDialog>().is_some()) {
@@ -652,23 +652,23 @@ mod tests {
     use super::*;
 
     /// An app whose window has a dialog host (it has a context).
-    fn new_app() -> VectorcraftApp {
-        crate::testing::windowed(VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()))
+    fn new_app() -> VectorwaraqApp {
+        crate::testing::windowed(VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default()))
     }
 
     /// Runs `f` on the open Find Font dialog.
-    fn edit<R>(app: &VectorcraftApp, f: impl FnOnce(&mut FindFontDialog) -> R) -> R {
+    fn edit<R>(app: &VectorwaraqApp, f: impl FnOnce(&mut FindFontDialog) -> R) -> R {
         let dialogs = app.dialogs().expect("the window has a dialog host");
         dialogs.with(|host| f(host.get_mut::<FindFontDialog>().expect("Find Font is open")))
     }
 
     /// A copy of the open Find Font dialog.
-    fn opened(app: &VectorcraftApp) -> FindFontDialog {
+    fn opened(app: &VectorwaraqApp) -> FindFontDialog {
         edit(app, |d| d.clone())
     }
 
     /// One pass of [`pump`].
-    fn pump_now(app: &mut VectorcraftApp) {
+    fn pump_now(app: &mut VectorwaraqApp) {
         let ctx = app.ui_ctx.clone().expect("the window has a context");
         pump(app, &ctx);
     }
@@ -691,12 +691,12 @@ mod tests {
         // Another test thread that changes the available fonts during the two passes makes the
         // second pass list them again, so the edit is repeated until the generation stays the same.
         for i in 0..20 {
-            let generation = vectorcraft_text::FontDb::global().generation();
+            let generation = vectorwaraq_text::FontDb::global().generation();
             let before = FONT_LISTS.get();
             app.session.execute("shape.rectangle", &json!({"x": 60 + i, "y": 0, "width": 5, "height": 5})).unwrap();
             pump_now(&mut app);
             pump_now(&mut app);
-            if vectorcraft_text::FontDb::global().generation() == generation {
+            if vectorwaraq_text::FontDb::global().generation() == generation {
                 assert_eq!(FONT_LISTS.get(), before + 1, "an edit lists the fonts again once while the dialog is open");
                 return;
             }
@@ -712,7 +712,7 @@ mod tests {
         let mut app = new_app();
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         app.session.execute("artboard.new", &json!({"x": 200, "y": 0, "width": 100, "height": 100})).unwrap();
-        let text = |app: &mut VectorcraftApp, x: i32| {
+        let text = |app: &mut VectorwaraqApp, x: i32| {
             app.session.execute("text.create", &json!({"x": x, "y": 40, "text": "Hi", "font": "Inter"})).unwrap()["id"].as_u64().unwrap()
         };
         let first = text(&mut app, 10);
@@ -720,7 +720,7 @@ mod tests {
         let second = text(&mut app, 210);
         let third = text(&mut app, 20);
         // Choose Find In and the Inter row on the open dialog, press Find, and let the pump run it.
-        let find = |app: &mut VectorcraftApp, find_in: &str| {
+        let find = |app: &mut VectorwaraqApp, find_in: &str| {
             open(app);
             let inter = fonts(app).iter().position(|f| f["family"] == "Inter").unwrap();
             let ctx = app.ui_ctx.clone().unwrap();
@@ -779,14 +779,14 @@ mod tests {
 
     #[test]
     fn replacement_keeps_only_font_warnings_that_still_apply() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "Hi", "font": "Missing Family"})).unwrap();
         app.session.execute("text.create", &json!({"x": 10, "y": 70, "text": "Bye", "font": "Missing Family"})).unwrap();
         app.session.execute("object.lock", &json!({})).unwrap();
         app.session.execute("text.create", &json!({"x": 10, "y": 90, "text": "Other", "font": "Inter"})).unwrap();
 
-        let replace = |app: &mut VectorcraftApp, from: &str, from_style: Option<&str>, style: &str| {
+        let replace = |app: &mut VectorwaraqApp, from: &str, from_style: Option<&str>, style: &str| {
             app.run("text.replaceFont", json!({"from": {"family": from, "style": from_style}, "to": {"family": "Source Sans 3", "style": style}}))
                 .unwrap()
         };
@@ -815,7 +815,7 @@ mod tests {
 
     #[test]
     fn a_style_specific_retry_clears_a_family_wide_skipped_warning() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "Hi", "font": "Missing Family"})).unwrap();
         app.session.execute("text.create", &json!({"x": 10, "y": 70, "text": "Bye", "font": "Missing Family"})).unwrap();
@@ -838,8 +838,8 @@ mod tests {
 
     #[test]
     fn new_text_in_the_source_font_does_not_keep_an_old_skip_warning() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
-        let replace = |app: &mut VectorcraftApp, from: &str, style: &str| {
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
+        let replace = |app: &mut VectorwaraqApp, from: &str, style: &str| {
             app.run("text.replaceFont", json!({"from": {"family": from}, "to": {"family": "Source Sans 3", "style": style}})).unwrap()
         };
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
@@ -852,7 +852,7 @@ mod tests {
         assert_eq!((first["runs"].as_u64(), first["skipped"].as_u64()), (Some(1), Some(1)));
         app.session.execute("text.create", &json!({"x": 10, "y": 90, "text": "New", "font": "Missing Family"})).unwrap();
         app.run("object.unlockAll", json!({})).unwrap();
-        app.session.active_mut().unwrap().selection.objects = vec![vectorcraft_doc::NodeId(skipped)];
+        app.session.active_mut().unwrap().selection.objects = vec![vectorwaraq_doc::NodeId(skipped)];
         let second = app
             .run("text.replaceFont", json!({"from": {"family": "Missing Family"}, "to": {"family": "Source Sans 3"}, "selectionOnly": true}))
             .unwrap();
@@ -864,7 +864,7 @@ mod tests {
 
     #[test]
     fn unlocking_skipped_text_clears_its_warning() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         app.session.execute("text.create", &json!({"x": 10, "y": 30, "text": "Other", "font": "Inter"})).unwrap();
         app.session.execute("text.create", &json!({"x": 10, "y": 60, "text": "Locked", "font": "Missing Family"})).unwrap();
@@ -880,7 +880,7 @@ mod tests {
 
     #[test]
     fn a_document_revision_refreshes_the_skip_warning_on_tick() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         app.session.execute("text.create", &json!({"x": 10, "y": 60, "text": "Locked", "font": "Missing Family"})).unwrap();
         app.session.execute("object.lock", &json!({})).unwrap();
@@ -897,19 +897,19 @@ mod tests {
 
     #[test]
     fn a_selection_only_retry_ignores_unselected_text_in_the_same_font() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "Outside", "font": "Missing Family"})).unwrap();
         let selected = app.session.execute("text.create", &json!({"x": 10, "y": 70, "text": "Selected", "font": "Missing Family"})).unwrap()["id"]
             .as_u64()
             .unwrap();
         app.session.execute("object.lock", &json!({})).unwrap();
-        app.session.active_mut().unwrap().selection.objects = vec![vectorcraft_doc::NodeId(selected)];
+        app.session.active_mut().unwrap().selection.objects = vec![vectorwaraq_doc::NodeId(selected)];
         let params = json!({"from": {"family": "Missing Family"}, "to": {"family": "Source Sans 3"}, "selectionOnly": true});
         let first = app.run("text.replaceFont", params.clone()).unwrap();
         assert_eq!((first["runs"].as_u64(), first["skipped"].as_u64()), (Some(0), Some(1)));
         app.run("object.unlockAll", json!({})).unwrap();
-        app.session.active_mut().unwrap().selection.objects = vec![vectorcraft_doc::NodeId(selected)];
+        app.session.active_mut().unwrap().selection.objects = vec![vectorwaraq_doc::NodeId(selected)];
         let second = app.run("text.replaceFont", params).unwrap();
         assert_eq!(second["runs"], 1, "{second}");
         assert!(second.get("warning").is_none(), "{second}");
@@ -919,7 +919,7 @@ mod tests {
 
     #[test]
     fn a_changed_selection_keeps_the_original_warning_scope() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         app.session.execute("text.create", &json!({"x": 10, "y": 30, "text": "Outside", "font": "Missing Family"})).unwrap();
         let added = app.session.execute("text.create", &json!({"x": 10, "y": 60, "text": "Added", "font": "Missing Family"})).unwrap()["id"]
@@ -929,12 +929,12 @@ mod tests {
             .as_u64()
             .unwrap();
         app.session.execute("object.lock", &json!({})).unwrap();
-        app.session.active_mut().unwrap().selection.objects = vec![vectorcraft_doc::NodeId(skipped)];
+        app.session.active_mut().unwrap().selection.objects = vec![vectorwaraq_doc::NodeId(skipped)];
         let params = json!({"from": {"family": "Missing Family"}, "to": {"family": "Source Sans 3"}, "selectionOnly": true});
         let first = app.run("text.replaceFont", params.clone()).unwrap();
         assert_eq!(first["skipped"], 1, "{first}");
         app.run("object.unlockAll", json!({})).unwrap();
-        app.session.active_mut().unwrap().selection.objects = vec![vectorcraft_doc::NodeId(skipped), vectorcraft_doc::NodeId(added)];
+        app.session.active_mut().unwrap().selection.objects = vec![vectorwaraq_doc::NodeId(skipped), vectorwaraq_doc::NodeId(added)];
         let second = app.run("text.replaceFont", params).unwrap();
         assert_eq!(second["runs"], 2, "{second}");
         assert!(second.get("warning").is_none(), "{second}");
@@ -944,13 +944,13 @@ mod tests {
 
     #[test]
     fn changing_selection_does_not_clear_a_skipped_font_warning() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         let selected = app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "Locked", "font": "Missing Family"})).unwrap()["id"]
             .as_u64()
             .unwrap();
         app.session.execute("object.lock", &json!({})).unwrap();
-        app.session.active_mut().unwrap().selection.objects = vec![vectorcraft_doc::NodeId(selected)];
+        app.session.active_mut().unwrap().selection.objects = vec![vectorwaraq_doc::NodeId(selected)];
         let first = app
             .run("text.replaceFont", json!({"from": {"family": "Missing Family"}, "to": {"family": "Source Sans 3"}, "selectionOnly": true}))
             .unwrap();
@@ -971,7 +971,7 @@ mod tests {
 
     #[test]
     fn replacing_a_font_in_another_document_keeps_the_original_warning() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "Locked", "font": "Missing Family"})).unwrap();
         app.session.execute("object.lock", &json!({})).unwrap();
@@ -992,7 +992,7 @@ mod tests {
 
     #[test]
     fn a_comma_in_a_substituted_style_keeps_its_warning() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "Hi", "font": "Missing Family"})).unwrap();
         app.session.execute("text.create", &json!({"x": 10, "y": 70, "text": "Other", "font": "Inter"})).unwrap();
@@ -1009,7 +1009,7 @@ mod tests {
 
     #[test]
     fn an_unrelated_substituted_style_does_not_keep_a_resolved_warning() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "Hi", "font": "Missing Family"})).unwrap();
         app.session.execute("text.create", &json!({"x": 10, "y": 70, "text": "Other", "font": "Inter"})).unwrap();
@@ -1030,9 +1030,9 @@ mod tests {
 
     #[test]
     fn find_in_folder_puts_the_missing_fonts_dialog_in_find_fonts_place() {
-        let dir = std::fs::canonicalize(vectorcraft_testkit::temp_dir("find-font-folder")).unwrap();
+        let dir = std::fs::canonicalize(vectorwaraq_testkit::temp_dir("find-font-folder")).unwrap();
         let mut app = new_app();
-        app.session.search_rules = Some(vectorcraft_engine::cmd::findfiles::Rules { user_content: vec![dir.clone()], ..Default::default() });
+        app.session.search_rules = Some(vectorwaraq_engine::cmd::findfiles::Rules { user_content: vec![dir.clone()], ..Default::default() });
         app.session.search_threads = Some(1);
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         let picked = dir.to_string_lossy().into_owned();
@@ -1060,14 +1060,14 @@ mod tests {
     /// the list with the dialog open and nothing changed, and Enter applies the entry.
     #[test]
     fn a_highlighted_source_or_find_in_applies_only_once_it_is_chosen() {
-        use craft::ui::contract::Role;
+        use waraq::ui::contract::Role;
         use egui::{Key, Modifiers};
 
         use crate::tests::panel_harness::Panel;
 
         // Replace With Font From opens on System, its last entry, and Find In on Document, its first.
         for (name, step) in [("Replace With Font From", Key::ArrowUp), ("Find In", Key::ArrowDown)] {
-            let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+            let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
             app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
             app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "Hi", "font": "Inter"})).unwrap();
             let mut panel = Panel::new(app, crate::tests::picks::dialogs);
@@ -1101,7 +1101,7 @@ mod tests {
     /// `f`'s answer, read while the font menu held still: tests running alongside add fonts to
     /// the shared database and lend it composite fonts.
     fn while_fonts_hold<T>(mut f: impl FnMut() -> T) -> T {
-        let db = vectorcraft_text::FontDb::global();
+        let db = vectorwaraq_text::FontDb::global();
         loop {
             let before = db.menu_family_list();
             let out = f();
@@ -1112,7 +1112,7 @@ mod tests {
     }
 
     /// A document set in Inter and Source Serif 4 (Inter twice), with Inter the one recent font.
-    fn two_font_document() -> VectorcraftApp {
+    fn two_font_document() -> VectorwaraqApp {
         let mut app = new_app();
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         for (y, font) in [(20, "Inter"), (40, "Source Serif 4"), (60, "Inter")] {
@@ -1146,7 +1146,7 @@ mod tests {
     /// no font file.
     #[test]
     fn the_closest_style_is_the_face_a_style_less_request_gets() {
-        let db = vectorcraft_text::FontDb::global();
+        let db = vectorwaraq_text::FontDb::global();
         for family in ["Source Sans 3", "Inter"] {
             let closest = db.closest_style(family).unwrap_or_else(|| panic!("{family} is installed"));
             let face = db.face(family, "").unwrap_or_else(|| panic!("{family} resolves"));
@@ -1240,7 +1240,7 @@ mod tests {
             [Row { family: "Inter".into(), style: "Regular".into() }, Row { family: "Source Serif 4".into(), style: "Regular".into() }],
             "one row per family and style the document uses"
         );
-        let db = vectorcraft_text::FontDb::global();
+        let db = vectorwaraq_text::FontDb::global();
         let closest = db.closest_style("Inter").expect("Inter is installed");
         let recent = replacement_rows(&app, "recent", &used);
         assert_eq!(recent.first(), Some(&Row { family: "Inter".into(), style: closest.clone() }), "the closest style comes first, by name");
@@ -1412,7 +1412,7 @@ mod tests {
         assert!(can_replace_in("inter", |_| true, &menu));
         assert!(!can_replace_in(".Hidden", |_| true, &menu));
         assert!(!can_replace_in("Inter", |_| false, &menu));
-        let hidden = vectorcraft_text::FontDb::global().family_list().iter().find(|f| f.starts_with('.') && installed(f)).cloned();
+        let hidden = vectorwaraq_text::FontDb::global().family_list().iter().find(|f| f.starts_with('.') && installed(f)).cloned();
         if let Some(hidden) = hidden {
             let mut app = two_font_document();
             open(&mut app);
@@ -1438,21 +1438,21 @@ mod tests {
     }
 
     /// The font list the dialog keeps for the active document.
-    fn kept_list(app: &VectorcraftApp) -> Arc<Vec<Value>> {
+    fn kept_list(app: &VectorwaraqApp) -> Arc<Vec<Value>> {
         app.canvas.find_font.as_ref().expect("the dialog kept the document's fonts").fonts.clone()
     }
 
     /// The kept list and the Find in Folder… answer are what `text.fonts` and `missing_fonts` give
     /// now, with a folder picker (`can_pick`) or without.
-    fn assert_current(app: &mut VectorcraftApp, can_pick: bool, offered: bool, why: &str) {
+    fn assert_current(app: &mut VectorwaraqApp, can_pick: bool, offered: bool, why: &str) {
         let listed = fonts(app);
         assert_eq!(*kept_list(app), listed, "{why}: the list");
-        let missing = app.session.active().is_some_and(|st| !vectorcraft_engine::cmd::fontfiles::missing_fonts(&st.doc).is_empty());
+        let missing = app.session.active().is_some_and(|st| !vectorwaraq_engine::cmd::fontfiles::missing_fonts(&st.doc).is_empty());
         assert_eq!(offered, can_pick && missing, "{why}: Find in Folder…");
     }
 
     /// A document set in a missing family and in Inter.
-    fn missing_font_document() -> VectorcraftApp {
+    fn missing_font_document() -> VectorwaraqApp {
         let mut app = new_app();
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         for (y, font) in [(20, "Missing Family"), (40, "Inter")] {
@@ -1478,7 +1478,7 @@ mod tests {
     /// Asks for the document's fonts as a frame does and tells whether they kept the list kept
     /// before them. Another test thread that changes the available fonts meanwhile makes the list
     /// work out again, so the asks are repeated until the fonts stay as they are.
-    fn kept_over_frames(app: &mut VectorcraftApp, can_pick: bool, why: &str) -> bool {
+    fn kept_over_frames(app: &mut VectorwaraqApp, can_pick: bool, why: &str) -> bool {
         for _ in 0..20 {
             document_fonts(app, can_pick);
             // The generation the kept list was worked out under: the database's generation only
@@ -1487,7 +1487,7 @@ mod tests {
             let generation = app.canvas.find_font.as_ref().map(|c| c.key.generation);
             let (_, offered) = document_fonts(app, can_pick);
             assert_current(app, can_pick, offered, why);
-            if Some(vectorcraft_text::FontDb::global().generation()) == generation {
+            if Some(vectorwaraq_text::FontDb::global().generation()) == generation {
                 return Arc::ptr_eq(&before, &kept_list(app));
             }
         }
@@ -1534,12 +1534,12 @@ mod tests {
         entry.missing = Some(false);
         let (_, offered) = document_fonts(&mut app, true);
         assert_current(&mut app, true, offered, "another font generation");
-        let row = |app: &VectorcraftApp| kept_list(app).iter().find(|f| f["family"] == FAMILY).cloned().unwrap();
+        let row = |app: &VectorwaraqApp| kept_list(app).iter().find(|f| f["family"] == FAMILY).cloned().unwrap();
         assert_eq!(row(&app)["status"], "missing");
-        let generation = vectorcraft_text::FontDb::global().generation();
+        let generation = vectorwaraq_text::FontDb::global().generation();
         let parts = json!({"name": FAMILY, "parts": {"kanji": {"font": "Source Sans 3"}, "roman": {"font": "JetBrains Mono"}, "numerals": {"font": "Inter"}}});
         app.run("type.compositeFonts.set", json!({"fonts": [parts]})).unwrap();
-        assert_ne!(vectorcraft_text::FontDb::global().generation(), generation, "defining a composite font is a new generation");
+        assert_ne!(vectorwaraq_text::FontDb::global().generation(), generation, "defining a composite font is a new generation");
         let (_, offered) = document_fonts(&mut app, true);
         assert_current(&mut app, true, offered, "the composite font defined");
         assert_eq!(row(&app)["status"], "exact");
@@ -1556,7 +1556,7 @@ mod tests {
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "Hi", "font": "Inter"})).unwrap();
         let ctx = app.ui_ctx.clone().unwrap();
-        let is_open = |app: &VectorcraftApp| app.dialogs().unwrap().with(|host| host.get::<FindFontDialog>().is_some());
+        let is_open = |app: &VectorwaraqApp| app.dialogs().unwrap().with(|host| host.get::<FindFontDialog>().is_some());
         open(&mut app);
         crate::tests::synthetic::key_frame(&mut app, &ctx, vec![]);
         crate::tests::synthetic::key_frame(&mut app, &ctx, vec![]);
@@ -1578,7 +1578,7 @@ mod tests {
         let mut app = missing_font_document();
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         let id = app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "Hi", "font": "Source Serif 4"})).unwrap()["id"].clone();
-        let current = |app: &mut VectorcraftApp, why: &str| {
+        let current = |app: &mut VectorwaraqApp, why: &str| {
             let (_, offered) = document_fonts(app, true);
             assert_current(app, true, offered, why);
             offered

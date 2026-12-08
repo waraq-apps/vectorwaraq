@@ -38,25 +38,25 @@ fn local_affinity_documents_render_like_their_thumbnails() {
     for path in paths {
         let name = path.file_name().unwrap().to_string_lossy().to_string();
         let bytes = std::fs::read(&path).unwrap();
-        let loaded = vectorcraft_engine::cmd::fileio::load(&name, &bytes).unwrap();
+        let loaded = vectorwaraq_engine::cmd::fileio::load(&name, &bytes).unwrap();
         assert!(!loaded.preview_only, "{name}: {:?}", loaded.warnings);
         let d = &loaded.doc;
         eprintln!("{name}: {} artboards, {} layers", d.artboards.len(), d.layers.len());
         for w in &loaded.warnings {
             eprintln!("  {w}");
         }
-        let Ok(preview) = vectorcraft_affinity::preview(&bytes) else { continue };
-        let thumb = craft_image_codecs::decode(preview.png)
+        let Ok(preview) = vectorwaraq_affinity::preview(&bytes) else { continue };
+        let thumb = waraq_image_codecs::decode(preview.png)
             .map(|__cimg| {
                 let (__w, __h) = __cimg.dimensions();
                 match (__cimg.layout(), __cimg.sample_type()) {
-                    (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
-                    (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
-                    (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
                     _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -74,7 +74,7 @@ fn local_affinity_documents_render_like_their_thumbnails() {
             let (w, h) = (crop(r.width()).min(thumb.width() - x).max(1), crop(r.height()).min(thumb.height() - y).max(1));
             let expected = image::imageops::crop_imm(&thumb, x, y, w, h).to_image();
             let k = (512.0 / r.width().max(r.height())).max(scale);
-            let rendered = vectorcraft_render::Renderer::new().render_region(d, r, k, false);
+            let rendered = vectorwaraq_render::Renderer::new().render_region(d, r, k, false);
             let big = image::RgbaImage::from_raw(rendered.width, rendered.height, rendered.to_straight()).unwrap();
             let got = image::imageops::resize(&big, w, h, image::imageops::FilterType::Triangle);
             let (mut sum, mut n) = (0.0, 0usize);

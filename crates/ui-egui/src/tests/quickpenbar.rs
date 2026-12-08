@@ -4,12 +4,12 @@
 
 use egui::{Event, PointerButton, Pos2, Rect, Vec2, vec2};
 use serde_json::json;
-use vectorcraft_doc::NodeKind;
-use vectorcraft_geom::{Point, SubPath};
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+use vectorwaraq_doc::NodeKind;
+use vectorwaraq_geom::{Point, SubPath};
+use vectorwaraq_tools::{Mods, PointerEvent, PointerKind, ToolKey};
 
 use super::taskbar::{Rig, on_canvas};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The toolbar's access name.
 const BAR: &str = "Quick Pen";
@@ -17,8 +17,8 @@ const BAR: &str = "Quick Pen";
 /// The names of its members.
 const MEMBERS: [&str; 5] = ["Straight Line", "Continuous Arc", "Sharp Corner Arc", "Flip Arc", "More Options"];
 
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.select_tool("quickPen");
     app
@@ -38,7 +38,7 @@ fn click_doc(rig: &Rig, x: f64, y: f64) {
     }
 }
 
-fn paths(app: &VectorcraftApp) -> Vec<SubPath> {
+fn paths(app: &VectorwaraqApp) -> Vec<SubPath> {
     let mut v = vec![];
     app.session.active().unwrap().doc.walk(|n| {
         if let NodeKind::Path { path, .. } = &n.kind {

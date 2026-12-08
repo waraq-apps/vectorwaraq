@@ -55,7 +55,7 @@ commands:
                   also runs the doctests of its crates
   ci archive      build every shard's tests once and write shard k's nextest archive to
                   $NEXTEST_ARCHIVE_DIR/<k>/$NEXTEST_ARCHIVE_NAME for k from 1 to $GATE_SHARDS; with
-                  CRAFT_CACHE_UNITS set, appends Cargo's JSON messages for the build to that file
+                  WARAQ_CACHE_UNITS set, appends Cargo's JSON messages for the build to that file
   ci doctests     the doctests of each shard's crates, one cargo command per shard
   ci after-archive
                   ci doctests, then the tests built without the bundled fonts
@@ -68,7 +68,7 @@ commands:
                   show where test corpora live; --download fetches PngSuite into corpus/pngsuite,
                   --affinity the pinned public Affinity documents into corpus/affinity, --scripts
                   the pinned public scripts of xtask/script-corpus.txt into corpus/scripts
-  bundle          build dist/VectorCraft.app (macOS) with assets/app-icon/vectorcraft.icns
+  bundle          build dist/VectorWaraq.app (macOS) with assets/app-icon/vectorwaraq.icns
   ico <out.ico> <png>...
                   pack PNGs into a Windows .ico (used by packaging/icons.sh)
   scripts --pass-rate [--report <path>]
@@ -77,13 +77,13 @@ commands:
                   file); script failures never fail it, and without the corpus it skips
   stats [--exact] count tests and lines per crate (--exact: ask the test harness via `-- --list`)
   test262         fetch the pinned ECMAScript conformance suite into corpus/test262 (sha256
-                  verified), parse its ES5 subset with vectorcraft-js and run the ES5 language
+                  verified), parse its ES5 subset with vectorwaraq-js and run the ES5 language
                   and built-in tests its interpreter supports and the String, Number, RegExp
                   and Date built-ins tests, printing the counts; then fetch json2.js into
                   corpus/json2 (sha256 verified) and run it
-  web-fonts       copy the craft-fonts faces in crates/text/web-fonts.txt into the web site, the
+  web-fonts       copy the waraq-fonts faces in crates/text/web-fonts.txt into the web site, the
                   interface's startup and demand faces also under fonts/ui/ (the Trunk post_build
-                  hook; a no-op without CRAFT_FONTS_DIR)
+                  hook; a no-op without WARAQ_FONTS_DIR)
 ";
 
 fn main() -> ExitCode {
@@ -165,20 +165,20 @@ fn run(mut cmd: Command, what: &str) -> Result<(), String> {
     if status.success() { Ok(()) } else { Err(format!("{what}: exited with {status}")) }
 }
 
-/// `vectorcraft-ui-egui` and `vectorcraft-mcp` without their default features leave
-/// vectorcraft-text's bundled fonts out: no crate they depend on turns them on (docs/development.md
+/// `vectorwaraq-ui-egui` and `vectorwaraq-mcp` without their default features leave
+/// vectorwaraq-text's bundled fonts out: no crate they depend on turns them on (docs/development.md
 /// › Leaving out the bundled fonts). The same tree with the default features must show them, so a
 /// change in cargo tree's output can't make the check pass by finding nothing.
 fn libraries_without_bundled_fonts() -> Result<(), String> {
-    ["vectorcraft-ui-egui", "vectorcraft-mcp"].into_iter().try_for_each(without_bundled_fonts)
+    ["vectorwaraq-ui-egui", "vectorwaraq-mcp"].into_iter().try_for_each(without_bundled_fonts)
 }
 
-/// `package` shows vectorcraft-text's `bundled-fonts` in its feature tree with its default features
+/// `package` shows vectorwaraq-text's `bundled-fonts` in its feature tree with its default features
 /// and nowhere without them, for any target.
 fn without_bundled_fonts(package: &str) -> Result<(), String> {
-    const FEATURE: &str = "vectorcraft-text feature \"bundled-fonts\"";
+    const FEATURE: &str = "vectorwaraq-text feature \"bundled-fonts\"";
     let tree = |defaults: bool| -> Result<String, String> {
-        let mut args = vec!["tree", "-p", package, "--target", "all", "-e", "features,normal", "-i", "vectorcraft-text"];
+        let mut args = vec!["tree", "-p", package, "--target", "all", "-e", "features,normal", "-i", "vectorwaraq-text"];
         if !defaults {
             args.insert(3, "--no-default-features");
         }
@@ -249,7 +249,7 @@ fn cmd_layers() -> Result<(), String> {
 /// Workspace packages that must build for wasm32: all L0–L5 crates, the egui
 /// shell, and the web app and its plug-in worker (their wasm-only code is compiled by nothing
 /// else). Each comes with its
-/// package id, which `-p` takes where the name would be ambiguous: craft-libs builds against this
+/// package id, which `-p` takes where the name would be ambiguous: waraq-libs builds against this
 /// repo's geom and pathops by git, so the graph can hold a second, older copy of a workspace crate.
 fn wasm_set() -> Result<Vec<(String, String)>, String> {
     let meta = metadata()?;
@@ -407,7 +407,7 @@ fn gate_number(what: &str, key: &str) -> Result<usize, String> {
 
 /// `cargo xtask ci shard`: shard `GATE_SHARD` of `GATE_SHARDS` (1-based, as the shared gate
 /// workflow sets them). A shard runs the tests of its crates, and the i18n report where it tests
-/// vectorcraft-ui-egui; a part of a split runs its share of the tests, and only part 1 the report.
+/// vectorwaraq-ui-egui; a part of a split runs its share of the tests, and only part 1 the report.
 ///
 /// With `NEXTEST_ARCHIVE_FILE` set (the gate's shard legs), it runs the tests of that archive,
 /// which `ci archive` built for this shard after the shard checks, and leaves the doctests to
@@ -425,7 +425,7 @@ fn cmd_ci_shard() -> Result<(), String> {
     eprintln!("ci shard {shard}/{count}: the tests of {}{share}", shards::describe(&runs));
     let first = part.is_none_or(|p| p.is_first());
     let report =
-        runs.iter().find(|r| r.targets == shards::Targets::All && r.crates.iter().any(|m| m.name == "vectorcraft-ui-egui")).filter(|_| first);
+        runs.iter().find(|r| r.targets == shards::Targets::All && r.crates.iter().any(|m| m.name == "vectorwaraq-ui-egui")).filter(|_| first);
     let mut steps: Vec<Step> = Vec::new();
     if let Some(file) = archive {
         let tests = file.clone();
@@ -469,7 +469,7 @@ fn cmd_ci_shard() -> Result<(), String> {
 /// is a copy of part 1's.
 ///
 /// In a leg that saves the cache, the library and binary tests' builds record their units in
-/// `CRAFT_CACHE_UNITS` (xtask/src/cache_units.rs), xtask's own build included, and the
+/// `WARAQ_CACHE_UNITS` (xtask/src/cache_units.rs), xtask's own build included, and the
 /// integration tests' builds do not. The trim keeps an unrecorded unit built during the job, so
 /// once the archives are written this deletes the integration tests' executables, and the saved
 /// entry holds every dependency and dev-dependency the tests build with and none of them.
@@ -639,23 +639,23 @@ fn ci_steps() -> Vec<Step> {
                 libraries_without_bundled_fonts()?;
                 // The panels without their interface faces lint clean.
                 let mut c = cargo();
-                c.args(["clippy", "-p", "vectorcraft-ui-egui", "--no-default-features", "--all-targets", "--", "-D", "warnings"]);
-                run(c, "cargo clippy -p vectorcraft-ui-egui --no-default-features --all-targets -- -D warnings")
+                c.args(["clippy", "-p", "vectorwaraq-ui-egui", "--no-default-features", "--all-targets", "--", "-D", "warnings"]);
+                run(c, "cargo clippy -p vectorwaraq-ui-egui --no-default-features --all-targets -- -D warnings")
             }),
         ),
         (
             "no-bundled-fonts-tests",
             Box::new(|| {
-                // vectorcraft-text as such an embedder builds it, and the panels without their
+                // vectorwaraq-text as such an embedder builds it, and the panels without their
                 // interface faces still bind every family they draw in. In a leg that saves the
                 // cache the builds record their units (xtask/src/cache_units.rs), so the entry
                 // keeps the workspace crates built without the fonts.
                 let mut c = cargo();
-                c.args(["test", "-p", "vectorcraft-text", "--no-default-features", "--test", "without_bundled_fonts"]);
-                cache_units::run(c, "cargo test -p vectorcraft-text --no-default-features --test without_bundled_fonts")?;
+                c.args(["test", "-p", "vectorwaraq-text", "--no-default-features", "--test", "without_bundled_fonts"]);
+                cache_units::run(c, "cargo test -p vectorwaraq-text --no-default-features --test without_bundled_fonts")?;
                 let mut c = cargo();
-                c.args(["test", "-p", "vectorcraft-ui-egui", "--no-default-features", "--test", "install_fonts"]);
-                cache_units::run(c, "cargo test -p vectorcraft-ui-egui --no-default-features --test install_fonts")
+                c.args(["test", "-p", "vectorwaraq-ui-egui", "--no-default-features", "--test", "install_fonts"]);
+                cache_units::run(c, "cargo test -p vectorwaraq-ui-egui --no-default-features --test install_fonts")
             }),
         ),
         ("pdf-deps", Box::new(|| pdf_deps::run(&root()))),
@@ -701,7 +701,7 @@ Tests that use a corpus skip cleanly when it is absent.
                      verified: the JavaScript parser's and interpreter's ES5 subsets. Fetch and run:
                      cargo xtask test262
   corpus/json2/      json2.js, the public-domain JSON polyfill, at a pinned commit, sha256 verified:
-                     compared with vectorcraft-js's JSON. Fetch and run: cargo xtask test262
+                     compared with vectorwaraq-js's JSON. Fetch and run: cargo xtask test262
   corpus/scripts/    public scripts from MIT and Apache-2.0 repositories at pinned commits, each
                      with its repository's license file, sha256 verified (xtask/script-corpus.txt):
                      the script host's headless pass rate. Fetch: cargo xtask corpus --scripts;
@@ -719,12 +719,12 @@ Tests that use a corpus skip cleanly when it is absent.
 /// The interface shows them in English, so a gap never fails it; only a scan that finds nothing does.
 fn cmd_i18n_report() -> Result<(), String> {
     let mut c = cargo();
-    c.args(["test", "-p", "vectorcraft-ui-egui", "--lib", "--", "i18n::tests::untranslated_report", "--exact", "--nocapture"]);
-    run(c, "cargo test -p vectorcraft-ui-egui --lib -- i18n::tests::untranslated_report --exact --nocapture")
+    c.args(["test", "-p", "vectorwaraq-ui-egui", "--lib", "--", "i18n::tests::untranslated_report", "--exact", "--nocapture"]);
+    run(c, "cargo test -p vectorwaraq-ui-egui --lib -- i18n::tests::untranslated_report --exact --nocapture")
 }
 
 /// [`cmd_i18n_report`] in `ci`, selecting the packages and targets the test stage did so it
-/// reuses that build: with `-p vectorcraft-ui-egui --lib` alone cargo resolves features
+/// reuses that build: with `-p vectorwaraq-ui-egui --lib` alone cargo resolves features
 /// differently and recompiled for about 3.5 minutes. Every other test binary runs with no test
 /// matching the filter.
 fn cmd_ci_i18n_report() -> Result<(), String> {
@@ -739,7 +739,7 @@ fn i18n_report_packages(select: &[String], shown: &str) -> Result<(), String> {
 }
 
 /// [`cmd_ci_i18n_report`] from the nextest archive `file` of a `ci shard` that tests
-/// vectorcraft-ui-egui.
+/// vectorwaraq-ui-egui.
 fn i18n_report_archive(file: &Path) -> Result<(), String> {
     let mut c = cargo();
     c.args(["nextest", "run", "--archive-file"]).arg(file).arg("--workspace-remap").arg(root());

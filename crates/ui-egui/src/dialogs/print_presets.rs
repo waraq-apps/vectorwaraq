@@ -6,11 +6,11 @@
 //! what is particular to print presets.
 
 use serde_json::{Value, json};
-use vectorcraft_engine::cmd::printpresets::{DEFAULT_PRESET, PRESET_EXTS, PRESET_FORMAT, changes};
+use vectorwaraq_engine::cmd::printpresets::{DEFAULT_PRESET, PRESET_EXTS, PRESET_FORMAT, changes};
 
 use super::preset_manager::{self, Detail, ManagerAction, ManagerEvent, ManagerRow, Source};
 use super::print::{changed_lines, open_preset, section_of};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The key of the Print Presets dialog.
 const KEY: &str = "printPresets";
@@ -29,23 +29,23 @@ pub(super) static SOURCE: Source = Source {
 };
 
 /// Open the presets manager on `selected` (default: [Default]).
-pub fn open(app: &mut VectorcraftApp, selected: Option<&str>) {
+pub fn open(app: &mut VectorwaraqApp, selected: Option<&str>) {
     preset_manager::open(app, &SOURCE, selected.unwrap_or(DEFAULT_PRESET));
 }
 
 /// The list: [Default] (protected, translated; its name carries its brackets), then the saved presets.
-fn rows(app: &VectorcraftApp) -> Vec<ManagerRow> {
+fn rows(app: &VectorwaraqApp) -> Vec<ManagerRow> {
     let default = ManagerRow { name: DEFAULT_PRESET.to_string(), label: tl!(DEFAULT_PRESET).to_string(), built_in: true };
     std::iter::once(default).chain(app.session.prefs.print_presets.iter().map(|p| ManagerRow::new(p.name.as_str(), false))).collect()
 }
 
 /// The stored settings of the preset `name`.
-fn stored(app: &VectorcraftApp, name: &str) -> Value {
+fn stored(app: &VectorwaraqApp, name: &str) -> Value {
     app.session.print_preset_settings(name).and_then(|set| serde_json::to_value(set).ok()).unwrap_or_default()
 }
 
 /// What the manager shows beside the list for the preset `name`: how it differs from [Default].
-fn detail(app: &VectorcraftApp, name: &str) -> Vec<Detail> {
+fn detail(app: &VectorwaraqApp, name: &str) -> Vec<Detail> {
     let builtin = name == DEFAULT_PRESET;
     let title = if builtin { tl!(DEFAULT_PRESET).to_string() } else { name.to_string() };
     let mut out = vec![Detail::Title(title), Detail::Note(crate::i18n::fmt(tl!("Differences from {preset}:"), &[("preset", tl!(DEFAULT_PRESET))]))];
@@ -64,7 +64,7 @@ fn detail(app: &VectorcraftApp, name: &str) -> Vec<Detail> {
 }
 
 /// Carries out `event` on the preset `current`; the preset to select afterwards, when it changes.
-fn run(app: &mut VectorcraftApp, event: &ManagerEvent, current: &str) -> Result<Option<String>, String> {
+fn run(app: &mut VectorwaraqApp, event: &ManagerEvent, current: &str) -> Result<Option<String>, String> {
     let ManagerEvent::Action(action) = event else { return Ok(None) };
     match action {
         // The editor replaces the manager (the pump closes it); the editor's OK comes back here.

@@ -6,13 +6,13 @@
 //! the top left) and `clip`. OK runs `links.placementOptions` with them and the `ids` the dialog
 //! opened on (by default the images selected then): one undo step.
 
-// PLAN: assumed craft_ui paths for ParamDialog, ParamKind, Param, DialogFields, FieldValue, HostedParamDialog and Label.
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
-use craft::ui::runtime::env::Label;
+// PLAN: assumed waraq_ui paths for ParamDialog, ParamKind, Param, DialogFields, FieldValue, HostedParamDialog and Label.
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::runtime::env::Label;
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::dialogs::tool_options::reference_param;
 
 const KEY: &str = "placementOptions";
@@ -43,7 +43,7 @@ fn params() -> Vec<Param> {
 }
 
 /// Open the dialog on the placement options of images `ids` (default: the selected ones).
-pub fn open(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let active = app.session.active().ok_or("no document open")?;
     let source = (active.uid, active.reverts, active.history_restores);
     let ids = p.get("ids").cloned().unwrap_or(Value::Null);
@@ -87,27 +87,27 @@ pub fn open(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
 
 #[cfg(test)]
 mod tests {
-    use craft::ui::dialog::{HeldOk, dialog_id};
-    use craft_image_codecs::{ChannelLayout, EncodeOptions, Format, Image, SampleType};
-    use vectorcraft_engine::Session;
+    use waraq::ui::dialog::{HeldOk, dialog_id};
+    use waraq_image_codecs::{ChannelLayout, EncodeOptions, Format, Image, SampleType};
+    use vectorwaraq_engine::Session;
 
     use super::*;
 
     #[test]
     fn held_placement_options_keep_the_link_and_undo_in_the_opening_document() {
-        let dir = vectorcraft_testkit::TempDir::new("placement-options-document");
+        let dir = vectorwaraq_testkit::TempDir::new("placement-options-document");
         let path = dir.join("linked.png");
         let image = Image::from_raw(2, 2, ChannelLayout::Rgba, SampleType::U8, vec![255; 16]).unwrap();
-        std::fs::write(&path, craft_image_codecs::encode(&image, Format::Png, &EncodeOptions::default()).unwrap()).unwrap();
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
-        let link = |app: &mut VectorcraftApp| {
+        std::fs::write(&path, waraq_image_codecs::encode(&image, Format::Png, &EncodeOptions::default()).unwrap()).unwrap();
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
+        let link = |app: &mut VectorwaraqApp| {
             app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
             app.run("file.place", json!({"path": path, "at": [100, 100], "link": true})).unwrap()["ids"][0].as_u64().unwrap()
         };
         let source_link = link(&mut app);
         let other_link = link(&mut app);
         assert_eq!(source_link, other_link, "different documents reuse this object ID");
-        let settings = |app: &mut VectorcraftApp| {
+        let settings = |app: &mut VectorwaraqApp| {
             let placement = app.run(CMD, json!({"ids": [source_link]})).unwrap()["placement"].clone();
             (placement, app.session.active().unwrap().history.undo.len())
         };
@@ -140,17 +140,17 @@ mod tests {
 
     #[test]
     fn held_placement_options_do_not_edit_a_link_restored_by_file_revert() {
-        let dir = vectorcraft_testkit::TempDir::new("placement-options-revert");
+        let dir = vectorwaraq_testkit::TempDir::new("placement-options-revert");
         let path = dir.join("linked.png");
         let image = Image::from_raw(2, 2, ChannelLayout::Rgba, SampleType::U8, vec![255; 16]).unwrap();
-        std::fs::write(&path, craft_image_codecs::encode(&image, Format::Png, &EncodeOptions::default()).unwrap()).unwrap();
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+        std::fs::write(&path, waraq_image_codecs::encode(&image, Format::Png, &EncodeOptions::default()).unwrap()).unwrap();
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         let link = app.run("file.place", json!({"path": path, "at": [100, 100], "link": true})).unwrap()["ids"][0].as_u64().unwrap();
-        app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
-        let placement = |app: &mut VectorcraftApp| app.run(CMD, json!({"ids": [link]})).unwrap()["placement"].clone();
+        app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
+        let placement = |app: &mut VectorwaraqApp| app.run(CMD, json!({"ids": [link]})).unwrap()["placement"].clone();
         let original = placement(&mut app);
         app.run(CMD, json!({"ids": [link], "preserve": "fill"})).unwrap();
         open(&mut app, &json!({"ids": [link]})).unwrap();
@@ -176,17 +176,17 @@ mod tests {
 
     #[test]
     fn held_placement_options_do_not_edit_an_image_placed_after_undo() {
-        let dir = vectorcraft_testkit::TempDir::new("placement-options-undo");
+        let dir = vectorwaraq_testkit::TempDir::new("placement-options-undo");
         let path = dir.join("linked.png");
         let image = Image::from_raw(2, 2, ChannelLayout::Rgba, SampleType::U8, vec![255; 16]).unwrap();
-        std::fs::write(&path, craft_image_codecs::encode(&image, Format::Png, &EncodeOptions::default()).unwrap()).unwrap();
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+        std::fs::write(&path, waraq_image_codecs::encode(&image, Format::Png, &EncodeOptions::default()).unwrap()).unwrap();
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
-        let place = |app: &mut VectorcraftApp| {
+        let place = |app: &mut VectorwaraqApp| {
             app.run("file.place", json!({"path": path, "at": [100, 100], "link": true})).unwrap()["ids"][0].as_u64().unwrap()
         };
         let link = place(&mut app);
-        let placement = |app: &mut VectorcraftApp| app.run(CMD, json!({"ids": [link]})).unwrap()["placement"].clone();
+        let placement = |app: &mut VectorwaraqApp| app.run(CMD, json!({"ids": [link]})).unwrap()["placement"].clone();
         open(&mut app, &json!({"ids": [link]})).unwrap();
         let ctx = app.ui_ctx.clone().unwrap();
         let dialog = dialog_id(KEY);

@@ -3,8 +3,8 @@
 
 use crate::effects;
 use crate::kurbo::{Affine, CubicBez, Line, ParamCurve, ParamCurveDeriv, PathEl, PathSeg, Point, QuadBez, Vec2};
-use vectorcraft_doc::StrokeLayer;
-use vectorcraft_geom::BezPath;
+use vectorwaraq_doc::StrokeLayer;
+use vectorwaraq_geom::BezPath;
 
 /// Vello flattens the two sides of a filled stroke independently at 0.25 device pixels.
 /// For strokes narrower than four times the raster tolerance, fit and preflatten the
@@ -25,7 +25,7 @@ pub(crate) fn outline(line: &BezPath, st: &StrokeLayer, width: f64, tol: f64) ->
     let outline = effects::stroke::line_outline(line, st, width, fine);
     let mut flat = BezPath::new();
     // Keep upstream's per-curve work cap for untrusted or extreme coordinates.
-    vectorcraft_geom::flatten(outline.iter(), fine, |el| flat.push(el));
+    vectorwaraq_geom::flatten(outline.iter(), fine, |el| flat.push(el));
     flat
 }
 
@@ -156,7 +156,7 @@ fn thin_band(lines: &BezPath, corners: &[Vec<Point>], st: &StrokeLayer, width: f
 /// points of a round join or cap. A sharp turn takes the stroke's join at one of this subpath's
 /// `corners` (sorted by [`point_order`]) and a round join elsewhere.
 fn band_sub(out: &mut BezPath, pts: &[Point], corners: &[Point], closed: bool, st: &StrokeLayer, h: f64, step: f64) {
-    use vectorcraft_doc::{LineCap, LineJoin};
+    use vectorwaraq_doc::{LineCap, LineJoin};
     let n = pts.len();
     let chords = if closed { n } else { n - 1 };
     // The direction of line `i` (from point `i` to the next) as a unit vector, and its normal.

@@ -11,7 +11,7 @@ pub(super) struct Gen<'a> {
     pub(super) d: &'a mut Document,
     pub(super) out: Vec<Arc<Node>>,
     /// The labels' kept character styles and paragraph attributes.
-    pub(super) styles: &'a vectorcraft_doc::LabelStyles,
+    pub(super) styles: &'a vectorwaraq_doc::LabelStyles,
     /// What the column designs may still add.
     pub(super) columns: Allowance,
 }
@@ -25,7 +25,7 @@ pub(crate) enum Role {
 }
 
 /// The character style labels of `role` are set in: the kept one, else 9 pt black.
-pub(super) fn label_style(styles: &vectorcraft_doc::LabelStyles, role: Role) -> CharStyle {
+pub(super) fn label_style(styles: &vectorwaraq_doc::LabelStyles, role: Role) -> CharStyle {
     let kept = match role {
         Role::Value => &styles.values,
         Role::Category => &styles.categories,
@@ -47,7 +47,7 @@ pub(super) fn label_style(styles: &vectorcraft_doc::LabelStyles, role: Role) -> 
 
 /// The paragraph attributes labels of `role` are set with: the kept ones, else the defaults. The caller sets the
 /// alignment.
-pub(super) fn label_para(styles: &vectorcraft_doc::LabelStyles, role: Role) -> vectorcraft_doc::ParaStyle {
+pub(super) fn label_para(styles: &vectorwaraq_doc::LabelStyles, role: Role) -> vectorwaraq_doc::ParaStyle {
     let mut para = kept_para(styles, role).cloned().unwrap_or_default();
     // A file's attributes within the limits the Paragraph controls keep to (they are copied onto every label).
     para.keep_spacing_in_range();
@@ -55,7 +55,7 @@ pub(super) fn label_para(styles: &vectorcraft_doc::LabelStyles, role: Role) -> v
 }
 
 /// The paragraph attributes labels of `role` keep, if any.
-fn kept_para(styles: &vectorcraft_doc::LabelStyles, role: Role) -> Option<&vectorcraft_doc::ParaStyle> {
+fn kept_para(styles: &vectorwaraq_doc::LabelStyles, role: Role) -> Option<&vectorwaraq_doc::ParaStyle> {
     match role {
         Role::Value => styles.values_para.as_ref(),
         Role::Category => styles.categories_para.as_ref(),
@@ -64,7 +64,7 @@ fn kept_para(styles: &vectorcraft_doc::LabelStyles, role: Role) -> Option<&vecto
 }
 
 /// The anti-aliasing method labels of `role` are drawn with: the kept one, else Sharp.
-pub(super) fn label_anti_alias(styles: &vectorcraft_doc::LabelStyles, role: Role) -> vectorcraft_doc::text::TypeAntiAlias {
+pub(super) fn label_anti_alias(styles: &vectorwaraq_doc::LabelStyles, role: Role) -> vectorwaraq_doc::text::TypeAntiAlias {
     let kept = match role {
         Role::Value => styles.values_anti_alias,
         Role::Category => styles.categories_anti_alias,
@@ -74,7 +74,7 @@ pub(super) fn label_anti_alias(styles: &vectorcraft_doc::LabelStyles, role: Role
 }
 
 /// The object rows labels of `role` keep, if any.
-fn kept_rows(styles: &vectorcraft_doc::LabelStyles, role: Role) -> Option<&vectorcraft_doc::LabelRows> {
+fn kept_rows(styles: &vectorwaraq_doc::LabelStyles, role: Role) -> Option<&vectorwaraq_doc::LabelRows> {
     match role {
         Role::Value => styles.values_rows.as_ref(),
         Role::Category => styles.categories_rows.as_ref(),
@@ -99,15 +99,15 @@ impl Line {
     }
 
     /// The rows ([`super::series::label_rows`]) a line of this kind shows as the graph draws it with no kept rows.
-    pub(super) fn default_rows(self) -> vectorcraft_doc::LabelRows {
+    pub(super) fn default_rows(self) -> vectorwaraq_doc::LabelRows {
         let (stroke, width) = self.default_stroke();
-        let paint = vectorcraft_doc::SeriesPaint { fill: Some(Paint::None), stroke: Some(stroke), stroke_width: Some(width), ..Default::default() };
-        vectorcraft_doc::LabelRows { paint, ..Default::default() }
+        let paint = vectorwaraq_doc::SeriesPaint { fill: Some(Paint::None), stroke: Some(stroke), stroke_width: Some(width), ..Default::default() };
+        vectorwaraq_doc::LabelRows { paint, ..Default::default() }
     }
 }
 
 /// The rows lines of kind `line` keep, if any.
-pub(super) fn kept_line_rows(styles: &vectorcraft_doc::LabelStyles, line: Line) -> Option<&vectorcraft_doc::LabelRows> {
+pub(super) fn kept_line_rows(styles: &vectorwaraq_doc::LabelStyles, line: Line) -> Option<&vectorwaraq_doc::LabelRows> {
     match line {
         Line::Axis => styles.axis_rows.as_ref(),
         Line::Ring => styles.ring_rows.as_ref(),
@@ -115,7 +115,7 @@ pub(super) fn kept_line_rows(styles: &vectorcraft_doc::LabelStyles, line: Line) 
 }
 
 /// The slot of `styles` that holds the rows lines of kind `line` keep.
-pub(super) fn line_slot(styles: &mut vectorcraft_doc::LabelStyles, line: Line) -> &mut Option<vectorcraft_doc::LabelRows> {
+pub(super) fn line_slot(styles: &mut vectorwaraq_doc::LabelStyles, line: Line) -> &mut Option<vectorwaraq_doc::LabelRows> {
     match line {
         Line::Axis => &mut styles.axis_rows,
         Line::Ring => &mut styles.ring_rows,
@@ -125,8 +125,8 @@ pub(super) fn line_slot(styles: &mut vectorcraft_doc::LabelStyles, line: Line) -
 /// Give label or graph line `n` the object rows `kept` keeps: a fill row and a stroke row for the kept paints, in their
 /// kept order and place relative to the contents, and the object opacity and blend mode. An opacity read from a file is
 /// held to 0..1 and a weight to 0..1000 pt; one that is not a number is left out (a stroke then takes 1 pt).
-fn apply_label_rows(n: &mut Node, kept: &vectorcraft_doc::LabelRows) {
-    use vectorcraft_doc::{AppearanceItem, FillLayer, StrokeLayer};
+fn apply_label_rows(n: &mut Node, kept: &vectorwaraq_doc::LabelRows) {
+    use vectorwaraq_doc::{AppearanceItem, FillLayer, StrokeLayer};
     let rows = &kept.paint;
     let unit = |o: Option<f32>| o.filter(|o| o.is_finite()).map(|o| o.clamp(0.0, 1.0));
     let fill = rows.fill.as_ref().map(|paint| {
@@ -152,7 +152,7 @@ fn apply_label_rows(n: &mut Node, kept: &vectorcraft_doc::LabelRows) {
 }
 
 /// How big labels of `role` are set: a kept style's size, else 9 pt. The labels' spacing follows it.
-pub(super) fn label_size(styles: &vectorcraft_doc::LabelStyles, role: Role) -> f64 {
+pub(super) fn label_size(styles: &vectorwaraq_doc::LabelStyles, role: Role) -> f64 {
     label_style(styles, role).size
 }
 
@@ -234,7 +234,7 @@ impl Gen<'_> {
     /// in black.
     pub(super) fn data_line(&mut self, g: &GraphSpec, s: usize, pd: PathData, filled: bool) -> Arc<Node> {
         let band = if filled {
-            vectorcraft_pathops::outline_stroke(&pd, g.filled_line_width(), vectorcraft_pathops::Cap::Butt, vectorcraft_pathops::Join::Miter, 4.0)
+            vectorwaraq_pathops::outline_stroke(&pd, g.filled_line_width(), vectorwaraq_pathops::Cap::Butt, vectorwaraq_pathops::Join::Miter, 4.0)
         } else {
             PathData::default()
         };
@@ -244,7 +244,7 @@ impl Gen<'_> {
             let slot = g.series_paints.get(s);
             let fill =
                 slot.and_then(|p| p.fill.clone().or_else(|| p.stroke.clone().filter(|st| !st.is_none()))).unwrap_or_else(|| default_series_paint(s));
-            return self.path(band, fill, Paint::solid(Color::BLACK), vectorcraft_doc::FILLED_LINE_OUTLINE_WIDTH);
+            return self.path(band, fill, Paint::solid(Color::BLACK), vectorwaraq_doc::FILLED_LINE_OUTLINE_WIDTH);
         }
         let (fill, stroke, w) = series_marks(g, s, false, default_series_paint(s), 1.0);
         self.path(pd, fill, stroke, w)
@@ -313,7 +313,7 @@ pub(super) fn shadow_of(d: &mut Document, n: &Node) -> Arc<Node> {
 
 /// The bounds of legend label `s` set from the origin with paragraph attributes `para` and the document's System
 /// Layout setting `system_layout`, as [`Gen::text`] sets it, without adding it to a document.
-fn legend_label_bounds(styles: &vectorcraft_doc::LabelStyles, s: &str, para: vectorcraft_doc::ParaStyle, system_layout: bool) -> Option<Rect> {
+fn legend_label_bounds(styles: &vectorwaraq_doc::LabelStyles, s: &str, para: vectorwaraq_doc::ParaStyle, system_layout: bool) -> Option<Rect> {
     let style = label_style(styles, Role::Legend);
     let mut t = TextObject::point(Point::ZERO, &s.replace('|', "\n"), style);
     t.para = para;
@@ -325,24 +325,24 @@ fn legend_label_bounds(styles: &vectorcraft_doc::LabelStyles, s: &str, para: vec
 
 /// How far label `s` reaches right of where it starts (its widest line and any indent), after the legend moves it right
 /// by [`label_shift`], without adding it to a document.
-pub(super) fn label_width(styles: &vectorcraft_doc::LabelStyles, s: &str, system_layout: bool) -> f64 {
+pub(super) fn label_width(styles: &vectorwaraq_doc::LabelStyles, s: &str, system_layout: bool) -> f64 {
     legend_label_bounds(styles, s, label_para(styles, Role::Legend), system_layout)
         .map_or(0.0, |b| (b.x1 + label_shift(styles, s, system_layout).0).max(0.0))
 }
 
 /// The bounds of legend label `s` set with its kept paragraph attributes and with the defaults, when it has kept ones.
-fn kept_and_default_bounds(styles: &vectorcraft_doc::LabelStyles, s: &str, system_layout: bool) -> Option<(Rect, Rect)> {
+fn kept_and_default_bounds(styles: &vectorwaraq_doc::LabelStyles, s: &str, system_layout: bool) -> Option<(Rect, Rect)> {
     styles.legend_para.as_ref()?;
     Some((
         legend_label_bounds(styles, s, label_para(styles, Role::Legend), system_layout)?,
-        legend_label_bounds(styles, s, vectorcraft_doc::ParaStyle::default(), system_layout)?,
+        legend_label_bounds(styles, s, vectorwaraq_doc::ParaStyle::default(), system_layout)?,
     ))
 }
 
 /// How much further left and further up legend label `s` reaches with its kept paragraph attributes than with the
 /// defaults (a negative indent or negative spacing), so the legend moves it right and down by that much and it stays
 /// clear of its swatch and of the entries before it.
-pub(super) fn label_shift(styles: &vectorcraft_doc::LabelStyles, s: &str, system_layout: bool) -> (f64, f64) {
+pub(super) fn label_shift(styles: &vectorwaraq_doc::LabelStyles, s: &str, system_layout: bool) -> (f64, f64) {
     kept_and_default_bounds(styles, s, system_layout)
         .map_or((0.0, 0.0), |(kept, default)| ((default.x0 - kept.x0).max(0.0), (default.y0 - kept.y0).max(0.0)))
 }
@@ -350,7 +350,7 @@ pub(super) fn label_shift(styles: &vectorcraft_doc::LabelStyles, s: &str, system
 /// How much further down legend label `s` reaches with its kept paragraph attributes than with the defaults (more
 /// leading, or space before or after), after the legend moves it down by [`label_shift`], so the legend makes room
 /// for it.
-pub(super) fn label_extra_height(styles: &vectorcraft_doc::LabelStyles, s: &str, system_layout: bool) -> f64 {
+pub(super) fn label_extra_height(styles: &vectorwaraq_doc::LabelStyles, s: &str, system_layout: bool) -> f64 {
     kept_and_default_bounds(styles, s, system_layout).map_or(0.0, |(kept, default)| (kept.y1 + (default.y0 - kept.y0).max(0.0) - default.y1).max(0.0))
 }
 

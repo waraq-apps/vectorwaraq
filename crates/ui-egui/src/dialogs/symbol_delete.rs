@@ -7,10 +7,10 @@
 //! reverted, and still has the symbol. An unused symbol that has gained instances asks the in-use
 //! question instead.
 
-use craft::ui::dialog::{PromptChoice, StandardPrompt};
+use waraq::ui::dialog::{PromptChoice, StandardPrompt};
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The dialog kind of the question for a symbol no instance uses.
 pub const KIND: &str = "deleteSymbol";
@@ -42,7 +42,7 @@ crate::dialogs::confirm::wrapped_dialog!(SymbolQuestion, StandardPrompt, KIND);
 /// Delete Symbol for symbol `name` of the active document. A symbol with instances always asks
 /// what becomes of them; an unused one is deleted at once with `now` (Alt-click on the panel's
 /// button) and asked about otherwise.
-pub(crate) fn ask(app: &mut VectorcraftApp, name: &str, now: bool) {
+pub(crate) fn ask(app: &mut VectorwaraqApp, name: &str, now: bool) {
     let Some((uid, reverts)) = app.session.active().map(|st| (st.uid, st.reverts)) else { return };
     match instances(app, uid, name) {
         None => {}
@@ -58,7 +58,7 @@ pub(crate) fn ask(app: &mut VectorcraftApp, name: &str, now: bool) {
 /// Delete Symbol for the unused symbols `names` that Select All Unused picked (#4918): asked once
 /// ("Delete the selected symbols?", or the singular for one), or at once with `now`. Only those still
 /// unused then (`symbol.unused`: brush art, patterns and nested instances count) go, in one undo step.
-pub(crate) fn ask_many(app: &mut VectorcraftApp, names: &[String], now: bool) {
+pub(crate) fn ask_many(app: &mut VectorwaraqApp, names: &[String], now: bool) {
     let Some((uid, reverts)) = app.session.active().map(|st| (st.uid, st.reverts)) else { return };
     if now {
         // An error already went to the status bar.
@@ -69,7 +69,7 @@ pub(crate) fn ask_many(app: &mut VectorcraftApp, names: &[String], now: bool) {
 }
 
 /// Deletes those of `names` that are still unused in document `uid` while it is the active one.
-fn delete_unused(app: &mut VectorcraftApp, uid: u64, names: &[String]) -> Result<Value, String> {
+fn delete_unused(app: &mut VectorwaraqApp, uid: u64, names: &[String]) -> Result<Value, String> {
     if app.session.active().map(|st| st.uid) != Some(uid) {
         return Ok(Value::Null);
     }
@@ -87,7 +87,7 @@ fn delete_unused(app: &mut VectorcraftApp, uid: u64, names: &[String]) -> Result
 }
 
 /// Opens the question `ask` describes.
-fn open(app: &mut VectorcraftApp, ask: Ask) {
+fn open(app: &mut VectorwaraqApp, ask: Ask) {
     let prompt = if ask.used {
         StandardPrompt::custom(tl!("One or more of the symbols are in use and cannot be deleted until their instances are expanded or deleted."))
             .button(PromptChoice::Proceed, tl!("Expand Instances"))
@@ -105,7 +105,7 @@ fn open(app: &mut VectorcraftApp, ask: Ask) {
 }
 
 /// Runs the answer of a delete question, once per frame.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     // The host lock is released before any command runs.
     let Some(mut answer) = dialogs.with(|host| host.take::<SymbolQuestion>()).and_then(|result| result.ok()) else { return };
@@ -131,7 +131,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
 
 /// How many instances symbol `name` has, while the document `uid` is the active one and has the
 /// symbol; `None` otherwise.
-fn instances(app: &mut VectorcraftApp, uid: u64, name: &str) -> Option<u64> {
+fn instances(app: &mut VectorwaraqApp, uid: u64, name: &str) -> Option<u64> {
     if app.session.active().map(|st| st.uid) != Some(uid) {
         return None;
     }
@@ -140,7 +140,7 @@ fn instances(app: &mut VectorcraftApp, uid: u64, name: &str) -> Option<u64> {
 }
 
 /// Yes: deletes the symbol, or asks the in-use question when it has gained instances.
-fn confirm_unused(app: &mut VectorcraftApp, ask: Ask) -> Result<Value, String> {
+fn confirm_unused(app: &mut VectorwaraqApp, ask: Ask) -> Result<Value, String> {
     let Ask { doc, reverts, target, .. } = ask;
     match target {
         Target::Many(names) => delete_unused(app, doc, &names),
@@ -157,7 +157,7 @@ fn confirm_unused(app: &mut VectorcraftApp, ask: Ask) -> Result<Value, String> {
 
 /// Expand Instances turns the instances into ordinary art; Delete Instances removes them. Either one
 /// deletes the symbol in one undo step.
-fn confirm_used(app: &mut VectorcraftApp, ask: Ask, expand: bool) -> Result<Value, String> {
+fn confirm_used(app: &mut VectorwaraqApp, ask: Ask, expand: bool) -> Result<Value, String> {
     let Target::One(name) = ask.target else { return Ok(Value::Null) };
     if instances(app, ask.doc, &name).is_none() {
         return Ok(Value::Null);

@@ -1,5 +1,5 @@
 //! `document.open` and `file.place` of the files importer plug-ins read
-//! ([`vectorcraft_plugins::import`]).
+//! ([`vectorwaraq_plugins::import`]).
 //!
 //! A file opens with an importer when `importer` names one (its format id, `plugin.<id>`), which
 //! must list the file's extension, or when no built-in format reads the file, by its content or by
@@ -21,10 +21,10 @@ use std::borrow::Cow;
 use std::sync::Arc;
 
 use serde_json::Value;
-use vectorcraft_doc::{CharStyle, Document, ImageObject, LAYER_COLORS, LayerColor, MAX_COORD, Node, NodeId, NodeKind, TextObject};
-use vectorcraft_geom::{Point, Rect};
-use vectorcraft_plugins::import::{ImportObject, Mode};
-use vectorcraft_plugins::{Manifest, Plugin, export, import, objects};
+use vectorwaraq_doc::{CharStyle, Document, ImageObject, LAYER_COLORS, LayerColor, MAX_COORD, Node, NodeId, NodeKind, TextObject};
+use vectorwaraq_geom::{Point, Rect};
+use vectorwaraq_plugins::import::{ImportObject, Mode};
+use vectorwaraq_plugins::{Manifest, Plugin, export, import, objects};
 
 use super::super::{Result, bad, str_param};
 use super::load::{Loaded, Source, detect, file_name};
@@ -48,7 +48,7 @@ fn check_extension(cmd: &str, m: &Manifest, name: &str) -> Result<()> {
     if m.extensions.contains(&extension(name)) {
         return Ok(());
     }
-    let shown = vectorcraft_plugins::permissions::display_text(&m.name, vectorcraft_plugins::permissions::MAX_SHOWN_NAME);
+    let shown = vectorwaraq_plugins::permissions::display_text(&m.name, vectorwaraq_plugins::permissions::MAX_SHOWN_NAME);
     let exts: Vec<String> = m.extensions.iter().map(|e| format!(".{e}")).collect();
     Err(bad(cmd, format!("“{shown}” opens {} files, not `{}`", exts.join(", "), file_name(name))))
 }
@@ -78,7 +78,7 @@ pub(crate) fn named_for_place(name: &str, p: &Value, cmd: &str) -> Result<Option
     let m = plugin.manifest();
     if !m.place {
         return Err(match import::not_placing(m) {
-            vectorcraft_plugins::Error::Params(why) => bad(cmd, why),
+            vectorwaraq_plugins::Error::Params(why) => bad(cmd, why),
             e => bad(cmd, e.to_string()),
         });
     }
@@ -136,12 +136,12 @@ fn check_data_for(p: &Value, mode: Mode, cmd: &str) -> Result<()> {
     };
     let name = str_param(p, "name").unwrap_or("Untitled");
     let explicit = named(p, cmd)?.is_some();
-    if (!explicit && !importer_reads(&extension(name), mode)) || vectorcraft_format::base64_decoded_len(b64) <= import::MAX_INPUT_BYTES as u64 {
+    if (!explicit && !importer_reads(&extension(name), mode)) || vectorwaraq_format::base64_decoded_len(b64) <= import::MAX_INPUT_BYTES as u64 {
         return Ok(());
     }
     if !explicit {
         let start: Vec<u8> = b64.bytes().filter(|b| !b.is_ascii_whitespace()).take(SNIFF_BYTES / 3 * 4).collect();
-        let head = std::str::from_utf8(&start).ok().and_then(vectorcraft_format::base64_decode);
+        let head = std::str::from_utf8(&start).ok().and_then(vectorwaraq_format::base64_decode);
         if head.is_some_and(|head| detect(name, &head).is_some_and(super::formats::reads)) {
             return Ok(());
         }
@@ -251,18 +251,18 @@ type Read = (&'static Format, Document, Vec<NodeId>, Vec<import::OutArtboard>, V
 /// the importer returned, and its warnings.
 fn read(name: &str, bytes: &[u8], plugin: &Plugin, p: &Value, cmd: &str, mode: Mode) -> Result<Read> {
     let m = plugin.manifest();
-    let format = format(&export::format_id(&m.id)).filter(|f| f.read).ok_or_else(|| err(vectorcraft_plugins::Error::NotFound(m.id.clone())))?;
+    let format = format(&export::format_id(&m.id)).filter(|f| f.read).ok_or_else(|| err(vectorwaraq_plugins::Error::NotFound(m.id.clone())))?;
     let (ext, stem) = (extension(name), file_stem(name));
     let source = import::Source { extension: &ext, name: &stem };
     let params = p.get("params").cloned().unwrap_or(Value::Null);
     let imported = import::run_as(plugin, bytes, &params, source, mode).map_err(|e| match e {
-        vectorcraft_plugins::Error::Cancelled => EngineError::Cancelled,
-        vectorcraft_plugins::Error::Params(why) => bad(cmd, why),
+        vectorwaraq_plugins::Error::Cancelled => EngineError::Cancelled,
+        vectorwaraq_plugins::Error::Params(why) => bad(cmd, why),
         e => failed(mode, name, e),
     })?;
     let mut doc = Document::new(1.0, 1.0);
     let layer = doc.layers.first().map(|l| l.id);
-    let admit = |fx: &[vectorcraft_doc::Effect], n: &vectorcraft_doc::Node| crate::cmd::plugin::admit_effects_for(cmd, fx, n);
+    let admit = |fx: &[vectorwaraq_doc::Effect], n: &vectorwaraq_doc::Node| crate::cmd::plugin::admit_effects_for(cmd, fx, n);
     let mut warnings = Vec::new();
     let (ids, artboards) = if imported.paths_only() {
         let paths = imported.objects.into_iter().filter_map(|o| if let ImportObject::Path(o) = o { Some(o) } else { None }).collect();
@@ -427,7 +427,7 @@ fn image_node(doc: &mut Document, im: import::OutImage) -> Result<Node> {
 fn set_artboards(doc: &mut Document, boards: Vec<import::OutArtboard>) {
     let Some(template) = doc.artboards.first().cloned() else { return };
     doc.artboards =
-        boards.into_iter().zip(1u32..).map(|(b, id)| vectorcraft_doc::Artboard { id, name: b.name, rect: b.rect, ..template.clone() }).collect();
+        boards.into_iter().zip(1u32..).map(|(b, id)| vectorwaraq_doc::Artboard { id, name: b.name, rect: b.rect, ..template.clone() }).collect();
 }
 
 /// The artboard of art with bounds `r`: `r` within ±[`MAX_COORD`], at least 1 pt wide and high

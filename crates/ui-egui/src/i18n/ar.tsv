@@ -2,7 +2,7 @@
 # (empty context = a plain UI string; `@id` = a command id; `@plural` and `@msgplural` = 6 CLDR
 # forms: zero, one, two, few, many, other; `@msg` = a status or error message).
 #
-# The rows come from storytold/craft-i18n's locales/ar/common.tsv and locales/ar/vectorcraft.tsv
+# The rows come from waraq-apps/waraq-i18n's locales/ar/common.tsv and locales/ar/vectorwaraq.tsv
 # (an app row wins over a shared row). This file also holds rows that format cannot hold (the
 # `@msgplural` rows, and the RTF message, whose unclosed `{` its checker rejects) and rows for
 # interface text that catalog does not list yet. Correct a translation in both places.
@@ -1230,7 +1230,7 @@ swatch	[Registration]	[التسجيل]
 @msg	a layer can't be merged into its own sublayer	لا يمكن دمج طبقة في طبقتها الفرعية
 @msg	a layer cannot go into itself	لا يمكن أن تدخل الطبقة في نفسها
 @msg	a layer goes above or below another layer, not a document	توضع الطبقة فوق طبقة أخرى أو تحتها، لا فوق مستند أو تحته
-@msg	a layer of the .pcraft document doesn't cover its canvas	لا تغطي إحدى طبقات مستند .pcraft مساحة الرسم الخاصة به
+@msg	a layer of the .pwaraq document doesn't cover its canvas	لا تغطي إحدى طبقات مستند .pwaraq مساحة الرسم الخاصة به
 @msg	a layer of the PSD file is too large to read	إحدى طبقات ملف PSD أكبر من أن تُقرأ
 @msg	a layer's form box isn't an array	مربع نموذج الطبقة ليس صفيفة
 @msg	a layer's form can't be read	تتعذر قراءة نموذج الطبقة
@@ -1589,7 +1589,7 @@ file-filter	Action sets	مجموعات الإجراءات
 	After First:	بعد الأول:
 @msg	agents can't change the agent settings: the person sets them in Preferences › AI Integrations	لا يمكن للوكلاء تغيير إعدادات الوكلاء: يعيّنها المستخدم في التفضيلات › تكاملات الذكاء الاصطناعي
 	Agents can't change the agent settings: the person sets them in Preferences › AI Integrations.	لا يمكن للوكلاء تغيير إعدادات الوكلاء: يعيّنها المستخدم في التفضيلات › تكاملات الذكاء الاصطناعي.
-@msg	agents can't use this window: it keeps no preferences (VECTORCRAFT_NO_PREFS), or it is a nightly	لا يمكن للوكلاء استخدام هذه النافذة: فهي لا تحفظ تفضيلات (VECTORCRAFT_NO_PREFS)، أو أنها إصدار ليلي
+@msg	agents can't use this window: it keeps no preferences (VECTORWARAQ_NO_PREFS), or it is a nightly	لا يمكن للوكلاء استخدام هذه النافذة: فهي لا تحفظ تفضيلات (VECTORWARAQ_NO_PREFS)، أو أنها إصدار ليلي
 @msg	agents in the open window need the desktop app	يحتاج الوكلاء في النافذة المفتوحة إلى تطبيق سطح المكتب
 @plural	agrees with {n} default shortcut|agrees with {n} default shortcuts	يتطابق مع {n} اختصار افتراضي|يتطابق مع {n} اختصار افتراضي|يتطابق مع {n} اختصارين افتراضيين|يتطابق مع {n} اختصارات افتراضية|يتطابق مع {n} اختصارًا افتراضيًا|يتطابق مع {n} اختصار افتراضي
 	AI Integrations	تكاملات الذكاء الاصطناعي
@@ -4136,7 +4136,7 @@ swatch	Espresso	إسبريسو
 	Export Export Presets	تصدير الإعدادات المسبقة للتصدير
 	Export for Screens	تصدير للشاشات
 	Export for Screens Settings	إعدادات التصدير للشاشات
-@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorcraft	يكتب «تصدير للشاشات» png أو png8 أو jpg أو webp أو gif أو tiff أو bmp أو tga أو psd أو svg أو svgz أو pdf أو eps أو ai أو vectorcraft
+@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorwaraq	يكتب «تصدير للشاشات» png أو png8 أو jpg أو webp أو gif أو tiff أو bmp أو tga أو psd أو svg أو svgz أو pdf أو eps أو ai أو vectorwaraq
 	Export for Screens…	تصدير للشاشات…
 	Export Image Trace Presets	تصدير الإعدادات المسبقة لتتبع الصورة
 	Export Keyboard Shortcuts as Text…	تصدير اختصارات لوحة المفاتيح كنص…
@@ -4567,9 +4567,9 @@ file-filter	Flattener presets	الإعدادات المسبقة للمسطِّح
 	From Selection	من التحديد
 	From the next start on a Wayland desktop, X11 (XWayland) opens the window through XWayland; the other choices do so only when a pen is attached.	من التشغيل التالي على سطح مكتب Wayland، يفتح الخيار X11 (XWayland) النافذة عبر XWayland؛ ولا تفعل الخيارات الأخرى ذلك إلا عند توصيل قلم.
 	From the next start, the desktop version shows the canvas through this kind of graphics processor; the artwork is drawn on the CPU either way. Automatic prefers the integrated one on Windows and macOS. The web version does not use it.	من التشغيل التالي، يعرض إصدار سطح المكتب مساحة الرسم عبر هذا النوع من معالجات الرسومات؛ ويُرسم العمل الفني على وحدة المعالجة المركزية في الحالتين. يفضّل الخيار تلقائي المعالج المدمج على Windows وmacOS. لا يستخدمه إصدار الويب.
-	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORCRAFT_TITLEBAR variable takes precedence.	من التشغيل التالي، يرسم النظام شريط عنوان النافذة حيث كان VectorWaraq سيرسم شريطه الخاص؛ وعلى Linux وأنظمة BSD تكون الأولوية للمتغير VECTORCRAFT_TITLEBAR.
+	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORWARAQ_TITLEBAR variable takes precedence.	من التشغيل التالي، يرسم النظام شريط عنوان النافذة حيث كان VectorWaraq سيرسم شريطه الخاص؛ وعلى Linux وأنظمة BSD تكون الأولوية للمتغير VECTORWARAQ_TITLEBAR.
 	From the next start, the window shows frames without waiting for the display to refresh, at most 240 a second; off, the display paces them. A present mode set at launch overrides it.	من التشغيل التالي، تعرض النافذة الإطارات دون انتظار تحديث الشاشة، بحد أقصى 240 إطارًا في الثانية؛ وعند إيقاف الخيار تتحكم الشاشة في وتيرتها. ويتجاوزه وضع العرض المعيَّن عند التشغيل.
-	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORCRAFT_TITLEBAR variable chooses it.	من التشغيل التالي، يرسم VectorWaraq شريط عنوان النافذة حتى حيث يرسمه سطح المكتب، ما لم يكن شريط عنوان النظام مشغّلًا أو يختاره المتغير VECTORCRAFT_TITLEBAR.
+	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORWARAQ_TITLEBAR variable chooses it.	من التشغيل التالي، يرسم VectorWaraq شريط عنوان النافذة حتى حيث يرسمه سطح المكتب، ما لم يكن شريط عنوان النظام مشغّلًا أو يختاره المتغير VECTORWARAQ_TITLEBAR.
 	From:	من:
 	Front	الأمام
 	Frost Spectrum	طيف الصقيع
@@ -8962,7 +8962,7 @@ swatch	Sand	رملي
 	Save…	حفظ…
 	Saving	جارٍ الحفظ
 @msg	Saving	جارٍ الحفظ
-	Saving Poster.vectorcraft	جارٍ حفظ Poster.vectorcraft
+	Saving Poster.vectorwaraq	جارٍ حفظ Poster.vectorwaraq
 @msg	Saving recovery data for {_1}	جارٍ حفظ بيانات الاسترداد لـ {_1}
 	Saving recovery data for {}	جارٍ حفظ بيانات الاسترداد لـ {}
 @msg	Saving {_1}	جارٍ حفظ {_1}
@@ -10312,11 +10312,11 @@ file-filter	Templates	القوالب
 @msg	that makes too many pieces (at most 100000) or dash steps: simplify the dash pattern or make the dashes longer	ينتج عن ذلك عدد كبير جدًا من القطع (100000 على الأكثر) أو خطوات التقطيع: بسّط نمط التقطيع أو اجعل المقاطع أطول
 @msg	that object is not in the overlap	ذلك الكائن ليس في منطقة التداخل
 @msg	that plug-in isn't disabled (see plugin.safeMode)	ذلك المكون الإضافي غير معطّل (انظر plugin.safeMode)
-@msg	the .pcraft document has no full-size image or preview, and its layers can't be combined: {reason}	لا يحتوي مستند .pcraft على صورة بالحجم الكامل أو معاينة، ولا يمكن دمج طبقاته: {reason}
-@msg	the .pcraft document's canvas of {w} × {h} pixels is empty	مساحة رسم مستند .pcraft البالغة {w} × {h} بكسل فارغة
-@msg	the .pcraft document's full-size image is {_1} × {_2} pixels, not {w} × {h} as its canvas	أبعاد الصورة بالحجم الكامل في مستند .pcraft هي {_1} × {_2} بكسل، وليست {w} × {h} مثل مساحة الرسم
-@msg	the .pcraft document's preview isn't a PNG image	معاينة مستند .pcraft ليست صورة PNG
-@msg	the .pcraft document's {what} isn't a PNG image	{what} في مستند .pcraft ليس صورة PNG
+@msg	the .pwaraq document has no full-size image or preview, and its layers can't be combined: {reason}	لا يحتوي مستند .pwaraq على صورة بالحجم الكامل أو معاينة، ولا يمكن دمج طبقاته: {reason}
+@msg	the .pwaraq document's canvas of {w} × {h} pixels is empty	مساحة رسم مستند .pwaraq البالغة {w} × {h} بكسل فارغة
+@msg	the .pwaraq document's full-size image is {_1} × {_2} pixels, not {w} × {h} as its canvas	أبعاد الصورة بالحجم الكامل في مستند .pwaraq هي {_1} × {_2} بكسل، وليست {w} × {h} مثل مساحة الرسم
+@msg	the .pwaraq document's preview isn't a PNG image	معاينة مستند .pwaraq ليست صورة PNG
+@msg	the .pwaraq document's {what} isn't a PNG image	{what} في مستند .pwaraq ليس صورة PNG
 @msg	the 3D dialog is gone	لم يعد مربع حوار 3D موجودًا
 @msg	The 3D object is too complex to export	الكائن ثلاثي الأبعاد معقد جدًا بحيث يتعذر تصديره
 @msg	The 3D object's mesh is incomplete or holds a value that is not a number	شبكة الكائن ثلاثي الأبعاد غير مكتملة أو تحتوي على قيمة ليست رقمًا
@@ -11138,7 +11138,7 @@ file-filter	Templates	القوالب
 @msg	the variable library's entities expand to more than {MAX_LIBRARY_BYTES} bytes	تتوسع كيانات مكتبة المتغيرات إلى أكثر من {MAX_LIBRARY_BYTES} بايت
 @msg	the vector masks of 1 layer weren't applied	لم تُطبَّق الأقنعة المتجهية لطبقة واحدة
 @msg	the vector masks of {n} layers weren't applied	لم تُطبَّق الأقنعة المتجهية لـ {n} طبقات
-	The VECTORCRAFT_TITLEBAR environment variable chooses the title bar while it is set.	يحدد متغير البيئة VECTORCRAFT_TITLEBAR شريط العنوان ما دام مضبوطًا.
+	The VECTORWARAQ_TITLEBAR environment variable chooses the title bar while it is set.	يحدد متغير البيئة VECTORWARAQ_TITLEBAR شريط العنوان ما دام مضبوطًا.
 @msg	the view does not fit in the buffer	لا يتسع العرض في المخزن المؤقت
 @msg	the weeding lines cross the art's outlines too many times to measure; use fewer lines	تتقاطع خطوط التفريغ مع الخطوط الخارجية للرسم مرات كثيرة جدًا بحيث يتعذر القياس؛ استخدم خطوطًا أقل
 @msg	the weeding lines pass too close to too many outline segments to measure; use fewer lines or a smaller gap	تمر خطوط التفريغ قريبة جدًا من عدد كبير جدًا من مقاطع الخطوط الخارجية بحيث يتعذر القياس؛ استخدم خطوطًا أقل أو فجوة أصغر

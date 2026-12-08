@@ -3,9 +3,9 @@
 
 use std::sync::{PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
 
-use vectorcraft_doc::text::{CharStyle, TextKind, TextObject};
-use vectorcraft_doc::{Node, NodeKind};
-use vectorcraft_geom::{PathData, Point};
+use vectorwaraq_doc::text::{CharStyle, TextKind, TextObject};
+use vectorwaraq_doc::{Node, NodeKind};
+use vectorwaraq_geom::{PathData, Point};
 
 use crate::*;
 
@@ -29,12 +29,12 @@ pub(crate) fn adding_fonts() -> RwLockWriteGuard<'static, ()> {
 /// What `step` returns from a run in which the fonts stayed the same. The fonts can change while
 /// [`fonts_steady`] is held: the first lookup by family name catalogs the installed fonts, and
 /// resolving a cataloged family, or a character no loaded font has, loads a face. `step` runs up
-/// to 100 times, until [`vectorcraft_text::layout_inputs`] is the same after a run as before it.
+/// to 100 times, until [`vectorwaraq_text::layout_inputs`] is the same after a run as before it.
 pub(crate) fn with_fonts_unchanged<T>(mut step: impl FnMut() -> T) -> T {
     for _ in 0..100 {
-        let before = vectorcraft_text::layout_inputs();
+        let before = vectorwaraq_text::layout_inputs();
         let out = step();
-        if vectorcraft_text::layout_inputs() == before {
+        if vectorwaraq_text::layout_inputs() == before {
             return out;
         }
     }
@@ -69,7 +69,7 @@ fn type_redraws_when_its_font_becomes_available() {
     let opts = RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
     let mut r = Renderer::new();
     let before = r.render(&d, 300, 150, Affine::IDENTITY, &opts).pixels;
-    assert!(vectorcraft_text::FontDb::global().add_font(serif_as(FAMILY)) > 0);
+    assert!(vectorwaraq_text::FontDb::global().add_font(serif_as(FAMILY)) > 0);
     let after = r.render(&d, 300, 150, Affine::IDENTITY, &opts).pixels;
     assert_ne!(before, after, "drawn in the font that arrived");
     assert_eq!(after, Renderer::new().render(&d, 300, 150, Affine::IDENTITY, &opts).pixels, "as a new renderer draws it");
@@ -79,8 +79,8 @@ fn type_redraws_when_its_font_becomes_available() {
 /// different file-font bytes. Both fonts are bound before either render, so generation is steady.
 #[test]
 fn file_font_geometry_is_scoped_to_owned_resources_not_serialized_keys() {
-    use vectorcraft_doc::{FILE_FONT_MIME, FileFont, FileFonts, ImageBlob};
-    use vectorcraft_text::{FileFontInfo, FileGlyph, FontDb, build_file_font};
+    use vectorwaraq_doc::{FILE_FONT_MIME, FileFont, FileFonts, ImageBlob};
+    use vectorwaraq_text::{FileFontInfo, FileGlyph, FontDb, build_file_font};
 
     let _adding = adding_fonts();
     let make = |width| {
@@ -137,13 +137,13 @@ fn type_with_raster_effects_redraws_when_its_font_becomes_available() {
     for (i, (id, params)) in effects.into_iter().enumerate() {
         let style = CharStyle { size: 50.0, font_family: FAMILY.into(), ..Default::default() };
         let mut n = Node::new(d.alloc_id(), NodeKind::Text(Box::new(TextObject::point(Point::new(10.0, 60.0 + 70.0 * i as f64), "Hamburg", style))));
-        n.appearance.effects.push(vectorcraft_doc::Effect { id: id.into(), params, visible: true });
+        n.appearance.effects.push(vectorwaraq_doc::Effect { id: id.into(), params, visible: true });
         d.insert(Some(l), i, n).unwrap();
     }
     let opts = RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
     let mut r = Renderer::new();
     let before = r.render(&d, 300, 150, Affine::IDENTITY, &opts).pixels;
-    assert!(vectorcraft_text::FontDb::global().add_font(serif_as(FAMILY)) > 0);
+    assert!(vectorwaraq_text::FontDb::global().add_font(serif_as(FAMILY)) > 0);
     let after = r.render(&d, 300, 150, Affine::IDENTITY, &opts).pixels;
     assert_ne!(before, after, "drawn in the font that arrived");
     assert_eq!(after, Renderer::new().render(&d, 300, 150, Affine::IDENTITY, &opts).pixels, "as a new renderer draws it");
@@ -154,9 +154,9 @@ fn type_with_raster_effects_redraws_when_its_font_becomes_available() {
 /// Alternate Glyphs.
 #[test]
 fn variable_font_settings_are_not_highlighted_as_substituted_glyphs() {
-    use vectorcraft_text::test_fonts::{TWO_AXIS_FAMILY, two_axis_font};
+    use vectorwaraq_text::test_fonts::{TWO_AXIS_FAMILY, two_axis_font};
     let _adding = adding_fonts();
-    vectorcraft_text::FontDb::global().add_font(two_axis_font().unwrap());
+    vectorwaraq_text::FontDb::global().add_font(two_axis_font().unwrap());
     let font_axes = [("wght".to_string(), 650.0)].into_iter().collect();
     let style = CharStyle { size: 40.0, font_family: TWO_AXIS_FAMILY.into(), font_axes, ..Default::default() };
     let t = TextObject::point(Point::new(10.0, 60.0), "lIn", style);
@@ -173,7 +173,7 @@ fn characters_before_an_open_path_are_not_highlighted() {
     let _steady = fonts_steady();
     let style = CharStyle { size: 20.0, font_family: "No Such Family 5932".into(), ..Default::default() };
     let mut t = TextObject::point(Point::ZERO, "MMMM", style);
-    let mut line = vectorcraft_geom::BezPath::new();
+    let mut line = vectorwaraq_geom::BezPath::new();
     line.move_to((0.0, 50.0));
     line.line_to((500.0, 50.0));
     t.kind = TextKind::OnPath { path: PathData::from_bezpath(&line), start: 0.0, end: None };
@@ -188,9 +188,9 @@ fn characters_before_an_open_path_are_not_highlighted() {
 /// substitute: Document Setup's highlight of substituted glyphs leaves it alone.
 #[test]
 fn composite_font_parts_are_not_highlighted_as_substituted_glyphs() {
-    use vectorcraft_doc::{CompositeFont, CompositePart, CompositeParts};
+    use vectorwaraq_doc::{CompositeFont, CompositePart, CompositeParts};
     let _adding = adding_fonts();
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let mut parts = CompositeParts::all(CompositePart::new("Source Sans 3", "Regular"));
     parts.roman = CompositePart::new("JetBrains Mono", "Regular");
     parts.numerals = CompositePart::new("Inter", "Regular");
@@ -209,10 +209,10 @@ fn composite_font_parts_are_not_highlighted_as_substituted_glyphs() {
 /// The font database is left without it afterwards.
 #[test]
 fn a_documents_own_composite_font_draws_without_being_registered() {
-    use vectorcraft_doc::{CompositeFont, CompositePart, CompositeParts};
+    use vectorwaraq_doc::{CompositeFont, CompositePart, CompositeParts};
     let _adding = adding_fonts();
     const NAME: &str = "CF Unregistered";
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let typed = |family: &str| {
         let mut d = Document::new(300.0, 150.0);
         let style = CharStyle { size: 60.0, font_family: family.into(), ..Default::default() };
@@ -246,10 +246,10 @@ fn a_documents_own_composite_font_draws_without_being_registered() {
     assert_eq!(placed(&composite), placed(&plain), "a placed document's art");
     // A page that places the document, drawn exactly (no bitmap of the placed art).
     let page = |d: &Document, id: NodeId, key: &str| {
-        use vectorcraft_doc::{ImageBlob, LinkInfo, PlacedDocument};
+        use vectorwaraq_doc::{ImageBlob, LinkInfo, PlacedDocument};
         let blob = ImageBlob::new("application/json", key.as_bytes().to_vec());
         let p = PlacedDocument {
-            link: LinkInfo::new("/art/type.vectorcraft"),
+            link: LinkInfo::new("/art/type.vectorwaraq"),
             key: key.into(),
             bounding: false,
             page_box: Default::default(),
@@ -259,7 +259,7 @@ fn a_documents_own_composite_font_draws_without_being_registered() {
             placement: Default::default(),
         };
         let art = d.node(id).unwrap().clone();
-        vectorcraft_doc::placed_document::prime(&p, blob.bytes.clone(), (d.clone(), art, Rect::new(0.0, 0.0, 300.0, 150.0)));
+        vectorwaraq_doc::placed_document::prime(&p, blob.bytes.clone(), (d.clone(), art, Rect::new(0.0, 0.0, 300.0, 150.0)));
         let mut page = Document::new(300.0, 150.0);
         page.images.insert(key.into(), blob);
         let n = Node::new(page.alloc_id(), NodeKind::PlacedDocument(Box::new(p)));
@@ -279,7 +279,7 @@ fn a_documents_own_composite_font_draws_without_being_registered() {
 /// placing it defines differently, and as missing in one only the document placing it defines.
 #[test]
 fn a_placed_document_draws_its_own_definition_of_a_name_the_page_defines() {
-    use vectorcraft_doc::{CompositeFont, CompositePart, CompositeParts, ImageBlob, LinkInfo, PlacedDocument};
+    use vectorwaraq_doc::{CompositeFont, CompositePart, CompositeParts, ImageBlob, LinkInfo, PlacedDocument};
     let _adding = adding_fonts();
     const NAME: &str = "CF Placed Twice";
     let definition = |roman: &str| {
@@ -300,7 +300,7 @@ fn a_placed_document_draws_its_own_definition_of_a_name_the_page_defines() {
     let page = |d: &Document, id: NodeId, key: &str, fonts: Vec<CompositeFont>| {
         let blob = ImageBlob::new("application/json", key.as_bytes().to_vec());
         let p = PlacedDocument {
-            link: LinkInfo::new("/art/type.vectorcraft"),
+            link: LinkInfo::new("/art/type.vectorwaraq"),
             key: key.into(),
             bounding: false,
             page_box: Default::default(),
@@ -310,7 +310,7 @@ fn a_placed_document_draws_its_own_definition_of_a_name_the_page_defines() {
             placement: Default::default(),
         };
         let art = d.node(id).unwrap().clone();
-        vectorcraft_doc::placed_document::prime(&p, blob.bytes.clone(), (d.clone(), art, Rect::new(0.0, 0.0, 300.0, 150.0)));
+        vectorwaraq_doc::placed_document::prime(&p, blob.bytes.clone(), (d.clone(), art, Rect::new(0.0, 0.0, 300.0, 150.0)));
         let mut page = Document::new(300.0, 150.0);
         page.composite_fonts.extend(fonts);
         page.images.insert(key.into(), blob);
@@ -326,7 +326,7 @@ fn a_placed_document_draws_its_own_definition_of_a_name_the_page_defines() {
     let own = page(&placed, id, "fontchange-placed-twice", vec![definition("Inter")]);
     assert!(own == page(&plain, plain_id, "fontchange-placed-twice-plain", vec![]), "drawn in the placed document's definition");
     assert!(own != page(&inter, inter_id, "fontchange-placed-twice-inter", vec![]), "not in the page's");
-    assert!(vectorcraft_text::FontDb::global().composite_font(NAME).is_none());
+    assert!(vectorwaraq_text::FontDb::global().composite_font(NAME).is_none());
     // A placed document that defines no composite font draws type naming the page's as missing.
     let (undefined, undefined_id) = typed(NAME);
     let (missing, missing_id) = typed("CF Placed Nowhere");
@@ -340,10 +340,10 @@ fn a_placed_document_draws_its_own_definition_of_a_name_the_page_defines() {
 /// missing font: in a render, an ink render, a thumbnail and a node render.
 #[test]
 fn a_document_draws_type_in_another_documents_composite_font_as_missing() {
-    use vectorcraft_doc::{CompositeFont, CompositePart, CompositeParts};
+    use vectorwaraq_doc::{CompositeFont, CompositePart, CompositeParts};
     let _adding = adding_fonts();
     const NAME: &str = "CF Front Only";
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let typed = |family: &str| {
         let mut d = Document::new(300.0, 150.0);
         let style = CharStyle { size: 60.0, font_family: family.into(), ..Default::default() };
@@ -391,8 +391,8 @@ fn translucent_blended_and_shadowed_type_redraws_when_its_font_becomes_available
         let mut n = Node::new(d.alloc_id(), NodeKind::Text(Box::new(TextObject::point(Point::new(10.0, 40.0 + 45.0 * i as f64), "Hamburg", style))));
         match i {
             0 => n.opacity = 0.8,
-            1 => n.blend = vectorcraft_color::BlendMode::Multiply,
-            _ => n.appearance.effects.push(vectorcraft_doc::Effect {
+            1 => n.blend = vectorwaraq_color::BlendMode::Multiply,
+            _ => n.appearance.effects.push(vectorwaraq_doc::Effect {
                 id: "stylize.dropShadow".into(),
                 params: serde_json::json!({"x": 4, "y": 4, "blur": 1, "opacity": 100}),
                 visible: true,
@@ -404,7 +404,7 @@ fn translucent_blended_and_shadowed_type_redraws_when_its_font_becomes_available
     let mut r = Renderer::new();
     let before = r.render(&d, 300, 150, Affine::IDENTITY, &opts).pixels;
     assert_eq!(r.render(&d, 300, 150, Affine::IDENTITY, &opts).pixels, before, "drawn again from the kept glyph geometry");
-    assert!(vectorcraft_text::FontDb::global().add_font(serif_as(FAMILY)) > 0);
+    assert!(vectorwaraq_text::FontDb::global().add_font(serif_as(FAMILY)) > 0);
     let after = r.render(&d, 300, 150, Affine::IDENTITY, &opts).pixels;
     assert_ne!(before, after, "drawn in the font that arrived");
     assert_eq!(after, Renderer::new().render(&d, 300, 150, Affine::IDENTITY, &opts).pixels, "as a new renderer draws it");
@@ -419,15 +419,15 @@ fn symbol_type_redraws_when_its_font_becomes_available() {
     let mut d = Document::new(300.0, 150.0);
     let style = CharStyle { size: 60.0, font_family: FAMILY.into(), ..Default::default() };
     let mut t = Node::new(d.alloc_id(), NodeKind::Text(Box::new(TextObject::point(Point::new(-140.0, 25.0), "Hamburg", style))));
-    t.appearance.effects.push(vectorcraft_doc::Effect { id: "distort.transform".into(), params: serde_json::json!({"moveH": 0.0}), visible: true });
+    t.appearance.effects.push(vectorwaraq_doc::Effect { id: "distort.transform".into(), params: serde_json::json!({"moveH": 0.0}), visible: true });
     let art = Node::group(d.alloc_id(), vec![Arc::new(t)]);
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Word".into(), art: Arc::new(art) });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Word".into(), art: Arc::new(art) });
     let (l, id) = (d.layers[0].id, d.alloc_id());
     d.insert(Some(l), 0, Node::new(id, NodeKind::SymbolInstance { symbol: "Word".into(), xf: Affine::translate((150.0, 75.0)) })).unwrap();
     let opts = RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
     let mut r = Renderer::new();
     let before = r.render(&d, 300, 150, Affine::IDENTITY, &opts).pixels;
-    assert!(vectorcraft_text::FontDb::global().add_font(serif_as(FAMILY)) > 0);
+    assert!(vectorwaraq_text::FontDb::global().add_font(serif_as(FAMILY)) > 0);
     let after = r.render(&d, 300, 150, Affine::IDENTITY, &opts).pixels;
     assert_ne!(before, after, "drawn in the font that arrived");
     assert_eq!(after, Renderer::new().render(&d, 300, 150, Affine::IDENTITY, &opts).pixels, "as a new renderer draws it");
@@ -439,7 +439,7 @@ fn symbol_type_redraws_when_its_font_becomes_available() {
 #[test]
 fn type_with_geometry_effects_redraws_when_its_font_becomes_available() {
     let _adding = adding_fonts();
-    use vectorcraft_doc::Effect;
+    use vectorwaraq_doc::Effect;
     let moved = || Effect { id: "distort.transform".into(), params: serde_json::json!({"moveH": 0.0}), visible: true };
     let cases = [
         ("Moving Serif 4", "the type with a Transform effect"),
@@ -466,13 +466,13 @@ fn type_with_geometry_effects_redraws_when_its_font_becomes_available() {
             }
             3 => {
                 let art = Node::group(d.alloc_id(), vec![Arc::new(object)]);
-                d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Word".into(), art: Arc::new(art) });
+                d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Word".into(), art: Arc::new(art) });
                 object = Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: "Word".into(), xf: Affine::translate((150.0, 75.0)) });
                 object.appearance.effects.push(moved());
             }
             _ => {
                 object.appearance.effects.push(moved());
-                object.blend = vectorcraft_color::BlendMode::Multiply;
+                object.blend = vectorwaraq_color::BlendMode::Multiply;
             }
         }
         let l = d.layers[0].id;
@@ -480,7 +480,7 @@ fn type_with_geometry_effects_redraws_when_its_font_becomes_available() {
         let opts = RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
         let mut r = Renderer::new();
         let before = r.render(&d, 300, 150, Affine::IDENTITY, &opts).pixels;
-        assert!(vectorcraft_text::FontDb::global().add_font(serif_as(family)) > 0);
+        assert!(vectorwaraq_text::FontDb::global().add_font(serif_as(family)) > 0);
         let after = r.render(&d, 300, 150, Affine::IDENTITY, &opts).pixels;
         assert_ne!(before, after, "{what}: drawn in the font that arrived");
         assert_eq!(after, Renderer::new().render(&d, 300, 150, Affine::IDENTITY, &opts).pixels, "{what}: as a new renderer draws it");
@@ -502,11 +502,11 @@ fn enveloped_type_redraws_when_its_font_becomes_available() {
     let typed = word(&mut d, Point::new(10.0, 60.0));
     let art = word(&mut d, Point::new(-140.0, 20.0));
     let art = Node::group(d.alloc_id(), vec![Arc::new(art)]);
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Word".into(), art: Arc::new(art) });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Word".into(), art: Arc::new(art) });
     let shown = Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: "Word".into(), xf: Affine::translate((150.0, 120.0)) });
     let l = d.layers[0].id;
     for (i, content) in [typed, shown].into_iter().enumerate() {
-        let kind = vectorcraft_doc::EnvelopeKind::Warp { style: "arc".into(), bend: 30.0, h: 0.0, v: 0.0, horizontal: true, version: 0 };
+        let kind = vectorwaraq_doc::EnvelopeKind::Warp { style: "arc".into(), bend: 30.0, h: 0.0, v: 0.0, horizontal: true, version: 0 };
         let envelope = NodeKind::Envelope {
             content: vec![Arc::new(content)],
             kind: Box::new(kind),
@@ -521,7 +521,7 @@ fn enveloped_type_redraws_when_its_font_becomes_available() {
     let opts = RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
     let mut r = Renderer::new();
     let before = r.render(&d, 300, 150, Affine::IDENTITY, &opts).pixels;
-    assert!(vectorcraft_text::FontDb::global().add_font(serif_as(FAMILY)) > 0);
+    assert!(vectorwaraq_text::FontDb::global().add_font(serif_as(FAMILY)) > 0);
     let after = r.render(&d, 300, 150, Affine::IDENTITY, &opts).pixels;
     assert_ne!(before, after, "drawn in the font that arrived");
     assert_eq!(after, Renderer::new().render(&d, 300, 150, Affine::IDENTITY, &opts).pixels, "as a new renderer draws it");
@@ -533,8 +533,8 @@ fn enveloped_type_redraws_when_its_font_becomes_available() {
 #[test]
 fn enveloped_type_under_effects_redraws_when_its_font_becomes_available() {
     let _adding = adding_fonts();
-    use vectorcraft_color::{Color, Paint};
-    use vectorcraft_doc::{AppearanceItem, Effect, FillLayer};
+    use vectorwaraq_color::{Color, Paint};
+    use vectorwaraq_doc::{AppearanceItem, Effect, FillLayer};
     let cases = [
         ("Shadow Serif 4", "the envelope with a drop shadow"),
         ("Effect Serif 4", "the group with a geometry effect"),
@@ -544,7 +544,7 @@ fn enveloped_type_under_effects_redraws_when_its_font_becomes_available() {
         let mut d = Document::new(300.0, 150.0);
         let style = CharStyle { size: 50.0, font_family: family.into(), ..Default::default() };
         let typed = Node::new(d.alloc_id(), NodeKind::Text(Box::new(TextObject::point(Point::new(10.0, 80.0), "Hamburg", style))));
-        let kind = vectorcraft_doc::EnvelopeKind::Warp { style: "arc".into(), bend: 30.0, h: 0.0, v: 0.0, horizontal: true, version: 0 };
+        let kind = vectorwaraq_doc::EnvelopeKind::Warp { style: "arc".into(), bend: 30.0, h: 0.0, v: 0.0, horizontal: true, version: 0 };
         let envelope = NodeKind::Envelope {
             content: vec![Arc::new(typed)],
             kind: Box::new(kind),
@@ -573,7 +573,7 @@ fn enveloped_type_under_effects_redraws_when_its_font_becomes_available() {
         let opts = RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
         let mut r = Renderer::new();
         let before = r.render(&d, 300, 150, Affine::IDENTITY, &opts).pixels;
-        assert!(vectorcraft_text::FontDb::global().add_font(serif_as(family)) > 0);
+        assert!(vectorwaraq_text::FontDb::global().add_font(serif_as(family)) > 0);
         let after = r.render(&d, 300, 150, Affine::IDENTITY, &opts).pixels;
         assert_ne!(before, after, "{what}: drawn in the font that arrived");
         assert_eq!(after, Renderer::new().render(&d, 300, 150, Affine::IDENTITY, &opts).pixels, "{what}: as a new renderer draws it");
@@ -590,17 +590,17 @@ fn hyphenated_type_redraws_when_the_exceptions_change() {
     struct Clear;
     impl Drop for Clear {
         fn drop(&mut self) {
-            vectorcraft_text::set_hyphenation_exceptions("");
+            vectorwaraq_text::set_hyphenation_exceptions("");
         }
     }
     let _clear = Clear;
-    use vectorcraft_doc::Effect;
+    use vectorwaraq_doc::Effect;
     let moved = || Effect { id: "distort.transform".into(), params: serde_json::json!({"moveH": 0.0}), visible: true };
     const WORDS: &str = "Extraordinarily comprehensive typographical considerations notwithstanding everything.";
     const NEVER: &str = "extraordinarily, comprehensive, typographical, considerations, notwithstanding";
     let cases = ["the area type", "the type with a drop shadow", "the group with a Transform effect", "the symbol instance", "the envelope"];
     for (i, what) in cases.into_iter().enumerate() {
-        vectorcraft_text::set_hyphenation_exceptions("");
+        vectorwaraq_text::set_hyphenation_exceptions("");
         let mut d = Document::new(300.0, 150.0);
         let mut t = TextObject::point(Point::ZERO, WORDS, CharStyle { size: 14.0, ..Default::default() });
         t.kind = TextKind::Area { frame: PathData::from_bezpath(&Rect::new(10.0, 10.0, 130.0, 145.0).to_path(0.1)) };
@@ -620,11 +620,11 @@ fn hyphenated_type_redraws_when_the_exceptions_change() {
             3 => {
                 object.appearance.effects.push(moved());
                 let art = Node::group(d.alloc_id(), vec![Arc::new(object)]);
-                d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Words".into(), art: Arc::new(art) });
+                d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Words".into(), art: Arc::new(art) });
                 object = Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: "Words".into(), xf: Affine::IDENTITY });
             }
             _ => {
-                let kind = vectorcraft_doc::EnvelopeKind::Warp { style: "arc".into(), bend: 30.0, h: 0.0, v: 0.0, horizontal: true, version: 0 };
+                let kind = vectorwaraq_doc::EnvelopeKind::Warp { style: "arc".into(), bend: 30.0, h: 0.0, v: 0.0, horizontal: true, version: 0 };
                 let envelope = NodeKind::Envelope {
                     content: vec![Arc::new(object)],
                     kind: Box::new(kind),
@@ -641,7 +641,7 @@ fn hyphenated_type_redraws_when_the_exceptions_change() {
         let opts = RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
         let mut r = Renderer::new();
         let before = r.render(&d, 300, 150, Affine::IDENTITY, &opts).pixels;
-        vectorcraft_text::set_hyphenation_exceptions(NEVER);
+        vectorwaraq_text::set_hyphenation_exceptions(NEVER);
         let after = r.render(&d, 300, 150, Affine::IDENTITY, &opts).pixels;
         let fresh = Renderer::new().render(&d, 300, 150, Affine::IDENTITY, &opts).pixels;
         assert_ne!(before, fresh, "{what}: the words in the list are not broken");
@@ -657,11 +657,11 @@ fn a_renderer_maps_enveloped_type_from_its_glyphs_in_the_current_font() {
     const FAMILY: &str = "Mapped Serif 4";
     let style = CharStyle { size: 50.0, font_family: FAMILY.into(), ..Default::default() };
     let t = TextObject::point(Point::new(10.0, 60.0), "Hamburg", style);
-    let kind = vectorcraft_doc::EnvelopeKind::Warp { style: "arc".into(), bend: 30.0, h: 0.0, v: 0.0, horizontal: true, version: 0 };
+    let kind = vectorwaraq_doc::EnvelopeKind::Warp { style: "arc".into(), bend: 30.0, h: 0.0, v: 0.0, horizontal: true, version: 0 };
     let envelope = Node::new(
-        vectorcraft_doc::NodeId(1),
+        vectorwaraq_doc::NodeId(1),
         NodeKind::Envelope {
-            content: vec![Arc::new(Node::new(vectorcraft_doc::NodeId(2), NodeKind::Text(Box::new(t.clone()))))],
+            content: vec![Arc::new(Node::new(vectorwaraq_doc::NodeId(2), NodeKind::Text(Box::new(t.clone()))))],
             kind: Box::new(kind),
             fidelity: 50.0,
             editing: false,
@@ -669,13 +669,13 @@ fn a_renderer_maps_enveloped_type_from_its_glyphs_in_the_current_font() {
             frame: Box::new(Affine::IDENTITY),
         },
     );
-    let ink = || t.xf.transform_rect_bbox(vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t).ink_bounds().unwrap());
-    let src = || vectorcraft_doc::live::EnvelopeMap::of(&envelope).unwrap().src();
+    let ink = || t.xf.transform_rect_bbox(vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &t).ink_bounds().unwrap());
+    let src = || vectorwaraq_doc::live::EnvelopeMap::of(&envelope).unwrap().src();
     let off = |a: Rect, b: Rect| [a.x0 - b.x0, a.y0 - b.y0, a.x1 - b.x1, a.y1 - b.y1].iter().fold(0.0f64, |m, v| m.max(v.abs()));
     let _ = Renderer::new();
     let before = ink();
     assert!(off(src(), before) < 1e-6, "{:?} vs {before:?}", src());
-    assert!(vectorcraft_text::FontDb::global().add_font(serif_as(FAMILY)) > 0);
+    assert!(vectorwaraq_text::FontDb::global().add_font(serif_as(FAMILY)) > 0);
     let after = ink();
     assert!(off(before, after) > 0.5, "the type draws in the font that arrived: {before:?} vs {after:?}");
     assert!(off(src(), after) < 1e-6, "{:?} vs {after:?}", src());
@@ -691,7 +691,7 @@ fn three_d_type_measured_before_its_font_arrives_draws_in_it() {
     let style = CharStyle { size: 60.0, font_family: FAMILY.into(), ..Default::default() };
     let mut n = Node::new(NodeId(0), NodeKind::Text(Box::new(TextObject::point(Point::new(10.0, 100.0), "Hamburg", style))));
     n.id = old.alloc_id();
-    let extrude = |depth: f64| vectorcraft_doc::Effect {
+    let extrude = |depth: f64| vectorwaraq_doc::Effect {
         id: "threeD.extrude".into(),
         params: serde_json::json!({"depth": depth, "position": "isometricTop"}),
         visible: true,
@@ -705,7 +705,7 @@ fn three_d_type_measured_before_its_font_arrives_draws_in_it() {
     let mut r = Renderer::new();
     r.render(&old, 300, 150, Affine::IDENTITY, &opts);
     let _ = r.changed(&old, &new, &opts);
-    assert!(vectorcraft_text::FontDb::global().add_font(serif_as(FAMILY)) > 0);
+    assert!(vectorwaraq_text::FontDb::global().add_font(serif_as(FAMILY)) > 0);
     let drawn = r.render(&new, 300, 150, Affine::IDENTITY, &opts).pixels;
     let fresh = Renderer::new().render(&new, 300, 150, Affine::IDENTITY, &opts).pixels;
     let differ = drawn.iter().zip(&fresh).filter(|(a, b)| a != b).count();

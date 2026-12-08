@@ -6,17 +6,17 @@
 //! {color, transparency, overprint}, stroke: {color, transparency, overprint, weight, cap, join,
 //! miter, dash}}, character, paragraph}`, each leaf a bool).
 
-use craft::behavior::Mixed;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Outcome as _, Props as _, Show as _, ShowContainer as _, clicked};
-use craft::ui::display::Text;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::patterns::form_dialogs::{CustomContext, DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
-use craft::ui::runtime::env::Label;
+use waraq::behavior::Mixed;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Outcome as _, Props as _, Show as _, ShowContainer as _, clicked};
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::patterns::form_dialogs::{CustomContext, DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::runtime::env::Label;
 use serde_json::{Value, json};
 
 use super::{form, host};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The dialog kind of Eyedropper Options.
 pub const KIND: &str = "eyedropperOptions";
@@ -55,7 +55,7 @@ fn params() -> Vec<Param> {
 }
 
 /// Open the dialog with the current options.
-pub fn open(app: &mut VectorcraftApp) {
+pub fn open(app: &mut VectorwaraqApp) {
     let params = params();
     let mut options = json!(app.session.prefs.eyedropper);
     if let Some(size) = options.get("sampleSize").and_then(Value::as_u64) {
@@ -63,7 +63,7 @@ pub fn open(app: &mut VectorcraftApp) {
     }
     let fields = options.as_object().map(|m| form::fields_of(&params, m)).unwrap_or_default();
     let shown = params.clone();
-    let ok = move |app: &mut VectorcraftApp, result: &ParamResult| {
+    let ok = move |app: &mut VectorwaraqApp, result: &ParamResult| {
         let mut values = form::json_of(&params, &result.fields);
         // The command takes the size as a number.
         if let Some(size) = values.get("sampleSize").and_then(Value::as_str).and_then(|s| s.parse::<u64>().ok()) {
@@ -142,11 +142,11 @@ fn tree(ui: &mut egui::Ui, fields: &mut DialogFields, key: &str) {
 mod tests {
     use super::super::tests_rectangular_grid::{field_of, set_of, try_confirm};
     use super::*;
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
     #[test]
     fn the_trees_set_the_options() {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         open(&mut app);
         // A branch's box sets the flags under it; a mixed branch shows a dash.
         let mut apply = field_of(&app, KIND, "apply");

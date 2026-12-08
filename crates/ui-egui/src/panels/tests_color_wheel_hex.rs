@@ -3,22 +3,22 @@
 //! nothing selected, a selection mixing type and other art, gradient stops and freeform points,
 //! and refused text.
 
-use craft::ui::runtime::access::Role;
-use craft::ui::testing::Target;
+use waraq::ui::runtime::access::Role;
+use waraq::ui::testing::Target;
 use egui::{Key, Modifiers, Pos2, vec2};
 use serde_json::json;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_engine::Session;
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_engine::Session;
 
 use super::color_wheel::hex_text;
 use super::tests_color_wheel::Panel;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 const FIELD: &str = "Hex or CSS color";
 
 /// An app with a selected red rectangle and Show Hex Field checked.
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
     app.run("paint.setFill", json!({"color": "#ff0000"})).unwrap();
@@ -27,7 +27,7 @@ fn app() -> VectorcraftApp {
 }
 
 /// The panel of `app`, with room for every row.
-fn panel(app: VectorcraftApp) -> Panel {
+fn panel(app: VectorwaraqApp) -> Panel {
     let mut p = Panel::new(app);
     p.fx.room(vec2(260.0, 480.0)).settle();
     p
@@ -58,15 +58,15 @@ fn rgb8(c: &Color) -> [u8; 3] {
     [r, g, b].map(|v| (v * 255.0).round() as u8)
 }
 
-fn fill_color(app: &VectorcraftApp, id: vectorcraft_doc::NodeId) -> Color {
+fn fill_color(app: &VectorwaraqApp, id: vectorwaraq_doc::NodeId) -> Color {
     app.session.doc().unwrap().doc.node(id).unwrap().appearance.fill_paint().color().expect("a solid fill")
 }
 
-fn selected(app: &VectorcraftApp) -> Vec<vectorcraft_doc::NodeId> {
+fn selected(app: &VectorwaraqApp) -> Vec<vectorwaraq_doc::NodeId> {
     app.session.doc().unwrap().selection.objects.clone()
 }
 
-fn undo_count(app: &VectorcraftApp) -> usize {
+fn undo_count(app: &VectorwaraqApp) -> usize {
     app.session.doc().unwrap().history.undo.len()
 }
 
@@ -98,7 +98,7 @@ fn square_top_right(p: &Panel) -> Pos2 {
 /// value is an error and changes nothing.
 #[test]
 fn show_hex_field_is_a_setting_of_the_panel() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     assert_eq!(app.run("ui.colorWheel", json!({})).unwrap()["hexField"], json!(false));
     assert_eq!(app.run("ui.colorWheel", json!({"hexField": true})).unwrap()["hexField"], json!(true));
     let e = app.run("ui.colorWheel", json!({"hexField": "yes"})).unwrap_err();
@@ -124,7 +124,7 @@ fn show_hex_field_is_a_setting_of_the_panel() {
 /// unpins the background.
 #[test]
 fn ui_color_wheel_keeps_a_key_given_as_null() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     let set = json!({
         "view": "box", "channel": "red", "opacity": true, "hexField": true, "sliders": "oklch",
         "gamut": true, "harmony": true, "harmonyRule": "triad", "contrast": true, "contrastFor": "largeText",
@@ -201,7 +201,7 @@ fn a_typed_color_keeps_a_cmyk_fill_cmyk() {
     let id = selected(&app)[0];
     let mut p = panel(app);
     type_in(&mut p, "#336699");
-    let cms = vectorcraft_color::cms::active();
+    let cms = vectorwaraq_color::cms::active();
     let want = cms.to_cmyk(&Color::rgb8(0x33, 0x66, 0x99), cms.settings().intent);
     let got = fill_color(&p.app(), id);
     let Color::Cmyk { c, m, y, k } = got else { panic!("a CMYK color: {got:?}") };
@@ -252,7 +252,7 @@ fn a_selection_mixing_type_and_art_takes_the_color_and_the_alpha_where_it_can() 
         assert_eq!(rgb8(&fill_color(&app, rect)), [0x33, 0x66, 0x99]);
         let fill = app.session.doc().unwrap().doc.node(rect).unwrap().appearance.fill_at(None).map(|f| f.opacity);
         assert!(fill.is_some_and(|o| (o - 0.502).abs() < 1e-4), "{fill:?}");
-        let text_node = app.session.doc().unwrap().doc.node(vectorcraft_doc::NodeId(text)).unwrap().appearance.clone();
+        let text_node = app.session.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(text)).unwrap().appearance.clone();
         assert!(text_node.fill_at(None).is_none(), "the type object takes no fill item, so no alpha: {text_node:?}");
     }
     p.app_mut().run("select.set", json!({"ids": [text]})).unwrap();
@@ -271,7 +271,7 @@ fn with_only_type_selected_the_color_applies_without_the_alpha() {
     type_in(&mut p, "#33669980");
     let (fill, _) = p.app().session.proxy_paints();
     assert_eq!(fill.color().map(|c| c.to_hex()), Some("#336699".into()), "the characters take the color: {fill:?}");
-    let node = p.app().session.doc().unwrap().doc.node(vectorcraft_doc::NodeId(text)).unwrap().appearance.clone();
+    let node = p.app().session.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(text)).unwrap().appearance.clone();
     assert!(node.fill_at(None).is_none(), "no fill item for the alpha: {node:?}");
 }
 
@@ -408,7 +408,7 @@ fn a_typed_lightness_committed_by_a_click_on_chroma_keeps_both() {
     let oklch = |p: &Panel| {
         let id = selected(&p.app())[0];
         let Color::Rgb { r, g, b } = fill_color(&p.app(), id) else { panic!("an RGB fill") };
-        vectorcraft_color::oklab::to_oklch([r, g, b])
+        vectorwaraq_color::oklab::to_oklch([r, g, b])
     };
     let h0 = oklch(&p)[2];
     let field = named(&p, Role::SPIN_BUTTON, "Lightness").or_else(|| named(&p, Role::TEXT_INPUT, "Lightness")).expect("the L field");

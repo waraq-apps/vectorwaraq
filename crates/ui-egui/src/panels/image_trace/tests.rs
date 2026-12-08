@@ -2,8 +2,8 @@ use super::*;
 use crate::panels::first_selected;
 use crate::panels::swatches::DOCUMENT_SWATCHES as DOCUMENT_SWATCHES_NAME;
 use crate::tests::panel_harness::Panel;
-use craft::behavior::Mixed;
-use vectorcraft_engine::cmd::swatchlib::DOCUMENT_SWATCHES;
+use waraq::behavior::Mixed;
+use vectorwaraq_engine::cmd::swatchlib::DOCUMENT_SWATCHES;
 
 /// The name of the eye button next to View.
 const EYE: &str = "Press and hold to view the source image";
@@ -12,7 +12,7 @@ const EYE: &str = "Press and hold to view the source image";
 const MANAGE: &str = "Manage presets";
 
 /// The Image Trace panel over `app`.
-fn panel_over(app: VectorcraftApp) -> Panel {
+fn panel_over(app: VectorwaraqApp) -> Panel {
     Panel::new(app, show)
 }
 
@@ -40,17 +40,17 @@ fn select(panel: &mut Panel, id: NodeId) -> String {
 }
 
 /// The undo steps of the active document.
-fn undo(app: &VectorcraftApp) -> usize {
+fn undo(app: &VectorwaraqApp) -> usize {
     app.session.active().unwrap().history.undo.len()
 }
 
 /// The trace setting `key` the target object stores.
-fn param(app: &VectorcraftApp, key: &str) -> Option<Value> {
+fn param(app: &VectorwaraqApp, key: &str) -> Option<Value> {
     find_target(app).stored.map(|t| t["params"][key].clone())
 }
 
 /// The children of the first selected object: the source image and the traced paths.
-fn children(app: &VectorcraftApp) -> usize {
+fn children(app: &VectorwaraqApp) -> usize {
     first_selected(app).unwrap().children().unwrap().len()
 }
 
@@ -70,28 +70,28 @@ fn selected_preset_buttons(panel: &Panel) -> Vec<&'static str> {
     preset_buttons().into_iter().filter(|(label, _)| panel.toggled(label) == Some(Mixed::Same(true))).map(|(_, name)| name).collect()
 }
 
-fn traced_app() -> VectorcraftApp {
+fn traced_app() -> VectorwaraqApp {
     traced_app_with_ink(0)
 }
 
 /// A quick trace, then the Image Trace button.
-fn trace_and_open(app: &mut VectorcraftApp, preset: &str) {
+fn trace_and_open(app: &mut VectorwaraqApp, preset: &str) {
     trace_with(app, preset);
     open_settings(app);
 }
 
 /// Places `img` as an unlinked PNG named `name` in the active document.
-fn place_png(app: &mut VectorcraftApp, name: &str, img: image::RgbaImage) {
+fn place_png(app: &mut VectorwaraqApp, name: &str, img: image::RgbaImage) {
     let (w, h) = img.dimensions();
-    let raw = craft_image_codecs::Image::from_raw(w, h, craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, img.into_raw())
+    let raw = waraq_image_codecs::Image::from_raw(w, h, waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, img.into_raw())
         .unwrap();
-    let png = craft_image_codecs::encode(&raw, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap();
-    app.run("file.place", json!({"name": name, "dataBase64": vectorcraft_format::base64_encode(&png), "link": false})).unwrap();
+    let png = waraq_image_codecs::encode(&raw, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap();
+    app.run("file.place", json!({"name": name, "dataBase64": vectorwaraq_format::base64_encode(&png), "link": false})).unwrap();
 }
 
 /// An image whose left half has the luminance `ink`, traced with Default.
-fn traced_app_with_ink(ink: u8) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+fn traced_app_with_ink(ink: u8) -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
     let img = image::RgbaImage::from_fn(20, 20, |x, _| image::Rgba(if x < 10 { [ink, ink, ink, 255] } else { [255, 255, 255, 255] }));
     place_png(&mut app, "half.png", img);
@@ -108,8 +108,8 @@ fn native_file_revert_discards_pending_settings_for_reused_trace_ids() {
         let old = find_target(&app);
         let id = old.object.unwrap().1;
         let old_source = source_image(app.session.active().unwrap().doc.node(id).unwrap()).unwrap().key.clone();
-        let dir = vectorcraft_testkit::TempDir::new("trace-native-revert");
-        let path = dir.join("saved.vectorcraft");
+        let dir = vectorwaraq_testkit::TempDir::new("trace-native-revert");
+        let path = dir.join("saved.vectorwaraq");
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.run("file.saveAs", json!({"path": path.to_string_lossy()})).unwrap();
@@ -162,8 +162,8 @@ fn closing_a_drawing_discards_only_its_own_trace_draft() {
         panel.click("Strokes");
         assert_eq!(shown(&panel).params["strokes"], json!(true));
 
-        let dir = vectorcraft_testkit::TempDir::new("trace-native-close");
-        let path = dir.join("second.vectorcraft");
+        let dir = vectorwaraq_testkit::TempDir::new("trace-native-close");
+        let path = dir.join("second.vectorwaraq");
         {
             let mut app = panel.app();
             app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
@@ -218,7 +218,7 @@ fn preview_trace_and_expand_stay_reachable_in_a_compact_panel() {
     let source = first_selected(&app).unwrap();
     assert!(matches!(source.kind, NodeKind::Image(_)));
     let mut panel = panel_over(app);
-    assert!(panel.rect_role("Image Trace", craft::ui::contract::Role::GROUP).is_positive());
+    assert!(panel.rect_role("Image Trace", waraq::ui::contract::Role::GROUP).is_positive());
     for size in [egui::vec2(148.0, 480.0), egui::vec2(240.0, 170.0), egui::vec2(148.0, 170.0)] {
         panel.room(size);
         panel.frame();
@@ -328,7 +328,7 @@ fn a_quick_trace_leaves_the_panel_as_it_was() {
 fn quick_trace_activates_the_existing_floating_panel() {
     let mut app = traced_app();
     app.run("window.panel.float", json!({"panel": "imageTrace"})).unwrap();
-    let floating = |app: &VectorcraftApp| -> Vec<Vec<String>> {
+    let floating = |app: &VectorwaraqApp| -> Vec<Vec<String>> {
         app.ui.dock_workspace.layout().floating.iter().map(crate::panel_docking::window_panels).collect()
     };
     let before = floating(&app);
@@ -561,7 +561,7 @@ fn sketch_adjustment_sliders_retrace_on_release() {
 fn holding_the_eye_button_shows_the_source_image_until_released() {
     let app = traced_app();
     let id = first_selected(&app).unwrap().id;
-    let revision = |app: &VectorcraftApp| app.session.active().unwrap().revision;
+    let revision = |app: &VectorwaraqApp| app.session.active().unwrap().revision;
     let (steps, rev) = (undo(&app), revision(&app));
     let mut panel = panel_over(app);
     panel.press(EYE);
@@ -600,7 +600,7 @@ fn the_divider_slider_keeps_an_exact_divider_and_a_drag_is_one_undo_step() {
 }
 
 /// Two traced objects with the same settings, the first one selected: the app, the first and the second object.
-fn two_traced_objects(app: VectorcraftApp) -> (VectorcraftApp, NodeId, NodeId) {
+fn two_traced_objects(app: VectorwaraqApp) -> (VectorwaraqApp, NodeId, NodeId) {
     let mut app = app;
     let a = first_selected(&app).unwrap().id;
     app.run("edit.duplicate", json!({})).unwrap();
@@ -612,7 +612,7 @@ fn two_traced_objects(app: VectorcraftApp) -> (VectorcraftApp, NodeId, NodeId) {
 
 /// Types `text` into the number box of the slider row `name` without finishing the edit.
 fn type_unfinished(panel: &mut Panel, name: &str, text: &str) {
-    panel.click_role(name, craft::ui::contract::Role::SPIN_BUTTON);
+    panel.click_role(name, waraq::ui::contract::Role::SPIN_BUTTON);
     panel.key(egui::Key::A, egui::Modifiers::COMMAND);
     panel.type_text(text);
 }
@@ -659,11 +659,11 @@ fn an_unfinished_divider_value_is_dropped_when_another_object_is_selected() {
 
 /// Saves the traced object of `app` to a file in `dir`, makes an unsaved change for File › Revert to undo, and selects
 /// the traced object again.
-fn saved_trace(app: &mut VectorcraftApp, dir: &vectorcraft_testkit::TempDir) -> NodeId {
+fn saved_trace(app: &mut VectorwaraqApp, dir: &vectorwaraq_testkit::TempDir) -> NodeId {
     let id = first_selected(app).unwrap().id;
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-    app.run("file.saveAs", json!({"path": dir.join("Trace.vectorcraft")})).unwrap();
+    app.run("file.saveAs", json!({"path": dir.join("Trace.vectorwaraq")})).unwrap();
     app.run("shape.rectangle", json!({"x": 60, "y": 60, "width": 10, "height": 10})).unwrap();
     app.run("select.set", json!({"ids": [id.0]})).unwrap();
     id
@@ -677,7 +677,7 @@ fn an_unfinished_divider_value_is_dropped_by_file_revert() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
     let mut app = traced_app();
     app.run("imageTrace.setView", json!({"view": "split", "split": 0.4})).unwrap();
-    let dir = vectorcraft_testkit::TempDir::new("trace-divider-revert");
+    let dir = vectorwaraq_testkit::TempDir::new("trace-divider-revert");
     let id = saved_trace(&mut app, &dir);
     let mut panel = panel_over(app);
     panel.frame();
@@ -697,7 +697,7 @@ fn an_unfinished_divider_value_is_dropped_by_file_revert() {
 fn an_unfinished_slider_value_is_dropped_by_file_revert() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
     let mut app = traced_app();
-    let dir = vectorcraft_testkit::TempDir::new("trace-slider-revert");
+    let dir = vectorwaraq_testkit::TempDir::new("trace-slider-revert");
     let id = saved_trace(&mut app, &dir);
     let mut panel = panel_over(app);
     panel.frame();
@@ -787,7 +787,7 @@ fn trace_view_and_preview_work_when_another_object_is_selected_first() {
     assert_eq!(panel.value("View").as_deref(), Some("Outlines"));
 
     // Tracing again replaces the object, so look it up in the selection.
-    let strokes = |app: &VectorcraftApp| {
+    let strokes = |app: &VectorwaraqApp| {
         let st = app.session.active().unwrap();
         let n = st.selection.objects.iter().find_map(|id| st.doc.node(*id).filter(|n| is_trace(n)));
         n.and_then(|n| n.extras().trace.as_deref().cloned()).map(|t| t["params"]["strokes"].clone())
@@ -802,7 +802,7 @@ fn advanced_is_a_section_that_stays_as_it_was_left() {
     let mut panel = panel_over(traced_app());
     assert!(panel.app().ui.image_trace_advanced && panel.shows("Advanced") && panel.shows("Corners"), "open at first");
     // The section's region and heading share its name: the header's disclosure is the button.
-    panel.click_role("Advanced", craft::ui::contract::Role::BUTTON);
+    panel.click_role("Advanced", waraq::ui::contract::Role::BUTTON);
     assert!(!panel.app().ui.image_trace_advanced, "the header closes it");
     // Once the section has drawn itself closed (it animates), as production read it on a later frame.
     panel.advance(1.0);
@@ -813,14 +813,14 @@ fn advanced_is_a_section_that_stays_as_it_was_left() {
     assert!(!saved.image_trace_advanced);
     let old: crate::state::UiState = serde_json::from_value(json!({})).unwrap();
     assert!(old.image_trace_advanced, "open for preferences saved before the section existed");
-    panel.click_role("Advanced", craft::ui::contract::Role::BUTTON);
+    panel.click_role("Advanced", waraq::ui::contract::Role::BUTTON);
     panel.frame();
     assert!(panel.app().ui.image_trace_advanced && panel.shows("Corners"));
 }
 
 #[test]
 fn the_sliders_and_selects_start_in_one_column() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     let mut panel = panel_over(traced_app());
     panel.room(egui::vec2(320.0, 1400.0));
     panel.frame();
@@ -973,7 +973,7 @@ fn create_strokes_traces_again_and_keeps_one_kind_on() {
         assert!(panel.shows(s), "{s}");
     }
     // The dimmed row holds a slider and a number box under one name: read the slider.
-    assert_eq!(panel.value_role("Stroke", craft::ui::contract::Role::SLIDER).as_deref().and_then(number), Some(10.0));
+    assert_eq!(panel.value_role("Stroke", waraq::ui::contract::Role::SLIDER).as_deref().and_then(number), Some(10.0));
     // Fills alone can't be turned off.
     panel.click("Fills");
     assert_eq!(create(&panel), (Some(json!(true)), Some(json!(false))));
@@ -1158,10 +1158,10 @@ fn selecting_an_object_traced_with_a_renamed_preset_shows_the_new_name() {
 /// panel shows: the new name after a rename, and Custom once the preset's settings changed or it was deleted.
 #[test]
 fn the_control_bar_and_properties_show_a_renamed_or_changed_preset_as_the_panel_does() {
-    let bar: fn(&mut VectorcraftApp, &mut Ui) = |app, ui| {
+    let bar: fn(&mut VectorwaraqApp, &mut Ui) = |app, ui| {
         control_bar(app, ui);
     };
-    let properties: fn(&mut VectorcraftApp, &mut Ui) = crate::panels::properties::show;
+    let properties: fn(&mut VectorwaraqApp, &mut Ui) = crate::panels::properties::show;
     for (host, draw) in [("Control bar", bar), ("Properties", properties)] {
         let mut app = traced_app_with_ink(100);
         app.session.execute("imageTrace.presets.save", &json!({"name": "Ink", "preset": "Sketched Art"})).unwrap();
@@ -1185,7 +1185,7 @@ fn the_control_bar_and_properties_show_a_renamed_or_changed_preset_as_the_panel_
 #[test]
 fn an_object_traced_with_a_reused_preset_name_that_was_renamed_shows_custom() {
     let mut app = traced_app_with_ink(100);
-    let save = |app: &mut VectorcraftApp, p: Value| {
+    let save = |app: &mut VectorwaraqApp, p: Value| {
         app.session.execute("imageTrace.presets.save", &p).unwrap();
     };
     save(&mut app, json!({"name": "A", "preset": "Sketched Art"}));
@@ -1374,7 +1374,7 @@ fn the_selected_preset_button_follows_the_preset_menu() {
 #[test]
 fn a_preset_button_with_no_image_selected_changes_the_panel_settings_as_the_preset_menu_does() {
     let blank = || {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
         app
     };
@@ -1437,7 +1437,7 @@ fn a_trace_off_the_ui_thread_is_adopted_when_it_lands() {
 /// in paint order, the first image or Image Trace object among them taken (an Image Trace object's
 /// source image is traced through that object, so it is skipped), else the first selected object
 /// when it is neither.
-fn target_node_sorting_everything(app: &VectorcraftApp) -> Option<Node> {
+fn target_node_sorting_everything(app: &VectorwaraqApp) -> Option<Node> {
     let st = app.session.active()?;
     let traceable = |n: &Node| is_trace(n) || matches!(n.kind, NodeKind::Image(_));
     let source = |id: NodeId| {
@@ -1456,7 +1456,7 @@ fn target_node_sorting_everything(app: &VectorcraftApp) -> Option<Node> {
 
 /// [`Target`] from [`target_node_sorting_everything`] and a scan of the whole selection for Image
 /// Trace objects, as the panel read them on every frame before.
-fn target_sorting_everything(app: &VectorcraftApp) -> Target {
+fn target_sorting_everything(app: &VectorwaraqApp) -> Target {
     let document = app.session.active().map(|st| (st.uid, st.reverts));
     let any_trace = app.session.active().is_some_and(|st| st.selection.objects.iter().any(|id| st.doc.node(*id).is_some_and(is_trace)));
     let Some(n) = target_node_sorting_everything(app) else { return Target { document, any_trace, ..Target::default() } };
@@ -1472,14 +1472,14 @@ fn target_sorting_everything(app: &VectorcraftApp) -> Target {
 
 /// One frame's lookups as the panel made them before [`target`]: the target, then the scan for
 /// Image Trace objects, then the target again for its document and id.
-fn frame_lookups_sorting_everything(app: &VectorcraftApp) -> Target {
+fn frame_lookups_sorting_everything(app: &VectorwaraqApp) -> Target {
     let mut t = target_sorting_everything(app);
     t.object = app.session.active().zip(target_node_sorting_everything(app)).map(|(st, n)| (st.uid, n.id));
     t
 }
 
 /// Select `ids` as they are, repeats and ids the document lacks included, as a new revision.
-fn select_as_is(app: &mut VectorcraftApp, ids: &[NodeId]) {
+fn select_as_is(app: &mut VectorwaraqApp, ids: &[NodeId]) {
     let st = app.session.active_mut().unwrap();
     st.selection.objects = ids.to_vec();
     st.revision += 1;
@@ -1491,7 +1491,7 @@ fn select_as_is(app: &mut VectorcraftApp, ids: &[NodeId]) {
 /// (`outer`), a clipping group named Image Trace (`clip`) with an image (`clipped`), a hidden image
 /// (`hidden`), a locked one (`locked`), and an image (`other`) and an Image Trace object (`other
 /// trace`) on a second layer.
-fn lookup_fixture() -> (VectorcraftApp, std::collections::HashMap<&'static str, NodeId>) {
+fn lookup_fixture() -> (VectorwaraqApp, std::collections::HashMap<&'static str, NodeId>) {
     let mut app = traced_app();
     let rect = app.run("shape.rectangle", json!({"x": 80, "y": 80, "width": 10, "height": 10})).unwrap()["id"].as_u64().unwrap();
     let st = app.session.active_mut().unwrap();
@@ -1612,7 +1612,7 @@ fn the_target_lookup_matches_sorting_the_whole_selection() {
     assert_eq!(target(&mut app), before, "the first document again");
 
     // No document.
-    let mut none = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut none = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     assert_eq!(find_target(&none), target_sorting_everything(&none));
     assert_eq!(*target(&mut none), Target::default());
 }
@@ -1630,20 +1630,20 @@ fn the_target_lookup_obeys_canonical_roots_and_explicit_id_validation() {
         assert_eq!(find_target(&app), expected, "the selected {parent} supplies metadata, not its pruned image");
         assert_eq!(*target(&mut app), expected);
         assert_eq!(*target(&mut app), expected, "the canonical result is also cached");
-        assert!(vectorcraft_engine::cmd::image_trace_target(&app.session, &Value::Null).is_err());
+        assert!(vectorwaraq_engine::cmd::image_trace_target(&app.session, &Value::Null).is_err());
         let document = app.session.active().unwrap().doc.clone();
         assert!(app.run("imageTrace.make", json!({})).is_err(), "Trace rejects that non-image root");
         assert_eq!(app.session.active().unwrap().doc, document);
         select_as_is(&mut app, &[ids[child]]);
-        assert_eq!(vectorcraft_engine::cmd::image_trace_target(&app.session, &Value::Null).unwrap(), ids[child], "the image alone remains eligible");
+        assert_eq!(vectorwaraq_engine::cmd::image_trace_target(&app.session, &Value::Null).unwrap(), ids[child], "the image alone remains eligible");
     }
     let stale = NodeId(u64::MAX);
     select_as_is(&mut app, &[stale, ids["front"]]);
     assert_eq!(target(&mut app).object.map(|(_, id)| id), Some(ids["front"]), "implicit stale entries do not hide a valid image");
-    assert_eq!(vectorcraft_engine::cmd::image_trace_target(&app.session, &Value::Null).unwrap(), ids["front"]);
+    assert_eq!(vectorwaraq_engine::cmd::image_trace_target(&app.session, &Value::Null).unwrap(), ids["front"]);
     let explicit = json!({"ids": [stale.0, ids["front"].0]});
     let document = app.session.active().unwrap().doc.clone();
-    assert!(vectorcraft_engine::cmd::image_trace_target(&app.session, &explicit).is_err(), "explicit missing ids are invalid");
+    assert!(vectorwaraq_engine::cmd::image_trace_target(&app.session, &explicit).is_err(), "explicit missing ids are invalid");
     assert!(app.run("imageTrace.make", explicit).is_err());
     assert_eq!(app.session.active().unwrap().doc, document);
 }

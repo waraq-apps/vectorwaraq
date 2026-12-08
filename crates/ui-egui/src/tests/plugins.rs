@@ -3,30 +3,30 @@
 //! `.wasm` files through File › Open.
 
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
-use vectorcraft_plugins::wat as tpl;
+use vectorwaraq_engine::Session;
+use vectorwaraq_plugins::wat as tpl;
 
 use crate::i18n::LangExt as _;
-use crate::{VectorcraftApp, dialogs, io, menus};
+use crate::{VectorwaraqApp, dialogs, io, menus};
 
 const DESATURATE: &[u8] = include_bytes!("../../../plugins/tests/fixtures/desaturate.wasm");
-const DESATURATE_ID: &str = "org.vectorcraft.example.desaturate";
+const DESATURATE_ID: &str = "org.vectorwaraq.example.desaturate";
 
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app
 }
 
-pub(super) type Window = egui_kittest::Harness<'static, VectorcraftApp>;
+pub(super) type Window = egui_kittest::Harness<'static, VectorwaraqApp>;
 
 /// `app` in a window that runs whole app frames, each drawn at the time [`at`] gives it, so the
 /// dialog host (which lives in the window's context) shows, previews and answers as in the app.
 /// Building it draws frames at times of its own, so a test opens the dialog after.
-pub(super) fn window(app: VectorcraftApp) -> Window {
+pub(super) fn window(app: VectorwaraqApp) -> Window {
     let mut fonts = false;
     let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(900.0, 800.0)).build_ui_state(
-        move |ui, app: &mut VectorcraftApp| {
+        move |ui, app: &mut VectorwaraqApp| {
             if !std::mem::replace(&mut fonts, true) {
                 crate::testing::install(ui.ctx());
                 return;
@@ -51,7 +51,7 @@ pub(super) fn app_step(h: &mut Window) {
     let ctx = h.ctx.clone();
     let app = h.state_mut();
     app.adopt_context(&ctx);
-    craft::ui::shell::embed::before_input(&ctx, |out| app.frame_input(out));
+    waraq::ui::shell::embed::before_input(&ctx, |out| app.frame_input(out));
     h.step();
     crate::testing::run_fired(h.state_mut(), &ctx);
 }
@@ -98,22 +98,22 @@ pub(super) fn approve(h: &mut Window) {
 }
 
 /// The install approval is open.
-fn prompt_open(app: &VectorcraftApp) -> bool {
+fn prompt_open(app: &VectorwaraqApp) -> bool {
     app.dialogs().is_some_and(|d| d.with(|host| host.get::<dialogs::plugin::InstallPrompt>().is_some()))
 }
 
 /// The approval is open and plug-in `id` neither installed nor granted.
-pub(super) fn waiting(app: &VectorcraftApp, id: &str) -> bool {
-    prompt_open(app) && vectorcraft_plugins::registry::get(id).is_none() && vectorcraft_plugins::registry::granted(id).is_none()
+pub(super) fn waiting(app: &VectorwaraqApp, id: &str) -> bool {
+    prompt_open(app) && vectorwaraq_plugins::registry::get(id).is_none() && vectorwaraq_plugins::registry::granted(id).is_none()
 }
 
 /// The id of the dialog on top of the host.
-fn top(app: &VectorcraftApp) -> Option<egui::Id> {
+fn top(app: &VectorwaraqApp) -> Option<egui::Id> {
     app.dialogs()?.with(|host| host.open_dialogs().last().map(|d| d.id))
 }
 
 /// The values of the dialog on top of the host, as automation lists them.
-fn fields(app: &VectorcraftApp) -> Value {
+fn fields(app: &VectorwaraqApp) -> Value {
     app.dialogs().and_then(|d| d.with(|host| host.open_dialogs().last().and_then(|d| d.fields.clone()))).unwrap_or(Value::Null)
 }
 
@@ -140,13 +140,13 @@ fn answer(h: &mut Window, ok: bool) {
     assert_ne!(top(h.state()), Some(id), "the answered dialog closed");
 }
 
-fn red_rect(app: &mut VectorcraftApp) -> vectorcraft_doc::NodeId {
+fn red_rect(app: &mut VectorwaraqApp) -> vectorwaraq_doc::NodeId {
     let id = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 40, "height": 40})).unwrap()["id"].as_u64().unwrap();
     app.run("paint.setFill", json!({"color": "#ff0000"})).unwrap();
-    vectorcraft_doc::NodeId(id)
+    vectorwaraq_doc::NodeId(id)
 }
 
-fn fill_rgb(app: &VectorcraftApp, id: vectorcraft_doc::NodeId) -> [f32; 3] {
+fn fill_rgb(app: &VectorwaraqApp, id: vectorwaraq_doc::NodeId) -> [f32; 3] {
     app.session.doc().unwrap().doc.node(id).unwrap().appearance.fill_paint().color().unwrap().to_rgb_uncalibrated()
 }
 
@@ -160,7 +160,7 @@ fn plugins_are_listed_in_the_object_and_effect_menus() {
     let before = menus::plugin_revision();
     io::open_bytes(&mut app, "desaturate.wasm", DESATURATE, None).unwrap();
     let effect = tpl::module(&tpl::manifest("test.ui.echo", "effect", r#"{"wiggle":{"type":"bool"}}"#), tpl::ECHO, "", 1);
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wat::parse_str(effect).unwrap())})).unwrap();
+    app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wat::parse_str(effect).unwrap())})).unwrap();
     assert_ne!(menus::plugin_revision(), before, "the native menu is rebuilt");
     let entries = menus::menu_entries(&app);
     let filter = entry(&entries, &["Object", "Plug-ins"], "Desaturate…").expect("filter listed");
@@ -184,7 +184,7 @@ fn filter_dialog_previews_and_commits_one_undo_step() {
     let mut app = app();
     app.canvas.worker_started = true; // Canvas uploads finish within the frame being asserted.
     let mut h = window(app);
-    h.state_mut().run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(DESATURATE)})).unwrap();
+    h.state_mut().run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(DESATURATE)})).unwrap();
     let id = red_rect(h.state_mut());
     let undo = h.state().session.doc().unwrap().history.undo.len();
     menus::invoke(h.state_mut(), "plugin.dialog", json!({"id": DESATURATE_ID}));
@@ -247,7 +247,7 @@ fn plugin_effects_open_the_effect_dialog_with_their_schema() {
     let mut h = window(app());
     let src =
         tpl::module(&tpl::manifest("test.ui.fx", "effect", r#"{"mode":{"type":"choice","options":["a","b"],"default":"b"}}"#), tpl::ECHO, "", 1);
-    h.state_mut().run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wat::parse_str(src).unwrap())})).unwrap();
+    h.state_mut().run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wat::parse_str(src).unwrap())})).unwrap();
     let id = red_rect(h.state_mut());
     h.state_mut().run("effect.dialog", json!({"effect": "plugin.test.ui.fx"})).unwrap();
     step(&mut h);
@@ -284,12 +284,12 @@ fn installing_a_plugin_that_lists_permissions_asks_first() {
     // hold them, though not control characters, which its version may.
     let name = "Tidy\u{202E}fdp.exe\u{2066}";
     let bytes = asking(id, name, r#"["doc.read","doc.write"]"#);
-    let data = vectorcraft_format::base64_encode(&bytes);
+    let data = vectorwaraq_format::base64_encode(&bytes);
     let r = h.state_mut().run("ui.installPlugin", json!({"dataBase64": data, "name": "tidy.wasm"})).unwrap();
     assert_eq!(r["pending"], dialogs::plugin::INSTALL_KIND);
     let pending = h.state().pending_plugin_install.as_ref().unwrap();
     assert_eq!(pending.message, "Install “Tidy\\u{202E}fdp.exe\\u{2066}”, which asks for these permissions?");
-    let hash = vectorcraft_plugins::permissions::sha256_hex(&bytes);
+    let hash = vectorwaraq_plugins::permissions::sha256_hex(&bytes);
     assert_eq!(pending.params["hash"], json!(hash), "OK installs the module shown");
     let detail = pending.detail.clone();
     assert_eq!(
@@ -299,37 +299,37 @@ fn installing_a_plugin_that_lists_permissions_asks_first() {
         )
     );
     assert!(!detail.chars().chain(pending.message.chars()).any(|c| matches!(c, '\u{202E}' | '\u{2066}' | '\t' | '\u{0007}')));
-    assert!(vectorcraft_plugins::registry::get(id).is_none(), "not before the user agrees");
+    assert!(vectorwaraq_plugins::registry::get(id).is_none(), "not before the user agrees");
     step(&mut h);
     answer(&mut h, false);
-    assert!(vectorcraft_plugins::registry::get(id).is_none(), "Cancel installs nothing");
+    assert!(vectorwaraq_plugins::registry::get(id).is_none(), "Cancel installs nothing");
     assert!(h.state().pending_plugin_install.is_none(), "Cancel drops what it asked about");
     // File › Open asks too, and OK installs it with what it lists granted.
     io::open_bytes(h.state_mut(), "tidy.wasm", &bytes, None).unwrap();
     assert!(waiting(h.state(), id));
     approve(&mut h);
     assert!(top(h.state()).is_none());
-    assert!(vectorcraft_plugins::registry::get(id).is_some());
-    assert_eq!(vectorcraft_plugins::registry::granted(id).map(|g| g.hash), Some(hash));
+    assert!(vectorwaraq_plugins::registry::get(id).is_some());
+    assert_eq!(vectorwaraq_plugins::registry::granted(id).map(|g| g.hash), Some(hash));
     // The same module again: installed without asking.
     h.state_mut().run("ui.installPlugin", json!({"dataBase64": data})).unwrap();
     assert!(!prompt_open(h.state()), "the same bytes don't ask again");
     // Other bytes with the same permissions ask for them, from both ways in; Cancel keeps the one
     // installed.
     let again = asking(id, "Tidy 2", r#"["doc.write","doc.read"]"#);
-    let r = h.state_mut().run("ui.installPlugin", json!({"dataBase64": vectorcraft_format::base64_encode(&again)})).unwrap();
+    let r = h.state_mut().run("ui.installPlugin", json!({"dataBase64": vectorwaraq_format::base64_encode(&again)})).unwrap();
     assert_eq!(r["pending"], dialogs::plugin::INSTALL_KIND, "other bytes ask again");
     assert_eq!(h.state().pending_plugin_install.as_ref().unwrap().message, "Install “Tidy 2”, which asks for these permissions?");
     step(&mut h);
     answer(&mut h, false);
-    let installed = || vectorcraft_plugins::registry::get(id).map(|p| p.manifest().name.clone());
+    let installed = || vectorwaraq_plugins::registry::get(id).map(|p| p.manifest().name.clone());
     assert_eq!(installed(), Some(name.into()), "Cancel keeps the one installed");
     io::open_bytes(h.state_mut(), "tidy2.wasm", &again, None).unwrap();
     assert!(prompt_open(h.state()), "File › Open asks too");
     // The same dialog says it takes the installed one's place, and OK replaces it; Cancel keeps the
     // one installed and records no grant.
     let pending = h.state().pending_plugin_install.as_ref().unwrap();
-    let again_hash = vectorcraft_plugins::permissions::sha256_hex(&again);
+    let again_hash = vectorwaraq_plugins::permissions::sha256_hex(&again);
     assert!(pending.detail.contains(&format!("File SHA-256: {again_hash}")), "{}", pending.detail);
     assert!(
         pending.detail.ends_with("\n\nThis file is not the plug-in installed before with this ID. It gets the settings and cache kept for that ID."),
@@ -340,23 +340,23 @@ fn installing_a_plugin_that_lists_permissions_asks_first() {
     step(&mut h);
     answer(&mut h, false);
     assert_eq!(installed(), Some(name.into()), "Cancel keeps the one installed");
-    assert_ne!(vectorcraft_plugins::registry::granted(id).map(|g| g.hash), Some(again_hash), "Cancel records no grant");
-    h.state_mut().run("ui.installPlugin", json!({"dataBase64": vectorcraft_format::base64_encode(&again)})).unwrap();
+    assert_ne!(vectorwaraq_plugins::registry::granted(id).map(|g| g.hash), Some(again_hash), "Cancel records no grant");
+    h.state_mut().run("ui.installPlugin", json!({"dataBase64": vectorwaraq_format::base64_encode(&again)})).unwrap();
     approve(&mut h);
     assert!(top(h.state()).is_none(), "one question");
     assert_eq!(installed(), Some("Tidy 2".into()));
-    let new_hash = vectorcraft_plugins::permissions::sha256_hex(&again);
-    assert_eq!(vectorcraft_plugins::registry::granted(id).map(|g| g.hash), Some(new_hash), "OK records the new module's hash");
+    let new_hash = vectorwaraq_plugins::permissions::sha256_hex(&again);
+    assert_eq!(vectorwaraq_plugins::registry::granted(id).map(|g| g.hash), Some(new_hash), "OK records the new module's hash");
     // One that asks for another permission asks again.
     let more = asking(id, "Tidy 3", r#"["doc.read","doc.write","state"]"#);
-    let r = h.state_mut().run("ui.installPlugin", json!({"dataBase64": vectorcraft_format::base64_encode(&more)})).unwrap();
+    let r = h.state_mut().run("ui.installPlugin", json!({"dataBase64": vectorwaraq_format::base64_encode(&more)})).unwrap();
     assert_eq!(r["pending"], dialogs::plugin::INSTALL_KIND);
     assert!(h.state().pending_plugin_install.as_ref().unwrap().detail.contains("• Keep data of its own with the document"));
     step(&mut h);
     answer(&mut h, false);
     assert_eq!(installed(), Some("Tidy 2".into()), "Cancel keeps the one installed");
     // OK keeps the `replace` it was asked with: `false` leaves the installed one in place.
-    h.state_mut().run("ui.installPlugin", json!({"dataBase64": vectorcraft_format::base64_encode(&more), "replace": false})).unwrap();
+    h.state_mut().run("ui.installPlugin", json!({"dataBase64": vectorwaraq_format::base64_encode(&more), "replace": false})).unwrap();
     approve(&mut h);
     assert_eq!(installed(), Some("Tidy 2".into()), "replace: false is kept");
     h.state_mut().run("plugin.remove", json!({"id": id})).unwrap();
@@ -367,7 +367,7 @@ fn installing_a_plugin_that_lists_permissions_asks_first() {
 #[test]
 fn the_install_approval_waits_again_for_a_new_question() {
     let (a, b) = ("test.ui.approval.swap.a", "test.ui.approval.swap.b");
-    let module = |id: &str| json!({"dataBase64": vectorcraft_format::base64_encode(&asking(id, "Same", r#"["doc.read"]"#))});
+    let module = |id: &str| json!({"dataBase64": vectorwaraq_format::base64_encode(&asking(id, "Same", r#"["doc.read"]"#))});
     let mut h = window(app());
     h.state_mut().run("ui.installPlugin", module(a)).unwrap();
     at(&mut h, 10.0);
@@ -379,7 +379,7 @@ fn the_install_approval_waits_again_for_a_new_question() {
     h.state().dialogs().unwrap().with(|host| host.cancel_by_id(&ctx, id));
     h.state_mut().run("ui.installPlugin", module(b)).unwrap();
     click_ok(&mut h, 10.7);
-    assert!(waiting(h.state(), b) && vectorcraft_plugins::registry::get(a).is_none(), "the click approves neither");
+    assert!(waiting(h.state(), b) && vectorwaraq_plugins::registry::get(a).is_none(), "the click approves neither");
     assert!(!ok_enabled(&h));
     at(&mut h, 10.9);
     assert!(!ok_enabled(&h), "the new question waits its own delay");
@@ -395,7 +395,7 @@ fn the_install_approval_waits_again_for_a_new_question() {
     assert!(ok_enabled(&h));
     click_ok(&mut h, 12.9);
     assert!(top(h.state()).is_none(), "{}", h.state().ui.status);
-    assert!(vectorcraft_plugins::registry::get(b).is_some() && vectorcraft_plugins::registry::get(a).is_none());
+    assert!(vectorwaraq_plugins::registry::get(b).is_some() && vectorwaraq_plugins::registry::get(a).is_none());
     h.state_mut().run("plugin.remove", json!({"id": b})).unwrap();
 }
 
@@ -406,13 +406,13 @@ fn installing_a_plugin_over_another_module_asks_first() {
     let mut h = window(app());
     let id = "test.ui.replaces";
     let plain = |output: &str| wat::parse_str(tpl::returning(&format!(r#"{{"id":"{id}","name":"Plain","kind":"filter"}}"#), output)).unwrap();
-    let module = |wasm: &[u8]| json!({"dataBase64": vectorcraft_format::base64_encode(wasm)});
+    let module = |wasm: &[u8]| json!({"dataBase64": vectorwaraq_format::base64_encode(wasm)});
     let takes_place = "This file is not the plug-in installed before with this ID. It gets the settings and cache kept for that ID.";
     h.state_mut().run("ui.installPlugin", module(&plain(r#"{"objects":[]}"#))).unwrap();
     assert!(!prompt_open(h.state()), "nothing to take the place of");
 
     let other = plain(r#"{"objects":[],"error":null}"#);
-    let other_hash = vectorcraft_plugins::permissions::sha256_hex(&other);
+    let other_hash = vectorwaraq_plugins::permissions::sha256_hex(&other);
     let r = h.state_mut().run("ui.installPlugin", module(&other)).unwrap();
     assert_eq!(r, json!({"pending": dialogs::plugin::INSTALL_KIND}));
     let pending = h.state().pending_plugin_install.as_ref().unwrap();
@@ -421,18 +421,18 @@ fn installing_a_plugin_over_another_module_asks_first() {
     assert_eq!(pending.params["replace"], json!(true), "OK replaces the one installed");
     approve(&mut h);
     assert!(top(h.state()).is_none());
-    assert_eq!(vectorcraft_plugins::registry::get(id).map(|p| p.hash().to_string()), Some(other_hash));
+    assert_eq!(vectorwaraq_plugins::registry::get(id).map(|p| p.hash().to_string()), Some(other_hash));
 
     let manifest = format!(r#"{{"id":"{id}","name":"Heavy","kind":"filter","budget":"heavy"}}"#);
     let heavy = wat::parse_str(tpl::spinning(&manifest, 1, r#"{"objects":[]}"#)).unwrap();
-    let heavy_hash = vectorcraft_plugins::permissions::sha256_hex(&heavy);
+    let heavy_hash = vectorwaraq_plugins::permissions::sha256_hex(&heavy);
     let r = h.state_mut().run("ui.installPlugin", module(&heavy)).unwrap();
     assert_eq!(r["pending"], dialogs::plugin::INSTALL_KIND);
     let pending = h.state().pending_plugin_install.as_ref().unwrap();
     assert!(pending.detail.ends_with(&format!("\n\nID: {id}\nFile SHA-256: {heavy_hash}\n\n{takes_place}")), "{}", pending.detail);
     assert_eq!(pending.params["replace"], json!(true), "OK replaces the one installed");
     approve(&mut h);
-    assert_eq!(vectorcraft_plugins::registry::get(id).map(|p| p.hash().to_string()), Some(heavy_hash));
+    assert_eq!(vectorwaraq_plugins::registry::get(id).map(|p| p.hash().to_string()), Some(heavy_hash));
     h.state_mut().run("plugin.remove", json!({"id": id})).unwrap();
 }
 
@@ -455,7 +455,7 @@ fn plugin_commands_are_menu_items_and_shortcut_entries() {
     let mut h = window(app());
     let id = "test.ui.cmds";
     let (grow, size) = ("plugin.test.ui.cmds.grow", "plugin.test.ui.cmds.size");
-    h.state_mut().run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&commands_plugin(id))})).unwrap();
+    h.state_mut().run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&commands_plugin(id))})).unwrap();
     let entries = menus::menu_entries(h.state());
     let under = ["Object", "Plug-ins", "Cmd Test"];
     let item = entry(&entries, &under, "Grow").expect("Grow is listed");
@@ -501,7 +501,7 @@ fn placing_plugin(id: &str, name: &str, commands: &str) -> String {
 /// A plug-in of `kind` at API level 2 named `name` whose commands are `commands` (a JSON list).
 fn placing_kind(id: &str, name: &str, kind: &str, commands: &str) -> String {
     let manifest = format!(r#"{{"id":"{id}","name":"{name}","api":2,"version":"1","kind":"{kind}","commands":{commands}}}"#);
-    vectorcraft_format::base64_encode(&wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap())
+    vectorwaraq_format::base64_encode(&wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap())
 }
 
 /// A command whose manifest's `menu` names another menu is listed there, after the built-in item
@@ -513,7 +513,7 @@ fn placing_kind(id: &str, name: &str, kind: &str, commands: &str) -> String {
 fn a_plugin_command_is_placed_in_the_menu_its_manifest_names() {
     let mut app = app();
     let (ant, bee) = ("test.ui.place.ant", "test.ui.place.bee");
-    let low = |id: &str| vectorcraft_engine::cmd::plugin::command_id(id, "low");
+    let low = |id: &str| vectorwaraq_engine::cmd::plugin::command_id(id, "low");
     // Bee is installed first; Ant's id sorts first.
     let bee_commands = r#"[{"id":"low","label":"Low Area","menu":{"path":["Select"],"after":"Inverse"}},
         {"id":"tail","label":"Tail","menu":{"path":["Select"],"after":"No Such Item"}}]"#;
@@ -535,12 +535,12 @@ fn a_plugin_command_is_placed_in_the_menu_its_manifest_names() {
     assert_eq!(select[inverse + 2].label, "Low Area (Bee)");
     // An `after` that names no item means the end of the menu, as no `after` does, and the end keeps
     // plug-in id order and then manifest order too.
-    let command = vectorcraft_engine::cmd::plugin::command_id;
+    let command = vectorwaraq_engine::cmd::plugin::command_id;
     let lost = command(ant, "lost");
     let tail = [at(&lost), at(&command(ant, "end")), at(&command(bee, "tail"))];
     let n = select.len();
     assert_eq!(tail, [Some(n - 3), Some(n - 2), Some(n - 1)], "Ant's two, then Bee's, at the end");
-    let same = vectorcraft_engine::cmd::plugin::command_id(ant, "same");
+    let same = vectorwaraq_engine::cmd::plugin::command_id(ant, "same");
     assert!(entry(&entries, &["Select", "Same"], "Same Area (Ant)").is_some_and(|e| e.command.as_deref() == Some(same.as_str())));
     assert!(menus::menu_strings().contains("Same"), "Select › Same is still a built-in submenu");
     // An item that switches between two labels is matched by either of them.
@@ -576,7 +576,7 @@ fn a_plugin_command_is_placed_in_the_menu_its_manifest_names() {
 fn both_labels_of_a_switching_item_are_one_spot() {
     let mut app = app();
     let (ape, bat) = ("test.ui.place.ape", "test.ui.place.bat");
-    let command = vectorcraft_engine::cmd::plugin::command_id;
+    let command = vectorwaraq_engine::cmd::plugin::command_id;
     let ape_commands = r#"[{"id":"first","label":"First","menu":{"path":["View"],"after":"Hide Bounding Box"}},
         {"id":"second","label":"Second","menu":{"path":["View"],"after":"Show Bounding Box"}}]"#;
     let bat_commands = r#"[{"id":"third","label":"Third","menu":{"path":["View"],"after":"Hide Bounding Box"}}]"#;
@@ -603,7 +603,7 @@ fn both_labels_of_a_switching_item_are_one_spot() {
 fn placed_commands_of_a_live_effect_and_a_clashing_label() {
     let mut app = app();
     let (eff, twin) = ("test.ui.place.eff", "test.ui.place.twin");
-    let command = vectorcraft_engine::cmd::plugin::command_id;
+    let command = vectorwaraq_engine::cmd::plugin::command_id;
     let placed = r#"[{"id":"low","label":"Low Area","menu":{"path":["Select"],"after":"Inverse"}}]"#;
     app.run("plugin.install", json!({"dataBase64": placing_kind(eff, "Glow", "effect", placed)})).unwrap();
     app.run("plugin.install", json!({"dataBase64": placing_plugin(twin, "Glow", placed)})).unwrap();
@@ -614,7 +614,7 @@ fn placed_commands_of_a_live_effect_and_a_clashing_label() {
     assert_eq!(in_select.len(), 1, "the label is listed once");
     assert_eq!(in_select[0].command.as_deref(), Some(low.as_str()), "the plug-in with the lower id takes the spot");
     let own = entry(&entries, &["Effect", "Plug-ins"], "Glow").expect("the effect is a single item");
-    assert!(own.command.as_deref().is_some_and(|c| !vectorcraft_engine::cmd::plugin::is_command_id(c)), "{:?}", own.command);
+    assert!(own.command.as_deref().is_some_and(|c| !vectorwaraq_engine::cmd::plugin::is_command_id(c)), "{:?}", own.command);
     assert!(entries.iter().all(|e| e.path != ["Effect", "Plug-ins", "Glow"]), "no submenu is left");
     assert!(entry(&entries, &["Object", "Plug-ins", "Glow"], "Low Area").is_some_and(|e| e.command.as_deref() == Some(twin_low.as_str())));
     let listed = crate::shortcut_editor::entry(&twin_low).expect("in Keyboard Shortcuts");
@@ -655,7 +655,7 @@ fn every_menu_a_plugin_may_name_is_in_the_menu_bar() {
         })
     }
     let tree = menus::menu_tree();
-    for place in vectorcraft_plugins::manifest::MENU_PLACES {
+    for place in vectorwaraq_plugins::manifest::MENU_PLACES {
         let (first, rest) = place.split_first().unwrap();
         let mut menu = tree.iter().find(|(title, _)| title == first).map(|(_, items)| items.as_slice());
         for segment in rest {
@@ -670,8 +670,8 @@ fn every_menu_a_plugin_may_name_is_in_the_menu_bar() {
 /// plug-in's submenu without the desktop app too.
 #[test]
 fn engine_commands_with_two_labels_are_known_to_the_engine() {
-    use vectorcraft_engine::cmd::plugin::{SWITCHING_LABELS, other_state};
-    for spec in vectorcraft_engine::cmd::command_specs() {
+    use vectorwaraq_engine::cmd::plugin::{SWITCHING_LABELS, other_state};
+    for spec in vectorwaraq_engine::cmd::command_specs() {
         let switches = menus::DYNAMIC_LABELS.contains(&spec.label)
             && other_state(spec.label).is_some_and(|other| menus::DYNAMIC_LABELS.contains(&other.as_str()));
         assert_eq!(SWITCHING_LABELS.contains(&spec.label), switches, "{} ({})", spec.id, spec.label);
@@ -683,11 +683,11 @@ fn engine_commands_with_two_labels_are_known_to_the_engine() {
 /// command that reads like it stays in its plug-in's submenu without the desktop app too.
 #[test]
 fn desktop_items_of_placeable_menus_are_known_to_the_engine() {
-    use vectorcraft_engine::cmd::plugin::{DESKTOP_MENU_ITEMS, SWITCHING_LABELS, other_state};
+    use vectorwaraq_engine::cmd::plugin::{DESKTOP_MENU_ITEMS, SWITCHING_LABELS, other_state};
     let key = |l: &str| l.chars().filter(|ch| ch.is_alphanumeric()).flat_map(char::to_lowercase).collect::<String>();
     let tree = menus::menu_tree();
     let mut missing = Vec::new();
-    for place in vectorcraft_plugins::manifest::MENU_PLACES {
+    for place in vectorwaraq_plugins::manifest::MENU_PLACES {
         let (first, rest) = place.split_first().unwrap();
         let mut items = tree.iter().find(|(title, _)| title == first).map(|(_, items)| items.as_slice()).unwrap();
         for segment in rest {
@@ -700,7 +700,7 @@ fn desktop_items_of_placeable_menus_are_known_to_the_engine() {
                 .unwrap();
         }
         let engine_reads = |label: &str| {
-            vectorcraft_engine::cmd::command_specs().iter().any(|s| {
+            vectorwaraq_engine::cmd::command_specs().iter().any(|s| {
                 s.menu == *place
                     && (key(s.label) == key(label)
                         || SWITCHING_LABELS.contains(&s.label) && other_state(s.label).is_some_and(|o| key(&o) == key(label)))
@@ -733,11 +733,11 @@ fn desktop_items_of_placeable_menus_are_known_to_the_engine() {
 fn context_plugin(id: &str, commands: &str) -> String {
     let manifest = format!(r#"{{"id":"{id}","name":"Ctx","api":2,"version":"1","kind":"filter","commands":{commands}}}"#);
     let triangle = r#"{"objects":[{"path":{"subpaths":[{"closed":true,"anchors":[{"p":[0,0]},{"p":[5,0]},{"p":[5,5]}]}]}}]}"#;
-    vectorcraft_format::base64_encode(&wat::parse_str(tpl::when_given(&manifest, tpl::Given::Input, r#""name":"Target""#, triangle)).unwrap())
+    vectorwaraq_format::base64_encode(&wat::parse_str(tpl::when_given(&manifest, tpl::Given::Input, r#""name":"Target""#, triangle)).unwrap())
 }
 
 /// The items of the canvas context menu's Plug-ins submenu: (plug-in, label, command, params).
-fn canvas_plugin_items(app: &VectorcraftApp) -> Vec<(String, String, String, Value)> {
+fn canvas_plugin_items(app: &VectorwaraqApp) -> Vec<(String, String, String, Value)> {
     let items = menus::context_items(app);
     let plugins = items.iter().find_map(|it| match it {
         menus::Node::Submenu { label, children, .. } if label.as_str() == "Plug-ins" => Some(children),
@@ -755,7 +755,7 @@ fn canvas_plugin_items(app: &VectorcraftApp) -> Vec<(String, String, String, Val
 }
 
 /// The plug-in command the open plug-in dialog runs, and the objects it runs on.
-fn dialog_runs(app: &VectorcraftApp) -> Option<(String, Option<Value>)> {
+fn dialog_runs(app: &VectorwaraqApp) -> Option<(String, Option<Value>)> {
     app.plugin_dialog.as_ref()?.runs_command().map(|(c, ids)| (c.to_string(), ids.cloned()))
 }
 
@@ -769,10 +769,10 @@ fn dialog_runs(app: &VectorcraftApp) -> Option<(String, Option<Value>)> {
 #[test]
 fn plugin_commands_are_listed_in_the_canvas_and_layers_context_menus() {
     use dialogs::plugin::{ContextCommand, context_commands};
-    use vectorcraft_plugins::ContextMenu;
+    use vectorwaraq_plugins::ContextMenu;
     let mut h = window(app());
     let id = "test.ui.context";
-    let command = |c: &str| vectorcraft_engine::cmd::plugin::command_id(id, c);
+    let command = |c: &str| vectorwaraq_engine::cmd::plugin::command_id(id, c);
     let commands = r#"[{"id":"tidy","label":"Tidy","menu":{"context":[{"menu":"canvas"},{"menu":"layers","when":"oneObject"}]}},
         {"id":"text","label":"Text Only","menu":{"context":[{"menu":"canvas","when":"typeObject"},{"menu":"layers","when":"layerRow"}]}},
         {"id":"size","label":"Size","menu":{"context":[{"menu":"canvas"},{"menu":"layers"}]},"params":{"by":{"type":"number","min":0,"max":10,"default":2}}},
@@ -793,7 +793,7 @@ fn plugin_commands_are_listed_in_the_canvas_and_layers_context_menus() {
     let expected = [("Ctx", "Tidy", command("tidy")), ("Ctx", "Text Only", command("text")), ("Ctx", "Size…", command("size"))];
     assert_eq!(listed.iter().map(|(p, l, c, _)| (p.as_str(), l.as_str(), c.clone())).collect::<Vec<_>>(), expected);
     assert!(listed.iter().all(|(.., p)| *p == ids), "{listed:?}");
-    let shown = |app: &VectorcraftApp, c: &str| menus::shown_state(app, c, &ids).map(|(enabled, _)| enabled);
+    let shown = |app: &VectorwaraqApp, c: &str| menus::shown_state(app, c, &ids).map(|(enabled, _)| enabled);
     assert_eq!((shown(app, &command("tidy")), shown(app, &command("text"))), (Some(true), Some(false)), "no type object is selected");
     fn rendered_enabled(nodes: &[menus::Node], command: &str) -> Option<bool> {
         nodes.iter().find_map(|node| match node {
@@ -808,7 +808,7 @@ fn plugin_commands_are_listed_in_the_canvas_and_layers_context_menus() {
 
     let doc = app.session.doc().unwrap().doc.clone();
     let rows = |ids: &[u64]| context_commands(ContextMenu::Layers, &doc, ids);
-    let item = |label: &'static str, c: &str, enabled| ContextCommand { label, command: vectorcraft_plugins::registry::intern(&command(c)), enabled };
+    let item = |label: &'static str, c: &str, enabled| ContextCommand { label, command: vectorwaraq_plugins::registry::intern(&command(c)), enabled };
     assert_eq!(rows(&[target.0]), vec![("Ctx", vec![item("Tidy", "tidy", true), item("Text Only", "text", false), item("Size…", "size", true)])]);
     assert_eq!(rows(&[layer.0])[0].1[..2], [item("Tidy", "tidy", false), item("Text Only", "text", true)], "a layer row");
     assert_eq!(rows(&[target.0, other.0])[0].1[0], item("Tidy", "tidy", false), "two rows are not one object");
@@ -863,7 +863,7 @@ fn plugin_commands_are_listed_in_the_canvas_and_layers_context_menus() {
 fn a_plugin_command_dialog_stays_with_its_document() {
     let mut h = window(app());
     let id = "test.ui.context.doc";
-    let size = vectorcraft_engine::cmd::plugin::command_id(id, "size");
+    let size = vectorwaraq_engine::cmd::plugin::command_id(id, "size");
     let commands = r#"[{"id":"size","label":"Size","params":{"by":{"type":"number","min":0,"max":10,"default":2}}}]"#;
     let app = h.state_mut();
     app.run("plugin.install", json!({"dataBase64": context_plugin(id, commands)})).unwrap();
@@ -874,8 +874,8 @@ fn a_plugin_command_dialog_stays_with_its_document() {
     app.run("layer.setProps", json!({"ids": [twin.0], "name": "Target"})).unwrap();
     assert_eq!(twin, target, "the second document's object has the first one's id");
     let ids = json!({"ids": [target.0]});
-    let undos = |app: &VectorcraftApp| app.session.documents().iter().map(|st| st.history.undo.len()).collect::<Vec<_>>();
-    let kept = |app: &VectorcraftApp| app.session.documents().iter().map(|st| st.doc.node(target).is_some()).collect::<Vec<_>>();
+    let undos = |app: &VectorwaraqApp| app.session.documents().iter().map(|st| st.history.undo.len()).collect::<Vec<_>>();
+    let kept = |app: &VectorwaraqApp| app.session.documents().iter().map(|st| st.doc.node(target).is_some()).collect::<Vec<_>>();
     let before = undos(app);
     let opened = Some((size.clone(), Some(json!([target.0]))));
 
@@ -917,7 +917,7 @@ fn a_plugin_command_dialog_stays_with_its_document() {
 fn a_plugin_command_given_other_params_opens_no_dialog() {
     let mut h = window(app());
     let id = "test.ui.context.params";
-    let size = vectorcraft_engine::cmd::plugin::command_id(id, "size");
+    let size = vectorwaraq_engine::cmd::plugin::command_id(id, "size");
     let commands = r#"[{"id":"size","label":"Size","params":{"by":{"type":"number","min":0,"max":10,"default":2}}}]"#;
     let app = h.state_mut();
     app.run("plugin.install", json!({"dataBase64": context_plugin(id, commands)})).unwrap();
@@ -941,24 +941,24 @@ fn ui_install_plugin_takes_no_grant_or_heavy_budget_from_its_params() {
     let id = "test.ui.approval.params";
     let manifest = format!(r#"{{"id":"{id}","name":"Asks","kind":"filter","permissions":["doc.read"]}}"#);
     let asks = wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap();
-    let given = |wasm: &[u8]| json!({"dataBase64": vectorcraft_format::base64_encode(wasm), "grant": ["doc.read", "doc.write"], "allowHeavy": true});
+    let given = |wasm: &[u8]| json!({"dataBase64": vectorwaraq_format::base64_encode(wasm), "grant": ["doc.read", "doc.write"], "allowHeavy": true});
     let r = h.state_mut().run("ui.installPlugin", given(&asks)).unwrap();
     assert_eq!(r["pending"], dialogs::plugin::INSTALL_KIND);
-    assert!(vectorcraft_plugins::registry::get(id).is_none() && vectorcraft_plugins::registry::granted(id).is_none());
+    assert!(vectorwaraq_plugins::registry::get(id).is_none() && vectorwaraq_plugins::registry::granted(id).is_none());
     let pending = h.state().pending_plugin_install.as_ref().unwrap();
     assert_eq!(pending.approval.permissions, ["doc.read"], "the permissions the manifest lists");
     assert_eq!(pending.params["grant"], json!(["doc.read"]));
     assert!(!pending.approval.heavy && pending.params.get("allowHeavy").is_none(), "no heavy budget was asked about");
     step(&mut h);
     answer(&mut h, false);
-    assert!(vectorcraft_plugins::registry::get(id).is_none());
+    assert!(vectorwaraq_plugins::registry::get(id).is_none());
 
     let heavy_id = "test.ui.approval.params.heavy";
     let manifest = format!(r#"{{"id":"{heavy_id}","name":"Heavy","kind":"filter","budget":"heavy"}}"#);
     let heavy = wat::parse_str(tpl::spinning(&manifest, 1, r#"{"objects":[]}"#)).unwrap();
     let r = h.state_mut().run("ui.installPlugin", given(&heavy)).unwrap();
     assert_eq!(r["pending"], dialogs::plugin::INSTALL_KIND, "allowHeavy skips no question");
-    assert!(vectorcraft_plugins::registry::get(heavy_id).is_none());
+    assert!(vectorwaraq_plugins::registry::get(heavy_id).is_none());
     step(&mut h);
     answer(&mut h, false);
 
@@ -968,8 +968,8 @@ fn ui_install_plugin_takes_no_grant_or_heavy_budget_from_its_params() {
     let r = h.state_mut().run("ui.installPlugin", given(&plain)).unwrap();
     step(&mut h);
     assert!(r.get("pending").is_none() && !h.state().any_dialog_open(), "{r}");
-    assert!(vectorcraft_plugins::registry::get(plain_id).is_some());
-    assert!(vectorcraft_plugins::registry::granted(plain_id).is_none(), "the grant it was given isn't recorded");
+    assert!(vectorwaraq_plugins::registry::get(plain_id).is_some());
+    assert!(vectorwaraq_plugins::registry::granted(plain_id).is_none(), "the grant it was given isn't recorded");
     h.state_mut().run("plugin.remove", json!({"id": plain_id})).unwrap();
 }
 
@@ -983,7 +983,7 @@ fn an_action_step_cannot_grant_a_plugin_its_permissions() {
     let id = "test.ui.approval.action";
     let manifest = format!(r#"{{"id":"{id}","name":"Asks","kind":"filter","permissions":["doc.read"]}}"#);
     let wasm = wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap();
-    let step = json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "grant": ["doc.read"]});
+    let step = json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "grant": ["doc.read"]});
     push_set(&mut app, "Test", vec![action("Install", &[("plugin.install", step)])]);
     // The set added after the Default Actions.
     let set = (0..).find(|&i| crate::panels::actions::model::set_name(&app.ui.actions, i).is_none_or(|name| name == "Test")).unwrap_or(0);
@@ -991,7 +991,7 @@ fn an_action_step_cannot_grant_a_plugin_its_permissions() {
         app.ui.action_playback.speed = speed;
         let e = play(&mut app, set, 0).unwrap_err();
         assert!(e.contains("take effect only in a session started with --allow-plugin-grants"), "{e}");
-        assert!(vectorcraft_plugins::registry::get(id).is_none() && vectorcraft_plugins::registry::granted(id).is_none());
+        assert!(vectorwaraq_plugins::registry::get(id).is_none() && vectorwaraq_plugins::registry::granted(id).is_none());
     }
 }
 
@@ -1002,12 +1002,12 @@ fn installing_a_plugin_that_reports_progress_says_so() {
     let id = "test.ui.permissions.progress";
     let manifest = format!(r#"{{"id":"{id}","name":"Count","kind":"filter","api":2,"permissions":["doc.read","progress"]}}"#);
     let bytes = wat::parse_str(tpl::reporting(&manifest, "(call $vc_progress (i64.const 1) (i64.const 2))", r#"{"objects":[]}"#)).unwrap();
-    let r = h.state_mut().run("ui.installPlugin", json!({"dataBase64": vectorcraft_format::base64_encode(&bytes)})).unwrap();
+    let r = h.state_mut().run("ui.installPlugin", json!({"dataBase64": vectorwaraq_format::base64_encode(&bytes)})).unwrap();
     assert_eq!(r["pending"], dialogs::plugin::INSTALL_KIND);
     let detail = h.state().pending_plugin_install.as_ref().unwrap().detail.clone();
     assert!(detail.ends_with("• Read the objects it is given\n• Show its progress, see Cancel and write log lines"), "{detail}");
     approve(&mut h);
-    assert_eq!(vectorcraft_plugins::registry::granted(id).map(|g| g.permissions.len()), Some(2));
+    assert_eq!(vectorwaraq_plugins::registry::granted(id).map(|g| g.permissions.len()), Some(2));
     h.state_mut().run("plugin.remove", json!({"id": id})).unwrap();
 }
 
@@ -1026,11 +1026,11 @@ fn opening_a_javascript_manifest_installs_it_with_its_script() {
     std::fs::write(&path, &manifest).unwrap();
     std::fs::write(dir.join("open.js"), "function run(input) { return input; }").unwrap();
     let e = io::open_bytes(&mut app, "open.vcplugin", manifest.as_bytes(), None).unwrap_err();
-    assert!(e.contains(vectorcraft_plugins::js::SOURCE_RULE), "{e}");
-    assert!(vectorcraft_plugins::registry::get(id).is_none());
+    assert!(e.contains(vectorwaraq_plugins::js::SOURCE_RULE), "{e}");
+    assert!(vectorwaraq_plugins::registry::get(id).is_none());
     io::open_bytes(&mut app, "open.vcplugin", manifest.as_bytes(), Some(path.display().to_string())).unwrap();
     std::fs::remove_dir_all(&dir).unwrap();
-    assert_eq!(vectorcraft_plugins::registry::get(id).and_then(|p| p.script().map(str::to_string)).as_deref(), Some("open.js"));
+    assert_eq!(vectorwaraq_plugins::registry::get(id).and_then(|p| p.script().map(str::to_string)).as_deref(), Some("open.js"));
     app.run("plugin.remove", json!({"id": id})).unwrap();
 }
 
@@ -1051,7 +1051,7 @@ fn opening_a_javascript_manifest_by_path_does_not_read_it_first() {
     let r = io::open_path(&mut app, &path.display().to_string());
     std::fs::remove_dir_all(&dir).unwrap();
     assert_eq!(r, Ok(Value::Null));
-    assert_eq!(vectorcraft_plugins::registry::get(id).and_then(|p| p.script().map(str::to_string)).as_deref(), Some("open.js"));
+    assert_eq!(vectorwaraq_plugins::registry::get(id).and_then(|p| p.script().map(str::to_string)).as_deref(), Some("open.js"));
     app.run("plugin.remove", json!({"id": id})).unwrap();
 }
 
@@ -1068,12 +1068,12 @@ fn a_change_made_in_a_ui_pass_is_delivered_in_that_pass() {
     // The handler writes the event as an information line, which the status bar does not show, so
     // the plug-in leaves the status bar of other tests' sessions alone.
     let wasm = wat::parse_str(tpl::reacting(&manifest, tpl::HOST_IMPORTS, tpl::LOG_EVENT)).unwrap();
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "grant": grant, "replace": true})).unwrap();
+    app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "grant": grant, "replace": true})).unwrap();
     let r = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap()["id"].clone();
     app.run("select.none", json!({})).unwrap();
     let ctx = crate::testing::ui_context();
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 800.0));
-    let pass = |app: &mut VectorcraftApp, select: bool| {
+    let pass = |app: &mut VectorwaraqApp, select: bool| {
         crate::testing::part_frame(app, &ctx, egui::RawInput { screen_rect: Some(screen), ..Default::default() }, |app, ui| {
             app.tick(ui.ctx());
             if select {
@@ -1085,9 +1085,9 @@ fn a_change_made_in_a_ui_pass_is_delivered_in_that_pass() {
     // The window lays itself out in the first two passes.
     pass(&mut app, false);
     pass(&mut app, false);
-    let _ = VectorcraftApp::take_event_notices_taken();
+    let _ = VectorwaraqApp::take_event_notices_taken();
     pass(&mut app, true);
-    let ran = VectorcraftApp::take_event_notices_taken().into_iter().filter(|n| n.plugin == id && n.event == "selection.changed").count();
+    let ran = VectorwaraqApp::take_event_notices_taken().into_iter().filter(|n| n.plugin == id && n.event == "selection.changed").count();
     assert_eq!(ran, 1, "the handler ran in the pass that made the change");
     app.session.deliver_plugin_events();
     let left: Vec<String> = app.session.take_plugin_event_notices().into_iter().filter(|n| n.plugin == id).map(|n| n.text).collect();
@@ -1107,7 +1107,7 @@ fn a_selection_a_window_key_changes_is_delivered_in_that_pass() {
     let grant = json!(["progress", "events"]);
     let manifest = format!(r#"{{"id":"{id}","name":"Key Events","kind":"filter","api":2,"permissions":{grant},"events":["selection.changed"]}}"#);
     let wasm = wat::parse_str(tpl::reacting(&manifest, tpl::HOST_IMPORTS, tpl::LOG_EVENT)).unwrap();
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "grant": grant, "replace": true})).unwrap();
+    app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "grant": grant, "replace": true})).unwrap();
     let a = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap()["id"].clone();
     let b = app.run("shape.rectangle", json!({"x": 40, "y": 10, "width": 20, "height": 20})).unwrap()["id"].clone();
     app.run("select.set", json!({"ids": [a, b]})).unwrap();
@@ -1119,12 +1119,12 @@ fn a_selection_a_window_key_changes_is_delivered_in_that_pass() {
     super::synthetic::key_frame(&mut app, &ctx, vec![]);
     app.session.deliver_plugin_events();
     let _ = app.session.take_plugin_event_notices();
-    let _ = VectorcraftApp::take_event_notices_taken();
+    let _ = VectorwaraqApp::take_event_notices_taken();
     let before = app.session.doc().unwrap().selection.objects.clone();
     let esc = egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE };
     super::synthetic::key_frame(&mut app, &ctx, vec![esc]);
     assert_ne!(app.session.doc().unwrap().selection.objects, before, "Escape left isolation and restored the selection");
-    let ran = VectorcraftApp::take_event_notices_taken().into_iter().filter(|n| n.plugin == id && n.event == "selection.changed").count();
+    let ran = VectorwaraqApp::take_event_notices_taken().into_iter().filter(|n| n.plugin == id && n.event == "selection.changed").count();
     assert_eq!(ran, 1, "the handler ran in the pass of the key");
     app.session.deliver_plugin_events();
     let left: Vec<String> = app.session.take_plugin_event_notices().into_iter().filter(|n| n.plugin == id).map(|n| n.text).collect();
@@ -1143,8 +1143,8 @@ fn the_install_approval_shows_the_translated_and_the_manifests_own_name() {
         "translations": {"de": {"name": "Aufräumen"}}})
     .to_string();
     let bytes = wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap();
-    let hash = vectorcraft_plugins::permissions::sha256_hex(&bytes);
-    let data = vectorcraft_format::base64_encode(&bytes);
+    let hash = vectorwaraq_plugins::permissions::sha256_hex(&bytes);
+    let data = vectorwaraq_format::base64_encode(&bytes);
     let ask = |h: &mut Window, lang: &str| {
         crate::i18n::set_current(crate::i18n::Lang::from_code(lang).unwrap());
         let r = h.state_mut().run("ui.installPlugin", json!({ "dataBase64": data }));
@@ -1165,7 +1165,7 @@ fn the_install_approval_shows_the_translated_and_the_manifests_own_name() {
     assert_eq!(message, "Install “Tidy”, which asks for these permissions?");
     assert_eq!(detail.lines().next(), Some("ID: test.ui.translated_approval"));
     assert_eq!(detail.lines().nth(1), Some("Version: 1"), "no second name line: {detail}");
-    assert!(vectorcraft_plugins::registry::get(id).is_none());
+    assert!(vectorwaraq_plugins::registry::get(id).is_none());
 }
 
 /// The label of each item of `items`, a submenu's as `name ›` followed by its items'.
@@ -1199,7 +1199,7 @@ fn plugin_menus_show_the_plugins_names_in_the_ui_language() {
         format!(r#"{{"id":"{importer}","name":"Plotter","kind":"importer","extensions":["tpx"],"translations":{{"de":{{"name":"Zeichner"}}}}}}"#);
     for manifest in [filter_manifest, effect_manifest, importer_manifest] {
         let module = wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap();
-        app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&module)})).unwrap();
+        app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&module)})).unwrap();
     }
     let shown = |lang: &str| {
         crate::i18n::set_current(crate::i18n::Lang::from_code(lang).expect("language registered"));
@@ -1242,7 +1242,7 @@ fn plugin_menus_show_the_plugins_names_in_the_ui_language() {
     let (_, command, _) = rows("en");
     assert_eq!(command, Some(("Grow".to_string(), "Object › Plug-ins › Tidy".to_string())));
     // Last Effect names the effect as Effect › Plug-ins does.
-    app.last_effect = Some((vectorcraft_plugins::effect::effect_id(effect), json!({})));
+    app.last_effect = Some((vectorwaraq_plugins::effect::effect_id(effect), json!({})));
     let last = |lang: &str| {
         crate::i18n::set_current(crate::i18n::Lang::from_code(lang).unwrap());
         let shown = (menus::display_label(&app, "effect.last", "Last Effect…"), menus::dynamic_label(&app, "effect.last", "Last Effect…"));
@@ -1269,9 +1269,9 @@ fn a_placed_plugin_command_shows_the_plugins_translation() {
         r#"{{"id":"{id}","name":"Ridge","api":2,"version":"1","kind":"filter","commands":[{{"id":"low","label":"Low Area","menu":{{"path":["Object","Clipping Mask"]}}}}],"translations":{{"de":{{"name":"Grat","commands":{{"low":{{"label":"Tiefe Fläche"}}}}}}}}}}"#
     );
     let module = wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap();
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&module)})).unwrap();
-    let low = vectorcraft_engine::cmd::plugin::command_id(id, "low");
-    let shown = |app: &VectorcraftApp, lang: &str| {
+    app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&module)})).unwrap();
+    let low = vectorwaraq_engine::cmd::plugin::command_id(id, "low");
+    let shown = |app: &VectorwaraqApp, lang: &str| {
         crate::i18n::set_current(crate::i18n::Lang::from_code(lang).unwrap());
         let item = menus::menu_entries(app).into_iter().find(|e| e.command.as_deref() == Some(low.as_str())).map(|e| (e.path, e.label));
         let row = crate::shortcut_editor::entry(&low).map(|e| (e.group, e.label));
@@ -1296,8 +1296,8 @@ fn last_effect_leaves_a_plugins_translated_name_as_it_gives_it() {
     let effect = "test.ui.translated.last_effect";
     let manifest = format!(r#"{{"id":"{effect}","name":"Unseal","kind":"effect","translations":{{"de":{{"name":"Open"}}}}}}"#);
     let module = wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap();
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&module)})).unwrap();
-    app.last_effect = Some((vectorcraft_plugins::effect::effect_id(effect), json!({})));
+    app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&module)})).unwrap();
+    app.last_effect = Some((vectorwaraq_plugins::effect::effect_id(effect), json!({})));
     let de = crate::i18n::Lang::from_code("de").unwrap();
     crate::i18n::set_current(de);
     let shown = menus::display_label(&app, "effect.last", "Last Effect…");
@@ -1317,7 +1317,7 @@ fn keyboard_shortcuts_leave_a_plugin_commands_text_as_the_plugin_gives_it() {
     let id = "test.ui.untranslated.command";
     let manifest = format!(r#"{{"id":"{id}","name":"Close","kind":"filter","commands":[{{"id":"go","label":"Open"}}]}}"#);
     let module = wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap();
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&module)})).unwrap();
+    app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&module)})).unwrap();
     crate::i18n::set_current(crate::i18n::Lang::from_code("de").unwrap());
     let shown = crate::shortcut_editor::entry(&format!("plugin.{id}.go")).map(|e| crate::shortcut_editor::shown_name(&e));
     let expected = format!("{} › {} › Close › Open", crate::i18n::t("Object"), crate::i18n::t("Plug-ins"));
@@ -1340,7 +1340,7 @@ fn plugin_menu_items_escape_bidirectional_characters() {
         format!(r#"{{"id":"{importer}","name":"Read{rlo}fdp.exe","kind":"importer","extensions":["rdx"]}}"#),
     ] {
         let module = wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap();
-        app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&module)})).unwrap();
+        app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&module)})).unwrap();
     }
     let labels = [menu_labels(&dialogs::plugin::object_menu()), menu_labels(&dialogs::plugin::open_with_menu())].concat();
     assert!(labels.contains(&"Flip\\u{202E}txt.exe".to_string()), "{labels:?}");

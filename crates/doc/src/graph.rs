@@ -3,7 +3,7 @@
 use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
-use vectorcraft_geom::Rect;
+use vectorwaraq_geom::Rect;
 
 /// Most categories (rows) and series (columns) a graph's data grid holds: the grid is built in full for drawing and
 /// for the data window, so a file can't make it allocate without bound.
@@ -199,7 +199,7 @@ impl LabelStyles {
     /// Is the kept legend fill the legend labels' own: set on them ([`Self::legend_fill_set`]), or not black (a file
     /// saved without the mark)? Otherwise it is the default black, which edits that map the kept paints leave as it is.
     pub fn legend_fill_is_own(&self) -> bool {
-        self.legend.as_ref().is_some_and(|st| self.legend_fill_set || st.fill != vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK))
+        self.legend.as_ref().is_some_and(|st| self.legend_fill_set || st.fill != vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::BLACK))
     }
 
     /// Mark a kept legend fill that is the labels' own ([`Self::legend_fill_is_own`]) as set on them, before an edit
@@ -361,9 +361,9 @@ impl TickLength {
 #[serde(default, rename_all = "camelCase")]
 pub struct SeriesPaint {
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub fill: Option<vectorcraft_color::Paint>,
+    pub fill: Option<vectorwaraq_color::Paint>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub stroke: Option<vectorcraft_color::Paint>,
+    pub stroke: Option<vectorwaraq_color::Paint>,
     /// Stroke weight in points, kept with [`Self::stroke`].
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stroke_width: Option<f64>,
@@ -376,25 +376,25 @@ pub struct SeriesPaint {
     pub stroke_opacity: Option<f32>,
     /// Blend mode of the topmost fill of each path directly in the series group, as [`Self::fill_opacity`]. Absent: Normal.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub fill_blend: Option<vectorcraft_color::BlendMode>,
+    pub fill_blend: Option<vectorwaraq_color::BlendMode>,
     /// Blend mode of the topmost stroke of each path directly in the series group, as [`Self::fill_opacity`]. Absent:
     /// Normal.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub stroke_blend: Option<vectorcraft_color::BlendMode>,
+    pub stroke_blend: Option<vectorwaraq_color::BlendMode>,
     /// Object opacity (0..1) of each path directly in the series group, taken from the object opacity set on one of them.
     /// Absent: fully opaque.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub opacity: Option<f32>,
     /// Object blend mode of each path directly in the series group, as [`Self::opacity`]. Absent: Normal.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub blend: Option<vectorcraft_color::BlendMode>,
+    pub blend: Option<vectorwaraq_color::BlendMode>,
     /// Object opacity (0..1) of the series group itself, taken from the transparency set on the group. Absent: fully opaque.
     /// Graph labels keep none.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub group_opacity: Option<f32>,
     /// Object blend mode of the series group itself, as [`Self::group_opacity`]. Absent: Normal.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub group_blend: Option<vectorcraft_color::BlendMode>,
+    pub group_blend: Option<vectorwaraq_color::BlendMode>,
     /// Isolate Blending of the series group itself, as [`Self::group_opacity`]. Absent: off.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub group_isolate: bool,

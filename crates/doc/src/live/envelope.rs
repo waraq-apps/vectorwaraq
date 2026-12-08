@@ -1,7 +1,7 @@
 use super::expand::{Hooks, Outliner, Warper, map_node};
 use super::mesh::{GradientMesh, MeshPoint, grid_len, grid_points, surface_of};
 use super::{Affine, Arc, Color, Deserialize, Node, NodeId, NodeKind, PathData, Point, Rect, Serialize, Vec2, yes};
-use vectorcraft_geom::Homography;
+use vectorwaraq_geom::Homography;
 
 fn is_zero(n: &u32) -> bool {
     *n == 0
@@ -176,7 +176,7 @@ pub fn envelope_content_bounds(content: &[Arc<Node>]) -> Option<Rect> {
 
 /// The union of the boxes [`content_box`] gives each of `content`.
 fn content_set_box(content: &[Arc<Node>], stroked: bool, to: Affine, blank_type_box: bool) -> Option<Rect> {
-    content.iter().fold(None, |acc, c| vectorcraft_geom::union_opt(acc, content_box(c, stroked, to, blank_type_box)))
+    content.iter().fold(None, |acc, c| vectorwaraq_geom::union_opt(acc, content_box(c, stroked, to, blank_type_box)))
 }
 
 /// The box of type's glyph outlines, underlines and strikethroughs with its text space mapped by
@@ -480,12 +480,12 @@ fn typed_box_in(n: &Arc<Node>, stroked: bool, to: Affine, typed: &Typed, blank_t
                 members.fold(None, |acc, c| {
                     let b = content_box_in(c, true, to, typed, blank_type_box);
                     let own = if painted { container_strokes_in(c, &own_strokes.appearance, Some(b), to, typed, blank_type_box) } else { None };
-                    vectorcraft_geom::union_opt(vectorcraft_geom::union_opt(acc, b), own)
+                    vectorwaraq_geom::union_opt(vectorwaraq_geom::union_opt(acc, b), own)
                 })
             } else {
                 members
                     .filter(|c| c.visible || !layer)
-                    .fold(None, |acc, c| vectorcraft_geom::union_opt(acc, content_box_in(c, false, to, typed, blank_type_box)))
+                    .fold(None, |acc, c| vectorwaraq_geom::union_opt(acc, content_box_in(c, false, to, typed, blank_type_box)))
             }
         }
         _ => own(&moved()),
@@ -522,7 +522,7 @@ fn container_strokes_in(
         NodeKind::Group { clip: false, .. } | NodeKind::Layer { clip: false, .. } if !n.is_compound_shape() => n
             .editing_children()
             .iter()
-            .fold(None, |acc, c| vectorcraft_geom::union_opt(acc, container_strokes_in(c, appearance, None, to, typed, blank_type_box))),
+            .fold(None, |acc, c| vectorwaraq_geom::union_opt(acc, container_strokes_in(c, appearance, None, to, typed, blank_type_box))),
         _ => {
             let o = appearance.outset();
             measured.unwrap_or_else(|| content_box_in(n, true, to, typed, blank_type_box)).map(|b| b.inflate(o, o))
@@ -936,7 +936,7 @@ mod tests {
     fn a_stroked_group_of_type_is_measured_with_its_strokes_in_the_frame() {
         let text = type_node(1, "Group");
         let mut group = Node::group(NodeId(2), vec![text.clone()]);
-        group.appearance = crate::Appearance::basic(vectorcraft_color::Paint::None, vectorcraft_color::Paint::solid(Color::BLACK), 4.0).into();
+        group.appearance = crate::Appearance::basic(vectorwaraq_color::Paint::None, vectorwaraq_color::Paint::solid(Color::BLACK), 4.0).into();
         let group = Arc::new(group);
         let to = Affine::scale(2.0);
         let mut moved = (*group).clone();
@@ -959,12 +959,12 @@ mod tests {
     fn a_groups_own_miter_stroke_is_measured_along_its_members_with_type() {
         let paint = |fill, stroke, w| crate::Appearance::basic(fill, stroke, w);
         let path = |id, r: Rect| {
-            let square = vectorcraft_geom::shapes::rectangle(r);
-            Arc::new(Node::path(NodeId(id), square, paint(vectorcraft_color::Paint::solid(Color::BLACK), vectorcraft_color::Paint::None, 0.0)))
+            let square = vectorwaraq_geom::shapes::rectangle(r);
+            Arc::new(Node::path(NodeId(id), square, paint(vectorwaraq_color::Paint::solid(Color::BLACK), vectorwaraq_color::Paint::None, 0.0)))
         };
         let text = type_node(1, "Type");
         let mut group = Node::group(NodeId(2), vec![text, path(3, Rect::new(100.0, 100.0, 200.0, 200.0))]);
-        group.appearance = paint(vectorcraft_color::Paint::None, vectorcraft_color::Paint::solid(Color::BLACK), 10.0).into();
+        group.appearance = paint(vectorwaraq_color::Paint::None, vectorwaraq_color::Paint::solid(Color::BLACK), 10.0).into();
         assert_eq!(group.appearance.outset(), 50.0, "a 10 pt miter-joined stroke can reach 50 pt");
         let group = Arc::new(group);
         let to = Affine::scale(0.5);
@@ -977,11 +977,11 @@ mod tests {
         // A clip group whose clipping path has a 40 pt stroke, which the group's own strokes grow
         // by their reach, measured with that stroke scaled into the frame.
         let mut clip = (*path(5, Rect::new(300.0, 300.0, 400.0, 400.0))).clone();
-        clip.appearance = paint(vectorcraft_color::Paint::None, vectorcraft_color::Paint::solid(Color::BLACK), 40.0).into();
+        clip.appearance = paint(vectorwaraq_color::Paint::None, vectorwaraq_color::Paint::solid(Color::BLACK), 40.0).into();
         let clipped =
             Node::new(NodeId(4), NodeKind::Group { children: vec![Arc::new(clip), path(6, Rect::new(320.0, 320.0, 380.0, 380.0))], clip: true });
         let mut group = Node::group(NodeId(2), vec![type_node(1, "Type"), Arc::new(clipped)]);
-        group.appearance = paint(vectorcraft_color::Paint::None, vectorcraft_color::Paint::solid(Color::BLACK), 10.0).into();
+        group.appearance = paint(vectorwaraq_color::Paint::None, vectorwaraq_color::Paint::solid(Color::BLACK), 10.0).into();
         let group = Arc::new(group);
         let mut moved = (*group).clone();
         moved.transform(to, true);
@@ -994,7 +994,7 @@ mod tests {
         for i in 0..50 {
             let plain = Arc::new(Node::group(NodeId(100 + 2 * i), vec![nested]));
             let mut stroked = Node::group(NodeId(101 + 2 * i), vec![type_node(1, "Type"), plain]);
-            stroked.appearance = paint(vectorcraft_color::Paint::None, vectorcraft_color::Paint::solid(Color::BLACK), 10.0).into();
+            stroked.appearance = paint(vectorwaraq_color::Paint::None, vectorwaraq_color::Paint::solid(Color::BLACK), 10.0).into();
             nested = Arc::new(stroked);
         }
         let mut moved = (*nested).clone();
@@ -1005,7 +1005,7 @@ mod tests {
     /// A warp envelope of `style` at `bend` with map `version` around a 200×100 rectangle at
     /// (100, 50).
     fn warp_node(style: &str, bend: f64, h: f64, version: u32) -> Node {
-        let rect = vectorcraft_geom::shapes::rectangle(Rect::new(100.0, 50.0, 300.0, 150.0));
+        let rect = vectorwaraq_geom::shapes::rectangle(Rect::new(100.0, 50.0, 300.0, 150.0));
         let content = Arc::new(Node::path(NodeId(1), rect, crate::Appearance::default_art()));
         let kind = EnvelopeKind::Warp { style: style.into(), bend, h, v: 0.0, horizontal: true, version };
         Node::new(

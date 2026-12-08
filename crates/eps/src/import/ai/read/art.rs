@@ -9,10 +9,10 @@ use super::{
     Affine, AnchorKind, Appearance, AppearanceItem, Arc, BezPath, CANVAS_CENTRE, FillLayer, ImageBlob, ImageObject, Inks, Instance, LinkInfo, Node,
     NodeId, NodeKind, Obj, OpacityMask, PageBox, Paint, PathData, PathEl, Point, Reader, Rect, StrokeLayer, V, ps,
 };
-use vectorcraft_doc::PlacedDocument;
-use vectorcraft_doc::links::{hash_bytes, missing_placeholder};
-use vectorcraft_doc::placed_document::key_for;
-use vectorcraft_pdf::is_postscript;
+use vectorwaraq_doc::PlacedDocument;
+use vectorwaraq_doc::links::{hash_bytes, missing_placeholder};
+use vectorwaraq_doc::placed_document::key_for;
+use vectorwaraq_pdf::is_postscript;
 
 /// Open-check results by content and nesting depth: the remaining depth changes their warnings.
 type EpsChecks = Vec<((String, usize), Option<Vec<String>>)>;
@@ -61,7 +61,7 @@ fn readable_eps(bytes: &[u8]) -> Option<Vec<String>> {
     let Some(_reading) = ReadingEps::enter() else { return Some(vec![]) };
     #[cfg(any(test, feature = "work-count"))]
     crate::INCLUDED_EPS_READS.with(|n| n.set(n.get() + 1));
-    let warnings = vectorcraft_doc::placed_document::with_previews(|| {
+    let warnings = vectorwaraq_doc::placed_document::with_previews(|| {
         crate::import_names(bytes, true, false, crate::NameEncoding::default()).ok().map(|r| r.warnings)
     });
     EPS_CHECKS.with_borrow_mut(|c| {
@@ -149,8 +149,8 @@ impl<'a> Reader<'a> {
             return Ok(());
         }
         let target = self.space().transform_rect_bbox(art_box);
-        let opts = vectorcraft_pdf::ImportOptions { layers: false, ..Default::default() };
-        let read = match vectorcraft_pdf::import_with_report(&pdf, &opts) {
+        let opts = vectorwaraq_pdf::ImportOptions { layers: false, ..Default::default() };
+        let read = match vectorwaraq_pdf::import_with_report(&pdf, &opts) {
             Ok(r) => r,
             Err(e) => {
                 self.warn(&format!("{NON_NATIVE_ART_UNREAD} ({e})"));
@@ -158,7 +158,7 @@ impl<'a> Reader<'a> {
             }
         };
         let mut art: Vec<Node> = read.document.layers.iter().filter_map(|l| l.children()).flatten().map(|n| n.as_ref().clone()).collect();
-        let Some(bbox) = art.iter().fold(None, |acc, n| vectorcraft_geom::union_opt(acc, n.geometric_bounds())) else { return Ok(()) };
+        let Some(bbox) = art.iter().fold(None, |acc, n| vectorwaraq_geom::union_opt(acc, n.geometric_bounds())) else { return Ok(()) };
         if bbox.width() <= 0.0 || bbox.height() <= 0.0 {
             return Ok(());
         }
@@ -583,10 +583,10 @@ impl<'a> Reader<'a> {
         let ink = ink.map(|(paint, named)| {
             // Its colour counts toward the document's colour model, as a fill's does (Registration
             // says nothing of it).
-            let registration = matches!(&paint, Paint::Solid { swatch: Some(s), .. } if s == vectorcraft_color::swatch::REGISTRATION);
+            let registration = matches!(&paint, Paint::Solid { swatch: Some(s), .. } if s == vectorwaraq_color::swatch::REGISTRATION);
             match paint.color().filter(|_| !registration) {
-                Some(vectorcraft_color::Color::Rgb { .. }) => self.rgb_colors += 1,
-                Some(vectorcraft_color::Color::Cmyk { .. }) => self.cmyk_colors += 1,
+                Some(vectorwaraq_color::Color::Rgb { .. }) => self.rgb_colors += 1,
+                Some(vectorwaraq_color::Color::Cmyk { .. }) => self.cmyk_colors += 1,
                 _ => {}
             }
             self.spots.extend(named);
@@ -638,11 +638,11 @@ impl<'a> Reader<'a> {
                 rgba.extend_from_slice(&[px[0], px[1], px[2], a]);
             }
         }
-        let Ok(img) = craft_image_codecs::Image::from_raw(
+        let Ok(img) = waraq_image_codecs::Image::from_raw(
             w as u32,
             h as u32,
-            craft_image_codecs::ChannelLayout::Rgba,
-            craft_image_codecs::SampleType::U8,
+            waraq_image_codecs::ChannelLayout::Rgba,
+            waraq_image_codecs::SampleType::U8,
             rgba,
         ) else {
             self.image_left_out("an image VectorWaraq can't read was left out");
@@ -676,7 +676,7 @@ impl<'a> Reader<'a> {
                 gray.push(v);
             }
         }
-        let written = craft_image_codecs::Image::from_raw(w, h, craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, gray)
+        let written = waraq_image_codecs::Image::from_raw(w, h, waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, gray)
             .ok()
             .and_then(|img| crate::import::png(&img));
         let Some(png) = written else {
@@ -691,7 +691,7 @@ impl<'a> Reader<'a> {
     fn mask_paint(&self) -> Paint {
         match &self.gs.fill {
             p @ Paint::Solid { .. } => p.clone(),
-            _ => Paint::solid(vectorcraft_color::Color::BLACK),
+            _ => Paint::solid(vectorwaraq_color::Color::BLACK),
         }
     }
 
@@ -771,12 +771,12 @@ impl<'a> Reader<'a> {
             Inks::new(ow, oh, pixels).and_then(|i| ImageBlob::cmyk_tiff(&i))
         } else {
             let layout = match (s.channels, inline && opacity.is_some()) {
-                (1, false) => craft_image_codecs::ChannelLayout::Gray,
-                (1, true) => craft_image_codecs::ChannelLayout::GrayA,
-                (_, false) => craft_image_codecs::ChannelLayout::Rgb,
-                (_, true) => craft_image_codecs::ChannelLayout::Rgba,
+                (1, false) => waraq_image_codecs::ChannelLayout::Gray,
+                (1, true) => waraq_image_codecs::ChannelLayout::GrayA,
+                (_, false) => waraq_image_codecs::ChannelLayout::Rgb,
+                (_, true) => waraq_image_codecs::ChannelLayout::Rgba,
             };
-            craft_image_codecs::Image::from_raw(ow, oh, layout, craft_image_codecs::SampleType::U8, pixels)
+            waraq_image_codecs::Image::from_raw(ow, oh, layout, waraq_image_codecs::SampleType::U8, pixels)
                 .ok()
                 .and_then(|img| crate::import::png(&img))
                 .map(|png| ImageBlob::new("image/png", png))
@@ -868,7 +868,7 @@ impl<'a> Reader<'a> {
             return None;
         }
         let raw =
-            craft_image_codecs::Image::from_raw(w, h, craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, alpha.to_vec())
+            waraq_image_codecs::Image::from_raw(w, h, waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, alpha.to_vec())
                 .ok()?;
         let png = crate::import::png(&raw)?;
         let blob = ImageBlob::new("image/png", png);
@@ -1223,7 +1223,7 @@ pub(super) fn preview_png(data: &[u8]) -> Option<(Vec<u8>, u32, u32)> {
         }
     }
     let raw =
-        craft_image_codecs::Image::from_raw(width, height, craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, rgba).ok()?;
+        waraq_image_codecs::Image::from_raw(width, height, waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, rgba).ok()?;
     let png = crate::import::png(&raw)?;
     Some((png, width, height))
 }
@@ -1326,7 +1326,7 @@ pub(super) fn relative_path(folder: &str, name: &str) -> Option<String> {
 /// placeholder): the blob's own key and the path's. Images of other files that show the same pixels
 /// have keys of their own, and reading one file's pixels in changes that file's images only.
 fn linked_key(blob: &ImageBlob, path: &str) -> String {
-    format!("{}-{}", blob.content_key(), vectorcraft_doc::links::hash_bytes(path.as_bytes()))
+    format!("{}-{}", blob.content_key(), vectorwaraq_doc::links::hash_bytes(path.as_bytes()))
 }
 
 pub(super) fn sane(r: Rect) -> bool {
@@ -1352,7 +1352,7 @@ pub(super) fn two(v: &str) -> Option<(f64, f64)> {
 /// A CMYK sample in RGB.
 fn cmyk_rgb([c, m, y, k]: [u8; 4]) -> [u8; 3] {
     let f = |v: u8| f32::from(v) / 255.0;
-    let rgb = vectorcraft_color::Color::cmyk(f(c), f(m), f(y), f(k)).to_rgba8(1.0);
+    let rgb = vectorwaraq_color::Color::cmyk(f(c), f(m), f(y), f(k)).to_rgba8(1.0);
     [rgb[0], rgb[1], rgb[2]]
 }
 

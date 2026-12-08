@@ -2,8 +2,8 @@
 //! raster effects resolution, background, presets, Recent and Saved.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Background, ColorMode, Unit};
-use vectorcraft_geom::Rect;
+use vectorwaraq_doc::{Background, ColorMode, Unit};
+use vectorwaraq_geom::Rect;
 
 use crate::*;
 
@@ -72,7 +72,7 @@ fn every_setting_reaches_the_document() {
     assert_eq!(d.color_mode, ColorMode::Cmyk);
     assert_eq!(d.raster_effects_ppi, 150.0);
     // Saved and reopened, the settings stay.
-    let back = vectorcraft_format::load(&vectorcraft_format::save_file(d)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save_file(d)).unwrap();
     assert_eq!((back.raster_effects_ppi, back.setup.bleed, back.setup.background), (150.0, d.setup.bleed, Background::White));
 }
 
@@ -89,18 +89,18 @@ fn a_white_background_exports_opaque() {
     let alpha = |bg: &str| {
         let mut s = new_doc(json!({"width": 20, "height": 20, "backgroundContents": bg}));
         let r = s.execute("document.export", &json!({"format": "png"})).unwrap();
-        let png = vectorcraft_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap();
-        craft_image_codecs::decode(&png)
+        let png = vectorwaraq_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap();
+        waraq_image_codecs::decode(&png)
             .map(|__cimg| {
                 let (__w, __h) = __cimg.dimensions();
                 match (__cimg.layout(), __cimg.sample_type()) {
-                    (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
-                    (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
-                    (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
                     _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -785,8 +785,8 @@ fn rearrange_refuses_bad_indices_and_at() {
 
 /// A session whose New Document profiles are in a fresh folder for test `name` (not made yet),
 /// inside the returned temporary folder, which is removed when dropped, also when the test fails.
-fn with_profiles(name: &str) -> (Session, std::path::PathBuf, vectorcraft_testkit::TempDir) {
-    let root = vectorcraft_testkit::TempDir::new(&format!("newdoc-profiles-{name}"));
+fn with_profiles(name: &str) -> (Session, std::path::PathBuf, vectorwaraq_testkit::TempDir) {
+    let root = vectorwaraq_testkit::TempDir::new(&format!("newdoc-profiles-{name}"));
     let dir = root.join(format!("vc-newdoc-profiles-{name}"));
     let mut s = Session::new();
     s.attach_new_doc_profiles(dir.clone());
@@ -802,7 +802,7 @@ fn swatch_names(s: &Session) -> Vec<String> {
 fn edit_print_profile(s: &mut Session, dir: &std::path::Path) {
     // Edit writes the shipped profile and opens it.
     s.execute("file.newProfiles.edit", &json!({"name": "print"})).unwrap();
-    assert!(dir.join("Print.vectorcraft").is_file());
+    assert!(dir.join("Print.vectorwaraq").is_file());
     assert_eq!(s.doc().unwrap().doc.color_mode, ColorMode::Cmyk);
     s.execute("swatch.new", &json!({"name": "Brand Red", "color": "#cc2200"})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 40, "height": 40})).unwrap();
@@ -815,38 +815,38 @@ fn edit_print_profile(s: &mut Session, dir: &std::path::Path) {
             let __dyn: image::DynamicImage = (image::RgbaImage::from_pixel(4, 4, image::Rgba([rgb[0], rgb[1], rgb[2], 255]))).into();
             let (__w, __h) = (__dyn.width(), __dyn.height());
             let (__layout, __sample, __raw) = match __dyn {
-                image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
                 image::DynamicImage::ImageLuma16(b) => (
-                    craft_image_codecs::ChannelLayout::Gray,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Gray,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageLumaA16(b) => (
-                    craft_image_codecs::ChannelLayout::GrayA,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::GrayA,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageRgb16(b) => (
-                    craft_image_codecs::ChannelLayout::Rgb,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Rgb,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageRgba16(b) => (
-                    craft_image_codecs::ChannelLayout::Rgba,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Rgba,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
-                other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+                other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
             };
-            let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-            craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+            let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+            waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
                 .map(|__b| out.extend_from_slice(&__b))
         }
         .unwrap();
-        vectorcraft_format::base64_encode(&out)
+        vectorwaraq_format::base64_encode(&out)
     };
     s.execute("file.place", &json!({"name": "red.png", "dataBase64": png([255, 0, 0]), "link": false})).unwrap();
     s.execute("symbol.new", &json!({"name": "Logo"})).unwrap();
@@ -881,22 +881,22 @@ fn an_edited_profile_starts_the_documents_of_its_category() {
     assert!(!symbol_ids.contains(&d.layers[0].id), "{symbol_ids:?}");
     assert_eq!(d.artboards[0].rect.width().round(), 595.0);
     let red = d.swatches.iter().find(|w| w.name == "Brand Red").cloned().unwrap();
-    assert!(matches!(red.paint, vectorcraft_color::Paint::Solid { color: vectorcraft_color::Color::Cmyk { .. }, .. }), "{:?}", red.paint);
+    assert!(matches!(red.paint, vectorwaraq_color::Paint::Solid { color: vectorwaraq_color::Color::Cmyk { .. }, .. }), "{:?}", red.paint);
     // In RGB the profile's colors are converted, as Document Color Mode converts them.
     s.execute("file.new", &json!({"preset": "A4", "colorMode": "rgb"})).unwrap();
     let red = s.doc().unwrap().doc.swatches.iter().find(|w| w.name == "Brand Red").cloned().expect("converted, not dropped");
-    assert!(matches!(red.paint, vectorcraft_color::Paint::Solid { color: vectorcraft_color::Color::Rgb { .. }, .. }), "{:?}", red.paint);
+    assert!(matches!(red.paint, vectorwaraq_color::Paint::Solid { color: vectorwaraq_color::Color::Rgb { .. }, .. }), "{:?}", red.paint);
 }
 
 /// The fill, stroke and weight of `id` in the active document.
-fn look(s: &Session, id: u64) -> (vectorcraft_color::Paint, vectorcraft_color::Paint, Option<f64>) {
-    let n = s.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id)).cloned().unwrap();
+fn look(s: &Session, id: u64) -> (vectorwaraq_color::Paint, vectorwaraq_color::Paint, Option<f64>) {
+    let n = s.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).cloned().unwrap();
     (n.appearance.fill_paint(), n.appearance.stroke_paint(), n.appearance.stroke().map(|st| st.width))
 }
 
 #[test]
 fn a_redefined_default_graphic_style_in_a_profile_is_the_default_fill_and_stroke() {
-    use vectorcraft_color::Paint;
+    use vectorwaraq_color::Paint;
     let (mut s, _, _root) = with_profiles("default-style");
     // The Print profile's Default Graphic Style becomes no fill and a 0.25 pt red stroke.
     s.execute("file.newProfiles.edit", &json!({"name": "Print"})).unwrap();
@@ -935,7 +935,7 @@ fn a_redefined_default_graphic_style_in_a_profile_is_the_default_fill_and_stroke
     s.execute("paint.default", &json!({})).unwrap();
     assert_eq!(s.doc().unwrap().history.step(), step);
     // The new art is not linked to the style.
-    assert!(s.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().extras().graphic_style.is_none());
+    assert!(s.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().extras().graphic_style.is_none());
 
     // A profile with the shipped style, here converted to CMYK, leaves the fill and stroke the user chose.
     s.execute("select.none", &json!({})).unwrap();
@@ -947,7 +947,7 @@ fn a_redefined_default_graphic_style_in_a_profile_is_the_default_fill_and_stroke
     s.execute("file.new", &json!({})).unwrap();
     assert_eq!(s.paint.fill, green);
     s.execute("paint.default", &json!({})).unwrap();
-    assert_eq!(s.paint, vectorcraft_tools::PaintDefaults::default());
+    assert_eq!(s.paint, vectorwaraq_tools::PaintDefaults::default());
 }
 
 #[test]
@@ -972,7 +972,7 @@ fn the_profile_follows_the_preset_access_and_reset() {
     let listed = crate::file_access::confine(Some(&roots), || s.execute("file.newProfiles", &json!({}))).unwrap();
     assert!(listed["profiles"].as_array().unwrap().iter().all(|p| p.get("customized").is_none() && p.get("path").is_none()), "{listed}");
     assert!(crate::file_access::confine(Some(&roots), || s.execute("file.newProfiles.edit", &json!({"name": "Web"}))).is_err());
-    assert!(!dir.join("Web.vectorcraft").exists());
+    assert!(!dir.join("Web.vectorwaraq").exists());
     let _ = std::fs::remove_dir_all(&elsewhere);
     // A saved preset made from a Print preset keeps the profile.
     s.execute("file.newPresets.save", &json!({"name": "Zine", "preset": "A5"})).unwrap();
@@ -995,9 +995,9 @@ fn the_profile_follows_the_preset_access_and_reset() {
 }
 
 /// The first run's style of text object `id`.
-fn first_run(s: &Session, id: &Value) -> vectorcraft_doc::CharStyle {
-    let n = s.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).cloned().unwrap();
-    let vectorcraft_doc::NodeKind::Text(t) = &n.kind else { panic!("not type: {n:?}") };
+fn first_run(s: &Session, id: &Value) -> vectorwaraq_doc::CharStyle {
+    let n = s.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(id.as_u64().unwrap())).cloned().unwrap();
+    let vectorwaraq_doc::NodeKind::Text(t) = &n.kind else { panic!("not type: {n:?}") };
     t.runs[0].style.clone()
 }
 
@@ -1016,13 +1016,13 @@ fn a_profiles_normal_character_style_is_the_default_font() {
     assert!(made.get("warning").is_none(), "{made}");
     let st = first_run(&s, &made["id"]);
     assert_eq!((st.font_family.as_str(), st.font_style.as_str(), st.size), ("Source Serif 4", "Regular", 9.0));
-    assert_eq!(st.char_align, vectorcraft_doc::CharAlign::EmBoxBottom);
+    assert_eq!(st.char_align, vectorwaraq_doc::CharAlign::EmBoxBottom);
     // A font, size or Character Alignment given to the command still wins.
     let made = s
         .execute("text.create", &json!({"x": 20, "y": 80, "text": "Sans", "font": "Source Sans 3", "size": 14, "charAlign": "romanBaseline"}))
         .unwrap();
     let st = first_run(&s, &made["id"]);
-    assert_eq!((st.font_family.as_str(), st.size, st.char_align), ("Source Sans 3", 14.0, vectorcraft_doc::CharAlign::RomanBaseline));
+    assert_eq!((st.font_family.as_str(), st.size, st.char_align), ("Source Sans 3", 14.0, vectorwaraq_doc::CharAlign::RomanBaseline));
     // A family given alone starts in Regular, not the style's Bold, and without its axis settings.
     let attrs = json!({"font_style": "Bold", "fontAxes": {"wght": 700}});
     s.execute("charStyle.setAttrs", &json!({"name": "[Normal Character Style]", "attrs": attrs})).unwrap();
@@ -1039,13 +1039,13 @@ fn a_profiles_normal_character_style_is_the_default_font() {
     s.execute("file.new", &json!({"profile": "Web"})).unwrap();
     let made = s.execute("text.create", &json!({"x": 20, "y": 40, "text": "Default"})).unwrap();
     let st = first_run(&s, &made["id"]);
-    let default = vectorcraft_doc::CharStyle::default();
+    let default = vectorwaraq_doc::CharStyle::default();
     assert_eq!((st.font_family, st.size), (default.font_family, default.size));
 }
 
 #[test]
 fn an_open_document_takes_another_profiles_default_fill_stroke_and_font() {
-    use vectorcraft_color::Paint;
+    use vectorwaraq_color::Paint;
     let (mut s, _, _root) = with_profiles("apply-defaults");
     const GLOW: &str = r#"<filter id="Glow7653"><feOffset dx="3" dy="3"/></filter>"#;
     // The CMYK Print profile: no fill and a 0.25 pt stroke of the global swatch Laser Red, with
@@ -1082,7 +1082,7 @@ fn an_open_document_takes_another_profiles_default_fill_stroke_and_font() {
     // The swatch comes along, in the document's color mode, and the style paints with it.
     let d = &s.doc().unwrap().doc;
     let red = d.swatches.iter().find(|w| w.name == "Laser Red").cloned().expect("the style's swatch");
-    assert!(matches!(red.paint, Paint::Solid { color: vectorcraft_color::Color::Rgb { .. }, .. }), "{:?}", red.paint);
+    assert!(matches!(red.paint, Paint::Solid { color: vectorwaraq_color::Color::Rgb { .. }, .. }), "{:?}", red.paint);
     let stroke = s.paint.stroke.clone();
     assert!(matches!(&stroke, Paint::Solid { swatch: Some(w), .. } if w == "Laser Red"), "{stroke:?}");
     // The profile's filter keeps its definition under a free name; the document's keeps its own.
@@ -1103,7 +1103,7 @@ fn an_open_document_takes_another_profiles_default_fill_stroke_and_font() {
         assert_eq!((st.font_family.as_str(), st.size), ("Source Serif 4", 9.0));
         // The profile's CMYK red is converted to the document's color mode.
         assert!(
-            matches!(st.fill, Paint::Solid { color: vectorcraft_color::Color::Rgb { r, g, b }, .. } if r > 0.8 && g < 0.3 && b < 0.3),
+            matches!(st.fill, Paint::Solid { color: vectorwaraq_color::Color::Rgb { r, g, b }, .. } if r > 0.8 && g < 0.3 && b < 0.3),
             "a converted red: {:?}",
             st.fill
         );
@@ -1119,7 +1119,7 @@ fn an_open_document_takes_another_profiles_default_fill_stroke_and_font() {
     let print_paint = s.paint.clone();
     let r = s.execute("file.newProfiles.applyDefaults", &json!({"name": "Web"})).unwrap();
     assert_eq!(r["changed"], true, "{r}");
-    assert_eq!(s.paint, vectorcraft_tools::PaintDefaults::default());
+    assert_eq!(s.paint, vectorwaraq_tools::PaintDefaults::default());
     let st = first_run(&s, &before["id"]);
     assert_eq!((st.font_family, st.size), (default_font.font_family.clone(), default_font.size));
     // Undo goes back to the Print profile's defaults in the document and for new art; Redo
@@ -1128,7 +1128,7 @@ fn an_open_document_takes_another_profiles_default_fill_stroke_and_font() {
     assert_eq!(first_run(&s, &before["id"]).font_family, "Source Serif 4");
     assert_eq!(s.paint, print_paint);
     s.execute("edit.redo", &json!({})).unwrap();
-    assert_eq!(s.paint, vectorcraft_tools::PaintDefaults::default());
+    assert_eq!(s.paint, vectorwaraq_tools::PaintDefaults::default());
     s.execute("edit.undo", &json!({})).unwrap();
 
     // An unknown profile is an error and changes nothing.
@@ -1142,7 +1142,7 @@ fn an_open_document_takes_another_profiles_default_fill_stroke_and_font() {
 /// defaults that Use Profile Defaults has just set.
 #[test]
 fn profile_defaults_stay_with_an_unrelated_object_selected() {
-    use vectorcraft_color::Paint;
+    use vectorwaraq_color::Paint;
     let (mut s, _, _root) = with_profiles("apply-defaults-selected");
     s.execute("file.newProfiles.edit", &json!({"name": "Print"})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 40, "height": 40})).unwrap();
@@ -1207,7 +1207,7 @@ fn profile_errors_name_the_file_by_its_name_outside_the_read_roots() {
     let elsewhere = dir.with_extension("elsewhere");
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::create_dir_all(&elsewhere).unwrap();
-    let whole = dir.join("Print.vectorcraft").to_string_lossy().to_string();
+    let whole = dir.join("Print.vectorwaraq").to_string_lossy().to_string();
     let run = |s: &mut Session, roots: &std::sync::Arc<crate::file_access::AutomationRoots>, cmd: &str| {
         crate::file_access::confine(Some(roots), || s.execute(cmd, &json!({"name": "Print"}))).unwrap_err().to_string()
     };
@@ -1215,17 +1215,17 @@ fn profile_errors_name_the_file_by_its_name_outside_the_read_roots() {
     let read_only = crate::file_access::AutomationRoots::new(&[elsewhere.as_path()], &[]).unwrap().unwrap();
     for cmd in ["file.newProfiles.edit", "file.newProfiles.reset"] {
         let e = run(&mut s, &read_only, cmd);
-        assert!(e.ends_with(": Print.vectorcraft") && !e.contains(&whole), "{cmd}: {e}");
+        assert!(e.ends_with(": Print.vectorwaraq") && !e.contains(&whole), "{cmd}: {e}");
     }
     // Write access without read access: edit is refused, and nothing is written.
     let write_only = crate::file_access::AutomationRoots::new(&[elsewhere.as_path()], &[dir.as_path()]).unwrap().unwrap();
     let e = run(&mut s, &write_only, "file.newProfiles.edit");
-    assert!(e.contains("outside the read root") && e.ends_with(": Print.vectorcraft") && !e.contains(&whole), "{e}");
-    assert!(!dir.join("Print.vectorcraft").exists());
+    assert!(e.contains("outside the read root") && e.ends_with(": Print.vectorwaraq") && !e.contains(&whole), "{e}");
+    assert!(!dir.join("Print.vectorwaraq").exists());
     // A file reset cannot delete (a folder in its place) is named by its file name too.
-    std::fs::create_dir_all(dir.join("Print.vectorcraft")).unwrap();
+    std::fs::create_dir_all(dir.join("Print.vectorwaraq")).unwrap();
     let e = run(&mut s, &write_only, "file.newProfiles.reset");
-    assert!(e.starts_with("Print.vectorcraft: ") && !e.contains(&whole), "{e}");
+    assert!(e.starts_with("Print.vectorwaraq: ") && !e.contains(&whole), "{e}");
     // Inside the read roots the error names the whole path.
     let inside = crate::file_access::AutomationRoots::new(&[dir.as_path()], &[dir.as_path()]).unwrap().unwrap();
     let e = run(&mut s, &inside, "file.newProfiles.reset");
@@ -1239,7 +1239,7 @@ fn the_new_document_links_from_the_profile_file() {
     let (mut s, dir, _root) = with_profiles("links");
     edit_print_profile(&mut s, &dir);
     assert_eq!(s.execute("file.new", &json!({"preset": "A4"})).unwrap()["profile"], "Print");
-    let file = dir.join("Print.vectorcraft").to_string_lossy().to_string();
+    let file = dir.join("Print.vectorwaraq").to_string_lossy().to_string();
     assert_eq!(s.doc().unwrap().links_from.as_deref(), Some(file.as_str()));
     s.execute("file.new", &json!({"preset": "Web 1920×1080"})).unwrap();
     assert_eq!(s.doc().unwrap().links_from, None);
@@ -1253,13 +1253,13 @@ fn a_profile_brings_the_color_profile_its_file_carries() {
     if !super::in_own_process("tests::newdoc::a_profile_brings_the_color_profile_its_file_carries") {
         return;
     }
-    use vectorcraft_color::cms;
+    use vectorwaraq_color::cms;
     let (mut s, dir, _root) = with_profiles("icc");
     let builtin = cms::profiles().into_iter().find(|p| p.kind == cms::ProfileKind::Rgb && p.builtin && p.name != cms::SRGB).unwrap();
     let icc = cms::icc_bytes(&builtin.name).unwrap().to_vec();
     let name = format!("Profile RGB {}", std::process::id());
     cms::register_icc(&icc, Some(name.clone())).unwrap();
-    let bytes_of = |v: &Value| vectorcraft_format::base64_decode(v.as_str().expect("base64")).unwrap();
+    let bytes_of = |v: &Value| vectorwaraq_format::base64_decode(v.as_str().expect("base64")).unwrap();
     s.execute("file.new", &json!({"preset": "Web 1920×1080", "profile": null})).unwrap();
     std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc).color_profiles.rgb = Some(name.clone());
     let file = String::from_utf8(bytes_of(&s.execute("file.saveCopy", &json!({"compress": false})).unwrap()["dataBase64"])).unwrap();
@@ -1268,19 +1268,19 @@ fn a_profile_brings_the_color_profile_its_file_carries() {
     let elsewhere = format!("Profile RGB elsewhere {}", std::process::id());
     assert!(cms::profile(&elsewhere).is_none());
     std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("Web.vectorcraft"), file.replace(&name, &elsewhere)).unwrap();
+    std::fs::write(dir.join("Web.vectorwaraq"), file.replace(&name, &elsewhere)).unwrap();
     let r = s.execute("file.new", &json!({"preset": "Web 1920×1080"})).unwrap();
     assert!(r["profile"] == "Web" && r.get("warnings").is_none(), "{r}");
     assert_eq!(cms::profile(&elsewhere).map(|p| p.kind), Some(cms::ProfileKind::Rgb));
     assert_eq!(s.doc().unwrap().doc.color_profiles.rgb.as_deref(), Some(elsewhere.as_str()));
     let saved: Value = serde_json::from_slice(&bytes_of(&s.execute("file.saveCopy", &json!({"compress": false})).unwrap()["dataBase64"])).unwrap();
-    assert_eq!(vectorcraft_format::base64_decode(saved["profiles"][&elsewhere]["data"].as_str().unwrap()).unwrap(), icc);
+    assert_eq!(vectorwaraq_format::base64_decode(saved["profiles"][&elsewhere]["data"].as_str().unwrap()).unwrap(), icc);
     cms::unregister_icc(&elsewhere);
     // Damaged profile data starts the document with a warning.
     let broken = format!("Profile RGB broken {}", std::process::id());
     let mut v: Value = serde_json::from_str(&file.replace(&name, &broken)).unwrap();
     v["profiles"][&broken]["data"] = json!("AAAA");
-    std::fs::write(dir.join("Web.vectorcraft"), serde_json::to_vec(&v).unwrap()).unwrap();
+    std::fs::write(dir.join("Web.vectorwaraq"), serde_json::to_vec(&v).unwrap()).unwrap();
     let r = s.execute("file.new", &json!({"preset": "Web 1920×1080"})).unwrap();
     assert!(r["profile"] == "Web" && r["warnings"][0].as_str().unwrap_or_default().contains(&broken), "{r}");
 }
@@ -1291,14 +1291,14 @@ fn a_damaged_or_oversized_profile_leaves_the_defaults_and_is_reported() {
     s.execute("file.new", &json!({"preset": "Letter", "profile": null})).unwrap();
     let defaults = swatch_names(&s);
     std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join("Print.vectorcraft"), b"not a document").unwrap();
+    std::fs::write(dir.join("Print.vectorwaraq"), b"not a document").unwrap();
     let r = s.execute("file.new", &json!({"preset": "Letter"})).unwrap();
     assert_eq!(r["profileError"]["profile"], "Print", "{r}");
     assert!(!r["profileError"]["reason"].as_str().unwrap_or("").is_empty(), "{r}");
     assert!(r.get("profile").is_none());
     assert_eq!(swatch_names(&s), defaults);
     // Past the limit the file is not read at all (a sparse file of that length).
-    let big = std::fs::File::create(dir.join("Web.vectorcraft")).unwrap();
+    let big = std::fs::File::create(dir.join("Web.vectorwaraq")).unwrap();
     big.set_len(crate::cmd::newdoc::MAX_PROFILE_BYTES + 1).unwrap();
     drop(big);
     let r = s.execute("file.new", &json!({"preset": "Web 1920×1080"})).unwrap();
@@ -1312,9 +1312,9 @@ fn a_profile_that_is_a_link_is_not_followed() {
     let (mut s, dir, root) = with_profiles("link");
     s.execute("file.newProfiles.edit", &json!({"name": "Print"})).unwrap();
     // A profile the folder held, moved out and linked back in.
-    let outside = root.join("outside.vectorcraft");
-    std::fs::rename(dir.join("Print.vectorcraft"), &outside).unwrap();
-    std::os::unix::fs::symlink(&outside, dir.join("Print.vectorcraft")).unwrap();
+    let outside = root.join("outside.vectorwaraq");
+    std::fs::rename(dir.join("Print.vectorwaraq"), &outside).unwrap();
+    std::os::unix::fs::symlink(&outside, dir.join("Print.vectorwaraq")).unwrap();
     let r = s.execute("file.new", &json!({"preset": "Letter"})).unwrap();
     assert_eq!(r["profileError"]["reason"], "not a plain file", "{r}");
     assert!(r.get("profile").is_none(), "{r}");
@@ -1334,9 +1334,9 @@ fn a_linked_profile_is_listed_as_unusable_and_reset_removes_the_link() {
     s.execute("file.newProfiles.edit", &json!({"name": "Print"})).unwrap();
     assert_eq!(s.new_doc_profile_file("Print"), ProfileFile::Plain);
     assert!(listed_profile(&mut s, "Print").get("unusable").is_none());
-    let outside = root.join("outside.vectorcraft");
-    std::fs::rename(dir.join("Print.vectorcraft"), &outside).unwrap();
-    std::os::unix::fs::symlink(&outside, dir.join("Print.vectorcraft")).unwrap();
+    let outside = root.join("outside.vectorwaraq");
+    std::fs::rename(dir.join("Print.vectorwaraq"), &outside).unwrap();
+    std::os::unix::fs::symlink(&outside, dir.join("Print.vectorwaraq")).unwrap();
 
     // file.new does not read it, so the listing says so, and Edit does not open it.
     assert_eq!(s.new_doc_profile_file("Print"), ProfileFile::NotPlain);
@@ -1347,7 +1347,7 @@ fn a_linked_profile_is_listed_as_unusable_and_reset_removes_the_link() {
     assert!(e.contains("not a plain file"), "{e}");
     // Reset removes the link and leaves the file it led to.
     assert_eq!(s.execute("file.newProfiles.reset", &json!({"name": "Print"})).unwrap()["reset"], true);
-    assert!(std::fs::symlink_metadata(dir.join("Print.vectorcraft")).is_err() && outside.is_file());
+    assert!(std::fs::symlink_metadata(dir.join("Print.vectorwaraq")).is_err() && outside.is_file());
     assert_eq!(s.new_doc_profile_file("Print"), ProfileFile::None);
 }
 
@@ -1356,8 +1356,8 @@ fn a_linked_profile_is_listed_as_unusable_and_reset_removes_the_link() {
 fn a_profile_link_to_nothing_is_listed_and_edit_does_not_write_through_it() {
     let (mut s, dir, root) = with_profiles("dangling");
     std::fs::create_dir_all(&dir).unwrap();
-    let outside = root.join("outside.vectorcraft");
-    std::os::unix::fs::symlink(&outside, dir.join("Web.vectorcraft")).unwrap();
+    let outside = root.join("outside.vectorwaraq");
+    std::os::unix::fs::symlink(&outside, dir.join("Web.vectorwaraq")).unwrap();
     let p = listed_profile(&mut s, "Web");
     assert_eq!((&p["customized"], &p["unusable"]), (&json!(true), &json!("not a plain file")), "{p}");
     assert!(s.execute("file.newProfiles.edit", &json!({"name": "Web"})).is_err());
@@ -1368,7 +1368,7 @@ fn a_profile_link_to_nothing_is_listed_and_edit_does_not_write_through_it() {
 #[test]
 fn a_folder_in_a_profiles_place_is_listed_as_unusable() {
     let (mut s, dir, _root) = with_profiles("folder");
-    std::fs::create_dir_all(dir.join("Mobile.vectorcraft")).unwrap();
+    std::fs::create_dir_all(dir.join("Mobile.vectorwaraq")).unwrap();
     let p = listed_profile(&mut s, "Mobile");
     assert_eq!((&p["customized"], &p["unusable"]), (&json!(true), &json!("not a plain file")), "{p}");
     let e = s.execute("file.newProfiles.edit", &json!({"name": "Mobile"})).unwrap_err().to_string();
@@ -1381,7 +1381,7 @@ fn a_folder_in_a_profiles_place_is_listed_as_unusable() {
     assert!(file.customized() && !file.resettable());
     let e = s.execute("file.newProfiles.reset", &json!({"name": "Mobile"})).unwrap_err().to_string();
     assert!(e.contains("a folder"), "{e}");
-    assert!(dir.join("Mobile.vectorcraft").is_dir());
+    assert!(dir.join("Mobile.vectorwaraq").is_dir());
 }
 
 #[test]
@@ -1409,11 +1409,11 @@ fn the_new_layer_takes_an_id_no_profile_art_has() {
     let settings = crate::cmd::newdoc::DocSettings::default();
     let mut profile = settings.document();
     let next = settings.document().peek_next_id().max(profile.peek_next_id());
-    let art = std::sync::Arc::new(vectorcraft_doc::Node::group(vectorcraft_doc::NodeId(next), vec![]));
-    profile.symbols.push(vectorcraft_doc::Symbol { name: "Badge".into(), art, dynamic: false });
+    let art = std::sync::Arc::new(vectorwaraq_doc::Node::group(vectorwaraq_doc::NodeId(next), vec![]));
+    profile.symbols.push(vectorwaraq_doc::Symbol { name: "Badge".into(), art, dynamic: false });
     let d = settings.document_from_profile(profile);
     assert_eq!(d.layers.len(), 1);
-    assert_ne!(d.layers[0].id, vectorcraft_doc::NodeId(next));
+    assert_ne!(d.layers[0].id, vectorwaraq_doc::NodeId(next));
     // Ids given out later skip the symbol's art too.
     assert!(d.peek_next_id() > d.layers[0].id.0 && d.peek_next_id() > next);
 }

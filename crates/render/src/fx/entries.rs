@@ -70,7 +70,7 @@ pub(super) enum KeptImage {
 pub(crate) struct ShadowEntry {
     pub(super) node: Drawn,
     pub(super) linear: [u64; 4],
-    pub(super) anchor: vectorcraft_geom::Point,
+    pub(super) anchor: vectorwaraq_geom::Point,
     /// Pixel offset of the raster's top-left from the anchor's view position.
     pub(super) rel: (f64, f64),
     pub(super) image: std::sync::Arc<vello_cpu::Pixmap>,
@@ -102,7 +102,7 @@ pub(super) struct Shadow {
     pub(super) showed_still: bool,
     /// Raster to view pixels.
     pub(super) at: Affine,
-    pub(super) mode: vectorcraft_doc::color::BlendMode,
+    pub(super) mode: vectorwaraq_doc::color::BlendMode,
     /// Made before its object moved ([`ShadowEntry::moved`]).
     pub(super) moved: bool,
     /// For a raster cropped to the view, or made over a raster that is ([`ShadowEntry::view`]), the
@@ -307,7 +307,7 @@ impl Reads {
     }
 
     fn add(&mut self, n: &Node) {
-        let pattern = |p: &vectorcraft_color::Paint| matches!(p, vectorcraft_color::Paint::Pattern { .. });
+        let pattern = |p: &vectorwaraq_color::Paint| matches!(p, vectorwaraq_color::Paint::Pattern { .. });
         n.walk(&mut |c| {
             self.plugins |= effects::has_plugin_effect(c);
             // A plug-in's painted pieces can name a pattern whose art holds 3D effects.

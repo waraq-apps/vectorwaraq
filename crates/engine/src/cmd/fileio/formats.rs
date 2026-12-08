@@ -381,12 +381,12 @@ const fn reader(id: &'static str, label: &'static str, extensions: &'static [&'s
     Format { id, label, extensions, mime, read: true, write: false, raster, options: &[] }
 }
 
-/// Every format VectorCraft reads or writes. Append-only: new formats go at the end.
+/// Every format VectorWaraq reads or writes. Append-only: new formats go at the end.
 pub const FORMATS: &[Format] = &[
     Format {
-        id: "vectorcraft",
+        id: "vectorwaraq",
         label: "VectorWaraq",
-        extensions: &[vectorcraft_format::EXTENSION, vectorcraft_format::LEGACY_EXTENSION],
+        extensions: &[vectorwaraq_format::EXTENSION, vectorwaraq_format::LEGACY_EXTENSION],
         mime: "application/json",
         read: true,
         write: true,
@@ -527,7 +527,7 @@ pub const FORMATS: &[Format] = &[
     },
     Format { id: "emf", label: "EMF", extensions: &["emf"], mime: "image/emf", read: true, write: true, raster: false, options: metafile::OPTIONS },
     Format { id: "wmf", label: "WMF", extensions: &["wmf"], mime: "image/wmf", read: true, write: true, raster: false, options: metafile::OPTIONS },
-    // HP-GL/2 plot files, read by `vectorcraft_cad::hpgl` into paths and written as pen moves.
+    // HP-GL/2 plot files, read by `vectorwaraq_cad::hpgl` into paths and written as pen moves.
     Format {
         id: "hpgl",
         label: "HP-GL",
@@ -568,15 +568,15 @@ pub const FORMATS: &[Format] = &[
     // jxl-oxide reads a JPEG XL file's first frame, which is stored as PNG. Exports don't write it.
     reader("jxl", "JPEG XL", &["jxl"], "image/jxl", true),
     // `.cdr` drawings of versions 1 to 27 (`WL` files, RIFF files from version 3, and the ZIP packages of 14 on), read by
-    // `craft-cdr`; a `.cdt` template opens as a new untitled document. Exports don't write
+    // `waraq-cdr`; a `.cdt` template opens as a new untitled document. Exports don't write
     // them.
     reader("cdr", "CDR Drawing", &["cdr"], "application/vnd.corel-draw", false), // brand-ok: shared MIME type
     reader("cdt", "CDR Template", &["cdt"], "application/vnd.corel-draw", false), // brand-ok: shared MIME type
-    // `.cmx` exchange files with 32-bit coordinates, read and written by `craft-cdr`: a page for
+    // `.cmx` exchange files with 32-bit coordinates, read and written by `waraq-cdr`: a page for
     // each chosen artboard, with the art's fills and strokes in their colors.
     Format { id: "cmx", label: "CMX", extensions: &["cmx"], mime: "image/x-cmx", read: true, write: true, raster: false, options: cmx::OPTIONS },
-    // QuickDraw pictures, read by `vectorcraft_metafile::import_pict` into paths, type and images,
-    // and written by `vectorcraft_metafile::export` as version 2 pictures (`.pct`).
+    // QuickDraw pictures, read by `vectorwaraq_metafile::import_pict` into paths, type and images,
+    // and written by `vectorwaraq_metafile::export` as version 2 pictures (`.pct`).
     Format {
         id: "pict",
         label: "PICT",
@@ -587,15 +587,15 @@ pub const FORMATS: &[Format] = &[
         raster: false,
         options: metafile::OPTIONS,
     },
-    // Binary Computer Graphics Metafiles, read by `vectorcraft_metafile::import_cgm` into paths,
+    // Binary Computer Graphics Metafiles, read by `vectorwaraq_metafile::import_cgm` into paths,
     // type and images.
     reader("cgm", "CGM", &["cgm"], "image/cgm", false),
-    // Layered raster `.pcraft` documents, read by `pcraftread` as one image: the full-size
+    // Layered raster `.pwaraq` documents, read by `pwaraqread` as one image: the full-size
     // composite, the layers combined, or the preview with a note. Exports don't write them.
-    reader("pcraft", "PCRAFT", &["pcraft"], "application/x-pcraft", true),
-    // DWG drawings, converted to DXF by craft-dwg (`vectorcraft_cad::dwg`) and read by the DXF
+    reader("pwaraq", "PWARAQ", &["pwaraq"], "application/x-pwaraq", true),
+    // DWG drawings, converted to DXF by waraq-dwg (`vectorwaraq_cad::dwg`) and read by the DXF
     // reader with the DXF import options; `.dws` drawing standards files are DWG drawings too.
-    // Exports write the DXF writer's drawing, converted by craft-dwg, as versions 2000 to 2018,
+    // Exports write the DXF writer's drawing, converted by waraq-dwg, as versions 2000 to 2018,
     // to `.dwg` only: exporting to `dws` answers with the read-only hint.
     Format {
         id: "dwg",
@@ -619,8 +619,8 @@ pub fn reads_as_dwg(id: &str) -> bool {
 
 /// Every extension `document.open` reads (the "All readable files" filter of open dialogs).
 pub const OPEN_EXTS: &[&str] = &[
-    "vectorcraft",
-    "drawcraft",
+    "vectorwaraq",
+    "drawwaraq",
     "svg",
     "svgz",
     "pdf",
@@ -677,7 +677,7 @@ pub const OPEN_EXTS: &[&str] = &[
     "cdr",
     "cdt",
     "cmx",
-    "pcraft",
+    "pwaraq",
     "dwg",
     "dws",
     "dwt",
@@ -688,12 +688,12 @@ pub const OPEN_EXTS: &[&str] = &[
 /// `.epsf`, `.ps`, Targa, PCX, Pixar, JPEG 2000, HEIC/HEIF, JPEG XL, `.cdr` or `.cmx` type, nor one for the `.pns`, `.dib`, `.rle` and `.jpe`
 /// names of PNG, BMP and JPEG files (File › Open and Place still read them all). On Linux the desktop
 /// entry's EPS and JPEG types (shared-mime-info's) also cover `.epsf` and `.jpe`, so file managers
-/// offer VectorCraft for them.
+/// offer VectorWaraq for them.
 /// The packaging declares no type for HP-GL plot files, PICT pictures, CGM files, layered raster
-/// `.pcraft` documents or DWG drawings (`.dwg`, `.dws` and `.dwt`) either.
+/// `.pwaraq` documents or DWG drawings (`.dwg`, `.dws` and `.dwt`) either.
 pub const UNASSOCIATED_EXTS: &[&str] = &[
     "psd", "pdd", "psb", "epsf", "ps", "pns", "dib", "rle", "jpe", "tga", "vda", "icb", "vst", "pcx", "pxr", "jpf", "jpx", "jp2", "j2k", "j2c",
-    "jpc", "heic", "heif", "jxl", "cdr", "cdt", "cmx", "plt", "hpgl", "hgl", "hpg", "pct", "pic", "pict", "cgm", "pcraft", "dwg", "dws", "dwt",
+    "jpc", "heic", "heif", "jxl", "cdr", "cdt", "cmx", "plt", "hpgl", "hgl", "hpg", "pct", "pic", "pict", "cgm", "pwaraq", "dwg", "dws", "dwt",
 ];
 
 /// The extension that picks each writable format when exporting (the format's first; PNG-8 shares
@@ -736,8 +736,8 @@ fn text_document_filters() -> impl Iterator<Item = (&'static str, &'static [&'st
 /// Every extension File → Place reads: [`OPEN_EXTS`], [`TEXT_EXTS`], [`RTF_EXTS`],
 /// [`DOCX_EXTS`] and [`DOC_EXTS`].
 pub const PLACE_EXTS: &[&str] = &[
-    "vectorcraft",
-    "drawcraft",
+    "vectorwaraq",
+    "drawwaraq",
     "svg",
     "svgz",
     "pdf",
@@ -794,7 +794,7 @@ pub const PLACE_EXTS: &[&str] = &[
     "cdr",
     "cdt",
     "cmx",
-    "pcraft",
+    "pwaraq",
     "dwg",
     "dws",
     "dwt",
@@ -819,9 +819,9 @@ pub fn read_extensions(f: &Format) -> &'static [&'static str] {
 /// The built-in readable format of extension `ext` (any case, leading dot allowed): [`format`]'s
 /// when it reads, else the one [`READ_ALIASES`] gives it (`.dib` is BMP). Importer plug-ins are
 /// not looked at ([`importer_formats`]).
-/// DWG drawings are readable only in a build with a DWG decoder ([`vectorcraft_cad::dwg::DECODES`]).
+/// DWG drawings are readable only in a build with a DWG decoder ([`vectorwaraq_cad::dwg::DECODES`]).
 pub fn readable_format(ext: &str) -> Option<&'static Format> {
-    readable_format_in(ext, vectorcraft_cad::dwg::DECODES)
+    readable_format_in(ext, vectorwaraq_cad::dwg::DECODES)
 }
 
 /// The built-in format a file of extension `ext` is taken for ([`super::load::detect`]): [`readable_format`]'s,
@@ -840,7 +840,7 @@ fn readable_format_in(ext: &str, dwg: bool) -> Option<&'static Format> {
 
 /// Whether format `f` reads in this build: DWG drawings only where a DWG decoder is built in.
 pub(crate) fn reads(f: &Format) -> bool {
-    reads_in(f, vectorcraft_cad::dwg::DECODES)
+    reads_in(f, vectorwaraq_cad::dwg::DECODES)
 }
 
 /// Whether format `f` reads in a build that decodes DWG drawings when `dwg`.
@@ -854,16 +854,16 @@ fn listed_in(exts: &[&'static str], dwg: bool) -> Vec<&'static str> {
 }
 
 /// The extensions File › Open reads as a document in this build: [`OPEN_EXTS`], less `.dwg`, `.dws` and `.dwt` where
-/// no DWG decoder is built in ([`vectorcraft_cad::dwg::DECODES`]).
+/// no DWG decoder is built in ([`vectorwaraq_cad::dwg::DECODES`]).
 pub fn open_exts() -> &'static [&'static str] {
-    static EXTS: std::sync::LazyLock<Vec<&'static str>> = std::sync::LazyLock::new(|| listed_in(OPEN_EXTS, vectorcraft_cad::dwg::DECODES));
+    static EXTS: std::sync::LazyLock<Vec<&'static str>> = std::sync::LazyLock::new(|| listed_in(OPEN_EXTS, vectorwaraq_cad::dwg::DECODES));
     &EXTS
 }
 
 /// The extensions File › Place reads in this build: [`PLACE_EXTS`], less `.dwg` where no DWG
-/// decoder is built in ([`vectorcraft_cad::dwg::DECODES`]).
+/// decoder is built in ([`vectorwaraq_cad::dwg::DECODES`]).
 pub fn place_exts() -> &'static [&'static str] {
-    static EXTS: std::sync::LazyLock<Vec<&'static str>> = std::sync::LazyLock::new(|| listed_in(PLACE_EXTS, vectorcraft_cad::dwg::DECODES));
+    static EXTS: std::sync::LazyLock<Vec<&'static str>> = std::sync::LazyLock::new(|| listed_in(PLACE_EXTS, vectorwaraq_cad::dwg::DECODES));
     &EXTS
 }
 
@@ -874,7 +874,7 @@ pub fn readable_format_for_name(name: &str) -> Option<&'static Format> {
 
 /// One dialog filter per readable format.
 fn format_filters() -> impl Iterator<Item = (&'static str, &'static [&'static str])> {
-    format_filters_in(vectorcraft_cad::dwg::DECODES)
+    format_filters_in(vectorwaraq_cad::dwg::DECODES)
 }
 
 /// [`format_filters`] in a build that decodes DWG drawings when `dwg`.
@@ -889,7 +889,7 @@ pub fn opens_with_importer(name: &str) -> bool {
     let ext = extension(name);
     !ext.is_empty()
         && !place_exts().contains(&ext.as_str())
-        && !vectorcraft_plugins::import::for_extension(&ext).is_empty()
+        && !vectorwaraq_plugins::import::for_extension(&ext).is_empty()
         && !places_with_importer(name)
 }
 
@@ -901,7 +901,7 @@ pub fn places_with_importer(name: &str) -> bool {
     !ext.is_empty()
         && readable_format(&ext).is_none()
         && !place_exts().contains(&ext.as_str())
-        && !vectorcraft_plugins::import::placing(&ext).is_empty()
+        && !vectorwaraq_plugins::import::placing(&ext).is_empty()
 }
 
 /// Whether File › Open opens a file of extension `ext` (lower case) as something other than a
@@ -921,7 +921,7 @@ pub fn opens_as_other(ext: &str) -> bool {
         crate::cmd::compositefonts::EXTS,
         crate::cmd::library::LIBRARY_EXTS,
         crate::cmd::swatchlib::LIBRARY_EXTS,
-        std::slice::from_ref(&vectorcraft_doc::style_libs::STYLES_EXT),
+        std::slice::from_ref(&vectorwaraq_doc::style_libs::STYLES_EXT),
     ]
     .iter()
     .any(|exts| exts.contains(&ext))
@@ -942,7 +942,7 @@ type ImporterOpenPart = (&'static [&'static str], &'static [&'static str], Vec<(
 /// File › Open reads as text, and those File › Open opens as something else ([`opens_as_other`]).
 /// Made once for each set of installed plug-ins, so it lives as long as the dialogs that hold it.
 fn importer_open_part() -> ImporterOpenPart {
-    use vectorcraft_plugins::registry;
+    use vectorwaraq_plugins::registry;
     static MADE: std::sync::Mutex<Option<(u64, ImporterOpenPart)>> = std::sync::Mutex::new(None);
     let mut made = MADE.lock().unwrap_or_else(|e| e.into_inner());
     let revision = registry::revision();
@@ -1006,7 +1006,7 @@ pub fn builtin_open_filters() -> impl Iterator<Item = (&'static str, &'static [&
 /// shortcut sets, scripts and plug-ins.
 fn other_open_filters() -> impl Iterator<Item = (&'static str, &'static [&'static str])> {
     std::iter::once(("Swatch libraries", crate::cmd::swatchlib::LIBRARY_EXTS))
-        .chain(std::iter::once(("Graphic Style Libraries", std::slice::from_ref(&vectorcraft_doc::style_libs::STYLES_EXT))))
+        .chain(std::iter::once(("Graphic Style Libraries", std::slice::from_ref(&vectorwaraq_doc::style_libs::STYLES_EXT))))
         .chain(std::iter::once(("Libraries", crate::cmd::library::LIBRARY_EXTS)))
         .chain(std::iter::once(("Flattener presets", crate::cmd::flatten::PRESET_EXTS)))
         .chain(std::iter::once(("PDF presets", crate::cmd::pdfcmds::PRESET_EXTS)))
@@ -1045,7 +1045,7 @@ pub fn place_filters() -> impl Iterator<Item = (&'static str, &'static [&'static
 /// out those a built-in format reads, which File › Place reads with that format. Made once for each
 /// set of installed plug-ins, so it lives as long as the dialogs that hold it.
 fn importer_place_part() -> ImporterPart {
-    use vectorcraft_plugins::{import, registry};
+    use vectorwaraq_plugins::{import, registry};
     static MADE: std::sync::Mutex<Option<(u64, ImporterPart)>> = std::sync::Mutex::new(None);
     let mut made = MADE.lock().unwrap_or_else(|e| e.into_inner());
     let revision = registry::revision();
@@ -1113,13 +1113,13 @@ fn builtin(k: &str) -> Option<&'static Format> {
     FORMATS.iter().find(|f| f.id == k).or_else(|| FORMATS.iter().find(|f| f.extensions.contains(&k)))
 }
 
-/// The formats the installed exporter and importer plug-ins add ([`vectorcraft_plugins::export`],
-/// [`vectorcraft_plugins::import`]), by plug-in id: an exporter's write only and an importer's read
+/// The formats the installed exporter and importer plug-ins add ([`vectorwaraq_plugins::export`],
+/// [`vectorwaraq_plugins::import`]), by plug-in id: an exporter's write only and an importer's read
 /// only, with the plug-in's name as the label and its extensions. Each is made once for each
 /// installation of its plug-in, its strings interned, so formats live as long as the catalogues
 /// that hold them.
 pub fn plugin_formats() -> Vec<&'static Format> {
-    use vectorcraft_plugins::{Kind, export, registry};
+    use vectorwaraq_plugins::{Kind, export, registry};
     static MADE: std::sync::Mutex<Vec<(u64, &'static Format)>> = std::sync::Mutex::new(Vec::new());
     let mut made = MADE.lock().unwrap_or_else(|e| e.into_inner());
     registry::list()
@@ -1185,7 +1185,7 @@ pub(crate) fn import_name(base: &str, taken: impl Fn(&str) -> bool) -> String {
 /// document that only has the Untitled-N name New gave it is titled after its file, as its tab is
 /// (the title PDF, PNG and SVG metadata carry). A title of its own stays, and native files keep
 /// the stored title.
-pub fn has_own_title(doc: &vectorcraft_doc::Document) -> bool {
+pub fn has_own_title(doc: &vectorwaraq_doc::Document) -> bool {
     is_own_title(doc.info_title())
 }
 
@@ -1194,8 +1194,8 @@ pub(crate) fn is_own_title(title: &str) -> bool {
     !title.trim().is_empty() && !title.strip_prefix("Untitled-").is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
 }
 
-pub fn titled_for_export(doc: &vectorcraft_doc::Document, path: Option<&str>, format: &str) -> Option<vectorcraft_doc::Document> {
-    let path = path.filter(|_| !has_own_title(doc) && !matches!(format, "vectorcraft" | "template" | "ai"))?;
+pub fn titled_for_export(doc: &vectorwaraq_doc::Document, path: Option<&str>, format: &str) -> Option<vectorwaraq_doc::Document> {
+    let path = path.filter(|_| !has_own_title(doc) && !matches!(format, "vectorwaraq" | "template" | "ai"))?;
     let mut d = doc.clone();
     d.title = file_stem(path);
     // A File Info title that is no title of its own (blank, or an Untitled-N name) would hide it.
@@ -1249,9 +1249,9 @@ pub(super) fn formats(_: &mut Session, _: &Value) -> Result<Value> {
         if f.read && !reads(f) {
             v["read"] = json!(false);
         }
-        if let Some(id) = vectorcraft_plugins::export::plugin_id(f.id) {
+        if let Some(id) = vectorwaraq_plugins::export::plugin_id(f.id) {
             v["plugin"] = json!(id);
-            if vectorcraft_plugins::import::by_format(f.id).is_some_and(|p| p.manifest().place) {
+            if vectorwaraq_plugins::import::by_format(f.id).is_some_and(|p| p.manifest().place) {
                 v["place"] = json!(true);
             }
         }
@@ -1287,7 +1287,7 @@ mod dwg_listing_tests {
         let drawing_exts = OPEN_EXTS.iter().filter(|e| matches!(**e, "dwg" | "dws" | "dwt")).count();
         assert_eq!(listed_in(OPEN_EXTS, false).len(), OPEN_EXTS.len() - drawing_exts, "every other extension stays");
         // This build lists DWG exactly when it decodes it.
-        let dwg = vectorcraft_cad::dwg::DECODES;
+        let dwg = vectorwaraq_cad::dwg::DECODES;
         assert_eq!(open_exts().contains(&"dwg"), dwg);
         assert_eq!(place_exts().contains(&"dwg"), dwg);
         assert_eq!(readable_format("dwg").is_some(), dwg);

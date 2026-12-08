@@ -1,16 +1,16 @@
 //! Control-channel input (`ui.key`, `ui.pointer`) and the whole-frame helper the key tests drive.
 
-use craft::automation::control::{ControlRequest, Reply};
+use waraq::automation::control::{ControlRequest, Reply};
 use egui::Modifiers;
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeId;
-use vectorcraft_engine::Session;
+use vectorwaraq_doc::NodeId;
+use vectorwaraq_engine::Session;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// Send one control request (it must succeed). A confirm that files a dialog's held OK is answered in the frames the
 /// test runs after it, which check what the OK did.
-pub(crate) fn control(app: &mut VectorcraftApp, ctx: &egui::Context, method: &str, params: Value) {
+pub(crate) fn control(app: &mut VectorwaraqApp, ctx: &egui::Context, method: &str, params: Value) {
     let (req, _rx) = ControlRequest::new(method, params);
     match crate::control::handle(app, ctx, &req) {
         Reply::Done(r) => assert_eq!(r["ok"], true, "{r}"),
@@ -22,12 +22,12 @@ pub(crate) fn control(app: &mut VectorcraftApp, ctx: &egui::Context, method: &st
 /// One whole app frame (`tick` and `ui`, as production runs them) in an 800 × 600 window with
 /// `events`, so test keys go through the key stage, the board and `run_fired`. The first pass of a
 /// context builds the keymap: a test that presses a key at once runs one empty frame first.
-pub(crate) fn key_frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui::Event>) {
+pub(crate) fn key_frame(app: &mut VectorwaraqApp, ctx: &egui::Context, events: Vec<egui::Event>) {
     key_frame_output(app, ctx, events);
 }
 
 /// [`key_frame`] → the frame's output.
-pub(crate) fn key_frame_output(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui::Event>) -> egui::FullOutput {
+pub(crate) fn key_frame_output(app: &mut VectorwaraqApp, ctx: &egui::Context, events: Vec<egui::Event>) -> egui::FullOutput {
     let time = ctx.input(|i| i.time) + 0.05;
     let raw = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0))),
@@ -40,20 +40,20 @@ pub(crate) fn key_frame_output(app: &mut VectorcraftApp, ctx: &egui::Context, ev
 }
 
 /// A document with one selected 10 × 10 square at (10, 10) → (app, its id).
-fn one_square() -> (VectorcraftApp, NodeId) {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn one_square() -> (VectorwaraqApp, NodeId) {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 10, "height": 10})).unwrap()["id"].as_u64().unwrap();
     app.run("select.set", json!({"ids": [id]})).unwrap();
     (app, NodeId(id))
 }
 
-fn top_left(app: &VectorcraftApp, id: NodeId) -> (f64, f64) {
+fn top_left(app: &VectorwaraqApp, id: NodeId) -> (f64, f64) {
     let b = app.session.active().unwrap().doc.node(id).unwrap().geometric_bounds().unwrap();
     (b.x0, b.y0)
 }
 
-fn object_count(app: &VectorcraftApp) -> usize {
+fn object_count(app: &VectorwaraqApp) -> usize {
     app.session.active().unwrap().doc.layers[0].children().unwrap().len()
 }
 
@@ -79,7 +79,7 @@ fn shift_arrow_nudges_ten_points_and_alt_arrow_copies() {
 #[test]
 fn a_pointer_release_after_a_key_waits_for_the_key() {
     let (tx, rx) = std::sync::mpsc::channel();
-    let mut app = VectorcraftApp::new(Session::new(), Default::default()).with_control(rx);
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default()).with_control(rx);
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app.run("tool.select", json!({"tool": "arc"})).unwrap();
     let ctx = crate::testing::ui_context();

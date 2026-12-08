@@ -53,22 +53,22 @@ impl Reuse {
 
     /// What a def of symbol art `art` stands for, in `doc`. `find` finds the symbol of each
     /// instance in it by name.
-    pub(crate) fn of<'d>(doc: &'d Document, find: &dyn Fn(&str) -> Option<&'d vectorcraft_doc::Symbol>, art: &Node) -> Self {
+    pub(crate) fn of<'d>(doc: &'d Document, find: &dyn Fn(&str) -> Option<&'d vectorwaraq_doc::Symbol>, art: &Node) -> Self {
         let mut r = Self { moves: true, turns: true, scales: true };
         r.scan(doc, find, art, 0);
         r
     }
 
     /// Narrow down to what `n` (inside symbols nested `depth` deep) allows.
-    fn scan<'d>(&mut self, doc: &'d Document, find: &dyn Fn(&str) -> Option<&'d vectorcraft_doc::Symbol>, n: &Node, depth: u32) {
+    fn scan<'d>(&mut self, doc: &'d Document, find: &dyn Fn(&str) -> Option<&'d vectorwaraq_doc::Symbol>, n: &Node, depth: u32) {
         let pattern = |p: &Paint| matches!(p, Paint::Pattern { .. });
         let text_patterns = matches!(&n.kind, NodeKind::Text(t) if t.runs.iter().any(|r| pattern(&r.style.fill) || pattern(&r.style.stroke)));
         let unlinked_mask = n.extras().mask.as_ref().is_some_and(|m| !m.linked);
-        if depth > MAX_SYMBOL_NEST || text_patterns || unlinked_mask || vectorcraft_doc::pattern::uses_pattern(n, None) {
+        if depth > MAX_SYMBOL_NEST || text_patterns || unlinked_mask || vectorwaraq_doc::pattern::uses_pattern(n, None) {
             *self = Self::NONE;
             return;
         }
-        let effects = |fx: &[vectorcraft_doc::Effect]| fx.iter().any(|e| e.visible);
+        let effects = |fx: &[vectorwaraq_doc::Effect]| fx.iter().any(|e| e.visible);
         if effects(&n.appearance.effects) || n.appearance.items.iter().any(|i| effects(i.effects())) {
             (self.turns, self.scales) = (false, false);
         }
@@ -123,7 +123,7 @@ impl Reuse {
     }
 }
 
-/// Are `children` the pieces of a raster mesh warp ([`vectorcraft_doc::live::mesh_warp_image`]):
+/// Are `children` the pieces of a raster mesh warp ([`vectorwaraq_doc::live::mesh_warp_image`]):
 /// more than one, each a clip group of a triangle and one and the same image, or that image masked
 /// by a triangle (Preserve Shape Using Transparency)?
 fn image_pieces(children: &[std::sync::Arc<Node>]) -> bool {
@@ -149,7 +149,7 @@ fn image_pieces(children: &[std::sync::Arc<Node>]) -> bool {
 /// leaves on the page by `m` first, so it stays there. That is every pattern paint's placement
 /// and the art of unlinked opacity masks.
 fn pin_to_page(n: &mut Node, m: Affine) {
-    vectorcraft_doc::pattern::transform_pattern_paints(n, m);
+    vectorwaraq_doc::pattern::transform_pattern_paints(n, m);
     if let Some(mask) = n.extras_if_any().and_then(|e| e.mask.as_deref_mut()) {
         let linked = mask.linked;
         let art = std::sync::Arc::make_mut(&mut mask.art);
@@ -191,7 +191,7 @@ pub(super) const MASK: &str = "maskUnits=\"userSpaceOnUse\" color-interpolation=
 
 /// Attribute of an exported opacity mask listing its options that differ from the defaults
 /// (clipping, not inverted): `noclip`, `invert`.
-pub(crate) const MASK_FLAGS: &str = "data-vectorcraft-mask";
+pub(crate) const MASK_FLAGS: &str = "data-vectorwaraq-mask";
 
 impl Writer<'_> {
     /// Paint a shape (`d`) with a node's appearance stack. `paths` is the same shape in document
@@ -300,7 +300,7 @@ impl Writer<'_> {
                             p.extend(opacity);
                             p.extend(blend);
                             let reach =
-                                if outline.elements().is_empty() { b } else { b.union(vectorcraft_geom::kurbo::Shape::bounding_box(&outline)) };
+                                if outline.elements().is_empty() { b } else { b.union(vectorwaraq_geom::kurbo::Shape::bounding_box(&outline)) };
                             self.raster_paint(g, b, reach, &[clip], FillRule::NonZero, &p, &side, false);
                         }
                         (WrittenShape::Fill(outlines), Some((g, b))) if s.path_gradient().is_none() => {
@@ -310,7 +310,7 @@ impl Writer<'_> {
                             let reach = outlines
                                 .iter()
                                 .filter(|o| !o.elements().is_empty())
-                                .fold(b, |r, o| r.union(vectorcraft_geom::kurbo::Shape::bounding_box(o)));
+                                .fold(b, |r, o| r.union(vectorwaraq_geom::kurbo::Shape::bounding_box(o)));
                             self.raster_paint(g, b, reach, &clip, FillRule::NonZero, &p, &side, false);
                         }
                         (WrittenShape::Stroke { width }, _) => {
@@ -391,7 +391,7 @@ impl Writer<'_> {
 
     /// An object with an opacity mask: `<g mask="url(#…)">` around the unmasked object. The mask
     /// art goes in `<defs>`; no-clip adds a white backdrop and invert a colour-inverting filter.
-    fn masked(&mut self, n: &Node, m: &vectorcraft_doc::OpacityMask) {
+    fn masked(&mut self, n: &Node, m: &vectorwaraq_doc::OpacityMask) {
         if self.tiny() {
             self.warn(TINY_MASKS);
             let mut bare = n.clone();
@@ -454,11 +454,11 @@ impl Writer<'_> {
     /// Objects that aren't written (hidden ones, unless the options keep them) are skipped, and so
     /// are fills and strokes that [`Self::shape`] doesn't write (hidden, unpainted or zero-width).
     /// An instance with overrides is looked at in the art it is written as
-    /// ([`vectorcraft_brush::instance_art`]). The walk keeps its own stack, and looks at each
+    /// ([`vectorwaraq_brush::instance_art`]). The walk keeps its own stack, and looks at each
     /// symbol's art once, and at each instance's overridden art once.
     fn holds_raster(&self, n: &Node) -> bool {
         let mut stack: Vec<std::sync::Arc<Node>> = vec![];
-        let mut symbols: std::collections::HashSet<(String, Option<vectorcraft_doc::NodeId>)> = std::collections::HashSet::new();
+        let mut symbols: std::collections::HashSet<(String, Option<vectorwaraq_doc::NodeId>)> = std::collections::HashSet::new();
         let paints = |i: &AppearanceItem| match i {
             AppearanceItem::Fill(f) => f.visible && !f.paint.is_none(),
             AppearanceItem::Stroke(s) => s.visible && !s.paint.is_none() && s.width > 0.0,
@@ -473,9 +473,9 @@ impl Writer<'_> {
             }
             // A live object is written as its expanded art ([`Self::node_body`]), which holds no
             // live objects.
-            if vectorcraft_doc::live::is_live(n) {
-                let g = vectorcraft_effects::expand_live_deep(Some(self.doc), n);
-                if !vectorcraft_doc::live::is_live(&g) {
+            if vectorwaraq_doc::live::is_live(n) {
+                let g = vectorwaraq_effects::expand_live_deep(Some(self.doc), n);
+                if !vectorwaraq_doc::live::is_live(&g) {
                     stack.push(std::sync::Arc::new(g));
                     return false;
                 }
@@ -485,7 +485,7 @@ impl Writer<'_> {
                 if symbols.insert((symbol.clone(), custom.then_some(n.id)))
                     && let Some(s) = self.symbol_lookup.symbol(symbol)
                 {
-                    stack.push(if custom { std::sync::Arc::new(vectorcraft_brush::instance_art(&s.art, n)) } else { s.art.clone() });
+                    stack.push(if custom { std::sync::Arc::new(vectorwaraq_brush::instance_art(&s.art, n)) } else { s.art.clone() });
                 }
             }
             stack.extend(n.children().into_iter().flatten().cloned());
@@ -541,7 +541,7 @@ impl Writer<'_> {
     /// The box of what `n` paints in the current user space, as [`Self::region_attrs`] measures
     /// it: `Some(None)` when it has no box, `None` when the box can't be told (type, or nesting
     /// deeper than [`MAX_REACH_DEPTH`]).
-    fn paint_box(&self, symbols: &vectorcraft_doc::SymbolBoxes, art_reach: &mut HashMap<String, f64>, n: &Node) -> Option<Option<Rect>> {
+    fn paint_box(&self, symbols: &vectorwaraq_doc::SymbolBoxes, art_reach: &mut HashMap<String, f64>, n: &Node) -> Option<Option<Rect>> {
         let Some(v) = n.visual_bounds_with(symbols) else { return Some(None) };
         let r = self.paint_reach(symbols, art_reach, n, v, 0)?;
         let g = n.geometric_bounds_with(symbols).unwrap_or(v);
@@ -552,7 +552,7 @@ impl Writer<'_> {
     }
 
     /// [`Self::region_attrs`] with the document's symbol boxes and the symbols' art reach so far.
-    fn region_of(&self, symbols: &vectorcraft_doc::SymbolBoxes, art_reach: &mut HashMap<String, f64>, nodes: &[&Node]) -> String {
+    fn region_of(&self, symbols: &vectorwaraq_doc::SymbolBoxes, art_reach: &mut HashMap<String, f64>, nodes: &[&Node]) -> String {
         let mut painted: Option<Rect> = None;
         for n in nodes {
             let Some(b) = self.paint_box(symbols, art_reach, n) else {
@@ -579,27 +579,27 @@ impl Writer<'_> {
     /// type, or nest deeper than [`MAX_REACH_DEPTH`].
     fn paint_reach(
         &self,
-        symbols: &vectorcraft_doc::SymbolBoxes,
+        symbols: &vectorwaraq_doc::SymbolBoxes,
         art_reach: &mut HashMap<String, f64>,
         n: &Node,
         b: Rect,
         depth: u32,
     ) -> Option<f64> {
-        use vectorcraft_effects::RasterFx;
+        use vectorwaraq_effects::RasterFx;
         // Type draws past its measured box in a reader's own font.
         if matches!(n.kind, NodeKind::Text(_)) {
             return None;
         }
         // An Outer Glow's silhouette grows by a quarter of a pixel of the document's raster grid first.
         let grow = 18.0 / self.doc.raster_ppi();
-        let reach = |effects: &[vectorcraft_doc::Effect]| -> f64 {
-            vectorcraft_effects::raster_effects(effects)
+        let reach = |effects: &[vectorwaraq_doc::Effect]| -> f64 {
+            vectorwaraq_effects::raster_effects(effects)
                 .iter()
                 .map(|f| f.outset(b) + if matches!(f, RasterFx::OuterGlow { .. }) { grow } else { 0.0 })
                 .sum()
         };
         let items = n.appearance.items.iter().map(|i| reach(i.effects())).fold(0.0, f64::max);
-        let brush = if vectorcraft_brush::has_brush(n) {
+        let brush = if vectorwaraq_brush::has_brush(n) {
             let w =
                 n.appearance.items.iter().filter_map(|i| if let AppearanceItem::Stroke(s) = i { Some(s.width) } else { None }).fold(1.0, f64::max);
             16.0 * w + 8.0
@@ -607,11 +607,11 @@ impl Writer<'_> {
             0.0
         };
         let own = reach(&n.appearance.effects) + items + brush;
-        if vectorcraft_doc::live::is_live(n) {
+        if vectorwaraq_doc::live::is_live(n) {
             if depth >= MAX_REACH_DEPTH {
                 return None;
             }
-            let g = vectorcraft_effects::expand_live_deep(Some(self.doc), n);
+            let g = vectorwaraq_effects::expand_live_deep(Some(self.doc), n);
             let Some(gb) = g.visual_bounds_with(symbols) else { return Some(own) };
             let past = [b.x0 - gb.x0, b.y0 - gb.y0, gb.x1 - b.x1, gb.y1 - b.y1].into_iter().fold(0.0, f64::max);
             return Some(own + past + self.paint_reach(symbols, art_reach, &g, gb, depth + 1)?);
@@ -686,7 +686,7 @@ impl Writer<'_> {
         let elements = Node::knockout_elements(children);
         if !elements.is_empty() && elements.iter().all(|c| c.knockout_outline().is_some()) {
             let pieces: Vec<&Node> = elements.iter().map(|c| &***c).collect();
-            if vectorcraft_effects::warp_pieces_translucent(self.doc, &pieces) {
+            if vectorwaraq_effects::warp_pieces_translucent(self.doc, &pieces) {
                 return self.warp_pieces(&elements);
             }
             for c in elements {
@@ -826,21 +826,21 @@ impl Writer<'_> {
     }
 
     /// The pieces of a partly transparent mesh-warped image (`elements`) as the elements of a
-    /// knockout group ([`vectorcraft_effects::warp_pieces_translucent`]). Each piece is drawn
+    /// knockout group ([`vectorwaraq_effects::warp_pieces_translucent`]). Each piece is drawn
     /// through one mask of where the pieces above it that reach it don't cover
-    /// (their triangles, [`vectorcraft_effects::knockout_silhouette`], black over white):
+    /// (their triangles, [`vectorwaraq_effects::knockout_silhouette`], black over white):
     /// only neighbors overlap, so each mask holds a few triangles and no mask nests in another.
-    /// A piece above that overlaps it only over opaque pixels ([`vectorcraft_effects::WarpSeams`])
+    /// A piece above that overlaps it only over opaque pixels ([`vectorwaraq_effects::WarpSeams`])
     /// is left out of its mask.
     fn warp_pieces(&mut self, elements: &[&std::sync::Arc<Node>]) {
         // Each piece's triangle and its box: a piece paints inside its triangle only.
         let silhouette = |c: &Node| {
             let b = c.knockout_outline()?.geometric_bounds()?;
-            Some((vectorcraft_effects::knockout_silhouette(c, vectorcraft_doc::color::Color::BLACK)?, b))
+            Some((vectorwaraq_effects::knockout_silhouette(c, vectorwaraq_doc::color::Color::BLACK)?, b))
         };
         let silhouettes: Vec<Option<(Node, Rect)>> = elements.iter().map(|c| silhouette(c)).collect();
         let pieces: Vec<&Node> = elements.iter().map(|c| &***c).collect();
-        let seams = vectorcraft_effects::WarpSeams::new(self.doc, &pieces);
+        let seams = vectorwaraq_effects::WarpSeams::new(self.doc, &pieces);
         for (i, c) in elements.iter().enumerate() {
             let Some((own, reach)) = &silhouettes[i] else { continue };
             let reach = reach.inflate(1.0, 1.0);
@@ -934,7 +934,7 @@ impl Writer<'_> {
                 self.def(1, &format!("<clipPath id=\"{cid}\">"));
                 // The region every output clips to; with nothing to clip by, an empty clip path
                 // hides the clipped art.
-                if let Some((bp, rule)) = vectorcraft_effects::clip_outline(clip) {
+                if let Some((bp, rule)) = vectorwaraq_effects::clip_outline(clip) {
                     let d = self.path_d(&PathData::from_bezpath(&bp), self.xf);
                     let r = if rule == FillRule::EvenOdd { " clip-rule=\"evenodd\"" } else { "" };
                     self.def(2, &format!("<path d=\"{d}\"{r}/>"));
@@ -1040,9 +1040,9 @@ impl Writer<'_> {
                 // the export holds at most `MAX_SYMBOL_NODES` objects: an instance that would take
                 // it past that is left out, as the canvas leaves it out.
                 if let Some(map) = doc.symbol_slice_map(symbol, self.xf * *xf).filter(|_| !inline) {
-                    let art = vectorcraft_brush::instance_art(&sym.art, n);
+                    let art = vectorwaraq_brush::instance_art(&sym.art, n);
                     let most = map.most_placed(&art, doc);
-                    let Some(art) = vectorcraft_doc::charge_symbol_art(&mut self.symbol_nodes, most, || {
+                    let Some(art) = vectorwaraq_doc::charge_symbol_art(&mut self.symbol_nodes, most, || {
                         let a = map.place(&art, doc);
                         let c = a.count_with_masks() as u64;
                         (a, c)
@@ -1071,7 +1071,7 @@ impl Writer<'_> {
                 }
                 // An instance of its own: the (stained) art moved by the instance, its pattern
                 // paints and unlinked masks left in place as on the canvas.
-                let mut art = vectorcraft_brush::instance_art(&sym.art, n);
+                let mut art = vectorwaraq_brush::instance_art(&sym.art, n);
                 let moved = self.instance_xf * *xf;
                 if moved.determinant().abs() > 1e-12 {
                     pin_to_page(&mut art, moved.inverse());
@@ -1100,13 +1100,13 @@ impl Writer<'_> {
             | NodeKind::PlacedDocument(_)
             | NodeKind::Intertwine { .. }
             | NodeKind::Image(_) => {
-                let mut g = vectorcraft_effects::expand_live_deep(Some(self.doc), n);
+                let mut g = vectorwaraq_effects::expand_live_deep(Some(self.doc), n);
                 // A distorted image inside instances that scale it is cut as finely on the page as
                 // one placed directly.
-                let stretch = vectorcraft_doc::image_quad::max_stretch(self.instance_xf);
+                let stretch = vectorwaraq_doc::image_quad::max_stretch(self.instance_xf);
                 if n.is_distorted_image()
                     && (stretch - 1.0).abs() > 1e-9
-                    && let Some(art) = vectorcraft_doc::image_quad::distorted_art_at(n, vectorcraft_doc::image_quad::Density::page_at(stretch))
+                    && let Some(art) = vectorwaraq_doc::image_quad::distorted_art_at(n, vectorwaraq_doc::image_quad::Density::page_at(stretch))
                     && let NodeKind::Group { children, .. } = &mut g.kind
                     && let [only] = &mut children[..]
                     && only.id == n.id
@@ -1123,9 +1123,9 @@ impl Writer<'_> {
     /// own: the instance's transform after those of the instances it sits in), written on first
     /// use. `None` when the instance needs its own copy of the art: stained by its fill, or moved
     /// by a transform under which the def would not look as the canvas paints it ([`Reuse`]).
-    fn symbol_use(&mut self, sym: &vectorcraft_doc::Symbol, inst: &Node, xf: Affine) -> Option<String> {
+    fn symbol_use(&mut self, sym: &vectorwaraq_doc::Symbol, inst: &Node, xf: Affine) -> Option<String> {
         // SVG Tiny has no `<symbol>`.
-        if self.tiny() || vectorcraft_brush::stain(inst).is_some() || !inst.extras().symbol_overrides.is_empty() {
+        if self.tiny() || vectorwaraq_brush::stain(inst).is_some() || !inst.extras().symbol_overrides.is_empty() {
             return None;
         }
         if !self.symbols.contains_key(&sym.name) {
@@ -1141,7 +1141,7 @@ impl Writer<'_> {
         // the instance's own art, which leaves out the instances that don't fit.
         if let Some(id) = def.id.clone() {
             let nodes = def.nodes;
-            if nodes > 0 && vectorcraft_doc::charge_symbol_art(&mut self.symbol_nodes, nodes, || ((), nodes)).is_none() {
+            if nodes > 0 && vectorwaraq_doc::charge_symbol_art(&mut self.symbol_nodes, nodes, || ((), nodes)).is_none() {
                 return None;
             }
             return Some(id);
@@ -1188,7 +1188,7 @@ pub(super) fn doc_path(paths: &[&PathData]) -> BezPath {
 /// Does `n` paint opaquely wherever it paints (no transparency, blending, masks or effects in
 /// it)? Anything this can't tell is taken as not.
 fn paints_opaque(n: &Node) -> bool {
-    use vectorcraft_doc::{AppearanceItem, NodeKind};
+    use vectorwaraq_doc::{AppearanceItem, NodeKind};
     let paint = |p: &Paint| match p {
         Paint::None | Paint::Solid { .. } => true,
         Paint::Gradient(g) => g.gradient.stops.iter().all(|s| s.opacity >= 1.0),

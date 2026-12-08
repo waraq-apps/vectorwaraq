@@ -1,19 +1,19 @@
 //! The Properties panel: sections that change with the selection.
 
-use craft::behavior::{ColumnWidth, IconId, Proposal};
-use craft::ui::buttons::{Button, IconButton};
-use craft::ui::contract::{BodyCx, LabelScheme, Pad, Props as _, Show as _, ShowContainer as _};
-use craft::ui::layout_components::{Grid, Row, Stack};
-use craft::ui::patterns::panels::Inspector;
+use waraq::behavior::{ColumnWidth, IconId, Proposal};
+use waraq::ui::buttons::{Button, IconButton};
+use waraq::ui::contract::{BodyCx, LabelScheme, Pad, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::layout_components::{Grid, Row, Stack};
+use waraq::ui::patterns::panels::Inspector;
 
-use craft::ui::runtime::commands::CommandRef;
-use craft::ui::sections::{HeaderStrength, Panel};
+use waraq::ui::runtime::commands::CommandRef;
+use waraq::ui::sections::{HeaderStrength, Panel};
 use egui::Ui;
 use serde_json::json;
-use vectorcraft_doc::{LiveShape, Node, NodeKind};
+use vectorwaraq_doc::{LiveShape, Node, NodeKind};
 
 use super::{first_selected, section};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// Run-only state of the Properties panel.
 #[derive(Clone, Debug, Default)]
@@ -52,7 +52,7 @@ pub(crate) struct QuickAction {
 
 /// The panel for what is selected: the selection's kind as its heading, then its sections (Edit
 /// Artboards' with the Artboard tool, the document's with nothing selected).
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let inspector = Inspector::new(tl!("Properties")).title_strength(HeaderStrength::Quiet);
     let Some(key) = target_key(app) else {
         // The panel's own empty state, inside the roomy pad: the inspector's notice has no pad of its own.
@@ -108,7 +108,7 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
 }
 
 /// What the sections show besides the document's revision: the document, the selection, the tool and isolation mode.
-fn content_key(app: &VectorcraftApp) -> u64 {
+fn content_key(app: &VectorwaraqApp) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
     app.session.tool_id().hash(&mut h);
@@ -127,12 +127,12 @@ fn content_key(app: &VectorcraftApp) -> u64 {
 
 /// The document's uid: production's field ids do not change with the selection, so neither does the key and the
 /// scroll position stays.
-fn target_key(app: &VectorcraftApp) -> Option<u64> {
+fn target_key(app: &VectorwaraqApp) -> Option<u64> {
     app.session.active().map(|st| st.uid)
 }
 
 /// The sections of a selection, in the reference order.
-fn body(app: &mut VectorcraftApp, ui: &mut Ui, first: Option<&Node>, n_sel: usize, anchors: crate::chrome::AnchorControls) {
+fn body(app: &mut VectorwaraqApp, ui: &mut Ui, first: Option<&Node>, n_sel: usize, anchors: crate::chrome::AnchorControls) {
     let kind = first.map(|n| &n.kind);
     if n_sel == 1
         && let Some(NodeKind::Group { clip: true, children }) = kind
@@ -206,7 +206,7 @@ fn body(app: &mut VectorcraftApp, ui: &mut Ui, first: Option<&Node>, n_sel: usiz
     });
 }
 
-fn quick_action_buttons(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn quick_action_buttons(app: &mut VectorwaraqApp, ui: &mut Ui) {
     // Several images and nothing else: Embed and Unembed… for them, first.
     let images = crate::place::SeveralImages::selected(app);
     Grid::new(&HALVES).show(ui, |ui, _| {
@@ -225,7 +225,7 @@ fn quick_action_buttons(app: &mut VectorcraftApp, ui: &mut Ui) {
 
 /// What the Quick Actions are listed from: the menus' state ([`crate::menus::model::state_key`]), which
 /// moves with every command run, the document and its revision, the tool and isolation mode.
-fn quick_actions_key(app: &VectorcraftApp) -> u64 {
+fn quick_actions_key(app: &VectorwaraqApp) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
     crate::menus::model::state_key(app, None).hash(&mut h);
@@ -243,7 +243,7 @@ thread_local! {
 }
 
 /// [`quick_actions`], listed again only when [`quick_actions_key`] changed.
-fn shown_quick_actions(app: &mut VectorcraftApp) -> Vec<QuickAction> {
+fn shown_quick_actions(app: &mut VectorwaraqApp) -> Vec<QuickAction> {
     let key = quick_actions_key(app);
     if let Some((kept, actions)) = &app.ui.properties_panel.quick_actions
         && *kept == key
@@ -262,7 +262,7 @@ fn more_options(ui: &mut Ui, panel: &str, tip: &'static str) {
 
 /// The Quick Actions the selection offers, in order. Lock and Isolate Group are left out while their commands are
 /// off (in isolation mode, while an opacity mask is edited).
-pub(crate) fn quick_actions(app: &mut VectorcraftApp) -> Vec<QuickAction> {
+pub(crate) fn quick_actions(app: &mut VectorwaraqApp) -> Vec<QuickAction> {
     #[cfg(test)]
     QUICK_ACTION_LISTS.with(|n| n.set(n.get() + 1));
     let n_sel = super::selection_len(app);
@@ -311,7 +311,7 @@ pub(crate) fn quick_actions(app: &mut VectorcraftApp) -> Vec<QuickAction> {
     // Object › Path's Offset Path and Simplify take paths: type alone could only fail, and offsets live through the
     // Appearance panel's Effect › Path › Offset Path (#2238).
     let (has_type, type_only) = app.session.active().map_or((false, false), |st| {
-        let is_text = |id: &vectorcraft_doc::NodeId| st.doc.node(*id).is_some_and(|n| matches!(n.kind, NodeKind::Text(_)));
+        let is_text = |id: &vectorwaraq_doc::NodeId| st.doc.node(*id).is_some_and(|n| matches!(n.kind, NodeKind::Text(_)));
         let objects = &st.selection.objects;
         (objects.iter().any(is_text), !objects.is_empty() && objects.iter().all(is_text))
     });
@@ -331,8 +331,8 @@ pub(crate) fn quick_actions(app: &mut VectorcraftApp) -> Vec<QuickAction> {
 
 /// Whether Merge Live Paint can take the selection: a Live Paint group among the selected objects
 /// and nothing Live Paint refuses (type, images and the rest; `livePaint.merge` refuses them too).
-fn can_merge_live_paint(app: &VectorcraftApp) -> bool {
-    use vectorcraft_tools::builder::{is_live_paint, live_paint_takes};
+fn can_merge_live_paint(app: &VectorwaraqApp) -> bool {
+    use vectorwaraq_tools::builder::{is_live_paint, live_paint_takes};
     app.session.active().is_some_and(|st| {
         let nodes = || st.selection.objects.iter().filter_map(|id| st.doc.node(*id));
         nodes().any(is_live_paint) && nodes().all(live_paint_takes)
@@ -340,9 +340,9 @@ fn can_merge_live_paint(app: &VectorcraftApp) -> bool {
 }
 
 /// Whether the selection uses more than one colour (`recolor.colors` lists more than one,
-/// [`vectorcraft_engine::Session::several_colors_used`]), which offers the Recolor quick action;
+/// [`vectorwaraq_engine::Session::several_colors_used`]), which offers the Recolor quick action;
 /// memoised per document revision.
-pub(crate) fn multi_color(app: &mut VectorcraftApp) -> bool {
+pub(crate) fn multi_color(app: &mut VectorwaraqApp) -> bool {
     let Some(st) = app.session.active() else { return false };
     let key = (st.uid, st.revision);
     if let Some((k, multi)) = app.canvas.multi_color
@@ -358,7 +358,7 @@ pub(crate) fn multi_color(app: &mut VectorcraftApp) -> bool {
 /// The panel's heading: what the sections are for (the artboards with the Artboard tool, the
 /// selected ruler guides), No Selection with nothing selected (the Document section follows it), else the
 /// selection's kind.
-fn heading(first: Option<&vectorcraft_doc::Node>, n_sel: usize, editing_artboards: bool, guides: bool) -> String {
+fn heading(first: Option<&vectorwaraq_doc::Node>, n_sel: usize, editing_artboards: bool, guides: bool) -> String {
     match (first, n_sel) {
         _ if editing_artboards => tl!("Artboard").to_string(),
         (None, _) if guides => tl!("Guides").to_string(),

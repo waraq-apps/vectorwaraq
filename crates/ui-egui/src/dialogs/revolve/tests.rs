@@ -1,18 +1,18 @@
 //! The 3D dialog through the app frame: what its controls do to the document.
-use craft::ui::patterns::form_dialogs::FieldValue;
+use waraq::ui::patterns::form_dialogs::FieldValue;
 use egui::{Event, Key, Modifiers, PointerButton, vec2};
 use serde_json::{Value, json};
-use vectorcraft_effects::{CLASSIC_EXTRUDE, CLASSIC_REVOLVE, CLASSIC_ROTATE, EXTRUDE, INFLATE, REVOLVE, ROTATE, ROTATION_PRESETS, merged_params};
-use vectorcraft_engine::Session;
+use vectorwaraq_effects::{CLASSIC_EXTRUDE, CLASSIC_REVOLVE, CLASSIC_ROTATE, EXTRUDE, INFLATE, REVOLVE, ROTATE, ROTATION_PRESETS, merged_params};
+use vectorwaraq_engine::Session;
 
 use super::super::effect;
 use super::super::three_d::tests_support::ThreeD;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 const SQUARE: &str = "M100 100 L200 100 L200 200 L100 200 Z";
 
-fn app_with(d: &str) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app_with(d: &str) -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width":300,"height":300})).unwrap();
     app.run("path.create", json!({"d": d})).unwrap();
     app.run("paint.setFill", json!({"color":"#338ad6"})).unwrap();
@@ -20,7 +20,7 @@ fn app_with(d: &str) -> VectorcraftApp {
 }
 
 /// The dialog `effect.dialog` opens with `p` over `app`'s document.
-fn opened(app: VectorcraftApp, p: Value) -> ThreeD {
+fn opened(app: VectorwaraqApp, p: Value) -> ThreeD {
     let mut h = ThreeD::new(app);
     // The first frames give the app its window.
     h.settle();
@@ -43,8 +43,8 @@ fn drawn(d: &str, effect: &str) -> ThreeD {
 }
 
 /// An app with a one-surface symbol "Mark" and a path drawn from `d`, selected.
-fn with_symbol(d: &str) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn with_symbol(d: &str) -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width":300,"height":300})).unwrap();
     let mark = app.run("path.create", json!({"d":"M250 250L260 250L260 270L250 270Z"})).unwrap()["id"].clone();
     app.run("threeD.addGraphic", json!({"name":"Mark","ids":[mark]})).unwrap();
@@ -52,12 +52,12 @@ fn with_symbol(d: &str) -> VectorcraftApp {
     app
 }
 
-fn doc(h: &ThreeD) -> std::sync::Arc<vectorcraft_doc::Document> {
+fn doc(h: &ThreeD) -> std::sync::Arc<vectorwaraq_doc::Document> {
     h.app().session.doc().unwrap().doc.clone()
 }
 
 /// The document as the dialog found it: the snapshot of the interaction its preview runs in, else the document.
-fn source(h: &ThreeD) -> std::sync::Arc<vectorcraft_doc::Document> {
+fn source(h: &ThreeD) -> std::sync::Arc<vectorwaraq_doc::Document> {
     let app = h.app();
     let state = app.session.doc().unwrap();
     state.interaction.as_ref().map_or_else(|| state.doc.clone(), |it| it.doc.clone())
@@ -74,8 +74,8 @@ fn undo(h: &ThreeD) {
     h.app().run("edit.undo", json!({})).unwrap();
 }
 
-fn maps(h: &ThreeD) -> Vec<vectorcraft_effects::SurfaceMap> {
-    vectorcraft_effects::surface_maps(&json!({"mapArt": h.json("mapArt")}))
+fn maps(h: &ThreeD) -> Vec<vectorwaraq_effects::SurfaceMap> {
+    vectorwaraq_effects::surface_maps(&json!({"mapArt": h.json("mapArt")}))
 }
 
 fn number(h: &ThreeD, key: &str) -> f64 {
@@ -164,7 +164,7 @@ fn map_art_maps_a_symbol_onto_a_surface_of_extrude_and_bevel_classic() {
     let app = h.app();
     let state = app.session.doc().unwrap();
     let params = &state.doc.node(state.selection.objects[0]).unwrap().appearance.effects[0].params;
-    assert_eq!(vectorcraft_effects::surface_maps(params).len(), 1, "{params}");
+    assert_eq!(vectorwaraq_effects::surface_maps(params).len(), 1, "{params}");
     assert!(params.get("__mapArt").is_none() && params.get("__mapSurface").is_none(), "the dialog's own state stays out of the effect");
 }
 
@@ -172,13 +172,13 @@ fn map_art_maps_a_symbol_onto_a_surface_of_extrude_and_bevel_classic() {
 /// closes the list with the dialog open and nothing changed, and Enter maps the symbol.
 #[test]
 fn a_highlighted_map_art_symbol_applies_only_once_it_is_chosen() {
-    use craft::ui::contract::Role;
-    use craft::ui::dialog::StackDialog as _;
+    use waraq::ui::contract::Role;
+    use waraq::ui::dialog::StackDialog as _;
 
     use super::super::three_d;
     use crate::tests::panel_harness::Panel;
 
-    fn whole_frame(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+    fn whole_frame(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
         app.tick(ui.ctx());
         app.ui(ui);
     }
@@ -205,7 +205,7 @@ fn a_highlighted_map_art_symbol_applies_only_once_it_is_chosen() {
         (maps, app.session.doc().unwrap().doc.clone())
     };
     let before = state(&panel);
-    assert!(vectorcraft_effects::surface_maps(&json!({"mapArt": before.0})).is_empty(), "no surface has a map yet");
+    assert!(vectorwaraq_effects::surface_maps(&json!({"mapArt": before.0})).is_empty(), "no surface has a map yet");
     panel.click_role("Symbol", Role::COMBO_BOX);
     panel.key(Key::ArrowDown, Modifiers::NONE);
     settle(&mut panel);
@@ -219,7 +219,7 @@ fn a_highlighted_map_art_symbol_applies_only_once_it_is_chosen() {
     panel.key(Key::Enter, Modifiers::NONE);
     settle(&mut panel);
     assert!(panel.app().three_d_dialog.is_some(), "Enter in the list keeps the dialog open");
-    let maps = vectorcraft_effects::surface_maps(&json!({"mapArt": state(&panel).0}));
+    let maps = vectorwaraq_effects::surface_maps(&json!({"mapArt": state(&panel).0}));
     assert_eq!(maps.iter().map(|m| (m.surface, m.symbol.as_str())).collect::<Vec<_>>(), [(1, "Mark")], "Enter maps the symbol");
 }
 
@@ -228,7 +228,7 @@ fn plot_size() -> egui::Vec2 {
     let mut plot = None;
     crate::testing::ui_context()
         .run_ui(Default::default(), |ui| {
-            let size = craft::ui::runtime::env::Env::of(ui).tokens.size.plot;
+            let size = waraq::ui::runtime::env::Env::of(ui).tokens.size.plot;
             plot = Some(vec2(size.width, size.height));
         })
         .textures_delta
@@ -244,7 +244,7 @@ fn map_art_surface_preview_takes_the_themes_plot_size() {
     let tree = h.fixture.tree();
     let surface = h
         .fixture
-        .by_role(craft::ui::contract::Role::CANVAS)
+        .by_role(waraq::ui::contract::Role::CANVAS)
         .into_iter()
         .find(|t| tree.name_of(t.node) == Some("Surface"))
         .expect("Map Art shows the surface canvas");
@@ -254,7 +254,7 @@ fn map_art_surface_preview_takes_the_themes_plot_size() {
 
 #[test]
 fn map_art_maps_no_more_surfaces_than_an_object_takes() {
-    let max = vectorcraft_effects::MAX_MAPS;
+    let max = vectorwaraq_effects::MAX_MAPS;
     // A star with 36 points has 72 corners, so its solid has two caps and 72 walls.
     let corners: Vec<String> = (0..72)
         .map(|i| {
@@ -278,7 +278,7 @@ fn map_art_maps_no_more_surfaces_than_an_object_takes() {
 
 #[test]
 fn map_art_surfaces_follow_the_active_document() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     for d in ["M50 50L150 50L150 150L50 150Z", "M50 50L80 50L80 200L50 200Z"] {
         app.run("file.new", json!({"width":300,"height":300})).unwrap();
         app.run("path.create", json!({"d": d})).unwrap();
@@ -311,7 +311,7 @@ fn automatic_smooth_shading_previews_saves_and_respects_cancel_and_one_step_undo
     let gradients = |h: &ThreeD| {
         let app = h.app();
         let state = app.session.doc().unwrap();
-        let art = vectorcraft_effects::revolve_art(state.doc.node(state.selection.objects[0]).unwrap()).unwrap();
+        let art = vectorwaraq_effects::revolve_art(state.doc.node(state.selection.objects[0]).unwrap()).unwrap();
         let mut count = 0;
         art.walk(&mut |face| {
             count += face
@@ -319,7 +319,7 @@ fn automatic_smooth_shading_previews_saves_and_respects_cancel_and_one_step_undo
                 .items
                 .iter()
                 .filter(
-                    |item| matches!(item, vectorcraft_doc::AppearanceItem::Fill(f) if matches!(f.paint, vectorcraft_doc::color::Paint::Gradient(_))),
+                    |item| matches!(item, vectorwaraq_doc::AppearanceItem::Fill(f) if matches!(f.paint, vectorwaraq_doc::color::Paint::Gradient(_))),
                 )
                 .count();
         });
@@ -343,9 +343,9 @@ fn automatic_smooth_shading_previews_saves_and_respects_cancel_and_one_step_undo
             let app = h.app();
             let state = app.session.doc().unwrap();
             let node = state.doc.node(state.selection.objects[0]).unwrap();
-            let loaded = vectorcraft_format::load(&vectorcraft_format::save(&state.doc, false)).unwrap();
+            let loaded = vectorwaraq_format::load(&vectorwaraq_format::save(&state.doc, false)).unwrap();
             assert!(!node.appearance.effects[0].params.as_object().unwrap().contains_key("smoothShading"));
-            assert_eq!(vectorcraft_effects::revolve_art(loaded.node(node.id).unwrap()), vectorcraft_effects::revolve_art(node));
+            assert_eq!(vectorwaraq_effects::revolve_art(loaded.node(node.id).unwrap()), vectorwaraq_effects::revolve_art(node));
             drop(app);
             undo(&h);
         } else {
@@ -361,7 +361,7 @@ fn advanced_visibility_option_is_saved_resettable_and_leaves_preview_geometry_co
     let art = |h: &ThreeD| {
         let app = h.app();
         let state = app.session.doc().unwrap();
-        vectorcraft_effects::revolve_art(state.doc.node(state.selection.objects[0]).unwrap()).unwrap()
+        vectorwaraq_effects::revolve_art(state.doc.node(state.selection.objects[0]).unwrap()).unwrap()
     };
     let before = art(&h);
     h.set("expandVisibleOnly", json!(false));
@@ -372,7 +372,7 @@ fn advanced_visibility_option_is_saved_resettable_and_leaves_preview_geometry_co
     h.ok();
     let app = h.app();
     let state = app.session.doc().unwrap();
-    let loaded = vectorcraft_format::load(&vectorcraft_format::save(&state.doc, false)).unwrap();
+    let loaded = vectorwaraq_format::load(&vectorwaraq_format::save(&state.doc, false)).unwrap();
     assert_eq!(loaded.node(state.selection.objects[0]).unwrap().appearance.effects[0].params["expandVisibleOnly"], json!(true));
 }
 
@@ -421,7 +421,7 @@ fn the_track_cube_turns_the_classic_effects_live_in_one_undo_step() {
 #[test]
 fn the_track_cube_is_off_while_a_rotation_is_mixed() {
     use std::{cell::RefCell, rc::Rc};
-    let fields = Rc::new(RefCell::new(craft::ui::patterns::form_dialogs::DialogFields::from_pairs([
+    let fields = Rc::new(RefCell::new(waraq::ui::patterns::form_dialogs::DialogFields::from_pairs([
         ("rotationX", 0.0),
         ("rotationY", 10.0),
         ("rotationZ", 0.0),
@@ -429,8 +429,8 @@ fn the_track_cube_is_off_while_a_rotation_is_mixed() {
     fields.borrow_mut().set_mixed("rotationX");
     let shown = fields.clone();
     let params = [super::super::track_cube::row()];
-    let mut fixture = craft::ui::testing::Fixture::new(move |ui| {
-        craft::ui::patterns::form_dialogs::ParamRows::new("Rotation", &params, craft::ui::contract::Bind::bound(&mut *shown.borrow_mut())).show(ui);
+    let mut fixture = waraq::ui::testing::Fixture::new(move |ui| {
+        waraq::ui::patterns::form_dialogs::ParamRows::new("Rotation", &params, waraq::ui::contract::Bind::bound(&mut *shown.borrow_mut())).show(ui);
     });
     fixture.settle();
     // A mixed value holds no number: the drag leaves the three as they were.
@@ -456,7 +456,7 @@ fn the_bevel_reset_restores_the_bevel_settings_and_keeps_the_others() {
     h.set("__page", json!("object"));
     // PLAN: assumed the button's name "Reset" (the bevel group's)
     h.press("Reset");
-    let defaults = vectorcraft_effects::default_params(EXTRUDE).unwrap();
+    let defaults = vectorwaraq_effects::default_params(EXTRUDE).unwrap();
     let fields = h.fields();
     for key in ["bevel", "bevelWidth", "bevelHeight", "bevelRepeat", "bevelSpace", "bevelInside", "bevelBothSides"] {
         assert!(same(&h.json(key), &defaults[key]), "reset: {key}");
@@ -474,7 +474,7 @@ fn the_bevel_reset_restores_the_bevel_settings_and_keeps_the_others() {
 /// The Bevel heading is a section named Bevel that holds its Reset, on its own line between Cap and Bevel Shape.
 #[test]
 fn the_bevel_heading_is_a_section_between_cap_and_bevel_shape() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     let mut h = drawn(SQUARE, EXTRUDE);
     h.set("__page", json!("object"));
     let (cap, reset, shape) = (h.target("Cap").rect, h.target("Reset").rect, h.target("Bevel Shape").rect);
@@ -490,9 +490,9 @@ fn the_bevel_heading_is_a_section_between_cap_and_bevel_shape() {
 /// share, shows its percent sign.
 #[test]
 fn the_bevel_repeat_and_the_revolve_segments_show_no_unit() {
-    use craft::ui::patterns::form_dialogs::DialogFields;
-    use craft::ui::runtime::env::UnitKind;
-    let app = VectorcraftApp::new(Session::new(), crate::Services::default());
+    use waraq::ui::patterns::form_dialogs::DialogFields;
+    use waraq::ui::runtime::env::UnitKind;
+    let app = VectorwaraqApp::new(Session::new(), crate::Services::default());
     let unit = |effect: &str, page: &str, key: &str| {
         let data = super::super::three_d::data(&app, Some(effect), &serde_json::Map::new());
         let mut fields = DialogFields::new();
@@ -508,10 +508,10 @@ fn the_bevel_repeat_and_the_revolve_segments_show_no_unit() {
 /// document's unit: "pt" in a points document, "px" in a pixels one, "mm" in a millimeters one, "in" in an inches one.
 #[test]
 fn the_3d_length_rows_show_the_document_unit() {
-    use craft::ui::patterns::form_dialogs::DialogFields;
-    use craft::ui::runtime::env::UnitKind;
-    use vectorcraft_doc::Unit;
-    let app = VectorcraftApp::new(Session::new(), crate::Services::default());
+    use waraq::ui::patterns::form_dialogs::DialogFields;
+    use waraq::ui::runtime::env::UnitKind;
+    use vectorwaraq_doc::Unit;
+    let app = VectorwaraqApp::new(Session::new(), crate::Services::default());
     let unit = |general: Unit, effect: &str, page: &str, key: &str| {
         let mut data = super::super::three_d::data(&app, Some(effect), &serde_json::Map::new());
         data.unit = general;
@@ -549,7 +549,7 @@ fn the_3d_length_rows_show_the_document_unit() {
 /// number typed there is read in millimeters and kept unrounded; Up steps by a millimeter step.
 #[test]
 fn a_3d_dialog_in_a_millimeters_document_shows_its_lengths_in_millimeters() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     let rows = [
         (CLASSIC_EXTRUDE, "object", "depth", "Depth"),
         (CLASSIC_REVOLVE, "object", "offset", "Offset"),
@@ -557,7 +557,7 @@ fn a_3d_dialog_in_a_millimeters_document_shows_its_lengths_in_millimeters() {
         (REVOLVE, "rotation", "offset", "Offset"),
     ];
     for (effect, page, key, name) in rows {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width":300,"height":300,"units":"Millimeters"})).unwrap();
         app.run("path.create", json!({"d": SQUARE})).unwrap();
         let mut h = opened(app, json!({"effect": effect, "item": null}));
@@ -704,7 +704,7 @@ fn lighting_presets_cancel_restores_an_existing_custom_light_rig() {
 
 /// The color well named Color, with the color it shows.
 fn color_well(h: &ThreeD) -> Option<String> {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     let tree = h.fixture.tree();
     let well = h.fixture.by_role(Role::COLOR_WELL).into_iter().find(|t| tree.name_of(t.node) == Some("Color"));
     well.and_then(|t| tree.value_of(t.node).map(str::to_owned))

@@ -5,17 +5,17 @@
 use std::sync::Arc;
 
 use serde_json::Value;
-use vectorcraft_doc::color::{Color, Paint};
-use vectorcraft_doc::links::LinkInfo;
-use vectorcraft_doc::{
+use vectorwaraq_doc::color::{Color, Paint};
+use vectorwaraq_doc::links::LinkInfo;
+use vectorwaraq_doc::{
     Appearance, BlendSpec, Document, EnvelopeKind, ImageBlob, ImageObject, LiveShape, MAX_COORD, Node, NodeKind, OpacityMask, Symbol,
 };
-use vectorcraft_format::{
+use vectorwaraq_format::{
     ICC_MIME, MAX_PRECISION, PRETTY_MAX_BYTES, PRETTY_MAX_OBJECTS, SaveOptions, load, load_file, pdf_content, save_file, save_with,
 };
-use vectorcraft_geom::path::{Anchor, PathData, SubPath};
-use vectorcraft_geom::{Affine, Point};
-use vectorcraft_testkit::fixtures::DocBuilder;
+use vectorwaraq_geom::path::{Anchor, PathData, SubPath};
+use vectorwaraq_geom::{Affine, Point};
+use vectorwaraq_testkit::fixtures::DocBuilder;
 
 fn json_of(bytes: &[u8]) -> Value {
     serde_json::from_slice(bytes).unwrap()

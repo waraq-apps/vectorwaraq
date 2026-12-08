@@ -5,8 +5,8 @@
 //! also edits.
 
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::{Effect, Node};
-use vectorcraft_render::effects;
+use vectorwaraq_doc::{Effect, Node};
+use vectorwaraq_render::effects;
 
 use super::super::appearance::{edit_targets, index_param, item_target};
 use super::super::brushsym::{normalize, selection_art, store_symbol};

@@ -1,12 +1,12 @@
 //! PostScript print jobs: DSC page comments, the setup of each sheet, and a file the PostScript
 //! reader reads back.
 
-use vectorcraft_color::{
+use vectorwaraq_color::{
     Color, Freeform, FreeformPoint, Gradient, GradientGeom, GradientKind, GradientMethod, GradientPaint, GradientSpread, GradientStop, Paint, Swatch,
 };
-use vectorcraft_doc::{Appearance, CharStyle, Document, Node, NodeId, NodeKind, StrokeGradientMode, TextObject};
-use vectorcraft_geom::{Affine, Point, Rect, Vec2, shapes};
-use vectorcraft_testkit::raster::{Image, render_region};
+use vectorwaraq_doc::{Appearance, CharStyle, Document, Node, NodeId, NodeKind, StrokeGradientMode, TextObject};
+use vectorwaraq_geom::{Affine, Point, Rect, Vec2, shapes};
+use vectorwaraq_testkit::raster::{Image, render_region};
 
 use super::*;
 
@@ -118,7 +118,7 @@ fn separations_screens_flatness_negatives_and_tiles() {
 /// painted `under`, when there is one, then `art`.
 fn over(under: Option<Paint>, art: &[Node]) -> Document {
     let mut d = Document::new(200.0, 100.0);
-    d.color_mode = vectorcraft_doc::ColorMode::Cmyk;
+    d.color_mode = vectorwaraq_doc::ColorMode::Cmyk;
     d.swatches.push(Swatch { name: "Ink".into(), paint: Paint::solid(Color::cmyk(0.0, 0.0, 0.0, 1.0)), global: true, spot: true });
     let layer = d.layers[0].id;
     let under = under.map(|p| Node::path(NodeId(0), shapes::rectangle(Rect::new(0.0, 0.0, 200.0, 100.0)), Appearance::basic(p, Paint::None, 0.0)));
@@ -143,7 +143,7 @@ fn plate_of(d: &Document, ink: &str, level: Level) -> (Image, Image) {
 fn separation(d: &Document, ink: &str, level: Level) -> (Document, EpsOutput) {
     let area = Rect::new(0.0, 0.0, 200.0, 100.0);
     let settings = serde_json::from_value(serde_json::json!({"output": {"mode": "separations"}})).unwrap();
-    let plan = vectorcraft_pdf::plan(d, &vectorcraft_pdf::PrintOptions { settings, postscript: true, ..Default::default() }).unwrap();
+    let plan = vectorwaraq_pdf::plan(d, &vectorwaraq_pdf::PrintOptions { settings, postscript: true, ..Default::default() }).unwrap();
     let i = plan.sheets.iter().find(|s| s.ink.as_ref().is_some_and(|p| p.name == ink)).and_then(|s| s.plate).unwrap();
     let plate = &plan.plates[i];
     let page = PrintPage {
@@ -474,14 +474,14 @@ fn typed(words: &str, family: &str) -> Document {
 }
 
 /// The regular face of `family`.
-fn face_of(family: &str) -> std::sync::Arc<vectorcraft_text::FontFace> {
-    vectorcraft_text::FontDb::global().face(family, "Regular").unwrap()
+fn face_of(family: &str) -> std::sync::Arc<vectorwaraq_text::FontFace> {
+    vectorwaraq_text::FontDb::global().face(family, "Regular").unwrap()
 }
 
 /// The bundled fallback face as another family `family` (13 characters, like the bundled name),
 /// whose license flags (OS/2 `fsType`) are `fs`.
 fn licensed(family: &str, fs: u16) -> String {
-    let fallback = vectorcraft_text::FALLBACK_FAMILY;
+    let fallback = vectorwaraq_text::FALLBACK_FAMILY;
     let mut bytes = face_of(fallback).file_data().to_vec();
     let utf16 = |s: &str| s.encode_utf16().flat_map(u16::to_be_bytes).collect::<Vec<u8>>();
     for (from, to) in [(utf16(fallback), utf16(family)), (fallback.as_bytes().to_vec(), family.as_bytes().to_vec())] {
@@ -496,8 +496,8 @@ fn licensed(family: &str, fs: u16) -> String {
     let os2 = (0..tables).map(|i| 12 + 16 * i).find(|r| &bytes[*r..*r + 4] == b"OS/2").unwrap();
     let off = u32::from_be_bytes(bytes[os2 + 8..os2 + 12].try_into().unwrap()) as usize;
     bytes[off + 8..off + 10].copy_from_slice(&fs.to_be_bytes());
-    vectorcraft_text::FontDb::global().add_font(bytes);
-    assert!(vectorcraft_text::FontDb::global().has_family(family));
+    vectorwaraq_text::FontDb::global().add_font(bytes);
+    assert!(vectorwaraq_text::FontDb::global().has_family(family));
     family.into()
 }
 
@@ -519,14 +519,14 @@ fn fonts_job(fonts: PrintFonts) -> PrintJob {
 #[test]
 fn type_prints_as_outlines_unless_the_job_sends_fonts() {
     assert_eq!(PrintJob::default().fonts, PrintFonts::Outlines);
-    let d = typed("AAB", vectorcraft_text::FALLBACK_FAMILY);
+    let d = typed("AAB", vectorwaraq_text::FALLBACK_FAMILY);
     let ps = text(&print(&[page(&d, None)], &[0], &PrintJob::default()).unwrap());
     assert!(!ps.contains("FontType") && !ps.contains("> show") && !ps.contains("Resources:"), "{ps}");
 }
 
 #[test]
 fn subset_downloads_used_glyphs_once_per_page() {
-    let d = typed("AAB", vectorcraft_text::FALLBACK_FAMILY);
+    let d = typed("AAB", vectorwaraq_text::FALLBACK_FAMILY);
     let sheets = [page(&d, None), PrintPage { ink: Some(("Black", 60.0, 45.0)), ..page(&d, None) }];
     for level in [Level::Two, Level::Three] {
         let out = print(&sheets, &[0, 1, 0], &PrintJob { level, ..fonts_job(PrintFonts::Subset) }).unwrap();
@@ -556,13 +556,13 @@ fn subset_downloads_used_glyphs_once_per_page() {
     assert!(outlined.ink() > 200, "{}", outlined.ink());
     let (a, b) = (outlined.ink() as f64, shown.ink() as f64);
     assert!((a - b).abs() < a * 0.05, "outlines {a} px, fonts {b} px");
-    vectorcraft_testkit::raster::assert_similar(&outlined, &shown, 24.0, 0.002);
+    vectorwaraq_testkit::raster::assert_similar(&outlined, &shown, 24.0, 0.002);
 }
 
 #[test]
 fn complete_downloads_whole_font_once_before_pages() {
-    let d = typed("AAB", vectorcraft_text::FALLBACK_FAMILY);
-    let glyphs = face_of(vectorcraft_text::FALLBACK_FAMILY).glyph_count() as usize;
+    let d = typed("AAB", vectorwaraq_text::FALLBACK_FAMILY);
+    let glyphs = face_of(vectorwaraq_text::FALLBACK_FAMILY).glyph_count() as usize;
     assert!(glyphs > 256, "{glyphs}");
     let out = print(&[page(&d, None)], &[0, 0], &fonts_job(PrintFonts::Complete)).unwrap();
     let ps = text(&out);
@@ -591,9 +591,9 @@ fn complete_downloads_whole_font_once_before_pages() {
 
 #[test]
 fn none_references_font_without_downloading_it() {
-    let face = face_of(vectorcraft_text::FALLBACK_FAMILY);
+    let face = face_of(vectorwaraq_text::FALLBACK_FAMILY);
     let name = face.postscript_name();
-    let d = typed("AAB", vectorcraft_text::FALLBACK_FAMILY);
+    let d = typed("AAB", vectorwaraq_text::FALLBACK_FAMILY);
     let out = print(&[page(&d, None)], &[0, 0], &fonts_job(PrintFonts::Resident)).unwrap();
     let ps = text(&out);
     assert!(!ps.contains("FontType") && !ps.contains("setcachedevice") && !ps.contains("%%BeginResource"), "{ps}");
@@ -642,9 +642,9 @@ fn forbidden_font_stays_art_with_a_note() {
 
 #[test]
 fn complete_large_font_fails_before_partial_output() {
-    let face = face_of(vectorcraft_text::FALLBACK_FAMILY);
+    let face = face_of(vectorwaraq_text::FALLBACK_FAMILY);
     let gid = face.glyph_for('A');
-    let elements = vectorcraft_text::FontDb::global().outline(&face, gid).elements().len();
+    let elements = vectorwaraq_text::FontDb::global().outline(&face, gid).elements().len();
     let mut job = fonts::FontJob::new(PrintFonts::Complete);
     let (i, _) = job.glyph(face.id(), gid, elements).unwrap();
     let used = job.every_glyph(&fonts::UsedGlyphs::from([(i, std::collections::BTreeSet::from([gid]))]));
@@ -661,7 +661,7 @@ fn complete_large_font_fails_before_partial_output() {
 
 #[test]
 fn type_left_out_for_the_page_limit_sends_none_of_its_glyphs() {
-    let family = vectorcraft_text::FALLBACK_FAMILY;
+    let family = vectorwaraq_text::FALLBACK_FAMILY;
     let face = face_of(family);
     let kept = typed("A", family);
     let mut both = kept.clone();
@@ -686,12 +686,12 @@ fn type_left_out_for_the_page_limit_sends_none_of_its_glyphs() {
 
 #[test]
 fn ruby_prints_as_outlines_where_the_canvas_draws_it() {
-    let family = vectorcraft_text::FALLBACK_FAMILY;
+    let family = vectorwaraq_text::FALLBACK_FAMILY;
     let mut d = Document::new(200.0, 100.0);
     let layer = d.layers[0].id;
     let style = CharStyle { font_family: family.into(), size: 24.0, fill: Paint::solid(Color::BLACK), ..CharStyle::default() };
     let mut t = TextObject::point(Point::new(20.0, 60.0), "AB", style);
-    t.ruby = vec![vectorcraft_doc::RubySpan::new(0, 2, "xy")];
+    t.ruby = vec![vectorwaraq_doc::RubySpan::new(0, 2, "xy")];
     let n = Node::new(d.alloc_id(), NodeKind::Text(Box::new(t)));
     d.insert(Some(layer), 0, n).unwrap();
     let area = Rect::new(36.0, 36.0, 236.0, 136.0);
@@ -707,6 +707,6 @@ fn ruby_prints_as_outlines_where_the_canvas_draws_it() {
         if fonts == PrintFonts::Subset {
             assert_eq!(procs(&ps), 2, "{ps}");
         }
-        vectorcraft_testkit::raster::assert_similar(&outlined, &shown, 24.0, 0.002);
+        vectorwaraq_testkit::raster::assert_similar(&outlined, &shown, 24.0, 0.002);
     }
 }

@@ -3,11 +3,11 @@
 //! labels show, and whether only the swatches selected in the Swatches panel are drawn. It
 //! previews on the canvas and runs `addon.color.swatchLegend` on OK.
 
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamDialog, ParamKind};
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamDialog, ParamKind};
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::addons::dialogs::{self, Spec};
 use crate::canvas::rulers::general_lengths;
 
@@ -42,7 +42,7 @@ pub(crate) fn params(fields: &DialogFields) -> Value {
 
 /// Opens Create Swatch Legend's dialog on the command's defaults, each swatch showing its own values. The colour
 /// swatches selected in the Swatches panel are read once, when it opens.
-pub(crate) fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let picked = crate::panels::swatches::selected(app);
     let names: Vec<FieldValue> = app
         .session

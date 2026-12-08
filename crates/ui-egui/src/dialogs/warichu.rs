@@ -11,17 +11,17 @@
 //! Behavior reference (public documentation):
 //! <https://helpx.adobe.com/illustrator/using/formatting-asian-characters.html>.
 
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind};
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind};
 // PLAN: assumed path of `UnitKind`
-use craft::ui::runtime::env::UnitKind;
+use waraq::ui::runtime::env::UnitKind;
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::WarichuAlign;
-use vectorcraft_doc::text::{MAX_WARICHU_GAP, WARICHU_LINES, WARICHU_SCALE};
+use vectorwaraq_doc::WarichuAlign;
+use vectorwaraq_doc::text::{MAX_WARICHU_GAP, WARICHU_LINES, WARICHU_SCALE};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 // PLAN: assumed `LengthUnits` path
-use craft::ui::runtime::env::LengthUnits;
+use waraq::ui::runtime::env::LengthUnits;
 
 /// The dialog kind of Warichu Settings.
 pub const KIND: &str = "warichuSettings";
@@ -67,7 +67,7 @@ fn rows(lengths: LengthUnits) -> Vec<Param> {
 }
 
 /// Open Warichu Settings on the characters the Character panel acts on.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     crate::panels::character::text_style(app).ok_or("select some type first")?;
     let target = crate::panels::character::format_target_kept(app)?;
     let active = app.session.active().ok_or("no document")?;
@@ -139,38 +139,38 @@ fn params(fields: &DialogFields, initial: &DialogFields) -> Map<String, Value> {
 /// control channel and the user's clicks reach it.
 #[cfg(test)]
 pub(super) mod driver {
-    use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog};
+    use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog};
     // PLAN: assumed paths of `DialogId` and `StackDialog`
-    use craft::ui::dialog::{DialogId, StackDialog};
+    use waraq::ui::dialog::{DialogId, StackDialog};
     use serde_json::Value;
 
-    use crate::VectorcraftApp;
+    use crate::VectorwaraqApp;
 
-    fn ctx(app: &VectorcraftApp) -> egui::Context {
+    fn ctx(app: &VectorwaraqApp) -> egui::Context {
         app.ui_ctx.clone().expect("installed")
     }
 
-    fn id(app: &VectorcraftApp) -> DialogId {
+    fn id(app: &VectorwaraqApp) -> DialogId {
         app.dialogs().expect("window").with(|h| h.get::<HostedParamDialog>().map(|d| d.id())).expect("a hosted dialog is open")
     }
 
     /// Is a hosted dialog open?
-    pub fn is_open(app: &VectorcraftApp) -> bool {
+    pub fn is_open(app: &VectorwaraqApp) -> bool {
         app.dialogs().is_some_and(|d| d.with(|h| h.get::<HostedParamDialog>().is_some()))
     }
 
     /// The open dialog's values.
-    pub fn fields(app: &VectorcraftApp) -> DialogFields {
+    pub fn fields(app: &VectorwaraqApp) -> DialogFields {
         app.dialogs().expect("window").with(|h| h.get::<HostedParamDialog>().map(|d| d.fields().clone())).expect("a hosted dialog is open")
     }
 
     /// Sets a field as automation does.
-    pub fn set(app: &mut VectorcraftApp, key: &str, value: Value) {
+    pub fn set(app: &mut VectorwaraqApp, key: &str, value: Value) {
         try_set(app, key, value).expect("the field takes the value");
     }
 
     /// Sets a field as automation does, with the dialog's refusal.
-    pub fn try_set(app: &mut VectorcraftApp, key: &str, value: Value) -> Result<(), String> {
+    pub fn try_set(app: &mut VectorwaraqApp, key: &str, value: Value) -> Result<(), String> {
         let (ctx, id) = (ctx(app), id(app));
         app.dialogs().expect("window").with(|h| h.set_json_field(&ctx, id, key, value))
     }
@@ -178,7 +178,7 @@ pub(super) mod driver {
     /// Steps a focused number field up once and clicks the dialog's OK button.
     pub fn step_number_and_ok(panel: &mut crate::tests::panel_harness::Panel, label: &str) {
         panel.frame();
-        let field = panel.rect_role(label, craft::ui::contract::Role::SPIN_BUTTON).center();
+        let field = panel.rect_role(label, waraq::ui::contract::Role::SPIN_BUTTON).center();
         panel.click_at(field);
         panel.key(egui::Key::ArrowUp, egui::Modifiers::NONE);
         panel.key(egui::Key::Tab, egui::Modifiers::NONE);
@@ -186,13 +186,13 @@ pub(super) mod driver {
     }
 
     /// Runs the frame's pump.
-    pub fn pump(app: &mut VectorcraftApp) {
+    pub fn pump(app: &mut VectorwaraqApp) {
         let ctx = ctx(app);
         crate::dialogs::host::pump(app, &ctx);
     }
 
     /// Presses OK: the dialog files its answer, the pump answers it and the dialog finishes.
-    pub fn ok(app: &mut VectorcraftApp) {
+    pub fn ok(app: &mut VectorwaraqApp) {
         let (ctx, id) = (ctx(app), id(app));
         let host = app.dialogs().expect("window");
         host.with(|h| h.confirm_by_id(&ctx, id));
@@ -201,7 +201,7 @@ pub(super) mod driver {
     }
 
     /// Presses Cancel.
-    pub fn cancel(app: &mut VectorcraftApp) {
+    pub fn cancel(app: &mut VectorwaraqApp) {
         let (ctx, id) = (ctx(app), id(app));
         app.dialogs().expect("window").with(|h| h.cancel_by_id(&ctx, id));
         pump(app);
@@ -212,12 +212,12 @@ pub(super) mod driver {
 mod tests {
     use super::driver;
     use super::*;
-    use vectorcraft_engine::Session;
-    use vectorcraft_engine::doc::{NodeId, NodeKind};
+    use vectorwaraq_engine::Session;
+    use vectorwaraq_engine::doc::{NodeId, NodeKind};
 
     /// A selected point type object with four characters.
-    fn app() -> (VectorcraftApp, u64) {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    fn app() -> (VectorwaraqApp, u64) {
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
         let id = app.run("text.create", json!({"x": 10, "y": 50, "text": "abcd"})).unwrap()["id"].as_u64().unwrap();
         app.run("select.set", json!({"ids": [id]})).unwrap();
@@ -225,7 +225,7 @@ mod tests {
     }
 
     /// (warichu, Lines, Line Gap, Scale, Alignment) of each run.
-    fn settings(app: &VectorcraftApp, id: u64) -> Vec<(bool, u8, f64, f64, WarichuAlign)> {
+    fn settings(app: &VectorwaraqApp, id: u64) -> Vec<(bool, u8, f64, f64, WarichuAlign)> {
         match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
             NodeKind::Text(t) => t
                 .runs
@@ -297,7 +297,7 @@ mod tests {
 
     #[test]
     fn warichu_settings_refuses_confirmation_in_another_drawing() {
-        use craft::ui::dialog::{HeldOk, dialog_id};
+        use waraq::ui::dialog::{HeldOk, dialog_id};
 
         let (mut app, source_id) = app();
         let source_before = settings(&app, source_id);
@@ -354,11 +354,11 @@ mod tests {
         driver::set(&mut app, "warichuLines", json!(4));
 
         app.run("select.set", json!({"ids": [second]})).unwrap();
-        let dialog = craft::ui::dialog::dialog_id(KIND);
+        let dialog = waraq::ui::dialog::dialog_id(KIND);
         crate::tests::picks::answer_dialog(&mut app, dialog, &[], true);
         assert_eq!(settings(&app, second), before, "the second text object keeps its formatting");
         assert_eq!(app.session.active().unwrap().history.undo.len(), undo);
-        assert!(matches!(app.dialogs().unwrap().with(|h| h.held_state(dialog)), Some(craft::ui::dialog::HeldOk::Refused(_))));
+        assert!(matches!(app.dialogs().unwrap().with(|h| h.held_state(dialog)), Some(waraq::ui::dialog::HeldOk::Refused(_))));
 
         app.run("select.set", json!({"ids": [first]})).unwrap();
         assert!(crate::dialogs::tests::confirm(&mut app));
@@ -370,10 +370,10 @@ mod tests {
     #[test]
     fn warichu_approval_refuses_to_change_restored_text() {
         let (mut app, id) = app();
-        let dir = vectorcraft_testkit::TempDir::new("warichu-revert");
+        let dir = vectorwaraq_testkit::TempDir::new("warichu-revert");
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
         let before = settings(&app, id);
         app.run("text.setFormat", json!({"ids": [id], "warichuLines": 3})).unwrap();
         app.run("ui.warichuSettings", json!({})).unwrap();
@@ -382,13 +382,13 @@ mod tests {
         app.run("file.revert", json!({"confirmed": true})).unwrap();
         app.run("select.set", json!({"ids": [id]})).unwrap();
         let undo = app.session.active().unwrap().history.undo.len();
-        let dialog = craft::ui::dialog::dialog_id(KIND);
+        let dialog = waraq::ui::dialog::dialog_id(KIND);
         crate::tests::picks::answer_dialog(&mut app, dialog, &[], true);
         assert_eq!(settings(&app, id), before);
         assert_eq!(app.session.active().unwrap().history.undo.len(), undo);
         assert!(matches!(
             app.dialogs().unwrap().with(|h| h.held_state(dialog)),
-            Some(craft::ui::dialog::HeldOk::Refused(reason)) if reason.as_str().contains("document was reverted")
+            Some(waraq::ui::dialog::HeldOk::Refused(reason)) if reason.as_str().contains("document was reverted")
         ));
 
         driver::cancel(&mut app);

@@ -2,8 +2,8 @@
 //! compound holds the paint, so a member's own appearance is never drawn.
 
 use serde_json::{Value, json};
-use vectorcraft_color::{BlendMode, Paint};
-use vectorcraft_doc::Knockout;
+use vectorwaraq_color::{BlendMode, Paint};
+use vectorwaraq_doc::Knockout;
 
 use crate::*;
 

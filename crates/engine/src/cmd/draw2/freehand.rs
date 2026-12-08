@@ -15,7 +15,7 @@ use super::{
 /// straight segment from its end back to its start: fitting round the gap would curve that segment
 /// on from both ends, past them and back.
 fn fit_freehand(pts: &[Point], tol: f64, closed: bool) -> SubPath {
-    let min = (tol * 0.3).max(vectorcraft_tools::draw2::MIN_FIT_TOLERANCE * 0.3);
+    let min = (tol * 0.3).max(vectorwaraq_tools::draw2::MIN_FIT_TOLERANCE * 0.3);
     let (Some(&p0), Some(&pn)) = (pts.first(), pts.last()) else { return SubPath::new(vec![], closed) };
     let mut kept: Vec<Point> = vec![p0];
     for &p in pts.iter().skip(1) {
@@ -43,7 +43,7 @@ fn fit_freehand(pts: &[Point], tol: f64, closed: bool) -> SubPath {
             (kept[i], corner)
         })
         .collect();
-    let sp = vectorcraft_tools::draw2::catmull_rom(&marked, false);
+    let sp = vectorwaraq_tools::draw2::catmull_rom(&marked, false);
     if sp.anchors.len() < 3 {
         // Two anchors closed would run back over the line itself.
         return SubPath::of(sp.anchors, closed && n > 2);
@@ -545,7 +545,7 @@ pub(crate) fn freehand_brushed(s: &mut Session, p: &Value, brush_name: Option<&s
     let pen = PenRecord::of_samples(&samples);
     let mut pts: Vec<Point> = samples.into_iter().map(|s| s.pt).collect();
     let tol = number_or(p, "fidelity", 1.5, C)?;
-    let (lo, hi) = (vectorcraft_tools::draw2::MIN_FIT_TOLERANCE, vectorcraft_tools::draw2::MAX_FIT_TOLERANCE);
+    let (lo, hi) = (vectorwaraq_tools::draw2::MIN_FIT_TOLERANCE, vectorwaraq_tools::draw2::MAX_FIT_TOLERANCE);
     if !(lo..=hi).contains(&tol) {
         return Err(bad(C, format!("`fidelity` must be from {lo} to {hi} pt")));
     }
@@ -877,10 +877,10 @@ pub(super) fn blob(s: &mut Session, p: &Value) -> Result<Value> {
         None | Some(Value::Null) => None,
         Some(_) => Some(number_or(p, "fidelity", 0.0, C)?),
     };
-    if fidelity.is_some_and(|f| !(vectorcraft_tools::draw2::MIN_FIDELITY..=100.0).contains(&f)) {
+    if fidelity.is_some_and(|f| !(vectorwaraq_tools::draw2::MIN_FIDELITY..=100.0).contains(&f)) {
         return Err(bad(C, "`fidelity` must be from 0.01 to 100 pt"));
     }
-    let tip = vectorcraft_tools::draw2::blob_tip(angle, roundness);
+    let tip = vectorwaraq_tools::draw2::blob_tip(angle, roundness);
     let squash = tip.inverse();
     // Width profiles use distance along the spine, so measure the pressure or wheel on the same
     // squashed points that the outline reads for a non-round tip.
@@ -914,7 +914,7 @@ pub(super) fn blob(s: &mut Session, p: &Value) -> Result<Value> {
                 Some(tol) => Some(pressure_region(&spine(Some(tol)), size, *variation, prof)?).filter(|r| !r.is_empty()),
                 None => None,
             };
-            let dab = || brush_region(&mapped_pts[..1], vectorcraft_tools::draw2::pressure_size(size, *variation, prof.at(0.0)));
+            let dab = || brush_region(&mapped_pts[..1], vectorwaraq_tools::draw2::pressure_size(size, *variation, prof.at(0.0)));
             match fitted {
                 Some(r) => r,
                 // Samples that all lie at one point give a spine with no length: one dab from the
@@ -923,7 +923,7 @@ pub(super) fn blob(s: &mut Session, p: &Value) -> Result<Value> {
             }
         }
         // A click: one dab as wide as the pen pressed or the wheel was set.
-        (Some((prof, variation)), false) => brush_region(&mapped_pts, vectorcraft_tools::draw2::pressure_size(size, *variation, prof.at(0.0))),
+        (Some((prof, variation)), false) => brush_region(&mapped_pts, vectorwaraq_tools::draw2::pressure_size(size, *variation, prof.at(0.0))),
         (None, _) => {
             let fitted = fidelity
                 .filter(|_| pts.len() > 1)

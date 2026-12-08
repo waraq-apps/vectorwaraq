@@ -19,25 +19,25 @@
 
 use std::ops::RangeInclusive;
 
-use craft::behavior::{ColumnWidth, Mixed};
-use craft::theme::variant::Tone;
-use craft::ui::choice::{Checkbox, Segmented};
-use craft::ui::contract::{Bind, Entry, MemoProps, Props as _, Show as _, ShowContainer as _};
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, FieldRefusal, HeldAnswer, HeldOk, StackDialog, dialog_id};
-use craft::ui::form::Field;
-use craft::ui::layout_components::Grid;
-use craft::ui::notices::{Notice, NoticeLayout};
-use craft::ui::patterns::form_dialogs::FormDialog;
-use craft::ui::pickers::Select;
-use craft::ui::primitives::{Glyph, IconSpec};
-use craft::ui::runtime::env::Label;
-use craft::ui::style::UiTokens;
-use craft::ui::text::{NumberField, TextField};
+use waraq::behavior::{ColumnWidth, Mixed};
+use waraq::theme::variant::Tone;
+use waraq::ui::choice::{Checkbox, Segmented};
+use waraq::ui::contract::{Bind, Entry, MemoProps, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, FieldRefusal, HeldAnswer, HeldOk, StackDialog, dialog_id};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::Grid;
+use waraq::ui::notices::{Notice, NoticeLayout};
+use waraq::ui::patterns::form_dialogs::FormDialog;
+use waraq::ui::pickers::Select;
+use waraq::ui::primitives::{Glyph, IconSpec};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::style::UiTokens;
+use waraq::ui::text::{NumberField, TextField};
 use egui::{Context, Ui};
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::GraphKind;
+use vectorwaraq_doc::GraphKind;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The dialog kind of Graph Type: its id on the host and the name automation reaches it by.
 pub const KIND: &str = "graphType";
@@ -53,7 +53,7 @@ const WIDTHS: RangeInclusive<f64> = 1.0..=1000.0;
 const DIVISIONS: RangeInclusive<f64> = 1.0..=100.0;
 const TICK_MARKS: RangeInclusive<f64> = 1.0..=20.0;
 /// The Line Width it takes for Draw Filled Lines, in points.
-const LINE_WIDTHS: RangeInclusive<f64> = vectorcraft_doc::MIN_FILLED_LINE_WIDTH..=vectorcraft_doc::MAX_FILLED_LINE_WIDTH;
+const LINE_WIDTHS: RangeInclusive<f64> = vectorwaraq_doc::MIN_FILLED_LINE_WIDTH..=vectorwaraq_doc::MAX_FILLED_LINE_WIDTH;
 /// The characters it keeps of a prefix or suffix.
 const AFFIX_CHARS: usize = 64;
 /// The divisions it draws an overridden value axis in while the axis has no count of its own.
@@ -347,9 +347,9 @@ fn axis_active(v: &GraphTypeValues, s: &GraphSubject, field: &str) -> bool {
 
 /// Open Graph Type on the options of the selected graph, or of the series picked in it with Group
 /// Selection. An error without a selected graph.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let queried = app.session.execute(COMMAND, &json!({})).map_err(|e| e.to_string())?;
-    let subject = vectorcraft_engine::graph_type_subject(&app.session).map_err(|e| e.to_string())?;
+    let subject = vectorwaraq_engine::graph_type_subject(&app.session).map_err(|e| e.to_string())?;
     let st = app.session.active().ok_or("no document open")?;
     let spec = st.doc.node(subject.id).and_then(|n| n.extras().graph.as_deref()).ok_or("select a graph")?;
     let mut fields = queried.as_object().cloned().unwrap_or_default();
@@ -377,7 +377,7 @@ pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
     if picked_kinds.next().is_some_and(|first| picked_kinds.any(|kind| kind != first)) {
         fields.insert("type".into(), Value::Null);
     }
-    let count = spec.rows.iter().map(Vec::len).max().unwrap_or(0).min(vectorcraft_doc::MAX_GRAPH_SERIES);
+    let count = spec.rows.iter().map(Vec::len).max().unwrap_or(0).min(vectorwaraq_doc::MAX_GRAPH_SERIES);
     let mut opened_overridden = [false; 2];
     for (axis, min, max) in [(&LEFT, spec.axis_min, spec.axis_max), (&RIGHT, spec.right_axis_min, spec.right_axis_max)] {
         opened_overridden[axis.index] = min.is_some() && max.is_some();
@@ -409,7 +409,7 @@ pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
 
 /// Runs once a frame before the dialog's pass: calculates the tick values again for the options
 /// and the document as they are now, and answers a filed OK with `graph.setType`.
-pub(crate) fn pump(app: &mut VectorcraftApp, _: &Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _: &Context) {
     let Some(dialogs) = app.dialogs() else { return };
     let id = dialog_id(KIND);
     let filed = dialogs.with(|host| {
@@ -434,7 +434,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _: &Context) {
 /// What OK does with the dialog as it is: nothing while another document is active (its graphs
 /// have ids of their own) or with nothing changed, else `graph.setType` with these parameters.
 /// `Err` while the dialog can't be applied.
-fn verdict(app: &VectorcraftApp, v: &GraphTypeValues, s: &GraphSubject) -> Result<Option<Value>, &'static str> {
+fn verdict(app: &VectorwaraqApp, v: &GraphTypeValues, s: &GraphSubject) -> Result<Option<Value>, &'static str> {
     let Some(st) = app.session.active().filter(|st| st.uid == s.doc) else {
         return Ok(None);
     };
@@ -573,13 +573,13 @@ fn pending(v: &GraphTypeValues, s: &GraphSubject) -> Value {
 }
 
 /// Whether the active document is the one the dialog opened on.
-fn on_its_document(app: &VectorcraftApp, s: &GraphSubject) -> bool {
+fn on_its_document(app: &VectorwaraqApp, s: &GraphSubject) -> bool {
     app.session.active().is_some_and(|st| (st.uid, st.reverts) == (s.doc, s.reverts))
 }
 
 /// What the calculated tick values were calculated for: the options they depend on and the
 /// revision of the active document, which an edit of the graph's data changes.
-fn calculated_for(app: &VectorcraftApp, v: &GraphTypeValues, s: &GraphSubject) -> Value {
+fn calculated_for(app: &VectorwaraqApp, v: &GraphTypeValues, s: &GraphSubject) -> Value {
     json!([pending(v, s), app.session.active().map(|st| st.revision)])
 }
 
@@ -587,7 +587,7 @@ fn calculated_for(app: &VectorcraftApp, v: &GraphTypeValues, s: &GraphSubject) -
 /// they were last calculated: the graph with the type, the value axis side and Separate Scales the
 /// dialog shows, and the picked series on the type and side picked for them. Nothing while another
 /// document is active.
-fn recalculate(app: &VectorcraftApp, d: &mut GraphTypeDialog) {
+fn recalculate(app: &VectorwaraqApp, d: &mut GraphTypeDialog) {
     let GraphTypeDialog { values: v, subject: s, .. } = d;
     if !on_its_document(app, s) {
         return;
@@ -596,19 +596,19 @@ fn recalculate(app: &VectorcraftApp, d: &mut GraphTypeDialog) {
     if s.calculated_for == key {
         return;
     }
-    let id = vectorcraft_doc::NodeId(s.graph_id);
+    let id = vectorwaraq_doc::NodeId(s.graph_id);
     let Some(mut spec) = app.session.active().and_then(|st| st.doc.node(id)?.extras().graph.as_deref().cloned()) else {
         return;
     };
     let graph = graph_kind(v, s);
     spec.series_kinds = series_kinds(v, s).into_iter().map(|kind| (kind != graph).then_some(kind)).collect();
     spec.kind = graph;
-    if let Some(side) = vectorcraft_doc::ValueAxisSide::parse(graph_axis(v, s)) {
+    if let Some(side) = vectorwaraq_doc::ValueAxisSide::parse(graph_axis(v, s)) {
         spec.value_axis = side;
     }
     spec.separate_scales = v.bool("separateScales");
     spec.right_series = right_series(v, s);
-    let before = std::mem::replace(&mut s.calculated, vectorcraft_engine::graph_calculated_axes(&spec));
+    let before = std::mem::replace(&mut s.calculated, vectorwaraq_engine::graph_calculated_axes(&spec));
     s.calculated_for = key;
     // Each tick value of an overridden axis that still holds the value calculated before takes the
     // new one, unless it is the value the graph had when the dialog opened.
@@ -727,8 +727,8 @@ fn same(a: &Value, b: &Value) -> bool {
 /// Point `p` at the graph and the series the dialog opened on when the selection no longer holds
 /// them: `id`, and `seriesIndexes` while series are picked and a type or a value axis goes to them.
 /// While the selection still holds them, the command reads it and keeps picked series selected.
-fn aim(app: &VectorcraftApp, s: &GraphSubject, p: &mut Value) {
-    let now = vectorcraft_engine::graph_type_subject(&app.session).ok();
+fn aim(app: &VectorwaraqApp, s: &GraphSubject, p: &mut Value) {
+    let now = vectorwaraq_engine::graph_type_subject(&app.session).ok();
     if now.is_some_and(|now| now.id.0 == s.graph_id && now.series == s.series) {
         return;
     }
@@ -872,7 +872,7 @@ fn type_options(ui: &mut Ui, v: &mut GraphTypeValues, s: &GraphSubject, kind: Gr
                 }
             });
             // Line Width sets how wide Draw Filled Lines draws the lines.
-            let shown = number(v, "lineWidth").unwrap_or(vectorcraft_doc::DEFAULT_FILLED_LINE_WIDTH);
+            let shown = number(v, "lineWidth").unwrap_or(vectorwaraq_doc::DEFAULT_FILLED_LINE_WIDTH);
             let enabled = active(v, s, "lineWidth");
             number_row(ui, v, "lineWidth", tl!("Line Width"), shown, &POINTS, enabled);
         }
@@ -1070,35 +1070,35 @@ fn paint_points(p: &egui::Painter, at: &dyn Fn(f32, f32) -> egui::Pos2, kind: Gr
 
 #[cfg(test)]
 mod tests {
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
     use super::*;
 
     /// A 400 by 400 document with a selected graph of type `kind`: series a and b over Q1 (1, 2)
     /// and Q2 (3, 4). The app has a window to host the dialog.
-    fn app_with_graph(kind: &str) -> VectorcraftApp {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    fn app_with_graph(kind: &str) -> VectorwaraqApp {
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
         app.run("graph.create", json!({"type": kind, "x": 0, "y": 0, "width": 200, "height": 150, "csv": ",a,b\nQ1,1,2\nQ2,3,4"})).unwrap();
         app
     }
 
-    fn ctx(app: &VectorcraftApp) -> Context {
+    fn ctx(app: &VectorwaraqApp) -> Context {
         app.ui_ctx.clone().unwrap()
     }
 
     /// The open dialog, read or changed by `f`.
-    fn with<R>(app: &VectorcraftApp, f: impl FnOnce(&mut GraphTypeDialog) -> R) -> R {
+    fn with<R>(app: &VectorwaraqApp, f: impl FnOnce(&mut GraphTypeDialog) -> R) -> R {
         app.dialogs().unwrap().with(|host| f(host.get_mut_by_id::<GraphTypeDialog>(dialog_id(KIND)).expect("Graph Type is open")))
     }
 
     /// `ui.dialog.set` on the open dialog.
-    fn set(app: &VectorcraftApp, key: &str, value: Value) -> Result<(), String> {
+    fn set(app: &VectorwaraqApp, key: &str, value: Value) -> Result<(), String> {
         let ctx = ctx(app);
         app.dialogs().unwrap().with(|host| host.set_json_field(&ctx, dialog_id(KIND), key, value))
     }
 
-    fn field(app: &VectorcraftApp, key: &str) -> Value {
+    fn field(app: &VectorwaraqApp, key: &str) -> Value {
         with(app, |d| d.json_fields().unwrap()[key].clone())
     }
 
@@ -1107,18 +1107,18 @@ mod tests {
     }
 
     /// The pump of one frame.
-    fn frame(app: &mut VectorcraftApp) {
+    fn frame(app: &mut VectorwaraqApp) {
         let ctx = ctx(app);
         pump(app, &ctx);
     }
 
-    fn is_open(app: &VectorcraftApp) -> bool {
+    fn is_open(app: &VectorwaraqApp) -> bool {
         app.dialogs().unwrap().with(|host| host.is_open::<GraphTypeDialog>())
     }
 
     /// OK through the host: the press files the values, the pump answers, and a second press closes
     /// the dialog the pump accepted. Whether it closed.
-    fn ok(app: &mut VectorcraftApp) -> bool {
+    fn ok(app: &mut VectorwaraqApp) -> bool {
         let (ctx, dialogs) = (ctx(app), app.dialogs().unwrap());
         if dialogs.with(|host| host.confirm_by_id(&ctx, dialog_id(KIND))) {
             return true;
@@ -1127,11 +1127,11 @@ mod tests {
         dialogs.with(|host| host.confirm_by_id(&ctx, dialog_id(KIND)))
     }
 
-    fn query(app: &mut VectorcraftApp) -> Value {
+    fn query(app: &mut VectorwaraqApp) -> Value {
         app.session.execute(COMMAND, &json!({})).unwrap()
     }
 
-    fn steps(app: &VectorcraftApp) -> usize {
+    fn steps(app: &VectorwaraqApp) -> usize {
         app.session.active().unwrap().history.undo.len()
     }
 
@@ -1140,7 +1140,7 @@ mod tests {
     #[test]
     fn real_cancelled_and_committed_controls_apply_only_the_accepted_graph_options() {
         use crate::tests::panel_harness::Panel;
-        use craft::ui::contract::Role;
+        use waraq::ui::contract::Role;
         use egui::{Key, Modifiers};
 
         for commit in [false, true] {
@@ -1224,7 +1224,7 @@ mod tests {
     #[test]
     fn typed_number_and_text_rows_reach_the_draft_only_when_committed() {
         use crate::tests::panel_harness::Panel;
-        use craft::ui::contract::Role;
+        use waraq::ui::contract::Role;
         use egui::{Key, Modifiers};
 
         let mut app = app_with_graph("column");
@@ -1308,7 +1308,7 @@ mod tests {
     /// side picked.
     #[test]
     fn the_menus_list_the_values_the_command_takes() {
-        let doc = vectorcraft_engine::find_command(COMMAND).unwrap().params;
+        let doc = vectorwaraq_engine::find_command(COMMAND).unwrap().params;
         let lists: [(&str, &[(&str, &str)]); 4] =
             [("valueAxis", &SIDES), ("tickLength", &TICK_LENGTHS), ("pieLegend", &PIE_LEGENDS), ("pieSort", &PIE_SORTS)];
         for (key, options) in lists {
@@ -1331,7 +1331,7 @@ mod tests {
     fn line_width_goes_with_draw_filled_lines() {
         let mut app = app_with_graph("line");
         open(&mut app).unwrap();
-        assert_eq!(field(&app, "lineWidth").as_f64(), Some(vectorcraft_doc::DEFAULT_FILLED_LINE_WIDTH));
+        assert_eq!(field(&app, "lineWidth").as_f64(), Some(vectorwaraq_doc::DEFAULT_FILLED_LINE_WIDTH));
         for (key, value) in [("connectPoints", json!(true)), ("filledLines", json!(true)), ("lineWidth", json!(6.5))] {
             set(&app, key, value).unwrap();
         }
@@ -1390,7 +1390,7 @@ mod tests {
         assert_eq!(set(&app, "axisMin", json!(1)), inactive("axisMin"), "calculated values take no input");
         set(&app, "overrideValues", json!(true)).unwrap();
         frame(&mut app);
-        let axis = |app: &VectorcraftApp| (field(app, "axisMin").as_f64(), field(app, "axisMax").as_f64(), field(app, "ticks").as_f64());
+        let axis = |app: &VectorwaraqApp| (field(app, "axisMin").as_f64(), field(app, "axisMax").as_f64(), field(app, "ticks").as_f64());
         assert_eq!(axis(&app), (Some(0.0), Some(4.0), Some(4.0)));
         let before = steps(&app);
         assert!(ok(&mut app));
@@ -1530,7 +1530,7 @@ mod tests {
         app.run(COMMAND, json!({"valueAxis": "both", "rightAxisMin": 100, "rightAxisMax": 200})).unwrap();
         open(&mut app).unwrap();
         assert_eq!(field(&app, "rightOverrideValues"), true);
-        let shown = |app: &VectorcraftApp| with(app, |d| shown_scale(&d.values, &d.subject, true).1);
+        let shown = |app: &VectorwaraqApp| with(app, |d| shown_scale(&d.values, &d.subject, true).1);
         assert_eq!(shown(&app), (0.0, 4.0), "the left scale, calculated");
         // With Separate Scales and a series on the right axis, the side shows its own bounds.
         set(&app, "separateScales", json!(true)).unwrap();
@@ -1552,7 +1552,7 @@ mod tests {
         app.run("select.set", json!({"ids": [second.0]})).unwrap();
         assert!(ok(&mut app));
         let kind =
-            |app: &mut VectorcraftApp, id: vectorcraft_doc::NodeId| app.session.execute(COMMAND, &json!({"id": id.0})).unwrap()["type"].clone();
+            |app: &mut VectorwaraqApp, id: vectorwaraq_doc::NodeId| app.session.execute(COMMAND, &json!({"id": id.0})).unwrap()["type"].clone();
         assert_eq!((kind(&mut app, first), kind(&mut app, second)), (json!("line"), json!("column")));
         // Picked series keep the type picked for them when the selection moves to the whole graph.
         let series = {
@@ -1586,7 +1586,7 @@ mod tests {
         let st = app.session.active().unwrap();
         let spec = st.doc.node(st.selection.objects[0]).unwrap().extras().graph.as_deref().unwrap();
         // The calculated values do not depend on the override the graph now has.
-        let stacked = vectorcraft_engine::graph_calculated_axes(spec)[0];
+        let stacked = vectorwaraq_engine::graph_calculated_axes(spec)[0];
         let sent = |q: &Value| (q["axisMin"].as_f64(), q["axisMax"].as_f64(), q["ticks"].as_u64());
         assert_eq!(sent(&q), (Some(stacked.0), Some(stacked.1), Some(stacked.2 as u64)));
         // Turned on first, the values filled for the column graph follow the type picked after it.
@@ -1636,7 +1636,7 @@ mod tests {
     /// The tick values are calculated again when the graph's data changes while the dialog is open.
     #[test]
     fn a_data_change_calculates_the_tick_values_again() {
-        let data = |app: &mut VectorcraftApp, csv: &str| app.session.execute("graph.setData", &json!({"csv": csv})).unwrap();
+        let data = |app: &mut VectorwaraqApp, csv: &str| app.session.execute("graph.setData", &json!({"csv": csv})).unwrap();
         let mut app = app_with_graph("column");
         open(&mut app).unwrap();
         assert_eq!(with(&app, |d| calculated(&d.subject, &LEFT)).1, 4.0);
@@ -1720,10 +1720,10 @@ mod tests {
     fn graph_type_refuses_to_change_the_restored_graph() {
         let mut app = app_with_graph("column");
         let graph = app.session.active().unwrap().selection.objects[0];
-        let dir = vectorcraft_testkit::TempDir::new("graph-type-revert");
+        let dir = vectorwaraq_testkit::TempDir::new("graph-type-revert");
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
         app.run(COMMAND, json!({"id": graph.0, "type": "bar"})).unwrap();
         open(&mut app).unwrap();
         set(&app, "type", json!("line")).unwrap();

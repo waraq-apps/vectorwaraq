@@ -3,10 +3,10 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, Document, Node, NodeId, NodeKind};
-use vectorcraft_engine::Session;
-use vectorcraft_geom::{PathData, Rect, shapes};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, Document, Node, NodeId, NodeKind};
+use vectorwaraq_engine::Session;
+use vectorwaraq_geom::{PathData, Rect, shapes};
 
 /// Execute a command and panic with context on error.
 #[track_caller]
@@ -58,7 +58,7 @@ pub fn select(s: &mut Session, ids: &[NodeId]) {
 /// decode the image and draws nothing. Place refuses such a file, so tests cut a placed one. The
 /// image is stored under the key of its new bytes. → `file.place`'s reply.
 pub fn place_cut_png(s: &mut Session, png: &[u8], params: Value) -> Value {
-    let mut p = json!({"name": "cut.png", "dataBase64": vectorcraft_format::base64_encode(png)});
+    let mut p = json!({"name": "cut.png", "dataBase64": vectorwaraq_format::base64_encode(png)});
     if let (Some(o), Value::Object(extra)) = (p.as_object_mut(), params) {
         o.extend(extra);
     }
@@ -70,7 +70,7 @@ pub fn place_cut_png(s: &mut Session, png: &[u8], params: Value) -> Value {
     let mut bytes = doc.images[&old].bytes.to_vec();
     let idat = bytes.windows(4).position(|w| w == b"IDAT").unwrap();
     bytes.truncate(idat + 8);
-    let cut = vectorcraft_doc::ImageBlob::new("image/png", bytes);
+    let cut = vectorwaraq_doc::ImageBlob::new("image/png", bytes);
     let key = cut.content_key();
     doc.images.insert(key.clone(), cut);
     if let Some(Node { kind: NodeKind::Image(im), .. }) = doc.node_mut(id) {

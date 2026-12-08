@@ -1,28 +1,28 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use craft::automation::actions::Action;
-use craft::automation::ui::actions::{ActionSelection, ActionsPanelCommands as C};
-use craft::keymap::CommandRef;
-use craft::ui::runtime::commands::CommandStates;
+use waraq::automation::actions::Action;
+use waraq::automation::ui::actions::{ActionSelection, ActionsPanelCommands as C};
+use waraq::keymap::CommandRef;
+use waraq::ui::runtime::commands::CommandStates;
 use serde_json::json;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::edits::DELETE_SETS;
 use super::menu::{menu_states, run};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::dialogs::action_insert_menu_item::InsertMenuItemDialog;
 use crate::dialogs::action_select_object::SelectObjectDialog;
 use crate::dialogs::action_stop::RecordStopDialog;
 
 /// An app without the built-in set: the tests' sets and actions are the only ones, at the indices they give.
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.ui.actions.clear_all();
     app
 }
 
 /// An app with sets "S1" and "S2" holding one action each, the second action current and selected.
-fn with_sets() -> VectorcraftApp {
+fn with_sets() -> VectorwaraqApp {
     let mut app = app();
     for set in ["S1", "S2"] {
         app.ui.actions.new_action(&format!("A in {set}"), Some(set.to_string())).unwrap();
@@ -32,7 +32,7 @@ fn with_sets() -> VectorcraftApp {
     app
 }
 
-fn enabled(app: &VectorcraftApp, command: C) -> bool {
+fn enabled(app: &VectorwaraqApp, command: C) -> bool {
     let mut states = CommandStates::new();
     menu_states(app, &mut states);
     states.get(&CommandRef::from(command)).is_some_and(|s| s.is_enabled())
@@ -57,7 +57,7 @@ fn the_panel_menu_states_follow_selection_recording_and_playback() {
 
     let mut app = with_sets();
     // Replace Actions… asks for a file: the app has a picker.
-    crate::tests::picks::install_files(&mut app, std::sync::Arc::new(craft::host::ScriptedFiles::held()));
+    crate::tests::picks::install_files(&mut app, std::sync::Arc::new(waraq::host::ScriptedFiles::held()));
     for (command, want) in [(C::Batch, true), (C::Play, true), (C::InsertStop, true), (C::Duplicate, true), (C::Replace, true), (C::ClearAll, true)] {
         assert_eq!(enabled(&app, command), want, "an action selected: {command:?}");
     }
@@ -82,7 +82,7 @@ fn the_panel_menu_states_follow_selection_recording_and_playback() {
 
 #[test]
 fn menu_insert_rows_open_their_dialog_on_the_selected_step_the_action_end_or_the_recording() {
-    let place = |app: &VectorcraftApp| {
+    let place = |app: &VectorwaraqApp| {
         app.dialogs().unwrap().with(|host| {
             let stop = host.get::<RecordStopDialog>().map(|d| d.target);
             let item = host.get::<InsertMenuItemDialog>().map(|d| d.target);
@@ -94,7 +94,7 @@ fn menu_insert_rows_open_their_dialog_on_the_selected_step_the_action_end_or_the
     let ids = [CommandRef::from(C::InsertStop).id, CommandRef::from(C::InsertMenuItem).id, "ui.action.selectObjectDialog".to_string()];
     for id in ids.iter().map(String::as_str) {
         let mut app = crate::testing::windowed(with_sets());
-        app.ui.actions.insert_step(1, 0, craft::automation::actions::ActionStep::new("a.b", json!({}))).unwrap();
+        app.ui.actions.insert_step(1, 0, waraq::automation::actions::ActionStep::new("a.b", json!({}))).unwrap();
         app.ui.actions_panel.expanded.insert("A in S2".into());
 
         app.ui.actions_panel.selected = Some(ActionSelection::Action(1));

@@ -2,7 +2,7 @@
 //! applies such a file.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::Unit;
+use vectorwaraq_doc::Unit;
 
 use crate::cmd::prefscmds::{PREF_GROUPS, PREF_SPECS, PREFS_FORMAT};
 use crate::*;
@@ -90,7 +90,7 @@ fn a_hand_written_file_sets_what_it_names_and_leaves_the_rest() {
     let mut s = Session::new();
     s.execute("prefs.set", &json!({"key": "historyStates", "value": 77})).unwrap();
     let text = r##"{
-        "format": "vectorcraft-preferences",
+        "format": "vectorwaraq-preferences",
         "version": 1,
         "prefs": {"uiAccent": "Violet", "keyboardIncrement": "3 pt", "guideColor": "#ABCDEF", "pathfinder": {}}
     }"##;
@@ -116,10 +116,10 @@ fn a_bad_preferences_file_is_refused_and_nothing_changes() {
         (json!({"data": "[]"}), "not a preferences file: no JSON object"),
         (json!({"data": "{\"version\": 1, \"prefs\": {}}"}), "no `format`"),
         (json!({"data": "{\"format\": \"vcprintpresets\", \"version\": 1, \"prefs\": {}}"}), "(format `vcprintpresets`)"),
-        (json!({"data": "{\"format\": \"vectorcraft-preferences\", \"prefs\": {\"uiAccent\": \"blue\"}}"}), "no `version`"),
-        (json!({"data": "{\"format\": \"vectorcraft-preferences\", \"version\": 0, \"prefs\": {\"uiAccent\": \"blue\"}}"}), "no `version`"),
+        (json!({"data": "{\"format\": \"vectorwaraq-preferences\", \"prefs\": {\"uiAccent\": \"blue\"}}"}), "no `version`"),
+        (json!({"data": "{\"format\": \"vectorwaraq-preferences\", \"version\": 0, \"prefs\": {\"uiAccent\": \"blue\"}}"}), "no `version`"),
         (json!({"data": file(json!({"uiAccent": "blue"})).replace("\"version\":1", "\"version\":2")}), "newer version of VectorWaraq (version 2)"),
-        (json!({"data": "{\"format\": \"vectorcraft-preferences\", \"version\": 1}"}), "no `prefs`"),
+        (json!({"data": "{\"format\": \"vectorwaraq-preferences\", \"version\": 1}"}), "no `prefs`"),
         (json!({"data": file(json!({}))}), "holds no preferences"),
         (json!({"data": file(json!({"uiAccent": "blue", "noSuchPreference": 1}))}), "unknown preference `noSuchPreference`"),
         (json!({"data": file(json!({"uiAccent": "blue", "showToolTips": 3}))}), "`showToolTips` must be true or false"),

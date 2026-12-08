@@ -1,28 +1,28 @@
-# VectorCraft — egui 0.37 migration plan
+# VectorWaraq — egui 0.37 migration plan
 
 **Status (2026-10-25, shared-docking reconciliation):** the published qualification remains checkpoint `83d6dd2d6603845978f949523e6da2b4945dcffb`, tested with post-PR-4113 `main` `6e7854967d6b8a094bfed809643bd957aa3ba66f` and the two `Id::unique` edits at `crates/ui-egui/src/dialogs/recolor.rs:384,725`; managed job `egui037-vector-postmerge-ci-20261025-1381` passed all 12 mandatory CI stages for that working tree, and publication commit `1072d0e263623882da68d8115934630abbef33ae` records it in PR #4173. The reviewed recolor code is already in `main`: `HEAD` and `origin/main` resolve the same blob `6050af15a3bf7b9a056df6dff347bda7690ad251` for that file.
 
-This checkout, at documentation-only follow-up `12fee85c9cbf9f7f1609a53bc67327b12e4f4dd1` (`M14: distinguish qualification from publication`), is locally reconciling upstream `main` `714434527e1a3e03c4b49096e30dd92b258aab50` (PR #4135: panels on craft-ui's shared docking, floating panels in OS windows). The four conflicted files were resolved by taking upstream's `dock.rs`, `panel_docking.rs` and `panel_docking/tests.rs` and deleting `floating.rs`; `git diff` against `714434527…` is empty for those three files, and no `crate::floating` or `mod floating` path remains. Managed CI job 1422 passed all 12 mandatory stages on the pre-merge tree (`12fee85c9…`); managed job `egui037-vector-combined-ci1443` subsequently passed all 12 mandatory CI stages on the combined working tree, including WASM. Independent integration reviews accepted the conflict resolutions and shared-library pins. This qualification covers the executable source and lockfile; the qualification prose was updated afterward to record that result. Native/platform GUI and IME workflows, final packages and paired app performance remain open.
+This checkout, at documentation-only follow-up `12fee85c9cbf9f7f1609a53bc67327b12e4f4dd1` (`M14: distinguish qualification from publication`), is locally reconciling upstream `main` `714434527e1a3e03c4b49096e30dd92b258aab50` (PR #4135: panels on waraq-ui's shared docking, floating panels in OS windows). The four conflicted files were resolved by taking upstream's `dock.rs`, `panel_docking.rs` and `panel_docking/tests.rs` and deleting `floating.rs`; `git diff` against `714434527…` is empty for those three files, and no `crate::floating` or `mod floating` path remains. Managed CI job 1422 passed all 12 mandatory stages on the pre-merge tree (`12fee85c9…`); managed job `egui037-vector-combined-ci1443` subsequently passed all 12 mandatory CI stages on the combined working tree, including WASM. Independent integration reviews accepted the conflict resolutions and shared-library pins. This qualification covers the executable source and lockfile; the qualification prose was updated afterward to record that result. Native/platform GUI and IME workflows, final packages and paired app performance remain open.
 
-**Historical status (superseded, not current acceptance):** the earlier reconciliation against `main` `8bf090b25389b48aa6f9d7415de57c9ce7ccf8cb` and managed job `egui037-vectorcraft-artboard-green-ci-20261025-0589` recorded 10,197 passing test executions, zero failures and 14 ignored, including the artboard-name geometry regression, input/IME fixtures, no-bundled-font checks and the web app build. The 0.36.2 lock table and the plan-time local craft-libs/CL-2F statements below are historical planning state. Current dependency pins (read from this checkout's `Cargo.toml` and `Cargo.lock` on 2026-10-25): `egui`, `eframe`, `egui-winit`, `egui-wgpu`, `egui_glow`, `egui_extras`, `egui_kittest`, `epaint`, `emath`, `ecolor`, `epaint_default_fonts` are `0.37.0` from `storytold/egui` rev `6d518fc799681571963842f95b55a6b68431b15a`; `egui_system_font_provider` has an unused patch at that same revision and is not in the resolved dependency graph; `winit` is `0.30.13` from `storytold/winit` rev `a517b3846ee8457d84ee4975110bfda6797c44dc`; `wgpu` is `30.0.1`; `kittest` is `0.5.0`; `accesskit`/`accesskit_winit` are `0.25.1`/`0.34.1`; `craft-ui`, `craft-window`, `craft-keymap`, `craft-print`, `craft-pdf` and `craft-docpath` use published `storytold/craft-libs` rev `a0916808f7d78bed8c7b90cdf937176015454a7f`, as do the `hayro-*` and `krilla` patches.
+**Historical status (superseded, not current acceptance):** the earlier reconciliation against `main` `8bf090b25389b48aa6f9d7415de57c9ce7ccf8cb` and managed job `egui037-vectorwaraq-artboard-green-ci-20261025-0589` recorded 10,197 passing test executions, zero failures and 14 ignored, including the artboard-name geometry regression, input/IME fixtures, no-bundled-font checks and the web app build. The 0.36.2 lock table and the plan-time local waraq-libs/CL-2F statements below are historical planning state. Current dependency pins (read from this checkout's `Cargo.toml` and `Cargo.lock` on 2026-10-25): `egui`, `eframe`, `egui-winit`, `egui-wgpu`, `egui_glow`, `egui_extras`, `egui_kittest`, `epaint`, `emath`, `ecolor`, `epaint_default_fonts` are `0.37.0` from `storytold/egui` rev `6d518fc799681571963842f95b55a6b68431b15a`; `egui_system_font_provider` has an unused patch at that same revision and is not in the resolved dependency graph; `winit` is `0.30.13` from `storytold/winit` rev `a517b3846ee8457d84ee4975110bfda6797c44dc`; `wgpu` is `30.0.1`; `kittest` is `0.5.0`; `accesskit`/`accesskit_winit` are `0.25.1`/`0.34.1`; `waraq-ui`, `waraq-window`, `waraq-keymap`, `waraq-print`, `waraq-pdf` and `waraq-docpath` use published `waraq-apps/waraq-libs` rev `a0916808f7d78bed8c7b90cdf937176015454a7f`, as do the `hayro-*` and `krilla` patches.
 
-**Earlier status (historical):** implementation revision 4, 2026-10-24. The VectorCraft migration is implemented in the
-`vectorcraft-implementation` worktree; this revision incorporates the final upstream-review repairs. At revision 4
+**Earlier status (historical):** implementation revision 4, 2026-10-24. The VectorWaraq migration is implemented in the
+`vectorwaraq-implementation` worktree; this revision incorporates the final upstream-review repairs. At revision 4
 the exact tree still needed a fresh managed build/test/lint run before publication; earlier managed evidence
 (`tests-12`, `lints-13`) is not claimed for those later edits. Every claim below remains source-grounded in the
 checkouts named here; historical compiler diagnostics and reviewer findings are clues, not acceptance evidence.
 
-**Assigned source:** `/home/codex/work/CraftApps/egui037-migration-20261022/vectorcraft-implementation` — the
-implementation worktree. The earlier pinned review checkout was `vectorcraft` at
+**Assigned source:** `/home/codex/work/WaraqApps/egui037-migration-20261022/vectorwaraq-implementation` — the
+implementation worktree. The earlier pinned review checkout was `vectorwaraq` at
 `8906073438a2f7f0d3634d460b900956134f65e6` (2026-10-23 11:50:04 +0700).
 **Worktree:** implementation worktree in place; earlier plan worktree `codex/egui-037-plan-20261022`.
 **Pinned review baselines:** revision 2 was
 `d8c6a7594015919751d2b83bbe0e44ee9fdb4696b4e5c90fb1f8ecbdf7335f83` (107,991 bytes), reviewed in
-`plan-reviews/vectorcraft-v2.md`; revision 1 was
+`plan-reviews/vectorwaraq-v2.md`; revision 1 was
 `70938f132709da9073910631e90364738e8df3dfc0d7b354920ba7910fc01fbe`, reviewed in
-`plan-reviews/vectorcraft-v1.md`. Both reviews are under
+`plan-reviews/vectorwaraq-v1.md`. Both reviews are under
 `/home/codex/work/ssd2/task-evidence/egui037-migration-20261022/`.
-**Remote drift snapshot:** `storytold/vectorcraft` main advanced from `8906073…` to
+**Remote drift snapshot:** `waraq-apps/vectorwaraq` main advanced from `8906073…` to
 `4a7cba0dd32e4ac249e4dc50af486b89531481aa` in two commits touching only
 `crates/cad/src/import/curve.rs` (DXF spline); see
 `/home/codex/work/ssd2/task-evidence/egui037-migration-20261022/remote-plan-bases-20261023-0632.json`.
@@ -32,14 +32,14 @@ implementation worktree. The earlier pinned review checkout was `vectorcraft` at
 
 This subsection records the current code after PR #4135; §§2–5 below remain the original planning record and are marked historical where the merged code replaced them.
 
-- **Desktop versus web/Wayland:** on the desktop, floating panels open in OS windows of their own through craft-ui's target-gated `native-windows` feature (`crates/ui-egui/Cargo.toml`, `crates/ui-egui/src/panel_docking.rs` module docs, `apps/vectorcraft/src/main.rs::native_input_hook`). On the web and on Wayland they float inside the app window (`panel_docking.rs`; `docs/control-protocol.md`).
-- **Removed app-side floating:** `crates/ui-egui/src/floating.rs` is deleted. `dock.rs` is now 137 lines and holds `panel_body` plus two scroll-bar tests; `panel_docking.rs` draws the canvas and panels through `craft_ui::docking::DockArea`, with the session-only `Runtime`, `inspect`, `hit_rects`, `known` and `valid`. The old `apply_pending_dock_width`, `cancel_legacy_drag`, `seed_dock_panel_width`, `note_dock_width`, `legacy_dock_default_width`, `shared_dock_default_width` and `dock_width_pending` symbols are gone. `tools_float.rs` keeps the Tools panel's own move state.
+- **Desktop versus web/Wayland:** on the desktop, floating panels open in OS windows of their own through waraq-ui's target-gated `native-windows` feature (`crates/ui-egui/Cargo.toml`, `crates/ui-egui/src/panel_docking.rs` module docs, `apps/vectorwaraq/src/main.rs::native_input_hook`). On the web and on Wayland they float inside the app window (`panel_docking.rs`; `docs/control-protocol.md`).
+- **Removed app-side floating:** `crates/ui-egui/src/floating.rs` is deleted. `dock.rs` is now 137 lines and holds `panel_body` plus two scroll-bar tests; `panel_docking.rs` draws the canvas and panels through `waraq_ui::docking::DockArea`, with the session-only `Runtime`, `inspect`, `hit_rects`, `known` and `valid`. The old `apply_pending_dock_width`, `cancel_legacy_drag`, `seed_dock_panel_width`, `note_dock_width`, `legacy_dock_default_width`, `shared_dock_default_width` and `dock_width_pending` symbols are gone. `tools_float.rs` keeps the Tools panel's own move state.
 - **Dock-width persistence:** `UiState::dock_width` is the app-owned preference. `panel_docking::main_width` clamps it into the default layout, `default_flags`/`Transaction::commit` writes a resized width back, `workspaces::Workspace` captures and applies it (test `saved_workspaces_restore_dock_width`), and `layout_migration` carries it across older preference files. No `PanelState` seeding is used for dock width.
 - **Tests:** `panel_docking/tests.rs` covers pointer/keyboard docking; `panel_docking/native_tests.rs` covers desktop OS windows (keyboard, drops, modal focus and `ui.docking` hit-rect filtering); `layout_migration/tests.rs` covers conversion of layouts saved before the canvas joined the shared dock; `dock.rs` retains two scroll-bar accessibility tests; `workspaces.rs` covers saved-width restore. These test surfaces are included in the combined-tree CI qualification recorded above; native GUI workflows remain a separate open gate.
 
 This plan is deliberately app-specific. The suite-wide dependency order and shared acceptance contract are in the
-local planning draft `craft-libs/docs/egui-037-suite-rollout.md` (not yet published at the time of writing); this
-document only records what VectorCraft must do, what it must prove and what remains unresolved. The shared
+local planning draft `waraq-libs/docs/egui-037-suite-rollout.md` (not yet published at the time of writing); this
+document only records what VectorWaraq must do, what it must prove and what remains unresolved. The shared
 lifecycle, capture-slot, performance and font-fixture contracts in that rollout and in
 `egui/docs/egui-037-migration-plan.md` apply here; this document does not weaken them.
 
@@ -47,8 +47,8 @@ lifecycle, capture-slot, performance and font-fixture contracts in that rollout 
 
 ## 1. Executive decision
 
-Migrate VectorCraft from its pre-migration coherent egui **0.36.2** family (then resolved from crates.io, with
-`craft-ui` and `craft-window` pinned to 0.36-era craft-libs revisions) to the selected **egui 0.37.0** family and the suite's
+Migrate VectorWaraq from its pre-migration coherent egui **0.36.2** family (then resolved from crates.io, with
+`waraq-ui` and `waraq-window` pinned to 0.36-era waraq-libs revisions) to the selected **egui 0.37.0** family and the suite's
 `winit 0.30.13` language fork, in a sequence that never leaves `main` with a mixed or unbuildable dependency graph.
 
 The migration is not a version-string bump:
@@ -62,7 +62,7 @@ The migration is not a version-string bump:
 2. 0.37's `WidgetType` → `accesskit::Role` deprecation/alias and variant renames, `Id`/`IdSalt` split, `Ui::scope_id`, screenshot callback, `FontsView` privacy,
    `ScrollArea::State::offset` privacy, `WidgetInfo.role`, `MouseWheelSource` and `accesskit::Role` changes are
    concrete compile/API changes. The historical diagnostics in
-   `/home/codex/work/ssd2/task-evidence/egui037-audit-20261022/{fork,stock}/vectorcraft.errors` already list many
+   `/home/codex/work/ssd2/task-evidence/egui037-audit-20261022/{fork,stock}/vectorwaraq.errors` already list many
    of them (35 entries; the fork and stock lists are identical). They are line-drifted clues, not a current
    acceptance baseline.
 3. The app has three behaviours that need explicit redesign, not mechanical renames:
@@ -74,19 +74,19 @@ The migration is not a version-string bump:
      `DeleteSurroundingBytes` in the selected fork; E21b `IMEOutput` payload for W27) for the canvas's custom text
      tool.
 4. Accessibility is now a build gate: `egui_kittest` 0.37 fails an input widget with no accessible name, and the
-   kittest harness sets `MissingGlyphPolicy::Panic`; production layout uses the default `Tofu` policy. VectorCraft
+   kittest harness sets `MissingGlyphPolicy::Panic`; production layout uses the default `Tofu` policy. VectorWaraq
    has many custom painted fields and custom combo boxes; every visible input needs a real name and role, not just
    a painted label.
-5. `egui` 0.37 no longer enables `default_fonts` by default. VectorCraft's `theme::install_fonts` starts from
+5. `egui` 0.37 no longer enables `default_fonts` by default. VectorWaraq's `theme::install_fonts` starts from
    `FontDefinitions::default()`; without the explicit feature its default families are empty, so text silently
    lays out as synthetic tofu in production and the `install_fonts` non-empty-family assertion fails. Enable
-   `egui/default_fonts` explicitly: kittest's own `[dev-dependencies]` fonts do not reach VectorCraft's tests.
+   `egui/default_fonts` explicitly: kittest's own `[dev-dependencies]` fonts do not reach VectorWaraq's tests.
 
 **Selected dependency set (primary):** approved, reachable `storytold/winit` revision containing W1–W15 (minus
 W5, plus replacement W20) and W17–W27 plus W15P and the bounded transfer API (D1a), and the complete `storytold/egui` P8 revision
 containing P2b, P7, P7b/E21b and P7c (D1b). Final SHAs are execution prerequisites created by that fork work; none
 is invented or asserted in this plan, and no intermediate fork stage becomes a production pin. The aiongg
-`craft/0.37` (`a4f9a17…`) and `winit craft/0.30.13-lang` (`8b35388b…`) trees remain research inputs, not production
+`waraq/0.37` (`a4f9a17…`) and `winit waraq/0.30.13-lang` (`8b35388b…`) trees remain research inputs, not production
 pins. **Fallback:** none for production. Stock 0.37.0 is the measurement/attribution arm only; it lacks E21b, W15P
 and P7c, so it cannot substitute for D1b. If the fork work cannot land, stop and report the open gates rather than
 publishing a mixed or reduced graph.
@@ -99,24 +99,24 @@ publishing a mixed or reduced graph.
 
 | Item | Exact reference | Use in this plan |
 |---|---|---|
-| VectorCraft pinned review baseline | `8906073438a2f7f0d3634d460b900956134f65e6` (2026-10-23 11:50:04 +0700) | Source for every anchor and the pre-change executable/lock; the assigned checkout stays here during plan repair |
-| VectorCraft remote main at drift snapshot | `4a7cba0dd32e4ac249e4dc50af486b89531481aa` | Two commits after the pinned baseline, both only `crates/cad/src/import/curve.rs` (DXF spline). Integration gate: rebase onto this (or later) main, preserve the DXF fix, and isolate it from migration performance (§6.2) |
+| VectorWaraq pinned review baseline | `8906073438a2f7f0d3634d460b900956134f65e6` (2026-10-23 11:50:04 +0700) | Source for every anchor and the pre-change executable/lock; the assigned checkout stays here during plan repair |
+| VectorWaraq remote main at drift snapshot | `4a7cba0dd32e4ac249e4dc50af486b89531481aa` | Two commits after the pinned baseline, both only `crates/cad/src/import/curve.rs` (DXF spline). Integration gate: rebase onto this (or later) main, preserve the DXF fix, and isolate it from migration performance (§6.2) |
 | Upstream egui 0.37.0 | `841a328ba2dd8f6996beb7189ebb7fc00e668a2a` (tag `0.37.0`) | Behaviour/API reference; release notes and migration decisions |
 | Upstream egui 0.36.2 | `49682f8baa058bf49e011035cfbd6e825f88a5ef` | Stock comparison and old coherent set |
-| aiongg egui candidate | `a4f9a17f64a6bae61350fb85804c9df0d9865916` (`aiongg/craft/0.37`) | **Research input only**, not a production pin; source comparison anchor |
-| storytold egui 0.36.2 | `767b1cad294120689a514bb4bd68c077e46679b9` (`craft/0.36.2`) | Existing published fork for comparison |
-| aiongg winit candidate | `8b35388bd719e8cc86a95971ba0bc026c9a8f058` (`aiongg/winit craft/0.30.13-lang`) | **Research input only**, not a production pin; missing W15P and W27 lifecycle revisions |
-| Published storytold winit | `ffae5198770d7730e718043f035a772b7dbc3b1b` (`craft/0.30.13`) | Old coherent comparator |
-| craft-libs planning base (historical) | `3832c47ef68a0e6214f2c1e85f3526b6adcb686e` | Local shared-library tree used to prepare the port; it carries PR 199's egui 0.37 update. It is not the current pin. The current workspace uses published craft-libs `a0916808f7d78bed8c7b90cdf937176015454a7f`, which includes the CL-2F capture helper |
-| craft-libs PR 199 head | `b68de8c5f4f1c060904d211a7b1320aa0f7bce78` | **Stale tree; do not merge.** Reuse selected port hunks only (§3.7) |
-| craft-libs PR 199 API commit | `8614e4a04fae516fba16c22b31ff1008cb6be10b` | Historical source of the egui API-port hunks already contained in the `3832c47…` base |
-| craft-libs PR 199 README commit | `1764bca` | README/`scope_id` example hunk to review and apply separately |
-| craft-libs audit merge | `audit/main-plus-199` (`ec8840af…` locally) | **Evidence of conflict resolution risk, not a source.** It drops security checks and lacks `craft-platform`; see §3.7 |
-| Adversarial plan review, revision 1 | `plan-reviews/vectorcraft-v1.md` | Reviewed document `70938f132709da9073910631e90364738e8df3dfc0d7b354920ba7910fc01fbe`; findings resolved in §8.1 |
-| Adversarial plan review, revision 2 | `plan-reviews/vectorcraft-v2.md` | Reviewed document `d8c6a7594015919751d2b83bbe0e44ee9fdb4696b4e5c90fb1f8ecbdf7335f83`; findings resolved in §8.2 |
-| Remote bases snapshot | `remote-plan-bases-20261023-0632.json` | Records all suite heads and the two-commit VectorCraft drift above |
+| aiongg egui candidate | `a4f9a17f64a6bae61350fb85804c9df0d9865916` (`aiongg/waraq/0.37`) | **Research input only**, not a production pin; source comparison anchor |
+| storytold egui 0.36.2 | `767b1cad294120689a514bb4bd68c077e46679b9` (`waraq/0.36.2`) | Existing published fork for comparison |
+| aiongg winit candidate | `8b35388bd719e8cc86a95971ba0bc026c9a8f058` (`aiongg/winit waraq/0.30.13-lang`) | **Research input only**, not a production pin; missing W15P and W27 lifecycle revisions |
+| Published storytold winit | `ffae5198770d7730e718043f035a772b7dbc3b1b` (`waraq/0.30.13`) | Old coherent comparator |
+| waraq-libs planning base (historical) | `3832c47ef68a0e6214f2c1e85f3526b6adcb686e` | Local shared-library tree used to prepare the port; it carries PR 199's egui 0.37 update. It is not the current pin. The current workspace uses published waraq-libs `a0916808f7d78bed8c7b90cdf937176015454a7f`, which includes the CL-2F capture helper |
+| waraq-libs PR 199 head | `b68de8c5f4f1c060904d211a7b1320aa0f7bce78` | **Stale tree; do not merge.** Reuse selected port hunks only (§3.7) |
+| waraq-libs PR 199 API commit | `8614e4a04fae516fba16c22b31ff1008cb6be10b` | Historical source of the egui API-port hunks already contained in the `3832c47…` base |
+| waraq-libs PR 199 README commit | `1764bca` | README/`scope_id` example hunk to review and apply separately |
+| waraq-libs audit merge | `audit/main-plus-199` (`ec8840af…` locally) | **Evidence of conflict resolution risk, not a source.** It drops security checks and lacks `waraq-platform`; see §3.7 |
+| Adversarial plan review, revision 1 | `plan-reviews/vectorwaraq-v1.md` | Reviewed document `70938f132709da9073910631e90364738e8df3dfc0d7b354920ba7910fc01fbe`; findings resolved in §8.1 |
+| Adversarial plan review, revision 2 | `plan-reviews/vectorwaraq-v2.md` | Reviewed document `d8c6a7594015919751d2b83bbe0e44ee9fdb4696b4e5c90fb1f8ecbdf7335f83`; findings resolved in §8.2 |
+| Remote bases snapshot | `remote-plan-bases-20261023-0632.json` | Records all suite heads and the two-commit VectorWaraq drift above |
 
-Historical pre-migration VectorCraft lock identities (from `Cargo.lock` at the pinned `890607…` baseline; the 0.36 comparison arm, not the current lock):
+Historical pre-migration VectorWaraq lock identities (from `Cargo.lock` at the pinned `890607…` baseline; the 0.36 comparison arm, not the current lock):
 
 | Package | Version | Source |
 |---|---|---|
@@ -136,16 +136,16 @@ Historical pre-migration VectorCraft lock identities (from `Cargo.lock` at the p
 | `accesskit_winit` | `0.32.2` | crates.io (external accessibility crate) |
 | `winit` | `0.30.13` | crates.io |
 | `wgpu` | `30.0.1` | crates.io |
-| `craft-ui` | `0.1.0` | `storytold/craft-libs` rev `5c874d51eeb3de70e735c8ce87a59a7dedd47675` |
-| `craft-window` | `0.1.0` | `storytold/craft-libs` rev `1f805378d454dac48b5c214029d254055fdf961b` |
-| `craft-pdf` | `0.1.0` | `storytold/craft-libs` rev `ca50d63b773c99f96e75c77ce5a1d21e7c9cda0d` |
-| `craft-print` | `0.1.0` | `storytold/craft-libs` rev `d991bf6792f8ade99c51358bf3c1d902c8cd96b5` |
-| `craft-docpath` | `0.1.0` | `storytold/craft-libs` rev `82a24b006eefa036b43c09a67fb9a3fbd17ffe63` |
+| `waraq-ui` | `0.1.0` | `waraq-apps/waraq-libs` rev `5c874d51eeb3de70e735c8ce87a59a7dedd47675` |
+| `waraq-window` | `0.1.0` | `waraq-apps/waraq-libs` rev `1f805378d454dac48b5c214029d254055fdf961b` |
+| `waraq-pdf` | `0.1.0` | `waraq-apps/waraq-libs` rev `ca50d63b773c99f96e75c77ce5a1d21e7c9cda0d` |
+| `waraq-print` | `0.1.0` | `waraq-apps/waraq-libs` rev `d991bf6792f8ade99c51358bf3c1d902c8cd96b5` |
+| `waraq-docpath` | `0.1.0` | `waraq-apps/waraq-libs` rev `82a24b006eefa036b43c09a67fb9a3fbd17ffe63` |
 
 `rust-version = "1.95"` and `edition = "2024"` are already the egui 0.37 MSRV/edition, so no toolchain change is
 implied. Do not treat a compile time as UI performance evidence.
 
-No final `storytold/egui`, `storytold/winit` or final craft-libs SHA is asserted here. Those revisions are created
+No final `storytold/egui`, `storytold/winit` or final waraq-libs SHA is asserted here. Those revisions are created
 by the fork and library stages after their own reviews, with exact full SHAs, tree hashes and clean-fetch evidence
 recorded at execution time. The candidate aiongg SHAs above are comparison inputs; they lack W15P and E21b/W27
 lifecycle work and must not become interim production pins. The two-commit main drift from `8906073…` to `4a7cba0…`
@@ -155,16 +155,16 @@ is unrelated DXF work; it is a rebase gate, not a reason to change the pinned re
 
 Root workspace (`Cargo.toml`):
 
-- `resolver = "3"`, members `crates/*`, `apps/*`, `xtask`; default members include `apps/vectorcraft`,
-  `apps/vectorcraft-cli` and `xtask`.
+- `resolver = "3"`, members `crates/*`, `apps/*`, `xtask`; default members include `apps/vectorwaraq`,
+  `apps/vectorwaraq-cli` and `xtask`.
 - Current workspace UI dependencies: `egui = "0.37"`, `egui_extras = { version = "0.37",
   default-features = false, features = ["svg"] }`, `eframe = { version = "0.37", default-features = false }`,
   `egui_kittest = "0.37"`.
-- Current `craft-ui`, `craft-window` and `craft-keymap` pins are published craft-libs rev `a0916808…`
-  (`craft-ui` with `serde` and target-gated `native-windows`; `craft-window` with `egui`); `craft-print`,
-  `craft-pdf` and `craft-docpath` use the same revision.
+- Current `waraq-ui`, `waraq-window` and `waraq-keymap` pins are published waraq-libs rev `a0916808…`
+  (`waraq-ui` with `serde` and target-gated `native-windows`; `waraq-window` with `egui`); `waraq-print`,
+  `waraq-pdf` and `waraq-docpath` use the same revision.
 - Root `[patch.crates-io]` maps the egui family (including `eframe` and `egui_kittest`) to `storytold/egui` rev
-  `6d518fc7…`, `winit` to `storytold/winit` rev `a517b384…`, and `hayro-*`/`krilla` to craft-libs rev
+  `6d518fc7…`, `winit` to `storytold/winit` rev `a517b384…`, and `hayro-*`/`krilla` to waraq-libs rev
   `a0916808…`. The hayro/krilla patches are unrelated to egui and must remain unless a separate comparison proves
   replacement.
 - Nested workspaces: `crates/affinity/fuzz` (libfuzzer only; no egui) and `crates/plugins/example` (wasm plug-in
@@ -176,44 +176,44 @@ Manifests that participate in the egui graph (the table records the plan-time de
 | Manifest | Plan-time UI declaration | Required change |
 |---|---|---|
 | `crates/ui-egui/Cargo.toml` | `egui` workspace + `bytemuck`; `egui_extras`; dev `egui_kittest` `wgpu`,`snapshot` | `egui` must also enable `default_fonts` for library tests/embedders and for downstream kittest tests, which do not inherit kittest's own dev-dependency fonts; `egui_extras`/`egui_kittest` to 0.37; no feature rename assumed |
-| `apps/vectorcraft/Cargo.toml` | `eframe` features `default_fonts`, `wayland`, `x11`; default features `wgpu`, `accessibility`; direct `winit 0.30` | add **`eframe/clipboard`**; keep `links` off (existing native `open_url` service); keep `system_fonts` off; retain winit feature set |
-| `apps/vectorcraft-web/Cargo.toml` | wasm `eframe` features `default_fonts`, `wgpu`, `accesskit` | keep; add `clipboard` only if the chosen eframe 0.37 web path needs the feature (the web clipboard code is not gated by it, but test it); web `open_url` is handled by the web runner |
-| `craft-ui` / `craft-window` pins | 0.36-era craft-libs revisions | final L2 craft-libs revision on `3832c47…` with workspace `egui = "0.37"` and the CL-2F capture helper |
+| `apps/vectorwaraq/Cargo.toml` | `eframe` features `default_fonts`, `wayland`, `x11`; default features `wgpu`, `accessibility`; direct `winit 0.30` | add **`eframe/clipboard`**; keep `links` off (existing native `open_url` service); keep `system_fonts` off; retain winit feature set |
+| `apps/vectorwaraq-web/Cargo.toml` | wasm `eframe` features `default_fonts`, `wgpu`, `accesskit` | keep; add `clipboard` only if the chosen eframe 0.37 web path needs the feature (the web clipboard code is not gated by it, but test it); web `open_url` is handled by the web runner |
+| `waraq-ui` / `waraq-window` pins | 0.36-era waraq-libs revisions | final L2 waraq-libs revision on `3832c47…` with workspace `egui = "0.37"` and the CL-2F capture helper |
 | `Cargo.lock` | one coherent 0.36 graph | one coherent 0.37 graph; no second `egui`, `eframe`, `egui-winit`, `egui-wgpu`, `epaint`/`emath`/`ecolor`, or `winit`; external `kittest`/`accesskit*` are separate audited registry identities |
 
 There is no `[patch]` in `crates/ui-egui`, apps, `xtask`, the fuzz workspace or the plug-in example. A dependency's
 `[patch]` section does not propagate into the root; the root `[patch.crates-io]` must carry every fork-source
-family crate and winit. The fork's own `Cargo.toml` patch of winit is **not** inherited by VectorCraft. The final
-app lock is created only after D1a (complete winit), D1b (complete egui P8) and L2 (final craft-libs/CL-2F),
-never against a candidate, an intermediate fork stage or a provisional craft-libs tree.
+family crate and winit. The fork's own `Cargo.toml` patch of winit is **not** inherited by VectorWaraq. The final
+app lock is created only after D1a (complete winit), D1b (complete egui P8) and L2 (final waraq-libs/CL-2F),
+never against a candidate, an intermediate fork stage or a provisional waraq-libs tree.
 
 ### 2.3 Targets, binaries and entry points
 
 | Target | Path | Current role |
 |---|---|---|
-| `vectorcraft` binary | `apps/vectorcraft/src/main.rs` | Native eframe/wgpu app, control server, macOS menu, Linux stylus/XWayland, Windows stylus, printing |
-| `vectorcraft-web` binary | `apps/vectorcraft-web/src/main.rs`, `web.rs` | wasm eframe web runner, WebGPU/WebGL2, DOM paste/drop, `window.vectorcraft` control API |
-| `vectorcraft-cli` binary | `apps/vectorcraft-cli/src/main.rs`, `perf.rs` | Headless run/convert/bench/perf and MCP stdio |
-| `vectorcraft-ui-egui` library | `crates/ui-egui/src/lib.rs` | All frontend state, panels, dialogs, canvas, control methods, i18n, clipboard, fonts, workers |
-| `vectorcraft-mcp` library | `crates/mcp` | MCP protocol over the engine/control semantics; no direct egui dependency |
-| `vectorcraft-testkit` | `crates/testkit` | Test fixtures; dev-only |
+| `vectorwaraq` binary | `apps/vectorwaraq/src/main.rs` | Native eframe/wgpu app, control server, macOS menu, Linux stylus/XWayland, Windows stylus, printing |
+| `vectorwaraq-web` binary | `apps/vectorwaraq-web/src/main.rs`, `web.rs` | wasm eframe web runner, WebGPU/WebGL2, DOM paste/drop, `window.vectorwaraq` control API |
+| `vectorwaraq-cli` binary | `apps/vectorwaraq-cli/src/main.rs`, `perf.rs` | Headless run/convert/bench/perf and MCP stdio |
+| `vectorwaraq-ui-egui` library | `crates/ui-egui/src/lib.rs` | All frontend state, panels, dialogs, canvas, control methods, i18n, clipboard, fonts, workers |
+| `vectorwaraq-mcp` library | `crates/mcp` | MCP protocol over the engine/control semantics; no direct egui dependency |
+| `vectorwaraq-testkit` | `crates/testkit` | Test fixtures; dev-only |
 | `xtask` | `xtask/src/*` | `ci`, `wasm`, `layers`, `assets`, `brands`, `cursors`, `pdf-deps`, corpus and packaging checks |
 
 Entry-point details that must remain true:
 
-- `apps/vectorcraft/src/main.rs::App` implements `eframe::App::logic`, `ui`, `raw_input_hook`, `on_exit`; `logic_frame`
-  calls `VectorcraftApp::logic`, tracks window geometry/maximize, closes the window, and handles graphics loss.
-- `apps/vectorcraft-web/src/web.rs::WebShell` implements the same trait; `logic` also handles pasted/dropped files and
+- `apps/vectorwaraq/src/main.rs::App` implements `eframe::App::logic`, `ui`, `raw_input_hook`, `on_exit`; `logic_frame`
+  calls `VectorwaraqApp::logic`, tracks window geometry/maximize, closes the window, and handles graphics loss.
+- `apps/vectorwaraq-web/src/web.rs::WebShell` implements the same trait; `logic` also handles pasted/dropped files and
   `api::poll_replies`; `ui` calls `app.ui` and polls replies.
-- `crates/ui-egui/src/lib.rs::VectorcraftApp::logic` currently does **both** background polling and input-dependent
+- `crates/ui-egui/src/lib.rs::VectorwaraqApp::logic` currently does **both** background polling and input-dependent
   work (`shortcuts::handle` at the end, `take_dropped_files`, native-menu key processing). This is the central
   lifecycle defect to fix.
-- `crates/ui-egui/src/lib.rs::VectorcraftApp::ui` guards a panic and calls `ui_frame`, which draws app bar, control
+- `crates/ui-egui/src/lib.rs::VectorwaraqApp::ui` guards a panic and calls `ui_frame`, which draws app bar, control
   bar, status/hint bars, toolbar, dock, `CentralPanel` + canvas, floating panels, dialogs, progress, palette,
   titlebar resize zones, fonts, scrub end, native-menu sync and clipboard format cleanup.
-- `crates/ui-egui/src/control.rs` owns the JSON control methods; `apps/vectorcraft/src/control_server.rs` owns the
-  loopback JSON-lines transport; `apps/vectorcraft-web/src/api.rs` exposes the same methods as page promises.
-- The canvas is CPU-rasterized by `vectorcraft_render` and composited by wgpu; egui only uploads the raster texture.
+- `crates/ui-egui/src/control.rs` owns the JSON control methods; `apps/vectorwaraq/src/control_server.rs` owns the
+  loopback JSON-lines transport; `apps/vectorwaraq-web/src/api.rs` exposes the same methods as page promises.
+- The canvas is CPU-rasterized by `vectorwaraq_render` and composited by wgpu; egui only uploads the raster texture.
   UI-frame work and document rendering are separate measurements.
 
 ### 2.4 Historical 0.36.2 lifecycle (planning snapshot, not current acceptance)
@@ -221,10 +221,10 @@ Entry-point details that must remain true:
 The 0.36.2 baseline already had:
 
 - `App::logic(&mut self, ctx, frame)` and `App::ui(&mut self, ui, frame)` in both hosts.
-- `VectorcraftApp::logic(ctx)` called from the host logic, guarded by `vectorcraft_engine::guard::catch_panic`.
-- `VectorcraftApp::ui(ui)` called from the host UI, also guarded.
+- `VectorwaraqApp::logic(ctx)` called from the host logic, guarded by `vectorwaraq_engine::guard::catch_panic`.
+- `VectorwaraqApp::ui(ui)` called from the host UI, also guarded.
 - A root `Ui` in `App::ui`; panels are already shown with `egui::Panel::…::show(ui, …)`.
-- Custom `Area`/`Window` dialogs and floating panels in the 0.36.2 baseline; at planning time the app had no `show_viewport_deferred`/child native viewports. The shared-docking integration now opens desktop floating panels as craft-ui OS windows, while the web and Wayland keep them in-page (see “Shared-docking integration (current)” above).
+- Custom `Area`/`Window` dialogs and floating panels in the 0.36.2 baseline; at planning time the app had no `show_viewport_deferred`/child native viewports. The shared-docking integration now opens desktop floating panels as waraq-ui OS windows, while the web and Wayland keep them in-page (see “Shared-docking integration (current)” above).
 - `ctx.run_ui` in many tests; `ctx.run_ui` in test helpers draws either the whole app or one panel/dialog.
 
 What 0.37 makes explicit:
@@ -243,7 +243,7 @@ What 0.37 makes explicit:
   hook for full and logic-only iterations. It is useful as a host-iteration boundary, not as evidence that a UI
   pass will follow.
 - `Context::run_ui` passes the existing root `Ui`; `Context::root_ui` panics if called while that `Ui` is borrowed.
-  VectorCraft must not call `root_ui` from inside its `App::ui` or tests.
+  VectorWaraq must not call `root_ui` from inside its `App::ui` or tests.
 - `ViewportCommand::RequestPaintWhileHidden` exists for a hidden window that must draw once (a dialog, a control
   request, a screenshot). A pending `Screenshot` command already asks for paint while hidden. A forced hidden UI
   pass is still a UI phase and must consume the input it was forced to present.
@@ -260,7 +260,7 @@ numbers will drift; symbols are authoritative.
 
 ### 3.1 Compile errors
 
-| Class | Historical diagnostic examples | Source anchors in VectorCraft | Required migration |
+| Class | Historical diagnostic examples | Source anchors in VectorWaraq | Required migration |
 |---|---|---|---|
 | `Event::MouseWheel` gained `source: MouseWheelSource` | `canvas.rs:6226`, `chrome.rs:1691`, `stroke.rs:634`, tests | 21 `Event::MouseWheel` literals; production matches use `..` | Add `source: MouseWheelSource::Unknown` in tests/synthetic input; production events come from egui-winit. Preserve `unit`, `phase`, `delta`, `modifiers`. |
 | `WidgetType` is now a deprecated alias for `accesskit::Role`, and variants were renamed | Historical anchors `chrome.rs:640`, `dock.rs:122`, `edit_toolbar.rs:533`, `panel_docking.rs:1241`, `widgets.rs:192/1535/1536/2487`; symbols are authoritative, not these line positions | 54 `WidgetType` call sites at planning time; the current tree has none | Map per §3.2 to the renamed `Role` variants. Do not hide all roles behind `Role::Unknown`. |
@@ -271,11 +271,11 @@ numbers will drift; symbols are authoritative.
 | `egui::UserData` removed | `lib.rs:1032` | screenshot queue | Replace with per-request `ScreenshotCallback`. |
 | `Event::Screenshot` removed | `lib.rs:1052` | screenshot collector | Replace with callback completion channels. |
 
-### 3.2 Role mapping for VectorCraft
+### 3.2 Role mapping for VectorWaraq
 
 Map each existing semantic `WidgetType` to the equivalent AccessKit role. The mapping used by the suite's PR 199
 (`Checkbox` → `CheckBox`, `SelectableLabel` → `Button`, `Other` → `Unknown`) is the starting point; the additional
-VectorCraft-specific rows below are chosen from egui 0.37's own widgets and AccessKit names.
+VectorWaraq-specific rows below are chosen from egui 0.37's own widgets and AccessKit names.
 
 | `WidgetType` | `Role` | Notes |
 |---|---|---|
@@ -285,7 +285,7 @@ VectorCraft-specific rows below are chosen from egui 0.37's own widgets and Acce
 | `RadioButton` | `Role::RadioButton` | |
 | `ComboBox` | `Role::ComboBox` | Must also gain an accessible name; current `current_text_value` is a value, not a name |
 | `Slider` | `Role::Slider` | |
-| `CollapsingHeader` | `Role::DisclosureTriangle` | `CollapsingHeader` 0.37 uses this role; the custom VectorCraft header should match |
+| `CollapsingHeader` | `Role::DisclosureTriangle` | `CollapsingHeader` 0.37 uses this role; the custom VectorWaraq header should match |
 | `Image` | `Role::Image` | |
 | `Other` | `Role::Unknown` | Only where no semantic role exists; not for an input |
 
@@ -295,7 +295,7 @@ names.
 
 ### 3.3 Id migration
 
-- 294 `Id::new(...)` occurrences across `crates/ui-egui`, `apps/vectorcraft` and `apps/vectorcraft-web`
+- 294 `Id::new(...)` occurrences across `crates/ui-egui`, `apps/vectorwaraq` and `apps/vectorwaraq-web`
   (`rg -o 'Id::new' … | wc -l`; 283 source lines contain one or more). `Id::new` is deprecated in 0.37;
   `Id::unique` hashes the same source with the same seeds, so persisted temp-memory keys keep their identity.
   Replace mechanically, then prove UI state/panel/selection tests.
@@ -308,7 +308,7 @@ names.
   - Exact `IdSalt` parameters (`Atom::custom`, `Id::with_salt`) take `IdSalt::new(source)`.
 - `Id` still satisfies the blanket `AsIdSalt` impl (`Hash + Debug`), so some wrong calls compile while hashing an
   `Id` as a salt. That is the wrong identity even when it compiles; `Atom::custom` rejects `Id` outright.
-- Historical planning (pre-#4135): dynamic dock columns in the then-existing app `floating.rs` used `Panel::right(Id::new(("dock-column", first)))` and were to become `Panel::right(("dock-column", first))`. The app `floating` module is now deleted; craft-ui's shared docking owns dock columns and their layout in `panel_docking.rs`.
+- Historical planning (pre-#4135): dynamic dock columns in the then-existing app `floating.rs` used `Panel::right(Id::new(("dock-column", first)))` and were to become `Panel::right(("dock-column", first))`. The app `floating` module is now deleted; waraq-ui's shared docking owns dock columns and their layout in `panel_docking.rs`.
 - Do not mechanically wrap an existing `Id` in `IdSalt::new(...)` just to satisfy a signature. Audit the few
   `make_persistent_id`/`with`/`Atom::custom` sites individually and preserve the intended key with a focus/state
   test. `ComboBox::from_id_salt` in `widgets::combo`, `Panel::right` in the deleted `floating.rs` (historical), and `Atom::custom` in `dialogs/layer_options`/`menus` were the concrete sites to review.
@@ -317,7 +317,7 @@ names.
 
 ### 3.4 Panel identity/persistence (historical planning; superseded by shared docking)
 
-> **Historical planning (pre-#4135; not current code).** The text below describes the old app-owned `PanelState` width path and is retained as planning evidence. The current tree has none of `seed_dock_panel_width`, `note_dock_width`, `apply_pending_dock_width`, `legacy_dock_default_width`, `shared_dock_default_width` or `dock_width_pending`. Width now persists through `UiState::dock_width`: `panel_docking::main_width` clamps it into the default layout, `default_flags`/`Transaction::commit` writes the resized width back, `workspaces::Workspace` captures and applies it (`saved_workspaces_restore_dock_width`), and `layout_migration` carries it across older files. The layout itself is craft-ui `DockArea`/`craft_ui::docking::Layout`.
+> **Historical planning (pre-#4135; not current code).** The text below describes the old app-owned `PanelState` width path and is retained as planning evidence. The current tree has none of `seed_dock_panel_width`, `note_dock_width`, `apply_pending_dock_width`, `legacy_dock_default_width`, `shared_dock_default_width` or `dock_width_pending`. Width now persists through `UiState::dock_width`: `panel_docking::main_width` clamps it into the default layout, `default_flags`/`Transaction::commit` writes the resized width back, `workspaces::Workspace` captures and applies it (`saved_workspaces_restore_dock_width`), and `layout_migration` carries it across older files. The layout itself is waraq-ui `DockArea`/`waraq_ui::docking::Layout`.
 
 `crates/ui-egui/src/dock.rs::seed_dock_panel_width` and `note_dock_width` read/write
 `egui::containers::panel::PanelState` under `Id::new(panel)`. In 0.37 `Panel` internally derives its bar id from
@@ -380,7 +380,7 @@ Required design (shared weak completion slot, per the suite capture contract):
 - **Admission is a pre-issue reservation, not just a post-hoc cap.** Use the shared defaults: **4 pending
   requests, 128 MiB per image and 256 MiB aggregate** reserved in-flight/completed bytes, calculated with checked
   `width × height × 4` arithmetic, never evicting an earlier request. A stricter explicit budget is allowed only
-  when a documented intended surface fits it (CADCraft's smaller budget is the example); 4/128/256 MiB admits a
+  when a documented intended surface fits it (CADWaraq's smaller budget is the example); 4/128/256 MiB admits a
   3840×2160 logical viewport at 2× (≈126.6 MiB) and must not be raised. Reject excess admission with a control
   error before issuing, release the reservation on drain/timeout/cancel, and account for renderer/readback transient
   allocation separately in peak RSS.
@@ -393,8 +393,8 @@ Required design (shared weak completion slot, per the suite capture contract):
   request queued in app logic and not yet issued — including every remaining settling frame — must send
   `ViewportCommand::RequestPaintWhileHidden` from logic so a UI pass reaches issuance. A bare `request_repaint()`
   only runs hidden logic, and callback arrival does not wake by itself.
-- This app is one of the eleven existing craft-ui consumers, so it adopts the already-issued shared `craft-ui`
-  completion-slot helper from L2 (CL-1 + CL-2F). VectorCraft keeps no app-local or provisional capture slot: the
+- This app is one of the eleven existing waraq-ui consumers, so it adopts the already-issued shared `waraq-ui`
+  completion-slot helper from L2 (CL-1 + CL-2F). VectorWaraq keeps no app-local or provisional capture slot: the
   API must be frozen before the atomic compatibility PR lands.
 - Keep the existing response schema: `{ok, result: {path?, width, height, pngBase64?}}` and the explanatory timeout
   error. The inline `pngBase64` copy is capped at 64 MiB; when the request named a `path`, write that file and omit
@@ -411,10 +411,10 @@ Required design (shared weak completion slot, per the suite capture contract):
 - eframe's `clipboard` feature is **opt-in**; the app currently sets `eframe` `default-features = false` and does
   not enable it. `egui-winit` then falls back to an in-app string clipboard for egui's own copy/paste path (the
   `Event::Copy/Cut/Paste` events still occur, but `Event::Paste` text and text-field paste read the fallback, not
-  the OS clipboard). VectorCraft's arboard `SystemClipboard` is a separate, independent rich-format owner and is not
+  the OS clipboard). VectorWaraq's arboard `SystemClipboard` is a separate, independent rich-format owner and is not
   broken by the feature; the egui-winit text path is what needs the feature;
 - `egui-winit` uses `ScreenshotCallback`-independent clipboard code and can fall back from smithay to arboard;
-- the fork's E4 uses winit's Wayland clipboard instead of smithay, while VectorCraft also uses `arboard` with
+- the fork's E4 uses winit's Wayland clipboard instead of smithay, while VectorWaraq also uses `arboard` with
   `wayland-data-control` and `clipboard-win`/NSPasteboard on other platforms.
 
 Required design:
@@ -450,13 +450,13 @@ Required design:
   fresh triggering serials per seat/origin, owner/seat changes, empty/absent offers, self-paste, slow/canceled
   transfers and responsiveness during a trickle.
 
-### 3.7 craft-libs PR 199 and #198
+### 3.7 waraq-libs PR 199 and #198
 
 PR 199 is a source of selected port hunks, not a mergeable branch or tree. Its head `b68de8c` is stale relative
-to the `3832c47…` base: it lacks current `craft-platform` and reverts security, settings, docking and printer fixes. The
+to the `3832c47…` base: it lacks current `waraq-platform` and reverts security, settings, docking and printer fixes. The
 historical audit tree `ec8840a` is likewise unsafe. Never merge either tree:
 
-- Its API commit `8614e4a` changes workspace `egui` to 0.37, updates `craft-ui` dev dependencies to
+- Its API commit `8614e4a` changes workspace `egui` to 0.37, updates `waraq-ui` dev dependencies to
   `egui_extras`/`egui_kittest` 0.37, maps `WidgetType` to `Role`, replaces `UiBuilder::id`/`Ui::id` with
   `scope_id`, and replaces `Id::new` with `Id::unique` in tests. That is the reusable shape.
 - The README/`scope_id` documentation change is `1764bca`; apply it separately after review.
@@ -465,22 +465,22 @@ historical audit tree `ec8840a` is likewise unsafe. Never merge either tree:
   - `crates/ui/src/docking/model.rs`: `Action::MoveFloating` no longer checks that every member of the floating
     group is movable;
   - `crates/ui/src/docking/surface.rs`: resizing a floating group no longer requires all members movable.
-  - These checks are present in current craft-libs security work (for example #236, docking group move permission). Do not merge that tree.
+  - These checks are present in current waraq-libs security work (for example #236, docking group move permission). Do not merge that tree.
 - Keep the egui-related `8614e4a`/`1764bca` shape already in the `3832c47…` base and the CL-2F capture helper
-  (later published in `25da131…`), preserving the permission checks, `craft-platform`, settings, docking, printing
-  and tests. Record the new commit, its parent and the diff. Publish a new immutable final craft-libs revision only
+  (later published in `25da131…`), preserving the permission checks, `waraq-platform`, settings, docking, printing
+  and tests. Record the new commit, its parent and the diff. Publish a new immutable final waraq-libs revision only
   after the shared tests and an adversarial review pass.
   That final revision comes **after** the final reviewed storytold egui/winit revisions (which include E21b and
-  W15P), so no provisional craft-libs commit pretends to be final.
-- The final craft-libs revision also carries the CL-2F frozen capture-slot helper; VectorCraft's final app lock
+  W15P), so no provisional waraq-libs commit pretends to be final.
+- The final waraq-libs revision also carries the CL-2F frozen capture-slot helper; VectorWaraq's final app lock
   depends on that revision, not on a provisional prototype.
-- `craft-window` has no source change for 0.37, but it must be consumed from a craft-libs revision whose workspace
+- `waraq-window` has no source change for 0.37, but it must be consumed from a waraq-libs revision whose workspace
   `egui` is 0.37; otherwise its `egui = "0.36"` requirement cannot be satisfied by a 0.37 patch.
-- `craft-print`, `craft-pdf` and `craft-docpath` do not depend on egui; keep their current revisions unless a
+- `waraq-print`, `waraq-pdf` and `waraq-docpath` do not depend on egui; keep their current revisions unless a
   separate comparison justifies a bump. Do not churn unrelated pins.
-- #198 is a language-support proposal, not a merged dependency. VectorCraft has its own i18n catalog and no RTL UI
+- #198 is a language-support proposal, not a merged dependency. VectorWaraq has its own i18n catalog and no RTL UI
   language (the catalog list has no Arabic/Hebrew/Persian). The fork's bidi/RTL UI patches still affect text
-  layout, so they need visual tests, but VectorCraft should not start calling fork-only `set_ui_language`/
+  layout, so they need visual tests, but VectorWaraq should not start calling fork-only `set_ui_language`/
   `LayoutJob::direction` APIs in this migration. `ImeEvent::DeleteSurroundingBytes` is the one fork-specific event
   the canvas must handle; document that dependency and keep a stock-compatible alternative in the plan.
 
@@ -496,20 +496,20 @@ historical audit tree `ec8840a` is likewise unsafe. Never merge either tree:
   its non-empty-family assertion rather than panicking. `theme.rs`'s "egui panics…" doc comment is scheduled for
   correction with that change.
 - `egui_kittest`'s own `[dev-dependencies]` enable `default_fonts` and `monochrome_emoji_fonts`, but a dependency's
-  dev-dependencies do not propagate: VectorCraft's kittest tests get bundled fonts only from its own dependency
+  dev-dependencies do not propagate: VectorWaraq's kittest tests get bundled fonts only from its own dependency
   features. Inspect the actual graph per test root instead of assuming inherited fonts.
 - `eframe` 0.37 `default_fonts` is still a feature; the app/web already request it.
 - eframe 0.37 `system_fonts` (fontique/egui_system_font_provider) is a new default in eframe's default feature
-  set. VectorCraft disables eframe defaults, so it stays off. Keep it off initially: the app owns font discovery
-  (`vectorcraft_text::FontDb`, `apps/vectorcraft/src/system_fonts.rs`, `mac_fonts.rs`, web `fonts.rs`) and must
-  build/test with `CRAFT_FONTS` empty. Evaluate #8512 startup cost only if a measured case justifies enabling it.
-- `eframe` 0.37 `links` is a feature; VectorCraft's native app installs its own `open_url` service
+  set. VectorWaraq disables eframe defaults, so it stays off. Keep it off initially: the app owns font discovery
+  (`vectorwaraq_text::FontDb`, `apps/vectorwaraq/src/system_fonts.rs`, `mac_fonts.rs`, web `fonts.rs`) and must
+  build/test with `WARAQ_FONTS` empty. Evaluate #8512 startup cost only if a measured case justifies enabling it.
+- `eframe` 0.37 `links` is a feature; VectorWaraq's native app installs its own `open_url` service
   (`webbrowser`), and the web runner handles `OutputCommand::OpenUrl`. Keep `links` off as before; add it only if a
   native path actually needs it.
 - `eframe` 0.37 `clipboard` is new and required (above). `eframe` 0.37 `wayland`/`x11` remain required on Linux/CI.
-- `egui_extras` 0.37 still exposes `install_image_loaders` at the crate root; `craft-ui` SVG icons use
+- `egui_extras` 0.37 still exposes `install_image_loaders` at the crate root; `waraq-ui` SVG icons use
   `ImageSource::Bytes` and the SVG loader. Test the SVG loader with the app's icon set.
-- **Font fixtures follow the shared pin.** Use the exact `craft-fonts` revision
+- **Font fixtures follow the shared pin.** Use the exact `waraq-fonts` revision
   `2481a8a324b986a45954e90045ed1f8f2efaaf3c` and the identities in `egui` plan §10.6, with recorded licences:
   Arabic `fonts/noto-sans-arabic/NotoSansArabic.ttf` SHA256
   `63111b5b2e074dd48cc67692e0a2726d86ee94c1c37fe8598257b7b4e87e869e`; Thai
@@ -525,8 +525,8 @@ historical audit tree `ec8840a` is likewise unsafe. Never merge either tree:
   `415dc6290378574135b64c808dc640c1df7531973290c4970c51fdeb849cb0c5`; use the same bytes for paired
   measurements and preserve the adjacent licence files. Fetch these as test resources into the task evidence
   directory; do not copy font binaries into this repository, and do not replace them with system fonts. Keep
-  VectorCraft's own central-font policy (`vectorcraft_text::FontDb`, `CRAFT_FONTS_DIR`, interface-fonts /
-  bundled-fonts) and the `CRAFT_FONTS` empty build/test requirement. A missing glyph fails the strict test unless a
+  VectorWaraq's own central-font policy (`vectorwaraq_text::FontDb`, `WARAQ_FONTS_DIR`, interface-fonts /
+  bundled-fonts) and the `WARAQ_FONTS` empty build/test requirement. A missing glyph fails the strict test unless a
   deliberate `allow_missing_glyphs` case is documented.
 
 ### 3.9 IME, text and RTL
@@ -535,7 +535,7 @@ historical audit tree `ec8840a` is likewise unsafe. Never merge either tree:
   `ImeEvent::DeleteSurroundingBytes { before_bytes, after_bytes }` (E21) and the winit fork supplies it for
   macOS press-and-hold/dictation and Wayland text-input-v3.
 - `crates/ui-egui/src/shortcuts.rs::type_text` matches `Preedit`/`Commit` and deliberately leaves everything else
-  in the event list. `crates/ui-egui/src/canvas.rs` and `vectorcraft_engine`'s `tool_text`/`tool_preedit`/`tool_key`
+  in the event list. `crates/ui-egui/src/canvas.rs` and `vectorwaraq_engine`'s `tool_text`/`tool_preedit`/`tool_key`
   have no “delete surrounding characters/bytes” operation. A system IME that replaces text around the cursor will
   therefore not edit the document as intended.
 - Design a single canvas insertion/deletion API in the engine/tool layer: delete `before_chars`/`after_chars`
@@ -551,7 +551,7 @@ historical audit tree `ec8840a` is likewise unsafe. Never merge either tree:
   when preedit is removed, caps the excerpt at 4,000 bytes without a full-document clone, and returns explicit
   unavailable context when the selection cannot fit. Password fields emit no text. The latest completed pass,
   including `IMEOutput = None`, is authoritative; do not retain a previous payload with `ime.or(self.ime)`.
-- VectorCraft's custom canvas producer (the `IMEOutput` construction in `crates/ui-egui/src/canvas.rs`, around the
+- VectorWaraq's custom canvas producer (the `IMEOutput` construction in `crates/ui-egui/src/canvas.rs`, around the
   Type-tool text edit) must be a real model/preedit/byte-index adapter: it supplies the document's logical text,
   not display-bidi text, converts its scalar/grapheme cursor and anchor to UTF-8 byte offsets, excludes the active
   preedit, and clears on focus/password/unavailable transitions. Setting the new field to `None` everywhere is not
@@ -564,12 +564,12 @@ historical audit tree `ec8840a` is likewise unsafe. Never merge either tree:
   `Unavailable`, and the latest completed pass, including `None`, is authoritative. Tests cover outgoing text after
   delete+commit and deletion-only batches, UTF-8 boundaries, preedit exclusion, long selections, focus/late serials,
   old-epoch rejection, two windows, password clearing and multi-pass final output. The complete contract is egui
-  plan §E21b/P7b; VectorCraft consumes it rather than restating a weaker variant.
+  plan §E21b/P7b; VectorWaraq consumes it rather than restating a weaker variant.
 - `Shortcuts::type_text` must consume the new events (so `route_type_input` does not see them), and tests must cover
   preedit → replacement → commit, preedit → cancel, deletion-only batches, and focus/serial changes.
 - `ImeEvent::Enabled`/`Disabled` are deprecated; do not add matches that depend on them.
 - `Event::PasteImage`/`MiddleClickPaste` are not IME; keep them out of the IME sequence.
-- VectorCraft's UI languages are LTR; document text can be RTL and uses `vectorcraft_text`'s own bidi/shaping, not
+- VectorWaraq's UI languages are LTR; document text can be RTL and uses `vectorwaraq_text`'s own bidi/shaping, not
   egui's `LayoutJob`. UI text containing RTL layer names must still lay out and hit-test correctly through the
   fork's E5/E12 changes. Add RTL-name UI tests; do not claim a full RTL UI.
 
@@ -579,7 +579,7 @@ historical audit tree `ec8840a` is likewise unsafe. Never merge either tree:
 - `MissingGlyphPolicy::Panic` is the **kittest harness** default; `HarnessBuilder::allow_missing_glyphs()` opts out.
   Production layout keeps the default `Tofu` policy and draws a synthetic box, so a missing glyph is a visible tofu,
   not a crash: tests must assert glyph presence, not rely on a production panic.
-- Current VectorCraft custom fields paint labels beside `TextEdit`s (`widgets::recessed_text`, `dialogs/form.rs`,
+- Current VectorWaraq custom fields paint labels beside `TextEdit`s (`widgets::recessed_text`, `dialogs/form.rs`,
   panel renames, search fields, hex fields, workspace names, canvas name edit). They do not name the input.
 - Current custom combo boxes (`widgets::searchable_combo`, `combo`) set `current_text_value`/`Role::ComboBox` but no
   label.
@@ -620,7 +620,7 @@ Source-grounded from the 0.37 changelog and code, with tests rather than assumpt
 - `TextEdit` layout/margin and drag-to-select changes; click-away selection (#8763/#8764) can affect
   `select_all_on_focus`, field commit, and rename tests. **P7c owns this upstream defect and its fix**: it reproduces
   the selection-action loss and adds pointer and keyboard regressions. #8764 is an unmerged proposal, not release
-  behavior. VectorCraft must not silently accept changed click-away/field-commit behavior as 0.37 semantics; any
+  behavior. VectorWaraq must not silently accept changed click-away/field-commit behavior as 0.37 semantics; any
   app workaround needs equivalent tests and a removal condition, and an unresolved failure blocks release.
 - `ScrollArea` clip/scrollbar/rubber-banding changes; panel scroll geometry and wheel tests need review, not
   tolerance widening.
@@ -634,12 +634,12 @@ Source-grounded from the 0.37 changelog and code, with tests rather than assumpt
 - text tessellation (#8731) and DX12 FXC shader compile (#8736) are upstream reports, not reproduced here. Measure
   our own fixtures before changing anything; preserve Repeat/MirroredRepeat semantics and color emoji.
 - #8748 (hidden-parent deferred children) concerns child/deferred viewports. P7c owns the hidden-parent/child fix
-  and its regression. VectorCraft has no child viewport, so it verifies only the root window's
+  and its regression. VectorWaraq has no child viewport, so it verifies only the root window's
   occluded/minimized logic-only path and that any `Area`/`Window` owned by the root does not assume a parent
   viewport that is still painted; it does not add a deferral workaround.
 - `eframe` web file handle is opt-in for `DroppedFile::web_file`; eframe web enables it, but the app uses
   `bytes_async`, so no source change unless we choose the handle.
-- `wgpu` remains 30.0.x; VectorCraft's lock has 30.0.1 while upstream 0.37 pins 30.0.0 for wasm-bindgen reasons.
+- `wgpu` remains 30.0.x; VectorWaraq's lock has 30.0.1 while upstream 0.37 pins 30.0.0 for wasm-bindgen reasons.
   Check the resolved graph and wasm build rather than assuming a version match.
 
 ---
@@ -653,13 +653,13 @@ The dependency direction is fixed:
 ```
 D1a  approved storytold/winit: W1–W15 minus W5, plus W17–W27 including replacement W20, W15P, bounded transfer
 D1b  approved storytold/egui P8: P2b + P7 + P7b/E21b + P7c, complete
-        -> L1  craft-libs CL-1 API port on 3832c47 (PR199 already applied) + CL-2F helper
-        -> L2  craft-libs CL-2F capture-helper freeze
-        -> V2  VectorCraft atomic app lock
+        -> L1  waraq-libs CL-1 API port on 3832c47 (PR199 already applied) + CL-2F helper
+        -> L2  waraq-libs CL-2F capture-helper freeze
+        -> V2  VectorWaraq atomic app lock
 ```
 
 No stage depends on itself and no app lock precedes L2. No intermediate fork stage, aiongg candidate or provisional
-craft-libs tree becomes a production pin. Candidate aiongg revisions are research inputs only; final fork SHAs and
+waraq-libs tree becomes a production pin. Candidate aiongg revisions are research inputs only; final fork SHAs and
 tree hashes are recorded when the approved predecessors exist, never invented here.
 
 One coherent 0.37 family:
@@ -670,8 +670,8 @@ eframe 0.37 ─┬─ egui 0.37 ── epaint/emath/ecolor/epaint_default_fonts 
              └─ egui-wgpu 0.37 ── wgpu 30.0.x
 egui_extras 0.37
 egui_kittest 0.37 ── kittest 0.5.0 (registry)
-craft-ui (final craft-libs rev) ── egui 0.37
-craft-window (final craft-libs rev) ── egui 0.37
+waraq-ui (final waraq-libs rev) ── egui 0.37
+waraq-window (final waraq-libs rev) ── egui 0.37
 ```
 
 - **Required-used fork-source IDs** (each must appear once from the D1b revision): `egui`, `eframe`, `egui-winit`,
@@ -687,37 +687,37 @@ craft-window (final craft-libs rev) ── egui 0.37
   `accesskit 0.25.1`, `accesskit_consumer 0.39.1`, `accesskit_winit 0.34.1`, `accesskit_atspi_common 0.21.0`,
   `accesskit_unix 0.24.0`, `accesskit_macos 0.27.1`, `accesskit_windows 0.35.1` and `accesskit_ios 0.2.1`; the
   workspace manifest's requirement strings are lower (`accesskit 0.25.0`, `accesskit_consumer 0.39.0`,
-  `accesskit_winit 0.34.0`). At the pre-migration baseline VectorCraft locked `kittest 0.4.0`, `accesskit 0.24.1`,
+  `accesskit_winit 0.34.0`). At the pre-migration baseline VectorWaraq locked `kittest 0.4.0`, `accesskit 0.24.1`,
   `accesskit_winit 0.32.2`; the current pins are in the status block above. The gate checks resolved registry source,
   compatible version and a single identity; it
   must **not** reject them for not being egui-git packages.
 - Keep version requirements at `0.37` in `[workspace.dependencies]`, and add root `[patch.crates-io]` entries for
   every fork-source crate used **and** `winit` to the final immutable revisions. This makes transitive
-  dependencies from `craft-ui`/`craft-window` resolve to the same source. A dependency's `[patch]` section is
+  dependencies from `waraq-ui`/`waraq-window` resolve to the same source. A dependency's `[patch]` section is
   ignored by the consumer.
 - Do not use a branch or a machine-local path in publication. The winit fork's own patch is not inherited.
 - Keep the existing hayro/krilla root patches and PDF fixes. These are unrelated to the egui graph and must not be removed, folded into the fork pin, or
-  blanket-deleted with PdfCraft's vendors. Do not add `vendor` copies of egui/winit for VectorCraft.
+  blanket-deleted with PdfWaraq's vendors. Do not add `vendor` copies of egui/winit for VectorWaraq.
 - Add `cargo xtask ui-deps` (modelled on `xtask/src/pdf_deps.rs`) that runs `cargo metadata --locked` and checks a
   canonical ledger of every package ID and source: required-used fork IDs, optional IDs with an `absent` or
   `same-revision-if-present` rule, the external registry identities above, and the final `winit` rev. It rejects a
   registry fork-family copy, a branch/source mismatch, a **missing required** package, an optional package from an
   unexpected source, a duplicate `egui`/`eframe`/`egui-winit`/`egui-wgpu`/`winit`/`epaint`/`emath`/`ecolor`, an old
-  `craft-ui`/`craft-window`, an unexpected version, or a `path`/`file` source. A version string alone must not pass.
+  `waraq-ui`/`waraq-window`, an unexpected version, or a `path`/`file` source. A version string alone must not pass.
   Add negative fixtures for a registry `epaint`, a registry `egui_extras` beside the git copy, a mixed family graph,
   wrong external `kittest`/`accesskit*` versions, a missing family patch and an unapproved moving branch. Run it in
   `cargo xtask ci`.
 - `cargo tree -d`/`cargo tree -i egui` must show one egui, one epaint family and one winit, plus one compatible
   external test/accessibility identity. Duplicate `skrifa`/`harfrust`/`glifo` versions are expected from epaint
-  0.37 vs `vectorcraft-text`; record them and measure binary size. Do not force a text-engine downgrade without
+  0.37 vs `vectorwaraq-text`; record them and measure binary size. Do not force a text-engine downgrade without
   evidence.
-- VectorCraft keeps ownership of its document model, engine commands, undo stack, units, themes, font database,
-  workspace format and persistence. `craft-ui`/`craft-window` remain shared widget/window helpers; this migration
+- VectorWaraq keeps ownership of its document model, engine commands, undo stack, units, themes, font database,
+  workspace format and persistence. `waraq-ui`/`waraq-window` remain shared widget/window helpers; this migration
   does not move app semantics into them.
 
 **Publication reachability:** a clean checkout with no cache must `cargo fetch --locked` the chosen revisions;
 `--locked` builds must not update the lock. Recheck the remote commit/tree before merge. If a fork revision or
-craft-libs revision is unavailable, stop and report; do not substitute a branch.
+waraq-libs revision is unavailable, stop and report; do not substitute a branch.
 
 ### 4.2 Lifecycle: host iteration, input and UI
 
@@ -725,29 +725,29 @@ Split the current `logic` into an explicit, testable boundary. Proposed surface 
 `crates/ui-egui/src/lib.rs`:
 
 ```text
-VectorcraftApp::begin_host_iteration()  // called from both hosts' raw_input_hook; root viewport only
-VectorcraftApp::tick(ctx)               // once per host iteration, full or logic-only; no raw input
-VectorcraftApp::ui(ui)                  // first UI pass in an iteration consumes input; later passes draw only
+VectorwaraqApp::begin_host_iteration()  // called from both hosts' raw_input_hook; root viewport only
+VectorwaraqApp::tick(ctx)               // once per host iteration, full or logic-only; no raw input
+VectorwaraqApp::ui(ui)                  // first UI pass in an iteration consumes input; later passes draw only
 ```
 
 Hosts:
 
-- `apps/vectorcraft/src/main.rs::App::raw_input_hook` calls `self.app.begin_host_iteration()` before injecting host
+- `apps/vectorwaraq/src/main.rs::App::raw_input_hook` calls `self.app.begin_host_iteration()` before injecting host
   input and synthetic events; `App::logic` calls `self.app.tick(ctx)`.
-- `apps/vectorcraft/src/main.rs::App::ui` calls `self.app.ui(ui)`.
-- `apps/vectorcraft-web/src/web.rs::WebShell::raw_input_hook` calls `app.begin_host_iteration()` before taking its
+- `apps/vectorwaraq/src/main.rs::App::ui` calls `self.app.ui(ui)`.
+- `apps/vectorwaraq-web/src/web.rs::WebShell::raw_input_hook` calls `app.begin_host_iteration()` before taking its
   pointer events; `WebShell::logic` calls `app.tick(ctx)` and keeps graphics-loss/restart and `api::poll_replies`.
 - `WebShell::ui` keeps its DOM paste/drop handling and calls `app.ui`.
 - **This matches the actual host order:** eframe calls `raw_input_hook` from `prepare_raw_input` in both
   `EpiIntegration::update` and `EpiIntegration::update_logic_only`; web `AppRunner::logic` calls it before checking
   visibility and before `run_ui`/`run_logic`. It is a host-iteration boundary, not a UI-phase marker. It is also
-  called for a child-viewport update; VectorCraft has only the root viewport, so `begin_host_iteration` must ignore
+  called for a child-viewport update; VectorWaraq has only the root viewport, so `begin_host_iteration` must ignore
   a non-root update if a child is ever added. It must never be used to infer that a UI pass will follow.
 - Test helpers must preserve that order: `raw_input_hook`/`begin_host_iteration` once, then `run_ui` with
   `tick` + `ui` inside the closure; logic-only runs `run_logic` with `tick` only. Do not call `tick` outside the
   host-ordered closure in realistic tests.
 
-Both `tick` and `ui` keep the existing `vectorcraft_engine::guard::catch_panic` entry guard: a bug costs one
+Both `tick` and `ui` keep the existing `vectorwaraq_engine::guard::catch_panic` entry guard: a bug costs one
 frame, rolls the document back and shows the existing status error; it must not close the app with unsaved work.
 
 **Counters (keep them distinct):**
@@ -781,7 +781,7 @@ frame, rolls the document back and shows the existing status error; it must not 
   applies synthetic input, shows the dialog or issues the capture. An already-issued `Screenshot` command asks for
   paint itself; every other queued `ui.*` request needs the explicit command.
 - Keeps `ctx.request_repaint_after` scheduling for background jobs, autosave, recovery heartbeat and pending
-  screenshots. A logic-only iteration must not stop these. VectorCraft has no audio/playback; the background work
+  screenshots. A logic-only iteration must not stop these. VectorWaraq has no audio/playback; the background work
   that must survive logic-only is file open, background save/export, plug-in runs, Place reads, link checks, font
   checks, Data Recovery and control/screenshot completion.
 
@@ -837,13 +837,13 @@ deadlines and background scheduling. Keep egui's `i.time` for UI animation/gestu
 
 - Pass the existing `&mut Ui` from `App::ui` to panels; never call `Context::root_ui` inside `App::ui`, tests that
   use `run_ui`, or any code that already holds the root. `root_ui` is only for a `Context`-only integration, which
-  VectorCraft does not have.
-- Dialogs keep `egui::Area`/`Window::show(ctx)`: they create their own `Ui` and do not borrow the root. Floating panels are drawn by `craft_ui::docking::DockArea`; on the desktop craft-ui's `native-windows` feature gives them OS windows of their own, and on the web and Wayland they float inside the app window.
+  VectorWaraq does not have.
+- Dialogs keep `egui::Area`/`Window::show(ctx)`: they create their own `Ui` and do not borrow the root. Floating panels are drawn by `waraq_ui::docking::DockArea`; on the desktop waraq-ui's `native-windows` feature gives them OS windows of their own, and on the web and Wayland they float inside the app window.
 - Panel order remains app bar / control bar / status+hint / toolbar / dock / central canvas / floating / dialogs.
   The new `Panel` id-salt behavior must not change the order or clip; assert `response.rect`, `ui.clip_rect()` and
   hit positions after resize/DPI changes.
-- VectorCraft does not call `show_viewport_deferred` itself. The only child native viewports are the desktop floating-panel windows that craft-ui's `native-windows` feature creates; the web and Wayland stay in one window. Floating windows' controls are excluded from `ui.docking`'s `hitRects` and from control-channel pointer input (`panel_docking/native_tests.rs`, `docs/control-protocol.md`). Retest screenshot/root behavior for the main viewport with the native child windows present; still test two queued screenshot requests (issued one at a time) and hidden-window paint because the callback contract is new.
-- Docking/floating use `craft_ui::docking`; the app `floating` module is deleted. `panel_docking::Runtime` keeps only session-only space/raise/focus state, and `panel_docking::valid`/`known` plus `Permissions` preserve the layout model and the `MoveFloating` group permission checks.
+- VectorWaraq does not call `show_viewport_deferred` itself. The only child native viewports are the desktop floating-panel windows that waraq-ui's `native-windows` feature creates; the web and Wayland stay in one window. Floating windows' controls are excluded from `ui.docking`'s `hitRects` and from control-channel pointer input (`panel_docking/native_tests.rs`, `docs/control-protocol.md`). Retest screenshot/root behavior for the main viewport with the native child windows present; still test two queued screenshot requests (issued one at a time) and hidden-window paint because the callback contract is new.
+- Docking/floating use `waraq_ui::docking`; the app `floating` module is deleted. `panel_docking::Runtime` keeps only session-only space/raise/focus state, and `panel_docking::valid`/`known` plus `Permissions` preserve the layout model and the `MoveFloating` group permission checks.
 - Test: panels open/close/reorder, dock width restore, floating panel drag/dock, popup/flyout focus, window resize
   and 1x/1.5x/2x scale; screenshots and geometry agree.
 
@@ -870,7 +870,7 @@ Implement §3.5. Details:
   reservation when the record is drained, timed out or canceled, and reject a completion whose image exceeds it.
 - Send `RequestPaintWhileHidden` from logic when a screenshot is queued but not yet issued, including settling
   frames; the `Screenshot` command itself covers only the issued request, and callback arrival does not wake.
-- **Use the shared craft-ui completion-slot helper from L2.** VectorCraft is one of the eleven existing craft-ui
+- **Use the shared waraq-ui completion-slot helper from L2.** VectorWaraq is one of the eleven existing waraq-ui
   consumers, so it adopts the CL-1 + CL-2F API before V2 and keeps only app-owned request records, paths/schemas,
   confinement and settle policy around it. There is no app-local or provisional capture slot and no generic
   compatibility map.
@@ -905,7 +905,7 @@ Implement §3.9:
 
 - Add the engine/tool deletion operation with a clear char/byte contract; use the fork's byte variant for E21.
 - Consume the event in `shortcuts::type_text`; keep one undo step; preserve `ime_marked`/`ime_discard`.
-- Implement the VectorCraft canvas `IMEOutput` producer for E21b: logical model text, preedit excluded, scalar/
+- Implement the VectorWaraq canvas `IMEOutput` producer for E21b: logical model text, preedit excluded, scalar/
   grapheme cursor and anchor converted to UTF-8 byte indices, 4,000-byte bounded excerpt, owner/context generation,
   `Available` (including empty) vs `Unavailable`, and password/no-context clearing. It must not pass display-bidi
   text and must not set the payload to `None` as a placeholder. The built-in `TextEdit` producer is inherited; the
@@ -928,17 +928,17 @@ Implement §3.9:
 - Enable `egui/default_fonts` explicitly in `crates/ui-egui`, and do not rely on kittest's own dev-dependency
   features for downstream tests.
 - Keep `theme::install_fonts` as the single binding point for `FONT_UI`, `FONT_UI_SEMIBOLD`, `FONT_MONO`; keep
-  `add_craft_fonts` and `UiFonts` fallback.
+  `add_waraq_fonts` and `UiFonts` fallback.
 - Keep eframe `system_fonts` off; the app's `FontDb` and platform font modules remain responsible.
 - Update `i18n/tests.rs` to the public `FontsView` API (`definitions`, `families`, `characters`).
 - Update `font_menu` sample/offset code to `state.offset()`.
 - Add a glyph-coverage test for the UI's own symbols (`→ ▾ ● ✓ ★ ☆ …`) and for CJK/RTL names; `interface-fonts`
-  and `bundled-fonts` on/off matrix. Do not add font files; fonts stay in `craft-fonts`. No new image/icon/font
+  and `bundled-fonts` on/off matrix. Do not add font files; fonts stay in `waraq-fonts`. No new image/icon/font
   asset is needed; `ASSETS.md` and `NOTICE` stay unchanged unless a reviewed, licensed asset is separately proposed.
-- Use the shared fixture contract from `egui` plan §10.6: craft-fonts `2481a8a…` for Arabic, Thai, CJK SC and
+- Use the shared fixture contract from `egui` plan §10.6: waraq-fonts `2481a8a…` for Arabic, Thai, CJK SC and
   Japanese, plus pinned Hebrew and Noto Color Emoji v2.047, each with recorded SHA256 and licence text. Fetch them
   into the task fixture directory and enter them in the evidence manifest. Keep the app's own central-font policy:
-  `CRAFT_FONTS_DIR` may add fonts, but all builds/tests must still pass with `CRAFT_FONTS` empty and no fixture
+  `WARAQ_FONTS_DIR` may add fonts, but all builds/tests must still pass with `WARAQ_FONTS` empty and no fixture
   copied into the repository. A system font-provider test is a separate nondeterministic row, not a pixel oracle.
 - `egui_kittest`'s missing-glyph default is `Panic`; fix fixture fonts rather than globally allowing tofu. Use
   `allow_missing_glyphs` only in a documented deliberate case. Production keeps `Tofu`, so glyph-coverage
@@ -959,7 +959,7 @@ Implement §3.3, §3.10 and §3.4:
   `field_w`/`length_field`/form-grid values. Do not add a duplicate label. Treat the custom-painted
   `widgets::label_row` as a separate response/capture job.
 - Keep role/name/value/selected/disabled/focus tests. Add hidden-control disappearance.
-- `craft-ui` role changes are in the shared PR; review its `Other → Unknown` and `SelectableLabel → Button`
+- `waraq-ui` role changes are in the shared PR; review its `Other → Unknown` and `SelectableLabel → Button`
   decisions semantically, and retain its permission tests.
 
 ### 4.9 GPU and surface behavior
@@ -987,12 +987,12 @@ cargo xtask ci
 cargo xtask wasm
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
-cargo test -p vectorcraft-ui-egui --no-default-features --test install_fonts
-cargo clippy -p vectorcraft-ui-egui --no-default-features --all-targets -- -D warnings
-cargo test -p vectorcraft-text --no-default-features --test without_bundled_fonts
+cargo test -p vectorwaraq-ui-egui --no-default-features --test install_fonts
+cargo clippy -p vectorwaraq-ui-egui --no-default-features --all-targets -- -D warnings
+cargo test -p vectorwaraq-text --no-default-features --test without_bundled_fonts
 cargo xtask ui-deps
 cargo xtask pdf-deps
-CRAFT_FONTS_DIR=/absolute/craft-fonts cargo xtask ci
+WARAQ_FONTS_DIR=/absolute/waraq-fonts cargo xtask ci
 ```
 
 `cargo xtask ci` currently runs fmt, clippy, test, no-bundled-fonts, pdf-deps, assets, brands, cursors, layers and
@@ -1046,7 +1046,7 @@ Add a `tests/screenshots.rs` (new) covering:
   needs `RequestPaintWhileHidden` to reach issuance and a callback that does not wake by itself;
 - the callback holds no strong `Context`/app: a drop test retains only the weak slot, and no PNG encoding, file
   write or command runs on the callback thread; the live slot owns the strong `Context`/owning-viewport wake handle waker;
-- the shared craft-ui helper (from L2, no app-local slot) passes the same correlation/cancel/close/epoch tests.
+- the shared waraq-ui helper (from L2, no app-local slot) passes the same correlation/cancel/close/epoch tests.
 
 Add accessibility tests in the existing `role_and_state` style and via kittest:
 
@@ -1060,11 +1060,11 @@ Add accessibility tests in the existing `role_and_state` style and via kittest:
 - No new committed raster goldens for the whole app. Cross-renderer pixel goldens are noisy and would require
   asset/provenance review. Use geometry, clip rectangles, AccessKit trees and texture counts as committed
   assertions; keep paired screenshots as migration evidence under
-  `/home/codex/work/ssd2/task-evidence/egui037-migration-20261022/vectorcraft/`.
-- The shared component suite is separate: run `cargo test -p craft-ui --test visual_regression` on the L1 and L2
+  `/home/codex/work/ssd2/task-evidence/egui037-migration-20261022/vectorwaraq/`.
+- The shared component suite is separate: run `cargo test -p waraq-ui --test visual_regression` on the L1 and L2
   revisions and require its 414 exact positive pairs (icon buttons, toolbar fitting, widget palette, SVG
   preparation) plus 36 negative controls, comparing pixels and meshes with no tolerance or automatic baseline
-  update. App screenshot tolerances never apply to craft-ui's exact-pixel contract.
+  update. App screenshot tolerances never apply to waraq-ui's exact-pixel contract.
 - For each reviewed visual change, capture unchanged 0.36, **stock 0.37.0 (`841a328b`)** and the candidate at the
   same viewport, DPI, theme, fonts and renderer (the stock arm uses the same operation in a pinned minimal adapter
   when fork-only code cannot compile there); compare with a justified tolerance (for example ≤0.5% differing pixels
@@ -1077,8 +1077,8 @@ Add accessibility tests in the existing `role_and_state` style and via kittest:
 ### 5.4 Commands, undo, save and reopen
 
 - Preserve command ids, labels, menu paths, shortcuts, params and `enabled`; `UI_COMMANDS` unchanged.
-- Add an end-to-end test: open `examples/feature-sheet.vectorcraft` (synthetic, committed), edit via command,
-  undo/redo, save as a temp `.vectorcraft`, close, reopen, assert document meaning, selection/view expectations,
+- Add an end-to-end test: open `examples/feature-sheet.vectorwaraq` (synthetic, committed), edit via command,
+  undo/redo, save as a temp `.vectorwaraq`, close, reopen, assert document meaning, selection/view expectations,
   undo semantics and no format change. Also do this through the control channel.
 - Test the Type tool's IME replacement as one undo step and a save/reopen of the result.
 - Test workspace/preferences persistence after `Id`/panel changes; old `UiState` JSON must load.
@@ -1089,7 +1089,7 @@ Add accessibility tests in the existing `role_and_state` style and via kittest:
 - **Linux X11:** run under a managed Xvfb/real X11 session at 1440×900, 1x; control channel; open/edit/save/reopen;
   screenshot; Wayland separately under a compositor (Weston or the host session) at 1.5x/2x; test clipboard/PRIMARY,
   IME if available, pen pressure if a device is available, window resize. Record compositor/version/driver.
-- **Windows:** use a uniquely owned clone per the Craft Windows procedure; build the exact SHA; launch in the
+- **Windows:** use a uniquely owned clone per the Waraq Windows procedure; build the exact SHA; launch in the
   interactive desktop session; drive the control channel; test save/reopen, native pickers, DPI, clipboard,
   IME where installed, and a software-rendered path. Do not claim physical GPU evidence from the baseline.
 - **macOS:** no macOS host or display is available here. Treat as a blocking acceptance gate for release, not a
@@ -1100,12 +1100,12 @@ Add accessibility tests in the existing `role_and_state` style and via kittest:
   compile/package and the smoke they actually run. Do not treat a cross/QEMU build as GUI, IME, clipboard or GPU
   evidence; record those rows as unavailable unless a real machine is used.
 - **Web:** `trunk build --release`, serve, use headless Chrome with `--remote-debugging-port`; exercise
-  `window.vectorcraft.openFile/execute/screenshot`, file drop, DOM paste, WebGPU and `?webgl`, save/download, and
+  `window.vectorwaraq.openFile/execute/screenshot`, file drop, DOM paste, WebGPU and `?webgl`, save/download, and
   screenshot. A compile-only wasm check is not a browser workflow.
 
 ### 5.6 Fonts, IDs, IME and accessibility matrices
 
-- Fonts: `interface-fonts` on/off; `bundled-fonts` on/off; `CRAFT_FONTS_DIR` empty/set; Latin, CJK, Cyrillic,
+- Fonts: `interface-fonts` on/off; `bundled-fonts` on/off; `WARAQ_FONTS_DIR` empty/set; Latin, CJK, Cyrillic,
   combining marks, RTL names, emoji. Compare glyph presence, not just layout success.
 - IDs: persisted temp state, workspace, panel width, selection, focused field, scroll offset, open popup.
 - IME: preedit, commit, cancel, replacement bytes/chars, focus/serial changes, two windows, UTF-8 boundaries,
@@ -1149,11 +1149,11 @@ Record the exact test name, command, expected/actual and the reverted diff in ev
 
 Add a UI-frame harness before touching production code. Proposed:
 
-- `apps/vectorcraft-cli` gains an optional `ui-perf` feature/dependency on `vectorcraft-ui-egui` and
-  `apps/vectorcraft-cli/src/perf_ui.rs`, invoked as `vectorcraft-cli perf --ui --frames 1200 --json PATH`.
+- `apps/vectorwaraq-cli` gains an optional `ui-perf` feature/dependency on `vectorwaraq-ui-egui` and
+  `apps/vectorwaraq-cli/src/perf_ui.rs`, invoked as `vectorwaraq-cli perf --ui --frames 1200 --json PATH`.
 - It builds a deterministic `Session` with `perf::synthetic(50_000)`, installs `theme::install_fonts` and the same
-  `craft-fonts`/interface fonts as production, and runs a **version-neutral** frame driver on a fixed
-  `egui::Context`: baseline 0.36.2 calls `VectorcraftApp::logic` then `ui` inside `run_ui` and `logic` inside
+  `waraq-fonts`/interface fonts as production, and runs a **version-neutral** frame driver on a fixed
+  `egui::Context`: baseline 0.36.2 calls `VectorwaraqApp::logic` then `ui` inside `run_ui` and `logic` inside
   `run_logic`; the candidate calls `tick` then `ui` inside `run_ui` and `tick` inside `run_logic`. Both invoke the
   host `raw_input_hook`/iteration boundary once per frame, in the real host order. The baseline must not use a
   nonexistent `tick` API or a shim that changes its lifecycle.
@@ -1161,7 +1161,7 @@ Add a UI-frame harness before touching production code. Proposed:
   not per layout pass. Logic-only iterations are reported separately. Record the exact lifecycle, hook calls and
   pass count for both sides.
 - Fixed environment: 1440×900, 1x, dark theme, dock open, no hidden panels; `pixels_per_point` set explicitly;
-  `CRAFT_FONTS_DIR` fixed; same profile/features/compiler.
+  `WARAQ_FONTS_DIR` fixed; same profile/features/compiler.
 - Workloads: cold first frame/font load; 1,200 idle frames; 1,000 pan frames; 1,000 zoom frames; selection drag;
   panel scroll; dialog open/close; text typing; save/reopen; screenshot request (where renderer available).
 - Metrics: full `Context::run_ui` wall time, app `perf.frame_ms`, shape count, tessellation/vertex counts,
@@ -1169,8 +1169,8 @@ Add a UI-frame harness before touching production code. Proposed:
 - Report p50/p95/p99 over ≥1,000 accepted frames; 10 warmups + 30 timed iterations for discrete operations; ≥20
   fresh processes for startup. Do not call a p99 from 20/30 samples a tail estimate.
 
-Also run the existing `vectorcraft-cli perf --paths 50000 --deep` (engine/render budgets) on the same fixture and
-`vectorcraft-cli bench FILE` for a representative example. These measure different things; do not compare compile
+Also run the existing `vectorwaraq-cli perf --paths 50000 --deep` (engine/render budgets) on the same fixture and
+`vectorwaraq-cli bench FILE` for a representative example. These measure different things; do not compare compile
 time or CLI throughput to UI latency.
 
 ### 6.2 Paired comparison
@@ -1228,26 +1228,26 @@ Public text carries no agent/model/tool attribution.
 
 | Stage | Repository | Contents | Depends on | Must pass |
 |---|---|---|---|---|
-| V0 | VectorCraft | This plan only | — | Adversarial review; no code |
-| V1 | VectorCraft | Version-neutral UI perf harness, lifecycle/screenshot/accessibility test scaffolding on **0.36.2**; baseline, `4a7cba0…` control and stock-0.37.0 captures | V0 | `cargo xtask ci` on baseline; baseline/control/stock perf report; no production behavior change |
+| V0 | VectorWaraq | This plan only | — | Adversarial review; no code |
+| V1 | VectorWaraq | Version-neutral UI perf harness, lifecycle/screenshot/accessibility test scaffolding on **0.36.2**; baseline, `4a7cba0…` control and stock-0.37.0 captures | V0 | `cargo xtask ci` on baseline; baseline/control/stock perf report; no production behavior change |
 | D1a | storytold/winit | Complete reviewed immutable winit: W1–W15 minus W5, plus W17–W27 including replacement W20, W15P, bounded transfer; provenance/PATCHES and clean-fetch proof | Independent winit adversarial review; upstream prerequisites | winit test suites, W15P/transfer contract tests, clean `cargo fetch --locked` |
-| D1b | storytold/egui | Complete reviewed immutable egui **P8** (`craft/0.37.0-release`): P2/P3/P4/P5/P6, P2b (E4 regular + PRIMARY), P7 (E7/E19/E21), P7b (E21b), P7c (#8763/#8748); provenance/PATCHES and clean-fetch proof | D1a; independent egui adversarial review; P8 prerequisites | egui test suites, E21b/W27 and P7c regression tests, clean `cargo fetch --locked` |
-| L1 | craft-libs | CL-1 coherent 0.37 API port on `3832c47…` (which already carries `8614e4a`/`1764bca`): `craft-platform` and security/settings/docking/printing fixes preserved, egui 0.37 pins to D1b; includes the CL-2 capture-slot prototype for the DesignCraft/GridCraft pilots (VectorCraft does not consume it) | D1b | craft-libs fmt/clippy/tests, `cargo test -p craft-ui --test visual_regression` (414 exact positives, 36 negative controls, no autoupdate), no security regression; packaged-manifest check; no stale PR199 tree |
-| L2 | craft-libs | CL-2F final capture-helper API freeze after the DesignCraft/GridCraft adapters are reviewed; final immutable craft-libs revision on the L1 base | L1; adapter review | Shared capture contract tests; visual regression; final package/lock check; adversarial review |
-| V2 | VectorCraft | Atomic compatibility PR: manifests, lock, root patches, `Id`/`Role`/`MouseWheel`/shared screenshot-helper adoption/fonts/scroll/panel-width changes, required E21 byte deletion and E21b canvas producer/owner lifecycle, **and the accessible names/glyph-fixture fixes required to keep kittest 0.37's strict tests green**; no blanket `with_accessibility_check(false)` | V1, D1a, D1b, L2 | `cargo xtask ci`, `ui-deps`, wasm, native build; exact test counts; rebase/DXF gate |
-| V3 | VectorCraft | Lifecycle: host iteration/tick/input/ui, multi-pass/logic-only, hidden paint, monotonic clock, separate counters | V2 | Lifecycle tests; no command/undo duplicates; hidden background jobs |
-| V4 | VectorCraft | Extended Clipboard/PRIMARY/PasteImage and native E21/E21b/text/RTL qualification; required canvas adapter already in V2 | V2/V3 | Clipboard/IME tests; native Wayland/X11/macOS-manual gate |
-| V5 | VectorCraft | Broader accessibility audit/coverage (all names/roles, hidden/disabled, keyboard), panel width persistence, full font/glyph matrix | V2/V3 | `cargo test --workspace` with kittest strict; no-default-fonts gates |
-| V6 | VectorCraft | Full native/web/Windows/Linux validation, performance, screenshots, docs/parity evidence; adversarial implementation review | V2–V5 | Full acceptance matrix; performance gates; review findings closed |
-| V7 | VectorCraft | Remove superseded test helpers and local shims (never a capture slot); no behavior change | V6 | Same gates; diff review |
+| D1b | storytold/egui | Complete reviewed immutable egui **P8** (`waraq/0.37.0-release`): P2/P3/P4/P5/P6, P2b (E4 regular + PRIMARY), P7 (E7/E19/E21), P7b (E21b), P7c (#8763/#8748); provenance/PATCHES and clean-fetch proof | D1a; independent egui adversarial review; P8 prerequisites | egui test suites, E21b/W27 and P7c regression tests, clean `cargo fetch --locked` |
+| L1 | waraq-libs | CL-1 coherent 0.37 API port on `3832c47…` (which already carries `8614e4a`/`1764bca`): `waraq-platform` and security/settings/docking/printing fixes preserved, egui 0.37 pins to D1b; includes the CL-2 capture-slot prototype for the DesignWaraq/GridWaraq pilots (VectorWaraq does not consume it) | D1b | waraq-libs fmt/clippy/tests, `cargo test -p waraq-ui --test visual_regression` (414 exact positives, 36 negative controls, no autoupdate), no security regression; packaged-manifest check; no stale PR199 tree |
+| L2 | waraq-libs | CL-2F final capture-helper API freeze after the DesignWaraq/GridWaraq adapters are reviewed; final immutable waraq-libs revision on the L1 base | L1; adapter review | Shared capture contract tests; visual regression; final package/lock check; adversarial review |
+| V2 | VectorWaraq | Atomic compatibility PR: manifests, lock, root patches, `Id`/`Role`/`MouseWheel`/shared screenshot-helper adoption/fonts/scroll/panel-width changes, required E21 byte deletion and E21b canvas producer/owner lifecycle, **and the accessible names/glyph-fixture fixes required to keep kittest 0.37's strict tests green**; no blanket `with_accessibility_check(false)` | V1, D1a, D1b, L2 | `cargo xtask ci`, `ui-deps`, wasm, native build; exact test counts; rebase/DXF gate |
+| V3 | VectorWaraq | Lifecycle: host iteration/tick/input/ui, multi-pass/logic-only, hidden paint, monotonic clock, separate counters | V2 | Lifecycle tests; no command/undo duplicates; hidden background jobs |
+| V4 | VectorWaraq | Extended Clipboard/PRIMARY/PasteImage and native E21/E21b/text/RTL qualification; required canvas adapter already in V2 | V2/V3 | Clipboard/IME tests; native Wayland/X11/macOS-manual gate |
+| V5 | VectorWaraq | Broader accessibility audit/coverage (all names/roles, hidden/disabled, keyboard), panel width persistence, full font/glyph matrix | V2/V3 | `cargo test --workspace` with kittest strict; no-default-fonts gates |
+| V6 | VectorWaraq | Full native/web/Windows/Linux validation, performance, screenshots, docs/parity evidence; adversarial implementation review | V2–V5 | Full acceptance matrix; performance gates; review findings closed |
+| V7 | VectorWaraq | Remove superseded test helpers and local shims (never a capture slot); no behavior change | V6 | Same gates; diff review |
 
 V2 is deliberately atomic: a manifest/lock bump alone would leave `main` unbuildable. It also cannot postpone the
 accessible-name fixes that `egui_kittest` 0.37 now enforces: the workspace tests would fail immediately. Do not keep
 a blanket `with_accessibility_check(false)` as a staging shortcut. V3–V5 may land in parallel only if each branch
 includes V2 and they do not touch the same lifecycle files; prefer sequential for review. V2 waits for the complete
-D1a winit and D1b egui P8 revisions and for L2; no intermediate fork or craft-libs stage is a production pin.
+D1a winit and D1b egui P8 revisions and for L2; no intermediate fork or waraq-libs stage is a production pin.
 
-**Rebase gate before V2:** fetch current `storytold/vectorcraft` main, record its full SHA and diff against the
+**Rebase gate before V2:** fetch current `waraq-apps/vectorwaraq` main, record its full SHA and diff against the
 pinned review baseline. The recorded drift is exactly two commits from `8906073…` to `4a7cba0…`, both changing only
 `crates/cad/src/import/curve.rs` (DXF spline). Rebase the migration branch onto that (or a later) main, preserve the
 DXF fix, run the DXF import tests, and use the same `4a7cba0…` source as the performance control in §6.2. If more
@@ -1257,18 +1257,18 @@ fix.
 ### 7.2 Rollback
 
 - Before V2, preserve the exact baseline `Cargo.toml`, `Cargo.lock`, baseline/control/stock executables, D1a/D1b
-  fork revisions and L1/L2 craft-libs revisions outside disposable build dirs. Do not rely on `cargo update` to
+  fork revisions and L1/L2 waraq-libs revisions outside disposable build dirs. Do not rely on `cargo update` to
   reconstruct an old graph.
 - Rollback is a revert of the complete V2 (or V2–V6) commits, not a version-string edit. The old 0.36.2 lock and
-  craft-libs revisions must remain reachable. Keep the old dependency set in a local branch/commit and in
+  waraq-libs revisions must remain reachable. Keep the old dependency set in a local branch/commit and in
   evidence; do not delete it during build-cache cleanup. The `4a7cba0…` DXF fix is upstream work, not part of the
   rollback.
 - Per stage: **D1a** and **D1b** roll back by a new immutable revision on the prior base; never force-push or move
-  a published tag, and never delete a published revision. **L1** and **L2** roll back by a new craft-libs revision
+  a published tag, and never delete a published revision. **L1** and **L2** roll back by a new waraq-libs revision
   on the previous base (L2 → L1 → `3832c47…`), preserving the prior capture-helper and PR199 port. **V2–V6** revert
-  the app commits to the coherent 0.36.2 lock and its craft-libs revisions. Record each revert revision, parent and
+  the app commits to the coherent 0.36.2 lock and its waraq-libs revisions. Record each revert revision, parent and
   validation, and keep the superseded immutable revisions reachable.
-- If a fork/craft-libs revision becomes unavailable, stop and restore the last coherent graph; do not substitute
+- If a fork/waraq-libs revision becomes unavailable, stop and restore the last coherent graph; do not substitute
   a branch, path patch or a second egui version.
 - No persistence format change is planned. If one becomes necessary, specify backward compatibility and keep
   unreadable data, or abandon that part of the change.
@@ -1277,14 +1277,14 @@ fix.
 
 - `docs/architecture.md`: revise the UI/lifecycle section to describe host iteration, `tick`/input/`ui`, logic-only iterations,
   root `Ui`, screenshot callbacks and the dependency patch policy.
-- `docs/development.md`: record the selected egui/winit/craft-libs revisions, `ui-deps`, the UI perf harness and
-  any changed browser/Windows workflow. Keep the existing font rules (`craft-fonts`, `CRAFT_FONTS_DIR`).
+- `docs/development.md`: record the selected egui/winit/waraq-libs revisions, `ui-deps`, the UI perf harness and
+  any changed browser/Windows workflow. Keep the existing font rules (`waraq-fonts`, `WARAQ_FONTS_DIR`).
 - `docs/control-protocol.md`: update `ui.screenshot` only if native evidence changes the minimized/covered
   behavior; keep the timeout/error contract otherwise.
 - `ROADMAP.md` progress log and the touched docs' status/revision history: record the dependency migration. Do not
   move `docs/target-app-parity.md` scores, `docs/gaps.md` entries or parity checklists unless a measured behavior
   actually changes; this migration is infrastructure, not a feature claim.
-- Keep all evidence under `/home/codex/work/ssd2/task-evidence/egui037-migration-20261022/vectorcraft/`: exact
+- Keep all evidence under `/home/codex/work/ssd2/task-evidence/egui037-migration-20261022/vectorwaraq/`: exact
   source/lock identity, build/test logs with counts, screenshots, perf raw samples, dependency metadata, review
   findings and commands. Do not put source or deliverables in disposable build targets.
 
@@ -1299,11 +1299,11 @@ These are not “future work”; they block calling the migration done:
    P7c, complete). Record exact full SHAs and tree hashes, preserve fork authorship/PATCHES, and prove a clean
    `cargo fetch --locked`. No intermediate fork stage is a production pin; candidate aiongg revisions remain
    research inputs; no final SHA is invented in this plan.
-2. **Final craft-libs revision (resolved by the published pin).** The CL-1/CL-2F delta is published in
-   craft-libs `25da131…`; the current workspace pins `craft-ui`, `craft-window`, `craft-keymap` and
-   `craft-print` to descendant `a0916808…`, retaining that delta and upstream shared docking. The plan-time requirement was to finish that delta on the `3832c47…` base (which already
-   carries the selected `8614e4a`/`1764bca` changes), preserving `craft-platform`,
-   security/settings/docking/printing fixes, pin D1b and pass `craft-ui` visual regression. Do not merge PR199
+2. **Final waraq-libs revision (resolved by the published pin).** The CL-1/CL-2F delta is published in
+   waraq-libs `25da131…`; the current workspace pins `waraq-ui`, `waraq-window`, `waraq-keymap` and
+   `waraq-print` to descendant `a0916808…`, retaining that delta and upstream shared docking. The plan-time requirement was to finish that delta on the `3832c47…` base (which already
+   carries the selected `8614e4a`/`1764bca` changes), preserving `waraq-platform`,
+   security/settings/docking/printing fixes, pin D1b and pass `waraq-ui` visual regression. Do not merge PR199
    head `b68de8c` or audit tree `ec8840a` as trees. L1 (CL-1) and L2 (CL-2F) preceded V2; publication waited for
    the shared gates and the capture-helper adapter review.
 3. **`default_fonts`/font provider.** `ui-egui` library tests and no-default-feature builds must bind non-empty
@@ -1317,7 +1317,7 @@ These are not “future work”; they block calling the migration done:
    late-callback safety with a weak completion slot (the live slot owns the strong `Context`/owning-viewport wake handle waker; callback pixels
    only; no strong `Context`), pre-issue checked-byte admission (4/128/256 MiB defaults), geometry-epoch binding
    and rejection of any resize/DPI/zoom/surface change before save, and `RequestPaintWhileHidden` for a queued but
-   unissued request. Use the L2 shared craft-ui helper; no app-local slot.
+   unissued request. Use the L2 shared waraq-ui helper; no app-local slot.
 6. **Clipboard/PRIMARY.** eframe `clipboard` must be enabled and must not duplicate the app's `SystemClipboard`
    paste, especially for `PasteImage`. W15P/E4 must provide the winit-owned per-seat PRIMARY path with fresh
    keyboard-or-pointer serials, synchronous claims, bounded 2 s/16 MiB/4-read/2-writer/queue-8 transfers and no
@@ -1353,7 +1353,7 @@ browser workflows are recorded; performance is paired against the same-engine co
 attribution arm and within gates; macOS is either evidenced or explicitly unresolved; and the final adversarial
 review has no open correctness finding.
 
-### 8.1 Dispositions of the adversarial review (`vectorcraft-v1`)
+### 8.1 Dispositions of the adversarial review (`vectorwaraq-v1`)
 
 This table records how every finding was resolved in this revision. It is a static documentation reconciliation;
 no reviewer finding is treated as an executed test result or an implementation claim.
@@ -1361,9 +1361,9 @@ no reviewer finding is treated as an executed test result or an implementation c
 | # | Finding | Disposition |
 |---|---|---|
 | 1 | E21b/P7b outgoing IME surrounding text missing | **Accepted and fixed.** Added E21b/W27 requirements, the canvas model/preedit/UTF-8 payload adapter, final-output/password/focus rules and tests in §3.9, §4.6, §5.2/§5.6, §8; D1b (P7b in P8) is a prerequisite. |
-| 2 | Final storytold pins and craft-libs publication order not implementable | **Accepted and fixed.** D1a winit and D1b egui P8 precede the craft-libs CL-1 L1 and CL-2F L2; V2 depends on L2; no self-dependency; no invented SHAs; clean-fetch gate retained. §4.1, §7.1. |
+| 2 | Final storytold pins and waraq-libs publication order not implementable | **Accepted and fixed.** D1a winit and D1b egui P8 precede the waraq-libs CL-1 L1 and CL-2F L2; V2 depends on L2; no self-dependency; no invented SHAs; clean-fetch gate retained. §4.1, §7.1. |
 | 3 | Required W15P/E4 PRIMARY integration absent | **Accepted and fixed.** W15P is a prerequisite, E4/P2b routes PRIMARY through it, second data device forbidden, bounded-transfer and compositor tests added. §3.6, §4.5, §8. |
-| 4 | Screenshot callback violates weak-slot/cancel contract | **Accepted and fixed.** Replaced receiver/strong-`Context` design with a per-request weak completion slot, pre-issue pixel admission, aggregate limits and shared craft-ui helper after CL-2F. §3.5, §4.4, §5.2. |
+| 4 | Screenshot callback violates weak-slot/cancel contract | **Accepted and fixed.** Replaced receiver/strong-`Context` design with a per-request weak completion slot, pre-issue pixel admission, aggregate limits and shared waraq-ui helper after CL-2F. §3.5, §4.4, §5.2. |
 | 5 | `raw_input_hook`/logic-only lifecycle premise is source-wrong | **Accepted and fixed.** Corrected to both hosts calling the hook before the logic-only decision; it is a host-iteration boundary, not a UI-phase marker. Separate host-iteration and accepted-UI-frame counters; stale input only in a known UI phase; test driver preserves host order; baseline uses `logic`/`ui`, not `tick`. §2.4, §4.2, §5.2, §6.1. |
 | 6 | Whole-family pin gate not exhaustive | **Accepted and fixed.** Full fork-family allowlist plus separate external `kittest`/`accesskit*` registry audit; negative fixtures; version alone insufficient. §4.1. |
 | 7 | The performance harness uses a nonexistent 0.36.2 `tick` API | **Accepted and fixed.** Version-neutral harness: baseline `logic`+`ui`, candidate `tick`+`ui`, same hook order, accepted-frame counting, same-engine control for isolation. §6.1/§6.2. |
@@ -1371,9 +1371,9 @@ no reviewer finding is treated as an executed test result or an implementation c
 | Minor | `Id::new` count stale | **Verified and corrected** to 294 occurrences across the three paths. §3.3. |
 | Minor | Baseline date stale | **Verified and corrected** to 2026-10-23 11:50:04 +0700. Header/§2.1. |
 
-### 8.2 Dispositions of the adversarial review (`vectorcraft-v2`)
+### 8.2 Dispositions of the adversarial review (`vectorwaraq-v2`)
 
-Every finding in `plan-reviews/vectorcraft-v2.md` is closed below by source-grounded plan text, not a footnote.
+Every finding in `plan-reviews/vectorwaraq-v2.md` is closed below by source-grounded plan text, not a footnote.
 
 | # | Finding | Disposition |
 |---|---|---|
@@ -1382,11 +1382,11 @@ Every finding in `plan-reviews/vectorcraft-v2.md` is closed below by source-grou
 | 3 | W27 old-epoch invalidation missing | **Accepted and fixed.** Old-epoch `done` is rejected and invalidates that epoch, never edits the new owner; current-epoch mismatch applies incoming once and defers outgoing. §3.9, §4.6, §5.6, §5.7. |
 | 4 | P7c ownership of #8763/#8748 absent | **Accepted and fixed.** P7c owns both fixes and their pointer/keyboard and hidden-parent regressions; D1b includes P7c, V2 depends on it, and an app workaround needs equivalent tests plus a removal condition. §3.11, §7.1, §8.1. |
 | 5 | Empty-family font claim source-wrong | **Accepted and fixed.** Production `MissingGlyphPolicy` defaults to `Tofu`; the kittest harness alone defaults to `Panic`. Mutation 8 now expects the non-empty-family assertion failure; `theme.rs`'s "egui panics…" comment is scheduled for correction. §1, §3.8, §3.10, §4.7, §5.7, §8.3. |
-| 6 | craft-ui visual regression and negative controls missing from L1/V2 | **Accepted and fixed.** L1/L2 run `cargo test -p craft-ui --test visual_regression` with 414 exact positive pairs and 36 negative controls; no tolerance or autoupdate, and app screenshot tolerances stay separate. §5.3, §7.1. |
+| 6 | waraq-ui visual regression and negative controls missing from L1/V2 | **Accepted and fixed.** L1/L2 run `cargo test -p waraq-ui --test visual_regression` with 414 exact positive pairs and 36 negative controls; no tolerance or autoupdate, and app screenshot tolerances stay separate. §5.3, §7.1. |
 | 7 | `ui-deps` ledger conflates required and optional packages | **Accepted and fixed.** Required-used, optional/forbidden-if-present and external registry identities are separate ledger classes; the transitive `accesskit_*` platform crates are audited; a missing optional package passes. §4.1. |
 | 8 | D1 not split into winit then egui | **Accepted and fixed.** D1a winit precedes D1b egui P8, each with its own review, SHA, tree hash and clean-fetch proof; V2 depends on D1a, D1b and L2. §4.1, §7.1, §8.1. |
 | 9 | Rollback is app-only | **Accepted and fixed.** Per-stage rollback: new immutable revisions for D1a/D1b and L1/L2, never force-push or move published tags; V2–V6 revert to the coherent 0.36.2 lock. §7.2. |
-| 10 | Dead provisional app-local capture slot | **Accepted and fixed.** Removed: VectorCraft adopts the L2 helper only and keeps no app-local or provisional slot. §3.5, §4.4, §7.1 V7. |
+| 10 | Dead provisional app-local capture slot | **Accepted and fixed.** Removed: VectorWaraq adopts the L2 helper only and keeps no app-local or provisional slot. §3.5, §4.4, §7.1 V7. |
 | 11 | Clipboard rationale overstates impact | **Accepted and fixed.** Reworded to egui-winit's text clipboard/`Event::Paste` path; the arboard `SystemClipboard` remains the independent rich-format owner and the textless-paste tests stay. §3.6. |
 | 12 | W15P synchronous ownership details absent | **Accepted and fixed.** Fresh keyboard-or-pointer serial and focused seat, synchronous claim in the triggering turn, no first-seat fallback; bounded async reads 2 s/16 MiB/4 reads/2 writers/queue 8, cancellation with owner-specific wake. §3.6, §4.5, §5.7, §8.6. |
 
@@ -1396,24 +1396,24 @@ Every finding in `plan-reviews/vectorcraft-v2.md` is closed below by source-grou
 
 Primary sources inspected (read-only):
 
-- `/home/codex/work/CraftApps/egui037-migration-20261022/PLANNING-CONTRACT.md`
-- `/home/codex/work/CraftApps/egui037-migration-20261022/vectorcraft` (assigned checkout)
-- `/home/codex/work/CraftApps/egui037-migration-20261022/egui` at `0.37.0` and `aiongg/craft/0.37`
-- `/home/codex/work/CraftApps/egui037-migration-20261022/winit` at `8b35388…`/`ffae519…`
-- `/home/codex/work/CraftApps/egui037-migration-20261022/craft-libs-implementation` at `3832c47…` (the historical
-  local planning base; the CL-2F helper later landed in published craft-libs `25da131…`) and the historical PR
+- `/home/codex/work/WaraqApps/egui037-migration-20261022/PLANNING-CONTRACT.md`
+- `/home/codex/work/WaraqApps/egui037-migration-20261022/vectorwaraq` (assigned checkout)
+- `/home/codex/work/WaraqApps/egui037-migration-20261022/egui` at `0.37.0` and `aiongg/waraq/0.37`
+- `/home/codex/work/WaraqApps/egui037-migration-20261022/winit` at `8b35388…`/`ffae519…`
+- `/home/codex/work/WaraqApps/egui037-migration-20261022/waraq-libs-implementation` at `3832c47…` (the historical
+  local planning base; the CL-2F helper later landed in published waraq-libs `25da131…`) and the historical PR
   199/audit branches
-- `craft-libs/docs/egui-037-suite-rollout.md` and `craft-libs/docs/egui-037-migration-plan.md`
+- `waraq-libs/docs/egui-037-suite-rollout.md` and `waraq-libs/docs/egui-037-migration-plan.md`
 - `egui/docs/egui-037-migration-plan.md` (E21b, W15P, family pins, §10.6 font fixtures)
 - `/home/codex/work/ssd2/task-evidence/egui037-migration-20261022/` (upstream discussions, text-input research,
   lifecycle audit, IME-surrounding gap, remote bases)
 - `/home/codex/work/ssd2/task-evidence/egui037-migration-20261022/lifecycle-source-audit.md`
 - `/home/codex/work/ssd2/task-evidence/egui037-migration-20261022/ime-surrounding-gap.md`
 - `/home/codex/work/ssd2/task-evidence/egui037-migration-20261022/remote-plan-bases-20261023-0632.json`
-- `/home/codex/work/ssd2/task-evidence/egui037-migration-20261022/plan-reviews/vectorcraft-v1.md`
-- `/home/codex/work/ssd2/task-evidence/egui037-migration-20261022/plan-reviews/vectorcraft-v2.md`
-- `/home/codex/work/ssd2/task-evidence/egui037-migration-20261022/craft-fonts-manifest-2481a8a.txt`
-- `/home/codex/work/ssd2/task-evidence/egui037-audit-20261022/{fork,stock}/vectorcraft.errors`
+- `/home/codex/work/ssd2/task-evidence/egui037-migration-20261022/plan-reviews/vectorwaraq-v1.md`
+- `/home/codex/work/ssd2/task-evidence/egui037-migration-20261022/plan-reviews/vectorwaraq-v2.md`
+- `/home/codex/work/ssd2/task-evidence/egui037-migration-20261022/waraq-fonts-manifest-2481a8a.txt`
+- `/home/codex/work/ssd2/task-evidence/egui037-audit-20261022/{fork,stock}/vectorwaraq.errors`
 
 Public upstream references (immutable where possible):
 
@@ -1430,9 +1430,9 @@ Public upstream references (immutable where possible):
 - kittest strict names/glyphs: `https://github.com/emilk/egui/blob/841a328ba2dd8f6996beb7189ebb7fc00e668a2a/crates/egui_kittest/src/builder.rs`
 - upstream discussions collected in `/home/codex/work/ssd2/task-evidence/egui037-migration-20261022/upstream-discussions.json`
   (#8731, #8736, #8763/#8764, #8748, #8512, #8657, #8577)
-- suite rollout: local `craft-libs/docs/egui-037-suite-rollout.md` planning draft (link only after it lands)
-- craft-libs PR 199: `https://github.com/storytold/craft-libs/pull/199`; issue 198:
-  `https://github.com/storytold/craft-libs/issues/198`
+- suite rollout: local `waraq-libs/docs/egui-037-suite-rollout.md` planning draft (link only after it lands)
+- waraq-libs PR 199: `https://github.com/waraq-apps/waraq-libs/pull/199`; issue 198:
+  `https://github.com/waraq-apps/waraq-libs/issues/198`
 
 Fork provenance:
 
@@ -1443,12 +1443,12 @@ Fork provenance:
   IME surrounding text, which is not present in the candidate.
 - winit fork at `8b35388…` has W1–W27 as inspected but not the new **W15P** PRIMARY API or the W27 lifecycle/serial
   revisions. The final winit fork must add both; the candidate branch is not a production pin.
-- winit fork `PATCHES.md` at `8b35388…`: W1, W2, W3–W10, W11, W12, W13, W14, W15, W17–W27. Relevant to VectorCraft:
+- winit fork `PATCHES.md` at `8b35388…`: W1, W2, W3–W10, W11, W12, W13, W14, W15, W17–W27. Relevant to VectorWaraq:
   W1/W4 (Windows DPI/hidden), W2/W13/W15 (Wayland text/clipboard/drop/wheel), W5–W10/W18–W22 (IME), W11 (X11 DPI),
   W14 (macOS termination), W23 (⌘ keys), W24 (`reset_ime`), W25–W27 (Latin/IME surrounding text).
 - PR 199 port commit `8614e4a` (author Davis Brief): `WidgetType` → `Role`, `UiBuilder::id`/`Ui::id` → `scope_id`,
   `Id::new` → `Id::unique`; test-only U+22EE → `…` because 0.37's bundled fonts dropped it. The U+22EE change is
-  test-fixture only; VectorCraft production source has no U+22EE (checked).
+  test-fixture only; VectorWaraq production source has no U+22EE (checked).
 
 ---
 
@@ -1456,7 +1456,7 @@ Fork provenance:
 
 These are decisions this plan recommends but does not silently make:
 
-- Use the full selected fork (including E5/E12/E21 and the new E21b) even though VectorCraft's UI is LTR.
+- Use the full selected fork (including E5/E12/E21 and the new E21b) even though VectorWaraq's UI is LTR.
   Recommended: yes, for one suite graph and correct IME; prove UI text layout with tests.
 - Keep eframe `system_fonts` off. Recommended: yes, until measured and licensed/tested; the app already has a font
   database. The shared pinned fixtures, not system fonts, are the test oracle.
@@ -1468,8 +1468,8 @@ These are decisions this plan recommends but does not silently make:
 - Add `PasteImage` handling rather than disabling eframe's image clipboard. Recommended: yes, with dedupe tests.
 - Keep the app's `SystemClipboard` as the rich-format owner for regular clipboard on Wayland, while the selected
   W15P path owns PRIMARY. Recommended: yes; this is the selected design, not an unresolved ownership test.
-- Adopt the shared craft-ui capture helper from L2 (CL-1 + CL-2F); no app-local capture slot.
-  Recommended: yes, for all eleven craft-ui consumers.
+- Adopt the shared waraq-ui capture helper from L2 (CL-1 + CL-2F); no app-local capture slot.
+  Recommended: yes, for all eleven waraq-ui consumers.
 
 ---
 
@@ -1478,10 +1478,10 @@ These are decisions this plan recommends but does not silently make:
 | Date | Change |
 |---|---|
 | 2026-10-23 | Initial source-grounded planning draft. No implementation, build, test or GUI run. |
-| 2026-10-23 | Revision 2: resolved every `vectorcraft-v1` finding (§8.1); corrected the lifecycle model (`raw_input_hook` in both hosts, separate host/accepted-frame counters, host-ordered test driver); added E21b and W15P/E4 prerequisites; moved the weak capture slot to the shared craft-ui contract; fixed final-fork → final craft-libs/CL-2F → app ordering; enumerated family and external registry identities; corrected `row_label` and the `Id::new` inventory; recorded the pinned review baseline, `4a7cba0…` drift/rebase gate and same-engine performance control. Static documentation only; no build/test run. |
-| 2026-10-23 | Revision 3: resolved every `vectorcraft-v2` finding (§8.2) by replacing contradictory prose: stock-0.37 third arm in visual/performance; shared 4/128/256 MiB capture admission with epoch-bound geometry and hidden paint request; W27 old-epoch invalidation and complete E21b contract; P7c owns #8763/#8748; corrected production `Tofu` vs kittest `Panic` and non-propagating kittest dev-dependency fonts; craft-ui exact-pixel visual regressions; split `ui-deps` ledger; split D1a winit / D1b egui P8; per-stage rollback; removed the dead provisional capture slot and app-local adapter; corrected clipboard scope; added W15P synchronous claims and bounded transfers; set 5% median/10% p95/5% RSS gates with no tolerance widening. Static documentation only; no build/test run. |
+| 2026-10-23 | Revision 2: resolved every `vectorwaraq-v1` finding (§8.1); corrected the lifecycle model (`raw_input_hook` in both hosts, separate host/accepted-frame counters, host-ordered test driver); added E21b and W15P/E4 prerequisites; moved the weak capture slot to the shared waraq-ui contract; fixed final-fork → final waraq-libs/CL-2F → app ordering; enumerated family and external registry identities; corrected `row_label` and the `Id::new` inventory; recorded the pinned review baseline, `4a7cba0…` drift/rebase gate and same-engine performance control. Static documentation only; no build/test run. |
+| 2026-10-23 | Revision 3: resolved every `vectorwaraq-v2` finding (§8.2) by replacing contradictory prose: stock-0.37 third arm in visual/performance; shared 4/128/256 MiB capture admission with epoch-bound geometry and hidden paint request; W27 old-epoch invalidation and complete E21b contract; P7c owns #8763/#8748; corrected production `Tofu` vs kittest `Panic` and non-propagating kittest dev-dependency fonts; waraq-ui exact-pixel visual regressions; split `ui-deps` ledger; split D1a winit / D1b egui P8; per-stage rollback; removed the dead provisional capture slot and app-local adapter; corrected clipboard scope; added W15P synchronous claims and bounded transfers; set 5% median/10% p95/5% RSS gates with no tolerance widening. Static documentation only; no build/test run. |
 | 2026-10-24 | Revision 4: implementation status; repaired the final upstream-review defects (path+data capture downgrade, image-paste repaint and paste-time chord, monotonic hidden tick, IME context invalidation and unavailable revisions, per-viewport exact-once input, Artboard and Split Grid accessible names, fail-closed stale synthetic input); moved the shared-library base reference to the local `3832c47…` implementation base. At that revision the exact tree still needed fresh managed verification before publication. |
-| 2026-10-25 | Documentation reconciliation after PR 4113 and managed job `egui037-vector-postmerge-ci-20261025-1381`: recorded the current merge tree and pass result, marked the `8bf090b…`/`0589` status and 0.36.2 lock table historical, listed current pins from `Cargo.toml`/`Cargo.lock`, and corrected the plan-time local CL-2F base description to the published craft-libs `25da131…`. Documentation only; no build/test run. |
+| 2026-10-25 | Documentation reconciliation after PR 4113 and managed job `egui037-vector-postmerge-ci-20261025-1381`: recorded the current merge tree and pass result, marked the `8bf090b…`/`0589` status and 0.36.2 lock table historical, listed current pins from `Cargo.toml`/`Cargo.lock`, and corrected the plan-time local CL-2F base description to the published waraq-libs `25da131…`. Documentation only; no build/test run. |
 | 2026-10-25 | Shared-docking reconciliation: recorded the local merge of upstream `main` `714434527…` (PR #4135), the upstream/delete resolution of the four conflicts, the reviewed recolor code already in `main`, and CI 1422's pre-merge pass; corrected current docking claims (desktop OS windows, web/Wayland in-page, deleted `floating.rs` and width helpers, `UiState::dock_width` persistence, new native and layout-migration tests) while retaining the earlier planning sections as historical. The combined executable source and lockfile were subsequently qualified by managed job `egui037-vector-combined-ci1443` (all 12 stages passed); the status text was updated after that run. |
 
 
@@ -1489,7 +1489,7 @@ These are decisions this plan recommends but does not silently make:
 
 The user clarified that reviewed plans remain local and implementation proceeds before publication. The earlier requirement to publish/land this plan first is superseded; pushes and PR publication still require explicit approval.
 
-Canonical `storytold/vectorcraft` `main` now resolves to `125df6d8ecfae01d01ce369ac02e4aa03e0deed5`. The owned checkout was fast-forwarded to this revision. Earlier baseline SHAs and line anchors above are retained as historical review evidence; use this new revision and its exact lockfile for current-main integration and paired measurements. The original refs remain reachable.
+Canonical `waraq-apps/vectorwaraq` `main` now resolves to `125df6d8ecfae01d01ce369ac02e4aa03e0deed5`. The owned checkout was fast-forwarded to this revision. Earlier baseline SHAs and line anchors above are retained as historical review evidence; use this new revision and its exact lockfile for current-main integration and paired measurements. The original refs remain reachable.
 
 Preserve supplied PDF passwords on confirmation at125df6d8, in addition to the previously recorded DXF fixes. Add dialog regression coverage without recording password contents.
 

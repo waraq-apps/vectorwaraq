@@ -2,8 +2,8 @@
 //! the Session's recent colours.
 
 use serde_json::json;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::NodeKind;
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::NodeKind;
 
 use crate::*;
 
@@ -18,7 +18,7 @@ fn rect(s: &mut Session) -> NodeId {
     NodeId(r["id"].as_u64().unwrap())
 }
 
-fn node(s: &Session, id: NodeId) -> vectorcraft_doc::Node {
+fn node(s: &Session, id: NodeId) -> vectorwaraq_doc::Node {
     s.doc().unwrap().doc.node(id).unwrap().clone()
 }
 
@@ -471,7 +471,7 @@ fn a_targeted_layer_shows_its_editable_art_in_the_proxies() {
     // A stop edit of the gradient shown changes the editable art's gradient and leaves the locked
     // object's red fill alone.
     let Paint::Gradient(g) = s.proxy_paints().0 else { panic!("the proxy shows the gradient") };
-    let mut stops = vectorcraft_tools::params::stops_json(&g.gradient.stops);
+    let mut stops = vectorwaraq_tools::params::stops_json(&g.gradient.stops);
     stops[0]["opacity"] = json!(0.3);
     s.execute("paint.editGradient", &json!({"stops": stops})).unwrap();
     let Paint::Gradient(edited) = node(&s, open).appearance.fill().unwrap().paint.clone() else { panic!("still a gradient") };

@@ -6,10 +6,10 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, LazyLock};
 
-use vectorcraft_color::{Color, Paint, Swatch, SwatchLibrary};
-use vectorcraft_doc::pattern::pattern_paint;
-use vectorcraft_doc::{Appearance, Document, Node, NodeId, PatternDef, TileType};
-use vectorcraft_geom::{PathData, Point, Rect, SubPath, shapes};
+use vectorwaraq_color::{Color, Paint, Swatch, SwatchLibrary};
+use vectorwaraq_doc::pattern::pattern_paint;
+use vectorwaraq_doc::{Appearance, Document, Node, NodeId, PatternDef, TileType};
+use vectorwaraq_geom::{PathData, Point, Rect, SubPath, shapes};
 
 use super::Result;
 use super::clipboard::Clipboard;
@@ -641,7 +641,7 @@ mod tests {
                 .art
                 .iter()
                 .map(|n| match &n.kind {
-                    vectorcraft_doc::NodeKind::Path { path, .. } => path.bounds().unwrap_or_else(|| panic!("{}: an empty mark", p.name)),
+                    vectorwaraq_doc::NodeKind::Path { path, .. } => path.bounds().unwrap_or_else(|| panic!("{}: an empty mark", p.name)),
                     _ => panic!("{}: a mark that is not a path", p.name),
                 })
                 .collect();
@@ -679,11 +679,11 @@ mod tests {
     }
 
     /// The paths of pattern `p`'s art, each with its fill rule.
-    fn paths(p: &PatternDef) -> Vec<(&PathData, vectorcraft_geom::FillRule)> {
+    fn paths(p: &PatternDef) -> Vec<(&PathData, vectorwaraq_geom::FillRule)> {
         p.art
             .iter()
             .map(|n| match &n.kind {
-                vectorcraft_doc::NodeKind::Path { path, rule, .. } => (path, *rule),
+                vectorwaraq_doc::NodeKind::Path { path, rule, .. } => (path, *rule),
                 _ => panic!("{}: art that is not a path", p.name),
             })
             .collect()
@@ -732,8 +732,8 @@ mod tests {
                         let inside = b.x0 <= at.x && at.x <= b.x1 && b.y0 <= at.y && at.y <= b.y1;
                         let turns = if inside { kurbo::Shape::winding(bp, at) } else { 0 };
                         match rule {
-                            vectorcraft_geom::FillRule::EvenOdd => turns % 2 != 0,
-                            vectorcraft_geom::FillRule::NonZero => turns != 0,
+                            vectorwaraq_geom::FillRule::EvenOdd => turns % 2 != 0,
+                            vectorwaraq_geom::FillRule::NonZero => turns != 0,
                         }
                     })
                 })
@@ -764,5 +764,5 @@ mod tests {
         }
     }
 
-    type BezPathFill = (vectorcraft_geom::BezPath, vectorcraft_geom::FillRule);
+    type BezPathFill = (vectorwaraq_geom::BezPath, vectorwaraq_geom::FillRule);
 }

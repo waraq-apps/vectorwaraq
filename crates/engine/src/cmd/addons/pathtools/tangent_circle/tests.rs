@@ -2,8 +2,8 @@
 //! current paint, compound paths, one circle picked, and the errors that leave the document as it was.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{LiveShape, NodeId, NodeKind};
-use vectorcraft_geom::Point;
+use vectorwaraq_doc::{LiveShape, NodeId, NodeKind};
+use vectorwaraq_geom::Point;
 
 use super::COMMAND;
 use crate::Session;

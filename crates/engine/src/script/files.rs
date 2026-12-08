@@ -9,7 +9,7 @@
 //! folder, `%xx` escapes are read as UTF-8, and on Windows both `/` and `\` separate names and
 //! `/c/…` names drive C. Naming a path does not look anything up.
 //!
-//! VectorCraft's own rules:
+//! VectorWaraq's own rules:
 //!
 //! - A script reads only inside its [`ScriptScope`]: a script run from a file reads in that file's
 //!   folder and the folders below it, and a script given as text reads nothing. A path whose names
@@ -85,7 +85,7 @@ use std::path::Path;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use vectorcraft_js::{Data, HostError, HostItem, Realm, RunError};
+use vectorwaraq_js::{Data, HostError, HostItem, Realm, RunError};
 
 use super::{Host, bump};
 use crate::file_access::{ScriptRead, ScriptScope, path_inside};
@@ -155,7 +155,7 @@ pub const MAX_RUN_CODE: usize = 256;
 /// order.
 pub(crate) fn code_hash(units: &[u16]) -> String {
     let bytes: Vec<u8> = units.iter().flat_map(|u| u.to_le_bytes()).collect();
-    vectorcraft_plugins::permissions::sha256_hex(&bytes)
+    vectorwaraq_plugins::permissions::sha256_hex(&bytes)
 }
 
 /// The id of the next file a script opens. Ids are unique across runs, so a `File` that a named
@@ -272,7 +272,7 @@ pub(crate) struct Disk {
     /// The file dialog the script waits at.
     pub(crate) picker: Option<ScriptPicker>,
     /// The error that ended the run when a dialog's answer could not reach the script.
-    pub(crate) failed: Option<vectorcraft_js::RunError>,
+    pub(crate) failed: Option<vectorwaraq_js::RunError>,
     /// The files written since the host last took them ([`Disk::take_written`]).
     wrote: Vec<String>,
     /// The places granted at the start (the script's own folder) and by the run itself (its
@@ -316,7 +316,7 @@ impl Disk {
         let start = scope.folder().map_or_else(|| home.clone(), |p| p.to_string_lossy().into_owned());
         let web = cfg!(target_arch = "wasm32");
         let script = setup.script.as_deref().filter(|_| !web).and_then(|p| std::fs::canonicalize(p).ok());
-        let own = setup.own.unwrap_or_else(|| vectorcraft_plugins::permissions::sha256_hex(setup.source.as_bytes()));
+        let own = setup.own.unwrap_or_else(|| vectorwaraq_plugins::permissions::sha256_hex(setup.source.as_bytes()));
         let script = script.map(|p| (p, own.clone()));
         let fenced = setup.data_dir.as_deref().filter(|_| !web).and_then(Path::parent).and_then(real_or_planned);
         let held = scope.roots().iter().map(|r| (r.clone(), false, true)).collect();
@@ -545,7 +545,7 @@ impl Disk {
         if self.user_data.is_none() {
             let dir = match (&self.script, &self.data_dir) {
                 (Some((path, _)), Some(data)) => {
-                    let key = vectorcraft_plugins::permissions::sha256_hex(path.to_string_lossy().as_bytes());
+                    let key = vectorwaraq_plugins::permissions::sha256_hex(path.to_string_lossy().as_bytes());
                     data.join(key.get(..16).unwrap_or(&key))
                 }
                 _ => self.temp_dir()?.join("userData"),
@@ -1759,7 +1759,7 @@ fn call(link: &super::Link, f: fn(&Host, &[Data]) -> Result<Data, HostError>) ->
     HostItem::Function(call_function(link, f))
 }
 
-fn call_function(link: &super::Link, f: fn(&Host, &[Data]) -> Result<Data, HostError>) -> vectorcraft_js::HostFunction {
+fn call_function(link: &super::Link, f: fn(&Host, &[Data]) -> Result<Data, HostError>) -> vectorwaraq_js::HostFunction {
     let l = link.clone();
     Rc::new(move |a| {
         let h = super::current(&l)?;
@@ -2008,7 +2008,7 @@ fn xmp_open(host: &Host, a: &[Data]) -> Result<Data, HostError> {
         let Some((text, form)) = sidecar_text(&bytes) else { return Ok(error(UNDECODABLE)) };
         (Data::String(text), 0, bytes.len(), true, form)
     } else {
-        match vectorcraft_js::find_xmp_packet(&bytes) {
+        match vectorwaraq_js::find_xmp_packet(&bytes) {
             Some(span) => match bytes.get(span.start..span.end).map(std::str::from_utf8) {
                 Some(Ok(text)) => (Data::String(text.to_string()), span.start, span.end - span.start, span.writeable, 0),
                 _ => return Ok(error(UNDECODABLE)),
@@ -2029,7 +2029,7 @@ fn xmp_open(host: &Host, a: &[Data]) -> Result<Data, HostError> {
 fn xmp_utf8_packet(text: &str) -> Result<Vec<u8>, &'static str> {
     let body = text.strip_prefix('\u{feff}').unwrap_or(text);
     if body.starts_with("<?xml") && body.as_bytes().get(5).is_some_and(|byte| matches!(byte, b' ' | b'\t' | b'\r' | b'\n')) {
-        let options = craft_xml::Options { pis: true, comments: true, drop_blank_text: false, ..craft_xml::Options::default() }.strict();
+        let options = waraq_xml::Options { pis: true, comments: true, drop_blank_text: false, ..waraq_xml::Options::default() }.strict();
         let mut events = options.events(body.as_bytes());
         match events.next() {
             Ok(Some(_)) => Ok(body.as_bytes()[events.span().start..].to_vec()),
@@ -2119,20 +2119,20 @@ fn xmp_write(host: &Host, a: &[Data]) -> Result<Data, HostError> {
             std::io::Write::write_all(&mut out, &packet)?;
             // The packet is on the disk before it takes the sidecar's name, as a saved document's is.
             #[cfg(not(target_arch = "wasm32"))]
-            vectorcraft_format::sync_file(&out)?;
+            vectorwaraq_format::sync_file(&out)?;
             Ok(())
         };
         let r = write_temp();
         drop(out);
         // The replacement keeps the sidecar's permission bits, group and (Linux) access ACL, or is
-        // readable by its owner alone, as a saved document is (`vectorcraft_format::keep_permissions`).
+        // readable by its owner alone, as a saved document is (`vectorwaraq_format::keep_permissions`).
         // On Windows the only permission is the read-only attribute, and a read-only temporary file
         // could not be removed after a failed rename. The web build has no such files. Keeping them
         // is best effort, as for a saved document: a volume without Unix permissions (SMB, FAT) refuses them, and the
         // update still goes through.
         #[cfg(not(target_arch = "wasm32"))]
         if r.is_ok() {
-            let _ = vectorcraft_format::keep_permissions(&target, &temp);
+            let _ = vectorwaraq_format::keep_permissions(&target, &temp);
         }
         let r = r.and_then(|()| std::fs::rename(&temp, &target)).inspect_err(|_| {
             let _ = std::fs::remove_file(&temp);
@@ -2168,7 +2168,7 @@ fn xmp_write(host: &Host, a: &[Data]) -> Result<Data, HostError> {
         if XMP_DIRECTORY_SYNC_FAILS.with(std::cell::Cell::get) {
             return Err(std::io::Error::other("directory flush failed"));
         }
-        vectorcraft_format::sync_parent(&target)
+        vectorwaraq_format::sync_parent(&target)
     });
     Ok(done(r.map_err(|_| WRITE_FAILED)))
 }
@@ -2782,9 +2782,9 @@ pub(super) fn install(realm: &mut Realm, link: &super::Link) -> Result<(), RunEr
         (
             "xmpWrite".into(),
             HostItem::FunctionWithLimits {
-                limits: vectorcraft_js::DataLimits {
-                    bytes: 3 * vectorcraft_js::XMP_MAX_BYTES + (128 << 10),
-                    ..vectorcraft_js::DataLimits::default()
+                limits: vectorwaraq_js::DataLimits {
+                    bytes: 3 * vectorwaraq_js::XMP_MAX_BYTES + (128 << 10),
+                    ..vectorwaraq_js::DataLimits::default()
                 },
                 function: call_function(link, xmp_write),
             },

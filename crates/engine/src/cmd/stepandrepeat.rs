@@ -2,13 +2,13 @@
 //! print-and-cut work (stickers, labels).
 
 use serde_json::{Value, json};
-use vectorcraft_geom::{Rect, Vec2, rotate_deg};
+use vectorwaraq_geom::{Rect, Vec2, rotate_deg};
 
 use super::edit::selected_roots;
 use super::object::group_nodes;
 use super::{Affine, CommandSpec, NodeId, Result, Session, bad, check_numbers, check_switches, cmd, has_selection, switch_or};
 use crate::EngineError;
-use vectorcraft_doc::{Node, Scaling};
+use vectorwaraq_doc::{Node, Scaling};
 
 const CMD: &str = "object.stepAndRepeat";
 const MAX_CELLS: usize = 10_000;

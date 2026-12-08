@@ -1,11 +1,11 @@
 //! Editing envelopes on the canvas: Edit Contents hit-testing, mesh points and handles.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::hit::{HitOptions, hit_test};
-use vectorcraft_doc::live::{self, EnvelopeMap};
-use vectorcraft_doc::{EnvelopeKind, Node, NodeKind};
-use vectorcraft_geom::{Affine, Point, Vec2};
-use vectorcraft_tools::{PointerEvent, PointerKind};
+use vectorwaraq_doc::hit::{HitOptions, hit_test};
+use vectorwaraq_doc::live::{self, EnvelopeMap};
+use vectorwaraq_doc::{EnvelopeKind, Node, NodeKind};
+use vectorwaraq_geom::{Affine, Point, Vec2};
+use vectorwaraq_tools::{PointerEvent, PointerKind};
 
 use crate::*;
 
@@ -142,7 +142,7 @@ fn mesh_handles_turn_with_the_envelope_and_round_trip() {
     let want = Affine::rotate(-std::f64::consts::FRAC_PI_2) * Point::new(50.0, 0.0);
     assert!((h - want.to_vec2()).hypot() < 1e-9, "{h:?}");
     let d = &s.doc().unwrap().doc;
-    let back = vectorcraft_format::load(&vectorcraft_format::save(d, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(d, false)).unwrap();
     assert_eq!(back.node(e), d.node(e));
     // Mesh envelopes saved before handles existed load as smooth meshes.
     let mut old = serde_json::to_value(node(&s, e)).unwrap();
@@ -229,7 +229,7 @@ fn an_edited_warp_saves_resets_releases_and_expands_as_edited() {
     };
     assert_eq!((c0, o0, f0), (c1, o1, f1), "content, options and fidelity stay");
     let d = s.doc().unwrap().doc.clone();
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&d, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&d, false)).unwrap();
     assert_eq!(back.node(e), d.node(e), "a save opens again as edited");
     // Reset with Mesh, keeping the shape: the edited points.
     let (_, _, points, _) = mesh(&s, e);
@@ -366,7 +366,7 @@ fn direct_selection_drags_a_warps_point_and_escape_gives_it_back() {
     s.pointer(&PointerEvent::new(PointerKind::Down, corner.x, corner.y), v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Drag, corner.x + 20.0, corner.y + 10.0), v).unwrap();
     assert!(mesh(&s, e).2[24].distance(corner + Vec2::new(20.0, 10.0)) < 1e-9, "the preview moves the point");
-    s.tool_key(vectorcraft_tools::ToolKey::Escape, vectorcraft_tools::Mods::default(), v).unwrap();
+    s.tool_key(vectorwaraq_tools::ToolKey::Escape, vectorwaraq_tools::Mods::default(), v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Up, corner.x + 20.0, corner.y + 10.0), v).unwrap();
     assert_eq!((node(&s, e), undo_len(&s)), (warp.clone(), n), "Escape gives back the warp");
     s.pointer(&PointerEvent::new(PointerKind::Down, corner.x, corner.y), v).unwrap();
@@ -388,7 +388,7 @@ fn direct_selection_drags_a_warps_point_and_escape_gives_it_back() {
 fn reset_with_mesh_keeps_the_warp_shape_along_the_grid() {
     let mut s = session();
     let (_, e) = enveloped(&mut s, "object.envelope.makeWithWarp", json!({"style": "arc", "bend": 60}));
-    let warp = EnvelopeMap::of(&node(&s, e)).unwrap().surface_mesh(2, 2, vectorcraft_color::Color::BLACK);
+    let warp = EnvelopeMap::of(&node(&s, e)).unwrap().surface_mesh(2, 2, vectorwaraq_color::Color::BLACK);
     s.execute("object.envelope.resetWithMesh", &json!({"rows": 2, "cols": 2})).unwrap();
     let (_, _, points, handles) = mesh(&s, e);
     for (q, (p, h)) in warp.points.iter().zip(points.iter().zip(&handles)) {

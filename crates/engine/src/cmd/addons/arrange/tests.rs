@@ -2,8 +2,8 @@
 //! and bad params refused without a change.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeId;
-use vectorcraft_geom::Rect;
+use vectorwaraq_doc::NodeId;
+use vectorwaraq_geom::Rect;
 
 use crate::Session;
 
@@ -668,7 +668,7 @@ fn match_turns_the_others_about_their_reference_point() {
     for (id, corner) in [(a, (0.0, 0.0)), (c, (200.0, 0.0))] {
         let o = s.transform_box(&[id]).unwrap();
         assert!((o.angle - 30.0).abs() < 1e-6, "{id:?} turned to {}", o.angle);
-        let at = o.to_doc() * vectorcraft_geom::reference_point(o.rect, 0);
+        let at = o.to_doc() * vectorwaraq_geom::reference_point(o.rect, 0);
         assert!((at.x - corner.0).abs() < 1e-6 && (at.y - corner.1).abs() < 1e-6, "{id:?} turned about its top-left corner: {at:?}");
     }
 }
@@ -719,7 +719,7 @@ fn replays_the_corner_scaling_it_ran_with(cmd: &str, p: Value) {
     let a = NodeId(s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 10, "height": 10, "radius": 2})).unwrap()["id"].as_u64().unwrap());
     let b = rect(&mut s, 100.0, 0.0, 20.0, 20.0);
     let radius = |s: &Session| match s.doc().unwrap().doc.node(a).unwrap().live_shape() {
-        Some(vectorcraft_doc::LiveShape::Rectangle { radii, xf, .. }) => radii[0] * xf.as_coeffs()[0],
+        Some(vectorwaraq_doc::LiveShape::Rectangle { radii, xf, .. }) => radii[0] * xf.as_coeffs()[0],
         _ => panic!("not a live rectangle"),
     };
     select(&mut s, &[a, b]);
@@ -993,7 +993,7 @@ fn match_turns_art_with_a_moving_effect_about_its_measured_point() {
     s.execute("effect.apply", &json!({"ids": [b.0], "effect": "distort.transform", "params": {"moveH": 30}})).unwrap();
     let center = |s: &Session| {
         let bx = s.transform_box(&[b]).unwrap();
-        bx.to_doc() * vectorcraft_geom::reference_point(bx.rect, 4)
+        bx.to_doc() * vectorwaraq_geom::reference_point(bx.rect, 4)
     };
     let before = center(&s);
     select(&mut s, &[a, b]);
@@ -1018,7 +1018,7 @@ fn match_checks_a_pixel_aligned_symbols_measured_point_after_snapping() {
             s.execute("effect.apply", &json!({"ids": [target.0], "effect": "distort.transform", "params": {"moveH": 30}})).unwrap();
             let center = |s: &Session| {
                 let b = s.transform_box(&[target]).unwrap();
-                b.to_doc() * vectorcraft_geom::reference_point(b.rect, 4)
+                b.to_doc() * vectorwaraq_geom::reference_point(b.rect, 4)
             };
             let at = center(&s);
             select(&mut s, &[source, target]);
@@ -1087,7 +1087,7 @@ fn match_turns_art_with_a_moving_fill_effect_about_its_measured_point() {
         };
         let center = |s: &Session| {
             let bx = s.transform_box(&[b]).unwrap();
-            bx.to_doc() * vectorcraft_geom::reference_point(bx.rect, 4)
+            bx.to_doc() * vectorwaraq_geom::reference_point(bx.rect, 4)
         };
         let before = center(&s);
         select(&mut s, &[a, b]);
@@ -1684,14 +1684,14 @@ fn group_rows_refuses_live_paint_faces_and_edges_but_groups_the_whole_group() {
     select(&mut s, &[a, b]);
     let group = NodeId(s.execute("livePaint.make", &json!({})).unwrap()["id"].as_u64().unwrap());
     let node = s.doc().unwrap().doc.node(group).unwrap();
-    let faces: Vec<_> = vectorcraft_tools::builder::faces(node).iter().map(|n| n.id).collect();
-    let edges: Vec<_> = vectorcraft_tools::builder::edges(node).iter().map(|n| n.id).collect();
+    let faces: Vec<_> = vectorwaraq_tools::builder::faces(node).iter().map(|n| n.id).collect();
+    let edges: Vec<_> = vectorwaraq_tools::builder::edges(node).iter().map(|n| n.id).collect();
     assert!(faces.len() >= 2);
     assert!(edges.len() >= 2);
     refuse_row_parts_and_group_whole(&mut s, group, &[faces.clone(), edges.clone()]);
     let node = s.doc().unwrap().doc.node(group).unwrap();
-    assert_eq!(vectorcraft_tools::builder::faces(node).iter().map(|n| n.id).collect::<Vec<_>>(), faces);
-    assert_eq!(vectorcraft_tools::builder::edges(node).iter().map(|n| n.id).collect::<Vec<_>>(), edges);
+    assert_eq!(vectorwaraq_tools::builder::faces(node).iter().map(|n| n.id).collect::<Vec<_>>(), faces);
+    assert_eq!(vectorwaraq_tools::builder::edges(node).iter().map(|n| n.id).collect::<Vec<_>>(), edges);
 }
 
 #[test]
@@ -1744,7 +1744,7 @@ fn group_rows_refuses_explicitly_selected_shaper_children() {
         .children()
         .unwrap()
         .iter()
-        .find(|n| n.name.as_deref().is_some_and(|name| name.starts_with(vectorcraft_doc::shaper::FILL_PREFIX)))
+        .find(|n| n.name.as_deref().is_some_and(|name| name.starts_with(vectorwaraq_doc::shaper::FILL_PREFIX)))
         .unwrap()
         .id;
     let c = rect(&mut s, 200.0, 0.0, 20.0, 20.0);
@@ -1875,12 +1875,12 @@ fn group_rows_refuses_non_object_params_without_an_edit() {
 #[test]
 fn group_rows_reads_the_symbol_index_once_for_all_members() {
     use std::sync::Arc;
-    use vectorcraft_doc::{Appearance, Document, Node, NodeKind, Symbol};
-    use vectorcraft_geom::Affine;
+    use vectorwaraq_doc::{Appearance, Document, Node, NodeKind, Symbol};
+    use vectorwaraq_geom::Affine;
 
     let mut d = Document::new(400.0, 300.0);
     for i in 0..200 {
-        let art = Node::path(d.alloc_id(), vectorcraft_geom::shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0)), Appearance::default_art());
+        let art = Node::path(d.alloc_id(), vectorwaraq_geom::shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0)), Appearance::default_art());
         d.symbols.push(Symbol { dynamic: false, name: format!("Mark {i}"), art: Arc::new(art) });
     }
     let layer = d.layers[0].id;
@@ -1896,9 +1896,9 @@ fn group_rows_reads_the_symbol_index_once_for_all_members() {
     s.add_document(d, None);
     select(&mut s, &ids);
     let n = steps(&s);
-    let before = vectorcraft_doc::symbols_read();
+    let before = vectorwaraq_doc::symbols_read();
     let r = s.execute("addon.arrange.groupRows", &json!({})).unwrap();
-    let read = vectorcraft_doc::symbols_read() - before;
+    let read = vectorwaraq_doc::symbols_read() - before;
     assert!(read <= symbol_count, "{read} symbols read, {symbol_count} in the document");
     assert_eq!((r["grouped"].clone(), steps(&s)), (json!(0), n));
     assert_eq!(layer_children(&s), ids);

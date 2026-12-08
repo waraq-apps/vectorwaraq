@@ -1,5 +1,5 @@
 [package]
-name = "vectorcraft-apischema"
+name = "vectorwaraq-apischema"
 description = "Machine-readable parameter schemas for VectorWaraq commands, with a validator and a params text writer"
 version.workspace = true
 edition.workspace = true

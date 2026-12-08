@@ -1,17 +1,17 @@
 //! Export As → EPS Options, drawn headlessly.
 
-use craft::ui::patterns::form_dialogs::DialogFields;
+use waraq::ui::patterns::form_dialogs::DialogFields;
 use serde_json::json;
 
 use super::tests_export::{app, cancel, confirm, frame, kind, names, set, try_confirm, try_set};
 use super::tests_print::press;
 use super::tests_raster_formats::fields;
 use super::*;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The PostScript of an EPS file.
 fn ps(bytes: &[u8]) -> String {
-    String::from_utf8(vectorcraft_eps::sections(bytes).unwrap().0.to_vec()).unwrap()
+    String::from_utf8(vectorwaraq_eps::sections(bytes).unwrap().0.to_vec()).unwrap()
 }
 
 /// A text value of the open dialog.
@@ -56,7 +56,7 @@ fn export_as_eps_shows_eps_options_then_writes_and_remembers_them() {
     // The central file, then one file per artboard, named with an underscore.
     assert_eq!(names(&written), ["/out/Untitled-1.eps", "/out/Untitled-1_Artboard-1.eps", "/out/Untitled-1_Artboard-2.eps"]);
     let bytes = &written.borrow()[0].1;
-    let (text_part, tiff) = vectorcraft_eps::sections(bytes).unwrap();
+    let (text_part, tiff) = vectorwaraq_eps::sections(bytes).unwrap();
     assert!(tiff.is_some() && String::from_utf8_lossy(text_part).contains("%%LanguageLevel: 2"));
     assert!(ps(bytes).contains(" rg\n"), "RGB PostScript");
     // The next EPS Options start from these choices, but not from this export's path.
@@ -86,7 +86,7 @@ fn eps_options_take_saved_flattener_presets_and_refuse_bad_ones() {
 }
 
 /// Two overlapping squares, the second half transparent, so that an EPS export flattens them.
-fn transparent_art(app: &mut VectorcraftApp) {
+fn transparent_art(app: &mut VectorwaraqApp) {
     for (x, color) in [(5, "#ff0000"), (20, "#0000ff")] {
         app.run("select.none", json!({})).unwrap();
         app.run("paint.setFill", json!({"color": color})).unwrap();
@@ -96,7 +96,7 @@ fn transparent_art(app: &mut VectorcraftApp) {
 }
 
 /// Custom… over EPS Options, pressed as the user presses it.
-fn open_custom(app: &mut VectorcraftApp) {
+fn open_custom(app: &mut VectorwaraqApp) {
     press(app, "Custom…");
     frame(app);
 }
@@ -203,7 +203,7 @@ fn opening_an_eps_that_reads_partly_says_why() {
     let path = dir.join("partial.eps");
     std::fs::write(&path, "%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 100 100\n%%EndComments\n0 0 10 10 rectfill /p { frobnicate } def p\n%%EOF\n")
         .unwrap();
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.services.read = Some(Box::new(|p: &str| std::fs::read(p).map_err(|e| e.to_string())));
     let r = app.run("file.open", json!({"path": path.to_string_lossy()})).unwrap();
     let w = r["warnings"][0].as_str().unwrap();

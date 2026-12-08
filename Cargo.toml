@@ -1,104 +1,104 @@
 [workspace]
 resolver = "3"
 members = ["crates/*", "apps/*", "xtask"]
-default-members = ["crates/*", "apps/vectorcraft", "apps/vectorcraft-cli", "xtask"]
+default-members = ["crates/*", "apps/vectorwaraq", "apps/vectorwaraq-cli", "xtask"]
 
 [workspace.package]
-version = "0.25.3"
+version = "0.25.4"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.95"
 
 [workspace.dependencies]
-craft-cms = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-craft-pdf = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7", default-features = false, features = ["interpret", "write"] }
-craft-docpath = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-craft-proof = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-# Language packs: the Craft apps' shared font store installs them (#4936).
-craft-font-store = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-craft-font-catalog = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-# The `.vectorcraft` envelope: its members, version, embedded images and the data after the JSON.
-craft-vectorcraft-format = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-craft-gzip = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-# `.pcraft` documents: their manifest, full-size composite, preview, layer pixels and ICC profile.
-craft-doc = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7", features = ["pcraft-pixels"] }
-# Native Affinity documents (craft-libs#914).
-craft-affinity = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-# Bounded CDR (v1-v27) and CMX (32-bit) reader (craft-libs#778).
-craft-cdr = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-# SVG parsing, limits, SVGZ and writer (craft-libs#778).
-craft-svg = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7", features = ["tree"] }
-craft-mime = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-# Digits typed in any script in numeric fields (`vectorcraft_doc::units`).
-craft-i18n = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-# EPS container, previews, ASCII85 and DSC comments (craft-libs#778).
-craft-eps = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-# DXF tags, reader and writer (craft-libs#778, #926, #927).
-craft-plotter = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-craft-dxf = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
+waraq-cms = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-pdf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq", default-features = false, features = ["interpret", "write"] }
+waraq-docpath = { version = "0.1.0", git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-proof = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+# Language packs: the Waraq apps' shared font store installs them (#4936).
+waraq-font-store = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-font-catalog = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+# The `.vectorwaraq` envelope: its members, version, embedded images and the data after the JSON.
+waraq-vectorwaraq-format = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-gzip = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+# `.pwaraq` documents: their manifest, full-size composite, preview, layer pixels and ICC profile.
+waraq-doc = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq", features = ["pwaraq-pixels"] }
+# Native Affinity documents (waraq-libs#914).
+waraq-affinity = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+# Bounded CDR (v1-v27) and CMX (32-bit) reader (waraq-libs#778).
+waraq-cdr = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+# SVG parsing, limits, SVGZ and writer (waraq-libs#778).
+waraq-svg = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq", features = ["tree"] }
+waraq-mime = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+# Digits typed in any script in numeric fields (`vectorwaraq_doc::units`).
+waraq-i18n = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+# EPS container, previews, ASCII85 and DSC comments (waraq-libs#778).
+waraq-eps = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+# DXF tags, reader and writer (waraq-libs#778, #926, #927).
+waraq-plotter = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-dxf = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
 # DWG to DXF bytes, in a child process on desktop builds (acadrust 0.6.6, MPL-2.0, unmodified).
-craft-dwg = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-# The DWG reader and writer craft-dwg uses, at the rev craft-libs pins (its Cargo.toml). Tests only: it writes the
-# R12, R13 and R14 DWG files that craft-dwg's writer, 2000 and later, does not.
+waraq-dwg = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+# The DWG reader and writer waraq-dwg uses, at the rev waraq-libs pins (its Cargo.toml). Tests only: it writes the
+# R12, R13 and R14 DWG files that waraq-dwg's writer, 2000 and later, does not.
 acadrust = { git = "https://github.com/storytold/acadrust.git", rev = "468b9d8e317755209020d5d3f2f1c8a76210c47f" }
-# WMF, EMF and EMF+ reader (craft-libs#778).
-craft-metafile = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-craft-xml = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-craft-image-codecs = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-craft-gif = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-craft-tiff = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-craft-ps = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7", default-features = false, features = ["read", "write"] }
-craft-psd = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-craft-stream-codecs = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-craft-jxl = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-craft-codepage = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
+# WMF, EMF and EMF+ reader (waraq-libs#778).
+waraq-metafile = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-xml = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-image-codecs = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-gif = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-tiff = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-ps = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq", default-features = false, features = ["read", "write"] }
+waraq-psd = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-stream-codecs = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-jxl = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-codepage = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
 # The metallic-roughness BRDF and environment light the 3D effects' Roughness and Metallic shade with.
-craft-pbr = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
+waraq-pbr = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
 # The CPU rasterizer that draws a 3D effect's Render Settings › Rendered image: depth-buffered triangles, shadow maps.
-craft-raster3d = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-# The framework facade (`craft::ui`, `craft::settings`, `craft::platform`, ...). No default features: each crate names
+waraq-raster3d = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+# The framework facade (`waraq::ui`, `waraq::settings`, `waraq::platform`, ...). No default features: each crate names
 # the members it imports.
-craft = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-# Below the egui layer, so not through the facade: the colour harmony rules and their settings (craft-color-ui
-# without its `ui` feature), the colour type they work in, and the craft-fonts tables the text crate's build writes.
-craft-color-ui = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-craft-theme = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-craft-fonts-build = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
+waraq = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+# Below the egui layer, so not through the facade: the colour harmony rules and their settings (waraq-color-ui
+# without its `ui` feature), the colour type they work in, and the waraq-fonts tables the text crate's build writes.
+waraq-color-ui = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-theme = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+waraq-fonts-build = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
 # Nightly profile isolation, launch protocol, and security fence.
-craft-nightly = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
+waraq-nightly = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
 # internal
-vectorcraft-geom = { path = "crates/geom" }
-vectorcraft-color = { path = "crates/color" }
-vectorcraft-doc = { path = "crates/doc" }
-vectorcraft-pathops = { path = "crates/pathops" }
-vectorcraft-brush = { path = "crates/brush" }
-vectorcraft-trace = { path = "crates/trace" }
+vectorwaraq-geom = { path = "crates/geom" }
+vectorwaraq-color = { path = "crates/color" }
+vectorwaraq-doc = { path = "crates/doc" }
+vectorwaraq-pathops = { path = "crates/pathops" }
+vectorwaraq-brush = { path = "crates/brush" }
+vectorwaraq-trace = { path = "crates/trace" }
 # Without its default `bundled-fonts`: a crate that wants the fonts asks for them (the apps and
-# vectorcraft-testkit through the engine's `bundled-fonts`), so a library crate never forces them on
+# vectorwaraq-testkit through the engine's `bundled-fonts`), so a library crate never forces them on
 # an embedder that supplies its fonts at run time.
-vectorcraft-text = { path = "crates/text", default-features = false }
-vectorcraft-effects = { path = "crates/effects" }
-vectorcraft-three-d = { path = "crates/three-d" }
-vectorcraft-render = { path = "crates/render" }
-vectorcraft-svg = { path = "crates/svg" }
-vectorcraft-pdf = { path = "crates/pdf" }
-vectorcraft-format = { path = "crates/format" }
-vectorcraft-tools = { path = "crates/tools" }
-# Without its default `bundled-fonts`, as vectorcraft-text: each crate that wants the fonts asks for
+vectorwaraq-text = { path = "crates/text", default-features = false }
+vectorwaraq-effects = { path = "crates/effects" }
+vectorwaraq-three-d = { path = "crates/three-d" }
+vectorwaraq-render = { path = "crates/render" }
+vectorwaraq-svg = { path = "crates/svg" }
+vectorwaraq-pdf = { path = "crates/pdf" }
+vectorwaraq-format = { path = "crates/format" }
+vectorwaraq-tools = { path = "crates/tools" }
+# Without its default `bundled-fonts`, as vectorwaraq-text: each crate that wants the fonts asks for
 # them, so an embedder can build without them (docs/development.md › Leaving out the bundled fonts).
-vectorcraft-engine = { path = "crates/engine", default-features = false }
-vectorcraft-ui-egui = { path = "crates/ui-egui" }
-vectorcraft-mcp = { path = "crates/mcp" }
-vectorcraft-testkit = { path = "crates/testkit" }
-vectorcraft-cad = { path = "crates/cad" }
-vectorcraft-cut = { path = "crates/cut" }
-vectorcraft-eps = { path = "crates/eps" }
-vectorcraft-metafile = { path = "crates/metafile" }
-vectorcraft-plugins = { path = "crates/plugins" }
-vectorcraft-affinity = { path = "crates/affinity" }
-vectorcraft-scriptcheck = { path = "crates/scriptcheck" }
-vectorcraft-js = { path = "crates/js" }
-vectorcraft-apischema = { path = "crates/apischema" }
+vectorwaraq-engine = { path = "crates/engine", default-features = false }
+vectorwaraq-ui-egui = { path = "crates/ui-egui" }
+vectorwaraq-mcp = { path = "crates/mcp" }
+vectorwaraq-testkit = { path = "crates/testkit" }
+vectorwaraq-cad = { path = "crates/cad" }
+vectorwaraq-cut = { path = "crates/cut" }
+vectorwaraq-eps = { path = "crates/eps" }
+vectorwaraq-metafile = { path = "crates/metafile" }
+vectorwaraq-plugins = { path = "crates/plugins" }
+vectorwaraq-affinity = { path = "crates/affinity" }
+vectorwaraq-scriptcheck = { path = "crates/scriptcheck" }
+vectorwaraq-js = { path = "crates/js" }
+vectorwaraq-apischema = { path = "crates/apischema" }
 
 # foundation
 kurbo = { version = "0.13", features = ["serde"] }
@@ -124,9 +124,9 @@ wat = "1.228"
 
 # rendering / formats
 # Without `text` (glyph runs, through glifo and a second skrifa): the renderer draws the outlines
-# vectorcraft-text gives it. The other default features stay.
+# vectorwaraq-text gives it. The other default features stay.
 vello_cpu = { version = "0.2", default-features = false, features = ["std", "png", "u8_pipeline", "f32_pipeline"] }
-# The image crate still decodes and encodes for the readers not yet moved to craft-image-codecs
+# The image crate still decodes and encodes for the readers not yet moved to waraq-image-codecs
 # (File › Open's raster path, PDF and SVG images, the renderer's image paint, DIBs). Its format
 # features stay until the last of those moves, so no file that opens today stops opening.
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "tiff", "bmp", "tga"] }
@@ -143,9 +143,9 @@ flate2 = { version = "1", default-features = false, features = ["rust_backend"] 
 rustix = { version = "1.1", default-features = false }
 # Zstandard decoder (pure Rust, builds for wasm32 too): the editing copy an EPS carries of its art.
 ruzstd = { version = "0.9.1", default-features = false, features = ["std"] }
-# vectorcraft-doc's CMYK TIFF reader and writer (src/cmyk.rs) still use `tiff`. `zune-jpeg` and
-# `hayro-ccitt` are only the references tests compare craft-image-codecs' CMYK JPEG inks and
-# craft-stream-codecs' Group 3 rows with (vectorcraft-doc's and vectorcraft-engine's dev-dependencies).
+# vectorwaraq-doc's CMYK TIFF reader and writer (src/cmyk.rs) still use `tiff`. `zune-jpeg` and
+# `hayro-ccitt` are only the references tests compare waraq-image-codecs' CMYK JPEG inks and
+# waraq-stream-codecs' Group 3 rows with (vectorwaraq-doc's and vectorwaraq-engine's dev-dependencies).
 tiff = "0.11"
 zune-jpeg = "0.5"
 # JPEG XL decoder (pure Rust, MIT OR Apache-2.0): File › Open and Place read `.jxl` images. It is
@@ -182,7 +182,7 @@ cognitive_complexity = "deny"
 too_many_arguments = "deny"
 wildcard_imports = "deny"
 dbg_macro = "warn"
-# VectorCraft never crashes: shipped code returns `Result`/`Option` instead of panicking (see
+# VectorWaraq never crashes: shipped code returns `Result`/`Option` instead of panicking (see
 # AGENTS.md › Robustness). Tests may unwrap (clippy.toml).
 unwrap_used = "deny"
 expect_used = "deny"
@@ -204,6 +204,8 @@ debug = "line-tables-only"
 [profile.release]
 lto = "thin"
 codegen-units = 1
+strip = true
+debug = 0
 
 # Nightly builds (packaging/nightly-common.sh, packaging/windows/nightly.ps1 and packaging/linux/package.sh
 # in the nightly channel). Tagged releases keep [profile.release]. Binaries land in target/<triple>/nightly.
@@ -212,15 +214,15 @@ inherits = "release"
 codegen-units = 16
 
 [patch.crates-io]
-hayro-syntax = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-hayro-interpret = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-hayro-jbig2 = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-hayro-cmap = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-hayro-postscript = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-krilla = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-linesweeper = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
-# skrifa 0.44 (epaint, glifo, usvg) with the automatic hinter's long blue-zone exit (craft-libs vendor/skrifa).
-skrifa = { git = "https://github.com/storytold/craft-libs", rev = "22334cf00f062aa4a34d8a4a26257e4397f46cb7" }
+hayro-syntax = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+hayro-interpret = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+hayro-jbig2 = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+hayro-cmap = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+hayro-postscript = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+krilla = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+linesweeper = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
+# skrifa 0.44 (epaint, glifo, usvg) with the automatic hinter's long blue-zone exit (waraq-libs vendor/skrifa).
+skrifa = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq" }
 ecolor = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }
 emath = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }
 epaint = { git = "https://github.com/storytold/egui.git", rev = "6efc317490d9aaac118cd7a2bc9471b0a2eca96d" }

@@ -1,5 +1,5 @@
 //! JavaScript plug-ins: an object filter whose manifest gives `"runtime": "js"`, with its code in a
-//! JavaScript file instead of a WebAssembly module, run on `vectorcraft-js`.
+//! JavaScript file instead of a WebAssembly module, run on `vectorwaraq-js`.
 //!
 //! On disk the plug-in is a manifest file (`.vcplugin`, JSON) with `"runtime": "js"` and `script`,
 //! the name of its `.js` file in the same folder ([`crate::registry::read_js_package`]). The host
@@ -27,7 +27,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use serde_json::{Map, Value};
-use vectorcraft_js::{Data, HostError, HostItem, JsValue, LimitKind, Progress, Realm, RunError, RunErrorKind};
+use vectorwaraq_js::{Data, HostError, HostItem, JsValue, LimitKind, Progress, Realm, RunError, RunErrorKind};
 
 use crate::host::{Deadline, LOG_BAD_LEVEL, LOG_DROPPED, LOG_WRITTEN, Report, Run};
 use crate::manifest::{MAX_MANIFEST_BYTES, Manifest, Runtime};
@@ -111,8 +111,8 @@ pub(crate) fn is_js(map: &Map<String, Value>) -> bool {
 }
 
 /// How the script is read.
-fn options() -> vectorcraft_js::Options {
-    vectorcraft_js::Options { max_source_units: MAX_SCRIPT_BYTES, ..vectorcraft_js::Options::default() }
+fn options() -> vectorwaraq_js::Options {
+    vectorwaraq_js::Options { max_source_units: MAX_SCRIPT_BYTES, ..vectorwaraq_js::Options::default() }
 }
 
 /// Reads a JavaScript plug-in given as one JSON object: its manifest, with the script's text in
@@ -142,7 +142,7 @@ pub(crate) fn read_bundle(bytes: &[u8]) -> Result<(Manifest, Script)> {
     }
     let text = std::str::from_utf8(bytes).map_err(|_| Error::Manifest("manifest is not UTF-8".into()))?;
     let manifest = Manifest::parse_text(text)?;
-    if let Err(e) = vectorcraft_js::parse(&source, &options()) {
+    if let Err(e) = vectorwaraq_js::parse(&source, &options()) {
         let named = Named { id: &manifest.id, script: &name };
         return Err(Error::Module(located(&permissions::display_text(&e.message, MAX_ERROR_TEXT), &named, Some((e.line, e.column)))));
     }
@@ -171,7 +171,7 @@ pub(crate) struct Call<'a> {
 
 /// The heap a run may use with memory cap `max_memory`.
 fn heap_bytes(max_memory: usize) -> usize {
-    vectorcraft_js::Limits::default().heap_bytes.min(max_memory)
+    vectorwaraq_js::Limits::default().heap_bytes.min(max_memory)
 }
 
 /// Runs `script`, the code of the plug-in `m` describes, on `call`'s input in a fresh realm → the
@@ -204,22 +204,22 @@ fn run_realm(
     heap: usize,
     state: &Rc<RefCell<Run>>,
 ) -> Result<Vec<u8>> {
-    let defaults = vectorcraft_js::Limits::default();
+    let defaults = vectorwaraq_js::Limits::default();
     let fuel = call.limits.fuel_base.saturating_add((call.input.len() as u64).saturating_mul(call.limits.fuel_per_byte));
-    let limits = vectorcraft_js::Limits { fuel, heap_bytes: heap, ..defaults };
+    let limits = vectorwaraq_js::Limits { fuel, heap_bytes: heap, ..defaults };
     let mut realm = Realm::with_options(options(), limits);
     realm.set_clock(|| f64::NAN);
     let named = Named { id: &m.id, script: &script.name };
     realm.define_host_object("vc", vc_items(input, params, m, state)).map_err(|e| match e.kind {
         RunErrorKind::Limit(LimitKind::Heap) => Error::Limit(SELECTION_TOO_LARGE.into()),
-        _ => js_error(&realm, e, vectorcraft_js::UNKNOWN_SOURCE, &named),
+        _ => js_error(&realm, e, vectorwaraq_js::UNKNOWN_SOURCE, &named),
     })?;
     let (_, tag) = drive(&mut realm, &script.source, &call.deadline, &named, None)?;
     // The call takes what the top level left of the budget.
     let left = realm.fuel_left();
-    realm.set_limits(vectorcraft_js::Limits { fuel: left, ..realm.limits().clone() });
+    realm.set_limits(vectorwaraq_js::Limits { fuel: left, ..realm.limits().clone() });
     let (value, _) = drive(&mut realm, ENTRY, &call.deadline, &named, Some(tag))?;
-    vectorcraft_doc::cancel::check().map_err(|_| Error::Cancelled)?;
+    vectorwaraq_doc::cancel::check().map_err(|_| Error::Cancelled)?;
     call.deadline.check()?;
     match value {
         JsValue::String(s) if s.len() > call.limits.max_output_bytes => {
@@ -250,7 +250,7 @@ fn drive(realm: &mut Realm, source: &str, deadline: &Deadline, named: &Named<'_>
             Ok(Progress::Paused) => {}
             Err(e) => return Err(js_error(realm, e, tag, named)),
         }
-        if vectorcraft_doc::cancel::check().is_err() {
+        if vectorwaraq_doc::cancel::check().is_err() {
             realm.end();
             return Err(Error::Cancelled);
         }
@@ -399,13 +399,13 @@ mod tests {
     /// meanwhile, such as a script's, runs on as before.
     #[test]
     fn heap_exhaustion_leaves_a_held_realm_usable() {
-        let mut held = vectorcraft_js::Realm::new();
+        let mut held = vectorwaraq_js::Realm::new();
         held.run("var kept = 41;").unwrap();
         let src = "function run() { var a = []; for (;;) { a.push(new Array(1000).join('x') + a.length); } }";
         let small = load_with(&bundle("test.js.heap", src, json!({})), Limits { max_memory_bytes: 8 << 20, ..Limits::default() }).unwrap();
         let e = small.run(b"{\"objects\":[]}", b"{}").unwrap_err();
         assert!(matches!(&e, Error::Limit(why) if why.starts_with("memory budget (test.js.heap")), "{e:?}");
-        assert_eq!(held.run("kept + 1").unwrap(), vectorcraft_js::JsValue::Number(42.0));
+        assert_eq!(held.run("kept + 1").unwrap(), vectorwaraq_js::JsValue::Number(42.0));
     }
 
     /// An input too large for the heap is refused before it is copied in.

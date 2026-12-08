@@ -14,20 +14,20 @@
 
 use std::sync::Arc;
 
-use craft::ui::dialog::{DialogHost, DialogId};
-use craft::ui::patterns::form_dialogs::{
+use waraq::ui::dialog::{DialogHost, DialogId};
+use waraq::ui::patterns::form_dialogs::{
     HostedPdfExport, ParamResult, PdfArtboards, PdfExportAnswer, PdfExportMode, PdfExportWords, PdfPresetEvent, PresetDraft,
 };
-use craft::ui::patterns::presets::PresetError;
-use craft::ui::runtime::env::{Label, UnitKind};
+use waraq::ui::patterns::presets::PresetError;
+use waraq::ui::runtime::env::{Label, UnitKind};
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::Unit;
-use vectorcraft_engine::cmd::FlattenOptions;
-use vectorcraft_engine::cmd::fileio::{SaveMode, pdf};
-use vectorcraft_pdf::{APP, ActiveProfiles, PdfSettings, default_preset_name};
+use vectorwaraq_doc::Unit;
+use vectorwaraq_engine::cmd::FlattenOptions;
+use vectorwaraq_engine::cmd::fileio::{SaveMode, pdf};
+use vectorwaraq_pdf::{APP, ActiveProfiles, PdfSettings, default_preset_name};
 
 use super::host::{HeldOptions, open_held_with};
-use crate::{VectorcraftApp, io};
+use crate::{VectorwaraqApp, io};
 
 /// The `pending` reply of a save that waits for the Save PDF dialog.
 const PENDING: &str = "savePdf";
@@ -66,12 +66,12 @@ pub(crate) struct SavePdfOpen {
 
 /// Open the dialog with `params` (`document.exportPdf` options and `path?`) applied over their
 /// preset. `useArtboards: false` makes the page the bounds of the visible art.
-pub fn open(app: &mut VectorcraftApp, params: &Value) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp, params: &Value) -> Result<Value, String> {
     open_with(app, params, false)
 }
 
 /// [`open`], for Export Selection when `selection` (the page is the selection's crop).
-pub(crate) fn open_with(app: &mut VectorcraftApp, params: &Value, selection: bool) -> Result<Value, String> {
+pub(crate) fn open_with(app: &mut VectorwaraqApp, params: &Value, selection: bool) -> Result<Value, String> {
     let document = app.session.active().ok_or("no document")?.uid;
     let art_bounds = match params.get("useArtboards") {
         None | Some(Value::Null) => false,
@@ -111,7 +111,7 @@ pub(crate) fn open_with(app: &mut VectorcraftApp, params: &Value, selection: boo
 }
 
 /// A save as PDF (`mode`) asks with the Save PDF dialog; its OK finishes the save ([`io::save_pdf`]).
-pub(crate) fn open_for_save(app: &mut VectorcraftApp, params: &Value, mode: SaveMode) -> Result<Value, String> {
+pub(crate) fn open_for_save(app: &mut VectorwaraqApp, params: &Value, mode: SaveMode) -> Result<Value, String> {
     open_with(app, params, false)?;
     if let Some(job) = app.save_pdf.as_mut().and_then(|o| o.job.as_mut()) {
         job.save_mode = Some(mode.command().to_string());
@@ -121,7 +121,7 @@ pub(crate) fn open_for_save(app: &mut VectorcraftApp, params: &Value, mode: Save
 
 /// Open the preset editor on the saved preset `name`, or on a new preset starting from `preset`
 /// (default: the app default).
-pub fn open_preset(app: &mut VectorcraftApp, params: &Value) -> Result<Value, String> {
+pub fn open_preset(app: &mut VectorwaraqApp, params: &Value) -> Result<Value, String> {
     let s = |k: &str| params.get(k).and_then(Value::as_str);
     let mut draft = PresetDraft::default();
     let (base, editing) = match s("name") {
@@ -144,8 +144,8 @@ pub fn open_preset(app: &mut VectorcraftApp, params: &Value) -> Result<Value, St
 }
 
 /// The names a preset other than `editing` (empty: a new one) has: a built-in preset's or another saved one's.
-fn taken_names(app: &VectorcraftApp, editing: &str) -> Vec<String> {
-    vectorcraft_pdf::builtin_presets(APP)
+fn taken_names(app: &VectorwaraqApp, editing: &str) -> Vec<String> {
+    vectorwaraq_pdf::builtin_presets(APP)
         .into_iter()
         .map(|p| p.name)
         .chain(app.session.prefs.pdf_presets.iter().map(|p| p.name.clone()))
@@ -166,19 +166,19 @@ fn name_error(taken: &[String], n: &str) -> Option<PresetError> {
 }
 
 /// The dialog for `settings` with what the document and the app tell it.
-fn base_dialog(app: &VectorcraftApp, settings: PdfSettings) -> HostedPdfExport {
+fn base_dialog(app: &VectorwaraqApp, settings: PdfSettings) -> HostedPdfExport {
     let session = &app.session;
     let prefs = &session.prefs;
     let doc = session.active().map(|s| &s.doc);
-    // `vectorcraft_pdf` leaves the framework's `ColorMode` out: the app names its own colour modes so.
+    // `vectorwaraq_pdf` leaves the framework's `ColorMode` out: the app names its own colour modes so.
     let color_mode = match doc.map(|d| d.color_mode) {
-        Some(vectorcraft_doc::ColorMode::Cmyk) => craft::pdf::settings::ColorMode::Cmyk,
-        _ => craft::pdf::settings::ColorMode::Rgb,
+        Some(vectorwaraq_doc::ColorMode::Cmyk) => waraq::pdf::settings::ColorMode::Cmyk,
+        _ => waraq::pdf::settings::ColorMode::Rgb,
     };
     HostedPdfExport::new(APP, settings)
         .saved_presets(prefs.pdf_presets.clone())
         .flattener_presets(prefs.flattener_presets.iter().map(|p| p.name.clone()).collect())
-        .profiles(vectorcraft_color::cms::profiles().into_iter().map(|p| p.name).collect())
+        .profiles(vectorwaraq_color::cms::profiles().into_iter().map(|p| p.name).collect())
         .catalog(Arc::new(ActiveProfiles::default()))
         .color_mode(color_mode)
         .length_unit(unit_kind(session.general_unit()))
@@ -202,7 +202,7 @@ fn unit_kind(unit: Unit) -> UnitKind {
 }
 
 /// Open `dialog` on the window's host, replacing an earlier Save PDF, and record it.
-fn open_dialog(app: &mut VectorcraftApp, dialog: HostedPdfExport, job: Option<SavePdfJob>, editing: String) -> Result<Value, String> {
+fn open_dialog(app: &mut VectorwaraqApp, dialog: HostedPdfExport, job: Option<SavePdfJob>, editing: String) -> Result<Value, String> {
     let dialogs = app.dialogs().ok_or("no window to show the dialog in")?;
     let id = dialogs.with(|host| host.open(dialog));
     app.save_pdf = Some(SavePdfOpen { id, job, editing, checked: None, flattener_preset: None });
@@ -231,7 +231,7 @@ fn flattener_name(name: &str) -> String {
 }
 
 /// Carry out what the open Save PDF dialog asked for this frame.
-pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let Some(mut open) = app.save_pdf.take() else { return };
     let closed = drive(app, ctx, &mut open);
     if !closed && app.save_pdf.is_none() {
@@ -249,7 +249,7 @@ struct Filed {
 }
 
 /// One frame of [`pump`] for `open`. True once the dialog has closed.
-fn drive(app: &mut VectorcraftApp, ctx: &egui::Context, open: &mut SavePdfOpen) -> bool {
+fn drive(app: &mut VectorwaraqApp, ctx: &egui::Context, open: &mut SavePdfOpen) -> bool {
     let Some(dialogs) = app.dialogs() else { return false };
     let id = open.id;
     let filed = dialogs.with(|host| {
@@ -333,7 +333,7 @@ fn drive(app: &mut VectorcraftApp, ctx: &egui::Context, open: &mut SavePdfOpen) 
     false
 }
 
-fn check_source(app: &VectorcraftApp, open: &SavePdfOpen) -> Result<(), String> {
+fn check_source(app: &VectorwaraqApp, open: &SavePdfOpen) -> Result<(), String> {
     if let Some(job) = &open.job
         && app.session.active().map(|doc| doc.uid) != Some(job.document)
     {
@@ -344,7 +344,7 @@ fn check_source(app: &VectorcraftApp, open: &SavePdfOpen) -> Result<(), String> 
 
 /// OK of Custom…: the open save flattens with its options ([`super::flatten::apply_custom`]); when the saved preset
 /// they started from is gone, Save PDF's flattener preset shows no name.
-fn custom_ok(app: &mut VectorcraftApp, answer: &ParamResult) -> Result<(), String> {
+fn custom_ok(app: &mut VectorwaraqApp, answer: &ParamResult) -> Result<(), String> {
     let mut open = app.save_pdf.take().ok_or(NOT_OPEN)?;
     let saved = app.session.prefs.flattener_presets.clone();
     let id = open.id;
@@ -371,7 +371,7 @@ fn custom_ok(app: &mut VectorcraftApp, answer: &ParamResult) -> Result<(), Strin
 /// preset's name, so the option goes to the job, over the options it flattens with now. `None` for another request.
 // The shortcut takes one `field` with only `dialog`, `field` and `value` keys, and a `null` `fields`, which the
 // framework reads as omitted; other requests go to the framework.
-pub(crate) fn dialog_set(app: &mut VectorcraftApp, params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn dialog_set(app: &mut VectorwaraqApp, params: &Value) -> Option<Result<Value, String>> {
     let field = params.get("field")?.as_str()?;
     let key = field.strip_prefix("flattener.")?;
     let known = params.as_object()?.iter().all(|(k, v)| matches!(k.as_str(), "dialog" | "field" | "value") || (k == "fields" && v.is_null()));
@@ -383,7 +383,7 @@ pub(crate) fn dialog_set(app: &mut VectorcraftApp, params: &Value) -> Option<Res
     let open = app.save_pdf.as_mut()?;
     let id = open.id;
     let (named, name) = dialogs.with(|host| {
-        (craft::automation::dialogs::dialog_id(host, params) == Ok(id), host.get_by_id::<HostedPdfExport>(id).map(super::flatten::preset_name))
+        (waraq::automation::dialogs::dialog_id(host, params) == Ok(id), host.get_by_id::<HostedPdfExport>(id).map(super::flatten::preset_name))
     });
     let (true, Some(name), Some(job)) = (named, name, open.job.as_mut()) else { return None };
     let custom = job.flattener.as_ref().and_then(|f| serde_json::to_value(f).ok());
@@ -394,7 +394,7 @@ pub(crate) fn dialog_set(app: &mut VectorcraftApp, params: &Value) -> Option<Res
     });
     Some(set.map(|options| {
         job.flattener = Some(options);
-        let shown = dialogs.with(|host| craft::automation::dialogs::inspect(host));
+        let shown = dialogs.with(|host| waraq::automation::dialogs::inspect(host));
         shown
             .as_array()
             .and_then(|list| list.iter().find(|d| d["id"].as_str() == Some(id.value().to_string().as_str())))
@@ -408,7 +408,7 @@ pub(crate) fn dialog_set(app: &mut VectorcraftApp, params: &Value) -> Option<Res
 /// value that isn't an object is refused there. The fields are set in order, all or none, as the framework sets a
 /// `fields` list. `None` for a request that sets no settings object on that dialog.
 pub(crate) fn set_settings_objects(host: &mut DialogHost, ctx: &egui::Context, id: DialogId, params: &Value) -> Option<Result<(), String>> {
-    let named = craft::automation::dialogs::dialog_id(host, params) == Ok(id);
+    let named = waraq::automation::dialogs::dialog_id(host, params) == Ok(id);
     let known = params.as_object()?.keys().all(|k| matches!(k.as_str(), "dialog" | "field" | "value" | "fields"));
     if !named || !known {
         return None;
@@ -417,7 +417,7 @@ pub(crate) fn set_settings_objects(host: &mut DialogHost, ctx: &egui::Context, i
     let items: Vec<(String, Value)> = match params.get("fields") {
         Some(_) if params.get("field").is_some() || params.get("value").is_some() => return None,
         Some(list) => {
-            list.as_array().filter(|l| l.len() <= craft::automation::dialogs::MAX_DIALOG_FIELDS)?.iter().map(item).collect::<Option<_>>()?
+            list.as_array().filter(|l| l.len() <= waraq::automation::dialogs::MAX_DIALOG_FIELDS)?.iter().map(item).collect::<Option<_>>()?
         }
         None => vec![item(params)?],
     };
@@ -523,7 +523,7 @@ fn with_custom(open: &SavePdfOpen, mut settings: Value) -> Value {
 }
 
 /// Carry out a change the dialog made to the saved presets.
-fn preset_event(app: &mut VectorcraftApp, event: PdfPresetEvent) -> Result<(), String> {
+fn preset_event(app: &mut VectorwaraqApp, event: PdfPresetEvent) -> Result<(), String> {
     // PLAN: assumed `PdfPreset { name, description, settings }` and the params `name`/`newName` of `pdf.preset.rename`.
     let (command, params) = match event {
         PdfPresetEvent::Saved(preset) => {
@@ -540,7 +540,7 @@ fn preset_event(app: &mut VectorcraftApp, event: PdfPresetEvent) -> Result<(), S
 }
 
 /// The preset editor's OK: `pdf.preset.save`, then back to Edit → PDF Presets on it.
-fn save_preset(app: &mut VectorcraftApp, editing: &str, answer: &PdfExportAnswer) -> Result<Value, String> {
+fn save_preset(app: &mut VectorwaraqApp, editing: &str, answer: &PdfExportAnswer) -> Result<Value, String> {
     let draft = answer.draft.as_ref().ok_or("the preset editor gave no name")?;
     // The editor's OK is off on such a name; an OK by automation is refused here.
     match name_error(&taken_names(app, editing), &draft.name) {
@@ -563,7 +563,7 @@ fn save_preset(app: &mut VectorcraftApp, editing: &str, answer: &PdfExportAnswer
 
 /// Write the file (a PDF copy, or the PDF a Save As / Save a Copy asked for); the dialog stays open
 /// when that fails (bad range, cancelled save…).
-fn write(app: &mut VectorcraftApp, job: &SavePdfJob, answer: &PdfExportAnswer) -> Result<Value, String> {
+fn write(app: &mut VectorwaraqApp, job: &SavePdfJob, answer: &PdfExportAnswer) -> Result<Value, String> {
     let mut p = settings_json(&answer.result.options);
     match &answer.result.artboards {
         PdfArtboards::Range(range) if !range.trim().is_empty() => {
@@ -592,7 +592,7 @@ fn write(app: &mut VectorcraftApp, job: &SavePdfJob, answer: &PdfExportAnswer) -
 /// A page of the art's bounds (Export As with Use Artboards off), or of the selection's crop
 /// (Export Selection): written as Export As writes other formats ([`io::export`]), with the
 /// dialog's options and a saved preset written out.
-fn export_art(app: &mut VectorcraftApp, mut p: Value, selection: bool) -> Result<Value, String> {
+fn export_art(app: &mut VectorwaraqApp, mut p: Value, selection: bool) -> Result<Value, String> {
     let path = p.as_object_mut().and_then(|o| o.remove("path")).and_then(|v| v.as_str().map(str::to_string));
     let p = pdf::expand_preset(&app.session, "file.exportAs", &p).map_err(|e| e.to_string())?.into_owned();
     io::export(app, Some("pdf"), path, &super::export_as::exported(selection, p))
@@ -601,7 +601,7 @@ fn export_art(app: &mut VectorcraftApp, mut p: Value, selection: bool) -> Result
 /// The document's warnings for `settings` (`document.pdfSettings` with an export in memory), kept
 /// until a field, the document, the saved PDF or flattener presets, the loaded color profiles or the
 /// available fonts change.
-fn check<'a>(app: &mut VectorcraftApp, open: &'a mut SavePdfOpen, settings: &Value) -> &'a Result<Vec<String>, String> {
+fn check<'a>(app: &mut VectorwaraqApp, open: &'a mut SavePdfOpen, settings: &Value) -> &'a Result<Vec<String>, String> {
     let key = summary_key(app, settings);
     if open.checked.as_ref().is_some_and(|(k, _)| *k != key) {
         open.checked = None;
@@ -620,11 +620,11 @@ fn check<'a>(app: &mut VectorcraftApp, open: &'a mut SavePdfOpen, settings: &Val
 /// PDF presets (which `preset` can name), the saved flattener presets (which `flattenerPreset` can
 /// name), the loaded color profiles (which `output.destination` and `output.outputIntent` can name)
 /// and the available fonts (which decide what is embedded or outlined).
-fn summary_key(app: &VectorcraftApp, settings: &Value) -> egui::Id {
+fn summary_key(app: &VectorwaraqApp, settings: &Value) -> egui::Id {
     let document = app.session.active().map(|s| (s.uid, s.revision));
     let prefs = &app.session.prefs;
     let presets = serde_json::to_string(&(&prefs.pdf_presets, &prefs.flattener_presets)).unwrap_or_default();
-    let shared = (vectorcraft_color::cms::profiles_generation(), vectorcraft_text::FontDb::global().generation());
+    let shared = (vectorwaraq_color::cms::profiles_generation(), vectorwaraq_text::FontDb::global().generation());
     egui::Id::unique((settings.to_string(), document, presets, shared))
 }
 
@@ -640,7 +640,7 @@ fn worded(checked: &Result<Vec<String>, String>) -> Vec<String> {
 
 /// `document.pdfSettings` for the dialog's `document.exportPdf` params `p`, with the document's
 /// warnings (an export in memory).
-fn summary_settings(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+fn summary_settings(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let mut q = p.clone();
     q["includeDocument"] = json!(true);
     app.session.execute("document.pdfSettings", &q).map_err(|e| e.to_string())
@@ -650,7 +650,7 @@ fn summary_settings(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String
 pub(crate) const SAVE_SUMMARY: &str = "ui.pdfSummary.save";
 
 /// Is a dialog with the Summary open (Save PDF, or the preset editor)?
-pub(crate) fn summary_open(app: &VectorcraftApp) -> bool {
+pub(crate) fn summary_open(app: &VectorwaraqApp) -> bool {
     app.dialogs().is_some_and(|d| d.with(|host| host.is_open::<HostedPdfExport>()))
 }
 
@@ -659,7 +659,7 @@ pub(crate) fn summary_open(app: &VectorcraftApp) -> bool {
 /// the one the dialog shows, and a document that fails it refuses the write. The dialog stays open
 /// and the document is not changed → `{path, bytes}`. A missing, empty or non-string `path` is an
 /// error that writes nothing.
-pub(crate) fn save_summary(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn save_summary(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let key = "path";
     let path = match p.get(key) {
         None | Some(Value::Null) => return Err("missing `path`".into()),
@@ -676,7 +676,7 @@ pub(crate) fn save_summary(app: &mut VectorcraftApp, p: &Value) -> Result<Value,
 }
 
 /// The Summary text of the open dialog `open`, after the document check.
-fn summary_of(app: &mut VectorcraftApp, open: &mut SavePdfOpen) -> Result<String, String> {
+fn summary_of(app: &mut VectorwaraqApp, open: &mut SavePdfOpen) -> Result<String, String> {
     check_source(app, open)?;
     let Some(dialogs) = app.dialogs() else { return Err(NOT_OPEN.into()) };
     let id = open.id;
@@ -702,11 +702,11 @@ fn summary_of(app: &mut VectorcraftApp, open: &mut SavePdfOpen) -> Result<String
 
 /// Write the Summary's `text` (UTF-8) to `path`, else to a picked `<document> PDF Summary.txt`
 /// next to the document → `{path, bytes}`; a failed write is told over the dialog `over`, the one it was asked from.
-fn write_summary(app: &mut VectorcraftApp, over: Option<DialogId>, path: Option<String>, text: &str) -> Result<Value, String> {
+fn write_summary(app: &mut VectorwaraqApp, over: Option<DialogId>, path: Option<String>, text: &str) -> Result<Value, String> {
     let title = app.session.active().map(|d| d.title()).unwrap_or_default();
     let stem = std::path::Path::new(&title).file_stem().map_or_else(|| "Untitled".into(), |s| s.to_string_lossy().into_owned());
     let (name, bytes) = (format!("{stem} PDF Summary.txt"), text.len());
-    let saved = move |app: &mut VectorcraftApp, path: String| {
+    let saved = move |app: &mut VectorwaraqApp, path: String| {
         app.status(format!("Saved {path}"));
         Ok(json!({ "path": path, "bytes": bytes }))
     };

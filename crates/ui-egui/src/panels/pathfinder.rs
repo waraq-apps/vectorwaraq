@@ -1,24 +1,24 @@
-//! Pathfinder panel: Shape Modes (+ Expand) and Pathfinders, with icons drawn for VectorCraft.
+//! Pathfinder panel: Shape Modes (+ Expand) and Pathfinders, with icons drawn for VectorWaraq.
 //! Alt-clicking a Shape Mode makes a compound shape; with members of one selected, a Shape Mode
 //! sets theirs.
 
-use craft::behavior::{IconId, Mixed};
-use craft::keymap::CommandRef;
-use craft::theme::{ColorToken, Srgba};
-use craft::ui::buttons::{Button, IconButton, ToggleButton};
-use craft::ui::contract::{Bind, Gap, MemoProps, Props as _, Show as _, ShowContainer as _, TooltipSpec};
-use craft::ui::layout_components::Row;
-use craft::ui::menu::PanelRow;
-use craft::ui::primitives::{Glyph, IconSpec, paint_icon};
-use craft::ui::runtime::commands::{CommandState, CommandStates};
-use craft::ui::runtime::env::Direction;
-use craft::ui::style::UiTokens;
+use waraq::behavior::{IconId, Mixed};
+use waraq::keymap::CommandRef;
+use waraq::theme::{ColorToken, Srgba};
+use waraq::ui::buttons::{Button, IconButton, ToggleButton};
+use waraq::ui::contract::{Bind, Gap, MemoProps, Props as _, Show as _, ShowContainer as _, TooltipSpec};
+use waraq::ui::layout_components::Row;
+use waraq::ui::menu::PanelRow;
+use waraq::ui::primitives::{Glyph, IconSpec, paint_icon};
+use waraq::ui::runtime::commands::{CommandState, CommandStates};
+use waraq::ui::runtime::env::Direction;
+use waraq::ui::style::UiTokens;
 use egui::{Align2, Color32, FontId, Painter, Rect, Stroke, Ui, vec2};
 use serde_json::{Value, json};
-use vectorcraft_engine::doc::ShapeMode;
+use vectorwaraq_engine::doc::ShapeMode;
 
 use super::selection_len;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 pub const SHAPE_MODES: [(&str, &str, &str); 4] = [
     ("dc-pf-unite", "Unite", "unite"),
@@ -46,13 +46,13 @@ pub fn operation_label(op: &str) -> Option<&'static str> {
     SHAPE_MODES.into_iter().chain(PATHFINDERS).find(|(_, _, id)| *id == op).map(|(_, label, _)| label)
 }
 
-fn run_op(app: &mut VectorcraftApp, op: &str) {
+fn run_op(app: &mut VectorwaraqApp, op: &str) {
     // The command path reports a failed operation in the status bar.
     let _ = app.run(&format!("object.pathfinder.{op}"), json!({}));
 }
 
 /// Repeat the last successful Shape Mode or Pathfinder operation on the current selection.
-pub fn repeat(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn repeat(app: &mut VectorwaraqApp) -> Result<Value, String> {
     match app.last_pathfinder.clone() {
         Some(op) => {
             let min = minimum_operands(&op);
@@ -67,10 +67,10 @@ pub fn repeat(app: &mut VectorcraftApp) -> Result<Value, String> {
 
 /// How many objects the selection gives an operation: a group selected alone counts as the shapes
 /// the operation takes from it, nested groups included (#1450, #1635).
-pub(crate) fn operands(app: &VectorcraftApp) -> usize {
+pub(crate) fn operands(app: &VectorwaraqApp) -> usize {
     let alone = app.session.active().filter(|d| d.selection.len() == 1).and_then(|d| d.doc.node(*d.selection.objects.first()?));
-    match alone.filter(|n| matches!(n.kind, vectorcraft_doc::NodeKind::Group { .. })) {
-        Some(group) => vectorcraft_engine::cmd::shape_count(group),
+    match alone.filter(|n| matches!(n.kind, vectorwaraq_doc::NodeKind::Group { .. })) {
+        Some(group) => vectorwaraq_engine::cmd::shape_count(group),
         None => selection_len(app),
     }
 }
@@ -109,7 +109,7 @@ fn tip(label: &str) -> TooltipSpec {
 /// members of compound shapes selected they take `mode`; otherwise operation `op` runs. With the
 /// Compound Shapes add-on's setting on, a click on the selection (not on members) makes the
 /// compound shape and Alt gives the permanent result.
-fn shape_mode(app: &mut VectorcraftApp, op: &str, mode: ShapeMode, members: bool, alt: bool) {
+fn shape_mode(app: &mut VectorwaraqApp, op: &str, mode: ShapeMode, members: bool, alt: bool) {
     if members {
         if alt {
             crate::menus::invoke(app, "object.compoundShape.make", json!({"mode": mode.name()}));
@@ -123,11 +123,11 @@ fn shape_mode(app: &mut VectorcraftApp, op: &str, mode: ShapeMode, members: bool
     }
 }
 
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let n = operands(app);
     // The modes of the compound-shape members selected: their Shape Mode button lights when they
     // share one, and every Shape Mode button shows a question mark when they differ.
-    let modes = vectorcraft_engine::cmd::selected_member_modes(&app.session);
+    let modes = vectorwaraq_engine::cmd::selected_member_modes(&app.session);
     let shared = modes.first().copied().filter(|m| modes.iter().all(|x| x == m));
     let mixed = !modes.is_empty() && shared.is_none();
     // Selected members can always take a mode.
@@ -169,13 +169,13 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
 
 /// Pathfinder panel › Trap…: the Trap dialog (`object.pathfinder.trap`'s options) for two or more
 /// objects.
-pub fn open_trap(app: &mut VectorcraftApp) {
-    let params = vectorcraft_effects::trap::command_defaults();
+pub fn open_trap(app: &mut VectorwaraqApp) {
+    let params = vectorwaraq_effects::trap::command_defaults();
     let _ = app.run("ui.paramDialog", json!({"command": "object.pathfinder.trap", "label": "Trap", "params": params}));
 }
 
 /// The rows of the panel menu; each is a command, which supplies its label, enabled state and action.
-pub(crate) fn menu_rows(_app: &VectorcraftApp) -> Vec<PanelRow> {
+pub(crate) fn menu_rows(_app: &VectorwaraqApp) -> Vec<PanelRow> {
     let row = |id: &str| PanelRow::Command(CommandRef::new(id));
     vec![
         row("ui.pathfinder.trap"),
@@ -189,12 +189,12 @@ pub(crate) fn menu_rows(_app: &VectorcraftApp) -> Vec<PanelRow> {
 }
 
 /// The states of the panel's own menu commands; the others read the commands' own rules.
-pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
+pub(crate) fn menu_states(app: &VectorwaraqApp, states: &mut CommandStates) {
     states.set(CommandRef::new("ui.pathfinder.trap"), CommandState::new().enabled(operands(app) >= 2).title(tl!("Trap…")));
 }
 
 /// Runs the panel's own menu commands; `None` for any other id.
-pub(crate) fn run(app: &mut VectorcraftApp, id: &str, _params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn run(app: &mut VectorwaraqApp, id: &str, _params: &Value) -> Option<Result<Value, String>> {
     (id == "ui.pathfinder.trap").then(|| {
         open_trap(app);
         Ok(Value::Null)
@@ -205,11 +205,11 @@ pub(crate) fn run(app: &mut VectorcraftApp, id: &str, _params: &Value) -> Option
 mod tests {
     use super::*;
     use crate::tests::panel_harness::Panel;
-    use craft::automation::actions::{Action, ActionStep};
-    use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog};
-    use craft::ui::runtime::commands::{FirePhase, FireSource, Fired};
+    use waraq::automation::actions::{Action, ActionStep};
+    use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog};
+    use waraq::ui::runtime::commands::{FirePhase, FireSource, Fired};
     use egui::Modifiers;
-    use vectorcraft_engine::doc::{NodeId, NodeKind};
+    use vectorwaraq_engine::doc::{NodeId, NodeKind};
 
     /// What a Shape Mode toggle reports: off, lit, or mixed.
     const OFF: Option<Mixed<bool>> = Some(Mixed::Same(false));
@@ -221,7 +221,7 @@ mod tests {
     /// Unite merges the fill and the stroke into one path.
     #[test]
     fn shape_modes_take_the_shapes_of_an_expanded_stroke_in_a_group() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
         app.run("stroke.set", json!({"weight": 10})).unwrap();
@@ -241,7 +241,7 @@ mod tests {
     }
 
     /// Whether the panel menu's Trap… row is enabled, as the panel menu shows it.
-    fn trap_enabled(app: &VectorcraftApp) -> bool {
+    fn trap_enabled(app: &VectorwaraqApp) -> bool {
         let mut states = CommandStates::new();
         menu_states(app, &mut states);
         states.get(&CommandRef::new("ui.pathfinder.trap")).is_some_and(CommandState::is_enabled)
@@ -252,7 +252,7 @@ mod tests {
     /// with a member selected its Shape Mode button is lit.
     #[test]
     fn compound_shape_items_follow_the_selection() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         let a = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap()["id"].clone();
         let b = app.run("shape.rectangle", json!({"x": 40, "y": 40, "width": 50, "height": 50})).unwrap()["id"].clone();
@@ -278,7 +278,7 @@ mod tests {
 
     /// Two overlapping squares, the first at (`x`, 10), made into a Unite compound shape, which is
     /// left selected; returns the ids of its two members.
-    fn compound_of_two(app: &mut VectorcraftApp, x: f64) -> [Value; 2] {
+    fn compound_of_two(app: &mut VectorwaraqApp, x: f64) -> [Value; 2] {
         select_two_squares(app, x);
         let ids = app.session.active().unwrap().selection.objects.clone();
         app.run("object.compoundShape.make", json!({"mode": "add"})).unwrap();
@@ -286,7 +286,7 @@ mod tests {
     }
 
     /// Selects `members` and gives them `mode`.
-    fn set_mode(app: &mut VectorcraftApp, members: &[&Value], mode: &str) {
+    fn set_mode(app: &mut VectorwaraqApp, members: &[&Value], mode: &str) {
         app.run("select.set", json!({"ids": members})).unwrap();
         app.run("object.compoundShape.setMode", json!({"mode": mode})).unwrap();
     }
@@ -302,13 +302,13 @@ mod tests {
     /// selected member the clicked mode in one undo step, and the mixed state goes.
     #[test]
     fn shape_modes_show_a_question_mark_while_the_selected_members_modes_differ() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
         let [a, b] = compound_of_two(&mut app, 10.0);
         set_mode(&mut app, &[&b], "subtract");
         app.run("select.set", json!({"ids": [a, b]})).unwrap();
         let mut p = Panel::new(app, show);
-        let modes = vectorcraft_engine::cmd::selected_member_modes(&p.app().session);
+        let modes = vectorwaraq_engine::cmd::selected_member_modes(&p.app().session);
         assert_eq!(modes.len(), 2);
         assert_ne!(modes[0], modes[1], "the members' modes differ");
         assert_eq!(shape_mode_states(&mut p), [MIXED; 4]);
@@ -321,7 +321,7 @@ mod tests {
 
         let undo = p.app().session.doc().unwrap().history.undo.len();
         p.click("Intersect");
-        assert_eq!(vectorcraft_engine::cmd::selected_member_modes(&p.app().session), [ShapeMode::Intersect; 2]);
+        assert_eq!(vectorwaraq_engine::cmd::selected_member_modes(&p.app().session), [ShapeMode::Intersect; 2]);
         assert_eq!(p.app().session.doc().unwrap().history.undo.len(), undo + 1, "one undo step");
         assert_eq!(shape_mode_states(&mut p), [OFF, OFF, LIT, OFF]);
     }
@@ -330,7 +330,7 @@ mod tests {
     /// mixed, and in one mode that mode's button is lit.
     #[test]
     fn members_of_two_compound_shapes_are_compared_together() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
         let [a, _] = compound_of_two(&mut app, 10.0);
         let [c, _] = compound_of_two(&mut app, 110.0);
@@ -367,29 +367,29 @@ mod tests {
     }
 
     /// An app with a window, so its dialogs open, and a 200 pt document.
-    fn windowed() -> VectorcraftApp {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+    fn windowed() -> VectorwaraqApp {
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default()));
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         app
     }
 
-    fn host(app: &VectorcraftApp) -> craft::ui::shell::WindowDialogs {
+    fn host(app: &VectorwaraqApp) -> waraq::ui::shell::WindowDialogs {
         app.dialogs().expect("a window")
     }
 
     /// The id of the dialog on top of the host's stack.
-    fn open_dialog(app: &mut VectorcraftApp) -> egui::Id {
+    fn open_dialog(app: &mut VectorwaraqApp) -> egui::Id {
         host(app).with(|h| h.stack().top()).expect("an open dialog")
     }
 
     /// The values of the open parameter dialog `id`.
-    fn dialog_fields(app: &VectorcraftApp, id: egui::Id) -> DialogFields {
+    fn dialog_fields(app: &VectorwaraqApp, id: egui::Id) -> DialogFields {
         host(app).with(|h| h.get_by_id::<HostedParamDialog>(id).map(|d| d.fields().clone())).expect("an open parameter dialog")
     }
 
     /// Sets `fields` of the open dialog `id`, presses its OK and lets the app apply the answer; the dialog holds its OK
     /// until the app takes the answer.
-    fn confirm_dialog(app: &mut VectorcraftApp, id: egui::Id, fields: &[(&str, Value)]) {
+    fn confirm_dialog(app: &mut VectorwaraqApp, id: egui::Id, fields: &[(&str, Value)]) {
         crate::tests::picks::answer_dialog(app, id, fields, true);
     }
 
@@ -454,30 +454,30 @@ mod tests {
     }
 
     /// A document with two overlapping 50 pt squares, both selected.
-    fn two_squares() -> VectorcraftApp {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    fn two_squares() -> VectorwaraqApp {
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
         select_two_squares(&mut app, 10.0);
         app
     }
 
     /// Draw two overlapping 50 pt squares, the first at (`x`, 10), and select only them.
-    fn select_two_squares(app: &mut VectorcraftApp, x: f64) {
+    fn select_two_squares(app: &mut VectorwaraqApp, x: f64) {
         let a = app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 50, "height": 50})).unwrap()["id"].clone();
         let b = app.run("shape.rectangle", json!({"x": x + 30.0, "y": 40, "width": 50, "height": 50})).unwrap()["id"].clone();
         app.run("select.set", json!({"ids": [a, b]})).unwrap();
     }
 
     /// The kind and geometric bounds of each object on the first layer.
-    fn objects(app: &VectorcraftApp) -> Vec<(&'static str, [f64; 4])> {
+    fn objects(app: &VectorwaraqApp) -> Vec<(&'static str, [f64; 4])> {
         let doc = &app.session.active().unwrap().doc;
-        let kind = |n: &vectorcraft_engine::doc::Node| if matches!(n.kind, NodeKind::Path { .. }) { "path" } else { "other" };
-        let bounds = |n: &vectorcraft_engine::doc::Node| n.geometric_bounds().map_or([0.0; 4], |b| [b.x0, b.y0, b.x1, b.y1]);
+        let kind = |n: &vectorwaraq_engine::doc::Node| if matches!(n.kind, NodeKind::Path { .. }) { "path" } else { "other" };
+        let bounds = |n: &vectorwaraq_engine::doc::Node| n.geometric_bounds().map_or([0.0; 4], |b| [b.x0, b.y0, b.x1, b.y1]);
         doc.layers[0].children().unwrap().iter().map(|n| (kind(n), bounds(n))).collect()
     }
 
     /// Repeat Pathfinder as its key's command runs it.
-    fn press_repeat(app: &mut VectorcraftApp) {
+    fn press_repeat(app: &mut VectorwaraqApp) {
         crate::menus::invoke(app, "pathfinder.repeat", json!({}));
     }
 
@@ -697,7 +697,7 @@ mod tests {
     }
 
     /// How many compound shapes the active document holds.
-    fn compound_shapes(app: &VectorcraftApp) -> usize {
+    fn compound_shapes(app: &VectorwaraqApp) -> usize {
         let mut n = 0;
         app.session.active().unwrap().doc.walk(|node| n += usize::from(node.is_compound_shape()));
         n
@@ -765,7 +765,7 @@ mod tests {
         p.app().run("select.set", json!({"ids": [front.0]})).unwrap();
         p.click("Minus Front");
         assert_eq!(compound_shapes(&p.app()), 1, "no second compound shape");
-        assert_eq!(vectorcraft_engine::cmd::selected_member_modes(&p.app().session), [ShapeMode::Subtract]);
+        assert_eq!(vectorwaraq_engine::cmd::selected_member_modes(&p.app().session), [ShapeMode::Subtract]);
     }
 
     /// The setting is kept with the preferences; preferences saved before it read as off.

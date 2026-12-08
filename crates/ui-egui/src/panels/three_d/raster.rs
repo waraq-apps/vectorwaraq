@@ -9,13 +9,13 @@
 //! holds what it sets. While another document is the active one, or after the document was
 //! reverted or had an Undo, Redo or canceled edit, OK keeps the dialog open with the reason.
 
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::Node;
+use vectorwaraq_doc::Node;
 
 use super::{find, rendered_warning_of, rendered_warnings, selected_renders, send_to, shared_render, takes_render};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::dialogs::host::open_held;
 
 /// The dialog's key.
@@ -26,7 +26,7 @@ pub(crate) const KIND: &str = "threeDRasterSettings";
 const NO_RESOLUTION: &str = "Type a resolution from 1 to 2400 ppi";
 
 /// Opens Raster Settings on the selected objects' render settings.
-pub(crate) fn open(app: &mut VectorcraftApp) -> Result<(), String> {
+pub(crate) fn open(app: &mut VectorwaraqApp) -> Result<(), String> {
     let renders = selected_renders(app);
     if renders.is_empty() {
         return Err("select an object with a 3D effect".into());
@@ -159,7 +159,7 @@ fn edited(f: &DialogFields, opened: &Opened) -> Result<Map<String, Value>, Strin
 /// undo step. While another document is the active one, after that document was reverted or had an
 /// Undo, Redo or canceled edit, once one of those objects was changed, deleted, locked or hidden, or while another
 /// edit is in progress, OK keeps the dialog open with the reason.
-fn ok(app: &mut VectorcraftApp, answer: &ParamResult, opened: &Opened) -> Result<(), String> {
+fn ok(app: &mut VectorwaraqApp, answer: &ParamResult, opened: &Opened) -> Result<(), String> {
     let render = edited(&answer.fields, opened)?;
     if render.is_empty() {
         return Ok(());
@@ -191,7 +191,7 @@ fn ok(app: &mut VectorcraftApp, answer: &ParamResult, opened: &Opened) -> Result
     let status = app.ui.status.clone();
     let shown = (!status.is_empty() && rendered_warnings(app, &ids).any(|w| w == status)).then_some(status);
     let mut changed = Map::new();
-    changed.insert(vectorcraft_effects::RENDER.into(), Value::Object(render));
+    changed.insert(vectorwaraq_effects::RENDER.into(), Value::Object(render));
     send_to(app, changed, &ids)?;
     match rendered_warning_of(app, &ids) {
         Some(message) => app.ui.status = message,

@@ -1,11 +1,11 @@
 //! Add Inscribed Circle: the largest live circle inside each selected closed path or compound
 //! path. The circle is the pathops crate's
-//! ([`inscribed_circle`](vectorcraft_pathops::addons::pathtools::inscribed_circle)).
+//! ([`inscribed_circle`](vectorwaraq_pathops::addons::pathtools::inscribed_circle)).
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, LiveShape, Node, NodeId, NodeKind};
-use vectorcraft_geom::{Affine, FillRule, PathData};
-use vectorcraft_pathops::addons::pathtools::{self as pt, InscribedError};
+use vectorwaraq_doc::{Document, LiveShape, Node, NodeId, NodeKind};
+use vectorwaraq_geom::{Affine, FillRule, PathData};
+use vectorwaraq_pathops::addons::pathtools::{self as pt, InscribedError};
 
 use super::super::super::edit::selected_roots_to_transform;
 use super::super::super::{CommandSpec, bad, cmd};

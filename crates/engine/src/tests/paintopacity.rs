@@ -2,9 +2,9 @@
 //! paint goes to, and `fillOpacity` and `strokeOpacity` on `paint.proxies`.
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Node, NodeKind};
-use vectorcraft_tools::{PointerEvent, PointerKind};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Node, NodeKind};
+use vectorwaraq_tools::{PointerEvent, PointerKind};
 
 use crate::tooling::ViewInfo;
 use crate::*;

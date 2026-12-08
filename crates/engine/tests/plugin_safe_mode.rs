@@ -11,9 +11,9 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
-use vectorcraft_plugins::safe_mode;
-use vectorcraft_plugins::wat as tpl;
+use vectorwaraq_engine::Session;
+use vectorwaraq_plugins::safe_mode;
+use vectorwaraq_plugins::wat as tpl;
 
 static LOCK: Mutex<()> = Mutex::new(());
 
@@ -21,8 +21,8 @@ static LOCK: Mutex<()> = Mutex::new(());
 fn reset() {
     safe_mode::set_active(None);
     safe_mode::set_disabled(vec![]);
-    for p in vectorcraft_plugins::registry::list() {
-        vectorcraft_plugins::registry::remove(p.id());
+    for p in vectorwaraq_plugins::registry::list() {
+        vectorwaraq_plugins::registry::remove(p.id());
     }
 }
 
@@ -56,16 +56,16 @@ fn tmp_dir(tag: &str) -> PathBuf {
 }
 
 fn installed(id: &str) -> bool {
-    vectorcraft_plugins::registry::get(id).is_some()
+    vectorwaraq_plugins::registry::get(id).is_some()
 }
 
 /// A new launch: nothing installed, the plug-in folder `dir` attached, its grants' key kept in
 /// memory.
 fn launch(dir: &std::path::Path) -> Session {
-    for p in vectorcraft_plugins::registry::list() {
-        vectorcraft_plugins::registry::remove(p.id());
+    for p in vectorwaraq_plugins::registry::list() {
+        vectorwaraq_plugins::registry::remove(p.id());
     }
-    vectorcraft_engine::store::grant_keys::keep_grant_keys_in_memory();
+    vectorwaraq_engine::store::grant_keys::keep_grant_keys_in_memory();
     let mut s = Session::new();
     s.attach_plugin_store(dir.to_path_buf());
     s
@@ -77,7 +77,7 @@ fn a_disabled_plug_in_stays_installed_and_loads_again_once_enabled_at_the_next_l
     let dir = tmp_dir("enable");
     let mut s = launch(&dir);
     for id in ["test.sm.x", "test.sm.y"] {
-        s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&filter(id))})).unwrap();
+        s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&filter(id))})).unwrap();
     }
     let r = s.execute("plugin.setEnabled", &json!({"id": "test.sm.x", "enabled": false})).unwrap();
     assert_eq!(r["changed"], true);
@@ -114,8 +114,8 @@ fn saving_the_disabled_list_keeps_what_another_window_saved_meanwhile() {
     // The other window disabled b and saved its list.
     let other = |ids: &[&str]| {
         let items: Vec<Value> = ids.iter().map(|id| json!({"id": id})).collect();
-        let file = json!({"format": "vectorcraft-disabled-plugins", "version": 1, "items": items});
-        std::fs::write(dir.join(vectorcraft_engine::store::DISABLED_FILE), serde_json::to_vec(&file).unwrap()).unwrap();
+        let file = json!({"format": "vectorwaraq-disabled-plugins", "version": 1, "items": items});
+        std::fs::write(dir.join(vectorwaraq_engine::store::DISABLED_FILE), serde_json::to_vec(&file).unwrap()).unwrap();
     };
     other(&["test.sm.a", "test.sm.b"]);
     s.execute("plugin.setEnabled", &json!({"id": "test.sm.c", "enabled": false})).unwrap();
@@ -133,11 +133,11 @@ fn saving_the_disabled_list_keeps_what_another_window_saved_meanwhile() {
     assert_eq!(saved(&mut next), ["test.sm.c", "test.sm.d"], "the file holds the merged list");
     // While the lock file can't be locked (here a folder stands in its place), nothing is written;
     // the next change that is written carries this one too.
-    let lock = dir.join(vectorcraft_engine::store::DISABLED_LOCK);
+    let lock = dir.join(vectorwaraq_engine::store::DISABLED_LOCK);
     std::fs::remove_file(&lock).unwrap();
     std::fs::create_dir_all(&lock).unwrap();
     let in_file = || -> Vec<String> {
-        let bytes = std::fs::read(dir.join(vectorcraft_engine::store::DISABLED_FILE)).unwrap();
+        let bytes = std::fs::read(dir.join(vectorwaraq_engine::store::DISABLED_FILE)).unwrap();
         safe_mode::parse_disabled_file(&bytes).into_iter().filter_map(|i| i.id).collect()
     };
     next.execute("plugin.setEnabled", &json!({"id": "test.sm.e", "enabled": false})).unwrap();
@@ -158,7 +158,7 @@ fn a_full_list_of_long_disabled_items_is_read_back_at_the_next_launch() {
         .collect();
     safe_mode::set_disabled(items);
     let saved = safe_mode::disabled();
-    std::fs::write(dir.join(vectorcraft_engine::store::DISABLED_FILE), safe_mode::disabled_file()).unwrap();
+    std::fs::write(dir.join(vectorwaraq_engine::store::DISABLED_FILE), safe_mode::disabled_file()).unwrap();
     safe_mode::set_disabled(vec![]);
     launch(&dir);
     assert_eq!(safe_mode::disabled(), saved, "every disabled item stays disabled");
@@ -177,7 +177,7 @@ fn a_folder_plug_in_disabled_by_id_is_saved_with_its_file() {
     s.execute("plugin.setEnabled", &json!({"id": "test.sm.f", "enabled": false})).unwrap();
     let mut s = launch(&dir);
     let r = s.execute("plugin.reload", &json!({"path": extra.to_string_lossy()})).unwrap();
-    assert_eq!(r["failed"][0]["error"], vectorcraft_plugins::registry::DISABLED);
+    assert_eq!(r["failed"][0]["error"], vectorwaraq_plugins::registry::DISABLED);
     safe_mode::set_disabled(vec![]);
     launch(&dir);
     assert_eq!(safe_mode::disabled()[0].file.as_deref(), Some(f.display().to_string().as_str()), "the next launch skips the file before it loads");
@@ -192,7 +192,7 @@ fn installing_a_disabled_plug_in_again_turns_it_on() {
     let dir = tmp_dir("reinstall");
     let mut s = launch(&dir);
     s.execute("plugin.setEnabled", &json!({"id": "test.sm.r", "enabled": false})).unwrap();
-    s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&filter("test.sm.r"))})).unwrap();
+    s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&filter("test.sm.r"))})).unwrap();
     assert!(safe_mode::disabled().is_empty());
     launch(&dir);
     assert!(installed("test.sm.r"));
@@ -208,7 +208,7 @@ fn a_disabled_plug_in_whose_new_grant_cant_be_stored_stays_disabled() {
     let mut s = launch(&dir);
     s.allow_plugin_grants_from_requests();
     let manifest = r#"{"id":"test.sm.g","name":"Test","version":"1","kind":"filter","permissions":["doc.read"]}"#;
-    let module = |out: &str| vectorcraft_format::base64_encode(&wat::parse_str(tpl::returning(manifest, out)).unwrap());
+    let module = |out: &str| vectorwaraq_format::base64_encode(&wat::parse_str(tpl::returning(manifest, out)).unwrap());
     s.execute("plugin.install", &json!({"dataBase64": module(r#"{"objects":[]}"#), "grant": ["doc.read"]})).unwrap();
     s.execute("plugin.setEnabled", &json!({"id": "test.sm.g", "enabled": false})).unwrap();
     let grants = dir.join("grants.json");
@@ -228,7 +228,7 @@ fn a_stored_module_that_is_not_read_keeps_the_grant_for_its_id() {
     let dir = tmp_dir("unread-grant");
     let id = "test.sm.unread";
     let mut s = launch(&dir);
-    s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&filter(id))})).unwrap();
+    s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&filter(id))})).unwrap();
     let grants = dir.join("grants.json");
     let entry = serde_json::to_vec(&json!([{"id": id, "hash": "0".repeat(64), "permissions": ["doc.read"]}])).unwrap();
     std::fs::write(&grants, &entry).unwrap();
@@ -239,13 +239,13 @@ fn a_stored_module_that_is_not_read_keeps_the_grant_for_its_id() {
     assert_eq!(std::fs::read(&grants).unwrap(), entry, "a disabled module keeps the grant");
 
     s.execute("plugin.setEnabled", &json!({"id": id, "enabled": true})).unwrap();
-    vectorcraft_engine::cmd::plugin::start_in_safe_mode();
+    vectorwaraq_engine::cmd::plugin::start_in_safe_mode();
     let mut s = launch(&dir);
     assert!(!installed(id), "Safe Mode loads nothing");
     assert_eq!(std::fs::read(&grants).unwrap(), entry, "Safe Mode keeps the grant");
 
     safe_mode::set_active(None);
-    vectorcraft_engine::cmd::plugin::load_prefs_folder(&mut s);
+    vectorwaraq_engine::cmd::plugin::load_prefs_folder(&mut s);
     assert!(installed(id));
     assert!(!grants.exists(), "the load that reads the module forgets the grant");
     let _ = std::fs::remove_dir_all(&dir);
@@ -255,7 +255,7 @@ fn a_stored_module_that_is_not_read_keeps_the_grant_for_its_id() {
 /// its stored file alone (as Disable and Continue saves it), and the next launch skips it.
 fn stored_plug_in_disabled_by_file(dir: &std::path::Path, id: &str) -> Session {
     let mut s = launch(dir);
-    s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&filter(id))})).unwrap();
+    s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&filter(id))})).unwrap();
     let stored = dir.read_dir().unwrap().flatten().map(|e| e.path()).find(|p| p.extension().is_some_and(|x| x == "wasm")).unwrap();
     s.execute("plugin.setEnabled", &json!({"file": stored.display().to_string(), "enabled": false})).unwrap();
     let s = launch(dir);
@@ -266,7 +266,7 @@ fn stored_plug_in_disabled_by_file(dir: &std::path::Path, id: &str) -> Session {
 
 fn nothing_disabled(s: &mut Session, dir: &std::path::Path) {
     assert_eq!(s.execute("plugin.safeMode", &json!({})).unwrap()["disabled"], json!([]));
-    let saved = std::fs::read(dir.join(vectorcraft_engine::store::DISABLED_FILE)).unwrap();
+    let saved = std::fs::read(dir.join(vectorwaraq_engine::store::DISABLED_FILE)).unwrap();
     assert!(safe_mode::parse_disabled_file(&saved).is_empty(), "nothing disabled is saved");
 }
 
@@ -275,7 +275,7 @@ fn installing_a_stored_plug_in_disabled_by_its_file_turns_it_on() {
     let _f = fresh();
     let dir = tmp_dir("reinstall-file");
     let mut s = stored_plug_in_disabled_by_file(&dir, "test.sm.p");
-    s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&filter("test.sm.p"))})).unwrap();
+    s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&filter("test.sm.p"))})).unwrap();
     nothing_disabled(&mut s, &dir);
     launch(&dir);
     assert!(installed("test.sm.p"));
@@ -291,7 +291,7 @@ fn a_stored_plug_in_disabled_by_its_file_stays_disabled_when_its_update_cannot_b
     let stored = PathBuf::from(safe_mode::disabled()[0].file.clone().unwrap());
     std::fs::remove_file(&stored).unwrap();
     std::fs::create_dir_all(stored.join("block")).unwrap();
-    s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&filter("test.sm.u"))})).unwrap();
+    s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&filter("test.sm.u"))})).unwrap();
     assert_eq!(safe_mode::disabled().len(), 1, "the file the update could not replace stays disabled");
     safe_mode::set_disabled(vec![]);
     let _ = std::fs::remove_dir_all(&dir);
@@ -339,9 +339,9 @@ fn set_enabled_rejects_bad_parameters() {
 fn a_disabled_list_this_version_cannot_read_is_kept() {
     let _f = fresh();
     let dir = tmp_dir("kept");
-    let file = dir.join(vectorcraft_engine::store::DISABLED_FILE);
+    let file = dir.join(vectorwaraq_engine::store::DISABLED_FILE);
     let mut s = launch(&dir);
-    let later = serde_json::to_vec(&json!({"format": "vectorcraft-disabled-plugins", "version": 2, "items": [{"id": "test.sm.k"}]})).unwrap();
+    let later = serde_json::to_vec(&json!({"format": "vectorwaraq-disabled-plugins", "version": 2, "items": [{"id": "test.sm.k"}]})).unwrap();
     let large = vec![b' '; safe_mode::MAX_DISABLED_FILE_BYTES as usize + 1];
     for (kept, id) in [(later, "test.sm.a"), (large, "test.sm.b")] {
         std::fs::write(&file, &kept).unwrap();
@@ -349,7 +349,7 @@ fn a_disabled_list_this_version_cannot_read_is_kept() {
         assert_eq!((r["changed"].clone(), r["saved"].clone()), (json!(true), json!(false)), "{id}");
         assert!(std::fs::read(&file).unwrap() == kept, "{id}: the file is kept");
     }
-    std::fs::write(&file, b"{\"format\": \"vectorcraft-disab").unwrap();
+    std::fs::write(&file, b"{\"format\": \"vectorwaraq-disab").unwrap();
     let r = s.execute("plugin.setEnabled", &json!({"id": "test.sm.c", "enabled": false})).unwrap();
     assert_eq!(r["saved"], true);
     let ids: Vec<String> = safe_mode::parse_disabled_file(&std::fs::read(&file).unwrap()).into_iter().filter_map(|i| i.id).collect();
@@ -365,8 +365,8 @@ fn a_disable_that_finds_the_saved_list_full_is_not_saved() {
     let dir = tmp_dir("full-merge");
     let mut s = launch(&dir);
     let items: Vec<Value> = (0..safe_mode::MAX_DISABLED).map(|i| json!({"id": format!("test.sm.full{i}")})).collect();
-    let file = json!({"format": "vectorcraft-disabled-plugins", "version": 1, "items": items});
-    std::fs::write(dir.join(vectorcraft_engine::store::DISABLED_FILE), serde_json::to_vec(&file).unwrap()).unwrap();
+    let file = json!({"format": "vectorwaraq-disabled-plugins", "version": 1, "items": items});
+    std::fs::write(dir.join(vectorwaraq_engine::store::DISABLED_FILE), serde_json::to_vec(&file).unwrap()).unwrap();
     let r = s.execute("plugin.setEnabled", &json!({"id": "test.sm.late", "enabled": false})).unwrap();
     assert_eq!((r["changed"].clone(), r["saved"].clone()), (json!(true), json!(false)));
     let _ = std::fs::remove_dir_all(&dir);
@@ -377,15 +377,15 @@ fn in_safe_mode_the_plug_in_folder_and_commands_load_and_run_nothing() {
     let _f = fresh();
     let dir = tmp_dir("safe");
     let mut s = launch(&dir);
-    s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&filter("test.sm.s"))})).unwrap();
+    s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&filter("test.sm.s"))})).unwrap();
     let extra = tmp_dir("safe-extra");
     std::fs::write(extra.join("e.wasm"), filter("test.sm.e")).unwrap();
 
-    vectorcraft_engine::cmd::plugin::start_in_safe_mode();
+    vectorwaraq_engine::cmd::plugin::start_in_safe_mode();
     let mut s = launch(&dir);
     assert!(!installed("test.sm.s"), "stored plug-ins don't load");
     let safe = "Safe Mode is on: plug-ins don't load or run until VectorWaraq starts normally";
-    let install = s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&filter("test.sm.t"))}));
+    let install = s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&filter("test.sm.t"))}));
     assert!(install.unwrap_err().to_string().contains(safe));
     let reload = s.execute("plugin.reload", &json!({"path": extra.to_string_lossy()}));
     assert!(reload.unwrap_err().to_string().contains(safe));
@@ -396,7 +396,7 @@ fn in_safe_mode_the_plug_in_folder_and_commands_load_and_run_nothing() {
 
     // Leaving the choice after a launch that stopped with Start Normally loads them.
     safe_mode::set_active(None);
-    vectorcraft_engine::cmd::plugin::load_prefs_folder(&mut s);
+    vectorwaraq_engine::cmd::plugin::load_prefs_folder(&mut s);
     assert!(installed("test.sm.s"));
     let _ = std::fs::remove_dir_all(&dir);
     let _ = std::fs::remove_dir_all(&extra);
@@ -407,7 +407,7 @@ fn a_live_effect_skipped_in_safe_mode_stays_on_its_object_and_says_so() {
     let _f = fresh();
     let mut s = Session::new();
     let fx = wat::parse_str(tpl::returning(&tpl::manifest("test.sm.fx", "effect", "{}"), r#"{"objects":[]}"#)).unwrap();
-    s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&fx)})).unwrap();
+    s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&fx)})).unwrap();
     s.execute("file.new", &json!({"width": 200, "height": 200})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
     s.execute("effect.apply", &json!({"effect": "plugin.test.sm.fx"})).unwrap();
@@ -429,7 +429,7 @@ fn expand_appearance_keeps_a_plug_in_effect_safe_mode_skips() {
     let _f = fresh();
     let mut s = Session::new();
     let fx = wat::parse_str(tpl::returning(&tpl::manifest("test.sm.xp", "effect", "{}"), r#"{"objects":[]}"#)).unwrap();
-    s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&fx)})).unwrap();
+    s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&fx)})).unwrap();
     s.execute("file.new", &json!({"width": 200, "height": 200})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
     s.execute("effect.apply", &json!({"effect": "plugin.test.sm.xp"})).unwrap();
@@ -472,7 +472,7 @@ fn expand_appearance_in_safe_mode_checks_symbol_art_a_group_image_draws() {
     let _f = fresh();
     let mut s = Session::new();
     let fx = wat::parse_str(tpl::returning(&tpl::manifest("test.sm.sym", "effect", "{}"), r#"{"objects":[]}"#)).unwrap();
-    s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&fx)})).unwrap();
+    s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&fx)})).unwrap();
     s.execute("file.new", &json!({"width": 200, "height": 200})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
     s.execute("effect.apply", &json!({"effect": "plugin.test.sm.sym"})).unwrap();
@@ -494,13 +494,13 @@ fn expand_appearance_in_safe_mode_checks_symbol_art_a_group_image_draws() {
     let blurred_fill = {
         let t = s.execute("shape.rectangle", &json!({"x": 150, "y": 10, "width": 10, "height": 10})).unwrap()["id"].as_u64().unwrap();
         s.execute("effect.apply", &json!({"effect": "blur.gaussian", "ids": [t], "item": 0, "params": {"radius": 2}})).unwrap();
-        s.doc().unwrap().doc.node(vectorcraft_engine::doc::NodeId(t)).unwrap().appearance.items[0].clone()
+        s.doc().unwrap().doc.node(vectorwaraq_engine::doc::NodeId(t)).unwrap().appearance.items[0].clone()
     };
     let plain = s.execute("symbol.place", &json!({"name": "fx", "x": 100, "y": 20})).unwrap()["id"].clone();
     let inner = s.execute("object.group", &json!({"ids": [plain]})).unwrap()["id"].clone();
     let outer = s.execute("object.group", &json!({"ids": [inner]})).unwrap()["id"].as_u64().unwrap();
     std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc)
-        .node_mut(vectorcraft_engine::doc::NodeId(outer))
+        .node_mut(vectorwaraq_engine::doc::NodeId(outer))
         .unwrap()
         .appearance
         .items
@@ -515,13 +515,13 @@ fn expand_appearance_in_safe_mode_skips_symbol_art_of_a_hidden_instance_a_group_
     let _f = fresh();
     let mut s = Session::new();
     let fx = wat::parse_str(tpl::returning(&tpl::manifest("test.sm.hid", "effect", "{}"), r#"{"objects":[]}"#)).unwrap();
-    s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&fx)})).unwrap();
+    s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&fx)})).unwrap();
     s.execute("file.new", &json!({"width": 200, "height": 200})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
     s.execute("effect.apply", &json!({"effect": "plugin.test.sm.hid"})).unwrap();
     s.execute("symbol.new", &json!({"name": "fx"})).unwrap();
     let hide = |s: &mut Session, id: u64| {
-        std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc).node_mut(vectorcraft_engine::doc::NodeId(id)).unwrap().visible = false;
+        std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc).node_mut(vectorwaraq_engine::doc::NodeId(id)).unwrap().visible = false;
     };
     let expand = |s: &mut Session, group: u64| {
         safe_mode::set_active(Some(safe_mode::Source::Flag));
@@ -567,7 +567,7 @@ fn expand_appearance_in_safe_mode_skips_symbol_art_in_a_template_sublayer_a_laye
     let _f = fresh();
     let mut s = Session::new();
     let fx = wat::parse_str(tpl::returning(&tpl::manifest("test.sm.tpl", "effect", "{}"), r#"{"objects":[]}"#)).unwrap();
-    s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&fx)})).unwrap();
+    s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&fx)})).unwrap();
     s.execute("file.new", &json!({"width": 200, "height": 200})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
     s.execute("effect.apply", &json!({"effect": "plugin.test.sm.tpl"})).unwrap();
@@ -580,7 +580,7 @@ fn expand_appearance_in_safe_mode_skips_symbol_art_in_a_template_sublayer_a_laye
     s.execute("layer.move", &json!({"ids": [instance], "target": sub})).unwrap();
     s.execute("layer.target", &json!({"id": layer})).unwrap();
     s.execute("effect.apply", &json!({"effect": "blur.gaussian", "ids": [layer], "item": null, "params": {"radius": 2}})).unwrap();
-    let blurred = |s: &Session| s.doc().unwrap().doc.node(vectorcraft_engine::doc::NodeId(layer)).unwrap().appearance.effects.len();
+    let blurred = |s: &Session| s.doc().unwrap().doc.node(vectorwaraq_engine::doc::NodeId(layer)).unwrap().appearance.effects.len();
     assert_eq!(blurred(&s), 1, "the layer has its own Gaussian Blur");
     let expand = |s: &mut Session| {
         s.execute("layer.target", &json!({"id": layer})).unwrap();
@@ -604,7 +604,7 @@ fn expand_appearance_in_safe_mode_skips_a_hidden_blurred_group_that_a_blurred_gr
     let _f = fresh();
     let mut s = Session::new();
     let fx = wat::parse_str(tpl::returning(&tpl::manifest("test.sm.nest", "effect", "{}"), r#"{"objects":[]}"#)).unwrap();
-    s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&fx)})).unwrap();
+    s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&fx)})).unwrap();
     s.execute("file.new", &json!({"width": 200, "height": 200})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
     s.execute("effect.apply", &json!({"effect": "plugin.test.sm.nest"})).unwrap();
@@ -622,7 +622,7 @@ fn expand_appearance_in_safe_mode_skips_a_hidden_blurred_group_that_a_blurred_gr
         s.execute("effect.apply", &json!({"effect": "blur.gaussian", "ids": [inner], "params": {"radius": 2}})).unwrap();
         let group = s.execute("object.group", &json!({"ids": [rect, inner]})).unwrap()["id"].as_u64().unwrap();
         s.execute("effect.apply", &json!({"effect": outer, "ids": [group]})).unwrap();
-        let inner = vectorcraft_engine::doc::NodeId(inner.as_u64().unwrap());
+        let inner = vectorwaraq_engine::doc::NodeId(inner.as_u64().unwrap());
         std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc).node_mut(inner).unwrap().visible = false;
         let r = expand(&mut s, group);
         if allowed {
@@ -643,7 +643,7 @@ fn expand_appearance_in_safe_mode_checks_design_art_its_series_group_draws() {
     let _f = fresh();
     let mut s = Session::new();
     let fx = wat::parse_str(tpl::returning(&tpl::manifest("test.sm.graph", "effect", "{}"), r#"{"objects":[]}"#)).unwrap();
-    s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&fx)})).unwrap();
+    s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&fx)})).unwrap();
     s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
     let csv = ",2024,2025\nQ1,3,2\nQ2,5,4";
     let graph = s.execute("graph.create", &json!({"type": "column", "x": 100, "y": 100, "width": 300, "height": 200, "csv": csv})).unwrap()["id"]
@@ -656,7 +656,7 @@ fn expand_appearance_in_safe_mode_checks_design_art_its_series_group_draws() {
     s.execute("graph.column", &json!({"id": graph, "seriesIndexes": [0], "design": "Plug"})).unwrap();
     let series = |s: &Session, index: u32| {
         let d = &s.doc().unwrap().doc;
-        let n = d.node(vectorcraft_engine::doc::NodeId(graph)).unwrap();
+        let n = d.node(vectorwaraq_engine::doc::NodeId(graph)).unwrap();
         n.children().unwrap().iter().find(|c| c.extras().series_index == Some(index)).unwrap().id
     };
     let (art_series, other_series) = (series(&s, 0), series(&s, 1));
@@ -672,7 +672,7 @@ fn expand_appearance_in_safe_mode_checks_design_art_its_series_group_draws() {
     let shift = {
         let t = s.execute("shape.rectangle", &json!({"x": 700, "y": 20, "width": 10, "height": 10})).unwrap()["id"].as_u64().unwrap();
         s.execute("effect.apply", &json!({"effect": "distort.transform", "ids": [t], "params": {"moveH": 5}})).unwrap();
-        s.doc().unwrap().doc.node(vectorcraft_engine::doc::NodeId(t)).unwrap().appearance.effects[0].clone()
+        s.doc().unwrap().doc.node(vectorwaraq_engine::doc::NodeId(t)).unwrap().appearance.effects[0].clone()
     };
     std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc).node_mut(art_series).unwrap().appearance.effects.push(shift);
     s.execute("select.set", &json!({"ids": [graph]})).unwrap();
@@ -684,7 +684,7 @@ fn expand_appearance_in_safe_mode_checks_design_art_its_series_group_draws() {
     let blurred_fill = {
         let t = s.execute("shape.rectangle", &json!({"x": 700, "y": 40, "width": 10, "height": 10})).unwrap()["id"].as_u64().unwrap();
         s.execute("effect.apply", &json!({"effect": "blur.gaussian", "ids": [t], "item": 0, "params": {"radius": 2}})).unwrap();
-        s.doc().unwrap().doc.node(vectorcraft_engine::doc::NodeId(t)).unwrap().appearance.items[0].clone()
+        s.doc().unwrap().doc.node(vectorwaraq_engine::doc::NodeId(t)).unwrap().appearance.items[0].clone()
     };
     {
         let d = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc);
@@ -706,7 +706,7 @@ fn expand_appearance_in_safe_mode_leaves_a_dimension_selected_with_its_art() {
     let _f = fresh();
     let mut s = Session::new();
     let fx = wat::parse_str(tpl::returning(&tpl::manifest("test.sm.dim", "effect", "{}"), r#"{"objects":[]}"#)).unwrap();
-    s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&fx)})).unwrap();
+    s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&fx)})).unwrap();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     let art = s.execute("shape.rectangle", &json!({"x": 100, "y": 100, "width": 72, "height": 72})).unwrap()["id"].clone();
     s.execute("paint.setStroke", &json!({"ids": [art], "color": "#000000"})).unwrap();

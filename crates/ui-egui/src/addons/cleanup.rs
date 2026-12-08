@@ -7,20 +7,20 @@
 
 pub mod release;
 
-use craft::behavior::{DisplayOrder, ItemSource, Selection};
-use craft::keymap::Mods;
-use craft::menu::Node;
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::display::{Divider, Text};
-use craft::ui::layout_components::Row;
-use craft::ui::list::{List, ListRow};
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::sections::Section;
+use waraq::behavior::{DisplayOrder, ItemSource, Selection};
+use waraq::keymap::Mods;
+use waraq::menu::Node;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::display::{Divider, Text};
+use waraq::ui::layout_components::Row;
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::sections::Section;
 use egui::Ui;
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::menus::{Sep, c, cp, sub};
 use crate::panels::empty_state;
 
@@ -38,7 +38,7 @@ fn tools() -> [(&'static str, &'static str, Value); 3] {
 
 /// Replace Missing Fonts' options: the default type font.
 fn replace_fonts() -> Value {
-    json!({ "font": vectorcraft_doc::CharStyle::default().font_family })
+    json!({ "font": vectorwaraq_doc::CharStyle::default().font_family })
 }
 
 /// A row of the panel's text tools: a label above (if any), then its buttons (label, what a
@@ -148,7 +148,7 @@ pub(crate) struct Results {
 
 impl Results {
     /// An empty result for `scope` of the active document as it is now.
-    fn blank(app: &VectorcraftApp, scope: &str) -> Results {
+    fn blank(app: &VectorwaraqApp, scope: &str) -> Results {
         let (doc, revision) = app.session.active().map_or((0, 0), |st| (st.uid, st.revision));
         Results { scope: scope.to_string(), doc, revision, ..Results::default() }
     }
@@ -188,13 +188,13 @@ impl<T> DisplayOrder<usize> for Positional<'_, T> {
 impl<T> ItemSource<usize> for Positional<'_, T> {}
 
 /// The panel's results while they belong to the active document.
-fn current(app: &VectorcraftApp) -> Option<&Results> {
+fn current(app: &VectorwaraqApp) -> Option<&Results> {
     let uid = app.session.active()?.uid;
     app.addon_panels.cleanup.as_ref().filter(|r| r.doc == uid)
 }
 
 /// Run the check (in `scope`, or the default one) and keep its results for the panel.
-fn check(app: &mut VectorcraftApp, scope: Option<&str>) {
+fn check(app: &mut VectorwaraqApp, scope: Option<&str>) {
     let p = scope.map_or_else(|| json!({}), |s| json!({ "scope": s }));
     match app.session.execute("addon.cleanup.check", &p) {
         Ok(v) => {
@@ -208,7 +208,7 @@ fn check(app: &mut VectorcraftApp, scope: Option<&str>) {
 }
 
 /// Fix the issues of `kinds` in the last check's scope, then check that scope again.
-fn fix(app: &mut VectorcraftApp, kinds: Vec<String>) {
+fn fix(app: &mut VectorwaraqApp, kinds: Vec<String>) {
     let Some(scope) = current(app).map(|r| r.scope.clone()) else { return };
     match app.run("addon.cleanup.fix", json!({ "scope": scope, "kinds": kinds })) {
         Ok(v) => {
@@ -246,7 +246,7 @@ fn push(ui: &mut Ui, label: &str, enabled: bool, tip: Option<&str>) -> Option<Mo
     out.clicked().then_some(out.mods)
 }
 
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let Some((selected, revision, uid)) = app.session.active().map(|st| (!st.selection.is_empty(), st.revision, st.uid)) else {
         empty_state(ui, "sparkles", tl!("No document"), tl!("Open a document to check it for issues."));
         return;

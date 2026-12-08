@@ -8,18 +8,18 @@
 //! the document or its selection changed meanwhile: then nothing changes and the status bar says to
 //! run it again. The control channel, MCP and scripts run the commands at once, and so does every
 //! search on the web, in unit tests that don't set `off_the_ui_thread`, and with
-//! `VECTORCRAFT_SYNC_OPEN` set ([`available`]).
+//! `VECTORWARAQ_SYNC_OPEN` set ([`available`]).
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError, channel};
 
 use serde_json::{Value, json};
-use vectorcraft_doc::cancel::{self, CancelToken, ProgressSink};
-use vectorcraft_engine::EngineError;
-use vectorcraft_engine::cmd::{RetypeFound, RetypeRun};
+use vectorwaraq_doc::cancel::{self, CancelToken, ProgressSink};
+use vectorwaraq_engine::EngineError;
+use vectorwaraq_engine::cmd::{RetypeFound, RetypeRun};
 
-use crate::{VectorcraftApp, export_progress};
+use crate::{VectorwaraqApp, export_progress};
 
 /// What the status bar and the progress window say.
 const LABEL: &str = "Finding matching fonts";
@@ -57,7 +57,7 @@ pub struct RetypeRuns {
 
 /// Does `app` search off the UI thread? Where documents open off it ([`crate::opening::available`]),
 /// and in the unit tests that set `off_the_ui_thread`.
-pub fn available(app: &VectorcraftApp) -> bool {
+pub fn available(app: &VectorwaraqApp) -> bool {
     app.retype_runs.off_the_ui_thread || crate::opening::available()
 }
 
@@ -66,8 +66,8 @@ pub fn available(app: &VectorcraftApp) -> bool {
 /// status}`. Where no thread can run it, or no installed font needs reading, at once (what the
 /// command, or for the panel `retype.find`, returns). Unless its params are bad, it stops the
 /// search before it.
-pub fn start(app: &mut VectorcraftApp, command: &str, p: Value, from_panel: bool) -> Result<Value, String> {
-    let at_once = |app: &mut VectorcraftApp, p: Value| {
+pub fn start(app: &mut VectorwaraqApp, command: &str, p: Value, from_panel: bool) -> Result<Value, String> {
+    let at_once = |app: &mut VectorwaraqApp, p: Value| {
         if from_panel {
             let installed = p.get("installed").cloned().unwrap_or(Value::Null);
             app.run("retype.find", json!({ "installed": installed }))
@@ -93,14 +93,14 @@ pub fn start(app: &mut VectorcraftApp, command: &str, p: Value, from_panel: bool
     let counts = Arc::clone(&steps);
     let search = run.search();
     std::thread::Builder::new()
-        .name("vectorcraft-retype".into())
+        .name("vectorwaraq-retype".into())
         .spawn(move || {
             let sink: ProgressSink = std::rc::Rc::new(move |done, total, _| {
                 let [done_now, total_now] = &*counts;
                 done_now.store(done, Ordering::Relaxed);
                 total_now.store(total, Ordering::Relaxed);
             });
-            let r = vectorcraft_engine::guard::catch_panic(|| cancel::scope(&scoped, Some(sink), || search.run()))
+            let r = vectorwaraq_engine::guard::catch_panic(|| cancel::scope(&scoped, Some(sink), || search.run()))
                 .map_err(|msg| format!("internal error: {msg} (please report this bug)"))
                 .and_then(|r| r.map_err(|e| e.to_string()));
             // The app may have quit meanwhile: nothing to hand it to.
@@ -118,7 +118,7 @@ pub fn start(app: &mut VectorcraftApp, command: &str, p: Value, from_panel: bool
 }
 
 /// Stops the search running, if any, without a word.
-fn stop(app: &mut VectorcraftApp) {
+fn stop(app: &mut VectorwaraqApp) {
     if let Some(r) = app.retype_runs.running.take() {
         r.token.cancel();
         if app.ui.status == format!("{}…", crate::i18n::msg(LABEL)) {
@@ -129,7 +129,7 @@ fn stop(app: &mut VectorcraftApp) {
 
 /// Runs the command of the search that is done (each frame). Not while a dialog is open, nor while
 /// an interaction is open or a tool drags with the pointer button held, as [`crate::trace_runs::poll`].
-pub fn poll(app: &mut VectorcraftApp) {
+pub fn poll(app: &mut VectorwaraqApp) {
     if app.asking_dialog_open() || app.session.in_interaction() || (app.session.tool_busy() && app.session.pointer_held()) {
         return;
     }
@@ -148,7 +148,7 @@ pub fn poll(app: &mut VectorcraftApp) {
 
 /// Waits for the search running, then does what [`poll`] does once it is done.
 #[cfg(test)]
-pub(crate) fn wait(app: &mut VectorcraftApp) {
+pub(crate) fn wait(app: &mut VectorwaraqApp) {
     let Some(r) = app.retype_runs.running.take() else { return };
     let done = r.done.recv().ok();
     if app.ui.status == format!("{}…", crate::i18n::msg(LABEL)) {
@@ -159,7 +159,7 @@ pub(crate) fn wait(app: &mut VectorcraftApp) {
 
 /// Runs search `r`'s command with the fonts it loaded, while its document and selection are as
 /// they were; else why not, in the status bar.
-fn finish(app: &mut VectorcraftApp, r: Running, done: Option<Result<RetypeFound, String>>) {
+fn finish(app: &mut VectorwaraqApp, r: Running, done: Option<Result<RetypeFound, String>>) {
     // Cancel changes nothing, even when the search ended just before it.
     if r.token.is_cancelled() {
         app.status(EngineError::Cancelled.to_string());
@@ -192,7 +192,7 @@ fn finish(app: &mut VectorcraftApp, r: Running, done: Option<Result<RetypeFound,
 
 /// The progress window's Cancel (also Esc): the search stops before its next file and changes
 /// nothing → `{cancelled: n}`.
-pub fn cancel(app: &mut VectorcraftApp) -> Value {
+pub fn cancel(app: &mut VectorwaraqApp) -> Value {
     let n = app.retype_runs.running.as_ref().filter(|r| !r.token.is_cancelled()).map_or(0, |r| {
         r.token.cancel();
         1
@@ -202,7 +202,7 @@ pub fn cancel(app: &mut VectorcraftApp) -> Value {
 
 /// Stops the Retype panel's search running, without a word: Reset Retype Panel clears the list
 /// the search would fill, and a search `retype.find` runs at once fills it.
-pub fn drop_panel_search(app: &mut VectorcraftApp) {
+pub fn drop_panel_search(app: &mut VectorwaraqApp) {
     if app.retype_runs.running.as_ref().is_some_and(|r| r.from_panel)
         && let Some(r) = app.retype_runs.running.take()
     {
@@ -214,13 +214,13 @@ pub fn drop_panel_search(app: &mut VectorcraftApp) {
 }
 
 /// Is a search running that hasn't been canceled?
-pub fn any_running(app: &VectorcraftApp) -> bool {
+pub fn any_running(app: &VectorwaraqApp) -> bool {
     app.retype_runs.running.as_ref().is_some_and(|r| !r.token.is_cancelled())
 }
 
 /// The progress window of the search running; `export_progress::show` decides when it shows and
 /// runs `retype.cancelSearch` when Cancel is pressed. The search has no Continue in Background.
-pub(crate) fn shown(app: &VectorcraftApp) -> Option<export_progress::Shown> {
+pub(crate) fn shown(app: &VectorwaraqApp) -> Option<export_progress::Shown> {
     let r = app.retype_runs.running.as_ref().filter(|r| !r.token.is_cancelled())?;
     Some(export_progress::Shown {
         title: format!("{}…", crate::i18n::msg(LABEL)),

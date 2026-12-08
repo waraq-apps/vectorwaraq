@@ -3,19 +3,19 @@
 
 use std::cell::{Cell, RefCell, RefMut};
 
-use craft::behavior::{CancelReason, CanvasView, Cursor, PointerKind as Device, PressPhase};
-use craft::keymap::{Chord, Key};
-use craft::ui::canvas::ToolPath;
-use craft::ui::canvas::{
+use waraq::behavior::{CancelReason, CanvasView, Cursor, PointerKind as Device, PressPhase};
+use waraq::keymap::{Chord, Key};
+use waraq::ui::canvas::ToolPath;
+use waraq::ui::canvas::{
     Autoscroll, CanvasTool, Momentary, MomentaryShift, ToolAction, ToolClaims, ToolContext, ToolHost, ToolHostResponse, ToolKey, ToolPass,
     ToolPointer,
 };
 use serde_json::json;
-use vectorcraft_engine::ViewInfo;
-use vectorcraft_geom::Point;
-use vectorcraft_tools::{Mods, PenPose, PointerEvent, PointerKind, ToolKey as EngineKey};
+use vectorwaraq_engine::ViewInfo;
+use vectorwaraq_geom::Point;
+use vectorwaraq_tools::{Mods, PenPose, PointerEvent, PointerKind, ToolKey as EngineKey};
 
-use super::{Ui, VectorcraftApp};
+use super::{Ui, VectorwaraqApp};
 use crate::cursors::tool_cursor;
 
 #[cfg(test)]
@@ -33,8 +33,8 @@ const BRACKETS_CURLY: &[Chord] = &[
     Chord::plain(Key::CloseBracket),
     Chord::plain(Key::OpenCurlyBracket),
     Chord::plain(Key::CloseCurlyBracket),
-    Chord::new(craft::keymap::Mods::SHIFT, Key::OpenBracket),
-    Chord::new(craft::keymap::Mods::SHIFT, Key::CloseBracket),
+    Chord::new(waraq::keymap::Mods::SHIFT, Key::OpenBracket),
+    Chord::new(waraq::keymap::Mods::SHIFT, Key::CloseBracket),
 ];
 const BRACKETS_C: &[Chord] = &[Chord::plain(Key::OpenBracket), Chord::plain(Key::CloseBracket), Chord::plain(Key::C)];
 const CLOSE_BRACKET: &[Chord] = &[Chord::plain(Key::CloseBracket)];
@@ -49,7 +49,7 @@ pub fn mods(m: egui::Modifiers, space: bool) -> Mods {
     Mods { shift: m.shift, alt: m.alt, cmd: m.command, ctrl: m.ctrl, space }
 }
 
-pub(super) fn tool_mods(m: craft::keymap::Mods, space: bool) -> Mods {
+pub(super) fn tool_mods(m: waraq::keymap::Mods, space: bool) -> Mods {
     Mods { shift: m.shift, alt: m.alt, cmd: m.cmd, ctrl: m.ctrl, space }
 }
 
@@ -95,7 +95,7 @@ pub(crate) fn pointer_event(kind: PointerKind, pointer: &ToolPointer, cx: &ToolC
 
 /// The clicks of the press run `clicks` counts, not counting the press the run began with that was no click: an Image
 /// Trace pick consumed it, or it dragged, so the next press is a first click. A run that does not outgrow it starts over.
-fn run_clicks(app: &mut VectorcraftApp, clicks: u32) -> u32 {
+fn run_clicks(app: &mut VectorwaraqApp, clicks: u32) -> u32 {
     let picked = app.ui.trace_pick_clicks;
     if clicks > picked {
         clicks - picked
@@ -106,7 +106,7 @@ fn run_clicks(app: &mut VectorcraftApp, clicks: u32) -> u32 {
 }
 
 /// The artboard the Artboard tool makes active is the active one (the navigator's, the Artboards panel's).
-fn sync_artboard(app: &mut VectorcraftApp) {
+fn sync_artboard(app: &mut VectorwaraqApp) {
     if app.session.tool_id() == "artboard"
         && let Some(i) = app.session.tool_options()["active"].as_u64().and_then(|i| usize::try_from(i).ok())
         && app.session.active().is_some_and(|d| i < d.doc.artboards.len())
@@ -119,16 +119,16 @@ fn sync_artboard(app: &mut VectorcraftApp) {
 /// Enter that the tool does not claim, while no gesture runs: it takes what the tool asks of the UI (Rotate, Scale,
 /// Reflect and Shear open their dialog), and with a selection tool it opens the Move dialog, as a double-click on the
 /// tool's button does. Taken only when a dialog opened, so that Enter is not also its OK.
-pub(crate) fn tool_enter(app: &mut VectorcraftApp, mods: Mods, view: ViewInfo) -> bool {
+pub(crate) fn tool_enter(app: &mut VectorwaraqApp, mods: Mods, view: ViewInfo) -> bool {
     if app.session.tool_busy() {
         return false;
     }
-    let open = |app: &VectorcraftApp| app.dialogs().map_or(0, |d| d.with(|h| h.open_dialogs().len()));
+    let open = |app: &VectorwaraqApp| app.dialogs().map_or(0, |d| d.with(|h| h.open_dialogs().len()));
     let before = open(app);
     let r = app.session.tool_key(EngineKey::Enter, mods, view);
     apply_requests(app, r);
     let tool = app.session.tool_id().to_owned();
-    if open(app) == before && vectorcraft_tools::catalog::is_selection_tool(&tool) {
+    if open(app) == before && vectorwaraq_tools::catalog::is_selection_tool(&tool) {
         // Nothing selected: it fails and nothing opens (the menu item is disabled then too).
         let _ = crate::toolbar::open_options(app, &tool);
     }
@@ -143,7 +143,7 @@ pub(crate) fn tool_enter(app: &mut VectorcraftApp, mods: Mods, view: ViewInfo) -
 /// The session as a tool for one pass. The host's trait takes `&self` for the cursor and the claims, which the
 /// session answers through `&mut`, so the app sits in a cell.
 struct SessionTool<'a> {
-    app: RefCell<&'a mut VectorcraftApp>,
+    app: RefCell<&'a mut VectorwaraqApp>,
     view: ViewInfo,
     /// The art of this gesture goes to a drag session (another tab or a panel): the view stays.
     carrying: Cell<bool>,
@@ -156,7 +156,7 @@ struct SessionTool<'a> {
 }
 
 impl<'a> SessionTool<'a> {
-    fn new(app: &'a mut VectorcraftApp, view: ViewInfo, ui: &Ui) -> Self {
+    fn new(app: &'a mut VectorwaraqApp, view: ViewInfo, ui: &Ui) -> Self {
         Self { app: RefCell::new(app), view, carrying: Cell::new(false), ctx: ui.ctx().clone(), layer: ui.layer_id(), samples: RefCell::new(vec![]) }
     }
 
@@ -171,7 +171,7 @@ impl<'a> SessionTool<'a> {
         }
     }
 
-    /// Hands the drag samples kept in this pass to the session ([`vectorcraft_engine::Session::pointer_samples`]),
+    /// Hands the drag samples kept in this pass to the session ([`vectorwaraq_engine::Session::pointer_samples`]),
     /// which applies only the last of the tool's previews, and acts on what they ask of the UI. Each call on the tool
     /// other than a drag runs it first, so every other event reaches the tool after the samples before it.
     fn send_samples(&self) {
@@ -191,7 +191,7 @@ impl<'a> SessionTool<'a> {
     /// let go after the release does not count for it. Space and Backtick stay as the host holds them. Unchanged in a
     /// pass where that button did not come up.
     fn at_release(&self, pointer: &ToolPointer, mut ev: PointerEvent) -> PointerEvent {
-        let frame = craft::ui::runtime::pointer::frame(&self.ctx);
+        let frame = waraq::ui::runtime::pointer::frame(&self.ctx);
         if frame.release == Some(pointer.button) {
             ev.mods = tool_mods(frame.pick_mods, ev.mods.space);
         }
@@ -204,7 +204,7 @@ impl<'a> SessionTool<'a> {
         self.ctx.layer_id_at(pointer.pos).is_some_and(|l| l != self.layer) || crate::panel_docking::os_window_at(&self.app(), &self.ctx, pointer.pos)
     }
 
-    fn app(&self) -> RefMut<'_, &'a mut VectorcraftApp> {
+    fn app(&self) -> RefMut<'_, &'a mut VectorwaraqApp> {
         self.app.borrow_mut()
     }
 
@@ -265,10 +265,10 @@ impl<'a> SessionTool<'a> {
             return false;
         }
         let active = format!("tool:{}", app.session.tool_id());
-        let own = app.ui_ctx.as_ref().and_then(craft::ui::runtime::commands::keymap).is_some_and(|keymap| {
-            match keymap.lookup(&chord, false, &craft::keymap::Active::NONE) {
-                craft::keymap::Lookup::Run(command) => command.id == active,
-                craft::keymap::Lookup::Cycle(commands) => commands.iter().any(|command| command.id == active),
+        let own = app.ui_ctx.as_ref().and_then(waraq::ui::runtime::commands::keymap).is_some_and(|keymap| {
+            match keymap.lookup(&chord, false, &waraq::keymap::Active::NONE) {
+                waraq::keymap::Lookup::Run(command) => command.id == active,
+                waraq::keymap::Lookup::Cycle(commands) => commands.iter().any(|command| command.id == active),
                 _ => false,
             }
         });
@@ -282,7 +282,7 @@ impl<'a> SessionTool<'a> {
 
 /// Whether the active tool's gesture runs (a press, an open pick or loop), outside text editing: production gave the
 /// keys to the tool then and ran no shortcut.
-pub(crate) fn busy_tool(app: &VectorcraftApp) -> bool {
+pub(crate) fn busy_tool(app: &VectorwaraqApp) -> bool {
     app.session.tool_busy() && !app.session.tool_wants_text()
 }
 
@@ -475,7 +475,7 @@ impl CanvasTool for SessionTool<'_> {
         self.send_samples();
         let mut app = self.app();
         let view = self.view;
-        let claim = |app: &mut VectorcraftApp, key: EngineKey| app.session.tool_claims_key(key, view);
+        let claim = |app: &mut VectorwaraqApp, key: EngineKey| app.session.tool_claims_key(key, view);
         let curly = app.session.tool_claims_key_with(EngineKey::BracketLeft, Mods { shift: true, ..Mods::default() }, view);
         let (left, right, c) =
             (claim(&mut app, EngineKey::BracketLeft), claim(&mut app, EngineKey::BracketRight), claim(&mut app, EngineKey::Letter('c')));
@@ -509,7 +509,7 @@ impl CanvasTool for SessionTool<'_> {
         let canvas_has_keys = app
             .ui_ctx
             .as_ref()
-            .is_some_and(|ctx| !ctx.egui_wants_keyboard_input() && !craft::ui::menu::bar::is_focused(ctx) && !craft::ui::menu::bar::is_open(ctx));
+            .is_some_and(|ctx| !ctx.egui_wants_keyboard_input() && !waraq::ui::menu::bar::is_focused(ctx) && !waraq::ui::menu::bar::is_open(ctx));
         if canvas_has_keys || claim(&mut app, EngineKey::AltTap) {
             claims = claims.alt_tap();
         }
@@ -536,20 +536,20 @@ impl CanvasTool for SessionTool<'_> {
                 // Backtick held only its pattern paint. A panel's own arrows (a page preview's) are not the canvas's.
                 let chord = Chord::new(*mods, arrow);
                 let ctx = self.app().ui_ctx.clone();
-                let bound = ctx.as_ref().and_then(craft::ui::runtime::commands::keymap).and_then(|keymap| {
-                    let global = |command: &craft::keymap::CommandRef| {
-                        keymap.bindable(command).is_some_and(|def| keymap.scopes().kind(&def.scope) == craft::keymap::ScopeKind::Application)
+                let bound = ctx.as_ref().and_then(waraq::ui::runtime::commands::keymap).and_then(|keymap| {
+                    let global = |command: &waraq::keymap::CommandRef| {
+                        keymap.bindable(command).is_some_and(|def| keymap.scopes().kind(&def.scope) == waraq::keymap::ScopeKind::Application)
                     };
-                    match keymap.lookup_where(&chord, false, &craft::keymap::Active::NONE, &[], &global) {
-                        craft::keymap::Lookup::Run(command) => Some(command),
+                    match keymap.lookup_where(&chord, false, &waraq::keymap::Active::NONE, &[], &global) {
+                        waraq::keymap::Lookup::Run(command) => Some(command),
                         // The key's own press fires the group's first tool, as here.
-                        craft::keymap::Lookup::Cycle(commands) => commands.into_iter().next(),
+                        waraq::keymap::Lookup::Cycle(commands) => commands.into_iter().next(),
                         _ => None,
                     }
                 });
                 match ctx.zip(bound) {
                     Some((ctx, command)) => {
-                        craft::ui::runtime::commands::fire(&ctx, command, craft::ui::runtime::commands::FireSource::Key);
+                        waraq::ui::runtime::commands::fire(&ctx, command, waraq::ui::runtime::commands::FireSource::Key);
                     }
                     None => crate::shortcuts::nudge(&mut self.app(), *direction, *mods, with.contains(&Key::Backtick)),
                 }
@@ -598,7 +598,7 @@ impl CanvasTool for SessionTool<'_> {
         }
     }
 
-    fn paint(&self, _draw: &craft::ui::primitives::Draw<'_>, _cx: &ToolContext<'_>) {
+    fn paint(&self, _draw: &waraq::ui::primitives::Draw<'_>, _cx: &ToolContext<'_>) {
         // The document's overlays are shown by `overlays::show` after the host, in one list.
     }
 
@@ -606,12 +606,12 @@ impl CanvasTool for SessionTool<'_> {
     /// the tool again would hit-test the art under the pointer in every frame of a pan or zoom (#2452).
     fn cursor(&self, cx: &ToolContext<'_>) -> Cursor {
         self.send_samples();
-        let Some(space) = cx.space() else { return tool_cursor(vectorcraft_tools::Cursor::Arrow) };
+        let Some(space) = cx.space() else { return tool_cursor(vectorwaraq_tools::Cursor::Arrow) };
         let at = cx.pointer.map_or(Point::ZERO, |p| space.view.to_doc(p.pos));
         let mods = tool_mods(cx.mods, cx.held(Key::Space));
         let mut app = self.app();
         let wait =
-            super::cursor::hover_wait(&mut app.canvas.view_moved, super::ViewKey::of(&space.view), craft::ui::runtime::frame::clock(&self.ctx));
+            super::cursor::hover_wait(&mut app.canvas.view_moved, super::ViewKey::of(&space.view), waraq::ui::runtime::frame::clock(&self.ctx));
         let id = app.session.tool_id();
         let kept = app.canvas.hover_cursor.filter(|&(was, with, _)| wait.is_some() && (was, with) == (id, mods)).map(|(.., c)| c);
         let c = match kept {
@@ -659,7 +659,7 @@ impl CanvasTool for SessionTool<'_> {
 
 /// Runs the tool host on `tool` with the app's momentary set, which the app keeps across passes. A finger, once a pen
 /// has been seen, only navigates (palm rejection).
-fn host_run(app: &mut VectorcraftApp, ui: &Ui, pass: &ToolPass, tool: &mut dyn CanvasTool) -> ToolHostResponse {
+fn host_run(app: &mut VectorwaraqApp, ui: &Ui, pass: &ToolPass, tool: &mut dyn CanvasTool) -> ToolHostResponse {
     let options = crate::app::view::navigation(&app.session.prefs);
     let mut momentary = app.canvas.momentary.take().unwrap_or_else(|| Momentary::new(options).shift(MomentaryShift::RotateView));
     momentary.set_options(options);
@@ -671,7 +671,7 @@ fn host_run(app: &mut VectorcraftApp, ui: &Ui, pass: &ToolPass, tool: &mut dyn C
 
 /// One pass of the canvas's tool: the pointer and keys through the host, the view it moved, the document under the
 /// pointer, and the tool's overlays over the picture.
-pub(crate) fn run(app: &mut VectorcraftApp, ui: &mut Ui, pass: &ToolPass) -> ToolHostResponse {
+pub(crate) fn run(app: &mut VectorwaraqApp, ui: &mut Ui, pass: &ToolPass) -> ToolHostResponse {
     if crate::dialogs::three_d::gizmo_shown(app) {
         // The 3D dialog's gizmo owns the pointer.
         return ToolHostResponse::default();
@@ -717,14 +717,14 @@ pub(crate) fn run(app: &mut VectorcraftApp, ui: &mut Ui, pass: &ToolPass) -> Too
         let options = crate::app::view::navigation(&app.session.prefs);
         let response = if app.session.tool_id() == "zoom" {
             app.canvas.hand = None;
-            let mut zoom = app.canvas.zoom_tool.take().unwrap_or_else(|| craft::ui::canvas::ZoomTool::new(options));
+            let mut zoom = app.canvas.zoom_tool.take().unwrap_or_else(|| waraq::ui::canvas::ZoomTool::new(options));
             zoom.options = options;
             let response = host_run(app, ui, pass, &mut zoom);
             app.canvas.zoom_tool = Some(zoom);
             response
         } else {
             app.canvas.zoom_tool = None;
-            let mut hand = app.canvas.hand.take().unwrap_or_else(|| craft::ui::canvas::HandTool::new(options));
+            let mut hand = app.canvas.hand.take().unwrap_or_else(|| waraq::ui::canvas::HandTool::new(options));
             hand.options = options;
             let response = host_run(app, ui, pass, &mut hand);
             app.canvas.hand = Some(hand);
@@ -806,7 +806,7 @@ fn host_run_session(tool: &mut SessionTool<'_>, ui: &Ui, pass: &ToolPass) -> Too
 
 /// The session's overlays, then the text threads and Live Paint gaps under them, shown over the picture, and the
 /// loaded place cursor's file over them.
-fn show_overlays(app: &mut VectorcraftApp, ui: &mut Ui, pass: &ToolPass, view_info: ViewInfo) {
+fn show_overlays(app: &mut VectorwaraqApp, ui: &mut Ui, pass: &ToolPass, view_info: ViewInfo) {
     let Some(space) = pass.space else { return };
     let revolve = crate::dialogs::three_d::gizmo_shown(app);
     // View → Hide Gradient Annotator hides the Gradient tool's annotator.
@@ -847,17 +847,17 @@ fn show_overlays(app: &mut VectorcraftApp, ui: &mut Ui, pass: &ToolPass, view_in
 
 /// Whether the canvas has a tool gesture in progress. Only the current window's body is live: panes and the other
 /// windows take no presses.
-pub(crate) fn in_gesture(app: &VectorcraftApp, ctx: &egui::Context) -> bool {
+pub(crate) fn in_gesture(app: &VectorwaraqApp, ctx: &egui::Context) -> bool {
     crate::doc_windows::current(app).is_some_and(|win| ToolHost::in_gesture(ctx, super::canvas_id(win)))
 }
 
 /// Whether a momentary view tool (Space, Cmd+Space, ...) is in effect.
-pub(crate) fn view_tool_held(app: &VectorcraftApp) -> bool {
+pub(crate) fn view_tool_held(app: &VectorwaraqApp) -> bool {
     app.canvas.momentary.as_ref().is_some_and(|m| m.held().is_some())
 }
 
 /// Send a pointer event to the active tool and act on UI requests (dialogs, tool switches).
-pub fn dispatch(app: &mut VectorcraftApp, ev: &PointerEvent, view: ViewInfo) {
+pub fn dispatch(app: &mut VectorwaraqApp, ev: &PointerEvent, view: ViewInfo) {
     if ev.kind == PointerKind::Down && crate::panels::image_trace::discard_stale_ignore_click(app) {
         return;
     }
@@ -876,8 +876,8 @@ pub fn dispatch(app: &mut VectorcraftApp, ev: &PointerEvent, view: ViewInfo) {
 /// A press at `pos` in document `index` with tool `tool` (a selection tool) inside an artboard makes it that
 /// document's active one, as the Artboard tool's does: Paste in Place and in Front or Back then paste onto it, Align
 /// to Artboard aligns to it, and All on Active Artboard selects on it.
-fn pressed_with(app: &mut VectorcraftApp, index: Option<usize>, pos: Point, tool: &str) {
-    if !vectorcraft_tools::catalog::is_selection_tool(tool) {
+fn pressed_with(app: &mut VectorwaraqApp, index: Option<usize>, pos: Point, tool: &str) {
+    if !vectorwaraq_tools::catalog::is_selection_tool(tool) {
         return;
     }
     app.sync_views();
@@ -892,13 +892,13 @@ fn pressed_with(app: &mut VectorcraftApp, index: Option<usize>, pos: Point, tool
 /// Act on what a tool event asked the UI for (dialogs, tool switches), or show its error. When an edit the tool
 /// committed or ran no longer fits in the action being recorded, the edit stays and the status bar names the limit
 /// ([`crate::panels::actions::after_journaled_edit`]).
-pub fn apply_requests(app: &mut VectorcraftApp, r: vectorcraft_engine::Result<Vec<vectorcraft_engine::UiRequest>>) {
+pub fn apply_requests(app: &mut VectorwaraqApp, r: vectorwaraq_engine::Result<Vec<vectorwaraq_engine::UiRequest>>) {
     match r {
         Ok(reqs) => {
             let mut sampler_return = None;
             for r in reqs {
                 match r {
-                    vectorcraft_engine::UiRequest::Dialog(kind, p) => {
+                    vectorwaraq_engine::UiRequest::Dialog(kind, p) => {
                         let back = if kind == "imageTraceIgnoreColor" && p["cancel"] == true {
                             app.ui.trace_ignore_sampler.as_ref().map(|sampler| sampler.back.clone())
                         } else {
@@ -908,18 +908,18 @@ pub fn apply_requests(app: &mut VectorcraftApp, r: vectorcraft_engine::Result<Ve
                         // A matching callback must actually consume the active sampler.
                         sampler_return = back.filter(|_| app.ui.trace_ignore_sampler.is_none());
                     }
-                    vectorcraft_engine::UiRequest::Panel(panel) => activate_panel(app, &panel),
-                    vectorcraft_engine::UiRequest::SwitchTool(t) => {
+                    vectorwaraq_engine::UiRequest::Panel(panel) => activate_panel(app, &panel),
+                    vectorwaraq_engine::UiRequest::SwitchTool(t) => {
                         if sampler_return.take().is_some_and(|back| back == t) {
                             app.return_to_tool(&t);
                         } else {
                             app.select_tool(&t);
                         }
                     }
-                    vectorcraft_engine::UiRequest::Status(msg) => app.status(msg),
-                    vectorcraft_engine::UiRequest::Place(p) => crate::place::place_from_cursor(app, &p),
+                    vectorwaraq_engine::UiRequest::Status(msg) => app.status(msg),
+                    vectorwaraq_engine::UiRequest::Place(p) => crate::place::place_from_cursor(app, &p),
                     // In the document the press was made in, which may no longer be the active one.
-                    vectorcraft_engine::UiRequest::HeldPress { doc, pos, tool } => {
+                    vectorwaraq_engine::UiRequest::HeldPress { doc, pos, tool } => {
                         let index = doc.and_then(|uid| app.session.documents().iter().position(|d| d.uid == uid));
                         pressed_with(app, index, pos, tool);
                     }
@@ -933,7 +933,7 @@ pub fn apply_requests(app: &mut VectorcraftApp, r: vectorcraft_engine::Result<Ve
 
 /// Show and select `panel` where it is (`window.panel.activate`): a panel already on show stays on show, and a dock
 /// hidden by Tab shows again.
-fn activate_panel(app: &mut VectorcraftApp, panel: &str) {
+fn activate_panel(app: &mut VectorwaraqApp, panel: &str) {
     if let Err(e) = app.run("window.panel.activate", json!({ "panel": panel })) {
         app.status(e);
     }

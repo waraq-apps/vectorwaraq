@@ -1,4 +1,4 @@
-//! Events plug-ins react to ([`vectorcraft_plugins::events`]): the session notices a changed
+//! Events plug-ins react to ([`vectorwaraq_plugins::events`]): the session notices a changed
 //! selection, current layer or set of layers by comparing each open document with how it was at the
 //! last check, and hears of each successful open and save ([`Session::note_plugin_event`]). It then
 //! calls the `vc_event` handler of each installed plug-in whose manifest names the event, after the
@@ -21,7 +21,7 @@
 //!   in [`super::cmd::plugin_call::EVENT_READS`]; any other call is refused with an error that names
 //!   the event, and what a call changes is put back ([`super::cmd::plugin_call::event_call`]).
 //! - A handler that fails is reported once a streak; after
-//!   [`vectorcraft_plugins::events::MAX_EVENT_FAILURES`] failures in a row the plug-in's events stop
+//!   [`vectorwaraq_plugins::events::MAX_EVENT_FAILURES`] failures in a row the plug-in's events stop
 //!   until the session ends, or until a module is installed under its id again.
 //! - When no installed plug-in reacts to events, a check returns before comparing anything.
 
@@ -30,10 +30,10 @@ use std::hash::Hash;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, NodeId, NodeKind, Selection};
-use vectorcraft_plugins::events::{Event, MAX_EVENT_FAILURES, MAX_EVENT_IDS};
-use vectorcraft_plugins::permissions::Permission;
-use vectorcraft_plugins::{LogLevel, Plugin, registry};
+use vectorwaraq_doc::{Document, NodeId, NodeKind, Selection};
+use vectorwaraq_plugins::events::{Event, MAX_EVENT_FAILURES, MAX_EVENT_IDS};
+use vectorwaraq_plugins::permissions::Permission;
+use vectorwaraq_plugins::{LogLevel, Plugin, registry};
 
 use crate::Session;
 
@@ -232,7 +232,7 @@ impl PluginEvents {
         if let Some(subs) = &self.test_subscribers {
             return subs.clone();
         }
-        if vectorcraft_plugins::safe_mode::active() {
+        if vectorwaraq_plugins::safe_mode::active() {
             return Vec::new();
         }
         let revision = registry::revision();
@@ -347,12 +347,12 @@ impl Failures {
 
 /// A layer or sublayer: its id, its parent (`None` at the top), the layer itself without its
 /// contents (for comparing its options) and the ids of the rows directly in it, in order.
-type LayerRow<Id = NodeId> = (Id, Option<Id>, vectorcraft_doc::Node, Vec<Id>);
+type LayerRow<Id = NodeId> = (Id, Option<Id>, vectorwaraq_doc::Node, Vec<Id>);
 
 /// Each layer and sublayer of `doc`, in order.
 fn layer_rows(doc: &Document) -> Vec<LayerRow> {
     let mut out = Vec::new();
-    let mut stack: Vec<(&Arc<vectorcraft_doc::Node>, Option<NodeId>)> = doc.layers.iter().rev().map(|l| (l, None)).collect();
+    let mut stack: Vec<(&Arc<vectorwaraq_doc::Node>, Option<NodeId>)> = doc.layers.iter().rev().map(|l| (l, None)).collect();
     while let Some((n, parent)) = stack.pop() {
         let NodeKind::Layer { children, .. } = &n.kind else { continue };
         stack.extend(children.iter().rev().filter(|c| c.is_layer()).map(|c| (c, Some(n.id))));
@@ -881,7 +881,7 @@ mod tests {
     #[test]
     fn an_event_raised_while_a_handler_runs_waits_for_the_next_delivery() {
         use serde_json::json;
-        use vectorcraft_plugins::wat as tpl;
+        use vectorwaraq_plugins::wat as tpl;
         let id = "test.events.nested";
         let _held = hold_event_plugins();
         let mut s = Session::new();
@@ -893,7 +893,7 @@ mod tests {
             format!(r#"{{"id":"{id}","name":"Test","kind":"filter","api":2,"permissions":["progress","events"],"events":["selection.changed"]}}"#);
         let wasm = wat::parse_str(tpl::reacting(&manifest, tpl::HOST_IMPORTS, tpl::LOG_EVENT)).unwrap();
         let grant = json!(["progress", "events"]);
-        s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "grant": grant, "replace": true})).unwrap();
+        s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "grant": grant, "replace": true})).unwrap();
         s.plugin_event_frames = true;
         let given = |s: &mut Session| s.take_plugin_event_notices().into_iter().filter(|n| n.plugin == id).count();
         s.plugin_events.dispatching = true;
@@ -981,7 +981,7 @@ mod tests {
 
     #[test]
     fn a_frontend_save_waits_for_its_restorable_open_between_script_slices() {
-        use vectorcraft_plugins::wat as tpl;
+        use vectorwaraq_plugins::wat as tpl;
 
         let mut s = Session::new();
         let manifest = concat!(
@@ -989,7 +989,7 @@ mod tests {
             r#""events":["document.opened","document.saved"]}"#
         );
         let wasm = wat::parse_str(tpl::reacting(manifest, tpl::HOST_IMPORTS, tpl::LOG_EVENT)).unwrap();
-        let plugin = Arc::new(Plugin::load(&wasm, vectorcraft_plugins::Limits::default()).unwrap());
+        let plugin = Arc::new(Plugin::load(&wasm, vectorwaraq_plugins::Limits::default()).unwrap());
         let r = recipient(&plugin);
         s.plugin_events.test_subscribers = Some(vec![plugin]);
         s.plugin_events.queue(Event::DocumentOpened, 1, vec![], vec![r.clone()]);

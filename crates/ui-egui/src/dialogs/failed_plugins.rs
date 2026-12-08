@@ -4,12 +4,12 @@
 //!
 //! The list is a prompt on the window's dialog host; [`pump`] reads its answer each frame.
 
-use craft::ui::dialog::{DialogResult, PromptChoice, StandardPrompt};
-use craft::ui::runtime::env::Label;
+use waraq::ui::dialog::{DialogResult, PromptChoice, StandardPrompt};
+use waraq::ui::runtime::env::Label;
 use serde_json::{Value, json};
-use vectorcraft_engine::file_access::ScopeHandle;
+use vectorwaraq_engine::file_access::ScopeHandle;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The key of the list.
 pub const KIND: &str = "pluginsFailed";
@@ -30,12 +30,12 @@ super::confirm::wrapped_dialog!(FailedPluginsList, StandardPrompt, KIND);
 struct Opened {
     /// The automation roots in force when the list opened: Retry All runs under them.
     scope: ScopeHandle,
-    /// Automation opened it ([`VectorcraftApp::automation_asked`]): Retry All runs as automation.
+    /// Automation opened it ([`VectorwaraqApp::automation_asked`]): Retry All runs as automation.
     automated: bool,
 }
 
 /// Opens the list → `{pending, failed: the count}`; an error while every plug-in loaded.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let list = app.run("plugin.list", json!({}))?;
     let failed = list.get("failed").and_then(Value::as_array).cloned().unwrap_or_default();
     if failed.is_empty() {
@@ -67,7 +67,7 @@ fn line(row: &Value) -> Label {
 }
 
 /// Acts on the answer the list got this frame: Retry All loads every listed file again.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     if let Some(DialogResult::Ok(mut answer)) = dialogs.with(|host| host.take::<FailedPluginsList>())
         && answer.choice == PromptChoice::Proceed
@@ -79,7 +79,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
 }
 
 /// Says in the status bar how many of the plug-ins Retry All loaded again ([`pump`]).
-fn report_retry(app: &mut VectorcraftApp, retried: Result<Value, String>) {
+fn report_retry(app: &mut VectorwaraqApp, retried: Result<Value, String>) {
     match retried {
         Ok(r) => {
             let retried = r.get("retried").and_then(Value::as_array).cloned().unwrap_or_default();

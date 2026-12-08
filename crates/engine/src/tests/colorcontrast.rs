@@ -23,7 +23,7 @@ fn a_pair_just_under_aa_fails_it() {
     assert_eq!(r["normalText"], json!({"aa": false, "aaa": false}));
     assert_eq!(r["largeText"], json!({"aa": true, "aaa": false}));
     assert_eq!(r["graphics"], json!({"aa": true}), "graphics have no AAA level");
-    assert_eq!(vectorcraft_color::wcag::ratio_text(ratio(&r)), "4.49:1");
+    assert_eq!(vectorwaraq_color::wcag::ratio_text(ratio(&r)), "4.49:1");
 }
 
 #[test]
@@ -47,7 +47,7 @@ fn the_background_is_the_locked_art_behind_the_selected_type() {
     s.execute("text.create", &json!({"x": 60, "y": 70, "text": "Label", "size": 24, "color": "#000000"})).unwrap();
     let r = s.execute("color.contrast", &json!({})).unwrap();
     assert_eq!(r["against"], "#ffff00", "{r}");
-    let want = vectorcraft_color::wcag::contrast_ratio([0.0; 3], [1.0, 1.0, 0.0]);
+    let want = vectorwaraq_color::wcag::contrast_ratio([0.0; 3], [1.0, 1.0, 0.0]);
     assert!((ratio(&r) - want).abs() < 1e-3, "{r}");
 }
 
@@ -59,7 +59,7 @@ fn a_translucent_fill_counts_at_the_opacity_it_is_drawn_with() {
     s.execute("transparency.set", &json!({"opacity": 50})).unwrap();
     let r = s.execute("color.contrast", &json!({})).unwrap();
     assert_eq!(r["against"], "#ffffff", "the selected rectangle is hidden: the artboard's white shows");
-    let gray = vectorcraft_color::wcag::contrast_ratio([0.5; 3], [1.0; 3]);
+    let gray = vectorwaraq_color::wcag::contrast_ratio([0.5; 3], [1.0; 3]);
     assert!((ratio(&r) - gray).abs() < 1e-3, "{r}");
     // A given opacity replaces it, and a given color is drawn fully opaque.
     let full = s.execute("color.contrast", &json!({"opacity": 100})).unwrap();
@@ -101,7 +101,7 @@ fn a_translucent_group_counts_for_the_art_inside_it() {
     s.execute("object.group", &json!({})).unwrap();
     s.execute("transparency.set", &json!({"opacity": 50})).unwrap();
     let r = s.execute("color.contrast", &json!({})).unwrap();
-    let gray = vectorcraft_color::wcag::contrast_ratio([0.5; 3], [1.0; 3]);
+    let gray = vectorwaraq_color::wcag::contrast_ratio([0.5; 3], [1.0; 3]);
     assert!((ratio(&r) - gray).abs() < 1e-3, "the group draws the black at 50 %: {r}");
 }
 
@@ -124,7 +124,7 @@ fn a_blend_mode_counts_as_it_draws_over_the_background() {
     let r = s.execute("color.contrast", &json!({})).unwrap();
     assert!((ratio(&r) - 1.0).abs() < 1e-3, "{r}");
     let given = s.execute("color.contrast", &json!({"color": "#ffffff"})).unwrap();
-    let want = vectorcraft_color::wcag::contrast_ratio([1.0; 3], [1.0, 0.0, 0.0]);
+    let want = vectorwaraq_color::wcag::contrast_ratio([1.0; 3], [1.0, 0.0, 0.0]);
     assert!((ratio(&given) - want).abs() < 1e-3, "{given}");
 }
 
@@ -145,15 +145,15 @@ fn blended_over_red(row: &str) -> Session {
 fn fill_index(s: &Session) -> usize {
     let st = s.active().unwrap();
     let n = st.doc.node(st.selection.objects[0]).unwrap();
-    n.appearance.items.iter().position(|i| matches!(i, vectorcraft_doc::AppearanceItem::Fill(_))).unwrap()
+    n.appearance.items.iter().position(|i| matches!(i, vectorwaraq_doc::AppearanceItem::Fill(_))).unwrap()
 }
 
 /// The contrast against red of the color the canvas draws at the square's center.
 fn drawn_ratio(s: &Session) -> f64 {
     let doc = &s.doc().unwrap().doc;
-    let img = vectorcraft_render::Renderer::new().render_region(doc, vectorcraft_geom::Rect::new(99.0, 99.0, 101.0, 101.0), 1.0, true);
+    let img = vectorwaraq_render::Renderer::new().render_region(doc, vectorwaraq_geom::Rect::new(99.0, 99.0, 101.0, 101.0), 1.0, true);
     let p = img.pixel(1, 1);
-    vectorcraft_color::wcag::contrast_ratio([p[0], p[1], p[2]].map(|v| f32::from(v) / 255.0), [1.0, 0.0, 0.0])
+    vectorwaraq_color::wcag::contrast_ratio([p[0], p[1], p[2]].map(|v| f32::from(v) / 255.0), [1.0, 0.0, 0.0])
 }
 
 #[test]
@@ -186,7 +186,7 @@ fn nested_blend_modes_count_as_the_canvas_draws_them() {
 #[test]
 fn a_translucent_group_draws_the_art_behind_the_object_once() {
     let mut s = session();
-    let id = |v: Value| vectorcraft_doc::NodeId(v["id"].as_u64().unwrap());
+    let id = |v: Value| vectorwaraq_doc::NodeId(v["id"].as_u64().unwrap());
     s.execute("shape.rectangle", &json!({"x": 20, "y": 20, "width": 160, "height": 160})).unwrap();
     s.execute("paint.setFill", &json!({"color": "#000000"})).unwrap();
     s.execute("object.lock", &json!({})).unwrap();
@@ -199,10 +199,10 @@ fn a_translucent_group_draws_the_art_behind_the_object_once() {
     s.active_mut().unwrap().selection.objects = vec![black];
     let r = s.execute("color.contrast", &json!({})).unwrap();
     let doc = &s.doc().unwrap().doc;
-    let img = vectorcraft_render::Renderer::new().render_region(doc, vectorcraft_geom::Rect::new(99.0, 99.0, 101.0, 101.0), 1.0, true);
+    let img = vectorwaraq_render::Renderer::new().render_region(doc, vectorwaraq_geom::Rect::new(99.0, 99.0, 101.0, 101.0), 1.0, true);
     let p = img.pixel(1, 1);
-    let behind = vectorcraft_color::Color::from_hex(r["against"].as_str().unwrap()).unwrap().to_rgb_uncalibrated();
-    let drawn = vectorcraft_color::wcag::contrast_ratio([p[0], p[1], p[2]].map(|v| f32::from(v) / 255.0), behind);
+    let behind = vectorwaraq_color::Color::from_hex(r["against"].as_str().unwrap()).unwrap().to_rgb_uncalibrated();
+    let drawn = vectorwaraq_color::wcag::contrast_ratio([p[0], p[1], p[2]].map(|v| f32::from(v) / 255.0), behind);
     assert!(p[0] < 3, "the canvas draws black: {p:?}");
     assert!((ratio(&r) - drawn).abs() < 0.02, "{r} against {drawn}");
 }
@@ -210,10 +210,10 @@ fn a_translucent_group_draws_the_art_behind_the_object_once() {
 /// The pixel the canvas draws at (100, 100), and its contrast against the answer's `against`.
 fn canvas_ratio(s: &Session, r: &Value) -> ([u8; 4], f64) {
     let doc = &s.doc().unwrap().doc;
-    let img = vectorcraft_render::Renderer::new().render_region(doc, vectorcraft_geom::Rect::new(99.0, 99.0, 101.0, 101.0), 1.0, true);
+    let img = vectorwaraq_render::Renderer::new().render_region(doc, vectorwaraq_geom::Rect::new(99.0, 99.0, 101.0, 101.0), 1.0, true);
     let p = img.pixel(1, 1);
-    let behind = vectorcraft_color::Color::from_hex(r["against"].as_str().unwrap()).unwrap().to_rgb_uncalibrated();
-    (p, vectorcraft_color::wcag::contrast_ratio([p[0], p[1], p[2]].map(|v| f32::from(v) / 255.0), behind))
+    let behind = vectorwaraq_color::Color::from_hex(r["against"].as_str().unwrap()).unwrap().to_rgb_uncalibrated();
+    (p, vectorwaraq_color::wcag::contrast_ratio([p[0], p[1], p[2]].map(|v| f32::from(v) / 255.0), behind))
 }
 
 /// A selected white Multiply square over a white one in a 50 % group over black: the square
@@ -221,7 +221,7 @@ fn canvas_ratio(s: &Session, r: &Value) -> ([u8; 4], f64) {
 #[test]
 fn a_blend_mode_in_a_translucent_group_blends_with_the_art_inside_it() {
     let mut s = session();
-    let id = |v: Value| vectorcraft_doc::NodeId(v["id"].as_u64().unwrap());
+    let id = |v: Value| vectorwaraq_doc::NodeId(v["id"].as_u64().unwrap());
     s.execute("shape.rectangle", &json!({"x": 20, "y": 20, "width": 160, "height": 160})).unwrap();
     s.execute("paint.setFill", &json!({"color": "#000000"})).unwrap();
     s.execute("object.lock", &json!({})).unwrap();
@@ -245,7 +245,7 @@ fn a_blend_mode_in_a_translucent_group_blends_with_the_art_inside_it() {
 #[test]
 fn a_picked_symbol_object_in_a_translucent_group_of_the_art_draws_over_what_is_outside_it() {
     let mut s = session();
-    let id = |v: Value| vectorcraft_doc::NodeId(v["id"].as_u64().unwrap());
+    let id = |v: Value| vectorwaraq_doc::NodeId(v["id"].as_u64().unwrap());
     s.execute("shape.rectangle", &json!({"x": 20, "y": 20, "width": 160, "height": 160})).unwrap();
     s.execute("paint.setFill", &json!({"color": "#000000"})).unwrap();
     s.execute("object.lock", &json!({})).unwrap();
@@ -258,10 +258,10 @@ fn a_picked_symbol_object_in_a_translucent_group_of_the_art_draws_over_what_is_o
     let inst = id(s.execute("symbol.new", &json!({"name": "Pair", "ids": [group.0], "type": "dynamic"})).unwrap());
     let doc = &s.doc().unwrap().doc;
     let art = &doc.symbols.iter().find(|x| x.name == "Pair").unwrap().art;
-    let path = if vectorcraft_doc::symbol_overrides::part(art, &[0, 1]).is_some() { vec![0, 1] } else { vec![1] };
+    let path = if vectorwaraq_doc::symbol_overrides::part(art, &[0, 1]).is_some() { vec![0, 1] } else { vec![1] };
     let st = s.active_mut().unwrap();
     st.selection.objects = vec![inst];
-    st.selection.symbol_part = Some(vectorcraft_doc::SymbolPart { instance: inst, path });
+    st.selection.symbol_part = Some(vectorwaraq_doc::SymbolPart { instance: inst, path });
     let r = s.execute("color.contrast", &json!({})).unwrap();
     let (p, drawn) = canvas_ratio(&s, &r);
     assert!(p[0] < 3, "the canvas draws black: {p:?}");
@@ -274,7 +274,7 @@ fn a_picked_symbol_object_in_a_translucent_group_of_the_art_draws_over_what_is_o
 #[test]
 fn an_instances_opacity_for_a_group_of_its_art_applies_once() {
     let mut s = session();
-    let id = |v: Value| vectorcraft_doc::NodeId(v["id"].as_u64().unwrap());
+    let id = |v: Value| vectorwaraq_doc::NodeId(v["id"].as_u64().unwrap());
     s.execute("shape.rectangle", &json!({"x": 20, "y": 20, "width": 160, "height": 160})).unwrap();
     s.execute("paint.setFill", &json!({"color": "#000000"})).unwrap();
     s.execute("object.lock", &json!({})).unwrap();
@@ -287,13 +287,13 @@ fn an_instances_opacity_for_a_group_of_its_art_applies_once() {
     let inst = id(s.execute("symbol.new", &json!({"name": "Pair", "ids": [group.0], "type": "dynamic"})).unwrap());
     let doc = &s.doc().unwrap().doc;
     let art = &doc.symbols.iter().find(|x| x.name == "Pair").unwrap().art;
-    let path = if vectorcraft_doc::symbol_overrides::part(art, &[0, 1]).is_some() { vec![0, 1] } else { vec![1] };
+    let path = if vectorwaraq_doc::symbol_overrides::part(art, &[0, 1]).is_some() { vec![0, 1] } else { vec![1] };
     let st = s.active_mut().unwrap();
     let n = std::sync::Arc::make_mut(&mut st.doc).node_mut(inst).unwrap();
-    let over = vectorcraft_doc::SymbolOverride { path: path[..path.len() - 1].to_vec(), opacity: Some(0.5), ..Default::default() };
+    let over = vectorwaraq_doc::SymbolOverride { path: path[..path.len() - 1].to_vec(), opacity: Some(0.5), ..Default::default() };
     n.extras_mut().symbol_overrides = vec![over];
     st.selection.objects = vec![inst];
-    st.selection.symbol_part = Some(vectorcraft_doc::SymbolPart { instance: inst, path });
+    st.selection.symbol_part = Some(vectorwaraq_doc::SymbolPart { instance: inst, path });
     let r = s.execute("color.contrast", &json!({})).unwrap();
     let (p, drawn) = canvas_ratio(&s, &r);
     assert!((i32::from(p[0]) - 64).abs() < 3, "the canvas draws a quarter gray: {p:?}");
@@ -306,7 +306,7 @@ fn an_instances_opacity_for_a_group_of_its_art_applies_once() {
 #[test]
 fn a_groups_opacity_leaves_out_the_art_beside_it_in_a_blending_group() {
     let mut s = session();
-    let id = |v: Value| vectorcraft_doc::NodeId(v["id"].as_u64().unwrap());
+    let id = |v: Value| vectorwaraq_doc::NodeId(v["id"].as_u64().unwrap());
     s.execute("shape.rectangle", &json!({"x": 20, "y": 20, "width": 160, "height": 160})).unwrap();
     s.execute("paint.setFill", &json!({"color": "#8c8c8c"})).unwrap();
     s.execute("object.lock", &json!({})).unwrap();
@@ -337,7 +337,7 @@ fn a_row_in_an_isolating_object_blends_with_the_rows_below_it() {
     s.execute("appearance.addFill", &json!({})).unwrap();
     let st = s.active().unwrap();
     let items = &st.doc.node(st.selection.objects[0]).unwrap().appearance.items;
-    let top = items.iter().rposition(|i| matches!(i, vectorcraft_doc::AppearanceItem::Fill(_))).unwrap();
+    let top = items.iter().rposition(|i| matches!(i, vectorwaraq_doc::AppearanceItem::Fill(_))).unwrap();
     s.execute("appearance.setItem", &json!({"index": top, "color": "#ffffff", "blend": "multiply"})).unwrap();
     s.execute("appearance.setActiveItem", &json!({"index": null})).unwrap();
     s.execute("transparency.set", &json!({"item": null, "isolate": true})).unwrap();
@@ -353,7 +353,7 @@ fn a_row_in_an_isolating_object_blends_with_the_rows_below_it() {
 #[test]
 fn an_isolating_object_in_a_blending_group_carries_the_alpha_of_its_composite() {
     let mut s = session();
-    let id = |v: Value| vectorcraft_doc::NodeId(v["id"].as_u64().unwrap());
+    let id = |v: Value| vectorwaraq_doc::NodeId(v["id"].as_u64().unwrap());
     s.execute("shape.rectangle", &json!({"x": 20, "y": 20, "width": 160, "height": 160})).unwrap();
     s.execute("paint.setFill", &json!({"color": "#000000"})).unwrap();
     s.execute("object.lock", &json!({})).unwrap();
@@ -362,8 +362,8 @@ fn an_isolating_object_in_a_blending_group_carries_the_alpha_of_its_composite() 
     s.execute("appearance.addFill", &json!({})).unwrap();
     let st = s.active().unwrap();
     let items = &st.doc.node(square).unwrap().appearance.items;
-    let top = items.iter().rposition(|i| matches!(i, vectorcraft_doc::AppearanceItem::Fill(_))).unwrap();
-    let lower = items.iter().position(|i| matches!(i, vectorcraft_doc::AppearanceItem::Fill(_))).unwrap();
+    let top = items.iter().rposition(|i| matches!(i, vectorwaraq_doc::AppearanceItem::Fill(_))).unwrap();
+    let lower = items.iter().position(|i| matches!(i, vectorwaraq_doc::AppearanceItem::Fill(_))).unwrap();
     s.execute("appearance.setItem", &json!({"index": top, "color": "#ffffff", "opacity": 50})).unwrap();
     s.execute("appearance.setActiveItem", &json!({"index": null})).unwrap();
     s.execute("transparency.set", &json!({"item": null, "isolate": true})).unwrap();
@@ -392,7 +392,7 @@ fn a_translucent_row_draws_over_the_rows_below_it() {
     s.execute("appearance.addFill", &json!({})).unwrap();
     let st = s.active().unwrap();
     let items = &st.doc.node(st.selection.objects[0]).unwrap().appearance.items;
-    let top = items.iter().rposition(|i| matches!(i, vectorcraft_doc::AppearanceItem::Fill(_))).unwrap();
+    let top = items.iter().rposition(|i| matches!(i, vectorwaraq_doc::AppearanceItem::Fill(_))).unwrap();
     s.execute("appearance.setItem", &json!({"index": top, "color": "#ffffff", "opacity": 50})).unwrap();
     s.execute("appearance.setActiveItem", &json!({"index": null})).unwrap();
     let r = s.execute("color.contrast", &json!({})).unwrap();
@@ -419,7 +419,7 @@ fn a_normal_fill_row_and_type_of_one_color_leave_one_answer() {
 #[test]
 fn a_blend_mode_in_an_isolating_group_blends_with_the_art_inside_it_only() {
     let mut s = session();
-    let id = |v: Value| vectorcraft_doc::NodeId(v["id"].as_u64().unwrap());
+    let id = |v: Value| vectorwaraq_doc::NodeId(v["id"].as_u64().unwrap());
     s.execute("shape.rectangle", &json!({"x": 20, "y": 20, "width": 160, "height": 160})).unwrap();
     s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
     s.execute("object.lock", &json!({})).unwrap();
@@ -500,7 +500,7 @@ fn a_row_and_an_object_of_one_total_opacity_draw_differently_over_the_rows_below
     s.execute("appearance.addFill", &json!({})).unwrap();
     let st = s.active().unwrap();
     let items = &st.doc.node(st.selection.objects[0]).unwrap().appearance.items;
-    let top = items.iter().rposition(|i| matches!(i, vectorcraft_doc::AppearanceItem::Fill(_))).unwrap();
+    let top = items.iter().rposition(|i| matches!(i, vectorwaraq_doc::AppearanceItem::Fill(_))).unwrap();
     s.execute("appearance.setItem", &json!({"index": top, "color": "#ffffff", "opacity": 50})).unwrap();
     s.execute("appearance.setActiveItem", &json!({"index": null})).unwrap();
     let b = id(s.execute("shape.rectangle", &json!({"x": 80, "y": 20, "width": 40, "height": 40})).unwrap());
@@ -511,7 +511,7 @@ fn a_row_and_an_object_of_one_total_opacity_draw_differently_over_the_rows_below
     assert!(e.contains("the selected objects' colors differ: give `opacity` or `color`"), "{e}");
     // A given background stands for the rows below, so both draw the white at 50 % over it.
     let r = s.execute("color.contrast", &json!({"against": "#000000"})).unwrap();
-    let gray = vectorcraft_color::wcag::contrast_ratio([0.5; 3], [0.0; 3]);
+    let gray = vectorwaraq_color::wcag::contrast_ratio([0.5; 3], [0.0; 3]);
     assert!((ratio(&r) - gray).abs() < 1e-3, "{r}");
 }
 
@@ -527,8 +527,8 @@ fn translucent_rows_over_different_lower_rows_have_no_one_answer() {
         s.execute("paint.setFill", &json!({"color": lower})).unwrap();
         s.execute("appearance.addFill", &json!({})).unwrap();
         let st = s.active().unwrap();
-        let items = &st.doc.node(vectorcraft_doc::NodeId(n)).unwrap().appearance.items;
-        let top = items.iter().rposition(|i| matches!(i, vectorcraft_doc::AppearanceItem::Fill(_))).unwrap();
+        let items = &st.doc.node(vectorwaraq_doc::NodeId(n)).unwrap().appearance.items;
+        let top = items.iter().rposition(|i| matches!(i, vectorwaraq_doc::AppearanceItem::Fill(_))).unwrap();
         s.execute("appearance.setItem", &json!({"index": top, "color": "#ffffff", "opacity": 50})).unwrap();
         s.execute("appearance.setActiveItem", &json!({"index": null})).unwrap();
         n
@@ -545,7 +545,7 @@ fn translucent_rows_over_different_lower_rows_have_no_one_answer() {
     s.execute("select.set", &json!({"ids": [c]})).unwrap();
     s.execute("appearance.addFill", &json!({})).unwrap();
     let st = s.active().unwrap();
-    let items = &st.doc.node(vectorcraft_doc::NodeId(c)).unwrap().appearance.items;
+    let items = &st.doc.node(vectorwaraq_doc::NodeId(c)).unwrap().appearance.items;
     let fills: Vec<usize> = items.iter().enumerate().filter(|(_, i)| i.is_fill()).map(|(k, _)| k).collect();
     let (middle, top) = (fills[fills.len() - 2], fills[fills.len() - 1]);
     s.execute("appearance.setItem", &json!({"ids": [c], "index": top, "color": "#ffffff", "opacity": 50})).unwrap();
@@ -704,7 +704,7 @@ fn the_background_written_back_answers_the_same_ratio() {
 #[test]
 fn a_background_given_back_stands_for_the_art_outside_a_translucent_group() {
     let mut s = session();
-    let id = |v: Value| vectorcraft_doc::NodeId(v["id"].as_u64().unwrap());
+    let id = |v: Value| vectorwaraq_doc::NodeId(v["id"].as_u64().unwrap());
     let red = id(s.execute("shape.rectangle", &json!({"x": 40, "y": 40, "width": 120, "height": 120})).unwrap());
     s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
     let black = id(s.execute("shape.rectangle", &json!({"x": 60, "y": 60, "width": 80, "height": 80})).unwrap());
@@ -716,9 +716,9 @@ fn a_background_given_back_stands_for_the_art_outside_a_translucent_group() {
     let (_, drawn) = canvas_ratio(&s, &below);
     assert!((ratio(&below) - drawn).abs() < 0.02, "{below} against {drawn}");
     let hex = below["against"].as_str().unwrap();
-    let behind = vectorcraft_color::Color::from_hex(hex).unwrap().to_rgb_uncalibrated();
+    let behind = vectorwaraq_color::Color::from_hex(hex).unwrap().to_rgb_uncalibrated();
     let given = s.execute("color.contrast", &json!({"against": hex})).unwrap();
-    let want = vectorcraft_color::wcag::contrast_ratio(vectorcraft_color::wcag::over([0.0; 3], 0.5, behind), behind);
+    let want = vectorwaraq_color::wcag::contrast_ratio(vectorwaraq_color::wcag::over([0.0; 3], 0.5, behind), behind);
     assert!((ratio(&given) - want).abs() < 1e-3, "{given}");
     assert!((ratio(&below) - ratio(&given)).abs() > 0.1, "{below} {given}");
 }
@@ -729,7 +729,7 @@ fn an_object_that_isolates_its_blending_draws_its_fill_as_it_is() {
     s.execute("transparency.set", &json!({"item": null, "isolate": true})).unwrap();
     let r = s.execute("color.contrast", &json!({})).unwrap();
     let drawn = drawn_ratio(&s);
-    let own = vectorcraft_color::wcag::contrast_ratio(vectorcraft_color::Color::from_hex("#4080c0").unwrap().to_rgb_uncalibrated(), [1.0, 0.0, 0.0]);
+    let own = vectorwaraq_color::wcag::contrast_ratio(vectorwaraq_color::Color::from_hex("#4080c0").unwrap().to_rgb_uncalibrated(), [1.0, 0.0, 0.0]);
     assert!((drawn - own).abs() < 0.02, "the canvas draws the fill unblended: {drawn} against {own}");
     assert!((ratio(&r) - drawn).abs() < 0.02, "{r} against {drawn}");
 }
@@ -738,7 +738,7 @@ fn an_object_that_isolates_its_blending_draws_its_fill_as_it_is() {
 /// white square picked.
 fn picked_symbol_part() -> Session {
     let mut s = session();
-    let id = |v: Value| vectorcraft_doc::NodeId(v["id"].as_u64().unwrap());
+    let id = |v: Value| vectorwaraq_doc::NodeId(v["id"].as_u64().unwrap());
     let back = id(s.execute("shape.rectangle", &json!({"x": 20, "y": 20, "width": 160, "height": 160})).unwrap());
     s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
     let front = id(s.execute("shape.rectangle", &json!({"x": 50, "y": 50, "width": 100, "height": 100})).unwrap());
@@ -747,7 +747,7 @@ fn picked_symbol_part() -> Session {
     s.execute("transparency.set", &json!({"opacity": 50})).unwrap();
     let st = s.active_mut().unwrap();
     st.selection.objects = vec![inst];
-    st.selection.symbol_part = Some(vectorcraft_doc::SymbolPart { instance: inst, path: vec![1] });
+    st.selection.symbol_part = Some(vectorwaraq_doc::SymbolPart { instance: inst, path: vec![1] });
     s
 }
 
@@ -758,7 +758,7 @@ fn a_picked_symbol_object_is_measured_against_the_rest_of_its_instance() {
     // The red square at 50 % over the artboard's white (#ff7f7f or #ff8080 as the renderer rounds
     // it), not the artboard alone.
     let hex = r["against"].as_str().unwrap();
-    let gb = vectorcraft_color::Color::from_hex(hex).unwrap().to_rgb_uncalibrated();
+    let gb = vectorwaraq_color::Color::from_hex(hex).unwrap().to_rgb_uncalibrated();
     assert!(hex.starts_with("#ff") && (gb[1] - 0.5).abs() < 0.01 && (gb[2] - 0.5).abs() < 0.01, "{r}");
 }
 
@@ -771,18 +771,18 @@ fn a_picked_symbol_object_is_measured_with_its_instances_stain() {
     s.execute("paint.setFill", &json!({"color": "#000000"})).unwrap();
     s.execute("transparency.set", &json!({"item": fill_index(&s), "opacity": 50})).unwrap();
     let n = s.doc().unwrap().doc.node(inst).unwrap().clone();
-    assert!(vectorcraft_doc::symbol_overrides::stain(&n).is_some_and(|(_, a)| (a - 0.5).abs() < 1e-6));
-    s.active_mut().unwrap().selection.symbol_part = Some(vectorcraft_doc::SymbolPart { instance: inst, path: vec![1] });
+    assert!(vectorwaraq_doc::symbol_overrides::stain(&n).is_some_and(|(_, a)| (a - 0.5).abs() < 1e-6));
+    s.active_mut().unwrap().selection.symbol_part = Some(vectorwaraq_doc::SymbolPart { instance: inst, path: vec![1] });
     let r = s.execute("color.contrast", &json!({"against": "#000000", "opacity": 100})).unwrap();
-    let want = vectorcraft_color::wcag::contrast_ratio([0.5; 3], [0.0; 3]);
+    let want = vectorwaraq_color::wcag::contrast_ratio([0.5; 3], [0.0; 3]);
     assert!((ratio(&r) - want).abs() < 1e-3, "white stained half way to black: {r}");
     // The fix is the color to store: the stain mixes it half way to black again, and the result
     // just meets AA against white.
     let r = s.execute("color.contrast", &json!({"against": "#ffffff", "opacity": 100})).unwrap();
     assert_eq!(r["normalText"]["aa"], false, "{r}");
     let fix = fix_color(&r["fix"]["aa"]);
-    let drawn = fix.lerp(&vectorcraft_color::Color::BLACK, 0.5).to_rgb_uncalibrated();
-    let got = vectorcraft_color::wcag::contrast_ratio(drawn, [1.0; 3]);
+    let drawn = fix.lerp(&vectorwaraq_color::Color::BLACK, 0.5).to_rgb_uncalibrated();
+    let got = vectorwaraq_color::wcag::contrast_ratio(drawn, [1.0; 3]);
     assert!((4.5..4.57).contains(&got), "{fix:?} draws {drawn:?}: {got}");
 }
 
@@ -795,13 +795,13 @@ fn a_pick_for_a_picked_symbol_object_with_no_fill_is_measured_with_the_stain() {
     s.active_mut().unwrap().selection.symbol_part = None;
     s.execute("paint.setFill", &json!({"color": "#000000"})).unwrap();
     s.execute("transparency.set", &json!({"item": fill_index(&s), "opacity": 50})).unwrap();
-    s.active_mut().unwrap().selection.symbol_part = Some(vectorcraft_doc::SymbolPart { instance: inst, path: vec![1] });
+    s.active_mut().unwrap().selection.symbol_part = Some(vectorwaraq_doc::SymbolPart { instance: inst, path: vec![1] });
     s.execute("paint.setFill", &json!({"none": true})).unwrap();
     assert!(s.execute("color.contrast", &json!({})).is_err(), "no color to measure");
     let backdrop = crate::cmd::contrast_pick_backdrop(&s, &json!({"against": "#000000", "opacity": 100})).unwrap();
-    let cms = vectorcraft_color::cms::active();
-    let white = backdrop.ratio(backdrop.shown(&cms, &vectorcraft_color::Color::rgb(1.0, 1.0, 1.0)));
-    let want = vectorcraft_color::wcag::contrast_ratio([0.5; 3], [0.0; 3]);
+    let cms = vectorwaraq_color::cms::active();
+    let white = backdrop.ratio(backdrop.shown(&cms, &vectorwaraq_color::Color::rgb(1.0, 1.0, 1.0)));
+    let want = vectorwaraq_color::wcag::contrast_ratio([0.5; 3], [0.0; 3]);
     assert!((white - want).abs() < 1e-3, "a white pick stained half way to black: {white} against {want}");
 }
 
@@ -809,7 +809,7 @@ fn a_pick_for_a_picked_symbol_object_with_no_fill_is_measured_with_the_stain() {
 fn a_picked_symbol_object_is_drawn_at_its_instances_opacity() {
     let mut s = picked_symbol_part();
     let r = s.execute("color.contrast", &json!({"against": "#000000"})).unwrap();
-    let gray = vectorcraft_color::wcag::contrast_ratio(vectorcraft_color::wcag::over([1.0; 3], 0.5, [0.0; 3]), [0.0; 3]);
+    let gray = vectorwaraq_color::wcag::contrast_ratio(vectorwaraq_color::wcag::over([1.0; 3], 0.5, [0.0; 3]), [0.0; 3]);
     assert!((ratio(&r) - gray).abs() < 1e-3, "the instance draws the white at 50 %: {r}");
 }
 
@@ -832,13 +832,13 @@ fn a_gradient_stop_counts_with_its_own_opacity() {
     let stops = json!([{"offset": 0, "color": "#000000", "opacity": 0.5}, {"offset": 1, "color": "#ff0000"}]);
     s.execute("paint.setFill", &json!({"gradient": {"stops": stops}})).unwrap();
     let r = s.execute("color.contrast", &json!({})).unwrap();
-    let gray = vectorcraft_color::wcag::contrast_ratio([0.5; 3], [1.0; 3]);
+    let gray = vectorwaraq_color::wcag::contrast_ratio([0.5; 3], [1.0; 3]);
     assert!((ratio(&r) - gray).abs() < 1e-3, "the first stop, black at 50 %: {r}");
 }
 
 /// Picks the points of the selected gradient mesh inside the box from `a` to `b` with the Lasso tool.
 fn pick_points(s: &mut Session, a: (f64, f64), b: (f64, f64)) {
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use vectorwaraq_tools::{PointerEvent, PointerKind};
     let v = ViewInfo::default();
     s.select_tool("lasso", v).unwrap();
     let pts = [(a.0, a.1), (b.0, a.1), (b.0, b.1), (a.0, b.1), (a.0, b.1)];
@@ -863,7 +863,7 @@ fn a_picked_mesh_point_counts_with_its_own_opacity() {
     assert_eq!(s.fill_mesh_points().first().map(|(_, v)| v.len()), Some(1), "one point is picked");
     s.execute("transparency.set", &json!({"opacity": 50})).unwrap();
     let r = s.execute("color.contrast", &json!({})).unwrap();
-    let gray = vectorcraft_color::wcag::contrast_ratio([0.5; 3], [1.0; 3]);
+    let gray = vectorwaraq_color::wcag::contrast_ratio([0.5; 3], [1.0; 3]);
     assert!((ratio(&r) - gray).abs() < 1e-3, "the picked point, black at 50 %: {r}");
     pick_points(&mut s, (140.0, 40.0), (160.0, 60.0));
     let r = s.execute("color.contrast", &json!({})).unwrap();
@@ -905,12 +905,12 @@ fn a_fill_of_none_has_no_color_to_measure() {
     assert!(s.execute("color.contrast", &json!({"color": "#000000"})).is_ok());
 }
 
-fn fix_color(v: &Value) -> vectorcraft_color::Color {
+fn fix_color(v: &Value) -> vectorwaraq_color::Color {
     crate::cmd::color_value(v).unwrap_or_else(|| panic!("not a color: {v}"))
 }
 
-fn oklch_hue(c: &vectorcraft_color::Color) -> f64 {
-    let [_, a, b] = vectorcraft_color::libraries::to_oklab(c);
+fn oklch_hue(c: &vectorwaraq_color::Color) -> f64 {
+    let [_, a, b] = vectorwaraq_color::libraries::to_oklab(c);
     b.atan2(a).to_degrees()
 }
 
@@ -922,9 +922,9 @@ fn a_failing_color_answers_the_closest_passing_color_of_its_hue() {
     let aa = fix_color(&r["fix"]["aa"]);
     let back = s.execute("color.contrast", &json!({"color": r["fix"]["aa"], "against": "#355f78"})).unwrap();
     assert!((4.5..4.57).contains(&ratio(&back)), "{back}");
-    let want = oklch_hue(&vectorcraft_color::Color::from_hex("#fdc96e").unwrap());
+    let want = oklch_hue(&vectorwaraq_color::Color::from_hex("#fdc96e").unwrap());
     assert!((oklch_hue(&aa) - want).abs() < 1.0, "{} {want}", oklch_hue(&aa));
-    assert!(matches!(aa, vectorcraft_color::Color::Rgb { .. }), "an RGB color answers RGB: {aa:?}");
+    assert!(matches!(aa, vectorwaraq_color::Color::Rgb { .. }), "an RGB color answers RGB: {aa:?}");
     // White on #355F78 is 6.87:1 and black 3.05:1, so no color reaches AAA's 7:1.
     assert!(r["fix"]["aaa"].is_null(), "{r}");
     let large = s.execute("color.contrast", &json!({"color": "#fdc96e", "against": "#355f78", "for": "largeText"})).unwrap();
@@ -941,11 +941,11 @@ fn a_fix_passes_as_the_canvas_paints_it() {
     let r = s.execute("color.contrast", &json!({"color": "#777777", "against": "#ffffff"})).unwrap();
     let fix = fix_color(&r["fix"]["aa"]);
     let painted = fix.to_rgb_uncalibrated().map(|v| (v.clamp(0.0, 1.0) * 255.0).round() / 255.0);
-    let got = vectorcraft_color::wcag::contrast_ratio(painted, [1.0; 3]);
+    let got = vectorwaraq_color::wcag::contrast_ratio(painted, [1.0; 3]);
     assert!(got >= 4.5, "{fix:?} paints as {painted:?}: {got}");
     // The fix is the closest one: the gray one 8-bit step lighter fails.
     let lighter = painted.map(|v| (v + 1.0 / 255.0).min(1.0));
-    assert!(vectorcraft_color::wcag::contrast_ratio(lighter, [1.0; 3]) < 4.5, "{fix:?} paints as {painted:?}");
+    assert!(vectorwaraq_color::wcag::contrast_ratio(lighter, [1.0; 3]) < 4.5, "{fix:?} paints as {painted:?}");
     let back = s.execute("color.contrast", &json!({"color": r["fix"]["aa"], "against": "#ffffff"})).unwrap();
     assert!((4.5..4.57).contains(&ratio(&back)), "{back}");
 }
@@ -954,8 +954,8 @@ fn a_fix_passes_as_the_canvas_paints_it() {
 /// so the Color Wheel's contrast lines use the same color.
 #[test]
 fn the_backdrop_shows_black_as_the_appearance_of_black_setting_does() {
-    let k = vectorcraft_color::Color::cmyk(0.0, 0.0, 0.0, 1.0);
-    let cms = vectorcraft_color::cms::active();
+    let k = vectorwaraq_color::Color::cmyk(0.0, 0.0, 0.0, 1.0);
+    let cms = vectorwaraq_color::cms::active();
     let mut s = Session::new();
     let p = json!({"color": serde_json::to_value(k).unwrap(), "against": "#ffffff"});
     let (accurate, backdrop) = crate::cmd::contrast_measure(&s, &p).unwrap();
@@ -971,10 +971,10 @@ fn the_backdrop_shows_black_as_the_appearance_of_black_setting_does() {
 #[test]
 fn a_translucent_fix_passes_at_eight_bits() {
     let eight = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() / 255.0;
-    let at_eight_bits = |fix: &vectorcraft_color::Color, opacity: f32, against: f32| {
+    let at_eight_bits = |fix: &vectorwaraq_color::Color, opacity: f32, against: f32| {
         let (a, b) = (eight(opacity), eight(against));
         let pixel = fix.to_rgb_uncalibrated().map(|c| eight(eight(c) * a + b * (1.0 - a)));
-        vectorcraft_color::wcag::contrast_ratio(pixel, [b; 3])
+        vectorwaraq_color::wcag::contrast_ratio(pixel, [b; 3])
     };
     let mut s = Session::new();
     // A gray can pass only before rounding: #808080 at 91.1 % over black measures 4.53:1, and at
@@ -1019,7 +1019,7 @@ fn a_cmyk_color_answers_a_cmyk_fix() {
     let r = s.execute("color.contrast", &json!({"color": {"c": 0, "m": 40, "y": 70, "k": 20}, "against": "#355f78"})).unwrap();
     assert_eq!(r["normalText"]["aa"], false, "{r}");
     let fix = fix_color(&r["fix"]["aa"]);
-    assert!(matches!(fix, vectorcraft_color::Color::Cmyk { .. }), "{fix:?}");
+    assert!(matches!(fix, vectorwaraq_color::Color::Cmyk { .. }), "{fix:?}");
     let back = s.execute("color.contrast", &json!({"color": r["fix"]["aa"], "against": "#355f78"})).unwrap();
     assert!(ratio(&back) >= 4.5, "{back}");
 }
@@ -1056,8 +1056,8 @@ fn isolation_leaves_a_translucent_normal_row_as_it_draws() {
                     s.execute("appearance.addFill", &json!({})).unwrap();
                 }
                 let st = s.active().unwrap();
-                let items = &st.doc.node(vectorcraft_doc::NodeId(n)).unwrap().appearance.items;
-                let top = items.iter().rposition(|i| matches!(i, vectorcraft_doc::AppearanceItem::Fill(_))).unwrap();
+                let items = &st.doc.node(vectorwaraq_doc::NodeId(n)).unwrap().appearance.items;
+                let top = items.iter().rposition(|i| matches!(i, vectorwaraq_doc::AppearanceItem::Fill(_))).unwrap();
                 s.execute("appearance.setItem", &json!({"index": top, "color": fill, "opacity": 50})).unwrap();
                 s.execute("appearance.setActiveItem", &json!({"index": null})).unwrap();
                 s.execute("transparency.set", &json!({"item": null, "blend": blend})).unwrap();
@@ -1096,7 +1096,7 @@ fn a_translucent_row_over_a_blending_row_in_objects_of_different_isolation_has_n
         s.execute("paint.setFill", &json!({"color": "#0000ff"})).unwrap();
         s.execute("appearance.addFill", &json!({})).unwrap();
         let st = s.active().unwrap();
-        let items = &st.doc.node(vectorcraft_doc::NodeId(n)).unwrap().appearance.items;
+        let items = &st.doc.node(vectorwaraq_doc::NodeId(n)).unwrap().appearance.items;
         let top = items.iter().rposition(|i| i.is_fill()).unwrap();
         let lower = items.iter().position(|i| i.is_fill()).unwrap();
         s.execute("appearance.setItem", &json!({"index": top, "color": "#ffffff", "opacity": 50})).unwrap();
@@ -1121,7 +1121,7 @@ fn a_translucent_row_over_a_blending_row_in_objects_of_different_isolation_has_n
     // A blending row at no opacity does not show, so the isolation no longer changes the answer.
     for n in [a, b] {
         let st = s.active().unwrap();
-        let lower = st.doc.node(vectorcraft_doc::NodeId(n)).unwrap().appearance.items.iter().position(|i| i.is_fill()).unwrap();
+        let lower = st.doc.node(vectorwaraq_doc::NodeId(n)).unwrap().appearance.items.iter().position(|i| i.is_fill()).unwrap();
         s.execute("appearance.setItem", &json!({"ids": [n], "index": lower, "opacity": 0})).unwrap();
     }
     s.execute("appearance.setActiveItem", &json!({"index": null})).unwrap();
@@ -1190,7 +1190,7 @@ fn a_blend_mode_inside_an_isolating_group_answers_over_art_of_several_colors() {
     let r = s.execute("color.contrast", &json!({})).unwrap();
     let isolated = ratio(&r);
     assert!(isolated > 1.0, "{r}");
-    assert!(r["against"].as_str().is_some_and(|h| vectorcraft_color::Color::from_hex(h).is_some()), "{r}");
+    assert!(r["against"].as_str().is_some_and(|h| vectorwaraq_color::Color::from_hex(h).is_some()), "{r}");
     // Without isolation the square also blends with the black and white art, so there is no one answer.
     let set_isolate = |s: &mut Session, on: bool| {
         s.execute("select.set", &json!({"ids": [group]})).unwrap();
@@ -1215,9 +1215,9 @@ fn a_pick_for_a_fill_of_none_is_measured_against_the_background() {
     s.execute("paint.setFill", &json!({"none": true})).unwrap();
     assert!(s.execute("color.contrast", &json!({})).is_err(), "no color to measure");
     let backdrop = crate::cmd::contrast_pick_backdrop(&s, &json!({})).unwrap();
-    let cms = vectorcraft_color::cms::active();
-    let black = backdrop.ratio(backdrop.shown(&cms, &vectorcraft_color::Color::rgb(0.0, 0.0, 0.0)));
-    let want = vectorcraft_color::wcag::contrast_ratio([0.0; 3], [1.0, 0.0, 0.0]);
+    let cms = vectorwaraq_color::cms::active();
+    let black = backdrop.ratio(backdrop.shown(&cms, &vectorwaraq_color::Color::rgb(0.0, 0.0, 0.0)));
+    let want = vectorwaraq_color::wcag::contrast_ratio([0.0; 3], [1.0, 0.0, 0.0]);
     assert!((black - want).abs() < 1e-3, "black over the red art: {black} against {want}");
     assert_eq!(backdrop.against_hex(), "#ff0000");
 }

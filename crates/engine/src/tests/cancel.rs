@@ -22,7 +22,7 @@ fn revision(s: &Session) -> u64 {
 
 #[test]
 fn a_pdf_export_cancelled_between_pages_stops_writes_nothing_and_changes_nothing() {
-    let dir = vectorcraft_testkit::TempDir::new("cancel-pdf");
+    let dir = vectorwaraq_testkit::TempDir::new("cancel-pdf");
     let path = dir.join("out.pdf");
     std::fs::remove_file(&path).ok();
     let mut s = session(5);
@@ -67,7 +67,7 @@ fn a_cancelled_flattening_export_stops_before_the_pages() {
 
 #[test]
 fn raster_exports_and_svg_stop_when_cancelled_too() {
-    let dir = vectorcraft_testkit::TempDir::new("cancel-formats");
+    let dir = vectorwaraq_testkit::TempDir::new("cancel-formats");
     let mut s = session(3);
     let token = CancelToken::new();
     token.cancel();
@@ -90,7 +90,7 @@ fn nothing_is_cancelled_outside_a_scope() {
     let r = cancel::scope(&token, None, || s.execute("document.exportPdf", &json!({})));
     assert!(matches!(r, Err(EngineError::Cancelled)), "under the token: {r:?}");
     let r = s.execute("document.exportPdf", &json!({})).unwrap();
-    let bytes = vectorcraft_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap();
+    let bytes = vectorwaraq_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap();
     assert!(bytes.starts_with(b"%PDF-"), "outside it the whole file is written");
     assert!(bytes.ends_with(b"%%EOF"), "to its end");
 }

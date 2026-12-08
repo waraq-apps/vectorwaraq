@@ -159,7 +159,7 @@ fn webp(b: &[u8]) -> Option<(f64, f64)> {
 }
 
 fn bmp(b: &[u8]) -> Option<(f64, f64)> {
-    let (x, y) = craft_image_codecs::bmp_probe::pixels_per_meter(b)?;
+    let (x, y) = waraq_image_codecs::bmp_probe::pixels_per_meter(b)?;
     Some((per_metre(x.unsigned_abs()), per_metre(y.unsigned_abs())))
 }
 
@@ -184,13 +184,13 @@ fn crc32(parts: &[&[u8]]) -> u32 {
 /// A whole `pHYs` chunk (length, type, data, CRC) declaring `x` × `y` pixels per inch.
 pub fn phys_chunk(x: f64, y: f64) -> Vec<u8> {
     let ppm = (pixels_per_metre(x).max(1), pixels_per_metre(y).max(1));
-    craft_image_codecs::raw_metadata::png_pixels_per_meter_chunk(ppm).map_or_else(|_| Vec::new(), |chunk| chunk.to_vec())
+    waraq_image_codecs::raw_metadata::png_pixels_per_meter_chunk(ppm).map_or_else(|_| Vec::new(), |chunk| chunk.to_vec())
 }
 
 /// `png` with a `pHYs` chunk declaring `ppi` right after the header (any existing one is replaced).
 pub fn with_png_resolution(png: &[u8], (x, y): (f64, f64)) -> Vec<u8> {
     let resolution = (pixels_per_metre(x), pixels_per_metre(y));
-    craft_image_codecs::raw_metadata::with_png_pixels_per_meter(png, resolution, png.len().saturating_add(21)).unwrap_or_else(|_| png.to_vec())
+    waraq_image_codecs::raw_metadata::with_png_pixels_per_meter(png, resolution, png.len().saturating_add(21)).unwrap_or_else(|_| png.to_vec())
 }
 
 #[cfg(test)]

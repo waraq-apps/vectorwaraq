@@ -15,7 +15,7 @@ pub(crate) struct Writer {
     /// `cmyk_blending`).
     cmyk: bool,
     /// Spot colours written with a Lab alternate, gathered from the exporters ([`Self::absorb`]).
-    lab_spots: Vec<(String, vectorcraft_color::cms::Lab)>,
+    lab_spots: Vec<(String, vectorwaraq_color::cms::Lab)>,
     warnings: Vec<String>,
     /// RGB content of a CMYK document, gathered from the exporters ([`Self::absorb`]).
     rgb_in_cmyk: RgbInCmyk,
@@ -114,7 +114,7 @@ impl Writer {
         // The document language (Document Setup) as the catalog's `Lang` and the XMP packet's
         // `dc:language` (ISO 32000-1, 14.9.2): its BCP 47 tag. A language without a tag writes
         // none rather than a guess.
-        let language = vectorcraft_doc::setup::language_tag(&doc.setup.language).map(str::to_string);
+        let language = vectorwaraq_doc::setup::language_tag(&doc.setup.language).map(str::to_string);
         let pdf = write::Writer::new_with_language(settings, metadata, language);
         Ok(Self {
             pdf,
@@ -160,7 +160,7 @@ impl Writer {
         let page_group = fits && !self.pdf13 && (doc.page_isolate || doc.page_knockout);
         let cmyk_page_group = fits && !self.pdf13 && self.cmyk && !page_group && ex.shows_transparency();
         // Each copy draws within an equal share of the symbol objects the export has left
-        // ([`vectorcraft_doc::MAX_SYMBOL_NODES`]), so every copy leaves out the same instances.
+        // ([`vectorwaraq_doc::MAX_SYMBOL_NODES`]), so every copy leaves out the same instances.
         let limit = ex.symbol_limit;
         let share = limit.saturating_sub(ex.symbol_nodes) / moves.len() as u64;
         for m in moves {
@@ -278,7 +278,7 @@ impl Writer {
         })?;
         if self.cmyk {
             let device = self.out.device_cmyk();
-            let profile = (self.out.tagged && !device).then(|| vectorcraft_color::cms::icc_bytes(self.out.cmyk_profile()).ok()).flatten();
+            let profile = (self.out.tagged && !device).then(|| vectorwaraq_color::cms::icc_bytes(self.out.cmyk_profile()).ok()).flatten();
             let without = match (&profile, self.out.standard != Standard::PdfA2b) {
                 _ if device => Without::AlwaysDeviceCmyk,
                 (None, _) => Without::FirstCmyk,
@@ -415,7 +415,7 @@ fn number(digits: &[u8]) -> Option<u32> {
 
 /// Unix seconds (UTC) → krilla date.
 pub(super) fn date_time(t: i64) -> krilla::metadata::DateTime {
-    let [year, month, day, hour, minute, second] = vectorcraft_doc::metadata::civil(t);
+    let [year, month, day, hour, minute, second] = vectorwaraq_doc::metadata::civil(t);
     krilla::metadata::DateTime::new(year as u16)
         .month(month as u8)
         .day(day as u8)

@@ -3,12 +3,12 @@
 
 use std::collections::{HashMap, HashSet};
 
-use craft::pdf::syntax::object::{Array, Dict, MaybeRef, Name, Object, ObjectIdentifier, Stream, dict_or_stream};
-use craft::pdf::syntax::page::Page;
-use craft::pdf::syntax::xref::XRef;
-use craft::pdf::syntax::{DecryptionError, LoadPdfError, Pdf};
+use waraq::pdf::syntax::object::{Array, Dict, MaybeRef, Name, Object, ObjectIdentifier, Stream, dict_or_stream};
+use waraq::pdf::syntax::page::Page;
+use waraq::pdf::syntax::xref::XRef;
+use waraq::pdf::syntax::{DecryptionError, LoadPdfError, Pdf};
 use kurbo::{Affine, Rect};
-use vectorcraft_doc::setup::MAX_BLEED;
+use vectorwaraq_doc::setup::MAX_BLEED;
 
 use crate::import_color::{direct, items, readable, values};
 use crate::streams::{Refusal, Refused, refused};
@@ -247,7 +247,7 @@ pub struct Opened {
 /// The PDF `bytes`, read and checked as [`crate::import_with_report`] reads it (with `password`, as
 /// [`info`] takes it, and on a thread with the import's stack), to read several things from.
 pub fn open_pdf(bytes: &[u8], password: Option<&str>) -> Result<Opened, PdfError> {
-    vectorcraft_doc::depth::with_deep_stack(|| open(bytes, password)).map(|pdf| Opened { pdf })
+    vectorwaraq_doc::depth::with_deep_stack(|| open(bytes, password)).map(|pdf| Opened { pdf })
 }
 
 impl Opened {
@@ -353,13 +353,13 @@ pub struct TrimPages {
 /// The shared reader's options: files of any size are accepted. Ordinary stream decoding uses the shared reader's immutable per-document limits, and its input
 /// copy is fallible. One image may decode to the bytes and pixels of
 /// [`crate::streams::image_limits`] for this build, past the shared reader's defaults.
-pub(crate) fn open_options() -> craft::pdf::OpenOptions {
+pub(crate) fn open_options() -> waraq::pdf::OpenOptions {
     let (bytes, pixels) = crate::streams::image_limits(crate::streams::LARGE_IMAGES);
-    let decode_limits = craft::pdf::syntax::DecodeLimits::default().with_max_decoded_image(bytes).with_max_image_pixels(pixels);
-    craft::pdf::OpenOptions { max_input_bytes: usize::MAX, decode_limits }
+    let decode_limits = waraq::pdf::syntax::DecodeLimits::default().with_max_decoded_image(bytes).with_max_image_pixels(pixels);
+    waraq::pdf::OpenOptions { max_input_bytes: usize::MAX, decode_limits }
 }
 
-pub(crate) fn open_with_options(bytes: &[u8], password: Option<&str>, options: &craft::pdf::OpenOptions) -> Result<Pdf, PdfError> {
+pub(crate) fn open_with_options(bytes: &[u8], password: Option<&str>, options: &waraq::pdf::OpenOptions) -> Result<Pdf, PdfError> {
     // Twice: looking at every object makes the reader repair a damaged table of objects (once
     // only), and the objects are other ones after that.
     open_structural_with_options(bytes, password, options).and_then(|pdf| match (0..2).find_map(|_| hostile(&pdf)) {
@@ -400,7 +400,7 @@ pub fn reads_of_since(bytes: &[u8], mark: u64) -> usize {
 /// [`open_with_options`] without looking at the file's objects ([`hostile`]): the reader builds its
 /// table of objects and its page tree, and nothing on a page is read. For reading one object that
 /// is checked on its own ([`illustrator_data_without_pdf_part`]), never for importing a page.
-fn open_structural_with_options(bytes: &[u8], password: Option<&str>, options: &craft::pdf::OpenOptions) -> Result<Pdf, PdfError> {
+fn open_structural_with_options(bytes: &[u8], password: Option<&str>, options: &waraq::pdf::OpenOptions) -> Result<Pdf, PdfError> {
     #[cfg(any(test, feature = "read-count"))]
     if let Ok(mut reads) = READS.lock() {
         let n = reads.0;
@@ -414,21 +414,21 @@ fn open_structural_with_options(bytes: &[u8], password: Option<&str>, options: &
         return Err(PdfError::Parse(STREAM_NOTE.into()));
     }
     let password = password.unwrap_or_default();
-    let read = |pw: &str| craft::pdf::open_slice_with_options(bytes, Some(pw), options);
+    let read = |pw: &str| waraq::pdf::open_slice_with_options(bytes, Some(pw), options);
     read(password)
         .or_else(|e| match e {
             // The reader takes only the open password of RC4 and 128-bit AES files: the
             // permissions password gives it.
-            craft::pdf::OpenError::Load(LoadPdfError::Decryption(DecryptionError::PasswordProtected)) if !password.is_empty() => {
+            waraq::pdf::OpenError::Load(LoadPdfError::Decryption(DecryptionError::PasswordProtected)) if !password.is_empty() => {
                 crate::encrypt::user_password(bytes, password).map_or(Err(e), |user| read(&user))
             }
             e => Err(e),
         })
         .map_err(|e| match e {
-            craft::pdf::OpenError::Load(LoadPdfError::Decryption(DecryptionError::PasswordProtected)) if password.is_empty() => {
+            waraq::pdf::OpenError::Load(LoadPdfError::Decryption(DecryptionError::PasswordProtected)) if password.is_empty() => {
                 PdfError::NeedsPassword
             }
-            craft::pdf::OpenError::Load(LoadPdfError::Decryption(DecryptionError::PasswordProtected)) => PdfError::WrongPassword,
+            waraq::pdf::OpenError::Load(LoadPdfError::Decryption(DecryptionError::PasswordProtected)) => PdfError::WrongPassword,
             e => PdfError::Parse(e.to_string()),
         })
 }
@@ -447,10 +447,10 @@ fn info_in(pdf: &Pdf) -> PdfInfo {
         .map(|page| {
             let (w, h) = page.render_dimensions();
             let rotation = match page.rotation() {
-                craft::pdf::syntax::page::Rotation::None => 0,
-                craft::pdf::syntax::page::Rotation::Horizontal => 90,
-                craft::pdf::syntax::page::Rotation::Flipped => 180,
-                craft::pdf::syntax::page::Rotation::FlippedHorizontal => 270,
+                waraq::pdf::syntax::page::Rotation::None => 0,
+                waraq::pdf::syntax::page::Rotation::Horizontal => 90,
+                waraq::pdf::syntax::page::Rotation::Flipped => 180,
+                waraq::pdf::syntax::page::Rotation::FlippedHorizontal => 270,
             };
             let unit = f64::from(page.user_unit());
             let boxes = CropTo::ALL.iter().filter(|c| **c != CropTo::Bounding).map(|c| (*c, page_box(page, *c).scale_from_origin(unit))).collect();
@@ -480,7 +480,7 @@ pub(crate) fn picked(opts: &ImportOptions, count: usize) -> Result<Vec<usize>, P
     Ok(v)
 }
 
-fn rect(r: craft::pdf::syntax::object::Rect) -> Rect {
+fn rect(r: waraq::pdf::syntax::object::Rect) -> Rect {
     Rect::new(r.x0, r.y0, r.x1, r.y1).abs()
 }
 
@@ -497,7 +497,7 @@ pub(crate) fn page_box(page: &Page<'_>, which: CropTo) -> Rect {
         CropTo::Trim => b"TrimBox",
         CropTo::Art => b"ArtBox",
     };
-    page.raw().get::<craft::pdf::syntax::object::Rect>(key).map(|r| rect(r).intersect(media)).filter(|r| r.area() > 0.0).unwrap_or(crop)
+    page.raw().get::<waraq::pdf::syntax::object::Rect>(key).map(|r| rect(r).intersect(media)).filter(|r| r.area() > 0.0).unwrap_or(crop)
 }
 
 /// Where `page` draws on its artboard: the page transform (PDF user space → y-down page space
@@ -529,7 +529,7 @@ const MAX_PRIVATE: usize = 256 << 20;
 /// streams in order, joined. A PDF saved with the editing data has its streams under
 /// `AIPDFPrivateData1`, `AIPDFPrivateData2`, … instead: those are read when there is no
 /// `AIPrivateData1`. `None` for a PDF without either (or with a stream that can't be read).
-/// What it holds is the editor's own copy of the art (see `vectorcraft_eps::layered_ai`).
+/// What it holds is the editor's own copy of the art (see `vectorwaraq_eps::layered_ai`).
 pub fn illustrator_data(bytes: &[u8], password: Option<&str>) -> Option<Vec<u8>> {
     private_data(&open(bytes, password).ok()?)
 }
@@ -744,7 +744,7 @@ fn stream_form(stream: &Stream<'_>) -> Result<bool, String> {
     }
     match filters.as_slice() {
         [] => Ok(false),
-        [craft::pdf::syntax::Filter::FlateDecode] => Ok(true),
+        [waraq::pdf::syntax::Filter::FlateDecode] => Ok(true),
         _ => Err(unread()),
     }
 }

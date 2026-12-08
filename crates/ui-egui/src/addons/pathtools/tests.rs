@@ -1,23 +1,23 @@
-use craft::ui::contract::Role;
-use craft::ui::patterns::form_dialogs::{FieldValue, HostedParamDialog};
+use waraq::ui::contract::Role;
+use waraq::ui::patterns::form_dialogs::{FieldValue, HostedParamDialog};
 use egui::{Key, Modifiers};
 use serde_json::json;
-use vectorcraft_engine::Session;
-use vectorcraft_tools::addons::parametric_shape::ShapeKind;
+use vectorwaraq_engine::Session;
+use vectorwaraq_tools::addons::parametric_shape::ShapeKind;
 
 use super::{ID, KIND, readout};
 use crate::addons::dialogs::tests as host;
 use crate::tests::panel_harness::Panel;
-use crate::{VectorcraftApp, menus};
+use crate::{VectorwaraqApp, menus};
 
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app
 }
 
 /// An app with a window, which the dialogs open in.
-fn app_with_window() -> VectorcraftApp {
+fn app_with_window() -> VectorwaraqApp {
     crate::testing::windowed(app())
 }
 
@@ -25,7 +25,7 @@ fn app_with_window() -> VectorcraftApp {
 fn the_inspector_shows_the_selected_anchor_and_its_buttons_edit() {
     let mut app = app();
     let r = app.run("path.create", json!({"anchors": [{"x": 10, "y": 10}, {"x": 110, "y": 10}, {"x": 110, "y": 110}], "closed": false})).unwrap();
-    let id = vectorcraft_doc::NodeId(r["id"].as_u64().unwrap());
+    let id = vectorwaraq_doc::NodeId(r["id"].as_u64().unwrap());
     let none = readout(&app);
     assert_eq!((none.count, none.anchor.is_none()), (0, true), "nothing selected: the hint state");
     app.session
@@ -50,7 +50,7 @@ fn the_inspector_shows_the_selected_anchor_and_its_buttons_edit() {
 fn a_short_anchor_inspector_scrolls_to_the_selected_anchors_actions() {
     let mut app = app();
     let path = app.run("path.create", json!({ "anchors": [{"x": 10, "y": 10}, {"x": 110, "y": 10}, {"x": 110, "y": 110}] })).unwrap();
-    let id = vectorcraft_doc::NodeId(path["id"].as_u64().unwrap());
+    let id = vectorwaraq_doc::NodeId(path["id"].as_u64().unwrap());
     app.session
         .select(|_, sel| {
             sel.set([id]);
@@ -78,10 +78,10 @@ const ANCHOR_TYPED: [(&str, usize, &str); 6] =
     [("X", 0, "40"), ("Y", 0, "60"), ("Length", 0, "30"), ("Angle", 0, "45"), ("Length", 1, "25"), ("Angle", 1, "200")];
 
 /// An app whose open path's middle anchor is direct-selected and has both handles, from Make Smooth.
-fn app_with_smooth_anchor() -> VectorcraftApp {
+fn app_with_smooth_anchor() -> VectorwaraqApp {
     let mut app = app();
     let r = app.run("path.create", json!({"anchors": [{"x": 10, "y": 10}, {"x": 110, "y": 10}, {"x": 110, "y": 110}], "closed": false})).unwrap();
-    let id = vectorcraft_doc::NodeId(r["id"].as_u64().unwrap());
+    let id = vectorwaraq_doc::NodeId(r["id"].as_u64().unwrap());
     app.session
         .select(|_, sel| {
             sel.set([id]);
@@ -92,7 +92,7 @@ fn app_with_smooth_anchor() -> VectorcraftApp {
     app
 }
 
-fn undo_len(app: &VectorcraftApp) -> usize {
+fn undo_len(app: &VectorwaraqApp) -> usize {
     app.session.active().unwrap().history.undo.len()
 }
 
@@ -148,7 +148,7 @@ fn canceling_points_per_segment_restores_its_value_and_enter_keeps_it() {
 }
 
 /// Runs `f` on the held options dialog, `None` when none is open.
-fn held<R>(app: &VectorcraftApp, f: impl FnOnce(Option<&mut HostedParamDialog>) -> R) -> R {
+fn held<R>(app: &VectorwaraqApp, f: impl FnOnce(Option<&mut HostedParamDialog>) -> R) -> R {
     app.dialogs().expect("the window's dialogs").with(|h| f(h.get_mut::<HostedParamDialog>()))
 }
 
@@ -156,13 +156,13 @@ fn held<R>(app: &VectorcraftApp, f: impl FnOnce(Option<&mut HostedParamDialog>) 
 fn double_clicking_the_brush_opens_its_options_and_ok_sets_them() {
     let mut app = app_with_window();
     let ctx = host::ctx(&app);
-    let numbers = |app: &VectorcraftApp| {
+    let numbers = |app: &VectorwaraqApp| {
         held(app, |d| {
             let f = d.expect("the held dialog").fields();
             (f.number("size"), f.number("tolerance"), f.bool("pressure"))
         })
     };
-    let ok = |app: &mut VectorcraftApp, set: &[(&str, FieldValue)]| {
+    let ok = |app: &mut VectorwaraqApp, set: &[(&str, FieldValue)]| {
         held(app, |d| {
             let d = d.expect("the held dialog");
             for (key, value) in set {
@@ -213,7 +213,7 @@ fn double_clicking_the_brush_opens_its_options_and_ok_sets_them() {
 fn the_tangent_circle_options_set_the_preview_and_snapping() {
     let mut app = app_with_window();
     let ctx = host::ctx(&app);
-    let ok = |app: &mut VectorcraftApp, set: &[(&str, FieldValue)]| {
+    let ok = |app: &mut VectorwaraqApp, set: &[(&str, FieldValue)]| {
         held(app, |d| {
             let d = d.expect("the held dialog");
             for (key, value) in set {
@@ -256,7 +256,7 @@ fn the_tangent_circle_options_set_the_preview_and_snapping() {
 /// tolerance opens as it is, and every color has a label, in the tool's order.
 #[test]
 fn the_tangent_circle_options_have_their_rows_and_a_fractional_tolerance() {
-    use craft::ui::patterns::form_dialogs::ParamKind;
+    use waraq::ui::patterns::form_dialogs::ParamKind;
     let mut app = app_with_window();
     let params = super::options_params("tangentCircle", crate::canvas::rulers::general_lengths(&app));
     let rows: Vec<(&str, &str)> = params.iter().map(|p| (p.key.as_str(), p.label.as_str())).collect();
@@ -280,13 +280,13 @@ fn the_tangent_circle_options_have_their_rows_and_a_fractional_tolerance() {
         }
         _ => None,
     });
-    let expected: Vec<(String, String)> = vectorcraft_tools::addons::tangent_circle::COLORS
+    let expected: Vec<(String, String)> = vectorwaraq_tools::addons::tangent_circle::COLORS
         .iter()
         .zip(super::TANGENT_CIRCLE_COLORS)
         .map(|((name, _), label)| ((*name).to_owned(), label.to_owned()))
         .collect();
     assert_eq!(colors, Some(expected));
-    for (name, _) in vectorcraft_tools::addons::tangent_circle::COLORS {
+    for (name, _) in vectorwaraq_tools::addons::tangent_circle::COLORS {
         assert!(super::TANGENT_CIRCLE_COLORS.iter().any(|label| label.to_lowercase() == *name), "{name} has a label");
     }
     app.run("tool.setOption", json!({"tool": "tangentCircle", "values": {"snapTolerance": 7.5}})).unwrap();
@@ -320,9 +320,9 @@ fn the_parametric_shape_panels_size_fields_keep_the_shared_reference_point() {
     for (refi, rotation) in [(0usize, 0.0), (8, 0.0), (2, 30.0), (0, 180.0)] {
         let mut app = app();
         let params = json!({"kind": "rectangle", "center": [150, 150], "width": 100, "height": 60, "rotation": rotation});
-        let id = vectorcraft_doc::NodeId(app.run("addon.pathtools.shape.create", params).unwrap()["id"].as_u64().unwrap());
+        let id = vectorwaraq_doc::NodeId(app.run("addon.pathtools.shape.create", params).unwrap()["id"].as_u64().unwrap());
         let shape =
-            |app: &VectorcraftApp| vectorcraft_tools::addons::parametric_shape::read(app.session.active().unwrap().doc.node(id).unwrap()).unwrap();
+            |app: &VectorwaraqApp| vectorwaraq_tools::addons::parametric_shape::read(app.session.active().unwrap().doc.node(id).unwrap()).unwrap();
         app.ui.transform_panel.reference_point = refi;
         let (before, was) = (shape(&app), app.selection_box().unwrap().reference_point(refi));
         let mut panel = Panel::new(app, super::shape::show);
@@ -337,7 +337,7 @@ fn the_parametric_shape_panels_size_fields_keep_the_shared_reference_point() {
     // With an anchor direct-selected the locator shows the anchors' box, so W keeps the shape's center.
     let mut app = app();
     let params = json!({"kind": "rectangle", "center": [150, 150], "width": 100, "height": 60});
-    let id = vectorcraft_doc::NodeId(app.run("addon.pathtools.shape.create", params).unwrap()["id"].as_u64().unwrap());
+    let id = vectorwaraq_doc::NodeId(app.run("addon.pathtools.shape.create", params).unwrap()["id"].as_u64().unwrap());
     app.session
         .select(|_, sel| {
             sel.anchors.insert(id, [(0, 1)].into_iter().collect());
@@ -347,8 +347,8 @@ fn the_parametric_shape_panels_size_fields_keep_the_shared_reference_point() {
     let mut panel = Panel::new(app, super::shape::show);
     panel.type_into("W", "160");
     let app = panel.app();
-    let after = vectorcraft_tools::addons::parametric_shape::read(app.session.active().unwrap().doc.node(id).unwrap()).unwrap();
-    assert!((after.width - 160.0).abs() < 1e-6 && after.center.distance(vectorcraft_geom::Point::new(150.0, 150.0)) < 1e-6, "{after:?}");
+    let after = vectorwaraq_tools::addons::parametric_shape::read(app.session.active().unwrap().doc.node(id).unwrap()).unwrap();
+    assert!((after.width - 160.0).abs() < 1e-6 && after.center.distance(vectorwaraq_geom::Point::new(150.0, 150.0)) < 1e-6, "{after:?}");
 }
 
 /// The Corner Tool and Shared Edge Merge Tool items leave a floating Anchor Inspector showing
@@ -375,7 +375,7 @@ fn the_corner_section_counts_the_corners_apply_would_edit_and_applies_the_tools_
     let r = app
         .run("path.create", json!({"anchors": [{"x": 10, "y": 10}, {"x": 110, "y": 10}, {"x": 110, "y": 110}, {"x": 10, "y": 110}], "closed": true}))
         .unwrap();
-    let id = vectorcraft_doc::NodeId(r["id"].as_u64().unwrap());
+    let id = vectorwaraq_doc::NodeId(r["id"].as_u64().unwrap());
     assert_eq!(super::corner::selected_corners(&app), 4, "a path selected whole offers all its corners");
     app.run("tool.setOption", json!({"tool": "cornerTool", "values": {"radius": 12, "kind": "chamfer"}})).unwrap();
     app.session
@@ -405,7 +405,7 @@ fn the_effect_choices_offer_the_effects_default_and_only_values_its_params_name(
         ("addon.path.retract", "handles"),
         ("addon.path.split", "anchors"),
     ] {
-        let doc = vectorcraft_effects::effect_info(effect).unwrap();
+        let doc = vectorwaraq_effects::effect_info(effect).unwrap();
         let options = super::effect_choices(effect, key).expect(key);
         let default = doc.defaults[key].as_str().unwrap();
         assert!(options.iter().any(|(_, value)| *value == default), "{effect} {key}");
@@ -421,13 +421,13 @@ fn common_tangents_on_a_point_gives_the_same_lines_for_every_choice() {
     let mut app = app_with_window();
     let oval = app.run("shape.ellipse", json!({"x": 180.0, "y": 120.0, "width": 80.0, "height": 60.0})).unwrap()["id"].as_u64().unwrap();
     let point =
-        |app: &mut VectorcraftApp, x: f64, y: f64| app.run("path.create", json!({"anchors": [{"x": x, "y": y}]})).unwrap()["id"].as_u64().unwrap();
+        |app: &mut VectorwaraqApp, x: f64, y: f64| app.run("path.create", json!({"anchors": [{"x": x, "y": y}]})).unwrap()["id"].as_u64().unwrap();
     let dot = point(&mut app, 40.0, 150.0);
     app.run("select.set", json!({"ids": [oval, dot]})).unwrap();
-    let steps = |app: &VectorcraftApp| app.session.doc().unwrap().history.undo.len();
-    let count = |app: &VectorcraftApp| app.session.doc().unwrap().doc.node_count();
+    let steps = |app: &VectorwaraqApp| app.session.doc().unwrap().history.undo.len();
+    let count = |app: &VectorwaraqApp| app.session.doc().unwrap().doc.node_count();
     // The end points of every two-anchor path in the document, rounded and sorted.
-    let lines = |app: &VectorcraftApp| {
+    let lines = |app: &VectorwaraqApp| {
         let mut ends = Vec::new();
         app.session.doc().unwrap().doc.walk(|node| {
             if let Some(path) = node.path_data() {
@@ -445,7 +445,7 @@ fn common_tangents_on_a_point_gives_the_same_lines_for_every_choice() {
         ends
     };
     let (start, n, nodes) = (app.session.doc().unwrap().doc.clone(), steps(&app), count(&app));
-    let open = |app: &mut VectorcraftApp| {
+    let open = |app: &mut VectorwaraqApp| {
         host::open_item(app, "Path Precision Tools", "Common Tangents…");
         host::dialog_id(app)
     };
@@ -509,7 +509,7 @@ fn a_lone_percentage_in_a_size_field_is_that_share_of_the_size() {
     app.run("tool.setOption", json!({"tool": "cornerTool", "values": {"radius": 12}})).unwrap();
     app.run("tool.setOption", json!({"tool": "parametricShape", "values": {"radius": 10}})).unwrap();
     let r = app.run("path.create", json!({"anchors": [{"x": 10, "y": 10}, {"x": 110, "y": 10}, {"x": 110, "y": 110}], "closed": false})).unwrap();
-    let id = vectorcraft_doc::NodeId(r["id"].as_u64().unwrap());
+    let id = vectorwaraq_doc::NodeId(r["id"].as_u64().unwrap());
     app.session
         .select(|_, sel| {
             sel.set([id]);
@@ -562,7 +562,7 @@ fn a_bare_number_in_a_panels_picas_field_follows_numbers_without_units_are_point
 #[test]
 fn add_inscribed_circle_draws_its_circles_without_a_dialog() {
     let mut app = app_with_window();
-    let find = |app: &VectorcraftApp| {
+    let find = |app: &VectorwaraqApp| {
         let entries = menus::menu_entries(app);
         entries
             .into_iter()
@@ -588,10 +588,10 @@ fn add_inscribed_circle_draws_its_circles_without_a_dialog() {
     for (id, inside) in made.iter().zip([[10.0, 20.0, 40.0, 60.0], [100.0, 20.0, 120.0, 60.0]]) {
         assert!(id.0 != a && id.0 != b, "{id:?} is a new object");
         let live = match &st.doc.node(*id).unwrap().kind {
-            vectorcraft_doc::NodeKind::Path { live, .. } => live.as_deref(),
+            vectorwaraq_doc::NodeKind::Path { live, .. } => live.as_deref(),
             _ => None,
         };
-        assert!(matches!(live, Some(vectorcraft_doc::LiveShape::Ellipse { w, h, .. }) if w == h), "{id:?} is a live circle");
+        assert!(matches!(live, Some(vectorwaraq_doc::LiveShape::Ellipse { w, h, .. }) if w == h), "{id:?} is a live circle");
         let r = st.doc.bounds_of(&[*id], false).unwrap();
         assert!(r.x0 >= inside[0] && r.y0 >= inside[1] && r.x1 <= inside[2] && r.y1 <= inside[3], "{r:?} inside {inside:?}");
     }

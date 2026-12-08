@@ -5,12 +5,12 @@
 //! `.ai` opens with the File Info it gives ([`read_pdf`]).
 //!
 //! Metadata templates: `file.info.saveTemplate` writes the File Info as an XMP file
-//! ([`vectorcraft_pdf::metadata_template`]), `file.info.applyTemplate` merges one into the File
+//! ([`vectorwaraq_pdf::metadata_template`]), `file.info.applyTemplate` merges one into the File
 //! Info, and `file.info.templates` lists those in the metadata templates folder.
 
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::metadata::{MAX_RATING, iso8601};
-use vectorcraft_doc::{ColorMode, CopyrightStatus, DocMetadata, Document};
+use vectorwaraq_doc::metadata::{MAX_RATING, iso8601};
+use vectorwaraq_doc::{ColorMode, CopyrightStatus, DocMetadata, Document};
 
 use super::{Result, Session, bad, switch_or, text_param};
 
@@ -24,7 +24,7 @@ const TEMPLATE_EXT: &str = "xmp";
 const MAX_LISTED: usize = 1000;
 /// The largest metadata template `file.info.saveTemplate` writes and `file.info.applyTemplate`
 /// reads, in bytes (8 MB). The largest template File Info's fields can give is under 4 MB.
-const MAX_TEMPLATE_FILE: usize = vectorcraft_pdf::MAX_TEMPLATE_BYTES;
+const MAX_TEMPLATE_FILE: usize = vectorwaraq_pdf::MAX_TEMPLATE_BYTES;
 /// Longest text field, in characters.
 const MAX_TEXT: usize = 65_536;
 /// Longest keyword, in characters.
@@ -130,9 +130,9 @@ impl Session {
 
 /// The metadata template of the File Info `title` and `m`: each field that has a value, the title
 /// only where it is one of its own ([`super::fileio::is_own_title`]), the rating only from 1 up.
-fn template_of(title: &str, m: &DocMetadata) -> vectorcraft_pdf::FileInfo {
+fn template_of(title: &str, m: &DocMetadata) -> vectorwaraq_pdf::FileInfo {
     let text = |s: &str| (!s.trim().is_empty()).then(|| s.to_string());
-    vectorcraft_pdf::FileInfo {
+    vectorwaraq_pdf::FileInfo {
         title: super::fileio::is_own_title(title).then(|| title.to_string()),
         author: text(&m.author),
         author_title: text(&m.author_title),
@@ -170,7 +170,7 @@ pub(crate) fn save_template(s: &mut Session, p: &Value) -> Result<Value> {
     let name = text_param(p, "name", SAVE)?;
     let path = text_param(p, "path", SAVE)?;
     let (title, m) = edited(s, fields_param(p, "fields", SAVE)?)?;
-    let xmp = vectorcraft_pdf::metadata_template(&template_of(&title, &m));
+    let xmp = vectorwaraq_pdf::metadata_template(&template_of(&title, &m));
     if xmp.len() > MAX_TEMPLATE_FILE {
         return Err(too_big(SAVE));
     }
@@ -224,7 +224,7 @@ pub(crate) fn apply_template(s: &mut Session, p: &Value) -> Result<Value> {
     let apply = switch_or(p, "apply", true, APPLY)?;
     let base = fields_param(p, "base", APPLY)?;
     let bytes = template_bytes(s, p)?;
-    let t = vectorcraft_pdf::read_template(&bytes).ok_or_else(|| bad(APPLY, "the file is not an XMP metadata template"))?;
+    let t = vectorwaraq_pdf::read_template(&bytes).ok_or_else(|| bad(APPLY, "the file is not an XMP metadata template"))?;
     let (mut title, mut m) = edited(s, base)?;
     merge(&mut title, &mut m, t, mode);
     if !apply {
@@ -273,7 +273,7 @@ fn template_bytes(s: &Session, p: &Value) -> Result<Vec<u8>> {
             if data.len() > MAX_TEMPLATE_FILE.div_ceil(3) * 4 {
                 return Err(too_big(APPLY));
             }
-            vectorcraft_format::base64_decode(data).ok_or_else(|| bad(APPLY, "dataBase64 is not base64"))?
+            vectorwaraq_format::base64_decode(data).ok_or_else(|| bad(APPLY, "dataBase64 is not base64"))?
         }
         _ => return Err(bad(APPLY, "give one of `path`, `name`, `data` or `dataBase64`")),
     };
@@ -285,7 +285,7 @@ fn template_bytes(s: &Session, p: &Value) -> Result<Vec<u8>> {
 
 /// Merge the template `t` into the File Info `title` and `m` as `mode` says. Each field goes in as
 /// `file.info` would take it; a value it would refuse is left out.
-fn merge(title: &mut String, m: &mut DocMetadata, t: vectorcraft_pdf::FileInfo, mode: Merge) {
+fn merge(title: &mut String, m: &mut DocMetadata, t: vectorwaraq_pdf::FileInfo, mode: Merge) {
     if mode == Merge::Replace {
         // The title is never cleared: a document always has one.
         m.author.clear();
@@ -383,10 +383,10 @@ pub(crate) fn templates(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(out)
 }
 
-/// The File Info a PDF or PDF-compatible `.ai` gives ([`vectorcraft_pdf::file_info`]) into `m`: each
+/// The File Info a PDF or PDF-compatible `.ai` gives ([`vectorwaraq_pdf::file_info`]) into `m`: each
 /// field that `file.info` would take (a value it refuses is left out), its title ([`imported_title`])
 /// as the File Info title, and the created and modified dates.
-pub(crate) fn read_pdf(m: &mut DocMetadata, f: vectorcraft_pdf::FileInfo) {
+pub(crate) fn read_pdf(m: &mut DocMetadata, f: vectorwaraq_pdf::FileInfo) {
     let status = f.copyrighted.map(|c| if c { CopyrightStatus::Copyrighted } else { CopyrightStatus::PublicDomain });
     let fields = [
         ("author", f.author.map(Value::from)),

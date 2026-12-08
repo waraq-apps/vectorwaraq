@@ -1,13 +1,13 @@
 use std::sync::Arc;
 use std::time::SystemTime;
 
-use craft::behavior::{EditEvent, Mixed, Preview};
+use waraq::behavior::{EditEvent, Mixed, Preview};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// An app with a new document holding type set in each of `fonts`, one text object each.
-fn app_with_type(fonts: &[&str]) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+fn app_with_type(fonts: &[&str]) -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", serde_json::json!({})).unwrap();
     for (i, font) in fonts.iter().enumerate() {
         app.run("text.create", serde_json::json!({"x": 20, "y": 40 + 30 * i, "text": "Type", "font": font})).unwrap();
@@ -16,7 +16,7 @@ fn app_with_type(fonts: &[&str]) -> VectorcraftApp {
 }
 
 /// The Document set's families, sorted.
-fn used(app: &mut VectorcraftApp) -> Vec<String> {
+fn used(app: &mut VectorwaraqApp) -> Vec<String> {
     let mut names = super::document_family_set(app).to_vec();
     names.sort();
     names
@@ -36,10 +36,10 @@ fn the_document_filter_lists_the_families_the_documents_type_uses() {
     app.run("text.create", serde_json::json!({"x": 20, "y": 120, "text": "Locked", "font": "Source Sans 3"})).unwrap();
     app.run("object.lock", serde_json::json!({})).unwrap();
     app.run("text.create", serde_json::json!({"x": 20, "y": 150, "text": "Missing", "font": "Missing Family 7059"})).unwrap();
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     // Tests running alongside register composite fonts and load fonts in the process-wide database;
     // their changes wait until this test ends, so both listings of every family are the same.
-    let _steady = vectorcraft_text::test_fonts::steady_fonts(db);
+    let _steady = vectorwaraq_text::test_fonts::steady_fonts(db);
     let used_by_doc = super::document_families(db, &app.session.active().unwrap().doc);
     let mut names: Vec<_> = used_by_doc.iter().cloned().collect();
     names.sort();
@@ -53,12 +53,12 @@ fn the_document_filter_lists_the_families_the_documents_type_uses() {
 fn the_document_filter_counts_type_in_graph_designs() {
     let mut app = app_with_type(&["Inter"]);
     let id = app.run("text.create", serde_json::json!({"x": 20, "y": 90, "text": "Bar", "font": "JetBrains Mono"})).unwrap()["id"].as_u64().unwrap();
-    let art = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).cloned().expect("the new type");
+    let art = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).cloned().expect("the new type");
     app.run("edit.undo", serde_json::json!({})).unwrap();
     let mut doc = (*app.session.active().unwrap().doc).clone();
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     assert!(!super::document_families(db, &doc).contains("jetbrains mono"));
-    doc.graph_designs.push(vectorcraft_doc::GraphDesign { name: "Bars".into(), art: std::sync::Arc::new(art) });
+    doc.graph_designs.push(vectorwaraq_doc::GraphDesign { name: "Bars".into(), art: std::sync::Arc::new(art) });
     let mut names: Vec<_> = super::document_families(db, &doc).into_iter().collect();
     names.sort();
     assert_eq!(names, ["inter", "jetbrains mono"]);
@@ -72,21 +72,21 @@ fn the_document_filter_counts_type_in_scatter_brushes() {
     let mut app = app_with_type(&["Inter"]);
     let mut art = |font: &str| {
         let id = app.run("text.create", serde_json::json!({"x": 20, "y": 90, "text": "Dot", "font": font})).unwrap()["id"].as_u64().unwrap();
-        let node = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).cloned().expect("the new type");
+        let node = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).cloned().expect("the new type");
         app.run("edit.undo", serde_json::json!({})).unwrap();
         node
     };
     let (scatter, bent, tiled) = (art("JetBrains Mono"), art("Source Serif 4"), art("Source Sans 3"));
-    let brush = |name: &str, kind| serde_json::to_value(vectorcraft_brush::Brush { name: name.into(), kind }).unwrap();
+    let brush = |name: &str, kind| serde_json::to_value(vectorwaraq_brush::Brush { name: name.into(), kind }).unwrap();
     let library = serde_json::json!([
         {"name": "Broken", "type": "scatter", "art": 7},
-        brush("Art", vectorcraft_brush::BrushKind::Art(vectorcraft_brush::ArtBrush { art: bent, ..Default::default() })),
-        brush("Pattern", vectorcraft_brush::BrushKind::Pattern(vectorcraft_brush::PatternBrush { side: tiled, ..Default::default() })),
-        brush("Dots", vectorcraft_brush::BrushKind::Scatter(vectorcraft_brush::Scatter { art: scatter, ..Default::default() })),
+        brush("Art", vectorwaraq_brush::BrushKind::Art(vectorwaraq_brush::ArtBrush { art: bent, ..Default::default() })),
+        brush("Pattern", vectorwaraq_brush::BrushKind::Pattern(vectorwaraq_brush::PatternBrush { side: tiled, ..Default::default() })),
+        brush("Dots", vectorwaraq_brush::BrushKind::Scatter(vectorwaraq_brush::Scatter { art: scatter, ..Default::default() })),
     ]);
     let mut doc = (*app.session.active().unwrap().doc).clone();
-    doc.unknown.insert(vectorcraft_brush::DOC_KEY.into(), library);
-    let db = vectorcraft_text::FontDb::global();
+    doc.unknown.insert(vectorwaraq_brush::DOC_KEY.into(), library);
+    let db = vectorwaraq_text::FontDb::global();
     let mut names: Vec<_> = super::document_families(db, &doc).into_iter().collect();
     names.sort();
     assert_eq!(names, ["inter", "jetbrains mono"]);
@@ -114,17 +114,17 @@ fn the_document_filter_follows_a_scatter_brushs_edits_and_undo() {
 fn the_document_filter_finds_a_postscript_name_split_into_family_and_style() {
     let mut app = app_with_type(&[]);
     let id = app.run("text.create", serde_json::json!({"x": 20, "y": 90, "text": "Split", "font": "Inter"})).unwrap()["id"].as_u64().unwrap();
-    let mut art = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).cloned().expect("the new type");
+    let mut art = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).cloned().expect("the new type");
     app.run("edit.undo", serde_json::json!({})).unwrap();
-    let vectorcraft_doc::NodeKind::Text(t) = &mut art.kind else { panic!("type") };
+    let vectorwaraq_doc::NodeKind::Text(t) = &mut art.kind else { panic!("type") };
     for r in &mut t.runs {
         // SourceSans3-Semibold, split after "Semi".
         r.style.font_family = "SourceSans3Semi".into();
         r.style.font_style = "bold".into();
     }
     let mut doc = (*app.session.active().unwrap().doc).clone();
-    doc.graph_designs.push(vectorcraft_doc::GraphDesign { name: "Split".into(), art: std::sync::Arc::new(art) });
-    let db = vectorcraft_text::FontDb::global();
+    doc.graph_designs.push(vectorwaraq_doc::GraphDesign { name: "Split".into(), art: std::sync::Arc::new(art) });
+    let db = vectorwaraq_text::FontDb::global();
     let names: Vec<_> = super::document_families(db, &doc).into_iter().collect();
     assert_eq!(names, ["source sans 3"]);
 }
@@ -182,7 +182,7 @@ fn the_document_filter_on_an_empty_document_or_none() {
 #[test]
 fn a_face_without_hinting_instructions_lays_out_a_tall_hebrew_letter() {
     use egui::epaint::text::{FontData, FontDefinitions, FontFamily, FontId, FontTweak, Fonts, TextOptions};
-    use vectorcraft_text::{FileFontInfo, FileGlyph, build_file_font};
+    use vectorwaraq_text::{FileFontInfo, FileGlyph, build_file_font};
 
     let mut glyph = FileGlyph { ch: '\u{5d1}', outline: Default::default(), advance: 300.0 };
     glyph.outline.move_to((0.0, 0.0));
@@ -222,7 +222,7 @@ const DAY: std::time::Duration = std::time::Duration::from_secs(24 * 60 * 60);
 /// Runs `run` until the process-wide font database held still through it: tests running alongside add fonts to it,
 /// and the cache under test is keyed by its generation.
 fn while_fonts_hold_still<T>(mut run: impl FnMut() -> T) -> T {
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     for _ in 0..20 {
         // The font folders' first scan changes the generation: it runs before the generation is read.
         db.family_list();
@@ -236,8 +236,8 @@ fn while_fonts_hold_still<T>(mut run: impl FnMut() -> T) -> T {
 }
 
 /// Seeds the Recently Added cache with `seeded`, found at `found_at` and good until `recheck_at`.
-fn seed_recently_added(app: &mut VectorcraftApp, found_at: SystemTime, recheck_at: Option<SystemTime>) {
-    let generation = vectorcraft_text::FontDb::global().generation();
+fn seed_recently_added(app: &mut VectorwaraqApp, found_at: SystemTime, recheck_at: Option<SystemTime>) {
+    let generation = vectorwaraq_text::FontDb::global().generation();
     app.canvas.recently_added = Some((generation, found_at, Arc::from(vec!["Seeded".to_string()]), recheck_at));
 }
 
@@ -271,20 +271,20 @@ fn the_recently_added_filter_finds_its_families_again_when_the_clock_goes_back()
 /// previewed, and the change adds no undo step.
 #[test]
 fn a_preview_size_asked_for_sets_the_preference_and_keeps_the_preview() {
-    // PLAN: assumed `craft::font_manager::FontPreviewSize` is the picker's size enum
-    use craft::font_manager::picker::FontPreviewSize;
+    // PLAN: assumed `waraq::font_manager::FontPreviewSize` is the picker's size enum
+    use waraq::font_manager::picker::FontPreviewSize;
     let owner = egui::Id::unique("font-test");
     let mut app = app_with_type(&[]);
     let id = app.run("text.create", serde_json::json!({"x": 20, "y": 90, "text": "Size", "font": "Inter"})).unwrap()["id"].as_u64().unwrap();
     app.run("select.set", serde_json::json!({"ids": [id]})).unwrap();
-    let font = |app: &VectorcraftApp| match &app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().kind {
-        vectorcraft_doc::NodeKind::Text(t) => t.first_style().font_family,
+    let font = |app: &VectorwaraqApp| match &app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().kind {
+        vectorwaraq_doc::NodeKind::Text(t) => t.first_style().font_family,
         _ => String::new(),
     };
     super::apply_preview(&mut app, owner, Preview::Shows("Source Serif 4".into()), None);
     assert_eq!(font(&app), "Source Serif 4");
     assert!(!app.take_prefs_changed(), "nothing to write yet");
-    let undo_depth = |app: &VectorcraftApp| app.session.doc().unwrap().history.undo.len();
+    let undo_depth = |app: &VectorwaraqApp| app.session.doc().unwrap().history.undo.len();
     let depth = undo_depth(&app);
     // The size the rows have: nothing changes.
     let before = super::picker_settings(&app);
@@ -303,19 +303,19 @@ fn a_preview_size_asked_for_sets_the_preference_and_keeps_the_preview() {
     assert_eq!(font(&app), "Inter");
     app.run("edit.undo", serde_json::json!({})).unwrap();
     assert!(
-        app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).is_none(),
+        app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).is_none(),
         "undo takes the type away: no step was added for the size"
     );
 }
 
 #[test]
 fn a_highlighted_font_style_applies_only_once_it_is_chosen() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
 
     use crate::tests::panel_harness::Panel;
 
-    let styles = vectorcraft_text::FontDb::global().styles("Source Sans 3");
+    let styles = vectorwaraq_text::FontDb::global().styles("Source Sans 3");
     assert!(styles.len() >= 2, "{styles:?}");
     let mut app = app_with_type(&[]);
     let params = serde_json::json!({"x": 20, "y": 90, "text": "Style", "font": "Source Sans 3", "style": styles[0]});
@@ -324,8 +324,8 @@ fn a_highlighted_font_style_applies_only_once_it_is_chosen() {
     let mut panel = Panel::new(app, super::font_fields);
     let state = |panel: &Panel| {
         let app = panel.app();
-        let style = match &app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().kind {
-            vectorcraft_doc::NodeKind::Text(t) => t.first_style().font_style,
+        let style = match &app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().kind {
+            vectorwaraq_doc::NodeKind::Text(t) => t.first_style().font_style,
             _ => String::new(),
         };
         (style, app.session.doc().unwrap().history.undo.len())

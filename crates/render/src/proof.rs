@@ -8,7 +8,7 @@
 //! * **Separations Preview** recolours the *document* before rendering: each paint colour is split
 //!   into process inks (colour-managed), or a spot ink at the colour's tint when it's linked to a
 //!   spot swatch (solid colours and gradient stops alike), with the process plates a gradient stop
-//!   prints beside its spot ink ([`vectorcraft_color::GradientStop::plates`]). With one plate visible the plate
+//!   prints beside its spot ink ([`vectorwaraq_color::GradientStop::plates`]). With one plate visible the plate
 //!   renders as greyscale ink coverage (black = 100%); with several, the visible inks are
 //!   composited through the proof profile, spots multiplied on top. Colours linked to the
 //!   Registration swatch print their tint on every plate, spot plates included.
@@ -17,7 +17,7 @@
 //!   no spot ink; a colorized image takes its color's plates, as a fill of it does. An image
 //!   placed from a DCS file shows its own plates, spot plates included ([`plates_shown`]).
 //! * **Overprint Preview** (and Separations Preview, which implies it): fills and strokes that
-//!   overprint ([`vectorcraft_doc::FillLayer::overprint`], characters' too) are drawn with
+//!   overprint ([`vectorwaraq_doc::FillLayer::overprint`], characters' too) are drawn with
 //!   Darken, which approximates their inks printing over the inks below: a zero ink lets the
 //!   inks below show through, where a knockout would replace them.
 //!
@@ -30,13 +30,13 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, RwLock, Weak};
 
-use vectorcraft_color::cms::{self, Cms, CmykLut, PROCESS_PLATES, ProofLut, lab};
-pub use vectorcraft_color::cms::{Intent, ProofSetup, ProofTarget};
-use vectorcraft_color::{Color, Paint, Swatch, SwatchGroup};
-pub use vectorcraft_doc::inks::{Inks, Link, Plate, inks, map_document_colors, map_node_colors, plates, spot_color};
-use vectorcraft_doc::inks::{StopPlates, map_node_inks, stop_inks};
-use vectorcraft_doc::overprint::{DiscardWhite, darken_overprints};
-use vectorcraft_doc::{AppearanceItem, Document, ImageBlob, Node, NodeId, NodeKind, Shared};
+use vectorwaraq_color::cms::{self, Cms, CmykLut, PROCESS_PLATES, ProofLut, lab};
+pub use vectorwaraq_color::cms::{Intent, ProofSetup, ProofTarget};
+use vectorwaraq_color::{Color, Paint, Swatch, SwatchGroup};
+pub use vectorwaraq_doc::inks::{Inks, Link, Plate, inks, map_document_colors, map_node_colors, plates, spot_color};
+use vectorwaraq_doc::inks::{StopPlates, map_node_inks, stop_inks};
+use vectorwaraq_doc::overprint::{DiscardWhite, darken_overprints};
+use vectorwaraq_doc::{AppearanceItem, Document, ImageBlob, Node, NodeId, NodeKind, Shared};
 use vello_cpu::Pixmap;
 use vello_cpu::color::PremulRgba8;
 
@@ -203,12 +203,12 @@ pub(crate) fn ink_plate_lut(ink: crate::ink::Ink, doc: &Document) -> Option<Arc<
 pub(crate) fn plate_lut(opts: &RenderOptions, doc: &Document) -> Option<Arc<PlateLut>> {
     let proof = opts.proof.as_ref().filter(|p| p.separations.is_some() || preserves(p))?;
     let (c, profiles) = (cms::active(), cms::profiles_generation());
-    // The spot ones are the spot plates of `vectorcraft_doc::inks::plates`; their colors are part
+    // The spot ones are the spot plates of `vectorwaraq_doc::inks::plates`; their colors are part
     // of the tables' identity, so a swatch edit shows.
     let swatches: Vec<(String, bool, Color)> = doc
         .swatches_iter()
         .filter_map(|s| match &s.paint {
-            vectorcraft_color::Paint::Solid { color, .. } => Some((s.name.clone(), s.spot, doc.linked_color(*color, s.spot))),
+            vectorwaraq_color::Paint::Solid { color, .. } => Some((s.name.clone(), s.spot, doc.linked_color(*color, s.spot))),
             _ => None,
         })
         .collect();
@@ -280,9 +280,9 @@ pub(crate) fn plate_image(lut: &PlateLut, key: &ImageKey, pm: &Pixmap, blob: Opt
 /// visible process inks through `lut` with the visible spot inks multiplied on top, each in the
 /// color of the document's spot swatch of its ink. A spot plate whose ink the document has no spot
 /// swatch for shows on the process plates as it prints
-/// ([`vectorcraft_doc::separated::Separated::coverage_as`]): as the document's swatch of its name
+/// ([`vectorwaraq_doc::separated::Separated::coverage_as`]): as the document's swatch of its name
 /// when there is one, else as the process equivalent its file gives.
-fn plates_shown(lut: &PlateLut, s: &vectorcraft_doc::separated::Separated, pm: &Pixmap) -> Pixmap {
+fn plates_shown(lut: &PlateLut, s: &vectorwaraq_doc::separated::Separated, pm: &Pixmap) -> Pixmap {
     let visible = lut.proof.separations.as_deref().unwrap_or_default();
     let shown = |name: &str| visible.iter().any(|v| v == name);
     let swatch = |name: &str| lut.swatches.iter().find(|(n, ..)| n == name);
@@ -470,7 +470,7 @@ impl How<'_> {
     /// Whether type `n` has an overprinting character fill or stroke that Discard White Overprint
     /// knocks out ([`DiscardWhite::discards`]).
     fn white_characters(&self, n: &Node) -> bool {
-        let white = |r: &vectorcraft_doc::TextRun| {
+        let white = |r: &vectorwaraq_doc::TextRun| {
             (r.style.overprint_fill && self.discard_white.discards(&r.style.fill))
                 || (r.style.overprint_stroke && self.discard_white.discards(&r.style.stroke))
         };

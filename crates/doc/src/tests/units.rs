@@ -332,7 +332,7 @@ fn a_native_digit_thousand_is_refused_like_an_ascii_one() {
     assert_eq!(crate::decimal_point("१,०००"), crate::decimal_point("1,000"));
 }
 
-/// One number mixing digit sets is refused, as craft-i18n's `parse_number` refuses it; separate
+/// One number mixing digit sets is refused, as waraq-i18n's `parse_number` refuses it; separate
 /// numbers of a sum may each use their own.
 #[test]
 fn a_number_mixing_digit_sets_reads_as_nothing() {

@@ -36,8 +36,8 @@
 //! snapping tolerance of it ([`DrawSnap::circle_radius`]).
 
 use serde_json::{Value, json};
-use vectorcraft_doc::OrientedBox;
-use vectorcraft_geom::{Affine, Point, Rect, Vec2};
+use vectorwaraq_doc::OrientedBox;
+use vectorwaraq_geom::{Affine, Point, Rect, Vec2};
 
 use crate::bbox::{Handle, move_delta, rotate_for_drag, scale_for_drag};
 use crate::corners::{self, CornerDrag};
@@ -53,11 +53,11 @@ use crate::{Action, Cursor, Mods, Overlay, PointerEvent, PointerKind, Tool, Tool
 pub const MAX_CORNER_RADIUS: f64 = 1296.0;
 
 /// How far (screen points) the pointer travels with Backtick held between two copies a shape drag
-/// leaves: VectorCraft's own spacing.
+/// leaves: VectorWaraq's own spacing.
 pub const COPY_SPACING: f64 = 8.0;
 
 /// The most copies one shape drag with Backtick held leaves, besides the shape it ends with:
-/// VectorCraft's own limit.
+/// VectorWaraq's own limit.
 pub const MAX_COPIES: usize = 128;
 
 /// How far (screen points, along each axis) from a bounding-box handle's centre a shape tool's
@@ -317,7 +317,7 @@ impl ShapeTool {
 
     /// The selection's box, while this tool shows it (the tools that draw a box, with a selection
     /// and no anchors picked on their own).
-    fn box_of(&self, cx: &ToolContext) -> Option<vectorcraft_doc::OrientedBox> {
+    fn box_of(&self, cx: &ToolContext) -> Option<vectorwaraq_doc::OrientedBox> {
         shows_shape_widgets(self.id).then(|| shown_box(cx)).flatten()
     }
 
@@ -361,7 +361,7 @@ impl ShapeTool {
             return None;
         }
         self.selection = if let Some((handle, bx)) = self.over_handle(cx, ev.pos) {
-            let is_area = |id: &vectorcraft_doc::NodeId| cx.doc.node(*id).is_some_and(is_area_type);
+            let is_area = |id: &vectorwaraq_doc::NodeId| cx.doc.node(*id).is_some_and(is_area_type);
             let areas = cx.selection.objects.iter().any(is_area);
             Some(SelectionDrag::Scale { handle, bx, areas, snap: Box::new(PointSnap::scaling_selection(cx)), last: None })
         } else {
@@ -543,7 +543,7 @@ impl ShapeTool {
             "lineSegment" => Some(Leave::segment(cx, start, m.shift)),
             // With a Constrain Angle, Shift's square is taken along the rotated axes
             // ([`Self::command_at`]), not the page's diagonal.
-            _ => Some(Leave::diagonal(start, m.shift && vectorcraft_geom::constrain_axes(cx.constrain_angle).is_none())),
+            _ => Some(Leave::diagonal(start, m.shift && vectorwaraq_geom::constrain_axes(cx.constrain_angle).is_none())),
         }
     }
 
@@ -557,7 +557,7 @@ impl ShapeTool {
         if self.id != "ellipse" || !(m.alt && m.shift) || m.space {
             return None;
         }
-        let axes = vectorcraft_geom::constrain_axes(cx.constrain_angle).unwrap_or(Affine::IDENTITY);
+        let axes = vectorwaraq_geom::constrain_axes(cx.constrain_angle).unwrap_or(Affine::IDENTITY);
         let back = axes.inverse();
         let (c, d) = (back * s, back * p - back * s);
         let r = d.x.abs().max(d.y.abs());
@@ -584,7 +584,7 @@ impl ShapeTool {
                 let v = p - start;
                 let r = v.hypot().max(0.01);
                 // Shift keeps the base orientation: upright, turned by the Constrain Angle.
-                let rot = if m.shift { vectorcraft_geom::constrain_rotation(base).unwrap_or(0.0) } else { (v.atan2().to_degrees() + 90.0) % 360.0 };
+                let rot = if m.shift { vectorwaraq_geom::constrain_rotation(base).unwrap_or(0.0) } else { (v.atan2().to_degrees() + 90.0) % 360.0 };
                 if self.id == "polygon" {
                     ("shape.polygon".into(), json!({ "cx": start.x, "cy": start.y, "radius": r, "sides": self.sides, "rotation": rot }))
                 } else {
@@ -635,7 +635,7 @@ fn draws_something(cmd: &str, params: &Value) -> bool {
 /// axes (`None` for the page's own: 0° or a whole turn, where the box is on the page exactly).
 /// The drawn shape and its size label both come from it.
 pub(crate) fn turned_box(start: Point, p: Point, m: Mods, base: f64) -> (Rect, Option<Affine>) {
-    match vectorcraft_geom::constrain_axes(base) {
+    match vectorwaraq_geom::constrain_axes(base) {
         None => (drag_rect(start, p, m), None),
         Some(axes) => {
             let back = axes.inverse();
@@ -652,7 +652,7 @@ pub(crate) fn box_params(start: Point, p: Point, m: Mods, base: f64) -> Value {
         (r, None) => json!({ "x": r.x0, "y": r.y0, "width": r.width(), "height": r.height() }),
         (r, Some(axes)) => {
             let c = axes * r.center();
-            let rotation = -vectorcraft_geom::normalize_deg(base);
+            let rotation = -vectorwaraq_geom::normalize_deg(base);
             json!({ "x": c.x - r.width() / 2.0, "y": c.y - r.height() / 2.0, "width": r.width(), "height": r.height(), "rotation": rotation })
         }
     }
@@ -1004,9 +1004,9 @@ impl Tool for ShapeTool {
             o.push(Overlay::Anchor { p: *p, color: crate::draw2::FEEDBACK, filled: true, size: 6.0 });
         }
         if let ([a, b], Some(h)) = (self.through.as_slice(), self.hover)
-            && let Some((c, r)) = vectorcraft_geom::shapes::circle_through(*a, *b, h)
+            && let Some((c, r)) = vectorwaraq_geom::shapes::circle_through(*a, *b, h)
         {
-            let path = vectorcraft_geom::shapes::ellipse(Rect::new(c.x - r, c.y - r, c.x + r, c.y + r)).to_bezpath();
+            let path = vectorwaraq_geom::shapes::ellipse(Rect::new(c.x - r, c.y - r, c.x + r, c.y + r)).to_bezpath();
             o.push(Overlay::Path { path, color: crate::draw2::FEEDBACK, width: 1.0, dashed: crate::circle::preview_dashed(cx, r) });
         }
         if let Some((p, text)) = &self.measure {

@@ -3,9 +3,9 @@
 //! the two Perspective Grid Options that turn the targets on and off, and what ends it.
 
 use serde_json::json;
-use vectorcraft_geom::{Point, Vec2};
-use vectorcraft_tools::distort::perspective::{PerspectiveGrid, Plane};
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+use vectorwaraq_geom::{Point, Vec2};
+use vectorwaraq_tools::distort::perspective::{PerspectiveGrid, Plane};
+use vectorwaraq_tools::{Mods, PointerEvent, PointerKind, ToolKey};
 
 use crate::tests_persp_select::{attached, bounds_of, drag, grid, persp_session, plane_pts, undo_len};
 use crate::*;
@@ -141,7 +141,7 @@ fn the_two_options_turn_the_targets_on_and_off_and_are_kept() {
     s.execute("prefs.set", &json!({"key": "perspectiveWidget", "value": {"anchorPoint": true}})).unwrap();
     assert!(s.prefs.perspective_widget.anchor_point && !s.prefs.perspective_widget.gridline_intersection);
     // Preferences saved before the options existed read as both on.
-    let old: vectorcraft_tools::distort::perspective::widget::WidgetOptions = serde_json::from_value(json!({"show": false})).unwrap();
+    let old: vectorwaraq_tools::distort::perspective::widget::WidgetOptions = serde_json::from_value(json!({"show": false})).unwrap();
     assert!(old.anchor_point && old.gridline_intersection && !old.show);
 }
 
@@ -264,8 +264,8 @@ fn moving_a_plane_hiding_the_grid_and_reopening_the_file_end_it() {
     preset.execute("perspective.grid.preset", &json!({"kind": 3})).unwrap();
     assert_eq!((grid(&preset).kind, grid(&preset).inferred), (3, before));
     // A file saved while a plane is held opens with the plane in its place.
-    let saved = vectorcraft_format::save(&s.doc().unwrap().doc, false);
-    let back = vectorcraft_format::load(&saved).unwrap();
+    let saved = vectorwaraq_format::save(&s.doc().unwrap().doc, false);
+    let back = vectorwaraq_format::load(&saved).unwrap();
     assert!(PerspectiveGrid::positioning(&back), "the saved file still holds the point");
     s.add_document(back, None);
     assert_eq!(grid(&s).inferred, None);

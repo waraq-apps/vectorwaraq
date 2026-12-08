@@ -8,10 +8,10 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use serde_json::{Value, json};
-use vectorcraft_doc::Node;
-use vectorcraft_doc::generated::State;
-use vectorcraft_engine::Session;
-use vectorcraft_plugins::wat::{self as tpl, Given};
+use vectorwaraq_doc::Node;
+use vectorwaraq_doc::generated::State;
+use vectorwaraq_engine::Session;
+use vectorwaraq_plugins::wat::{self as tpl, Given};
 
 /// A generator's art: a 10 pt square at (0, 0).
 const SMALL: &str = r#"{"objects":[{"type":"path","name":"Small","path":{"subpaths":[{"closed":true,"anchors":[{"p":[0,0]},{"p":[10,0]},{"p":[10,10]},{"p":[0,10]}]}]}}]}"#;
@@ -25,7 +25,7 @@ const PARAMS: &str = r#"{"size":{"type":"int","min":1,"max":100,"default":10},"l
 /// Installs the plug-in written in WAT `src` (`replace`: in place of the one with its id).
 fn install(s: &mut Session, src: &str, replace: bool) -> Value {
     let wasm = wat::parse_str(src).unwrap_or_else(|e| panic!("bad test WAT: {e}"));
-    s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "replace": replace})).unwrap()
+    s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "replace": replace})).unwrap()
 }
 
 /// A generator `id` that draws [`BIG`] when its `size` is 20 and [`SMALL`] otherwise.
@@ -43,7 +43,7 @@ fn generated(s: &mut Session, id: &str) -> u64 {
 
 /// The node `id` of the active document.
 fn node(s: &Session, id: u64) -> Node {
-    s.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id)).cloned().unwrap()
+    s.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).cloned().unwrap()
 }
 
 /// The names of `id`'s children.
@@ -58,12 +58,12 @@ fn steps(s: &Session) -> usize {
 
 /// The active document saved as native text and opened again → the open's warnings.
 fn reopen(s: &mut Session) -> Vec<String> {
-    let bytes = vectorcraft_format::save(&s.doc().unwrap().doc, true);
+    let bytes = vectorwaraq_format::save(&s.doc().unwrap().doc, true);
     reopen_bytes(s, &bytes)
 }
 
 fn reopen_bytes(s: &mut Session, bytes: &[u8]) -> Vec<String> {
-    let r = s.execute("document.open", &json!({"name": "Gen.vectorcraft", "dataBase64": vectorcraft_format::base64_encode(bytes)})).unwrap();
+    let r = s.execute("document.open", &json!({"name": "Gen.vectorwaraq", "dataBase64": vectorwaraq_format::base64_encode(bytes)})).unwrap();
     r["warnings"].as_array().map(|w| w.iter().map(|w| w.as_str().unwrap_or_default().to_string()).collect()).unwrap_or_default()
 }
 
@@ -94,7 +94,7 @@ fn a_generator_draws_a_generated_art_object_as_one_undo_step() {
     let g = n.extras().generated.as_deref().unwrap();
     assert_eq!((g.plugin.as_str(), g.name.as_str(), g.state), ("test.gen.create", "Test test.gen.create", State::Intact));
     assert_eq!(serde_json::to_value(&g.params).unwrap(), json!({"size": 10, "label": "a"}));
-    assert_eq!(s.doc().unwrap().selection.objects, [vectorcraft_doc::NodeId(id)]);
+    assert_eq!(s.doc().unwrap().selection.objects, [vectorwaraq_doc::NodeId(id)]);
     // Given parameters are checked: a bad one is an error and nothing is added.
     for bad in [json!({"size": 500}), json!({"size": "big"}), json!({"color": 1})] {
         assert!(s.execute("plugin.generate", &json!({"id": "test.gen.create", "params": bad})).is_err(), "{bad}");
@@ -107,7 +107,7 @@ fn a_generator_draws_a_generated_art_object_as_one_undo_step() {
     let e = s.execute("plugin.run", &json!({"id": "test.gen.create"})).unwrap_err().to_string();
     assert!(e.contains("plugin.generate"), "{e}");
     s.execute("edit.undo", &json!({})).unwrap();
-    assert!(s.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id)).is_none());
+    assert!(s.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).is_none());
 }
 
 #[test]
@@ -122,7 +122,7 @@ fn editing_the_parameters_draws_the_art_again_as_one_undo_step() {
     assert_eq!((&r["id"], &r["changed"]), (&json!(id), &json!(true)));
     assert_eq!(steps(&s), before + 1);
     assert_eq!(art(&s, id), ["Big", "Line"]);
-    let b = s.doc().unwrap().doc.bounds_of(&[vectorcraft_doc::NodeId(id)], false).unwrap();
+    let b = s.doc().unwrap().doc.bounds_of(&[vectorwaraq_doc::NodeId(id)], false).unwrap();
     assert_eq!((b.x0, b.y0, b.x1, b.y1), (100.0, 50.0, 120.0, 80.0));
     let n = node(&s, id);
     let g = n.extras().generated.as_deref().unwrap();
@@ -165,7 +165,7 @@ fn stroke_widths(s: &Session, id: u64) -> Vec<f64> {
     let mut widths = vec![];
     for c in n.children().unwrap() {
         for it in &c.appearance.items {
-            if let vectorcraft_doc::AppearanceItem::Stroke(st) = it {
+            if let vectorwaraq_doc::AppearanceItem::Stroke(st) = it {
                 widths.push(st.width);
             }
         }
@@ -202,7 +202,7 @@ fn a_plug_in_of_another_kind_in_place_of_the_generator_is_named_on_open() {
     let mut s = Session::new();
     sizes(&mut s, "test.gen.kind");
     generated(&mut s, "test.gen.kind");
-    let bytes = vectorcraft_format::save(&s.doc().unwrap().doc, true);
+    let bytes = vectorwaraq_format::save(&s.doc().unwrap().doc, true);
     install(&mut s, &tpl::module(&tpl::manifest("test.gen.kind", "filter", "{}"), tpl::ECHO, "", 1), true);
     let warnings = reopen_bytes(&mut s, &bytes);
     assert_eq!(warnings.len(), 1, "{warnings:?}");
@@ -252,7 +252,7 @@ fn a_missing_plug_in_keeps_the_art_and_is_named() {
     let mut s = Session::new();
     sizes(&mut s, "test.gen.gone");
     generated(&mut s, "test.gen.gone");
-    let bytes = vectorcraft_format::save(&s.doc().unwrap().doc, true);
+    let bytes = vectorwaraq_format::save(&s.doc().unwrap().doc, true);
     s.execute("plugin.remove", &json!({"id": "test.gen.gone"})).unwrap();
     let warnings = reopen_bytes(&mut s, &bytes);
     assert_eq!(warnings.len(), 1, "{warnings:?}");
@@ -265,7 +265,7 @@ fn a_missing_plug_in_keeps_the_art_and_is_named() {
     assert!(e.contains("isn't installed"), "{e}");
     assert_eq!(art(&s, id), ["Small"]);
     // Saved again without the plug-in, it keeps its fields.
-    let again = vectorcraft_format::save(&s.doc().unwrap().doc, true);
+    let again = vectorwaraq_format::save(&s.doc().unwrap().doc, true);
     sizes(&mut s, "test.gen.gone");
     assert!(reopen_bytes(&mut s, &again).is_empty());
     let id = the_generated(&s);
@@ -281,7 +281,7 @@ fn a_missing_generator_in_an_opacity_mask_is_named_on_open() {
     let target = s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 30, "height": 30})).unwrap()["id"].clone();
     let mask = s.execute("plugin.generate", &json!({"id": "test.gen.mask.gone"})).unwrap()["id"].clone();
     s.execute("transparency.makeOpacityMask", &json!({"ids": [target, mask]})).unwrap();
-    let bytes = vectorcraft_format::save(&s.doc().unwrap().doc, true);
+    let bytes = vectorwaraq_format::save(&s.doc().unwrap().doc, true);
     s.execute("plugin.remove", &json!({"id": "test.gen.mask.gone"})).unwrap();
     let warnings = reopen_bytes(&mut s, &bytes);
     assert_eq!(warnings.len(), 1, "{warnings:?}");
@@ -294,7 +294,7 @@ fn a_missing_generator_in_a_symbol_definition_is_named_on_open() {
     sizes(&mut s, "test.gen.symbol.gone");
     generated(&mut s, "test.gen.symbol.gone");
     s.execute("symbol.new", &json!({"name": "Generated"})).unwrap();
-    let bytes = vectorcraft_format::save(&s.doc().unwrap().doc, true);
+    let bytes = vectorwaraq_format::save(&s.doc().unwrap().doc, true);
     s.execute("plugin.remove", &json!({"id": "test.gen.symbol.gone"})).unwrap();
     let warnings = reopen_bytes(&mut s, &bytes);
     assert_eq!(warnings.len(), 1, "{warnings:?}");
@@ -339,7 +339,7 @@ fn a_garbled_id_or_changed_art_keeps_the_art() {
     let mut s = Session::new();
     sizes(&mut s, "test.gen.garbled");
     generated(&mut s, "test.gen.garbled");
-    let bytes = vectorcraft_format::save(&s.doc().unwrap().doc, true);
+    let bytes = vectorwaraq_format::save(&s.doc().unwrap().doc, true);
     for bad in [json!("test.gen.garbled/../x"), json!(""), json!(42), json!("t\u{0}x")] {
         let file = tampered(&bytes, |n| n["generated"]["plugin"] = bad.clone());
         let warnings = reopen_bytes(&mut s, &file);

@@ -2,8 +2,8 @@
 //! PostScript can't be: a TIFF image or a Windows metafile behind the binary header, or an EPSI
 //! bitmap in comments, stretched over the page.
 
-use vectorcraft_doc::{Document, ImageBlob, ImageObject, Node, NodeKind};
-use vectorcraft_geom::{Affine, Rect};
+use vectorwaraq_doc::{Document, ImageBlob, ImageObject, Node, NodeKind};
+use vectorwaraq_geom::{Affine, Rect};
 
 /// A preview's document and how the user is told about it.
 pub(super) struct Preview {
@@ -29,11 +29,11 @@ pub(super) fn preview(bytes: &[u8], ps: &[u8], frame: Rect) -> Option<Preview> {
 const MAX_PREVIEW_PIXELS: u64 = 1 << 26;
 
 fn tiff_rgba(tiff: &[u8]) -> Option<image::RgbaImage> {
-    let mut opts = craft_image_codecs::DecodeOptions::default();
+    let mut opts = waraq_image_codecs::DecodeOptions::default();
     opts.limits.max_pixels = MAX_PREVIEW_PIXELS;
-    match craft_image_codecs::decode_as_with(craft_image_codecs::Format::Tiff, tiff, &opts) {
+    match waraq_image_codecs::decode_as_with(waraq_image_codecs::Format::Tiff, tiff, &opts) {
         Ok(img) => image::RgbaImage::from_raw(img.width(), img.height(), img.to_rgba8()),
-        Err(craft_image_codecs::CodecError::LimitExceeded(_)) => None,
+        Err(waraq_image_codecs::CodecError::LimitExceeded(_)) => None,
         Err(_) => crate::tiff::palette_rgba(tiff),
     }
 }
@@ -44,7 +44,7 @@ fn image_doc(img: image::RgbaImage, frame: Rect) -> Option<Document> {
     if w == 0 || h == 0 {
         return None;
     }
-    let raw = craft_image_codecs::Image::from_raw(w, h, craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, img.into_raw())
+    let raw = waraq_image_codecs::Image::from_raw(w, h, waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, img.into_raw())
         .ok()?;
     let png = super::png(&raw)?;
     let mut doc = Document::new(frame.width(), frame.height());
@@ -64,7 +64,7 @@ fn image_doc(img: image::RgbaImage, frame: Rect) -> Option<Document> {
 
 /// A document of `frame`'s size with the metafile's art stretched from its picture frame over it.
 fn metafile_doc(wmf: &[u8], frame: Rect) -> Option<Document> {
-    let mut doc = vectorcraft_metafile::import(wmf).ok()?.document;
+    let mut doc = vectorwaraq_metafile::import(wmf).ok()?.document;
     let from = doc.artboards.first()?.rect;
     if from.width() <= 0.0 || from.height() <= 0.0 {
         return None;
@@ -89,7 +89,7 @@ fn metafile_doc(wmf: &[u8], frame: Rect) -> Option<Document> {
 /// The shared decoder intentionally tolerates blank preview lines and CR-only line endings;
 /// unlike the former local parser, neither changes the decoded samples.
 fn epsi(ps: &[u8]) -> Option<image::RgbaImage> {
-    let bitmap = craft_eps::epsi(ps)?;
+    let bitmap = waraq_eps::epsi(ps)?;
     let rgba = bitmap.gray.into_iter().flat_map(|g| [g, g, g, 255]).collect();
     image::RgbaImage::from_raw(bitmap.width, bitmap.height, rgba)
 }

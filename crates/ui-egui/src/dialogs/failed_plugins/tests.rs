@@ -1,12 +1,12 @@
 use serde_json::json;
-use vectorcraft_plugins::wat as tpl;
+use vectorwaraq_plugins::wat as tpl;
 
 use super::super::brush_delete::tests::{answer, app};
 use super::*;
 
 /// A plug-in store holding a file that isn't a plug-in yet, at `<store>/<id>.wasm`.
 fn store_with_broken(tag: &str, id: &str) -> (std::path::PathBuf, std::path::PathBuf) {
-    let dir = std::env::temp_dir().join(format!("vectorcraft-ui-failed-plugins-{tag}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-ui-failed-plugins-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join(format!("{id}.wasm"));
@@ -34,16 +34,16 @@ fn the_failed_plugins_list_names_each_file_and_retry_all_loads_it() {
 
     // Close keeps it listed.
     answer::<FailedPluginsList>(&mut app, None, pump);
-    assert!(vectorcraft_plugins::registry::get(id).is_none());
+    assert!(vectorwaraq_plugins::registry::get(id).is_none());
     assert!(crate::menus::enabled(&app, COMMAND));
 
     std::fs::write(&file, wat::parse_str(tpl::returning(&tpl::manifest(id, "filter", "{}"), r#"{"objects":[]}"#)).unwrap()).unwrap();
     app.run(COMMAND, json!({})).unwrap();
     answer::<FailedPluginsList>(&mut app, Some("proceed"), pump);
-    assert!(vectorcraft_plugins::registry::get(id).is_some(), "Retry All installed it");
+    assert!(vectorwaraq_plugins::registry::get(id).is_some(), "Retry All installed it");
     assert!(!crate::menus::enabled(&app, COMMAND), "nothing is left that failed");
     assert!(app.run(COMMAND, json!({})).is_err(), "the list doesn't open with nothing in it");
-    vectorcraft_plugins::registry::remove(id);
+    vectorwaraq_plugins::registry::remove(id);
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -56,19 +56,19 @@ fn retry_all_runs_under_the_read_roots_the_list_opened_under() {
     let mut app = app();
     app.session.attach_plugin_store(dir.clone());
     std::fs::write(&file, wat::parse_str(tpl::returning(&tpl::manifest(id, "filter", "{}"), r#"{"objects":[]}"#)).unwrap()).unwrap();
-    let elsewhere = std::env::temp_dir().join(format!("vectorcraft-ui-failed-plugins-elsewhere-{}", std::process::id()));
+    let elsewhere = std::env::temp_dir().join(format!("vectorwaraq-ui-failed-plugins-elsewhere-{}", std::process::id()));
     std::fs::create_dir_all(&elsewhere).unwrap();
-    let roots = vectorcraft_engine::file_access::AutomationRoots::new(&[elsewhere.as_path()], &[]).unwrap();
-    vectorcraft_engine::file_access::confine(roots.as_ref(), || app.run(COMMAND, json!({}))).unwrap();
+    let roots = vectorwaraq_engine::file_access::AutomationRoots::new(&[elsewhere.as_path()], &[]).unwrap();
+    vectorwaraq_engine::file_access::confine(roots.as_ref(), || app.run(COMMAND, json!({}))).unwrap();
     answer::<FailedPluginsList>(&mut app, Some("proceed"), pump);
-    assert!(vectorcraft_plugins::registry::get(id).is_none(), "not loaded outside the roots");
+    assert!(vectorwaraq_plugins::registry::get(id).is_none(), "not loaded outside the roots");
     assert!(crate::menus::enabled(&app, COMMAND), "still listed");
 
     // Without roots, Retry All loads it.
     app.run(COMMAND, json!({})).unwrap();
     answer::<FailedPluginsList>(&mut app, Some("proceed"), pump);
-    assert!(vectorcraft_plugins::registry::get(id).is_some());
-    vectorcraft_plugins::registry::remove(id);
+    assert!(vectorwaraq_plugins::registry::get(id).is_some());
+    vectorwaraq_plugins::registry::remove(id);
     let _ = std::fs::remove_dir_all(&dir);
     let _ = std::fs::remove_dir_all(&elsewhere);
 }

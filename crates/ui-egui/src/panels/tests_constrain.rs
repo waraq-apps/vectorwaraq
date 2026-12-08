@@ -11,15 +11,15 @@ use super::*;
 use crate::tests::panel_harness::Panel;
 
 /// A selected 100 × 50 pt rectangle.
-fn rect_app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+fn rect_app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     run(&mut app, "file.new", json!({"width": 400, "height": 400}));
     let id = run(&mut app, "shape.rectangle", json!({"x": 10, "y": 10, "width": 100, "height": 50}))["id"].clone();
     run(&mut app, "select.set", json!({ "ids": [id] }));
     app
 }
 
-fn size(app: &VectorcraftApp) -> (f64, f64) {
+fn size(app: &VectorwaraqApp) -> (f64, f64) {
     let st = app.session.active().unwrap();
     let b = st.doc.bounds_of(&st.selection.objects, false).unwrap();
     (b.width().round(), b.height().round())
@@ -27,11 +27,11 @@ fn size(app: &VectorcraftApp) -> (f64, f64) {
 
 /// The paths of the document, bottom to top: their size and angle (rounded), and whether each is
 /// selected.
-fn paths(app: &VectorcraftApp) -> Vec<((f64, f64), f64, bool)> {
+fn paths(app: &VectorwaraqApp) -> Vec<((f64, f64), f64, bool)> {
     let st = app.session.active().unwrap();
     let mut out = vec![];
     st.doc.walk(|n| {
-        if matches!(n.kind, vectorcraft_doc::NodeKind::Path { .. }) {
+        if matches!(n.kind, vectorwaraq_doc::NodeKind::Path { .. }) {
             let b = st.doc.oriented_bounds(&[n.id], false).unwrap();
             out.push(((b.rect.width().round(), b.rect.height().round()), b.angle.round(), st.selection.objects.contains(&n.id)));
         }
@@ -75,7 +75,7 @@ fn enter_modifiers_set_copy_and_proportional() {
     }
     // The Artboard tool's W: Cmd+Enter keeps the artboard's proportions.
     let board = |mods| {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         run(&mut app, "file.new", json!({"width": 200, "height": 150}));
         app.run("tool.select", json!({"tool": "artboard"})).unwrap();
         // With the Artboard tool the panel shows the artboard's fields.

@@ -1,8 +1,8 @@
 //! Production preflight must find actual delivery problems and clear them after repairs.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeId;
-use vectorcraft_engine::Session;
+use vectorwaraq_doc::NodeId;
+use vectorwaraq_engine::Session;
 
 fn new() -> Session {
     let mut s = Session::new();
@@ -50,7 +50,7 @@ fn preflight_finds_four_problems_and_repairs_clear_each_one() {
     s.execute("object.setBounds", &json!({ "width": 7.2, "height": 7.2 })).unwrap();
     assert!(!codes(&check(&mut s)).contains(&"lowResolution"));
     // Deleting the missing-font object fixes the final delivery issue on any machine, including
-    // builds with no optional craft-fonts checkout or installed fonts.
+    // builds with no optional waraq-fonts checkout or installed fonts.
     s.execute("select.set", &json!({ "ids": [text] })).unwrap();
     s.execute("edit.clear", &json!({})).unwrap();
     let clean = check(&mut s);
@@ -217,7 +217,7 @@ fn preflight_resource_font_finding_locates_its_instance() {
 struct Folder(std::path::PathBuf);
 impl Folder {
     fn new(name: &str) -> Self {
-        Self(vectorcraft_testkit::temp_dir(name))
+        Self(vectorwaraq_testkit::temp_dir(name))
     }
     fn file(&self, name: &str) -> String {
         self.0.join(name).to_string_lossy().into_owned()
@@ -231,6 +231,6 @@ impl Drop for Folder {
 fn png(w: u32, h: u32, rgb: [u8; 3]) -> Vec<u8> {
     let pixels = (0..w * h).flat_map(|_| [rgb[0], rgb[1], rgb[2], 255]).collect();
     let image =
-        craft_image_codecs::Image::from_raw(w, h, craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, pixels).unwrap();
-    craft_image_codecs::encode(&image, craft_image_codecs::Format::Png, &Default::default()).unwrap()
+        waraq_image_codecs::Image::from_raw(w, h, waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, pixels).unwrap();
+    waraq_image_codecs::encode(&image, waraq_image_codecs::Format::Png, &Default::default()).unwrap()
 }

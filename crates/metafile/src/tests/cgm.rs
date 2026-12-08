@@ -3,8 +3,8 @@
 //! partitions; and files that aren't binary CGM, hold no picture, are cut short or hold more than
 //! one picture.
 
-use vectorcraft_doc::{AppearanceItem, Document, Node, NodeKind};
-use vectorcraft_geom::{Point, Rect};
+use vectorwaraq_doc::{AppearanceItem, Document, Node, NodeKind};
+use vectorwaraq_geom::{Point, Rect};
 
 use crate::{import_cgm, is_cgm};
 
@@ -108,7 +108,7 @@ fn images(d: &Document) -> Vec<(Node, image::RgbaImage)> {
         .into_iter()
         .filter_map(|n| match &n.kind {
             NodeKind::Image(im) => {
-                let decoded = craft_image_codecs::decode(&d.images[&im.key].bytes).unwrap();
+                let decoded = waraq_image_codecs::decode(&d.images[&im.key].bytes).unwrap();
                 Some((n.clone(), image::RgbaImage::from_raw(decoded.width(), decoded.height(), decoded.to_rgba8()).unwrap()))
             }
             _ => None,
@@ -181,7 +181,7 @@ fn lines_take_their_width_color_type_caps_and_joins() {
     assert!((w - 5.76).abs() < 1e-4, "{w}");
     let st = v[0].appearance.stroke().unwrap();
     assert!(st.dash.as_ref().is_some_and(|d| d.is_dashed()), "line type 2 is dashed");
-    assert_eq!((st.cap, st.join), (vectorcraft_doc::LineCap::Butt, vectorcraft_doc::LineJoin::Bevel));
+    assert_eq!((st.cap, st.join), (vectorwaraq_doc::LineCap::Butt, vectorwaraq_doc::LineJoin::Bevel));
     let NodeKind::Path { path, .. } = &v[1].kind else { panic!("a path") };
     assert_eq!(path.subpaths.len(), 2);
     assert_eq!(stroke(&v[1]).unwrap().0, [0, 0, 0]);

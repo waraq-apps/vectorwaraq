@@ -3,21 +3,21 @@
 
 use std::sync::{Arc, PoisonError, RwLock, RwLockReadGuard, Weak};
 
-use craft::ui::contract::Bind;
-use craft::ui::contract::overlay::{FloatPlace, Place as OverlayPlace};
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, ParamDialog, ParamLayout, ParamResult};
-use craft::ui::runtime::env::Label;
+use waraq::ui::contract::Bind;
+use waraq::ui::contract::overlay::{FloatPlace, Place as OverlayPlace};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, ParamDialog, ParamLayout, ParamResult};
+use waraq::ui::runtime::env::Label;
 use serde_json::{Map, Value};
-use vectorcraft_doc::{Document, Selection, Unit};
-use vectorcraft_effects::{MAP_ART, MAP_INVISIBLE, MAP_SHADE, MapSurface, is_classic_three_d};
-use vectorcraft_engine::EngineError;
+use vectorwaraq_doc::{Document, Selection, Unit};
+use vectorwaraq_effects::{MAP_ART, MAP_INVISIBLE, MAP_SHADE, MapSurface, is_classic_three_d};
+use vectorwaraq_engine::EngineError;
 
 use super::form::{fields_of, json_of};
 use super::host::{HeldOptions, open_held_with};
 use super::preview::LivePreview;
 use super::revolve::{self, BevelChoice, Place};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::caches::MapSurfacesKey;
 
 /// The page whose rows are Map Art's.
@@ -78,7 +78,7 @@ fn read(data: &RwLock<Data>) -> RwLockReadGuard<'_, Data> {
 }
 
 /// The facts of `app` the rows of `effect` read, with `params` as the values the bevel list is built for.
-pub(crate) fn data(app: &VectorcraftApp, effect: Option<&str>, params: &Map<String, Value>) -> Data {
+pub(crate) fn data(app: &VectorwaraqApp, effect: Option<&str>, params: &Map<String, Value>) -> Data {
     let st = app.session.active();
     Data {
         effect: effect.map(str::to_owned),
@@ -95,11 +95,11 @@ pub(crate) fn data(app: &VectorcraftApp, effect: Option<&str>, params: &Map<Stri
 }
 
 impl Session {
-    fn is_current_drawing(&self, app: &VectorcraftApp) -> bool {
+    fn is_current_drawing(&self, app: &VectorwaraqApp) -> bool {
         self.source == active_drawing(app)
     }
 
-    fn check_source(&self, app: &VectorcraftApp) -> Result<(), String> {
+    fn check_source(&self, app: &VectorwaraqApp) -> Result<(), String> {
         let active = active_drawing(app);
         if active == self.source {
             Ok(())
@@ -110,7 +110,7 @@ impl Session {
         }
     }
 
-    fn owns_preview(&self, app: &VectorcraftApp) -> bool {
+    fn owns_preview(&self, app: &VectorwaraqApp) -> bool {
         self.is_current_drawing(app)
             && self.preview_owner.as_ref().is_some_and(|owner| {
                 app.session.active().and_then(|doc| doc.interaction.as_ref()).is_some_and(|interaction| {
@@ -120,7 +120,7 @@ impl Session {
             })
     }
 
-    fn cancel_preview(&mut self, app: &mut VectorcraftApp) {
+    fn cancel_preview(&mut self, app: &mut VectorwaraqApp) {
         let owned = self.owns_preview(app);
         let preview = std::mem::take(&mut self.preview);
         self.preview_owner = None;
@@ -129,7 +129,7 @@ impl Session {
         }
     }
 
-    fn ready_to_edit(&mut self, app: &mut VectorcraftApp) -> Result<bool, String> {
+    fn ready_to_edit(&mut self, app: &mut VectorwaraqApp) -> Result<bool, String> {
         if self.owns_preview(app) {
             return Ok(true);
         }
@@ -141,7 +141,7 @@ impl Session {
         Ok(!app.session.in_interaction())
     }
 
-    fn run_preview(&mut self, app: &mut VectorcraftApp, cmd: &str, params: &Value) -> Option<Result<(), String>> {
+    fn run_preview(&mut self, app: &mut VectorwaraqApp, cmd: &str, params: &Value) -> Option<Result<(), String>> {
         match self.ready_to_edit(app) {
             Ok(true) => {}
             Ok(false) => return None,
@@ -174,15 +174,15 @@ impl Session {
     }
 }
 
-fn active_drawing(app: &VectorcraftApp) -> Option<(u64, u64)> {
+fn active_drawing(app: &VectorwaraqApp) -> Option<(u64, u64)> {
     app.session.active().map(|doc| (doc.uid, doc.reverts))
 }
 
 /// Opens the dialog for the record `effect::open` resolved: `effect`, `item`, `index`, `aligned`, `editTarget` and the
 /// `params` to start from.
-pub(crate) fn open(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn open(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let effect = p.get("effect").and_then(Value::as_str).ok_or("no effect")?.to_owned();
-    let info = vectorcraft_effects::effect_info(&effect).ok_or_else(|| format!("unknown effect `{effect}`"))?;
+    let info = vectorwaraq_effects::effect_info(&effect).ok_or_else(|| format!("unknown effect `{effect}`"))?;
     let label = info.label.trim_end_matches('…').to_owned();
     let params = p.get("params").and_then(Value::as_object).cloned().or_else(|| info.defaults.as_object().cloned()).unwrap_or_default();
     let source = active_drawing(app);
@@ -244,7 +244,7 @@ pub(crate) fn open(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String>
 }
 
 /// OK: the preview becomes one undo step. A refusal keeps the dialog, and the session, open.
-fn ok(app: &mut VectorcraftApp, answer: &ParamResult) -> Result<(), String> {
+fn ok(app: &mut VectorwaraqApp, answer: &ParamResult) -> Result<(), String> {
     let mut s = app.three_d_dialog.take().ok_or_else(|| "the 3D dialog is gone".to_string())?;
     let ready = s
         .check_source(app)
@@ -283,7 +283,7 @@ fn ok(app: &mut VectorcraftApp, answer: &ParamResult) -> Result<(), String> {
 }
 
 /// Cancel: the preview rolls back.
-fn cancel(app: &mut VectorcraftApp, opening: &Arc<RwLock<Data>>) {
+fn cancel(app: &mut VectorwaraqApp, opening: &Arc<RwLock<Data>>) {
     if app.three_d_dialog.as_ref().is_some_and(|s| Arc::ptr_eq(opening, &s.data))
         && let Some(mut s) = app.three_d_dialog.take()
     {
@@ -291,33 +291,33 @@ fn cancel(app: &mut VectorcraftApp, opening: &Arc<RwLock<Data>>) {
     }
 }
 
-fn dialog_of<R>(app: &VectorcraftApp, id: DialogId, f: impl FnOnce(&mut HostedParamDialog) -> R) -> Option<R> {
+fn dialog_of<R>(app: &VectorwaraqApp, id: DialogId, f: impl FnOnce(&mut HostedParamDialog) -> R) -> Option<R> {
     app.dialogs()?.with(|h| h.get_mut_by_id::<HostedParamDialog>(id).map(f))
 }
 
-fn peek<R>(app: &VectorcraftApp, f: impl FnOnce(&HostedParamDialog) -> R) -> Option<R> {
+fn peek<R>(app: &VectorwaraqApp, f: impl FnOnce(&HostedParamDialog) -> R) -> Option<R> {
     let id = app.three_d_dialog.as_ref().filter(|s| s.is_current_drawing(app))?.id;
     app.dialogs()?.with(|h| h.get_by_id::<HostedParamDialog>(id).map(f))
 }
 
 /// Whether the active canvas should give its selection marks to the 3D dialog.
-pub(crate) fn editing_current_drawing(app: &VectorcraftApp) -> bool {
+pub(crate) fn editing_current_drawing(app: &VectorwaraqApp) -> bool {
     app.three_d_dialog.as_ref().is_some_and(|s| s.is_current_drawing(app))
 }
 
 /// Gives the gizmo and the outline the open dialog; `None` when there is none.
-pub(crate) fn with_fields<R>(app: &mut VectorcraftApp, f: impl FnOnce(&mut HostedParamDialog) -> R) -> Option<R> {
+pub(crate) fn with_fields<R>(app: &mut VectorwaraqApp, f: impl FnOnce(&mut HostedParamDialog) -> R) -> Option<R> {
     let id = app.three_d_dialog.as_ref()?.id;
     dialog_of(app, id, f)
 }
 
 /// Whether the artboard shows the rotation and light gizmos.
-pub(crate) fn gizmo_shown(app: &VectorcraftApp) -> bool {
+pub(crate) fn gizmo_shown(app: &VectorwaraqApp) -> bool {
     peek(app, HostedParamDialog::is_previewing).unwrap_or(false)
 }
 
 /// The hint the status bar and the dialog show; `None` when no 3D dialog is open.
-pub(crate) fn hint(app: &VectorcraftApp) -> Option<&'static str> {
+pub(crate) fn hint(app: &VectorwaraqApp) -> Option<&'static str> {
     let effect = app.three_d_dialog.as_ref()?.effect.clone();
     peek(app, |d| hint_for(&effect, d.is_previewing(), d.fields()))
 }
@@ -341,8 +341,8 @@ pub(crate) fn hint_for(effect: &str, previewing: bool, fields: &DialogFields) ->
 
 /// The surfaces Map Art numbers, kept in the canvas cache until the document, the object or a setting that shapes the
 /// solid changes (the maps themselves do not).
-fn surfaces(app: &mut VectorcraftApp, s: &Session, fields: &DialogFields, params: &Map<String, Value>) -> Option<Arc<Vec<MapSurface>>> {
-    if !vectorcraft_effects::takes_map_art(&s.effect) || fields.text("__page") != Some(MAP_ART_PAGE) {
+fn surfaces(app: &mut VectorwaraqApp, s: &Session, fields: &DialogFields, params: &Map<String, Value>) -> Option<Arc<Vec<MapSurface>>> {
+    if !vectorwaraq_effects::takes_map_art(&s.effect) || fields.text("__page") != Some(MAP_ART_PAGE) {
         return None;
     }
     let st = app.session.active()?;
@@ -359,13 +359,13 @@ fn surfaces(app: &mut VectorcraftApp, s: &Session, fields: &DialogFields, params
     {
         return Some(kept.clone());
     }
-    let listed = Arc::new(vectorcraft_effects::map_surfaces_with(Some(&st.doc), st.doc.node(object)?, (item, s.index), &s.effect, &key.params)?);
+    let listed = Arc::new(vectorwaraq_effects::map_surfaces_with(Some(&st.doc), st.doc.node(object)?, (item, s.index), &s.effect, &key.params)?);
     app.canvas.map_surfaces = Some((key, listed.clone()));
     Some(listed)
 }
 
 /// Refresh drop eligibility before the dialog can receive a release in this frame.
-pub(crate) fn sync_graphics_source(app: &VectorcraftApp) {
+pub(crate) fn sync_graphics_source(app: &VectorwaraqApp) {
     let Some(open) = &app.three_d_dialog else { return };
     let source = open.source.filter(|&(uid, reverts)| app.session.documents().iter().any(|d| (d.uid, d.reverts) == (uid, reverts)));
     open.data.write().unwrap_or_else(PoisonError::into_inner).document = source;
@@ -374,7 +374,7 @@ pub(crate) fn sync_graphics_source(app: &VectorcraftApp) {
 /// Once per frame: refreshes the rows' data, runs the preview, and, with Preview off, tries the values so the dialog
 /// still says why OK would fail. `refuse` is called only from a result this pump produced: an idle pump leaves a
 /// refusal standing until the values change.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some(mut s) = app.three_d_dialog.take() else { return };
     let current = s.is_current_drawing(app);
     // A dialog that closed is finished by the held drain (OK or Cancel), which owns the session's end.
@@ -423,7 +423,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
 }
 
 /// Ends an unchanged 3D interaction without advancing the revision or recording a temporary command as an action.
-fn finish_unchanged_preview(app: &mut VectorcraftApp) -> bool {
+fn finish_unchanged_preview(app: &mut VectorwaraqApp) -> bool {
     let Some(doc) = app.session.active_mut() else { return false };
     let Some(interaction) = doc.interaction.as_mut() else { return false };
     if !Arc::ptr_eq(&doc.doc, &interaction.doc) || doc.selection != *interaction.selection {
@@ -435,7 +435,7 @@ fn finish_unchanged_preview(app: &mut VectorcraftApp) -> bool {
 }
 
 /// With Preview off, try changed values as a temporary interaction to expose engine refusals.
-fn try_values(app: &mut VectorcraftApp, label: &str, cmd: &str, params: &Value) -> Result<(), String> {
+fn try_values(app: &mut VectorwaraqApp, label: &str, cmd: &str, params: &Value) -> Result<(), String> {
     app.begin_interaction(label)?;
     let verdict = app.session.preview(cmd, params).map(|_| ()).map_err(|error| match error {
         EngineError::BadParams { msg, .. } => msg,
@@ -452,14 +452,14 @@ pub(crate) mod tests_support;
 
 #[cfg(test)]
 mod unchanged_tests {
-    use craft::ui::dialog::{HeldOk, StackDialog as _};
+    use waraq::ui::dialog::{HeldOk, StackDialog as _};
 
     use super::tests_support::ThreeD;
     use super::*;
     use serde_json::json;
 
     fn existing_effect(effect: &str) -> ThreeD {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
         app.run("shape.rectangle", json!({"x": 50, "y": 50, "width": 100, "height": 100})).unwrap();
         app.run("effect.apply", json!({"effect": effect, "item": null, "params": {"rotationX": 12.345}})).unwrap();
@@ -470,7 +470,7 @@ mod unchanged_tests {
 
     #[test]
     fn unchanged_three_d_dialog_approval_keeps_the_exact_document_and_history() {
-        for effect in [vectorcraft_effects::EXTRUDE, vectorcraft_effects::CLASSIC_EXTRUDE] {
+        for effect in [vectorwaraq_effects::EXTRUDE, vectorwaraq_effects::CLASSIC_EXTRUDE] {
             for preview in [false, true] {
                 let mut h = existing_effect(effect);
                 let (document, undo, revision) = {
@@ -493,7 +493,7 @@ mod unchanged_tests {
 
     #[test]
     fn unchanged_three_d_dialog_preview_cancel_and_ok_record_no_action_steps() {
-        let effect = vectorcraft_effects::CLASSIC_EXTRUDE;
+        let effect = vectorwaraq_effects::CLASSIC_EXTRUDE;
         for preview in [false, true] {
             for accept in [false, true] {
                 let mut h = existing_effect(effect);
@@ -516,7 +516,7 @@ mod unchanged_tests {
 
     #[test]
     fn refused_three_d_preview_confirmation_retries_the_same_draft() {
-        let effect = vectorcraft_effects::CLASSIC_EXTRUDE;
+        let effect = vectorwaraq_effects::CLASSIC_EXTRUDE;
         let mut h = existing_effect(effect);
         let (document, selection, undo, redo, revision, start) = {
             let app = h.app();
@@ -581,7 +581,7 @@ mod unchanged_tests {
 
     #[test]
     fn three_d_dialog_changed_options_commit_once_or_cancel() {
-        for effect in [vectorcraft_effects::EXTRUDE, vectorcraft_effects::CLASSIC_EXTRUDE] {
+        for effect in [vectorwaraq_effects::EXTRUDE, vectorwaraq_effects::CLASSIC_EXTRUDE] {
             for preview in [false, true] {
                 for accept in [false, true] {
                     let mut h = existing_effect(effect);
@@ -620,45 +620,45 @@ mod unchanged_tests {
 
 #[cfg(test)]
 mod drawing_tests {
-    use craft::ui::dialog::StackDialog as _;
+    use waraq::ui::dialog::StackDialog as _;
     use serde_json::json;
-    use vectorcraft_doc::NodeId;
-    use vectorcraft_effects::EXTRUDE;
+    use vectorwaraq_doc::NodeId;
+    use vectorwaraq_effects::EXTRUDE;
 
     use super::*;
 
-    fn drawing() -> (VectorcraftApp, u64) {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+    fn drawing() -> (VectorwaraqApp, u64) {
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default()));
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         let node = rectangle(&mut app, 10);
         (app, node)
     }
 
-    fn rectangle(app: &mut VectorcraftApp, x: u32) -> u64 {
+    fn rectangle(app: &mut VectorwaraqApp, x: u32) -> u64 {
         app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 40, "height": 40})).unwrap()["id"].as_u64().unwrap()
     }
 
-    fn second_drawing(app: &mut VectorcraftApp) -> u64 {
+    fn second_drawing(app: &mut VectorwaraqApp) -> u64 {
         app.run("file.new", json!({"width": 220, "height": 220})).unwrap();
         rectangle(app, 80)
     }
 
-    fn open_effect(app: &mut VectorcraftApp, preview: bool) {
+    fn open_effect(app: &mut VectorwaraqApp, preview: bool) {
         app.run("effect.dialog", json!({"effect": EXTRUDE})).unwrap();
         let ctx = app.ui_ctx.clone().unwrap();
         with_fields(app, |dialog| dialog.set_json_field(&ctx, "preview", json!(preview))).unwrap().unwrap();
     }
 
-    fn applied(app: &VectorcraftApp, node: u64) -> Vec<String> {
+    fn applied(app: &VectorwaraqApp, node: u64) -> Vec<String> {
         app.session.active().unwrap().doc.node(NodeId(node)).unwrap().appearance.effects.iter().map(|effect| effect.id.clone()).collect()
     }
 
-    fn frame(app: &mut VectorcraftApp) {
+    fn frame(app: &mut VectorwaraqApp) {
         let ctx = app.ui_ctx.clone().unwrap();
         super::super::host::pump(app, &ctx);
     }
 
-    fn hold_ok(app: &VectorcraftApp) {
+    fn hold_ok(app: &VectorwaraqApp) {
         let ctx = app.ui_ctx.clone().unwrap();
         let id = app.three_d_dialog.as_ref().unwrap().id;
         assert!(!app.dialogs().unwrap().with(|host| host.confirm_by_id(&ctx, id)));
@@ -743,15 +743,15 @@ mod drawing_tests {
         let (mut app, original) = drawing();
         open_effect(&mut app, true);
         frame(&mut app);
-        app.run("effect.dialog", json!({"effect": vectorcraft_effects::REVOLVE})).unwrap();
+        app.run("effect.dialog", json!({"effect": vectorwaraq_effects::REVOLVE})).unwrap();
         let ctx = app.ui_ctx.clone().unwrap();
         with_fields(&mut app, |dialog| dialog.set_json_field(&ctx, "preview", json!(true))).unwrap().unwrap();
         frame(&mut app);
         assert!(app.three_d_dialog.is_some(), "a replaced 3D dialog's Cancel removed the new opening");
-        assert_eq!(applied(&app, original), [vectorcraft_effects::REVOLVE]);
+        assert_eq!(applied(&app, original), [vectorwaraq_effects::REVOLVE]);
         hold_ok(&app);
         frame(&mut app);
-        assert_eq!(applied(&app, original), [vectorcraft_effects::REVOLVE]);
+        assert_eq!(applied(&app, original), [vectorwaraq_effects::REVOLVE]);
     }
 
     #[test]
@@ -783,8 +783,8 @@ mod drawing_tests {
         let (mut app, original) = drawing();
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        let folder = vectorcraft_testkit::TempDir::new("three-d-opening-revert");
-        let path = folder.join("drawing.vectorcraft");
+        let folder = vectorwaraq_testkit::TempDir::new("three-d-opening-revert");
+        let path = folder.join("drawing.vectorwaraq");
         app.run("file.saveAs", json!({"path": path})).unwrap();
         rectangle(&mut app, 80);
         app.run("select.set", json!({"ids": [original]})).unwrap();

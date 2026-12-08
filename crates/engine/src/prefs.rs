@@ -11,14 +11,14 @@ pub enum DrawMode {
 }
 
 /// Plug-ins & Scratch Disks › Plug-in Instruction Budget: the instructions an object filter's run
-/// may use ([`vectorcraft_plugins::Plugin::large_limits`]).
+/// may use ([`vectorwaraq_plugins::Plugin::large_limits`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum PluginBudget {
     /// The plug-in's own limits.
     #[default]
     Normal,
-    /// At least [`vectorcraft_plugins::LARGE_FUEL`] instructions besides those for each byte of
+    /// At least [`vectorwaraq_plugins::LARGE_FUEL`] instructions besides those for each byte of
     /// input; the time budget is unchanged.
     Large,
 }
@@ -34,8 +34,8 @@ fn plugin_budget<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<
 /// no longer has reads as the default.
 fn language_tag<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<String, D::Error> {
     let saved = <String as serde::Deserialize>::deserialize(d)?;
-    let tag = vectorcraft_doc::setup::char_language(&saved).ok().flatten();
-    Ok(tag.or_else(|| vectorcraft_doc::setup::LANGUAGES.first().map(|(_, t, _)| *t)).unwrap_or_default().to_string())
+    let tag = vectorwaraq_doc::setup::char_language(&saved).ok().flatten();
+    Ok(tag.or_else(|| vectorwaraq_doc::setup::LANGUAGES.first().map(|(_, t, _)| *t)).unwrap_or_default().to_string())
 }
 
 /// Application preferences (Edit → Preferences). Every field is reachable through `prefs.get` /
@@ -120,7 +120,7 @@ pub struct Prefs {
     /// sooner. Off, every key runs on its press and the dialog shows no Hold column.
     pub hold_shortcuts: bool,
     /// Seconds a key with a hold shortcut must stay down before the hold shortcut runs (Hold
-    /// Shortcut Delay, 0.2 to 1.0). VectorCraft's own default, 0.35.
+    /// Shortcut Delay, 0.2 to 1.0). VectorWaraq's own default, 0.35.
     pub key_hold_delay: f64,
     /// With View › Show Bounding Box on, the bounding box stays visible while a drag moves the
     /// selection, and the shape tools that show it draw it around the shape being drawn. Off (the
@@ -218,7 +218,7 @@ pub struct Prefs {
     pub slice_line_color: String,
     // Hyphenation
     /// Default Language: the BCP 47 tag of the language new type takes when its document's language
-    /// is the default ([`vectorcraft_doc::setup::LANGUAGES`]).
+    /// is the default ([`vectorwaraq_doc::setup::LANGUAGES`]).
     #[serde(deserialize_with = "language_tag")]
     pub hyphenation_language: String,
     pub hyphenation_exceptions: String,
@@ -262,7 +262,7 @@ pub struct Prefs {
     pub system_title_bar: bool,
     /// Linux and the BSDs: draw the app bar as the title bar in sessions where the desktop draws
     /// the frame (X11, Wayland compositors with server-side decorations, XWayland), as on GNOME.
-    /// Read when the app starts; System Title Bar and `VECTORCRAFT_TITLEBAR` set to `app`, `system` or `desktop` take precedence over it.
+    /// Read when the app starts; System Title Bar and `VECTORWARAQ_TITLEBAR` set to `app`, `system` or `desktop` take precedence over it.
     pub app_title_bar: bool,
     // Performance
     pub gpu_performance: bool,
@@ -278,7 +278,7 @@ pub struct Prefs {
     pub gpu_preference: String,
     /// The desktop app's window presents without vsync, with frames capped at 240 a second (#6013).
     /// Read at startup (it takes effect after a restart); `--present-mode` and
-    /// `VECTORCRAFT_PRESENT_MODE` take precedence over it.
+    /// `VECTORWARAQ_PRESENT_MODE` take precedence over it.
     pub low_latency_drawing: bool,
     pub history_states: u32,
     pub real_time_drawing: bool,
@@ -350,10 +350,10 @@ pub struct Prefs {
     pub pathfinder: PathfinderOptions,
     /// Character panel › Show Snap to Glyph Options: which guides View › Snap to Glyph gives
     /// (`view.snapToGlyph.options`; a preference group, see [`cmd::prefscmds::PREF_GROUPS`]).
-    pub glyph_snap: vectorcraft_tools::GlyphSnap,
+    pub glyph_snap: vectorwaraq_tools::GlyphSnap,
     /// Pixel Snapping Options: whether View › Snap to Pixel snaps drawing, moving and scaling
     /// (`view.snapToPixel.options`; a preference group, see [`cmd::prefscmds::PREF_GROUPS`]).
-    pub pixel_snap: vectorcraft_tools::PixelSnap,
+    pub pixel_snap: vectorwaraq_tools::PixelSnap,
     /// Edit → Transparency Flattener Presets: the user's presets (the built-in ones aren't stored).
     /// Not a `prefs.set` key or group (resetting the preferences keeps them): `flattener.presets.*`
     /// edit it.
@@ -372,7 +372,7 @@ pub struct Prefs {
     /// Width profiles saved to the Stroke panel's Profile list (`stroke.widthProfile.*`). Not a
     /// Preferences dialog field, so it has no [`cmd::prefscmds::PREF_SPECS`] row.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub width_profiles: Vec<vectorcraft_doc::SavedProfile>,
+    pub width_profiles: Vec<vectorwaraq_doc::SavedProfile>,
     /// The order of the Profile list's rows after Uniform (`stroke.widthProfile.move`): built-in ids and saved
     /// profile names. Empty is the default order, the built-ins and then the saved profiles. Not a Preferences
     /// dialog field, so resetting the preferences keeps it; Reset Profiles clears it.
@@ -397,17 +397,17 @@ pub struct Prefs {
     /// Edit → PDF Presets: the user's presets (the built-in ones aren't stored). A local library,
     /// not a Preferences dialog field: resetting the preferences keeps it; `pdf.preset.*` edit it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub pdf_presets: Vec<vectorcraft_pdf::PdfPreset>,
+    pub pdf_presets: Vec<vectorwaraq_pdf::PdfPreset>,
     /// File → Export for Screens: the user's batch export presets (`document.exportPresets.*`;
     /// the built-in ones aren't stored). A local library, not a Preferences dialog field.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub screen_export_presets: Vec<cmd::fileio::ScreenExportPreset>,
     // File Handling (continued)
-    /// Where Save as Template and New from Template start ("" = `Documents/VectorCraft Templates`).
+    /// Where Save as Template and New from Template start ("" = `Documents/VectorWaraq Templates`).
     pub templates_folder: String,
     /// File Handling → Use System Defaults for Edit Original (#5236): Links panel › Edit Original
     /// opens a linked file in the system's default app for it; off, in the app that made it
-    /// (PhotoCraft for a raster image, where it is installed; the system's app otherwise).
+    /// (PhotoWaraq for a raster image, where it is installed; the system's app otherwise).
     pub edit_original_system_defaults: bool,
     /// Open older native files as "<name> [Converted]" so Save asks for a new name.
     pub append_converted: bool,
@@ -418,7 +418,7 @@ pub struct Prefs {
     /// Preferences dialog field: resetting the preferences keeps it; `webExport.presets.*` edit it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub web_export_presets: Vec<cmd::webexport::WebPreset>,
-    /// The VectorCraft Options a native Save or Save As used last (Preview, Embed ICC Profiles,
+    /// The VectorWaraq Options a native Save or Save As used last (Preview, Embed ICC Profiles,
     /// Create PDF-Compatible File…; not the artboards it picked, nor Use Compression, which its
     /// preference decides): `file.formatOptions` offers them for a document not yet saved as a
     /// native file. Not a Preferences dialog field.
@@ -453,7 +453,7 @@ pub struct Prefs {
     /// one of [`crate::DRAWS_SHAPE`], shows the Transform panel.
     pub show_on_shape_creation: bool,
     /// The tools' persistent options by store (a tool id, or a store a family shares: `liquify`
-    /// holds the Liquify tools' Global Brush Dimensions), see [`vectorcraft_tools::settings`]:
+    /// holds the Liquify tools' Global Brush Dimensions), see [`vectorwaraq_tools::settings`]:
     /// kept across tool switches and saved with the preferences. Not a Preferences dialog field:
     /// resetting the preferences keeps them; `tool.setOption` edits them.
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
@@ -468,22 +468,22 @@ pub struct Prefs {
     /// library, not a Preferences dialog field: resetting the preferences keeps it;
     /// `perspective.presets.*` edit it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub perspective_presets: Vec<vectorcraft_tools::distort::perspective::GridDefinition>,
+    pub perspective_presets: Vec<vectorwaraq_tools::distort::perspective::GridDefinition>,
     /// Blend Options set with no blend selected: what new blends start with
     /// (`object.blend.options`; none: Smooth Color, Align to Page). A tool setting, not a
     /// Preferences dialog field: it has no [`cmd::prefscmds::PREF_SPECS`] row and resetting the
     /// preferences keeps it.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub blend_options: Option<vectorcraft_doc::live::BlendDefaults>,
+    pub blend_options: Option<vectorwaraq_doc::live::BlendDefaults>,
     /// Perspective Grid Options (double-click the Perspective Grid tool): whether the Plane
     /// Switching Widget shows and where (`perspective.widget.options`).
-    pub perspective_widget: vectorcraft_tools::distort::perspective::widget::WidgetOptions,
+    pub perspective_widget: vectorwaraq_tools::distort::perspective::widget::WidgetOptions,
     /// What names and codes in other apps' shortcut sets stand for, as the user confirmed them on
     /// import (`importMatches.*`). A local library, not a Preferences dialog field: resetting the
     /// preferences keeps it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub import_matches: Vec<cmd::importmatches::ImportMatch>,
-    /// The values scripts store with `app.preferences` under keys that are not VectorCraft
+    /// The values scripts store with `app.preferences` under keys that are not VectorWaraq
     /// preferences. Not a Preferences dialog field: it has no [`cmd::prefscmds::PREF_SPECS`] row,
     /// and resetting the preferences keeps it.
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
@@ -513,7 +513,7 @@ impl PartialEq for ScriptPreference {
     }
 }
 
-/// The default Hold Shortcut Delay, in seconds (VectorCraft's own value).
+/// The default Hold Shortcut Delay, in seconds (VectorWaraq's own value).
 pub const KEY_HOLD_DELAY: f64 = 0.35;
 /// The range of the Hold Shortcut Delay, in seconds.
 pub const KEY_HOLD_DELAY_RANGE: (f64, f64) = (0.2, 1.0);
@@ -661,7 +661,7 @@ impl Default for Prefs {
             object_highlighting: true,
             transform_tools_guides: true,
             construction_guides: true,
-            construction_angles: s(vectorcraft_tools::guides::DEFAULT_CONSTRUCTION_ANGLES),
+            construction_angles: s(vectorwaraq_tools::guides::DEFAULT_CONSTRUCTION_ANGLES),
             anchor_path_labels: true,
             measurement_labels: true,
             spacing_guides: true,
@@ -726,7 +726,7 @@ impl Default for Prefs {
             touch_gestures: true,
             override_char_color: true,
             pattern_tile_edge_color: {
-                let [r, g, b] = vectorcraft_doc::LAYER_COLORS[0].1;
+                let [r, g, b] = vectorwaraq_doc::LAYER_COLORS[0].1;
                 Color::rgb8(r, g, b).to_hex()
             },
             eyedropper: Default::default(),

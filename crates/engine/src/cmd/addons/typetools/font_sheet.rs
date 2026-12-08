@@ -6,9 +6,9 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Node, NodeKind, TextObject, TextRun};
-use vectorcraft_geom::{Affine, Point, Rect, Shape};
-use vectorcraft_text::{FontDb, FontMatch};
+use vectorwaraq_doc::{Node, NodeKind, TextObject, TextRun};
+use vectorwaraq_geom::{Affine, Point, Rect, Shape};
+use vectorwaraq_text::{FontDb, FontMatch};
 
 use super::super::super::create::{new_type_para, new_type_style};
 use super::super::super::panelcmds::artboard_at;
@@ -223,7 +223,7 @@ fn font_sheet_in(s: &mut Session, p: &Value, db: &FontDb) -> Result<Value> {
             let wanted = db.canonical(&family, "").0;
             match db.face(&sample.font_family, &sample.font_style) {
                 Some(face) if face.family.eq_ignore_ascii_case(&wanted) && style.as_ref().is_none_or(|st| face.style.eq_ignore_ascii_case(st)) => {
-                    let drawn = |t: &str| vectorcraft_text::drawn_chars(t, sample.digits).all(|c| face.covers(c));
+                    let drawn = |t: &str| vectorwaraq_text::drawn_chars(t, sample.digits).all(|c| face.covers(c));
                     let capitals = || text.chars().flat_map(char::to_uppercase).collect::<String>();
                     (true, drawn(&text) && (!caps || drawn(&capitals())))
                 }
@@ -327,14 +327,14 @@ fn laid_out(first: TextRun, more: Option<TextRun>, system_layout: bool) -> TextO
     let mut t = TextObject::point(Point::ZERO, "", first.style.clone());
     t.runs = std::iter::once(first).chain(more).collect();
     // Every paragraph is aligned left, right-to-left ones too, so each starts at the column's edge.
-    t.para = vectorcraft_doc::ParaStyle { justify: vectorcraft_doc::Justify::Left, ..new_type_para() };
+    t.para = vectorwaraq_doc::ParaStyle { justify: vectorwaraq_doc::Justify::Left, ..new_type_para() };
     t.system_layout = system_layout;
     t.normalize_paras();
-    let layout = vectorcraft_text::layout(FontDb::global(), &t);
+    let layout = vectorwaraq_text::layout(FontDb::global(), &t);
     t.cached_bounds = Some(layout.bounds);
     t.cached_baselines = layout.baselines();
     let mut ink = layout.run_ink_bounds.clone();
-    for (run, bar) in vectorcraft_text::decorations(&layout, FontDb::global(), &t) {
+    for (run, bar) in vectorwaraq_text::decorations(&layout, FontDb::global(), &t) {
         if let Some(bounds) = ink.get_mut(run) {
             let bar = bar.bounding_box();
             *bounds = Some(bounds.map_or(bar, |bounds| bounds.union(bar)));

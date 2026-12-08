@@ -1073,7 +1073,7 @@
 	Texturizer…	Teksturowanie…
 	System Title Bar	Systemowy pasek tytułu
 	VectorWaraq Title Bar on Every Desktop	Pasek tytułu VectorWaraq na każdym pulpicie
-	The VECTORCRAFT_TITLEBAR environment variable chooses the title bar while it is set.	Dopóki zmienna środowiskowa VECTORCRAFT_TITLEBAR jest ustawiona, to ona wybiera pasek tytułu.
+	The VECTORWARAQ_TITLEBAR environment variable chooses the title bar while it is set.	Dopóki zmienna środowiskowa VECTORWARAQ_TITLEBAR jest ustawiona, to ona wybiera pasek tytułu.
 	System Title Bar takes precedence over this option while it is on.	Dopóki Systemowy pasek tytułu jest włączony, ma pierwszeństwo przed tą opcją.
 	This desktop draws the window's title bar with this option on or off while VectorWaraq Title Bar on Every Desktop is off.	Dopóki Pasek tytułu VectorWaraq na każdym pulpicie jest wyłączony, ten pulpit rysuje pasek tytułu okna niezależnie od tego, czy ta opcja jest włączona.
 	Exit	Zakończ
@@ -4571,7 +4571,7 @@ axis	Both	Obie
 	Width	Szerokość
 	:	:
 effect	Regular	Normalny
-	Saving Poster.vectorcraft	Zapisywanie Poster.vectorcraft
+	Saving Poster.vectorwaraq	Zapisywanie Poster.vectorwaraq
 	Community	Społeczność
 	Hide Bar	Ukryj pasek
 	More Options	Więcej opcji
@@ -4788,8 +4788,8 @@ font-technology	Variable	Zmienne
 	From now on, documents you open or create open as tabs; off, each opens in a floating window. Documents already open stay where they are.	Od teraz dokumenty, które otwierasz lub tworzysz, otwierają się jako karty; po wyłączeniu każdy otwiera się w pływającym oknie. Już otwarte dokumenty zostają na swoim miejscu.
 	Makes the document tabs taller and their names larger.	Sprawia, że karty dokumentów są wyższe, a ich nazwy większe.
 	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own.	Od następnego uruchomienia system rysuje pasek tytułu okna tam, gdzie VectorWaraq w przeciwnym razie rysowałby własny.
-	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORCRAFT_TITLEBAR variable takes precedence.	Od następnego uruchomienia system rysuje pasek tytułu okna tam, gdzie VectorWaraq w przeciwnym razie rysowałby własny; w systemach Linux i BSD pierwszeństwo ma zmienna VECTORCRAFT_TITLEBAR.
-	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORCRAFT_TITLEBAR variable chooses it.	Od następnego uruchomienia VectorWaraq rysuje pasek tytułu okna nawet tam, gdzie narysowałoby go środowisko pulpitu, chyba że Systemowy pasek tytułu jest włączony lub wybiera go zmienna VECTORCRAFT_TITLEBAR.
+	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORWARAQ_TITLEBAR variable takes precedence.	Od następnego uruchomienia system rysuje pasek tytułu okna tam, gdzie VectorWaraq w przeciwnym razie rysowałby własny; w systemach Linux i BSD pierwszeństwo ma zmienna VECTORWARAQ_TITLEBAR.
+	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORWARAQ_TITLEBAR variable chooses it.	Od następnego uruchomienia VectorWaraq rysuje pasek tytułu okna nawet tam, gdzie narysowałoby go środowisko pulpitu, chyba że Systemowy pasek tytułu jest włączony lub wybiera go zmienna VECTORWARAQ_TITLEBAR.
 	Makes the interface larger or smaller; art on the canvas keeps its size at the same zoom.	Powiększa lub pomniejsza interfejs; kompozycja na płótnie zachowuje rozmiar przy tym samym powiększeniu.
 	The tool pointers VectorWaraq draws grow and shrink with UI Scaling; off, they keep their size.	Wskaźniki narzędzi rysowane przez VectorWaraq rosną i maleją wraz ze Skalowaniem interfejsu; po wyłączeniu zachowują swój rozmiar.
 	The language of the interface; Auto uses the system's language. The dialog switches language as soon as you choose one.	Język interfejsu; Auto używa języka systemu. Okno dialogowe zmienia język, gdy tylko go wybierzesz.
@@ -9238,7 +9238,7 @@ breakText	Glyphs	Glify
 @msg	EPS flattener: {e}	Spłaszczanie EPS: {e}
 @msg	EPS options: {e}	Opcje EPS: {e}
 @msg	EPS {field} `{s}`: {allowed}	EPS {field} `{s}`: {allowed}
-@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorcraft	Eksportuj na ekrany zapisuje formaty png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai lub vectorcraft
+@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorwaraq	Eksportuj na ekrany zapisuje formaty png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai lub vectorwaraq
 @msg	Flare click coordinates must be finite numbers	Współrzędne kliknięcia rozbłysku muszą być liczbami skończonymi
 @msg	HTML Text applies to object slices of type only	Tekst HTML dotyczy tylko plasterków obiektów tekstowych
 @msg	Identify Objects By is XML ID: the name must be a valid XML ID (start with a letter, underscore or colon; no spaces)	Opcja Identyfikuj obiekty według ma wartość ID XML: nazwa musi być prawidłowym ID XML (zaczynać się od litery, podkreślenia lub dwukropka; bez spacji)

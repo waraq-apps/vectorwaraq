@@ -2,7 +2,7 @@
 //! catalog (`*.tsv`, see `zh-hant.tsv` for the format) maps them to display text at render time.
 //! Command ids, menu paths used for logic, the control channel, the CLI and MCP never see
 //! translated text, so agents and scripts are unaffected. A string without a translation is shown
-//! in English. The catalogs are read by `craft-i18n`; this module is the app's face on it.
+//! in English. The catalogs are read by `waraq-i18n`; this module is the app's face on it.
 //!
 //! # Adding a language
 //! 1. Add `xx.tsv` next to `zh-hant.tsv` (copy its header; translate from the *meaning* of the
@@ -26,23 +26,23 @@
 //!   the placeholders are translated in turn (the reason after `: {e}` is often a message too).
 //!   A `@msgplural` row is a template with a count: its source holds the English `one|other`
 //!   forms, its translation the language's plural forms, and the `{n}` value picks the form;
-//!   [`msg_n`] writes such a message in English. How rows match a message is `craft-i18n`'s.
+//!   [`msg_n`] writes such a message in English. How rows match a message is `waraq-i18n`'s.
 
-// PLAN: crates/ui-egui/Cargo.toml needs `craft-i18n = { workspace = true }`; the manifest is not in
+// PLAN: crates/ui-egui/Cargo.toml needs `waraq-i18n = { workspace = true }`; the manifest is not in
 // this set's Files table.
 use std::borrow::Cow;
 use std::io::Read as _;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
-use craft::i18n::{CatalogSource, I18n, fmt_plain};
+use waraq::i18n::{CatalogSource, I18n, fmt_plain};
 
-pub use craft::i18n::Lang;
+pub use waraq::i18n::Lang;
 
 // The catalogs of every language but English (the source language), by code: `CATALOGS`, each
 // `(code, Brotli-compressed text, text length in bytes, the language's name in itself or "")`,
 // which `build.rs` writes from `i18n/*.tsv`.
-// English is reserved by `craft-i18n` and has no catalog.
+// English is reserved by `waraq-i18n` and has no catalog.
 include!(concat!(env!("OUT_DIR"), "/i18n_catalogs.rs"));
 
 /// One entry of [`CATALOGS`].
@@ -88,14 +88,14 @@ fn offered_codes(web: bool, faces: &[&[&str]]) -> Vec<&'static str> {
     CATALOGS.iter().map(|(code, ..)| *code).filter(|code| !web || has_face_for(code, faces)).collect()
 }
 
-/// Scripts the interface's own faces draw in every build: Latin, Cyrillic and Greek (the craft
+/// Scripts the interface's own faces draw in every build: Latin, Cyrillic and Greek (the waraq
 /// font stack's default app scripts).
 const APP_SCRIPTS: &[&str] = &["Latn", "Cyrl", "Grek"];
 
-/// Whether the interface can draw every script craft-i18n lists for language `code`: each is one
+/// Whether the interface can draw every script waraq-i18n lists for language `code`: each is one
 /// of [`APP_SCRIPTS`] or a script that one of `faces` (each face's script tags) is tagged with.
 fn has_face_for(code: &str, faces: &[&[&str]]) -> bool {
-    craft::i18n::scripts(code)
+    waraq::i18n::scripts(code)
         .iter()
         .map(|s| s.code())
         .all(|script| APP_SCRIPTS.contains(&script) || faces.iter().any(|tags| tags_cover(tags, script)))
@@ -117,15 +117,15 @@ fn tags_cover(tags: &[&str], script: &str) -> bool {
     })
 }
 
-/// The script tags of the interface's faces: the embedded craft-fonts faces, and on the web the
+/// The script tags of the interface's faces: the embedded waraq-fonts faces, and on the web the
 /// faces the interface font stack serves (`SERVED_FONTS`, the `startup` and `demand` lines of
 /// `crates/text/web-fonts.txt`) and fetches when its text needs one of their scripts.
 fn interface_face_scripts() -> Vec<&'static [&'static str]> {
     #[cfg(target_arch = "wasm32")]
-    let served = vectorcraft_text::SERVED_FONTS.iter().map(|f| f.scripts);
+    let served = vectorwaraq_text::SERVED_FONTS.iter().map(|f| f.scripts);
     #[cfg(not(target_arch = "wasm32"))]
     let served = std::iter::empty();
-    vectorcraft_text::CRAFT_FONTS.iter().map(|f| f.scripts).chain(served).collect()
+    vectorwaraq_text::WARAQ_FONTS.iter().map(|f| f.scripts).chain(served).collect()
 }
 
 /// The one catalog set of the process, built on first use. A catalog is unpacked on the first
@@ -136,7 +136,7 @@ fn shared_cell() -> &'static Arc<I18n> {
         let offered = offered_codes(cfg!(target_arch = "wasm32"), &interface_face_scripts());
         let (i18n, problems) = I18n::from_sources(sources(CATALOGS, unpack), &offered);
         for problem in problems {
-            log::warn!("vectorcraft: interface language catalog: {problem}");
+            log::warn!("vectorwaraq: interface language catalog: {problem}");
         }
         Arc::new(i18n)
     })
@@ -158,7 +158,7 @@ fn offered() -> &'static [Lang] {
     OFFERED.get_or_init(|| i18n().languages())
 }
 
-/// What the app asks of a [`Lang`] besides what `craft-i18n` gives it.
+/// What the app asks of a [`Lang`] besides what `waraq-i18n` gives it.
 pub trait LangExt: Sized {
     /// The language's code, lowercase BCP 47 (`ja`, `zh-hant`, `pt-br`). Also the
     /// `interfaceLanguage` value.
@@ -245,8 +245,8 @@ pub fn system_lang() -> Lang {
         return Lang::EN;
     }
     *SYSTEM.get_or_init(|| {
-        // `VECTORCRAFT_LOCALE` (a `:` list) overrides everything, also handy for screenshots.
-        let forced = std::env::var("VECTORCRAFT_LOCALE")
+        // `VECTORWARAQ_LOCALE` (a `:` list) overrides everything, also handy for screenshots.
+        let forced = std::env::var("VECTORWARAQ_LOCALE")
             .ok()
             .and_then(|list| list.split(':').filter(|tag| !is_c_locale(tag)).find_map(|tag| i18n().match_tag(tag)));
         forced.unwrap_or_else(|| i18n().system_lang())
@@ -305,8 +305,8 @@ pub fn t(s: &str) -> &str {
 /// The words of the native Replace question that a Save panel asks over an existing file, in the
 /// current language.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn replace_words() -> craft::dialogs::service::ReplaceWords {
-    craft::dialogs::service::ReplaceWords {
+pub fn replace_words() -> waraq::dialogs::service::ReplaceWords {
+    waraq::dialogs::service::ReplaceWords {
         title: t("Replace").to_string(),
         question: t("“{name}” already exists. Replace it?").to_string(),
         replace: t("Replace").to_string(),
@@ -359,7 +359,7 @@ pub fn t_id<'a>(id: &str, label: &'a str) -> &'a str {
 pub fn effect_menu_label(lang: Lang, id: &str) -> Option<String> {
     match built_in_effect_label(id) {
         Some(label) => Some(tr_id(lang, id, label).to_string()),
-        None => vectorcraft_plugins::effect::plugin_id(id).and_then(|_| vectorcraft_effects::effect_info(id)).map(|info| info.label.to_string()),
+        None => vectorwaraq_plugins::effect::plugin_id(id).and_then(|_| vectorwaraq_effects::effect_info(id)).map(|info| info.label.to_string()),
     }
 }
 
@@ -376,7 +376,7 @@ pub fn has_effect_name(lang: Lang, id: &str) -> bool {
 
 /// The English Effect menu label of built-in effect `id`.
 fn built_in_effect_label(id: &str) -> Option<&'static str> {
-    vectorcraft_effects::built_in_effect(id).map(|(_, label)| label)
+    vectorwaraq_effects::built_in_effect(id).map(|(_, label)| label)
 }
 
 /// Fill `{name}` placeholders in one pass: a value that holds `{name}` text stays as it is.

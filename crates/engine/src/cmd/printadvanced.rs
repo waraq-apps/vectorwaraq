@@ -6,11 +6,11 @@
 
 use std::sync::Arc;
 
-use vectorcraft_doc::marks::outset;
-use vectorcraft_doc::{Document, ImageBlob, ImageObject, LayerColor, Node, NodeKind};
-use vectorcraft_geom::{Affine, Rect};
-use vectorcraft_pdf::{OutputMode, PrintOverprints, PrintSettings};
-use vectorcraft_render::{AntiAlias, RenderOptions};
+use vectorwaraq_doc::marks::outset;
+use vectorwaraq_doc::{Document, ImageBlob, ImageObject, LayerColor, Node, NodeKind};
+use vectorwaraq_geom::{Affine, Rect};
+use vectorwaraq_pdf::{OutputMode, PrintOverprints, PrintSettings};
+use vectorwaraq_render::{AntiAlias, RenderOptions};
 
 use super::fileio::pdf::pdf_error;
 use super::flatten::{FlattenOptions, FlattenerPreset, flatten_document};
@@ -53,7 +53,7 @@ pub(crate) fn prepare_noting(
     if !bitmap && flattener.is_none() {
         return Ok(None);
     }
-    let printed = vectorcraft_pdf::printed_document(doc, set);
+    let printed = vectorwaraq_pdf::printed_document(doc, set);
     if bitmap {
         let (out, lowest) = bitmap_document(cmd, &printed, set, rich_black)?;
         notes.extend(capped_note(set, lowest));
@@ -92,7 +92,7 @@ fn bitmap_ppi(doc: &Document, set: &PrintSettings) -> f64 {
 /// no side longer than the renderer draws (rounded up to whole pixels when it renders).
 fn bitmap_scale(area: Rect, ppi: f64, placed: (f64, f64)) -> (f64, f64) {
     let (w, h) = (area.width() * ppi / 72.0 * placed.0, area.height() * ppi / 72.0 * placed.1);
-    let longest = f64::from(vectorcraft_render::MAX_RASTER_SIDE) - 2.0;
+    let longest = f64::from(vectorwaraq_render::MAX_RASTER_SIDE) - 2.0;
     let limit = 1.0_f64.min((MAX_PIXELS / (w * h).max(1.0)).sqrt()).min(longest / w.max(1.0)).min(longest / h.max(1.0));
     let (w, h) = (w * limit, h * limit);
     let rounding = if whole_pixels(w) * whole_pixels(h) > MAX_PIXELS { ((MAX_PIXELS - w - h - 1.0) / (w * h)).sqrt() } else { 1.0 };
@@ -108,7 +108,7 @@ fn whole_pixels(len: f64) -> f64 {
 /// The horizontal and vertical scales (1 = 100%) the page prints the region `r` of `printed`
 /// at with `set`, both 1 when it prints on no page.
 fn placed_scale(printed: &Document, set: &PrintSettings, r: Rect) -> (f64, f64) {
-    vectorcraft_pdf::print_region_scale(printed, set, r).filter(|(x, y)| x.is_finite() && *x > 0.0 && y.is_finite() && *y > 0.0).unwrap_or((1.0, 1.0))
+    vectorwaraq_pdf::print_region_scale(printed, set, r).filter(|(x, y)| x.is_finite() && *x > 0.0 && y.is_finite() && *y > 0.0).unwrap_or((1.0, 1.0))
 }
 
 /// The note on Print as Bitmap printing below the `advanced.bitmapResolution` of `set`, when the
@@ -132,13 +132,13 @@ pub(crate) fn bitmap_notes(cmd: &str, doc: &Document, set: &PrintSettings) -> Re
     if !(set.advanced.print_as_bitmap && set.output.mode == OutputMode::Composite && asked > 0.0) {
         return Ok(vec![]);
     }
-    let printed = vectorcraft_pdf::printed_document(doc, set);
-    let regions = vectorcraft_pdf::print_regions(&printed, set).map_err(|e| pdf_error(cmd, e))?;
-    let bleed = vectorcraft_pdf::page_bleed(&set.bleed, &printed);
+    let printed = vectorwaraq_pdf::printed_document(doc, set);
+    let regions = vectorwaraq_pdf::print_regions(&printed, set).map_err(|e| pdf_error(cmd, e))?;
+    let bleed = vectorwaraq_pdf::page_bleed(&set.bleed, &printed);
     let lowest = regions
         .iter()
         .map(|(_, r)| (outset(*r, bleed), placed_scale(&printed, set, *r)))
-        .filter(|(area, _)| vectorcraft_pdf::prints_art_in(&printed, *area))
+        .filter(|(area, _)| vectorwaraq_pdf::prints_art_in(&printed, *area))
         .map(|(area, placed)| {
             let (x, y) = bitmap_scale(area, asked, placed);
             (x / placed.0).min(y / placed.1) * 72.0
@@ -152,15 +152,15 @@ pub(crate) fn bitmap_notes(cmd: &str, doc: &Document, set: &PrintSettings) -> Re
 /// where nothing is drawn get none. Also the lowest resolution an image prints at (ppi), `None`
 /// without images.
 fn bitmap_document(cmd: &str, doc: &Document, set: &PrintSettings, rich_black: bool) -> Result<(Document, Option<f64>)> {
-    let regions = vectorcraft_pdf::print_regions(doc, set).map_err(|e| pdf_error(cmd, e))?;
-    let bleed = vectorcraft_pdf::page_bleed(&set.bleed, doc);
+    let regions = vectorwaraq_pdf::print_regions(doc, set).map_err(|e| pdf_error(cmd, e))?;
+    let bleed = vectorwaraq_pdf::page_bleed(&set.bleed, doc);
     let ppi = bitmap_ppi(doc, set);
     let mut art = doc.clone();
     drop_guides(&mut art.layers);
     let anti_alias = if doc.raster_effects.anti_alias { AntiAlias::Art } else { AntiAlias::None };
     let opts = RenderOptions { skip_templates: true, anti_alias, rich_black, ..Default::default() };
     let mut out = doc.clone();
-    let mut renderer = vectorcraft_render::Renderer::new();
+    let mut renderer = vectorwaraq_render::Renderer::new();
     let mut images = vec![];
     let mut lowest: Option<f64> = None;
     for (_, r) in regions {

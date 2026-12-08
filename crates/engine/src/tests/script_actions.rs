@@ -253,9 +253,9 @@ fn steps_act_on_the_artboard_active_as_they_run() {
         ("Align 1", vec![align(json!(0))]),
         ("Fit", vec![json!({"command": "artboard.fitToSelection"})]),
     ]);
-    let left = |s: &Session| s.active().unwrap().doc.bounds_of(&[vectorcraft_doc::NodeId(id)], false).unwrap().x0;
+    let left = |s: &Session| s.active().unwrap().doc.bounds_of(&[vectorwaraq_doc::NodeId(id)], false).unwrap().x0;
     log_with(&mut s, "vc.run('artboard.delete', {index: 2}); app.doScript('Align', 'Set'); app.doScript('Fit', 'Set');", &actions);
-    let art = s.active().unwrap().doc.bounds_of(&[vectorcraft_doc::NodeId(id)], false).unwrap();
+    let art = s.active().unwrap().doc.bounds_of(&[vectorwaraq_doc::NodeId(id)], false).unwrap();
     assert_eq!(art.x0, was[1].x0, "aligned to the last artboard, where the deleted active one was");
     assert_eq!(boards(&s), [was[0], art], "Fit to Selected Art resizes that artboard and leaves the other");
     log_with(&mut s, "app.doScript('Align 1', 'Set');", &actions);
@@ -321,8 +321,8 @@ fn steps_discard_the_chosen_artboard_after_revert() {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 100, "height": 100, "units": "Points", "artboards": 3})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 20, "height": 30})).unwrap();
-    let folder = vectorcraft_testkit::TempDir::new("script-actions-revert-artboard");
-    let path = folder.join("saved.vectorcraft");
+    let folder = vectorwaraq_testkit::TempDir::new("script-actions-revert-artboard");
+    let path = folder.join("saved.vectorwaraq");
     s.execute("document.save", &json!({"path": path.to_string_lossy()})).unwrap();
     let was: Vec<_> = s.active().unwrap().doc.artboards.iter().map(|a| a.rect).collect();
     make_active(&mut s, 2);
@@ -371,7 +371,7 @@ fn steps_follow_the_active_artboard_after_the_script_removes_or_inserts_one_befo
         let out = log_with(&mut s, &source, &actions);
         let index = out[0].as_u64().unwrap() as usize;
         let board = s.active().unwrap().doc.artboards[index].rect;
-        let left = s.active().unwrap().doc.bounds_of(&[vectorcraft_doc::NodeId(id)], false).unwrap().x0;
+        let left = s.active().unwrap().doc.bounds_of(&[vectorwaraq_doc::NodeId(id)], false).unwrap().x0;
         assert_eq!(left, board.x0, "{active:?} {edit}");
         assert_eq!(board, was, "the artboard active before the edit stays active: {active:?} {edit}");
     }
@@ -393,7 +393,7 @@ fn a_batch_steps_artboard_holds_for_its_steps_that_name_none() {
     own["params"]["artboard"] = json!(1);
     let batch = |artboard: u64, step: &Value| json!({"command": "command.batch", "params": {"artboard": artboard, "commands": [step]}});
     let actions = set(&[("First", vec![batch(0, &align)]), ("Past", vec![batch(9, &align)]), ("Own", vec![batch(0, &own)])]);
-    let left = |s: &Session| s.active().unwrap().doc.bounds_of(&[vectorcraft_doc::NodeId(id)], false).unwrap().x0;
+    let left = |s: &Session| s.active().unwrap().doc.bounds_of(&[vectorwaraq_doc::NodeId(id)], false).unwrap().x0;
     log_with(&mut s, "app.doScript('First', 'Set');", &actions);
     assert_eq!(left(&s), was[0].x0, "the batch's artboard 0");
     log_with(&mut s, "app.doScript('Past', 'Set');", &actions);
@@ -429,7 +429,7 @@ fn a_fit_to_artwork_bounds_step_fits_the_active_artboard_or_its_own() {
     for b in &was {
         let id = s.execute("shape.rectangle", &json!({"x": b.x0 + 10.0, "y": 10, "width": 20, "height": 30})).unwrap()["id"].as_u64().unwrap();
         s.execute("paint.setStroke", &json!({"none": true})).unwrap();
-        art.push(s.active().unwrap().doc.bounds_of(&[vectorcraft_doc::NodeId(id)], false).unwrap());
+        art.push(s.active().unwrap().doc.bounds_of(&[vectorwaraq_doc::NodeId(id)], false).unwrap());
     }
     make_active(&mut s, 1);
     let actions = set(&[
@@ -480,7 +480,7 @@ fn a_run_keeps_the_artboard_tools_selection_for_its_steps() {
         for b in &was {
             let id = s.execute("shape.rectangle", &json!({"x": b.x0 + 10.0, "y": 10, "width": 20, "height": 30})).unwrap()["id"].as_u64().unwrap();
             s.execute("paint.setStroke", &json!({"none": true})).unwrap();
-            art.push(s.active().unwrap().doc.bounds_of(&[vectorcraft_doc::NodeId(id)], false).unwrap());
+            art.push(s.active().unwrap().doc.bounds_of(&[vectorwaraq_doc::NodeId(id)], false).unwrap());
         }
         s.execute("edit.copy", &json!({})).unwrap();
         make_active(&mut s, 1);

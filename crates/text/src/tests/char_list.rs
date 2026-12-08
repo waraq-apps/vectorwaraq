@@ -78,7 +78,7 @@ fn the_character_list_is_the_fonts_cmap_read_once() {
 
 /// Times one face's character list read from the font each time against the list read once, for the
 /// bundled Source Sans 3 Regular and a font mapping 50,000 characters. Run with
-/// `cargo test --release -p vectorcraft-text --lib character_list_timing -- --ignored --nocapture`.
+/// `cargo test --release -p vectorwaraq-text --lib character_list_timing -- --ignored --nocapture`.
 #[test]
 #[ignore = "manual timing probe; wall-clock performance depends on machine load"]
 fn character_list_timing() {

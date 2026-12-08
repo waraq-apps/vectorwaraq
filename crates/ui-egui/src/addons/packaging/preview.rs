@@ -1,10 +1,10 @@
 //! The Fold Preview window: the document's blank folded into its 3D shape
-//! ([`vectorcraft_three_d::fold::fold`]), with the printed art on the outside of each panel and the
-//! board's inside color on the back, drawn by [`vectorcraft_three_d::fold::raster::render`].
+//! ([`vectorwaraq_three_d::fold::fold`]), with the printed art on the outside of each panel and the
+//! board's inside color on the back, drawn by [`vectorwaraq_three_d::fold::raster::render`].
 //!
 //! The window folds the blank that the document's shown fold lines make, about its largest panel
 //! or the panel the user double-clicked. Its print is a raster of the document with the fold lines
-//! and the layers that do not print left out ([`vectorcraft_engine::cmd::print_hidden`]), rendered
+//! and the layers that do not print left out ([`vectorwaraq_engine::cmd::print_hidden`]), rendered
 //! once per document revision on the host's job queue, and sampled through each panel's projective
 //! map when the fold, the view or the print changes. Dragging turns the view, a Shift-drag
 //! keeps to one axis, a middle-drag or a Space-drag moves it, the wheel zooms, a double-click on a
@@ -14,35 +14,35 @@
 use std::ops::RangeInclusive;
 use std::sync::Arc;
 
-use craft::behavior::{Metrics, NavMove, PointerButton, PressPhase, Sense};
-use craft::egui::{ColorImage, Pos2, Rect, Response, Ui, Vec2, pos2};
-use craft::host::queue::{JobQueue, Priority, QueueOptions};
-use craft::host::{Wake, default_jobs};
-use craft::keymap::Key;
-use craft::platform::clock::monotonic_ms;
-use craft::ui::buttons::Button;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{
+use waraq::behavior::{Metrics, NavMove, PointerButton, PressPhase, Sense};
+use waraq::egui::{ColorImage, Pos2, Rect, Response, Ui, Vec2, pos2};
+use waraq::host::queue::{JobQueue, Priority, QueueOptions};
+use waraq::host::{Wake, default_jobs};
+use waraq::keymap::Key;
+use waraq::platform::clock::monotonic_ms;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{
     Bind, Common, Component, Cx, Entry, Focus as _, Input, MeasureCx, NoValue, Outcome, PaintUi, Pointer as _, Props as _, Role, Show as _,
     ShowContainer as _, Sizing, WordSetCx as _,
 };
-use craft::ui::display::{Shade, Text};
-use craft::ui::form::{SliderField, SliderFieldLayout};
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::pickers::Select;
-use craft::ui::primitives::{Revision, TextureStore, TextureStoreOptions};
-use craft::ui::runtime::env::{Env, Label, UnitKind};
-use craft::ui::runtime::focus::{ActivateKeys, KeepKeys, KeyUse};
-use craft::ui::runtime::keys;
-use craft::ui::style::{ComponentStyle, FocusLook, StyleCx, SurfaceKind};
-use craft::ui::value_drag::SliderScale;
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::form::{SliderField, SliderFieldLayout};
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::pickers::Select;
+use waraq::ui::primitives::{Revision, TextureStore, TextureStoreOptions};
+use waraq::ui::runtime::env::{Env, Label, UnitKind};
+use waraq::ui::runtime::focus::{ActivateKeys, KeepKeys, KeyUse};
+use waraq::ui::runtime::keys;
+use waraq::ui::style::{ComponentStyle, FocusLook, StyleCx, SurfaceKind};
+use waraq::ui::value_drag::SliderScale;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use vectorcraft_geom::{Point, Rect as DRect};
-use vectorcraft_three_d::fold::raster::{self, Camera, Image, MAX_PIXELS, MAX_SIDE, Print};
-use vectorcraft_three_d::fold::{Blank, Folded, fold, pick};
+use vectorwaraq_geom::{Point, Rect as DRect};
+use vectorwaraq_three_d::fold::raster::{self, Camera, Image, MAX_PIXELS, MAX_SIDE, Print};
+use vectorwaraq_three_d::fold::{Blank, Folded, fold, pick};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::thumb_worker::Settle;
 
 /// The window's id (`window.panel {panel: "foldPreview"}`).
@@ -72,7 +72,7 @@ const KEY_TURN: f64 = 5.0;
 /// The texture store the drawn image lives in, and its one key.
 const STORE: &str = "fold-preview";
 
-craft::ui::words! {
+waraq::ui::words! {
     /// The words of the Fold Preview window.
     pub struct FoldPreviewWords {
         image: "foldPreview.image" = "Fold Preview";
@@ -235,7 +235,7 @@ struct Shown {
 /// What the window draws this pass: the folded blank and the print to put on it.
 #[derive(Clone)]
 struct Folding {
-    doc: Arc<vectorcraft_engine::doc::Document>,
+    doc: Arc<vectorwaraq_engine::doc::Document>,
     blanks: Arc<Vec<Blank>>,
     blank: usize,
     folded: Arc<Folded>,
@@ -271,13 +271,13 @@ pub(crate) struct View {
 
 /// The board's inside color (straight RGBA) for `inside`: white when it is empty, a swatch of `d`
 /// with a plain color, or else `#rrggbb`; `None` for anything else.
-fn inside_color(d: &vectorcraft_engine::doc::Document, inside: &str) -> Option<[u8; 4]> {
+fn inside_color(d: &vectorwaraq_engine::doc::Document, inside: &str) -> Option<[u8; 4]> {
     if inside.is_empty() {
         return Some([255; 4]);
     }
     match d.swatch(inside).map(|s| &s.paint) {
-        Some(vectorcraft_color::Paint::Solid { color, .. }) => Some(color.to_rgba8(1.0)),
-        _ if inside.starts_with('#') => vectorcraft_color::Color::from_hex(inside).map(|c| c.to_rgba8(1.0)),
+        Some(vectorwaraq_color::Paint::Solid { color, .. }) => Some(color.to_rgba8(1.0)),
+        _ if inside.starts_with('#') => vectorwaraq_color::Color::from_hex(inside).map(|c| c.to_rgba8(1.0)),
         _ => None,
     }
 }
@@ -297,7 +297,7 @@ fn print_size(region: DRect) -> (u32, u32, f64) {
 }
 
 /// The texture store the drawn image lives in.
-fn store(ctx: &craft::egui::Context) -> TextureStore<u8> {
+fn store(ctx: &waraq::egui::Context) -> TextureStore<u8> {
     TextureStore::in_context(ctx, STORE, TextureStoreOptions::default())
 }
 
@@ -312,13 +312,13 @@ fn print_queue(ui: &Ui) -> JobQueue<PrintKey, Option<Print>> {
 
 impl View {
     /// The blanks of document `uid` at `revision`, worked out again only when it changed.
-    fn blanks(&mut self, uid: u64, revision: u64, d: &vectorcraft_engine::doc::Document) -> (Arc<Vec<Blank>>, bool) {
+    fn blanks(&mut self, uid: u64, revision: u64, d: &vectorwaraq_engine::doc::Document) -> (Arc<Vec<Blank>>, bool) {
         if let Some((key, blanks, errors)) = &self.blanks
             && *key == (uid, revision)
         {
             return (blanks.clone(), *errors);
         }
-        let (blanks, issues) = vectorcraft_engine::cmd::fold_source(d);
+        let (blanks, issues) = vectorwaraq_engine::cmd::fold_source(d);
         let errors = issues.iter().any(|i| i.code.is_error());
         let blanks = Arc::new(blanks);
         self.blanks = Some(((uid, revision), blanks.clone(), errors));
@@ -342,7 +342,7 @@ impl View {
 
     /// What the window draws for `doc` at `revision` with `set` at `now` (seconds on the app's
     /// clock): its blanks, the fold and the print.
-    fn scene(&mut self, ui: &Ui, doc: &Arc<vectorcraft_engine::doc::Document>, uid: u64, revision: u64, set: &Settings, now: f64) -> Scene {
+    fn scene(&mut self, ui: &Ui, doc: &Arc<vectorwaraq_engine::doc::Document>, uid: u64, revision: u64, set: &Settings, now: f64) -> Scene {
         let (blanks, errors) = self.blanks(uid, revision, doc);
         let base = set.base.map(|[x, y]| Point::new(x, y));
         let picked = pick(&blanks, base).or_else(|| pick(&blanks, None));
@@ -360,7 +360,7 @@ impl View {
     fn print_of(
         &mut self,
         ui: &Ui,
-        doc: &Arc<vectorcraft_engine::doc::Document>,
+        doc: &Arc<vectorwaraq_engine::doc::Document>,
         key: FoldKey,
         blank: &Blank,
         fold_lines: bool,
@@ -383,7 +383,7 @@ impl View {
     /// Take in the prints that finished, then bring the print up to `key`: queued on the host's
     /// jobs, and not before the document has settled by `now` (seconds on the app's clock) unless
     /// there is no print of it yet.
-    fn update_print(&mut self, ui: &Ui, doc: &Arc<vectorcraft_engine::doc::Document>, key: PrintKey, region: DRect, scale: f64, now: f64) {
+    fn update_print(&mut self, ui: &Ui, doc: &Arc<vectorwaraq_engine::doc::Document>, key: PrintKey, region: DRect, scale: f64, now: f64) {
         let queue = self.prints.get_or_insert_with(|| print_queue(ui));
         let inline = QueueOptions::default_lanes() == 0;
         if inline {
@@ -409,10 +409,10 @@ impl View {
         if have && !self.settle.settled(ui.ctx(), key.uid, key.revision, now) {
             return;
         }
-        let opts = vectorcraft_render::RenderOptions {
+        let opts = vectorwaraq_render::RenderOptions {
             skip_templates: true,
             image_mips: true,
-            hidden: vectorcraft_engine::cmd::print_hidden(doc, key.fold_lines).into_iter().collect(),
+            hidden: vectorwaraq_engine::cmd::print_hidden(doc, key.fold_lines).into_iter().collect(),
             ..Default::default()
         };
         let doc = doc.clone();
@@ -420,7 +420,7 @@ impl View {
         // A render of an older revision is of no use once this one is wanted.
         queue.reprioritize(|_, _| None);
         queue.submit(key, Priority::VISIBLE, move |_| {
-            let img = vectorcraft_render::Renderer::new().render_region_with(&doc, region, scale, &opts);
+            let img = vectorwaraq_render::Renderer::new().render_region_with(&doc, region, scale, &opts);
             Print::new(region, img.width, img.height, img.pixels)
         });
         self.pending = Some(key);
@@ -461,7 +461,7 @@ impl View {
 /// showFoldLines?, base?}`: set the window's settings, show it, and answer with them and the last
 /// frame's size and times. A value of the wrong kind or out of range is an error, and nothing is
 /// set.
-pub(crate) fn command(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn command(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let mut set = app.ui.fold_preview.clone();
     let number = |key: &str, lo: f64, hi: f64| -> Result<Option<f64>, String> {
         match p.get(key) {
@@ -503,7 +503,7 @@ pub(crate) fn command(app: &mut VectorcraftApp, p: &Value) -> Result<Value, Stri
             let inside = v.as_str().filter(|inside| {
                 inside.is_empty()
                     || app.session.active().and_then(|st| inside_color(&st.doc, inside)).is_some()
-                    || (inside.starts_with('#') && vectorcraft_color::Color::from_hex(inside).is_some())
+                    || (inside.starts_with('#') && vectorwaraq_color::Color::from_hex(inside).is_some())
             });
             let Some(inside) = inside else {
                 return Err(format!("`inside` must be #rrggbb, the name of a swatch with a plain color, or empty for white, not {v}"));
@@ -522,7 +522,7 @@ pub(crate) fn command(app: &mut VectorcraftApp, p: &Value) -> Result<Value, Stri
             let a = v.as_array().filter(|a| a.len() == 2);
             let xy: Option<Vec<f64>> = a.map(|a| a.iter().filter_map(Value::as_f64).filter(|n| n.is_finite()).collect());
             let Some(&[x, y]) = xy.as_deref() else { return Err("`base` must be a point: [x, y], or null".into()) };
-            let blanks = app.session.active().map(|st| vectorcraft_engine::cmd::fold_source(&st.doc).0).unwrap_or_default();
+            let blanks = app.session.active().map(|st| vectorwaraq_engine::cmd::fold_source(&st.doc).0).unwrap_or_default();
             if pick(&blanks, Some(Point::new(x, y))).is_none() {
                 return Err("`base` is in no panel".into());
             }
@@ -541,7 +541,7 @@ pub(crate) fn command(app: &mut VectorcraftApp, p: &Value) -> Result<Value, Stri
 }
 
 /// The window's settings and the last frame's size and times.
-fn state(app: &VectorcraftApp) -> Value {
+fn state(app: &VectorwaraqApp) -> Value {
     let frame = app.addon_panels.fold_view.frame;
     let mut out = serde_json::to_value(&app.ui.fold_preview).unwrap_or_default();
     if let Some(o) = out.as_object_mut() {
@@ -554,9 +554,9 @@ fn state(app: &VectorcraftApp) -> Value {
 }
 
 /// The toolbar: the view presets, Inside, Show Fold Lines and Reset.
-fn toolbar(ui: &mut Ui, words: &FoldPreviewWords, doc: &vectorcraft_engine::doc::Document, set: &mut Settings) {
+fn toolbar(ui: &mut Ui, words: &FoldPreviewWords, doc: &vectorwaraq_engine::doc::Document, set: &mut Settings) {
     let views: Vec<Entry<&'static str>> = VIEWS.iter().map(|v| Entry::new(v.1, words.view_label(v.1))).collect();
-    let solid = |s: &&vectorcraft_color::Swatch| matches!(s.paint, vectorcraft_color::Paint::Solid { .. });
+    let solid = |s: &&vectorwaraq_color::Swatch| matches!(s.paint, vectorwaraq_color::Paint::Solid { .. });
     let insides: Vec<Entry<String>> = std::iter::once(Entry::new(String::new(), words.white.clone()))
         .chain(doc.swatches.iter().filter(solid).map(|s| Entry::new(s.name.clone(), s.name.clone())))
         .collect();
@@ -621,7 +621,7 @@ fn status(blanks: usize, folded: Option<(&Blank, &Folded)>, errors: bool) -> Vec
 }
 
 /// Shows the Fold Preview window: the toolbar, the folded blank, the status lines and the sliders.
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let Some(st) = app.session.active() else {
         crate::panels::empty_state(ui, "dc-cube", tl!("No document"), tl!("Open a document to preview its folded shape."));
         return;
@@ -699,7 +699,7 @@ struct FoldViewStyle {
 /// axis), a middle drag or a drag with Space held moves it, the wheel zooms, the arrow keys turn it by
 /// [`KEY_TURN`], and a double click on a panel picks it as the base. The settings it reports are
 /// the ones it was given with the gestures applied.
-#[derive(craft::ui::contract::Component, craft::ui::contract::Props)]
+#[derive(waraq::ui::contract::Component, waraq::ui::contract::Props)]
 #[component(content_painter, sample = FoldView::sample)]
 struct FoldView {
     #[common]

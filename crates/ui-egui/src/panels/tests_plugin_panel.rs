@@ -4,7 +4,7 @@
 //! is removed closes.
 
 use serde_json::{Value, json};
-use vectorcraft_plugins::wat as tpl;
+use vectorwaraq_plugins::wat as tpl;
 
 use super::tests_appearance::app_with_rect;
 use super::*;
@@ -14,33 +14,33 @@ use crate::tests::panel_harness::Panel;
 const ALLOWLIST: &str = r#"["shape.rectangle","select.all","select.allOnArtboard","dataset.select"]"#;
 
 /// Installs panel `src` (WAT), granting what test panels ask for.
-fn put(app: &mut VectorcraftApp, src: String) {
+fn put(app: &mut VectorwaraqApp, src: String) {
     app.session.allow_plugin_grants_from_requests();
     let grant: Value = serde_json::from_str(tpl::PANEL_PERMISSIONS).unwrap();
-    let data = vectorcraft_format::base64_encode(&wat::parse_str(src).unwrap());
+    let data = vectorwaraq_format::base64_encode(&wat::parse_str(src).unwrap());
     app.run("plugin.install", json!({"dataBase64": data, "grant": grant, "replace": true})).unwrap();
 }
 
 /// Installs panel `id` answering every event with `output`.
-fn install(app: &mut VectorcraftApp, id: &str, output: &Value) {
+fn install(app: &mut VectorwaraqApp, id: &str, output: &Value) {
     put(app, tpl::returning(&tpl::panel(id, ALLOWLIST, "[]"), &output.to_string()));
 }
 
-fn paths(app: &mut VectorcraftApp) -> u64 {
+fn paths(app: &mut VectorwaraqApp) -> u64 {
     app.session.execute("document.info", &json!({})).unwrap()["objects"]["paths"].as_u64().unwrap_or(0)
 }
 
-fn open(app: &VectorcraftApp, panel: &str) -> bool {
+fn open(app: &VectorwaraqApp, panel: &str) -> bool {
     crate::panel_docking::layout_of(&app.ui).contains(&panel.to_string())
 }
 
-fn floats(app: &VectorcraftApp, panel: &str) -> bool {
+fn floats(app: &VectorwaraqApp, panel: &str) -> bool {
     crate::panel_docking::floating_window(crate::panel_docking::layout_of(&app.ui), panel).is_some()
 }
 
 const SHAPES: &str = "test.ui.panel";
 
-fn draw_shapes(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+fn draw_shapes(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
     plugin_panel::show(app, ui, &plugin_panel::panel_id(SHAPES));
 }
 
@@ -105,7 +105,7 @@ fn window_plug_ins_shows_and_hides_a_panel_as_the_window_menu_does_the_others() 
     install(&mut app, id, &json!({"panel": {"items": []}}));
     let panel = plugin_panel::panel_id(id);
     let item = json!({"panel": panel, "toggle": true});
-    let checked = |app: &VectorcraftApp| crate::menus::checked(app, "window.panel", &item) == Some(true);
+    let checked = |app: &VectorwaraqApp| crate::menus::checked(app, "window.panel", &item) == Some(true);
 
     // Chosen, it floats and is checked; chosen again, it hides.
     assert!(!checked(&app));
@@ -136,7 +136,7 @@ fn window_plug_ins_shows_and_hides_a_panel_as_the_window_menu_does_the_others() 
 
 const AFRESH: &str = "test.ui.afresh";
 
-fn draw_afresh(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+fn draw_afresh(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
     plugin_panel::tidy(app);
     plugin_panel::show(app, ui, &plugin_panel::panel_id(AFRESH));
 }
@@ -190,7 +190,7 @@ fn a_panel_asks_its_plug_in_afresh_each_time_it_opens() {
 
 const FIELDS: &str = "test.ui.fields";
 
-fn draw_fields(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+fn draw_fields(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
     plugin_panel::show(app, ui, &plugin_panel::panel_id(FIELDS));
 }
 
@@ -253,7 +253,7 @@ fn a_failed_event_says_why_and_fields_keep_their_values() {
 
 const FILE: &str = "test.ui.file";
 
-fn draw_file(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+fn draw_file(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
     plugin_panel::show(app, ui, &plugin_panel::panel_id(FILE));
 }
 
@@ -265,7 +265,7 @@ fn a_file_field_sends_the_file_picked_with_its_name_and_bytes() {
     // The panel answers with "Read data.csv" only to a file event that brings the file's name and
     // bytes; any other event fails and says so under it.
     let csv = b"name,Title\nOne,Alpha\n";
-    let needle = format!(r#""dataBase64":"{}","name":"data.csv""#, vectorcraft_format::base64_encode(csv));
+    let needle = format!(r#""dataBase64":"{}","name":"data.csv""#, vectorwaraq_format::base64_encode(csv));
     let read = json!({"panel": {"items": [file, {"type": "text", "text": "Read data.csv"}]}});
     let src = tpl::when_given(&tpl::panel(FILE, ALLOWLIST, "[]"), tpl::Given::Input, &needle, &read.to_string());
     install(&mut app, FILE, &json!({"panel": {"items": [file]}}));
@@ -288,7 +288,7 @@ fn a_file_field_sends_the_file_picked_with_its_name_and_bytes() {
 
     // A file larger than a panel takes is not sent: the panel says why.
     panel.click("Choose Data…");
-    picker.answer_contents(&[("big.csv", &vec![0; vectorcraft_plugins::panel::MAX_FILE + 1])]);
+    picker.answer_contents(&[("big.csv", &vec![0; vectorwaraq_plugins::panel::MAX_FILE + 1])]);
     crate::tests::picks::poll(&mut panel.app(), &ctx);
     let error = panel.app().ui.plugin_panels[FILE].error.clone().unwrap_or_default();
     assert!(error.contains("larger than 4 MiB"), "{error}");
@@ -318,7 +318,7 @@ fn a_file_field_sends_the_file_picked_with_its_name_and_bytes() {
 
 const TALL: &str = "test.ui.tall";
 
-fn draw_tall(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+fn draw_tall(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
     plugin_panel::show(app, ui, &plugin_panel::panel_id(TALL));
 }
 
@@ -343,7 +343,7 @@ fn items_taller_than_the_panel_scroll_into_view() {
 
 const NUMBER: &str = "test.ui.number";
 
-fn draw_number(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+fn draw_number(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
     plugin_panel::show(app, ui, &plugin_panel::panel_id(NUMBER));
 }
 
@@ -358,7 +358,7 @@ fn a_number_field_sends_its_value_once_the_edit_commits() {
 
     // Wheel notches over the focused field step it as one gesture: nothing is sent while the
     // gesture runs, and its value is sent once when it ends.
-    let role = craft::ui::contract::Role::SPIN_BUTTON;
+    let role = waraq::ui::contract::Role::SPIN_BUTTON;
     panel.click_role("Count", role);
     let at = panel.rect_role("Count", role).center();
     let before = panel.app().run_count;
@@ -374,7 +374,7 @@ fn a_number_field_sends_its_value_once_the_edit_commits() {
 // share the plug-in registry, and installing replaces a plug-in with the same id.
 const BOUNDS: &str = "test.ui.bounds";
 
-fn draw_bounds(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+fn draw_bounds(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
     plugin_panel::show(app, ui, &plugin_panel::panel_id(BOUNDS));
 }
 
@@ -473,13 +473,13 @@ fn a_command_batch_shows_its_commands_warning() {
 
 const SELECTION: &str = "test.ui.selection";
 
-fn draw_selection(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+fn draw_selection(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
     plugin_panel::show(app, ui, &plugin_panel::panel_id(SELECTION));
 }
 
 const QUIET: &str = "test.ui.quiet";
 
-fn draw_quiet(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+fn draw_quiet(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
     plugin_panel::show(app, ui, &plugin_panel::panel_id(QUIET));
 }
 
@@ -537,7 +537,7 @@ fn a_panel_that_asks_is_sent_a_selection_event_when_the_selection_changes() {
 
 const TYPING: &str = "test.ui.typing";
 
-fn draw_typing(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+fn draw_typing(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
     plugin_panel::show(app, ui, &plugin_panel::panel_id(TYPING));
 }
 
@@ -549,7 +549,7 @@ fn a_selection_event_waits_while_a_field_is_typed_in() {
     put(&mut app, tpl::returning(&asks, r#"{"panel":{"items":[{"type":"string","id":"name","label":"Name"}]}}"#));
     app.run("window.pluginPanel", json!({"id": TYPING})).unwrap();
     let mut panel = Panel::new(app, draw_typing);
-    panel.click_role("Name", craft::ui::contract::Role::TEXT_INPUT);
+    panel.click_role("Name", waraq::ui::contract::Role::TEXT_INPUT);
     panel.type_text("Draft");
     panel.app().run("select.none", json!({})).unwrap();
     panel.advance(1.0);
@@ -576,7 +576,7 @@ const RETYPED: &str = "test.ui.retyped";
 #[test]
 fn a_value_a_field_cannot_show_is_not_sent() {
     let mut app = app_with_rect();
-    let values = |app: &VectorcraftApp| Value::Object(app.ui.plugin_panels[RETYPED].values.clone());
+    let values = |app: &VectorwaraqApp| Value::Object(app.ui.plugin_panels[RETYPED].values.clone());
     let first = json!([
         {"type": "string", "id": "flag", "label": "Flag", "value": "Leaf"},
         {"type": "choice", "id": "shape", "label": "Shape", "options": ["Square", "Circle"], "value": "Circle"},
@@ -671,7 +671,7 @@ fn supplied_numeric_values_follow_the_fields_bounds() {
 
 const CROWDED: &str = "test.ui.crowded";
 
-fn draw_crowded(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+fn draw_crowded(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
     plugin_panel::show(app, ui, &plugin_panel::panel_id(CROWDED));
 }
 
@@ -698,7 +698,7 @@ fn a_field_past_the_items_a_panel_takes_is_not_sent() {
 
 const SHOWN: &str = "test.ui.shown";
 
-fn draw_shown(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+fn draw_shown(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
     plugin_panel::show(app, ui, &plugin_panel::panel_id(SHOWN));
 }
 
@@ -725,7 +725,7 @@ fn fields_without_a_value_have_the_value_they_show() {
 
 const HUGE: &str = "test.ui.huge";
 
-fn draw_huge(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+fn draw_huge(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
     plugin_panel::show(app, ui, &plugin_panel::panel_id(HUGE));
 }
 
@@ -744,7 +744,7 @@ fn an_int_field_with_bounds_beyond_i64_sends_nothing() {
 
 const HELD: &str = "test.ui.held";
 
-fn draw_held(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+fn draw_held(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
     plugin_panel::tidy(app);
     plugin_panel::show(app, ui, &plugin_panel::panel_id(HELD));
 }
@@ -760,11 +760,11 @@ fn a_panel_opened_while_a_run_holds_the_documents_asks_once_it_ends() {
     let manifest =
         format!(r#"{{"id":"{filter}","name":"Test {filter}","kind":"filter","api":2,"permissions":{grant},"commandAllowlist":["select.all"]}}"#);
     let wasm = wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap();
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "grant": grant})).unwrap();
+    app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "grant": grant})).unwrap();
     // Its answer runs a command, which is refused while the run holds the documents.
     install(&mut app, HELD, &json!({"panel": {"items": [{"type": "text", "text": "Ready"}]}, "commands": [{"command": "select.all"}]}));
     app.run("window.pluginPanel", json!({"id": HELD})).unwrap();
-    vectorcraft_engine::cmd::plugin::FilterRun::begin_calls(&mut app.session, "plugin.run", &json!({"id": filter})).unwrap();
+    vectorwaraq_engine::cmd::plugin::FilterRun::begin_calls(&mut app.session, "plugin.run", &json!({"id": filter})).unwrap();
     let mut panel = Panel::new(app, draw_held);
     assert!(panel.app().ui.plugin_panels[HELD].error.is_some(), "refused while the run holds the documents");
     assert!(!panel.shows("Ready"));
@@ -775,12 +775,12 @@ fn a_panel_opened_while_a_run_holds_the_documents_asks_once_it_ends() {
     panel.frame();
     assert!(panel.shows("Ready"), "asked again once the run ended");
     assert_eq!(panel.app().ui.plugin_panels[HELD].error, None);
-    vectorcraft_plugins::registry::remove(filter);
+    vectorwaraq_plugins::registry::remove(filter);
 }
 
 const DRAFT: &str = "test.ui.draft";
 
-fn draw_draft(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+fn draw_draft(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
     plugin_panel::tidy(app);
     plugin_panel::show(app, ui, &plugin_panel::panel_id(DRAFT));
 }
@@ -808,7 +808,7 @@ fn a_draft_is_not_sent_to_a_plug_in_installed_in_its_place() {
     put(&mut panel.app(), src("Second"));
     panel.frame();
     assert!(panel.shows("Second") && !panel.shows("Got draft"), "the new installation was asked afresh");
-    panel.click_role("Name", craft::ui::contract::Role::TEXT_INPUT);
+    panel.click_role("Name", waraq::ui::contract::Role::TEXT_INPUT);
     panel.key(egui::Key::A, egui::Modifiers::COMMAND);
     panel.type_text("Draft");
     put(&mut panel.app(), src("Third"));
@@ -826,7 +826,7 @@ fn a_draft_is_not_sent_to_a_plug_in_installed_in_its_place() {
 fn a_plug_in_panel_shows_only_for_a_panel_plug_in_outside_presentation_mode() {
     let mut app = app_with_rect();
     let filter = wat::parse_str(tpl::returning(&tpl::manifest("test.ui.filter", "filter", "{}"), r#"{"objects":[]}"#)).unwrap();
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&filter)})).unwrap();
+    app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&filter)})).unwrap();
     for (panel, why) in [("plugin:test.ui.filter", "not a panel"), ("plugin:test.ui.missing", "no plug-in")] {
         let e = app.run("window.panel", json!({"panel": panel})).unwrap_err();
         assert!(e.contains(why), "{panel}: {e}");

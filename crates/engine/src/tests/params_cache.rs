@@ -86,7 +86,7 @@ fn median(mut v: Vec<u128>) -> u128 {
     v[v.len() / 2]
 }
 
-/// `cargo test --release -p vectorcraft-engine --lib params_cache -- --ignored --nocapture` prints
+/// `cargo test --release -p vectorwaraq-engine --lib params_cache -- --ignored --nocapture` prints
 /// the time of the key questions over every built-in description and of `Session::execute` on a
 /// one-object document, with descriptions parsed where they are used (`parse`) and read once
 /// (`once`), alternating in one process: the median of 7 runs, in this thread's CPU time on Linux.

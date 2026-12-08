@@ -7,7 +7,7 @@
 //! (`edit.replaceMatch`), Replace & Find changes it and goes to the next, and Replace All changes
 //! every match (`edit.findReplace`). Each Replace is one undo step, and so is Replace All.
 //!
-//! These rules are VectorCraft's own. A match is shown under the fields in its line of text with its
+//! These rules are VectorWaraq's own. A match is shown under the fields in its line of text with its
 //! place among the matches, and its type object is selected, unless it is on a hidden or locked
 //! layer. Replace and Replace & Find wait for a match that Find Next reached with the Find text and
 //! the options as they are now. Edit › Find Next goes on from the last search while the dialog is
@@ -20,13 +20,13 @@
 //! Automation presses the buttons through the dialog's `action` field and `ui.dialog.confirm`
 //! ([`dialog_method`]).
 
-use craft::text::find::FindOptions;
-use craft::text::ui::find::{FindCheck, FindReplaceDialog, FindRequest, FindTab, ReplaceButtons};
-use craft::ui::dialog::StackDialog;
+use waraq::text::find::FindOptions;
+use waraq::text::ui::find::{FindCheck, FindReplaceDialog, FindRequest, FindTab, ReplaceButtons};
+use waraq::ui::dialog::StackDialog;
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::{NodeId, NodeKind};
+use vectorwaraq_doc::{NodeId, NodeKind};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The command of its menu item, which Replace All runs.
 pub const COMMAND: &str = "edit.findReplace";
@@ -58,7 +58,7 @@ pub fn menu_params() -> Value {
 }
 
 /// The active drawing and its loaded generation.
-fn active_drawing(app: &VectorcraftApp) -> Option<(u64, u64)> {
+fn active_drawing(app: &VectorwaraqApp) -> Option<(u64, u64)> {
     app.session.active().map(|d| (d.uid, d.reverts))
 }
 
@@ -72,7 +72,7 @@ fn same_drawing(last: &Map<String, Value>, drawing: (u64, u64)) -> bool {
 }
 
 /// The match found belongs to an open dialog: the last search keeps its place, not the match.
-fn forget_found(app: &mut VectorcraftApp) {
+fn forget_found(app: &mut VectorwaraqApp) {
     if let Some(last) = app.ui.last_find.as_mut().and_then(Value::as_object_mut) {
         last.remove("found");
     }
@@ -81,7 +81,7 @@ fn forget_found(app: &mut VectorcraftApp) {
 /// Open Find and Replace on the last search when there has been one, with the fields that
 /// `params` gives in its place. A null value, such as the menu item's `find` ([`menu_params`]),
 /// gives none. A field given a value of another type is an error, and the dialog does not open.
-pub fn open(app: &mut VectorcraftApp, params: &Map<String, Value>) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp, params: &Map<String, Value>) -> Result<Value, String> {
     let mut fields = Map::new();
     fields.insert("find".into(), json!(""));
     fields.insert("replace".into(), json!(""));
@@ -133,7 +133,7 @@ fn check_types(fields: &Map<String, Value>, null_gives_none: bool) -> Result<(),
 
 /// Edit › Find Next with no text to find: the next match of the last search, from the place it
 /// reached, with the options the dialog had. With no search yet, it opens the dialog.
-pub fn find_next(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn find_next(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let Some(mut last) = app.ui.last_find.clone().filter(|l| l.get("find").and_then(Value::as_str).is_some_and(|f| !f.is_empty())) else {
         return open(app, &Map::new());
     };
@@ -195,7 +195,7 @@ fn form(d: &FindReplaceDialog) -> Form {
 
 /// The place the last search reached, `{id, start, end}`, while its document is the active one and
 /// the Find text and the switches are `query`, those it was reached with.
-fn place<'a>(app: &VectorcraftApp, last: &'a Value, query: &Value) -> Option<&'a Value> {
+fn place<'a>(app: &VectorwaraqApp, last: &'a Value, query: &Value) -> Option<&'a Value> {
     let drawing = active_drawing(app)?;
     let last = last.as_object()?;
     let same = same_drawing(last, drawing) && query_in(last) == *query;
@@ -204,19 +204,19 @@ fn place<'a>(app: &VectorcraftApp, last: &'a Value, query: &Value) -> Option<&'a
 
 /// The match Replace changes, as `{id, start, end}`: the one Find reached, in the active document,
 /// while the Find text and the switches are as they were when it was found.
-fn current_match<'a>(app: &VectorcraftApp, last: &'a Value, query: &Value) -> Option<&'a Value> {
+fn current_match<'a>(app: &VectorwaraqApp, last: &'a Value, query: &Value) -> Option<&'a Value> {
     last.get("found")?;
     place(app, last, query)
 }
 
 /// The place the last search reached under the form's query, to keep when a request moves none.
-fn kept_place(app: &VectorcraftApp, form: &Form) -> Option<Value> {
+fn kept_place(app: &VectorwaraqApp, form: &Form) -> Option<Value> {
     app.ui.last_find.as_ref().and_then(|last| place(app, last, &form.query)).cloned()
 }
 
 /// Keep what a request searched for, the place it reached and the match it found, for Edit › Find
 /// Next and for the next time the dialog opens.
-fn remember(app: &mut VectorcraftApp, form: &Form, at: Option<Value>, found: Option<Value>) {
+fn remember(app: &mut VectorwaraqApp, form: &Form, at: Option<Value>, found: Option<Value>) {
     let mut last = form.query.clone();
     last["replace"] = json!(form.replace);
     last["backwards"] = json!(form.backwards);
@@ -237,7 +237,7 @@ fn said(note: &str) -> String {
 
 /// Find: the next match after the place the search reached, kept as that place and as the match
 /// Replace changes → the match line, or "No matches found".
-fn find(app: &mut VectorcraftApp, form: &Form) -> Result<String, String> {
+fn find(app: &mut VectorwaraqApp, form: &Form) -> Result<String, String> {
     let mut p = form.query.clone();
     p["backwards"] = json!(form.backwards);
     // With no place, the search starts at the first match, not after the selected type object.
@@ -258,7 +258,7 @@ fn find(app: &mut VectorcraftApp, form: &Form) -> Result<String, String> {
 
 /// Replace: the match Find reached becomes the Replace with text, and the search goes on from it
 /// when `find_next`. With no such match, nothing changes.
-fn replace(app: &mut VectorcraftApp, form: &Form, find_next: bool) -> Result<String, String> {
+fn replace(app: &mut VectorwaraqApp, form: &Form, find_next: bool) -> Result<String, String> {
     let Some(at) = app.ui.last_find.as_ref().and_then(|last| current_match(app, last, &form.query)).cloned() else {
         return Ok(String::new());
     };
@@ -278,7 +278,7 @@ fn replace(app: &mut VectorcraftApp, form: &Form, find_next: bool) -> Result<Str
 }
 
 /// Replace All: every match becomes the Replace with text → how many.
-fn replace_all(app: &mut VectorcraftApp, form: &Form) -> Result<String, String> {
+fn replace_all(app: &mut VectorwaraqApp, form: &Form) -> Result<String, String> {
     let mut p = form.query.clone();
     p["replace"] = json!(form.replace);
     let r = app.run(COMMAND, p)?;
@@ -295,7 +295,7 @@ fn replace_all(app: &mut VectorcraftApp, form: &Form) -> Result<String, String> 
 
 /// The match Find reached as it reads in its text: its place among the matches, then the text
 /// before it on its line, the match and the text after it, each at most [`CONTEXT`] characters.
-fn shown_match(app: &VectorcraftApp, at: &Value, found: &Value) -> Option<String> {
+fn shown_match(app: &VectorwaraqApp, at: &Value, found: &Value) -> Option<String> {
     let whole = |v: &Value| v.as_u64().and_then(|n| usize::try_from(n).ok());
     let (id, start, end) = (at["id"].as_u64()?, whole(&at["start"])?, whole(&at["end"])?);
     let NodeKind::Text(t) = &app.session.active()?.doc.node(NodeId(id))?.kind else { return None };
@@ -312,7 +312,7 @@ fn shown_match(app: &VectorcraftApp, at: &Value, found: &Value) -> Option<String
 }
 
 /// Refreshes the match line when a drawing or query change makes its match ineligible or current again.
-fn refresh_match(app: &mut VectorcraftApp, query: &Value) -> (bool, Option<String>) {
+fn refresh_match(app: &mut VectorwaraqApp, query: &Value) -> (bool, Option<String>) {
     let Some(last) = app.ui.last_find.as_ref() else { return (false, None) };
     let Some(found) = last.get("found") else { return (false, None) };
     let at = place(app, last, query);
@@ -330,7 +330,7 @@ fn refresh_match(app: &mut VectorcraftApp, query: &Value) -> (bool, Option<Strin
 /// Runs the request the dialog made this frame, then tells the dialog its message and whether a
 /// match is current. The match is evaluated in every pump, so a changed Find text or switch
 /// disables Replace and Replace & Find at once; a pass that has no request only refreshes it.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     // `app.run` must not run inside the host's lock, so the request is taken first.
     let Some((request, form)) = dialogs.with(|host| host.get_mut::<FindReplaceDialog>().map(|d| (d.take_request(), form(d)))) else { return };
@@ -350,7 +350,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
 
 /// Tells the open dialog `message`, or the refreshed match line when there is none, and whether a
 /// match is current.
-fn report(app: &mut VectorcraftApp, form: &Form, message: Option<String>) {
+fn report(app: &mut VectorwaraqApp, form: &Form, message: Option<String>) {
     let (matched, match_message) = refresh_match(app, &form.query);
     let Some(dialogs) = app.dialogs() else { return };
     dialogs.with(|host| {
@@ -382,7 +382,7 @@ fn take_action(params: &mut Value) -> Result<Option<String>, String> {
     let mut only_action = false;
     if let Some(list) = o.get_mut("fields").and_then(Value::as_array_mut) {
         // The framework's limit counts `action` with the other items.
-        let most = craft::automation::dialogs::MAX_DIALOG_FIELDS;
+        let most = waraq::automation::dialogs::MAX_DIALOG_FIELDS;
         if list.len() > most {
             return Err(format!("`fields` holds {} items; at most {most}", list.len()));
         }
@@ -406,16 +406,16 @@ fn take_action(params: &mut Value) -> Result<Option<String>, String> {
 }
 
 /// The open dialog as `ui.inspect` lists it, `{id, parent, key, fields}` with its `action`, or null.
-fn listed(app: &VectorcraftApp) -> Value {
+fn listed(app: &VectorwaraqApp) -> Value {
     let Some(dialogs) = app.dialogs() else { return Value::Null };
-    let mut open = dialogs.with(|host| craft::automation::dialogs::inspect(host));
+    let mut open = dialogs.with(|host| waraq::automation::dialogs::inspect(host));
     show_action(app, &mut open);
     let id = dialogs.with(|host| host.get::<FindReplaceDialog>().map(|d| d.id().value().to_string()));
     open.as_array().and_then(|open| open.iter().find(|d| id.as_deref().is_some_and(|id| d["id"] == id)).cloned()).unwrap_or(Value::Null)
 }
 
 /// Adds the `action` field to the open Find and Replace dialog in `ui.inspect`'s `dialogs`.
-pub(crate) fn show_action(app: &VectorcraftApp, dialogs: &mut Value) {
+pub(crate) fn show_action(app: &VectorwaraqApp, dialogs: &mut Value) {
     let Some(id) = app.dialogs().and_then(|d| d.with(|host| host.get::<FindReplaceDialog>().map(|d| d.id().value().to_string()))) else { return };
     let action = app.ui.find_action.clone().unwrap_or_else(|| "find".into());
     let shown = dialogs.as_array_mut().and_then(|open| open.iter_mut().find(|d| d["id"] == id.as_str()));
@@ -430,14 +430,14 @@ pub(crate) fn show_action(app: &VectorcraftApp, dialogs: &mut Value) {
 /// `action: "confirm"`, presses the button it names (`find` when none is set) and leaves `action` at
 /// `find` again. Every other request is the host's, as is a set with `action: "cancel"` that gives
 /// no `action` field: `None`.
-pub(crate) fn dialog_method(app: &mut VectorcraftApp, ctx: &egui::Context, method: &str, params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn dialog_method(app: &mut VectorwaraqApp, ctx: &egui::Context, method: &str, params: &Value) -> Option<Result<Value, String>> {
     if !matches!(method, "ui.dialog.set" | "ui.dialog.confirm") {
         return None;
     }
     let dialogs = app.dialogs()?;
     let ours = dialogs.with(|host| {
         let id = host.get::<FindReplaceDialog>().map(StackDialog::id);
-        id.is_some() && craft::automation::dialogs::dialog_id(host, params).ok() == id
+        id.is_some() && waraq::automation::dialogs::dialog_id(host, params).ok() == id
     });
     if !ours {
         return None;
@@ -461,14 +461,14 @@ pub(crate) fn dialog_method(app: &mut VectorcraftApp, ctx: &egui::Context, metho
         Some(Some("cancel")) => false,
         Some(_) => return Some(Err("`action` must be confirm or cancel".into())),
     };
-    if let Err(e) = craft::automation::protocol::Params(&params).only(None, keys) {
+    if let Err(e) = waraq::automation::protocol::Params(&params).only(None, keys) {
         return Some(Err(e));
     }
     // The other fields are set first, all or none, as the host sets and checks them. A set that
     // gives no `action` and does not confirm goes to the host's setter whole, which refuses one
     // with nothing to set.
     let sets = ["field", "value", "fields"].iter().any(|k| params.get(k).is_some()) || (given.is_none() && !confirm);
-    if sets && let Some(Err(e)) = dialogs.with(|host| craft::automation::dialogs::dialog_method(host, ctx, "ui.dialog.set", &params)) {
+    if sets && let Some(Err(e)) = dialogs.with(|host| waraq::automation::dialogs::dialog_method(host, ctx, "ui.dialog.set", &params)) {
         return Some(Err(e));
     }
     if let Some(given) = given {
@@ -500,7 +500,7 @@ fn shown_on(tab: &str, action: &str) -> bool {
 /// show ([`shown_on`]) and, with an empty Find text, every button but Done run nothing, as a click
 /// cannot press them: the press is an error that leaves the document, the message and `action` as
 /// they were.
-fn press(app: &mut VectorcraftApp, ctx: &egui::Context) -> Result<Value, String> {
+fn press(app: &mut VectorwaraqApp, ctx: &egui::Context) -> Result<Value, String> {
     let action = app.ui.find_action.clone().unwrap_or_else(|| "find".into());
     let dialogs = app.dialogs().ok_or("no window")?;
     let (form, tab) = dialogs

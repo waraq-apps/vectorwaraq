@@ -3,12 +3,12 @@
 
 use std::sync::Arc;
 
-use craft::pdf::syntax::Pdf;
+use waraq::pdf::syntax::Pdf;
 use serde_json::{Value, json};
-use vectorcraft_color::cms::{self, Cms, ColorSettings, DEVICE_CMYK, GENERIC_CMYK, Intent};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, Document, Node};
-use vectorcraft_geom::{Rect, shapes};
+use vectorwaraq_color::cms::{self, Cms, ColorSettings, DEVICE_CMYK, GENERIC_CMYK, Intent};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, Document, Node};
+use vectorwaraq_geom::{Rect, shapes};
 
 use crate::*;
 

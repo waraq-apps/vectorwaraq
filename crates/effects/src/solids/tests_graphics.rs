@@ -1,7 +1,7 @@
 use serde_json::json;
-use vectorcraft_doc::color::Color;
-use vectorcraft_doc::{StrokeLayer, Symbol};
-use vectorcraft_geom::shapes;
+use vectorwaraq_doc::color::Color;
+use vectorwaraq_doc::{StrokeLayer, Symbol};
+use vectorwaraq_geom::shapes;
 
 use super::super::{EXTRUDE, INFLATE, ROTATE, graphic_frame, solid_art_in, three_d_params_as, validate_three_d_in, validate_three_d_params};
 use super::*;
@@ -289,14 +289,14 @@ fn each_fill_of_a_plane_gives_its_graphic_its_own_opacity() {
 
 #[test]
 fn a_symbols_gradient_takes_the_size_of_its_art() {
-    use vectorcraft_doc::color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_doc::color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
     let mut d = document();
     // Symbol art kept in its 20 × 20 square, drawn 40 × 20.
     let mut g = GradientPaint::new(Gradient::new(GradientKind::Linear, vec![GradientStop::new(0.0, red()), GradientStop::new(1.0, Color::BLACK)]));
     g.geom = Some(GradientGeom { start: Point::new(-10.0, 0.0), end: Point::new(10.0, 0.0), aspect: 1.0, focal: None });
     let art = square(0, Rect::new(-10.0, -10.0, 10.0, 10.0), Paint::Gradient(Box::new(g)));
     d.symbols.push(Symbol { dynamic: false, name: "Ramp".into(), art: Arc::new(art) });
-    d.unknown.insert(vectorcraft_doc::SYMBOL_SIZES.into(), json!({"Ramp": [40.0, 20.0]}));
+    d.unknown.insert(vectorwaraq_doc::SYMBOL_SIZES.into(), json!({"Ramp": [40.0, 20.0]}));
     let n = object(EXTRUDE, json!({"graphics": [{"symbol": "Ramp"}]}));
     let out = solid_art_in(Some(&d), &n).unwrap();
     let mut found = None;
@@ -337,8 +337,8 @@ fn a_symbols_pattern_follows_the_graphic() {
 #[test]
 fn a_curve_in_front_of_the_eye_maps_though_its_control_points_do_not() {
     let bounds = Rect::new(10.0, 20.0, 70.0, 60.0);
-    let view = vectorcraft_three_d::View { rotation_x: -89.0, rotation_y: 40.0, rotation_z: 10.0, perspective: 160.0, ..Default::default() };
-    let map = vectorcraft_three_d::plane_face_map(bounds, view).unwrap();
+    let view = vectorwaraq_three_d::View { rotation_x: -89.0, rotation_y: 40.0, rotation_z: 10.0, perspective: 160.0, ..Default::default() };
+    let map = vectorwaraq_three_d::plane_face_map(bounds, view).unwrap();
     // Where the page map stops along the line x = `x`, between the center and a point it does not map.
     let edge = |x: f64| {
         let inside = Point::new(x, bounds.center().y);
@@ -352,7 +352,7 @@ fn a_curve_in_front_of_the_eye_maps_though_its_control_points_do_not() {
     };
     let (b1, b2) = (edge(40.0), edge(60.0));
     let u = (b2 - b1).normalize();
-    let mut n = vectorcraft_geom::Vec2::new(-u.y, u.x);
+    let mut n = vectorwaraq_geom::Vec2::new(-u.y, u.x);
     if map.to_page(b1 + n * 10.0).is_none() {
         n = -n;
     }
@@ -675,7 +675,7 @@ fn symbols_nested_too_deep_are_refused_and_not_drawn() {
 
 #[test]
 fn a_solid_in_a_transparent_gradient_keeps_its_graphic() {
-    use vectorcraft_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
     let d = document();
     let mut stop = GradientStop::new(1.0, red());
     stop.opacity = 0.25;
@@ -773,7 +773,7 @@ fn graphic_places(art: &Node) -> Vec<(usize, bool, f32, BlendMode)> {
 /// after the stroke's cap, without a mask.
 #[test]
 fn a_transparent_gradient_with_a_graphic_keeps_the_shared_face_order() {
-    use vectorcraft_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
     let d = document();
     // A red gradient whose last stop has opacity `last`.
     let gradient = |last: f32| {
@@ -795,7 +795,7 @@ fn a_transparent_gradient_with_a_graphic_keeps_the_shared_face_order() {
             vec![GradientStop::new(0.0, Color::rgb(0.0, 0.0, 1.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 0.5))],
         );
         let mut stroke = StrokeLayer::new(Paint::Gradient(Box::new(GradientPaint::new(blues))), 6.0);
-        stroke.dash = Some(vectorcraft_doc::Dash { pattern: vec![12.0, 12.0], offset: 0.0, align_corners: false });
+        stroke.dash = Some(vectorwaraq_doc::Dash { pattern: vec![12.0, 12.0], offset: 0.0, align_corners: false });
         n.appearance.items.push(AppearanceItem::Stroke(stroke));
         solid_art_in(Some(&d), &n).unwrap()
     };
@@ -818,7 +818,7 @@ fn a_transparent_gradient_with_a_graphic_keeps_the_shared_face_order() {
 /// fill's mask, and with a dashed stroke draws it once, after the stroke, without a mask.
 #[test]
 fn a_plane_in_a_transparent_gradient_with_a_stroke_draws_its_graphic_once() {
-    use vectorcraft_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
     let d = document();
     let mut stop = GradientStop::new(1.0, red());
     stop.opacity = 0.25;
@@ -830,7 +830,7 @@ fn a_plane_in_a_transparent_gradient_with_a_stroke_draws_its_graphic_once() {
     let places = graphic_places(&solid_art_in(Some(&d), &n).unwrap());
     assert_eq!(places.iter().map(|(_, mask, ..)| *mask).collect::<Vec<_>>(), [true]);
     let mut stroke = StrokeLayer::new(Paint::solid(Color::rgb(0.0, 0.0, 1.0)), 6.0);
-    stroke.dash = Some(vectorcraft_doc::Dash { pattern: vec![12.0, 12.0], offset: 0.0, align_corners: false });
+    stroke.dash = Some(vectorwaraq_doc::Dash { pattern: vec![12.0, 12.0], offset: 0.0, align_corners: false });
     n.appearance.items.push(AppearanceItem::Stroke(stroke));
     let art = solid_art_in(Some(&d), &n).unwrap();
     let places = graphic_places(&art);
@@ -841,7 +841,7 @@ fn a_plane_in_a_transparent_gradient_with_a_stroke_draws_its_graphic_once() {
 /// one member's fill and stroke share theirs.
 #[test]
 fn members_in_transparent_gradients_keep_graphics_of_their_own() {
-    use vectorcraft_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
     let d = document();
     let mut stop = GradientStop::new(1.0, red());
     stop.opacity = 0.25;
@@ -861,7 +861,7 @@ fn members_in_transparent_gradients_keep_graphics_of_their_own() {
     // With a dashed stroke, the first member's fill and stroke share one graphic, without a mask.
     let mut stroked = square(1, left, gradient.clone());
     let mut stroke = StrokeLayer::new(Paint::solid(Color::rgb(0.0, 0.0, 1.0)), 6.0);
-    stroke.dash = Some(vectorcraft_doc::Dash { pattern: vec![12.0, 12.0], offset: 0.0, align_corners: false });
+    stroke.dash = Some(vectorwaraq_doc::Dash { pattern: vec![12.0, 12.0], offset: 0.0, align_corners: false });
     stroked.appearance.items.push(AppearanceItem::Stroke(stroke));
     assert_eq!(masks(vec![stroked, square(2, right, gradient.clone())]), [false, true]);
     // A member with a gray stroke listed before its fill in the gradient does not share its
@@ -914,7 +914,7 @@ fn a_symbol_instance_in_a_graphic_draws_as_the_canvas_shows_it() {
     d.symbols.push(Symbol { dynamic: true, name: "Dynamic".into(), art: Arc::new(square(0, Rect::new(0.0, 0.0, 10.0, 10.0), Paint::solid(red()))) });
     let mut changed = Node::new(NodeId(1), NodeKind::SymbolInstance { symbol: "Dynamic".into(), xf: Affine::IDENTITY });
     changed.extras_mut().symbol_overrides =
-        vec![vectorcraft_doc::symbol_overrides::SymbolOverride { fill: Some(blue.clone()), ..Default::default() }];
+        vec![vectorwaraq_doc::symbol_overrides::SymbolOverride { fill: Some(blue.clone()), ..Default::default() }];
     d.symbols.push(Symbol { dynamic: false, name: "Changed".into(), art: Arc::new(changed) });
     let pieces = pieces_of(&d, d.symbols.iter().find(|s| s.name == "Changed").unwrap()).unwrap();
     assert_eq!(pieces.iter().map(|p| p.paint.clone()).collect::<Vec<_>>(), [blue]);
@@ -923,7 +923,7 @@ fn a_symbol_instance_in_a_graphic_draws_as_the_canvas_shows_it() {
     let corner = square(2, Rect::new(0.0, 0.0, 10.0, 10.0), Paint::solid(red()));
     let whole = square(3, Rect::new(0.0, 0.0, 100.0, 100.0), Paint::solid(red()));
     d.symbols.push(Symbol { dynamic: false, name: "Sliced".into(), art: Arc::new(Node::group(NodeId(4), vec![Arc::new(whole), Arc::new(corner)])) });
-    d.set_symbol_nine_slice("Sliced", Some(vectorcraft_doc::SymbolNineSlice::default()));
+    d.set_symbol_nine_slice("Sliced", Some(vectorwaraq_doc::SymbolNineSlice::default()));
     let wide = Node::new(NodeId(5), NodeKind::SymbolInstance { symbol: "Sliced".into(), xf: Affine::scale_non_uniform(3.0, 1.0) });
     d.symbols.push(Symbol { dynamic: false, name: "Wide".into(), art: Arc::new(wide) });
     let pieces = pieces_of(&d, d.symbols.iter().find(|s| s.name == "Wide").unwrap()).unwrap();
@@ -932,11 +932,11 @@ fn a_symbol_instance_in_a_graphic_draws_as_the_canvas_shows_it() {
     assert!((widths[1] / widths[0] - 1.0 / 30.0).abs() < 1e-6, "{widths:?}");
     // With a gradient, the square crossing the guides is cut at them: its pieces cover the
     // placed 300 × 100 once, not one whole copy for each cell.
-    use vectorcraft_doc::color::{Gradient, GradientPaint};
+    use vectorwaraq_doc::color::{Gradient, GradientPaint};
     let gradient = Paint::Gradient(Box::new(GradientPaint::new(Gradient::default())));
     let shaded = square(6, Rect::new(0.0, 0.0, 100.0, 100.0), gradient);
     d.symbols.push(Symbol { dynamic: false, name: "Shaded".into(), art: Arc::new(Node::group(NodeId(7), vec![Arc::new(shaded)])) });
-    d.set_symbol_nine_slice("Shaded", Some(vectorcraft_doc::SymbolNineSlice::default()));
+    d.set_symbol_nine_slice("Shaded", Some(vectorwaraq_doc::SymbolNineSlice::default()));
     let wide = Node::new(NodeId(8), NodeKind::SymbolInstance { symbol: "Shaded".into(), xf: Affine::scale_non_uniform(3.0, 1.0) });
     d.symbols.push(Symbol { dynamic: false, name: "WideShaded".into(), art: Arc::new(wide) });
     let pieces = pieces_of(&d, d.symbols.iter().find(|s| s.name == "WideShaded").unwrap()).unwrap();
@@ -951,7 +951,7 @@ fn curves_are_cut_one_at_a_time_and_the_work_stops_at_the_limit() {
     for scale in [1.0, 100.0, 10_000.0] {
         let placed = Affine::scale(scale) * ellipse.clone();
         let mut whole = vec![];
-        vectorcraft_geom::kurbo::flatten(placed.iter(), SURFACE_TOLERANCE, |el| {
+        vectorwaraq_geom::kurbo::flatten(placed.iter(), SURFACE_TOLERANCE, |el| {
             if let PathEl::MoveTo(p) | PathEl::LineTo(p) = el {
                 whole.push(p);
             }
@@ -1033,7 +1033,7 @@ fn red_parts(art: &Node) -> Vec<PathData> {
 /// last child of a group whose last child screens its fills, or holds paths that do.
 fn red_parts_under_highlight(art: &Node) -> usize {
     let screens =
-        |n: &Node| n.appearance.items.iter().any(|i| matches!(i, AppearanceItem::Fill(f) if f.blend == vectorcraft_doc::color::BlendMode::Screen));
+        |n: &Node| n.appearance.items.iter().any(|i| matches!(i, AppearanceItem::Fill(f) if f.blend == vectorwaraq_doc::color::BlendMode::Screen));
     let mut count = 0;
     art.walk(&mut |n| {
         if let NodeKind::Group { children, clip: false } = &n.kind

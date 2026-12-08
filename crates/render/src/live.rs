@@ -1,7 +1,7 @@
 //! Live objects in the renderer.
 //!
-//! Blends and envelopes are evaluated by `vectorcraft_doc::live` (through
-//! `vectorcraft_effects::expand_live`, as the exporters do) and the resulting objects cached by
+//! Blends and envelopes are evaluated by `vectorwaraq_doc::live` (through
+//! `vectorwaraq_effects::expand_live`, as the exporters do) and the resulting objects cached by
 //! `Arc` identity of the live node and by the inputs from outside it that [`resources_key`] hashes:
 //! the symbols, patterns and placed files it shows, the fonts for type, the plug-ins for plug-in
 //! effects, and the color settings (so the steps keep
@@ -19,10 +19,10 @@
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::{Arc, Weak};
 
-use vectorcraft_doc::live::{GradientMesh, MeshQuad};
-use vectorcraft_doc::placed_document::ReadDocument;
-use vectorcraft_doc::{Document, Node, NodeKind, SymbolBoxes};
-use vectorcraft_geom::{Affine, BezPath, Point, Vec2};
+use vectorwaraq_doc::live::{GradientMesh, MeshQuad};
+use vectorwaraq_doc::placed_document::ReadDocument;
+use vectorwaraq_doc::{Document, Node, NodeKind, SymbolBoxes};
+use vectorwaraq_geom::{Affine, BezPath, Point, Vec2};
 use vello_cpu::RenderContext;
 use vello_cpu::peniko;
 
@@ -105,7 +105,7 @@ pub fn expand_live(n: &Node) -> Vec<Node> {
 /// the fonts, the plug-ins and the color settings, hashed: the art of the symbols, the tilings of
 /// the patterns, the reads of the placed files it shows and the document's pixels for the images
 /// whose own fills or strokes follow them ([`hash_resources`]), the font
-/// generation ([`vectorcraft_text::FontDb::generation`]) when it shows type or a placed file, the
+/// generation ([`vectorwaraq_text::FontDb::generation`]) when it shows type or a placed file, the
 /// plug-in revision ([`crate::effects::plugin_revision`]) and `names` (the hash of the document's
 /// swatch and pattern names, [`DocInputs`]) when it shows an object with a plug-in effect or a
 /// placed file (whose art is not walked and can have plug-in effects), since a
@@ -134,7 +134,7 @@ struct Walked {
 
 impl Walked {
     /// The [`resources_key`] of the node walked: the walk's hash, the layout inputs (fonts and
-    /// hyphenation exceptions, [`vectorcraft_text::layout_inputs`]) when it found type or a placed
+    /// hyphenation exceptions, [`vectorwaraq_text::layout_inputs`]) when it found type or a placed
     /// file, the plug-in revision and the hash of the document's swatch and pattern
     /// names (`names`) when it found a plug-in effect or a placed file, the color settings `cms` and the document's
     /// raster resolution `raster_ppi`. Whether a plug-in paints its pieces depends on the plug-ins
@@ -143,7 +143,7 @@ impl Walked {
         let mut h = DefaultHasher::new();
         self.hash.hash(&mut h);
         if self.text {
-            vectorcraft_text::layout_inputs().hash(&mut h);
+            vectorwaraq_text::layout_inputs().hash(&mut h);
         }
         if self.plugins {
             crate::effects::plugin_revision().hash(&mut h);
@@ -177,9 +177,9 @@ struct Shown {
 /// Hash into `h` what the evaluation of `n` reads from the document and from placed files: the
 /// tilings ([`crate::pattern::hash_tiling`]) of the patterns in the fills and strokes of its
 /// objects and of type's characters, the address of each symbol instance's art, and the address of
-/// the read of each placed file that [`vectorcraft_doc::PlacedDocument::art`] shows (none before
+/// the read of each placed file that [`vectorwaraq_doc::PlacedDocument::art`] shows (none before
 /// the file is read) with whether that art is the crossed box
-/// ([`vectorcraft_doc::placed_document::Crossed`]), and the address of the document's pixels for each image whose
+/// ([`vectorwaraq_doc::placed_document::Crossed`]), and the address of the document's pixels for each image whose
 /// own fills or strokes follow them ([`crate::effects::follows_image_pixels`]). It walks `n` and
 /// then, one at a time from a list, the opacity-mask, pattern and symbol art it finds, each pattern
 /// and each symbol's art once ([`first_seen`]). `shown` records the type, placed files, reads,
@@ -198,7 +198,7 @@ fn hash_resources<'a>(symbols: &SymbolBoxes<'a>, n: &'a Node, shown: &mut Shown,
             };
             let paints = c.appearance.items.iter().map(|i| i.paint()).chain(runs.iter().flat_map(|r| [&r.style.fill, &r.style.stroke]));
             for paint in paints {
-                if let vectorcraft_color::Paint::Pattern { pattern, .. } = paint
+                if let vectorwaraq_color::Paint::Pattern { pattern, .. } = paint
                     && let Some(def) = doc.pattern(pattern)
                     && first_seen(&mut shown.seen, std::ptr::from_ref(def) as usize)
                 {
@@ -216,10 +216,10 @@ fn hash_resources<'a>(symbols: &SymbolBoxes<'a>, n: &'a Node, shown: &mut Shown,
                     }
                 }
                 NodeKind::PlacedDocument(p) => {
-                    let read = vectorcraft_doc::placed_document::read_cached(p);
+                    let read = vectorwaraq_doc::placed_document::read_cached(p);
                     read.as_ref().map(|r| Arc::as_ptr(r) as usize).hash(h);
                     // The art is the crossed box instead in some Outline frames.
-                    vectorcraft_doc::placed_document::crossed().hash(h);
+                    vectorwaraq_doc::placed_document::crossed().hash(h);
                     shown.reads.extend(read.as_ref().map(Arc::downgrade));
                     // Its art, which is not walked, can hold type and plug-in effects.
                     shown.text = true;
@@ -279,7 +279,7 @@ const MESH_OUTLINE_MAX_EXTENT: f64 = (1u32 << 24) as f64;
 /// one buffer, so the caller draws the quads.
 fn draw_mesh_raster(ctx: &mut RenderContext, f: &Frame, m: &GradientMesh, quads: &[MeshQuad], alpha: f32) -> bool {
     let outline = m.outline().to_bezpath();
-    let dev = f.view.transform_rect_bbox(vectorcraft_geom::Shape::bounding_box(&outline));
+    let dev = f.view.transform_rect_bbox(vectorwaraq_geom::Shape::bounding_box(&outline));
     // The outline is flattened whole in device pixels ([`grown_outline`]): one far past any
     // buffer would make more segments than memory holds, so the caller draws the quads.
     if ![dev.x0, dev.y0, dev.x1, dev.y1].iter().all(|v| v.is_finite())
@@ -328,9 +328,9 @@ fn draw_mesh_raster(ctx: &mut RenderContext, f: &Frame, m: &GradientMesh, quads:
 /// edge twice, a darker line.
 fn grown_outline(path: &BezPath, grow: f64) -> BezPath {
     let mut rings: Vec<Vec<Point>> = Vec::new();
-    vectorcraft_geom::kurbo::flatten(path, 0.1, |el| match el {
-        vectorcraft_geom::PathEl::MoveTo(p) => rings.push(vec![p]),
-        vectorcraft_geom::PathEl::LineTo(p) => {
+    vectorwaraq_geom::kurbo::flatten(path, 0.1, |el| match el {
+        vectorwaraq_geom::PathEl::MoveTo(p) => rings.push(vec![p]),
+        vectorwaraq_geom::PathEl::LineTo(p) => {
             if let Some(r) = rings.last_mut()
                 && r.last().is_none_or(|q| (*q - p).hypot() > 1e-9)
             {
@@ -535,11 +535,11 @@ impl Renderer {
     }
 
     /// Distorted image `a`'s art for drawing through `view`
-    /// ([`vectorcraft_doc::image_quad::distorted_art_at`] at the view's largest stretch, rounded to
+    /// ([`vectorwaraq_doc::image_quad::distorted_art_at`] at the view's largest stretch, rounded to
     /// a quarter of an octave), kept with `cache` while the node stays the same. `None` when `a` is
     /// not a distorted image.
     pub(crate) fn distorted_art(&mut self, a: &Arc<Node>, view: Affine, cache: bool) -> Option<Arc<Node>> {
-        let scale = vectorcraft_doc::image_quad::max_stretch(view);
+        let scale = vectorwaraq_doc::image_quad::max_stretch(view);
         let step = if scale.is_finite() && scale > 0.0 { (scale.log2() * 4.0).round().clamp(-256.0, 256.0) } else { 0.0 };
         let key = (Arc::as_ptr(a) as usize, (step + 256.0) as usize);
         if cache
@@ -548,8 +548,8 @@ impl Renderer {
         {
             return Some(e.1.clone());
         }
-        let density = vectorcraft_doc::image_quad::Density::at_scale((step / 4.0).exp2());
-        let art = Arc::new(vectorcraft_doc::image_quad::distorted_art_at(a, density)?);
+        let density = vectorwaraq_doc::image_quad::Density::at_scale((step / 4.0).exp2());
+        let art = Arc::new(vectorwaraq_doc::image_quad::distorted_art_at(a, density)?);
         if cache {
             self.live.distorted.insert(key, (a.clone(), art.clone()), lru::node_bytes(&art), self.stamp);
         }
@@ -587,9 +587,9 @@ impl Renderer {
         let knockout = !f.opts.outline
             && matches!(a.kind, NodeKind::Blend { .. })
             && a.knockout.resolve(self.knockout)
-            && vectorcraft_doc::live::steps_knockout_shows(&self.live_expanded(f.symbols, a, true));
+            && vectorwaraq_doc::live::steps_knockout_shows(&self.live_expanded(f.symbols, a, true));
         let enclosing = std::mem::replace(&mut self.knockout, knockout);
-        if !f.opts.outline && (opacity < 1.0 || a.blend != vectorcraft_color::BlendMode::Normal || a.isolate || knockout) {
+        if !f.opts.outline && (opacity < 1.0 || a.blend != vectorwaraq_color::BlendMode::Normal || a.isolate || knockout) {
             let blends = self.blends_through(a);
             let bounds = if blends { self.frame_bounds_of(f, a) } else { None };
             let comp = crate::group::Composite { blend: a.blend, opacity, isolated: a.isolate, blends, bounds, ..Default::default() };
@@ -729,10 +729,10 @@ mod tests {
     fn a_mesh_patch_of_slivers_leaves_no_holes_with_hard_edges() {
         // GUARDS: patches that narrow to slivers (here fanning out from nearly one point) draw as many sub-pixel quads;
         // with hard edges each was dropped below half coverage, leaving holes through the mesh.
-        use vectorcraft_doc::live::MeshPoint;
+        use vectorwaraq_doc::live::MeshPoint;
         let point = |x: f64, y: f64, handles: [(f64, f64); 4]| MeshPoint {
-            p: vectorcraft_geom::Point::new(x, y),
-            color: vectorcraft_color::Color::rgb(0.7, 0.8, 0.9),
+            p: vectorwaraq_geom::Point::new(x, y),
+            color: vectorwaraq_color::Color::rgb(0.7, 0.8, 0.9),
             opacity: 1.0,
             handles: handles.map(|(x, y)| Vec2::new(x, y)),
         };
@@ -824,7 +824,7 @@ mod tests {
     /// A grown square covers half a pixel more on every side, whichever way it winds.
     #[test]
     fn an_outline_grows_by_half_a_pixel_both_ways_round() {
-        for square in [vectorcraft_geom::shapes::rectangle(Rect::new(2.0, 3.0, 10.0, 8.0)).to_bezpath(), {
+        for square in [vectorwaraq_geom::shapes::rectangle(Rect::new(2.0, 3.0, 10.0, 8.0)).to_bezpath(), {
             let mut p = BezPath::new();
             p.move_to((2.0, 3.0));
             p.line_to((2.0, 8.0));
@@ -833,13 +833,13 @@ mod tests {
             p.close_path();
             p
         }] {
-            let b = vectorcraft_geom::Shape::bounding_box(&grown_outline(&square, 0.5));
+            let b = vectorwaraq_geom::Shape::bounding_box(&grown_outline(&square, 0.5));
             assert!((b.x0 - 1.5).abs() < 1e-6 && (b.y0 - 2.5).abs() < 1e-6, "{b:?}");
             assert!((b.x1 - 10.5).abs() < 1e-6 && (b.y1 - 8.5).abs() < 1e-6, "{b:?}");
         }
     }
-    use vectorcraft_doc::{Appearance, EnvelopeKind, Symbol};
-    use vectorcraft_geom::{Affine, Rect, shapes};
+    use vectorwaraq_doc::{Appearance, EnvelopeKind, Symbol};
+    use vectorwaraq_geom::{Affine, Rect, shapes};
 
     /// The key of an envelope around the first of 5,000 symbols, each showing the next, is found on
     /// a 256 KiB stack, and it changes when the last symbol's art changes.

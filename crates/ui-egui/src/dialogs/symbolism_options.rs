@@ -11,16 +11,16 @@
 
 use std::sync::{Arc, Weak};
 
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
-use craft::ui::runtime::env::{Label, LengthUnits};
-use craft::ui::value_drag::SliderScale;
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::runtime::env::{Label, LengthUnits};
+use waraq::ui::value_drag::SliderScale;
 use serde_json::{Value, json};
-use vectorcraft_doc::{Node, NodeId};
-use vectorcraft_tools::settings::SYMBOLISM;
+use vectorwaraq_doc::{Node, NodeId};
+use vectorwaraq_tools::settings::SYMBOLISM;
 
 use super::{form, host, tool_options};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The dialog kind of the Symbolism Tools Options.
 pub const KIND: &str = "symbolismOptions";
@@ -42,7 +42,7 @@ fn tools_but(without: &[&str]) -> Vec<&'static str> {
 /// The rows of the dialog. The Symbol Sprayer uses neither Intensity nor pen pressure, and it and
 /// the Symbol Shifter have no Method.
 fn params(lengths: LengthUnits) -> Vec<Param> {
-    let tools = SYMBOLISM.iter().filter_map(|id| Some((id.to_string(), Label::from(tl!(vectorcraft_tools::tool_info(id)?.label))))).collect();
+    let tools = SYMBOLISM.iter().filter_map(|id| Some((id.to_string(), Label::from(tl!(vectorwaraq_tools::tool_info(id)?.label))))).collect();
     let modes = || vec![("average".to_string(), Label::from(tl!("Average"))), ("userDefined".to_string(), Label::from(tl!("User Defined")))];
     let methods = vec![
         ("userDefined".to_string(), Label::from(tl!("User Defined"))),
@@ -77,9 +77,9 @@ fn params(lengths: LengthUnits) -> Vec<Param> {
     rows
 }
 
-/// Open the options of Symbolism tool `tool` (one of `vectorcraft_tools::settings::SYMBOLISM`)
+/// Open the options of Symbolism tool `tool` (one of `vectorwaraq_tools::settings::SYMBOLISM`)
 /// with their current values.
-pub fn open(app: &mut VectorcraftApp, tool: &str) -> Value {
+pub fn open(app: &mut VectorwaraqApp, tool: &str) -> Value {
     let params = params(crate::canvas::general_lengths(app)); // PLAN: assumed path of cv.B5b
     let o = app.session.tool_options_of(tool);
     let mut values: serde_json::Map<String, Value> =
@@ -89,7 +89,7 @@ pub fn open(app: &mut VectorcraftApp, tool: &str) -> Value {
     let density = DensityTarget { value: density_was, document: app.session.active().map(|doc| (doc.uid, doc.reverts)), sets: selected_sets(app) };
     let fields = form::fields_of(&params, &values);
     let shown = params.clone();
-    let ok = move |app: &mut VectorcraftApp, result: &ParamResult| {
+    let ok = move |app: &mut VectorwaraqApp, result: &ParamResult| {
         let mut values = form::json_of(&params, &result.fields);
         // A tool or a value `tool.setOption` refuses changes no density either: the values go through
         // both of its checks, the kinds and then each option's range, before the density changes.
@@ -98,8 +98,8 @@ pub fn open(app: &mut VectorcraftApp, tool: &str) -> Value {
         if !SYMBOLISM.contains(&tool.as_str()) {
             return Err(format!("unknown tool `{tool}`"));
         }
-        vectorcraft_tools::symbolism::check_options(&tool, &values)?;
-        vectorcraft_tools::option_check::check_values(&vectorcraft_tools::symbolism::SymbolismTool::new(&tool), &values)?;
+        vectorwaraq_tools::symbolism::check_options(&tool, &values)?;
+        vectorwaraq_tools::option_check::check_values(&vectorwaraq_tools::symbolism::SymbolismTool::new(&tool), &values)?;
         if let Some(density) = app.ui_ctx.as_ref().and_then(|ctx| ctx.data(|d| d.get_temp::<DensityTarget>(density_id()))) {
             density.apply(app, &result.fields)?;
         }
@@ -131,7 +131,7 @@ fn density_id() -> egui::Id {
 }
 
 impl DensityTarget {
-    fn apply(&self, app: &mut VectorcraftApp, fields: &DialogFields) -> Result<(), String> {
+    fn apply(&self, app: &mut VectorwaraqApp, fields: &DialogFields) -> Result<(), String> {
         let Some(from) = self.value else { return Ok(()) };
         let to = fields.number("density").unwrap_or(from).clamp(1.0, 10.0);
         if from == to || self.sets.is_empty() {
@@ -161,7 +161,7 @@ impl DensityTarget {
 }
 
 /// The selected editable sets as they exist now. Undo may reuse their IDs for newly created art.
-fn selected_sets(app: &VectorcraftApp) -> Vec<(NodeId, Weak<Node>)> {
+fn selected_sets(app: &VectorwaraqApp) -> Vec<(NodeId, Weak<Node>)> {
     let Some(st) = app.session.active() else { return vec![] };
     let editable = st.doc.editable();
     st.selection
@@ -170,7 +170,7 @@ fn selected_sets(app: &VectorcraftApp) -> Vec<(NodeId, Weak<Node>)> {
         .filter(|id| editable(**id))
         .filter_map(|id| {
             let node = st.doc.node_arc(*id)?;
-            vectorcraft_engine::cmd::is_symbol_set(node).then(|| (*id, Arc::downgrade(node)))
+            vectorwaraq_engine::cmd::is_symbol_set(node).then(|| (*id, Arc::downgrade(node)))
         })
         .collect()
 }
@@ -179,16 +179,16 @@ fn selected_sets(app: &VectorcraftApp) -> Vec<(NodeId, Weak<Node>)> {
 mod tests {
     use super::super::tests_rectangular_grid::{set_of, try_confirm};
     use super::*;
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
-    fn app() -> VectorcraftApp {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    fn app() -> VectorwaraqApp {
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app
     }
 
     /// A symbol set of eight instances in a row, and its geometric width.
-    fn sprayed(app: &mut VectorcraftApp) -> u64 {
+    fn sprayed(app: &mut VectorwaraqApp) -> u64 {
         app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 10, "height": 10})).unwrap();
         app.run("symbol.new", json!({"name": "Dot"})).unwrap();
         app.run("select.set", json!({"ids": []})).unwrap();
@@ -196,12 +196,12 @@ mod tests {
         app.run("symbol.spray", json!({"name": "Dot", "points": points, "radius": 4})).unwrap()["id"].as_u64().unwrap()
     }
 
-    fn width(app: &VectorcraftApp, set: u64) -> f64 {
+    fn width(app: &VectorwaraqApp, set: u64) -> f64 {
         let st = app.session.active().unwrap();
-        st.doc.node(vectorcraft_doc::NodeId(set)).and_then(|n| n.geometric_bounds()).map(|b| b.width()).unwrap()
+        st.doc.node(vectorwaraq_doc::NodeId(set)).and_then(|n| n.geometric_bounds()).map(|b| b.width()).unwrap()
     }
 
-    fn undo(app: &VectorcraftApp) -> usize {
+    fn undo(app: &VectorwaraqApp) -> usize {
         app.session.active().unwrap().history.undo.len()
     }
 
@@ -287,7 +287,7 @@ mod tests {
         open(&mut app, "symbolSprayer");
         set_of(&mut app, KIND, "density", json!(9)).unwrap();
         app.run("edit.undo", json!({})).unwrap();
-        assert!(app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(original)).is_none());
+        assert!(app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(original)).is_none());
         let points: Vec<Value> = (0..8).map(|i| json!([50.0 + 35.0 * f64::from(i), 100.0])).collect();
         let new = app.run("symbol.spray", json!({"name": "Dot", "points": points, "radius": 4})).unwrap()["id"].as_u64().unwrap();
         assert_eq!(new, original, "Undo restored the allocation counter");
@@ -306,7 +306,7 @@ mod tests {
         app.run("select.set", json!({"ids": []})).unwrap();
         let set = app.run("symbol.spray", json!({"name": "Dot", "points": [[40, 150], [120, 150]], "radius": 4})).unwrap()["id"].as_u64().unwrap();
         app.run("object.lock", json!({})).unwrap();
-        app.session.select(|_, sel| sel.set([vectorcraft_doc::NodeId(set)])).unwrap();
+        app.session.select(|_, sel| sel.set([vectorwaraq_doc::NodeId(set)])).unwrap();
         let steps = undo(&app);
         open(&mut app, "symbolSprayer");
         set_of(&mut app, KIND, "density", json!(9)).unwrap();

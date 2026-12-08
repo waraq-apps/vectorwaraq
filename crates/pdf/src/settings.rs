@@ -1,12 +1,12 @@
-//! Save PDF settings: the model, presets, checks and warnings are craft-pdf's (what a preset stores
+//! Save PDF settings: the model, presets, checks and warnings are waraq-pdf's (what a preset stores
 //! and `document.exportPdf` takes, in camelCase JSON). This module re-exports them under this
 //! crate's names and keeps the `choice!` macro that the Print settings and the import options use.
 
 use crate::PdfError;
 
 // Listed by name: a glob would bring `ColorMode` and `ProfileKind`, which `output.rs` and
-// `vectorcraft_color::cms` already name for their own types.
-pub use craft::pdf::settings::{
+// `vectorwaraq_color::cms` already name for their own types.
+pub use waraq::pdf::settings::{
     AdvancedSettings, BleedSettings, Changes, Choice, ColorConversion, Compatibility, CompressionSettings, DOCUMENT_CMYK, Downsample, Encryption,
     ImageCodec, ImageCompression, JpegQuality, MarkKind, MarkSettings, MonoCodec, MonoCompression, OutputSettings, Overprint, PdfPreset, PdfSettings,
     Printing, ProfileCatalog, ProfileInclusion, SecuritySettings, SettingsError, SettingsWarning, Standard, UNSET_CHOICE, builtin_preset,

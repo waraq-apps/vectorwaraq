@@ -20,8 +20,8 @@ use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex};
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Appearance, AppearanceItem, Document};
-use vectorcraft_geom::{FillRule, PathData, Rect};
+use vectorwaraq_doc::{Appearance, AppearanceItem, Document};
+use vectorwaraq_geom::{FillRule, PathData, Rect};
 
 use crate::deferred::{Allowance, Reason, Stage};
 use crate::objects::{decode, output_geometry, paint_lists};
@@ -511,9 +511,9 @@ fn run(
 
 #[cfg(test)]
 mod tests {
-    use vectorcraft_color::{Color, Paint};
-    use vectorcraft_doc::{FillLayer, StrokeLayer};
-    use vectorcraft_geom::{Point, SubPath};
+    use vectorwaraq_color::{Color, Paint};
+    use vectorwaraq_doc::{FillLayer, StrokeLayer};
+    use vectorwaraq_geom::{Point, SubPath};
 
     use super::*;
 
@@ -638,7 +638,7 @@ mod tests {
         registry::install(crate::Plugin::load(&wat::parse_str(&src).unwrap(), Limits::default()).unwrap()).unwrap();
         let with_ink = |spot: bool| {
             let mut doc = Document::new(100.0, 100.0);
-            doc.swatches.push(vectorcraft_color::Swatch {
+            doc.swatches.push(vectorwaraq_color::Swatch {
                 name: "Ink".into(),
                 paint: Paint::solid(Color::cmyk(0.0, 0.5, 1.0, 0.0)),
                 global: true,
@@ -794,9 +794,9 @@ mod tests {
                 None,
             )
         };
-        let token = vectorcraft_doc::cancel::CancelToken::new();
+        let token = vectorwaraq_doc::cancel::CancelToken::new();
         token.cancel();
-        assert_eq!(vectorcraft_doc::cancel::scope(&token, None, draw), None);
+        assert_eq!(vectorwaraq_doc::cancel::scope(&token, None, draw), None);
         assert!(!ran_first(), "the cancelled run doesn't count as the first");
         // Runs to its instruction budget and fails: that run was the first.
         assert_eq!(draw(), None);

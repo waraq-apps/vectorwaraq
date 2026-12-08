@@ -5,16 +5,16 @@
 
 use egui::{Event, Modifiers, Pos2, Rect, vec2};
 use serde_json::json;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::library_panel::tests::{click, confirm_save, context, menu_library_ids};
 use super::library_panel::{self, LibraryKind, LibraryPanel, last_open};
 use super::symbols::SymbolLibraries;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::i18n::LangExt as _;
 
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app
 }
@@ -28,11 +28,11 @@ fn frame(ctx: &egui::Context, events: Vec<Event>, time: f64, mut draw: impl FnMu
     crate::tests_labels::text_shapes(&out).into_iter().map(|(t, _)| t.galley.text().to_string()).collect()
 }
 
-fn undo_len(app: &VectorcraftApp) -> usize {
+fn undo_len(app: &VectorwaraqApp) -> usize {
     app.session.doc().unwrap().history.undo.len()
 }
 
-fn symbols(app: &VectorcraftApp) -> Vec<String> {
+fn symbols(app: &VectorwaraqApp) -> Vec<String> {
     app.session.doc().unwrap().doc.symbols.iter().map(|s| s.name.clone()).collect()
 }
 
@@ -121,8 +121,8 @@ fn save_symbols_writes_a_user_library_that_reopens_and_adds_to_another_document(
     // Reopened in a library panel, its symbol goes into another document.
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("window.userSymbolLibrary1", json!({})).unwrap();
-    assert_eq!(last_open(&app.ui).map(|p| p.id.as_str()), Some("user/Masonry.vectorcraft"));
-    let (name, lib) = SymbolLibraries::get(&app, "user/Masonry.vectorcraft").unwrap();
+    assert_eq!(last_open(&app.ui).map(|p| p.id.as_str()), Some("user/Masonry.vectorwaraq"));
+    let (name, lib) = SymbolLibraries::get(&app, "user/Masonry.vectorwaraq").unwrap();
     assert_eq!((name.as_str(), lib.len()), ("Masonry", 1), "only the selected symbol");
     let undo = undo_len(&app);
     click(&mut app, &ctx, "Brick", Modifiers::NONE, 1.0);
@@ -138,9 +138,9 @@ fn other_library_opens_a_documents_symbols_and_reports_unreadable_files() {
     let mut app = app();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap();
     app.run("symbol.new", json!({"name": "Tile"})).unwrap();
-    let doc = dir.join("Floor.vectorcraft");
+    let doc = dir.join("Floor.vectorwaraq");
     let b64 = app.run("document.serialize", json!({})).unwrap()["dataBase64"].as_str().unwrap().to_string();
-    std::fs::write(&doc, vectorcraft_format::base64_decode(&b64).unwrap()).unwrap();
+    std::fs::write(&doc, vectorwaraq_format::base64_decode(&b64).unwrap()).unwrap();
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     let r = app.run("window.symbolLibrary.other", json!({"path": doc.to_string_lossy()})).unwrap();
     assert_eq!((r["name"].as_str(), r["count"].as_u64()), (Some("Floor"), Some(1)));
@@ -149,7 +149,7 @@ fn other_library_opens_a_documents_symbols_and_reports_unreadable_files() {
     let other = SymbolLibraries::list(&app).into_iter().find(|l| l.id == open.id).unwrap();
     assert_eq!(other.submenu, Some("Other Libraries"));
     // A file that isn't a document is an error, and opens no panel.
-    let bad = dir.join("Broken.vectorcraft");
+    let bad = dir.join("Broken.vectorwaraq");
     std::fs::write(&bad, b"not a document").unwrap();
     app.run("window.symbolLibrary", json!({"library": null})).unwrap();
     assert!(app.run("window.symbolLibrary.other", json!({"path": bad.to_string_lossy()})).is_err());

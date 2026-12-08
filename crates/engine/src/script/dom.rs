@@ -7,7 +7,7 @@
 //! <https://ai-scripting.docsforadobe.dev/jsobjref/Views/> and
 //! <https://ai-scripting.docsforadobe.dev/jsobjref/View/> describe them.
 //!
-//! The objects are host classes ([`vectorcraft_js::HostClass`]): each holds the run's number, the
+//! The objects are host classes ([`vectorwaraq_js::HostClass`]): each holds the run's number, the
 //! document's [`crate::DocState::uid`] and, for art and layers, the object's id and the document's
 //! [`crate::DocState::reverts`], and every read looks the document and the
 //! object up again. An object that was deleted, a document that was closed, an object from before
@@ -25,10 +25,10 @@
 //! that holds for `activeDocument`, `documents` and `selection`. `documents[0]` is the active
 //! document, as the same page says.
 //!
-//! VectorCraft's own rules:
+//! VectorWaraq's own rules:
 //! - A document's selection lists the selected objects topmost first, as `pageItems` does, whatever
 //!   order they were selected or made in. The objectReferences page above says instead that the
-//!   first object is the one last added to the page; VectorCraft does not follow that sentence.
+//!   first object is the one last added to the page; VectorWaraq does not follow that sentence.
 //! - A collection read with a name that nothing has throws `Not found`, and `"name" in pageItems` is
 //!   false then. Assigning to such a name throws the same error.
 //! - Assigning `activeDocument` or `selection` without `app.` assigns `app.activeDocument` or the
@@ -90,9 +90,9 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_color::BlendMode;
-use vectorcraft_geom::{Point, Rect};
-use vectorcraft_js::{
+use vectorwaraq_color::BlendMode;
+use vectorwaraq_geom::{Point, Rect};
+use vectorwaraq_js::{
     ArgInfo, Data, HostClass, HostError, HostFunction, HostItem, HostMember, MemberInfo, Realm, RunError, host_ref, host_ref_parts,
 };
 
@@ -244,7 +244,7 @@ pub(super) struct State {
     paths: RefCell<Vec<paths::PathList>>,
     /// A path and its subpaths with the point changes the run has made to it and not written yet
     /// ([`flush`]).
-    pending: RefCell<Option<(Item, Vec<vectorcraft_geom::path::SubPath>)>>,
+    pending: RefCell<Option<(Item, Vec<vectorwaraq_geom::path::SubPath>)>>,
     /// The index of the first point of each subpath of the path whose points the run read last,
     /// and what they were counted from ([`paths`]).
     point_starts: RefCell<Option<(paths::Counted, Rc<Vec<usize>>)>>,
@@ -896,7 +896,7 @@ fn restore_selection(h: &Host, doc: &Document, before: &crate::doc::Selection) -
     }
     let partial = |id: &NodeId| before.anchors.contains_key(id) || before.segments.contains_key(id);
     // Anchors and segments the change removed (a path opened or given fewer points) are left out.
-    let left = |id: &NodeId, p: usize, test: &dyn Fn(&vectorcraft_geom::path::SubPath) -> bool| {
+    let left = |id: &NodeId, p: usize, test: &dyn Fn(&vectorwaraq_geom::path::SubPath) -> bool| {
         doc.node(*id).and_then(|n| n.path_data()).is_some_and(|pd| pd.subpaths.get(p).is_some_and(test))
     };
     let anchor_left = |id: &NodeId, p: usize, k: usize| left(id, p, &|sp| k < sp.anchors.len());
@@ -1271,8 +1271,8 @@ fn app_is_open(h: &Host, a: &[Data]) -> Answer {
 const TOOL_NAME_PREFIX: &str = "Adobe "; // brand-ok: the start of the tool names scripts pass
 
 /// The names on that list, without [`TOOL_NAME_PREFIX`], whose words differ from the label of the
-/// VectorCraft tool they choose, with that tool's id. Names whose words are a VectorCraft tool's
-/// label (`Pen Tool`) choose that tool without a row here. The pairs are VectorCraft's own.
+/// VectorWaraq tool they choose, with that tool's id. Names whose words are a VectorWaraq tool's
+/// label (`Pen Tool`) choose that tool without a row here. The pairs are VectorWaraq's own.
 const TOOL_NAMES: &[(&str, &str)] = &[
     ("Select Tool", "selection"),
     ("Direct Select Tool", "directSelection"),
@@ -1305,13 +1305,13 @@ const TOOL_NAMES: &[(&str, &str)] = &[
 /// The id of the tool `name` names: a tool's id (`pen`), its label (`Pen Tool`), or a name of the
 /// list [`TOOL_NAME_PREFIX`] cites.
 fn tool_named(name: &str) -> Option<&'static str> {
-    let tools = || vectorcraft_tools::catalog::all_tools();
+    let tools = || vectorwaraq_tools::catalog::all_tools();
     if let Some(t) = tools().find(|t| t.id == name || t.label == name) {
         return Some(t.id);
     }
     let rest = name.strip_prefix(TOOL_NAME_PREFIX)?;
     if let Some((_, id)) = TOOL_NAMES.iter().find(|(n, _)| *n == rest) {
-        return vectorcraft_tools::tool_info(id).map(|t| t.id);
+        return vectorwaraq_tools::tool_info(id).map(|t| t.id);
     }
     tools().find(|t| t.label == rest).map(|t| t.id)
 }
@@ -1352,7 +1352,7 @@ const MENU_COMMANDS: &[(&str, &str)] = &[
 /// <https://www.indesignjs.de/indesignapi/illustrator/illustrator.d.ts> describes the method. A
 /// name it does not list throws an error that names it. A menu item that is not available, with
 /// no document open or nothing selected that it acts on, does nothing, as a dimmed menu item does
-/// (VectorCraft's own rule). A menu item the menus show as available runs its command, and an error
+/// (VectorWaraq's own rule). A menu item the menus show as available runs its command, and an error
 /// that command returns throws. `Fit Artboard to artwork bounds` fits the active artboard, and does
 /// nothing when that artboard is locked or has no art, as the canvas's right-click menu dims
 /// the item then ([`DocState::any_art_to_fit`]).
@@ -1409,7 +1409,7 @@ fn docs_at(h: &Host, a: &[Data]) -> Answer {
         Data::Number(n) => match position(*n) {
             Some(i) => front_docs(&s).nth(i),
             None => {
-                let name = vectorcraft_js::number_to_string(*n);
+                let name = vectorwaraq_js::number_to_string(*n);
                 front_docs(&s).find(|d| d.title() == name)
             }
         },
@@ -2357,7 +2357,7 @@ fn items_parent(h: &Host, a: &[Data]) -> Answer {
     Ok(doc_ref(h, doc.uid))
 }
 
-/// Whether an indexer was called for `name in collection` ([`vectorcraft_js::HostClass::index`]),
+/// Whether an indexer was called for `name in collection` ([`vectorwaraq_js::HostClass::index`]),
 /// where a name nothing has gives `undefined` instead of the `Not found` error a read throws.
 fn probing(a: &[Data]) -> bool {
     matches!(arg(a, 2), Data::Bool(true))
@@ -2386,7 +2386,7 @@ fn number_named(a: &[Data]) -> Option<Vec<Data>> {
         return None;
     }
     let mut named = a.to_vec();
-    named[1] = text(vectorcraft_js::number_to_string(*n));
+    named[1] = text(vectorwaraq_js::number_to_string(*n));
     Some(named)
 }
 
@@ -2411,7 +2411,7 @@ fn items_at(h: &Host, a: &[Data]) -> Answer {
         Data::String(_) => by_name_or_probe(a, items_by_name(h, a)),
         Data::Number(n) => match position(*n) {
             Some(i) => item_at(h, doc, i),
-            None => named_or_undefined(items_named(h, doc, &vectorcraft_js::number_to_string(*n))),
+            None => named_or_undefined(items_named(h, doc, &vectorwaraq_js::number_to_string(*n))),
         },
         _ => Ok(Data::Undefined),
     }
@@ -2542,7 +2542,7 @@ fn set_props(h: &Host, a: &[Data], unchanged: impl FnOnce(&crate::doc::Node) -> 
 fn text_arg(v: &Data, what: &str) -> std::result::Result<String, HostError> {
     match v {
         Data::String(s) => Ok(s.clone()),
-        Data::Number(n) => Ok(vectorcraft_js::number_to_string(*n)),
+        Data::Number(n) => Ok(vectorwaraq_js::number_to_string(*n)),
         Data::Bool(b) => Ok(b.to_string()),
         _ => Err(HostError::Type(format!("{what} must be a string"))),
     }

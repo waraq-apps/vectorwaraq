@@ -2,21 +2,21 @@
 //! `ui.colorWheel`, the slider on a fill, a gradient stop and a freeform point, the keys, screen
 //! readers, the percent field and the gray row.
 
-use craft::ui::runtime::access::Role;
-use craft::ui::testing::Target;
-use craft::ui::testing::focus::AccessActionKind;
+use waraq::ui::runtime::access::Role;
+use waraq::ui::testing::Target;
+use waraq::ui::testing::focus::AccessActionKind;
 use egui::{Key, Modifiers};
 use serde_json::json;
-use vectorcraft_color::Paint;
-use vectorcraft_engine::Session;
+use vectorwaraq_color::Paint;
+use vectorwaraq_engine::Session;
 
 use super::color_wheel::Settings;
 use super::tests_color_wheel::Panel;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// An app with a selected red rectangle and Show Opacity checked.
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
     app.run("paint.setFill", json!({"color": "#ff0000"})).unwrap();
@@ -49,11 +49,11 @@ fn act(p: &mut Panel, kind: AccessActionKind) {
     p.fx.access(kind, &t).idle(2);
 }
 
-fn fill_opacity(app: &VectorcraftApp) -> f32 {
+fn fill_opacity(app: &VectorwaraqApp) -> f32 {
     app.session.proxy_opacity(false).expect("a fill item")
 }
 
-fn undo_labels(app: &VectorcraftApp) -> Vec<String> {
+fn undo_labels(app: &VectorwaraqApp) -> Vec<String> {
     app.session.doc().unwrap().history.undo.iter().map(|e| e.label.clone()).collect()
 }
 
@@ -66,7 +66,7 @@ fn along(t: &Target, f: f32) -> egui::Pos2 {
 /// value is an error and changes nothing.
 #[test]
 fn show_opacity_is_a_setting_of_the_panel() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     assert_eq!(app.run("ui.colorWheel", json!({})).unwrap()["opacity"], json!(false));
     assert_eq!(app.run("ui.colorWheel", json!({"opacity": true})).unwrap()["opacity"], json!(true));
     let e = app.run("ui.colorWheel", json!({"opacity": "no"})).unwrap_err();
@@ -295,7 +295,7 @@ fn set_both(p: &mut Panel, opacity: f64, (label, value): (&str, f64)) {
 }
 
 /// A gradient stop with stops red and blue, the first selected.
-fn stop_app() -> VectorcraftApp {
+fn stop_app() -> VectorwaraqApp {
     let mut app = app();
     let stops = json!([{"offset": 0, "color": "#ff0000"}, {"offset": 1, "color": "#0000ff"}]);
     app.run("paint.setFill", json!({"gradient": {"stops": stops, "start": [10, 35], "end": [60, 35]}})).unwrap();
@@ -305,7 +305,7 @@ fn stop_app() -> VectorcraftApp {
 }
 
 /// The first stop of the fill's gradient.
-fn first_stop(p: &Panel) -> vectorcraft_color::GradientStop {
+fn first_stop(p: &Panel) -> vectorwaraq_color::GradientStop {
     let Paint::Gradient(g) = crate::panels::current_paints(&p.app()).0 else { panic!("still a gradient") };
     g.gradient.stops[0].clone()
 }

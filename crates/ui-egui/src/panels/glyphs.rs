@@ -20,26 +20,26 @@
 //! With Show East Asian Options, the panel menu sets the selected characters' East Asian glyph
 //! form ([`menu_rows`]).
 //! After the framework's categories, the Show menu lists the OpenType categories the browsed font
-//! has ([`vectorcraft_text::FontFace::glyph_categories`]): each shows the glyphs its features give,
+//! has ([`vectorwaraq_text::FontFace::glyph_categories`]): each shows the glyphs its features give,
 //! as Entire Font shows them.
 
 use std::collections::HashSet;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
 
-use craft::font_manager::glyphs::{CATEGORIES, CellInfo, GlyphCell, GlyphCellMenu, GlyphSource, GlyphsPanel, GlyphsWords};
-use craft::keymap::CommandRef;
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
-use craft::ui::menu::{Menu, MenuItem, PanelRow};
-use craft::ui::runtime::commands::{CommandState, CommandStates};
-use craft::ui::runtime::env::Env;
+use waraq::font_manager::glyphs::{CATEGORIES, CellInfo, GlyphCell, GlyphCellMenu, GlyphSource, GlyphsPanel, GlyphsWords};
+use waraq::keymap::CommandRef;
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::menu::{Menu, MenuItem, PanelRow};
+use waraq::ui::runtime::commands::{CommandState, CommandStates};
+use waraq::ui::runtime::env::Env;
 use egui::{Color32, ColorImage, Ui};
 use serde_json::{Value, json};
-use vectorcraft_doc::{CharStyle, GlyphForm, NodeId, NodeKind};
-use vectorcraft_geom::{Affine, BezPath, PathEl};
-use vectorcraft_text::{ContextAlternates, FontDb, FontFace};
+use vectorwaraq_doc::{CharStyle, GlyphForm, NodeId, NodeKind};
+use vectorwaraq_geom::{Affine, BezPath, PathEl};
+use vectorwaraq_text::{ContextAlternates, FontDb, FontFace};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The category that lists every character and the glyphs no character maps.
 const ENTIRE_FONT: &str = "Entire Font";
@@ -66,13 +66,13 @@ pub(crate) type FacesKey = (u64, u64, u64, Option<(NodeId, usize, usize)>, Vec<N
 
 /// The Show menu label of `category`: a stylistic set by the font's name for it, else `Set N`, as
 /// the OpenType panel names it.
-fn category_label(category: &vectorcraft_text::GlyphCategory) -> String {
-    use vectorcraft_text::GlyphCategoryKind as K;
+fn category_label(category: &vectorwaraq_text::GlyphCategory) -> String {
+    use vectorwaraq_text::GlyphCategoryKind as K;
     match category.kind {
         K::Ligatures => tl!("Ligatures").to_string(),
         K::Swashes => tl!("Swash").to_string(),
         K::StylisticAlternates => tl!("Stylistic Alternates").to_string(),
-        K::StylisticSet(number) => super::opentype::set_label(&vectorcraft_text::StylisticSet { number, name: category.name.clone() }),
+        K::StylisticSet(number) => super::opentype::set_label(&vectorwaraq_text::StylisticSet { number, name: category.name.clone() }),
         K::SmallCaps => tl!("Small Caps").to_string(),
         K::Ornaments => tl!("Ornaments").to_string(),
         K::Fractions => tl!("Fractions").to_string(),
@@ -87,7 +87,7 @@ fn categories(face: Option<&FontFace>) -> Vec<(String, String)> {
 
 /// The category the panel shows: the chosen one, or Entire Font when it is not a framework category
 /// and the browsed font does not have it.
-fn current_category(app: &VectorcraftApp, cats: &[(String, String)]) -> String {
+fn current_category(app: &VectorwaraqApp, cats: &[(String, String)]) -> String {
     let chosen = &app.ui.glyphs_panel.category;
     if CATEGORIES.contains(&chosen.as_str()) || cats.iter().any(|c| &c.0 == chosen) { chosen.clone() } else { ENTIRE_FONT.to_string() }
 }
@@ -96,12 +96,12 @@ fn current_category(app: &VectorcraftApp, cats: &[(String, String)]) -> String {
 /// the fallback family, with that family and style. The same family and style can have a different
 /// face id at the selection's version or axes; that instance is used when the Type tool's selected
 /// character is set in the font.
-fn browsed_face(app: &VectorcraftApp) -> (String, String, Option<Arc<FontFace>>) {
+fn browsed_face(app: &VectorwaraqApp) -> (String, String, Option<Arc<FontFace>>) {
     let db = FontDb::global();
     let current = super::character::text_style(app).map(|(s, _)| (s.font_family, s.font_style));
     // The panel browses the current text's font unless another font was picked here.
     let (family, style) =
-        app.ui.glyphs_font.clone().or(current).unwrap_or_else(|| (vectorcraft_text::FALLBACK_FAMILY.to_string(), "Regular".to_string()));
+        app.ui.glyphs_font.clone().or(current).unwrap_or_else(|| (vectorwaraq_text::FALLBACK_FAMILY.to_string(), "Regular".to_string()));
     let face = selected_target(app)
         .filter(|t| t.style.font_family.eq_ignore_ascii_case(&family) && t.style.font_style.eq_ignore_ascii_case(&style))
         .and_then(|t| db.style_face(t.style))
@@ -113,7 +113,7 @@ fn browsed_face(app: &VectorcraftApp) -> (String, String, Option<Arc<FontFace>>)
 pub(crate) fn rasterize(path: &BezPath, w: usize, h: usize) -> Vec<u8> {
     let mut edges: Vec<(f64, f64, f64, f64)> = vec![];
     let (mut start, mut last) = (None, (0.0, 0.0));
-    vectorcraft_geom::kurbo::flatten(path, 0.1, |el| match el {
+    vectorwaraq_geom::kurbo::flatten(path, 0.1, |el| match el {
         PathEl::MoveTo(p) => {
             if let Some(s) = start.replace((p.x, p.y)) {
                 edges.push((last.0, last.1, s.0, s.1));
@@ -228,7 +228,7 @@ fn in_block(c: char, category: &str) -> bool {
 
 /// The character the grid marks: the first one of the Type tool's selected range, else the
 /// one before its caret. Walks the runs, not the characters, so it stays cheap on every frame.
-fn selected_char(app: &VectorcraftApp) -> Option<char> {
+fn selected_char(app: &VectorwaraqApp) -> Option<char> {
     selected_target(app).map(|t| t.ch)
 }
 
@@ -241,7 +241,7 @@ struct Target<'a> {
     style: &'a CharStyle,
 }
 
-fn selected_target(app: &VectorcraftApp) -> Option<Target<'_>> {
+fn selected_target(app: &VectorwaraqApp) -> Option<Target<'_>> {
     let (id, a, b) = super::character::text_editing(app)?;
     let NodeKind::Text(t) = &app.session.active()?.doc.node(id)?.kind else { return None };
     let (at, range) = (a.min(b), a != b);
@@ -264,7 +264,7 @@ fn selected_target(app: &VectorcraftApp) -> Option<Target<'_>> {
 
 /// The cell the grid marks: the selected character, or in Alternates for Selection the glyph the
 /// character is drawn with.
-fn marked_cell(app: &mut VectorcraftApp) -> Option<GlyphCell> {
+fn marked_cell(app: &mut VectorwaraqApp) -> Option<GlyphCell> {
     if app.ui.glyphs_panel.category == ALTERNATES {
         return alternates_listing(app).ok().map(|l| GlyphCell::Glyph(l.drawn));
     }
@@ -272,12 +272,12 @@ fn marked_cell(app: &mut VectorcraftApp) -> Option<GlyphCell> {
 }
 
 /// Whether the app has a place to insert a glyph: the Type tool's caret or a selected text.
-fn can_insert(app: &VectorcraftApp) -> bool {
+fn can_insert(app: &VectorwaraqApp) -> bool {
     app.session.tool_wants_text() || super::character::text_style(app).is_some()
 }
 
 /// Insert `ch` at the Type tool's caret, else append it to the selected text; whether it succeeded.
-fn insert(app: &mut VectorcraftApp, ch: char) -> bool {
+fn insert(app: &mut VectorwaraqApp, ch: char) -> bool {
     let s = ch.to_string();
     if app.session.tool_wants_text() {
         let v = app.view_info();
@@ -317,7 +317,7 @@ pub(crate) struct VcGlyphs {
 impl VcGlyphs {
     /// The source of the panel: the browsed face, or the face of the selected character's alternates
     /// in Alternates for Selection.
-    pub(crate) fn of(app: &mut VectorcraftApp) -> Self {
+    pub(crate) fn of(app: &mut VectorwaraqApp) -> Self {
         let (family, style, face) = browsed_face(app);
         if app.ui.glyphs_panel.category == ALTERNATES {
             return match alternates_listing(app) {
@@ -454,7 +454,7 @@ impl GlyphSource for VcGlyphs {
 }
 
 /// Browse and insert glyphs from the chosen font, with font controls below the glyph grid.
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let db = FontDb::global();
     let marked = marked_cell(app);
     // The grid scrolls to the marked cell only in the pass it moves to another cell, so it still
@@ -514,7 +514,7 @@ fn cell_menu(ui: &mut Ui, source: &VcGlyphs, can_insert: bool, menu: &GlyphCellM
 
 /// A double-click or Enter on `cell`: insert the character (its letter for an Arabic presentation
 /// form), or put the glyph on the selected character.
-pub(crate) fn activate(app: &mut VectorcraftApp, cell: GlyphCell) {
+pub(crate) fn activate(app: &mut VectorwaraqApp, cell: GlyphCell) {
     if app.ui.glyphs_panel.category == ALTERNATES {
         match (alternates_listing(app), cell) {
             (Ok(listing), GlyphCell::Glyph(gid)) => listing.apply(app, gid),
@@ -536,7 +536,7 @@ pub(crate) fn activate(app: &mut VectorcraftApp, cell: GlyphCell) {
 }
 
 /// A pick in the alternates pop-up of a cell of the browsed face.
-pub(crate) fn pick_alternate(app: &mut VectorcraftApp, cell: GlyphCell, glyph: GlyphCell) {
+pub(crate) fn pick_alternate(app: &mut VectorwaraqApp, cell: GlyphCell, glyph: GlyphCell) {
     let (_, _, Some(face)) = browsed_face(app) else { return };
     let (Some(gid), Some(picked)) = (gid_of_cell(&face, cell), gid_of_cell(&face, glyph)) else { return };
     match cell {
@@ -548,7 +548,7 @@ pub(crate) fn pick_alternate(app: &mut VectorcraftApp, cell: GlyphCell, glyph: G
 }
 
 /// Put glyph `gid` of `face` on the selected character, or say why it cannot go there.
-fn put_on_selection(app: &mut VectorcraftApp, face: &FontFace, gid: u32) {
+fn put_on_selection(app: &mut VectorwaraqApp, face: &FontFace, gid: u32) {
     let fit = Fit::of(app, face);
     match fit.pick(face, gid) {
         Some(pick) => fit.apply(app, pick),
@@ -623,7 +623,7 @@ enum Pick {
 }
 
 /// The cells of Show › Alternates for Selection: the alternate glyphs of the Type tool's selected
-/// character as it stands in its word ([`vectorcraft_text::alternates_in_context`]: a medial letter
+/// character as it stands in its word ([`vectorwaraq_text::alternates_in_context`]: a medial letter
 /// lists its medial form's alternates), in the face the text is set in, whatever font the panel
 /// browses. The glyph the shaper makes for the character with none of its own alternate features
 /// comes first, and the glyph the character is drawn with is marked.
@@ -654,7 +654,7 @@ impl Listing {
     }
 
     /// Draw the character with glyph `gid` of the listing, as one undo step.
-    fn apply(&self, app: &mut VectorcraftApp, gid: u32) {
+    fn apply(&self, app: &mut VectorwaraqApp, gid: u32) {
         if let Some(variant) = self.variants.iter().find(|v| v.gid == gid) {
             replace_glyph(app, self.id, self.bytes, &self.features, self.has_choice, variant.pick());
         }
@@ -662,7 +662,7 @@ impl Listing {
 }
 
 /// The listing for the selected character, or the note that says why there is none.
-fn alternates_listing(app: &mut VectorcraftApp) -> Result<Listing, String> {
+fn alternates_listing(app: &mut VectorwaraqApp) -> Result<Listing, String> {
     let db = FontDb::global();
     let (id, byte, ch, style) = selected_target(app)
         .map(|t| (t.id, t.byte, t.ch, t.style.clone()))
@@ -689,7 +689,7 @@ fn alternates_listing(app: &mut VectorcraftApp) -> Result<Listing, String> {
 
 /// Draw the character at `bytes` of text `id` with `pick`, as one undo step ([`apply_alternate`]);
 /// typing in progress stays a step of its own. Whether it worked.
-fn replace_glyph(app: &mut VectorcraftApp, id: NodeId, bytes: (usize, usize), features: &[String], has_choice: bool, pick: Pick) -> bool {
+fn replace_glyph(app: &mut VectorwaraqApp, id: NodeId, bytes: (usize, usize), features: &[String], has_choice: bool, pick: Pick) -> bool {
     super::character::end_typing(app);
     apply_alternate(app, id, bytes, features, has_choice, pick)
 }
@@ -701,7 +701,7 @@ fn replace_glyph(app: &mut VectorcraftApp, id: NodeId, bytes: (usize, usize), fe
 /// `text.setGlyphAlternate`. The default glyph, or a variant the character already has, changes
 /// nothing. Whether the command ran or nothing needed to change; a failed command's error goes to
 /// the status.
-fn apply_alternate(app: &mut VectorcraftApp, id: NodeId, bytes: (usize, usize), features: &[String], has_choice: bool, pick: Pick) -> bool {
+fn apply_alternate(app: &mut VectorwaraqApp, id: NodeId, bytes: (usize, usize), features: &[String], has_choice: bool, pick: Pick) -> bool {
     let Some((cmd, params)) = alternate_command(id, bytes, features, has_choice, pick) else { return true };
     match app.run(cmd, params) {
         Ok(_) => true,
@@ -724,7 +724,7 @@ fn alternate_command(
         Pick::Glyph(gid) => ("text.setGlyphAlternate", json!({"id": id.0, "start": bytes.0, "gid": gid})),
         Pick::Default | Pick::Feature(_) => {
             let tag = if let Pick::Feature(tag) = &pick { Some(tag.as_str()) } else { None };
-            let changes = vectorcraft_text::alternate_changes(features, tag);
+            let changes = vectorwaraq_text::alternate_changes(features, tag);
             if changes.is_empty() && !has_choice {
                 return None;
             }
@@ -791,7 +791,7 @@ impl OnCanvas {
 
     /// Draw the character with glyph `i`, as a double-click on that glyph in Show › Alternates for
     /// Selection does: one command, so one undo step.
-    pub fn pick(&self, app: &mut VectorcraftApp, i: usize) {
+    pub fn pick(&self, app: &mut VectorwaraqApp, i: usize) {
         if let Some(c) = self.cells.get(i) {
             replace_glyph(app, self.id, self.bytes, &self.features, self.has_choice, c.pick());
         }
@@ -804,7 +804,7 @@ impl OnCanvas {
 /// drawn with an alternate gets its default glyph first. `None` unless the Type tool's selection
 /// is exactly one character of one type object whose font is available and gives it another glyph,
 /// and while Preferences › Type › Show Character Alternates is on.
-pub(crate) fn on_canvas(app: &mut VectorcraftApp) -> Option<OnCanvas> {
+pub(crate) fn on_canvas(app: &mut VectorwaraqApp) -> Option<OnCanvas> {
     if !app.session.prefs.show_character_alternates {
         return None;
     }
@@ -832,7 +832,7 @@ pub(crate) fn on_canvas(app: &mut VectorcraftApp) -> Option<OnCanvas> {
 
 /// Show the Glyphs panel on Show › Alternates for Selection, for the canvas's control that
 /// stands for the alternates it leaves out. A panel that is already shown stays where it is.
-pub(crate) fn show_alternates(app: &mut VectorcraftApp) {
+pub(crate) fn show_alternates(app: &mut VectorwaraqApp) {
     app.ui.glyphs_panel.category = ALTERNATES.to_string();
     if let Err(e) = crate::panel_docking::reveal_panel(app, "glyphs") {
         app.status(e);
@@ -862,7 +862,7 @@ struct FitTarget {
 }
 
 impl Fit {
-    fn of(app: &mut VectorcraftApp, face: &FontFace) -> Self {
+    fn of(app: &mut VectorwaraqApp, face: &FontFace) -> Self {
         let db = FontDb::global();
         let target = selected_target(app).map(|t| (t.id, t.byte, t.ch, t.style.clone())).map(|(id, byte, ch, style)| {
             let text_face = db.style_face(&style).filter(|_| db.has_family(&style.font_family));
@@ -923,10 +923,10 @@ impl Fit {
         };
         let Some(origin) = face.glyph_origin(gid) else { return not_alternate() };
         let place = match origin.position() {
-            Some(vectorcraft_text::JoiningPosition::Initial) => Some(tl!("at the start of a word")),
-            Some(vectorcraft_text::JoiningPosition::Medial) => Some(tl!("in the middle of a word")),
-            Some(vectorcraft_text::JoiningPosition::Final) => Some(tl!("at the end of a word")),
-            Some(vectorcraft_text::JoiningPosition::Isolated) => Some(tl!("standing alone")),
+            Some(vectorwaraq_text::JoiningPosition::Initial) => Some(tl!("at the start of a word")),
+            Some(vectorwaraq_text::JoiningPosition::Medial) => Some(tl!("in the middle of a word")),
+            Some(vectorwaraq_text::JoiningPosition::Final) => Some(tl!("at the end of a word")),
+            Some(vectorwaraq_text::JoiningPosition::Isolated) => Some(tl!("standing alone")),
             None => None,
         };
         let (Some(place), true) = (place, origin.ch != t.ch) else { return not_alternate() };
@@ -945,7 +945,7 @@ impl Fit {
 
     /// Apply `pick` to the selected character, as a double-click on a variant of Show › Alternates
     /// for Selection does.
-    fn apply(&self, app: &mut VectorcraftApp, pick: Pick) {
+    fn apply(&self, app: &mut VectorwaraqApp, pick: Pick) {
         let Some(t) = &self.target else { return };
         replace_glyph(app, t.id, (t.byte, t.byte + t.ch.len_utf8()), &t.features, t.has_choice, pick);
     }
@@ -988,7 +988,7 @@ fn encoded_tip(face: &FontFace, c: char, gid: u32) -> String {
 
 /// Double-click on character `c` of the grid: insert it, or its letter when it is an Arabic
 /// presentation form ([`base_letter`]), which the status says.
-fn insert_character(app: &mut VectorcraftApp, face: &FontFace, c: char, gid: u32) {
+fn insert_character(app: &mut VectorwaraqApp, face: &FontFace, c: char, gid: u32) {
     match base_letter(face, c, gid) {
         Some(base) => {
             if insert(app, base) {
@@ -1015,7 +1015,7 @@ fn insert_character(app: &mut VectorcraftApp, face: &FontFace, c: char, gid: u32
 /// double-click on its cell puts it, drawn with the glyph where the font gives it that glyph in its
 /// word. Without a caret, with text in another font, or with a glyph the character cannot be drawn
 /// with there, the status says why and nothing changes.
-fn insert_alternate(app: &mut VectorcraftApp, face: &FontFace, c: char, gid: u32, picked: u32) {
+fn insert_alternate(app: &mut VectorwaraqApp, face: &FontFace, c: char, gid: u32, picked: u32) {
     if picked == gid {
         return insert_character(app, face, c, gid);
     }
@@ -1070,7 +1070,7 @@ fn insert_alternate(app: &mut VectorcraftApp, face: &FontFace, c: char, gid: u32
 /// threaded story selected), in the style of the selection's first character, and is drawn with
 /// glyph `picked`. The edits are tried on a copy of the document first, and a pick the copy refuses
 /// changes nothing, the undo history included.
-fn put_alternate(app: &mut VectorcraftApp, face: &FontFace, c: char, picked: u32, id: NodeId, (lo, hi): (usize, usize), story: &[NodeId]) {
+fn put_alternate(app: &mut VectorwaraqApp, face: &FontFace, c: char, picked: u32, id: NodeId, (lo, hi): (usize, usize), story: &[NodeId]) {
     let style = if lo < hi {
         match app.run("text.getRange", json!({"id": id.0, "start": lo, "end": hi})) {
             Ok(v) => v.pointer("/runs/0/style").cloned(),
@@ -1109,7 +1109,7 @@ fn put_alternate(app: &mut VectorcraftApp, face: &FontFace, c: char, picked: u32
 /// story of text `id`, in the frame that holds the character; whether it is there. When that
 /// frame is not the one the Type tool edits, the tool edits it, and it is selected, as a click in
 /// it selects it (`move_editing_selection` in the engine's `panelcmds.rs`).
-fn select_in_story(app: &mut VectorcraftApp, (id, at): (NodeId, usize), c: char, (start, end): (usize, usize)) -> bool {
+fn select_in_story(app: &mut VectorwaraqApp, (id, at): (NodeId, usize), c: char, (start, end): (usize, usize)) -> bool {
     let Some((frame, byte)) = app.session.active().and_then(|st| story_place(&st.doc, id, at, c)) else { return false };
     if super::character::text_editing(app).is_some_and(|(editing, ..)| editing == frame) {
         app.session.set_tool_option("select", &json!({"start": byte + start, "end": byte + end}));
@@ -1128,8 +1128,8 @@ fn select_in_story(app: &mut VectorcraftApp, (id, at): (NodeId, usize), c: char,
 /// The bytes of the text of the frames before frame `id` in its story ([`Document::story_of`]),
 /// without the frames of `clear`, whose text an edit removes.
 ///
-/// [`Document::story_of`]: vectorcraft_doc::Document::story_of
-fn story_start(doc: &vectorcraft_doc::Document, id: NodeId, clear: &[NodeId]) -> usize {
+/// [`Document::story_of`]: vectorwaraq_doc::Document::story_of
+fn story_start(doc: &vectorwaraq_doc::Document, id: NodeId, clear: &[NodeId]) -> usize {
     doc.story_of(id)
         .into_iter()
         .take_while(|f| *f != id)
@@ -1143,7 +1143,7 @@ fn story_start(doc: &vectorcraft_doc::Document, id: NodeId, clear: &[NodeId]) ->
 
 /// The frame of the story of text `id` that holds the character at byte `at` of the story's text,
 /// and that character's byte in the frame; `None` unless that character is `c`.
-fn story_place(doc: &vectorcraft_doc::Document, id: NodeId, at: usize, c: char) -> Option<(NodeId, usize)> {
+fn story_place(doc: &vectorwaraq_doc::Document, id: NodeId, at: usize, c: char) -> Option<(NodeId, usize)> {
     let mut start = 0;
     for f in doc.story_of(id) {
         let Some(NodeKind::Text(t)) = doc.node(f).map(|n| &n.kind) else { continue };
@@ -1161,7 +1161,7 @@ fn story_place(doc: &vectorcraft_doc::Document, id: NodeId, at: usize, c: char) 
 /// text flows it to), and glyph `picked` of `face` goes on it. The error of the step that fails; an
 /// error too when the character is not where the edit put it.
 fn try_on_a_copy(
-    app: &VectorcraftApp,
+    app: &VectorwaraqApp,
     face: &FontFace,
     c: char,
     picked: u32,
@@ -1169,8 +1169,8 @@ fn try_on_a_copy(
     edit: &serde_json::Value,
 ) -> Result<(), String> {
     let Some(st) = app.session.active() else { return Ok(()) };
-    let mut copy = vectorcraft_engine::Session::new();
-    copy.add_document(vectorcraft_doc::Document::clone(&st.doc), None);
+    let mut copy = vectorwaraq_engine::Session::new();
+    copy.add_document(vectorwaraq_doc::Document::clone(&st.doc), None);
     copy.execute("text.editRange", edit).map_err(|e| e.to_string())?;
     let n = c.len_utf8();
     let doc = copy.active().map(|s| &s.doc);
@@ -1193,7 +1193,7 @@ fn try_on_a_copy(
 /// the caret), with glyph `picked` of `face`: through the OpenType feature that draws that glyph
 /// on it in its word when one does, else as a glyph choice ([`apply_alternate`]). Whether it
 /// worked; nothing changes when the character already has that glyph.
-fn draw_selected_with(app: &mut VectorcraftApp, face: &FontFace, c: char, picked: u32) -> bool {
+fn draw_selected_with(app: &mut VectorwaraqApp, face: &FontFace, c: char, picked: u32) -> bool {
     let Some(t) = selected_target(app).filter(|t| t.ch == c) else { return false };
     let (id, byte, features, has_choice) = (t.id, t.byte, t.style.features.clone(), t.style.glyph_alternate.is_some());
     let pick = match app.session.active().and_then(|s| s.doc.node(id)).map(|node| &node.kind) {
@@ -1205,8 +1205,8 @@ fn draw_selected_with(app: &mut VectorcraftApp, face: &FontFace, c: char, picked
 
 /// How glyph `picked` of `face` goes on the character at `byte` of `text`: the OpenType feature
 /// that draws it there in its word, the default glyph, else a glyph choice.
-fn pick_for(text: &vectorcraft_text::TextObject, byte: usize, face: &FontFace, picked: u32) -> Pick {
-    match vectorcraft_text::alternates_in_context(FontDb::global(), text, byte).filter(|f| f.font_id == face.id()) {
+fn pick_for(text: &vectorwaraq_text::TextObject, byte: usize, face: &FontFace, picked: u32) -> Pick {
+    match vectorwaraq_text::alternates_in_context(FontDb::global(), text, byte).filter(|f| f.font_id == face.id()) {
         Some(f) if f.default == picked => Pick::Default,
         Some(f) => f.alternates.iter().find(|x| x.gid == picked).and_then(|x| x.apply.clone()).map_or(Pick::Glyph(picked), Pick::Feature),
         None => Pick::Glyph(picked),
@@ -1214,7 +1214,7 @@ fn pick_for(text: &vectorcraft_text::TextObject, byte: usize, face: &FontFace, p
 }
 
 /// The style of the character at `byte` of `text`.
-fn style_at(text: &vectorcraft_text::TextObject, byte: usize) -> Option<&CharStyle> {
+fn style_at(text: &vectorwaraq_text::TextObject, byte: usize) -> Option<&CharStyle> {
     let mut start = 0;
     text.runs
         .iter()
@@ -1239,9 +1239,9 @@ fn unencoded_tip(face: &FontFace, gid: u32) -> String {
 }
 
 /// The alternates of the character at `byte` of text `id` in its word, and the glyph it is drawn
-/// with ([`vectorcraft_text::alternates_in_context`]). Kept in the canvas cache until the
+/// with ([`vectorwaraq_text::alternates_in_context`]). Kept in the canvas cache until the
 /// document, the character or the face changes.
-fn alternates_found(app: &mut VectorcraftApp, id: NodeId, byte: usize, face_id: u32) -> Option<ContextAlternates> {
+fn alternates_found(app: &mut VectorwaraqApp, id: NodeId, byte: usize, face_id: u32) -> Option<ContextAlternates> {
     let state = app.session.active()?;
     let key: FoundKey = (state.uid, state.revision, id, byte, face_id);
     if let Some((cached, found)) = &app.canvas.glyphs_found
@@ -1250,7 +1250,7 @@ fn alternates_found(app: &mut VectorcraftApp, id: NodeId, byte: usize, face_id: 
         return found.clone();
     }
     let found = state.doc.node(id).and_then(|node| match &node.kind {
-        NodeKind::Text(text) => vectorcraft_text::alternates_in_context(FontDb::global(), text, byte),
+        NodeKind::Text(text) => vectorwaraq_text::alternates_in_context(FontDb::global(), text, byte),
         _ => None,
     });
     app.canvas.glyphs_found = Some((key, found.clone()));
@@ -1275,7 +1275,7 @@ fn glyph_form_label(form: GlyphForm) -> &'static str {
 }
 
 /// What [`form_face_ids`] was read for: the key of [`crate::caches::CanvasCache::glyph_form_faces`].
-fn faces_key(app: &VectorcraftApp) -> Option<FacesKey> {
+fn faces_key(app: &VectorwaraqApp) -> Option<FacesKey> {
     let editing = super::character::text_editing(app).map(|(id, a, b)| (id, a.min(b), a.max(b)));
     let state = app.session.active()?;
     let stories = match editing {
@@ -1290,18 +1290,18 @@ fn faces_key(app: &VectorcraftApp) -> Option<FacesKey> {
 /// the Type tool's selected range (every frame of its story after Select All in threaded text,
 /// the whole text object at a caret), else every frame of the selected stories. Overflow text is
 /// included.
-fn form_face_ids(app: &VectorcraftApp) -> Vec<u32> {
+fn form_face_ids(app: &VectorwaraqApp) -> Vec<u32> {
     let editing = super::character::text_editing(app).map(|(id, a, b)| (id, a.min(b), a.max(b)));
     let Some(state) = app.session.active() else { return vec![] };
     let story = super::character::text_story(app);
     let db = FontDb::global();
     let mut ids: Vec<u32> =
         super::character::selected_fonts(app).iter().filter_map(|(family, style)| db.face(family, style)).map(|f| f.id()).collect();
-    let mut add = |t: &vectorcraft_doc::TextObject, range: Option<(usize, usize)>| {
+    let mut add = |t: &vectorwaraq_doc::TextObject, range: Option<(usize, usize)>| {
         // Laid out as point type, so that text overflowing its area or path counts too.
         let mut all = t.clone();
-        all.kind = vectorcraft_doc::TextKind::Point;
-        for g in vectorcraft_text::layout(db, &all).glyphs {
+        all.kind = vectorwaraq_doc::TextKind::Point;
+        for g in vectorwaraq_text::layout(db, &all).glyphs {
             // A glyph counts when its characters overlap the range (a ligature may start before it).
             if range.is_none_or(|(a, b)| g.byte < b && g.byte + g.len.max(1) > a) && !ids.contains(&g.font_id) {
                 ids.push(g.font_id);
@@ -1329,7 +1329,7 @@ fn form_face_ids(app: &VectorcraftApp) -> Vec<u32> {
 /// Read the faces of the selection again when the document, the selection or the fonts changed,
 /// for the readers that only borrow the app ([`form_faces`]): laying the text out is too much to
 /// do for each menu state. The menu model does it before it reads the panel menus' states.
-pub(crate) fn refresh_form_faces(app: &mut VectorcraftApp) {
+pub(crate) fn refresh_form_faces(app: &mut VectorwaraqApp) {
     if !app.session.prefs.show_east_asian_options {
         return;
     }
@@ -1346,7 +1346,7 @@ pub(crate) fn refresh_form_faces(app: &mut VectorcraftApp) {
 
 /// The faces of the selection: those [`refresh_form_faces`] read when they are still current, else
 /// read now.
-fn form_faces(app: &VectorcraftApp) -> Vec<Arc<FontFace>> {
+fn form_faces(app: &VectorwaraqApp) -> Vec<Arc<FontFace>> {
     let read;
     let ids = match (&app.canvas.glyph_form_faces, faces_key(app)) {
         (Some((cached, ids)), Some(key)) if *cached == key => ids,
@@ -1361,7 +1361,7 @@ fn form_faces(app: &VectorcraftApp) -> Vec<Arc<FontFace>> {
 /// The value `f` gives every character the glyph form rows act on: the Type tool's selected
 /// range, all the text of the object at a caret (the menu formats all of it there), else every
 /// frame of the selected stories. `None` where they differ, or with no type.
-fn selection_shared<T: PartialEq>(app: &VectorcraftApp, f: impl Fn(&CharStyle) -> T) -> Option<T> {
+fn selection_shared<T: PartialEq>(app: &VectorwaraqApp, f: impl Fn(&CharStyle) -> T) -> Option<T> {
     match super::character::text_editing(app) {
         Some((id, a, b)) if b <= a && super::character::text_story(app).is_none() => {
             let NodeKind::Text(t) = &app.session.active()?.doc.node(id)?.kind else { return None };
@@ -1376,14 +1376,14 @@ fn selection_shared<T: PartialEq>(app: &VectorcraftApp, f: impl Fn(&CharStyle) -
 }
 
 /// The East Asian glyph form every character the glyph form rows act on has ([`selection_shared`]).
-fn selection_glyph_form(app: &VectorcraftApp) -> Option<GlyphForm> {
+fn selection_glyph_form(app: &VectorwaraqApp) -> Option<GlyphForm> {
     selection_shared(app, |s| s.glyph_form)
 }
 
 /// Does choosing `form` change the characters the glyph form rows act on? Not when they all have
 /// it already, unless one of them has a glyph choice, which a form other than the default takes
 /// away.
-fn glyph_form_changes(app: &VectorcraftApp, form: GlyphForm) -> bool {
+fn glyph_form_changes(app: &VectorwaraqApp, form: GlyphForm) -> bool {
     selection_glyph_form(app) != Some(form) || (form != GlyphForm::Default && selection_shared(app, |s| s.glyph_alternate.is_none()) != Some(true))
 }
 
@@ -1403,7 +1403,7 @@ fn form_ref(form: GlyphForm) -> CommandRef {
 /// glyphs), then the categories of Show and the OpenType categories the browsed font has.
 /// Public behavior: [Format East Asian characters](https://helpx.adobe.com/illustrator/using/formatting-asian-characters.html)
 /// (Replace Asian characters with a different glyph form).
-pub(crate) fn menu_rows(app: &VectorcraftApp) -> Vec<PanelRow> {
+pub(crate) fn menu_rows(app: &VectorwaraqApp) -> Vec<PanelRow> {
     let mut rows = vec![PanelRow::Command(CommandRef::new("ui.glyphs.useTextFont")), PanelRow::Separator];
     if app.session.prefs.show_east_asian_options {
         for form in GlyphForm::ALL {
@@ -1426,7 +1426,7 @@ pub(crate) fn menu_rows(app: &VectorcraftApp) -> Vec<PanelRow> {
 
 /// The row titles of a category, which are the panel's words, with the check on the shown one. A
 /// form no face of the selection has a feature for is disabled ([`form_faces`]).
-pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
+pub(crate) fn menu_states(app: &VectorwaraqApp, states: &mut CommandStates) {
     states.set(CommandRef::new("ui.glyphs.useTextFont"), CommandState::new().title(tl!("Use the Selected Text's Font")));
     let (_, _, face) = browsed_face(app);
     let cats = categories(face.as_deref());
@@ -1460,7 +1460,7 @@ pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
 /// Run a Glyphs panel menu command: `ui.glyphs.useTextFont`, `ui.glyphs.show {category}` and
 /// `ui.glyphs.glyphForm {form}`.
 // PLAN: assumed signature `run(app, id, params) -> Result<(), String>`, called by hub-w2's menus/run.rs
-pub(crate) fn run(app: &mut VectorcraftApp, id: &str, params: &Value) -> Result<(), String> {
+pub(crate) fn run(app: &mut VectorwaraqApp, id: &str, params: &Value) -> Result<(), String> {
     match id {
         "ui.glyphs.useTextFont" => app.ui.glyphs_font = None,
         "ui.glyphs.show" => {

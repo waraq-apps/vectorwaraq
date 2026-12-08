@@ -1,5 +1,5 @@
 //! COLR colour glyphs (v0 layers, v1 paints): read as trees of document nodes in font units, or
-//! as an image for paints VectorCraft lacks, and laid out with the type.
+//! as an image for paints VectorWaraq lacks, and laid out with the type.
 
 use skrifa::MetadataProvider;
 use skrifa::color::ColorGlyphFormat;
@@ -21,8 +21,8 @@ fn colr_fonts_build_and_read() {
 use std::sync::Arc;
 
 use skrifa::instance::LocationRef;
-use vectorcraft_doc::color::{BlendMode, Color, GradientKind, Paint};
-use vectorcraft_doc::{Node, NodeKind};
+use vectorwaraq_doc::color::{BlendMode, Color, GradientKind, Paint};
+use vectorwaraq_doc::{Node, NodeKind};
 
 use crate::colr::{ColourContent, colour_glyph};
 use crate::test_fonts::{COLR_BLUE, COLR_GREEN, COLR_RED};
@@ -143,7 +143,7 @@ fn a_colr_graph_nested_past_the_cap_is_no_colour_glyph() {
 // Layout: colour glyphs are laid out with their layers, which move with the type.
 
 use kurbo::Point as KPoint;
-use vectorcraft_doc::{CharStyle, TextObject};
+use vectorwaraq_doc::{CharStyle, TextObject};
 
 use crate::test_fonts::colr_family;
 use crate::{FontDb, layout};
@@ -185,7 +185,7 @@ fn the_foreground_layer_takes_the_runs_fill_and_black_for_a_gradient_fill() {
     let blue = Color::rgb8(0, 0, 200);
     assert_eq!(foreground(Paint::solid(blue)), Paint::solid(blue));
     assert_eq!(foreground(Paint::solid(FOREGROUND)), Paint::solid(FOREGROUND), "a new fill colour, a new glyph");
-    let gradient = Paint::Gradient(Box::new(vectorcraft_doc::color::GradientPaint::new(Default::default())));
+    let gradient = Paint::Gradient(Box::new(vectorwaraq_doc::color::GradientPaint::new(Default::default())));
     assert_eq!(foreground(gradient), Paint::solid(Color::BLACK));
 }
 
@@ -409,7 +409,7 @@ fn a_radial_gradient_from_a_circle_around_its_centre_is_vector_art() {
 /// is centered there with no stop below 0.
 #[test]
 fn a_radial_gradient_with_a_stop_before_0_starts_at_its_circle_of_radius_0() {
-    use vectorcraft_doc::color::{Gradient, GradientStop};
+    use vectorwaraq_doc::color::{Gradient, GradientStop};
     use write_fonts::tables::colr::{ColorLine, ColorStop, Extend};
     use write_fonts::types::{F2Dot14, FWord, UfWord};
     let one = F2Dot14::from_f32(1.0);
@@ -552,7 +552,7 @@ fn color_line(extend: write_fonts::tables::colr::Extend, stops: &[(f32, u16)]) -
 }
 
 /// The gradient filling the glyph's one path.
-fn glyph_gradient(font: &[u8]) -> vectorcraft_doc::color::GradientPaint {
+fn glyph_gradient(font: &[u8]) -> vectorwaraq_doc::color::GradientPaint {
     let root = art(font, COLOUR_CHAR);
     let [only] = children(&root) else { panic!("one path") };
     let Paint::Gradient(g) = fill(only) else { panic!("a gradient") };
@@ -563,7 +563,7 @@ fn glyph_gradient(font: &[u8]) -> vectorcraft_doc::color::GradientPaint {
 /// and its stops run once from the first stop's place to the last stop's place.
 #[test]
 fn a_repeating_or_reflecting_linear_gradient_is_vector_art() {
-    use vectorcraft_doc::color::GradientSpread;
+    use vectorwaraq_doc::color::GradientSpread;
     use write_fonts::tables::colr::Extend;
     use write_fonts::types::FWord;
     let w = FWord::new;
@@ -588,7 +588,7 @@ fn a_repeating_or_reflecting_linear_gradient_is_vector_art() {
 /// center out to that circle.
 #[test]
 fn a_repeating_or_reflecting_radial_gradient_from_its_center_is_vector_art() {
-    use vectorcraft_doc::color::GradientSpread;
+    use vectorwaraq_doc::color::GradientSpread;
     use write_fonts::tables::colr::Extend;
     use write_fonts::types::{FWord, UfWord};
     let w = FWord::new;
@@ -653,7 +653,7 @@ fn a_repeating_gradient_with_a_stop_missing_from_the_palette_makes_the_glyph_an_
 /// A color line with an extend value the COLR specification doesn't define pads.
 #[test]
 fn an_unknown_extend_value_pads() {
-    use vectorcraft_doc::color::GradientSpread;
+    use vectorwaraq_doc::color::GradientSpread;
     use write_fonts::tables::colr::Extend;
     use write_fonts::types::FWord;
     let w = FWord::new;
@@ -701,14 +701,14 @@ fn a_variable_fonts_colr_layers_follow_its_instance() {
 #[test]
 fn a_colour_glyph_on_a_path_turns_with_it() {
     use crate::test_fonts::{COLR_VARIABLE_FAMILY, colr_variable_font};
-    use vectorcraft_doc::text::TextKind;
+    use vectorwaraq_doc::text::TextKind;
     let db = FontDb::with_font_dirs(vec![]);
     db.add_font(colr_variable_font().expect("the test font builds"));
     let st = CharStyle { font_family: COLR_VARIABLE_FAMILY.into(), size: 100.0, ..CharStyle::default() };
     let mut t = TextObject::point(KPoint::ZERO, &COLOUR_CHAR.to_string(), st);
     let upright = layout(&db, &t).glyphs[0].placed_colour(kurbo::Affine::IDENTITY).unwrap().geometric_bounds().unwrap();
     let down = kurbo::Shape::to_path(&kurbo::Line::new((0.0, 0.0), (0.0, 400.0)), 0.1);
-    t.kind = TextKind::OnPath { path: vectorcraft_geom::PathData::from_bezpath(&down), start: 0.0, end: None };
+    t.kind = TextKind::OnPath { path: vectorwaraq_geom::PathData::from_bezpath(&down), start: 0.0, end: None };
     let b = layout(&db, &t).glyphs[0].placed_colour(kurbo::Affine::IDENTITY).unwrap().geometric_bounds().unwrap();
     assert!(upright.height() > 2.0 * upright.width(), "upright, the `l` is tall: {upright:?}");
     assert!((b.width() - upright.height()).abs() < 1.0 && (b.height() - upright.width()).abs() < 1.0, "on its side: {b:?}");

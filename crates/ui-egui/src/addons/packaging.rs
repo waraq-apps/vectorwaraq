@@ -13,26 +13,26 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Weak};
 
-use craft::keymap::CommandRef;
-use craft::menu::Node;
-use craft::ui::buttons::Button;
-use craft::ui::contract::{
+use waraq::keymap::CommandRef;
+use waraq::menu::Node;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{
     ActivateOn, Bind, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, WordSetCx as _, clicked,
 };
-use craft::ui::display::{Divider, Text};
-use craft::ui::form::Field;
-use craft::ui::layout_components::Row as Line;
-use craft::ui::list::{Finding, Findings, FindingsList, FindingsWords, List, ListRow, Severity, ThumbSize};
-use craft::ui::menu::{Menu, MenuItem, PanelRow};
-use craft::ui::runtime::commands::{CommandState, CommandStates};
-use craft::ui::runtime::env::UnitKind;
-use craft::ui::text::NumberField;
+use waraq::ui::display::{Divider, Text};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::Row as Line;
+use waraq::ui::list::{Finding, Findings, FindingsList, FindingsWords, List, ListRow, Severity, ThumbSize};
+use waraq::ui::menu::{Menu, MenuItem, PanelRow};
+use waraq::ui::runtime::commands::{CommandState, CommandStates};
+use waraq::ui::runtime::env::UnitKind;
+use waraq::ui::text::NumberField;
 use egui::Ui;
 use serde_json::{Value, json};
-use vectorcraft_engine::doc::Document;
+use vectorwaraq_engine::doc::Document;
 
 use super::cleanup::Positional;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::edits::{EditPath, apply_edits};
 use crate::menus::{Sep, c, cp};
 use crate::panels::empty_state;
@@ -140,7 +140,7 @@ impl Checked {
 type Checks = HashMap<u64, Arc<Checked>>;
 
 /// The active document's [`DocKey`].
-fn doc_key(app: &VectorcraftApp) -> Option<DocKey> {
+fn doc_key(app: &VectorwaraqApp) -> Option<DocKey> {
     app.session.active().map(|st| (st.uid, Arc::downgrade(&st.doc)))
 }
 
@@ -157,7 +157,7 @@ pub(crate) struct FoldLines {
 
 /// Runs `addon.packaging.check` with `p` and shows its summary in the status bar → the check, kept
 /// for the panel.
-fn run_check(app: &mut VectorcraftApp, p: Value) -> Option<Arc<Checked>> {
+fn run_check(app: &mut VectorwaraqApp, p: Value) -> Option<Arc<Checked>> {
     let r = app.run(CHECK, p).map_err(|e| app.status(e)).ok()?;
     let key = doc_key(app)?;
     let uid = key.0;
@@ -172,7 +172,7 @@ fn run_check(app: &mut VectorcraftApp, p: Value) -> Option<Arc<Checked>> {
 
 /// Check Fold Lines from its menu item: checks with `p`, keeps the issues for the Fold Lines panel
 /// and shows the panel.
-pub(crate) fn check(app: &mut VectorcraftApp, p: Value) {
+pub(crate) fn check(app: &mut VectorwaraqApp, p: Value) {
     if run_check(app, p).is_some()
         && let Err(e) = crate::panel_docking::reveal_panel(app, ID)
     {
@@ -181,7 +181,7 @@ pub(crate) fn check(app: &mut VectorcraftApp, p: Value) {
 }
 
 /// The last check of the active document, while the document has not changed since.
-fn last_check(app: &VectorcraftApp) -> Option<Arc<Checked>> {
+fn last_check(app: &VectorwaraqApp) -> Option<Arc<Checked>> {
     let (now, current) = doc_key(app)?;
     let checked = app.addon_panels.fold.checks.get(&now)?;
     let same = match &checked.key {
@@ -192,7 +192,7 @@ fn last_check(app: &VectorcraftApp) -> Option<Arc<Checked>> {
 }
 
 /// Selects the objects issue `n` of `checked` names; an issue that names none selects nothing.
-fn select_issue(app: &mut VectorcraftApp, checked: &Checked, n: usize) {
+fn select_issue(app: &mut VectorwaraqApp, checked: &Checked, n: usize) {
     if let Some(issue) = checked.issues.get(n).filter(|issue| !issue.ids.is_empty())
         && let Err(e) = app.run("select.set", json!({ "ids": issue.ids }))
     {
@@ -202,7 +202,7 @@ fn select_issue(app: &mut VectorcraftApp, checked: &Checked, n: usize) {
 
 /// The Check button, then the last check's summary and issues (errors and warnings by their icons);
 /// clicking an issue, or Enter on it, selects its objects.
-fn show_check(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn show_check(app: &mut VectorwaraqApp, ui: &mut Ui) {
     Divider::horizontal().show(ui);
     if Button::new(tl!("Check").to_string()).show(ui).clicked() {
         run_check(app, json!({}));
@@ -254,7 +254,7 @@ fn show_check(app: &mut VectorcraftApp, ui: &mut Ui) {
 }
 
 /// One role row: (role id, swatch name, the swatch's paint if the document has it, count).
-type Row = (String, String, Option<vectorcraft_color::Paint>, u64);
+type Row = (String, String, Option<vectorwaraq_color::Paint>, u64);
 
 /// The panel's rows for one document state.
 #[derive(Clone, Default)]
@@ -273,7 +273,7 @@ struct Rows {
 }
 
 /// The rows for the active document as it is now, read again only when it changed.
-fn read_rows(app: &mut VectorcraftApp) -> Rows {
+fn read_rows(app: &mut VectorwaraqApp) -> Rows {
     let Some(st) = app.session.active() else { return Rows::default() };
     let key = (st.uid, st.revision, st.selection.objects.iter().map(|id| id.0).collect::<Vec<_>>());
     if app.addon_panels.fold.rows.key.as_ref() == Some(&key) {
@@ -300,7 +300,7 @@ fn read_rows(app: &mut VectorcraftApp) -> Rows {
 
 /// The role rows for the active document as it is now.
 #[cfg(test)]
-fn rows(app: &mut VectorcraftApp) -> Vec<Row> {
+fn rows(app: &mut VectorwaraqApp) -> Vec<Row> {
     read_rows(app).rows
 }
 
@@ -309,11 +309,11 @@ fn rows(app: &mut VectorcraftApp) -> Vec<Row> {
 /// sends, so OK changes the lines the dialog opened on even when the selection changes while it is
 /// open, with the uid of their document as `__doc`, so OK changes nothing once another document is
 /// the active one. The command's reason while it can't change any.
-pub(crate) fn dialog_fields(app: &VectorcraftApp) -> Result<serde_json::Map<String, Value>, String> {
-    let command = vectorcraft_engine::find_command(SET_FOLD_ANGLE).ok_or_else(|| format!("unknown command {SET_FOLD_ANGLE}"))?;
+pub(crate) fn dialog_fields(app: &VectorwaraqApp) -> Result<serde_json::Map<String, Value>, String> {
+    let command = vectorwaraq_engine::find_command(SET_FOLD_ANGLE).ok_or_else(|| format!("unknown command {SET_FOLD_ANGLE}"))?;
     (command.enabled)(&app.session)?;
-    let angle = vectorcraft_engine::cmd::selection_fold_angles(&app.session).angle.unwrap_or(90.0);
-    let ids: Vec<u64> = vectorcraft_engine::cmd::selection_fold_lines(&app.session).iter().map(|id| id.0).collect();
+    let angle = vectorwaraq_engine::cmd::selection_fold_angles(&app.session).angle.unwrap_or(90.0);
+    let ids: Vec<u64> = vectorwaraq_engine::cmd::selection_fold_lines(&app.session).iter().map(|id| id.0).collect();
     let doc = app.session.active().map(|st| st.uid);
     match json!({ "angle": angle, "__params": { "ids": ids }, "__doc": doc }) {
         Value::Object(fields) => Ok(fields),
@@ -322,7 +322,7 @@ pub(crate) fn dialog_fields(app: &VectorcraftApp) -> Result<serde_json::Map<Stri
 }
 
 /// Set Fold Angle…: opens the parameter dialog on [`dialog_fields`].
-pub(crate) fn open_dialog(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn open_dialog(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let fields = dialog_fields(app)?;
     crate::dialogs::command::open(app, SET_FOLD_ANGLE, "Set Fold Angle", fields)
 }
@@ -330,7 +330,7 @@ pub(crate) fn open_dialog(app: &mut VectorcraftApp) -> Result<Value, String> {
 /// The Fold Angle row, while the selection holds lines that fold and can be changed: the angle
 /// they all fold at (empty when they differ), which sets theirs as it is typed, as one undo step
 /// that a cancel takes back, and Reset, which takes away the angles of their own.
-fn show_angle(app: &mut VectorcraftApp, ui: &mut Ui, kept: &Rows) {
+fn show_angle(app: &mut VectorwaraqApp, ui: &mut Ui, kept: &Rows) {
     if !kept.selection || kept.fold_lines == 0 {
         return;
     }
@@ -346,7 +346,7 @@ fn show_angle(app: &mut VectorcraftApp, ui: &mut Ui, kept: &Rows) {
         });
         reset = clicked(&Button::new(tl!("Reset")).enabled(kept.stored_angles > 0).show(ui));
     });
-    let run = |app: &mut VectorcraftApp, p: Value| {
+    let run = |app: &mut VectorwaraqApp, p: Value| {
         if let Err(e) = app.run(SET_FOLD_ANGLE, p) {
             app.status(e);
         }
@@ -369,7 +369,7 @@ fn role_label(role: &str) -> &str {
     ROLES.iter().find(|(_, id)| *id == role).map_or(role, |(label, _)| *label)
 }
 
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let Some(selected) = app.session.active().map(|st| !st.selection.is_empty()) else {
         app.addon_panels.fold.menu = None;
         empty_state(ui, "scissors", tl!("No document"), tl!("Open a document to mark its fold lines."));
@@ -389,7 +389,7 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
         .enabled(selected)
         .show_items(ui, &source, &mut |key, icx| match rows.get(*key) {
             Some((role, swatch, paint, count)) => {
-                let paint = paint.clone().unwrap_or(vectorcraft_color::Paint::None);
+                let paint = paint.clone().unwrap_or(vectorwaraq_color::Paint::None);
                 let name = swatch.clone();
                 icx.tip(move |ui| {
                     Text::new(name).show(ui);
@@ -416,9 +416,9 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
 /// Role Swatches… (the dialog of `addon.packaging.setRoleSwatch`): when another role than the one
 /// the Swatch field was filled for (`filled_for`) is picked → that role's current swatch, which
 /// the caller puts in the field. The same role again → `None`, so a swatch typed for it stays.
-// PLAN: the contract (pl.CA5) gives `app: &VectorcraftApp`, but the roles answer is `Session::execute(&mut self)` and the role table is
+// PLAN: the contract (pl.CA5) gives `app: &VectorwaraqApp`, but the roles answer is `Session::execute(&mut self)` and the role table is
 // engine-private; this takes `&mut` until the requests file's open question 1 decides (option B reads the engine's `role_swatch`).
-pub(crate) fn follow_role(app: &mut VectorcraftApp, role: &str, filled_for: &mut Option<String>) -> Option<String> {
+pub(crate) fn follow_role(app: &mut VectorwaraqApp, role: &str, filled_for: &mut Option<String>) -> Option<String> {
     if filled_for.as_deref() == Some(role) {
         return None;
     }
@@ -429,17 +429,17 @@ pub(crate) fn follow_role(app: &mut VectorcraftApp, role: &str, filled_for: &mut
 
 /// The panel's ≡ menu rows: Role Swatches… opens the options of `addon.packaging.setRoleSwatch` on
 /// the Cut role and its current swatch (from the rows the panel last read).
-pub(crate) fn menu_rows(app: &VectorcraftApp) -> Vec<PanelRow> {
+pub(crate) fn menu_rows(app: &VectorwaraqApp) -> Vec<PanelRow> {
     vec![PanelRow::Command(role_swatches(app))]
 }
 
 /// Role Swatches… needs a document.
-pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
+pub(crate) fn menu_states(app: &VectorwaraqApp, states: &mut CommandStates) {
     states.set(role_swatches(app), CommandState::new().enabled(app.session.active().is_some()));
 }
 
 /// The command of the menu's Role Swatches… row.
-fn role_swatches(app: &VectorcraftApp) -> CommandRef {
+fn role_swatches(app: &VectorwaraqApp) -> CommandRef {
     let swatch = app.addon_panels.fold.rows.rows.iter().find(|r| r.0 == "cut").map_or_else(|| "Cut".to_string(), |r| r.1.clone());
     CommandRef::with_params(SET_ROLE_SWATCH, json!({ "role": "cut", "swatch": swatch }))
 }

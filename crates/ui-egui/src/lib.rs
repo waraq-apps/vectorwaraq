@@ -1,21 +1,21 @@
-//! VectorCraft's egui frontend: menus, tools, panels and dialogs over `vectorcraft-engine`.
+//! VectorWaraq's egui frontend: menus, tools, panels and dialogs over `vectorwaraq-engine`.
 //!
-//! The UI is thin: every action goes through [`VectorcraftApp::run`], which dispatches UI commands
+//! The UI is thin: every action goes through [`VectorwaraqApp::run`], which dispatches UI commands
 //! (view/window) here and everything else to the engine. The same entry point serves menus,
 //! shortcuts, the command palette ([`palette`], Help › Search Commands…) and the control channel ([`control`]).
 #![forbid(unsafe_code)]
 #![doc(test(attr(forbid(unsafe_code))))]
 
-/// VectorCraft as craft-update knows it, with its 128 px icon and accent colour: the update
+/// VectorWaraq as waraq-update knows it, with its 128 px icon and accent colour: the update
 /// prompt shows both, and an AppImage's menu entry gets the icon.
 #[cfg(not(target_arch = "wasm32"))]
-pub const UPDATE_APP: craft::update::app::App = craft::update::app::App {
-    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.vectorcraft.png")),
+pub const UPDATE_APP: waraq::update::app::App = waraq::update::app::App {
+    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/com.waraqapps.vectorwaraq.png")),
     accent: Some([0x6b, 0x8e, 0x23]),
     name: "VectorWaraq",
     repo: "waraq-apps/vectorwaraq",
     developer: "Waraq",
-    ..craft::update::suite::VECTORCRAFT
+    ..waraq::update::suite::VECTORWARAQ
 };
 
 /// Translate a UI string literal into the language the UI is drawn in (see [`i18n`]).
@@ -118,13 +118,13 @@ use std::collections::HashMap;
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex};
 
-use craft::automation::{ControlChannel, ControlRequest};
-use craft::behavior::GestureId;
-use craft::host::Host;
-use craft::ui::runtime::overlay::{self, OpenFilter};
-use vectorcraft_engine::cmd::fileio;
-use vectorcraft_engine::file_access::{self, AutomationRoots};
-use vectorcraft_engine::{Session, ViewInfo};
+use waraq::automation::{ControlChannel, ControlRequest};
+use waraq::behavior::GestureId;
+use waraq::host::Host;
+use waraq::ui::runtime::overlay::{self, OpenFilter};
+use vectorwaraq_engine::cmd::fileio;
+use vectorwaraq_engine::file_access::{self, AutomationRoots};
+use vectorwaraq_engine::{Session, ViewInfo};
 
 pub use settings::{AppSettings, from_app, parse_legacy};
 pub use state::{UiState, View};
@@ -140,21 +140,21 @@ pub(crate) use services::browsable_url;
 pub use services::{DownloadFn, ExistsFn, Inbox, ReadFn, SaveStreamFn, SaveWriteFn, ScreenDensity, ScreenPpi, Services, WriteFn};
 pub use ui_fonts::{configure_ui_fonts, ui_fonts};
 
-pub struct VectorcraftApp {
+pub struct VectorwaraqApp {
     pub session: Session,
     pub ui: UiState,
     pub views: Vec<View>,
-    /// The document ([`vectorcraft_engine::DocState::uid`]) each of `views` belonged to at the last
-    /// [`VectorcraftApp::sync_views`], which puts the views back with their documents after
+    /// The document ([`vectorwaraq_engine::DocState::uid`]) each of `views` belonged to at the last
+    /// [`VectorwaraqApp::sync_views`], which puts the views back with their documents after
     /// `document.move` reorders them (#5663).
     pub(crate) view_uids: Vec<u64>,
     /// The thread that checks the system clipboard for `system_paste` ([`Services::clipboard_probe`]).
     /// It is declared before `clipboard` so that it is dropped first: on X11 the last clipboard
     /// handle alive hands what the app copied to the clipboard manager, and that should be the
     /// app's own handle in `clipboard`, dropped on the UI thread before the process exits.
-    clipboard_probe: Option<craft::platform::clipboard::ClipboardProbe>,
+    clipboard_probe: Option<waraq::platform::clipboard::ClipboardProbe>,
     /// The system clipboard: the host's backend, or one that keeps copies inside the app.
-    pub clipboard: craft::platform::clipboard::Clipboard,
+    pub clipboard: waraq::platform::clipboard::Clipboard,
     pub services: Services,
     /// The app's services as the framework reads them (language, catalogs, jobs, files), handed
     /// to every frame in [`Self::frame_input`].
@@ -175,7 +175,7 @@ pub struct VectorcraftApp {
     pub last_pathfinder: Option<String>,
     /// The printers listed when `script.startup.run` queued its runs: each queued run lists them
     /// as it starts, without asking the print service again.
-    pub(crate) queued_script_printers: Option<vectorcraft_engine::script::printing::Printers>,
+    pub(crate) queued_script_printers: Option<vectorwaraq_engine::script::printing::Printers>,
     /// The parameters each object filter plug-in last ran with (Object › Plug-ins › Apply Last Filter).
     pub last_filters: dialogs::plugin::LastFilters,
     /// The Character panel field that takes the keyboard focus when the panel next draws it
@@ -211,25 +211,25 @@ pub struct VectorcraftApp {
     /// The status bar's frame rate ([`frame_rate`]).
     frame_rate: frame_rate::FrameRate,
     /// Hover position in document coordinates.
-    pub hover_doc: Option<vectorcraft_geom::Point>,
+    pub hover_doc: Option<vectorwaraq_geom::Point>,
     /// Text to copy to the system clipboard next (`flush_clipboard_out`) and what came with a
     /// paste (a Paste event's text, a picture or file the host read: [`Self::paste_from_host`]).
     clipboard_out: Option<String>,
     /// The text of the latest copy the fallback clipboard took (no host clipboard: tests, the web before its host
     /// sets one); it goes out through egui ([`Self::flush_clipboard_out`]).
     fallback_copy: Arc<Mutex<Option<String>>>,
-    pub(crate) clipboard_in: Option<vectorcraft_engine::cmd::clipboard::Flavour>,
+    pub(crate) clipboard_in: Option<vectorwaraq_engine::cmd::clipboard::Flavour>,
     /// The Copy or Cut whose formats go to the system clipboard ([`Self::publish_clipboard`]).
     clipboard_publishing: sysclip::Publishing,
     /// A URL to open through egui in the next frame's tick.
     pending_url: Option<String>,
-    /// `VECTORCRAFT_TITLEBAR` chose this window's frame (Linux and the BSDs), so Preferences › User
-    /// Interface › System Title Bar and VectorCraft Title Bar on Every Desktop do not apply while
+    /// `VECTORWARAQ_TITLEBAR` chose this window's frame (Linux and the BSDs), so Preferences › User
+    /// Interface › System Title Bar and VectorWaraq Title Bar on Every Desktop do not apply while
     /// it is set. `false` unless the host sets it.
     pub titlebar_from_env: bool,
-    /// Linux and the BSDs: `VECTORCRAFT_TITLEBAR` is unset and the desktop would draw the window's
+    /// Linux and the BSDs: `VECTORWARAQ_TITLEBAR` is unset and the desktop would draw the window's
     /// frame on this session with Preferences › User Interface › System Title Bar on or off while
-    /// VectorCraft Title Bar on Every Desktop is off, so the dialog says so under System Title Bar.
+    /// VectorWaraq Title Bar on Every Desktop is off, so the dialog says so under System Title Bar.
     /// Set by the desktop app from the frame decision when it opens the window; `false` elsewhere.
     pub desktop_keeps_frame: bool,
     /// The graphics adapter the window renders with ("name (backend)"), as the host reports it:
@@ -252,9 +252,9 @@ pub struct VectorcraftApp {
     pub(crate) saves: io::save::Saves,
     pub(crate) original_editor: original_editor::Draft,
     /// The screen colour picker: the pick in progress and where its colour goes.
-    pub(crate) screen_pick: craft::color_ui::ui::ScreenPick,
+    pub(crate) screen_pick: waraq::color_ui::ui::ScreenPick,
     /// The font catalog's watch for fonts installed or removed while the app runs.
-    pub(crate) font_watch: Option<craft::font_catalog::Watch>,
+    pub(crate) font_watch: Option<waraq::font_catalog::Watch>,
     /// Set by [`Self::font_watch`] when it found fonts installed or removed, until the documents' fonts are scanned
     /// again for them.
     pub(crate) fonts_changed: std::sync::Arc<std::sync::atomic::AtomicBool>,
@@ -291,7 +291,7 @@ pub struct VectorcraftApp {
     pub(crate) shortcuts_dialog: Option<shortcut_editor::ShortcutsDialogState>,
     /// The bindings the active shortcut set changes, as the key stage takes them: rebuilt from
     /// [`UiState::shortcut_sets`] when the set changes.
-    pub(crate) shortcut_overrides: Arc<craft::keymap::Overrides>,
+    pub(crate) shortcut_overrides: Arc<waraq::keymap::Overrides>,
     /// Messages waiting for the dialog that shows them.
     pub(crate) told: dialogs::host::Told,
     /// The Type tool's pending edit, kept even when the dialog closes without a prompt answer.
@@ -368,7 +368,7 @@ pub struct VectorcraftApp {
     /// The files the OS dropped in a pass that carried injected input, while the drag session holds them: every pass
     /// until the session lets them go, the one that delivers them included, is confined to the automation roots as well
     /// ([`Self::ui`]).
-    confined_drop: Option<Arc<craft::ui::runtime::drag::OsFiles>>,
+    confined_drop: Option<Arc<waraq::ui::runtime::drag::OsFiles>>,
     /// The agents link while the Waraq Hub's switch may let agents in ([`Self::with_agents`]).
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) agents: Option<Box<agents::Agents>>,
@@ -392,9 +392,9 @@ pub struct VectorcraftApp {
     #[cfg(test)]
     pub(crate) now_override: Option<f64>,
     /// The instant `now_override`'s zero stands for, so [`Self::instant`] reads the same test clock
-    /// as an [`craft::ui::runtime::motion::Instant`].
+    /// as an [`waraq::ui::runtime::motion::Instant`].
     #[cfg(test)]
-    pub(crate) clock_origin: craft::ui::runtime::motion::Instant,
+    pub(crate) clock_origin: waraq::ui::runtime::motion::Instant,
     /// An error the next tool choice returns before the engine sees it ([`Self::try_select_tool`]),
     /// so tests can drive a failed switch (production has no such field).
     #[cfg(test)]
@@ -404,7 +404,7 @@ pub struct VectorcraftApp {
     pub(crate) held_tool: Vec<shortcuts::HeldTool>,
 }
 
-impl VectorcraftApp {
+impl VectorwaraqApp {
     /// Whether a layer that takes the keys (a modal dialog, a popup) showed in the last pass, or a
     /// modal dialog opened since: a command or a canvas gesture waits while one does. This includes
     /// job progress, which is a modal layer.
@@ -428,11 +428,11 @@ impl VectorcraftApp {
     /// The background job service: the one the window's host installed, the app's own host (the one
     /// it gives the window) until the window has installed it, or, before the app has a window (unit
     /// tests, the CLI), the platform's default: a worker thread per job, in line on the web.
-    pub(crate) fn jobs(&self) -> Arc<dyn craft::host::Jobs> {
+    pub(crate) fn jobs(&self) -> Arc<dyn waraq::host::Jobs> {
         match (&self.ui_ctx, self.ui_ctx.as_ref().and_then(Host::try_of_ctx)) {
             (_, Some(host)) => host.jobs_shared().clone(),
             (Some(_), None) => self.host.jobs_shared().clone(),
-            (None, None) => craft::host::default_jobs(),
+            (None, None) => waraq::host::default_jobs(),
         }
     }
 

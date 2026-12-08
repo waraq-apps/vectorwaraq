@@ -28,25 +28,25 @@
 
 use std::sync::Arc;
 
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::{Picture, PictureSize};
-use craft::ui::form::{Field, SliderField, SliderFieldLayout};
-use craft::ui::layout_components::Row;
-use craft::ui::list::{ThumbAspect, ThumbSize};
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
-use craft::ui::pickers::Select;
-use craft::ui::primitives::{ContentPainterCx, StrokeWidth};
-use craft::ui::runtime::env::{Label, UnitKind};
-use craft::ui::text::NumberField;
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::{Picture, PictureSize};
+use waraq::ui::form::{Field, SliderField, SliderFieldLayout};
+use waraq::ui::layout_components::Row;
+use waraq::ui::list::{ThumbAspect, ThumbSize};
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::pickers::Select;
+use waraq::ui::primitives::{ContentPainterCx, StrokeWidth};
+use waraq::ui::runtime::env::{Label, UnitKind};
+use waraq::ui::text::NumberField;
 use egui::{Color32, Rect, Stroke, pos2, vec2};
 use serde_json::{Map, Value, json};
-use vectorcraft_brush::{Bristle, Brush, BrushKind, Calligraphic, Variation};
-use vectorcraft_doc::{AppearanceItem, Document, NodeId, NodeKind};
+use vectorwaraq_brush::{Bristle, Brush, BrushKind, Calligraphic, Variation};
+use vectorwaraq_doc::{AppearanceItem, Document, NodeId, NodeKind};
 
 use super::{brush_art_options, form, host};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
-// PLAN: the `craft::ui::…` import paths above follow the framework crates' module layout; the app tree
+// PLAN: the `waraq::ui::…` import paths above follow the framework crates' module layout; the app tree
 // has no other user of these components yet. `brush_art_options::{params, edited_def, fields,
 // heading, rows}` are called with `&DialogFields` where they took `&Dialog`.
 
@@ -119,7 +119,7 @@ fn json<'a>(d: &'a DialogFields, key: &str) -> Option<&'a Value> {
 }
 
 /// The uid of the active document, in the form the `__doc` field keeps it.
-fn active_uid(app: &VectorcraftApp) -> Option<i64> {
+fn active_uid(app: &VectorwaraqApp) -> Option<i64> {
     app.session.active().and_then(|doc| i64::try_from(doc.uid).ok())
 }
 
@@ -145,7 +145,7 @@ fn variation_key(key: &str) -> String {
 }
 
 /// Open the options of brush `name` (default: the selected path's brush, else the current one).
-pub fn open(app: &mut VectorcraftApp, name: Option<&str>) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp, name: Option<&str>) -> Result<Value, String> {
     let name = match name {
         Some(n) => n.to_string(),
         None => target(app).ok_or("no brush selected")?,
@@ -163,7 +163,7 @@ pub fn open(app: &mut VectorcraftApp, name: Option<&str>) -> Result<Value, Strin
 /// Opens the hosted dialog over the fields `f` (`__type` says which brush type's rows it has).
 /// `object_keys` are the option keys of Options of Selected Object, which the dialog then records
 /// with the values it opened with. OK reaches [`ok`] once the dialog's own rows accept it.
-fn open_dialog(app: &mut VectorcraftApp, f: &Map<String, Value>, object_keys: Option<&[&str]>) -> Result<Value, String> {
+fn open_dialog(app: &mut VectorwaraqApp, f: &Map<String, Value>, object_keys: Option<&[&str]>) -> Result<Value, String> {
     let source = app.session.active().ok_or("no document open")?;
     let (document, reverts) = (source.uid, source.reverts);
     let ty = f.get("__type").and_then(Value::as_str).unwrap_or_default();
@@ -222,7 +222,7 @@ fn open_dialog(app: &mut VectorcraftApp, f: &Map<String, Value>, object_keys: Op
 
 /// Once a frame: runs the Key Color pick of the open Brush Options, and forgets the dialog once it
 /// is gone, ending a pick it left.
-pub(super) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(super) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some(id) = app.ui.brush_options else { return };
     let Some(dialogs) = app.dialogs() else { return };
     let open =
@@ -263,20 +263,20 @@ fn fields(b: &Brush, def: Value) -> Result<Map<String, Value>, String> {
 }
 
 /// Can Brush Options open without a name (the selected path's brush, else the current one, exists)?
-pub fn available(app: &VectorcraftApp) -> bool {
+pub fn available(app: &VectorwaraqApp) -> bool {
     let Some(st) = app.session.active() else { return false };
-    target(app).is_some_and(|n| vectorcraft_brush::find(&st.doc, &n).is_some())
+    target(app).is_some_and(|n| vectorwaraq_brush::find(&st.doc, &n).is_some())
 }
 
 /// The brush Brush Options opens on without a name: the selected path's brush, else the current one.
-fn target(app: &VectorcraftApp) -> Option<String> {
+fn target(app: &VectorwaraqApp) -> Option<String> {
     let st = app.session.active()?;
     let selected = st.selection.subjects().first().and_then(|id| st.doc.node(*id)).and_then(|n| n.appearance.stroke()?.brush.clone());
-    selected.or_else(|| vectorcraft_brush::current(&st.doc))
+    selected.or_else(|| vectorwaraq_brush::current(&st.doc))
 }
 
 /// The brush that the first brushed stroke of path `id` paints with, in library `lib`.
-fn stroke_brush<'a>(app: &VectorcraftApp, lib: &'a [Brush], id: NodeId) -> Option<&'a Brush> {
+fn stroke_brush<'a>(app: &VectorwaraqApp, lib: &'a [Brush], id: NodeId) -> Option<&'a Brush> {
     let n = app.session.active()?.doc.node(id)?;
     n.appearance.items.iter().find_map(|i| match i {
         AppearanceItem::Stroke(st) => st.brush.as_deref().and_then(|name| lib.iter().find(|b| b.name == name)),
@@ -288,13 +288,13 @@ fn stroke_brush<'a>(app: &VectorcraftApp, lib: &'a [Brush], id: NodeId) -> Optio
 /// selected group, but not a path inside a compound path, as `brush.objectOptions` takes them)
 /// paint with a brush, are all their brushes of one type, and can a path set options of its own
 /// for that type? These are the selections `brush.objectOptions` takes.
-pub fn object_available(app: &VectorcraftApp) -> bool {
+pub fn object_available(app: &VectorwaraqApp) -> bool {
     let Some(st) = app.session.active() else { return false };
     let ids = st.selection.subjects();
     if ids.is_empty() {
         return false;
     }
-    let lib = vectorcraft_brush::library(&st.doc);
+    let lib = vectorwaraq_brush::library(&st.doc);
     let doc = &st.doc;
     // The brush of every brushed stroke of the paths the command sets.
     let mut brushes: Vec<&Brush> = vec![];
@@ -322,12 +322,12 @@ pub fn object_available(app: &VectorcraftApp) -> bool {
 /// Open Options of Selected Object: the Brush Options of the brush the first selected brushed path
 /// paints with, at that path's own settings, without the name and with only the options a path can
 /// set for itself.
-pub fn open_object(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open_object(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let r = app.run("brush.objectOptions", json!({}))?;
     let targets = r["ids"].clone();
     let first = targets.get(0).and_then(Value::as_u64).map(NodeId).ok_or("no path painted with a brush is selected")?;
     let st = app.session.active().ok_or("no document open")?;
-    let (lib, doc) = (vectorcraft_brush::library(&st.doc), st.uid);
+    let (lib, doc) = (vectorwaraq_brush::library(&st.doc), st.uid);
     let b = stroke_brush(app, &lib, first).ok_or("no path painted with a brush is selected")?;
     let own: Map<String, Value> = serde_json::from_value(r["options"].clone()).unwrap_or_default();
     let edited = b.with_stroke_options(&own)?;
@@ -365,7 +365,7 @@ fn changed_part(was: Option<&Value>, now: Value) -> Option<Value> {
 /// OK of Options of Selected Object: `brush.objectOptions` on the paths it opened for, with the
 /// values changed since it opened ([`changed_part`]). When another document has become the active
 /// one, it closes as Cancel does and changes nothing.
-fn confirm_object(app: &mut VectorcraftApp, d: &DialogFields) -> Result<(), String> {
+fn confirm_object(app: &mut VectorwaraqApp, d: &DialogFields) -> Result<(), String> {
     if d.int(DOC) != active_uid(app) {
         return Ok(());
     }
@@ -384,11 +384,11 @@ fn confirm_object(app: &mut VectorcraftApp, d: &DialogFields) -> Result<(), Stri
 /// brush takes the art `brush.selectionArt` gives for `ids` (else for the selection) as its art,
 /// and a pattern brush takes it as its side tile; the preview draws it. Without that art nothing
 /// opens.
-pub(super) fn open_new(app: &mut VectorcraftApp, ty: &str, ids: Option<Value>) -> Result<Value, String> {
+pub(super) fn open_new(app: &mut VectorwaraqApp, ty: &str, ids: Option<Value>) -> Result<Value, String> {
     let st = app.session.active().ok_or("no document open")?;
     let patterns = serde_json::to_value(&st.doc.patterns).unwrap_or_default();
     let title: String = ty.chars().take(1).flat_map(char::to_uppercase).chain(ty.chars().skip(1)).collect();
-    let name = vectorcraft_brush::unique_name(&vectorcraft_brush::library(&st.doc), &format!("New {title} Brush"));
+    let name = vectorwaraq_brush::unique_name(&vectorwaraq_brush::library(&st.doc), &format!("New {title} Brush"));
     let mut def = json!({ "name": name, "type": ty });
     let art_key = match ty {
         "scatter" | "art" => Some("art"),
@@ -418,7 +418,7 @@ pub(super) fn open_new(app: &mut VectorcraftApp, ty: &str, ids: Option<Value>) -
 /// OK of a new brush's Brush Options: `brush.new` with the type, the name, the values set, the art
 /// the dialog opened with (`art` or `side` of `__def`, which the preview draws) and the dropped
 /// art's ids. A selection changed or cleared while the dialog is open does not change the art.
-fn create(app: &mut VectorcraftApp, d: &DialogFields) -> Result<(), String> {
+fn create(app: &mut VectorwaraqApp, d: &DialogFields) -> Result<(), String> {
     let mut brush_params = params(d);
     if string(d, "__type") == "pattern" {
         if string(d, "sideTile") == "none" {
@@ -465,7 +465,7 @@ fn create(app: &mut VectorcraftApp, d: &DialogFields) -> Result<(), String> {
 
 /// OK: make the new brush when New Brush opened the dialog, else edit the brush. A refusal keeps the
 /// dialog open with the reason under its rows.
-fn ok(app: &mut VectorcraftApp, answer: &ParamResult) -> Result<(), String> {
+fn ok(app: &mut VectorwaraqApp, answer: &ParamResult) -> Result<(), String> {
     let d = &answer.fields;
     if flag(d, CREATE) {
         create(app, d)
@@ -689,7 +689,7 @@ fn nib_preview(cx: &ContentPainterCx, r: Rect, c: &Calligraphic) {
 
 /// OK: edit the brush (and rename it). A name another brush has, or a new bristle brush name that
 /// is too long, keeps the dialog open.
-fn confirm(app: &mut VectorcraftApp, d: &DialogFields) -> Result<(), String> {
+fn confirm(app: &mut VectorwaraqApp, d: &DialogFields) -> Result<(), String> {
     let name = string(d, "name").trim().to_string();
     app.run("brush.options", json!({ "name": string(d, "__brush"), "newName": name, "params": params(d) })).map(|_| ())
 }

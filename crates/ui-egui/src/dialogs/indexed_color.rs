@@ -6,15 +6,15 @@
 
 use std::sync::Arc;
 
-use craft::ui::contract::Bind;
-use craft::ui::dialog::dialog_id;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
-use craft::ui::runtime::env::UnitKind;
+use waraq::ui::contract::Bind;
+use waraq::ui::dialog::dialog_id;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::runtime::env::UnitKind;
 use serde_json::{Value, json};
-use vectorcraft_render::encode::quantize::{Dither, Reduction};
+use vectorwaraq_render::encode::quantize::{Dither, Reduction};
 
 use super::host::{HeldOptions, open_held_with};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::dialogs::preview::LivePreview;
 
 /// The dialog kind of Convert to Indexed Color.
@@ -32,11 +32,11 @@ pub(crate) struct Open {
 }
 
 impl Open {
-    fn on_original_drawing(&self, app: &VectorcraftApp) -> bool {
+    fn on_original_drawing(&self, app: &VectorwaraqApp) -> bool {
         self.check_drawing(app).is_ok()
     }
 
-    fn check_drawing(&self, app: &VectorcraftApp) -> Result<(), &'static str> {
+    fn check_drawing(&self, app: &VectorwaraqApp) -> Result<(), &'static str> {
         let st = app.session.active().filter(|st| st.uid == self.document).ok_or(tl!("Return to the original drawing to convert its images"))?;
         if st.reverts != self.reverts {
             return Err(tl!("Reopen Convert to Indexed Color after reverting the drawing"));
@@ -44,14 +44,14 @@ impl Open {
         Ok(())
     }
 
-    fn cancel_preview(self, app: &mut VectorcraftApp) {
+    fn cancel_preview(self, app: &mut VectorwaraqApp) {
         if self.on_original_drawing(app) && !other_preview(app) {
             self.preview.cancel(app);
         }
     }
 }
 
-fn other_preview(app: &VectorcraftApp) -> bool {
+fn other_preview(app: &VectorwaraqApp) -> bool {
     app.session.active().and_then(|st| st.interaction.as_ref()).is_some_and(|p| p.label != PREVIEW_LABEL)
 }
 
@@ -91,7 +91,7 @@ fn build(fields: &mut DialogFields) -> ParamDialog<'_> {
 }
 
 /// Open the dialog with the defaults of `edit.colors.toIndexed`.
-pub fn open(app: &mut VectorcraftApp) {
+pub fn open(app: &mut VectorwaraqApp) {
     let Some(ctx) = app.ui_ctx.clone() else {
         app.status("no window".to_string());
         return;
@@ -110,7 +110,7 @@ pub fn open(app: &mut VectorcraftApp) {
     });
     let opening = Arc::new(());
     let cancelled = Arc::clone(&opening);
-    let ok = |app: &mut VectorcraftApp, r: &ParamResult| {
+    let ok = |app: &mut VectorwaraqApp, r: &ParamResult| {
         let open = app.object_dialogs.indexed.as_ref().ok_or("the Indexed Color dialog is gone")?;
         open.check_drawing(app)?;
         if other_preview(app) {
@@ -127,7 +127,7 @@ pub fn open(app: &mut VectorcraftApp) {
         }
         done
     };
-    let cancel = Box::new(move |app: &mut VectorcraftApp| {
+    let cancel = Box::new(move |app: &mut VectorwaraqApp| {
         if app.object_dialogs.indexed.as_ref().is_some_and(|open| Arc::ptr_eq(&open.opening, &cancelled))
             && let Some(open) = app.object_dialogs.indexed.take()
         {
@@ -142,7 +142,7 @@ pub fn open(app: &mut VectorcraftApp) {
 }
 
 /// Each frame: show the dialog's values on the canvas while its Preview box is on.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some(mut open) = app.object_dialogs.indexed.take() else { return };
     if !open.on_original_drawing(app) {
         app.object_dialogs.indexed = Some(open);
@@ -193,31 +193,31 @@ fn params(fields: &DialogFields) -> Value {
 mod tests {
     use super::*;
     use crate::tests::{panel_harness::Panel, picks::dialogs};
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use std::collections::BTreeSet;
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
-    fn add_raster(app: &mut VectorcraftApp) -> vectorcraft_doc::NodeId {
+    fn add_raster(app: &mut VectorwaraqApp) -> vectorwaraq_doc::NodeId {
         add_raster_row(app, &[[200, 30, 90, 255], [20, 40, 220, 255]])
     }
 
-    fn add_raster_row(app: &mut VectorcraftApp, rgba: &[[u8; 4]]) -> vectorcraft_doc::NodeId {
+    fn add_raster_row(app: &mut VectorwaraqApp, rgba: &[[u8; 4]]) -> vectorwaraq_doc::NodeId {
         app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
         let width = u32::try_from(rgba.len()).unwrap();
-        let img = craft_image_codecs::Image::from_raw(
+        let img = waraq_image_codecs::Image::from_raw(
             width,
             1,
-            craft_image_codecs::ChannelLayout::Rgba,
-            craft_image_codecs::SampleType::U8,
+            waraq_image_codecs::ChannelLayout::Rgba,
+            waraq_image_codecs::SampleType::U8,
             rgba.as_flattened().to_vec(),
         )
         .unwrap();
-        let png = craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap();
+        let png = waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap();
         app.session
             .edit("Place", |d, sel| {
-                d.images.insert("pic".into(), vectorcraft_doc::ImageBlob::png(png));
+                d.images.insert("pic".into(), vectorwaraq_doc::ImageBlob::png(png));
                 let id = d.alloc_id();
-                let im = vectorcraft_doc::ImageObject {
+                let im = vectorwaraq_doc::ImageObject {
                     key: "pic".into(),
                     width,
                     height: 1,
@@ -226,22 +226,22 @@ mod tests {
                     placement: Default::default(),
                     pixels: None,
                 };
-                d.insert(d.default_layer(), 0, vectorcraft_doc::Node::new(id, vectorcraft_doc::NodeKind::Image(Box::new(im))))?;
+                d.insert(d.default_layer(), 0, vectorwaraq_doc::Node::new(id, vectorwaraq_doc::NodeKind::Image(Box::new(im))))?;
                 sel.set([id]);
                 Ok(id)
             })
             .unwrap()
     }
 
-    fn palette(app: &VectorcraftApp, id: vectorcraft_doc::NodeId) -> &vectorcraft_doc::ImageBlob {
+    fn palette(app: &VectorwaraqApp, id: vectorwaraq_doc::NodeId) -> &vectorwaraq_doc::ImageBlob {
         let st = app.session.doc().unwrap();
-        let vectorcraft_doc::NodeKind::Image(im) = &st.doc.node(id).unwrap().kind else { panic!("not an image") };
+        let vectorwaraq_doc::NodeKind::Image(im) = &st.doc.node(id).unwrap().kind else { panic!("not an image") };
         &st.doc.images[&im.key]
     }
 
     #[test]
     fn indexed_color_form_edits_update_the_preview_and_confirmation() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         let id = add_raster_row(&mut app, &[[200, 30, 90, 255], [20, 40, 220, 255], [220, 240, 70, 255]]);
         let original = palette(&app, id).rgba().unwrap().2;
         let undo = app.session.doc().unwrap().history.undo.len();
@@ -278,7 +278,7 @@ mod tests {
 
     #[test]
     fn commits_the_chosen_palette_as_one_step() {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         let id = add_raster(&mut app);
         let undo = app.session.doc().unwrap().history.undo.len();
         app.run("ui.indexedColorDialog", json!({})).unwrap();
@@ -300,7 +300,7 @@ mod tests {
 
     #[test]
     fn indexed_color_preview_and_ok_leave_the_other_drawings_pixels_unchanged() {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         let source = add_raster(&mut app);
         open(&mut app);
         let ctx = app.ui_ctx.clone().unwrap();
@@ -325,12 +325,12 @@ mod tests {
 
     #[test]
     fn indexed_color_preview_and_ok_leave_reloaded_pixels_unchanged() {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        let dir = vectorcraft_testkit::TempDir::new("indexed-color-image-revert");
+        let dir = vectorwaraq_testkit::TempDir::new("indexed-color-image-revert");
         let image = add_raster(&mut app);
-        app.run("file.saveAs", json!({"path": dir.join("raster.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("raster.vectorwaraq")})).unwrap();
         app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap();
         app.run("select.set", json!({"ids": [image.0]})).unwrap();
         open(&mut app);

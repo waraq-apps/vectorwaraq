@@ -19,7 +19,7 @@
 //! (1998), listed by PRONOM at https://www.nationalarchives.gov.uk/PRONOM/fmt/423. A file in that
 //! format whose program has its layers (`%AI5_BeginLayer`) comes in through them, as `native` reads
 //! an Illustrator EPS's editing copy (#1027), and one without layers (Illustrator 3) comes in
-//! through its art put on one layer, as its page when that can't be read. One VectorCraft wrote (its prolog the procedure set
+//! through its art put on one layer, as its page when that can't be read. One VectorWaraq wrote (its prolog the procedure set
 //! [`crate::legacy_ai::PROCSET`], which prints its gradients flat and leaves its type out) comes in
 //! from those layers alone, without its page.
 //!
@@ -80,10 +80,10 @@ mod tests_type42;
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use vectorcraft_color::Paint;
-use vectorcraft_color::swatch::{REGISTRATION, Swatch};
-use vectorcraft_doc::{ColorMode, Document, LayerColor, Node, NodeKind};
-use vectorcraft_geom::{Affine, Rect};
+use vectorwaraq_color::Paint;
+use vectorwaraq_color::swatch::{REGISTRATION, Swatch};
+use vectorwaraq_doc::{ColorMode, Document, LayerColor, Node, NodeKind};
+use vectorwaraq_geom::{Affine, Rect};
 
 use graphics::{GState, Out};
 use interp::{Fault, Interp};
@@ -136,9 +136,9 @@ pub struct Imported {
 }
 
 /// `img` as a PNG with fast compression, which keeps opening a file with large images quick.
-pub(crate) fn png(img: &craft_image_codecs::Image) -> Option<Vec<u8>> {
-    let opts = craft_image_codecs::EncodeOptions { png_compression: craft_image_codecs::PngCompression::Fast, ..Default::default() };
-    craft_image_codecs::encode(img, craft_image_codecs::Format::Png, &opts).ok()
+pub(crate) fn png(img: &waraq_image_codecs::Image) -> Option<Vec<u8>> {
+    let opts = waraq_image_codecs::EncodeOptions { png_compression: waraq_image_codecs::PngCompression::Fast, ..Default::default() };
+    waraq_image_codecs::encode(img, waraq_image_codecs::Format::Png, &opts).ok()
 }
 
 /// The DSC comments the reader uses.
@@ -150,7 +150,7 @@ struct Dsc {
     /// In the legacy Illustrator format: its header has `%AI…` comments or names the app as the
     /// creator (see the module docs for the specification).
     illustrator: bool,
-    /// Its prolog is the one VectorCraft's legacy `.ai` writer includes
+    /// Its prolog is the one VectorWaraq's legacy `.ai` writer includes
     /// ([`crate::legacy_ai::PROCSET`] in `%%DocumentSuppliedResources`).
     own_legacy: bool,
 }
@@ -166,11 +166,11 @@ fn box_of(v: &str) -> Option<[f64; 4]> {
 
 impl Dsc {
     /// The comments of `ps`: from the header, or (`(atend)`) the last ones in the file, bounded by
-    /// `craft_eps::MAX_EXTENDED_HEADER` / `craft_eps::MAX_TRAILER`. Preserves the last in-range
+    /// `waraq_eps::MAX_EXTENDED_HEADER` / `waraq_eps::MAX_TRAILER`. Preserves the last in-range
     /// header box within [`MAX_SIDE`].
     fn read(ps: &[u8]) -> Self {
-        let shared = craft_eps::Comments::read_with_header_limit(ps, craft_eps::MAX_EXTENDED_HEADER);
-        let head = &ps[..ps.len().min(craft_eps::MAX_EXTENDED_HEADER)];
+        let shared = waraq_eps::Comments::read_with_header_limit(ps, waraq_eps::MAX_EXTENDED_HEADER);
+        let head = &ps[..ps.len().min(waraq_eps::MAX_EXTENDED_HEADER)];
         let (mut bbox, mut hires, mut atend, mut own_legacy) = (None, None, false, false);
         for raw in head.split(|b| matches!(b, b'\n' | b'\r')).filter(|l| !l.is_empty()) {
             let line = String::from_utf8_lossy(raw);
@@ -197,7 +197,7 @@ impl Dsc {
             }
         }
         if atend {
-            let tail = &ps[ps.len().saturating_sub(craft_eps::MAX_TRAILER)..];
+            let tail = &ps[ps.len().saturating_sub(waraq_eps::MAX_TRAILER)..];
             for raw in tail.split(|b| matches!(b, b'\n' | b'\r')).filter(|l| !l.is_empty()) {
                 if !raw.starts_with(b"%%") {
                     continue;
@@ -326,7 +326,7 @@ pub fn import_ai(bytes: &[u8], editing_data: bool, trust: bool, names: NameEncod
 /// [`import_names`] (a `.ai` when `ai_file`, see [`import_ai`]).
 fn read_checked(bytes: &[u8], editing_data: bool, trust: bool, names: NameEncoding, ai_file: bool) -> Result<Imported, String> {
     let mut r = read_names(bytes, editing_data, trust, names, ai_file)?;
-    r.warnings.extend(vectorcraft_text::FontDb::global().bind_document_file_fonts(&mut r.document));
+    r.warnings.extend(vectorwaraq_text::FontDb::global().bind_document_file_fonts(&mut r.document));
     let (carried, missing) = missing_fonts(&r.document);
     for (note, families) in [(CARRIED_FONTS_NOTE, carried), (MISSING_FONTS_NOTE, missing)] {
         if !families.is_empty() {
@@ -342,7 +342,7 @@ fn read_checked(bytes: &[u8], editing_data: bool, trust: bool, names: NameEncodi
 /// The first list holds those of type drawn in fonts the file carries (bound to that type), the
 /// second those of type in the fallback font; a family both happen to is in both.
 fn missing_fonts(d: &Document) -> (Vec<String>, Vec<String>) {
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let (mut carried, mut missing): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
     let mut add = |n: &Node| {
         let NodeKind::Text(t) = &n.kind else { return };
@@ -375,7 +375,7 @@ fn missing_fonts(d: &Document) -> (Vec<String>, Vec<String>) {
 fn read_names(bytes: &[u8], editing_data: bool, trust: bool, names: NameEncoding, ai_file: bool) -> Result<Imported, String> {
     let ps = program(bytes)?;
     let dsc = Dsc::read(ps);
-    // A legacy `.ai` VectorCraft wrote: its prolog prints the art plainly (gradients flat, no
+    // A legacy `.ai` VectorWaraq wrote: its prolog prints the art plainly (gradients flat, no
     // type), and its program has all of it, which is read as the format (as before the file
     // printed).
     if editing_data
@@ -435,7 +435,7 @@ fn read_names(bytes: &[u8], editing_data: bool, trust: bool, names: NameEncoding
 fn finish(mut out: Out) -> Imported {
     let mut drawn = std::mem::take(&mut out.drawn);
     graphics::merge_strips(&mut drawn, &mut out.shadings);
-    let mut children = vectorcraft_doc::clipnest::nest(&mut out.doc, drawn);
+    let mut children = vectorwaraq_doc::clipnest::nest(&mut out.doc, drawn);
     if !out.shadings.is_empty() {
         graphics::collapse(&mut children, &out.shadings);
     }
@@ -455,7 +455,7 @@ fn finish_with(out: Out, layers: Vec<Arc<Node>>) -> Imported {
     let mut doc = out.doc;
     if out.cmyk > out.rgb {
         doc.color_mode = ColorMode::Cmyk;
-        let (swatches, groups) = vectorcraft_color::default_swatches(ColorMode::Cmyk.model());
+        let (swatches, groups) = vectorwaraq_color::default_swatches(ColorMode::Cmyk.model());
         (doc.swatches, doc.swatch_groups) = (swatches.into(), groups.into());
     }
     // `taken` holds the names `Document::swatch` finds: each swatch's name, and Registration.

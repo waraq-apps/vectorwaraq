@@ -6,8 +6,8 @@ use std::borrow::Cow;
 
 use serde::Deserialize;
 use serde_json::{Map, Value};
-use vectorcraft_doc::Document;
-use vectorcraft_svg::ExportOptions;
+use vectorwaraq_doc::Document;
+use vectorwaraq_svg::ExportOptions;
 
 use super::encode::{ARTBOARD_PARAMS, ArtboardPick, Encoded};
 use super::{ARTBOARD, ARTBOARDS, FormatOption, RANGE};
@@ -152,7 +152,7 @@ pub fn options_map(p: &Value) -> Result<Map<String, Value>, String> {
 fn plan(doc: &Document, p: &Value) -> Result<(ExportOptions, Vec<Option<usize>>, bool), String> {
     let mut m = options_map(p)?;
     // Fonts: unless chosen, Document Setup → Type → Export decides (appearance = outlines).
-    if !m.contains_key("outlineText") && doc.setup.export_text == vectorcraft_doc::ExportText::Appearance {
+    if !m.contains_key("outlineText") && doc.setup.export_text == vectorwaraq_doc::ExportText::Appearance {
         m.insert("outlineText".into(), Value::Bool(true));
     }
     let picks: Map<String, Value> = ARTBOARD_PARAMS.iter().chain(["useArtboards"].iter()).filter_map(|k| m.remove_entry(*k)).collect();
@@ -175,7 +175,7 @@ pub(super) fn drawn<'a>(doc: &'a Document, p: &Value) -> Option<Vec<Cow<'a, Docu
     if !chosen {
         return Some(vec![Cow::Borrowed(doc)]);
     }
-    let mut renderer = vectorcraft_render::Renderer::new();
+    let mut renderer = vectorwaraq_render::Renderer::new();
     let rects: Vec<_> = boards.iter().flatten().filter_map(|b| doc.artboards.get(*b)).map(|a| a.rect).collect();
     Some(rects.into_iter().map(|r| Cow::Owned(super::export::art_over(doc, r, &mut renderer))).collect())
 }
@@ -199,7 +199,7 @@ pub(crate) fn preserves_editing(doc: &Document, p: &Value) -> bool {
 /// The native document Preserve Editing embeds: `doc`, without an Export for Screens `folder`
 /// outside the read roots of the request being served (the open document keeps it).
 fn native_attachment(doc: &Document) -> Vec<u8> {
-    vectorcraft_format::save(&super::access::with_readable_settings_folder(doc), false)
+    vectorwaraq_format::save(&super::access::with_readable_settings_folder(doc), false)
 }
 
 /// Encode `doc` as SVG (or gzipped, SVGZ): one file per chosen artboard, with the images they
@@ -215,20 +215,20 @@ pub(super) fn encode(doc: &Document, p: &Value, compressed: bool) -> Result<Enco
     let filled = super::export::with_artboard_fills(&full, p, boards.iter().flatten().copied())?;
     let doc = &*filled;
     // A chosen artboard's file holds the art over it; otherwise the file holds all of it.
-    let regions: Option<Vec<vectorcraft_geom::Rect>> =
+    let regions: Option<Vec<vectorwaraq_geom::Rect>> =
         chosen.then(|| boards.iter().flatten().filter_map(|b| doc.artboards.get(*b)).map(|a| a.rect).collect());
     let overflow = crate::cmd::fonts::export_overflow_warning(doc, &doc.layers, regions.as_deref());
     // Render effects SVG cannot represent faithfully, including source-model Darkness shadows.
-    let flat = crate::cmd::rasterfx::flatten_pixel_effects_for(doc, opts.profile != vectorcraft_svg::Profile::Tiny12);
+    let flat = crate::cmd::rasterfx::flatten_pixel_effects_for(doc, opts.profile != vectorwaraq_svg::Profile::Tiny12);
     let doc = flat.as_ref().unwrap_or(doc);
     let mut enc = Encoded { warnings, ..Encoded::default() };
     // One renderer measures the art over every artboard: each 3D solid is built once.
-    let mut renderer = vectorcraft_render::Renderer::new();
+    let mut renderer = vectorwaraq_render::Renderer::new();
     for artboard in boards {
         // A chosen artboard's file holds the art over it (#550) and is named after it (#3544).
         let over = artboard.filter(|_| chosen).and_then(|b| doc.artboards.get(b)).map(|a| super::export::art_over(doc, a.rect, &mut renderer));
         let file = ExportOptions { artboard, artboard_title: chosen, ..opts.clone() };
-        let mut out = vectorcraft_svg::export_full(over.as_ref().unwrap_or(doc), &file, native.as_deref());
+        let mut out = vectorwaraq_svg::export_full(over.as_ref().unwrap_or(doc), &file, native.as_deref());
         let bytes = out.take_bytes();
         for l in out.linked {
             if !enc.linked.iter().any(|e| e.name == l.name) {
@@ -241,7 +241,7 @@ pub(super) fn encode(doc: &Document, p: &Value, compressed: bool) -> Result<Enco
             }
         }
         enc.add_setting_notes(out.setting_notes);
-        enc.files.push((artboard, if compressed { vectorcraft_svg::compress_bytes(&bytes) } else { bytes }));
+        enc.files.push((artboard, if compressed { vectorwaraq_svg::compress_bytes(&bytes) } else { bytes }));
     }
     // Live type names its fonts; outlines and embedded fonts are the fallback font's.
     if (opts.outline_text || opts.embed_fonts)

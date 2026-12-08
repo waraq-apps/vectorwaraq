@@ -1786,7 +1786,7 @@ liquify-list-end	{0}, {1}	{0} en {1}
 	Texturizer…	Texturizer…
 	System Title Bar	Systeemtitelbalk
 	VectorWaraq Title Bar on Every Desktop	VectorWaraq-titelbalk op elk bureaublad
-	The VECTORCRAFT_TITLEBAR environment variable chooses the title bar while it is set.	Zolang de omgevingsvariabele VECTORCRAFT_TITLEBAR is ingesteld, kiest die de titelbalk.
+	The VECTORWARAQ_TITLEBAR environment variable chooses the title bar while it is set.	Zolang de omgevingsvariabele VECTORWARAQ_TITLEBAR is ingesteld, kiest die de titelbalk.
 	System Title Bar takes precedence over this option while it is on.	Zolang Systeemtitelbalk is ingeschakeld, heeft die voorrang op deze optie.
 	This desktop draws the window's title bar with this option on or off while VectorWaraq Title Bar on Every Desktop is off.	Zolang VectorWaraq-titelbalk op elk bureaublad is uitgeschakeld, tekent dit bureaublad de titelbalk van het venster, of deze optie nu aan of uit staat.
 	Exit	Afsluiten
@@ -5153,7 +5153,7 @@ axis	Both	Beide
 	Width	Breedte
 	:	:
 effect	Regular	Regelmatig
-	Saving Poster.vectorcraft	Poster.vectorcraft wordt opgeslagen
+	Saving Poster.vectorwaraq	Poster.vectorwaraq wordt opgeslagen
 	Community	Community
 	Hide Bar	Balk verbergen
 	More Options	Meer opties
@@ -5368,8 +5368,8 @@ font-technology	Variable	Variabel
 	Shows each tool group's name above its tools in the toolbar; off, the groups follow one another with nothing between them.	Toont de naam van elke gereedschapgroep boven de gereedschappen in de werkbalk; uit volgen de groepen elkaar op zonder iets ertussen.
 	From now on, documents you open or create open as tabs; off, each opens in a floating window. Documents already open stay where they are.	Voortaan openen documenten die u opent of maakt als tabbladen; uit opent elk in een zwevend venster. Documenten die al open zijn, blijven waar ze zijn.
 	Makes the document tabs taller and their names larger.	Maakt de tabbladen van documenten hoger en hun namen groter.
-	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORCRAFT_TITLEBAR variable takes precedence.	Vanaf de volgende start tekent het systeem de titelbalk van het venster waar VectorWaraq anders zijn eigen zou tekenen; op Linux en de BSD's gaat de variabele VECTORCRAFT_TITLEBAR voor.
-	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORCRAFT_TITLEBAR variable chooses it.	Vanaf de volgende start tekent VectorWaraq de titelbalk van het venster ook waar het bureaublad die zou tekenen, tenzij Systeemtitelbalk aan staat of de variabele VECTORCRAFT_TITLEBAR die kiest.
+	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORWARAQ_TITLEBAR variable takes precedence.	Vanaf de volgende start tekent het systeem de titelbalk van het venster waar VectorWaraq anders zijn eigen zou tekenen; op Linux en de BSD's gaat de variabele VECTORWARAQ_TITLEBAR voor.
+	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORWARAQ_TITLEBAR variable chooses it.	Vanaf de volgende start tekent VectorWaraq de titelbalk van het venster ook waar het bureaublad die zou tekenen, tenzij Systeemtitelbalk aan staat of de variabele VECTORWARAQ_TITLEBAR die kiest.
 	Makes the interface larger or smaller; art on the canvas keeps its size at the same zoom.	Maakt de gebruikersinterface groter of kleiner; illustraties op het canvas houden bij dezelfde zoom hun grootte.
 	The tool pointers VectorWaraq draws grow and shrink with UI Scaling; off, they keep their size.	De gereedschapsaanwijzers die VectorWaraq tekent, groeien en krimpen mee met UI-schaling; uit houden ze hun grootte.
 	The language of the interface; Auto uses the system's language. The dialog switches language as soon as you choose one.	De taal van de gebruikersinterface; Automatisch gebruikt de taal van het systeem. Het dialoogvenster wisselt van taal zodra u er een kiest.
@@ -6584,7 +6584,7 @@ imageTrace	Outline	Contour
 @msg	EPS options: {e}	EPS-opties: {e}
 @msg	EPS {field} `{s}`: {allowed}	EPS {field} `{s}`: {allowed}
 @msg	Error.prototype.toString was called on a value that is not an object	Error.prototype.toString is aangeroepen op een waarde die geen object is
-@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorcraft	Exporteren voor schermen schrijft png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai of vectorcraft
+@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorwaraq	Exporteren voor schermen schrijft png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai of vectorwaraq
 @msg	Flare click coordinates must be finite numbers	De klikcoördinaten van de flare moeten eindige getallen zijn
 @msg	Function.prototype.toString was called on a value that is not a function	Function.prototype.toString is aangeroepen op een waarde die geen functie is
 @msg	HTML Text applies to object slices of type only	HTML-tekst geldt alleen voor objectslices van tekst

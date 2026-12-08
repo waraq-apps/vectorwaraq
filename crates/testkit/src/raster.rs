@@ -1,8 +1,8 @@
 //! Rendering helpers and image comparison with a perceptual tolerance.
 
-use vectorcraft_doc::Document;
-use vectorcraft_geom::{Affine, Rect};
-use vectorcraft_render::{RenderOptions, Rendered, Renderer};
+use vectorwaraq_doc::Document;
+use vectorwaraq_geom::{Affine, Rect};
+use vectorwaraq_render::{RenderOptions, Rendered, Renderer};
 
 /// A straight-alpha RGBA8 image.
 #[derive(Clone, Debug, PartialEq)]
@@ -18,7 +18,7 @@ impl Image {
     }
     /// Decode a PNG.
     pub fn from_png(bytes: &[u8]) -> Result<Self, String> {
-        let img = craft_image_codecs::decode_as(craft_image_codecs::Format::Png, bytes).map_err(|e| e.to_string())?;
+        let img = waraq_image_codecs::decode_as(waraq_image_codecs::Format::Png, bytes).map_err(|e| e.to_string())?;
         Ok(Self { width: img.width(), height: img.height(), rgba: img.to_rgba8() })
     }
     pub fn pixel(&self, x: u32, y: u32) -> [u8; 4] {
@@ -41,13 +41,13 @@ impl Image {
     }
     /// Save as PNG (for debugging failed comparisons).
     pub fn save_png(&self, path: &std::path::Path) {
-        if let Ok(img) = craft_image_codecs::Image::from_raw(
+        if let Ok(img) = waraq_image_codecs::Image::from_raw(
             self.width,
             self.height,
-            craft_image_codecs::ChannelLayout::Rgba,
-            craft_image_codecs::SampleType::U8,
+            waraq_image_codecs::ChannelLayout::Rgba,
+            waraq_image_codecs::SampleType::U8,
             self.rgba.clone(),
-        ) && let Ok(png) = craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        ) && let Ok(png) = waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
         {
             let _ = std::fs::write(path, png);
         }

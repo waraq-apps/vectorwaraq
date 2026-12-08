@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::panic)]
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeId;
+use vectorwaraq_doc::NodeId;
 
 use crate::Session;
 
@@ -30,7 +30,7 @@ fn unchanged_three_d_parameters_preserve_the_document_revision_and_history() {
         let history = undo_len(&s);
         let revision = s.doc().unwrap().revision;
         let current = effect(&s, id).1;
-        let params = vectorcraft_render::effects::merged_params(effect_id, &current);
+        let params = vectorwaraq_render::effects::merged_params(effect_id, &current);
         let result = s.execute("effect.setParams", &json!({"index": 0, "item": null, "params": params})).unwrap();
         assert_eq!(result["ids"], json!([]), "an unchanged effect is not an edit");
         assert_eq!(s.doc().unwrap().doc, before, "default values need not be written into the stored effect");
@@ -64,7 +64,7 @@ fn three_d_type_turns_the_effect_in_place_keeping_shared_settings_in_one_undo_st
             assert_eq!(params["ambient"], 40.0);
             assert_eq!(params["lightIntensity"], 55.0);
             // Settings only the new effect takes start at its defaults; others are dropped.
-            let defaults = vectorcraft_render::effects::default_params(to).unwrap();
+            let defaults = vectorwaraq_render::effects::default_params(to).unwrap();
             for key in params.as_object().unwrap().keys() {
                 assert!(defaults.get(key).is_some(), "{from_type} → {to_type} kept `{key}`");
             }

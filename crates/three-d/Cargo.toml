@@ -1,5 +1,5 @@
 [package]
-name = "vectorcraft-three-d"
+name = "vectorwaraq-three-d"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,9 +9,9 @@ description = "Portable 3D effect geometry (revolve, extrude and bevel, inflate,
 workspace = true
 
 [dependencies]
-vectorcraft-geom = { workspace = true }
-vectorcraft-pathops = { workspace = true }
-craft-pbr = { workspace = true }
+vectorwaraq-geom = { workspace = true }
+vectorwaraq-pathops = { workspace = true }
+waraq-pbr = { workspace = true }
 
 [dev-dependencies]
 proptest = { workspace = true }

@@ -1,11 +1,11 @@
 use super::*;
-use vectorcraft_doc::Kinsoku;
-use vectorcraft_doc::Mojikumi;
-use vectorcraft_doc::NodeId;
-use vectorcraft_engine::Session;
+use vectorwaraq_doc::Kinsoku;
+use vectorwaraq_doc::Mojikumi;
+use vectorwaraq_doc::NodeId;
+use vectorwaraq_engine::Session;
 
 /// The alignments the panel shows selected: none while the paragraphs differ or no type is selected.
-fn selected(app: &VectorcraftApp) -> Vec<Justify> {
+fn selected(app: &VectorwaraqApp) -> Vec<Justify> {
     let row = values(app).align.and_then(|a| TEXT_ALIGNS.iter().position(|&t| t == a)).and_then(|i| ALIGNMENTS.get(i));
     row.map(|r| r.0).into_iter().collect()
 }
@@ -17,12 +17,12 @@ fn has_state(states: &CommandStates, r: &CommandRef, enabled: bool, checked: Opt
     states.get(r).is_some_and(|s| s.is_enabled() == want.is_enabled() && s.is_checked() == want.is_checked())
 }
 
-fn editing_text(text: &str) -> (VectorcraftApp, Value) {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn editing_text(text: &str) -> (VectorwaraqApp, Value) {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     app.session.select_tool("type", Default::default()).unwrap();
     let id = app.run("text.create", json!({"x": 20, "y": 50, "text": text})).unwrap()["id"].clone();
-    app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    app.session.apply_actions(vec![vectorwaraq_tools::Action::Notify("text.editNew".into())]).unwrap();
     assert!(super::super::character::text_editing(&app).is_some());
     (app, id)
 }
@@ -30,7 +30,7 @@ fn editing_text(text: &str) -> (VectorcraftApp, Value) {
 /// The minimum-width Paragraph dock keeps translated alignment and spacing controls usable.
 #[test]
 fn compact_paragraph_dock_keeps_localized_alignment_and_spacing_usable() {
-    use craft::behavior::dock::{DockEdge, Node, Workspace};
+    use waraq::behavior::dock::{DockEdge, Node, Workspace};
     use egui::accesskit::Role;
     use egui::{Event, Key, Modifiers, PointerButton, Pos2, pos2};
     use std::sync::Arc;
@@ -39,7 +39,7 @@ fn compact_paragraph_dock_keeps_localized_alignment_and_spacing_usable() {
     let screen = Rect::from_min_size(Pos2::ZERO, vec2(1600.0, 1000.0));
     let mut untranslated = Vec::new();
     for lang in ["en", "de", "fr", "pt-br"] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.session.prefs.interface_language = lang.into();
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         let id =
@@ -67,7 +67,7 @@ fn compact_paragraph_dock_keeps_localized_alignment_and_spacing_usable() {
         let ctx = crate::testing::ui_context();
         ctx.enable_accesskit();
         let mut time = 0.0;
-        let mut frame = |app: &mut VectorcraftApp, mut events: Vec<Event>, modifiers| {
+        let mut frame = |app: &mut VectorwaraqApp, mut events: Vec<Event>, modifiers| {
             time += 0.05;
             events.insert(0, Event::ModifiersChanged(modifiers));
             let input = egui::RawInput { time: Some(time), events, screen_rect: Some(screen), ..Default::default() };
@@ -141,14 +141,14 @@ fn compact_paragraph_dock_keeps_localized_alignment_and_spacing_usable() {
     assert!(untranslated.is_empty(), "lost Paragraph translations: {untranslated:?}");
 }
 
-fn select_range(app: &mut VectorcraftApp, start: usize, end: usize) {
+fn select_range(app: &mut VectorwaraqApp, start: usize, end: usize) {
     app.session.set_tool_option("select", &json!({"start": start, "end": end}));
 }
 
 #[test]
 fn canceling_paragraph_dropdown_choices_preserves_text_and_undo_history() {
     use crate::tests::panel_harness::Panel;
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
 
     enum Setting {
         Kashida,
@@ -157,7 +157,7 @@ fn canceling_paragraph_dropdown_choices_preserves_text_and_undo_history() {
     }
 
     for (label, setting) in [("Insert Kashidas", Setting::Kashida), ("Mojikumi Set", Setting::Mojikumi), ("Kinsoku Set", Setting::Kinsoku)] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
         let id = app.run("text.create", json!({"x": 20, "y": 50, "text": "One\nTwo"})).unwrap()["id"].clone();
         app.run("text.setFormat", json!({"id": id, "kashida": "none", "mojikumi": "none", "kinsoku": "none"})).unwrap();
@@ -299,7 +299,7 @@ fn mojikumi_menu_offers_and_sets_every_predefined_set() {
     let (mut app, id) = editing_text("「あ」。\nい、");
     app.session.prefs.show_east_asian_options = true;
     app.session.set_tool_option("selectAll", &json!(true));
-    let steps = |app: &VectorcraftApp| app.session.active().unwrap().history.undo.len();
+    let steps = |app: &VectorwaraqApp| app.session.active().unwrap().history.undo.len();
     for (_, set, key) in mojikumi_sets() {
         app.session.set_tool_option("selectAll", &json!(true));
         let before = (shared_para(&app, |p| p.mojikumi), steps(&app));
@@ -327,7 +327,7 @@ fn mojikumi_menu_offers_and_sets_every_predefined_set() {
 fn kinsoku_shori_type_sets_the_selected_paragraphs_in_one_undo_step() {
     let (mut app, id) = editing_text("あ\nい\n");
     app.session.prefs.show_east_asian_options = true;
-    let types = |app: &VectorcraftApp| {
+    let types = |app: &VectorwaraqApp| {
         let node = app.session.active().unwrap().doc.node(NodeId(id.as_u64().unwrap())).unwrap();
         let NodeKind::Text(text) = &node.kind else { panic!("text") };
         (text.para_at(0).kinsoku_type, text.para_at(1).kinsoku_type)
@@ -355,7 +355,7 @@ fn kinsoku_shori_type_sets_the_selected_paragraphs_in_one_undo_step() {
 fn korean_line_break_anywhere_toggles_the_selected_paragraphs_in_one_undo_step() {
     let (mut app, id) = editing_text("가나\n다라\n");
     app.session.prefs.show_east_asian_options = true;
-    let flags = |app: &VectorcraftApp| {
+    let flags = |app: &VectorwaraqApp| {
         let node = app.session.active().unwrap().doc.node(NodeId(id.as_u64().unwrap())).unwrap();
         let NodeKind::Text(text) = &node.kind else { panic!("text") };
         (text.para_at(0).korean_line_break_anywhere, text.para_at(1).korean_line_break_anywhere)
@@ -387,7 +387,7 @@ fn korean_line_break_anywhere_toggles_the_selected_paragraphs_in_one_undo_step()
 fn bunri_kinshi_toggle_follows_kinsoku_and_the_selected_paragraphs() {
     let (mut app, id) = editing_text("あ——い\nう……え\n");
     app.session.prefs.show_east_asian_options = true;
-    let flags = |app: &VectorcraftApp| {
+    let flags = |app: &VectorwaraqApp| {
         let node = app.session.active().unwrap().doc.node(NodeId(id.as_u64().unwrap())).unwrap();
         let NodeKind::Text(text) = &node.kind else { panic!("text") };
         (text.para_at(0).bunri_kinshi, text.para_at(1).bunri_kinshi)
@@ -429,7 +429,7 @@ fn bunri_kinshi_toggle_follows_kinsoku_and_the_selected_paragraphs() {
 fn kurikaeshi_moji_shori_toggle_follows_the_selected_paragraphs() {
     let (mut app, id) = editing_text("時々\nすゝ\n");
     app.session.prefs.show_east_asian_options = true;
-    let flags = |app: &VectorcraftApp| {
+    let flags = |app: &VectorwaraqApp| {
         let node = app.session.active().unwrap().doc.node(NodeId(id.as_u64().unwrap())).unwrap();
         let NodeKind::Text(text) = &node.kind else { panic!("text") };
         (text.para_at(0).kurikaeshi_moji_shori, text.para_at(1).kurikaeshi_moji_shori)
@@ -466,7 +466,7 @@ fn paragraph_mixed_alignment_click_center_and_undo() {
     assert!(selected(&app).is_empty(), "mixed paragraphs must not light one alignment");
     apply(&mut app, &ParagraphChange::Align(TextAlign::Center));
     assert_eq!(selected(&app), [Justify::Center]);
-    let node = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap();
+    let node = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id.as_u64().unwrap())).unwrap();
     let NodeKind::Text(text) = &node.kind else { panic!("text") };
     assert_eq!((text.para_at(0).justify, text.para_at(1).justify, text.para_at(2).justify), (Justify::Center, Justify::Center, Justify::JustifyAll));
     let NodeKind::Text(old) = &before.node(node.id).unwrap().kind else { panic!("text") };
@@ -582,10 +582,10 @@ fn paragraph_mixed_alignment_object_group_and_no_text_controls() {
 /// direction: Auto then follows it.
 #[test]
 fn alignment_buttons_show_the_resolved_alignment_and_direction_sets_it() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 200})).unwrap();
     app.session.execute("text.create", &json!({"x": 200, "y": 50, "text": "שלום"})).unwrap();
-    let shown = |app: &VectorcraftApp| {
+    let shown = |app: &VectorwaraqApp| {
         let para = text_style(app).unwrap().1;
         shown_alignment(para.justify, resolved_rtl(app, &para))
     };
@@ -609,21 +609,21 @@ fn alignment_buttons_show_the_resolved_alignment_and_direction_sets_it() {
 /// paragraph's setting, and Reset Panel sets it back to None.
 #[test]
 fn insert_kashidas_shows_with_the_indic_options_and_reset_panel_turns_it_off() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let id = app.run("text.create", json!({"x": 20, "y": 50, "text": "كتب محمد"})).unwrap()["id"].clone();
     app.run("select.set", json!({"ids": [id]})).unwrap();
-    let kashida = |app: &VectorcraftApp| {
-        let node = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap();
+    let kashida = |app: &VectorwaraqApp| {
+        let node = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id.as_u64().unwrap())).unwrap();
         let NodeKind::Text(text) = &node.kind else { panic!("text") };
         text.para_at(0).kashida
     };
-    assert_eq!(shared_para(&app, |p| p.kashida), None.or(Some(vectorcraft_doc::text::Kashida::None)));
+    assert_eq!(shared_para(&app, |p| p.kashida), None.or(Some(vectorwaraq_doc::text::Kashida::None)));
     format(&mut app, json!({"kashida": "medium"}));
-    assert_eq!(kashida(&app), vectorcraft_doc::text::Kashida::Medium);
-    assert_eq!(shared_para(&app, |p| p.kashida), Some(vectorcraft_doc::text::Kashida::Medium));
+    assert_eq!(kashida(&app), vectorwaraq_doc::text::Kashida::Medium);
+    assert_eq!(shared_para(&app, |p| p.kashida), Some(vectorwaraq_doc::text::Kashida::Medium));
     reset_panel(&mut app);
-    assert_eq!(kashida(&app), vectorcraft_doc::text::Kashida::None);
+    assert_eq!(kashida(&app), vectorwaraq_doc::text::Kashida::None);
 }
 
 /// The Bullets button makes the paragraphs the Type tool's selection touches a bulleted list
@@ -632,12 +632,12 @@ fn insert_kashidas_shows_with_the_indic_options_and_reset_panel_turns_it_off() {
 /// off.
 #[test]
 fn the_bullets_button_and_its_presets_set_the_list_and_reset_panel_clears_it() {
-    use vectorcraft_doc::text::{Bullet, ParaList};
+    use vectorwaraq_doc::text::{Bullet, ParaList};
     crate::i18n::set_current(crate::i18n::Lang::EN);
     let (mut app, id) = editing_text("One\nTwo");
     select_range(&mut app, 0, 0);
-    let lists = |app: &VectorcraftApp| {
-        let node = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap();
+    let lists = |app: &VectorwaraqApp| {
+        let node = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id.as_u64().unwrap())).unwrap();
         let NodeKind::Text(text) = &node.kind else { panic!("text") };
         (text.para_at(0).list, text.para_at(1).list)
     };
@@ -666,12 +666,12 @@ fn the_bullets_button_and_its_presets_set_the_list_and_reset_panel_clears_it() {
 /// applies a numbered list, and Reset Panel turns it off.
 #[test]
 fn the_numbered_list_button_and_its_presets_set_the_list_and_reset_panel_clears_it() {
-    use vectorcraft_doc::text::{NumberStyle, ParaList};
+    use vectorwaraq_doc::text::{NumberStyle, ParaList};
     crate::i18n::set_current(crate::i18n::Lang::EN);
     let (mut app, id) = editing_text("One\nTwo");
     select_range(&mut app, 0, 0);
-    let lists = |app: &VectorcraftApp| {
-        let node = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap();
+    let lists = |app: &VectorwaraqApp| {
+        let node = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id.as_u64().unwrap())).unwrap();
         let NodeKind::Text(text) = &node.kind else { panic!("text") };
         (text.para_at(0).list, text.para_at(1).list)
     };
@@ -689,7 +689,7 @@ fn the_numbered_list_button_and_its_presets_set_the_list_and_reset_panel_clears_
     assert_eq!(lists(&app), (numbered(NumberStyle::Arabic), numbered(NumberStyle::Arabic)));
     // The Numbered List button shows pressed and the Bullets button doesn't, and the other way
     // round for a bulleted list.
-    let pressed = |app: &VectorcraftApp| (matches!(bullets_shown(app), Some(Some(_))), matches!(numbers_shown(app), Some(Some(_))));
+    let pressed = |app: &VectorwaraqApp| (matches!(bullets_shown(app), Some(Some(_))), matches!(numbers_shown(app), Some(Some(_))));
     assert_eq!(pressed(&app), (false, true));
     app.session.set_tool_option("selectAll", &json!(true));
     app.run("type.applyBullets", json!({})).unwrap();
@@ -708,12 +708,12 @@ fn the_numbered_list_button_and_its_presets_set_the_list_and_reset_panel_clears_
 #[test]
 fn more_options_opens_bullets_and_numbering_on_its_tab() {
     use crate::dialogs::bullets_numbering::BulletsDialog;
-    use craft::ui::dialog::StackDialog as _;
+    use waraq::ui::dialog::StackDialog as _;
     crate::i18n::set_current(crate::i18n::Lang::EN);
     let (mut app, _) = editing_text("One\nTwo");
     app = crate::testing::windowed(app);
     select_range(&mut app, 0, 0);
-    let shown_tab = |app: &VectorcraftApp| {
+    let shown_tab = |app: &VectorwaraqApp| {
         app.dialogs().expect("a window").with(|host| host.get::<BulletsDialog>().map(|d| d.json_fields().unwrap_or_default()["tab"].clone()))
     };
     for tab in ["bullets", "numbers"] {
@@ -727,7 +727,7 @@ fn more_options_opens_bullets_and_numbering_on_its_tab() {
 /// Bullets and Numbering draws every preset of each tab, and its buttons.
 #[test]
 fn bullets_and_numbering_draws_every_preset_and_its_buttons() {
-    use vectorcraft_doc::text::NumberStyle;
+    use vectorwaraq_doc::text::NumberStyle;
     crate::i18n::set_current(crate::i18n::Lang::EN);
     let (app, _) = editing_text("One\nTwo");
     let mut p = crate::tests::panel_harness::Panel::new(crate::testing::windowed(app), crate::tests::picks::dialogs);
@@ -749,11 +749,11 @@ fn bullets_and_numbering_draws_every_preset_and_its_buttons() {
 /// type is selected or edited.
 #[test]
 fn convert_to_text_makes_the_selected_paragraphs_numbers_characters() {
-    use vectorcraft_doc::text::{NumberStyle, ParaList};
+    use vectorwaraq_doc::text::{NumberStyle, ParaList};
     crate::i18n::set_current(crate::i18n::Lang::EN);
     let (mut app, id) = editing_text("One\nTwo");
-    let text = |app: &VectorcraftApp| {
-        let node = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap();
+    let text = |app: &VectorwaraqApp| {
+        let node = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id.as_u64().unwrap())).unwrap();
         let NodeKind::Text(text) = &node.kind else { panic!("text") };
         (text.plain_text(), text.para_at(0).list, text.para_at(1).list)
     };
@@ -780,7 +780,7 @@ fn convert_to_text_makes_the_selected_paragraphs_numbers_characters() {
 /// character it was next to, and that frame becomes the selection when it was not selected.
 #[test]
 fn convert_to_text_keeps_the_caret_by_its_character_in_threaded_type() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 600, "height": 300})).unwrap();
     let long = "The quick brown fox jumps over the lazy dog. ".repeat(4);
     let text = format!("One\nTwo\n{long}\nFour");
@@ -789,7 +789,7 @@ fn convert_to_text_keeps_the_caret_by_its_character_in_threaded_type() {
     app.run("select.set", json!({"ids": [a, b]})).unwrap();
     app.run("text.thread.create", json!({})).unwrap();
     app.run("text.setFormat", json!({"ids": [a, b], "list": "number"})).unwrap();
-    let plain = |app: &VectorcraftApp, id: u64| match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
+    let plain = |app: &VectorwaraqApp, id: u64| match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
         NodeKind::Text(t) => t.plain_text(),
         _ => panic!("text"),
     };
@@ -820,7 +820,7 @@ fn convert_to_text_keeps_the_caret_by_its_character_in_threaded_type() {
 /// of the text in one undo step, and other type keeps its list.
 #[test]
 fn selection_tool_convert_to_text_takes_every_frame_of_the_story() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 900, "height": 300})).unwrap();
     let story = "The quick brown fox jumps over the lazy dog.\n".repeat(12);
     let area = json!({"x": 10, "y": 10, "text": story, "size": 12, "area": {"width": 150, "height": 60}});
@@ -834,11 +834,11 @@ fn selection_tool_convert_to_text_takes_every_frame_of_the_story() {
     app.run("select.set", json!({"ids": [c]})).unwrap();
     app.run("object.hide", json!({})).unwrap();
     app.run("select.set", json!({"ids": [a]})).unwrap();
-    let frame = |app: &VectorcraftApp, id: u64| match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
+    let frame = |app: &VectorwaraqApp, id: u64| match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
         NodeKind::Text(t) => (t.plain_text(), (0..t.paragraph_count()).map(|i| t.para_at(i).list.is_some()).collect::<Vec<_>>()),
         _ => panic!("not text"),
     };
-    let undo_steps = |app: &VectorcraftApp| app.session.active().unwrap().history.undo.len();
+    let undo_steps = |app: &VectorwaraqApp| app.session.active().unwrap().history.undo.len();
     app.run("type.applyNumbers", json!({})).unwrap();
     for id in [a, b, c] {
         let (_, lists) = frame(&app, id);
@@ -864,7 +864,7 @@ fn selection_tool_convert_to_text_takes_every_frame_of_the_story() {
 /// save neither.
 #[test]
 fn reset_panel_resets_the_hyphenation_options() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let id = app.run("text.create", json!({"x": 20, "y": 50, "text": "First\nSecond"})).unwrap()["id"].clone();
     app.run(
@@ -875,8 +875,8 @@ fn reset_panel_resets_the_hyphenation_options() {
         }),
     )
     .unwrap();
-    let paras = |app: &VectorcraftApp| {
-        let node = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap();
+    let paras = |app: &VectorwaraqApp| {
+        let node = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id.as_u64().unwrap())).unwrap();
         let NodeKind::Text(text) = &node.kind else { panic!("text") };
         [text.para_at(0).clone(), text.para_at(1).clone()]
     };
@@ -884,7 +884,7 @@ fn reset_panel_resets_the_hyphenation_options() {
         assert!(para.hyphenate);
         assert_ne!(para.hyphenation, HyphenationOptions::default());
         assert!(para.roman_hanging);
-        assert_ne!(para.justification, vectorcraft_doc::JustificationOptions::default());
+        assert_ne!(para.justification, vectorwaraq_doc::JustificationOptions::default());
     }
     reset_panel(&mut app);
     for para in paras(&app) {
@@ -897,7 +897,7 @@ fn reset_panel_resets_the_hyphenation_options() {
 }
 
 /// The names the Control bar's Paragraph section shows, from the second of two headless frames.
-fn bar_names(app: &mut VectorcraftApp) -> Vec<String> {
+fn bar_names(app: &mut VectorwaraqApp) -> Vec<String> {
     crate::i18n::set_current(crate::i18n::Lang::EN);
     // PLAN: assumed `testing::ui_context()` (hub-w1, S-SH4) returns an `egui::Context` with the framework installed.
     let ctx = crate::testing::ui_context();
@@ -919,7 +919,7 @@ fn bar_names(app: &mut VectorcraftApp) -> Vec<String> {
 /// opens); with no type selected it shows none of them.
 #[test]
 fn the_control_bar_shows_its_paragraph_section_for_selected_type_only() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 800, "height": 400})).unwrap();
     let section = ["Paragraph:", "Align left", "Align center", "Align right"];
     let names = bar_names(&mut app);
@@ -941,20 +941,20 @@ fn reset_panel_resets_the_mojikumi_set_and_tab_stops_in_one_step() {
     let (mut app, id) = editing_text("First\nSecond");
     app.run("text.setFormat", json!({"id": id, "mojikumi": "none"})).unwrap();
     app.run("text.tabs.set", json!({"id": id, "stops": [{"position": 36}, {"position": 90, "align": "right"}]})).unwrap();
-    let text = |app: &VectorcraftApp| {
-        let node = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap();
+    let text = |app: &VectorwaraqApp| {
+        let node = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id.as_u64().unwrap())).unwrap();
         let NodeKind::Text(text) = &node.kind else { panic!("text") };
         text.as_ref().clone()
     };
-    let paras = |app: &VectorcraftApp| {
+    let paras = |app: &VectorwaraqApp| {
         let text = text(app);
         [text.para_at(0), text.para_at(1)].map(|p| (p.mojikumi, p.tabs.len()))
     };
     let custom = (Mojikumi::None, 2);
     let reset = (Mojikumi::LineEndHalf, 0);
     assert_eq!(paras(&app), [custom, custom]);
-    let steps = |app: &VectorcraftApp| app.session.active().unwrap().history.undo.len();
-    let last_step = |app: &VectorcraftApp| app.session.active().unwrap().history.undo.last().map(|e| e.label.clone());
+    let steps = |app: &VectorwaraqApp| app.session.active().unwrap().history.undo.len();
+    let last_step = |app: &VectorwaraqApp| app.session.active().unwrap().history.undo.last().map(|e| e.label.clone());
     // Type over the second paragraph's text: the typing session is still open.
     select_range(&mut app, 6, 12);
     let before = steps(&app);
@@ -1001,8 +1001,8 @@ fn reset_panel_resets_paragraphs_with_different_values_in_one_step() {
     app.run("text.setFormat", json!({"id": id, "start": 13, "end": 14, "mojikumi": "none"})).unwrap();
     app.run("text.tabs.set", json!({"id": id, "start": 0, "end": 1, "stops": [{"position": 36}, {"position": 90, "align": "right"}]})).unwrap();
     app.run("text.tabs.set", json!({"id": id, "start": 6, "end": 7, "stops": [{"position": 120, "align": "decimal", "leader": "."}]})).unwrap();
-    let paras = |app: &VectorcraftApp, id: &Value| {
-        let node = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap();
+    let paras = |app: &VectorwaraqApp, id: &Value| {
+        let node = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id.as_u64().unwrap())).unwrap();
         let NodeKind::Text(text) = &node.kind else { panic!("text") };
         text.paragraph_styles().into_iter().map(|p| (p.mojikumi, p.tabs.iter().map(|t| t.position).collect::<Vec<_>>())).collect::<Vec<_>>()
     };
@@ -1011,8 +1011,8 @@ fn reset_panel_resets_paragraphs_with_different_values_in_one_step() {
     let third = (Mojikumi::None, vec![]);
     let reset = (Mojikumi::LineEndHalf, vec![]);
     assert_eq!(paras(&app, &id), [first.clone(), second.clone(), third.clone()]);
-    let steps = |app: &VectorcraftApp| app.session.active().unwrap().history.undo.len();
-    let last_step = |app: &VectorcraftApp| app.session.active().unwrap().history.undo.last().map(|e| e.label.clone());
+    let steps = |app: &VectorwaraqApp| app.session.active().unwrap().history.undo.len();
+    let last_step = |app: &VectorwaraqApp| app.session.active().unwrap().history.undo.last().map(|e| e.label.clone());
     // A selection from the first paragraph into the second.
     select_range(&mut app, 2, 8);
     let doc = app.session.active().unwrap().doc.clone();
@@ -1046,7 +1046,7 @@ fn reset_panel_resets_paragraphs_with_different_values_in_one_step() {
 /// stays open, and that document's later edits stay part of its step.
 #[test]
 fn reset_panel_leaves_an_undo_group_open_in_another_document() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     let a = app.run("text.create", json!({"x": 20, "y": 50, "text": "A"})).unwrap()["id"].clone();
     // The second document is open before the group begins, so switching to it opens no group in it.
@@ -1058,7 +1058,7 @@ fn reset_panel_leaves_an_undo_group_open_in_another_document() {
     app.session.set_active(0);
     app.run("edit.undoGroup.begin", json!({"label": "Batch"})).unwrap();
     app.run("text.setFormat", json!({"id": a, "mojikumi": "none"})).unwrap();
-    let steps = |st: &vectorcraft_engine::DocState| (st.history.undo.len(), st.history.undo.last().map(|e| e.label.clone()));
+    let steps = |st: &vectorwaraq_engine::DocState| (st.history.undo.len(), st.history.undo.last().map(|e| e.label.clone()));
     let a_steps = steps(&app.session.documents()[0]);
     assert_eq!(a_steps.1, Some("Batch".to_string()));
     app.session.set_active(1);
@@ -1079,7 +1079,7 @@ fn reset_panel_leaves_an_undo_group_open_in_another_document() {
 /// step, other type keeps its paragraphs, and the alignment buttons read every frame.
 #[test]
 fn selection_tool_paragraph_changes_reach_every_frame_of_the_story() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 900, "height": 300})).unwrap();
     let story = "The quick brown fox jumps over the lazy dog.\n".repeat(12);
     let area = json!({"x": 10, "y": 10, "text": story, "size": 12, "area": {"width": 150, "height": 60}});
@@ -1092,11 +1092,11 @@ fn selection_tool_paragraph_changes_reach_every_frame_of_the_story() {
     app.run("select.set", json!({"ids": [c]})).unwrap();
     app.run("object.hide", json!({})).unwrap();
     app.run("select.set", json!({"ids": [a]})).unwrap();
-    let paragraphs = |app: &VectorcraftApp, id: u64| match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
+    let paragraphs = |app: &VectorwaraqApp, id: u64| match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
         NodeKind::Text(t) => (0..t.paragraph_count()).map(|i| t.para_at(i).clone()).collect::<Vec<_>>(),
         _ => panic!("not text"),
     };
-    let undo_steps = |app: &VectorcraftApp| app.session.active().unwrap().history.undo.len();
+    let undo_steps = |app: &VectorwaraqApp| app.session.active().unwrap().history.undo.len();
     for id in [a, b, c] {
         assert!(!paragraphs(&app, id).is_empty(), "frame {id} holds text");
     }

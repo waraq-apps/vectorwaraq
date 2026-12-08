@@ -1,7 +1,7 @@
 # Hindi interface terminology and verification
 
-The `hi` catalog is a machine-assisted Hindi draft written from VectorCraft's English strings.
-It starts from matching entries in PhotoCraft's clean-room Hindi catalog. VectorCraft's current
+The `hi` catalog is a machine-assisted Hindi draft written from VectorWaraq's English strings.
+It starts from matching entries in PhotoWaraq's clean-room Hindi catalog. VectorWaraq's current
 loanword preferences below take precedence over that starting vocabulary.
 The remaining drafts used the local Argos English–Hindi 1.1 model, followed by an agent wording
 pass on commands, vector vocabulary, counted messages, warnings and diagnostic identifiers.
@@ -110,7 +110,7 @@ A separate scan of the release's `tl!` literals checks strings beyond its catalo
 main added paragraph labels, spine-index validation and two error messages: six rows in total.
 Main's workspace version is still 0.21.0; this PR does not change release versioning.
 
-`cargo test -p vectorcraft-ui-egui --lib i18n::tests` passes all 55 tests in Ubuntu 24.04 (WSL).
+`cargo test -p vectorwaraq-ui-egui --lib i18n::tests` passes all 55 tests in Ubuntu 24.04 (WSL).
 On 2026-11-14 the untranslated report on main (`f793044f83`) has a Hindi section with 608
 missing rows: 28 menu strings, 30 `tl!` strings, 11 undo labels and 539 messages. Its
 `every language` section lists 68 more that every checked language lacks, Hindi included: 10 menu
@@ -129,10 +129,10 @@ name, including English; its native-menu regression passed with the final catalo
 
 The pinned egui fork shapes Devanagari with HarfRust. The desktop's existing `UiFonts` loader
 finds an installed covering face, such as Nirmala UI, Kohinoor Devanagari or Noto Sans Devanagari.
-If a `CRAFT_FONTS_DIR` build includes a face tagged `Deva`, it is also installed at the end of
+If a `WARAQ_FONTS_DIR` build includes a face tagged `Deva`, it is also installed at the end of
 each UI font family. No font binaries are added to this repository. Without either an embedded
 or installed covering face, Hindi cannot display correctly. The web has no system fonts. A web
-build made with craft-fonts serves Noto Sans Devanagari Regular beside the wasm and fetches it
+build made with waraq-fonts serves Noto Sans Devanagari Regular beside the wasm and fetches it
 when the interface language is Hindi or the interface paints Devanagari
 (`crates/text/web-fonts.txt`, `demand`); until it arrives, Devanagari draws as missing-glyph boxes.
 Other languages do not fetch it.

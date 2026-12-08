@@ -3,23 +3,23 @@
 //! turns the live Contour into plain paths. It acts through `addon.contour.set` and
 //! `effect.expandAppearance`, so everything it does is a command with its own undo step.
 
-use craft::behavior::overlay::{Align, Side};
-use craft::ui::bars::{Bar, BarKind};
-use craft::ui::buttons::Button;
-use craft::ui::canvas::CanvasSpace;
-use craft::ui::choice::Segmented;
-use craft::ui::contract::overlay::{Anchor, Dismiss, Outside, Overlay, Place};
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::Text;
-use craft::ui::popover::Popover;
-use craft::ui::runtime::env::Env;
-use craft::ui::style::SurfaceKind;
-use craft::ui::text::NumberField;
+use waraq::behavior::overlay::{Align, Side};
+use waraq::ui::bars::{Bar, BarKind};
+use waraq::ui::buttons::Button;
+use waraq::ui::canvas::CanvasSpace;
+use waraq::ui::choice::Segmented;
+use waraq::ui::contract::overlay::{Anchor, Dismiss, Outside, Overlay, Place};
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::Text;
+use waraq::ui::popover::Popover;
+use waraq::ui::runtime::env::Env;
+use waraq::ui::style::SurfaceKind;
+use waraq::ui::text::NumberField;
 use egui::{Ui, vec2};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Node, NodeKind};
+use vectorwaraq_doc::{Node, NodeKind};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The live effect a Contour is made of.
 const EFFECT: &str = "path.offsetPath";
@@ -46,7 +46,7 @@ fn standing(n: &Node) -> Option<Standing> {
 }
 
 /// The Contour bar, over the selection's top edge (under it when the top is off the canvas).
-pub(super) fn contour_bar(app: &mut VectorcraftApp, ui: &mut Ui, space: &CanvasSpace) {
+pub(super) fn contour_bar(app: &mut VectorwaraqApp, ui: &mut Ui, space: &CanvasSpace) {
     if app.session.tool_id() != "contour" {
         return;
     }

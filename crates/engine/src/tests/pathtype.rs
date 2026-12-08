@@ -2,9 +2,9 @@
 //! and space it; the selection tools drag its brackets to move it along the path and across it.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{NodeKind, PathAlign, TextKind, TextObject};
-use vectorcraft_geom::{Point, Rect, Shape};
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+use vectorwaraq_doc::{NodeKind, PathAlign, TextKind, TextObject};
+use vectorwaraq_geom::{Point, Rect, Shape};
+use vectorwaraq_tools::{Mods, PointerEvent, PointerKind};
 
 use crate::*;
 
@@ -46,7 +46,7 @@ fn brackets(s: &Session, id: NodeId) -> (f64, Option<f64>) {
 /// The glyphs' ink bounds in the document.
 fn ink(s: &Session, id: NodeId) -> Rect {
     let t = text(s, id);
-    let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t);
+    let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &t);
     lay.glyphs
         .iter()
         .filter(|g| !g.outline.elements().is_empty())
@@ -58,7 +58,7 @@ fn ink(s: &Session, id: NodeId) -> Rect {
 /// The glyph origins along the path, in reading order.
 fn origins(s: &Session, id: NodeId) -> Vec<Point> {
     let t = text(s, id);
-    vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t).glyphs.iter().map(|g| t.xf * g.origin).collect()
+    vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &t).glyphs.iter().map(|g| t.xf * g.origin).collect()
 }
 
 fn undo_len(s: &Session) -> usize {
@@ -116,7 +116,7 @@ fn options_keep_the_brackets() {
     // So does a new effect.
     s.execute("type.pathOptions", &json!({"effect": "skew"})).unwrap();
     assert_eq!(brackets(&s, id), (start, None));
-    assert_eq!(text(&s, id).path_effect, vectorcraft_doc::PathEffect::Skew);
+    assert_eq!(text(&s, id).path_effect, vectorwaraq_doc::PathEffect::Skew);
     // The end bracket is set, and put back at the end of the path.
     s.execute("type.pathOptions", &json!({"end": 0.9})).unwrap();
     assert_eq!(brackets(&s, id), (start, Some(0.9)));
@@ -142,7 +142,7 @@ fn options_start_type_before_an_open_path() {
     s.execute("type.pathOptions", &json!({"start": -0.25})).unwrap();
     assert_eq!(undo_len(&s), n + 1);
     // 100 pt before a 400 pt line: the 12 pt word is drawn nowhere.
-    let laid = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &text(&s, id));
+    let laid = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &text(&s, id));
     assert!(!laid.glyphs.is_empty() && laid.glyphs.iter().all(|g| g.outline.elements().is_empty()));
     assert!(s.execute("type.pathOptions", &json!({"start": "-0.5"})).is_err());
     // A flip keeps the stretch from the path's start: the type then starts at the start bracket.
@@ -227,7 +227,7 @@ fn center_on_top_and_bottom_of_a_circle() {
     let (start, end) = brackets(&s, id);
     assert!(near(start, 0.75) && end.is_none(), "{start} {end:?}");
     assert_eq!((r["ids"].clone(), r["end"].clone()), (json!([id.0]), Value::Null));
-    assert_eq!(text(&s, id).para_at(0).justify, vectorcraft_doc::Justify::Center);
+    assert_eq!(text(&s, id).para_at(0).justify, vectorwaraq_doc::Justify::Center);
     let top = ink(&s, id);
     assert!((top.center().x - 200.0).abs() < 0.5 && top.y1 < 101.0, "{top:?}");
     assert_eq!((undo_len(&s), last_step(&s)), (steps + 1, "Center on Top".to_string()));
@@ -244,7 +244,7 @@ fn center_on_top_and_bottom_of_a_circle() {
     // Justify Center stays as it is.
     s.execute("text.setStyle", &json!({"justify": "justifyCenter"})).unwrap();
     s.execute("type.pathCenter.top", &json!({})).unwrap();
-    assert_eq!(text(&s, id).para_at(0).justify, vectorcraft_doc::Justify::JustifyCenter);
+    assert_eq!(text(&s, id).para_at(0).justify, vectorwaraq_doc::Justify::JustifyCenter);
     s.execute("edit.undo", &json!({})).unwrap();
     assert!(near(brackets(&s, id).0, 0.25));
     // Brackets already in place with another alignment: only the alignment changes, in one step.
@@ -252,7 +252,7 @@ fn center_on_top_and_bottom_of_a_circle() {
     let (steps, before) = (undo_len(&s), brackets(&s, id));
     s.execute("type.pathCenter.bottom", &json!({})).unwrap();
     assert_eq!((undo_len(&s), brackets(&s, id)), (steps + 1, before));
-    assert_eq!(text(&s, id).para_at(0).justify, vectorcraft_doc::Justify::Center);
+    assert_eq!(text(&s, id).para_at(0).justify, vectorwaraq_doc::Justify::Center);
 }
 
 #[test]
@@ -316,7 +316,7 @@ fn center_on_top_moves_every_selected_type_on_a_path_in_one_step() {
     s.execute("type.dynamicText", &json!({"on": true})).unwrap();
     s.execute("type.pathCenter.bottom", &json!({})).unwrap();
     assert!(text(&s, a).dynamic_text && near(brackets(&s, a).0, 0.65), "{:?}", brackets(&s, a));
-    let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &text(&s, a));
+    let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &text(&s, a));
     assert!(lay.fit_scale > 1.5 && !lay.overflow, "{}", lay.fit_scale);
     let bottom = ink(&s, a);
     assert!((bottom.center().x - 200.0).abs() < 1.0 && bottom.y1 > 300.0, "{bottom:?}");
@@ -470,7 +470,7 @@ fn direct_selection_drags_an_anchor_of_the_path_and_the_type_reflows() {
     let path = |s: &Session| text(s, id).type_path().unwrap();
     let (first, middle) = (path(&s).subpaths[0].anchors[0].p, path(&s).subpaths[0].anchors[1].p);
     let (glyphs, n) = (origins(&s, id), undo_len(&s));
-    drag(&mut s, "directSelection", middle, middle + vectorcraft_geom::Vec2::new(40.0, 0.0), Mods::default());
+    drag(&mut s, "directSelection", middle, middle + vectorwaraq_geom::Vec2::new(40.0, 0.0), Mods::default());
     let after = path(&s);
     let moved = after.subpaths[0].anchors[1].p;
     assert!(near(moved.x, middle.x + 40.0) && near(moved.y, middle.y), "{middle:?} → {moved:?}");
@@ -503,7 +503,7 @@ fn type_on_a_path_made_with_the_type_tool_has_brackets_at_once() {
         assert!(matches!(text(&s, id).kind, TextKind::OnPath { .. }), "{tool} {d}");
         s.execute("text.setText", &json!({"ids": [id.0], "text": "Slide"})).unwrap();
         s.select_tool(tool, v).unwrap();
-        let lines = s.overlays(v).iter().filter(|o| matches!(o, vectorcraft_tools::Overlay::Line { .. })).count();
+        let lines = s.overlays(v).iter().filter(|o| matches!(o, vectorwaraq_tools::Overlay::Line { .. })).count();
         assert!(lines >= 5, "{tool} {d}: the brackets are drawn at once ({lines} lines)");
         if d.ends_with('Z') {
             continue;
@@ -512,7 +512,7 @@ fn type_on_a_path_made_with_the_type_tool_has_brackets_at_once() {
         let (start, end) = brackets(&s, id);
         assert!(near(start, 0.5) && end.is_none(), "{start} {end:?}");
         let centre = Point::new(400.0, 295.0);
-        assert_eq!(s.cursor(centre, Mods::default(), v), vectorcraft_tools::Cursor::PathBracket, "{tool}");
+        assert_eq!(s.cursor(centre, Mods::default(), v), vectorwaraq_tools::Cursor::PathBracket, "{tool}");
         drag(&mut s, tool, centre, Point::new(400.0, 330.0), Mods::default());
         let (start, end) = brackets(&s, id);
         assert!(near(start, 0.0) && end.is_some_and(|e| near(e, 0.5)), "{tool}: flipped, {start} {end:?}");
@@ -539,7 +539,7 @@ fn turned_path_type(s: &mut Session) -> NodeId {
     id
 }
 
-fn type_path(s: &Session, id: NodeId) -> vectorcraft_geom::PathData {
+fn type_path(s: &Session, id: NodeId) -> vectorwaraq_geom::PathData {
     text(s, id).type_path().unwrap()
 }
 
@@ -555,11 +555,11 @@ fn anchor_point_tool_pulls_handles_out_of_type_on_a_path() {
     let id = turned_path_type(&mut s);
     let middle = type_path(&s, id).subpaths[0].anchors[1].p;
     let (glyphs, n) = (origins(&s, id), undo_len(&s));
-    let to = middle + vectorcraft_geom::Vec2::new(40.0, 0.0);
+    let to = middle + vectorwaraq_geom::Vec2::new(40.0, 0.0);
     drag(&mut s, "anchorPoint", middle, to, Mods::default());
     let a = type_path(&s, id).subpaths[0].anchors[1];
     assert!(close(a.p, middle) && close(a.h_out, to) && close(a.h_in, middle - (to - middle)), "{a:?}");
-    assert_eq!(a.kind, vectorcraft_geom::AnchorKind::Smooth);
+    assert_eq!(a.kind, vectorwaraq_geom::AnchorKind::Smooth);
     assert_ne!(origins(&s, id), glyphs, "the type reflows along the curved path");
     assert_eq!(undo_len(&s), n + 1);
     s.execute("edit.undo", &json!({})).unwrap();
@@ -574,13 +574,13 @@ fn anchor_point_tool_reshapes_type_on_a_path() {
     let mut s = session();
     let id = turned_path_type(&mut s);
     let [first, middle, last] = [0, 1, 2].map(|i| type_path(&s, id).subpaths[0].anchors[i].p);
-    let up = vectorcraft_geom::Vec2::new(40.0, 0.0);
+    let up = vectorwaraq_geom::Vec2::new(40.0, 0.0);
     drag(&mut s, "anchorPoint", middle, middle + up, Mods::default());
     // A handle end, dragged, moves alone and makes the anchor a corner.
-    let handle = middle + vectorcraft_geom::Vec2::new(40.0, 30.0);
+    let handle = middle + vectorwaraq_geom::Vec2::new(40.0, 30.0);
     drag(&mut s, "anchorPoint", middle + up, handle, Mods::default());
     let a = type_path(&s, id).subpaths[0].anchors[1];
-    assert!(close(a.h_out, handle) && close(a.h_in, middle - up) && a.kind == vectorcraft_geom::AnchorKind::Corner, "{a:?}");
+    assert!(close(a.h_out, handle) && close(a.h_in, middle - up) && a.kind == vectorwaraq_geom::AnchorKind::Corner, "{a:?}");
     // A click on the anchor takes its handles back.
     click(&mut s, "anchorPoint", middle);
     let a = type_path(&s, id).subpaths[0].anchors[1];
@@ -591,7 +591,7 @@ fn anchor_point_tool_reshapes_type_on_a_path() {
     assert!(close(type_path(&s, id).subpaths[0].anchors[1].p, middle + up));
     // A drag on the first segment bends it; its anchors stay.
     let on_segment = first.midpoint(middle + up);
-    drag(&mut s, "anchorPoint", on_segment, on_segment + vectorcraft_geom::Vec2::new(0.0, 30.0), Mods::default());
+    drag(&mut s, "anchorPoint", on_segment, on_segment + vectorwaraq_geom::Vec2::new(0.0, 30.0), Mods::default());
     let sp = &type_path(&s, id).subpaths[0];
     assert!(close(sp.anchors[0].p, first) && close(sp.anchors[2].p, last));
     assert!(sp.anchors[0].has_out() && sp.anchors[1].has_in(), "the segment curves: {sp:?}");
@@ -611,10 +611,10 @@ fn add_delete_and_pen_alt_edit_type_on_a_path() {
     assert_eq!(sp.anchors.len(), 4);
     assert!(close(sp.anchors[1].p, quarter), "{sp:?}");
     let alt = Mods { alt: true, ..Mods::default() };
-    let to = quarter + vectorcraft_geom::Vec2::new(0.0, 25.0);
+    let to = quarter + vectorwaraq_geom::Vec2::new(0.0, 25.0);
     drag(&mut s, "pen", quarter, to, alt);
     let a = type_path(&s, id).subpaths[0].anchors[1];
-    assert!(close(a.p, quarter) && close(a.h_out, to) && a.kind == vectorcraft_geom::AnchorKind::Smooth, "{a:?}");
+    assert!(close(a.p, quarter) && close(a.h_out, to) && a.kind == vectorwaraq_geom::AnchorKind::Smooth, "{a:?}");
     // The Pen's Auto Add/Delete adds an anchor on a segment and deletes it again.
     let last = type_path(&s, id).subpaths[0].anchors[3].p;
     let three_quarters = middle.midpoint(last);
@@ -651,6 +651,6 @@ fn an_anchor_added_to_type_on_a_path_leaves_it_selected_whole() {
         assert!(sel.contains(id) && sel.partial(id).is_none() && !sel.anchors.contains_key(&id), "selectAnchor {select_anchor}");
         let before = type_path(&s, id).subpaths[0].anchors[0].p;
         s.execute("path.moveAnchors", &json!({"dx": 10, "dy": 0})).unwrap();
-        assert!(close(type_path(&s, id).subpaths[0].anchors[0].p, before + vectorcraft_geom::Vec2::new(10.0, 0.0)));
+        assert!(close(type_path(&s, id).subpaths[0].anchors[0].p, before + vectorwaraq_geom::Vec2::new(10.0, 0.0)));
     }
 }

@@ -1,38 +1,38 @@
 {
-  "id": "vectorcraft",
-  "name": "VectorCraft",
+  "id": "vectorwaraq",
+  "name": "VectorWaraq",
   "upgradeCode": "601C6437-08AE-4645-ADCC-27F036C2EA2F",
   "sources": [
-    "vectorcraft.wxs"
+    "vectorwaraq.wxs"
   ],
-  "icon": "assets/app-icon/vectorcraft.ico",
+  "icon": "assets/app-icon/vectorwaraq.ico",
   "localization": [
-    "vectorcraft.en-us.wxl"
+    "vectorwaraq.en-us.wxl"
   ],
   "extensions": [
     "UI",
     "Util"
   ],
   "payloads": [
-    "vectorcraft-cli.exe",
-    "vectorcraft.exe"
+    "vectorwaraq-cli.exe",
+    "vectorwaraq.exe"
   ],
   "registry": [
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\vectorcraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\vectorwaraq.exe",
       "",
-      "[#VectorcraftExe]"
+      "[#VectorwaraqExe]"
     ],
     [
       "-1",
-      "Software\\VectorCraft",
+      "Software\\VectorWaraq",
       "InstallDir",
       "[INSTALLFOLDER]"
     ],
     [
       "-1",
-      "Software\\VectorCraft",
+      "Software\\VectorWaraq",
       "DesktopShortcut",
       "#1"
     ]

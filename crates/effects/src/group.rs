@@ -19,10 +19,10 @@
 use std::sync::Arc;
 
 use serde_json::Value;
-use vectorcraft_doc::color::{BlendMode, Color, Paint};
-use vectorcraft_doc::{Appearance, AppearanceItem, Document, Node, NodeId, NodeKind, ShapeMode, StrokeLayer};
-use vectorcraft_geom::{FillRule, PathData, Rect};
-use vectorcraft_pathops::{self as po, PathfinderOp};
+use vectorwaraq_doc::color::{BlendMode, Color, Paint};
+use vectorwaraq_doc::{Appearance, AppearanceItem, Document, Node, NodeId, NodeKind, ShapeMode, StrokeLayer};
+use vectorwaraq_geom::{FillRule, PathData, Rect};
+use vectorwaraq_pathops::{self as po, PathfinderOp};
 
 use crate::reshape::SymbolNodes;
 
@@ -337,7 +337,7 @@ fn reshaped_art(doc: Option<&Document>, n: &Node, hook: Option<OutlineHook>, nod
             Some(art)
         }
         NodeKind::Image(_) | NodeKind::SymbolInstance { .. } => None,
-        _ if crate::needs_outline(n) && (vectorcraft_doc::live::is_live(n) || !fx.is_empty()) => {
+        _ if crate::needs_outline(n) && (vectorwaraq_doc::live::is_live(n) || !fx.is_empty()) => {
             crate::reshape::as_art_with(None, doc, n, None, outline, nodes)
         }
         _ => None,
@@ -854,7 +854,7 @@ pub fn member_shapes(doc: Option<&Document>, n: &Node) -> Vec<(PathData, FillRul
                 }
             }
             NodeKind::Group { .. } | NodeKind::Layer { .. } => members(doc, n, out),
-            _ if vectorcraft_doc::live::is_live(n) => members(doc, &crate::reshape::outlined_members(doc, n), out),
+            _ if vectorwaraq_doc::live::is_live(n) => members(doc, &crate::reshape::outlined_members(doc, n), out),
             _ => {}
         }
     }
@@ -1192,7 +1192,7 @@ pub fn pinned_container_appearance(doc: &Document, n: &Node) -> Option<Appearanc
 /// that `own_effects_art` leaves alone stay as they are, and so does a group or layer with a 3D
 /// effect with everything in it. Calls nested in one another, through the
 /// groups and layers it walks and the art it evaluates (symbol art and Pathfinder members
-/// included), stop at [`vectorcraft_doc::depth::MAX_DEPTH`] deep, and together they replace at
+/// included), stop at [`vectorwaraq_doc::depth::MAX_DEPTH`] deep, and together they replace at
 /// most [`crate::SYMBOL_ART_MAX_NODES`] members: past either limit, members stay as they are.
 pub(crate) fn members_as_drawn(doc: Option<&Document>, n: &mut Node) {
     let Some(_frame) = DrawnFrame::enter() else { return };
@@ -1239,11 +1239,11 @@ thread_local! {
 struct DrawnFrame;
 
 impl DrawnFrame {
-    /// Count one more call; `None` when [`vectorcraft_doc::depth::MAX_DEPTH`] are running. The
+    /// Count one more call; `None` when [`vectorwaraq_doc::depth::MAX_DEPTH`] are running. The
     /// outermost call starts the count of members again.
     fn enter() -> Option<Self> {
         let (frames, members) = DRAWN.with(|d| d.get());
-        if frames >= vectorcraft_doc::depth::MAX_DEPTH {
+        if frames >= vectorwaraq_doc::depth::MAX_DEPTH {
             return None;
         }
         DRAWN.with(|d| d.set((frames + 1, if frames == 0 { 0 } else { members })));

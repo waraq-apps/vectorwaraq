@@ -169,7 +169,7 @@ pub(super) struct Builder<'p> {
     pub(super) font_chars: HashMap<u128, Option<Arc<HashMap<u32, char>>>>,
     /// Font (cache key) → the installed face that draws its glyphs, decided from its first glyph
     /// that can be compared ([`matching_face`]); `None`: its glyphs differ, so it stays outlines.
-    pub(super) matched: HashMap<u128, Option<Arc<vectorcraft_text::FontFace>>>,
+    pub(super) matched: HashMap<u128, Option<Arc<vectorwaraq_text::FontFace>>>,
     /// (Font, glyph) → the character its outline matches in the installed face, for glyphs no
     /// mapping names ([`Builder::identified_char`]).
     pub(super) identified: HashMap<(u128, u32), Option<char>>,
@@ -216,8 +216,8 @@ pub(super) struct Builder<'p> {
     pub(super) lines: HashMap<NodeId, LineFacts>,
 }
 
-pub(super) fn blend(b: craft::pdf::interpret::BlendMode) -> BlendMode {
-    use craft::pdf::interpret::BlendMode as H;
+pub(super) fn blend(b: waraq::pdf::interpret::BlendMode) -> BlendMode {
+    use waraq::pdf::interpret::BlendMode as H;
     match b {
         H::Normal => BlendMode::Normal,
         H::Multiply => BlendMode::Multiply,
@@ -238,10 +238,10 @@ pub(super) fn blend(b: craft::pdf::interpret::BlendMode) -> BlendMode {
     }
 }
 
-pub(super) fn fill_rule(r: craft::pdf::interpret::FillRule) -> FillRule {
+pub(super) fn fill_rule(r: waraq::pdf::interpret::FillRule) -> FillRule {
     match r {
-        craft::pdf::interpret::FillRule::NonZero => FillRule::NonZero,
-        craft::pdf::interpret::FillRule::EvenOdd => FillRule::EvenOdd,
+        waraq::pdf::interpret::FillRule::NonZero => FillRule::NonZero,
+        waraq::pdf::interpret::FillRule::EvenOdd => FillRule::EvenOdd,
     }
 }
 
@@ -382,23 +382,23 @@ pub(super) fn bounds(nodes: &[Arc<Node>]) -> Option<Rect> {
 }
 
 /// `img` as a PNG with fast compression, which keeps opening a file with large images quick.
-pub(super) fn png(img: &craft_image_codecs::Image) -> Option<Vec<u8>> {
-    let opts = craft_image_codecs::EncodeOptions { png_compression: craft_image_codecs::PngCompression::Fast, ..Default::default() };
-    craft_image_codecs::encode(img, craft_image_codecs::Format::Png, &opts).ok()
+pub(super) fn png(img: &waraq_image_codecs::Image) -> Option<Vec<u8>> {
+    let opts = waraq_image_codecs::EncodeOptions { png_compression: waraq_image_codecs::PngCompression::Fast, ..Default::default() };
+    waraq_image_codecs::encode(img, waraq_image_codecs::Format::Png, &opts).ok()
 }
 
 pub(super) fn rgba_png(rgba: Vec<u8>, w: u32, h: u32) -> Option<Vec<u8>> {
-    let img = craft_image_codecs::Image::from_raw(w, h, craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, rgba).ok()?;
+    let img = waraq_image_codecs::Image::from_raw(w, h, waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, rgba).ok()?;
     png(&img)
 }
 
 pub(super) fn rgb_png(rgb: Vec<u8>, w: u32, h: u32) -> Option<Vec<u8>> {
-    let img = craft_image_codecs::Image::from_raw(w, h, craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, rgb).ok()?;
+    let img = waraq_image_codecs::Image::from_raw(w, h, waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, rgb).ok()?;
     png(&img)
 }
 
 pub(super) fn gray_png(gray: Vec<u8>, w: u32, h: u32) -> Option<Vec<u8>> {
-    let img = craft_image_codecs::Image::from_raw(w, h, craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, gray).ok()?;
+    let img = waraq_image_codecs::Image::from_raw(w, h, waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, gray).ok()?;
     png(&img)
 }
 

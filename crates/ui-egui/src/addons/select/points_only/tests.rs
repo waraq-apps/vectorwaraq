@@ -1,17 +1,17 @@
 use std::collections::BTreeSet;
 
 use serde_json::json;
-use vectorcraft_doc::NodeId;
-use vectorcraft_engine::Session;
+use vectorwaraq_doc::NodeId;
+use vectorwaraq_engine::Session;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::addons::dialogs::tests as host;
 use crate::tests::panel_harness::Panel as Harness;
 
 /// An app with a window and two rectangles: anchors 0 and 1 of the first selected, and segment 1
 /// of the second (whose ends are its anchors 1 and 2) beside its anchor 3.
-fn app() -> (VectorcraftApp, NodeId, NodeId) {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+fn app() -> (VectorwaraqApp, NodeId, NodeId) {
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let mut rect = |x| NodeId(app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 50, "height": 50})).unwrap()["id"].as_u64().unwrap());
     let (a, b) = (rect(10), rect(100));
@@ -26,7 +26,7 @@ fn refs(v: &[(usize, usize)]) -> BTreeSet<(usize, usize)> {
 }
 
 /// The selected anchors of `id`, and whether any segment is selected.
-fn points(app: &VectorcraftApp, id: NodeId) -> (Option<BTreeSet<(usize, usize)>>, bool) {
+fn points(app: &VectorwaraqApp, id: NodeId) -> (Option<BTreeSet<(usize, usize)>>, bool) {
     let sel = &app.session.doc().unwrap().selection;
     (sel.anchors.get(&id).cloned(), !sel.segments.is_empty())
 }

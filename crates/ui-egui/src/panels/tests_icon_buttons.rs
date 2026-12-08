@@ -30,14 +30,14 @@ fn ink_share(shapes: &[Shape], images: &[(TextureId, ImageData)], rect: Rect) ->
 }
 
 /// Two selected rectangles, so every button is on.
-fn two_rects() -> VectorcraftApp {
+fn two_rects() -> VectorwaraqApp {
     let mut app = app_with_rect();
     run(&mut app, "shape.rectangle", json!({"x": 50, "y": 50, "width": 100, "height": 100}));
     run(&mut app, "select.all", json!({}));
     app
 }
 
-fn assert_full_size(draw: fn(&mut VectorcraftApp, &mut egui::Ui), names: &[&str]) {
+fn assert_full_size(draw: fn(&mut VectorwaraqApp, &mut egui::Ui), names: &[&str]) {
     let mut panel = Panel::new(two_rects(), draw);
     // A new pixel density draws every icon again, so the frame carries their images.
     let (shapes, images) = panel.paint_at(2.0);

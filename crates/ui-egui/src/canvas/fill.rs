@@ -1,9 +1,9 @@
-use craft::behavior::CanvasView;
+use waraq::behavior::CanvasView;
 use egui::{Color32, Pos2, Shape, pos2, vec2};
-use vectorcraft_geom::{Affine, Point};
+use vectorwaraq_geom::{Affine, Point};
 
 use super::cursor::only_view_differs;
-use super::{VectorcraftApp, color_image_owned};
+use super::{VectorwaraqApp, color_image_owned};
 use crate::CacheKey;
 
 /// The fraction of the canvas's resolution, each way, that [`Fill`] is rendered at.
@@ -43,21 +43,21 @@ pub(super) fn fill_view(key: &CacheKey) -> (u32, u32, Affine) {
 /// of the canvas `rect` it leaves uncovered show `doc` from [`crate::CanvasCache::fill`]. The fill
 /// worker ([`crate::CanvasCache::fill_worker`]) renders it with the frame shown's options and these
 /// changes: images draw only from pixels already decoded
-/// ([`vectorcraft_render::RenderOptions::kept_images_only`]) and draw mips
-/// ([`vectorcraft_render::RenderOptions::image_mips`]), raster effects render within a drag's
-/// budget ([`vectorcraft_render::RenderOptions::dragging`]), and rasters cached for moved objects
-/// are not reused ([`vectorcraft_render::RenderOptions::interacting`] off). This thread only copies a
+/// ([`vectorwaraq_render::RenderOptions::kept_images_only`]) and draw mips
+/// ([`vectorwaraq_render::RenderOptions::image_mips`]), raster effects render within a drag's
+/// budget ([`vectorwaraq_render::RenderOptions::dragging`]), and rasters cached for moved objects
+/// are not reused ([`vectorwaraq_render::RenderOptions::interacting`] off). This thread only copies a
 /// finished fill into its texture and draws it. A fill is asked for again when the one shown or on
 /// its way does not cover the canvas, when the view's zoom is more than twice or less than half
 /// its own, and when the document, its revision or anything but the view changed; until it
 /// arrives, the fill shown is drawn where it reaches. It is dropped once the canvas shows the frame
 /// for `key`, and while the frame shown differs from `key` in more than the view.
 pub(super) fn fill_uncovered(
-    app: &mut VectorcraftApp,
+    app: &mut VectorwaraqApp,
     ctx: &egui::Context,
     painter: &egui::Painter,
     key: &CacheKey,
-    doc: &std::sync::Arc<vectorcraft_doc::Document>,
+    doc: &std::sync::Arc<vectorwaraq_doc::Document>,
     rect: egui::Rect,
     canvas: &CanvasView,
 ) {
@@ -85,7 +85,7 @@ pub(super) fn fill_uncovered(
                 (-0.5..=f64::from(w) + 0.5).contains(&p.x) && (-0.5..=f64::from(h) + 0.5).contains(&p.y)
             })
     };
-    let opts = vectorcraft_render::RenderOptions { kept_images_only: true, image_mips: true, interacting: false, dragging: true, ..opts.clone() };
+    let opts = vectorwaraq_render::RenderOptions { kept_images_only: true, image_mips: true, interacting: false, dragging: true, ..opts.clone() };
     let gaps = shown_frame(k, rect, canvas).map_or_else(Vec::new, |shown| uncovered(shown, rect));
     if let Some(done) = done.filter(|d| usable(&d.key)) {
         let (fw, fh) = (done.img.width, done.img.height);
@@ -112,7 +112,7 @@ pub(super) fn fill_uncovered(
             h,
             view,
             opts,
-            scope: vectorcraft_engine::file_access::ScopeHandle::capture(),
+            scope: vectorwaraq_engine::file_access::ScopeHandle::capture(),
             effects,
             may_copy: false,
             may_keep: false,

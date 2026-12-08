@@ -71,7 +71,7 @@ pub const FIRST_DRAWING_TOOL: &str = "pencil";
 
 /// A tool of selection mode: one that selects objects or parts of them.
 fn selects(id: &str) -> bool {
-    vectorcraft_tools::catalog::is_selection_tool(id)
+    vectorwaraq_tools::catalog::is_selection_tool(id)
         || matches!(id, "magicWand" | "lasso" | "enclosingLasso" | "polygonalLasso" | "perspectiveSelection")
 }
 
@@ -85,7 +85,7 @@ pub(crate) fn is_drawing_tool(id: &str) -> bool {
 /// [`FIRST_DRAWING_TOOL`]); from any other tool, keep it as the drawing tool and choose the
 /// Selection tool. → `{tool}`, the tool now active. A switch that fails returns its error and
 /// leaves the drawing tool to return to as it was.
-pub(crate) fn toggle_mode(app: &mut crate::VectorcraftApp) -> Result<serde_json::Value, String> {
+pub(crate) fn toggle_mode(app: &mut crate::VectorwaraqApp) -> Result<serde_json::Value, String> {
     let now = app.session.tool_id().to_string();
     let (next, outgoing) = if selects(&now) {
         (app.ui.touch_drawing_tool.clone().unwrap_or_else(|| FIRST_DRAWING_TOOL.to_string()), None)

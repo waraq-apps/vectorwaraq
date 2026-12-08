@@ -12,22 +12,22 @@
 use std::hash::Hash;
 use std::sync::Arc;
 
-use craft::automation::actions::Action;
-use craft::host::PickRequest;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, FieldRefusal, HeldOk, StackDialog, dialog_id};
-use craft::ui::display::{Shade, Text};
-use craft::ui::form::{Field, FieldGroup};
-use craft::ui::patterns::form_dialogs::PathRow;
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::Label;
+use waraq::automation::actions::Action;
+use waraq::host::PickRequest;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, FieldRefusal, HeldOk, StackDialog, dialog_id};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::form::{Field, FieldGroup};
+use waraq::ui::patterns::form_dialogs::PathRow;
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::Label;
 use egui::{Context, Ui};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::actions::{ActionDialog, Form, label, merged, set_index};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::file_asks::{self, Owner};
 use crate::panels::actions::{has_stop, is_ui_step, model};
 // PLAN: assumed `playback::included_commands(&Action) -> Vec<Value>` (menus-w15) is reachable from here (`pub(crate) mod playback` or a re-export).
@@ -170,7 +170,7 @@ impl BatchDialog {
 }
 
 /// Open the Batch dialog for the selected action (`set`, `action` index the sets and the set's actions).
-pub fn open(app: &mut VectorcraftApp, set: usize, action: usize) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp, set: usize, action: usize) -> Result<Value, String> {
     let a = model::flat(&app.ui.actions, set, action).and_then(|flat| app.ui.actions.action(flat)).ok_or("no such action")?;
     if a.steps.is_empty() {
         return Err("the action has no steps".into());
@@ -206,16 +206,16 @@ fn refuse_steps(commands: &[Value]) -> Result<(), String> {
 }
 
 /// Whether the batch the dialog would run saves every data set over the same file
-/// ([`vectorcraft_engine::cmd::fileio::batch_overwrites_one_file`]).
-pub(crate) fn overwrites_one_file(app: &VectorcraftApp, set: usize, action: usize, fields: &BatchFields) -> bool {
+/// ([`vectorwaraq_engine::cmd::fileio::batch_overwrites_one_file`]).
+pub(crate) fn overwrites_one_file(app: &VectorwaraqApp, set: usize, action: usize, fields: &BatchFields) -> bool {
     let steps = model::flat(&app.ui.actions, set, action).and_then(|flat| app.ui.actions.action(flat)).map_or(&[][..], |a| a.steps.as_slice());
     let commands = steps.iter().map(|step| json!({"command": step.command, "params": step.params})).collect();
-    vectorcraft_engine::cmd::fileio::batch_overwrites_one_file(&app.session, &params(fields, "", commands))
+    vectorwaraq_engine::cmd::fileio::batch_overwrites_one_file(&app.session, &params(fields, "", commands))
 }
 
 /// Files the request for `which`; the answer goes to the row of the Batch dialog that asked.
 // PLAN: PathRow shows Browse whether or not the host offers pickers; `file_asks::ask` says so when it cannot ask.
-pub(crate) fn ask_folder(app: &mut VectorcraftApp, owner: Arc<()>, which: Folder) {
+pub(crate) fn ask_folder(app: &mut VectorwaraqApp, owner: Arc<()>, which: Folder) {
     let title = match which {
         Folder::Source => crate::i18n::t("Source Folder"),
         Folder::Destination => crate::i18n::t("Destination Folder"),
@@ -278,7 +278,7 @@ impl ActionDialog for BatchDialog {
         self.form.answer(answer);
     }
 
-    fn run(app: &mut VectorcraftApp, (set, action, fields): Self::Answer) -> Result<(), String> {
+    fn run(app: &mut VectorwaraqApp, (set, action, fields): Self::Answer) -> Result<(), String> {
         let a: Action = model::flat(&app.ui.actions, set, action).and_then(|flat| app.ui.actions.action(flat)).ok_or("no such action")?.clone();
         let commands = included_commands(&a);
         if commands.is_empty() {
@@ -309,7 +309,7 @@ const ERROR_CHARS: usize = 300;
 
 /// Says in the status bar how many files or data sets the batch `result` processed and how many
 /// failed. When any failed, a message lists each failed one with its error ([`failure_lines`]).
-fn report(app: &mut VectorcraftApp, result: &Value) {
+fn report(app: &mut VectorwaraqApp, result: &Value) {
     let count = result["count"].as_u64().unwrap_or(0);
     let failed = result["failed"].as_u64().unwrap_or(0);
     if failed == 0 {
@@ -465,25 +465,25 @@ impl StackDialog for BatchDialog {
 
 #[cfg(test)]
 mod tests {
-    use craft::automation::actions::{Action, ActionStep};
-    use craft::ui::contract::Role;
+    use waraq::automation::actions::{Action, ActionStep};
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
     use super::*;
     use crate::dialogs::actions::pump;
     use crate::tests::panel_harness::Panel;
 
     /// An app with one set holding `steps` as the action "Draw", and a window to show dialogs in.
-    fn app_with(steps: Vec<ActionStep>) -> VectorcraftApp {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    fn app_with(steps: Vec<ActionStep>) -> VectorwaraqApp {
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.ui.actions = Default::default();
         app.ui.actions.push(Action { set: Some("Test".into()), ..Action::new("Draw", steps) }).unwrap();
         app
     }
 
     /// Sets the open dialog's fields as `ui.dialog.set` does.
-    fn set_fields(app: &VectorcraftApp, fields: &[(&str, Value)]) {
+    fn set_fields(app: &VectorwaraqApp, fields: &[(&str, Value)]) {
         let ctx = app.ui_ctx.clone().unwrap();
         app.dialogs().unwrap().with(|host| {
             for (field, value) in fields {
@@ -499,7 +499,7 @@ mod tests {
         let picker = crate::tests::picks::scripted(&mut app);
         let ctx = app.ui_ctx.clone().unwrap();
         let dialogs = app.dialogs().unwrap();
-        let request_folders = |app: &mut VectorcraftApp| {
+        let request_folders = |app: &mut VectorwaraqApp| {
             dialogs.with(|host| host.get_mut::<BatchDialog>().unwrap().asked.extend([Folder::Source, Folder::Destination]));
             pump(app, &ctx);
         };
@@ -509,7 +509,7 @@ mod tests {
                 (fields.folder.clone(), fields.destination_folder.clone())
             })
         };
-        let answer = |app: &mut VectorcraftApp, source: &str, destination: &str| {
+        let answer = |app: &mut VectorwaraqApp, source: &str, destination: &str| {
             picker.answer(&[destination]);
             picker.answer(&[source]);
             file_asks::poll(app);
@@ -588,7 +588,7 @@ mod tests {
 
     /// Runs the action "Draw" as a batch from the dialog with `fields`, pressing OK in a panel, and
     /// gives the panel after the frames that close the dialog and show what follows it.
-    fn batch_in_panel(app: VectorcraftApp, fields: &[(&str, Value)]) -> Panel {
+    fn batch_in_panel(app: VectorwaraqApp, fields: &[(&str, Value)]) -> Panel {
         let mut panel = Panel::new(app, crate::tests::picks::dialogs);
         open(&mut panel.app(), 0, 0).unwrap();
         set_fields(&panel.app(), fields);
@@ -607,7 +607,7 @@ mod tests {
     }
 
     /// An app holding the action "Draw" with `steps` and a document with the data sets `names`.
-    fn with_data_sets(steps: Vec<ActionStep>, names: &[String]) -> VectorcraftApp {
+    fn with_data_sets(steps: Vec<ActionStep>, names: &[String]) -> VectorwaraqApp {
         let mut app = app_with(steps);
         app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
         for name in names {
@@ -723,7 +723,7 @@ mod tests {
 
     #[test]
     fn data_sets_warn_about_a_recorded_save_left_in_place() {
-        let save = ActionStep::new("document.save", json!({"path": "/x/a.vectorcraft"}));
+        let save = ActionStep::new("document.save", json!({"path": "/x/a.vectorwaraq"}));
         let app = app_with(vec![save]);
         let warns = |source, destination, override_save| {
             let fields = BatchFields { source, destination, override_save, destination_folder: "/out".into(), ..BatchFields::default() };

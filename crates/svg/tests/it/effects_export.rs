@@ -2,10 +2,10 @@
 //! element, and geometry effects on type are baked through its outlines.
 
 use serde_json::json;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, CharStyle, Document, Effect, Node, NodeId, NodeKind, TextObject};
-use vectorcraft_geom::{Point, Rect, shapes};
-use vectorcraft_svg::{ExportOptions, export};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, CharStyle, Document, Effect, Node, NodeId, NodeKind, TextObject};
+use vectorwaraq_geom::{Point, Rect, shapes};
+use vectorwaraq_svg::{ExportOptions, export};
 
 fn doc_with(mut n: Node) -> Document {
     let mut d = Document::new(200.0, 200.0);
@@ -21,7 +21,7 @@ fn fx(id: &str) -> Effect {
 
 #[test]
 fn revolve_caps_export_as_additional_vector_faces_and_leave_source_editable() {
-    let path = vectorcraft_geom::PathData::from_bezpath(&vectorcraft_geom::BezPath::from_svg("M100 30 L100 160").unwrap());
+    let path = vectorwaraq_geom::PathData::from_bezpath(&vectorwaraq_geom::BezPath::from_svg("M100 30 L100 160").unwrap());
     let mut n = Node::path(NodeId(0), path, Appearance::basic(Paint::solid(Color::rgb(0.8, 0.2, 0.1)), Paint::None, 0.0));
     n.appearance.effects.push(Effect { params: json!({"offset":30,"rotationX":-35,"segments":16,"cap":false}), ..fx("threeD.revolve") });
     let mut d = doc_with(n);
@@ -31,8 +31,8 @@ fn revolve_caps_export_as_additional_vector_faces_and_leave_source_editable() {
     let before = d.clone();
     let capped = export(&d, &ExportOptions::default());
     assert_eq!(
-        vectorcraft_testkit::svg_shapes(&capped),
-        vectorcraft_testkit::svg_shapes(&open) + 2,
+        vectorwaraq_testkit::svg_shapes(&capped),
+        vectorwaraq_testkit::svg_shapes(&open) + 2,
         "two continuous caps, each with a fill and rim stroke"
     );
     assert!(!capped.contains("<image"));
@@ -41,27 +41,27 @@ fn revolve_caps_export_as_additional_vector_faces_and_leave_source_editable() {
 
 #[test]
 fn revolve_exports_shaded_vector_faces_and_keeps_the_source_live() {
-    let bp = vectorcraft_geom::BezPath::from_svg("M100 30 L130 50 L130 140 L100 160").unwrap();
+    let bp = vectorwaraq_geom::BezPath::from_svg("M100 30 L130 50 L130 140 L100 160").unwrap();
     let mut n = Node::path(
         NodeId(0),
-        vectorcraft_geom::PathData::from_bezpath(&bp),
+        vectorwaraq_geom::PathData::from_bezpath(&bp),
         Appearance::basic(Paint::solid(Color::rgb(0.8, 0.2, 0.1)), Paint::None, 0.0),
     );
     n.appearance.effects.push(fx("threeD.revolve"));
     let d = doc_with(n);
     let before = d.clone();
     let svg = export(&d, &ExportOptions::default());
-    assert!(vectorcraft_testkit::svg_shapes(&svg) > 50, "Revolve should export vector surfaces");
+    assert!(vectorwaraq_testkit::svg_shapes(&svg) > 50, "Revolve should export vector surfaces");
     assert!(!svg.contains("<image"), "no raster fallback");
     assert_eq!(d, before, "export leaves source editable");
 }
 
 #[test]
 fn smooth_revolve_exports_vector_gradients_without_rasterizing_or_editing_the_source() {
-    let bp = vectorcraft_geom::BezPath::from_svg("M100 30 C140 50 140 120 100 160").unwrap();
+    let bp = vectorwaraq_geom::BezPath::from_svg("M100 30 C140 50 140 120 100 160").unwrap();
     let mut n = Node::path(
         NodeId(0),
-        vectorcraft_geom::PathData::from_bezpath(&bp),
+        vectorwaraq_geom::PathData::from_bezpath(&bp),
         Appearance::basic(Paint::solid(Color::rgb(0.2, 0.55, 0.9)), Paint::None, 0.0),
     );
     n.appearance.effects.push(Effect { params: json!({"offset":20,"rotationX":-25,"cap":true,"segments":16}), ..fx("threeD.revolve") });
@@ -70,7 +70,7 @@ fn smooth_revolve_exports_vector_gradients_without_rasterizing_or_editing_the_so
     let svg = export(&d, &ExportOptions::default());
     assert!(svg.matches("<linearGradient").count() > 50);
     assert!(svg.contains("gradientUnits=\"userSpaceOnUse\""));
-    assert!(vectorcraft_testkit::svg_shapes(&svg) > 100);
+    assert!(vectorwaraq_testkit::svg_shapes(&svg) > 100);
     assert!(svg.matches("stroke-linejoin=\"round\"").count() > 100, "seam strokes keep bounded joins in SVG");
     assert!(!svg.contains("stroke-miterlimit"));
     assert!(!svg.contains("<image") && !svg.contains("<filter"));
@@ -150,7 +150,7 @@ fn geometry_effects_on_type_export_as_its_reshaped_outlines() {
 /// red fill and 'g' for a green stroke, each with whether a clip group clips it. Clipping paths
 /// themselves are left out.
 fn painted_order(n: &Node, clipped: bool, out: &mut Vec<(char, bool)>) {
-    use vectorcraft_doc::AppearanceItem;
+    use vectorwaraq_doc::AppearanceItem;
     let solid = |p: &Paint, r: f32, g: f32, b: f32| matches!(p, Paint::Solid { color, .. } if *color == Color::rgb(r, g, b));
     for i in &n.appearance.items {
         let mark = match i {
@@ -187,7 +187,7 @@ fn painted_clipping_type_exports_with_group_effect() {
     let l = d.layers[0].id;
     d.insert(Some(l), 0, outer).unwrap();
     let svg = export(&d, &ExportOptions::default());
-    let back = vectorcraft_svg::import(&svg).unwrap_or_else(|e| panic!("{e}: {svg}"));
+    let back = vectorwaraq_svg::import(&svg).unwrap_or_else(|e| panic!("{e}: {svg}"));
     let mut order = vec![];
     for layer in &back.layers {
         painted_order(layer, false, &mut order);

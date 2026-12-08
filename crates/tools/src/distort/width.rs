@@ -31,9 +31,9 @@ use std::cell::Cell;
 use std::sync::Arc;
 
 use serde_json::json;
-use vectorcraft_brush::Brush;
-use vectorcraft_doc::{Document, NodeId, NodeKind, StrokeLayer};
-use vectorcraft_geom::{Point, Vec2};
+use vectorwaraq_brush::Brush;
+use vectorwaraq_doc::{Document, NodeId, NodeKind, StrokeLayer};
+use vectorwaraq_geom::{Point, Vec2};
 
 use super::pathutil::{eval_fraction, left_normal, nearest_fraction};
 use super::{BLUE, diamond};
@@ -162,7 +162,7 @@ pub fn sides_at(st: &StrokeLayer, t: f64) -> (f64, f64) {
 }
 
 impl WidthTool {
-    /// Does `owner`'s stroke draw with a brush ([`vectorcraft_brush::keeps_brush_size`])? A width
+    /// Does `owner`'s stroke draw with a brush ([`vectorwaraq_brush::keeps_brush_size`])? A width
     /// profile does not change it, so the tool adds and edits no width points on it. The library is
     /// parsed once per document revision.
     fn keeps_size(&self, cx: &ToolContext, owner: NodeId) -> bool {
@@ -172,8 +172,8 @@ impl WidthTool {
             .take()
             .filter(|(rev, _)| *rev == cx.revision)
             .map(|(_, lib)| lib)
-            .unwrap_or_else(|| Arc::new(vectorcraft_brush::library(cx.doc)));
-        let keeps = vectorcraft_brush::keeps_brush_size(&lib, st);
+            .unwrap_or_else(|| Arc::new(vectorwaraq_brush::library(cx.doc)));
+        let keeps = vectorwaraq_brush::keeps_brush_size(&lib, st);
         self.brushes.set(Some((cx.revision, lib)));
         keeps
     }
@@ -464,7 +464,7 @@ impl Tool for WidthTool {
                     Mode::Move | Mode::Copy => {
                         let Some(NodeKind::Path { path, .. }) = cx.doc.node(d.spot.id).map(|n| &n.kind) else { return vec![] };
                         let Some(sp) = path.subpaths.get(d.spot.sub) else { return vec![] };
-                        let Some((_, t, q, tan, _)) = nearest_fraction(&vectorcraft_geom::PathData::single(sp.clone()), p) else { return vec![] };
+                        let Some((_, t, q, tan, _)) = nearest_fraction(&vectorwaraq_geom::PathData::single(sp.clone()), p) else { return vec![] };
                         (d.t, d.spot.p, d.spot.n) = (t, q, left_normal(tan));
                         // Dropped onto another width point (a single point only): it lands exactly
                         // there, making a discontinuous point.
@@ -612,9 +612,9 @@ impl Tool for WidthTool {
 mod tests {
     use super::*;
     use crate::testutil::*;
-    use vectorcraft_doc::{Appearance, Node, Selection, WidthProfile};
-    use vectorcraft_geom::Point;
-    use vectorcraft_geom::{PathData, SubPath};
+    use vectorwaraq_doc::{Appearance, Node, Selection, WidthProfile};
+    use vectorwaraq_geom::Point;
+    use vectorwaraq_geom::{PathData, SubPath};
 
     fn doc_line() -> (Document, NodeId) {
         let mut d = Document::new(500.0, 500.0);
@@ -733,11 +733,11 @@ mod tests {
         let c = cx(&d, &s, &p);
         assert_eq!(t.pointer(&c, &PointerEvent::new(PointerKind::Down, 150.0, 201.0)), vec![Action::Begin("Width Point".into())]);
         t.pointer(&c, &PointerEvent::new(PointerKind::Up, 150.0, 201.0));
-        let mut lib = vectorcraft_brush::library(&d);
+        let mut lib = vectorwaraq_brush::library(&d);
         let mut added = lib[0].clone();
         added.name = "Added Later".into();
         lib.push(added);
-        vectorcraft_brush::store(&mut d, &lib);
+        vectorwaraq_brush::store(&mut d, &lib);
         let c = ToolContext { revision: (0, 1), ..cx(&d, &s, &p) };
         assert_eq!(t.pointer(&c, &PointerEvent::new(PointerKind::Down, 150.0, 201.0)), vec![Action::Status(KEEPS_SIZE.into())]);
     }
@@ -922,7 +922,7 @@ mod tests {
         let (c, a, b) = (d.alloc_id(), d.alloc_id(), d.alloc_id());
         let line = |id, y| {
             let path = PathData::single(SubPath::polyline(&[Point::new(100.0, y), Point::new(300.0, y)], false));
-            std::sync::Arc::new(Node::path(id, path, Appearance::basic(vectorcraft_color::Paint::None, vectorcraft_color::Paint::None, 0.0)))
+            std::sync::Arc::new(Node::path(id, path, Appearance::basic(vectorwaraq_color::Paint::None, vectorwaraq_color::Paint::None, 0.0)))
         };
         let mut comp = Node::new(c, NodeKind::Compound { children: vec![line(a, 200.0), line(b, 300.0)], rule: Default::default() });
         comp.appearance = Appearance::default_art().into();

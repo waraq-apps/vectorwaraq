@@ -1,34 +1,34 @@
-use craft::ui::dialog::{HeldOk, dialog_id};
-use craft::ui::patterns::presets::PresetCommands;
+use waraq::ui::dialog::{HeldOk, dialog_id};
+use waraq::ui::patterns::presets::PresetCommands;
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::*;
 // PLAN: assumed fl.A20 lives in `crate::tests::picks` (files-w7): `scripted(&mut app) -> Picker`, `poll(&mut app, &ctx)`.
 use crate::tests::picks::{poll, scripted};
 
-fn app() -> VectorcraftApp {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+fn app() -> VectorwaraqApp {
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
     app
 }
 
-fn ctx(app: &VectorcraftApp) -> egui::Context {
+fn ctx(app: &VectorwaraqApp) -> egui::Context {
     app.ui_ctx.clone().expect("the app has a context")
 }
 
 /// Runs `f` on the open dialog.
-fn dialog<R>(app: &mut VectorcraftApp, f: impl FnOnce(&mut CompositeFontsDialog) -> R) -> R {
+fn dialog<R>(app: &mut VectorwaraqApp, f: impl FnOnce(&mut CompositeFontsDialog) -> R) -> R {
     with_dialog(app, f).expect("Composite Fonts open")
 }
 
-fn is_open(app: &VectorcraftApp) -> bool {
+fn is_open(app: &VectorwaraqApp) -> bool {
     with_dialog(app, |_| ()).is_some()
 }
 
 /// OK as the user gives it: the held OK is filed, [`pump`] runs the command and answers it, and an accepted
 /// answer closes the dialog. The command's refusal comes back as the error and keeps the dialog open.
-fn ok(app: &mut VectorcraftApp) -> Result<(), String> {
+fn ok(app: &mut VectorwaraqApp) -> Result<(), String> {
     let (ctx, id) = (ctx(app), dialog_id(KIND));
     let dialogs = app.dialogs().expect("a dialog host");
     dialogs.with(|host| host.confirm_by_id(&ctx, id));
@@ -42,13 +42,13 @@ fn ok(app: &mut VectorcraftApp) -> Result<(), String> {
     }
 }
 
-fn cancel(app: &mut VectorcraftApp) {
+fn cancel(app: &mut VectorwaraqApp) {
     let (ctx, id) = (ctx(app), dialog_id(KIND));
     app.dialogs().expect("a dialog host").with(|host| host.cancel_by_id(&ctx, id));
 }
 
 /// The file dialog the Composite Font row's `command` asks for, for the font named `key`, taken by [`pump`].
-fn request(app: &mut VectorcraftApp, command: PresetCommands, key: Option<&str>) {
+fn request(app: &mut VectorwaraqApp, command: PresetCommands, key: Option<&str>) {
     let key = key.map(str::to_owned);
     let asked = dialog(app, |d| files(&d.fonts).request(command, key.as_ref()));
     assert!(asked.is_some(), "the entry asks for a file dialog");
@@ -57,7 +57,7 @@ fn request(app: &mut VectorcraftApp, command: PresetCommands, key: Option<&str>)
     pump(app, &ctx);
 }
 
-fn names(app: &VectorcraftApp) -> Vec<String> {
+fn names(app: &VectorwaraqApp) -> Vec<String> {
     app.session.active().unwrap().doc.composite_fonts.iter().map(|f| f.name.clone()).collect()
 }
 
@@ -73,7 +73,7 @@ fn delayed_load_and_replace_leave_the_reopened_composite_fonts_draft_alone() {
             d.new_font("From file".into());
             file_bytes(&d.fonts).unwrap()
         });
-        let dir = vectorcraft_testkit::TempDir::new("composite-fonts-late-picker");
+        let dir = vectorwaraq_testkit::TempDir::new("composite-fonts-late-picker");
         let file = dir.join("picked.vccomposite");
         std::fs::write(&file, bytes).unwrap();
         let path = file.to_str().unwrap();
@@ -85,7 +85,7 @@ fn delayed_load_and_replace_leave_the_reopened_composite_fonts_draft_alone() {
 
         picker.answer(&[path]);
         poll(&mut app, &ctx);
-        let draft_names = |app: &mut VectorcraftApp| dialog(app, |d| d.fonts.iter().map(|font| font.name.clone()).collect::<Vec<_>>());
+        let draft_names = |app: &mut VectorwaraqApp| dialog(app, |d| d.fonts.iter().map(|font| font.name.clone()).collect::<Vec<_>>());
         assert_eq!(draft_names(&mut app), ["New draft"], "the stale picker leaves the new draft alone");
 
         request(&mut app, command, None);
@@ -148,7 +148,7 @@ fn oversized_browser_composite_font_files_leave_the_draft_unchanged() {
         poll(&mut app, &ctx);
         assert_eq!(
             app.ui.status,
-            vectorcraft_engine::EngineError::BadParams { cmd: IMPORT.into(), msg: "the file is larger than 4 MB".into() }.to_string()
+            vectorwaraq_engine::EngineError::BadParams { cmd: IMPORT.into(), msg: "the file is larger than 4 MB".into() }.to_string()
         );
         assert_eq!(dialog(&mut app, |d| d.fonts.clone()), before);
         assert!(names(&app).is_empty());
@@ -163,7 +163,7 @@ fn oversized_browser_composite_font_files_leave_the_draft_unchanged() {
     }
 }
 
-fn steps(app: &VectorcraftApp) -> usize {
+fn steps(app: &VectorwaraqApp) -> usize {
     app.session.active().unwrap().history.undo.len()
 }
 
@@ -173,12 +173,12 @@ fn row(class: CharClass) -> usize {
 }
 
 /// A new font named as the Composite Font row suggests, based on the one picked.
-fn new_font(app: &mut VectorcraftApp) {
+fn new_font(app: &mut VectorwaraqApp) {
     dialog(app, |d| d.new_font(new_name(&d.fonts)));
 }
 
 /// A new custom set named as the Character Set row suggests, based on the one picked.
-fn new_set(app: &mut VectorcraftApp) {
+fn new_set(app: &mut VectorwaraqApp) {
     dialog(app, |d| {
         let name = new_set_name(&d.font().map(|f| f.custom.clone()).unwrap_or_default());
         d.edit_sets(SetAction::New(name))
@@ -186,11 +186,11 @@ fn new_set(app: &mut VectorcraftApp) {
     .unwrap();
 }
 
-fn sets(app: &mut VectorcraftApp) -> Vec<CustomCharSet> {
+fn sets(app: &mut VectorwaraqApp) -> Vec<CustomCharSet> {
     dialog(app, |d| d.font().map(|f| f.custom.clone()).unwrap_or_default())
 }
 
-fn edit(app: &mut VectorcraftApp, act: SetAction) -> Result<(), String> {
+fn edit(app: &mut VectorwaraqApp, act: SetAction) -> Result<(), String> {
     dialog(app, |d| d.edit_sets(act))
 }
 
@@ -437,8 +437,8 @@ fn custom_sets_sharing_a_name_keep_the_dialog_open() {
 }
 
 /// A composite font set in Inter, with its Roman part as `roman` changes it.
-fn inter_font(roman: impl FnOnce(&mut vectorcraft_doc::CompositePart)) -> CompositeFont {
-    let mut parts = vectorcraft_doc::CompositeParts::all(vectorcraft_doc::CompositePart::new("Inter", "Regular"));
+fn inter_font(roman: impl FnOnce(&mut vectorwaraq_doc::CompositePart)) -> CompositeFont {
+    let mut parts = vectorwaraq_doc::CompositeParts::all(vectorwaraq_doc::CompositePart::new("Inter", "Regular"));
     roman(&mut parts.roman);
     CompositeFont { name: "UI Composite Sample".into(), parts, custom: Vec::new() }
 }
@@ -505,8 +505,8 @@ fn sample_lines_follow_the_parts() {
 /// without an OS/2 cap height still gets a Cap Height line, estimated from its ascent.
 #[test]
 fn sample_lines_read_the_icf_box_and_estimate_a_missing_cap_height() {
-    use vectorcraft_text::test_fonts::{HEIGHT_FAMILY, HEIGHTLESS_FAMILY, height_font};
-    let db = vectorcraft_text::FontDb::global();
+    use vectorwaraq_text::test_fonts::{HEIGHT_FAMILY, HEIGHTLESS_FAMILY, height_font};
+    let db = vectorwaraq_text::FontDb::global();
     db.add_font(height_font(true).expect("the test font builds"));
     db.add_font(height_font(false).expect("the test font builds"));
     let close = |a: f64, b: f64| (a - b).abs() < 1e-6;
@@ -524,10 +524,10 @@ fn sample_lines_read_the_icf_box_and_estimate_a_missing_cap_height() {
 /// ascent is the fallback face's.
 #[test]
 fn sample_lines_measure_the_faces_that_draw_the_glyphs() {
-    use vectorcraft_text::test_fonts::{PATH_ALIGN_HHEA_FAMILY, path_align_font};
-    vectorcraft_text::FontDb::global().add_font(path_align_font(PATH_ALIGN_HHEA_FAMILY).expect("the test font builds"));
+    use vectorwaraq_text::test_fonts::{PATH_ALIGN_HHEA_FAMILY, path_align_font};
+    vectorwaraq_text::FontDb::global().add_font(path_align_font(PATH_ALIGN_HHEA_FAMILY).expect("the test font builds"));
     let mut f = inter_font(|_| {});
-    f.parts = vectorcraft_doc::CompositeParts::all(vectorcraft_doc::CompositePart::new(PATH_ALIGN_HHEA_FAMILY, "Regular"));
+    f.parts = vectorwaraq_doc::CompositeParts::all(vectorwaraq_doc::CompositePart::new(PATH_ALIGN_HHEA_FAMILY, "Regular"));
     let (_, h) = sample::measure(&f, 36.0);
     let (_, high) = h.ascent_descent.unwrap();
     assert!(high > 0.9 * 36.0 + 0.5, "{h:?}");
@@ -540,7 +540,7 @@ fn sample_lines_measure_the_faces_that_draw_the_glyphs() {
 fn sample_lines_follow_vertical_scale() {
     let close = |a: f64, b: f64| (a - b).abs() < 1e-6;
     let mut f = inter_font(|_| {});
-    let mut half = vectorcraft_doc::CompositePart::new("Inter", "Regular");
+    let mut half = vectorwaraq_doc::CompositePart::new("Inter", "Regular");
     half.v_scale = 50.0;
     f.custom = vec![CustomCharSet { name: "Half".into(), characters: "永".into(), part: half }];
     let (_, h) = sample::measure(&f, 36.0);
@@ -566,7 +566,7 @@ fn the_sample_takes_the_custom_sets() {
     let set = |name: &str, characters: &str| CustomCharSet {
         name: name.into(),
         characters: characters.into(),
-        part: vectorcraft_doc::CompositePart::new("Inter", "Regular"),
+        part: vectorwaraq_doc::CompositePart::new("Inter", "Regular"),
     };
     f.custom = vec![set("Marks", "〒※"), set("Letters", "A")];
     assert_eq!(sample::text(&f), format!("{}〒", sample::TEXT));
@@ -578,14 +578,14 @@ fn the_sample_takes_the_custom_sets() {
 /// The sample draws a color font's glyphs in their own colors, not in the dialog's text color.
 #[test]
 fn the_sample_draws_color_glyphs_in_their_colors() {
-    use vectorcraft_text::test_fonts::{COLOUR_CHAR, colr_family, colr_font};
-    vectorcraft_text::FontDb::global().add_font(colr_font(false).expect("the test font builds"));
+    use vectorwaraq_text::test_fonts::{COLOUR_CHAR, colr_family, colr_font};
+    vectorwaraq_text::FontDb::global().add_font(colr_font(false).expect("the test font builds"));
     let mut f = inter_font(|_| {});
-    let mut colr = vectorcraft_doc::CompositePart::new(colr_family(false), "Regular");
+    let mut colr = vectorwaraq_doc::CompositePart::new(colr_family(false), "Regular");
     colr.size = 300.0;
     f.custom = vec![CustomCharSet { name: "Color".into(), characters: COLOUR_CHAR.to_string(), part: colr }];
     let img = sample::draw(&f, 36.0, 120.0, (900, 160), 1.0, egui::Color32::BLACK);
-    let img = vectorcraft_render::Rendered { width: img.width, height: img.height, pixels: bytemuck::cast_slice::<u32, u8>(&img.pixels).to_vec() };
+    let img = vectorwaraq_render::Rendered { width: img.width, height: img.height, pixels: bytemuck::cast_slice::<u32, u8>(&img.pixels).to_vec() };
     let red = (0..img.height).flat_map(|y| (0..img.width).map(move |x| (x, y))).any(|(x, y)| {
         let p = img.pixel(x, y);
         p[0] > 200 && p[1] < 60 && p[2] < 60 && p[3] > 200
@@ -617,7 +617,7 @@ fn custom_character_sets_draw_their_characters_and_the_buttons() {
 /// the list with nothing changed, and Enter sets the style.
 #[test]
 fn a_highlighted_part_style_applies_only_once_it_is_chosen() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
 
     use crate::tests::panel_harness::Panel;
@@ -655,7 +655,7 @@ fn a_highlighted_part_style_applies_only_once_it_is_chosen() {
 /// value it had before it.
 #[test]
 fn a_canceled_part_percentage_restores_the_part() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
 
     use crate::tests::panel_harness::Panel;
@@ -687,10 +687,10 @@ fn composite_fonts_approval_does_not_replace_definitions_restored_by_revert() {
     open(&mut app).unwrap();
     dialog(&mut app, |d| d.new_font("Saved Font".into()));
     ok(&mut app).unwrap();
-    let dir = vectorcraft_testkit::TempDir::new("composite-fonts-revert");
+    let dir = vectorwaraq_testkit::TempDir::new("composite-fonts-revert");
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-    app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+    app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
     open(&mut app).unwrap();
     dialog(&mut app, |d| d.new_font("Unsaved Font".into()));
     ok(&mut app).unwrap();

@@ -19,7 +19,7 @@ fn session() -> Session {
 }
 
 fn b64(v: &Value) -> Vec<u8> {
-    vectorcraft_format::base64_decode(v["dataBase64"].as_str().expect("dataBase64")).unwrap()
+    vectorwaraq_format::base64_decode(v["dataBase64"].as_str().expect("dataBase64")).unwrap()
 }
 
 fn with(mut p: Value, more: &Value) -> Value {
@@ -32,17 +32,17 @@ fn with(mut p: Value, more: &Value) -> Value {
 /// The pixels of the PNG `document.export` writes of the active document with `p`, on transparency.
 fn png(s: &mut Session, p: Value) -> image::RgbaImage {
     let v = s.execute("document.export", &with(json!({"format": "png", "background": "transparent"}), &p)).unwrap();
-    craft_image_codecs::decode(&b64(&v))
+    waraq_image_codecs::decode(&b64(&v))
         .map(|__cimg| {
             let (__w, __h) = __cimg.dimensions();
             match (__cimg.layout(), __cimg.sample_type()) {
-                (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
                 _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -60,7 +60,7 @@ fn file(s: &mut Session, p: Value) -> Vec<u8> {
 /// The file `bytes` named `name`, opened in a new session.
 fn opened(name: &str, bytes: &[u8]) -> Session {
     let mut s = Session::new();
-    s.execute("document.open", &json!({"name": name, "dataBase64": vectorcraft_format::base64_encode(bytes)})).unwrap();
+    s.execute("document.open", &json!({"name": name, "dataBase64": vectorwaraq_format::base64_encode(bytes)})).unwrap();
     s
 }
 
@@ -78,17 +78,17 @@ fn raster_exports_paint_the_color_behind_the_art() {
     assert_eq!(png(&mut s, json!({"artboard": 0, "includeArtboardFill": false})).get_pixel(2, 2)[3], 0, "left out");
     assert_eq!(png(&mut s, json!({"artboard": 1})).get_pixel(2, 2)[3], 0, "an artboard without a color");
     let jpg = file(&mut s, json!({"format": "jpg", "artboard": 0, "quality": 100}));
-    let px = craft_image_codecs::decode(&jpg)
+    let px = waraq_image_codecs::decode(&jpg)
         .map(|__cimg| {
             let (__w, __h) = __cimg.dimensions();
             match (__cimg.layout(), __cimg.sample_type()) {
-                (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
                 _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -111,7 +111,7 @@ fn the_color_fills_its_artboard_alone_behind_the_art() {
     let doc = &s.doc().unwrap().doc;
     let board = doc.artboards[0].rect;
     let filled = doc.with_artboard_fills([0, 1]).unwrap();
-    let img = vectorcraft_render::Renderer::new().render_region(&filled, board.inflate(10.0, 10.0), 1.0, false);
+    let img = vectorwaraq_render::Renderer::new().render_region(&filled, board.inflate(10.0, 10.0), 1.0, false);
     let rgba = img.to_straight();
     let px = |x: usize, y: usize| rgba[(y * img.width as usize + x) * 4..][..4].to_vec();
     assert_eq!(px(5, 5)[3], 0, "outside the artboard");
@@ -200,17 +200,17 @@ fn export_for_screens_includes_the_fill_unless_unchecked() {
         s.execute("document.exportForScreens", &p).unwrap()
     };
     let corner = |r: &Value| {
-        craft_image_codecs::decode(&b64(&r["files"][0]))
+        waraq_image_codecs::decode(&b64(&r["files"][0]))
             .map(|__cimg| {
                 let (__w, __h) = __cimg.dimensions();
                 match (__cimg.layout(), __cimg.sample_type()) {
-                    (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
-                    (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
-                    (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
                     _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -226,8 +226,8 @@ fn export_for_screens_includes_the_fill_unless_unchecked() {
     assert_eq!(s.execute("document.exportSettings", &json!({})).unwrap()["settings"]["includeArtboardFill"], false, "remembered");
     assert!(s.execute("document.exportForScreens", &json!({"includeArtboardFill": "no", "formats": [{"format": "png"}]})).is_err());
     // A document row's artboard keeps its color, as a color.
-    let r = screens(&mut s, json!({"formats": [{"format": "vectorcraft"}]}));
-    let back = vectorcraft_format::load(&b64(&r["files"][0])).unwrap();
+    let r = screens(&mut s, json!({"formats": [{"format": "vectorwaraq"}]}));
+    let back = vectorwaraq_format::load(&b64(&r["files"][0])).unwrap();
     assert_eq!(back.artboards[0].color, s.doc().unwrap().doc.artboards[0].color);
     assert_eq!(back.layers.len(), 1, "not as art");
 }

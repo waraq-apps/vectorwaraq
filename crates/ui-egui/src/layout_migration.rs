@@ -13,14 +13,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use craft::behavior::dock::{
+use waraq::behavior::dock::{
     Column, ColumnLocation, DockEdge, DockPlacement, Floating, Group, GroupLocation, Layout, Location, MAX_DEPTH, MAX_PANELS, Node, SplitSize,
     Workspace,
 };
-use craft::behavior::flow::Axis;
+use waraq::behavior::flow::Axis;
 use std::sync::Arc;
 // PLAN: assumed path of the rail's slot memory (ui-panels/src/rails/tool/data.rs).
-use craft::ui::rails::{LastUsed, SlotId};
+use waraq::ui::rails::{LastUsed, SlotId};
 use egui::{Rect, pos2, vec2};
 use serde_json::{Map, Value};
 
@@ -547,7 +547,7 @@ fn hidden_place(toolbar: &CustomToolbar, steps: u16) -> Location<String> {
 fn slot_memory(slot_tool: &BTreeMap<String, String>) -> LastUsed<String> {
     let mut memory = LastUsed::default();
     for (first, tool) in slot_tool.iter().take(MAX_LEGACY_GROUPS) {
-        if let Some(slot) = slot_of(first).filter(|_| vectorcraft_tools::tool_info(tool).is_some()) {
+        if let Some(slot) = slot_of(first).filter(|_| vectorwaraq_tools::tool_info(tool).is_some()) {
             memory.set(slot, tool.clone());
         }
     }
@@ -556,7 +556,7 @@ fn slot_memory(slot_tool: &BTreeMap<String, String>) -> LastUsed<String> {
 
 /// A slot's id: the index of its first tool among all tools.
 fn slot_of(first: &str) -> Option<SlotId> {
-    vectorcraft_tools::catalog::all_tools().position(|t| t.id == first).and_then(|i| SlotId::try_from(i).ok())
+    vectorwaraq_tools::catalog::all_tools().position(|t| t.id == first).and_then(|i| SlotId::try_from(i).ok())
 }
 
 /// The canvas beside a dock of `columns` (from the window edge inwards) at the end edge.

@@ -3,21 +3,21 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use craft::ui::dialog::{DialogId, StackDialog};
-use craft::ui::patterns::form_dialogs::HostedSaveForWeb;
-use craft::ui::shell::WindowDialogs;
+use waraq::ui::dialog::{DialogId, StackDialog};
+use waraq::ui::patterns::form_dialogs::HostedSaveForWeb;
+use waraq::ui::shell::WindowDialogs;
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::*;
 use crate::dialogs::tests_export::{answer_saves, save_panel};
-use crate::{Services, VectorcraftApp};
+use crate::{Services, VectorwaraqApp};
 
 pub(super) type Log = Rc<RefCell<Vec<String>>>;
 
 /// An app with a 60×40 pt document (an ellipse), whose save panel answers `<dir>/<suggested name>`; `web`
 /// downloads instead (into the log). Its window context is the one [`frame`] runs.
-pub(super) fn app(dir: &std::path::Path, web: bool) -> (VectorcraftApp, Log) {
+pub(super) fn app(dir: &std::path::Path, web: bool) -> (VectorwaraqApp, Log) {
     let log = Log::default();
     let l = log.clone();
     let mut services = Services::default();
@@ -27,7 +27,7 @@ pub(super) fn app(dir: &std::path::Path, web: bool) -> (VectorcraftApp, Log) {
             Ok(())
         }));
     }
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     // The files go to disk, where the tests read them back.
     app.services.write = Some(Box::new(|path: &str, bytes: &[u8]| std::fs::write(path, bytes).map_err(|e| e.to_string())));
     let dir = dir.to_path_buf();
@@ -40,7 +40,7 @@ pub(super) fn app(dir: &std::path::Path, web: bool) -> (VectorcraftApp, Log) {
 }
 
 /// Two distinct export regions: 60×40 red and 32×24 blue, with no antialiased edges at the sample.
-fn two_artboards(dir: &std::path::Path) -> VectorcraftApp {
+fn two_artboards(dir: &std::path::Path) -> VectorwaraqApp {
     let (mut app, _) = app(dir, false);
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 60, "height": 40})).unwrap();
     app.run("paint.setFill", json!({"color": "#ff0000"})).unwrap();
@@ -50,32 +50,32 @@ fn two_artboards(dir: &std::path::Path) -> VectorcraftApp {
     app
 }
 
-pub(super) fn host(app: &VectorcraftApp) -> WindowDialogs {
+pub(super) fn host(app: &VectorwaraqApp) -> WindowDialogs {
     app.dialogs().expect("the app has a window")
 }
 
-fn is_open(app: &VectorcraftApp) -> bool {
+fn is_open(app: &VectorwaraqApp) -> bool {
     host(app).with(|h| h.get::<HostedSaveForWeb>().is_some())
 }
 
-pub(super) fn id(app: &VectorcraftApp) -> DialogId {
+pub(super) fn id(app: &VectorwaraqApp) -> DialogId {
     host(app).with(|h| h.get::<HostedSaveForWeb>().map(StackDialog::id)).expect("Save for Web is open")
 }
 
 /// The open dialog's values, as automation lists them.
-fn fields(app: &VectorcraftApp) -> Value {
+fn fields(app: &VectorwaraqApp) -> Value {
     host(app).with(|h| h.get::<HostedSaveForWeb>().and_then(StackDialog::json_fields)).expect("the dialog lists its values")
 }
 
 /// Sets the field `key` as the user editing that control would.
-pub(super) fn set(app: &mut VectorcraftApp, key: &str, value: Value) {
+pub(super) fn set(app: &mut VectorwaraqApp, key: &str, value: Value) {
     let ctx = app.ui_ctx.clone().expect("the app has a window");
     let id = id(app);
     host(app).with(|h| h.set_json_field(&ctx, id, key, value)).unwrap();
 }
 
 /// One frame of the host and the pump; returns what the frame asked the platform to open.
-fn frame_opened(app: &mut VectorcraftApp) -> Vec<String> {
+fn frame_opened(app: &mut VectorwaraqApp) -> Vec<String> {
     let ctx = app.ui_ctx.clone().expect("the app has a window");
     let host = host(app);
     let mut out = ctx.run_ui(Default::default(), |ui| {
@@ -95,25 +95,25 @@ fn frame_opened(app: &mut VectorcraftApp) -> Vec<String> {
         .collect()
 }
 
-pub(super) fn frame(app: &mut VectorcraftApp) {
+pub(super) fn frame(app: &mut VectorwaraqApp) {
     frame_opened(app);
 }
 
 /// Enough frames for a request to be filed, answered and shown.
-fn settle(app: &mut VectorcraftApp) {
+fn settle(app: &mut VectorwaraqApp) {
     for _ in 0..4 {
         frame(app);
     }
 }
 
 /// The URLs the next frame asks the platform to open.
-fn opened(app: &mut VectorcraftApp) -> Vec<String> {
+fn opened(app: &mut VectorwaraqApp) -> Vec<String> {
     frame_opened(app)
 }
 
 /// Presses Save… (the dialog asks for a path, the scripted panel answers, the dialog closes and the
 /// pump writes the files).
-pub(super) fn confirm(app: &mut VectorcraftApp) {
+pub(super) fn confirm(app: &mut VectorwaraqApp) {
     let ctx = app.ui_ctx.clone().expect("the app has a window");
     let id = id(app);
     host(app).with(|h| h.confirm_by_id(&ctx, id));
@@ -122,13 +122,13 @@ pub(super) fn confirm(app: &mut VectorcraftApp) {
     settle(app);
 }
 
-pub(super) fn save(app: &mut VectorcraftApp) {
+pub(super) fn save(app: &mut VectorwaraqApp) {
     confirm(app);
     assert!(!is_open(app), "Save closes the dialog");
 }
 
 /// Closes the dialog with Cancel.
-fn close(app: &mut VectorcraftApp) {
+fn close(app: &mut VectorwaraqApp) {
     let ctx = app.ui_ctx.clone().expect("the app has a window");
     let id = id(app);
     host(app).with(|h| h.cancel_by_id(&ctx, id));
@@ -143,7 +143,7 @@ fn pixels(path: impl AsRef<std::path::Path>) -> image::RgbaImage {
 fn opens_on_the_artboard_tools_active_artboard_and_exports_it() {
     let mut outputs = Vec::new();
     for remembered in [false, true] {
-        let dir = vectorcraft_testkit::temp_dir(if remembered { "sfw-active-remembered" } else { "sfw-active-default" });
+        let dir = vectorwaraq_testkit::temp_dir(if remembered { "sfw-active-remembered" } else { "sfw-active-default" });
         let mut app = two_artboards(&dir);
         if remembered {
             app.run("webExport.settings", json!({"artboard": 0, "quality": 70})).unwrap();
@@ -165,7 +165,7 @@ fn opens_on_the_artboard_tools_active_artboard_and_exports_it() {
 #[test]
 fn opens_on_the_active_artboard_with_the_selection_tool_and_exports_it() {
     for (active, size, color) in [(1, (32, 24), [0, 0, 255, 255]), (0, (60, 40), [255, 0, 0, 255])] {
-        let dir = vectorcraft_testkit::temp_dir(&format!("sfw-selection-active-{active}"));
+        let dir = vectorwaraq_testkit::temp_dir(&format!("sfw-selection-active-{active}"));
         let mut app = two_artboards(&dir);
         app.run("webExport.settings", json!({"artboard": 1 - active, "format": "png24", "quality": 73})).unwrap();
         let saved = app.session.last_web_settings().to_json();
@@ -186,7 +186,7 @@ fn opens_on_the_active_artboard_with_the_selection_tool_and_exports_it() {
 
 #[test]
 fn explicit_artboard_changes_update_the_preview_and_saved_pixels() {
-    let dir = vectorcraft_testkit::temp_dir("sfw-explicit-artboard");
+    let dir = vectorwaraq_testkit::temp_dir("sfw-explicit-artboard");
     let mut app = two_artboards(&dir);
     app.run("tool.select", json!({"tool": "artboard"})).unwrap();
     app.run("tool.setOption", json!({"key": "active", "value": 1})).unwrap();
@@ -214,7 +214,7 @@ fn explicit_artboard_changes_update_the_preview_and_saved_pixels() {
 
 #[test]
 fn opening_uses_the_active_artboard_in_a_multiselection_and_preserves_other_settings() {
-    let dir = vectorcraft_testkit::temp_dir("sfw-settings-artboard");
+    let dir = vectorwaraq_testkit::temp_dir("sfw-settings-artboard");
     let mut app = two_artboards(&dir);
     app.run("webExport.settings", json!({"preset": "JPEG, quality 50", "artboard": 0, "quality": 73, "width": 96, "metadata": "all"})).unwrap();
     let saved = app.session.last_web_settings();
@@ -241,7 +241,7 @@ fn opening_uses_the_active_artboard_in_a_multiselection_and_preserves_other_sett
 
 #[test]
 fn a_remembered_artboard_missing_from_another_document_falls_back_to_its_first() {
-    let dir = vectorcraft_testkit::temp_dir("sfw-other-document");
+    let dir = vectorwaraq_testkit::temp_dir("sfw-other-document");
     let mut app = two_artboards(&dir);
     app.run("webExport.settings", json!({"artboard": 1, "format": "png24"})).unwrap();
     app.run("file.new", json!({"width": 20, "height": 12})).unwrap();
@@ -262,7 +262,7 @@ fn a_remembered_artboard_missing_from_another_document_falls_back_to_its_first()
 
 #[test]
 fn explicit_command_artboards_override_the_ui_active_artboard() {
-    let dir = vectorcraft_testkit::temp_dir("sfw-api-artboard");
+    let dir = vectorwaraq_testkit::temp_dir("sfw-api-artboard");
     let mut app = two_artboards(&dir);
     app.run("tool.select", json!({"tool": "artboard"})).unwrap();
     for (active, explicit, size, color) in [(0, 1, (32, 24), [0, 0, 255, 255]), (1, 0, (60, 40), [255, 0, 0, 255])] {
@@ -281,7 +281,7 @@ fn explicit_command_artboards_override_the_ui_active_artboard() {
 
 #[test]
 fn save_remembers_and_writes_and_done_only_remembers() {
-    let dir = vectorcraft_testkit::temp_dir("sfw-save");
+    let dir = vectorwaraq_testkit::temp_dir("sfw-save");
     let (mut app, _) = app(&dir, false);
     app.run("file.saveForWeb", json!({})).unwrap();
     // A preset field loads the preset; the keys set after it win.
@@ -300,7 +300,7 @@ fn save_remembers_and_writes_and_done_only_remembers() {
     set(&mut app, "choice", json!("done"));
     confirm(&mut app);
     assert!(!is_open(&app));
-    assert_eq!(app.session.last_web_settings().format, vectorcraft_engine::cmd::webexport::WebFormat::Png24);
+    assert_eq!(app.session.last_web_settings().format, vectorwaraq_engine::cmd::webexport::WebFormat::Png24);
     assert!(!dir.join("Untitled-1.png").exists());
     // Bad settings keep the dialog open, with nothing written and the reason in the status line.
     app.run("file.saveForWeb", json!({})).unwrap();
@@ -314,7 +314,7 @@ fn save_remembers_and_writes_and_done_only_remembers() {
 
 #[test]
 fn save_for_web_download_waits_for_the_original_drawing() {
-    let dir = vectorcraft_testkit::temp_dir("sfw-original-download");
+    let dir = vectorwaraq_testkit::temp_dir("sfw-original-download");
     let (mut app, downloads) = app(&dir, true);
     app.run("file.saveForWeb", json!({})).unwrap();
     set(&mut app, "format", json!("png24"));
@@ -333,7 +333,7 @@ fn save_for_web_download_waits_for_the_original_drawing() {
 
 #[test]
 fn save_for_web_does_not_write_another_drawing_when_the_picker_returns() {
-    let dir = vectorcraft_testkit::temp_dir("sfw-original-picker");
+    let dir = vectorwaraq_testkit::temp_dir("sfw-original-picker");
     let (mut app, _) = app(&dir, false);
     app.run("file.new", json!({"width": 26, "height": 20, "name": "Other drawing"})).unwrap();
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 26, "height": 20})).unwrap();
@@ -357,11 +357,11 @@ fn save_for_web_does_not_write_another_drawing_when_the_picker_returns() {
 
 #[test]
 fn save_for_web_requires_a_fresh_approval_after_file_revert() {
-    let dir = vectorcraft_testkit::TempDir::new("sfw-revert-output");
-    let source = vectorcraft_testkit::TempDir::new("sfw-revert-drawing");
+    let dir = vectorwaraq_testkit::TempDir::new("sfw-revert-output");
+    let source = vectorwaraq_testkit::TempDir::new("sfw-revert-drawing");
     let (mut app, _) = app(dir.as_ref(), false);
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
-    let path = source.join("Source.vectorcraft");
+    let path = source.join("Source.vectorwaraq");
     app.run("file.saveAs", json!({"path": path})).unwrap();
     app.run("shape.rectangle", json!({"x": 5, "y": 5, "width": 10, "height": 10})).unwrap();
     let original = app.session.active().unwrap();
@@ -395,7 +395,7 @@ fn save_for_web_requires_a_fresh_approval_after_file_revert() {
 /// and stays remembered after Done.
 #[test]
 fn save_keeps_the_remembered_transparency_dither() {
-    let dir = vectorcraft_testkit::temp_dir("sfw-tdither");
+    let dir = vectorwaraq_testkit::temp_dir("sfw-tdither");
     let (mut app, _) = app(&dir, false);
     let mut written = vec![];
     for method in ["none", "noise"] {
@@ -407,7 +407,7 @@ fn save_keeps_the_remembered_transparency_dither() {
         std::fs::remove_file(&path).unwrap();
         assert_eq!(app.session.last_web_settings().transparency_dither.id(), method, "remembered");
         let expected = app.session.execute("document.exportForWeb", &json!({"format": "gif", "transparencyDither": method})).unwrap();
-        assert_eq!(expected["files"][0]["dataBase64"].as_str().and_then(vectorcraft_format::base64_decode).as_ref(), written.last());
+        assert_eq!(expected["files"][0]["dataBase64"].as_str().and_then(vectorwaraq_format::base64_decode).as_ref(), written.last());
     }
     assert_ne!(written[0], written[1], "the partly transparent edge is dithered");
     app.run("file.saveForWeb", json!({})).unwrap();
@@ -418,7 +418,7 @@ fn save_keeps_the_remembered_transparency_dither() {
 
 #[test]
 fn html_output_with_slices_saves_the_page_and_images() {
-    let dir = vectorcraft_testkit::temp_dir("sfw-html");
+    let dir = vectorwaraq_testkit::temp_dir("sfw-html");
     let (mut app, _) = app(&dir, false);
     app.run("object.slice.create", json!({"x": 0, "y": 0, "width": 30, "height": 20})).unwrap();
     app.run("file.saveForWeb", json!({})).unwrap();
@@ -433,7 +433,7 @@ fn html_output_with_slices_saves_the_page_and_images() {
 
 #[test]
 fn the_web_downloads_and_has_no_browser_preview() {
-    let dir = vectorcraft_testkit::temp_dir("sfw-web");
+    let dir = vectorwaraq_testkit::temp_dir("sfw-web");
     let (mut app, log) = app(&dir, true);
     let r = app.run("file.saveForWeb", json!({"format": "png8", "output": "html"})).unwrap();
     assert_eq!(r["files"], json!(["Untitled-1.html", "images/Untitled-1.png"]));
@@ -451,7 +451,7 @@ fn preview_in_browser_stays_in_its_folder_and_is_the_persons_to_open() {
     {
         assert_eq!(preview_folders::preview_name(title), name, "{title}");
     }
-    let dir = vectorcraft_testkit::temp_dir("sfw-browser-automation");
+    let dir = vectorwaraq_testkit::temp_dir("sfw-browser-automation");
     let (mut app, _) = app(&dir, false);
     app.ui.answering_control = true;
     assert!(app.run("file.saveForWeb.browser", json!({"format": "jpg"})).unwrap_err().contains("opens another app"));
@@ -461,7 +461,7 @@ fn preview_in_browser_stays_in_its_folder_and_is_the_persons_to_open() {
 
 #[test]
 fn preview_in_browser_opens_the_page() {
-    let dir = vectorcraft_testkit::temp_dir("sfw-browser");
+    let dir = vectorwaraq_testkit::temp_dir("sfw-browser");
     let (mut app, _) = app(&dir, false);
     let r = app.run("file.saveForWeb.browser", json!({"format": "jpg"})).unwrap();
     let page = r["path"].as_str().unwrap().to_string();
@@ -474,7 +474,7 @@ fn preview_in_browser_opens_the_page() {
 /// A preview whose export fails opens nothing and removes the folder made for it.
 #[test]
 fn a_failed_browser_preview_removes_its_folder() {
-    let tmp = vectorcraft_testkit::temp_dir("sfw-browser-failed");
+    let tmp = vectorwaraq_testkit::temp_dir("sfw-browser-failed");
     preview_folders::TEST_TMP.set(Some(tmp.clone()));
     let (mut app, _) = app(&tmp, false);
     assert!(app.run("file.saveForWeb.browser", json!({"format": "bogus"})).is_err());
@@ -488,7 +488,7 @@ fn a_failed_browser_preview_removes_its_folder() {
 /// first page and its image as they were.
 #[test]
 fn a_later_browser_preview_leaves_an_earlier_one_alone() {
-    let dir = vectorcraft_testkit::temp_dir("sfw-browser-two");
+    let dir = vectorwaraq_testkit::temp_dir("sfw-browser-two");
     let (mut first, _) = app(&dir, false);
     let (mut second, _) = app(&dir, false);
     let page = |r: serde_json::Value| r["path"].as_str().unwrap().to_string();
@@ -509,7 +509,7 @@ fn a_later_browser_preview_leaves_an_earlier_one_alone() {
 /// older, and keeps younger ones.
 #[test]
 fn a_browser_preview_removes_old_previews() {
-    let root = vectorcraft_testkit::temp_dir("sfw-browser-old").join("previews");
+    let root = vectorwaraq_testkit::temp_dir("sfw-browser-old").join("previews");
     let _ = std::fs::remove_dir_all(&root);
     let earlier = preview_folders::preview_folder(&root, std::time::Duration::from_secs(3600)).unwrap();
     std::fs::create_dir_all(format!("{earlier}/images")).unwrap();
@@ -530,7 +530,7 @@ fn a_browser_preview_removes_old_previews() {
 /// `<digits>-<digits>`, and a file with a preview folder's name.
 #[test]
 fn a_browser_preview_removes_only_preview_folders() {
-    let root = vectorcraft_testkit::temp_dir("sfw-browser-filter").join("previews");
+    let root = vectorwaraq_testkit::temp_dir("sfw-browser-filter").join("previews");
     let _ = std::fs::remove_dir_all(&root);
     let earlier = preview_folders::preview_folder(&root, std::time::Duration::from_secs(3600)).unwrap();
     let folders = ["notes", "12-", "-3", "12-3a", "a12-3", "12_3"];
@@ -552,11 +552,11 @@ fn a_browser_preview_removes_only_preview_folders() {
     assert_eq!(std::fs::read_dir(&root).unwrap().count(), folders.len() + files.len() + 1);
 }
 
-/// When `VectorCraft Save for Web` in the temporary folder is a file, the preview goes to a new
+/// When `VectorWaraq Save for Web` in the temporary folder is a file, the preview goes to a new
 /// folder of its own in the temporary folder, and the file stays as it was.
 #[test]
 fn a_browser_preview_goes_beside_a_root_that_is_not_a_folder() {
-    let tmp = vectorcraft_testkit::temp_dir("sfw-browser-file-root");
+    let tmp = vectorwaraq_testkit::temp_dir("sfw-browser-file-root");
     let root = tmp.join("VectorWaraq Save for Web");
     std::fs::write(&root, b"a file").unwrap();
     let keep = std::time::Duration::ZERO;
@@ -574,7 +574,7 @@ fn a_browser_preview_goes_beside_a_root_that_is_not_a_folder() {
 /// ones and other entries stay.
 #[test]
 fn a_browser_preview_removes_old_folders_made_beside_the_root() {
-    let tmp = vectorcraft_testkit::temp_dir("sfw-browser-beside-old");
+    let tmp = vectorwaraq_testkit::temp_dir("sfw-browser-beside-old");
     let root = tmp.join("VectorWaraq Save for Web");
     let _ = std::fs::remove_dir_all(&root);
     std::fs::write(&root, b"a file").unwrap();
@@ -609,7 +609,7 @@ fn mode(path: impl AsRef<std::path::Path>) -> u32 {
 #[test]
 fn a_browser_preview_makes_private_folders() {
     use std::os::unix::fs::PermissionsExt;
-    let tmp = vectorcraft_testkit::temp_dir("sfw-browser-private");
+    let tmp = vectorwaraq_testkit::temp_dir("sfw-browser-private");
     let root = tmp.join("previews");
     let _ = std::fs::remove_dir_all(&root);
     let dir = preview_folders::preview_folder(&root, std::time::Duration::from_secs(3600)).unwrap();
@@ -630,7 +630,7 @@ fn a_browser_preview_makes_private_folders() {
 #[test]
 fn a_browser_preview_refuses_a_linked_root() {
     use std::os::unix::fs::symlink;
-    let tmp = vectorcraft_testkit::temp_dir("sfw-browser-linked-root");
+    let tmp = vectorwaraq_testkit::temp_dir("sfw-browser-linked-root");
     let elsewhere = tmp.join("elsewhere");
     std::fs::create_dir_all(elsewhere.join("5-1")).unwrap();
     let root = tmp.join("VectorWaraq Save for Web");
@@ -651,7 +651,7 @@ fn a_browser_preview_refuses_a_linked_root() {
 #[test]
 fn a_browser_preview_refuses_a_root_others_can_write_to() {
     use std::os::unix::fs::PermissionsExt;
-    let root = vectorcraft_testkit::temp_dir("sfw-browser-shared-root").join("previews");
+    let root = vectorwaraq_testkit::temp_dir("sfw-browser-shared-root").join("previews");
     let keep = std::time::Duration::ZERO;
     for bits in [0o777, 0o770, 0o703] {
         let _ = std::fs::remove_dir_all(&root);
@@ -670,7 +670,7 @@ fn a_browser_preview_refuses_a_root_others_can_write_to() {
 #[test]
 fn a_browser_preview_leaves_a_link_named_like_a_preview_folder() {
     use std::os::unix::fs::symlink;
-    let tmp = vectorcraft_testkit::temp_dir("sfw-browser-link-entry");
+    let tmp = vectorwaraq_testkit::temp_dir("sfw-browser-link-entry");
     let root = tmp.join("previews");
     let _ = std::fs::remove_dir_all(&root);
     let outside = tmp.join("outside");
@@ -688,7 +688,7 @@ fn a_browser_preview_leaves_a_link_named_like_a_preview_folder() {
 #[cfg(unix)]
 #[test]
 fn a_browser_preview_leaves_what_another_user_owns() {
-    let root = vectorcraft_testkit::temp_dir("sfw-browser-other-user").join("previews");
+    let root = vectorwaraq_testkit::temp_dir("sfw-browser-other-user").join("previews");
     let _ = std::fs::remove_dir_all(&root);
     let keep = std::time::Duration::ZERO;
     let theirs = preview_folders::preview_folder(&root, keep).unwrap();
@@ -708,7 +708,7 @@ fn a_browser_preview_leaves_what_another_user_owns() {
 /// the preview makes a new, empty one.
 #[test]
 fn a_browser_preview_skips_a_folder_an_earlier_process_left() {
-    let root = vectorcraft_testkit::temp_dir("sfw-browser-reused").join("previews");
+    let root = vectorwaraq_testkit::temp_dir("sfw-browser-reused").join("previews");
     let _ = std::fs::remove_dir_all(&root);
     let keep = std::time::Duration::from_secs(3600);
     let earlier = preview_folders::preview_folder(&root, keep).unwrap();
@@ -734,39 +734,39 @@ fn saving_says_in_the_status_bar_when_an_image_could_not_be_decoded() {
         let __dyn: image::DynamicImage = (image::RgbaImage::from_pixel(64, 32, image::Rgba([200, 30, 30, 255]))).into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
-    let place = |app: &mut VectorcraftApp| vectorcraft_testkit::fixtures::place_cut_png(&mut app.session, &png, json!({"at": [30, 20]}));
-    let dir = vectorcraft_testkit::temp_dir("sfw-undecoded");
+    let place = |app: &mut VectorwaraqApp| vectorwaraq_testkit::fixtures::place_cut_png(&mut app.session, &png, json!({"at": [30, 20]}));
+    let dir = vectorwaraq_testkit::temp_dir("sfw-undecoded");
     let (mut desktop, _) = app(&dir, false);
     desktop.run("file.saveForWeb", json!({"format": "png24"})).unwrap();
     // The save panel answers on the next poll.
@@ -789,13 +789,13 @@ fn saving_says_in_the_status_bar_when_an_image_could_not_be_decoded() {
 }
 
 /// The bytes of the `document.exportForWeb.preview` encode of `params`.
-fn encoded_bytes(app: &mut VectorcraftApp, params: Value) -> u64 {
+fn encoded_bytes(app: &mut VectorwaraqApp, params: Value) -> u64 {
     app.session.execute("document.exportForWeb.preview", &params).unwrap()["bytes"].as_u64().unwrap()
 }
 
 #[test]
 fn optimize_to_file_size_takes_the_settings_that_fit() {
-    let dir = vectorcraft_testkit::temp_dir("sfw-optimize");
+    let dir = vectorwaraq_testkit::temp_dir("sfw-optimize");
     let (mut app, _) = app(&dir, false);
     app.run("file.saveForWeb", json!({})).unwrap();
     set(&mut app, "format", json!("jpeg"));
@@ -832,7 +832,7 @@ fn optimize_to_file_size_takes_the_settings_that_fit() {
     assert_eq!(app.session.last_web_settings().quality as u64, quality);
     // The result drops when the art it measured changes: a new shape, a cleared selection (which
     // decides the slices Save writes, and leaves the revision as it is) or a selected slice.
-    let plant = |app: &mut VectorcraftApp| {
+    let plant = |app: &mut VectorwaraqApp| {
         let mut current = found.clone();
         current["art"] = json!(art_key(app));
         app.web_export.optimized = Some(current);
@@ -860,7 +860,7 @@ fn optimize_to_file_size_takes_the_settings_that_fit() {
 
 #[test]
 fn optimize_to_file_size_starts_at_the_size_of_the_slices_files() {
-    let dir = vectorcraft_testkit::temp_dir("sfw-optimize-slices");
+    let dir = vectorwaraq_testkit::temp_dir("sfw-optimize-slices");
     let (mut app, _) = app(&dir, false);
     app.run("object.slice.create", json!({"x": 0, "y": 0, "width": 30, "height": 20})).unwrap();
     app.run("file.saveForWeb", json!({})).unwrap();
@@ -882,7 +882,7 @@ fn optimize_to_file_size_starts_at_the_size_of_the_slices_files() {
 
 #[test]
 fn optimize_to_file_size_starts_at_the_size_of_the_art_as_it_is_now() {
-    let dir = vectorcraft_testkit::temp_dir("sfw-optimize-revision");
+    let dir = vectorwaraq_testkit::temp_dir("sfw-optimize-revision");
     let (mut app, _) = app(&dir, false);
     app.run("file.saveForWeb", json!({})).unwrap();
     set(&mut app, "format", json!("png24"));
@@ -904,7 +904,7 @@ fn optimize_to_file_size_starts_at_the_size_of_the_art_as_it_is_now() {
 fn params_text_names_the_dialog_key_ui_inspect_lists() {
     const COMMAND: &str = "file.saveForWeb";
     let doc = crate::menus::UI_COMMANDS.iter().find(|c| c.0 == COMMAND).expect("registered").3;
-    let dir = vectorcraft_testkit::temp_dir("sfw-dialog-key");
+    let dir = vectorwaraq_testkit::temp_dir("sfw-dialog-key");
     let (mut app, _) = app(&dir, false);
     app.run(COMMAND, json!({})).unwrap();
     let ctx = app.ui_ctx.clone().unwrap();

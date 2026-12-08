@@ -4,26 +4,26 @@
 //! runs `addon.select.byArtboards` with the relation chosen; Select by Link Status
 //! ([`link_status`], #5526); and Edit Points Only ([`points_only`]).
 
-use craft::behavior::{Selection, keyed};
-use craft::i18n::Folder;
-use craft::i18n::matcher::Matcher;
-use craft::menu::Node;
-use craft::ui::buttons::Button;
-use craft::ui::contract::{ActivateOn, Bind, CollectionEvent, Entry, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, StackDialog, dialog_id, serde_fields, set_serde_field};
-use craft::ui::display::{Shade, Text};
-use craft::ui::form::Field;
-use craft::ui::layout_components::Row;
-use craft::ui::list::{List, ListRow};
-use craft::ui::patterns::form_dialogs::{FormDialog, FormOutput};
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::{Env, Label};
-use craft::ui::text::TextField;
+use waraq::behavior::{Selection, keyed};
+use waraq::i18n::Folder;
+use waraq::i18n::matcher::Matcher;
+use waraq::menu::Node;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{ActivateOn, Bind, CollectionEvent, Entry, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, StackDialog, dialog_id, serde_fields, set_serde_field};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::Row;
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::patterns::form_dialogs::{FormDialog, FormOutput};
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::{Env, Label};
+use waraq::ui::text::TextField;
 use egui::Ui;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::menus::{Sep, cp};
 
 pub mod link_status;
@@ -83,7 +83,7 @@ pub(crate) struct ArtboardsDialog {
 }
 
 /// Opens the dialog on the active artboard chosen, Overlapping.
-pub(crate) fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let unit = app.session.general_unit();
     let rows: Vec<(String, String)> = app
         .session
@@ -210,7 +210,7 @@ fn body(ui: &mut Ui, fields: &mut Fields, rows: &[(String, String)], go_to: &mut
 /// Each frame: runs what the dialog asked for. A double click fits that artboard in the window
 /// (`view.goToArtboard`, as a double-click on its number in the Artboards panel does) and the dialog
 /// stays open; OK selects the objects, after the dialog closed.
-pub(crate) fn pump(app: &mut VectorcraftApp, _: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     let id = dialog_id(KIND);
     let (answer, go_to) =

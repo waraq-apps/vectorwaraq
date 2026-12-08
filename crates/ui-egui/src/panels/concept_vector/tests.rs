@@ -6,10 +6,10 @@ use std::sync::Arc;
 
 use egui::{Color32, Pos2, Rect, vec2};
 use serde_json::json;
-use vectorcraft_doc::NodeKind;
-use vectorcraft_engine::Session;
-use vectorcraft_engine::concept_vector::{Capabilities, Provider, ProviderError, Request, Steps, Style, Variation, VectorPath, offline};
-use vectorcraft_geom::{PathData, Point, SubPath};
+use vectorwaraq_doc::NodeKind;
+use vectorwaraq_engine::Session;
+use vectorwaraq_engine::concept_vector::{Capabilities, Provider, ProviderError, Request, Steps, Style, Variation, VectorPath, offline};
+use vectorwaraq_geom::{PathData, Point, SubPath};
 
 use super::{
     CANCEL, GENERATE, ID, OPEN, PREVIEW_H, PREVIEW_POINTS, Work, art_rect, cancel, elements, finish, generate, insert, poll, preview, preview_width,
@@ -17,10 +17,10 @@ use super::{
 };
 use crate::tests_labels::painted_text;
 use crate::tests_removeanchors::{at, click_control, control_frame, has, properties_frame};
-use crate::{VectorcraftApp, menus};
+use crate::{VectorwaraqApp, menus};
 
 /// Waits for the run on its thread to end and keeps its results, as `poll` does once they are there.
-fn wait(app: &mut VectorcraftApp) {
+fn wait(app: &mut VectorwaraqApp) {
     let Some(r) = app.concept_runs.running.take() else { return };
     let Work::Thread(rx) = &r.work else { panic!("the run is not on a thread") };
     let done = rx.recv().ok();
@@ -28,7 +28,7 @@ fn wait(app: &mut VectorcraftApp) {
 }
 
 /// The styles made so far of a run made one part a frame.
-fn made_so_far(app: &VectorcraftApp) -> Option<usize> {
+fn made_so_far(app: &VectorwaraqApp) -> Option<usize> {
     match &app.concept_runs.running.as_ref()?.work {
         Work::Frames(_, made) => Some(made.styles_done()),
         Work::Thread(_) | Work::Queued(_) => None,
@@ -52,19 +52,19 @@ fn png(w: u32, h: u32) -> Vec<u8> {
 }
 
 /// An app with a 400 × 300 document and one embedded image of 40 × 30 pixels, selected.
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
-    let data = vectorcraft_format::base64_encode(&png(40, 30));
+    let data = vectorwaraq_format::base64_encode(&png(40, 30));
     app.run("file.place", json!({"name": "art.png", "dataBase64": data, "link": false, "at": [60, 60]})).unwrap();
     app
 }
 
-fn undo_steps(app: &VectorcraftApp) -> usize {
+fn undo_steps(app: &VectorwaraqApp) -> usize {
     app.session.doc().unwrap().history.undo.len()
 }
 
-fn root_count(app: &VectorcraftApp) -> usize {
+fn root_count(app: &VectorwaraqApp) -> usize {
     app.session.doc().unwrap().doc.layers.iter().map(|l| l.children().map_or(0, |c| c.len())).sum()
 }
 
@@ -73,7 +73,7 @@ fn the_panel_is_registered_with_a_bundled_icon_and_opens_from_window() {
     let row = crate::state::ICON_PANELS.iter().find(|(id, ..)| *id == ID).expect("registered");
     assert_eq!(row.1, "Concept to Vector");
     crate::icons::register();
-    assert!(craft::ui::primitives::has_icon(&craft::behavior::IconId::new(row.2)), "{}", row.2);
+    assert!(waraq::ui::primitives::has_icon(&waraq::behavior::IconId::new(row.2)), "{}", row.2);
     let mut app = app();
     let item = menus::menu_entries(&app).into_iter().find(|e| e.path == ["Window"] && e.label == "Concept to Vector").expect("Window item");
     let (id, p) = menus::click_target(&item.label, item.command.as_deref().unwrap(), &item.params);
@@ -87,10 +87,10 @@ fn the_panel_is_registered_with_a_bundled_icon_and_opens_from_window() {
 #[test]
 fn object_and_context_menus_open_it_for_one_image_only() {
     let mut app = app();
-    let object = |app: &VectorcraftApp| {
+    let object = |app: &VectorwaraqApp| {
         menus::menu_entries(app).into_iter().find(|e| e.path == ["Object"] && e.label == "Concept to Vector…").expect("Object item")
     };
-    let in_context = |app: &VectorcraftApp| menus::context_entries(app).iter().any(|e| e.label == "Concept to Vector…");
+    let in_context = |app: &VectorwaraqApp| menus::context_entries(app).iter().any(|e| e.label == "Concept to Vector…");
     assert!(object(&app).enabled && in_context(&app));
     let item = object(&app);
     let (id, p) = menus::click_target(&item.label, item.command.as_deref().unwrap(), &item.params);
@@ -263,7 +263,7 @@ fn generate_after_cancel_waits_for_the_canceled_thread() {
     generate(&mut app).unwrap();
     cancel(&mut app);
     generate(&mut app).unwrap();
-    let queued = |app: &VectorcraftApp| matches!(app.concept_runs.running.as_ref().map(|r| &r.work), Some(Work::Queued(_)));
+    let queued = |app: &VectorwaraqApp| matches!(app.concept_runs.running.as_ref().map(|r| &r.work), Some(Work::Queued(_)));
     assert!(queued(&app), "the new run waits");
     poll(&mut app);
     assert!(queued(&app), "while the canceled thread is still going");
@@ -359,7 +359,7 @@ fn the_cancel_command_stops_a_run_as_the_button_does() {
     assert!(menus::enabled(&app, CANCEL));
     assert_eq!(app.run(CANCEL, json!({})).unwrap(), json!({"canceled": 1}));
     assert!(!app.concept_runs.busy() && !menus::enabled(&app, CANCEL));
-    assert_eq!(app.ui.status, vectorcraft_engine::EngineError::Cancelled.to_string());
+    assert_eq!(app.ui.status, vectorwaraq_engine::EngineError::Cancelled.to_string());
     poll(&mut app);
     assert!(app.concept_runs.shown.is_none());
 }
@@ -445,7 +445,7 @@ fn previews_paint_paths_in_their_order() {
 /// A path's elements, made as they are taken, are the elements of its converted path.
 #[test]
 fn preview_elements_match_the_converted_path() {
-    let mut bp = vectorcraft_geom::BezPath::new();
+    let mut bp = vectorwaraq_geom::BezPath::new();
     bp.move_to((0.0, 0.0));
     bp.line_to((10.0, 0.0));
     bp.curve_to((15.0, 0.0), (20.0, 5.0), (20.0, 10.0));
@@ -462,7 +462,7 @@ fn preview_elements_match_the_converted_path() {
 /// not flattened, while a closing element still closes the ring.
 #[test]
 fn preview_elements_stop_once_no_point_is_left() {
-    let mut bp = vectorcraft_geom::BezPath::new();
+    let mut bp = vectorwaraq_geom::BezPath::new();
     bp.move_to((0.0, 0.0));
     for i in 0..100 {
         let x = f64::from(i) * 100.0;
@@ -471,14 +471,14 @@ fn preview_elements_stop_once_no_point_is_left() {
     let path = PathData::from_bezpath(&bp);
     let left = std::cell::Cell::new(10);
     let taken = std::cell::Cell::new(0);
-    vectorcraft_geom::flatten(within_budget(elements(&path).inspect(|_| taken.set(taken.get() + 1)), &left), 0.25, |el| {
-        if matches!(el, vectorcraft_geom::PathEl::LineTo(_)) && left.get() > 0 {
+    vectorwaraq_geom::flatten(within_budget(elements(&path).inspect(|_| taken.set(taken.get() + 1)), &left), 0.25, |el| {
+        if matches!(el, vectorwaraq_geom::PathEl::LineTo(_)) && left.get() > 0 {
             left.set(left.get() - 1);
         }
     });
     assert_eq!(left.get(), 0);
     assert!(taken.get() <= 3, "{} elements taken", taken.get());
-    let closing = [vectorcraft_geom::PathEl::LineTo((1.0, 1.0).into()), vectorcraft_geom::PathEl::ClosePath];
+    let closing = [vectorwaraq_geom::PathEl::LineTo((1.0, 1.0).into()), vectorwaraq_geom::PathEl::ClosePath];
     assert_eq!(within_budget(closing.into_iter(), &left).count(), 0, "nothing is taken once none is left");
     assert_eq!(within_budget(closing[1..].iter().copied(), &left).count(), 1, "but a ring still closes");
 }

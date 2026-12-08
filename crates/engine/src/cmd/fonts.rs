@@ -6,9 +6,9 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_color::Paint;
-use vectorcraft_doc::{AppearanceItem, Document, Node, NodeId, NodeKind, TextKind, TextObject, TextRun};
-use vectorcraft_geom::Rect;
+use vectorwaraq_color::Paint;
+use vectorwaraq_doc::{AppearanceItem, Document, Node, NodeId, NodeKind, TextKind, TextObject, TextRun};
+use vectorwaraq_geom::Rect;
 
 use super::panelcmds::listed_artboards;
 use super::select::on_artboard;
@@ -91,7 +91,7 @@ fn scope(s: &Session, selection_only: bool, selected: Option<&[NodeId]>) -> Resu
     let editing = st.doc.mask_edit.map(|m| m.object);
     let (mut texts, mut masked) = (vec![], vec![]);
     let mut seen = HashSet::new();
-    let mut add = |n: &vectorcraft_doc::Node| {
+    let mut add = |n: &vectorwaraq_doc::Node| {
         n.walk(&mut |c| {
             if seen.insert(c.id) {
                 if matches!(c.kind, NodeKind::Text(_)) {
@@ -143,7 +143,7 @@ fn pattern_name(p: &Paint) -> Option<&str> {
 
 /// Whether `r` is laid out as an inline graphic: it has one and holds only its character.
 fn draws_inline(r: &TextRun) -> bool {
-    r.inline.is_some() && vectorcraft_text::edit::is_inline_text(&r.text)
+    r.inline.is_some() && vectorwaraq_text::edit::is_inline_text(&r.text)
 }
 
 /// The fill and, when it is wider than 0, the stroke of the characters of `r`.
@@ -153,7 +153,7 @@ fn run_paints(r: &TextRun) -> impl Iterator<Item = &Paint> {
 
 /// [`run_paints`] of run `r` of `t` when its characters draw with them. The characters of an
 /// inline graphic draw no glyph: their fill and stroke paint only their underline and
-/// strikethrough (not on a path or in vertical type, see `vectorcraft_text::decorations`) and the
+/// strikethrough (not on a path or in vertical type, see `vectorwaraq_text::decorations`) and the
 /// ruby readings that layout draws with their run (`ruby`, as [`ruby_runs`] finds them).
 fn drawn_run_paints<'a>(t: &TextObject, ruby: &HashSet<*const TextRun>, r: &'a TextRun) -> impl Iterator<Item = &'a Paint> {
     let drawn = !draws_inline(r) || inline_decorated(t, ruby, r);
@@ -168,7 +168,7 @@ fn ruby_runs(t: &TextObject) -> HashSet<*const TextRun> {
     if t.ruby.is_empty() || !t.runs.iter().any(patterned) {
         return HashSet::new();
     }
-    let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t);
+    let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t);
     lay.ruby.iter().filter_map(|g| t.runs.get(g.run)).filter(|r| draws_inline(r)).map(std::ptr::from_ref).collect()
 }
 
@@ -464,9 +464,9 @@ pub(super) fn font_label((family, style, version): &UsedFont) -> String {
 }
 
 /// The fonts (family, style, version) run `r` is drawn in: its own, or, set in a composite font,
-/// the fonts of the parts its characters fall in ([`vectorcraft_text::FontDb::composite_fonts_for`]).
+/// the fonts of the parts its characters fall in ([`vectorwaraq_text::FontDb::composite_fonts_for`]).
 pub(super) fn run_fonts(r: &TextRun) -> Vec<UsedFont> {
-    let parts = if r.inline.is_some() { None } else { vectorcraft_text::FontDb::global().composite_fonts_for(&r.style.font_family, &r.text) };
+    let parts = if r.inline.is_some() { None } else { vectorwaraq_text::FontDb::global().composite_fonts_for(&r.style.font_family, &r.text) };
     match parts {
         Some(parts) => parts.into_iter().map(|(family, style)| (family, style, None)).collect(),
         None => vec![font_of(&r.style)],
@@ -499,7 +499,7 @@ fn fonts_of(d: &Document, art: &[Node], drawn: bool) -> BTreeSet<UsedFont> {
     };
     let patterns = d.patterns.iter().filter(|p| !pattern_being_edited(d, &p.name)).flat_map(|p| p.art.iter().map(|a| &**a));
     for n in d.layers.iter().map(|l| &**l).chain(d.symbols.iter().map(|s| &*s.art)).chain(patterns).chain(art) {
-        vectorcraft_doc::swatches::walk_with_masks(n, &mut add);
+        vectorwaraq_doc::swatches::walk_with_masks(n, &mut add);
     }
     fonts
 }
@@ -510,7 +510,7 @@ fn fonts_of(d: &Document, art: &[Node], drawn: bool) -> BTreeSet<UsedFont> {
 /// brushes or placed documents).
 /// The type that prints is visible type on `layers` (the layers that print) but not on a template
 /// layer (of area type and type on a path that don't fit, the runs that their layout draws),
-/// where what it paints ([`vectorcraft_render::painted_bounds`], its effects applied) meets an area
+/// where what it paints ([`vectorwaraq_render::painted_bounds`], its effects applied) meets an area
 /// inside the clipping paths around it, the type in the opacity masks and patterns of the objects
 /// that print and in the pieces their brushes draw, and the type of the symbols that their
 /// instances and inline graphics show.
@@ -561,8 +561,8 @@ pub(super) fn preflight_type(d: &Document, layers: &[Arc<Node>], areas: &[Rect])
 struct Printed<'a> {
     d: &'a Document,
     /// `d`'s symbols, found by name. Each object is measured in boxes of its own made from these
-    /// ([`vectorcraft_doc::SymbolBoxes::unmeasured`]).
-    boxes: vectorcraft_doc::SymbolBoxes<'a>,
+    /// ([`vectorwaraq_doc::SymbolBoxes::unmeasured`]).
+    boxes: vectorwaraq_doc::SymbolBoxes<'a>,
     /// Whether the walk is among the objects of the document, not in art drawn for one.
     own: bool,
     fonts: BTreeSet<UsedFont>,
@@ -611,7 +611,7 @@ impl<'a> Printed<'a> {
         }
         // A layer or group with effects, fills or strokes of its own prints where they paint (moved,
         // shadowed…), drawn from its members' shapes.
-        let moved = vectorcraft_render::effects::has_container_appearance(n);
+        let moved = vectorwaraq_render::effects::has_container_appearance(n);
         let open = !moved && matches!(n.kind, NodeKind::Layer { clip: false, .. } | NodeKind::Group { clip: false, .. });
         if let Some(a) = areas
             && !open
@@ -621,7 +621,7 @@ impl<'a> Printed<'a> {
             // the export walk unchanged; only preflight checks the frame itself in this case.
             if let (Some(p), Some(owner), NodeKind::Text(t)) = (&mut self.preflight, self.owner, &n.kind)
                 && n.geometric_bounds().is_some_and(|b| a.iter().any(|r| r.intersect(b).area() > 0.0 || r.contains_rect(b)))
-                && vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t).overflow
+                && vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t).overflow
             {
                 p.overflow.insert(owner);
             }
@@ -643,7 +643,7 @@ impl<'a> Printed<'a> {
             _ => None,
         });
         let patterns: Vec<&str> = items.iter().map(|i| i.paint()).chain(run_patterns.flatten()).filter_map(pattern_name).collect();
-        let brushed = vectorcraft_brush::has_brush(n);
+        let brushed = vectorwaraq_brush::has_brush(n);
         if (mask.is_some() || !patterns.is_empty() || brushed) && areas.is_none_or(|a| !open || self.meets(n, a)) {
             if let Some(m) = mask {
                 self.art(&m.art);
@@ -660,7 +660,7 @@ impl<'a> Printed<'a> {
             }
             // The pieces its brushes draw along the path (art and pattern brushes leave type out).
             if brushed {
-                for piece in vectorcraft_brush::node_pieces(d, n).unwrap_or_default() {
+                for piece in vectorwaraq_brush::node_pieces(d, n).unwrap_or_default() {
                     self.art(&piece);
                 }
             }
@@ -710,7 +710,7 @@ impl<'a> Printed<'a> {
                 let clipped = match (clip, areas) {
                     (false, _) => None,
                     (true, Some(a)) => Some(self.clip(n, a)),
-                    (true, None) => vectorcraft_render::painted_bounds_with(&self.boxes.unmeasured(), n).map(|c| vec![c]),
+                    (true, None) => vectorwaraq_render::painted_bounds_with(&self.boxes.unmeasured(), n).map(|c| vec![c]),
                 };
                 for c in children {
                     self.node(c, clipped.as_deref().or(areas));
@@ -744,22 +744,22 @@ impl<'a> Printed<'a> {
 
     /// Whether what `n` paints, its effects applied, meets one of `areas`.
     fn meets(&self, n: &Node, areas: &[Rect]) -> bool {
-        vectorcraft_render::painted_bounds_with(&self.boxes.unmeasured(), n)
+        vectorwaraq_render::painted_bounds_with(&self.boxes.unmeasured(), n)
             .is_some_and(|b| areas.iter().any(|r| b.intersect(*r).area() > 0.0 || r.contains_rect(b)))
     }
 
     /// The parts of `areas` inside the bounds of clip group `n` (its clipping path's).
     fn clip(&self, n: &Node, areas: &[Rect]) -> Vec<Rect> {
-        let Some(c) = vectorcraft_render::painted_bounds_with(&self.boxes.unmeasured(), n) else { return areas.to_vec() };
+        let Some(c) = vectorwaraq_render::painted_bounds_with(&self.boxes.unmeasured(), n) else { return areas.to_vec() };
         areas.iter().filter(|r| c.intersect(**r).area() > 0.0 || r.contains_rect(c)).map(|r| r.intersect(c)).collect()
     }
 }
 
 /// The runs of `t` that print, and whether its text doesn't fit: all of them, or of area type and
 /// type on a path that don't fit, the runs that their layout draws glyphs or inline graphics of.
-fn drawn_runs(t: &vectorcraft_doc::TextObject) -> (Vec<&TextRun>, bool) {
+fn drawn_runs(t: &vectorwaraq_doc::TextObject) -> (Vec<&TextRun>, bool) {
     let drawn: Option<BTreeSet<usize>> = (!matches!(t.kind, TextKind::Point))
-        .then(|| vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t))
+        .then(|| vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t))
         .filter(|lay| lay.overflow)
         .map(|lay| lay.glyphs.iter().map(|g| g.run).chain(lay.inlines.iter().map(|i| i.run)).collect());
     let runs = t.runs.iter().enumerate().filter(|(i, _)| drawn.as_ref().is_none_or(|d| d.contains(i))).map(|(_, r)| r).collect();
@@ -775,10 +775,10 @@ pub(super) fn substitution_warning(d: &Document) -> Option<String> {
 }
 
 /// The families and styles of the runs of `t` drawn in a font its file carried
-/// ([`vectorcraft_text::FontDb::file_faces`]): drawn as the file drew them, not in a substitute,
+/// ([`vectorwaraq_text::FontDb::file_faces`]): drawn as the file drew them, not in a substitute,
 /// though the font they name isn't available.
-fn in_file_fonts(t: &vectorcraft_doc::TextObject) -> Vec<(&str, &str)> {
-    let faces = vectorcraft_text::FontDb::global().file_faces(t);
+fn in_file_fonts(t: &vectorwaraq_doc::TextObject) -> Vec<(&str, &str)> {
+    let faces = vectorwaraq_text::FontDb::global().file_faces(t);
     t.runs.iter().zip(faces).filter(|(_, f)| f.is_some()).map(|(r, _)| (r.style.font_family.as_str(), r.style.font_style.as_str())).collect()
 }
 
@@ -788,7 +788,7 @@ pub(super) fn substitution_warning_of(fonts: BTreeSet<UsedFont>) -> Option<Strin
 }
 
 /// The font (family, style, version) of character style `st`.
-pub(super) fn font_of(st: &vectorcraft_doc::CharStyle) -> UsedFont {
+pub(super) fn font_of(st: &vectorwaraq_doc::CharStyle) -> UsedFont {
     (st.font_family.clone(), st.font_style.clone(), st.font_version.clone())
 }
 
@@ -802,13 +802,13 @@ pub(super) fn set_font_warning(fonts: BTreeSet<UsedFont>) -> Option<String> {
 /// The warning for type set in `fonts`, with the verbs `written` and `drawn` (an export's are
 /// `were written` and `was drawn`).
 fn substitutions(fonts: BTreeSet<UsedFont>, (written, drawn): (&str, &str)) -> Option<String> {
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let mut missing: Vec<String> = Vec::new();
     let mut styles: BTreeSet<String> = BTreeSet::new();
     for (family, style, _) in fonts {
         match db.resolve(&family, &style) {
-            None | Some((_, vectorcraft_text::FontMatch::Missing)) => missing.push(family),
-            Some((face, vectorcraft_text::FontMatch::Style)) => {
+            None | Some((_, vectorwaraq_text::FontMatch::Missing)) => missing.push(family),
+            Some((face, vectorwaraq_text::FontMatch::Style)) => {
                 styles.insert(format!("{family} {style} {drawn} in {} {}", face.family, face.style));
             }
             Some(_) => {}
@@ -820,7 +820,7 @@ fn substitutions(fonts: BTreeSet<UsedFont>, (written, drawn): (&str, &str)) -> O
     if !missing.is_empty() {
         parts.push(format!(
             "fonts that aren't available {written} in the fallback font, {}: {} (install them, or replace them with Find Font)",
-            vectorcraft_text::FALLBACK_FAMILY,
+            vectorwaraq_text::FALLBACK_FAMILY,
             missing.join(", ")
         ));
     }
@@ -833,7 +833,7 @@ fn substitutions(fonts: BTreeSet<UsedFont>, (written, drawn): (&str, &str)) -> O
     (!parts.is_empty()).then(|| parts.join("; "))
 }
 
-fn text(d: &Document, id: NodeId) -> Option<&vectorcraft_doc::TextObject> {
+fn text(d: &Document, id: NodeId) -> Option<&vectorwaraq_doc::TextObject> {
     match d.node(id).map(|n| &n.kind) {
         Some(NodeKind::Text(t)) => Some(t),
         _ => None,
@@ -923,7 +923,7 @@ impl ReplaceScope {
 fn font_inventory(s: &Session, selected: Option<&[NodeId]>) -> Result<Value> {
     let (ids, masked) = scope(s, selected.is_some(), selected)?;
     let d = &s.doc()?.doc;
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     // The type in the art of the opacity masks of the objects in scope, and of the symbols and
     // patterns in scope: all of them, or those the selection shows.
     let resources = if selected.is_some() { Some(selected_art(s, selected)?.0) } else { None };
@@ -954,13 +954,13 @@ fn font_inventory(s: &Session, selected: Option<&[NodeId]>) -> Result<Value> {
                 // A composite font: each character is drawn by the font of the part it falls in, and
                 // the row names the face of the first part that isn't there as named.
                 Some(c) => {
-                    if c.status != vectorcraft_text::FontMatch::Exact {
+                    if c.status != vectorwaraq_text::FontMatch::Exact {
                         resolved = c.face.map(|f| (f, c.status));
                     }
                     (c.status, c.lacking)
                 }
                 None => {
-                    let status = resolved.as_ref().map(|(_, m)| *m).unwrap_or(vectorcraft_text::FontMatch::Missing);
+                    let status = resolved.as_ref().map(|(_, m)| *m).unwrap_or(vectorwaraq_text::FontMatch::Missing);
                     let mut lacking: Vec<char> = texts.concat().chars().filter(|c| !c.is_whitespace() && !c.is_control()).collect();
                     lacking.sort_unstable();
                     lacking.dedup();
@@ -970,7 +970,7 @@ fn font_inventory(s: &Session, selected: Option<&[NodeId]>) -> Result<Value> {
             };
             let mut row = json!({
                 "family": family, "style": style, "runs": runs, "objects": objects,
-                "missing": status == vectorcraft_text::FontMatch::Missing,
+                "missing": status == vectorwaraq_text::FontMatch::Missing,
                 "status": status.as_str(),
                 "resolved": resolved.as_ref().map(|(f, _)| json!({ "family": f.family, "style": f.style })),
                 "missingGlyphs": lacking.len(),
@@ -995,19 +995,19 @@ fn replace(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "text.replaceFont";
     let (ff, fs) = font_param(p, "from", C)?;
     let (tf, ts) = font_param(p, "to", C)?;
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     // Any name of the family (ヒラギノ角ゴシック) is stored as its own name (Hiragino Sans), and a
     // composite font as its own name.
     let composite = db.composite_font(&tf).is_some();
     let Some(tf) = db.stored_family(&tf, ts.as_deref().unwrap_or("Regular")) else {
         return Err(bad(C, format!("font family `{tf}` is not available")));
     };
-    let matches = |st: &vectorcraft_doc::CharStyle| {
+    let matches = |st: &vectorwaraq_doc::CharStyle| {
         st.font_family.eq_ignore_ascii_case(&ff) && fs.as_ref().is_none_or(|x| st.font_style.eq_ignore_ascii_case(x))
     };
     // The style a matching run is set in after the change, or `None` when the run doesn't match or
     // is already set in that family and style with no version or Variable Font settings.
-    let new_style = |st: &vectorcraft_doc::CharStyle| {
+    let new_style = |st: &vectorwaraq_doc::CharStyle| {
         if !matches(st) {
             return None;
         }
@@ -1057,7 +1057,7 @@ fn replace(s: &mut Session, p: &Value) -> Result<Value> {
                     }
                 }
                 if changed {
-                    vectorcraft_text::edit::normalize(&mut t.runs);
+                    vectorwaraq_text::edit::normalize(&mut t.runs);
                     refresh_bounds(t);
                 }
             };
@@ -1209,7 +1209,7 @@ impl FontScope {
     }
 
     /// Is object `id` in the scope.
-    fn holds(&self, d: &Document, symbols: &vectorcraft_doc::SymbolBoxes, id: NodeId) -> bool {
+    fn holds(&self, d: &Document, symbols: &vectorwaraq_doc::SymbolBoxes, id: NodeId) -> bool {
         match self {
             Self::Document => true,
             Self::Artboards(rects) => d.node(id).is_some_and(|n| rects.iter().any(|r| on_artboard(n, symbols, *r))),
@@ -1219,7 +1219,7 @@ impl FontScope {
 }
 
 fn font_list(_: &mut Session, p: &Value) -> Result<Value> {
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     match str_param(p, "family") {
         Some(family) => {
             if !db.has_family(family) {
@@ -1254,7 +1254,7 @@ const MAX_SIMILAR: u64 = 100_000;
 
 fn similar_fonts(_: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "text.similarFonts";
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let family = match p.get("family") {
         Some(Value::String(f)) if !f.trim().is_empty() => f.as_str(),
         Some(Value::String(_)) | None => return Err(bad(C, "`family` is required")),
@@ -1280,7 +1280,7 @@ fn similar_fonts(_: &mut Session, p: &Value) -> Result<Value> {
 }
 
 /// `text.glyphCategories`: the OpenType categories of a font's glyphs
-/// ([`vectorcraft_text::FontFace::glyph_categories`]).
+/// ([`vectorwaraq_text::FontFace::glyph_categories`]).
 fn glyph_categories(_: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "text.glyphCategories";
     let text = |key: &str| match p.get(key) {
@@ -1289,7 +1289,7 @@ fn glyph_categories(_: &mut Session, p: &Value) -> Result<Value> {
         Some(_) => Err(bad(C, format!("`{key}` must be a string"))),
     };
     let family = text("family")?.ok_or_else(|| bad(C, "missing `family`"))?;
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     if !db.has_family(family) {
         return Err(bad(C, format!("font family `{family}` is not available")));
     }
@@ -1318,7 +1318,7 @@ fn glyph_categories(_: &mut Session, p: &Value) -> Result<Value> {
 }
 
 pub(crate) fn rescan(s: &mut Session, _: &Value) -> Result<Value> {
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     #[cfg(not(target_arch = "wasm32"))]
     let faces = db.load_system_fonts();
     #[cfg(target_arch = "wasm32")]
@@ -1360,14 +1360,14 @@ mod tests {
     #[test]
     fn the_additional_fonts_folder_joins_the_font_scan() {
         let mut s = Session::new();
-        let dir = std::env::temp_dir().join("vectorcraft-fonts-folder-pref");
+        let dir = std::env::temp_dir().join("vectorwaraq-fonts-folder-pref");
         s.execute("prefs.set", &json!({"key": "fontsFolder", "value": format!("  {}  ", dir.display())})).unwrap();
-        assert_eq!(vectorcraft_text::user_font_dirs(), std::slice::from_ref(&dir));
+        assert_eq!(vectorwaraq_text::user_font_dirs(), std::slice::from_ref(&dir));
         if !cfg!(target_arch = "wasm32") {
-            assert!(vectorcraft_text::system_font_dirs().contains(&dir));
+            assert!(vectorwaraq_text::system_font_dirs().contains(&dir));
         }
         s.execute("prefs.set", &json!({"key": "fontsFolder", "value": ""})).unwrap();
-        assert!(vectorcraft_text::user_font_dirs().is_empty() && !vectorcraft_text::system_font_dirs().contains(&dir));
+        assert!(vectorwaraq_text::user_font_dirs().is_empty() && !vectorwaraq_text::system_font_dirs().contains(&dir));
     }
 
     #[test]
@@ -1792,7 +1792,7 @@ mod tests {
     fn mask_with(s: &mut Session, owner: u64, art: u64) {
         s.edit("Mask", |d, _| {
             let art = d.remove(NodeId(art))?;
-            d.node_mut(NodeId(owner)).unwrap().extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new((*art).clone(), true)));
+            d.node_mut(NodeId(owner)).unwrap().extras_mut().mask = Some(Box::new(vectorwaraq_doc::OpacityMask::new((*art).clone(), true)));
             Ok(())
         })
         .unwrap();
@@ -2106,7 +2106,7 @@ mod tests {
             .unwrap();
         };
         paint_run(&mut s, "B");
-        let laid = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), text(&s.doc().unwrap().doc, NodeId(area)).unwrap());
+        let laid = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), text(&s.doc().unwrap().doc, NodeId(area)).unwrap());
         assert!(laid.overflow, "the second line doesn't fit the frame");
         assert_eq!(s.execute("select.font", &json!({"family": "Source Serif 4"})).unwrap()["count"], 0);
         paint_run(&mut s, "A");
@@ -2135,7 +2135,7 @@ mod tests {
             .as_u64()
             .unwrap();
         s.execute("text.insertInline", &json!({"id": area, "at": 3, "symbol": "Mark"})).unwrap();
-        let laid = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), text(&s.doc().unwrap().doc, NodeId(area)).unwrap());
+        let laid = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), text(&s.doc().unwrap().doc, NodeId(area)).unwrap());
         assert!(laid.overflow && laid.inlines.is_empty(), "the inline graphic doesn't fit the frame");
         assert_eq!(s.execute("select.font", &json!({"family": "Inter"})).unwrap()["count"], 0);
         let point = s.execute("text.create", &json!({"x": 10, "y": 140, "text": "Hi", "font": "Source Sans 3"})).unwrap()["id"].as_u64().unwrap();
@@ -2210,7 +2210,7 @@ mod tests {
         // character's paint.
         style(&mut s, &|t| {
             assert!(t.runs[1].inline.is_some(), "the inline graphic is the second run");
-            t.ruby.push(vectorcraft_doc::RubySpan {
+            t.ruby.push(vectorwaraq_doc::RubySpan {
                 start: 0,
                 end: t.runs[0].text.len() + t.runs[1].text.len(),
                 text: "x".into(),
@@ -2379,7 +2379,7 @@ mod open_tests {
         assert_eq!(row("Semibold").1, "exact");
         assert_eq!(row("Black Wide").1, "substitute", "{rows:?}");
         assert_eq!(row("Black Wide").2, "Source Sans 3");
-        assert_eq!((row("Regular").1.as_str(), row("Regular").2.as_str()), ("missing", vectorcraft_text::FALLBACK_FAMILY));
+        assert_eq!((row("Regular").1.as_str(), row("Regular").2.as_str()), ("missing", vectorwaraq_text::FALLBACK_FAMILY));
         s.execute("text.create", &json!({"x": 10, "y": 90, "text": "Ab 雅楽", "font": "Inter"})).unwrap();
         let inter = s.execute("text.fonts", &json!({})).unwrap().as_array().unwrap().iter().find(|f| f["family"] == "Inter").cloned().unwrap();
         assert_eq!(inter["missingGlyphs"], 2, "雅 and 楽 come from a fallback font: {inter}");
@@ -2404,7 +2404,7 @@ mod open_tests {
         assert!(warning(&made).is_some_and(|w| w.contains("Source Sans 3 Black Wide is drawn in Source Sans 3")), "{made}");
         let gone = s.execute("text.create", &json!({"x": 10, "y": 60, "text": "Gone", "font": "No Such Font Family"})).unwrap();
         let w = warning(&gone).unwrap_or_default();
-        assert!(w.contains("No Such Font Family") && w.contains(vectorcraft_text::FALLBACK_FAMILY), "{gone}");
+        assert!(w.contains("No Such Font Family") && w.contains(vectorwaraq_text::FALLBACK_FAMILY), "{gone}");
         let plain = s.execute("text.create", &json!({"x": 10, "y": 100, "text": "Fine", "font": "Source Sans 3", "style": "Semibold"})).unwrap();
         assert_eq!(warning(&plain), None, "{plain}");
         let id = plain["id"].as_u64().unwrap();
@@ -2445,8 +2445,8 @@ mod open_tests {
         s.execute("text.setStyle", &json!({"tracking": 400})).unwrap();
         let want = s.doc().unwrap().doc.node(NodeId(id)).unwrap().geometric_bounds().unwrap();
         // Save and reopen: the cache isn't in the file, yet the bounds must match.
-        let bytes = vectorcraft_format::save(&s.doc().unwrap().doc, false);
-        let reopened = vectorcraft_format::load(&bytes).unwrap();
+        let bytes = vectorwaraq_format::save(&s.doc().unwrap().doc, false);
+        let reopened = vectorwaraq_format::load(&bytes).unwrap();
         let mut t = Session::new();
         t.add_document(reopened, None);
         let got = t.doc().unwrap().doc.node(NodeId(id)).unwrap().geometric_bounds().unwrap();
@@ -2481,31 +2481,31 @@ mod dirty_tests {
         for i in 0..2000 {
             let art = Node::path(
                 d.alloc_id(),
-                vectorcraft_geom::shapes::rectangle(Rect::new(0.0, 0.0, 1.0, 1.0)),
-                vectorcraft_doc::Appearance::basic(Paint::None, Paint::None, 0.0),
+                vectorwaraq_geom::shapes::rectangle(Rect::new(0.0, 0.0, 1.0, 1.0)),
+                vectorwaraq_doc::Appearance::basic(Paint::None, Paint::None, 0.0),
             );
-            d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: format!("Filler {i}"), art: Arc::new(art) });
+            d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: format!("Filler {i}"), art: Arc::new(art) });
         }
         let art = Node::path(
             d.alloc_id(),
-            vectorcraft_geom::shapes::rectangle(Rect::new(-10.0, -10.0, 10.0, 10.0)),
-            vectorcraft_doc::Appearance::basic(Paint::solid(vectorcraft_color::Color::BLACK), Paint::None, 0.0),
+            vectorwaraq_geom::shapes::rectangle(Rect::new(-10.0, -10.0, 10.0, 10.0)),
+            vectorwaraq_doc::Appearance::basic(Paint::solid(vectorwaraq_color::Color::BLACK), Paint::None, 0.0),
         );
-        d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Mark".into(), art: Arc::new(art) });
+        d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Mark".into(), art: Arc::new(art) });
         let l = d.layers[0].id;
         for i in 0..300 {
-            let xf = vectorcraft_geom::Affine::translate((f64::from(i % 20) * 10.0, f64::from(i / 20) * 10.0));
+            let xf = vectorwaraq_geom::Affine::translate((f64::from(i % 20) * 10.0, f64::from(i / 20) * 10.0));
             let mut n = Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: "Mark".into(), xf });
-            n.appearance.effects.push(vectorcraft_doc::Effect {
+            n.appearance.effects.push(vectorwaraq_doc::Effect {
                 id: "stylize.dropShadow".into(),
                 params: json!({"x": 1, "y": 1, "blur": 0}),
                 visible: true,
             });
             d.insert(Some(l), usize::MAX, n).unwrap();
         }
-        let before = vectorcraft_doc::symbols_read();
+        let before = vectorwaraq_doc::symbols_read();
         printed_type(&d, &d.layers, &[Rect::new(0.0, 0.0, 100.0, 100.0)]);
-        let read = vectorcraft_doc::symbols_read() - before;
+        let read = vectorwaraq_doc::symbols_read() - before;
         assert!(read <= d.symbols.len(), "{read} symbols read, {} in the document", d.symbols.len());
     }
 }

@@ -1,26 +1,26 @@
 //! The Script Console panel's commands: Clear works during a run, Copy Selected and Copy All through
 //! `ui.scriptConsole.copySelected` and `ui.copyScriptConsole`.
 
-use craft::behavior::Selection;
-use craft::keymap::CommandRef;
-use craft::ui::runtime::commands::CommandStates;
+use waraq::behavior::Selection;
+use waraq::keymap::CommandRef;
+use waraq::ui::runtime::commands::CommandStates;
 use serde_json::json;
-use vectorcraft_engine::Session;
-use vectorcraft_engine::script::console::{Ending, Entry};
+use vectorwaraq_engine::Session;
+use vectorwaraq_engine::script::console::{Ending, Entry};
 
 use super::script_console::{menu_states, show, shown};
 use crate::panel_docking::PANEL_MIN_WIDTH;
 use crate::tests::panel_harness::{Panel, Place, ROOM, floated};
-use crate::{Services, VectorcraftApp, script_runs};
+use crate::{Services, VectorwaraqApp, script_runs};
 
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Services::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Services::default());
     app.run("file.new", json!({})).unwrap();
     app
 }
 
 /// Runs `source` to its end, a frame at a time, as the app does.
-fn run(app: &mut VectorcraftApp, source: &str) {
+fn run(app: &mut VectorwaraqApp, source: &str) {
     app.session.script_frames = true;
     app.run("script.run", json!({"source": source, "name": "c.js"})).unwrap();
     for _ in 0..10_000 {
@@ -33,7 +33,7 @@ fn run(app: &mut VectorcraftApp, source: &str) {
 }
 
 /// Whether `menu_states` enables the console command `id`.
-fn enabled(app: &VectorcraftApp, id: &str) -> bool {
+fn enabled(app: &VectorwaraqApp, id: &str) -> bool {
     let mut states = CommandStates::new();
     menu_states(app, &mut states);
     states.get(&CommandRef::new(id)).is_some_and(|s| s.is_enabled())
@@ -113,7 +113,7 @@ fn copy_line_follows_its_number_when_older_output_is_dropped() {
     panel.secondary_click("#1 c.js: target");
 
     // Fill the console and evict its first line while the menu is open.
-    let free = vectorcraft_engine::script::console::MAX_CONSOLE_LINES - panel.app().session.script_console().lines().len();
+    let free = vectorwaraq_engine::script::console::MAX_CONSOLE_LINES - panel.app().session.script_console().lines().len();
     // Each run also writes a start, an end and a report.
     run(&mut panel.app(), &format!("for (var i = 0; i < {}; i++) $.writeln(i)", free - 2));
     assert_eq!(panel.app().session.script_console().first_number(), 1);
@@ -124,7 +124,7 @@ fn copy_line_follows_its_number_when_older_output_is_dropped() {
 
 #[test]
 fn the_focused_console_row_opens_its_menu_from_the_keyboard() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
 
     let mut app = app();

@@ -9,23 +9,23 @@
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
 
-use craft::behavior::CanvasView;
-use craft::ui::canvas::{AppPaint, NavigatorPreview, ProxyColor};
-use craft::ui::contract::Bind;
-use craft::ui::menu::PanelRow;
-use craft::ui::patterns::canvas::NavigatorPanel;
-use craft::ui::primitives::{LoadedPicture, Priority, Revision, ThumbPaint, ThumbRender, ThumbRequest, ThumbSource, ThumbnailOptions, Thumbnails};
-use craft::ui::runtime::commands::{CommandRef, CommandState, CommandStates};
-use craft::ui::runtime::env::Env;
-use craft::ui::style::StyleCx;
+use waraq::behavior::CanvasView;
+use waraq::ui::canvas::{AppPaint, NavigatorPreview, ProxyColor};
+use waraq::ui::contract::Bind;
+use waraq::ui::menu::PanelRow;
+use waraq::ui::patterns::canvas::NavigatorPanel;
+use waraq::ui::primitives::{LoadedPicture, Priority, Revision, ThumbPaint, ThumbRender, ThumbRequest, ThumbSource, ThumbnailOptions, Thumbnails};
+use waraq::ui::runtime::commands::{CommandRef, CommandState, CommandStates};
+use waraq::ui::runtime::env::Env;
+use waraq::ui::style::StyleCx;
 use egui::{Color32, Rect, Shape, Ui, pos2};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use vectorcraft_color::Color;
-use vectorcraft_doc::LAYER_COLORS;
-use vectorcraft_geom::Rect as DRect;
+use vectorwaraq_color::Color;
+use vectorwaraq_doc::LAYER_COLORS;
+use vectorwaraq_geom::Rect as DRect;
 
-use crate::{CanvasCache, VectorcraftApp};
+use crate::{CanvasCache, VectorwaraqApp};
 
 /// The view box's color by default (Light Red, the first of [`view_box_colors`]).
 pub const VIEW_BOX_RED: [u8; 3] = [0xff, 0x30, 0x30];
@@ -72,7 +72,7 @@ impl Default for PanelOptions {
 
 /// `ui.navigatorPanelOptions {color?, solidDashes?, viewArtboardContentsOnly?}`: with none, open
 /// Panel Options on the panel's options; otherwise set the ones given and answer the options.
-pub fn set_options(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn set_options(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let (color, solid, contents_only) = (p.get("color"), p.get("solidDashes"), p.get("viewArtboardContentsOnly"));
     if color.is_none() && solid.is_none() && contents_only.is_none() {
         return crate::dialogs::navigator_panel_options::open(app);
@@ -111,13 +111,13 @@ fn options_row() -> CommandRef {
 }
 
 /// The Navigator panel menu's rows.
-pub(crate) fn menu_rows(app: &VectorcraftApp) -> Vec<PanelRow> {
+pub(crate) fn menu_rows(app: &VectorwaraqApp) -> Vec<PanelRow> {
     let on = app.ui.navigator_panel.view_artboard_contents_only;
     vec![PanelRow::Command(contents_only_row(on)), PanelRow::Command(options_row())]
 }
 
 /// Titles, checks and enabled state of the panel menu's rows.
-pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
+pub(crate) fn menu_states(app: &VectorwaraqApp, states: &mut CommandStates) {
     let on = app.ui.navigator_panel.view_artboard_contents_only;
     states.set(contents_only_row(on), CommandState::new().title(tl!("View Artboard Contents Only")).checked(on).enabled(true));
     states.set(options_row(), CommandState::new().title(tl!("Panel Options…")).enabled(true));
@@ -146,14 +146,14 @@ fn proxy_color(options: &PanelOptions) -> ProxyColor {
 
 /// The document's navigator picture at one revision over one region.
 struct NavThumbs {
-    doc: Arc<vectorcraft_doc::Document>,
+    doc: Arc<vectorwaraq_doc::Document>,
     revision: u64,
     region: DRect,
 }
 
 impl NavThumbs {
     /// The source of `doc` at `revision`, over `region` (document units).
-    fn new(doc: &Arc<vectorcraft_doc::Document>, revision: u64, region: DRect) -> Self {
+    fn new(doc: &Arc<vectorwaraq_doc::Document>, revision: u64, region: DRect) -> Self {
         Self { doc: doc.clone(), revision, region }
     }
 }
@@ -183,7 +183,7 @@ impl ThumbSource<NavKey> for NavThumbs {
 /// at `revision`) in; the art bounds walk the whole document, so the last one is kept in `cache`
 /// per revision. While `busy` (a drag) the last one of the document stays: the picture held for
 /// the drag was made for it.
-fn region(doc: &vectorcraft_doc::Document, uid: u64, revision: u64, artboard_only: bool, busy: bool, cache: &mut CanvasCache) -> DRect {
+fn region(doc: &vectorwaraq_doc::Document, uid: u64, revision: u64, artboard_only: bool, busy: bool, cache: &mut CanvasCache) -> DRect {
     let key = (uid, revision, artboard_only);
     if let Some((k, r)) = cache.nav_region
         && (k == key || (busy && k.0 == uid && k.2 == artboard_only))
@@ -203,8 +203,8 @@ fn region(doc: &vectorcraft_doc::Document, uid: u64, revision: u64, artboard_onl
 /// transparent, with images far smaller than they are sampling their mip levels, with Draw
 /// Dashed Lines as Solid Lines, dashed strokes without their dashes, and with View Artboard
 /// Contents Only, the art cut to the artboards (none in the gaps between them).
-fn image_options(key: NavKey) -> vectorcraft_render::RenderOptions {
-    vectorcraft_render::RenderOptions {
+fn image_options(key: NavKey) -> vectorwaraq_render::RenderOptions {
+    vectorwaraq_render::RenderOptions {
         skip_templates: true,
         image_mips: true,
         solid_dashes: key.solid_dashes,
@@ -215,11 +215,11 @@ fn image_options(key: NavKey) -> vectorcraft_render::RenderOptions {
 
 thread_local! {
     /// Renders the pictures on the thread of the lane that makes them.
-    static NAV_RENDERER: std::cell::RefCell<vectorcraft_render::Renderer> = std::cell::RefCell::new(vectorcraft_render::Renderer::new());
+    static NAV_RENDERER: std::cell::RefCell<vectorwaraq_render::Renderer> = std::cell::RefCell::new(vectorwaraq_render::Renderer::new());
     /// Renders the images with Draw Dashed Lines as Solid Lines on, on the thread that renders
     /// them: each renderer draws every image it makes with one setting, so the art it keeps from
     /// one image is drawn the same way in the next.
-    static SOLID_RENDERER: std::cell::RefCell<vectorcraft_render::Renderer> = std::cell::RefCell::new(vectorcraft_render::Renderer::new());
+    static SOLID_RENDERER: std::cell::RefCell<vectorwaraq_render::Renderer> = std::cell::RefCell::new(vectorwaraq_render::Renderer::new());
 }
 
 /// `view` with its centre moved into the region's frame: the framework's document is
@@ -238,7 +238,7 @@ fn view_params(edited: &CanvasView, region: DRect, print: Option<f64>, ui_scalin
     json!({"zoom": crate::state::zoom_display_percent(zoom, print), "center": [edited.center.x + region.x0, edited.center.y + region.y0]})
 }
 
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let Some(st) = app.session.active() else {
         super::empty_state(ui, "map", tl!("No document"), tl!("Open a document to navigate it."));
         return;
@@ -296,13 +296,13 @@ mod tests {
     /// The navigator's picture, with and without solid dashes, holds the pixels it was rendered into.
     #[test]
     fn the_navigator_picture_is_handed_to_its_image_without_a_copy() {
-        let doc = Arc::new(vectorcraft_doc::Document::new(200.0, 100.0));
+        let doc = Arc::new(vectorwaraq_doc::Document::new(200.0, 100.0));
         let source = NavThumbs::new(&doc, 1, DRect::new(-10.0, -10.0, 210.0, 110.0));
         for solid_dashes in [false, true] {
             let key = NavKey { uid: 1, artboard_only: false, solid_dashes };
             let ThumbRender::Later(job) = source.render(&key, &ThumbRequest::for_cell(60.0, 1.0)) else { panic!("the picture is made on a lane") };
             crate::canvas::clear_handed_over();
-            let Ok(LoadedPicture::Image(image)) = job(&craft::host::queue::Cancel::new()) else { panic!("the job draws the document") };
+            let Ok(LoadedPicture::Image(image)) = job(&waraq::host::queue::Cancel::new()) else { panic!("the job draws the document") };
             crate::canvas::assert_handed_over(&image, if solid_dashes { "with solid dashes" } else { "with dashes" });
         }
     }
@@ -317,16 +317,16 @@ mod tests {
         assert_malformed_zoom_entry_reported(crate::chrome::status_bar);
     }
 
-    fn assert_malformed_zoom_entry_reported(draw: fn(&mut VectorcraftApp, &mut Ui)) {
+    fn assert_malformed_zoom_entry_reported(draw: fn(&mut VectorwaraqApp, &mut Ui)) {
         crate::i18n::set_current(crate::i18n::Lang::EN);
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("prefs.set", &json!({"key": "displayPrintSize", "value": false})).unwrap();
         app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
         app.view_mut().unwrap().rect = Rect::from_min_size(pos2(0.0, 0.0), egui::vec2(460.0, 260.0));
         app.run("view.setZoom", json!({"zoom": 100})).unwrap();
         let mut panel = crate::tests::panel_harness::Panel::new(app, draw);
         panel.app().ui.status.clear();
-        let decimal = craft::i18n::Format::new(&craft::i18n::Region::system(), craft::i18n::Digits::Latin).number_ungrouped(0.2, 1);
+        let decimal = waraq::i18n::Format::new(&waraq::i18n::Region::system(), waraq::i18n::Digits::Latin).number_ungrouped(0.2, 1);
         let mark = decimal.strip_prefix('0').unwrap().strip_suffix('2').unwrap();
         panel.type_into("Zoom", &format!("80{mark}{mark}2"));
         {
@@ -361,7 +361,7 @@ mod tests {
     /// zoom the view gets, as at 100%: 200% gives the view the zoom `view.setZoom` gives for 200%.
     #[test]
     fn the_zoom_field_sets_the_typed_zoom_at_any_ui_scaling() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("prefs.set", &json!({"key": "displayPrintSize", "value": false})).unwrap();
         app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
         app.session.prefs.ui_scaling = 1.5;
@@ -383,8 +383,8 @@ mod tests {
     /// command flips the option or opens the options dialog.
     #[test]
     fn the_panel_menu_rows_check_and_open_what_they_name() {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
-        let states = |app: &VectorcraftApp| {
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default()));
+        let states = |app: &VectorwaraqApp| {
             let mut states = CommandStates::new();
             menu_states(app, &mut states);
             states
@@ -421,7 +421,7 @@ mod tests {
     /// value that is not a color, or not true or false, is refused and changes nothing.
     #[test]
     fn panel_options_set_the_view_box_color_and_solid_dashes() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         assert_eq!(proxy_color(&app.ui.navigator_panel), ProxyColor::Custom(VIEW_BOX_RED), "Light Red by default");
         assert!(!nav_key(1, &app.ui.navigator_panel).solid_dashes);
         let set = app.run("ui.navigatorPanelOptions", json!({"color": "light blue", "solidDashes": true})).unwrap();
@@ -452,24 +452,24 @@ mod tests {
     /// Lines, so it draws as the same stroke without dashes; without the option the dashes stay.
     #[test]
     fn the_thumbnail_draws_dashed_lines_as_solid_lines_with_the_option() {
-        use vectorcraft_color::Paint;
-        use vectorcraft_doc::{Appearance, Document, Node};
+        use vectorwaraq_color::Paint;
+        use vectorwaraq_doc::{Appearance, Document, Node};
         let line = |dash: bool| {
             let mut d = Document::new(100.0, 100.0);
-            let mut bp = vectorcraft_geom::BezPath::new();
+            let mut bp = vectorwaraq_geom::BezPath::new();
             bp.move_to((10.0, 50.0));
             bp.line_to((90.0, 50.0));
             let id = d.alloc_id();
             let mut n =
-                Node::path(id, vectorcraft_geom::PathData::from_bezpath(&bp), Appearance::basic(Paint::None, Paint::solid(Color::BLACK), 6.0));
-            n.appearance.stroke_mut().unwrap().dash = dash.then(|| vectorcraft_doc::Dash { pattern: vec![8.0, 8.0], ..Default::default() });
+                Node::path(id, vectorwaraq_geom::PathData::from_bezpath(&bp), Appearance::basic(Paint::None, Paint::solid(Color::BLACK), 6.0));
+            n.appearance.stroke_mut().unwrap().dash = dash.then(|| vectorwaraq_doc::Dash { pattern: vec![8.0, 8.0], ..Default::default() });
             let l = d.layers[0].id;
             d.insert(Some(l), 0, n).unwrap();
             d
         };
         let key = NavKey { uid: 1, artboard_only: false, solid_dashes: false };
         let draw = |d: &Document, key: NavKey| {
-            vectorcraft_render::Renderer::new().render_region_with(d, DRect::new(0.0, 0.0, 100.0, 100.0), 1.0, &image_options(key)).pixels
+            vectorwaraq_render::Renderer::new().render_region_with(d, DRect::new(0.0, 0.0, 100.0, 100.0), 1.0, &image_options(key)).pixels
         };
         let solid = draw(&line(false), key);
         assert_ne!(draw(&line(true), key), solid, "the dashes show without the option");
@@ -489,7 +489,7 @@ mod tests {
         let older: crate::UiState = serde_json::from_value(json!({"navigator_panel": {"color": "#123456", "solidDashes": true}})).unwrap();
         let o = &older.navigator_panel;
         assert!(o.view_artboard_contents_only && o.solid_dashes && o.color == "#123456", "options saved before the option existed: {o:?}");
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         assert!(app.ui.navigator_panel.view_artboard_contents_only);
         let set = app.run("ui.navigatorPanelOptions", json!({"viewArtboardContentsOnly": false})).unwrap();
         assert_eq!(set, json!({"color": "#ff3030", "solidDashes": false, "viewArtboardContentsOnly": false}));
@@ -502,8 +502,8 @@ mod tests {
     /// is cut there. Without it both draw.
     #[test]
     fn the_thumbnail_draws_only_the_art_inside_the_artboards_with_the_option() {
-        use vectorcraft_color::Paint;
-        use vectorcraft_doc::{Appearance, Document, Node};
+        use vectorwaraq_color::Paint;
+        use vectorwaraq_doc::{Appearance, Document, Node};
         let mut d = Document::new(100.0, 100.0);
         let mut second = d.artboards[0].clone();
         second.id = d.artboards.iter().map(|a| a.id).max().unwrap_or(0) + 1;
@@ -511,19 +511,19 @@ mod tests {
         d.artboards.push(second);
         let l = d.layers[0].id;
         for (x0, y0, x1, y1) in [(110.0, 20.0, 140.0, 80.0), (20.0, 80.0, 60.0, 130.0)] {
-            let mut bp = vectorcraft_geom::BezPath::new();
+            let mut bp = vectorwaraq_geom::BezPath::new();
             bp.move_to((x0, y0));
             bp.line_to((x1, y0));
             bp.line_to((x1, y1));
             bp.line_to((x0, y1));
             bp.close_path();
             let id = d.alloc_id();
-            let n = Node::path(id, vectorcraft_geom::PathData::from_bezpath(&bp), Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0));
+            let n = Node::path(id, vectorwaraq_geom::PathData::from_bezpath(&bp), Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0));
             d.insert(Some(l), 0, n).unwrap();
         }
         let alpha = |artboard_only: bool, x: u32, y: u32| {
             let key = NavKey { uid: 1, artboard_only, solid_dashes: false };
-            vectorcraft_render::Renderer::new().render_region_with(&d, DRect::new(0.0, 0.0, 260.0, 140.0), 1.0, &image_options(key)).pixel(x, y)[3]
+            vectorwaraq_render::Renderer::new().render_region_with(&d, DRect::new(0.0, 0.0, 260.0, 140.0), 1.0, &image_options(key)).pixel(x, y)[3]
         };
         assert_eq!([alpha(true, 125, 50), alpha(true, 40, 90), alpha(true, 40, 120)], [0, 255, 0], "the gap and below the artboard are empty");
         assert_eq!([alpha(false, 125, 50), alpha(false, 40, 90), alpha(false, 40, 120)], [255, 255, 255], "all the art draws");
@@ -533,8 +533,8 @@ mod tests {
     /// pasteboard as well as the artboards; turning it on fits it to the artboards again.
     #[test]
     fn the_thumbnail_is_made_again_when_view_artboard_contents_only_changes() {
-        use vectorcraft_engine::Session;
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        use vectorwaraq_engine::Session;
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 200, "height": 200})).unwrap();
         app.session.execute("shape.rectangle", &json!({"x": 400, "y": 50, "width": 50, "height": 50})).unwrap();
         let (doc, uid, revision) = {
@@ -542,7 +542,7 @@ mod tests {
             (st.doc.clone(), st.uid, st.revision)
         };
         let request = ThumbRequest::for_cell(100.0, 1.0);
-        let at = |app: &mut VectorcraftApp, only: bool| {
+        let at = |app: &mut VectorwaraqApp, only: bool| {
             let region = region(&doc, uid, revision, only, false, &mut app.canvas);
             let key = NavKey { uid, artboard_only: only, solid_dashes: false };
             (NavThumbs::new(&doc, revision, region).revision(&key, &request), region.x1)
@@ -559,14 +559,14 @@ mod tests {
     /// revision.
     #[test]
     fn no_image_is_rendered_during_a_drag_and_one_is_after_it() {
-        use vectorcraft_engine::Session;
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        use vectorwaraq_engine::Session;
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 200, "height": 200})).unwrap();
         app.session.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
         let ctx = crate::testing::ui_context();
         let request = ThumbRequest::for_cell(100.0, 1.0);
         // One pass of the panel's picture: the images the store uploaded in it, and the version asked for.
-        let frame = |app: &mut VectorcraftApp, held: bool| {
+        let frame = |app: &mut VectorwaraqApp, held: bool| {
             let (doc, uid, revision) = {
                 let st = app.session.active().unwrap();
                 (st.doc.clone(), st.uid, st.revision)

@@ -8,19 +8,19 @@
 //! Fields: `detect`, `size` (`small` | `medium` | `large` | `custom`), `custom` (pt), `color`
 //! (`#rrggbb`, or a preset's name such as "Red"), `closeGaps` and `preview`.
 
-use craft::ui::contract::ShowContainer as _;
-use craft::ui::dialog::{DialogId, HeldOk, StackDialog as _};
-use craft::ui::layout_components::Row;
+use waraq::ui::contract::ShowContainer as _;
+use waraq::ui::dialog::{DialogId, HeldOk, StackDialog as _};
+use waraq::ui::layout_components::Row;
 use serde_json::{Map, Value, json};
-use vectorcraft_color::Color;
-use vectorcraft_doc::GapSize;
-use vectorcraft_geom::{BezPath, Point};
-use vectorcraft_tools::Overlay;
+use vectorwaraq_color::Color;
+use vectorwaraq_doc::GapSize;
+use vectorwaraq_geom::{BezPath, Point};
+use vectorwaraq_tools::Overlay;
 
 use super::option_form::{self, OptionForm, OptionSpec, Rows, is_on};
 use super::preview::LivePreview;
 use super::tile_edge_color::{checked, has_alpha};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The dialog kind of Gap Options.
 pub const KIND: &str = "livePaintGapOptions";
@@ -59,7 +59,7 @@ pub(crate) struct Open {
 }
 
 impl Open {
-    fn cancel(self, app: &mut VectorcraftApp) {
+    fn cancel(self, app: &mut VectorwaraqApp) {
         if app.session.active().is_some_and(|active| (active.uid, active.reverts) == self.document) {
             self.preview.cancel(app);
         }
@@ -67,14 +67,14 @@ impl Open {
 }
 
 /// Open Gap Options on the selected Live Paint groups, filled in from the first one's options.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let active = app.session.active().ok_or("select a Live Paint group")?;
     let (document, reverts) = (active.uid, active.reverts);
     let groups: Vec<u64> = active
         .selection
         .objects
         .iter()
-        .filter(|id| active.doc.node(**id).is_some_and(vectorcraft_tools::builder::is_live_paint))
+        .filter(|id| active.doc.node(**id).is_some_and(vectorwaraq_tools::builder::is_live_paint))
         .map(|id| id.0)
         .collect();
     let Some(&first) = groups.first() else { return Err("select a Live Paint group".into()) };
@@ -91,7 +91,7 @@ pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
     Ok(Value::Null)
 }
 
-fn original_document(app: &VectorcraftApp, extra: &Value) -> Option<(u64, u64)> {
+fn original_document(app: &VectorwaraqApp, extra: &Value) -> Option<(u64, u64)> {
     let document = (extra["document"].as_u64()?, extra["reverts"].as_u64()?);
     app.session.active().filter(|active| (active.uid, active.reverts) == document).map(|_| document)
 }
@@ -127,7 +127,7 @@ fn body(ui: &mut egui::Ui, rows: &mut Rows<'_>) {
 }
 
 /// OK: keep the previewed options as one undo step; with no preview running they run as one.
-fn run(app: &mut VectorcraftApp, values: &Map<String, Value>, extra: &Value) -> Result<Value, String> {
+fn run(app: &mut VectorwaraqApp, values: &Map<String, Value>, extra: &Value) -> Result<Value, String> {
     let document = original_document(app, extra).ok_or_else(|| {
         if app.session.active().is_some_and(|active| extra["document"].as_u64() == Some(active.uid)) {
             tl!("The document was reverted. Reopen this dialog to continue.").to_owned()
@@ -140,7 +140,7 @@ fn run(app: &mut VectorcraftApp, values: &Map<String, Value>, extra: &Value) -> 
 }
 
 /// The dialog closed without OK: roll the preview back.
-fn cancelled(app: &mut VectorcraftApp) {
+fn cancelled(app: &mut VectorwaraqApp) {
     if let Some(open) = app.object_dialogs.gaps.take() {
         open.cancel(app);
     }
@@ -149,7 +149,7 @@ fn cancelled(app: &mut VectorcraftApp) {
 /// Runs the open Gap Options' preview as its options stand, once per frame after the shell pass: with Preview on the
 /// options apply to the groups, off they are rolled back; the gaps a new preview finds are kept for [`overlays`].
 /// Nothing runs while an OK waits for its answer, which keeps or refuses the preview that is running.
-pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     let shown = dialogs.with(|host| {
         let form = host.get_mut::<OptionForm>().filter(|form| form.is(KIND))?;
@@ -216,7 +216,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
 
 /// The gaps the open Gap Options previews, as lines in its preview color (none while Preview is
 /// off or another dialog is open).
-pub(crate) fn overlays(app: &VectorcraftApp) -> Vec<Overlay> {
+pub(crate) fn overlays(app: &VectorwaraqApp) -> Vec<Overlay> {
     let Some(dialogs) = app.dialogs() else { return vec![] };
     let shown = dialogs.with(|host| {
         let form = host.get::<OptionForm>().filter(|form| form.is(KIND) && form.preview)?;
@@ -239,13 +239,13 @@ pub(crate) fn overlays(app: &VectorcraftApp) -> Vec<Overlay> {
 
 /// View › Show Live Paint Gaps: the gaps of the selected Live Paint groups, as lines in each
 /// group's Gap Preview Color, drawn as the preview draws them.
-pub(crate) fn selected_gaps(app: &VectorcraftApp) -> Vec<Overlay> {
+pub(crate) fn selected_gaps(app: &VectorwaraqApp) -> Vec<Overlay> {
     let Some(st) = app.session.active() else { return vec![] };
-    let groups = st.selection.objects.iter().filter_map(|id| st.doc.node(*id)).filter(|n| vectorcraft_tools::builder::is_live_paint(n));
+    let groups = st.selection.objects.iter().filter_map(|id| st.doc.node(*id)).filter(|n| vectorwaraq_tools::builder::is_live_paint(n));
     groups
         .flat_map(|n| {
             let color = n.gap_options().color;
-            vectorcraft_engine::cmd::live_paint_gaps(n).into_iter().map(move |[a, b]| gap_line(a, b, color))
+            vectorwaraq_engine::cmd::live_paint_gaps(n).into_iter().map(move |[a, b]| gap_line(a, b, color))
         })
         .collect()
 }
@@ -262,25 +262,25 @@ fn gap_line(a: Point, b: Point, color: [u8; 3]) -> Overlay {
 mod tests {
     use super::super::option_form::tests::{app, cancel, fields, held, is_open, press_ok, pump_all, set};
     use super::*;
-    use vectorcraft_doc::{GapOptions, NodeId};
+    use vectorwaraq_doc::{GapOptions, NodeId};
 
-    fn options(app: &VectorcraftApp, g: u64) -> GapOptions {
+    fn options(app: &VectorwaraqApp, g: u64) -> GapOptions {
         app.session.doc().unwrap().doc.node(NodeId(g)).unwrap().gap_options()
     }
 
-    fn faces(app: &VectorcraftApp, g: u64) -> usize {
-        vectorcraft_tools::builder::faces(app.session.doc().unwrap().doc.node(NodeId(g)).unwrap()).len()
+    fn faces(app: &VectorwaraqApp, g: u64) -> usize {
+        vectorwaraq_tools::builder::faces(app.session.doc().unwrap().doc.node(NodeId(g)).unwrap()).len()
     }
 
     /// An open path round a square, its end 2 pt short of its start, made a Live Paint group.
-    fn gapped_group(app: &mut VectorcraftApp) -> u64 {
+    fn gapped_group(app: &mut VectorwaraqApp) -> u64 {
         let anchors = [(0, 0), (100, 0), (100, 100), (0, 100), (0, 2)].map(|(x, y)| json!({"x": x, "y": y}));
         let p = app.run("path.create", json!({ "anchors": anchors })).unwrap();
         app.run("select.set", json!({"ids": [p["id"]]})).unwrap();
         app.run("livePaint.make", json!({})).unwrap()["id"].as_u64().unwrap()
     }
 
-    fn open_with_matching_groups(app: &mut VectorcraftApp) -> u64 {
+    fn open_with_matching_groups(app: &mut VectorwaraqApp) -> u64 {
         let group = gapped_group(app);
         app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
         assert_eq!(gapped_group(app), group, "the new document reuses the group ID");
@@ -329,7 +329,7 @@ mod tests {
         app.run("document.activate", json!({"index": 1})).unwrap();
         let unrelated_overlays = overlays(&app);
         pump_all(&mut app);
-        let paused = |app: &VectorcraftApp| app.dialogs().unwrap().with(|host| host.get::<OptionForm>().unwrap().preview_paused);
+        let paused = |app: &VectorwaraqApp| app.dialogs().unwrap().with(|host| host.get::<OptionForm>().unwrap().preview_paused);
         assert!(paused(&app));
         assert_eq!(fields(&app)["preview"], json!(true));
         assert_eq!(options(&app, group), GapOptions::default());
@@ -348,12 +348,12 @@ mod tests {
     #[test]
     fn gap_preview_and_ok_do_not_edit_live_paint_restored_by_revert() {
         let mut app = app();
-        let dir = vectorcraft_testkit::TempDir::new("live-paint-gap-revert");
+        let dir = vectorwaraq_testkit::TempDir::new("live-paint-gap-revert");
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
         let group = gapped_group(&mut app);
         let saved = options(&app, group);
-        app.run("file.saveAs", json!({"path": dir.join("Live Paint.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Live Paint.vectorwaraq")})).unwrap();
         app.run("shape.rectangle", json!({"x": 140, "y": 140, "width": 20, "height": 20})).unwrap();
         app.run("select.set", json!({"ids": [group]})).unwrap();
         app.run("ui.livePaintGapOptions", json!({})).unwrap();
@@ -470,7 +470,7 @@ mod tests {
         app.run("edit.undo", json!({})).unwrap();
         app.run("select.set", json!({"ids": [g]})).unwrap();
         app.session.doc_mut().unwrap().mark_saved();
-        let state = |app: &VectorcraftApp| {
+        let state = |app: &VectorwaraqApp| {
             let st = app.session.doc().unwrap();
             (st.history.undo.len(), st.history.redo.len(), st.is_dirty())
         };
@@ -497,7 +497,7 @@ mod tests {
         let mut app = app();
         gapped_group(&mut app);
         let green = egui::Color32::from_rgb(0x4f, 0xff, 0x4f);
-        let drawn = |app: &mut VectorcraftApp| {
+        let drawn = |app: &mut VectorwaraqApp| {
             let ctx = app.ui_ctx.clone().unwrap();
             let raw =
                 egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0))), ..Default::default() };

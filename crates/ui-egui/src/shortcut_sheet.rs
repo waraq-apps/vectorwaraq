@@ -6,9 +6,9 @@
 //! pages, and is written as a PDF by laying it out as a document. The CSV file lists every row
 //! ([RFC 4180](https://www.rfc-editor.org/rfc/rfc4180.txt) quoting, CRLF line ends).
 
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, CharStyle, Document, Node, NodeId, NodeKind, TextObject};
-use vectorcraft_geom::{Point, Rect, shapes};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, CharStyle, Document, Node, NodeId, NodeKind, TextObject};
+use vectorwaraq_geom::{Point, Rect, shapes};
 
 /// One section of the list: Tools or a top-level menu, with its rows in the dialog's order.
 #[derive(Clone, Debug, PartialEq)]
@@ -137,7 +137,7 @@ fn style(size: f64, bold: bool, fill: Color) -> CharStyle {
 /// The width `text` takes in `style`.
 fn width(text: &str, style: &CharStyle) -> f64 {
     let t = TextObject::point(Point::ZERO, text, style.clone());
-    vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t).bounds.width()
+    vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &t).bounds.width()
 }
 
 /// The most characters of a name or title the sheet measures; no line on a page holds more.
@@ -340,8 +340,8 @@ pub fn sheet_document(title: &str, sections: &[Section], page: PageSize) -> Docu
 /// The sheet as a PDF, one page per artboard of [`sheet_document`].
 pub fn sheet_pdf(title: &str, sections: &[Section], page: PageSize) -> Result<Vec<u8>, String> {
     let doc = sheet_document(title, sections, page);
-    let opts = vectorcraft_pdf::PdfOptions { title: Some(title.to_string()), ..Default::default() };
-    vectorcraft_pdf::export(&doc, &opts).map_err(|e| e.to_string())
+    let opts = vectorwaraq_pdf::PdfOptions { title: Some(title.to_string()), ..Default::default() };
+    vectorwaraq_pdf::export(&doc, &opts).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -374,7 +374,7 @@ mod tests {
         let l = doc.default_layer().unwrap_or(NodeId(0));
         for n in doc.children(Some(l)).into_iter().flatten() {
             let Some(b) = n.geometric_bounds() else { continue };
-            let on = |a: &vectorcraft_doc::Artboard| {
+            let on = |a: &vectorwaraq_doc::Artboard| {
                 let r = a.rect.inflate(0.5, 0.5);
                 r.union(b) == r
             };
@@ -481,7 +481,7 @@ mod tests {
     /// The sheet's font has the macOS modifier symbols the key names use, and the ellipsis.
     #[test]
     fn the_sheets_font_has_the_key_name_characters() {
-        let db = vectorcraft_text::FontDb::global();
+        let db = vectorwaraq_text::FontDb::global();
         for face in ["Regular", "Bold"] {
             let f = db.face(FONT, face).expect("the bundled face");
             for c in "⌃⌥⇧⌘…".chars() {

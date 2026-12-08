@@ -3,11 +3,11 @@
 use std::sync::Arc;
 
 use serde_json::json;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::text::INLINE_CHAR;
-use vectorcraft_doc::{Node, NodeId, NodeKind, TextObject};
-use vectorcraft_geom::{Affine, Rect};
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::text::INLINE_CHAR;
+use vectorwaraq_doc::{Node, NodeId, NodeKind, TextObject};
+use vectorwaraq_geom::{Affine, Rect};
+use vectorwaraq_tools::{Mods, PointerEvent, PointerKind, ToolKey};
 
 use crate::*;
 
@@ -215,7 +215,7 @@ fn art_text(s: &Session, name: &str) -> TextObject {
 }
 
 /// The bounds of the first inline graphic in `t`.
-fn inline_bounds(t: &TextObject) -> Option<vectorcraft_geom::Rect> {
+fn inline_bounds(t: &TextObject) -> Option<vectorwaraq_geom::Rect> {
     t.runs.iter().find_map(|r| r.inline.as_ref()).unwrap().bounds
 }
 
@@ -260,7 +260,7 @@ fn inline_graphics_in_symbol_art_follow_their_symbol() {
     assert!((art_text(&s, "Holder").cached_bounds.unwrap().width() - w1).abs() < 1e-6);
     // Opening a saved copy measures it the same way.
     let doc = (*s.doc().unwrap().doc).clone();
-    let mut back = vectorcraft_format::load(&vectorcraft_format::save(&doc, false)).unwrap();
+    let mut back = vectorwaraq_format::load(&vectorwaraq_format::save(&doc, false)).unwrap();
     back.title = "copy".into();
     let mut s2 = Session::new();
     s2.add_document(back, None);
@@ -280,7 +280,7 @@ fn inline_graphics_in_masks_and_pattern_tiles_follow_their_symbol() {
     let owner = NodeId(s.execute("shape.rectangle", &json!({"x": 0, "y": 20, "width": 50, "height": 20})).unwrap()["id"].as_u64().unwrap());
     s.edit("Mask", |d, _| {
         let art = d.remove(masked)?;
-        d.node_mut(owner).unwrap().extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new((*art).clone(), true)));
+        d.node_mut(owner).unwrap().extras_mut().mask = Some(Box::new(vectorwaraq_doc::OpacityMask::new((*art).clone(), true)));
         Ok(())
     })
     .unwrap();
@@ -356,22 +356,22 @@ fn a_symbol_that_shows_itself_inline_is_an_empty_slot() {
 }
 
 /// A rectangle `r` filled black, without a stroke.
-fn filled_rect(d: &mut vectorcraft_doc::Document, r: Rect) -> Arc<Node> {
-    let look = vectorcraft_doc::Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0);
-    Arc::new(Node::path(d.alloc_id(), vectorcraft_geom::shapes::rectangle(r), look))
+fn filled_rect(d: &mut vectorwaraq_doc::Document, r: Rect) -> Arc<Node> {
+    let look = vectorwaraq_doc::Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0);
+    Arc::new(Node::path(d.alloc_id(), vectorwaraq_geom::shapes::rectangle(r), look))
 }
 
 /// An instance of symbol `name` placed by `xf`.
-fn symbol_instance(d: &mut vectorcraft_doc::Document, name: &str, xf: Affine) -> Arc<Node> {
+fn symbol_instance(d: &mut vectorwaraq_doc::Document, name: &str, xf: Affine) -> Arc<Node> {
     Arc::new(Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: name.into(), xf }))
 }
 
 /// Gives symbol `name` the art `art` in a group, adding the symbol when there is none of that name.
-fn set_symbol_art(d: &mut vectorcraft_doc::Document, name: &str, art: Vec<Arc<Node>>) {
+fn set_symbol_art(d: &mut vectorwaraq_doc::Document, name: &str, art: Vec<Arc<Node>>) {
     let art = Arc::new(Node::group(d.alloc_id(), art));
     match d.symbols.iter_mut().find(|x| x.name == name) {
         Some(x) => x.art = art,
-        None => d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: name.into(), art }),
+        None => d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: name.into(), art }),
     }
 }
 
@@ -417,7 +417,7 @@ fn an_inline_graphic_follows_the_art_of_a_symbol_nested_in_its_symbol() {
     assert_eq!(inline_bounds(&obj(&s, id)), tall);
     // Opening a saved copy measures it the same way.
     let doc = (*s.doc().unwrap().doc).clone();
-    let mut back = vectorcraft_format::load(&vectorcraft_format::save(&doc, false)).unwrap();
+    let mut back = vectorwaraq_format::load(&vectorwaraq_format::save(&doc, false)).unwrap();
     back.title = "copy".into();
     let mut s2 = Session::new();
     s2.add_document(back, None);
@@ -501,7 +501,7 @@ fn a_list_paragraph_starting_with_an_inline_graphic_keeps_its_bullet() {
     let id = text(&mut s, "ab");
     s.execute("text.insertInline", &json!({"id": id.0, "at": 0, "symbol": "Dot", "scale": 1})).unwrap();
     s.execute("text.setFormat", &json!({"ids": [id.0], "list": "bullet"})).unwrap();
-    let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &obj(&s, id));
+    let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &obj(&s, id));
     assert_eq!(lay.markers.len(), 1);
     let bullet = &lay.glyphs[lay.markers[0].glyphs.start];
     assert!(bullet.origin.x < lay.inlines[0].bounds.x0, "the bullet comes before the graphic");
@@ -516,9 +516,9 @@ fn saved_documents_keep_inline_graphics() {
     let id = text(&mut s, "ab");
     s.execute("text.insertInline", &json!({"id": id.0, "at": 1, "symbol": "Dot", "scale": 2})).unwrap();
     let doc = (*s.doc().unwrap().doc).clone();
-    let bytes = vectorcraft_format::save(&doc, false);
+    let bytes = vectorwaraq_format::save(&doc, false);
     assert!(String::from_utf8_lossy(&bytes).contains("\"inline\""));
-    let mut back = vectorcraft_format::load(&bytes).unwrap();
+    let mut back = vectorwaraq_format::load(&bytes).unwrap();
     // Bounds aren't saved: opening resolves them.
     let mut s2 = Session::new();
     back.title = "copy".into();
@@ -534,14 +534,14 @@ fn saved_documents_keep_inline_graphics() {
 /// the ids of each group's rectangles.
 fn rect_groups(s: &mut Session, groups: usize, each: usize) -> Vec<Vec<NodeId>> {
     s.edit("Rectangles", |d, _| {
-        let look = vectorcraft_doc::Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0);
+        let look = vectorwaraq_doc::Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0);
         let mut ids = vec![];
         let mut made = vec![];
         for g in 0..groups {
             let kids: Vec<Arc<Node>> = (0..each)
                 .map(|i| {
                     let r = Rect::new(i as f64 * 6.0, g as f64 * 6.0, i as f64 * 6.0 + 5.0, g as f64 * 6.0 + 5.0);
-                    Arc::new(Node::path(d.alloc_id(), vectorcraft_geom::shapes::rectangle(r), look.clone()))
+                    Arc::new(Node::path(d.alloc_id(), vectorwaraq_geom::shapes::rectangle(r), look.clone()))
                 })
                 .collect();
             ids.push(kids.iter().map(|k| k.id).collect());
@@ -623,7 +623,7 @@ fn refreshing_only_changed_trees_matches_the_full_pass() {
     // Tap's natural size changes, its art unchanged.
     let passes = same_as_full_pass(&mut full, &mut fast, &|s| {
         s.edit("Size", |d, _| {
-            d.unknown.insert(vectorcraft_doc::SYMBOL_SIZES.into(), json!({ "Tap": [40.0, 20.0] }));
+            d.unknown.insert(vectorwaraq_doc::SYMBOL_SIZES.into(), json!({ "Tap": [40.0, 20.0] }));
             Ok(())
         })
         .unwrap();
@@ -694,7 +694,7 @@ fn spread(runs: &mut [f64]) -> String {
 /// groups, with three symbols and one line of type showing one of them inline: the refresh alone,
 /// on copies of the same edit, and the whole `object.move` command. 7 runs each, taking turns going
 /// first. Ignored by default; it prints the median, fastest and slowest run and sets no bound on
-/// them: `cargo test --release -p vectorcraft-engine --lib inline_refresh_perf -- --ignored --nocapture`.
+/// them: `cargo test --release -p vectorwaraq-engine --lib inline_refresh_perf -- --ignored --nocapture`.
 #[test]
 #[ignore = "a benchmark: run with --ignored --nocapture"]
 fn inline_refresh_perf() {

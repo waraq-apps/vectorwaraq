@@ -1,5 +1,5 @@
 [package]
-name = "vectorcraft-tools"
+name = "vectorwaraq-tools"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,21 +12,21 @@ workspace = true
 testing = []
 
 [dependencies]
-vectorcraft-geom = { workspace = true }
-vectorcraft-color = { workspace = true }
-vectorcraft-doc = { workspace = true }
-vectorcraft-brush = { workspace = true }
-vectorcraft-pathops = { workspace = true }
-vectorcraft-effects = { workspace = true }
-vectorcraft-text = { workspace = true }
+vectorwaraq-geom = { workspace = true }
+vectorwaraq-color = { workspace = true }
+vectorwaraq-doc = { workspace = true }
+vectorwaraq-brush = { workspace = true }
+vectorwaraq-pathops = { workspace = true }
+vectorwaraq-effects = { workspace = true }
+vectorwaraq-text = { workspace = true }
 kurbo = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 
 [dev-dependencies]
-vectorcraft-tools = { workspace = true, features = ["testing"] }
-craft-image-codecs = { workspace = true }
+vectorwaraq-tools = { workspace = true, features = ["testing"] }
+waraq-image-codecs = { workspace = true }
 # The tests lay type out in the bundled fonts (the workspace leaves turning them on to the engine).
-vectorcraft-text = { workspace = true, features = ["test-fonts", "bundled-fonts"] }
+vectorwaraq-text = { workspace = true, features = ["test-fonts", "bundled-fonts"] }
 # How many times a path is flattened, and how often art is measured for the locked artboards.
-vectorcraft-doc = { workspace = true, features = ["spine-count", "locked-artboard-count"] }
+vectorwaraq-doc = { workspace = true, features = ["spine-count", "locked-artboard-count"] }

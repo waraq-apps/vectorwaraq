@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
-use vectorcraft_color::Swatch;
-use vectorcraft_doc::ImageObject;
+use vectorwaraq_color::Swatch;
+use vectorwaraq_doc::ImageObject;
 
 use super::{
     Appearance, AppearanceItem, Arc, Beside, Color, Document, EngineError, LineCap, LineJoin, LiveShape, Node, NodeId, NodeKind, Paint, Point, Rect,
@@ -284,10 +284,10 @@ fn trace_preset_file(c: &str, p: &Value) -> Result<Vec<u8>> {
             text.as_bytes().to_vec()
         }
         (None, None, Some(b64)) => {
-            if vectorcraft_format::base64_decoded_len(b64) > TRACE_PRESET_MAX_BYTES as u64 {
+            if vectorwaraq_format::base64_decoded_len(b64) > TRACE_PRESET_MAX_BYTES as u64 {
                 return Err(too_big());
             }
-            vectorcraft_format::base64_decode(b64).ok_or_else(|| bad(c, "bad dataBase64"))?
+            vectorwaraq_format::base64_decode(b64).ok_or_else(|| bad(c, "bad dataBase64"))?
         }
         _ => return Err(bad(c, "give `path`, `data` or `dataBase64`")),
     };
@@ -498,8 +498,8 @@ pub const MAX_TRACE_ANCHORS: usize = 8_000_000;
 pub const MAX_TRACE_ANCHORS: usize = 2_000_000;
 
 /// The live shape for a shape the tracer found (in the image's pixels), placed in the document by `xf`.
-fn traced_shape(shape: tr::TracedShape, xf: vectorcraft_geom::Affine) -> LiveShape {
-    use vectorcraft_geom::Affine;
+fn traced_shape(shape: tr::TracedShape, xf: vectorwaraq_geom::Affine) -> LiveShape {
+    use vectorwaraq_geom::Affine;
     let about = |c: Point, deg: f64| Affine::translate(c.to_vec2()) * Affine::rotate(deg.to_radians());
     let mut live = match shape {
         tr::TracedShape::Rectangle { center, width, height, radius, rotation } => LiveShape::Rectangle {
@@ -524,8 +524,8 @@ fn traced_shape(shape: tr::TracedShape, xf: vectorcraft_geom::Affine) -> LiveSha
 
 /// The gradient fill for a linear gradient the tracer found (in the image's pixels), placed in the
 /// document by `xf`.
-fn traced_gradient(g: &tr::TracedGradient, xf: vectorcraft_geom::Affine) -> Paint {
-    use vectorcraft_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
+fn traced_gradient(g: &tr::TracedGradient, xf: vectorwaraq_geom::Affine) -> Paint {
+    use vectorwaraq_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
     let stops = g.stops.iter().map(|&(at, c)| GradientStop::new(at as f32, Color::rgb8(c[0], c[1], c[2]))).collect();
     let mut paint = GradientPaint::new(Gradient::new(GradientKind::Linear, stops));
     paint.geom = Some(GradientGeom { start: xf * g.start, end: xf * g.end, aspect: 1.0, focal: None });
@@ -597,7 +597,7 @@ fn by_color_param(cmd: &str, p: &Value) -> Result<bool> {
 fn color_groups(cmd: &str, d: &mut Document, items: Vec<Arc<Node>>) -> Result<Vec<Arc<Node>>> {
     use std::collections::{BTreeMap, HashMap};
     use std::ops::Bound::{Excluded, Unbounded};
-    use vectorcraft_color::tint_percent;
+    use vectorwaraq_color::tint_percent;
     // The seam fills come first, under every path: kept there, they move under nothing.
     let mut items = items;
     let seams: Vec<Arc<Node>> = if items.first().is_some_and(|n| is_seam_fills(n)) { items.drain(..1).collect() } else { vec![] };
@@ -623,7 +623,7 @@ fn color_groups(cmd: &str, d: &mut Document, items: Vec<Arc<Node>>) -> Result<Ve
     let items: Vec<_> = items
         .into_iter()
         .map(|item| {
-            let bounds = vectorcraft_render::painted_bounds(d, &item);
+            let bounds = vectorwaraq_render::painted_bounds(d, &item);
             (item, bounds)
         })
         .collect();
@@ -831,7 +831,7 @@ fn prepare(s: &Session, c: &str, p: &Value) -> Result<Prepared> {
     if distorted {
         return Err(crate::cmd::xform::distorted_image_error(c, target));
     }
-    if by_color && s.doc()?.doc.node(target).is_some_and(vectorcraft_render::effects::has_pathfinder) {
+    if by_color && s.doc()?.doc.node(target).is_some_and(vectorwaraq_render::effects::has_pathfinder) {
         return Err(bad(c, LIVE_PATHFINDER_BY_COLOR));
     }
     let blob = s.doc()?.doc.images.get(&image.key).ok_or_else(|| EngineError::Other(format!("image data `{}` is missing", image.key)))?;
@@ -886,15 +886,15 @@ fn trace_now(inputs: &TraceInputs, params: &tr::TraceParams, steps: &(dyn Fn(u64
 }
 
 /// Pixel space of a `size` raster decoded from `img` → the image object's pixel space → document.
-fn raster_xf(img: &ImageObject, size: (u32, u32)) -> vectorcraft_geom::Affine {
+fn raster_xf(img: &ImageObject, size: (u32, u32)) -> vectorwaraq_geom::Affine {
     let sx = img.width.max(1) as f64 / size.0.max(1) as f64;
     let sy = img.height.max(1) as f64 / size.1.max(1) as f64;
-    img.xf * vectorcraft_geom::Affine::scale_non_uniform(sx, sy)
+    img.xf * vectorwaraq_geom::Affine::scale_non_uniform(sx, sy)
 }
 
 /// Whether `xf` scales every direction alike (turning and mirroring allowed): its axes keep equal
 /// lengths and stay at right angles.
-fn scales_alike(xf: vectorcraft_geom::Affine) -> bool {
+fn scales_alike(xf: vectorwaraq_geom::Affine) -> bool {
     let [a, b, c, d, _, _] = xf.as_coeffs();
     let (across, down) = (a * a + b * b, c * c + d * d);
     let t = across + down;
@@ -903,7 +903,7 @@ fn scales_alike(xf: vectorcraft_geom::Affine) -> bool {
 
 /// The smallest length that `xf` scales a unit vector to (its smaller singular value): the
 /// difference of the lengths of its turning part and its stretching part.
-fn least_scale(xf: vectorcraft_geom::Affine) -> f64 {
+fn least_scale(xf: vectorwaraq_geom::Affine) -> f64 {
     let [a, b, c, d, _, _] = xf.as_coeffs();
     let turning = ((a + d) / 2.0).hypot((b - c) / 2.0);
     let stretching = ((a - d) / 2.0).hypot((b + c) / 2.0);
@@ -917,7 +917,7 @@ fn least_scale(xf: vectorcraft_geom::Affine) -> f64 {
 /// down, as each side is rounded.) `None` when `img_xf` stretches one direction more than another
 /// or is degenerate, where a stroke of any one width would cover more pixels across some edges
 /// than across others.
-fn seam_unit(img_xf: vectorcraft_geom::Affine, xf: vectorcraft_geom::Affine) -> Option<f64> {
+fn seam_unit(img_xf: vectorwaraq_geom::Affine, xf: vectorwaraq_geom::Affine) -> Option<f64> {
     let least = least_scale(xf);
     (scales_alike(img_xf) && least.is_finite() && least > 0.0).then_some(least)
 }
@@ -995,7 +995,7 @@ const SEAM_OUTLINE_ANCHORS: usize = 6;
 /// butt caps and round joins, as the strokes have.
 fn outlined_seam(tp: &mut tr::TracedPath) {
     if let Some(width) = tp.stroke.take() {
-        tp.path = vectorcraft_pathops::outline_stroke(&tp.path, width, vectorcraft_pathops::Cap::Butt, vectorcraft_pathops::Join::Round, 4.0);
+        tp.path = vectorwaraq_pathops::outline_stroke(&tp.path, width, vectorwaraq_pathops::Cap::Butt, vectorwaraq_pathops::Join::Round, 4.0);
     }
 }
 
@@ -1208,7 +1208,7 @@ pub(super) fn trace_make(s: &mut Session, p: &Value, expand: bool) -> Result<Val
             let corners: Vec<Point> = f.clip.subpaths.iter().flat_map(|sp| sp.anchors.iter().map(|a| xf * a.p)).collect();
             let inside = within_box(&corners, art);
             if inside.len() >= 3 {
-                let mut clip = shape_node(d, vectorcraft_geom::PathData::single(vectorcraft_geom::SubPath::polyline(&inside, true)), None);
+                let mut clip = shape_node(d, vectorwaraq_geom::PathData::single(vectorwaraq_geom::SubPath::polyline(&inside, true)), None);
                 if let NodeKind::Path { clipping, .. } = &mut clip.kind {
                     *clipping = true;
                 }
@@ -1255,7 +1255,7 @@ pub(super) fn trace_make(s: &mut Session, p: &Value, expand: bool) -> Result<Val
             // Records the objects this trace made: every object in the tracing.
             let mut made = vec![];
             g.walk(&mut |n| made.push(n.id));
-            g.set_trace_made(&vectorcraft_doc::TraceMade::of(made.into_iter().filter(|i| *i != gid)));
+            g.set_trace_made(&vectorwaraq_doc::TraceMade::of(made.into_iter().filter(|i| *i != gid)));
         }
         let (par, idx, _) = d.position(target).ok_or(EngineError::NoNode(target))?;
         d.remove(target)?;
@@ -1357,7 +1357,7 @@ pub(super) fn trace_set_view(s: &mut Session, p: &Value) -> Result<Value> {
     let split = split_param(C, p)?;
     let targets = trace_targets(s, p)?;
     let d = &s.doc()?.doc;
-    let result = |d: &vectorcraft_doc::Document| {
+    let result = |d: &vectorwaraq_doc::Document| {
         let mut r = json!({ "ids": ids_json(&targets), "view": view.id() });
         if view == TraceView::Split
             && let Some(n) = targets.first().and_then(|g| d.node(*g))
@@ -1417,7 +1417,7 @@ pub(super) fn trace_expand(s: &mut Session, p: &Value) -> Result<Value> {
         if targets.iter().any(|g| d.node(*g).is_some_and(grouped)) {
             return Err(bad(C, "byColor can't split Auto Grouping groups: trace without Auto Grouping"));
         }
-        if targets.iter().any(|g| d.node(*g).is_some_and(vectorcraft_render::effects::has_pathfinder)) {
+        if targets.iter().any(|g| d.node(*g).is_some_and(vectorwaraq_render::effects::has_pathfinder)) {
             return Err(bad(C, LIVE_PATHFINDER_BY_COLOR));
         }
     }
@@ -1449,7 +1449,7 @@ pub(super) fn trace_expand(s: &mut Session, p: &Value) -> Result<Value> {
 #[cfg(test)]
 mod color_group_tests {
     use super::*;
-    use vectorcraft_geom::{PathData, SubPath};
+    use vectorwaraq_geom::{PathData, SubPath};
 
     fn area(d: &mut Document, x0: f64, y0: f64, x1: f64, y1: f64, color: Color) -> Arc<Node> {
         let path = PathData::single(SubPath::polyline(&[Point::new(x0, y0), Point::new(x1, y0), Point::new(x1, y1), Point::new(x0, y1)], true));
@@ -1559,7 +1559,7 @@ mod color_group_tests {
             let mut expected: Vec<(String, Vec<(NodeId, Rect)>)> = vec![];
             for item in &items {
                 let key = item.appearance.fill_paint().color().unwrap().to_hex();
-                let bounds = vectorcraft_render::painted_bounds(&d, item).unwrap();
+                let bounds = vectorwaraq_render::painted_bounds(&d, item).unwrap();
                 let previous = expected.iter().rposition(|(k, _)| *k == key);
                 let can_join = previous.filter(|&at| {
                     !expected.iter().skip(at + 1).any(|(_, boxes)| {
@@ -1583,7 +1583,7 @@ mod color_group_tests {
 
     #[test]
     fn an_abutting_gradient_stays_above_the_solid_area_it_borders() {
-        use vectorcraft_color::{Gradient, GradientKind, GradientPaint, GradientStop};
+        use vectorwaraq_color::{Gradient, GradientKind, GradientPaint, GradientStop};
         let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
         let ramp = || Paint::Gradient(Box::new(GradientPaint::new(Gradient::new(GradientKind::Linear, stops.clone()))));
         let mut d = Document::new(100.0, 100.0);
@@ -1603,7 +1603,7 @@ mod color_group_tests {
 #[cfg(test)]
 mod trace_limit_tests {
     use super::{MAX_TRACE_ANCHORS, SEAM_CLIP_ANCHORS, SEAM_OUTLINE_ANCHORS, keep_warnings, outline_seams, seams_within, trace_warnings};
-    use vectorcraft_trace as tr;
+    use vectorwaraq_trace as tr;
 
     #[test]
     fn seam_fills_count_against_the_anchor_limit() {
@@ -1662,7 +1662,7 @@ mod trace_limit_tests {
 
     #[test]
     fn within_box_cuts_a_turned_box_to_a_box() {
-        use vectorcraft_geom::{Point, Rect};
+        use vectorwaraq_geom::{Point, Rect};
         // A square turned by 45° in a smaller box: each side cuts a corner off, 8 corners.
         let diamond = [Point::new(0.0, -10.0), Point::new(10.0, 0.0), Point::new(0.0, 10.0), Point::new(-10.0, 0.0)];
         let cut = super::within_box(&diamond, Rect::new(-6.0, -6.0, 6.0, 6.0));
@@ -1678,7 +1678,7 @@ mod trace_limit_tests {
     #[test]
     fn seams_are_strokes_only_where_the_image_is_scaled_alike_every_way() {
         use super::seam_unit;
-        use vectorcraft_geom::Affine;
+        use vectorwaraq_geom::Affine;
         assert_eq!(seam_unit(Affine::scale(2.0), Affine::scale(2.0)), Some(2.0));
         assert_eq!(seam_unit(Affine::new([-2.0, 0.0, 0.0, 2.0, 5.0, 7.0]), Affine::new([-2.0, 0.0, 0.0, 2.0, 5.0, 7.0])), Some(2.0));
         // Turned and scaled alike at any angle, rounding included.

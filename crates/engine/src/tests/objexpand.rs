@@ -4,9 +4,9 @@
 //! fill's colours.
 
 use serde_json::{Value, json};
-use vectorcraft_color::{BlendMode, Color, Paint};
-use vectorcraft_doc::{AppearanceItem, Node, NodeKind};
-use vectorcraft_geom::Rect;
+use vectorwaraq_color::{BlendMode, Color, Paint};
+use vectorwaraq_doc::{AppearanceItem, Node, NodeKind};
+use vectorwaraq_geom::Rect;
 
 use crate::*;
 
@@ -77,20 +77,20 @@ fn fill_color(n: &Node) -> Color {
     n.appearance.fill_paint().color().unwrap_or_else(|| panic!("solid fill expected on {:?}", n.kind))
 }
 
-fn render(s: &Session) -> vectorcraft_render::Rendered {
+fn render(s: &Session) -> vectorwaraq_render::Rendered {
     let doc = s.doc().unwrap().doc.clone();
-    let opts = vectorcraft_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
-    vectorcraft_render::Renderer::new().render(&doc, 200, 200, vectorcraft_geom::Affine::IDENTITY, &opts)
+    let opts = vectorwaraq_render::RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
+    vectorwaraq_render::Renderer::new().render(&doc, 200, 200, vectorwaraq_geom::Affine::IDENTITY, &opts)
 }
 
 /// The mean difference of the colour channels of two renders.
-fn mean_diff(a: &vectorcraft_render::Rendered, b: &vectorcraft_render::Rendered) -> f64 {
+fn mean_diff(a: &vectorwaraq_render::Rendered, b: &vectorwaraq_render::Rendered) -> f64 {
     let sum: u64 = a.pixels.iter().zip(b.pixels.iter()).map(|(x, y)| x.abs_diff(*y) as u64).sum();
     sum as f64 / a.pixels.len() as f64
 }
 
 /// Pixels (of 200×200) whose colour differs by more than `tol` in any channel.
-fn differing(a: &vectorcraft_render::Rendered, b: &vectorcraft_render::Rendered, tol: u8) -> usize {
+fn differing(a: &vectorwaraq_render::Rendered, b: &vectorwaraq_render::Rendered, tol: u8) -> usize {
     a.pixels
         .as_chunks::<4>()
         .0
@@ -149,7 +149,7 @@ fn a_placed_gradient_moved_by_a_transform_or_free_distort_expands_as_the_canvas_
         // Placed from a quarter of the way across to the right edge.
         run(&mut s, "paint.setGradientGeom", json!({"start": [70, 100], "end": [160, 100], "stroke": false}));
         let placed = s.doc().unwrap().doc.node(id).and_then(|n| match n.appearance.fill_paint() {
-            vectorcraft_color::Paint::Gradient(g) => g.geom,
+            vectorwaraq_color::Paint::Gradient(g) => g.geom,
             _ => None,
         });
         assert!(placed.is_some(), "the fill's gradient is placed");
@@ -169,7 +169,7 @@ fn a_placed_gradient_moved_by_a_transform_or_free_distort_expands_as_the_canvas_
 #[test]
 fn a_fitted_gradient_turned_by_a_transform_expands_as_the_canvas_draws_it() {
     // The gray level at (x, y).
-    let gray = |r: &vectorcraft_render::Rendered, x: usize, y: usize| r.pixels[(y * 200 + x) * 4] as i32;
+    let gray = |r: &vectorwaraq_render::Rendered, x: usize, y: usize| r.pixels[(y * 200 + x) * 4] as i32;
     // The object's own effect, and the fill's (the first appearance item).
     for (params, item) in
         [(json!({"rotate": 90}), json!(null)), (json!({"rotate": 90}), json!(0)), (json!({"rotate": 30, "scaleH": 60}), json!(null))]
@@ -374,7 +374,7 @@ fn each_copys_random_member_expands_as_the_canvas_draws_it() {
     run(&mut s, "effect.apply", json!({"effect": "stylize.dropShadow", "params": shadow}));
     run(&mut s, "effect.apply", json!({"effect": "distort.transform", "params": {"moveV": 60, "copies": 2}}));
     // The pixels of each copy's 60 pt band that differ from the first copy's by more than 64.
-    let unlike = |r: &vectorcraft_render::Rendered| {
+    let unlike = |r: &vectorwaraq_render::Rendered| {
         let px = |x: usize, y: usize| {
             let i = (y * r.width as usize + x) * 4;
             r.pixels.get(i..i + 4).map(<[u8]>::to_vec).unwrap_or_default()
@@ -391,7 +391,7 @@ fn each_copys_random_member_expands_as_the_canvas_draws_it() {
     };
     let before = render(&s);
     assert_eq!(unlike(&before), 0, "the canvas draws the copies alike");
-    let art = vectorcraft_render::effects::evaluate_container(Some(&s.doc().unwrap().doc), &node(&s, NodeId(g))).unwrap();
+    let art = vectorwaraq_render::effects::evaluate_container(Some(&s.doc().unwrap().doc), &node(&s, NodeId(g))).unwrap();
     let mut live = 0;
     art.walk(&mut |n| live += n.appearance.effects.iter().filter(|e| e.id == "distort.transform").count());
     assert_eq!(live, 3, "each copy's instance keeps its random effect live");
@@ -425,7 +425,7 @@ fn a_members_offset_path_applies_before_its_painted_groups_copies() {
         }
         run(&mut s, "effect.apply", json!({"effect": "distort.transform", "params": {"scaleH": 200, "scaleV": 200, "moveV": 60, "copies": 1}}));
         let n = node(&s, g);
-        assert_eq!(vectorcraft_render::effects::outer_effects(&n).len() < n.appearance.effects.len(), shadow, "each copy carries the shadow");
+        assert_eq!(vectorwaraq_render::effects::outer_effects(&n).len() < n.appearance.effects.len(), shadow, "each copy carries the shadow");
         render(&s)
     };
     let diff = differing(&draw(false), &draw(true), 64);
@@ -445,8 +445,8 @@ fn each_copys_shadow_on_type_expands_as_the_canvas_draws_it() {
     let shadow = json!({"x": 20, "y": 0, "blur": 0, "opacity": 100, "mode": "normal", "color": "#00ff00"});
     run(&mut s, "effect.apply", json!({"effect": "stylize.dropShadow", "params": shadow}));
     run(&mut s, "effect.apply", json!({"effect": "distort.transform", "params": {"scaleH": 200, "scaleV": 200, "moveV": 80, "copies": 1}}));
-    let style = vectorcraft_doc::text::CharStyle::default();
-    if vectorcraft_text::FontDb::global().face(&style.font_family, &style.font_style).is_none() {
+    let style = vectorwaraq_doc::text::CharStyle::default();
+    if vectorwaraq_text::FontDb::global().face(&style.font_family, &style.font_style).is_none() {
         eprintln!("skipped: built without a font that draws the type");
         return;
     }
@@ -495,7 +495,7 @@ fn a_placed_gradient_moved_by_a_warp_expands_as_the_canvas_draws_it() {
         // Placed from a quarter of the way across to the right edge.
         run(&mut s, "paint.setGradientGeom", json!({"start": [70, 100], "end": [160, 100], "stroke": false}));
         let placed = s.doc().unwrap().doc.node(id).and_then(|n| match n.appearance.fill_paint() {
-            vectorcraft_color::Paint::Gradient(g) => g.geom,
+            vectorwaraq_color::Paint::Gradient(g) => g.geom,
             _ => None,
         });
         assert!(placed.is_some(), "the fill's gradient is placed");
@@ -608,7 +608,7 @@ fn a_radial_gradient_becomes_concentric_ellipses() {
     let (_, rings) = clip_parts(&g);
     let subpaths = |n: &Node| n.path_data().unwrap().subpaths.len();
     assert_eq!(rings.iter().map(|r| subpaths(r)).collect::<Vec<_>>(), [2, 2, 2, 1]);
-    let Some(vectorcraft_doc::AppearanceItem::Fill(f)) = rings[3].appearance.items.first() else { panic!() };
+    let Some(vectorwaraq_doc::AppearanceItem::Fill(f)) = rings[3].appearance.items.first() else { panic!() };
     assert!(f.opacity < 1.0 && f.opacity > 0.5, "the centre band is translucent: {}", f.opacity);
 }
 
@@ -628,7 +628,7 @@ fn a_conic_gradient_becomes_wedges_or_a_mesh_that_paint_it() {
     let (_, wedges) = clip_parts(&g);
     assert_eq!(wedges.len(), 180);
     let first = wedges[0].path_data().unwrap().subpaths[0].anchors[0].p;
-    assert!(first.distance(vectorcraft_geom::Point::new(100.0, 100.0)) < 1e-9, "wedges start at the center: {first:?}");
+    assert!(first.distance(vectorwaraq_geom::Point::new(100.0, 100.0)) < 1e-9, "wedges start at the center: {first:?}");
     let after = render(&s);
     assert!(differing(&before, &after, 48) < 200, "{}", differing(&before, &after, 48));
     assert!(mean_diff(&before, &after) < 2.0, "{}", mean_diff(&before, &after));
@@ -672,8 +672,8 @@ fn a_mirrored_or_flat_conic_expands_as_the_canvas_draws_it() {
             let d = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc);
             let n = d.node_mut(id).unwrap();
             let Paint::Gradient(mut g) = n.appearance.fill_paint().clone() else { panic!("a gradient fill") };
-            let (start, end) = (vectorcraft_geom::Point::new(90.0, 110.0), vectorcraft_geom::Point::new(130.0, 80.0));
-            g.geom = Some(vectorcraft_color::GradientGeom { start, end, aspect, focal: None });
+            let (start, end) = (vectorwaraq_geom::Point::new(90.0, 110.0), vectorwaraq_geom::Point::new(130.0, 80.0));
+            g.geom = Some(vectorwaraq_color::GradientGeom { start, end, aspect, focal: None });
             n.appearance.set_fill(Paint::Gradient(g));
             let before = render(&s);
             run(&mut s, "object.expand", how.clone());
@@ -703,7 +703,7 @@ fn a_diamond_gradient_becomes_nested_squares_or_a_mesh_that_paint_it() {
     let corners = |n: &Node| n.path_data().unwrap().subpaths[0].anchors.iter().map(|a| a.p).collect::<Vec<_>>();
     let (outer, inner) = (corners(squares[0]), corners(squares[119]));
     assert_eq!((outer.len(), inner.len()), (4, 4));
-    let reach = |pts: &[vectorcraft_geom::Point]| pts.iter().map(|p| p.distance(vectorcraft_geom::Point::new(100.0, 100.0))).fold(0.0, f64::max);
+    let reach = |pts: &[vectorwaraq_geom::Point]| pts.iter().map(|p| p.distance(vectorwaraq_geom::Point::new(100.0, 100.0))).fold(0.0, f64::max);
     assert!(reach(&outer) > reach(&inner) * 100.0, "largest first: {outer:?} then {inner:?}");
     let after = render(&s);
     assert!(differing(&before, &after, 48) < 200, "{}", differing(&before, &after, 48));
@@ -743,8 +743,8 @@ fn a_turned_or_flat_diamond_expands_as_the_canvas_draws_it() {
             let d = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc);
             let n = d.node_mut(id).unwrap();
             let Paint::Gradient(mut g) = n.appearance.fill_paint().clone() else { panic!("a gradient fill") };
-            let (start, end) = (vectorcraft_geom::Point::new(90.0, 110.0), vectorcraft_geom::Point::new(130.0, 80.0));
-            g.geom = Some(vectorcraft_color::GradientGeom { start, end, aspect, focal: None });
+            let (start, end) = (vectorwaraq_geom::Point::new(90.0, 110.0), vectorwaraq_geom::Point::new(130.0, 80.0));
+            g.geom = Some(vectorwaraq_color::GradientGeom { start, end, aspect, focal: None });
             n.appearance.set_fill(Paint::Gradient(g));
             let before = render(&s);
             run(&mut s, "object.expand", how.clone());
@@ -1052,7 +1052,7 @@ fn create_outlines_keeps_a_character_gradient_across_the_type() {
         assert!(!text.ruby.is_empty() && text.runs.iter().all(|r| r.style.underline && r.style.strikethrough), "{fill}");
         // The characters' stroke is kept in text space and drawn scaled by the type's transform.
         let weight = text.runs[0].style.stroke_layer().width;
-        let drawn = weight * vectorcraft_doc::Scaling::factor(text.xf).unwrap_or(1.0);
+        let drawn = weight * vectorwaraq_doc::Scaling::factor(text.xf).unwrap_or(1.0);
         assert!((drawn - weight).abs() > 0.1, "the type's transform scales: {weight} {drawn}");
         let before = render(&s);
         let g = run(&mut s, "type.createOutlines", json!({}))["ids"][0].as_u64().unwrap();
@@ -1485,11 +1485,11 @@ fn a_turned_pattern_whose_tiles_have_effects_it_cannot_bake_stays_live() {
         let square = s.doc().unwrap().doc.pattern("Dots").unwrap().art[0].clone();
         let art = if group {
             let mut g = Node::group(NodeId(0), vec![square]);
-            g.appearance.effects.push(vectorcraft_render::effects::new_effect("path.offsetPath", &json!({"offset": 2})).unwrap());
+            g.appearance.effects.push(vectorwaraq_render::effects::new_effect("path.offsetPath", &json!({"offset": 2})).unwrap());
             g
         } else {
             let mut a = (*square).clone();
-            a.appearance.effects.push(vectorcraft_render::effects::new_effect("stylize.dropShadow", &json!({"x": 4, "y": 0})).unwrap());
+            a.appearance.effects.push(vectorwaraq_render::effects::new_effect("stylize.dropShadow", &json!({"x": 4, "y": 0})).unwrap());
             a
         };
         s.edit("Effect", |d, _| {
@@ -1513,7 +1513,7 @@ fn a_random_transform_in_the_tile_art_draws_every_tile_alike() {
         let square = s.doc().unwrap().doc.pattern("Dots").unwrap().art[0].clone();
         let mut art = if group { Node::group(NodeId(0), vec![square]) } else { (*square).clone() };
         let fx = json!({"moveH": 4, "rotate": 40, "random": true});
-        art.appearance.effects.push(vectorcraft_render::effects::new_effect("distort.transform", &fx).unwrap());
+        art.appearance.effects.push(vectorwaraq_render::effects::new_effect("distort.transform", &fx).unwrap());
         s.edit("Effect", |d, _| {
             d.pattern_mut("Dots").unwrap().art = vec![std::sync::Arc::new(art)];
             Ok(())
@@ -1589,7 +1589,7 @@ fn roughen_in_the_tile_art_of_a_scaled_pattern_keeps_its_detail() {
     let id = pattern_rect(&mut s, Rect::new(20.0, 20.0, 180.0, 180.0), false);
     let mut art = (*s.doc().unwrap().doc.pattern("Dots").unwrap().art[0]).clone();
     let fx = json!({"size": 2, "relative": false, "detail": 20, "points": "corner", "seed": 3});
-    art.appearance.effects.push(vectorcraft_render::effects::new_effect("distort.roughen", &fx).unwrap());
+    art.appearance.effects.push(vectorwaraq_render::effects::new_effect("distort.roughen", &fx).unwrap());
     s.edit("Effect", |d, _| {
         d.pattern_mut("Dots").unwrap().art = vec![std::sync::Arc::new(art)];
         Ok(())
@@ -2121,8 +2121,8 @@ fn expand_info_counts_two_fills_but_not_a_plain_rectangle() {
 /// and the stroke's.
 #[test]
 fn a_shadow_before_a_skipped_transform_expands_with_its_own_offset() {
-    use vectorcraft_doc::{Appearance, Effect};
-    use vectorcraft_geom::{Anchor, PathData, Point, SubPath};
+    use vectorwaraq_doc::{Appearance, Effect};
+    use vectorwaraq_geom::{Anchor, PathData, Point, SubPath};
     let anchors = (0..=30_000)
         .map(|i| {
             let x = 2.0 * f64::from(i);
@@ -2137,11 +2137,11 @@ fn a_shadow_before_a_skipped_transform_expands_with_its_own_offset() {
             Effect { id: "distort.transform".into(), params: json!({"scaleH": 100000, "scaleV": 100000}), visible: true },
         ]
     };
-    let shadow = |effects: &[Effect]| match vectorcraft_render::effects::raster_effects(effects).first() {
-        Some(vectorcraft_render::effects::RasterFx::DropShadow { dx, dy, blur, .. }) => (*dx, *dy, *blur),
+    let shadow = |effects: &[Effect]| match vectorwaraq_render::effects::raster_effects(effects).first() {
+        Some(vectorwaraq_render::effects::RasterFx::DropShadow { dx, dy, blur, .. }) => (*dx, *dy, *blur),
         other => panic!("expected a drop shadow, got {other:?}"),
     };
-    let mut d = vectorcraft_doc::Document::new(200.0, 200.0);
+    let mut d = vectorwaraq_doc::Document::new(200.0, 200.0);
     let basic = Appearance::basic(Paint::solid(Color::rgb(1.0, 0.0, 0.0)), Paint::solid(Color::rgb(0.0, 0.0, 1.0)), 2.0);
     let mut object = Node::path(NodeId(1), path.clone(), basic.clone());
     object.appearance.effects = effects();
@@ -2158,7 +2158,7 @@ fn a_shadow_before_a_skipped_transform_expands_with_its_own_offset() {
     let mut drawn = vec![];
     outlined.walk(&mut |n| {
         for item in &n.appearance.items {
-            if !vectorcraft_render::effects::raster_effects(item.effects()).is_empty() {
+            if !vectorwaraq_render::effects::raster_effects(item.effects()).is_empty() {
                 drawn.push(shadow(item.effects()));
             }
         }

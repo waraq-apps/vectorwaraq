@@ -4,11 +4,11 @@
 use serde_json::json;
 
 use super::confirm::{self, KIND, MESSAGE};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// An app with a document and a window to host dialogs in.
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 100, "height": 80})).unwrap();
     let ctx = app.ui_ctx.get_or_insert_with(egui::Context::default).clone();
     crate::testing::install(&ctx);
@@ -16,7 +16,7 @@ fn app() -> VectorcraftApp {
 }
 
 /// One frame of the host, then the pump.
-fn pass(app: &mut VectorcraftApp) {
+fn pass(app: &mut VectorwaraqApp) {
     let Some(ctx) = app.ui_ctx.clone() else { return };
     let Some(dialogs) = app.dialogs() else { return };
     let mut out = ctx.run_ui(egui::RawInput::default(), |ui| dialogs.with(|host| host.run(ui)));
@@ -25,12 +25,12 @@ fn pass(app: &mut VectorcraftApp) {
 }
 
 /// The keys of the open dialogs.
-fn keys(app: &VectorcraftApp) -> Vec<Option<String>> {
+fn keys(app: &VectorwaraqApp) -> Vec<Option<String>> {
     app.dialogs().map(|d| d.with(|host| host.open_dialogs().into_iter().map(|o| o.key).collect())).unwrap_or_default()
 }
 
 /// Closes the top dialog: OK when `ok`, else Cancel; then a frame.
-fn close_top(app: &mut VectorcraftApp, ok: bool) {
+fn close_top(app: &mut VectorwaraqApp, ok: bool) {
     let Some(ctx) = app.ui_ctx.clone() else { return };
     if let Some(dialogs) = app.dialogs() {
         dialogs.with(|host| {

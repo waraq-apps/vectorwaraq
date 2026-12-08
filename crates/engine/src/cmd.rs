@@ -129,9 +129,9 @@ mod xform;
 
 use serde::Serialize;
 use serde_json::Value;
-use vectorcraft_color::Color;
-use vectorcraft_doc::NodeId;
-use vectorcraft_geom::{Affine, Point};
+use vectorwaraq_color::Color;
+use vectorwaraq_doc::NodeId;
+use vectorwaraq_geom::{Affine, Point};
 
 use crate::{EngineError, Result, Session};
 
@@ -154,7 +154,7 @@ pub struct CommandSpec {
     pub journal: bool,
     /// The parameters' schema: [`Session::execute`] checks the params against it before the
     /// command runs, and `params` is the text it writes ([`crate::schemas`]).
-    pub schema: Option<&'static vectorcraft_apischema::ParamSchema>,
+    pub schema: Option<&'static vectorwaraq_apischema::ParamSchema>,
 }
 
 /// Serializable command metadata.
@@ -190,7 +190,7 @@ pub(crate) fn input_schema(schema: &Value) -> Value {
 impl CommandSpec {
     pub fn info(&self, s: &Session) -> CommandInfo {
         let e = (self.enabled)(s);
-        let schema = self.schema.map(vectorcraft_apischema::ParamSchema::to_json);
+        let schema = self.schema.map(vectorwaraq_apischema::ParamSchema::to_json);
         CommandInfo {
             id: self.id,
             label: self.label,
@@ -223,8 +223,8 @@ pub fn has_selected_path(s: &Session) -> std::result::Result<(), String> {
     has_selection(s)?;
     let st = s.active().ok_or("no document open")?;
     // Stops at the first path: menus ask this every frame, and a selected group can hold many.
-    fn holds_path(n: &vectorcraft_doc::Node) -> bool {
-        matches!(n.kind, vectorcraft_doc::NodeKind::Path { guide: false, .. }) || n.children().is_some_and(|c| c.iter().any(|c| holds_path(c)))
+    fn holds_path(n: &vectorwaraq_doc::Node) -> bool {
+        matches!(n.kind, vectorwaraq_doc::NodeKind::Path { guide: false, .. }) || n.children().is_some_and(|c| c.iter().any(|c| holds_path(c)))
     }
     if st.selection.objects.iter().filter_map(|id| st.doc.node(*id)).any(holds_path) { Ok(()) } else { Err("select a path".into()) }
 }
@@ -248,8 +248,8 @@ pub fn has_multi(s: &Session) -> std::result::Result<(), String> {
 /// The isolated group, layer or object in isolation mode. Pattern editing mode, opacity mask
 /// editing and symbol editing mode isolate their own layer, which does not count here; an object
 /// isolated inside them counts.
-pub(crate) fn ordinary_isolation(st: &crate::DocState) -> Option<vectorcraft_doc::NodeId> {
-    vectorcraft_tools::ordinary_isolation(&st.doc, st.isolation)
+pub(crate) fn ordinary_isolation(st: &crate::DocState) -> Option<vectorwaraq_doc::NodeId> {
+    vectorwaraq_tools::ordinary_isolation(&st.doc, st.isolation)
 }
 /// Objects are selected ([`has_selection`]), and in isolation mode ([`ordinary_isolation`]) at
 /// least one of them is inside the isolated object: Object › Lock's and Object › Hide's items.
@@ -265,7 +265,7 @@ pub fn has_selected_member_or_guide(s: &Session) -> std::result::Result<(), Stri
     if ordinary_isolation(st).is_none() && !st.selection.guides.is_empty() { Ok(()) } else { has_selected_member(s) }
 }
 /// Whether `id` lies inside the isolated object `root` (the root itself does not).
-pub(crate) fn inside_isolation(d: &vectorcraft_doc::Document, root: vectorcraft_doc::NodeId, id: vectorcraft_doc::NodeId) -> bool {
+pub(crate) fn inside_isolation(d: &vectorwaraq_doc::Document, root: vectorwaraq_doc::NodeId, id: vectorwaraq_doc::NodeId) -> bool {
     id != root && d.ancestry(id).is_some_and(|a| a.contains(&root))
 }
 pub fn can_undo(s: &Session) -> std::result::Result<(), String> {
@@ -710,7 +710,7 @@ fn given_color(v: &Value) -> Option<Color> {
     match v {
         Value::String(s) if hex_with_alpha(s) => None,
         // A hex, or a colour key ("cmyk 0 100 100 0", as Recolor Artwork lists colours).
-        Value::String(s) => Color::from_hex(s).or_else(|| vectorcraft_color::recolor::ColorKey::parse(s).map(|k| k.color())),
+        Value::String(s) => Color::from_hex(s).or_else(|| vectorwaraq_color::recolor::ColorKey::parse(s).map(|k| k.color())),
         Value::Array(a) if a.len() >= 3 => Some(Color::rgb(a[0].as_f64()? as f32, a[1].as_f64()? as f32, a[2].as_f64()? as f32)),
         Value::Object(o) => {
             if let (Some(c), Some(m), Some(y), Some(k)) = (o.get("c"), o.get("m"), o.get("y"), o.get("k")) {
@@ -821,9 +821,9 @@ pub(crate) fn ok() -> Result<Value> {
 /// and compound paths and compound shapes own their members' appearance, so a member stands for
 /// its compound path (#3692) or compound shape, which is listed once.
 pub(crate) fn leaf_targets(s: &Session, ids: &[NodeId]) -> Result<Vec<NodeId>> {
-    use vectorcraft_doc::NodeKind;
+    use vectorwaraq_doc::NodeKind;
     let d = &s.doc()?.doc;
-    let owns = |n: &vectorcraft_doc::Node| matches!(n.kind, NodeKind::Compound { .. }) || n.is_compound_shape();
+    let owns = |n: &vectorwaraq_doc::Node| matches!(n.kind, NodeKind::Compound { .. }) || n.is_compound_shape();
     let compound = |id: NodeId| d.parent_of(id).filter(|p| d.node(*p).is_some_and(owns));
     let mut out = vec![];
     for id in ids {
@@ -897,7 +897,7 @@ pub use object::{reflect_axis, scale_factors, shear_tangent};
 pub(crate) use paint::{asks_defaults_only, painting_tool_of};
 pub use plugin_call::{Location, ParamsPlace, key_location, location_in, location_keys};
 pub use select::SIMILAR;
-pub(crate) use vectorcraft_doc::range::parse_range;
+pub(crate) use vectorwaraq_doc::range::parse_range;
 
 /// What the fill and stroke proxies read from the selected objects, kept with the selection
 /// ([`crate::doc_state::SelectionRecord`]).
@@ -922,7 +922,7 @@ pub(crate) fn date_param(p: &Value, key: &str, cmd: &str) -> Result<Option<Optio
 /// no clock). It joins the running command's journal entry as `key`, so a replay of the journal
 /// gives the same date whenever it runs (an action leaves it out: [`crate::Session::journal_for_action`]).
 pub(crate) fn clock_date(s: &mut Session, key: &str, given: Option<Option<i64>>) -> Option<i64> {
-    let t = given.unwrap_or_else(vectorcraft_doc::metadata::output_time);
+    let t = given.unwrap_or_else(vectorwaraq_doc::metadata::output_time);
     s.note_journal(key, serde_json::json!(t));
     t
 }

@@ -5,26 +5,26 @@
 
 use std::sync::{Arc, RwLock};
 
-use craft::behavior::{DisplayOrder, ItemSource, SelectionChange};
-use craft::theme::Srgba;
-use craft::ui::buttons::Button;
-use craft::ui::choice::Swatch;
-use craft::ui::contract::Entry;
-use craft::ui::contract::{Bind, CollectionEvent, Gap, Props as _, Show as _, ShowCollection as _, ShowContainer as _, clicked};
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::patterns::form_dialogs::{CustomContext, DialogFields, FieldValue, HostedParamDialog, Param, ParamKind, ParamRows};
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::UnitKind;
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::tabs::{Tab, TabKind, TabStrip};
-use craft::ui::value_drag::SliderScale;
+use waraq::behavior::{DisplayOrder, ItemSource, SelectionChange};
+use waraq::theme::Srgba;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Swatch;
+use waraq::ui::contract::Entry;
+use waraq::ui::contract::{Bind, CollectionEvent, Gap, Props as _, Show as _, ShowCollection as _, ShowContainer as _, clicked};
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::patterns::form_dialogs::{CustomContext, DialogFields, FieldValue, HostedParamDialog, Param, ParamKind, ParamRows};
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::UnitKind;
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::tabs::{Tab, TabKind, TabStrip};
+use waraq::ui::value_drag::SliderScale;
 use serde_json::{Value, json};
-use vectorcraft_doc::Unit;
-use vectorcraft_effects::{BEVEL_NAME, BEVEL_PROFILE, CLASSIC_EXTRUDE, CLASSIC_REVOLVE, EXTRUDE, INFLATE, REVOLVE, ROTATION_PRESETS};
+use vectorwaraq_doc::Unit;
+use vectorwaraq_effects::{BEVEL_NAME, BEVEL_PROFILE, CLASSIC_EXTRUDE, CLASSIC_REVOLVE, EXTRUDE, INFLATE, REVOLVE, ROTATION_PRESETS};
 
 use super::form::json_of;
 use super::three_d::Data;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// Where the rows are shown: the dialog has the gizmos' companions (Show axis, Reset all); the panel adds Materials.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -156,7 +156,7 @@ fn select_row(key: &str, label: &'static str, options: Vec<(Value, String)>, def
 }
 
 /// The built-in choices of `effect`'s `key`, as a choice row's options.
-fn choices(effect: &str, key: &str) -> Vec<(String, craft::ui::runtime::env::Label)> {
+fn choices(effect: &str, key: &str) -> Vec<(String, waraq::ui::runtime::env::Label)> {
     super::effect_params::own_choices(effect, key, false)
         .unwrap_or_default()
         .into_iter()
@@ -213,12 +213,12 @@ impl Rows<'_> {
 /// The rows of `data.effect` for `fields["__page"]`: the page tabs and the page's rows.
 pub(crate) fn params(data: &Data, fields: &DialogFields, place: Place) -> Vec<Param> {
     let Some(effect) = data.effect.as_deref() else { return vec![] };
-    let classic = vectorcraft_effects::is_classic_three_d(effect);
-    let defaults = vectorcraft_effects::default_params(effect).unwrap_or(json!({}));
+    let classic = vectorwaraq_effects::is_classic_three_d(effect);
+    let defaults = vectorwaraq_effects::default_params(effect).unwrap_or(json!({}));
     let rows = Rows { defaults: &defaults, unit: data.unit, bare_points: data.bare_points };
     let pages = pages(effect, place);
     // Map Art takes the place of the tabs until its Done.
-    if vectorcraft_effects::takes_map_art(effect) && fields.text("__page") == Some("mapArt") {
+    if vectorwaraq_effects::takes_map_art(effect) && fields.text("__page") == Some("mapArt") {
         return super::three_d_classic::map_art_params(data, fields, effect);
     }
     let page = pages.get(page_at(fields, &pages)).map_or("rotation", |p| p.0);
@@ -226,7 +226,7 @@ pub(crate) fn params(data: &Data, fields: &DialogFields, place: Place) -> Vec<Pa
     match page {
         "object" => out.extend(object_rows(data, &rows, effect, place)),
         "materials" => {
-            if defaults.get(vectorcraft_effects::MATERIAL).is_some() {
+            if defaults.get(vectorwaraq_effects::MATERIAL).is_some() {
                 out.push(Param::section(tl!("Properties")));
                 out.push(super::three_d_materials::properties_row());
             }
@@ -329,7 +329,7 @@ pub(crate) type BevelChoice = (String, Value, Option<(String, Value)>);
 /// translated; custom bevels show their names as they are. The effect's own custom bevel in `fields` (the 3D and
 /// Materials panel gives the first selected effect's settings, unmarked by a mixed selection) is listed unless the
 /// file lists it by name with the same points; while another entry has its label, " (document)" is added to it.
-pub(crate) fn bevel_options(app: &VectorcraftApp, fields: &serde_json::Map<String, Value>, effect: &str) -> (Vec<BevelChoice>, usize) {
+pub(crate) fn bevel_options(app: &VectorwaraqApp, fields: &serde_json::Map<String, Value>, effect: &str) -> (Vec<BevelChoice>, usize) {
     let mut options: Vec<BevelChoice> = super::effect_params::own_choices(effect, "bevel", false)
         .unwrap_or_default()
         .into_iter()
@@ -364,7 +364,7 @@ pub(crate) fn bevel_options(app: &VectorcraftApp, fields: &serde_json::Map<Strin
 pub(crate) fn bevel_row(data: &Data, effect: &str, place: Place) -> Param {
     let options = data.bevels.clone();
     let file = data.bevels_file;
-    let default = vectorcraft_effects::default_params(effect).and_then(|p| p.get("bevel").cloned()).unwrap_or(Value::Null);
+    let default = vectorwaraq_effects::default_params(effect).and_then(|p| p.get("bevel").cloned()).unwrap_or(Value::Null);
     Param::custom("bevel", c3("Bevel Shape"), move |ui, fields, _| {
         // Marked by index, not label: a custom bevel's name can match another entry's label.
         let builtin = options.iter().take_while(|(_, _, c)| c.is_none()).count();
@@ -406,7 +406,7 @@ pub(crate) fn bevel_row(data: &Data, effect: &str, place: Place) -> Param {
 
 /// Extrude & Bevel's bevel settings (every parameter named `bevel…`) with their defaults.
 fn bevel_defaults() -> serde_json::Map<String, Value> {
-    match vectorcraft_effects::default_params(EXTRUDE) {
+    match vectorwaraq_effects::default_params(EXTRUDE) {
         Some(Value::Object(m)) => m.into_iter().filter(|(k, _)| k.starts_with("bevel")).collect(),
         _ => serde_json::Map::new(),
     }
@@ -525,15 +525,15 @@ fn lighting_rows(data: &Data, fields: &DialogFields, rows: &Rows, place: Place, 
 /// The lighting presets by name, then Custom for settings none of them has; a pick writes the preset's patch.
 fn lighting_presets_row(effect: &str) -> Param {
     let keys: Vec<String> =
-        vectorcraft_effects::default_params(effect).and_then(|p| p.as_object().map(|m| m.keys().cloned().collect())).unwrap_or_default();
+        vectorwaraq_effects::default_params(effect).and_then(|p| p.as_object().map(|m| m.keys().cloned().collect())).unwrap_or_default();
     Param::custom("__lightingPreset", tl!("Presets"), move |ui, fields, _| {
         let names = [tl!("Standard"), tl!("Diffuse"), tl!("Top Left"), tl!("Right")];
         let params: serde_json::Map<String, Value> = keys.iter().filter_map(|k| value_of(fields, k).map(|v| (k.clone(), v))).collect();
-        let current = vectorcraft_effects::matching_lighting_preset(&Value::Object(params));
+        let current = vectorwaraq_effects::matching_lighting_preset(&Value::Object(params));
         let mut titles: Vec<String> = names.iter().map(|n| (*n).to_string()).collect();
         titles.push(tl!("Custom").to_string());
         let at = current.unwrap_or(names.len());
-        if let Some(preset) = pick(ui, tl!("Presets"), &titles, Some(at), None).and_then(|i| vectorcraft_effects::LIGHTING_PRESETS.get(i))
+        if let Some(preset) = pick(ui, tl!("Presets"), &titles, Some(at), None).and_then(|i| vectorwaraq_effects::LIGHTING_PRESETS.get(i))
             && let Some(patch) = preset.params().as_object()
         {
             patch.iter().for_each(|(k, v)| set_value(fields, k, v));
@@ -550,13 +550,13 @@ pub(crate) const RESET_ALL: &str = "resetAll";
 /// What Reset all puts back: the effect's defaults but the mapped graphics, Map Art with its options and the render
 /// settings, which stay.
 fn reset_defaults(effect: &str) -> serde_json::Map<String, Value> {
-    let mut kept = vectorcraft_effects::default_params(effect).and_then(|d| d.as_object().cloned()).unwrap_or_default();
+    let mut kept = vectorwaraq_effects::default_params(effect).and_then(|d| d.as_object().cloned()).unwrap_or_default();
     for key in [
-        vectorcraft_effects::GRAPHICS,
-        vectorcraft_effects::RENDER,
-        vectorcraft_effects::MAP_ART,
-        vectorcraft_effects::MAP_SHADE,
-        vectorcraft_effects::MAP_INVISIBLE,
+        vectorwaraq_effects::GRAPHICS,
+        vectorwaraq_effects::RENDER,
+        vectorwaraq_effects::MAP_ART,
+        vectorwaraq_effects::MAP_SHADE,
+        vectorwaraq_effects::MAP_INVISIBLE,
     ] {
         kept.remove(key);
     }
@@ -594,7 +594,7 @@ pub(crate) fn reset_all(dialog: &mut HostedParamDialog, effect: &str) {
 pub(super) fn drop_untaken_light_keys(effect: &str, params: &mut serde_json::Map<String, Value>) {
     for (_, key) in LIGHT_KEYS {
         if let Some(value) = params.get(key)
-            && vectorcraft_engine::cmd::params::check_effect_params(
+            && vectorwaraq_engine::cmd::params::check_effect_params(
                 "effect.apply",
                 effect,
                 &Value::Object([(key.to_owned(), value.clone())].into_iter().collect()),
@@ -629,7 +629,7 @@ pub(super) fn explicit_lights(fields: &DialogFields) -> Option<Vec<Value>> {
             .collect(),
         _ => return None,
     };
-    (!list.is_empty() && list.len() <= vectorcraft_three_d::MAX_LIGHTS).then_some(list)
+    (!list.is_empty() && list.len() <= vectorwaraq_three_d::MAX_LIGHTS).then_some(list)
 }
 
 fn light_index(fields: &DialogFields, count: usize) -> usize {
@@ -644,7 +644,7 @@ pub(super) fn selected_light(fields: &DialogFields) -> DialogFields {
     if let Some(list) = explicit_lights(fields)
         && let Some(light) = list.get(light_index(fields, list.len()))
     {
-        let defaults = vectorcraft_effects::default_params(fields.text("__effect").unwrap_or_default()).unwrap_or(json!({}));
+        let defaults = vectorwaraq_effects::default_params(fields.text("__effect").unwrap_or_default()).unwrap_or(json!({}));
         for (key, field) in LIGHT_KEYS {
             if let Some(value) = light.get(key).or_else(|| defaults.get(field)) {
                 set_value(&mut selected, field, value);
@@ -655,8 +655,8 @@ pub(super) fn selected_light(fields: &DialogFields) -> DialogFields {
 }
 
 /// The selected light's options, as the gizmo reads them.
-pub(super) fn light_options(fields: &DialogFields) -> vectorcraft_three_d::Revolve {
-    vectorcraft_effects::revolve_options(&Value::Object(json_of(&[], &selected_light(fields))))
+pub(super) fn light_options(fields: &DialogFields) -> vectorwaraq_three_d::Revolve {
+    vectorwaraq_effects::revolve_options(&Value::Object(json_of(&[], &selected_light(fields))))
 }
 
 /// The six settings of a light held in `fields`, as a light record.
@@ -763,12 +763,12 @@ fn light_list(ui: &mut egui::Ui, fields: &mut DialogFields, cx: &mut CustomConte
     // The row's body may run more than once in a pass: it reports the presses, which apply after it.
     let (mut add, mut delete) = (false, false);
     Row::new().show(ui, |ui, _| {
-        add = pressed(ui, tl!("Add Light"), list.len() < vectorcraft_three_d::MAX_LIGHTS && !mixed, None);
+        add = pressed(ui, tl!("Add Light"), list.len() < vectorwaraq_three_d::MAX_LIGHTS && !mixed, None);
         delete = pressed(ui, tl!("Delete Light"), list.len() > 1, None);
     });
     if add {
         let mut added = selected_light(fields);
-        let defaults = vectorcraft_effects::default_params(fields.text("__effect").unwrap_or_default()).unwrap_or(json!({}));
+        let defaults = vectorwaraq_effects::default_params(fields.text("__effect").unwrap_or_default()).unwrap_or(json!({}));
         for (_, key) in LIGHT_KEYS {
             if let Some(value) = defaults.get(key) {
                 set_value(&mut added, key, value);

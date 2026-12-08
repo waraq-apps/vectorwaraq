@@ -1,38 +1,38 @@
 use std::{cell::RefCell, rc::Rc};
 
-use craft::behavior::overlay::Side;
-use craft::i18n::Direction;
-use craft::ui::testing::Fixture;
+use waraq::behavior::overlay::Side;
+use waraq::i18n::Direction;
+use waraq::ui::testing::Fixture;
 use egui::{Pos2, Rect, pos2};
 use serde_json::{Value, json};
-use vectorcraft_doc::{NodeId, NodeKind};
-use vectorcraft_text::FontDb;
+use vectorwaraq_doc::{NodeId, NodeKind};
+use vectorwaraq_text::FontDb;
 
 use super::*;
 
 /// The Type tool editing `text` in a new document.
-fn editing(text: &str, vertical: bool) -> (VectorcraftApp, Value) {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+fn editing(text: &str, vertical: bool) -> (VectorwaraqApp, Value) {
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     app.session.select_tool("type", Default::default()).unwrap();
     let id = app.run("text.create", json!({"x": 120, "y": 80, "text": text, "vertical": vertical})).unwrap()["id"].clone();
-    app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    app.session.apply_actions(vec![vectorwaraq_tools::Action::Notify("text.editNew".into())]).unwrap();
     (app, id)
 }
 
-fn select(app: &mut VectorcraftApp, start: usize, end: usize) {
+fn select(app: &mut VectorwaraqApp, start: usize, end: usize) {
     app.session.set_tool_option("select", &json!({"start": start, "end": end}));
 }
 
 const SCREEN: Rect = Rect::from_min_max(Pos2::ZERO, Pos2::new(800.0, 600.0));
 
 /// The glyphs the row offers and whether it has the arrow, as the canvas finds them.
-fn offered(app: &mut VectorcraftApp) -> Option<(Vec<u32>, bool)> {
+fn offered(app: &mut VectorwaraqApp) -> Option<(Vec<u32>, bool)> {
     glyphs::on_canvas(app).map(|f| ((0..f.count()).filter_map(|i| f.gid(i)).collect(), f.more))
 }
 
 /// Whether the canvas shows a row found by its access name, after two frames (the access tree comes from a finished pass).
-fn row_shown(app: &Rc<RefCell<VectorcraftApp>>) -> bool {
+fn row_shown(app: &Rc<RefCell<VectorwaraqApp>>) -> bool {
     let shared = Rc::clone(app);
     let mut fixture = Fixture::new(move |ui| super::super::show(&mut shared.borrow_mut(), ui));
     fixture.room(SCREEN.size());
@@ -41,14 +41,14 @@ fn row_shown(app: &Rc<RefCell<VectorcraftApp>>) -> bool {
     fixture.by_label("Character Alternates").is_some()
 }
 
-fn glyph_ids(app: &VectorcraftApp, id: &Value) -> Vec<u32> {
+fn glyph_ids(app: &VectorwaraqApp, id: &Value) -> Vec<u32> {
     let NodeKind::Text(text) = &app.session.active().unwrap().doc.node(NodeId(id.as_u64().unwrap())).unwrap().kind else { panic!("text") };
-    let mut glyphs = vectorcraft_text::layout(FontDb::global(), text).glyphs;
+    let mut glyphs = vectorwaraq_text::layout(FontDb::global(), text).glyphs;
     glyphs.sort_by_key(|g| g.byte);
     glyphs.iter().map(|g| g.gid).collect()
 }
 
-fn undo_steps(app: &VectorcraftApp) -> usize {
+fn undo_steps(app: &VectorwaraqApp) -> usize {
     app.session.active().unwrap().history.undo.len()
 }
 
@@ -58,7 +58,7 @@ fn undo_steps(app: &VectorcraftApp) -> usize {
 /// offer nothing and show no row.
 #[test]
 fn one_selected_character_shows_its_alternates_and_a_click_replaces_its_glyph() {
-    use vectorcraft_text::test_fonts::{alternates_family, alternates_font, unencoded_glyphs};
+    use vectorwaraq_text::test_fonts::{alternates_family, alternates_font, unencoded_glyphs};
     FontDb::global().add_font(alternates_font(true).expect("the test font builds"));
     let [u1, ..] = unencoded_glyphs().expect("unencoded glyphs");
     let (mut app, id) = editing("xay", false);
@@ -120,7 +120,7 @@ fn one_selected_character_shows_its_alternates_and_a_click_replaces_its_glyph() 
 /// to that letter alone: its neighbors keep their joining forms. Three alternates need no arrow.
 #[test]
 fn a_letter_of_a_joined_word_keeps_the_word_joined() {
-    use vectorcraft_text::test_fonts::{JOINING_ALTERNATES_FAMILY, joining_alternates_font, source_sans_gid};
+    use vectorwaraq_text::test_fonts::{JOINING_ALTERNATES_FAMILY, joining_alternates_font, source_sans_gid};
     FontDb::global().add_font(joining_alternates_font().expect("the test font builds"));
     let g = |c| u32::from(source_sans_gid(c).expect("a glyph"));
     let (mut app, id) = editing("\u{628}\u{62A}\u{646}", false);

@@ -8,7 +8,7 @@
 //! selection, its art, the active proxy and the recent colors as they were. A value that changes
 //! nothing runs no command, and a bad value throws an error with nothing changed.
 //!
-//! VectorCraft's own rules, which the help page does not state:
+//! VectorWaraq's own rules, which the help page does not state:
 //! - A color is new art's fill or stroke itself: assigning a color also makes `defaultFilled` or
 //!   `defaultStroked` true, and assigning a `NoColor` makes it false. `defaultFilled` or
 //!   `defaultStroked` set to true with no default fill or stroke gives black.
@@ -19,12 +19,12 @@
 //!   dash pattern unless it is 0.
 //! - While New Art Has Basic Appearance is off and an object is selected, assigning a default
 //!   throws an error, since new art then takes that object's appearance.
-//! - `scaleFactor` is 1: VectorCraft draws every document at its own size.
+//! - `scaleFactor` is 1: VectorWaraq draws every document at its own size.
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, LineCap, LineJoin};
-use vectorcraft_js::{Data, HostError, MemberInfo};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, LineCap, LineJoin};
+use vectorwaraq_js::{Data, HostError, MemberInfo};
 
 use super::paths::{CAPS, JOINS, MAX_STROKE_WIDTH, dash_lengths};
 use super::{Answer, Described, Host, Link, arg, boolean, colors, command, get, named, num, number, property, this_doc, typed};
@@ -89,7 +89,7 @@ fn set_default_overprint(h: &Host, a: &[Data], fill: bool) -> Answer {
 }
 
 /// New art's top stroke option `f` reads, or `none` when new art has no stroke.
-fn stroke_option<T>(h: &Host, a: &[Data], none: T, f: impl FnOnce(&vectorcraft_doc::StrokeLayer) -> T) -> std::result::Result<T, HostError> {
+fn stroke_option<T>(h: &Host, a: &[Data], none: T, f: impl FnOnce(&vectorwaraq_doc::StrokeLayer) -> T) -> std::result::Result<T, HostError> {
     Ok(new_art(h, a)?.stroke().map_or(none, f))
 }
 

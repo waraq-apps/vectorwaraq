@@ -7,13 +7,13 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, mpsc};
 use std::time::Duration;
 
-use craft::platform::clipboard::{Clipboard, ClipboardBackend, ClipboardError, ClipboardImage, Flavor};
-use craft::ui::runtime::frame::take_output;
-use craft::ui::shell::embed;
+use waraq::platform::clipboard::{Clipboard, ClipboardBackend, ClipboardError, ClipboardImage, Flavor};
+use waraq::ui::runtime::frame::take_output;
+use waraq::ui::shell::embed;
 use egui::{Event, Modifiers, PointerButton, Pos2, Rect, Shape, vec2};
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
-use vectorcraft_ui_egui::{Services, VectorcraftApp, background, i18n};
+use vectorwaraq_engine::Session;
+use vectorwaraq_ui_egui::{Services, VectorwaraqApp, background, i18n};
 
 const COPIED: &str = "Copied the value";
 const LENGTH: &str = "234 pt";
@@ -76,7 +76,7 @@ impl ClipboardBackend for Board {
 }
 
 struct App {
-    app: VectorcraftApp,
+    app: VectorwaraqApp,
     ctx: egui::Context,
     time: f64,
     _language: Language,
@@ -85,13 +85,13 @@ struct App {
 impl App {
     fn new() -> Self {
         let language = Language::english();
-        let mut app = VectorcraftApp::new(Session::new(), Services::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Services::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app.run("shape.rectangle", json!({"x": 200, "y": 150, "width": 20, "height": 20})).unwrap();
         app.run("shape.rectangle", json!({"x": 20, "y": 20, "width": 37, "height": 40})).unwrap();
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
-        embed::install(&ctx, craft::ui::testing::install_spec(), &vectorcraft_ui_egui::ui_fonts()).unwrap();
+        embed::install(&ctx, waraq::ui::testing::install_spec(), &vectorwaraq_ui_egui::ui_fonts()).unwrap();
         let mut a = Self { app, ctx, time: 0.0, _language: language };
         a.settle();
         a
@@ -160,7 +160,7 @@ impl App {
 
     fn document_category(&mut self, category: &str) -> egui::FullOutput {
         self.panel("docInfo");
-        let id = vectorcraft_engine::cmd::CATEGORIES.iter().find(|(_, label)| *label == category).unwrap().0;
+        let id = vectorwaraq_engine::cmd::CATEGORIES.iter().find(|(_, label)| *label == category).unwrap().0;
         // These frames exercise the readout, not the removed egui menu's layout.
         self.app.run("ui.docInfo.category", json!({"category": id})).unwrap();
         self.settle()
@@ -336,7 +336,7 @@ fn place_original_png(a: &mut App, name: &str) {
     let pixels = image::RgbaImage::from_pixel(8, 8, image::Rgba([17, 54, 128, 255]));
     let mut bytes = Cursor::new(Vec::new());
     image::DynamicImage::ImageRgba8(pixels).write_to(&mut bytes, image::ImageFormat::Png).unwrap();
-    a.app.run("file.place", json!({"name": name, "dataBase64": vectorcraft_format::base64_encode(bytes.get_ref()), "link": false})).unwrap();
+    a.app.run("file.place", json!({"name": name, "dataBase64": vectorwaraq_format::base64_encode(bytes.get_ref()), "link": false})).unwrap();
 }
 
 fn copy_long_link_value(a: &mut App) {
@@ -382,10 +382,10 @@ fn empty_link_info_values_do_not_offer_copy() {
     use egui::accesskit::{Action, ActionRequest, TreeId};
 
     let mut a = App::new();
-    let folder = vectorcraft_testkit::TempDir::new("empty-link-readout");
-    let path = folder.join("Original.vectorcraft");
+    let folder = vectorwaraq_testkit::TempDir::new("empty-link-readout");
+    let path = folder.join("Original.vectorwaraq");
     // The linked file is saved from this test's two generated rectangles.
-    let bytes = vectorcraft_format::save_with(&a.app.session.active().unwrap().doc, &vectorcraft_format::SaveOptions::default()).unwrap();
+    let bytes = vectorwaraq_format::save_with(&a.app.session.active().unwrap().doc, &vectorwaraq_format::SaveOptions::default()).unwrap();
     std::fs::write(&path, bytes).unwrap();
     let placed = a.app.run("file.place", json!({"path": path})).unwrap();
     let info = a.app.run("links.info", json!({"id": placed["ids"][0]})).unwrap();
@@ -398,7 +398,7 @@ fn empty_link_info_values_do_not_offer_copy() {
     let out = a.settle();
     let nodes = &out.platform_output.accesskit_update.as_ref().unwrap().nodes;
     assert!(
-        nodes.iter().any(|(_, node)| node.value() == Some("Original.vectorcraft") && node.supports_action(Action::Click)),
+        nodes.iter().any(|(_, node)| node.value() == Some("Original.vectorwaraq") && node.supports_action(Action::Click)),
         "the nonempty Name remains copyable"
     );
     let empty: Vec<_> = nodes.iter().filter(|(_, node)| node.label() == Some("Color Space")).collect();
@@ -472,7 +472,7 @@ fn link_info_stays_visible_while_a_long_image_list_scrolls() {
         let mut scrolled = out;
         for _ in 0..32 {
             a.frame(vec![Event::PointerMoved(row.center())]);
-            a.frame(vec![craft::ui::testing::pointer::wheel(-body.height() * 32.0)]);
+            a.frame(vec![waraq::ui::testing::pointer::wheel(-body.height() * 32.0)]);
             scrolled = a.settle();
             assert_eq!(name_rect(&scrolled), before, "{size}: scrolling the list keeps Link Info in place");
             if first_visible(&scrolled) {
@@ -645,7 +645,7 @@ fn panel_readout_long_location_fits_and_copies_by_pointer_accessibility_and_keyb
     use egui::accesskit::{Action, ActionRequest, Role, TreeId};
 
     // Original synthetic pixels and folder names; no external file or asset is used.
-    let folder = vectorcraft_testkit::TempDir::new("readout-location");
+    let folder = vectorwaraq_testkit::TempDir::new("readout-location");
     let subfolder = folder.join("Éléments-originaux".repeat(4));
     std::fs::create_dir_all(&subfolder).unwrap();
     let path = subfolder.join("Original.png");
@@ -674,13 +674,13 @@ fn panel_readout_long_location_fits_and_copies_by_pointer_accessibility_and_keyb
         let layout = |out: &egui::FullOutput| {
             let nodes = &out.platform_output.accesskit_update.as_ref().expect("the actual floated Links tree").nodes;
             let lists: Vec<_> =
-                nodes.iter().filter(|(_, n)| n.role() == Role::List && n.label() == Some(vectorcraft_ui_egui::i18n::t("Links"))).collect();
+                nodes.iter().filter(|(_, n)| n.role() == Role::List && n.label() == Some(vectorwaraq_ui_egui::i18n::t("Links"))).collect();
             assert_eq!(lists.len(), 1, "{locale}: the actual Links list has one allocation");
             let infos: Vec<_> =
-                nodes.iter().filter(|(_, n)| n.role() == Role::Group && n.label() == Some(vectorcraft_ui_egui::i18n::t("Link Info"))).collect();
+                nodes.iter().filter(|(_, n)| n.role() == Role::Group && n.label() == Some(vectorwaraq_ui_egui::i18n::t("Link Info"))).collect();
             assert!(infos.len() <= 1, "{locale}: the live Link Info section is unambiguous");
             let toggles: Vec<_> =
-                nodes.iter().filter(|(_, n)| n.role() == Role::Button && n.label() == Some(vectorcraft_ui_egui::i18n::t("Show Link Info"))).collect();
+                nodes.iter().filter(|(_, n)| n.role() == Role::Button && n.label() == Some(vectorwaraq_ui_egui::i18n::t("Show Link Info"))).collect();
             assert_eq!(toggles.len(), 1, "{locale}: the native Show Link Info footer action is unique");
             assert!(toggles[0].1.supports_action(Action::Click), "the actual footer button exposes activation");
             (location_node_rect(&lists[0].1), infos.first().map(|(_, n)| location_node_rect(n)), toggles[0].0)
@@ -726,13 +726,13 @@ fn panel_readout_long_location_fits_and_copies_by_pointer_accessibility_and_keyb
         assert!(body.contains_rect(location_rect), "{locale}: the fitted Location remains inside the panel");
         assert!(shortened_location(&out, location_rect, location), "{locale}: the long path must actually be shortened on screen");
         let buttons: Vec<_> =
-            nodes.iter().filter(|(_, n)| n.role() == Role::Button && n.label() == Some(vectorcraft_ui_egui::i18n::t("Copy Location"))).collect();
+            nodes.iter().filter(|(_, n)| n.role() == Role::Button && n.label() == Some(vectorwaraq_ui_egui::i18n::t("Copy Location"))).collect();
         assert_eq!(buttons.len(), 1, "{locale}: one named native Copy Location button");
         let (copy_id, copy_node) = buttons[0];
         assert!(copy_node.supports_action(Action::Focus), "the copy button takes real keyboard focus");
         assert!(body.contains_rect(location_node_rect(copy_node)), "{locale}: Copy Location fits beside the path");
         let reveal =
-            nodes.iter().find(|(_, n)| n.role() == Role::Button && n.label() == Some(vectorcraft_ui_egui::i18n::t("Show in Folder"))).unwrap();
+            nodes.iter().find(|(_, n)| n.role() == Role::Button && n.label() == Some(vectorwaraq_ui_egui::i18n::t("Show in Folder"))).unwrap();
         assert!(body.contains_rect(location_node_rect(&reveal.1)), "{locale}: the incoming reveal action still fits");
         let (location_id, copy_id) = (*location_id, *copy_id);
         let before = a.snapshot();
@@ -761,7 +761,7 @@ fn panel_readout_long_location_fits_and_copies_by_pointer_accessibility_and_keyb
         assert_eq!(a.app.ui.status_sets, sets + 3, "each real copy reports once; idle frames and focus report nothing");
         assert_eq!(a.snapshot(), before, "{locale}: copying preserves the document, selection and history");
     }
-    vectorcraft_ui_egui::i18n::set_current(vectorcraft_ui_egui::i18n::Lang::EN);
+    vectorwaraq_ui_egui::i18n::set_current(vectorwaraq_ui_egui::i18n::Lang::EN);
 }
 
 #[test]

@@ -10,21 +10,21 @@
 //! options of `document.exportDxf`. OK remembers the options for next time (DXF and DWG share them)
 //! and writes the file (asking where when there is no path); bad options keep the dialog open.
 
-use craft::ui::contract::{Bind, Entry, Show as _, ShowContainer as _};
-use craft::ui::display::{Shade, Text};
-use craft::ui::layout_components::Row;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind};
-use craft::ui::pickers::Select;
-use craft::ui::style::TypeRole;
-use craft::ui::text::NumberField;
+use waraq::ui::contract::{Bind, Entry, Show as _, ShowContainer as _};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::layout_components::Row;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind};
+use waraq::ui::pickers::Select;
+use waraq::ui::style::TypeRole;
+use waraq::ui::text::NumberField;
 use serde_json::{Map, Value, json};
-use vectorcraft_cad::{ColorDepth, DxfPreset, DxfVersion, Preserve, RasterFormat};
-use vectorcraft_doc::Unit;
-use vectorcraft_engine::cmd::fileio;
+use vectorwaraq_cad::{ColorDepth, DxfPreset, DxfVersion, Preserve, RasterFormat};
+use vectorwaraq_doc::Unit;
+use vectorwaraq_engine::cmd::fileio;
 
 use super::export_host::{self, After, Export, Open};
 use super::form;
-use crate::{VectorcraftApp, io};
+use crate::{VectorwaraqApp, io};
 
 pub(super) const KIND: &str = "dxfOptions";
 
@@ -116,7 +116,7 @@ pub(super) fn check_param(key: &str, label: &'static str) -> Param {
 /// DWG file is written as.
 fn rows(selection: bool, has_selection: bool, note: bool, dwg: bool) -> Vec<Param> {
     let keys: Vec<String> = preset_fields(DxfPreset::Custom).keys().cloned().collect();
-    let versions = DxfVersion::ALL.iter().filter(|v| !dwg || vectorcraft_cad::dwg::writes(**v));
+    let versions = DxfVersion::ALL.iter().filter(|v| !dwg || vectorwaraq_cad::dwg::writes(**v));
     let mut rows = vec![
         choice_param(PRESET, tl!("Preset:"), DxfPreset::ALL.iter().map(|p| (p.id(), p.label()))).resets(keys),
         choice_param("version", tl!("Version:"), versions.map(|v| (v.id(), v.label()))),
@@ -155,7 +155,7 @@ pub(crate) fn scale_param(disabled_when: Option<(&str, FieldValue)>) -> Param {
             Unit::ALL.iter().filter(|u| **u != Unit::FeetInches).map(|u| Entry::new(u.label().to_string(), u.label())).collect();
         let mut unit = fields.text("unit").map_or_else(|| Unit::Millimeters.label().to_string(), str::to_string);
         let mut scale = Some(fields.number("scale").unwrap_or(1.0));
-        let (lo, hi) = (*vectorcraft_cad::SCALE_RANGE.start(), *vectorcraft_cad::SCALE_RANGE.end());
+        let (lo, hi) = (*vectorwaraq_cad::SCALE_RANGE.start(), *vectorwaraq_cad::SCALE_RANGE.end());
         let shown = Row::new()
             .show(ui, |ui, _| {
                 Text::new("1").show(ui);
@@ -184,12 +184,12 @@ pub(crate) fn scale_param(disabled_when: Option<(&str, FieldValue)>) -> Param {
 /// Open DXF Options for an export whose params (path, artboard choice, any DXF option) are
 /// `params`, over the options used last. A `dxfPreset` in `params` sets its fields under the
 /// options `params` gives.
-pub fn open(app: &mut VectorcraftApp, params: &Value) {
+pub fn open(app: &mut VectorwaraqApp, params: &Value) {
     open_with(app, params, false);
 }
 
 /// [`open`] for Export Selection when `selection` is set: the options then write the selected art alone.
-pub fn open_with(app: &mut VectorcraftApp, params: &Value, selection: bool) {
+pub fn open_with(app: &mut VectorwaraqApp, params: &Value, selection: bool) {
     // Export Selection's flag in `params` says what the options write: it is no option. A flag
     // that is not true or false stays, for the export to refuse.
     let mut params = params.clone();
@@ -210,7 +210,7 @@ pub fn open_with(app: &mut VectorcraftApp, params: &Value, selection: bool) {
     // written as; a version `params` gives is kept, for OK to refuse.
     // `version` may be a number: 2018 and "2018" alike.
     let version = fields.get("version").and_then(|v| DxfVersion::from_id(&v.as_str().map_or_else(|| v.to_string(), str::to_string)));
-    if dwg && !version.is_some_and(vectorcraft_cad::dwg::writes) {
+    if dwg && !version.is_some_and(vectorwaraq_cad::dwg::writes) {
         fields.insert("version".into(), json!(DxfVersion::default().id()));
     }
     if let Some(o) = params.as_object() {
@@ -245,7 +245,7 @@ pub fn open_with(app: &mut VectorcraftApp, params: &Value, selection: bool) {
 }
 
 /// Check the options, remember them, and write the file(s).
-pub(super) fn confirm(app: &mut VectorcraftApp, open: &Open, fields: &DialogFields) -> Result<After, String> {
+pub(super) fn confirm(app: &mut VectorwaraqApp, open: &Open, fields: &DialogFields) -> Result<After, String> {
     // A preset or field set since the dialog last drew (the control channel sets fields without
     // drawing) counts as drawn.
     let mut fields = fields.clone();

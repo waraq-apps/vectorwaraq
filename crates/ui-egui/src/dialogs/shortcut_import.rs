@@ -1,6 +1,6 @@
 //! Import Shortcut Set: entry points for a shortcut set another app saved as text (`.kys`, read by
 //! `shortcutSet.read`). The set is handed to Keyboard Shortcuts, whose review matches, decodes and
-//! plans it ([`craft::keymap::import`]); this module maps the read value to a [`ForeignSet`] with the
+//! plans it ([`waraq::keymap::import`]); this module maps the read value to a [`ForeignSet`] with the
 //! user's earlier answers (`importMatches`), and keeps the answers the review reports.
 //!
 //! The two codes the format's public description gives (`/Key 48` is the 0 key and `/Modifiers 0` is
@@ -8,15 +8,15 @@
 
 use std::collections::BTreeMap;
 
-use craft::host::{PickRequest, Picked};
-use craft::keymap::import::{MAX_IMPORT_TEXT, MAX_PATH_SEGMENTS, NotRead};
-use craft::keymap::{CommandRef, ForeignEntry, ForeignKey, ForeignSet, ImportOptions, NoneDefined, Start};
+use waraq::host::{PickRequest, Picked};
+use waraq::keymap::import::{MAX_IMPORT_TEXT, MAX_PATH_SEGMENTS, NotRead};
+use waraq::keymap::{CommandRef, ForeignEntry, ForeignKey, ForeignSet, ImportOptions, NoneDefined, Start};
 use serde_json::{Value, json};
 
 use crate::file_asks::{self, Owner};
-use crate::{VectorcraftApp, shortcut_editor};
+use crate::{VectorwaraqApp, shortcut_editor};
 
-/// The files Keyboard Shortcuts' Import… lists: VectorCraft's own sets and sets another app saved as
+/// The files Keyboard Shortcuts' Import… lists: VectorWaraq's own sets and sets another app saved as
 /// text.
 pub const IMPORT_EXTS: &[&str] = &["json", "kys"];
 
@@ -32,7 +32,7 @@ pub(crate) fn open_request() -> PickRequest {
 
 /// A file named as a shortcut set another app saves (`.kys`).
 pub fn is_kys(path: &str) -> bool {
-    vectorcraft_engine::cmd::shortcutset::EXTS.contains(&vectorcraft_engine::cmd::fileio::extension(path).as_str())
+    vectorwaraq_engine::cmd::shortcutset::EXTS.contains(&vectorwaraq_engine::cmd::fileio::extension(path).as_str())
 }
 
 /// A set another app saved as text: a `.kys` file, or text that starts with a slash name.
@@ -43,15 +43,15 @@ pub fn is_text_set(path: &str, bytes: &[u8]) -> bool {
 
 /// Open the review of the shortcut set in `bytes`, a file called `name` (a path or a file name) →
 /// `{entries, unread}`.
-pub fn open(app: &mut VectorcraftApp, name: &str, bytes: &[u8]) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp, name: &str, bytes: &[u8]) -> Result<Value, String> {
     // Only the part `shortcutSet.read` takes in.
-    let head = bytes.get(..vectorcraft_engine::cmd::shortcutset::READ_LIMIT).unwrap_or(bytes);
-    open_read(app, json!({ "name": name, "dataBase64": vectorcraft_format::base64_encode(head) }))
+    let head = bytes.get(..vectorwaraq_engine::cmd::shortcutset::READ_LIMIT).unwrap_or(bytes);
+    open_read(app, json!({ "name": name, "dataBase64": vectorwaraq_format::base64_encode(head) }))
 }
 
 /// Open the review of the set `shortcutSet.read` reads with `params`, in Keyboard Shortcuts (opened
 /// when it is not).
-fn open_read(app: &mut VectorcraftApp, params: Value) -> Result<Value, String> {
+fn open_read(app: &mut VectorwaraqApp, params: Value) -> Result<Value, String> {
     let read = app.run("shortcutSet.read", params)?;
     let count = |field: &str| read[field].as_array().map_or(0, Vec::len);
     let summary = json!({ "entries": count("entries"), "unread": count("unread") });
@@ -67,7 +67,7 @@ fn open_read(app: &mut VectorcraftApp, params: Value) -> Result<Value, String> {
 
 /// `ui.shortcutImportDialog`: the review of the file at `path`, or in `dataBase64` (called `name`),
 /// else of a picked one.
-pub fn command(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn command(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let s = |k: &str| p.get(k).and_then(Value::as_str).map(str::to_string);
     if let Some(b64) = s("dataBase64") {
         return open_read(app, json!({ "name": s("name").unwrap_or_default(), "dataBase64": b64 }));
@@ -87,7 +87,7 @@ pub fn command(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
     }
 }
 
-/// Text cut to what [`craft::keymap::plan`] reads, so an entry's [`ForeignEntry::remember_key`] is
+/// Text cut to what [`waraq::keymap::plan`] reads, so an entry's [`ForeignEntry::remember_key`] is
 /// the one `plan` looks up.
 fn within_cap(s: &str) -> String {
     s.chars().take(MAX_IMPORT_TEXT).collect()
@@ -158,7 +158,7 @@ pub(crate) fn foreign_set(read: &Value) -> (ForeignSet, ImportOptions) {
 /// equivalent") and `codes` by `key:N` / `mods:N`, through `importMatches.set`. A name match is keyed
 /// by the entry's name as the file writes it, which `set` supplies for each remember key.
 pub(crate) fn remember(
-    app: &mut VectorcraftApp,
+    app: &mut VectorwaraqApp,
     set: &ForeignSet,
     targets: &BTreeMap<String, Option<CommandRef>>,
     codes: &BTreeMap<String, Option<String>>,

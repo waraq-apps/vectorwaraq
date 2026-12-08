@@ -1,22 +1,22 @@
 use egui::{Event, Modifiers, PointerButton, Pos2, vec2};
 use serde_json::Value;
-use vectorcraft_color::Paint;
-use vectorcraft_engine::Session;
+use vectorwaraq_color::Paint;
+use vectorwaraq_engine::Session;
 
 use super::*;
 use crate::i18n::LangExt as _;
 use crate::panels::swatches::SwatchLibraries;
 use crate::tests::picks::{Picker, answer_dialog, open_dialogs, scripted, scripted_browser};
 
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app
 }
 
 #[test]
 fn the_swatch_libraries_footer_button_uses_the_interface_language() {
-    use craft::ui::testing::Fixture;
+    use waraq::ui::testing::Fixture;
 
     for (locale, label) in [("en", "Swatch Libraries Menu"), ("de", "Menü „Farbfeldbibliotheken“"), ("ja", "スウォッチライブラリメニュー")]
     {
@@ -37,21 +37,21 @@ pub(crate) fn context() -> egui::Context {
 }
 
 /// The panel opened last.
-fn shown(app: &VectorcraftApp) -> String {
+fn shown(app: &VectorwaraqApp) -> String {
     last_open(&app.ui).expect("a library panel is open").panel()
 }
 
 /// The names of the items and folders selected in panel `panel`.
-fn selected_names(app: &VectorcraftApp, panel: &str) -> Vec<String> {
+fn selected_names(app: &VectorwaraqApp, panel: &str) -> Vec<String> {
     app.ui.library_selection.get(panel).map(|s| s.items.iter().map(|k| k.name.clone()).collect()).unwrap_or_default()
 }
 
 /// Click the control of the panel opened last that screen readers name `name` (a row or a footer
 // PLAN: assumed to be replaced by the framework pointer driver (`Fixture`) once the harness lands here.
 /// action) with `modifiers` held; `_time` is kept for the callers' spacing of clicks.
-pub(crate) fn click(app: &mut VectorcraftApp, ctx: &egui::Context, name: &str, modifiers: Modifiers, _time: f64) {
+pub(crate) fn click(app: &mut VectorwaraqApp, ctx: &egui::Context, name: &str, modifiers: Modifiers, _time: f64) {
     let panel = shown(app);
-    let draw = |app: &mut VectorcraftApp, ui: &mut Ui| show(app, ui, &panel);
+    let draw = |app: &mut VectorwaraqApp, ui: &mut Ui| show(app, ui, &panel);
     let (_, at) = control(app, ctx, &draw, name);
     let button = |pressed| Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers };
     draw_frame(app, ctx, &draw, vec![Event::ModifiersChanged(modifiers), Event::PointerMoved(at)]);
@@ -62,13 +62,13 @@ pub(crate) fn click(app: &mut VectorcraftApp, ctx: &egui::Context, name: &str, m
 }
 
 /// Set the fields of the hosted save dialog that `app` shows and press its OK.
-pub(crate) fn confirm_save(app: &mut VectorcraftApp, fields: &[(&str, Value)]) {
+pub(crate) fn confirm_save(app: &mut VectorwaraqApp, fields: &[(&str, Value)]) {
     let id = open_dialogs(app).last().map(|d| d.id).expect("a save dialog is open");
     answer_dialog(app, id, fields, true);
 }
 
 /// Answers the save pick `app` asked with the name it suggests in `/tmp`, and runs the pick's continuation.
-pub(crate) fn save_to_tmp(app: &mut VectorcraftApp, picker: &Picker) {
+pub(crate) fn save_to_tmp(app: &mut VectorwaraqApp, picker: &Picker) {
     let name = picker.requests().last().and_then(|r| r.file_name.clone()).expect("a save pick is open");
     picker.answer_saved(&format!("/tmp/{name}"), None);
     let ctx = app.ui_ctx.clone().expect("a window context");
@@ -76,7 +76,7 @@ pub(crate) fn save_to_tmp(app: &mut VectorcraftApp, picker: &Picker) {
 }
 
 /// The libraries the "Open … Library" rows of a `K` panel menu open, in menu order.
-pub(crate) fn menu_library_ids<K: LibraryKind>(app: &VectorcraftApp) -> Vec<String> {
+pub(crate) fn menu_library_ids<K: LibraryKind>(app: &VectorwaraqApp) -> Vec<String> {
     fn ids(rows: &[PanelRow], out: &mut Vec<String>) {
         for row in rows {
             match row {
@@ -106,7 +106,7 @@ fn library_menu_views_survive_redraw_and_reopening() {
     let mut app = app();
     let ctx = context();
     let panel = panel_of(app.run("window.swatchLibrary", json!({"library": "pastels"})).unwrap());
-    let draw = |app: &mut VectorcraftApp, ui: &mut Ui| show(app, ui, &panel);
+    let draw = |app: &mut VectorwaraqApp, ui: &mut Ui| show(app, ui, &panel);
     for (view, label) in View::ALL.into_iter().rev() {
         let command = menu_entries(&app, &panel)
             .into_iter()
@@ -135,7 +135,7 @@ fn library_menu_views_survive_redraw_and_reopening() {
     }
 }
 
-fn undo_len(app: &VectorcraftApp) -> usize {
+fn undo_len(app: &VectorwaraqApp) -> usize {
     app.session.doc().unwrap().history.undo.len()
 }
 
@@ -188,7 +188,7 @@ fn a_clicked_library_color_becomes_the_color_guides_base() {
     let mut app = app();
     let ctx = context();
     app.run("window.swatchLibrary", json!({"library": "pastels"})).unwrap();
-    app.ui.color_guide_base = Some(vectorcraft_color::Color::WHITE);
+    app.ui.color_guide_base = Some(vectorwaraq_color::Color::WHITE);
     click(&mut app, &ctx, "Pastel Teal", Modifiers::NONE, 0.0);
     let teal = app.session.doc().unwrap().doc.swatch("Pastel Teal").and_then(|w| w.paint.color()).unwrap();
     assert_eq!(crate::panels::color_guide::base_color(&app), teal);
@@ -229,7 +229,7 @@ fn library_item_menu_adds_the_target_or_its_selection_without_applying_paint() {
             click(&mut app, &ctx, "Clay 2", Modifiers::COMMAND, 1.0);
             let paint = app.session.paint.fill.clone();
             let undo = undo_len(&app);
-            let draw = |app: &mut VectorcraftApp, ui: &mut Ui| show(app, ui, &panel);
+            let draw = |app: &mut VectorwaraqApp, ui: &mut Ui| show(app, ui, &panel);
             let (_, at) = control(&mut app, &ctx, &draw, target);
             let button = |pressed| Event::PointerButton { pos: at, button: PointerButton::Secondary, pressed, modifiers: Modifiers::NONE };
             draw_frame(&mut app, &ctx, &draw, vec![Event::PointerMoved(at)]);
@@ -260,9 +260,9 @@ fn adding_selected_library_items_requires_an_open_drawing() {
     let panel = "library:swatches:earth-tones";
     click(&mut app, &ctx, "Clay 3", Modifiers::COMMAND, 0.0);
     assert_eq!(selected_names(&app, panel), ["Clay 3"]);
-    let draw = |app: &mut VectorcraftApp, ui: &mut Ui| show(app, ui, panel);
+    let draw = |app: &mut VectorwaraqApp, ui: &mut Ui| show(app, ui, panel);
     let command = CommandRef::with_params("ui.libraryPanel.add", json!({"panel": panel}));
-    let menu_enabled = |app: &VectorcraftApp| {
+    let menu_enabled = |app: &VectorwaraqApp| {
         let mut states = CommandStates::new();
         menu_states(app, panel, &mut states);
         states.get(&command).is_some_and(CommandState::is_enabled)
@@ -301,7 +301,7 @@ fn save_dialog_writes_user_libraries_that_the_window_menu_lists() {
     let _ = std::fs::remove_dir_all(&dir);
     let mut app = crate::testing::windowed(app());
     app.session.swatch_libraries.set_user_dir(Some(dir.to_string_lossy().to_string()));
-    let user_items = |app: &VectorcraftApp| -> Vec<(String, String)> {
+    let user_items = |app: &VectorwaraqApp| -> Vec<(String, String)> {
         crate::menus::menu_entries(app)
             .into_iter()
             .filter(|e| e.path == ["Window", "Swatch Libraries", "User Defined"])
@@ -330,7 +330,7 @@ fn saving_to_a_file_and_opening_a_palette_file() {
         })),
         ..Default::default()
     };
-    let mut app = VectorcraftApp::new(Session::new(), services);
+    let mut app = VectorwaraqApp::new(Session::new(), services);
     let picker = scripted(&mut app);
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("ui.saveSwatchLibrary", json!({})).unwrap();
@@ -360,7 +360,7 @@ fn saving_to_a_file_and_opening_a_palette_file() {
     for l in SwatchLibraries::list(&app) {
         assert_eq!(builtin_library(&l.id), !matches!(l.submenu, Some("User Defined" | "Other Libraries")), "{}", l.id);
     }
-    assert!(!builtin_library(&open.id) && builtin_library(vectorcraft_engine::cmd::swatchlib::DOCUMENT_SWATCHES));
+    assert!(!builtin_library(&open.id) && builtin_library(vectorwaraq_engine::cmd::swatchlib::DOCUMENT_SWATCHES));
 }
 
 fn browser_library<K: LibraryKind>(filename: &str, bytes: &[u8], entry: &str) -> Option<String> {
@@ -391,13 +391,13 @@ fn other_library_opens_browser_pick_contents_for_each_panel_kind() {
     source.run("symbol.new", json!({"name": "Studio Symbol"})).unwrap();
     source.run("brush.new", json!({"type": "bristle", "name": "Studio Brush"})).unwrap();
     let encoded = source.run("document.serialize", json!({})).unwrap();
-    let document = vectorcraft_format::base64_decode(encoded["dataBase64"].as_str().unwrap()).unwrap();
+    let document = vectorwaraq_format::base64_decode(encoded["dataBase64"].as_str().unwrap()).unwrap();
     let palette = b"GIMP Palette\nName: Browser Palette\n#\n255   0   0\tBrowser Red\n";
     let loaded = [
         browser_library::<SwatchLibraries>("Browser Palette.gpl", palette, "Browser Red"),
-        browser_library::<BrushLibraries>("Browser Studio.vectorcraft", &document, "Studio Brush"),
-        browser_library::<SymbolLibraries>("Browser Studio.vectorcraft", &document, "Studio Symbol"),
-        browser_library::<GraphicStyleLibraries>("Browser Studio.vectorcraft", &document, "Studio Style"),
+        browser_library::<BrushLibraries>("Browser Studio.vectorwaraq", &document, "Studio Brush"),
+        browser_library::<SymbolLibraries>("Browser Studio.vectorwaraq", &document, "Studio Symbol"),
+        browser_library::<GraphicStyleLibraries>("Browser Studio.vectorwaraq", &document, "Studio Style"),
     ];
     assert_eq!(loaded.map(|name| name.unwrap_or_default()), ["Browser Palette", "Browser Studio", "Browser Studio", "Browser Studio"]);
 }
@@ -413,7 +413,7 @@ fn the_save_dialog_writes_swatch_exchange_files() {
         })),
         ..Default::default()
     };
-    let mut app = VectorcraftApp::new(Session::new(), services);
+    let mut app = VectorwaraqApp::new(Session::new(), services);
     let picker = scripted(&mut app);
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("ui.saveSwatchLibrary", json!({})).unwrap();
@@ -421,7 +421,7 @@ fn the_save_dialog_writes_swatch_exchange_files() {
     save_to_tmp(&mut app, &picker);
     let (path, bytes) = written.borrow()[0].clone();
     assert_eq!(path, "/tmp/Brand Kit.ase", "the save panel suggests the name");
-    let lib = vectorcraft_color::palette_io::read_bytes(&bytes, "x").unwrap();
+    let lib = vectorwaraq_color::palette_io::read_bytes(&bytes, "x").unwrap();
     let solid = app.session.doc().unwrap().doc.swatches_iter().filter(|w| w.paint.color().is_some()).count();
     assert_eq!(lib.len(), solid, "every solid color of the document");
     // The web downloads the file under that name.
@@ -434,7 +434,7 @@ fn the_save_dialog_writes_swatch_exchange_files() {
         })),
         ..Default::default()
     };
-    let mut web = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut web = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     web.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     web.run("ui.saveSwatchLibrary", json!({})).unwrap();
     confirm_save(&mut web, &[("format", json!("ase")), ("name", json!(" Brand: Kit. "))]);
@@ -445,7 +445,7 @@ fn the_save_dialog_writes_swatch_exchange_files() {
 fn swatch_exchange_files_without_a_path_open_in_the_library_panel() {
     // A file opened on the web has no path; open_bytes passes its bytes as dataBase64.
     let mut app = app();
-    crate::io::open_bytes(&mut app, "Brand.ase", &vectorcraft_testkit::ase::sample(), None).unwrap();
+    crate::io::open_bytes(&mut app, "Brand.ase", &vectorwaraq_testkit::ase::sample(), None).unwrap();
     let open = last_open(&app.ui).cloned().unwrap();
     assert_eq!(open.id, "loaded/Brand.ase");
     let (_, lib) = SwatchLibraries::get(&app, &open.id).unwrap();
@@ -453,7 +453,7 @@ fn swatch_exchange_files_without_a_path_open_in_the_library_panel() {
     assert_eq!(app.session.documents().len(), 1, "not opened as a document");
 }
 
-fn docking(app: &VectorcraftApp) -> &craft::behavior::dock::Layout<String> {
+fn docking(app: &VectorwaraqApp) -> &waraq::behavior::dock::Layout<String> {
     app.ui.dock_workspace.layout()
 }
 
@@ -461,7 +461,7 @@ fn panel_of(reply: Value) -> String {
     reply["panel"].as_str().expect("the reply names the panel").to_string()
 }
 
-fn groups(app: &VectorcraftApp) -> Vec<Vec<String>> {
+fn groups(app: &VectorwaraqApp) -> Vec<Vec<String>> {
     docking(app).floating.iter().map(crate::panel_docking::window_panels).collect()
 }
 
@@ -506,7 +506,7 @@ fn each_library_opens_in_a_panel_of_its_own() {
 }
 
 /// One frame of `draw` with `events`, after the frames `ctx` ran.
-fn draw_frame(app: &mut VectorcraftApp, ctx: &egui::Context, draw: &dyn Fn(&mut VectorcraftApp, &mut Ui), events: Vec<Event>) -> egui::FullOutput {
+fn draw_frame(app: &mut VectorwaraqApp, ctx: &egui::Context, draw: &dyn Fn(&mut VectorwaraqApp, &mut Ui), events: Vec<Event>) -> egui::FullOutput {
     let screen_rect = Some(Rect::from_min_size(Pos2::ZERO, vec2(1200.0, 800.0)));
     let time = Some(ctx.input(|i| i.time) + 0.1);
     let mut out = ctx.run_ui(egui::RawInput { events, time, screen_rect, ..Default::default() }, |ui| draw(app, ui));
@@ -515,7 +515,7 @@ fn draw_frame(app: &mut VectorcraftApp, ctx: &egui::Context, draw: &dyn Fn(&mut 
 }
 
 /// Whether the control `draw` shows that screen readers name `label` is enabled, and its center.
-fn control(app: &mut VectorcraftApp, ctx: &egui::Context, draw: &dyn Fn(&mut VectorcraftApp, &mut Ui), label: &str) -> (bool, Pos2) {
+fn control(app: &mut VectorwaraqApp, ctx: &egui::Context, draw: &dyn Fn(&mut VectorwaraqApp, &mut Ui), label: &str) -> (bool, Pos2) {
     draw_frame(app, ctx, draw, vec![]);
     let out = draw_frame(app, ctx, draw, vec![]);
     let nodes = &out.platform_output.accesskit_update.as_ref().expect("an accessibility tree").nodes;
@@ -525,7 +525,7 @@ fn control(app: &mut VectorcraftApp, ctx: &egui::Context, draw: &dyn Fn(&mut Vec
 }
 
 /// A click at `at` in a frame of `draw`.
-fn click_at(app: &mut VectorcraftApp, ctx: &egui::Context, draw: &dyn Fn(&mut VectorcraftApp, &mut Ui), at: Pos2) {
+fn click_at(app: &mut VectorwaraqApp, ctx: &egui::Context, draw: &dyn Fn(&mut VectorwaraqApp, &mut Ui), at: Pos2) {
     let button = |pressed| Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
     draw_frame(app, ctx, draw, vec![Event::PointerMoved(at)]);
     draw_frame(app, ctx, draw, vec![button(true)]);
@@ -533,9 +533,9 @@ fn click_at(app: &mut VectorcraftApp, ctx: &egui::Context, draw: &dyn Fn(&mut Ve
 }
 
 /// The app restarted with the preferences `app` saves.
-fn restarted(app: &VectorcraftApp) -> VectorcraftApp {
+fn restarted(app: &VectorwaraqApp) -> VectorwaraqApp {
     let saved: crate::UiState = serde_json::from_slice(&serde_json::to_vec(&app.ui).unwrap()).unwrap();
-    let mut next = VectorcraftApp::new(Session::new(), Default::default());
+    let mut next = VectorwaraqApp::new(Session::new(), Default::default());
     next.ui = saved.sanitized();
     restore(&mut next);
     next
@@ -610,7 +610,7 @@ fn a_persistent_panel_whose_file_is_gone_is_listed_as_missing_until_located() {
     let shown = format!("Missing: {}", gpl.to_string_lossy());
     assert!(text.contains(&shown), "{text}");
     let ctx = context();
-    let body = |app: &mut VectorcraftApp, ui: &mut Ui| show(app, ui, &brand);
+    let body = |app: &mut VectorwaraqApp, ui: &mut Ui| show(app, ui, &brand);
     // Without a picker, Locate Library… is dimmed, a click on it does nothing and the panel stays missing.
     next.ui.status.clear();
     let (enabled, at) = control(&mut next, &ctx, &body, "Locate Library…");
@@ -662,7 +662,7 @@ fn locate_library_loads_browser_contents_into_the_missing_panel() {
     tidy(&mut app);
     app.services.download = Some(Box::new(|_, _| Ok(())));
     let picker = scripted_browser(&mut app);
-    let body = |app: &mut VectorcraftApp, ui: &mut Ui| show(app, ui, &missing);
+    let body = |app: &mut VectorwaraqApp, ui: &mut Ui| show(app, ui, &missing);
     let (enabled, _) = control(&mut app, &context(), &body, "Locate Library…");
     assert!(enabled, "a browser picker reads the library's contents");
     assert_eq!(app.run("ui.libraryPanel.locate", json!({"panel": missing})), Ok(json!({"pending": "fileDialog"})));
@@ -704,7 +704,7 @@ fn locate_library_follows_the_web_shells_browser_picker_for_every_missing_librar
     assert!(panels.iter().all(|p| is_open(&app.ui, p)), "{}", app.ui.status);
     let tab = Event::Key { key: egui::Key::Tab, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE };
     for panel in &panels {
-        let body = |app: &mut VectorcraftApp, ui: &mut Ui| show(app, ui, panel);
+        let body = |app: &mut VectorwaraqApp, ui: &mut Ui| show(app, ui, panel);
         let ctx = context();
         assert!(!control(&mut app, &ctx, &body, "Locate Library…").0, "{panel}: dimmed without a picker");
         for _ in 0..4 {
@@ -716,7 +716,7 @@ fn locate_library_follows_the_web_shells_browser_picker_for_every_missing_librar
     app.services.download = Some(Box::new(|_, _| Ok(())));
     let picker = crate::tests::picks::scripted_web(&mut app);
     for panel in &panels {
-        let body = |app: &mut VectorcraftApp, ui: &mut Ui| show(app, ui, panel);
+        let body = |app: &mut VectorwaraqApp, ui: &mut Ui| show(app, ui, panel);
         let ctx = context();
         let (enabled, at) = control(&mut app, &ctx, &body, "Locate Library…");
         assert!(enabled, "{panel}: the window's browser picker reads the library's contents");
@@ -727,7 +727,7 @@ fn locate_library_follows_the_web_shells_browser_picker_for_every_missing_librar
         assert!(reached, "{panel}: Tab reaches the available button");
         click_at(&mut app, &ctx, &body, at);
         let kind = picker.requests().last().map(|r| r.kind);
-        assert!(matches!(kind, Some(craft::host::PickKind::Open)), "{panel}: the click opens the picker");
+        assert!(matches!(kind, Some(waraq::host::PickKind::Open)), "{panel}: the click opens the picker");
         picker.cancel();
         let window = app.ui_ctx.clone().unwrap();
         crate::tests::picks::poll(&mut app, &window);
@@ -903,7 +903,7 @@ fn built_in_library_swatches_are_listed_in_the_ui_language() {
     app.run("window.swatchLibrary", json!({"library": "earth-tones"})).unwrap();
     let panel = shown(&app);
     app.run("ui.libraryPanel", json!({"panel": panel, "view": "smallList"})).unwrap();
-    let draw = |app: &mut VectorcraftApp, ui: &mut Ui| show(app, ui, &panel);
+    let draw = |app: &mut VectorwaraqApp, ui: &mut Ui| show(app, ui, &panel);
     draw_frame(&mut app, &ctx, &draw, vec![]);
     let out = draw_frame(&mut app, &ctx, &draw, vec![]);
     let painted = crate::tests_labels::shapes_text(&out);
@@ -933,7 +933,7 @@ fn library_panel_builds_its_rows_once_per_library_and_language() {
     app.run("window.swatchLibrary", json!({"library": "earth-tones"})).unwrap();
     let panel = shown(&app);
     app.run("ui.libraryPanel", json!({"panel": panel, "view": "smallList"})).unwrap();
-    let draw = |app: &mut VectorcraftApp, ui: &mut Ui| show(app, ui, &panel);
+    let draw = |app: &mut VectorwaraqApp, ui: &mut Ui| show(app, ui, &panel);
     let before = row_builds();
     for _ in 0..4 {
         draw_frame(&mut app, &ctx, &draw, vec![]);

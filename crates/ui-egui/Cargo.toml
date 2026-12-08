@@ -1,5 +1,5 @@
 [package]
-name = "vectorcraft-ui-egui"
+name = "vectorwaraq-ui-egui"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,17 +10,17 @@ workspace = true
 
 [features]
 default = ["bundled-fonts", "interface-fonts"]
-# The fonts vectorcraft-text bundles for documents, through the engine's `bundled-fonts`. Off, for
-# an embedder that supplies every document font at run time (`vectorcraft_text::FontDb::add_font`);
+# The fonts vectorwaraq-text bundles for documents, through the engine's `bundled-fonts`. Off, for
+# an embedder that supplies every document font at run time (`vectorwaraq_text::FontDb::add_font`);
 # the interface's own faces are `interface-fonts`.
-bundled-fonts = ["vectorcraft-engine/bundled-fonts"]
+bundled-fonts = ["vectorwaraq-engine/bundled-fonts"]
 # The interface's own faces (theme.rs: Inter, Source Sans 3, JetBrains Mono, about 2 MB). Off, the
 # panels and dialogs draw in egui's built-in fonts, which lack some symbols they show (→ ▾ ● ✓);
 # `theme::install_fonts` binds their families either way.
 interface-fonts = []
 
 [dependencies]
-craft = { workspace = true, features = [
+waraq = { workspace = true, features = [
     "ui",
     "automation",
     "cms",
@@ -47,22 +47,22 @@ craft = { workspace = true, features = [
     "tracked",
     "window",
 ] }
-vectorcraft-geom = { workspace = true }
-vectorcraft-color = { workspace = true }
-vectorcraft-doc = { workspace = true }
-vectorcraft-brush = { workspace = true }
-vectorcraft-render = { workspace = true }
-vectorcraft-text = { workspace = true }
-vectorcraft-tools = { workspace = true }
-vectorcraft-engine = { workspace = true }
-vectorcraft-svg = { workspace = true }
-vectorcraft-effects = { workspace = true }
-vectorcraft-three-d = { workspace = true }
-vectorcraft-plugins = { workspace = true }
-vectorcraft-pdf = { workspace = true }
-vectorcraft-cad = { workspace = true }
-vectorcraft-eps = { workspace = true }
-vectorcraft-format = { workspace = true }
+vectorwaraq-geom = { workspace = true }
+vectorwaraq-color = { workspace = true }
+vectorwaraq-doc = { workspace = true }
+vectorwaraq-brush = { workspace = true }
+vectorwaraq-render = { workspace = true }
+vectorwaraq-text = { workspace = true }
+vectorwaraq-tools = { workspace = true }
+vectorwaraq-engine = { workspace = true }
+vectorwaraq-svg = { workspace = true }
+vectorwaraq-effects = { workspace = true }
+vectorwaraq-three-d = { workspace = true }
+vectorwaraq-plugins = { workspace = true }
+vectorwaraq-pdf = { workspace = true }
+vectorwaraq-cad = { workspace = true }
+vectorwaraq-eps = { workspace = true }
+vectorwaraq-format = { workspace = true }
 egui = { workspace = true, features = ["bytemuck", "default_fonts", "monochrome_emoji_fonts"] }
 # With egui's `bytemuck`: hands rendered rasters to egui images in their own buffers (`canvas::color_image_owned`).
 # `default_fonts`: egui 0.37 makes its bundled faces opt-in, and a dependency's dev-features do not
@@ -70,20 +70,20 @@ egui = { workspace = true, features = ["bytemuck", "default_fonts", "monochrome_
 # without them (production would lay out tofu, and the no-interface-fonts tests would bind nothing).
 bytemuck = { version = "1", features = ["extern_crate_alloc"] }
 image = { workspace = true }
-craft-image-codecs = { workspace = true }
+waraq-image-codecs = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 log = { workspace = true }
 # Unpacks the interface language catalogs, which build.rs stores Brotli-compressed (src/i18n.rs).
-# Pure Rust, builds for wasm32, and already in Cargo.lock through craft-i18n.
+# Pure Rust, builds for wasm32, and already in Cargo.lock through waraq-i18n.
 brotli-decompressor = { version = "6", default-features = false, features = ["std"] }
 
 # Floating panels open in OS windows of their own on the desktop; on the web they stay in the page.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-# The folder picker and the updater are native only (`craft/Cargo.toml`: rfd and getrandom have no wasm build).
-# Agents in the open window (`src/agents.rs`): the ArtCraft Launcher's switch, the link host with its control
+# The folder picker and the updater are native only (`waraq/Cargo.toml`: rfd and getrandom have no wasm build).
+# Agents in the open window (`src/agents.rs`): the Waraq Hub's switch, the link host with its control
 # server and the Agents page of Preferences (`automation-agents`), and the default agent folder (`control-agents`).
-craft = { workspace = true, features = ["dialogs", "update", "automation-agents", "control-agents"] }
+waraq = { workspace = true, features = ["dialogs", "update", "automation-agents", "control-agents"] }
 # The local date and time the status bar's Date and Time readout shows (`chrono::Local`). Already in
 # Cargo.lock with the time-zone crates `clock` uses.
 chrono = { workspace = true, features = ["clock"] }
@@ -100,20 +100,20 @@ web-time = "1"
 rustix = { workspace = true, features = ["std", "process"] }
 
 [dev-dependencies]
-# DWG files for the DXF Import Options tests, written from DXF by craft-dwg.
-craft-dwg = { workspace = true }
-# `Fixture` and the stories sit behind craft-ui's `testing` feature, and the updater's
+# DWG files for the DXF Import Options tests, written from DXF by waraq-dwg.
+waraq-dwg = { workspace = true }
+# `Fixture` and the stories sit behind waraq-ui's `testing` feature, and the updater's
 # `settle_for_tests` behind `screen-testing`.
-craft = { workspace = true, features = ["ui-testing", "screen-testing"] }
+waraq = { workspace = true, features = ["ui-testing", "screen-testing"] }
 egui_kittest = { workspace = true, features = ["wgpu", "snapshot"] }
 egui_extras = { workspace = true }
-vectorcraft-apischema = { workspace = true }
-vectorcraft-testkit = { workspace = true }
-vectorcraft-doc = { workspace = true, features = ["swatch-scans"] }
-vectorcraft-tools = { workspace = true, features = ["testing"] }
+vectorwaraq-apischema = { workspace = true }
+vectorwaraq-testkit = { workspace = true }
+vectorwaraq-doc = { workspace = true, features = ["swatch-scans"] }
+vectorwaraq-tools = { workspace = true, features = ["testing"] }
 # A variable font built in code (no font file is committed).
-vectorcraft-text = { workspace = true, features = ["test-fonts"] }
-vectorcraft-plugins = { workspace = true, features = ["test-steady"] }
+vectorwaraq-text = { workspace = true, features = ["test-fonts"] }
+vectorwaraq-plugins = { workspace = true, features = ["test-steady"] }
 wat = { workspace = true }
 # Compresses bad catalogs for the i18n unpacking tests.
 brotli = { version = "9", default-features = false, features = ["std"] }
@@ -121,11 +121,11 @@ brotli = { version = "9", default-features = false, features = ["std"] }
 [build-dependencies]
 serde_json = { workspace = true }
 toml = "1"
-# Compresses the interface language catalogs (src/i18n/*.tsv); already in Cargo.lock through craft-i18n.
+# Compresses the interface language catalogs (src/i18n/*.tsv); already in Cargo.lock through waraq-i18n.
 brotli = { version = "9", default-features = false, features = ["std"] }
 
 # The files of other crates that this crate's tests read, for CI's test selection.
-[package.metadata.craft]
+[package.metadata.waraq]
 reads = [
     "crates/engine/src/cmd/addons/cutting/banner.rs",
     "crates/plugins/tests/fixtures/desaturate.wasm",

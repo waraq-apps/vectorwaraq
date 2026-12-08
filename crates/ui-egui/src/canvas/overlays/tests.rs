@@ -1,5 +1,5 @@
 use super::*;
-use vectorcraft_geom::{Point, Rect};
+use vectorwaraq_geom::{Point, Rect};
 
 fn view() -> CanvasView {
     CanvasView::new(ScreenRect::from_min_size(Pos2::ZERO, Vec2::new(160.0, 200.0)), Point::new(80.0, 100.0), 1.0)
@@ -143,11 +143,11 @@ fn segments(shapes: &[egui::Shape]) -> Vec<[Pos2; 2]> {
 /// A long dashed line overlay painted through `paint` gives only the dashes near the canvas, each on the line.
 #[test]
 fn a_long_dashed_line_overlay_paints_only_its_dashes_on_the_canvas() {
-    use craft::i18n::Direction;
-    use craft::theme::{Contrast, Mode};
-    use craft::ui::style::Ink;
-    use craft::ui::testing::Frames;
-    use craft::ui::testing::style::{paint_frame, tokens};
+    use waraq::i18n::Direction;
+    use waraq::theme::{Contrast, Mode};
+    use waraq::ui::style::Ink;
+    use waraq::ui::testing::Frames;
+    use waraq::ui::testing::style::{paint_frame, tokens};
 
     let view = view();
     let tokens = tokens(Mode::Light, Contrast::Standard);

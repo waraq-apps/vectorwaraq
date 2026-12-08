@@ -11,21 +11,21 @@
 //! Shift+F10 on the focused row) selects the row and holds Apply Font, which sets that font as a
 //! click does, then the panel menu's sample sizes and Reset Retype Panel.
 
-use craft::behavior::{EditEvent, Mixed, keyed};
-use craft::keymap::CommandRef;
-use craft::ui::buttons::{Button, Link};
-use craft::ui::contract::{ActivateOn, Bind, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::display::{Divider, Shade, Text};
-use craft::ui::list::{List, ListRow, ThumbAspect, ThumbSize};
-use craft::ui::menu::{Menu, MenuItem, PanelRow};
-use craft::ui::primitives::ContentPainterCx;
-use craft::ui::runtime::commands::{CommandState, CommandStates};
-use craft::ui::style::Variant;
-use craft::ui::text::TextField;
+use waraq::behavior::{EditEvent, Mixed, keyed};
+use waraq::keymap::CommandRef;
+use waraq::ui::buttons::{Button, Link};
+use waraq::ui::contract::{ActivateOn, Bind, CollectionEvent, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::display::{Divider, Shade, Text};
+use waraq::ui::list::{List, ListRow, ThumbAspect, ThumbSize};
+use waraq::ui::menu::{Menu, MenuItem, PanelRow};
+use waraq::ui::primitives::ContentPainterCx;
+use waraq::ui::runtime::commands::{CommandState, CommandStates};
+use waraq::ui::style::Variant;
+use waraq::ui::text::TextField;
 use egui::{Rect, Ui};
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 pub const ID: &str = "retype";
 
@@ -84,9 +84,9 @@ fn size_name(size: Size) -> &'static str {
     SIZES.iter().find(|s| s.0 == size).map_or("medium", |s| s.1)
 }
 
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let mut run: Option<(&str, Value)> = None;
-    let has_path = vectorcraft_engine::cmd::has_selected_path(&app.session).is_ok();
+    let has_path = vectorwaraq_engine::cmd::has_selected_path(&app.session).is_ok();
     // The button searches the installed fonts off the UI thread, as `retype.find` from a menu does.
     if Button::new(tl!("Find Matching Fonts")).variant(Variant::PRIMARY).enabled(has_path).show(ui).clicked()
         && let Err(e) = find_in_background(app, &json!({}))
@@ -177,7 +177,7 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
 
 /// Live type is selected, inside a selected group too, or being edited: what choosing a font sets
 /// it on, as the font menus do.
-fn live_text_selected(app: &VectorcraftApp) -> bool {
+fn live_text_selected(app: &VectorwaraqApp) -> bool {
     crate::panels::character::text_editing(app).is_some() || !crate::panels::character::selected_stories(app).is_empty()
 }
 
@@ -191,13 +191,13 @@ fn size_label(size: Size) -> &'static str {
 }
 
 /// The panel menu's rows: the three sample sizes, then Reset Retype Panel.
-pub(crate) fn menu_rows(_app: &VectorcraftApp) -> Vec<PanelRow> {
+pub(crate) fn menu_rows(_app: &VectorwaraqApp) -> Vec<PanelRow> {
     let sizes = SIZES.iter().map(|(_, name, _)| PanelRow::Command(CommandRef::with_params("retype.preview", json!({ "size": name }))));
     sizes.chain([PanelRow::Separator, PanelRow::Command(CommandRef::new("retype.reset"))]).collect()
 }
 
 /// The titles and checks of the size rows, and Reset enabled while a list shows.
-pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
+pub(crate) fn menu_states(app: &VectorwaraqApp, states: &mut CommandStates) {
     for (size, name, _) in SIZES {
         let state = CommandState::new().title(size_label(size)).checked(app.ui.retype.size == size);
         states.set(CommandRef::with_params("retype.preview", json!({ "size": name })), state);
@@ -207,7 +207,7 @@ pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
 
 /// The Retype panel's UI commands: `retype.find`, `retype.list`, `retype.preview` and
 /// `retype.reset`.
-pub(crate) fn command(app: &mut VectorcraftApp, id: &str, p: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn command(app: &mut VectorwaraqApp, id: &str, p: &Value) -> Option<Result<Value, String>> {
     Some(match id {
         "retype.find" => find(app, p),
         "retype.list" => Ok(list(&app.ui.retype)),
@@ -241,7 +241,7 @@ fn list(v: &View) -> Value {
 /// selected outlined text (with `installed` false, the loaded fonts only), or with `more` add the
 /// next five the last search found, whatever is selected now → what `retype.list` returns. The
 /// list stays as it was when the search fails.
-fn find(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+fn find(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let more = crate::menus::opt_bool(p, "more")?.unwrap_or(false);
     // A bad installed is an error even when no search runs.
     if p.get("installed").is_some_and(|v| !v.is_null() && !v.is_boolean()) {
@@ -263,7 +263,7 @@ fn find(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
 /// Find Matching Fonts as the user asks for it (the panel's button, `retype.find` from a menu or the
 /// command palette, `p` its params without `more`): the installed fonts are searched off the UI
 /// thread ([`crate::retype_runs`]), then the list is filled.
-pub(crate) fn find_in_background(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn find_in_background(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     // A bad more is an error here too, as `retype.find` has it.
     crate::menus::opt_bool(p, "more")?;
     crate::retype_runs::start(app, "type.retypeFonts", search_params(p), true)
@@ -281,7 +281,7 @@ fn search_params(p: &Value) -> Value {
 /// Shows the panel and lists the first ten fonts `type.retypeFonts` with params `p` finds for the
 /// selected outlined text → what `retype.list` returns. The list stays as it was when the search
 /// fails.
-pub(crate) fn search(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn search(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let r = app.session.execute("type.retypeFonts", p).map_err(|e| e.to_string())?;
     crate::panel_docking::reveal_panel(app, ID)?;
     let mut fonts: Vec<Found> = r["fonts"]
@@ -308,7 +308,7 @@ pub(crate) fn search(app: &mut VectorcraftApp, p: &Value) -> Result<Value, Strin
 /// `retype.preview {size?, text?}`: the samples' size (small, medium or large) and text (at most
 /// 100 characters; empty for a generic sample) → what `retype.list` returns. A bad value is an
 /// error and changes nothing.
-fn preview(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+fn preview(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let size = match p.get("size") {
         None | Some(Value::Null) => None,
         Some(v) => Some(v.as_str().and_then(|s| SIZES.iter().find(|x| x.1 == s)).map(|x| x.0).ok_or("`size` must be small, medium or large")?),

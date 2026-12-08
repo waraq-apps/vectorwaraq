@@ -8,12 +8,12 @@
 mod tests;
 
 use serde_json::{Value, json};
-use vectorcraft_color::recolor::Rng;
-use vectorcraft_doc::{CharStyle, NodeId, NodeKind, TextObject, TextRun};
-use vectorcraft_geom::Rect;
-use vectorcraft_render::effects;
-use vectorcraft_text::edit;
-use vectorcraft_text::retype::is_combining_mark;
+use vectorwaraq_color::recolor::Rng;
+use vectorwaraq_doc::{CharStyle, NodeId, NodeKind, TextObject, TextRun};
+use vectorwaraq_geom::Rect;
+use vectorwaraq_render::effects;
+use vectorwaraq_text::edit;
+use vectorwaraq_text::retype::is_combining_mark;
 
 use super::super::super::menucmds::whole_or;
 use super::super::super::object::choice;

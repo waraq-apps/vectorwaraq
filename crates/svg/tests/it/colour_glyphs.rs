@@ -2,19 +2,19 @@
 //! viewer, and embedded fonts don't carry them.
 
 use skrifa::raw::TableProvider;
-use vectorcraft_doc::{CharStyle, Document, Node, NodeKind, TextObject};
-use vectorcraft_geom::Point;
-use vectorcraft_svg::{ExportOptions, export_full};
-use vectorcraft_testkit::format::base64_decode;
-use vectorcraft_text::test_fonts::{COLOUR_CHAR, colour_bitmap_family, colour_bitmap_font};
+use vectorwaraq_doc::{CharStyle, Document, Node, NodeKind, TextObject};
+use vectorwaraq_geom::Point;
+use vectorwaraq_svg::{ExportOptions, export_full};
+use vectorwaraq_testkit::format::base64_decode;
+use vectorwaraq_text::test_fonts::{COLOUR_CHAR, colour_bitmap_family, colour_bitmap_font};
 
 /// [`COLOUR_CHAR`] and an outline glyph in the `CBDT` test font, 24 pt.
 fn doc() -> Document {
-    vectorcraft_text::FontDb::global().add_font(colour_bitmap_font(false).unwrap());
+    vectorwaraq_text::FontDb::global().add_font(colour_bitmap_font(false).unwrap());
     let mut d = Document::new(200.0, 100.0);
     let st = CharStyle { font_family: colour_bitmap_family(false).into(), size: 24.0, ..CharStyle::default() };
     let mut n =
-        Node::new(vectorcraft_doc::NodeId(0), NodeKind::Text(Box::new(TextObject::point(Point::new(10.0, 50.0), &format!("{COLOUR_CHAR}F"), st))));
+        Node::new(vectorwaraq_doc::NodeId(0), NodeKind::Text(Box::new(TextObject::point(Point::new(10.0, 50.0), &format!("{COLOUR_CHAR}F"), st))));
     n.id = d.alloc_id();
     let l = d.layers[0].id;
     d.insert(Some(l), 0, n).unwrap();
@@ -43,10 +43,10 @@ fn embedded_fonts_leave_bitmap_glyphs_to_the_viewer() {
 
 /// `text` in the COLR test font (v1 or v0), 24 pt, filled blue.
 fn colr_doc(v1: bool, text: impl std::fmt::Display) -> Document {
-    use vectorcraft_text::test_fonts::{colr_family, colr_font};
-    vectorcraft_text::FontDb::global().add_font(colr_font(v1).unwrap());
+    use vectorwaraq_text::test_fonts::{colr_family, colr_font};
+    vectorwaraq_text::FontDb::global().add_font(colr_font(v1).unwrap());
     let mut d = Document::new(200.0, 100.0);
-    let fill = vectorcraft_doc::color::Paint::solid(vectorcraft_doc::color::Color::rgb8(0, 0, 255));
+    let fill = vectorwaraq_doc::color::Paint::solid(vectorwaraq_doc::color::Color::rgb8(0, 0, 255));
     let st = CharStyle { font_family: colr_family(v1).into(), size: 24.0, fill, ..CharStyle::default() };
     let n = Node::new(d.alloc_id(), NodeKind::Text(Box::new(TextObject::point(Point::new(10.0, 50.0), &text.to_string(), st))));
     let l = d.layers[0].id;
@@ -68,7 +68,7 @@ fn outlined_text_writes_colr_glyphs_as_vector_art() {
 
 #[test]
 fn outlined_text_writes_a_sweep_glyph_as_its_image() {
-    use vectorcraft_text::test_fonts::COLR_SWEEP_CHAR;
+    use vectorwaraq_text::test_fonts::COLR_SWEEP_CHAR;
     let svg = export_full(&colr_doc(true, COLR_SWEEP_CHAR), &ExportOptions { outline_text: true, ..Default::default() }, None).svg;
     assert_eq!(svg.matches("<image ").count(), 1, "{svg}");
 }

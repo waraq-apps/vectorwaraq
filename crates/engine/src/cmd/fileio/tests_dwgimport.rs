@@ -1,23 +1,23 @@
 //! DWG through the commands: `document.open`, `document.dxfInfo` and File → Place read a DWG
 //! drawing as the DXF it converts to, with the DXF options; `document.export` writes the DXF
-//! writer's drawing as a DWG of version 2000 or later. craft-dwg reads and writes DWG everywhere but
+//! writer's drawing as a DWG of version 2000 or later. waraq-dwg reads and writes DWG everywhere but
 //! wasm32 and FreeBSD on aarch64.
 #![cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Node, NodeKind};
+use vectorwaraq_doc::{Node, NodeKind};
 
 use super::tests_dxfimport::plan;
 use super::*;
 
 fn b64(bytes: &[u8]) -> String {
-    vectorcraft_format::base64_encode(bytes)
+    vectorwaraq_format::base64_encode(bytes)
 }
 
-/// The DXF test drawing as a DWG 2004 file, written by craft-dwg.
+/// The DXF test drawing as a DWG 2004 file, written by waraq-dwg.
 fn plan_dwg() -> Vec<u8> {
-    vectorcraft_cad::dwg::allow_in_process();
-    craft_dwg::dxf_to_dwg_as(&plan(), "AC1018").unwrap()
+    vectorwaraq_cad::dwg::allow_in_process();
+    waraq_dwg::dxf_to_dwg_as(&plan(), "AC1018").unwrap()
 }
 
 fn open(s: &mut Session, name: &str, bytes: &[u8], extra: Value) -> crate::Result<Value> {
@@ -53,7 +53,7 @@ fn document_open_reads_a_dwg_drawing_as_its_dxf() {
     let st = s.doc().unwrap();
     let board = st.doc.artboards[0].rect;
     assert!((board.width() - want_board.width()).abs() < 1e-6 && (board.height() - want_board.height()).abs() < 1e-6, "{board:?}");
-    assert_eq!(st.doc.units, vectorcraft_doc::Unit::Millimeters);
+    assert_eq!(st.doc.units, vectorwaraq_doc::Unit::Millimeters);
     assert_eq!(leaves(&s).len(), want_leaves);
     assert_eq!(leaves(&s).iter().filter(|n| matches!(n.kind, NodeKind::SymbolInstance { .. })).count(), 2, "the block's two inserts");
     // The DXF options apply.
@@ -108,18 +108,18 @@ fn a_dwg_opened_is_never_written_back_as_dwg() {
 
 /// The bytes of the one file `document.export` handed back.
 fn exported(r: &Value) -> Vec<u8> {
-    vectorcraft_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap()
+    vectorwaraq_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap()
 }
 
 #[test]
 fn document_export_writes_a_dwg_that_opens_as_the_drawing_its_dxf_holds() {
-    vectorcraft_cad::dwg::allow_in_process();
+    vectorwaraq_cad::dwg::allow_in_process();
     let mut s = Session::new();
     open(&mut s, "plan.dxf", &plan(), json!({})).unwrap();
     let dxf = exported(&s.execute("document.export", &json!({"format": "dxf", "version": "2000"})).unwrap());
     let r = s.execute("document.export", &json!({"format": "dwg", "version": "2000"})).unwrap();
     let dwg = exported(&r);
-    assert_eq!(craft_dwg::version(&dwg).as_deref(), Some("AC1015"));
+    assert_eq!(waraq_dwg::version(&dwg).as_deref(), Some("AC1015"));
     assert!(r["warnings"].as_array().is_none_or(|w| w.iter().all(|w| !w.as_str().unwrap_or("").starts_with("DWG:"))), "{r}");
     open(&mut s, "again.dxf", &dxf, json!({})).unwrap();
     let (want_layers, want_leaves) = (layer_names(&s), leaves(&s).len());
@@ -132,14 +132,14 @@ fn document_export_writes_a_dwg_that_opens_as_the_drawing_its_dxf_holds() {
     let path = dir.join("out.dwg");
     let r = s.execute("document.export", &json!({"path": path.to_string_lossy()})).unwrap();
     assert_eq!(r["format"], "dwg");
-    assert_eq!(craft_dwg::version(&std::fs::read(&path).unwrap()).as_deref(), Some("AC1032"));
+    assert_eq!(waraq_dwg::version(&std::fs::read(&path).unwrap()).as_deref(), Some("AC1032"));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// A canceled export stops before converting any drawing to DWG.
 #[test]
 fn a_canceled_dwg_export_converts_no_drawing() {
-    vectorcraft_cad::dwg::allow_in_process();
+    vectorwaraq_cad::dwg::allow_in_process();
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 100, "height": 100, "artboards": 2})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 30, "height": 30})).unwrap();
@@ -152,7 +152,7 @@ fn a_canceled_dwg_export_converts_no_drawing() {
 
 #[test]
 fn a_dwg_version_before_2000_is_refused_and_nothing_is_written() {
-    vectorcraft_cad::dwg::allow_in_process();
+    vectorwaraq_cad::dwg::allow_in_process();
     let mut s = Session::new();
     open(&mut s, "plan.dxf", &plan(), json!({})).unwrap();
     let dir = std::env::temp_dir().join(format!("vc-dwg-r14-{}", std::process::id()));
@@ -184,7 +184,7 @@ fn dxf_info_and_place_read_a_dwg() {
     let r = s.execute("file.place", &json!({"name": "plan.dwg", "dataBase64": b64(&plan_dwg()), "dxf": {"fit": true}})).unwrap();
     assert_eq!(r["format"], "dwg");
     assert_eq!(s.doc().unwrap().history.undo.len(), undo + 1, "one undo step");
-    let id = vectorcraft_doc::NodeId(r["ids"][0].as_u64().unwrap());
+    let id = vectorwaraq_doc::NodeId(r["ids"][0].as_u64().unwrap());
     let b = s.doc().unwrap().doc.node(id).unwrap().geometric_bounds().unwrap();
     assert!((b.width() - 600.0).abs() < 1.0 && (b.center().y - 200.0).abs() < 0.5, "fitted to the artboard: {b:?}");
 }
@@ -222,7 +222,7 @@ fn a_dwt_template_opens_untitled_and_a_dws_opens_as_its_drawing() {
     assert!(r["title"].as_str().is_some_and(|t| t.starts_with("Untitled")), "a template opens untitled: {}", r["title"]);
     let st = s.doc().unwrap();
     assert!(st.path.is_none());
-    assert_eq!(st.doc.units, vectorcraft_doc::Unit::Millimeters, "the drawing's unit");
+    assert_eq!(st.doc.units, vectorwaraq_doc::Unit::Millimeters, "the drawing's unit");
     assert_eq!((layer_names(&s), leaves(&s).len()), (want_layers.clone(), want_leaves));
 
     let standards = dir.join("plan.dws");
@@ -246,7 +246,7 @@ fn a_dwt_or_dws_drawing_places_as_a_dwg_does() {
         let undo = s.doc().unwrap().history.undo.len();
         let r = s.execute("file.place", &json!({"name": name, "dataBase64": b64(&dwg), "dxf": {"fit": true, "center": false}})).unwrap();
         assert_eq!(s.doc().unwrap().history.undo.len(), undo + 1, "{name}: one undo step");
-        let id = vectorcraft_doc::NodeId(r["ids"][0].as_u64().unwrap());
+        let id = vectorwaraq_doc::NodeId(r["ids"][0].as_u64().unwrap());
         let b = s.doc().unwrap().doc.node(id).unwrap().geometric_bounds().unwrap();
         (r["format"].as_str().map(str::to_string), [b.x0, b.y0, b.x1, b.y1])
     };

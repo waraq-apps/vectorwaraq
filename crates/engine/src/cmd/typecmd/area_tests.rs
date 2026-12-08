@@ -71,7 +71,7 @@ fn text_create_justify_anchors_point_type_on_its_point() {
 
 #[test]
 fn kinsoku_set_is_set_per_paragraph_and_saved_only_when_not_hard() {
-    use vectorcraft_doc::Kinsoku;
+    use vectorwaraq_doc::Kinsoku;
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     let id =
@@ -94,7 +94,7 @@ fn kinsoku_set_is_set_per_paragraph_and_saved_only_when_not_hard() {
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(para(&s).kinsoku, Kinsoku::Hard);
     // Documents from before it read as Hard.
-    let old: vectorcraft_doc::ParaStyle = serde_json::from_value(json!({"justify": "Left"})).unwrap();
+    let old: vectorwaraq_doc::ParaStyle = serde_json::from_value(json!({"justify": "Left"})).unwrap();
     assert_eq!(old.kinsoku, Kinsoku::Hard);
 }
 
@@ -103,7 +103,7 @@ fn kinsoku_set_is_set_per_paragraph_and_saved_only_when_not_hard() {
 /// (new type's and older documents' type), reopens with the file, and paragraph styles carry it.
 #[test]
 fn kinsoku_shori_type_is_set_per_paragraph_and_saved_only_when_not_push_out_only() {
-    use vectorcraft_doc::KinsokuShoriType;
+    use vectorwaraq_doc::KinsokuShoriType;
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     let id = s.execute("text.create", &json!({"x": 10, "y": 10, "text": "あ」\nい", "area": {"width": 100, "height": 100}})).unwrap()["id"]
@@ -118,7 +118,7 @@ fn kinsoku_shori_type_is_set_per_paragraph_and_saved_only_when_not_push_out_only
     s.execute("text.setFormat", &json!({"id": id, "start": 0, "end": 1, "kinsokuType": "pushInFirst"})).unwrap();
     assert_eq!((text(&s).para_at(0).kinsoku_type, text(&s).para_at(1).kinsoku_type), (KinsokuShoriType::PushInFirst, KinsokuShoriType::PushOutOnly));
     assert_eq!(serde_json::to_value(text(&s).para_at(0)).unwrap()["kinsoku_type"], "pushInFirst");
-    let reopened = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let reopened = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let Some(NodeKind::Text(back)) = reopened.node(NodeId(id)).map(|n| &n.kind) else { panic!("text") };
     assert_eq!((back.para_at(0).kinsoku_type, back.para_at(1).kinsoku_type), (KinsokuShoriType::PushInFirst, KinsokuShoriType::PushOutOnly));
     assert!(s.execute("text.setFormat", &json!({"id": id, "kinsokuType": "pushIn"})).is_err());
@@ -131,13 +131,13 @@ fn kinsoku_shori_type_is_set_per_paragraph_and_saved_only_when_not_push_out_only
     s.execute("paraStyle.new", &json!({"name": "Pushed in", "attrs": {"kinsoku_type": "pushOutFirst"}})).unwrap();
     s.execute("paraStyle.apply", &json!({"name": "Pushed in", "id": id})).unwrap();
     assert_eq!(text(&s).para_at(1).kinsoku_type, KinsokuShoriType::PushOutFirst);
-    let old: vectorcraft_doc::ParaStyle = serde_json::from_value(json!({"justify": "Left"})).unwrap();
+    let old: vectorwaraq_doc::ParaStyle = serde_json::from_value(json!({"justify": "Left"})).unwrap();
     assert_eq!(old.kinsoku_type, KinsokuShoriType::PushOutOnly);
 }
 
 #[test]
 fn burasagari_is_set_per_paragraph_and_saved_only_when_on() {
-    use vectorcraft_doc::Burasagari;
+    use vectorwaraq_doc::Burasagari;
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     let id = s.execute("text.create", &json!({"x": 10, "y": 10, "text": "雅楽、笙。", "area": {"width": 200, "height": 100}})).unwrap()["id"]
@@ -161,7 +161,7 @@ fn burasagari_is_set_per_paragraph_and_saved_only_when_on() {
     s.execute("edit.undo", &json!({})).unwrap();
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(para(&s).burasagari, Burasagari::Standard);
-    let old: vectorcraft_doc::ParaStyle = serde_json::from_value(json!({"justify": "Left"})).unwrap();
+    let old: vectorwaraq_doc::ParaStyle = serde_json::from_value(json!({"justify": "Left"})).unwrap();
     assert_eq!(old.burasagari, Burasagari::None);
 }
 
@@ -211,7 +211,7 @@ fn optical_margin_alignment_is_set_per_object_and_saved_only_when_on() {
     s.execute("edit.undo", &json!({})).unwrap();
     assert!(text(&s).optical_margin);
     // Saved and reopened as it was; a document from before it reads as off.
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let NodeKind::Text(t) = &back.node(NodeId(id)).unwrap().kind else { panic!("text") };
     assert!(t.optical_margin);
     let mut old = serde_json::to_value(text(&s)).unwrap();
@@ -235,7 +235,7 @@ fn system_layout_sets_the_document_and_every_text_object() {
     };
     let setup = |s: &Session| s.doc().unwrap().doc.setup.clone();
     let advances =
-        |s: &Session| vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &text(s, id)).glyphs.iter().map(|g| g.advance).collect::<Vec<_>>();
+        |s: &Session| vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &text(s, id)).glyphs.iter().map(|g| g.advance).collect::<Vec<_>>();
     assert!(!setup(&s).system_layout);
     assert!(!text(&s, id).system_layout && !text(&s, other).system_layout);
     assert!(serde_json::to_value(setup(&s)).unwrap().get("systemLayout").is_none());
@@ -264,13 +264,13 @@ fn system_layout_sets_the_document_and_every_text_object() {
     assert!(!setup(&s).system_layout && !text(&s, id).system_layout && !text(&s, made).system_layout);
     s.execute("edit.undo", &json!({})).unwrap();
     assert!(setup(&s).system_layout && text(&s, id).system_layout);
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     assert!(back.setup.system_layout);
     let NodeKind::Text(t) = &back.node(NodeId(id)).unwrap().kind else { panic!("text") };
     assert!(t.system_layout);
     let mut old = serde_json::to_value(setup(&s)).unwrap();
     old.as_object_mut().unwrap().remove("systemLayout");
-    assert!(!serde_json::from_value::<vectorcraft_doc::DocSetup>(old).unwrap().system_layout);
+    assert!(!serde_json::from_value::<vectorwaraq_doc::DocSetup>(old).unwrap().system_layout);
 }
 
 /// Character panel menu › Fractional Widths: `type.fractionalWidths` sets or toggles the flag
@@ -287,7 +287,7 @@ fn fractional_widths_is_set_per_object_and_saved_only_when_off() {
         _ => panic!("text"),
     };
     let advances =
-        |s: &Session| vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &text(s)).glyphs.iter().map(|g| g.advance).collect::<Vec<_>>();
+        |s: &Session| vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &text(s)).glyphs.iter().map(|g| g.advance).collect::<Vec<_>>();
     // New type: on, and not saved.
     assert!(text(&s).fractional_widths);
     assert!(serde_json::to_value(text(&s)).unwrap().get("fractionalWidths").is_none());
@@ -321,7 +321,7 @@ fn fractional_widths_is_set_per_object_and_saved_only_when_off() {
     assert!(text(&s).fractional_widths);
     // Saved and reopened as it was; a document from before it reads as on.
     s.execute("type.fractionalWidths", &json!({"on": false})).unwrap();
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let NodeKind::Text(t) = &back.node(NodeId(id)).unwrap().kind else { panic!("text") };
     assert!(!t.fractional_widths);
     let mut old = serde_json::to_value(text(&s)).unwrap();
@@ -334,7 +334,7 @@ fn fractional_widths_is_set_per_object_and_saved_only_when_off() {
 /// and paragraph styles carry them.
 #[test]
 fn hyphenation_options_are_set_per_paragraph_and_saved_only_when_not_default() {
-    use vectorcraft_doc::HyphenationOptions;
+    use vectorwaraq_doc::HyphenationOptions;
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     let id = s.execute("text.create", &json!({"x": 10, "y": 10, "text": "One\nTwo", "area": {"width": 200, "height": 100}})).unwrap()["id"]
@@ -356,7 +356,7 @@ fn hyphenation_options_are_set_per_paragraph_and_saved_only_when_not_default() {
     let (first, second) = paras(&s);
     assert_eq!((first.hyphenation, &second.hyphenation), (HyphenationOptions::default(), &want), "only the paragraph the caret is in");
     assert_eq!(serde_json::to_value(&second).unwrap()["hyphenation"]["hyphen_limit"], 2);
-    let back: vectorcraft_doc::ParaStyle = serde_json::from_value(serde_json::to_value(&second).unwrap()).unwrap();
+    let back: vectorwaraq_doc::ParaStyle = serde_json::from_value(serde_json::to_value(&second).unwrap()).unwrap();
     assert_eq!(back.hyphenation, want);
     s.execute("text.setFormat", &json!({"hyphenLimit": -3, "hyphenationZone": 5000})).unwrap();
     assert_eq!((paras(&s).0.hyphenation.hyphen_limit, paras(&s).1.hyphenation.zone), (0, 1296.0));
@@ -367,7 +367,7 @@ fn hyphenation_options_are_set_per_paragraph_and_saved_only_when_not_default() {
     s.execute("paraStyle.new", &json!({"name": "Loose", "attrs": {"hyphenation": {"words_longer_than": 9}}})).unwrap();
     s.execute("paraStyle.apply", &json!({"name": "Loose", "id": id})).unwrap();
     assert_eq!(paras(&s).0.hyphenation, HyphenationOptions { words_longer_than: 9, ..HyphenationOptions::default() });
-    let old: vectorcraft_doc::ParaStyle = serde_json::from_value(json!({"justify": "Left", "hyphenate": true})).unwrap();
+    let old: vectorwaraq_doc::ParaStyle = serde_json::from_value(json!({"justify": "Left", "hyphenate": true})).unwrap();
     assert_eq!(old.hyphenation, HyphenationOptions::default());
 }
 
@@ -397,7 +397,7 @@ fn roman_hanging_punctuation_is_set_per_paragraph_and_saved_only_when_on() {
     assert!(text(&s).para_at(0).roman_hanging && !text(&s).para_at(1).roman_hanging);
     assert!(left(&s) < inside - 5.0, "{} {inside}", left(&s));
     assert_eq!(serde_json::to_value(text(&s).para_at(0)).unwrap()["roman_hanging"], true);
-    let back: vectorcraft_doc::ParaStyle = serde_json::from_value(serde_json::to_value(text(&s).para_at(0)).unwrap()).unwrap();
+    let back: vectorwaraq_doc::ParaStyle = serde_json::from_value(serde_json::to_value(text(&s).para_at(0)).unwrap()).unwrap();
     assert!(back.roman_hanging);
     s.execute("edit.undo", &json!({})).unwrap();
     assert!(!text(&s).para_at(0).roman_hanging);
@@ -430,14 +430,14 @@ fn korean_line_break_anywhere_is_set_per_paragraph_and_saved_only_when_off() {
     assert!(text(&s).para_at(0).korean_line_break_anywhere && !text(&s).para_at(1).korean_line_break_anywhere);
     assert_eq!(s.doc().unwrap().history.undo.len(), steps + 1);
     assert!(serde_json::to_value(text(&s).para_at(0)).unwrap().get("korean_line_break_anywhere").is_none());
-    let back: vectorcraft_doc::ParaStyle = serde_json::from_value(serde_json::to_value(text(&s).para_at(0)).unwrap()).unwrap();
+    let back: vectorwaraq_doc::ParaStyle = serde_json::from_value(serde_json::to_value(text(&s).para_at(0)).unwrap()).unwrap();
     assert!(back.korean_line_break_anywhere);
     s.execute("edit.undo", &json!({})).unwrap();
     assert!(!text(&s).para_at(0).korean_line_break_anywhere);
     s.execute("edit.redo", &json!({})).unwrap();
     assert!(text(&s).para_at(0).korean_line_break_anywhere);
     // Saved before the option: on, the line breaks it was laid out with.
-    let old: vectorcraft_doc::ParaStyle = serde_json::from_value(json!({"justify": "Left"})).unwrap();
+    let old: vectorwaraq_doc::ParaStyle = serde_json::from_value(json!({"justify": "Left"})).unwrap();
     assert!(old.korean_line_break_anywhere);
     assert!(s.execute("text.setFormat", &json!({"ids": [id], "koreanLineBreakAnywhere": "yes"})).is_err());
     assert!(s.execute("text.setRangeStyle", &json!({"id": id, "koreanLineBreakAnywhere": false})).is_err());
@@ -465,7 +465,7 @@ fn bunri_kinshi_is_set_per_paragraph_and_saved_only_when_on() {
     };
     assert!(!text(&s).para_at(0).bunri_kinshi, "new type has it off");
     assert!(serde_json::to_value(text(&s).para_at(0)).unwrap().get("bunri_kinshi").is_none());
-    let old: vectorcraft_doc::ParaStyle = serde_json::from_value(json!({"justify": "Left"})).unwrap();
+    let old: vectorwaraq_doc::ParaStyle = serde_json::from_value(json!({"justify": "Left"})).unwrap();
     assert!(!old.bunri_kinshi, "saved before the option: off");
     s.execute("select.set", &json!({"ids": [id]})).unwrap();
     let steps = s.doc().unwrap().history.undo.len();
@@ -476,9 +476,9 @@ fn bunri_kinshi_is_set_per_paragraph_and_saved_only_when_on() {
     assert_eq!(s.doc().unwrap().history.undo.len(), steps + 1);
     let saved = serde_json::to_value(text(&s).para_at(1)).unwrap();
     assert_eq!(saved["bunri_kinshi"], true);
-    let back: vectorcraft_doc::ParaStyle = serde_json::from_value(saved).unwrap();
+    let back: vectorwaraq_doc::ParaStyle = serde_json::from_value(saved).unwrap();
     assert!(back.bunri_kinshi);
-    let reopened = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let reopened = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let Some(NodeKind::Text(back)) = reopened.node(NodeId(id)).map(|n| &n.kind) else { panic!("text") };
     assert!(!back.para_at(0).bunri_kinshi && back.para_at(1).bunri_kinshi, "the file keeps it per paragraph");
     s.execute("edit.undo", &json!({})).unwrap();
@@ -489,7 +489,7 @@ fn bunri_kinshi_is_set_per_paragraph_and_saved_only_when_on() {
         assert!(s.execute("text.setFormat", &json!({"ids": [id], "bunriKinshi": bad, "kinsoku": "none"})).is_err(), "{bad}");
     }
     assert!(s.execute("text.setRangeStyle", &json!({"id": id, "bunriKinshi": false})).is_err());
-    assert!(text(&s).para_at(1).bunri_kinshi && text(&s).para_at(1).kinsoku != vectorcraft_doc::Kinsoku::None, "a refused call changes nothing");
+    assert!(text(&s).para_at(1).bunri_kinshi && text(&s).para_at(1).kinsoku != vectorwaraq_doc::Kinsoku::None, "a refused call changes nothing");
     // Kinsoku None keeps the setting, without effect, and turning kinsoku back on restores it.
     s.execute("text.setFormat", &json!({"ids": [id], "kinsoku": "none"})).unwrap();
     assert!(text(&s).para_at(1).bunri_kinshi);
@@ -519,7 +519,7 @@ fn kurikaeshi_moji_shori_is_set_per_paragraph_and_saved_only_when_on() {
     };
     assert!(!text(&s).para_at(0).kurikaeshi_moji_shori, "new type has it off");
     assert!(serde_json::to_value(text(&s).para_at(0)).unwrap().get("kurikaeshi_moji_shori").is_none());
-    let old: vectorcraft_doc::ParaStyle = serde_json::from_value(json!({"justify": "Left"})).unwrap();
+    let old: vectorwaraq_doc::ParaStyle = serde_json::from_value(json!({"justify": "Left"})).unwrap();
     assert!(!old.kurikaeshi_moji_shori, "saved before the option: off");
     s.execute("select.set", &json!({"ids": [id]})).unwrap();
     let steps = s.doc().unwrap().history.undo.len();
@@ -534,9 +534,9 @@ fn kurikaeshi_moji_shori_is_set_per_paragraph_and_saved_only_when_on() {
     assert_eq!(s.doc().unwrap().history.undo.len(), steps + 1);
     let saved = serde_json::to_value(text(&s).para_at(1)).unwrap();
     assert_eq!(saved["kurikaeshi_moji_shori"], true);
-    let back: vectorcraft_doc::ParaStyle = serde_json::from_value(saved).unwrap();
+    let back: vectorwaraq_doc::ParaStyle = serde_json::from_value(saved).unwrap();
     assert!(back.kurikaeshi_moji_shori);
-    let reopened = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let reopened = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let Some(NodeKind::Text(back)) = reopened.node(NodeId(id)).map(|n| &n.kind) else { panic!("text") };
     assert!(!back.para_at(0).kurikaeshi_moji_shori && back.para_at(1).kurikaeshi_moji_shori, "the file keeps it per paragraph");
     s.execute("edit.undo", &json!({})).unwrap();
@@ -548,7 +548,7 @@ fn kurikaeshi_moji_shori_is_set_per_paragraph_and_saved_only_when_on() {
     }
     assert!(s.execute("text.setRangeStyle", &json!({"id": id, "kurikaeshiMojiShori": false})).is_err());
     assert!(
-        text(&s).para_at(1).kurikaeshi_moji_shori && text(&s).para_at(1).kinsoku != vectorcraft_doc::Kinsoku::None,
+        text(&s).para_at(1).kurikaeshi_moji_shori && text(&s).para_at(1).kinsoku != vectorwaraq_doc::Kinsoku::None,
         "a refused call changes nothing"
     );
     // A paragraph style carries it.
@@ -565,7 +565,7 @@ fn kurikaeshi_moji_shori_is_set_per_paragraph_and_saved_only_when_on() {
 /// unknown value changes nothing, and paragraph styles carry it.
 #[test]
 fn insert_kashidas_is_set_per_paragraph_and_saved_only_when_set() {
-    use vectorcraft_doc::text::Kashida;
+    use vectorwaraq_doc::text::Kashida;
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     let id = s
@@ -584,7 +584,7 @@ fn insert_kashidas_is_set_per_paragraph_and_saved_only_when_set() {
     s.execute("text.setFormat", &json!({"kashida": "medium", "start": 0, "end": 0})).unwrap();
     assert_eq!((text(&s).para_at(0).kashida, text(&s).para_at(1).kashida), (Kashida::Medium, Kashida::None));
     assert_eq!(serde_json::to_value(text(&s).para_at(0)).unwrap()["kashida"], "medium");
-    let reopened = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let reopened = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let Some(NodeKind::Text(back)) = reopened.node(NodeId(id)).map(|n| &n.kind) else { panic!("text") };
     assert_eq!((back.para_at(0).kashida, back.para_at(1).kashida), (Kashida::Medium, Kashida::None));
     assert!(s.execute("text.setFormat", &json!({"kashida": "wide"})).is_err());
@@ -604,7 +604,7 @@ fn insert_kashidas_is_set_per_paragraph_and_saved_only_when_set() {
 /// "none" turns it off, and paragraph styles set it and turn it off.
 #[test]
 fn bulleted_lists_are_set_per_paragraph_saved_and_continued() {
-    use vectorcraft_doc::text::{Bullet, ParaList};
+    use vectorwaraq_doc::text::{Bullet, ParaList};
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     let id = s.execute("text.create", &json!({"x": 10, "y": 10, "text": "One\nTwo\nThree", "area": {"width": 300, "height": 200}})).unwrap()["id"]
@@ -636,9 +636,9 @@ fn bulleted_lists_are_set_per_paragraph_saved_and_continued() {
     assert_eq!((list(&s, 0), list(&s, 2)), (square, None), "an unknown value changes nothing");
     assert_eq!(serde_json::to_value(text(&s).para_at(0)).unwrap()["list"], json!({"bullet": "square"}));
     // A saved list reads the fields it leaves out as their defaults and ignores those it doesn't know.
-    let read = |v: serde_json::Value| serde_json::from_value::<vectorcraft_doc::ParaStyle>(json!({ "list": v })).unwrap().list;
+    let read = |v: serde_json::Value| serde_json::from_value::<vectorwaraq_doc::ParaStyle>(json!({ "list": v })).unwrap().list;
     assert_eq!((read(json!({})), read(json!({"bullet": "dash", "restart": 2}))), (dot, Some(ParaList::bulleted(Bullet::Dash))));
-    let reopened = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let reopened = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let Some(NodeKind::Text(back)) = reopened.node(NodeId(id)).map(|n| &n.kind) else { panic!("text") };
     assert_eq!((back.para_at(0).list, back.para_at(1).list, back.para_at(2).list), (square, dot, None));
     // Return at the end of a list item starts another one.
@@ -669,7 +669,7 @@ fn bulleted_lists_are_set_per_paragraph_saved_and_continued() {
 /// unknown value is an error; the list is saved, reopened and carried by paragraph styles.
 #[test]
 fn numbered_lists_are_set_per_paragraph_saved_and_styled() {
-    use vectorcraft_doc::text::{Bullet, NumberStyle, ParaList};
+    use vectorwaraq_doc::text::{Bullet, NumberStyle, ParaList};
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     let id = s.execute("text.create", &json!({"x": 10, "y": 10, "text": "One\nTwo\nThree", "area": {"width": 300, "height": 200}})).unwrap()["id"]
@@ -681,7 +681,7 @@ fn numbered_lists_are_set_per_paragraph_saved_and_styled() {
     };
     let list = |s: &Session, i: usize| text(s).para_at(i).list;
     let numbers = |s: &Session| {
-        vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &text(s)).markers.iter().map(|m| m.text.clone()).collect::<Vec<_>>()
+        vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &text(s)).markers.iter().map(|m| m.text.clone()).collect::<Vec<_>>()
     };
     s.execute("select.set", &json!({"ids": [id]})).unwrap();
     s.execute("text.setFormat", &json!({"list": "number"})).unwrap();
@@ -709,7 +709,7 @@ fn numbered_lists_are_set_per_paragraph_saved_and_styled() {
     }
     assert_eq!((list(&s, 0), list(&s, 1)), (letters, arabic), "an unknown value changes nothing");
     assert_eq!(serde_json::to_value(text(&s).para_at(0)).unwrap()["list"], json!({"bullet": "square", "number": "lowerLetters"}));
-    let reopened = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let reopened = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let Some(NodeKind::Text(back)) = reopened.node(NodeId(id)).map(|n| &n.kind) else { panic!("text") };
     assert_eq!((back.para_at(0).list, back.para_at(1).list, back.para_at(2).list), (letters, arabic, arabic));
     // Return at the end of a numbered item starts the next number.
@@ -743,7 +743,7 @@ fn numbered_lists_are_set_per_paragraph_saved_and_styled() {
 /// do not take it, a bulleted paragraph keeps none, and Convert to Text writes the numbers shown.
 #[test]
 fn a_numbered_paragraph_starts_at_a_given_number_or_restarts() {
-    use vectorcraft_doc::text::{Bullet, ParaList};
+    use vectorwaraq_doc::text::{Bullet, ParaList};
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     let id = s
@@ -757,7 +757,7 @@ fn a_numbered_paragraph_starts_at_a_given_number_or_restarts() {
     };
     let starts = |s: &Session| text(s).paragraph_styles().iter().map(|p| p.list.and_then(|l| l.start)).collect::<Vec<_>>();
     let numbers = |s: &Session| {
-        vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &text(s)).markers.iter().map(|m| m.text.clone()).collect::<Vec<_>>()
+        vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &text(s)).markers.iter().map(|m| m.text.clone()).collect::<Vec<_>>()
     };
     let undo = |s: &Session| s.active().unwrap().history.undo.len();
     s.execute("select.set", &json!({"ids": [id]})).unwrap();
@@ -791,7 +791,7 @@ fn a_numbered_paragraph_starts_at_a_given_number_or_restarts() {
     s.execute("edit.redo", &json!({})).unwrap();
     // The file keeps the numbers.
     assert_eq!(serde_json::to_value(text(&s).para_at(1)).unwrap()["list"], json!({"bullet": "dot", "number": "arabic", "start": 5}));
-    let reopened = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let reopened = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let Some(NodeKind::Text(back)) = reopened.node(NodeId(id)).map(|n| &n.kind) else { panic!("text") };
     assert_eq!(back.paragraph_styles(), text(&s).paragraph_styles());
     // Return at the end of "One" makes an item that counts on, without a number of its own.
@@ -838,7 +838,7 @@ fn a_given_number_carries_through_threaded_frames() {
     s.execute("file.new", &json!({"width": 600, "height": 300})).unwrap();
     let numbers = |s: &Session, id: u64| {
         let Some(NodeKind::Text(t)) = s.doc().unwrap().doc.node(NodeId(id)).map(|n| &n.kind) else { panic!("text") };
-        vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t).markers.iter().map(|m| m.text.clone()).collect::<Vec<_>>()
+        vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t).markers.iter().map(|m| m.text.clone()).collect::<Vec<_>>()
     };
     let story = (1..=10).map(|i| format!("Item {i}")).collect::<Vec<_>>().join("\n");
     let a =
@@ -874,7 +874,7 @@ fn a_given_number_skips_the_paragraph_continued_from_the_frame_before() {
         _ => panic!("text"),
     };
     let numbers = |s: &Session, id: u64| {
-        vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &text(s, id)).markers.iter().map(|m| m.text.clone()).collect::<Vec<_>>()
+        vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &text(s, id)).markers.iter().map(|m| m.text.clone()).collect::<Vec<_>>()
     };
     let long = (1..=40).map(|i| format!("word{i}")).collect::<Vec<_>>().join(" ");
     let story = format!("One\n{long}\nThree");
@@ -927,7 +927,7 @@ fn a_given_number_goes_to_the_first_numbered_text_across_objects() {
 /// paragraph styles carry it both ways.
 #[test]
 fn list_markers_are_aligned_per_paragraph_saved_and_styled() {
-    use vectorcraft_doc::text::{Bullet, ListAlign, NumberStyle, ParaList};
+    use vectorwaraq_doc::text::{Bullet, ListAlign, NumberStyle, ParaList};
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     let id = s.execute("text.create", &json!({"x": 10, "y": 10, "text": "One\nTwo\nThree", "area": {"width": 300, "height": 200}})).unwrap()["id"]
@@ -963,7 +963,7 @@ fn list_markers_are_aligned_per_paragraph_saved_and_styled() {
     s.execute("text.setFormat", &json!({"listAlign": "left", "start": 8, "end": 8})).unwrap();
     assert_eq!(serde_json::to_value(text(&s).para_at(0)).unwrap()["list"], json!({"bullet": "square", "align": "right"}));
     assert_eq!(serde_json::to_value(text(&s).para_at(2)).unwrap()["list"], json!({"bullet": "dot"}));
-    let reopened = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let reopened = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let Some(NodeKind::Text(back)) = reopened.node(NodeId(id)).map(|n| &n.kind) else { panic!("text") };
     assert_eq!((back.para_at(0).list, back.para_at(1).list), (list(&s, 0), Some(ParaList::numbered(NumberStyle::Arabic).aligned(ListAlign::Right))));
     // A list turned off and on again starts aligned left.
@@ -984,7 +984,7 @@ fn list_markers_are_aligned_per_paragraph_saved_and_styled() {
 }
 
 /// The text object `id`.
-fn text_at(s: &Session, id: u64) -> vectorcraft_doc::text::TextObject {
+fn text_at(s: &Session, id: u64) -> vectorwaraq_doc::text::TextObject {
     match &s.doc().unwrap().doc.node(NodeId(id)).unwrap().kind {
         NodeKind::Text(t) => (**t).clone(),
         _ => panic!("text"),
@@ -993,11 +993,11 @@ fn text_at(s: &Session, id: u64) -> vectorcraft_doc::text::TextObject {
 
 /// How many list markers text object `id` draws.
 fn marker_count(s: &Session, id: u64) -> usize {
-    vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &text_at(s, id)).markers.len()
+    vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &text_at(s, id)).markers.len()
 }
 
 /// The tab stops of paragraph `k` of text object `id`.
-fn tab_stops(s: &Session, id: u64, k: usize) -> Vec<(f64, vectorcraft_doc::TabAlign, String)> {
+fn tab_stops(s: &Session, id: u64, k: usize) -> Vec<(f64, vectorwaraq_doc::TabAlign, String)> {
     text_at(s, id).para_at(k).tabs.iter().map(|t| (t.position, t.align, t.leader.clone())).collect()
 }
 
@@ -1005,7 +1005,7 @@ fn tab_stops(s: &Session, id: u64, k: usize) -> Vec<(f64, vectorcraft_doc::TabAl
 /// transform it is drawn with (in thousandths), from the top line down and left to right.
 fn drawn_glyphs(s: &Session, id: u64) -> Vec<(u32, i64, i64, [i64; 6])> {
     let Some(NodeKind::Text(t)) = s.doc().unwrap().doc.node(NodeId(id)).map(|n| &n.kind) else { panic!("text") };
-    let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t);
+    let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t);
     let milli = |v: f64| (v * 1000.0).round() as i64;
     let mut v: Vec<(u32, i64, i64, [i64; 6])> = lay
         .glyphs
@@ -1028,7 +1028,7 @@ fn drawn_glyphs(s: &Session, id: u64) -> Vec<(u32, i64, i64, [i64; 6])> {
 /// lists back.
 #[test]
 fn convert_to_text_writes_the_markers_where_they_were_drawn() {
-    use vectorcraft_doc::text::{Bullet, ParaList};
+    use vectorwaraq_doc::text::{Bullet, ParaList};
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
     let (text, markers, tabs) = (text_at, marker_count, tab_stops);
@@ -1062,7 +1062,7 @@ fn convert_to_text_writes_the_markers_where_they_were_drawn() {
     assert_eq!(t.plain_text(), format!("\u{2022}\tOne\n\u{2022}\t{long}\n\n\u{25AA}\tFour\n\u{2022}\tFive"));
     assert!((0..5).all(|k| t.para_at(k).list.is_none()), "no paragraph is in a list");
     assert_eq!(markers(&s, id), 0);
-    let left = vectorcraft_doc::TabAlign::Left;
+    let left = vectorwaraq_doc::TabAlign::Left;
     let plain_stop = |position| vec![(position, left, String::new())];
     assert_eq!(
         (tabs(&s, id, 0), tabs(&s, id, 1), tabs(&s, id, 2), tabs(&s, id, 3), tabs(&s, id, 4)),
@@ -1118,7 +1118,7 @@ fn convert_to_text_writes_the_markers_where_they_were_drawn() {
     // the number's tab reached, which the wrapped paragraph's width kept the number's tab from,
     // would catch the converted tab, which measures only the first line: it goes. The lines are
     // compared with the Single-line Composer, as a paragraph with a tab is broken line by line.
-    let right = vectorcraft_doc::TabAlign::Right;
+    let right = vectorwaraq_doc::TabAlign::Right;
     for (text_in, width, stops, kept) in [
         ("One ", 300, json!([{"position": 200, "align": "right"}]), vec![(200.0, right, String::new())]),
         ("The quick brown fox jumps over the lazy dog", 230, json!([{"position": 100, "align": "right"}, {"position": 150}]), vec![]),
@@ -1182,7 +1182,7 @@ fn convert_to_text_of_markers_aligned_right_keeps_the_text_in_place() {
     s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
     let text_glyphs = |s: &Session, id: u64| {
         let Some(NodeKind::Text(t)) = s.doc().unwrap().doc.node(NodeId(id)).map(|n| &n.kind) else { panic!("text") };
-        let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t);
+        let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t);
         let milli = |v: f64| (v * 1000.0).round() as i64;
         lay.glyphs
             .iter()
@@ -1228,7 +1228,7 @@ fn convert_to_text_of_markers_aligned_right_keeps_the_text_in_place() {
 /// digits leave the direction unset.
 #[test]
 fn a_right_to_left_list_paragraph_converts_to_text_read_first() {
-    use vectorcraft_doc::ParaDirection;
+    use vectorwaraq_doc::ParaDirection;
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
     for (number, text, direction) in [
@@ -1271,7 +1271,7 @@ fn threaded_numbers_convert_to_text_as_the_story_counted_them() {
     };
     let numbers = |s: &Session, id: u64| {
         let Some(NodeKind::Text(t)) = s.doc().unwrap().doc.node(NodeId(id)).map(|n| &n.kind) else { panic!("text") };
-        vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t).markers.iter().map(|m| m.text.clone()).collect::<Vec<_>>()
+        vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t).markers.iter().map(|m| m.text.clone()).collect::<Vec<_>>()
     };
     let thread = |s: &mut Session, text: &str| {
         let a =
@@ -1417,7 +1417,7 @@ fn convert_to_text_keeps_deeper_list_levels_in_place() {
         _ => panic!("text"),
     };
     let numbers = |s: &Session, id: u64| {
-        vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &text(s, id)).markers.iter().map(|m| m.text.clone()).collect::<Vec<_>>()
+        vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &text(s, id)).markers.iter().map(|m| m.text.clone()).collect::<Vec<_>>()
     };
     let text_in = "One\nTwo\nThree\nFour\nFive";
     let id = s.execute("text.create", &json!({"x": 10, "y": 10, "size": 20, "text": text_in, "area": {"width": 400, "height": 400}})).unwrap()["id"]
@@ -1463,7 +1463,7 @@ fn convert_to_text_keeps_deeper_list_levels_in_place() {
 /// level is saved past level 1, reopened and carried by paragraph styles.
 #[test]
 fn list_levels_are_set_per_paragraph_saved_and_styled() {
-    use vectorcraft_doc::text::{Bullet, NumberStyle, ParaList};
+    use vectorwaraq_doc::text::{Bullet, NumberStyle, ParaList};
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     let id =
@@ -1476,7 +1476,7 @@ fn list_levels_are_set_per_paragraph_saved_and_styled() {
     };
     let levels = |s: &Session| (0..4).map(|i| text(s).para_at(i).list.map(|l| l.level)).collect::<Vec<_>>();
     let numbers = |s: &Session| {
-        vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &text(s)).markers.iter().map(|m| m.text.clone()).collect::<Vec<_>>()
+        vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &text(s)).markers.iter().map(|m| m.text.clone()).collect::<Vec<_>>()
     };
     s.execute("select.set", &json!({"ids": [id]})).unwrap();
     s.execute("text.setFormat", &json!({"list": "number", "start": 0, "end": 9})).unwrap();
@@ -1511,7 +1511,7 @@ fn list_levels_are_set_per_paragraph_saved_and_styled() {
     assert_eq!(text(&s).para_at(3).list, Some(ParaList::bulleted(Bullet::Dot).at_level(4)));
     assert_eq!(serde_json::to_value(text(&s).para_at(1)).unwrap()["list"], json!({"bullet": "square", "level": 3}));
     assert_eq!(serde_json::to_value(text(&s).para_at(0)).unwrap()["list"], json!({"bullet": "dot", "number": "arabic"}));
-    let reopened = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let reopened = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let Some(NodeKind::Text(back)) = reopened.node(NodeId(id)).map(|n| &n.kind) else { panic!("text") };
     assert_eq!((0..4).map(|i| back.para_at(i).list).collect::<Vec<_>>(), (0..4).map(|i| text(&s).para_at(i).list).collect::<Vec<_>>());
     // A list turned off and on again starts at level 1.
@@ -1552,7 +1552,7 @@ fn create_outlines_makes_a_path_of_the_bullet() {
 /// are saved only when not the defaults, and paragraph styles carry them.
 #[test]
 fn justification_options_are_set_per_paragraph_and_saved_only_when_not_default() {
-    use vectorcraft_doc::{JustificationOptions, SingleWordJustify};
+    use vectorwaraq_doc::{JustificationOptions, SingleWordJustify};
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     let id = s.execute("text.create", &json!({"x": 10, "y": 10, "text": "One\nTwo", "area": {"width": 200, "height": 100}})).unwrap()["id"]
@@ -1583,7 +1583,7 @@ fn justification_options_are_set_per_paragraph_and_saved_only_when_not_default()
     let (first, second) = paras(&s);
     assert_eq!((first.justification, &second.justification), (JustificationOptions::default(), &want), "only the paragraph the caret is in");
     assert_eq!(serde_json::to_value(&second).unwrap()["justification"]["single_word"], "alignCenter");
-    let back: vectorcraft_doc::ParaStyle = serde_json::from_value(serde_json::to_value(&second).unwrap()).unwrap();
+    let back: vectorwaraq_doc::ParaStyle = serde_json::from_value(serde_json::to_value(&second).unwrap()).unwrap();
     assert_eq!(back.justification, want);
     // Out of order: nothing changes, and the error names the setting.
     let e = s.execute("text.setFormat", &json!({"wordSpacing": {"desired": 85}, "letterSpacing": {"min": 5}})).unwrap_err().to_string();
@@ -1597,7 +1597,7 @@ fn justification_options_are_set_per_paragraph_and_saved_only_when_not_default()
     s.execute("paraStyle.new", &json!({"name": "Airy", "attrs": {"justification": {"auto_leading": 200.0}}})).unwrap();
     s.execute("paraStyle.apply", &json!({"name": "Airy", "id": id})).unwrap();
     assert_eq!(paras(&s).0.justification, JustificationOptions { auto_leading: 200.0, ..JustificationOptions::default() });
-    let old: vectorcraft_doc::ParaStyle = serde_json::from_value(json!({"justify": "Left", "hyphenate": true})).unwrap();
+    let old: vectorwaraq_doc::ParaStyle = serde_json::from_value(json!({"justify": "Left", "hyphenate": true})).unwrap();
     assert_eq!(old.justification, JustificationOptions::default());
 }
 
@@ -1607,7 +1607,7 @@ fn justification_options_are_set_per_paragraph_and_saved_only_when_not_default()
 /// baseline.
 #[test]
 fn new_type_takes_the_japanese_defaults_while_the_interface_is_japanese() {
-    use vectorcraft_doc::{CharAlign, LeadingModel};
+    use vectorwaraq_doc::{CharAlign, LeadingModel};
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     let made = |s: &mut Session, cmd: &str, p: Value| -> (LeadingModel, CharAlign) {
@@ -1658,7 +1658,7 @@ fn new_type_takes_the_japanese_defaults_while_the_interface_is_japanese() {
     // Imported text keeps the Roman baseline.
     s.ui_language = Some("ja".into());
     let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><text x="10" y="50">雅楽</text></svg>"#;
-    s.execute("document.open", &json!({"name": "t.svg", "dataBase64": vectorcraft_format::base64_encode(svg.as_bytes())})).unwrap();
+    s.execute("document.open", &json!({"name": "t.svg", "dataBase64": vectorwaraq_format::base64_encode(svg.as_bytes())})).unwrap();
     let mut found = vec![];
     s.doc().unwrap().doc.walk(|n| {
         if let NodeKind::Text(t) = &n.kind {
@@ -1670,10 +1670,10 @@ fn new_type_takes_the_japanese_defaults_while_the_interface_is_japanese() {
 
 #[test]
 fn leading_model_is_set_per_paragraph_and_saved_only_when_top_to_top() {
-    use vectorcraft_doc::LeadingModel;
+    use vectorwaraq_doc::LeadingModel;
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
-    // Exercise ink bounds with bundled glyphs; Japanese outlines require optional craft-fonts.
+    // Exercise ink bounds with bundled glyphs; Japanese outlines require optional waraq-fonts.
     let id =
         s.execute("text.create", &json!({"x": 10, "y": 10, "text": "A\nB", "area": {"width": 200, "height": 100}})).unwrap()["id"].as_u64().unwrap();
     let text = |s: &Session| match &s.doc().unwrap().doc.node(NodeId(id)).unwrap().kind {
@@ -1687,8 +1687,8 @@ fn leading_model_is_set_per_paragraph_and_saved_only_when_top_to_top() {
     s.execute("text.setFormat", &json!({"leadingModel": "emBoxTop"})).unwrap();
     let t = text(&s);
     assert_eq!(t.para.leading_model, LeadingModel::EmBoxTop);
-    // The fallback used without craft-fonts has no glyph metrics to move the first line.
-    if !vectorcraft_text::CRAFT_FONTS.is_empty() {
+    // The fallback used without waraq-fonts has no glyph metrics to move the first line.
+    if !vectorwaraq_text::WARAQ_FONTS.is_empty() {
         assert_ne!(t.cached_bounds, before, "the first line moves up to the frame's top");
     }
     assert_eq!(serde_json::to_value(&t.para).unwrap()["leading_model"], "emBoxTop");
@@ -1698,7 +1698,7 @@ fn leading_model_is_set_per_paragraph_and_saved_only_when_top_to_top() {
 
 #[test]
 fn character_alignment_is_a_character_attribute_saved_only_when_set() {
-    use vectorcraft_doc::CharAlign;
+    use vectorwaraq_doc::CharAlign;
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     let id = s.execute("text.create", &json!({"x": 10, "y": 50, "text": "雅楽"})).unwrap()["id"].as_u64().unwrap();
@@ -1733,7 +1733,7 @@ fn character_alignment_is_a_character_attribute_saved_only_when_set() {
 /// set and kept by a native save.
 #[test]
 fn character_direction_is_a_character_attribute_saved_only_when_set() {
-    use vectorcraft_doc::ParaDirection;
+    use vectorwaraq_doc::ParaDirection;
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     let id = s.execute("text.create", &json!({"x": 10, "y": 50, "text": "שלום 21 10 2026"})).unwrap()["id"].as_u64().unwrap();
@@ -1760,7 +1760,7 @@ fn character_direction_is_a_character_attribute_saved_only_when_set() {
     assert!(runs(&s).iter().all(|r| r.style.char_direction.is_none()));
     s.execute("edit.redo", &json!({})).unwrap();
     // Saved and reopened as it was.
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let NodeKind::Text(t) = &back.node(NodeId(id)).unwrap().kind else { panic!("text") };
     let reopened: Vec<_> = t.runs.iter().map(|r| (r.text.clone(), r.style.char_direction)).collect();
     assert_eq!(reopened, set(&s));
@@ -1783,7 +1783,7 @@ fn character_kashidas_default_on_and_round_trip_by_range() {
     assert!(runs(&s)[0].style.kashidas);
     let old = serde_json::to_value(&runs(&s)[0].style).unwrap();
     assert!(old.get("kashidas").is_none());
-    assert!(serde_json::from_value::<vectorcraft_doc::CharStyle>(old).unwrap().kashidas);
+    assert!(serde_json::from_value::<vectorwaraq_doc::CharStyle>(old).unwrap().kashidas);
     s.execute("text.setRangeStyle", &json!({"id": id, "start": 4, "end": 6, "kashidas": false})).unwrap();
     assert_eq!(runs(&s).iter().map(|r| r.style.kashidas).collect::<Vec<_>>(), [true, false, true]);
     let err = s.execute("text.setRangeStyle", &json!({"id": id, "kashidas": "off"})).unwrap_err().to_string();
@@ -1791,7 +1791,7 @@ fn character_kashidas_default_on_and_round_trip_by_range() {
     s.execute("edit.undo", &json!({})).unwrap();
     assert!(runs(&s).iter().all(|r| r.style.kashidas));
     s.execute("edit.redo", &json!({})).unwrap();
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let NodeKind::Text(t) = &back.node(NodeId(id)).unwrap().kind else { panic!("text") };
     assert_eq!(t.runs.iter().map(|r| r.style.kashidas).collect::<Vec<_>>(), [true, false, true]);
     s.execute("select.set", &json!({"ids": [id]})).unwrap();
@@ -1825,7 +1825,7 @@ fn proportional_metrics_is_a_character_attribute_saved_only_when_on() {
     // Styles written without it (documents from before it) read as off.
     let old = serde_json::to_value(&runs(&s)[0].style).unwrap();
     assert!(old.get("proportionalMetrics").is_none());
-    assert!(!serde_json::from_value::<vectorcraft_doc::CharStyle>(old).unwrap().proportional_metrics);
+    assert!(!serde_json::from_value::<vectorwaraq_doc::CharStyle>(old).unwrap().proportional_metrics);
 }
 
 /// H or V Style (`hkna`) and Roman Italics (`ital`, OpenType panel menu, East Asian options) are
@@ -1844,7 +1844,7 @@ fn kana_style_and_roman_italics_are_character_features() {
     s.execute("text.setRangeStyle", &json!({"id": id, "start": 0, "end": 6, "features": ["hkna"]})).unwrap();
     s.execute("text.setRangeStyle", &json!({"id": id, "start": 6, "end": 8, "featureChanges": ["ital"]})).unwrap();
     assert_eq!(runs(&s), [("かな".to_string(), vec!["hkna".to_string()]), ("AB".to_string(), vec!["ital".to_string()])]);
-    let saved = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let saved = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let NodeKind::Text(t) = &saved.node(NodeId(id)).unwrap().kind else { panic!("text") };
     assert_eq!(t.runs.iter().map(|r| r.style.features.clone()).collect::<Vec<_>>(), [vec!["hkna".to_string()], vec!["ital".to_string()]]);
     let before = runs(&s);
@@ -1890,7 +1890,7 @@ fn tate_chu_yoko_is_a_character_attribute_saved_only_when_on() {
     assert_eq!(on, [("2026".to_string(), true), ("年".to_string(), false)]);
     let old = serde_json::to_value(&runs(&s)[1].style).unwrap();
     assert!(old.get("tateChuYoko").is_none());
-    assert!(!serde_json::from_value::<vectorcraft_doc::CharStyle>(old).unwrap().tate_chu_yoko);
+    assert!(!serde_json::from_value::<vectorwaraq_doc::CharStyle>(old).unwrap().tate_chu_yoko);
     s.execute("text.setFormat", &json!({"tateChuYoko": false})).unwrap();
     assert!(runs(&s).iter().all(|r| !r.style.tate_chu_yoko));
 }
@@ -1929,7 +1929,7 @@ fn tate_chu_yoko_settings_are_character_attributes_saved_only_when_set() {
     assert_eq!(offsets(&s)[0], ("2026".to_string(), -4.0, 1296.0));
     assert!(runs(&s)[0].style.tate_chu_yoko);
     // Saved and reopened as they were.
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let NodeKind::Text(t) = &back.node(NodeId(id)).unwrap().kind else { panic!("text") };
     let reopened: Vec<_> = t.runs.iter().map(|r| (r.text.clone(), r.style.tcy_up_down, r.style.tcy_left_right)).collect();
     assert_eq!(reopened, offsets(&s));
@@ -1957,7 +1957,7 @@ fn tate_chu_yoko_settings_are_character_attributes_saved_only_when_set() {
 /// SVG and PDF write type with warichu as outlines.
 #[test]
 fn warichu_is_a_character_attribute_set_saved_and_exported() {
-    use vectorcraft_doc::WarichuAlign;
+    use vectorwaraq_doc::WarichuAlign;
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     let id = s.execute("text.create", &json!({"x": 10, "y": 50, "text": "ab cdef g"})).unwrap()["id"].as_u64().unwrap();
@@ -1973,8 +1973,8 @@ fn warichu_is_a_character_attribute_set_saved_and_exported() {
     };
     let saved = serde_json::to_value(&runs(&s)[0].style).unwrap();
     assert!(["warichu", "warichuLines", "warichuGap", "warichuScale", "warichuAlign"].iter().all(|k| saved.get(*k).is_none()), "{saved}");
-    let plain_svg = vectorcraft_svg::export(&s.doc().unwrap().doc, &Default::default());
-    let plain_pdf = vectorcraft_pdf::export(&s.doc().unwrap().doc, &vectorcraft_pdf::PdfOptions::uncompressed()).unwrap();
+    let plain_svg = vectorwaraq_svg::export(&s.doc().unwrap().doc, &Default::default());
+    let plain_pdf = vectorwaraq_pdf::export(&s.doc().unwrap().doc, &vectorwaraq_pdf::PdfOptions::uncompressed()).unwrap();
     // Only text objects count: the file ID in the trailer and the XMP is base64 that changes each
     // second and now and then spells `Tj` or `TJ`.
     let text_ops = |pdf: &[u8]| String::from_utf8_lossy(pdf).lines().any(|l| l.starts_with("BT ") && (l.contains("Tj") || l.contains("TJ")));
@@ -2003,7 +2003,7 @@ fn warichu_is_a_character_attribute_set_saved_and_exported() {
         [&json!(true), &json!(3), &json!(2.5), &json!(40.0), &json!("justifyAll")]
     );
     // Saved and reopened as they were.
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let NodeKind::Text(t) = &back.node(NodeId(id)).unwrap().kind else { panic!("text") };
     assert_eq!(
         t.runs.iter().map(|r| (r.style.warichu, r.style.warichu_lines, r.style.warichu_align)).collect::<Vec<_>>(),
@@ -2016,9 +2016,9 @@ fn warichu_is_a_character_attribute_set_saved_and_exported() {
         (json!(true), json!(3), json!("justifyAll"))
     );
     // Exports draw the stacked lines as outlines.
-    let svg = vectorcraft_svg::export(&s.doc().unwrap().doc, &Default::default());
+    let svg = vectorwaraq_svg::export(&s.doc().unwrap().doc, &Default::default());
     assert!(!svg.contains("<text"), "{svg}");
-    let pdf = vectorcraft_pdf::export(&s.doc().unwrap().doc, &vectorcraft_pdf::PdfOptions::uncompressed()).unwrap();
+    let pdf = vectorwaraq_pdf::export(&s.doc().unwrap().doc, &vectorwaraq_pdf::PdfOptions::uncompressed()).unwrap();
     assert!(!text_ops(&pdf));
 
     // Undo takes the whole change back.
@@ -2085,7 +2085,7 @@ fn insert_aki_is_a_character_attribute_set_one_side_at_a_time() {
     let saved = serde_json::to_value(&runs(&s)[0].style).unwrap();
     assert_eq!((saved.get("akiLeft"), saved["akiRight"].clone()), (None, json!(500.0)));
     // Saved and reopened as they were.
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let NodeKind::Text(t) = &back.node(NodeId(id)).unwrap().kind else { panic!("text") };
     let reopened: Vec<_> = t.runs.iter().map(|r| (r.text.clone(), r.style.aki_left, r.style.aki_right)).collect();
     assert_eq!(reopened, aki(&s));
@@ -2141,7 +2141,7 @@ fn tsume_is_a_character_attribute() {
     assert_eq!(tsume(&s), [("（".to_string(), 100.0), ("日本）".to_string(), 50.0)]);
     let saved = serde_json::to_value(&runs(&s)[0].style).unwrap();
     assert_eq!(saved["tsume"], json!(100.0));
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let NodeKind::Text(t) = &back.node(NodeId(id)).unwrap().kind else { panic!("text") };
     let reopened: Vec<_> = t.runs.iter().map(|r| (r.text.clone(), r.style.tsume)).collect();
     assert_eq!(reopened, tsume(&s));
@@ -2197,7 +2197,7 @@ fn diacritic_positions_are_character_attributes() {
     assert_eq!(moved(&s), [("ب".to_string(), -150.0, 250.0), ("\u{064E}".to_string(), -150.0, -1000.0), ("ب".to_string(), -150.0, 250.0)]);
     let saved = serde_json::to_value(&runs(&s)[1].style).unwrap();
     assert_eq!((saved["diacriticHorizontal"].clone(), saved["diacriticVertical"].clone()), (json!(-150.0), json!(-1000.0)));
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let NodeKind::Text(t) = &back.node(NodeId(id)).unwrap().kind else { panic!("text") };
     let reopened: Vec<_> = t.runs.iter().map(|r| (r.text.clone(), r.style.diacritic_horizontal, r.style.diacritic_vertical)).collect();
     assert_eq!(reopened, moved(&s));
@@ -2248,9 +2248,9 @@ fn standard_vertical_roman_is_a_character_attribute_saved_only_when_on() {
     assert_eq!(on, [("ABC".to_string(), true), ("年".to_string(), false)]);
     let old = serde_json::to_value(&runs(&s)[1].style).unwrap();
     assert!(old.get("standardVerticalRoman").is_none());
-    assert!(!serde_json::from_value::<vectorcraft_doc::CharStyle>(old).unwrap().standard_vertical_roman);
+    assert!(!serde_json::from_value::<vectorwaraq_doc::CharStyle>(old).unwrap().standard_vertical_roman);
     // Saved and reopened as it was.
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let NodeKind::Text(t) = &back.node(NodeId(id)).unwrap().kind else { panic!("text") };
     let reopened: Vec<_> = t.runs.iter().map(|r| (r.text.clone(), r.style.standard_vertical_roman)).collect();
     assert_eq!(reopened, on);
@@ -2267,7 +2267,7 @@ fn standard_vertical_roman_is_a_character_attribute_saved_only_when_on() {
 /// and character styles carry it.
 #[test]
 fn glyph_form_is_one_character_attribute_saved_only_when_set() {
-    use vectorcraft_doc::GlyphForm;
+    use vectorwaraq_doc::GlyphForm;
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     let id = s.execute("text.create", &json!({"x": 10, "y": 50, "text": "亜唖芦"})).unwrap()["id"].as_u64().unwrap();
@@ -2281,7 +2281,7 @@ fn glyph_form_is_one_character_attribute_saved_only_when_set() {
     assert_eq!(forms(&s), [("亜".into(), GlyphForm::Default), ("唖".into(), GlyphForm::Jis78), ("芦".into(), GlyphForm::Default)]);
     assert_eq!(serde_json::to_value(&runs(&s)[1].style).unwrap()["glyphForm"], "jis78");
     // Saved and reopened as it was.
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let NodeKind::Text(t) = &back.node(NodeId(id)).unwrap().kind else { panic!("text") };
     assert_eq!(t.runs.iter().map(|r| (r.text.clone(), r.style.glyph_form)).collect::<Vec<_>>(), forms(&s));
     // Another form replaces it: one form at a time.
@@ -2315,13 +2315,13 @@ fn glyph_form_is_one_character_attribute_saved_only_when_set() {
 /// `text.setFormat`; "default" (Revert To Default Forms) and calls without `glyphForm` keep it.
 #[test]
 fn a_glyph_form_takes_away_the_characters_glyph_choice() {
-    use vectorcraft_doc::{GlyphChoice, GlyphForm};
+    use vectorwaraq_doc::{GlyphChoice, GlyphForm};
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     let id = s.execute("text.create", &json!({"x": 10, "y": 50, "text": "亜唖"})).unwrap()["id"].as_u64().unwrap();
     let choice = GlyphChoice { ch: '唖', gid: 42, font: "Test-Regular".into(), version: "1".into() };
     if let Some(NodeKind::Text(t)) = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc).node_mut(NodeId(id)).map(|n| &mut n.kind) {
-        vectorcraft_text::edit::style_range(&mut t.runs, 3, 6, |st| st.glyph_alternate = Some(choice.clone()));
+        vectorwaraq_text::edit::style_range(&mut t.runs, 3, 6, |st| st.glyph_alternate = Some(choice.clone()));
     }
     let state = |s: &Session| match &s.doc().unwrap().doc.node(NodeId(id)).unwrap().kind {
         NodeKind::Text(t) => t.runs.iter().map(|r| (r.text.clone(), r.style.glyph_form, r.style.glyph_alternate.is_some())).collect::<Vec<_>>(),
@@ -2365,7 +2365,7 @@ fn no_break_is_a_character_attribute_saved_only_when_on() {
     assert_eq!(on, [("A".to_string(), true), ("b".to_string(), false)]);
     let old = serde_json::to_value(&runs(&s)[1].style).unwrap();
     assert!(old.get("noBreak").is_none());
-    assert!(!serde_json::from_value::<vectorcraft_doc::CharStyle>(old).unwrap().no_break);
+    assert!(!serde_json::from_value::<vectorwaraq_doc::CharStyle>(old).unwrap().no_break);
     s.execute("text.setFormat", &json!({"noBreak": false})).unwrap();
     assert!(runs(&s).iter().all(|r| !r.style.no_break));
 }
@@ -2374,7 +2374,7 @@ fn no_break_is_a_character_attribute_saved_only_when_on() {
 /// when set; the text keeps the digits that were typed.
 #[test]
 fn digits_are_a_character_attribute_saved_only_when_set() {
-    use vectorcraft_doc::Digits;
+    use vectorwaraq_doc::Digits;
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     let id = s.execute("text.create", &json!({"x": 10, "y": 50, "text": "صفحة 12"})).unwrap()["id"].as_u64().unwrap();
@@ -2410,9 +2410,9 @@ fn digits_are_a_character_attribute_saved_only_when_set() {
 /// 120% of that em size.
 #[test]
 fn font_height_reference_is_a_character_attribute_saved_only_when_not_the_em_box() {
-    use vectorcraft_doc::FontHeightReference as R;
-    use vectorcraft_text::test_fonts::{HEIGHT_CAP, HEIGHT_FAMILY, height_font};
-    vectorcraft_text::FontDb::global().add_font(height_font(true).unwrap());
+    use vectorwaraq_doc::FontHeightReference as R;
+    use vectorwaraq_text::test_fonts::{HEIGHT_CAP, HEIGHT_FAMILY, height_font};
+    vectorwaraq_text::FontDb::global().add_font(height_font(true).unwrap());
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     let id =
@@ -2474,8 +2474,8 @@ fn a_leading_step_from_auto_starts_at_each_paragraphs_auto_leading() {
 /// the graphic in it from 24 pt.
 #[test]
 fn a_leading_step_from_auto_starts_at_an_inline_graphics_own_size() {
-    use vectorcraft_text::test_fonts::{HEIGHT_CAP, HEIGHT_FAMILY, height_font};
-    vectorcraft_text::FontDb::global().add_font(height_font(true).unwrap());
+    use vectorwaraq_text::test_fonts::{HEIGHT_CAP, HEIGHT_FAMILY, height_font};
+    vectorwaraq_text::FontDb::global().add_font(height_font(true).unwrap());
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     s.execute("shape.ellipse", &json!({"x": 300, "y": 300, "width": 10, "height": 10})).unwrap();
@@ -2499,7 +2499,7 @@ fn a_leading_step_from_auto_starts_at_an_inline_graphics_own_size() {
 /// saved under it, kept by save and reopen and by character styles; the text stays as typed.
 #[test]
 fn indic_digits_round_trip_through_the_commands_and_the_file() {
-    use vectorcraft_doc::Digits;
+    use vectorwaraq_doc::Digits;
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     let id = s.execute("text.create", &json!({"x": 10, "y": 50, "text": "page 12"})).unwrap()["id"].as_u64().unwrap();
@@ -2524,7 +2524,7 @@ fn indic_digits_round_trip_through_the_commands_and_the_file() {
         assert!(runs(&s).iter().all(|r| r.style.digits == d), "{d:?}");
         assert_eq!(serde_json::to_value(&runs(&s)[0].style).unwrap()["digits"], d.id());
         assert_eq!(runs(&s).iter().map(|r| r.text.as_str()).collect::<String>(), "page 12");
-        let back = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+        let back = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
         let NodeKind::Text(t) = &back.node(NodeId(id)).unwrap().kind else { panic!("text") };
         assert!(t.runs.iter().all(|r| r.style.digits == d), "{d:?} after reopening");
     }
@@ -2571,7 +2571,7 @@ fn language_is_a_character_attribute_saved_only_when_set() {
     assert_eq!(set(&s), [("fi i fikir".to_string(), Some("tr".to_string()))]);
     s.execute("edit.redo", &json!({})).unwrap();
     // Saved and reopened as it was.
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let NodeKind::Text(t) = &back.node(NodeId(id)).unwrap().kind else { panic!("text") };
     let reopened: Vec<_> = t.runs.iter().map(|r| (r.text.clone(), r.style.language.clone())).collect();
     assert_eq!(reopened, set(&s));
@@ -2596,8 +2596,8 @@ fn language_is_a_character_attribute_saved_only_when_set() {
 #[test]
 fn variable_font_settings_are_a_character_attribute_saved_only_when_set() {
     let _fonts = crate::adding_fonts();
-    use vectorcraft_text::test_fonts::{TWO_AXIS_FAMILY as FAMILY, two_axis_font};
-    vectorcraft_text::FontDb::global().add_font(two_axis_font().unwrap());
+    use vectorwaraq_text::test_fonts::{TWO_AXIS_FAMILY as FAMILY, two_axis_font};
+    vectorwaraq_text::FontDb::global().add_font(two_axis_font().unwrap());
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     let id = s.execute("text.create", &json!({"x": 10, "y": 50, "text": "lIn lIn", "font": FAMILY, "size": 40})).unwrap()["id"].as_u64().unwrap();
@@ -2630,7 +2630,7 @@ fn variable_font_settings_are_a_character_attribute_saved_only_when_set() {
     let axes = |v: &[(&str, f64)]| v.iter().map(|(t, v)| (t.to_string(), *v)).collect::<std::collections::BTreeMap<_, _>>();
     assert_eq!(set, [("lIn ".to_string(), axes(&[("wdth", 80.0)])), ("lIn".to_string(), axes(&[("wdth", 80.0), ("wght", 550.0)]))]);
     // A saved file keeps them.
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let NodeKind::Text(t) = &back.node(NodeId(id)).unwrap().kind else { panic!("text") };
     assert_eq!(t.runs, runs(&s));
     // Another style or font clears them: their settings were the old face's.
@@ -2669,7 +2669,7 @@ fn variable_font_settings_are_a_character_attribute_saved_only_when_set() {
 
 #[test]
 fn new_type_is_composed_with_line_end_half_width_punctuation() {
-    use vectorcraft_doc::Mojikumi;
+    use vectorwaraq_doc::Mojikumi;
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     let id = s.execute("text.create", &json!({"x": 10, "y": 50, "text": "雅楽。"})).unwrap()["id"].as_u64().unwrap();
@@ -2687,7 +2687,7 @@ fn new_type_is_composed_with_line_end_half_width_punctuation() {
     // Saved only when set; documents from before it read as None.
     let json = serde_json::to_value(para(&s)).unwrap();
     assert_eq!(json["mojikumi"], "lineEndHalf");
-    let old: vectorcraft_doc::ParaStyle = serde_json::from_value(json!({"justify": "Left"})).unwrap();
+    let old: vectorwaraq_doc::ParaStyle = serde_json::from_value(json!({"justify": "Left"})).unwrap();
     assert_eq!(old.mojikumi, Mojikumi::None);
     assert!(serde_json::to_value(&old).unwrap().get("mojikumi").is_none());
 }
@@ -2697,7 +2697,7 @@ fn new_type_is_composed_with_line_end_half_width_punctuation() {
 /// paragraph style that captures it.
 #[test]
 fn every_predefined_mojikumi_set_is_set_saved_and_carried_by_styles() {
-    use vectorcraft_doc::Mojikumi;
+    use vectorwaraq_doc::Mojikumi;
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     let id = s.execute("text.create", &json!({"x": 10, "y": 50, "text": "「雅楽」。"})).unwrap()["id"].as_u64().unwrap();
@@ -2718,7 +2718,7 @@ fn every_predefined_mojikumi_set_is_set_saved_and_carried_by_styles() {
         s.execute("text.setFormat", &json!({"mojikumi": key})).unwrap();
         assert_eq!(para(&s).mojikumi, set, "{key}");
         let doc = s.doc().unwrap().doc.clone();
-        let back = vectorcraft_format::load(&vectorcraft_format::save(&doc, false)).unwrap();
+        let back = vectorwaraq_format::load(&vectorwaraq_format::save(&doc, false)).unwrap();
         match &back.node(NodeId(id)).unwrap().kind {
             NodeKind::Text(t) => assert_eq!(t.para.mojikumi, set, "{key} saved"),
             _ => panic!("text"),
@@ -2783,7 +2783,7 @@ fn area_options_columns_change_layout() {
     let q = s.execute("text.areaOptions", &json!({})).unwrap();
     assert_eq!((q["rows"].as_u64(), q["columns"].as_u64()), (Some(1), Some(1)));
     let lay = |s: &Session| match &s.doc().unwrap().doc.node(NodeId(id)).unwrap().kind {
-        NodeKind::Text(t) => vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t),
+        NodeKind::Text(t) => vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t),
         _ => panic!(),
     };
     assert_eq!(lay(&s).frames.len(), 1);
@@ -2810,7 +2810,7 @@ fn area_options_set_the_em_box_height_first_baseline() {
         .unwrap();
     s.execute("select.set", &json!({"ids": [id]})).unwrap();
     let first = |s: &Session| match &s.doc().unwrap().doc.node(NodeId(id)).unwrap().kind {
-        NodeKind::Text(t) => vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t).lines[0].first_baseline,
+        NodeKind::Text(t) => vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t).lines[0].first_baseline,
         _ => panic!("area type"),
     };
     let ascent = first(&s);
@@ -2895,7 +2895,7 @@ fn area_options_for_several_frames_change_only_what_is_given() {
         k => panic!("{k:?}"),
     };
     let (oa, ob) = (area(&s, a), area(&s, b));
-    assert_eq!((oa.vertical_align, ob.vertical_align), (vectorcraft_doc::VerticalAlign::Bottom, vectorcraft_doc::VerticalAlign::Bottom));
+    assert_eq!((oa.vertical_align, ob.vertical_align), (vectorwaraq_doc::VerticalAlign::Bottom, vectorwaraq_doc::VerticalAlign::Bottom));
     assert_eq!((oa.columns, oa.gutter, oa.inset), (3, 6.0, 0.0));
     assert_eq!((ob.columns, ob.inset), (1, 4.0), "b keeps its own options");
 }
@@ -2916,8 +2916,8 @@ fn fit_min_percent_for_several_frames_keeps_each_frames_fit() {
         NodeKind::Text(t) => t.area.fit,
         k => panic!("{k:?}"),
     };
-    assert_eq!(fit(&s, plain), vectorcraft_doc::AreaFit::None, "the plain frame doesn't start shrinking");
-    assert_eq!(fit(&s, shrink), vectorcraft_doc::AreaFit::ShrinkText { min_percent: 30.0 });
+    assert_eq!(fit(&s, plain), vectorwaraq_doc::AreaFit::None, "the plain frame doesn't start shrinking");
+    assert_eq!(fit(&s, shrink), vectorwaraq_doc::AreaFit::ShrinkText { min_percent: 30.0 });
 }
 
 /// #3565: `text.setPathHandle` moves a direction handle of type on a path's path, in document
@@ -2935,7 +2935,7 @@ fn set_path_handle_reshapes_type_on_a_path() {
         NodeKind::Text(t) => *t.type_path().unwrap().subpaths[0].anchors.first().unwrap(),
         _ => panic!("not text"),
     };
-    let smooth = first(&s).kind == vectorcraft_geom::AnchorKind::Smooth;
+    let smooth = first(&s).kind == vectorwaraq_geom::AnchorKind::Smooth;
     s.execute("text.setPathHandle", &json!({"id": id.0, "anchor": 0, "which": "out", "x": 100, "y": 250})).unwrap();
     let a = first(&s);
     assert!((a.h_out.x - 100.0).abs() < 1e-6 && (a.h_out.y - 250.0).abs() < 1e-6, "{a:?}");
@@ -2945,7 +2945,7 @@ fn set_path_handle_reshapes_type_on_a_path() {
     s.execute("text.setPathHandle", &json!({"id": id.0, "anchor": 0, "which": "in", "x": 60, "y": 300, "independent": true})).unwrap();
     let b = first(&s);
     assert_eq!(b.h_out, a.h_out, "independent: the other handle stays");
-    assert_eq!(b.kind, vectorcraft_geom::AnchorKind::Corner);
+    assert_eq!(b.kind, vectorwaraq_geom::AnchorKind::Corner);
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(first(&s), a, "one undo step each");
     assert!(s.execute("text.setPathHandle", &json!({"id": id.0, "anchor": 9, "which": "out", "x": 0, "y": 0})).is_err(), "no such anchor");
@@ -3022,13 +3022,13 @@ fn set_format_with_only_null_values_changes_nothing() {
         assert!(state(&s) == before, "{params}: no edit, no undo step and no new revision");
     }
     // A null beside a value leaves only its own attribute.
-    let para = |d: &vectorcraft_doc::Document| {
+    let para = |d: &vectorwaraq_doc::Document| {
         let NodeKind::Text(t) = &d.node(NodeId(id)).unwrap().kind else { panic!("text") };
         (t.para_at(0).mojikumi, t.para_at(0).kinsoku)
     };
     let mojikumi = para(&before.0).0;
     s.execute("text.setFormat", &json!({"mojikumi": null, "kinsoku": "soft"})).unwrap();
-    assert_eq!(para(&s.doc().unwrap().doc), (mojikumi, vectorcraft_doc::Kinsoku::Soft));
+    assert_eq!(para(&s.doc().unwrap().doc), (mojikumi, vectorwaraq_doc::Kinsoku::Soft));
     assert_eq!(s.doc().unwrap().history.undo.len(), before.1 + 1, "one undo step");
 }
 
@@ -3071,7 +3071,7 @@ fn set_format_with_the_current_values_records_nothing() {
     let strong = state(&s);
     assert!(strong.1 > before.1, "a new method is an undo step");
     let NodeKind::Text(t) = &strong.0.node(NodeId(id)).unwrap().kind else { panic!("text") };
-    assert_eq!(t.anti_alias, vectorcraft_doc::text::TypeAntiAlias::Strong);
+    assert_eq!(t.anti_alias, vectorwaraq_doc::text::TypeAntiAlias::Strong);
     s.execute("text.setFormat", &json!({"antiAlias": "strong"})).unwrap();
     assert!(state(&s) == strong, "the same method again records nothing");
 }

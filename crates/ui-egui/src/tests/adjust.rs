@@ -1,12 +1,12 @@
 //! Object → Vector Halftone in the menus.
 
 use serde_json::json;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
-use crate::{VectorcraftApp, dialogs, menus};
+use crate::{VectorwaraqApp, dialogs, menus};
 
-fn app() -> VectorcraftApp {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+fn app() -> VectorwaraqApp {
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
     app
@@ -24,8 +24,8 @@ fn the_halftone_menu_item_opens_a_previewing_dialog() {
     assert!(app.session.in_interaction(), "the preview runs");
     assert!(app.session.active().unwrap().doc.node(id).is_none(), "the preview shows the halftone in place of the art");
     // A control channel method, not an engine command.
-    let (req, _) = craft::automation::ControlRequest::new("ui.dialog.set", json!({"field": "mode", "value": "cmyk"}));
-    let craft::automation::Reply::Done(r) = crate::control::handle(&mut app, &ctx, &req) else { panic!("ui.dialog.set answers at once") };
+    let (req, _) = waraq::automation::ControlRequest::new("ui.dialog.set", json!({"field": "mode", "value": "cmyk"}));
+    let waraq::automation::Reply::Done(r) = crate::control::handle(&mut app, &ctx, &req) else { panic!("ui.dialog.set answers at once") };
     assert_eq!(r["ok"], true, "{r}");
     dialogs::host::pump(&mut app, &ctx);
     let undo = app.session.doc().unwrap().history.undo.len();

@@ -7,9 +7,9 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::io::Read;
 
-use craft::pdf::syntax::content::TypedIter;
-use craft::pdf::syntax::content::ops::TypedInstruction;
-use craft::pdf::syntax::object::{Array, Dict, FromBytes, MaybeRef, Name, Object, Stream};
+use waraq::pdf::syntax::content::TypedIter;
+use waraq::pdf::syntax::content::ops::TypedInstruction;
+use waraq::pdf::syntax::object::{Array, Dict, FromBytes, MaybeRef, Name, Object, Stream};
 
 /// The most a stream may decode to: 256 MB, the pixels of the largest image the app reads (64
 /// million, 4 bytes each).
@@ -86,9 +86,9 @@ fn inflate(data: &[u8], max: usize) -> Option<Vec<u8>> {
 /// `data` decoded from LZW, up to `max`. `early`: the code length grows one code
 /// early (`EarlyChange`, 1 by default).
 fn lzw(data: &[u8], early: bool, max: usize) -> Option<Vec<u8>> {
-    match craft_stream_codecs::lzw::decode(data, early, max) {
+    match waraq_stream_codecs::lzw::decode(data, early, max) {
         Ok(out) => Some(out),
-        Err(f) if matches!(f.error, craft_stream_codecs::CodecError::LimitExceeded(_)) => Some(vec![0u8; max.saturating_add(1)]),
+        Err(f) if matches!(f.error, waraq_stream_codecs::CodecError::LimitExceeded(_)) => Some(vec![0u8; max.saturating_add(1)]),
         Err(_) => None,
     }
 }
@@ -894,7 +894,7 @@ mod tests {
     }
 
     /// The only image of `doc`, as stored: its width, height and channel layout.
-    fn stored_image(doc: &vectorcraft_doc::Document) -> (u32, u32, image::ExtendedColorType) {
+    fn stored_image(doc: &vectorwaraq_doc::Document) -> (u32, u32, image::ExtendedColorType) {
         use image::ImageDecoder as _;
         let blobs: Vec<_> = doc.images.values().collect();
         let [blob] = blobs[..] else { panic!("one image expected, found {}", blobs.len()) };

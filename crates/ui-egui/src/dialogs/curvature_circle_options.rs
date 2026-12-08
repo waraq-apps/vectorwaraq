@@ -8,14 +8,14 @@
 //! `tool.setOption {tool: "curvatureCircle", values}`; they last across tool switches and are saved
 //! with the preferences.
 
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
-use craft::ui::runtime::env::UnitKind;
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::runtime::env::UnitKind;
 use serde_json::{Value, json};
-use vectorcraft_tools::curvature_circle::{DEFAULT_SNAP, ID as TOOL, SNAP_RANGE};
+use vectorwaraq_tools::curvature_circle::{DEFAULT_SNAP, ID as TOOL, SNAP_RANGE};
 
 use super::{form, host, tool_options};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The dialog kind of Curvature Circle Tool Options.
 pub const KIND: &str = "curvatureCircleOptions";
@@ -36,12 +36,12 @@ fn params() -> Vec<Param> {
 }
 
 /// Open the tool's options with their current values; an error when there is no window to show them in.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let params = params();
     let options = app.session.tool_options_of(TOOL);
     let fields = options.as_object().map(|m| form::fields_of(&params, m)).unwrap_or_default();
     let (title, shown) = (tool_options::title(TOOL), params.clone());
-    let ok = move |app: &mut VectorcraftApp, result: &ParamResult| tool_options::set_options(app, TOOL, form::json_of(&params, &result.fields));
+    let ok = move |app: &mut VectorwaraqApp, result: &ParamResult| tool_options::set_options(app, TOOL, form::json_of(&params, &result.fields));
     let opened = app.ui_ctx.clone().and_then(|ctx| {
         let dialog = HostedParamDialog::new(&ctx, KIND, fields, move |f| ParamDialog::new(KIND, title.clone(), shown.clone()).values(Bind::bound(f)));
         host::open_held(app, dialog, ok)
@@ -57,12 +57,12 @@ pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
     /// `tool.setOption` takes only the values the options take, and an invalid one changes none.
     #[test]
     fn invalid_values_are_errors_and_change_nothing() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
         for values in [
             json!({"annotateRadius": false, "constantRadius": "no"}),
@@ -77,7 +77,7 @@ mod tests {
     /// Without a window the dialog cannot open, and `tool.options` says so instead of reporting it open.
     #[test]
     fn without_a_window_opening_the_options_is_an_error() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
         assert!(app.run("tool.options", json!({"tool": TOOL})).is_err());
     }

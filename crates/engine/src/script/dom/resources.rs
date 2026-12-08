@@ -18,7 +18,7 @@
 //! Every change runs the command the Swatches, Symbols, Graphic Styles or Brushes panel runs, so it
 //! joins the run's transaction; a change that changes nothing runs no command.
 //!
-//! VectorCraft's own rules, which the help pages do not state:
+//! VectorWaraq's own rules, which the help pages do not state:
 //! - A resource object holds the run, the document and a slot of the run's [`Table`], which names
 //!   the resource. Renaming it through the object model keeps the object; removing it, a rename or
 //!   deletion that `vc.run` or `app.undo()` makes, or File › Revert leaves the object stale, and
@@ -46,7 +46,7 @@
 //!   `SpotColorKind.SPOTCMYK` for a gray spot. `getInternalColor()` gives the components on the
 //!   scale of the color classes (0 to 255 for RGB, 0 to 100 for CMYK and gray, L*a*b* as is).
 //! - A `SpotColor` assigned to a path's `fillColor` or `strokeColor` links the paint to its `spot`,
-//!   a Spot of the path's document, at its `tint` (VectorCraft's own defaults: 100 from
+//!   a Spot of the path's document, at its `tint` (VectorWaraq's own defaults: 100 from
 //!   `new SpotColor()`, 0 for a color object without a `tint`);
 //!   reading the paint back gives that `spot`. A paint linked to a global process swatch reads as
 //!   a `SpotColor` without a `spot`, which does not name the swatch, so assigning it throws an
@@ -64,10 +64,10 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_color::swatch::{self, Swatch};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::Shared;
-use vectorcraft_js::{Data, HostClass, HostError, HostFunction, HostItem, HostMember, MemberInfo, Realm, RunError, host_ref};
+use vectorwaraq_color::swatch::{self, Swatch};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::Shared;
+use vectorwaraq_js::{Data, HostClass, HostError, HostFunction, HostItem, HostMember, MemberInfo, Realm, RunError, host_ref};
 
 use super::{
     Answer, CROSS_DOCUMENT, Described, Doc, Host, Item, Link, NOT_FOUND, arg, class, colors, command, command_value, current, data_size, doc_of,
@@ -284,7 +284,7 @@ pub(in crate::script) fn gone(old: &Document, new: &Document) -> (Vec<(Kind, Str
         Kind::Symbol => old.symbols.len() != new.symbols.len() || old.symbols.iter().zip(&new.symbols).any(|(a, b)| a.name != b.name),
         Kind::Style => !Shared::ptr_eq(&old.graphic_styles, &new.graphic_styles),
         Kind::Brush => {
-            !Shared::ptr_eq(&old.unknown, &new.unknown) && old.unknown.get(vectorcraft_brush::DOC_KEY) != new.unknown.get(vectorcraft_brush::DOC_KEY)
+            !Shared::ptr_eq(&old.unknown, &new.unknown) && old.unknown.get(vectorwaraq_brush::DOC_KEY) != new.unknown.get(vectorwaraq_brush::DOC_KEY)
         }
     };
     let mut out = Vec::new();
@@ -421,7 +421,7 @@ fn names(d: &Document, kind: Kind) -> Vec<String> {
         Kind::Group => d.swatch_groups.iter().map(|g| g.name.clone()).collect(),
         Kind::Symbol => d.symbols.iter().map(|s| s.name.clone()).collect(),
         Kind::Style => d.graphic_styles.iter().map(|g| g.name.clone()).collect(),
-        Kind::Brush => vectorcraft_brush::library(d).into_iter().map(|b| b.name).collect(),
+        Kind::Brush => vectorwaraq_brush::library(d).into_iter().map(|b| b.name).collect(),
     }
 }
 
@@ -433,7 +433,7 @@ fn exists(d: &Document, kind: Kind, name: &str) -> bool {
         Kind::Group => d.swatch_groups.iter().any(|g| g.name == name),
         Kind::Symbol => d.symbols.iter().any(|s| s.name == name),
         Kind::Style => d.graphic_style(name).is_some(),
-        Kind::Brush => vectorcraft_brush::find(d, name).is_some(),
+        Kind::Brush => vectorwaraq_brush::find(d, name).is_some(),
     }
 }
 
@@ -1207,7 +1207,7 @@ fn brush_apply_to(h: &Host, kind: Kind, a: &[Data]) -> Answer {
         let stroke = n.and_then(|n| n.appearance.stroke());
         let drawn =
             stroke.is_some_and(|s| s.brush.as_deref() == Some(r.name.as_str()) && s.brush_options.is_empty() && s.width > 0.0 && !s.paint.is_none());
-        (path, brushable, drawn && vectorcraft_brush::current(&st.doc).as_deref() == Some(r.name.as_str()))
+        (path, brushable, drawn && vectorwaraq_brush::current(&st.doc).as_deref() == Some(r.name.as_str()))
     });
     if !path {
         return Err(HostError::Type("a brush applies to a PathItem only".into()));

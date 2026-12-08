@@ -6,22 +6,22 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use craft::host::{Host, ManualJobs};
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::HostedParamDialog;
+use waraq::host::{Host, ManualJobs};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::HostedParamDialog;
 use egui_kittest::Harness;
 use serde_json::json;
-use vectorcraft_engine::Session;
-use vectorcraft_plugins::{registry, wat as tpl};
+use vectorwaraq_engine::Session;
+use vectorwaraq_plugins::{registry, wat as tpl};
 
 use super::plugins::{approve, window};
 use crate::dialogs::plugin::InstallPrompt;
 use crate::i18n::LangExt as _;
-use crate::{VectorcraftApp, dialogs, export_progress, plugin_runs};
+use crate::{VectorwaraqApp, dialogs, export_progress, plugin_runs};
 
 /// An app with a new 200 × 200 pt document.
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.allow_plugin_grants_from_requests();
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app
@@ -31,7 +31,7 @@ fn app() -> VectorcraftApp {
 /// started is still running when the frame that started it ends. On threads a fast run could end
 /// before a later pass of that frame, which applies it. The app's clock stands still, so the
 /// progress window, which would hold the results back, opens only when a test moves the clock.
-fn held_window() -> (Harness<'static, VectorcraftApp>, Arc<ManualJobs>) {
+fn held_window() -> (Harness<'static, VectorwaraqApp>, Arc<ManualJobs>) {
     let mut app = app();
     app.now_override = Some(0.0);
     let jobs = Arc::new(ManualJobs::new());
@@ -48,13 +48,13 @@ fn heavy(id: &str, steps: u64, params: &str) -> Vec<u8> {
 }
 
 /// Installs [`heavy`] filter `id` as the user would once they agreed.
-fn install(app: &mut VectorcraftApp, id: &str, steps: u64, params: &str) {
-    let data = vectorcraft_format::base64_encode(&heavy(id, steps, params));
+fn install(app: &mut VectorwaraqApp, id: &str, steps: u64, params: &str) {
+    let data = vectorwaraq_format::base64_encode(&heavy(id, steps, params));
     app.run("plugin.install", json!({"dataBase64": data, "allowHeavy": true})).unwrap();
 }
 
 /// Applies the runs' results as the frames would, until none is left (at most 30 s).
-fn wait(app: &mut VectorcraftApp) {
+fn wait(app: &mut VectorwaraqApp) {
     let t0 = Instant::now();
     while !app.plugin_runs.running.is_empty() && t0.elapsed() < Duration::from_secs(30) {
         plugin_runs::poll(app);
@@ -64,35 +64,35 @@ fn wait(app: &mut VectorcraftApp) {
 }
 
 /// The id of the dialog the host shows, if one is open.
-fn open_id(app: &VectorcraftApp) -> Option<DialogId> {
+fn open_id(app: &VectorwaraqApp) -> Option<DialogId> {
     // PLAN: assumed `OpenDialog::id: DialogId`
     app.dialogs().and_then(|d| d.with(|host| host.open_dialogs().first().map(|o| o.id)))
 }
 
 /// Whether the host shows no dialog.
-fn none_open(app: &VectorcraftApp) -> bool {
+fn none_open(app: &VectorwaraqApp) -> bool {
     open_id(app).is_none()
 }
 
 /// Whether the install question is open.
-fn asking(app: &VectorcraftApp) -> bool {
+fn asking(app: &VectorwaraqApp) -> bool {
     app.dialogs().is_some_and(|d| d.with(|host| host.is_open::<InstallPrompt>()))
 }
 
 /// Whether the open filter dialog previews, `None` without one.
-fn previewing(app: &VectorcraftApp) -> Option<bool> {
+fn previewing(app: &VectorwaraqApp) -> Option<bool> {
     app.dialogs().and_then(|d| d.with(|host| host.get::<HostedParamDialog>().map(HostedParamDialog::is_previewing)))
 }
 
 /// One whole app frame of the window, and the pump of the dialogs' answers.
-fn frame(h: &mut Harness<'static, VectorcraftApp>) {
+fn frame(h: &mut Harness<'static, VectorwaraqApp>) {
     super::plugins::app_step(h);
     let ctx = h.state().ui_ctx.clone().unwrap();
     dialogs::host::pump(h.state_mut(), &ctx);
 }
 
 /// Answers the open dialog: OK when `ok`, else Cancel; then a frame, so the pump acts on it.
-fn answer(h: &mut Harness<'static, VectorcraftApp>, ok: bool) {
+fn answer(h: &mut Harness<'static, VectorwaraqApp>, ok: bool) {
     let ctx = h.state().ui_ctx.clone().unwrap();
     let id = open_id(h.state()).unwrap();
     h.state().dialogs().unwrap().with(|host| if ok { host.confirm_by_id(&ctx, id) } else { host.cancel_by_id(&ctx, id) });
@@ -100,7 +100,7 @@ fn answer(h: &mut Harness<'static, VectorcraftApp>, ok: bool) {
 }
 
 /// Sets the Preview check box of the open dialog.
-fn set_preview(h: &mut Harness<'static, VectorcraftApp>, on: bool) {
+fn set_preview(h: &mut Harness<'static, VectorwaraqApp>, on: bool) {
     let ctx = h.state().ui_ctx.clone().unwrap();
     let id = open_id(h.state()).unwrap();
     h.state().dialogs().unwrap().with(|host| host.set_json_field(&ctx, id, "preview", json!(on))).unwrap();
@@ -114,7 +114,7 @@ fn installing_a_heavy_filter_asks_first() {
     let mut h = window(app());
     let id = "test.ui.heavy.install";
     let bytes = heavy(id, 1, "{}");
-    let r = h.state_mut().run("ui.installPlugin", json!({"dataBase64": vectorcraft_format::base64_encode(&bytes), "name": "route.wasm"})).unwrap();
+    let r = h.state_mut().run("ui.installPlugin", json!({"dataBase64": vectorwaraq_format::base64_encode(&bytes), "name": "route.wasm"})).unwrap();
     assert_eq!(r["pending"], dialogs::plugin::INSTALL_KIND);
     frame(&mut h);
     assert!(asking(h.state()));
@@ -145,9 +145,9 @@ fn the_heavy_budget_question_shows_the_id_hash_and_manifest_name() {
     let manifest =
         format!(r#"{{"id":"{id}","name":"Route","version":"1","kind":"filter","budget":"heavy","translations":{{"de":{{"name":"Fräsen"}}}}}}"#);
     let bytes = wat::parse_str(tpl::spinning(&manifest, 1, r#"{"objects":[]}"#)).unwrap();
-    let hash = vectorcraft_plugins::permissions::sha256_hex(&bytes);
-    let data = vectorcraft_format::base64_encode(&bytes);
-    let ask = |h: &mut Harness<'static, VectorcraftApp>, lang: &str| {
+    let hash = vectorwaraq_plugins::permissions::sha256_hex(&bytes);
+    let data = vectorwaraq_format::base64_encode(&bytes);
+    let ask = |h: &mut Harness<'static, VectorwaraqApp>, lang: &str| {
         crate::i18n::set_current(crate::i18n::Lang::from_code(lang).unwrap());
         let r = h.state_mut().run("ui.installPlugin", json!({ "dataBase64": data }));
         let pending = h.state().pending_plugin_install.as_ref().map(|p| (p.message.clone(), p.detail.clone()));
@@ -241,16 +241,16 @@ fn a_heavy_filter_s_result_needs_the_document_as_it_was() {
 /// to run it again.
 #[test]
 fn a_heavy_filter_is_given_the_typing_in_progress() {
-    use vectorcraft_doc::{NodeId, NodeKind};
-    use vectorcraft_engine::ViewInfo;
-    use vectorcraft_engine::tools::{PointerEvent, PointerKind};
+    use vectorwaraq_doc::{NodeId, NodeKind};
+    use vectorwaraq_engine::ViewInfo;
+    use vectorwaraq_engine::tools::{PointerEvent, PointerKind};
     let id = "test.ui.heavy.typing";
-    let plain = |app: &VectorcraftApp, t: NodeId| match &app.session.doc().unwrap().doc.node(t).unwrap().kind {
+    let plain = |app: &VectorwaraqApp, t: NodeId| match &app.session.doc().unwrap().doc.node(t).unwrap().kind {
         NodeKind::Text(x) => x.plain_text(),
         _ => panic!("type"),
     };
     // Clicks into the end of `t` with the Type tool and types `text`.
-    let type_into = |app: &mut VectorcraftApp, t: NodeId, text: &str| {
+    let type_into = |app: &mut VectorwaraqApp, t: NodeId, text: &str| {
         let v = ViewInfo::default();
         app.session.select_tool("type", v).unwrap();
         let b = app.session.doc().unwrap().doc.bounds_of(&[t], false).unwrap();
@@ -272,7 +272,7 @@ fn a_heavy_filter_is_given_the_typing_in_progress() {
     );
     // It adds "!" to the text it is given: "AB" or, given only "A", "A".
     let src = tpl::when_given_else(&manifest, tpl::Given::Input, r#""AB""#, &retyped("AB!"), &retyped("A!"));
-    let data = vectorcraft_format::base64_encode(&wat::parse_str(src).unwrap());
+    let data = vectorwaraq_format::base64_encode(&wat::parse_str(src).unwrap());
     app.run("plugin.install", json!({"dataBase64": data, "allowHeavy": true, "grant": ["doc.read", "doc.write"]})).unwrap();
     type_into(&mut app, t, "B");
     assert_eq!(plain(&app, t), "A", "Real-time Drawing off leaves the typing out of the document");
@@ -314,7 +314,7 @@ fn cancel_stops_a_heavy_filter_shown_in_its_progress_window() {
     assert!(plugin_runs::shown(&app).is_none(), "a cancelled run isn't shown");
     wait(&mut app);
     assert_eq!(app.session.doc().unwrap().doc, doc);
-    assert_eq!(app.ui.status, vectorcraft_engine::EngineError::Cancelled.to_string());
+    assert_eq!(app.ui.status, vectorwaraq_engine::EngineError::Cancelled.to_string());
 }
 
 /// Continue in Background closes the progress window while the run goes on; Cancel still stops it.
@@ -330,7 +330,7 @@ fn continue_in_background_hides_the_progress_window() {
     assert!(app.plugin_runs.running.first().is_some_and(|r| r.hidden), "still running");
     assert_eq!(app.run("plugin.cancelRuns", json!({})).unwrap(), json!({"cancelled": 1}));
     wait(&mut app);
-    assert_eq!(app.ui.status, vectorcraft_engine::EngineError::Cancelled.to_string());
+    assert_eq!(app.ui.status, vectorwaraq_engine::EngineError::Cancelled.to_string());
 }
 
 /// A heavy filter of plug-in API level 2 that reports its progress gets a bar in its progress window,
@@ -344,7 +344,7 @@ fn a_filter_that_reports_progress_shows_a_bar_and_sees_cancel() {
         format!(r#"{{"id":"{id}","name":"Test {id}","kind":"filter","budget":"heavy","api":2,"permissions":["doc.read","doc.write","progress"]}}"#);
     let first = "(call $vc_progress (i64.const 5000) (i64.const 1000)) (call $vc_progress (i64.const 250) (i64.const 1000))
         (block $stop (loop $l (br_if $stop (call $vc_cancelled)) (br $l)))";
-    let data = vectorcraft_format::base64_encode(&wat::parse_str(tpl::reporting(&manifest, first, r#"{"objects":[]}"#)).unwrap());
+    let data = vectorwaraq_format::base64_encode(&wat::parse_str(tpl::reporting(&manifest, first, r#"{"objects":[]}"#)).unwrap());
     app.run("plugin.install", json!({"dataBase64": data, "allowHeavy": true, "grant": ["doc.read", "doc.write", "progress"]})).unwrap();
     let doc = app.session.doc().unwrap().doc.clone();
     app.run("plugin.dialog", json!({"id": id})).unwrap();
@@ -365,7 +365,7 @@ fn a_filter_that_reports_progress_shows_a_bar_and_sees_cancel() {
         std::thread::yield_now();
     }
     assert_eq!(app.session.doc().unwrap().doc, doc);
-    assert_eq!(app.ui.status, vectorcraft_engine::EngineError::Cancelled.to_string());
+    assert_eq!(app.ui.status, vectorwaraq_engine::EngineError::Cancelled.to_string());
 }
 
 /// The triangle the light test filters return.
@@ -374,18 +374,18 @@ const TRIANGLE: &str = r#"{"objects":[{"path":{"subpaths":[{"anchors":[{"p":[0,0
 /// Installs a light filter `id` of plug-in API level 2 with `params` that returns [`TRIANGLE`],
 /// granted as the user would grant it. With `progress` it lists the `progress` permission, and its
 /// `vc_run` first runs `first`, which may report its progress.
-fn install_light(app: &mut VectorcraftApp, id: &str, progress: bool, params: &str, first: &str) {
+fn install_light(app: &mut VectorwaraqApp, id: &str, progress: bool, params: &str, first: &str) {
     let may: &[&str] = if progress { &["doc.read", "doc.write", "progress"] } else { &["doc.read", "doc.write"] };
     let manifest = format!(r#"{{"id":"{id}","name":"Test {id}","kind":"filter","api":2,"permissions":{},"params":{params}}}"#, json!(may));
     // Without `progress` the module may not import the host functions.
     let src = if progress { tpl::reporting(&manifest, first, TRIANGLE) } else { tpl::returning(&manifest, TRIANGLE) };
-    let data = vectorcraft_format::base64_encode(&wat::parse_str(src).unwrap());
+    let data = vectorwaraq_format::base64_encode(&wat::parse_str(src).unwrap());
     app.run("plugin.install", json!({"dataBase64": data, "grant": may})).unwrap();
 }
 
 /// Applies the runs' results as the frames would, until none is left (each run ends: it returns,
 /// or its budget stops it).
-fn finish_runs(app: &mut VectorcraftApp) {
+fn finish_runs(app: &mut VectorwaraqApp) {
     while !app.plugin_runs.running.is_empty() {
         plugin_runs::poll(app);
         std::thread::yield_now();
@@ -393,7 +393,7 @@ fn finish_runs(app: &mut VectorcraftApp) {
 }
 
 /// Runs the jobs [`held_window`] held, then applies the runs' results as the frames would.
-fn finish_held(app: &mut VectorcraftApp, jobs: &ManualJobs) {
+fn finish_held(app: &mut VectorwaraqApp, jobs: &ManualJobs) {
     jobs.run_all();
     finish_runs(app);
 }
@@ -487,7 +487,7 @@ fn a_light_filter_that_does_not_report_progress_runs_at_once() {
 }
 
 /// The workers a test drives by hand, as the web build's would run: each one a
-/// [`vectorcraft_plugins::worker::Worker`] that handles what the page posted only when the test
+/// [`vectorwaraq_plugins::worker::Worker`] that handles what the page posted only when the test
 /// says ([`Fake::serve`]), on a clock the test sets.
 #[derive(Clone, Default)]
 struct Fake {
@@ -500,7 +500,7 @@ struct FakeWorker {
     inbox: plugin_runs::SharedInbox,
     sent: std::rc::Rc<std::cell::RefCell<Vec<Vec<u8>>>>,
     terminated: std::rc::Rc<std::cell::Cell<bool>>,
-    worker: std::rc::Rc<std::cell::RefCell<vectorcraft_plugins::worker::Worker>>,
+    worker: std::rc::Rc<std::cell::RefCell<vectorwaraq_plugins::worker::Worker>>,
 }
 
 struct FakeLink(FakeWorker);
@@ -518,7 +518,7 @@ impl plugin_runs::WorkerLink for FakeLink {
 impl plugin_runs::Workers for Fake {
     fn start(&self, inbox: plugin_runs::SharedInbox) -> Result<Box<dyn plugin_runs::WorkerLink>, String> {
         let to_page = std::rc::Rc::clone(&inbox);
-        let worker = vectorcraft_plugins::worker::Worker::new(std::rc::Rc::new(move |m: Vec<u8>| to_page.borrow_mut().push(&m)));
+        let worker = vectorwaraq_plugins::worker::Worker::new(std::rc::Rc::new(move |m: Vec<u8>| to_page.borrow_mut().push(&m)));
         let w = FakeWorker { inbox, sent: Default::default(), terminated: Default::default(), worker: std::rc::Rc::new(worker.into()) };
         self.started.borrow_mut().push(w.clone());
         Ok(Box::new(FakeLink(w)))
@@ -548,8 +548,8 @@ impl Fake {
 
 /// An app whose filters run in [`Fake`] workers, which keeps the modules it loads. Its dialogs open
 /// on a window's dialog host.
-fn web_app() -> (VectorcraftApp, Fake) {
-    vectorcraft_plugins::keep_modules(true);
+fn web_app() -> (VectorwaraqApp, Fake) {
+    vectorwaraq_plugins::keep_modules(true);
     let mut app = crate::testing::windowed(app());
     let fake = Fake::default();
     app.services.plugin_workers = Some(Box::new(fake.clone()));
@@ -557,13 +557,13 @@ fn web_app() -> (VectorcraftApp, Fake) {
 }
 
 /// The frame's pump of the dialogs' answers, for a [`web_app`].
-fn pump(app: &mut VectorcraftApp) {
+fn pump(app: &mut VectorwaraqApp) {
     let ctx = app.ui_ctx.clone().unwrap();
     dialogs::host::pump(app, &ctx);
 }
 
 /// Answers the open dialog of a [`web_app`]: OK when `ok`, else Cancel; then the pump acts on it.
-fn answer_open(app: &mut VectorcraftApp, ok: bool) {
+fn answer_open(app: &mut VectorwaraqApp, ok: bool) {
     let ctx = app.ui_ctx.clone().unwrap();
     let id = open_id(app).unwrap();
     app.dialogs().unwrap().with(|host| if ok { host.confirm_by_id(&ctx, id) } else { host.cancel_by_id(&ctx, id) });
@@ -574,9 +574,9 @@ fn answer_open(app: &mut VectorcraftApp, ok: bool) {
 /// and the result applies as one undo step once the worker posts it.
 #[test]
 fn on_the_web_deferred_typing_discards_worker_output() {
-    use vectorcraft_doc::{NodeId, NodeKind};
-    use vectorcraft_engine::ViewInfo;
-    use vectorcraft_engine::tools::{PointerEvent, PointerKind};
+    use vectorwaraq_doc::{NodeId, NodeKind};
+    use vectorwaraq_engine::ViewInfo;
+    use vectorwaraq_engine::tools::{PointerEvent, PointerKind};
 
     let (mut app, fake) = web_app();
     app.session.prefs.real_time_drawing = false;
@@ -585,7 +585,7 @@ fn on_the_web_deferred_typing_discards_worker_output() {
     let manifest = format!(
         r#"{{"id":"{id}","name":"Test {id}","kind":"filter","api":3,"inputs":["type"],"writes":["type"],"permissions":["doc.read","doc.write"]}}"#
     );
-    let data = vectorcraft_format::base64_encode(&wat::parse_str(tpl::returning(&manifest, "{}")).unwrap());
+    let data = vectorwaraq_format::base64_encode(&wat::parse_str(tpl::returning(&manifest, "{}")).unwrap());
     app.run("plugin.install", json!({"dataBase64": data, "grant": ["doc.read", "doc.write"]})).unwrap();
     let view = ViewInfo::default();
     app.session.select_tool("type", view).unwrap();
@@ -669,7 +669,7 @@ fn on_the_web_a_plugin_that_never_answers_is_ended_at_its_time_budget() {
     let doc = app.session.doc().unwrap().doc.clone();
     app.run("plugin.dialog", json!({"id": id})).unwrap();
     fake.ready(0);
-    let budget = vectorcraft_plugins::Limits::default().wall_time_ms as f64;
+    let budget = vectorwaraq_plugins::Limits::default().wall_time_ms as f64;
     fake.clock.set(budget);
     plugin_runs::poll(&mut app);
     assert_eq!(app.plugin_runs.running.len(), 1, "still within its budget and grace");
@@ -690,7 +690,7 @@ fn on_the_web_a_plugin_command_runs_in_a_worker() {
     let manifest = format!(
         r#"{{"id":"{id}","name":"Test {id}","kind":"filter","api":2,"permissions":["doc.read","doc.write"],"commands":[{{"id":"same","label":"Same"}}]}}"#
     );
-    let data = vectorcraft_format::base64_encode(&wat::parse_str(tpl::returning(&manifest, TRIANGLE)).unwrap());
+    let data = vectorwaraq_format::base64_encode(&wat::parse_str(tpl::returning(&manifest, TRIANGLE)).unwrap());
     app.run("plugin.install", json!({"dataBase64": data, "grant": ["doc.read", "doc.write"]})).unwrap();
     let cmd = format!("plugin.{id}.same");
     assert_eq!(app.run(&cmd, json!({})).unwrap()["background"], true);
@@ -712,7 +712,7 @@ fn on_the_web_a_command_dialog_runs_its_command_in_a_worker() {
     let manifest = format!(
         r#"{{"id":"{id}","name":"Test {id}","kind":"filter","api":2,"permissions":["doc.read","doc.write"],"commands":[{{"id":"same","label":"Same","params":{{"size":{{"type":"number","min":1,"max":9,"default":3}}}}}}]}}"#
     );
-    let data = vectorcraft_format::base64_encode(&wat::parse_str(tpl::returning(&manifest, TRIANGLE)).unwrap());
+    let data = vectorwaraq_format::base64_encode(&wat::parse_str(tpl::returning(&manifest, TRIANGLE)).unwrap());
     app.run("plugin.install", json!({"dataBase64": data, "grant": ["doc.read", "doc.write"]})).unwrap();
     assert!(dialogs::plugin::open_command(&mut app, &format!("plugin.{id}.same"), &serde_json::Value::Null));
     pump(&mut app);
@@ -742,7 +742,7 @@ fn on_the_web_a_command_dialog_automation_confirms_runs_on_the_page() {
     let manifest = format!(
         r#"{{"id":"{id}","name":"Test {id}","kind":"filter","api":2,"permissions":["doc.read","doc.write"],"commands":[{{"id":"same","label":"Same","params":{{"size":{{"type":"number","min":1,"max":9,"default":3}}}}}}]}}"#
     );
-    let data = vectorcraft_format::base64_encode(&wat::parse_str(tpl::returning(&manifest, TRIANGLE)).unwrap());
+    let data = vectorwaraq_format::base64_encode(&wat::parse_str(tpl::returning(&manifest, TRIANGLE)).unwrap());
     app.run("plugin.install", json!({"dataBase64": data, "grant": ["doc.read", "doc.write"]})).unwrap();
     assert!(dialogs::plugin::open_command(&mut app, &format!("plugin.{id}.same"), &serde_json::Value::Null));
     pump(&mut app);
@@ -762,7 +762,7 @@ fn on_the_web_a_dialog_holds_back_the_output_but_not_cancel_or_the_time_budget()
     let (id, dialog_id) = ("test.ui.web.underdialog", "test.ui.web.thedialog");
     install_light(&mut app, id, false, "{}", "");
     install_light(&mut app, dialog_id, false, r#"{"size":{"type":"number","min":1,"max":9,"default":3}}"#, "");
-    let budget = vectorcraft_plugins::Limits::default().wall_time_ms as f64;
+    let budget = vectorwaraq_plugins::Limits::default().wall_time_ms as f64;
     // Overdue under a dialog.
     app.run("plugin.dialog", json!({"id": id})).unwrap();
     app.run("plugin.dialog", json!({"id": dialog_id})).unwrap();
@@ -830,9 +830,9 @@ fn on_the_web_a_filter_that_calls_commands_holds_the_documents_until_it_ends() {
   (data (i32.const 0x2100) "{}")"#;
     let first = "(drop (call $vc_call (i32.const 0x2000) (i32.const 10) (i32.const 0x2100) (i32.const 2)))";
     let wasm = wat::parse_str(tpl::with_imports(&manifest, imports, first, r#"{"objects":[]}"#)).unwrap();
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "grant": grant})).unwrap();
+    app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "grant": grant})).unwrap();
     let rect =
-        |app: &mut VectorcraftApp, x: f64| app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 10, "height": 10})).unwrap()["id"].clone();
+        |app: &mut VectorwaraqApp, x: f64| app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 10, "height": 10})).unwrap()["id"].clone();
     let (a, b) = (rect(&mut app, 10.0), rect(&mut app, 40.0));
     app.run("select.set", json!({"ids": [a]})).unwrap();
     let undo = app.session.doc().unwrap().history.undo.len();
@@ -851,7 +851,7 @@ fn on_the_web_a_filter_that_calls_commands_holds_the_documents_until_it_ends() {
     // Run to its end.
     app.run("plugin.dialog", json!({"id": id})).unwrap();
     let e = app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 5, "height": 5})).unwrap_err();
-    assert_eq!(e, vectorcraft_engine::EngineError::PluginBusy.to_string());
+    assert_eq!(e, vectorwaraq_engine::EngineError::PluginBusy.to_string());
     let shown = plugin_runs::shown(&app).expect("the run's window");
     assert!(export_progress::now(&app) - shown.started >= export_progress::DELAY, "shown before the delay");
     assert_eq!((shown.cancel, shown.hide), ("plugin.cancelRuns", None), "with Cancel only");
@@ -865,7 +865,7 @@ fn on_the_web_a_filter_that_calls_commands_holds_the_documents_until_it_ends() {
     assert!(app.plugin_runs.running.is_empty() && !app.session.plugin_calls_open());
     let st = app.session.doc().unwrap();
     assert_eq!(st.history.undo.len(), undo + 1, "the call and the output are one undo step");
-    let id_of = |v: &serde_json::Value| vectorcraft_doc::NodeId(v.as_u64().unwrap());
+    let id_of = |v: &serde_json::Value| vectorwaraq_doc::NodeId(v.as_u64().unwrap());
     assert!(st.doc.node(id_of(&a)).is_none() && st.doc.node(id_of(&b)).is_some());
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 5, "height": 5})).unwrap();
 }
@@ -884,7 +884,7 @@ fn on_the_web_a_run_that_ends_while_another_holds_the_documents_waits() {
   (data (i32.const 0x2100) "{}")"#;
     let first = "(drop (call $vc_call (i32.const 0x2000) (i32.const 10) (i32.const 0x2100) (i32.const 2)))";
     let wasm = wat::parse_str(tpl::with_imports(&manifest, imports, first, TRIANGLE)).unwrap();
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "grant": grant})).unwrap();
+    app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "grant": grant})).unwrap();
     app.run("plugin.dialog", json!({"id": plain})).unwrap();
     app.run("plugin.dialog", json!({"id": caller})).unwrap();
     assert!(app.session.plugin_calls_open());
@@ -913,7 +913,7 @@ fn on_the_web_a_module_is_checked_in_a_worker_before_it_installs() {
     let id = "test.ui.web.install";
     let manifest = tpl::manifest(id, "filter", "{}");
     let good = wat::parse_str(tpl::returning(&manifest, TRIANGLE)).unwrap();
-    let r = app.run("ui.installPlugin", json!({"dataBase64": vectorcraft_format::base64_encode(&good)})).unwrap();
+    let r = app.run("ui.installPlugin", json!({"dataBase64": vectorwaraq_format::base64_encode(&good)})).unwrap();
     assert_eq!(r, json!({"pending": true}));
     assert!(registry::get(id).is_none(), "not before the worker checked it");
     fake.ready(0);
@@ -924,7 +924,7 @@ fn on_the_web_a_module_is_checked_in_a_worker_before_it_installs() {
     assert!(fake.worker(0).terminated.get());
     let bad_id = "test.ui.web.badinstall";
     let traps = wat::parse_str(tpl::module(&tpl::manifest(bad_id, "filter", "{}"), tpl::ECHO, "(start $s) (func $s unreachable)", 1)).unwrap();
-    app.run("ui.installPlugin", json!({"dataBase64": vectorcraft_format::base64_encode(&traps)})).unwrap();
+    app.run("ui.installPlugin", json!({"dataBase64": vectorwaraq_format::base64_encode(&traps)})).unwrap();
     fake.ready(1);
     plugin_runs::poll(&mut app);
     fake.serve(1);
@@ -959,7 +959,7 @@ fn on_the_web_checked_installs_ask_one_at_a_time() {
     let (mut app, fake) = web_app();
     let module = |id: &str| {
         let manifest = format!(r#"{{"id":"{id}","name":"Test {id}","kind":"filter","api":2,"permissions":["doc.read"]}}"#);
-        vectorcraft_format::base64_encode(&wat::parse_str(tpl::returning(&manifest, TRIANGLE)).unwrap())
+        vectorwaraq_format::base64_encode(&wat::parse_str(tpl::returning(&manifest, TRIANGLE)).unwrap())
     };
     let (first, second) = ("test.ui.web.askfirst", "test.ui.web.asksecond");
     app.run("ui.installPlugin", json!({"dataBase64": module(first)})).unwrap();
@@ -971,7 +971,7 @@ fn on_the_web_checked_installs_ask_one_at_a_time() {
     fake.serve(0);
     fake.serve(1);
     plugin_runs::poll(&mut app);
-    let asks = |app: &VectorcraftApp| app.pending_plugin_install.as_ref().map(|p| p.message.clone()).unwrap_or_default();
+    let asks = |app: &VectorwaraqApp| app.pending_plugin_install.as_ref().map(|p| p.message.clone()).unwrap_or_default();
     assert!(asks(&app).contains(first), "{}", asks(&app));
     plugin_runs::poll(&mut app);
     assert!(asks(&app).contains(first), "the second waits: {}", asks(&app));
@@ -984,7 +984,7 @@ fn on_the_web_checked_installs_ask_one_at_a_time() {
 /// the page can't read, or a worker of another protocol ends what it is doing.
 #[test]
 fn a_worker_inbox_is_bounded() {
-    use vectorcraft_plugins::worker::FromWorker;
+    use vectorwaraq_plugins::worker::FromWorker;
     let mut inbox = plugin_runs::Inbox::default();
     for done in 0..10_000 {
         inbox.push(&FromWorker::Progress { done, total: 0 }.encode());
@@ -1001,7 +1001,7 @@ fn a_worker_inbox_is_bounded() {
     app.run("plugin.dialog", json!({"id": id})).unwrap();
     let w = fake.worker(0);
     for _ in 0..=plugin_runs::MAX_QUEUED {
-        w.inbox.borrow_mut().push(&FromWorker::Ready { protocol: vectorcraft_plugins::worker::PROTOCOL }.encode());
+        w.inbox.borrow_mut().push(&FromWorker::Ready { protocol: vectorwaraq_plugins::worker::PROTOCOL }.encode());
     }
     plugin_runs::poll(&mut app);
     assert!(app.plugin_runs.running.is_empty() && w.terminated.get());
@@ -1017,7 +1017,7 @@ fn a_worker_inbox_is_bounded() {
 
 /// Installs filter `id`, which calls `select.all` and then returns `output`, granted as the user
 /// would grant it.
-fn install_caller(app: &mut VectorcraftApp, id: &str, output: &str) {
+fn install_caller(app: &mut VectorwaraqApp, id: &str, output: &str) {
     let grant = json!(["doc.read", "doc.write", "commands"]);
     let manifest = format!(r#"{{"id":"{id}","name":"Test {id}","kind":"filter","api":2,"permissions":{grant},"commandAllowlist":["select.all"]}}"#);
     let imports = r#"(import "env" "vc_call" (func $vc_call (param i32 i32 i32 i32) (result i32)))
@@ -1025,12 +1025,12 @@ fn install_caller(app: &mut VectorcraftApp, id: &str, output: &str) {
   (data (i32.const 0x2100) "{}")"#;
     let first = "(drop (call $vc_call (i32.const 0x2000) (i32.const 10) (i32.const 0x2100) (i32.const 2)))";
     let wasm = wat::parse_str(tpl::with_imports(&manifest, imports, first, output)).unwrap();
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "grant": grant})).unwrap();
+    app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "grant": grant})).unwrap();
 }
 
 /// A dialog that some other part of the app opened, on a [`web_app`]'s dialog host.
-fn open_dialog(app: &VectorcraftApp) {
-    let other = craft::ui::dialog::StandardPrompt::custom("Other").button(craft::ui::dialog::PromptChoice::Proceed, "OK");
+fn open_dialog(app: &VectorwaraqApp) {
+    let other = waraq::ui::dialog::StandardPrompt::custom("Other").button(waraq::ui::dialog::PromptChoice::Proceed, "OK");
     app.dialogs().unwrap().with(|host| host.open(other));
 }
 
@@ -1051,10 +1051,10 @@ fn on_the_web_a_call_waiting_under_a_dialog_ends_at_the_time_budget() {
     // The worker runs it to its command call, which waits for the dialog.
     fake.serve(0);
     plugin_runs::poll(&mut app);
-    let call_waits = matches!(fake.worker(0).inbox.borrow().queued().front(), Some(vectorcraft_plugins::worker::FromWorker::Call { .. }));
+    let call_waits = matches!(fake.worker(0).inbox.borrow().queued().front(), Some(vectorwaraq_plugins::worker::FromWorker::Call { .. }));
     assert!(call_waits, "the command call waits in the inbox");
     assert_eq!(app.plugin_runs.running.len(), 1, "within its time budget");
-    fake.clock.set(vectorcraft_plugins::Limits::default().wall_time_ms as f64 + plugin_runs::GRACE_MS);
+    fake.clock.set(vectorwaraq_plugins::Limits::default().wall_time_ms as f64 + plugin_runs::GRACE_MS);
     plugin_runs::poll(&mut app);
     assert!(app.plugin_runs.running.is_empty() && fake.worker(0).terminated.get());
     assert!(!app.session.plugin_calls_open(), "the documents are free again");
@@ -1068,7 +1068,7 @@ fn on_the_web_a_worker_ready_after_the_deadline_is_not_sent_the_run() {
     let (mut app, fake) = web_app();
     let id = "test.ui.web.readylate";
     install_light(&mut app, id, false, "{}", "");
-    let late = vectorcraft_plugins::Limits::default().wall_time_ms as f64 + plugin_runs::GRACE_MS;
+    let late = vectorwaraq_plugins::Limits::default().wall_time_ms as f64 + plugin_runs::GRACE_MS;
     for (k, dialog) in [(0, false), (1, true)] {
         fake.clock.set(0.0);
         app.run("plugin.dialog", json!({"id": id})).unwrap();
@@ -1094,7 +1094,7 @@ fn on_the_web_a_holding_run_that_fails_under_a_dialog_frees_the_documents() {
     let manifest = format!(r#"{{"id":"{id}","name":"Test {id}","kind":"filter","api":2,"permissions":{grant},"commandAllowlist":["select.all"]}}"#);
     let imports = r#"(import "env" "vc_call" (func $vc_call (param i32 i32 i32 i32) (result i32)))"#;
     let wasm = wat::parse_str(tpl::with_imports(&manifest, imports, "unreachable", TRIANGLE)).unwrap();
-    app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "grant": grant})).unwrap();
+    app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "grant": grant})).unwrap();
     let doc = app.session.doc().unwrap().doc.clone();
     app.run("plugin.dialog", json!({"id": id})).unwrap();
     assert!(app.session.plugin_calls_open());
@@ -1133,7 +1133,7 @@ fn on_the_web_a_checked_install_waits_for_the_run_that_holds_the_documents() {
     let (id, caller) = ("test.ui.web.installwaits", "test.ui.web.installwaits.caller");
     install_caller(&mut app, caller, TRIANGLE);
     let module = wat::parse_str(tpl::returning(&tpl::manifest(id, "filter", "{}"), TRIANGLE)).unwrap();
-    let r = app.run("ui.installPlugin", json!({"dataBase64": vectorcraft_format::base64_encode(&module)})).unwrap();
+    let r = app.run("ui.installPlugin", json!({"dataBase64": vectorwaraq_format::base64_encode(&module)})).unwrap();
     assert_eq!(r, json!({"pending": true}));
     app.run("plugin.dialog", json!({"id": caller})).unwrap();
     assert!(app.session.plugin_calls_open());
@@ -1156,7 +1156,7 @@ fn on_the_web_a_failed_check_ends_while_a_run_holds_the_documents() {
     let (bad_id, caller) = ("test.ui.web.failswhileheld", "test.ui.web.failswhileheld.caller");
     install_caller(&mut app, caller, TRIANGLE);
     let traps = wat::parse_str(tpl::module(&tpl::manifest(bad_id, "filter", "{}"), tpl::ECHO, "(start $s) (func $s unreachable)", 1)).unwrap();
-    app.run("ui.installPlugin", json!({"dataBase64": vectorcraft_format::base64_encode(&traps)})).unwrap();
+    app.run("ui.installPlugin", json!({"dataBase64": vectorwaraq_format::base64_encode(&traps)})).unwrap();
     app.run("plugin.dialog", json!({"id": caller})).unwrap();
     fake.ready(0);
     plugin_runs::poll(&mut app);
@@ -1173,13 +1173,13 @@ fn on_the_web_a_failed_check_ends_while_a_run_holds_the_documents() {
 /// worker run is given the document, so the run sees it and its output still applies.
 #[test]
 fn on_the_web_a_worker_run_starts_after_the_tool_edit_in_progress() {
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use vectorwaraq_tools::{PointerEvent, PointerKind};
     let (mut app, fake) = web_app();
     let id = "test.ui.web.tooledit";
     let manifest = format!(
         r#"{{"id":"{id}","name":"Test {id}","kind":"filter","api":2,"permissions":["doc.read","doc.write"],"commands":[{{"id":"same","label":"Same"}}]}}"#
     );
-    let data = vectorcraft_format::base64_encode(&wat::parse_str(tpl::returning(&manifest, TRIANGLE)).unwrap());
+    let data = vectorwaraq_format::base64_encode(&wat::parse_str(tpl::returning(&manifest, TRIANGLE)).unwrap());
     app.run("plugin.install", json!({"dataBase64": data, "grant": ["doc.read", "doc.write"]})).unwrap();
     // 40 overlapping squares, which the Shape Builder merges on another thread.
     let ids: Vec<_> = (0..40)
@@ -1227,7 +1227,7 @@ fn browser_file_inboxes_wait_for_a_run_that_holds_the_documents() {
     let (mut app, _fake) = web_app();
     let id = "test.ui.web.held.file.inbox";
     install_caller(&mut app, id, TRIANGLE);
-    let bytes = vectorcraft_format::save(&app.session.doc().unwrap().doc, true);
+    let bytes = vectorwaraq_format::save(&app.session.doc().unwrap().doc, true);
     let incoming = crate::services::Inbox::default();
     let page = crate::services::Inbox::default();
     app.services.inbox = Some(incoming.clone());
@@ -1235,8 +1235,8 @@ fn browser_file_inboxes_wait_for_a_run_that_holds_the_documents() {
     app.run("plugin.dialog", json!({"id": id})).unwrap();
     let before = app.session.documents().len();
     let active = app.session.active().unwrap().uid;
-    incoming.lock().unwrap().push(("Incoming.vectorcraft".into(), bytes.clone()));
-    page.lock().unwrap().push(("Page.vectorcraft".into(), bytes));
+    incoming.lock().unwrap().push(("Incoming.vectorwaraq".into(), bytes.clone()));
+    page.lock().unwrap().push(("Page.vectorwaraq".into(), bytes));
     app.drain_inbox();
     assert_eq!(app.session.documents().len(), before);
     assert_eq!(app.session.active().unwrap().uid, active);
@@ -1264,7 +1264,7 @@ fn on_the_web_a_worker_run_is_ended_at_its_time_budget_while_a_script_runs() {
     app.poll_finished_work();
     assert_eq!(fake.worker(0).sent.borrow().len(), 1, "the run is posted while the script runs");
     assert!(app.run("plugin.dialog", json!({"id": id})).is_err(), "no new worker run");
-    fake.clock.set(vectorcraft_plugins::Limits::default().wall_time_ms as f64 + plugin_runs::GRACE_MS);
+    fake.clock.set(vectorwaraq_plugins::Limits::default().wall_time_ms as f64 + plugin_runs::GRACE_MS);
     app.poll_finished_work();
     assert!(app.plugin_runs.running.is_empty() && fake.worker(0).terminated.get());
     app.run("script.stop", json!({})).unwrap();
@@ -1277,9 +1277,9 @@ fn on_the_web_a_worker_run_is_ended_at_its_time_budget_while_a_script_runs() {
 /// undoes its edits, and runs once the run ends.
 #[test]
 fn recovery_copies_wait_for_the_run_that_holds_the_documents() {
-    let store = std::sync::Arc::new(vectorcraft_engine::cmd::recovery::MemoryStore::default());
+    let store = std::sync::Arc::new(vectorwaraq_engine::cmd::recovery::MemoryStore::default());
     let services = crate::Services { recovery_store: Some(store), ..Default::default() };
-    let mut app = VectorcraftApp::new(Session::new(), services);
+    let mut app = VectorwaraqApp::new(Session::new(), services);
     app.session.allow_plugin_grants_from_requests();
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 40, "height": 40})).unwrap();
@@ -1287,7 +1287,7 @@ fn recovery_copies_wait_for_the_run_that_holds_the_documents() {
     install_caller(&mut app, id, r#"{"objects":[]}"#);
     app.session.prefs.autosave_interval = 2;
     assert_eq!(crate::recovery::tick(&mut app, 10.0), 0);
-    vectorcraft_engine::cmd::plugin::FilterRun::begin_calls(&mut app.session, "plugin.run", &json!({"id": id})).unwrap();
+    vectorwaraq_engine::cmd::plugin::FilterRun::begin_calls(&mut app.session, "plugin.run", &json!({"id": id})).unwrap();
     assert_eq!(crate::recovery::tick(&mut app, 130.0), 0, "not while the run holds the documents");
     app.session.end_plugin_calls();
     assert_eq!(crate::recovery::tick(&mut app, 131.0), 1);

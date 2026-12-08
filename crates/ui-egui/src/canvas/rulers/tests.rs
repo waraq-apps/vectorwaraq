@@ -1,17 +1,17 @@
 #![allow(clippy::unwrap_used)]
 
-use craft::behavior::{Axis, GesturePhase};
-use craft::ui::canvas::GuideDrag;
-use craft::ui::runtime::env::Env;
+use waraq::behavior::{Axis, GesturePhase};
+use waraq::ui::canvas::GuideDrag;
+use waraq::ui::runtime::env::Env;
 use serde_json::json;
-use vectorcraft_engine::Session;
-use vectorcraft_geom::Point;
+use vectorwaraq_engine::Session;
+use vectorwaraq_geom::Point;
 
 use super::{guide, scales, zero_begin, zero_cancel, zero_commit, zero_update};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.ui.view.rulers = true;
     app.ui.view.smart_guides = false;
@@ -20,24 +20,24 @@ fn app() -> VectorcraftApp {
 }
 
 fn drag(along: Axis, phase: GesturePhase, at: f64, cmd: bool) -> GuideDrag {
-    GuideDrag::new_guide(along, phase, Some(at), craft::keymap::Mods { cmd, ..Default::default() })
+    GuideDrag::new_guide(along, phase, Some(at), waraq::keymap::Mods { cmd, ..Default::default() })
 }
 
 /// One pass of the strip's guide.
-fn send(app: &mut VectorcraftApp, ctx: &egui::Context, drag: GuideDrag) {
+fn send(app: &mut VectorwaraqApp, ctx: &egui::Context, drag: GuideDrag) {
     ctx.run_ui(Default::default(), |ui| guide(app, ui, &drag)).textures_delta.clear();
 }
 
 /// One pass of the zero-point gesture.
-fn zero(app: &mut VectorcraftApp, ctx: &egui::Context, step: impl Fn(&mut VectorcraftApp, &egui::Ui)) {
+fn zero(app: &mut VectorwaraqApp, ctx: &egui::Context, step: impl Fn(&mut VectorwaraqApp, &egui::Ui)) {
     ctx.run_ui(Default::default(), |ui| step(app, ui)).textures_delta.clear();
 }
 
-fn guides(app: &VectorcraftApp) -> Vec<(bool, f64)> {
+fn guides(app: &VectorwaraqApp) -> Vec<(bool, f64)> {
     app.session.active().unwrap().doc.ruler_guides().iter().map(|g| (g.vertical, g.pos)).collect()
 }
 
-fn undo_len(app: &VectorcraftApp) -> usize {
+fn undo_len(app: &VectorwaraqApp) -> usize {
     app.session.active().unwrap().history.undo.len()
 }
 
@@ -45,7 +45,7 @@ fn undo_len(app: &VectorcraftApp) -> usize {
 /// General unit from the ruler origin.
 #[test]
 fn video_rulers_count_the_artboard_in_pixels_of_its_aspect_ratio() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 720, "height": 480})).unwrap();
     app.session.execute("artboard.setProps", &json!({"index": 0, "videoRulerPixelAspectRatio": 0.9})).unwrap();
     app.session.execute("document.setRulerOrigin", &json!({"x": 10, "y": 20, "artboard": 0})).unwrap();
@@ -87,7 +87,7 @@ fn new_ruler_guide_alt_cancel_keeps_document_and_redo() {
     app.session.execute("shape.rectangle", &json!({"x": 40, "y": 50, "width": 20, "height": 30})).unwrap();
     app.session.execute("edit.undo", &json!({})).unwrap();
     let before = app.session.active().unwrap().doc.clone();
-    let history = |app: &VectorcraftApp| (undo_len(app), app.session.active().unwrap().history.redo.len());
+    let history = |app: &VectorwaraqApp| (undo_len(app), app.session.active().unwrap().history.redo.len());
     let before_history = history(&app);
     assert_eq!(before_history.1, 1);
     send(&mut app, &ctx, drag(Axis::X, GesturePhase::Begin, 80.0, false));
@@ -106,7 +106,7 @@ fn cmd_ruler_drags_make_artboard_guides_with_the_preference_on() {
         let (mut app, ctx) = (app(), crate::testing::ui_context());
         app.session.execute("prefs.set", &json!({"key": "cmdRulerDragArtboardGuides", "value": on})).unwrap();
         let board = app.session.active().unwrap().doc.artboards[0].id;
-        let place = |app: &mut VectorcraftApp, at: f64| {
+        let place = |app: &mut VectorwaraqApp, at: f64| {
             send(app, &ctx, drag(Axis::Y, GesturePhase::Begin, at, true));
             send(app, &ctx, drag(Axis::Y, GesturePhase::Commit, at, false));
         };

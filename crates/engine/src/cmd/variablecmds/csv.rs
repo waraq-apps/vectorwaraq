@@ -22,7 +22,7 @@ fn datasets_csv_bytes(p: &Value, cmd: &str) -> Result<(Vec<u8>, bool)> {
         // One byte past the cap is enough to refuse the file below.
         (Some(path), ..) => (read_file_head(&absolute_path(path), MAX_CSV_BYTES + 1)?, false),
         (None, Some(text), ..) => (text.as_bytes().to_vec(), true),
-        (None, None, Some(b64), _) => (vectorcraft_format::base64_decode(b64).ok_or_else(|| bad(cmd, "bad dataBase64"))?, false),
+        (None, None, Some(b64), _) => (vectorwaraq_format::base64_decode(b64).ok_or_else(|| bad(cmd, "bad dataBase64"))?, false),
         (None, None, None, Some(csv)) => (csv.as_bytes().to_vec(), true),
         _ => return Err(bad(cmd, "give `path`, `data`, `dataBase64` or `csv`")),
     };
@@ -411,7 +411,7 @@ fn graph_file_value(files: &mut GraphFiles, path: &str, base: Option<&str>, var:
     }
     // Without `base`, a path that stays relative once a `file:` URL is read is refused here, so the
     // error says what to give.
-    if base.is_none() && craft_docpath::resolve(path, None).is_ok_and(|p| !p.is_absolute()) {
+    if base.is_none() && waraq_docpath::resolve(path, None).is_ok_and(|p| !p.is_absolute()) {
         return Err(bad(
             C,
             format!("line {line}, column {column}: the graph data file `{path}` for `{var}` is a relative path: give `base`, or an absolute path"),

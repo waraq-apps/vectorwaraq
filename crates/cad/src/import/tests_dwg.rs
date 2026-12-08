@@ -1,11 +1,11 @@
-//! DWG import: drawings written as DXF, converted to DWG by craft-dwg's writer (2004 and 2018) or
-//! acadrust's (R12, R13 and R14), come in as the DXF does; damaged files are errors. craft-dwg reads and writes DWG everywhere but wasm32 and FreeBSD
+//! DWG import: drawings written as DXF, converted to DWG by waraq-dwg's writer (2004 and 2018) or
+//! acadrust's (R12, R13 and R14), come in as the DXF does; damaged files are errors. waraq-dwg reads and writes DWG everywhere but wasm32 and FreeBSD
 //! on aarch64.
 #![cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
 
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, Document, Node, Unit};
-use vectorcraft_geom::{Rect, shapes};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, Document, Node, Unit};
+use vectorwaraq_geom::{Rect, shapes};
 
 use super::*;
 use crate::{DxfOptions, DxfVersion};
@@ -31,7 +31,7 @@ fn dxf_as(version: DxfVersion) -> Vec<u8> {
 
 fn dwg() -> Vec<u8> {
     crate::dwg::allow_in_process();
-    craft_dwg::dxf_to_dwg_as(&dxf(), "AC1018").unwrap()
+    waraq_dwg::dxf_to_dwg_as(&dxf(), "AC1018").unwrap()
 }
 
 /// A layer's name, and each of its objects' bounds (to 0.01 pt) and stroke color.
@@ -61,7 +61,7 @@ fn art(doc: &Document) -> Vec<LayerArt> {
 }
 
 /// `dxf` as an R12, R13 or R14 DWG file, the version the DXF declares, written by acadrust: the
-/// reader craft-dwg reads DWG with. craft-dwg's own writer starts at 2000.
+/// reader waraq-dwg reads DWG with. waraq-dwg's own writer starts at 2000.
 fn old_dwg(dxf: &[u8]) -> Vec<u8> {
     let doc = acadrust::DxfReader::from_reader(std::io::Cursor::new(dxf.to_vec())).and_then(acadrust::DxfReader::read).unwrap();
     acadrust::DwgWriter::write_to_vec(&doc).unwrap()
@@ -71,7 +71,7 @@ fn old_dwg(dxf: &[u8]) -> Vec<u8> {
 /// version and layer.
 fn assert_comes_in_as(dxf: &[u8], dwg: &[u8], version: DxfVersion) {
     assert!(crate::is_dwg(dwg) && !crate::is_dwg(dxf));
-    assert_eq!(craft_dwg::version(dwg).as_deref(), Some(version.acadver()));
+    assert_eq!(waraq_dwg::version(dwg).as_deref(), Some(version.acadver()));
     let o = ImportOptions { unit: Some(Unit::Millimeters), scale: Some(1.0), ..ImportOptions::default() };
     let want = art(&import(dxf, &o).unwrap().document);
     assert_eq!(want.len(), 1, "{want:?}");
@@ -105,7 +105,7 @@ fn r12_r13_and_r14_dwg_drawings_come_in_as_their_dxf_does() {
 fn a_2018_dwg_drawing_comes_in_as_its_dxf_does() {
     crate::dwg::allow_in_process();
     let dxf = dxf_as(DxfVersion::R2018);
-    assert_comes_in_as(&dxf, &craft_dwg::dxf_to_dwg_as(&dxf, "AC1032").unwrap(), DxfVersion::R2018);
+    assert_comes_in_as(&dxf, &waraq_dwg::dxf_to_dwg_as(&dxf, "AC1032").unwrap(), DxfVersion::R2018);
 }
 
 #[test]

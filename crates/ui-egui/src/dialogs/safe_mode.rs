@@ -1,16 +1,16 @@
 //! Safe Mode in the app: the choice after a launch that stopped while a plug-in was loading
 //! ([`ask_about_stopped`]: Disable and Continue, Start Normally, or Start in Safe Mode), and Help ›
 //! Safe Mode ([`open`]), which lists the disabled plug-ins with Enable on Re-launch. Safe Mode
-//! itself, the disabled list and the launch marker are `vectorcraft_plugins::safe_mode`'s. Both
+//! itself, the disabled list and the launch marker are `vectorwaraq_plugins::safe_mode`'s. Both
 //! dialogs live on the dialog host; [`pump`] reads their answers.
 
-use craft::ui::contract::Bind;
-use craft::ui::dialog::{DialogResult, PromptChoice, StandardPrompt, dialog_id};
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind};
+use waraq::ui::contract::Bind;
+use waraq::ui::dialog::{DialogResult, PromptChoice, StandardPrompt, dialog_id};
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind};
 use serde_json::{Value, json};
-use vectorcraft_plugins::safe_mode::{self, Item};
+use vectorwaraq_plugins::safe_mode::{self, Item};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// Key of the choice after a launch that stopped. It holds `UiState::stopped_plugin` until
 /// answered: `items` (`[{id, file, name, label}]`, the plug-ins that were loading, oldest first)
@@ -57,11 +57,11 @@ pub fn end_launch() {
 
 /// Once the app is made: the choice about `stopped` ([`begin_launch`]), or in Safe Mode a status
 /// line saying so.
-pub fn after_start(app: &mut VectorcraftApp, stopped: Vec<Item>) {
+pub fn after_start(app: &mut VectorwaraqApp, stopped: Vec<Item>) {
     if !stopped.is_empty() {
         ask_about_stopped(app, &stopped);
     } else if safe_mode::active() {
-        app.status(vectorcraft_plugins::Error::SafeMode.to_string());
+        app.status(vectorwaraq_plugins::Error::SafeMode.to_string());
     }
 }
 
@@ -69,25 +69,25 @@ pub fn after_start(app: &mut VectorcraftApp, stopped: Vec<Item>) {
 /// Mode is on until the user chooses. The app holds the items; [`pump`] puts the question on the
 /// dialog host once the host exists and no other dialog holds it, so a dialog that takes the
 /// choice's place leaves it waiting.
-pub fn ask_about_stopped(app: &mut VectorcraftApp, items: &[Item]) {
+pub fn ask_about_stopped(app: &mut VectorwaraqApp, items: &[Item]) {
     let items: Vec<Value> = items.iter().map(Item::to_json).collect();
     app.ui.stopped_plugin = Some(json!({ "item": items.first(), "items": items }));
 }
 
 /// The choice's Cancel, Start in Safe Mode: Safe Mode stays on for this launch, and the plug-in
 /// stays pending for the next one.
-fn cancel_stopped(app: &mut VectorcraftApp) {
+fn cancel_stopped(app: &mut VectorwaraqApp) {
     app.ui.stopped_plugin = None;
 }
 
 /// The choice about a stopped plug-in is waiting for the user (shown, or held back by another
 /// dialog): Safe Mode is on, and nothing has loaded yet.
-pub fn choosing(app: &VectorcraftApp) -> bool {
+pub fn choosing(app: &VectorwaraqApp) -> bool {
     app.ui.stopped_plugin.is_some()
 }
 
 /// Safe Mode is on for the rest of this launch: `--safe-mode`, or Start in Safe Mode chosen.
-pub fn staying_on(app: &VectorcraftApp) -> bool {
+pub fn staying_on(app: &VectorwaraqApp) -> bool {
     safe_mode::active() && !choosing(app)
 }
 
@@ -137,7 +137,7 @@ fn stopped_prompt(fields: &Value) -> StandardPrompt {
 /// plug-ins load, without the stopped ones for Disable and Continue (kept off for later launches
 /// too), then the startup scripts run ([`crate::script_runs::run_at_launch`]), without a disabled
 /// one.
-fn confirm_stopped(app: &mut VectorcraftApp, normal: bool) {
+fn confirm_stopped(app: &mut VectorwaraqApp, normal: bool) {
     let items = stopped_items(&app.ui.stopped_plugin.take().unwrap_or(Value::Null));
     // When a disabled plug-in can't be saved for the next launch, that launch asks again. Every
     // listed plug-in is turned off for this launch, whether or not the one before it was saved.
@@ -154,7 +154,7 @@ fn confirm_stopped(app: &mut VectorcraftApp, normal: bool) {
         not_saved(app);
     }
     safe_mode::set_active(None);
-    vectorcraft_engine::cmd::plugin::load_prefs_folder(&mut app.session);
+    vectorwaraq_engine::cmd::plugin::load_prefs_folder(&mut app.session);
     // The launch's startup scripts waited for Safe Mode to end.
     crate::script_runs::run_at_launch(app);
 }
@@ -162,7 +162,7 @@ fn confirm_stopped(app: &mut VectorcraftApp, normal: bool) {
 /// Help › Safe Mode: the disabled plug-ins, none ticked for Enable on Re-launch. A plug-in disabled
 /// by its id and found under several files has an entry for each file; it is listed once, and
 /// Enable on Re-launch turns on every entry with its id.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let disabled = safe_mode::disabled();
     let items: Vec<&Item> =
         disabled.iter().enumerate().filter(|(k, i)| i.id.is_none() || !disabled[..*k].iter().any(|e| e.id == i.id)).map(|(_, i)| i).collect();
@@ -184,7 +184,7 @@ pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
         params.push(Param::new(enable_key(k), label, ParamKind::bool(false)));
         fields.set(item_key(k), FieldValue::Json(item.to_json()));
     }
-    // PLAN: `open` has no context, and the dialog remembers no values, so none is read from it; assumed `VectorcraftApp::dialogs()` (wg.S1).
+    // PLAN: `open` has no context, and the dialog remembers no values, so none is read from it; assumed `VectorwaraqApp::dialogs()` (wg.S1).
     let dialog = HostedParamDialog::new(&egui::Context::default(), KIND, fields, move |values| {
         ParamDialog::new(KIND, tl!("Safe Mode").to_string(), params.clone()).values(Bind::bound(values))
     });
@@ -196,7 +196,7 @@ pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
 
 /// Help › Safe Mode's OK: each ticked plug-in loads again from the next launch
 /// (`plugin.setEnabled`).
-fn confirm(app: &mut VectorcraftApp, fields: &DialogFields) {
+fn confirm(app: &mut VectorwaraqApp, fields: &DialogFields) {
     let mut errors = vec![];
     let mut unsaved = false;
     let mut k = 0;
@@ -225,20 +225,20 @@ fn confirm(app: &mut VectorcraftApp, fields: &DialogFields) {
 
 /// The disabled plug-ins couldn't be written to the plug-in folder: the next launch doesn't have
 /// the change, which goes with the next change that saves.
-fn not_saved(app: &mut VectorcraftApp) {
+fn not_saved(app: &mut VectorwaraqApp) {
     app.status("Couldn't save the disabled plug-ins for the next launch");
 }
 
 /// After the shell pass: puts the choice about a stopped plug-in on the host when nothing else
 /// holds it, and carries out the answers of the choice and of Help › Safe Mode.
-pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     pump_stopped(app, ctx);
     pump_help(app);
 }
 
-fn pump_stopped(app: &mut VectorcraftApp, ctx: &egui::Context) {
+fn pump_stopped(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let Some(fields) = app.ui.stopped_plugin.clone() else { return };
-    // PLAN: assumed `VectorcraftApp::dialogs() -> Option<handle>` whose `with(|host: &mut DialogHost| ..)` runs on the host (wg.S1).
+    // PLAN: assumed `VectorwaraqApp::dialogs() -> Option<handle>` whose `with(|host: &mut DialogHost| ..)` runs on the host (wg.S1).
     let Some(dialogs) = app.dialogs() else { return };
     let answered = dialogs.with(|h| {
         let answered = h.take::<StandardPrompt>();
@@ -258,7 +258,7 @@ fn pump_stopped(app: &mut VectorcraftApp, ctx: &egui::Context) {
     }
 }
 
-fn pump_help(app: &mut VectorcraftApp) {
+fn pump_help(app: &mut VectorwaraqApp) {
     let Some(dialogs) = app.dialogs() else { return };
     // A dialog made with an instance keeps its result apart from every other form's.
     let answered = dialogs.with(|h| h.take_by_id::<HostedParamDialog>(dialog_id(KIND)));

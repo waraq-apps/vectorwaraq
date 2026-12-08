@@ -5,18 +5,18 @@
 //! Fields: `name`, `from` (`swatches` or `artwork`), `toGlobal` and `includeTints` (artwork only). The selected
 //! swatch names are kept by the dialog's OK.
 
-use craft::ui::patterns::form_dialogs::{DialogFields, Param, ParamKind, ParamResult};
+use waraq::ui::patterns::form_dialogs::{DialogFields, Param, ParamKind, ParamResult};
 use serde_json::{Value, json};
 
 use super::swatch_options::{NO_WINDOW, field_label, hosted};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The dialog kind of New Color Group.
 pub const KIND: &str = "newColorGroup";
 
 /// Open New Color Group for the swatches selected in the panel. It starts from the artwork when
 /// art is selected and no swatches are.
-pub fn open(app: &mut VectorcraftApp, swatches: Vec<String>) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp, swatches: Vec<String>) -> Result<Value, String> {
     let st = app.session.active().ok_or("no document open")?;
     let (document, reverts) = (st.uid, st.reverts);
     let art = !st.selection.is_empty();
@@ -37,7 +37,7 @@ pub fn open(app: &mut VectorcraftApp, swatches: Vec<String>) -> Result<Value, St
         Param::new("includeTints", tl!("Include Swatches for Tints").to_owned(), ParamKind::bool(false)).enabled_when("from", "artwork"),
     ];
     let dialog = hosted(&ctx, KIND, tl!("New Color Group"), fields, rows, false, None);
-    let ok = move |app: &mut VectorcraftApp, answer: &ParamResult| -> Result<(), String> {
+    let ok = move |app: &mut VectorwaraqApp, answer: &ParamResult| -> Result<(), String> {
         let Some(source) = app.session.active().filter(|active| active.uid == document) else {
             return Err(tl!("Create this color group in the document that opened the dialog.").to_owned());
         };
@@ -63,23 +63,23 @@ fn params(fields: &DialogFields, swatches: &[String]) -> Value {
 
 #[cfg(test)]
 mod tests {
-    use craft::ui::dialog::dialog_id;
-    use vectorcraft_engine::Session;
+    use waraq::ui::dialog::dialog_id;
+    use vectorwaraq_engine::Session;
 
     use super::*;
 
     #[test]
     fn a_color_group_draft_cannot_change_the_drawing_restored_by_revert() {
         for swatches in [vec!["Saved Ink".to_owned()], Vec::new()] {
-            let dir = vectorcraft_testkit::TempDir::new("new-color-group-revert");
-            let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+            let dir = vectorwaraq_testkit::TempDir::new("new-color-group-revert");
+            let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
             app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
             app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
             app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
             let id = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 40, "height": 40})).unwrap()["id"].clone();
             app.run("paint.setFill", json!({"ids": [id], "color": "#123456"})).unwrap();
             app.run("swatch.new", json!({"name": "Saved Ink", "color": "#446688"})).unwrap();
-            app.run("file.saveAs", json!({"path": dir.join("Saved.vectorcraft")})).unwrap();
+            app.run("file.saveAs", json!({"path": dir.join("Saved.vectorwaraq")})).unwrap();
             app.run("paint.setFill", json!({"ids": [id], "color": "#abcdef"})).unwrap();
             app.run("select.set", json!({"ids": [id]})).unwrap();
             let before = app.session.active().unwrap();
@@ -100,14 +100,14 @@ mod tests {
 
     #[test]
     fn color_group_does_not_convert_the_other_drawings_artwork() {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         for color in ["#123456", "#446688"] {
             app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
             let id = app.run("shape.rectangle", json!({"x": 50, "y": 50, "width": 25, "height": 25})).unwrap()["id"].clone();
             app.run("paint.setFill", json!({"ids": [id], "color": color})).unwrap();
             app.run("select.set", json!({"ids": [id]})).unwrap();
         }
-        let activate = |app: &mut VectorcraftApp, index| app.run("document.activate", json!({"index": index})).unwrap();
+        let activate = |app: &mut VectorwaraqApp, index| app.run("document.activate", json!({"index": index})).unwrap();
         let other = app.session.active().unwrap().doc.clone();
         let undo = app.session.active().unwrap().history.undo.len();
         activate(&mut app, 0);
@@ -117,7 +117,7 @@ mod tests {
         let ctx = app.ui_ctx.clone().unwrap();
         let dialogs = app.dialogs().unwrap();
         let id = dialog_id(KIND);
-        let confirm = |app: &mut VectorcraftApp| {
+        let confirm = |app: &mut VectorwaraqApp| {
             dialogs.with(|host| host.confirm_by_id(&ctx, id));
             crate::dialogs::host::pump(app, &ctx);
             crate::testing::app_frame(app, &ctx, Default::default());

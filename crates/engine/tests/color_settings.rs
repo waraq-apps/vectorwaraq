@@ -6,13 +6,13 @@
 use std::sync::{Mutex, MutexGuard};
 
 use serde_json::json;
-use vectorcraft_color::{Color, cms};
-use vectorcraft_engine::Session;
-use vectorcraft_engine::cmd::colormgmt::{PROFILES_KEY, ProfileChoice, ProfileIssue, doc_profiles};
-use vectorcraft_engine::store::MAX_PRESET_FILE;
-use vectorcraft_geom::Affine;
-use vectorcraft_render::{RenderOptions, Renderer};
-use vectorcraft_testkit::fixtures::{exec, id_of, rect, select, session};
+use vectorwaraq_color::{Color, cms};
+use vectorwaraq_engine::Session;
+use vectorwaraq_engine::cmd::colormgmt::{PROFILES_KEY, ProfileChoice, ProfileIssue, doc_profiles};
+use vectorwaraq_engine::store::MAX_PRESET_FILE;
+use vectorwaraq_geom::Affine;
+use vectorwaraq_render::{RenderOptions, Renderer};
+use vectorwaraq_testkit::fixtures::{exec, id_of, rect, select, session};
 
 /// The active Color Settings: one test at a time.
 fn settings() -> MutexGuard<'static, ()> {
@@ -68,7 +68,7 @@ fn legacy_profile_name_resolves_in_commands_and_files() {
     // A document saved by an older version names the profile the old way.
     let mut d = (*s.doc().unwrap().doc).clone();
     d.unknown.insert(PROFILES_KEY.into(), json!({"rgb": old, "cmyk": null}));
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&d, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&d, false)).unwrap();
     assert_eq!(doc_profiles(&back), (Some(cms::WIDE_GAMUT_RGB.to_string()), None));
     cms::set_active(&before).unwrap();
 }
@@ -234,7 +234,7 @@ fn assigned_profiles_follow_the_front_document() {
     let dir = fresh_dir("front-profiles");
     let _reset = ColorSettingsReset { profile: None, paths: vec![dir.clone()] };
     std::fs::create_dir_all(&dir).unwrap();
-    let tagged = dir.join("tagged.vectorcraft");
+    let tagged = dir.join("tagged.vectorwaraq");
     let mut s = session();
     let working = cms::working_settings();
     assert_ne!(working.cmyk, cms::DEVICE_CMYK);
@@ -262,7 +262,7 @@ fn undo_redo_and_revert_put_the_document_profiles_in_use() {
     let dir = fresh_dir("undo-profiles");
     let _reset = ColorSettingsReset { profile: None, paths: vec![dir.clone()] };
     std::fs::create_dir_all(&dir).unwrap();
-    let untagged = dir.join("untagged.vectorcraft");
+    let untagged = dir.join("untagged.vectorwaraq");
     let mut s = session();
     let working = cms::working_settings();
     exec(&mut s, "file.saveAs", json!({"path": untagged.to_str().unwrap()}));
@@ -365,8 +365,8 @@ fn separations_preview_draws_through_new_color_settings() {
     // The proof and Overprint Preview options the canvas takes from the view state the
     // commands set.
     let canvas = || RenderOptions {
-        proof: vectorcraft_render::proof::active_proof(),
-        overprint_preview: vectorcraft_render::proof::overprint_preview_on(),
+        proof: vectorwaraq_render::proof::active_proof(),
+        overprint_preview: vectorwaraq_render::proof::overprint_preview_on(),
         background: Some([255, 255, 255, 255]),
         ..Default::default()
     };
@@ -430,11 +430,11 @@ fn raster_effects_draw_through_new_color_settings() {
 #[test]
 fn pattern_tiles_draw_through_new_color_settings() {
     use std::sync::Arc;
-    use vectorcraft_color::{Color, Paint};
-    use vectorcraft_doc::pattern::{PatternDef, pattern_paint};
-    use vectorcraft_doc::{Appearance, Document, Node};
-    use vectorcraft_geom::Rect;
-    use vectorcraft_geom::shapes::rectangle;
+    use vectorwaraq_color::{Color, Paint};
+    use vectorwaraq_doc::pattern::{PatternDef, pattern_paint};
+    use vectorwaraq_doc::{Appearance, Document, Node};
+    use vectorwaraq_geom::Rect;
+    use vectorwaraq_geom::shapes::rectangle;
     let _g = settings();
     let old = cms::active_settings();
     let mut d = Document::new(200.0, 100.0);
@@ -565,10 +565,10 @@ fn effect_art_draws_through_new_color_settings() {
 /// into the working space, so the sampled fill shows as the pixel it was picked from.
 #[test]
 fn the_eyedropper_takes_an_image_pixel_into_the_working_rgb_space() {
-    use vectorcraft_color::Color;
-    use vectorcraft_doc::{ImageBlob, ImageObject, Node, NodeKind};
-    use vectorcraft_engine::ViewInfo;
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use vectorwaraq_color::Color;
+    use vectorwaraq_doc::{ImageBlob, ImageObject, Node, NodeKind};
+    use vectorwaraq_engine::ViewInfo;
+    use vectorwaraq_tools::{PointerEvent, PointerKind};
     let _g = settings();
     let old = cms::active_settings();
     let mut s = session();
@@ -578,34 +578,34 @@ fn the_eyedropper_takes_an_image_pixel_into_the_working_rgb_space() {
         let __dyn: image::DynamicImage = img.into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
@@ -615,7 +615,7 @@ fn the_eyedropper_takes_an_image_pixel_into_the_working_rgb_space() {
         let id = d.alloc_id();
         let xf = Affine::translate((300.0, 0.0)) * Affine::scale(100.0);
         let im = ImageObject { key: "px".into(), width: 1, height: 1, xf, link: None, placement: Default::default(), pixels: None };
-        d.insert(Some(l), 0, Node::new(id, NodeKind::Image(Box::new(im)))).map_err(|e| vectorcraft_engine::EngineError::Other(e.to_string()))
+        d.insert(Some(l), 0, Node::new(id, NodeKind::Image(Box::new(im)))).map_err(|e| vectorwaraq_engine::EngineError::Other(e.to_string()))
     })
     .unwrap();
     let dst = rect(&mut s, 10.0, 10.0, 50.0, 50.0);
@@ -635,10 +635,10 @@ fn the_eyedropper_takes_an_image_pixel_into_the_working_rgb_space() {
 /// that show the colors the gradient shows there.
 #[test]
 fn a_freeform_gradient_expands_with_its_rgb_values_in_the_working_rgb_space() {
-    use vectorcraft_color::freeform::spread_scale;
-    use vectorcraft_color::{Color, Paint};
-    use vectorcraft_doc::NodeKind;
-    use vectorcraft_geom::Rect;
+    use vectorwaraq_color::freeform::spread_scale;
+    use vectorwaraq_color::{Color, Paint};
+    use vectorwaraq_doc::NodeKind;
+    use vectorwaraq_geom::Rect;
     let _g = settings();
     let old = cms::active_settings();
     cms::set_active(&cms::ColorSettings { rgb: cms::WIDE_GAMUT_RGB.into(), ..old.clone() }).unwrap();
@@ -682,10 +682,10 @@ fn a_freeform_gradient_expands_with_its_rgb_values_in_the_working_rgb_space() {
 /// and in a writer, as Object > Expand mixes them.
 #[test]
 fn freeform_rgb_points_mix_in_the_working_rgb_space() {
-    use vectorcraft_color::freeform::spread_scale;
-    use vectorcraft_color::{Color, Freeform, FreeformPoint, Gradient, GradientKind, GradientPaint, Paint};
-    use vectorcraft_doc::{Appearance, Document, Node};
-    use vectorcraft_geom::{Point, Rect, shapes};
+    use vectorwaraq_color::freeform::spread_scale;
+    use vectorwaraq_color::{Color, Freeform, FreeformPoint, Gradient, GradientKind, GradientPaint, Paint};
+    use vectorwaraq_doc::{Appearance, Document, Node};
+    use vectorwaraq_geom::{Point, Rect, shapes};
     let _g = settings();
     let old = cms::active_settings();
     cms::set_active(&cms::ColorSettings { rgb: cms::WIDE_GAMUT_RGB.into(), ..old.clone() }).unwrap();
@@ -701,19 +701,19 @@ fn freeform_rgb_points_mix_in_the_working_rgb_space() {
         .unwrap();
     let opts = RenderOptions { background: Some([255, 255, 255, 255]), ..Default::default() };
     let canvas = Renderer::new().render(&d, 100, 100, Affine::IDENTITY, &opts).pixel(50, 50);
-    let svg = vectorcraft_svg::export_full(&d, &vectorcraft_svg::ExportOptions::default(), None).svg;
+    let svg = vectorwaraq_svg::export_full(&d, &vectorwaraq_svg::ExportOptions::default(), None).svg;
     let data = svg.split("data:image/png;base64,").nth(1).unwrap().split('"').next().unwrap();
-    let png = craft_image_codecs::decode(&vectorcraft_testkit::format::base64_decode(data).unwrap())
+    let png = waraq_image_codecs::decode(&vectorwaraq_testkit::format::base64_decode(data).unwrap())
         .map(|__cimg| {
             let (__w, __h) = __cimg.dimensions();
             match (__cimg.layout(), __cimg.sample_type()) {
-                (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
                 _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -748,7 +748,7 @@ fn loading_the_working_rgb_profile_again_takes_effect_at_once() {
         bytes
     };
     let name = "Reload RGB";
-    let dir = vectorcraft_testkit::TempDir::new("reload-working-rgb");
+    let dir = vectorwaraq_testkit::TempDir::new("reload-working-rgb");
     let load = |s: &mut Session, builtin: &str| {
         let path = dir.join(format!("{}.icc", builtin.len()));
         std::fs::write(&path, renamed(builtin, name)).unwrap();
@@ -822,7 +822,7 @@ struct ProofReset([&'static str; 2]);
 
 impl Drop for ProofReset {
     fn drop(&mut self) {
-        vectorcraft_render::proof::set_view(Default::default());
+        vectorwaraq_render::proof::set_view(Default::default());
         for name in self.0 {
             cms::unregister_icc(name);
         }
@@ -830,8 +830,8 @@ impl Drop for ProofReset {
 }
 
 /// A folder of its own for the test `tag`, empty, removed when dropped.
-fn fresh_dir(tag: &str) -> vectorcraft_testkit::TempDir {
-    vectorcraft_testkit::TempDir::new(&format!("color-settings-{tag}"))
+fn fresh_dir(tag: &str) -> vectorwaraq_testkit::TempDir {
+    vectorwaraq_testkit::TempDir::new(&format!("color-settings-{tag}"))
 }
 
 /// An ICC file of an RGB profile named `name` (a built-in one with its description replaced by a
@@ -878,7 +878,7 @@ fn color_settings_come_back_in_the_next_session() {
     let root = fresh_dir("color-settings");
     let (profiles, file) = (root.join("Color Profiles"), root.join("Color Settings.json"));
     let loaded = "StoreRGB-6";
-    let icc_dir = vectorcraft_testkit::TempDir::new("store-color-settings");
+    let icc_dir = vectorwaraq_testkit::TempDir::new("store-color-settings");
     let icc = icc_dir.join("loaded.icc");
     let _reset = ColorSettingsReset { profile: Some(loaded), paths: vec![root.clone(), icc.clone()] };
     std::fs::write(&icc, icc_named(loaded)).unwrap();
@@ -965,7 +965,7 @@ fn contrast_writes_the_background_as_against_takes_it_with_another_working_space
 
 /// View › Proof Setup › Customize's Preserve CMYK Numbers proofs each color from its own inks:
 /// with Device CMYK as the working space, C50 M50 Y50 and K50 show as the same gray, and on
-/// VectorCraft Generic CMYK they print, and so proof, as different grays; a pattern's tile art
+/// VectorWaraq Generic CMYK they print, and so proof, as different grays; a pattern's tile art
 /// proofs the same way. Without it the proof starts from the drawn pixels, which are the same.
 #[test]
 fn preserve_cmyk_numbers_proofs_each_color_from_its_inks() {
@@ -983,15 +983,15 @@ fn preserve_cmyk_numbers_proofs_each_color_from_its_inks() {
     exec(&mut s, "object.pattern.make", json!({"ids": [tile.0], "name": "K50 Tile", "edit": false}));
     let band = rect(&mut s, 0.0, 130.0, 200.0, 40.0);
     exec(&mut s, "paint.setFill", json!({"ids": [band.0], "swatch": "K50 Tile"}));
-    let proof = |preserve_numbers| vectorcraft_render::proof::ProofSetup {
-        target: vectorcraft_render::proof::ProofTarget::Cmyk(cms::GENERIC_CMYK.into()),
+    let proof = |preserve_numbers| vectorwaraq_render::proof::ProofSetup {
+        target: vectorwaraq_render::proof::ProofTarget::Cmyk(cms::GENERIC_CMYK.into()),
         preserve_numbers,
         ..Default::default()
     };
     let doc = s.doc().unwrap().doc.clone();
     let pixel = |px: &[u8], x: usize, y: usize| [px[(y * 200 + x) * 4], px[(y * 200 + x) * 4 + 1], px[(y * 200 + x) * 4 + 2]];
     // The pixels at the centers of the two squares and in the patterned band.
-    let shown = |proof: Option<vectorcraft_render::proof::ProofSetup>| {
+    let shown = |proof: Option<vectorwaraq_render::proof::ProofSetup>| {
         let opts = RenderOptions { proof, background: Some([255, 255, 255, 255]), ..Default::default() };
         let px = Renderer::new().render(&doc, 200, 200, Affine::IDENTITY, &opts).pixels;
         (pixel(&px, 50, 50), pixel(&px, 150, 50), pixel(&px, 55, 155))
@@ -1003,7 +1003,7 @@ fn preserve_cmyk_numbers_proofs_each_color_from_its_inks() {
     let cmy_want = want(Color::cmyk(0.5, 0.5, 0.5, 0.0));
     let k_want = want(Color::cmyk(0.0, 0.0, 0.0, 0.5));
     // With Simulate Paper Color the art sits on the device's paper, not on white.
-    let paper = vectorcraft_render::proof::ProofSetup { simulate_paper: true, ..proof(true) };
+    let paper = vectorwaraq_render::proof::ProofSetup { simulate_paper: true, ..proof(true) };
     let tint = cms::active().proof_srgb([1.0; 3], &paper).map(|v| (v * 255.0).round() as i32);
     let opts = RenderOptions { proof: Some(paper), background: Some([255, 255, 255, 255]), ..Default::default() };
     let bare = pixel(&Renderer::new().render(&doc, 200, 200, Affine::IDENTITY, &opts).pixels, 50, 115);
@@ -1043,8 +1043,8 @@ fn preserve_cmyk_numbers_leaves_mask_images_in_pattern_tiles_as_they_are() {
     // An unmasked K100 square, for the color the masked one covers the page with.
     let solid = rect(&mut s, 100.0, 0.0, 20.0, 20.0);
     exec(&mut s, "paint.setFill", json!({"ids": [solid.0], "color": {"c": 0, "m": 0, "y": 0, "k": 100}}));
-    let proof = vectorcraft_render::proof::ProofSetup {
-        target: vectorcraft_render::proof::ProofTarget::Cmyk(cms::GENERIC_CMYK.into()),
+    let proof = vectorwaraq_render::proof::ProofSetup {
+        target: vectorwaraq_render::proof::ProofTarget::Cmyk(cms::GENERIC_CMYK.into()),
         preserve_numbers: true,
         ..Default::default()
     };
@@ -1052,7 +1052,7 @@ fn preserve_cmyk_numbers_leaves_mask_images_in_pattern_tiles_as_they_are() {
     let pixel = |px: &[u8], x: usize, y: usize| [px[(y * 200 + x) * 4], px[(y * 200 + x) * 4 + 1], px[(y * 200 + x) * 4 + 2]];
     // The masked square, the middle of a tile (the tiles start at the art's left and top edges,
     // every 20 points), the unmasked square and the bare page.
-    let shown = |proof: Option<vectorcraft_render::proof::ProofSetup>| {
+    let shown = |proof: Option<vectorwaraq_render::proof::ProofSetup>| {
         let opts = RenderOptions { proof, background: Some([255, 255, 255, 255]), ..Default::default() };
         let px = Renderer::new().render(&doc, 200, 200, Affine::IDENTITY, &opts).pixels;
         (pixel(&px, 10, 10), pixel(&px, 50, 130), pixel(&px, 110, 10), pixel(&px, 190, 60))
@@ -1084,7 +1084,7 @@ fn color_management_policies_keep_take_off_or_convert_a_tagged_profile() {
     let dir = fresh_dir("policies");
     let _reset = ColorSettingsReset { profile: None, paths: vec![dir.clone()] };
     std::fs::create_dir_all(&dir).unwrap();
-    let tagged = dir.join("tagged.vectorcraft");
+    let tagged = dir.join("tagged.vectorwaraq");
     let mut s = session();
     let (blue, ink) = (rect(&mut s, 0.0, 0.0, 10.0, 10.0), rect(&mut s, 20.0, 0.0, 10.0, 10.0));
     exec(&mut s, "paint.setFill", json!({"ids": [blue.0], "color": "#3366cc"}));
@@ -1092,7 +1092,7 @@ fn color_management_policies_keep_take_off_or_convert_a_tagged_profile() {
     exec(&mut s, "edit.assignProfile", json!({"rgb": cms::WIDE_GAMUT_RGB, "cmyk": cms::DEVICE_CMYK}));
     // An artboard background, a character style's fill and a freeform gradient swatch, colors
     // outside the art.
-    let paper = vectorcraft_color::Color::Rgb { r: 0.9, g: 0.8, b: 0.6 };
+    let paper = vectorwaraq_color::Color::Rgb { r: 0.9, g: 0.8, b: 0.6 };
     let free = rect(&mut s, 40.0, 0.0, 10.0, 10.0);
     select(&mut s, &[free]);
     exec(&mut s, "paint.setFill", json!({"gradient": {"kind": "freeform"}}));
@@ -1100,23 +1100,23 @@ fn color_management_policies_keep_take_off_or_convert_a_tagged_profile() {
     {
         let d = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc);
         d.artboards[0].color = Some(paper);
-        let mut style = vectorcraft_doc::TextStyleDef { name: "Inked".into(), attrs: Default::default() };
-        style.attrs.insert("fill".into(), serde_json::to_value(vectorcraft_color::Paint::solid(paper)).unwrap());
+        let mut style = vectorwaraq_doc::TextStyleDef { name: "Inked".into(), attrs: Default::default() };
+        style.attrs.insert("fill".into(), serde_json::to_value(vectorwaraq_color::Paint::solid(paper)).unwrap());
         d.char_styles.push(style);
         let paint = d.node(free).unwrap().appearance.fill().unwrap().paint.clone();
-        d.swatches.push(vectorcraft_color::Swatch { name: "Free".into(), paint, global: false, spot: false });
+        d.swatches.push(vectorwaraq_color::Swatch { name: "Free".into(), paint, global: false, spot: false });
     }
     exec(&mut s, "file.saveAs", json!({"path": tagged.to_str().unwrap()}));
     let settings_colors = |s: &Session| {
         let d = &s.doc().unwrap().doc;
-        let style = serde_json::from_value::<vectorcraft_color::Paint>(d.char_styles[0].attrs["fill"].clone()).unwrap();
+        let style = serde_json::from_value::<vectorwaraq_color::Paint>(d.char_styles[0].attrs["fill"].clone()).unwrap();
         (d.artboards[0].color.unwrap(), style.color().unwrap())
     };
     // The first point of the freeform swatch and of the freeform fill.
     let free_points = |s: &Session| {
         let d = &s.doc().unwrap().doc;
-        let first = |p: &vectorcraft_color::Paint| match p {
-            vectorcraft_color::Paint::Gradient(g) => g.freeform.as_ref().map(|f| f.points[0].color),
+        let first = |p: &vectorwaraq_color::Paint| match p {
+            vectorwaraq_color::Paint::Gradient(g) => g.freeform.as_ref().map(|f| f.points[0].color),
             _ => None,
         };
         let swatch = d.swatches.iter().find(|w| w.name == "Free").and_then(|w| first(&w.paint)).unwrap();
@@ -1320,11 +1320,11 @@ fn ask_boxes_are_checked_and_kept() {
 /// the defaults.
 struct ProfileFiles {
     _reset: ColorSettingsReset,
-    _dir: vectorcraft_testkit::TempDir,
+    _dir: vectorwaraq_testkit::TempDir,
     tagged: std::path::PathBuf,
     plain: std::path::PathBuf,
-    blue: vectorcraft_doc::NodeId,
-    blue0: vectorcraft_color::Color,
+    blue: vectorwaraq_doc::NodeId,
+    blue0: vectorwaraq_color::Color,
 }
 
 #[allow(clippy::unwrap_used, reason = "a test helper: a file that can't be written fails the test")]
@@ -1332,7 +1332,7 @@ fn profile_files(tag: &str) -> ProfileFiles {
     let dir = fresh_dir(tag);
     let reset = ColorSettingsReset { profile: None, paths: vec![dir.clone()] };
     std::fs::create_dir_all(&dir).unwrap();
-    let (tagged, plain) = (dir.join("tagged.vectorcraft"), dir.join("plain.vectorcraft"));
+    let (tagged, plain) = (dir.join("tagged.vectorwaraq"), dir.join("plain.vectorwaraq"));
     let mut s = session();
     let blue = rect(&mut s, 0.0, 0.0, 10.0, 10.0);
     exec(&mut s, "paint.setFill", json!({"ids": [blue.0], "color": "#3366cc"}));
@@ -1345,7 +1345,7 @@ fn profile_files(tag: &str) -> ProfileFiles {
 
 /// The fill color of object `id` in the active document.
 #[allow(clippy::unwrap_used, reason = "a test helper: a missing object or fill fails the test")]
-fn fill_of(s: &Session, id: vectorcraft_doc::NodeId) -> vectorcraft_color::Color {
+fn fill_of(s: &Session, id: vectorwaraq_doc::NodeId) -> vectorwaraq_color::Color {
     s.doc().unwrap().doc.node(id).and_then(|n| n.appearance.fill()).and_then(|f| f.paint.color()).unwrap()
 }
 
@@ -1453,29 +1453,29 @@ fn a_read_waits_for_the_profile_answer() {
     let bytes = std::fs::read(tagged).unwrap();
     let name = tagged.to_str().unwrap();
     let read =
-        |ask: bool| vectorcraft_engine::cmd::fileio::read_for_open_asking(name, &bytes, Some(name.into()), &json!({}), false, false, ask).unwrap();
+        |ask: bool| vectorwaraq_engine::cmd::fileio::read_for_open_asking(name, &bytes, Some(name.into()), &json!({}), false, false, ask).unwrap();
     assert!(read(true).question().is_none(), "the box is off");
     exec(&mut s, "edit.colorSettings", json!({"askMismatchOpen": true, "rgbPolicy": "convert"}));
     assert!(read(false).question().is_none(), "document.open never asks");
     let mut waiting = read(true);
     let q = waiting.question().unwrap();
     assert_eq!((q.issue, q.profile.as_deref(), q.default.id()), (ProfileIssue::Mismatch, Some(cms::WIDE_GAMUT_RGB), "convert"));
-    assert_eq!(waiting.name(), "tagged.vectorcraft");
+    assert_eq!(waiting.name(), "tagged.vectorwaraq");
     waiting.answer(ProfileChoice::Discard).unwrap();
     assert!(waiting.question().is_none(), "answered");
     let mut opened = session();
-    let r = vectorcraft_engine::cmd::fileio::open_read(&mut opened, waiting).unwrap();
+    let r = vectorwaraq_engine::cmd::fileio::open_read(&mut opened, waiting).unwrap();
     assert_eq!(r["profileChoice"]["choice"], "discard");
     assert_eq!((doc_profiles(&opened.doc().unwrap().doc).0, fill(&opened)), (None, blue0));
     // Unanswered, it opens as the policy (Convert to Working Space) says.
     let mut opened = session();
-    vectorcraft_engine::cmd::fileio::open_read(&mut opened, read(true)).unwrap();
+    vectorwaraq_engine::cmd::fileio::open_read(&mut opened, read(true)).unwrap();
     assert_eq!((doc_profiles(&opened.doc().unwrap().doc).0, fill(&opened)), (None, blue1));
     // A missing answer to a mismatch is not used: the policy decides.
     let mut waiting = read(true);
     waiting.answer(ProfileChoice::Leave).unwrap();
     let mut opened = session();
-    let r = vectorcraft_engine::cmd::fileio::open_read(&mut opened, waiting).unwrap();
+    let r = vectorwaraq_engine::cmd::fileio::open_read(&mut opened, waiting).unwrap();
     assert!(r.get("profileChoice").is_none());
     assert_eq!(fill(&opened), blue1);
     // Missing Profiles: Ask When Opening, starting on assigning the working space under Convert.
@@ -1483,14 +1483,14 @@ fn a_read_waits_for_the_profile_answer() {
     assert!(read(true).question().is_none(), "the mismatch box is off now");
     let plain_bytes = std::fs::read(plain).unwrap();
     let mut waiting =
-        vectorcraft_engine::cmd::fileio::read_for_open_asking("plain.vectorcraft", &plain_bytes, None, &json!({}), false, false, true).unwrap();
+        vectorwaraq_engine::cmd::fileio::read_for_open_asking("plain.vectorwaraq", &plain_bytes, None, &json!({}), false, false, true).unwrap();
     let q = waiting.question().unwrap();
     assert_eq!((q.issue, q.profile.as_deref(), q.default.id()), (ProfileIssue::Missing, None, "assignWorking"));
     assert!(waiting.answer(ProfileChoice::Assign(cms::DEVICE_CMYK.into())).is_err(), "not an RGB profile");
     assert!(waiting.question().is_some(), "still waiting after a refused answer");
     waiting.answer(ProfileChoice::Assign(cms::DISPLAY_P3.into())).unwrap();
     let mut opened = session();
-    vectorcraft_engine::cmd::fileio::open_read(&mut opened, waiting).unwrap();
+    vectorwaraq_engine::cmd::fileio::open_read(&mut opened, waiting).unwrap();
     assert_eq!(doc_profiles(&opened.doc().unwrap().doc).0, Some(cms::DISPLAY_P3.into()));
 }
 
@@ -1506,7 +1506,7 @@ fn a_profile_answer_waits_for_the_question_it_answers() {
     exec(&mut s, "edit.colorSettings", json!({"askMismatchOpen": true}));
     let bytes = std::fs::read(tagged).unwrap();
     let name = tagged.to_str().unwrap();
-    let mut waiting = vectorcraft_engine::cmd::fileio::read_for_open_asking(name, &bytes, Some(name.into()), &json!({}), false, false, true).unwrap();
+    let mut waiting = vectorwaraq_engine::cmd::fileio::read_for_open_asking(name, &bytes, Some(name.into()), &json!({}), false, false, true).unwrap();
     assert_eq!(waiting.question().unwrap().working, cms::canonical_name(cms::SRGB));
     // The working space becomes the file's profile: the question is gone.
     exec(&mut s, "edit.colorSettings", json!({"rgb": cms::WIDE_GAMUT_RGB}));
@@ -1518,7 +1518,7 @@ fn a_profile_answer_waits_for_the_question_it_answers() {
     assert_eq!(waiting.ask().unwrap().working, cms::canonical_name(cms::DISPLAY_P3));
     waiting.answer(ProfileChoice::Discard).unwrap();
     let mut opened = session();
-    let r = vectorcraft_engine::cmd::fileio::open_read(&mut opened, waiting).unwrap();
+    let r = vectorwaraq_engine::cmd::fileio::open_read(&mut opened, waiting).unwrap();
     assert_eq!(r["profileChoice"]["choice"], "discard");
     assert_eq!((doc_profiles(&opened.doc().unwrap().doc).0, fill_of(&opened, blue)), (None, blue0));
 }
@@ -1592,7 +1592,7 @@ fn a_pasted_artboard_background_converts() {
     let r = exec(&mut s, "edit.paste", json!({"profileMismatch": "convert"}));
     let i = r["artboards"][0].as_u64().unwrap() as usize;
     let paper = s.doc().unwrap().doc.artboards[i].color.unwrap();
-    let blue0 = vectorcraft_color::Color::from_hex("#3366cc").unwrap();
+    let blue0 = vectorwaraq_color::Color::from_hex("#3366cc").unwrap();
     let source = cms::for_document(Some(cms::WIDE_GAMUT_RGB), None);
     assert!(paper != blue0 && cms::delta_e2000(source.lab(&blue0), cms::working().lab(&paper)) < 1.0, "{blue0:?} → {paper:?}");
 }
@@ -1611,7 +1611,7 @@ fn paste_keeps_or_converts_colors_from_another_profile() {
     exec(&mut s, "edit.assignProfile", json!({"rgb": cms::WIDE_GAMUT_RGB, "cmyk": cms::DEVICE_CMYK}));
     select(&mut s, &[blue]);
     exec(&mut s, "edit.copy", json!({}));
-    let blue0 = vectorcraft_color::Color::from_hex("#3366cc").unwrap();
+    let blue0 = vectorwaraq_color::Color::from_hex("#3366cc").unwrap();
     // Back in the same document: nothing to compare.
     assert_eq!(exec(&mut s, "clipboard.profileMismatch", json!({}))["mismatches"], json!([]));
     exec(&mut s, "file.new", json!({"width": 100, "height": 100}));
@@ -1624,7 +1624,7 @@ fn paste_keeps_or_converts_colors_from_another_profile() {
     );
     let pasted = |s: &mut Session, p: serde_json::Value| {
         let r = exec(s, "edit.paste", p);
-        let id = vectorcraft_doc::NodeId(r["ids"][0].as_u64().unwrap());
+        let id = vectorwaraq_doc::NodeId(r["ids"][0].as_u64().unwrap());
         let c = s.doc().unwrap().doc.node(id).and_then(|n| n.appearance.fill()).and_then(|f| f.paint.color()).unwrap();
         (r, c)
     };
@@ -1647,7 +1647,7 @@ fn paste_keeps_or_converts_colors_from_another_profile() {
     // A drag from the first document follows the policy too.
     let source = s.documents()[0].uid;
     let r = exec(&mut s, "edit.dropSelection", json!({"sourceDocument": source, "ids": [blue.0], "grab": [5, 5], "at": [50, 50]}));
-    let dropped = vectorcraft_doc::NodeId(r["ids"][0].as_u64().unwrap());
+    let dropped = vectorwaraq_doc::NodeId(r["ids"][0].as_u64().unwrap());
     let c = s.doc().unwrap().doc.node(dropped).and_then(|n| n.appearance.fill()).and_then(|f| f.paint.color()).unwrap();
     assert_eq!(c, moved, "dropped colors convert under Convert to Working Space");
     // A destination assigned the source's profile has nothing to compare.
@@ -1671,7 +1671,7 @@ fn a_drop_takes_the_profile_mismatch_choice() {
     exec(&mut s, "edit.assignProfile", json!({"rgb": cms::WIDE_GAMUT_RGB}));
     let source = s.documents()[0].uid;
     exec(&mut s, "file.new", json!({"width": 100, "height": 100}));
-    let blue0 = vectorcraft_color::Color::from_hex("#3366cc").unwrap();
+    let blue0 = vectorwaraq_color::Color::from_hex("#3366cc").unwrap();
     assert_eq!(exec(&mut s, "clipboard.profileMismatch", json!({}))["mismatches"], json!([]), "the clipboard is empty");
     let dragged = json!({"sourceDocument": source, "ids": [blue.0]});
     let srgb = cms::canonical_name(cms::SRGB);
@@ -1688,7 +1688,7 @@ fn a_drop_takes_the_profile_mismatch_choice() {
             p["profileMismatch"] = json!(c);
         }
         let r = exec(s, "edit.dropSelection", p);
-        let id = vectorcraft_doc::NodeId(r["ids"][0].as_u64().unwrap());
+        let id = vectorwaraq_doc::NodeId(r["ids"][0].as_u64().unwrap());
         (r, s.doc().unwrap().doc.node(id).and_then(|n| n.appearance.fill()).and_then(|f| f.paint.color()).unwrap())
     };
     let (r, kept) = dropped(&mut s, None);
@@ -1726,7 +1726,7 @@ fn paste_takes_a_choice_for_each_model() {
     exec(&mut s, "paint.setFill", json!({"ids": [both.0], "color": "#3366cc"}));
     exec(&mut s, "paint.setStroke", json!({"ids": [both.0], "color": {"c": 20, "m": 40, "y": 60, "k": 10}}));
     exec(&mut s, "edit.assignProfile", json!({"rgb": cms::WIDE_GAMUT_RGB, "cmyk": cms::DEVICE_CMYK}));
-    let stroke_of = |s: &Session, id: vectorcraft_doc::NodeId| {
+    let stroke_of = |s: &Session, id: vectorwaraq_doc::NodeId| {
         s.doc().unwrap().doc.node(id).and_then(|n| n.appearance.stroke()).and_then(|f| f.paint.color()).unwrap()
     };
     let ink0 = stroke_of(&s, both);
@@ -1734,10 +1734,10 @@ fn paste_takes_a_choice_for_each_model() {
     exec(&mut s, "edit.copy", json!({}));
     exec(&mut s, "file.new", json!({"width": 100, "height": 100}));
     exec(&mut s, "edit.colorSettings", json!({"cmykPolicy": "convert"}));
-    let blue0 = vectorcraft_color::Color::from_hex("#3366cc").unwrap();
+    let blue0 = vectorwaraq_color::Color::from_hex("#3366cc").unwrap();
     let pasted = |s: &mut Session, choice: serde_json::Value| {
         let r = exec(s, "edit.paste", json!({ "profileMismatch": choice }));
-        let id = vectorcraft_doc::NodeId(r["ids"][0].as_u64().unwrap());
+        let id = vectorwaraq_doc::NodeId(r["ids"][0].as_u64().unwrap());
         let fill = s.doc().unwrap().doc.node(id).and_then(|n| n.appearance.fill()).and_then(|f| f.paint.color()).unwrap();
         let picked = |model: &str| r["profileMismatch"].as_array().unwrap().iter().find(|m| m["model"] == model).map(|m| m["choice"].clone());
         (fill, stroke_of(s, id), picked("rgb"), picked("cmyk"))
@@ -1766,8 +1766,8 @@ fn paste_takes_a_choice_for_each_model() {
 
 /// The fill color of the first object a paste reply `r` names, in the active document.
 #[allow(clippy::unwrap_used, reason = "a test helper: a reply without objects fails the test")]
-fn pasted_fill(s: &Session, r: &serde_json::Value) -> vectorcraft_color::Color {
-    fill_of(s, vectorcraft_doc::NodeId(r["ids"][0].as_u64().unwrap()))
+fn pasted_fill(s: &Session, r: &serde_json::Value) -> vectorwaraq_color::Color {
+    fill_of(s, vectorwaraq_doc::NodeId(r["ids"][0].as_u64().unwrap()))
 }
 
 /// A document assigned a profile that was removed since draws through the working space, and its
@@ -1792,7 +1792,7 @@ fn a_removed_assigned_profile_pastes_as_the_working_space() {
     assert_eq!((&m["clipboard"], &m["convertible"]), (&json!(cms::canonical_name(cms::SRGB)), &json!(true)), "{m}");
     let r = exec(&mut s, "edit.paste", json!({"profileMismatch": "convert"}));
     assert_eq!(r["profileMismatch"][0]["choice"], "convert");
-    let (blue0, moved) = (vectorcraft_color::Color::from_hex("#3366cc").unwrap(), pasted_fill(&s, &r));
+    let (blue0, moved) = (vectorwaraq_color::Color::from_hex("#3366cc").unwrap(), pasted_fill(&s, &r));
     let p3 = cms::for_document(Some(cms::DISPLAY_P3), None);
     assert!(moved != blue0 && cms::delta_e2000(cms::working().lab(&blue0), p3.lab(&moved)) < 1.0, "{blue0:?} → {moved:?}");
 }
@@ -1821,7 +1821,7 @@ fn colors_from_a_profile_removed_after_the_copy_keep_their_numbers() {
     assert_eq!((&m["clipboard"], &m["default"], &m["convertible"]), (&json!(NAME), &json!("preserveNumbers"), &json!(false)), "{m}");
     let r = exec(&mut s, "edit.paste", json!({"profileMismatch": "convert"}));
     assert_eq!(r["profileMismatch"][0]["choice"], "preserveNumbers");
-    assert_eq!(pasted_fill(&s, &r), vectorcraft_color::Color::from_hex("#3366cc").unwrap());
+    assert_eq!(pasted_fill(&s, &r), vectorwaraq_color::Color::from_hex("#3366cc").unwrap());
 }
 
 /// Paste on All Artboards leaves copied artboards behind, so their backgrounds raise no mismatch for
@@ -1888,12 +1888,12 @@ fn a_converting_paste_into_its_own_document_keeps_its_image_keys() {
     let mut s = session();
     let blue = rect(&mut s, 0.0, 0.0, 10.0, 10.0);
     exec(&mut s, "paint.setFill", json!({"ids": [blue.0], "color": "#3366cc"}));
-    let blob = |b: u8| vectorcraft_doc::ImageBlob::png(vec![b; 8]);
+    let blob = |b: u8| vectorwaraq_doc::ImageBlob::png(vec![b; 8]);
     let image = s
         .edit("Place", |d, _| {
             d.images.insert("pic".into(), blob(1));
             let id = d.alloc_id();
-            let im = vectorcraft_doc::ImageObject {
+            let im = vectorwaraq_doc::ImageObject {
                 key: "pic".into(),
                 width: 4,
                 height: 4,
@@ -1902,7 +1902,7 @@ fn a_converting_paste_into_its_own_document_keeps_its_image_keys() {
                 placement: Default::default(),
                 pixels: None,
             };
-            d.insert(d.default_layer(), 0, vectorcraft_doc::Node::new(id, vectorcraft_doc::NodeKind::Image(Box::new(im))))?;
+            d.insert(d.default_layer(), 0, vectorwaraq_doc::Node::new(id, vectorwaraq_doc::NodeKind::Image(Box::new(im))))?;
             Ok(id)
         })
         .unwrap();
@@ -1921,8 +1921,8 @@ fn a_converting_paste_into_its_own_document_keeps_its_image_keys() {
         .as_array()
         .unwrap()
         .iter()
-        .filter_map(|id| match &doc.node(vectorcraft_doc::NodeId(id.as_u64().unwrap()))?.kind {
-            vectorcraft_doc::NodeKind::Image(im) => Some(im.key.clone()),
+        .filter_map(|id| match &doc.node(vectorwaraq_doc::NodeId(id.as_u64().unwrap()))?.kind {
+            vectorwaraq_doc::NodeKind::Image(im) => Some(im.key.clone()),
             _ => None,
         })
         .collect();

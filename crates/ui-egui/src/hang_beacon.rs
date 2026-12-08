@@ -18,8 +18,8 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Mutex, PoisonError};
 
-// PLAN: crates/ui-egui/Cargo.toml needs craft-platform with its `clipboard` feature (hub-w1).
-use craft::platform::clipboard::{ClipboardBackend, ClipboardError, ClipboardImage, Flavor};
+// PLAN: crates/ui-egui/Cargo.toml needs waraq-platform with its `clipboard` feature (hub-w1).
+use waraq::platform::clipboard::{ClipboardBackend, ClipboardError, ClipboardImage, Flavor};
 
 /// How many different command ids [`Beacon::recent_commands`] keeps.
 pub const RECENT_COMMANDS: usize = 8;
@@ -682,7 +682,7 @@ mod tests {
     fn ids_that_are_not_command_ids_are_kept_as_other() {
         let b = Beacon::new();
         b.command("file.open");
-        b.command("/home/someone/private plan.vectorcraft");
+        b.command("/home/someone/private plan.vectorwaraq");
         b.command(&"y".repeat(MAX_COMMAND_ID));
         b.command(&"x".repeat(MAX_COMMAND_ID + 1));
         let commands = b.recent_commands().unwrap_or_default();

@@ -43,7 +43,7 @@
 //!   PostScript names in `%%DocumentFonts` and `%%IncludeFont` (§3.1) and re-encoded to
 //!   Windows-1252 (`TE`, then `%AI3_BeginEncoding: _name name`, `TZ`, §3.3), the 8-bit encoding
 //!   strings are in.
-//! - Graphs (§17): a graph whose records VectorCraft's reader reads back as the same graph
+//! - Graphs (§17): a graph whose records VectorWaraq's reader reads back as the same graph
 //!   (`crate::ai_graph`) as `%_Gs`, its functional records, its group with each series' group
 //!   followed by `%_2 column 0 0 Go`, and `%_GS`.
 //!
@@ -71,14 +71,14 @@
 use std::fmt::Write;
 use std::sync::Arc;
 
-use vectorcraft_color::cms::Cms;
-use vectorcraft_color::{BlendMode, Color, Gradient, GradientKind, GradientPaint, Paint};
-use vectorcraft_doc::{
+use vectorwaraq_color::cms::Cms;
+use vectorwaraq_color::{BlendMode, Color, Gradient, GradientKind, GradientPaint, Paint};
+use vectorwaraq_doc::{
     AppearanceItem, AreaOptions, CharPosition, CharStyle, CompositeFont, Document, FillLayer, ImageBlob, Justify, Node, NodeKind, ParaDirection,
     ParaStyle, PathAlign, PathEffect, StrokeLayer, TextKind, TextObject,
 };
-use vectorcraft_effects::stroke;
-use vectorcraft_geom::{Affine, BezPath, FillRule, PathData, Rect, Shape, SubPath, Vec2};
+use vectorwaraq_effects::stroke;
+use vectorwaraq_geom::{Affine, BezPath, FillRule, PathData, Rect, Shape, SubPath, Vec2};
 
 use crate::{ai_ops, latin, ps};
 
@@ -95,7 +95,7 @@ use writer::Writer;
 
 /// How deep symbols and live objects may nest in one another (deeper art is left out). Groups and
 /// layers need no limit of their own: a document is never deeper than
-/// [`vectorcraft_doc::MAX_DEPTH`].
+/// [`vectorwaraq_doc::MAX_DEPTH`].
 const MAX_NEST: u32 = 8;
 /// Largest image written (pixels).
 const MAX_IMAGE_PIXELS: u64 = 1 << 26;
@@ -132,7 +132,7 @@ const DEEP_DISTORTED: &str =
     "images changed by Perspective Distort or Free Distort nested 8 deep in symbols and live objects are written as the nearest parallelogram";
 const GRAPHS: &str = "graphs are written as their art, without their data or settings";
 /// The warning for an image left out because it can't be decoded: the note raster exports give
-/// (`vectorcraft-engine`'s `rasterfx::undecoded_warning`).
+/// (`vectorwaraq-engine`'s `rasterfx::undecoded_warning`).
 const UNDECODED: &str = "an image couldn't be decoded and is missing from the picture";
 const LARGE_IMAGE: &str = "an image that is empty or too large for legacy .ai was left out";
 const ELLIPTICAL: &str = "elliptical radial gradients are written circular";
@@ -180,7 +180,7 @@ pub fn writes_image_mask(doc: &Document, n: &Node) -> bool {
     let NodeKind::Image(im) = &n.kind else { return false };
     // The size from the file's header, before any pixels are decoded.
     let fits =
-        |bytes: &[u8]| vectorcraft_doc::header_size(bytes).is_some_and(|(w, h)| w > 0 && h > 0 && u64::from(w) * u64::from(h) <= MAX_IMAGE_PIXELS);
+        |bytes: &[u8]| vectorwaraq_doc::header_size(bytes).is_some_and(|(w, h)| w > 0 && h > 0 && u64::from(w) * u64::from(h) <= MAX_IMAGE_PIXELS);
     matches!(n.extras().colorize.as_deref(), Some(Paint::Solid { .. }))
         && !n.extras().mask.as_ref().is_some_and(|m| !m.disabled)
         && doc
@@ -198,7 +198,7 @@ pub fn export_legacy_ai(doc: &Document, o: &LegacyAiOptions) -> Result<LegacyAiO
         return Err("the document has no artboard".into());
     }
     // Type in the document's composite fonts is drawn in them, whether or not an app has the document open.
-    let _lent = vectorcraft_text::FontDb::global().lend_composite_fonts(&doc.composite_fonts);
+    let _lent = vectorwaraq_text::FontDb::global().lend_composite_fonts(&doc.composite_fonts);
     // The document is y down; art space y up from the artboard's left edge, its top on a whole point.
     let (width, height) = (board.width(), board.height());
     let top = if (height - height.round()).abs() < 1e-6 { height.round() } else { height.ceil() };
@@ -227,10 +227,10 @@ pub fn export_legacy_ai(doc: &Document, o: &LegacyAiOptions) -> Result<LegacyAiO
     let mut s = String::new();
     s.push_str(PS_HEADER);
     s.push('\n');
-    let _ = writeln!(s, "%%Creator: VectorCraft {}", env!("CARGO_PKG_VERSION"));
+    let _ = writeln!(s, "%%Creator: VectorWaraq {}", env!("CARGO_PKG_VERSION"));
     let _ = writeln!(s, "%%Title: {}", latin_string(&title));
     if let Some(t) = o.created {
-        let [y, mo, d, h, mi, _] = vectorcraft_doc::metadata::civil(t);
+        let [y, mo, d, h, mi, _] = vectorwaraq_doc::metadata::civil(t);
         let _ = writeln!(s, "%%CreationDate: ({mo}/{d}/{y:04}) ({h:02}:{mi:02})");
     }
     let _ = writeln!(s, "%%BoundingBox: {} {} {} {}", art.x0.floor() as i64, art.y0.floor() as i64, art.x1.ceil() as i64, art.y1.ceil() as i64);

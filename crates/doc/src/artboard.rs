@@ -38,7 +38,7 @@ pub struct Artboard {
     /// without one the paper is white, or the Simulate Colored Paper color. Exports and print draw
     /// it behind the art ([`super::Document::with_artboard_fills`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub color: Option<vectorcraft_color::Color>,
+    pub color: Option<vectorwaraq_color::Color>,
     /// Guide label (Artboard Options): the color the canvas draws the artboard's own ruler guides
     /// in (a guide whose [`super::Guide::artboard`] is this artboard's id), a [`LayerColor`] preset
     /// or a custom RGB. None (No label) draws them in the guide color preference, as canvas guides
@@ -95,7 +95,7 @@ impl super::Document {
     /// (in the color's own model), on a layer of their own (Artboard Fill) below the
     /// others. `None` when none of them has a color.
     pub fn with_artboard_fills(&self, indices: impl IntoIterator<Item = usize>) -> Option<Self> {
-        let fills: Vec<(Rect, vectorcraft_color::Color)> = indices
+        let fills: Vec<(Rect, vectorwaraq_color::Color)> = indices
             .into_iter()
             .filter_map(|i| {
                 let a = self.artboards.get(i)?;
@@ -110,8 +110,8 @@ impl super::Document {
         let paths: Vec<Arc<Node>> = fills
             .into_iter()
             .map(|(r, c)| {
-                let look = super::Appearance::basic(vectorcraft_color::Paint::solid(c), vectorcraft_color::Paint::None, 0.0);
-                Arc::new(Node::path(d.alloc_id(), vectorcraft_geom::shapes::rectangle(r), look))
+                let look = super::Appearance::basic(vectorwaraq_color::Paint::solid(c), vectorwaraq_color::Paint::None, 0.0);
+                Arc::new(Node::path(d.alloc_id(), vectorwaraq_geom::shapes::rectangle(r), look))
             })
             .collect();
         *layer.children_mut()? = paths;
@@ -132,7 +132,7 @@ impl super::Document {
     }
 }
 
-/// The space between an artboard and one added or duplicated beside it (VectorCraft's own value,
+/// The space between an artboard and one added or duplicated beside it (VectorWaraq's own value,
 /// the space New Artboard and Duplicate Artboards leave right of the last artboard).
 pub const ARTBOARD_GAP: f64 = 20.0;
 
@@ -163,13 +163,13 @@ impl ArtboardSide {
     }
 
     /// How far a copy of `r` moves to sit on this side of it, [`ARTBOARD_GAP`] away (y down).
-    pub fn offset(self, r: Rect) -> vectorcraft_geom::Vec2 {
+    pub fn offset(self, r: Rect) -> vectorwaraq_geom::Vec2 {
         let (w, h) = (r.width() + ARTBOARD_GAP, r.height() + ARTBOARD_GAP);
         match self {
-            Self::Left => vectorcraft_geom::Vec2::new(-w, 0.0),
-            Self::Right => vectorcraft_geom::Vec2::new(w, 0.0),
-            Self::Top => vectorcraft_geom::Vec2::new(0.0, -h),
-            Self::Bottom => vectorcraft_geom::Vec2::new(0.0, h),
+            Self::Left => vectorwaraq_geom::Vec2::new(-w, 0.0),
+            Self::Right => vectorwaraq_geom::Vec2::new(w, 0.0),
+            Self::Top => vectorwaraq_geom::Vec2::new(0.0, -h),
+            Self::Bottom => vectorwaraq_geom::Vec2::new(0.0, h),
         }
     }
 }

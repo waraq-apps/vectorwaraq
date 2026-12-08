@@ -1,15 +1,15 @@
 use std::cell::{RefCell, RefMut};
 use std::rc::Rc;
 
-use craft::behavior::keyed as keyed_rows;
-use craft::ui::contract::{ListDrag, Role, ShowCollection as _};
-use craft::ui::display::Picture;
-use craft::ui::list::{List, ListRow, ThumbAspect};
-use craft::ui::testing::layout::in_region;
-use craft::ui::testing::{Fixture, Target, pointer};
+use waraq::behavior::keyed as keyed_rows;
+use waraq::ui::contract::{ListDrag, Role, ShowCollection as _};
+use waraq::ui::display::Picture;
+use waraq::ui::list::{List, ListRow, ThumbAspect};
+use waraq::ui::testing::layout::in_region;
+use waraq::ui::testing::{Fixture, Target, pointer};
 use egui::{Modifiers, PointerButton, Pos2, vec2};
-use vectorcraft_doc::NodeId;
-use vectorcraft_engine::Session;
+use vectorwaraq_doc::NodeId;
+use vectorwaraq_engine::Session;
 
 use super::*;
 use crate::dialogs::{brush_options, new_brush};
@@ -21,7 +21,7 @@ const SOURCE: Rect = Rect { min: Pos2 { x: 0.0, y: 1010.0 }, max: Pos2 { x: 236.
 /// The drag source's one row.
 const DRAGGED: &str = "Dragged";
 
-type Shared = Rc<RefCell<VectorcraftApp>>;
+type Shared = Rc<RefCell<VectorwaraqApp>>;
 type Source = Rc<RefCell<Option<Box<dyn Fn(&mut Ui)>>>>;
 
 /// The Brushes panel of an app, shown in a fixture with a drag source under it: art off the canvas or a library
@@ -35,7 +35,7 @@ struct Trial {
 impl Trial {
     /// A trial of a new 200 × 100 pt document, shown.
     fn new() -> Self {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
         let mut trial = Self::of(app);
         trial.fixture.settle();
@@ -43,7 +43,7 @@ impl Trial {
     }
 
     /// A trial of `app`, not shown yet.
-    fn of(app: VectorcraftApp) -> Self {
+    fn of(app: VectorwaraqApp) -> Self {
         let app: Shared = Rc::new(RefCell::new(app));
         let source: Source = Rc::default();
         let (shown, dragged) = (app.clone(), source.clone());
@@ -58,7 +58,7 @@ impl Trial {
         Self { app, fixture, source }
     }
 
-    fn app(&self) -> RefMut<'_, VectorcraftApp> {
+    fn app(&self) -> RefMut<'_, VectorwaraqApp> {
         self.app.borrow_mut()
     }
 
@@ -282,7 +282,7 @@ fn drops_on_the_panel_run_their_commands() {
         t.drop_at(at, Modifiers::ALT);
         assert_eq!(t.dialog_key(), None, "no stroke uses {name}: nothing asks");
         assert_eq!(undo_count(&t.app()), steps + 1, "{name}");
-        let art: vectorcraft_doc::Node = serde_json::from_value(t.run("brush.get", json!({"name": name}))[part].clone()).unwrap();
+        let art: vectorwaraq_doc::Node = serde_json::from_value(t.run("brush.get", json!({"name": name}))[part].clone()).unwrap();
         let b = art.geometric_bounds().unwrap();
         assert!((b.width() - 30.0).abs() < 1e-6 && (b.height() - 12.0).abs() < 1e-6, "{name}: {b:?}");
     }
@@ -300,7 +300,7 @@ fn drops_on_the_panel_run_their_commands() {
         t.drags(drag);
         let at = t.target("Dots").center() + vec2(0.0, 40.0);
         t.drop_at(at, Modifiers::NONE);
-        let found = vectorcraft_brush::find(&t.app().session.active().unwrap().doc, "Beads").is_some();
+        let found = vectorwaraq_brush::find(&t.app().session.active().unwrap().doc, "Beads").is_some();
         assert_eq!(found, added);
     }
     // A brush dragged out of the panel carries its key.
@@ -308,20 +308,20 @@ fn drops_on_the_panel_run_their_commands() {
     let first = names(&t.app())[0].clone();
     let from = t.target(&first).center();
     t.fixture.drag_at_pausing(from, SOURCE.center() - from, |f| {
-        let drag = craft::ui::runtime::drag::active::<ListDrag<BrushKey>>(f.ctx()).expect("a brush drag");
+        let drag = waraq::ui::runtime::drag::active::<ListDrag<BrushKey>>(f.ctx()).expect("a brush drag");
         assert_eq!((drag.grabbed.name.as_str(), drag.grabbed.group), (first.as_str(), false));
     });
 }
 
-fn brush_of(app: &VectorcraftApp, id: NodeId) -> Option<String> {
+fn brush_of(app: &VectorwaraqApp, id: NodeId) -> Option<String> {
     app.session.active().unwrap().doc.node(id).unwrap().appearance.stroke().and_then(|s| s.brush.clone())
 }
 
-fn names(app: &VectorcraftApp) -> Vec<String> {
+fn names(app: &VectorwaraqApp) -> Vec<String> {
     brushes(app).0.into_iter().map(|b| b.0).collect()
 }
 
-fn undo_count(app: &VectorcraftApp) -> usize {
+fn undo_count(app: &VectorwaraqApp) -> usize {
     app.session.active().unwrap().history.undo.len()
 }
 
@@ -560,7 +560,7 @@ fn a_brush_dragged_onto_another_of_its_type_moves_before_it() {
 /// and those of them that are Pinstripes blue.
 fn pixels(doc: &Document, def: &Value) -> (usize, usize) {
     let preview = preview_doc(doc, def, 80.0, 40.0).expect("a preview");
-    let img = vectorcraft_render::Renderer::new().render_region(&preview, vectorcraft_geom::Rect::new(0.0, 0.0, 80.0, 40.0), 2.0, false);
+    let img = vectorwaraq_render::Renderer::new().render_region(&preview, vectorwaraq_geom::Rect::new(0.0, 0.0, 80.0, 40.0), 2.0, false);
     let painted: Vec<&[u8; 4]> = img.pixels.as_chunks::<4>().0.iter().filter(|p| p[3] > 200).collect();
     let blue = painted.iter().filter(|p| p[2] > 170 && p[0] < 90 && (100..160).contains(&p[1])).count();
     (painted.len(), blue)
@@ -579,13 +579,13 @@ fn library_brush_previews_show_the_patterns_their_art_uses() {
     assert_eq!(blue, 0, "without the pattern: {painted} painted");
     // A square tile still shows a stroke.
     let square = preview_doc(&lib.doc, &def, 40.0, 40.0).unwrap();
-    let img = vectorcraft_render::Renderer::new().render_region(&square, vectorcraft_geom::Rect::new(0.0, 0.0, 40.0, 40.0), 2.0, false);
+    let img = vectorwaraq_render::Renderer::new().render_region(&square, vectorwaraq_geom::Rect::new(0.0, 0.0, 40.0, 40.0), 2.0, false);
     assert!(img.pixels.as_chunks::<4>().0.iter().any(|p| p[3] > 200));
 }
 
 /// A 200 × 200 pt document's app.
-fn square_document() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn square_document() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app
 }
@@ -623,7 +623,7 @@ fn previews_render_again_only_when_what_they_show_changes() {
         .edit("Pattern", |d, _| {
             let p = d.patterns.iter_mut().find(|p| p.name == "Pinstripes").unwrap();
             let dot =
-                Node::path(NodeId(0), vectorcraft_geom::shapes::ellipse(vectorcraft_geom::Rect::new(0.0, 0.0, 3.0, 3.0)), Appearance::default_art());
+                Node::path(NodeId(0), vectorwaraq_geom::shapes::ellipse(vectorwaraq_geom::Rect::new(0.0, 0.0, 3.0, 3.0)), Appearance::default_art());
             p.art = vec![std::sync::Arc::new(dot)];
             Ok(())
         })
@@ -642,7 +642,7 @@ fn keyed() -> usize {
 #[test]
 fn frames_after_the_first_serialise_and_hash_no_brush() {
     let app = square_document();
-    let n = vectorcraft_brush::library(&app.session.active().unwrap().doc).len();
+    let n = vectorwaraq_brush::library(&app.session.active().unwrap().doc).len();
     let mut t = Trial::of(app);
     keyed();
     assert_eq!(rendered(&mut t), n);
@@ -717,34 +717,34 @@ fn png(rgb: [u8; 3]) -> Vec<u8> {
         let __dyn: image::DynamicImage = img.into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| out.extend_from_slice(&__b))
     }
     .unwrap();
@@ -756,8 +756,8 @@ fn png(rgb: [u8; 3]) -> Vec<u8> {
 /// one they don't use does.
 #[test]
 fn previews_follow_the_swatches_images_and_pattern_options_their_art_uses() {
-    use vectorcraft_doc::pattern::{Overlap, TileType};
-    use vectorcraft_doc::{ImageBlob, ImageObject, NodeKind, Symbol};
+    use vectorwaraq_doc::pattern::{Overlap, TileType};
+    use vectorwaraq_doc::{ImageBlob, ImageObject, NodeKind, Symbol};
     let mut app = square_document();
     // Striped Ribbon brings Pinstripes.
     app.run("brush.addFromLibrary", json!({"library": "art-ribbons", "name": "Striped Ribbon"})).unwrap();
@@ -767,14 +767,14 @@ fn previews_follow_the_swatches_images_and_pattern_options_their_art_uses() {
     let ink = Paint::Solid { color: Color::BLACK, swatch: Some("Ink".into()), tint: 1.0 };
     let inked = Node::path(
         NodeId(0),
-        vectorcraft_geom::shapes::rectangle(vectorcraft_geom::Rect::new(0.0, 0.0, 20.0, 10.0)),
+        vectorwaraq_geom::shapes::rectangle(vectorwaraq_geom::Rect::new(0.0, 0.0, 20.0, 10.0)),
         Appearance::basic(ink, Paint::None, 0.0),
     );
     let im = ImageObject {
         key: "pic".into(),
         width: 4,
         height: 4,
-        xf: vectorcraft_geom::Affine::scale(5.0),
+        xf: vectorwaraq_geom::Affine::scale(5.0),
         link: None,
         placement: Default::default(),
         pixels: None,
@@ -782,34 +782,34 @@ fn previews_follow_the_swatches_images_and_pattern_options_their_art_uses() {
     let pictured = Node::new(NodeId(0), NodeKind::Image(Box::new(im)));
     // Filled with the gradient swatch Fade.
     let fade = |c: Color| {
-        use vectorcraft_color::{Gradient, GradientKind, GradientPaint, GradientStop};
+        use vectorwaraq_color::{Gradient, GradientKind, GradientPaint, GradientStop};
         GradientPaint::new(Gradient::new(GradientKind::Linear, vec![GradientStop::new(0.0, Color::WHITE), GradientStop::new(1.0, c)]))
     };
     let mut faded_paint = fade(Color::BLACK);
     faded_paint.swatch = Some("Fade".into());
     let faded = Node::path(
         NodeId(0),
-        vectorcraft_geom::shapes::rectangle(vectorcraft_geom::Rect::new(0.0, 0.0, 20.0, 10.0)),
+        vectorwaraq_geom::shapes::rectangle(vectorwaraq_geom::Rect::new(0.0, 0.0, 20.0, 10.0)),
         Appearance::basic(Paint::Gradient(Box::new(faded_paint)), Paint::None, 0.0),
     );
     app.session
         .edit("Resources", |d, _| {
             for name in ["Ink", "Other"] {
-                d.swatches.push(vectorcraft_color::Swatch { name: name.into(), paint: Paint::solid(Color::BLACK), global: true, spot: false });
+                d.swatches.push(vectorwaraq_color::Swatch { name: name.into(), paint: Paint::solid(Color::BLACK), global: true, spot: false });
             }
             let paint = Paint::Gradient(Box::new(fade(Color::BLACK)));
-            d.swatches.push(vectorcraft_color::Swatch { name: "Fade".into(), paint, global: false, spot: false });
+            d.swatches.push(vectorwaraq_color::Swatch { name: "Fade".into(), paint, global: false, spot: false });
             d.images.insert("pic".into(), ImageBlob::png(png([255, 0, 0])));
-            let mut brushes = vectorcraft_brush::library(d);
+            let mut brushes = vectorwaraq_brush::library(d);
             for (name, art) in [("Inked", &inked), ("Pictured", &pictured), ("Faded", &faded)] {
                 let mut b = wave.clone();
                 b.name = name.into();
-                if let vectorcraft_brush::BrushKind::Art(a) = &mut b.kind {
+                if let vectorwaraq_brush::BrushKind::Art(a) = &mut b.kind {
                     a.art = art.clone();
                 }
                 brushes.push(b);
             }
-            vectorcraft_brush::store(d, &brushes);
+            vectorwaraq_brush::store(d, &brushes);
             for (name, art) in [("Ink Symbol", &inked), ("Picture Symbol", &pictured), ("Stripes Symbol", &striped), ("Fade Symbol", &faded)] {
                 d.symbols.push(Symbol { dynamic: false, name: name.into(), art: Arc::new(art.clone()) });
             }
@@ -833,7 +833,7 @@ fn previews_follow_the_swatches_images_and_pattern_options_their_art_uses() {
     };
     let swatch =
         |name: &'static str| move |d: &mut Document| d.swatches.iter_mut().find(|w| w.name == name).unwrap().paint = Paint::solid(Color::WHITE);
-    fn pinstripes(d: &mut Document) -> &mut vectorcraft_doc::pattern::PatternDef {
+    fn pinstripes(d: &mut Document) -> &mut vectorwaraq_doc::pattern::PatternDef {
         d.patterns.iter_mut().find(|p| p.name == "Pinstripes").unwrap()
     }
     type Case<'a> = (&'a str, (usize, usize), &'a dyn Fn(&mut Document));
@@ -861,16 +861,16 @@ fn previews_follow_the_swatches_images_and_pattern_options_their_art_uses() {
 /// ("Twin 2"), so it gets a row of its own.
 #[test]
 fn rows_of_two_brushes_with_one_name_show_the_first() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     let mut twins: Vec<Brush> = Vec::new();
     app.session
         .edit("Brushes", |d, _| {
-            let mut lib = vectorcraft_brush::library(d);
+            let mut lib = vectorwaraq_brush::library(d);
             let kinds: Vec<_> = ["Charcoal", "Dots"].iter().map(|n| lib.iter().find(|b| b.name == *n).unwrap().kind.clone()).collect();
             twins = kinds.into_iter().map(|kind| Brush { name: "Twin".into(), kind }).collect();
             lib.extend(twins.iter().cloned());
-            vectorcraft_brush::store(d, &lib);
+            vectorwaraq_brush::store(d, &lib);
             Ok(())
         })
         .unwrap();

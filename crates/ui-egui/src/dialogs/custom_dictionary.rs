@@ -8,12 +8,12 @@
 //! The edited list lives in the window's temporary memory under [`state_id`] while the dialog is
 //! open; [`pump`] applies the dialog's choices to it and shows it back.
 
-use craft::ui::dialog::{DialogId, dialog_id};
-use craft::ui::patterns::form_dialogs::{ActionEnabled, HostedListManager, ListManagerAction, ListManagerChoice, ListManagerEntry, ListManagerWords};
+use waraq::ui::dialog::{DialogId, dialog_id};
+use waraq::ui::patterns::form_dialogs::{ActionEnabled, HostedListManager, ListManagerAction, ListManagerChoice, ListManagerEntry, ListManagerWords};
 use serde_json::{Value, json};
-use vectorcraft_engine::cmd::spelling::custom_word;
+use vectorwaraq_engine::cmd::spelling::custom_word;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The command its menu item runs: with no params, it opens this dialog.
 pub const COMMAND: &str = "text.spelling.dictionary";
@@ -48,7 +48,7 @@ struct Draft {
 }
 
 /// The custom dictionary's words.
-fn dictionary(app: &mut VectorcraftApp) -> Result<Vec<String>, String> {
+fn dictionary(app: &mut VectorwaraqApp) -> Result<Vec<String>, String> {
     let words = app.run(COMMAND, json!({})).map_err(|e| e.to_string())?;
     Ok(words.get("words").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_str).map(String::from).collect()).unwrap_or_default())
 }
@@ -58,7 +58,7 @@ fn entries(words: &[String]) -> Vec<ListManagerEntry> {
 }
 
 /// Open Edit Custom Dictionary on the custom dictionary's words.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let mut words = dictionary(app)?;
     words.sort();
     words.dedup();
@@ -76,12 +76,12 @@ pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
 }
 
 /// A word the dictionary does not take: the list stays as it is.
-fn refuse(app: &mut VectorcraftApp, name: &str) {
+fn refuse(app: &mut VectorwaraqApp, name: &str) {
     app.status(format!("“{name}” is not a word the custom dictionary takes"));
 }
 
 /// Add, Delete or rename changes the dialog's list, kept sorted and without repeats.
-fn apply(app: &mut VectorcraftApp, ctx: &egui::Context, choice: &ListManagerChoice) {
+fn apply(app: &mut VectorwaraqApp, ctx: &egui::Context, choice: &ListManagerChoice) {
     if choice.action == DONE {
         return save(app, ctx);
     }
@@ -117,7 +117,7 @@ fn apply(app: &mut VectorcraftApp, ctx: &egui::Context, choice: &ListManagerChoi
 /// Done: deletes the words no longer in the list and adds the new ones in one
 /// `text.spelling.editDictionary`, saved once. When it can't be saved, none of it is kept: the
 /// dialog stays open with the error, its list as edited, and Cancel leaves the dictionary as it was.
-fn save(app: &mut VectorcraftApp, ctx: &egui::Context) {
+fn save(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let Some(Draft { original, words }) = ctx.data(|data| data.get_temp::<Draft>(state_id())) else { return };
     let remove: Vec<&String> = original.iter().filter(|w| words.binary_search(w).is_err()).collect();
     let add: Vec<&String> = words.iter().filter(|w| original.binary_search(w).is_err()).collect();
@@ -133,7 +133,7 @@ fn save(app: &mut VectorcraftApp, ctx: &egui::Context) {
 
 /// Runs the choice the dialog was answered with since the last frame; every action keeps it
 /// open, so its close is a Cancel, which drops the edited list.
-pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     // `app.run` must not run inside the host's lock, so the choice is taken first.
     if let Some(choice) = dialogs.with(|host| host.get_mut_by_id::<HostedListManager>(id()).and_then(HostedListManager::take_choice)) {
@@ -148,31 +148,31 @@ pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
 mod tests {
     use serde_json::json;
 
-    use crate::VectorcraftApp;
+    use crate::VectorwaraqApp;
     use crate::tests::panel_harness::Panel;
-    use craft::ui::patterns::form_dialogs::HostedListManager;
+    use waraq::ui::patterns::form_dialogs::HostedListManager;
 
     // The custom dictionary is the whole process's: each test here uses words no other test does.
     const A: &str = "zqvdicta";
     const B: &str = "zqvdictb";
     const C: &str = "zqvdictc";
 
-    fn app() -> VectorcraftApp {
-        VectorcraftApp::new(vectorcraft_engine::Session::new(), crate::Services::default())
+    fn app() -> VectorwaraqApp {
+        VectorwaraqApp::new(vectorwaraq_engine::Session::new(), crate::Services::default())
     }
 
-    fn has(app: &mut VectorcraftApp, w: &str) -> bool {
+    fn has(app: &mut VectorwaraqApp, w: &str) -> bool {
         app.run("text.spelling.dictionary", json!({})).unwrap()["words"].as_array().unwrap().contains(&json!(w))
     }
 
-    fn forget(app: &mut VectorcraftApp, words: &[&str]) {
+    fn forget(app: &mut VectorwaraqApp, words: &[&str]) {
         for w in words {
             let _ = app.run("text.spelling.removeWord", json!({ "word": w }));
         }
     }
 
     /// One frame of the window's dialogs and of their pump, as the shell runs them.
-    fn draw(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+    fn draw(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
         if let Some(dialogs) = app.dialogs() {
             dialogs.with(|host| host.run(ui));
         }
@@ -186,12 +186,12 @@ mod tests {
         p.type_text(text);
     }
 
-    fn is_open(app: &VectorcraftApp) -> bool {
+    fn is_open(app: &VectorwaraqApp) -> bool {
         app.dialogs().expect("a window").with(|host| host.get_by_id::<HostedListManager>(super::id()).is_some())
     }
 
     /// The dialog's list, of `mine` (other tests may have their words in the dictionary meanwhile).
-    fn words(app: &VectorcraftApp, mine: &[&str]) -> Vec<String> {
+    fn words(app: &VectorwaraqApp, mine: &[&str]) -> Vec<String> {
         let ctx = app.ui_ctx.clone().expect("a window");
         let all = ctx.data(|data| data.get_temp::<super::Draft>(super::state_id())).map(|draft| draft.words).unwrap_or_default();
         all.into_iter().filter(|w| mine.contains(&w.as_str())).collect()
@@ -273,7 +273,7 @@ mod tests {
         let mut app = app();
         forget(&mut app, &[P, Q]);
         app.run("text.spelling.addWord", json!({ "word": P })).unwrap();
-        let folder = vectorcraft_testkit::temp_dir("custom-dictionary-done").join("Custom Dictionary.txt");
+        let folder = vectorwaraq_testkit::temp_dir("custom-dictionary-done").join("Custom Dictionary.txt");
         std::fs::create_dir_all(&folder).unwrap();
         let mut failing = self::app();
         failing.session.attach_custom_dictionary(folder);

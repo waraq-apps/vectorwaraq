@@ -11,7 +11,7 @@
 //!   codes follow the order of the Brush Options menu: 0 Fixed, 1 Random, 2 Pressure, 3 Stylus
 //!   Wheel, 4 Tilt, 5 Bearing, 6 Rotation. A user's 6D Art Pen brushes (#372) vary the diameter
 //!   with 2, the roundness with 5 and the angle with 6, the angle over a whole turn, as the barrel
-//!   rotation turns the nib. VectorCraft reads no stylus wheel: 3 is read as Random when the value
+//!   rotation turns the nib. VectorWaraq reads no stylus wheel: 3 is read as Random when the value
 //!   varies, as an unknown code is.
 //! - A path with a Calligraphic brush is a stroke in its art style ([`super::style`]): the filter
 //!   `(Adobe Calligraphic Brush Tool)`, its stroke's paint and weight (the weight scales the brush:
@@ -26,7 +26,7 @@
 //!   `MinScaling` and `MaxScaling` (the width as a factor), `Colorization`, `Proportional`,
 //!   `Segmented` with `StartSegmentLength` and `EndSegmentLength`, `UpsideDown`, `Counterclockwise`,
 //!   `ScaleYDependsOn`, `Spacing`, `Adjustment` and `FoldAdjustment` (1 is
-//!   [`vectorcraft_brush::ArtBrush`]'s `overlap: false`).
+//!   [`vectorwaraq_brush::ArtBrush`]'s `overlap: false`).
 //! - A Scatter, Art or Pattern brush's parameters are fields split by `/`: a number, the art's
 //!   section names (one for Scatter, five for Art and Pattern, empty where there is none, each
 //!   after a space for Art and Pattern), more fields, and last 15 numbers. Older files write
@@ -52,7 +52,7 @@
 //!   [`super::read`]), usually in a group after its frame, an unpainted rectangle around it. A frame
 //!   at the art's bounds isn't kept ([`without_frame`]); a wider one is.
 //!
-//! What isn't read keeps its default: an Art brush's settings that VectorCraft doesn't draw as the
+//! What isn't read keeps its default: an Art brush's settings that VectorWaraq doesn't draw as the
 //! file does ([`art_options`]) apart from its colorization, the pattern brush's tiles
 //! (which slot is which tile isn't known) and the colorization of the other brushes, which is left
 //! at None so the art keeps its own colors.
@@ -61,9 +61,9 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use kurbo::Affine;
-use vectorcraft_brush::{ArtBrush, ArtScale, Bristle, Brush, BrushKind, Calligraphic, Colorization, Scatter, Variation};
-use vectorcraft_color::Paint;
-use vectorcraft_doc::{AppearanceItem, Node, NodeKind, Scaling};
+use vectorwaraq_brush::{ArtBrush, ArtScale, Bristle, Brush, BrushKind, Calligraphic, Colorization, Scatter, Variation};
+use vectorwaraq_color::Paint;
+use vectorwaraq_doc::{AppearanceItem, Node, NodeKind, Scaling};
 
 use super::lex::{Lexer, Tok};
 use super::obj::Names;
@@ -260,7 +260,7 @@ pub(super) fn art_bends(art: &Node) -> bool {
             && n.extras().mask.is_none()
             && n.appearance.effects.is_empty()
             && n.appearance.items.iter().all(|i| i.effects().is_empty() && !matches!(i, AppearanceItem::Stroke(s) if !s.paint.is_none()))
-            && vectorcraft_doc::swatches::node_paints(n).all(|p| matches!(p, Paint::Solid { .. } | Paint::None));
+            && vectorwaraq_doc::swatches::node_paints(n).all(|p| matches!(p, Paint::Solid { .. } | Paint::None));
     });
     bends
 }
@@ -322,8 +322,8 @@ fn drawn(s: &ArtSettings) -> ArtSettings {
     out
 }
 
-/// What an Art brush's settings give VectorCraft's Art brush, its guides apart ([`guides`]): `None`
-/// when VectorCraft doesn't draw them as the file does: a colorization other than None or Tints, a
+/// What an Art brush's settings give VectorWaraq's Art brush, its guides apart ([`guides`]): `None`
+/// when VectorWaraq doesn't draw them as the file does: a colorization other than None or Tints, a
 /// width outside [`ArtBrush::WIDTH_RANGE`] or one that varies, both Scale Proportionately and Stretch
 /// Between Guides, a flip or scale that isn't 0 or 1, or a `Spacing`, `Adjustment` or
 /// `FoldAdjustment` other than 0, 1 and 1 (what other values change isn't known).
@@ -373,7 +373,7 @@ fn guides_fit(s: &ArtSettings, length: f64) -> bool {
 
 /// Does a path with Art brush settings `s`, its art of length `length`, open with the brush on its
 /// stroke? Its guides must fit ([`guides_fit`]). Scale Proportionately keeps the drawn look:
-/// VectorCraft's Art brush sizes proportional art by the path's length and not by the stroke's
+/// VectorWaraq's Art brush sizes proportional art by the path's length and not by the stroke's
 /// weight.
 fn opens_live(s: &ArtSettings, length: f64) -> bool {
     s[6] == 0.0 && guides_fit(s, length)
@@ -644,13 +644,13 @@ fn unpainted_rectangle(n: &Node) -> bool {
             _ => false,
         });
     n.name.is_none()
-        && *n.extras() == vectorcraft_doc::NodeExtras::default()
+        && *n.extras() == vectorwaraq_doc::NodeExtras::default()
         && n.visible
         && !n.locked
         && n.opacity >= 1.0
-        && n.blend == vectorcraft_color::BlendMode::Normal
+        && n.blend == vectorwaraq_color::BlendMode::Normal
         && !n.isolate
-        && n.knockout == vectorcraft_doc::Knockout::Neutral
+        && n.knockout == vectorwaraq_doc::Knockout::Neutral
         && !n.knockout_shape
         && n.appearance.effects.is_empty()
         && n.appearance.items.iter().all(|i| i.paint().is_none())
@@ -681,11 +681,11 @@ pub(super) fn without_frame(art: Node) -> Node {
         && art.visible
         && !art.locked
         && !art.isolate
-        && art.knockout == vectorcraft_doc::Knockout::Neutral
+        && art.knockout == vectorwaraq_doc::Knockout::Neutral
         && !art.knockout_shape
-        && art.blend == vectorcraft_color::BlendMode::Normal
+        && art.blend == vectorwaraq_color::BlendMode::Normal
         && art.name.is_none()
-        && *art.extras() == vectorcraft_doc::NodeExtras::default()
+        && *art.extras() == vectorwaraq_doc::NodeExtras::default()
         && art.appearance.effects.is_empty()
         && art.appearance.items.is_empty();
     if let ([only], true) = (rest, plain) {
@@ -720,7 +720,7 @@ pub(crate) struct BrushRead {
     pub brush: Brush,
     /// A path whose art style names the brush, at the brush's own settings, opens with the brush on
     /// its stroke: a Calligraphic brush, or an Art brush whose art an Art brush draws as the file
-    /// does ([`art_bends`]) and whose settings VectorCraft draws as the file does ([`art_options`],
+    /// does ([`art_bends`]) and whose settings VectorWaraq draws as the file does ([`art_options`],
     /// with guides that leave art between them and without Scale Proportionately: [`opens_live`]).
     pub live: bool,
 }

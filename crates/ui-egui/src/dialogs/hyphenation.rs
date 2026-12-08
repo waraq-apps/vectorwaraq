@@ -11,14 +11,14 @@
 //! (letters, 1..15), `hyphenLimit` (hyphens, 0..25, 0: no limit), `hyphenationZone` (pt) and
 //! `hyphenateCapitalized`, as `text.setFormat` takes them.
 
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind};
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind};
 // PLAN: assumed paths of `UnitKind` and `LengthUnits`
-use craft::ui::runtime::env::{LengthUnits, UnitKind};
+use waraq::ui::runtime::env::{LengthUnits, UnitKind};
 use serde_json::{Map, Value, json};
 
 use super::warichu::set_shared;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The dialog kind of Hyphenation.
 pub const KIND: &str = "hyphenation";
@@ -48,7 +48,7 @@ fn rows(lengths: LengthUnits, zone: bool) -> Vec<Param> {
 }
 
 /// Open Hyphenation on the paragraph attributes the Paragraph panel shows.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     use crate::panels::character;
 
     let editing = character::text_editing_kept(app)?;
@@ -130,12 +130,12 @@ fn params(fields: &DialogFields, initial: &DialogFields) -> Map<String, Value> {
 mod tests {
     use super::super::warichu::driver;
     use super::*;
-    use vectorcraft_engine::Session;
-    use vectorcraft_engine::doc::{HyphenationOptions, NodeId, NodeKind, ParaStyle};
+    use vectorwaraq_engine::Session;
+    use vectorwaraq_engine::doc::{HyphenationOptions, NodeId, NodeKind, ParaStyle};
 
     /// A selected area type object with two paragraphs.
-    fn app() -> (VectorcraftApp, u64) {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    fn app() -> (VectorwaraqApp, u64) {
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
         let id = app.run("text.create", json!({"x": 10, "y": 10, "text": "One\nTwo", "area": {"width": 200, "height": 100}})).unwrap()["id"]
             .as_u64()
@@ -144,7 +144,7 @@ mod tests {
         (app, id)
     }
 
-    fn paras(app: &VectorcraftApp, id: u64) -> (ParaStyle, ParaStyle) {
+    fn paras(app: &VectorwaraqApp, id: u64) -> (ParaStyle, ParaStyle) {
         match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
             NodeKind::Text(t) => (t.para_at(0).clone(), t.para_at(1).clone()),
             _ => panic!("not text"),
@@ -154,7 +154,7 @@ mod tests {
     /// Actual focused Hyphenation edits keep the hosted draft and apply to both selected paragraphs.
     #[test]
     fn hyphenation_keeps_focused_edits_until_cancel_or_ok() {
-        use craft::automation::{ControlRequest, Reply};
+        use waraq::automation::{ControlRequest, Reply};
         use egui::accesskit::{Node, Role, TreeUpdate};
         use egui::{Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect, pos2, vec2};
 
@@ -176,7 +176,7 @@ mod tests {
                 .unwrap_or_else(|| panic!("missing {role:?} {expected:?} in {scope:?}"))
         }
 
-        fn draft(app: &VectorcraftApp, ctx: &egui::Context) -> Value {
+        fn draft(app: &VectorwaraqApp, ctx: &egui::Context) -> Value {
             let ui = crate::control::inspect(app, ctx);
             ui["dialogs"].as_array().unwrap().iter().find(|dialog| dialog["key"] == KIND).expect("open Hyphenation dialog")["fields"].clone()
         }
@@ -192,25 +192,25 @@ mod tests {
                 app.run("text.setFormat", json!({"ids": [id], "afterFirst": 2, "start": 5, "end": 5})).unwrap();
                 let ctx = app.ui_ctx.clone().unwrap();
                 let mut time = 0.0;
-                let mut frame = |app: &mut VectorcraftApp, events: Vec<Event>| {
+                let mut frame = |app: &mut VectorwaraqApp, events: Vec<Event>| {
                     time += 0.1;
                     let raw = RawInput { events, time: Some(time), screen_rect: Some(screen), focused: true, ..Default::default() };
                     crate::testing::app_frame(app, &ctx, raw).platform_output.accesskit_update.unwrap()
                 };
-                let settle = |app: &mut VectorcraftApp, frame: &mut dyn FnMut(&mut VectorcraftApp, Vec<Event>) -> TreeUpdate| {
+                let settle = |app: &mut VectorwaraqApp, frame: &mut dyn FnMut(&mut VectorwaraqApp, Vec<Event>) -> TreeUpdate| {
                     for _ in 0..5 {
                         frame(app, vec![]);
                     }
                     frame(app, vec![])
                 };
-                let click = |app: &mut VectorcraftApp, frame: &mut dyn FnMut(&mut VectorcraftApp, Vec<Event>) -> TreeUpdate, pos| {
+                let click = |app: &mut VectorwaraqApp, frame: &mut dyn FnMut(&mut VectorwaraqApp, Vec<Event>) -> TreeUpdate, pos| {
                     frame(app, vec![Event::PointerMoved(pos)]);
                     for pressed in [true, false] {
                         frame(app, vec![Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE }]);
                     }
                     frame(app, vec![]);
                 };
-                let press = |app: &mut VectorcraftApp, frame: &mut dyn FnMut(&mut VectorcraftApp, Vec<Event>) -> TreeUpdate, key, modifiers| {
+                let press = |app: &mut VectorwaraqApp, frame: &mut dyn FnMut(&mut VectorwaraqApp, Vec<Event>) -> TreeUpdate, key, modifiers| {
                     for pressed in [true, false] {
                         frame(
                             app,
@@ -505,10 +505,10 @@ mod tests {
     #[test]
     fn hyphenation_approval_refuses_to_change_restored_text() {
         let (mut app, id) = app();
-        let dir = vectorcraft_testkit::TempDir::new("hyphenation-revert");
+        let dir = vectorwaraq_testkit::TempDir::new("hyphenation-revert");
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
         let before = paras(&app, id);
         app.run("text.setFormat", json!({"ids": [id], "afterFirst": 2})).unwrap();
         app.run("ui.hyphenation", json!({})).unwrap();
@@ -517,13 +517,13 @@ mod tests {
         app.run("file.revert", json!({"confirmed": true})).unwrap();
         app.run("select.set", json!({"ids": [id]})).unwrap();
         let undo = app.session.active().unwrap().history.undo.len();
-        let dialog = craft::ui::dialog::dialog_id(KIND);
+        let dialog = waraq::ui::dialog::dialog_id(KIND);
         crate::tests::picks::answer_dialog(&mut app, dialog, &[], true);
         assert_eq!(paras(&app, id), before);
         assert_eq!(app.session.active().unwrap().history.undo.len(), undo);
         assert!(matches!(
             app.dialogs().unwrap().with(|h| h.held_state(dialog)),
-            Some(craft::ui::dialog::HeldOk::Refused(reason)) if reason.as_str().contains("document was reverted")
+            Some(waraq::ui::dialog::HeldOk::Refused(reason)) if reason.as_str().contains("document was reverted")
         ));
 
         driver::cancel(&mut app);

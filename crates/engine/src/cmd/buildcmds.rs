@@ -4,7 +4,7 @@
 //! starts with "Live Paint" and that holds a group named "Live Paint Sources". That group is its
 //! first child, hidden, and holds the original paths (the planar map's inputs, used by Release,
 //! Merge and re-computation); then come the faces (paths named "Face", fill only) and the edges
-//! (open paths named "Edge", stroke only). See `vectorcraft_tools::builder` for the shared helpers.
+//! (open paths named "Edge", stroke only). See `vectorwaraq_tools::builder` for the shared helpers.
 //!
 //! **Image Trace** makes a group named "Image Trace" holding the source image (hidden, bottom)
 //! and the traced filled paths above it, mapped with the image's transform. Expand drops the
@@ -14,15 +14,15 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_color::{BlendMode, Color, Paint};
-use vectorcraft_doc::appearance::{AppearanceItem, FillLayer, LineCap, LineJoin, StrokeLayer};
-use vectorcraft_doc::{Appearance, Document, GapOptions, GapSize, LiveShape, Node, NodeId, NodeKind, Selection, TraceView};
-use vectorcraft_geom::{FillRule, PathData, Point, Rect, SubPath};
-use vectorcraft_pathops as po;
-use vectorcraft_tools::builder::{
+use vectorwaraq_color::{BlendMode, Color, Paint};
+use vectorwaraq_doc::appearance::{AppearanceItem, FillLayer, LineCap, LineJoin, StrokeLayer};
+use vectorwaraq_doc::{Appearance, Document, GapOptions, GapSize, LiveShape, Node, NodeId, NodeKind, Selection, TraceView};
+use vectorwaraq_geom::{FillRule, PathData, Point, Rect, SubPath};
+use vectorwaraq_pathops as po;
+use vectorwaraq_tools::builder::{
     self as b, BuilderMap, EDGE_NAME, FACE_NAME, LIVE_PAINT_NAME, SOURCES_NAME, Touched, edge_near, face_at, is_live_paint, sorted_roots,
 };
-use vectorcraft_trace as tr;
+use vectorwaraq_trace as tr;
 
 use super::draw2::replace_with_pieces;
 use super::edit::{outermost, selected_roots};
@@ -513,7 +513,7 @@ const ON_SOURCE: f64 = 0.05;
 /// which way it runs: dashes, arrowheads, a width profile, a brush, or a gradient along or across
 /// the stroke?
 fn depends_on_place(i: &AppearanceItem) -> bool {
-    matches!(i, AppearanceItem::Stroke(s) if s.dash.is_some() || s.start_arrow.is_some() || s.end_arrow.is_some() || s.profile.is_some() || s.brush.is_some() || s.gradient_mode != vectorcraft_doc::StrokeGradientMode::Within)
+    matches!(i, AppearanceItem::Stroke(s) if s.dash.is_some() || s.start_arrow.is_some() || s.end_arrow.is_some() || s.profile.is_some() || s.brush.is_some() || s.gradient_mode != vectorwaraq_doc::StrokeGradientMode::Within)
 }
 
 /// One subpath's segments with the length along it where each starts, then its whole length, and

@@ -1,13 +1,13 @@
 //! Drops on the canvas: the effect of each payload, the cross-document symbol, the mesh hit rules and the carry out
 //! of the canvas.
 
-use craft::behavior::DropOperation;
+use waraq::behavior::DropOperation;
 use egui::{Event, PointerButton, Pos2};
 use serde_json::json;
-use vectorcraft_color::{Color, GradientGeom, GradientPaint, Paint};
-use vectorcraft_doc::{NodeId, NodeKind};
-use vectorcraft_engine::Session;
-use vectorcraft_geom::Point;
+use vectorwaraq_color::{Color, GradientGeom, GradientPaint, Paint};
+use vectorwaraq_doc::{NodeId, NodeKind};
+use vectorwaraq_engine::Session;
+use vectorwaraq_geom::Point;
 
 use super::{CarriedArt, Dropped, Payload, apply_drop};
 use crate::panel_drag::{PanelDrag, SwatchRows};
@@ -15,10 +15,10 @@ use crate::panels::brushes::{BrushKey, BrushLibraries};
 use crate::panels::graphic_styles::StyleDrag;
 use crate::panels::library_panel::{self, LibraryKey, LibraryKind as _};
 use crate::panels::symbols::{SymbolKey, SymbolLibraries};
-use crate::{VectorcraftApp, canvas};
+use crate::{VectorwaraqApp, canvas};
 
 /// One frame of the canvas inside a central panel. → nothing; the app's view is set by it.
-fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<Event>) {
+fn frame(app: &mut VectorwaraqApp, ctx: &egui::Context, events: Vec<Event>) {
     app.sync_views();
     let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, egui::vec2(1000.0, 700.0))), events, ..Default::default() };
     let mut out = ctx.run_ui(raw, |ui| {
@@ -28,8 +28,8 @@ fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<Event>) {
 }
 
 /// A new 400 × 300 document with the canvas shown once, so the view exists.
-fn app_with_canvas() -> (VectorcraftApp, egui::Context) {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app_with_canvas() -> (VectorwaraqApp, egui::Context) {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let ctx = crate::testing::ui_context();
     frame(&mut app, &ctx, vec![]);
@@ -37,19 +37,19 @@ fn app_with_canvas() -> (VectorcraftApp, egui::Context) {
 }
 
 /// Applies `payload` dropped at document point `at` with `op`, at the canvas's zoom.
-fn drop_at(app: &mut VectorcraftApp, payload: Payload, at: Point, op: DropOperation) -> Result<(), String> {
+fn drop_at(app: &mut VectorwaraqApp, payload: Payload, at: Point, op: DropOperation) -> Result<(), String> {
     let drop = Dropped { payload, at, zoom: app.canvas_view().unwrap().zoom, op };
     apply_drop(app, &drop)
 }
 
-fn undo_len(app: &VectorcraftApp) -> usize {
+fn undo_len(app: &VectorwaraqApp) -> usize {
     app.session.active().unwrap().history.undo.len()
 }
 
 #[test]
 fn a_foreign_graphic_style_drop_does_not_apply_a_style_with_the_same_name() {
     let (mut app, ctx) = app_with_canvas();
-    let add = |app: &mut VectorcraftApp, x| {
+    let add = |app: &mut VectorwaraqApp, x| {
         NodeId(app.run("shape.rectangle", json!({"x": x, "y": 20, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap())
     };
     add(&mut app, 20);
@@ -64,7 +64,7 @@ fn a_foreign_graphic_style_drop_does_not_apply_a_style_with_the_same_name() {
     app.run("paint.setFill", json!({"color": "#0000ff"})).unwrap();
     frame(&mut app, &ctx, vec![]);
 
-    let fill = |app: &VectorcraftApp| app.session.active().unwrap().doc.node(target).unwrap().appearance.fill_paint();
+    let fill = |app: &VectorwaraqApp| app.session.active().unwrap().doc.node(target).unwrap().appearance.fill_paint();
     let before = fill(&app);
     let history = undo_len(&app);
     let at = Point::new(250.0, 70.0);
@@ -76,7 +76,7 @@ fn a_foreign_graphic_style_drop_does_not_apply_a_style_with_the_same_name() {
     }
 }
 
-fn drop_dithered_rgb_gradient(app: &mut VectorcraftApp, fill: bool) -> NodeId {
+fn drop_dithered_rgb_gradient(app: &mut VectorwaraqApp, fill: bool) -> NodeId {
     app.run("file.documentColorMode", json!({"mode": "cmyk"})).unwrap();
     let result = app.run("shape.rectangle", json!({"x": 20, "y": 20, "width": 100, "height": 100})).unwrap();
     let id = NodeId(result["id"].as_u64().unwrap());
@@ -143,7 +143,7 @@ fn a_drop_runs_the_effect_of_its_payload() {
     drop_at(&mut app, style, on_b, Copy).unwrap();
     let added = app.session.active().unwrap().doc.node(b).unwrap();
     assert!(added.appearance.items.len() > items && added.extras().graphic_style.is_none(), "with Alt the style goes on top, unlinked");
-    let fill = |app: &VectorcraftApp| app.session.active().unwrap().doc.node(b).unwrap().appearance.fill_paint();
+    let fill = |app: &VectorwaraqApp| app.session.active().unwrap().doc.node(b).unwrap().appearance.fill_paint();
     let blue = Paint::solid(Color::rgb(0.0, 0.0, 1.0));
     drop_at(&mut app, Payload::Panel(PanelDrag::paint(blue.clone())), on_b, Move).unwrap();
     assert_eq!(fill(&app), blue, "a proxy's paint fills as a swatch does");
@@ -163,7 +163,7 @@ fn a_drop_runs_the_effect_of_its_payload() {
     assert_eq!(undo_len(&app), n, "dropped on its own source: nothing changes");
 
     let path = NodeId(app.run("path.create", json!({"anchors": [{"x": 50, "y": 200}, {"x": 350, "y": 200}]})).unwrap()["id"].as_u64().unwrap());
-    let brush_of = |app: &VectorcraftApp| app.session.active().unwrap().doc.node(path).unwrap().appearance.stroke().and_then(|s| s.brush.clone());
+    let brush_of = |app: &VectorwaraqApp| app.session.active().unwrap().doc.node(path).unwrap().appearance.stroke().and_then(|s| s.brush.clone());
     let uid = app.session.active().unwrap().uid;
     let brush = |name: &str| Payload::Brush(BrushKey { doc: uid, reverts: 0, name: name.into(), group: false });
     let library = |kind: &str, id: &str, name: &str| {
@@ -190,7 +190,7 @@ fn a_drop_runs_the_effect_of_its_payload() {
         assert!((st.doc.node(*placed).unwrap().geometric_bounds().unwrap().center() - at).hypot() < 0.1, "{name}: its art is centred there");
     }
 
-    let symbol_at = |app: &VectorcraftApp, at: Point| {
+    let symbol_at = |app: &VectorwaraqApp, at: Point| {
         let st = app.session.active().unwrap();
         let placed = st.doc.node(st.selection.objects[0]).unwrap();
         assert!(matches!(&placed.kind, NodeKind::SymbolInstance { symbol, .. } if symbol == "Star"));
@@ -249,11 +249,11 @@ fn a_pattern_swatch_dropped_off_the_art_places_a_copy_of_its_tile_art_there() {
         };
         Payload::Panel(PanelDrag::Paint { paint, params: json!({"swatch": name}), rows: Some(rows), library: None, source: None })
     };
-    let pattern = swatch("Checks", vectorcraft_doc::pattern::pattern_paint("Checks"));
+    let pattern = swatch("Checks", vectorwaraq_doc::pattern::pattern_paint("Checks"));
     let off = Point::new(250.0, 220.0);
     let n = undo_len(&app);
     drop_at(&mut app, swatch("Red", Paint::solid(Color::from_hex("#ed1c24").unwrap())), off, DropOperation::Move).unwrap();
-    let elsewhere = Payload::Panel(PanelDrag::paint(vectorcraft_doc::pattern::pattern_paint("Checks")));
+    let elsewhere = Payload::Panel(PanelDrag::paint(vectorwaraq_doc::pattern::pattern_paint("Checks")));
     drop_at(&mut app, elsewhere, off, DropOperation::Move).unwrap();
     assert_eq!(undo_len(&app), n, "a color swatch and a pattern from elsewhere place nothing");
     drop_at(&mut app, pattern.clone(), off, DropOperation::Move).unwrap();
@@ -278,7 +278,7 @@ fn a_pattern_swatch_dropped_off_the_art_places_a_copy_of_its_tile_art_there() {
 #[test]
 fn a_foreign_brush_drop_never_applies_or_places_a_same_named_brush() {
     let (mut app, ctx) = app_with_canvas();
-    let make_brush = |app: &mut VectorcraftApp, width| {
+    let make_brush = |app: &mut VectorwaraqApp, width| {
         app.run("shape.rectangle", json!({"x": 15, "y": 15, "width": width, "height": 30})).unwrap();
         app.run("brush.new", json!({"name": "Shared Brush", "type": "art"})).unwrap();
     };
@@ -290,7 +290,7 @@ fn a_foreign_brush_drop_never_applies_or_places_a_same_named_brush() {
     let path = NodeId(app.run("path.create", json!({"anchors": [{"x": 50, "y": 200}, {"x": 350, "y": 200}]})).unwrap()["id"].as_u64().unwrap());
     frame(&mut app, &ctx, vec![]);
 
-    let brush_of = |app: &VectorcraftApp| app.session.active().unwrap().doc.node(path).unwrap().appearance.stroke().and_then(|s| s.brush.clone());
+    let brush_of = |app: &VectorwaraqApp| app.session.active().unwrap().doc.node(path).unwrap().appearance.stroke().and_then(|s| s.brush.clone());
     let before = brush_of(&app);
     assert!(before.is_none());
     let history = undo_len(&app);
@@ -305,7 +305,7 @@ fn a_foreign_brush_drop_never_applies_or_places_a_same_named_brush() {
 /// a closed document places nothing.
 #[test]
 fn a_symbol_from_another_document_is_added_and_placed_in_one_step() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 40, "height": 20})).unwrap();
     app.run("symbol.new", json!({"name": "Leaf"})).unwrap();
@@ -334,10 +334,10 @@ fn a_process_swatch_canvas_drop_keeps_its_color_in_another_document() {
     let (mut app, ctx) = app_with_canvas();
     let name = "Shared Swatch";
     let at = Point::new(250.0, 70.0);
-    let add_target = |app: &mut VectorcraftApp| {
+    let add_target = |app: &mut VectorwaraqApp| {
         NodeId(app.run("shape.rectangle", json!({"x": 200, "y": 20, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap())
     };
-    let fill = |app: &VectorcraftApp, target| app.session.active().unwrap().doc.node(target).unwrap().appearance.fill_paint();
+    let fill = |app: &VectorwaraqApp, target| app.session.active().unwrap().doc.node(target).unwrap().appearance.fill_paint();
 
     app.run("swatch.new", json!({"name": name, "color": "#ff0000"})).unwrap();
     let source = app.session.active().unwrap();
@@ -379,10 +379,10 @@ fn a_process_swatch_canvas_drop_keeps_its_color_in_another_document() {
 fn a_linked_paint_drag_keeps_its_colors_in_another_document() {
     let (mut app, ctx) = app_with_canvas();
     let at = Point::new(250.0, 70.0);
-    let add_target = |app: &mut VectorcraftApp| {
+    let add_target = |app: &mut VectorwaraqApp| {
         NodeId(app.run("shape.rectangle", json!({"x": 200, "y": 20, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap())
     };
-    let fill = |app: &VectorcraftApp, target| app.session.active().unwrap().doc.node(target).unwrap().appearance.fill_paint();
+    let fill = |app: &VectorwaraqApp, target| app.session.active().unwrap().doc.node(target).unwrap().appearance.fill_paint();
     app.run("swatch.new", json!({"name": "Ink", "color": "#ff0000", "global": true})).unwrap();
     let stops = json!([{"offset": 0, "color": "#ff0000", "swatch": "Ink"}, {"offset": 1, "color": "#ffffff"}]);
     add_target(&mut app);
@@ -416,11 +416,11 @@ fn a_linked_paint_drag_keeps_its_colors_in_another_document() {
 #[test]
 fn a_swatch_drag_keeps_its_color_after_next_document() {
     use crate::tests::panel_harness::Panel;
-    use craft::ui::contract::Role;
-    use craft::ui::runtime::drag;
+    use waraq::ui::contract::Role;
+    use waraq::ui::runtime::drag;
     use egui::{Key, Modifiers};
 
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     let name = "Shared Swatch";
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.run("swatch.new", json!({"name": name, "color": "#ff0000"})).unwrap();
@@ -456,13 +456,13 @@ fn a_swatch_drag_keeps_its_color_after_next_document() {
 #[test]
 fn linked_swatch_drops_stay_in_their_source_document() {
     use crate::tests::panel_harness::Panel;
-    use craft::ui::contract::Role;
-    use craft::ui::runtime::drag;
+    use waraq::ui::contract::Role;
+    use waraq::ui::runtime::drag;
     use egui::{Key, Modifiers};
 
     for spot in [false, true] {
         for (different_drawing, same_name) in [(false, false), (true, false), (true, true)] {
-            let mut app = VectorcraftApp::new(Session::new(), Default::default());
+            let mut app = VectorwaraqApp::new(Session::new(), Default::default());
             let name = "Shared Swatch";
             app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
             app.run("swatch.new", json!({"name": name, "color": "#ff0000", "global": true, "spot": spot})).unwrap();
@@ -512,12 +512,12 @@ fn linked_swatch_drops_stay_in_their_source_document() {
 
 #[test]
 fn a_color_dropped_on_a_selected_mesh_recolors_the_point_or_patch_under_it() {
-    use vectorcraft_doc::GradientMesh;
+    use vectorwaraq_doc::GradientMesh;
     let (mut app, _ctx) = app_with_canvas();
     let id = NodeId(app.run("shape.rectangle", json!({"x": 50, "y": 50, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap());
     app.run("object.mesh.create", json!({"ids": [id.0], "rows": 2, "columns": 2})).unwrap();
     app.run("select.set", json!({"ids": [id.0]})).unwrap();
-    let mesh = |app: &VectorcraftApp| -> Option<GradientMesh> {
+    let mesh = |app: &VectorwaraqApp| -> Option<GradientMesh> {
         match &app.session.active().unwrap().doc.node(id).unwrap().kind {
             NodeKind::Mesh(m) => Some(m.clone()),
             _ => None,
@@ -525,7 +525,7 @@ fn a_color_dropped_on_a_selected_mesh_recolors_the_point_or_patch_under_it() {
     };
     let m = mesh(&app).unwrap();
     let before: Vec<_> = m.points.iter().map(|q| q.color).collect();
-    let drop = |app: &mut VectorcraftApp, c: Color, at: Point| {
+    let drop = |app: &mut VectorwaraqApp, c: Color, at: Point| {
         drop_at(app, Payload::Panel(PanelDrag::paint(Paint::solid(c))), at, DropOperation::Move).unwrap();
         mesh(app).unwrap().points.iter().map(|q| q.color).collect::<Vec<_>>()
     };
@@ -545,7 +545,7 @@ fn a_color_dropped_on_a_selected_mesh_recolors_the_point_or_patch_under_it() {
 /// began is not carried (the drop's target refuses it, so `apply_drop` is never reached: its revision no longer matches).
 #[test]
 fn carried_art_dropped_in_another_document_is_copied_and_the_source_stays() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300, "name": "Source"})).unwrap();
     let id = NodeId(app.run("shape.rectangle", json!({"x": 50, "y": 50, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap());
     let st = app.session.active().unwrap();
@@ -570,7 +570,7 @@ fn button(pos: Pos2, pressed: bool) -> Event {
 #[test]
 fn a_canvas_art_drag_cannot_make_a_graphic_style_after_file_revert() {
     use crate::tests::panel_harness::Panel;
-    use craft::ui::runtime::drag;
+    use waraq::ui::runtime::drag;
 
     struct SavedFile(std::path::PathBuf);
     impl Drop for SavedFile {
@@ -579,19 +579,19 @@ fn a_canvas_art_drag_cannot_make_a_graphic_style_after_file_revert() {
         }
     }
 
-    fn canvas_and_styles(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+    fn canvas_and_styles(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
         egui::Panel::top("audit-styles").exact_size(220.0).show(ui, |ui| crate::panels::graphic_styles::show(app, ui));
         canvas::show(app, ui);
     }
 
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let id = NodeId(app.run("shape.rectangle", json!({"x": 50, "y": 50, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap());
     app.run("paint.setFill", json!({"color": "#ff0000", "ids": [id.0]})).unwrap();
     app.run("graphicStyle.new", json!({"name": "Drop Target"})).unwrap();
-    let path = SavedFile(std::env::temp_dir().join(format!("vc-ui-artwork-drop-revert-{}.vectorcraft", std::process::id())));
+    let path = SavedFile(std::env::temp_dir().join(format!("vc-ui-artwork-drop-revert-{}.vectorwaraq", std::process::id())));
     app.run("file.saveAs", json!({"path": path.0})).unwrap();
     assert!(path.0.is_file());
     app.run("paint.setFill", json!({"color": "#00ff00", "ids": [id.0]})).unwrap();
@@ -618,7 +618,7 @@ fn a_canvas_art_drag_cannot_make_a_graphic_style_after_file_revert() {
         (state.uid, state.reverts)
     };
     panel.app().run("file.revert", json!({"confirmed": true})).unwrap();
-    let styles = |app: &VectorcraftApp| app.session.active().unwrap().doc.graphic_styles.len();
+    let styles = |app: &VectorwaraqApp| app.session.active().unwrap().doc.graphic_styles.len();
     let count = {
         let app = panel.app();
         let state = app.session.active().unwrap();
@@ -653,7 +653,7 @@ fn art_moved_off_the_canvas_is_carried_by_every_selection_tool() {
         // The tab strip is off the canvas.
         frame(&mut app, &ctx, vec![Event::PointerMoved(Pos2::new(500.0, 2.0))]);
         frame(&mut app, &ctx, vec![]);
-        let carried = craft::ui::runtime::drag::active::<PanelDrag>(&ctx);
+        let carried = waraq::ui::runtime::drag::active::<PanelDrag>(&ctx);
         assert!(matches!(carried.as_deref(), Some(PanelDrag::Art { ids, .. }) if ids == &[id]), "{tool}");
     }
 }
@@ -671,13 +671,13 @@ fn an_anchor_dragged_off_the_canvas_is_not_carried() {
     frame(&mut app, &ctx, vec![Event::PointerMoved(corner + egui::vec2(20.0, 0.0))]);
     frame(&mut app, &ctx, vec![Event::PointerMoved(Pos2::new(500.0, 2.0))]);
     frame(&mut app, &ctx, vec![]);
-    assert!(craft::ui::runtime::drag::active::<PanelDrag>(&ctx).is_none());
+    assert!(waraq::ui::runtime::drag::active::<PanelDrag>(&ctx).is_none());
 }
 
 #[test]
 fn a_foreign_appearance_drop_never_copies_a_matching_local_object() {
     let (mut app, ctx) = app_with_canvas();
-    let add = |app: &mut VectorcraftApp, x| {
+    let add = |app: &mut VectorwaraqApp, x| {
         NodeId(app.run("shape.rectangle", json!({"x": x, "y": 20, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap())
     };
     let source = add(&mut app, 20);
@@ -690,7 +690,7 @@ fn a_foreign_appearance_drop_never_copies_a_matching_local_object() {
     app.run("paint.setFill", json!({"color": "#0000ff"})).unwrap();
     frame(&mut app, &ctx, vec![]);
 
-    let fill = |app: &VectorcraftApp| app.session.active().unwrap().doc.node(target).unwrap().appearance.fill_paint();
+    let fill = |app: &VectorwaraqApp| app.session.active().unwrap().doc.node(target).unwrap().appearance.fill_paint();
     let before = fill(&app);
     let history = undo_len(&app);
     let foreign = PanelDrag::Appearance { document, reverts, source };
@@ -704,18 +704,18 @@ fn a_foreign_appearance_drop_never_copies_a_matching_local_object() {
 #[test]
 fn an_appearance_drop_after_file_revert_leaves_the_restored_object_unchanged() {
     use crate::tests::panel_harness::Panel;
-    use craft::ui::contract::ShowCollection as _;
-    use craft::ui::contract::{ListDrag, Role};
-    use craft::ui::list::{List, ListRow};
-    use craft::ui::runtime::drag;
+    use waraq::ui::contract::ShowCollection as _;
+    use waraq::ui::contract::{ListDrag, Role};
+    use waraq::ui::list::{List, ListRow};
+    use waraq::ui::runtime::drag;
 
-    fn source_and_canvas(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+    fn source_and_canvas(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
         app.sync_views();
         let st = app.session.active().unwrap();
         let (document, reverts) = (st.uid, st.reverts);
         let source = st.doc.layers[0].children().unwrap()[0].id;
         egui::Panel::top("appearance-source").exact_size(60.0).show(ui, |ui| {
-            let keys = craft::behavior::keyed(&[0_usize], |key: &usize| *key);
+            let keys = waraq::behavior::keyed(&[0_usize], |key: &usize| *key);
             List::<usize>::new("Appearance source")
                 .drag_payload(move |_: &ListDrag<usize>| Some(PanelDrag::Appearance { document, reverts, source }))
                 .show_items(ui, &keys, &mut |_, _| ListRow::new("Dragged appearance"));
@@ -723,23 +723,23 @@ fn an_appearance_drop_after_file_revert_leaves_the_restored_object_unchanged() {
         canvas::show(app, ui);
     }
 
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
-    let add = |app: &mut VectorcraftApp, x, color| {
+    let add = |app: &mut VectorwaraqApp, x, color| {
         let id = NodeId(app.run("shape.rectangle", json!({"x": x, "y": 100, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap());
         app.run("paint.setFill", json!({"color": color, "ids": [id.0]})).unwrap();
         id
     };
     let source = add(&mut app, 20, "#ff0000");
     let target = add(&mut app, 260, "#0000ff");
-    let folder = vectorcraft_testkit::TempDir::new("canvas-appearance-drop-revert");
-    let path = folder.join("drawing.vectorcraft");
+    let folder = vectorwaraq_testkit::TempDir::new("canvas-appearance-drop-revert");
+    let path = folder.join("drawing.vectorwaraq");
     app.run("file.saveAs", json!({"path": path.to_string_lossy()})).unwrap();
     app.run("shape.ellipse", json!({"x": 20, "y": 20, "width": 20, "height": 20})).unwrap();
     app.run("select.none", json!({})).unwrap();
-    let fill = |app: &VectorcraftApp| app.session.active().unwrap().doc.node(target).unwrap().appearance.fill_paint();
+    let fill = |app: &VectorwaraqApp| app.session.active().unwrap().doc.node(target).unwrap().appearance.fill_paint();
     let (red, blue) = (app.session.active().unwrap().doc.node(source).unwrap().appearance.fill_paint(), fill(&app));
     assert_ne!(red, blue);
 
@@ -789,27 +789,27 @@ fn an_appearance_drop_after_file_revert_leaves_the_restored_object_unchanged() {
 #[test]
 fn a_style_brush_or_symbol_held_across_file_revert_is_not_dropped_on_the_canvas() {
     use crate::tests::panel_harness::Panel;
-    use craft::ui::runtime::drag;
+    use waraq::ui::runtime::drag;
 
-    fn beside_canvas(app: &mut VectorcraftApp, ui: &mut egui::Ui, panel: fn(&mut VectorcraftApp, &mut egui::Ui)) {
+    fn beside_canvas(app: &mut VectorwaraqApp, ui: &mut egui::Ui, panel: fn(&mut VectorwaraqApp, &mut egui::Ui)) {
         app.sync_views();
         egui::Panel::top("source panel").exact_size(220.0).show(ui, |ui| panel(app, ui));
         canvas::show(app, ui);
     }
-    fn styles(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+    fn styles(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
         beside_canvas(app, ui, crate::panels::graphic_styles::show);
     }
-    fn brushes(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+    fn brushes(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
         beside_canvas(app, ui, crate::panels::brushes::show);
     }
-    fn symbols(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+    fn symbols(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
         beside_canvas(app, ui, crate::panels::symbols::show);
     }
 
-    type Show = fn(&mut VectorcraftApp, &mut egui::Ui);
+    type Show = fn(&mut VectorwaraqApp, &mut egui::Ui);
     let panels: [(&str, Show); 3] = [("style", styles), ("brush", brushes), ("symbol", symbols)];
     for (kind, show) in panels {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
@@ -825,8 +825,8 @@ fn a_style_brush_or_symbol_held_across_file_revert_is_not_dropped_on_the_canvas(
         .unwrap();
         app.run("path.create", json!({"anchors": [{"x": 200, "y": 150}, {"x": 380, "y": 150}]})).unwrap();
         app.run("select.none", json!({})).unwrap();
-        let folder = vectorcraft_testkit::TempDir::new("canvas-panel-item-drop-revert");
-        let path = folder.join("drawing.vectorcraft");
+        let folder = vectorwaraq_testkit::TempDir::new("canvas-panel-item-drop-revert");
+        let path = folder.join("drawing.vectorwaraq");
         app.run("file.saveAs", json!({"path": path.to_string_lossy()})).unwrap();
         app.run("shape.ellipse", json!({"x": 20, "y": 250, "width": 20, "height": 20})).unwrap();
         app.run("select.none", json!({})).unwrap();

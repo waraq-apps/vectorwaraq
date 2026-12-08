@@ -2,15 +2,15 @@
 //! the dialog's pump previews the fields, and Escape is the edit stream's cancel.
 use super::*;
 use crate::dialogs::three_d::tests_support::ThreeD;
-use craft::ui::dialog::{HeldOk, StackDialog};
+use waraq::ui::dialog::{HeldOk, StackDialog};
 use egui::{Event, Key, Modifiers, PointerButton};
 use serde_json::Value;
-use vectorcraft_effects::EXTRUDE;
-use vectorcraft_engine::Session;
+use vectorwaraq_effects::EXTRUDE;
+use vectorwaraq_engine::Session;
 
 /// The dialog of `effect` over what `build` makes in a new document, its Preview `on`.
 fn dialog(effect: &str, build: &[(&str, Value)], on: bool) -> ThreeD {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width":300,"height":300})).unwrap();
     for (id, p) in build {
         app.run(id, p.clone()).unwrap();
@@ -111,7 +111,7 @@ fn stored(h: &ThreeD, key: &str) -> Value {
 }
 
 fn an_image() -> Vec<(&'static str, Value)> {
-    let data = vectorcraft_format::base64_encode(&crate::tests_sysclip::blue_png());
+    let data = vectorwaraq_format::base64_encode(&crate::tests_sysclip::blue_png());
     vec![("file.place", json!({"name": "blue.png", "dataBase64": data, "link": false, "at": [150, 150]}))]
 }
 

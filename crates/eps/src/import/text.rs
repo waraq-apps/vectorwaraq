@@ -5,11 +5,11 @@
 use std::rc::Rc;
 
 use std::sync::Arc;
-use vectorcraft_color::Paint;
+use vectorwaraq_color::Paint;
 
-use vectorcraft_doc::{CharStyle, Node, NodeId, NodeKind, TextObject};
-use vectorcraft_geom::{Affine, Point, Vec2};
-use vectorcraft_text::{FileFontInfo, FileGlyph, TextLayout};
+use vectorwaraq_doc::{CharStyle, Node, NodeId, NodeKind, TextObject};
+use vectorwaraq_geom::{Affine, Point, Vec2};
+use vectorwaraq_text::{FileFontInfo, FileGlyph, TextLayout};
 
 use super::cid::Base;
 use super::graphics::MAX_APART;
@@ -62,11 +62,11 @@ pub(super) fn bare_name(name: &str) -> &str {
 /// and the family spelled as an available family is ([`FontDb::find_family`]: `MicrosoftYaHei` is
 /// Microsoft YaHei). → (family, style, version).
 ///
-/// [`FontDb::find_family`]: vectorcraft_text::FontDb::find_family
-pub(crate) fn document_font(name: &str, version: Option<&str>, widths: Option<&vectorcraft_pdf::FontWidths>) -> (String, String, Option<String>) {
+/// [`FontDb::find_family`]: vectorwaraq_text::FontDb::find_family
+pub(crate) fn document_font(name: &str, version: Option<&str>, widths: Option<&vectorwaraq_pdf::FontWidths>) -> (String, String, Option<String>) {
     named_font(name, version, widths).unwrap_or_else(|| {
         let (family, style) = family_style(name);
-        let family = vectorcraft_text::FontDb::global().find_family(&family).unwrap_or(family);
+        let family = vectorwaraq_text::FontDb::global().find_family(&family).unwrap_or(family);
         (family, style, None)
     })
 }
@@ -80,11 +80,11 @@ pub(crate) fn document_font(name: &str, version: Option<&str>, widths: Option<&v
 pub(crate) fn named_font(
     name: &str,
     version: Option<&str>,
-    widths: Option<&vectorcraft_pdf::FontWidths>,
+    widths: Option<&vectorwaraq_pdf::FontWidths>,
 ) -> Option<(String, String, Option<String>)> {
     let face = postscript_face(bare_name(name), version, widths)?;
     // As the PDF import names a version: only one that the family and style don't resolve to.
-    let default = vectorcraft_text::FontDb::global().face(&face.family, &face.style);
+    let default = vectorwaraq_text::FontDb::global().face(&face.family, &face.style);
     let version = default.filter(|d| d.version != face.version).map(|_| face.version.clone());
     Some((face.family.clone(), face.style.clone(), version))
 }
@@ -96,10 +96,10 @@ const PAGE_WIDTH_SLACK: f64 = 1.0;
 /// The most characters of a page's font [`sets_page_widths`] compares.
 const MAX_WIDTHS_COMPARED: usize = 512;
 
-/// Does installed `face` set the characters of `widths` (a page's, [`vectorcraft_pdf::FontWidths`])
+/// Does installed `face` set the characters of `widths` (a page's, [`vectorwaraq_pdf::FontWidths`])
 /// at their widths, each within [`PAGE_WIDTH_SLACK`]? The first [`MAX_WIDTHS_COMPARED`] characters
 /// in code-point order are compared; a character the face has no glyph for isn't set at its width.
-fn sets_page_widths(face: &vectorcraft_text::FontFace, widths: &vectorcraft_pdf::FontWidths) -> bool {
+fn sets_page_widths(face: &vectorwaraq_text::FontFace, widths: &vectorwaraq_pdf::FontWidths) -> bool {
     let k = 1000.0 / face.units_per_em();
     widths.iter().take(MAX_WIDTHS_COMPARED).all(|(c, w)| {
         let gid = face.glyph_for(*c);
@@ -116,16 +116,16 @@ fn sets_page_widths(face: &vectorcraft_text::FontFace, widths: &vectorcraft_pdf:
 /// `widths` (the file's page's, when it has them) at their widths ([`sets_page_widths`], which
 /// compares the first 512 characters). Else the first. `None` when no installed face has the name.
 ///
-/// [`FontDb::postscript_faces`]: vectorcraft_text::FontDb::postscript_faces
+/// [`FontDb::postscript_faces`]: vectorwaraq_text::FontDb::postscript_faces
 pub(crate) fn postscript_face(
     name: &str,
     version: Option<&str>,
-    widths: Option<&vectorcraft_pdf::FontWidths>,
-) -> Option<Arc<vectorcraft_text::FontFace>> {
-    let db = vectorcraft_text::FontDb::global();
+    widths: Option<&vectorwaraq_pdf::FontWidths>,
+) -> Option<Arc<vectorwaraq_text::FontFace>> {
+    let db = vectorwaraq_text::FontDb::global();
     let found = db.find_postscript(name)?;
     let widths = widths.filter(|_| version.is_none());
-    let on_page = |f: &vectorcraft_text::FontFace| widths.is_none_or(|w| sets_page_widths(f, w));
+    let on_page = |f: &vectorwaraq_text::FontFace| widths.is_none_or(|w| sets_page_widths(f, w));
     if found.postscript_name() == name && version.is_none_or(|v| v == found.version) && on_page(&found) {
         return Some(found);
     }
@@ -144,7 +144,7 @@ pub(crate) fn postscript_face(
 /// Oblique`), `TimesNewRomanPS-BoldMT` → (`Times New Roman`, `Bold`).
 pub fn family_style(name: &str) -> (String, String) {
     let name = bare_name(name);
-    if let Some(face) = vectorcraft_text::FontDb::global().find_postscript(name) {
+    if let Some(face) = vectorwaraq_text::FontDb::global().find_postscript(name) {
         return (face.family.clone(), face.style.clone());
     }
     let (family, style) = name.split_once('-').unwrap_or((name, ""));
@@ -558,7 +558,7 @@ impl Interp<'_> {
     /// whole name (`Futura-H`, `Foo-Bold-H`), its strings read byte by byte.
     fn predefined_split<'a>(&mut self, name: &'a str) -> Option<(&'a str, &'a str)> {
         let (cid_font, cmap) = super::predefined_cmap::composite_font(name)?;
-        let db = vectorcraft_text::FontDb::global();
+        let db = vectorwaraq_text::FontDb::global();
         if db.find_postscript(name).is_some() {
             return None;
         }
@@ -654,11 +654,11 @@ impl Interp<'_> {
         // The installed face of that PostScript name, as type from a text document takes it; else
         // the available family's own spelling: `MicrosoftYaHei` is Microsoft YaHei, not "Microsoft Ya Hei".
         let (font_family, font_style, font_version) = document_font(&name, None, None);
-        let fill = if self.g.paint.is_none() { Paint::solid(vectorcraft_color::Color::BLACK) } else { self.g.paint.clone() };
+        let fill = if self.g.paint.is_none() { Paint::solid(vectorwaraq_color::Color::BLACK) } else { self.g.paint.clone() };
         let style = CharStyle { font_family, font_style, font_version, size, fill, stroke: Paint::None, ..CharStyle::default() };
         let mut t = TextObject::point(Point::ZERO, text, style);
         t.vertical = vertical;
-        let layout = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t);
+        let layout = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &t);
         t.xf = m * Affine::scale_non_uniform(1.0 / size, -1.0 / size);
         t.cached_bounds = Some(layout.bounds);
         let adv: f64 = layout.glyphs.iter().map(|g| g.advance).sum();
@@ -676,7 +676,7 @@ impl Interp<'_> {
             for run in &mut t.runs {
                 run.style.features.push("-liga".into());
             }
-            layout = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t);
+            layout = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &t);
             t.cached_bounds = Some(layout.bounds);
         }
         Ok((t, layout))
@@ -743,7 +743,7 @@ impl Interp<'_> {
         }
         let (name, _) = self.font()?;
         let (family, style) = family_style(&name);
-        if family.is_empty() || vectorcraft_text::FontDb::global().find_family(&family).is_some() {
+        if family.is_empty() || vectorwaraq_text::FontDb::global().find_family(&family).is_some() {
             return Ok(None);
         }
         let mut file = Vec::with_capacity(glyphs.len());
@@ -896,11 +896,11 @@ impl Interp<'_> {
             if tracking.iter().any(|t| *t != 0.0)
                 && let Some(run) = t.runs.first().cloned()
             {
-                let mut runs: Vec<vectorcraft_doc::TextRun> = Vec::new();
+                let mut runs: Vec<vectorwaraq_doc::TextRun> = Vec::new();
                 for (c, tr) in text.chars().zip(&tracking) {
                     match runs.last_mut() {
                         Some(last) if last.style.tracking == *tr => last.text.push(c),
-                        _ => runs.push(vectorcraft_doc::TextRun {
+                        _ => runs.push(vectorwaraq_doc::TextRun {
                             text: c.to_string(),
                             style: CharStyle { tracking: *tr, ..run.style.clone() },
                             inline: run.inline.clone(),
@@ -908,7 +908,7 @@ impl Interp<'_> {
                     }
                 }
                 t.runs = runs;
-                t.cached_bounds = Some(vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t).bounds);
+                t.cached_bounds = Some(vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &t).bounds);
             }
             if lead != Vec2::ZERO {
                 t.xf = Affine::translate(self.xf() * Point::new(lead.x, lead.y) - self.xf() * Point::ZERO) * t.xf;
@@ -933,7 +933,7 @@ impl Interp<'_> {
 
     /// The glyph outlines of point type `t` added to the current path (`charpath`).
     fn type_path(&mut self, t: &TextObject) -> Res {
-        let layout = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t);
+        let layout = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t);
         for g in &layout.glyphs {
             let mut o = g.outline.clone();
             o.apply_affine(t.xf);
@@ -943,7 +943,7 @@ impl Interp<'_> {
     }
 
     /// Glyph outline `o` added to the current path, unless the path would pass its most points.
-    fn extend_path(&mut self, o: vectorcraft_geom::BezPath) -> Res {
+    fn extend_path(&mut self, o: vectorwaraq_geom::BezPath) -> Res {
         if self.g.path.elements().len().saturating_add(o.elements().len()) > super::graphics::MAX_PATH {
             return Err(PsError::Limit("a path has too many points"));
         }
@@ -1012,7 +1012,7 @@ impl Interp<'_> {
 
     /// Glyph outline `outline` (glyph space) under font matrix `fm` at user point `at`: filled, or
     /// added to the current path (`charpath`).
-    fn type42_paint(&mut self, mut outline: vectorcraft_geom::BezPath, at: Point, fm: Affine, paint: Draw) -> Res {
+    fn type42_paint(&mut self, mut outline: vectorwaraq_geom::BezPath, at: Point, fm: Affine, paint: Draw) -> Res {
         // Measuring a glyph reads its outline too, so `stringwidth` in a loop pays for it.
         self.spend((outline.elements().len() as u64).saturating_add(16))?;
         if paint == Draw::No {
@@ -1020,7 +1020,7 @@ impl Interp<'_> {
         }
         outline.apply_affine(self.xf() * Affine::translate(at.to_vec2()) * fm);
         if paint == Draw::Fill {
-            return self.fill_path(outline, vectorcraft_geom::FillRule::NonZero);
+            return self.fill_path(outline, vectorwaraq_geom::FillRule::NonZero);
         }
         self.extend_path(outline)
     }
@@ -1130,7 +1130,7 @@ impl Mapped {
 
 /// Type in a CIDFont only named, over a predefined CMap ([`Interp::named_cid_type`]): its codes
 /// with their characters, the font it is set in, whether it runs down a column, and whether each
-/// code moves the point one em (down a column, or in a CMap VectorCraft can't read).
+/// code moves the point one em (down a column, or in a CMap VectorWaraq can't read).
 struct NamedCid {
     codes: Decoded,
     font: DictRef,
@@ -1303,7 +1303,7 @@ impl Interp<'_> {
     /// doesn't give: a Unicode CMap's codes are the characters, another CMap's are read by the CMap
     /// of that name and its character collection's CID → Unicode CMap (a code it doesn't map
     /// stands for none), set as type in the font of its CIDFont's name, vertical over a vertical
-    /// CMap (`WMode` 1). Control codes stand for no character. Type in a CMap VectorCraft can't
+    /// CMap (`WMode` 1). Control codes stand for no character. Type in a CMap VectorWaraq can't
     /// read is left out, with a warning, each of its codes moving the point one em.
     /// Inside a `cshow` procedure over such type, with the CIDFont current, the string must be the
     /// one byte the procedure was given, else a `rangecheck` error, and it stands for the code
@@ -1402,7 +1402,7 @@ impl Interp<'_> {
     }
 
     /// How strings in predefined CMap `cmap` decode (a CMap other than a Unicode CMap read once a
-    /// file); `None` when VectorCraft can't read it.
+    /// file); `None` when VectorWaraq can't read it.
     fn predefined_codes(&mut self, cmap: &str) -> Option<Rc<super::predefined_cmap::CMapCodes>> {
         if let Some(form) = super::predefined_cmap::unicode_cmap(cmap) {
             return Some(Rc::new(super::predefined_cmap::CMapCodes::Unicode(form)));
@@ -1422,7 +1422,7 @@ impl Interp<'_> {
     /// says, as [`Self::show_codes`] shows codes. `widthshow` and `awidthshow` match a code by its
     /// value (font number 0 times 256 plus the code: PLRM 3rd ed., `widthshow` in chapter 8), and
     /// `kshow`'s procedure gets the values of the two codes it runs between. Down a column, and in
-    /// a CMap VectorCraft can't read, each code moves the point one em, the default displacement
+    /// a CMap VectorWaraq can't read, each code moves the point one em, the default displacement
     /// of a CIDFont whose metrics the file doesn't give (PDF Reference 1.7, §5.6.3, `DW` and
     /// `DW2`). With `draw` [`Draw::Path`] the outlines go on the current path (`charpath`).
     fn show_named_cid(&mut self, named: &NamedCid, spacing: &Spacing, draw: Draw) -> Res {
@@ -1649,7 +1649,7 @@ impl Interp<'_> {
             Some(g) => g,
             None => {
                 self.out.warn(MISSING_CID_FONT);
-                (vectorcraft_geom::BezPath::new(), em)
+                (vectorwaraq_geom::BezPath::new(), em)
             }
         };
         if g.vertical {
@@ -1662,7 +1662,7 @@ impl Interp<'_> {
 
     /// Glyph `code` (or the glyph named `name`) of font `font` from the font program it carries
     /// (a Type 42 or Type 1 font): its outline and width in ems, or `None` when it carries none.
-    fn type42_glyph(&mut self, font: &DictRef, code: u8, name: Option<&str>) -> Res<Option<(vectorcraft_geom::BezPath, f64)>> {
+    fn type42_glyph(&mut self, font: &DictRef, code: u8, name: Option<&str>) -> Res<Option<(vectorwaraq_geom::BezPath, f64)>> {
         let Some(data) = self.embedded(font)? else { return Ok(None) };
         let standard = font.borrow().get(&Key::name("Encoding")).and_then(|e| self.standard_encoding(e));
         let gid = match name {
@@ -1860,7 +1860,7 @@ const MISSING_CID_FONT: &str = "CID-keyed type in a font the file doesn't carry 
 /// bytes a code) and their characters (up to 4 bytes a character, a few characters a code).
 const DECODED_BYTES: usize = 64;
 
-/// The warning for type in a predefined CMap whose mappings VectorCraft doesn't have.
+/// The warning for type in a predefined CMap whose mappings VectorWaraq doesn't have.
 pub(super) const UNREAD_CMAP: &str = "type in a CMap that couldn't be read was left out";
 
 /// Most Type 42 fonts whose TrueType data is kept between glyphs.

@@ -1,10 +1,10 @@
 //! Live blends, envelopes and gradient meshes, driven through `Session::execute`.
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::live::{self, BlendOrientation, BlendSpacing, EnvelopeKind, PreserveShape};
-use vectorcraft_doc::{Node, NodeKind};
-use vectorcraft_geom::{Point, Rect};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::live::{self, BlendOrientation, BlendSpacing, EnvelopeKind, PreserveShape};
+use vectorwaraq_doc::{Node, NodeKind};
+use vectorwaraq_geom::{Point, Rect};
 
 use crate::*;
 
@@ -57,8 +57,8 @@ fn steps_of(s: &Session, id: NodeId) -> Vec<Node> {
     live::expand_live(&node(s, id))
 }
 
-fn render(s: &Session, region: Rect) -> vectorcraft_render::Rendered {
-    vectorcraft_render::Renderer::new().render_region(&s.doc().unwrap().doc, region, 1.0, true)
+fn render(s: &Session, region: Rect) -> vectorwaraq_render::Rendered {
+    vectorwaraq_render::Renderer::new().render_region(&s.doc().unwrap().doc, region, 1.0, true)
 }
 
 fn all_anchors(nodes: &[Node]) -> Vec<Point> {
@@ -973,7 +973,7 @@ fn envelope_transform_moves_mesh_points() {
     sel(&mut s, &[a]);
     let e = id_of(&s.execute("object.envelope.makeWithMesh", &json!({"rows": 1, "cols": 1})).unwrap());
     s.edit("move", |d, _| {
-        d.node_mut(e).unwrap().transform(vectorcraft_geom::Affine::translate((10.0, 20.0)), false);
+        d.node_mut(e).unwrap().transform(vectorwaraq_geom::Affine::translate((10.0, 20.0)), false);
         Ok(())
     })
     .unwrap();
@@ -985,7 +985,7 @@ fn envelope_transform_moves_mesh_points() {
 
 // ---------- Gradient mesh ----------
 
-fn mesh_of(s: &Session, id: NodeId) -> vectorcraft_doc::GradientMesh {
+fn mesh_of(s: &Session, id: NodeId) -> vectorwaraq_doc::GradientMesh {
     match &node(s, id).kind {
         NodeKind::Mesh(m) => m.clone(),
         k => panic!("{k:?}"),
@@ -1051,7 +1051,7 @@ fn mesh_point_colour_move_and_undo() {
     s.execute("object.mesh.movePoint", &json!({"id": a.0, "index": 3, "x": 120, "y": 130})).unwrap();
     assert_eq!(mesh_of(&s, a).points[3].p, Point::new(120.0, 130.0));
     s.execute("object.mesh.movePoint", &json!({"id": a.0, "index": 3, "x": 125, "y": 130, "handle": 1})).unwrap();
-    assert_eq!(mesh_of(&s, a).points[3].handles[1], vectorcraft_geom::Vec2::new(5.0, 0.0));
+    assert_eq!(mesh_of(&s, a).points[3].handles[1], vectorwaraq_geom::Vec2::new(5.0, 0.0));
     s.execute("edit.undo", &json!({})).unwrap();
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(mesh_of(&s, a).points[3].p, Point::new(100.0, 100.0));
@@ -1079,7 +1079,7 @@ fn a_mesh_tool_click_keeps_a_stars_points() {
         let border = m.outline().to_bezpath();
         for anchor in &star.subpaths[0].anchors {
             assert!(m.points.iter().any(|q| q.p.distance(anchor.p) < 1e-6), "{:?} is not a mesh point", anchor.p);
-            assert!(vectorcraft_geom::Shape::bounding_box(&border).inflate(1e-6, 1e-6).contains(anchor.p));
+            assert!(vectorwaraq_geom::Shape::bounding_box(&border).inflate(1e-6, 1e-6).contains(anchor.p));
         }
         s.execute("edit.undo", &json!({})).unwrap();
         assert_eq!(node(&s, a).path_data(), Some(&star));
@@ -1194,7 +1194,7 @@ fn mesh_add_line_and_delete_point() {
 #[test]
 fn mesh_add_line_on_the_edge_from_just_outside() {
     use crate::tooling::ViewInfo;
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use vectorwaraq_tools::{PointerEvent, PointerKind};
     let mut s = session();
     let a = rect(&mut s, 100.0, 100.0, 100.0, 100.0);
     sel(&mut s, &[a]);
@@ -1404,7 +1404,7 @@ fn mesh_hit_test_inside() {
     sel(&mut s, &[a]);
     s.execute("object.mesh.create", &json!({"rows": 2, "cols": 2})).unwrap();
     let d = &s.doc().unwrap().doc;
-    let h = vectorcraft_doc::hit::hit_test(d, Point::new(50.0, 30.0), vectorcraft_doc::hit::HitOptions { tol: 1.0, ..Default::default() });
+    let h = vectorwaraq_doc::hit::hit_test(d, Point::new(50.0, 30.0), vectorwaraq_doc::hit::HitOptions { tol: 1.0, ..Default::default() });
     assert_eq!(h.map(|h| h.leaf), Some(a));
 }
 
@@ -1449,8 +1449,8 @@ fn live_doc() -> Session {
 fn live_objects_round_trip_through_native_format() {
     let s = live_doc();
     let d = &s.doc().unwrap().doc;
-    let bytes = vectorcraft_format::save(d, false);
-    let back = vectorcraft_format::load(&bytes).unwrap();
+    let bytes = vectorwaraq_format::save(d, false);
+    let back = vectorwaraq_format::load(&bytes).unwrap();
     assert_eq!(&back.layers, &d.layers);
     let mut kinds = vec![];
     back.walk(|n| kinds.push(n.kind_label()));
@@ -1462,18 +1462,18 @@ fn live_objects_round_trip_through_native_format() {
 #[test]
 fn svg_export_expands_live_objects() {
     let s = live_doc();
-    let svg = vectorcraft_svg::export(&s.doc().unwrap().doc, &Default::default());
+    let svg = vectorwaraq_svg::export(&s.doc().unwrap().doc, &Default::default());
     // 4 blend objects + envelope content + a piece for each of the 4 mesh patches (the mesh is
     // white, which its highlight leaves white, so a patch is one piece rather than 64 alike).
-    let paths = vectorcraft_testkit::svg_shapes(&svg);
+    let paths = vectorwaraq_testkit::svg_shapes(&svg);
     assert!(paths >= 4 + 1 + 4, "{paths}");
-    assert!(vectorcraft_svg::import(&svg).is_ok());
+    assert!(vectorwaraq_svg::import(&svg).is_ok());
 }
 
 #[test]
 fn pdf_export_expands_live_objects() {
     let s = live_doc();
-    let pdf = vectorcraft_pdf::export(&s.doc().unwrap().doc, &Default::default()).unwrap();
+    let pdf = vectorwaraq_pdf::export(&s.doc().unwrap().doc, &Default::default()).unwrap();
     assert!(pdf.starts_with(b"%PDF"));
 }
 
@@ -1481,7 +1481,7 @@ fn pdf_export_expands_live_objects() {
 fn old_documents_still_load() {
     let s = session();
     let d = &s.doc().unwrap().doc;
-    let back = vectorcraft_format::load(&vectorcraft_format::save(d, true)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(d, true)).unwrap();
     assert_eq!(back.layers.len(), d.layers.len());
 }
 
@@ -1529,43 +1529,43 @@ fn two_colour_image(s: &mut Session, clear_right: bool, linked: bool) -> NodeId 
         let __dyn: image::DynamicImage = img.into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
     s.edit("Place", |d, sel| {
-        d.images.insert("pic".into(), vectorcraft_doc::ImageBlob::png(png));
+        d.images.insert("pic".into(), vectorwaraq_doc::ImageBlob::png(png));
         let id = d.alloc_id();
-        let xf = vectorcraft_geom::Affine::translate((100.0, 50.0)) * vectorcraft_geom::Affine::scale(2.0);
-        let link = linked.then(|| vectorcraft_doc::LinkInfo { path: "/tmp/pic.png".into(), ..Default::default() });
-        let im = vectorcraft_doc::ImageObject { key: "pic".into(), width: 8, height: 4, xf, link, placement: Default::default(), pixels: None };
+        let xf = vectorwaraq_geom::Affine::translate((100.0, 50.0)) * vectorwaraq_geom::Affine::scale(2.0);
+        let link = linked.then(|| vectorwaraq_doc::LinkInfo { path: "/tmp/pic.png".into(), ..Default::default() });
+        let im = vectorwaraq_doc::ImageObject { key: "pic".into(), width: 8, height: 4, xf, link, placement: Default::default(), pixels: None };
         d.insert(d.default_layer(), 0, Node::new(id, NodeKind::Image(Box::new(im))))?;
         sel.set([id]);
         Ok(id)
@@ -1634,7 +1634,7 @@ fn cmyk_mesh(create: Value) -> (Session, NodeId) {
 /// as PDF import reads them back), and its warnings.
 fn pdf_fill_colours(s: &mut Session) -> (Vec<Vec<f32>>, Vec<String>) {
     let v = s.execute("document.exportPdf", &json!({"standard": "pdfX4", "compression": {"compressText": false}})).unwrap();
-    let bytes = vectorcraft_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap();
+    let bytes = vectorwaraq_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap();
     let text = String::from_utf8_lossy(&bytes).into_owned();
     let mut out = vec![];
     for line in text.lines() {
@@ -1654,7 +1654,7 @@ fn pdf_fill_colours(s: &mut Session) -> (Vec<Vec<f32>>, Vec<String>) {
             }
         }
     }
-    vectorcraft_pdf::import(&bytes).unwrap().walk(|n| {
+    vectorwaraq_pdf::import(&bytes).unwrap().walk(|n| {
         if let NodeKind::Mesh(m) = &n.kind {
             out.extend(m.points.iter().map(|p| match p.color {
                 Color::Cmyk { c, m, y, k } => vec![c, m, y, k],

@@ -1,21 +1,21 @@
 //! The Properties panel's sections of the selected image, Image Trace object and Objects on Path groups.
 
-use craft::behavior::{Anchor9, ColumnWidth, Mixed};
-use craft::host::PickKind;
-use craft::keymap::CommandRef;
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, Sizing};
-use craft::ui::display::{Elide, Shade, Text};
-use craft::ui::form::Field;
-use craft::ui::layout_components::Grid;
-use craft::ui::pickers::{ReferencePoint, ReferencePointLook};
-use craft::ui::runtime::env::UnitKind;
-use craft::ui::style::TypeRole;
-use craft::ui::text::{NumberField, NumberPick};
+use waraq::behavior::{Anchor9, ColumnWidth, Mixed};
+use waraq::host::PickKind;
+use waraq::keymap::CommandRef;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, Sizing};
+use waraq::ui::display::{Elide, Shade, Text};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::Grid;
+use waraq::ui::pickers::{ReferencePoint, ReferencePointLook};
+use waraq::ui::runtime::env::UnitKind;
+use waraq::ui::style::TypeRole;
+use waraq::ui::text::{NumberField, NumberPick};
 use egui::Ui;
 use serde_json::json;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::panels::{links, transform};
 
 /// Two equal columns: a pair of buttons side by side.
@@ -23,7 +23,7 @@ pub(super) const HALVES: [ColumnWidth; 2] = [ColumnWidth::fill(1.0); 2];
 
 /// The one selected image: its file (or Embedded), colour mode and resolution, and the Links
 /// panel's actions for it.
-pub(super) fn image_section(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub(super) fn image_section(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let Some(i) = crate::place::selected_image_info(app) else { return };
     let (name, details) = crate::place::image_summary(i);
     let (Some(id), linked) = (i["id"].as_u64(), i["linked"] == true) else { return };
@@ -50,7 +50,7 @@ pub(super) fn image_section(app: &mut VectorcraftApp, ui: &mut Ui) {
 
 /// The one selected Image Trace object: its preset (choosing another traces it again with that
 /// one), view, a button to reveal the tracing controls, Expand and Release.
-pub(super) fn trace_section(app: &mut VectorcraftApp, ui: &mut Ui, preset: &str, view: vectorcraft_doc::TraceView) {
+pub(super) fn trace_section(app: &mut VectorwaraqApp, ui: &mut Ui, preset: &str, view: vectorwaraq_doc::TraceView) {
     super::section(tl!("Image Trace")).show(ui, |ui, _| {
         Field::new(tl!("Preset")).show(ui, |ui, _| crate::panels::image_trace::preset_dropdown(app, ui, preset));
         crate::panels::image_trace::view_row(app, ui, view);
@@ -79,7 +79,7 @@ pub(super) struct ObjectsOnPathSelection {
 
 /// The selection as Objects on Path groups ([`ObjectsOnPathSelection`]), when every selected
 /// object is one.
-pub(super) fn selected_objects_on_path(app: &VectorcraftApp) -> Option<ObjectsOnPathSelection> {
+pub(super) fn selected_objects_on_path(app: &VectorwaraqApp) -> Option<ObjectsOnPathSelection> {
     let st = app.session.active()?;
     let mut out: Option<ObjectsOnPathSelection> = None;
     for id in &st.selection.objects {
@@ -111,7 +111,7 @@ pub(super) fn selected_objects_on_path(app: &VectorcraftApp) -> Option<ObjectsOn
 type EditTarget = Option<(u64, u64, u64, u64, Vec<u64>)>;
 
 /// The [`EditTarget`] of the groups `oop` in the active document.
-fn edit_target(app: &VectorcraftApp, oop: &ObjectsOnPathSelection) -> EditTarget {
+fn edit_target(app: &VectorwaraqApp, oop: &ObjectsOnPathSelection) -> EditTarget {
     let st = app.session.active()?;
     let mut ids = oop.ids.clone();
     ids.sort_unstable();
@@ -125,8 +125,8 @@ fn edit_target(app: &VectorcraftApp, oop: &ObjectsOnPathSelection) -> EditTarget
 /// not yet entered is dropped when its [`EditTarget`] changes. Detach takes the object
 /// chosen with its Select/Move widget off the path (`object.objectsOnPath.detach`), and is dimmed
 /// until one is chosen.
-pub(super) fn objects_on_path_section(app: &mut VectorcraftApp, ui: &mut Ui, oop: &ObjectsOnPathSelection) {
-    let set = |app: &mut VectorcraftApp, mut p: serde_json::Value| {
+pub(super) fn objects_on_path_section(app: &mut VectorwaraqApp, ui: &mut Ui, oop: &ObjectsOnPathSelection) {
+    let set = |app: &mut VectorwaraqApp, mut p: serde_json::Value| {
         p["ids"] = json!(oop.ids);
         if let Err(e) = app.run("object.objectsOnPath.options", p) {
             app.status(e);

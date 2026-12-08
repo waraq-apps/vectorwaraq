@@ -14,7 +14,7 @@
 //! them. External references draw the drawings they name ([`import_with`]). What can't come in is
 //! listed in the warnings.
 //!
-//! - `reader`: what the import uses of the drawing `craft_dxf::model` reads: header, tables,
+//! - `reader`: what the import uses of the drawing `waraq_dxf::model` reads: header, tables,
 //!   blocks and layouts.
 //! - `entity`: entities to items (geometry and properties).
 //! - `curve`: bulges, arcs, ellipses and NURBS as Bézier paths.
@@ -23,7 +23,7 @@
 //! - `build`: items to the document.
 //! - `xref`: the drawings external references name.
 //!
-//! A region's solid-modeler data becomes its outline in `craft_dxf::acis`.
+//! A region's solid-modeler data becomes its outline in `waraq_dxf::acis`.
 
 mod build;
 mod curve;
@@ -33,7 +33,7 @@ mod reader;
 mod text;
 mod xref;
 
-use vectorcraft_doc::{Document, Unit};
+use vectorwaraq_doc::{Document, Unit};
 
 pub use reader::BINARY_SENTINEL;
 pub use xref::{MAX_XREF_BYTES, MAX_XREF_FILES, MAX_XREF_LOOKUPS, MAX_XREF_NAME, Xref, XrefFile, Xrefs};
@@ -138,7 +138,7 @@ pub fn is_dxf(bytes: &[u8]) -> bool {
 
 /// The tags of a DXF file, or of a DWG file converted to DXF ([`crate::dwg`]), and what the read
 /// left out: where the file is damaged, and what the DWG conversion couldn't read.
-fn tags(bytes: &[u8]) -> Result<(Vec<craft_dxf::Tag>, Vec<String>), String> {
+fn tags(bytes: &[u8]) -> Result<(Vec<waraq_dxf::Tag>, Vec<String>), String> {
     if let Some(why) = crate::dwg::unreadable(bytes) {
         return Err(why);
     }
@@ -156,9 +156,9 @@ fn tags(bytes: &[u8]) -> Result<(Vec<craft_dxf::Tag>, Vec<String>), String> {
 }
 
 /// The tags of a DXF file and where it is damaged.
-fn dxf_tags(bytes: &[u8]) -> Result<(Vec<craft_dxf::Tag>, Vec<String>), String> {
-    let (tags, damaged) = craft_dxf::parse_recovering(bytes).map_err(|e| match e {
-        craft_dxf::DxfError::TooLarge { .. } => "the drawing is too large to open".to_string(),
+fn dxf_tags(bytes: &[u8]) -> Result<(Vec<waraq_dxf::Tag>, Vec<String>), String> {
+    let (tags, damaged) = waraq_dxf::parse_recovering(bytes).map_err(|e| match e {
+        waraq_dxf::DxfError::TooLarge { .. } => "the drawing is too large to open".to_string(),
         _ if bytes.starts_with(reader::BINARY_SENTINEL) => "this binary DXF file is damaged or cut short".to_string(),
         _ => "not a DXF drawing".to_string(),
     })?;
@@ -215,14 +215,14 @@ fn units_name(code: i64) -> &'static str {
 /// Read what `bytes` holds: its version, units, layouts and layers.
 pub fn info(bytes: &[u8]) -> Result<DxfInfo, String> {
     let (tags, _) = tags(bytes)?;
-    let d = reader::Drawing::read(craft_dxf::model::Document::read(&tags));
+    let d = reader::Drawing::read(waraq_dxf::model::Document::read(&tags));
     if d.sections == 0 {
         return Err("not a DXF drawing".into());
     }
     let h = &d.header;
     let (unit, scale) = default_ratio(h);
     // A DWG's own version: the DXF it converts to can be newer (an R12 DWG converts to an R13 DXF).
-    let acadver = craft_dwg::version(bytes).unwrap_or_else(|| h.acadver.clone());
+    let acadver = waraq_dwg::version(bytes).unwrap_or_else(|| h.acadver.clone());
     let version = DxfVersion::ALL.into_iter().find(|v| v.acadver() == acadver).map_or(acadver, |v| v.id().to_string());
     Ok(DxfInfo {
         version,
@@ -253,7 +253,7 @@ pub fn import_with(bytes: &[u8], o: &ImportOptions, x: &Xrefs<'_>) -> Result<Imp
         return Err(format!("scale must be a number from {} to {}, not {s}", SCALE_RANGE.start(), SCALE_RANGE.end()));
     }
     let (tags, mut notes) = tags(bytes)?;
-    let mut d = reader::Drawing::read(craft_dxf::model::Document::read(&tags));
+    let mut d = reader::Drawing::read(waraq_dxf::model::Document::read(&tags));
     if d.sections == 0 {
         return Err("not a DXF drawing".into());
     }
@@ -261,7 +261,7 @@ pub fn import_with(bytes: &[u8], o: &ImportOptions, x: &Xrefs<'_>) -> Result<Imp
     loader.load(xref::named(&d), None, x.path, "", 0);
     let xref::Loader { files, missing, warnings: xref_notes, .. } = loader;
     let read_xrefs = files.iter().map(|f| (f.name.clone(), f.path.clone())).collect();
-    let drawings = files.iter().map(|f| reader::Drawing::read(craft_dxf::model::Document::read(&f.tags))).collect();
+    let drawings = files.iter().map(|f| reader::Drawing::read(waraq_dxf::model::Document::read(&f.tags))).collect();
     xref::attach(&mut d, &files, drawings);
     notes.extend(xref_notes);
     notes.extend(files.iter().flat_map(|f| f.notes.iter().cloned()));

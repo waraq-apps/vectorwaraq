@@ -1,32 +1,32 @@
 //! Agents in the open window: while the Waraq Hub's *Settings › AI agents* switch names
-//! VectorCraft, the window serves its control channel to agents on loopback.
+//! VectorWaraq, the window serves its control channel to agents on loopback.
 //!
 //! The switch, the control server, its token and the connection file `vectorwaraq-cli mcp` finds
-//! the window by are the framework's (`craft::automation::agents::AgentSwitch` and `AgentLink`).
-//! VectorCraft supplies its agent settings (saved by `prefs.agents`), answers the requests with its
+//! the window by are the framework's (`waraq::automation::agents::AgentSwitch` and `AgentLink`).
+//! VectorWaraq supplies its agent settings (saved by `prefs.agents`), answers the requests with its
 //! own control methods ([`crate::control`]) and confines every file they open or save to the agent
-//! folders: those set in Preferences › AI Integrations, or `Documents/Waraq/Agents/VectorCraft`
+//! folders: those set in Preferences › AI Integrations, or `Documents/Waraq/Agents/VectorWaraq`
 //! for an empty one. Without a folder of a kind, that kind of access is refused.
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use craft::automation::ControlChannel;
-use craft::automation::agents::{AgentLink, AgentLinkStatus, AgentSettings, AgentSwitch, LinkProblem};
-use craft::control::agents::{AgentFolders, folders_answer};
-use craft::ui::runtime::windows::WindowHost;
+use waraq::automation::ControlChannel;
+use waraq::automation::agents::{AgentLink, AgentLinkStatus, AgentSettings, AgentSwitch, LinkProblem};
+use waraq::control::agents::{AgentFolders, folders_answer};
+use waraq::ui::runtime::windows::WindowHost;
 use serde_json::{Value, json};
-use vectorcraft_engine::file_access::{self, Access, AutomationRoots};
+use vectorwaraq_engine::file_access::{self, Access, AutomationRoots};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
-/// The id the Waraq Hub's app list names VectorCraft by (its catalog id).
+/// The id the Waraq Hub's app list names VectorWaraq by (its catalog id).
 pub const LAUNCHER_APP_ID: &str = "vectorwaraq";
-/// The app's name in messages and its default agent folder (`Documents/Waraq/Agents/VectorCraft`).
+/// The app's name in messages and its default agent folder (`Documents/Waraq/Agents/VectorWaraq`).
 pub const APP_NAME: &str = "VectorWaraq";
 /// The Preferences page of the agent settings, and the key they sit under in its draft.
 pub const PAGE: &str = "integrations";
-/// The page's title in Preferences, as PhotoCraft names it.
+/// The page's title in Preferences, as PhotoWaraq names it.
 pub const PAGE_TITLE: &str = "AI Integrations";
 
 /// Saves the agent settings where `vectorwaraq-cli mcp` reads them; `Err` says why it couldn't.
@@ -55,7 +55,7 @@ impl Agents {
             switch,
             settings,
             save,
-            default_folder: craft::control::agents::default_folder(APP_NAME)
+            default_folder: waraq::control::agents::default_folder(APP_NAME)
                 .and_then(|p| Some(p.parent()?.parent()?.parent()?.join("Waraq").join("Agents").join(APP_NAME))),
         }
     }
@@ -91,9 +91,9 @@ impl Agents {
         self.switch.mcp_flag()
     }
 
-    /// Whether the launcher's switch lets agents use VectorCraft now.
+    /// Whether the launcher's switch lets agents use VectorWaraq now.
     pub fn allowed(&self) -> bool {
-        // VectorCraft had no agent consent of its own before the switch.
+        // VectorWaraq had no agent consent of its own before the switch.
         self.switch.allows(false)
     }
 
@@ -140,8 +140,8 @@ pub(crate) fn folders(roots: Option<&AutomationRoots>) -> Value {
 
 /// Once per pass: brings the link in line with the launcher's switch and the saved settings. The
 /// control server starts, moves or stops; while it runs, its requests are the app's control channel
-/// and run inside the agent folders ([`VectorcraftApp::run_control`]).
-pub(crate) fn sync(app: &mut VectorcraftApp, ctx: &egui::Context) {
+/// and run inside the agent folders ([`VectorwaraqApp::run_control`]).
+pub(crate) fn sync(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let Some(agents) = app.agents.as_mut() else { return };
     let allowed = agents.allowed();
     let Some(link) = agents.link.as_mut() else { return };
@@ -175,10 +175,10 @@ const KEYS: [&str; 4] = ["controlPort", "readRoot", "writeRoot", "whenAppClosed"
 /// settings first. Agents can't change them: their requests run confined to the agent folders, and
 /// widening those is the person's choice. A control client started without automation roots can't
 /// change them either.
-pub(crate) fn command(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn command(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let automated = app.automation_is_acting() || file_access::current().is_some();
     let Some(agents) = app.agents.as_mut() else {
-        return Err("agents can't use this window: it keeps no preferences (VECTORCRAFT_NO_PREFS), or it is a nightly".into());
+        return Err("agents can't use this window: it keeps no preferences (VECTORWARAQ_NO_PREFS), or it is a nightly".into());
     };
     let given = p.as_object().filter(|o| !o.is_empty());
     if let Some(given) = given {
@@ -202,12 +202,12 @@ pub(crate) fn command(app: &mut VectorcraftApp, p: &Value) -> Result<Value, Stri
 }
 
 /// The agent settings as Preferences shows them: under [`PAGE`] in its draft.
-pub(crate) fn draft_value(app: &VectorcraftApp) -> Option<Value> {
+pub(crate) fn draft_value(app: &VectorwaraqApp) -> Option<Value> {
     serde_json::to_value(app.agents.as_ref()?.settings()).ok()
 }
 
 /// What Preferences' Agents page needs each pass: the link's status and the suite's `AI-MCP` flag.
-pub(crate) fn page_state(app: &VectorcraftApp) -> Option<(AgentLinkStatus, bool)> {
+pub(crate) fn page_state(app: &VectorwaraqApp) -> Option<(AgentLinkStatus, bool)> {
     let agents = app.agents.as_ref()?;
     Some((agents.status().clone(), agents.mcp_flag()))
 }

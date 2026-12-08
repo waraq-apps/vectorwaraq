@@ -22,10 +22,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_color::recolor::Rng;
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind, OrientedBox};
-use vectorcraft_geom::{Affine, Point, Rect, Vec2};
-use vectorcraft_render::effects;
+use vectorwaraq_color::recolor::Rng;
+use vectorwaraq_doc::{Document, Node, NodeId, NodeKind, OrientedBox};
+use vectorwaraq_geom::{Affine, Point, Rect, Vec2};
+use vectorwaraq_render::effects;
 
 use super::super::appearance::series_children_in_paint_order;
 use super::super::colorcmds::edit_if_changed;
@@ -484,7 +484,7 @@ fn match_source(s: &Session, p: &Value, roots: &[NodeId], cmd: &str) -> Result<N
 }
 
 /// Whether `targets` (in stacking order) are directly above `source` in its layer or group, in that order.
-fn stacked_above(d: &vectorcraft_doc::Document, source: NodeId, targets: &[NodeId]) -> bool {
+fn stacked_above(d: &vectorwaraq_doc::Document, source: NodeId, targets: &[NodeId]) -> bool {
     let paths = d.index_paths(targets.iter().copied().chain([source]));
     let Some((&at, up)) = paths.get(&source).and_then(|p| p.split_last()) else { return false };
     targets.iter().enumerate().all(|(i, id)| paths.get(id).and_then(|p| p.split_last()) == Some((&(at + 1 + i), up)))
@@ -535,7 +535,7 @@ fn match_objects(s: &mut Session, p: &Value) -> Result<Value> {
     let mut checked: HashMap<NodeId, Point> = HashMap::new();
     let symbols = if rotate { aligned_symbols(&s.doc()?.doc) } else { HashMap::new() };
     for &id in &targets {
-        let turn = if rotate { vectorcraft_geom::normalize_deg(angle - s.doc()?.doc.bbox_angle(&[id])) } else { 0.0 };
+        let turn = if rotate { vectorwaraq_geom::normalize_deg(angle - s.doc()?.doc.bbox_angle(&[id])) } else { 0.0 };
         let Some(b) = s.transform_box(&[id]) else {
             if wanted.is_some() {
                 return Err(bad(C, format!("object {} has no bounds to size", id.0)));
@@ -555,7 +555,7 @@ fn match_objects(s: &mut Session, p: &Value) -> Result<Value> {
             xf = object_bounds_transform_keeping(s, &q, id, 0.0)?;
         }
         // Rotation and the fit below keep the reference point in place.
-        let at = b.to_doc() * vectorcraft_geom::reference_point(b.rect, reference as usize);
+        let at = b.to_doc() * vectorwaraq_geom::reference_point(b.rect, reference as usize);
         let turned = Affine::rotate_about(-turn.to_radians(), at);
         if turn.abs() > 1e-9 {
             xf = turned * xf;
@@ -607,7 +607,7 @@ fn match_objects(s: &mut Session, p: &Value) -> Result<Value> {
         }
         // Live Paint art is rebuilt from its paths when they move: Match Objects leaves it in place.
         let in_live_paint =
-            |id: NodeId| d.ancestry(id).unwrap_or_default().iter().any(|a| d.node(*a).is_some_and(vectorcraft_tools::builder::is_live_paint));
+            |id: NodeId| d.ancestry(id).unwrap_or_default().iter().any(|a| d.node(*a).is_some_and(vectorwaraq_tools::builder::is_live_paint));
         if parent.is_some_and(in_live_paint) || targets.iter().any(|t| d.parent_of(*t).is_some_and(in_live_paint)) {
             return Err(bad(C, "Live Paint art can't be restacked here: use the Layers panel"));
         }
@@ -641,7 +641,7 @@ fn match_objects(s: &mut Session, p: &Value) -> Result<Value> {
             if let Some(at) = pinned.get(id)
                 && let Some(b) = effects::preview::oriented_bounds_with(d, &[*id], measure)
             {
-                let now = b.to_doc() * vectorcraft_geom::reference_point(b.rect, reference as usize);
+                let now = b.to_doc() * vectorwaraq_geom::reference_point(b.rect, reference as usize);
                 let off = *at - now;
                 if off.hypot() > 1e-9
                     && let Some(n) = d.node_mut(*id)
@@ -663,7 +663,7 @@ fn match_objects(s: &mut Session, p: &Value) -> Result<Value> {
             for (id, _) in &xfs {
                 let Some(at) = checked.get(id) else { continue };
                 let ob = effects::preview::oriented_bounds_with(&snapped, &[*id], measure);
-                let kept = ob.is_some_and(|b| (*at - b.to_doc() * vectorcraft_geom::reference_point(b.rect, reference as usize)).hypot() <= 1e-6);
+                let kept = ob.is_some_and(|b| (*at - b.to_doc() * vectorwaraq_geom::reference_point(b.rect, reference as usize)).hypot() <= 1e-6);
                 let misses = !kept
                     || ob.is_none_or(|b| match size {
                         "none" => false,
@@ -726,14 +726,14 @@ fn fit_turned(s: &mut Session, id: NodeId, (xf, turned): (Affine, Affine), fit: 
         n
     };
     // The angle the object's box ends at after `xf`, as `Node::transform` sets it (a layer keeps its own).
-    let angle_after = |xf: Affine| if n.is_layer() { n.bbox_angle } else { vectorcraft_doc::orient::transformed_angle(n.bbox_angle, xf) };
+    let angle_after = |xf: Affine| if n.is_layer() { n.bbox_angle } else { vectorwaraq_doc::orient::transformed_angle(n.bbox_angle, xf) };
     // The frame the turn gives; sizing can leave the art without a width or a height to show it.
     let frame = OrientedBox { angle: angle_after(turned), rect: Rect::ZERO };
     let to_local = frame.to_doc().inverse();
     let measure = |xf: Affine| effects::preview::bounds_in_with(&symbols, &moved(xf), to_local, how);
     let tolerances = goal.map(|side| 1e-9 * side.max(1.0));
     let fits = |r: Rect| [r.width(), r.height()].into_iter().zip(goal).zip(tolerances).all(|((v, g), t)| (v - g).abs() <= t);
-    let keeps_angle = |xf: Affine| vectorcraft_geom::normalize_deg(angle_after(xf) - frame.angle).abs() <= 1e-6;
+    let keeps_angle = |xf: Affine| vectorwaraq_geom::normalize_deg(angle_after(xf) - frame.angle).abs() <= 1e-6;
     let rp = frame.to_local(at);
     // The object turned by `turned`, then scaled by `sx` and `sy` in the frame about the reference point.
     let scaled = |sx: f64, sy: f64| {
@@ -743,7 +743,7 @@ fn fit_turned(s: &mut Session, id: NodeId, (xf, turned): (Affine, Affine), fit: 
     // or an effect that does not turn with the art moves it.
     let placed = |xf: Affine| -> Option<(Affine, Rect)> {
         let b = measure(xf)?;
-        let correction = rp - vectorcraft_geom::reference_point(b, refi);
+        let correction = rp - vectorwaraq_geom::reference_point(b, refi);
         if correction.x.abs() <= 1e-12 && correction.y.abs() <= 1e-12 {
             return Some((xf, b));
         }
@@ -874,7 +874,7 @@ fn group_rows(s: &mut Session, p: &Value) -> Result<Value> {
                 && !n.is_compound_shape()
                 && n.extras().shaper.is_none()
                 && n.extras().objects_on_path.is_none()
-                && !vectorcraft_tools::builder::is_live_paint(n)
+                && !vectorwaraq_tools::builder::is_live_paint(n)
         });
         let in_graph = parent
             .and_then(|parent| d.ancestry(parent))
@@ -969,7 +969,7 @@ fn randomize_opacity(s: &mut Session, p: &Value) -> Result<Value> {
 /// directly in a graph series, with their blend mode, so that every path of the series has them when the graph is drawn
 /// again; the frontmost of them in a series sets them. A series group among `changed` has its own opacity stored for the
 /// group.
-fn keep_series_opacity(d: &mut vectorcraft_doc::Document, changed: &[NodeId]) {
+fn keep_series_opacity(d: &mut vectorwaraq_doc::Document, changed: &[NodeId]) {
     let mut marks = series_children_in_paint_order(d, changed);
     marks.extend(series_groups_among(d, changed));
     capture_series_object_opacity(d, &marks);

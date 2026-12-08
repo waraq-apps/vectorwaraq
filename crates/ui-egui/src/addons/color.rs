@@ -12,17 +12,17 @@ pub mod nearest;
 pub mod random_fill;
 pub mod screen_marks;
 
-use craft::imaging::ui::adjust::{AdjustContext, AdjustField, AdjustSliders};
-use craft::menu::Node;
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, Entry, Show as _, ShowContainer as _};
-use craft::ui::form::{Field, FieldGroup};
-use craft::ui::layout_components::Row;
-use craft::ui::pickers::Select;
+use waraq::imaging::ui::adjust::{AdjustContext, AdjustField, AdjustSliders};
+use waraq::menu::Node;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, Entry, Show as _, ShowContainer as _};
+use waraq::ui::form::{Field, FieldGroup};
+use waraq::ui::layout_components::Row;
+use waraq::ui::pickers::Select;
 use egui::Ui;
 use serde_json::{Map, Value, json};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::menus::{Sep, c, cp, sub};
 use crate::panels::empty_state;
 
@@ -86,7 +86,7 @@ fn print_fixes() -> (&'static str, &'static str, Value) {
 
 /// Duotone's menu item: its label, and its effect's dialog.
 fn duotone() -> (&'static str, &'static str, Value) {
-    ("Duotone…", "effect.dialog", json!({ "effect": vectorcraft_effects::addons::duotone::DUOTONE }))
+    ("Duotone…", "effect.dialog", json!({ "effect": vectorwaraq_effects::addons::duotone::DUOTONE }))
 }
 
 /// Adjustment `i` of [`ADJUSTMENTS`] (the first past the end).
@@ -158,7 +158,7 @@ impl Picked {
     }
 }
 
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     if app.session.active().is_none_or(|d| d.selection.is_empty()) {
         empty_state(ui, "sun", tl!("No selection"), tl!("Select objects to adjust their colors."));
         return;

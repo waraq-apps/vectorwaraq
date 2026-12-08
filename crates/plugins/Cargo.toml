@@ -1,5 +1,5 @@
 [package]
-name = "vectorcraft-plugins"
+name = "vectorwaraq-plugins"
 description = "Sandboxed plug-ins for VectorWaraq: a resource-limited wasmi host for object filters and live effects, and JavaScript object filters"
 version.workspace = true
 edition.workspace = true
@@ -9,20 +9,20 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-vectorcraft-geom = { workspace = true }
-vectorcraft-color = { workspace = true }
-vectorcraft-doc = { workspace = true }
+vectorwaraq-geom = { workspace = true }
+vectorwaraq-color = { workspace = true }
+vectorwaraq-doc = { workspace = true }
 log = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 # The pixels of a small image a filter asks to read, as RGBA in base64.
-craft-image-codecs = { workspace = true }
-craft-vectorcraft-format = { workspace = true }
+waraq-image-codecs = { workspace = true }
+waraq-vectorwaraq-format = { workspace = true }
 # The SHA-256 of a module, which the install prompt shows and a grant records.
 sha2 = { version = "0.10", default-features = false }
 thiserror = { workspace = true }
 # The interpreter of JavaScript plug-ins (`js.rs`).
-vectorcraft-js = { workspace = true }
+vectorwaraq-js = { workspace = true }
 wasmi = { workspace = true }
 wasmparser = { workspace = true }
 # The monotonic clock of run deadlines and the first-view budget: `std::time::Instant` on the
@@ -37,10 +37,10 @@ rustix = { workspace = true, features = ["std", "fs"] }
 
 [dev-dependencies]
 wat = { workspace = true }
-# The `steady` gate vectorcraft-engine's tests turn on, also when this crate is tested without
-# vectorcraft-engine (`cargo xtask ci shard`).
-vectorcraft-plugins = { path = ".", features = ["test-steady"] }
+# The `steady` gate vectorwaraq-engine's tests turn on, also when this crate is tested without
+# vectorwaraq-engine (`cargo xtask ci shard`).
+vectorwaraq-plugins = { path = ".", features = ["test-steady"] }
 
 [features]
-# `vectorcraft_plugins::steady` for other crates' tests (dev-dependencies only).
+# `vectorwaraq_plugins::steady` for other crates' tests (dev-dependencies only).
 test-steady = []

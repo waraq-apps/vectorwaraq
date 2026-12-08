@@ -2,9 +2,9 @@
 //! with recorded consent) and the AI models that helped. The tables are baked into the binary by
 //! build.rs from contributors/contributors.json; nothing is read at run time.
 
-use craft::ui::patterns::form_dialogs::{AboutInfo, AboutLink, Credits, HostedAbout};
+use waraq::ui::patterns::form_dialogs::{AboutInfo, AboutLink, Credits, HostedAbout};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Contributor {
@@ -46,7 +46,7 @@ pub fn credits() -> Credits {
 }
 
 /// The About tab's contents.
-pub fn about_info(app: &mut VectorcraftApp) -> AboutInfo {
+pub fn about_info(app: &mut VectorwaraqApp) -> AboutInfo {
     let links = crate::community::link_urls(app).map(|(label, url)| AboutLink::new(tl!(label), url));
     let mut built_with =
         tl!("MIT OR Apache-2.0. Fonts: Source Sans 3, Inter, IBM Plex Sans Arabic, JetBrains Mono (OFL). Icons: Lucide (ISC).").to_string();
@@ -64,7 +64,7 @@ pub fn about_info(app: &mut VectorcraftApp) -> AboutInfo {
 
 /// Help › About: opens the dialog on the window's host unless it is open. Before the window's first
 /// frame there is no host and nothing opens.
-pub fn open(app: &mut VectorcraftApp) {
+pub fn open(app: &mut VectorwaraqApp) {
     let (Some(host), Some(ctx)) = (app.dialogs(), app.ui_ctx.clone()) else { return };
     let dialog = HostedAbout::new(about_info(app), credits());
     // An open About stays as it is: a second request has nothing to add.
@@ -72,7 +72,7 @@ pub fn open(app: &mut VectorcraftApp) {
 }
 
 /// Opens the link the user activated in the About dialog, once. Only browsable URLs open.
-pub fn open_taken_link(app: &mut VectorcraftApp) {
+pub fn open_taken_link(app: &mut VectorwaraqApp) {
     let Some(host) = app.dialogs() else { return };
     let link = host.with(|h| h.get_mut::<HostedAbout>().and_then(HostedAbout::take_link));
     if let Some(url) = link

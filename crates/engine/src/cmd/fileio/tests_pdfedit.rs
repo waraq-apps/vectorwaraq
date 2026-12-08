@@ -8,11 +8,11 @@ use super::tests_svgedit::{comparable, rich};
 use super::*;
 
 fn b64(v: &Value) -> Vec<u8> {
-    vectorcraft_format::base64_decode(v["dataBase64"].as_str().unwrap_or_else(|| panic!("no dataBase64 in {v}"))).unwrap()
+    vectorwaraq_format::base64_decode(v["dataBase64"].as_str().unwrap_or_else(|| panic!("no dataBase64 in {v}"))).unwrap()
 }
 
 fn open(s: &mut Session, name: &str, bytes: &[u8]) -> Value {
-    s.execute("document.open", &json!({"name": name, "dataBase64": vectorcraft_format::base64_encode(bytes)})).unwrap()
+    s.execute("document.open", &json!({"name": name, "dataBase64": vectorwaraq_format::base64_encode(bytes)})).unwrap()
 }
 
 /// The path of `name` in the test's folder `dir`.
@@ -42,15 +42,15 @@ fn a_pdf_saved_with_preserve_editing_reopens_as_the_same_document() {
     assert_eq!(comparable(&s.doc().unwrap().doc), before, "the document came back exactly");
     assert_eq!(s.doc().unwrap().path, None, "a PDF is not saved over");
     // Picking pages imports them as artwork.
-    let r = s.execute("document.open", &json!({"name": "rich.pdf", "dataBase64": vectorcraft_format::base64_encode(&pdf), "pages": "1"})).unwrap();
+    let r = s.execute("document.open", &json!({"name": "rich.pdf", "dataBase64": vectorwaraq_format::base64_encode(&pdf), "pages": "1"})).unwrap();
     assert_eq!(r["restored"], false, "{r}");
     // Off: the pages import as artwork.
     let plain = b64(&s.execute("document.exportPdf", &json!({"preserveEditing": false})).unwrap());
-    assert!(vectorcraft_pdf::editing(&plain).is_none());
+    assert!(vectorwaraq_pdf::editing(&plain).is_none());
     assert_eq!(open(&mut s, "plain.pdf", &plain)["restored"], false);
     // document.export and serialize take the same option.
     let v = s.execute("document.serialize", &json!({"format": "pdf"})).unwrap();
-    assert!(vectorcraft_pdf::editing(&b64(&v)).is_some_and(|e| e.intact));
+    assert!(vectorwaraq_pdf::editing(&b64(&v)).is_some_and(|e| e.intact));
 }
 
 #[test]
@@ -84,7 +84,7 @@ fn pages_changed_elsewhere_open_as_artwork_with_a_warning() {
     assert_eq!((&r["warnings"][0], &r["restored"]), (&json!(load::EDITING_STALE), &json!(false)), "{r}");
     assert!(s.doc().unwrap().doc.symbols.is_empty(), "plain import: no symbols");
     // Editing data that isn't a native document can't be read.
-    let damaged = patched(&pdf, b"{\"format\":\"vectorcraft\"", b"{\"format\":\"vectorcrafX\"");
+    let damaged = patched(&pdf, b"{\"format\":\"vectorwaraq\"", b"{\"format\":\"vectorcrafX\"");
     let r = open(&mut s, "damaged.pdf", &damaged);
     assert_eq!(r["warnings"][0], load::EDITING_DAMAGED, "{r}");
 }
@@ -92,7 +92,7 @@ fn pages_changed_elsewhere_open_as_artwork_with_a_warning() {
 /// `pdf` with its editing file's description rewritten by another app in UTF-16BE with a byte
 /// order mark: "hash " and the hash it held, padded with spaces to its length.
 fn utf16_described(pdf: &[u8]) -> Vec<u8> {
-    let from = b"(VectorCraft editing data; page hash ";
+    let from = b"(VectorWaraq editing data; page hash ";
     let at = pdf.windows(from.len()).position(|w| w == from).unwrap_or_else(|| panic!("no description"));
     let (hash, len) = (&pdf[at + from.len()..at + from.len() + 16], from.len() + 17);
     let mut desc = b"(\xFE\xFF".to_vec();
@@ -121,20 +121,20 @@ fn the_legacy_payload_name_is_accepted() {
     let mut s = rich();
     let before = comparable(&s.doc().unwrap().doc);
     let pdf = b64(&s.execute("document.exportPdf", &json!({"compression": {"compressText": false}})).unwrap());
-    let (name, legacy) = (format!("({})", vectorcraft_pdf::EDITING_FILE), format!("({})", vectorcraft_pdf::LEGACY_EDITING_FILE));
+    let (name, legacy) = (format!("({})", vectorwaraq_pdf::EDITING_FILE), format!("({})", vectorwaraq_pdf::LEGACY_EDITING_FILE));
     let legacy = format!("{legacy}{}", " ".repeat(name.len() - legacy.len()));
     let mut old = pdf.clone();
     while let Some(at) = old.windows(name.len()).position(|w| w == name.as_bytes()) {
         old[at..at + name.len()].copy_from_slice(legacy.as_bytes());
     }
-    assert!(!String::from_utf8_lossy(&old).contains(vectorcraft_pdf::EDITING_FILE));
+    assert!(!String::from_utf8_lossy(&old).contains(vectorwaraq_pdf::EDITING_FILE));
     assert_eq!(open(&mut s, "old.pdf", &old)["restored"], true);
     assert_eq!(comparable(&s.doc().unwrap().doc), before);
 }
 
 #[test]
 fn ai_files_are_pdfs_that_save_and_reopen_editable() {
-    let scratch = vectorcraft_testkit::TempDir::new("pdfedit");
+    let scratch = vectorwaraq_testkit::TempDir::new("pdfedit");
     let mut s = rich();
     let path = tmp(&scratch, "art.ai");
     let r = s.execute("document.save", &json!({"path": path, "preserveEditing": false, "range": "1"})).unwrap();
@@ -143,7 +143,7 @@ fn ai_files_are_pdfs_that_save_and_reopen_editable() {
     let before = comparable(&s.doc().unwrap().doc);
     let bytes = std::fs::read(&path).unwrap();
     assert!(bytes.starts_with(b"%PDF"), ".ai is PDF-compatible");
-    assert!(vectorcraft_pdf::editing(&bytes).is_some_and(|e| e.intact), "always carries the document");
+    assert!(vectorwaraq_pdf::editing(&bytes).is_some_and(|e| e.intact), "always carries the document");
     assert_eq!(s.doc().unwrap().path.as_deref(), Some(path.as_str()), "the document takes the path");
     // Reopening restores it and keeps the path: Save writes .ai again.
     let r = s.execute("document.open", &json!({"path": path})).unwrap();
@@ -152,8 +152,8 @@ fn ai_files_are_pdfs_that_save_and_reopen_editable() {
     assert_eq!(s.doc().unwrap().path.as_deref(), Some(path.as_str()));
     s.execute("shape.rectangle", &json!({"x": 1, "y": 1, "width": 5, "height": 5})).unwrap();
     s.execute("document.save", &json!({})).unwrap();
-    let again = vectorcraft_pdf::editing(&std::fs::read(&path).unwrap()).unwrap();
-    assert_eq!(vectorcraft_format::load(&again.data).unwrap().layers, s.doc().unwrap().doc.layers);
+    let again = vectorwaraq_pdf::editing(&std::fs::read(&path).unwrap()).unwrap();
+    assert_eq!(vectorwaraq_format::load(&again.data).unwrap().layers, s.doc().unwrap().doc.layers);
     // Save As also writes a plain PDF (the document then saves back as PDF); PNG stays an export.
     assert_eq!(s.execute("document.save", &json!({"path": tmp(&scratch, "x.pdf")})).unwrap()["format"], "pdf");
     assert!(s.execute("document.save", &json!({"path": tmp(&scratch, "x.png")})).is_err(), "PNG is written with document.export");
@@ -170,14 +170,14 @@ fn ai_files_are_pdfs_that_save_and_reopen_editable() {
 /// As does, leaving the document's own path alone.
 #[test]
 fn exports_write_ai_as_save_as_does() {
-    let scratch = vectorcraft_testkit::TempDir::new("pdfedit");
+    let scratch = vectorwaraq_testkit::TempDir::new("pdfedit");
     let mut s = rich();
     let before = comparable(&s.doc().unwrap().doc);
     let path = tmp(&scratch, "exported.ai");
     let r = s.execute("document.export", &json!({"path": path})).unwrap();
     assert_eq!(r["format"], "ai", "{r}");
     let bytes = std::fs::read(&path).unwrap();
-    assert!(bytes.starts_with(b"%PDF") && vectorcraft_pdf::editing(&bytes).is_some_and(|e| e.intact), "PDF-compatible, carrying the document");
+    assert!(bytes.starts_with(b"%PDF") && vectorwaraq_pdf::editing(&bytes).is_some_and(|e| e.intact), "PDF-compatible, carrying the document");
     assert_eq!(s.doc().unwrap().path, None, "an export doesn't give the document a path");
     let r = s.execute("document.open", &json!({"path": path})).unwrap();
     assert_eq!((&r["format"], &r["restored"]), (&json!("ai"), &json!(true)), "{r}");
@@ -204,7 +204,7 @@ fn an_ai_with_an_artboard_past_14400_pt_reopens_at_its_size() {
     assert_eq!(open(&mut s, "big.ai", &ai)["restored"], true);
     assert_eq!(size(&s), (20_000.0, 10_000.0));
     // Picking its page opens the PDF part.
-    let r = s.execute("document.open", &json!({"name": "big.ai", "dataBase64": vectorcraft_format::base64_encode(&ai), "pages": "1"})).unwrap();
+    let r = s.execute("document.open", &json!({"name": "big.ai", "dataBase64": vectorwaraq_format::base64_encode(&ai), "pages": "1"})).unwrap();
     assert_eq!(r["restored"], false, "{r}");
     assert_eq!(size(&s), (20_000.0, 10_000.0));
 }
@@ -214,7 +214,7 @@ fn an_ai_with_an_artboard_past_14400_pt_reopens_at_its_size() {
 /// flattening would refuse, are never read.
 #[test]
 fn a_page_too_long_for_pdf_1_3_fails_before_the_flattening() {
-    let doc = vectorcraft_doc::Document::new(40_000.5, 300.0);
+    let doc = vectorwaraq_doc::Document::new(40_000.5, 300.0);
     let p = json!({"compatibility": "1.3", "thumbnails": true, "preserveEditing": true, "flattener": {"balance": 500}});
     let asked = std::cell::Cell::new(false);
     let native = || {
@@ -247,7 +247,7 @@ fn ait_templates_open_their_document_untitled() {
 /// from Template opens it as an untitled copy of the document, layers and art included.
 #[test]
 fn save_as_template_writes_an_ait_that_new_from_template_opens_untitled() {
-    let scratch = vectorcraft_testkit::TempDir::new("pdfedit");
+    let scratch = vectorwaraq_testkit::TempDir::new("pdfedit");
     let mut s = rich();
     s.execute("layer.new", &json!({"name": "Notes"})).unwrap();
     s.execute("shape.ellipse", &json!({"x": 20, "y": 120, "width": 40, "height": 30})).unwrap();
@@ -257,7 +257,7 @@ fn save_as_template_writes_an_ait_that_new_from_template_opens_untitled() {
     let r = s.execute("file.saveAsTemplate", &json!({"path": path})).unwrap();
     assert_eq!(r["format"], "ait", "{r}");
     let bytes = std::fs::read(&path).unwrap();
-    assert!(bytes.starts_with(b"%PDF") && vectorcraft_pdf::editing(&bytes).is_some_and(|e| e.intact), "PDF-compatible, carrying the document");
+    assert!(bytes.starts_with(b"%PDF") && vectorwaraq_pdf::editing(&bytes).is_some_and(|e| e.intact), "PDF-compatible, carrying the document");
     assert_eq!((s.doc().unwrap().path.as_deref(), s.doc().unwrap().is_dirty()), (None, true), "the document is unchanged");
     let r = s.execute("file.newFromTemplate", &json!({"path": path})).unwrap();
     assert_eq!(r["format"], "ait", "{r}");
@@ -268,7 +268,7 @@ fn save_as_template_writes_an_ait_that_new_from_template_opens_untitled() {
     let r = s.execute("file.saveAsTemplate", &json!({"format": "ait"})).unwrap();
     assert_eq!(r["format"], "ait", "{r}");
     assert!(r["name"].as_str().is_some_and(|n| n.ends_with(" template.ait")), "{r}");
-    assert!(vectorcraft_pdf::editing(&b64(&r)).is_some_and(|e| e.intact));
+    assert!(vectorwaraq_pdf::editing(&b64(&r)).is_some_and(|e| e.intact));
 }
 
 /// Save as Template writes a file named with its template format's extension: another format's
@@ -276,11 +276,11 @@ fn save_as_template_writes_an_ait_that_new_from_template_opens_untitled() {
 /// writes a `.ait`.
 #[test]
 fn save_as_template_names_its_file_after_the_template_format() {
-    let scratch = vectorcraft_testkit::TempDir::new("pdfedit");
+    let scratch = vectorwaraq_testkit::TempDir::new("pdfedit");
     let mut s = rich();
     for (name, format, saved) in [
         ("card.png", None, "card.vctemplate"),
-        ("card.vectorcraft", None, "card.vctemplate"),
+        ("card.vectorwaraq", None, "card.vctemplate"),
         ("card.ait", Some("template"), "card.vctemplate"),
         ("card.pdf", Some("ait"), "card.ait"),
         ("card v1.2", None, "card v1.2.vctemplate"),
@@ -294,7 +294,7 @@ fn save_as_template_names_its_file_after_the_template_format() {
         let bytes = std::fs::read(&want).unwrap_or_else(|e| panic!("{name}: {saved} not written: {e}"));
         let ait = saved.ends_with(".ait");
         assert_eq!(bytes.starts_with(b"%PDF"), ait, "{name}");
-        assert!(ait || vectorcraft_format::load(&bytes).is_ok_and(|d| d.template), "{name}: a native template");
+        assert!(ait || vectorwaraq_format::load(&bytes).is_ok_and(|d| d.template), "{name}: a native template");
         assert!(!std::path::Path::new(&typed).exists(), "{name}: nothing written under the typed name");
     }
     for (cmd, p) in [("file.saveAs", json!({"format": "ait"})), ("document.save", json!({"path": tmp(&scratch, "card.ait")}))] {
@@ -308,7 +308,7 @@ fn save_as_template_names_its_file_after_the_template_format() {
 /// nothing writes keeps its own error.
 #[test]
 fn exports_of_an_ait_name_save_as_template() {
-    let scratch = vectorcraft_testkit::TempDir::new("pdfedit");
+    let scratch = vectorwaraq_testkit::TempDir::new("pdfedit");
     let mut s = rich();
     let path = tmp(&scratch, "exported.ait");
     let _ = std::fs::remove_file(&path);
@@ -330,7 +330,7 @@ fn exports_of_an_ait_name_save_as_template() {
 /// file; `aiVersion` "pdf" writes the PDF-compatible template.
 #[test]
 fn save_as_template_refuses_a_legacy_ait() {
-    let scratch = vectorcraft_testkit::TempDir::new("pdfedit");
+    let scratch = vectorwaraq_testkit::TempDir::new("pdfedit");
     let mut s = rich();
     let path = tmp(&scratch, "legacy-ait/card.ait");
     let dir = std::path::Path::new(&path).parent().unwrap().to_path_buf();
@@ -348,7 +348,7 @@ fn save_as_template_refuses_a_legacy_ait() {
     let r = s.execute("file.saveAsTemplate", &json!({"path": path, "options": {"aiVersion": "pdf"}})).unwrap();
     assert_eq!(r["format"], "ait", "{r}");
     let bytes = std::fs::read(&path).unwrap();
-    assert!(bytes.starts_with(b"%PDF") && vectorcraft_pdf::editing(&bytes).is_some_and(|e| e.intact), "PDF-compatible, carrying the document");
+    assert!(bytes.starts_with(b"%PDF") && vectorwaraq_pdf::editing(&bytes).is_some_and(|e| e.intact), "PDF-compatible, carrying the document");
 }
 
 #[test]
@@ -356,20 +356,20 @@ fn standards_and_screens_leave_the_editing_data_out() {
     let mut s = rich();
     // Choosing PDF/A turns Preserve Editing off unless it is asked for, which PDF/A refuses.
     let pdf_a = b64(&s.execute("document.exportPdf", &json!({"standard": "pdfA2b"})).unwrap());
-    assert!(vectorcraft_pdf::editing(&pdf_a).is_none());
+    assert!(vectorwaraq_pdf::editing(&pdf_a).is_none());
     let e = s.execute("document.exportPdf", &json!({"standard": "pdfA2b", "preserveEditing": true})).unwrap_err();
     assert!(matches!(e, crate::EngineError::BadParams { .. }), "{e}");
     // Export for Screens writes a PDF per artboard for viewing.
     let r = s.execute("document.exportForScreens", &json!({"formats": [{"format": "pdf"}]})).unwrap();
-    let file = vectorcraft_format::base64_decode(r["files"][0]["dataBase64"].as_str().unwrap()).unwrap();
-    assert!(vectorcraft_pdf::editing(&file).is_none());
+    let file = vectorwaraq_format::base64_decode(r["files"][0]["dataBase64"].as_str().unwrap()).unwrap();
+    assert!(vectorwaraq_pdf::editing(&file).is_none());
 }
 
 #[test]
 fn save_dialogs_offer_every_format_save_writes() {
     let labels = |name: &str| save_filters(name).into_iter().map(|(l, _)| l).collect::<Vec<_>>();
     assert_eq!(labels("a.ai")[0], "PDF-compatible .ai");
-    assert_eq!(labels("a.vectorcraft").len(), SAVE_FORMATS.len());
+    assert_eq!(labels("a.vectorwaraq").len(), SAVE_FORMATS.len());
     assert_eq!(labels("a.svg")[0], "SVG");
     assert!(labels("a.png").is_empty() && labels("noext").is_empty(), "exports pick their own name");
     assert_eq!(save_format(Some("ai"), None).unwrap().id, "ai");
@@ -383,7 +383,7 @@ fn a_pdf_of_some_artboards_carries_no_editing_data() {
     s.execute("file.new", &json!({"width": 100, "height": 80, "artboards": 3})).unwrap();
     for (range, kept) in [("2", false), ("1,3", false), ("3,2,1", false), ("1-3", true), ("all", true)] {
         let v = s.execute("document.exportPdf", &json!({ "range": range })).unwrap();
-        assert_eq!(vectorcraft_pdf::editing(&b64(&v)).is_some(), kept, "{range}");
+        assert_eq!(vectorwaraq_pdf::editing(&b64(&v)).is_some(), kept, "{range}");
         let warned = v["warnings"].as_array().unwrap().iter().any(|w| w == super::pdf::EDITING_NEEDS_EVERY_ARTBOARD);
         assert_eq!(warned, !kept, "{range}: {v}");
     }
@@ -395,7 +395,7 @@ fn ai_export_of_some_artboards_keeps_only_those_pages() {
     s.execute("file.new", &json!({"width": 100, "height": 80, "artboards": 3})).unwrap();
     let r = s.execute("document.export", &json!({"format": "ai", "range": "2"})).unwrap();
     let bytes = b64(&r);
-    assert!(vectorcraft_pdf::editing(&bytes).is_none());
+    assert!(vectorwaraq_pdf::editing(&bytes).is_none());
     assert!(r["warnings"].as_array().unwrap().contains(&json!(super::pdf::EDITING_NEEDS_EVERY_ARTBOARD)));
     open(&mut s, "one.ai", &bytes);
     assert_eq!(s.doc().unwrap().doc.artboards.len(), 1);
@@ -450,7 +450,7 @@ fn an_ai_of_the_arts_bounds_carries_no_editing_data() {
     let mut s = art_outside_the_artboards();
     let before = comparable(&s.doc().unwrap().doc);
     let left_out = |v: &Value| v["warnings"].as_array().unwrap().iter().any(|w| w == super::save::AI_EDITING_NEEDS_THE_ARTBOARDS);
-    let scratch = vectorcraft_testkit::TempDir::new("pdfedit");
+    let scratch = vectorwaraq_testkit::TempDir::new("pdfedit");
     let path = tmp(&scratch, "art-bounds.ai");
     for extra in [json!({}), json!({"range": "2"}), json!({"editingData": false}), json!({"path": path})] {
         let mut params = json!({"format": "ai", "useArtboards": false});
@@ -458,10 +458,10 @@ fn an_ai_of_the_arts_bounds_carries_no_editing_data() {
         let r = s.execute("document.export", &params).unwrap();
         let bytes = if params.get("path").is_some() { std::fs::read(&path).unwrap() } else { b64(&r) };
         // One page, the visible art's bounds, whatever range names.
-        let pages = vectorcraft_pdf::import(&bytes).unwrap();
+        let pages = vectorwaraq_pdf::import(&bytes).unwrap();
         assert_eq!(pages.artboards.len(), 1, "{params}");
         assert_eq!((pages.artboards[0].rect.width(), pages.artboards[0].rect.height()), (30.0, 20.0), "{params}");
-        assert!(vectorcraft_pdf::editing(&bytes).is_none(), "{params}");
+        assert!(vectorwaraq_pdf::editing(&bytes).is_none(), "{params}");
         assert!(!carries_private_data(&bytes), "{params}");
         assert!(left_out(&r), "{params}: {r}");
         assert_eq!(comparable(&s.doc().unwrap().doc), before);
@@ -470,8 +470,8 @@ fn an_ai_of_the_arts_bounds_carries_no_editing_data() {
     for params in [json!({"format": "ai"}), json!({"format": "ai", "useArtboards": true})] {
         let r = s.execute("document.export", &params).unwrap();
         let bytes = b64(&r);
-        let editing = vectorcraft_pdf::editing(&bytes).expect("editing data");
-        assert_eq!(vectorcraft_format::load(&editing.data).unwrap().artboards.len(), 2, "{params}");
+        let editing = vectorwaraq_pdf::editing(&bytes).expect("editing data");
+        assert_eq!(vectorwaraq_format::load(&editing.data).unwrap().artboards.len(), 2, "{params}");
         assert!(carries_private_data(&bytes), "{params}");
         assert!(!left_out(&r), "{params}: {r}");
     }
@@ -511,15 +511,15 @@ fn a_preserve_editing_pdf_opens_with_its_halftone_radius_in_pixels() {
         let r = super::tests_svgedit::rect(&mut s, 10.0, 10.0);
         s.execute("effect.apply", &json!({"effect": "pixelate.colorHalftone", "params": {"maxRadius": 8}, "ids": [r]})).unwrap();
         if old {
-            // As VectorCraft 0.18 wrote it: the document model's version 1, the radius in points.
+            // As VectorWaraq 0.18 wrote it: the document model's version 1, the radius in points.
             std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc).version = 1;
         }
         let pdf = b64(&s.execute("document.exportPdf", &json!({})).unwrap());
         let opened = open(&mut s, "halftone.pdf", &pdf);
         assert_eq!(opened["restored"], json!(true), "{opened}");
         let d = &s.doc().unwrap().doc;
-        assert_eq!(d.version, vectorcraft_doc::FORMAT_VERSION);
-        let n = d.node(vectorcraft_doc::NodeId(r)).unwrap();
+        assert_eq!(d.version, vectorwaraq_doc::FORMAT_VERSION);
+        let n = d.node(vectorwaraq_doc::NodeId(r)).unwrap();
         n.appearance.effects.iter().find(|e| e.id == "pixelate.colorHalftone").and_then(|e| e.params["maxRadius"].as_f64()).unwrap()
     };
     // 8 pt at 300 ppi are 33⅓ px.
@@ -528,14 +528,14 @@ fn a_preserve_editing_pdf_opens_with_its_halftone_radius_in_pixels() {
 }
 
 /// The layers of `doc` as their names and the kinds and bounds of what they hold, rounded.
-fn outline(doc: &vectorcraft_doc::Document) -> Vec<String> {
-    fn walk(nodes: &[std::sync::Arc<vectorcraft_doc::Node>], depth: usize, out: &mut Vec<String>) {
+fn outline(doc: &vectorwaraq_doc::Document) -> Vec<String> {
+    fn walk(nodes: &[std::sync::Arc<vectorwaraq_doc::Node>], depth: usize, out: &mut Vec<String>) {
         for n in nodes {
             let b = n.visual_bounds().map(|b| [b.x0, b.y0, b.x1, b.y1].map(|v| v.round() as i64));
             let kind = match &n.kind {
-                vectorcraft_doc::NodeKind::Layer { .. } => "layer",
-                vectorcraft_doc::NodeKind::Group { .. } => "group",
-                vectorcraft_doc::NodeKind::Path { .. } => "path",
+                vectorwaraq_doc::NodeKind::Layer { .. } => "layer",
+                vectorwaraq_doc::NodeKind::Group { .. } => "group",
+                vectorwaraq_doc::NodeKind::Path { .. } => "path",
                 _ => "other",
             };
             out.push(format!("{depth} {kind} {:?} {} {b:?}", n.name, n.visible));
@@ -548,7 +548,7 @@ fn outline(doc: &vectorcraft_doc::Document) -> Vec<String> {
 }
 
 /// A `.ai` also carries the editing copy of its art that other apps read: opened without the
-/// VectorCraft document it carries, it gives back the same layers, groups and paths, its page
+/// VectorWaraq document it carries, it gives back the same layers, groups and paths, its page
 /// matching them. `editingData: false` leaves the copy out.
 #[test]
 fn ai_files_carry_an_editing_copy_for_other_apps() {
@@ -563,7 +563,7 @@ fn ai_files_carry_an_editing_copy_for_other_apps() {
     s.execute("shape.rectangle", &json!({"x": 120, "y": 50, "width": 60, "height": 40})).unwrap();
     let before = outline(&s.doc().unwrap().doc);
     let bytes = b64(&s.execute("document.export", &json!({"format": "ai"})).unwrap());
-    let private = vectorcraft_pdf::illustrator_data(&bytes, None).expect("the editing copy for other apps");
+    let private = vectorwaraq_pdf::illustrator_data(&bytes, None).expect("the editing copy for other apps");
     assert!(private.starts_with(b"%AI24_ZStandard_Data"));
     let opts = LoadOptions { native: false, ..Default::default() };
     let l = load::load_with("art.ai", &bytes, &opts).unwrap();
@@ -571,14 +571,14 @@ fn ai_files_carry_an_editing_copy_for_other_apps() {
     assert!(!l.warnings.iter().any(|w| w.contains("editing data")), "{:?}", l.warnings);
     assert_eq!(outline(&l.doc), before);
     let r = s.execute("document.export", &json!({"format": "ai", "editingData": false})).unwrap();
-    assert_eq!(vectorcraft_pdf::illustrator_data(&b64(&r), None), None);
+    assert_eq!(vectorwaraq_pdf::illustrator_data(&b64(&r), None), None);
     assert!(s.execute("document.export", &json!({"format": "ai", "editingData": "no"})).is_err());
 }
 
-/// A `.ai` whose editing copy for other apps differs from the VectorCraft document it carries (the
-/// copy leaves the live effect out) opens in VectorCraft from the VectorCraft document.
+/// A `.ai` whose editing copy for other apps differs from the VectorWaraq document it carries (the
+/// copy leaves the live effect out) opens in VectorWaraq from the VectorWaraq document.
 #[test]
-fn an_ai_file_opens_from_its_vectorcraft_document_when_the_editing_copy_differs() {
+fn an_ai_file_opens_from_its_vectorwaraq_document_when_the_editing_copy_differs() {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 200, "height": 100})).unwrap();
     let id = s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 40, "height": 30})).unwrap()["id"].as_u64().unwrap();
@@ -586,10 +586,10 @@ fn an_ai_file_opens_from_its_vectorcraft_document_when_the_editing_copy_differs(
     let r = s.execute("document.export", &json!({"format": "ai"})).unwrap();
     assert!(r["warnings"].to_string().contains("live effects"), "{r}");
     let bytes = b64(&r);
-    let effects = |doc: &vectorcraft_doc::Document| {
+    let effects = |doc: &vectorwaraq_doc::Document| {
         let mut out = vec![];
         doc.walk(|n| {
-            if matches!(n.kind, vectorcraft_doc::NodeKind::Path { .. }) {
+            if matches!(n.kind, vectorwaraq_doc::NodeKind::Path { .. }) {
                 out.push(n.appearance.effects.len());
             }
         });
@@ -606,9 +606,9 @@ fn an_ai_file_opens_from_its_vectorcraft_document_when_the_editing_copy_differs(
 /// The layers, groups, compound paths and paths of `doc` with their names, visibility, geometric
 /// bounds (rounded), transparency, clipping and opacity masks, one line each; a mask's art after
 /// its object.
-fn see_through_outline(doc: &vectorcraft_doc::Document) -> Vec<String> {
-    use vectorcraft_doc::NodeKind;
-    fn walk(nodes: &[std::sync::Arc<vectorcraft_doc::Node>], depth: usize, out: &mut Vec<String>) {
+fn see_through_outline(doc: &vectorwaraq_doc::Document) -> Vec<String> {
+    use vectorwaraq_doc::NodeKind;
+    fn walk(nodes: &[std::sync::Arc<vectorwaraq_doc::Node>], depth: usize, out: &mut Vec<String>) {
         for n in nodes {
             let kind = match &n.kind {
                 NodeKind::Layer { clip, .. } => format!("layer clip={clip}"),
@@ -685,7 +685,7 @@ fn see_through_session() -> Session {
 }
 
 /// The editing copy of `bytes` read alone, checked against its page.
-fn editing_copy(bytes: &[u8]) -> vectorcraft_doc::Document {
+fn editing_copy(bytes: &[u8]) -> vectorwaraq_doc::Document {
     let l = load::load_with("art.ai", bytes, &LoadOptions { native: false, ..Default::default() }).unwrap();
     assert!(l.editing_data && !l.restored, "{:?}", l.warnings);
     assert!(!l.warnings.iter().any(|w| w.contains("editing data")), "{:?}", l.warnings);
@@ -697,12 +697,12 @@ fn editing_copy(bytes: &[u8]) -> vectorcraft_doc::Document {
 /// writes the copy; the version 7 `.ai` keeps the compound path and the clipping group.
 #[test]
 fn transparency_clipping_and_opacity_masks_come_back_from_the_editing_copy() {
-    let scratch = vectorcraft_testkit::TempDir::new("pdfedit");
+    let scratch = vectorwaraq_testkit::TempDir::new("pdfedit");
     let mut s = see_through_session();
     let before = (*s.doc().unwrap().doc).clone();
     // The mask's art is one path, and it reads back as that path.
     let mut arts = vec![];
-    before.walk(|n| arts.extend(n.extras().mask.as_ref().map(|m| matches!(m.art.kind, vectorcraft_doc::NodeKind::Path { .. }))));
+    before.walk(|n| arts.extend(n.extras().mask.as_ref().map(|m| matches!(m.art.kind, vectorwaraq_doc::NodeKind::Path { .. }))));
     assert_eq!(arts, [true]);
     let want = see_through_outline(&before);
     for opts in [json!({"format": "ai"}), json!({"format": "ai", "compress": false}), json!({"format": "ai", "pdfCompatible": true})] {
@@ -734,15 +734,15 @@ fn transparency_clipping_and_opacity_masks_come_back_from_the_editing_copy() {
 /// gradient by its kind, its swatch link (`-` when it names no gradient swatch of `doc`), its stops
 /// (place, color, opacity, midpoint, swatch link and tint) and the gradient's place at the corners and
 /// center of the paint's bounds (rounded to hundredths); a pattern by its name and placement.
-fn paint_outline(doc: &vectorcraft_doc::Document) -> Vec<String> {
+fn paint_outline(doc: &vectorwaraq_doc::Document) -> Vec<String> {
     use std::sync::Arc;
-    use vectorcraft_color::Paint;
-    use vectorcraft_doc::{AppearanceItem, Node, NodeKind};
+    use vectorwaraq_color::Paint;
+    use vectorwaraq_doc::{AppearanceItem, Node, NodeKind};
     let link = |name: &Option<String>| match name.as_deref().and_then(|n| doc.swatch(n)) {
         Some(sw) if matches!(sw.paint, Paint::Gradient(_)) => sw.name.clone(),
         _ => "-".into(),
     };
-    let drawn = |p: &Paint, b: vectorcraft_geom::Rect| match p {
+    let drawn = |p: &Paint, b: vectorwaraq_geom::Rect| match p {
         Paint::Gradient(g) => {
             let geom = g.resolve(b);
             let at: Vec<f64> = [(b.x0, b.y0), (b.x1, b.y0), (b.x0, b.y1), (b.x1, b.y1), (b.center().x, b.center().y)]
@@ -805,8 +805,8 @@ fn paint_outline(doc: &vectorcraft_doc::Document) -> Vec<String> {
         match &sw.paint {
             // A gradient swatch reads back linked to itself.
             Paint::Gradient(g) => {
-                let own = Paint::Gradient(Box::new(vectorcraft_color::GradientPaint::new(g.gradient.clone())));
-                out.push(format!("swatch {} {}", sw.name, drawn(&own, vectorcraft_geom::Rect::ZERO)));
+                let own = Paint::Gradient(Box::new(vectorwaraq_color::GradientPaint::new(g.gradient.clone())));
+                out.push(format!("swatch {} {}", sw.name, drawn(&own, vectorwaraq_geom::Rect::ZERO)));
             }
             Paint::Pattern { pattern, .. } => out.push(format!("swatch {} pattern {pattern}", sw.name)),
             _ => {}
@@ -817,31 +817,31 @@ fn paint_outline(doc: &vectorcraft_doc::Document) -> Vec<String> {
 
 /// The images of `doc`'s art, one line each: its pixel size, where its corners land (rounded to
 /// hundredths), its link's path and relative path, and its pixels (RGBA).
-fn image_outline(doc: &vectorcraft_doc::Document) -> Vec<String> {
-    use vectorcraft_doc::NodeKind;
+fn image_outline(doc: &vectorwaraq_doc::Document) -> Vec<String> {
+    use vectorwaraq_doc::NodeKind;
     let mut out = vec![];
     doc.walk(|n| {
         if let NodeKind::Image(im) = &n.kind {
-            let r = vectorcraft_geom::Rect::new(0.0, 0.0, f64::from(im.width), f64::from(im.height));
+            let r = vectorwaraq_geom::Rect::new(0.0, 0.0, f64::from(im.width), f64::from(im.height));
             let corners = [(r.x0, r.y0), (r.x1, r.y0), (r.x0, r.y1)].map(|(x, y)| {
-                let p = im.xf * vectorcraft_geom::Point::new(x, y);
+                let p = im.xf * vectorwaraq_geom::Point::new(x, y);
                 ((p.x * 100.0).round() / 100.0, (p.y * 100.0).round() / 100.0)
             });
             let link = im.link.as_ref().map(|l| (l.path.clone(), l.relative.clone()));
             let pixels = doc
                 .image_blob(im)
                 .and_then(|b| {
-                    craft_image_codecs::decode(&b.bytes)
+                    waraq_image_codecs::decode(&b.bytes)
                         .map(|__cimg| {
                             let (__w, __h) = __cimg.dimensions();
                             match (__cimg.layout(), __cimg.sample_type()) {
-                                (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                                (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                                     image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                                 }
-                                (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                                (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                                     image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                                 }
-                                (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                                (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                                     image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                                 }
                                 _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -861,7 +861,7 @@ fn image_outline(doc: &vectorcraft_doc::Document) -> Vec<String> {
 /// the linked image keeps its path and its path relative to the document's folder.
 #[test]
 fn images_come_back_from_the_editing_copy() {
-    let scratch = vectorcraft_testkit::TempDir::new("pdfedit");
+    let scratch = vectorwaraq_testkit::TempDir::new("pdfedit");
     let dir = tmp(&scratch, "ai-images");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(format!("{dir}/art")).unwrap();
@@ -871,34 +871,34 @@ fn images_come_back_from_the_editing_copy() {
             let __dyn: image::DynamicImage = (image::RgbaImage::from_fn(w, h, |x, y| image::Rgba(f(x, y)))).into();
             let (__w, __h) = (__dyn.width(), __dyn.height());
             let (__layout, __sample, __raw) = match __dyn {
-                image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
                 image::DynamicImage::ImageLuma16(b) => (
-                    craft_image_codecs::ChannelLayout::Gray,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Gray,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageLumaA16(b) => (
-                    craft_image_codecs::ChannelLayout::GrayA,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::GrayA,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageRgb16(b) => (
-                    craft_image_codecs::ChannelLayout::Rgb,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Rgb,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageRgba16(b) => (
-                    craft_image_codecs::ChannelLayout::Rgba,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Rgba,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
-                other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+                other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
             };
-            let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-            craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+            let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+            waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
                 .map(|__b| out.extend_from_slice(&__b))
         }
         .unwrap();
@@ -908,7 +908,7 @@ fn images_come_back_from_the_editing_copy() {
     std::fs::write(&linked, png(5, 4, &|x, y| [(x * 50) as u8, (y * 60) as u8, 90, 255])).unwrap();
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 300, "height": 200})).unwrap();
-    let data = vectorcraft_format::base64_encode(&png(6, 3, &|x, y| [200, (x * 40) as u8, (y * 80) as u8, if x < 2 { 100 } else { 255 }]));
+    let data = vectorwaraq_format::base64_encode(&png(6, 3, &|x, y| [200, (x * 40) as u8, (y * 80) as u8, if x < 2 { 100 } else { 255 }]));
     s.execute("file.place", &json!({"name": "embedded.png", "dataBase64": data})).unwrap();
     // The placed image is selected.
     s.execute("object.rotate", &json!({"angle": 30})).unwrap();
@@ -937,8 +937,8 @@ fn images_come_back_from_the_editing_copy() {
 
 /// The type of `doc`'s art, one line each: its kind, point type's matrix or area type's frame on the
 /// document (rounded to hundredths), its characters, and each run's font, size and fill.
-fn type_outline(doc: &vectorcraft_doc::Document) -> Vec<String> {
-    use vectorcraft_doc::{NodeKind, TextKind};
+fn type_outline(doc: &vectorwaraq_doc::Document) -> Vec<String> {
+    use vectorwaraq_doc::{NodeKind, TextKind};
     let mut out = vec![];
     let round = |v: f64| (v * 100.0).round() / 100.0 + 0.0;
     doc.walk(|n| {
@@ -966,7 +966,7 @@ fn type_outline(doc: &vectorcraft_doc::Document) -> Vec<String> {
 /// for other apps alone as type, with every save option that writes the copy.
 #[test]
 fn type_comes_back_from_the_editing_copy() {
-    let scratch = vectorcraft_testkit::TempDir::new("pdfedit");
+    let scratch = vectorwaraq_testkit::TempDir::new("pdfedit");
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 300, "height": 200})).unwrap();
     s.execute("text.create", &json!({"x": 20, "y": 40, "text": "Hello\nWorld", "size": 24})).unwrap();
@@ -1056,7 +1056,7 @@ fn gradient_session() -> Session {
 /// gradient.
 #[test]
 fn gradients_and_patterns_come_back_from_the_editing_copy() {
-    let scratch = vectorcraft_testkit::TempDir::new("pdfedit");
+    let scratch = vectorwaraq_testkit::TempDir::new("pdfedit");
     let mut s = gradient_session();
     let before = (*s.doc().unwrap().doc).clone();
     let want = paint_outline(&before);
@@ -1089,11 +1089,11 @@ fn gradients_and_patterns_come_back_from_the_editing_copy() {
     // within 5% (version 7 writes a gradient stroke as its filled outline, so the objects differ),
     // except a spot color's tint, which version 7 writes through its CMYK equivalent: 70% of that
     // equivalent displays about 7% off the tint of the spot color.
-    let gradients = |doc: &vectorcraft_doc::Document| {
+    let gradients = |doc: &vectorwaraq_doc::Document| {
         let mut all = std::collections::BTreeMap::new();
         doc.walk(|node| {
             for it in node.appearance.items.iter() {
-                if let vectorcraft_color::Paint::Gradient(g) = it.paint() {
+                if let vectorwaraq_color::Paint::Gradient(g) = it.paint() {
                     let places: Vec<String> = g.gradient.stops.iter().map(|s| format!("{:.3}", s.offset)).collect();
                     let colors: Vec<([f32; 3], bool)> =
                         g.gradient.stops.iter().map(|s| (s.color.to_rgb(), s.swatch.is_some() && s.tint < 1.0)).collect();

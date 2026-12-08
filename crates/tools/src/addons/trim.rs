@@ -11,9 +11,9 @@
 pub mod plan;
 
 use serde_json::json;
-use vectorcraft_doc::NodeId;
-use vectorcraft_geom::{BezPath, PathData, Point, Rect};
-use vectorcraft_pathops::addons::pathtools as pt;
+use vectorwaraq_doc::NodeId;
+use vectorwaraq_geom::{BezPath, PathData, Point, Rect};
+use vectorwaraq_pathops::addons::pathtools as pt;
 
 use self::plan::{Limits, Pick, Stretches};
 use crate::builder::HIGHLIGHT_RED;
@@ -266,9 +266,9 @@ impl Tool for TrimTool {
 mod tests {
     use super::*;
     use crate::testutil::*;
-    use vectorcraft_doc::{Appearance, Document, Node, Selection};
-    use vectorcraft_geom::kurbo::{ParamCurve, PathSeg};
-    use vectorcraft_geom::shapes;
+    use vectorwaraq_doc::{Appearance, Document, Node, Selection};
+    use vectorwaraq_geom::kurbo::{ParamCurve, PathSeg};
+    use vectorwaraq_geom::shapes;
 
     fn ev(kind: PointerKind, x: f64, y: f64) -> PointerEvent {
         PointerEvent::new(kind, x, y)

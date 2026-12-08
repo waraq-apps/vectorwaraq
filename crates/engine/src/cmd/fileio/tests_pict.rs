@@ -3,12 +3,12 @@
 //! filters and the format list, and files that aren't pictures refused with a message.
 
 use serde_json::json;
-use vectorcraft_doc::NodeKind;
+use vectorwaraq_doc::NodeKind;
 
 use super::*;
 
 fn b64(bytes: &[u8]) -> String {
-    vectorcraft_format::base64_encode(bytes)
+    vectorwaraq_format::base64_encode(bytes)
 }
 
 /// A version 2 PICT file of a 200 × 100 pt frame: a red rectangle and a line.
@@ -63,7 +63,7 @@ fn file_place_places_a_picture_as_one_clipped_group() {
     let r = s.execute("file.place", &p).unwrap();
     assert_eq!((&r["format"], r["ids"].as_array().map(Vec::len)), (&json!("pict"), Some(1)), "{r}");
     let doc = &s.doc().unwrap().doc;
-    let group = doc.node(vectorcraft_doc::NodeId(r["ids"][0].as_u64().unwrap())).unwrap();
+    let group = doc.node(vectorwaraq_doc::NodeId(r["ids"][0].as_u64().unwrap())).unwrap();
     assert_eq!(group.name.as_deref(), Some("logo.pct"));
     let NodeKind::Group { clip: true, .. } = &group.kind else { panic!("a clipping group, got {:?}", group.kind) };
     let b = group.geometric_bounds().unwrap();
@@ -86,7 +86,7 @@ fn files_that_are_not_pictures_are_refused() {
 }
 
 fn data(r: &serde_json::Value) -> Vec<u8> {
-    vectorcraft_format::base64_decode(r["dataBase64"].as_str().expect("dataBase64")).unwrap()
+    vectorwaraq_format::base64_decode(r["dataBase64"].as_str().expect("dataBase64")).unwrap()
 }
 
 #[test]
@@ -116,7 +116,7 @@ fn document_export_writes_a_picture_that_opens_again() {
     });
     assert_eq!(paths.len(), 1);
     let b = paths[0].geometric_bounds().unwrap();
-    let want = vectorcraft_geom::Rect::new(10.0, 20.0, 40.0, 60.0);
+    let want = vectorwaraq_geom::Rect::new(10.0, 20.0, 40.0, 60.0);
     assert!([b.x0 - want.x0, b.y0 - want.y0, b.x1 - want.x1, b.y1 - want.y1].iter().all(|d| d.abs() < 0.07), "{b:?}");
     assert_eq!(paths[0].appearance.fill().and_then(|f| f.paint.color()).map(|c| c.to_rgba8(1.0)), Some([255, 0, 0, 255]));
     // Use Artboards: one picture each.

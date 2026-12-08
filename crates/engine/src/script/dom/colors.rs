@@ -10,7 +10,7 @@
 //! Components are checked when a color is assigned to an object, and a value out of range throws a
 //! `RangeError` with nothing changed.
 //!
-//! VectorCraft's own rules, which the help pages do not state: components left out count as 0,
+//! VectorWaraq's own rules, which the help pages do not state: components left out count as 0,
 //! and `new SpotColor()` starts with a `tint` of 100;
 //! `new cmykColor()` is the same as `new CMYKColor()`; `LabColor.l` is 0 to 100 and `a` and `b`
 //! are -128 to 128. `GrayColor.gray` runs from 0 (black) to 100 (white), as the GrayColor page
@@ -24,8 +24,8 @@
 use std::rc::Rc;
 
 use serde_json::Value;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_js::{Data, HostClass, HostError, HostFunction};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_js::{Data, HostClass, HostError, HostFunction};
 
 use super::{Link, current, num, text};
 

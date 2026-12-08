@@ -15,7 +15,7 @@ use skrifa::{GlyphId, MetadataProvider, Tag};
 
 use crate::GlyphImage;
 use crate::colr::ColourContent;
-use vectorcraft_doc::color::Color;
+use vectorwaraq_doc::color::Color;
 
 mod added;
 mod alternates;
@@ -45,7 +45,7 @@ pub use build::style_weight;
 use cache::GlyphCache;
 use cache::{CanonicalNames, GlyphColours, GlyphImages};
 pub use composite::{CompositeCoverage, LentCompositeFonts};
-use craft::font_catalog::Catalog;
+use waraq::font_catalog::Catalog;
 pub use dirs::{
     PlatformFontFiles, app_font_dir, set_app_font_dir, set_platform_font_files, set_platform_font_files_complete, set_user_font_dirs,
     set_user_font_dirs_confined, system_font_dirs, user_font_dirs,
@@ -103,7 +103,7 @@ pub struct FontDb {
     /// never depends on what ran before them. It also holds the bundled faces, added when the
     /// database is made and read from the binary in place.
     catalog: Arc<Catalog>,
-    /// Fonts files carried for their type ([`vectorcraft_doc::FileFonts`]): apart from the faces,
+    /// Fonts files carried for their type ([`vectorwaraq_doc::FileFonts`]): apart from the faces,
     /// so no family name, font menu, fallback or PostScript name lookup finds them.
     pub(super) file_faces: RwLock<FileFaces>,
     /// Keeps [`FontDb::canonical`]'s answers for names other than the loaded and installed
@@ -128,7 +128,7 @@ pub struct FontDb {
     /// Composite fonts (Type › Composite Fonts…) by lowercased name ([`FontDb::set_composite_font`]):
     /// type naming one as its family is set in its parts' fonts. A thread's guards can lend others
     /// in their place ([`FontDb::lend_composite_fonts`]).
-    composites: RwLock<HashMap<String, Arc<vectorcraft_doc::CompositeFont>>>,
+    composites: RwLock<HashMap<String, Arc<vectorwaraq_doc::CompositeFont>>>,
     /// The lookups of the custom character sets of the composite fonts held or lent, each built
     /// when first used.
     custom_classes: Mutex<composite::CustomClasses>,
@@ -393,7 +393,7 @@ mod bundled_catalog_tests {
     use super::*;
 
     fn bundled_in_catalog(catalog: &Catalog) -> usize {
-        catalog.faces().iter().filter(|f| f.source == craft::font_catalog::Source::Bundled).count()
+        catalog.faces().iter().filter(|f| f.source == waraq::font_catalog::Source::Bundled).count()
     }
 
     #[test]
@@ -404,11 +404,11 @@ mod bundled_catalog_tests {
         assert!(added > 0, "making the database adds the bundled fonts to the catalog");
         // The catalog reads each bundled face from the bytes in the binary, not from a copy.
         let embedded: Vec<*const u8> = super::face::BUNDLED.iter().map(|b| b.as_ptr()).collect();
-        for face in db.catalog.faces().iter().filter(|f| f.source == craft::font_catalog::Source::Bundled) {
+        for face in db.catalog.faces().iter().filter(|f| f.source == waraq::font_catalog::Source::Bundled) {
             let data = db.catalog.face_data(face).expect("a bundled face's bytes");
             let ptr = data.bytes().as_ptr();
             assert!(
-                embedded.contains(&ptr) || crate::craft_fonts::document_fonts().iter().any(|f| f.bytes.as_ptr() == ptr),
+                embedded.contains(&ptr) || crate::waraq_fonts::document_fonts().iter().any(|f| f.bytes.as_ptr() == ptr),
                 "{} {} is read from a copy of its font file",
                 face.family,
                 face.style
@@ -430,7 +430,7 @@ mod image_cache_tests {
         // Images as large as a font may make them: no test font has enough of those to fill the
         // budget, so they're made here.
         let image = || {
-            let blob = vectorcraft_doc::ImageBlob::png(vec![0; crate::bitmap::MAX_PNG_BYTES]);
+            let blob = vectorwaraq_doc::ImageBlob::png(vec![0; crate::bitmap::MAX_PNG_BYTES]);
             Some(Arc::new(GlyphImage { blob, width: 1, height: 1, xf: kurbo::Affine::IDENTITY }))
         };
         let mut cache = GlyphCache::default();

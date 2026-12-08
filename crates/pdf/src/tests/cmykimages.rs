@@ -4,22 +4,22 @@
 
 use std::sync::Arc;
 
-use craft::pdf::syntax::Pdf;
-use craft::pdf::syntax::object::{Array, Name, Object, Stream};
+use waraq::pdf::syntax::Pdf;
+use waraq::pdf::syntax::object::{Array, Name, Object, Stream};
 use serde_json::json;
-use vectorcraft_color::cms::{self, DEVICE_CMYK, GENERIC_CMYK, SRGB};
-use vectorcraft_color::{Color, Freeform, FreeformPoint, Gradient, GradientKind, GradientMethod, GradientPaint, GradientStop, Paint, Swatch};
-use vectorcraft_doc::cmyk::Inks;
-use vectorcraft_doc::{Appearance, ColorMode, Document, ImageBlob, ImageObject, Node, NodeKind};
-use vectorcraft_geom::{Affine, Point, Rect, shapes};
+use vectorwaraq_color::cms::{self, DEVICE_CMYK, GENERIC_CMYK, SRGB};
+use vectorwaraq_color::{Color, Freeform, FreeformPoint, Gradient, GradientKind, GradientMethod, GradientPaint, GradientStop, Paint, Swatch};
+use vectorwaraq_doc::cmyk::Inks;
+use vectorwaraq_doc::{Appearance, ColorMode, Document, ImageBlob, ImageObject, Node, NodeKind};
+use vectorwaraq_geom::{Affine, Point, Rect, shapes};
 
 use crate::*;
 
 /// `inks` (four bytes a pixel) as a CMYK JPEG: Adobe's inverted samples, with its marker.
 fn cmyk_jpeg(inks: &[u8], w: u16, h: u16) -> Vec<u8> {
-    let img = craft_image_codecs::Image::from_u8(u32::from(w), u32::from(h), craft_image_codecs::ChannelLayout::Cmyk, inks.to_vec()).unwrap();
-    let opts = craft_image_codecs::EncodeOptions { jpeg_quality: 100, embed_icc: false, embed_metadata: false, ..Default::default() };
-    craft_image_codecs::encode(&img, craft_image_codecs::Format::Jpeg, &opts).unwrap()
+    let img = waraq_image_codecs::Image::from_u8(u32::from(w), u32::from(h), waraq_image_codecs::ChannelLayout::Cmyk, inks.to_vec()).unwrap();
+    let opts = waraq_image_codecs::EncodeOptions { jpeg_quality: 100, embed_icc: false, embed_metadata: false, ..Default::default() };
+    waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Jpeg, &opts).unwrap()
 }
 
 fn flat(inks: [u8; 4], n: usize) -> Vec<u8> {
@@ -290,17 +290,17 @@ fn masked_cmyk_images_keep_their_inks_and_carry_the_mask_as_an_opacity_mask() {
         assert!(close(&blob.cmyk().unwrap().data, want, 0), "the inks as they were");
         let (mblob, mw, mh) = mask.expect("an opacity mask");
         assert_eq!((mw, mh), (2, 2));
-        let grey = craft_image_codecs::decode(&mblob.bytes)
+        let grey = waraq_image_codecs::decode(&mblob.bytes)
             .map(|__cimg| {
                 let (__w, __h) = __cimg.dimensions();
                 match (__cimg.layout(), __cimg.sample_type()) {
-                    (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
-                    (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
-                    (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
                     _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -423,7 +423,7 @@ fn image_doc(blob: ImageBlob, w: u32, h: u32) -> Document {
 /// CMYK samples every other reader sees, never prints on a separation.
 #[test]
 fn a_dcs_image_prints_each_plate_on_its_own_ink() {
-    use vectorcraft_doc::separated::{InkPlate, Separated};
+    use vectorwaraq_doc::separated::{InkPlate, Separated};
     let plate = |name: &str, cmyk: [f32; 4], data: [u8; 2]| InkPlate { name: name.into(), cmyk, data: data.to_vec() };
     let s = Separated::new(2, 1, vec![plate("Cyan", [0.0; 4], [255, 0]), plate("Spot Orange", [0.0, 0.6, 1.0, 0.0], [128, 0])]).unwrap();
     let mut d = image_doc(ImageBlob::separated_tiff(&s, None, &[]).unwrap(), 2, 1);
@@ -458,7 +458,7 @@ fn a_dcs_image_prints_each_plate_on_its_own_ink() {
 /// swatch kept in place of the plate's), not as the equivalent its file gives.
 #[test]
 fn a_dcs_spot_plate_printing_as_process_takes_the_documents_swatch() {
-    use vectorcraft_doc::separated::{InkPlate, Separated};
+    use vectorwaraq_doc::separated::{InkPlate, Separated};
     let plate = |name: &str, cmyk: [f32; 4], data: [u8; 2]| InkPlate { name: name.into(), cmyk, data: data.to_vec() };
     let s = Separated::new(2, 1, vec![plate("Cyan", [0.0; 4], [255, 0]), plate("Spot Orange", [0.0, 0.6, 1.0, 0.0], [0, 128])]).unwrap();
     let mut d = image_doc(ImageBlob::separated_tiff(&s, None, &[]).unwrap(), 2, 1);
@@ -492,7 +492,7 @@ fn a_dcs_spot_plate_printing_as_process_takes_the_documents_swatch() {
 /// its ink, while its other spot plate keeps printing on its ink.
 #[test]
 fn a_dcs_image_converts_only_the_spot_ink_chosen() {
-    use vectorcraft_doc::separated::{InkPlate, Separated};
+    use vectorwaraq_doc::separated::{InkPlate, Separated};
     let plate = |name: &str, cmyk: [f32; 4], data: [u8; 2]| InkPlate { name: name.into(), cmyk, data: data.to_vec() };
     let s = Separated::new(
         2,
@@ -558,17 +558,17 @@ fn the_output_settings_convert_cmyk_images_and_compression_recompresses_them_in_
     let (w, blob, _) = first(json!({"output": {"conversion": "destination", "destination": SRGB}}));
     assert_eq!(w.space, "DeviceRGB");
     let shown = source.cmyk_to_srgb(ink.map(|v| v as f32 / 255.0), false).map(|v| (v * 255.0).round() as u8);
-    let px = craft_image_codecs::decode(&blob.bytes)
+    let px = waraq_image_codecs::decode(&blob.bytes)
         .map(|__cimg| {
             let (__w, __h) = __cimg.dimensions();
             match (__cimg.layout(), __cimg.sample_type()) {
-                (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
                 _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -620,17 +620,17 @@ fn cmyk_profile(edit: impl FnOnce(&mut Vec<u8>)) -> Vec<u8> {
 
 /// `inks` (four bytes a pixel) as a CMYK JPEG carrying `icc` in its `ICC_PROFILE` segments.
 fn cmyk_jpeg_with(inks: &[u8], w: u16, h: u16, icc: &[u8]) -> Vec<u8> {
-    let mut img = craft_image_codecs::Image::from_u8(u32::from(w), u32::from(h), craft_image_codecs::ChannelLayout::Cmyk, inks.to_vec()).unwrap();
+    let mut img = waraq_image_codecs::Image::from_u8(u32::from(w), u32::from(h), waraq_image_codecs::ChannelLayout::Cmyk, inks.to_vec()).unwrap();
     img.icc = Some(icc.to_vec());
-    let opts = craft_image_codecs::EncodeOptions { jpeg_quality: 100, embed_icc: true, embed_metadata: false, ..Default::default() };
-    craft_image_codecs::encode(&img, craft_image_codecs::Format::Jpeg, &opts).unwrap()
+    let opts = waraq_image_codecs::EncodeOptions { jpeg_quality: 100, embed_icc: true, embed_metadata: false, ..Default::default() };
+    waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Jpeg, &opts).unwrap()
 }
 
 /// A CMYK TIFF of `w` × `h` pixels of `ink` carrying `icc` as its tag 34675 (written as Open
 /// stores a CMYK JPEG that carries one).
 fn cmyk_tiff_with(ink: [u8; 4], w: u16, h: u16, icc: &[u8]) -> ImageBlob {
     let jpg = cmyk_jpeg_with(&flat(ink, usize::from(w) * usize::from(h)), w, h, icc);
-    let (tiff, _) = vectorcraft_doc::cmyk::turned_cmyk(&jpg, image::metadata::Orientation::NoTransforms, None).unwrap();
+    let (tiff, _) = vectorwaraq_doc::cmyk::turned_cmyk(&jpg, image::metadata::Orientation::NoTransforms, None).unwrap();
     let blob = ImageBlob::new("image/tiff", tiff);
     assert_eq!(blob.cmyk_icc_profile().as_deref(), Some(icc), "the TIFF carries the profile");
     blob
@@ -843,7 +843,7 @@ fn a_set_dont_include_profiles_takes_a_cmyk_jpegs_profile_out() {
     let (w, bytes) = export(s.clone());
     assert_eq!((w.space.as_str(), w.filter.as_deref()), ("DeviceCMYK", Some("DCTDecode")), "{s}");
     assert!(!segment(&w.data) && w.data.len() < jpg.len(), "{s}: no ICC_PROFILE segment is left");
-    assert!(w.data == vectorcraft_doc::cmyk::jpeg_without_icc(&jpg).unwrap(), "{s}: the other segments and the scan unchanged");
+    assert!(w.data == vectorwaraq_doc::cmyk::jpeg_without_icc(&jpg).unwrap(), "{s}: the other segments and the scan unchanged");
     assert_eq!(blobs(&import(&bytes).unwrap())[0].cmyk().unwrap().data, ImageBlob::new("image/jpeg", jpg.clone()).cmyk().unwrap().data);
     let s = json!({"output": {"profiles": "none"}, "compression": {"color": {"downsample": "bicubic", "ppi": 72.0, "abovePpi": 100.0}}});
     let (w, _) = export(s.clone());
@@ -851,13 +851,13 @@ fn a_set_dont_include_profiles_takes_a_cmyk_jpegs_profile_out() {
     // A PDF/X file whose CMYK colors are DeviceCMYK takes the profile out of a JPEG it untags.
     let s = json!({"standard": "pdfX4", "output": {"profiles": "none"}});
     let (w, _) = export(s.clone());
-    assert!(w.space == "DeviceCMYK" && w.data == vectorcraft_doc::cmyk::jpeg_without_icc(&jpg).unwrap(), "{s}: {w:?}");
+    assert!(w.space == "DeviceCMYK" && w.data == vectorwaraq_doc::cmyk::jpeg_without_icc(&jpg).unwrap(), "{s}: {w:?}");
     let working = cms::icc_bytes(&cms::active_settings().cmyk).unwrap();
     let own = cmyk_jpeg_with(&flat(ink, 64 * 64), 64, 64, &working);
     let d = image_doc(ImageBlob::new("image/jpeg", own.clone()), 64, 64);
     let out = export_with_report(&d, &opts(json!({"standard": "pdfX4"}))).unwrap();
     let w: Vec<Written> = written(&out.bytes).into_iter().filter(|w| w.space != "DeviceGray").collect();
-    assert!(w.len() == 1 && w[0].space == "DeviceCMYK" && w[0].data == vectorcraft_doc::cmyk::jpeg_without_icc(&own).unwrap(), "{w:?}");
+    assert!(w.len() == 1 && w[0].space == "DeviceCMYK" && w[0].data == vectorwaraq_doc::cmyk::jpeg_without_icc(&own).unwrap(), "{w:?}");
 }
 
 /// A CMYK JPEG kept as it is whose header declares far more pixels than the app reads is left out
@@ -929,7 +929,7 @@ fn group_profiles(bytes: &[u8]) -> Vec<Option<Vec<u8>>> {
             let cs: i32 = cs.trim_start().split(' ').next().unwrap().parse().unwrap();
             let space = text.split(&format!("\n{cs} 0 obj\n")).nth(1).unwrap();
             let stream: i32 = space.strip_prefix("[/ICCBased ").unwrap().split(' ').next().unwrap().parse().unwrap();
-            let profile = file.xref().get::<Stream<'_>>(craft::pdf::syntax::object::ObjectIdentifier::new(stream, 0)).unwrap();
+            let profile = file.xref().get::<Stream<'_>>(waraq::pdf::syntax::object::ObjectIdentifier::new(stream, 0)).unwrap();
             Some(profile.decoded().unwrap().into_owned())
         })
         .collect()
@@ -1138,7 +1138,7 @@ fn masked_doc(mask: Vec<u8>, clip: bool, invert: bool) -> Document {
             pixels: None,
         }))
     };
-    let mut mask = vectorcraft_doc::OpacityMask::new(Node::new(d.alloc_id(), image("alpha")), clip);
+    let mut mask = vectorwaraq_doc::OpacityMask::new(Node::new(d.alloc_id(), image("alpha")), clip);
     mask.invert = invert;
     let n = Node::new(d.alloc_id(), image("img")).with_mask(Some(Box::new(mask)));
     let l = d.layers[0].id;
@@ -1170,34 +1170,34 @@ fn png(img: impl Into<image::DynamicImage>) -> Vec<u8> {
         let __dyn: image::DynamicImage = img.into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| out.extend_from_slice(&__b))
     }
     .unwrap();
@@ -1240,13 +1240,13 @@ fn a_distorted_cmyk_image_and_its_grid_mask_with_the_same_corners_write_it_as_it
         let n = d.node_mut(id).unwrap();
         n.extras_mut().mask = Some(mask);
         if color_masked {
-            n.extras_mut().color_mask = Some(Box::new(vectorcraft_doc::color_mask::ColorMask {
+            n.extras_mut().color_mask = Some(Box::new(vectorwaraq_doc::color_mask::ColorMask {
                 key: "shown".into(),
                 from: "img".into(),
-                background: vectorcraft_doc::color_mask::MaskBackground::Colors,
+                background: vectorwaraq_doc::color_mask::MaskBackground::Colors,
                 colors: vec![[255, 255, 255]],
                 contiguous: false,
-                measure: vectorcraft_doc::color_mask::MaskMatch::Distance,
+                measure: vectorwaraq_doc::color_mask::MaskMatch::Distance,
                 tolerance: 0.0,
                 softness: 0.0,
             }));
@@ -1289,7 +1289,7 @@ fn a_distorted_cmyk_image_with_its_grid_mask_is_resampled_for_the_size_of_its_pi
         if masked {
             let mut art = Node::new(d.alloc_id(), image("alpha"));
             art.set_image_corners(q).unwrap();
-            n = n.with_mask(Some(Box::new(vectorcraft_doc::OpacityMask::new(art, true))));
+            n = n.with_mask(Some(Box::new(vectorwaraq_doc::OpacityMask::new(art, true))));
         }
         n.set_image_corners(q).unwrap();
         let l = d.layers[0].id;
@@ -1326,13 +1326,13 @@ fn a_color_masked_cmyk_image_with_a_grid_mask_keeps_its_hidden_colors_hidden() {
         }
         let n = d.node_mut(id).unwrap();
         n.extras_mut().mask = Some(mask);
-        n.extras_mut().color_mask = Some(Box::new(vectorcraft_doc::color_mask::ColorMask {
+        n.extras_mut().color_mask = Some(Box::new(vectorwaraq_doc::color_mask::ColorMask {
             key: "shown".into(),
             from: "img".into(),
-            background: vectorcraft_doc::color_mask::MaskBackground::Colors,
+            background: vectorwaraq_doc::color_mask::MaskBackground::Colors,
             colors: vec![[255, 255, 255]],
             contiguous: false,
-            measure: vectorcraft_doc::color_mask::MaskMatch::Distance,
+            measure: vectorwaraq_doc::color_mask::MaskMatch::Distance,
             tolerance: 0.0,
             softness: 0.0,
         }));
@@ -1358,13 +1358,13 @@ fn a_color_masked_grid_mask_image_writes_the_pixels_it_shows_as_the_smask() {
     let id = d.layers[0].children().unwrap()[0].id;
     let mut mask = d.node(id).unwrap().extras().mask.clone().unwrap();
     let art = std::sync::Arc::make_mut(&mut mask.art);
-    art.extras_mut().color_mask = Some(Box::new(vectorcraft_doc::color_mask::ColorMask {
+    art.extras_mut().color_mask = Some(Box::new(vectorwaraq_doc::color_mask::ColorMask {
         key: "shown".into(),
         from: "alpha".into(),
-        background: vectorcraft_doc::color_mask::MaskBackground::Colors,
+        background: vectorwaraq_doc::color_mask::MaskBackground::Colors,
         colors: vec![[64, 64, 64]],
         contiguous: false,
-        measure: vectorcraft_doc::color_mask::MaskMatch::Distance,
+        measure: vectorwaraq_doc::color_mask::MaskMatch::Distance,
         tolerance: 0.0,
         softness: 0.0,
     }));
@@ -1393,7 +1393,7 @@ fn a_pixelated_cmyk_image_with_its_grid_mask_asks_viewers_not_to_smooth_it() {
             };
             NodeKind::Image(Box::new(im))
         };
-        let mask = vectorcraft_doc::OpacityMask::new(Node::new(d.alloc_id(), image("alpha")), true);
+        let mask = vectorwaraq_doc::OpacityMask::new(Node::new(d.alloc_id(), image("alpha")), true);
         let mut n = Node::new(d.alloc_id(), image("img")).with_mask(Some(Box::new(mask)));
         n.extras_mut().pixelated = pixelated;
         let l = d.layers[0].id;
@@ -1599,17 +1599,17 @@ fn freeform_gradients_of_lab_points_are_written_as_their_lab_mix() {
     let out = export_with_report(&d, &opts(json!({}))).unwrap();
     assert_eq!(written(&out.bytes)[0].space, "DeviceRGB");
     let back = import(&out.bytes).unwrap();
-    let px = craft_image_codecs::decode(&all_images(&back)[0].bytes)
+    let px = waraq_image_codecs::decode(&all_images(&back)[0].bytes)
         .map(|__cimg| {
             let (__w, __h) = __cimg.dimensions();
             match (__cimg.layout(), __cimg.sample_type()) {
-                (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
                 _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),

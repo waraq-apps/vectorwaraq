@@ -4,10 +4,10 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use vectorcraft_color::Color;
-use vectorcraft_color::harmony::{self, THEME_SIZE};
-use vectorcraft_color::recolor::ColorKey;
-use vectorcraft_tools::params::color_json;
+use vectorwaraq_color::Color;
+use vectorwaraq_color::harmony::{self, THEME_SIZE};
+use vectorwaraq_color::recolor::ColorKey;
+use vectorwaraq_tools::params::color_json;
 
 use super::{CommandSpec, Result, Session, always, bad, cmd, color_value, has_doc, str_param};
 

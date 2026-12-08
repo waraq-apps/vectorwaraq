@@ -63,7 +63,7 @@ fn a_compound_path_is_one_step_and_a_path_in_a_group_is_one_too() {
     select(&mut s, &[a, b]);
     let compound = s.execute("object.compoundPath.make", &json!({})).unwrap()["id"].as_u64().unwrap();
     let p = step_for(&mut s, compound);
-    let member = s.doc().unwrap().doc.children(Some(vectorcraft_doc::NodeId(compound))).unwrap()[0].id.0;
+    let member = s.doc().unwrap().doc.children(Some(vectorwaraq_doc::NodeId(compound))).unwrap()[0].id.0;
     select(&mut s, &[member]);
     assert_eq!(stored_path_step(s.doc().unwrap()).unwrap_err(), "select one whole path or compound path", "a member alone is not stored");
     s.execute("select.none", &json!({})).unwrap();
@@ -101,16 +101,16 @@ fn only_one_whole_path_that_can_be_selected_is_stored() {
     select(&mut s, &[a]);
     s.execute("object.lock", &json!({})).unwrap();
     let mut st = s.doc().unwrap().clone();
-    st.selection.objects = vec![vectorcraft_doc::NodeId(a)];
+    st.selection.objects = vec![vectorwaraq_doc::NodeId(a)];
     assert_eq!(stored_path_step(&st).unwrap_err(), "the path is hidden or locked, or cannot be selected here");
     let guide = {
         let mut d = (*st.doc).clone();
-        if let Some(vectorcraft_doc::NodeKind::Path { guide, .. }) = d.node_mut(vectorcraft_doc::NodeId(a)).map(|n| &mut n.kind) {
+        if let Some(vectorwaraq_doc::NodeKind::Path { guide, .. }) = d.node_mut(vectorwaraq_doc::NodeId(a)).map(|n| &mut n.kind) {
             *guide = true;
         }
         d
     };
-    assert!(path_fingerprint(guide.node(vectorcraft_doc::NodeId(a)).unwrap()).is_none(), "a guide is not stored");
+    assert!(path_fingerprint(guide.node(vectorwaraq_doc::NodeId(a)).unwrap()).is_none(), "a guide is not stored");
 }
 
 #[test]
@@ -153,9 +153,9 @@ fn a_path_on_a_locked_artboard_is_refused_in_isolation_mode_too() {
     s.execute("artboard.new", &json!({"x": 0, "y": 0, "width": 300, "height": 200})).unwrap();
     s.execute("artboard.setProps", &json!({"index": 1, "locked": true})).unwrap();
     assert!(s.doc().unwrap().isolation.is_some(), "the group stays isolated");
-    assert!(s.doc().unwrap().doc.on_locked_artboard(vectorcraft_doc::NodeId(a)), "the path is on the locked artboard");
+    assert!(s.doc().unwrap().doc.on_locked_artboard(vectorwaraq_doc::NodeId(a)), "the path is on the locked artboard");
     let mut st = s.doc().unwrap().clone();
-    st.selection.objects = vec![vectorcraft_doc::NodeId(a)];
+    st.selection.objects = vec![vectorwaraq_doc::NodeId(a)];
     assert_eq!(stored_path_step(&st).unwrap_err(), "the path is hidden or locked, or cannot be selected here", "capture");
     let before = selected(&s);
     let e = s.execute("select.storedPath", &p).unwrap_err().to_string();

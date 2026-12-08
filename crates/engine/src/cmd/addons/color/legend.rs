@@ -4,9 +4,9 @@
 //! step.
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint, cms::Model};
-use vectorcraft_doc::{Appearance, AreaFit, Node, NodeKind, TextKind, TextObject};
-use vectorcraft_geom::{Point, Rect, shapes};
+use vectorwaraq_color::{Color, Paint, cms::Model};
+use vectorwaraq_doc::{Appearance, AreaFit, Node, NodeKind, TextKind, TextObject};
+use vectorwaraq_geom::{Point, Rect, shapes};
 
 use super::super::super::{CommandSpec, bad, cmd, has_doc};
 use crate::{Result, Session};
@@ -107,8 +107,8 @@ fn legend(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let st = s.doc()?;
     let doc = &st.doc;
-    let colour = |w: &&vectorcraft_color::Swatch| w.paint.color().is_some();
-    let swatches: Vec<vectorcraft_color::Swatch> = match p.get("names") {
+    let colour = |w: &&vectorwaraq_color::Swatch| w.paint.color().is_some();
+    let swatches: Vec<vectorwaraq_color::Swatch> = match p.get("names") {
         None | Some(Value::Null) => doc.swatches_iter().filter(colour).cloned().collect(),
         Some(Value::Array(a)) => {
             let mut out = vec![];

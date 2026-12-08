@@ -1,16 +1,16 @@
 //! Edit → Edit Colors → Overprint Black… opens its parameter dialog, which applies the command.
 
 use serde_json::json;
-use vectorcraft_doc::NodeId;
-use vectorcraft_engine::Session;
+use vectorwaraq_doc::NodeId;
+use vectorwaraq_engine::Session;
 
 use super::nativeoptions::{answer, host, pass};
 use super::picks::open_dialogs;
-use crate::{VectorcraftApp, menus};
+use crate::{VectorwaraqApp, menus};
 
 #[test]
 fn overprint_black_menu_opens_the_dialog() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     host(&mut app);
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     let id = NodeId(app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap()["id"].as_u64().unwrap());

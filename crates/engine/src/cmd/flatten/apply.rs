@@ -48,7 +48,7 @@ impl Lines {
         if t.xf.determinant().abs() < 1e-12 {
             return None;
         }
-        let layout = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t);
+        let layout = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t);
         if layout.on_path {
             return None;
         }
@@ -109,7 +109,7 @@ pub(super) fn plan(src: &Document, roots: &[NodeId], o: &FlattenOptions, render:
     // Geometry effects first: what is left on the art are raster effects.
     let baked = effects::bake_document(&tmp).unwrap_or(tmp);
     let art: Vec<Node> = baked.layers[0].children().into_iter().flatten().map(|a| (**a).clone()).collect();
-    let mut sc = Scratch { brushes: vectorcraft_brush::library(&baked), doc: baked.clone() };
+    let mut sc = Scratch { brushes: vectorwaraq_brush::library(&baked), doc: baked.clone() };
     let plain: Vec<Node> = art.iter().map(|n| sc.plain(n)).collect();
     // Each object as its clip groups and clipping layers show it.
     let clipped: Vec<Node> = plain.iter().zip(roots).map(|(n, id)| clipped_by_ancestors(src, *id, n, None)).collect();
@@ -123,11 +123,11 @@ pub(super) fn plan(src: &Document, roots: &[NodeId], o: &FlattenOptions, render:
         transparent: roots.iter().zip(&see_through).filter(|(_, t)| **t).map(|(id, _)| *id).collect(),
     };
     // Baking above stopped early when cancelled; each group is a place to stop (a plan changes nothing).
-    vectorcraft_doc::cancel::check()?;
+    vectorwaraq_doc::cancel::check()?;
     let mut queue = groups(src, roots, &plain, &reaches, &see_through, o)?;
     queue.reverse();
     while let Some(g) = queue.pop() {
-        vectorcraft_doc::cancel::check()?;
+        vectorwaraq_doc::cancel::check()?;
         // A group that stays inside the clip groups and clipping layers of its topmost object
         // replaces only the objects inside them, over the others, which are flattened on their own.
         let (g, under) = match inside_and_under(src, roots, &g) {
@@ -149,7 +149,7 @@ pub(super) fn plan(src: &Document, roots: &[NodeId], o: &FlattenOptions, render:
         // Art under an opacity mask, effects or a knockout group is left out: the group can't draw it
         // as those do.
         let drawn_plainly = |i: usize| {
-            own_layers(src, roots[i], top).iter().all(|a| !masked(a) && !has_effects(a) && !matches!(a.knockout, vectorcraft_doc::Knockout::On))
+            own_layers(src, roots[i], top).iter().all(|a| !masked(a) && !has_effects(a) && !matches!(a.knockout, vectorwaraq_doc::Knockout::On))
         };
         let under_shown = under.iter().copied().filter(|&i| backdrop && Some(layer_state(src, roots[i])) == state && !blends(i) && drawn_plainly(i));
         let composited: Vec<usize> = under_shown.chain(g.iter().copied()).collect();
@@ -635,15 +635,15 @@ fn render_raster(doc: &Document, art: &[Node], rect: Rect, ppi: f64, clip: Optio
     );
     let xf = Affine::translate(region.origin().to_vec2()) * Affine::scale(1.0 / scale);
     let tmp = isolated_doc(doc, art.to_vec());
-    let mut r = vectorcraft_render::Renderer::new();
+    let mut r = vectorwaraq_render::Renderer::new();
     let no_alpha = o.no_transparency.is_some() && clip.is_some() && !o.preserve_alpha;
     if no_alpha && doc.color_mode == ColorMode::Cmyk {
         // Drawn as inks over the paper: as screen colours, the file would separate them again,
         // and a CMYK colour comes back with other inks (K moves into C, M and Y).
-        let opts = vectorcraft_render::RenderOptions { background: Some([255; 4]), skip_templates: true, ..Default::default() };
+        let opts = vectorwaraq_render::RenderOptions { background: Some([255; 4]), skip_templates: true, ..Default::default() };
         let inks = r.render_region_inks(&tmp, region, scale, &opts);
-        vectorcraft_doc::cancel::check()?;
-        let (width, height) = vectorcraft_render::region_pixels(region, scale);
+        vectorwaraq_doc::cancel::check()?;
+        let (width, height) = vectorwaraq_render::region_pixels(region, scale);
         // Past the size of a CMYK image: drawn in screen colours, below.
         if let Some(blob) = Inks::new(width, height, inks).and_then(|i| ImageBlob::cmyk_tiff(&i)) {
             return Ok(Raster { blob, width, height, xf, clip });
@@ -651,7 +651,7 @@ fn render_raster(doc: &Document, art: &[Node], rect: Rect, ppi: f64, clip: Optio
     }
     let mut img = r.render_region(&tmp, region, scale, !o.preserve_alpha);
     // The drawing stops early when cancelled: this image is not whole.
-    vectorcraft_doc::cancel::check()?;
+    vectorwaraq_doc::cancel::check()?;
     if no_alpha {
         // Without transparency the clip alone shapes the image: it is opaque, over white (its
         // edge pixels too).
@@ -694,16 +694,16 @@ fn render_raster(doc: &Document, art: &[Node], rect: Rect, ppi: f64, clip: Optio
     }
     // The PNG is written with fast compression: the exports that flatten (EPS, PDF 1.3) decode it
     // again right away.
-    let raw = craft_image_codecs::Image::from_raw(
+    let raw = waraq_image_codecs::Image::from_raw(
         img.width,
         img.height,
-        craft_image_codecs::ChannelLayout::Rgba,
-        craft_image_codecs::SampleType::U8,
+        waraq_image_codecs::ChannelLayout::Rgba,
+        waraq_image_codecs::SampleType::U8,
         img.to_straight(),
     )
     .map_err(|e| EngineError::Other(format!("Flatten Transparency: {e}")))?;
-    let opts = craft_image_codecs::EncodeOptions { png_compression: craft_image_codecs::PngCompression::Fast, ..Default::default() };
-    let png = craft_image_codecs::encode(&raw, craft_image_codecs::Format::Png, &opts)
+    let opts = waraq_image_codecs::EncodeOptions { png_compression: waraq_image_codecs::PngCompression::Fast, ..Default::default() };
+    let png = waraq_image_codecs::encode(&raw, waraq_image_codecs::Format::Png, &opts)
         .map_err(|e| EngineError::Other(format!("Flatten Transparency: {e}")))?;
     Ok(Raster { blob: ImageBlob::new("image/png", png), width: img.width, height: img.height, xf, clip })
 }
@@ -713,7 +713,7 @@ fn render_raster(doc: &Document, art: &[Node], rect: Rect, ppi: f64, clip: Optio
 /// each side and is rounded up to whole pixels).
 fn raster_scale(rect: Rect, ppi: f64) -> f64 {
     let scale = (ppi / 72.0).min((MAX_PIXELS / (rect.width() * rect.height()).max(1.0)).sqrt());
-    scale.min((f64::from(vectorcraft_render::MAX_RASTER_SIDE) - 4.0) / rect.width().max(rect.height()).max(1.0))
+    scale.min((f64::from(vectorwaraq_render::MAX_RASTER_SIDE) - 4.0) / rect.width().max(rect.height()).max(1.0))
 }
 
 /// `n` at full opacity with Normal blending throughout (objects, fills and strokes).
@@ -802,7 +802,7 @@ pub(crate) fn flatten_expanded(doc: &Document, o: &FlattenOptions) -> Result<Opt
         }
         return Ok(None);
     }
-    apply(&mut d, &mut vectorcraft_doc::Selection::default(), plan, o)?;
+    apply(&mut d, &mut vectorwaraq_doc::Selection::default(), plan, o)?;
     if o.no_transparency.is_some() {
         for l in &mut d.layers {
             sanitize_container_transparency(Arc::make_mut(l));
@@ -904,7 +904,7 @@ fn sanitize_container_transparency(n: &mut Node) {
 
 // ---------- apply ----------
 
-pub(super) fn apply(d: &mut Document, sel: &mut vectorcraft_doc::Selection, plan: Plan, o: &FlattenOptions) -> Result<(Vec<NodeId>, usize, usize)> {
+pub(super) fn apply(d: &mut Document, sel: &mut vectorwaraq_doc::Selection, plan: Plan, o: &FlattenOptions) -> Result<(Vec<NodeId>, usize, usize)> {
     let (mut vector, mut rasterized) = (0, 0);
     let (mut ids, mut flat) = (vec![], vec![]);
     // The groups replace their objects in one pass at the end. When an object is listed twice or
@@ -978,7 +978,7 @@ pub(super) fn apply(d: &mut Document, sel: &mut vectorcraft_doc::Selection, plan
     for (layer, guide) in guides {
         d.insert(Some(layer), usize::MAX, guide)?;
     }
-    let brushes = if o.strokes_to_outlines { vectorcraft_brush::library(d) } else { vec![] };
+    let brushes = if o.strokes_to_outlines { vectorwaraq_brush::library(d) } else { vec![] };
     for k in plan.work {
         ids.push(outline_kept(d, &brushes, k, o)?);
     }
@@ -1091,7 +1091,7 @@ fn raster_node(d: &mut Document, r: Raster) -> Node {
 /// Do what [`Kept`] `k` found to its object of `d` (`brushes`: the document's brushes, for the
 /// stroke option): its type outlined, then the strokes of its leaf shapes, the outlines of its
 /// type included, then its overprints dropped. → the id now standing for the object.
-fn outline_kept(d: &mut Document, brushes: &[vectorcraft_brush::Brush], k: Kept, o: &FlattenOptions) -> Result<NodeId> {
+fn outline_kept(d: &mut Document, brushes: &[vectorwaraq_brush::Brush], k: Kept, o: &FlattenOptions) -> Result<NodeId> {
     let mut root = k.id;
     let mut replaced = HashSet::new();
     let dropping = !o.preserve_overprints;
@@ -1379,7 +1379,7 @@ mod tests {
     /// [`apply`]'s outlining of `kept` (objects of `d` without transparency) with `o`, done as a
     /// walk of each object for each option: → the ids standing for them, in paint order.
     fn outlined_walk_by_walk(d: &mut Document, kept: &[NodeId], o: &FlattenOptions) -> Vec<NodeId> {
-        let brushes = if o.strokes_to_outlines { vectorcraft_brush::library(d) } else { vec![] };
+        let brushes = if o.strokes_to_outlines { vectorwaraq_brush::library(d) } else { vec![] };
         let mut ids = vec![];
         for &root in kept {
             let mut id = root;
@@ -1431,7 +1431,7 @@ mod tests {
             let kept = p.kept.clone();
             assert_eq!(sorted(kept.clone()), sorted(roots.clone()), "{o:?}");
             let mut once = doc.clone();
-            let mut sel = vectorcraft_doc::Selection::default();
+            let mut sel = vectorwaraq_doc::Selection::default();
             let (ids, ..) = apply(&mut once, &mut sel, p, &o).unwrap();
             let mut walked = doc.clone();
             let want = outlined_walk_by_walk(&mut walked, &kept, &o);

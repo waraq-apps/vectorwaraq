@@ -5,10 +5,10 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use craft::pdf::syntax::Pdf;
-use craft::pdf::syntax::object::{Array, Dict, MaybeRef, Object, ObjectIdentifier, Stream, String as PdfString};
-use craft::pdf::syntax::xref::XRef;
-use craft::pdf::write::backend as krilla;
+use waraq::pdf::syntax::Pdf;
+use waraq::pdf::syntax::object::{Array, Dict, MaybeRef, Object, ObjectIdentifier, Stream, String as PdfString};
+use waraq::pdf::syntax::xref::XRef;
+use waraq::pdf::write::backend as krilla;
 use krilla::embed::{AssociationKind, EmbeddedFile, MimeType};
 use krilla::metadata::DateTime;
 
@@ -18,12 +18,12 @@ use crate::import_scan::text_string;
 use crate::lab_spot::find;
 
 /// The embedded file holding the native document (its name among the PDF's attachments).
-pub const EDITING_FILE: &str = "vectorcraft-editing.vectorcraft";
+pub const EDITING_FILE: &str = "vectorwaraq-editing.vectorwaraq";
 /// The editing file's name from before the project was renamed: still read.
-pub const LEGACY_EDITING_FILE: &str = "drawcraft-editing.drawcraft";
+pub const LEGACY_EDITING_FILE: &str = "drawwaraq-editing.drawwaraq";
 
 /// The editing file's description: this text, then the hash of the pages.
-const DESCRIPTION: &str = "VectorCraft editing data; page hash ";
+const DESCRIPTION: &str = "VectorWaraq editing data; page hash ";
 /// Stands for the hash while the PDF is written: as long as a hash, so writing the hash over it
 /// keeps every offset.
 const PLACEHOLDER: &str = "0000000000000000";

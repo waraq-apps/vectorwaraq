@@ -20,26 +20,26 @@
 use std::ops::RangeInclusive;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use craft::behavior::IconId;
-use craft::ui::buttons::{Button, IconButton};
-use craft::ui::choice::{Radio, RadioGroup};
-use craft::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _, clicked};
-use craft::ui::dialog::DialogId;
-use craft::ui::display::Divider;
-use craft::ui::form::Field;
-use craft::ui::layout_components::Row;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::Label;
-use craft::ui::text::NumberField;
+use waraq::behavior::IconId;
+use waraq::ui::buttons::{Button, IconButton};
+use waraq::ui::choice::{Radio, RadioGroup};
+use waraq::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _, clicked};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::display::Divider;
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::Row;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::text::NumberField;
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::{EnvelopeKind, NodeKind};
+use vectorwaraq_doc::{EnvelopeKind, NodeKind};
 
 use super::form::{fields_of, json_of};
 use super::host::{HeldOptions, PreviewsOn as _, open_held_with, preview_canvas};
 use super::preview::LivePreview;
 use super::warp_effect::{percent_param, row_label, static_style, style_entries, style_param};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The dialog kinds.
 pub const WARP: &str = "envelopeWarp";
@@ -71,11 +71,11 @@ pub(crate) struct Open {
 }
 
 impl Open {
-    fn on_original_drawing(&self, app: &VectorcraftApp) -> bool {
+    fn on_original_drawing(&self, app: &VectorwaraqApp) -> bool {
         app.session.active().map(|st| (st.uid, st.reverts)) == self.document
     }
 
-    fn cancel_preview(self, app: &mut VectorcraftApp) {
+    fn cancel_preview(self, app: &mut VectorwaraqApp) {
         if self.on_original_drawing(app) {
             self.preview.cancel(app);
         }
@@ -132,7 +132,7 @@ fn params(kind: &str, fields: &DialogFields) -> Vec<Param> {
             check("antiAlias", row_label(tl!("Anti-Alias")), true),
             Param::section(row_label(tl!("Preserve Shape Using:"))),
             choices("preserveShape", [("clippingMask", row_label(tl!("Clipping Mask"))), ("transparency", row_label(tl!("Transparency")))]),
-            Param::new("fidelity", row_label(tl!("Fidelity:")), ParamKind::range(0.0, 100.0, 50.0, craft::ui::value_drag::SliderScale::Linear)),
+            Param::new("fidelity", row_label(tl!("Fidelity:")), ParamKind::range(0.0, 100.0, 50.0, waraq::ui::value_drag::SliderScale::Linear)),
             check("distortAppearance", row_label(tl!("Distort Appearance")), false),
             // Gradients and patterns bend only with the appearance.
             check("distortLinearGradients", row_label(tl!("Distort Linear Gradients")), false).enabled_when("distortAppearance", true),
@@ -147,7 +147,7 @@ pub fn opens(id: &str) -> bool {
 }
 
 /// Open the dialog command `id`'s menu item opens, with the selected envelope's values.
-pub fn open(app: &mut VectorcraftApp, id: &str) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp, id: &str) -> Result<Value, String> {
     let info = app.session.execute("object.envelope.info", &json!({})).map_err(|e| e.to_string())?;
     let envelope = !info["id"].is_null();
     if matches!(id, RESET_WARP | RESET_MESH) && !envelope {
@@ -184,7 +184,7 @@ pub fn open(app: &mut VectorcraftApp, id: &str) -> Result<Value, String> {
 
 /// Opens the hosted dialog `kind` over `values`, replacing an open envelope dialog; with no envelope selected the
 /// Options dialog sets the defaults for new envelopes and has nothing to preview.
-fn open_dialog(app: &mut VectorcraftApp, kind: &'static str, values: Map<String, Value>, envelope: bool) -> Result<Value, String> {
+fn open_dialog(app: &mut VectorwaraqApp, kind: &'static str, values: Map<String, Value>, envelope: bool) -> Result<Value, String> {
     let ctx = app.ui_ctx.clone().ok_or("no window")?;
     let document = app.session.active().map(|st| (st.uid, st.reverts));
     if let Some(previous) = app.effect_dialogs.envelope.take() {
@@ -203,7 +203,7 @@ fn open_dialog(app: &mut VectorcraftApp, kind: &'static str, values: Map<String,
             .values(Bind::bound(fields))
     });
     let generation = OPENED.fetch_add(1, Ordering::Relaxed);
-    let cancel = Box::new(move |app: &mut VectorcraftApp| {
+    let cancel = Box::new(move |app: &mut VectorwaraqApp| {
         if app.effect_dialogs.envelope.as_ref().is_some_and(|open| open.generation == generation)
             && let Some(open) = app.effect_dialogs.envelope.take()
         {
@@ -216,7 +216,7 @@ fn open_dialog(app: &mut VectorcraftApp, kind: &'static str, values: Map<String,
 }
 
 /// OK: keeps the preview as one undo step. A refused command keeps the dialog open.
-fn accept(app: &mut VectorcraftApp, result: &ParamResult) -> Result<(), String> {
+fn accept(app: &mut VectorwaraqApp, result: &ParamResult) -> Result<(), String> {
     let Some(open) = app.effect_dialogs.envelope.as_ref().filter(|open| open.id == result.id) else {
         return Err("the envelope dialog is gone".into());
     };
@@ -276,7 +276,7 @@ fn command(kind: &str, f: &Map<String, Value>) -> (&'static str, Value, &'static
 
 /// Runs the preview of the open envelope dialog from its values, once per frame: its Preview box decides whether the
 /// canvas shows them. The dialog's Cancel rolls the preview back through the held record's cancel.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some(mut open) = app.effect_dialogs.envelope.take() else { return };
     if !open.on_original_drawing(app) {
         app.effect_dialogs.envelope = Some(open);
@@ -304,9 +304,9 @@ enum Bar {
 
 /// The selected envelope (or the one whose contents are selected), whether its contents are being
 /// edited, and its settings.
-fn bar_of(app: &VectorcraftApp) -> Option<(bool, Bar)> {
+fn bar_of(app: &VectorwaraqApp) -> Option<(bool, Bar)> {
     let st = app.session.active()?;
-    let env = st.selection.objects.first().and_then(|id| vectorcraft_doc::live::envelope_of(&st.doc, *id))?;
+    let env = st.selection.objects.first().and_then(|id| vectorwaraq_doc::live::envelope_of(&st.doc, *id))?;
     let NodeKind::Envelope { kind, editing, .. } = &env.kind else { return None };
     let bar = match &**kind {
         EnvelopeKind::Warp { style, bend, h, v, horizontal, .. } => {
@@ -342,7 +342,7 @@ fn field(ui: &mut egui::Ui, key: &'static str, caption: Label, value: f64, range
 /// whose envelope is being edited, is selected: Edit Envelope / Edit Contents; a warp's style,
 /// orientation, bend and distortions, or a mesh's rows and columns; Reset Envelope Shape; and
 /// Envelope Options. Each control is a member of the bar that leaves it whole when the row is short.
-pub fn control_bar(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+pub fn control_bar(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
     let Some((editing, bar)) = bar_of(app) else { return };
     let mut run: Option<(&'static str, Value)> = None;
     let mut options = false;
@@ -433,26 +433,26 @@ mod tests {
 
     use super::super::tests_warp::{accept, dismiss, host, json_fields, open_ids, pump, set, windowed};
     use super::*;
-    use vectorcraft_doc::live::EnvelopeKind;
-    use vectorcraft_doc::{NodeId, NodeKind};
-    use vectorcraft_engine::Session;
+    use vectorwaraq_doc::live::EnvelopeKind;
+    use vectorwaraq_doc::{NodeId, NodeKind};
+    use vectorwaraq_engine::Session;
 
-    fn app_with_rect() -> (VectorcraftApp, NodeId) {
-        let mut app = windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    fn app_with_rect() -> (VectorwaraqApp, NodeId) {
+        let mut app = windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         let id = app.run("shape.rectangle", json!({"x": 100, "y": 100, "width": 200, "height": 100})).unwrap()["id"].as_u64().unwrap();
         app.run("select.all", json!({})).unwrap();
         (app, NodeId(id))
     }
 
-    fn envelope(app: &VectorcraftApp) -> (NodeId, vectorcraft_doc::Node) {
+    fn envelope(app: &VectorwaraqApp) -> (NodeId, vectorwaraq_doc::Node) {
         let st = app.session.doc().unwrap();
         let id = st.selection.objects[0];
         (id, st.doc.node(id).unwrap().clone())
     }
 
     /// The open envelope dialog.
-    fn dialog(app: &VectorcraftApp) -> DialogId {
+    fn dialog(app: &VectorwaraqApp) -> DialogId {
         app.effect_dialogs.envelope.as_ref().map(|open| open.id).expect("an open envelope dialog")
     }
 
@@ -467,7 +467,7 @@ mod tests {
     #[test]
     fn real_warp_choice_radio_and_slider_edits_reach_the_preview_and_ok() {
         use crate::tests::panel_harness::Panel;
-        use craft::ui::contract::Role;
+        use waraq::ui::contract::Role;
 
         let (app, _) = app_with_rect();
         let mut panel = Panel::new(app, crate::tests::picks::dialogs);
@@ -621,7 +621,7 @@ mod tests {
         host(&app, |h| h.confirm_by_id(&ctx, id));
         pump(&mut app);
         assert!(
-            matches!(host(&app, |h| h.held_state(id)), Some(craft::ui::dialog::HeldOk::Refused(reason)) if reason.as_str().contains("original drawing"))
+            matches!(host(&app, |h| h.held_state(id)), Some(waraq::ui::dialog::HeldOk::Refused(reason)) if reason.as_str().contains("original drawing"))
         );
         assert_eq!(json_fields(&app, id)["bend"], 31.0);
         assert_eq!(app.session.active().unwrap().history.undo.len(), undo);
@@ -635,10 +635,10 @@ mod tests {
     fn envelope_warp_and_mesh_do_not_preview_or_apply_to_restored_art() {
         for command in [MAKE_WARP, MAKE_MESH] {
             let (mut app, rect) = app_with_rect();
-            let dir = vectorcraft_testkit::TempDir::new("envelope-revert");
+            let dir = vectorwaraq_testkit::TempDir::new("envelope-revert");
             app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
             app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-            app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+            app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
             app.run("shape.ellipse", json!({"x": 5, "y": 5, "width": 20, "height": 20})).unwrap();
             app.run("select.set", json!({"ids": [rect.0]})).unwrap();
             open(&mut app, command).unwrap();
@@ -658,7 +658,7 @@ mod tests {
             let ctx = app.ui_ctx.clone().unwrap();
             host(&app, |h| h.confirm_by_id(&ctx, id));
             pump(&mut app);
-            assert!(matches!(host(&app, |h| h.held_state(id)), Some(craft::ui::dialog::HeldOk::Refused(_))));
+            assert!(matches!(host(&app, |h| h.held_state(id)), Some(waraq::ui::dialog::HeldOk::Refused(_))));
             assert!(matches!(envelope(&app).1.kind, NodeKind::Path { .. }), "{command} approval");
             assert_eq!(app.session.active().unwrap().history.undo.len(), undo);
 
@@ -687,7 +687,7 @@ mod tests {
 
     #[test]
     fn reset_items_take_the_make_items_place_while_an_envelope_is_selected() {
-        let labels = |app: &VectorcraftApp| -> Vec<String> {
+        let labels = |app: &VectorwaraqApp| -> Vec<String> {
             crate::menus::menu_entries(app)
                 .into_iter()
                 .filter(|e| e.path.last().map(String::as_str) == Some("Envelope Distort"))
@@ -759,7 +759,7 @@ mod tests {
     fn edit_contents_reads_edit_envelope_while_editing() {
         let (mut app, _) = app_with_rect();
         app.run(MAKE_WARP, json!({})).unwrap();
-        let label = |app: &VectorcraftApp| crate::menus::dynamic_label(app, "object.envelope.editContents", "Edit Contents");
+        let label = |app: &VectorwaraqApp| crate::menus::dynamic_label(app, "object.envelope.editContents", "Edit Contents");
         assert_eq!(label(&app), "Edit Contents");
         app.run("object.envelope.editContents", json!({})).unwrap();
         assert_eq!(label(&app), "Edit Envelope");
@@ -774,7 +774,7 @@ mod tests {
         assert!(bar_of(&app).is_some_and(|(editing, bar)| !editing && matches!(bar, Bar::Warp { ref style, .. } if style == "arch")));
         let app = Rc::new(RefCell::new(app));
         let shown = Rc::clone(&app);
-        let mut fixture = craft::ui::testing::Fixture::new(move |ui| crate::chrome::control_bar(&mut shown.borrow_mut(), ui));
+        let mut fixture = waraq::ui::testing::Fixture::new(move |ui| crate::chrome::control_bar(&mut shown.borrow_mut(), ui));
         fixture.frame(Vec::new());
         fixture.frame(Vec::new());
         let contents = fixture.by_label("Edit Contents").expect("the Edit Contents button");

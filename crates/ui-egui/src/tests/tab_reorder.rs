@@ -3,16 +3,16 @@
 
 use egui::{Event, PointerButton, Pos2};
 use serde_json::json;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
-use crate::{VectorcraftApp, chrome};
+use crate::{VectorwaraqApp, chrome};
 
 const SIZE: egui::Vec2 = egui::vec2(1000.0, 700.0);
 const NAMES: [&str; 4] = ["Alpha", "Bravo", "Charlie", "Delta"];
 
 /// Run a tab-strip frame; → the tabs' accessible names with their rects, and the frame's output.
-// PLAN: assumed the shell's context (craft_ui install) is set up by `app()`; tabs are read from the AccessKit tree
-fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64, events: Vec<Event>) -> (Vec<(String, egui::Rect)>, egui::FullOutput) {
+// PLAN: assumed the shell's context (waraq_ui install) is set up by `app()`; tabs are read from the AccessKit tree
+fn frame(app: &mut VectorwaraqApp, ctx: &egui::Context, time: f64, events: Vec<Event>) -> (Vec<(String, egui::Rect)>, egui::FullOutput) {
     let mut out = ctx.run_ui(
         egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, SIZE)), time: Some(time), events, ..Default::default() },
         |ui| {
@@ -41,8 +41,8 @@ fn button(at: Pos2, pressed: bool) -> Event {
 
 /// An app with documents Alpha, Bravo, Charlie and Delta, Delta current, and a context that has
 /// drawn the strip once.
-fn app() -> (VectorcraftApp, egui::Context) {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> (VectorwaraqApp, egui::Context) {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     for name in NAMES {
         app.run("file.new", json!({"width": 100, "height": 100, "name": name})).unwrap();
     }
@@ -53,34 +53,34 @@ fn app() -> (VectorcraftApp, egui::Context) {
     (app, ctx)
 }
 
-fn order(app: &VectorcraftApp) -> Vec<String> {
+fn order(app: &VectorwaraqApp) -> Vec<String> {
     app.session.documents().iter().map(|d| d.title()).collect()
 }
 
-fn current(app: &VectorcraftApp) -> String {
+fn current(app: &VectorwaraqApp) -> String {
     app.session.active().map(|d| d.title()).unwrap_or_default()
 }
 
 /// `name`'s tab.
-fn tab_rect(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64, name: &str) -> egui::Rect {
+fn tab_rect(app: &mut VectorwaraqApp, ctx: &egui::Context, time: f64, name: &str) -> egui::Rect {
     let (texts, _) = frame(app, ctx, time, vec![]);
     texts.iter().find(|(t, _)| t.starts_with(name)).map(|(_, r)| *r).unwrap_or_else(|| panic!("{name}'s tab: {texts:?}"))
 }
 
 /// The middle of `name`'s tab.
-fn tab(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64, name: &str) -> Pos2 {
+fn tab(app: &mut VectorwaraqApp, ctx: &egui::Context, time: f64, name: &str) -> Pos2 {
     tab_rect(app, ctx, time, name).center()
 }
 
 /// A point on the left edge of `name`'s tab: a tab dropped there goes before it.
-fn before(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64, name: &str) -> Pos2 {
+fn before(app: &mut VectorwaraqApp, ctx: &egui::Context, time: f64, name: &str) -> Pos2 {
     let r = tab_rect(app, ctx, time, name);
     egui::pos2(r.left() + 4.0, r.center().y)
 }
 
 /// Press at `from`, move to `to` in steps, and release there; → the output of the frame before
 /// the release (while the tab is still dragged).
-fn drag(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64, from: Pos2, to: Pos2) -> egui::FullOutput {
+fn drag(app: &mut VectorwaraqApp, ctx: &egui::Context, time: f64, from: Pos2, to: Pos2) -> egui::FullOutput {
     frame(app, ctx, time, vec![Event::PointerMoved(from)]);
     frame(app, ctx, time + 0.05, vec![button(from, true)]);
     let mut last = None;
@@ -135,7 +135,7 @@ fn a_document_keeps_its_own_zoom_after_its_tab_moves() {
 #[test]
 fn views_follow_closes_and_moves_made_in_one_batch() {
     let (mut app, _ctx) = app();
-    let zooms = |app: &VectorcraftApp| app.views.iter().map(|v| v.zoom).collect::<Vec<_>>();
+    let zooms = |app: &VectorwaraqApp| app.views.iter().map(|v| v.zoom).collect::<Vec<_>>();
     for (k, v) in app.views.iter_mut().enumerate() {
         v.zoom = 1.0 + k as f64;
     }

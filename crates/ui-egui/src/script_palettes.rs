@@ -1,5 +1,5 @@
 //! The ScriptUI palettes a script shows with `new Window("palette")` in a named engine
-//! ([`vectorcraft_engine::script::palettes`]): each shown palette is a modeless dialog on the
+//! ([`vectorwaraq_engine::script::palettes`]): each shown palette is a modeless dialog on the
 //! window's dialog host (kind `scriptPalette`) that stays open after the run, with the controls the
 //! engine laid out. A click, a change or the close box waits in the session's line and runs as a
 //! script run of its own once no run is going ([`crate::script_runs::poll`]), unless a run of the
@@ -15,14 +15,14 @@
 
 use std::collections::BTreeMap;
 
-use craft::ui::contract::{Bind, ShowContainer as _};
-use craft::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
-use craft::ui::runtime::focus::Initial;
+use waraq::ui::contract::{Bind, ShowContainer as _};
+use waraq::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
+use waraq::ui::runtime::focus::Initial;
 use egui::Ui;
-use vectorcraft_engine::file_access::ScopeHandle;
-use vectorcraft_engine::script::{ScriptPalette, ScriptUiDialog, UiEvent, UiValue};
+use vectorwaraq_engine::file_access::ScopeHandle;
+use vectorwaraq_engine::script::{ScriptPalette, ScriptUiDialog, UiEvent, UiValue};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::dialogs::script_run::with_host;
 use crate::dialogs::script_window::{self, Queued};
 
@@ -74,7 +74,7 @@ impl PaletteWindow {
 
     /// The palette as the session has it now. A typed text whose field the palette no longer has is
     /// dropped, and so is a given text once its change no longer waits in the session (`waiting`:
-    /// [`vectorcraft_engine::Session::script_palette_changes_waiting`]).
+    /// [`vectorwaraq_engine::Session::script_palette_changes_waiting`]).
     fn sync(&mut self, palette: ScriptPalette, waiting: &[(u64, u64)]) {
         self.palette = palette;
         self.queued_texts = waiting.iter().filter(|(id, _)| *id == self.palette.id).map(|(_, field)| *field).collect();
@@ -274,7 +274,7 @@ fn shown_dialog<'a>(dialog: &'a ScriptUiDialog, pending: &BTreeMap<u64, String>)
 /// Follows the session's shown palettes into the dialog host: opens a palette that shows, updates
 /// one that changed and closes one that was hidden or closed. Then puts the events the person gave
 /// each palette in line.
-pub fn show(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub fn show(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let shown: Vec<ScriptPalette> = app.session.script_palettes().iter().filter(|p| p.visible).cloned().collect();
     // A new palette waits while the run waits at a modal dialog, a file dialog or a growth prompt,
     // which stays the top dialog and takes its answers.
@@ -371,7 +371,7 @@ pub fn show(app: &mut VectorcraftApp, ctx: &egui::Context) {
 /// validated before any is removed. A refused draft keeps the click or close out of line. → the
 /// events with their scopes, and whether a text was refused.
 fn drafted(
-    app: &mut VectorcraftApp,
+    app: &mut VectorwaraqApp,
     p: &ScriptPalette,
     drafts: &mut BTreeMap<u64, String>,
     events: &mut Vec<UiEvent>,
@@ -430,7 +430,7 @@ fn drafted(
 /// refused text goes back in its field (`drafts`), and once a change is refused, the clicks and
 /// closes after it are not given, so no handler runs without the change before it.
 fn give(
-    app: &mut VectorcraftApp,
+    app: &mut VectorwaraqApp,
     ctx: &egui::Context,
     p: &ScriptPalette,
     drafts: &mut BTreeMap<u64, String>,
@@ -478,15 +478,15 @@ fn give(
 
 /// Runs `f` on palette `id`'s dialog; `None` when it is not open.
 #[cfg(test)]
-pub(crate) fn with_palette<R>(app: &VectorcraftApp, id: u64, f: impl FnOnce(&mut PaletteWindow) -> R) -> Option<R> {
+pub(crate) fn with_palette<R>(app: &VectorwaraqApp, id: u64, f: impl FnOnce(&mut PaletteWindow) -> R) -> Option<R> {
     with_host(app, |host, _| host.get_mut_by_id::<PaletteWindow>(palette_id(id)).map(f)).flatten()
 }
 
-/// Whether a waiting palette event's run can start now ([`vectorcraft_engine::Session::script_palette_can_start`]):
+/// Whether a waiting palette event's run can start now ([`vectorwaraq_engine::Session::script_palette_can_start`]):
 /// it also waits while the last run's print jobs wait to be approved or canceled, and after a start
 /// that failed until the person's next input or a change of the edit state ([`clear_failed_start`]),
 /// and asks for no frame meanwhile.
-pub(crate) fn can_start(app: &VectorcraftApp) -> bool {
+pub(crate) fn can_start(app: &VectorwaraqApp) -> bool {
     app.ui.palette_start_failed.is_none_or(|at| at != edit_state(app))
         && app.session.script_palette_can_start()
         && !crate::script_runs::waiting_for_print(app)
@@ -494,7 +494,7 @@ pub(crate) fn can_start(app: &VectorcraftApp) -> bool {
 
 /// What a failed start may depend on: the documents, whether each has changes, an open drag or
 /// undo group, the active one, and the palette events in line.
-fn edit_state(app: &VectorcraftApp) -> u64 {
+fn edit_state(app: &VectorwaraqApp) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = std::hash::DefaultHasher::new();
     for d in app.session.documents() {
@@ -511,7 +511,7 @@ fn edit_state(app: &VectorcraftApp) -> u64 {
 
 /// Lets a waiting palette event whose start failed try again once the frame carries input, which
 /// may have changed the edit that kept it from starting.
-pub(crate) fn clear_failed_start(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn clear_failed_start(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     if app.ui.palette_start_failed.is_some() && ctx.input(|i| !i.events.is_empty()) {
         app.ui.palette_start_failed = None;
     }
@@ -520,7 +520,7 @@ pub(crate) fn clear_failed_start(app: &mut VectorcraftApp, ctx: &egui::Context) 
 /// Starts the run of the oldest waiting palette event when no run is going. → whether one started.
 /// A run that could not begin shows its own error: the last report is an earlier run's. The run
 /// lists the printers it may print to ([`crate::print::script_printers`]), as `script.run` does.
-pub(crate) fn start_next(app: &mut VectorcraftApp) -> bool {
+pub(crate) fn start_next(app: &mut VectorwaraqApp) -> bool {
     if !can_start(app) {
         return false;
     }

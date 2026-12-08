@@ -1,48 +1,48 @@
 use serde_json::json;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::*;
 
-fn app() -> VectorcraftApp {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+fn app() -> VectorwaraqApp {
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
     app
 }
 
-fn doc_sets(app: &VectorcraftApp) -> Vec<KinsokuSet> {
+fn doc_sets(app: &VectorwaraqApp) -> Vec<KinsokuSet> {
     app.session.active().unwrap().doc.kinsoku_sets.to_vec()
 }
 
-fn steps(app: &VectorcraftApp) -> usize {
+fn steps(app: &VectorwaraqApp) -> usize {
     app.session.active().unwrap().history.undo.len()
 }
 
 /// Runs `f` on the open dialog.
-fn dialog<R>(app: &VectorcraftApp, f: impl FnOnce(&mut KinsokuDialog) -> R) -> R {
+fn dialog<R>(app: &VectorwaraqApp, f: impl FnOnce(&mut KinsokuDialog) -> R) -> R {
     app.dialogs().unwrap().with(|h| f(h.get_mut::<KinsokuDialog>().expect("Kinsoku Shori Settings open")))
 }
 
-fn is_open(app: &VectorcraftApp) -> bool {
+fn is_open(app: &VectorwaraqApp) -> bool {
     app.dialogs().unwrap().with(|h| h.get::<KinsokuDialog>().is_some())
 }
 
 /// Sets a field as automation does.
-fn set(app: &VectorcraftApp, field: &str, value: Value) {
+fn set(app: &VectorwaraqApp, field: &str, value: Value) {
     dialog(app, |d| d.set_json_field(&crate::testing::ui_context(), field, value)).unwrap();
 }
 
 /// The picked set's name, as the dialog lists it.
-fn picked(app: &VectorcraftApp) -> String {
+fn picked(app: &VectorwaraqApp) -> String {
     dialog(app, |d| d.json_fields().unwrap()["name"].as_str().unwrap().to_owned())
 }
 
 /// OK as the button does it, then the frames whose pump runs the command and whose next pass closes an accepted OK. A
 /// second OK in between would file the answer again, which a refused name's next OK then waits behind.
-fn pump(app: &mut VectorcraftApp) {
+fn pump(app: &mut VectorwaraqApp) {
     crate::dialogs::tests::confirm(app);
 }
 
-fn cancel(app: &VectorcraftApp) {
+fn cancel(app: &VectorwaraqApp) {
     let ctx = app.ui_ctx.clone().unwrap();
     app.dialogs().unwrap().with(|h| h.cancel::<KinsokuDialog>(&ctx));
 }
@@ -50,9 +50,9 @@ fn cancel(app: &VectorcraftApp) {
 #[test]
 fn canceled_keyboard_choices_do_not_change_unicode_add_or_the_next_new_set() {
     use crate::tests::panel_harness::Panel;
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
 
-    fn draw(app: &mut VectorcraftApp, ui: &mut Ui) {
+    fn draw(app: &mut VectorwaraqApp, ui: &mut Ui) {
         if let Some(dialogs) = app.dialogs() {
             dialogs.with(|host| host.run(ui));
         }
@@ -116,9 +116,9 @@ fn canceled_keyboard_choices_do_not_change_unicode_add_or_the_next_new_set() {
 
 #[test]
 fn empty_kinsoku_list_shows_none_in_the_preset_picker() {
-    let mut fixture = craft::ui::testing::Fixture::new(|ui| crate::dialogs::host::window_dialogs(ui.ctx()).with(|host| host.run(ui)));
+    let mut fixture = waraq::ui::testing::Fixture::new(|ui| crate::dialogs::host::window_dialogs(ui.ctx()).with(|host| host.run(ui)));
     fixture.room(egui::vec2(800.0, 600.0));
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.ui_ctx = Some(fixture.ctx().clone());
     app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
     open(&mut app).unwrap();
@@ -171,8 +171,8 @@ fn kinsoku_sets_change_on_ok_as_one_undo_step() {
     open(&mut app).unwrap();
     set(&app, "name", json!("UI Strict"));
     pump(&mut app);
-    let para = |app: &VectorcraftApp| match &app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().kind {
-        vectorcraft_doc::NodeKind::Text(t) => t.para_at(0).clone(),
+    let para = |app: &VectorwaraqApp| match &app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().kind {
+        vectorwaraq_doc::NodeKind::Text(t) => t.para_at(0).clone(),
         _ => panic!("not text"),
     };
     assert_eq!(para(&app).kinsoku_name(), "UI Strict");
@@ -244,8 +244,8 @@ fn new_after_delete_does_not_take_the_deleted_name() {
     dialog(&app, |d| d.create(&next)).unwrap();
     pump(&mut app);
     assert_eq!(doc_sets(&app).iter().map(|k| k.name.as_str()).collect::<Vec<_>>(), ["Kinsoku Set 2"]);
-    let para = match &app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().kind {
-        vectorcraft_doc::NodeKind::Text(t) => t.para_at(0).clone(),
+    let para = match &app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().kind {
+        vectorwaraq_doc::NodeKind::Text(t) => t.para_at(0).clone(),
         _ => panic!("not text"),
     };
     assert_eq!(para.kinsoku_name(), "Hard");
@@ -297,7 +297,7 @@ fn ok_sets_the_document_the_dialog_opened_on() {
 fn old_ok_keeps_restored_kinsoku_rules_and_the_current_tab() {
     let mut app = app();
     app.run("type.kinsokuSets.set", json!({"sets": [{"name": "Custom", "cannotStart": "ゝ"}]})).unwrap();
-    let file = std::env::temp_dir().join(format!("vectorcraft-kinsoku-revert-{}.vectorcraft", std::process::id()));
+    let file = std::env::temp_dir().join(format!("vectorwaraq-kinsoku-revert-{}.vectorwaraq", std::process::id()));
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|err| err.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|err| err.to_string())));
     app.run("file.saveAs", json!({"path": file.to_string_lossy()})).unwrap();
@@ -352,7 +352,7 @@ fn ok_keeps_sets_added_while_open_and_refuses_malformed_sets() {
     open(&mut app).unwrap();
     dialog(&app, |d| d.delete("First")).unwrap();
     pump(&mut app);
-    let names = |app: &VectorcraftApp| doc_sets(app).iter().map(|k| k.name.clone()).collect::<Vec<_>>();
+    let names = |app: &VectorwaraqApp| doc_sets(app).iter().map(|k| k.name.clone()).collect::<Vec<_>>();
     assert_eq!(names(&app), ["Later"]);
     for bad in [Value::Null, json!({}), json!("Later"), json!([1]), json!([{"name": "Later", "cannotStart": "ー"}, 1])] {
         open(&mut app).unwrap();
@@ -381,7 +381,7 @@ fn add_reads_unicode_code_points() {
 #[test]
 fn east_asian_menu_rows_show_with_the_option() {
     for id in [crate::dialogs::composite_fonts::COMMAND, COMMAND] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.session.prefs.show_east_asian_options = true;
         assert_eq!(crate::menus::shown_state(&app, id, &json!({})).map(|s| s.0), Some(false), "{id}");
         app.run("file.new", json!({})).unwrap();

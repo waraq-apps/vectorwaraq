@@ -3,7 +3,7 @@
 //! report's `dialogs`.
 
 use serde_json::{Value, json};
-use vectorcraft_js::{Data, HostError};
+use vectorwaraq_js::{Data, HostError};
 
 use crate::script::scriptui::{self, MAX_CONTROLS, MAX_DEPTH, MAX_EXTENT, MAX_TEXT_BYTES};
 use crate::script::{ScriptUiDialog, UiEvent, UiKind, UiValue};

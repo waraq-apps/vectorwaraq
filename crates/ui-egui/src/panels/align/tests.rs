@@ -1,7 +1,7 @@
 use super::*;
 use crate::i18n::LangExt as _;
 use crate::tests::panel_harness::Panel;
-use craft::keymap::CommandRef;
+use waraq::keymap::CommandRef;
 
 #[test]
 fn single_object_aligns_to_artboard() {
@@ -17,7 +17,7 @@ fn single_object_aligns_to_artboard() {
 /// the key; Align then lines the object up on it rather than on the artboard.
 #[test]
 fn align_to_key_object_makes_a_selected_guide_the_key() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     let a = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 10, "height": 10})).unwrap()["id"].clone();
     app.run("guide.add", json!({"vertical": true, "pos": 120})).unwrap();
@@ -28,7 +28,7 @@ fn align_to_key_object_makes_a_selected_guide_the_key() {
     {
         let app = panel.app();
         let st = app.session.active().unwrap();
-        let key = st.selection.key_guide.map(|k| vectorcraft_engine::cmd::guide_indexes(&st.doc, &[k]));
+        let key = st.selection.key_guide.map(|k| vectorwaraq_engine::cmd::guide_indexes(&st.doc, &[k]));
         assert_eq!(key, Some(vec![0]), "{}", app.ui.status);
         assert_eq!(align_to(&app), AlignTo::Key);
     }
@@ -43,15 +43,15 @@ fn align_to_key_object_makes_a_selected_guide_the_key() {
 /// object to the artboard.
 #[test]
 fn a_lone_object_aligns_to_the_artboard() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     let a = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 10, "height": 10})).unwrap()["id"].clone();
     let b = app.run("shape.rectangle", json!({"x": 80, "y": 50, "width": 30, "height": 30})).unwrap()["id"].clone();
     app.run("select.set", json!({"ids": [a, b]})).unwrap();
     app.run("select.key", json!({"id": b})).unwrap();
     app.run("select.toggle", json!({"id": a})).unwrap();
-    let id = vectorcraft_doc::NodeId(b.as_u64().unwrap());
-    let bounds = |app: &VectorcraftApp| app.session.active().unwrap().doc.node(id).unwrap().geometric_bounds().unwrap();
+    let id = vectorwaraq_doc::NodeId(b.as_u64().unwrap());
+    let bounds = |app: &VectorwaraqApp| app.session.active().unwrap().doc.node(id).unwrap().geometric_bounds().unwrap();
     // `align_buttons` (the Control bar and the Properties panel).
     let mut buttons = Panel::new(app, align_buttons);
     buttons.click("Horizontal Align Right");
@@ -66,7 +66,7 @@ fn a_lone_object_aligns_to_the_artboard() {
 /// choosing Align to Selection lets the key go.
 #[test]
 fn a_key_object_makes_align_align_to_it() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     let a = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 10, "height": 10})).unwrap()["id"].clone();
     let b = app.run("shape.rectangle", json!({"x": 80, "y": 50, "width": 30, "height": 30})).unwrap()["id"].clone();
@@ -80,8 +80,8 @@ fn a_key_object_makes_align_align_to_it() {
 
 /// Two rectangles, the back one at x 10 and the front one at x 80, selected front first →
 /// (the app, the back one's id, the front one's id).
-fn back_and_front() -> (VectorcraftApp, Value, Value) {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+fn back_and_front() -> (VectorwaraqApp, Value, Value) {
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     let back = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 10, "height": 10})).unwrap()["id"].clone();
     let front = app.run("shape.rectangle", json!({"x": 80, "y": 50, "width": 30, "height": 30})).unwrap()["id"].clone();
@@ -90,8 +90,8 @@ fn back_and_front() -> (VectorcraftApp, Value, Value) {
 }
 
 /// The left edge of object `id`.
-fn left_edge(app: &VectorcraftApp, id: &Value) -> f64 {
-    let id = vectorcraft_doc::NodeId(id.as_u64().unwrap());
+fn left_edge(app: &VectorwaraqApp, id: &Value) -> f64 {
+    let id = vectorwaraq_doc::NodeId(id.as_u64().unwrap());
     app.session.active().unwrap().doc.node(id).unwrap().geometric_bounds().unwrap().x0
 }
 
@@ -190,7 +190,7 @@ fn align_to_shows_artboard_while_one_object_is_selected() {
 /// #789: the Control bar's and the Properties panel's align buttons follow Align To too.
 #[test]
 fn the_other_align_buttons_align_to_the_align_to_choice() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     let a = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 10, "height": 10})).unwrap()["id"].clone();
     let b = app.run("shape.rectangle", json!({"x": 80, "y": 50, "width": 30, "height": 30})).unwrap()["id"].clone();
@@ -200,7 +200,7 @@ fn the_other_align_buttons_align_to_the_align_to_choice() {
     panel.click("Horizontal Align Right");
     let app = panel.app();
     let st = app.session.active().unwrap();
-    let x1 = |id: &serde_json::Value| st.doc.bounds_of(&[vectorcraft_doc::NodeId(id.as_u64().unwrap())], false).unwrap().x1;
+    let x1 = |id: &serde_json::Value| st.doc.bounds_of(&[vectorwaraq_doc::NodeId(id.as_u64().unwrap())], false).unwrap().x1;
     assert_eq!((x1(&a), x1(&b)), (200.0, 200.0), "both to the artboard's right edge");
 }
 
@@ -210,23 +210,23 @@ fn the_other_align_buttons_align_to_the_align_to_choice() {
 /// Distribute Spacing value, and Horizontal Distribute Space makes the gaps equal.
 #[test]
 fn a_shortcut_runs_its_align_panel_button() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     let ids: Vec<Value> = [(10, 20), (50, 40), (120, 20)]
         .into_iter()
         .map(|(x, w)| app.run("shape.rectangle", json!({"x": x, "y": 10, "width": w, "height": 10})).unwrap()["id"].clone())
         .collect();
     app.run("select.set", json!({"ids": ids})).unwrap();
-    let edges = |app: &VectorcraftApp, right: bool| {
+    let edges = |app: &VectorwaraqApp, right: bool| {
         let st = app.session.active().unwrap();
         ids.iter()
             .map(|id| {
-                let b = st.doc.node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap().geometric_bounds().unwrap();
+                let b = st.doc.node(vectorwaraq_doc::NodeId(id.as_u64().unwrap())).unwrap().geometric_bounds().unwrap();
                 if right { b.x1 } else { b.x0 }
             })
             .collect::<Vec<_>>()
     };
-    let sent = |app: &VectorcraftApp| {
+    let sent = |app: &VectorwaraqApp| {
         let (id, p) = app.session.journal.last().unwrap();
         (id.clone(), p["to"].clone(), p.get("spacing").cloned())
     };
@@ -262,7 +262,7 @@ fn a_shortcut_runs_its_align_panel_button() {
 /// between them equal. With Align to Selection chosen, the outermost objects stay put.
 #[test]
 fn the_distribute_buttons_follow_align_to_artboard() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200, "artboards": 2})).unwrap();
     let boards: Vec<_> = app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect).collect();
     let ids: Vec<Value> = [(10, 20), (50, 40), (120, 20)]
@@ -270,7 +270,7 @@ fn the_distribute_buttons_follow_align_to_artboard() {
         .map(|(x, w)| app.run("shape.rectangle", json!({"x": x, "y": 10, "width": w, "height": 10})).unwrap()["id"].clone())
         .collect();
     app.run("select.set", json!({"ids": ids})).unwrap();
-    let lefts = |app: &VectorcraftApp| ids.iter().map(|id| left_edge(app, id)).collect::<Vec<_>>();
+    let lefts = |app: &VectorwaraqApp| ids.iter().map(|id| left_edge(app, id)).collect::<Vec<_>>();
     let mut panel = Panel::new(app, show);
     panel.click("Horizontal Distribute Left");
     assert_eq!(lefts(&panel.app()), [10.0, 65.0, 120.0], "Align to Selection: {}", panel.app().ui.status);
@@ -292,16 +292,16 @@ fn the_distribute_buttons_follow_align_to_artboard() {
 /// they send no spacing.
 #[test]
 fn the_distribute_objects_buttons_send_the_spacing_with_a_key_object() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     let ids: Vec<Value> = [(10, 20), (50, 40), (120, 20)]
         .into_iter()
         .map(|(x, w)| app.run("shape.rectangle", json!({"x": x, "y": 10, "width": w, "height": 10})).unwrap()["id"].clone())
         .collect();
     app.run("select.set", json!({"ids": ids})).unwrap();
-    let lefts = |app: &VectorcraftApp| ids.iter().map(|id| left_edge(app, id)).collect::<Vec<_>>();
+    let lefts = |app: &VectorwaraqApp| ids.iter().map(|id| left_edge(app, id)).collect::<Vec<_>>();
     // The command and its `to` and `spacing` params (the app adds the active artboard).
-    let sent = |app: &VectorcraftApp| {
+    let sent = |app: &VectorwaraqApp| {
         let (id, p) = app.session.journal.last().unwrap();
         (id.clone(), p["to"].clone(), p.get("spacing").cloned())
     };
@@ -324,7 +324,7 @@ fn the_distribute_objects_buttons_send_the_spacing_with_a_key_object() {
 /// Distribute Spacing value too, and the objects are spaced from the guide, which stays put.
 #[test]
 fn the_distribute_buttons_send_the_spacing_with_a_key_guide() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     let ids: Vec<Value> = [(10, 20), (50, 40), (120, 20)]
         .into_iter()
@@ -334,8 +334,8 @@ fn the_distribute_buttons_send_the_spacing_with_a_key_guide() {
     app.run("select.set", json!({"ids": ids})).unwrap();
     app.run("guide.select", json!({"indexes": [0], "toggle": true})).unwrap();
     app.run("select.key", json!({"guide": 0})).unwrap();
-    let lefts = |app: &VectorcraftApp| ids.iter().map(|id| left_edge(app, id)).collect::<Vec<_>>();
-    let sent = |app: &VectorcraftApp| {
+    let lefts = |app: &VectorwaraqApp| ids.iter().map(|id| left_edge(app, id)).collect::<Vec<_>>();
+    let sent = |app: &VectorwaraqApp| {
         let (id, p) = app.session.journal.last().unwrap();
         (id.clone(), p["to"].clone(), p.get("spacing").cloned())
     };
@@ -360,7 +360,7 @@ fn the_distribute_buttons_send_the_spacing_with_a_key_guide() {
 /// Horizontal Align Left puts every guide on the artboard's left edge (#3463).
 #[test]
 fn the_align_buttons_align_guides_selected_alone_to_artboard() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     for pos in [20, 50, 180] {
         app.run("guide.add", json!({"vertical": true, "pos": pos})).unwrap();
@@ -370,7 +370,7 @@ fn the_align_buttons_align_guides_selected_alone_to_artboard() {
     let mut panel = Panel::new(app, show);
     assert!(panel.enabled("Horizontal Align Left"), "Horizontal Align Left is enabled");
     panel.click("Horizontal Align Left");
-    let pos = |app: &VectorcraftApp| app.session.active().unwrap().doc.ruler_guides().iter().map(|g| g.pos).collect::<Vec<_>>();
+    let pos = |app: &VectorwaraqApp| app.session.active().unwrap().doc.ruler_guides().iter().map(|g| g.pos).collect::<Vec<_>>();
     assert_eq!(pos(&panel.app()), [0.0, 0.0, 0.0], "{}", panel.app().ui.status);
 }
 
@@ -380,7 +380,7 @@ fn the_align_buttons_align_guides_selected_alone_to_artboard() {
 /// describes for equal columns (https://community.adobe.com/questions-652/illustrator-equal-guides-822924).
 #[test]
 fn the_distribute_buttons_space_guides_selected_alone() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     for pos in [20, 50, 180] {
         app.run("guide.add", json!({"vertical": true, "pos": pos})).unwrap();
@@ -388,7 +388,7 @@ fn the_distribute_buttons_space_guides_selected_alone() {
     app.run("guide.select", json!({"indexes": [0, 1, 2]})).unwrap();
     let mut panel = Panel::new(app, show);
     panel.click("Horizontal Distribute Center");
-    let pos = |app: &VectorcraftApp| app.session.active().unwrap().doc.ruler_guides().iter().map(|g| g.pos).collect::<Vec<_>>();
+    let pos = |app: &VectorwaraqApp| app.session.active().unwrap().doc.ruler_guides().iter().map(|g| g.pos).collect::<Vec<_>>();
     assert_eq!(pos(&panel.app()), [20.0, 100.0, 180.0], "{}", panel.app().ui.status);
     panel.app().run("edit.undo", json!({})).unwrap();
     assert_eq!(pos(&panel.app()), [20.0, 50.0, 180.0], "one undo step");
@@ -399,7 +399,7 @@ fn the_distribute_buttons_space_guides_selected_alone() {
 }
 
 /// Runs the Object → Align item `label` as a click on it does.
-fn object_align(app: &mut VectorcraftApp, label: &str) {
+fn object_align(app: &mut VectorwaraqApp, label: &str) {
     let entry = crate::menus::menu_entries(app).into_iter().find(|e| e.path == ["Object", "Align"] && e.label == label).expect("menu item");
     let (id, p) = crate::menus::click_target(&entry.label, entry.command.as_deref().unwrap(), &entry.params);
     crate::menus::invoke(app, &id, p);
@@ -410,13 +410,13 @@ fn object_align(app: &mut VectorcraftApp, label: &str) {
 /// artboard too.
 #[test]
 fn object_align_follows_align_to() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200, "artboards": 2})).unwrap();
     let boards: Vec<_> = app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect).collect();
     let a = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 10, "height": 10})).unwrap()["id"].clone();
     let b = app.run("shape.rectangle", json!({"x": 80, "y": 50, "width": 30, "height": 30})).unwrap()["id"].clone();
-    let bounds = |app: &VectorcraftApp, id: &Value| {
-        app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap().geometric_bounds().unwrap()
+    let bounds = |app: &VectorwaraqApp, id: &Value| {
+        app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id.as_u64().unwrap())).unwrap().geometric_bounds().unwrap()
     };
     app.run("select.set", json!({"ids": [b]})).unwrap();
     object_align(&mut app, "Horizontal Align Left");
@@ -434,7 +434,7 @@ const ALIGN_TO_ENTRIES: [(&str, &str); 3] =
     [("align.toSelection", "Align to Selection"), ("align.toKeyObject", "Align to Key Object"), ("align.toArtboard", "Align to Artboard")];
 
 /// Which of Object → Align's Align To items are checked, in their order.
-fn align_to_checks(app: &VectorcraftApp) -> Vec<Option<bool>> {
+fn align_to_checks(app: &VectorwaraqApp) -> Vec<Option<bool>> {
     ALIGN_TO_ENTRIES.iter().map(|(id, _)| crate::menus::checked(app, id, &json!({}))).collect()
 }
 
@@ -477,7 +477,7 @@ fn object_align_lists_the_align_to_choices() {
 /// `"selection"`: the points align to each other, so the lone path does not make it Artboard.
 #[test]
 fn align_to_selection_with_anchor_points_returns_selection() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     let id = app.run("path.create", json!({"d": "M100 40 L200 60 L150 160 Z"})).unwrap()["id"].as_u64().unwrap();
     app.ui.align_to = AlignTo::Artboard;
@@ -539,7 +539,7 @@ fn align_to_key_object_fails_when_the_topmost_object_cannot_be_the_key() {
 /// the command keeps the key anchor → `{alignTo: "key"}`.
 #[test]
 fn align_to_key_object_with_a_key_anchor() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     let id = app.run("path.create", json!({"d": "M100 40 L200 60 L150 160 Z"})).unwrap()["id"].as_u64().unwrap();
     app.run("select.anchors", json!({"id": id, "anchors": [[0, 0], [0, 2]], "mode": "set"})).unwrap();
@@ -556,11 +556,11 @@ fn align_to_key_object_with_a_key_anchor() {
 /// one path align to their own bounds with Align to Selection and with Align to Artboard chosen.
 #[test]
 fn object_align_aligns_anchor_points_to_each_other() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     let id = app.run("path.create", json!({"d": "M100 40 L200 60 L150 160 Z"})).unwrap()["id"].as_u64().unwrap();
-    let anchors = |app: &VectorcraftApp| -> Vec<(f64, f64)> {
-        let node = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap();
+    let anchors = |app: &VectorwaraqApp| -> Vec<(f64, f64)> {
+        let node = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap();
         node.path_data().unwrap().anchors().map(|(_, _, a)| (a.p.x, a.p.y)).collect()
     };
     for to in [AlignTo::Selection, AlignTo::Artboard] {
@@ -578,11 +578,11 @@ fn object_align_aligns_anchor_points_to_each_other() {
 /// the stored choice. With Align to Artboard chosen the points go to the artboard.
 #[test]
 fn anchor_points_of_one_path_align_to_each_other() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     let id = app.run("path.create", json!({"d": "M100 40 L200 60 L150 160 Z"})).unwrap()["id"].as_u64().unwrap();
-    let xs = |app: &VectorcraftApp| -> Vec<f64> {
-        let node = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap();
+    let xs = |app: &VectorwaraqApp| -> Vec<f64> {
+        let node = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap();
         node.path_data().unwrap().anchors().map(|(_, _, a)| a.p.x).collect()
     };
     app.run("select.anchors", json!({"id": id, "anchors": [[0, 0], [0, 1]], "mode": "set"})).unwrap();
@@ -601,11 +601,11 @@ fn anchor_points_of_one_path_align_to_each_other() {
 /// Selection lets go of it.
 #[test]
 fn a_key_anchor_is_chosen_named_and_aligned_to() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     let id = app.run("path.create", json!({"d": "M100 40 L200 60 L150 160 Z"})).unwrap()["id"].as_u64().unwrap();
-    let xs = |app: &VectorcraftApp| -> Vec<f64> {
-        let node = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap();
+    let xs = |app: &VectorwaraqApp| -> Vec<f64> {
+        let node = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap();
         node.path_data().unwrap().anchors().map(|(_, _, a)| a.p.x).collect()
     };
     app.run("select.anchors", json!({"id": id, "anchors": [[0, 0], [0, 2]], "mode": "set"})).unwrap();
@@ -631,22 +631,22 @@ fn a_key_anchor_is_chosen_named_and_aligned_to() {
 /// #1636: the Distribute buttons work on the anchor points of one path (one object selected).
 #[test]
 fn distribute_buttons_space_the_anchor_points_of_one_path() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     let id = app.run("path.create", json!({"d": "M10 10 L20 50 L100 30"})).unwrap()["id"].as_u64().unwrap();
     app.run("select.anchors", json!({"id": id, "anchors": [[0, 0], [0, 1], [0, 2]], "mode": "set"})).unwrap();
     let mut panel = Panel::new(app, show);
     panel.click("Horizontal Distribute Center");
     let app = panel.app();
-    let node = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap();
+    let node = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap();
     let xs: Vec<f64> = node.path_data().unwrap().anchors().map(|(_, _, a)| a.p.x).collect();
     assert_eq!(xs, [10.0, 55.0, 100.0], "{}", app.ui.status);
 }
 
 /// Three artboards, 0 at (0, 0) 100 × 100, 1 at (150, 40) 60 × 80 and 2 at (400, 10) 100 × 50, with
 /// the Artboard tool chosen and all three selected, artboard 1 active.
-fn selected_artboards() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+fn selected_artboards() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
     app.run("artboard.new", json!({"x": 150, "y": 40, "width": 60, "height": 80})).unwrap();
     app.run("artboard.new", json!({"x": 400, "y": 10, "width": 100, "height": 50})).unwrap();
@@ -656,12 +656,12 @@ fn selected_artboards() -> VectorcraftApp {
 }
 
 /// The top-left corner of each artboard.
-fn artboard_corners(app: &VectorcraftApp) -> Vec<(f64, f64)> {
+fn artboard_corners(app: &VectorwaraqApp) -> Vec<(f64, f64)> {
     app.session.active().unwrap().doc.artboards.iter().map(|a| (a.rect.x0, a.rect.y0)).collect()
 }
 
 /// The command the app ran last, with its `to` and `spacing`.
-fn last_sent(app: &VectorcraftApp) -> (String, Value, Option<Value>) {
+fn last_sent(app: &VectorwaraqApp) -> (String, Value, Option<Value>) {
     let (id, p) = app.session.journal.last().unwrap();
     (id.clone(), p["to"].clone(), p.get("spacing").cloned())
 }
@@ -793,7 +793,7 @@ fn a_button_runs_the_artboard_command_only_with_the_artboard_tool() {
 
 /// The description of the dimmed command of each button in [`COMMANDS`], which its tooltip and its
 /// menu item show.
-fn off_reasons(app: &VectorcraftApp, distribute: bool) -> Vec<(&'static str, Option<String>)> {
+fn off_reasons(app: &VectorwaraqApp, distribute: bool) -> Vec<(&'static str, Option<String>)> {
     COMMANDS
         .iter()
         .filter(|(_, b)| matches!(b, Button::Distribute(..) | Button::Spacing(_)) == distribute)
@@ -817,7 +817,7 @@ fn all_say(reasons: &[(&'static str, Option<String>)], why: &str) {
 /// with the Artboard tool chosen and too few artboards selected, how many it needs.
 #[test]
 fn a_dimmed_align_or_distribute_button_says_why() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     all_say(&off_reasons(&app, true), "no document open");
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     all_say(&off_reasons(&app, false), "nothing selected");

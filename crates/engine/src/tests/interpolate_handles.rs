@@ -4,8 +4,8 @@
 //! ends. Off (the default), the handles of a moved anchor move with it and the others stay.
 
 use serde_json::json;
-use vectorcraft_geom::{Anchor, PathData, Point};
-use vectorcraft_tools::{PointerEvent, PointerKind};
+use vectorwaraq_geom::{Anchor, PathData, Point};
+use vectorwaraq_tools::{PointerEvent, PointerKind};
 
 use super::history;
 use crate::*;

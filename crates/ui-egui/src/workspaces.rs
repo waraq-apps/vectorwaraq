@@ -13,17 +13,17 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use craft::behavior::dock::{NamedWorkspace, Workspace as DockWorkspace, WorkspaceChrome, WorkspaceError, WorkspaceKeeps, WorkspaceSet};
-use craft::keymap::CommandRef;
-use craft::ui::dialog::{DialogResult, dialog_id};
-use craft::ui::patterns::dock::{HostedNewWorkspace, NewWorkspace, WorkspaceSwitcher};
-use craft::ui::patterns::form_dialogs::{ActionEnabled, HostedListManager, ListManagerAction, ListManagerChoice, ListManagerEntry};
-use craft::ui::pickers::SelectLook;
-use craft::ui::rails::LastUsed;
+use waraq::behavior::dock::{NamedWorkspace, Workspace as DockWorkspace, WorkspaceChrome, WorkspaceError, WorkspaceKeeps, WorkspaceSet};
+use waraq::keymap::CommandRef;
+use waraq::ui::dialog::{DialogResult, dialog_id};
+use waraq::ui::patterns::dock::{HostedNewWorkspace, NewWorkspace, WorkspaceSwitcher};
+use waraq::ui::patterns::form_dialogs::{ActionEnabled, HostedListManager, ListManagerAction, ListManagerChoice, ListManagerEntry};
+use waraq::ui::pickers::SelectLook;
+use waraq::ui::rails::LastUsed;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::layout_migration::Outcome;
 use crate::state::{CustomToolbar, DockTab, UiState};
 
@@ -318,7 +318,7 @@ fn chrome_of(record: &WorkspaceRecord) -> WorkspaceChrome {
 }
 
 /// Whether [`sync_touch_workspace`] with `touch_screen` switches to the Touch workspace.
-pub fn enters_touch(app: &VectorcraftApp, touch_screen: bool) -> bool {
+pub fn enters_touch(app: &VectorwaraqApp, touch_screen: bool) -> bool {
     app.session.prefs.touch_workspace && touch_screen && !is_current(&app.ui, TOUCH)
 }
 
@@ -331,7 +331,7 @@ pub(crate) fn saved_task_bar(ui: &UiState) -> bool {
 /// workspace; off, or when no touch screen is reported, the workspace before that switch is
 /// restored if Touch was entered automatically. Each switch keeps the layout it leaves and brings
 /// back the one it returns to as it was left, as Window › Workspace does.
-pub fn sync_touch_workspace(app: &mut VectorcraftApp, touch_screen: bool) {
+pub fn sync_touch_workspace(app: &mut VectorwaraqApp, touch_screen: bool) {
     // A pending `prefs.reset` applies to the workspace it was run in.
     crate::prefs_dialog::apply_prefs_resets(app);
     let auto = app.session.prefs.touch_workspace && touch_screen;
@@ -453,7 +453,7 @@ fn refusal(e: WorkspaceError, name: &str) -> String {
 }
 
 /// Switch to workspace `key` as it was left (its changes since it was saved), else as saved.
-pub fn switch(app: &mut VectorcraftApp, key: &str) -> Result<String, String> {
+pub fn switch(app: &mut VectorwaraqApp, key: &str) -> Result<String, String> {
     let ui = &mut app.ui;
     let (id, name) =
         find(ui, key).map(|w| (w.id.clone(), w.name.clone())).ok_or_else(|| format!("unknown workspace (one of {})", names(ui).join(", ")))?;
@@ -479,7 +479,7 @@ fn close_stale_flyout(ui: &mut UiState) {
 }
 
 /// Reset the current workspace to the way it was saved, dropping its changes.
-pub fn reset(app: &mut VectorcraftApp) -> String {
+pub fn reset(app: &mut VectorwaraqApp) -> String {
     let ui = &mut app.ui;
     let id = ui.workspaces.set.current.clone();
     // The current workspace is always one the set has (`sanitize`); an unknown one has nothing to reset.
@@ -575,7 +575,7 @@ pub fn menu_items(saved: &[String]) -> Vec<crate::menus::Node> {
 
 /// The app bar's workspace switcher. Its list rows are the commands Reset, New Workspace… and
 /// Manage Workspaces…; picking a workspace runs `window.workspace`.
-pub fn switcher(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+pub fn switcher(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
     let rows = ["window.workspace.reset", "window.workspace.new", "window.workspace.manage"].map(CommandRef::new).to_vec();
     let shown = WorkspaceSwitcher::new(&app.ui.workspaces.set).commands(rows).look(SelectLook::Quiet).show(ui);
     if let Some(id) = shown.switched {
@@ -604,7 +604,7 @@ fn manage_entries(ui: &UiState) -> Vec<ListManagerEntry> {
 }
 
 /// Open Manage Workspaces; the dialog is left as it is when it is already open.
-fn open_manage(app: &mut VectorcraftApp) {
+fn open_manage(app: &mut VectorwaraqApp) {
     let Some(dialogs) = app.dialogs() else { return };
     let actions = vec![
         ListManagerAction::new("ok", tl!("OK"), ActionEnabled::Always),
@@ -620,7 +620,7 @@ fn open_manage(app: &mut VectorcraftApp) {
 }
 
 /// Open New Workspace, offering a free "Workspace N"; it is left as it is when already open.
-fn open_new(app: &mut VectorcraftApp) {
+fn open_new(app: &mut VectorwaraqApp) {
     let Some(dialogs) = app.dialogs() else { return };
     let name = (1..).map(|i| format!("Workspace {i}")).find(|n| find(&app.ui, n).is_none()).unwrap_or_default();
     let mut value = NewWorkspace::default();
@@ -632,7 +632,7 @@ fn open_new(app: &mut VectorcraftApp) {
 
 /// Run what the workspace dialogs answered since the last pass, and keep Manage Workspaces' rows
 /// current. Called once per frame by the dialog host's `pump`.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     if let Some(answer) = dialogs.with(|host| host.take::<HostedNewWorkspace<String>>()).and_then(DialogResult::ok)
         && let Err(e) = save_as(&mut app.ui, &answer.name)
@@ -687,7 +687,7 @@ fn listed(ui: &UiState) -> Vec<Value> {
         .collect()
 }
 
-pub fn run_command(app: &mut VectorcraftApp, id: &str, p: &Value) -> Option<Result<Value, String>> {
+pub fn run_command(app: &mut VectorwaraqApp, id: &str, p: &Value) -> Option<Result<Value, String>> {
     let s = |k: &str| p.get(k).and_then(Value::as_str).map(str::to_string);
     let r = match id {
         "window.workspace" => switch(app, &s("name").unwrap_or_default()).map(|name| json!({"workspace": name})),
@@ -713,12 +713,12 @@ pub fn run_command(app: &mut VectorcraftApp, id: &str, p: &Value) -> Option<Resu
 
 #[cfg(test)]
 mod tests {
-    use craft::behavior::dock::{Action, Permissions};
+    use waraq::behavior::dock::{Action, Permissions};
 
     use super::*;
 
-    fn app() -> VectorcraftApp {
-        VectorcraftApp::new(vectorcraft_engine::Session::new(), crate::Services::default())
+    fn app() -> VectorwaraqApp {
+        VectorwaraqApp::new(vectorwaraq_engine::Session::new(), crate::Services::default())
     }
 
     /// Whether `panel` is the one its group shows.
@@ -853,10 +853,10 @@ mod tests {
     /// back its own column count, as it was left, and Reset Painting gives two columns again.
     #[test]
     fn painting_shows_tools_in_two_columns_and_essentials_keeps_its_own() {
-        let steps = |app: &VectorcraftApp| {
+        let steps = |app: &VectorwaraqApp| {
             crate::panel_docking::column_of(crate::panel_docking::layout_of(&app.ui), crate::toolbar::TOOLS).and_then(|(_, column)| column.steps)
         };
-        let double = |app: &VectorcraftApp| crate::menus::checked(app, "window.toolbarColumns", &json!({}));
+        let double = |app: &VectorwaraqApp| crate::menus::checked(app, "window.toolbarColumns", &json!({}));
         let mut app = app();
         assert_eq!((steps(&app), double(&app)), (Some(1), Some(false)), "Essentials starts with one column");
         for b in builtins() {

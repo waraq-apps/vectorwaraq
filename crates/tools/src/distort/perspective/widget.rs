@@ -5,8 +5,8 @@
 //! another corner ([`WidgetOptions`], kept with the preferences).
 
 use serde::{Deserialize, Serialize};
-use vectorcraft_doc::Document;
-use vectorcraft_geom::{Point, Vec2};
+use vectorwaraq_doc::Document;
+use vectorwaraq_geom::{Point, Vec2};
 
 use super::{PerspectiveGrid, Plane, WidgetGeom, in_quad};
 use crate::{ScreenFrame, ToolContext};
@@ -147,7 +147,7 @@ impl PerspectiveGrid {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vectorcraft_geom::Rect;
+    use vectorwaraq_geom::Rect;
 
     fn frame(origin: Point, zoom: f64) -> ScreenFrame {
         ScreenFrame { origin, right: Vec2::new(1.0 / zoom, 0.0), down: Vec2::new(0.0, 1.0 / zoom), size: (600.0, 400.0) }

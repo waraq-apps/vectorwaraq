@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use craft::automation::actions::{ActionColor, ActionStep};
+use waraq::automation::actions::{ActionColor, ActionStep};
 
 use super::recording::recording_start;
 use super::tests_support::*;
@@ -122,7 +122,7 @@ fn steps_inserted_into_the_action_being_recorded_into_count_the_recorded_steps()
 }
 
 /// The params of `object.move` by 1 as the journal keeps them, which a recording records.
-fn recorded_move(app: &mut VectorcraftApp) -> Value {
+fn recorded_move(app: &mut VectorwaraqApp) -> Value {
     app.run("object.move", json!({"dx": 1, "dy": 0})).unwrap();
     let moved = app.session.journal.last().unwrap().1.clone();
     app.run("edit.undo", json!({})).unwrap();
@@ -240,7 +240,7 @@ const TWO_MOVES: &str = "vc.run('object.move', {dx: 1, dy: 0}); vc.run('object.m
 
 /// Runs `source` to its end: in one call (`frames` false, a run with nobody to ask), or a frame
 /// at a time, as the app does.
-fn run_script(app: &mut VectorcraftApp, source: &str, frames: bool) {
+fn run_script(app: &mut VectorwaraqApp, source: &str, frames: bool) {
     app.session.script_frames = frames;
     app.run("script.run", json!({"source": source, "name": "t.js"})).unwrap();
     for _ in 0..10_000 {
@@ -253,7 +253,7 @@ fn run_script(app: &mut VectorcraftApp, source: &str, frames: bool) {
 }
 
 /// Begin Recording with `filler` steps already recorded.
-fn recording_with(app: &mut VectorcraftApp, filler: usize) {
+fn recording_with(app: &mut VectorwaraqApp, filler: usize) {
     app.run(START_RECORDING, json!({})).unwrap();
     for _ in 0..filler {
         app.session.journal.push(("object.group".to_string(), json!({})));
@@ -306,7 +306,7 @@ fn a_scripts_copy_notes_do_not_replace_the_recording_limit() {
     for frames in [false, true] {
         for recording in [true, false] {
             let services = crate::tests::sysclip::fake_clipboard_services();
-            let app = crate::testing::windowed(VectorcraftApp::new(vectorcraft_engine::Session::new(), services));
+            let app = crate::testing::windowed(VectorwaraqApp::new(vectorwaraq_engine::Session::new(), services));
             let (mut app, _) = three_moves_in(app);
             if recording {
                 recording_with(&mut app, files::MAX_ACTION_STEPS - 1);
@@ -369,8 +369,8 @@ fn script_run_checks_recording_byte_limit_on_completion() {
 
 /// Presses, drags and releases the active tool from `from` to `to`, as the canvas hands its
 /// results on ([`crate::canvas::apply_requests`]).
-fn tool_drag(app: &mut VectorcraftApp, from: (f64, f64), to: (f64, f64)) {
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+fn tool_drag(app: &mut VectorwaraqApp, from: (f64, f64), to: (f64, f64)) {
+    use vectorwaraq_tools::{PointerEvent, PointerKind};
     let view = app.view_info();
     for (kind, (x, y)) in [(PointerKind::Down, from), (PointerKind::Drag, to), (PointerKind::Up, to)] {
         let r = app.session.pointer(&PointerEvent::new(kind, x, y), view);
@@ -436,9 +436,9 @@ fn tool_commit_checks_recording_byte_limit() {
 
 /// Drags the Enclosing Lasso away from the selected rectangle, which runs `select.set` with no
 /// objects, and checks that the tool journaled that one step and cleared the selection.
-fn lasso_nothing(app: &mut VectorcraftApp) {
-    app.select_tool(vectorcraft_tools::addons::enclosing_lasso::ID);
-    assert_eq!(app.session.tool_id(), vectorcraft_tools::addons::enclosing_lasso::ID);
+fn lasso_nothing(app: &mut VectorwaraqApp) {
+    app.select_tool(vectorwaraq_tools::addons::enclosing_lasso::ID);
+    assert_eq!(app.session.tool_id(), vectorwaraq_tools::addons::enclosing_lasso::ID);
     assert!(!app.session.active().unwrap().selection.objects.is_empty());
     let journal = app.session.journal.len();
     tool_drag(app, (100.0, 80.0), (120.0, 80.0));
@@ -508,17 +508,17 @@ fn tool_exec_checks_recording_byte_limit() {
 fn place_cursor_exec_checks_recording_step_limit_on_completion() {
     let steps = "the action already has 10,000 steps";
     let raw =
-        craft_image_codecs::Image::from_raw(8, 8, craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, vec![0; 8 * 8 * 3])
+        waraq_image_codecs::Image::from_raw(8, 8, waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, vec![0; 8 * 8 * 3])
             .unwrap();
-    let png = craft_image_codecs::encode(&raw, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap();
-    let placed = |app: &VectorcraftApp| {
+    let png = waraq_image_codecs::encode(&raw, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap();
+    let placed = |app: &VectorwaraqApp| {
         let st = app.session.active().unwrap();
         st.doc.layers.iter().flat_map(|l| l.children().into_iter().flatten()).filter(|n| n.name.as_deref() == Some("a.png")).count()
     };
     for background in [false, true] {
         let (mut app, _) = app_with_three_moves();
         app.placing.off_the_ui_thread = background;
-        app.run("file.place.queue", json!({"files": [{"name": "a.png", "dataBase64": vectorcraft_format::base64_encode(&png)}]})).unwrap();
+        app.run("file.place.queue", json!({"files": [{"name": "a.png", "dataBase64": vectorwaraq_format::base64_encode(&png)}]})).unwrap();
         assert_eq!(app.session.tool_id(), "place");
         recording_with(&mut app, files::MAX_ACTION_STEPS);
         app.ui.status.clear();
@@ -531,7 +531,7 @@ fn place_cursor_exec_checks_recording_step_limit_on_completion() {
             // The read runs on the place lane; a frame after it ends places the file.
             let ctx = crate::testing::ui_context();
             crate::placing::wait(&mut app);
-            craft::ui::shell::embed::before_input(&ctx, |out| app.frame_input(out));
+            waraq::ui::shell::embed::before_input(&ctx, |out| app.frame_input(out));
             ctx.run_ui(egui::RawInput::default(), |ui| app.tick(ui.ctx())).textures_delta.clear();
             assert!(app.placing.pending.is_empty(), "a frame after the read places the file");
         }
@@ -562,8 +562,8 @@ fn a_journal_rewrite_or_a_direct_commit_is_checked_on_the_next_frame() {
     app.run(START_RECORDING, json!({})).unwrap();
     app.ui.recording_into = Some(into);
     let ctx = crate::testing::ui_context();
-    let frame = |app: &mut VectorcraftApp| {
-        craft::ui::shell::embed::before_input(&ctx, |out| app.frame_input(out));
+    let frame = |app: &mut VectorwaraqApp| {
+        waraq::ui::shell::embed::before_input(&ctx, |out| app.frame_input(out));
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| app.tick(ui.ctx()));
         out.textures_delta.clear();
     };
@@ -660,8 +660,8 @@ fn excluding_steps_keeps_an_action_set_file_within_8_mib() {
     // Room for two more excluded steps.
     edit_set(&mut app, 0, |actions| actions[1].steps = vec![pad(room - 2 * files::EXCLUDED_BYTES)]);
     let size = "the action set would be larger than 8 MiB";
-    let include = |app: &mut VectorcraftApp, p: Value| app.run(INCLUDE_STEPS, p);
-    let excluded = |app: &VectorcraftApp| set_actions(app, 0).into_iter().map(|a| a.disabled).collect::<Vec<_>>();
+    let include = |app: &mut VectorwaraqApp, p: Value| app.run(INCLUDE_STEPS, p);
+    let excluded = |app: &VectorwaraqApp| set_actions(app, 0).into_iter().map(|a| a.disabled).collect::<Vec<_>>();
     let none = vec![BTreeSet::new(), BTreeSet::new()];
     assert_eq!(include(&mut app, json!({"set": 0, "included": false})).unwrap_err(), size);
     assert_eq!(include(&mut app, json!({"set": 0, "action": 0, "included": false})).unwrap_err(), size);
@@ -695,7 +695,7 @@ fn excluding_steps_keeps_an_action_set_file_within_8_mib() {
 }
 
 /// Adds an action to set `set` whose step makes the set's file `short` bytes short of 8 MiB.
-fn pad_set_to(app: &mut VectorcraftApp, set: usize, short: usize) {
+fn pad_set_to(app: &mut VectorwaraqApp, set: usize, short: usize) {
     let pad = |n: usize| ActionStep::new("object.move", json!({"pad": "x".repeat(n)}));
     edit_set(app, set, |actions| actions.push(Action::new("Pad", vec![pad(0)])));
     let room = files::MAX_SET_FILE - set_file(app, set).len();

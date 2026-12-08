@@ -11,7 +11,7 @@
 //! characters become spaces.
 
 use serde_json::{Value, json};
-use vectorcraft_apischema::{Bound, MAX_DEPTH, MAX_ID, Omitted, Param, ParamSchema, Type, Writes};
+use vectorwaraq_apischema::{Bound, MAX_DEPTH, MAX_ID, Omitted, Param, ParamSchema, Type, Writes};
 
 use super::{CommandSpec, Result, Session, always, cmd, command_specs};
 use crate::EngineError;

@@ -1113,7 +1113,7 @@
 	Texturizer…	Teksturoija…
 	System Title Bar	Järjestelmän otsikkorivi
 	VectorWaraq Title Bar on Every Desktop	VectorWaraqin otsikkorivi kaikissa työpöytäympäristöissä
-	The VECTORCRAFT_TITLEBAR environment variable chooses the title bar while it is set.	Ympäristömuuttuja VECTORCRAFT_TITLEBAR valitsee otsikkorivin niin kauan kuin se on asetettu.
+	The VECTORWARAQ_TITLEBAR environment variable chooses the title bar while it is set.	Ympäristömuuttuja VECTORWARAQ_TITLEBAR valitsee otsikkorivin niin kauan kuin se on asetettu.
 	System Title Bar takes precedence over this option while it is on.	Järjestelmän otsikkorivi ohittaa tämän asetuksen niin kauan kuin se on käytössä.
 	This desktop draws the window's title bar with this option on or off while VectorWaraq Title Bar on Every Desktop is off.	Niin kauan kuin VectorWaraqin otsikkorivi kaikissa työpöytäympäristöissä ei ole käytössä, tämä työpöytäympäristö piirtää ikkunan otsikkorivin, oli tämä asetus käytössä tai ei.
 	Exit	Lopeta
@@ -4639,7 +4639,7 @@ axis	Both	Molemmat
 	Width	Leveys
 	:	:
 effect	Regular	Normaali
-	Saving Poster.vectorcraft	Tallennetaan Poster.vectorcraft
+	Saving Poster.vectorwaraq	Tallennetaan Poster.vectorwaraq
 	Community	Yhteisö
 	Hide Bar	Piilota palkki
 	More Options	Lisää asetuksia
@@ -4856,8 +4856,8 @@ font-technology	Variable	Muuttuvat
 	Shows each tool group's name above its tools in the toolbar; off, the groups follow one another with nothing between them.	Näyttää kunkin työkaluryhmän nimen sen työkalujen yläpuolella työkalurivissä; pois päältä ryhmät seuraavat toisiaan ilman mitään välissä.
 	From now on, documents you open or create open as tabs; off, each opens in a floating window. Documents already open stay where they are.	Tästä lähtien avaamasi tai luomasi asiakirjat avautuvat välilehtinä; pois päältä kukin avautuu kelluvaan ikkunaan. Jo avoinna olevat asiakirjat pysyvät paikoillaan.
 	Makes the document tabs taller and their names larger.	Tekee asiakirjojen välilehdistä korkeampia ja niiden nimistä suurempia.
-	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORCRAFT_TITLEBAR variable takes precedence.	Seuraavasta käynnistyksestä alkaen järjestelmä piirtää ikkunan otsikkorivin siellä, missä VectorWaraq muuten piirtäisi omansa; Linuxissa ja BSD-järjestelmissä VECTORCRAFT_TITLEBAR-muuttuja menee edelle.
-	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORCRAFT_TITLEBAR variable chooses it.	Seuraavasta käynnistyksestä alkaen VectorWaraq piirtää ikkunan otsikkorivin silloinkin, kun työpöytä piirtäisi sen, ellei Järjestelmän otsikkorivi ole päällä tai VECTORCRAFT_TITLEBAR-muuttuja valitse sitä.
+	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORWARAQ_TITLEBAR variable takes precedence.	Seuraavasta käynnistyksestä alkaen järjestelmä piirtää ikkunan otsikkorivin siellä, missä VectorWaraq muuten piirtäisi omansa; Linuxissa ja BSD-järjestelmissä VECTORWARAQ_TITLEBAR-muuttuja menee edelle.
+	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORWARAQ_TITLEBAR variable chooses it.	Seuraavasta käynnistyksestä alkaen VectorWaraq piirtää ikkunan otsikkorivin silloinkin, kun työpöytä piirtäisi sen, ellei Järjestelmän otsikkorivi ole päällä tai VECTORWARAQ_TITLEBAR-muuttuja valitse sitä.
 	Makes the interface larger or smaller; art on the canvas keeps its size at the same zoom.	Suurentaa tai pienentää käyttöliittymää; kankaalla oleva kuvitus säilyttää kokonsa samalla zoomauksella.
 	The tool pointers VectorWaraq draws grow and shrink with UI Scaling; off, they keep their size.	VectorWaraqin piirtämät työkaluosoittimet kasvavat ja pienenevät Käyttöliittymän skaalauksen mukana; pois päältä ne säilyttävät kokonsa.
 	The language of the interface; Auto uses the system's language. The dialog switches language as soon as you choose one.	Käyttöliittymän kieli; Automaattinen käyttää järjestelmän kieltä. Valintaikkuna vaihtaa kielen heti, kun valitset sellaisen.

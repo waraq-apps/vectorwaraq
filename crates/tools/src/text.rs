@@ -35,10 +35,10 @@ use std::ops::Range;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use serde_json::{Value, json};
-use vectorcraft_doc::hit::hit_test;
-use vectorcraft_doc::{NodeId, NodeKind, Quotes, TextKind, TextObject, TextRun};
-use vectorcraft_geom::{BezPath, Point, Rect, Shape};
-use vectorcraft_text::{FontDb, TextLayout, edit};
+use vectorwaraq_doc::hit::hit_test;
+use vectorwaraq_doc::{NodeId, NodeKind, Quotes, TextKind, TextObject, TextRun};
+use vectorwaraq_geom::{BezPath, Point, Rect, Shape};
+use vectorwaraq_text::{FontDb, TextLayout, edit};
 
 use crate::guides::DrawSnap;
 use crate::{Action, Cursor, Mods, Overlay, PointerEvent, PointerKind, SurroundingUnit, Tool, ToolContext, ToolKey};
@@ -97,7 +97,7 @@ struct TypedList {
     end: usize,
     /// The plain text with the typed characters, before the list started.
     text: String,
-    list: vectorcraft_doc::text::ParaList,
+    list: vectorwaraq_doc::text::ParaList,
 }
 
 /// An undo step that changed the text of the type object the tool edits, in the order the history
@@ -137,7 +137,7 @@ fn text_hash(s: &str) -> u64 {
     h.finish()
 }
 
-/// The edited text's layout, keyed by [`vectorcraft_text::layout_inputs`] and the text.
+/// The edited text's layout, keyed by [`vectorwaraq_text::layout_inputs`] and the text.
 type CachedLayout = ((u64, TextObject), Arc<TextLayout>);
 
 /// The layouts of the frames other than the edited one that the overlays draw (the ports of the
@@ -297,7 +297,7 @@ impl TypeTool {
     /// Layout of `t`, cached by content (overlays run every frame) and by the fonts available (the
     /// web build adds fonts after startup) and the hyphenation exceptions.
     fn layout(&self, t: &TextObject) -> Arc<TextLayout> {
-        let fonts = vectorcraft_text::layout_inputs();
+        let fonts = vectorwaraq_text::layout_inputs();
         let mut c = self.cache.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(((g, k), l)) = c.as_ref()
             && *g == fonts
@@ -305,7 +305,7 @@ impl TypeTool {
         {
             return l.clone();
         }
-        let l = Arc::new(vectorcraft_text::layout(FontDb::global(), t));
+        let l = Arc::new(vectorwaraq_text::layout(FontDb::global(), t));
         *c = Some(((fonts, t.clone()), l.clone()));
         l
     }
@@ -323,7 +323,7 @@ impl TypeTool {
         }
         let kept = match was.remove(&id) {
             Some(((g, k), l)) if g == fonts && &k == t => ((g, k), l),
-            _ => ((fonts, t.clone()), Arc::new(vectorcraft_text::layout(FontDb::global(), t))),
+            _ => ((fonts, t.clone()), Arc::new(vectorwaraq_text::layout(FontDb::global(), t))),
         };
         let l = kept.1.clone();
         if now.len() < FRAME_LAYOUTS_MAX {
@@ -527,7 +527,7 @@ impl TypeTool {
         let para = text.get(..a)?.matches('\n').count();
         let list = t.para_at(para).list?;
         let level = i32::try_from(list.depth()).ok()? + by;
-        let max = i32::try_from(vectorcraft_doc::text::LIST_LEVELS).ok()?;
+        let max = i32::try_from(vectorwaraq_doc::text::LIST_LEVELS).ok()?;
         if !(1..=max).contains(&level) {
             return Some(vec![]);
         }
@@ -778,7 +778,7 @@ impl TypeTool {
             TextKind::Area { frame } => frame.bounds().is_some_and(|b| b.inflate(tol, tol).contains(local)),
             _ => lay.bounds.inflate(tol, tol).contains(local),
         };
-        inside.then(|| vectorcraft_text::hit_byte(&lay, local))
+        inside.then(|| vectorwaraq_text::hit_byte(&lay, local))
     }
 
     fn select_word_or_para(&mut self, cx: &ToolContext, para: bool) {
@@ -792,7 +792,7 @@ impl TypeTool {
     /// The path whose outline is under `p`, and whether it is closed: within the isolated group
     /// being edited, and no guide while guides are hidden or locked ([`ToolContext::hit_options`]).
     fn path_at(cx: &ToolContext, p: Point) -> Option<(NodeId, bool)> {
-        let h = hit_test(cx.doc, p, vectorcraft_doc::hit::HitOptions { tol: cx.tol(4.0), outline: true, ..cx.hit_options() })?;
+        let h = hit_test(cx.doc, p, vectorwaraq_doc::hit::HitOptions { tol: cx.tol(4.0), outline: true, ..cx.hit_options() })?;
         match &cx.doc.node(h.leaf)?.kind {
             NodeKind::Path { path, .. } => Some((h.leaf, path.is_closed())),
             _ => None,
@@ -820,11 +820,11 @@ impl TypeTool {
     /// UI to open the [`MISSING_FONT_EDIT`] question, and OK starts the edit ([`Self::resume_edit`]).
     fn edit_at(&mut self, cx: &ToolContext, p: Point) -> Option<Vec<Action>> {
         self.pending_edit = None;
-        let opt = vectorcraft_doc::hit::HitOptions { type_path_only: false, area_type_interior: true, ..cx.hit_options() };
+        let opt = vectorwaraq_doc::hit::HitOptions { type_path_only: false, area_type_interior: true, ..cx.hit_options() };
         let h = hit_test(cx.doc, p, opt)?;
         let Some(NodeKind::Text(t)) = cx.doc.node(h.leaf).map(|n| &n.kind) else { return None };
         let lay = self.layout(t);
-        let byte = vectorcraft_text::hit_byte(&lay, t.xf.inverse() * p);
+        let byte = vectorwaraq_text::hit_byte(&lay, t.xf.inverse() * p);
         let same_story = self.editing.is_some_and(|e| cx.doc.story_of(e).contains(&h.leaf));
         if !same_story {
             let fonts = missing::unavailable_fonts(cx.doc, h.leaf);
@@ -894,7 +894,7 @@ impl TypeTool {
         // New type is set along General › Constrain Angle's axes (none at 0° or a whole turn): an
         // area's box measured along them, turned about its top-left corner, point type about its
         // first baseline's start.
-        let axes = vectorcraft_geom::constrain_axes(cx.constrain_angle);
+        let axes = vectorwaraq_geom::constrain_axes(cx.constrain_angle);
         let back = axes.map(|a| a.inverse());
         let area = drag
             .map(|d| match back {
@@ -924,7 +924,7 @@ impl TypeTool {
             }
             None => json!({"x": at.x, "y": at.y, "text": ""}),
         };
-        if let Some(rotation) = vectorcraft_geom::constrain_rotation(cx.constrain_angle) {
+        if let Some(rotation) = vectorwaraq_geom::constrain_rotation(cx.constrain_angle) {
             params["rotation"] = json!(rotation);
         }
         params["vertical"] = json!(vertical);

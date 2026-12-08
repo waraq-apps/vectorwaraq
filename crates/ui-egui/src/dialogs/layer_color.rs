@@ -2,14 +2,14 @@
 //! layer colours as named rows, then the custom colour and Select Custom Color…. A dialog keeps the
 //! colour as a layer colour's name or `#rrggbb`; a named pick writes `#rrggbb`.
 
-use craft::color_ui::ui::{ChosenColor, ColorChoice, NamedColor};
-use craft::theme::{Rgba, Srgba};
-use craft::ui::runtime::env::Label;
-use craft::ui::runtime::requests::{ColorRequest, HostAnswer};
+use waraq::color_ui::ui::{ChosenColor, ColorChoice, NamedColor};
+use waraq::theme::{Rgba, Srgba};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::runtime::requests::{ColorRequest, HostAnswer};
 use egui::Ui;
 use serde_json::{Map, Value, json};
-use vectorcraft_color::Color;
-use vectorcraft_doc::LAYER_COLORS;
+use vectorwaraq_color::Color;
+use vectorwaraq_doc::LAYER_COLORS;
 
 use super::tile_edge_color::resolve;
 

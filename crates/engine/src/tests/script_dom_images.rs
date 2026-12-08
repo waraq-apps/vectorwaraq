@@ -20,8 +20,8 @@ fn folder(name: &str) -> PathBuf {
 /// A `w`×`h` 8-bit gray PNG.
 fn gray_png(w: u32, h: u32) -> Vec<u8> {
     let raw = vec![128u8; (w * h) as usize];
-    let img = craft_image_codecs::Image::from_raw(w, h, craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, raw).unwrap();
-    craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap()
+    let img = waraq_image_codecs::Image::from_raw(w, h, waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, raw).unwrap();
+    waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap()
 }
 
 /// The path as the inside of a single-quoted script string: JSON escapes backslashes, quotes,
@@ -147,7 +147,7 @@ fn a_placed_items_add_result_is_stale_after_a_revert() {
     let png = base.join("main/a.png");
     std::fs::write(&png, gray_png(4, 2)).unwrap();
     let mut s = session();
-    s.execute("document.save", &json!({"path": base.join("main/saved.vectorcraft").to_string_lossy()})).unwrap();
+    s.execute("document.save", &json!({"path": base.join("main/saved.vectorwaraq").to_string_lossy()})).unwrap();
     let assign = format!("p.file = new File('{}')", js_path(&png));
     for read in ["p.file", assign.as_str()] {
         let e = failure(
@@ -627,10 +627,10 @@ fn image_file_getter_resolves_document_relative_and_fallback_paths() {
     ] {
         let mut s = session();
         let image = place(&mut s, &png, true);
-        s.doc_mut().unwrap().path = Some(base.join("main/page.vectorcraft").to_string_lossy().into_owned());
+        s.doc_mut().unwrap().path = Some(base.join("main/page.vectorwaraq").to_string_lossy().into_owned());
         if relative.is_some() {
-            s.doc_mut().unwrap().path = Some(base.join("main/saved/page.vectorcraft").to_string_lossy().into_owned());
-            s.doc_mut().unwrap().links_from = Some(base.join("main/original.vectorcraft").to_string_lossy().into_owned());
+            s.doc_mut().unwrap().path = Some(base.join("main/saved/page.vectorwaraq").to_string_lossy().into_owned());
+            s.doc_mut().unwrap().links_from = Some(base.join("main/original.vectorwaraq").to_string_lossy().into_owned());
         }
         s.edit("Set linked path", |d, _| {
             let NodeKind::Image(im) = &mut d.node_mut(image).unwrap().kind else { panic!("not an image") };

@@ -6,22 +6,22 @@
 
 use std::ops::RangeInclusive;
 
-use craft::behavior::{CancelReason, EditEvent, GestureId, IconId, NumberCodec};
-use craft::menu::Node;
-use craft::ui::buttons::{Button, ToggleButton};
-use craft::ui::choice::Segmented;
-use craft::ui::contract::{Bind, EditResponse, Entry, Props as _, Show as _, ShowContainer as _, SideLabel};
-use craft::ui::display::Divider;
-use craft::ui::form::Field;
-use craft::ui::layout_components::Row;
-use craft::ui::runtime::env::{Env, LengthUnits, UnitKind};
-use craft::ui::text::NumberField;
+use waraq::behavior::{CancelReason, EditEvent, GestureId, IconId, NumberCodec};
+use waraq::menu::Node;
+use waraq::ui::buttons::{Button, ToggleButton};
+use waraq::ui::choice::Segmented;
+use waraq::ui::contract::{Bind, EditResponse, Entry, Props as _, Show as _, ShowContainer as _, SideLabel};
+use waraq::ui::display::Divider;
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::Row;
+use waraq::ui::runtime::env::{Env, LengthUnits, UnitKind};
+use waraq::ui::text::NumberField;
 use egui::Ui;
 use serde_json::{Map, Value, json};
-use vectorcraft_geom::shapes::EllipseMode;
-use vectorcraft_tools::addons::box3d::{self, CustomShape};
+use vectorwaraq_geom::shapes::EllipseMode;
+use vectorwaraq_tools::addons::box3d::{self, CustomShape};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::canvas::rulers::general_lengths;
 use crate::chrome::rank;
 use crate::edits::{self, EditPath};
@@ -39,7 +39,7 @@ pub fn menu() -> Vec<Node> {
 /// Draw context-sensitive shape customization controls in the top Control bar when a shape tool is
 /// active. Returns `true` when a shape tool is active. Every member is a ranked row, so a narrow bar
 /// leaves members out from the reading end, last first.
-pub fn control_bar(app: &mut VectorcraftApp, ui: &mut Ui) -> bool {
+pub fn control_bar(app: &mut VectorwaraqApp, ui: &mut Ui) -> bool {
     let tool = app.session.tool_id().to_string();
     if !matches!(tool.as_str(), "rectangle" | "roundedRectangle" | "ellipse" | "polygon" | "star" | "spiral" | "box3d") {
         return false;
@@ -63,7 +63,7 @@ pub fn control_bar(app: &mut VectorcraftApp, ui: &mut Ui) -> bool {
     }
     // The tools with live shape widgets: Hide/Show Shape Widgets first, so a narrow bar leaves out
     // the shape's fields before it.
-    if vectorcraft_tools::shape::shows_shape_widgets(&tool) {
+    if vectorwaraq_tools::shape::shows_shape_widgets(&tool) {
         // The command is in no menu, so the button names it: Hide, or Show while the widgets are hidden.
         let label = if app.ui.view.shape_widgets { tl!("Hide Shape Widgets") } else { tl!("Show Shape Widgets") };
         let mut clicked = false;
@@ -160,12 +160,12 @@ fn length(caption: &str, value: f64, lengths: LengthUnits) -> NumberField<'stati
 /// A member with `field` under a scrubbable side label. A committed or scrubbed value goes to `apply`
 /// with its phase, so a scrub is one live edit; an emptied field changes nothing.
 fn number(
-    app: &mut VectorcraftApp,
+    app: &mut VectorwaraqApp,
     ui: &mut Ui,
     key: &'static str,
     caption: &str,
     field: NumberField<'static>,
-    mut apply: impl FnMut(&mut VectorcraftApp, f64, Live),
+    mut apply: impl FnMut(&mut VectorwaraqApp, f64, Live),
 ) {
     let mut field = Some(field.scrub_by_label());
     member(ui, |ui| {
@@ -187,23 +187,23 @@ fn number(
 struct ShapeToolGesture {
     id: GestureId,
     tool: String,
-    target: Option<(u64, u64, Vec<vectorcraft_doc::NodeId>)>,
+    target: Option<(u64, u64, Vec<vectorwaraq_doc::NodeId>)>,
     opening: Map<String, Value>,
     latest: Value,
 }
 
-fn shape_target(app: &VectorcraftApp) -> Option<(u64, u64, Vec<vectorcraft_doc::NodeId>)> {
+fn shape_target(app: &VectorwaraqApp) -> Option<(u64, u64, Vec<vectorwaraq_doc::NodeId>)> {
     app.session.active().map(|st| (st.uid, st.reverts, st.selection.objects.clone()))
 }
 
 /// Tool options are outside the document preview snapshot. A canceled scrub restores this
 /// field's complete option group, including settings that the rollback changes indirectly.
 fn shape_number_edits(
-    app: &mut VectorcraftApp,
+    app: &mut VectorwaraqApp,
     ctx: &egui::Context,
     field: &'static str,
     response: &EditResponse<Option<f64>>,
-    mut apply: impl FnMut(&mut VectorcraftApp, &Option<f64>, Live),
+    mut apply: impl FnMut(&mut VectorwaraqApp, &Option<f64>, Live),
 ) {
     let keys: &[&str] = match field {
         "arc-start" => &["arcStart", "arcMode"],
@@ -282,13 +282,13 @@ fn shape_number_edits(
 }
 
 /// A click's change of the shape: the tool's options, and the selected live shapes in one step.
-fn apply_shape(app: &mut VectorcraftApp, tool_kvs: &[(&str, Value)], live_patch: Value) {
+fn apply_shape(app: &mut VectorwaraqApp, tool_kvs: &[(&str, Value)], live_patch: Value) {
     shape_edit(app, tool_kvs, live_patch, Live::Released);
 }
 
 /// Sets the tool's options and edits the selected live shapes in phase `phase` of a field's edit: a
 /// scrub previews them, and its release makes the one step.
-fn shape_edit(app: &mut VectorcraftApp, tool_kvs: &[(&str, Value)], live_patch: Value, phase: Live) {
+fn shape_edit(app: &mut VectorwaraqApp, tool_kvs: &[(&str, Value)], live_patch: Value, phase: Live) {
     for (k, v) in tool_kvs {
         app.run("tool.setOption", json!({ "key": *k, "value": v.clone() })).ok();
     }
@@ -297,7 +297,7 @@ fn shape_edit(app: &mut VectorcraftApp, tool_kvs: &[(&str, Value)], live_patch: 
     }
 }
 
-fn draw_arc_controls(app: &mut VectorcraftApp, ui: &mut Ui, start_deg: f64, end_deg: f64, mode: &str) {
+fn draw_arc_controls(app: &mut VectorwaraqApp, ui: &mut Ui, start_deg: f64, end_deg: f64, mode: &str) {
     // A whole ellipse becomes a pie once an angle is typed.
     let next_mode = if mode == "whole" { "pie" } else { mode };
     let start = plain(tl!("Start:"), start_deg, Some(UnitKind::Degrees), 1, None, ui);
@@ -326,7 +326,7 @@ fn draw_arc_controls(app: &mut VectorcraftApp, ui: &mut Ui, start_deg: f64, end_
     }
 }
 
-fn draw_ellipse_controls(app: &mut VectorcraftApp, ui: &mut Ui, opts: &Value, selected_custom: Option<CustomShape>) {
+fn draw_ellipse_controls(app: &mut VectorwaraqApp, ui: &mut Ui, opts: &Value, selected_custom: Option<CustomShape>) {
     let (start_deg, end_deg, mode) = match selected_custom {
         Some(CustomShape::Ellipse { pie: (a0, a1), arc_mode, .. }) => (a0, a1, mode_str(arc_mode)),
         _ => (opts["arcStart"].as_f64().unwrap_or(0.0), opts["arcEnd"].as_f64().unwrap_or(0.0), opts["arcMode"].as_str().unwrap_or("whole")),
@@ -337,7 +337,7 @@ fn draw_ellipse_controls(app: &mut VectorcraftApp, ui: &mut Ui, opts: &Value, se
     }
 }
 
-fn draw_rectangle_controls(app: &mut VectorcraftApp, ui: &mut Ui, opts: &Value, selected_custom: Option<CustomShape>) {
+fn draw_rectangle_controls(app: &mut VectorwaraqApp, ui: &mut Ui, opts: &Value, selected_custom: Option<CustomShape>) {
     let lengths = general_lengths(app);
     let sym = opts["cornerSymmetry"].as_bool().unwrap_or(true);
     let mut radii = [opts["cornerRadius"].as_f64().unwrap_or(12.0); 4];
@@ -390,7 +390,7 @@ fn draw_rectangle_controls(app: &mut VectorcraftApp, ui: &mut Ui, opts: &Value, 
     }
 }
 
-fn draw_polygon_controls(app: &mut VectorcraftApp, ui: &mut Ui, opts: &Value, active_shape: &str, selected_custom: Option<CustomShape>) {
+fn draw_polygon_controls(app: &mut VectorwaraqApp, ui: &mut Ui, opts: &Value, active_shape: &str, selected_custom: Option<CustomShape>) {
     let mut is_star = if active_shape == "star" { true } else { opts["polyIsStar"].as_bool().unwrap_or(false) };
     let mut count = if is_star { opts["points"].as_u64().unwrap_or(5) } else { opts["sides"].as_u64().unwrap_or(6) } as u32;
     let mut spoke = opts["starRatio"].as_f64().unwrap_or(0.5);
@@ -447,7 +447,7 @@ fn draw_polygon_controls(app: &mut VectorcraftApp, ui: &mut Ui, opts: &Value, ac
     }
 }
 
-fn draw_spiral_controls(app: &mut VectorcraftApp, ui: &mut Ui, opts: &Value, selected_custom: Option<CustomShape>) {
+fn draw_spiral_controls(app: &mut VectorwaraqApp, ui: &mut Ui, opts: &Value, selected_custom: Option<CustomShape>) {
     let (mut turns, mut divergence, mut inner_r) =
         (opts["turns"].as_f64().unwrap_or(3.0), opts["divergence"].as_f64().unwrap_or(1.0), opts["innerRadius"].as_f64().unwrap_or(0.0));
     if let Some(CustomShape::Spiral { turns: t_v, divergence: div_v, inner_radius: ir_v, .. }) = selected_custom {
@@ -472,7 +472,7 @@ fn draw_spiral_controls(app: &mut VectorcraftApp, ui: &mut Ui, opts: &Value, sel
     }
 }
 
-fn draw_box3d_controls(app: &mut VectorcraftApp, ui: &mut Ui, opts: &Value, selected_custom: Option<CustomShape>) {
+fn draw_box3d_controls(app: &mut VectorwaraqApp, ui: &mut Ui, opts: &Value, selected_custom: Option<CustomShape>) {
     let (mut ax, mut ay, mut az) =
         (opts["angleX"].as_f64().unwrap_or(30.0), opts["angleY"].as_f64().unwrap_or(30.0), opts["angleZ"].as_f64().unwrap_or(0.0));
     let (mut px, mut py, mut pz) =
@@ -514,7 +514,7 @@ fn draw_box3d_controls(app: &mut VectorcraftApp, ui: &mut Ui, opts: &Value, sele
 /// The toolbar icon of the shape tool `id` in the set `tools` (Tool Icons), so the Control bar's shape buttons show the
 /// same icon.
 fn icon_for_shape(id: &str, tools: ToolIcons) -> &'static str {
-    vectorcraft_tools::tool_info(id).map_or("square-dashed", |t| tools.tool_icon(t.icon))
+    vectorwaraq_tools::tool_info(id).map_or("square-dashed", |t| tools.tool_icon(t.icon))
 }
 
 fn mode_str(m: EllipseMode) -> &'static str {
@@ -530,22 +530,22 @@ fn mode_str(m: EllipseMode) -> &'static str {
 mod cancel_tests {
     use super::*;
     use crate::tests::panel_harness::Panel;
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers, vec2};
 
-    fn window(app: &mut VectorcraftApp, ui: &mut Ui) {
+    fn window(app: &mut VectorwaraqApp, ui: &mut Ui) {
         app.tick(ui.ctx());
         app.ui(ui);
     }
 
-    fn application() -> VectorcraftApp {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    fn application() -> VectorwaraqApp {
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
         app.run("window.control", json!({})).unwrap();
         app
     }
 
-    fn radius(panel: &Panel, node: vectorcraft_doc::NodeId) -> [f64; 4] {
+    fn radius(panel: &Panel, node: vectorwaraq_doc::NodeId) -> [f64; 4] {
         let app = panel.app();
         let shape = CustomShape::read_for_update(app.session.active().unwrap().doc.node(node).unwrap(), false).unwrap();
         let CustomShape::Rectangle { radii, .. } = shape else { panic!("the fixture is a live rectangle") };
@@ -584,7 +584,7 @@ mod cancel_tests {
                     let changed = panel.app().session.tool_options();
                     assert_ne!(changed, options, "the actual side-label scrub updates the future shape settings");
                     if selected {
-                        assert_ne!(radius(&panel, vectorcraft_doc::NodeId(node)), [3.5; 4], "the selected shape previews the scrub");
+                        assert_ne!(radius(&panel, vectorwaraq_doc::NodeId(node)), [3.5; 4], "the selected shape previews the scrub");
                     }
                     if cancel {
                         panel.key(Key::Escape, Modifiers::NONE);
@@ -712,8 +712,8 @@ mod cancel_tests {
 
 #[cfg(test)]
 mod tests {
-    use craft::behavior::IconId;
-    use craft::ui::primitives::has_icon;
+    use waraq::behavior::IconId;
+    use waraq::ui::primitives::has_icon;
 
     use super::{ToolIcons, icon_for_shape};
 
@@ -723,10 +723,10 @@ mod tests {
     #[test]
     fn every_shape_button_shows_its_tools_icon() {
         crate::icons::register();
-        craft::ui::primitives::register_app_icons(&crate::icons::CLASSIC_ICONS);
+        waraq::ui::primitives::register_app_icons(&crate::icons::CLASSIC_ICONS);
         for set in [ToolIcons::Current, ToolIcons::Classic] {
             for id in ["box3d", "rectangle", "ellipse", "polygon", "star", "spiral"] {
-                let tool = vectorcraft_tools::tool_info(id).unwrap_or_else(|| panic!("{id} is a tool"));
+                let tool = vectorwaraq_tools::tool_info(id).unwrap_or_else(|| panic!("{id} is a tool"));
                 let icon = icon_for_shape(id, set);
                 assert_eq!(icon, set.tool_icon(tool.icon), "{id} in {set:?}");
                 assert!(has_icon(&IconId::new(icon)), "{id}'s icon {icon} in {set:?} isn't an icon");

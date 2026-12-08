@@ -11,17 +11,17 @@ use std::borrow::Cow;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash as _, Hasher as _};
 
-use craft::behavior::{DisplayOrder, ItemSource, Selection};
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing, clicked};
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, HeldOk, StackDialog, dialog_id};
-use craft::ui::display::{Shade, Text};
-use craft::ui::form::{Field, FieldGroup};
-use craft::ui::layout_components::Row as Line;
-use craft::ui::list::{List, ListRow};
-use craft::ui::primitives::Revision;
-use craft::ui::runtime::env::Label;
-use craft::ui::text::TextField;
+use waraq::behavior::{DisplayOrder, ItemSource, Selection};
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing, clicked};
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, HeldOk, StackDialog, dialog_id};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::form::{Field, FieldGroup};
+use waraq::ui::layout_components::Row as Line;
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::primitives::Revision;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::text::TextField;
 use egui::{Context, Ui};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -29,7 +29,7 @@ use serde_json::{Value, json};
 use super::actions::{ActionDialog, Form, Target, label, merged, open_or_say};
 use crate::i18n::{Lang, LangExt};
 use crate::panels::actions::INSERT_MENU_ITEM;
-use crate::{VectorcraftApp, menus};
+use crate::{VectorwaraqApp, menus};
 
 /// The key the dialog answers for.
 const KEY: &str = "actionInsertMenuItem";
@@ -177,8 +177,8 @@ pub struct InsertMenuItemDialog {
 
 impl InsertMenuItemDialog {
     /// What the rows would be built from now.
-    pub(crate) fn rows_key(app: &VectorcraftApp) -> RowsKey {
-        let db = vectorcraft_text::FontDb::global();
+    pub(crate) fn rows_key(app: &VectorwaraqApp) -> RowsKey {
+        let db = vectorwaraq_text::FontDb::global();
         // Read before building, as the Font menu does: fonts that load meanwhile build the rows again.
         let (cataloged, generation) = (db.installed_fonts_ready(), db.generation());
         (
@@ -215,7 +215,7 @@ impl InsertMenuItemDialog {
 
 /// Opens Insert Menu Item for action `target` as (set, action), after `step`, else for the recording
 /// in progress.
-pub fn open(app: &mut VectorcraftApp, target: Option<(usize, usize)>, step: Option<usize>) {
+pub fn open(app: &mut VectorwaraqApp, target: Option<(usize, usize)>, step: Option<usize>) {
     let key = InsertMenuItemDialog::rows_key(app);
     let rows = build(crate::i18n::current(), app.session.prefs.font_names_in_english, &menus::Listed::of(app));
     let dialog = InsertMenuItemDialog {
@@ -239,7 +239,7 @@ impl ActionDialog for InsertMenuItemDialog {
         self.form.answer(answer);
     }
 
-    fn run(app: &mut VectorcraftApp, (target, fields): Self::Answer) -> Result<(), String> {
+    fn run(app: &mut VectorwaraqApp, (target, fields): Self::Answer) -> Result<(), String> {
         let mut params = json!({"command": fields.command, "params": fields.params});
         target.add_to(&mut params);
         app.run(INSERT_MENU_ITEM, params).map(|_| ())
@@ -340,8 +340,8 @@ impl StackDialog for InsertMenuItemDialog {
 
 #[cfg(test)]
 mod tests {
-    use craft::automation::actions::Action;
-    use craft::menu::Node;
+    use waraq::automation::actions::Action;
+    use waraq::menu::Node;
     use egui::{Key, Modifiers};
 
     use super::*;
@@ -368,7 +368,7 @@ mod tests {
 
     #[test]
     fn arrow_navigation_inserts_the_command_after_the_selected_filtered_result() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
         app.ui.actions = Default::default();
         app.ui.actions.push(Action { set: Some("Test".into()), ..Action::new("View", Vec::new()) }).unwrap();
@@ -431,7 +431,7 @@ mod tests {
         assert!(items.len() > 100, "only {} items", items.len());
         for item in &items {
             let in_app = menus::plays_in_app(&item.command);
-            assert!(vectorcraft_engine::find_command(&item.command).is_some() != in_app, "{item:?}");
+            assert!(vectorwaraq_engine::find_command(&item.command).is_some() != in_app, "{item:?}");
             assert!(!in_app || item.path[0] == "View", "{item:?}");
             assert!(!item.label.ends_with('…'), "{item:?}");
             assert!(!["VectorWaraq", "File", "Window", "Help"].contains(&item.path[0].as_str()), "{item:?}");
@@ -495,7 +495,7 @@ mod tests {
         let mut all = vec![];
         walk(&view, &mut all);
         for (label, id) in all {
-            let ui = vectorcraft_engine::find_command(id).is_none() && menus::UI_COMMANDS.iter().any(|c| c.0 == id);
+            let ui = vectorwaraq_engine::find_command(id).is_none() && menus::UI_COMMANDS.iter().any(|c| c.0 == id);
             if ui && !label.ends_with('…') && !id.starts_with("view.goto") && !id.starts_with("ui.") {
                 assert!(items.iter().any(|i| i.command == id), "{label} ({id})");
             }
@@ -522,19 +522,19 @@ mod tests {
     #[test]
     fn a_proof_setup_saved_meanwhile_is_listed_by_its_name() {
         use crate::dialogs::proof_setup;
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         let ctx = crate::testing::ui_context();
         app.ui_ctx = Some(ctx.clone());
-        let dir = vectorcraft_testkit::TempDir::new("insert-menu-item-proof-setups");
+        let dir = vectorwaraq_testkit::TempDir::new("insert-menu-item-proof-setups");
         app.session.attach_proof_setups(dir.join("Proof Setups"));
         proof_setup::refresh_saved(&app);
         proof_setup::wait();
         let de = Lang::from_code("de").unwrap();
         crate::i18n::set_current(de);
         // The installed fonts' scan, which builds the rows again when it ends, is over first.
-        vectorcraft_text::FontDb::global().menu_family_list();
+        vectorwaraq_text::FontDb::global().menu_family_list();
         open(&mut app, None, None);
-        let listed = |app: &VectorcraftApp| {
+        let listed = |app: &VectorwaraqApp| {
             app.dialogs().unwrap().with(|host| {
                 let dialog = host.get::<InsertMenuItemDialog>().unwrap();
                 dialog.rows().iter().filter(|r| r.command == proof_setup::LOAD).map(|r| r.shown.clone()).collect::<Vec<_>>()

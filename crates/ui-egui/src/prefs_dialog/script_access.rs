@@ -4,17 +4,17 @@
 
 use std::collections::BTreeMap;
 
-use craft::theme::TypeRole;
-use craft::theme::variant::Tone;
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Lazy, Props as _, Scroll, Show as _, ShowContainer as _, Sizing};
-use craft::ui::display::{Elide, Shade, Text};
-use craft::ui::layout_components::{Row as Line, Stack};
-use craft::ui::runtime::focus::FocusRequest;
+use waraq::theme::TypeRole;
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Lazy, Props as _, Scroll, Show as _, ShowContainer as _, Sizing};
+use waraq::ui::display::{Elide, Shade, Text};
+use waraq::ui::layout_components::{Row as Line, Stack};
+use waraq::ui::runtime::focus::FocusRequest;
 use serde_json::{Map, Value, json};
-use vectorcraft_plugins::permissions;
+use vectorwaraq_plugins::permissions;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The key of the section's row in General, after Show External Script Warning.
 pub(super) const KEY: &str = "scriptAccess";
@@ -67,8 +67,8 @@ pub(super) struct Access {
 /// row keeps its script and path whole for `script.grants.revoke`, and shows them as `script.grants` names them to
 /// the request that opened Preferences ([`as_listed`]). When the grants file cannot be read, the section holds the
 /// error and no rows.
-pub(super) fn load(app: &mut VectorcraftApp) -> Option<Access> {
-    match vectorcraft_engine::file_access::unconfined(|| app.session.execute("script.grants", &json!({}))) {
+pub(super) fn load(app: &mut VectorwaraqApp) -> Option<Access> {
+    match vectorwaraq_engine::file_access::unconfined(|| app.session.execute("script.grants", &json!({}))) {
         Ok(v) if v["file"].is_null() => None,
         Ok(v) => Some(Access { rows: rows(&v["grants"]), error: None, focus: None }),
         Err(e) => Some(Access { rows: Vec::new(), error: Some(e.to_string()), focus: None }),
@@ -132,10 +132,10 @@ fn shown_whole(path: &str) -> String {
 /// A kept script or path as `script.grants` names it to the request being served: whole where that request may read
 /// it, else its file name alone (empty for a path that ends in no name).
 fn as_listed(path: &str) -> &str {
-    if vectorcraft_engine::file_access::check_read(path).is_ok() {
+    if vectorwaraq_engine::file_access::check_read(path).is_ok() {
         return path;
     }
-    let name = path.rsplit(vectorcraft_doc::links::path_separators(path)).next().unwrap_or_default();
+    let name = path.rsplit(vectorwaraq_doc::links::path_separators(path)).next().unwrap_or_default();
     if matches!(name, "." | "..") { "" } else { name }
 }
 
@@ -172,7 +172,7 @@ enum Entry {
 /// The section: its heading, each script, its paths with their access and a Revoke button, or a line saying there
 /// are none. When the grants file cannot be read, its error shows in place of that line. Nothing shows without
 /// `access`.
-pub(super) fn show(app: &mut VectorcraftApp, access: &mut Option<Access>, ui: &mut egui::Ui) {
+pub(super) fn show(app: &mut VectorwaraqApp, access: &mut Option<Access>, ui: &mut egui::Ui) {
     let Some(state) = access.as_mut() else { return };
     Text::new(tl!("Script File Access")).role(TypeRole::BodyStrong).show(ui);
     if let Some(error) = &state.error {
@@ -243,7 +243,7 @@ pub(super) fn show(app: &mut VectorcraftApp, access: &mut Option<Access>, ui: &m
 /// Revoke on the row `i`: every kept grant of its script and path, whole, is removed (`script.grants.revoke`), the
 /// rows are read again and the row now at `i`, or the last row, takes the keyboard focus. The status bar says what
 /// happened; on an error the rows stay as they were.
-pub(super) fn revoke(app: &mut VectorcraftApp, access: &mut Option<Access>, i: usize) {
+pub(super) fn revoke(app: &mut VectorwaraqApp, access: &mut Option<Access>, i: usize) {
     let Some(row) = access.as_ref().and_then(|a| a.rows.get(i)).cloned() else { return };
     match app.run("script.grants.revoke", json!({"script": row.script, "path": row.path})) {
         Ok(v) => {

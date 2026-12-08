@@ -4,8 +4,8 @@ use std::f64::consts::PI;
 
 use kurbo::{ParamCurve, Point, Rect, Shape as _};
 use proptest::prelude::*;
-use vectorcraft_geom::{FillRule, PathData, SubPath};
-use vectorcraft_pathops::*;
+use vectorwaraq_geom::{FillRule, PathData, SubPath};
+use vectorwaraq_pathops::*;
 
 const NZ: FillRule = FillRule::NonZero;
 

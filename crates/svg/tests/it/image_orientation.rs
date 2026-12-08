@@ -4,9 +4,9 @@
 
 use std::path::PathBuf;
 
-use vectorcraft_doc::{Document, ImageObject, LinkInfo, Node, NodeKind};
-use vectorcraft_geom::Rect;
-use vectorcraft_svg::{ImportOptions, base64_encode, import_with, import_with_report};
+use vectorwaraq_doc::{Document, ImageObject, LinkInfo, Node, NodeKind};
+use vectorwaraq_geom::Rect;
+use vectorwaraq_svg::{ImportOptions, base64_encode, import_with, import_with_report};
 
 fn svg(body: &str) -> String {
     format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120">{body}</svg>"#)
@@ -40,7 +40,7 @@ fn import_one(body: &str, dir: Option<&PathBuf>) -> (Document, ImageObject) {
 
 /// A fresh folder for one test's files.
 fn folder(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("vectorcraft-svg-orientation-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-svg-orientation-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -55,8 +55,8 @@ fn jpeg(orientation: Option<u16>) -> Vec<u8> {
             rgb.extend_from_slice(&if x < 8 { [220, 0, 0] } else { [255, 255, 255] });
         }
     }
-    let raw = craft_image_codecs::Image::from_raw(16, 8, craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, rgb).unwrap();
-    let jpg = craft_image_codecs::encode(&raw, craft_image_codecs::Format::Jpeg, &craft_image_codecs::EncodeOptions::default()).unwrap();
+    let raw = waraq_image_codecs::Image::from_raw(16, 8, waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, rgb).unwrap();
+    let jpg = waraq_image_codecs::encode(&raw, waraq_image_codecs::Format::Jpeg, &waraq_image_codecs::EncodeOptions::default()).unwrap();
     let Some(orientation) = orientation else { return jpg };
     let o = orientation.to_le_bytes();
     let exif: Vec<u8> =
@@ -156,7 +156,7 @@ fn near(a: Rect, b: Rect) -> bool {
 
 /// The stored pixels of `im`, as RGB.
 fn pixels(d: &Document, im: &ImageObject) -> image::RgbImage {
-    let decoded = craft_image_codecs::decode(&d.images[&im.key].bytes).unwrap();
+    let decoded = waraq_image_codecs::decode(&d.images[&im.key].bytes).unwrap();
     let rgba = image::RgbaImage::from_raw(decoded.width(), decoded.height(), decoded.to_rgba8()).unwrap();
     image::DynamicImage::ImageRgba8(rgba).into_rgb8()
 }
@@ -182,7 +182,7 @@ fn a_turned_jpeg_imports_upright() {
         assert!(near(placed(&im), Rect::new(30.0, 20.0, 70.0, 100.0)), "{what}: fitted as turned: {:?}", placed(&im));
         let px = pixels(&d, &im);
         assert!(red(px.get_pixel(4, 3)) && !red(px.get_pixel(4, 12)), "{what}: the left half is on top");
-        assert_eq!(vectorcraft_doc::cmyk::exif_orientation(&d.images[&im.key].bytes), None, "{what}: not turned again");
+        assert_eq!(vectorwaraq_doc::cmyk::exif_orientation(&d.images[&im.key].bytes), None, "{what}: not turned again");
         assert_eq!(im.link.is_some(), href == "photo.jpg", "{what}");
     }
 }
@@ -222,7 +222,7 @@ fn a_turned_tiff_imports_upright() {
         let what = &href[..href.len().min(20)];
         assert_eq!((im.width, im.height), (2, 4), "{what}: turned a quarter");
         assert!(near(placed(&im), Rect::new(0.0, 0.0, 20.0, 40.0)), "{what}: {:?}", placed(&im));
-        let decoded = craft_image_codecs::decode(&d.images[&im.key].bytes).unwrap();
+        let decoded = waraq_image_codecs::decode(&d.images[&im.key].bytes).unwrap();
         let px =
             image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(decoded.width(), decoded.height(), decoded.to_rgba8()).unwrap()).into_luma8();
         assert_eq!((px.get_pixel(0, 0)[0], px.get_pixel(1, 1)[0], px.get_pixel(0, 3)[0]), (0, 0, 255), "{what}: the left half is on top");
@@ -259,7 +259,7 @@ fn a_gray_tiff_with_alpha_imports_turned_or_not() {
         let href = format!("data:image/tiff;base64,{}", base64_encode(&tiff(4, 2, 2, &data, orientation)));
         let (d, im) = import_one(&format!(r#"<image href="{href}" width="20" height="40"/>"#), None);
         assert_eq!((im.width, im.height), size, "orientation {orientation}");
-        let decoded = craft_image_codecs::decode(&d.images[&im.key].bytes).unwrap();
+        let decoded = waraq_image_codecs::decode(&d.images[&im.key].bytes).unwrap();
         let px = image::RgbaImage::from_raw(decoded.width(), decoded.height(), decoded.to_rgba8()).unwrap();
         assert_eq!(px.get_pixel(black_at.0, black_at.1).0, [0, 0, 0, 255], "orientation {orientation}: black");
         assert_eq!(px.get_pixel(clear_at.0, clear_at.1)[3], 0, "orientation {orientation}: clear");
@@ -274,7 +274,7 @@ fn a_tiff_with_more_strips_than_can_be_counted_is_refused() {
     let mut tif = tiff(3, 1 << 31 | 1, 5, &[0; 30], 6);
     tif[ROWS_AT..ROWS_AT + 4].copy_from_slice(&1u32.to_le_bytes());
     tif[PLANAR_AT..PLANAR_AT + 2].copy_from_slice(&2u16.to_le_bytes());
-    assert_eq!(vectorcraft_doc::cmyk::oversized_tiff(&tif), Some((3, 1 << 31 | 1)));
+    assert_eq!(vectorwaraq_doc::cmyk::oversized_tiff(&tif), Some((3, 1 << 31 | 1)));
     let dir = folder("oversized");
     std::fs::write(dir.join("huge.tif"), &tif).unwrap();
     let read = |path: &str| std::fs::read(path).ok().map(|b| (b, LinkInfo::new(path)));
@@ -314,7 +314,7 @@ fn jpeg_at(orientation: Option<u16>, (x, y): (u16, u16)) -> Vec<u8> {
 
 /// The resolution the stored image of `im` declares.
 fn stored_ppi(d: &Document, im: &ImageObject) -> Option<(f64, f64)> {
-    vectorcraft_doc::ppi::resolution(&d.images[&im.key].bytes)
+    vectorwaraq_doc::ppi::resolution(&d.images[&im.key].bytes)
 }
 
 /// A raster that import writes again as PNG keeps the resolution its file declares, linked, as a

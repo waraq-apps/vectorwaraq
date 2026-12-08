@@ -9,7 +9,7 @@
 //! and a change of view `imageTrace.setView`, so each joins the run's transaction and its work
 //! counts against the run's limits.
 //!
-//! VectorCraft's own rules, which the help pages do not state:
+//! VectorWaraq's own rules, which the help pages do not state:
 //! - `trace()` returns once the trace is made, so the counts can be read at once. It traces with
 //!   the Default preset.
 //! - The traced image stays the same object: `sourceArt` gives it, and `releaseTracing()` gives it
@@ -31,7 +31,7 @@
 //!   tracing saved without that record is checked only for objects added in this run.
 //! - `palette` is `""` for the automatic palette, or `"Limited"`, `"Full Tone"` or
 //!   `"Document Library"`. `minArea` is the Noise setting in pixels: an area smaller than it is not
-//!   traced. `tracingMode` has no value for the Flat Logo mode. The options with no VectorCraft
+//!   traced. `tracingMode` has no value for the Flat Logo mode. The options with no VectorWaraq
 //!   setting throw [`not_implemented`].
 //! - `viewRaster` and `viewVector` take only the pairs of the Image Trace views
 //!   ([`VIEWS`]); the Split view has neither.
@@ -44,7 +44,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use serde_json::{Map, Value, json};
-use vectorcraft_js::{Data, HostClass, HostError, HostMember, MemberInfo, host_ref, host_ref_parts};
+use vectorwaraq_js::{Data, HostClass, HostError, HostMember, MemberInfo, host_ref, host_ref_parts};
 
 use super::{
     Answer, Described, Host, Item, Link, STALE_ITEM, arg, boolean, class, command, command_value, edit_item, float, get, item_of, item_ref, method,
@@ -67,8 +67,8 @@ pub const VIEWED_EXPAND: &str = "TracingObject.expandTracing(true) is not implem
 pub const MAX_PRESET_NAME: usize = 256;
 /// The most times one run traces a tracing again through its options.
 pub const MAX_RETRACES: usize = 10_000;
-/// The largest `minArea`: the most pixels the tracer traces ([`vectorcraft_trace::MAX_PIXELS`]).
-pub const MAX_MIN_AREA: u64 = vectorcraft_trace::MAX_PIXELS;
+/// The largest `minArea`: the most pixels the tracer traces ([`vectorwaraq_trace::MAX_PIXELS`]).
+pub const MAX_MIN_AREA: u64 = vectorwaraq_trace::MAX_PIXELS;
 
 /// The enumerations the members here give values of, as the help page
 /// <https://ai-scripting.docsforadobe.dev/jsobjref/scripting-constants/> lists them.
@@ -106,7 +106,7 @@ const MODES: &[(&str, &str)] = &[
 /// Each `palette` name with its Image Trace palette.
 const PALETTES: &[(&str, &str)] = &[("", "automatic"), ("Limited", "limited"), ("Full Tone", "fullTone"), ("Document Library", "documentLibrary")];
 
-/// The options with no VectorCraft setting.
+/// The options with no VectorWaraq setting.
 const NOT_IMPLEMENTED: &[&str] = &[
     "cornerAngle",
     "livePaintOutput",
@@ -255,7 +255,7 @@ pub(super) fn same_source(h: &Host, uid: u64, original: NodeId, group: &Node) ->
     source.is_some_and(|source| group.children().and_then(|c| c.first()).is_some_and(|n| n.id == source))
 }
 
-/// The error of a member with no VectorCraft setting.
+/// The error of a member with no VectorWaraq setting.
 pub fn not_implemented(class: &str, name: &str) -> String {
     format!("{class}.{name} is not implemented")
 }
@@ -556,7 +556,7 @@ fn counts(g: &Node, metric: Metric) -> Counts {
                     Metric::Anchors => c.anchors += anchors_of(n, &mut c.visited),
                     Metric::Colors => {
                         for paint in [n.appearance.fill_paint(), n.appearance.stroke_paint()] {
-                            if paint != vectorcraft_color::Paint::None
+                            if paint != vectorwaraq_color::Paint::None
                                 && let Ok(key) = serde_json::to_string(&paint)
                             {
                                 paints.insert(key);
@@ -895,12 +895,12 @@ fn preset_name<'a>(d: &'a Data, method: &str) -> Result<&'a str, HostError> {
 fn options_load(h: &Host, a: &[Data]) -> Answer {
     let name = preset_name(arg(a, 1), "loadFromPreset")?;
     let (item, params, _, preset) = options_of(h, a)?;
-    let wanted = vectorcraft_trace::preset(name).or_else(|| h.session.borrow().trace_preset(name).map(|q| q.params.clone()));
+    let wanted = vectorwaraq_trace::preset(name).or_else(|| h.session.borrow().trace_preset(name).map(|q| q.params.clone()));
     let wanted = wanted.ok_or_else(|| HostError::Error("TracingOptions.loadFromPreset: no built-in or saved preset has that name".into()))?;
     let same = serde_json::to_value(&wanted).ok().as_ref().and_then(Value::as_object) == Some(&params);
     // A built-in preset answers to its name with or without brackets (`[Default]`).
     let key = |n: &str| {
-        if vectorcraft_trace::preset(n).is_some() { n.trim().trim_start_matches('[').trim_end_matches(']').to_string() } else { n.to_string() }
+        if vectorwaraq_trace::preset(n).is_some() { n.trim().trim_start_matches('[').trim_end_matches(']').to_string() } else { n.to_string() }
     };
     if !(same && key(&preset).eq_ignore_ascii_case(&key(name))) {
         let mut p = Map::new();
@@ -915,20 +915,20 @@ fn options_load(h: &Host, a: &[Data]) -> Answer {
 fn options_store(h: &Host, a: &[Data]) -> Answer {
     let name = preset_name(arg(a, 1), "storeToPreset")?;
     let (_, params, ..) = options_of(h, a)?;
-    if vectorcraft_trace::preset(name).is_some() || name.eq_ignore_ascii_case("Custom") {
+    if vectorwaraq_trace::preset(name).is_some() || name.eq_ignore_ascii_case("Custom") {
         return Ok(Data::Bool(false));
     }
     command(h, "imageTrace.presets.save", &json!({"name": name, "params": params}))?;
     Ok(Data::Bool(true))
 }
 
-/// A member of `TracingOptions` with no VectorCraft setting: reading and assigning it both throw,
+/// A member of `TracingOptions` with no VectorWaraq setting: reading and assigning it both throw,
 /// after the check that the tracing `this` names is still there, and `reflect` and
 /// `hasOwnProperty` leave it out.
 fn missing(link: &Link, name: &'static str) -> Described {
     let message = not_implemented("TracingOptions", name);
     let l = link.clone();
-    let f: vectorcraft_js::HostFunction = std::rc::Rc::new(move |a: Vec<Data>| {
+    let f: vectorwaraq_js::HostFunction = std::rc::Rc::new(move |a: Vec<Data>| {
         let h = super::current(&l)?;
         h.charge_call(16)?;
         tracing_of(&h, arg(&a, 0), "TracingOptions")?;

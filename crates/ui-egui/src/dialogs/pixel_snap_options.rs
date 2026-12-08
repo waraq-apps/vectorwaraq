@@ -5,18 +5,18 @@
 //! Fields: `drawing`, `moving` and `scaling` (bool). While Snap to Pixel is off at open, the
 //! options stay editable and a note says they take effect once it is on.
 
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
 use serde_json::Value;
 
 use super::{form, host};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The dialog kind of Pixel Snapping Options.
 pub const KIND: &str = "pixelSnapOptions";
 
 /// Open the dialog with the current options.
-pub fn open(app: &mut VectorcraftApp) {
+pub fn open(app: &mut VectorwaraqApp) {
     let mut params: Vec<Param> =
         [("drawing", "Snap to Pixel While Drawing"), ("moving", "Snap to Pixel While Moving"), ("scaling", "Snap to Pixel While Scaling")]
             .into_iter()
@@ -28,7 +28,7 @@ pub fn open(app: &mut VectorcraftApp) {
     let options = serde_json::json!(app.session.prefs.pixel_snap);
     let fields = options.as_object().map(|m| form::fields_of(&params, m)).unwrap_or_default();
     let shown = params.clone();
-    let ok = move |app: &mut VectorcraftApp, result: &ParamResult| {
+    let ok = move |app: &mut VectorwaraqApp, result: &ParamResult| {
         app.run("view.snapToPixel.options", Value::Object(form::json_of(&params, &result.fields))).map(|_| ())
     };
     let opened = app.ui_ctx.clone().and_then(|ctx| {

@@ -17,29 +17,29 @@ pub mod tangent_circle;
 pub mod tangent_circle_radius;
 pub mod tangents;
 
-use craft::behavior::{ColumnWidth, EditEvents};
-use craft::menu::Node;
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, Props as _, Scroll, Show as _, ShowContainer as _, Sizing, clicked};
-use craft::ui::display::{Divider, Text};
-use craft::ui::form::Field;
-use craft::ui::layout_components::{Grid, Row, Stack};
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind};
-use craft::ui::runtime::env::{Label, LengthUnits, UnitKind};
-use craft::ui::text::NumberField;
-use craft::ui::value_drag::SliderScale;
+use waraq::behavior::{ColumnWidth, EditEvents};
+use waraq::menu::Node;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, Props as _, Scroll, Show as _, ShowContainer as _, Sizing, clicked};
+use waraq::ui::display::{Divider, Text};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::{Grid, Row, Stack};
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind};
+use waraq::ui::runtime::env::{Label, LengthUnits, UnitKind};
+use waraq::ui::text::NumberField;
+use waraq::ui::value_drag::SliderScale;
 use egui::Ui;
 use serde_json::{Map, Value, json};
-use vectorcraft_geom::Point;
-use vectorcraft_tools::addons::tangent_circle as tangent_circle_tool;
-use vectorcraft_tools::addons::{anchor_eraser, extend_path, measure_inspect, parametric_shape, slide_anchor, trim};
+use vectorwaraq_geom::Point;
+use vectorwaraq_tools::addons::tangent_circle as tangent_circle_tool;
+use vectorwaraq_tools::addons::{anchor_eraser, extend_path, measure_inspect, parametric_shape, slide_anchor, trim};
 
 use crate::canvas::rulers::general_lengths;
 use crate::dialogs::host::open_held;
 use crate::edits::{EditPath, apply_event};
 use crate::menus::{Sep, c, cp};
 use crate::panels::empty_state;
-use crate::{VectorcraftApp, fields};
+use crate::{VectorwaraqApp, fields};
 
 /// The Anchor Inspector panel's id (`window.panel {panel: "anchorInspector"}`).
 pub const ID: &str = "anchorInspector";
@@ -109,7 +109,7 @@ pub(crate) struct Readout {
 
 /// The parameters of the add-on's Path Effects that pick one of some values, as (label, value).
 pub(crate) fn effect_choices(effect: &str, key: &str) -> Option<&'static [(&'static str, &'static str)]> {
-    use vectorcraft_effects::addons::path as fx;
+    use vectorwaraq_effects::addons::path as fx;
     match (effect, key) {
         (fx::ADD_ANCHORS, "target") => Some(&[("All", "all"), ("Curved", "curved"), ("Straight", "straight")]),
         (fx::ADD_ANCHORS, "spacing") => Some(&[("By Count", "count"), ("By Distance", "distance")]),
@@ -153,7 +153,7 @@ pub fn menu() -> Vec<Node> {
 }
 
 /// The first direct-selected anchor (path, subpath, anchor) and how many are selected.
-fn first_anchor(app: &VectorcraftApp) -> Option<(vectorcraft_geom::Anchor, usize)> {
+fn first_anchor(app: &VectorwaraqApp) -> Option<(vectorwaraq_geom::Anchor, usize)> {
     let st = app.session.active()?;
     let count = st.selection.anchors.values().map(|a| a.len()).sum();
     let (id, set) = st.selection.anchors.iter().find(|(_, a)| !a.is_empty())?;
@@ -169,7 +169,7 @@ fn polar(p: Point, h: Point) -> Option<(f64, f64)> {
 }
 
 /// What the Anchor Inspector shows for the selection.
-pub(crate) fn readout(app: &VectorcraftApp) -> Readout {
+pub(crate) fn readout(app: &VectorwaraqApp) -> Readout {
     let Some((a, count)) = first_anchor(app) else { return Readout { count: 0, anchor: None } };
     let origin = app.ruler_origin();
     let handles = [a.h_in, a.h_out].map(|h| polar(a.p, h));
@@ -182,7 +182,7 @@ pub(crate) fn readout(app: &VectorcraftApp) -> Readout {
     Readout { count, anchor: Some(anchor) }
 }
 
-fn run(app: &mut VectorcraftApp, id: &str, p: Value) {
+fn run(app: &mut VectorwaraqApp, id: &str, p: Value) {
     if let Err(e) = app.run(id, p) {
         app.status(e);
     }
@@ -198,7 +198,7 @@ pub(super) fn row<R>(ui: &mut Ui, label: &'static str, salt: &'static str, mut f
     Field::new(tl!(label)).id_salt(salt).show(ui, |ui, _| field(ui)).inner.flatten()
 }
 
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     if app.session.active().is_none() {
         empty_state(ui, "dc-anchor-smooth", tl!("No document"), tl!("Open a document to edit its anchor points."));
         return;
@@ -206,7 +206,7 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
     Stack::new().label(tl!("Anchor Inspector")).fill().scroll(Scroll::vertical()).show(ui, |ui, _| show_inspector(app, ui));
 }
 
-fn show_inspector(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn show_inspector(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let readout = readout(app);
     let anchor = readout.anchor.as_ref();
     let selected = app.session.active().is_some_and(|st| !st.selection.is_empty());
@@ -354,9 +354,9 @@ const TANGENT_CIRCLE_COLORS: [&str; 6] = ["Red", "Blue", "Magenta", "Green", "Bl
 
 /// Open the options of add-on tool `tool` with its current values. OK sets them; when the tool refuses one, the dialog
 /// stays open with the reason.
-pub fn open_options(app: &mut VectorcraftApp, tool: &str) -> Result<Value, String> {
+pub fn open_options(app: &mut VectorwaraqApp, tool: &str) -> Result<Value, String> {
     let ctx = app.ui_ctx.clone().ok_or("no window")?;
-    let label = vectorcraft_tools::tool_info(tool).map_or("", |t| t.label);
+    let label = vectorwaraq_tools::tool_info(tool).map_or("", |t| t.label);
     let title = crate::i18n::fmt(tl!("{tool} Options"), &[("tool", tl!(label))]);
     let lengths = general_lengths(app);
     let fields = fields_of(&app.session.tool_options_of(tool));

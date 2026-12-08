@@ -12,21 +12,21 @@ fn session(width: f64, height: f64, artboards: usize) -> Session {
 }
 
 fn b64(v: &Value) -> Vec<u8> {
-    vectorcraft_format::base64_decode(v["dataBase64"].as_str().expect("dataBase64")).unwrap()
+    vectorwaraq_format::base64_decode(v["dataBase64"].as_str().expect("dataBase64")).unwrap()
 }
 
 fn rgba(bytes: &[u8]) -> image::RgbaImage {
-    craft_image_codecs::decode(bytes)
+    waraq_image_codecs::decode(bytes)
         .map(|__cimg| {
             let (__w, __h) = __cimg.dimensions();
             match (__cimg.layout(), __cimg.sample_type()) {
-                (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
                 _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -65,7 +65,7 @@ fn use_artboards_writes_one_file_per_artboard_in_the_range() {
     let r = s.execute("document.export", &json!({"format": "webp", "useArtboards": true, "artboards": [3]})).unwrap();
     assert!(r.get("files").is_none() && !b64(&r).is_empty(), "{r}");
     let r = s.execute("document.export", &json!({"format": "pdf", "useArtboards": true, "range": "2-4"})).unwrap();
-    assert_eq!(vectorcraft_pdf::import(&b64(&r)).unwrap().artboards.len(), 3);
+    assert_eq!(vectorwaraq_pdf::import(&b64(&r)).unwrap().artboards.len(), 3);
     // Without Use Artboards a raster export holds one artboard.
     assert!(s.execute("document.export", &json!({"format": "png", "range": "1-2"})).is_err());
     let _ = std::fs::remove_dir_all(dir);
@@ -115,7 +115,7 @@ fn without_artboards_the_export_covers_the_visible_art() {
         (220, 130)
     );
     // A PDF takes the art's bounds too (SVG has its own `useArtboards` option).
-    let pdf = vectorcraft_pdf::import(&b64(&s.execute("document.export", &json!({"format": "pdf", "useArtboards": false})).unwrap())).unwrap();
+    let pdf = vectorwaraq_pdf::import(&b64(&s.execute("document.export", &json!({"format": "pdf", "useArtboards": false})).unwrap())).unwrap();
     let page = pdf.artboards[0].rect;
     assert_eq!((page.width().round(), page.height().round()), (110.0, 65.0));
     let mut empty = session(50.0, 50.0, 1);
@@ -132,7 +132,7 @@ fn formats_list_use_artboards() {
         assert!(opts(id).get("useArtboards").is_some(), "{id} lists useArtboards");
         assert!(opts(id).get("range").is_some(), "{id} lists range");
     }
-    assert!(opts("vectorcraft").get("useArtboards").is_none());
+    assert!(opts("vectorwaraq").get("useArtboards").is_none());
 }
 
 /// An export's reply gives what the file loses before its notes on the options: the type the
@@ -208,7 +208,7 @@ fn an_option_only_another_format_reads_gets_a_note() {
     assert_eq!(notes(&r), ["`quality` was not used: non-PDF-compatible .ai files don't read it"], "{r}");
     let r = s.execute("document.export", &json!({"format": "pdf", "preserveEditing": false, "range": "1"})).unwrap();
     assert!(notes(&r).is_empty(), "{r}");
-    let r = s.execute("document.export", &json!({"format": "vectorcraft", "artboard": 0})).unwrap();
+    let r = s.execute("document.export", &json!({"format": "vectorwaraq", "artboard": 0})).unwrap();
     assert_eq!(notes(&r), ["`artboard` was not used: VectorWaraq files don't read it"], "{r}");
 }
 
@@ -262,7 +262,7 @@ fn an_export_notes_the_options_that_only_a_save_reads() {
     let (mut s, notes) = (with_art(), unused);
     let r = s.execute("document.export", &json!({"format": "ai", "separateArtboards": true, "range": "1"})).unwrap();
     assert_eq!(notes(&r), ["`separateArtboards` was not used: PDF-compatible .ai files don't read it"], "{r}");
-    for (format, label) in [("vectorcraft", "VectorWaraq"), ("template", "VectorWaraq Template")] {
+    for (format, label) in [("vectorwaraq", "VectorWaraq"), ("template", "VectorWaraq Template")] {
         let r = s.execute("document.export", &json!({"format": format, "separateArtboards": true, "range": "1", "compress": true})).unwrap();
         assert_eq!(
             notes(&r),
@@ -342,7 +342,7 @@ fn a_save_notes_the_ai_options_its_file_does_not_read() {
 #[test]
 fn a_save_notes_an_option_beside_the_path_that_only_another_save_format_takes() {
     let (mut s, notes) = (with_art(), unused);
-    let r = s.execute("file.saveCopy", &json!({"format": "vectorcraft", "marks": {"trim": true}, "svg": {"minify": true}})).unwrap();
+    let r = s.execute("file.saveCopy", &json!({"format": "vectorwaraq", "marks": {"trim": true}, "svg": {"minify": true}})).unwrap();
     assert_eq!(notes(&r), ["`marks` was not used: VectorWaraq files don't read it", "`svg` was not used: VectorWaraq files don't read it"], "{r}");
 }
 
@@ -385,7 +385,7 @@ fn a_save_keeps_the_ai_options_its_file_does_not_read_from_the_last_save() {
 fn a_first_ai_save_keeps_only_the_options_it_is_given() {
     let mut s = with_art();
     let dir = tmp_dir("ai-first");
-    let native = dir.join("first.vectorcraft").to_string_lossy().to_string();
+    let native = dir.join("first.vectorwaraq").to_string_lossy().to_string();
     let path = dir.join("first.ai").to_string_lossy().to_string();
     s.execute("file.saveAs", &json!({"path": native, "options": {"compress": false}})).unwrap();
     let plan = save_plan(&s, SaveMode::SaveAs, &json!({"path": path, "format": "ai", "options": {"aiVersion": "7"}})).unwrap();

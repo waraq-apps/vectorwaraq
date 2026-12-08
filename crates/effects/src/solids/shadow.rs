@@ -5,14 +5,14 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_doc::color::{BlendMode, Color, Paint};
-use vectorcraft_doc::{Appearance, AppearanceItem, Effect, FillLayer, Node, NodeId};
-use vectorcraft_three_d::{Shadow, ShadowCaster, ShadowPlane, ShadowPosition};
+use vectorwaraq_doc::color::{BlendMode, Color, Paint};
+use vectorwaraq_doc::{Appearance, AppearanceItem, Effect, FillLayer, Node, NodeId};
+use vectorwaraq_three_d::{Shadow, ShadowCaster, ShadowPlane, ShadowPosition};
 
 use super::Scope;
 use crate::util::{flag, num, text};
 
-/// The shadow's paint: black at this opacity. VectorCraft's own values.
+/// The shadow's paint: black at this opacity. VectorWaraq's own values.
 const SHADOW_OPACITY: f32 = 0.5;
 
 /// Blur radii below this, in points, leave the shadow hard-edged.
@@ -36,7 +36,7 @@ pub(crate) fn rendered_options(p: &Value, lit: bool) -> Option<Shadow> {
 }
 
 /// The plane settings of `p`, with the softness of light `first` (the single light's without one).
-fn settings(p: &Value, first: Option<vectorcraft_three_d::Light>) -> Shadow {
+fn settings(p: &Value, first: Option<vectorwaraq_three_d::Light>) -> Shadow {
     Shadow {
         position: ShadowPosition::parse(text(p, "shadowPosition", "behind")).unwrap_or_default(),
         distance: num(p, "shadowDistance", 0.0) / 100.0,

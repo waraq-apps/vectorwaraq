@@ -1,9 +1,9 @@
-use craft::automation::actions::{Action, ActionList, ActionPlayer, ActionRunner, ActionStep, PlaybackBudget, StepOutcome};
+use waraq::automation::actions::{Action, ActionList, ActionPlayer, ActionRunner, ActionStep, PlaybackBudget, StepOutcome};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::model::{self, recording_room};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The included steps of `action` as `command.batch` takes them. A recorded `command.batch` step
 /// (an action played, or a panel operation that runs as one batch, while recording) gives its own
@@ -44,9 +44,9 @@ fn playback_steps(action: &Action) -> Vec<PlayStep> {
 /// caller gave them: every action of every set, in panel order, with its steps as playback runs
 /// them ([`playback_steps`]) and each step's place in the action. An action that `actions` cannot
 /// hold (a step that is not a command, a name that is too long, or one past the limits of
-/// [`vectorcraft_engine::script::actions`]) is left out.
-pub(crate) fn add_script_actions(app: &VectorcraftApp, id: &str, params: &mut Value) {
-    use vectorcraft_engine::script::actions::{MAX_ACTIONS, MAX_ACTIONS_BYTES, MAX_ALL_STEPS, Playable, parse};
+/// [`vectorwaraq_engine::script::actions`]) is left out.
+pub(crate) fn add_script_actions(app: &VectorwaraqApp, id: &str, params: &mut Value) {
+    use vectorwaraq_engine::script::actions::{MAX_ACTIONS, MAX_ACTIONS_BYTES, MAX_ALL_STEPS, Playable, parse};
     let target = match id {
         "script.run" => Some(params),
         "script.startup.run" => params.get_mut("then"),
@@ -138,8 +138,8 @@ pub(crate) struct KnownCommands(std::collections::HashSet<&'static str>);
 impl KnownCommands {
     /// The command ids known when it is called: a plug-in installed or removed later is not in it.
     pub(crate) fn now() -> Self {
-        let engine = vectorcraft_engine::command_specs().iter().map(|c| c.id);
-        let plugins = vectorcraft_engine::cmd::plugin::command_specs().into_iter().map(|c| c.id);
+        let engine = vectorwaraq_engine::command_specs().iter().map(|c| c.id);
+        let plugins = vectorwaraq_engine::cmd::plugin::command_specs().into_iter().map(|c| c.id);
         Self(engine.chain(plugins).chain([STOP_STEP]).collect())
     }
 
@@ -221,7 +221,7 @@ fn automatic_align(step: &mut Value) {
 /// At every speed, the error of a step that fails names the step by its place in the action, 1 for
 /// the first, counting excluded steps and stops ([`step_error`]). → {results: the results of the
 /// steps run, pending: the steps left, stops included, atStop: true when it waits at a stop}
-pub fn play(app: &mut VectorcraftApp, set: usize, idx: usize) -> Result<Value, String> {
+pub fn play(app: &mut VectorwaraqApp, set: usize, idx: usize) -> Result<Value, String> {
     let Some(a) = model::flat(&app.ui.actions, set, idx).and_then(|i| app.ui.actions.action(i)) else { return Err("no such action".into()) };
     let steps = playback_steps(a);
     if steps.is_empty() {
@@ -265,10 +265,10 @@ pub(crate) fn is_ui_step(step: &Value) -> bool {
 }
 
 /// The app's side of [`ActionPlayer::play`] for one call: it runs the snapshot's steps as saved
-/// steps ([`VectorcraftApp::replay`]) at the playback's speed and keeps their results. It lives
+/// steps ([`VectorwaraqApp::replay`]) at the playback's speed and keeps their results. It lives
 /// for the call only; what goes on between calls is in [`Playing`].
 struct Runner<'a> {
-    app: &'a mut VectorcraftApp,
+    app: &'a mut VectorwaraqApp,
     speed: PlaybackSpeed,
     /// The place in the action of each step of the snapshot ([`Playing::rows`]).
     rows: &'a [usize],
@@ -329,7 +329,7 @@ impl ActionRunner for Runner<'_> {
 /// `label`, which is one undo step → their results. A step that fails ends the batch with its
 /// error, which names the step's place in the action ([`step_error`]), and the batch changes
 /// nothing.
-fn run_batch(app: &mut VectorcraftApp, label: &str, rows: &[usize], steps: &[ActionStep]) -> Result<Vec<Value>, String> {
+fn run_batch(app: &mut VectorwaraqApp, label: &str, rows: &[usize], steps: &[ActionStep]) -> Result<Vec<Value>, String> {
     let commands: Vec<Value> = steps.iter().map(|s| json!({"command": s.command, "params": s.params})).collect();
     let r = match app.replay("command.batch", json!({"label": label, "commands": commands})) {
         Ok(r) => r,
@@ -350,7 +350,7 @@ fn run_batch(app: &mut VectorcraftApp, label: &str, rows: &[usize], steps: &[Act
 /// playback stays in progress ([`crate::UiState::action_playing`]) while steps are left after a
 /// Step by Step or Pause For step, and while it waits at a stop. It ends after its last step, and
 /// at a step that fails, whose error it returns: the steps before it stay done.
-fn advance(app: &mut VectorcraftApp, mut playing: Playing) -> Result<Vec<Value>, String> {
+fn advance(app: &mut VectorwaraqApp, mut playing: Playing) -> Result<Vec<Value>, String> {
     let mut runner = Runner { app: &mut *app, speed: playing.options.speed, rows: &playing.rows, ran_to: 0, results: vec![], stop: None };
     let report = ActionPlayer::play(&playing.list, 0, playing.from, &mut runner, &mut playing.budget);
     let (results, stop) = (runner.results, runner.stop);
@@ -398,7 +398,7 @@ fn step_error<T>(row: usize, id: &str, reason: &str) -> Result<T, String> {
 /// undo step → its result. While an action records, the step goes into the recording too, as a
 /// stop does, unless it does not fit in the action ([`recording_room`]): then the status bar shows
 /// the reason.
-fn play_ui_step(app: &mut VectorcraftApp, row: usize, step: &ActionStep) -> Result<Value, String> {
+fn play_ui_step(app: &mut VectorwaraqApp, row: usize, step: &ActionStep) -> Result<Value, String> {
     let params = if step.params.is_null() { json!({}) } else { step.params.clone() };
     let r = match app.replay(&step.command, params.clone()) {
         Ok(r) => r,
@@ -414,7 +414,7 @@ fn play_ui_step(app: &mut VectorcraftApp, row: usize, step: &ActionStep) -> Resu
 }
 
 /// What [`play`] and [`continue_playback`] return.
-fn playback_result(app: &VectorcraftApp, results: Vec<Value>) -> Value {
+fn playback_result(app: &VectorwaraqApp, results: Vec<Value>) -> Value {
     let pending = app.ui.action_playing.as_ref().map_or(0, Playing::pending);
     let mut result = json!({"results": results, "pending": pending});
     if waiting_at_stop(app) {
@@ -467,7 +467,7 @@ pub(super) struct AtStop {
 /// Waits at the stop with `params` that `playing` reached. A recording in progress records the
 /// stop too, unless the stop does not fit in its action ([`recording_room`]): then the status bar
 /// shows the reason.
-fn hold_at_stop(app: &mut VectorcraftApp, mut playing: Playing, params: Value) {
+fn hold_at_stop(app: &mut VectorwaraqApp, mut playing: Playing, params: Value) {
     let message = params.get("message").and_then(Value::as_str).unwrap_or_default().to_string();
     let allow_continue = params.get("allowContinue").and_then(Value::as_bool).unwrap_or(false);
     playing.stop = Some(AtStop { message, allow_continue, shown: false });
@@ -483,7 +483,7 @@ fn hold_at_stop(app: &mut VectorcraftApp, mut playing: Playing, params: Value) {
 }
 
 /// Opens the message box of the stop the playback waits at, once, when no other dialog is open.
-fn show_stop_message(app: &mut VectorcraftApp) {
+fn show_stop_message(app: &mut VectorwaraqApp) {
     if app.any_dialog_open() {
         return;
     }
@@ -496,13 +496,13 @@ fn show_stop_message(app: &mut VectorcraftApp) {
 }
 
 /// Closes the message box of a stop, if it is open.
-pub(super) fn close_stop_message(app: &mut VectorcraftApp) {
-    // PLAN: assumed menus-w20's `pub(crate) fn close_message(app: &VectorcraftApp)` (decision: cancel then take the `StopMessage`).
+pub(super) fn close_stop_message(app: &mut VectorwaraqApp) {
+    // PLAN: assumed menus-w20's `pub(crate) fn close_message(app: &VectorwaraqApp)` (decision: cancel then take the `StopMessage`).
     crate::dialogs::action_stop::close_message(app);
 }
 
 /// Whether the playback in progress waits at a stop.
-pub fn waiting_at_stop(app: &VectorcraftApp) -> bool {
+pub fn waiting_at_stop(app: &VectorwaraqApp) -> bool {
     app.ui.action_playing.as_ref().is_some_and(|p| p.stop.is_some())
 }
 
@@ -511,7 +511,7 @@ pub const CONTINUE_PLAYBACK: &str = "ui.action.continue";
 
 /// The window's current pass once its tick has begun, else `None`: a step played before the tick of a pass (or with
 /// no window) lets the next tick start the pause.
-fn pass_now(app: &VectorcraftApp) -> Option<u64> {
+fn pass_now(app: &VectorwaraqApp) -> Option<u64> {
     app.ui_ctx.as_ref().map(egui::Context::cumulative_pass_nr).filter(|&pass| app.ticked_pass == Some(pass))
 }
 
@@ -519,7 +519,7 @@ fn pass_now(app: &VectorcraftApp) -> Option<u64> {
 /// now, and closes the stop's message box. The next step runs at once, or at Accelerated the steps
 /// up to the next stop as one undo step; a failing step ends the playback with its error. With no
 /// playback waiting at a stop it is an error. → {results, pending, atStop?}, as [`play`]
-pub fn continue_playback(app: &mut VectorcraftApp, _: &Value) -> Result<Value, String> {
+pub fn continue_playback(app: &mut VectorwaraqApp, _: &Value) -> Result<Value, String> {
     let Some(mut playing) = app.ui.action_playing.take_if(|p| p.stop.is_some()) else {
         return Err("no action is waiting at a stop".into());
     };
@@ -543,7 +543,7 @@ pub enum PlaybackSpeed {
     Pause,
 }
 
-/// The pause between steps that Pause For takes, in whole seconds: VectorCraft's own range.
+/// The pause between steps that Pause For takes, in whole seconds: VectorWaraq's own range.
 pub const PAUSE_SECONDS: std::ops::RangeInclusive<u32> = 1..=60;
 
 /// How actions play, kept with the UI preferences.
@@ -595,7 +595,7 @@ pub struct Playing {
     /// With Step by Step, the frame whose pass showed the last step ([`playback_shown`]): the hold
     /// ends in a later frame, not in a pass egui runs again within that frame.
     shown_in: Option<u64>,
-    /// The [`uid`](vectorcraft_engine::DocState::uid) of the document that was active after the
+    /// The [`uid`](vectorwaraq_engine::DocState::uid) of the document that was active after the
     /// last step played, if any.
     pub(super) doc: Option<u64>,
     /// The pass in which Play or Continue ran a step ([`pass_now`]): the pause before the next step
@@ -623,7 +623,7 @@ impl Playing {
     }
 }
 
-fn active_doc(app: &VectorcraftApp) -> Option<u64> {
+fn active_doc(app: &VectorwaraqApp) -> Option<u64> {
     app.session.active().map(|d| d.uid)
 }
 
@@ -637,7 +637,7 @@ fn active_doc(app: &VectorcraftApp) -> Option<u64> {
 /// do not run, except that a stop is held whichever document is active. → the seconds until the
 /// window should draw again while playback goes on (none while Step by Step waits for a UI pass,
 /// which asks for the next frame itself)
-pub fn tick_playback(app: &mut VectorcraftApp, now: f64) -> Option<f64> {
+pub fn tick_playback(app: &mut VectorwaraqApp, now: f64) -> Option<f64> {
     let doc = active_doc(app);
     let pass = pass_now(app);
     let frame = app.ui_ctx.as_ref().map(egui::Context::cumulative_frame_nr);
@@ -677,13 +677,13 @@ pub fn tick_playback(app: &mut VectorcraftApp, now: f64) -> Option<f64> {
 }
 
 /// Whether a Step by Step playback waits for a frame that shows its last step ([`playback_drawn`]).
-pub fn playback_held(app: &VectorcraftApp) -> bool {
+pub fn playback_held(app: &VectorwaraqApp) -> bool {
     app.ui.action_playing.as_ref().is_some_and(|p| p.hold)
 }
 
 /// Called after a UI pass that the window shows, when [`playback_held`] was true as the pass began:
 /// the Step by Step playback runs its next step in the frame after this one, which it asks for.
-pub fn playback_drawn(app: &mut VectorcraftApp) {
+pub fn playback_drawn(app: &mut VectorwaraqApp) {
     if let Some(playing) = app.ui.action_playing.as_mut().filter(|p| p.hold) {
         playing.hold = false;
         if let Some(ctx) = &app.ui_ctx {
@@ -695,7 +695,7 @@ pub fn playback_drawn(app: &mut VectorcraftApp) {
 /// Called after a UI pass that the window shows, when [`playback_held`] was true as the pass began:
 /// the Step by Step playback runs its next step in the next frame ([`playback_drawn`] there), which
 /// it asks for. A pass egui runs again in this frame runs no step.
-pub fn playback_shown(app: &mut VectorcraftApp, frame: u64) {
+pub fn playback_shown(app: &mut VectorwaraqApp, frame: u64) {
     if let Some(playing) = app.ui.action_playing.as_mut().filter(|p| p.hold) {
         playing.shown_in = Some(frame);
         if let Some(ctx) = &app.ui_ctx {
@@ -712,7 +712,7 @@ pub const PLAYBACK_OPTIONS: &str = "ui.action.playbackOptions";
 /// after each) or `pause` (`seconds` between steps); `seconds` is a whole number in
 /// [`PAUSE_SECONDS`]. A param left out keeps its value. Any other value is an error, and then
 /// nothing changes. An action already playing keeps its speed. → {speed, seconds}
-pub fn playback_options(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn playback_options(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let current = app.ui.action_playback;
     let speed = match p.get("speed") {
         None => current.speed,
@@ -742,7 +742,7 @@ pub const PLAY_ACTION: &str = "ui.action.play";
 /// as Play Current Selection does ([`play`]). Names are unique in the list; `set` names the set the
 /// action must be in (default: any set), and a `set` that is not a string is an error. A name that
 /// no action has, or none in `set`, is an error, and then nothing plays. → what [`play`] returns
-pub fn play_action(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn play_action(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let name = p.get("action").and_then(Value::as_str).ok_or("no such action")?;
     let in_set = match p.get("set") {
         None | Some(Value::Null) => None,
@@ -762,7 +762,7 @@ pub const PLAY_AT: &str = "ui.action.playAt";
 /// set) at the Playback Options speed, as [`play`] does; a click on an action's button in Button
 /// Mode runs this. A missing index, or one that is not a whole number or is past the last set or
 /// action, is an error, and then nothing plays. → what [`play`] returns
-pub fn play_at(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn play_at(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let index = |k: &str| p.get(k).and_then(Value::as_u64).and_then(|i| usize::try_from(i).ok());
     let (set, at) = index("set").zip(index("action")).ok_or("no such action")?;
     play(app, set, at)

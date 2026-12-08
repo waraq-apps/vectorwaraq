@@ -1,27 +1,27 @@
 //! What the Tool Options dialogs share: their title, setting a tool's options, the reference point row and reading a
 //! length a dialog holds.
 
-// PLAN: ui-egui reaches the framework through `craft::..`; the crate's Cargo.toml needs the `craft` dependency
+// PLAN: ui-egui reaches the framework through `waraq::..`; the crate's Cargo.toml needs the `waraq` dependency
 // (hub-w1 owns the manifest).
-use craft::behavior::Anchor9;
-use craft::i18n::Word;
-use craft::ui::contract::{Bind, Show as _};
-use craft::ui::patterns::form_dialogs::{DialogFields, Param};
-use craft::ui::pickers::{ReferencePoint, ReferencePointLook};
-use craft::ui::runtime::env::{Label, WordRows, WordsOverride, with_env};
+use waraq::behavior::Anchor9;
+use waraq::i18n::Word;
+use waraq::ui::contract::{Bind, Show as _};
+use waraq::ui::patterns::form_dialogs::{DialogFields, Param};
+use waraq::ui::pickers::{ReferencePoint, ReferencePointLook};
+use waraq::ui::runtime::env::{Label, WordRows, WordsOverride, with_env};
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::Unit;
+use vectorwaraq_doc::Unit;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The title of `tool`'s options dialog: "{tool} Options".
 pub(crate) fn title(tool: &str) -> String {
-    let label = vectorcraft_tools::tool_info(tool).map_or("", |t| t.label);
+    let label = vectorwaraq_tools::tool_info(tool).map_or("", |t| t.label);
     crate::i18n::fmt(tl!("{tool} Options"), &[("tool", tl!(label))])
 }
 
 /// Sets `tool`'s options to `values` (`tool.setOption`), the options its next drag and click use.
-pub(crate) fn set_options(app: &mut VectorcraftApp, tool: &str, values: Map<String, Value>) -> Result<(), String> {
+pub(crate) fn set_options(app: &mut VectorwaraqApp, tool: &str, values: Map<String, Value>) -> Result<(), String> {
     app.run("tool.setOption", json!({"tool": tool, "values": values})).map(|_| ())
 }
 

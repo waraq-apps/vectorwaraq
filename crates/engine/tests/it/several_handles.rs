@@ -1,10 +1,10 @@
 //! Direct Selection picks several direction handles and drags them together (`path.moveHandles`).
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{NodeId, NodeKind};
-use vectorcraft_engine::{Session, ViewInfo};
-use vectorcraft_geom::{Anchor, AnchorKind, Point};
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+use vectorwaraq_doc::{NodeId, NodeKind};
+use vectorwaraq_engine::{Session, ViewInfo};
+use vectorwaraq_geom::{Anchor, AnchorKind, Point};
+use vectorwaraq_tools::{Mods, PointerEvent, PointerKind, ToolKey};
 
 fn view() -> ViewInfo {
     ViewInfo {

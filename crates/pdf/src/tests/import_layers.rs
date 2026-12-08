@@ -2,9 +2,9 @@
 //! view state's), print state, lock and nesting; art that is off comes in as a hidden layer, and
 //! art past what is read of a huge page never shows or prints a hidden layer.
 
-use vectorcraft_color::Color;
-use vectorcraft_doc::{Document, Node, NodeKind};
-use vectorcraft_testkit::pdf::{PdfPage, first_extra, pdf_with_catalog};
+use vectorwaraq_color::Color;
+use vectorwaraq_doc::{Document, Node, NodeKind};
+use vectorwaraq_testkit::pdf::{PdfPage, first_extra, pdf_with_catalog};
 
 use crate::tests_import_fidelity::stream;
 use crate::*;
@@ -546,7 +546,7 @@ fn membership_dictionaries_show_art_by_their_policy() {
         .unwrap()
         .iter()
         .map(|n| match n.appearance.fill().map(|f| &f.paint) {
-            Some(vectorcraft_color::Paint::Solid { swatch, .. }) => swatch.clone(),
+            Some(vectorwaraq_color::Paint::Solid { swatch, .. }) => swatch.clone(),
             _ => None,
         })
         .collect();

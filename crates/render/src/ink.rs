@@ -4,7 +4,7 @@
 //! over magenta prints both inks (blue, C100 M100 through the CMYK profile), where screen RGB would
 //! give the product of the two display colours. The renderer composites additive values, so a CMYK
 //! document that shows transparency is drawn twice, once per ink plane
-//! ([`vectorcraft_color::blend::cmyk_planes`]): every colour painted as its complemented C, M and
+//! ([`vectorwaraq_color::blend::cmyk_planes`]): every colour painted as its complemented C, M and
 //! Y ([`Ink::Cmy`]), then as its complemented K, a grey ([`Ink::K`]). Blend modes, opacity,
 //! groups, knockouts and effects composite the planes exactly as they composite RGB, which is CMYK
 //! blending. [`compose`] reads each pixel's inks back and shows them through the working CMYK
@@ -21,11 +21,11 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use vectorcraft_color::blend::{cmyk_planes, planes_cmyk};
-use vectorcraft_color::cms::{self, Cms, CmykLut, ProofLut, lab};
-use vectorcraft_color::{Color, Freeform, Gradient};
-use vectorcraft_doc::cmyk::Inks;
-use vectorcraft_doc::{ColorMode, Document, ImageBlob};
+use vectorwaraq_color::blend::{cmyk_planes, planes_cmyk};
+use vectorwaraq_color::cms::{self, Cms, CmykLut, ProofLut, lab};
+use vectorwaraq_color::{Color, Freeform, Gradient};
+use vectorwaraq_doc::cmyk::Inks;
+use vectorwaraq_doc::{ColorMode, Document, ImageBlob};
 use vello_cpu::Pixmap;
 use vello_cpu::color::PremulRgba8;
 use vello_cpu::peniko;
@@ -63,7 +63,7 @@ pub(crate) enum InkSpace {
 }
 
 /// What [`Ink::Proofed`] paints with: its number, the color settings and the proof setup.
-type Proof = (u32, Arc<Cms>, vectorcraft_color::cms::ProofSetup, u64);
+type Proof = (u32, Arc<Cms>, vectorwaraq_color::cms::ProofSetup, u64);
 
 /// The proofs [`proofed_ink`] registered last, the newest last: a few, for renderers drawing with
 /// different ones.
@@ -85,7 +85,7 @@ pub(crate) struct ProofHold(#[allow(dead_code)] Arc<Proof>);
 /// with: the same [`Ink::Proofed`] number for the same proof setup, active color settings and
 /// loaded profiles ([`cms::profiles_generation`]), and a new one when any of them changes. The
 /// proof stays registered while the hold returned with it is kept.
-pub(crate) fn proofed_ink(proof: &vectorcraft_color::cms::ProofSetup) -> (Ink, ProofHold) {
+pub(crate) fn proofed_ink(proof: &vectorwaraq_color::cms::ProofSetup) -> (Ink, ProofHold) {
     let (c, profiles) = (cms::active(), cms::profiles_generation());
     let mut proofs = PROOFS.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(p) = proofs.iter().find(|p| Arc::ptr_eq(&p.1, &c) && p.2 == *proof && p.3 == profiles) {
@@ -104,7 +104,7 @@ pub(crate) fn proofed_ink(proof: &vectorcraft_color::cms::ProofSetup) -> (Ink, P
 }
 
 /// The proof setup `ink` proofs with ([`Ink::Proofed`], darkened or not), while it is registered.
-pub(crate) fn proof_of(ink: Ink) -> Option<vectorcraft_color::cms::ProofSetup> {
+pub(crate) fn proof_of(ink: Ink) -> Option<vectorwaraq_color::cms::ProofSetup> {
     let Ink::Proofed(number) = ink.base() else { return None };
     PROOFS.lock().unwrap_or_else(|e| e.into_inner()).iter().find(|p| p.0 == number).map(|p| p.2.clone())
 }
@@ -289,7 +289,7 @@ impl Renderer {
     }
 
     /// Whether `doc`'s layers, symbol art or pattern art show transparency
-    /// ([`vectorcraft_doc::Node::shows_transparency`]). The answer is kept with that art (see
+    /// ([`vectorwaraq_doc::Node::shows_transparency`]). The answer is kept with that art (see
     /// [`Self::transparency`]) and found again only when the document holds other art.
     fn shows_transparency(&mut self, doc: &Document) -> bool {
         let art = || doc.layers.iter().chain(doc.symbols.iter().map(|s| &s.art)).chain(doc.patterns.iter().flat_map(|p| &p.art));
@@ -398,14 +398,14 @@ fn cached<T>(slot: &Cached<T>, build: impl FnOnce(&Cms) -> T) -> (Arc<T>, u64) {
 
 /// A table [`proofed_lut`] made, with the color settings, proof setup and profiles generation it
 /// was made for.
-type ProofedLut = (Arc<Cms>, vectorcraft_color::cms::ProofSetup, u64, Arc<InkLut>);
+type ProofedLut = (Arc<Cms>, vectorwaraq_color::cms::ProofSetup, u64, Arc<InkLut>);
 
 /// The tables [`proofed_lut`] made last, the newest last.
 static PROOFED: Mutex<Vec<ProofedLut>> = Mutex::new(Vec::new());
 
 /// Ink amounts → their display sRGB as `proof` shows a CMYK color of those inks
 /// ([`Cms::proof_color`]), for the active color settings and loaded profiles. Cached.
-fn proofed_lut(proof: &vectorcraft_color::cms::ProofSetup) -> Arc<InkLut> {
+fn proofed_lut(proof: &vectorwaraq_color::cms::ProofSetup) -> Arc<InkLut> {
     let (c, profiles) = (cms::active(), cms::profiles_generation());
     let mut kept = PROOFED.lock().unwrap_or_else(|e| e.into_inner());
     if let Some((.., t)) = kept.iter().find(|(o, p, g, _)| Arc::ptr_eq(o, &c) && p == proof && *g == profiles) {
@@ -783,9 +783,9 @@ mod tests {
 
     #[test]
     fn cmyk_images_show_through_the_profile_and_paint_their_own_inks() {
-        use vectorcraft_color::Paint;
-        use vectorcraft_doc::{Appearance, ImageObject, Node, NodeKind};
-        use vectorcraft_geom::{Affine, Rect, shapes};
+        use vectorwaraq_color::Paint;
+        use vectorwaraq_doc::{Appearance, ImageObject, Node, NodeKind};
+        use vectorwaraq_geom::{Affine, Rect, shapes};
 
         use crate::Renderer;
 

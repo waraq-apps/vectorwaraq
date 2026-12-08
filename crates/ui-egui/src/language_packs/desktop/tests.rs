@@ -10,8 +10,8 @@ use std::time::{Duration, Instant};
 use egui::accesskit::TreeUpdate;
 use egui::{Event, Modifiers, PointerButton, Pos2, RawInput, Rect};
 use serde_json::json;
-use vectorcraft_engine::Session;
-use vectorcraft_engine::packs::{self, Backend, Cancel, Pack};
+use vectorwaraq_engine::Session;
+use vectorwaraq_engine::packs::{self, Backend, Cancel, Pack};
 
 use super::*;
 use crate::Services;
@@ -120,12 +120,12 @@ impl Drop for NoBackend {
     }
 }
 
-fn app() -> VectorcraftApp {
-    crate::testing::windowed(VectorcraftApp::new(Session::new(), Services::default()))
+fn app() -> VectorwaraqApp {
+    crate::testing::windowed(VectorwaraqApp::new(Session::new(), Services::default()))
 }
 
 /// One frame of the whole app, as the hosts run it → its accessibility tree.
-fn frame(a: &mut VectorcraftApp, events: Vec<Event>) -> TreeUpdate {
+fn frame(a: &mut VectorwaraqApp, events: Vec<Event>) -> TreeUpdate {
     let ctx = a.ui_ctx.clone().expect("a window context");
     let time = ctx.input(|i| i.time) + 0.1;
     let raw = RawInput {
@@ -140,7 +140,7 @@ fn frame(a: &mut VectorcraftApp, events: Vec<Event>) -> TreeUpdate {
 
 /// Frames until no install or fetch of the list runs and none waits to start (the bar's wanted pack), then one more,
 /// whose tick announces what ended.
-fn idle(a: &mut VectorcraftApp) {
+fn idle(a: &mut VectorwaraqApp) {
     let start = std::time::Instant::now();
     loop {
         frame(a, vec![]);
@@ -155,7 +155,7 @@ fn idle(a: &mut VectorcraftApp) {
 }
 
 /// [`idle`], then frames until the layout holds still → the last one's tree.
-fn settled(a: &mut VectorcraftApp) -> TreeUpdate {
+fn settled(a: &mut VectorwaraqApp) -> TreeUpdate {
     idle(a);
     for _ in 0..5 {
         frame(a, vec![]);
@@ -188,7 +188,7 @@ fn spot_where(tree: &TreeUpdate, named: impl Fn(&str) -> bool) -> Option<Pos2> {
 }
 
 /// The person's own click at `at` (not the control channel's).
-fn click(a: &mut VectorcraftApp, at: Pos2) {
+fn click(a: &mut VectorwaraqApp, at: Pos2) {
     frame(a, vec![Event::PointerMoved(at)]);
     for pressed in [true, false] {
         frame(a, vec![Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE }]);
@@ -197,9 +197,9 @@ fn click(a: &mut VectorcraftApp, at: Pos2) {
 }
 
 /// An agent's click on the control named `name`, through the control channel.
-fn agent_click(a: &mut VectorcraftApp, name: &str) {
+fn agent_click(a: &mut VectorwaraqApp, name: &str) {
     let ctx = a.ui_ctx.clone().expect("a window context");
-    let (request, _reply) = craft::automation::ControlRequest::new("ui.click", json!({"control": {"name": name}}));
+    let (request, _reply) = waraq::automation::ControlRequest::new("ui.click", json!({"control": {"name": name}}));
     let _ = crate::control::handle(a, &ctx, &request);
     for _ in 0..3 {
         frame(a, vec![]);
@@ -212,7 +212,7 @@ fn installed() -> Vec<String> {
 }
 
 /// A document with type in Konkani.
-fn konkani_document(a: &mut VectorcraftApp) {
+fn konkani_document(a: &mut VectorwaraqApp) {
     a.run("file.new", json!({"width": 400, "height": 400})).unwrap();
     let id = a.run("text.create", json!({"x": 10, "y": 50, "text": "घर"})).unwrap()["id"].clone();
     a.run("text.setFormat", json!({"ids": [id], "language": "Konkani"})).unwrap();
@@ -323,7 +323,7 @@ fn a_deferred_install_schedules_its_completion_frame() {
     let ctx = a.ui_ctx.clone().expect("a window context");
 
     // Tick the host without drawing widgets, which can independently ask for repaints.
-    let tick = |app: &mut VectorcraftApp| {
+    let tick = |app: &mut VectorwaraqApp| {
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| app.tick(ui.ctx()));
         out.textures_delta.clear();
         out.viewport_output[&egui::ViewportId::ROOT].repaint_delay

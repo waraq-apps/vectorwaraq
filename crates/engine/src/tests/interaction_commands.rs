@@ -4,8 +4,8 @@
 //! Drawing on and off.
 
 use serde_json::json;
-use vectorcraft_geom::Rect;
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+use vectorwaraq_geom::Rect;
+use vectorwaraq_tools::{Mods, PointerEvent, PointerKind, ToolKey};
 
 use crate::*;
 
@@ -92,7 +92,7 @@ fn escape_after_a_command_during_a_drag_keeps_the_command() {
 }
 
 /// Every object of the first layer but `other`, as the document has it.
-fn others(s: &Session, other: NodeId) -> Vec<vectorcraft_doc::Node> {
+fn others(s: &Session, other: NodeId) -> Vec<vectorwaraq_doc::Node> {
     let d = &s.doc().unwrap().doc;
     d.layers[0].children().map_or_else(Vec::new, |c| c.iter().filter(|n| n.id != other).map(|n| (**n).clone()).collect())
 }
@@ -834,7 +834,7 @@ fn a_command_during_a_quick_pen_press_runs_inside_it() {
     for real_time in [true, false] {
         let at = format!("real time {real_time}");
         let (mut s, other) = session(real_time);
-        s.select_tool(vectorcraft_tools::quickpen::ID, view()).unwrap();
+        s.select_tool(vectorwaraq_tools::quickpen::ID, view()).unwrap();
         pointer(&mut s, PointerKind::Down, 50.0, 50.0);
         pointer(&mut s, PointerKind::Up, 50.0, 50.0);
         pointer(&mut s, PointerKind::Down, 100.0, 100.0);

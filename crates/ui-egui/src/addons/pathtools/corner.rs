@@ -3,33 +3,33 @@
 //! can also take every other anchor, or only the corners in an angle range). Canceling a Radius edit
 //! or Corner choice restores its opening tool value; a retired edit supplies no replacement.
 
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, Sizing, clicked};
-use craft::ui::display::Text;
-use craft::ui::pickers::Select;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, Sizing, clicked};
+use waraq::ui::display::Text;
+use waraq::ui::pickers::Select;
 use egui::Ui;
 use serde_json::{Value, json};
-use vectorcraft_doc::LiveCorners;
-use vectorcraft_geom::shapes::CornerKind;
-use vectorcraft_tools::addons::corner_tool::{ID, MAX_RADIUS, RADIUS};
+use vectorwaraq_doc::LiveCorners;
+use vectorwaraq_geom::shapes::CornerKind;
+use vectorwaraq_tools::addons::corner_tool::{ID, MAX_RADIUS, RADIUS};
 
 use super::{row, run, typed};
 use crate::canvas::rulers::general_lengths;
 use crate::dialogs::corners::kind_label;
-use crate::{VectorcraftApp, fields};
+use crate::{VectorwaraqApp, fields};
 
 /// The menu's command: the tool, with the panel its values are in.
 pub const COMMAND: &str = "addon.pathtools.cornerTool";
 
 /// Object › Plug-ins › Path Precision Tools › Corner Tool.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     app.try_select_tool(ID)?;
     crate::panel_docking::reveal_panel(app, super::ID)
 }
 
 /// How many corners Apply would edit: the selected paths' direct-selected ones, or all of a path
 /// selected whole.
-pub(super) fn selected_corners(app: &VectorcraftApp) -> usize {
+pub(super) fn selected_corners(app: &VectorwaraqApp) -> usize {
     let Some(st) = app.session.active() else { return 0 };
     let of = |id| {
         let lc = st.doc.node(id).and_then(LiveCorners::of)?;
@@ -38,7 +38,7 @@ pub(super) fn selected_corners(app: &VectorcraftApp) -> usize {
     st.selection.objects.iter().filter_map(|id| of(*id)).sum()
 }
 
-pub(super) fn section(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub(super) fn section(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let options = app.session.tool_options_of(ID);
     let radius = options["radius"].as_f64().unwrap_or(RADIUS);
     let kind = serde_json::from_value::<CornerKind>(options["kind"].clone()).unwrap_or_default();
@@ -82,12 +82,12 @@ pub(super) fn section(app: &mut VectorcraftApp, ui: &mut Ui) {
 mod tests {
     use super::*;
     use crate::tests::panel_harness::Panel;
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
-    use vectorcraft_tools::addons::shared_edge;
+    use vectorwaraq_tools::addons::shared_edge;
 
-    fn app() -> VectorcraftApp {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    fn app() -> VectorwaraqApp {
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
         app.run("tool.setOption", json!({"tool": ID, "values": {"radius": 12.5, "kind": "round"}})).unwrap();
         app.run("tool.setOption", json!({"tool": shared_edge::ID, "values": {"diameter": 14.25, "tolerance": 0.5}})).unwrap();
@@ -122,7 +122,7 @@ mod tests {
     #[test]
     fn canceling_an_option_text_edit_restores_options_and_enter_keeps_accepted_edits() {
         for (draw, tool, label, key, typed) in [
-            (section as fn(&mut VectorcraftApp, &mut Ui), ID, "Radius", "radius", "19.75"),
+            (section as fn(&mut VectorwaraqApp, &mut Ui), ID, "Radius", "radius", "19.75"),
             (super::super::shared_edge::section, shared_edge::ID, "Diameter", "diameter", "28.5"),
             (super::super::shared_edge::section, shared_edge::ID, "Coincidence", "tolerance", "0.75"),
         ] {

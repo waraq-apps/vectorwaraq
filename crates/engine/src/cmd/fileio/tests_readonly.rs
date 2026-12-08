@@ -9,8 +9,8 @@ use crate::{EngineError, READ_ONLY_LOCATION, Session};
 
 #[test]
 fn readonly_error_is_typed_and_other_writers_keep_their_error() {
-    let dir = vectorcraft_testkit::TempDir::new("save-refusal");
-    let path = dir.join("Poster.vectorcraft").to_string_lossy().into_owned();
+    let dir = vectorwaraq_testkit::TempDir::new("save-refusal");
+    let path = dir.join("Poster.vectorwaraq").to_string_lossy().into_owned();
     for kind in [ErrorKind::PermissionDenied, ErrorKind::ReadOnlyFilesystem, ErrorKind::StorageFull, ErrorKind::NotFound, ErrorKind::Other] {
         let typed = write_save_file_with(&path, &mut |_| Err(io::Error::new(kind, "injected"))).unwrap_err();
         let ordinary = write_file_with(&path, &mut |_| Err(io::Error::new(kind, "injected"))).unwrap_err();
@@ -30,8 +30,8 @@ fn readonly_error_is_typed_and_other_writers_keep_their_error() {
 
 #[test]
 fn readonly_sidecar_leaves_every_save_destination_unchanged() {
-    let dir = vectorcraft_testkit::TempDir::new("save-readonly-sidecar");
-    for format in ["vectorcraft", "eps"] {
+    let dir = vectorwaraq_testkit::TempDir::new("save-readonly-sidecar");
+    for format in ["vectorwaraq", "eps"] {
         let mut session = Session::new();
         session.execute("file.new", &json!({"width": 40, "height": 40, "artboards": 2})).unwrap();
         let path = dir.join(format!("Poster.{format}")).to_string_lossy().into_owned();
@@ -61,7 +61,7 @@ fn readonly_sidecar_leaves_every_save_destination_unchanged() {
 
 #[test]
 fn readonly_export_file_leaves_every_export_destination_unchanged() {
-    let dir = vectorcraft_testkit::TempDir::new("export-readonly-sidecar");
+    let dir = vectorwaraq_testkit::TempDir::new("export-readonly-sidecar");
     let mut session = Session::new();
     session.execute("file.new", &json!({"width": 40, "height": 40, "artboards": 2})).unwrap();
     let doc = session.doc().unwrap().doc.clone();

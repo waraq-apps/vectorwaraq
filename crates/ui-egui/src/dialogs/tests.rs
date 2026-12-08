@@ -2,10 +2,10 @@
 
 use egui::accesskit::Role;
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::*;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::i18n::LangExt as _;
 
 /// The window the tests draw in.
@@ -13,15 +13,15 @@ pub(super) const SCREEN: egui::Vec2 = egui::vec2(1600.0, 1100.0);
 
 pub(super) use crate::testing::windowed as window;
 
-pub(super) fn app() -> VectorcraftApp {
-    let mut app = window(VectorcraftApp::new(Session::new(), Default::default()));
+pub(super) fn app() -> VectorwaraqApp {
+    let mut app = window(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app
 }
 
 /// One frame of the whole window with `events`. The frame pumps the dialog host itself after the shell pass (wg.A18), so
 /// a dialog's answer is taken in it.
-pub(super) fn frame(app: &mut VectorcraftApp, events: Vec<egui::Event>) -> egui::FullOutput {
+pub(super) fn frame(app: &mut VectorwaraqApp, events: Vec<egui::Event>) -> egui::FullOutput {
     let ctx = app.ui_ctx.clone().expect("a window app");
     let raw = egui::RawInput { events, focused: true, screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN)), ..Default::default() };
 
@@ -29,53 +29,53 @@ pub(super) fn frame(app: &mut VectorcraftApp, events: Vec<egui::Event>) -> egui:
 }
 
 /// Frames until what a command just opened has measured, placed itself and run its first preview.
-pub(super) fn settle(app: &mut VectorcraftApp) {
+pub(super) fn settle(app: &mut VectorwaraqApp) {
     for _ in 0..6 {
         frame(app, vec![]);
     }
 }
 
 /// The dialogs the host has open, bottom first, each with its id and the fields automation reads.
-fn open_dialogs(app: &VectorcraftApp) -> Vec<(egui::Id, Value)> {
+fn open_dialogs(app: &VectorwaraqApp) -> Vec<(egui::Id, Value)> {
     app.dialogs()
         .map(|host| host.with(|host| host.open_dialogs().into_iter().map(|d| (d.id, d.fields.unwrap_or(Value::Null))).collect()))
         .unwrap_or_default()
 }
 
 /// Whether the host shows a dialog.
-pub(super) fn is_open(app: &VectorcraftApp) -> bool {
+pub(super) fn is_open(app: &VectorwaraqApp) -> bool {
     !open_dialogs(app).is_empty()
 }
 
-fn top(app: &VectorcraftApp) -> (egui::Id, Value) {
+fn top(app: &VectorwaraqApp) -> (egui::Id, Value) {
     open_dialogs(app).pop().expect("a dialog is open")
 }
 
 /// The fields of the top dialog, as `ui.dialog` reads them.
-pub(super) fn fields(app: &VectorcraftApp) -> Value {
+pub(super) fn fields(app: &VectorwaraqApp) -> Value {
     top(app).1
 }
 
 /// A number field of the top dialog; `None` while it reads Mixed or is absent.
-pub(super) fn field(app: &VectorcraftApp, key: &str) -> Option<f64> {
+pub(super) fn field(app: &VectorwaraqApp, key: &str) -> Option<f64> {
     fields(app).get(key).and_then(Value::as_f64)
 }
 
-pub(super) fn num(app: &VectorcraftApp, key: &str) -> f64 {
+pub(super) fn num(app: &VectorwaraqApp, key: &str) -> f64 {
     field(app, key).unwrap_or(f64::NAN)
 }
 
-pub(super) fn flag(app: &VectorcraftApp, key: &str) -> bool {
+pub(super) fn flag(app: &VectorwaraqApp, key: &str) -> bool {
     fields(app).get(key).and_then(Value::as_bool).unwrap_or(false)
 }
 
 /// Sets one field of the top dialog as `ui.dialog.set` does; a field the dialog refuses fails the test.
-pub(super) fn set(app: &mut VectorcraftApp, field: &str, value: Value) {
+pub(super) fn set(app: &mut VectorwaraqApp, field: &str, value: Value) {
     let (id, ctx) = (top(app).0, app.ui_ctx.clone().expect("a window app"));
     app.dialogs().expect("a window app").with(|host| host.set_json_field(&ctx, id, field, value)).unwrap_or_else(|e| panic!("{field}: {e}"));
 }
 
-pub(super) fn set_all<'a>(app: &mut VectorcraftApp, fields: impl IntoIterator<Item = (&'a str, Value)>) {
+pub(super) fn set_all<'a>(app: &mut VectorwaraqApp, fields: impl IntoIterator<Item = (&'a str, Value)>) {
     for (field, value) in fields {
         set(app, field, value);
     }
@@ -83,7 +83,7 @@ pub(super) fn set_all<'a>(app: &mut VectorcraftApp, fields: impl IntoIterator<It
 
 /// Answers the top dialog OK or Cancel as the control channel does; the frames after it take the answer. Whether the
 /// host took it (a dialog with an open child does not, nor a held OK the app refuses).
-fn answer(app: &mut VectorcraftApp, ok: bool) -> bool {
+fn answer(app: &mut VectorwaraqApp, ok: bool) -> bool {
     let (id, ctx) = (top(app).0, app.ui_ctx.clone().expect("a window app"));
     let taken = app.dialogs().expect("a window app").with(|host| if ok { host.confirm_by_id(&ctx, id) } else { host.cancel_by_id(&ctx, id) });
     frame(app, vec![]);
@@ -92,27 +92,27 @@ fn answer(app: &mut VectorcraftApp, ok: bool) -> bool {
     taken || (ok && open_dialogs(app).iter().all(|(open, _)| *open != id))
 }
 
-pub(super) fn confirm(app: &mut VectorcraftApp) -> bool {
+pub(super) fn confirm(app: &mut VectorwaraqApp) -> bool {
     answer(app, true)
 }
 
-pub(super) fn cancel(app: &mut VectorcraftApp) -> bool {
+pub(super) fn cancel(app: &mut VectorwaraqApp) -> bool {
     answer(app, false)
 }
 
-fn can_reset(app: &VectorcraftApp) -> bool {
+fn can_reset(app: &VectorwaraqApp) -> bool {
     let id = top(app).0;
     app.dialogs().expect("a window app").with(|host| host.can_reset_by_id(id))
 }
 
-fn reset(app: &mut VectorcraftApp) -> bool {
+fn reset(app: &mut VectorwaraqApp) -> bool {
     let (id, ctx) = (top(app).0, app.ui_ctx.clone().expect("a window app"));
     let done = app.dialogs().expect("a window app").with(|host| host.reset_by_id(&ctx, id));
     frame(app, vec![]);
     done
 }
 
-fn objects(app: &VectorcraftApp) -> usize {
+fn objects(app: &VectorwaraqApp) -> usize {
     app.session.doc().unwrap().doc.layers.iter().map(|l| l.children().map_or(0, |c| c.iter().filter(|c| !c.is_ruler_guide()).count())).sum()
 }
 
@@ -192,7 +192,7 @@ fn label_and_value_colons_follow_the_ui_language() {
 /// document and the last effect as they were.
 #[test]
 fn effect_dialog_refuses_a_color_it_cannot_draw() {
-    use craft::ui::patterns::form_dialogs::{FieldValue, HostedParamDialog};
+    use waraq::ui::patterns::form_dialogs::{FieldValue, HostedParamDialog};
     for preview in [true, false] {
         let mut app = app();
         app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
@@ -219,8 +219,8 @@ fn effect_dialog_refuses_a_color_it_cannot_draw() {
 /// the menu lacks is refused as it is set.
 #[test]
 fn shadow_and_glow_dialogs_pick_mode_from_a_blend_mode_menu() {
-    use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, ParamKind};
-    let modes: Vec<String> = vectorcraft_doc::color::BlendMode::ALL.into_iter().map(vectorcraft_effects::blend_mode_id).collect();
+    use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, ParamKind};
+    let modes: Vec<String> = vectorwaraq_doc::color::BlendMode::ALL.into_iter().map(vectorwaraq_effects::blend_mode_id).collect();
     for (effect, default) in [("stylize.dropShadow", "multiply"), ("stylize.innerGlow", "screen"), ("stylize.outerGlow", "screen")] {
         let mut app = app();
         for editing in [false, true] {
@@ -254,7 +254,7 @@ fn shadow_and_glow_dialogs_pick_mode_from_a_blend_mode_menu() {
         assert_eq!(fields(&app)["mode"], json!(want));
         frame(&mut app, vec![]);
         assert!(confirm(&mut app), "{effect}");
-        let n = app.session.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().clone();
+        let n = app.session.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().clone();
         assert_eq!(n.appearance.effects[0].params["mode"], json!(want), "{effect}");
     }
 }
@@ -275,7 +275,7 @@ fn unchanged_effect_dialog_preserves_legacy_blend_modes() {
         assert_eq!(fields(&app)["mode"], json!(shown_mode));
         assert!(confirm(&mut app));
         let state = app.session.doc().unwrap();
-        let n = state.doc.node(vectorcraft_doc::NodeId(id)).unwrap();
+        let n = state.doc.node(vectorwaraq_doc::NodeId(id)).unwrap();
         assert_eq!(n.appearance.effects[0].params.get("mode"), Some(&old_mode));
         assert_eq!(state.history.undo.len(), before);
 
@@ -286,7 +286,7 @@ fn unchanged_effect_dialog_preserves_legacy_blend_modes() {
         frame(&mut app, vec![]);
         assert!(confirm(&mut app));
         let state = app.session.doc().unwrap();
-        let n = state.doc.node(vectorcraft_doc::NodeId(id)).unwrap();
+        let n = state.doc.node(vectorwaraq_doc::NodeId(id)).unwrap();
         assert_eq!(n.appearance.effects[0].params["mode"], json!("screen"));
         assert_eq!(state.history.undo.len(), before + 1);
     }
@@ -302,11 +302,11 @@ fn effect_dialogs_edit_a_color_that_document_color_mode_converted() {
         app.run("select.set", json!({"ids": [id]})).unwrap();
         app.run("effect.apply", json!({"ids": [id], "effect": effect, "item": null, "params": {"color": "#ff0000"}})).unwrap();
         app.run("file.documentColorMode", json!({"mode": "cmyk"})).unwrap();
-        let color = |app: &VectorcraftApp| {
-            app.session.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().appearance.effects[0].params["color"].clone()
+        let color = |app: &VectorwaraqApp| {
+            app.session.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().appearance.effects[0].params["color"].clone()
         };
         let converted = color(&app);
-        let hex = serde_json::from_value::<vectorcraft_doc::color::Color>(converted.clone())
+        let hex = serde_json::from_value::<vectorwaraq_doc::color::Color>(converted.clone())
             .unwrap_or_else(|e| panic!("{effect}: {converted}: {e}"))
             .to_hex();
         app.run("effect.dialog", json!({"effect": effect, "index": 0, "item": null})).unwrap();
@@ -317,7 +317,7 @@ fn effect_dialogs_edit_a_color_that_document_color_mode_converted() {
         let shown_hex = match serde_json::from_value::<[f64; 3]>(shown.clone()) {
             Ok(rgb) => format!("#{:02x}{:02x}{:02x}", (rgb[0] * 255.0).round() as u8, (rgb[1] * 255.0).round() as u8, (rgb[2] * 255.0).round() as u8),
             Err(_) => {
-                serde_json::from_value::<vectorcraft_doc::color::Color>(shown.clone()).unwrap_or_else(|e| panic!("{effect}: {shown}: {e}")).to_hex()
+                serde_json::from_value::<vectorwaraq_doc::color::Color>(shown.clone()).unwrap_or_else(|e| panic!("{effect}: {shown}: {e}")).to_hex()
             }
         };
         assert_eq!(shown_hex.to_lowercase(), hex.to_lowercase(), "{effect}: {shown}");
@@ -379,22 +379,22 @@ fn raster_filter_dialogs_preview_and_apply() {
         frame(&mut app, vec![]);
         assert!(app.session.in_interaction(), "{effect}: previews");
         assert!(confirm(&mut app));
-        let n = app.session.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().clone();
+        let n = app.session.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().clone();
         assert_eq!(n.appearance.effects.len(), 1, "{effect}");
         // Whole numbers are stored as JSON integers: a number compares by value.
         let stored = &n.appearance.effects[0].params[key];
         assert_eq!(stored.as_f64().map_or_else(|| stored.clone(), Value::from), v, "{effect}");
     }
     // Fields follow the effect's documented order (its dialog's), not the alphabet.
-    let doc = vectorcraft_effects::effect_info("blur.smart").unwrap().params;
+    let doc = vectorwaraq_effects::effect_info("blur.smart").unwrap().params;
     let ranks: Vec<usize> = ["radius", "threshold", "quality", "blurMode"].iter().map(|k| super::effect_params::doc_rank(doc, k)).collect();
     assert!(ranks.windows(2).all(|w| w[0] < w[1]) && ranks[3] < usize::MAX, "{ranks:?}");
     assert_eq!(super::effect_params::doc_rank(doc, "nope"), usize::MAX);
-    let doc = vectorcraft_effects::effect_info("pixelate.colorHalftone").unwrap().params;
+    let doc = vectorwaraq_effects::effect_info("pixelate.colorHalftone").unwrap().params;
     let ranks: Vec<usize> =
         ["maxRadius", "channel1", "channel2", "channel3", "channel4"].iter().map(|k| super::effect_params::doc_rank(doc, k)).collect();
     assert!(ranks.windows(2).all(|w| w[0] < w[1]) && ranks[4] < usize::MAX, "{ranks:?}");
-    let doc = vectorcraft_effects::effect_info("texture.texturizer").unwrap().params;
+    let doc = vectorwaraq_effects::effect_info("texture.texturizer").unwrap().params;
     let ranks: Vec<usize> =
         ["texture", "scaling", "relief", "lightDirection", "invert"].iter().map(|k| super::effect_params::doc_rank(doc, k)).collect();
     assert!(ranks.windows(2).all(|w| w[0] < w[1]) && ranks[4] < usize::MAX, "{ranks:?}");
@@ -408,7 +408,7 @@ fn effect_dialog_applies_to_its_appearance_item() {
     app.run("effect.dialog", json!({"effect": "distort.roughen", "item": 1})).unwrap();
     frame(&mut app, vec![]);
     assert!(confirm(&mut app));
-    let n = app.session.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().clone();
+    let n = app.session.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().clone();
     assert_eq!(n.appearance.items[1].effects().len(), 1, "the effect goes to the stroke");
     assert!(n.appearance.effects.is_empty() && n.appearance.items[0].effects().is_empty());
 }
@@ -419,14 +419,14 @@ fn scribble_dialog_settings_presets_load_parameters() {
     let id = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap()["id"].as_u64().unwrap();
     app.run("select.all", json!({})).unwrap();
     app.run("effect.dialog", json!({"effect": "stylize.scribble"})).unwrap();
-    let tight = vectorcraft_effects::scribble_settings().iter().find(|p| p.id == "tight").unwrap();
+    let tight = vectorwaraq_effects::scribble_settings().iter().find(|p| p.id == "tight").unwrap();
     for (k, v) in tight.params.as_object().unwrap() {
         set(&mut app, k, v.clone());
     }
     frame(&mut app, vec![]);
     assert_eq!(num(&app, "spacing"), 2.0, "the preset's values read as the preset");
     assert!(confirm(&mut app));
-    assert_eq!(app.session.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().appearance.effects[0].params["spacing"].as_f64(), Some(2.0));
+    assert_eq!(app.session.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().appearance.effects[0].params["spacing"].as_f64(), Some(2.0));
 }
 
 #[test]
@@ -439,10 +439,10 @@ fn scribble_dialog_shows_the_angle_as_stored_and_each_variation() {
     frame(&mut app, vec![]);
     assert_eq!(field(&app, "angle"), Some(-90.0), "the field reads what is stored");
     assert!(confirm(&mut app));
-    let n = app.session.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().clone();
+    let n = app.session.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().clone();
     assert_eq!(n.appearance.effects[0].params["angle"].as_f64(), Some(-90.0));
     // Each variation follows the option it varies, as in the reference app's Scribble Options.
-    let doc = vectorcraft_effects::effect_info("stylize.scribble").unwrap().params;
+    let doc = vectorwaraq_effects::effect_info("stylize.scribble").unwrap().params;
     let order = ["angle", "overlap", "overlapVariation", "strokeWidth", "curviness", "curvinessVariation", "spacing", "spacingVariation", "seed"];
     let ranks: Vec<usize> = order.iter().map(|k| super::effect_params::doc_rank(doc, k)).collect();
     assert!(ranks.windows(2).all(|w| w[0] < w[1]) && ranks[8] < usize::MAX, "{ranks:?}");
@@ -481,7 +481,7 @@ fn split_into_grid_opens_at_the_selections_size_and_previews() {
 /// was before it.
 #[test]
 fn a_canceled_split_into_grid_number_restores_the_grid() {
-    use craft::ui::contract::Role as Control;
+    use waraq::ui::contract::Role as Control;
     use egui::{Key, Modifiers};
 
     use crate::tests::panel_harness::Panel;
@@ -517,7 +517,7 @@ fn the_transform_effect_dialog_has_its_controls_previews_them_and_shows_them_aga
     assert!(app.session.in_interaction(), "the preview runs");
     // The options start at the catalog defaults (#885).
     assert_eq!((flag(&app, "objects"), flag(&app, "patterns"), flag(&app, "strokes")), (true, false, false));
-    let effect = |app: &VectorcraftApp| app.session.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().appearance.effects[0].clone();
+    let effect = |app: &VectorwaraqApp| app.session.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().appearance.effects[0].clone();
     // The reference point and Random update the preview.
     set_all(&mut app, [("moveH", json!(30)), ("copies", json!(3)), ("reference", json!(8))]);
     frame(&mut app, vec![]);
@@ -531,7 +531,7 @@ fn the_transform_effect_dialog_has_its_controls_previews_them_and_shows_them_aga
     assert_eq!(effect(&app).params["strokes"], json!(true));
     assert!(confirm(&mut app));
     assert!(!app.session.in_interaction());
-    assert_eq!(app.session.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().appearance.effects.len(), 1);
+    assert_eq!(app.session.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().appearance.effects.len(), 1);
     // Editing it from the Appearance panel shows the same values.
     app.run("effect.dialog", json!({"effect": "distort.transform", "index": 0})).unwrap();
     assert_eq!((num(&app, "reference"), num(&app, "copies"), num(&app, "moveH"), flag(&app, "random")), (8.0, 3.0, 30.0, true));
@@ -539,7 +539,7 @@ fn the_transform_effect_dialog_has_its_controls_previews_them_and_shows_them_aga
 }
 
 /// The names of the sliders and number fields in the window's access tree.
-fn slider_and_field_names(app: &mut VectorcraftApp) -> Vec<String> {
+fn slider_and_field_names(app: &mut VectorwaraqApp) -> Vec<String> {
     let out = frame(app, vec![]);
     let update = out.platform_output.accesskit_update.expect("an accessibility tree");
     update
@@ -586,12 +586,12 @@ fn transform_each_names_scale_and_move_controls_by_their_row() {
 }
 
 /// Transform Each opened by its menu item, on Absolute when `absolute` (as it was last confirmed).
-fn open_each(app: &mut VectorcraftApp, absolute: bool) {
+fn open_each(app: &mut VectorwaraqApp, absolute: bool) {
     if absolute {
         let ctx = app.ui_ctx.clone().expect("a window app");
-        let mut kept = craft::ui::patterns::form_dialogs::DialogFields::new();
+        let mut kept = waraq::ui::patterns::form_dialogs::DialogFields::new();
         kept.set("relative", false);
-        craft::ui::runtime::memory::set_saved_value(&ctx, &super::transform_each::EACH_KEY, Some(kept));
+        waraq::ui::runtime::memory::set_saved_value(&ctx, &super::transform_each::EACH_KEY, Some(kept));
     }
     crate::menus::invoke(app, "object.transformEach", json!({}));
 }
@@ -612,7 +612,7 @@ fn transform_each_switches_between_relative_and_absolute_scale() {
     // Exact sizes: 40 × 30 pt about the centre, as Absolute takes them.
     set_all(&mut app, [("absH", json!(40)), ("absV", json!(30))]);
     assert!(confirm(&mut app));
-    let b = app.session.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().geometric_bounds().unwrap();
+    let b = app.session.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().geometric_bounds().unwrap();
     assert_eq!((b.x0, b.y0, b.x1, b.y1), (20.0, 5.0, 60.0, 35.0));
     let (cmd, p) = app.session.journal.last().unwrap();
     assert_eq!((cmd.as_str(), &p["relative"], &p["scaleH"], &p["scaleV"]), ("object.transformEach", &json!(false), &json!(40.0), &json!(30.0)));
@@ -643,7 +643,7 @@ fn transform_each_switching_to_absolute_ignores_the_preview() {
     settle(&mut app);
     set_all(&mut app, [("scaleH", json!(50)), ("preview", json!(true))]);
     frame(&mut app, vec![]);
-    let width = |app: &VectorcraftApp| app.session.doc().unwrap().doc.layers[0].children().unwrap()[0].geometric_bounds().unwrap().width();
+    let width = |app: &VectorwaraqApp| app.session.doc().unwrap().doc.layers[0].children().unwrap()[0].geometric_bounds().unwrap().width();
     assert_eq!(width(&app), 30.0, "the preview scaled it");
     set(&mut app, "relative", json!(false));
     frame(&mut app, vec![]);
@@ -729,7 +729,7 @@ fn transform_each_absolute_reads_mixed_and_sets_every_object() {
     set(&mut app, "absH", json!(50));
     assert!(confirm(&mut app));
     assert!(!is_open(&app));
-    let size = |id: u64| app.session.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().geometric_bounds().unwrap();
+    let size = |id: u64| app.session.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().geometric_bounds().unwrap();
     assert_eq!((size(small).width(), size(small).height()), (50.0, 20.0));
     assert_eq!((size(large).width(), size(large).height()), (50.0, 80.0));
 }
@@ -745,7 +745,7 @@ fn transform_each_absolute_reads_mixed_for_a_side_of_zero() {
     assert_eq!((num(&app, "absH"), field(&app, "absV")), (100.0, None), "its width, and Mixed for its height");
     set(&mut app, "moveH", json!(10));
     assert!(confirm(&mut app));
-    let b = app.session.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().geometric_bounds().unwrap();
+    let b = app.session.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().geometric_bounds().unwrap();
     assert_eq!((b.x0, b.y0, b.x1), (20.0, 50.0, 120.0));
 }
 
@@ -762,7 +762,7 @@ fn transform_each_control_set_takes_a_size_in_units() {
     set(&mut app, "absH", json!("10 mm"));
     assert!((num(&app, "absH") - 10.0 * 72.0 / 25.4).abs() < 1e-6, "the unit reader gives points: {}", num(&app, "absH"));
     assert!(confirm(&mut app));
-    let b = app.session.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().geometric_bounds().unwrap();
+    let b = app.session.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().geometric_bounds().unwrap();
     assert!((b.width() - 10.0 * 72.0 / 25.4).abs() < 1e-6, "10 mm wide: {}", b.width());
 }
 
@@ -785,7 +785,7 @@ fn transform_each_absolute_measures_the_compound_a_member_stands_for() {
 /// the value it had before it.
 #[test]
 fn a_canceled_transform_each_number_restores_the_value_before_it() {
-    use craft::ui::contract::Role as Control;
+    use waraq::ui::contract::Role as Control;
     use egui::{Key, Modifiers};
 
     use crate::tests::panel_harness::Panel;
@@ -813,7 +813,7 @@ fn a_canceled_transform_each_number_restores_the_value_before_it() {
 }
 
 /// The corners in the open dialog, and those of the first object's first effect.
-fn free_distort_corners(app: &VectorcraftApp) -> (Value, Value) {
+fn free_distort_corners(app: &VectorwaraqApp) -> (Value, Value) {
     let s = app.session.active().unwrap();
     let node = s.doc.node(s.selection.objects[0]).unwrap();
     (fields(app)["corners"].clone(), node.appearance.effects[0].params["corners"].clone())
@@ -865,13 +865,13 @@ fn free_distort_reset_puts_the_corners_back() {
 }
 
 /// The id of the last object drawn on the first layer: the group a grid dialog made.
-fn last_group(app: &VectorcraftApp) -> vectorcraft_doc::Node {
-    vectorcraft_doc::Node::clone(app.session.doc().unwrap().doc.layers[0].children().unwrap().last().unwrap())
+fn last_group(app: &VectorwaraqApp) -> vectorwaraq_doc::Node {
+    vectorwaraq_doc::Node::clone(app.session.doc().unwrap().doc.layers[0].children().unwrap().last().unwrap())
 }
 
 #[test]
 fn polar_grid_shared_canvas_click_defaults_units_counts_and_history() {
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use vectorwaraq_tools::{PointerEvent, PointerKind};
     let mut app = app();
     app.select_tool("polarGrid");
     app.run("tool.setOption", json!({"tool": "polarGrid", "values": {"concentric": 2, "radial": 3}})).unwrap();
@@ -903,7 +903,7 @@ fn polar_grid_shared_canvas_click_defaults_units_counts_and_history() {
 /// Part of gap G11: an Arc tool click opens its options at the pointer; OK draws an arc there.
 #[test]
 fn arc_click_opens_options_and_ok_draws() {
-    use vectorcraft_doc::NodeKind;
+    use vectorwaraq_doc::NodeKind;
     let mut app = app();
     open_tool_dialog(&mut app, "arc", json!({"x": 100.0, "y": 50.0}));
     let f = fields(&app);
@@ -976,7 +976,7 @@ fn a_failed_tool_choice_restores_the_brush_key_color_initiator() {
     use egui::{Event, Modifiers, PointerButton};
 
     /// Presses the Brush Options pipette button, which arms the pick and selects the Eyedropper.
-    fn arm(app: &mut VectorcraftApp) {
+    fn arm(app: &mut VectorwaraqApp) {
         let mut bounds = None;
         for _ in 0..12 {
             let output = frame(app, vec![]);
@@ -1002,7 +1002,7 @@ fn a_failed_tool_choice_restores_the_brush_key_color_initiator() {
         assert_eq!(app.session.tool_options()["stop"], "paintbrush");
     }
 
-    let mut app = window(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = window(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("paint.setFill", json!({"color": "#000000"})).unwrap();
     let art = app.run("shape.rectangle", json!({"x": 300, "y": 30, "width": 20, "height": 12})).unwrap()["id"].clone();
@@ -1010,7 +1010,7 @@ fn a_failed_tool_choice_restores_the_brush_key_color_initiator() {
     app.run(
         "brush.new",
         json!({"type": "art", "name": brush, "ids": [art],
-        "params": {"colorization": {"method": "hueShift", "key": vectorcraft_color::Color::BLACK}}}),
+        "params": {"colorization": {"method": "hueShift", "key": vectorwaraq_color::Color::BLACK}}}),
     )
     .unwrap();
     app.run("select.none", json!({})).unwrap();
@@ -1022,7 +1022,7 @@ fn a_failed_tool_choice_restores_the_brush_key_color_initiator() {
     crate::i18n::set_current(crate::i18n::Lang::EN);
     app.run("ui.brushOptions", json!({"name": brush})).unwrap();
     arm(&mut app);
-    let unchanged = |app: &VectorcraftApp| {
+    let unchanged = |app: &VectorwaraqApp| {
         let state = app.session.active().unwrap();
         (
             json!({"uid": state.uid, "doc": state.doc, "selection": state.selection, "revision": state.revision,
@@ -1066,14 +1066,14 @@ fn a_failed_tool_choice_restores_the_brush_key_color_initiator() {
 }
 
 /// The `key` of each dialog `ui.inspect` lists, bottom first.
-fn dialog_keys(app: &VectorcraftApp) -> Vec<String> {
+fn dialog_keys(app: &VectorwaraqApp) -> Vec<String> {
     let ctx = app.ui_ctx.clone().expect("a window app");
     let ui = crate::control::inspect(app, &ctx);
     ui["dialogs"].as_array().into_iter().flatten().filter_map(|d| d["key"].as_str().map(str::to_string)).collect()
 }
 
 /// The `key` of each dialog `ui.inspect` lists, bottom first, `None` for a dialog without one.
-fn dialog_entries(app: &VectorcraftApp) -> Vec<Option<String>> {
+fn dialog_entries(app: &VectorwaraqApp) -> Vec<Option<String>> {
     let ctx = app.ui_ctx.clone().expect("a window app");
     let ui = crate::control::inspect(app, &ctx);
     ui["dialogs"].as_array().into_iter().flatten().map(|d| d["key"].as_str().map(str::to_string)).collect()
@@ -1081,8 +1081,8 @@ fn dialog_entries(app: &VectorcraftApp) -> Vec<Option<String>> {
 
 /// A drawing every dialog `ui.menuDialog` lists can open on: two artboards and two selected rectangles, the first a
 /// crease, and for `command` a selected envelope when Reset or Envelope Options needs one.
-fn menu_dialog_app(command: &str) -> VectorcraftApp {
-    let mut app = window(VectorcraftApp::new(Session::new(), Default::default()));
+fn menu_dialog_app(command: &str) -> VectorwaraqApp {
+    let mut app = window(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 200, "height": 200, "artboards": 2})).unwrap();
     let crease = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 60, "height": 20})).unwrap()["id"].as_u64().unwrap();
     app.run("shape.rectangle", json!({"x": 100, "y": 10, "width": 60, "height": 20})).unwrap();
@@ -1259,7 +1259,7 @@ fn tool_options_opens_the_dialog_keys_its_params_text_names() {
         assert!(keys.len() == 1 || keys.len() == tools.len(), "{group}: the params text must pair tools with dialog keys");
         for (index, tool) in tools.into_iter().enumerate() {
             let expected = keys[if keys.len() == 1 { 0 } else { index }];
-            let mut app = window(VectorcraftApp::new(Session::new(), Default::default()));
+            let mut app = window(VectorwaraqApp::new(Session::new(), Default::default()));
             app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
             let path = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 60, "height": 20})).unwrap()["id"].as_u64().unwrap();
             if tool.ends_with("OnPath") {

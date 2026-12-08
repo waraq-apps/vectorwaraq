@@ -1,11 +1,11 @@
 //! Divide into Dashes in the interface: its dialog (dash and gap lengths, Fit to Corners and Ends,
 //! Remove Gaps), which previews on the canvas and runs `addon.pathtools.divideDashes` on OK.
 
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamDialog, ParamKind};
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamDialog, ParamKind};
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::addons::dialogs::{self, Spec};
 use crate::canvas::rulers::general_lengths;
 
@@ -29,7 +29,7 @@ pub(crate) fn params(fields: &DialogFields) -> Value {
 }
 
 /// Opens Divide into Dashes' dialog on the command's defaults.
-pub(crate) fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let fields = DialogFields::from_pairs([
         ("dash", FieldValue::Number(10.0)),
         ("gap", FieldValue::Number(0.0)),
@@ -55,25 +55,25 @@ mod tests {
     use super::*;
     use crate::addons::dialogs::tests::{dialog_id, open_item, read};
     use crate::tests::panel_harness::Panel;
-    use craft::ui::contract::Role;
-    use vectorcraft_engine::Session;
+    use waraq::ui::contract::Role;
+    use vectorwaraq_engine::Session;
 
-    fn app() -> VectorcraftApp {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    fn app() -> VectorwaraqApp {
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
         let path = app.run("path.create", json!({"anchors": [{"x": 0, "y": 0}, {"x": 100, "y": 0}]})).unwrap();
         app.run("select.set", json!({"ids": [path["id"]]})).unwrap();
         app
     }
 
-    fn draw(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+    fn draw(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
         if let Some(dialogs) = app.dialogs() {
             dialogs.with(|host| host.run(ui));
         }
         crate::dialogs::host::pump(app, ui.ctx());
     }
 
-    fn spans(app: &VectorcraftApp) -> Vec<(f64, f64)> {
+    fn spans(app: &VectorwaraqApp) -> Vec<(f64, f64)> {
         app.session.active().unwrap().doc.layers[0]
             .children()
             .unwrap()

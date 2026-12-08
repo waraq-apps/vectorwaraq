@@ -442,7 +442,7 @@ fn display_name(i: &mut Interp, this: Value, _: &[Value], _: bool) -> JsResult<V
     parsed(i, &this, "displayName", "display")
 }
 
-/// `localizedName`: the same decoded name as `displayName`; VectorCraft does not look up a name the
+/// `localizedName`: the same decoded name as `displayName`; VectorWaraq does not look up a name the
 /// system shows in another language.
 fn localized_name(i: &mut Interp, this: Value, _: &[Value], _: bool) -> JsResult<Value> {
     parsed(i, &this, "localizedName", "display")

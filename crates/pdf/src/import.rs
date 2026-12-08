@@ -1,25 +1,25 @@
-//! PDF → Document (hayro-interpret device that builds a VectorCraft node tree).
+//! PDF → Document (hayro-interpret device that builds a VectorWaraq node tree).
 
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use craft::pdf::interpret::font::Glyph;
-use craft::pdf::interpret::hayro_cmap::BfString;
-use craft::pdf::interpret::pattern::{Pattern, TilingPattern};
-use craft::pdf::interpret::{
+use waraq::pdf::interpret::font::Glyph;
+use waraq::pdf::interpret::hayro_cmap::BfString;
+use waraq::pdf::interpret::pattern::{Pattern, TilingPattern};
+use waraq::pdf::interpret::{
     CacheKey, ClipPath, Context, Device, GlyphDrawMode, Image, ImageData, InterpreterCache, InterpreterSettings, InterpreterWarning, LumaData,
     MaskType, PathDrawMode, SoftMask, StrokeProps,
 };
-use craft::pdf::syntax::object::Name;
-use craft::pdf::syntax::page::Page;
+use waraq::pdf::syntax::object::Name;
+use waraq::pdf::syntax::page::Page;
 use kurbo::{Affine, BezPath, PathEl, Rect, Shape};
-use vectorcraft_color::{BlendMode, Color, Paint, Swatch};
-use vectorcraft_doc::{
+use vectorwaraq_color::{BlendMode, Color, Paint, Swatch};
+use vectorwaraq_doc::{
     Appearance, AppearanceItem, Artboard, ColorMode, Dash, Document, FillLayer, ImageBlob, ImageObject, Knockout, LayerColor, LineCap, LineJoin,
     Node, NodeId, NodeKind, OpacityMask, PatternDef, StrokeLayer,
 };
-use vectorcraft_geom::{FillRule, PathData};
+use vectorwaraq_geom::{FillRule, PathData};
 
 use crate::import_color::{Colors, Native};
 use crate::import_mask::{MaskSpec, contains, is_rectangle, luminance, mask_spec, white_cover};

@@ -3,14 +3,14 @@
 
 use std::path::Path;
 
-use craft::host::{Host, PickId, PickRequest};
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::Text;
-use craft::ui::layout_components::Row;
+use waraq::host::{Host, PickId, PickRequest};
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::Row;
 use serde::{Deserialize, Serialize};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// Opaque saved choice. Public so hosts can construct `UiState` with a struct update; its path
 /// has no public setter and is never read from the generic preference or dialog-field maps.
@@ -27,12 +27,12 @@ pub(crate) struct Draft {
 }
 
 // PLAN: assumed app.ui_ctx readable here (the window's context).
-fn host(app: &VectorcraftApp) -> Option<std::sync::Arc<Host>> {
+fn host(app: &VectorwaraqApp) -> Option<std::sync::Arc<Host>> {
     app.ui_ctx.as_ref().and_then(Host::try_of_ctx)
 }
 
 /// Drops a pick still open, so its answer never reaches the draft.
-fn forget(app: &mut VectorcraftApp) {
+fn forget(app: &mut VectorwaraqApp) {
     if let Some(ticket) = app.original_editor.pick.take()
         && let Some(host) = host(app)
     {
@@ -40,43 +40,43 @@ fn forget(app: &mut VectorcraftApp) {
     }
 }
 
-pub(crate) fn open(app: &mut VectorcraftApp) {
+pub(crate) fn open(app: &mut VectorwaraqApp) {
     forget(app);
     app.original_editor.choice = app.ui.original_editor.clone();
 }
 
 /// Saves the dialog's choice; returns whether it differs from the saved one.
-pub(crate) fn commit(app: &mut VectorcraftApp) -> bool {
+pub(crate) fn commit(app: &mut VectorwaraqApp) -> bool {
     let changed = app.ui.original_editor != app.original_editor.choice;
     app.ui.original_editor = app.original_editor.choice.clone();
     changed
 }
 
-pub(crate) fn reset(app: &mut VectorcraftApp) {
+pub(crate) fn reset(app: &mut VectorwaraqApp) {
     forget(app);
     app.original_editor.choice = Choice::default();
 }
 
 /// `prefs.reset`: the saved choice goes back to the default, and the next Preferences shows it.
-pub(crate) fn reset_saved(app: &mut VectorcraftApp) {
+pub(crate) fn reset_saved(app: &mut VectorwaraqApp) {
     app.ui.original_editor = Choice::default();
     reset(app);
 }
 
-pub(crate) fn cancel(app: &mut VectorcraftApp) {
+pub(crate) fn cancel(app: &mut VectorwaraqApp) {
     open(app);
 }
 
 /// A chosen app may have been removed since Preferences saved it. Only absence falls through;
-/// validation and launch failures are errors, as they are for PhotoCraft.
-pub(crate) fn try_open(app: &mut VectorcraftApp, path: &str) -> Result<bool, String> {
+/// validation and launch failures are errors, as they are for PhotoWaraq.
+pub(crate) fn try_open(app: &mut VectorwaraqApp, path: &str) -> Result<bool, String> {
     let Some(editor) = app.ui.original_editor.path.as_deref() else { return Ok(false) };
     launch(editor, path)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 fn launch(editor: &str, path: &str) -> Result<bool, String> {
-    match craft::platform::open::open_with(Path::new(editor), Path::new(path)) {
+    match waraq::platform::open::open_with(Path::new(editor), Path::new(path)) {
         Ok(()) => Ok(true),
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
         Err(e) => Err(e.to_string()),
@@ -88,7 +88,7 @@ fn launch(_: &str, _: &str) -> Result<bool, String> {
     Ok(false)
 }
 
-fn pick(app: &mut VectorcraftApp) -> Result<(), String> {
+fn pick(app: &mut VectorwaraqApp) -> Result<(), String> {
     app.refuse_automation("preferences.chooseOriginalEditor")?;
     let host = host(app).ok_or("no file picker here")?;
     forget(app);
@@ -105,22 +105,22 @@ fn pick(app: &mut VectorcraftApp) -> Result<(), String> {
 }
 
 /// The answer of the picker Choose… opened, once it has come: a draft until Preferences' OK.
-fn take_picked(app: &mut VectorcraftApp, host: &Host) -> Result<(), String> {
+fn take_picked(app: &mut VectorwaraqApp, host: &Host) -> Result<(), String> {
     let Some(ticket) = app.original_editor.pick else { return Ok(()) };
     let Some(picked) = host.files().take_answer(ticket) else { return Ok(()) };
     app.original_editor.pick = None;
     let Some(path) = picked.paths().into_iter().next() else { return Ok(()) };
-    if !craft::platform::open::is_application(&path) {
+    if !waraq::platform::open::is_application(&path) {
         return Err(tl!("not an application").into());
     }
     app.original_editor.choice.path = Some(path.to_string_lossy().into_owned());
     Ok(())
 }
 
-/// The File Handling row: the chosen editor, Choose… and PhotoCraft. It draws only where the platform opens files with an
+/// The File Handling row: the chosen editor, Choose… and PhotoWaraq. It draws only where the platform opens files with an
 /// application; `enabled` is off while Use System Defaults for Edit Original is on.
-pub(crate) fn show(app: &mut VectorcraftApp, ui: &mut egui::Ui, enabled: bool) {
-    if !craft::platform::open::CAN_OPEN_WITH {
+pub(crate) fn show(app: &mut VectorwaraqApp, ui: &mut egui::Ui, enabled: bool) {
+    if !waraq::platform::open::CAN_OPEN_WITH {
         return;
     }
     if let Some(host) = Host::try_of_ctx(ui.ctx())
@@ -152,26 +152,26 @@ mod tests {
         prefs_dialog,
         tests::picks::{Picker, scripted},
     };
-    use craft::automation::{ControlRequest, Reply};
-    use craft::ui::dialog::PromptChoice;
+    use waraq::automation::{ControlRequest, Reply};
+    use waraq::ui::dialog::PromptChoice;
     use serde_json::{Value, json};
     use std::{cell::RefCell, rc::Rc};
 
-    fn app() -> (VectorcraftApp, Picker) {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    fn app() -> (VectorwaraqApp, Picker) {
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         let picker = scripted(&mut app);
         prefs_dialog::open(&mut app, Some("File Handling"));
         (app, picker)
     }
 
     // PLAN: assumed `app.ui_ctx` readable from tests (the window's context, which holds the scripted host).
-    fn ctx(app: &VectorcraftApp) -> egui::Context {
+    fn ctx(app: &VectorwaraqApp) -> egui::Context {
         app.ui_ctx.clone().expect("a window")
     }
 
     /// An application the platform accepts: an `.app` folder, an `.exe` file, or an executable file.
     fn editor(name: &str) -> String {
-        let dir = std::env::temp_dir().join(format!("vectorcraft-editor-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("vectorwaraq-editor-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = if cfg!(target_os = "macos") {
@@ -190,19 +190,19 @@ mod tests {
 
     /// An existing file that is not an application.
     fn not_an_application(name: &str) -> String {
-        let p = std::env::temp_dir().join(format!("vectorcraft-editor-{name}-{}.txt", std::process::id()));
+        let p = std::env::temp_dir().join(format!("vectorwaraq-editor-{name}-{}.txt", std::process::id()));
         std::fs::write(&p, b"text").unwrap();
         p.to_string_lossy().into_owned()
     }
 
     /// One pass of the File Handling row.
-    fn row(app: &mut VectorcraftApp) {
+    fn row(app: &mut VectorwaraqApp) {
         let ctx = ctx(app);
         ctx.run_ui(egui::RawInput::default(), |ui| show(app, ui, true)).textures_delta.clear();
     }
 
     /// Choose… answered with `path` (cancelled for none), then the pass that takes the answer.
-    fn choose(app: &mut VectorcraftApp, picker: &Picker, path: Option<&str>) -> Result<(), String> {
+    fn choose(app: &mut VectorwaraqApp, picker: &Picker, path: Option<&str>) -> Result<(), String> {
         pick(app)?;
         match path {
             Some(path) => picker.answer(&[path]),
@@ -213,7 +213,7 @@ mod tests {
     }
 
     // PLAN: assumed `crate::control::handle(app, &ctx, &req) -> Reply` with `Reply::Done(Value)` (shell-w12).
-    fn request(app: &mut VectorcraftApp, method: &str, params: Value) -> Value {
+    fn request(app: &mut VectorwaraqApp, method: &str, params: Value) -> Value {
         let (req, _) = ControlRequest::new(method, params);
         let ctx = ctx(app);
         let Reply::Done(r) = crate::control::handle(app, &ctx, &req) else { panic!("deferred") };
@@ -278,7 +278,7 @@ mod tests {
         let (mut app, picker) = app();
         prefs_dialog::cancel(&mut app);
         let mine = editor("prefs-reset");
-        let chosen = |app: &mut VectorcraftApp| {
+        let chosen = |app: &mut VectorwaraqApp| {
             prefs_dialog::open(app, Some("File Handling"));
             choose(app, &picker, Some(&mine)).unwrap();
             prefs_dialog::confirm(app).unwrap();
@@ -308,20 +308,20 @@ mod tests {
             Ok(())
         }));
         let c = calls.clone();
-        app.services.open_in_photocraft = Some(Box::new(move |_| {
-            c.borrow_mut().push("photocraft");
+        app.services.open_in_photowaraq = Some(Box::new(move |_| {
+            c.borrow_mut().push("photowaraq");
             Ok(true)
         }));
         // The chosen application is gone: only absence falls through.
-        app.original_editor.choice.path = Some(std::env::temp_dir().join("vectorcraft-no-such-editor").to_string_lossy().into_owned());
+        app.original_editor.choice.path = Some(std::env::temp_dir().join("vectorwaraq-no-such-editor").to_string_lossy().into_owned());
         commit(&mut app);
         crate::io::open_original(&mut app, "/Art/a b.png").unwrap();
         app.session.prefs.edit_original_system_defaults = false;
         crate::io::open_original(&mut app, "/Art/a b.png").unwrap();
         crate::io::open_original(&mut app, "/Art/plan.emf").unwrap();
-        app.services.open_in_photocraft = Some(Box::new(|_| Ok(false)));
+        app.services.open_in_photowaraq = Some(Box::new(|_| Ok(false)));
         crate::io::open_original(&mut app, "/Art/a b.png").unwrap();
-        assert_eq!(*calls.borrow(), ["system", "photocraft", "system", "system"]);
+        assert_eq!(*calls.borrow(), ["system", "photowaraq", "system", "system"]);
         // A chosen file that is not an application is an error, not a fall through.
         app.original_editor.choice.path = Some(not_an_application("routing"));
         commit(&mut app);
@@ -351,7 +351,7 @@ mod tests {
         app.ui.answering_control = false;
         // A pass that carries injected input acts for automation too.
         let ctx = ctx(&app);
-        craft::ui::runtime::windows::WindowHost::of(&ctx).inject_key(egui::ViewportId::ROOT, craft::keymap::Key::A, Default::default(), false);
+        waraq::ui::runtime::windows::WindowHost::of(&ctx).inject_key(egui::ViewportId::ROOT, waraq::keymap::Key::A, Default::default(), false);
         ctx.run_ui(egui::RawInput::default(), |_| assert!(pick(&mut app).is_err())).textures_delta.clear();
         assert!(app.original_editor.choice.path.is_none());
     }

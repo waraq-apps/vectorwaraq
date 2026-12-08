@@ -13,26 +13,26 @@
 
 use std::sync::Arc;
 
-use craft::cms::convert::CmykConverter;
-use craft::color_ui::gradient::{ColorStop, GradientStops, OpacityStop};
-use craft::color_ui::ui::{ChannelRow, ChannelRule, ChannelUnit, ColorPanelMode, ColorWarning, ColorWarningChip, Gamut};
-use craft::color_ui::{CmykModel, GrayModel, not_web_safe, web_safe};
-use craft::draw::ui::GradientSwatch;
-use craft::theme::{ColorModel, HsbModel, LabModel, ModelValues, RgbModel, Rgba, Srgba, kept_or_converted};
-use craft::ui::choice::Swatch;
-use craft::ui::contract::{Bind, Show as _, ShowContainer as _};
-use craft::ui::dialog::DialogId;
-use craft::ui::form::Field;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::patterns::form_dialogs::{CustomContext, DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
-use craft::ui::runtime::env::Label;
-use craft::ui::text::HexField;
+use waraq::cms::convert::CmykConverter;
+use waraq::color_ui::gradient::{ColorStop, GradientStops, OpacityStop};
+use waraq::color_ui::ui::{ChannelRow, ChannelRule, ChannelUnit, ColorPanelMode, ColorWarning, ColorWarningChip, Gamut};
+use waraq::color_ui::{CmykModel, GrayModel, not_web_safe, web_safe};
+use waraq::draw::ui::GradientSwatch;
+use waraq::theme::{ColorModel, HsbModel, LabModel, ModelValues, RgbModel, Rgba, Srgba, kept_or_converted};
+use waraq::ui::choice::Swatch;
+use waraq::ui::contract::{Bind, Show as _, ShowContainer as _};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::patterns::form_dialogs::{CustomContext, DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::text::HexField;
 use serde_json::{Value, json};
-use vectorcraft_color::cms::Model;
-use vectorcraft_color::{Color, GradientPaint, Paint};
+use vectorwaraq_color::cms::Model;
+use vectorwaraq_color::{Color, GradientPaint, Paint};
 
 use super::host::{HeldOptions, PreviewsOn as _, open_held_with, preview_canvas};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::panels::color::{color_of_values, gamut, model_values};
 
 /// The dialog kind of Swatch Options.
@@ -197,7 +197,7 @@ pub(super) fn hosted(
 }
 
 /// Runs `f` on the hosted dialog `id`; `None` when the dialog or the window is gone.
-pub(super) fn with_dialog<R>(app: &VectorcraftApp, id: DialogId, f: impl FnOnce(&mut HostedParamDialog) -> R) -> Option<R> {
+pub(super) fn with_dialog<R>(app: &VectorwaraqApp, id: DialogId, f: impl FnOnce(&mut HostedParamDialog) -> R) -> Option<R> {
     app.dialogs()?.with(|host| host.get_mut_by_id::<HostedParamDialog>(id).map(f))
 }
 
@@ -240,7 +240,7 @@ pub(super) fn colour_params(fields: &DialogFields) -> Value {
 
 /// Open the editor of swatch `name`: Swatch Options for a colour (a tint swatch's base) or a
 /// gradient (its name only), pattern editing for a pattern.
-pub fn open(app: &mut VectorcraftApp, name: &str) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp, name: &str) -> Result<Value, String> {
     let d = app.session.active().map(|st| &st.doc);
     let sw = d.and_then(|d| d.swatch(name)).ok_or_else(|| format!("no swatch `{name}`"))?;
     if let Some((base, _)) = sw.tint_of()
@@ -292,7 +292,7 @@ fn stops_of(g: &GradientPaint) -> GradientStops {
 }
 
 /// Opens the held dialog over swatch `swatch`: OK is one `swatch.edit` undo step, Cancel rolls the preview back.
-fn launch(app: &mut VectorcraftApp, swatch: &str, fields: DialogFields, rows: Vec<Param>) -> Result<Value, String> {
+fn launch(app: &mut VectorwaraqApp, swatch: &str, fields: DialogFields, rows: Vec<Param>) -> Result<Value, String> {
     let active = app.session.active().ok_or("no drawing")?;
     let document = (active.uid, active.reverts);
     let ctx = app.ui_ctx.clone().ok_or(NO_WINDOW)?;
@@ -302,7 +302,7 @@ fn launch(app: &mut VectorcraftApp, swatch: &str, fields: DialogFields, rows: Ve
     }
     let opening = Arc::new(());
     let cancelled = Arc::clone(&opening);
-    let ok = |app: &mut VectorcraftApp, answer: &ParamResult| -> Result<(), String> {
+    let ok = |app: &mut VectorwaraqApp, answer: &ParamResult| -> Result<(), String> {
         let open = app.ui.swatch_options.as_ref().ok_or("the Swatch Options dialog is gone")?;
         let Some(active) = app.session.active().filter(|st| st.uid == open.document.0) else {
             return Err(tl!("Return to the original drawing to edit this swatch").into());
@@ -324,7 +324,7 @@ fn launch(app: &mut VectorcraftApp, swatch: &str, fields: DialogFields, rows: Ve
         app.ui.swatch_options = None;
         Ok(())
     };
-    let cancel = move |app: &mut VectorcraftApp| {
+    let cancel = move |app: &mut VectorwaraqApp| {
         if app.ui.swatch_options.as_ref().is_some_and(|open| Arc::ptr_eq(&open.opening, &cancelled)) {
             if owns_preview(app) {
                 let _ = app.session.cancel_interaction();
@@ -347,7 +347,7 @@ fn edit_params(swatch: &str, fields: &DialogFields) -> Value {
 
 /// Shows the edit on the canvas while the Preview box is on and drops it when it goes off. It runs each pass; the
 /// parameters it last previewed with are remembered, so a pass that changes nothing runs nothing.
-fn owns_preview(app: &VectorcraftApp) -> bool {
+fn owns_preview(app: &VectorwaraqApp) -> bool {
     app.ui.swatch_options.as_ref().is_some_and(|open| {
         open.last.is_some()
             && open.preview_reset == app.session.tool_resets()
@@ -357,7 +357,7 @@ fn owns_preview(app: &VectorcraftApp) -> bool {
     })
 }
 
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some(open) = app.ui.swatch_options.as_ref().filter(|open| app.session.active().is_some_and(|st| (st.uid, st.reverts) == open.document))
     else {
         return;
@@ -426,7 +426,7 @@ pub(super) fn shown_warnings(mode: ColorPanelMode) -> (bool, bool) {
 /// (in RGB unless the mode is RGB or HSB), or the colour's CMYK equivalent in the active CMYK space
 /// (in CMYK). `None` when the conversion returns no CMYK values.
 pub(super) fn corrected(
-    app: &mut VectorcraftApp,
+    app: &mut VectorwaraqApp,
     warning: Warning,
     mode: ColorPanelMode,
     c: &Color,
@@ -446,7 +446,7 @@ pub(super) fn corrected(
 
 /// Applies the corrections the colour row asked for since the last pass: the colour and the mode it is edited in
 /// change in the dialog's fields only, and OK is what makes them an edit.
-pub(super) fn correct(app: &mut VectorcraftApp, id: DialogId) {
+pub(super) fn correct(app: &mut VectorwaraqApp, id: DialogId) {
     let Some((actions, fields)) = with_dialog(app, id, |d| (d.take_actions(), d.fields().clone())) else { return };
     for warning in actions.iter().filter_map(|a| Warning::of(a)) {
         match corrected(app, warning, mode_of(&fields), &color_of(&fields)) {
@@ -556,22 +556,22 @@ fn edit_colour(ui: &mut egui::Ui, fields: &mut DialogFields, gamut: &Gamut<'stat
 
 #[cfg(test)]
 mod tests {
-    use craft::ui::dialog::dialog_id;
-    use vectorcraft_engine::Session;
+    use waraq::ui::dialog::dialog_id;
+    use vectorwaraq_engine::Session;
 
     use super::*;
 
     /// An app with a window for its dialogs and one open document.
-    fn setup() -> (egui::Context, VectorcraftApp) {
+    fn setup() -> (egui::Context, VectorwaraqApp) {
         let ctx = crate::testing::ui_context();
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.ui_ctx = Some(ctx.clone());
         app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
         (ctx, app)
     }
 
     /// Writes `fields` into the open dialog as automation does.
-    fn set(app: &VectorcraftApp, ctx: &egui::Context, fields: &[(&str, Value)]) {
+    fn set(app: &VectorwaraqApp, ctx: &egui::Context, fields: &[(&str, Value)]) {
         let host = app.dialogs().unwrap();
         for (field, value) in fields {
             host.with(|h| h.set_json_field(ctx, dialog_id(KIND), field, value.clone())).unwrap();
@@ -579,7 +579,7 @@ mod tests {
     }
 
     /// The colour, spot and global flags of swatch `name`.
-    fn swatch(app: &VectorcraftApp, name: &str) -> (Option<Color>, bool, bool) {
+    fn swatch(app: &VectorwaraqApp, name: &str) -> (Option<Color>, bool, bool) {
         let sw = app.session.active().unwrap().doc.swatch(name).unwrap();
         (sw.paint.color(), sw.spot, sw.global)
     }
@@ -591,7 +591,7 @@ mod tests {
         app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
         app.run("swatch.new", json!({"name": "Twin", "color": "#6789ab"})).unwrap();
         app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 50, "height": 30})).unwrap();
-        let activate = |app: &mut VectorcraftApp, index| app.run("document.activate", json!({"index": index})).unwrap();
+        let activate = |app: &mut VectorwaraqApp, index| app.run("document.activate", json!({"index": index})).unwrap();
         let other = swatch(&app, "Twin");
         activate(&mut app, 0);
         open(&mut app, "Twin").unwrap();
@@ -687,10 +687,10 @@ mod tests {
     fn swatch_options_cannot_preview_or_rename_a_restored_swatch() {
         let (ctx, mut app) = setup();
         app.run("swatch.new", json!({"name": "Editable", "color": "#123456"})).unwrap();
-        let dir = vectorcraft_testkit::TempDir::new("swatch-options-revert");
+        let dir = vectorwaraq_testkit::TempDir::new("swatch-options-revert");
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
         app.run("swatch.edit", json!({"name": "Editable", "color": "#654321"})).unwrap();
         open(&mut app, "Editable").unwrap();
         let name = "Renamed";
@@ -705,7 +705,7 @@ mod tests {
         assert_eq!(color.to_hex(), "#123456");
         let id = dialog_id(KIND);
         crate::tests::picks::answer_dialog(&mut app, id, &[], true);
-        assert!(matches!(app.dialogs().unwrap().with(|h| h.held_state(id)), Some(craft::ui::dialog::HeldOk::Refused(_))));
+        assert!(matches!(app.dialogs().unwrap().with(|h| h.held_state(id)), Some(waraq::ui::dialog::HeldOk::Refused(_))));
         assert!(app.session.active().unwrap().doc.swatch(name).is_none());
 
         app.dialogs().unwrap().with(|h| h.cancel_by_id(&ctx, id));

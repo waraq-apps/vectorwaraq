@@ -7,12 +7,12 @@
 
 use std::sync::Arc;
 
-use craft::ui::patterns::form_dialogs::HostedPropertiesDialog;
+use waraq::ui::patterns::form_dialogs::HostedPropertiesDialog;
 use serde_json::{Map, Value, json};
 
 use super::char_style_options::{self, reason, style_dialog};
 use super::para_style_options;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The dialog kind of New Character Style and New Paragraph Style.
 pub const KIND: &str = "newTextStyle";
@@ -55,13 +55,13 @@ style_dialog!(NewTextStyle, KIND);
 
 /// Open New Character Style (`para`: New Paragraph Style) with the name `charStyle.new` would give
 /// the style, to make it from the text `target` names.
-pub fn open(app: &mut VectorcraftApp, para: bool, target: Value) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp, para: bool, target: Value) -> Result<Value, String> {
     let state = app.session.active().ok_or("no document open")?;
     let (document, doc) = ((state.uid, state.reverts), &state.doc);
-    let name = vectorcraft_engine::cmd::textstyles::new_style_name(doc, para);
+    let name = vectorwaraq_engine::cmd::textstyles::new_style_name(doc, para);
     let mut target = if target.is_object() { target } else { json!({}) };
-    let selected_attrs = vectorcraft_engine::cmd::textstyles::target_style_attrs(&app.session, &target, para);
-    let attrs = selected_attrs.unwrap_or_else(|| vectorcraft_engine::cmd::textstyles::default_new_style_attrs(&app.session, para));
+    let selected_attrs = vectorwaraq_engine::cmd::textstyles::target_style_attrs(&app.session, &target, para);
+    let attrs = selected_attrs.unwrap_or_else(|| vectorwaraq_engine::cmd::textstyles::default_new_style_attrs(&app.session, para));
     target["attrs"] = Value::Object(attrs.clone());
     let (opening, inner) = if para {
         let opening = Arc::new(para_style_options::Opening::new("", attrs, app.session.general_unit(), para_style_options::vertical_text(app)));
@@ -79,7 +79,7 @@ pub fn open(app: &mut VectorcraftApp, para: bool, target: Value) -> Result<Value
 /// OK: make the style with the name. A name another style has, or an empty one, keeps the dialog
 /// open with the engine's reason under the rows. The panel highlights the new style and scrolls it
 /// into view when it next draws.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     let Some((para, (document, reverts), frame)) = dialogs.with(|host| host.get_mut::<NewTextStyle>().map(|d| (d.para, d.document, d.frame())))
     else {
@@ -118,18 +118,18 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
 
 #[cfg(test)]
 mod tests {
-    use craft::ui::dialog::{HeldOk, StackDialog};
-    use vectorcraft_engine::Session;
+    use waraq::ui::dialog::{HeldOk, StackDialog};
+    use vectorwaraq_engine::Session;
 
     use super::*;
 
-    fn style_exists(app: &VectorcraftApp, para: bool, name: &str) -> bool {
+    fn style_exists(app: &VectorwaraqApp, para: bool, name: &str) -> bool {
         let doc = &app.session.doc().unwrap().doc;
         if para { doc.para_styles.iter().any(|style| style.name == name) } else { doc.char_styles.iter().any(|style| style.name == name) }
     }
 
     fn assert_style_stays_in_its_opening_document(para: bool) {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
         let opening = app.session.doc().unwrap().uid;
         app.run(if para { "ui.newParaStyle" } else { "ui.newCharStyle" }, json!({})).unwrap();
@@ -156,13 +156,13 @@ mod tests {
     }
 
     fn assert_style_is_refused_after_file_revert(para: bool) {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
         app.run("text.create", json!({"x": 10, "y": 40, "text": "Opening document"})).unwrap();
-        let dir = vectorcraft_testkit::TempDir::new("new-text-style-revert");
+        let dir = vectorwaraq_testkit::TempDir::new("new-text-style-revert");
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
         app.run(if para { "ui.newParaStyle" } else { "ui.newCharStyle" }, json!({})).unwrap();
         let ctx = app.ui_ctx.clone().unwrap();
         let host = app.dialogs().unwrap();

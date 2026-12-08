@@ -2,8 +2,8 @@
 //! the Properties panel, mixed values shown blank, Align Stroke for open paths and type (also
 //! while the Type tool edits it), and the weight presets.
 
-use craft::behavior::PartKey;
-use craft::ui::text::NumberField;
+use waraq::behavior::PartKey;
+use waraq::ui::text::NumberField;
 use egui::Modifiers;
 use serde_json::json;
 
@@ -11,12 +11,12 @@ use super::tests_appearance::{app_with_rect, run};
 use super::*;
 use crate::tests::panel_harness::{Panel, ROOM};
 
-type Show = fn(&mut VectorcraftApp, &mut Ui);
+type Show = fn(&mut VectorwaraqApp, &mut Ui);
 
 #[test]
 fn stroke_style_choices_cross_the_editor_bridge_in_both_directions() {
-    use craft::draw::ui::stroke::{self as draw, StrokeField};
-    use vectorcraft_doc::{LineCap, LineJoin, StrokeAlign};
+    use waraq::draw::ui::stroke::{self as draw, StrokeField};
+    use vectorwaraq_doc::{LineCap, LineJoin, StrokeAlign};
 
     let mut app = app_with_rect();
     run(&mut app, "paint.setStroke", json!({"color": "#222222"}));
@@ -67,9 +67,9 @@ fn stroke_style_choices_cross_the_editor_bridge_in_both_directions() {
 
 #[test]
 fn compact_stroke_miter_limit_only_applies_to_miter_joins() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Pos2, Rect};
-    use vectorcraft_doc::LineJoin;
+    use vectorwaraq_doc::LineJoin;
 
     for (join, width) in [("round", crate::panel_docking::PANEL_MIN_WIDTH), ("bevel", 320.0)] {
         let mut app = app_with_rect();
@@ -117,10 +117,10 @@ fn weights_and_dashes_show_in_the_stroke_unit_everywhere() {
     let panel = Panel::new(app, stroke::show);
     for (show, room) in surfaces {
         let mut p =
-            Panel::new(std::mem::replace(&mut *panel.app(), VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default())), show);
+            Panel::new(std::mem::replace(&mut *panel.app(), VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default())), show);
         p.room(room).frame();
-        assert!(super::tests_units::reads(p.value("Weight"), vectorcraft_doc::Unit::Millimeters, 1.0), "{:?}", p.value("Weight"));
-        *panel.app() = std::mem::replace(&mut *p.app(), VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+        assert!(super::tests_units::reads(p.value("Weight"), vectorwaraq_doc::Unit::Millimeters, 1.0), "{:?}", p.value("Weight"));
+        *panel.app() = std::mem::replace(&mut *p.app(), VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default()));
     }
 }
 
@@ -136,7 +136,7 @@ fn mixed_weights_show_blank() {
     assert_eq!(panel.value("Weight").unwrap_or_default(), "");
     run(&mut panel.app(), "select.set", json!({ "ids": [b] }));
     panel.frame();
-    assert_eq!(panel.value("Weight"), Some(vectorcraft_doc::Unit::Points.format(3.0)), "the cache follows the selection");
+    assert_eq!(panel.value("Weight"), Some(vectorwaraq_doc::Unit::Points.format(3.0)), "the cache follows the selection");
 }
 
 #[test]
@@ -144,24 +144,24 @@ fn inside_and_outside_are_off_for_open_paths_and_on_for_type() {
     let mut panel = Panel::new(app_with_rect(), stroke::show);
     let align = |p: &Panel| current_stroke(&p.app()).unwrap().align;
     panel.click("Inside");
-    assert_eq!(align(&panel), vectorcraft_doc::StrokeAlign::Inside, "a closed path takes an inside stroke");
+    assert_eq!(align(&panel), vectorwaraq_doc::StrokeAlign::Inside, "a closed path takes an inside stroke");
     run(&mut panel.app(), "shape.line", json!({"x1": 10, "y1": 150, "x2": 150, "y2": 150}));
     panel.frame();
     assert!(!panel.enabled("Inside"));
-    assert_eq!(align(&panel), vectorcraft_doc::StrokeAlign::Center, "an open path doesn't");
+    assert_eq!(align(&panel), vectorwaraq_doc::StrokeAlign::Center, "an open path doesn't");
     let id = run(&mut panel.app(), "text.create", json!({"x": 10, "y": 190, "text": "Hi"}))["id"].as_u64().unwrap();
     run(&mut panel.app(), "select.set", json!({ "ids": [id] }));
     run(&mut panel.app(), "paint.setStroke", json!({"color": "#000000"}));
     panel.frame();
     panel.click("Inside");
-    assert_eq!(align(&panel), vectorcraft_doc::StrokeAlign::Inside, "type's characters do, around their glyphs");
+    assert_eq!(align(&panel), vectorwaraq_doc::StrokeAlign::Inside, "type's characters do, around their glyphs");
 }
 
 /// A closed path without dashes still shows its cap and takes a new one, ready for when dashes are turned on.
 #[test]
 fn caps_stay_on_for_a_solid_closed_path() {
-    use craft::behavior::Mixed;
-    use vectorcraft_doc::LineCap;
+    use waraq::behavior::Mixed;
+    use vectorwaraq_doc::LineCap;
 
     let mut app = app_with_rect();
     run(&mut app, "paint.setStroke", json!({"color": "#222222"}));
@@ -186,18 +186,18 @@ fn align_stroke_styles_the_characters_the_type_tool_selects() {
     app.session.select_tool("type", Default::default()).unwrap();
     let id = run(&mut app, "text.create", json!({"x": 10, "y": 190, "text": "Hello"}))["id"].as_u64().unwrap();
     run(&mut app, "paint.setStroke", json!({"color": "#000000"}));
-    app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    app.session.apply_actions(vec![vectorwaraq_tools::Action::Notify("text.editNew".into())]).unwrap();
     app.session.set_tool_option("select", &json!({"start": 0, "end": 2}));
     assert!(character::text_editing(&app).is_some());
     assert!(stroke_mixed(&app, &crate::testing::ui_context()).can_align, "the buttons are on");
     let mut panel = Panel::new(app, stroke::show);
     panel.click("Outside");
     let app = panel.app();
-    let vectorcraft_doc::NodeKind::Text(t) = &app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().kind else {
+    let vectorwaraq_doc::NodeKind::Text(t) = &app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().kind else {
         panic!("not type")
     };
     let aligns: Vec<_> = t.runs.iter().map(|r| r.style.stroke_align).collect();
-    assert_eq!(aligns, [vectorcraft_doc::StrokeAlign::Outside, vectorcraft_doc::StrokeAlign::Center], "only the selected characters");
+    assert_eq!(aligns, [vectorwaraq_doc::StrokeAlign::Outside, vectorwaraq_doc::StrokeAlign::Center], "only the selected characters");
 }
 
 /// While the Live Paint Bucket is active, the Stroke panel shows the one stroke the bucket paints
@@ -223,7 +223,7 @@ fn the_stroke_panel_shows_the_live_paint_bucket_stroke_as_one_stroke() {
 
 #[test]
 fn weight_presets_display_cleanly_in_their_native_unit() {
-    use vectorcraft_doc::Unit;
+    use vectorwaraq_doc::Unit;
     // Round-tripping a native-unit value through to_pt → from_pt → number() must give the same
     // string the ladder was authored with: no "0.353 mm" surprises in the dropdown.
     for (unit, want) in [
@@ -247,7 +247,7 @@ fn weight_presets_display_cleanly_in_their_native_unit() {
 }
 
 /// A click on the weight's step arrow in `show`'s surface, drawn in `room`: the stroke's weight afterwards.
-fn step(app: VectorcraftApp, show: Show, room: egui::Vec2, part: PartKey) -> f64 {
+fn step(app: VectorwaraqApp, show: Show, room: egui::Vec2, part: PartKey) -> f64 {
     let mut panel = Panel::new(app, show);
     panel.room(room).frame();
     panel.click_part("Weight", part, Modifiers::NONE);
@@ -312,7 +312,7 @@ fn the_spinner_of_a_blank_weight_steps_from_a_quarter_point() {
 #[test]
 fn compact_stroke_miter_limit_uses_the_interface_language() {
     use crate::i18n::{Lang, LangExt as _, tr};
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Pos2, Rect};
 
     for lang in ["en", "fr", "de", "el"] {

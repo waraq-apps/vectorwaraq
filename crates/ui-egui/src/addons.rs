@@ -1,4 +1,4 @@
-//! The module defines VectorCraft's built-in add-on menus and panels. Object › Plug-ins lists their tools and commands.
+//! The module defines VectorWaraq's built-in add-on menus and panels. Object › Plug-ins lists their tools and commands.
 
 pub mod arrange;
 pub mod cleanup;
@@ -19,7 +19,7 @@ pub mod shapes;
 pub mod typetools;
 pub mod units;
 
-use craft::menu::Node;
+use waraq::menu::Node;
 
 use crate::menus::{Sep, sub};
 

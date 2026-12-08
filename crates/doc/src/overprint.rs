@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use vectorcraft_color::{BlendMode, Color, GradientKind, Paint};
+use vectorwaraq_color::{BlendMode, Color, GradientKind, Paint};
 
 use crate::{Document, ImageBlob, Node, NodeId, NodeKind};
 
@@ -415,7 +415,7 @@ fn clear(a: &mut Arc<Node>, images: bool) {
 mod tests {
     use super::*;
     use crate::{Appearance, CharStyle, TextObject};
-    use vectorcraft_geom::Point;
+    use vectorwaraq_geom::Point;
 
     fn cmyk(c: f32, m: f32, y: f32, k: f32) -> Paint {
         Paint::solid(Color::cmyk(c, m, y, k))
@@ -443,7 +443,7 @@ mod tests {
         assert!(!n.has_overprint());
 
         // Gradients count when every stop is black.
-        let mut g = vectorcraft_color::GradientPaint::new(Default::default());
+        let mut g = vectorwaraq_color::GradientPaint::new(Default::default());
         for s in &mut g.gradient.stops {
             s.color = Color::cmyk(0.0, 0.0, 0.0, 1.0);
         }
@@ -470,15 +470,15 @@ mod tests {
 
     #[test]
     fn a_freeform_gradient_is_black_when_every_point_is() {
-        use vectorcraft_color::freeform::{Freeform, FreeformPoint};
+        use vectorwaraq_color::freeform::{Freeform, FreeformPoint};
         let k = Color::cmyk(0.0, 0.0, 0.0, 1.0);
-        let mut g = vectorcraft_color::GradientPaint::new(vectorcraft_color::Gradient { kind: GradientKind::Freeform, ..Default::default() });
+        let mut g = vectorwaraq_color::GradientPaint::new(vectorwaraq_color::Gradient { kind: GradientKind::Freeform, ..Default::default() });
         for s in &mut g.gradient.stops {
             s.color = k;
         }
         let points = vec![FreeformPoint::new(Point::ZERO, k), FreeformPoint::new(Point::new(10.0, 0.0), Color::cmyk(1.0, 0.0, 0.0, 0.0))];
         g.freeform = Some(Freeform { points, ..Default::default() });
-        let fill = |g: &vectorcraft_color::GradientPaint| Appearance::basic(Paint::Gradient(Box::new(g.clone())), Paint::None, 0.0);
+        let fill = |g: &vectorwaraq_color::GradientPaint| Appearance::basic(Paint::Gradient(Box::new(g.clone())), Paint::None, 0.0);
         let mut n = Node::path(NodeId(1), Default::default(), fill(&g));
         assert!(!OverprintBlack::default().apply(&mut n, &[]), "a cyan point is drawn, whatever the stops");
         // Another kind of gradient draws its black stops, not the points it still holds.
@@ -498,7 +498,7 @@ mod tests {
 
     #[test]
     fn a_gradient_with_a_spot_linked_stop_is_black_only_with_spot() {
-        let mut g = vectorcraft_color::GradientPaint::new(Default::default());
+        let mut g = vectorwaraq_color::GradientPaint::new(Default::default());
         for s in &mut g.gradient.stops {
             s.color = Color::cmyk(0.0, 0.0, 0.0, 1.0);
         }
@@ -514,13 +514,13 @@ mod tests {
     fn a_white_spot_ink_overprints_under_discard_white() {
         let mut d = Document::new(100.0, 100.0);
         let white = Color::cmyk(0.0, 0.0, 0.0, 0.0);
-        d.swatches.push(vectorcraft_color::Swatch { name: "Opaque White".into(), paint: Paint::solid(white), global: true, spot: true });
-        d.swatches.push(vectorcraft_color::Swatch { name: "Process White".into(), paint: Paint::solid(white), global: true, spot: false });
+        d.swatches.push(vectorwaraq_color::Swatch { name: "Opaque White".into(), paint: Paint::solid(white), global: true, spot: true });
+        d.swatches.push(vectorwaraq_color::Swatch { name: "Process White".into(), paint: Paint::solid(white), global: true, spot: false });
         let spot = Paint::Solid { color: white, swatch: Some("Opaque White".into()), tint: 1.0 };
         let process = Paint::Solid { color: white, swatch: Some("Process White".into()), tint: 1.0 };
         let paper = Paint::solid(white);
         assert!(d.setup.discard_white_overprint, "on by default");
-        d.swatches.push(vectorcraft_color::Swatch {
+        d.swatches.push(vectorwaraq_color::Swatch {
             name: "Red Ink".into(),
             paint: Paint::solid(Color::cmyk(0.0, 1.0, 1.0, 0.0)),
             global: true,
@@ -539,10 +539,10 @@ mod tests {
         let converted = DiscardWhite::printing(&d, |n| n != "Opaque White");
         assert!(converted.discards(&spot), "a white spot ink printed as process inks is paper white");
         // A spot swatch after a process one of the same name: a link finds the process one.
-        d.swatches.push(vectorcraft_color::Swatch { name: "Process White".into(), paint: Paint::solid(white), global: true, spot: true });
+        d.swatches.push(vectorwaraq_color::Swatch { name: "Process White".into(), paint: Paint::solid(white), global: true, spot: true });
         assert!(DiscardWhite::of(&d).discards(&process), "the first swatch of the name decides");
         // A spot swatch without a solid color prints a linked solid as its own process color.
-        d.swatches.push(vectorcraft_color::Swatch { name: "Empty".into(), paint: Paint::None, global: true, spot: true });
+        d.swatches.push(vectorwaraq_color::Swatch { name: "Empty".into(), paint: Paint::None, global: true, spot: true });
         let empty = Paint::Solid { color: white, swatch: Some("Empty".into()), tint: 1.0 };
         assert!(DiscardWhite::of(&d).discards(&empty), "so it is paper white");
         d.setup.discard_white_overprint = false;
@@ -585,7 +585,7 @@ mod tests {
             key: "pic".into(),
             width: 1,
             height: 1,
-            xf: vectorcraft_geom::Affine::IDENTITY,
+            xf: vectorwaraq_geom::Affine::IDENTITY,
             link: None,
             placement: Default::default(),
             pixels: None,

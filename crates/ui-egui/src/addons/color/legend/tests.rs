@@ -1,13 +1,13 @@
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue};
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue};
 use serde_json::json;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::tests::panel_harness::Panel;
-use craft::behavior::Mixed;
-use craft::ui::contract::Role;
-use vectorcraft_doc::NodeKind;
+use waraq::behavior::Mixed;
+use waraq::ui::contract::Role;
+use vectorwaraq_doc::NodeKind;
 
-fn assert_edited_legend(app: &VectorcraftApp) {
+fn assert_edited_legend(app: &VectorwaraqApp) {
     let state = app.session.active().unwrap();
     let group = state.doc.node(state.selection.objects[0]).unwrap();
     assert_eq!(group.name.as_deref(), Some("Swatch Legend"));
@@ -40,7 +40,7 @@ fn assert_edited_legend(app: &VectorcraftApp) {
 #[test]
 fn keyboard_and_checkbox_edits_reach_legend_preview_ok_and_cancel() {
     for commit in [false, true] {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
         for (name, color) in [("Ink", "#123456"), ("Paper", "#f8f4e8"), ("Signal", "#cc2211")] {
             app.run("swatch.new", json!({"name": name, "color": color})).unwrap();

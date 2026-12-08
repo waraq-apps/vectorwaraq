@@ -288,7 +288,7 @@ pub fn clear_mask(rgba: &[u8], width: u32, o: &PaletteOptions) -> Vec<bool> {
                 // A partly transparent pixel spreads its own opacity error. A fully transparent or
                 // opaque pixel keeps its state and passes on the error it received unchanged, so
                 // the partly transparent pixels around it keep their share of opacity
-                // (VectorCraft's own rule).
+                // (VectorWaraq's own rule).
                 let got = cur[x + 1];
                 let e = match p[3] {
                     0 | 255 => got,
@@ -789,7 +789,7 @@ mod nearest_tests {
 
     /// Opt-in microbenchmark: compares the same nearest-neighbour queries, without image IO.
     #[test]
-    #[ignore = "run with cargo test -p vectorcraft-render nearest_palette_benchmark --release -- --ignored --nocapture"]
+    #[ignore = "run with cargo test -p vectorwaraq-render nearest_palette_benchmark --release -- --ignored --nocapture"]
     fn nearest_palette_benchmark() {
         use std::time::Instant;
 

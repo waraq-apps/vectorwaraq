@@ -4,10 +4,10 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::appearance::AppearanceItem;
-use vectorcraft_doc::{Appearance, LineJoin, Node, NodeId, NodeKind, StrokeLayer};
-use vectorcraft_render::effects;
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::appearance::AppearanceItem;
+use vectorwaraq_doc::{Appearance, LineJoin, Node, NodeId, NodeKind, StrokeLayer};
+use vectorwaraq_render::effects;
 
 use super::{CommandSpec, Result, Session, bad, checked_ids_or_selection, cmd, has_doc};
 
@@ -16,7 +16,7 @@ const C: &str = "effect.expandAsWireframes";
 /// The name of the undo step.
 const LABEL: &str = "Expand as Wireframes";
 
-/// The weight of a wireframe edge's stroke, in points (VectorCraft's own).
+/// The weight of a wireframe edge's stroke, in points (VectorWaraq's own).
 pub const WIRE_WEIGHT: f64 = 0.5;
 
 pub fn specs() -> Vec<CommandSpec> {

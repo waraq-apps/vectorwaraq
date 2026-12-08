@@ -2,8 +2,8 @@
 //! resolution calculation, returned as findings that the interface can locate and recheck.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeId;
-use vectorcraft_text::{FontDb, FontMatch};
+use vectorwaraq_doc::NodeId;
+use vectorwaraq_text::{FontDb, FontMatch};
 
 use super::{CommandSpec, Result, Session, bad, cmd, has_doc, number_or, text_param};
 
@@ -39,14 +39,14 @@ fn check(s: &mut Session, p: &Value) -> Result<Value> {
         super::print::preflight_context(s, &indices)?
     } else {
         let doc = &s.doc()?.doc;
-        let pages = indices.iter().filter_map(|i| doc.artboards.get(*i).map(|a| (a.rect, vectorcraft_geom::Affine::IDENTITY))).collect();
-        super::print::PreflightContext { layers: vectorcraft_pdf::PrintLayers::Visible, pages, warnings: vec![] }
+        let pages = indices.iter().filter_map(|i| doc.artboards.get(*i).map(|a| (a.rect, vectorwaraq_geom::Affine::IDENTITY))).collect();
+        super::print::PreflightContext { layers: vectorwaraq_pdf::PrintLayers::Visible, pages, warnings: vec![] }
     };
     let areas = context.pages.iter().map(|(r, _)| *r).collect::<Vec<_>>();
     let st = s.doc()?;
     let doc = st.doc.with_placed_art();
     let mut layers = doc.layers.clone();
-    vectorcraft_pdf::keep_layers(&mut layers, context.layers);
+    vectorwaraq_pdf::keep_layers(&mut layers, context.layers);
     let typed = super::fonts::preflight_type(&doc, &layers, &areas);
     let statuses = super::links::statuses(st);
     let mut findings = vec![];
@@ -84,13 +84,13 @@ fn check(s: &mut Session, p: &Value) -> Result<Value> {
             resolution_unchecked += 1;
             continue;
         }
-        let Some(vectorcraft_doc::NodeKind::Image(im)) = doc.node(source).map(|n| &n.kind) else {
+        let Some(vectorwaraq_doc::NodeKind::Image(im)) = doc.node(source).map(|n| &n.kind) else {
             resolution_unchecked += 1;
             continue;
         };
-        let bounds = doc.node(source).and_then(|n| vectorcraft_render::painted_bounds(&doc, n));
+        let bounds = doc.node(source).and_then(|n| vectorwaraq_render::painted_bounds(&doc, n));
         // A distorted image is measured at its middle, as Link Info measures it.
-        let xf = doc.node(source).and_then(vectorcraft_doc::image_quad::nearest_affine).unwrap_or(im.xf);
+        let xf = doc.node(source).and_then(vectorwaraq_doc::image_quad::nearest_affine).unwrap_or(im.xf);
         let ppi = context
             .pages
             .iter()
@@ -130,6 +130,6 @@ fn check(s: &mut Session, p: &Value) -> Result<Value> {
     }))
 }
 
-fn finding(kind: &str, code: &str, id: NodeId, doc: &vectorcraft_doc::Document) -> Value {
+fn finding(kind: &str, code: &str, id: NodeId, doc: &vectorwaraq_doc::Document) -> Value {
     json!({ "kind": kind, "code": code, "ids": [id.0], "name": doc.node(id).map(|n| n.display_name()).unwrap_or_else(|| id.0.to_string()) })
 }

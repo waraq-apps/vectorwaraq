@@ -1,9 +1,9 @@
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, NodeId, NodeKind, TextKind};
-use vectorcraft_engine::Session;
+use vectorwaraq_doc::{Document, NodeId, NodeKind, TextKind};
+use vectorwaraq_engine::Session;
 
 use crate::addons::dialogs::tests::{cancel, confirm, ctx, dialog_id};
-use crate::{VectorcraftApp, menus};
+use crate::{VectorwaraqApp, menus};
 
 /// One item of an add-on submenu: how its dialog opens, what is set in it and what OK leaves behind.
 struct Row {
@@ -12,17 +12,17 @@ struct Row {
     label: &'static str,
     command: &'static str,
     /// Makes the document the item works on.
-    setup: fn(&mut VectorcraftApp),
+    setup: fn(&mut VectorwaraqApp),
     /// The values the dialog opens on (a subset of its fields).
     opens: fn() -> Value,
     /// The values set before OK.
     set: fn() -> Value,
     /// What the command left behind, given the document as it was before; OK was one undo step.
-    check: fn(&mut VectorcraftApp, &Document),
+    check: fn(&mut VectorwaraqApp, &Document),
 }
 
-fn new_app(width: u32, height: u32) -> VectorcraftApp {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+fn new_app(width: u32, height: u32) -> VectorwaraqApp {
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": width, "height": height})).unwrap();
     app
 }
@@ -31,19 +31,19 @@ fn id_of(result: Value) -> u64 {
     result["id"].as_u64().unwrap()
 }
 
-fn rect(app: &mut VectorcraftApp, x: f64, y: f64, width: f64, height: f64) -> u64 {
+fn rect(app: &mut VectorwaraqApp, x: f64, y: f64, width: f64, height: f64) -> u64 {
     id_of(app.run("shape.rectangle", json!({"x": x, "y": y, "width": width, "height": height})).unwrap())
 }
 
-fn select(app: &mut VectorcraftApp, ids: &[u64]) {
+fn select(app: &mut VectorwaraqApp, ids: &[u64]) {
     app.run("select.set", json!({ "ids": ids })).unwrap();
 }
 
-fn steps(app: &VectorcraftApp) -> usize {
+fn steps(app: &VectorwaraqApp) -> usize {
     app.session.doc().unwrap().history.undo.len()
 }
 
-fn nodes(app: &VectorcraftApp) -> usize {
+fn nodes(app: &VectorwaraqApp) -> usize {
     app.session.doc().unwrap().doc.node_count()
 }
 
@@ -53,7 +53,7 @@ fn children(doc: &Document) -> Vec<u64> {
 }
 
 /// Chooses Object › Plug-ins › `menu` › `label`, which must be enabled.
-fn open_item(app: &mut VectorcraftApp, menu: &str, label: &str) {
+fn open_item(app: &mut VectorwaraqApp, menu: &str, label: &str) {
     let entries = menus::menu_entries(app);
     let item = entries.iter().find(|e| e.path == ["Object", "Plug-ins", menu] && e.label == label).unwrap_or_else(|| panic!("{label} is listed"));
     assert!(item.enabled, "{label} enabled");
@@ -62,7 +62,7 @@ fn open_item(app: &mut VectorcraftApp, menu: &str, label: &str) {
 }
 
 /// The open dialog's command key and its values as automation lists them.
-fn open_dialog(app: &VectorcraftApp) -> (Option<String>, Value) {
+fn open_dialog(app: &VectorwaraqApp) -> (Option<String>, Value) {
     app.dialogs()
         .expect("window host")
         .with(|host| host.open_dialogs().first().map(|d| (d.key.clone(), d.fields.clone().unwrap_or(Value::Null))))
@@ -70,13 +70,13 @@ fn open_dialog(app: &VectorcraftApp) -> (Option<String>, Value) {
 }
 
 /// Sets a value of the open dialog as automation does.
-fn set_field(app: &VectorcraftApp, key: &str, value: Value) -> Result<(), String> {
+fn set_field(app: &VectorwaraqApp, key: &str, value: Value) -> Result<(), String> {
     let (ctx, id) = (ctx(app), dialog_id(app));
     app.dialogs().expect("window host").with(|host| host.set_json_field(&ctx, id, key, value))
 }
 
 /// Answers the open dialog with OK or Cancel, then runs the frame's pump.
-fn answer(app: &mut VectorcraftApp, ok: bool) {
+fn answer(app: &mut VectorwaraqApp, ok: bool) {
     let id = dialog_id(app);
     if ok {
         confirm(app, id);
@@ -89,7 +89,7 @@ fn answer(app: &mut VectorcraftApp, ok: bool) {
     crate::tests_synthetic::key_frame(app, &ctx, vec![]);
 }
 
-fn closed(app: &VectorcraftApp) -> bool {
+fn closed(app: &VectorwaraqApp) -> bool {
     app.dialogs().is_some_and(|dialogs| dialogs.with(|host| host.open_dialogs().is_empty()))
 }
 
@@ -106,7 +106,7 @@ fn holds(fields: &Value, want: &Value) -> bool {
 }
 
 /// Runs Weed Box and Lines on object `id` with `sets` set in its dialog.
-fn weed_with(app: &mut VectorcraftApp, id: u64, sets: &[(&str, Value)]) {
+fn weed_with(app: &mut VectorwaraqApp, id: u64, sets: &[(&str, Value)]) {
     select(app, &[id]);
     open_item(app, "Cutting Tools", "Weed Box and Lines…");
     for (key, value) in sets {
@@ -116,7 +116,7 @@ fn weed_with(app: &mut VectorcraftApp, id: u64, sets: &[(&str, Value)]) {
 }
 
 /// The left edge of node `id`.
-fn left(app: &VectorcraftApp, id: u64) -> f64 {
+fn left(app: &VectorwaraqApp, id: u64) -> f64 {
     app.session.doc().unwrap().doc.node(NodeId(id)).unwrap().geometric_bounds().unwrap().x0
 }
 
@@ -299,7 +299,7 @@ fn each_addon_dialog_opens_on_its_items_values_and_runs_its_command() {
             check: |app, _| {
                 let st = app.session.active().unwrap();
                 let fill = st.doc.node(st.selection.objects[0]).unwrap().appearance.fill_paint().color().unwrap();
-                assert_eq!(fill, vectorcraft_color::Color::cmyk(0.75, 0.75, 0.75, 0.75), "scaled to 300 %");
+                assert_eq!(fill, vectorwaraq_color::Color::cmyk(0.75, 0.75, 0.75, 0.75), "scaled to 300 %");
             },
         },
     ];

@@ -7,9 +7,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Appearance, Document, LAYER_COLORS, LayerColor, Node, NodeId, NodeKind};
-use vectorcraft_geom::{FillRule, Rect, shapes};
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+use vectorwaraq_doc::{Appearance, Document, LAYER_COLORS, LayerColor, Node, NodeId, NodeKind};
+use vectorwaraq_geom::{FillRule, Rect, shapes};
+use vectorwaraq_tools::{Mods, PointerEvent, PointerKind};
 
 use crate::*;
 
@@ -66,7 +66,7 @@ fn in_turn(a: &[NodeId], b: &[NodeId]) -> Vec<NodeId> {
     a.iter().zip(b).flat_map(|(a, b)| [*a, *b]).collect()
 }
 
-/// Most walks of the document's tree ([`vectorcraft_doc::tree_walks`]) that [`soon`] allows, however
+/// Most walks of the document's tree ([`vectorwaraq_doc::tree_walks`]) that [`soon`] allows, however
 /// many objects the document holds. A command that looks its objects up one at a time walks the tree
 /// about once per object.
 const MOST_TREE_WALKS: u64 = 64;
@@ -77,7 +77,7 @@ pub(crate) fn soon<T: Send + 'static>(mut s: Session, what: &'static str, f: imp
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         let r = f(&mut s);
-        tx.send((s, r, vectorcraft_doc::tree_walks())).ok();
+        tx.send((s, r, vectorwaraq_doc::tree_walks())).ok();
     });
     let (s, r, walks) = rx.recv_timeout(Duration::from_secs(300)).unwrap_or_else(|_| panic!("{what} did not finish within 300 s"));
     assert!(walks <= MOST_TREE_WALKS, "{what} walked the document's tree {walks} times");
@@ -221,7 +221,7 @@ fn duplicate_of_50000_objects_takes_few_tree_walks() {
     assert!(ids_in(&r) == copies);
     assert!(layer(&s, 0) == in_turn(&ids, &copies), "each copy directly above its object");
     assert!(selected(&s, &copies));
-    assert_eq!(bounds(&s, copies[0]), square_at(0) + vectorcraft_geom::Vec2::new(5.0, 0.0));
+    assert_eq!(bounds(&s, copies[0]), square_at(0) + vectorwaraq_geom::Vec2::new(5.0, 0.0));
     undo_gives_back(&mut s, &before);
 }
 
@@ -235,7 +235,7 @@ fn transform_with_copy_of_50000_objects_takes_few_tree_walks() {
     assert!(layer(&s, 0) == in_turn(&ids, &copies), "each copy directly above its object");
     assert!(selected(&s, &copies));
     let last = ids.len() - 1;
-    assert_eq!(bounds(&s, copies[last]), square_at(last) + vectorcraft_geom::Vec2::new(5.0, 0.0));
+    assert_eq!(bounds(&s, copies[last]), square_at(last) + vectorwaraq_geom::Vec2::new(5.0, 0.0));
     assert_eq!(bounds(&s, ids[last]), square_at(last));
     undo_gives_back(&mut s, &before);
 }
@@ -249,7 +249,7 @@ fn transform_each_with_copy_of_50000_objects_takes_few_tree_walks() {
     assert!(ids_in(&r) == copies);
     assert!(layer(&s, 0) == in_turn(&ids, &copies), "each copy directly above its object");
     assert!(selected(&s, &copies));
-    assert_eq!(bounds(&s, copies[1]), square_at(1) + vectorcraft_geom::Vec2::new(5.0, 0.0));
+    assert_eq!(bounds(&s, copies[1]), square_at(1) + vectorwaraq_geom::Vec2::new(5.0, 0.0));
     undo_gives_back(&mut s, &before);
 }
 
@@ -262,12 +262,12 @@ fn moving_10000_selected_objects_walks_the_tree_three_times() {
     let n = 10_000;
     let mut s = session(n, square);
     let ids = layer(&s, 0);
-    let (walks, lookups) = (vectorcraft_doc::tree_walks(), vectorcraft_doc::path_lookups());
+    let (walks, lookups) = (vectorwaraq_doc::tree_walks(), vectorwaraq_doc::path_lookups());
     s.execute("object.move", &json!({"dx": 3, "dy": 0})).unwrap();
-    let (walks, lookups) = (vectorcraft_doc::tree_walks() - walks, vectorcraft_doc::path_lookups() - lookups);
+    let (walks, lookups) = (vectorwaraq_doc::tree_walks() - walks, vectorwaraq_doc::path_lookups() - lookups);
     assert_eq!(walks, 3, "walked the tree {walks} times");
     assert!(lookups <= n as u64, "{lookups} lookups by id for {n} objects");
-    assert_eq!(bounds(&s, ids[n - 1]), square_at(n - 1) + vectorcraft_geom::Vec2::new(3.0, 0.0));
+    assert_eq!(bounds(&s, ids[n - 1]), square_at(n - 1) + vectorwaraq_geom::Vec2::new(3.0, 0.0));
     assert!(selected(&s, &ids));
 }
 
@@ -459,11 +459,11 @@ fn pencil_previews_find_the_new_path_without_walking_the_tree() {
     let at = |kind, i: usize| PointerEvent::new(kind, 10.0 + 3.0 * i as f64, 50.0 + 20.0 * (i as f64 / 10.0).sin());
     s.pointer(&at(PointerKind::Down, 0), v).unwrap();
     s.pointer(&at(PointerKind::Drag, 1), v).unwrap();
-    let (walks, revision) = (vectorcraft_doc::tree_walks(), s.doc().unwrap().revision);
+    let (walks, revision) = (vectorwaraq_doc::tree_walks(), s.doc().unwrap().revision);
     for i in 2..=100 {
         s.pointer(&at(PointerKind::Drag, i), v).unwrap();
     }
-    let (walks, previews) = (vectorcraft_doc::tree_walks() - walks, (s.doc().unwrap().revision - revision) / 2);
+    let (walks, previews) = (vectorwaraq_doc::tree_walks() - walks, (s.doc().unwrap().revision - revision) / 2);
     assert!(previews >= 99, "{previews} previews for 99 moves");
     assert!(walks <= 2, "{previews} previews walked the tree {walks} times");
     s.pointer(&at(PointerKind::Up, 100), v).unwrap();
@@ -677,7 +677,7 @@ fn artboard_copies_and_cut_keep_order_and_ids() {
     let copies = json!([n, n + 1, n + 2, n + 3, n + 7, n + 8]);
     let copied = [json!([a, n, b, n + 1, c, n + 2, [group, d, e, f], [n + 3, n + 4, n + 5, n + 6]]), json!([g, n + 7, h, n + 8, off])];
     // The copy of h, the last object on the artboard, sits where h sits, moved by `dx`.
-    let moved_by = |s: &Session, dx: f64| bounds(s, NodeId(n + 8)) == bounds(s, NodeId(h)) + vectorcraft_geom::Vec2::new(dx, 0.0);
+    let moved_by = |s: &Session, dx: f64| bounds(s, NodeId(n + 8)) == bounds(s, NodeId(h)) + vectorwaraq_geom::Vec2::new(dx, 0.0);
 
     // Duplicate Artboard places the copy 20 pt right of the last artboard.
     let right = before.artboards.iter().map(|ab| ab.rect.x1).fold(f64::MIN, f64::max);
@@ -771,12 +771,12 @@ fn add_one_at_a_time(n: usize) -> (u64, u64) {
     let mut s = session(n, square);
     s.execute("select.none", &json!({})).unwrap();
     let ids = layer(&s, 0);
-    let (walks, lookups) = (vectorcraft_doc::tree_walks(), vectorcraft_doc::path_lookups());
+    let (walks, lookups) = (vectorwaraq_doc::tree_walks(), vectorwaraq_doc::path_lookups());
     for id in &ids {
         s.execute("select.add", &json!({"ids": [id.0]})).unwrap();
     }
     assert!(selected(&s, &ids));
-    (vectorcraft_doc::tree_walks() - walks, vectorcraft_doc::path_lookups() - lookups)
+    (vectorwaraq_doc::tree_walks() - walks, vectorwaraq_doc::path_lookups() - lookups)
 }
 
 /// Selecting objects one at a time checks and reads only the object each `select.add` adds: twice
@@ -797,12 +797,12 @@ fn remove_one_at_a_time(n: usize) -> (u64, u64) {
     s.execute("select.none", &json!({})).unwrap();
     s.execute("select.add", &json!({"ids": ids.iter().map(|id| id.0).collect::<Vec<_>>()})).unwrap();
     assert!(selected(&s, &ids));
-    let (walks, lookups) = (vectorcraft_doc::tree_walks(), vectorcraft_doc::path_lookups());
+    let (walks, lookups) = (vectorwaraq_doc::tree_walks(), vectorwaraq_doc::path_lookups());
     for id in &ids {
         s.execute("select.toggle", &json!({"id": id.0})).unwrap();
     }
     assert!(s.doc().unwrap().selection.objects.is_empty());
-    (vectorcraft_doc::tree_walks() - walks, vectorcraft_doc::path_lookups() - lookups)
+    (vectorwaraq_doc::tree_walks() - walks, vectorwaraq_doc::path_lookups() - lookups)
 }
 
 /// Deselecting objects one at a time checks and reads only the object each `select.toggle` takes
@@ -862,9 +862,9 @@ fn deselecting_a_small_group_beside_a_large_one_takes_out_only_its_objects() {
 fn deselecting_type_of_many_runs_reads_the_objects_left() {
     let mut s = session(3, |d, k| match k {
         0 => {
-            let style = vectorcraft_doc::CharStyle::default();
-            let mut t = vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::new(10.0, 40.0), "x", style.clone());
-            t.runs = (0..10_000).map(|_| vectorcraft_doc::TextRun::new("x", style.clone())).collect();
+            let style = vectorwaraq_doc::CharStyle::default();
+            let mut t = vectorwaraq_doc::TextObject::point(vectorwaraq_geom::Point::new(10.0, 40.0), "x", style.clone());
+            t.runs = (0..10_000).map(|_| vectorwaraq_doc::TextRun::new("x", style.clone())).collect();
             Node::new(d.alloc_id(), NodeKind::Text(Box::new(t)))
         }
         _ => square(d, k),

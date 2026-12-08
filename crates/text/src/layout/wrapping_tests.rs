@@ -545,7 +545,7 @@ fn a_burasagari_mark_kept_with_the_next_character_does_not_hang() {
 /// Type, where the same widths without them push it in.
 #[test]
 fn push_in_leaves_a_tabbed_right_to_left_line_to_push_out() {
-    use vectorcraft_doc::{TabAlign, TabStop};
+    use vectorwaraq_doc::{TabAlign, TabStop};
     let tabbed = "\u{05D0}\t一二三四五」六";
     let mut glyphs = full_width(tabbed);
     glyphs[0].level = unicode_bidi::Level::rtl();
@@ -586,7 +586,7 @@ fn a_long_tabbed_line_ends_at_the_latest_plain_break_that_fits_as_drawn() {
 /// fits as drawn.
 #[test]
 fn a_tabbed_line_that_fits_as_drawn_stays_whole_past_many_clusters() {
-    use vectorcraft_doc::{TabAlign, TabStop};
+    use vectorwaraq_doc::{TabAlign, TabStop};
     let text = format!("a\t{}", "b ".repeat(600));
     let specs: Vec<_> = text.char_indices().map(|(byte, ch)| (byte, ch.len_utf8(), 0.1, ch)).collect();
     let glyphs = synthetic_glyphs(&specs);
@@ -636,7 +636,7 @@ fn a_tabbed_line_stops_reading_where_its_tabs_reach_past_the_frame() {
 /// is not measured.
 #[test]
 fn a_tab_to_a_stop_past_the_frame_stops_the_line_reading() {
-    use vectorcraft_doc::{TabAlign, TabStop};
+    use vectorwaraq_doc::{TabAlign, TabStop};
     let text = format!("a b\t{}", "x ".repeat(2000));
     let specs: Vec<_> = text.char_indices().map(|(byte, ch)| (byte, ch.len_utf8(), if ch == 'x' { 0.0 } else { 1.0 }, ch)).collect();
     let glyphs = synthetic_glyphs(&specs);
@@ -714,7 +714,7 @@ fn a_negative_advance_after_a_tab_keeps_a_fitting_line_whole() {
     assert_eq!(ended, (3, false));
     // Two right tabs can align on the same stop when the text after the second steps back: the
     // second tab does not reach the next stop.
-    use vectorcraft_doc::{TabAlign, TabStop};
+    use vectorwaraq_doc::{TabAlign, TabStop};
     let text = "a\tb\tc";
     let glyphs = synthetic_glyphs(&[(0, 1, 1.0, 'a'), (1, 1, 1.0, '\t'), (2, 1, 1.0, 'b'), (3, 1, 1.0, '\t'), (4, 1, -10.0, 'c')]);
     let tabs = [100.0, 500.0].map(|position| TabStop { position, align: TabAlign::Right, leader: String::new(), align_on: '.' });
@@ -866,7 +866,7 @@ fn a_tabbed_line_stepping_back_keeps_a_forced_break_after_its_last_break_read() 
 /// decimal stops align: the first tab of a long paragraph does not read the paragraph to its end.
 #[test]
 fn a_tab_to_a_default_or_left_stop_reads_no_text_after_it() {
-    use vectorcraft_doc::{TabAlign, TabStop};
+    use vectorwaraq_doc::{TabAlign, TabStop};
     let (_, glyphs) = stepping_back_tabbed_line(2000);
     let read = std::cell::Cell::new(0usize);
     let rest = || glyphs[2..].iter().inspect(|_| read.set(read.get() + 1));
@@ -1140,9 +1140,9 @@ fn a_further_span_is_measured_across_the_height_of_its_line() {
     use std::cell::Cell;
     use std::rc::Rc;
     let frame = Rect::new(0.0, 0.0, 400.0, 400.0).to_path(0.1);
-    let wrap = |r: Rect| vectorcraft_doc::WrapShape {
+    let wrap = |r: Rect| vectorwaraq_doc::WrapShape {
         path: PathData::from_bezpath(&r.to_path(0.1)),
-        wrap: vectorcraft_doc::TextWrap { offset: 0.0, invert: false },
+        wrap: vectorwaraq_doc::TextWrap { offset: 0.0, invert: false },
     };
     let small = breaking::Metrics { asc: 10.0, desc: 3.0, lead: 14.0, cap: 7.0, xh: 5.0, top: 10.0 };
     // The tall line is set at the small line's leading, so it may share the small line's baseline.
@@ -1202,9 +1202,9 @@ fn a_further_span_is_left_to_a_line_its_leading_sets_there() {
     use std::cell::Cell;
     use std::rc::Rc;
     let frame = Rect::new(0.0, 0.0, 400.0, 400.0).to_path(0.1);
-    let wraps = [vectorcraft_doc::WrapShape {
+    let wraps = [vectorwaraq_doc::WrapShape {
         path: PathData::from_bezpath(&Rect::new(180.0, 0.0, 220.0, 400.0).to_path(0.1)),
-        wrap: vectorcraft_doc::TextWrap { offset: 0.0, invert: false },
+        wrap: vectorwaraq_doc::TextWrap { offset: 0.0, invert: false },
     }];
     let regions = region::Region::cells(&frame, &LayoutOptions::default(), &wraps);
     let small = breaking::Metrics { asc: 10.0, desc: 3.0, lead: 14.0, cap: 7.0, xh: 5.0, top: 10.0 };
@@ -1553,8 +1553,8 @@ fn bunri_kinshi_progresses_with_an_overlong_pair_and_no_break() {
 }
 
 /// A custom Kinsoku Shori set (Type › Kinsoku Shori Settings…) with these categories.
-fn custom_set(cannot_start: &str, cannot_end: &str, hanging: &str, inseparable: &[&str]) -> vectorcraft_doc::KinsokuSet {
-    let mut set = vectorcraft_doc::KinsokuSet {
+fn custom_set(cannot_start: &str, cannot_end: &str, hanging: &str, inseparable: &[&str]) -> vectorwaraq_doc::KinsokuSet {
+    let mut set = vectorwaraq_doc::KinsokuSet {
         name: "Custom".into(),
         cannot_start: cannot_start.chars().collect(),
         cannot_end: cannot_end.chars().collect(),

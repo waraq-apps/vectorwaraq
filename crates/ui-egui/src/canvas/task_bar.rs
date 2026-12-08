@@ -1,24 +1,24 @@
-use craft::behavior::CanvasView;
-use craft::behavior::{IconId, Mixed};
-use craft::color_ui::ui::{PaintChip, PaintChipSize};
-use craft::i18n::WordSet as _;
-use craft::theme::{Srgba, Variant};
-use craft::ui::buttons::{Button, IconButton};
-use craft::ui::canvas::CanvasSpace;
-use craft::ui::canvas_controls::{CanvasControlWords, TaskBar, TaskBarGrip, TaskBarHang};
-use craft::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _, Trigger};
-use craft::ui::display::Text;
-use craft::ui::menu::PanelRow;
-use craft::ui::popover::Popover;
-use craft::ui::primitives::IconSpec;
-use craft::ui::runtime::commands::{CommandRef, CommandState, CommandStates};
-use craft::ui::runtime::env::{Env, Label, WordRows, WordsOverride, with_env};
-use craft::ui::style::{UiTokens, rgba_color};
-use vectorcraft_doc::NodeKind;
-use vectorcraft_doc::text::TextKind;
-use vectorcraft_geom::{Point, Rect};
+use waraq::behavior::CanvasView;
+use waraq::behavior::{IconId, Mixed};
+use waraq::color_ui::ui::{PaintChip, PaintChipSize};
+use waraq::i18n::WordSet as _;
+use waraq::theme::{Srgba, Variant};
+use waraq::ui::buttons::{Button, IconButton};
+use waraq::ui::canvas::CanvasSpace;
+use waraq::ui::canvas_controls::{CanvasControlWords, TaskBar, TaskBarGrip, TaskBarHang};
+use waraq::ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _, Trigger};
+use waraq::ui::display::Text;
+use waraq::ui::menu::PanelRow;
+use waraq::ui::popover::Popover;
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::runtime::commands::{CommandRef, CommandState, CommandStates};
+use waraq::ui::runtime::env::{Env, Label, WordRows, WordsOverride, with_env};
+use waraq::ui::style::{UiTokens, rgba_color};
+use vectorwaraq_doc::NodeKind;
+use vectorwaraq_doc::text::TextKind;
+use vectorwaraq_geom::{Point, Rect};
 
-use super::{Ui, VectorcraftApp, json};
+use super::{Ui, VectorwaraqApp, json};
 
 /// A memo of a check on the selection, kept for the document's `(uid, revision)`.
 type Memo = Option<((u64, u64), bool)>;
@@ -43,17 +43,17 @@ pub(crate) struct Offer {
     /// artboard, or the canvas's center on a blank canvas out of view.
     pub anchor: Vec<Point>,
     /// The live shape the Lock chip's properties popover shows.
-    pub shape: Option<std::sync::Arc<vectorcraft_doc::Node>>,
+    pub shape: Option<std::sync::Arc<vectorwaraq_doc::Node>>,
 }
 
 /// Whether the objects `ids` (or anything inside them) are painted with a colour: a solid colour,
 /// a gradient's stops or a mesh's points, which Recolor Artwork can change.
-pub(crate) fn has_colors(doc: &vectorcraft_doc::Document, ids: &[vectorcraft_doc::NodeId]) -> bool {
-    ids.iter().filter_map(|id| doc.node(*id)).any(vectorcraft_doc::swatches::node_has_colors)
+pub(crate) fn has_colors(doc: &vectorwaraq_doc::Document, ids: &[vectorwaraq_doc::NodeId]) -> bool {
+    ids.iter().filter_map(|id| doc.node(*id)).any(vectorwaraq_doc::swatches::node_has_colors)
 }
 
 /// The bounds of the artboards the Artboard tool has selected ([`crate::panels::artboards::picked`]).
-fn picked_artboards_bounds(app: &VectorcraftApp) -> Option<Rect> {
+fn picked_artboards_bounds(app: &VectorwaraqApp) -> Option<Rect> {
     let st = app.session.active()?;
     let picked = crate::panels::artboards::picked(app, st.doc.artboards.len());
     picked.iter().filter_map(|i| st.doc.artboards.get(*i)).map(|a| a.rect).reduce(|a, b| a.union(b))
@@ -64,7 +64,7 @@ fn picked_artboards_bounds(app: &VectorcraftApp) -> Option<Rect> {
 const TYPE_TOOLS: [&str; 6] = ["type", "areaType", "typeOnPath", "verticalType", "verticalAreaType", "verticalTypeOnPath"];
 
 /// Whether every selected object is a type object, with no anchors picked out.
-fn only_type_selected(app: &VectorcraftApp) -> bool {
+fn only_type_selected(app: &VectorwaraqApp) -> bool {
     app.session.active().is_some_and(|st| {
         !st.selection.is_empty()
             && st.selection.anchors.is_empty()
@@ -73,7 +73,7 @@ fn only_type_selected(app: &VectorcraftApp) -> bool {
 }
 
 /// Whether a selection tool is in use with something selected.
-fn selection_tool_with_selection(app: &VectorcraftApp) -> bool {
+fn selection_tool_with_selection(app: &VectorwaraqApp) -> bool {
     matches!(app.session.tool_id(), "selection" | "directSelection" | "groupSelection")
         && app.session.active().is_some_and(|st| !st.selection.is_empty())
 }
@@ -84,7 +84,7 @@ const SHAPE_TOOLS: [&str; 5] = ["rectangle", "roundedRectangle", "ellipse", "pol
 
 /// Whether a basic shape tool is in use with one closed path selected whole, as each of those tools
 /// leaves the shape it draws.
-fn shape_tool_on_shape(app: &VectorcraftApp) -> bool {
+fn shape_tool_on_shape(app: &VectorwaraqApp) -> bool {
     SHAPE_TOOLS.contains(&app.session.tool_id())
         && app.session.active().is_some_and(|st| {
             st.selection.objects.len() == 1
@@ -99,10 +99,10 @@ fn shape_tool_on_shape(app: &VectorcraftApp) -> bool {
 }
 
 /// Whether the Smooth tool is in use with a selected path it can smooth
-/// ([`vectorcraft_tools::draw2::can_smooth`]). The answer is kept in `memo` for the document's
+/// ([`vectorwaraq_tools::draw2::can_smooth`]). The answer is kept in `memo` for the document's
 /// revision, which moves with every change of the document or the selection, so an unchanged
 /// selection is not walked again each frame.
-fn smooth_tool_on_paths(app: &VectorcraftApp, memo: &mut Memo) -> bool {
+fn smooth_tool_on_paths(app: &VectorwaraqApp, memo: &mut Memo) -> bool {
     if app.session.tool_id() != "smooth" {
         return false;
     }
@@ -113,7 +113,7 @@ fn smooth_tool_on_paths(app: &VectorcraftApp, memo: &mut Memo) -> bool {
     {
         return found;
     }
-    let found = vectorcraft_tools::draw2::can_smooth(&st.doc, &st.selection);
+    let found = vectorwaraq_tools::draw2::can_smooth(&st.doc, &st.selection);
     *memo = Some((key, found));
     found
 }
@@ -122,7 +122,7 @@ fn smooth_tool_on_paths(app: &VectorcraftApp, memo: &mut Memo) -> bool {
 /// Clipping Mask: at least one selected object is an image and at least one is not (a selected id
 /// with no object counts as not an image). The walk stops once it has seen both. The answer is kept
 /// in `memo` for the document's revision, as [`smooth_tool_on_paths`] keeps its own.
-pub(crate) fn images_with_other_art(st: &vectorcraft_engine::DocState, memo: &mut Memo) -> bool {
+pub(crate) fn images_with_other_art(st: &vectorwaraq_engine::DocState, memo: &mut Memo) -> bool {
     let key = (st.uid, st.revision);
     if let Some((k, found)) = *memo
         && k == key
@@ -144,8 +144,8 @@ pub(crate) fn images_with_other_art(st: &vectorcraft_engine::DocState, memo: &mu
 
 /// Whether the bar shows its blank canvas actions, Draw (Pencil) and Place Image: a selection tool is
 /// in use and the active document has no artwork, only layers and guides.
-fn blank_canvas(app: &VectorcraftApp) -> bool {
-    fn no_art(nodes: &[std::sync::Arc<vectorcraft_doc::Node>]) -> bool {
+fn blank_canvas(app: &VectorwaraqApp) -> bool {
+    fn no_art(nodes: &[std::sync::Arc<vectorwaraq_doc::Node>]) -> bool {
         nodes.iter().all(|n| n.is_guide() || (n.is_layer() && n.children().is_none_or(|c| no_art(c))))
     }
     matches!(app.session.tool_id(), "selection" | "directSelection" | "groupSelection")
@@ -161,7 +161,7 @@ fn corners(r: Rect) -> Vec<Point> {
 /// centred on them, so a rotated view keeps it below): the selected artboards or the selection; on a blank canvas,
 /// which has no selection, the active artboard when part of it is in view, else the canvas's center. Empty with
 /// nothing to sit under.
-fn anchor(app: &mut VectorcraftApp, view: &CanvasView, on_artboards: bool, blank: bool) -> Vec<Point> {
+fn anchor(app: &mut VectorwaraqApp, view: &CanvasView, on_artboards: bool, blank: bool) -> Vec<Point> {
     if blank {
         let board = app.session.active().and_then(|st| {
             let last = st.doc.artboards.len().checked_sub(1)?;
@@ -176,13 +176,13 @@ fn anchor(app: &mut VectorcraftApp, view: &CanvasView, on_artboards: bool, blank
 
 /// Whether a Type tool edits type, or has type selected: its bar then shows only the text
 /// formatting controls.
-fn type_tool_on_type(app: &VectorcraftApp) -> bool {
+fn type_tool_on_type(app: &VectorwaraqApp) -> bool {
     TYPE_TOOLS.contains(&app.session.tool_id()) && (crate::panels::character::text_editing(app).is_some() || only_type_selected(app))
 }
 
 /// Whether the Contextual Task Bar shows the font family, font style and Font Size controls: a
 /// Type tool edits or has selected type, or a selection tool has only type selected.
-fn task_bar_shows_type(app: &VectorcraftApp) -> bool {
+fn task_bar_shows_type(app: &VectorwaraqApp) -> bool {
     type_tool_on_type(app) || (selection_tool_with_selection(app) && only_type_selected(app))
 }
 
@@ -201,7 +201,7 @@ fn task_bar_shows_type(app: &VectorcraftApp) -> bool {
 /// On a blank canvas, a document with no artwork and a selection tool in use, it offers Draw (Pencil)
 /// and Place Image. More › Bar Actions turns each action and chip off; the bar leaves out the ones
 /// that are off. `None` where the bar is not shown.
-fn offer(app: &VectorcraftApp, images_memo: &mut Memo, smooth_memo: &mut Memo) -> Option<Offer> {
+fn offer(app: &VectorwaraqApp, images_memo: &mut Memo, smooth_memo: &mut Memo) -> Option<Offer> {
     let on_artboards = app.session.tool_id() == "artboard";
     // Text added with a Type tool shows its formatting controls, as the help page describes
     // (<https://helpx.adobe.com/illustrator/desktop/get-started/learn-the-basics/contextual-task-bar-overview.html>).
@@ -242,7 +242,7 @@ fn offer(app: &VectorcraftApp, images_memo: &mut Memo, smooth_memo: &mut Memo) -
     // A basic shape (a live rectangle, rounded rectangle, ellipse or polygon) selected whole with the
     // Selection tool or a basic shape tool: its properties take the place of Lock, as the help page
     // describes (<https://helpx.adobe.com/illustrator/desktop/get-started/learn-the-basics/contextual-task-bar-overview.html>).
-    use vectorcraft_doc::LiveShape;
+    use vectorwaraq_doc::LiveShape;
     let shape = first
         .filter(|f| {
             n == 1
@@ -403,7 +403,7 @@ fn offer(app: &VectorcraftApp, images_memo: &mut Memo, smooth_memo: &mut Memo) -
 }
 
 /// What the bar offers and where it hangs, for this canvas view; `None` where it shows no bar.
-pub(crate) fn offered(app: &mut VectorcraftApp) -> Option<Offer> {
+pub(crate) fn offered(app: &mut VectorwaraqApp) -> Option<Offer> {
     let view = app.canvas_view()?;
     let (mut images, mut smooth) = (app.canvas.images_with_other_art, app.canvas.smooth_paths);
     let offer = offer(app, &mut images, &mut smooth);
@@ -419,7 +419,7 @@ pub(crate) fn offered(app: &mut VectorcraftApp) -> Option<Offer> {
 /// Publishes the states of More › Bar Actions' rows: each action and chip the bar offers is named and checked while
 /// it shows, and Reset Bar Actions is enabled while any is off. The commands are the ones `window.taskBar.actions`
 /// and `window.taskBar.resetActions` run.
-pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
+pub(crate) fn menu_states(app: &VectorwaraqApp, states: &mut CommandStates) {
     let (mut images, mut smooth) = (app.canvas.images_with_other_art, app.canvas.smooth_paths);
     for (label, id, shown) in offer(app, &mut images, &mut smooth).into_iter().flat_map(|o| o.listed) {
         if let Some(id) = id {
@@ -446,7 +446,7 @@ fn more_rows(offer: &Offer) -> Vec<PanelRow> {
     ]
 }
 
-/// VectorCraft's words for a canvas bar's More Options button, its grip (`grip`) and the rows the framework puts in
+/// VectorWaraq's words for a canvas bar's More Options button, its grip (`grip`) and the rows the framework puts in
 /// More Options (`hide`, and the commands `pin` and `reset`, named by their titles), over the framework's words. Outside
 /// English, a word the language's catalog does not translate keeps the framework's translation.
 pub(crate) fn bar_words(lang: crate::i18n::Lang, grip: &'static str, hide: &'static str, pin: &str, reset: &str) -> WordRows {
@@ -476,13 +476,13 @@ pub(crate) fn bar_words(lang: crate::i18n::Lang, grip: &'static str, hide: &'sta
 /// selection, pinned it stays put ([`super::bar_place::KeyedPlace`]). More Options › Bar Actions turns each action
 /// and chip the bar offers on or off ([`TASK_BAR_ACTIONS`], [`TASK_BAR_CHIPS`]); with every one of them off, the
 /// bar still shows its grip and More Options, where they turn back on. Returns the bar's rect on screen.
-pub(super) fn task_bar(app: &mut VectorcraftApp, ui: &mut Ui, space: &CanvasSpace) -> Option<egui::Rect> {
+pub(super) fn task_bar(app: &mut VectorwaraqApp, ui: &mut Ui, space: &CanvasSpace) -> Option<egui::Rect> {
     let words = bar_words(app.ui_language(), "Move Bar", "Hide Bar", "window.taskBar.pin", "window.taskBar.reset");
     with_env(ui, |env| env.words = Some(WordsOverride::Overlay(words)), |ui| shown_task_bar(app, ui, space))
 }
 
 /// The Contextual Task Bar of [`task_bar`], in a scope with the bar's words.
-fn shown_task_bar(app: &mut VectorcraftApp, ui: &mut Ui, space: &CanvasSpace) -> Option<egui::Rect> {
+fn shown_task_bar(app: &mut VectorwaraqApp, ui: &mut Ui, space: &CanvasSpace) -> Option<egui::Rect> {
     let offer = offered(app)?;
     let key = (app.session.active()?.uid, false);
     let mut local = app.ui.task_bar_place.for_key(key);
@@ -611,8 +611,8 @@ fn shown_task_bar(app: &mut VectorcraftApp, ui: &mut Ui, space: &CanvasSpace) ->
 /// surface the bar paints and at its rect rounded to pixels, at the `opacity` the bar's members paint at while the bar
 /// fades in or out.
 ///
-/// Temporary: craft-libs#4892 adds `TaskBar::edge(BarEdge::Accent)`, which draws this outline in place of the
-/// surface's own border. Delete this function and set that edge on the bar once the craft-libs pin includes it.
+/// Temporary: waraq-libs#4892 adds `TaskBar::edge(BarEdge::Accent)`, which draws this outline in place of the
+/// surface's own border. Delete this function and set that edge on the bar once the waraq-libs pin includes it.
 fn accent_outline(ui: &Ui, layer: egui::LayerId, opacity: f32, rect: egui::Rect) {
     let env = Env::of(ui);
     let tokens = env.tokens.tokens();
@@ -745,7 +745,7 @@ pub(crate) fn read_hidden_task_bar_actions<'de, D: serde::Deserializer<'de>>(d: 
 
 /// The paints the Fill and Stroke chips show, and whether each is mixed ("?"): the proxies', or
 /// while a Type tool edits type, the edited characters' fill, which a swatch picked then paints.
-pub(crate) fn chip_paints(app: &VectorcraftApp, ctx: &egui::Context) -> (vectorcraft_color::Paint, vectorcraft_color::Paint, bool, bool) {
+pub(crate) fn chip_paints(app: &VectorwaraqApp, ctx: &egui::Context) -> (vectorwaraq_color::Paint, vectorwaraq_color::Paint, bool, bool) {
     let (fill, stroke) = crate::panels::current_paints(app);
     let (fill_mixed, stroke_mixed) = crate::panels::mixed_paints(app, ctx);
     if crate::panels::character::text_editing(app).is_some()
@@ -771,7 +771,7 @@ fn artboard_items(items: &mut Vec<Action>) {
 
 /// The Contextual Task Bar's Center on Top and Center on Bottom, as in the Type menu, for type on a
 /// closed path.
-fn center_on_path_items(app: &VectorcraftApp, items: &mut Vec<Action>) {
+fn center_on_path_items(app: &VectorwaraqApp, items: &mut Vec<Action>) {
     for (label, icon, id) in
         [(tl!("Center on Top"), "dc-al-top", "type.pathCenter.top"), (tl!("Center on Bottom"), "dc-al-bottom", "type.pathCenter.bottom")]
     {

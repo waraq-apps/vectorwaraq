@@ -3508,8 +3508,8 @@ digits	Malayalam	Malayalam
 	Shows each tool group's name above its tools in the toolbar; off, the groups follow one another with nothing between them.	Mostra il nome di ogni gruppo di strumenti sopra i suoi strumenti nella barra degli strumenti; se disattivata, i gruppi si susseguono senza nulla tra loro.
 	From now on, documents you open or create open as tabs; off, each opens in a floating window. Documents already open stay where they are.	D'ora in poi i documenti che apri o crei si aprono come schede; se disattivata, ognuno si apre in una finestra mobile. I documenti già aperti restano dove sono.
 	Makes the document tabs taller and their names larger.	Rende le schede dei documenti più alte e i loro nomi più grandi.
-	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORCRAFT_TITLEBAR variable takes precedence.	Dal prossimo avvio, il sistema disegna la barra del titolo della finestra dove altrimenti VectorWaraq disegnerebbe la propria; su Linux e sui BSD ha la precedenza la variabile VECTORCRAFT_TITLEBAR.
-	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORCRAFT_TITLEBAR variable chooses it.	Dal prossimo avvio, VectorWaraq disegna la barra del titolo della finestra anche dove la disegnerebbe il desktop, a meno che Barra del titolo di sistema sia attiva o la variabile VECTORCRAFT_TITLEBAR la scelga.
+	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORWARAQ_TITLEBAR variable takes precedence.	Dal prossimo avvio, il sistema disegna la barra del titolo della finestra dove altrimenti VectorWaraq disegnerebbe la propria; su Linux e sui BSD ha la precedenza la variabile VECTORWARAQ_TITLEBAR.
+	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORWARAQ_TITLEBAR variable chooses it.	Dal prossimo avvio, VectorWaraq disegna la barra del titolo della finestra anche dove la disegnerebbe il desktop, a meno che Barra del titolo di sistema sia attiva o la variabile VECTORWARAQ_TITLEBAR la scelga.
 	Makes the interface larger or smaller; art on the canvas keeps its size at the same zoom.	Ingrandisce o rimpicciolisce l'interfaccia; la grafica nell'area di disegno mantiene le sue dimensioni allo stesso zoom.
 	The tool pointers VectorWaraq draws grow and shrink with UI Scaling; off, they keep their size.	I puntatori degli strumenti disegnati da VectorWaraq crescono e si riducono con la Scala interfaccia; se disattivata, mantengono le loro dimensioni.
 	The language of the interface; Auto uses the system's language. The dialog switches language as soon as you choose one.	La lingua dell'interfaccia; Auto usa la lingua del sistema. La finestra di dialogo cambia lingua appena ne scegli una.
@@ -3739,7 +3739,7 @@ digits	Malayalam	Malayalam
 	Saves the current bars, toolbar and panel layout.	Salva la disposizione corrente di barre, barra degli strumenti e pannelli.
 	Save…	Salva…
 	Saving	Salvataggio
-	Saving Poster.vectorcraft	Salvataggio di Poster.vectorcraft
+	Saving Poster.vectorwaraq	Salvataggio di Poster.vectorwaraq
 	Saving recovery data for {}	Salvataggio dei dati di recupero per {}
 	Saving {}	Salvataggio di {}
 	Scale	Scala
@@ -6285,7 +6285,7 @@ effect	Regular	Normale
 	Edge	Bordo
 	System Title Bar	Barra del titolo di sistema
 	VectorWaraq Title Bar on Every Desktop	Barra del titolo di VectorWaraq su ogni desktop
-	The VECTORCRAFT_TITLEBAR environment variable chooses the title bar while it is set.	Finché è impostata, la variabile d'ambiente VECTORCRAFT_TITLEBAR sceglie la barra del titolo.
+	The VECTORWARAQ_TITLEBAR environment variable chooses the title bar while it is set.	Finché è impostata, la variabile d'ambiente VECTORWARAQ_TITLEBAR sceglie la barra del titolo.
 	System Title Bar takes precedence over this option while it is on.	Finché è attiva, Barra del titolo di sistema ha la precedenza su questa opzione.
 	This desktop draws the window's title bar with this option on or off while VectorWaraq Title Bar on Every Desktop is off.	Finché Barra del titolo di VectorWaraq su ogni desktop è disattivata, questo desktop disegna la barra del titolo della finestra, sia con questa opzione attiva sia disattivata.
 	Value Axis	Asse dei valori
@@ -9028,7 +9028,7 @@ breakText	Glyphs	Glifi
 @msg	EPS flattener: {e}	Appiattimento EPS: {e}
 @msg	EPS options: {e}	Opzioni EPS: {e}
 @msg	EPS {field} `{s}`: {allowed}	EPS {field} `{s}`: {allowed}
-@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorcraft	Esporta per schermi scrive png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai o vectorcraft
+@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorwaraq	Esporta per schermi scrive png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai o vectorwaraq
 @msg	Flare click coordinates must be finite numbers	Le coordinate del clic per Riflesso devono essere numeri finiti
 @msg	HTML Text applies to object slices of type only	Testo HTML si applica solo alle sezioni oggetto di testo
 @msg	Identify Objects By is XML ID: the name must be a valid XML ID (start with a letter, underscore or colon; no spaces)	Identifica oggetti per è impostato su ID XML: il nome deve essere un ID XML valido (inizia con una lettera, un trattino basso o due punti; senza spazi)

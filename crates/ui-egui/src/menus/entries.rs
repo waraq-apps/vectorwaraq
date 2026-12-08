@@ -1,16 +1,16 @@
-use craft::keymap::{Chord, CommandRef};
+use waraq::keymap::{Chord, CommandRef};
 
 use super::context::context_items;
 use super::labels::{display_label, dynamic_label, effect_item_label, item_shortcut_in, lists_plugin, spelling_item_label, unlock_item_label};
 use super::slots::{recent_readable, recent_slot};
 use super::state::{command_shortcuts, shown_state};
 use super::tree::{Listed, menu_tree_named};
-use super::{Node, Serialize, Value, VectorcraftApp, unbound};
+use super::{Node, Serialize, Value, VectorwaraqApp, unbound};
 
 /// The label of the menu item that runs `id` with `p` and reads `label` in English, as the menus
 /// draw it in the UI language: an effect's own name (Pathfinder › Add), an object's name, a
 /// spelling suggestion, or [`display_label`].
-pub fn shown_label(app: &VectorcraftApp, id: &str, p: &Value, label: &str) -> String {
+pub fn shown_label(app: &VectorwaraqApp, id: &str, p: &Value, label: &str) -> String {
     effect_item_label(id, p, crate::i18n::current())
         .or_else(|| unlock_item_label(app, id, p, crate::i18n::current()))
         .or_else(|| spelling_item_label(id, p))
@@ -34,7 +34,7 @@ pub struct MenuEntry {
 }
 
 /// Flattened menu for `ui.menu.list`.
-pub fn menu_entries(app: &VectorcraftApp) -> Vec<MenuEntry> {
+pub fn menu_entries(app: &VectorwaraqApp) -> Vec<MenuEntry> {
     let mut out = vec![];
     let chord = command_shortcuts(app);
     for (title, items) in menu_tree_named(app.session.prefs.font_names_in_english, &Listed::of(app)) {
@@ -44,7 +44,7 @@ pub fn menu_entries(app: &VectorcraftApp) -> Vec<MenuEntry> {
 }
 
 /// Flattened canvas context menu for `ui.contextMenu.list` (paths are its submenus).
-pub fn context_entries(app: &VectorcraftApp) -> Vec<MenuEntry> {
+pub fn context_entries(app: &VectorwaraqApp) -> Vec<MenuEntry> {
     let mut out = vec![];
     flatten(app, &command_shortcuts(app), vec![], vec![], &context_items(app), &mut out);
     out
@@ -130,7 +130,7 @@ pub fn plays_in_app(id: &str) -> bool {
 /// ([`crate::panels::align::with_align_to`]).
 pub fn insertable(title: &str, label: &str, id: &str, p: &Value) -> bool {
     use super::slots::{RECENT_FONT_IDS, SAVED_SELECTION_IDS, SAVED_VIEW_IDS};
-    (vectorcraft_engine::find_command(id).is_some() || (title == "View" && plays_in_app(id)))
+    (vectorwaraq_engine::find_command(id).is_some() || (title == "View" && plays_in_app(id)))
         && !label.ends_with('…')
         && !NOT_INSERTED_MENUS.contains(&title)
         && !matches!(id, "edit.undo" | "edit.redo" | "command.batch")
@@ -174,7 +174,7 @@ pub fn insertable_items(english_names: bool, listed: &Listed) -> Vec<InsertableI
 
 /// `nodes` flattened into `out`, each item's shortcut looked up in `chord` ([`command_shortcuts`]).
 pub(super) fn flatten(
-    app: &VectorcraftApp,
+    app: &VectorwaraqApp,
     chord: &dyn Fn(&CommandRef) -> Option<Chord>,
     path: Vec<String>,
     shown: Vec<String>,

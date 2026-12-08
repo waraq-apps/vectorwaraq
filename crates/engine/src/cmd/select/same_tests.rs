@@ -7,7 +7,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind};
+use vectorwaraq_doc::{Document, Node, NodeId, NodeKind};
 
 use super::{fill_of, is_live_paint, matching, same_candidate, same_paint, same_reference, selectable, stroke_of, walk_selectable_in};
 use crate::Session;
@@ -376,7 +376,7 @@ fn ms(d: Duration) -> f64 {
 /// Timings of Select > Same's search, by id lookups and with the walk's parents, on 5,000, 50,000
 /// and 200,000 objects, run in turn on the same document, 7 runs each. Ignored by default; it
 /// prints the median, fastest and slowest run and sets no bound on them:
-/// `cargo test --release -p vectorcraft-engine --lib select_same_perf -- --ignored --nocapture`.
+/// `cargo test --release -p vectorwaraq-engine --lib select_same_perf -- --ignored --nocapture`.
 #[test]
 #[ignore = "a benchmark: run with --ignored --nocapture"]
 fn select_same_perf() {

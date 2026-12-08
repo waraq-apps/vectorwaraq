@@ -1,13 +1,13 @@
-//! `.vectorcraft` v4: large data after the JSON (images, the PDF, profiles), small files still plain
+//! `.vectorwaraq` v4: large data after the JSON (images, the PDF, profiles), small files still plain
 //! JSON, older versions inline, damaged offsets refused.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use serde_json::Value;
-use vectorcraft_doc::{Document, ImageBlob, ImageObject, Node, NodeKind};
-use vectorcraft_format::{BLOB_MAGIC, FormatError, INLINE_MAX, SaveOptions, VERSION, load, load_file, pdf_content, save_with};
-use vectorcraft_geom::Affine;
+use vectorwaraq_doc::{Document, ImageBlob, ImageObject, Node, NodeKind};
+use vectorwaraq_format::{BLOB_MAGIC, FormatError, INLINE_MAX, SaveOptions, VERSION, load, load_file, pdf_content, save_with};
+use vectorwaraq_geom::Affine;
 
 /// A document showing image `key` of `len` bytes.
 fn doc_with_image(key: &str, len: usize) -> Document {
@@ -53,7 +53,7 @@ fn small_files_stay_plain_json_and_older_versions_inline() {
     let v3 = save_with(&big, &SaveOptions { version: 3, ..SaveOptions::default() }).unwrap();
     assert!(!has_tail(&v3), "version 3 keeps everything in the JSON");
     let v: Value = serde_json::from_slice(&v3).unwrap();
-    assert_eq!((v["format"].as_str(), v["version"].as_u64()), (Some("vectorcraft"), Some(3)));
+    assert_eq!((v["format"].as_str(), v["version"].as_u64()), (Some("vectorwaraq"), Some(3)));
     assert_eq!(load(&v3).unwrap().images["big"].bytes, big.images["big"].bytes);
 }
 
@@ -62,12 +62,12 @@ fn small_files_stay_plain_json_and_older_versions_inline() {
 #[test]
 fn json_part_is_the_json_without_the_data_after_it() {
     let big = save_with(&doc_with_image("big", INLINE_MAX + 10), &SaveOptions::default()).unwrap();
-    let json = vectorcraft_format::json_part(&big);
+    let json = vectorwaraq_format::json_part(&big);
     assert!(json.len() < big.len() - INLINE_MAX && !has_tail(json));
     let v: Value = serde_json::from_slice(json).unwrap();
     assert!(v["images"]["big"].get("blob").is_some() && v["images"]["big"].get("data").is_none(), "{}", v["images"]);
     let small = save_with(&doc_with_image("small", 100), &SaveOptions::default()).unwrap();
-    assert_eq!(vectorcraft_format::json_part(&small), &small[..]);
+    assert_eq!(vectorwaraq_format::json_part(&small), &small[..]);
 }
 
 #[test]
@@ -97,7 +97,7 @@ fn a_damaged_preview_leaves_the_pdf_readable() {
     let mut v: Value = serde_json::from_slice(&save_with(&doc_with_image("small", 100), &o).unwrap()).unwrap();
     v["preview"] = Value::from(5);
     let damaged = serde_json::to_vec(&v).unwrap();
-    assert_eq!(vectorcraft_format::preview(&damaged), None);
+    assert_eq!(vectorwaraq_format::preview(&damaged), None);
     assert_eq!(pdf_content(&damaged), Some(pdf));
     assert!(load_file(&damaged).is_ok());
 }
@@ -111,8 +111,8 @@ fn repeated_members_open_only_when_skipped() {
     let document = serde_json::from_str::<Value>(&text).unwrap()["document"].to_string();
     let with = |members: &str| text.replacen('{', &format!("{{{members},"), 1);
     let contents_reads = |s: &str| {
-        let contents = craft_vectorcraft_format::Contents::<serde::de::IgnoredAny>::read(s.as_bytes()).is_ok();
-        assert_eq!(craft_vectorcraft_format::File::<serde::de::IgnoredAny>::read(s.as_bytes()).is_ok(), contents, "{s}");
+        let contents = waraq_vectorwaraq_format::Contents::<serde::de::IgnoredAny>::read(s.as_bytes()).is_ok();
+        assert_eq!(waraq_vectorwaraq_format::File::<serde::de::IgnoredAny>::read(s.as_bytes()).is_ok(), contents, "{s}");
         contents
     };
     let skipped = with(r#""preview":5,"preview":{"mime":"image/png","data":"AA=="},"generator":[],"generator":"x","pdf":{},"pdf":null"#);
@@ -120,7 +120,7 @@ fn repeated_members_open_only_when_skipped() {
     assert_eq!(back.doc.images["small"].bytes.len(), 100);
     assert!(contents_reads(&skipped));
     let document = format!(r#""document":{document}"#);
-    for member in [document.as_str(), r#""format":"vectorcraft""#, r#""version":3"#, r#""images":{}"#, r#""profiles":{}"#] {
+    for member in [document.as_str(), r#""format":"vectorwaraq""#, r#""version":3"#, r#""images":{}"#, r#""profiles":{}"#] {
         let repeated = with(&format!("{member},{member}"));
         let err = load_file(repeated.as_bytes()).err().unwrap_or_else(|| panic!("{member}: a repeated member opened"));
         assert!(err.to_string().contains("duplicate field"), "{member}: {err}");
@@ -153,8 +153,8 @@ fn a_file_read_back_saves_to_the_same_bytes() {
                 };
                 let first = save_with(&d, &o).unwrap();
                 if !compress {
-                    let json = vectorcraft_format::json_part(&first);
-                    let env = craft_vectorcraft_format::File::<serde::de::IgnoredAny>::read(json).unwrap();
+                    let json = vectorwaraq_format::json_part(&first);
+                    let env = waraq_vectorwaraq_format::File::<serde::de::IgnoredAny>::read(json).unwrap();
                     assert_eq!((env.version, env.images.len(), env.profiles.len()), (version, 2, 2));
                     assert!(env.preview.is_some() && env.pdf.is_some());
                 }

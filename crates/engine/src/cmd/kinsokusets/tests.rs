@@ -1,5 +1,5 @@
 use serde_json::{Value, json};
-use vectorcraft_doc::{Kinsoku, NodeId, NodeKind};
+use vectorwaraq_doc::{Kinsoku, NodeId, NodeKind};
 
 use crate::Session;
 
@@ -17,7 +17,7 @@ fn steps(s: &Session) -> usize {
     s.doc().unwrap().history.undo.len()
 }
 
-fn text(s: &Session, id: u64) -> vectorcraft_doc::TextObject {
+fn text(s: &Session, id: u64) -> vectorwaraq_doc::TextObject {
     match &s.doc().unwrap().doc.node(NodeId(id)).unwrap().kind {
         NodeKind::Text(t) => (**t).clone(),
         _ => panic!("not text"),
@@ -51,12 +51,12 @@ fn kinsoku_sets_are_set_as_one_undo_step_and_saved() {
     assert_eq!(steps(&s), before + 1, "the same sets again change nothing");
     let listed = s.execute("type.kinsokuSets.list", &json!({})).unwrap();
     assert_eq!((listed["sets"][0]["name"].clone(), listed["sets"][0]["paragraphs"].clone()), (json!("Tight"), json!(0)));
-    let reopened = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let reopened = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     assert_eq!(*reopened.kinsoku_sets, *s.doc().unwrap().doc.kinsoku_sets);
     s.execute("edit.undo", &json!({})).unwrap();
     assert!(names(&s).is_empty());
     // A document without sets saves none.
-    let saved = vectorcraft_format::save(&s.doc().unwrap().doc, false);
+    let saved = vectorwaraq_format::save(&s.doc().unwrap().doc, false);
     assert!(!String::from_utf8_lossy(&saved).contains("kinsoku_sets"));
 }
 
@@ -117,7 +117,7 @@ fn text_set_format_chooses_a_custom_set_per_paragraph() {
     s.execute("text.setFormat", &json!({"kinsoku": "Tight", "start": second, "end": second})).unwrap();
     assert_eq!(steps(&s), before + 1, "the set the paragraph already has records nothing");
     // The file keeps the paragraph's copy.
-    let reopened = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let reopened = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     let Some(NodeKind::Text(back)) = reopened.node(NodeId(id)).map(|n| &n.kind) else { panic!("text") };
     assert_eq!(back.para_at(1).kinsoku_name(), "Tight");
     // A paragraph style captured from it carries the set; Soft replaces it.
@@ -149,7 +149,7 @@ fn a_style_with_a_built_in_kinsoku_set_replaces_a_custom_set() {
     }
     s.execute("text.setFormat", &json!({"kinsoku": "soft"})).unwrap();
     let only_set = serde_json::Map::from_iter([("kinsoku_set".to_string(), tight_set(&s))]);
-    let def = vectorcraft_doc::TextStyleDef { name: "Set Only".into(), attrs: only_set };
+    let def = vectorwaraq_doc::TextStyleDef { name: "Set Only".into(), attrs: only_set };
     std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc).para_styles.push(def);
     s.execute("paraStyle.apply", &json!({"name": "Set Only", "id": id})).unwrap();
     assert_eq!(text(&s, id).para_at(0).kinsoku_name(), "Tight");
@@ -283,7 +283,7 @@ fn pasted_type_brings_its_kinsoku_sets() {
     let source = s.doc().unwrap().doc.kinsoku_sets[0].clone();
     s.execute("select.set", &json!({"ids": [id]})).unwrap();
     s.execute("edit.copy", &json!({})).unwrap();
-    let pasted = |s: &mut Session| -> (vectorcraft_doc::TextObject, Value) {
+    let pasted = |s: &mut Session| -> (vectorwaraq_doc::TextObject, Value) {
         let v = s.execute("edit.paste", &json!({})).unwrap();
         (text(s, v["ids"][0].as_u64().unwrap()), v)
     };
@@ -342,8 +342,8 @@ fn pasted_type_relayouts_after_its_kinsoku_set_was_edited() {
     let id = s.execute("text.create", &create).unwrap()["id"].as_u64().unwrap();
     s.execute("select.set", &json!({"ids": [id]})).unwrap();
     s.execute("text.setFormat", &json!({"kinsoku": "Tight"})).unwrap();
-    let lines = |t: &vectorcraft_doc::TextObject| t.baselines().collect::<Vec<_>>();
-    let first_width = |t: &vectorcraft_doc::TextObject| t.baselines().next().map(|(a, b)| b.x - a.x).unwrap_or_default();
+    let lines = |t: &vectorwaraq_doc::TextObject| t.baselines().collect::<Vec<_>>();
+    let first_width = |t: &vectorwaraq_doc::TextObject| t.baselines().next().map(|(a, b)| b.x - a.x).unwrap_or_default();
     let copied = text(&s, id);
     s.execute("edit.copy", &json!({})).unwrap();
     s.execute("type.kinsokuSets.set", &json!({"sets": [{"name": "Tight"}]})).unwrap();

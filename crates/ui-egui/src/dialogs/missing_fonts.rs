@@ -3,7 +3,7 @@
 //! on the first of them, to replace it) and Close. Neither brings the dialog back for that open.
 //! Search Fonts Folder (the `Fonts` folder next to the document, as File › Package writes it) and
 //! Find in Folder… look for their files (`text.findFontFiles`, on separate threads), and Add Fonts
-//! copies the files the user chooses into VectorCraft's own Fonts folder (`text.addFontFiles`).
+//! copies the files the user chooses into VectorWaraq's own Fonts folder (`text.addFontFiles`).
 //! Type › Find Font's Find in Folder… opens it too (`ui.findFontsInFolder`), and so does
 //! `ui.missingFontsDialog`.
 //!
@@ -21,20 +21,20 @@
 
 use std::time::Duration;
 
-use craft::host::{PickKind, PickRequest};
-use craft::ui::buttons::Button;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _, clicked};
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, FieldRefusal, StackDialog, dialog_id};
-use craft::ui::display::{Shade, Text};
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::patterns::form_dialogs::FormDialog;
-use craft::ui::runtime::env::Label;
-use craft::ui::sections::{DialogRole, FooterButton};
+use waraq::host::{PickKind, PickRequest};
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _, clicked};
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, FieldRefusal, StackDialog, dialog_id};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::patterns::form_dialogs::FormDialog;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::sections::{DialogRole, FooterButton};
 use egui::{Context, Ui};
 use serde_json::{Map, Value, json};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::caches::{FontsKey, MissingFontsCache};
 use crate::file_asks::{self, Owner};
 
@@ -277,7 +277,7 @@ impl StackDialog for MissingFontsDialog {
                     // Once files are found: what copying them means.
                     if any_found {
                         Text::new(tl!("Copy only fonts you own or are licensed to install.")).shade(Shade::Muted).show(ui);
-                        if let Some(dir) = vectorcraft_text::app_font_dir() {
+                        if let Some(dir) = vectorwaraq_text::app_font_dir() {
                             let text = crate::i18n::fmt(tl!("VectorWaraq copies the fonts to {folder}."), &[("folder", &dir.to_string_lossy())]);
                             Text::new(text).shade(Shade::Muted).show(ui);
                         }
@@ -303,15 +303,15 @@ impl StackDialog for MissingFontsDialog {
 /// After a document opened (`document.open`'s result `r`): its Missing Fonts dialog waits for no other
 /// dialog to be open ([`open_next`]). On the web the status line shows how many fonts are missing
 /// instead, unless it shows the open's notes.
-pub fn after_open(app: &mut VectorcraftApp, r: &Value) {
+pub fn after_open(app: &mut VectorwaraqApp, r: &Value) {
     after_open_for(app, r, cfg!(target_arch = "wasm32"));
 }
 
-fn after_open_for(app: &mut VectorcraftApp, r: &Value, web: bool) {
+fn after_open_for(app: &mut VectorwaraqApp, r: &Value, web: bool) {
     let Some(st) = app.session.active() else { return };
     let uid = st.uid;
     if web {
-        let n = vectorcraft_engine::cmd::fontfiles::missing_fonts(&st.doc).len();
+        let n = vectorwaraq_engine::cmd::fontfiles::missing_fonts(&st.doc).len();
         if n > 0 && r["warnings"].as_array().is_none_or(Vec::is_empty) {
             app.status(crate::i18n::msg_n(
                 n as u64,
@@ -328,16 +328,16 @@ fn after_open_for(app: &mut VectorcraftApp, r: &Value, web: bool) {
 }
 
 /// Whether an opened document's Missing Fonts dialog waits for the frame's pump to open it.
-pub(crate) fn waiting(app: &mut VectorcraftApp) -> bool {
+pub(crate) fn waiting(app: &mut VectorwaraqApp) -> bool {
     let queued = app.ui.pending_fonts.clone();
     queued.into_iter().any(|uid| missing_rows(app, uid).is_some_and(|fonts| !fonts.is_empty()))
 }
 
 /// The Missing Fonts dialog of the open document `uid`, when fonts it uses aren't available.
-fn dialog_for(app: &mut VectorcraftApp, uid: u64) -> Option<MissingFontsDialog> {
+fn dialog_for(app: &mut VectorwaraqApp, uid: u64) -> Option<MissingFontsDialog> {
     let fonts = missing_rows(app, uid).filter(|f| !f.is_empty())?;
     let st = app.session.documents().iter().find(|d| d.uid == uid)?;
-    let next = vectorcraft_engine::cmd::fontfiles::fonts_next_to_document(st, app.session.search_rules.as_ref()).unwrap_or_default();
+    let next = vectorwaraq_engine::cmd::fontfiles::fonts_next_to_document(st, app.session.search_rules.as_ref()).unwrap_or_default();
     Some(MissingFontsDialog::new(State::new(uid, fonts, next, file_asks::can(app, PickKind::Folder))))
 }
 
@@ -350,17 +350,17 @@ thread_local! {
 /// The `text.missingFonts` rows of the open document `uid` (`None` when it is closed), kept in
 /// [`crate::CanvasCache::missing_fonts`] and worked out again only for another version of its
 /// content or another font generation.
-fn missing_rows(app: &mut VectorcraftApp, uid: u64) -> Option<Vec<Value>> {
+fn missing_rows(app: &mut VectorwaraqApp, uid: u64) -> Option<Vec<Value>> {
     let st = app.session.documents().iter().find(|d| d.uid == uid)?;
     // The generation is read first: fonts loaded while the rows are worked out leave the entry
     // under the older generation, so the next look works them out again.
-    let key = FontsKey { uid, doc: std::sync::Arc::downgrade(&st.doc), generation: vectorcraft_text::FontDb::global().generation() };
+    let key = FontsKey { uid, doc: std::sync::Arc::downgrade(&st.doc), generation: vectorwaraq_text::FontDb::global().generation() };
     if let Some(c) = app.canvas.missing_fonts.iter().find(|c| c.key == key) {
         return Some(c.fonts.clone());
     }
     #[cfg(test)]
     ROW_SCANS.set(ROW_SCANS.get() + 1);
-    let fonts = vectorcraft_engine::cmd::fontfiles::missing_font_rows(&st.doc);
+    let fonts = vectorwaraq_engine::cmd::fontfiles::missing_font_rows(&st.doc);
     let cache = &mut app.canvas.missing_fonts;
     cache.retain(|c| c.key.uid != uid);
     cache.push(MissingFontsCache { key, fonts: fonts.clone() });
@@ -370,7 +370,7 @@ fn missing_rows(app: &mut VectorcraftApp, uid: u64) -> Option<Vec<Value>> {
 /// Once per frame: run what the finished dialog left to do, follow a running search, stop the search
 /// of a dialog that is gone, and with no dialog open open the dialog of the first queued document
 /// that is still open and still misses fonts.
-pub(crate) fn open_next(app: &mut VectorcraftApp) {
+pub(crate) fn open_next(app: &mut VectorwaraqApp) {
     let answered = app.dialogs().and_then(|d| d.with(|h| h.take::<MissingFontsDialog>()));
     if let Some(answer) = answered.and_then(DialogResult::ok) {
         settle(app, answer);
@@ -394,7 +394,7 @@ pub(crate) fn open_next(app: &mut VectorcraftApp) {
 
 /// Run what `answer` asks, and open the dialog again when it stays open (a search starts, a search
 /// stops, or the action failed: the status bar says why).
-fn settle(app: &mut VectorcraftApp, Answer { act, mut state }: Answer) {
+fn settle(app: &mut VectorwaraqApp, Answer { act, mut state }: Answer) {
     let search_folder = std::mem::take(&mut state.search_folder);
     state.discard = false;
     let done = match act {
@@ -425,14 +425,14 @@ fn settle(app: &mut VectorcraftApp, Answer { act, mut state }: Answer) {
 }
 
 /// Put the document `uid` at the front of the queue.
-fn queue_first(app: &mut VectorcraftApp, uid: u64) {
+fn queue_first(app: &mut VectorwaraqApp, uid: u64) {
     app.ui.pending_fonts.retain(|u| *u != uid);
     app.ui.pending_fonts.insert(0, uid);
 }
 
 /// While the open dialog's search runs: its progress into the dialog, and a frame again soon. A search
 /// started elsewhere since stopped this one.
-fn follow_open(app: &mut VectorcraftApp) {
+fn follow_open(app: &mut VectorwaraqApp) {
     let Some(dialogs) = app.dialogs() else { return };
     if !dialogs.with(|h| h.get::<MissingFontsDialog>().is_some_and(|d| d.state.searching())) {
         return;
@@ -459,17 +459,17 @@ fn follow(state: &mut State, r: &Value) -> Option<String> {
 }
 
 /// Stop the search the dialog started once the dialog is gone.
-fn stop_when_closed(app: &mut VectorcraftApp) {
+fn stop_when_closed(app: &mut VectorwaraqApp) {
     let Some(id) = app.ui.dialog_search else { return };
     let open = app.dialogs().is_some_and(|d| d.with(|h| h.get::<MissingFontsDialog>().is_some_and(|d| d.state.search == Some(id))));
     if !open {
         app.ui.dialog_search = None;
-        vectorcraft_engine::cmd::fontfiles::stop(&mut app.session, id);
+        vectorwaraq_engine::cmd::fontfiles::stop(&mut app.session, id);
     }
 }
 
 /// `ui.missingFontsDialog`: the dialog for the active document; with `folder`, searching it.
-pub(crate) fn open_command(app: &mut VectorcraftApp, folder: Option<String>) -> Result<Value, String> {
+pub(crate) fn open_command(app: &mut VectorwaraqApp, folder: Option<String>) -> Result<Value, String> {
     let uid = app.session.active().map(|d| d.uid).ok_or("no document open")?;
     match folder {
         Some(folder) => open_searching(app, uid, &folder),
@@ -482,7 +482,7 @@ pub(crate) fn open_command(app: &mut VectorcraftApp, folder: Option<String>) -> 
 }
 
 /// The dialog of the document `uid`, searching `folder`.
-fn open_searching(app: &mut VectorcraftApp, uid: u64, folder: &str) -> Result<Value, String> {
+fn open_searching(app: &mut VectorwaraqApp, uid: u64, folder: &str) -> Result<Value, String> {
     let mut dialog = dialog_for(app, uid).ok_or(NOTHING_MISSING)?;
     start_search(app, &mut dialog.state, folder)?;
     show_for(app, uid, dialog);
@@ -491,7 +491,7 @@ fn open_searching(app: &mut VectorcraftApp, uid: u64, folder: &str) -> Result<Va
 
 /// Show `dialog`, the dialog of the document `uid`, unless one is open: another document's Missing
 /// Fonts dialog asks first, and this one waits at the front of the queue.
-fn show_for(app: &mut VectorcraftApp, uid: u64, dialog: MissingFontsDialog) {
+fn show_for(app: &mut VectorwaraqApp, uid: u64, dialog: MissingFontsDialog) {
     app.ui.pending_fonts.retain(|u| *u != uid);
     let Some(dialogs) = app.dialogs() else { return };
     if dialogs.with(|h| h.open_unless_open(dialog).is_err()) {
@@ -501,14 +501,14 @@ fn show_for(app: &mut VectorcraftApp, uid: u64, dialog: MissingFontsDialog) {
 
 /// `ui.findFontsInFolder` (Type › Find Font's Find in Folder…): ask for a folder (or take
 /// `folder`), then open the dialog for the active document, searching it.
-pub(crate) fn find_in_folder_command(app: &mut VectorcraftApp, folder: Option<String>) -> Result<Value, String> {
+pub(crate) fn find_in_folder_command(app: &mut VectorwaraqApp, folder: Option<String>) -> Result<Value, String> {
     let uid = app.session.active().map(|d| d.uid).ok_or("no document open")?;
     find_in_folder_for(app, uid, folder)
 }
 
 /// [`find_in_folder_command`] for the document `uid`, which a dialog left open may not be the
 /// active one.
-fn find_in_folder_for(app: &mut VectorcraftApp, uid: u64, folder: Option<String>) -> Result<Value, String> {
+fn find_in_folder_for(app: &mut VectorwaraqApp, uid: u64, folder: Option<String>) -> Result<Value, String> {
     // Nothing to look for: no folder is asked for.
     dialog_for(app, uid).ok_or(NOTHING_MISSING)?;
     match folder {
@@ -522,7 +522,7 @@ fn find_in_folder_for(app: &mut VectorcraftApp, uid: u64, folder: Option<String>
 
 /// Start looking in `folder` for the files of the dialog's fonts; what an earlier search found is
 /// dropped.
-fn start_search(app: &mut VectorcraftApp, state: &mut State, folder: &str) -> Result<(), String> {
+fn start_search(app: &mut VectorwaraqApp, state: &mut State, folder: &str) -> Result<(), String> {
     let fonts: Vec<Value> = state.fonts.iter().map(|f| json!({ "family": f["family"], "style": f["style"] })).collect();
     let r = app.run("text.findFontFiles", json!({ "folder": folder, "fonts": fonts }))?;
     for k in ["found", "searched", "skipped", "unreadable", "stopped", "error"] {
@@ -598,15 +598,15 @@ pub(crate) fn progress(state: &Value) -> Vec<Label> {
 
 /// Find Fonts: Type › Find Font on the first font the document misses, to replace it. Find Font
 /// works on the active document; the dialog's may be another tab.
-fn find_fonts(app: &mut VectorcraftApp, uid: u64) -> Result<(), String> {
+fn find_fonts(app: &mut VectorwaraqApp, uid: u64) -> Result<(), String> {
     let index = app.session.documents().iter().position(|doc| doc.uid == uid).ok_or("that document is no longer open")?;
     app.run("document.activate", json!({ "index": index }))?;
     crate::find_font::open_on_missing(app);
     Ok(())
 }
 
-/// Add Fonts: copy the chosen files into VectorCraft's Fonts folder.
-fn add_fonts(app: &mut VectorcraftApp, chosen: &[Value]) -> Result<Value, String> {
+/// Add Fonts: copy the chosen files into VectorWaraq's Fonts folder.
+fn add_fonts(app: &mut VectorwaraqApp, chosen: &[Value]) -> Result<Value, String> {
     if chosen.is_empty() {
         return Err("choose the font files to add".into());
     }

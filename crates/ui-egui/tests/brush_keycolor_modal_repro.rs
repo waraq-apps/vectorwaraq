@@ -2,19 +2,19 @@
 //! while the dialog stays open, the release starts no stroke, and OK saves the sampled key.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use craft::ui::patterns::form_dialogs::{FieldValue, HostedParamDialog};
-use craft::ui::runtime::env::WindowKey;
-use craft::ui::shell::{WindowDialogs, embed};
+use waraq::ui::patterns::form_dialogs::{FieldValue, HostedParamDialog};
+use waraq::ui::runtime::env::WindowKey;
+use waraq::ui::shell::{WindowDialogs, embed};
 use egui::{Event, Modifiers, PointerButton, Pos2, RawInput, Rect, vec2};
 use serde_json::json;
-use vectorcraft_color::Color;
-use vectorcraft_engine::Session;
-use vectorcraft_geom::Point;
-use vectorcraft_ui_egui::VectorcraftApp;
+use vectorwaraq_color::Color;
+use vectorwaraq_engine::Session;
+use vectorwaraq_geom::Point;
+use vectorwaraq_ui_egui::VectorwaraqApp;
 
 const BRUSH: &str = "Original key-color fixture";
 
-fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<Event>) -> egui::FullOutput {
+fn frame(app: &mut VectorwaraqApp, ctx: &egui::Context, events: Vec<Event>) -> egui::FullOutput {
     let raw = RawInput { events, focused: true, screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1600.0, 1100.0))), ..Default::default() };
     embed::before_input(ctx, |out| app.frame_input(out));
     ctx.run_ui(raw, |ui| {
@@ -23,25 +23,25 @@ fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<Event>) -> e
     })
 }
 
-fn settle(app: &mut VectorcraftApp, ctx: &egui::Context) {
+fn settle(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     for _ in 0..4 {
         frame(app, ctx, vec![]).textures_delta.clear();
     }
 }
 
-fn sample_press(app: &mut VectorcraftApp, ctx: &egui::Context, at: Pos2, modifiers: Modifiers) {
+fn sample_press(app: &mut VectorwaraqApp, ctx: &egui::Context, at: Pos2, modifiers: Modifiers) {
     frame(app, ctx, vec![Event::ModifiersChanged(modifiers), Event::PointerMoved(at)]).textures_delta.clear();
     frame(app, ctx, vec![Event::PointerButton { pos: at, button: PointerButton::Primary, pressed: true, modifiers }]).textures_delta.clear();
 }
 
-fn click_at(app: &mut VectorcraftApp, ctx: &egui::Context, at: Pos2, modifiers: Modifiers) {
+fn click_at(app: &mut VectorwaraqApp, ctx: &egui::Context, at: Pos2, modifiers: Modifiers) {
     sample_press(app, ctx, at, modifiers);
     frame(app, ctx, vec![Event::PointerButton { pos: at, button: PointerButton::Primary, pressed: false, modifiers }]).textures_delta.clear();
     frame(app, ctx, vec![Event::ModifiersChanged(Modifiers::NONE)]).textures_delta.clear();
 }
 
 /// The screen bounds of the accessible nodes `pick` chooses, as the next frames report them.
-fn bounds_of(app: &mut VectorcraftApp, ctx: &egui::Context, pick: impl Fn(&egui::accesskit::Node) -> bool) -> Vec<Rect> {
+fn bounds_of(app: &mut VectorwaraqApp, ctx: &egui::Context, pick: impl Fn(&egui::accesskit::Node) -> bool) -> Vec<Rect> {
     for _ in 0..3 {
         let mut output = frame(app, ctx, vec![]);
         output.textures_delta.clear();
@@ -60,7 +60,7 @@ fn bounds_of(app: &mut VectorcraftApp, ctx: &egui::Context, pick: impl Fn(&egui:
     Vec::new()
 }
 
-fn click_control(app: &mut VectorcraftApp, ctx: &egui::Context, label: &str) {
+fn click_control(app: &mut VectorwaraqApp, ctx: &egui::Context, label: &str) {
     let bounds = bounds_of(app, ctx, |node| node.label() == Some(label));
     let control = bounds.first().copied().unwrap_or_else(|| panic!("missing Brush Options control: {label}"));
     click_at(app, ctx, control.center(), Modifiers::NONE);
@@ -68,13 +68,13 @@ fn click_control(app: &mut VectorcraftApp, ctx: &egui::Context, label: &str) {
 }
 
 /// Runs `f` on the open Brush Options.
-fn with_options<R>(app: &VectorcraftApp, ctx: &egui::Context, f: impl FnOnce(&mut HostedParamDialog) -> R) -> R {
+fn with_options<R>(app: &VectorwaraqApp, ctx: &egui::Context, f: impl FnOnce(&mut HostedParamDialog) -> R) -> R {
     let id = app.ui.brush_options.expect("Brush Options is open");
     WindowDialogs::of(ctx, &WindowKey::main()).with(|host| host.get_mut_by_id::<HostedParamDialog>(id).map(f)).expect("Brush Options is open")
 }
 
 /// The dialog's Key Color: the brush's colour as the dialog opened with it, or the one the eyedropper sampled.
-fn key_color(app: &VectorcraftApp, ctx: &egui::Context) -> Color {
+fn key_color(app: &VectorwaraqApp, ctx: &egui::Context) -> Color {
     with_options(app, ctx, |dialog| match dialog.fields().get("keyColor") {
         Some(FieldValue::Json(value)) => serde_json::from_value(value.clone()).ok(),
         Some(FieldValue::Color([r, g, b])) => Some(Color::rgb(*r, *g, *b)),
@@ -83,14 +83,14 @@ fn key_color(app: &VectorcraftApp, ctx: &egui::Context) -> Color {
     .expect("Key Color field")
 }
 
-fn open_options(app: &mut VectorcraftApp, ctx: &egui::Context) {
+fn open_options(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     app.run("ui.brushOptions", json!({"name": BRUSH})).unwrap();
     settle(app, ctx);
     assert_eq!(key_color(app, ctx), Color::BLACK, "the original brush has a black key, distinct from the blue canvas sample");
 }
 
 /// Turns on the Key Color row's eyedropper, as a click on it does; the pick arms the Eyedropper tool.
-fn arm_pick(app: &mut VectorcraftApp, ctx: &egui::Context) {
+fn arm_pick(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let id = app.ui.brush_options.expect("Brush Options is open");
     WindowDialogs::of(ctx, &WindowKey::main()).with(|host| host.set_json_field(ctx, id, "keyColorPick", json!(true))).unwrap();
     settle(app, ctx);
@@ -100,9 +100,9 @@ fn arm_pick(app: &mut VectorcraftApp, ctx: &egui::Context) {
 
 /// A document with a hue-shift art brush whose key is black and blue art at the returned screen
 /// point, Paintbrush chosen and Brush Options of the brush open.
-fn modal_fixture() -> (VectorcraftApp, egui::Context, Pos2) {
-    vectorcraft_ui_egui::i18n::set_current(vectorcraft_ui_egui::i18n::Lang::EN);
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn modal_fixture() -> (VectorwaraqApp, egui::Context, Pos2) {
+    vectorwaraq_ui_egui::i18n::set_current(vectorwaraq_ui_egui::i18n::Lang::EN);
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("paint.setFill", json!({"color": "#000000"})).unwrap();
     let art = app.run("shape.rectangle", json!({"x": 300, "y": 30, "width": 20, "height": 12})).unwrap()["id"].clone();
@@ -117,7 +117,7 @@ fn modal_fixture() -> (VectorcraftApp, egui::Context, Pos2) {
     app.ui.task_bar = false;
     app.ui.view.rulers = false;
     let ctx = egui::Context::default();
-    embed::install(&ctx, craft::ui::testing::install_spec(), &vectorcraft_ui_egui::ui_fonts()).unwrap();
+    embed::install(&ctx, waraq::ui::testing::install_spec(), &vectorwaraq_ui_egui::ui_fonts()).unwrap();
     ctx.enable_accesskit();
     for _ in 0..8 {
         frame(&mut app, &ctx, vec![]).textures_delta.clear();
@@ -137,7 +137,7 @@ fn modal_fixture() -> (VectorcraftApp, egui::Context, Pos2) {
     (app, ctx, at)
 }
 
-fn document_defaults(app: &VectorcraftApp) -> (serde_json::Value, vectorcraft_tools::PaintDefaults) {
+fn document_defaults(app: &VectorwaraqApp) -> (serde_json::Value, vectorwaraq_tools::PaintDefaults) {
     let state = app.session.active().unwrap();
     (
         json!({"document": state.doc, "selection": state.selection, "revision": state.revision,

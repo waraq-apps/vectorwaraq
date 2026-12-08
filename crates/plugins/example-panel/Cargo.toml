@@ -1,5 +1,5 @@
 [package]
-name = "vectorcraft-plugin-csv-rows"
+name = "vectorwaraq-plugin-csv-rows"
 description = "Example VectorWaraq WebAssembly panel plug-in: CSV Rows"
 version = "1.0.0"
 edition = "2024"

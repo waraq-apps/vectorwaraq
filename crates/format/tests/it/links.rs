@@ -1,13 +1,13 @@
-//! Linked images in `.vectorcraft` files: their link details round-trip, and an image only linked
+//! Linked images in `.vectorwaraq` files: their link details round-trip, and an image only linked
 //! images show is saved as its preview.
 
 use std::sync::Arc;
 
 use serde_json::Value;
-use vectorcraft_brush::{Brush, BrushKind, PatternBrush, Scatter};
-use vectorcraft_doc::{Document, ImageBlob, ImageObject, LinkInfo, Node, NodeId, NodeKind};
-use vectorcraft_format::{SaveOptions, base64_decode, load, save, save_with};
-use vectorcraft_geom::Affine;
+use vectorwaraq_brush::{Brush, BrushKind, PatternBrush, Scatter};
+use vectorwaraq_doc::{Document, ImageBlob, ImageObject, LinkInfo, Node, NodeId, NodeKind};
+use vectorwaraq_format::{SaveOptions, base64_decode, load, save, save_with};
+use vectorwaraq_geom::Affine;
 
 fn image(d: &mut Document, key: &str, link: Option<LinkInfo>) {
     let (id, layer) = (d.alloc_id(), d.layers[0].id);
@@ -69,7 +69,7 @@ fn brush_image(key: &str, link: Option<LinkInfo>) -> Node {
 
 /// Stores a scatter brush with `scatter` as its art and a pattern brush with `tile` as its side tile.
 fn brushes(d: &mut Document, scatter: Node, tile: Node) {
-    vectorcraft_brush::store(
+    vectorwaraq_brush::store(
         d,
         &[
             Brush { name: "Dots".into(), kind: BrushKind::Scatter(Scatter { art: scatter, ..Default::default() }) },
@@ -92,17 +92,17 @@ fn brush_only_link_saves_preview_unless_included() {
     d.images.insert("dot".into(), blob(&[1, 2, 3], Some(&[9])));
     d.images.insert("tile".into(), blob(&[4, 5, 6], Some(&[8])));
     brushes(&mut d, brush_image("dot", Some(LinkInfo::new("/work/dot.jpg"))), brush_image("tile", Some(LinkInfo::new("/work/tile.jpg"))));
-    let stored = d.unknown[vectorcraft_brush::DOC_KEY].clone();
+    let stored = d.unknown[vectorwaraq_brush::DOC_KEY].clone();
 
     let bytes = save(&d, false);
     let v: Value = serde_json::from_slice(&bytes).unwrap();
     assert_eq!(saved_image(&v, "dot"), (vec![9], Value::Bool(true)));
     assert_eq!(saved_image(&v, "tile"), (vec![8], Value::Bool(true)));
     let back = load(&bytes).unwrap();
-    assert_eq!(back.unknown[vectorcraft_brush::DOC_KEY], stored, "the brushes are saved as they were");
+    assert_eq!(back.unknown[vectorwaraq_brush::DOC_KEY], stored, "the brushes are saved as they were");
     assert!(back.mounted_art.is_empty());
     let mut links = vec![];
-    for b in vectorcraft_brush::library(&back) {
+    for b in vectorwaraq_brush::library(&back) {
         for art in b.art() {
             art.walk(&mut |n| {
                 if let NodeKind::Image(im) = &n.kind {
@@ -144,7 +144,7 @@ fn shared_brush_image_key_keeps_full_bytes_for_embedded_use() {
             });
         }
         assert_eq!(layer_links, [in_layer]);
-        let brush_links: Vec<Option<LinkInfo>> = vectorcraft_brush::library(&back)
+        let brush_links: Vec<Option<LinkInfo>> = vectorwaraq_brush::library(&back)
             .iter()
             .flat_map(|b| b.art().into_iter().map(|n| if let NodeKind::Image(im) = &n.kind { im.link.clone() } else { None }).collect::<Vec<_>>())
             .collect();

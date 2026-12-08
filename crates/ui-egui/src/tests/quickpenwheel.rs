@@ -1,19 +1,19 @@
 //! Ctrl+wheel over the canvas with the Quick Pen tool changes the arc size and leaves the view as it
 //! is; the arc size commands step it as `[` and `]` do.
 
-use craft::behavior::CanvasView;
-use craft::ui::canvas::{ViewCommands, ViewRequest};
+use waraq::behavior::CanvasView;
+use waraq::ui::canvas::{ViewCommands, ViewRequest};
 use egui::{Event, Modifiers, MouseWheelSource, MouseWheelUnit, Pos2, TouchPhase, vec2};
 use serde_json::json;
-use vectorcraft_doc::NodeKind;
-use vectorcraft_geom::SubPath;
-use vectorcraft_tools::{PointerEvent, PointerKind};
+use vectorwaraq_doc::NodeKind;
+use vectorwaraq_geom::SubPath;
+use vectorwaraq_tools::{PointerEvent, PointerKind};
 
 use super::taskbar::{Rig, on_canvas};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.select_tool("quickPen");
     app.run("tool.setOption", json!({"key": "action", "value": "sharpArc"})).unwrap();
@@ -75,7 +75,7 @@ fn click_doc(rig: &Rig, x: f64, y: f64) {
     }
 }
 
-fn paths(app: &VectorcraftApp) -> Vec<SubPath> {
+fn paths(app: &VectorwaraqApp) -> Vec<SubPath> {
     let mut v = vec![];
     app.session.active().unwrap().doc.walk(|n| {
         if let NodeKind::Path { path, .. } = &n.kind {
@@ -148,13 +148,13 @@ fn the_first_ctrl_wheel_frame_keeps_the_view_and_pointer() {
         let point = rig.app().hover_doc.expect("the pointer is over the canvas");
         let win = crate::doc_windows::current(&rig.app()).unwrap();
         let id = crate::canvas::canvas_id(win);
-        let shown = craft::ui::canvas::ToolHost::shown_space(rig.fx.ctx(), id).unwrap().view;
+        let shown = waraq::ui::canvas::ToolHost::shown_space(rig.fx.ctx(), id).unwrap().view;
         rig.fx.frame(vec![notch(1.0, ctrl())]);
         assert_eq!(arc_size(rig), 195.0);
         assert_eq!(view(rig).zoom, still.zoom, "the first share keeps the zoom");
         assert_eq!(view(rig).center, still.center, "the first share keeps the pan");
         assert_eq!(view(rig).rect, still.rect, "the content stays inside the rulers");
-        assert_eq!(craft::ui::canvas::ToolHost::shown_space(rig.fx.ctx(), id).unwrap().view, shown, "the tool host sees the saved view");
+        assert_eq!(waraq::ui::canvas::ToolHost::shown_space(rig.fx.ctx(), id).unwrap().view, shown, "the tool host sees the saved view");
         assert_eq!(rig.app().hover_doc, Some(point), "the tool host uses the saved view in the same frame");
     });
 }
@@ -240,14 +240,14 @@ fn opposite_notches_use_the_frameworks_reported_net_motion() {
         rig.fx.frame(vec![Event::PointerMoved(center(rig) + vec2(80.0, 40.0))]);
         let win = crate::doc_windows::current(&rig.app()).unwrap();
         let id = crate::canvas::canvas_id(win);
-        let shown = craft::ui::canvas::ToolHost::shown_space(rig.fx.ctx(), id).unwrap().view;
+        let shown = waraq::ui::canvas::ToolHost::shown_space(rig.fx.ctx(), id).unwrap().view;
         for (start, notches, expected) in
             [(345, vec![1.0, -1.0], 345.0), (345, vec![1.0, 1.0, -1.0], 345.0), (180, vec![1.0, -1.0], 180.0), (180, vec![1.0, 1.0, -1.0], 195.0)]
         {
             rig.app().run("tool.setOption", json!({"key": "turn", "value": start})).unwrap();
             rig.fx.frame(notches.into_iter().map(|dy| notch(dy, ctrl())).collect());
             assert_eq!(arc_size(rig), expected, "the framework reports net lines, including at the arc limit");
-            assert_eq!(craft::ui::canvas::ToolHost::shown_space(rig.fx.ctx(), id).unwrap().view, shown, "mixed notches keep the tool host's view");
+            assert_eq!(waraq::ui::canvas::ToolHost::shown_space(rig.fx.ctx(), id).unwrap().view, shown, "mixed notches keep the tool host's view");
             rig.fx.advance(1.5);
             rig.fx.frame(vec![]);
         }
@@ -358,7 +358,7 @@ fn ctrl_wheel_with_another_tool_moves_the_view() {
 #[test]
 fn the_arc_size_commands_step_within_the_range() {
     let mut app = app();
-    let arc = |app: &VectorcraftApp| app.session.tool_options()["turn"].as_f64().unwrap();
+    let arc = |app: &VectorwaraqApp| app.session.tool_options()["turn"].as_f64().unwrap();
     assert_eq!(app.run("tool.quickPen.arcLarger", json!({})).unwrap(), json!(true));
     assert_eq!(arc(&app), 195.0);
     assert_eq!(app.run("tool.quickPen.arcSmaller", json!({})).unwrap(), json!(true));
@@ -370,7 +370,7 @@ fn the_arc_size_commands_step_within_the_range() {
     assert_eq!(app.run("tool.quickPen.arcLarger", json!({})).unwrap(), json!(false), "360° is past 359°");
     assert_eq!(arc(&app), 345.0);
 
-    let v = vectorcraft_engine::ViewInfo { smart_guides: false, ..Default::default() };
+    let v = vectorwaraq_engine::ViewInfo { smart_guides: false, ..Default::default() };
     for kind in [PointerKind::Down, PointerKind::Up] {
         app.session.pointer(&PointerEvent::new(kind, 100.0, 150.0), v).unwrap();
     }

@@ -11,26 +11,26 @@
 
 use std::sync::Arc;
 
-use craft::behavior::{DisplayOrder, ItemSource, Selection};
-use craft::host::PickRequest;
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, clicked};
-use craft::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, FieldRefusal, StackDialog, dialog_id};
-use craft::ui::display::{Shade, Text};
-use craft::ui::form::Field;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::{List, ListRow};
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::style::TypeRole;
-use craft::ui::text::SelectableText;
+use waraq::behavior::{DisplayOrder, ItemSource, Selection};
+use waraq::host::PickRequest;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, clicked};
+use waraq::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, FieldRefusal, StackDialog, dialog_id};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::style::TypeRole;
+use waraq::ui::text::SelectableText;
 use serde_json::{Value, json};
-use vectorcraft_doc::Unit;
-use vectorcraft_engine::cmd::perspgrid::{PRESET_EXTS, PRESET_FORMAT};
-use vectorcraft_tools::distort::perspective::GridDefinition;
-use vectorcraft_tools::distort::perspective::define::{BUILTINS, is_builtin};
+use vectorwaraq_doc::Unit;
+use vectorwaraq_engine::cmd::perspgrid::{PRESET_EXTS, PRESET_FORMAT};
+use vectorwaraq_tools::distort::perspective::GridDefinition;
+use vectorwaraq_tools::distort::perspective::define::{BUILTINS, is_builtin};
 
 use super::perspective_grid::word;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::file_asks::{self, Owner};
 use crate::menus::{Node, c, cp};
 use crate::panels::label_or_name;
@@ -250,7 +250,7 @@ impl StackDialog for PresetsDialog {
 }
 
 /// Open the presets manager on `selected` (default: the first preset).
-pub fn open(app: &mut VectorcraftApp, selected: Option<&str>) {
+pub fn open(app: &mut VectorwaraqApp, selected: Option<&str>) {
     let dialog = PresetsDialog::new(selected.unwrap_or(BUILTINS[0].0), app.session.perspective_presets());
     match app.dialogs() {
         Some(dialogs) => {
@@ -261,17 +261,17 @@ pub fn open(app: &mut VectorcraftApp, selected: Option<&str>) {
 }
 
 /// Runs `f` on the open presets manager.
-fn with_dialog<R>(app: &VectorcraftApp, f: impl FnOnce(&mut PresetsDialog) -> R) -> Option<R> {
+fn with_dialog<R>(app: &VectorwaraqApp, f: impl FnOnce(&mut PresetsDialog) -> R) -> Option<R> {
     app.dialogs()?.with(|host| host.get_mut::<PresetsDialog>().map(f))
 }
 
-fn select(app: &VectorcraftApp, name: &str) {
+fn select(app: &VectorwaraqApp, name: &str) {
     with_dialog(app, |d| d.selected = name.to_owned());
 }
 
 /// Once a frame: gives the open manager the app's presets and runs the button it was pressed with, outside the
 /// host's lock.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     if app.dialogs().is_none_or(|dialogs| dialogs.with(|host| host.get::<PresetsDialog>().is_none())) {
         return;
     }
@@ -287,7 +287,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
     }
 }
 
-pub(super) fn run(app: &mut VectorcraftApp, act: Action, current: &str) -> Result<(), String> {
+pub(super) fn run(app: &mut VectorwaraqApp, act: Action, current: &str) -> Result<(), String> {
     match act {
         Action::Select(name) => select(app, &name),
         // The editor replaces this dialog; its OK comes back here.
@@ -333,7 +333,7 @@ pub(super) fn run(app: &mut VectorcraftApp, act: Action, current: &str) -> Resul
 // ---------- the One/Two/Three Point Perspective menus ----------
 
 /// The saved preset a slot id (`ui.perspectiveUserPreset2.1`) stands for.
-pub fn slot_preset(app: &VectorcraftApp, id: &str) -> Option<String> {
+pub fn slot_preset(app: &VectorwaraqApp, id: &str) -> Option<String> {
     let (kind, n) = id.strip_prefix(SLOT)?.split_once('.')?;
     let (kind, n): (u8, usize) = (kind.parse().ok()?, n.parse().ok()?);
     app.session.prefs.perspective_presets.iter().filter(|p| p.kind == kind).nth(n.checked_sub(1)?).map(|p| p.name.clone())

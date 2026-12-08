@@ -9,7 +9,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use egui::{Event, Key, Pos2, Rect, ViewportCommand, ViewportId, pos2, vec2};
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::*;
 
@@ -142,7 +142,7 @@ impl Host {
 }
 
 struct Harness {
-    app: VectorcraftApp,
+    app: VectorwaraqApp,
     ctx: egui::Context,
     host: Rc<RefCell<Host>>,
 }
@@ -154,7 +154,7 @@ impl Harness {
         egui::Context::set_immediate_viewport_renderer(move |ctx, viewport| Host::render(&shared, ctx, viewport));
         let ctx = crate::testing::ui_context();
         ctx.set_embed_viewports(false);
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         let mut h = Self { app, ctx, host };
         h.frames(3);
@@ -331,14 +331,14 @@ fn keys_typed_in_a_native_window_run_the_main_windows_shortcuts() {
 
 /// A stand-in for the platform menu bar: the key equivalents it reports.
 #[derive(Clone, Default)]
-struct FakeMenu(Rc<RefCell<Vec<craft::menu::Event>>>);
+struct FakeMenu(Rc<RefCell<Vec<waraq::menu::Event>>>);
 
-impl craft::menu::Backend for FakeMenu {
-    fn sync(&mut self, _bar: &craft::menu::MenuBar) {}
-    fn drain(&mut self) -> Vec<craft::menu::Event> {
+impl waraq::menu::Backend for FakeMenu {
+    fn sync(&mut self, _bar: &waraq::menu::MenuBar) {}
+    fn drain(&mut self) -> Vec<waraq::menu::Event> {
         std::mem::take(&mut self.0.borrow_mut())
     }
-    fn attach(&mut self, _dispatch: craft::menu::Dispatch) {}
+    fn attach(&mut self, _dispatch: waraq::menu::Dispatch) {}
 }
 
 /// The native menu's Undo and Redo key equivalents, made while a floating panel's or a floating toolbar's OS window
@@ -349,7 +349,7 @@ fn native_undo_and_redo_from_a_floating_window_change_the_document_once() {
         let mut h = Harness::new();
         h.ctx.set_os(egui::os::OperatingSystem::Mac);
         let menu = FakeMenu::default();
-        h.app.services.native_menu = Some(craft::menu::NativeMenu::new(Box::new(menu.clone())));
+        h.app.services.native_menu = Some(waraq::menu::NativeMenu::new(Box::new(menu.clone())));
         let viewport = if what == "panel" {
             h.float("swatches")
         } else {
@@ -363,17 +363,17 @@ fn native_undo_and_redo_from_a_floating_window_change_the_document_once() {
         };
         let [first, second] = [10, 80].map(|x| {
             let id = h.app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 50, "height": 40})).unwrap()["id"].as_u64().unwrap();
-            vectorcraft_doc::NodeId(id)
+            vectorwaraq_doc::NodeId(id)
         });
         h.frames(2);
-        let host = craft::ui::runtime::windows::WindowHost::of(&h.ctx);
+        let host = waraq::ui::runtime::windows::WindowHost::of(&h.ctx);
         assert!(host.key_window() == viewport && !host.typing(), "{what}: the floating window has the keys, with no field typing");
         let present = |h: &Harness| {
             let doc = &h.app.session.active().unwrap().doc;
             [first, second].map(|id| doc.node(id).is_some())
         };
         for (chord, shift, after) in [("Cmd+Z", false, [true, false]), ("Cmd+Shift+Z", true, [true, true])] {
-            menu.0.borrow_mut().push(craft::menu::Event::Key(craft::menu::Chord::parse(chord).unwrap()));
+            menu.0.borrow_mut().push(waraq::menu::Event::Key(waraq::menu::Chord::parse(chord).unwrap()));
             h.frame(vec![]);
             // The key-up reaches the window that has the keys.
             let modifiers = egui::Modifiers { mac_cmd: true, command: true, shift, ..Default::default() };
@@ -480,7 +480,7 @@ fn art_dragged_from_the_canvas_onto_a_native_panel_window_drops_there() {
     let mut h = Harness::new();
     h.ctx.enable_accesskit();
     let id = h.app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 40})).unwrap()["id"].as_u64().unwrap();
-    let id = vectorcraft_doc::NodeId(id);
+    let id = vectorwaraq_doc::NodeId(id);
     let viewport = h.float("graphicStyles");
     h.host.borrow_mut().focus = ViewportId::ROOT;
     h.frames(2);
@@ -488,7 +488,7 @@ fn art_dragged_from_the_canvas_onto_a_native_panel_window_drops_there() {
     let art = |h: &Harness| format!("{:?}", h.app.session.active().unwrap().doc.node(id).map(|n| &n.kind));
     let before = art(&h);
     let view = h.app.canvas_view().expect("the canvas was drawn");
-    let from = view.to_screen(vectorcraft_geom::Point::new(35.0, 30.0));
+    let from = view.to_screen(vectorwaraq_geom::Point::new(35.0, 30.0));
     // The first style's tile, found by its name: the panel takes art dropped onto a style or between styles.
     let first = h.app.session.active().unwrap().doc.graphic_styles[0].name.clone();
     let to = {
@@ -685,7 +685,7 @@ fn a_window_menu_panel_stays_shown_while_art_is_selected_and_moved() {
         h.app.ui.view.snap_to_grid = false;
         h.app.ui.view.snap_to_pixel = false;
         let id = h.app.run("shape.rectangle", json!({"x": 280, "y": 180, "width": 60, "height": 50})).unwrap()["id"].as_u64().unwrap();
-        let id = vectorcraft_doc::NodeId(id);
+        let id = vectorwaraq_doc::NodeId(id);
         h.app.run("select.none", json!({})).unwrap();
         h.app.run(command, params).unwrap();
         h.frames(4);
@@ -699,7 +699,7 @@ fn a_window_menu_panel_stays_shown_while_art_is_selected_and_moved() {
         let before = corner(&h);
         let undo = h.app.session.active().unwrap().history.undo.len();
         let view = h.app.canvas_view().expect("the canvas was drawn");
-        let from = view.to_screen(vectorcraft_geom::Point::new(310.0, 205.0));
+        let from = view.to_screen(vectorwaraq_geom::Point::new(310.0, 205.0));
         let to = from + vec2(-40.0, 30.0);
         let window = h.host.borrow().windows[&viewport].rect.translate(-ORIGIN.to_vec2());
         assert!(view.rect.contains(from) && view.rect.contains(to), "{panel}: the move stays on the canvas");

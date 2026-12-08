@@ -13,11 +13,11 @@
 //! Backspace removes the selected point.
 
 use serde_json::{Value, json};
-use vectorcraft_color::freeform::LineHit;
-use vectorcraft_color::{Color, Freeform, FreeformMode, FreeformPoint};
-use vectorcraft_doc::NodeId;
-use vectorcraft_doc::hit::{HitOptions, hit_test, hit_test_visible_skipping};
-use vectorcraft_geom::{Point, Shape, Vec2};
+use vectorwaraq_color::freeform::LineHit;
+use vectorwaraq_color::{Color, Freeform, FreeformMode, FreeformPoint};
+use vectorwaraq_doc::NodeId;
+use vectorwaraq_doc::hit::{HitOptions, hit_test, hit_test_visible_skipping};
+use vectorwaraq_geom::{Point, Shape, Vec2};
 
 use super::paint_owner;
 use crate::{Action, Cursor, Overlay, ToolContext, ToolKey};
@@ -98,7 +98,7 @@ impl Annotator {
         if let Some(i) = self.selected(cx) {
             let (r, handle) = self.ring(cx, i);
             if r > 0.0 {
-                let path = vectorcraft_geom::kurbo::Circle::new(f.points[i].at, r).to_path(cx.tol(0.25));
+                let path = vectorwaraq_geom::kurbo::Circle::new(f.points[i].at, r).to_path(cx.tol(0.25));
                 o.push(Overlay::Path { path, color: LINE, width: 1.0, dashed: true });
             }
             o.push(Overlay::Handle { p: handle, color: LINE });
@@ -113,10 +113,10 @@ impl Annotator {
 }
 
 /// The segment a click at `to` would add to the line drawn from point `from`.
-fn rubber_band(f: &Freeform, from: usize, to: Point) -> vectorcraft_geom::BezPath {
+fn rubber_band(f: &Freeform, from: usize, to: Point) -> vectorwaraq_geom::BezPath {
     let mut f = f.clone();
     let i = f.add_point(FreeformPoint::new(to, Color::BLACK));
-    let mut bp = vectorcraft_geom::BezPath::new();
+    let mut bp = vectorwaraq_geom::BezPath::new();
     if let Some(c) = f.connect(from, i).and_then(|l| f.segments(l).into_iter().find(|c| c.p0 == to || c.p3 == to)) {
         bp.move_to(c.p0);
         bp.curve_to(c.p1, c.p2, c.p3);
@@ -190,11 +190,11 @@ fn on_art(cx: &ToolContext, p: Point) -> bool {
 fn on_object(cx: &ToolContext, id: NodeId, p: Point) -> bool {
     let Some(n) = cx.doc.node(id) else { return false };
     let ancestry = cx.doc.ancestry(id).unwrap_or_default();
-    let contains = |shapes: &[(vectorcraft_geom::BezPath, vectorcraft_geom::FillRule)]| {
-        shapes.iter().any(|(bp, rule)| vectorcraft_geom::hit::fill_contains(bp, *rule, p))
+    let contains = |shapes: &[(vectorwaraq_geom::BezPath, vectorwaraq_geom::FillRule)]| {
+        shapes.iter().any(|(bp, rule)| vectorwaraq_geom::hit::fill_contains(bp, *rule, p))
     };
     // A mask with a live effect clips by the effect's result, which the hit test below measures.
-    let plain = |clip: &vectorcraft_doc::Node| {
+    let plain = |clip: &vectorwaraq_doc::Node| {
         let mut effects = false;
         clip.walk(&mut |c| {
             effects |= c.appearance.effects.iter().any(|e| e.visible) || c.appearance.items.iter().any(|i| i.effects().iter().any(|e| e.visible));
@@ -205,7 +205,7 @@ fn on_object(cx: &ToolContext, id: NodeId, p: Point) -> bool {
         ancestry.iter().filter_map(|a| cx.doc.node(*a)).filter(|a| a.clips()).all(|a| {
             a.children()
                 .and_then(|c| c.first())
-                .is_none_or(|clip| clip.id == id || plain(clip) && contains(&vectorcraft_doc::hit::clip_regions(clip)))
+                .is_none_or(|clip| clip.id == id || plain(clip) && contains(&vectorwaraq_doc::hit::clip_regions(clip)))
         })
     };
     if contains(&n.clip_shapes(None)) && unmasked() {
@@ -387,14 +387,14 @@ mod tests {
     use super::*;
     use crate::testutil::*;
     use crate::{PointerEvent, PointerKind, Tool};
-    use vectorcraft_color::{FreeformPoint, Gradient, GradientKind, GradientPaint, Paint};
-    use vectorcraft_doc::{Document, Selection};
+    use vectorwaraq_color::{FreeformPoint, Gradient, GradientKind, GradientPaint, Paint};
+    use vectorwaraq_doc::{Document, Selection};
 
     /// The test rectangle (100..200) with three points; `lines` mode joins new ones.
     fn doc(mode: FreeformMode) -> (Document, Selection) {
         let (mut d, id) = doc_with_rect();
         let mut g = GradientPaint::new(Gradient { kind: GradientKind::Freeform, ..Default::default() });
-        let pt = |x, y| FreeformPoint { spread: 0.2, ..FreeformPoint::new(Point::new(x, y), vectorcraft_color::Color::rgb(1.0, 0.0, 0.0)) };
+        let pt = |x, y| FreeformPoint { spread: 0.2, ..FreeformPoint::new(Point::new(x, y), vectorwaraq_color::Color::rgb(1.0, 0.0, 0.0)) };
         g.freeform = Some(Freeform { points: vec![pt(120.0, 120.0), pt(180.0, 120.0), pt(150.0, 180.0)], lines: vec![vec![0, 1]], mode });
         d.node_mut(id).unwrap().appearance.set_fill(Paint::Gradient(Box::new(g)));
         let mut s = Selection::default();
@@ -502,8 +502,8 @@ mod tests {
         let (mut d, s) = doc(FreeformMode::Lines);
         // Unselected art over the object's lower right corner and past it.
         let (l, top) = (d.layers[0].id, d.alloc_id());
-        let rect = vectorcraft_geom::shapes::rectangle(vectorcraft_geom::Rect::new(160.0, 160.0, 230.0, 230.0));
-        d.insert(Some(l), 1, vectorcraft_doc::Node::path(top, rect, vectorcraft_doc::Appearance::default_art())).unwrap();
+        let rect = vectorwaraq_geom::shapes::rectangle(vectorwaraq_geom::Rect::new(160.0, 160.0, 230.0, 230.0));
+        d.insert(Some(l), 1, vectorwaraq_doc::Node::path(top, rect, vectorwaraq_doc::Appearance::default_art())).unwrap();
         let p = paint();
         let mut cx = cx(&d, &s, &p);
         let mut t = GradientTool::default();
@@ -539,7 +539,7 @@ mod tests {
             let id = s.objects[0];
             d.node_mut(id).unwrap().appearance.stroke_mut().unwrap().width = 20.0;
             let l = d.layers[0].id;
-            if let vectorcraft_doc::NodeKind::Layer { preview: p, .. } = &mut d.node_mut(l).unwrap().kind {
+            if let vectorwaraq_doc::NodeKind::Layer { preview: p, .. } = &mut d.node_mut(l).unwrap().kind {
                 *p = preview;
             }
             let p = paint();
@@ -564,7 +564,7 @@ mod tests {
     #[test]
     fn the_part_a_mask_hides_is_off_the_object() {
         use std::sync::Arc;
-        use vectorcraft_doc::{Appearance, Node, NodeKind};
+        use vectorwaraq_doc::{Appearance, Node, NodeKind};
         let (d0, s0) = doc(FreeformMode::Lines);
         let mut obj = d0.node(s0.objects[0]).unwrap().clone();
         let mut d = Document::new(500.0, 500.0);
@@ -572,7 +572,7 @@ mod tests {
         let (group, clip, id) = (d.alloc_id(), d.alloc_id(), d.alloc_id());
         obj.id = id;
         let mask =
-            Node::path(clip, vectorcraft_geom::shapes::rectangle(vectorcraft_geom::Rect::new(100.0, 100.0, 160.0, 200.0)), Appearance::default_art());
+            Node::path(clip, vectorwaraq_geom::shapes::rectangle(vectorwaraq_geom::Rect::new(100.0, 100.0, 160.0, 200.0)), Appearance::default_art());
         d.insert(Some(l), 0, Node::new(group, NodeKind::Group { children: vec![Arc::new(mask), Arc::new(obj)], clip: true })).unwrap();
         let mut s = Selection::default();
         s.add(id);
@@ -593,7 +593,7 @@ mod tests {
     fn the_fill_counts_in_outline_view_and_with_path_only_selection() {
         let (mut d, s) = doc(FreeformMode::Lines);
         let l = d.layers[0].id;
-        if let vectorcraft_doc::NodeKind::Layer { preview, .. } = &mut d.node_mut(l).unwrap().kind {
+        if let vectorwaraq_doc::NodeKind::Layer { preview, .. } = &mut d.node_mut(l).unwrap().kind {
             *preview = false;
         }
         let p = paint();

@@ -307,17 +307,17 @@ fn native_save_and_preserve_editing_keep_the_angle_and_svg_leaves_it_out() {
     let svg = svg["text"]
         .as_str()
         .map(str::to_string)
-        .unwrap_or_else(|| String::from_utf8_lossy(&vectorcraft_format::base64_decode(svg["dataBase64"].as_str().unwrap()).unwrap()).into_owned());
+        .unwrap_or_else(|| String::from_utf8_lossy(&vectorwaraq_format::base64_decode(svg["dataBase64"].as_str().unwrap()).unwrap()).into_owned());
     assert!(svg.contains("<svg"), "{svg}");
     assert!(!svg.contains("fold-angle"), "{svg}");
     // An SVG with Preserve Editing reopens as the document it carries, the angle with it.
     let editing = s.execute("document.serialize", &json!({"format": "svg", "preserveEditing": true})).unwrap();
     let editing = editing["text"].as_str().unwrap().to_string();
     let mut t = Session::new();
-    t.execute("document.open", &json!({"name": "box.svg", "dataBase64": vectorcraft_format::base64_encode(editing.as_bytes())})).unwrap();
+    t.execute("document.open", &json!({"name": "box.svg", "dataBase64": vectorwaraq_format::base64_encode(editing.as_bytes())})).unwrap();
     assert_eq!(stored(&t, creases[0]).as_deref(), Some("120"));
-    let saved = s.execute("document.export", &json!({"format": "vectorcraft"})).unwrap();
-    s.execute("document.open", &json!({"name": "box.vectorcraft", "dataBase64": saved["dataBase64"]})).unwrap();
+    let saved = s.execute("document.export", &json!({"format": "vectorwaraq"})).unwrap();
+    s.execute("document.open", &json!({"name": "box.vectorwaraq", "dataBase64": saved["dataBase64"]})).unwrap();
     assert_eq!(stored(&s, creases[0]).as_deref(), Some("120"));
     let r = s.execute("addon.packaging.fold", &json!({})).unwrap();
     let angles: Vec<f64> = r["hinges"].as_array().unwrap().iter().map(|h| h["angle"].as_f64().unwrap()).collect();

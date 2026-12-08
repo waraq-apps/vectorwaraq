@@ -7,22 +7,22 @@
 use std::cell::RefCell;
 
 // PLAN: the framework import paths below are assumed from the crate names; adjust to the app's re-exports.
-use craft::behavior::Selection;
-use craft::host::{PickKind, PickRequest};
-use craft::text::ui::style_panel::{TextStyleAction, TextStyleKind, TextStyleRow, TextStylesPanel};
-use craft::ui::contract::Bind;
-use craft::ui::menu::PanelRow;
-use craft::ui::runtime::commands::{CommandRef, CommandState, CommandStates};
+use waraq::behavior::Selection;
+use waraq::host::{PickKind, PickRequest};
+use waraq::text::ui::style_panel::{TextStyleAction, TextStyleKind, TextStyleRow, TextStylesPanel};
+use waraq::ui::contract::Bind;
+use waraq::ui::menu::PanelRow;
+use waraq::ui::runtime::commands::{CommandRef, CommandState, CommandStates};
 use egui::Ui;
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::Document;
-use vectorcraft_engine::cmd::{fileio, textstyles};
+use vectorwaraq_doc::Document;
+use vectorwaraq_engine::cmd::{fileio, textstyles};
 
 use super::character::{end_typing, shared, text_editing, text_style};
 use super::memo::Memo;
 use super::paragraph::shared_para;
 use super::selection_len;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::file_asks::{self, Owner};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -81,7 +81,7 @@ pub(crate) struct StylesPanel {
 /// The styles highlighted in the panel, in the order they were picked, among the styles `listed`; a
 /// highlight made in another document is dropped. A highlight made before the panel first read one (an
 /// action from the panel menu before the list drew) is the active document's.
-fn highlighted(app: &mut VectorcraftApp, kind: Kind, listed: &[&str]) -> Vec<String> {
+fn highlighted(app: &mut VectorwaraqApp, kind: Kind, listed: &[&str]) -> Vec<String> {
     let document = app.session.active().map(|st| st.uid);
     let panel = app.ui.text_styles.of(kind);
     if panel.document.is_some_and(|made| Some(made) != document) {
@@ -93,7 +93,7 @@ fn highlighted(app: &mut VectorcraftApp, kind: Kind, listed: &[&str]) -> Vec<Str
 }
 
 /// Highlights `names` in the panel; the first of them leads.
-fn set_highlighted(app: &mut VectorcraftApp, kind: Kind, names: Vec<String>) {
+fn set_highlighted(app: &mut VectorwaraqApp, kind: Kind, names: Vec<String>) {
     let panel = app.ui.text_styles.of(kind);
     panel.lead = names.first().cloned();
     panel.anchor = panel.lead.clone();
@@ -101,7 +101,7 @@ fn set_highlighted(app: &mut VectorcraftApp, kind: Kind, names: Vec<String>) {
 }
 
 /// Highlights the styles the panel just made and scrolls the first one's row into view.
-fn highlight_made(app: &mut VectorcraftApp, kind: Kind, names: Vec<String>) {
+fn highlight_made(app: &mut VectorwaraqApp, kind: Kind, names: Vec<String>) {
     let first = names.first().cloned();
     set_highlighted(app, kind, names);
     app.ui.text_styles.of(kind).reveal = first;
@@ -109,7 +109,7 @@ fn highlight_made(app: &mut VectorcraftApp, kind: Kind, names: Vec<String>) {
 
 /// Duplicates the styles `names` (`charStyle.duplicate`, `paraStyle.duplicate`) in one undo step
 /// and highlights the copies; none runs nothing.
-fn duplicate(app: &mut VectorcraftApp, kind: Kind, names: &[String]) {
+fn duplicate(app: &mut VectorwaraqApp, kind: Kind, names: &[String]) {
     if names.is_empty() {
         return;
     }
@@ -127,7 +127,7 @@ fn duplicate(app: &mut VectorcraftApp, kind: Kind, names: &[String]) {
 }
 
 /// (name, attrs, uses) for every style, Normal first, listed once per document version.
-fn styles(app: &mut VectorcraftApp, kind: Kind) -> Vec<(String, Map<String, Value>, u64)> {
+fn styles(app: &mut VectorwaraqApp, kind: Kind) -> Vec<(String, Map<String, Value>, u64)> {
     thread_local! {
         static MEMO: RefCell<[Memo<Document, Value>; 2]> = RefCell::new([Memo::default(), Memo::default()]);
     }
@@ -163,7 +163,7 @@ thread_local! {
 /// The style name (`None`: the Normal style) that every character the panel acts on has (paragraph
 /// styles: every paragraph), with the Selection tool in every frame of the selected stories;
 /// `None` when they differ or no type is selected.
-fn current(app: &VectorcraftApp, kind: Kind) -> Option<Option<String>> {
+fn current(app: &VectorwaraqApp, kind: Kind) -> Option<Option<String>> {
     match kind {
         Kind::Char => shared(app, |s| s.style_name.clone()),
         Kind::Para => shared_para(app, |p| p.style_name.clone()),
@@ -172,7 +172,7 @@ fn current(app: &VectorcraftApp, kind: Kind) -> Option<Option<String>> {
 
 /// Whether any character (paragraph styles: paragraph) the panel acts on differs from the style
 /// attributes `attrs` in one of them.
-fn has_overrides(app: &VectorcraftApp, kind: Kind, attrs: &Map<String, Value>) -> bool {
+fn has_overrides(app: &VectorwaraqApp, kind: Kind, attrs: &Map<String, Value>) -> bool {
     let differs = |m: Map<String, Value>| attrs.iter().any(|(k, v)| m.get(k) != Some(v));
     let same = match kind {
         Kind::Char => shared(app, |s| differs(textstyles::char_attrs(s))),
@@ -183,7 +183,7 @@ fn has_overrides(app: &VectorcraftApp, kind: Kind, attrs: &Map<String, Value>) -
 
 /// Parameters targeting the selection: the Type tool's selected characters (paragraph styles: the
 /// paragraphs its selection or caret touches), or the selected objects.
-fn target(app: &VectorcraftApp, kind: Kind, mut p: Value) -> Value {
+fn target(app: &VectorwaraqApp, kind: Kind, mut p: Value) -> Value {
     if let Some((id, a, b)) = text_editing(app) {
         p["id"] = json!(id.0);
         if kind == Kind::Para || b > a {
@@ -197,7 +197,7 @@ fn target(app: &VectorcraftApp, kind: Kind, mut p: Value) -> Value {
 /// [`target`] for applying a style: after Select All in threaded text, all the text of every
 /// frame of the story; with the Selection tool, every frame of the selected stories
 /// ([`super::character::selected_stories`]).
-fn apply_target(app: &VectorcraftApp, kind: Kind, mut p: Value) -> Value {
+fn apply_target(app: &VectorwaraqApp, kind: Kind, mut p: Value) -> Value {
     if text_editing(app).is_none() {
         super::character::target_selected_stories(app, &mut p);
         return p;
@@ -213,7 +213,7 @@ fn apply_target(app: &VectorcraftApp, kind: Kind, mut p: Value) -> Value {
 
 /// Open New Character Style (`Kind::Para`: New Paragraph Style) to name a style made from the
 /// selected text: `ui.newCharStyle` and `ui.newParaStyle`.
-pub(crate) fn open_new(app: &mut VectorcraftApp, kind: Kind) -> Result<Value, String> {
+pub(crate) fn open_new(app: &mut VectorwaraqApp, kind: Kind) -> Result<Value, String> {
     // A later typing preview must not restore the document from before this capture.
     end_typing(app);
     let t = target(app, kind, json!({}));
@@ -222,14 +222,14 @@ pub(crate) fn open_new(app: &mut VectorcraftApp, kind: Kind) -> Result<Value, St
 
 /// Opens `name`'s options: Character Style Options for a character style, Paragraph Style Options
 /// for a paragraph style.
-fn open_style_options(app: &mut VectorcraftApp, kind: Kind, name: &str) {
+fn open_style_options(app: &mut VectorwaraqApp, kind: Kind, name: &str) {
     let command = if kind == Kind::Char { "ui.charStyleOptions" } else { "ui.paraStyleOptions" };
     app.run(command, json!({ "name": name })).ok();
 }
 
 /// Takes the style a New style dialog made for this kind's panel on its own document, and drops the entries of
 /// documents that have closed.
-fn take_made(app: &mut VectorcraftApp, kind: Kind) -> Option<String> {
+fn take_made(app: &mut VectorwaraqApp, kind: Kind) -> Option<String> {
     app.ui.text_styles.made.retain(|(uid, _, _)| app.session.documents().iter().any(|doc| doc.uid == *uid));
     let index = app
         .ui
@@ -243,7 +243,7 @@ fn take_made(app: &mut VectorcraftApp, kind: Kind) -> Option<String> {
 /// The style list and its footer: the framework panel over this document's styles. Shift-click and Cmd/Ctrl-click
 /// highlight several styles without touching the text; the footer's Delete deletes every highlighted style but
 /// the Normal style.
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui, kind: Kind) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui, kind: Kind) {
     let all = styles(app, kind);
     let listed: Vec<&str> = all.iter().map(|s| s.0.as_str()).collect();
     let id_of = |name: &str| listed.iter().position(|n| *n == name).map(|i| i as u64);
@@ -292,7 +292,7 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui, kind: Kind) {
 }
 
 /// Runs what a styles panel asked for on the document.
-pub(crate) fn run_action(app: &mut VectorcraftApp, kind: Kind, action: TextStyleAction) {
+pub(crate) fn run_action(app: &mut VectorwaraqApp, kind: Kind, action: TextStyleAction) {
     let all = styles(app, kind);
     let listed: Vec<&str> = all.iter().map(|s| s.0.as_str()).collect();
     let name = |id: u64| listed.get(id as usize).map(|n| n.to_string());
@@ -300,7 +300,7 @@ pub(crate) fn run_action(app: &mut VectorcraftApp, kind: Kind, action: TextStyle
     let current_name = current(app, kind).map(|n| n.unwrap_or_else(|| normal.clone()));
     let p = kind.prefix();
     // The highlighted styles in list order, with or without Normal.
-    let marked = |app: &mut VectorcraftApp, with_normal: bool| -> Vec<String> {
+    let marked = |app: &mut VectorwaraqApp, with_normal: bool| -> Vec<String> {
         let picked = highlighted(app, kind, &listed);
         listed.iter().enumerate().filter(|(i, n)| (with_normal || *i != 0) && picked.iter().any(|s| s == *n)).map(|(_, n)| n.to_string()).collect()
     };
@@ -374,7 +374,7 @@ fn load_commands(kind: Kind) -> [&'static str; 2] {
 }
 
 /// The panel menu: the framework's rows, then the load commands.
-pub(crate) fn menu_rows(_app: &VectorcraftApp, kind: Kind) -> Vec<PanelRow> {
+pub(crate) fn menu_rows(_app: &VectorwaraqApp, kind: Kind) -> Vec<PanelRow> {
     let mut rows = TextStylesPanel::panel_rows();
     rows.push(PanelRow::Separator);
     rows.extend(load_commands(kind).map(|id| PanelRow::Command(CommandRef::new(id))));
@@ -382,7 +382,7 @@ pub(crate) fn menu_rows(_app: &VectorcraftApp, kind: Kind) -> Vec<PanelRow> {
 }
 
 /// Publishes the load rows' state; the framework's rows publish their own.
-pub(crate) fn menu_states(app: &VectorcraftApp, kind: Kind, states: &mut CommandStates) {
+pub(crate) fn menu_states(app: &VectorwaraqApp, kind: Kind, states: &mut CommandStates) {
     let can = app.session.active().is_some() && file_asks::can(app, PickKind::Open);
     for id in load_commands(kind) {
         states.set(id, CommandState::new().enabled(can));
@@ -393,7 +393,7 @@ pub(crate) fn menu_states(app: &VectorcraftApp, kind: Kind, states: &mut Command
 /// `ui.loadParaStyles`, `ui.loadAllStyles`): the engine command `load` (`charStyle.load`,
 /// `paraStyle.load`, `textStyle.loadAll`) on the document at `path`, else on one picked in an open
 /// dialog. A cancelled dialog loads nothing.
-pub(crate) fn load(app: &mut VectorcraftApp, load: &str, path: Option<String>) -> Result<Value, String> {
+pub(crate) fn load(app: &mut VectorwaraqApp, load: &str, path: Option<String>) -> Result<Value, String> {
     if let Some(path) = path {
         return app.run(load, json!({ "path": path }));
     }

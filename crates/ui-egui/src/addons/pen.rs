@@ -3,17 +3,17 @@
 //! a straight or a curved segment, and the point and path edits it shares with the tool. Everything
 //! acts through `addon.pen.*` and the `addon.pathtools.*` anchor edits.
 
-use craft::behavior::IconId;
-use craft::menu::Node;
-use craft::ui::buttons::Button;
-use craft::ui::choice::Segmented;
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::{Shade, Text};
+use waraq::behavior::IconId;
+use waraq::menu::Node;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Segmented;
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::{Shade, Text};
 use egui::Ui;
 use serde_json::{Value, json};
-use vectorcraft_tools::addons::smart_pen;
+use vectorwaraq_tools::addons::smart_pen;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::menus::cp;
 use crate::panels::empty_state;
 
@@ -37,7 +37,7 @@ fn edits() -> [(&'static str, &'static str, Value); 5] {
     ]
 }
 
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let Some(st) = app.session.active() else {
         empty_state(ui, "spline-pointer", tl!("No document"), tl!("Open a document to draw with the Smart Pen."));
         return;

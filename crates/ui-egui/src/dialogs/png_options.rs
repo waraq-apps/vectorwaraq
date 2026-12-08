@@ -6,28 +6,28 @@
 //! are `document.export` params (format, path, artboard choice…); `__`-prefixed ones are the
 //! dialog's.
 
-use craft::theme::{Rgba, Srgba};
-use craft::ui::choice::Swatch;
-use craft::ui::contract::{Bind, Entry, Show as _, ShowContainer as _};
-use craft::ui::display::Text;
-use craft::ui::form::SliderField;
-use craft::ui::layout_components::Row;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind};
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::UnitKind;
-use craft::ui::text::NumberField;
-use craft::ui::value_drag::SliderScale;
+use waraq::theme::{Rgba, Srgba};
+use waraq::ui::choice::Swatch;
+use waraq::ui::contract::{Bind, Entry, Show as _, ShowContainer as _};
+use waraq::ui::display::Text;
+use waraq::ui::form::SliderField;
+use waraq::ui::layout_components::Row;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind};
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::UnitKind;
+use waraq::ui::text::NumberField;
+use waraq::ui::value_drag::SliderScale;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
-use vectorcraft_engine::cmd::fileio::{self, ArtboardPick, Format};
-use vectorcraft_render::AntiAlias;
-use vectorcraft_render::encode::jpeg::{self, ColorModel, Method};
-use vectorcraft_render::encode::quantize::{Dither, PaletteOptions, Reduction};
+use vectorwaraq_engine::cmd::fileio::{self, ArtboardPick, Format};
+use vectorwaraq_render::AntiAlias;
+use vectorwaraq_render::encode::jpeg::{self, ColorModel, Method};
+use vectorwaraq_render::encode::quantize::{Dither, PaletteOptions, Reduction};
 
 use super::export_host::{self, After, Export, Open};
 use super::form::{fields_of, json_of};
 use super::{psd_options, tiff_bmp_tga};
-use crate::{VectorcraftApp, io};
+use crate::{VectorwaraqApp, io};
 
 /// Resolution presets (pixels per inch).
 pub(super) const RESOLUTIONS: [f64; 3] = [72.0, 150.0, 300.0];
@@ -64,14 +64,14 @@ fn kind(f: &Format) -> String {
 
 /// Open the options of raster format `f` for an export whose params (format, path, artboard
 /// choice) are `params`.
-pub fn open(app: &mut VectorcraftApp, f: &Format, params: Value) {
+pub fn open(app: &mut VectorwaraqApp, f: &Format, params: Value) {
     open_with(app, f, params, false);
 }
 
 /// [`open`] for Export Selection when `selection`: the size shown is the selection's crop.
-pub(crate) fn open_with(app: &mut VectorcraftApp, f: &Format, mut params: Value, selection: bool) {
+pub(crate) fn open_with(app: &mut VectorwaraqApp, f: &Format, mut params: Value, selection: bool) {
     let size = app.session.active().and_then(|st| match selection {
-        true => vectorcraft_engine::cmd::fileio::selection_doc(st, "document.exportSelection", false).ok().map(|(_, r)| (r.width(), r.height())),
+        true => vectorwaraq_engine::cmd::fileio::selection_doc(st, "document.exportSelection", false).ok().map(|(_, r)| (r.width(), r.height())),
         false => export_size(&st.doc, &params),
     });
     if let Some(o) = params.as_object_mut() {
@@ -105,13 +105,13 @@ pub(crate) fn open_with(app: &mut VectorcraftApp, f: &Format, mut params: Value,
 
 /// The options raster format `f` starts with (after the resolution): the document's background
 /// (New Document → Background Contents; JPEG has no alpha), anti-aliasing and the format's own.
-pub(super) fn defaults(app: &VectorcraftApp, f: &Format) -> Map<String, Value> {
-    let white = f.id == "jpg" || app.session.active().is_some_and(|st| st.doc.setup.background == vectorcraft_doc::Background::White);
+pub(super) fn defaults(app: &VectorwaraqApp, f: &Format) -> Map<String, Value> {
+    let white = f.id == "jpg" || app.session.active().is_some_and(|st| st.doc.setup.background == vectorwaraq_doc::Background::White);
     let mut o = Map::new();
     o.insert("background".into(), json!(if white { "white" } else { "transparent" }));
     o.insert("antiAlias".into(), json!(AntiAlias::default().id()));
     // A CMYK document exports CMYK JPEGs, TIFFs and PSDs by default.
-    let cmyk = app.session.active().is_some_and(|st| st.doc.color_mode == vectorcraft_doc::ColorMode::Cmyk);
+    let cmyk = app.session.active().is_some_and(|st| st.doc.color_mode == vectorwaraq_doc::ColorMode::Cmyk);
     match f.id {
         "png" => {
             o.insert("interlaced".into(), json!(false));
@@ -153,11 +153,11 @@ pub(super) fn defaults(app: &VectorcraftApp, f: &Format) -> Map<String, Value> {
 
 /// The size in points of the one region an export covers (`None` when it writes several
 /// artboards): the chosen artboard, or the bounds of the visible art.
-fn export_size(doc: &vectorcraft_doc::Document, p: &Value) -> Option<(f64, f64)> {
+fn export_size(doc: &vectorwaraq_doc::Document, p: &Value) -> Option<(f64, f64)> {
     let pick = ArtboardPick::deserialize(p).ok()?;
     let n = doc.artboards.len();
     let r = match p["useArtboards"].as_bool() {
-        Some(false) => vectorcraft_render::encode::art_bounds(doc)?,
+        Some(false) => vectorwaraq_render::encode::art_bounds(doc)?,
         Some(true) => match pick.resolve(n).ok()?.as_deref() {
             Some([i]) => doc.artboards.get(*i)?.rect,
             None if n == 1 => doc.artboards.first()?.rect,
@@ -253,7 +253,7 @@ fn resolution_row() -> Param {
 /// The pixel size the region of `w` × `h` points gives at the current resolution.
 fn size_row(w: f64, h: f64) -> Param {
     Param::custom("__sizeText", tl!("Size:"), move |ui, fields, _| {
-        let (pw, ph) = vectorcraft_render::region_pixels(vectorcraft_geom::Rect::new(0.0, 0.0, w, h), fields.number("ppi").unwrap_or(72.0) / 72.0);
+        let (pw, ph) = vectorwaraq_render::region_pixels(vectorwaraq_geom::Rect::new(0.0, 0.0, w, h), fields.number("ppi").unwrap_or(72.0) / 72.0);
         Text::new(format!("{pw} × {ph} px")).show(ui)
     })
 }
@@ -389,7 +389,7 @@ fn integers(params: &mut Value) {
 }
 
 /// Write the file(s) with the chosen options.
-pub(super) fn confirm(app: &mut VectorcraftApp, open: &Open, fields: &DialogFields) -> Result<After, String> {
+pub(super) fn confirm(app: &mut VectorwaraqApp, open: &Open, fields: &DialogFields) -> Result<After, String> {
     let format = fields.text("format").unwrap_or_default().to_string();
     let path = fields.text("path").unwrap_or_default().to_string();
     let id = fileio::format(&format).map_or("png", |f| f.id);

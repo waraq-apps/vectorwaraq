@@ -4,8 +4,8 @@
 //! body's transform is applied, and damaged data is left out without hanging.
 
 use kurbo::{BezPath, Shape};
-use vectorcraft_doc::{Document, Node, NodeKind, Unit};
-use vectorcraft_geom::{FillRule, Point, Rect};
+use vectorwaraq_doc::{Document, Node, NodeKind, Unit};
+use vectorwaraq_geom::{FillRule, Point, Rect};
 
 use super::*;
 
@@ -362,8 +362,8 @@ fn regions_in_dwg_drawings_come_in_from_text_and_binary_data() {
     assert!(want.warnings.is_empty(), "{:?}", want.warnings);
     let want = filled_object(&want.document).geometric_bounds().unwrap();
     for version in ["AC1018", "AC1027"] {
-        let dwg = craft_dwg::dxf_to_dwg_as(&dxf, version).unwrap();
-        let back = craft_dwg::dwg_to_dxf(&dwg).unwrap();
+        let dwg = waraq_dwg::dxf_to_dwg_as(&dxf, version).unwrap();
+        let back = waraq_dwg::dwg_to_dxf(&dwg).unwrap();
         let binary = String::from_utf8_lossy(&back).contains("ACDSDATA");
         assert_eq!(binary, version == "AC1027", "{version}: the data's form");
         let r = import(&dwg, &o).unwrap();

@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_geom::Vec2;
+use vectorwaraq_geom::Vec2;
 
 use crate::*;
 

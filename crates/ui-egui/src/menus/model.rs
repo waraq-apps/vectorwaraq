@@ -1,4 +1,4 @@
-//! The menu model: the tree built into a `craft::menu::MenuBar`, the commands' states and the
+//! The menu model: the tree built into a `waraq::menu::MenuBar`, the commands' states and the
 //! catalog the framework resolves menu rows, shortcuts and the palette from. It is rebuilt only
 //! when what the rows depend on changes ([`state_key`]).
 
@@ -6,22 +6,22 @@ use std::collections::HashSet;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
-use craft::keymap::{Binding, CommandDef, CommandRef, Mods, Scope, TypingRule};
-use craft::menu::{Item, LayoutOptions, Menu, MenuBar, MenuRole, Node, Target, layout};
-use craft::tracked::Tracked;
-use craft::ui::list::ThumbAspect;
-use craft::ui::menu::Alternate;
-use craft::ui::runtime::commands::{
+use waraq::keymap::{Binding, CommandDef, CommandRef, Mods, Scope, TypingRule};
+use waraq::menu::{Item, LayoutOptions, Menu, MenuBar, MenuRole, Node, Target, layout};
+use waraq::tracked::Tracked;
+use waraq::ui::list::ThumbAspect;
+use waraq::ui::menu::Alternate;
+use waraq::ui::runtime::commands::{
     AppCatalog, ChromeCommand, CommandGate, CommandInput, CommandSet as _, CommandState, CommandStates, EditCommands,
 };
-use craft::ui::runtime::windows::WindowHost;
+use waraq::ui::runtime::windows::WindowHost;
 use serde_json::{Value, json};
 
 use super::labels::holds_plugin_commands;
 use super::{Listed, PLACEHOLDER, TODO, display_label, menu_tree_named, plugin_revision, shown_label, shown_state_with, why_off};
 use crate::i18n::LangExt as _;
 use crate::icons::ToolIcons;
-use crate::{UiState, VectorcraftApp};
+use crate::{UiState, VectorwaraqApp};
 
 /// The application's name in the application menu and in the layout's own rows.
 pub(crate) const APP_NAME: &str = "VectorWaraq";
@@ -71,19 +71,19 @@ impl Menus {
 
 /// What the Home screen remembers when it opens (`app.home`): the active document and the
 /// document count. When either changes, the Home screen gives way to the document.
-pub(crate) fn home_key(app: &VectorcraftApp) -> (Option<u64>, usize) {
+pub(crate) fn home_key(app: &VectorwaraqApp) -> (Option<u64>, usize) {
     (app.session.active().map(|d| d.uid), app.session.documents().len())
 }
 
 /// Whether the Home screen is up: chosen with the Home button (`app.home`), or no document is open
 /// and Preferences › General › Show The Home Screen When No Documents Are Open is on (#394). Off,
 /// an app with no document shows an empty window, and the Home button still opens the screen.
-pub(crate) fn home_showing(app: &VectorcraftApp) -> bool {
+pub(crate) fn home_showing(app: &VectorwaraqApp) -> bool {
     app.ui.home.is_some() || (app.session.active().is_none() && app.session.prefs.show_home_screen)
 }
 
 /// A label the layout writes itself, in the UI language: `{app}` is filled in before the lookup
-/// because the catalog's rows read `Hide VectorCraft`, and the layout fills it in only afterwards.
+/// because the catalog's rows read `Hide VectorWaraq`, and the layout fills it in only afterwards.
 pub(crate) fn translate_label(english: &'static str) -> String {
     let source = english.replace("{app}", APP_NAME);
     crate::i18n::tr(crate::i18n::current(), &source).to_owned()
@@ -103,7 +103,7 @@ pub(crate) fn translate_label(english: &'static str) -> String {
 /// interaction that a dialog, a panel or the font menu begins changes the hash as it begins, since commands that check
 /// for an open interaction change state then and the menus stay open while it previews. The window's keymap, which the
 /// shown shortcuts are read from, is in the hash too.
-pub(crate) fn state_key(app: &VectorcraftApp, input: Option<u64>) -> u64 {
+pub(crate) fn state_key(app: &VectorwaraqApp, input: Option<u64>) -> u64 {
     let mut h = DefaultHasher::new();
     (rows_key(app, input), keymap_addr(app)).hash(&mut h);
     h.finish()
@@ -111,7 +111,7 @@ pub(crate) fn state_key(app: &VectorcraftApp, input: Option<u64>) -> u64 {
 
 /// [`state_key`] without the window's keymap: what the model's rows are built from. A new keymap alone changes only
 /// the shortcuts of the rows that read it, which [`refresh`] sets again without a rebuild ([`refresh_shortcuts`]).
-fn rows_key(app: &VectorcraftApp, input: Option<u64>) -> u64 {
+fn rows_key(app: &VectorwaraqApp, input: Option<u64>) -> u64 {
     let mut h = DefaultHasher::new();
     input.hash(&mut h);
     app.run_count.hash(&mut h);
@@ -138,7 +138,7 @@ fn rows_key(app: &VectorcraftApp, input: Option<u64>) -> u64 {
     (app.any_dialog_open(), recording_shortcut(app)).hash(&mut h);
     (crate::i18n::current().code(), plugin_revision(), crate::scripts_menu::revision(), crate::dialogs::proof_setup::saved_revision()).hash(&mut h);
     hash_listed_names(&app.ui, &mut h);
-    let fonts = vectorcraft_text::FontDb::global();
+    let fonts = vectorwaraq_text::FontDb::global();
     (fonts.generation(), fonts.installed_fonts_ready()).hash(&mut h);
     // What the in-window labels read.
     let (prefs, v) = (&s.prefs, &app.ui.view);
@@ -157,7 +157,7 @@ fn rows_key(app: &VectorcraftApp, input: Option<u64>) -> u64 {
 /// when the rows' state ([`rows_key`]) or the shell's target changed. When only the window's keymap
 /// changed (the framework builds the first one after the first frame's menus), the rows that read
 /// their shortcuts from it get them again ([`refresh_shortcuts`]).
-pub(crate) fn refresh(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn refresh(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let target = Target::of_shell(&WindowHost::of(ctx).shell());
     let press = last_press(app, ctx);
     let key = rows_key(app, press);
@@ -181,8 +181,8 @@ pub(crate) fn refresh(app: &mut VectorcraftApp, ctx: &egui::Context) {
 
 /// The address of the window's keymap, which the panel rows read their shortcuts from ([`reads_keymap`]): the framework
 /// builds it after the first frame's menus, and builds a new one when the bindings or the catalog change.
-fn keymap_addr(app: &VectorcraftApp) -> Option<usize> {
-    app.ui_ctx.as_ref().and_then(craft::ui::runtime::commands::keymap).map(|k| std::sync::Arc::as_ptr(&k).addr())
+fn keymap_addr(app: &VectorwaraqApp) -> Option<usize> {
+    app.ui_ctx.as_ref().and_then(waraq::ui::runtime::commands::keymap).map(|k| std::sync::Arc::as_ptr(&k).addr())
 }
 
 /// Whether the row running `id` with `params` shows a shortcut read from the window's keymap ([`Build::decorate`]).
@@ -192,8 +192,8 @@ fn reads_keymap(id: &str, params: &Value) -> bool {
 
 /// Sets the shortcuts of the rows that read the window's keymap ([`reads_keymap`]) again and lays the bar out again.
 /// The rows' states and the catalog stay as the last rebuild made them.
-fn refresh_shortcuts(app: &mut VectorcraftApp, target: Target) {
-    fn walk(app: &VectorcraftApp, nodes: &mut [Node]) {
+fn refresh_shortcuts(app: &mut VectorwaraqApp, target: Target) {
+    fn walk(app: &VectorwaraqApp, nodes: &mut [Node]) {
         for node in nodes {
             match node {
                 Node::Item(item) if reads_keymap(&item.command.id, &item.command.params) => {
@@ -218,7 +218,7 @@ fn refresh_shortcuts(app: &mut VectorcraftApp, target: Target) {
 }
 
 /// Lays `app.menus.bar` out for `target` into `app.menus.laid`, which is edited only when the laid-out bar differs.
-fn lay_out(app: &mut VectorcraftApp, target: Target) {
+fn lay_out(app: &mut VectorwaraqApp, target: Target) {
     let options = LayoutOptions::new(APP_NAME).label(&translate_label);
     let laid = layout(&app.menus.bar, target, &options).bar;
     if *app.menus.laid != laid {
@@ -228,7 +228,7 @@ fn lay_out(app: &mut VectorcraftApp, target: Target) {
 
 /// The pass number of the last frame with a press that [`pressed_pass`] counts, the frame `ctx` read last included: the
 /// `input` of [`state_key`]. It stays the same over the frames after that one, so each of them changes the key once.
-pub(crate) fn last_press(app: &mut VectorcraftApp, ctx: &egui::Context) -> Option<u64> {
+pub(crate) fn last_press(app: &mut VectorwaraqApp, ctx: &egui::Context) -> Option<u64> {
     if let Some(pass) = pressed_pass(app, ctx) {
         app.menus.pressed = Some(pass);
     }
@@ -241,7 +241,7 @@ pub(crate) fn last_press(app: &mut VectorcraftApp, ctx: &egui::Context) -> Optio
 /// only through those, the panels shown (Tab) or a dialog it opens or closes, which [`rows_key`] reads. While the tool
 /// edits text, a click or a key on the canvas counts too: it moves the caret or the selected range, which the type rows
 /// read.
-fn pressed_pass(app: &VectorcraftApp, ctx: &egui::Context) -> Option<u64> {
+fn pressed_pass(app: &VectorwaraqApp, ctx: &egui::Context) -> Option<u64> {
     let editing = app.session.tool_wants_text();
     let typing = editing || WindowHost::of(ctx).typing() || app.any_dialog_open();
     let pressed = ctx.input(|i| {
@@ -257,7 +257,7 @@ fn pressed_pass(app: &VectorcraftApp, ctx: &egui::Context) -> Option<u64> {
 }
 
 /// Whether Keyboard Shortcuts records a chord: menu commands wait meanwhile.
-pub(crate) fn recording_shortcut(app: &VectorcraftApp) -> bool {
+pub(crate) fn recording_shortcut(app: &VectorwaraqApp) -> bool {
     app.shortcuts_dialog.as_ref().is_some_and(|d| d.state.is_recording())
 }
 
@@ -265,7 +265,7 @@ pub(crate) fn recording_shortcut(app: &VectorcraftApp) -> bool {
 /// shortcuts while they are on (kb.C14), and the gate that refuses commands while a file dialog is
 /// open or the shortcuts dialog records a chord, and in Presentation Mode every command but
 /// leaving it.
-pub(crate) fn command_input(app: &VectorcraftApp) -> CommandInput {
+pub(crate) fn command_input(app: &VectorwaraqApp) -> CommandInput {
     let prefs = &app.session.prefs;
     let mut input = CommandInput::new()
         .states(&app.menus.states)
@@ -279,21 +279,21 @@ pub(crate) fn command_input(app: &VectorcraftApp) -> CommandInput {
 
 /// What the commands' gate reads: whether a file dialog is open or a shortcut is being recorded, whether the app
 /// presents, and whether the Type tool edits text.
-fn gate_state(app: &VectorcraftApp) -> (bool, bool, bool) {
+fn gate_state(app: &VectorwaraqApp) -> (bool, bool, bool) {
     (app.file_dialog_open() || recording_shortcut(app), app.ui.screen_mode == 3, app.session.tool_wants_text())
 }
 
 /// Whether `command` may run now: nothing while a file dialog is open or a shortcut is being recorded, only
 /// Presentation Mode's own toggle while presenting, and neither panels toggle while the Type tool edits text, where
-/// Tab types a tab. Workaround for craft-libs#4783: the framework also sends the Tab the Type tool keeps to the panels
-/// toggle. The craft-libs pin bump that includes #4783 removes the third rule.
+/// Tab types a tab. Workaround for waraq-libs#4783: the framework also sends the Tab the Type tool keeps to the panels
+/// toggle. The waraq-libs pin bump that includes #4783 removes the third rule.
 fn gate_open(&(blocked, presenting, typing): &(bool, bool, bool), command: &CommandRef) -> bool {
     let panels_toggle = matches!(ChromeCommand::from_ref(command), Some(ChromeCommand::TogglePanels | ChromeCommand::TogglePanelsKeepTools));
     !blocked && (!presenting || command.id == "view.presentation") && !(typing && panels_toggle)
 }
 
 /// [`gate_open`] for `command` in the app's state now.
-pub(crate) fn gate_lets(app: &VectorcraftApp, command: &CommandRef) -> bool {
+pub(crate) fn gate_lets(app: &VectorwaraqApp, command: &CommandRef) -> bool {
     gate_open(&gate_state(app), command)
 }
 
@@ -313,7 +313,7 @@ fn role(title: &str) -> MenuRole {
 /// tool rows' icons come from. The rows the scripts and the fonts add are compared as rows ([`CatalogInputs`]) and
 /// hashed into the catalog's generation as rows ([`rows_generation`]), so a new listing or font scan that leaves them
 /// as they were keeps the catalog and the window's keymap.
-fn generation(listed: &Listed, plays: &[(String, craft::keymap::Chord)], type_keys: &[(&str, Vec<Binding>)], tools: ToolIcons) -> u64 {
+fn generation(listed: &Listed, plays: &[(String, waraq::keymap::Chord)], type_keys: &[(&str, Vec<Binding>)], tools: ToolIcons) -> u64 {
     let mut h = DefaultHasher::new();
     (crate::i18n::current().code(), plugin_revision()).hash(&mut h);
     (listed, plays, type_keys, tools).hash(&mut h);
@@ -341,17 +341,17 @@ fn hash_listed_names(ui: &UiState, h: &mut DefaultHasher) {
     }
 }
 
-/// The prefixes of linked command sets made for other apps, which VectorCraft does not route: their keys (Shift+=
+/// The prefixes of linked command sets made for other apps, which VectorWaraq does not route: their keys (Shift+=
 /// and Alt+Shift+letters for blend modes, Cmd+[ and Cmd+] for layer order, Cmd+G and F3 for a find bar, Insert for
 /// warp pins, a rich text editor's Cmd+Enter and Cmd+Shift+B, which the Type tool's editor has, digits and Shift+digits
 /// for a painting tool's opacity, the shell's F and Shift+F screen-mode cycle, which `view.screenMode` is) are
-/// VectorCraft's own commands' keys, so the catalog drops them.
+/// VectorWaraq's own commands' keys, so the catalog drops them.
 const UNROUTED_SETS: [&str; 8] =
     ["blendMode.", "layersPanel.", "find.", "pinWarp.", "perspectiveWarp.", "textEditor.", "toolOpacity.", "screenMode."];
 
 /// The commands of [`UNROUTED_SETS`] that come with default keys.
 static UNROUTED: std::sync::LazyLock<Vec<String>> = std::sync::LazyLock::new(|| {
-    craft::ui::runtime::commands::sets()
+    waraq::ui::runtime::commands::sets()
         .into_iter()
         .flat_map(|set| (set.defs)().unwrap_or_default())
         .filter(|def| !def.defaults.is_empty() && UNROUTED_SETS.iter().any(|prefix| def.command.id.starts_with(prefix)))
@@ -359,7 +359,7 @@ static UNROUTED: std::sync::LazyLock<Vec<String>> = std::sync::LazyLock::new(|| 
         .collect()
 });
 
-fn rebuild(app: &mut VectorcraftApp, target: Target) {
+fn rebuild(app: &mut VectorwaraqApp, target: Target) {
     // A plug-in effect installed or removed, or back with other options, keeps its shortcut under what its item runs now.
     let moved = crate::keymap::effect_keys_in(&app.shortcut_overrides, &crate::shortcut_editor::snapshot().effects);
     if moved.iter().any(|(k, _)| app.shortcut_overrides.get(k).is_none()) {
@@ -419,10 +419,10 @@ fn rebuild(app: &mut VectorcraftApp, target: Target) {
 /// and listed names.
 struct CatalogInputs {
     snapshot: std::sync::Arc<crate::shortcut_editor::Snapshot>,
-    platform: craft::keymap::Platform,
-    plays: Vec<(String, craft::keymap::Chord)>,
+    platform: waraq::keymap::Platform,
+    plays: Vec<(String, waraq::keymap::Chord)>,
     refs: Vec<(CommandRef, String, bool)>,
-    overrides: std::sync::Arc<craft::keymap::Overrides>,
+    overrides: std::sync::Arc<waraq::keymap::Overrides>,
     tools: ToolIcons,
     generation: u64,
 }
@@ -486,7 +486,7 @@ fn catalog_defs(inputs: &CatalogInputs) -> (Vec<CommandDef>, HashSet<String>) {
 }
 
 /// The catalog made from `defs`, or `None` when it refuses them.
-fn build_catalog(app: &VectorcraftApp, listed: &Listed, plays: &[(String, craft::keymap::Chord)], defs: Vec<CommandDef>) -> Option<AppCatalog> {
+fn build_catalog(app: &VectorwaraqApp, listed: &Listed, plays: &[(String, waraq::keymap::Chord)], defs: Vec<CommandDef>) -> Option<AppCatalog> {
     let type_keys = crate::type_editing::app_keys(&defs, &app.shortcut_overrides);
     let (defs, linked_keys) = without_linked(defs);
     let generation = rows_generation(generation(listed, plays, &type_keys, ToolIcons::of(&app.session.prefs)), &defs);
@@ -495,8 +495,8 @@ fn build_catalog(app: &VectorcraftApp, listed: &Listed, plays: &[(String, craft:
             // While a text field has the keys no shortcut runs, as in production; the text-editing chords still edit it,
             // and the Type tool's commands run while it types.
             // The document canvas also defaults to Cmd+0, but its Fit on Screen stops at actual size.
-            // Leave that chord to VectorCraft's Fit Artboard in Window.
-            let fit_on_screen = CommandRef::from(craft::ui::canvas::ViewCommands::FitOnScreen);
+            // Leave that chord to VectorWaraq's Fit Artboard in Window.
+            let fit_on_screen = CommandRef::from(waraq::ui::canvas::ViewCommands::FitOnScreen);
             let catalog = catalog.typing_rule(TypingRule::AllWait).replace_defaults(fit_on_screen.id, Vec::new());
             let catalog = linked_keys.into_iter().fold(catalog, |catalog, (id, keys)| catalog.replace_defaults(id, keys));
             let catalog = UNROUTED.iter().fold(catalog, |catalog, id| catalog.replace_defaults(id.as_str(), Vec::new()));
@@ -512,7 +512,7 @@ fn build_catalog(app: &VectorcraftApp, listed: &Listed, plays: &[(String, craft:
 
 /// The state of every catalog row the tree did not set, and of the engine commands the palette lists that no row
 /// names.
-fn row_states(app: &VectorcraftApp, rows: &CatalogRows, states: &mut CommandStates, checks: &mut Checks) {
+fn row_states(app: &VectorwaraqApp, rows: &CatalogRows, states: &mut CommandStates, checks: &mut Checks) {
     for d in &rows.defs {
         if states.get(&d.command).is_none() {
             states.set(d.command.clone(), row_state(app, &d.command, &d.label, checks));
@@ -535,7 +535,7 @@ fn row_states(app: &VectorcraftApp, rows: &CatalogRows, states: &mut CommandStat
 struct Checks(std::collections::HashMap<String, Option<Option<String>>>);
 
 impl Checks {
-    fn why_off(&mut self, app: &VectorcraftApp, id: &str) -> Option<Option<String>> {
+    fn why_off(&mut self, app: &VectorwaraqApp, id: &str) -> Option<Option<String>> {
         if let Some(why) = self.0.get(id) {
             return why.clone();
         }
@@ -579,7 +579,7 @@ fn linked_defaults(command: &CommandRef) -> Option<Vec<Binding>> {
 
 /// The state of the row `command`, named `label` in the catalog: on or dimmed with its reason, checked, and its title
 /// where the app shows another.
-fn row_state(app: &VectorcraftApp, command: &CommandRef, label: &str, checks: &mut Checks) -> CommandState {
+fn row_state(app: &VectorwaraqApp, command: &CommandRef, label: &str, checks: &mut Checks) -> CommandState {
     let state_id = crate::keymap::state_id(command);
     let (enabled, checked) = shown_state_with(app, state_id, &command.params, &mut |id| checks.why_off(app, id)).unwrap_or((false, None));
     let mut state = CommandState::new().enabled(enabled);
@@ -598,19 +598,19 @@ fn row_state(app: &VectorcraftApp, command: &CommandRef, label: &str, checks: &m
 
 /// What the dimmed row `command`, named `label`, says in the interface language: the engine's reason, the panels' in
 /// Presentation Mode, else that the command is not available right now.
-pub(crate) fn off_reason(app: &VectorcraftApp, command: &CommandRef, label: &str) -> String {
+pub(crate) fn off_reason(app: &VectorwaraqApp, command: &CommandRef, label: &str) -> String {
     off_reason_with(app, command, label, why_off(app, crate::keymap::state_id(command)))
 }
 
 /// [`off_reason`] from `why`, what [`why_off`] answered for the command's state id.
-fn off_reason_with(app: &VectorcraftApp, command: &CommandRef, label: &str, why: Option<Option<String>>) -> String {
+fn off_reason_with(app: &VectorwaraqApp, command: &CommandRef, label: &str, why: Option<Option<String>>) -> String {
     why.flatten()
         .or_else(|| if command.id == "window.panel" { crate::palette::refusal(app, command) } else { None })
         .map_or_else(|| crate::i18n::msg(&format!("command `{label}` is not available right now")), |why| crate::i18n::msg(&why))
 }
 
 /// The title a row shows in `lang`: the Settings pages read `Page…`, the other rows their label as the menus draw it.
-pub(crate) fn item_title(app: &VectorcraftApp, lang: crate::i18n::Lang, id: &str, params: &Value, label: &str) -> String {
+pub(crate) fn item_title(app: &VectorwaraqApp, lang: crate::i18n::Lang, id: &str, params: &Value, label: &str) -> String {
     if id == "edit.preferences"
         && let Some(page) = params.get("category").and_then(Value::as_str)
     {
@@ -621,7 +621,7 @@ pub(crate) fn item_title(app: &VectorcraftApp, lang: crate::i18n::Lang, id: &str
 
 /// The tree turned into the bar's nodes, with the state of every item it keeps.
 struct Build<'a> {
-    app: &'a VectorcraftApp,
+    app: &'a VectorwaraqApp,
     lang: crate::i18n::Lang,
     states: CommandStates,
     /// Every command reference the tree holds, its English label, and whether it is checkable.
@@ -759,8 +759,8 @@ impl Build<'_> {
 mod tests {
     use super::*;
 
-    fn app_with_document() -> (VectorcraftApp, egui::Context) {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), crate::Services::default());
+    fn app_with_document() -> (VectorwaraqApp, egui::Context) {
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), crate::Services::default());
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         let ctx = crate::testing::ui_context();
         refresh(&mut app, &ctx);
@@ -773,7 +773,7 @@ mod tests {
     #[test]
     fn the_tool_icons_preference_switches_the_tool_rows_icons() {
         let (mut app, ctx) = app_with_document();
-        let icon = |app: &VectorcraftApp, tool: &str| -> Option<String> {
+        let icon = |app: &VectorwaraqApp, tool: &str| -> Option<String> {
             let catalog = app.menus.catalog.as_ref().expect("the menus' catalog");
             catalog.defs().iter().find(|d| d.command.id == format!("tool:{tool}")).and_then(|d| d.icon.as_deref().map(str::to_owned))
         };
@@ -797,11 +797,11 @@ mod tests {
         let (mut app, ctx) = app_with_document();
         // The plug-ins, fonts and scripts are the process's, which tests on other threads change, and a row the menus
         // leave out while it is off comes back with the art: a rebuild that made the rows while those moved is not counted.
-        let shared = |app: &VectorcraftApp| {
+        let shared = |app: &VectorwaraqApp| {
             app.menus.rows.as_ref().map(|r| (std::sync::Arc::as_ptr(&r.inputs.snapshot).addr(), r.inputs.generation, r.inputs.refs.clone()))
         };
         let mut remade = 0;
-        let mut step = |app: &mut VectorcraftApp, id: &str, params: Value| {
+        let mut step = |app: &mut VectorwaraqApp, id: &str, params: Value| {
             app.run(id, params).unwrap();
             let (builds, before) = (CATALOG_BUILDS.get(), shared(app));
             refresh(app, &ctx);
@@ -826,8 +826,8 @@ mod tests {
     /// through them, starting from the snapshot the app's catalog was built from.
     #[test]
     fn a_scripts_revision_with_the_same_rows_keeps_the_catalog() {
-        let fonts = vectorcraft_text::FontDb::global();
-        let _steady = (vectorcraft_text::test_fonts::steady_fonts(fonts), vectorcraft_plugins::steady::steady_plugins());
+        let fonts = vectorwaraq_text::FontDb::global();
+        let _steady = (vectorwaraq_text::test_fonts::steady_fonts(fonts), vectorwaraq_plugins::steady::steady_plugins());
         let snapshot = snapshot_addr;
         for _ in 0..20 {
             let (mut app, ctx) = app_with_document();
@@ -878,8 +878,8 @@ mod tests {
                 .filter(|it| it.command.id == "window.panel" && it.command.params["toggle"] == true && it.shortcut.is_some())
                 .count()
         }
-        let fonts = vectorcraft_text::FontDb::global();
-        let _steady = (vectorcraft_text::test_fonts::steady_fonts(fonts), vectorcraft_plugins::steady::steady_plugins());
+        let fonts = vectorwaraq_text::FontDb::global();
+        let _steady = (vectorwaraq_text::test_fonts::steady_fonts(fonts), vectorwaraq_plugins::steady::steady_plugins());
         let catalogs = || {
             (
                 crate::menus::plugin_revision(),
@@ -890,7 +890,7 @@ mod tests {
             )
         };
         let run = || {
-            let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), crate::Services::default());
+            let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), crate::Services::default());
             app.run("file.new", json!({})).unwrap();
             let ctx = crate::testing::ui_context();
             for _ in 0..2 {
@@ -968,8 +968,8 @@ mod tests {
     fn a_rebuild_walks_the_appearance_once_for_expand() {
         let (mut app, ctx) = app_with_document();
         let expand = CommandRef::new("ui.expandDialog");
-        let tooltip = |app: &VectorcraftApp| app.menus.bar.items().into_iter().find(|it| it.command == expand).and_then(|it| it.tooltip.clone());
-        let walks = |app: &mut VectorcraftApp| {
+        let tooltip = |app: &VectorwaraqApp| app.menus.bar.items().into_iter().find(|it| it.command == expand).and_then(|it| it.tooltip.clone());
+        let walks = |app: &mut VectorwaraqApp| {
             super::super::state::APPEARANCE_WALKS.set(0);
             refresh(app, &ctx);
             super::super::state::APPEARANCE_WALKS.get()

@@ -1,16 +1,16 @@
 //! DXF and DWG export for every path (`document.export {format: dxf|dwg}`, `document.exportDxf`,
 //! Export As → DXF Options and DWG Options): the options parsed from the params, one drawing per
 //! artboard with Use Artboards, and the formats that can't be written (PageMaker) with what to use
-//! instead. A DWG file is the DXF drawing converted by craft-dwg (`vectorcraft_cad::dwg::from_dxf`),
+//! instead. A DWG file is the DXF drawing converted by waraq-dwg (`vectorwaraq_cad::dwg::from_dxf`),
 //! from version 2000.
 
 use std::sync::Arc;
 
 use serde::Deserialize;
 use serde_json::{Value, json};
-use vectorcraft_cad::{ColorDepth, DxfOptions, DxfPreset, DxfVersion, Preserve, RasterFormat};
-use vectorcraft_doc::{Document, Unit};
-use vectorcraft_geom::Rect;
+use vectorwaraq_cad::{ColorDepth, DxfOptions, DxfPreset, DxfVersion, Preserve, RasterFormat};
+use vectorwaraq_doc::{Document, Unit};
+use vectorwaraq_geom::Rect;
 
 use super::super::{CommandSpec, Result, Session, bad, cmd, has_doc};
 use super::{ArtboardPick, Encoded, FormatOption};
@@ -119,7 +119,7 @@ pub struct Unsupported {
     pub hint: &'static str,
 }
 
-/// Formats people ask for that VectorCraft doesn't read or write. Append-only.
+/// Formats people ask for that VectorWaraq doesn't read or write. Append-only.
 pub const UNSUPPORTED: &[Unsupported] = &[Unsupported {
     id: "pmd",
     label: "PageMaker",
@@ -133,7 +133,7 @@ pub fn unsupported(id_or_ext: &str) -> Option<&'static Unsupported> {
     UNSUPPORTED.iter().find(|u| u.id == k || u.extensions.contains(&k.as_str()))
 }
 
-/// Ids and extensions VectorCraft opens but doesn't write, with what to export instead: `.dws`
+/// Ids and extensions VectorWaraq opens but doesn't write, with what to export instead: `.dws`
 /// drawing standards files and `.dwt` templates are DWG drawings, and only `.dwg` is written.
 const READ_ONLY_HINTS: &[(&[&str], &str)] =
     &[(&["dws", "dwt"], ".dws and .dwt files open but can't be written: export DWG, or export DXF instead, which CAD apps open")];
@@ -204,13 +204,13 @@ fn parse(p: &Value, dwg: bool) -> Result<(DxfOptions, ArtboardPick)> {
     // The options a preset sets are the defaults of those `p` leaves out.
     let d = choice(kind, "dxfPreset", q.dxf_preset, DxfPreset::from_id, DxfPreset::Custom, "custom or cnc")?.options();
     let scale = q.scale.unwrap_or(d.scale);
-    if !(scale.is_finite() && vectorcraft_cad::SCALE_RANGE.contains(&scale)) {
-        return Err(bad(C, format!("{kind} scale must be a positive number up to {}, not {scale}", vectorcraft_cad::SCALE_RANGE.end())));
+    if !(scale.is_finite() && vectorwaraq_cad::SCALE_RANGE.contains(&scale)) {
+        return Err(bad(C, format!("{kind} scale must be a positive number up to {}, not {scale}", vectorwaraq_cad::SCALE_RANGE.end())));
     }
     let version = q.version.as_ref().map(text);
     let version = if dwg {
-        let read = |s: &str| DxfVersion::from_id(s).filter(|v| vectorcraft_cad::dwg::writes(*v));
-        choice(kind, "version", version, read, d.version, &vectorcraft_cad::dwg::written_versions())?
+        let read = |s: &str| DxfVersion::from_id(s).filter(|v| vectorwaraq_cad::dwg::writes(*v));
+        choice(kind, "version", version, read, d.version, &vectorwaraq_cad::dwg::written_versions())?
     } else {
         choice(kind, "version", version, DxfVersion::from_id, d.version, "R12, R13, R14, 2000, 2004, 2007, 2010, 2013 or 2018")?
     };
@@ -271,14 +271,14 @@ pub(super) fn encode(doc: &Document, p: &Value, use_artboards: Option<bool>, dwg
         }
     };
     let regions: Vec<(Rect, bool)> = drawings.iter().map(|&(_, region, crop)| (region, crop)).collect();
-    let outs = vectorcraft_cad::export_drawings(doc, &opts, &regions).map_err(|e| bad(C, e))?;
+    let outs = vectorwaraq_cad::export_drawings(doc, &opts, &regions).map_err(|e| bad(C, e))?;
     let mut enc = Encoded::default();
-    let mut left_out = vectorcraft_cad::dwg::Unwritten::new();
+    let mut left_out = vectorwaraq_cad::dwg::Unwritten::new();
     for ((board, _, _), out) in drawings.into_iter().zip(outs) {
         let mut warnings = out.warnings;
         let bytes = if dwg {
-            vectorcraft_doc::cancel::check()?;
-            let (bytes, unwritten) = vectorcraft_cad::dwg::from_dxf(&out.bytes, opts.version).map_err(|e| bad(C, e))?;
+            vectorwaraq_doc::cancel::check()?;
+            let (bytes, unwritten) = vectorwaraq_cad::dwg::from_dxf(&out.bytes, opts.version).map_err(|e| bad(C, e))?;
             for (kind, n) in unwritten {
                 *left_out.entry(kind).or_insert(0) += n;
             }
@@ -297,14 +297,14 @@ pub(super) fn encode(doc: &Document, p: &Value, use_artboards: Option<bool>, dwg
         enc.add_setting_notes(out.setting_notes);
         for img in out.images {
             if !enc.linked.iter().any(|l| l.name == img.name) {
-                enc.linked.push(vectorcraft_svg::LinkedImage { name: img.name, bytes: Arc::new(img.bytes) });
+                enc.linked.push(vectorwaraq_svg::LinkedImage { name: img.name, bytes: Arc::new(img.bytes) });
             }
         }
     }
     if enc.files.is_empty() {
         return Err(bad(C, "the document has no artboard"));
     }
-    enc.warnings.extend(vectorcraft_cad::dwg::left_out_warning(&left_out, enc.files.len()));
+    enc.warnings.extend(vectorwaraq_cad::dwg::left_out_warning(&left_out, enc.files.len()));
     Ok(enc)
 }
 

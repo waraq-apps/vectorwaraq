@@ -2,14 +2,14 @@
 
 use egui::{Event, PointerButton, Pos2};
 use serde_json::json;
-use vectorcraft_engine::Session;
-use vectorcraft_geom::Point;
-use vectorcraft_tools::{PointerEvent, PointerKind};
+use vectorwaraq_engine::Session;
+use vectorwaraq_geom::Point;
+use vectorwaraq_tools::{PointerEvent, PointerKind};
 
-use crate::{VectorcraftApp, canvas, chrome};
+use crate::{VectorwaraqApp, canvas, chrome};
 
 /// Run a real tab-strip/canvas frame and return title bounds for pointer-driven gestures.
-fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64, events: Vec<Event>) -> Vec<egui::Rect> {
+fn frame(app: &mut VectorwaraqApp, ctx: &egui::Context, time: f64, events: Vec<Event>) -> Vec<egui::Rect> {
     app.sync_views();
     let focused = events
         .iter()
@@ -47,7 +47,7 @@ fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64, events: Vec<E
 }
 
 /// The screen point of document point `x`, `y` in the active view.
-fn at(app: &VectorcraftApp, x: f64, y: f64) -> Pos2 {
+fn at(app: &VectorwaraqApp, x: f64, y: f64) -> Pos2 {
     // A document not shown yet takes the canvas area the shown ones were laid out in.
     let view = app.canvas_view().or_else(|| {
         let rect = app.views.iter().map(|v| v.rect).find(|r| r.width() > 0.0 && r.height() > 0.0)?;
@@ -63,7 +63,7 @@ fn button(pos: Pos2, pressed: bool) -> Event {
 
 /// Hold the pointer at `pos` from `time` past the tab rest delay. The move reaches `pos` a frame earlier: art carried
 /// off the canvas starts its drag after the tab strip drew, so the strip's wait begins the frame after.
-fn rest(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64, pos: Pos2) {
+fn rest(app: &mut VectorwaraqApp, ctx: &egui::Context, time: f64, pos: Pos2) {
     frame(app, ctx, time - 0.04, vec![Event::PointerMoved(pos)]);
     frame(app, ctx, time, vec![]);
     frame(app, ctx, time + 0.6, vec![]);
@@ -72,7 +72,7 @@ fn rest(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64, pos: Pos2) {
 /// Verify the rest over a tab, editable placement, source and clipboard preservation, and target Undo/Redo.
 #[test]
 fn dragging_artwork_over_a_tab_switches_then_copies_on_drop() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300, "name": "Logo"})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 50, "y": 50, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap();
     let source = app.session.active().unwrap().doc.clone();
@@ -112,7 +112,7 @@ fn dragging_artwork_over_a_tab_switches_then_copies_on_drop() {
     assert!(!app.session.tool_busy(), "a completed tab transfer leaves the Selection tool idle");
     assert_eq!(app.session.documents()[0].doc, source);
     assert_eq!(app.session.documents()[0].history.undo.len(), source_undo);
-    assert!(app.session.documents()[0].doc.node(vectorcraft_doc::NodeId(id)).is_some());
+    assert!(app.session.documents()[0].doc.node(vectorwaraq_doc::NodeId(id)).is_some());
     app.run("edit.undo", json!({})).unwrap();
     assert_eq!(app.session.active().unwrap().doc, destination);
     app.run("edit.redo", json!({})).unwrap();
@@ -120,13 +120,13 @@ fn dragging_artwork_over_a_tab_switches_then_copies_on_drop() {
 }
 
 /// Begin a Selection move in the first of three documents with no keyboard modifiers.
-fn drag_fixture() -> (VectorcraftApp, egui::Context, Pos2, Vec<egui::Rect>) {
+fn drag_fixture() -> (VectorwaraqApp, egui::Context, Pos2, Vec<egui::Rect>) {
     drag_fixture_modifiers(Default::default())
 }
 
 /// Create three document tabs and start dragging source artwork with the supplied modifiers.
-fn drag_fixture_modifiers(modifiers: egui::Modifiers) -> (VectorcraftApp, egui::Context, Pos2, Vec<egui::Rect>) {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn drag_fixture_modifiers(modifiers: egui::Modifiers) -> (VectorwaraqApp, egui::Context, Pos2, Vec<egui::Rect>) {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width":400,"height":300,"name":"Source"})).unwrap();
     app.run("shape.rectangle", json!({"x":50,"y":50,"width":100,"height":100})).unwrap();
     app.run("file.new", json!({"width":400,"height":300,"name":"Target"})).unwrap();
@@ -158,7 +158,7 @@ fn drag_fixture_modifiers(modifiers: egui::Modifiers) -> (VectorcraftApp, egui::
 /// the merge is applied, and its drag carries the artwork over another tab.
 #[test]
 fn a_cmd_drag_held_during_a_merge_activates_another_tab() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width":800,"height":200,"name":"Source"})).unwrap();
     for k in 0..40 {
         app.run("shape.rectangle", json!({"x": k * 10, "y": 0, "width": 20, "height": 20})).unwrap();
@@ -295,11 +295,11 @@ fn hovering_back_to_a_source_whose_type_is_measured_again_resumes_move() {
             "parts": {"kanji": {"font": "Source Sans 3"}, "roman": {"font": "JetBrains Mono", "size": roman}},
         })
     };
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width":400,"height":300,"name":"Source"})).unwrap();
     app.run("type.compositeFonts.set", json!({"fonts": [font(100)]})).unwrap();
     app.run("text.create", json!({"x": 200, "y": 250, "text": "Ab12", "size": 20, "font": "CF Tab Drag"})).unwrap();
-    let id = vectorcraft_doc::NodeId(app.run("shape.rectangle", json!({"x":50,"y":50,"width":100,"height":100})).unwrap()["id"].as_u64().unwrap());
+    let id = vectorwaraq_doc::NodeId(app.run("shape.rectangle", json!({"x":50,"y":50,"width":100,"height":100})).unwrap()["id"].as_u64().unwrap());
     app.run("file.new", json!({"width":400,"height":300,"name":"Target"})).unwrap();
     app.run("type.compositeFonts.set", json!({"fonts": [font(50)]})).unwrap();
     app.session.set_active(0);
@@ -402,7 +402,7 @@ fn source_edits_target_closure_and_switches_cancel_stale_transfers() {
 /// drops there: bringing those profiles to the front redraws the source without editing it.
 #[test]
 fn a_drop_on_a_document_with_other_assigned_profiles_copies_the_artwork() {
-    const CHILD: &str = "VECTORCRAFT_TEST_DRAG_ASSIGNED_PROFILES";
+    const CHILD: &str = "VECTORWARAQ_TEST_DRAG_ASSIGNED_PROFILES";
     if std::env::var_os(CHILD).is_none() {
         // Color settings are process-wide: change them in a separate test process.
         let output = std::process::Command::new(std::env::current_exe().unwrap())
@@ -418,11 +418,11 @@ fn a_drop_on_a_document_with_other_assigned_profiles_copies_the_artwork() {
         );
         return;
     }
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width":400,"height":300,"name":"Source"})).unwrap();
     app.run("shape.rectangle", json!({"x":50,"y":50,"width":100,"height":100})).unwrap();
     app.run("file.new", json!({"width":400,"height":300,"name":"Target"})).unwrap();
-    app.run("edit.assignProfile", json!({"cmyk": vectorcraft_color::cms::DEVICE_CMYK})).unwrap();
+    app.run("edit.assignProfile", json!({"cmyk": vectorwaraq_color::cms::DEVICE_CMYK})).unwrap();
     app.session.set_active(0);
     let source = app.session.active().unwrap().doc.clone();
     app.select_tool("selection");
@@ -452,7 +452,7 @@ fn a_drop_on_a_document_with_other_assigned_profiles_copies_the_artwork() {
 /// that view, and a drop there moves it.
 #[test]
 fn dragging_artwork_over_another_views_tab_switches_to_that_view() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300, "name": "Logo"})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 50, "y": 50, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap();
     app.run("window.newWindow", json!({})).unwrap();
@@ -476,7 +476,7 @@ fn dragging_artwork_over_another_views_tab_switches_to_that_view() {
     frame(&mut app, &ctx, 1.0, vec![button(drop, false)]);
     frame(&mut app, &ctx, 1.1, vec![]);
     let st = app.session.active().unwrap();
-    let moved = st.doc.node(vectorcraft_doc::NodeId(id)).unwrap().geometric_bounds().unwrap();
+    let moved = st.doc.node(vectorwaraq_doc::NodeId(id)).unwrap().geometric_bounds().unwrap();
     assert!((moved.center().x - 200.0).abs() < 0.01 && (moved.center().y - 150.0).abs() < 0.01, "{moved:?}");
     assert!(!app.session.tool_busy(), "the move leaves the Selection tool idle");
 }

@@ -3,12 +3,12 @@
 //! window copies anything in that pass (the selected text is in another window, or its label is not drawn), the
 //! command runs in the next pass, on the selection it was given.
 
-use craft::ui::runtime::windows::WindowHost;
+use waraq::ui::runtime::windows::WindowHost;
 use egui::text_selection::LabelSelectionState;
 use serde_json::json;
-use vectorcraft_doc::{NodeId, Selection};
+use vectorwaraq_doc::{NodeId, Selection};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// A Copy or Cut command left to the labels, with the active document (its `uid`) and the
 /// selection it was given then.
@@ -41,7 +41,7 @@ fn copies(ctx: &egui::Context) -> usize {
 /// First in a pass: the Copy or Cut an earlier pass left to labels that copied nothing runs now, on the selection it
 /// was given ([`run_after_labels`]). Watches the labels' copies from the next pass on: egui runs a plugin only from
 /// the pass after the one that adds it.
-pub(crate) fn run_left_by_labels(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn run_left_by_labels(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     if ctx.plugin_opt::<CopyAfterLabels>().is_none() {
         ctx.add_plugin(CopyAfterLabels);
     }
@@ -56,7 +56,7 @@ pub(crate) fn run_left_by_labels(app: &mut VectorcraftApp, ctx: &egui::Context) 
 /// in the next pass when they copy nothing, replaces what an earlier Copy or Cut has not written yet. Every window
 /// calls it in its own pass, the OS windows of floating panels and documents included: the key stage of each window
 /// leaves its Copy or Cut to the labels while text is selected in a label of any window.
-pub(crate) fn leave_to_labels(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn leave_to_labels(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let viewport = ctx.viewport_id();
     let n = copies(ctx);
     ctx.data_mut(|d| d.insert_temp(copies_before_labels_id(viewport), n));
@@ -77,7 +77,7 @@ pub(crate) fn leave_to_labels(app: &mut VectorcraftApp, ctx: &egui::Context) {
 }
 
 /// The `uid` of `app`'s active document and its selection.
-fn active_selection(app: &VectorcraftApp) -> Option<(u64, Selection)> {
+fn active_selection(app: &VectorwaraqApp) -> Option<(u64, Selection)> {
     app.session.active().map(|st| (st.uid, st.selection.clone()))
 }
 
@@ -85,7 +85,7 @@ fn active_selection(app: &VectorcraftApp) -> Option<(u64, Selection)> {
 /// made in the same frame after it (a Select All) comes back after it, without the objects a Cut
 /// removed and with the pieces it left of a path it split. With another document active by now,
 /// or none, it does not run. The text it copies goes out now, so it is not taken for a label's copy.
-fn run_after_labels(app: &mut VectorcraftApp, c: LeftToLabels) {
+fn run_after_labels(app: &mut VectorwaraqApp, c: LeftToLabels) {
     let Some((doc, given)) = c.given else {
         crate::menus::invoke(app, c.id, json!({}));
         app.flush_clipboard_out();

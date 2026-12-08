@@ -11,27 +11,27 @@
 //! to 10 points. OK after another document has become the active one closes the dialog and writes
 //! nothing.
 
-use craft::behavior::IconId;
-use craft::theme::variant::Tone;
-use craft::theme::{Rgba, Srgba};
-use craft::ui::buttons::{Button, IconButton};
-use craft::ui::choice::{Radio, RadioGroup, Swatch};
-use craft::ui::contract::{Bind, Politeness, Props as _, Scroll, Show as _, ShowContainer as _};
-use craft::ui::dialog::DialogId;
-use craft::ui::display::Text;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::notices::{Notice, NoticeLayout};
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog};
-use craft::ui::text::TextField;
+use waraq::behavior::IconId;
+use waraq::theme::variant::Tone;
+use waraq::theme::{Rgba, Srgba};
+use waraq::ui::buttons::{Button, IconButton};
+use waraq::ui::choice::{Radio, RadioGroup, Swatch};
+use waraq::ui::contract::{Bind, Politeness, Props as _, Scroll, Show as _, ShowContainer as _};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::notices::{Notice, NoticeLayout};
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog};
+use waraq::ui::text::TextField;
 use serde_json::{Map, Value, json};
-use vectorcraft_cad::hpgl::write::{DEFAULT_TOLERANCE, MAX_PENS, TOLERANCE_RANGE};
-use vectorcraft_cad::hpgl::{Origin, Version};
-use vectorcraft_engine::cmd::fileio;
+use vectorwaraq_cad::hpgl::write::{DEFAULT_TOLERANCE, MAX_PENS, TOLERANCE_RANGE};
+use vectorwaraq_cad::hpgl::{Origin, Version};
+use vectorwaraq_engine::cmd::fileio;
 
 use super::dxf_options::{check_param, choice_param};
 use super::export_host::{self, After, Export, Open};
 use super::form;
-use crate::{VectorcraftApp, io};
+use crate::{VectorwaraqApp, io};
 
 pub(super) const KIND: &str = "hpglOptions";
 
@@ -78,12 +78,12 @@ fn rows() -> Vec<Param> {
 
 /// Open HP-GL Options for an export whose params (path, artboard choice, any HP-GL option) are
 /// `params`, over the options used last.
-pub fn open(app: &mut VectorcraftApp, params: &Value) {
+pub fn open(app: &mut VectorwaraqApp, params: &Value) {
     open_with(app, params, false);
 }
 
 /// [`open`] for Export Selection when `selection` is set: the options then plot the selection alone.
-pub fn open_with(app: &mut VectorcraftApp, params: &Value, selection: bool) {
+pub fn open_with(app: &mut VectorwaraqApp, params: &Value, selection: bool) {
     let Some(doc) = app.session.active().map(|st| st.uid) else { return };
     // Opened afresh, it no longer waits to show again after a save panel.
     app.export_dialogs.1 = None;
@@ -110,14 +110,14 @@ pub(super) struct Asked {
 
 /// The save panel `asked` waited on closed without a file: the dialog shows again with its values, unless another
 /// document has become the active one.
-pub(super) fn reopen(app: &mut VectorcraftApp, asked: Asked) {
+pub(super) fn reopen(app: &mut VectorwaraqApp, asked: Asked) {
     if app.session.active().map(|st| st.uid) == Some(asked.doc) {
         show(app, asked.doc, asked.selection, asked.fields);
     }
 }
 
 /// Shows HP-GL Options for document `doc` with `values`.
-fn show(app: &mut VectorcraftApp, doc: u64, selection: bool, values: DialogFields) {
+fn show(app: &mut VectorwaraqApp, doc: u64, selection: bool, values: DialogFields) {
     let ctx = app.ui_ctx.clone().unwrap_or_default();
     let dialog = HostedParamDialog::new(&ctx, KIND, values, |fields| {
         ParamDialog::new(KIND, tl!("HP-GL Options"), rows()).values(Bind::bound(fields)).ok_label(tl!("Export").into())
@@ -265,7 +265,7 @@ fn pens_ui(ui: &mut egui::Ui, fields: &DialogFields) -> PensAsked {
 
 /// Starts Pen Table for dialog `id`: the table the export would give the art, or the reason it cannot. It runs from
 /// the host's pump, which holds no lock on the dialog while the document is read.
-pub(super) fn pen_ask(app: &mut VectorcraftApp, id: DialogId, selection: bool) {
+pub(super) fn pen_ask(app: &mut VectorwaraqApp, id: DialogId, selection: bool) {
     let Some(dialogs) = app.dialogs() else { return };
     let Some(mut copy) = dialogs.with(|h| h.get_by_id::<HostedParamDialog>(id).map(|d| d.fields().clone())) else { return };
     let shown = copy.clone();
@@ -290,7 +290,7 @@ pub(super) fn pen_ask(app: &mut VectorcraftApp, id: DialogId, selection: bool) {
 /// The pens an export from a dialog holding `fields` with no pen table would get: its options, artboard choice and
 /// source art (the selection with Export Selected Art Only, or when Export Selection opened the dialog); an error
 /// when there is no document or the export refuses those.
-pub(super) fn automatic_pens(app: &VectorcraftApp, fields: &DialogFields, selection: bool) -> Result<Vec<String>, String> {
+pub(super) fn automatic_pens(app: &VectorwaraqApp, fields: &DialogFields, selection: bool) -> Result<Vec<String>, String> {
     let st = app.session.active().ok_or("no document")?;
     let (doc, params) = source(st, fields, selection)?;
     fileio::hpgl::automatic_pens(&doc, &params)
@@ -301,10 +301,10 @@ pub(super) fn automatic_pens(app: &VectorcraftApp, fields: &DialogFields, select
 /// without the artboard choice, else the whole document or, with Export Selected Art Only, its
 /// selected objects.
 fn source<'a>(
-    st: &'a vectorcraft_engine::DocState,
+    st: &'a vectorwaraq_engine::DocState,
     fields: &DialogFields,
     selection: bool,
-) -> Result<(std::borrow::Cow<'a, vectorcraft_doc::Document>, Value), String> {
+) -> Result<(std::borrow::Cow<'a, vectorwaraq_doc::Document>, Value), String> {
     let params = Value::Object(form::json_of(&rows(), fields));
     let (selection, params) = io::take_selection(&super::export_as::exported(selection, params))?;
     if !selection {
@@ -366,7 +366,7 @@ fn rgb(hex: &str) -> Option<[u8; 3]> {
 
 /// Check the options, remember them, and write the file(s). When another document has become the
 /// active one since the dialog opened, it closes as Cancel does and writes nothing.
-pub(super) fn confirm(app: &mut VectorcraftApp, open: &Open, fields: &DialogFields) -> Result<After, String> {
+pub(super) fn confirm(app: &mut VectorwaraqApp, open: &Open, fields: &DialogFields) -> Result<After, String> {
     let Export::Hpgl { doc } = &open.kind else { return Err("this is not an HP-GL export".into()) };
     if Some(*doc) != app.session.active().map(|st| st.uid) {
         return Ok(None);

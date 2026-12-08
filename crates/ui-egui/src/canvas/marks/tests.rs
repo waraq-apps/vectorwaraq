@@ -2,10 +2,10 @@
 
 use super::*;
 use serde_json::json;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app
 }
@@ -15,18 +15,18 @@ fn view() -> CanvasView {
     CanvasView::new(egui::Rect::from_min_size(Pos2::ZERO, Vec2::new(800.0, 600.0)), Point::new(200.0, 150.0), 1.0)
 }
 
-fn text(app: &mut VectorcraftApp, x: i64, y: i64, text: &str) -> NodeId {
+fn text(app: &mut VectorwaraqApp, x: i64, y: i64, text: &str) -> NodeId {
     NodeId(app.session.execute("text.create", &json!({"x": x, "y": y, "text": text})).unwrap()["id"].as_u64().unwrap())
 }
 
 /// The memo's marks of `ids`, in order.
-fn kept_hidden(app: &VectorcraftApp, ids: &[NodeId]) -> Vec<Arc<Vec<PlacedMark>>> {
+fn kept_hidden(app: &VectorwaraqApp, ids: &[NodeId]) -> Vec<Arc<Vec<PlacedMark>>> {
     ids.iter().map(|id| app.canvas.hidden_chars.marks[id].1.clone()).collect()
 }
 
 /// Passes until the fonts and the hyphenation exceptions (which other tests change) stay the same
 /// between two of them: the memo then holds what one pass laid out.
-fn settled(app: &mut VectorcraftApp, view: &CanvasView, ids: &[NodeId]) -> Vec<Arc<Vec<PlacedMark>>> {
+fn settled(app: &mut VectorwaraqApp, view: &CanvasView, ids: &[NodeId]) -> Vec<Arc<Vec<PlacedMark>>> {
     (0..100)
         .find_map(|_| {
             marks_of(app, view);
@@ -102,7 +102,7 @@ fn hidden_characters_off_and_a_closed_document_release_the_text_nodes() {
     let mut app = app();
     let id = text(&mut app, 20, 60, "one\ttwo\u{00A0}x\nthree\u{2028}four");
     app.ui.view.hidden_chars = true;
-    let count = |app: &VectorcraftApp| {
+    let count = |app: &VectorwaraqApp| {
         let children = app.session.active().unwrap().doc.layers[0].children().unwrap();
         Arc::strong_count(children.iter().find(|n| n.id == id).unwrap())
     };
@@ -127,7 +127,7 @@ fn hidden_characters_off_and_a_closed_document_release_the_text_nodes() {
 #[test]
 fn a_canvas_frame_without_a_document_releases_the_text_nodes() {
     let ctx = crate::testing::ui_context();
-    let frame = |app: &mut VectorcraftApp| {
+    let frame = |app: &mut VectorwaraqApp| {
         let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, Vec2::new(800.0, 600.0))), ..Default::default() };
         crate::testing::part_frame(app, &ctx, raw, crate::canvas::show);
     };
@@ -152,7 +152,7 @@ fn a_canvas_frame_without_a_document_releases_the_text_nodes() {
 /// dictionary knows: the first on the first layer, the second in a group on that layer and the
 /// third on a second layer. Show Hidden Characters and Auto Spell Check are on. Returns the type
 /// objects, the group and the second layer.
-fn type_among_paths(paths: usize) -> (VectorcraftApp, [NodeId; 3], NodeId, NodeId) {
+fn type_among_paths(paths: usize) -> (VectorwaraqApp, [NodeId; 3], NodeId, NodeId) {
     let mut app = app();
     let id = |v: serde_json::Value| NodeId(v["id"].as_u64().unwrap());
     let path = id(app.session.execute("shape.rectangle", &json!({"x": 300, "y": 250, "width": 5, "height": 5})).unwrap());
@@ -183,7 +183,7 @@ fn type_among_paths(paths: usize) -> (VectorcraftApp, [NodeId; 3], NodeId, NodeI
 }
 
 /// The list of text objects Show Hidden Characters and Auto Spell Check last drew over.
-fn listed_type(app: &VectorcraftApp) -> TextList {
+fn listed_type(app: &VectorwaraqApp) -> TextList {
     app.canvas.text_nodes.list.as_ref().map(|(_, l)| l.clone()).unwrap()
 }
 
@@ -239,10 +239,10 @@ fn auto_spell_check_alone_keeps_the_list_of_the_type() {
 fn the_list_of_type_follows_edits_undo_redo_and_the_active_document() {
     let (mut app, ids, _, _) = type_among_paths(50);
     // Each listed object's id and node.
-    let nodes = |app: &VectorcraftApp| listed_type(app).iter().map(|n| (n.id, Arc::as_ptr(n))).collect::<Vec<_>>();
+    let nodes = |app: &VectorwaraqApp| listed_type(app).iter().map(|n| (n.id, Arc::as_ptr(n))).collect::<Vec<_>>();
     // The nonbreaking spaces marked in `id`.
     let no_breaks =
-        |app: &VectorcraftApp, id: NodeId| app.canvas.hidden_chars.marks[&id].1.iter().filter(|p| p.mark == HiddenMark::NoBreakSpace).count();
+        |app: &VectorwaraqApp, id: NodeId| app.canvas.hidden_chars.marks[&id].1.iter().filter(|p| p.mark == HiddenMark::NoBreakSpace).count();
     marks_of(&mut app, &view());
     let first = nodes(&app);
     assert_eq!(first.len(), 3);
@@ -279,7 +279,7 @@ fn the_list_of_type_follows_edits_undo_redo_and_the_active_document() {
 #[test]
 fn hidden_characters_and_auto_spell_check_leave_out_type_in_hidden_groups_and_layers() {
     let (mut app, [a, b, c], group, layer) = type_among_paths(10);
-    let drawn = |app: &mut VectorcraftApp| {
+    let drawn = |app: &mut VectorwaraqApp| {
         let m = marks_of(app, &view());
         let mut ids: Vec<_> = app.canvas.hidden_chars.marks.keys().copied().collect();
         ids.sort();
@@ -424,14 +424,14 @@ fn draw_inside_marks_the_corners_of_its_object() {
 }
 
 /// A document with one point type object of `text` at the top left.
-fn spelling_doc(text_: &str) -> (VectorcraftApp, NodeId) {
+fn spelling_doc(text_: &str) -> (VectorwaraqApp, NodeId) {
     let mut app = app();
     let id = text(&mut app, 20, 60, text_);
     app.ui.view.auto_spell_check = true;
     (app, id)
 }
 
-fn segments(app: &mut VectorcraftApp) -> usize {
+fn segments(app: &mut VectorwaraqApp) -> usize {
     marks_of(app, &view()).spelling.len()
 }
 
@@ -495,11 +495,11 @@ fn auto_spell_check_is_a_toggle_of_the_canvas_lines() {
 
 /// A document with a placed document whose file is gone, View › Show Missing Links on and its markers
 /// inspected → (app, the placed object).
-fn missing_placed(name: &str) -> (VectorcraftApp, NodeId) {
-    let dir = std::env::temp_dir().join(format!("vectorcraft-marks-{name}-{}", std::process::id()));
+fn missing_placed(name: &str) -> (VectorwaraqApp, NodeId) {
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-marks-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("placed.vectorcraft");
-    std::fs::write(&path, vectorcraft_format::save_file(&vectorcraft_doc::Document::new(80.0, 40.0))).unwrap();
+    let path = dir.join("placed.vectorwaraq");
+    std::fs::write(&path, vectorwaraq_format::save_file(&vectorwaraq_doc::Document::new(80.0, 40.0))).unwrap();
     let mut app = app();
     let r = app.session.execute("file.place", &json!({"path": path.to_string_lossy(), "at": [200, 150]})).unwrap();
     let id = NodeId(r["ids"][0].as_u64().unwrap());

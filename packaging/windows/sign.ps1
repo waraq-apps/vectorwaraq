@@ -9,7 +9,7 @@
                                           AZURE_SIGNING_ENDPOINT (e.g. https://eus.codesigning.azure.net),
                                           AZURE_SIGNING_ACCOUNT, AZURE_CERT_PROFILE
   With neither, it prints a warning and leaves the files unsigned (exit code 0), so test builds
-  still produce installers. A caller that builds unsigned on purpose sets CRAFT_ALLOW_UNSIGNED=1,
+  still produce installers. A caller that builds unsigned on purpose sets WARAQ_ALLOW_UNSIGNED=1,
   and the message is then a notice instead of a warning. Nightly callers require signing with -Required and can check the
   signing configuration with -Required -CheckOnly. Compilation uses the separate
   -CheckBuildEnvironment mode, which refuses any signing material without importing a key.
@@ -18,7 +18,7 @@
   timestamp server, ...). Optional overrides: WINDOWS_TIMESTAMP_URL, SIGNTOOL (path to signtool.exe).
 
 .EXAMPLE
-  pwsh packaging/windows/sign.ps1 dist/vectorcraft.exe dist/Vectorcraft.msi
+  pwsh packaging/windows/sign.ps1 dist/vectorwaraq.exe dist/Vectorwaraq.msi
 #>
 param(
   [Parameter(Position = 0, ValueFromRemainingArguments = $true)]
@@ -69,10 +69,10 @@ if ($CheckBuildEnvironment) {
   }
   return
 }
-$allowUnsigned = switch -CaseSensitive ([string]$env:CRAFT_ALLOW_UNSIGNED) {
+$allowUnsigned = switch -CaseSensitive ([string]$env:WARAQ_ALLOW_UNSIGNED) {
   '' { $false }
   '1' { $true }
-  default { throw "CRAFT_ALLOW_UNSIGNED must be 1 or unset, got '$env:CRAFT_ALLOW_UNSIGNED'" }
+  default { throw "WARAQ_ALLOW_UNSIGNED must be 1 or unset, got '$env:WARAQ_ALLOW_UNSIGNED'" }
 }
 $haveCert = [bool]$env:WINDOWS_CERTIFICATE
 $haveAzure = -not ($azureVars | Where-Object { -not [Environment]::GetEnvironmentVariable($_) })
@@ -94,8 +94,8 @@ if (-not $haveCert -and -not $haveAzure) {
 }
 
 $script:SignTool = Find-SignTool
-$common = @('sign', '/v', '/fd', 'SHA256', '/td', 'SHA256', '/d', 'VectorCraft', '/du', 'https://github.com/storytold/vectorcraft')
-$tmp = Join-Path ([IO.Path]::GetTempPath()) "vectorcraft-sign-$([IO.Path]::GetRandomFileName())"
+$common = @('sign', '/v', '/fd', 'SHA256', '/td', 'SHA256', '/d', 'VectorWaraq', '/du', 'https://github.com/waraq-apps/vectorwaraq')
+$tmp = Join-Path ([IO.Path]::GetTempPath()) "vectorwaraq-sign-$([IO.Path]::GetRandomFileName())"
 New-Item -ItemType Directory -Path $tmp | Out-Null
 
 try {

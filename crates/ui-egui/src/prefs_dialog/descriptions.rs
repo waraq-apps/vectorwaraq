@@ -279,11 +279,11 @@ pub(crate) const DESCRIPTIONS: &[(&str, &str)] = &[
     ("largeTabs", "Makes the document tabs taller and their names larger."),
     (
         "systemTitleBar",
-        "From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORCRAFT_TITLEBAR variable takes precedence.",
+        "From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORWARAQ_TITLEBAR variable takes precedence.",
     ),
     (
         "appTitleBar",
-        "From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORCRAFT_TITLEBAR variable chooses it.",
+        "From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORWARAQ_TITLEBAR variable chooses it.",
     ),
     ("uiScaling", "Makes the interface larger or smaller; art on the canvas keeps its size at the same zoom."),
     ("scaleCursorWithUi", "The tool pointers VectorWaraq draws grow and shrink with UI Scaling; off, they keep their size."),

@@ -5,7 +5,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use serde_json::json;
-use vectorcraft_plugins::wat::{self as tpl, Echo};
+use vectorwaraq_plugins::wat::{self as tpl, Echo};
 
 use super::tests_export::{Written, answer_saves, app_saving, confirm, fields, frame, kind, names, on_save, rgba, set};
 
@@ -28,7 +28,7 @@ fn picking(path: &str) {
 
 /// How many paths a native document's JSON (or the input an exporter plug-in is given) holds.
 fn paths_in(bytes: &[u8]) -> usize {
-    String::from_utf8_lossy(vectorcraft_format::json_part(bytes)).matches("\"anchors\"").count()
+    String::from_utf8_lossy(vectorwaraq_format::json_part(bytes)).matches("\"anchors\"").count()
 }
 
 /// Every format with an options dialog shows it after the save panel, writes nothing before its OK, and OK
@@ -53,7 +53,7 @@ fn export_selection_continues_in_each_formats_options() {
         let text = last_text(&written);
         match ext {
             "pdf" => {
-                let pdf = vectorcraft_pdf::import(&written.borrow().last().unwrap().1).unwrap();
+                let pdf = vectorwaraq_pdf::import(&written.borrow().last().unwrap().1).unwrap();
                 assert_eq!(pdf.artboards.len(), 1, "{ext}");
                 let page = pdf.artboards[0].rect;
                 assert_eq!((page.width().round(), page.height().round()), (10.0, 5.0), "the selection's crop, not the art's bounds");
@@ -114,13 +114,13 @@ fn export_selection_to_svg_keeps_the_remembered_use_artboards() {
 fn export_selection_without_a_dialog_and_to_plug_ins_writes_the_selection() {
     let (mut app, written) = app_saving(1, |_| String::new());
     app.run("shape.rectangle", json!({"x": 40, "y": 30, "width": 10, "height": 5})).unwrap();
-    app.run("file.exportAs", json!({"path": "/out/all.vectorcraft"})).unwrap();
+    app.run("file.exportAs", json!({"path": "/out/all.vectorwaraq"})).unwrap();
     let all = paths_in(&written.borrow().last().unwrap().1);
-    picking("/out/sel.vectorcraft");
+    picking("/out/sel.vectorwaraq");
     app.run("document.exportSelection", json!({})).unwrap();
     answer_saves(&mut app);
     assert!(kind(&app).is_none(), "written at once");
-    assert_eq!(names(&written).last().map(String::as_str), Some("/out/sel.vectorcraft"));
+    assert_eq!(names(&written).last().map(String::as_str), Some("/out/sel.vectorwaraq"));
     let selected = paths_in(&written.borrow().last().unwrap().1);
     assert!(selected >= 1 && selected < all, "{selected} of {all} paths");
 
@@ -128,7 +128,7 @@ fn export_selection_without_a_dialog_and_to_plug_ins_writes_the_selection() {
         [("test.ui.selwhole", "tsw", "{}"), ("test.ui.selparams", "tsp", r#"{"density":{"type":"number","min":0,"max":10,"default":4}}"#)]
     {
         let wasm = wat::parse_str(tpl::echo_exporter(&tpl::exporter(id, &format!(r#"["{ext}"]"#), params), Echo::Input)).unwrap();
-        app.run("plugin.install", json!({"dataBase64": vectorcraft_format::base64_encode(&wasm)})).unwrap();
+        app.run("plugin.install", json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm)})).unwrap();
         picking(&format!("/out/sel.{ext}"));
         app.run("document.exportSelection", json!({})).unwrap();
         answer_saves(&mut app);

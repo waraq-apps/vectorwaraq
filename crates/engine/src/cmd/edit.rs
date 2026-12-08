@@ -4,9 +4,9 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind, RulerMode, Unit};
-use vectorcraft_geom::{Affine, Point, Vec2};
-use vectorcraft_tools::distort::perspective::{PerspectiveGrid, Plane};
+use vectorwaraq_doc::{Document, Node, NodeId, NodeKind, RulerMode, Unit};
+use vectorwaraq_geom::{Affine, Point, Vec2};
+use vectorwaraq_tools::distort::perspective::{PerspectiveGrid, Plane};
 
 use super::clipboard::SwatchChoices;
 use super::{
@@ -317,7 +317,7 @@ fn doc_node(s: &mut Session, p: &Value) -> Result<Value> {
     }
     let doc = &s.doc()?.doc;
     let n = doc.node(id).ok_or(EngineError::NoNode(id))?;
-    opts.compound_member = doc.parent_of(id).and_then(|p| doc.node(p)).is_some_and(|p| matches!(p.kind, vectorcraft_doc::NodeKind::Compound { .. }));
+    opts.compound_member = doc.parent_of(id).and_then(|p| doc.node(p)).is_some_and(|p| matches!(p.kind, vectorwaraq_doc::NodeKind::Compound { .. }));
     if summary { Ok(inspect::node_summary_opts(n, opts, &doc.symbol_boxes())) } else { Ok(serde_json::to_value(n).unwrap_or(Value::Null)) }
 }
 
@@ -366,7 +366,7 @@ fn doc_find(s: &mut Session, p: &Value) -> Result<Value> {
     let rect = |key: &str| match p.get(key) {
         None | Some(Value::Null) => Ok(None),
         Some(v) => match finite_numbers::<4>(v) {
-            Some([x, y, w, h]) if w >= 0.0 && h >= 0.0 => Ok(Some(vectorcraft_geom::Rect::new(x, y, x + w, y + h))),
+            Some([x, y, w, h]) if w >= 0.0 && h >= 0.0 => Ok(Some(vectorwaraq_geom::Rect::new(x, y, x + w, y + h))),
             _ => Err(bad(C, format!("`{key}` must be [x, y, width, height]: four finite numbers, width and height not negative"))),
         },
     };
@@ -426,7 +426,7 @@ fn doc_find(s: &mut Session, p: &Value) -> Result<Value> {
 /// `document.find` with `p`.
 fn select_found(s: &mut Session, p: &Value, ids: &[NodeId]) -> Result<Value> {
     let st = s.doc()?;
-    let compound = |n: &Node| matches!(n.kind, vectorcraft_doc::NodeKind::Compound { .. });
+    let compound = |n: &Node| matches!(n.kind, vectorwaraq_doc::NodeKind::Compound { .. });
     let members = st.isolation.and_then(|i| st.doc.ancestry(i)).is_some_and(|a| a.iter().any(|i| st.doc.node(*i).is_some_and(compound)));
     let found: BTreeSet<NodeId> = ids.iter().copied().collect();
     super::select::select_where(s, "document.find", p, |_, n, parent| found.contains(&n.id) && (members || !parent.is_some_and(compound)))
@@ -438,7 +438,7 @@ fn select_found(s: &mut Session, p: &Value, ids: &[NodeId]) -> Result<Value> {
 /// differences (0–1), and the pixels with a channel that differs by more than `threshold`.
 #[cfg(not(target_arch = "wasm32"))]
 fn doc_compare(s: &mut Session, p: &Value) -> Result<Value> {
-    use vectorcraft_render::encode::{RasterExportOptions, RasterFormat, png};
+    use vectorwaraq_render::encode::{RasterExportOptions, RasterFormat, png};
     const C: &str = "document.compare";
     let path = str_param(p, "path").ok_or_else(|| bad(C, "missing `path`"))?;
     let diff_path = match p.get("diffPath") {
@@ -484,17 +484,17 @@ fn doc_compare(s: &mut Session, p: &Value) -> Result<Value> {
             format!("the image is {iw} × {ih} pixels and the artboard at that width is {rw} × {rh} pixels: their proportions differ"),
         ));
     }
-    vectorcraft_render::raster_size(region, scale).map_err(|e| bad(C, e))?;
-    vectorcraft_render::raster_size(vectorcraft_geom::Rect::new(0.0, 0.0, f64::from(iw), f64::from(ih)), 1.0).map_err(|e| bad(C, e))?;
+    vectorwaraq_render::raster_size(region, scale).map_err(|e| bad(C, e))?;
+    vectorwaraq_render::raster_size(vectorwaraq_geom::Rect::new(0.0, 0.0, f64::from(iw), f64::from(ih)), 1.0).map_err(|e| bad(C, e))?;
     let view = Affine::scale(scale) * Affine::translate((-region.x0, -region.y0));
     let opts = RasterExportOptions { background: Some(background), ..Default::default() }.render_options(RasterFormat::Png);
     // As a PNG export: linked images and placed documents drawn from their files, not the
     // previews saved for them.
     let (full, linked) = super::place::document::full_documents(doc);
-    let failed = vectorcraft_render::decode_failures();
-    let rendered = vectorcraft_render::Renderer::new().render(&full, iw, ih, view, &opts);
+    let failed = vectorwaraq_render::decode_failures();
+    let rendered = vectorwaraq_render::Renderer::new().render(&full, iw, ih, view, &opts);
     // A canceled render stops drawing: the picture is not whole.
-    vectorcraft_doc::cancel::check()?;
+    vectorwaraq_doc::cancel::check()?;
     // As a PNG export says, in its order: type on the artboard that doesn't fit its frame, an image
     // the renderer couldn't decode (missing from the render), type in a missing font or style (drawn
     // in another one), and linked files drawn from their previews.
@@ -516,7 +516,7 @@ fn doc_compare(s: &mut Session, p: &Value) -> Result<Value> {
     let (mut squares, mut over) = (0.0f64, 0u64);
     let mut diff = diff_path.map(|_| Vec::with_capacity(row * ih as usize));
     for (a, b) in rendered.chunks_exact(row).zip(image.as_raw().chunks_exact(row)) {
-        vectorcraft_doc::cancel::check()?;
+        vectorwaraq_doc::cancel::check()?;
         for (pa, pb) in a.as_chunks::<4>().0.iter().zip(b.as_chunks::<4>().0) {
             let (fa, fb) = (flat(pa), flat(pb));
             let d = [0, 1, 2].map(|k| fa[k].abs_diff(fb[k]));
@@ -556,26 +556,26 @@ fn doc_compare(s: &mut Session, p: &Value) -> Result<Value> {
 fn compare_image(path: &str) -> Result<image::RgbaImage> {
     const C: &str = "document.compare";
     let bytes = super::fileio::read_file(path)?;
-    if let Some((w, h)) = vectorcraft_doc::cmyk::oversized_tiff(&bytes) {
+    if let Some((w, h)) = vectorwaraq_doc::cmyk::oversized_tiff(&bytes) {
         return Err(bad(C, format!("an image of {w} × {h} pixels is too large to draw")));
     }
-    let format = craft_image_codecs::detect(&bytes);
+    let format = waraq_image_codecs::detect(&bytes);
     let readable = [
-        craft_image_codecs::Format::Png,
-        craft_image_codecs::Format::Jpeg,
-        craft_image_codecs::Format::WebP,
-        craft_image_codecs::Format::Tiff,
-        craft_image_codecs::Format::Bmp,
+        waraq_image_codecs::Format::Png,
+        waraq_image_codecs::Format::Jpeg,
+        waraq_image_codecs::Format::WebP,
+        waraq_image_codecs::Format::Tiff,
+        waraq_image_codecs::Format::Bmp,
     ];
     let Some(format) = format.filter(|f| readable.contains(f)) else {
         return Err(bad(C, format!("{path}: not a PNG, JPEG, WebP, TIFF or BMP image")));
     };
-    let mut opts = craft_image_codecs::DecodeOptions::default();
-    opts.limits.max_alloc = vectorcraft_doc::MAX_RASTER_ALLOC;
-    opts.limits.max_pixels = vectorcraft_doc::MAX_RASTER_ALLOC / 4;
-    let img = match craft_image_codecs::decode_as_with(format, &bytes, &opts) {
+    let mut opts = waraq_image_codecs::DecodeOptions::default();
+    opts.limits.max_alloc = vectorwaraq_doc::MAX_RASTER_ALLOC;
+    opts.limits.max_pixels = vectorwaraq_doc::MAX_RASTER_ALLOC / 4;
+    let img = match waraq_image_codecs::decode_as_with(format, &bytes, &opts) {
         Ok(img) => img,
-        Err(craft_image_codecs::CodecError::LimitExceeded(_)) => {
+        Err(waraq_image_codecs::CodecError::LimitExceeded(_)) => {
             return Err(bad(C, "image is too large to draw"));
         }
         Err(e) => return Err(bad(C, format!("{path}: {e}"))),
@@ -751,7 +751,7 @@ pub(crate) fn settle_interaction(s: &mut Session) -> Result<()> {
 /// ([`crate::HistoryEntry::unrecorded`]).
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Unrecorded {
-    grid: vectorcraft_doc::GridPrefs,
+    grid: vectorwaraq_doc::GridPrefs,
     export_settings: serde_json::Map<String, Value>,
     brush: Option<Value>,
     symbol: Option<Value>,
@@ -765,7 +765,7 @@ impl Unrecorded {
         Unrecorded {
             grid: d.grid.clone(),
             export_settings: d.export_settings.clone(),
-            brush: d.unknown.get(vectorcraft_brush::CURRENT_KEY).cloned(),
+            brush: d.unknown.get(vectorwaraq_brush::CURRENT_KEY).cloned(),
             symbol: d.unknown.get(super::brushsym::CURRENT_SYMBOL).cloned(),
             options: [g.visible, g.locked, g.lock_station, g.snap, g.rulers],
             plane: g.plane,
@@ -793,7 +793,7 @@ fn keep_unrecorded(now: &Document, step: &Unrecorded, d: &mut Arc<Document>) {
         options: std::array::from_fn(|i| pick(&back.options[i], &step.options[i], &cur.options[i])),
         plane: pick(&back.plane, &step.plane, &cur.plane),
     };
-    if want.brush != back.brush && want.brush.as_ref().and_then(Value::as_str).is_some_and(|n| vectorcraft_brush::find(d, n).is_none()) {
+    if want.brush != back.brush && want.brush.as_ref().and_then(Value::as_str).is_some_and(|n| vectorwaraq_brush::find(d, n).is_none()) {
         want.brush = back.brush.clone();
     }
     if want.symbol != back.symbol && want.symbol.as_ref().and_then(Value::as_str).is_some_and(|n| !d.symbols.iter().any(|s| s.name == n)) {
@@ -803,7 +803,7 @@ fn keep_unrecorded(now: &Document, step: &Unrecorded, d: &mut Arc<Document>) {
         return;
     }
     let m = Arc::make_mut(d);
-    for (key, v) in [(vectorcraft_brush::CURRENT_KEY, &want.brush), (super::brushsym::CURRENT_SYMBOL, &want.symbol)] {
+    for (key, v) in [(vectorwaraq_brush::CURRENT_KEY, &want.brush), (super::brushsym::CURRENT_SYMBOL, &want.symbol)] {
         match v {
             Some(v) => m.unknown.insert(key.into(), v.clone()),
             None => m.unknown.remove(key),
@@ -946,11 +946,11 @@ fn new_document_from_state(s: &mut Session, p: &Value) -> Result<Value> {
     let links_from = base.relative.map(str::to_string);
     doc.drop_edit_modes();
     if doc.pattern_edit.is_some() {
-        super::patterncmds::finish_edit(&mut doc, &mut vectorcraft_doc::Selection::default())?;
+        super::patterncmds::finish_edit(&mut doc, &mut vectorwaraq_doc::Selection::default())?;
     }
     doc.puppet = None;
     doc.new_art.set(Arc::default());
-    let retired = vectorcraft_doc::RetiredArtboardId::default();
+    let retired = vectorwaraq_doc::RetiredArtboardId::default();
     retired.raise(doc.retired_artboard_id.get());
     doc.retired_artboard_id = retired;
     doc.title = s.next_untitled();
@@ -967,7 +967,7 @@ fn new_document_from_state(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 /// `selection` for an undo (redo) step, sharing that of `like`, the step beside it, when the same.
-fn shared_selection(selection: vectorcraft_doc::Selection, like: Option<&crate::HistoryEntry>) -> Arc<vectorcraft_doc::Selection> {
+fn shared_selection(selection: vectorwaraq_doc::Selection, like: Option<&crate::HistoryEntry>) -> Arc<vectorwaraq_doc::Selection> {
     match like {
         Some(l) if *l.selection == selection => l.selection.clone(),
         _ => Arc::new(selection),
@@ -1052,7 +1052,7 @@ pub(crate) fn selected_roots_to_transform(s: &Session) -> Result<Vec<NodeId>> {
 }
 
 /// The objects of `objects` that are in `doc`, in paint order as
-/// [`vectorcraft_doc::Selection::in_paint_order`] gives them, with their places in the tree. One
+/// [`vectorwaraq_doc::Selection::in_paint_order`] gives them, with their places in the tree. One
 /// walk finds the places for both the order and [`roots_placed`] ([`roots_within`] after
 /// `in_paint_order` walks the tree twice).
 fn placed_in_paint_order(doc: &Document, objects: &[NodeId]) -> (Vec<NodeId>, HashMap<NodeId, Vec<usize>>) {
@@ -1099,7 +1099,7 @@ fn roots_placed(doc: &Document, ids: Vec<NodeId>, paths: &HashMap<NodeId, Vec<us
             let path = paths.get(&id);
             let parent = path.and_then(|p| p.split_last()).map(|(_, up)| up).filter(|up| !up.is_empty());
             match parent.and_then(|up| doc.node_at(up).map(|n| (up, n))) {
-                Some((up, n)) if matches!(n.kind, vectorcraft_doc::NodeKind::Compound { .. }) && !keep_member(n.id, id) => (n.id, Some(up.to_vec())),
+                Some((up, n)) if matches!(n.kind, vectorwaraq_doc::NodeKind::Compound { .. }) && !keep_member(n.id, id) => (n.id, Some(up.to_vec())),
                 _ => (id, path.cloned()),
             }
         })
@@ -1147,7 +1147,7 @@ fn copy_cut_targets(s: &Session) -> Result<(bool, Vec<NodeId>)> {
     // of it are picked, the picked ones cover every segment, or a drawing tool's own anchor is
     // all that is picked.
     let selected: std::collections::HashSet<NodeId> = st.selection.objects.iter().copied().collect();
-    let whole = |m: &vectorcraft_doc::Node| selected.contains(&m.id) && (!direct || super::clipboard::copied_whole(m, &st.selection));
+    let whole = |m: &vectorwaraq_doc::Node| selected.contains(&m.id) && (!direct || super::clipboard::copied_whole(m, &st.selection));
     // Worked out once per compound: every selected member asks about its compound.
     let checked = std::cell::RefCell::new(std::collections::HashMap::new());
     let all_members_whole = |compound: NodeId| {
@@ -1187,12 +1187,12 @@ fn copy(s: &mut Session, p: &Value) -> Result<Value> {
     let st = s.doc()?;
     // Selected ruler guides come along (#3226), as canvas guides: their layer and artboard stay
     // behind.
-    let guides: Vec<vectorcraft_doc::Guide> = st
+    let guides: Vec<vectorwaraq_doc::Guide> = st
         .selection
         .guides
         .iter()
         .filter_map(|i| st.doc.ruler_guide(*i))
-        .map(|g| vectorcraft_doc::Guide { layer: None, artboard: None, id: None, ..g })
+        .map(|g| vectorwaraq_doc::Guide { layer: None, artboard: None, id: None, ..g })
         .collect();
     let roots = if st.selection.is_empty() && !guides.is_empty() { vec![] } else { targets };
     let mut clip = Clipboard::copy(st, &roots, direct);
@@ -1527,7 +1527,7 @@ fn paste(s: &mut Session, p: &Value, mode: PasteMode) -> Result<Value> {
 /// Place the objects of `clip` (a library graphic) into the active document centred on `center`,
 /// as one undo step: their resources come along as a paste's do, a swatch whose name the document
 /// gives another colour merged into the document's.
-pub(crate) fn place_clip(s: &mut Session, clip: &Clipboard, center: vectorcraft_geom::Point) -> Result<Value> {
+pub(crate) fn place_clip(s: &mut Session, clip: &Clipboard, center: vectorwaraq_geom::Point) -> Result<Value> {
     let choices = SwatchChoices::parse(PasteMode::Library.label(), &json!({}))?;
     paste_clip(s, &json!({ "center": [center.x, center.y] }), PasteMode::Library, clip, &choices)
 }
@@ -1740,7 +1740,7 @@ fn paste_clip(s: &mut Session, p: &Value, mode: PasteMode, clip: &Clipboard, cho
                 d.carry_set_densities(n, &c, &clip.set_densities);
                 imported.apply(&mut c, d);
                 let marks = board_ids.iter().any(|(from, to)| super::addons::retag_screen_marks(&mut c, *from, *to));
-                let sc = vectorcraft_doc::Scaling { patterns: mode == PasteMode::Drag, ..Default::default() };
+                let sc = vectorwaraq_doc::Scaling { patterns: mode == PasteMode::Drag, ..Default::default() };
                 if xf != Affine::IDENTITY {
                     // A cross-document drag carries the graphic's appearance with it,
                     // including the pattern phase, independently of transform-tool settings.
@@ -1820,7 +1820,7 @@ fn paste_clip(s: &mut Session, p: &Value, mode: PasteMode, clip: &Clipboard, cho
             }
         }
         for id in &new_ids {
-            super::object::keep_compound_aligned(d, *id, vectorcraft_doc::Scaling::default());
+            super::object::keep_compound_aligned(d, *id, vectorwaraq_doc::Scaling::default());
         }
         // A pasted graph whose design the document has under the same name draws with the document's,
         // in the pasted objects and in the art of the symbols the paste added.
@@ -1843,7 +1843,7 @@ fn paste_clip(s: &mut Session, p: &Value, mode: PasteMode, clip: &Clipboard, cho
             for g in &clip.guides {
                 let pos = g.pos + if g.vertical { dv.x } else { dv.y };
                 if pos.is_finite() {
-                    sel.guides.push(d.add_ruler_guide(&vectorcraft_doc::Guide { pos, layer: guide_layer, ..g.clone() }));
+                    sel.guides.push(d.add_ruler_guide(&vectorwaraq_doc::Guide { pos, layer: guide_layer, ..g.clone() }));
                 }
             }
         }
@@ -1875,7 +1875,7 @@ fn paste_clip(s: &mut Session, p: &Value, mode: PasteMode, clip: &Clipboard, cho
 /// the compound path (a compound path holds paths only; compound paths unpack into isolated compounds).
 fn paste_anchor(doc: &Document, id: NodeId, can_enter_compound: bool) -> NodeId {
     match doc.parent_of(id) {
-        Some(p) if !can_enter_compound && doc.node(p).is_some_and(|n| matches!(n.kind, vectorcraft_doc::NodeKind::Compound { .. })) => p,
+        Some(p) if !can_enter_compound && doc.node(p).is_some_and(|n| matches!(n.kind, vectorwaraq_doc::NodeKind::Compound { .. })) => p,
         _ => id,
     }
 }
@@ -2043,7 +2043,7 @@ fn duplicate(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// Duplicate `roots` directly above each original, transform the copies, select them
 /// ([`copy_above`]).
-pub(crate) fn duplicate_in(d: &mut Document, sel: &mut vectorcraft_doc::Selection, roots: &[NodeId], xf: Affine) -> Result<Vec<NodeId>> {
+pub(crate) fn duplicate_in(d: &mut Document, sel: &mut vectorwaraq_doc::Selection, roots: &[NodeId], xf: Affine) -> Result<Vec<NodeId>> {
     duplicate_beside(d, sel, roots, xf, false)
 }
 
@@ -2051,7 +2051,7 @@ pub(crate) fn duplicate_in(d: &mut Document, sel: &mut vectorcraft_doc::Selectio
 /// ([`copy_beside`]).
 pub(crate) fn duplicate_beside(
     d: &mut Document,
-    sel: &mut vectorcraft_doc::Selection,
+    sel: &mut vectorwaraq_doc::Selection,
     roots: &[NodeId],
     xf: Affine,
     below: bool,

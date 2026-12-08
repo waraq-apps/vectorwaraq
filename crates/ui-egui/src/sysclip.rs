@@ -1,25 +1,25 @@
 //! The system clipboard's formats: Copy and Cut publish every flavour the engine makes
-//! ([`Session::clipboard_flavours`](vectorcraft_engine::Session::clipboard_flavours): text, SVG,
+//! ([`Session::clipboard_flavours`](vectorwaraq_engine::Session::clipboard_flavours): text, SVG,
 //! PDF, PNG), and a Paste first turns what another app copied (SVG, PDF, EPS, an EMF, text, a bitmap,
 //! or a copied file that is one of them or a DXF, DWG or HP-GL file) into the internal clipboard
-//! with the `clipboard.import*` commands. Both go through [`VectorcraftApp::clipboard`]. Where the host can read its clipboard only
+//! with the `clipboard.import*` commands. Both go through [`VectorwaraqApp::clipboard`]. Where the host can read its clipboard only
 //! inside a paste event (the web) Copy publishes SVG text and Paste takes SVG text, and the pictures
-//! and files the host reads from a paste itself ([`VectorcraftApp::paste_from_host`]).
+//! and files the host reads from a paste itself ([`VectorwaraqApp::paste_from_host`]).
 
 use std::borrow::Cow;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::channel;
 
-// PLAN: crates/ui-egui/Cargo.toml needs craft-platform with its `clipboard` feature (hub-w1).
-use craft::platform::clipboard::{Clipboard, Flavor, RGBA8, Written};
+// PLAN: crates/ui-egui/Cargo.toml needs waraq-platform with its `clipboard` feature (hub-w1).
+use waraq::platform::clipboard::{Clipboard, Flavor, RGBA8, Written};
 use serde_json::{Value, json};
-use vectorcraft_engine::cmd::clipboard::{
+use vectorwaraq_engine::cmd::clipboard::{
     AI, BITMAP, DWG, DXF, EMF, EPS, Flavour, HPGL, ImageRead, PASTE_ORDER, PDF, PNG, SVG, TEXT, looks_like_svg, names_a_picture, read_image,
     read_pixels,
 };
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::background::{self, Writer};
 
 /// What the system clipboard's text was when the formats of a Copy or Cut were about to be written
@@ -125,7 +125,7 @@ fn is_picture_stand_in(f: &Flavour) -> bool {
     f.mime == TEXT && stands_in_for_a_picture(&String::from_utf8_lossy(&f.data))
 }
 
-/// The Copy or Cut whose formats go to the system clipboard ([`VectorcraftApp::publish_clipboard`]).
+/// The Copy or Cut whose formats go to the system clipboard ([`VectorwaraqApp::publish_clipboard`]).
 #[derive(Default)]
 pub(crate) struct Publishing {
     /// The number of the latest Copy or Cut, raised by one when a copy through egui drops the
@@ -187,7 +187,7 @@ impl Publishing {
     }
 
     /// Is the latest Copy or Cut one whose formats could not be written to `cb`, with nothing
-    /// copied since ([`VectorcraftApp::holds_unwritten_copy`])? Different text read from `cb` shows
+    /// copied since ([`VectorwaraqApp::holds_unwritten_copy`])? Different text read from `cb` shows
     /// a later copy: the record of the failed write is then dropped, so the clipboard holding the
     /// older text again later does not bring it back. Text that could not be read keeps the record.
     fn holds_unwritten(&mut self, cb: &mut Clipboard) -> bool {
@@ -218,7 +218,7 @@ pub(crate) fn copied_with_notes(cut: bool, n: usize, first: &str) -> String {
 /// and how many there are, with the rest for the message's hover. Without notes, the message an
 /// earlier Copy's or Cut's notes left is cleared while nothing has set the status since, and any
 /// other message stays.
-pub(crate) fn show_copy_notes(app: &mut VectorcraftApp, cut: bool, notes: Vec<String>) {
+pub(crate) fn show_copy_notes(app: &mut VectorwaraqApp, cut: bool, notes: Vec<String>) {
     let left = app.clipboard_publishing.notes_status.take();
     let Some(first) = notes.first() else {
         crate::io::clear_notes_left(app, left);
@@ -236,7 +236,7 @@ pub(crate) fn imports_as_image(mime: &str) -> bool {
 
 /// The command (and its params) that loads `f` into the internal clipboard, centred on `center`.
 pub(crate) fn import_command(f: &Flavour, center: Option<[f64; 2]>) -> (&'static str, Value) {
-    let b64 = || vectorcraft_format::base64_encode(&f.data);
+    let b64 = || vectorwaraq_format::base64_encode(&f.data);
     match f.mime {
         TEXT => {
             let text = String::from_utf8_lossy(&f.data);
@@ -258,7 +258,7 @@ pub(crate) fn import_command(f: &Flavour, center: Option<[f64; 2]>) -> (&'static
     }
 }
 
-impl VectorcraftApp {
+impl VectorwaraqApp {
     /// A Type paste may reuse its saved styled runs only while our copy still owns the clipboard.
     /// Pending formats also belong to that copy; a host that reads its clipboard only inside a paste
     /// event has no way to tell, so its copy is taken as ours.
@@ -308,7 +308,7 @@ impl VectorcraftApp {
     /// shows the first of the PNG's and PDF's notes and how many there are; hovering the message
     /// lists them ([`crate::io::show_with_notes`]).
     pub(crate) fn publish_clipboard(&mut self, cut: bool) {
-        // Ruler guides copied alone stay in VectorCraft, but the Copy still replaces what the
+        // Ruler guides copied alone stay in VectorWaraq, but the Copy still replaces what the
         // system clipboard held: it is emptied, so the next Paste takes the guides rather than
         // what another app copied before, and what another app copies after still wins (#3226).
         if !self.session.clipboard.has_art() {
@@ -347,7 +347,7 @@ impl VectorcraftApp {
             }
             Ok(Value::Null)
         };
-        let then = move |app: &mut VectorcraftApp, r: Result<Value, String>| {
+        let then = move |app: &mut VectorwaraqApp, r: Result<Value, String>| {
             if app.clipboard_publishing.latest.load(Ordering::SeqCst) != n {
                 return Ok(Value::Null);
             }
@@ -484,7 +484,7 @@ impl VectorcraftApp {
             return;
         }
         // A paste with no text: the clipboard held none when the chord came.
-        let textless = craft::ui::runtime::keys::textless_paste(ctx);
+        let textless = waraq::ui::runtime::keys::textless_paste(ctx);
         // Formats that waited when this host iteration began still own a paste event read while
         // they were pending, even if the worker wrote them during this iteration's tick.
         let waited = ctx.data(|d| d.get_temp::<bool>(egui::Id::unique("clipboard.pending-at-tick"))).unwrap_or(false);
@@ -539,7 +539,7 @@ impl VectorcraftApp {
     fn pastes_into_text(&self, ctx: &egui::Context) -> bool {
         self.session.tool_wants_text()
             || (ctx.egui_wants_keyboard_input()
-                && craft::ui::runtime::focus::focused_rec(ctx).is_none_or(|rec| rec.stop.keys.edits.contains(craft::behavior::EditCommand::Paste)))
+                && waraq::ui::runtime::focus::focused_rec(ctx).is_none_or(|rec| rec.stop.keys.edits.contains(waraq::behavior::EditCommand::Paste)))
     }
 
     /// Paste `f`, which the host read from the system clipboard itself (a web page's paste carries
@@ -552,7 +552,7 @@ impl VectorcraftApp {
         self.clipboard_in = Some(f);
         // The paste command the V chord held belongs to (Paste in Place for Cmd+Shift+V by default), else Paste.
         let command = crate::keymap::chord_of_press(egui::Key::V, held, crate::keymap::platform())
-            .and_then(|chord| craft::ui::runtime::commands::holder(ctx, &chord))
+            .and_then(|chord| waraq::ui::runtime::commands::holder(ctx, &chord))
             .map(|c| c.id)
             .filter(|id| id.starts_with("edit.paste"));
         crate::menus::invoke(self, command.as_deref().unwrap_or("edit.paste"), json!({}));

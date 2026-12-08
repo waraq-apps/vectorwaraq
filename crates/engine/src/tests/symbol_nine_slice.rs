@@ -2,9 +2,9 @@
 //! their size; Break Link to Symbol gives the art as it draws, in one step.
 
 use serde_json::json;
-use vectorcraft_doc::{EditedNineSlice, NineSliceGuide, Node, NodeKind};
-use vectorcraft_geom::{Point, Rect};
-use vectorcraft_tools::{PointerEvent, PointerKind};
+use vectorwaraq_doc::{EditedNineSlice, NineSliceGuide, Node, NodeKind};
+use vectorwaraq_geom::{Point, Rect};
+use vectorwaraq_tools::{PointerEvent, PointerKind};
 
 use crate::*;
 
@@ -24,13 +24,13 @@ fn panel_symbol() -> (Session, NodeId) {
 }
 
 /// [`panel_symbol`] with the frame filled with `fill` when there is one.
-fn panel_symbol_filled(fill: Option<vectorcraft_color::Paint>) -> (Session, NodeId) {
+fn panel_symbol_filled(fill: Option<vectorwaraq_color::Paint>) -> (Session, NodeId) {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let ids = [rect(&mut s, 50.0, 50.0, 100.0, 100.0), rect(&mut s, 50.0, 50.0, 10.0, 10.0), rect(&mut s, 95.0, 95.0, 10.0, 10.0)];
     if let Some(fill) = fill {
         let doc = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc);
-        doc.node_mut(ids[0]).unwrap().appearance = vectorcraft_doc::Appearance::basic(fill, vectorcraft_color::Paint::None, 0.0).into();
+        doc.node_mut(ids[0]).unwrap().appearance = vectorwaraq_doc::Appearance::basic(fill, vectorwaraq_color::Paint::None, 0.0).into();
     }
     s.select(|_, sel| sel.set(ids)).unwrap();
     let r = s.execute("symbol.new", &json!({"name": "Panel", "nineSlice": true})).unwrap();
@@ -129,11 +129,11 @@ fn an_instance_that_slices_into_too_many_objects_stays_an_instance() {
     let doc = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc);
     let art = doc.symbols.iter().find(|s| s.name == "Panel").unwrap().art.clone();
     let frame = art.geometric_bounds().unwrap();
-    let gradient = vectorcraft_color::Paint::Gradient(Box::new(vectorcraft_color::GradientPaint::new(vectorcraft_color::Gradient::default())));
+    let gradient = vectorwaraq_color::Paint::Gradient(Box::new(vectorwaraq_color::GradientPaint::new(vectorwaraq_color::Gradient::default())));
     let mut kids = art.children().unwrap().to_vec();
     for _ in 0..36_000 {
-        let look = vectorcraft_doc::Appearance::basic(gradient.clone(), vectorcraft_color::Paint::None, 0.0);
-        kids.push(std::sync::Arc::new(Node::path(doc.alloc_id(), vectorcraft_geom::shapes::rectangle(frame), look)));
+        let look = vectorwaraq_doc::Appearance::basic(gradient.clone(), vectorwaraq_color::Paint::None, 0.0);
+        kids.push(std::sync::Arc::new(Node::path(doc.alloc_id(), vectorwaraq_geom::shapes::rectangle(frame), look)));
     }
     let big = Node::group(doc.alloc_id(), kids);
     doc.symbols.iter_mut().find(|s| s.name == "Panel").unwrap().art = std::sync::Arc::new(big);
@@ -150,11 +150,11 @@ fn break_link_counts_the_pieces_of_every_selected_instance_together() {
     let doc = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc);
     let art = doc.symbols.iter().find(|s| s.name == "Panel").unwrap().art.clone();
     let frame = art.geometric_bounds().unwrap();
-    let gradient = vectorcraft_color::Paint::Gradient(Box::new(vectorcraft_color::GradientPaint::new(vectorcraft_color::Gradient::default())));
+    let gradient = vectorwaraq_color::Paint::Gradient(Box::new(vectorwaraq_color::GradientPaint::new(vectorwaraq_color::Gradient::default())));
     let mut kids = art.children().unwrap().to_vec();
     for _ in 0..20_000 {
-        let look = vectorcraft_doc::Appearance::basic(gradient.clone(), vectorcraft_color::Paint::None, 0.0);
-        kids.push(std::sync::Arc::new(Node::path(doc.alloc_id(), vectorcraft_geom::shapes::rectangle(frame), look)));
+        let look = vectorwaraq_doc::Appearance::basic(gradient.clone(), vectorwaraq_color::Paint::None, 0.0);
+        kids.push(std::sync::Arc::new(Node::path(doc.alloc_id(), vectorwaraq_geom::shapes::rectangle(frame), look)));
     }
     let big = std::sync::Arc::new(Node::group(doc.alloc_id(), kids));
     doc.symbols.iter_mut().find(|s| s.name == "Panel").unwrap().art = big.clone();
@@ -188,7 +188,7 @@ fn an_instance_whose_masks_hold_too_many_objects_stays_an_instance() {
     let square = doc.symbols.iter().find(|s| s.name == "Masked").unwrap().art.clone();
     let mask_art = Node::group(doc.alloc_id(), vec![square.clone(); 1_000]);
     let mut masked = (*square).clone();
-    masked.extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new(mask_art, true)));
+    masked.extras_mut().mask = Some(Box::new(vectorwaraq_doc::OpacityMask::new(mask_art, true)));
     let masked = std::sync::Arc::new(masked);
     let big = Node::group(doc.alloc_id(), vec![masked; 1_000]);
     assert!(big.count() < 1_000_000 && big.count_with_masks() > 1_000_000);
@@ -222,9 +222,9 @@ fn a_dynamic_instance_keeps_its_changes_through_the_guides() {
 
 /// A press on the edited symbol's 9-slice guide at `from` dragged to `to`, run as the canvas's
 /// selection widgets run it; the caller ends it with `finish` or `cancel`.
-pub(super) fn guide_drag(s: &mut Session, v: ViewInfo, from: Point, to: Point) -> vectorcraft_tools::nineslice::GuideDrag {
+pub(super) fn guide_drag(s: &mut Session, v: ViewInfo, from: Point, to: Point) -> vectorwaraq_tools::nineslice::GuideDrag {
     let press = PointerEvent::new(PointerKind::Down, from.x, from.y);
-    let mut d = s.with_tool_context(v, |cx| vectorcraft_tools::nineslice::GuideDrag::hit(cx, &press)).expect("a guide at the press");
+    let mut d = s.with_tool_context(v, |cx| vectorwaraq_tools::nineslice::GuideDrag::hit(cx, &press)).expect("a guide at the press");
     let acts = s.with_tool_context(v, |cx| d.drag(cx, to));
     s.apply_actions(acts).unwrap();
     d
@@ -349,10 +349,10 @@ fn guides_outside_the_art_survive_saving_and_reopening_a_native_file() {
     s.execute("symbol.options", &json!({"name": "Panel", "nineSliceGuides": [-0.25, 0.25, 0.25, 0.25]})).unwrap();
     s.execute("symbol.options", &json!({"name": "Panel", "nineSliceGuides": guides})).unwrap();
     let doc = s.doc().unwrap().doc.clone();
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&doc, false)).unwrap();
     let g = back.symbol_nine_slice("Panel").unwrap();
     assert_eq!([g.left, g.top, g.right, g.bottom], guides);
-    let placed = |d: &vectorcraft_doc::Document| {
+    let placed = |d: &vectorwaraq_doc::Document| {
         let NodeKind::SymbolInstance { symbol, xf } = &d.node(id).unwrap().kind else { panic!("an instance") };
         let art = d.symbols.iter().find(|s| &s.name == symbol).unwrap().art.clone();
         path_boxes(&d.place_symbol_art(symbol, &art, *xf).unwrap())
@@ -360,8 +360,8 @@ fn guides_outside_the_art_survive_saving_and_reopening_a_native_file() {
     assert_eq!(placed(&back), placed(&doc));
     for bad in [json!([-20.0, 0.25, 0.25, 0.25]), json!([0.8, 0.25, 0.5, 0.25]), json!([0.25, 0.25, 0.25]), json!("x")] {
         let mut d = (*doc).clone();
-        d.unknown.insert(vectorcraft_doc::SYMBOL_NINE_SLICE.into(), json!({ "Panel": bad }));
-        let back = vectorcraft_format::load(&vectorcraft_format::save(&d, false)).unwrap();
+        d.unknown.insert(vectorwaraq_doc::SYMBOL_NINE_SLICE.into(), json!({ "Panel": bad }));
+        let back = vectorwaraq_format::load(&vectorwaraq_format::save(&d, false)).unwrap();
         assert!(back.symbol_nine_slice("Panel").is_none(), "{bad}");
         let NodeKind::SymbolInstance { symbol, xf } = &back.node(id).unwrap().kind else { panic!("an instance") };
         assert!(back.symbol_slice_map(symbol, *xf).is_none(), "{bad}: scaled as a whole");
@@ -371,7 +371,7 @@ fn guides_outside_the_art_survive_saving_and_reopening_a_native_file() {
 /// [`panel_symbol`] with a gradient on the frame, so that the frame is drawn in a clip group for
 /// each cell, its instance resized to 200 × 150 and turned 20°.
 fn turned_gradient_panel() -> (Session, NodeId) {
-    let gradient = vectorcraft_color::Paint::Gradient(Box::new(vectorcraft_color::GradientPaint::new(vectorcraft_color::Gradient::default())));
+    let gradient = vectorwaraq_color::Paint::Gradient(Box::new(vectorwaraq_color::GradientPaint::new(vectorwaraq_color::Gradient::default())));
     let (mut s, id) = panel_symbol_filled(Some(gradient));
     s.execute("object.setBounds", &json!({"x": 50, "y": 50, "width": 200, "height": 150, "reference": 0})).unwrap();
     s.execute("object.rotate", &json!({"angle": 20})).unwrap();

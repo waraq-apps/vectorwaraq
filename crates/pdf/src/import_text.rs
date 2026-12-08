@@ -15,9 +15,9 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use kurbo::{Affine, BezPath, Point, Rect, Vec2};
-use vectorcraft_color::Paint;
-use vectorcraft_doc::{CharStyle, FileFont, FileFonts, LineCap, LineJoin, Node, NodeId, NodeKind, ParaDirection, TextKind, TextObject, TextRun};
-use vectorcraft_text::TextLayout;
+use vectorwaraq_color::Paint;
+use vectorwaraq_doc::{CharStyle, FileFont, FileFonts, LineCap, LineJoin, Node, NodeId, NodeKind, ParaDirection, TextKind, TextObject, TextRun};
+use vectorwaraq_text::TextLayout;
 
 /// One glyph's placement: its baseline origin, advance direction, size and horizontal scale.
 #[derive(Clone, Copy, Debug)]
@@ -981,7 +981,7 @@ impl TextLine {
         // space (one set at exactly a fifth still counts, whatever the rounding). Letter spacing is
         // read only in text left in the file's order.
         let space = |gap: &Gap, common: f64| gap.width / gap.em - common > 0.199;
-        let directed = vectorcraft_text::logical_order(&t.plain_text()).is_some();
+        let directed = vectorwaraq_text::logical_order(&t.plain_text()).is_some();
         let mut common = if directed { 0.0 } else { common_gap(&self.gaps) };
         // Evenly spaced glyphs alone could be letters set apart or words of one letter each: the
         // shared spacing is letter spacing only on a line that also shows where its words break,
@@ -1060,7 +1060,7 @@ impl TextLine {
             facts.length = length;
         }
         if let Some(path) = &path {
-            t.kind = TextKind::OnPath { path: vectorcraft_geom::PathData::from_bezpath(path), start: 0.0, end: None };
+            t.kind = TextKind::OnPath { path: vectorwaraq_geom::PathData::from_bezpath(path), start: 0.0, end: None };
             t.xf = Affine::IDENTITY;
         }
         // The spaces read from gaps or drawn between glyphs keep their own place only in a line
@@ -1117,7 +1117,7 @@ pub(crate) struct Spacing {
 /// advances), spread over the gaps between characters (tracking follows each character, the last
 /// one's past the end of the line). Its bounds are laid out too.
 fn space_line(t: &mut TextObject, s: &Spacing) {
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     t.runs = s.runs.clone();
     let on_path = !matches!(t.kind, TextKind::Point);
     // Measured as point type: type on a path stops at the path's end, which tracking moves.
@@ -1125,10 +1125,10 @@ fn space_line(t: &mut TextObject, s: &Spacing) {
     let placed = s.along.as_ref().and_then(|along| place_each(&point(t), &s.slots, along, s.slant, s.size));
     if let Some((runs, laid)) = placed {
         t.runs = runs;
-        t.cached_bounds = Some(if on_path { vectorcraft_text::layout(db, t).bounds } else { laid.bounds });
+        t.cached_bounds = Some(if on_path { vectorwaraq_text::layout(db, t).bounds } else { laid.bounds });
         return;
     }
-    let laid = vectorcraft_text::layout(db, &point(t));
+    let laid = vectorwaraq_text::layout(db, &point(t));
     let natural: f64 = laid.glyphs.iter().map(|g| g.advance).sum();
     let chars: usize = t.runs.iter().map(|r| r.text.chars().count()).sum();
     let mut bounds = (!on_path).then_some(laid.bounds);
@@ -1138,19 +1138,19 @@ fn space_line(t: &mut TextObject, s: &Spacing) {
         // Tracked: laid out again for its bounds.
         bounds = None;
     }
-    t.cached_bounds = Some(bounds.unwrap_or_else(|| vectorcraft_text::layout(db, t).bounds));
+    t.cached_bounds = Some(bounds.unwrap_or_else(|| vectorwaraq_text::layout(db, t).bounds));
 }
 
 /// The type among `nodes` (and in their groups) set in fonts the file carries for families that
 /// aren't available, now kept with the document as `kept` (family and style → the font's blob):
-/// drawn in them while its text is the file's ([`vectorcraft_doc::FileFonts`]), and spaced again
+/// drawn in them while its text is the file's ([`vectorwaraq_doc::FileFonts`]), and spaced again
 /// from where the file put each glyph, measured against the file's own widths (not the stand-in's,
 /// which differ, #3756).
 pub(crate) fn keep_file_fonts(
     nodes: &mut [Arc<Node>],
     lines: &HashMap<NodeId, LineFacts>,
     kept: &HashMap<(String, String), String>,
-    images: &HashMap<String, vectorcraft_doc::ImageBlob>,
+    images: &HashMap<String, vectorwaraq_doc::ImageBlob>,
 ) {
     if kept.is_empty() {
         return;
@@ -1178,7 +1178,7 @@ pub(crate) fn keep_file_fonts(
             let text: String = s.runs.iter().map(|r| r.text.as_str()).collect();
             t.file_fonts = Some(Box::new(FileFonts::new(fonts, &text)));
             // A blob reference is not ownership until its actual document resource is bound.
-            vectorcraft_text::FontDb::global().bind_file_fonts(t, |key| images.get(key));
+            vectorwaraq_text::FontDb::global().bind_file_fonts(t, |key| images.get(key));
             space_line(t, s);
         }
     }
@@ -1209,8 +1209,8 @@ fn restyled(t: &TextObject, kern: Option<f64>, own: &[f64]) -> Vec<TextRun> {
     let mut k = 0;
     for (i, r) in t.runs.iter().enumerate() {
         // A PDF scales its character spacing by its horizontal scaling (ISO 32000-1 §9.4.4), as
-        // layout scales tracking ([`vectorcraft_text::spacing_scale`]).
-        let em = (r.style.size * vectorcraft_text::spacing_scale(&r.style, t.vertical)).max(1e-3);
+        // layout scales tracking ([`vectorwaraq_text::spacing_scale`]).
+        let em = (r.style.size * vectorwaraq_text::spacing_scale(&r.style, t.vertical)).max(1e-3);
         for c in r.text.chars() {
             let tracking = own.get(k).map_or(0.0, |e| (e / em * 1000.0).clamp(-1000.0, 10000.0));
             k += 1;
@@ -1268,7 +1268,7 @@ fn place_each(t: &TextObject, slots: &[Option<Slot>], along: &[f64], slant: f64,
     if target.first().is_none_or(Option::is_none) || target.iter().flatten().any(|(d, _)| !d.is_finite()) {
         return None;
     }
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     // The spacing each character takes after it, laid out with `pens`: whatever puts the next one
     // the file placed where it did. Characters between two the file placed (a space read from a
     // gap, the rest of a ligature) take the line's spacing, the last of them the rest.
@@ -1299,11 +1299,11 @@ fn place_each(t: &TextObject, slots: &[Option<Slot>], along: &[f64], slant: f64,
     };
     let changes = |own: &[f64]| own.windows(2).filter(|w| (w[1] - w[0]).abs() > size * 1e-4).count();
     // The type as it is: untracked, with the font's kerning.
-    let auto = vectorcraft_text::layout(db, t);
+    let auto = vectorwaraq_text::layout(db, t);
     // Each glyph's own advance (the font's, unkerned) tells whether the layout's font is the
     // file's, whether the font kerned any of the line's pairs, and where the glyphs go unkerned
     // (the same glyphs, each on its own advance: no layout needed to tell).
-    let mut faces: Vec<std::sync::Arc<vectorcraft_text::FontFace>> = vec![];
+    let mut faces: Vec<std::sync::Arc<vectorwaraq_text::FontFace>> = vec![];
     let mut unkerned_pens = vec![None; chars.len()];
     let mut pen = 0.0;
     let mut kerned_any = false;
@@ -1376,7 +1376,7 @@ fn place_each(t: &TextObject, slots: &[Option<Slot>], along: &[f64], slant: f64,
     // drew two glyphs moves those after it.)
     let mut probe = t.clone();
     probe.runs = runs;
-    let check = vectorcraft_text::layout(db, &probe);
+    let check = vectorwaraq_text::layout(db, &probe);
     let got = pens(&check, &chars);
     let ok = got.iter().zip(&target).all(|(g, t)| match t {
         Some((d, _)) => g.is_some_and(|(p, _)| (p - d).abs() <= size * 0.02),
@@ -1484,10 +1484,10 @@ fn spacing(laid: &TextLayout, gaps: &[(usize, f64)], extra: f64, chars: usize, s
 }
 
 /// The em the tracking of type `t` set `size` points is thousandths of, in points: the size as its
-/// first run's Horizontal Scale draws it in horizontal type ([`vectorcraft_text::spacing_scale`]),
+/// first run's Horizontal Scale draws it in horizontal type ([`vectorwaraq_text::spacing_scale`]),
 /// as a PDF scales its character spacing by its horizontal scaling (ISO 32000-1 §9.4.4).
 fn spacing_em(t: &TextObject, size: f64) -> f64 {
-    size * t.runs.first().map_or(1.0, |r| vectorcraft_text::spacing_scale(&r.style, t.vertical))
+    size * t.runs.first().map_or(1.0, |r| vectorwaraq_text::spacing_scale(&r.style, t.vertical))
 }
 
 /// `runs` with tracking `tracking`, and each space at a byte offset of `spaces` (in order) a run
@@ -1558,7 +1558,7 @@ pub(crate) struct Families(HashMap<String, String>);
 
 impl Families {
     pub fn available() -> Self {
-        Self(vectorcraft_text::FontDb::global().families().into_iter().map(|f| (norm(&f), f)).collect())
+        Self(vectorwaraq_text::FontDb::global().families().into_iter().map(|f| (norm(&f), f)).collect())
     }
 
     /// Just the families `names`, for tests that mustn't depend on the fonts installed.
@@ -1572,7 +1572,7 @@ impl Families {
     pub fn resolve(&self, name: &str, weight: Option<u32>, italic: bool) -> (String, String, bool) {
         let name = crate::import_scan::without_subset_tag(name);
         // An installed face of that exact PostScript name: its own family and style.
-        if let Some((family, style)) = vectorcraft_text::FontDb::global().by_postscript_name(name) {
+        if let Some((family, style)) = vectorwaraq_text::FontDb::global().by_postscript_name(name) {
             return (family, style, true);
         }
         // The longest part of the name before a hyphen (or the comma of `Arial,Bold`, ISO 32000-1
@@ -1648,7 +1648,7 @@ fn is_style(s: &str) -> bool {
 /// Hebrew or Arabic comes from a PDF in visual order (each glyph where it is drawn): put `t`'s text
 /// back in logical order, with the paragraph direction that shows it as drawn.
 fn to_logical(t: &mut TextObject, authored: &[bool]) {
-    let Some((mut order, rtl)) = vectorcraft_text::logical_order(&t.plain_text()) else { return };
+    let Some((mut order, rtl)) = vectorwaraq_text::logical_order(&t.plain_text()) else { return };
     let chars: Vec<(char, usize)> = t.runs.iter().enumerate().flat_map(|(i, r)| r.text.chars().map(move |c| (c, i))).collect();
     if authored.contains(&true) {
         // Explicit spans are logical-order islands. Reconstruct each ordinary stretch on
@@ -1659,7 +1659,7 @@ fn to_logical(t: &mut TextObject, authored: &[bool]) {
             let actual = authored.get(start).copied().unwrap_or(false);
             let end = (start + 1..chars.len()).find(|&i| authored.get(i).copied().unwrap_or(false) != actual).unwrap_or(chars.len());
             let text: String = chars.get(start..end).unwrap_or_default().iter().map(|(c, _)| c).collect();
-            if !actual && let Some((local, _)) = vectorcraft_text::logical_order(&text) {
+            if !actual && let Some((local, _)) = vectorwaraq_text::logical_order(&text) {
                 order.extend(local.into_iter().map(|i| start + i));
             } else {
                 order.extend(start..end);

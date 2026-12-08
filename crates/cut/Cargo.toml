@@ -1,17 +1,17 @@
 [package]
-name = "vectorcraft-cut"
+name = "vectorwaraq-cut"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "VectorWaraq cut jobs: the paths to cut from a document, laid out on the media and ordered, as a cutter program through craft-plotter"
+description = "VectorWaraq cut jobs: the paths to cut from a document, laid out on the media and ordered, as a cutter program through waraq-plotter"
 
 [lints]
 workspace = true
 
 [dependencies]
-craft-plotter = { workspace = true }
-vectorcraft-doc = { workspace = true }
-vectorcraft-geom = { workspace = true }
+waraq-plotter = { workspace = true }
+vectorwaraq-doc = { workspace = true }
+vectorwaraq-geom = { workspace = true }
 kurbo = { workspace = true }
 thiserror = { workspace = true }
 

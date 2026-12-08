@@ -8,12 +8,12 @@ use std::fmt::Write;
 use std::sync::Arc;
 
 use kurbo::Shape;
-use vectorcraft_color::{BlendMode, Color, GradientKind, GradientPaint, Paint};
-use vectorcraft_doc::{
+use vectorwaraq_color::{BlendMode, Color, GradientKind, GradientPaint, Paint};
+use vectorwaraq_doc::{
     AppearanceItem, ColorMode, Document, Effect, ImageBlob, LineCap, LineJoin, Node, NodeKind, StrokeAlign, StrokeLayer, SymbolBoxes, TextObject,
 };
-use vectorcraft_effects::stroke::{self, WrittenShape};
-use vectorcraft_geom::{Affine, BezPath, FillRule, PathData, Point, Rect, Vec2};
+use vectorwaraq_effects::stroke::{self, WrittenShape};
+use vectorwaraq_geom::{Affine, BezPath, FillRule, PathData, Point, Rect, Vec2};
 
 use crate::print::fonts::{FontJob, UsedGlyphs, font_name};
 use crate::ps::{self, clip_op, fill_op, push_nums, push_path};
@@ -36,7 +36,7 @@ const RASTER_FX: &str = "raster effects (shadows, glows, blurs, feathering) are 
 const IMAGE_ALPHA_L2: &str = "transparent image pixels are written white at PostScript Level 2 (Level 3 masks them out)";
 const IMAGE_PARTLY: &str = "partly transparent image pixels are written over white";
 /// The warning for an image left out because it can't be decoded: the note raster exports give
-/// (`vectorcraft-engine`'s `rasterfx::undecoded_warning`).
+/// (`vectorwaraq-engine`'s `rasterfx::undecoded_warning`).
 const UNDECODED: &str = "an image couldn't be decoded and is missing from the picture";
 const LARGE_IMAGE: &str = "an image that is too large for EPS was left out";
 const SPOT_GRADIENTS_RGB: &str = "gradients mixing a spot color with RGB or Lab colors are written without the spot ink";
@@ -231,7 +231,7 @@ fn unit(v: f32) -> f32 {
 }
 
 /// The color of `stops` (offsets in order, from 0 to 1) at 1, which a diamond gradient without a
-/// frame is everywhere, as [`vectorcraft_color::Gradient::sample`] gives it: the first stop at
+/// frame is everywhere, as [`vectorwaraq_color::Gradient::sample`] gives it: the first stop at
 /// 1, the end of the stretch before it when several stops share that offset.
 fn frameless_color(stops: &[(f64, Vec<f32>)]) -> Option<&[f32]> {
     stops.iter().find(|(o, _)| *o >= 1.0).or(stops.last()).map(|(_, c)| c.as_slice())
@@ -257,7 +257,7 @@ pub(crate) struct Scene<'a> {
     o: &'a EpsOptions,
     /// RGB and Lab colours are written as CMYK.
     cmyk: bool,
-    cms: Arc<vectorcraft_color::cms::Cms>,
+    cms: Arc<vectorwaraq_color::cms::Cms>,
     body: String,
     setup: String,
     /// Spot colour spaces defined in the setup (`VCsp<i>`): swatch name, colorant name
@@ -266,7 +266,7 @@ pub(crate) struct Scene<'a> {
     /// DeviceN color spaces defined in the setup (`VCdn<i>`), as their definitions.
     device_n: Vec<String>,
     warnings: Vec<String>,
-    brushes: Option<Vec<vectorcraft_brush::Brush>>,
+    brushes: Option<Vec<vectorwaraq_brush::Brush>>,
     /// Image keys → the index in `codes` of what draws them (`None`: left out).
     images: HashMap<String, Option<usize>>,
     /// The source key and solid paint together identify a colorized encoding.
@@ -317,7 +317,7 @@ impl<'a> Scene<'a> {
             symbols: doc.symbol_boxes().quick().with_brush_art(),
             o,
             cmyk: o.cmyk || doc.color_mode == ColorMode::Cmyk,
-            cms: vectorcraft_color::cms::active(),
+            cms: vectorwaraq_color::cms::active(),
             body: String::new(),
             setup: String::new(),
             spots: vec![],
@@ -428,7 +428,7 @@ impl<'a> Scene<'a> {
         let custom = self
             .spots
             .iter()
-            .filter(|(n, ..)| n != vectorcraft_color::swatch::REGISTRATION)
+            .filter(|(n, ..)| n != vectorwaraq_color::swatch::REGISTRATION)
             .map(|(_, colorant, cmyk)| (colorant.clone(), *cmyk))
             .collect();
         Page { setup: self.setup, body: self.body, custom, warnings: self.warnings, fonts: self.used }
@@ -477,7 +477,7 @@ impl<'a> Scene<'a> {
         if let Some(i) = self.spots.iter().position(|(n, ..)| n == name) {
             return Some(i);
         }
-        let registration = name == vectorcraft_color::swatch::REGISTRATION;
+        let registration = name == vectorwaraq_color::swatch::REGISTRATION;
         let cmyk = if registration {
             [1.0; 4]
         } else {
@@ -544,7 +544,7 @@ impl<'a> Scene<'a> {
     /// the plate's document has already turned overprinting off for each white the setting knocks
     /// out, so white is not checked there.
     fn overprints(&self, overprint: bool, paint: &Paint) -> bool {
-        let discarded = !self.plate && self.doc.setup.discard_white_overprint && vectorcraft_doc::overprint::is_white(paint) && !self.spot_ink(paint);
+        let discarded = !self.plate && self.doc.setup.discard_white_overprint && vectorwaraq_doc::overprint::is_white(paint) && !self.spot_ink(paint);
         overprint && !discarded
     }
 
@@ -590,7 +590,7 @@ impl<'a> Scene<'a> {
         // strokes, or those of the objects in it, can reach the region.
         let off = |b: Rect, reach: f64| !overlaps(b.inflate(1.0 + reach, 1.0 + reach), self.o.region);
         match n.visual_bounds_with(&self.symbols) {
-            Some(b) if !force && off(b, 0.0) && off(b, vectorcraft_brush::reach_within(n)) => return,
+            Some(b) if !force && off(b, 0.0) && off(b, vectorwaraq_brush::reach_within(n)) => return,
             None if !n.is_container() => return,
             _ => {}
         }
@@ -625,14 +625,14 @@ impl<'a> Scene<'a> {
                         if self.plate
                             && self.o.overprint == Overprint::Preserve
                             && n.colorize_overprints()
-                            && vectorcraft_doc::overprint::is_white(p) => {}
+                            && vectorwaraq_doc::overprint::is_white(p) => {}
                     // Off a plate, a white process color knocks out with Discard White Overprint
                     // (a plate's colors come from the separator, which has applied it already); a
                     // spot ink with a white color still overprints, as it is written as that ink.
                     Some(p @ Paint::Solid { .. }) if blob.is_none_or(|b| b.gray_source().is_some()) => {
                         let discarded = !self.plate
-                            && vectorcraft_doc::overprint::is_white(p)
-                            && vectorcraft_doc::overprint::DiscardWhite::of(self.doc).discards(p);
+                            && vectorwaraq_doc::overprint::is_white(p)
+                            && vectorwaraq_doc::overprint::DiscardWhite::of(self.doc).discards(p);
                         let on = self.overprint_on(n.colorize_overprints() && !discarded);
                         // Inside an overprinting pattern fill the image overprints with its tiles.
                         let overprinting = self.overprinting;
@@ -645,7 +645,7 @@ impl<'a> Scene<'a> {
             NodeKind::SymbolInstance { symbol, xf } => {
                 if let Some(sym) = self.doc.symbols.iter().find(|s| &s.name == symbol)
                     && self.nest < MAX_NEST
-                    && let Some(art) = self.doc.place_symbol_art(symbol, &vectorcraft_doc::symbol_overrides::instance_art(&sym.art, n), *xf)
+                    && let Some(art) = self.doc.place_symbol_art(symbol, &vectorwaraq_doc::symbol_overrides::instance_art(&sym.art, n), *xf)
                 {
                     self.nest += 1;
                     self.node(&art, true);
@@ -661,7 +661,7 @@ impl<'a> Scene<'a> {
             | NodeKind::PlacedDocument(_)
             | NodeKind::Intertwine { .. }
             | NodeKind::Image(_) => {
-                let g = vectorcraft_effects::expand_live_deep(Some(self.doc), n);
+                let g = vectorwaraq_effects::expand_live_deep(Some(self.doc), n);
                 for c in g.children().into_iter().flatten() {
                     self.node(c, false);
                 }
@@ -711,7 +711,7 @@ impl<'a> Scene<'a> {
     fn clip_group(&mut self, children: &[Arc<Node>]) {
         let Some((clip, rest)) = children.split_first() else { return };
         // Nothing to clip by hides the clipped art.
-        let Some((outline, rule)) = vectorcraft_effects::clip_outline(clip) else { return };
+        let Some((outline, rule)) = vectorwaraq_effects::clip_outline(clip) else { return };
         let paint = clip.clip_paint();
         self.line("q");
         push_path(&mut self.body, &outline);
@@ -731,7 +731,7 @@ impl<'a> Scene<'a> {
         if n.opacity < 1.0 || n.blend != BlendMode::Normal || n.extras().mask.as_ref().is_some_and(|m| !m.disabled) {
             self.warn(TRANSPARENCY);
         }
-        let raster = |fx: &[Effect]| fx.iter().any(|e| e.visible && vectorcraft_effects::is_raster(&e.id));
+        let raster = |fx: &[Effect]| fx.iter().any(|e| e.visible && vectorwaraq_effects::is_raster(&e.id));
         if raster(&n.appearance.effects) || n.appearance.items.iter().any(|i| raster(i.effects())) {
             self.warn(RASTER_FX);
         }
@@ -949,9 +949,9 @@ impl<'a> Scene<'a> {
             return false;
         }
         let doc = self.doc;
-        let brushes = self.brushes.get_or_insert_with(|| vectorcraft_brush::library(doc));
+        let brushes = self.brushes.get_or_insert_with(|| vectorwaraq_brush::library(doc));
         let Some(b) = st.brush.as_deref().and_then(|name| brushes.iter().find(|b| b.name == name)) else { return false };
-        let art = vectorcraft_brush::stroke_pieces(doc, b, bp, st);
+        let art = vectorwaraq_brush::stroke_pieces(doc, b, bp, st);
         self.note_item(st.opacity, st.blend);
         self.nest += 1;
         for piece in &art {
@@ -969,7 +969,7 @@ impl<'a> Scene<'a> {
         if !invertible(t.xf) {
             return;
         }
-        let layout = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t);
+        let layout = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t);
         let tb = t.xf.transform_rect_bbox(layout.bounds);
         let (below, above) = n.appearance.split_contents();
         let all = (!n.appearance.items.is_empty()).then(|| {
@@ -1056,7 +1056,7 @@ impl<'a> Scene<'a> {
     /// The job's index of the face of glyph `g` and its units per em when `g` is shown through
     /// the job's fonts `fonts` (recorded in `used`); `None` when it is drawn as an outline: a glyph
     /// with no outline, a color glyph, one bent along a path, or one its face's fonts don't show.
-    fn font_of(&mut self, fonts: &RefCell<FontJob>, g: &vectorcraft_text::PositionedGlyph) -> Option<(usize, f64)> {
+    fn font_of(&mut self, fonts: &RefCell<FontJob>, g: &vectorwaraq_text::PositionedGlyph) -> Option<(usize, f64)> {
         if g.outline.elements().is_empty() || g.bend.is_some() || g.image.is_some() || g.colour.is_some() || !invertible(g.xf) {
             return None;
         }
@@ -1070,7 +1070,7 @@ impl<'a> Scene<'a> {
     /// Show `glyphs` (the job's index of each one's face, its units per em, the glyph) through the
     /// job's fonts in solid paint `p`: each glyph at its own place, through a font made for its
     /// size and slant.
-    fn show(&mut self, glyphs: &[(usize, f64, &vectorcraft_text::PositionedGlyph)], p: &Paint, overprint: bool) {
+    fn show(&mut self, glyphs: &[(usize, f64, &vectorwaraq_text::PositionedGlyph)], p: &Paint, overprint: bool) {
         let Paint::Solid { color, swatch, tint } = p else { return };
         if glyphs.is_empty() {
             return;
@@ -1103,7 +1103,7 @@ impl<'a> Scene<'a> {
 
     /// The colour space a gradient's stops are written in, and its stops in it from offset 0 to 1
     /// (midpoints as stops of their own).
-    fn gradient_stops(&mut self, g: &vectorcraft_color::Gradient) -> (GradientSpace, Stops) {
+    fn gradient_stops(&mut self, g: &vectorwaraq_color::Gradient) -> (GradientSpace, Stops) {
         if g.stops.iter().any(|s| s.opacity < 1.0) {
             self.warn(TRANSPARENCY);
         }
@@ -1141,13 +1141,13 @@ impl<'a> Scene<'a> {
     /// them. Paper white adds no ink, a gray stop is black ink, and a spot stop's process plates
     /// print with its ink. An off-center midpoint is a stop
     /// with the inks halfway between its two stops. Stop opacity is left out, so the stops that
-    /// color a stretch ([`vectorcraft_color::Gradient::reached_stops`]) name the inks, a spot ink
+    /// color a stretch ([`vectorwaraq_color::Gradient::reached_stops`]) name the inks, a spot ink
     /// only above a tint of 0 or with process plates; the others are written with no ink. `None` for a gradient without a
     /// spot ink, and, with a warning, for one whose inks can't be kept or that is mixed by the
     /// Perceptual method or around the hue wheel; it is then written in process colors.
-    fn ink_stops(&mut self, g: &vectorcraft_color::Gradient) -> Option<(GradientSpace, RawStops)> {
+    fn ink_stops(&mut self, g: &vectorwaraq_color::Gradient) -> Option<(GradientSpace, RawStops)> {
         let doc = self.doc;
-        let spot_of = |s: &vectorcraft_color::GradientStop| -> Option<String> {
+        let spot_of = |s: &vectorwaraq_color::GradientStop| -> Option<String> {
             s.swatch.as_deref().filter(|n| doc.swatch(n).is_some_and(|w| w.spot)).map(str::to_string)
         };
         let reached = g.reached_stops();
@@ -1296,7 +1296,7 @@ impl<'a> Scene<'a> {
 
     /// The process color space a gradient's stops are written in, and its stops in it (midpoints
     /// as stops of their own).
-    fn process_stops(&mut self, g: &vectorcraft_color::Gradient) -> (Space, RawStops) {
+    fn process_stops(&mut self, g: &vectorwaraq_color::Gradient) -> (Space, RawStops) {
         let stops = g.expanded_stops();
         let space = if self.cmyk || stops.iter().any(|(_, c, _)| matches!(c, Color::Cmyk { .. })) {
             Space::Cmyk
@@ -1328,9 +1328,9 @@ impl<'a> Scene<'a> {
         let geom = g.resolve(bounds);
         // One mixed around the hue wheel that reflects is repeated from its curve's stops, which
         // keep no swatch links: the warning [`Self::ink_stops`] gives the others.
-        if g.gradient.method.is_hue() && g.gradient.is_spread() && g.gradient.spread == vectorcraft_color::GradientSpread::Reflect {
+        if g.gradient.method.is_hue() && g.gradient.is_spread() && g.gradient.spread == vectorwaraq_color::GradientSpread::Reflect {
             let doc = self.doc;
-            let spot = |s: &vectorcraft_color::GradientStop| {
+            let spot = |s: &vectorwaraq_color::GradientStop| {
                 (s.tint > 0.0 || s.plates.is_some()) && s.swatch.as_deref().is_some_and(|n| doc.swatch(n).is_some_and(|w| w.spot))
             };
             if g.gradient.stops.iter().zip(g.gradient.reached_stops()).any(|(s, r)| r && spot(s)) {
@@ -1531,15 +1531,15 @@ impl<'a> Scene<'a> {
 
     /// A conic gradient as [`CONIC_WEDGE_COUNT`] solid wedges about its center covering `area`
     /// (PostScript has no conic shading), each running on to the seam under the next, so no
-    /// hairline shows between neighbors ([`vectorcraft_color::GradientGeom::conic_wedges`]).
+    /// hairline shows between neighbors ([`vectorwaraq_color::GradientGeom::conic_wedges`]).
     /// Stops of `g` that repeat or reflect get that many wedges for each time they run around.
     fn conic_steps(
         &mut self,
-        geom: &vectorcraft_color::GradientGeom,
+        geom: &vectorwaraq_color::GradientGeom,
         area: Rect,
         space: &GradientSpace,
         stops: &[(f64, Vec<f32>)],
-        g: &vectorcraft_color::Gradient,
+        g: &vectorwaraq_color::Gradient,
     ) {
         self.warn(CONIC_WEDGES);
         let spread = g.spreader();
@@ -1580,13 +1580,13 @@ impl<'a> Scene<'a> {
 
     /// A diamond gradient over `area` as four linear gradients, each clipped to a quadrant of its
     /// frame and equal to the diamond there (PostScript has no diamond shading;
-    /// [`vectorcraft_color::GradientGeom::diamond_quadrants`]): smooth axial shadings, else
+    /// [`vectorwaraq_color::GradientGeom::diamond_quadrants`]): smooth axial shadings, else
     /// stepped fills. Each quadrant but the last runs on under the next (stops are opaque here),
     /// so no hairline shows between them. A diamond without an extent is its color at 1
     /// ([`frameless_color`]).
     fn diamond_quadrants(
         &mut self,
-        geom: &vectorcraft_color::GradientGeom,
+        geom: &vectorwaraq_color::GradientGeom,
         area: Rect,
         space: &GradientSpace,
         stops: &[(f64, Vec<f32>)],
@@ -1714,8 +1714,8 @@ impl<'a> Scene<'a> {
     /// Paint all of `area` with an image of freeform gradient `g` placed on `bounds`, sampled at
     /// the document's raster effects resolution (at most [`MAX_FIELD_PX`] a side).
     fn field_image(&mut self, g: &GradientPaint, bounds: Rect, area: Rect) {
-        use vectorcraft_color::cms::Model;
-        use vectorcraft_color::freeform::{painted_box, spread_scale};
+        use vectorwaraq_color::cms::Model;
+        use vectorwaraq_color::freeform::{painted_box, spread_scale};
         let Some(b) = painted_box(bounds) else { return };
         let area = area.abs();
         let long = area.width().max(area.height());
@@ -1931,7 +1931,7 @@ impl<'a> Scene<'a> {
     /// and writes them as paper at Level 2. With `overprint` a CMYK or gray color is written in only the
     /// process inks it puts down ([`Self::overprint_passes`]), since a zero sample in an image
     /// replaces the ink below it.
-    fn colorized_image(&mut self, im: &vectorcraft_doc::ImageObject, blob: Option<&ImageBlob>, paint: &Paint, overprint: bool) {
+    fn colorized_image(&mut self, im: &vectorwaraq_doc::ImageObject, blob: Option<&ImageBlob>, paint: &Paint, overprint: bool) {
         let place = im.xf * Affine::scale_non_uniform(f64::from(im.width.max(1)), f64::from(im.height.max(1)));
         if !invertible(place) {
             return;
@@ -2187,12 +2187,12 @@ impl<'a> Scene<'a> {
     /// Image `blob` as RGBA pixels; `None` (with a warning) when it can't be written.
     fn decode_image(&mut self, blob: Option<&ImageBlob>) -> Option<image::RgbaImage> {
         let too_large = |w: u32, h: u32| w == 0 || h == 0 || u64::from(w) * u64::from(h) > MAX_IMAGE_PIXELS;
-        if blob.is_some_and(|b| vectorcraft_doc::header_size(&b.bytes).is_some_and(|(w, h)| too_large(w, h))) {
+        if blob.is_some_and(|b| vectorwaraq_doc::header_size(&b.bytes).is_some_and(|(w, h)| too_large(w, h))) {
             self.warn(LARGE_IMAGE);
             return None;
         }
         let Some(img) = blob.and_then(|blob| {
-            vectorcraft_doc::decode::decode_within(&blob.bytes, MAX_IMAGE_PIXELS.saturating_mul(8)).ok().flatten().map(|(img, _)| img)
+            vectorwaraq_doc::decode::decode_within(&blob.bytes, MAX_IMAGE_PIXELS.saturating_mul(8)).ok().flatten().map(|(img, _)| img)
         }) else {
             self.warn(UNDECODED);
             return None;

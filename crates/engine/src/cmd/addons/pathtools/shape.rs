@@ -1,14 +1,14 @@
 //! The Parametric Shape Tool's commands (`addon.pathtools.shape.*`): draw a parametric shape, change
 //! one's numbers, and turn plain rectangles, ellipses and regular polygons into them. A parametric
 //! shape is an ordinary path whose numbers sit in one entry of its object data
-//! (`vectorcraft_tools::addons::parametric_shape`), which SVG export leaves out.
+//! (`vectorwaraq_tools::addons::parametric_shape`), which SVG export leaves out.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, Node, NodeKind, Scaling};
-use vectorcraft_geom::{Affine, FillRule, PathData, Point};
-use vectorcraft_pathops::addons::pathtools::shapes::{ParametricShape, ShapeKind, recognise};
-use vectorcraft_render::effects;
-use vectorcraft_tools::addons::parametric_shape::{CREATE, EDIT, KEY, apply, read, stored, to_json};
+use vectorwaraq_doc::{Document, Node, NodeKind, Scaling};
+use vectorwaraq_geom::{Affine, FillRule, PathData, Point};
+use vectorwaraq_pathops::addons::pathtools::shapes::{ParametricShape, ShapeKind, recognise};
+use vectorwaraq_render::effects;
+use vectorwaraq_tools::addons::parametric_shape::{CREATE, EDIT, KEY, apply, read, stored, to_json};
 
 use super::super::super::menucmds::whole_or;
 use super::super::super::object;

@@ -1,22 +1,22 @@
 //! The Properties panel's Document sections, shown with nothing selected.
 
-use craft::behavior::{EditEvent, IconId};
-use craft::keymap::CommandRef;
-use craft::ui::buttons::{Button, ToggleButton};
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Entry, MemoProps, MemoView, Outbox, Props as _, Show as _, ShowContainer as _, Sizing};
-use craft::ui::form::Field;
-use craft::ui::layout_components::{Grid, Row};
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::LengthUnits;
-use craft::ui::text::NumberField;
+use waraq::behavior::{EditEvent, IconId};
+use waraq::keymap::CommandRef;
+use waraq::ui::buttons::{Button, ToggleButton};
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Entry, MemoProps, MemoView, Outbox, Props as _, Show as _, ShowContainer as _, Sizing};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::{Grid, Row};
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::LengthUnits;
+use waraq::ui::text::NumberField;
 use egui::Ui;
 use serde_json::json;
-use vectorcraft_doc::Unit;
+use vectorwaraq_doc::Unit;
 
 use super::artboard_sections::rearrange_button;
 use super::object_sections::HALVES;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::edits::EditPath;
 use crate::panels::transform;
 
@@ -27,7 +27,7 @@ use crate::panels::transform;
 /// Every section but Appearance shows in a `MemoView` keyed on what it reads, header and body together,
 /// so a frame that changes none of it replays the whole section. What a section picks comes back
 /// through an `Outbox` and runs after it.
-pub(super) fn document_sections(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub(super) fn document_sections(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let lang = crate::i18n::current();
     let units = app.session.general_unit();
     let unit = Unit::ALL.iter().position(|u| *u == units).unwrap_or(usize::MAX);
@@ -264,7 +264,7 @@ fn quick_actions_body(_: &mut Language, ui: &mut Ui) {
 mod tests {
     use super::*;
     use crate::tests::panel_harness::Panel;
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
 
     thread_local! {
         /// How many times this thread ran a memoized Document section.
@@ -292,7 +292,7 @@ mod tests {
     /// memoized sections, with the sections shown in their `MemoView`s or, with `direct`, directly.
     fn panel_texts(direct: bool) -> Vec<(String, egui::Rect)> {
         DIRECT.with(|d| d.set(direct));
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
         let mut panel = Panel::new(app, super::super::show);
         panel.frame();
@@ -324,7 +324,7 @@ mod tests {
     /// and a screen reader reach them before the panel scrolls.
     #[test]
     fn sections_below_the_fold_keep_their_controls() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
         let mut panel = Panel::new(app, super::super::show);
         panel.room(egui::vec2(300.0, 200.0));
@@ -338,7 +338,7 @@ mod tests {
 
     #[test]
     fn canceling_the_units_popup_leaves_the_document_unchanged() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
         let initial = app.session.general_unit();
         let index = Unit::ALL.iter().position(|unit| *unit == initial).unwrap();
@@ -372,7 +372,7 @@ mod tests {
     /// them reads, from a command run elsewhere, runs it again, and it shows the change.
     #[test]
     fn idle_frames_replay_the_document_sections() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
         let mut panel = Panel::new(app, document_sections);
         panel.room(egui::vec2(400.0, 1000.0));
@@ -389,7 +389,7 @@ mod tests {
         panel.frame();
         assert!(runs() > before, "a new snap setting runs the sections again");
         assert_eq!(panel.app().ui.view.snap_to_point, !point);
-        assert_eq!(panel.toggled("Snap to Point"), Some(craft::behavior::Mixed::Same(!point)), "and the checkbox shows it");
+        assert_eq!(panel.toggled("Snap to Point"), Some(waraq::behavior::Mixed::Same(!point)), "and the checkbox shows it");
         panel.app().run("view.rulers", json!({})).unwrap();
         let mut per_frame = Vec::new();
         for _ in 0..12 {
@@ -405,7 +405,7 @@ mod tests {
     /// section's key reads the General unit after the pick runs, as its lengths do.
     #[test]
     fn the_frame_that_picks_units_shows_the_increment_in_them() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
         let initial = app.session.general_unit();
         let mut panel = Panel::new(app, document_sections);
@@ -430,7 +430,7 @@ mod tests {
     /// sets its preference.
     #[test]
     fn the_memoized_sections_run_their_picks() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
         let grid = app.ui.view.snap_to_grid;
         let scale = app.session.prefs.scale_strokes;

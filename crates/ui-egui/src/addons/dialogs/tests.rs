@@ -1,14 +1,14 @@
-use craft::ui::dialog::{DialogId, HeldOk};
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog};
+use waraq::ui::dialog::{DialogId, HeldOk};
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog};
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeKind;
-use vectorcraft_engine::Session;
+use vectorwaraq_doc::NodeKind;
+use vectorwaraq_engine::Session;
 
 use crate::tests_synthetic::key_frame;
-use crate::{VectorcraftApp, menus};
+use crate::{VectorwaraqApp, menus};
 
 /// Clicks the Object › Plug-ins › `group` item `label`.
-pub(crate) fn open_item(app: &mut VectorcraftApp, group: &str, label: &str) {
+pub(crate) fn open_item(app: &mut VectorwaraqApp, group: &str, label: &str) {
     let entries = menus::menu_entries(app);
     let item = entries.iter().find(|e| e.path == ["Object", "Plug-ins", group] && e.label == label).expect(label);
     let (id, p) = menus::click_target(&item.label, item.command.as_deref().unwrap(), &item.params);
@@ -16,71 +16,71 @@ pub(crate) fn open_item(app: &mut VectorcraftApp, group: &str, label: &str) {
 }
 
 /// The window context of `app`, which its dialogs live on.
-pub(crate) fn ctx(app: &VectorcraftApp) -> egui::Context {
+pub(crate) fn ctx(app: &VectorwaraqApp) -> egui::Context {
     app.ui_ctx.clone().expect("the test window's context")
 }
 
 /// The id of the one dialog open.
-pub(crate) fn dialog_id(app: &VectorcraftApp) -> DialogId {
+pub(crate) fn dialog_id(app: &VectorwaraqApp) -> DialogId {
     app.dialogs().unwrap().with(|h| h.open_dialogs().first().map(|d| d.id)).unwrap()
 }
 
 /// Reads the values of the hosted dialog `id`.
-pub(crate) fn read<R>(app: &VectorcraftApp, id: DialogId, f: impl FnOnce(&DialogFields) -> R) -> R {
+pub(crate) fn read<R>(app: &VectorwaraqApp, id: DialogId, f: impl FnOnce(&DialogFields) -> R) -> R {
     app.dialogs().unwrap().with(|h| f(h.get_by_id::<HostedParamDialog>(id).unwrap().fields()))
 }
 
 /// Sets a value of dialog `id` as automation does.
-pub(crate) fn set(app: &VectorcraftApp, id: DialogId, key: &str, value: Value) {
+pub(crate) fn set(app: &VectorwaraqApp, id: DialogId, key: &str, value: Value) {
     let ctx = ctx(app);
     app.dialogs().unwrap().with(|h| h.set_json_field(&ctx, id, key, value)).unwrap();
 }
 
 /// Presses OK of dialog `id`; whether it was enabled. A held OK reports `false` and files its answer for the app.
-pub(crate) fn confirm(app: &VectorcraftApp, id: DialogId) -> bool {
+pub(crate) fn confirm(app: &VectorwaraqApp, id: DialogId) -> bool {
     let ctx = ctx(app);
     app.dialogs().unwrap().with(|h| h.confirm_by_id(&ctx, id) || h.held_state(id) == Some(HeldOk::Waiting))
 }
 
 /// Presses Cancel of dialog `id`.
-pub(crate) fn cancel(app: &VectorcraftApp, id: DialogId) {
+pub(crate) fn cancel(app: &VectorwaraqApp, id: DialogId) {
     let ctx = ctx(app);
     app.dialogs().unwrap().with(|h| h.cancel_by_id(&ctx, id));
 }
 
 /// One frame, then the pump that answers what the dialogs filed.
-pub(crate) fn frame(app: &mut VectorcraftApp) {
+pub(crate) fn frame(app: &mut VectorwaraqApp) {
     let ctx = ctx(app);
     key_frame(app, &ctx, vec![]);
     crate::dialogs::host::pump(app, &ctx);
 }
 
-fn undo_len(app: &VectorcraftApp) -> usize {
+fn undo_len(app: &VectorwaraqApp) -> usize {
     app.session.doc().unwrap().history.undo.len()
 }
 
-fn count(app: &VectorcraftApp) -> usize {
+fn count(app: &VectorwaraqApp) -> usize {
     app.session.doc().unwrap().doc.layers[0].children().map_or(0, Vec::len)
 }
 
-fn x0(app: &VectorcraftApp, i: usize) -> f64 {
+fn x0(app: &VectorwaraqApp, i: usize) -> f64 {
     app.session.doc().unwrap().doc.layers[0].children().unwrap()[i].geometric_bounds().unwrap().x0
 }
 
-fn new_app() -> VectorcraftApp {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+fn new_app() -> VectorwaraqApp {
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
     app
 }
 
 /// Two rectangles without a stroke, both selected.
-fn two_rects() -> VectorcraftApp {
+fn two_rects() -> VectorwaraqApp {
     let mut app = new_app();
     select_two_rects(&mut app);
     app
 }
 
-fn select_two_rects(app: &mut VectorcraftApp) {
+fn select_two_rects(app: &mut VectorwaraqApp) {
     app.run("paint.setStroke", json!({"none": true})).unwrap();
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 20, "height": 10})).unwrap();
     app.run("shape.rectangle", json!({"x": 100, "y": 100, "width": 40, "height": 40})).unwrap();
@@ -88,13 +88,13 @@ fn select_two_rects(app: &mut VectorcraftApp) {
 }
 
 /// Two filled rectangles, both selected.
-fn two_rects_filled() -> VectorcraftApp {
+fn two_rects_filled() -> VectorwaraqApp {
     let mut app = two_rects();
     app.run("paint.setFill", json!({"color": "#336699"})).unwrap();
     app
 }
 
-fn two_drawings() -> VectorcraftApp {
+fn two_drawings() -> VectorwaraqApp {
     let mut app = two_rects();
     app.run("file.new", json!({"width": 700, "height": 500})).unwrap();
     select_two_rects(&mut app);
@@ -102,11 +102,11 @@ fn two_drawings() -> VectorcraftApp {
     app
 }
 
-fn activate(app: &mut VectorcraftApp, index: usize) {
+fn activate(app: &mut VectorwaraqApp, index: usize) {
     app.run("document.activate", json!({"index": index})).unwrap();
 }
 
-fn two_circles() -> VectorcraftApp {
+fn two_circles() -> VectorwaraqApp {
     let mut app = new_app();
     let ids: Vec<u64> = [100.0, 160.0]
         .iter()
@@ -116,7 +116,7 @@ fn two_circles() -> VectorcraftApp {
     app
 }
 
-fn a_path() -> VectorcraftApp {
+fn a_path() -> VectorwaraqApp {
     let mut app = new_app();
     let anchors = json!([{"x": 0, "y": 0}, {"x": 100, "y": 0}]);
     let id = app.run("path.create", json!({"anchors": anchors})).unwrap()["id"].as_u64().unwrap();
@@ -124,14 +124,14 @@ fn a_path() -> VectorcraftApp {
     app
 }
 
-fn a_text() -> VectorcraftApp {
+fn a_text() -> VectorwaraqApp {
     let mut app = new_app();
     let id = app.run("text.create", json!({"x": 40, "y": 100, "text": "abc", "size": 20})).unwrap()["id"].as_u64().unwrap();
     app.run("select.set", json!({"ids": [id]})).unwrap();
     app
 }
 
-fn a_swatch() -> VectorcraftApp {
+fn a_swatch() -> VectorwaraqApp {
     let mut app = new_app();
     app.run("swatch.new", json!({"name": "Ink", "color": "#123456"})).unwrap();
     app
@@ -142,11 +142,11 @@ fn a_swatch() -> VectorcraftApp {
 struct Row {
     group: &'static str,
     label: &'static str,
-    setup: fn() -> VectorcraftApp,
+    setup: fn() -> VectorwaraqApp,
     /// Values that turn OK off, set first.
     refused: fn() -> Vec<(&'static str, Value)>,
     values: fn() -> Vec<(&'static str, Value)>,
-    check: fn(&VectorcraftApp),
+    check: fn(&VectorwaraqApp),
 }
 
 fn rows() -> Vec<Row> {
@@ -260,7 +260,7 @@ fn rows() -> Vec<Row> {
             check: |app| {
                 for i in 0..2 {
                     let fill = app.session.doc().unwrap().doc.layers[0].children().unwrap()[i].appearance.fill_paint();
-                    let Some(vectorcraft_color::Color::Gray { k }) = fill.color() else { panic!("not a gray: {fill:?}") };
+                    let Some(vectorwaraq_color::Color::Gray { k }) = fill.color() else { panic!("not a gray: {fill:?}") };
                     assert!((0.4..=0.6).contains(&k), "{k}");
                 }
             },
@@ -490,10 +490,10 @@ fn an_add_on_preview_keeps_an_edit_made_outside_the_dialog() {
 
 #[test]
 fn an_add_on_preview_keeps_a_file_placed_outside_the_dialog() {
-    let dir = std::env::temp_dir().join(format!("vectorcraft-addon-place-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-addon-place-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("placed.vectorcraft");
-    std::fs::write(&path, vectorcraft_format::save_file(&vectorcraft_doc::Document::new(80.0, 40.0))).unwrap();
+    let path = dir.join("placed.vectorwaraq");
+    std::fs::write(&path, vectorwaraq_format::save_file(&vectorwaraq_doc::Document::new(80.0, 40.0))).unwrap();
     let mut app = two_rects();
     open_item(&mut app, "Arrange Tools", "Arrange in Grid…");
     let id = dialog_id(&app);
@@ -556,12 +556,12 @@ fn an_add_on_confirmation_does_not_edit_another_drawing_before_the_pump() {
 }
 
 /// Saves the two rectangles of [`two_rects`] to a file in the returned directory, so File › Revert has a copy to restore.
-fn two_saved_rects(tag: &str) -> (VectorcraftApp, vectorcraft_testkit::TempDir) {
+fn two_saved_rects(tag: &str) -> (VectorwaraqApp, vectorwaraq_testkit::TempDir) {
     let mut app = two_rects();
-    let dir = vectorcraft_testkit::TempDir::new(tag);
+    let dir = vectorwaraq_testkit::TempDir::new(tag);
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-    app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+    app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
     (app, dir)
 }
 

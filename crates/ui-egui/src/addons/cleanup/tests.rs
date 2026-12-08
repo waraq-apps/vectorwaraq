@@ -1,13 +1,13 @@
 use serde_json::json;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::{check, current, fix};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::tests::panel_harness::Panel;
 
 /// An app with a rectangle and a stray point (a path of one anchor), nothing selected.
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 40, "height": 40})).unwrap();
     app.run("path.create", json!({"anchors": [{"x": 80, "y": 80}]})).unwrap();
@@ -59,7 +59,7 @@ fn a_selected_rows_menu_shows_its_own_artwork_and_fixes_the_whole_selection() {
     panel.click_with("Stray Points", egui::Modifiers::SHIFT);
     panel.secondary_click("Off-Artboard Art");
     panel.click_menu_item("Show Affected Artwork");
-    assert_eq!(panel.app().session.active().unwrap().selection.objects, vec![vectorcraft_doc::NodeId(outside)]);
+    assert_eq!(panel.app().session.active().unwrap().selection.objects, vec![vectorwaraq_doc::NodeId(outside)]);
     panel.secondary_click("Off-Artboard Art");
     panel.click_menu_item("Fix Selected");
     assert!(current(&panel.app()).unwrap().rows.is_empty(), "both findings were fixed");

@@ -9,7 +9,7 @@
 //! `mapInvisible` draws the mapped art without the solid's faces.
 //!
 //! The surfaces of Extrude & Bevel (Classic) are numbered through its solids in the order they are
-//! built, each solid's as [`vectorcraft_three_d::extrude_surfaces`] lists them. Revolve (Classic)
+//! built, each solid's as [`vectorwaraq_three_d::extrude_surfaces`] lists them. Revolve (Classic)
 //! has one surface, its swept side (in a group, the side of the member with the longest profile).
 //! A map whose number is past the object's surfaces draws nothing.
 
@@ -17,10 +17,10 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::color::{Color, Paint};
-use vectorcraft_doc::{Appearance, AppearanceItem, Document, FillLayer, Node, NodeId, NodeKind};
-use vectorcraft_geom::{Affine, BezPath, FillRule, PathData, Point, Rect};
-use vectorcraft_three_d::{Extrude, FaceMap, Facet, MapCell, PlanarFace, SolidSurface, SurfaceKind, View};
+use vectorwaraq_doc::color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, AppearanceItem, Document, FillLayer, Node, NodeId, NodeKind};
+use vectorwaraq_geom::{Affine, BezPath, FillRule, PathData, Point, Rect};
+use vectorwaraq_three_d::{Extrude, FaceMap, Facet, MapCell, PlanarFace, SolidSurface, SurfaceKind, View};
 
 use super::{
     MAX_ELEMENTS, MAX_SURFACE_CUTS, MAX_SURFACE_POINTS, NotMapped, SURFACE_SEAM, SURFACE_TOLERANCE, Unrolled, counterclockwise, map_path, pieces_of,
@@ -270,7 +270,7 @@ impl<'a> MapArt<'a> {
                     continue;
                 };
                 let Some((bounds, options, view)) = layout.ends else { continue };
-                let Some(map) = vectorcraft_three_d::extrude_face_map(bounds, options, view, end) else { continue };
+                let Some(map) = vectorwaraq_three_d::extrude_face_map(bounds, options, view, end) else { continue };
                 parts.extend(self.end_art(id, m, (end, &map), center, f, &recolor, budget, copies)?);
             } else if let Some(cell) = f.cell.as_deref() {
                 let (Some(m), Some(surface)) = (self.map_of(layout.first + cell.surface), layout.surfaces.get(cell.surface)) else { continue };
@@ -332,12 +332,12 @@ impl<'a> MapArt<'a> {
                     front.move_to(first);
                     part.iter().skip(1).for_each(|p| front.line_to(*p));
                     front.close_path();
-                    let cut = vectorcraft_pathops::boolean(
+                    let cut = vectorwaraq_pathops::boolean(
                         &placed,
                         piece.rule,
                         &PathData::from_bezpath(&front),
                         FillRule::NonZero,
-                        vectorcraft_pathops::BoolOp::Intersect,
+                        vectorwaraq_pathops::BoolOp::Intersect,
                     );
                     rule = FillRule::NonZero;
                     map_path(&cut, map, affine, room)
@@ -361,7 +361,7 @@ impl<'a> MapArt<'a> {
         // An end's holes are contours of the same path wound against its outline, so turning the
         // whole path keeps them holes under the nonzero rule.
         let mut outline = f.path().to_bezpath();
-        if vectorcraft_geom::kurbo::Shape::area(&outline) < 0.0 {
+        if vectorwaraq_geom::kurbo::Shape::area(&outline) < 0.0 {
             outline = outline.reverse_subpaths();
         }
         let clip = Node::path(id, PathData::from_bezpath(&outline), Appearance::default());
@@ -575,11 +575,11 @@ fn reaching_outline(regions: Vec<(Vec<Point>, Mapper)>, cell: &MapCell, f: &Face
     let mut out = vec![];
     let outline = outline.to_bezpath();
     let t = SURFACE_TOLERANCE;
-    vectorcraft_geom::kurbo::flatten(outline.elements().iter().copied(), t, |el| {
-        if let vectorcraft_geom::kurbo::PathEl::MoveTo(p) | vectorcraft_geom::kurbo::PathEl::LineTo(p) = el
+    vectorwaraq_geom::kurbo::flatten(outline.elements().iter().copied(), t, |el| {
+        if let vectorwaraq_geom::kurbo::PathEl::MoveTo(p) | vectorwaraq_geom::kurbo::PathEl::LineTo(p) = el
             && beyond(&around, p, &|_, _| true) > -2.0 * t
         {
-            out.extend([(t, t), (t, -t), (-t, t), (-t, -t)].map(|(x, y)| p + vectorcraft_geom::Vec2::new(x, y)));
+            out.extend([(t, t), (t, -t), (-t, t), (-t, -t)].map(|(x, y)| p + vectorwaraq_geom::Vec2::new(x, y)));
         }
     });
     if out.is_empty() {
@@ -618,12 +618,12 @@ fn reaching_outline(regions: Vec<(Vec<Point>, Mapper)>, cell: &MapCell, f: &Face
 fn grown_window(window: &[Point], by: f64, moves: &dyn Fn(Point, Point) -> bool) -> Vec<Point> {
     let count = window.len();
     // Each edge as a point on its line and its direction, moved out where it moves.
-    let lines: Vec<(Point, vectorcraft_geom::Vec2)> = (0..count)
+    let lines: Vec<(Point, vectorwaraq_geom::Vec2)> = (0..count)
         .filter_map(|k| {
             let (a, b) = (*window.get(k)?, *window.get((k + 1) % count)?);
             let d = b - a;
             let length = d.hypot();
-            let out = if moves(a, b) && length > 0.0 { vectorcraft_geom::Vec2::new(d.y, -d.x) * (by / length) } else { vectorcraft_geom::Vec2::ZERO };
+            let out = if moves(a, b) && length > 0.0 { vectorwaraq_geom::Vec2::new(d.y, -d.x) * (by / length) } else { vectorwaraq_geom::Vec2::ZERO };
             Some((a + out, d))
         })
         .collect();
@@ -695,12 +695,12 @@ fn cell_art(
         let (path, rule) = if whole {
             (path, piece.rule)
         } else {
-            let cut = vectorcraft_pathops::boolean(
+            let cut = vectorwaraq_pathops::boolean(
                 &PathData::from_bezpath(&path),
                 piece.rule,
                 &f.path(),
                 FillRule::NonZero,
-                vectorcraft_pathops::BoolOp::Intersect,
+                vectorwaraq_pathops::BoolOp::Intersect,
             );
             (cut.to_bezpath(), FillRule::NonZero)
         };
@@ -728,8 +728,8 @@ fn cell_art(
     Some(out)
 }
 
-fn el_is_finite(el: &vectorcraft_geom::kurbo::PathEl) -> bool {
-    use vectorcraft_geom::kurbo::PathEl;
+fn el_is_finite(el: &vectorwaraq_geom::kurbo::PathEl) -> bool {
+    use vectorwaraq_geom::kurbo::PathEl;
     match *el {
         PathEl::MoveTo(p) | PathEl::LineTo(p) => p.is_finite(),
         PathEl::QuadTo(a, p) => a.is_finite() && p.is_finite(),
@@ -744,7 +744,7 @@ fn el_is_finite(el: &vectorcraft_geom::kurbo::PathEl) -> bool {
 fn piece_node(
     id: NodeId,
     mut paint: Paint,
-    (opacity, blend): (f32, vectorcraft_doc::color::BlendMode),
+    (opacity, blend): (f32, vectorwaraq_doc::color::BlendMode),
     (path, rule): (BezPath, FillRule),
     gradient_map: Affine,
     recolor: &dyn Fn(Color) -> Color,
@@ -761,12 +761,12 @@ fn piece_node(
     for item in appearance.items.iter_mut() {
         if let AppearanceItem::Fill(f) = item {
             // Pattern tiles keep their colors: the document's pattern draws them.
-            vectorcraft_doc::recolor::map_paint(&mut f.paint, recolor);
+            vectorwaraq_doc::recolor::map_paint(&mut f.paint, recolor);
         }
     }
     if let (Some(width), Some(AppearanceItem::Fill(f))) = (seam, appearance.items.first()) {
-        let mut stroke = vectorcraft_doc::StrokeLayer::new(f.paint.clone(), width);
-        stroke.join = vectorcraft_doc::LineJoin::Round;
+        let mut stroke = vectorwaraq_doc::StrokeLayer::new(f.paint.clone(), width);
+        stroke.join = vectorwaraq_doc::LineJoin::Round;
         appearance.items.push(AppearanceItem::Stroke(stroke));
     }
     let mut node = Node::path(id, PathData::from_bezpath(&path), appearance);

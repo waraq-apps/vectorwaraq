@@ -3,20 +3,20 @@
 //! Fields: `speed` (`accelerated`, `step` or `pause`) and `seconds`, the pause between steps with
 //! `pause`. OK sets them; an invalid value is an error, and the dialog stays open.
 
-use craft::behavior::NumberCodec;
-use craft::ui::choice::{Radio, RadioGroup};
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, HeldOk, StackDialog, dialog_id};
-use craft::ui::display::Text;
-use craft::ui::form::FieldGroup;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::runtime::env::{Env, Label};
-use craft::ui::text::NumberField;
+use waraq::behavior::NumberCodec;
+use waraq::ui::choice::{Radio, RadioGroup};
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, HeldOk, StackDialog, dialog_id};
+use waraq::ui::display::Text;
+use waraq::ui::form::FieldGroup;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::runtime::env::{Env, Label};
+use waraq::ui::text::NumberField;
 use egui::{Context, Ui};
 use serde_json::Value;
 
 use super::actions::{ActionDialog, Form, label, open_or_say};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::panels::actions::{PAUSE_SECONDS, PLAYBACK_OPTIONS, PlaybackOptions, PlaybackSpeed};
 
 /// The key the dialog answers for.
@@ -38,7 +38,7 @@ pub struct PlaybackDialog {
 }
 
 /// Open Playback Options with the speed and pause actions play with now.
-pub fn open(app: &mut VectorcraftApp) {
+pub fn open(app: &mut VectorwaraqApp) {
     let dialog = PlaybackDialog { id: dialog_id(KEY), form: Form::new(app.ui.action_playback, check) };
     open_or_say(app, dialog);
 }
@@ -54,7 +54,7 @@ impl ActionDialog for PlaybackDialog {
         self.form.answer(answer);
     }
 
-    fn run(app: &mut VectorcraftApp, options: PlaybackOptions) -> Result<(), String> {
+    fn run(app: &mut VectorwaraqApp, options: PlaybackOptions) -> Result<(), String> {
         let params = serde_json::to_value(options).map_err(|e| e.to_string())?;
         app.run(PLAYBACK_OPTIONS, params).map(|_| ())
     }

@@ -8,13 +8,13 @@
 use egui::accesskit::{Node, NodeId};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
 use serde_json::json;
-use vectorcraft_engine::Session;
-use vectorcraft_tools::{PointerEvent, PointerKind};
+use vectorwaraq_engine::Session;
+use vectorwaraq_tools::{PointerEvent, PointerKind};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 struct App {
-    app: VectorcraftApp,
+    app: VectorwaraqApp,
     ctx: egui::Context,
     time: f64,
     /// The window has the keyboard.
@@ -31,13 +31,13 @@ struct App {
 impl App {
     /// A document with a 37 pt wide rectangle (selected) and a second, unselected one.
     fn new() -> Self {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         Self::over(app)
     }
 
     /// The same document over `app`, which already has a new document.
-    fn over(mut app: VectorcraftApp) -> Self {
+    fn over(mut app: VectorwaraqApp) -> Self {
         app.run("shape.rectangle", json!({"x": 200, "y": 150, "width": 20, "height": 20})).unwrap();
         app.run("shape.rectangle", json!({"x": 20, "y": 20, "width": 37, "height": 40})).unwrap();
         let mut a = Self::bare(app);
@@ -48,7 +48,7 @@ impl App {
     }
 
     /// `app` in a window of its own, with the access tree on; no frame has run.
-    fn bare(app: VectorcraftApp) -> Self {
+    fn bare(app: VectorwaraqApp) -> Self {
         let ctx = crate::testing::ui_context();
         ctx.enable_accesskit();
         Self { app, ctx, time: 0.0, focused: true, nodes: Vec::new(), focus: NodeId(0), paste: None, asked_paste: false }
@@ -72,7 +72,7 @@ impl App {
         };
         let mut out = crate::testing::part_frame(&mut self.app, &self.ctx, raw, |app, ui| {
             if let Some(id) = menu {
-                craft::ui::runtime::commands::fire(ui.ctx(), craft::keymap::CommandRef::new(id), craft::ui::runtime::commands::FireSource::Menu);
+                waraq::ui::runtime::commands::fire(ui.ctx(), waraq::keymap::CommandRef::new(id), waraq::ui::runtime::commands::FireSource::Menu);
             }
             app.tick(ui.ctx());
             app.ui(ui);
@@ -222,7 +222,7 @@ fn tab_while_editing_type_types_a_tab_and_keeps_the_panels() {
     let text = |a: &App| {
         let (id, _, _) = crate::panels::character::text_editing(&a.app).expect("the Type tool edits");
         match &a.app.session.active().unwrap().doc.node(id).unwrap().kind {
-            vectorcraft_doc::NodeKind::Text(t) => t.plain_text(),
+            vectorwaraq_doc::NodeKind::Text(t) => t.plain_text(),
             _ => panic!("not text"),
         }
     };
@@ -633,7 +633,7 @@ fn the_in_window_edit_menu_acts_on_the_field_it_was_opened_from() {
     let (app, board) = super::sysclip::app();
     let mut a = App::over(app);
     // Text on the system clipboard.
-    super::sysclip::copy_elsewhere(&board, vec![(vectorcraft_engine::cmd::clipboard::TEXT, b"42 pt".to_vec())]);
+    super::sysclip::copy_elsewhere(&board, vec![(vectorwaraq_engine::cmd::clipboard::TEXT, b"42 pt".to_vec())]);
     a.paste = Some("42 pt".into());
     let (id, rect) = a.field("37 pt");
     a.frame(vec![Event::PointerMoved(rect.center()), click(rect.center(), true)]);

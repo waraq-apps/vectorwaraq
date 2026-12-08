@@ -39,9 +39,9 @@
 
 use kurbo::{CubicBez, ParamCurveNearest, Shape};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, NodeId};
-use vectorcraft_geom::{BezPath, ParamCurve, Point};
-use vectorcraft_pathops::addons::pathtools::{SegmentCircle, circles_of_radius, circles_through};
+use vectorwaraq_doc::{Document, NodeId};
+use vectorwaraq_geom::{BezPath, ParamCurve, Point};
+use vectorwaraq_pathops::addons::pathtools::{SegmentCircle, circles_of_radius, circles_through};
 
 use crate::{Action, Cursor, Mods, Overlay, PointerEvent, PointerKind, Tool, ToolContext, ToolKey};
 
@@ -188,7 +188,7 @@ fn pick_at(cx: &ToolContext, p: Point, reach: f64) -> Option<Pick> {
         let Some(pd) = cx.doc.node(id).and_then(|n| n.path_data()) else { continue };
         // A path whose control points' box, with its edges, lies out of reach holds no point within
         // reach.
-        let near = |b: vectorcraft_geom::Rect| p.x >= b.x0 - reach && p.x <= b.x1 + reach && p.y >= b.y0 - reach && p.y <= b.y1 + reach;
+        let near = |b: vectorwaraq_geom::Rect| p.x >= b.x0 - reach && p.x <= b.x1 + reach && p.y >= b.y0 - reach && p.y <= b.y1 + reach;
         if pd.control_bounds().is_none_or(|b| !near(b)) {
             continue;
         }
@@ -809,8 +809,8 @@ impl Tool for TangentCircleTool {
 mod tests {
     use super::*;
     use crate::testutil::*;
-    use vectorcraft_doc::{Appearance, Document, MAX_COORD, Node, Selection};
-    use vectorcraft_geom::{PathData, SubPath};
+    use vectorwaraq_doc::{Appearance, Document, MAX_COORD, Node, Selection};
+    use vectorwaraq_geom::{PathData, SubPath};
 
     /// Two open lines, (100, 100)–(300, 100) and (100, 140)–(300, 140), and an L from (100, 300)
     /// over to (300, 300) and down to (300, 400).
@@ -858,7 +858,7 @@ mod tests {
         let [Action::Exec(cmd, p), Action::Notify(what)] = actions else { panic!("{actions:?}") };
         assert_eq!((cmd.as_str(), what.as_str()), ("shape.circleThroughPoints", DRAWN));
         let pts: Vec<Point> = p["points"].as_array().unwrap().iter().map(|q| Point::new(q[0].as_f64().unwrap(), q[1].as_f64().unwrap())).collect();
-        let (at, r) = vectorcraft_geom::shapes::circle_through(pts[0], pts[1], pts[2]).unwrap();
+        let (at, r) = vectorwaraq_geom::shapes::circle_through(pts[0], pts[1], pts[2]).unwrap();
         (at.x - r, at.y - r, 2.0 * r, 2.0 * r)
     }
 

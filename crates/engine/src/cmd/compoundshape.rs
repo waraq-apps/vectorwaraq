@@ -1,16 +1,16 @@
 //! Pathfinder panel › compound shapes (`object.compoundShape.*`): Make Compound Shape (what
 //! Alt-clicking a Shape Mode button does), a member's shape mode, Release and Expand Compound
 //! Shape. A compound shape is a group marked so ([`Node::is_compound_shape`]) whose members each
-//! have a [`ShapeMode`]; `vectorcraft-effects` draws it as the area they make
+//! have a [`ShapeMode`]; `vectorwaraq-effects` draws it as the area they make
 //! ([`effects::compound_shape_area`]).
 
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind, ShapeMode};
-use vectorcraft_geom::{FillRule, PathData, SubPath};
-use vectorcraft_pathops as po;
-use vectorcraft_render::effects;
+use vectorwaraq_doc::{Document, Node, NodeId, NodeKind, ShapeMode};
+use vectorwaraq_geom::{FillRule, PathData, SubPath};
+use vectorwaraq_pathops as po;
+use vectorwaraq_render::effects;
 
 use super::edit::{roots_of, selected_roots};
 use super::pathops::{Style, pf_leaves, shape_node, style_of};

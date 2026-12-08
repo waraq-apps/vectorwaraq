@@ -154,7 +154,7 @@ struct Carried {
     appearance: Appearance,
     visible: bool,
     opacity: f32,
-    blend: vectorcraft_color::BlendMode,
+    blend: vectorwaraq_color::BlendMode,
 }
 
 impl Carried {
@@ -987,7 +987,7 @@ fn bucket_keeps(a: &Appearance, fill: bool, paint: &super::Paint, width: f64) ->
         (Some(row), None) => {
             row.visible()
                 && row.opacity() == 1.0
-                && row.blend() == vectorcraft_color::BlendMode::Normal
+                && row.blend() == vectorwaraq_color::BlendMode::Normal
                 && row.paint() == paint
                 && match row {
                     AppearanceItem::Fill(_) => true,
@@ -1021,14 +1021,14 @@ fn bucket_paint(a: &mut Appearance, fill: bool, paint: &super::Paint, width: f64
         AppearanceItem::Fill(f) => {
             f.paint = paint.clone();
             f.opacity = 1.0;
-            f.blend = vectorcraft_color::BlendMode::Normal;
+            f.blend = vectorwaraq_color::BlendMode::Normal;
             f.visible = true;
         }
         AppearanceItem::Stroke(st) => {
             st.paint = paint.clone();
             st.width = width;
             st.opacity = 1.0;
-            st.blend = vectorcraft_color::BlendMode::Normal;
+            st.blend = vectorwaraq_color::BlendMode::Normal;
             st.visible = true;
         }
     }

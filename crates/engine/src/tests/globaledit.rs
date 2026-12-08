@@ -3,8 +3,8 @@
 //! step. Behaviour: <https://helpx.adobe.com/illustrator/desktop/manage-objects/edit-objects/edit-similar-objects.html>.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Node, NodeKind};
-use vectorcraft_geom::{Affine, PathData, Point, Rect};
+use vectorwaraq_doc::{Node, NodeKind};
+use vectorwaraq_geom::{Affine, PathData, Point, Rect};
 
 use crate::*;
 
@@ -283,7 +283,7 @@ fn a_symbol_redrawn_brings_its_instances_onto_the_artboard() {
     let st = s.doc_mut().unwrap();
     let d = std::sync::Arc::make_mut(&mut st.doc);
     let art = std::sync::Arc::make_mut(&mut d.symbols[0].art);
-    art.transform(Affine::translate((-400.0, 0.0)), vectorcraft_doc::Scaling::default());
+    art.transform(Affine::translate((-400.0, 0.0)), vectorwaraq_doc::Scaling::default());
     st.revision += 1;
     assert_eq!(highlights(&s).len(), 1, "the other instance is on the artboard now");
 }
@@ -363,7 +363,7 @@ fn the_canvas_highlights_similar_objects_before_the_start_with_the_selection_too
     let [a, b, ..] = squares(&mut s);
     let outline = node(&s, b).stroke_path().unwrap();
     let shown = |s: &mut Session| {
-        s.overlays(ViewInfo::default()).iter().any(|o| matches!(o, vectorcraft_tools::Overlay::Outlines { paths, .. } if paths.contains(&outline)))
+        s.overlays(ViewInfo::default()).iter().any(|o| matches!(o, vectorwaraq_tools::Overlay::Outlines { paths, .. } if paths.contains(&outline)))
     };
     sel(&mut s, &[a]);
     s.select_tool("selection", ViewInfo::default()).unwrap();
@@ -379,8 +379,8 @@ fn the_canvas_highlights_similar_objects_before_the_start_with_the_selection_too
 #[test]
 fn every_frame_shares_the_kept_outlines_instead_of_copying_each_one() {
     use std::sync::Arc;
-    use vectorcraft_tools::Overlay;
-    let outlines = |s: &mut Session| -> Vec<(Arc<[vectorcraft_geom::BezPath]>, u64)> {
+    use vectorwaraq_tools::Overlay;
+    let outlines = |s: &mut Session| -> Vec<(Arc<[vectorwaraq_geom::BezPath]>, u64)> {
         s.overlays(ViewInfo::default())
             .into_iter()
             .filter_map(|o| if let Overlay::Outlines { paths, revision, .. } = o { Some((paths, revision)) } else { None })
@@ -630,7 +630,7 @@ fn assert_not_offered(s: &mut Session, id: NodeId, what: &str) {
 fn image(s: &mut Session, x: f64, parent: Option<NodeId>) -> NodeId {
     s.edit("Place", |d, _| {
         let id = d.alloc_id();
-        let im = vectorcraft_doc::ImageObject {
+        let im = vectorwaraq_doc::ImageObject {
             key: "pic".into(),
             width: 4,
             height: 4,
@@ -829,7 +829,7 @@ fn an_object_left_out_keeps_its_own_shape_while_the_others_follow() {
 
 /// A Shift-drag with the Selection tool from `from` to `to`.
 fn shift_drag(s: &mut Session, from: (f64, f64), to: (f64, f64)) {
-    use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+    use vectorwaraq_tools::{Mods, PointerEvent, PointerKind};
     let v = ViewInfo::default();
     s.select_tool("selection", v).unwrap();
     let steps = if from == to {
@@ -1084,8 +1084,8 @@ fn an_object_added_to_the_group_is_added_to_the_others() {
     let added = s
         .edit("add", |d, _| {
             let id = d.alloc_id();
-            let path = vectorcraft_geom::shapes::rectangle(Rect::new(0.0, 80.0, 10.0, 90.0));
-            d.insert(Some(g), usize::MAX, Node::path(id, path, vectorcraft_doc::Appearance::default_art()))
+            let path = vectorwaraq_geom::shapes::rectangle(Rect::new(0.0, 80.0, 10.0, 90.0));
+            d.insert(Some(g), usize::MAX, Node::path(id, path, vectorwaraq_doc::Appearance::default_art()))
                 .map_err(|e| EngineError::Other(e.to_string()))
         })
         .unwrap();
@@ -1107,8 +1107,8 @@ fn global_edit_takes_at_most_max_members() {
             for i in 0..MAX_MEMBERS + 5 {
                 let (x, y) = ((i % 70) as f64 * 10.0, (i / 70 % 50) as f64 * 10.0);
                 let id = d.alloc_id();
-                let path = vectorcraft_geom::shapes::rectangle(Rect::new(x, y, x + 8.0, y + 8.0));
-                d.insert(layer, usize::MAX, Node::path(id, path, vectorcraft_doc::Appearance::default_art()))
+                let path = vectorwaraq_geom::shapes::rectangle(Rect::new(x, y, x + 8.0, y + 8.0));
+                d.insert(layer, usize::MAX, Node::path(id, path, vectorwaraq_doc::Appearance::default_art()))
                     .map_err(|e| EngineError::Other(e.to_string()))?;
                 first.get_or_insert(id);
             }
@@ -1126,7 +1126,7 @@ fn groups_nested_as_deep_as_a_document_allows_are_edited_together() {
         let side = rect(s, x + 20.0, 0.0, 10.0, 10.0);
         let mut top = group_of(s, &[inner, side]);
         // Group until the document refuses to go deeper.
-        for _ in 0..2 * vectorcraft_doc::MAX_DEPTH {
+        for _ in 0..2 * vectorwaraq_doc::MAX_DEPTH {
             sel(s, &[top]);
             match s.execute("object.group", &json!({})) {
                 Ok(r) => top = NodeId(r["id"].as_u64().unwrap()),

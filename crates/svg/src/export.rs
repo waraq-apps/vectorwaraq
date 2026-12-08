@@ -1,27 +1,27 @@
 //! The SVG writer.
 
-use craft_svg::tree::usvg;
+use waraq_svg::tree::usvg;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::sync::Arc;
 
-use vectorcraft_color::{BlendMode, Color, GradientKind, GradientPaint, Paint};
-use vectorcraft_doc::{
+use vectorwaraq_color::{BlendMode, Color, GradientKind, GradientPaint, Paint};
+use vectorwaraq_doc::{
     AppearanceItem, Document, FillLayer, LineCap, LineJoin, Node, NodeId, NodeKind, SVG_EVENTS, StrokeAlign, StrokeLayer, TextKind, TextObject,
 };
-use vectorcraft_doc::{CharStyle, ImageBlob, Justify};
-use vectorcraft_effects::stroke::{self, Written, WrittenShape};
-use vectorcraft_geom::shapes::KAPPA;
-use vectorcraft_geom::{Affine, BezPath, FillRule, PathData, Point, Rect, SubPath};
+use vectorwaraq_doc::{CharStyle, ImageBlob, Justify};
+use vectorwaraq_effects::stroke::{self, Written, WrittenShape};
+use vectorwaraq_geom::shapes::KAPPA;
+use vectorwaraq_geom::{Affine, BezPath, FillRule, PathData, Point, Rect, SubPath};
 
-use vectorcraft_text::{FontDb, FontFace};
+use vectorwaraq_text::{FontDb, FontFace};
 
 use crate::{
     EDITING_NS, Encoding, ExportOptions, ImageMode, LinkedImage, ObjectIds, Output, Profile, Styling, base64_encode, body_hash, fmt_num, fnv1a,
     xml_escape,
 };
 
-use craft_svg::write::SvgWriter;
+use waraq_svg::write::SvgWriter;
 
 use crate::css::{self, Props, blend_css, css_string, font_descriptor};
 
@@ -46,8 +46,8 @@ pub(crate) fn export(doc: &Document, opts: &ExportOptions, native: Option<&[u8]>
     // Hidden layers and objects are written when the options keep them; layers that do not print
     // always are. `native` (Preserve Editing) is the document as it is, with its live effects.
     let hidden = opts.hidden_layers;
-    let layers = vectorcraft_effects::WrittenLayers { hidden, non_printing: true, hidden_objects: hidden };
-    let baked = vectorcraft_effects::bake_document_placing_symbols(doc, true, layers);
+    let layers = vectorwaraq_effects::WrittenLayers { hidden, non_printing: true, hidden_objects: hidden };
+    let baked = vectorwaraq_effects::bake_document_placing_symbols(doc, true, layers);
     let doc = baked.as_ref().unwrap_or(doc);
     if opts.object_ids != ObjectIds::Unique {
         return write(doc, opts, native, "");
@@ -308,11 +308,11 @@ struct Writer<'a> {
     /// attributes they were defined with.
     knockout_filters: HashMap<String, String>,
     /// The document's symbol boxes, measured once for every mask and filter region.
-    region_boxes: Option<vectorcraft_doc::SymbolBoxes<'a>>,
+    region_boxes: Option<vectorwaraq_doc::SymbolBoxes<'a>>,
     /// How far each symbol's art paints past its box, by name, once measured for a region.
     art_reach: HashMap<String, f64>,
     /// The brush library, parsed when the first brushed stroke is written.
-    brushes: Option<Vec<vectorcraft_brush::Brush>>,
+    brushes: Option<Vec<vectorwaraq_brush::Brush>>,
     /// Features written approximately (once each).
     warnings: Vec<String>,
     /// Notes on how the options were applied (once each).
@@ -326,14 +326,14 @@ struct Writer<'a> {
     instance_xf: Affine,
     /// What each symbol's instances can share, by symbol name (see [`Writer::symbol_use`]).
     symbols: HashMap<String, SymbolDef>,
-    /// The document's symbols, found by name ([`vectorcraft_doc::SymbolBoxes::symbol`]) in time
+    /// The document's symbols, found by name ([`vectorwaraq_doc::SymbolBoxes::symbol`]) in time
     /// independent of how many symbols the document holds.
-    symbol_lookup: vectorcraft_doc::SymbolBoxes<'a>,
+    symbol_lookup: vectorwaraq_doc::SymbolBoxes<'a>,
     /// Symbols being written inside one another (instances nested deeper are left out: a symbol
     /// can't contain itself).
     symbol_nest: u32,
     /// The objects in the placed art of the 9-slice instances written so far (see
-    /// [`vectorcraft_doc::charge_symbol_art`]).
+    /// [`vectorwaraq_doc::charge_symbol_art`]).
     symbol_nodes: u64,
     /// An inline graphic in type is being written: its symbol's 9-slice guides do not apply, as
     /// on the canvas.

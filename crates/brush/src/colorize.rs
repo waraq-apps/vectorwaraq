@@ -2,8 +2,8 @@
 
 use std::sync::Arc;
 
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{AppearanceItem, Node, NodeKind};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{AppearanceItem, Node, NodeKind};
 
 use crate::Colorization;
 
@@ -172,10 +172,10 @@ fn brightened(c: &Color, points: f32) -> Option<Color> {
     let by = points / 100.0;
     match *c {
         Color::Rgb { r, g, b } => {
-            let [h, s, v] = vectorcraft_color::rgb_to_hsb([r, g, b]);
+            let [h, s, v] = vectorwaraq_color::rgb_to_hsb([r, g, b]);
             let to = (v + by).clamp(0.0, 1.0);
             (to != v).then(|| {
-                let [r, g, b] = vectorcraft_color::hsb_to_rgb([h, s, to]);
+                let [r, g, b] = vectorwaraq_color::hsb_to_rgb([h, s, to]);
                 Color::rgb(r, g, b)
             })
         }
@@ -185,7 +185,7 @@ fn brightened(c: &Color, points: f32) -> Option<Color> {
         }
         Color::Cmyk { c, m, y, k } => {
             // `v` is the brightness C, M and Y leave; with its K the color shows `v` × (1 − K).
-            let [h, s, v] = vectorcraft_color::rgb_to_hsb([1.0 - c, 1.0 - m, 1.0 - y]);
+            let [h, s, v] = vectorwaraq_color::rgb_to_hsb([1.0 - c, 1.0 - m, 1.0 - y]);
             let shown = v * (1.0 - k);
             let to = (shown + by).clamp(0.0, 1.0);
             if to == shown {
@@ -194,7 +194,7 @@ fn brightened(c: &Color, points: f32) -> Option<Color> {
                 // v > 0 here: to < shown would need shown > 0, and to > shown leaves to > 0.
                 Some(Color::cmyk(c, m, y, (1.0 - to / v).clamp(0.0, 1.0)))
             } else {
-                let [r, g, b] = vectorcraft_color::hsb_to_rgb([h, s, to]);
+                let [r, g, b] = vectorwaraq_color::hsb_to_rgb([h, s, to]);
                 Some(Color::cmyk(1.0 - r, 1.0 - g, 1.0 - b, 0.0))
             }
         }
@@ -215,14 +215,14 @@ const LAB_AB_MAX: f64 = 127.0;
 /// black and grays, which have no saturation to move) and for one whose saturation stays as it is
 /// (already at the end it would move past), so such a color keeps its swatch link.
 fn saturated(c: &Color, points: f32) -> Option<Color> {
-    if !points.is_finite() || vectorcraft_color::recolor::Neutral::of(c).is_some() {
+    if !points.is_finite() || vectorwaraq_color::recolor::Neutral::of(c).is_some() {
         return None;
     }
     let by = points / 100.0;
     let move_by = |v: [f32; 3]| {
-        let [h, s, b] = vectorcraft_color::rgb_to_hsb(v);
+        let [h, s, b] = vectorwaraq_color::rgb_to_hsb(v);
         let to = (s + by).clamp(0.0, 1.0);
-        (s > 0.0 && to != s).then(|| vectorcraft_color::hsb_to_rgb([h, to, b]))
+        (s > 0.0 && to != s).then(|| vectorwaraq_color::hsb_to_rgb([h, to, b]))
     };
     match *c {
         Color::Rgb { r, g, b } => move_by([r, g, b]).map(|[r, g, b]| Color::rgb(r, g, b)),
@@ -248,12 +248,12 @@ fn saturated(c: &Color, points: f32) -> Option<Color> {
 /// [`Color::complement_keep_model`] does), Lab by turning a and b. `None` for a color without a hue:
 /// white, black and grays, in their own model (Gray, CMYK with no C, M or Y ink).
 fn turned(c: &Color, degrees: f32) -> Option<Color> {
-    if !degrees.is_finite() || vectorcraft_color::recolor::Neutral::of(c).is_some() {
+    if !degrees.is_finite() || vectorwaraq_color::recolor::Neutral::of(c).is_some() {
         return None;
     }
     let turn = |v: [f32; 3]| {
-        let [h, s, b] = vectorcraft_color::rgb_to_hsb(v);
-        (s > 0.0).then(|| vectorcraft_color::hsb_to_rgb([(h + degrees).rem_euclid(360.0), s, b]))
+        let [h, s, b] = vectorwaraq_color::rgb_to_hsb(v);
+        (s > 0.0).then(|| vectorwaraq_color::hsb_to_rgb([(h + degrees).rem_euclid(360.0), s, b]))
     };
     match *c {
         Color::Rgb { r, g, b } => turn([r, g, b]).map(|[r, g, b]| Color::rgb(r, g, b)),
@@ -319,8 +319,8 @@ fn strip_brushes(n: &mut Node) {
 }
 
 /// The Symbol Stainer's mix, an instance's stain and its stained art, from
-/// [`vectorcraft_doc::symbol_overrides`], which the effects that reshape an instance also read.
-pub use vectorcraft_doc::symbol_overrides::{instance_art, stain, tint_node};
+/// [`vectorwaraq_doc::symbol_overrides`], which the effects that reshape an instance also read.
+pub use vectorwaraq_doc::symbol_overrides::{instance_art, stain, tint_node};
 
 /// The solid colours of the fills and strokes under `nodes`, most used first (then in the order
 /// they first appear): the colours Brush Options offers as Hue Shift's key colour, the first being

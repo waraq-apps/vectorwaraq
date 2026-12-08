@@ -23,8 +23,8 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_color::Paint;
-use vectorcraft_geom::{Affine, Rect};
+use vectorwaraq_color::Paint;
+use vectorwaraq_geom::{Affine, Rect};
 
 use crate::objects::{MAX_COORD, MAX_OBJECTS, OutObject, declined, out_err, printable};
 use crate::{Error, Kind, Limits, OutputKind, Plugin, Result, registry};
@@ -520,10 +520,10 @@ fn decode_image(v: &Value, at: &str) -> Result<OutImage> {
     let wrong = || out_err(at, format!("`pixelsBase64` must hold 4 × width × height = {want} bytes as base64"));
     let b64 = o.get("pixelsBase64").and_then(Value::as_str).ok_or_else(wrong)?;
     // The length is checked first, so nothing of the wrong size is decoded.
-    if b64.len() as u64 != want.div_ceil(3) * 4 || craft_vectorcraft_format::base64::decoded_len(b64) != want {
+    if b64.len() as u64 != want.div_ceil(3) * 4 || waraq_vectorwaraq_format::base64::decoded_len(b64) != want {
         return Err(wrong());
     }
-    let rgba = craft_vectorcraft_format::base64::decode(b64).filter(|p| p.len() as u64 == want).ok_or_else(wrong)?;
+    let rgba = waraq_vectorwaraq_format::base64::decode(b64).filter(|p| p.len() as u64 == want).ok_or_else(wrong)?;
     Ok(OutImage { width: w as u32, height: h as u32, rgba, transform: transform(o, "transform", at)?, name: name(o, "name", false, at)? })
 }
 
@@ -661,7 +661,7 @@ mod tests {
 
     /// Type, an image of 2 × 1 pixels, the square, two layers and two artboards.
     fn rich() -> Value {
-        let pixels = craft_vectorcraft_format::base64::encode(&[255, 0, 0, 255, 0, 0, 255, 128]);
+        let pixels = waraq_vectorwaraq_format::base64::encode(&[255, 0, 0, 255, 0, 0, 255, 128]);
         json!({
             "objects": [
                 {"type": "type", "text": "Hello\nWorld", "fontFamily": "Source Sans 3", "fontStyle": "Bold", "fontSize": 24,
@@ -799,7 +799,7 @@ mod tests {
     #[test]
     fn malformed_content_is_refused() {
         let cases: Vec<(Edit, &str)> = vec![
-            (Box::new(|v: &mut Value| v["objects"][1]["pixelsBase64"] = json!(craft_vectorcraft_format::base64::encode(&[1, 2, 3, 4]))), "= 8 bytes"),
+            (Box::new(|v: &mut Value| v["objects"][1]["pixelsBase64"] = json!(waraq_vectorwaraq_format::base64::encode(&[1, 2, 3, 4]))), "= 8 bytes"),
             (Box::new(|v: &mut Value| v["objects"][1]["pixelsBase64"] = json!("!!!!!!!!!!!!")), "= 8 bytes"),
             (Box::new(|v: &mut Value| v["objects"][1]["pixelSize"] = json!([0, 1])), "`pixelSize`"),
             (Box::new(|v: &mut Value| v["objects"][1]["linked"] = json!(true)), "unknown field `linked`"),

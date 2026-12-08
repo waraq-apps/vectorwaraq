@@ -4,17 +4,17 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use craft::keymap::CommandRef;
-use craft::ui::dialog::StackDialog;
-use craft::ui::menu::PanelRow;
-use craft::ui::runtime::commands::CommandStates;
+use waraq::keymap::CommandRef;
+use waraq::ui::dialog::StackDialog;
+use waraq::ui::menu::PanelRow;
+use waraq::ui::runtime::commands::CommandStates;
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::asset_export::{menu_rows, menu_states, thumb_image};
 use crate::dialogs::ExportForScreensDialog;
 use crate::tests::panel_harness::Panel;
-use crate::{Services, VectorcraftApp};
+use crate::{Services, VectorwaraqApp};
 
 type Log = Rc<RefCell<Vec<(String, Vec<u8>)>>>;
 
@@ -23,7 +23,7 @@ const OPEN_LOCATION: &str = "ui.assetExport.openLocation";
 const APPLY_PRESET: &str = "ui.assetExport.applyPreset";
 
 /// An app with two unstroked squares; `web` gives it a download service (recorded in the log).
-fn app(web: bool) -> (VectorcraftApp, Log, [u64; 2]) {
+fn app(web: bool) -> (VectorwaraqApp, Log, [u64; 2]) {
     let log = Log::default();
     let l = log.clone();
     let mut services = Services::default();
@@ -33,16 +33,16 @@ fn app(web: bool) -> (VectorcraftApp, Log, [u64; 2]) {
             Ok(())
         }));
     }
-    let mut app = VectorcraftApp::new(Session::new(), services);
+    let mut app = VectorwaraqApp::new(Session::new(), services);
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
-    app.session.paint.stroke = vectorcraft_color::Paint::None;
+    app.session.paint.stroke = vectorwaraq_color::Paint::None;
     let mut rect = |x: f64| app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 30, "height": 20})).unwrap()["id"].as_u64().unwrap();
     let ids = [rect(10.0), rect(100.0)];
     (app, log, ids)
 }
 
 /// The panel over `app`, drawn once so its document state exists.
-fn panel(app: VectorcraftApp) -> Panel {
+fn panel(app: VectorwaraqApp) -> Panel {
     let mut p = Panel::new(app, super::asset_export::show);
     p.frame();
     p
@@ -52,19 +52,19 @@ fn run(p: &Panel, id: &str, params: Value) -> Value {
     p.app().run(id, params).unwrap()
 }
 
-fn assets(app: &mut VectorcraftApp) -> Vec<Value> {
+fn assets(app: &mut VectorwaraqApp) -> Vec<Value> {
     app.run("assets.list", json!({})).unwrap()["assets"].as_array().unwrap().clone()
 }
 
 /// Draws a row carrying the selected artwork's payload above the Asset Export panel.
-fn art_and_assets(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
-    use craft::ui::contract::{ListDrag, ShowCollection as _};
-    use craft::ui::list::{List, ListRow};
+fn art_and_assets(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
+    use waraq::ui::contract::{ListDrag, ShowCollection as _};
+    use waraq::ui::list::{List, ListRow};
 
     let st = app.session.active().unwrap();
     let payload = crate::panel_drag::PanelDrag::Art { document: st.uid, reverts: st.reverts, ids: st.selection.objects.clone() };
     ui.allocate_ui(egui::vec2(ui.available_width(), 80.0), |ui| {
-        let keys = craft::behavior::keyed(&[0_usize], |key: &usize| *key);
+        let keys = waraq::behavior::keyed(&[0_usize], |key: &usize| *key);
         List::<usize>::new("Artwork")
             .drag_payload(move |_: &ListDrag<usize>| Some(payload.clone()))
             .show_items(ui, &keys, &mut |_, _| ListRow::new("Dragged artwork"));
@@ -74,7 +74,7 @@ fn art_and_assets(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
 
 #[test]
 fn asset_export_accepts_artwork_only_from_its_document() {
-    let mut app = VectorcraftApp::new(Session::new(), Services::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Services::default());
     let mut rectangle = |x| {
         app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
         app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 30, "height": 20})).unwrap()["id"].as_u64().unwrap()
@@ -88,15 +88,15 @@ fn asset_export_accepts_artwork_only_from_its_document() {
     let mut p = Panel::new(app, art_and_assets);
     let from = p.rect("Dragged artwork").center();
     let to = p.rect("No assets").center();
-    p.drag_hold_role("Dragged artwork", craft::ui::contract::Role::LIST_ITEM, to - from);
-    let drag = craft::ui::runtime::drag::active::<crate::panel_drag::PanelDrag>(p.ctx());
+    p.drag_hold_role("Dragged artwork", waraq::ui::contract::Role::LIST_ITEM, to - from);
+    let drag = waraq::ui::runtime::drag::active::<crate::panel_drag::PanelDrag>(p.ctx());
     assert!(matches!(drag.as_deref(), Some(crate::panel_drag::PanelDrag::Art { document, .. }) if *document == source));
-    assert!(craft::ui::runtime::drag::mark(p.ctx()).is_some(), "Asset Export accepts the artwork before switching documents");
+    assert!(waraq::ui::runtime::drag::mark(p.ctx()).is_some(), "Asset Export accepts the artwork before switching documents");
     assert!(p.app().session.set_active(1));
     p.frame();
-    let drag = craft::ui::runtime::drag::active::<crate::panel_drag::PanelDrag>(p.ctx());
+    let drag = waraq::ui::runtime::drag::active::<crate::panel_drag::PanelDrag>(p.ctx());
     assert!(matches!(drag.as_deref(), Some(crate::panel_drag::PanelDrag::Art { document, .. }) if *document == source));
-    assert!(craft::ui::runtime::drag::mark(p.ctx()).is_none(), "Asset Export withdraws the drop indicator when the artwork is foreign");
+    assert!(waraq::ui::runtime::drag::mark(p.ctx()).is_none(), "Asset Export withdraws the drop indicator when the artwork is foreign");
     p.release();
     assert!(assets(&mut p.app()).is_empty(), "the foreign drag must never collect the active document's same-ID artwork");
 
@@ -163,7 +163,7 @@ fn save_preset_as(p: &mut Panel, name: &str) {
 }
 
 /// The values of the open Export for Screens dialog.
-fn screens(app: &VectorcraftApp) -> Option<Value> {
+fn screens(app: &VectorwaraqApp) -> Option<Value> {
     app.dialogs()?.with(|host| host.get::<ExportForScreensDialog>().and_then(|d| d.json_fields()))
 }
 
@@ -197,18 +197,18 @@ fn pick_format(p: &mut Panel, select: &str, to: &str) {
     p.click(to);
 }
 
-fn decoded(format: craft_image_codecs::Format, bytes: &[u8]) -> image::DynamicImage {
-    craft_image_codecs::decode_as(format, bytes)
+fn decoded(format: waraq_image_codecs::Format, bytes: &[u8]) -> image::DynamicImage {
+    waraq_image_codecs::decode_as(format, bytes)
         .map(|__cimg| {
             let (__w, __h) = __cimg.dimensions();
             match (__cimg.layout(), __cimg.sample_type()) {
-                (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
                 _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -357,7 +357,7 @@ fn asset_export_replaces_applied_format_choice_when_saving() {
 
     run(&p, "assets.settings.set", json!({"exportPreset": "Named Rows"}));
     run(&p, "file.exportForScreens", json!({}));
-    assert_eq!(screens(&p.app()).unwrap()["formats"], json!(vectorcraft_engine::cmd::fileio::screen_preset_rows("mobile").unwrap()));
+    assert_eq!(screens(&p.app()).unwrap()["formats"], json!(vectorwaraq_engine::cmd::fileio::screen_preset_rows("mobile").unwrap()));
     assert!(close_screens(&p, false));
 
     run(&p, "document.exportPresets.save", json!({"name": "Mobile First", "settings": {"preset": "mobile", "name": "<name>-###"}}));
@@ -444,7 +444,7 @@ fn the_preset_menu_saves_changes_and_opens_import_and_export() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn export_writes_into_the_picked_folder() {
-    let dir = vectorcraft_testkit::TempDir::new("asset-panel");
+    let dir = vectorwaraq_testkit::TempDir::new("asset-panel");
     let folder = dir.to_string_lossy().replace('\\', "/");
     let (mut app, _, [a, _]) = app(false);
     let picker = crate::tests::picks::scripted(&mut app);
@@ -463,7 +463,7 @@ fn export_writes_into_the_picked_folder() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn the_menu_sets_create_subfolders_and_open_location_and_export_follows_them() {
-    let dir = vectorcraft_testkit::TempDir::new("asset-panel-menu");
+    let dir = vectorwaraq_testkit::TempDir::new("asset-panel-menu");
     let folder = dir.to_string_lossy().replace('\\', "/");
     let (mut app, _, [a, _]) = app(false);
     let picker = crate::tests::picks::scripted(&mut app);
@@ -516,7 +516,7 @@ fn the_menu_sets_create_subfolders_and_open_location_and_export_follows_them() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn export_uses_a_remembered_folder_per_format() {
-    let dir = vectorcraft_testkit::TempDir::new("asset-panel-format");
+    let dir = vectorwaraq_testkit::TempDir::new("asset-panel-format");
     let folder = dir.to_string_lossy().replace('\\', "/");
     let (mut app, _, [a, _]) = app(false);
     let picker = crate::tests::picks::scripted(&mut app);
@@ -629,7 +629,7 @@ fn tiff_dropdown_exports_only_the_selected_asset_and_shares_settings() {
         let [(name, bytes)] = log.as_slice() else { panic!("expected only the selected asset") };
         assert_eq!(name, "Badge@2x.tif");
         assert_eq!(&bytes[..4], b"MM\0*", "the saved TIFF byte order reaches asset export");
-        let img = decoded(craft_image_codecs::Format::Tiff, bytes).to_rgba8();
+        let img = decoded(waraq_image_codecs::Format::Tiff, bytes).to_rgba8();
         assert_eq!(img.dimensions(), (60, 40), "the selected 30x20 asset at 2x");
         let pixel = img.get_pixel(30, 20).0;
         assert!(pixel[0] > pixel[1] && pixel[0] > pixel[2] && pixel[3] == 255, "the red Badge, not the blue Other asset: {pixel:?}");
@@ -744,7 +744,7 @@ fn tiff_panel_preserves_shared_antialias_and_explicit_overrides() {
             let log = log.borrow();
             let [(name, bytes)] = log.as_slice() else { panic!("expected one TIFF: format={format_aa:?}, row={row_aa:?}") };
             assert_eq!(name, "Edge.tif");
-            let img = decoded(craft_image_codecs::Format::Tiff, bytes).to_rgba8();
+            let img = decoded(waraq_image_codecs::Format::Tiff, bytes).to_rgba8();
             assert!(img.pixels().any(|p| p[3] == 255), "the ellipse is present");
             assert!(img.pixels().any(|p| p[3] == 0), "transparent outside the ellipse");
             let hard = img.pixels().all(|p| p[3] == 0 || p[3] == 255);
@@ -764,7 +764,7 @@ fn tiff_panel_preserves_shared_antialias_and_explicit_overrides() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn tiff_saved_aliases_use_document_defaults_and_explicit_rgb() {
-    let dir = vectorcraft_testkit::TempDir::new("asset-tiff-aliases");
+    let dir = vectorwaraq_testkit::TempDir::new("asset-tiff-aliases");
     // The first case is the historical control: saved tif without an explicit model must be CMYK.
     // Native picked folders let the mixed-row case inspect each file without introducing a ZIP decoder.
     for (case, (alias, rgb_override, mixed)) in
@@ -794,12 +794,12 @@ fn tiff_saved_aliases_use_document_defaults_and_explicit_rgb() {
         let bytes = std::fs::read(folder.join("Badge@2x.tif")).unwrap();
         assert_eq!(tiff_photometric(&bytes), if rgb_override { 2 } else { 5 }, "saved alias {alias}, explicit RGB={rgb_override}");
         if rgb_override {
-            let img = decoded(craft_image_codecs::Format::Tiff, &bytes);
+            let img = decoded(waraq_image_codecs::Format::Tiff, &bytes);
             assert_eq!((img.width(), img.height()), (60, 40), "the saved TIFF row is still 2x");
         }
         if mixed {
             let png = std::fs::read(folder.join("Badge.png")).unwrap();
-            let img = decoded(craft_image_codecs::Format::Png, &png);
+            let img = decoded(waraq_image_codecs::Format::Png, &png);
             assert_eq!((img.width(), img.height()), (30, 20), "the PNG row keeps its own 1x scale");
             assert_eq!(png.get(28), Some(&1), "the saved PNG interlace option survives the TIFF defaults");
         }
@@ -868,7 +868,7 @@ fn a_failed_3d_export_stops_the_picture_export() {
 }
 
 /// The panel over `app`'s assets, with the tiles `picked` picked by clicks (Cmd adding after the first).
-fn picking(app: VectorcraftApp, picked: &[&str]) -> Panel {
+fn picking(app: VectorwaraqApp, picked: &[&str]) -> Panel {
     let mut p = panel(app);
     for (i, name) in picked.iter().enumerate() {
         p.click_with(name, if i == 0 { egui::Modifiers::NONE } else { egui::Modifiers::COMMAND });
@@ -883,7 +883,7 @@ fn picked(p: &Panel) -> Vec<u64> {
     ids
 }
 
-fn asset_ids(app: &mut VectorcraftApp) -> Vec<u64> {
+fn asset_ids(app: &mut VectorwaraqApp) -> Vec<u64> {
     assets(app).iter().map(|v| v["id"].as_u64().unwrap()).collect()
 }
 
@@ -925,7 +925,7 @@ fn tile_menu_remove_uses_one_undo_step_for_one_or_multiple_assets() {
         }
         assert!(!p.shows("Asset 1"));
         assert!(picked(&p).is_empty());
-        assert!(p.app().session.active().unwrap().doc.node(vectorcraft_doc::NodeId(a)).is_some(), "removing an asset keeps the artwork");
+        assert!(p.app().session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(a)).is_some(), "removing an asset keeps the artwork");
         run(&p, "edit.undo", json!({}));
         assert_eq!(assets(&mut p.app()), before, "one undo restores every removed asset");
         run(&p, "edit.redo", json!({}));
@@ -1040,7 +1040,7 @@ fn the_empty_state_hint_is_whole_in_a_short_panel() {
         p.room(room);
         p.frame();
         p.frame();
-        assert!(p.shows_role("Asset Export", craft::ui::contract::Role::GROUP), "the scroll region is named at {room:?}");
+        assert!(p.shows_role("Asset Export", waraq::ui::contract::Role::GROUP), "the scroll region is named at {room:?}");
         p.scroll_at(egui::pos2(room.x / 2.0, 60.0), 2000.0);
         p.frame();
         let hint = p.painted(HINT);
@@ -1075,7 +1075,7 @@ fn the_empty_state_hint_is_whole_in_a_short_panel() {
 /// share the panel's width, and the Save As Preset row under them stays inside it too.
 #[test]
 fn the_scale_row_fits_the_panel_width() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     for width in [300.0, 440.0] {
         let (mut app, _, [a, b]) = app(true);
         app.run("assets.add", json!({"ids": [a, b]})).unwrap();
@@ -1104,7 +1104,7 @@ fn the_scale_row_fits_the_panel_width() {
 /// the settings scroll above Export and the footer bar.
 #[test]
 fn the_settings_scroll_inside_a_short_panel() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     let (mut app, _, [a, _]) = app(true);
     app.run("assets.add", json!({"ids": [a]})).unwrap();
     let mut p = panel(app);
@@ -1164,8 +1164,8 @@ fn tile_menu_collects_canvas_art_as_one_or_multiple_assets_and_disables_empty_se
 fn an_assets_tile_image_holds_the_rendered_words_without_a_copy() {
     let (app, _, [a, b]) = app(false);
     let doc = &app.session.active().unwrap().doc;
-    let node = |id: u64| doc.node(vectorcraft_doc::NodeId(id)).expect("the square");
-    let mut r = vectorcraft_render::Renderer::new();
+    let node = |id: u64| doc.node(vectorwaraq_doc::NodeId(id)).expect("the square");
+    let mut r = vectorwaraq_render::Renderer::new();
     for (what, art) in [("one object", vec![node(a)]), ("two objects", vec![node(a), node(b)])] {
         crate::canvas::clear_handed_over();
         let image = thumb_image(&mut r, doc, &art, 40).expect("the squares draw");

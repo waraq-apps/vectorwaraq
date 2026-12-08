@@ -18,8 +18,8 @@ pub mod web;
 
 use std::sync::Arc;
 
-use vectorcraft_doc::{Document, Node, NodeKind, SymbolBoxes};
-use vectorcraft_geom::Rect;
+use vectorwaraq_doc::{Document, Node, NodeKind, SymbolBoxes};
+use vectorwaraq_geom::Rect;
 
 use crate::{AntiAlias, RenderOptions, Rendered, Renderer, fx};
 
@@ -195,26 +195,26 @@ pub fn on_white(p: &[u8; 4]) -> [u8; 3] {
 /// extended (`VP8X`) and holds the sRGB profile in an `ICCP` chunk.
 pub(crate) fn webp(img: &Rendered, lossy_quality: Option<u8>, embed_icc: bool) -> Result<Vec<u8>, String> {
     let icc = if embed_icc {
-        Some(vectorcraft_color::cms::icc_bytes(vectorcraft_color::cms::SRGB).map_err(|e| format!("WebP colour profile: {e}"))?.to_vec())
+        Some(vectorwaraq_color::cms::icc_bytes(vectorwaraq_color::cms::SRGB).map_err(|e| format!("WebP colour profile: {e}"))?.to_vec())
     } else {
         None
     };
-    let src = craft_image_codecs::Image::from_raw(
+    let src = waraq_image_codecs::Image::from_raw(
         img.width,
         img.height,
-        craft_image_codecs::ChannelLayout::Rgba,
-        craft_image_codecs::SampleType::U8,
+        waraq_image_codecs::ChannelLayout::Rgba,
+        waraq_image_codecs::SampleType::U8,
         img.to_straight(),
     )
     .map_err(|e| format!("WebP encoding failed: {e}"))?
     .with_icc(icc);
-    let opts = craft_image_codecs::EncodeOptions {
+    let opts = waraq_image_codecs::EncodeOptions {
         webp_lossless: lossy_quality.is_none(),
         webp_quality: lossy_quality.unwrap_or(100).min(100),
         embed_icc,
-        ..craft_image_codecs::EncodeOptions::default()
+        ..waraq_image_codecs::EncodeOptions::default()
     };
-    let file = craft_image_codecs::encode(&src, craft_image_codecs::Format::WebP, &opts).map_err(|e| format!("WebP encoding failed: {e}"))?;
+    let file = waraq_image_codecs::encode(&src, waraq_image_codecs::Format::WebP, &opts).map_err(|e| format!("WebP encoding failed: {e}"))?;
     if lossy_quality.is_some() && vp8_partition_at_limit(&file) {
         return Err("WebP encoding failed: the image is too large for lossy WebP: lower the resolution or choose Lossless".into());
     }
@@ -251,7 +251,7 @@ fn vp8_partition_at_limit(file: &[u8]) -> bool {
 /// without effects of its own by the art it shows. `None` when nothing would be drawn.
 pub fn art_bounds(doc: &Document) -> Option<Rect> {
     let symbols = doc.symbol_boxes();
-    doc.layers.iter().fold(None, |acc, l| vectorcraft_geom::union_opt(acc, drawn_bounds(&symbols, l)))
+    doc.layers.iter().fold(None, |acc, l| vectorwaraq_geom::union_opt(acc, drawn_bounds(&symbols, l)))
 }
 
 /// The first artboard (else the art, [`art_bounds`]) rendered with a transparent background, its
@@ -293,13 +293,13 @@ fn art_bounds_on_with(doc: &Document, rect: Rect, mut renderer: Option<&mut crat
     fn on(symbols: &SymbolBoxes, n: &Arc<Node>, rect: Rect, mut renderer: Option<&mut crate::Renderer>) -> Option<Rect> {
         match &n.kind {
             NodeKind::Layer { template: false, clip: false, children, .. } if n.visible => {
-                children.iter().fold(None, |acc, c| vectorcraft_geom::union_opt(acc, on(symbols, c, rect, renderer.as_deref_mut())))
+                children.iter().fold(None, |acc, c| vectorwaraq_geom::union_opt(acc, on(symbols, c, rect, renderer.as_deref_mut())))
             }
             _ => drawn_bounds_with(symbols, n, Some(n), renderer).filter(|b| b.x0 < rect.x1 && b.x1 > rect.x0 && b.y0 < rect.y1 && b.y1 > rect.y0),
         }
     }
     let symbols = doc.symbol_boxes();
-    doc.layers.iter().fold(None, |acc, l| vectorcraft_geom::union_opt(acc, on(&symbols, l, rect, renderer.as_deref_mut())))
+    doc.layers.iter().fold(None, |acc, l| vectorwaraq_geom::union_opt(acc, on(&symbols, l, rect, renderer.as_deref_mut())))
 }
 
 /// Bounds of what an export draws of object `n` ([`art_bounds`]): `None` when `n` is hidden, a
@@ -321,7 +321,7 @@ fn drawn_bounds_with(symbols: &SymbolBoxes, n: &Node, held: Option<&Arc<Node>>, 
         NodeKind::Layer { children, clip: false, .. } | NodeKind::Group { children, clip: false } if !fx::has_object_fx(n) => children
             .iter()
             .skip(usize::from(n.extras().shaper.is_some()))
-            .fold(None, |acc, c| vectorcraft_geom::union_opt(acc, drawn_bounds_with(symbols, c, Some(c), renderer.as_deref_mut()))),
+            .fold(None, |acc, c| vectorwaraq_geom::union_opt(acc, drawn_bounds_with(symbols, c, Some(c), renderer.as_deref_mut()))),
         _ => match (without_undrawn(n), held, renderer) {
             // A new object, measured once a pass by the one it was made from.
             (Some(kept), Some(a), Some(r)) => {

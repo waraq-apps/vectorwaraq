@@ -1,5 +1,5 @@
 # Hindi (hi). context <TAB> English source <TAB> Hindi translation.
-# Drafted from VectorWaraq's English labels; shared terms reuse PhotoCraft's clean-room Hindi catalog.
+# Drafted from VectorWaraq's English labels; shared terms reuse PhotoWaraq's clean-room Hindi catalog.
 # Remaining drafts used the local Argos English-Hindi 1.1 model with agent terminology corrections.
 # No proprietary localization resources were consulted. Native-speaker review is pending.
 # Product names, file extensions, keyboard keys, units and placeholders stay unchanged.
@@ -4833,8 +4833,8 @@ arrowhead	Feather	पंख
 	Shows each tool group's name above its tools in the toolbar; off, the groups follow one another with nothing between them.	टूलबार में हर टूल ग्रुप का नाम उसके टूल्स के ऊपर दिखाता है; बंद होने पर, ग्रुप बिना किसी अंतर के एक के बाद एक आते हैं।
 	From now on, documents you open or create open as tabs; off, each opens in a floating window. Documents already open stay where they are.	अब से आप जो डॉक्यूमेंट ओपन करते या बनाते हैं, वे टैब के रूप में खुलते हैं; बंद होने पर, हर एक फ़्लोटिंग विंडो में खुलता है। पहले से खुले डॉक्यूमेंट जहाँ हैं वहीं रहते हैं।
 	Makes the document tabs taller and their names larger.	डॉक्यूमेंट टैब को ऊँचा और उनके नाम बड़े बनाता है।
-	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORCRAFT_TITLEBAR variable takes precedence.	अगली शुरुआत से, जहाँ VectorWaraq अन्यथा अपना टाइटल बार बनाता, वहाँ सिस्टम विंडो का टाइटल बार बनाता है; Linux और BSD पर VECTORCRAFT_TITLEBAR वेरिएबल को प्राथमिकता मिलती है।
-	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORCRAFT_TITLEBAR variable chooses it.	अगली शुरुआत से, VectorWaraq विंडो का टाइटल बार वहाँ भी बनाता है जहाँ डेस्कटॉप उसे बनाता, जब तक सिस्टम टाइटल बार चालू न हो या VECTORCRAFT_TITLEBAR वेरिएबल उसे न चुने।
+	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORWARAQ_TITLEBAR variable takes precedence.	अगली शुरुआत से, जहाँ VectorWaraq अन्यथा अपना टाइटल बार बनाता, वहाँ सिस्टम विंडो का टाइटल बार बनाता है; Linux और BSD पर VECTORWARAQ_TITLEBAR वेरिएबल को प्राथमिकता मिलती है।
+	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORWARAQ_TITLEBAR variable chooses it.	अगली शुरुआत से, VectorWaraq विंडो का टाइटल बार वहाँ भी बनाता है जहाँ डेस्कटॉप उसे बनाता, जब तक सिस्टम टाइटल बार चालू न हो या VECTORWARAQ_TITLEBAR वेरिएबल उसे न चुने।
 	Makes the interface larger or smaller; art on the canvas keeps its size at the same zoom.	इंटरफ़ेस को बड़ा या छोटा करता है; उसी ज़ूम पर कैनवास का आर्टवर्क अपना आकार बनाए रखता है।
 	The tool pointers VectorWaraq draws grow and shrink with UI Scaling; off, they keep their size.	VectorWaraq जो टूल पॉइंटर बनाता है, वे यूआई स्केलिंग के साथ बड़े और छोटे होते हैं; बंद होने पर, वे अपना आकार बनाए रखते हैं।
 	The language of the interface; Auto uses the system's language. The dialog switches language as soon as you choose one.	इंटरफ़ेस की भाषा; स्वचालित सिस्टम की भाषा इस्तेमाल करता है। आप कोई भाषा चुनते ही डायलॉग उस भाषा में बदल जाता है।
@@ -5126,7 +5126,7 @@ arrowhead	Feather	पंख
 	Saves the current bars, toolbar and panel layout.	वर्तमान बार, टूलबार और पैनल लेआउट को सेव करता है।
 	Saving	सेव किया जा रहा है
 	Saving {}	{} सेव किया जा रहा है
-	Saving Poster.vectorcraft	Poster.vectorcraft सेव किया जा रहा है
+	Saving Poster.vectorwaraq	Poster.vectorwaraq सेव किया जा रहा है
 	Saving recovery data for {}	{} के लिए रिकवरी डेटा सेव करना
 	Scale	आकार बदलें
 	Scale Artwork with Artboard	आर्टबोर्ड के साथ स्केल आर्टवर्क
@@ -5887,7 +5887,7 @@ arrowhead	Feather	पंख
 	System Layout	सिस्टम लेआउट
 	System Title Bar	सिस्टम टाइटल बार
 	VectorWaraq Title Bar on Every Desktop	हर डेस्कटॉप पर VectorWaraq टाइटल बार
-	The VECTORCRAFT_TITLEBAR environment variable chooses the title bar while it is set.	जब तक एनवायरनमेंट वेरिएबल VECTORCRAFT_TITLEBAR सेट है, टाइटल बार वही चुनता है।
+	The VECTORWARAQ_TITLEBAR environment variable chooses the title bar while it is set.	जब तक एनवायरनमेंट वेरिएबल VECTORWARAQ_TITLEBAR सेट है, टाइटल बार वही चुनता है।
 	System Title Bar takes precedence over this option while it is on.	जब तक सिस्टम टाइटल बार चालू है, उसे इस विकल्प पर प्राथमिकता मिलती है।
 	This desktop draws the window's title bar with this option on or off while VectorWaraq Title Bar on Every Desktop is off.	जब तक हर डेस्कटॉप पर VectorWaraq टाइटल बार बंद है, यह डेस्कटॉप विंडो का टाइटल बार बनाता है, चाहे यह विकल्प चालू हो या बंद।
 	Tab	Tab
@@ -8001,7 +8001,7 @@ liquify-list-end	{0}, {1}	{0} और {1}
 	Cancel Save	सेव रद्द करना
 @plural	{n} more save waiting|{n} more saves waiting	{n} और सेव प्रतीक्षा में|{n} और सेव प्रतीक्षा में
 @msg	Save canceled	सेव रद्द
-@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorcraft	स्क्रीन के लिए एक्सपोर्ट png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai या vectorcraft लिखता है
+@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorwaraq	स्क्रीन के लिए एक्सपोर्ट png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai या vectorwaraq लिखता है
 @msg	export presets file is larger than {MAX_PRESET_FILE_BYTES} bytes	निर्यात प्रीसेट फ़ाइल {MAX_PRESET_FILE_BYTES} bytes से बड़ा है
 @msg	Exported {path}	{path} एक्सपोर्ट किया गया
 @msg	Exported {what}	निर्यात किया गया {what}

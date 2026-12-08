@@ -7,13 +7,13 @@
 use std::collections::{BTreeSet, HashMap};
 
 use serde_json::{Value, json};
-use vectorcraft_color::recolor::{
+use vectorwaraq_color::recolor::{
     ColorKey, GlobalAdjust, Method, Preserve, Rng, RowMap, WeighUnit, cluster, row_shares, same_ink, weigh as weigh_rows,
 };
-use vectorcraft_color::{Color, Paint, Swatch};
-use vectorcraft_doc::swatches::{node_colors, node_paints, override_paints};
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind};
-use vectorcraft_geom::{Point, Rect};
+use vectorwaraq_color::{Color, Paint, Swatch};
+use vectorwaraq_doc::swatches::{node_colors, node_paints, override_paints};
+use vectorwaraq_doc::{Document, Node, NodeId, NodeKind};
+use vectorwaraq_geom::{Point, Rect};
 
 use super::colorcmds::{NotChanged, Recolor, Scope, edit_if_changed, keeping_series_paint, left_out};
 use super::{CommandSpec, Result, Session, always, bad, checked_ids_param, cmd, color_value, has_doc, index, str_param, switch_or, text_param};
@@ -130,17 +130,17 @@ impl Pick {
 }
 
 /// A filled region: its outline and fill rule.
-type Region = (vectorcraft_geom::BezPath, vectorcraft_geom::FillRule);
+type Region = (vectorwaraq_geom::BezPath, vectorwaraq_geom::FillRule);
 
 /// An image the Color Theme Picker reads: its pixels, where it lies, the marquee it is read in
 /// (`None`: all of it) and the region the clip groups around it show (`None`: unclipped). An
-/// image its colorize paint applies to ([`vectorcraft_doc::ImageBlob::takes_colorize`]) gives that
+/// image its colorize paint applies to ([`vectorwaraq_doc::ImageBlob::takes_colorize`]) gives that
 /// paint's colours where a pixel read shows ink (opaque and darker than white).
 #[derive(Clone)]
 struct ImageRead<'a> {
-    blob: &'a vectorcraft_doc::ImageBlob,
+    blob: &'a vectorwaraq_doc::ImageBlob,
     /// Pixel space to the page: the image's transform, or a distorted image's projective map.
-    map: vectorcraft_geom::Homography,
+    map: vectorwaraq_geom::Homography,
     size: (f64, f64),
     area: Option<Rect>,
     clip: Option<Vec<Region>>,
@@ -154,12 +154,12 @@ type PatternRead<'a> = (Vec<Color>, Vec<ImageRead<'a>>, Option<usize>);
 /// The colours the Color Theme Picker has read: each object weighs 1, shared among its colours.
 struct Theme<'a> {
     d: &'a Document,
-    boxes: vectorcraft_doc::SymbolBoxes<'a>,
+    boxes: vectorwaraq_doc::SymbolBoxes<'a>,
     samples: Vec<(Color, f32)>,
     /// The images to read, each image decoded once for all its reads ([`Self::read_images`]),
     /// and the images they read.
     images: Vec<ImageRead<'a>>,
-    blobs: std::collections::HashSet<*const vectorcraft_doc::ImageBlob>,
+    blobs: std::collections::HashSet<*const vectorwaraq_doc::ImageBlob>,
     /// What the clip groups being read show, in document space: the union of these regions
     /// (none: nothing shows); `None` outside clip groups.
     clip: Option<Vec<Region>>,
@@ -171,8 +171,8 @@ struct Theme<'a> {
     cut: bool,
     /// The region tests [`Self::shows`] has made.
     work: std::cell::Cell<usize>,
-    /// The objects the symbol instances read have placed, of [`vectorcraft_doc::MAX_SYMBOL_NODES`]
-    /// ([`vectorcraft_doc::charge_symbol_art`]).
+    /// The objects the symbol instances read have placed, of [`vectorwaraq_doc::MAX_SYMBOL_NODES`]
+    /// ([`vectorwaraq_doc::charge_symbol_art`]).
     symbol_nodes: u64,
     /// The object isolated in isolation mode.
     scope: Option<NodeId>,
@@ -183,12 +183,12 @@ struct Theme<'a> {
 
 /// The region both `a` and `b` (each a union of regions) cover, filled non-zero.
 fn intersect_regions(a: &[Region], b: &[Region]) -> Vec<Region> {
-    let paths: Vec<vectorcraft_geom::PathData> = a.iter().chain(b).map(|(bp, _)| vectorcraft_geom::PathData::from_bezpath(bp)).collect();
-    let inputs: Vec<(&vectorcraft_geom::PathData, vectorcraft_geom::FillRule)> =
+    let paths: Vec<vectorwaraq_geom::PathData> = a.iter().chain(b).map(|(bp, _)| vectorwaraq_geom::PathData::from_bezpath(bp)).collect();
+    let inputs: Vec<(&vectorwaraq_geom::PathData, vectorwaraq_geom::FillRule)> =
         paths.iter().zip(a.iter().chain(b)).map(|(p, (_, rule))| (p, *rule)).collect();
     let split = a.len();
-    let both = vectorcraft_pathops::boolean_n(&inputs, |inside| inside.iter().any(|i| *i < split) && inside.iter().any(|i| *i >= split));
-    if both.subpaths.is_empty() { vec![] } else { vec![(both.to_bezpath(), vectorcraft_geom::FillRule::NonZero)] }
+    let both = vectorwaraq_pathops::boolean_n(&inputs, |inside| inside.iter().any(|i| *i < split) && inside.iter().any(|i| *i >= split));
+    if both.subpaths.is_empty() { vec![] } else { vec![(both.to_bezpath(), vectorwaraq_geom::FillRule::NonZero)] }
 }
 
 impl<'a> Theme<'a> {
@@ -231,9 +231,9 @@ impl<'a> Theme<'a> {
     fn read_images(&mut self) -> usize {
         let reads = std::mem::take(&mut self.images);
         // The reads of each image, in the order its first read came.
-        let mut by_image: Vec<(*const vectorcraft_doc::ImageBlob, Vec<&ImageRead>)> = vec![];
+        let mut by_image: Vec<(*const vectorwaraq_doc::ImageBlob, Vec<&ImageRead>)> = vec![];
         for r in &reads {
-            let key: *const vectorcraft_doc::ImageBlob = r.blob;
+            let key: *const vectorwaraq_doc::ImageBlob = r.blob;
             match by_image.iter().position(|(k, _)| *k == key) {
                 Some(i) => by_image[i].1.push(r),
                 None if by_image.len() < MAX_THEME_IMAGES => by_image.push((key, vec![r])),
@@ -277,16 +277,16 @@ impl<'a> Theme<'a> {
                         area.is_none_or(|a| a.contains(p))
                             && clip.as_ref().is_none_or(|rs| {
                                 tested.set(tested.get().saturating_add(cost));
-                                rs.iter().any(|(bp, rule)| vectorcraft_geom::hit::fill_contains(bp, *rule, p))
+                                rs.iter().any(|(bp, rule)| vectorwaraq_geom::hit::fill_contains(bp, *rule, p))
                             })
                     }) as Box<dyn Fn(f64, f64) -> bool + '_>
                 })
                 .collect();
-            let picks: Vec<vectorcraft_doc::PixelPick> = group
+            let picks: Vec<vectorwaraq_doc::PixelPick> = group
                 .iter()
                 .zip(&keeps)
                 .map(|(r, keep)| {
-                    use vectorcraft_geom::kurbo::Shape;
+                    use vectorwaraq_geom::kurbo::Shape;
                     let (w, h) = r.size;
                     let inv = r.map.inverse();
                     // The box sampled: the marquee, cut to the clipping paths' bounds, so a small
@@ -416,7 +416,7 @@ impl<'a> Theme<'a> {
                 };
                 let size = (f64::from(im.width.max(1)), f64::from(im.height.max(1)));
                 // A distorted image's pixels are where its projective map puts them.
-                let map = n.image_map().unwrap_or_else(|| vectorcraft_geom::Homography::from_affine(im.xf));
+                let map = n.image_map().unwrap_or_else(|| vectorwaraq_geom::Homography::from_affine(im.xf));
                 self.queue_image(ImageRead { blob, map, size, area, clip: self.clip.clone(), colorize });
                 return;
             }
@@ -429,17 +429,17 @@ impl<'a> Theme<'a> {
                     // it has them, else by the instance's transform. All the instances read share
                     // one limit on the objects they place, counted as the renderer counts them: an
                     // instance whose art would pass it shows nothing and is left out.
-                    let dynamic = (!n.extras().symbol_overrides.is_empty()).then(|| vectorcraft_doc::symbol_overrides::dynamic_art(&s.art, n));
+                    let dynamic = (!n.extras().symbol_overrides.is_empty()).then(|| vectorwaraq_doc::symbol_overrides::dynamic_art(&s.art, n));
                     let (d, art) = (self.d, dynamic.as_ref().unwrap_or(&s.art));
                     let placed = match d.symbol_slice_map(symbol, *xf) {
-                        Some(m) => vectorcraft_doc::charge_symbol_art(&mut self.symbol_nodes, m.most_placed(art, d), || {
+                        Some(m) => vectorwaraq_doc::charge_symbol_art(&mut self.symbol_nodes, m.most_placed(art, d), || {
                             let placed = d.place_symbol_art(symbol, art, *xf);
                             let n = placed.as_ref().map_or(0, |a| a.count_with_masks() as u64);
                             (placed, n)
                         }),
                         None => {
                             let count = art.count() as u64;
-                            vectorcraft_doc::charge_symbol_art(&mut self.symbol_nodes, count, || (d.place_symbol_art(symbol, art, *xf), count))
+                            vectorwaraq_doc::charge_symbol_art(&mut self.symbol_nodes, count, || (d.place_symbol_art(symbol, art, *xf), count))
                         }
                     };
                     let Some(Some(placed)) = placed else { return };
@@ -490,7 +490,7 @@ impl<'a> Theme<'a> {
             self.read(first, area, depth + 1);
         }
         let inner = match area {
-            Some(r) => match vectorcraft_doc::hit::marquee_in(n, r) {
+            Some(r) => match vectorwaraq_doc::hit::marquee_in(n, r) {
                 Some(inner) => Some(inner),
                 None => return,
             },
@@ -502,7 +502,7 @@ impl<'a> Theme<'a> {
         if n.clips()
             && let Some(first) = n.children().and_then(|c| c.first())
         {
-            let regions: Vec<Region> = vectorcraft_doc::hit::clip_regions(first);
+            let regions: Vec<Region> = vectorwaraq_doc::hit::clip_regions(first);
             self.clip = Some(match &outer {
                 None => regions,
                 Some(o) => intersect_regions(o, &regions),
@@ -510,7 +510,7 @@ impl<'a> Theme<'a> {
         }
         // A Shaper Group's original shapes, which the group keeps but does not show, are left out.
         for (i, c) in n.children().into_iter().flatten().enumerate().skip(usize::from(clip_child.is_some())) {
-            if !vectorcraft_doc::hit::shaper_hides(n, i, self.scope) {
+            if !vectorwaraq_doc::hit::shaper_hides(n, i, self.scope) {
                 self.read(c, inner, depth + 1);
             }
         }
@@ -521,7 +521,7 @@ impl<'a> Theme<'a> {
     /// box (cut to `area`) meets a region of it: the region's outline crosses the box, or a point
     /// on a 9 × 9 grid over the part of the box inside the region's bounds lies in the region.
     fn shows(&self, n: &Node, area: Option<Rect>) -> bool {
-        use vectorcraft_geom::kurbo::Shape;
+        use vectorwaraq_geom::kurbo::Shape;
         let Some(regions) = &self.clip else { return true };
         let Some(b) = n.visual_bounds_with(&self.boxes) else { return false };
         let b = area.map_or(b, |r| b.intersect(r));
@@ -533,14 +533,14 @@ impl<'a> Theme<'a> {
         // fill: a point along the outline, or (filled) a point of a 9 × 9 grid over the part of the
         // box inside a region's bounds that lies in both its fill and the region, must show.
         let filled = has_fill(n);
-        let outline: Option<(Vec<&vectorcraft_geom::PathData>, vectorcraft_geom::FillRule)> = match &n.kind {
+        let outline: Option<(Vec<&vectorwaraq_geom::PathData>, vectorwaraq_geom::FillRule)> = match &n.kind {
             NodeKind::Path { path, rule, .. } => Some((vec![path], *rule)),
             NodeKind::Compound { children, rule } => Some((children.iter().filter(|c| c.visible).filter_map(|c| c.path_data()).collect(), *rule)),
             _ => None,
         };
         if let Some((paths, own_rule)) = outline {
-            use vectorcraft_geom::ParamCurve;
-            use vectorcraft_geom::kurbo::ParamCurveArclen;
+            use vectorwaraq_geom::ParamCurve;
+            use vectorwaraq_geom::kurbo::ParamCurveArclen;
             // The work all these tests do is bounded: past it, objects count as shown.
             if self.work.get() > THEME_WORK {
                 return true;
@@ -554,10 +554,10 @@ impl<'a> Theme<'a> {
                 }
                 self.work.set(self.work.get() + cost);
                 regions.iter().any(|(bp, rule)| {
-                    vectorcraft_geom::hit::fill_contains(bp, *rule, p) || half > 0.0 && vectorcraft_geom::hit::stroke_contains(bp, 0.0, half, p)
+                    vectorwaraq_geom::hit::fill_contains(bp, *rule, p) || half > 0.0 && vectorwaraq_geom::hit::stroke_contains(bp, 0.0, half, p)
                 })
             };
-            let mut fill = vectorcraft_geom::BezPath::new();
+            let mut fill = vectorwaraq_geom::BezPath::new();
             for p in &paths {
                 fill.extend(p.to_bezpath().elements().iter().copied());
             }
@@ -573,7 +573,7 @@ impl<'a> Theme<'a> {
                 / 2.0;
             // With a marquee, only the outline inside it (within the stroke's reach) counts.
             let picked = area.map(|r| r.inflate(half, half));
-            let segs: Vec<(vectorcraft_geom::PathSeg, f64)> = fill
+            let segs: Vec<(vectorwaraq_geom::PathSeg, f64)> = fill
                 .segments()
                 .take(4096)
                 .map(|s| {
@@ -597,17 +597,17 @@ impl<'a> Theme<'a> {
                         valid(&g)
                             && (0..81).any(|i| {
                                 let p = Point::new(g.x0 + g.width() * f64::from(i % 9) / 8.0, g.y0 + g.height() * f64::from(i / 9) / 8.0);
-                                in_region(p) && vectorcraft_geom::hit::fill_contains(&fill, own_rule, p)
+                                in_region(p) && vectorwaraq_geom::hit::fill_contains(&fill, own_rule, p)
                             })
                     });
         }
         regions.iter().any(|(bp, rule)| {
             let g = b.intersect(bp.bounding_box());
             valid(&g)
-                && (vectorcraft_geom::hit::intersects_rect(&vectorcraft_geom::PathData::from_bezpath(bp), b)
+                && (vectorwaraq_geom::hit::intersects_rect(&vectorwaraq_geom::PathData::from_bezpath(bp), b)
                     || (0..81).any(|i| {
                         let p = Point::new(g.x0 + g.width() * f64::from(i % 9) / 8.0, g.y0 + g.height() * f64::from(i / 9) / 8.0);
-                        vectorcraft_geom::hit::fill_contains(bp, *rule, p)
+                        vectorwaraq_geom::hit::fill_contains(bp, *rule, p)
                     }))
         })
     }
@@ -620,29 +620,29 @@ impl<'a> Theme<'a> {
         let filled = || has_fill(n);
         let half = stroke_reach(n);
         let near = r.inflate(half, half);
-        let crosses = |paths: &[&vectorcraft_geom::PathData], rule: vectorcraft_geom::FillRule| {
-            paths.iter().any(|p| vectorcraft_geom::hit::intersects_rect(p, near))
+        let crosses = |paths: &[&vectorwaraq_geom::PathData], rule: vectorwaraq_geom::FillRule| {
+            paths.iter().any(|p| vectorwaraq_geom::hit::intersects_rect(p, near))
                 || filled() && {
-                    let mut bp = vectorcraft_geom::BezPath::new();
+                    let mut bp = vectorwaraq_geom::BezPath::new();
                     for p in paths {
                         bp.extend(p.to_bezpath().elements().iter().copied());
                     }
                     // A point on a 5 × 5 grid over the part of the marquee in the path's box lies
                     // in its fill.
-                    use vectorcraft_geom::kurbo::Shape;
+                    use vectorwaraq_geom::kurbo::Shape;
                     let g = r.intersect(bp.bounding_box());
                     g.width() >= 0.0
                         && g.height() >= 0.0
                         && (0..25).any(|i| {
                             let p = Point::new(g.x0 + g.width() * f64::from(i % 5) / 4.0, g.y0 + g.height() * f64::from(i / 5) / 4.0);
-                            vectorcraft_geom::hit::fill_contains(&bp, rule, p)
+                            vectorwaraq_geom::hit::fill_contains(&bp, rule, p)
                         })
                 }
         };
         match &n.kind {
             NodeKind::Path { path, rule, .. } => boxed && crosses(&[path], *rule),
             NodeKind::Compound { children, rule } => {
-                let paths: Vec<&vectorcraft_geom::PathData> = children.iter().filter(|c| c.visible).filter_map(|c| c.path_data()).collect();
+                let paths: Vec<&vectorwaraq_geom::PathData> = children.iter().filter(|c| c.visible).filter_map(|c| c.path_data()).collect();
                 boxed && crosses(&paths, *rule)
             }
             _ => boxed,
@@ -651,7 +651,7 @@ impl<'a> Theme<'a> {
 }
 
 /// The regions where opacity mask art `art` lets the masked object show: the regions
-/// ([`vectorcraft_doc::hit::clip_regions`]) of its visible paths and compound paths filled lighter
+/// ([`vectorwaraq_doc::hit::clip_regions`]) of its visible paths and compound paths filled lighter
 /// than black (a solid color, a gradient with a stop lighter than black, or a pattern), the
 /// outlines of the strokes lighter than black they have (dashes read as solid), the frames of its
 /// images, the boxes of its type painted lighter than black, the boxes of art with effects (with
@@ -671,7 +671,7 @@ fn mask_regions(art: &Node, budget: &mut usize) -> Vec<Region> {
         }
     }
     fn walk(n: &Node, depth: usize, out: &mut Vec<Region>, budget: &mut usize) {
-        use vectorcraft_geom::kurbo::Shape;
+        use vectorwaraq_geom::kurbo::Shape;
         // The mask art's root masks even when it is hidden.
         // Guides draw nothing.
         if depth > MAX_THEME_DEPTH || depth > 0 && (!n.visible || n.opacity <= 0.0) || matches!(n.kind, NodeKind::Path { guide: true, .. }) {
@@ -681,12 +681,12 @@ fn mask_regions(art: &Node, budget: &mut usize) -> Vec<Region> {
         // whole, as a clipping path would.
         let effects = !n.appearance.effects.is_empty()
             || n.appearance.items.iter().any(|it| match it {
-                vectorcraft_doc::AppearanceItem::Fill(l) => l.visible && !l.effects.is_empty(),
-                vectorcraft_doc::AppearanceItem::Stroke(l) => l.visible && !l.effects.is_empty(),
+                vectorwaraq_doc::AppearanceItem::Fill(l) => l.visible && !l.effects.is_empty(),
+                vectorwaraq_doc::AppearanceItem::Stroke(l) => l.visible && !l.effects.is_empty(),
             });
         if effects {
             if let Some(b) = n.visual_bounds() {
-                out.push((b.to_path(0.1), vectorcraft_geom::FillRule::NonZero));
+                out.push((b.to_path(0.1), vectorwaraq_geom::FillRule::NonZero));
             }
             return;
         }
@@ -694,30 +694,30 @@ fn mask_regions(art: &Node, budget: &mut usize) -> Vec<Region> {
             .appearance
             .items
             .iter()
-            .any(|it| matches!(it, vectorcraft_doc::AppearanceItem::Fill(l) if l.visible && l.opacity > 0.0 && light(&l.paint)));
+            .any(|it| matches!(it, vectorwaraq_doc::AppearanceItem::Fill(l) if l.visible && l.opacity > 0.0 && light(&l.paint)));
         let stroke = n
             .appearance
             .items
             .iter()
             .filter_map(|it| match it {
-                vectorcraft_doc::AppearanceItem::Stroke(l) if l.visible && l.opacity > 0.0 && l.width > 0.0 && light(&l.paint) => Some(l.width / 2.0),
+                vectorwaraq_doc::AppearanceItem::Stroke(l) if l.visible && l.opacity > 0.0 && l.width > 0.0 && light(&l.paint) => Some(l.width / 2.0),
                 _ => None,
             })
             .fold(None, |a: Option<f64>, w| Some(a.map_or(w, |a| a.max(w))));
         let boxed = |out: &mut Vec<Region>| {
             if let Some(b) = n.geometric_bounds() {
-                out.push((b.to_path(0.1), vectorcraft_geom::FillRule::NonZero));
+                out.push((b.to_path(0.1), vectorwaraq_geom::FillRule::NonZero));
             }
         };
         match &n.kind {
             NodeKind::Path { .. } | NodeKind::Compound { .. } => {
                 if lit {
-                    out.extend(vectorcraft_doc::hit::clip_regions(n));
+                    out.extend(vectorwaraq_doc::hit::clip_regions(n));
                 }
                 // A stroke shows the art along it: its outline with round ends and corners, a
                 // dashed stroke read as solid (the most it can show).
                 if let Some(half) = stroke {
-                    let paths: Vec<&vectorcraft_geom::PathData> = match &n.kind {
+                    let paths: Vec<&vectorwaraq_geom::PathData> = match &n.kind {
                         NodeKind::Path { path, .. } => vec![path],
                         NodeKind::Compound { children, .. } => children.iter().filter_map(|c| c.path_data()).collect(),
                         _ => vec![],
@@ -728,25 +728,25 @@ fn mask_regions(art: &Node, budget: &mut usize) -> Vec<Region> {
                         let segments = p.to_bezpath().elements().len();
                         if *budget < segments {
                             if let Some(b) = p.bounds().filter(|_| half.is_finite()) {
-                                out.push((b.inflate(half, half).to_path(0.1), vectorcraft_geom::FillRule::NonZero));
+                                out.push((b.inflate(half, half).to_path(0.1), vectorwaraq_geom::FillRule::NonZero));
                             }
                             continue;
                         }
                         *budget -= segments;
-                        let region = vectorcraft_pathops::outline_stroke(
+                        let region = vectorwaraq_pathops::outline_stroke(
                             p,
                             half * 2.0,
-                            vectorcraft_pathops::Cap::Round,
-                            vectorcraft_pathops::Join::Round,
+                            vectorwaraq_pathops::Cap::Round,
+                            vectorwaraq_pathops::Join::Round,
                             10.0,
                         );
                         if !region.subpaths.is_empty() {
-                            out.push((region.to_bezpath(), vectorcraft_geom::FillRule::NonZero));
+                            out.push((region.to_bezpath(), vectorwaraq_geom::FillRule::NonZero));
                         }
                     }
                 }
             }
-            NodeKind::Image(_) => out.extend(vectorcraft_doc::hit::clip_regions(n)),
+            NodeKind::Image(_) => out.extend(vectorwaraq_doc::hit::clip_regions(n)),
             NodeKind::Text(t) => {
                 if lit || stroke.is_some() || t.runs.iter().any(|r| light(&r.style.fill) || r.style.stroke_width > 0.0 && light(&r.style.stroke)) {
                     boxed(out);
@@ -755,13 +755,13 @@ fn mask_regions(art: &Node, budget: &mut usize) -> Vec<Region> {
             NodeKind::Group { clip: false, .. } | NodeKind::Layer { clip: false, .. } => {
                 // A Shaper Group's original shapes are kept but not drawn.
                 for (i, c) in n.children().into_iter().flatten().enumerate() {
-                    if !vectorcraft_doc::hit::shaper_hides(n, i, None) {
+                    if !vectorwaraq_doc::hit::shaper_hides(n, i, None) {
                         walk(c, depth + 1, out, budget);
                     }
                 }
             }
             // Clip groups, live objects and placed documents count by the regions they clip to.
-            _ => out.extend(vectorcraft_doc::hit::clip_regions(n)),
+            _ => out.extend(vectorwaraq_doc::hit::clip_regions(n)),
         }
     }
     let mut out = vec![];
@@ -774,17 +774,17 @@ fn has_fill(n: &Node) -> bool {
     n.appearance
         .items
         .iter()
-        .any(|it| matches!(it, vectorcraft_doc::AppearanceItem::Fill(l) if l.visible && l.opacity > 0.0 && !matches!(l.paint, Paint::None)))
+        .any(|it| matches!(it, vectorwaraq_doc::AppearanceItem::Fill(l) if l.visible && l.opacity > 0.0 && !matches!(l.paint, Paint::None)))
 }
 
 /// How far `n`'s widest painting stroke reaches from its path: half its width (0 without one).
 fn stroke_reach(n: &Node) -> f64 {
-    let paints = |l: &vectorcraft_doc::StrokeLayer| l.visible && l.opacity > 0.0 && !matches!(l.paint, Paint::None) && l.width.is_finite();
+    let paints = |l: &vectorwaraq_doc::StrokeLayer| l.visible && l.opacity > 0.0 && !matches!(l.paint, Paint::None) && l.width.is_finite();
     n.appearance
         .items
         .iter()
         .filter_map(|it| match it {
-            vectorcraft_doc::AppearanceItem::Stroke(l) if paints(l) => Some(l.width.max(0.0) / 2.0),
+            vectorwaraq_doc::AppearanceItem::Stroke(l) if paints(l) => Some(l.width.max(0.0) / 2.0),
             _ => None,
         })
         .fold(0.0, f64::max)
@@ -798,8 +798,8 @@ fn shown_paints(m: &Node) -> impl Iterator<Item = &Paint> {
         _ => &[],
     };
     let items = m.appearance.items.iter().filter_map(|it| match it {
-        vectorcraft_doc::AppearanceItem::Fill(l) if l.visible && l.opacity > 0.0 => Some(&l.paint),
-        vectorcraft_doc::AppearanceItem::Stroke(l) if l.visible && l.opacity > 0.0 && l.width > 0.0 => Some(&l.paint),
+        vectorwaraq_doc::AppearanceItem::Fill(l) if l.visible && l.opacity > 0.0 => Some(&l.paint),
+        vectorwaraq_doc::AppearanceItem::Stroke(l) if l.visible && l.opacity > 0.0 && l.width > 0.0 => Some(&l.paint),
         _ => None,
     });
     let text = runs.iter().flat_map(|r| std::iter::once(&r.style.fill).chain((r.style.stroke_width > 0.0).then_some(&r.style.stroke)));
@@ -832,7 +832,7 @@ impl<'a> Theme<'a> {
         if self.images.len() >= MAX_THEME_READS || r.clip.as_ref().is_some_and(Vec::is_empty) {
             return;
         }
-        let key: *const vectorcraft_doc::ImageBlob = r.blob;
+        let key: *const vectorwaraq_doc::ImageBlob = r.blob;
         if !self.blobs.contains(&key) {
             if self.blobs.len() >= MAX_THEME_IMAGES {
                 return;
@@ -936,10 +936,10 @@ fn pick_theme(s: &mut Session, p: &Value) -> Result<Value> {
             Pick::At(pt) => {
                 // In isolation mode only the isolated art (and the groups around it) can be hit;
                 // isolated Shaper Group originals are hittable then.
-                let opt = vectorcraft_doc::hit::HitOptions { scope: st.isolation, ..Default::default() };
+                let opt = vectorwaraq_doc::hit::HitOptions { scope: st.isolation, ..Default::default() };
                 let hit = match &scope {
-                    Some(allowed) => vectorcraft_doc::hit::hit_test_visible_skipping(d, pt, opt, &|id| !allowed.contains(&id)),
-                    None => vectorcraft_doc::hit::hit_test_visible(d, pt, opt),
+                    Some(allowed) => vectorwaraq_doc::hit::hit_test_visible_skipping(d, pt, opt, &|id| !allowed.contains(&id)),
+                    None => vectorwaraq_doc::hit::hit_test_visible(d, pt, opt),
                 };
                 if let Some(n) = hit.and_then(|h| d.node(h.top_object(st.isolation))) {
                     theme.read(n, None, 0);
@@ -957,7 +957,7 @@ fn pick_theme(s: &mut Session, p: &Value) -> Result<Value> {
         }
     }
     theme.read_images();
-    let colors = vectorcraft_color::recolor::theme_palette(&theme.samples, index(n));
+    let colors = vectorwaraq_color::recolor::theme_palette(&theme.samples, index(n));
     Ok(json!({"colors": colors.iter().map(key_str).collect::<Vec<_>>(), "objects": theme.objects}))
 }
 
@@ -2059,8 +2059,8 @@ fn randomize(_: &mut Session, p: &Value) -> Result<Value> {
 mod tests {
     use std::sync::Arc;
 
-    use vectorcraft_doc::{Appearance, ImageBlob, MAX_SYMBOL_NODES, PatternDef, Symbol};
-    use vectorcraft_geom::{Affine, BezPath, FillRule, shapes};
+    use vectorwaraq_doc::{Appearance, ImageBlob, MAX_SYMBOL_NODES, PatternDef, Symbol};
+    use vectorwaraq_geom::{Affine, BezPath, FillRule, shapes};
 
     use super::*;
 
@@ -2125,7 +2125,7 @@ mod tests {
     fn an_instance_is_counted_without_its_mask_art() {
         let mut d = Document::new(100.0, 100.0);
         let leaf = square(&mut d, 0.0, Paint::solid(BLUE));
-        let mut mask = vectorcraft_doc::OpacityMask::new(Node::group(d.alloc_id(), vec![leaf; 5]), true);
+        let mut mask = vectorwaraq_doc::OpacityMask::new(Node::group(d.alloc_id(), vec![leaf; 5]), true);
         mask.disabled = true;
         let mut red = (*square(&mut d, 0.0, Paint::solid(RED))).clone();
         red.extras_mut().mask = Some(Box::new(mask));
@@ -2278,34 +2278,34 @@ mod tests {
             let __dyn: image::DynamicImage = (image::RgbaImage::from_pixel(size, size, image::Rgba(rgba))).into();
             let (__w, __h) = (__dyn.width(), __dyn.height());
             let (__layout, __sample, __raw) = match __dyn {
-                image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
                 image::DynamicImage::ImageLuma16(b) => (
-                    craft_image_codecs::ChannelLayout::Gray,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Gray,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageLumaA16(b) => (
-                    craft_image_codecs::ChannelLayout::GrayA,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::GrayA,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageRgb16(b) => (
-                    craft_image_codecs::ChannelLayout::Rgb,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Rgb,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageRgba16(b) => (
-                    craft_image_codecs::ChannelLayout::Rgba,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Rgba,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
-                other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+                other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
             };
-            let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-            craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+            let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+            waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
                 .map(|__b| png.extend_from_slice(&__b))
         }
         .unwrap();
@@ -2326,7 +2326,7 @@ mod tests {
         bp.close_path();
         ImageRead {
             blob,
-            map: vectorcraft_geom::Homography::from_affine(Affine::IDENTITY),
+            map: vectorwaraq_geom::Homography::from_affine(Affine::IDENTITY),
             size: (size, size),
             area: None,
             clip: Some(vec![(bp, FillRule::NonZero)]),
@@ -2361,34 +2361,34 @@ mod tests {
                 (image::RgbaImage::from_fn(64, 64, |x, y| image::Rgba(if x >= 56 && y >= 56 { [0, 0, 255, 255] } else { [255, 0, 0, 255] }))).into();
             let (__w, __h) = (__dyn.width(), __dyn.height());
             let (__layout, __sample, __raw) = match __dyn {
-                image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
                 image::DynamicImage::ImageLuma16(b) => (
-                    craft_image_codecs::ChannelLayout::Gray,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Gray,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageLumaA16(b) => (
-                    craft_image_codecs::ChannelLayout::GrayA,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::GrayA,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageRgb16(b) => (
-                    craft_image_codecs::ChannelLayout::Rgb,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Rgb,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageRgba16(b) => (
-                    craft_image_codecs::ChannelLayout::Rgba,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Rgba,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
-                other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+                other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
             };
-            let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-            craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+            let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+            waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
                 .map(|__b| png.extend_from_slice(&__b))
         }
         .unwrap();

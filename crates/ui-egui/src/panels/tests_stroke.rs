@@ -1,9 +1,9 @@
 //! Headless frames of the Stroke panel: its Dashed Line section, its row layout, and what its number fields edit.
 
-use craft::ui::contract::Role;
+use waraq::ui::contract::Role;
 use egui::{Key, Modifiers};
 use serde_json::json;
-use vectorcraft_doc::NodeId;
+use vectorwaraq_doc::NodeId;
 
 use crate::tests::panel_harness::Panel;
 // PLAN: assumed path of object-panels-w8's `Panel` harness (op.A15).
@@ -11,7 +11,7 @@ use super::tests_appearance::{app_with_rect, run};
 use super::*;
 
 /// Click the editor's Dashed check box and return the stroke's dash afterwards.
-fn toggle_dashes(panel: &mut Panel) -> Option<vectorcraft_doc::Dash> {
+fn toggle_dashes(panel: &mut Panel) -> Option<vectorwaraq_doc::Dash> {
     panel.click("Dashed line");
     current_stroke(&panel.app()).unwrap().dash
 }
@@ -39,19 +39,19 @@ fn the_panel_rows_start_their_controls_at_one_x() {
     let mut starts: Vec<(&str, f32)> = names.into_iter().map(|name| (name, panel.rect(name).min.x)).collect();
     // The label text of the editor's button rows has the same names as their button groups.
     for name in ["Alignment", "Caps", "Corners"] {
-        starts.push((name, panel.rect_role(name, craft::ui::contract::Role::RADIO_GROUP).min.x));
+        starts.push((name, panel.rect_role(name, waraq::ui::contract::Role::RADIO_GROUP).min.x));
     }
     let first = starts[0].1;
     assert!(starts.iter().all(|(_, x)| (x - first).abs() < 0.5), "controls start at {starts:?}");
 }
 
 /// A document with two lines, `a` and `b`, with the same dashed stroke and start arrowhead, and `a` selected.
-fn two_lines() -> (VectorcraftApp, NodeId, NodeId) {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+fn two_lines() -> (VectorwaraqApp, NodeId, NodeId) {
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default()));
     run(&mut app, "file.new", json!({"width": 200, "height": 200}));
     let mut line = |y: f64| NodeId(run(&mut app, "shape.line", json!({"x1": 10, "y1": y, "x2": 190, "y2": y}))["id"].as_u64().unwrap());
     let (a, b) = (line(50.0), line(150.0));
-    let head = serde_json::to_value(&vectorcraft_doc::Arrowhead::ALL[0]).unwrap();
+    let head = serde_json::to_value(&vectorwaraq_doc::Arrowhead::ALL[0]).unwrap();
     run(&mut app, "select.set", json!({"ids": [a.0, b.0]}));
     run(&mut app, "stroke.set", json!({"dash": [12, 12], "startArrow": head}));
     run(&mut app, "select.set", json!({"ids": [a.0]}));
@@ -59,7 +59,7 @@ fn two_lines() -> (VectorcraftApp, NodeId, NodeId) {
 }
 
 /// The top stroke of object `id`.
-fn stroke_of(app: &VectorcraftApp, id: NodeId) -> vectorcraft_doc::StrokeLayer {
+fn stroke_of(app: &VectorwaraqApp, id: NodeId) -> vectorwaraq_doc::StrokeLayer {
     app.session.active().unwrap().doc.node(id).unwrap().appearance.stroke().unwrap().clone()
 }
 
@@ -78,7 +78,7 @@ fn finish_typing(p: &mut Panel) {
 
 #[test]
 fn an_unfinished_value_does_not_reach_another_line_with_the_same_stroke() {
-    type Read = fn(&vectorcraft_doc::StrokeLayer) -> f64;
+    type Read = fn(&vectorwaraq_doc::StrokeLayer) -> f64;
     let fields: [(&str, Read); 6] = [
         ("Weight", |s| s.width),
         ("Miter limit", |s| s.miter_limit),
@@ -103,7 +103,7 @@ fn an_unfinished_value_does_not_reach_another_line_with_the_same_stroke() {
 }
 
 /// The weight field the Control bar and the Properties panel show beside their Stroke link label.
-fn show_link_field(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+fn show_link_field(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
     let shown = current_stroke(app);
     let mixed = stroke_mixed(app, ui.ctx());
     let weight = stroke::shown_weight(app, shown.as_ref(), &mixed);
@@ -181,14 +181,14 @@ fn adding_an_identical_new_art_stroke_drops_an_unfinished_weight() {
     assert_eq!(app.session.new_art_stroke().width, 5.0);
     assert_eq!(app.session.new_art().items.iter().filter(|item| !item.is_fill()).count(), 2, "new art keeps both strokes");
     assert!(app.session.new_art().items.iter().all(|item| match item {
-        vectorcraft_doc::AppearanceItem::Stroke(stroke) => stroke.width != 8.0,
+        vectorwaraq_doc::AppearanceItem::Stroke(stroke) => stroke.width != 8.0,
         _ => true,
     }));
 }
 
 #[test]
 fn changing_a_later_character_stroke_drops_an_unfinished_weight() {
-    use vectorcraft_doc::NodeKind;
+    use vectorwaraq_doc::NodeKind;
     let mut app = app_with_rect();
     let id = NodeId(run(&mut app, "text.create", json!({"x": 20, "y": 100, "text": "Stroke"}))["id"].as_u64().unwrap());
     run(&mut app, "select.set", json!({"ids": [id.0]}));
@@ -211,7 +211,7 @@ fn changing_a_later_character_stroke_drops_an_unfinished_weight() {
 
 #[test]
 fn a_collapsed_type_caret_drops_an_unfinished_weight_when_other_characters_change() {
-    use vectorcraft_doc::NodeKind;
+    use vectorwaraq_doc::NodeKind;
     let mut app = app_with_rect();
     let id = NodeId(run(&mut app, "text.create", json!({"x": 20, "y": 100, "text": "Stroke"}))["id"].as_u64().unwrap());
     run(&mut app, "text.setRangeStyle", json!({"id": id.0, "strokeOptions": {"weight": 1}}));
@@ -236,7 +236,7 @@ fn a_collapsed_type_caret_drops_an_unfinished_weight_when_other_characters_chang
 
 #[test]
 fn moving_a_run_boundary_in_selected_characters_drops_an_unfinished_weight() {
-    use vectorcraft_doc::NodeKind;
+    use vectorwaraq_doc::NodeKind;
     let mut app = app_with_rect();
     let id = NodeId(run(&mut app, "text.create", json!({"x": 20, "y": 100, "text": "Stroke"}))["id"].as_u64().unwrap());
     run(&mut app, "text.setRangeStyle", json!({"id": id.0, "start": 0, "end": 2, "strokeOptions": {"weight": 1}}));
@@ -260,8 +260,8 @@ fn moving_a_run_boundary_in_selected_characters_drops_an_unfinished_weight() {
 }
 
 /// Enables drags on numeric field bodies while showing the Stroke panel.
-fn show_with_field_scrubbing(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
-    use craft::ui::runtime::env::{ScrubDrags, with_env};
+fn show_with_field_scrubbing(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
+    use waraq::ui::runtime::env::{ScrubDrags, with_env};
     with_env(
         ui,
         |env| {
@@ -353,7 +353,7 @@ fn changing_global_edit_members_drops_an_unfinished_weight() {
 
 #[test]
 fn replacing_text_with_the_same_byte_length_drops_an_unfinished_weight() {
-    use vectorcraft_doc::NodeKind;
+    use vectorwaraq_doc::NodeKind;
     let mut app = app_with_rect();
     let id = NodeId(run(&mut app, "text.create", json!({"x": 20, "y": 100, "text": "Stroke"}))["id"].as_u64().unwrap());
     run(&mut app, "select.set", json!({"ids": [id.0]}));
@@ -421,10 +421,10 @@ fn an_unfinished_weight_stays_with_its_line_and_document() {
 #[test]
 fn an_unfinished_weight_is_dropped_by_file_revert() {
     let (mut app, a, _) = two_lines();
-    let dir = vectorcraft_testkit::TempDir::new("stroke-revert");
+    let dir = vectorwaraq_testkit::TempDir::new("stroke-revert");
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-    app.run("file.saveAs", json!({"path": dir.join("Lines.vectorcraft")})).unwrap();
+    app.run("file.saveAs", json!({"path": dir.join("Lines.vectorwaraq")})).unwrap();
     // An unsaved change for Revert to undo, leaving the lines as saved.
     app.run("shape.rectangle", json!({"x": 100, "y": 80, "width": 20, "height": 20})).unwrap();
     app.run("select.set", json!({"ids": [a.0]})).unwrap();
@@ -748,10 +748,10 @@ fn an_unfinished_weight_is_dropped_when_the_live_paint_bucket_is_chosen() {
 
 #[test]
 fn an_unfinished_weight_is_dropped_when_other_characters_are_selected() {
-    use vectorcraft_doc::NodeKind;
-    use vectorcraft_engine::ViewInfo;
-    use vectorcraft_tools::{PointerEvent, PointerKind};
-    let mut app = crate::testing::windowed(VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+    use vectorwaraq_doc::NodeKind;
+    use vectorwaraq_engine::ViewInfo;
+    use vectorwaraq_tools::{PointerEvent, PointerKind};
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default()));
     run(&mut app, "file.new", json!({"width": 400, "height": 300}));
     let v = ViewInfo::default();
     app.session.select_tool("type", v).unwrap();
@@ -830,8 +830,8 @@ fn an_unfinished_weight_is_dropped_when_a_fill_is_added() {
 
 #[test]
 fn an_unfinished_weight_is_dropped_when_the_whole_story_is_selected() {
-    use vectorcraft_doc::NodeKind;
-    let mut app = crate::testing::windowed(VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+    use vectorwaraq_doc::NodeKind;
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default()));
     run(&mut app, "file.new", json!({"width": 900, "height": 300}));
     let story = "The quick brown fox jumps over the lazy dog and keeps running far beyond the first frame. ".repeat(6);
     let area = json!({"x": 10, "y": 10, "text": story, "size": 12, "area": {"width": 150, "height": 100}});
@@ -841,7 +841,7 @@ fn an_unfinished_weight_is_dropped_when_the_whole_story_is_selected() {
     run(&mut app, "select.set", json!({"ids": [a]}));
     app.session.select_tool("type", Default::default()).unwrap();
     let NodeKind::Text(t) = &app.session.active().unwrap().doc.node(NodeId(a)).unwrap().kind else { panic!("type") };
-    let len = vectorcraft_text::edit::runs_len(&t.runs);
+    let len = vectorwaraq_text::edit::runs_len(&t.runs);
     app.session.set_tool_option("textSelection", &json!({"editing": a, "anchor": 0, "caret": len}));
     let frame = character::text_editing(&app);
     assert!(character::text_story(&app).is_none(), "one frame's characters");
@@ -859,7 +859,7 @@ fn an_unfinished_weight_is_dropped_when_the_whole_story_is_selected() {
     };
     let text_len = |id: u64| {
         let NodeKind::Text(t) = &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind else { panic!("type") };
-        vectorcraft_text::edit::runs_len(&t.runs)
+        vectorwaraq_text::edit::runs_len(&t.runs)
     };
     assert!(text_len(a) > 0 && text_len(b) > 0, "both frames hold characters");
     let (first, second) = (widths(a), widths(b));
@@ -950,7 +950,7 @@ fn an_unfinished_weight_in_an_appearance_row_is_dropped_when_equal_width_strokes
         .items
         .iter()
         .filter_map(|item| match item {
-            vectorcraft_doc::AppearanceItem::Stroke(stroke) => Some(stroke.width),
+            vectorwaraq_doc::AppearanceItem::Stroke(stroke) => Some(stroke.width),
             _ => None,
         })
         .collect();
@@ -1018,7 +1018,7 @@ fn a_weight_scrub_matching_a_lower_stroke_keeps_going() {
             let top = d.node(a).unwrap().appearance.stroke().unwrap().clone();
             let ap = &mut d.node_mut(b).unwrap().appearance;
             ap.stroke_mut().unwrap().width = 2.0;
-            ap.items.push(vectorcraft_doc::AppearanceItem::Stroke(top));
+            ap.items.push(vectorwaraq_doc::AppearanceItem::Stroke(top));
             Ok(())
         })
         .unwrap();
@@ -1060,7 +1060,7 @@ fn a_width_only_stroke_swap_drops_the_weight_draft() {
             top.width = 3.0;
             let ap = &mut d.node_mut(b).unwrap().appearance;
             ap.stroke_mut().unwrap().width = 2.0;
-            ap.items.push(vectorcraft_doc::AppearanceItem::Stroke(top));
+            ap.items.push(vectorwaraq_doc::AppearanceItem::Stroke(top));
             Ok(())
         })
         .unwrap();
@@ -1088,7 +1088,7 @@ fn an_empty_groups_new_art_stroke_change_drops_an_unfinished_weight() {
         .session
         .edit("Empty group", |doc, _| {
             let id = doc.alloc_id();
-            doc.insert(doc.default_layer(), 0, vectorcraft_doc::Node::group(id, vec![]))?;
+            doc.insert(doc.default_layer(), 0, vectorwaraq_doc::Node::group(id, vec![]))?;
             Ok(id)
         })
         .unwrap();
@@ -1174,8 +1174,8 @@ fn an_outside_appearance_change_ends_a_held_scrub() {
 
 #[test]
 fn rebasing_a_tool_preview_drops_an_unfinished_weight() {
-    use vectorcraft_engine::ViewInfo;
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use vectorwaraq_engine::ViewInfo;
+    use vectorwaraq_tools::{PointerEvent, PointerKind};
     for show in [stroke::show, appearance::show] {
         let (mut app, a, b) = two_lines();
         let view = ViewInfo { smart_guides: false, ..Default::default() };

@@ -3492,8 +3492,8 @@ digits	Malayalam	Малаялам
 	Shows each tool group's name above its tools in the toolbar; off, the groups follow one another with nothing between them.	Показва името на всяка група инструменти над инструментите ѝ в лентата с инструменти; изключено, групите следват една след друга без нищо между тях.
 	From now on, documents you open or create open as tabs; off, each opens in a floating window. Documents already open stay where they are.	Отсега нататък документите, които отваряте или създавате, се отварят като подпрозорци; изключено, всеки се отваря в плаващ прозорец. Вече отворените документи остават на мястото си.
 	Makes the document tabs taller and their names larger.	Прави подпрозорците на документите по-високи, а имената им по-големи.
-	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORCRAFT_TITLEBAR variable takes precedence.	От следващото стартиране системата изчертава заглавната лента на прозореца там, където иначе VectorWaraq би изчертал своя; в Linux и BSD системите променливата VECTORCRAFT_TITLEBAR има предимство.
-	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORCRAFT_TITLEBAR variable chooses it.	От следващото стартиране VectorWaraq изчертава заглавната лента на прозореца дори там, където работният плот би я изчертал, освен ако Заглавна лента на системата е включена или променливата VECTORCRAFT_TITLEBAR я избира.
+	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORWARAQ_TITLEBAR variable takes precedence.	От следващото стартиране системата изчертава заглавната лента на прозореца там, където иначе VectorWaraq би изчертал своя; в Linux и BSD системите променливата VECTORWARAQ_TITLEBAR има предимство.
+	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORWARAQ_TITLEBAR variable chooses it.	От следващото стартиране VectorWaraq изчертава заглавната лента на прозореца дори там, където работният плот би я изчертал, освен ако Заглавна лента на системата е включена или променливата VECTORWARAQ_TITLEBAR я избира.
 	Makes the interface larger or smaller; art on the canvas keeps its size at the same zoom.	Уголемява или смалява интерфейса; рисунката в платното запазва размера си при същия мащаб.
 	The tool pointers VectorWaraq draws grow and shrink with UI Scaling; off, they keep their size.	Показалците на инструментите, които VectorWaraq изчертава, растат и се смаляват с Мащабиране на потребителския интерфейс; изключено, запазват размера си.
 	The language of the interface; Auto uses the system's language. The dialog switches language as soon as you choose one.	Езикът на интерфейса; Автоматично използва езика на системата. Диалоговият прозорец сменя езика веднага щом изберете някой.
@@ -3721,7 +3721,7 @@ digits	Malayalam	Малаялам
 	Saves the current bars, toolbar and panel layout.	Запазва текущите ленти, лентата с инструменти и подредбата на панелите.
 	Save…	Запази…
 	Saving	Запазване
-	Saving Poster.vectorcraft	Запазване на Poster.vectorcraft
+	Saving Poster.vectorwaraq	Запазване на Poster.vectorwaraq
 	Saving recovery data for {}	Запазване на данни за възстановяване за {}
 	Saving {}	Запазване на {}
 	Scale	Мащабиране
@@ -6051,7 +6051,7 @@ effect	Soft	Меко
 	Edge	Роб
 	System Title Bar	Заглавна лента на системата
 	VectorWaraq Title Bar on Every Desktop	Заглавна лента на VectorWaraq на всеки работен плот
-	The VECTORCRAFT_TITLEBAR environment variable chooses the title bar while it is set.	Докато е зададена, променливата на средата VECTORCRAFT_TITLEBAR избира заглавната лента.
+	The VECTORWARAQ_TITLEBAR environment variable chooses the title bar while it is set.	Докато е зададена, променливата на средата VECTORWARAQ_TITLEBAR избира заглавната лента.
 	System Title Bar takes precedence over this option while it is on.	Докато е включена, „Заглавна лента на системата“ има предимство пред тази опция.
 	This desktop draws the window's title bar with this option on or off while VectorWaraq Title Bar on Every Desktop is off.	Докато „Заглавна лента на VectorWaraq на всеки работен плот“ е изключена, този работен плот изчертава заглавната лента на прозореца независимо дали тази опция е включена.
 	Value Axis	Ос на стойностите

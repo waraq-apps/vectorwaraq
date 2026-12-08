@@ -4,10 +4,10 @@
 //!
 //! The question is a prompt on the window's dialog host; [`pump`] reads its answer each frame.
 
-use craft::ui::dialog::{DialogResult, PromptChoice, StandardPrompt};
+use waraq::ui::dialog::{DialogResult, PromptChoice, StandardPrompt};
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The key of the Delete Brush question.
 pub const KIND: &str = "brushDelete";
@@ -27,7 +27,7 @@ struct BrushDeleteAsk {
 }
 
 /// Ask whether to delete the brushes `params` names (`used`: one of them is in use).
-pub fn ask(app: &mut VectorcraftApp, params: Value, used: bool) {
+pub fn ask(app: &mut VectorwaraqApp, params: Value, used: bool) {
     let Some(dialogs) = app.dialogs() else {
         app.status("no window");
         return;
@@ -54,7 +54,7 @@ fn words(used: bool) -> (&'static str, &'static str, &'static str) {
 
 /// Whether a stroke uses one of `names` (`brush.unused`). `None` when the query fails: the reason is
 /// in the status bar and the caller changes nothing.
-pub fn used(app: &mut VectorcraftApp, names: &[String]) -> Option<bool> {
+pub fn used(app: &mut VectorwaraqApp, names: &[String]) -> Option<bool> {
     let unused = match app.run("brush.unused", json!({})) {
         Ok(unused) => unused,
         Err(e) => {
@@ -75,7 +75,7 @@ fn names(params: &Value) -> Vec<String> {
 }
 
 /// Runs the command of the answer the question got this frame. Only Yes and Remove Strokes act.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     let Some(DialogResult::Ok(mut answer)) = dialogs.with(|host| host.take::<BrushDeleteQuestion>()) else { return };
     if answer.choice != PromptChoice::Proceed {
@@ -88,7 +88,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
 
 /// Yes on brushes that a stroke has started to use since the question opened asks again with Remove
 /// Strokes and Cancel. When another document has become the active one, nothing is deleted.
-fn confirm(app: &mut VectorcraftApp, question: BrushDeleteAsk) {
+fn confirm(app: &mut VectorwaraqApp, question: BrushDeleteAsk) {
     if !confirmation_is_current(app, question.doc) {
         return;
     }
@@ -106,13 +106,13 @@ fn confirm(app: &mut VectorcraftApp, question: BrushDeleteAsk) {
 
 /// The message of the Delete Brush question open now and whether it is the in-use one.
 #[cfg(test)]
-pub(crate) fn open_question(app: &VectorcraftApp) -> Option<(String, bool)> {
+pub(crate) fn open_question(app: &VectorwaraqApp) -> Option<(String, bool)> {
     let used = app.dialogs()?.with(|host| host.get::<BrushDeleteQuestion>().and_then(|q| q.0.tag_as::<BrushDeleteAsk>().map(|a| a.used)))?;
     Some((words(used).0.to_string(), used))
 }
 
 /// Whether the opening Brush confirmation still owns the active drawing's contents.
-pub(super) fn confirmation_is_current(app: &mut VectorcraftApp, opening: Option<(u64, u64)>) -> bool {
+pub(super) fn confirmation_is_current(app: &mut VectorwaraqApp, opening: Option<(u64, u64)>) -> bool {
     let current = app.session.active().map(|st| (st.uid, st.reverts));
     if opening == current {
         return true;

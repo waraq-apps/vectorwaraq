@@ -36,27 +36,27 @@
 //! the dialog opened (their place, their widths, or which of them pair as a discontinuous point) or
 //! another document is active; the dialog stays open and says why.
 
-// PLAN: the app's manifest depends on `craft-ui`, not on the `craft` facade, so the `craft::` paths below need hub-w2's manifest change.
-use craft::behavior::{CancelReason, Mixed};
-use craft::theme::variant::Tone;
-use craft::ui::choice::{Checkbox, Radio, RadioGroup};
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, FieldRefusal, HeldAnswer, HeldOk, StackDialog, dialog_id};
-use craft::ui::form::{Field, FieldGroup};
-use craft::ui::layout_components::Row;
-use craft::ui::notices::{Notice, NoticeLayout};
-use craft::ui::patterns::form_dialogs::{FormDialog, ResetFooter, ResetPick};
-use craft::ui::runtime::env::{Label, LengthUnits};
-use craft::ui::runtime::overlay::CloseReason;
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::text::{NumberField, link_toggle};
+// PLAN: the app's manifest depends on `waraq-ui`, not on the `waraq` facade, so the `waraq::` paths below need hub-w2's manifest change.
+use waraq::behavior::{CancelReason, Mixed};
+use waraq::theme::variant::Tone;
+use waraq::ui::choice::{Checkbox, Radio, RadioGroup};
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, FieldRefusal, HeldAnswer, HeldOk, StackDialog, dialog_id};
+use waraq::ui::form::{Field, FieldGroup};
+use waraq::ui::layout_components::Row;
+use waraq::ui::notices::{Notice, NoticeLayout};
+use waraq::ui::patterns::form_dialogs::{FormDialog, ResetFooter, ResetPick};
+use waraq::ui::runtime::env::{Label, LengthUnits};
+use waraq::ui::runtime::overlay::CloseReason;
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::text::{NumberField, link_toggle};
 use serde_json::{Value, json};
 use std::sync::Arc;
-use vectorcraft_doc::{Unit, WidthProfile};
-use vectorcraft_engine::doc::NodeId;
-use vectorcraft_engine::width_point_pair;
+use vectorwaraq_doc::{Unit, WidthProfile};
+use vectorwaraq_engine::doc::NodeId;
+use vectorwaraq_engine::width_point_pair;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::canvas::stroke_lengths;
 
 /// The dialog kind of Width Point Edit.
@@ -83,21 +83,21 @@ fn word(text: &str) -> Label {
 }
 
 /// Width point `index` of `id`: its place and side widths (points).
-fn point(app: &VectorcraftApp, id: u64, index: usize) -> Option<(f64, f64, f64)> {
+fn point(app: &VectorwaraqApp, id: u64, index: usize) -> Option<(f64, f64, f64)> {
     let st = app.session.active()?.doc.node(NodeId(id))?.appearance.stroke()?;
     let half = st.width / 2.0;
     st.profile.as_ref()?.points.get(index).map(|&(t, l, r)| (t, l * half, r * half))
 }
 
 /// Width point `index` of `id` as [`point`] reads it, as an array.
-fn entry_at(app: &VectorcraftApp, id: u64, index: usize) -> Option<[f64; 3]> {
+fn entry_at(app: &VectorwaraqApp, id: u64, index: usize) -> Option<[f64; 3]> {
     point(app, id, index).map(|(t, l, r)| [t, l, r])
 }
 
 /// The incoming and outgoing halves of the discontinuous point that width point `index` of `id`
 /// belongs to, or none when it is a continuous point. The halves are paired by
 /// [`width_point_pair`], as `stroke.widthPoint.set` pairs them, so either half finds the same pair.
-fn halves(app: &VectorcraftApp, id: u64, index: usize) -> Option<(usize, usize)> {
+fn halves(app: &VectorwaraqApp, id: u64, index: usize) -> Option<(usize, usize)> {
     let points = &app.session.active()?.doc.node(NodeId(id))?.appearance.stroke()?.profile.as_ref()?.points;
     points.get(index)?;
     let pair = |a: usize| width_point_pair(points, a).map(|b| (a, b));
@@ -253,7 +253,7 @@ fn sets(pairs: &[Option<usize>], i: usize) -> [bool; 2] {
 }
 
 /// The width points `indices` of `id` names, each discontinuous point's two halves together.
-fn target(app: &VectorcraftApp, id: u64, indices: &Value) -> Result<Resolved, String> {
+fn target(app: &VectorwaraqApp, id: u64, indices: &Value) -> Result<Resolved, String> {
     const NONE: &str = "no such width point";
     let st = app.session.active().and_then(|s| s.doc.node(NodeId(id))).and_then(|n| n.appearance.stroke()).ok_or(NONE)?;
     let points = st.profile.as_ref().map_or(&[][..], |p| &p.points[..]);
@@ -640,7 +640,7 @@ impl StackDialog for WidthPointDialog {
             .extra_buttons([FooterButton::new(word(tl!("Delete")), DialogRole::Other).enabled(!waiting).stays_open(true)])
             .show(ui, |ui, cx, form| {
                 // A measuring run closes nothing: the real run of the pass makes the close.
-                if finish && !craft::ui::runtime::measure::active(ui.ctx()) {
+                if finish && !waraq::ui::runtime::measure::active(ui.ctx()) {
                     cx.request_close_as(CloseReason::Activated);
                 }
                 body(ui, form, gestures, lengths, refusal.as_ref())
@@ -792,11 +792,11 @@ impl StackDialog for WidthPointDialog {
 /// (`{id, index?, t?, adjustAdjoining?}`), or for several existing points (`{id, indices,
 /// adjustAdjoining?}`). Opening only samples the stroke: confirmation creates the point.
 /// Adjoining adjustment defaults to false. Either half of a discontinuous point opens both.
-pub fn open(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let id = p.get("id").and_then(Value::as_u64).ok_or("give the path `id`")?;
     let active = app.session.active().ok_or("no document")?;
     let document = (active.uid, active.reverts);
-    let id = vectorcraft_tools::distort::stroke_owner(&active.doc, NodeId(id)).0;
+    let id = vectorwaraq_tools::distort::stroke_owner(&active.doc, NodeId(id)).0;
     let given = |key: &str| p.get(key).is_some_and(|v| !v.is_null());
     let mut index = match p.get("index").filter(|v| !v.is_null()) {
         Some(v) => Some(v.as_u64().and_then(|i| usize::try_from(i).ok()).ok_or("no such width point")?),
@@ -827,7 +827,7 @@ pub fn open(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
 }
 
 /// The one-point target for `index` of `id`, or the prospective point at the fraction `t` of `p`.
-fn one_point(app: &VectorcraftApp, id: u64, index: Option<usize>, p: &Value) -> Result<Target, String> {
+fn one_point(app: &VectorwaraqApp, id: u64, index: Option<usize>, p: &Value) -> Result<Target, String> {
     let pair = index.and_then(|i| halves(app, id, i));
     let index = pair.map_or(index, |(a, _)| Some(a));
     let (t, l, r) = if let Some(index) = index {
@@ -860,7 +860,7 @@ fn one_point(app: &VectorcraftApp, id: u64, index: Option<usize>, p: &Value) -> 
 }
 
 /// Whether the document the dialog opened in is active and has not been reloaded by Revert.
-fn same_document(app: &VectorcraftApp, doc: Option<(u64, u64)>) -> Result<(), String> {
+fn same_document(app: &VectorwaraqApp, doc: Option<(u64, u64)>) -> Result<(), String> {
     match (doc, app.session.active()) {
         (Some((uid, reverts)), Some(st)) if (st.uid, st.reverts) == (uid, reverts) => Ok(()),
         (Some((uid, _)), Some(st)) if st.uid == uid => Err(tl!("The document was reverted. Reopen Width Point Edit.").to_owned()),
@@ -870,7 +870,7 @@ fn same_document(app: &VectorcraftApp, doc: Option<(u64, u64)>) -> Result<(), St
 
 /// `id`'s width profile and the stroke's half weight, when the points `open` are still where and as
 /// wide as when the dialog opened, exactly.
-fn opened_profile(app: &VectorcraftApp, id: u64, open: &[Entry]) -> Result<(WidthProfile, f64), String> {
+fn opened_profile(app: &VectorwaraqApp, id: u64, open: &[Entry]) -> Result<(WidthProfile, f64), String> {
     const NONE: &str = "no such width point";
     let st = app.session.active().and_then(|s| s.doc.node(NodeId(id))).and_then(|n| n.appearance.stroke()).ok_or(NONE)?;
     let half = st.width / 2.0;
@@ -903,7 +903,7 @@ fn opened_profile(app: &VectorcraftApp, id: u64, open: &[Entry]) -> Result<(Widt
 /// point) and after it (unless it is the incoming half) in proportion. Every change is measured
 /// from the widths when the dialog opened, and a point next to two changed points takes both
 /// changes, in path order.
-fn edited_profile(app: &VectorcraftApp, id: u64, open: &[Entry], new: &[Entry], adjust: bool) -> Result<Vec<[f64; 3]>, String> {
+fn edited_profile(app: &VectorwaraqApp, id: u64, open: &[Entry], new: &[Entry], adjust: bool) -> Result<Vec<[f64; 3]>, String> {
     let (WidthProfile { points: old }, half) = opened_profile(app, id, open)?;
     if open.len() != new.len() || open.iter().zip(new).any(|(o, e)| o.index != e.index) {
         return Err("no such width point".into());
@@ -960,7 +960,7 @@ fn edited_profile(app: &VectorcraftApp, id: u64, open: &[Entry], new: &[Entry], 
 
 /// Whether width point `index` of `id` and the outgoing half `out` of a discontinuous point are still
 /// as they were when the dialog opened (`at`), and still pair.
-fn unchanged_point(app: &VectorcraftApp, id: u64, at: &[[f64; 3]], index: usize, out: Option<usize>) -> Result<(), String> {
+fn unchanged_point(app: &VectorwaraqApp, id: u64, at: &[[f64; 3]], index: usize, out: Option<usize>) -> Result<(), String> {
     const NONE: &str = "no such width point";
     let now: Vec<_> = std::iter::once(index).chain(out).map(|i| entry_at(app, id, i)).collect::<Option<_>>().ok_or(NONE)?;
     // The widths are read at the stroke's current weight, so a changed weight changes them too, and
@@ -975,7 +975,7 @@ fn unchanged_point(app: &VectorcraftApp, id: u64, at: &[[f64; 3]], index: usize,
 /// is the reason the dialog shows; nothing changed then.
 // PLAN: the sheet's `answer(app, &WidthPointDialog, Pressed)` cannot work: the held press is cloned out of the
 // dialog before the host is released, and `HeldAnswer` needs the answer to be `Clone`, so the press carries the `Form`.
-fn answer(app: &mut VectorcraftApp, form: &Form, pressed: Pressed) -> Result<(), String> {
+fn answer(app: &mut VectorwaraqApp, form: &Form, pressed: Pressed) -> Result<(), String> {
     let id = form.path;
     let (command, params) = match &form.target {
         Target::Several { open, points, .. } => {
@@ -1028,7 +1028,7 @@ fn answer(app: &mut VectorcraftApp, form: &Form, pressed: Pressed) -> Result<(),
 
 /// Gives the open dialog the stroke unit it shows the side widths in, which the preferences can change
 /// while it is open.
-pub(crate) fn sync(app: &mut VectorcraftApp) {
+pub(crate) fn sync(app: &mut VectorwaraqApp) {
     let lengths = stroke_lengths(app);
     let Some(dialogs) = app.dialogs() else { return };
     dialogs.with(|host| {
@@ -1041,7 +1041,7 @@ pub(crate) fn sync(app: &mut VectorcraftApp) {
 /// Answers the press OK or Delete filed: runs it in the document, then tells the dialog to close or
 /// to show why the app refused. The host stays unlocked while the press runs, as a command may open
 /// dialogs.
-pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     let filed = dialogs.with(|host| {
         // The result of a closed dialog is not read; drop it.

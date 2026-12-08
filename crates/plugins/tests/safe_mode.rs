@@ -6,9 +6,9 @@
 use std::sync::Mutex;
 
 use serde_json::json;
-use vectorcraft_geom::{FillRule, PathData, Rect};
-use vectorcraft_plugins::safe_mode::{self, Item, Source};
-use vectorcraft_plugins::{Error, Limits, Plugin, effect, registry, wat as tpl};
+use vectorwaraq_geom::{FillRule, PathData, Rect};
+use vectorwaraq_plugins::safe_mode::{self, Item, Source};
+use vectorwaraq_plugins::{Error, Limits, Plugin, effect, registry, wat as tpl};
 
 static LOCK: Mutex<()> = Mutex::new(());
 

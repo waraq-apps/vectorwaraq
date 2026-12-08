@@ -5,10 +5,10 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::Arc;
 
 use serde_json::Value;
-use vectorcraft_doc::color::{Color, Paint};
-use vectorcraft_doc::{Appearance, AppearanceItem, Document, Effect, FillLayer, LineJoin, Node, NodeId, RasterColorModel, StrokeLayer};
-use vectorcraft_geom::{Anchor, CubicBez, PathData, Point, SubPath};
-use vectorcraft_three_d::Facet;
+use vectorwaraq_doc::color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, AppearanceItem, Document, Effect, FillLayer, LineJoin, Node, NodeId, RasterColorModel, StrokeLayer};
+use vectorwaraq_geom::{Anchor, CubicBez, PathData, Point, SubPath};
+use vectorwaraq_three_d::Facet;
 
 use super::{
     CLASSIC_EXTRUDE, CLASSIC_ROTATE, EXTRUDE, INFLATE, Profile, ROTATE, built_solids, facets, geometry, has_solid, is_container, is_plane,
@@ -31,7 +31,7 @@ pub const RENDER: &str = "render";
 pub const RENDER_MODES: [&str; 3] = ["shaded", "wireframe", "rendered"];
 
 /// The qualities of the rendered image, from fastest to finest: 1, 2 × 2 and 3 × 3 samples a pixel
-/// ([`RenderSettings::samples`]). VectorCraft's own values.
+/// ([`RenderSettings::samples`]). VectorWaraq's own values.
 pub const RENDER_QUALITIES: [&str; 3] = ["low", "medium", "high"];
 
 /// What the rendered image shows where no surface is: nothing, or white.
@@ -42,7 +42,7 @@ pub const RENDER_BACKGROUNDS: [&str; 2] = ["transparent", "white"];
 /// transparent on a transparent one.
 pub const RENDER_COLOR_MODELS: [&str; 3] = ["document", "grayscale", "bitmap"];
 
-/// The index in [`RENDER_QUALITIES`] of the quality a `render` without one takes (VectorCraft's own
+/// The index in [`RENDER_QUALITIES`] of the quality a `render` without one takes (VectorWaraq's own
 /// default).
 const DEFAULT_QUALITY: usize = 1;
 
@@ -119,7 +119,7 @@ fn check_render(render: &Value) -> Result<(), String> {
 const TAKES_RENDER: [&str; 4] = [EXTRUDE, crate::REVOLVE, INFLATE, ROTATE];
 
 /// The weight of a rendered wireframe edge, in points: the weight Expand as Wireframes strokes its
-/// edges with (VectorCraft's own).
+/// edges with (VectorWaraq's own).
 pub(crate) const WIRE_WEIGHT: f64 = 0.5;
 
 /// Does effect `fx` draw as a wireframe: is it one of the effects that take [`RENDER`], with its

@@ -1,6 +1,6 @@
 use serde_json::json;
-use vectorcraft_color::{BlendMode, Paint};
-use vectorcraft_doc::{CharStyle, ColumnDesign, ColumnType, Fractions, GraphKind, GraphSpec, NodeKind};
+use vectorwaraq_color::{BlendMode, Paint};
+use vectorwaraq_doc::{CharStyle, ColumnDesign, ColumnType, Fractions, GraphKind, GraphSpec, NodeKind};
 
 use crate::{NodeId, Session};
 
@@ -28,12 +28,12 @@ fn graph(s: &mut Session, ty: &str) -> NodeId {
     )
 }
 
-fn group<'a>(n: &'a vectorcraft_doc::Node, name: &str) -> &'a vectorcraft_doc::Node {
+fn group<'a>(n: &'a vectorwaraq_doc::Node, name: &str) -> &'a vectorwaraq_doc::Node {
     n.children().unwrap().iter().find(|c| c.name.as_deref() == Some(name)).unwrap_or_else(|| panic!("no {name}"))
 }
 
 /// The generated group stored for series `index`, not a sibling that happens to share its name.
-fn series(n: &vectorcraft_doc::Node, index: u32) -> &vectorcraft_doc::Node {
+fn series(n: &vectorwaraq_doc::Node, index: u32) -> &vectorwaraq_doc::Node {
     n.children().unwrap().iter().find(|c| c.extras().series_index == Some(index)).unwrap_or_else(|| panic!("no series {index}"))
 }
 
@@ -79,7 +79,7 @@ fn column_heights_follow_data_and_data_edits_regenerate_in_place() {
     assert!((s.doc().unwrap().doc.node(id).unwrap().geometric_bounds().unwrap().x0 - x0).abs() < 1.0);
     // Type change keeps the data; undo restores the columns.
     s.execute("graph.setType", &json!({"type": "pie"})).unwrap();
-    assert_eq!(s.doc().unwrap().doc.node(id).unwrap().extras().graph.as_ref().unwrap().kind, vectorcraft_doc::GraphKind::Pie);
+    assert_eq!(s.doc().unwrap().doc.node(id).unwrap().extras().graph.as_ref().unwrap().kind, vectorwaraq_doc::GraphKind::Pie);
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(s.execute("graph.setType", &json!({})).unwrap()["type"], json!("column"));
     // Selecting a bar inside still targets the graph.
@@ -201,7 +201,7 @@ fn group_selection_paint_becomes_the_series_colour_and_survives_regeneration() {
         let spec = s.doc().unwrap().doc.node(id).unwrap().extras().graph.as_deref().unwrap().clone();
         let restored: GraphSpec = serde_json::from_value(serde_json::to_value(&spec).unwrap()).unwrap();
         assert_eq!(spec, restored);
-        let red = Paint::solid(vectorcraft_color::Color::rgb(1.0, 0.0, 0.0));
+        let red = Paint::solid(vectorwaraq_color::Color::rgb(1.0, 0.0, 0.0));
         assert_eq!(spec.series_paints.first().and_then(|p| p.fill.clone()), Some(red.clone()), "{ty:?}");
         let selected_group = group(s.doc().unwrap().doc.node(id).unwrap(), "2024");
         assert!(selected_group.children().unwrap().iter().all(|n| n.appearance.fill_paint() == red), "{ty:?}");
@@ -265,7 +265,7 @@ fn a_fill_the_art_has_already_is_kept_by_the_graph_in_one_step() {
         s.edit("Forget", |d, _| {
             let g = d.node_mut(id).unwrap().extras_if_any().unwrap().graph.as_deref_mut().unwrap();
             g.series_paints.clear();
-            g.label_styles = vectorcraft_doc::LabelStyles::default();
+            g.label_styles = vectorwaraq_doc::LabelStyles::default();
             Ok(())
         })
         .unwrap();
@@ -291,7 +291,7 @@ fn painting_one_bar_sets_the_colour_used_by_the_whole_series_on_rebuild() {
     s.execute("paint.setFill", &json!({"ids": [bar.0], "color": "#12ab34"})).unwrap();
     s.execute("graph.setData", &json!({"rows": [[1, 2], [3, 4]]})).unwrap();
     let node = s.doc().unwrap().doc.node(id).unwrap();
-    let green = vectorcraft_color::Color::rgb(18.0 / 255.0, 171.0 / 255.0, 52.0 / 255.0);
+    let green = vectorwaraq_color::Color::rgb(18.0 / 255.0, 171.0 / 255.0, 52.0 / 255.0);
     assert_eq!(node.extras().graph.as_ref().unwrap().series_paints[0].fill.as_ref().and_then(Paint::color), Some(green));
     assert!(group(node, "2024").children().unwrap().iter().all(|n| n.appearance.fill_paint().color() == Some(green)));
 }
@@ -839,7 +839,7 @@ fn expand_appearance_leaves_a_graph_designs_art() {
 }
 
 /// `effect` with `params`, as `effect.apply` gives it to an object.
-fn an_effect(s: &mut Session, effect: &str, params: serde_json::Value) -> vectorcraft_doc::Effect {
+fn an_effect(s: &mut Session, effect: &str, params: serde_json::Value) -> vectorwaraq_doc::Effect {
     let r = s.execute("shape.rectangle", &json!({"x": 700, "y": 20, "width": 10, "height": 10})).unwrap()["id"].as_u64().unwrap();
     s.execute("effect.apply", &json!({"effect": effect, "ids": [r], "params": params})).unwrap();
     s.doc().unwrap().doc.node(NodeId(r)).unwrap().appearance.effects[0].clone()
@@ -998,14 +998,14 @@ fn appearance_commands_edit_the_objects_given_with_a_graph_designs_art() {
 /// a black stroke, so that row 1 of the art (its blue fill) is row 0 of the mark: the graph, the art and the mark.
 fn aligned_design_art() -> (Session, NodeId, NodeId, NodeId) {
     let (mut s, id, _, art, mark) = design_art();
-    let (red, blue) = (Paint::solid(vectorcraft_color::Color::rgb(1.0, 0.0, 0.0)), Paint::solid(vectorcraft_color::Color::rgb(0.0, 0.0, 1.0)));
-    let mark_look = vectorcraft_doc::Appearance::basic(blue, Paint::solid(vectorcraft_color::Color::BLACK), 1.0);
+    let (red, blue) = (Paint::solid(vectorwaraq_color::Color::rgb(1.0, 0.0, 0.0)), Paint::solid(vectorwaraq_color::Color::rgb(0.0, 0.0, 1.0)));
+    let mark_look = vectorwaraq_doc::Appearance::basic(blue, Paint::solid(vectorwaraq_color::Color::BLACK), 1.0);
     let mut art_look = mark_look.clone();
     art_look.items = vec![art_look.items[0].clone(), art_look.items[0].clone()];
     *art_look.items[0].paint_mut() = red;
     s.edit("Looks", |d, _| {
-        d.node_mut(art).unwrap().appearance = vectorcraft_doc::Shared::new(art_look.clone());
-        d.node_mut(mark).unwrap().appearance = vectorcraft_doc::Shared::new(mark_look.clone());
+        d.node_mut(art).unwrap().appearance = vectorwaraq_doc::Shared::new(art_look.clone());
+        d.node_mut(mark).unwrap().appearance = vectorwaraq_doc::Shared::new(mark_look.clone());
         Ok(())
     })
     .unwrap();
@@ -1017,7 +1017,7 @@ fn aligned_design_art() -> (Session, NodeId, NodeId, NodeId) {
 #[test]
 fn aligned_rows_of_a_graph_designs_art_edit_the_equal_rows_of_the_other_objects() {
     let rows = |s: &Session, id: NodeId| (*s.doc().unwrap().doc.node(id).unwrap().appearance).clone();
-    let green = Paint::solid(vectorcraft_color::Color::rgb(0.0, 1.0, 0.0));
+    let green = Paint::solid(vectorwaraq_color::Color::rgb(0.0, 1.0, 0.0));
     let (mut s, _, art, mark) = aligned_design_art();
     let (art_was, mark_was) = (rows(&s, art), rows(&s, mark));
     s.execute("appearance.removeItem", &json!({"ids": [art.0, mark.0], "index": 1, "aligned": true})).unwrap();
@@ -1075,9 +1075,9 @@ fn aligned_effects_of_a_graph_designs_art_edit_the_equal_rows_of_the_other_objec
     let n = s.doc().unwrap().doc.node(id).unwrap().clone();
     let other = series(&n, 1).children().unwrap()[1].id;
     let mut other_look = rows(&s, mark);
-    *other_look.items[0].paint_mut() = Paint::solid(vectorcraft_color::Color::rgb(0.0, 1.0, 0.0));
+    *other_look.items[0].paint_mut() = Paint::solid(vectorwaraq_color::Color::rgb(0.0, 1.0, 0.0));
     s.edit("Look", |d, _| {
-        d.node_mut(other).unwrap().appearance = vectorcraft_doc::Shared::new(other_look.clone());
+        d.node_mut(other).unwrap().appearance = vectorwaraq_doc::Shared::new(other_look.clone());
         Ok(())
     })
     .unwrap();
@@ -1174,7 +1174,7 @@ fn aligned_rows_of_a_graph_designs_art_and_a_different_stack_are_not_moved() {
     let (mut s, _, art, mark) = aligned_design_art();
     let art_was = rows(&s, art);
     s.edit("Look", |d, _| {
-        d.node_mut(mark).unwrap().appearance = vectorcraft_doc::Shared::new(art_was.clone());
+        d.node_mut(mark).unwrap().appearance = vectorwaraq_doc::Shared::new(art_was.clone());
         Ok(())
     })
     .unwrap();
@@ -1192,7 +1192,7 @@ fn aligned_rows_of_a_graph_designs_art_and_a_different_stack_are_not_moved() {
 #[test]
 fn aligned_paint_rows_of_a_graph_designs_art_edit_the_equal_rows_of_the_other_objects() {
     let rows = |s: &Session, id: NodeId| (*s.doc().unwrap().doc.node(id).unwrap().appearance).clone();
-    let green = Paint::solid(vectorcraft_color::Color::rgb(0.0, 1.0, 0.0));
+    let green = Paint::solid(vectorwaraq_color::Color::rgb(0.0, 1.0, 0.0));
     // The art's row 1 is the blue fill the mark has as row 0, and its row 2 the black stroke the mark has as row 1.
     let (mut s, _, art, mark) = aligned_design_art();
     let black = rows(&s, mark).items[1].clone();
@@ -1222,7 +1222,7 @@ fn aligned_paint_rows_of_a_graph_designs_art_edit_the_equal_rows_of_the_other_ob
     // Without `aligned`, the art is left out and the item is a row of the mark.
     let now = fill(&mut s, "paint.invert", json!({"ids": ids, "item": 0}));
     assert_eq!(Some(s.last_solid), now.items[0].paint().color(), "the mark's inverted color is the last color, not the art's");
-    s.last_solid = vectorcraft_color::Color::rgb(0.5, 0.5, 0.5);
+    s.last_solid = vectorwaraq_color::Color::rgb(0.5, 0.5, 0.5);
     let now = fill(&mut s, "paint.complement", json!({"ids": ids, "item": 0}));
     assert_eq!(Some(s.last_solid), now.items[0].paint().color(), "the mark's complement is the last color, not the art's");
     let now = fill(&mut s, "paint.editGradient", json!({"ids": ids, "item": 1, "aligned": true, "kind": "linear"}));
@@ -1335,7 +1335,7 @@ fn aligned_gradient_rows_of_a_graph_designs_art_edit_the_equal_rows_of_the_other
         let gradient = rows(&s, mark).items[0].clone();
         // A yellow fill above the mark's gradient is the mark's row 1, as the gradient is the art's row 1.
         let mut yellow = gradient.clone();
-        *yellow.paint_mut() = Paint::solid(vectorcraft_color::Color::rgb(1.0, 1.0, 0.0));
+        *yellow.paint_mut() = Paint::solid(vectorwaraq_color::Color::rgb(1.0, 1.0, 0.0));
         s.edit("Gradient", |d, _| {
             d.node_mut(art).unwrap().appearance.items[1] = gradient.clone();
             d.node_mut(mark).unwrap().appearance.items.insert(1, yellow.clone());
@@ -1396,7 +1396,7 @@ fn invert_of_an_item_remembers_the_recolored_paint_not_the_design_arts() {
     let Paint::Solid { color, .. } = s.doc().unwrap().doc.node(mark).unwrap().appearance.items[0].paint().clone() else {
         panic!("the mark's fill stays a solid color");
     };
-    assert_ne!(color, vectorcraft_color::Color::rgb(0.0, 0.0, 1.0), "the mark's blue fill is inverted");
+    assert_ne!(color, vectorwaraq_color::Color::rgb(0.0, 0.0, 1.0), "the mark's blue fill is inverted");
     assert_eq!(s.last_solid, color, "the mark's inverted fill is remembered, not the art's red one");
 }
 
@@ -1604,14 +1604,14 @@ fn effect_commands_refuse_a_marker_designs_art() {
 /// A series' kept opacity goes on its generated marks only: a column design made of one path keeps its own opacity.
 #[test]
 fn a_column_design_keeps_its_own_opacity_under_a_series_opacity() {
-    let mut d = vectorcraft_doc::Document::new(800.0, 800.0);
-    let mut look = vectorcraft_doc::Appearance::basic(Paint::solid(vectorcraft_color::Color::BLACK), Paint::None, 0.0);
+    let mut d = vectorwaraq_doc::Document::new(800.0, 800.0);
+    let mut look = vectorwaraq_doc::Appearance::basic(Paint::solid(vectorwaraq_color::Color::BLACK), Paint::None, 0.0);
     look.fill_mut().unwrap().opacity = 0.5;
-    let rect = vectorcraft_geom::shapes::rectangle(vectorcraft_geom::Rect::new(0.0, 0.0, 10.0, 10.0));
-    let art = vectorcraft_doc::Node::path(d.alloc_id(), rect, look);
-    d.graph_designs.push(vectorcraft_doc::GraphDesign { name: "Square".into(), art: std::sync::Arc::new(art) });
+    let rect = vectorwaraq_geom::shapes::rectangle(vectorwaraq_geom::Rect::new(0.0, 0.0, 10.0, 10.0));
+    let art = vectorwaraq_doc::Node::path(d.alloc_id(), rect, look);
+    d.graph_designs.push(vectorwaraq_doc::GraphDesign { name: "Square".into(), art: std::sync::Arc::new(art) });
     let options = ColumnDesign { design: "Square".into(), column_type: ColumnType::Vertical, ..ColumnDesign::default() };
-    let paints = vec![vectorcraft_doc::SeriesPaint { fill_opacity: Some(0.2), ..Default::default() }];
+    let paints = vec![vectorwaraq_doc::SeriesPaint { fill_opacity: Some(0.2), ..Default::default() }];
     let g = GraphSpec {
         rows: vec![vec![35.0]],
         axis_min: Some(0.0),
@@ -1640,8 +1640,8 @@ fn an_opacity_on_an_added_item_of_a_series_mark_is_not_kept() {
     let bar = series(s.doc().unwrap().doc.node(id).unwrap(), 0).children().unwrap()[0].id;
     s.execute("appearance.addFill", &json!({"ids": [bar.0]})).unwrap();
     let items = s.doc().unwrap().doc.node(bar).unwrap().appearance.items.clone();
-    let lower = items.iter().position(vectorcraft_doc::AppearanceItem::is_fill).unwrap();
-    assert!(items.iter().rposition(vectorcraft_doc::AppearanceItem::is_fill).unwrap() != lower);
+    let lower = items.iter().position(vectorwaraq_doc::AppearanceItem::is_fill).unwrap();
+    assert!(items.iter().rposition(vectorwaraq_doc::AppearanceItem::is_fill).unwrap() != lower);
     s.execute("transparency.set", &json!({"ids": [bar.0], "item": lower, "opacity": 40})).unwrap();
     assert!(spec(&s, id).series_paints.first().is_none_or(|p| p.fill_opacity.is_none()));
 }
@@ -1649,8 +1649,8 @@ fn an_opacity_on_an_added_item_of_a_series_mark_is_not_kept() {
 /// The fill positions (lowest, topmost) in a mark's appearance stack.
 fn fill_rows(s: &Session, mark: NodeId) -> (usize, usize) {
     let items = s.doc().unwrap().doc.node(mark).unwrap().appearance.items.clone();
-    let lower = items.iter().position(vectorcraft_doc::AppearanceItem::is_fill).unwrap();
-    let upper = items.iter().rposition(vectorcraft_doc::AppearanceItem::is_fill).unwrap();
+    let lower = items.iter().position(vectorwaraq_doc::AppearanceItem::is_fill).unwrap();
+    let upper = items.iter().rposition(vectorwaraq_doc::AppearanceItem::is_fill).unwrap();
     assert!(lower < upper);
     (lower, upper)
 }
@@ -1708,7 +1708,7 @@ fn a_stroke_opacity_on_a_series_line_survives_regeneration() {
     let mut s = Session::new();
     s.execute("file.new", &json!({})).unwrap();
     let id = graph(&mut s, "line");
-    let lines = |s: &Session| -> Vec<vectorcraft_doc::Node> {
+    let lines = |s: &Session| -> Vec<vectorwaraq_doc::Node> {
         let n = s.doc().unwrap().doc.node(id).unwrap().clone();
         let marks = series(&n, 0).children().unwrap().to_vec();
         marks.iter().filter(|m| m.appearance.stroke().is_some_and(|st| st.width > 0.0)).map(|m| (**m).clone()).collect()
@@ -1889,7 +1889,7 @@ fn what_global_edit_gives_series_marks_survives_regeneration() {
     while s.doc().unwrap().history.undo.len() > steps {
         s.execute("edit.undo", &json!({})).unwrap();
     }
-    assert!(spec(&s, id).series_paints.iter().all(|p| *p == vectorcraft_doc::SeriesPaint::default()), "{:?}", spec(&s, id).series_paints);
+    assert!(spec(&s, id).series_paints.iter().all(|p| *p == vectorwaraq_doc::SeriesPaint::default()), "{:?}", spec(&s, id).series_paints);
 }
 
 /// With a whole series group picked and Global Edit on, the other series groups of the same form take the edit of its
@@ -2086,7 +2086,7 @@ fn marks_of(s: &Session, id: NodeId, index: u32) -> Vec<(Paint, Paint, f64)> {
 /// Set the top fill of series 0's first mark to the color `hex` with `appearance.setItem`, and return that paint.
 fn hex_paint(s: &mut Session, id: NodeId, hex: &str) -> Paint {
     let bar = series(s.doc().unwrap().doc.node(id).unwrap(), 0).children().unwrap()[0].id;
-    let row = s.doc().unwrap().doc.node(bar).unwrap().appearance.items.iter().rposition(vectorcraft_doc::AppearanceItem::is_fill).unwrap();
+    let row = s.doc().unwrap().doc.node(bar).unwrap().appearance.items.iter().rposition(vectorwaraq_doc::AppearanceItem::is_fill).unwrap();
     s.execute("appearance.setItem", &json!({"ids": [bar.0], "index": row, "color": hex})).unwrap();
     s.doc().unwrap().doc.node(bar).unwrap().appearance.fill_paint()
 }
@@ -2153,7 +2153,7 @@ fn blue_source() -> (Session, NodeId, Paint, NodeId, NodeId) {
 
 /// After the graph is drawn again, every mark of series 1 is `blue` at 40%; undo goes back through the data edit and the
 /// command before it, which restores the paints the graph kept in `was`.
-fn series_1_is_blue_at_40_then_undo(s: &mut Session, id: NodeId, blue: &Paint, was: &[vectorcraft_doc::SeriesPaint]) {
+fn series_1_is_blue_at_40_then_undo(s: &mut Session, id: NodeId, blue: &Paint, was: &[vectorwaraq_doc::SeriesPaint]) {
     s.execute("graph.setData", &json!({"rows": [[1, 2], [3, 4]]})).unwrap();
     let n = s.doc().unwrap().doc.node(id).unwrap().clone();
     for m in series(&n, 1).children().unwrap() {
@@ -2569,7 +2569,7 @@ fn line_and_marker() -> (Session, NodeId, NodeId, NodeId) {
 }
 
 /// The first thin line of series 0, and every other path of the series (its markers and legend swatch).
-fn line_parts(s: &Session, id: NodeId) -> (vectorcraft_doc::Node, Vec<vectorcraft_doc::Node>) {
+fn line_parts(s: &Session, id: NodeId) -> (vectorwaraq_doc::Node, Vec<vectorwaraq_doc::Node>) {
     let parts = series_parts(s, id, 0);
     let (lines, others): (Vec<_>, Vec<_>) =
         parts.into_iter().partition(|m| m.appearance.fill_paint().is_none() && m.appearance.stroke_width() == 1.0);
@@ -2649,7 +2649,7 @@ fn a_filled_line_band_keeps_a_fill_set_on_it() {
     let (mut s, id, band) = band_graph();
     s.execute("appearance.setItem", &json!({"ids": [band.0], "index": top_row(&s, band, true), "color": "#0000ff"})).unwrap();
     let blue = s.doc().unwrap().doc.node(band).unwrap().appearance.fill_paint();
-    assert_eq!(redrawn_band(&mut s, id), (blue, Paint::solid(vectorcraft_color::Color::BLACK), 0.25));
+    assert_eq!(redrawn_band(&mut s, id), (blue, Paint::solid(vectorwaraq_color::Color::BLACK), 0.25));
 }
 
 /// A stroke set on a Filled Lines band is not kept: the band keeps its color and its thin black outline.
@@ -2660,7 +2660,7 @@ fn a_stroke_set_on_a_filled_line_band_does_not_repaint_it() {
     let row = top_row(&s, band, false);
     s.execute("appearance.setItem", &json!({"ids": [band.0], "index": row, "color": "#ff0000", "weight": 3})).unwrap();
     assert!(spec(&s, id).series_paints.first().is_none_or(|p| p.stroke.is_none()));
-    assert_eq!(redrawn_band(&mut s, id), (was, Paint::solid(vectorcraft_color::Color::BLACK), 0.25));
+    assert_eq!(redrawn_band(&mut s, id), (was, Paint::solid(vectorwaraq_color::Color::BLACK), 0.25));
 }
 
 /// An opacity and blend mode set on a Filled Lines band's stroke row are kept and drawn on its outline, which keeps its
@@ -2673,7 +2673,7 @@ fn a_filled_line_bands_outline_keeps_a_stroke_opacity_and_blend_mode() {
     let kept = spec(&s, id).series_paints[0].clone();
     assert_eq!((kept.stroke, kept.stroke_opacity, kept.stroke_blend), (None, Some(0.5), Some(BlendMode::Multiply)));
     let (_, outline, width) = redrawn_band(&mut s, id);
-    assert_eq!((outline, width), (Paint::solid(vectorcraft_color::Color::BLACK), 0.25));
+    assert_eq!((outline, width), (Paint::solid(vectorwaraq_color::Color::BLACK), 0.25));
     let band = series_parts(&s, id, 0)[0].clone();
     let st = band.appearance.stroke().unwrap();
     assert_eq!((st.opacity, st.blend), (0.5, BlendMode::Multiply));
@@ -2926,7 +2926,7 @@ fn appending_a_visible_row_under_a_hidden_one_replaces_the_kept_stroke() {
     s.execute("appearance.setItem", &json!({"ids": [source.0], "index": hidden, "visible": false})).unwrap();
     s.execute("appearance.copyFrom", &json!({"source": source.0, "ids": [marks[1].0], "append": true})).unwrap();
     let kept = &spec(&s, id).series_paints[0];
-    assert_eq!(kept.stroke, Some(Paint::solid(vectorcraft_color::Color::rgb(1.0, 0.0, 0.0))));
+    assert_eq!(kept.stroke, Some(Paint::solid(vectorwaraq_color::Color::rgb(1.0, 0.0, 0.0))));
     assert_eq!(kept.stroke_width, Some(2.0));
 }
 
@@ -2940,7 +2940,7 @@ fn adding_a_stroke_replaces_the_kept_stroke_with_the_marks_own() {
     s.execute("appearance.setItem", &json!({"ids": [marks[0].0], "index": stroke, "color": "#0000ff", "weight": 5})).unwrap();
     s.execute("appearance.addStroke", &json!({"ids": [marks[1].0]})).unwrap();
     let kept = &spec(&s, id).series_paints[0];
-    assert_eq!(kept.stroke, Some(Paint::solid(vectorcraft_color::Color::rgb(1.0, 0.0, 0.0))));
+    assert_eq!(kept.stroke, Some(Paint::solid(vectorwaraq_color::Color::rgb(1.0, 0.0, 0.0))));
     assert_eq!(kept.stroke_width, Some(2.0));
 }
 
@@ -2969,7 +2969,7 @@ fn duplicating_a_marks_top_stroke_replaces_the_kept_stroke() {
         let p = if to { json!({"ids": [marks[1].0], "index": top, "to": top + 1}) } else { json!({"ids": [marks[1].0], "index": top}) };
         s.execute("appearance.duplicateItem", &p).unwrap();
         let kept = &spec(&s, id).series_paints[0];
-        assert_eq!(kept.stroke, Some(Paint::solid(vectorcraft_color::Color::rgb(1.0, 0.0, 0.0))), "{p}");
+        assert_eq!(kept.stroke, Some(Paint::solid(vectorwaraq_color::Color::rgb(1.0, 0.0, 0.0))), "{p}");
         assert_eq!(kept.stroke_width, Some(2.0), "{p}");
     }
 }
@@ -3033,7 +3033,7 @@ fn a_paint_on_a_design_copy_or_the_other_kind_of_row_is_not_kept() {
     s.execute("appearance.setItem", &json!({"ids": [marks[0].0], "index": fill, "color": "#ff0000"})).unwrap();
     let mut kept = spec(&s, id).series_paints;
     s.execute("appearance.setItem", &json!({"ids": [marks[1].0], "index": fill, "blend": "multiply"})).unwrap();
-    kept[0].fill_blend = Some(vectorcraft_color::BlendMode::Multiply);
+    kept[0].fill_blend = Some(vectorwaraq_color::BlendMode::Multiply);
     assert_eq!(spec(&s, id).series_paints, kept);
 }
 
@@ -3063,7 +3063,7 @@ fn stored_red_stroke() -> (Session, NodeId, Vec<NodeId>) {
 
 /// After the graph is drawn again, every mark of series 0 has `fill` at `opacity` and `stroke` at `weight`; two undos (the
 /// data edit, then the command) bring back the paints the graph stored in `was`.
-fn series_0_is(s: &mut Session, id: NodeId, (fill, opacity, stroke, weight): (&Paint, f32, &Paint, f64), was: &[vectorcraft_doc::SeriesPaint]) {
+fn series_0_is(s: &mut Session, id: NodeId, (fill, opacity, stroke, weight): (&Paint, f32, &Paint, f64), was: &[vectorwaraq_doc::SeriesPaint]) {
     s.execute("graph.setData", &json!({"id": id.0, "rows": [[1, 2], [3, 4]]})).unwrap();
     let n = s.doc().unwrap().doc.node(id).unwrap().clone();
     for m in series(&n, 0).children().unwrap() {
@@ -3439,7 +3439,7 @@ fn a_series_group_with_a_row_of_its_own_is_edited_itself() {
     let (group, _) = series_0_group(&s, id);
     s.edit("Row", |d, _| {
         let g = d.node_mut(group).unwrap();
-        g.appearance = vectorcraft_doc::Appearance::basic(Paint::None, Paint::None, 1.0).into();
+        g.appearance = vectorwaraq_doc::Appearance::basic(Paint::None, Paint::None, 1.0).into();
         Ok(())
     })
     .unwrap();
@@ -3462,12 +3462,12 @@ fn a_graphic_style_applied_to_a_series_group_styles_its_marks() {
     s.execute("effect.apply", &json!({"ids": [group.0], "effect": "distort.twist"})).unwrap();
     let was = spec(&s, id).series_paints;
     let g = s.doc().unwrap().doc.node(group).unwrap().clone();
-    assert!(g.isolate && g.knockout != Default::default() && g.blend != vectorcraft_color::BlendMode::Normal);
+    assert!(g.isolate && g.knockout != Default::default() && g.blend != vectorwaraq_color::BlendMode::Normal);
     s.execute("graphicStyle.apply", &json!({"name": "Blue", "ids": [group.0]})).unwrap();
     assert!(series_0_group(&s, id).1, "the group takes no rows of the style");
     let g = s.doc().unwrap().doc.node(group).unwrap().clone();
     assert_eq!((g.opacity, g.isolate), (1.0, false), "the style replaces the group's own opacity and isolation");
-    assert_eq!((g.blend, g.knockout), (vectorcraft_color::BlendMode::Normal, Default::default()), "and its blend mode and knockout");
+    assert_eq!((g.blend, g.knockout), (vectorwaraq_color::BlendMode::Normal, Default::default()), "and its blend mode and knockout");
     assert!(g.appearance.effects.is_empty(), "and its effects");
     let style = s.doc().unwrap().doc.graphic_style("Blue").unwrap().id;
     let d = &s.doc().unwrap().doc;
@@ -3550,7 +3550,7 @@ fn linked_group_with_a_green_mark() -> (Session, NodeId, NodeId, Vec<NodeId>, u3
 
 /// Graphic styles "Blue" (a blue fill at 50% opacity) and "Green" (a green fill at full opacity), made from one new
 /// rectangle that is linked to neither.
-fn blue_and_green_styles(s: &mut Session) -> (vectorcraft_doc::GraphicStyle, vectorcraft_doc::GraphicStyle) {
+fn blue_and_green_styles(s: &mut Session) -> (vectorwaraq_doc::GraphicStyle, vectorwaraq_doc::GraphicStyle) {
     let (rect, _) = blue_style(s, "Blue", false);
     s.execute("appearance.setItem", &json!({"ids": [rect.0], "index": top_row(s, rect, true), "color": "#00ff00", "opacity": 100})).unwrap();
     s.execute("graphicStyle.new", &json!({"id": rect.0, "name": "Green"})).unwrap();
@@ -3562,9 +3562,9 @@ fn blue_and_green_styles(s: &mut Session) -> (vectorcraft_doc::GraphicStyle, vec
 fn link_group_and_member(
     s: &mut Session,
     group: NodeId,
-    outer: &vectorcraft_doc::GraphicStyle,
+    outer: &vectorwaraq_doc::GraphicStyle,
     member: NodeId,
-    inner: &vectorcraft_doc::GraphicStyle,
+    inner: &vectorwaraq_doc::GraphicStyle,
 ) {
     s.edit("Link", |d, _| {
         let g = d.node_mut(group).unwrap();
@@ -3581,8 +3581,8 @@ fn link_group_and_member(
 /// Asserts that `d` holds what `was` holds for a redefinition of style "Blue": its definition, the link of `group`, the
 /// look and link of each of `members`, and everything graph `id` stores (series paints and label rows included).
 fn assert_same_redefine_state(
-    d: &vectorcraft_doc::Document,
-    was: &vectorcraft_doc::Document,
+    d: &vectorwaraq_doc::Document,
+    was: &vectorwaraq_doc::Document,
     id: NodeId,
     group: NodeId,
     members: &[NodeId],
@@ -3793,7 +3793,7 @@ fn isolation_and_knockout_on_a_series_group_survive_regeneration() {
     s.execute("select.set", &json!({"ids": [group.0]})).unwrap();
     s.execute("transparency.set", &json!({"isolate": true, "knockout": "off", "knockoutShape": true})).unwrap();
     let slot = spec(&s, id).series_paints[0].clone();
-    assert_eq!((slot.group_isolate, slot.group_knockout, slot.group_knockout_shape), (true, Some(vectorcraft_doc::Knockout::Off), true));
+    assert_eq!((slot.group_isolate, slot.group_knockout, slot.group_knockout_shape), (true, Some(vectorwaraq_doc::Knockout::Off), true));
     assert_eq!((slot.group_opacity, slot.group_blend, slot.opacity, slot.blend), (None, None, None, None));
     let undo = s.doc().unwrap().history.undo.len();
     s.execute("object.setProps", &json!({"id": group.0, "isolate": true})).unwrap();
@@ -3801,11 +3801,11 @@ fn isolation_and_knockout_on_a_series_group_survive_regeneration() {
     s.execute("graph.setData", &json!({"id": id.0, "rows": [[1, 2], [3, 4]]})).unwrap();
     let n = s.doc().unwrap().doc.node(id).unwrap().clone();
     let (g, other) = (series(&n, 0), series(&n, 1));
-    assert_eq!((g.isolate, g.knockout, g.knockout_shape), (true, vectorcraft_doc::Knockout::Off, true));
-    assert_eq!((other.isolate, other.knockout, other.knockout_shape), (false, vectorcraft_doc::Knockout::Neutral, false));
+    assert_eq!((g.isolate, g.knockout, g.knockout_shape), (true, vectorwaraq_doc::Knockout::Off, true));
+    assert_eq!((other.isolate, other.knockout, other.knockout_shape), (false, vectorwaraq_doc::Knockout::Neutral, false));
     let (group, _) = series_0_group(&s, id);
     s.execute("object.setProps", &json!({"id": group.0, "isolate": false, "knockout": "neutral", "knockoutShape": false})).unwrap();
-    assert!(spec(&s, id).series_paints.iter().all(|p| *p == vectorcraft_doc::SeriesPaint::default()), "nothing is kept");
+    assert!(spec(&s, id).series_paints.iter().all(|p| *p == vectorwaraq_doc::SeriesPaint::default()), "nothing is kept");
 }
 
 /// Randomize Opacity and Sort Objects given a series group keep the opacity they give it for the group.
@@ -3837,7 +3837,7 @@ fn default_fill_and_stroke_on_a_series_mark_is_kept() {
     let (mut s, id, marks) = stored_red_stroke();
     let was = spec(&s, id).series_paints;
     s.execute("paint.default", &json!({"ids": [marks[0].0]})).unwrap();
-    let (white, black) = (Paint::solid(vectorcraft_color::Color::WHITE), Paint::solid(vectorcraft_color::Color::BLACK));
+    let (white, black) = (Paint::solid(vectorwaraq_color::Color::WHITE), Paint::solid(vectorwaraq_color::Color::BLACK));
     let kept = spec(&s, id).series_paints[0].clone();
     assert_eq!((kept.fill.clone(), kept.fill_opacity), (Some(white.clone()), None));
     assert_eq!((kept.stroke.clone(), kept.stroke_width), (Some(black.clone()), Some(1.0)));
@@ -4103,12 +4103,12 @@ fn a_paint_command_stroke_on_a_filled_line_band_does_not_repaint_it() {
         s.execute(cmd, &p).unwrap();
         assert!(!s.doc().unwrap().doc.node(band).unwrap().appearance.stroke_paint().is_none());
         assert!(spec(&s, id).series_paints.first().is_none_or(|p| p.stroke.is_none()));
-        assert_eq!(redrawn_band(&mut s, id), (was, Paint::solid(vectorcraft_color::Color::BLACK), 0.25));
+        assert_eq!(redrawn_band(&mut s, id), (was, Paint::solid(vectorwaraq_color::Color::BLACK), 0.25));
     });
     let (mut s, id, band) = band_graph();
     s.execute("paint.setFill", &json!({"ids": [band.0], "color": "#0000ff"})).unwrap();
     let blue = s.doc().unwrap().doc.node(band).unwrap().appearance.fill_paint();
-    assert_eq!(redrawn_band(&mut s, id), (blue, Paint::solid(vectorcraft_color::Color::BLACK), 0.25));
+    assert_eq!(redrawn_band(&mut s, id), (blue, Paint::solid(vectorwaraq_color::Color::BLACK), 0.25));
 }
 
 /// `paint.setStroke` with None on a marker that shows no stroke changes nothing, and the line keeps the stroke the series
@@ -4174,16 +4174,16 @@ fn a_gradient_edit_on_a_series_mark_is_kept() {
 }
 
 /// Where gradient `paint` sits on box `b`: its vector's start and end, then each freeform point, as fractions of the box.
-fn gradient_place(paint: &Paint, b: vectorcraft_geom::Rect) -> Vec<f64> {
+fn gradient_place(paint: &Paint, b: vectorwaraq_geom::Rect) -> Vec<f64> {
     let Paint::Gradient(g) = paint else { panic!("not a gradient: {paint:?}") };
     let points = g.geom.iter().flat_map(|geom| [geom.start, geom.end]).chain(g.freeform.iter().flat_map(|f| f.points.iter().map(|p| p.at)));
     points.flat_map(|p| [(p.x - b.x0) / b.width(), (p.y - b.y0) / b.height()]).collect()
 }
 
 /// The box a gradient on `mark`'s fill (`stroke` false) or stroke is placed on.
-fn paint_box_of(mark: &vectorcraft_doc::Node, stroke: bool) -> vectorcraft_geom::Rect {
+fn paint_box_of(mark: &vectorwaraq_doc::Node, stroke: bool) -> vectorwaraq_geom::Rect {
     let b = mark.geometric_bounds().unwrap();
-    if stroke { vectorcraft_doc::appearance::stroke_paint_bounds(b, mark.appearance.stroke_width()) } else { b }
+    if stroke { vectorwaraq_doc::appearance::stroke_paint_bounds(b, mark.appearance.stroke_width()) } else { b }
 }
 
 /// The fill (`stroke` false) or stroke of every path of series 0, the legend swatch included, has a gradient at `place` on
@@ -4218,7 +4218,7 @@ fn a_gradient_placed_on_a_series_mark_takes_the_same_place_on_every_mark() {
     let place = gradient_place(&placed, paint_box_of(&mark, false));
     let kept = spec(&s, id).series_paints[0].clone();
     assert!(kept.fill_unit_box);
-    assert_eq!(gradient_place(kept.fill.as_ref().unwrap(), vectorcraft_doc::GraphicStyle::UNIT_BOX), place);
+    assert_eq!(gradient_place(kept.fill.as_ref().unwrap(), vectorwaraq_doc::GraphicStyle::UNIT_BOX), place);
     s.execute("graph.setData", &json!({"id": id.0, "rows": [[1, 2], [3, 4], [6, 1]]})).unwrap();
     assert!(series_0_gradients_at(&s, id, false, &place) >= 4);
     s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
@@ -4291,7 +4291,7 @@ fn a_freeform_gradient_edit_on_a_series_mark_is_kept() {
     let place = gradient_place(&edited, paint_box_of(&mark, false));
     let kept = spec(&s, id).series_paints[0].clone();
     assert!(kept.fill_unit_box);
-    assert_eq!(gradient_place(kept.fill.as_ref().unwrap(), vectorcraft_doc::GraphicStyle::UNIT_BOX), place);
+    assert_eq!(gradient_place(kept.fill.as_ref().unwrap(), vectorwaraq_doc::GraphicStyle::UNIT_BOX), place);
     s.execute("graph.setData", &json!({"id": id.0, "rows": [[1, 2], [3, 4]]})).unwrap();
     series_0_gradients_at(&s, id, false, &place);
 }
@@ -4325,7 +4325,7 @@ fn a_gradient_kept_in_document_coordinates_is_drawn_as_kept() {
     s.execute("graph.setData", &json!({"id": id.0, "rows": [[2, 2], [3, 4]]})).unwrap();
     let drawn = marks_of(&s, id, 0);
     assert!(drawn.iter().all(|m| m.1 == placed), "{drawn:?}");
-    series_0_gradients_at(&s, id, false, &gradient_place(&placed, vectorcraft_doc::GraphicStyle::UNIT_BOX));
+    series_0_gradients_at(&s, id, false, &gradient_place(&placed, vectorwaraq_doc::GraphicStyle::UNIT_BOX));
 }
 
 /// A gradient placed on a series path with no height (a flat line's fill) is kept in document coordinates, and every
@@ -4449,7 +4449,7 @@ fn a_gradient_kept_for_a_lines_stroke_takes_the_same_place_on_its_filled_line() 
     s.execute("paint.setGradientGeom", &json!({"ids": [line.0], "stroke": true, "start": [150, 120], "end": [300, 280]})).unwrap();
     let kept = spec(&s, id).series_paints[0].clone();
     assert!(kept.stroke_unit_box && kept.fill.is_none());
-    let place = gradient_place(kept.stroke.as_ref().unwrap(), vectorcraft_doc::GraphicStyle::UNIT_BOX);
+    let place = gradient_place(kept.stroke.as_ref().unwrap(), vectorwaraq_doc::GraphicStyle::UNIT_BOX);
     s.execute("graph.setType", &json!({"id": id.0, "filledLines": true})).unwrap();
     let band = series_parts(&s, id, 0).into_iter().find(|m| matches!(m.appearance.fill_paint(), Paint::Gradient(_))).unwrap();
     let at = gradient_place(&band.appearance.fill_paint(), band.geometric_bounds().unwrap());
@@ -4460,11 +4460,11 @@ fn a_gradient_kept_for_a_lines_stroke_takes_the_same_place_on_its_filled_line() 
 /// coordinates.
 #[test]
 fn a_series_paints_unit_box_flags_round_trip() {
-    let kept = vectorcraft_doc::SeriesPaint { fill_unit_box: true, stroke_unit_box: true, ..Default::default() };
+    let kept = vectorwaraq_doc::SeriesPaint { fill_unit_box: true, stroke_unit_box: true, ..Default::default() };
     let text = serde_json::to_string(&kept).unwrap();
     assert_eq!(text, r#"{"fillUnitBox":true,"strokeUnitBox":true}"#);
-    assert_eq!(serde_json::from_str::<vectorcraft_doc::SeriesPaint>(&text).unwrap(), kept);
-    let old: vectorcraft_doc::SeriesPaint = serde_json::from_str("{}").unwrap();
+    assert_eq!(serde_json::from_str::<vectorwaraq_doc::SeriesPaint>(&text).unwrap(), kept);
+    let old: vectorwaraq_doc::SeriesPaint = serde_json::from_str("{}").unwrap();
     assert!(!old.fill_unit_box && !old.stroke_unit_box);
 }
 
@@ -4595,9 +4595,9 @@ fn blending_a_series_marks_fills_is_kept() {
 /// A kept opacity read from a file outside 0..1 is held to that range, and one that is not a number is left out.
 #[test]
 fn a_kept_series_opacity_from_a_file_is_held_to_its_range() {
-    let mut d = vectorcraft_doc::Document::new(800.0, 800.0);
-    let paints = vec![vectorcraft_doc::SeriesPaint { fill_opacity: Some(-1.0), stroke_opacity: Some(f32::NAN), ..Default::default() }];
-    let paints = [paints, vec![vectorcraft_doc::SeriesPaint { fill_opacity: Some(40.0), ..Default::default() }]].concat();
+    let mut d = vectorwaraq_doc::Document::new(800.0, 800.0);
+    let paints = vec![vectorwaraq_doc::SeriesPaint { fill_opacity: Some(-1.0), stroke_opacity: Some(f32::NAN), ..Default::default() }];
+    let paints = [paints, vec![vectorwaraq_doc::SeriesPaint { fill_opacity: Some(40.0), ..Default::default() }]].concat();
     let g = GraphSpec { rows: vec![vec![35.0, 20.0]], axis_min: Some(0.0), axis_max: Some(50.0), series_paints: paints, ..GraphSpec::default() };
     let out = super::generate(&mut d, &g);
     for (index, want) in [(0, 0.0), (1, 1.0)] {
@@ -4638,7 +4638,7 @@ fn painting_a_line_series_stroke_sets_its_persistent_colour() {
     let id = graph(&mut s, "line");
     let series_id = group(s.doc().unwrap().doc.node(id).unwrap(), "2024").id;
     s.execute("paint.setStroke", &json!({"ids": [series_id.0], "color": "#3751c8"})).unwrap();
-    let blue = vectorcraft_color::Color::rgb(55.0 / 255.0, 81.0 / 255.0, 200.0 / 255.0);
+    let blue = vectorwaraq_color::Color::rgb(55.0 / 255.0, 81.0 / 255.0, 200.0 / 255.0);
     assert_eq!(
         s.doc().unwrap().doc.node(id).unwrap().extras().graph.as_ref().unwrap().series_paints[0].stroke.as_ref().and_then(Paint::color),
         Some(blue)
@@ -4659,8 +4659,8 @@ fn series_colours_survive_native_save_open_and_export() {
     let second = group(s.doc().unwrap().doc.node(id).unwrap(), "2025").id;
     s.execute("paint.setFill", &json!({"ids": [first.0], "color": "#f00"})).unwrap();
     s.execute("paint.setFill", &json!({"ids": [second.0], "color": "#008080"})).unwrap();
-    let dir = vectorcraft_testkit::TempDir::new("graph-palette");
-    let path = dir.join("palette.vectorcraft");
+    let dir = vectorwaraq_testkit::TempDir::new("graph-palette");
+    let path = dir.join("palette.vectorwaraq");
     s.execute("document.save", &json!({"path": path})).unwrap();
     s.execute("document.open", &json!({"path": path})).unwrap();
     let paints = &s.doc().unwrap().doc.node(id).unwrap().extras().graph.as_ref().unwrap().series_paints;
@@ -4693,7 +4693,7 @@ fn a_column_stroke_stays_a_stroke_and_a_marker_fill_does_not_recolour_its_line()
     s.execute("paint.setStroke", &json!({"ids": [series_id.0], "color": "#0000ff"})).unwrap();
     s.execute("graph.setData", &json!({"rows": [[1, 2], [3, 4]]})).unwrap();
     let spec = s.doc().unwrap().doc.node(id).unwrap().extras().graph.as_deref().unwrap().clone();
-    let blue = Paint::solid(vectorcraft_color::Color::rgb(0.0, 0.0, 1.0));
+    let blue = Paint::solid(vectorwaraq_color::Color::rgb(0.0, 0.0, 1.0));
     assert_eq!(spec.series_paints[0].stroke, Some(blue.clone()));
     assert!(spec.series_paints[0].fill.is_none());
     let bar = &group(s.doc().unwrap().doc.node(id).unwrap(), "2024").children().unwrap()[0];
@@ -4708,7 +4708,7 @@ fn a_column_stroke_stays_a_stroke_and_a_marker_fill_does_not_recolour_its_line()
     assert!(spec.series_paints[0].stroke.is_none());
     let series = group(s.doc().unwrap().doc.node(id).unwrap(), "2024").children().unwrap();
     assert_eq!(series[0].appearance.stroke_paint().color(), Some(super::default_series_color(0)));
-    assert_eq!(series[1].appearance.fill_paint().color(), Some(vectorcraft_color::Color::rgb(1.0, 0.0, 0.0)));
+    assert_eq!(series[1].appearance.fill_paint().color(), Some(vectorwaraq_color::Color::rgb(1.0, 0.0, 0.0)));
 }
 
 #[test]
@@ -4867,8 +4867,8 @@ fn blanks_read_back_as_null_and_year_header_rows_still_read_as_headers() {
 
 #[test]
 fn a_huge_ragged_grid_is_capped() {
-    let g = GraphSpec { rows: vec![vec![0.0; vectorcraft_doc::MAX_GRAPH_SERIES + 10]; 3], ..GraphSpec::default() };
-    assert_eq!(g.cells().iter().map(Vec::len).collect::<Vec<_>>(), [vectorcraft_doc::MAX_GRAPH_SERIES; 3]);
+    let g = GraphSpec { rows: vec![vec![0.0; vectorwaraq_doc::MAX_GRAPH_SERIES + 10]; 3], ..GraphSpec::default() };
+    assert_eq!(g.cells().iter().map(Vec::len).collect::<Vec<_>>(), [vectorwaraq_doc::MAX_GRAPH_SERIES; 3]);
 }
 
 #[test]
@@ -4920,7 +4920,7 @@ fn spec(s: &Session, id: NodeId) -> GraphSpec {
 }
 
 /// Bounds of a series' marks, without its legend swatch (the last child).
-fn marks(s: &Session, id: NodeId, index: u32) -> Vec<vectorcraft_geom::Rect> {
+fn marks(s: &Session, id: NodeId, index: u32) -> Vec<vectorwaraq_geom::Rect> {
     let n = s.doc().unwrap().doc.node(id).unwrap().clone();
     let ch = series(&n, index).children().unwrap().to_vec();
     ch[..ch.len() - 1].iter().map(|c| c.geometric_bounds().unwrap()).collect()
@@ -5073,8 +5073,8 @@ fn series_types_survive_save_and_open_and_older_files_have_none() {
     s.execute("file.new", &json!({})).unwrap();
     let id = graph(&mut s, "column");
     s.execute("graph.setType", &json!({"seriesIndexes": [1], "type": "line"})).unwrap();
-    let dir = vectorcraft_testkit::TempDir::new("graph-kinds");
-    let path = dir.join("kinds.vectorcraft");
+    let dir = vectorwaraq_testkit::TempDir::new("graph-kinds");
+    let path = dir.join("kinds.vectorwaraq");
     s.execute("document.save", &json!({"path": path})).unwrap();
     s.execute("document.open", &json!({"path": path})).unwrap();
     assert_eq!(spec(&s, id).series_kinds, [None, Some(GraphKind::Line)]);
@@ -5087,7 +5087,7 @@ fn series_types_survive_save_and_open_and_older_files_have_none() {
 }
 
 /// The value axis labels: text and bounds of the texts in the Axes group that read as numbers.
-fn value_labels(s: &Session, id: NodeId) -> Vec<(String, vectorcraft_geom::Rect)> {
+fn value_labels(s: &Session, id: NodeId) -> Vec<(String, vectorwaraq_geom::Rect)> {
     let n = s.doc().unwrap().doc.node(id).unwrap().clone();
     group(&n, "Axes")
         .children()
@@ -5178,7 +5178,7 @@ fn group_selected_series_go_on_the_chosen_axis() {
     assert!(s.execute("graph.setType", &json!({"valueAxis": "both"})).is_err(), "a series takes one axis");
     s.execute("graph.setType", &json!({"valueAxis": "right"})).unwrap();
     let g = spec(&s, id);
-    assert_eq!((g.right_series.clone(), g.value_axis), (vec![1], vectorcraft_doc::ValueAxisSide::Left));
+    assert_eq!((g.right_series.clone(), g.value_axis), (vec![1], vectorwaraq_doc::ValueAxisSide::Left));
     assert_eq!(s.execute("graph.setType", &json!({})).unwrap()["valueAxis"], "right");
     s.execute("graph.setType", &json!({"valueAxis": "left"})).unwrap();
     assert!(spec(&s, id).right_series.is_empty());
@@ -5254,14 +5254,14 @@ fn value_axis_options_survive_save_and_open_and_are_left_out_when_unset() {
     let id = two_scale_graph(&mut s);
     s.execute("graph.setType", &json!({"valueAxis": "both", "separateScales": true, "rightAxisMin": 0, "rightAxisMax": 2000})).unwrap();
     s.execute("graph.setType", &json!({"seriesIndexes": [1], "valueAxis": "right"})).unwrap();
-    let dir = vectorcraft_testkit::TempDir::new("graph-axes");
-    let path = dir.join("axes.vectorcraft");
+    let dir = vectorwaraq_testkit::TempDir::new("graph-axes");
+    let path = dir.join("axes.vectorwaraq");
     s.execute("document.save", &json!({"path": path})).unwrap();
     s.execute("document.open", &json!({"path": path})).unwrap();
     let g = spec(&s, id);
     assert_eq!(
         (g.value_axis, g.separate_scales, g.right_series, g.right_axis_max),
-        (vectorcraft_doc::ValueAxisSide::Both, true, vec![1], Some(2000.0))
+        (vectorwaraq_doc::ValueAxisSide::Both, true, vec![1], Some(2000.0))
     );
     let v = serde_json::to_value(GraphSpec::default()).unwrap();
     for k in ["valueAxis", "separateScales", "rightSeries", "rightTicks", "rightAxisMin", "rightAxisMax"] {
@@ -5352,7 +5352,7 @@ fn data_without_a_right_axis_series_drops_its_assignment() {
 }
 
 /// Bounds of the straight lines in the Axes group.
-fn axis_lines(s: &Session, id: NodeId) -> Vec<vectorcraft_geom::Rect> {
+fn axis_lines(s: &Session, id: NodeId) -> Vec<vectorwaraq_geom::Rect> {
     let n = s.doc().unwrap().doc.node(id).unwrap().clone();
     group(&n, "Axes").children().unwrap().iter().filter(|c| matches!(c.kind, NodeKind::Path { .. })).filter_map(|c| c.geometric_bounds()).collect()
 }
@@ -5457,14 +5457,14 @@ fn tick_and_label_options_survive_save_and_open_and_are_left_out_when_unset() {
         &json!({"tickLength": "full", "tickMarks": 3, "categoryTickLength": "short", "ticksBetweenLabels": true, "suffix": "%"}),
     )
     .unwrap();
-    let dir = vectorcraft_testkit::TempDir::new("graph-ticks");
-    let path = dir.join("ticks.vectorcraft");
+    let dir = vectorwaraq_testkit::TempDir::new("graph-ticks");
+    let path = dir.join("ticks.vectorwaraq");
     s.execute("document.save", &json!({"path": path})).unwrap();
     s.execute("document.open", &json!({"path": path})).unwrap();
     let g = spec(&s, id);
     assert_eq!(
         (g.tick_length, g.tick_marks, g.category_tick_length, g.ticks_between_labels, g.suffix.as_str()),
-        (vectorcraft_doc::TickLength::Full, 3, vectorcraft_doc::TickLength::Short, true, "%")
+        (vectorwaraq_doc::TickLength::Full, 3, vectorwaraq_doc::TickLength::Short, true, "%")
     );
     let v = serde_json::to_value(GraphSpec::default()).unwrap();
     for k in [
@@ -5484,7 +5484,7 @@ fn tick_and_label_options_survive_save_and_open_and_are_left_out_when_unset() {
     }
     // A file's huge values draw within the caps.
     let g: GraphSpec = serde_json::from_value(json!({"rows": [[1.0]], "tickMarks": 1_000_000_000u64, "prefix": "y".repeat(10_000)})).unwrap();
-    let mut d = vectorcraft_doc::Document::new(800.0, 800.0);
+    let mut d = vectorwaraq_doc::Document::new(800.0, 800.0);
     let art = super::generate(&mut d, &g);
     let axes = art.iter().find(|n| n.name.as_deref() == Some("Axes")).unwrap().children().unwrap().to_vec();
     assert!(axes.len() < 200, "{} axis parts", axes.len());
@@ -5563,14 +5563,14 @@ fn counts_come_back_from_the_dialog_as_floats_and_are_capped() {
     assert_eq!(fields["rightTickMarks"], 20);
     fields["tickLength"] = json!("full");
     s.execute("graph.setType", &fields).unwrap();
-    assert_eq!(spec(&s, id).tick_length, vectorcraft_doc::TickLength::Full);
+    assert_eq!(spec(&s, id).tick_length, vectorwaraq_doc::TickLength::Full);
 }
 
 #[test]
 fn a_long_category_axis_is_ticked_all_the_way_within_the_cap() {
     let rows: Vec<Vec<f64>> = (0..5000).map(|i| vec![i as f64]).collect();
-    let g = GraphSpec { rows, category_tick_length: vectorcraft_doc::TickLength::Short, category_tick_marks: 20, ..GraphSpec::default() };
-    let mut d = vectorcraft_doc::Document::new(800.0, 800.0);
+    let g = GraphSpec { rows, category_tick_length: vectorwaraq_doc::TickLength::Short, category_tick_marks: 20, ..GraphSpec::default() };
+    let mut d = vectorwaraq_doc::Document::new(800.0, 800.0);
     let art = super::generate(&mut d, &g);
     let axes = art.iter().find(|n| n.name.as_deref() == Some("Axes")).unwrap();
     let ticks: Vec<f64> = axes
@@ -5594,7 +5594,7 @@ fn save_design(s: &mut Session, name: &str) {
 }
 
 /// The marks of series `index` (legend swatch last) and their bounds.
-fn series_parts(s: &Session, id: NodeId, index: u32) -> Vec<vectorcraft_doc::Node> {
+fn series_parts(s: &Session, id: NodeId, index: u32) -> Vec<vectorwaraq_doc::Node> {
     let n = s.doc().unwrap().doc.node(id).unwrap().clone();
     series(&n, index).children().unwrap().iter().map(|c| (**c).clone()).collect()
 }
@@ -5705,8 +5705,8 @@ fn load_coin_library(s: &mut Session) -> String {
     let mut src = Session::new();
     src.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
     save_coin_design(&mut src);
-    let bytes = vectorcraft_format::save_file(&src.doc().unwrap().doc);
-    let p = json!({"dataBase64": vectorcraft_format::base64_encode(&bytes), "name": "Coins.vectorcraft"});
+    let bytes = vectorwaraq_format::save_file(&src.doc().unwrap().doc);
+    let p = json!({"dataBase64": vectorwaraq_format::base64_encode(&bytes), "name": "Coins.vectorwaraq"});
     let r = s.execute("swatch.library.load", &p).unwrap();
     assert_eq!(r["graphDesigns"], 1);
     r["library"].as_str().unwrap().to_string()
@@ -5717,7 +5717,7 @@ fn undo_len(s: &Session) -> usize {
 }
 
 /// Whether some object of `n` is filled with a colour linked to swatch `name`.
-fn paints_with_swatch(n: &vectorcraft_doc::Node, name: &str) -> bool {
+fn paints_with_swatch(n: &vectorwaraq_doc::Node, name: &str) -> bool {
     let mut found = false;
     n.walk(&mut |m| found |= m.appearance.items.iter().any(|it| matches!(it.paint(), Paint::Solid { swatch: Some(w), .. } if w == name)));
     found
@@ -5845,7 +5845,7 @@ fn a_pasted_graph_brings_the_designs_its_series_draw_with() {
     let pasted = s.doc().unwrap().selection.objects.to_vec()[0];
     // The document's design is a rectangle and an ellipse, the pasted one a rectangle alone: each
     // column and the legend swatch hold two paths.
-    let paths = |n: &vectorcraft_doc::Node| {
+    let paths = |n: &vectorwaraq_doc::Node| {
         let mut count = 0;
         n.walk(&mut |m| count += usize::from(matches!(m.kind, NodeKind::Path { .. })));
         count
@@ -5895,7 +5895,7 @@ fn a_pasted_graph_naming_a_deleted_design_draws_with_the_documents_design_of_tha
     save_design(&mut s, "Coin");
     s.execute("edit.paste", &json!({})).unwrap();
     let pasted = s.doc().unwrap().selection.objects.to_vec()[0];
-    let paths = |n: &vectorcraft_doc::Node| {
+    let paths = |n: &vectorwaraq_doc::Node| {
         let mut count = 0;
         n.walk(&mut |m| count += usize::from(matches!(m.kind, NodeKind::Path { .. })));
         count
@@ -5927,10 +5927,10 @@ fn a_pasted_graph_keeps_its_art_when_only_a_resource_its_design_does_not_use_com
     .unwrap();
     // A copy of the document holds the same design; its "Ink" is another color, so the pasted
     // rectangle's swatch takes the document's color, or with "add" comes in renamed.
-    let saved = vectorcraft_format::base64_encode(&vectorcraft_format::save_file(&s.doc().unwrap().doc));
+    let saved = vectorwaraq_format::base64_encode(&vectorwaraq_format::save_file(&s.doc().unwrap().doc));
     s.execute("select.set", &json!({"ids": [id.0, r]})).unwrap();
     s.execute("edit.copy", &json!({})).unwrap();
-    s.execute("document.open", &json!({"name": "b.vectorcraft", "dataBase64": saved})).unwrap();
+    s.execute("document.open", &json!({"name": "b.vectorwaraq", "dataBase64": saved})).unwrap();
     s.execute("swatch.edit", &json!({"name": "Ink", "color": "#0000ff"})).unwrap();
     for conflict in ["merge", "add"] {
         let r = s.execute("edit.paste", &json!({"swatchConflict": conflict})).unwrap();
@@ -5969,10 +5969,10 @@ fn a_pasted_graph_is_drawn_again_when_its_designs_svg_filter_comes_in_under_anot
     .unwrap();
     // A copy of the document holds the same design, but its "Shift" filter draws otherwise, so the
     // pasted graph's filter keeps its own definition under another name.
-    let saved = vectorcraft_format::base64_encode(&vectorcraft_format::save_file(&s.doc().unwrap().doc));
+    let saved = vectorwaraq_format::base64_encode(&vectorwaraq_format::save_file(&s.doc().unwrap().doc));
     s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
     s.execute("edit.copy", &json!({})).unwrap();
-    s.execute("document.open", &json!({"name": "b.vectorcraft", "dataBase64": saved})).unwrap();
+    s.execute("document.open", &json!({"name": "b.vectorwaraq", "dataBase64": saved})).unwrap();
     s.execute("svgFilter.define", &json!({"xml": SHIFT_MORE, "replace": "Shift"})).unwrap();
     s.execute("edit.paste", &json!({})).unwrap();
     let st = s.doc().unwrap();
@@ -6005,7 +6005,7 @@ fn a_symbol_pasted_with_a_graph_inside_draws_it_with_the_documents_design_of_tha
             graphs.push(m.clone());
         }
     });
-    let paths = |n: &vectorcraft_doc::Node| {
+    let paths = |n: &vectorwaraq_doc::Node| {
         let mut count = 0;
         n.walk(&mut |m| count += usize::from(matches!(m.kind, NodeKind::Path { .. })));
         count
@@ -6036,12 +6036,12 @@ fn a_symbol_a_loaded_look_or_text_style_brings_draws_its_graph_with_the_document
     let look = source.node(NodeId(r)).unwrap().appearance.clone();
     assert!(source.pattern("Charts").is_some());
 
-    let paths = |n: &vectorcraft_doc::Node| {
+    let paths = |n: &vectorwaraq_doc::Node| {
         let mut count = 0;
         n.walk(&mut |m| count += usize::from(matches!(m.kind, NodeKind::Path { .. })));
         count
     };
-    let columns = |d: &vectorcraft_doc::Document| -> Vec<usize> {
+    let columns = |d: &vectorwaraq_doc::Document| -> Vec<usize> {
         let art = &d.symbols.iter().find(|x| x.name == "Chart").expect("the symbol came in").art;
         let mut graphs = vec![];
         art.walk(&mut |m| {
@@ -6129,9 +6129,9 @@ fn a_symbol_a_library_design_brings_draws_its_graph_with_the_documents_design_it
     let instance = src.execute("symbol.new", &json!({"name": "Chart", "ids": [id.0]})).unwrap()["id"].as_u64().unwrap();
     src.execute("select.set", &json!({"ids": [instance]})).unwrap();
     src.execute("graph.design", &json!({"new": "A"})).unwrap();
-    let bytes = vectorcraft_format::save_file(&src.doc().unwrap().doc);
+    let bytes = vectorwaraq_format::save_file(&src.doc().unwrap().doc);
     let mut s = Session::new();
-    let p = json!({"dataBase64": vectorcraft_format::base64_encode(&bytes), "name": "Lib.vectorcraft"});
+    let p = json!({"dataBase64": vectorwaraq_format::base64_encode(&bytes), "name": "Lib.vectorwaraq"});
     let lib = s.execute("swatch.library.load", &p).unwrap()["library"].as_str().unwrap().to_string();
     // The document's own "B" is a single rectangle, and stays.
     s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
@@ -6148,7 +6148,7 @@ fn a_symbol_a_library_design_brings_draws_its_graph_with_the_documents_design_it
             graphs.push(m.clone());
         }
     });
-    let paths = |n: &vectorcraft_doc::Node| {
+    let paths = |n: &vectorwaraq_doc::Node| {
         let mut count = 0;
         n.walk(&mut |m| count += usize::from(matches!(m.kind, NodeKind::Path { .. })));
         count
@@ -6172,7 +6172,7 @@ fn a_design_brought_in_from_a_library_redraws_a_graph_in_an_opacity_mask() {
     s.execute("transparency.makeOpacityMask", &json!({})).unwrap();
     s.execute("graph.design", &json!({"library": lib, "add": "Coin"})).unwrap();
     let mut graphs = vec![];
-    vectorcraft_doc::swatches::walk_with_masks(s.doc().unwrap().doc.node(NodeId(r)).unwrap(), &mut |m| {
+    vectorwaraq_doc::swatches::walk_with_masks(s.doc().unwrap().doc.node(NodeId(r)).unwrap(), &mut |m| {
         if m.extras().graph.is_some() {
             graphs.push(m.clone());
         }
@@ -6182,7 +6182,7 @@ fn a_design_brought_in_from_a_library_redraws_a_graph_in_an_opacity_mask() {
 
 #[test]
 fn an_instance_drops_its_changes_to_graph_parts_a_design_change_redraws() {
-    use vectorcraft_doc::symbol_overrides::SymbolOverride;
+    use vectorwaraq_doc::symbol_overrides::SymbolOverride;
     let mut s = Session::new();
     let lib = load_coin_library(&mut s);
     s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
@@ -6212,14 +6212,14 @@ fn an_instance_drops_its_changes_to_graph_parts_a_design_change_redraws() {
 
 #[test]
 fn a_graph_in_an_opacity_mask_draws_with_the_documents_design_when_pasted() {
-    let paths = |n: &vectorcraft_doc::Node| {
+    let paths = |n: &vectorwaraq_doc::Node| {
         let mut count = 0;
         n.walk(&mut |m| count += usize::from(matches!(m.kind, NodeKind::Path { .. })));
         count
     };
-    let mask_graph = |n: &vectorcraft_doc::Node| {
+    let mask_graph = |n: &vectorwaraq_doc::Node| {
         let mut graphs = vec![];
-        vectorcraft_doc::swatches::walk_with_masks(n, &mut |m| {
+        vectorwaraq_doc::swatches::walk_with_masks(n, &mut |m| {
             if m.extras().graph.is_some() {
                 graphs.push(m.clone());
             }
@@ -6269,7 +6269,7 @@ fn a_graph_pasted_back_after_its_design_was_made_again_draws_with_the_new_design
     save_design(&mut s, "Coin");
     s.execute("edit.paste", &json!({})).unwrap();
     let pasted = s.doc().unwrap().selection.objects.to_vec()[0];
-    let paths = |n: &vectorcraft_doc::Node| {
+    let paths = |n: &vectorwaraq_doc::Node| {
         let mut count = 0;
         n.walk(&mut |m| count += usize::from(matches!(m.kind, NodeKind::Path { .. })));
         count
@@ -6280,9 +6280,9 @@ fn a_graph_pasted_back_after_its_design_was_made_again_draws_with_the_new_design
 }
 
 /// The graphs in `n`'s subtree, those in opacity-mask art included.
-fn graphs_in(n: &vectorcraft_doc::Node) -> Vec<vectorcraft_doc::Node> {
+fn graphs_in(n: &vectorwaraq_doc::Node) -> Vec<vectorwaraq_doc::Node> {
     let mut graphs = vec![];
-    vectorcraft_doc::swatches::walk_with_masks(n, &mut |m| {
+    vectorwaraq_doc::swatches::walk_with_masks(n, &mut |m| {
         if m.extras().graph.is_some() {
             graphs.push(m.clone());
         }
@@ -6303,8 +6303,8 @@ fn load_chart_library(s: &mut Session, columns: bool) -> String {
     let instance = src.execute("symbol.new", &json!({"name": "Plot", "ids": [id.0]})).unwrap()["id"].as_u64().unwrap();
     src.execute("select.set", &json!({"ids": [instance]})).unwrap();
     src.execute("graph.design", &json!({"new": "Chart"})).unwrap();
-    let bytes = vectorcraft_format::save_file(&src.doc().unwrap().doc);
-    let p = json!({"dataBase64": vectorcraft_format::base64_encode(&bytes), "name": "Charts.vectorcraft"});
+    let bytes = vectorwaraq_format::save_file(&src.doc().unwrap().doc);
+    let p = json!({"dataBase64": vectorwaraq_format::base64_encode(&bytes), "name": "Charts.vectorwaraq"});
     s.execute("swatch.library.load", &p).unwrap()["library"].as_str().unwrap().to_string()
 }
 
@@ -6432,7 +6432,7 @@ fn a_symbol_pasted_twice_with_a_graph_the_document_draws_again_is_added_once() {
     let columns = |s: &Session| {
         let art = s.doc().unwrap().doc.symbols.iter().find(|x| x.name == "Chart").unwrap().art.clone();
         let graph = graphs_in(&art).remove(0);
-        let paths = |n: &vectorcraft_doc::Node| {
+        let paths = |n: &vectorwaraq_doc::Node| {
             let mut count = 0;
             n.walk(&mut |m| count += usize::from(matches!(m.kind, NodeKind::Path { .. })));
             count
@@ -6454,7 +6454,7 @@ fn a_symbol_pasted_twice_whose_designs_swatch_takes_the_documents_color_is_added
     s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
     save_coin_design(&mut s);
     // A copy of the document holds the same "Coin"; its "Gold" is another color.
-    let saved = vectorcraft_format::base64_encode(&vectorcraft_format::save_file(&s.doc().unwrap().doc));
+    let saved = vectorwaraq_format::base64_encode(&vectorwaraq_format::save_file(&s.doc().unwrap().doc));
     let id = graph(&mut s, "column");
     s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
     s.execute("graph.column", &json!({"design": "Coin"})).unwrap();
@@ -6462,7 +6462,7 @@ fn a_symbol_pasted_twice_whose_designs_swatch_takes_the_documents_color_is_added
     s.execute("select.set", &json!({"ids": [instance]})).unwrap();
     s.execute("edit.copy", &json!({})).unwrap();
     for conflict in ["merge", "add"] {
-        s.execute("document.open", &json!({"name": format!("{conflict}.vectorcraft"), "dataBase64": saved})).unwrap();
+        s.execute("document.open", &json!({"name": format!("{conflict}.vectorwaraq"), "dataBase64": saved})).unwrap();
         s.execute("swatch.edit", &json!({"name": "Gold", "color": "#0000ff"})).unwrap();
         let r = s.execute("edit.paste", &json!({"swatchConflict": conflict})).unwrap();
         let gold_renamed = r["renamed"].as_array().is_some_and(|a| a.iter().any(|x| x["from"] == "Gold"));
@@ -6551,7 +6551,7 @@ fn a_design_only_a_graph_in_a_symbol_or_a_mask_draws_with_is_not_unused() {
 
 #[test]
 fn a_library_copied_to_user_defined_keeps_its_graph_designs_under_the_loaded_id() {
-    let dir = vectorcraft_testkit::TempDir::new("graph-design-library-user");
+    let dir = vectorwaraq_testkit::TempDir::new("graph-design-library-user");
     let mut s = Session::new();
     s.swatch_libraries.set_user_dir(Some(dir.to_string_lossy().to_string()));
     let loaded = load_coin_library(&mut s);
@@ -6567,8 +6567,8 @@ fn a_library_copied_to_user_defined_keeps_its_graph_designs_under_the_loaded_id(
 
 #[test]
 fn a_swatch_library_file_over_the_size_limit_is_refused_before_it_is_read() {
-    let dir = vectorcraft_testkit::TempDir::new("graph-design-library-size");
-    let path = dir.join("big.vectorcraft");
+    let dir = vectorwaraq_testkit::TempDir::new("graph-design-library-size");
+    let path = dir.join("big.vectorwaraq");
     let f = std::fs::File::create(&path).unwrap();
     f.set_len(((256 << 20) + 1) as u64).unwrap();
     let mut s = Session::new();
@@ -6584,13 +6584,13 @@ fn a_document_with_graph_designs_and_no_swatches_loads_for_its_designs() {
     let mut d = (*src.doc().unwrap().doc).clone();
     d.swatches.clear();
     d.swatch_groups.clear();
-    let p = json!({"dataBase64": vectorcraft_format::base64_encode(&vectorcraft_format::save_file(&d)), "name": "Pills.vectorcraft"});
+    let p = json!({"dataBase64": vectorwaraq_format::base64_encode(&vectorwaraq_format::save_file(&d)), "name": "Pills.vectorwaraq"});
     let mut s = Session::new();
     let r = s.execute("swatch.library.load", &p).unwrap();
     assert_eq!((r["count"].clone(), r["graphDesigns"].clone()), (json!(0), json!(1)));
     // Without graph designs it has nothing to offer.
     d.graph_designs.clear();
-    let p = json!({"dataBase64": vectorcraft_format::base64_encode(&vectorcraft_format::save_file(&d)), "name": "Bare.vectorcraft"});
+    let p = json!({"dataBase64": vectorwaraq_format::base64_encode(&vectorwaraq_format::save_file(&d)), "name": "Bare.vectorwaraq"});
     let e = s.execute("swatch.library.load", &p).unwrap_err().to_string();
     assert!(e.contains("has no swatches of its own"), "{e}");
 }
@@ -6601,7 +6601,7 @@ fn a_design_library_keeps_the_sources_color_for_a_default_swatch_name() {
     src.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
     // A default swatch the source made global and gave another color, used by a design.
     let name = src.doc().unwrap().doc.swatches.iter().find(|w| !w.name.starts_with('[')).unwrap().name.clone();
-    let mine = Paint::solid(vectorcraft_color::Color::rgb(0.1, 0.7, 0.3));
+    let mine = Paint::solid(vectorwaraq_color::Color::rgb(0.1, 0.7, 0.3));
     let (n, p) = (name.clone(), mine.clone());
     src.edit("Change", move |d, _| {
         if let Some(w) = d.swatches.iter_mut().find(|w| w.name == n) {
@@ -6645,14 +6645,14 @@ fn inline_swatch_library_data_over_the_size_limit_is_refused_before_it_is_read()
     let too_big = |p: serde_json::Value| crate::cmd::swatchlib::library_too_big(&p, "swatch.library.load", 3).unwrap();
     assert!(!too_big(json!({"data": "abc"})));
     assert!(too_big(json!({"data": "abcd"})));
-    let b64 = |n: usize| vectorcraft_format::base64_encode(&vec![7u8; n]);
+    let b64 = |n: usize| vectorwaraq_format::base64_encode(&vec![7u8; n]);
     assert!(!too_big(json!({"dataBase64": b64(3)})));
     assert!(too_big(json!({"dataBase64": b64(4)})));
 }
 
 #[test]
 fn a_swatch_library_file_is_read_no_further_than_the_size_limit() {
-    let dir = vectorcraft_testkit::TempDir::new("graph-design-library-bound");
+    let dir = vectorwaraq_testkit::TempDir::new("graph-design-library-bound");
     let path = dir.join("grown.gpl");
     std::fs::write(&path, [b'a'; 9]).unwrap();
     let mut s = Session::new();
@@ -6667,7 +6667,7 @@ fn a_swatch_library_file_is_read_no_further_than_the_size_limit() {
 
 #[test]
 fn reading_the_head_of_a_swatch_library_file_stops_at_the_limit() {
-    let dir = vectorcraft_testkit::TempDir::new("graph-design-library-head");
+    let dir = vectorwaraq_testkit::TempDir::new("graph-design-library-head");
     let path = dir.join("long.gpl");
     std::fs::write(&path, vec![b'a'; 1 << 20]).unwrap();
     // The read the limit check relies on returns the bytes up to one past the limit, not the file.
@@ -6687,9 +6687,9 @@ fn a_library_design_brings_its_symbols_with_their_symbol_options() {
     let inst = src.execute("symbol.new", &opts).unwrap()["id"].as_u64().unwrap();
     src.execute("select.set", &json!({"ids": [inst]})).unwrap();
     src.execute("graph.design", &json!({"new": "Corner Mark"})).unwrap();
-    let bytes = vectorcraft_format::save_file(&src.doc().unwrap().doc);
+    let bytes = vectorwaraq_format::save_file(&src.doc().unwrap().doc);
     let mut s = Session::new();
-    let p = json!({"dataBase64": vectorcraft_format::base64_encode(&bytes), "name": "Corners.vectorcraft"});
+    let p = json!({"dataBase64": vectorwaraq_format::base64_encode(&bytes), "name": "Corners.vectorwaraq"});
     let lib = s.execute("swatch.library.load", &p).unwrap()["library"].as_str().unwrap().to_string();
     s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
     s.execute("graph.design", &json!({"library": lib, "add": "Corner Mark"})).unwrap();
@@ -6707,8 +6707,8 @@ fn designs_and_markers_survive_save_and_open() {
     save_design(&mut s, "Pill");
     let id = graph(&mut s, "line");
     s.execute("graph.marker", &json!({"seriesIndexes": [0], "design": "Pill"})).unwrap();
-    let dir = vectorcraft_testkit::TempDir::new("graph-designs");
-    let path = dir.join("designs.vectorcraft");
+    let dir = vectorwaraq_testkit::TempDir::new("graph-designs");
+    let path = dir.join("designs.vectorwaraq");
     s.execute("document.save", &json!({"path": path})).unwrap();
     s.execute("document.open", &json!({"path": path})).unwrap();
     assert_eq!(s.execute("graph.design", &json!({})).unwrap()["designs"], json!(["Pill"]));
@@ -6716,9 +6716,9 @@ fn designs_and_markers_survive_save_and_open() {
     assert!(serde_json::to_value(GraphSpec::default()).unwrap().get("seriesMarkers").is_none());
     // A design whose art has no area draws the default square.
     let g = GraphSpec { kind: GraphKind::Line, series_markers: vec![Some("Dot".into())], ..GraphSpec::default() };
-    let mut d = vectorcraft_doc::Document::new(800.0, 800.0);
-    let dot = vectorcraft_doc::Node::group(d.alloc_id(), vec![]);
-    d.graph_designs.push(vectorcraft_doc::GraphDesign { name: "Dot".into(), art: std::sync::Arc::new(dot) });
+    let mut d = vectorwaraq_doc::Document::new(800.0, 800.0);
+    let dot = vectorwaraq_doc::Node::group(d.alloc_id(), vec![]);
+    d.graph_designs.push(vectorwaraq_doc::GraphDesign { name: "Dot".into(), art: std::sync::Arc::new(dot) });
     let art = super::generate(&mut d, &g);
     let s0 = art.iter().find(|n| n.extras().series_index == Some(0)).unwrap();
     let marks = s0.children().unwrap();
@@ -6728,9 +6728,9 @@ fn designs_and_markers_survive_save_and_open() {
 
 /// Whether `n` is a square path `side` points across, drawn as the four corners of its bounds (a default point marker
 /// is 5, a default legend swatch 8).
-fn sized(n: &vectorcraft_doc::Node, side: f64) -> bool {
+fn sized(n: &vectorwaraq_doc::Node, side: f64) -> bool {
     let Some(b) = n.geometric_bounds() else { return false };
-    let square = matches!(&n.kind, NodeKind::Path { path, .. } if *path == vectorcraft_geom::shapes::rectangle(b));
+    let square = matches!(&n.kind, NodeKind::Path { path, .. } if *path == vectorwaraq_geom::shapes::rectangle(b));
     square && (b.width() - side).abs() < 1e-6 && (b.height() - side).abs() < 1e-6
 }
 
@@ -6799,15 +6799,15 @@ fn designs_too_big_for_a_graph_are_refused_and_drawn_as_squares() {
 
 #[test]
 fn a_files_designs_are_tidied() {
-    let mut d = vectorcraft_doc::Document::new(100.0, 100.0);
-    let art = |d: &mut vectorcraft_doc::Document| std::sync::Arc::new(vectorcraft_doc::Node::group(d.alloc_id(), vec![]));
-    let mut graphy = vectorcraft_doc::Node::group(d.alloc_id(), vec![]);
+    let mut d = vectorwaraq_doc::Document::new(100.0, 100.0);
+    let art = |d: &mut vectorwaraq_doc::Document| std::sync::Arc::new(vectorwaraq_doc::Node::group(d.alloc_id(), vec![]));
+    let mut graphy = vectorwaraq_doc::Node::group(d.alloc_id(), vec![]);
     graphy.extras_mut().graph = Some(Box::new(GraphSpec::default()));
     for name in ["  A\u{7}  ", "A", "", "   ", &"x".repeat(100)] {
         let a = art(&mut d);
-        d.graph_designs.push(vectorcraft_doc::GraphDesign { name: name.into(), art: a });
+        d.graph_designs.push(vectorwaraq_doc::GraphDesign { name: name.into(), art: a });
     }
-    d.graph_designs.push(vectorcraft_doc::GraphDesign { name: "G".into(), art: std::sync::Arc::new(graphy) });
+    d.graph_designs.push(vectorwaraq_doc::GraphDesign { name: "G".into(), art: std::sync::Arc::new(graphy) });
     d.tidy_graph_designs();
     let names: Vec<_> = d.graph_designs.iter().map(|x| x.name.clone()).collect();
     assert_eq!(names, ["A".to_string(), "x".repeat(64), "G".to_string()]);
@@ -6932,11 +6932,11 @@ fn one_series(s: &mut Session, ty: &str, values: &[f64]) -> NodeId {
 }
 
 /// The bounds of the backmost object (the frame) of each copy of a design inside `n`, a column drawn with it.
-fn frames(n: &vectorcraft_doc::Node) -> Vec<vectorcraft_geom::Rect> {
+fn frames(n: &vectorwaraq_doc::Node) -> Vec<vectorwaraq_geom::Rect> {
     n.children().unwrap().iter().filter_map(|c| c.children()?.first()?.geometric_bounds()).collect()
 }
 
-fn near(a: vectorcraft_geom::Rect, b: [f64; 4]) -> bool {
+fn near(a: vectorwaraq_geom::Rect, b: [f64; 4]) -> bool {
     [a.x0 - b[0], a.y0 - b[1], a.x1 - b[2], a.y1 - b[3]].iter().all(|d| d.abs() < 1e-6)
 }
 
@@ -6958,24 +6958,24 @@ fn a_repeating_column_design_stacks_a_copy_per_ten_and_chops_or_scales_the_last(
     assert!(near(copies[0], at(260.0, 300.0)) && near(copies[1], at(220.0, 260.0)) && near(copies[2], at(180.0, 220.0)), "{copies:?}");
     let NodeKind::Group { clip: true, children } = &parts[3].kind else { panic!("the last copy is clipped: {:?}", parts[3].kind) };
     assert!(near(frames(&parts[3])[0], at(140.0, 180.0)), "a whole copy");
-    let (clip, copy) = (children[0].geometric_bounds().unwrap(), vectorcraft_render::painted_bounds(&s.doc().unwrap().doc, &children[1]).unwrap());
+    let (clip, copy) = (children[0].geometric_bounds().unwrap(), vectorwaraq_render::painted_bounds(&s.doc().unwrap().doc, &children[1]).unwrap());
     assert_eq!(clip.y0, 160.0, "cut off at the value");
     // Its sides and its foot, strokes included, are not cut.
     assert!(clip.x0 <= copy.x0 && clip.x1 >= copy.x1 && clip.y1 >= copy.y1 && copy.x0 < plain.x0, "{clip:?} {copy:?}");
     // Nor is the brush art of a brushed path inside a group of the design.
-    let mut d = vectorcraft_doc::Document::new(800.0, 800.0);
-    let square = |x0: f64, x1: f64| vectorcraft_geom::shapes::rectangle(vectorcraft_geom::Rect::new(x0, 0.0, x1, 10.0));
-    let frame = vectorcraft_doc::Node::path(d.alloc_id(), square(0.0, 10.0), vectorcraft_doc::Appearance::basic(Paint::None, Paint::None, 0.0));
-    let mut look = vectorcraft_doc::Appearance::basic(Paint::None, Paint::solid(vectorcraft_color::Color::BLACK), 1.0);
+    let mut d = vectorwaraq_doc::Document::new(800.0, 800.0);
+    let square = |x0: f64, x1: f64| vectorwaraq_geom::shapes::rectangle(vectorwaraq_geom::Rect::new(x0, 0.0, x1, 10.0));
+    let frame = vectorwaraq_doc::Node::path(d.alloc_id(), square(0.0, 10.0), vectorwaraq_doc::Appearance::basic(Paint::None, Paint::None, 0.0));
+    let mut look = vectorwaraq_doc::Appearance::basic(Paint::None, Paint::solid(vectorwaraq_color::Color::BLACK), 1.0);
     for item in &mut look.items {
-        if let vectorcraft_doc::AppearanceItem::Stroke(st) = item {
+        if let vectorwaraq_doc::AppearanceItem::Stroke(st) = item {
             st.brush = Some("Wide".into());
         }
     }
-    let brushed = vectorcraft_doc::Node::path(d.alloc_id(), square(4.0, 6.0), look);
-    let inner = vectorcraft_doc::Node::group(d.alloc_id(), vec![std::sync::Arc::new(brushed)]);
-    let art = vectorcraft_doc::Node::group(d.alloc_id(), vec![std::sync::Arc::new(frame), std::sync::Arc::new(inner)]);
-    d.graph_designs.push(vectorcraft_doc::GraphDesign { name: "Brushed".into(), art: std::sync::Arc::new(art) });
+    let brushed = vectorwaraq_doc::Node::path(d.alloc_id(), square(4.0, 6.0), look);
+    let inner = vectorwaraq_doc::Node::group(d.alloc_id(), vec![std::sync::Arc::new(brushed)]);
+    let art = vectorwaraq_doc::Node::group(d.alloc_id(), vec![std::sync::Arc::new(frame), std::sync::Arc::new(inner)]);
+    d.graph_designs.push(vectorwaraq_doc::GraphDesign { name: "Brushed".into(), art: std::sync::Arc::new(art) });
     let options = ColumnDesign { design: "Brushed".into(), column_type: ColumnType::Repeating, ..ColumnDesign::default() };
     let g =
         GraphSpec { rows: vec![vec![35.0]], axis_min: Some(0.0), axis_max: Some(50.0), series_columns: vec![Some(options)], ..GraphSpec::default() };
@@ -6986,8 +6986,8 @@ fn a_repeating_column_design_stacks_a_copy_per_ten_and_chops_or_scales_the_last(
     let clip = children[0].geometric_bounds().unwrap();
     let mut reach = None;
     children[1].walk(&mut |n| {
-        if vectorcraft_brush::has_brush(n) {
-            reach = vectorcraft_render::painted_bounds(&d, n);
+        if vectorwaraq_brush::has_brush(n) {
+            reach = vectorwaraq_render::painted_bounds(&d, n);
         }
     });
     let reach = reach.unwrap();
@@ -7125,8 +7125,8 @@ fn column_designs_survive_save_and_open_and_follow_their_design() {
     assert!(series_parts(&s, id, 1).iter().all(|n| matches!(n.kind, NodeKind::Path { .. })), "the line series");
     let v = s.execute("graph.column", &json!({"id": id.0, "seriesIndexes": [0]})).unwrap();
     assert_eq!(v, json!({"designs": ["Coin"], "design": "Coin", "columnType": "repeating", "each": 2.5, "fractions": "scale"}));
-    let dir = vectorcraft_testkit::TempDir::new("graph-column-designs");
-    let path = dir.join("columns.vectorcraft");
+    let dir = vectorwaraq_testkit::TempDir::new("graph-column-designs");
+    let path = dir.join("columns.vectorwaraq");
     s.execute("document.save", &json!({"path": path})).unwrap();
     s.execute("document.open", &json!({"path": path})).unwrap();
     let options = ColumnDesign { design: "Coin".into(), column_type: ColumnType::Repeating, each: 2.5, fractions: Fractions::Scale };
@@ -7185,7 +7185,7 @@ fn graph_column_params_are_checked_and_designs_too_big_are_drawn_plain() {
     let bounds = columns[0].geometric_bounds();
     let height = bounds.map(|b| b.height());
     assert!(height.is_some_and(|h| (h - 140.0).abs() < 1e-6), "the column has the value's height: {height:?}");
-    let rectangle = bounds.map(vectorcraft_geom::shapes::rectangle);
+    let rectangle = bounds.map(vectorwaraq_geom::shapes::rectangle);
     assert!(matches!(&columns[0].kind, NodeKind::Path { path, .. } if Some(path) == rectangle.as_ref()), "the plain column is a rectangle");
     // Columns of 0 on a value axis from 10,000 to 10,001 run 2,000,000 points from the clamped zero line: a copy each
     // 0.1 is past the budget too.
@@ -7209,14 +7209,14 @@ fn graph_column_params_are_checked_and_designs_too_big_are_drawn_plain() {
 /// A column design with totals: a 10 × 10 rectangle at the back, type "%31" set from 2 points above its top, and a
 /// group of type "Votes" inside it and type "%02 and %00" set from 4 points below it, with a horizontal guide line 5
 /// points from the top when `guide`, saved as `name`. Returns the points the two totals are set from.
-fn save_totals_design(s: &mut Session, name: &str, guide: bool) -> [vectorcraft_geom::Point; 2] {
+fn save_totals_design(s: &mut Session, name: &str, guide: bool) -> [vectorwaraq_geom::Point; 2] {
     let id_of = |v: serde_json::Value| v["id"].as_u64().unwrap();
     let frame = id_of(s.execute("shape.rectangle", &json!({"x": 600, "y": 600, "width": 10, "height": 10})).unwrap());
     let above = id_of(s.execute("text.create", &json!({"x": 600, "y": 598, "text": "%31", "size": 4})).unwrap());
     let votes = id_of(s.execute("text.create", &json!({"x": 601, "y": 606, "text": "Votes", "size": 3})).unwrap());
     let below = id_of(s.execute("text.create", &json!({"x": 600, "y": 614, "text": "%02 and %00", "size": 4})).unwrap());
     let origin = |s: &Session, id: u64| match &s.doc().unwrap().doc.node(NodeId(id)).unwrap().kind {
-        NodeKind::Text(t) => t.xf * vectorcraft_geom::Point::ZERO,
+        NodeKind::Text(t) => t.xf * vectorwaraq_geom::Point::ZERO,
         k => panic!("type: {k:?}"),
     };
     let points = [origin(s, above), origin(s, below)];
@@ -7235,7 +7235,7 @@ fn save_totals_design(s: &mut Session, name: &str, guide: bool) -> [vectorcraft_
 }
 
 /// The text of each piece of type inside `n`, in paint order.
-fn texts_in(n: &vectorcraft_doc::Node) -> Vec<String> {
+fn texts_in(n: &vectorwaraq_doc::Node) -> Vec<String> {
     let mut out = vec![];
     n.walk(&mut |c| {
         if let NodeKind::Text(t) = &c.kind {
@@ -7246,21 +7246,21 @@ fn texts_in(n: &vectorcraft_doc::Node) -> Vec<String> {
 }
 
 /// The type among `nodes`, each as its text and the point it is set from; each must be type at its own size.
-fn totals_of(nodes: &[std::sync::Arc<vectorcraft_doc::Node>]) -> Vec<(String, vectorcraft_geom::Point)> {
+fn totals_of(nodes: &[std::sync::Arc<vectorwaraq_doc::Node>]) -> Vec<(String, vectorwaraq_geom::Point)> {
     nodes
         .iter()
         .map(|n| match &n.kind {
             NodeKind::Text(t) => {
                 let [a, b, c, d, x, y] = t.xf.as_coeffs();
                 assert_eq!([a, b, c, d], [1.0, 0.0, 0.0, 1.0], "a total keeps its size: {:?}", t.xf);
-                (t.plain_text(), vectorcraft_geom::Point::new(x, y))
+                (t.plain_text(), vectorwaraq_geom::Point::new(x, y))
             }
             k => panic!("a total: {k:?}"),
         })
         .collect()
 }
 
-fn close(a: vectorcraft_geom::Point, b: vectorcraft_geom::Point) -> bool {
+fn close(a: vectorwaraq_geom::Point, b: vectorwaraq_geom::Point) -> bool {
     (a - b).hypot() < 1e-6
 }
 
@@ -7279,7 +7279,7 @@ fn column_design_totals_show_each_columns_value_at_their_own_size() {
             assert_eq!(texts_in(&children[0]), ["Votes"]);
             let frame = frames(column)[0];
             let (sx, sy) = (frame.width() / 10.0, frame.height() / 10.0);
-            let at = |p: vectorcraft_geom::Point| vectorcraft_geom::Point::new(frame.x0 + (p.x - 600.0) * sx, frame.y0 + (p.y - 600.0) * sy);
+            let at = |p: vectorwaraq_geom::Point| vectorwaraq_geom::Point::new(frame.x0 + (p.x - 600.0) * sx, frame.y0 + (p.y - 600.0) * sy);
             let totals = totals_of(&children[1..]);
             assert_eq!(totals.iter().map(|(t, _)| t.as_str()).collect::<Vec<_>>(), want);
             // Each set from where the design's copy puts the point it was set from.
@@ -7301,7 +7301,7 @@ fn column_design_totals_show_each_columns_value_at_their_own_size() {
     let bar = series_parts(&s, bars, 0)[0].clone();
     let frame = frames(&bar)[0];
     let (sx, sy) = (frame.width() / 10.0, frame.height() / 10.0);
-    let at = |p: vectorcraft_geom::Point| vectorcraft_geom::Point::new(frame.x0 + (p.x - 600.0) * sx, frame.y0 + (p.y - 600.0) * sy);
+    let at = |p: vectorwaraq_geom::Point| vectorwaraq_geom::Point::new(frame.x0 + (p.x - 600.0) * sx, frame.y0 + (p.y - 600.0) * sy);
     let totals = totals_of(&bar.children().unwrap()[1..]);
     assert_eq!(totals.iter().map(|(t, _)| t.as_str()).collect::<Vec<_>>(), ["-015.0", "-15.00 and -15"]);
     assert!((frame.x1 - 250.0).abs() < 1e-6 && close(totals[0].1, at(above)) && close(totals[1].1, at(below)), "{totals:?} {frame:?}");
@@ -7338,7 +7338,7 @@ fn a_repeating_design_shows_its_totals_once_at_the_value_end_and_a_sliding_one_b
     assert!(children[..4].iter().all(|c| texts_in(c) == ["Votes"]));
     // Set as in a whole copy that ends at the value: 40 points tall from y 160, as wide as the column.
     let sx = plain.width() / 10.0;
-    let at = |p: vectorcraft_geom::Point| vectorcraft_geom::Point::new(plain.x0 + (p.x - 600.0) * sx, 160.0 + (p.y - 600.0) * 4.0);
+    let at = |p: vectorwaraq_geom::Point| vectorwaraq_geom::Point::new(plain.x0 + (p.x - 600.0) * sx, 160.0 + (p.y - 600.0) * 4.0);
     let totals = totals_of(&children[4..]);
     assert_eq!(totals.iter().map(|(t, _)| t.as_str()).collect::<Vec<_>>(), ["035.0", "35.00 and 35"]);
     assert!(close(totals[0].1, at(above)) && close(totals[1].1, at(below)), "{totals:?}");
@@ -7350,20 +7350,20 @@ fn a_repeating_design_shows_its_totals_once_at_the_value_end_and_a_sliding_one_b
     assert_eq!(children.len(), 4, "two halves and two totals: {children:?}");
     let k = (140.0 - 5.0 * sx) / 5.0;
     let totals = totals_of(&children[2..]);
-    let kept = vectorcraft_geom::Point::new(plain.x0 + (above.x - 600.0) * sx, 160.0 + (above.y - 600.0) * sx);
-    let stretched = vectorcraft_geom::Point::new(plain.x0 + (below.x - 600.0) * sx, 300.0 + (below.y - 610.0) * k);
+    let kept = vectorwaraq_geom::Point::new(plain.x0 + (above.x - 600.0) * sx, 160.0 + (above.y - 600.0) * sx);
+    let stretched = vectorwaraq_geom::Point::new(plain.x0 + (below.x - 600.0) * sx, 300.0 + (below.y - 610.0) * k);
     assert!(close(totals[0].1, kept) && close(totals[1].1, stretched), "{totals:?} {kept:?} {stretched:?}");
     // A total's pattern fill moves with it.
-    let mut d = vectorcraft_doc::Document::new(800.0, 800.0);
-    let square = vectorcraft_geom::shapes::rectangle(vectorcraft_geom::Rect::new(0.0, 0.0, 10.0, 10.0));
-    let frame = vectorcraft_doc::Node::path(d.alloc_id(), square, vectorcraft_doc::Appearance::basic(Paint::None, Paint::None, 0.0));
-    let origin = vectorcraft_geom::Point::new(0.0, -2.0);
-    let t = vectorcraft_doc::TextObject::point(origin, "%00", CharStyle::default());
-    let mut total = vectorcraft_doc::Node::new(d.alloc_id(), NodeKind::Text(Box::new(t)));
-    let dots = Paint::Pattern { pattern: "Dots".into(), xf: vectorcraft_geom::Affine::IDENTITY };
-    total.appearance = vectorcraft_doc::Appearance::basic(dots, Paint::None, 0.0).into();
-    let art = vectorcraft_doc::Node::group(d.alloc_id(), vec![std::sync::Arc::new(frame), std::sync::Arc::new(total)]);
-    d.graph_designs.push(vectorcraft_doc::GraphDesign { name: "Dotted".into(), art: std::sync::Arc::new(art) });
+    let mut d = vectorwaraq_doc::Document::new(800.0, 800.0);
+    let square = vectorwaraq_geom::shapes::rectangle(vectorwaraq_geom::Rect::new(0.0, 0.0, 10.0, 10.0));
+    let frame = vectorwaraq_doc::Node::path(d.alloc_id(), square, vectorwaraq_doc::Appearance::basic(Paint::None, Paint::None, 0.0));
+    let origin = vectorwaraq_geom::Point::new(0.0, -2.0);
+    let t = vectorwaraq_doc::TextObject::point(origin, "%00", CharStyle::default());
+    let mut total = vectorwaraq_doc::Node::new(d.alloc_id(), NodeKind::Text(Box::new(t)));
+    let dots = Paint::Pattern { pattern: "Dots".into(), xf: vectorwaraq_geom::Affine::IDENTITY };
+    total.appearance = vectorwaraq_doc::Appearance::basic(dots, Paint::None, 0.0).into();
+    let art = vectorwaraq_doc::Node::group(d.alloc_id(), vec![std::sync::Arc::new(frame), std::sync::Arc::new(total)]);
+    d.graph_designs.push(vectorwaraq_doc::GraphDesign { name: "Dotted".into(), art: std::sync::Arc::new(art) });
     let options = ColumnDesign { design: "Dotted".into(), ..ColumnDesign::default() };
     let g =
         GraphSpec { rows: vec![vec![35.0]], axis_min: Some(0.0), axis_max: Some(50.0), series_columns: vec![Some(options)], ..GraphSpec::default() };
@@ -7415,7 +7415,7 @@ fn totals_inside_a_group_with_a_look_of_its_own_show_the_value_where_they_are() 
     let masked = one_series(&mut s, "column", &[35.0]);
     s.execute("graph.column", &json!({"id": masked.0, "design": "Masked"})).unwrap();
     let parts = series_parts(&s, masked, 0);
-    let clip_groups = |n: &vectorcraft_doc::Node| {
+    let clip_groups = |n: &vectorwaraq_doc::Node| {
         let mut out = vec![];
         n.walk(&mut |c| {
             if let NodeKind::Group { clip: true, children } = &c.kind {
@@ -7496,16 +7496,16 @@ fn totals_take_their_places_from_the_two_digits_after_the_percent_sign() {
     }
     // Each `%` and two digits, left to right; any other `%` stays.
     let style = CharStyle::default;
-    let mut t = vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::ZERO, "%31 and %%12, %1x, 50%", style());
+    let mut t = vectorwaraq_doc::TextObject::point(vectorwaraq_geom::Point::ZERO, "%31 and %%12, %1x, 50%", style());
     assert!(super::fill_totals(&mut t, 7.25));
     assert_eq!(t.plain_text(), "007.3 and %7.25, %1x, 50%");
     // A total split between two runs takes the style of its `%`.
     let (small, big) = (CharStyle { size: 10.0, ..style() }, CharStyle { size: 20.0, ..style() });
-    t.runs = vec![vectorcraft_doc::TextRun::new("a %3", small), vectorcraft_doc::TextRun::new("1 b", big)];
+    t.runs = vec![vectorwaraq_doc::TextRun::new("a %3", small), vectorwaraq_doc::TextRun::new("1 b", big)];
     assert!(super::fill_totals(&mut t, 7.25));
     assert_eq!(t.runs.iter().map(|r| (r.text.as_str(), r.style.size)).collect::<Vec<_>>(), [("a 007.3", 10.0), (" b", 20.0)]);
     // Type without a total is left as it is.
-    let mut t = vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::ZERO, "Votes: 50%", style());
+    let mut t = vectorwaraq_doc::TextObject::point(vectorwaraq_geom::Point::ZERO, "Votes: 50%", style());
     assert!(!super::fill_totals(&mut t, 7.25));
     assert_eq!(t.plain_text(), "Votes: 50%");
 }
@@ -7646,7 +7646,7 @@ fn legends_in_wedges_put_the_series_labels_inside_the_pie() {
     // The labels are drawn over the wedges, and on the black first wedge in white.
     let order: Vec<_> = n.children().unwrap().iter().map(|c| c.name.clone().unwrap_or_default()).collect();
     assert_eq!(order.last().map(String::as_str), Some("Legend"), "{order:?}");
-    let colour = |l: &vectorcraft_doc::Node| match &l.kind {
+    let colour = |l: &vectorwaraq_doc::Node| match &l.kind {
         NodeKind::Text(t) => t.runs[0].style.fill.color().unwrap().to_hex(),
         _ => panic!(),
     };
@@ -7657,13 +7657,13 @@ fn legends_in_wedges_put_the_series_labels_inside_the_pie() {
     s.execute("graph.setType", &json!({"legend": true})).unwrap();
     assert!(!spec(&s, id).pie_legend_in_wedges);
     assert!(s.execute("graph.setType", &json!({"pieLegend": "inside"})).is_err());
-    let dir = vectorcraft_testkit::TempDir::new("graph-pie");
-    let path = dir.join("pie.vectorcraft");
+    let dir = vectorwaraq_testkit::TempDir::new("graph-pie");
+    let path = dir.join("pie.vectorwaraq");
     s.execute("graph.setType", &json!({"pieLegend": "wedges", "piePosition": "stacked", "pieSort": "all"})).unwrap();
     s.execute("document.save", &json!({"path": path})).unwrap();
     s.execute("document.open", &json!({"path": path})).unwrap();
     let g = spec(&s, id);
-    assert_eq!((g.pie_legend_in_wedges, g.pie_position, g.pie_sort), (true, vectorcraft_doc::PiePosition::Stacked, vectorcraft_doc::PieSort::All));
+    assert_eq!((g.pie_legend_in_wedges, g.pie_position, g.pie_sort), (true, vectorwaraq_doc::PiePosition::Stacked, vectorwaraq_doc::PieSort::All));
     let v = serde_json::to_value(GraphSpec::default()).unwrap();
     for k in ["pieLegendInWedges", "piePosition", "pieSort"] {
         assert!(v.get(k).is_none(), "{k}");
@@ -7799,8 +7799,8 @@ fn the_legend_across_top_runs_in_rows_above_the_plot() {
     assert!(ys.iter().all(|y| *y + 8.0 <= 100.0 - 8.0 + 1e-6), "{ys:?}");
     let xs: Vec<f64> = (0..6).map(|i| swatch(&s, i).x1).collect();
     assert!(xs.iter().all(|x| *x <= 400.0), "{xs:?}");
-    let dir = vectorcraft_testkit::TempDir::new("graph-top");
-    let path = dir.join("top.vectorcraft");
+    let dir = vectorwaraq_testkit::TempDir::new("graph-top");
+    let path = dir.join("top.vectorwaraq");
     s.execute("graph.setType", &json!({"dropShadow": true})).unwrap();
     s.execute("document.save", &json!({"path": path})).unwrap();
     s.execute("document.open", &json!({"path": path})).unwrap();
@@ -7921,8 +7921,8 @@ fn filled_lines_are_bands_in_the_series_colour() {
     s.execute("paint.setFill", &json!({"ids": [grp.0], "color": "#ff0000"})).unwrap();
     s.execute("graph.setData", &json!({"id": id.0, "rows": [[2], [3], [2]]})).unwrap();
     assert_eq!(series_parts(&s, id, 0)[0].appearance.fill_paint().color().unwrap().to_hex(), "#ff0000");
-    let dir = vectorcraft_testkit::TempDir::new("graph-filled");
-    let path = dir.join("filled.vectorcraft");
+    let dir = vectorwaraq_testkit::TempDir::new("graph-filled");
+    let path = dir.join("filled.vectorwaraq");
     s.execute("graph.setType", &json!({"firstRowInFront": true, "firstColumnInFront": true})).unwrap();
     s.execute("document.save", &json!({"path": path})).unwrap();
     s.execute("document.open", &json!({"path": path})).unwrap();
@@ -7995,8 +7995,8 @@ fn filled_lines_take_a_line_width() {
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(spec(&s, id).line_width, Some(8.0));
     // Kept through save and open.
-    let dir = vectorcraft_testkit::TempDir::new("graph-line-width");
-    let path = dir.join("width.vectorcraft");
+    let dir = vectorwaraq_testkit::TempDir::new("graph-line-width");
+    let path = dir.join("width.vectorwaraq");
     s.execute("document.save", &json!({"path": path})).unwrap();
     s.execute("document.open", &json!({"path": path})).unwrap();
     assert_eq!(spec(&s, id).line_width, Some(8.0));
@@ -8063,14 +8063,14 @@ fn formatting_the_whole_graphs_text_survives_it_being_drawn_again() {
     s.execute("edit.undo", &json!({})).unwrap();
     assert!(spec(&s, id).label_styles.values.is_some());
     s.execute("edit.undo", &json!({})).unwrap();
-    assert_eq!(spec(&s, id).label_styles, vectorcraft_doc::LabelStyles::default());
+    assert_eq!(spec(&s, id).label_styles, vectorwaraq_doc::LabelStyles::default());
 }
 
 /// An anti-aliasing method given to one category label is kept for every category label when the graph is drawn
 /// again, through save and open, and undoes with the change.
 #[test]
 fn a_graph_labels_anti_aliasing_method_survives_it_being_drawn_again() {
-    use vectorcraft_doc::text::TypeAntiAlias;
+    use vectorwaraq_doc::text::TypeAntiAlias;
     let methods = |s: &Session, id: NodeId| -> Vec<(String, TypeAntiAlias)> {
         let n = s.doc().unwrap().doc.node(id).unwrap().clone();
         let mut out = vec![];
@@ -8098,8 +8098,8 @@ fn a_graph_labels_anti_aliasing_method_survives_it_being_drawn_again() {
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(spec(&s, id).label_styles.categories_anti_alias, None);
     s.execute("edit.redo", &json!({})).unwrap();
-    let dir = vectorcraft_testkit::TempDir::new("graph-label-anti-alias");
-    let path = dir.join("labels.vectorcraft");
+    let dir = vectorwaraq_testkit::TempDir::new("graph-label-anti-alias");
+    let path = dir.join("labels.vectorwaraq");
     s.execute("document.save", &json!({"path": path})).unwrap();
     s.execute("document.open", &json!({"path": path})).unwrap();
     assert_eq!(spec(&s, id).label_styles.categories_anti_alias, Some(TypeAntiAlias::Strong));
@@ -8142,8 +8142,8 @@ fn formatting_one_label_keeps_that_kind_of_label() {
     assert_eq!(look("0").2, "#0000ff", "every value axis number");
     assert_eq!(look("0").1, 9.0);
     // Kept through save and open; nothing written when unset.
-    let dir = vectorcraft_testkit::TempDir::new("graph-labels");
-    let path = dir.join("labels.vectorcraft");
+    let dir = vectorwaraq_testkit::TempDir::new("graph-labels");
+    let path = dir.join("labels.vectorwaraq");
     s.execute("document.save", &json!({"path": path})).unwrap();
     s.execute("document.open", &json!({"path": path})).unwrap();
     assert_eq!(spec(&s, id).label_styles.categories.as_ref().unwrap().size, 14.0);
@@ -8308,7 +8308,7 @@ fn a_graph_left_with_only_its_labels_leaves_the_plot_in_place() {
         s.execute("select.set", &json!({"ids": art})).unwrap();
         s.execute("edit.clear", &json!({})).unwrap();
         let left = s.doc().unwrap().doc.node(id).unwrap().clone();
-        assert_eq!(vectorcraft_doc::graph::graph_art_without_type(left.children().unwrap()), line, "{:#?}", left.children());
+        assert_eq!(vectorwaraq_doc::graph::graph_art_without_type(left.children().unwrap()), line, "{:#?}", left.children());
         s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
         s.execute("text.setStyle", &json!({"size": 20})).unwrap();
         s.execute("graph.setData", &json!({"id": id.0, "csv": ",2024,2025\nQ1,3,2\nQ2,5,4\nQ3,-1,6"})).unwrap();
@@ -8351,13 +8351,13 @@ fn a_graph_saved_with_only_its_whole_bounds_and_left_with_a_line_keeps_its_plot(
 #[test]
 fn a_clipping_group_holding_type_is_measured_on_its_clip() {
     use std::sync::Arc;
-    use vectorcraft_doc::graph::graph_art_without_type as measure;
-    use vectorcraft_geom::Affine;
+    use vectorwaraq_doc::graph::graph_art_without_type as measure;
+    use vectorwaraq_geom::Affine;
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
     let id = graph(&mut s, "column");
     let n = s.doc().unwrap().doc.node(id).unwrap().clone();
-    let label: Arc<vectorcraft_doc::Node> =
+    let label: Arc<vectorwaraq_doc::Node> =
         group(&n, "Legend").children().unwrap().iter().find(|c| matches!(c.kind, NodeKind::Text(_))).unwrap().clone();
     let mut paths = vec![];
     n.walk(&mut |c| {
@@ -8366,10 +8366,10 @@ fn a_clipping_group_holding_type_is_measured_on_its_clip() {
         }
     });
     let (clip, art) = (Arc::new(paths[0].clone()), paths[1].clone());
-    let clipped = |dx: f64, first: Arc<vectorcraft_doc::Node>, second: Arc<vectorcraft_doc::Node>| {
+    let clipped = |dx: f64, first: Arc<vectorwaraq_doc::Node>, second: Arc<vectorwaraq_doc::Node>| {
         let mut far = art.clone();
         far.transform(Affine::translate((dx, 0.0)), false);
-        let mut g = vectorcraft_doc::Node::group(NodeId(999_999), vec![first, second, Arc::new(far)]);
+        let mut g = vectorwaraq_doc::Node::group(NodeId(999_999), vec![first, second, Arc::new(far)]);
         if let NodeKind::Group { clip, .. } = &mut g.kind {
             *clip = true;
         }
@@ -8380,7 +8380,7 @@ fn a_clipping_group_holding_type_is_measured_on_its_clip() {
     // A clip that is type leaves the other art to measure.
     assert_ne!(clipped(500.0, label.clone(), clip.clone()), clipped(900.0, label.clone(), clip.clone()));
     // A clip that is a clipping group holding type in its clipped art is measured on its own clip.
-    let mut inner = vectorcraft_doc::Node::group(NodeId(999_998), vec![clip.clone(), label.clone()]);
+    let mut inner = vectorwaraq_doc::Node::group(NodeId(999_998), vec![clip.clone(), label.clone()]);
     if let NodeKind::Group { clip, .. } = &mut inner.kind {
         *clip = true;
     }
@@ -8388,7 +8388,7 @@ fn a_clipping_group_holding_type_is_measured_on_its_clip() {
     assert_eq!(clipped(500.0, inner.clone(), label.clone()), clip.geometric_bounds());
     assert_eq!(clipped(500.0, inner.clone(), label.clone()), clipped(900.0, inner.clone(), label.clone()));
     // A blend holding type is measured whole, as it is drawn.
-    let blend = vectorcraft_doc::Node::new(NodeId(999_997), NodeKind::Blend { children: vec![clip.clone(), label.clone()], spec: Box::default() });
+    let blend = vectorwaraq_doc::Node::new(NodeId(999_997), NodeKind::Blend { children: vec![clip.clone(), label.clone()], spec: Box::default() });
     assert_eq!(measure(&[Arc::new(blend.clone())]), blend.geometric_bounds());
 }
 
@@ -8401,7 +8401,7 @@ fn a_graph_whose_art_without_type_kept_no_width_still_follows_a_move() {
     let rect = spec(&s, id).rect;
     let mut flat = spec(&s, id);
     let art = flat.placed_art.unwrap();
-    flat.placed_art = Some(vectorcraft_geom::Rect::new(art.x0, art.y0, art.x0, art.y1));
+    flat.placed_art = Some(vectorwaraq_geom::Rect::new(art.x0, art.y0, art.x0, art.y1));
     std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc).node_mut(id).unwrap().extras_mut().graph = Some(Box::new(flat));
     s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
     s.execute("object.move", &json!({"dx": 25, "dy": 5})).unwrap();
@@ -8446,8 +8446,8 @@ fn redrawn_label_rows(s: &mut Session, id: NodeId) -> Vec<(String, RowLooks, f32
                     .iter()
                     .map(|it| {
                         let w = match it {
-                            vectorcraft_doc::AppearanceItem::Stroke(st) => st.width,
-                            vectorcraft_doc::AppearanceItem::Fill(_) => 0.0,
+                            vectorwaraq_doc::AppearanceItem::Stroke(st) => st.width,
+                            vectorwaraq_doc::AppearanceItem::Fill(_) => 0.0,
                         };
                         (it.is_fill(), it.paint().color().map(|c| c.to_hex()).unwrap_or_default(), it.opacity(), w)
                     })
@@ -8489,13 +8489,13 @@ fn appearance_rows_on_one_label_are_kept_for_its_kind() {
     assert_ne!(kept.paint.stroke.and_then(|p| p.color()).map(|c| c.to_hex()), Some("#0000ff".into()));
     assert_eq!(kept.paint.stroke_width, Some(1.0));
     s.execute("edit.redo", &json!({})).unwrap();
-    let path = vectorcraft_testkit::temp_dir("graph-label-rows").join("labels.vectorcraft");
+    let path = vectorwaraq_testkit::temp_dir("graph-label-rows").join("labels.vectorwaraq");
     s.execute("document.save", &json!({"path": path})).unwrap();
     s.execute("document.open", &json!({"path": path})).unwrap();
     let g = spec(&s, id);
     assert_eq!(g.label_styles.categories_rows.unwrap().paint.fill_opacity, Some(0.5));
     assert_eq!(g.label_styles.values_rows.unwrap().paint.stroke_width, Some(2.0));
-    assert!(serde_json::to_value(vectorcraft_doc::LabelStyles::default()).unwrap().as_object().unwrap().is_empty());
+    assert!(serde_json::to_value(vectorwaraq_doc::LabelStyles::default()).unwrap().as_object().unwrap().is_empty());
 }
 
 /// Removing a label's rows, clearing its appearance or hiding its row leaves its kind with what the label then shows.
@@ -8586,13 +8586,13 @@ fn kept_label_rows_from_a_file_stay_in_range() {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
     let id = graph(&mut s, "column");
-    let paint = |hex: &str| serde_json::to_value(Paint::solid(vectorcraft_color::Color::from_hex(hex).unwrap())).unwrap();
+    let paint = |hex: &str| serde_json::to_value(Paint::solid(vectorwaraq_color::Color::from_hex(hex).unwrap())).unwrap();
     let saved = json!({"legendRows": {
         "fill": paint("#ff0000"), "fillOpacity": 7.0,
         "stroke": paint("#0000ff"), "strokeWidth": 1e9, "strokeOpacity": -2.0,
         "opacity": -3.0, "below": 9,
     }});
-    let styles: vectorcraft_doc::LabelStyles = serde_json::from_value(saved).unwrap();
+    let styles: vectorwaraq_doc::LabelStyles = serde_json::from_value(saved).unwrap();
     s.edit("rows", |d, _| {
         d.node_mut(id).unwrap().extras_mut().graph.as_deref_mut().unwrap().label_styles = styles;
         Ok(())
@@ -8604,7 +8604,7 @@ fn kept_label_rows_from_a_file_stay_in_range() {
 }
 
 /// Label `text` of group `grp` of graph `id`.
-fn label_node(s: &Session, id: NodeId, grp: &str, text: &str) -> vectorcraft_doc::Node {
+fn label_node(s: &Session, id: NodeId, grp: &str, text: &str) -> vectorwaraq_doc::Node {
     s.doc().unwrap().doc.node(text_id(s, id, grp, text)).unwrap().clone()
 }
 
@@ -8672,13 +8672,13 @@ fn the_last_label_of_a_kind_edited_together_sets_what_it_keeps() {
 /// fill row, Q2 a hidden red fill row under a green one, and Q1's row is then painted blue, which the kind keeps.
 /// Returns the graph, the square and the three labels.
 fn labels_with_hidden_and_shown_rows(s: &mut Session) -> (NodeId, NodeId, [NodeId; 3]) {
-    use vectorcraft_doc::{AppearanceItem, FillLayer};
+    use vectorwaraq_doc::{AppearanceItem, FillLayer};
     s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
     let id = graph(s, "column");
     let square = NodeId(s.execute("shape.rectangle", &json!({"x": 600, "y": 600, "width": 10, "height": 10})).unwrap()["id"].as_u64().unwrap());
     let labels = ["Q1", "Q2", "Q3"].map(|t| text_id(s, id, "Axes", t));
     let fill = |hex: &str, visible: bool| {
-        AppearanceItem::Fill(FillLayer { visible, ..FillLayer::new(Paint::solid(vectorcraft_color::Color::from_hex(hex).unwrap())) })
+        AppearanceItem::Fill(FillLayer { visible, ..FillLayer::new(Paint::solid(vectorwaraq_color::Color::from_hex(hex).unwrap())) })
     };
     s.edit("Rows", |d, _| {
         for (l, items) in [
@@ -8804,7 +8804,7 @@ fn a_kept_row_keeps_its_place_below_the_characters() {
     s.execute("appearance.addFill", &json!({"ids": [c.0]})).unwrap();
     // The stroke below the characters, the fill above them.
     s.execute("appearance.moveItem", &json!({"ids": [c.0], "from": "contents", "to": 1})).unwrap();
-    let look = |ap: &vectorcraft_doc::Appearance| (ap.contents_at(), ap.items.iter().map(|it| it.is_fill()).collect::<Vec<_>>());
+    let look = |ap: &vectorwaraq_doc::Appearance| (ap.contents_at(), ap.items.iter().map(|it| it.is_fill()).collect::<Vec<_>>());
     assert_eq!(look(&label_node(&s, id, "Axes", "Q2").appearance), (1, vec![false, true]));
     redrawn_label_rows(&mut s, id);
     assert_eq!(look(&label_node(&s, id, "Axes", "Q1").appearance), (1, vec![false, true]));
@@ -8822,7 +8822,7 @@ fn the_eyedropper_keeps_only_what_it_applied_for_a_labels_kind() {
     // A fill of the label's own, as the generator gives labels on dark pie wedges.
     s.edit("own fill", |d, _| {
         if let NodeKind::Text(t) = &mut d.node_mut(v).unwrap().kind {
-            t.runs.iter_mut().for_each(|r| r.style.fill = Paint::solid(vectorcraft_color::Color::rgb(0.0, 0.0, 1.0)));
+            t.runs.iter_mut().for_each(|r| r.style.fill = Paint::solid(vectorwaraq_color::Color::rgb(0.0, 0.0, 1.0)));
         }
         Ok(())
     })
@@ -9019,7 +9019,7 @@ fn stroke_and_gradient_edits_on_a_labels_characters_are_kept_for_its_kind() {
     assert!(matches!(&fill, Paint::Gradient(g) if g.geom.is_some()), "the edited label's gradient is placed: {fill:?}");
     label_looks(&mut s, id);
     let st = label_run_style(&s, id, "Axes", "0");
-    assert_eq!((st.stroke_width, st.stroke_cap), (3.0, vectorcraft_doc::LineCap::Round));
+    assert_eq!((st.stroke_width, st.stroke_cap), (3.0, vectorwaraq_doc::LineCap::Round));
     assert!(matches!(&st.fill, Paint::Gradient(g) if g.geom.is_none()), "{:?}", st.fill);
     assert_eq!(label_run_style(&s, id, "Axes", "Q1"), category, "the category labels are left as they were");
 }
@@ -9166,13 +9166,13 @@ fn a_recolor_of_a_one_series_pie_leaves_its_wedge_label_its_contrast() {
 }
 
 /// The lines in graph `id`'s Axes group (axis lines, tick marks and a radar graph's rings), in paint order.
-fn line_nodes(s: &Session, id: NodeId) -> Vec<vectorcraft_doc::Node> {
+fn line_nodes(s: &Session, id: NodeId) -> Vec<vectorwaraq_doc::Node> {
     let n = s.doc().unwrap().doc.node(id).unwrap().clone();
     group(&n, "Axes").children().unwrap().iter().filter(|c| !matches!(c.kind, NodeKind::Text(_))).map(|c| (**c).clone()).collect()
 }
 
 /// How line `n` looks: its stroke color (empty without one), stroke weight and object opacity.
-fn line_look(n: &vectorcraft_doc::Node) -> (String, f64, f32) {
+fn line_look(n: &vectorwaraq_doc::Node) -> (String, f64, f32) {
     let stroke = n.appearance.stroke_paint().color().map(|c| c.to_hex()).unwrap_or_default();
     (stroke, n.appearance.stroke_width(), n.opacity)
 }
@@ -9622,7 +9622,7 @@ fn a_fill_added_to_a_label_keeps_the_kept_stroke_below_the_characters() {
             s.execute("graphicStyle.apply", &json!({"name": "Blue", "ids": [q2.0], "add": true})).unwrap();
         }
         redrawn_label_rows(&mut s, id);
-        let look = |ap: &vectorcraft_doc::Appearance| (ap.contents_at(), ap.items.iter().map(|it| it.is_fill()).collect::<Vec<_>>());
+        let look = |ap: &vectorwaraq_doc::Appearance| (ap.contents_at(), ap.items.iter().map(|it| it.is_fill()).collect::<Vec<_>>());
         for q in ["Q1", "Q2", "Q3"] {
             assert_eq!(look(&label_node(&s, id, "Axes", q).appearance), (1, vec![false, true]), "append {append}: {q}");
         }
@@ -9766,7 +9766,7 @@ fn appearance_commands_given_the_axes_or_legend_group_edit_its_lines_and_labels(
         s.execute("graphicStyle.apply", &json!({"name": "Blue", "ids": [part(&s, name).id.0]})).unwrap();
     }
     let kept = spec(&s, id).label_styles;
-    let fill = |rows: Option<vectorcraft_doc::LabelRows>| rows.and_then(|r| r.paint.fill);
+    let fill = |rows: Option<vectorwaraq_doc::LabelRows>| rows.and_then(|r| r.paint.fill);
     assert_eq!(fill(kept.axis_rows), Some(blue.clone()), "axis lines");
     assert_eq!(fill(kept.values_rows), Some(blue.clone()), "value labels");
     assert_eq!(fill(kept.legend_rows), Some(blue.clone()), "legend labels");
@@ -9785,7 +9785,7 @@ fn aligned_copies_given_the_legend_group_go_to_to_when_its_labels_have_the_same_
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
     let id = graph(&mut s, "column");
-    let labels = |s: &Session| -> Vec<vectorcraft_doc::Appearance> {
+    let labels = |s: &Session| -> Vec<vectorwaraq_doc::Appearance> {
         let n = s.doc().unwrap().doc.node(id).unwrap().clone();
         group(&n, "Legend").children().unwrap().iter().map(|c| (*c.appearance).clone()).collect()
     };
@@ -9824,7 +9824,7 @@ fn a_row_index_given_the_axes_group_is_a_row_of_its_backmost_member_with_aligned
         let err = s.execute(cmd, &p).unwrap_err().to_string();
         assert!(err.contains("aligned"), "{cmd}: {err}");
     }
-    let labels = |s: &Session| -> Vec<vectorcraft_doc::Appearance> {
+    let labels = |s: &Session| -> Vec<vectorwaraq_doc::Appearance> {
         let n = s.doc().unwrap().doc.node(id).unwrap().clone();
         group(&n, "Axes").children().unwrap().iter().filter(|c| matches!(c.kind, NodeKind::Text(_))).map(|c| (*c.appearance).clone()).collect()
     };
@@ -10002,7 +10002,7 @@ fn a_style_given_a_radar_graphs_axes_group_is_kept_for_spokes_and_rings() {
     let (_, blue) = blue_style(&mut s, "Blue", false);
     s.execute("graphicStyle.apply", &json!({"name": "Blue", "ids": [axes.0]})).unwrap();
     let kept = spec(&s, id).label_styles;
-    let fill = |rows: Option<vectorcraft_doc::LabelRows>| rows.and_then(|r| r.paint.fill);
+    let fill = |rows: Option<vectorwaraq_doc::LabelRows>| rows.and_then(|r| r.paint.fill);
     assert_eq!(fill(kept.axis_rows), Some(blue.clone()), "spokes");
     assert_eq!(fill(kept.ring_rows), Some(blue.clone()), "rings");
     let looks = redrawn_line_looks(&mut s, id);
@@ -10066,7 +10066,7 @@ fn a_stroke_added_to_an_axis_line_is_kept() {
 /// writes is kept for every axis line, in place of what the kind keeps from another line.
 #[test]
 fn an_eyedropper_pick_an_axis_line_already_shows_is_kept() {
-    let stroke_row = |n: &vectorcraft_doc::Node| n.appearance.items.iter().rposition(|it| !it.is_fill()).unwrap();
+    let stroke_row = |n: &vectorwaraq_doc::Node| n.appearance.items.iter().rposition(|it| !it.is_fill()).unwrap();
     let cases = [("color", json!({"color": "#ff0000"})), ("weight", json!({"weight": 2})), ("transparency", json!({"opacity": 40}))];
     every_case(cases, |(attr, edit)| {
         let mut s = Session::new();
@@ -10105,7 +10105,7 @@ fn an_eyedropper_pick_an_axis_line_already_shows_is_kept() {
 /// that already shows it is kept for every axis line, in place of what the kind keeps from another line.
 #[test]
 fn a_row_attribute_set_on_an_axis_line_that_shows_it_is_kept() {
-    let stroke_row = |n: &vectorcraft_doc::Node| n.appearance.items.iter().rposition(|it| !it.is_fill()).unwrap();
+    let stroke_row = |n: &vectorwaraq_doc::Node| n.appearance.items.iter().rposition(|it| !it.is_fill()).unwrap();
     let cases = [
         ("appearance.setItem", json!({"color": "#ff0000"}), json!({"color": "#000000"})),
         ("appearance.setItem", json!({"weight": 2}), json!({"weight": 0.5})),
@@ -10136,8 +10136,8 @@ fn a_row_attribute_set_on_an_axis_line_that_shows_it_is_kept() {
 /// and of its blend mode alone the opacity; a null weight or opacity writes nothing and adds no undo step.
 #[test]
 fn a_row_attribute_set_on_an_axis_line_keeps_the_others_its_kind_keeps() {
-    let stroke_row = |n: &vectorcraft_doc::Node| n.appearance.items.iter().rposition(|it| !it.is_fill()).unwrap();
-    let row = |n: &vectorcraft_doc::Node| {
+    let stroke_row = |n: &vectorwaraq_doc::Node| n.appearance.items.iter().rposition(|it| !it.is_fill()).unwrap();
+    let row = |n: &vectorwaraq_doc::Node| {
         let it = &n.appearance.items[stroke_row(n)];
         (it.opacity(), it.blend())
     };
@@ -10229,8 +10229,8 @@ fn a_black_fill_set_on_a_wedge_legend_label_stays_black_on_dark_wedges() {
         assert!(spec(&s, id).label_styles.legend_fill_set, "{cmd}: redone");
         s.execute("graph.setData", &json!({"id": id.0, "rows": [[1, 2]]})).unwrap();
         assert_eq!((legend_fill(&s, "a"), legend_fill(&s, "b")), ("#000000".into(), "#000000".into()), "{cmd}: black on both wedges");
-        let dir = vectorcraft_testkit::TempDir::new("graph-wedge-legend");
-        let path = dir.join("pie.vectorcraft");
+        let dir = vectorwaraq_testkit::TempDir::new("graph-wedge-legend");
+        let path = dir.join("pie.vectorwaraq");
         s.execute("document.save", &json!({"path": path})).unwrap();
         s.execute("document.open", &json!({"path": path})).unwrap();
         assert!(spec(&s, id).label_styles.legend_fill_set, "{cmd}: kept through save and open");
@@ -10257,8 +10257,8 @@ fn a_color_mode_change_keeps_the_default_wedge_legend_fill() {
     s.execute("graph.setData", &json!({"id": id.0, "rows": [[1, 2]]})).unwrap();
     let NodeKind::Text(t) = label_node(&s, id, "Legend", "a").kind else { panic!("a is not type") };
     assert_eq!(t.runs[0].style.fill.color().map(|c| c.to_hex()), Some("#ffffff".into()), "white on the black wedge");
-    let red = Paint::solid(vectorcraft_color::Color::from_hex("#ff0000").unwrap());
-    let styles = vectorcraft_doc::LabelStyles { legend: Some(vectorcraft_doc::CharStyle { fill: red, ..Default::default() }), ..Default::default() };
+    let red = Paint::solid(vectorwaraq_color::Color::from_hex("#ff0000").unwrap());
+    let styles = vectorwaraq_doc::LabelStyles { legend: Some(vectorwaraq_doc::CharStyle { fill: red, ..Default::default() }), ..Default::default() };
     assert!(!styles.legend_fill_set && styles.legend_fill_is_own(), "{styles:?}");
     s.edit("legacy", |d, _| {
         d.node_mut(id).unwrap().extras_mut().graph.as_deref_mut().unwrap().label_styles = styles;
@@ -10280,7 +10280,7 @@ fn a_color_mode_change_keeps_the_default_legend_fill_of_other_graphs() {
         let id = make(&mut s, kind, ",a,b\nP1,1,2");
         s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
         s.execute("text.setStyle", &json!({"size": 11})).unwrap();
-        let black = Paint::solid(vectorcraft_color::Color::BLACK);
+        let black = Paint::solid(vectorwaraq_color::Color::BLACK);
         let before = spec(&s, id).label_styles;
         assert_eq!(before.legend.as_ref().map(|st| st.fill.clone()), Some(black.clone()), "{kind}: {before:?}");
         s.execute("file.documentColorMode", &json!({"mode": "cmyk"})).unwrap();
@@ -10314,7 +10314,7 @@ fn past_the_wedge_limit_a_legend_label_takes_the_contrast_most_of_its_wedges_sho
     s.edit("shade", |d, _| {
         for (ids, darks) in [(&a, 2), (&b, 1)] {
             for (i, w) in ids.iter().enumerate() {
-                let color = if i < darks { vectorcraft_color::Color::BLACK } else { vectorcraft_color::Color::WHITE };
+                let color = if i < darks { vectorwaraq_color::Color::BLACK } else { vectorwaraq_color::Color::WHITE };
                 d.node_mut(*w).unwrap().appearance.set_fill(Paint::solid(color));
             }
         }
@@ -10439,7 +10439,7 @@ fn csv_round_trip_keeps_blank_row_in_single_column_graph() {
 }
 
 /// Each generated label's text, paragraph attributes and alignment.
-fn label_paras(s: &Session, id: NodeId) -> Vec<(String, vectorcraft_doc::ParaStyle)> {
+fn label_paras(s: &Session, id: NodeId) -> Vec<(String, vectorwaraq_doc::ParaStyle)> {
     let n = s.doc().unwrap().doc.node(id).unwrap().clone();
     let mut out = vec![];
     for name in ["Axes", "Legend"] {
@@ -10454,7 +10454,7 @@ fn label_paras(s: &Session, id: NodeId) -> Vec<(String, vectorcraft_doc::ParaSty
 
 #[test]
 fn paragraph_formats_are_kept_when_the_graph_is_drawn_again() {
-    use vectorcraft_doc::{Composer, ParaDirection, text::Kashida};
+    use vectorwaraq_doc::{Composer, ParaDirection, text::Kashida};
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
     let id = graph(&mut s, "column");
@@ -10478,8 +10478,8 @@ fn paragraph_formats_are_kept_when_the_graph_is_drawn_again() {
     let v = text_id(&s, col, "Axes", "4");
     s.execute("select.set", &json!({"ids": [v.0]})).unwrap();
     s.execute("text.setFormat", &json!({"composer": "singleLine"})).unwrap();
-    let dir = vectorcraft_testkit::TempDir::new("graph-label-paras");
-    let path = dir.join("labels.vectorcraft");
+    let dir = vectorwaraq_testkit::TempDir::new("graph-label-paras");
+    let path = dir.join("labels.vectorwaraq");
     s.execute("document.save", &json!({"path": path})).unwrap();
     s.execute("document.open", &json!({"path": path})).unwrap();
     s.execute("select.set", &json!({"ids": [col.0]})).unwrap();
@@ -10822,7 +10822,7 @@ fn a_graph_opened_from_ai_keeps_its_data_for_editing() {
          %%BeginProlog\n%%EndProlog\n%%BeginSetup\n%%EndSetup\n%AI5_BeginLayer\n1 1 1 1 0 0 0 79 128 255 Lb\n(Graph) Ln\n0 A\n{graph}LB\n\
          %AI5_EndLayer--\n%%PageTrailer\n%%Trailer\n%%EOF\n"
     );
-    let dir = vectorcraft_testkit::temp_dir("graph-ai-open");
+    let dir = vectorwaraq_testkit::temp_dir("graph-ai-open");
     let path = dir.join("graph.ai");
     std::fs::write(&path, text).unwrap();
     let mut s = Session::new();
@@ -10886,7 +10886,7 @@ fn a_graph_opened_from_ai_keeps_its_data_for_editing() {
 /// graph exactly when the save gives no warning about graphs; a column graph does.
 #[test]
 fn a_drawn_graph_saved_as_ai_opens_as_a_graph_unless_the_save_warns() {
-    let dir = vectorcraft_testkit::temp_dir("graph-ai-save");
+    let dir = vectorwaraq_testkit::temp_dir("graph-ai-save");
     let mut live = vec![];
     for ty in ["column", "stackedColumn", "bar", "stackedBar", "line", "area", "scatter", "pie", "radar"] {
         let mut s = Session::new();
@@ -10927,7 +10927,7 @@ fn a_drawn_graph_saved_as_ai_opens_as_a_graph_unless_the_save_warns() {
 /// the records' 100 pt is saved as the graph's art, with the warning.
 #[test]
 fn a_drawn_graph_with_filled_lines_saved_as_ai_opens_with_them() {
-    let dir = vectorcraft_testkit::temp_dir("graph-ai-filled");
+    let dir = vectorwaraq_testkit::temp_dir("graph-ai-filled");
     for (width, live) in [(None, true), (Some(8.0), true), (Some(150.0), false)] {
         let mut s = Session::new();
         s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
@@ -10979,7 +10979,7 @@ fn a_drawn_graph_with_filled_lines_saved_as_ai_opens_with_them() {
 /// on the series, with or without a weight of its own, is on the swatch too.
 #[test]
 fn a_legend_swatch_has_the_stroke_of_its_series_marks() {
-    let white = |w: f64| (Paint::solid(vectorcraft_color::Color::WHITE), w);
+    let white = |w: f64| (Paint::solid(vectorwaraq_color::Color::WHITE), w);
     let cases = [
         ("stackedColumn", white(0.25)),
         ("stackedBar", white(0.25)),
@@ -11025,7 +11025,7 @@ fn a_legend_swatch_has_the_stroke_of_its_series_marks() {
 /// warning, and its data can be edited there.
 #[test]
 fn a_drawn_stacked_column_graph_saved_as_ai_opens_as_a_graph_that_takes_new_data() {
-    let dir = vectorcraft_testkit::temp_dir("graph-ai-stacked");
+    let dir = vectorwaraq_testkit::temp_dir("graph-ai-stacked");
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 800, "height": 800})).unwrap();
     let csv = ",2024,2025\nQ1,3,2\nQ2,5,4\nQ3,1,6";
@@ -11061,7 +11061,7 @@ fn a_drawn_stacked_column_graph_saved_as_ai_opens_as_a_graph_that_takes_new_data
         // Each series keeps one fill and the thin white stroke on its marks and its swatch.
         for i in 0..2 {
             let marks = marks_of(&again, found[0], i);
-            let white = Paint::solid(vectorcraft_color::Color::WHITE);
+            let white = Paint::solid(vectorwaraq_color::Color::WHITE);
             assert!(marks.len() > 1 && marks.iter().all(|m| *m == marks[0] && (&m.1, m.2) == (&white, 0.25)), "{name} series {i}: {marks:?}");
         }
     }
@@ -11082,7 +11082,7 @@ fn a_graph_opened_from_ai_measures_moves_without_its_labels() {
          %%BeginProlog\n%%EndProlog\n%%BeginSetup\n%%EndSetup\n%AI5_BeginLayer\n1 1 1 1 0 0 0 79 128 255 Lb\n(Graph) Ln\n0 A\n{graph}LB\n\
          %AI5_EndLayer--\n%%PageTrailer\n%%Trailer\n%%EOF\n"
     );
-    let dir = vectorcraft_testkit::temp_dir("graph-ai-label");
+    let dir = vectorwaraq_testkit::temp_dir("graph-ai-label");
     let path = dir.join("graph.ai");
     std::fs::write(&path, text).unwrap();
     let mut s = Session::new();

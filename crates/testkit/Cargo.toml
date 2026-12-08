@@ -1,5 +1,5 @@
 [package]
-name = "vectorcraft-testkit"
+name = "vectorwaraq-testkit"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,16 +10,16 @@ publish = false
 workspace = true
 
 [dependencies]
-vectorcraft-geom = { workspace = true }
-vectorcraft-color = { workspace = true }
-vectorcraft-doc = { workspace = true }
-vectorcraft-engine = { workspace = true, features = ["bundled-fonts"] }
-vectorcraft-render = { workspace = true }
-vectorcraft-format = { workspace = true }
-vectorcraft-svg = { workspace = true }
+vectorwaraq-geom = { workspace = true }
+vectorwaraq-color = { workspace = true }
+vectorwaraq-doc = { workspace = true }
+vectorwaraq-engine = { workspace = true, features = ["bundled-fonts"] }
+vectorwaraq-render = { workspace = true }
+vectorwaraq-format = { workspace = true }
+vectorwaraq-svg = { workspace = true }
 kurbo = { workspace = true }
 serde_json = { workspace = true }
 proptest = { workspace = true }
-craft-image-codecs = { workspace = true }
+waraq-image-codecs = { workspace = true }
 # A Group 4 encoder and the T.4 run codes, to write CCITT Group 3 TIFFs (`tiff::group3`).
 fax = "0.2"

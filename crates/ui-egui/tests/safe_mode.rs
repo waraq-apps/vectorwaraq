@@ -9,16 +9,16 @@
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use craft::automation::{ControlRequest, Reply};
-use craft::ui::shell::embed;
+use waraq::automation::{ControlRequest, Reply};
+use waraq::ui::shell::embed;
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
-use vectorcraft_plugins::safe_mode::{self, Item};
-use vectorcraft_plugins::{registry, wat as tpl};
-use vectorcraft_ui_egui::control::handle;
-use vectorcraft_ui_egui::dialogs::safe_mode as ui;
-use vectorcraft_ui_egui::panels::appearance;
-use vectorcraft_ui_egui::{Services, VectorcraftApp, chrome};
+use vectorwaraq_engine::Session;
+use vectorwaraq_plugins::safe_mode::{self, Item};
+use vectorwaraq_plugins::{registry, wat as tpl};
+use vectorwaraq_ui_egui::control::handle;
+use vectorwaraq_ui_egui::dialogs::safe_mode as ui;
+use vectorwaraq_ui_egui::panels::appearance;
+use vectorwaraq_ui_egui::{Services, VectorwaraqApp, chrome};
 
 static LOCK: Mutex<()> = Mutex::new(());
 
@@ -68,21 +68,21 @@ fn store_with_two(tag: &str) -> PathBuf {
     let mut s = Session::new();
     s.attach_plugin_store(dir.clone());
     for id in ["test.ui.x", "test.ui.y"] {
-        s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&filter(id))})).unwrap();
+        s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&filter(id))})).unwrap();
     }
     dir
 }
 
 /// A launch of the app after one that stopped while `stopped` was loading (none: Safe Mode from
 /// `--safe-mode` when `flag`), with the plug-in folder `dir` and the launch marker folder `launch`.
-fn launch(dir: &Path, launch: &Path, flag: bool) -> VectorcraftApp {
+fn launch(dir: &Path, launch: &Path, flag: bool) -> VectorwaraqApp {
     for p in registry::list() {
         registry::remove(p.id());
     }
     let stopped = ui::begin_launch(Some(launch), flag);
     let mut session = Session::new();
     session.attach_plugin_store(dir.to_path_buf());
-    let mut app = VectorcraftApp::new(session, Services::default());
+    let mut app = VectorwaraqApp::new(session, Services::default());
     ui::after_start(&mut app, stopped);
     app
 }
@@ -90,7 +90,7 @@ fn launch(dir: &Path, launch: &Path, flag: bool) -> VectorcraftApp {
 /// A marker left by a launch that stopped while the stored plug-in x was loading.
 fn stopped_while_loading_x(launch: &Path, dir: &Path) {
     let x = std::fs::read_dir(dir).unwrap().flatten().map(|e| e.path()).find(|p| p.to_string_lossy().contains("test_ui_x")).unwrap();
-    let item = json!({"format": "vectorcraft-launch", "version": 1, "item": {"file": x.display().to_string()}});
+    let item = json!({"format": "vectorwaraq-launch", "version": 1, "item": {"file": x.display().to_string()}});
     std::fs::create_dir_all(launch).unwrap();
     std::fs::write(launch.join("launch-1-dead.json"), item.to_string()).unwrap();
 }
@@ -99,12 +99,12 @@ fn stopped_while_loading_x(launch: &Path, dir: &Path) {
 /// after another opens its own.
 fn window() -> egui::Context {
     let ctx = egui::Context::default();
-    embed::install(&ctx, craft::ui::testing::install_spec(), &vectorcraft_ui_egui::ui_fonts()).unwrap();
+    embed::install(&ctx, waraq::ui::testing::install_spec(), &vectorwaraq_ui_egui::ui_fonts()).unwrap();
     ctx
 }
 
 /// One headless frame of the app: its dialogs open and their answers are read.
-fn frame(app: &mut VectorcraftApp, ctx: &egui::Context) {
+fn frame(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     embed::before_input(ctx, |out| app.frame_input(out));
     let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
         app.tick(ui.ctx());
@@ -115,14 +115,14 @@ fn frame(app: &mut VectorcraftApp, ctx: &egui::Context) {
 
 /// The first frames of a launch that asks about a stopped plug-in: the first frame puts the choice on the dialog host
 /// after its pass and asks for another frame, which opens it.
-fn asking_frames(app: &mut VectorcraftApp, ctx: &egui::Context) {
+fn asking_frames(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     frame(app, ctx);
     assert!(ui::choosing(app) && ctx.has_requested_repaint(), "the choice asks for the frame that opens it");
     frame(app, ctx);
 }
 
 /// A control request, then one frame; the reply says whether it was done.
-fn control(app: &mut VectorcraftApp, ctx: &egui::Context, method: &str, params: Value) -> Value {
+fn control(app: &mut VectorwaraqApp, ctx: &egui::Context, method: &str, params: Value) -> Value {
     let (req, _rx) = ControlRequest::new(method, params);
     let Reply::Done(reply) = handle(app, ctx, &req) else { panic!("{method}: not done") };
     frame(app, ctx);
@@ -130,7 +130,7 @@ fn control(app: &mut VectorcraftApp, ctx: &egui::Context, method: &str, params: 
 }
 
 /// Answers the top dialog with its default button.
-fn confirm(app: &mut VectorcraftApp, ctx: &egui::Context) {
+fn confirm(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let reply = control(app, ctx, "ui.dialog.confirm", json!({}));
     assert_eq!(reply["ok"], true, "{reply}");
 }
@@ -179,7 +179,7 @@ fn stopped_while_loading_both(launch: &Path, dir: &Path) {
         json!({"file": p.display().to_string()})
     };
     let (x, y) = (file("test_ui_x"), file("test_ui_y"));
-    let marker = json!({"format": "vectorcraft-launch", "version": 1, "item": x, "items": [x, y]});
+    let marker = json!({"format": "vectorwaraq-launch", "version": 1, "item": x, "items": [x, y]});
     std::fs::create_dir_all(launch).unwrap();
     std::fs::write(launch.join("launch-1-dead.json"), marker.to_string()).unwrap();
 }
@@ -194,7 +194,7 @@ fn a_launch_that_stopped_while_two_plug_ins_loaded_offers_to_disable_both() {
     let ctx = window();
     frame(&mut app, &ctx);
     assert!(ui::choosing(&app));
-    let listed = |app: &VectorcraftApp| app.ui.stopped_plugin.as_ref().and_then(|f| f["items"].as_array().map(Vec::len));
+    let listed = |app: &VectorwaraqApp| app.ui.stopped_plugin.as_ref().and_then(|f| f["items"].as_array().map(Vec::len));
     assert_eq!(listed(&app), Some(2), "both are listed");
     let state = app.run("plugin.safeMode", json!({})).unwrap();
     assert_eq!(state["pendingItems"].as_array().map(Vec::len), Some(2), "{state}");
@@ -228,19 +228,19 @@ fn startup_scripts_wait_for_the_choice_and_disable_and_continue_leaves_out_the_o
     std::fs::write(scripts.join("b.jsx"), "vc.log('b');").unwrap();
     let launch_dir = dir.join("Launch");
     std::fs::create_dir_all(&launch_dir).unwrap();
-    let item = json!({"format": "vectorcraft-launch", "version": 1, "item": {"file": a.display().to_string(), "name": "a.jsx"}});
+    let item = json!({"format": "vectorwaraq-launch", "version": 1, "item": {"file": a.display().to_string(), "name": "a.jsx"}});
     std::fs::write(launch_dir.join("launch-1-dead.json"), item.to_string()).unwrap();
     let stopped = ui::begin_launch(Some(&launch_dir), false);
     let mut session = Session::new();
-    session.set_script_listing_clock(vectorcraft_engine::script::folder::Clock::Fixed(std::time::Duration::ZERO));
+    session.set_script_listing_clock(vectorwaraq_engine::script::folder::Clock::Fixed(std::time::Duration::ZERO));
     session.attach_startup_scripts_dir(scripts);
     session.prefs.run_startup_scripts = true;
-    let mut app = VectorcraftApp::new(session, Services::default());
+    let mut app = VectorwaraqApp::new(session, Services::default());
     ui::after_start(&mut app, stopped);
     let ctx = window();
     asking_frames(&mut app, &ctx);
     assert!(ui::choosing(&app));
-    vectorcraft_ui_egui::script_runs::run_at_launch(&mut app);
+    vectorwaraq_ui_egui::script_runs::run_at_launch(&mut app);
     assert!(!app.session.script_running(), "nothing runs while Safe Mode waits for the choice");
     confirm(&mut app, &ctx);
     assert!(!safe_mode::active() && !ui::choosing(&app));
@@ -248,7 +248,7 @@ fn startup_scripts_wait_for_the_choice_and_disable_and_continue_leaves_out_the_o
         if !app.session.script_running() {
             break;
         }
-        vectorcraft_ui_egui::script_runs::poll(&mut app);
+        vectorwaraq_ui_egui::script_runs::poll(&mut app);
     }
     let lines = app.session.script_console().to_json();
     let started: Vec<&str> = lines["lines"].as_array().unwrap().iter().filter(|l| l["kind"] == "start").filter_map(|l| l["name"].as_str()).collect();
@@ -302,7 +302,7 @@ fn a_disabled_list_that_cannot_be_saved_says_so() {
     let launch_dir = dir.join("Launch");
     stopped_while_loading_x(&launch_dir, &dir);
     // A later version's list, which a save keeps as it is.
-    let later = r#"{"format": "vectorcraft-disabled-plugins", "version": 2, "items": []}"#;
+    let later = r#"{"format": "vectorwaraq-disabled-plugins", "version": 2, "items": []}"#;
     std::fs::write(dir.join("disabled.json"), later).unwrap();
     let unsaved = "Couldn't save the disabled plug-ins for the next launch";
     let mut app = launch(&dir, &launch_dir, false);
@@ -359,7 +359,7 @@ fn the_safe_mode_flag_asks_nothing_and_loads_nothing() {
     let reply = control(&mut app, &ctx, "ui.dialog.cancel", json!({}));
     assert_eq!(reply["ok"], false, "no dialog is open: {reply}");
     assert_eq!((safe_mode::source(), registry::list().len()), (Some(safe_mode::Source::Flag), 0));
-    assert_eq!(app.ui.status, vectorcraft_plugins::Error::SafeMode.to_string());
+    assert_eq!(app.ui.status, vectorwaraq_plugins::Error::SafeMode.to_string());
     assert!(chrome::window_title(&app).ends_with("(Safe Mode)"));
     // An object's plug-in effect stays in its Appearance list, marked as skipped.
     assert!(appearance::effect_row_label("plugin.org.example.glow").ends_with("(Safe Mode)"));
@@ -467,7 +467,7 @@ fn help_safe_mode_lists_a_plug_in_found_under_several_files_once() {
     app.run("help.safeMode", json!({})).unwrap();
     frame(&mut app, &ctx);
     // One row for each plug-in: x, y and z, not an entry for each of x's files.
-    let row = |app: &mut VectorcraftApp, k: usize| {
+    let row = |app: &mut VectorwaraqApp, k: usize| {
         control(app, &ctx, "ui.dialog.set", json!({"field": format!("enable-{k}"), "value": false}))["ok"].clone()
     };
     assert_eq!((row(&mut app, 2), row(&mut app, 3)), (json!(true), json!(false)), "three rows");

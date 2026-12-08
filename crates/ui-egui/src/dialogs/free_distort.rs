@@ -5,26 +5,26 @@
 //! Reset puts every corner back on the box. The corners are the effect's `corners` field, which the
 //! effect dialog previews and applies.
 
-use craft::behavior::CanvasView;
-use craft::behavior::geometry::quad::{BoxRules, BoxState, TransformMode};
-use craft::behavior::kurbo::{Point, Rect as DocRect};
-use craft::draw::ui::transform::TransformBox;
-use craft::ui::buttons::Button;
-use craft::ui::canvas::Canvas;
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::Picture;
-use craft::ui::layout_components::Stack;
-use craft::ui::list::ThumbAspect;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param};
-use craft::ui::primitives::{ContentPainterCx, PaintShape};
-use craft::ui::runtime::env::Env;
+use waraq::behavior::CanvasView;
+use waraq::behavior::geometry::quad::{BoxRules, BoxState, TransformMode};
+use waraq::behavior::kurbo::{Point, Rect as DocRect};
+use waraq::draw::ui::transform::TransformBox;
+use waraq::ui::buttons::Button;
+use waraq::ui::canvas::Canvas;
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::Picture;
+use waraq::ui::layout_components::Stack;
+use waraq::ui::list::ThumbAspect;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param};
+use waraq::ui::primitives::{ContentPainterCx, PaintShape};
+use waraq::ui::runtime::env::Env;
 use egui::{Response, Sense, vec2};
 use serde_json::{Value, json};
 
 use super::effect_adjust::json_value;
 // PLAN: assumed `EffectCx` is declared in `effect_params.rs` (ef.C3, effects-w4).
 use super::effect_params::EffectCx;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The Free Distort effect.
 pub(crate) const FREE_DISTORT: &str = "distort.freeDistort";
@@ -61,7 +61,7 @@ pub(super) fn corners(fields: &DialogFields) -> [[f64; 2]; 4] {
 
 /// The width of the first selected object's bounds over their height, limited to 1/8 to 8; 1 when
 /// nothing is selected or the bounds are empty.
-pub(super) fn aspect(app: &VectorcraftApp) -> f32 {
+pub(super) fn aspect(app: &VectorwaraqApp) -> f32 {
     let bounds = app.session.active().and_then(|st| st.selection.objects.first().and_then(|id| st.doc.node(*id))).and_then(|n| n.geometric_bounds());
     match bounds {
         Some(b) if b.width() > 0.0 || b.height() > 0.0 => (b.width().max(1e-9) / b.height().max(1e-9)).clamp(0.125, 8.0) as f32,
@@ -173,15 +173,15 @@ fn pad(ui: &mut egui::Ui, fields: &mut DialogFields, aspect: f64) -> Response {
 mod tests {
     use super::*;
     use crate::tests::panel_harness::Panel;
-    use craft::ui::patterns::form_dialogs::HostedParamDialog;
+    use waraq::ui::patterns::form_dialogs::HostedParamDialog;
     use egui::{Key, Modifiers};
-    use vectorcraft_doc::NodeId;
+    use vectorwaraq_doc::NodeId;
 
-    fn shown(app: &VectorcraftApp) -> [[f64; 2]; 4] {
+    fn shown(app: &VectorwaraqApp) -> [[f64; 2]; 4] {
         app.dialogs().unwrap().with(|host| corners(host.get::<HostedParamDialog>().unwrap().fields()))
     }
 
-    fn applied(app: &VectorcraftApp, id: NodeId) -> Value {
+    fn applied(app: &VectorwaraqApp, id: NodeId) -> Value {
         app.session.active().unwrap().doc.node(id).unwrap().appearance.effects[0].params["corners"].clone()
     }
 
@@ -191,7 +191,7 @@ mod tests {
             [[0.012345678901, 0.123456789012], [1.012345678901, 0.234567890123], [0.987654321098, 1.012345678901], [0.123456789012, 0.987654321098]];
         for (key, axis) in [(Key::ArrowRight, 0), (Key::ArrowDown, 1)] {
             for save in [false, true] {
-                let mut app = crate::testing::windowed(VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+                let mut app = crate::testing::windowed(VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default()));
                 app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
                 let id = NodeId(app.run("shape.rectangle", json!({"x": 20, "y": 20, "width": 80, "height": 80})).unwrap()["id"].as_u64().unwrap());
                 app.run("select.set", json!({"ids": [id.0]})).unwrap();

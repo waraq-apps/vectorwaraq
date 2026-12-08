@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Build, sign and (optionally) notarize the macOS release artifacts:
 #
-#   $DIST/vectorcraft-<version>-macos-<arch>.dmg          VectorCraft.app on a drag-to-Applications DMG
-#   $DIST/vectorcraft-cli-<version>-macos-<arch>.zip      the headless CLI
+#   $DIST/vectorwaraq-<version>-macos-<arch>.dmg          VectorWaraq.app on a drag-to-Applications DMG
+#   $DIST/vectorwaraq-cli-<version>-macos-<arch>.zip      the headless CLI
 #
 # Usage: packaging/macos/package.sh [--arch universal|aarch64|x86_64] [--skip-build]
 #
@@ -39,9 +39,9 @@ export MACOSX_DEPLOYMENT_TARGET=11.0
 IDENTITY="${MACOS_SIGN_IDENTITY:--}"
 SHORT_VERSION="${VERSION%%-*}"
 WORK="$CARGO_TARGET_DIR/macos-package"
-APP="$WORK/VectorCraft.app"
-DMG="$DIST/vectorcraft-$VERSION-macos-$ARCH.dmg"
-CLI_ZIP="$DIST/vectorcraft-cli-$VERSION-macos-$ARCH.zip"
+APP="$WORK/VectorWaraq.app"
+DMG="$DIST/vectorwaraq-$VERSION-macos-$ARCH.dmg"
+CLI_ZIP="$DIST/vectorwaraq-cli-$VERSION-macos-$ARCH.zip"
 
 NOTARIZE=0
 if [[ "$IDENTITY" = "-" ]]; then
@@ -52,18 +52,18 @@ else
   warn "macOS: APPLE_ID / APPLE_PASSWORD / APPLE_TEAM_ID incomplete; signed but not notarized"
 fi
 
-echo "==> VectorCraft $VERSION for macOS ($ARCH), identity: $IDENTITY, notarize: $NOTARIZE"
+echo "==> VectorWaraq $VERSION for macOS ($ARCH), identity: $IDENTITY, notarize: $NOTARIZE"
 
 # ---- build -------------------------------------------------------------------------------------
 if [[ "$SKIP_BUILD" = 0 ]]; then
   args=()
   for t in "${TARGETS[@]}"; do args+=(--target "$t"); done
-  (cd "$ROOT" && cargo build --release --locked -p vectorcraft -p vectorcraft-cli "${args[@]}")
+  (cd "$ROOT" && cargo build --release --locked -p vectorwaraq -p vectorwaraq-cli "${args[@]}")
 fi
 
 rm -rf "$WORK"
 mkdir -p "$WORK/bin"
-for bin in vectorcraft vectorcraft-cli; do
+for bin in vectorwaraq vectorwaraq-cli; do
   inputs=()
   for t in "${TARGETS[@]}"; do inputs+=("$CARGO_TARGET_DIR/$t/release/$bin"); done
   lipo -create -output "$WORK/bin/$bin" "${inputs[@]}"
@@ -112,33 +112,33 @@ stapler_retry() {
   exit 1
 }
 
-# ---- VectorCraft.app ----------------------------------------------------------------------------
+# ---- VectorWaraq.app ----------------------------------------------------------------------------
 echo "==> assembling $APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # Executable and icon carry the display name (CFBundleExecutable / CFBundleIconFile).
-cp "$WORK/bin/vectorcraft" "$APP/Contents/MacOS/VectorCraft"
-# The CLI too, beside the app: the ArtCraft Launcher finds `vectorcraft-cli` next to the app's
-# executable and registers `vectorcraft-cli mcp` for agents.
-cp "$WORK/bin/vectorcraft-cli" "$APP/Contents/MacOS/vectorcraft-cli"
-cp "$ROOT/assets/app-icon/vectorcraft.icns" "$APP/Contents/Resources/VectorCraft.icns"
+cp "$WORK/bin/vectorwaraq" "$APP/Contents/MacOS/VectorWaraq"
+# The CLI too, beside the app: the Waraq Hub finds `vectorwaraq-cli` next to the app's
+# executable and registers `vectorwaraq-cli mcp` for agents.
+cp "$WORK/bin/vectorwaraq-cli" "$APP/Contents/MacOS/vectorwaraq-cli"
+cp "$ROOT/assets/app-icon/vectorwaraq.icns" "$APP/Contents/Resources/VectorWaraq.icns"
 sed -e "s/@VERSION@/$VERSION/g" -e "s/@SHORT_VERSION@/$SHORT_VERSION/g" \
-  -e "s/@BUILD_SHA@/${VECTORCRAFT_BUILD_SHA:-unknown}/g" \
+  -e "s/@BUILD_SHA@/${VECTORWARAQ_BUILD_SHA:-unknown}/g" \
   "$HERE/Info.plist.in" >"$APP/Contents/Info.plist"
 plutil -lint "$APP/Contents/Info.plist"
 printf 'APPL????' >"$APP/Contents/PkgInfo"
-# The licences of the craft-fonts fonts embedded in the binary (release builds).
+# The licences of the waraq-fonts fonts embedded in the binary (release builds).
 copy_docs "$APP/Contents/Resources"
 
 # Sign inside-out: nested code first, then the bundle itself (no --deep on the final signature).
 # The bundled CLI is nested executable code; sign it before sealing the app bundle.
-sign --options runtime --identifier ai.storyteller.vectorcraft-cli "$APP/Contents/MacOS/vectorcraft-cli"
-sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP/Contents/MacOS/VectorCraft"
+sign --options runtime --identifier com.waraqapps.vectorwaraq-cli "$APP/Contents/MacOS/vectorwaraq-cli"
+sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP/Contents/MacOS/VectorWaraq"
 sign --options runtime --entitlements "$HERE/entitlements.plist" "$APP"
 codesign --verify --strict --deep --verbose=2 "$APP"
 
 if [[ "$NOTARIZE" = 1 ]]; then
-  ditto -c -k --keepParent "$APP" "$WORK/VectorCraft-notarize.zip"
-  notarize "$WORK/VectorCraft-notarize.zip"
+  ditto -c -k --keepParent "$APP" "$WORK/VectorWaraq-notarize.zip"
+  notarize "$WORK/VectorWaraq-notarize.zip"
   stapler_retry staple "$APP"
   stapler_retry validate "$APP"
   spctl --assess --type execute -vvv "$APP"
@@ -148,7 +148,7 @@ fi
 echo "==> building $DMG"
 STAGE="$WORK/dmg"
 mkdir -p "$STAGE"
-ditto "$APP" "$STAGE/VectorCraft.app"
+ditto "$APP" "$STAGE/VectorWaraq.app"
 ln -s /Applications "$STAGE/Applications"
 # Finder window layout: background, icon size and positions (packaging/macos/dmg/README.md).
 mkdir -p "$STAGE/.background"
@@ -157,8 +157,8 @@ cp "$HERE/dmg/DS_Store" "$STAGE/.DS_Store"
 rm -f "$DMG"
 # `hdiutil create -srcfolder` writes the files as they are. `makehybrid -hfs` gave every file a
 # com.apple.FinderInfo, which `codesign --verify --strict` rejects as "Finder information, or
-# similar detritus" on the app in the image and on a copy installed from it (#1085, as PdfCraft's
-# storytold/pdfcraft#823). `create` attaches a device while it copies, which fails now and then on
+# similar detritus" on the app in the image and on a copy installed from it (#1085, as PdfWaraq's
+# waraq-apps/pdfwaraq#823). `create` attaches a device while it copies, which fails now and then on
 # CI runners ("Resource busy"), so it gets a few tries. The volume name has no version: .DS_Store
 # finds the background through an alias that includes it.
 # Usage: hdiutil_retry <what> <hdiutil args…>; tries five times with growing pauses.
@@ -174,7 +174,7 @@ hdiutil_retry() {
     sleep $((attempt * 10))
   done
 }
-hdiutil_retry create create -srcfolder "$STAGE" -volname "VectorCraft" -fs HFS+ -format UDZO -imagekey zlib-level=9 -ov "$DMG"
+hdiutil_retry create create -srcfolder "$STAGE" -volname "VectorWaraq" -fs HFS+ -format UDZO -imagekey zlib-level=9 -ov "$DMG"
 sign "$DMG"
 codesign --verify --strict --verbose=2 "$DMG"
 # The app inside the image must still pass --strict, so a makehybrid-style regression can't ship.
@@ -182,7 +182,7 @@ MOUNT="$WORK/dmg-check"
 rm -rf "$MOUNT"
 mkdir -p "$MOUNT"
 hdiutil_retry attach attach -nobrowse -readonly -mountpoint "$MOUNT" "$DMG" >/dev/null
-if ! codesign --verify --strict --deep --verbose=2 "$MOUNT/VectorCraft.app"; then
+if ! codesign --verify --strict --deep --verbose=2 "$MOUNT/VectorWaraq.app"; then
   hdiutil_retry detach detach "$MOUNT" >/dev/null || true
   exit 1
 fi
@@ -196,17 +196,17 @@ fi
 
 # ---- CLI ---------------------------------------------------------------------------------------
 echo "==> building $CLI_ZIP"
-CLI_DIR="$WORK/vectorcraft-cli-$VERSION-macos-$ARCH"
+CLI_DIR="$WORK/vectorwaraq-cli-$VERSION-macos-$ARCH"
 mkdir -p "$CLI_DIR"
-cp "$WORK/bin/vectorcraft-cli" "$CLI_DIR/"
+cp "$WORK/bin/vectorwaraq-cli" "$CLI_DIR/"
 copy_docs "$CLI_DIR"
-sign --options runtime "$CLI_DIR/vectorcraft-cli"
-codesign --verify --strict --verbose=2 "$CLI_DIR/vectorcraft-cli"
+sign --options runtime "$CLI_DIR/vectorwaraq-cli"
+codesign --verify --strict --verbose=2 "$CLI_DIR/vectorwaraq-cli"
 rm -f "$CLI_ZIP"
 ditto -c -k --keepParent "$CLI_DIR" "$CLI_ZIP"
 # A bare Mach-O can't carry a stapled ticket; Gatekeeper looks the notarization up online.
 if [[ "$NOTARIZE" = 1 ]]; then notarize "$CLI_ZIP"; fi
 
-"$WORK/bin/vectorcraft-cli" --version
+"$WORK/bin/vectorwaraq-cli" --version
 echo "==> done"
 ls -lh "$DMG" "$CLI_ZIP"

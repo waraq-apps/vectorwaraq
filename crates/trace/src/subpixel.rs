@@ -16,7 +16,7 @@
 //! [`outline`]).
 
 use kurbo::Vec2;
-use vectorcraft_geom::Point;
+use vectorwaraq_geom::Point;
 
 use crate::contour::Loop;
 

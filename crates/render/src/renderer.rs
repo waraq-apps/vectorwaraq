@@ -34,7 +34,7 @@ pub(crate) use text::{edge_coverage, edge_grid, type_reach};
 impl Renderer {
     pub fn new() -> Self {
         // Envelopes map type from its glyphs here too, without an engine session.
-        vectorcraft_text::register_envelope_ink();
+        vectorwaraq_text::register_envelope_ink();
         Self {
             texts: FrameCache::new(lru::TEXT_BUDGET, 1024),
             text_ids: PtrMap::default(),
@@ -144,7 +144,7 @@ impl Renderer {
     }
 
     fn plain_patch<P: FramePixels>(&mut self, doc: &Document, width: u32, height: u32, view: Affine, opts: &RenderOptions) -> Option<Rendered<P>> {
-        if doc.color_mode != vectorcraft_doc::ColorMode::Rgb || opts.mask_view.is_some() || opts.supersample {
+        if doc.color_mode != vectorwaraq_doc::ColorMode::Rgb || opts.mask_view.is_some() || opts.supersample {
             return None;
         }
         let hit = std::cell::Cell::new(false);
@@ -161,8 +161,8 @@ impl Renderer {
         opts: &RenderOptions,
         patch: Option<&std::cell::Cell<bool>>,
     ) -> Rendered<P> {
-        let _lent = vectorcraft_text::FontDb::global().lend_composite_fonts(&doc.composite_fonts);
-        let _frame = vectorcraft_text::KeptLayoutsFrame::begin();
+        let _lent = vectorwaraq_text::FontDb::global().lend_composite_fonts(&doc.composite_fonts);
+        let _frame = vectorwaraq_text::KeptLayoutsFrame::begin();
         self.render_as(doc, width, height, view, opts, false, 1, patch)
     }
 
@@ -492,8 +492,8 @@ impl Renderer {
     pub fn render_region_inks(&mut self, doc: &Document, region: Rect, scale: f64, opts: &RenderOptions) -> Vec<u8> {
         let (w, h) = region_pixels(region, scale);
         let view = Affine::scale(scale) * Affine::translate((-region.x0, -region.y0));
-        let _lent = vectorcraft_text::FontDb::global().lend_composite_fonts(&doc.composite_fonts);
-        let _frame = vectorcraft_text::KeptLayoutsFrame::begin();
+        let _lent = vectorwaraq_text::FontDb::global().lend_composite_fonts(&doc.composite_fonts);
+        let _frame = vectorwaraq_text::KeptLayoutsFrame::begin();
         self.render_as::<Vec<u8>>(doc, w, h, view, opts, true, 1, None).pixels
     }
 
@@ -519,7 +519,7 @@ impl Renderer {
     }
 
     fn node<P: FramePixels>(&mut self, doc: &Document, n: &Arc<Node>, w: u16, h: u16, view: Affine, opts: &RenderOptions) -> Option<Rendered<P>> {
-        let _lent = vectorcraft_text::FontDb::global().lend_composite_fonts(&doc.composite_fonts);
+        let _lent = vectorwaraq_text::FontDb::global().lend_composite_fonts(&doc.composite_fonts);
         self.check_plugins(doc);
         self.check_symbols(doc);
         let visible = view.inverse().transform_rect_bbox(Rect::new(0.0, 0.0, w as f64, h as f64));
@@ -642,7 +642,7 @@ impl Renderer {
         background: Option<[u8; 4]>,
         opts: &RenderOptions,
     ) -> Option<Rendered<P>> {
-        let _lent = vectorcraft_text::FontDb::global().lend_composite_fonts(&doc.composite_fonts);
+        let _lent = vectorwaraq_text::FontDb::global().lend_composite_fonts(&doc.composite_fonts);
         self.check_plugins(doc);
         self.check_symbols(doc);
         let b = brush_fx::cull_bounds(&doc.symbol_boxes(), n)?;

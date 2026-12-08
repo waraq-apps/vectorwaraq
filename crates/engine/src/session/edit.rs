@@ -229,7 +229,7 @@ impl Session {
     /// keeps it instead, while that preview is the last one. A later edit of an undo group keeps
     /// none.
     pub(crate) fn edit_effect<T>(&mut self, effect: &str, f: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
-        let id = vectorcraft_render::effects::built_in_effect(effect).map(|(id, _)| id);
+        let id = vectorwaraq_render::effects::built_in_effect(effect).map(|(id, _)| id);
         let previewed = self.previewing && self.depth == 1;
         let outer = std::mem::replace(&mut self.doc_mut()?.effect_step, id);
         let v = f(self);
@@ -415,7 +415,7 @@ impl Session {
     /// back first ([`Session::put_back_interaction`]), as it found it.
     pub(crate) fn outside_interaction(&mut self, id: &str, params: &Value, f: impl FnOnce(&mut Self) -> Result<Value>) -> Result<Value> {
         let dialog = self.active().and_then(|st| st.interaction.as_ref()).is_some_and(|it| it.dialog);
-        if cmd::typing_in_progress(self) || (!dialog && self.tool_id() == vectorcraft_tools::quickpen::ID) {
+        if cmd::typing_in_progress(self) || (!dialog && self.tool_id() == vectorwaraq_tools::quickpen::ID) {
             return f(self);
         }
         let Some(st) = self.active_mut() else { return f(self) };
@@ -502,7 +502,7 @@ impl Session {
         // parts it left alone keep the interaction's. The pattern lists every field, so a field
         // added to `PaintDefaults` does not compile until it is handled here. The paints a preview
         // took its new-art paints over from take the change as well.
-        let vectorcraft_tools::PaintDefaults { fill, stroke, stroke_width, appearance, opacity, blend, style, style_doc, inherited } = &self.paint;
+        let vectorwaraq_tools::PaintDefaults { fill, stroke, stroke_width, appearance, opacity, blend, style, style_doc, inherited } = &self.paint;
         for start in std::iter::once(&mut it.paint).chain(it.inherited_preview_paint.as_mut()) {
             if *fill != paint.fill {
                 start.fill.clone_from(fill);
@@ -911,15 +911,15 @@ impl Session {
         // `keep_interaction` records no undo step): the last real transformation stands.
         let changed = !Arc::ptr_eq(&it.doc, &st.doc);
         // How far a drag of direct-selected anchors moved them (`path.moveAnchors`).
-        let moved = vectorcraft_geom::Vec2::new(
+        let moved = vectorwaraq_geom::Vec2::new(
             preview.1.get("dx").and_then(Value::as_f64).unwrap_or(0.0),
             preview.1.get("dy").and_then(Value::as_f64).unwrap_or(0.0),
         );
         st.keep_interaction(it);
         // The drag drew an object on, or attached one to, the plane Automatic Plane Positioning
         // held: the plane is back in its place now, as view state (undoing the drag holds it again).
-        if plane_placed && changed && vectorcraft_tools::distort::perspective::PerspectiveGrid::positioning(&st.doc) {
-            vectorcraft_tools::distort::perspective::PerspectiveGrid::end_positioning(Arc::make_mut(&mut st.doc));
+        if plane_placed && changed && vectorwaraq_tools::distort::perspective::PerspectiveGrid::positioning(&st.doc) {
+            vectorwaraq_tools::distort::perspective::PerspectiveGrid::end_positioning(Arc::make_mut(&mut st.doc));
             st.revision += 1;
         }
         if preview.0 == "object.transform" && changed {
@@ -946,7 +946,7 @@ impl Session {
                     options[key] = v.clone();
                 }
             }
-            st.last_transform = Some(LastTransform::Matrix(vectorcraft_geom::Affine::translate(moved), options));
+            st.last_transform = Some(LastTransform::Matrix(vectorwaraq_geom::Affine::translate(moved), options));
             st.last_perspective = None;
         } else if preview.0 == "object.transformEach" && changed {
             // Transform Again repeats it as it stood when OK was pressed.
@@ -1044,11 +1044,11 @@ impl Session {
 /// Copy into `target` each field of `now` that differs from `left`. The pattern lists every field,
 /// so a field added to `PaintDefaults` does not compile until it is handled here.
 fn take_changed_paints(
-    target: &mut vectorcraft_tools::PaintDefaults,
-    left: &vectorcraft_tools::PaintDefaults,
-    now: &vectorcraft_tools::PaintDefaults,
+    target: &mut vectorwaraq_tools::PaintDefaults,
+    left: &vectorwaraq_tools::PaintDefaults,
+    now: &vectorwaraq_tools::PaintDefaults,
 ) {
-    let vectorcraft_tools::PaintDefaults { fill, stroke, stroke_width, appearance, opacity, blend, style, style_doc, inherited } = now;
+    let vectorwaraq_tools::PaintDefaults { fill, stroke, stroke_width, appearance, opacity, blend, style, style_doc, inherited } = now;
     if left.fill != *fill {
         target.fill.clone_from(fill);
     }
@@ -1130,7 +1130,7 @@ fn drag_targets(params: &mut Value, began: &Document, doc: &Document) -> bool {
         return true;
     }
     let (was, now) = (began.editable(), doc.editable());
-    ids.retain(|v| v.as_u64().map(vectorcraft_doc::NodeId).is_none_or(|id| doc.node(id).is_some() && (now(id) || !was(id))));
+    ids.retain(|v| v.as_u64().map(vectorwaraq_doc::NodeId).is_none_or(|id| doc.node(id).is_some() && (now(id) || !was(id))));
     !ids.is_empty()
 }
 
@@ -1139,7 +1139,7 @@ fn drag_targets(params: &mut Value, began: &Document, doc: &Document) -> bool {
 /// order (Reverse Path Direction) or reshaped, or a subpath opened or closed. A path the command
 /// moved as a whole keeps its numbers.
 fn renumbered(selection: &Selection, began: &Document, doc: &Document) -> bool {
-    fn path(d: &Document, id: vectorcraft_doc::NodeId) -> Option<&[vectorcraft_geom::SubPath]> {
+    fn path(d: &Document, id: vectorwaraq_doc::NodeId) -> Option<&[vectorwaraq_geom::SubPath]> {
         d.node(id).and_then(|n| n.path_data()).map(|p| p.subpaths.as_slice())
     }
     selection.anchors.keys().chain(selection.segments.keys()).any(|&id| match (path(began, id), path(doc, id)) {
@@ -1151,15 +1151,15 @@ fn renumbered(selection: &Selection, began: &Document, doc: &Document) -> bool {
 /// Whether the subpaths `now` are the subpaths `was` moved by one offset: the same number of each,
 /// each opened or closed as before, every anchor of the same kind, and every anchor and handle
 /// offset alike.
-fn moved_whole(was: &[vectorcraft_geom::SubPath], now: &[vectorcraft_geom::SubPath]) -> bool {
+fn moved_whole(was: &[vectorwaraq_geom::SubPath], now: &[vectorwaraq_geom::SubPath]) -> bool {
     if was.len() != now.len() || was.iter().zip(now).any(|(a, b)| a.closed != b.closed || a.anchors.len() != b.anchors.len()) {
         return false;
     }
     let mut pairs = was.iter().zip(now).flat_map(|(a, b)| a.anchors.iter().zip(b.anchors.iter()));
     let Some((a0, b0)) = pairs.next() else { return true };
     let (dx, dy) = (b0.p.x - a0.p.x, b0.p.y - a0.p.y);
-    let alike = |a: vectorcraft_geom::Point, b: vectorcraft_geom::Point| {
-        (b.x - a.x - dx).abs() <= vectorcraft_geom::EPS && (b.y - a.y - dy).abs() <= vectorcraft_geom::EPS
+    let alike = |a: vectorwaraq_geom::Point, b: vectorwaraq_geom::Point| {
+        (b.x - a.x - dx).abs() <= vectorwaraq_geom::EPS && (b.y - a.y - dy).abs() <= vectorwaraq_geom::EPS
     };
     std::iter::once((a0, b0)).chain(pairs).all(|(a, b)| a.kind == b.kind && alike(a.p, b.p) && alike(a.h_in, b.h_in) && alike(a.h_out, b.h_out))
 }
@@ -1172,8 +1172,8 @@ fn selection_steps(
     selection: &Selection,
     made: &Selection,
     doc: &Document,
-    layer: Option<vectorcraft_doc::NodeId>,
-    rows: &[vectorcraft_doc::NodeId],
+    layer: Option<vectorwaraq_doc::NodeId>,
+    rows: &[vectorwaraq_doc::NodeId],
 ) -> Vec<(String, Value)> {
     let mut steps = object_steps(selection, doc);
     // `layer.target` on a layer makes it current; any other change to the selected objects makes
@@ -1214,7 +1214,7 @@ fn object_steps(selection: &Selection, doc: &Document) -> Vec<(String, Value)> {
     }
     // A target is selected again only while targeting it selects the same objects: when a command
     // added art to a targeted layer, `select.set` selects the drag's objects.
-    let targets = |t: vectorcraft_doc::NodeId| match doc.node(t) {
+    let targets = |t: vectorwaraq_doc::NodeId| match doc.node(t) {
         Some(n) if n.is_layer() => n.layer_art(true) == selection.objects,
         _ => selection.objects == [t],
     };

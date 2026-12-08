@@ -6,18 +6,18 @@
 
 use std::cell::RefCell;
 
-use craft::color_ui::ui::{ChosenColor, ColorChoice, NamedColor};
-use craft::theme::Srgba;
-use craft::ui::contract::{Bind, Props as _, ShowContainer as _};
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, FieldRefusal, StackDialog, dialog_id};
-use craft::ui::form::Field;
-use craft::ui::patterns::form_dialogs::FormDialog;
-use craft::ui::runtime::requests::ColorRequest;
+use waraq::color_ui::ui::{ChosenColor, ColorChoice, NamedColor};
+use waraq::theme::Srgba;
+use waraq::ui::contract::{Bind, Props as _, ShowContainer as _};
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, FieldRefusal, StackDialog, dialog_id};
+use waraq::ui::form::Field;
+use waraq::ui::patterns::form_dialogs::FormDialog;
+use waraq::ui::runtime::requests::ColorRequest;
 use serde_json::{Value, json};
-use vectorcraft_color::Color;
+use vectorwaraq_color::Color;
 
 use super::layer_options::{check, rgb8, srgb};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::panels::navigator::{VIEW_BOX_RED, resolve, view_box_colors};
 
 /// The key of the Navigator Panel Options dialog.
@@ -46,7 +46,7 @@ impl Default for NavigatorOptionsValue {
 }
 
 /// `ui.navigatorPanelOptions` without options: open the dialog on the panel's options.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let o = &app.ui.navigator_panel;
     let value = NavigatorOptionsValue { rgb: resolve(&o.color).unwrap_or(VIEW_BOX_RED), solid_dashes: o.solid_dashes };
     let dialogs = app.dialogs().ok_or("no window")?;
@@ -147,7 +147,7 @@ impl StackDialog for NavigatorOptionsDialog {
 }
 
 /// Applies the options OK confirmed; an error from the command goes to the status line.
-pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     let Some(DialogResult::Ok(value)) = dialogs.with(|host| host.take::<NavigatorOptionsDialog>()) else { return };
     let params = json!({ "color": value.color_text(), "solidDashes": value.solid_dashes });
@@ -160,20 +160,20 @@ pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
-    fn app() -> VectorcraftApp {
-        crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()))
+    fn app() -> VectorwaraqApp {
+        crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()))
     }
 
     /// The open dialog's id and fields.
-    fn open_dialog(app: &VectorcraftApp) -> (DialogId, Value) {
+    fn open_dialog(app: &VectorwaraqApp) -> (DialogId, Value) {
         let open = app.dialogs().unwrap().with(|host| host.open_dialogs().into_iter().find(|d| d.key.as_deref() == Some(KEY))).unwrap();
         (open.id, open.fields.unwrap())
     }
 
     /// Sets the dialog's `color` and `solidDashes`, presses OK and runs the host pump.
-    fn apply(app: &mut VectorcraftApp, color: &str, solid: bool) {
+    fn apply(app: &mut VectorwaraqApp, color: &str, solid: bool) {
         let ctx = app.ui_ctx.clone().unwrap();
         let (id, _) = open_dialog(app);
         let dialogs = app.dialogs().unwrap();

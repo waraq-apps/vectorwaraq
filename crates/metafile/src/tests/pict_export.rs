@@ -1,9 +1,9 @@
-//! PICT output read back through `craft_metafile`'s QuickDraw reader: the frame and resolution,
+//! PICT output read back through `waraq_metafile`'s QuickDraw reader: the frame and resolution,
 //! fills and their fill rules, strokes, images and their placement, and what the format leaves
 //! out.
 
-use craft_metafile::{Item, Seg};
-use vectorcraft_geom::{BezPath, FillRule, Shape};
+use waraq_metafile::{Item, Seg};
+use vectorwaraq_geom::{BezPath, FillRule, Shape};
 
 use super::*;
 
@@ -11,8 +11,8 @@ fn pict(d: &Document) -> Output {
     export(d, d.artboards[0].rect, Kind::Pict).unwrap()
 }
 
-fn read(out: &Output) -> craft_metafile::Picture {
-    let pic = craft_metafile::parse_pict(&out.bytes).unwrap();
+fn read(out: &Output) -> waraq_metafile::Picture {
+    let pic = waraq_metafile::parse_pict(&out.bytes).unwrap();
     assert!(!pic.truncated && pic.skipped_records == 0 && pic.dropped_images == 0, "{pic:?}");
     pic
 }
@@ -31,7 +31,7 @@ fn bez(segs: &[Seg]) -> BezPath {
 }
 
 /// The filled paths of `pic`: their outline and their color.
-fn fills(pic: &craft_metafile::Picture) -> Vec<(BezPath, [u8; 4])> {
+fn fills(pic: &waraq_metafile::Picture) -> Vec<(BezPath, [u8; 4])> {
     pic.items
         .iter()
         .filter_map(|i| match i {
@@ -42,7 +42,7 @@ fn fills(pic: &craft_metafile::Picture) -> Vec<(BezPath, [u8; 4])> {
 }
 
 /// Is `p` painted by one of `pic`'s fills, each filled even-odd as QuickDraw fills polygons?
-fn painted(pic: &craft_metafile::Picture, p: (f64, f64)) -> bool {
+fn painted(pic: &waraq_metafile::Picture, p: (f64, f64)) -> bool {
     fills(pic).iter().any(|(bp, _)| bp.winding(p.into()) % 2 != 0)
 }
 
@@ -215,8 +215,8 @@ fn strokes_are_written_as_their_outlines() {
 
 /// A PNG of `w` × `h` pixels, `rgba` row by row.
 fn png_of(w: u32, h: u32, rgba: Vec<u8>) -> Vec<u8> {
-    let img = craft_image_codecs::Image::from_raw(w, h, craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, rgba).unwrap();
-    craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap()
+    let img = waraq_image_codecs::Image::from_raw(w, h, waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, rgba).unwrap();
+    waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap()
 }
 
 /// A bitmap read back: where it goes (`[x, y, w, h]`), its width and height in pixels, and its
@@ -224,7 +224,7 @@ fn png_of(w: u32, h: u32, rgba: Vec<u8>) -> Vec<u8> {
 type Bitmap = ([f32; 4], u32, u32, Vec<[u8; 3]>);
 
 /// The bitmaps of `pic`.
-fn bitmaps(pic: &craft_metafile::Picture) -> Vec<Bitmap> {
+fn bitmaps(pic: &waraq_metafile::Picture) -> Vec<Bitmap> {
     pic.items
         .iter()
         .filter_map(|i| match i {
@@ -304,7 +304,7 @@ fn a_brushed_stroke_reports_its_blending_mode() {
     let mut line = plain.clone();
     if let Some(s) = line.appearance.stroke_mut() {
         s.brush = Some("3 pt. Round".into());
-        s.blend = vectorcraft_color::BlendMode::Multiply;
+        s.blend = vectorwaraq_color::BlendMode::Multiply;
     }
     let out = pict(&doc_with(100.0, 100.0, vec![line]));
     assert!(!fills(&read(&out)).is_empty(), "the brush's art is written");
@@ -312,7 +312,7 @@ fn a_brushed_stroke_reports_its_blending_mode() {
     let mut unresolved = plain;
     if let Some(s) = unresolved.appearance.stroke_mut() {
         s.brush = Some("missing".into());
-        s.blend = vectorcraft_color::BlendMode::Multiply;
+        s.blend = vectorwaraq_color::BlendMode::Multiply;
     }
     let fallback = pict(&doc_with(100.0, 100.0, vec![unresolved]));
     assert_ne!(out.bytes, fallback.bytes, "the brush resolves, so its art is written rather than the fallback outline");
@@ -363,7 +363,7 @@ fn pict_warns_when_curved_fills_fit_only_after_coarsening() {
     let circles: Vec<BezPath> = (0..900)
         .map(|i| {
             let center = (f64::from(i % 30) * 4.5 + 5.0, f64::from(i / 30) * 4.5 + 5.0);
-            vectorcraft_geom::kurbo::Circle::new(center, 2.0).to_path(0.01)
+            vectorwaraq_geom::kurbo::Circle::new(center, 2.0).to_path(0.01)
         })
         .collect();
     let small = pict(&doc_with(140.0, 140.0, vec![compound(&circles[..1], FillRule::EvenOdd)]));

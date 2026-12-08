@@ -14,10 +14,10 @@ use std::collections::HashSet;
 use std::fmt::Write;
 use std::sync::Arc;
 
-use vectorcraft_brush::{ArtBrush, ArtScale, Brush, BrushKind, Calligraphic, Colorization, Direction, Scatter, Variation};
-use vectorcraft_color::{BlendMode, Paint};
-use vectorcraft_doc::{Appearance, AppearanceItem, Node, NodeId, NodeKind, StrokeLayer};
-use vectorcraft_geom::{Affine, PathData, SubPath};
+use vectorwaraq_brush::{ArtBrush, ArtScale, Brush, BrushKind, Calligraphic, Colorization, Direction, Scatter, Variation};
+use vectorwaraq_color::{BlendMode, Paint};
+use vectorwaraq_doc::{Appearance, AppearanceItem, Node, NodeId, NodeKind, StrokeLayer};
+use vectorwaraq_geom::{Affine, PathData, SubPath};
 
 use super::{Writer, Xy};
 use crate::ai_ops;
@@ -364,7 +364,7 @@ impl Writer<'_> {
         }
         self.brush_set.done = true;
         let doc = self.doc;
-        let lib = self.brushes.get_or_insert_with(|| vectorcraft_brush::library(doc)).clone();
+        let lib = self.brushes.get_or_insert_with(|| vectorwaraq_brush::library(doc)).clone();
         if !self.brushes_live {
             self.brush_set.left_out = !lib.is_empty();
             return;
@@ -466,7 +466,7 @@ impl Writer<'_> {
         let frame = art
             .geometric_bounds()
             .filter(|b| b.width() > 0.0 && b.height() > 0.0)
-            .and_then(|b| vectorcraft_geom::shapes::rectangle(b).subpaths.first().cloned());
+            .and_then(|b| vectorwaraq_geom::shapes::rectangle(b).subpaths.first().cloned());
         match frame {
             Some(frame) if self.take_objects(2) => {
                 self.line("u\n0 XR");
@@ -582,7 +582,7 @@ impl Writer<'_> {
     /// its stroke (a file without brushes opens with a new document's). Warns when a brush is left
     /// out.
     pub(in crate::ai_editing) fn brush_blocks(&mut self) -> (String, String) {
-        let stored = self.doc.unknown.contains_key(vectorcraft_brush::DOC_KEY);
+        let stored = self.doc.unknown.contains_key(vectorwaraq_brush::DOC_KEY);
         if !stored && self.brush_set.live_written == 0 {
             return (String::new(), String::new());
         }

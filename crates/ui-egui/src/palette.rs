@@ -4,17 +4,17 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use craft::behavior::IconId;
-use craft::keymap::CommandRef;
-use craft::menu::{MenuBar, Node};
-use craft::ui::contract::Bind;
-use craft::ui::menu::{HelpEntry, SearchIndex, SearchWords, Synonyms};
-use craft::ui::patterns::panels::{CommandPalette, PanelWords};
-use craft::ui::primitives::IconSpec;
-use craft::ui::runtime::env::Env;
+use waraq::behavior::IconId;
+use waraq::keymap::CommandRef;
+use waraq::menu::{MenuBar, Node};
+use waraq::ui::contract::Bind;
+use waraq::ui::menu::{HelpEntry, SearchIndex, SearchWords, Synonyms};
+use waraq::ui::patterns::panels::{CommandPalette, PanelWords};
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::runtime::env::Env;
 
 use crate::i18n::{Lang, LangExt as _};
-use crate::{VectorcraftApp, menus};
+use crate::{VectorwaraqApp, menus};
 
 /// Engine commands the palette leaves out, each with the UI command of the same name that runs it
 /// the way the panels and menus do: (engine id, UI command id). The Layers panel's Delete
@@ -135,11 +135,11 @@ impl Draft {
     fn name(&self, lang: crate::i18n::Lang) -> String {
         // A plug-in command shows its label and its plug-in's name as its menu item does.
         if self.plugin_command
-            && let Some((plugin, command)) = vectorcraft_engine::cmd::plugin::command_of(&self.id)
+            && let Some((plugin, command)) = vectorwaraq_engine::cmd::plugin::command_of(&self.id)
         {
             let m = plugin.manifest();
             // A command placed in another menu keeps that menu's path, and its label names the plug-in.
-            let placed = vectorcraft_engine::cmd::plugin::placed_menu(&plugin, &command).is_some();
+            let placed = vectorwaraq_engine::cmd::plugin::placed_menu(&plugin, &command).is_some();
             let path = if self.in_context || placed {
                 shown_label(lang, &self.path)
             } else {
@@ -170,10 +170,10 @@ impl Draft {
     /// label, and any other result by its name in English.
     fn plain(&self) -> String {
         if self.plugin_command
-            && let Some((plugin, command)) = vectorcraft_engine::cmd::plugin::command_of(&self.id)
+            && let Some((plugin, command)) = vectorwaraq_engine::cmd::plugin::command_of(&self.id)
         {
-            use vectorcraft_plugins::permissions;
-            if vectorcraft_engine::cmd::plugin::placed_menu(&plugin, &command).is_some() {
+            use vectorwaraq_plugins::permissions;
+            if vectorwaraq_engine::cmd::plugin::placed_menu(&plugin, &command).is_some() {
                 return format!("{} › {}", self.path, command.menu_label(&plugin.manifest().name));
             }
             let own = permissions::display_text(plugin.manifest().name.trim(), permissions::MAX_SHOWN_NAME);
@@ -193,10 +193,10 @@ impl Draft {
 /// is listed once, as the UI command. An engine command that needs a value a pick doesn't give, or a query whose
 /// answer a pick drops ([`crate::shortcut_editor::needs_a_value`]), is left out unless it does something besides
 /// answering ([`PICK_RUNS`]).
-pub(crate) fn listed_engine_commands() -> impl Iterator<Item = &'static vectorcraft_engine::CommandSpec> {
+pub(crate) fn listed_engine_commands() -> impl Iterator<Item = &'static vectorwaraq_engine::CommandSpec> {
     let ui_ids: std::collections::HashSet<&str> = menus::UI_COMMANDS.iter().map(|c| c.0).collect();
-    vectorcraft_engine::command_specs().iter().filter(move |c| {
-        !vectorcraft_engine::cmd::is_alias(c.id)
+    vectorwaraq_engine::command_specs().iter().filter(move |c| {
+        !vectorwaraq_engine::cmd::is_alias(c.id)
             && !WRAPPED.iter().any(|(engine, _)| *engine == c.id)
             && !ui_ids.contains(c.id)
             && (!crate::shortcut_editor::needs_a_value(c.id) || PICK_RUNS.contains(&c.id))
@@ -210,7 +210,7 @@ fn drafts() -> Vec<Draft> {
     for c in listed_engine_commands() {
         out.push(Draft::new(&c.menu.join(" › "), c.label, c.id.to_string()));
     }
-    for c in vectorcraft_engine::cmd::plugin::command_specs() {
+    for c in vectorwaraq_engine::cmd::plugin::command_specs() {
         out.push(Draft { plugin_command: true, ..Draft::new(&c.menu.join(" › "), c.label, c.id.to_string()) });
     }
     // `plugin.dialog` runs nothing without an id: [`named_drafts`] lists each filter instead. A
@@ -220,11 +220,11 @@ fn drafts() -> Vec<Draft> {
     let skipped = ["plugin.dialog", crate::scripts_menu::COMMAND, PALETTE_TOGGLE];
     for c in menus::UI_COMMANDS.iter().filter(|c| !skipped.contains(&c.0)) {
         let engine = WRAPPED.iter().find(|(_, ui)| *ui == c.0).map_or(c.0, |(engine, _)| *engine);
-        let engine = vectorcraft_engine::find_command(engine);
+        let engine = vectorwaraq_engine::find_command(engine);
         let path = engine.map(|e| e.menu.join(" › ")).unwrap_or_default();
         out.push(Draft::new(&path, c.1, c.0.to_string()));
     }
-    for tool in vectorcraft_tools::catalog::all_tools() {
+    for tool in vectorwaraq_tools::catalog::all_tools() {
         out.push(Draft::new("", tool.label, format!("tool:{}", tool.id)));
     }
     // A panel's result shows the panel, as `window.panel` does without `toggle`, under Window ›
@@ -234,7 +234,7 @@ fn drafts() -> Vec<Draft> {
     }
     // An Effect menu item runs what its item runs; a live-effect plug-in's name does not translate.
     for e in crate::shortcut_editor::effect_items().iter() {
-        let plugin = vectorcraft_plugins::effect::plugin_id(&e.effect).is_some();
+        let plugin = vectorwaraq_plugins::effect::plugin_id(&e.effect).is_some();
         let id = format!("effect:{}", e.effect);
         out.push(Draft {
             translates: !plugin,
@@ -273,7 +273,7 @@ fn context(id: &str) -> Option<String> {
     }
     let (parent, _) = id.rsplit_once('.')?;
     let label =
-        vectorcraft_engine::find_command(parent).map(|c| c.label).or_else(|| menus::UI_COMMANDS.iter().find(|c| c.0 == parent).map(|c| c.1))?;
+        vectorwaraq_engine::find_command(parent).map(|c| c.label).or_else(|| menus::UI_COMMANDS.iter().find(|c| c.0 == parent).map(|c| c.1))?;
     Some(label.trim_end_matches('…').to_string())
 }
 
@@ -336,7 +336,7 @@ fn shown_label(lang: crate::i18n::Lang, label: &str) -> String {
 /// written ([`menus::shows_a_name`]: a filter or live-effect plug-in's) does not translate.
 fn item_label(lang: crate::i18n::Lang, id: &str, menu_item: &str) -> String {
     if let Some(effect) = id.strip_prefix("effect:") {
-        return match vectorcraft_plugins::effect::plugin_id(effect) {
+        return match vectorwaraq_plugins::effect::plugin_id(effect) {
             Some(_) => menu_item.to_string(),
             None => crate::i18n::tr_id(lang, effect, menu_item).to_string(),
         };
@@ -368,18 +368,18 @@ fn named_drafts(lang: Lang) -> Vec<Draft> {
 /// ([`description`]): an engine or plug-in command's, a UI command's (the one it wraps keeps its
 /// own) and an effect's. A tool, a panel and a filter plug-in have none.
 fn params_texts(list: &[Draft]) -> Vec<&'static str> {
-    let engine = vectorcraft_engine::command_specs().iter().chain(vectorcraft_engine::cmd::plugin::command_specs());
+    let engine = vectorwaraq_engine::command_specs().iter().chain(vectorwaraq_engine::cmd::plugin::command_specs());
     let mut by_id: std::collections::HashMap<&str, &'static str> = engine.map(|c| (c.id, c.params)).collect();
     by_id.extend(menus::UI_COMMANDS.iter().map(|c| (c.0, c.3)));
     list.iter()
         .map(|d| match d.id.strip_prefix("effect:") {
-            Some(effect) => vectorcraft_effects::effect_info(effect).map_or("", |info| info.params),
+            Some(effect) => vectorwaraq_effects::effect_info(effect).map_or("", |info| info.params),
             None => by_id.get(d.id.as_str()).copied().unwrap_or(""),
         })
         .collect()
 }
 
-/// The most characters of a command's description the index reads (VectorCraft's own limit).
+/// The most characters of a command's description the index reads (VectorWaraq's own limit).
 const DESCRIPTION_CHARS: usize = 300;
 
 /// A command's description, read from its params text: the text without each `{…}` group that is
@@ -422,7 +422,7 @@ struct Home {
     /// The menus that hold the item, `›`-separated, as the bar shows them.
     path: String,
     /// The item's label as the tree writes it (English), which may differ from the result's (File ›
-    /// Exit runs Quit VectorCraft).
+    /// Exit runs Quit VectorWaraq).
     item: String,
 }
 
@@ -470,10 +470,10 @@ fn menu_homes(bar: &MenuBar) -> HashMap<String, Home> {
 /// The menu bar the user sees, whose places the homes name: the native application menu bar, with
 /// About, Settings, Language, Appearance and Quit in its application menu, when the app installed
 /// one, else the in-window bar.
-fn home_bar(app: &VectorcraftApp) -> std::borrow::Cow<'_, MenuBar> {
+fn home_bar(app: &VectorwaraqApp) -> std::borrow::Cow<'_, MenuBar> {
     if app.services.native_menu.is_some() {
-        // PLAN: assumed menus-w7 `pub(crate) fn options() -> craft::menu::LayoutOptions<'static>` in a `pub(crate) mod native` of `menus`
-        std::borrow::Cow::Owned(craft::menu::mac_layout(&app.menus.bar, &crate::menus::native::options()).bar)
+        // PLAN: assumed menus-w7 `pub(crate) fn options() -> waraq::menu::LayoutOptions<'static>` in a `pub(crate) mod native` of `menus`
+        std::borrow::Cow::Owned(waraq::menu::mac_layout(&app.menus.bar, &crate::menus::native::options()).bar)
     } else {
         std::borrow::Cow::Borrowed(&app.menus.laid)
     }
@@ -483,7 +483,7 @@ fn home_bar(app: &VectorcraftApp) -> std::borrow::Cow<'_, MenuBar> {
 /// language. A tool shows its own icon, from the set `tools` (Tool Icons).
 fn kind_of(id: &str, tools: crate::icons::ToolIcons) -> (&'static str, &'static str) {
     match id.split_once(':') {
-        Some(("tool", tool)) => (vectorcraft_tools::tool_info(tool).map_or("square-dashed", |t| tools.tool_icon(t.icon)), tl!("Tool")),
+        Some(("tool", tool)) => (vectorwaraq_tools::tool_info(tool).map_or("square-dashed", |t| tools.tool_icon(t.icon)), tl!("Tool")),
         Some(("panel", _)) => ("layout-grid", tl!("Panel")),
         Some(("effect", _)) => ("dc-fx", tl!("Effect")),
         Some(("plugin", _)) => ("dc-filter", tl!("Filter")),
@@ -507,7 +507,7 @@ fn tie_order(id: &str, in_menu: bool) -> u8 {
 /// Where result `d` lives, as its row shows it: a tool's place on the toolbars ([`tool_home`]),
 /// the menu path of the item of the menu bar that runs it (`home`, with the item's label when it
 /// differs from the result's), or "No menu item".
-fn home_text(app: &VectorcraftApp, d: &Draft, home: Option<&Home>) -> String {
+fn home_text(app: &VectorwaraqApp, d: &Draft, home: Option<&Home>) -> String {
     let lang = crate::i18n::current();
     if let Some(tool) = d.id.strip_prefix("tool:") {
         return tool_home(app, tool);
@@ -526,9 +526,9 @@ fn home_text(app: &VectorcraftApp, d: &Draft, home: Option<&Home>) -> String {
 /// when no toolbar holds it. A toolbar shown now comes first: the Tools panel, then the toolbars
 /// made with New Toolbar; then a hidden Tools panel, then hidden toolbars made with New Toolbar.
 /// Toolbars are hidden in Presentation Mode and while Tab hides the panels.
-fn tool_home(app: &VectorcraftApp, tool: &str) -> String {
+fn tool_home(app: &VectorwaraqApp, tool: &str) -> String {
     let lang = crate::i18n::current();
-    let place = |name: &str, shown: Option<&str>| match shown.filter(|s| *s != tool).and_then(vectorcraft_tools::tool_info) {
+    let place = |name: &str, shown: Option<&str>| match shown.filter(|s| *s != tool).and_then(vectorwaraq_tools::tool_info) {
         // The tool goes in first, so a toolbar named with a placeholder keeps its name.
         Some(t) => crate::i18n::fmt(tl!("{toolbar}, in the {tool} group"), &[("tool", crate::i18n::tr(lang, t.label)), ("toolbar", name)]),
         None => name.to_string(),
@@ -546,7 +546,7 @@ fn tool_home(app: &VectorcraftApp, tool: &str) -> String {
     let custom = |shown: bool| {
         app.ui.custom_toolbars.iter().filter(|b| crate::custom_toolbars::is_on(&app.ui, b) == shown).find_map(|bar| {
             let slot = bar.slots.iter().find(|s| s.iter().any(|t| t == tool))?;
-            let tools: Vec<&'static str> = slot.iter().filter_map(|id| vectorcraft_tools::tool_info(id).map(|t| t.id)).collect();
+            let tools: Vec<&'static str> = slot.iter().filter_map(|id| vectorwaraq_tools::tool_info(id).map(|t| t.id)).collect();
             if tools.len() > 1 && tools.first().is_some_and(|first| crate::toolbar::is_floating(app, Some(&bar.name), first)) {
                 return Some(place(&bar.name, None));
             }
@@ -567,8 +567,8 @@ fn tool_home(app: &VectorcraftApp, tool: &str) -> String {
 }
 
 /// The home of each tool result, in the order [`drafts`] lists the tools.
-fn tool_homes(app: &VectorcraftApp) -> Vec<String> {
-    vectorcraft_tools::catalog::all_tools().map(|t| tool_home(app, t.id)).collect()
+fn tool_homes(app: &VectorwaraqApp) -> Vec<String> {
+    vectorwaraq_tools::catalog::all_tools().map(|t| tool_home(app, t.id)).collect()
 }
 
 /// Whether `e` is a tool's result.
@@ -582,7 +582,7 @@ fn is_tool(e: &HelpEntry) -> bool {
 /// its menu path, its id (and the id of the engine command a UI command wraps) and its
 /// description, and shows its home ([`home_text`]) in place of its path. The homes name places in
 /// the menu bar as it is shown now.
-fn entries(app: &VectorcraftApp, lang: Lang) -> Vec<HelpEntry> {
+fn entries(app: &VectorwaraqApp, lang: Lang) -> Vec<HelpEntry> {
     let homes = menu_homes(&home_bar(app));
     let tools = crate::icons::ToolIcons::of(&app.session.prefs);
     let drafts = named_drafts(lang);
@@ -651,7 +651,7 @@ pub(crate) struct Built {
 }
 
 /// The entries in the UI language and their index, which `ui`'s words fold and expand.
-fn build(app: &VectorcraftApp, ui: &egui::Ui) -> Built {
+fn build(app: &VectorwaraqApp, ui: &egui::Ui) -> Built {
     let entries = entries(app, crate::i18n::current());
     let env = Env::of(ui);
     let view = env.view();
@@ -677,7 +677,7 @@ pub(crate) struct ButtonText {
 /// entries built once per catalog generation; none when the palette lists no result with that id
 /// now (an uninstalled plug-in's command).
 #[cfg(test)]
-pub(crate) fn button_text(app: &mut VectorcraftApp, ui: &egui::Ui, id: &str) -> Option<ButtonText> {
+pub(crate) fn button_text(app: &mut VectorwaraqApp, ui: &egui::Ui, id: &str) -> Option<ButtonText> {
     let built = kept_build(app, ui);
     let e = built.by_id.get(id).and_then(|&i| built.entries.get(i))?;
     Some(button_text_of(e))
@@ -686,7 +686,7 @@ pub(crate) fn button_text(app: &mut VectorcraftApp, ui: &egui::Ui, id: &str) -> 
 /// The [`ButtonText`] of each result id in `ids`, in order, from one kept build: none for an id
 /// that [`is_command`] does not allow or that the palette lists no longer (an uninstalled plug-in's
 /// command). A toolbar's footer draws all its command buttons from one call.
-pub(crate) fn button_texts(app: &mut VectorcraftApp, ui: &egui::Ui, ids: &[String]) -> Vec<Option<ButtonText>> {
+pub(crate) fn button_texts(app: &mut VectorwaraqApp, ui: &egui::Ui, ids: &[String]) -> Vec<Option<ButtonText>> {
     if ids.is_empty() {
         return Vec::new();
     }
@@ -710,13 +710,13 @@ fn button_text_of(e: &HelpEntry) -> ButtonText {
 /// The results a toolbar made with New Toolbar can hold as command buttons that the query `q`
 /// matches, best first, at most `most`: the results [`is_command`] allows. Each is its id and its
 /// name in the interface language ([`ButtonText::name`]).
-pub(crate) fn command_matches(app: &mut VectorcraftApp, ui: &egui::Ui, q: &str, most: usize) -> Vec<(String, String)> {
+pub(crate) fn command_matches(app: &mut VectorwaraqApp, ui: &egui::Ui, q: &str, most: usize) -> Vec<(String, String)> {
     if q.trim().is_empty() {
         return Vec::new();
     }
     let built = kept_build(app, ui);
     let mut seen = std::collections::HashSet::new();
-    craft::ui::menu::rank(&built.index, q, &[], &|_| 0)
+    waraq::ui::menu::rank(&built.index, q, &[], &|_| 0)
         .into_iter()
         .filter_map(|at| built.entries.get(at))
         .filter_map(|e| Some((e.ids().first()?.clone(), e)))
@@ -757,7 +757,7 @@ pub(crate) fn is_command(id: &str) -> bool {
 /// looking up results other than tools, whose entries a toolbar's change leaves as they are: a
 /// toolbar's footer looks its command buttons up on every pass. Without a build for the key, it is
 /// [`kept_build`].
-fn kept_commands(app: &mut VectorcraftApp, ui: &egui::Ui) -> Arc<Built> {
+fn kept_commands(app: &mut VectorwaraqApp, ui: &egui::Ui) -> Arc<Built> {
     let key = BuildKey { catalog: app.menus.catalog_generation(), native: app.services.native_menu.is_some() };
     if let Some((kept, built)) = &app.canvas.palette
         && *kept == key
@@ -770,7 +770,7 @@ fn kept_commands(app: &mut VectorcraftApp, ui: &egui::Ui) -> Arc<Built> {
 /// The built entries for the current [`BuildKey`]: built again when the key moves (the index is
 /// as costly as production's, so not per pass or per open), with the tool entries re-homed in
 /// place when a toolbar changes. A home is shown and never searched, so the index stays.
-fn kept_build(app: &mut VectorcraftApp, ui: &egui::Ui) -> Arc<Built> {
+fn kept_build(app: &mut VectorwaraqApp, ui: &egui::Ui) -> Arc<Built> {
     let key = BuildKey { catalog: app.menus.catalog_generation(), native: app.services.native_menu.is_some() };
     // PLAN: assumed hub-w1 `CanvasCache::palette: Option<(BuildKey, Arc<Built>)>` (decision request)
     let mut built = match app.canvas.palette.take() {
@@ -910,7 +910,7 @@ pub fn deserialize_command_uses<'de, D: serde::Deserializer<'de>>(d: D) -> Resul
 const PALETTE_TOGGLE: &str = "help.commandPalette";
 
 /// Opens the palette when it is closed, and closes it when it is open.
-pub(crate) fn toggle(app: &mut VectorcraftApp) {
+pub(crate) fn toggle(app: &mut VectorwaraqApp) {
     app.ui.palette_open = !app.ui.palette_open;
 }
 
@@ -918,7 +918,7 @@ pub(crate) fn toggle(app: &mut VectorcraftApp) {
 /// among the results that match a query as well. The palette has already put it first in the
 /// recent picks.
 // PLAN: counted by the command's key, not its id as the sheet says: panels, effects and filters share an id (`window.panel`, `effect.dialog`, `plugin.dialog`) and differ only in params
-pub(crate) fn record_pick(app: &mut VectorcraftApp, command: &CommandRef) {
+pub(crate) fn record_pick(app: &mut VectorwaraqApp, command: &CommandRef) {
     app.ui.command_uses.count(&command.key_text());
 }
 
@@ -926,7 +926,7 @@ pub(crate) fn record_pick(app: &mut VectorcraftApp, command: &CommandRef) {
 /// can run: a panel can't be shown in Presentation Mode, and any other result's menu item is dimmed
 /// (an effect's or a filter's while nothing is selected), with the engine's reason when it gives one.
 /// A tool can always be chosen; a choice that fails says so itself.
-pub(crate) fn refusal(app: &VectorcraftApp, command: &CommandRef) -> Option<String> {
+pub(crate) fn refusal(app: &VectorwaraqApp, command: &CommandRef) -> Option<String> {
     let id = command.id.as_str();
     if id.starts_with("tool:") {
         return None;
@@ -937,10 +937,10 @@ pub(crate) fn refusal(app: &VectorcraftApp, command: &CommandRef) -> Option<Stri
     let why = match crate::menus::why_off(app, id)? {
         Some(why) => Some(why),
         // Dimmed before the engine was asked (no Appearance subject, an input method composing).
-        None => vectorcraft_engine::find_command(id).and_then(|c| (c.enabled)(&app.session).err()),
+        None => vectorwaraq_engine::find_command(id).and_then(|c| (c.enabled)(&app.session).err()),
     };
     Some(match why {
-        Some(why) => vectorcraft_engine::EngineError::Disabled(id.to_string(), why).to_string(),
+        Some(why) => vectorwaraq_engine::EngineError::Disabled(id.to_string(), why).to_string(),
         None => format!("command `{id}` is not available right now"),
     })
 }
@@ -950,7 +950,7 @@ pub(crate) fn refusal(app: &VectorcraftApp, command: &CommandRef) -> Option<Stri
 /// the palette, which the runner runs and records ([`record_pick`]). Enter on a dimmed result
 /// closes the palette and the status line says why, as a refused pick does. Nothing is built while
 /// the palette is closed.
-pub fn show(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
     if !app.ui.palette_open {
         return;
     }
@@ -974,38 +974,38 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft::ui::menu::rank;
-    use craft::ui::runtime::commands::{self, FirePhase, FireSource, Fired, ResolvedCommand};
-    use craft::ui::runtime::frame::{ChromeToggle, request_chrome_toggle};
-    use craft::ui::runtime::overlay;
+    use waraq::ui::menu::rank;
+    use waraq::ui::runtime::commands::{self, FirePhase, FireSource, Fired, ResolvedCommand};
+    use waraq::ui::runtime::frame::{ChromeToggle, request_chrome_toggle};
+    use waraq::ui::runtime::overlay;
     use serde_json::json;
-    use vectorcraft_engine::Session;
-    use vectorcraft_testkit::fixtures::Fixture;
+    use vectorwaraq_engine::Session;
+    use vectorwaraq_testkit::fixtures::Fixture;
 
     /// An app over `session` in a window of its own with its menu model built, in English.
-    fn app_on(session: Session) -> VectorcraftApp {
+    fn app_on(session: Session) -> VectorwaraqApp {
         crate::i18n::set_current(Lang::EN);
-        let mut app = crate::testing::windowed(VectorcraftApp::new(session, crate::Services::default()));
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(session, crate::Services::default()));
         let ctx = app.ui_ctx.clone().unwrap();
         crate::menus::model::refresh(&mut app, &ctx);
         app
     }
 
     /// Fires `command` from `source` and runs it as the window runs a fired command.
-    fn fire(app: &mut VectorcraftApp, ctx: &egui::Context, command: CommandRef, source: FireSource) {
+    fn fire(app: &mut VectorwaraqApp, ctx: &egui::Context, command: CommandRef, source: FireSource) {
         let fired = Fired::new(command, source, FirePhase::Press, ctx.input(|i| i.time));
         crate::shortcuts::run_fired(app, ctx, &fired);
     }
 
     /// A pick of result `id`: the command its entry runs ([`crate::keymap::command_of`]), fired
     /// from the palette.
-    fn pick(app: &mut VectorcraftApp, id: &str) {
+    fn pick(app: &mut VectorwaraqApp, id: &str) {
         let ctx = app.ui_ctx.clone().unwrap();
         fire(app, &ctx, crate::keymap::command_of(id), FireSource::Palette);
     }
 
     /// Cancels, or confirms, every open dialog; the window's pump runs what the answer does.
-    fn close_dialogs(app: &mut VectorcraftApp, confirm: bool) {
+    fn close_dialogs(app: &mut VectorwaraqApp, confirm: bool) {
         let (Some(dialogs), Some(ctx)) = (app.dialogs(), app.ui_ctx.clone()) else { return };
         for id in dialogs.with(|host| host.open_dialogs()).into_iter().map(|d| d.id) {
             if confirm {
@@ -1021,7 +1021,7 @@ mod tests {
     type Outcome = (bool, Option<usize>, String);
 
     /// The [`Outcome`] `app` shows.
-    fn outcome(app: &VectorcraftApp) -> Outcome {
+    fn outcome(app: &VectorwaraqApp) -> Outcome {
         (app.any_dialog_open(), app.session.active().map(|st| st.history.undo.len()), app.ui.status.clone())
     }
 
@@ -1052,7 +1052,7 @@ mod tests {
     }
 
     /// The entries and index [`show`] builds for `app` in the current language.
-    fn built_for(app: &VectorcraftApp) -> Built {
+    fn built_for(app: &VectorwaraqApp) -> Built {
         let ctx = crate::testing::ui_context();
         let mut built = None;
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| built = Some(build(app, ui)));
@@ -1105,7 +1105,7 @@ mod tests {
         let items = items();
         let ids: Vec<&str> = items.iter().filter(|(label, ..)| label == "Cancel Key Object").map(|(_, id)| id.as_str()).collect();
         assert_eq!(ids, ["select.key"]);
-        let mut app = app_on(vectorcraft_engine::Session::new());
+        let mut app = app_on(vectorwaraq_engine::Session::new());
         let commands = crate::control::all_commands(&app);
         let key = commands.as_array().unwrap().iter().find(|c| c["id"] == "select.key").unwrap();
         assert_eq!(key["label"], "Cancel Key Object");
@@ -1127,7 +1127,7 @@ mod tests {
     fn a_wrapped_engine_command_is_listed_once_as_its_ui_command() {
         let items = items();
         for (engine, ui) in WRAPPED {
-            let spec = vectorcraft_engine::command_specs().iter().find(|c| c.id == *engine).unwrap_or_else(|| panic!("{engine} is a command"));
+            let spec = vectorwaraq_engine::command_specs().iter().find(|c| c.id == *engine).unwrap_or_else(|| panic!("{engine} is a command"));
             let wrapper = menus::UI_COMMANDS.iter().find(|c| c.0 == *ui).unwrap_or_else(|| panic!("{ui} is a UI command"));
             assert_eq!(spec.label, wrapper.1, "{engine} and {ui} share a name");
             assert!(items.iter().all(|(_, id)| id != engine), "{engine} is left out");
@@ -1158,9 +1158,9 @@ mod tests {
         let entries = entries(&app_on(Session::new()), Lang::EN);
         let picks: Vec<String> = substring_rule(&entries, "delete selection");
         assert!(!picks.is_empty(), "the search finds Delete Selection");
-        let node = |v: &serde_json::Value| vectorcraft_doc::NodeId(v.as_u64().unwrap());
-        let exists = |app: &VectorcraftApp, v: &serde_json::Value| app.session.active().unwrap().doc.node(node(v)).is_some();
-        let undo = |app: &VectorcraftApp| app.session.active().unwrap().history.undo.len();
+        let node = |v: &serde_json::Value| vectorwaraq_doc::NodeId(v.as_u64().unwrap());
+        let exists = |app: &VectorwaraqApp, v: &serde_json::Value| app.session.active().unwrap().doc.node(node(v)).is_some();
+        let undo = |app: &VectorwaraqApp| app.session.active().unwrap().history.undo.len();
         for id in &picks {
             let mut app = app_on(Session::new());
             app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
@@ -1191,7 +1191,7 @@ mod tests {
     /// Asset Export panel instead of failing on the missing params or exporting nowhere.
     #[test]
     fn a_pick_of_an_asset_export_command_opens_its_panel() {
-        let showing = |app: &VectorcraftApp| crate::panel_docking::showing(&app.ui, crate::panels::asset_export::ID);
+        let showing = |app: &VectorwaraqApp| crate::panel_docking::showing(&app.ui, crate::panels::asset_export::ID);
         for id in ASSET_EXPORT {
             assert!(items().iter().any(|(_, item)| item == id), "{id} is in the palette");
             let mut app = app_on(Session::new());
@@ -1231,7 +1231,7 @@ mod tests {
     /// is confirmed.
     #[test]
     fn a_pick_opens_the_dialog_its_menu_item_opens() {
-        type Opened = fn(&VectorcraftApp) -> bool;
+        type Opened = fn(&VectorwaraqApp) -> bool;
         let any: Opened = |app| app.any_dialog_open();
         let expected: [(&str, Opened); 6] = [
             ("object.path.cleanUp", any),
@@ -1241,7 +1241,7 @@ mod tests {
                     d.with(|h| h.open_dialogs().iter().any(|d| d.key.as_deref() == Some(crate::dialogs::smart_punctuation::COMMAND)))
                 })
             }),
-            ("edit.findReplace", |app| app.dialogs().is_some_and(|d| d.with(|h| h.is_open::<craft::text::ui::find::FindReplaceDialog>()))),
+            ("edit.findReplace", |app| app.dialogs().is_some_and(|d| d.with(|h| h.is_open::<waraq::text::ui::find::FindReplaceDialog>()))),
             ("object.path.smooth", crate::dialogs::smooth_slider::showing),
             ("view.snapToPixel.options", |app| {
                 app.dialogs()
@@ -1266,7 +1266,7 @@ mod tests {
     /// the item is dimmed, the pick opens no dialog, changes nothing and says why.
     #[test]
     fn every_pick_runs_what_its_menu_item_runs() {
-        fn walk<'a>(nodes: &'a [Node], out: &mut Vec<&'a craft::menu::Item>) {
+        fn walk<'a>(nodes: &'a [Node], out: &mut Vec<&'a waraq::menu::Item>) {
             for node in nodes {
                 match node {
                     Node::Submenu { children, .. } => walk(children, out),
@@ -1704,7 +1704,7 @@ mod tests {
         for (id, name) in &picks {
             let mut app = app_on(Session::new());
             app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
-            let label = |app: &VectorcraftApp, id: &str| crate::menus::dynamic_label(app, id, "");
+            let label = |app: &VectorwaraqApp, id: &str| crate::menus::dynamic_label(app, id, "");
             let before: Vec<String> = picks.iter().map(|(other, _)| label(&app, other)).collect();
             pick(&mut app, id);
             for ((other, _), before) in picks.iter().zip(before) {
@@ -1718,13 +1718,13 @@ mod tests {
     /// nothing with no document open).
     #[test]
     fn each_filter_plugin_is_a_result_of_its_own() {
-        use vectorcraft_plugins::wat as tpl;
+        use vectorwaraq_plugins::wat as tpl;
         let _names = crate::tests::SHARED_PLUGIN_NAMES.lock().unwrap_or_else(|e| e.into_inner());
         let (one, two) = ("test.UI.palette_filter-one", "test.UI.palette_filter-two");
         let (key_one, key_two) = (format!("plugin:{one}"), format!("plugin:{two}"));
         let install = |id: &str, params: &str| {
             let manifest = format!(r#"{{"id":"{id}","name":"Group","version":"1","kind":"filter","params":{params}}}"#);
-            vectorcraft_plugins::registry::install_bytes(&wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap()).unwrap();
+            vectorwaraq_plugins::registry::install_bytes(&wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap()).unwrap();
         };
         install(one, "{}");
         install(two, r#"{"wiggle":{"type":"bool"}}"#);
@@ -1745,8 +1745,8 @@ mod tests {
         pick(&mut app, &key_two);
         assert!(app.any_dialog_open(), "the filter's dialog opens: {}", app.ui.status);
         close_dialogs(&mut app, false);
-        vectorcraft_plugins::registry::remove(one);
-        vectorcraft_plugins::registry::remove(two);
+        vectorwaraq_plugins::registry::remove(one);
+        vectorwaraq_plugins::registry::remove(two);
     }
 
     /// Of the engine commands the palette listed before, it leaves out only the ones
@@ -1761,12 +1761,12 @@ mod tests {
         let ui_ids: std::collections::HashSet<&str> = menus::UI_COMMANDS.iter().map(|c| c.0).collect();
         // The rule before: every engine command but the aliases, the wrapped commands and the ids of
         // UI commands.
-        let before: Vec<&vectorcraft_engine::CommandSpec> = vectorcraft_engine::command_specs()
+        let before: Vec<&vectorwaraq_engine::CommandSpec> = vectorwaraq_engine::command_specs()
             .iter()
-            .filter(|c| !vectorcraft_engine::cmd::is_alias(c.id) && !WRAPPED.iter().any(|(e, _)| *e == c.id) && !ui_ids.contains(c.id))
+            .filter(|c| !vectorwaraq_engine::cmd::is_alias(c.id) && !WRAPPED.iter().any(|(e, _)| *e == c.id) && !ui_ids.contains(c.id))
             .collect();
         let listed: std::collections::HashSet<String> = items().into_iter().map(|(_, id)| id).collect();
-        let dropped: Vec<&vectorcraft_engine::CommandSpec> = before.iter().copied().filter(|c| !listed.contains(c.id)).collect();
+        let dropped: Vec<&vectorwaraq_engine::CommandSpec> = before.iter().copied().filter(|c| !listed.contains(c.id)).collect();
         let ids: Vec<&str> = dropped.iter().map(|c| c.id).collect();
         // Close Path, Set Handle and Knife have no menu path, and each needs an `id`.
         for id in ["document.json", "brush.unused", "symbol.unused", "transparency.set", "path.close", "path.setHandle", "path.knife"] {
@@ -1775,7 +1775,7 @@ mod tests {
         // What a pick can change: the document with its selection, history, revision and layer
         // state, the Script Console, and the interface's state (an open dialog or panel, the
         // selected tool), the status line aside.
-        let look = |app: &VectorcraftApp| {
+        let look = |app: &VectorwaraqApp| {
             let mut ui = serde_json::to_value(&app.ui).unwrap_or_default();
             // The pick's count is the palette's record of the pick ([`record_pick`]), not the command's doing.
             if let Some(o) = ui.as_object_mut() {
@@ -1800,7 +1800,7 @@ mod tests {
                 _ => Fixture::Multi.session(),
             })
         };
-        let mut apps: Vec<VectorcraftApp> = (0..3).map(fresh).collect();
+        let mut apps: Vec<VectorwaraqApp> = (0..3).map(fresh).collect();
         let mut acts = |id: &str| {
             let mut changed = false;
             for (case, app) in apps.iter_mut().enumerate() {
@@ -1859,7 +1859,7 @@ mod tests {
     fn a_pick_of_a_session_command_runs_it() {
         let ids: Vec<String> = items().into_iter().map(|(_, id)| id).collect();
         let mut app = app_on(Fixture::Single.session());
-        let pick_listed = |app: &mut VectorcraftApp, id: &str| {
+        let pick_listed = |app: &mut VectorwaraqApp, id: &str| {
             assert!(ids.iter().any(|i| i == id), "{id} is a result");
             pick(app, id);
         };
@@ -1887,7 +1887,7 @@ mod tests {
             ("print.presets.save", "print.presets.list"),
             ("perspective.presets.save", "perspective.presets.list"),
         ] {
-            let count = |app: &mut VectorcraftApp| app.run(list, json!({})).unwrap()["presets"].as_array().map_or(0, Vec::len);
+            let count = |app: &mut VectorwaraqApp| app.run(list, json!({})).unwrap()["presets"].as_array().map_or(0, Vec::len);
             let before = count(&mut app);
             pick_listed(&mut app, save);
             assert_eq!(count(&mut app), before + 1, "{save}: {}", app.ui.status);
@@ -1901,7 +1901,7 @@ mod tests {
         pick_listed(&mut app, "gradient.presets.delete");
         assert!(app.session.prefs.gradient_presets.is_empty(), "{}", app.ui.status);
 
-        let undo = |app: &VectorcraftApp| app.session.active().map_or(0, |st| st.history.undo.len());
+        let undo = |app: &VectorwaraqApp| app.session.active().map_or(0, |st| st.history.undo.len());
         let before = undo(&app);
         pick_listed(&mut app, "edit.undoGroup.begin");
         for x in [10, 200] {
@@ -2017,12 +2017,12 @@ mod tests {
     /// pick runs its own filter.
     #[test]
     fn filter_plugins_with_one_name_show_their_ids() {
-        use vectorcraft_plugins::wat as tpl;
+        use vectorwaraq_plugins::wat as tpl;
         let _names = crate::tests::SHARED_PLUGIN_NAMES.lock().unwrap_or_else(|e| e.into_inner());
         let (one, two) = ("test.UI.palette_same-one", "test.UI.palette_same-two");
         for id in [one, two] {
             let manifest = format!(r#"{{"id":"{id}","name":"Same Name","version":"1","kind":"filter","params":{{"wiggle":{{"type":"bool"}}}}}}"#);
-            vectorcraft_plugins::registry::install_bytes(&wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap()).unwrap();
+            vectorwaraq_plugins::registry::install_bytes(&wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap()).unwrap();
         }
         let zh = Lang::from_code("zh-hant").unwrap();
         let built = names(zh);
@@ -2039,29 +2039,29 @@ mod tests {
             assert!(app.any_dialog_open(), "the filter's dialog opens: {}", app.ui.status);
             close_dialogs(&mut app, false);
         }
-        vectorcraft_plugins::registry::remove(one);
-        vectorcraft_plugins::registry::remove(two);
+        vectorwaraq_plugins::registry::remove(one);
+        vectorwaraq_plugins::registry::remove(two);
     }
 
     /// A plug-in command's result shows its label and its plug-in's name in the language the
     /// plug-in translates them into, and the manifest's own text in a language it doesn't.
     #[test]
     fn a_plugin_command_result_shows_the_plugins_translation() {
-        use vectorcraft_plugins::wat as tpl;
+        use vectorwaraq_plugins::wat as tpl;
         let _names = crate::tests::SHARED_PLUGIN_NAMES.lock().unwrap_or_else(|e| e.into_inner());
         let id = "test.UI.palette_translated";
         let manifest = format!(
             r#"{{"id":"{id}","name":"Groom","version":"1","kind":"filter","commands":[{{"id":"grow","label":"Expand Rim"}}],
                 "translations":{{"de":{{"name":"Pflegen","commands":{{"grow":{{"label":"Erweitern"}}}}}}}}}}"#
         );
-        vectorcraft_plugins::registry::install_bytes(&wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap()).unwrap();
+        vectorwaraq_plugins::registry::install_bytes(&wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap()).unwrap();
         let key = format!("plugin.{id}.grow");
         let shown = |code: &str| {
             let lang = Lang::from_code(code).unwrap();
             (name_of(&names(lang), &key), crate::i18n::tr(lang, "Object"), crate::i18n::tr(lang, "Plug-ins"))
         };
         let (de, fr) = (shown("de"), shown("fr"));
-        vectorcraft_plugins::registry::remove(id);
+        vectorwaraq_plugins::registry::remove(id);
         assert_eq!(de.0, format!("{} › {} › Pflegen › Erweitern", de.1, de.2));
         assert_eq!(fr.0, format!("{} › {} › Groom › Expand Rim", fr.1, fr.2));
     }
@@ -2070,19 +2070,19 @@ mod tests {
     /// translation, and a search for the manifest's own text still finds it.
     #[test]
     fn a_plugin_command_with_english_translations_is_found_by_its_own_text() {
-        use vectorcraft_plugins::wat as tpl;
+        use vectorwaraq_plugins::wat as tpl;
         let _names = crate::tests::SHARED_PLUGIN_NAMES.lock().unwrap_or_else(|e| e.into_inner());
         let id = "test.UI.palette_english_command";
         let manifest = format!(
             r#"{{"id":"{id}","name":"Trim Pack","version":"1","kind":"filter","commands":[{{"id":"shave","label":"Shave Ends"}}],
                 "translations":{{"en":{{"name":"Trimmer","commands":{{"shave":{{"label":"Cut Tips"}}}}}}}}}}"#
         );
-        vectorcraft_plugins::registry::install_bytes(&wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap()).unwrap();
+        vectorwaraq_plugins::registry::install_bytes(&wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap()).unwrap();
         let key = format!("plugin.{id}.shave");
         crate::i18n::set_current(Lang::EN);
         let app = app_on(Session::new());
         let found = entries(&app, Lang::EN).iter().find(|e| id_of(e) == key).map(|e| (e.label().as_str().to_string(), haystack(e)));
-        vectorcraft_plugins::registry::remove(id);
+        vectorwaraq_plugins::registry::remove(id);
         let (shown, haystack) = found.expect("the command is a result");
         assert!(shown.ends_with("Cut Tips"), "{shown}");
         assert!(haystack.contains("trimmer"), "{haystack}");
@@ -2094,13 +2094,13 @@ mod tests {
     /// English translation.
     #[test]
     fn a_translated_filter_is_found_by_its_manifest_name() {
-        use vectorcraft_plugins::wat as tpl;
+        use vectorwaraq_plugins::wat as tpl;
         let _names = crate::tests::SHARED_PLUGIN_NAMES.lock().unwrap_or_else(|e| e.into_inner());
         let id = "test.UI.palette_translated_filter";
         let manifest = format!(
             r#"{{"id":"{id}","name":"Polish Edges","version":"1","kind":"filter","translations":{{"de":{{"name":"Kanten polieren"}},"en":{{"name":"Smooth Edges"}}}}}}"#
         );
-        vectorcraft_plugins::registry::install_bytes(&wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap()).unwrap();
+        vectorwaraq_plugins::registry::install_bytes(&wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap()).unwrap();
         let app = app_on(Session::new());
         let key = format!("plugin:{id}");
         let found = |lang: Lang| {
@@ -2111,7 +2111,7 @@ mod tests {
             (found, by_english)
         };
         let (de, en) = (found(Lang::from_code("de").unwrap()), found(Lang::EN));
-        vectorcraft_plugins::registry::remove(id);
+        vectorwaraq_plugins::registry::remove(id);
         for ((found, by_english), name) in [(de, "Kanten polieren"), (en, "Smooth Edges")] {
             let (shown, haystack) = found.expect("the filter is a result");
             assert!(shown.ends_with(name), "{shown}");
@@ -2124,21 +2124,21 @@ mod tests {
     /// stays as the plug-in gives it where it matches text the app translates ("Open" in German).
     #[test]
     fn a_plugin_submenu_name_is_not_translated_by_the_app() {
-        use vectorcraft_plugins::wat as tpl;
+        use vectorwaraq_plugins::wat as tpl;
         let _names = crate::tests::SHARED_PLUGIN_NAMES.lock().unwrap_or_else(|e| e.into_inner());
         let id = "test.UI.palette_submenu_name";
         let manifest = format!(r#"{{"id":"{id}","name":"Open","version":"1","kind":"filter","commands":[{{"id":"go","label":"Go"}}]}}"#);
-        vectorcraft_plugins::registry::install_bytes(&wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap()).unwrap();
+        vectorwaraq_plugins::registry::install_bytes(&wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap()).unwrap();
         let de = Lang::from_code("de").unwrap();
         let shown = names(de).into_iter().find(|(i, _)| *i == format!("plugin:{id}")).map(|(_, n)| n);
-        vectorcraft_plugins::registry::remove(id);
+        vectorwaraq_plugins::registry::remove(id);
         assert_ne!(crate::i18n::tr(de, "Open"), "Open", "German translates the app's Open");
         let path = format!("{} › {}", crate::i18n::tr(de, "Object"), crate::i18n::tr(de, "Plug-ins"));
         assert_eq!(shown, Some(format!("{path} › Open › Open")));
     }
 
     /// The home English result `id` shows with the app's current layout.
-    fn home_of(app: &VectorcraftApp, id: &str) -> String {
+    fn home_of(app: &VectorwaraqApp, id: &str) -> String {
         crate::i18n::set_current(Lang::EN);
         let entries = entries(app, Lang::EN);
         entry(&entries, id).home().map(|h| h.as_str().to_string()).unwrap_or_default()
@@ -2159,7 +2159,7 @@ mod tests {
         assert!(!label("object.group").contains(" › "), "{}", label("object.group"));
         assert!(home("panel:layers").starts_with(&menu("Window")), "{}", home("panel:layers"));
         assert!(home("effect:stylize.roundCorners").starts_with(&menu("Effect")), "{}", home("effect:stylize.roundCorners"));
-        // Quit VectorCraft's item is File › Exit: the home names the item after the menu.
+        // Quit VectorWaraq's item is File › Exit: the home names the item after the menu.
         let quit = home("app.quit");
         assert!(quit.starts_with(&menu("File")) && quit.split(" › ").count() > 1, "{quit}");
         // Window › Learn runs the Learn command as well as showing the Learn panel.
@@ -2177,7 +2177,7 @@ mod tests {
     /// language.
     #[test]
     fn no_two_rows_read_alike() {
-        let mut app = VectorcraftApp::new(Session::new(), crate::Services::default());
+        let mut app = VectorwaraqApp::new(Session::new(), crate::Services::default());
         let mut alike = vec![];
         for lang in Lang::all() {
             crate::i18n::set_current(lang);
@@ -2216,14 +2216,14 @@ mod tests {
         // A window, so Tab hides the chrome in the shell's pass.
         let mut window = Window::on(Session::new());
         let app = &mut window.app;
-        let home = |app: &VectorcraftApp, id: &str| home_of(app, id);
+        let home = |app: &VectorwaraqApp, id: &str| home_of(app, id);
         assert_eq!(home(app, "tool:groupSelection"), "Toolbar, in the Direct Selection Tool group");
         assert_eq!(home(app, "tool:directSelection"), "Toolbar");
         app.select_tool("groupSelection");
         assert_eq!(home(app, "tool:groupSelection"), "Toolbar");
         assert_eq!(home(app, "tool:directSelection"), "Toolbar, in the Group Selection Tool group");
         // A toolbar made with New Toolbar holding the tools of `slot`; a hidden one has its panel closed.
-        let bar = |app: &mut VectorcraftApp, name: &str, slot: &[&str], shown: bool| {
+        let bar = |app: &mut VectorwaraqApp, name: &str, slot: &[&str], shown: bool| {
             crate::custom_toolbars::create(app, name).unwrap();
             let toolbar = crate::custom_toolbars::find_mut(&mut app.ui, name).unwrap();
             toolbar.slots = vec![slot.iter().map(|t| t.to_string()).collect()];
@@ -2259,7 +2259,7 @@ mod tests {
         // A tool that only a hidden toolbar made with New Toolbar holds is named on it, and one no
         // toolbar holds is in All Tools.
         let on_tools: Vec<&str> = crate::toolbar::slots(app).into_iter().flat_map(|(_, s)| s).collect();
-        let loose = vectorcraft_tools::catalog::all_tools().map(|t| t.id).find(|t| !on_tools.contains(t)).expect("a tool not on the Tools panel");
+        let loose = vectorwaraq_tools::catalog::all_tools().map(|t| t.id).find(|t| !on_tools.contains(t)).expect("a tool not on the Tools panel");
         let id = format!("tool:{loose}");
         assert_eq!(home(app, &id), "All Tools");
         bar(app, "Cutting", &[loose], false);
@@ -2268,7 +2268,7 @@ mod tests {
 
     /// Why Object › Ungroup can't run in `session`: the engine's reason.
     fn ungroup_reason(session: &Session) -> String {
-        (vectorcraft_engine::find_command("object.ungroup").unwrap().enabled)(session).unwrap_err().to_string()
+        (vectorwaraq_engine::find_command("object.ungroup").unwrap().enabled)(session).unwrap_err().to_string()
     }
 
     /// A Multi document with nothing selected, open in a window, and why Ungroup can't run in it.
@@ -2368,7 +2368,7 @@ mod tests {
         let mut window = Window::on(Session::new());
         window.app.system_paste = true;
         window.frame(vec![]);
-        let reason = (vectorcraft_engine::find_command("edit.paste").unwrap().enabled)(&window.app.session).unwrap_err().to_string();
+        let reason = (vectorwaraq_engine::find_command("edit.paste").unwrap().enabled)(&window.app.session).unwrap_err().to_string();
         let hint = hint_of(&window.resolved("edit.paste")).expect("Paste is dimmed");
         assert!(hint.contains(&reason), "{hint}");
         assert!(!menus::enabled(&window.app, "edit.paste"));
@@ -2394,7 +2394,7 @@ mod tests {
     /// the command its pick runs.
     #[test]
     fn a_result_without_an_engine_reason_says_it_is_not_available() {
-        assert!(vectorcraft_engine::find_command("ui.newBrush").is_none());
+        assert!(vectorwaraq_engine::find_command("ui.newBrush").is_none());
         let effect = crate::shortcut_editor::effect_items().first().map(|e| format!("effect:{}", e.effect)).expect("an Effect menu item");
         let window = Window::on(Session::new());
         for id in ["ui.newBrush", effect.as_str()] {
@@ -2536,8 +2536,8 @@ mod tests {
     }
 
     /// An app over `session` with its menu model built in the current language.
-    fn app_on_current(session: Session) -> VectorcraftApp {
-        let mut app = VectorcraftApp::new(session, crate::Services::default());
+    fn app_on_current(session: Session) -> VectorwaraqApp {
+        let mut app = VectorwaraqApp::new(session, crate::Services::default());
         crate::menus::model::refresh(&mut app, &crate::testing::ui_context());
         app
     }
@@ -2574,7 +2574,7 @@ mod tests {
     /// when it found no more than the palette lists, each of them is among the results it lists.
     #[test]
     fn every_result_found_before_is_still_found_and_shown() {
-        use craft::ui::patterns::panels::RESULTS;
+        use waraq::ui::patterns::panels::RESULTS;
         assert_eq!(QUERIES.len(), 60);
         let c = built_for(&app_on(Session::new()));
         for q in QUERIES {
@@ -2595,7 +2595,7 @@ mod tests {
 
     /// The whole window, drawn a frame at a time in English with screen readers on.
     struct Window {
-        app: VectorcraftApp,
+        app: VectorwaraqApp,
         ctx: egui::Context,
         time: f64,
     }
@@ -2610,7 +2610,7 @@ mod tests {
     impl Window {
         /// A document whose rectangle is selected.
         fn new() -> Window {
-            let mut window = Window::on(vectorcraft_engine::Session::new());
+            let mut window = Window::on(vectorwaraq_engine::Session::new());
             window.app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
             window.app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 40, "height": 40})).unwrap();
             assert!(!window.app.session.doc().unwrap().selection.is_empty());
@@ -2621,7 +2621,7 @@ mod tests {
         /// The app over `session`, after two frames.
         fn on(session: Session) -> Window {
             crate::i18n::set_current(Lang::EN);
-            let app = VectorcraftApp::new(session, crate::Services::default());
+            let app = VectorwaraqApp::new(session, crate::Services::default());
             let ctx = crate::testing::ui_context();
             ctx.enable_accesskit();
             let mut window = Window { app, ctx, time: 0.0 };
@@ -2753,7 +2753,7 @@ mod tests {
     fn the_entries_are_built_again_only_when_the_catalog_or_the_language_changes() {
         // The process-wide parts of the catalog's generation, which tests running alongside move
         // (fonts, plug-ins, scripts), as each step began and as it ended.
-        let shared = || (crate::menus::plugin_revision(), crate::scripts_menu::revision(), vectorcraft_text::FontDb::global().generation());
+        let shared = || (crate::menus::plugin_revision(), crate::scripts_menu::revision(), vectorwaraq_text::FontDb::global().generation());
         let mut window = Window::new();
         assert!(window.app.canvas.palette.is_none(), "nothing is built while the palette is closed");
         let mut seen: Vec<(BuildKey, Arc<SearchIndex>, _, _)> = vec![];

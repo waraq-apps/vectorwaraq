@@ -1,12 +1,12 @@
 //! Opening PSD and PSB files with their layers as layers (`document.open`'s `layers` and
 //! `hiddenLayers`): names, visibility, opacity, blend modes, groups, layer masks, clipped layers
-//! and blend modes VectorCraft lacks merged, 16-bit and PSB files, VectorCraft's own PSD export
+//! and blend modes VectorWaraq lacks merged, 16-bit and PSB files, VectorWaraq's own PSD export
 //! read back, and damaged files read without a panic. Placing them with their layers as objects
 //! (`file.place`'s `layers` and `hiddenLayers`), and `document.psdInfo`.
 
 use serde_json::{Value, json};
-use vectorcraft_color::BlendMode;
-use vectorcraft_doc::{Node, NodeKind};
+use vectorwaraq_color::BlendMode;
+use vectorwaraq_doc::{Node, NodeKind};
 
 use super::*;
 
@@ -269,7 +269,7 @@ const HIDDEN_1: &str = "1 layer was left out (hidden layers and the layers clipp
 
 fn open(f: &[u8], p: Value) -> (Session, Value) {
     let mut s = Session::new();
-    let r = s.execute("document.open", &merge(json!({"name": "layers.psd", "dataBase64": vectorcraft_format::base64_encode(f)}), p)).unwrap();
+    let r = s.execute("document.open", &merge(json!({"name": "layers.psd", "dataBase64": vectorwaraq_format::base64_encode(f)}), p)).unwrap();
     (s, r)
 }
 
@@ -288,17 +288,17 @@ fn image_of(s: &Session, l: &Node) -> ((f64, f64), image::RgbaImage) {
 fn pixels_of(s: &Session, c: &Node) -> ((f64, f64), image::RgbaImage) {
     let NodeKind::Image(img) = &c.kind else { panic!("{} isn't an image", name(c)) };
     let blob = &s.doc().unwrap().doc.images[&img.key];
-    let px = craft_image_codecs::decode(&blob.bytes)
+    let px = waraq_image_codecs::decode(&blob.bytes)
         .map(|__cimg| {
             let (__w, __h) = __cimg.dimensions();
             match (__cimg.layout(), __cimg.sample_type()) {
-                (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
                 _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -477,7 +477,7 @@ fn clipped_layers_merge_into_the_layer_below() {
     }
 }
 
-/// A masked base merged with its clipped layers, then with a layer in a mode VectorCraft lacks,
+/// A masked base merged with its clipped layers, then with a layer in a mode VectorWaraq lacks,
 /// still hides what its mask hides.
 #[test]
 fn a_merged_base_keeps_its_mask_in_a_later_merge() {
@@ -495,7 +495,7 @@ fn a_merged_base_keeps_its_mask_in_a_later_merge() {
 }
 
 #[test]
-fn layers_in_modes_vectorcraft_lacks_merge_with_the_layers_below() {
+fn layers_in_modes_vectorwaraq_lacks_merge_with_the_layers_below() {
     let dodge = L { blend: b"lddg", ..layer("Dodge", [0, 0, 2, 2], [100, 100, 100, 255]) };
     let hidden = L { hidden: true, ..layer("Hidden", [0, 0, 8, 8], [0, 0, 0, 255]) };
     let layers = [layer("Bottom", [0, 0, 8, 8], [100, 50, 0, 255]), hidden, dodge, layer("Top", [6, 6, 8, 8], [0, 0, 0, 255])];
@@ -612,7 +612,7 @@ fn a_merge_that_cant_be_made_counts_only_itself() {
     );
 }
 
-/// Layers in modes VectorCraft lacks, one after another, merge onto the canvas the first merge made
+/// Layers in modes VectorWaraq lacks, one after another, merge onto the canvas the first merge made
 /// without copying it: 300 of them over a 64 × 64 canvas (64 KiB) open within an allowance that a
 /// copy for each would pass. Merges that need a copy of that canvas each, past the allowance, open
 /// the merged image instead.
@@ -887,7 +887,7 @@ fn a_knockout_merge_past_the_memory_allowed_leaves_the_layers_apart() {
         ];
         file(4, 4, &layers, 8, false, false)
     };
-    let names = |doc: &vectorcraft_doc::Document| doc.layers[0].children().unwrap().iter().map(|c| name(c).to_string()).collect::<Vec<_>>();
+    let names = |doc: &vectorwaraq_doc::Document| doc.layers[0].children().unwrap().iter().map(|c| name(c).to_string()).collect::<Vec<_>>();
     let f = stack([1, 1, 3, 3]);
     // Each 2 × 2 layer fits 128 bytes (16 a pixel), but not the canvas of the layer below with the
     // knockout's canvas held beside it.
@@ -954,10 +954,10 @@ fn a_knockout_merge_not_made_leaves_room_to_read_the_layers() {
     assert!(warnings.is_empty(), "{warnings:?}");
 }
 
-/// A hidden knockout in a mode VectorCraft lacks is left out without being drawn, hidden layers
+/// A hidden knockout in a mode VectorWaraq lacks is left out without being drawn, hidden layers
 /// asked for: here its pixels are larger than the memory allowed for one image.
 #[test]
-fn a_hidden_knockout_in_a_mode_vectorcraft_lacks_is_left_out_unread() {
+fn a_hidden_knockout_in_a_mode_vectorwaraq_lacks_is_left_out_unread() {
     let cms = |c: [f32; 4]| [c[0], c[1], c[2]];
     let layers = [
         group_end(),
@@ -1066,7 +1066,7 @@ fn a_pass_through_group_that_draws_nothing_still_counts_its_unapplied_knockouts(
 /// a layer that stores no pixels and, above it, the next group, with a knockout. The import walks
 /// at most as many layer lists as the file has records, with isolated groups, with groups that
 /// alternate with pass-through ones, with pass-through groups inside the outermost one (whose
-/// knockouts aren't applied), and with a layer in a mode VectorCraft lacks in each (a merge of
+/// knockouts aren't applied), and with a layer in a mode VectorWaraq lacks in each (a merge of
 /// nothing, a canvas without pixels).
 #[test]
 fn groups_that_draw_nothing_are_drawn_once_however_deep_they_nest() {
@@ -1102,7 +1102,7 @@ fn groups_that_draw_nothing_are_drawn_once_however_deep_they_nest() {
         assert!(walked <= layers.len(), "{case}: {walked} walks for {} records", layers.len());
         assert_eq!(doc.layers.iter().map(|l| name(l)).collect::<Vec<_>>(), ["Outside", "Group"], "{case}");
         let mut expected = warned;
-        expected.push(vectorcraft_doc::depth::merged_note());
+        expected.push(vectorwaraq_doc::depth::merged_note());
         assert_eq!(warnings, expected, "{case}");
     }
 }
@@ -1288,7 +1288,7 @@ fn an_adjustment_layer_takes_its_opacity_mask_and_blend_mode() {
     let multiply = L { blend: b"mul ", ..adjustment("Invert", b"nvrt", &[]) };
     let (s, _) = open(&file(1, 1, &[layer("Under", [0, 0, 1, 1], [200, 100, 50, 255]), multiply], 8, false, false), json!({}));
     assert_eq!(row_of(&s, &s.doc().unwrap().doc.layers[0]), [[43, 61, 40, 255]]);
-    // In a mode VectorCraft lacks, the warnings name the mode, as for other layers merged for it.
+    // In a mode VectorWaraq lacks, the warnings name the mode, as for other layers merged for it.
     let dodge = L { blend: b"lddg", ..adjustment("Invert", b"nvrt", &[]) };
     let (s, r) = open(&file(1, 1, &[layer("Under", [0, 0, 1, 1], [10, 20, 30, 255]), dodge], 8, false, false), json!({}));
     assert_eq!(row_of(&s, &s.doc().unwrap().doc.layers[0]), [[255, 255, 255, 255]], "{r}");
@@ -1454,7 +1454,7 @@ fn an_adjustment_layer_in_a_pass_through_group_changes_what_is_below_the_group()
     let d = &s.doc().unwrap().doc;
     assert_eq!(d.layers.iter().map(|l| name(l)).collect::<Vec<_>>(), ["Under", "Folder"], "{r}");
     assert_eq!(r["warnings"], json!(["2 adjustment layers were not applied"]));
-    // Merged in the group with a layer in a mode VectorCraft lacks, it has nothing to change.
+    // Merged in the group with a layer in a mode VectorWaraq lacks, it has nothing to change.
     let inside = [
         layer("Under", [0, 0, 1, 1], [10, 20, 30, 255]),
         group_end(),
@@ -1740,7 +1740,7 @@ fn an_adjustment_mask_counts_the_canvas_it_changes() {
 
 /// An adjustment layer whose mask is too large to read is left out without stopping the clip or the
 /// merge around it: a layer clipped above it still clips to the base, and a layer in a mode
-/// VectorCraft lacks above a pass-through group holding it still merges in its mode.
+/// VectorWaraq lacks above a pass-through group holding it still merges in its mode.
 #[test]
 fn an_adjustment_mask_too_large_leaves_the_clip_and_merge_around_it() {
     let cms = |c: [f32; 4]| [c[0], c[1], c[2]];
@@ -1763,7 +1763,7 @@ fn an_adjustment_mask_too_large_leaves_the_clip_and_merge_around_it() {
     assert_eq!(warnings, ["1 adjustment layer was not applied", merged]);
     let Some([c]) = doc.layers[0].children().map(Vec::as_slice) else { panic!("the merged layer holds one image") };
     let NodeKind::Image(img) = &c.kind else { panic!("the merged layer holds an image") };
-    let px = craft_image_codecs::decode(&doc.images[&img.key].bytes).unwrap().to_rgba8();
+    let px = waraq_image_codecs::decode(&doc.images[&img.key].bytes).unwrap().to_rgba8();
     assert_eq!(px, [120, 120, 120, 255]);
 }
 
@@ -1999,13 +1999,13 @@ fn damaged_adjustment_layers_never_panic() {
     }
 }
 
-/// Each blend mode VectorCraft lacks merges with the layer below by its formula, from the public
+/// Each blend mode VectorWaraq lacks merges with the layer below by its formula, from the public
 /// descriptions: <https://helpx.adobe.com/photoshop/desktop/repair-retouch/adjust-light-tone/blending-mode-descriptions.html>
 /// (Vivid Light, Pin Light, Hard Mix, Darker and Lighter Color) and
 /// <https://en.wikipedia.org/wiki/Blend_modes> (Linear Burn, Linear Dodge, Linear Light, Subtract,
 /// Divide). Color Dodge, Color Burn and Difference keep their mode.
 #[test]
-fn every_mode_vectorcraft_lacks_merges_by_its_formula() {
+fn every_mode_vectorwaraq_lacks_merges_by_its_formula() {
     let b = [200u8, 100, 30];
     let s = [60u8, 180, 128];
     let burn = |b: f64, c: f64| if c <= 0.0 { if b >= 1.0 { 1.0 } else { 0.0 } } else { 1.0 - ((1.0 - b) / c).min(1.0) };
@@ -2104,7 +2104,7 @@ fn solid_color_fills_read_every_color_model() {
     assert_eq!(warnings, ["3 fill layers were not drawn (a gradient or pattern fill, a color that can't be read, or a shape that stores no pixels)"]);
 }
 
-/// VectorCraft's own PSD export opens with the layers it wrote: groups as layers of sublayers,
+/// VectorWaraq's own PSD export opens with the layers it wrote: groups as layers of sublayers,
 /// hidden ones hidden, with their opacity and blend mode.
 #[test]
 fn psd_exports_open_with_their_layers() {
@@ -2126,7 +2126,7 @@ fn psd_exports_open_with_their_layers() {
         (json!({"maxEditability": true}), vec![("Layer 1", true), ("Blue", true)]),
     ] {
         let r = s.execute("document.export", &merge(json!({"format": "psd"}), options.clone())).unwrap();
-        let f = vectorcraft_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap();
+        let f = vectorwaraq_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap();
         let (back, r) = open(&f, json!({"hiddenLayers": true}));
         let d = &back.doc().unwrap().doc;
         let got: Vec<(&str, bool)> = d.layers.iter().map(|l| (name(l), l.visible)).collect();
@@ -2182,11 +2182,11 @@ fn files_without_layers_or_with_damaged_layers_open_as_their_merged_image() {
     deep.push(layer("x", [0, 0, 1, 1], [0, 0, 0, 255]));
     deep.extend((0..40).map(|_| group("g", b"norm")));
     let (s, r) = open(&file(2, 2, &deep, 8, false, false), json!({}));
-    assert_eq!(r["warnings"], json!([vectorcraft_doc::depth::merged_note()]), "{r}");
+    assert_eq!(r["warnings"], json!([vectorwaraq_doc::depth::merged_note()]), "{r}");
     fn depth(n: &Node) -> usize {
         1 + n.children().map_or(0, |c| c.iter().map(|c| depth(c)).max().unwrap_or(0))
     }
-    assert!(s.doc().unwrap().doc.layers.iter().map(|l| depth(l)).max().unwrap() <= vectorcraft_doc::MAX_DEPTH);
+    assert!(s.doc().unwrap().doc.layers.iter().map(|l| depth(l)).max().unwrap() <= vectorwaraq_doc::MAX_DEPTH);
 }
 
 /// A record whose layer mask or name is cut short opens the merged image with a warning, rather
@@ -2255,7 +2255,7 @@ fn damaged_layers_never_panic() {
     assert!(opened.as_ref().is_ok_and(Option::is_some), "{:?}", opened.err());
 }
 
-/// A layer in a mode VectorCraft lacks above a pass-through group merges with the group's layers
+/// A layer in a mode VectorWaraq lacks above a pass-through group merges with the group's layers
 /// blending onto what is below the group, as they do without the merge.
 #[test]
 fn merges_keep_pass_through_groups_blending_with_what_is_below() {
@@ -2291,13 +2291,13 @@ fn merges_keep_pass_through_groups_blending_with_what_is_below() {
 fn place(f: &[u8], p: Value) -> (Session, crate::cmd::Result<Value>) {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
-    let r = s.execute("file.place", &merge(json!({"name": "layers.psd", "dataBase64": vectorcraft_format::base64_encode(f), "at": [50, 50]}), p));
+    let r = s.execute("file.place", &merge(json!({"name": "layers.psd", "dataBase64": vectorwaraq_format::base64_encode(f), "at": [50, 50]}), p));
     (s, r)
 }
 
 /// The one object `file.place` placed.
 fn placed(s: &Session, r: &Value) -> Node {
-    let id = vectorcraft_doc::NodeId(r["ids"][0].as_u64().unwrap());
+    let id = vectorwaraq_doc::NodeId(r["ids"][0].as_u64().unwrap());
     s.doc().unwrap().doc.node(id).unwrap().clone()
 }
 
@@ -2457,7 +2457,7 @@ fn placing_with_layers_never_links_and_refuses_values_it_cant_use() {
 #[test]
 fn psd_info_counts_the_layers_without_opening_the_file() {
     let mut s = Session::new();
-    let info = |s: &mut Session, f: &[u8]| s.execute("document.psdInfo", &json!({"dataBase64": vectorcraft_format::base64_encode(f)}));
+    let info = |s: &mut Session, f: &[u8]| s.execute("document.psdInfo", &json!({"dataBase64": vectorwaraq_format::base64_encode(f)}));
     let r = info(&mut s, &file(8, 8, &stack(), 8, false, false)).unwrap();
     assert_eq!(r, json!({"format": "psd", "width": 8, "height": 8, "layers": 5, "hiddenLayers": 1, "groups": 2, "slices": 0}));
     let r = info(&mut s, &file(4, 2, &[layer("x", [0, 0, 2, 2], [9, 9, 9, 255])], 16, true, true)).unwrap();

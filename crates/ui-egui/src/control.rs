@@ -18,7 +18,7 @@
 //! - `ui.find`: the controls of the window's access tree that match a name or role
 //! - `ui.set {brightness?, panel?, dockTab?, rulers?, outline?, …}`
 //! - `ui.dialog.set` / `ui.dialog.confirm` / `ui.dialog.cancel`: answered by
-//!   `craft::automation::dialogs::dialog_reply` for the dialog asked for (`dialog`, default `"top"`), and by
+//!   `waraq::automation::dialogs::dialog_reply` for the dialog asked for (`dialog`, default `"top"`), and by
 //!   `dialogs::simplify_slider::dialog_method` for the Simplify and Smooth sliders. A set with an `action` replies
 //!   `{dialog, result}`: the dialog as the set left it, and the reply to its confirm or cancel. A confirm, or a set with
 //!   `action: "confirm"`, of a dialog that holds its OK replies once the app accepts it, or with the app's
@@ -40,21 +40,21 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use craft::automation::control::JobId;
-use craft::automation::dialogs::MAX_DIALOG_FIELDS;
-use craft::automation::protocol::Params;
-use craft::automation::screenshot::ScreenshotParams;
-use craft::automation::synthetic::{self, Click, Move, Release};
-use craft::automation::{ControlRequest, Reply};
-use craft::behavior::CanvasView;
-use craft::ui::canvas::ViewTurn;
-use craft::ui::runtime::windows::WindowHost;
+use waraq::automation::control::JobId;
+use waraq::automation::dialogs::MAX_DIALOG_FIELDS;
+use waraq::automation::protocol::Params;
+use waraq::automation::screenshot::ScreenshotParams;
+use waraq::automation::synthetic::{self, Click, Move, Release};
+use waraq::automation::{ControlRequest, Reply};
+use waraq::behavior::CanvasView;
+use waraq::ui::canvas::ViewTurn;
+use waraq::ui::runtime::windows::WindowHost;
 use serde_json::{Value, json};
-use vectorcraft_engine::cmd::ParamsPlace;
-use vectorcraft_render::encode::{RasterExportOptions, RasterFormat};
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+use vectorwaraq_engine::cmd::ParamsPlace;
+use vectorwaraq_render::encode::{RasterExportOptions, RasterFormat};
+use vectorwaraq_tools::{Mods, PointerEvent, PointerKind};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The most `ui.move` steps one `ui.drag` queues between its press and its release.
 pub(crate) const MAX_DRAG_STEPS: u64 = 256;
@@ -79,7 +79,7 @@ fn next_token() -> u64 {
 }
 
 /// A `ui.pointer` reply the channel holds as job `job` ([`Reply::AfterJob`]) until the events numbered
-/// `from..to` ([`vectorcraft_engine::Session::input_applied`]) have been made and the edit they started
+/// `from..to` ([`vectorwaraq_engine::Session::input_applied`]) have been made and the edit they started
 /// on another thread is applied, so it shows the selection after the edit.
 pub(crate) struct PointerWait {
     job: JobId,
@@ -90,7 +90,7 @@ pub(crate) struct PointerWait {
 
 /// Answers each held `ui.pointer` reply whose edit is applied ([`PointerWait`]), with the selection of
 /// the document the gesture was made in. Runs once per pass, after the canvas checked on the tool.
-pub(crate) fn answer_pointer_waits(app: &mut VectorcraftApp) {
+pub(crate) fn answer_pointer_waits(app: &mut VectorwaraqApp) {
     for wait in std::mem::take(&mut app.pointer_waits) {
         if !app.session.input_applied(wait.from, wait.to) {
             app.pointer_waits.push(wait);
@@ -104,11 +104,11 @@ pub(crate) fn answer_pointer_waits(app: &mut VectorcraftApp) {
 }
 
 /// The reply to `ui.pointer`: the selection, the key object and the active tool.
-pub(crate) fn pointer_reply(app: &mut VectorcraftApp) -> Value {
+pub(crate) fn pointer_reply(app: &mut VectorwaraqApp) -> Value {
     pointer_reply_for(app, app.session.active().map(|d| d.uid))
 }
 
-pub(crate) fn pointer_reply_for(app: &VectorcraftApp, document: Option<u64>) -> Value {
+pub(crate) fn pointer_reply_for(app: &VectorwaraqApp, document: Option<u64>) -> Value {
     let state = document.and_then(|uid| app.session.documents().iter().find(|d| d.uid == uid));
     match state {
         Some(state) => json!({
@@ -135,10 +135,10 @@ fn wrap(r: Result<Value, String>) -> Reply {
 
 /// The hosted dialog that `params` names (`dialog`: an id as a decimal string or a number, or `"top"` for the top
 /// one) as `ui.inspect` lists it, `{id, parent, key, fields}`, or null when none is open.
-fn set_dialog(host: &craft::ui::dialog::DialogHost, params: &Value) -> Value {
-    let Ok(id) = craft::automation::dialogs::dialog_id(host, params) else { return Value::Null };
+fn set_dialog(host: &waraq::ui::dialog::DialogHost, params: &Value) -> Value {
+    let Ok(id) = waraq::automation::dialogs::dialog_id(host, params) else { return Value::Null };
     let id = id.value().to_string();
-    let open = craft::automation::dialogs::inspect(host);
+    let open = waraq::automation::dialogs::inspect(host);
     open.as_array().and_then(|list| list.iter().find(|d| d["id"] == id.as_str())).cloned().unwrap_or(Value::Null)
 }
 
@@ -152,7 +152,7 @@ pub(crate) fn answered_set(dialog: Value, reply: Value) -> Value {
     json!({"ok": true, "result": {"dialog": dialog, "result": result}})
 }
 
-pub fn all_commands(app: &VectorcraftApp) -> Value {
+pub fn all_commands(app: &VectorwaraqApp) -> Value {
     let mut v: Vec<Value> = app.session.commands().into_iter().map(|c| serde_json::to_value(c).unwrap_or_default()).collect();
     for (id, label, sc, params) in crate::menus::UI_COMMANDS {
         let sc = crate::shortcut_editor::ui_command_default(id, sc, crate::keymap::platform());
@@ -161,7 +161,7 @@ pub fn all_commands(app: &VectorcraftApp) -> Value {
     Value::Array(v)
 }
 
-pub fn inspect(app: &VectorcraftApp, ctx: &egui::Context) -> Value {
+pub fn inspect(app: &VectorwaraqApp, ctx: &egui::Context) -> Value {
     let r = ctx.content_rect();
     let mut ui = serde_json::to_value(&app.ui).unwrap_or_default();
     // The old floating panels' record, kept only to read older preferences: `ui.docking` has
@@ -174,7 +174,7 @@ pub fn inspect(app: &VectorcraftApp, ctx: &egui::Context) -> Value {
         }
         leave_out_unreadable_paths(fields);
     }
-    let mut dialogs = app.dialogs().map_or_else(|| json!([]), |dialogs| dialogs.with(|host| craft::automation::dialogs::inspect(host)));
+    let mut dialogs = app.dialogs().map_or_else(|| json!([]), |dialogs| dialogs.with(|host| waraq::automation::dialogs::inspect(host)));
     crate::dialogs::javascript_files::show_selected(app, &mut dialogs);
     crate::dialogs::find_replace::show_action(app, &mut dialogs);
     // The Simplify or Smooth slider over the canvas, listed first: `"top"` names a hosted dialog open with it.
@@ -267,9 +267,9 @@ const PANEL_FIELDS: [&str; 8] =
 /// recorded actions' steps. Text the person types (a command palette query, a workspace's or an
 /// action's name) is not read. The session's loaded libraries whose file the request may not read are
 /// hidden too. The ids are numbered as the library commands number them
-/// ([`vectorcraft_engine::cmd::swatchlib::concealed_library_ids`]), so that two libraries stay two and
+/// ([`vectorwaraq_engine::cmd::swatchlib::concealed_library_ids`]), so that two libraries stay two and
 /// `ui.inspect`, `ui.docking` and the library commands show a library under the same id.
-fn unreadable_library_ids(app: &VectorcraftApp) -> Hiding {
+fn unreadable_library_ids(app: &VectorwaraqApp) -> Hiding {
     let mut rest = std::collections::BTreeSet::new();
     let ui = serde_json::to_value(&app.ui).unwrap_or_default();
     for field in PANEL_FIELDS {
@@ -294,7 +294,7 @@ fn unreadable_library_ids(app: &VectorcraftApp) -> Hiding {
     for id in app.ui.library_panels.iter().map(|p| p.id.as_str()).chain([app.ui.color_guide_limit.as_str()]) {
         add_library_id(id, &mut ids);
     }
-    let mut hidden = vectorcraft_engine::cmd::swatchlib::concealed_library_ids(&app.session, ids.iter().cloned());
+    let mut hidden = vectorwaraq_engine::cmd::swatchlib::concealed_library_ids(&app.session, ids.iter().cloned());
     // The other loaded library ids the session and the UI state hold.
     let s = &app.session;
     let loaded = s.swatch_libraries.infos().chain(s.style_libraries.infos()).chain(s.symbol_libraries.infos()).chain(s.brush_libraries.infos());
@@ -353,7 +353,7 @@ impl Hiding {
     /// `error`, the failure of a reply sent after its request was handled, as that reply shows it with `sent` as the
     /// request's params. Without a read root in force it is `error` as it is.
     pub(crate) fn hide_error(&self, error: &str, sent: &Value) -> String {
-        if vectorcraft_engine::file_access::current().is_none() {
+        if vectorwaraq_engine::file_access::current().is_none() {
             return error.to_owned();
         }
         let mut reply = json!({"ok": false, "error": error});
@@ -427,7 +427,7 @@ fn collect_sent_paths(v: &Value, place: ParamsPlace, path_param: bool, out: &mut
             Some(None) => percent_decoded(&s[5..]),
             None => s.to_string(),
         };
-        let name = vectorcraft_engine::cmd::swatchlib::concealed_file_name(&path);
+        let name = vectorwaraq_engine::cmd::swatchlib::concealed_file_name(&path);
         if name == path {
             return;
         }
@@ -937,9 +937,9 @@ fn names_a_loaded_library(v: &Value) -> bool {
 /// May the request being served read `path`? Under an automation read root (a control client's
 /// request), `ui.inspect` leaves out a path outside the root, as `ui.menu.list` leaves out a recent
 /// file or a listed script outside it. Another platform's absolute path
-/// ([`vectorcraft_engine::file_access::written_elsewhere`]) is never readable under a read root.
+/// ([`vectorwaraq_engine::file_access::written_elsewhere`]) is never readable under a read root.
 fn readable(path: &str) -> bool {
-    !vectorcraft_engine::file_access::written_elsewhere(path) && vectorcraft_engine::file_access::check_read(path).is_ok()
+    !vectorwaraq_engine::file_access::written_elsewhere(path) && vectorwaraq_engine::file_access::check_read(path).is_ok()
 }
 
 /// Is `s` a path the request may not read, written as an absolute path (either separator, with or
@@ -981,7 +981,7 @@ fn readable_value(s: &str) -> bool {
 fn readable_url_path(path: Option<String>) -> bool {
     match path {
         Some(path) => readable(&path),
-        None => vectorcraft_engine::file_access::current().is_none(),
+        None => vectorwaraq_engine::file_access::current().is_none(),
     }
 }
 
@@ -1148,9 +1148,9 @@ fn leave_out_unreadable_paths(ui: &mut serde_json::Map<String, Value>) {
 }
 
 /// Takes out of `prefs` the folder preferences
-/// ([`vectorcraft_engine::cmd::prefscmds::FOLDER_PREFS`]) the request may not read ([`shows_folder`]).
+/// ([`vectorwaraq_engine::cmd::prefscmds::FOLDER_PREFS`]) the request may not read ([`shows_folder`]).
 fn leave_out_unreadable_folders(prefs: &mut serde_json::Map<String, Value>) {
-    for key in vectorcraft_engine::cmd::prefscmds::FOLDER_PREFS {
+    for key in vectorwaraq_engine::cmd::prefscmds::FOLDER_PREFS {
         if prefs.get(key).and_then(Value::as_str).is_some_and(|written| !shows_folder(key, written)) {
             prefs.remove(key);
         }
@@ -1158,11 +1158,11 @@ fn leave_out_unreadable_folders(prefs: &mut serde_json::Map<String, Value>) {
 }
 
 /// May the request see `written` as the value of preference `key`? Yes unless it names a folder
-/// ([`vectorcraft_engine::cmd::prefscmds::names_a_folder`]: an empty value and a scratch disk choice
+/// ([`vectorwaraq_engine::cmd::prefscmds::names_a_folder`]: an empty value and a scratch disk choice
 /// do not) that the request may not read as written, or trimmed as the app uses it, also as a `file:`
 /// URL ([`readable_value`]).
 fn shows_folder(key: &str, written: &str) -> bool {
-    !vectorcraft_engine::cmd::prefscmds::names_a_folder(key, written) || (readable(written) && readable_value(written.trim()))
+    !vectorwaraq_engine::cmd::prefscmds::names_a_folder(key, written) || (readable(written) && readable_value(written.trim()))
 }
 
 /// An optional number param of a control request as `f32`, `default` when it is omitted or null.
@@ -1201,11 +1201,11 @@ const DOCKING_ACTION: &str = "action";
 /// holds a separator, written or escaped. A screenshot's reply is hidden when it is sent
 /// ([`Hiding::hide_error`]), and so is a confirm's reply held on a dialog's OK ([`HeldConfirm::forward`]); a `ui.pointer` reply sent after the tool's edit holds no library id
 /// or path.
-pub fn handle(app: &mut VectorcraftApp, ctx: &egui::Context, req: &ControlRequest) -> Reply {
+pub fn handle(app: &mut VectorwaraqApp, ctx: &egui::Context, req: &ControlRequest) -> Reply {
     app.held_set = None;
     app.held_before = Hiding::default();
     let method = req.method.as_str();
-    if vectorcraft_engine::file_access::current().is_none() {
+    if vectorwaraq_engine::file_access::current().is_none() {
         return dispatch(app, ctx, method, &req.params);
     }
     // Pointer, key and text input does not load, close or rename a library: the libraries hidden after
@@ -1215,7 +1215,7 @@ pub fn handle(app: &mut VectorcraftApp, ctx: &egui::Context, req: &ControlReques
     let mut params = req.params.clone();
     let swapped = !shown.is_empty() && names_a_loaded_library(&req.params) && swap_library_params(&mut params, &shown);
     let sent = if swapped { &params } else { &req.params };
-    let reply = match vectorcraft_engine::guard::catch_panic(|| dispatch(app, ctx, method, sent)) {
+    let reply = match vectorwaraq_engine::guard::catch_panic(|| dispatch(app, ctx, method, sent)) {
         Ok(reply) => reply,
         Err(msg) => {
             app.session.set_replaying(false);
@@ -1276,7 +1276,7 @@ impl HeldConfirm {
             Some(dialog) => answered_set(dialog.clone(), answer),
             None => answer,
         };
-        if vectorcraft_engine::file_access::current().is_some() && holds_a_separator(&reply) {
+        if vectorwaraq_engine::file_access::current().is_some() && holds_a_separator(&reply) {
             let mut hiding = hiding().clone();
             hiding.merge(self.before.clone());
             hiding.hide(&mut reply, &self.params);
@@ -1293,7 +1293,7 @@ impl HeldConfirm {
 /// The `path` and `files` entries of the reply's
 /// `result`, at any depth, that name a file the request gave inside the write roots, the file it
 /// wrote, stay as given ([`written_paths`]).
-fn hide_in_reply(app: &VectorcraftApp, reply: &mut Value, sent: &Value, before: Hiding) {
+fn hide_in_reply(app: &VectorwaraqApp, reply: &mut Value, sent: &Value, before: Hiding) {
     if !holds_a_separator(reply) {
         return;
     }
@@ -1304,11 +1304,11 @@ fn hide_in_reply(app: &VectorcraftApp, reply: &mut Value, sent: &Value, before: 
 
 /// What a reply hides as the app holds it now: the libraries hidden now and the recovery folders. A reply sent after
 /// its request was handled (a screenshot's) is hidden with it ([`Hiding::hide_error`]).
-pub(crate) fn deferred_hiding(app: &VectorcraftApp) -> Hiding {
+pub(crate) fn deferred_hiding(app: &VectorwaraqApp) -> Hiding {
     let mut hiding = unreadable_library_ids(app);
     // The status text of a recovery copy that failed names the recovery folder it went to, or the
     // first folder on the way to it that is a file or is missing.
-    let current = vectorcraft_engine::cmd::recovery::folder(&app.session).map(|(f, _)| f);
+    let current = vectorwaraq_engine::cmd::recovery::folder(&app.session).map(|(f, _)| f);
     hiding.folders = app.recovery.named.iter().cloned().chain(current).collect();
     hiding
 }
@@ -1337,7 +1337,7 @@ fn writes_whole_path(v: &Value, path: &str) -> bool {
 /// ([`ParamsPlace`]), that name a file inside the write roots; `v`, found at `place`, is a path
 /// param's value when `path_param` is set.
 fn written_paths(v: &Value, place: ParamsPlace, path_param: bool, out: &mut Vec<String>) {
-    use vectorcraft_engine::file_access::{Access, current};
+    use vectorwaraq_engine::file_access::{Access, current};
     match v {
         Value::String(s) if path_param && !s.is_empty() && current().is_some_and(|r| r.check(s, Access::Write).is_ok()) => out.push(s.clone()),
         Value::Array(items) => {
@@ -1467,7 +1467,7 @@ fn collect_library_params(v: &Value, ids: &mut std::collections::BTreeSet<String
     }
 }
 
-fn dispatch(app: &mut VectorcraftApp, ctx: &egui::Context, method: &str, p: &Value) -> Reply {
+fn dispatch(app: &mut VectorwaraqApp, ctx: &egui::Context, method: &str, p: &Value) -> Reply {
     let s = |k: &str| p.get(k).and_then(Value::as_str);
     match method {
         "engine.execute" | "ui.menu.invoke" | "command" => {
@@ -1482,13 +1482,13 @@ fn dispatch(app: &mut VectorcraftApp, ctx: &egui::Context, method: &str, p: &Val
         }
         "engine.commands" => ok(all_commands(app)),
         "document.inspect" => wrap(app.run("document.inspect", p.clone())),
-        // Each request runs confined to the window's automation roots ([`VectorcraftApp::run_control`]).
+        // Each request runs confined to the window's automation roots ([`VectorwaraqApp::run_control`]).
         #[cfg(not(target_arch = "wasm32"))]
         "agent.folders" => {
             if !p.is_null() && !p.as_object().is_some_and(|fields| fields.is_empty()) {
                 return err("`agent.folders` takes no parameters");
             }
-            ok(crate::agents::folders(vectorcraft_engine::file_access::current().as_deref()))
+            ok(crate::agents::folders(vectorwaraq_engine::file_access::current().as_deref()))
         }
         "ui.inspect" => ok(inspect(app, ctx)),
         "ui.docking" => ok(crate::panel_docking::inspect(app, ctx)),
@@ -1508,7 +1508,7 @@ fn dispatch(app: &mut VectorcraftApp, ctx: &egui::Context, method: &str, p: &Val
         "ui.contextMenu.list" => ok(serde_json::to_value(crate::menus::context_entries(app)).unwrap_or_default()),
         "ui.tool.select" => wrap(app.run("tool.select", json!({"tool": s("tool").unwrap_or("")}))),
         "ui.tool.list" => {
-            let groups: Vec<_> = vectorcraft_tools::TOOL_GROUPS.iter().chain(vectorcraft_tools::addons::GROUPS).copied().collect();
+            let groups: Vec<_> = vectorwaraq_tools::TOOL_GROUPS.iter().chain(vectorwaraq_tools::addons::GROUPS).copied().collect();
             ok(serde_json::to_value(groups).unwrap_or_default())
         }
         "ui.pointer" => pointer_events(app, ctx, p),
@@ -1520,7 +1520,7 @@ fn dispatch(app: &mut VectorcraftApp, ctx: &egui::Context, method: &str, p: &Val
         "ui.click" | "ui.move" | "ui.wheel" | "ui.key" | "ui.type" | "ui.release" | "ui.ime" | "ui.capsLock" => {
             synthetic_input(app, ctx, method, &input_params(method, p))
         }
-        "ui.find" => match craft::automation::access::access_method(method, p, &WindowHost::of(ctx), egui::ViewportId::ROOT) {
+        "ui.find" => match waraq::automation::access::access_method(method, p, &WindowHost::of(ctx), egui::ViewportId::ROOT) {
             Some(r) => wrap(r),
             None => err(format!("unknown method `{method}`")),
         },
@@ -1533,13 +1533,13 @@ fn dispatch(app: &mut VectorcraftApp, ctx: &egui::Context, method: &str, p: &Val
             // over it.
             let top = p.get("dialog").is_none_or(|d| d.is_null() || d == "top");
             if crate::prefs_dialog::is_open(app)
-                && (p["dialog"] == "preferences" || (top && dialogs.with(|host| craft::automation::dialogs::open_ids(host).is_empty())))
+                && (p["dialog"] == "preferences" || (top && dialogs.with(|host| waraq::automation::dialogs::open_ids(host).is_empty())))
             {
                 return wrap(preferences_method(app, method, p));
             }
             // The Simplify and Smooth sliders are the app's own strip over the canvas, not hosted dialogs: they take a
             // request that names them, or the top dialog while no hosted dialog is open.
-            let hosted_open = dialogs.with(|host| !craft::automation::dialogs::open_ids(host).is_empty());
+            let hosted_open = dialogs.with(|host| !waraq::automation::dialogs::open_ids(host).is_empty());
             if let Some(r) = crate::dialogs::simplify_slider::dialog_method(app, method, p, hosted_open) {
                 return wrap(r);
             }
@@ -1554,7 +1554,7 @@ fn dispatch(app: &mut VectorcraftApp, ctx: &egui::Context, method: &str, p: &Val
             let answers = method != "ui.dialog.set" || matches!(params.get("action").and_then(Value::as_str), Some("confirm" | "cancel"));
             if answers
                 && dialogs.with(|host| {
-                    craft::automation::dialogs::dialog_id(host, &params).is_ok_and(|id| craft::automation::dialogs::closing_over(host, id))
+                    waraq::automation::dialogs::dialog_id(host, &params).is_ok_and(|id| waraq::automation::dialogs::closing_over(host, id))
                 })
             {
                 return err("a dialog over it closes with the app's accepted answer at the next pass");
@@ -1595,12 +1595,12 @@ fn dispatch(app: &mut VectorcraftApp, ctx: &egui::Context, method: &str, p: &Val
                 // "top" is the top dialog automation reaches, which leaves out a dialog whose accepted OK closes it.
                 if answer.is_some()
                     && params["dialog"] == "top"
-                    && let Some(top) = craft::automation::dialogs::open_ids(host).last()
+                    && let Some(top) = waraq::automation::dialogs::open_ids(host).last()
                 {
                     params["dialog"] = json!(top.value().to_string());
                 }
                 if method == "ui.dialog.set"
-                    && let Ok(id) = craft::automation::dialogs::dialog_id(host, &params)
+                    && let Ok(id) = waraq::automation::dialogs::dialog_id(host, &params)
                 {
                     crate::dialogs::effect::normalize_set_mode(app, id, &mut params);
                 }
@@ -1616,8 +1616,8 @@ fn dispatch(app: &mut VectorcraftApp, ctx: &egui::Context, method: &str, p: &Val
                     match pdf.and_then(|id| crate::dialogs::save_pdf::set_settings_objects(host, ctx, id, &params)) {
                         Some(set) => Some(set.map(|()| Value::Null)),
                         // A confirm that files a dialog's held OK replies once the app accepts or refuses it.
-                        None if method != "ui.dialog.set" => return craft::automation::dialogs::dialog_reply(host, ctx, method, &params),
-                        None => craft::automation::dialogs::dialog_method(host, ctx, method, &params),
+                        None if method != "ui.dialog.set" => return waraq::automation::dialogs::dialog_reply(host, ctx, method, &params),
+                        None => waraq::automation::dialogs::dialog_method(host, ctx, method, &params),
                     }
                 } else {
                     Some(Ok(Value::Null))
@@ -1628,11 +1628,11 @@ fn dispatch(app: &mut VectorcraftApp, ctx: &egui::Context, method: &str, p: &Val
                     (Some(Ok(_)), Some(answer)) => {
                         let dialog = set_dialog(host, &params);
                         if answer == "ui.dialog.confirm"
-                            && let Ok(id) = craft::automation::dialogs::dialog_id(host, &params)
+                            && let Ok(id) = waraq::automation::dialogs::dialog_id(host, &params)
                         {
                             crate::dialogs::print::prepare_confirm(app, host, id);
                         }
-                        match craft::automation::dialogs::dialog_reply(host, ctx, answer, &json!({ "dialog": params["dialog"] })) {
+                        match waraq::automation::dialogs::dialog_reply(host, ctx, answer, &json!({ "dialog": params["dialog"] })) {
                             Some(Reply::Done(reply)) => Some(Reply::Done(answered_set(dialog, reply))),
                             Some(held) => {
                                 held_set = Some(dialog);
@@ -1663,7 +1663,7 @@ fn dispatch(app: &mut VectorcraftApp, ctx: &egui::Context, method: &str, p: &Val
         }
         "ui.screenshot" => {
             // Refused now rather than once the frame comes (it is checked again then).
-            if let Some(Err(e)) = s("path").map(vectorcraft_engine::file_access::check_write) {
+            if let Some(Err(e)) = s("path").map(vectorwaraq_engine::file_access::check_write) {
                 return err(e);
             }
             let focus = match crate::menus::opt_bool(p, "focus") {
@@ -1696,7 +1696,7 @@ fn dispatch(app: &mut VectorcraftApp, ctx: &egui::Context, method: &str, p: &Val
             // The artboard asked for (0-based, as headless), else the first.
             let Some(r) = doc.artboards.get(index.unwrap_or(0)).map(|a| a.rect) else { return err("no such artboard") };
             let scale = scale.unwrap_or(1.0);
-            if let Err(e) = vectorcraft_render::raster_size(r, scale) {
+            if let Err(e) = vectorwaraq_render::raster_size(r, scale) {
                 return err(e);
             }
             // Rendered with the options of a PNG export on white, so its pixels are the exported file's.
@@ -1762,13 +1762,13 @@ fn dispatch(app: &mut VectorcraftApp, ctx: &egui::Context, method: &str, p: &Val
 
 /// `ui.dialog.set`, `ui.dialog.confirm` or `ui.dialog.cancel` (`method`) on the Preferences window, in the
 /// forms the hosted dialogs take: `field` and `value` or a `fields` list, and `ui.dialog.set`'s `action`.
-fn preferences_method(app: &mut VectorcraftApp, method: &str, p: &Value) -> Result<Value, String> {
+fn preferences_method(app: &mut VectorwaraqApp, method: &str, p: &Value) -> Result<Value, String> {
     let keys: &[&str] = if method == "ui.dialog.set" { &["dialog", "field", "value", "fields", "action"] } else { &["dialog"] };
     let p = Params(p).only(None, keys)?;
     // The Reset question over the window takes the answer first, as it does the user's.
     let answer = match method {
-        "ui.dialog.confirm" => Some(craft::ui::dialog::PromptChoice::Proceed),
-        "ui.dialog.cancel" => Some(craft::ui::dialog::PromptChoice::Cancel),
+        "ui.dialog.confirm" => Some(waraq::ui::dialog::PromptChoice::Proceed),
+        "ui.dialog.cancel" => Some(waraq::ui::dialog::PromptChoice::Cancel),
         _ => None,
     };
     if answer.is_some_and(|choice| crate::prefs_dialog::answer_reset(app, choice)) {
@@ -1812,7 +1812,7 @@ fn preferences_method(app: &mut VectorcraftApp, method: &str, p: &Value) -> Resu
     // `ui.inspect` leaves them out.
     let dialog = (method == "ui.dialog.set" && action.is_some()).then(|| {
         let mut fields = crate::prefs_dialog::fields(app);
-        if vectorcraft_engine::file_access::current().is_some()
+        if vectorwaraq_engine::file_access::current().is_some()
             && let Some(fields) = fields.as_mut()
         {
             leave_out_unreadable_folders(fields);
@@ -1834,7 +1834,7 @@ fn preferences_method(app: &mut VectorcraftApp, method: &str, p: &Value) -> Resu
 }
 
 /// `app.save` (`method`) or `app.export` with params `p`.
-fn save_or_export(app: &mut VectorcraftApp, method: &str, p: &Value) -> Result<Value, String> {
+fn save_or_export(app: &mut VectorwaraqApp, method: &str, p: &Value) -> Result<Value, String> {
     if method == "app.save" {
         return app.run("file.save", p.clone());
     }
@@ -1849,7 +1849,7 @@ fn save_or_export(app: &mut VectorcraftApp, method: &str, p: &Value) -> Result<V
 /// `result` with the PNG as `pngBase64` when there is one.
 fn with_data(mut result: Value, png: Option<&[u8]>) -> Value {
     if let Some(png) = png {
-        result["pngBase64"] = json!(vectorcraft_format::base64_encode(png));
+        result["pngBase64"] = json!(vectorwaraq_format::base64_encode(png));
     }
     result
 }
@@ -1869,9 +1869,9 @@ pub(crate) struct RotateViewPress {
 /// Rotate View belongs to the canvas, not the engine's placeholder tool. Keep its press view
 /// across requests so document-coordinate drags do not move again as the view turns underneath.
 fn rotate_view_pointer(
-    app: &mut VectorcraftApp,
+    app: &mut VectorwaraqApp,
     kind: PointerKind,
-    position: vectorcraft_geom::Point,
+    position: vectorwaraq_geom::Point,
     screen: bool,
     shift: bool,
 ) -> Result<(), String> {
@@ -1931,7 +1931,7 @@ fn validate_rotate_view_events(params: &Value, events: &[Value]) -> Result<(), S
 }
 
 /// `ui.pointer`: pointer events through the tools.
-fn pointer_events(app: &mut VectorcraftApp, ctx: &egui::Context, p: &Value) -> Reply {
+fn pointer_events(app: &mut VectorwaraqApp, ctx: &egui::Context, p: &Value) -> Reply {
     let rotating = app.session.tool_id() == "rotateView";
     let before = if rotating { app.view().map(|view| view.rotation) } else { None };
     let outcome = pointer_events_inner(app, ctx, p);
@@ -1947,7 +1947,7 @@ fn pointer_events(app: &mut VectorcraftApp, ctx: &egui::Context, p: &Value) -> R
 }
 
 /// Apply a pointer packet after Rotate View validation; other tools retain their existing routing.
-fn pointer_events_inner(app: &mut VectorcraftApp, ctx: &egui::Context, p: &Value) -> Reply {
+fn pointer_events_inner(app: &mut VectorwaraqApp, ctx: &egui::Context, p: &Value) -> Reply {
     let Some(events) = p.get("events").and_then(Value::as_array) else { return err("missing `events`") };
     let rotating = app.session.tool_id() == "rotateView";
     if rotating && let Err(error) = validate_rotate_view_events(p, events) {
@@ -1994,7 +1994,7 @@ fn pointer_events_inner(app: &mut VectorcraftApp, ctx: &egui::Context, p: &Value
     for ((e, backquote), (kind, x, y, mods)) in events.iter().zip(held).zip(read) {
         let screen = screen(e);
         if rotating {
-            if let Err(e) = rotate_view_pointer(app, kind, vectorcraft_geom::Point::new(x, y), screen, mods.shift) {
+            if let Err(e) = rotate_view_pointer(app, kind, vectorwaraq_geom::Point::new(x, y), screen, mods.shift) {
                 return err(e);
             }
             continue;
@@ -2005,7 +2005,7 @@ fn pointer_events_inner(app: &mut VectorcraftApp, ctx: &egui::Context, p: &Value
                 None => return err("no canvas yet"),
             }
         } else {
-            vectorcraft_geom::Point::new(x, y)
+            vectorwaraq_geom::Point::new(x, y)
         };
         // A tilt given in screen axes leans the same way on the page as on the screen.
         let pen = PointerEvent::json_pen(e).map(|q| match &canvas {
@@ -2033,11 +2033,11 @@ fn pointer_events_inner(app: &mut VectorcraftApp, ctx: &egui::Context, p: &Value
     Reply::Done(pointer_reply(app))
 }
 
-/// Where the canvas shows a document point on the screen ([`synthetic::DocumentMap`]). VectorCraft's
+/// Where the canvas shows a document point on the screen ([`synthetic::DocumentMap`]). VectorWaraq's
 /// artboards share one coordinate space: its document has one page, 0.
-fn document_map(app: &VectorcraftApp) -> impl Fn(usize, egui::Pos2) -> Option<egui::Pos2> + use<> {
+fn document_map(app: &VectorwaraqApp) -> impl Fn(usize, egui::Pos2) -> Option<egui::Pos2> + use<> {
     let canvas = app.canvas_view();
-    move |page, at| canvas.filter(|_| page == 0).map(|view| view.to_screen(vectorcraft_geom::Point::new(f64::from(at.x), f64::from(at.y))))
+    move |page, at| canvas.filter(|_| page == 0).map(|view| view.to_screen(vectorwaraq_geom::Point::new(f64::from(at.x), f64::from(at.y))))
 }
 
 /// The params of an input method in the window host's spelling: `cmd`, which agents still send, is
@@ -2057,7 +2057,7 @@ fn input_params(method: &str, p: &Value) -> Value {
 
 /// Real input queued on the main window's host ([`synthetic::input_method`]); the reply waits until
 /// it was processed.
-fn synthetic_input(app: &VectorcraftApp, ctx: &egui::Context, method: &str, p: &Value) -> Reply {
+fn synthetic_input(app: &VectorwaraqApp, ctx: &egui::Context, method: &str, p: &Value) -> Reply {
     match synthetic::input_method(method, p, &WindowHost::of(ctx), egui::ViewportId::ROOT, &document_map(app)) {
         Some(Ok(())) => Reply::AfterInput,
         Some(Err(e)) => err(e),
@@ -2073,7 +2073,7 @@ const DRAG_RELEASE_FIELDS: [&str; 4] = ["coordinates", "page", "control", "butto
 /// `ui.drag {x, y, toX, toY, steps?, button?, …}`: a held `ui.click` at the start, `steps` `ui.move`s
 /// on the way to the end (8 by default, at most [`MAX_DRAG_STEPS`]) and a `ui.release` there. The whole
 /// drag is read before any of it is queued, so a refused one queues nothing.
-fn queue_drag(app: &VectorcraftApp, ctx: &egui::Context, p: &Value) -> Result<(), String> {
+fn queue_drag(app: &VectorwaraqApp, ctx: &egui::Context, p: &Value) -> Result<(), String> {
     let Some(fields) = p.as_object() else { return Err("params must be an object".into()) };
     let steps = input_count(p, "steps", 8, MAX_DRAG_STEPS)?;
     let start = egui::pos2(coord(p, "x", 0.0)?, coord(p, "y", 0.0)?);
@@ -2101,7 +2101,7 @@ fn queue_drag(app: &VectorcraftApp, ctx: &egui::Context, p: &Value) -> Result<()
 }
 
 /// `ui.set`: view flags, panels and status.
-fn set_ui(app: &mut VectorcraftApp, p: &Value) -> Reply {
+fn set_ui(app: &mut VectorwaraqApp, p: &Value) -> Reply {
     let s = |k: &str| p.get(k).and_then(Value::as_str);
     // A flag of the wrong type is refused before anything is set.
     let flags = ["rulers", "outline", "grid", "smartGuides", "boundingBox", "controlBar", "imageTracePreview"];

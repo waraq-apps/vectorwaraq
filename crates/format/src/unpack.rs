@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::io::{self, Read};
 use std::sync::Arc;
 
-use craft_vectorcraft_format::{Entries, marker_at, split_tail};
+use waraq_vectorwaraq_format::{Entries, marker_at, split_tail};
 use flate2::read::GzDecoder;
 
 use crate::{BLOB_MAGIC, FormatError, MAX_BLOB, MAX_BLOBS, MAX_JSON, MAX_UNPACKED, is_compressed};
@@ -18,7 +18,7 @@ const CHUNK: u64 = 64 << 10;
 const RESERVE_MAX: usize = 64 << 20;
 
 fn damaged(e: impl std::fmt::Display) -> FormatError {
-    FormatError::NotVectorcraft(format!("damaged compressed data: {e}"))
+    FormatError::NotVectorwaraq(format!("damaged compressed data: {e}"))
 }
 
 /// An entry's bytes (`None`: the data ends before it), shared by the entries naming them.
@@ -173,7 +173,7 @@ impl<'a> Unpacked<'a> {
             let mut entries = Entries::new(tail);
             for (slot, &w) in out.iter_mut().zip(wanted) {
                 *slot = entries.blob(w).map_err(|e| match e {
-                    craft_vectorcraft_format::Error::TooBig => FormatError::TooBig,
+                    waraq_vectorwaraq_format::Error::TooBig => FormatError::TooBig,
                     e => e.into(),
                 })?;
             }
@@ -363,7 +363,7 @@ mod tests {
     fn a_documents_json_is_capped() {
         // The cap itself: a quarter of the address space on wasm32, 1 GiB elsewhere.
         assert_eq!(MAX_JSON, if cfg!(target_arch = "wasm32") { 256 << 20 } else { 1 << 30 });
-        let mut json = br#"{"format":"vectorcraft","pad":""#.to_vec();
+        let mut json = br#"{"format":"vectorwaraq","pad":""#.to_vec();
         json.extend(std::iter::repeat_n(b'x', 4096));
         json.extend(br#""}"#);
         let gz = gzip(&json);

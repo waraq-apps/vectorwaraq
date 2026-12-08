@@ -1,8 +1,8 @@
 //! The Quick Pen tool's commands: `path.quickPen` draws a path of straight lines and circular arcs,
 //! and `path.quickPenLength` makes the line or arc at an end of a path longer or shorter.
 
-use vectorcraft_tools::quickpen::length as qpl;
-use vectorcraft_tools::quickpen::{self as qp, Piece, Stroke};
+use vectorwaraq_tools::quickpen::length as qpl;
+use vectorwaraq_tools::quickpen::{self as qp, Piece, Stroke};
 
 use super::common::{path_kind, path_mut, point_entry, usize_opt, within_input_bound};
 use super::{Color, Paint, PathData, Result, Session, SubPath, Value, add_look, bad, json, number_or, object_param, switch_or};
@@ -59,7 +59,7 @@ pub(super) fn quick_pen(s: &mut Session, p: &Value) -> Result<Value> {
         if ["subpath", "keep"].iter().any(|key| p.get(key).is_some_and(|v| !v.is_null())) {
             return Err(bad(C, "`subpath` and `keep` need `id`"));
         }
-        let sp = qp::build(&SubPath::new(vec![vectorcraft_geom::Anchor::corner(start)], false), &pieces, closed);
+        let sp = qp::build(&SubPath::new(vec![vectorwaraq_geom::Anchor::corner(start)], false), &pieces, closed);
         let mut look = s.new_art_look(s.paint.fill.clone(), s.paint.stroke.clone(), s.paint.stroke_width);
         let ap = &mut look.appearance;
         if ap.stroke_paint().is_none() && ap.fill_paint().is_none() {

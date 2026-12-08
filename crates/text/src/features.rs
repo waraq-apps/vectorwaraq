@@ -1,7 +1,7 @@
 //! OpenType feature selection (the OpenType panel), resolved per character style.
 
 use harfrust::{Feature, Tag};
-use vectorcraft_doc::CharStyle;
+use vectorwaraq_doc::CharStyle;
 
 /// Tracking (in 1/1000 em) outside which standard ligatures are dropped automatically: tighter
 /// than the first, looser than the second.
@@ -358,7 +358,7 @@ impl OtFeatures {
     }
 
     /// Does text in style `st` take proportional widths (`palt`)? Proportional Metrics in
-    /// horizontal type, except with a monospaced width form ([`vectorcraft_doc::GlyphForm::is_width`]),
+    /// horizontal type, except with a monospaced width form ([`vectorwaraq_doc::GlyphForm::is_width`]),
     /// which sets the characters on a fixed width; vertical type takes proportional heights instead
     /// ([`Self::proportional_vertical`]).
     pub(crate) fn proportional(&self, st: &CharStyle) -> bool {
@@ -565,8 +565,8 @@ mod tests {
         assert!(values(&["-salt", "salt=0"]).is_empty());
     }
     use crate::{FontDb, layout};
-    use vectorcraft_doc::TextObject;
-    use vectorcraft_geom::Point;
+    use vectorwaraq_doc::TextObject;
+    use vectorwaraq_geom::Point;
 
     fn glyphs(features: &[&str]) -> usize {
         let st = CharStyle { font_family: "Source Serif 4".into(), features: features.iter().map(|s| s.to_string()).collect(), ..Default::default() };
@@ -595,7 +595,7 @@ mod tests {
         // A tag that isn't one (from a file) shapes without a language.
         assert_eq!((count(Some("tr; DROP")), count(Some(""))), (1, 1));
         let mut t = TextObject::point(Point::ZERO, "", st(None));
-        t.runs = vec![vectorcraft_doc::TextRun::new("fi", st(Some("tr"))), vectorcraft_doc::TextRun::new("fi", st(None))];
+        t.runs = vec![vectorwaraq_doc::TextRun::new("fi", st(Some("tr"))), vectorwaraq_doc::TextRun::new("fi", st(None))];
         let glyphs = layout(FontDb::global(), &t).glyphs;
         let per_run: Vec<usize> = (0..2).map(|r| glyphs.iter().filter(|g| g.run == r).count()).collect();
         assert_eq!(per_run, [2, 1]);
@@ -650,7 +650,7 @@ mod tests {
     /// <https://learn.microsoft.com/en-us/typography/opentype/spec/features_fj#tag-fwid>
     #[test]
     fn width_forms_turn_off_proportional_metrics() {
-        use vectorcraft_doc::GlyphForm;
+        use vectorwaraq_doc::GlyphForm;
         let tags = |form, kerning, value| {
             let st = CharStyle { proportional_metrics: true, glyph_form: form, kerning, ..CharStyle::default() };
             OtFeatures::default().resolve(&st).iter().filter(|f| f.value == value).map(|f| f.tag.to_string()).collect::<Vec<_>>()

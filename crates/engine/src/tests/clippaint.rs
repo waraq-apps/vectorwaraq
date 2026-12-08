@@ -3,8 +3,8 @@
 //! and unclipped) on the canvas, in SVG and in PDF, and Release and Ungroup keep it.
 
 use serde_json::json;
-use vectorcraft_geom::Affine;
-use vectorcraft_render::{RenderOptions, Renderer};
+use vectorwaraq_geom::Affine;
+use vectorwaraq_render::{RenderOptions, Renderer};
 
 use crate::*;
 
@@ -56,11 +56,11 @@ fn a_clipping_paths_fill_and_stroke_show_in_render_svg_and_pdf() {
     let b = doc.node(group).unwrap().visual_bounds().unwrap();
     assert!((b.x0 - 45.0).abs() < 1e-6 && (b.x1 - 155.0).abs() < 1e-6, "{b:?}");
     // SVG: the fill inside the clip, the stroke after it, one element keeping the clipping path's id.
-    let svg = vectorcraft_svg::export(&doc, &Default::default());
-    assert_painted(&vectorcraft_svg::import(&svg).unwrap(), "SVG");
+    let svg = vectorwaraq_svg::export(&doc, &Default::default());
+    assert_painted(&vectorwaraq_svg::import(&svg).unwrap(), "SVG");
     // PDF.
-    let pdf = vectorcraft_pdf::export(&doc, &Default::default()).unwrap();
-    assert_painted(&vectorcraft_pdf::import(&pdf).unwrap(), "PDF");
+    let pdf = vectorwaraq_pdf::export(&doc, &Default::default()).unwrap();
+    assert_painted(&vectorwaraq_pdf::import(&pdf).unwrap(), "PDF");
     // Unpainted clipping paths write nothing extra.
     let mut bare = s;
     bare.execute("paint.setFill", &json!({"none": true, "ids": [clip.0]})).unwrap();
@@ -68,8 +68,8 @@ fn a_clipping_paths_fill_and_stroke_show_in_render_svg_and_pdf() {
     let doc = bare.doc().unwrap().doc.clone();
     assert_eq!(rgb(&doc, 120), [255, 255, 255]);
     assert_eq!(rgb(&doc, 45), [255, 255, 255]);
-    let svg = vectorcraft_svg::export(&doc, &Default::default());
-    assert_eq!(vectorcraft_testkit::svg_shapes(&svg), 2, "the clip region and the red art: {svg}");
+    let svg = vectorwaraq_svg::export(&doc, &Default::default());
+    assert_eq!(vectorwaraq_testkit::svg_shapes(&svg), 2, "the clip region and the red art: {svg}");
 }
 
 #[test]
@@ -79,7 +79,7 @@ fn release_and_ungroup_keep_the_clipping_paths_paint() {
         s.execute("select.set", &json!({"ids": [group.0]})).unwrap();
         s.execute(cmd, &json!({})).unwrap();
         let n = s.doc().unwrap().doc.node(clip).unwrap().clone();
-        assert_eq!(n.appearance.fill_paint(), vectorcraft_color::Paint::solid(vectorcraft_color::Color::from_hex("#0000ff").unwrap()), "{cmd}");
+        assert_eq!(n.appearance.fill_paint(), vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::from_hex("#0000ff").unwrap()), "{cmd}");
         assert_eq!(n.appearance.stroke().map(|st| st.width), Some(10.0), "{cmd}");
     }
 }
@@ -129,9 +129,9 @@ fn painted_type_clipping_inside_a_group_with_geometry_effects_keeps_its_paint() 
             blue * 2 > before.0 && green * 2 > before.1,
             "{effect} {other_type}: the canvas paints the type's fill and stroke: {blue} {green}, {before:?} before"
         );
-        let svg = vectorcraft_svg::export(&doc, &Default::default());
-        let pdf = vectorcraft_pdf::export(&doc, &Default::default()).unwrap();
-        for (what, out) in [("SVG", vectorcraft_svg::import(&svg).unwrap()), ("PDF", vectorcraft_pdf::import(&pdf).unwrap())] {
+        let svg = vectorwaraq_svg::export(&doc, &Default::default());
+        let pdf = vectorwaraq_pdf::export(&doc, &Default::default()).unwrap();
+        for (what, out) in [("SVG", vectorwaraq_svg::import(&svg).unwrap()), ("PDF", vectorwaraq_pdf::import(&pdf).unwrap())] {
             let (b, g) = blue_and_green(&out);
             assert!(
                 b.abs_diff(blue) * 10 < blue && g.abs_diff(green) * 5 < green,
@@ -156,6 +156,6 @@ fn type_as_a_clipping_path_paints_its_characters() {
     assert!(p.stroke.is_none());
     let NodeKind::Text(fill) = &p.fill.expect("the characters' fill paints").kind else { panic!("type") };
     assert_eq!(fill.plain_text(), "Clip");
-    let blue = vectorcraft_color::Color::from_hex("#0000ff");
+    let blue = vectorwaraq_color::Color::from_hex("#0000ff");
     assert!(!fill.runs.is_empty() && fill.runs.iter().all(|r| r.style.fill.color() == blue && r.style.stroke.is_none()), "{:?}", fill.runs);
 }

@@ -29,9 +29,9 @@ if ($LASTEXITCODE -ne 0 -or $head -cnotmatch '^[0-9a-f]{40}$') { throw 'the sign
 $stamp = '20261124'
 $date = "$($stamp.Substring(0, 4))-$($stamp.Substring(4, 2))-$($stamp.Substring(6, 2))"
 $version = "0.24.1-nightly.$stamp.12345.1.g$($head.Substring(0, 12))"
-$env:VECTORCRAFT_VERSION = $version
-$env:VECTORCRAFT_BUILD_SHA = $head
-$env:VECTORCRAFT_BUILD_DATE = $date
+$env:VECTORWARAQ_VERSION = $version
+$env:VECTORWARAQ_BUILD_SHA = $head
+$env:VECTORWARAQ_BUILD_DATE = $date
 function Invoke-Build([switch] $BuildOnly) {
   $arguments = @{Arch='x64';Version=$version;Target='x86_64-pc-windows-msvc';TargetDir=$root;Dist=(Join-Path $root 'dist')}
   if ($BuildOnly) { $arguments.BuildOnly = $true }
@@ -79,19 +79,19 @@ try {
   $savedActions = $env:GITHUB_ACTIONS
   try {
     $env:GITHUB_ACTIONS = 'true'
-    $env:CRAFT_ALLOW_UNSIGNED = $null
+    $env:WARAQ_ALLOW_UNSIGNED = $null
     $default = (& $sign $optInFile) -join "`n"
     Assert-Policy ($default.Contains('::warning::Windows signing secrets not set')) "unsigned output without the opt-in must warn; got: $default"
-    $env:CRAFT_ALLOW_UNSIGNED = '1'
+    $env:WARAQ_ALLOW_UNSIGNED = '1'
     $optedIn = (& $sign $optInFile) -join "`n"
     Assert-Policy ($optedIn.Contains('::notice::Windows signing secrets not set')) "opted-in unsigned output must be a notice; got: $optedIn"
     Assert-Policy (-not $optedIn.Contains('::warning::')) "opted-in unsigned output must not warn; got: $optedIn"
     foreach ($value in @('true', '0', 'yes')) {
-      $env:CRAFT_ALLOW_UNSIGNED = $value
-      Invoke-Refusal { & $sign $optInFile } 'CRAFT_ALLOW_UNSIGNED must be 1 or unset'
+      $env:WARAQ_ALLOW_UNSIGNED = $value
+      Invoke-Refusal { & $sign $optInFile } 'WARAQ_ALLOW_UNSIGNED must be 1 or unset'
     }
   } finally {
-    $env:CRAFT_ALLOW_UNSIGNED = $null
+    $env:WARAQ_ALLOW_UNSIGNED = $null
     $env:GITHUB_ACTIONS = $savedActions
   }
   Write-Output 'PASS: opted-in-unsigned-output-is-a-notice'

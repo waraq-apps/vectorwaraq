@@ -4,11 +4,11 @@
 //! `ShowExternalJSXWarning` is the preference `showExternalScriptWarning`, the warning before a
 //! script picked with File › Scripts › Other Script… runs. A script turns it on at once; turning it
 //! off waits for the person to answer Yes to a confirm, and throws when the run cannot ask anyone
-//! (VectorCraft's own rule). Every other key is kept in
+//! (VectorWaraq's own rule). Every other key is kept in
 //! [`crate::Prefs::script_preferences`], with the preferences, so it lasts across runs and restarts
 //! and a failed or stopped run puts it back as it was.
 //!
-//! VectorCraft's own rules, which the help page does not state:
+//! VectorWaraq's own rules, which the help page does not state:
 //! - A key that was never stored reads as `false`, `0`, `0` or `""`.
 //! - A getter of another type converts the stored value as `Boolean`, `Number` or `String` do;
 //!   `getIntegerPreference` drops the fraction, and gives `0` for a value that is not a number.
@@ -20,7 +20,7 @@
 //! - Removing a key that is not stored does nothing; removing `ShowExternalJSXWarning` turns the
 //!   warning back on.
 
-use vectorcraft_js::{Data, HostClass, HostError, HostMember, host_ref, host_ref_parts};
+use vectorwaraq_js::{Data, HostClass, HostError, HostMember, host_ref, host_ref_parts};
 
 use super::{Answer, Described, Host, Link, arg, method, named, num, returns, text, typed, typename_of};
 use crate::ScriptPreference;
@@ -210,7 +210,7 @@ fn get(h: &Host, a: &[Data], kind: Kind) -> Answer {
         (Kind::String, Some(v)) => text(match v {
             ScriptPreference::Boolean(b) => b.to_string(),
             ScriptPreference::String(t) => t,
-            v => vectorcraft_js::number_to_string(as_number(&v)),
+            v => vectorwaraq_js::number_to_string(as_number(&v)),
         }),
     })
 }

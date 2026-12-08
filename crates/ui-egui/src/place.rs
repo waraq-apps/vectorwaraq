@@ -5,28 +5,28 @@
 use std::cell::RefCell;
 use std::sync::{Arc, Mutex};
 
-use craft::behavior::CanvasView;
-use craft::behavior::{Input, Metrics, Sense};
-use craft::host::{PickRequest, Picked};
-use craft::ui::buttons::{Button, Link};
-use craft::ui::contract::DropOperation;
-use craft::ui::contract::{Common, Component, Cx, MeasureCx, Pointer as _, Props, Role, Show as _, ShowContainer as _, Trigger, clicked};
-use craft::ui::display::{Badge, Picture, PictureSize, Shade, Text};
-use craft::ui::layout_components::Row;
-use craft::ui::list::{ThumbAspect, ThumbSize};
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::popover::WholeWindow;
-use craft::ui::primitives::textures::Revision;
-use craft::ui::runtime::drag::{DropMark, DropTarget as FilesTarget, OsFile, OsFiles, WindowDropTarget};
-use craft::ui::style::{ComponentStyle, StyleCx};
+use waraq::behavior::CanvasView;
+use waraq::behavior::{Input, Metrics, Sense};
+use waraq::host::{PickRequest, Picked};
+use waraq::ui::buttons::{Button, Link};
+use waraq::ui::contract::DropOperation;
+use waraq::ui::contract::{Common, Component, Cx, MeasureCx, Pointer as _, Props, Role, Show as _, ShowContainer as _, Trigger, clicked};
+use waraq::ui::display::{Badge, Picture, PictureSize, Shade, Text};
+use waraq::ui::layout_components::Row;
+use waraq::ui::list::{ThumbAspect, ThumbSize};
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::popover::WholeWindow;
+use waraq::ui::primitives::textures::Revision;
+use waraq::ui::runtime::drag::{DropMark, DropTarget as FilesTarget, OsFile, OsFiles, WindowDropTarget};
+use waraq::ui::style::{ComponentStyle, StyleCx};
 use egui::{Response, Vec2};
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeKind;
-use vectorcraft_engine::cmd::fileio;
-use vectorcraft_geom::Point;
+use vectorwaraq_doc::NodeKind;
+use vectorwaraq_engine::cmd::fileio;
+use vectorwaraq_geom::Point;
 
 use crate::file_asks::Owner;
-use crate::{VectorcraftApp, io};
+use crate::{VectorwaraqApp, io};
 
 /// The loaded place cursor's thumbnail size (px on the longer side).
 const THUMB: u32 = 64;
@@ -41,13 +41,13 @@ pub struct PlaceArrival {
 
 pub type PlaceInbox = Arc<Mutex<Vec<PlaceArrival>>>;
 
-/// Where files dropped on a canvas land: document `doc` ([`vectorcraft_engine::DocState::uid`]) at
+/// Where files dropped on a canvas land: document `doc` ([`vectorwaraq_engine::DocState::uid`]) at
 /// `at` (document coordinates), embedded when Shift was held. The document is kept because the web
 /// reads dropped files asynchronously: another document may have become active when they arrive.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DropAt {
     pub doc: u64,
-    /// The document's [`vectorcraft_engine::DocState::reverts`] at the drop: files that arrive
+    /// The document's [`vectorwaraq_engine::DocState::reverts`] at the drop: files that arrive
     /// after File → Revert threw that content away are not placed.
     pub reverts: u64,
     pub at: Point,
@@ -103,14 +103,14 @@ pub struct PlaceState {
     queue_sizes: Vec<Option<(f64, f64)>>,
     /// Whether each original queue entry is an encrypted PDF, which asks for its password.
     queue_locked: Vec<bool>,
-    /// The engine's count of cursor loads ([`vectorcraft_engine::Session::place_queue_loads`]) when
+    /// The engine's count of cursor loads ([`vectorwaraq_engine::Session::place_queue_loads`]) when
     /// `queue_asks`, `queue_sizes` and `queue_locked` were set: a later load (`tool.setOption`, a
     /// script) clears them.
     queue_load: u64,
     /// The import options dialog a click of the cursor opened (the token in its params'
     /// [`ASKED`]), with the automation roots the cursor was loaded in: its OK, pressed outside any
     /// roots, places the file within them. Cleared when the cursor is loaded again.
-    asked: Option<(u64, std::sync::Arc<vectorcraft_engine::file_access::AutomationRoots>)>,
+    asked: Option<(u64, std::sync::Arc<vectorwaraq_engine::file_access::AutomationRoots>)>,
     /// The size the loaded cursor's thumbnail and count took when last shown, which places them on the side of the
     /// pointer where they fit ([`cursor_overlay`]).
     cursor_size: Vec2,
@@ -127,11 +127,11 @@ const ASKED: &str = "__placeCursorAsk";
 const DROPPED: &str = "__dropTarget";
 
 /// Normal Place import options wait for their opening drawing. Canvas drops already name their destination.
-pub(crate) fn import_options_drawing(app: &VectorcraftApp, params: &Value) -> Option<u64> {
+pub(crate) fn import_options_drawing(app: &VectorwaraqApp, params: &Value) -> Option<u64> {
     app.session.active().filter(|_| params.get(DROPPED).is_none()).map(|st| st.uid)
 }
 
-pub(crate) fn check_import_options_drawing(app: &VectorcraftApp, drawing: Option<u64>) -> Result<(), String> {
+pub(crate) fn check_import_options_drawing(app: &VectorwaraqApp, drawing: Option<u64>) -> Result<(), String> {
     if drawing.is_some_and(|drawing| app.session.active().is_none_or(|st| st.uid != drawing)) {
         return Err(tl!("Return to the original drawing to place the file").into());
     }
@@ -192,7 +192,7 @@ impl PlaceState {
 
 /// Run engine command `id` itself (past the UI's handling of the same id); an error shows in the
 /// status bar.
-fn engine(app: &mut VectorcraftApp, id: &str, p: &Value) -> Result<Value, String> {
+fn engine(app: &mut VectorwaraqApp, id: &str, p: &Value) -> Result<Value, String> {
     let r = app.session.execute(id, p).map_err(|e| e.to_string());
     app.sync_views();
     if let Err(e) = &r {
@@ -210,14 +210,14 @@ fn engine(app: &mut VectorcraftApp, id: &str, p: &Value) -> Result<Value, String
 /// `showImportOptions: false` places them with the options confirmed last); with `paths`, the
 /// Place dialog for them; with neither, pick the files first. The file is read and placed at once
 /// (MCP, scripts).
-pub fn run(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn run(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     place_file(app, p, Read::AtOnce)
 }
 
 /// [`run`] for a file the user places (the Place dialog's OK, [`io::place_bytes`], the OK of the
 /// import options Place asks for): on the desktop the file is read off the UI thread
 /// ([`crate::placing::start`]), and the result is then `{background: true, status}`.
-pub fn run_for_user(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn run_for_user(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     place_file(app, p, Read::ForUser { dropped: false })
 }
 
@@ -229,7 +229,7 @@ enum Read {
     ForUser { dropped: bool },
 }
 
-fn place_file(app: &mut VectorcraftApp, p: &Value, mut read: Read) -> Result<Value, String> {
+fn place_file(app: &mut VectorwaraqApp, p: &Value, mut read: Read) -> Result<Value, String> {
     // A file dropped on a canvas, and the OK of the import options its drop asked for, go to the
     // document it was dropped on, which becomes active again; not when that document has closed or
     // been reverted since.
@@ -253,13 +253,13 @@ fn place_file(app: &mut VectorcraftApp, p: &Value, mut read: Read) -> Result<Val
     let Some(roots) = app.place.asked.as_ref().filter(|(t, _)| Some(*t) == token.as_u64()).map(|(_, r)| r.clone()) else {
         return Err("the place cursor that asked for these import options is no longer loaded".into());
     };
-    if vectorcraft_engine::file_access::current().is_some() {
+    if vectorwaraq_engine::file_access::current().is_some() {
         return place_file_in(app, p, read);
     }
-    vectorcraft_engine::file_access::confine(Some(&roots), || place_file_in(app, p, read))
+    vectorwaraq_engine::file_access::confine(Some(&roots), || place_file_in(app, p, read))
 }
 
-fn place_file_in(app: &mut VectorcraftApp, p: &Value, read: Read) -> Result<Value, String> {
+fn place_file_in(app: &mut VectorwaraqApp, p: &Value, read: Read) -> Result<Value, String> {
     let show = match p.get("showImportOptions") {
         None | Some(Value::Null) => None,
         Some(Value::Bool(b)) => Some(*b),
@@ -385,7 +385,7 @@ fn place_file_in(app: &mut VectorcraftApp, p: &Value, read: Read) -> Result<Valu
 /// Pick files to place: the Place dialog opens with them (on the web once they arrive), placed with
 /// the importer plug-in and parameters `p` names ([`with_importer`]). Returns what
 /// [`crate::file_asks::ask`] returns.
-fn pick(app: &mut VectorcraftApp, p: &Value) -> Value {
+fn pick(app: &mut VectorwaraqApp, p: &Value) -> Value {
     let request =
         fileio::place_dialog_filters().fold(PickRequest::open_many("place"), |request, (name, extensions)| request.filter(name, extensions));
     let with = with_importer(json!({}), p);
@@ -435,12 +435,12 @@ fn with_importer(mut file: Value, p: &Value) -> Value {
 
 /// The Place dialog for `files` (`{path}`, or `{name}` with the bytes in [`PlaceState`]), with Show
 /// Import Options set to `show` when given, else as last chosen.
-fn open_dialog(app: &mut VectorcraftApp, files: Vec<Value>, show: Option<bool>) {
+fn open_dialog(app: &mut VectorwaraqApp, files: Vec<Value>, show: Option<bool>) {
     let Some(dialogs) = app.dialogs() else { return };
     let units = app.session.active().map(|d| d.doc.units).unwrap_or_default();
     let info = lines(app, &files, units);
     let one_object = app.session.active().is_some_and(|d| d.selection.objects.len() == 1);
-    let linked: Vec<bool> = files.iter().map(|f| is_vectorcraft_file(app, f)).collect();
+    let linked: Vec<bool> = files.iter().map(|f| is_vectorwaraq_file(app, f)).collect();
     let options =
         PlaceOptions { link: app.ui.place_link, template: false, replace: false, show_import_options: show.unwrap_or(app.ui.place_import_options) };
     let replace_enabled = files.len() == 1 && one_object;
@@ -451,9 +451,9 @@ fn open_dialog(app: &mut VectorcraftApp, files: Vec<Value>, show: Option<bool>) 
 /// The Place dialog's per-frame work: its lines once they are read off the UI thread, and its OK.
 /// An error from placing shows in the status bar, as the dialog is closed by then.
 // PLAN: the sheet puts `fill_lines` in the dialog's own show; the dialog has no `app`, so the pump fills it.
-pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     use crate::dialogs::place::PlaceDialog;
-    use craft::ui::dialog::DialogResult;
+    use waraq::ui::dialog::DialogResult;
     let Some(dialogs) = app.dialogs() else { return };
     let (reading, answer, current_open) = dialogs.with(|host| {
         let reading = host.get_mut::<PlaceDialog>().is_some_and(|d| fill_lines(app, &d.files, &mut d.info));
@@ -482,19 +482,19 @@ pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
     }
 }
 
-/// Is dialog file entry `file` a VectorCraft document on disk (what Link places as one locked
+/// Is dialog file entry `file` a VectorWaraq document on disk (what Link places as one locked
 /// object), or a PDF, `.ai`, EPS or PostScript file on disk? A DCS file (an EPS file naming its
 /// plates) is placed as a linked image instead. Where the platform reads part of a file, only the
 /// file's start is read; a file longer than that is taken to be at least as long as its binary EPS
 /// header says, and one whose header can't be told from it counts as a document. A file that names
 /// an importer plug-in is none of these, and none of it is read here.
-fn is_vectorcraft_file(app: &VectorcraftApp, file: &Value) -> bool {
-    use vectorcraft_engine::cmd::place::{DCS_HEAD_BYTES, head_is_dcs};
+fn is_vectorwaraq_file(app: &VectorwaraqApp, file: &Value) -> bool {
+    use vectorwaraq_engine::cmd::place::{DCS_HEAD_BYTES, head_is_dcs};
     if file.get("importer").is_some() {
         return false;
     }
     let Some(path) = file.get("path").and_then(Value::as_str) else { return false };
-    let native = ["vectorcraft", vectorcraft_format::LEGACY_EXTENSION, "vctemplate"];
+    let native = ["vectorwaraq", vectorwaraq_format::LEGACY_EXTENSION, "vctemplate"];
     // The file's start, and the file's length when that is all of it.
     let bytes = || match (&app.services.read_head, &app.services.read) {
         (Some(read_head), _) => read_head(path, DCS_HEAD_BYTES + 1).ok().map(|mut b| {
@@ -511,19 +511,19 @@ fn is_vectorcraft_file(app: &VectorcraftApp, file: &Value) -> bool {
     };
     let dcs = |(b, size): &(Vec<u8>, u64)| {
         let head = b.get(..DCS_HEAD_BYTES).unwrap_or(b);
-        vectorcraft_pdf::is_postscript(head) && head_is_dcs(head, *size).unwrap_or(false)
+        vectorwaraq_pdf::is_postscript(head) && head_is_dcs(head, *size).unwrap_or(false)
     };
     match fileio::extension(path).as_str() {
         e if native.contains(&e) => true,
         "pdf" | "ai" | "ait" => bytes().is_none_or(|b| !dcs(&b)),
-        "eps" | "epsf" | "ps" => bytes().is_some_and(|b| vectorcraft_pdf::is_postscript(&b.0) && !dcs(&b)),
+        "eps" | "epsf" | "ps" => bytes().is_some_and(|b| vectorwaraq_pdf::is_postscript(&b.0) && !dcs(&b)),
         _ => false,
     }
 }
 
 /// The engine params naming `file` (a dialog file entry), with the importer plug-in and parameters
 /// it carries ([`IMPORTER_KEYS`]).
-fn source(app: &VectorcraftApp, file: &Value) -> Option<Value> {
+fn source(app: &VectorwaraqApp, file: &Value) -> Option<Value> {
     if let Some(path) = file.get("path").and_then(Value::as_str) {
         return Some(with_importer(json!({ "path": path }), file));
     }
@@ -531,26 +531,26 @@ fn source(app: &VectorcraftApp, file: &Value) -> Option<Value> {
     // The selection token is UI bookkeeping; only the original name and bytes reach the engine.
     let source = file.get("__pickedSource").and_then(Value::as_str).unwrap_or(name);
     let bytes = app.place.picked.iter().find(|(n, _)| n == source).map(|(_, b)| b)?;
-    Some(with_importer(json!({ "name": name, "dataBase64": vectorcraft_format::base64_encode(bytes) }), file))
+    Some(with_importer(json!({ "name": name, "dataBase64": vectorwaraq_format::base64_encode(bytes) }), file))
 }
 
 /// The Place dialog's line about each of `files`, read at once, or where the files the user places
 /// are read off the UI thread ([`crate::placing::available`]) on a thread of its own: the lines are
 /// then empty until [`fill_lines`] shows them.
-fn lines(app: &mut VectorcraftApp, files: &[Value], units: vectorcraft_doc::Unit) -> Vec<String> {
+fn lines(app: &mut VectorwaraqApp, files: &[Value], units: vectorwaraq_doc::Unit) -> Vec<String> {
     if crate::placing::available(app) {
         let sources: Vec<Option<Value>> = files.iter().map(|f| source(app, f)).collect();
         let (tx, read) = std::sync::mpsc::channel();
         // The automation roots in force here are in force there.
-        let scope = vectorcraft_engine::file_access::ScopeHandle::capture();
-        let spawned = std::thread::Builder::new().name("vectorcraft-place-info".into()).spawn(move || {
+        let scope = vectorwaraq_engine::file_access::ScopeHandle::capture();
+        let spawned = std::thread::Builder::new().name("vectorwaraq-place-info".into()).spawn(move || {
             let lines: Vec<String> = scope.run(|| {
                 sources
                     .iter()
                     .map(|p| match p {
                         None => "not found".to_string(),
                         Some(p) => line(
-                            vectorcraft_engine::guard::catch_panic(|| vectorcraft_engine::cmd::place::read_info(p).map_err(|e| e.to_string()))
+                            vectorwaraq_engine::guard::catch_panic(|| vectorwaraq_engine::cmd::place::read_info(p).map_err(|e| e.to_string()))
                                 .unwrap_or_else(|msg| Err(format!("internal error: {msg} (please report this bug)"))),
                             units,
                         ),
@@ -570,7 +570,7 @@ fn lines(app: &mut VectorcraftApp, files: &[Value], units: vectorcraft_doc::Unit
 
 /// The open Place dialog's lines `info` about its `files` once they have been read off the UI
 /// thread ([`lines`]) → whether they are still being read.
-pub(crate) fn fill_lines(app: &mut VectorcraftApp, files: &[Value], info: &mut Vec<String>) -> bool {
+pub(crate) fn fill_lines(app: &mut VectorwaraqApp, files: &[Value], info: &mut Vec<String>) -> bool {
     let Some((read_files, read)) = &app.place.reading_lines else { return false };
     if *read_files != json!(files) {
         return false;
@@ -592,7 +592,7 @@ pub(crate) fn fill_lines(app: &mut VectorcraftApp, files: &[Value], info: &mut V
 /// Unit tests: waits until the open Place dialog's lines have been read, and leaves them for
 /// [`fill_lines`].
 #[cfg(test)]
-pub(crate) fn wait_lines(app: &mut VectorcraftApp) {
+pub(crate) fn wait_lines(app: &mut VectorwaraqApp) {
     let Some((_, read)) = &mut app.place.reading_lines else { return };
     let (tx, rx) = std::sync::mpsc::channel();
     // A read that stopped without lines leaves the new channel closed too.
@@ -603,14 +603,14 @@ pub(crate) fn wait_lines(app: &mut VectorcraftApp) {
 }
 
 /// One line about `file` for the Place dialog, read at once ([`line`]).
-fn summary(app: &mut VectorcraftApp, file: &Value, units: vectorcraft_doc::Unit) -> String {
+fn summary(app: &mut VectorwaraqApp, file: &Value, units: vectorwaraq_doc::Unit) -> String {
     let Some(p) = source(app, file) else { return "not found".into() };
     line(app.session.execute("file.place.info", &p).map_err(|e| e.to_string()), units)
 }
 
 /// One line for the Place dialog from `file.place.info`'s reply `i` ("300 × 150 px, 300 ppi, RGB
 /// (1 in × 0.5 in)"), or why the file can't be placed.
-fn line(i: Result<Value, String>, units: vectorcraft_doc::Unit) -> String {
+fn line(i: Result<Value, String>, units: vectorwaraq_doc::Unit) -> String {
     let i = match i {
         Ok(i) => i,
         Err(e) => return e,
@@ -636,7 +636,7 @@ fn fmt_ppi(v: f64) -> String {
 /// several load the place cursor. With Show Import Options on, each file that has import options
 /// asks for them before it is placed (the cursor's files when clicked or dragged); off, each is
 /// placed with the options confirmed last for its format.
-pub fn confirm(app: &mut VectorcraftApp, files: Vec<Value>, options: PlaceOptions) -> Result<Value, String> {
+pub fn confirm(app: &mut VectorwaraqApp, files: Vec<Value>, options: PlaceOptions) -> Result<Value, String> {
     let sources: Vec<Value> = files.iter().filter_map(|f| source(app, f)).collect();
     if sources.is_empty() {
         return Err("no files to place".into());
@@ -684,12 +684,12 @@ pub fn confirm(app: &mut VectorcraftApp, files: Vec<Value>, options: PlaceOption
 
 /// `file.place.queue` with thumbnails for the cursor (unless `thumbnail` is given), the files read
 /// at once (MCP, scripts).
-pub fn queue(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn queue(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     queue_files(app, p, Read::AtOnce, false)
 }
 
 /// `file.place.queue` with `p`; `asks`: the cursor's files ask for their import options when placed.
-fn queue_files(app: &mut VectorcraftApp, p: &Value, read: Read, asks: bool) -> Result<Value, String> {
+fn queue_files(app: &mut VectorwaraqApp, p: &Value, read: Read, asks: bool) -> Result<Value, String> {
     let mut p = p.clone();
     if p.get("thumbnail").is_none() {
         p["thumbnail"] = json!(THUMB);
@@ -712,7 +712,7 @@ fn queue_files(app: &mut VectorcraftApp, p: &Value, read: Read, asks: bool) -> R
 /// import options asks for them first (Cancel leaves it unplaced); otherwise only an encrypted PDF
 /// asks, for its password. A Shift-click (`showImportOptions: true`) asks for them however the
 /// cursor was loaded. An error shows in the status bar.
-pub(crate) fn place_from_cursor(app: &mut VectorcraftApp, p: &Value) {
+pub(crate) fn place_from_cursor(app: &mut VectorwaraqApp, p: &Value) {
     // Read within the automation roots of whoever loaded the cursor, even on a click of the person
     // at the keyboard: an agent's queue reaches no file it wasn't given.
     let roots = app.session.place_queue_roots();
@@ -723,11 +723,11 @@ pub(crate) fn place_from_cursor(app: &mut VectorcraftApp, p: &Value) {
     let ask = app.place.queue_asks || locked || shift_click;
     let mut p = if ask { clicked_at_full_size(app, p) } else { p.clone() };
     if let Some(params) = p.as_object_mut() {
-        for key in [vectorcraft_tools::place::SOURCE_INDEX, vectorcraft_tools::place::CLICK] {
+        for key in [vectorwaraq_tools::place::SOURCE_INDEX, vectorwaraq_tools::place::CLICK] {
             params.remove(key);
         }
     }
-    vectorcraft_engine::file_access::confine(roots.as_ref(), || {
+    vectorwaraq_engine::file_access::confine(roots.as_ref(), || {
         if ask {
             if shift_click {
                 set_aside_import_options(&mut p);
@@ -781,7 +781,7 @@ fn set_aside_import_options(p: &mut Value) {
 
 /// The cursor was loaded again since [`show_thumbnails`] (`tool.setOption` with a `queue`, a
 /// script): its files no longer ask for their import options, and their queued sizes are unknown.
-fn forget_older_queue(app: &mut VectorcraftApp) {
+fn forget_older_queue(app: &mut VectorwaraqApp) {
     if app.place.queue_load != app.session.place_queue_loads() {
         app.place.queue_asks = false;
         app.place.queue_sizes.clear();
@@ -791,12 +791,12 @@ fn forget_older_queue(app: &mut VectorcraftApp) {
 }
 
 /// Does `p` (a cursor click's `file.place` params) name a file the cursor holds as an encrypted PDF?
-fn is_locked(app: &VectorcraftApp, p: &Value) -> bool {
+fn is_locked(app: &VectorwaraqApp, p: &Value) -> bool {
     source_index(p).and_then(|index| app.place.queue_locked.get(index)).copied().unwrap_or(false)
 }
 
 fn source_index(p: &Value) -> Option<usize> {
-    usize::try_from(p.get(vectorcraft_tools::place::SOURCE_INDEX)?.as_u64()?).ok()
+    usize::try_from(p.get(vectorwaraq_tools::place::SOURCE_INDEX)?.as_u64()?).ok()
 }
 
 /// The params of a cursor click (`rect` at the file's queued size) on a PDF, DXF or DWG file, whose
@@ -804,9 +804,9 @@ fn source_index(p: &Value) -> Option<usize> {
 /// it at the click (`at`, the center of the box the click gave), as File › Place of that one file
 /// places it, instead of fitted into the box of the first page or the default scale. The cursor
 /// marks clicks explicitly: a deliberate drag keeps its `rect`, even at exactly the queued size.
-fn clicked_at_full_size(app: &VectorcraftApp, p: &Value) -> Value {
+fn clicked_at_full_size(app: &VectorwaraqApp, p: &Value) -> Value {
     let mut p = p.clone();
-    if p.get(vectorcraft_tools::place::CLICK) != Some(&Value::Bool(true)) {
+    if p.get(vectorwaraq_tools::place::CLICK) != Some(&Value::Bool(true)) {
         return p;
     }
     let Some(name) = p.get("path").or_else(|| p.get("name")).and_then(Value::as_str).map(fileio::file_name) else { return p };
@@ -830,7 +830,7 @@ fn clicked_at_full_size(app: &VectorcraftApp, p: &Value) -> Value {
 
 /// The cursor's thumbnails and its files' sizes from `file.place.queue`'s reply `r` once the cursor
 /// is loaded; `asks`: its files ask for their import options when placed.
-pub(crate) fn show_thumbnails(app: &mut VectorcraftApp, r: &Value, asks: bool) {
+pub(crate) fn show_thumbnails(app: &mut VectorwaraqApp, r: &Value, asks: bool) {
     app.place.queue_load = app.session.place_queue_loads();
     app.place.queue_asks = asks;
     app.place.asked = None;
@@ -842,8 +842,8 @@ pub(crate) fn show_thumbnails(app: &mut VectorcraftApp, r: &Value, asks: bool) {
         .flatten()
         .enumerate()
         .filter_map(|(source_index, f)| {
-            let png = vectorcraft_format::base64_decode(f["thumbnailBase64"].as_str()?)?;
-            let img = craft_image_codecs::decode_as(craft_image_codecs::Format::Png, &png).ok()?;
+            let png = vectorwaraq_format::base64_decode(f["thumbnailBase64"].as_str()?)?;
+            let img = waraq_image_codecs::decode_as(waraq_image_codecs::Format::Png, &png).ok()?;
             let color = egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], &img.to_rgba8());
             Some((f["name"].as_str()?.to_string(), Thumb { source_index, image: std::sync::Arc::new(color) }))
         })
@@ -855,7 +855,7 @@ pub(crate) fn show_thumbnails(app: &mut VectorcraftApp, r: &Value, asks: bool) {
 /// the load (`remaining/total`, `1/3` for the last of three). An empty cursor shows nothing. A
 /// thumbnail is named by its place in the cursor's list, which [`show_thumbnails`] replaces only
 /// together with a new load number.
-pub(crate) fn cursor_overlay(app: &mut VectorcraftApp, ui: &mut egui::Ui, pointer: egui::Pos2, canvas: egui::Rect, offset: Vec2) {
+pub(crate) fn cursor_overlay(app: &mut VectorwaraqApp, ui: &mut egui::Ui, pointer: egui::Pos2, canvas: egui::Rect, offset: Vec2) {
     let size = app.place.cursor_size;
     let shown = show_cursor(app, ui, beside(pointer, offset, size, canvas)).unwrap_or(Vec2::ZERO);
     // The first frame of a new size placed it by the old one.
@@ -879,7 +879,7 @@ fn beside(pointer: egui::Pos2, offset: Vec2, size: Vec2, canvas: egui::Rect) -> 
 
 /// [`cursor_overlay`]'s thumbnail and count with their top-left corner at `at`, and the size they
 /// took; `None` for an empty cursor.
-fn show_cursor(app: &VectorcraftApp, ui: &mut egui::Ui, at: egui::Pos2) -> Option<Vec2> {
+fn show_cursor(app: &VectorwaraqApp, ui: &mut egui::Ui, at: egui::Pos2) -> Option<Vec2> {
     let opts = app.session.tool_options();
     let count = opts["count"].as_u64().unwrap_or(0);
     if count == 0 {
@@ -914,7 +914,7 @@ fn show_cursor(app: &VectorcraftApp, ui: &mut egui::Ui, at: egui::Pos2) -> Optio
 
 // ---------- drops ----------
 
-impl VectorcraftApp {
+impl VectorwaraqApp {
     /// Where file `name` dropped at `spot` goes: onto the canvas of the open document (Shift
     /// embeds it), else opened. Where the platform doesn't say ([`DropSpot::Unknown`]), a document
     /// opens as a tab of its own and a picture or text is placed in the middle of the view. A
@@ -954,18 +954,18 @@ pub struct CanvasDrop {
     at: Point,
 }
 
-/// The canvas accepts a file drop when [`VectorcraftApp::drop_target`] would place any member and
+/// The canvas accepts a file drop when [`VectorwaraqApp::drop_target`] would place any member and
 /// outlines the canvas while it hovers. The drop router places or opens each member of the batch.
 /// A file hovering without a name is also eligible until its name arrives.
 pub struct CanvasFiles<'a> {
-    app: &'a VectorcraftApp,
+    app: &'a VectorwaraqApp,
     rect: egui::Rect,
     view: &'a CanvasView,
 }
 
 impl<'a> CanvasFiles<'a> {
     /// The target over `rect`, showing the document through `view`.
-    pub fn new(app: &'a VectorcraftApp, rect: egui::Rect, view: &'a CanvasView) -> Self {
+    pub fn new(app: &'a VectorwaraqApp, rect: egui::Rect, view: &'a CanvasView) -> Self {
         CanvasFiles { app, rect, view }
     }
 }
@@ -995,14 +995,14 @@ impl FilesTarget<OsFiles> for CanvasFiles<'_> {
 
 /// Route the whole canvas drop. Shift embeds its placed artwork.
 // PLAN: `DropOperation` has no Shift, so the held modifiers of the drop's frame are read here.
-pub fn canvas_drop(app: &mut VectorcraftApp, ctx: &egui::Context, dropped: CanvasDrop) {
+pub fn canvas_drop(app: &mut VectorwaraqApp, ctx: &egui::Context, dropped: CanvasDrop) {
     let shift = ctx.input(|i| i.modifiers.shift);
     os_drop(app, dropped.files, DropSpot::Canvas(dropped.at), shift);
 }
 
-/// Files the OS dropped at `spot`, each placed or opened as [`VectorcraftApp::drop_target`] says for it, Shift held
+/// Files the OS dropped at `spot`, each placed or opened as [`VectorwaraqApp::drop_target`] says for it, Shift held
 /// when `shift`.
-pub(crate) fn os_drop(app: &mut VectorcraftApp, files: Vec<OsFile>, spot: DropSpot, shift: bool) {
+pub(crate) fn os_drop(app: &mut VectorwaraqApp, files: Vec<OsFile>, spot: DropSpot, shift: bool) {
     let files = files
         .into_iter()
         .filter_map(|f| {
@@ -1099,7 +1099,7 @@ impl WindowDropTarget<OsFiles> for UnderAlerts {
 
 /// Opens the files dropped on the window off every canvas, as a drop on a panel or the tab bar does
 /// ([`DropSpot::Elsewhere`]); a canvas's own target takes the files it places.
-pub(crate) fn window_files(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+pub(crate) fn window_files(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
     let out = RefCell::new(None);
     WindowFiles { common: Common::new(), out: &out }.id_salt("window-files").show_at(ui, ui.max_rect());
     if let Some(dropped) = out.take() {
@@ -1116,14 +1116,14 @@ pub type DropFile = (String, Option<String>, Vec<u8>);
 /// shown. A file for a canvas goes to the document it was dropped on, which becomes active again;
 /// it isn't placed when that document has closed or been reverted since, and neither is it by the
 /// OK of an import options dialog the drop opened ([`DROPPED`]).
-pub fn drop_files(app: &mut VectorcraftApp, mut files: Vec<(DropTarget, DropFile)>) {
+pub fn drop_files(app: &mut VectorwaraqApp, mut files: Vec<(DropTarget, DropFile)>) {
     files.sort_by_key(|(target, _)| *target == DropTarget::Open);
     for (target, (name, path, bytes)) in files {
         let r = match target {
             DropTarget::Place(DropAt { doc, reverts, at, embed }) => {
                 let mut p = match &path {
                     Some(path) => json!({ "path": path }),
-                    None => json!({ "name": name, "dataBase64": vectorcraft_format::base64_encode(&bytes) }),
+                    None => json!({ "name": name, "dataBase64": vectorwaraq_format::base64_encode(&bytes) }),
                 };
                 p["at"] = json!([at.x, at.y]);
                 p["link"] = json!(!embed);
@@ -1149,7 +1149,7 @@ pub fn drop_files(app: &mut VectorcraftApp, mut files: Vec<(DropTarget, DropFile
 }
 
 /// Files that arrived to be placed on a canvas (web, where the bytes are read after the drop).
-pub fn drain(app: &mut VectorcraftApp) {
+pub fn drain(app: &mut VectorwaraqApp) {
     let arrived: Vec<PlaceArrival> =
         app.services.place_inbox.as_ref().map(|q| std::mem::take(&mut *q.lock().unwrap_or_else(|e| e.into_inner()))).unwrap_or_default();
     for a in arrived {
@@ -1161,7 +1161,7 @@ pub fn drain(app: &mut VectorcraftApp) {
 
 /// `image.info` of the one selected image, fetched again only when it changes (the Control bar's
 /// and the Properties panel's image details).
-pub fn selected_image_info(app: &mut VectorcraftApp) -> Option<&Value> {
+pub fn selected_image_info(app: &mut VectorwaraqApp) -> Option<&Value> {
     let st = app.session.active()?;
     let key = match &st.selection.objects[..] {
         [id] if st.doc.node(*id).is_some_and(|n| matches!(n.kind, NodeKind::Image(_))) => (st.uid, st.revision, id.0),
@@ -1214,7 +1214,7 @@ impl LinkAction {
     }
 
     /// Runs the action for image `id`, named `name`.
-    pub(crate) fn run(self, app: &mut VectorcraftApp, id: u64, name: &str) {
+    pub(crate) fn run(self, app: &mut VectorwaraqApp, id: u64, name: &str) {
         match self {
             LinkAction::Embed => crate::panels::links::embed_images(app, vec![id]),
             LinkAction::EditOriginal => crate::menus::invoke(app, "links.editOriginal", json!({ "id": id })),
@@ -1225,10 +1225,10 @@ impl LinkAction {
 
 /// Is image `id` of the active document placed from a DCS file (its pixels hold plates), which
 /// `links.embed` refuses?
-pub(crate) fn is_dcs_image(app: &VectorcraftApp, id: u64) -> bool {
+pub(crate) fn is_dcs_image(app: &VectorwaraqApp, id: u64) -> bool {
     let Some(st) = app.session.active() else { return false };
-    let Some(NodeKind::Image(im)) = st.doc.node(vectorcraft_doc::NodeId(id)).map(|n| &n.kind) else { return false };
-    im.link.is_some() && st.doc.images.get(&im.key).is_some_and(vectorcraft_doc::ImageBlob::is_separated)
+    let Some(NodeKind::Image(im)) = st.doc.node(vectorwaraq_doc::NodeId(id)).map(|n| &n.kind) else { return false };
+    im.link.is_some() && st.doc.images.get(&im.key).is_some_and(vectorwaraq_doc::ImageBlob::is_separated)
 }
 
 /// Several selected objects that are all images: the ids of the linked ones that can be embedded
@@ -1244,7 +1244,7 @@ pub(crate) struct SeveralImages {
 impl SeveralImages {
     /// The selection as [`SeveralImages`], when two or more objects are selected and each is an
     /// image.
-    pub(crate) fn selected(app: &VectorcraftApp) -> Option<SeveralImages> {
+    pub(crate) fn selected(app: &VectorwaraqApp) -> Option<SeveralImages> {
         let st = app.session.active()?;
         if st.selection.objects.len() < 2 {
             return None;
@@ -1254,7 +1254,7 @@ impl SeveralImages {
             let NodeKind::Image(im) = &st.doc.node(*id)?.kind else { return None };
             match &im.link {
                 None => out.embedded.push(id.0),
-                Some(_) if st.doc.images.get(&im.key).is_some_and(vectorcraft_doc::ImageBlob::is_separated) => {}
+                Some(_) if st.doc.images.get(&im.key).is_some_and(vectorwaraq_doc::ImageBlob::is_separated) => {}
                 Some(_) => out.linked.push(id.0),
             }
         }
@@ -1265,7 +1265,7 @@ impl SeveralImages {
     /// from a DCS file, and Unembed… while one is embedded and they can be written out. Edit
     /// Original opens one file, so the
     /// surfaces offer it for one image only.
-    pub(crate) fn shown(&self, app: &VectorcraftApp) -> Vec<LinkAction> {
+    pub(crate) fn shown(&self, app: &VectorwaraqApp) -> Vec<LinkAction> {
         let mut shown = vec![];
         if !self.linked.is_empty() {
             shown.push(LinkAction::Embed);
@@ -1278,7 +1278,7 @@ impl SeveralImages {
 
     /// Runs `action` on these images: Embed embeds every linked one, and Unembed… writes every
     /// embedded one out, each in one undo step.
-    pub(crate) fn run(&self, app: &mut VectorcraftApp, action: LinkAction) {
+    pub(crate) fn run(&self, app: &mut VectorwaraqApp, action: LinkAction) {
         match (action, &self.embedded[..]) {
             (LinkAction::Embed, _) => crate::panels::links::embed_images(app, self.linked.clone()),
             (LinkAction::EditOriginal, _) | (LinkAction::Unembed, []) => {}
@@ -1294,7 +1294,7 @@ impl SeveralImages {
 
 /// The Control bar for several selected images and nothing else: Embed and Unembed… for them
 /// ([`SeveralImages::shown`]), each a ranked row.
-fn control_bar_several(app: &mut VectorcraftApp, ui: &mut egui::Ui, images: &SeveralImages) {
+fn control_bar_several(app: &mut VectorwaraqApp, ui: &mut egui::Ui, images: &SeveralImages) {
     for action in images.shown(app) {
         Row::new().fit_rank(crate::chrome::rank::GROUP).show(ui, |ui, _| {
             if clicked(&Button::new(action.label().to_string()).show(ui)) {
@@ -1310,7 +1310,7 @@ fn control_bar_several(app: &mut VectorcraftApp, ui: &mut egui::Ui, images: &Sev
 /// tool is in use, the bar shows the file name, colour mode and resolution only, and the tool's
 /// cropping options follow them. For several selected images and nothing else, the bar shows
 /// their Embed and Unembed… ([`SeveralImages`]). Whether one image is selected.
-pub fn control_bar_details(app: &mut VectorcraftApp, ui: &mut egui::Ui) -> bool {
+pub fn control_bar_details(app: &mut VectorwaraqApp, ui: &mut egui::Ui) -> bool {
     use crate::chrome::rank;
     if let Some(images) = SeveralImages::selected(app) {
         control_bar_several(app, ui, &images);
@@ -1324,7 +1324,7 @@ pub fn control_bar_details(app: &mut VectorcraftApp, ui: &mut egui::Ui) -> bool 
     Row::new().fit_rank(rank::GROUP).show(ui, |ui, _| {
         let link = Link::new(name.clone()).show(ui);
         Menu::new(name.clone()).opened_by(&link, Trigger::Press).show(ui, |ui, _| {
-            if MenuItem::new(tl!("Replace…").to_string()).enabled(crate::file_asks::can(app, craft::host::PickKind::Open)).show(ui).ran {
+            if MenuItem::new(tl!("Replace…").to_string()).enabled(crate::file_asks::can(app, waraq::host::PickKind::Open)).show(ui).ran {
                 crate::panels::links::replace(app, vec![id]);
             }
             if MenuItem::new(tl!("Go To Link").to_string()).show(ui).ran {
@@ -1348,7 +1348,7 @@ pub fn control_bar_details(app: &mut VectorcraftApp, ui: &mut egui::Ui) -> bool 
     Row::new().fit_rank(rank::GROUP).show(ui, |ui, _| {
         Text::new(details.clone()).shade(Shade::Muted).show(ui);
     });
-    if app.session.tool_id() == vectorcraft_tools::cropimage::ID {
+    if app.session.tool_id() == vectorwaraq_tools::cropimage::ID {
         return true;
     }
     for action in LinkAction::shown(linked, is_dcs_image(app, id)) {
@@ -1381,11 +1381,11 @@ mod source_identity_tests {
 
     #[test]
     fn same_named_pdf_sources_keep_independent_password_requirements() {
-        use vectorcraft_testkit::pdf::{PdfPage, pdf};
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), crate::Services::default());
+        use vectorwaraq_testkit::pdf::{PdfPage, pdf};
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), crate::Services::default());
         let pages = [PdfPage::new(100.0, 100.0, "0 g 0 0 10 10 re f")];
         let files =
-            [None, Some("pw")].map(|password| json!({"name": "same.pdf", "dataBase64": vectorcraft_format::base64_encode(&pdf(&pages, password))}));
+            [None, Some("pw")].map(|password| json!({"name": "same.pdf", "dataBase64": vectorwaraq_format::base64_encode(&pdf(&pages, password))}));
         app.run("file.new", json!({})).unwrap();
         app.run("file.place.queue", json!({"files": files, "link": false})).unwrap();
         assert!(!is_locked(&app, &json!({"name": "same.pdf", "__placeSourceIndex": 0})));

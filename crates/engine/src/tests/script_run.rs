@@ -563,8 +563,8 @@ fn a_js_script_defines_classes_and_a_jsx_script_cannot() {
 }
 
 /// A new empty folder for test `name`, removed when dropped, also when the test fails.
-fn fresh_folder(name: &str) -> vectorcraft_testkit::TempDir {
-    vectorcraft_testkit::TempDir::new(&format!("script-run-{name}"))
+fn fresh_folder(name: &str) -> vectorwaraq_testkit::TempDir {
+    vectorwaraq_testkit::TempDir::new(&format!("script-run-{name}"))
 }
 
 /// Starts `source` in the app after a folder dialog it opens first, and allows the script the folder
@@ -678,7 +678,7 @@ fn a_scripts_commands_reach_only_its_own_places_and_the_open_documents() {
 
 /// The color at the middle of the PNG at `path`.
 fn middle_color(path: &std::path::Path) -> [u8; 3] {
-    let img = craft_image_codecs::decode(&std::fs::read(path).unwrap()).unwrap();
+    let img = waraq_image_codecs::decode(&std::fs::read(path).unwrap()).unwrap();
     let (w, h) = img.dimensions();
     let rgba = img.to_rgba8();
     let i = ((h / 2 * w + w / 2) * 4) as usize;
@@ -697,7 +697,7 @@ fn a_scripts_export_reads_the_files_the_documents_open_before_it_link_to() {
     std::fs::create_dir_all(&inside).unwrap();
     let p = |f: std::path::PathBuf| f.to_string_lossy().into_owned();
     let (pic, secret, poster, other) =
-        (p(art.join("photo.png")), p(art.join("secret.png")), p(art.join("poster.vectorcraft")), p(inside.join("other.vectorcraft")));
+        (p(art.join("photo.png")), p(art.join("secret.png")), p(art.join("poster.vectorwaraq")), p(inside.join("other.vectorwaraq")));
     write(&pic, &png(600, 300, RED));
     write(&secret, &png(600, 300, RED));
     let mut s = session();
@@ -756,7 +756,7 @@ fn a_document_a_script_opened_from_a_linked_file_stays_read_only_in_later_runs()
     let art = root.join("art");
     std::fs::create_dir_all(&art).unwrap();
     let p = |f: std::path::PathBuf| f.to_string_lossy().into_owned();
-    let (pic, inner, poster) = (p(art.join("photo.png")), p(art.join("inner.vectorcraft")), p(art.join("poster.vectorcraft")));
+    let (pic, inner, poster) = (p(art.join("photo.png")), p(art.join("inner.vectorwaraq")), p(art.join("poster.vectorwaraq")));
     write(&pic, &png(60, 30, RED));
     let mut s = session();
     place(&mut s, &pic);
@@ -796,7 +796,7 @@ fn what_a_script_adds_to_the_documents_lets_no_later_run_read_more() {
     std::fs::create_dir_all(&inside).unwrap();
     std::fs::create_dir_all(&art).unwrap();
     let p = |f: std::path::PathBuf| f.to_string_lossy().into_owned();
-    let (secret, other, mine) = (p(art.join("secret.png")), p(inside.join("other.vectorcraft")), p(inside.join("mine.vectorcraft")));
+    let (secret, other, mine) = (p(art.join("secret.png")), p(inside.join("other.vectorwaraq")), p(inside.join("mine.vectorwaraq")));
     write(&secret, &png(60, 30, RED));
     let mut s = session();
     place(&mut s, &secret);
@@ -829,7 +829,7 @@ fn a_save_started_before_a_scripts_change_lets_no_later_run_read_more() {
     use crate::tests_links::{RED, png, session, write};
     let dir = fresh_folder("gate-linked-save");
     let p = |f: std::path::PathBuf| f.to_string_lossy().into_owned();
-    let (secret, mine) = (p(dir.join("secret.png")), p(dir.join("mine.vectorcraft")));
+    let (secret, mine) = (p(dir.join("secret.png")), p(dir.join("mine.vectorwaraq")));
     write(&secret, &png(60, 30, RED));
     let mut s = session();
     let uid = s.doc().unwrap().uid;
@@ -1234,14 +1234,14 @@ fn undo_in_a_run_reaches_only_the_runs_own_steps_and_old_ids_stay_dead() {
 
 #[test]
 fn a_string_over_the_crossing_limit_does_not_cross() {
-    let limits = vectorcraft_js::DataLimits { bytes: 20, ..vectorcraft_js::DataLimits::default() };
+    let limits = vectorwaraq_js::DataLimits { bytes: 20, ..vectorwaraq_js::DataLimits::default() };
     assert!(script::to_data(&json!("four"), &limits, 0, &mut (0, 0)).is_ok());
     assert_eq!(script::to_data(&json!("fives"), &limits, 0, &mut (0, 0)), Err(String::new()));
 }
 
 #[test]
 fn a_result_too_large_to_cross_names_its_place() {
-    let limits = vectorcraft_js::DataLimits { bytes: 90, ..vectorcraft_js::DataLimits::default() };
+    let limits = vectorwaraq_js::DataLimits { bytes: 90, ..vectorwaraq_js::DataLimits::default() };
     let v = json!({"a": [1, {"name": "x".repeat(40)}]});
     assert_eq!(script::to_data(&v, &limits, 0, &mut (0, 0)), Err(".a[1].name".to_string()));
 }
@@ -1307,7 +1307,7 @@ fn a_document_a_run_opens_counts_toward_its_growth_allowance() {
     TEST_GROWTH.with(|g| g.set(Some(20)));
     let rects: String = (0..30).map(|i| format!(r#"<rect x="{i}" y="0" width="1" height="1"/>"#)).collect();
     let svg = format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">{rects}</svg>"#);
-    let data = vectorcraft_format::base64_encode(svg.as_bytes());
+    let data = vectorwaraq_format::base64_encode(svg.as_bytes());
     let mut s = two_docs();
     let before = state(&s);
     let source = format!("try {{ vc.run('document.open', {{name: 'a.svg', dataBase64: '{data}'}}); }} catch (e) {{}}");
@@ -1326,7 +1326,7 @@ fn a_document_a_run_opens_counts_toward_its_growth_allowance() {
     maker.execute("edit.clear", &json!({"ids": [instance]})).unwrap();
     assert_eq!(objects(&maker, 0), 0);
     let data = maker.execute("document.serialize", &json!({})).unwrap()["dataBase64"].as_str().unwrap().to_string();
-    let source = format!("vc.run('document.open', {{name: 'b.vectorcraft', dataBase64: '{data}'}});");
+    let source = format!("vc.run('document.open', {{name: 'b.vectorwaraq', dataBase64: '{data}'}});");
     let e = run(&mut s, &source).unwrap_err().to_string();
     TEST_GROWTH.with(|g| g.set(None));
     assert!(e.contains("objects and data"), "{e}");
@@ -1359,7 +1359,7 @@ fn graph_design_art_counts_toward_the_growth_allowance() {
     assert_eq!(objects(&maker, 0), 0);
     assert_eq!(maker.documents()[0].doc.graph_designs[0].art.count_with_masks(), 31);
     let data = maker.execute("document.serialize", &json!({})).unwrap()["dataBase64"].as_str().unwrap().to_string();
-    let source = format!("vc.run('document.open', {{name: 'g.vectorcraft', dataBase64: '{data}'}});");
+    let source = format!("vc.run('document.open', {{name: 'g.vectorwaraq', dataBase64: '{data}'}});");
     let e = run(&mut s, &source).unwrap_err().to_string();
     TEST_GROWTH.with(|g| g.set(None));
     assert!(e.contains("objects and data"), "{e}");
@@ -1556,7 +1556,7 @@ fn a_run_that_ends_past_its_last_allowance_with_nothing_to_write_asks_again() {
     // second and stay within twice it, which leaves them past the third.
     let rects: String = (0..45).map(|i| format!(r#"<rect x="{i}" y="0" width="1" height="1"/>"#)).collect();
     let svg = format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">{rects}</svg>"#);
-    let data = vectorcraft_format::base64_encode(svg.as_bytes());
+    let data = vectorwaraq_format::base64_encode(svg.as_bytes());
     let source = format!(
         "for (var i = 0; i < 21; i++) vc.run('shape.rectangle', {{x:i,y:1,width:1,height:1}});\
          vc.run('document.open', {{name: 'a.svg', dataBase64: '{data}'}});"
@@ -1686,12 +1686,12 @@ fn a_run_does_not_start_while_a_complex_document_goes_without_a_copy() {
     let mut s = Session::new();
     s.recovery.set_store(store);
     s.script_copy_first = true;
-    let mut d = vectorcraft_doc::Document::new(1000.0, 1000.0);
+    let mut d = vectorwaraq_doc::Document::new(1000.0, 1000.0);
     let layer = d.layers[0].id;
     for i in 0..cmd::recovery::COMPLEX_OBJECTS {
         let id = d.alloc_id();
-        let r = vectorcraft_geom::Rect::new((i % 200) as f64, (i / 200) as f64, (i % 200) as f64 + 1.0, (i / 200) as f64 + 1.0);
-        let n = vectorcraft_doc::Node::path(id, vectorcraft_geom::shapes::rectangle(r), vectorcraft_doc::Appearance::default_art());
+        let r = vectorwaraq_geom::Rect::new((i % 200) as f64, (i / 200) as f64, (i % 200) as f64 + 1.0, (i / 200) as f64 + 1.0);
+        let n = vectorwaraq_doc::Node::path(id, vectorwaraq_geom::shapes::rectangle(r), vectorwaraq_doc::Appearance::default_art());
         d.insert(Some(layer), i, n).unwrap();
     }
     s.add_document(d, None);

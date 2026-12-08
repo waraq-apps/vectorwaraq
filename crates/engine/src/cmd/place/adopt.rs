@@ -8,9 +8,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use vectorcraft_brush::{Brush, BrushKind};
-use vectorcraft_color::Paint;
-use vectorcraft_doc::{AppearanceItem, CompositeFont, Document, Node, NodeKind, PatternDef, Symbol};
+use vectorwaraq_brush::{Brush, BrushKind};
+use vectorwaraq_color::Paint;
+use vectorwaraq_doc::{AppearanceItem, CompositeFont, Document, Node, NodeKind, PatternDef, Symbol};
 
 use super::super::Result;
 use super::super::clipboard::SymbolOptions;
@@ -79,8 +79,8 @@ fn accepted_graphic_refs<T: PartialEq>(
 
 /// Symbol references in accepted Graphics and Map Art records, including fill/stroke effects.
 /// Each stored name is visited once, so a rename cannot feed a second rename in the same map.
-fn appearance_graphic_refs(appearance: &mut vectorcraft_doc::Appearance, f: &mut impl FnMut(Ref)) {
-    use vectorcraft_render::effects as fx;
+fn appearance_graphic_refs(appearance: &mut vectorwaraq_doc::Appearance, f: &mut impl FnMut(Ref)) {
+    use vectorwaraq_render::effects as fx;
 
     if fx::appearance_graphic_symbols(appearance).is_empty() {
         return;
@@ -211,7 +211,7 @@ fn canon(dst: &Document, n: &Node) -> Node {
     let mut own = Document::new(0.0, 0.0);
     // Pixels the art carries take a key `dst` doesn't use for other pixels, as they do in `dst`.
     let mut keys = vec![];
-    vectorcraft_doc::swatches::walk_with_masks(n, &mut |c| {
+    vectorwaraq_doc::swatches::walk_with_masks(n, &mut |c| {
         if let NodeKind::Image(im) = &c.kind
             && im.pixels.is_some()
         {
@@ -563,7 +563,7 @@ fn collect_resources(src: &Document, nodes: &mut [Node], composites: bool) -> (U
             each_mut(n, &mut note_families);
         }
     }
-    let src_brushes = vectorcraft_brush::library(src);
+    let src_brushes = vectorwaraq_brush::library(src);
     // Symbol, pattern and brush art and tint swatches can use more resources (the lists grow while
     // they are walked).
     let (mut si, mut pi, mut wi, mut bi) = (0, 0, 0, 0);
@@ -605,7 +605,7 @@ pub(crate) fn adopt(dst: &mut Document, src: &Document, nodes: &mut [Node], cmd:
     let (used, mut src_brushes, families, dimension_families) = collect_resources(src, nodes, composites);
     // The source's type was measured without its composite fonts that fail their checks or are
     // named like an installed font (the font database does not lend them), so they don't come in.
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let fonts = src
         .composite_fonts
         .iter()
@@ -671,7 +671,7 @@ pub(crate) fn adopt(dst: &mut Document, src: &Document, nodes: &mut [Node], cmd:
         }
         any
     };
-    let mut dst_brushes = vectorcraft_brush::library(dst);
+    let mut dst_brushes = vectorwaraq_brush::library(dst);
     let mut brushes = names(
         &used.brushes,
         |n| src_brushes.iter().find(|b| b.name == n).map(|b| (b, moves_art(b))),
@@ -722,7 +722,7 @@ pub(crate) fn adopt(dst: &mut Document, src: &Document, nodes: &mut [Node], cmd:
         if *copy {
             continue;
         }
-        let Some(blob) = src.images.get(old).filter(|b| b.mime == vectorcraft_doc::FILE_FONT_MIME) else { continue };
+        let Some(blob) = src.images.get(old).filter(|b| b.mime == vectorwaraq_doc::FILE_FONT_MIME) else { continue };
         let Some(target) = new.as_ref().and_then(|key| dst.images.get_mut(key)) else { continue };
         let owner = blob.file_font.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some(face) = owner.as_ref().filter(|face| std::ptr::eq(face.bytes(), blob.bytes.as_slice()) || face.bytes() == blob.bytes.as_slice()) {
@@ -760,7 +760,7 @@ pub(crate) fn adopt(dst: &mut Document, src: &Document, nodes: &mut [Node], cmd:
                 dst_brushes.push(def);
             }
         }
-        vectorcraft_brush::store(dst, &dst_brushes);
+        vectorwaraq_brush::store(dst, &dst_brushes);
     }
     for (old, _) in copies(&swatches) {
         if let Some(mut w) = src.swatch(old).cloned() {

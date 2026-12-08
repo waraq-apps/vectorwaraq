@@ -1,7 +1,7 @@
 //! Tool options that persist across tool switches, documents and launches (`Prefs::tool_settings`).
 
 use serde_json::json;
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+use vectorwaraq_tools::{Mods, PointerEvent, PointerKind, ToolKey};
 
 use crate::*;
 
@@ -144,7 +144,7 @@ fn a_gesture_keeps_what_it_changed_and_a_document_switch_keeps_options() {
 /// while an option set during the drag stays.
 #[test]
 fn escape_on_a_drag_saves_the_options_it_put_back() {
-    use vectorcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+    use vectorwaraq_tools::{Mods, PointerEvent, PointerKind, ToolKey};
     let mut s = session();
     select(&mut s, "rectangularGrid");
     let v = ViewInfo { smart_guides: false, ..Default::default() };
@@ -417,8 +417,8 @@ fn spiral_decay_is_normalized_for_active_and_inactive_tools_and_preferences() {
 
 #[test]
 fn legacy_spiral_decay_preferences_report_the_ratio_drawn_after_reopening() {
-    use vectorcraft_geom::Point;
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use vectorwaraq_geom::Point;
+    use vectorwaraq_tools::{PointerEvent, PointerKind};
 
     // Older versions saved 100–150, although their geometry already capped the ratio at 0.9999.
     for clockwise in [false, true] {
@@ -461,7 +461,7 @@ fn legacy_spiral_decay_preferences_report_the_ratio_drawn_after_reopening() {
 /// arrows changed, in the saved options and the Corner Radius preference too.
 #[test]
 fn escape_on_a_shape_drag_saves_the_option_it_put_back() {
-    use vectorcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+    use vectorwaraq_tools::{Mods, PointerEvent, PointerKind, ToolKey};
     let mut s = session();
     let v = ViewInfo { smart_guides: false, ..Default::default() };
     let drag = |s: &mut Session| {
@@ -488,7 +488,7 @@ fn escape_on_a_shape_drag_saves_the_option_it_put_back() {
 /// still puts back the side count the arrow changed.
 #[test]
 fn escape_puts_back_the_sides_after_another_tool_s_option_is_set() {
-    use vectorcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+    use vectorwaraq_tools::{Mods, PointerEvent, PointerKind, ToolKey};
     let mut s = session();
     let v = ViewInfo { smart_guides: false, ..Default::default() };
     select(&mut s, "polygon");
@@ -508,7 +508,7 @@ fn escape_puts_back_the_sides_after_another_tool_s_option_is_set() {
 
 /// The Fidelity an Alt smoothing drag uses on a selected path.
 fn alt_smooth_fidelity(s: &mut Session) -> Option<f64> {
-    use vectorcraft_tools::{Action, Mods, PointerEvent, PointerKind};
+    use vectorwaraq_tools::{Action, Mods, PointerEvent, PointerKind};
     let mods = Mods { alt: true, ..Default::default() };
     let mut last = vec![];
     for (kind, x, y) in [(PointerKind::Down, 50.0, 150.0), (PointerKind::Drag, 150.0, 150.0), (PointerKind::Up, 250.0, 160.0)] {
@@ -543,7 +543,7 @@ fn alt_smoothing_takes_the_smooth_tools_fidelity() {
 
 /// The Smoothness an Alt smoothing drag sends with `path.smoothRegion` on a selected path.
 fn alt_smoothness(s: &mut Session) -> Option<f64> {
-    use vectorcraft_tools::Action;
+    use vectorwaraq_tools::Action;
     let mods = Mods { alt: true, ..Default::default() };
     let mut last = vec![];
     for (kind, x, y) in [(PointerKind::Down, 50.0, 150.0), (PointerKind::Drag, 150.0, 150.0), (PointerKind::Up, 250.0, 160.0)] {

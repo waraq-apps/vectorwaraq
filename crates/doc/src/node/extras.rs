@@ -3,7 +3,7 @@ use super::kind::NodeKind;
 use super::live_shape::LiveShape;
 use super::opacity::OpacityMask;
 use super::{Node, PathData};
-use vectorcraft_geom::Point;
+use vectorwaraq_geom::Point;
 
 /// The parts of a [`Node`] that few objects have: kept out of line, so that the nodes without
 /// them stay small ([`Node::extras`]).
@@ -64,7 +64,7 @@ pub struct NodeExtras {
     /// A grayscale or 1-bit image's fill color (`paint.setFill` on the image): a solid paint that
     /// colorizes it. Each pixel is drawn in this color, as opaque as the pixel is dark, so white
     /// pixels are transparent. `None`: the image shows its own pixels.
-    pub colorize: Option<Box<vectorcraft_color::Paint>>,
+    pub colorize: Option<Box<vectorwaraq_color::Paint>>,
     /// Attributes panel › Overprint Fill on a colorized image: its color prints over the inks
     /// below instead of knocking them out. It counts only while [`Self::colorize`] is set
     /// ([`crate::Node::colorize_overprints`]).

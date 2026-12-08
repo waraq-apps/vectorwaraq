@@ -6,13 +6,13 @@
 //! The one field is `name`. The style being renamed or the styles to merge are held by the dialog's
 //! OK, not by a field, so a name another style has refuses the OK and keeps the dialog open.
 
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::host;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The dialog kind of Graphic Style Options.
 pub const KIND: &str = "graphicStyleOptions";
@@ -31,7 +31,7 @@ enum Target {
 
 impl Target {
     /// Run the command the target stands for; a name another style has comes back as the error.
-    fn run(&self, app: &mut VectorcraftApp, name: &str) -> Result<Value, String> {
+    fn run(&self, app: &mut VectorwaraqApp, name: &str) -> Result<Value, String> {
         match self {
             Target::Merge(names) => app.run("graphicStyle.merge", json!({ "names": names, "name": name })),
             Target::New => app.run("graphicStyle.new", json!({ "name": name })),
@@ -42,7 +42,7 @@ impl Target {
 }
 
 /// Open the dialog with `name` in its field; OK runs `target`.
-fn open_with(app: &mut VectorcraftApp, name: String, target: Target) -> Result<Value, String> {
+fn open_with(app: &mut VectorwaraqApp, name: String, target: Target) -> Result<Value, String> {
     let active = app.session.active().ok_or("no document open")?;
     let mut fields = DialogFields::from_pairs([("name", name.clone())]);
     fields.set(OPENING, FieldValue::Json(json!({"uid": active.uid, "reverts": active.reverts, "target": target})));
@@ -52,7 +52,7 @@ fn open_with(app: &mut VectorcraftApp, name: String, target: Target) -> Result<V
         ParamDialog::command(KIND, tl!("Graphic Style Options").to_string(), params.clone()).values(Bind::bound(fields))
     });
     // An `Err` (a name another style has) keeps the dialog open with the reason.
-    let ok = |app: &mut VectorcraftApp, result: &ParamResult| {
+    let ok = |app: &mut VectorwaraqApp, result: &ParamResult| {
         let Some(FieldValue::Json(opening)) = result.fields.get(OPENING) else { return Err("the graphic style target is missing".into()) };
         let document = opening["uid"].as_u64().ok_or("the graphic style target is missing")?;
         let target = Target::deserialize(&opening["target"]).map_err(|e| e.to_string())?;
@@ -73,7 +73,7 @@ fn open_with(app: &mut VectorcraftApp, name: String, target: Target) -> Result<V
 }
 
 /// Open Graphic Style Options for style `name`, or (`None`) to name a new style from the selection.
-pub fn open(app: &mut VectorcraftApp, name: Option<&str>) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp, name: Option<&str>) -> Result<Value, String> {
     let d = &app.session.active().ok_or("no document open")?.doc;
     match name {
         Some(n) => {
@@ -88,7 +88,7 @@ pub fn open(app: &mut VectorcraftApp, name: Option<&str>) -> Result<Value, Strin
 }
 
 /// Open Graphic Style Options to name the style Merge Graphic Styles makes of `names`.
-pub fn open_merge(app: &mut VectorcraftApp, names: Vec<String>) -> Result<Value, String> {
+pub fn open_merge(app: &mut VectorwaraqApp, names: Vec<String>) -> Result<Value, String> {
     let d = &app.session.active().ok_or("no document open")?.doc;
     if names.len() < 2 {
         return Err("select two or more graphic styles to merge".into());
@@ -104,27 +104,27 @@ pub fn open_merge(app: &mut VectorcraftApp, names: Vec<String>) -> Result<Value,
 mod tests {
     use super::super::tests_warp::{accept, set, windowed};
     use super::*;
-    use craft::ui::dialog::DialogId;
-    use vectorcraft_engine::Session;
+    use waraq::ui::dialog::DialogId;
+    use vectorwaraq_engine::Session;
 
-    fn app() -> VectorcraftApp {
-        let mut app = windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    fn app() -> VectorwaraqApp {
+        let mut app = windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 50, "height": 50})).unwrap();
         app
     }
 
-    fn names(app: &VectorcraftApp) -> Vec<String> {
+    fn names(app: &VectorwaraqApp) -> Vec<String> {
         app.session.active().unwrap().doc.graphic_styles.iter().map(|g| g.name.clone()).collect()
     }
 
     /// The keys of the open dialogs, the top one last.
-    fn open_keys(app: &VectorcraftApp) -> Vec<Option<String>> {
+    fn open_keys(app: &VectorwaraqApp) -> Vec<Option<String>> {
         crate::tests::picks::open_dialogs(app).into_iter().map(|d| d.key).collect()
     }
 
     /// The open Graphic Style Options.
-    fn options(app: &VectorcraftApp) -> DialogId {
+    fn options(app: &VectorwaraqApp) -> DialogId {
         crate::tests::picks::open_dialogs(app)
             .into_iter()
             .find(|d| d.key.as_deref() == Some(KIND))
@@ -161,7 +161,7 @@ mod tests {
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 30, "height": 30})).unwrap();
         app.run("graphicStyle.new", json!({"name": "Twin"})).unwrap();
-        let activate = |app: &mut VectorcraftApp, index| app.run("document.activate", json!({"index": index})).unwrap();
+        let activate = |app: &mut VectorwaraqApp, index| app.run("document.activate", json!({"index": index})).unwrap();
         let other = names(&app);
         let undo = app.session.active().unwrap().history.undo.len();
 
@@ -189,12 +189,12 @@ mod tests {
             app.run("paint.setFill", json!({"ids": [art.0], "color": "#abcdef"})).unwrap();
             app.run("graphicStyle.new", json!({"name": "Second"})).unwrap();
             let saved = names(&app);
-            let dir = vectorcraft_testkit::TempDir::new("graphic-style-revert");
+            let dir = vectorwaraq_testkit::TempDir::new("graphic-style-revert");
             app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
             app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-            app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+            app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
             app.run("object.move", json!({"ids": [art.0], "dx": 10, "dy": 0})).unwrap();
-            let open_action = |app: &mut VectorcraftApp| match action {
+            let open_action = |app: &mut VectorwaraqApp| match action {
                 "rename" => open(app, Some("First")),
                 "merge" => open_merge(app, vec!["First".into(), "Second".into()]),
                 _ => open(app, None),

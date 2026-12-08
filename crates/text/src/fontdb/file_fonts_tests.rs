@@ -1,7 +1,7 @@
 use super::*;
 use crate::{FileFontInfo, FileGlyph, build_file_font, layout};
 use kurbo::{Point, Rect, Shape};
-use vectorcraft_doc::{CharStyle, Document, FILE_FONT_MIME, FileFont, FileFonts, ImageBlob, Node, NodeId, NodeKind, TextObject};
+use vectorwaraq_doc::{CharStyle, Document, FILE_FONT_MIME, FileFont, FileFonts, ImageBlob, Node, NodeId, NodeKind, TextObject};
 
 const FAMILY: &str = "Owned File Font Regression";
 
@@ -218,7 +218,7 @@ fn cloned_and_mutated_blobs_cannot_reuse_an_old_runtime_face() {
 
 #[test]
 fn file_font_height_references_measure_the_owned_face() {
-    use vectorcraft_doc::FontHeightReference;
+    use vectorwaraq_doc::FontHeightReference;
     let db = FontDb::with_font_dirs(vec![]);
     let owned = ImageBlob::new(FILE_FONT_MIME, crate::test_fonts::height_font(true).expect("the fixture has explicit OS/2 heights"));
     let mut t = text("k");

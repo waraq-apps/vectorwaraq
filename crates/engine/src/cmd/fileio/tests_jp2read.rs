@@ -12,17 +12,17 @@ const COLORS: [[u8; 4]; 4] = [[255, 0, 0, 255], [0, 255, 0, 255], [0, 0, 255, 25
 
 fn pixels(bytes: &[u8]) -> Vec<[u8; 4]> {
     let raster = load::raster_image(bytes).unwrap();
-    craft_image_codecs::decode(&raster.blob.bytes)
+    waraq_image_codecs::decode(&raster.blob.bytes)
         .map(|__cimg| {
             let (__w, __h) = __cimg.dimensions();
             match (__cimg.layout(), __cimg.sample_type()) {
-                (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
                 _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -69,23 +69,23 @@ fn checker_opens_and_places_with_exact_pixels() {
     for (name, bytes) in [("checker.jp2", JP2), ("checker-raw.j2k", RAW)] {
         assert_eq!(pixels(bytes), COLORS, "{name}");
         let mut s = Session::new();
-        let encoded = vectorcraft_format::base64_encode(bytes);
+        let encoded = vectorwaraq_format::base64_encode(bytes);
         let opened = s.execute("document.open", &json!({"name": name, "dataBase64": encoded})).unwrap();
         assert_eq!(opened["format"], "jpeg2000");
-        assert_eq!(s.doc().unwrap().doc.artboards[0].rect.size(), vectorcraft_geom::Size::new(2.0, 2.0));
+        assert_eq!(s.doc().unwrap().doc.artboards[0].rect.size(), vectorwaraq_geom::Size::new(2.0, 2.0));
         let blob = s.doc().unwrap().doc.images.values().next().unwrap();
         assert_eq!(
-            craft_image_codecs::decode(&blob.bytes)
+            waraq_image_codecs::decode(&blob.bytes)
                 .map(|__cimg| {
                     let (__w, __h) = __cimg.dimensions();
                     match (__cimg.layout(), __cimg.sample_type()) {
-                        (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                        (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                             image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                         }
-                        (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                        (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                             image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                         }
-                        (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                        (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                             image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                         }
                         _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -103,17 +103,17 @@ fn checker_opens_and_places_with_exact_pixels() {
         assert_eq!(placed["format"], "jpeg2000");
         let blob = s.doc().unwrap().doc.images.values().next().unwrap();
         assert_eq!(
-            craft_image_codecs::decode(&blob.bytes)
+            waraq_image_codecs::decode(&blob.bytes)
                 .map(|__cimg| {
                     let (__w, __h) = __cimg.dimensions();
                     match (__cimg.layout(), __cimg.sample_type()) {
-                        (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                        (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                             image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                         }
-                        (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                        (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                             image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                         }
-                        (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                        (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                             image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                         }
                         _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -148,7 +148,7 @@ fn resolution_boxes_prefer_display_then_last_valid_axis_and_72_fallback() {
         let got = ppi::resolution(&file).unwrap();
         assert!((got.0 - want.0).abs() < 0.01 && (got.1 - want.1).abs() < 0.01, "{got:?} != {want:?}");
         let mut s = Session::new();
-        s.execute("document.open", &json!({"name": "a.jp2", "dataBase64": vectorcraft_format::base64_encode(&file)})).unwrap();
+        s.execute("document.open", &json!({"name": "a.jp2", "dataBase64": vectorwaraq_format::base64_encode(&file)})).unwrap();
         let size = s.doc().unwrap().doc.artboards[0].rect.size();
         assert!((size.width - 144.0 / want.0).abs() < 0.01 && (size.height - 144.0 / want.1).abs() < 0.01);
     };
@@ -164,7 +164,7 @@ fn resolution_boxes_prefer_display_then_last_valid_axis_and_72_fallback() {
     assert_eq!(ppi::resolution(RAW), Some((72.0, 72.0)));
     assert!((ppi::resolution(PPI300).unwrap().0 - 300.0).abs() < 0.01);
     let mut s = Session::new();
-    s.execute("document.open", &json!({"name": "a.jp2", "dataBase64": vectorcraft_format::base64_encode(PPI300)})).unwrap();
+    s.execute("document.open", &json!({"name": "a.jp2", "dataBase64": vectorwaraq_format::base64_encode(PPI300)})).unwrap();
     let size = s.doc().unwrap().doc.artboards[0].rect.size();
     assert!((size.width - 0.48).abs() < 0.001 && (size.height - 0.48).abs() < 0.001);
     let blob = s.doc().unwrap().doc.images.values().next().unwrap();
@@ -343,7 +343,7 @@ fn cielab_images_are_refused() {
 
 #[test]
 fn embedded_srgb_profile_keeps_checker_pixels() {
-    let icc = vectorcraft_color::cms::icc_bytes(vectorcraft_color::cms::SRGB).unwrap();
+    let icc = vectorwaraq_color::cms::icc_bytes(vectorwaraq_color::cms::SRGB).unwrap();
     let mut colr_data = vec![2, 0, 0];
     colr_data.extend_from_slice(&icc);
     let header = super::jp2read::boxes(JP2).find_map(|(ty, data)| (ty == b"jp2h").then_some(data)).unwrap();

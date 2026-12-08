@@ -1,5 +1,5 @@
 use kurbo::{Affine, CubicBez, Point, Rect};
-use vectorcraft_geom::{PathData, SubPath, shapes};
+use vectorwaraq_geom::{PathData, SubPath, shapes};
 
 use super::*;
 

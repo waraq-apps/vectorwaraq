@@ -1,5 +1,5 @@
 [package]
-name = "vectorcraft-text"
+name = "vectorwaraq-text"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,10 +11,10 @@ workspace = true
 [dependencies]
 # The shared font catalog (the installed fonts, and the outline, bidi and caret helpers used here),
 # with the platform's font service (CoreText, DirectWrite, fontconfig) listing the system's fonts.
-# PLAN: the workspace's `craft` dependency (root Cargo.toml) is hub-w1's to add.
-craft = { workspace = true, features = ["font-catalog-system"] }
-vectorcraft-geom = { workspace = true }
-vectorcraft-doc = { workspace = true }
+# PLAN: the workspace's `waraq` dependency (root Cargo.toml) is hub-w1's to add.
+waraq = { workspace = true, features = ["font-catalog-system"] }
+vectorwaraq-geom = { workspace = true }
+vectorwaraq-doc = { workspace = true }
 kurbo = { workspace = true }
 skrifa = { workspace = true }
 harfrust = { workspace = true }
@@ -34,9 +34,9 @@ icu_segmenter = "2.3"
 unicode-segmentation = "1.13"
 # Hyphenation patterns and rules for German, Polish, Portuguese, Italian, Bulgarian, Turkish and
 # Russian; MIT OR Apache-2.0, already in the build through the engine's spell checking.
-craft-proof = { workspace = true }
+waraq-proof = { workspace = true }
 # Composes a decomposed Cyrillic word (`и` + U+0306 is `й`) before its script check; MIT OR
-# Apache-2.0, already in the build through craft-proof.
+# Apache-2.0, already in the build through waraq-proof.
 unicode-normalization = "0.1.26"
 # Draws COLR colour glyphs whose paints documents have no form for (sweep gradients, compositing
 # modes) into images: the canvas's renderer, already in the build.
@@ -45,12 +45,12 @@ vello_cpu = { workspace = true }
 # glyphs it drew) and a small variable font for tests (`test_fonts`; no font file is committed).
 # MIT OR Apache-2.0, already in the build through subsetter.
 write-fonts = "0.48"
-# The craft-fonts face types of the tables `build.rs` writes (`CRAFT_FONTS`, and `SERVED_FONTS` on the web).
-craft-fonts-build = { workspace = true }
+# The waraq-fonts face types of the tables `build.rs` writes (`WARAQ_FONTS`, and `SERVED_FONTS` on the web).
+waraq-fonts-build = { workspace = true }
 
 [build-dependencies]
-# Embeds the craft-fonts faces (`Embed::write`) and, for the web, writes the served ones (`Embed::serve`).
-craft-fonts-build = { workspace = true }
+# Embeds the waraq-fonts faces (`Embed::write`) and, for the web, writes the served ones (`Embed::serve`).
+waraq-fonts-build = { workspace = true }
 
 [dev-dependencies]
 serde_json = { workspace = true }
@@ -58,10 +58,10 @@ serde_json = { workspace = true }
 [features]
 default = ["bundled-fonts"]
 # The OFL fonts of `assets/fonts` (Source Sans 3, Source Serif 4, Inter, JetBrains Mono) compiled
-# in: 3.4 MB of the binary. Off, the font database starts without them (craft-fonts and system
+# in: 3.4 MB of the binary. Off, the font database starts without them (waraq-fonts and system
 # fonts are unaffected), for an embedder that adds its own with `FontDb::add_font` and would ship
-# these twice. vectorcraft-engine turns it on by default (its `bundled-fonts` feature), and
-# vectorcraft-ui-egui and vectorcraft-mcp by default through the engine.
+# these twice. vectorwaraq-engine turns it on by default (its `bundled-fonts` feature), and
+# vectorwaraq-ui-egui and vectorwaraq-mcp by default through the engine.
 bundled-fonts = []
-# `vectorcraft_text::test_fonts` for other crates' tests (dev-dependencies only).
+# `vectorwaraq_text::test_fonts` for other crates' tests (dev-dependencies only).
 test-fonts = []

@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
-use vectorcraft_doc::Effect;
-use vectorcraft_geom::{Affine, PathData, Point, Rect, Shape, SubPath, shapes};
+use vectorwaraq_doc::Effect;
+use vectorwaraq_geom::{Affine, PathData, Point, Rect, Shape, SubPath, shapes};
 
 use super::*;
 
@@ -144,7 +144,7 @@ fn geometry_effects_are_deterministic() {
 /// effects that do not reshape it.
 #[test]
 fn nine_slice_painted_effects_are_raster_effects() {
-    for id in vectorcraft_doc::PAINTED_EFFECTS {
+    for id in vectorwaraq_doc::PAINTED_EFFECTS {
         assert!(is_raster(id) && !is_geometry(id), "{id}");
     }
 }
@@ -153,7 +153,7 @@ fn nine_slice_painted_effects_are_raster_effects() {
 #[test]
 fn image_overprint_reshaping_effects_are_the_geometry_effects() {
     for id in crate::catalog::catalog_index().keys() {
-        assert_eq!(vectorcraft_doc::overprint::reshapes_only(id), is_geometry(id), "{id}");
+        assert_eq!(vectorwaraq_doc::overprint::reshapes_only(id), is_geometry(id), "{id}");
     }
 }
 
@@ -345,7 +345,7 @@ fn stacked_transform_copies_stay_within_the_anchor_budget() {
 fn stacked_transform_copies_stay_within_the_image_budget() {
     use std::sync::Arc;
 
-    use vectorcraft_doc::{ImageObject, NodeId};
+    use vectorwaraq_doc::{ImageObject, NodeId};
     let id = NodeId(9);
     let image = || {
         Node::new(
@@ -385,7 +385,7 @@ fn stacked_transform_copies_stay_within_the_image_budget() {
 
 /// A 40 × 40 px image placed at (0, 0) at one point a pixel, with id `id`.
 fn warp_test_image(id: u64) -> std::sync::Arc<Node> {
-    use vectorcraft_doc::{ImageObject, NodeId};
+    use vectorwaraq_doc::{ImageObject, NodeId};
     let im = ImageObject { key: "k".into(), width: 40, height: 40, xf: Affine::IDENTITY, link: None, placement: Default::default(), pixels: None };
     std::sync::Arc::new(Node::new(NodeId(id), NodeKind::Image(Box::new(im))))
 }
@@ -407,9 +407,9 @@ fn warped_images_stay_within_the_object_budget() {
     use std::rc::Rc;
     use std::sync::Arc;
 
-    use vectorcraft_doc::NodeId;
+    use vectorwaraq_doc::NodeId;
     let lift: crate::reshape::WarpMap = Rc::new(|p: Point| Point::new(p.x, p.y - p.x * 0.1));
-    let cost = vectorcraft_doc::live::mesh_warp_cost(crate::reshape::WARP_IMAGE_CELLS);
+    let cost = vectorwaraq_doc::live::mesh_warp_cost(crate::reshape::WARP_IMAGE_CELLS);
     let none = std::collections::HashSet::new();
     let k = || std::collections::BTreeSet::from(["k".to_string()]);
     let warp = |art: &mut Node, warps: usize| {
@@ -461,7 +461,7 @@ fn warped_images_keep_document_keys_and_hidden_images_apart() {
     use std::rc::Rc;
     use std::sync::Arc;
 
-    use vectorcraft_doc::NodeId;
+    use vectorwaraq_doc::NodeId;
     let lift: crate::reshape::WarpMap = Rc::new(|p: Point| Point::new(p.x, p.y - p.x * 0.1));
     let none = std::collections::HashSet::new();
     let mut warped = crate::reshape::WarpedImages::new();
@@ -479,7 +479,7 @@ fn warped_images_keep_document_keys_and_hidden_images_apart() {
     let square = Arc::new(Node::path(NodeId(4), shapes::rectangle(Rect::new(0.0, 0.0, 10.0, 10.0)), Appearance::default()));
     let mut hidden = (*warp_test_image(5)).clone();
     hidden.visible = false;
-    let mut layer = Node::layer(NodeId(6), "Layer 1", vectorcraft_doc::LayerColor::Preset(0));
+    let mut layer = Node::layer(NodeId(6), "Layer 1", vectorwaraq_doc::LayerColor::Preset(0));
     if let Some(children) = layer.children_mut() {
         *children = vec![square, Arc::new(hidden)];
     }
@@ -519,7 +519,7 @@ fn a_distorted_image_left_with_no_area_after_its_warp_keeps_finite_corners() {
     use std::rc::Rc;
     use std::sync::Arc;
 
-    use vectorcraft_doc::NodeId;
+    use vectorwaraq_doc::NodeId;
     let lift: crate::reshape::WarpMap = Rc::new(|p: Point| Point::new(p.x, p.y - p.x * 0.1));
     let mut image = (*warp_test_image(2)).clone();
     image.set_image_corners([(10.0, 0.0), (30.0, 0.0), (40.0, 40.0), (0.0, 40.0)].map(|(x, y)| Point::new(x, y))).unwrap();
@@ -550,7 +550,7 @@ fn a_distorted_image_left_with_no_area_after_its_warp_keeps_finite_corners() {
 fn an_image_whose_frame_passes_the_budget_stays_whole() {
     use std::sync::Arc;
 
-    use vectorcraft_doc::NodeId;
+    use vectorwaraq_doc::NodeId;
     let clipped = || {
         let mut frame = Node::path(NodeId(1), shapes::rectangle(Rect::new(0.0, 0.0, 40.0, 40.0)), Appearance::default());
         if let NodeKind::Path { clipping, .. } = &mut frame.kind {
@@ -571,7 +571,7 @@ fn an_image_whose_frame_passes_the_budget_stays_whole() {
 }
 
 /// The first image under `n` (the first piece of a cut image).
-fn first_image(n: &Node) -> Option<vectorcraft_doc::ImageObject> {
+fn first_image(n: &Node) -> Option<vectorwaraq_doc::ImageObject> {
     let mut first = None;
     n.walk(&mut |c| {
         if first.is_none()
@@ -634,13 +634,13 @@ fn effects_after_a_warp_reshape_an_images_frame_and_not_its_pieces() {
     for (art, by) in [(&art, 0.0), (&moved, 100.0)] {
         let piece = first_image(art).unwrap();
         for p in [Point::new(0.0, 0.0), Point::new(4.0, 0.0), Point::new(4.0, 4.0)] {
-            let want = f2(f1(p)) + vectorcraft_geom::Vec2::new(by, 0.0);
+            let want = f2(f1(p)) + vectorwaraq_geom::Vec2::new(by, 0.0);
             assert!((piece.xf * p).distance(want) < 1e-6, "{p:?}: {:?} {want:?}", piece.xf * p);
         }
     }
 }
 
-/// A warp with no version (VectorCraft's earlier map) bends an image's pixels with that map, as it
+/// A warp with no version (VectorWaraq's earlier map) bends an image's pixels with that map, as it
 /// bends the frame.
 #[test]
 fn an_images_pixels_take_the_map_their_warps_version_names() {
@@ -672,8 +672,8 @@ fn an_images_pixels_take_the_map_their_warps_version_names() {
 fn a_nested_groups_gradient_follows_its_warped_image() {
     use std::sync::Arc;
 
-    use vectorcraft_color::{Color, Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint};
-    use vectorcraft_doc::{Appearance, AppearanceItem, FillLayer, NodeId};
+    use vectorwaraq_color::{Color, Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop, Paint};
+    use vectorwaraq_doc::{Appearance, AppearanceItem, FillLayer, NodeId};
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
     let geom = GradientGeom { start: (5.0, 20.0).into(), end: (35.0, 20.0).into(), aspect: 1.0, focal: None };
     let placed = Paint::Gradient(Box::new(GradientPaint { geom: Some(geom), ..GradientPaint::new(Gradient::new(GradientKind::Linear, stops)) }));
@@ -714,7 +714,7 @@ fn a_nested_groups_gradient_follows_its_warped_image() {
 fn an_image_under_a_geometry_effect_keeps_its_color_and_smoothing() {
     let mut n = (*warp_test_image(1)).clone();
     n.appearance.effects = vec![fx("distort.roughen", json!({"size": 5, "detail": 10}))];
-    n.extras_mut().colorize = Some(Box::new(vectorcraft_color::Paint::solid(vectorcraft_color::Color::rgb(1.0, 0.0, 0.0))));
+    n.extras_mut().colorize = Some(Box::new(vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::rgb(1.0, 0.0, 0.0))));
     n.extras_mut().colorize_overprint = true;
     n.extras_mut().pixelated = true;
     let art = crate::reshape::reshape(None, &n, None).unwrap();
@@ -816,7 +816,7 @@ fn a_path_past_the_anchor_budget_still_takes_effects() {
 fn stacked_effects_on_art_stay_within_the_anchor_budget() {
     use std::sync::Arc;
 
-    use vectorcraft_doc::NodeId;
+    use vectorwaraq_doc::NodeId;
     let id = NodeId(9);
     let leaf = |x: f64| Arc::new(Node::path(id, shapes::rectangle(Rect::new(x, 0.0, x + 100.0, 100.0)), Appearance::default()));
     let mut art = Node::group(id, (0..10).map(|k| leaf(k as f64 * 120.0)).collect());
@@ -840,10 +840,10 @@ fn stacked_effects_on_art_stay_within_the_anchor_budget() {
 fn art_past_the_budget_keeps_its_own_gradients_in_place() {
     use std::sync::Arc;
 
-    use vectorcraft_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
-    use vectorcraft_doc::{AppearanceItem, FillLayer, NodeId, color::Paint};
+    use vectorwaraq_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_doc::{AppearanceItem, FillLayer, NodeId, color::Paint};
     let id = NodeId(9);
-    let stops = vec![GradientStop::new(0.0, vectorcraft_color::Color::BLACK), GradientStop::new(1.0, vectorcraft_color::Color::WHITE)];
+    let stops = vec![GradientStop::new(0.0, vectorwaraq_color::Color::BLACK), GradientStop::new(1.0, vectorwaraq_color::Color::WHITE)];
     let geom = GradientGeom { start: (0.0, 50.0).into(), end: (100.0, 50.0).into(), aspect: 1.0, focal: None };
     let placed = Paint::Gradient(Box::new(GradientPaint { geom: Some(geom), ..GradientPaint::new(Gradient::new(GradientKind::Linear, stops)) }));
     let circle = || Arc::new(Node::path(id, shapes::ellipse(Rect::new(0.0, 0.0, 100.0, 100.0)), Appearance::default()));
@@ -890,9 +890,9 @@ fn art_past_the_budget_keeps_its_own_gradients_in_place() {
 fn a_hidden_path_past_the_budget_leaves_a_layers_gradients_free_to_move() {
     use std::sync::Arc;
 
-    use vectorcraft_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
-    use vectorcraft_doc::{AppearanceItem, FillLayer, LayerColor, NodeId, NodeKind, color::Paint};
-    let stops = vec![GradientStop::new(0.0, vectorcraft_color::Color::BLACK), GradientStop::new(1.0, vectorcraft_color::Color::WHITE)];
+    use vectorwaraq_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_doc::{AppearanceItem, FillLayer, LayerColor, NodeId, NodeKind, color::Paint};
+    let stops = vec![GradientStop::new(0.0, vectorwaraq_color::Color::BLACK), GradientStop::new(1.0, vectorwaraq_color::Color::WHITE)];
     let geom = GradientGeom { start: (0.0, 50.0).into(), end: (100.0, 50.0).into(), aspect: 1.0, focal: None };
     let placed = Paint::Gradient(Box::new(GradientPaint { geom: Some(geom), ..GradientPaint::new(Gradient::new(GradientKind::Linear, stops)) }));
     let end = |ap: &Appearance| match ap.fill_paint() {
@@ -939,9 +939,9 @@ fn a_hidden_path_past_the_budget_leaves_a_layers_gradients_free_to_move() {
 fn a_hidden_path_past_the_budget_leaves_a_layers_gradients_free_to_follow_a_warp() {
     use std::sync::Arc;
 
-    use vectorcraft_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
-    use vectorcraft_doc::{AppearanceItem, FillLayer, LayerColor, NodeId, NodeKind, color::Paint};
-    let stops = vec![GradientStop::new(0.0, vectorcraft_color::Color::BLACK), GradientStop::new(1.0, vectorcraft_color::Color::WHITE)];
+    use vectorwaraq_color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_doc::{AppearanceItem, FillLayer, LayerColor, NodeId, NodeKind, color::Paint};
+    let stops = vec![GradientStop::new(0.0, vectorwaraq_color::Color::BLACK), GradientStop::new(1.0, vectorwaraq_color::Color::WHITE)];
     let geom = GradientGeom { start: (0.0, 50.0).into(), end: (100.0, 50.0).into(), aspect: 1.0, focal: None };
     let placed = Paint::Gradient(Box::new(GradientPaint { geom: Some(geom), ..GradientPaint::new(Gradient::new(GradientKind::Linear, stops)) }));
     let ends = |ap: &Appearance| match ap.fill_paint() {
@@ -999,8 +999,8 @@ fn a_hidden_path_past_the_budget_leaves_a_layers_gradients_free_to_follow_a_warp
 fn edited_freeform_points_follow_a_warp() {
     use std::sync::Arc;
 
-    use vectorcraft_color::{Color, Freeform, FreeformPoint, Gradient, GradientKind, GradientPaint};
-    use vectorcraft_doc::{AppearanceItem, FillLayer, NodeId, color::Paint};
+    use vectorwaraq_color::{Color, Freeform, FreeformPoint, Gradient, GradientKind, GradientPaint};
+    use vectorwaraq_doc::{AppearanceItem, FillLayer, NodeId, color::Paint};
     let mut ramp = GradientPaint::new(Gradient { kind: GradientKind::Freeform, ..Gradient::default() });
     let pt = |x: f64, c| FreeformPoint::new(Point::new(x, 50.0), c);
     ramp.set_freeform(Freeform { points: vec![pt(0.0, Color::BLACK), pt(100.0, Color::WHITE)], ..Default::default() });
@@ -1041,8 +1041,8 @@ fn edited_freeform_points_follow_a_warp() {
 fn edited_freeform_points_follow_a_transform_effect_and_free_distort() {
     use std::sync::Arc;
 
-    use vectorcraft_color::{Color, Freeform, FreeformPoint, Gradient, GradientKind, GradientPaint};
-    use vectorcraft_doc::{AppearanceItem, FillLayer, NodeId, color::Paint};
+    use vectorwaraq_color::{Color, Freeform, FreeformPoint, Gradient, GradientKind, GradientPaint};
+    use vectorwaraq_doc::{AppearanceItem, FillLayer, NodeId, color::Paint};
     let mut ramp = GradientPaint::new(Gradient { kind: GradientKind::Freeform, ..Gradient::default() });
     let pt = |x: f64, c| FreeformPoint::new(Point::new(x, 50.0), c);
     ramp.set_freeform(Freeform { points: vec![pt(0.0, Color::BLACK), pt(100.0, Color::WHITE)], ..Default::default() });
@@ -1127,7 +1127,7 @@ fn transform_copies_before_offset_path_evaluates_without_ram_spike() {
 #[test]
 fn reshape_leaves_within_optimizes_transform_before_terminal_offset_path() {
     use std::sync::Arc;
-    use vectorcraft_doc::{Appearance, Node, NodeId};
+    use vectorwaraq_doc::{Appearance, Node, NodeId};
 
     let id = NodeId(10);
     let leaf = |x: f64| Arc::new(Node::path(id, shapes::rectangle(Rect::new(x, 0.0, x + 20.0, 20.0)), Appearance::default()));
@@ -1152,7 +1152,7 @@ fn reshape_leaves_within_optimizes_transform_before_terminal_offset_path() {
 #[test]
 fn reshape_leaves_within_preserves_order_when_not_terminal_or_not_style_safe() {
     use std::sync::Arc;
-    use vectorcraft_doc::{Appearance, Node, NodeId, NodeKind};
+    use vectorwaraq_doc::{Appearance, Node, NodeId, NodeKind};
 
     let id = NodeId(11);
     // 1. EvenOdd fill rule: preserving order causes Transform copies to union in Offset Path into 1 subpath.
@@ -1209,7 +1209,7 @@ fn transform_copies_stop_before_they_overflow() {
 fn transform_on_a_group_moves_and_copies_its_images() {
     use std::sync::Arc;
 
-    use vectorcraft_doc::{Appearance, ImageObject, Node, NodeId, NodeKind};
+    use vectorwaraq_doc::{Appearance, ImageObject, Node, NodeId, NodeKind};
     let id = NodeId(9);
     let sq = Node::path(id, square(), Appearance::default());
     let image = Node::new(
@@ -1262,7 +1262,7 @@ fn transform_on_a_group_moves_and_copies_its_images() {
 fn transform_on_a_group_moves_and_copies_its_symbol_instances() {
     use std::sync::Arc;
 
-    use vectorcraft_doc::{Appearance, Node, NodeId, NodeKind};
+    use vectorwaraq_doc::{Appearance, Node, NodeId, NodeKind};
     let id = NodeId(9);
     let instance = || Node::new(id, NodeKind::SymbolInstance { symbol: "s".into(), xf: Affine::translate((5.0, 40.0)) });
     let xs = |art: &Node| {
@@ -1285,7 +1285,7 @@ fn transform_on_a_group_moves_and_copies_its_symbol_instances() {
 fn images_and_symbol_instances_share_the_copy_budget() {
     use std::sync::Arc;
 
-    use vectorcraft_doc::{ImageObject, NodeId};
+    use vectorwaraq_doc::{ImageObject, NodeId};
     let id = NodeId(9);
     let image = Node::new(
         id,
@@ -1315,7 +1315,7 @@ fn images_and_symbol_instances_share_the_copy_budget() {
 fn transform_copies_of_images_stop_at_the_reach_limit() {
     use std::sync::Arc;
 
-    use vectorcraft_doc::{ImageObject, NodeId};
+    use vectorwaraq_doc::{ImageObject, NodeId};
     let id = NodeId(9);
     let image = Node::new(
         id,
@@ -1403,13 +1403,13 @@ fn roughen_smooth_makes_no_cusps() {
 
 #[test]
 fn roughen_at_size_0_keeps_the_outline_and_spaces_its_points_evenly() {
-    use vectorcraft_geom::AnchorKind;
-    use vectorcraft_geom::kurbo::{ParamCurve, ParamCurveArclen, ParamCurveNearest};
+    use vectorwaraq_geom::AnchorKind;
+    use vectorwaraq_geom::kurbo::{ParamCurve, ParamCurveArclen, ParamCurveNearest};
     let (a, b) = (Point::new(0.0, 0.0), Point::new(300.0, 0.0));
     let curve = PathData::single(SubPath::new(
         vec![
-            vectorcraft_geom::Anchor::with_handles(a, a, Point::new(10.0, 40.0)),
-            vectorcraft_geom::Anchor::with_handles(b, Point::new(100.0, 200.0), b),
+            vectorwaraq_geom::Anchor::with_handles(a, a, Point::new(10.0, 40.0)),
+            vectorwaraq_geom::Anchor::with_handles(b, Point::new(100.0, 200.0), b),
         ],
         false,
     ));
@@ -1420,17 +1420,17 @@ fn roughen_at_size_0_keeps_the_outline_and_spaces_its_points_evenly() {
     let mixed = PathData::new(vec![
         SubPath::new(
             vec![
-                vectorcraft_geom::Anchor::corner(a),
-                vectorcraft_geom::Anchor::with_handles(Point::new(100.0, 0.0), Point::new(100.0, 0.0), Point::new(160.0, 20.0)),
-                vectorcraft_geom::Anchor::with_handles(c, Point::new(160.0, 80.0), c),
+                vectorwaraq_geom::Anchor::corner(a),
+                vectorwaraq_geom::Anchor::with_handles(Point::new(100.0, 0.0), Point::new(100.0, 0.0), Point::new(160.0, 20.0)),
+                vectorwaraq_geom::Anchor::with_handles(c, Point::new(160.0, 80.0), c),
             ],
             true,
         ),
         SubPath::new(
             vec![
-                vectorcraft_geom::Anchor::with_handles(d, d, Point::new(220.0, 60.0)),
-                vectorcraft_geom::Anchor::with_handles(e, Point::new(280.0, 60.0), e),
-                vectorcraft_geom::Anchor::corner(f),
+                vectorwaraq_geom::Anchor::with_handles(d, d, Point::new(220.0, 60.0)),
+                vectorwaraq_geom::Anchor::with_handles(e, Point::new(280.0, 60.0), e),
+                vectorwaraq_geom::Anchor::corner(f),
             ],
             false,
         ),
@@ -1520,7 +1520,7 @@ fn zigzag_spaces_ridges_evenly_along_a_straight_line() {
 /// follows a cosine, even where the ridges are much taller than they are apart.
 #[test]
 fn zigzag_smooth_is_a_wave() {
-    use vectorcraft_geom::kurbo::ParamCurve;
+    use vectorwaraq_geom::kurbo::ParamCurve;
     let line = PathData::single(SubPath::polyline(&[Point::new(0.0, 0.0), Point::new(100.0, 0.0)], false));
     for size in [3.0, 30.0] {
         let out = run("distort.zigZag", json!({"ridges": 9, "points": "smooth", "size": size}), &line);
@@ -1561,12 +1561,12 @@ fn zigzag_on_a_circle_is_regular() {
 /// #1554 on an uneven curve: the ridges divide its length, not its parameter, into equal parts.
 #[test]
 fn zigzag_spaces_ridges_by_length_on_an_uneven_curve() {
-    use vectorcraft_geom::kurbo::{ParamCurve, ParamCurveArclen, ParamCurveNearest};
+    use vectorwaraq_geom::kurbo::{ParamCurve, ParamCurveArclen, ParamCurveNearest};
     let (a, b) = (Point::new(0.0, 0.0), Point::new(300.0, 0.0));
     let curve = PathData::single(SubPath::new(
         vec![
-            vectorcraft_geom::Anchor::with_handles(a, a, Point::new(10.0, 40.0)),
-            vectorcraft_geom::Anchor::with_handles(b, Point::new(100.0, 200.0), b),
+            vectorwaraq_geom::Anchor::with_handles(a, a, Point::new(10.0, 40.0)),
+            vectorwaraq_geom::Anchor::with_handles(b, Point::new(100.0, 200.0), b),
         ],
         false,
     ));
@@ -1590,7 +1590,7 @@ fn offset_path_grows_and_shrinks() {
 
 #[test]
 fn outline_stroke_uses_context_stroke() {
-    let st = vectorcraft_doc::StrokeLayer::new(vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK), 10.0);
+    let st = vectorwaraq_doc::StrokeLayer::new(vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::BLACK), 10.0);
     let ctx = GeomContext { stroke: Some(&st), ..Default::default() };
     let out = apply_geometry_with(&[fx("path.outlineStroke", json!({}))], &square(), Rect::new(0.0, 0.0, 100.0, 100.0), &ctx);
     let b = out.bounds().unwrap();
@@ -1620,8 +1620,8 @@ fn outline_object_is_a_geometry_effect_that_keeps_the_path() {
 fn outline_object_turns_an_instances_art_with_its_box() {
     use std::sync::Arc;
 
-    use vectorcraft_doc::orient::transformed_angle;
-    use vectorcraft_doc::{Appearance, Document, NodeId, Symbol};
+    use vectorwaraq_doc::orient::transformed_angle;
+    use vectorwaraq_doc::{Appearance, Document, NodeId, Symbol};
     let mut d = Document::new(500.0, 500.0);
     d.symbols.push(Symbol { dynamic: false, name: "s".into(), art: Arc::new(Node::path(NodeId(0), square(), Appearance::default())) });
     let xf = Affine::translate((200.0, 100.0)) * Affine::rotate(0.35);
@@ -1660,7 +1660,7 @@ fn round_corners_replaces_corners() {
 /// A D: a straight back, a curved bowl, and two corners where the bowl meets the straight
 /// sides (the anchors there carry the bowl's handles).
 fn d_shape() -> PathData {
-    use vectorcraft_geom::Anchor;
+    use vectorwaraq_geom::Anchor;
     let p = Point::new;
     PathData::new(vec![SubPath::new(
         vec![
@@ -1681,7 +1681,7 @@ fn round_corners_also_rounds_where_a_curve_meets_a_line() {
     assert_eq!(out.anchor_count(), 8);
     assert!(all_finite(&out));
     // Every cut leaves both sides smoothly: no corner is left anywhere.
-    assert!(vectorcraft_geom::corners::path_corners(&out).is_empty(), "{out:?}");
+    assert!(vectorwaraq_geom::corners::path_corners(&out).is_empty(), "{out:?}");
     let (before, after) = (d.to_bezpath().area().abs(), out.to_bezpath().area().abs());
     assert!(after < before && after > before - 4.0 * 8.0 * 8.0, "{before} -> {after}");
     // The cut at a curve-line corner meets the straight side 8 from the corner.
@@ -1693,7 +1693,7 @@ fn round_corners_also_rounds_where_a_curve_meets_a_line() {
 fn round_corners_keeps_straight_corners_as_they_were() {
     // The D's straight corners are rounded as before, next to the new cuts: same anchors, same
     // quarter-circle handles, and the path still starts at its first corner's rounding.
-    use vectorcraft_geom::Anchor;
+    use vectorwaraq_geom::Anchor;
     let p = Point::new;
     let k = 8.0 * shapes::KAPPA;
     let out = stylize::round_corners(&d_shape(), 8.0);
@@ -1762,8 +1762,8 @@ fn twist_boundary_handles_follow_the_inward_tangent() {
         assert_eq!(start.p, Point::new(40.0, 30.0));
         assert_eq!(end.p, Point::new(60.0, 30.0));
         for (actual, expected) in [
-            (start.h_out - start.p, vectorcraft_geom::Vec2::new(1.0, -angle.to_radians())),
-            (end.h_in - end.p, vectorcraft_geom::Vec2::new(-1.0, angle.to_radians())),
+            (start.h_out - start.p, vectorwaraq_geom::Vec2::new(1.0, -angle.to_radians())),
+            (end.h_in - end.p, vectorwaraq_geom::Vec2::new(-1.0, angle.to_radians())),
         ] {
             assert!(actual.hypot() > 1e-9);
             let error = (actual.x * expected.y - actual.y * expected.x).atan2(actual.dot(expected)).to_degrees().abs();
@@ -1774,7 +1774,7 @@ fn twist_boundary_handles_follow_the_inward_tangent() {
 
 #[test]
 fn twist_large_coordinate_joins_preserve_boundary_sides() {
-    use vectorcraft_geom::Anchor;
+    use vectorwaraq_geom::Anchor;
 
     let center = 1e16;
     for offset in [32.0, 64.0] {
@@ -1792,7 +1792,7 @@ fn twist_large_coordinate_joins_preserve_boundary_sides() {
         if offset == 64.0 {
             assert_eq!(join.h_out, Point::new(p.x + 6.0, 0.0));
             let actual = join.h_in - join.p;
-            let expected = vectorcraft_geom::Vec2::new(-1.0, std::f64::consts::FRAC_PI_2);
+            let expected = vectorwaraq_geom::Vec2::new(-1.0, std::f64::consts::FRAC_PI_2);
             let error = actual.cross(expected).atan2(actual.dot(expected)).abs();
             assert!(error < 1e-9, "{actual:?}");
         } else {
@@ -1806,7 +1806,7 @@ fn twist_large_coordinate_joins_preserve_boundary_sides() {
 
 #[test]
 fn twist_fractional_boundary_handles_use_each_sides_derivative() {
-    use vectorcraft_geom::Anchor;
+    use vectorwaraq_geom::Anchor;
 
     for (bounds, step) in [(Rect::new(40.1, 30.0, 60.3, 30.0), 1.0), (Rect::new(-60.3, 30.0, -40.1, 30.0), 1.0)] {
         for x in [bounds.x0, bounds.x1] {
@@ -1831,7 +1831,7 @@ fn twist_fractional_boundary_handles_use_each_sides_derivative() {
                 let a = angle.to_radians();
                 let expected = if x == bounds.x0 { [(-1.0, 0.0), (1.0, -a)] } else { [(-1.0, a), (1.0, 0.0)] };
                 for (actual, (dx, dy)) in [join.h_in - join.p, join.h_out - join.p].into_iter().zip(expected) {
-                    let expected = vectorcraft_geom::Vec2::new(dx, dy);
+                    let expected = vectorwaraq_geom::Vec2::new(dx, dy);
                     let error = actual.cross(expected).atan2(actual.dot(expected)).abs();
                     assert!(error < 1e-9, "x={x} angle={angle}: {actual:?}, join={join:?}, source={:?}", line.subpaths[0].anchors[1]);
                 }
@@ -1879,11 +1879,11 @@ fn scribble_does_not_cross_holes() {
     let out = run("stylize.scribble", params, &u).to_bezpath();
     for x in [40.0, 50.0, 60.0] {
         for y in [12.5, 32.5, 52.5] {
-            assert_eq!(vectorcraft_geom::kurbo::Shape::winding(&out, Point::new(x, y)), 0, "scribble covers the notch at ({x}, {y})");
+            assert_eq!(vectorwaraq_geom::kurbo::Shape::winding(&out, Point::new(x, y)), 0, "scribble covers the notch at ({x}, {y})");
         }
     }
     // The bar below the notch is still hatched.
-    assert_ne!(vectorcraft_geom::kurbo::Shape::winding(&out, Point::new(50.0, 82.5)), 0);
+    assert_ne!(vectorwaraq_geom::kurbo::Shape::winding(&out, Point::new(50.0, 82.5)), 0);
 }
 
 #[test]
@@ -1986,7 +1986,7 @@ fn raster_effects_parse_and_outset() {
     assert_eq!(r.len(), 5);
     match &r[0] {
         RasterFx::DropShadow { mode, opacity, dx, dy, blur, color, darkness } => {
-            assert_eq!(*mode, vectorcraft_doc::color::BlendMode::Multiply);
+            assert_eq!(*mode, vectorwaraq_doc::color::BlendMode::Multiply);
             assert!(close(*opacity as f64, 0.5, 1e-6));
             assert_eq!((*dx, *dy, *blur), (10.0, -4.0, 6.0));
             assert_eq!(color.to_rgb(), [1.0, 0.0, 0.0]);
@@ -1995,8 +1995,8 @@ fn raster_effects_parse_and_outset() {
         other => panic!("{other:?}"),
     }
     assert!(matches!(r[2], RasterFx::InnerGlow { center: true, .. }));
-    assert!(close(outset(&list, vectorcraft_geom::Rect::ZERO), 10.0 + 9.0, 1e-9));
-    assert_eq!(outset(&[], vectorcraft_geom::Rect::ZERO), 0.0);
+    assert!(close(outset(&list, vectorwaraq_geom::Rect::ZERO), 10.0 + 9.0, 1e-9));
+    assert_eq!(outset(&[], vectorwaraq_geom::Rect::ZERO), 0.0);
 }
 
 #[test]
@@ -2023,7 +2023,7 @@ fn rasterize_compose_leaves_the_raster_alone_when_the_sizes_do_not_fit() {
         to_doc: Affine::IDENTITY,
         px: 1.0,
         center: Point::new(1.0, 1.0),
-        size: vectorcraft_geom::Vec2::new(2.0, 2.0),
+        size: vectorwaraq_geom::Vec2::new(2.0, 2.0),
         channels: pixel::Channels::Rgb,
         line: 1.0,
         extent: std::f64::consts::SQRT_2,
@@ -2060,7 +2060,7 @@ fn rasterize_compose_leaves_the_raster_alone_when_the_sizes_do_not_fit() {
 
 #[test]
 fn blend_mode_names() {
-    use vectorcraft_doc::color::BlendMode;
+    use vectorwaraq_doc::color::BlendMode;
     assert_eq!(raster::blend_mode("Color-Burn"), BlendMode::ColorBurn);
     assert_eq!(raster::blend_mode("screen"), BlendMode::Screen);
     assert_eq!(raster::blend_mode("???"), BlendMode::Normal);
@@ -2086,7 +2086,7 @@ fn bad_params_fall_back_to_defaults() {
 #[test]
 fn a_repeat_of_a_symbol_whose_art_is_a_repeat_shares_the_instance_budget() {
     use std::sync::Arc;
-    use vectorcraft_doc::{Document, NodeId, RepeatKind, RepeatSpec, Symbol};
+    use vectorwaraq_doc::{Document, NodeId, RepeatKind, RepeatSpec, Symbol};
     let unit = || {
         Arc::new(Node::path(
             NodeId(0),

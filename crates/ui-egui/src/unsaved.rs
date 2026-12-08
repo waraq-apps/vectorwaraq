@@ -4,16 +4,16 @@
 //! document open.
 //!
 //! The question is the framework's `HostedUnsavedChangesDialog` on the dialog host, and a `CloseGuard`
-//! (`VectorcraftApp::closing`) decides what comes next. Agents answer it like any other dialog:
+//! (`VectorwaraqApp::closing`) decides what comes next. Agents answer it like any other dialog:
 //! `ui.dialog.set {field: "choice", value: "dontSave"}` then `ui.dialog.confirm`, or
 //! `ui.dialog.cancel`. [`pump`] reads the answer each frame.
 
-use craft::quit::{CloseAnswer, CloseGuard, CloseScope, GuardStep};
-use craft::ui::dialog::{HostedUnsavedChangesDialog, UnsavedChangesDialog};
+use waraq::quit::{CloseAnswer, CloseGuard, CloseScope, GuardStep};
+use waraq::ui::dialog::{HostedUnsavedChangesDialog, UnsavedChangesDialog};
 use serde_json::{Value, json};
-use vectorcraft_engine::cmd::fileio::SaveMode;
+use vectorwaraq_engine::cmd::fileio::SaveMode;
 
-use crate::{VectorcraftApp, io};
+use crate::{VectorwaraqApp, io};
 
 /// The `pending` value of the reply to a close that asks first (`{"pending": "saveChanges"}`); it
 /// is not a dialog kind.
@@ -60,21 +60,21 @@ pub(crate) struct Closing {
 
 /// Nothing closes while a file dialog's sheet is on the window (macOS): what asked for it runs
 /// again when it answers. (Elsewhere the dialog is a window of its own, and closing goes on.)
-pub(crate) fn refuse_while_picking(app: &VectorcraftApp) -> Result<(), String> {
+pub(crate) fn refuse_while_picking(app: &VectorwaraqApp) -> Result<(), String> {
     if app.file_sheet_open() { Err(crate::file_asks::busy().into()) } else { Ok(()) }
 }
 
 /// Finishes the work that decides whether there is anything left to save: the saves running in
 /// the background, and an edit the active tool is computing on another thread (a Shape Builder
 /// merge), which is applied.
-pub fn finish_pending(app: &mut VectorcraftApp) {
+pub fn finish_pending(app: &mut VectorwaraqApp) {
     crate::background::wait_all(app);
     let r = app.session.finish_tool_edit();
     crate::canvas::apply_requests(app, r);
 }
 
 /// File → Close (or a tab's ×) for document `i`.
-pub fn close(app: &mut VectorcraftApp, i: usize) -> Result<Value, String> {
+pub fn close(app: &mut VectorwaraqApp, i: usize) -> Result<Value, String> {
     refuse_while_picking(app)?;
     finish_pending(app);
     let dirty = app.session.documents().get(i).ok_or("no such document")?.is_dirty();
@@ -83,7 +83,7 @@ pub fn close(app: &mut VectorcraftApp, i: usize) -> Result<Value, String> {
 
 /// File → Close All (`then` = `closeAll`) or Quit (`quit`): ask about the modified documents, or
 /// finish once none is left.
-pub fn close_all(app: &mut VectorcraftApp, then: &str) -> Result<Value, String> {
+pub fn close_all(app: &mut VectorwaraqApp, then: &str) -> Result<Value, String> {
     refuse_while_picking(app)?;
     finish_pending(app);
     let then = if then == "quit" { Then::Quit } else { Then::CloseAll };
@@ -92,7 +92,7 @@ pub fn close_all(app: &mut VectorcraftApp, then: &str) -> Result<Value, String> 
     }
     if then == Then::Quit {
         // Nothing unsaved is left: no recovery copies either.
-        vectorcraft_engine::cmd::recovery::forget_all(&mut app.session);
+        vectorwaraq_engine::cmd::recovery::forget_all(&mut app.session);
         // The host closes the window.
         app.ui.status = "quit".into();
         return Ok(Value::Null);
@@ -106,18 +106,18 @@ pub fn close_all(app: &mut VectorcraftApp, then: &str) -> Result<Value, String> 
 }
 
 /// Is any open document modified (the window's close button must ask first)?
-pub fn any_dirty(app: &VectorcraftApp) -> bool {
+pub fn any_dirty(app: &VectorwaraqApp) -> bool {
     app.session.documents().iter().any(|d| d.is_dirty())
 }
 
 /// The index of the open document with `uid`: documents may close while a question is open.
-fn position(app: &VectorcraftApp, uid: u64) -> Option<usize> {
+fn position(app: &VectorwaraqApp, uid: u64) -> Option<usize> {
     app.session.documents().iter().position(|d| d.uid == uid)
 }
 
 /// Starts the operation at document `i` and asks about it. A single close asks only about `i`;
 /// Close All and Quit ask about every modified document from `i` on.
-fn ask(app: &mut VectorcraftApp, i: usize, then: Then) -> Result<Value, String> {
+fn ask(app: &mut VectorwaraqApp, i: usize, then: Then) -> Result<Value, String> {
     let docs = app.session.documents();
     let uid = docs.get(i).ok_or("no such document")?.uid;
     let uids: Vec<u64> = if then == Then::Close { vec![uid] } else { docs.iter().skip(i).filter(|d| d.is_dirty()).map(|d| d.uid).collect() };
@@ -129,12 +129,12 @@ fn ask(app: &mut VectorcraftApp, i: usize, then: Then) -> Result<Value, String> 
 }
 
 /// Shows document `uid` and opens the question about it on the dialog host.
-fn show_question(app: &mut VectorcraftApp, guard: &CloseGuard<u64>, uid: u64) -> Result<(), String> {
+fn show_question(app: &mut VectorwaraqApp, guard: &CloseGuard<u64>, uid: u64) -> Result<(), String> {
     let i = position(app, uid).ok_or("no such document")?;
     app.session.set_active(i);
     let name = app.session.documents().get(i).map(|d| d.title()).ok_or("no such document")?;
     let (scope, remaining) = (guard.scope(), guard.remaining());
-    // PLAN: assumed `VectorcraftApp::dialogs() -> Option<handle>` whose `with(|host: &mut DialogHost| ..)` runs on the host (wg.S1).
+    // PLAN: assumed `VectorwaraqApp::dialogs() -> Option<handle>` whose `with(|host: &mut DialogHost| ..)` runs on the host (wg.S1).
     let dialogs = app.dialogs().ok_or("no window")?;
     dialogs.with(|h| {
         h.open(HostedUnsavedChangesDialog::new(UnsavedChangesDialog::new(scope, name).remaining(remaining)));
@@ -142,9 +142,9 @@ fn show_question(app: &mut VectorcraftApp, guard: &CloseGuard<u64>, uid: u64) ->
     Ok(())
 }
 
-/// Close document `i` through the engine command; [`VectorcraftApp::sync_views`] drops its view.
+/// Close document `i` through the engine command; [`VectorwaraqApp::sync_views`] drops its view.
 /// When `front` names a document that is still open, that document is in front afterwards.
-fn close_now(app: &mut VectorcraftApp, i: usize, front: Option<u64>) -> Result<Value, String> {
+fn close_now(app: &mut VectorwaraqApp, i: usize, front: Option<u64>) -> Result<Value, String> {
     let r = app.session.execute("file.close", &json!({ "index": i })).map_err(|e| e.to_string())?;
     if let Some(j) = front.and_then(|uid| position(app, uid)) {
         app.session.set_active(j);
@@ -162,7 +162,7 @@ fn close_now(app: &mut VectorcraftApp, i: usize, front: Option<u64>) -> Result<V
 
 /// Saves document `i` and closes it. `false` when the save asked first (replacing a file that
 /// would lose what opening it left out): the document stays open and the guard waits.
-fn save_then_close(app: &mut VectorcraftApp, i: usize, front: Option<u64>) -> Result<bool, String> {
+fn save_then_close(app: &mut VectorwaraqApp, i: usize, front: Option<u64>) -> Result<bool, String> {
     app.session.set_active(i);
     let r = io::save(app, SaveMode::Save, &json!({}), false)?;
     if r.get("pending").is_some() {
@@ -181,7 +181,7 @@ fn save_then_close(app: &mut VectorcraftApp, i: usize, front: Option<u64>) -> Re
 
 /// Reads the answer to the open question and carries the operation on. An error stops the
 /// operation (the document stays open) and is reported in the status line.
-pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     if app.closing.is_none() {
         return;
     }
@@ -203,7 +203,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
 /// document is saved it closes and the operation goes on; while its dialog, the comparison of its
 /// file or its write is still running it waits; given up (its Save As cancelled) the document stays
 /// open and the operation stops.
-fn finish_save(app: &mut VectorcraftApp, uid: u64) {
+fn finish_save(app: &mut VectorwaraqApp, uid: u64) {
     let doc = app.session.documents().iter().find(|d| d.uid == uid);
     let saved = doc.is_none_or(|d| !d.is_dirty());
     let asking = app.dialogs().is_some_and(|d| d.with(|h| !h.open_dialogs().is_empty()));
@@ -231,7 +231,7 @@ fn finish_save(app: &mut VectorcraftApp, uid: u64) {
 }
 
 /// Acts on `step` until the guard asks a question again, waits, or stops.
-fn advance(app: &mut VectorcraftApp, mut closing: Closing, mut step: GuardStep<u64>) {
+fn advance(app: &mut VectorwaraqApp, mut closing: Closing, mut step: GuardStep<u64>) {
     loop {
         step = match step {
             GuardStep::Cancelled => return,
@@ -286,7 +286,7 @@ fn advance(app: &mut VectorcraftApp, mut closing: Closing, mut step: GuardStep<u
 
 /// One frame of the app, so it has its dialog host.
 #[cfg(test)]
-pub(crate) fn ready_for_test(app: &mut VectorcraftApp) -> egui::Context {
+pub(crate) fn ready_for_test(app: &mut VectorwaraqApp) -> egui::Context {
     let ctx = crate::testing::ui_context();
     crate::testing::app_frame(app, &ctx, egui::RawInput::default());
     ctx
@@ -295,7 +295,7 @@ pub(crate) fn ready_for_test(app: &mut VectorcraftApp) -> egui::Context {
 /// Close of document `uid` answered with Save, and the save already started on its own (as the OK
 /// of the import-loss question starts it): the operation waits for that save.
 #[cfg(test)]
-pub(crate) fn saving_for_test(app: &mut VectorcraftApp, uid: u64) {
+pub(crate) fn saving_for_test(app: &mut VectorwaraqApp, uid: u64) {
     let mut guard = CloseGuard::new(Then::Close.scope(), vec![uid]);
     let _ = guard.answer(CloseAnswer::Save);
     app.closing = Some(Closing { guard, front: None, then: Then::Close, saving: Some(uid) });
@@ -305,50 +305,50 @@ pub(crate) fn saving_for_test(app: &mut VectorcraftApp, uid: u64) {
 mod tests {
     use super::*;
     use crate::tests_picks::{Picker, poll, scripted};
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
-    fn app() -> VectorcraftApp {
-        VectorcraftApp::new(Session::new(), crate::Services::default())
+    fn app() -> VectorwaraqApp {
+        VectorwaraqApp::new(Session::new(), crate::Services::default())
     }
 
     /// The window's first frame, then a file service whose picks the test answers and a writer that
     /// records the paths written.
-    fn ready_with_picks(app: &mut VectorcraftApp) -> (egui::Context, Picker) {
+    fn ready_with_picks(app: &mut VectorwaraqApp) -> (egui::Context, Picker) {
         let ctx = ready_for_test(app);
         let picker = scripted(app);
         (ctx, picker)
     }
 
-    /// Save As picks `out.vectorcraft`, and what it asked runs.
-    fn save_as_out(app: &mut VectorcraftApp, ctx: &egui::Context, picker: &Picker) {
-        picker.answer_saved("out.vectorcraft", None);
+    /// Save As picks `out.vectorwaraq`, and what it asked runs.
+    fn save_as_out(app: &mut VectorwaraqApp, ctx: &egui::Context, picker: &Picker) {
+        picker.answer_saved("out.vectorwaraq", None);
         poll(app, ctx);
         pump(app, ctx);
     }
 
-    fn new_doc(app: &mut VectorcraftApp, dirty: bool) {
+    fn new_doc(app: &mut VectorwaraqApp, dirty: bool) {
         app.run("file.new", json!({ "width": 100, "height": 100 })).unwrap();
         if dirty {
             app.run("shape.rectangle", json!({ "x": 0, "y": 0, "width": 10, "height": 10 })).unwrap();
         }
     }
 
-    fn docs(app: &VectorcraftApp) -> usize {
+    fn docs(app: &VectorwaraqApp) -> usize {
         app.session.documents().len()
     }
 
     /// The index of the document the open question asks about.
-    fn pending(app: &VectorcraftApp) -> Option<usize> {
+    fn pending(app: &VectorwaraqApp) -> Option<usize> {
         let uid = *app.closing.as_ref()?.guard.current()?;
         position(app, uid)
     }
 
-    fn question_open(app: &VectorcraftApp) -> bool {
+    fn question_open(app: &VectorwaraqApp) -> bool {
         app.dialogs().is_some_and(|d| d.with(|h| h.is_open::<HostedUnsavedChangesDialog>()))
     }
 
     /// Answers the open question on the host as its button would, then runs the pump.
-    fn answer(app: &mut VectorcraftApp, ctx: &egui::Context, answer: CloseAnswer) {
+    fn answer(app: &mut VectorwaraqApp, ctx: &egui::Context, answer: CloseAnswer) {
         app.dialogs().unwrap().with(|h| {
             h.get_mut::<HostedUnsavedChangesDialog>().unwrap().set_answer(answer);
             assert!(h.confirm::<HostedUnsavedChangesDialog>(ctx), "a question is open");
@@ -357,7 +357,7 @@ mod tests {
     }
 
     /// Three documents, A clean, B modified and C clean, with A in front: their uids.
-    fn front_and_modified_background_tab(app: &mut VectorcraftApp) -> [u64; 3] {
+    fn front_and_modified_background_tab(app: &mut VectorwaraqApp) -> [u64; 3] {
         new_doc(app, false);
         new_doc(app, true);
         new_doc(app, false);
@@ -366,7 +366,7 @@ mod tests {
         [uids[0], uids[1], uids[2]]
     }
 
-    fn front_uid(app: &VectorcraftApp) -> Option<u64> {
+    fn front_uid(app: &VectorwaraqApp) -> Option<u64> {
         app.session.active().map(|d| d.uid)
     }
 
@@ -405,7 +405,7 @@ mod tests {
         app.run("file.close", json!({ "index": 0 })).unwrap();
         answer(&mut app, &ctx, CloseAnswer::Save);
         save_as_out(&mut app, &ctx, &picker);
-        assert_eq!(picker.written(), vec!["out.vectorcraft".to_string()]);
+        assert_eq!(picker.written(), vec!["out.vectorwaraq".to_string()]);
         assert_eq!((docs(&app), app.views.len()), (1, 1));
     }
 
@@ -439,9 +439,9 @@ mod tests {
             }
         }
 
-        let control = |app: &mut VectorcraftApp, ctx: &egui::Context, method: &str, params: Value| {
-            let (req, _) = craft::automation::ControlRequest::new(method, params);
-            let craft::automation::Reply::Done(r) = crate::control::handle(app, ctx, &req) else { panic!("{method} answers at once") };
+        let control = |app: &mut VectorwaraqApp, ctx: &egui::Context, method: &str, params: Value| {
+            let (req, _) = waraq::automation::ControlRequest::new(method, params);
+            let waraq::automation::Reply::Done(r) = crate::control::handle(app, ctx, &req) else { panic!("{method} answers at once") };
             r
         };
         for (name, apply_to_all, requests) in [
@@ -525,7 +525,7 @@ mod tests {
         close(&mut app, 1).unwrap();
         answer(&mut app, &ctx, CloseAnswer::Save);
         save_as_out(&mut app, &ctx, &picker);
-        assert_eq!(picker.written(), vec!["out.vectorcraft".to_string()]);
+        assert_eq!(picker.written(), vec!["out.vectorwaraq".to_string()]);
         let uids: Vec<u64> = app.session.documents().iter().map(|d| d.uid).collect();
         assert_eq!((uids, front_uid(&app)), (vec![a, c], Some(a)));
     }
@@ -619,15 +619,15 @@ mod tests {
         let mut app = app();
         new_doc(&mut app, true);
         let (ctx, _picker) = ready_with_picks(&mut app);
-        let quit = |app: &mut VectorcraftApp| {
-            let (req, _rx) = craft::automation::ControlRequest::new("app.quit", json!({}));
-            let craft::automation::Reply::Done(r) = crate::control::handle(app, &ctx, &req) else { panic!("not done") };
+        let quit = |app: &mut VectorwaraqApp| {
+            let (req, _rx) = waraq::automation::ControlRequest::new("app.quit", json!({}));
+            let waraq::automation::Reply::Done(r) = crate::control::handle(app, &ctx, &req) else { panic!("not done") };
             r
         };
         assert_eq!(quit(&mut app), json!({"ok": true, "result": {"pending": KIND}}));
         assert_eq!((pending(&app), app.ui.status.as_str()), (Some(0), ""));
         app.closing = None;
-        app.run("file.save", json!({"path": "/docs/saved.vectorcraft"})).unwrap();
+        app.run("file.save", json!({"path": "/docs/saved.vectorwaraq"})).unwrap();
         assert_eq!(quit(&mut app), json!({"ok": true, "result": null}));
         assert_eq!(app.ui.status, "quit");
     }

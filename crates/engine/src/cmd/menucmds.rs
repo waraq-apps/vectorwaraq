@@ -6,12 +6,12 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::marks::{MarkStyle, TrimMarks};
-use vectorcraft_doc::{Appearance, ImageObject, LiveShape, Node, NodeId, NodeKind, RasterColorModel, RasterEffectsSettings, Scaling};
-use vectorcraft_geom::{Affine, Anchor, Homography, PathData, Point, Rect, Vec2};
-use vectorcraft_render::AntiAlias;
-use vectorcraft_render::encode::{RasterExportOptions, RasterFormat};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::marks::{MarkStyle, TrimMarks};
+use vectorwaraq_doc::{Appearance, ImageObject, LiveShape, Node, NodeId, NodeKind, RasterColorModel, RasterEffectsSettings, Scaling};
+use vectorwaraq_geom::{Affine, Anchor, Homography, PathData, Point, Rect, Vec2};
+use vectorwaraq_render::AntiAlias;
+use vectorwaraq_render::encode::{RasterExportOptions, RasterFormat};
 
 use super::edit::{duplicate_in, selected_roots, selected_roots_to_transform};
 use super::{
@@ -278,7 +278,7 @@ fn rotate_bounding_box(s: &mut Session, p: &Value) -> Result<Value> {
     let d = &s.doc()?.doc;
     let start = if absolute { 0.0 } else { d.bbox_angle(&owners) };
     // An angle within the tolerance of 0 is stored as 0, as `Node::turn_boxes` stores it.
-    let target = match vectorcraft_geom::normalize_deg(start + angle) {
+    let target = match vectorwaraq_geom::normalize_deg(start + angle) {
         a if a.abs() <= BOX_EPS_DEG => 0.0,
         a => a,
     };
@@ -287,7 +287,7 @@ fn rotate_bounding_box(s: &mut Session, p: &Value) -> Result<Value> {
         .iter()
         .filter_map(|id| {
             let n = d.node(*id)?;
-            let by = vectorcraft_geom::normalize_deg(target - n.bbox_angle);
+            let by = vectorwaraq_geom::normalize_deg(target - n.bbox_angle);
             (by.abs() > BOX_EPS_DEG).then(|| {
                 let mut c = n.clone();
                 c.turn_boxes(by);
@@ -312,7 +312,7 @@ fn rotate_bounding_box(s: &mut Session, p: &Value) -> Result<Value> {
     Ok(json!({ "angle": target, "changed": changed }))
 }
 
-/// Angles closer than this (degrees) are the same, as `vectorcraft_doc::orient` compares them.
+/// Angles closer than this (degrees) are the same, as `vectorwaraq_doc::orient` compares them.
 const BOX_EPS_DEG: f64 = 1e-6;
 
 /// The number of objects in `n`'s subtree whose box [`Node::turn_boxes`] turns: `n`, its children
@@ -469,7 +469,7 @@ fn other_layers(s: &mut Session, lock: bool) -> Result<Value> {
 /// out while `guides_locked`; a clip group, Shaper group, compound path and every other object that holds a selected
 /// object or such a guide are left out with their members.
 fn unselected(
-    d: &vectorcraft_doc::Document,
+    d: &vectorwaraq_doc::Document,
     iso: Option<NodeId>,
     selection: &[NodeId],
     roots: &[NodeId],
@@ -477,7 +477,7 @@ fn unselected(
     lock: bool,
 ) -> Vec<NodeId> {
     /// Pushes the visible guide paths in `n`, `n` included, locked ones too.
-    fn shown_guides(n: &vectorcraft_doc::Node, out: &mut Vec<NodeId>) {
+    fn shown_guides(n: &vectorwaraq_doc::Node, out: &mut Vec<NodeId>) {
         if !n.visible {
             return;
         }
@@ -576,7 +576,7 @@ const MAX_ABSOLUTE: f64 = 1.0e7;
 /// The box a symbol instance or any other object has of its own, rotated with it, as the Transform
 /// panel and the Control bar show it: Absolute Transform Each measures its targets on this, with
 /// `symbols` shared so many instances of one symbol measure its art once.
-fn own_box(doc: &vectorcraft_doc::Document, id: NodeId, symbols: &vectorcraft_doc::SymbolBoxes) -> Option<Rect> {
+fn own_box(doc: &vectorwaraq_doc::Document, id: NodeId, symbols: &vectorwaraq_doc::SymbolBoxes) -> Option<Rect> {
     doc.oriented_bounds_with(&[id], false, symbols).map(|b| b.rect)
 }
 
@@ -687,7 +687,7 @@ fn transform_each_as(s: &mut Session, p: &Value, label: &str) -> Result<Value> {
             // The object's own box, turned with it, as the Transform panel and the dialog show it:
             // the scales act along its axes, about that box's reference point, so a turned square
             // keeps its shape and the size the dialog shows is the one it takes.
-            let frame = vectorcraft_doc::OrientedBox { angle: d.bbox_angle(&[*id]), rect: own };
+            let frame = vectorwaraq_doc::OrientedBox { angle: d.bbox_angle(&[*id]), rect: own };
             let o = frame.reference_point(refi);
             // Reflect X / Reflect Y match Object › Transform › Transform Each and Effect › Distort › Transform:
             // Reflect X flips left-right (negate x), Reflect Y flips top-bottom (negate y).
@@ -716,9 +716,9 @@ fn transform_each_as(s: &mut Session, p: &Value, label: &str) -> Result<Value> {
 pub(crate) const MAX_PIXELS: f64 = 64.0e6;
 
 /// A copy of `doc` whose only content is `nodes` (paint order), for offscreen rendering.
-pub(crate) fn isolated_doc(doc: &vectorcraft_doc::Document, nodes: Vec<Node>) -> vectorcraft_doc::Document {
+pub(crate) fn isolated_doc(doc: &vectorwaraq_doc::Document, nodes: Vec<Node>) -> vectorwaraq_doc::Document {
     let mut tmp = doc.clone();
-    let mut layer = Node::layer(NodeId(u64::MAX), "raster", vectorcraft_doc::LayerColor::Preset(0));
+    let mut layer = Node::layer(NodeId(u64::MAX), "raster", vectorwaraq_doc::LayerColor::Preset(0));
     if let Some(ch) = layer.children_mut() {
         *ch = nodes.into_iter().map(Arc::new).collect();
     }
@@ -726,7 +726,7 @@ pub(crate) fn isolated_doc(doc: &vectorcraft_doc::Document, nodes: Vec<Node>) ->
     tmp
 }
 
-pub(crate) fn unique_key(d: &vectorcraft_doc::Document, stem: &str) -> String {
+pub(crate) fn unique_key(d: &vectorwaraq_doc::Document, stem: &str) -> String {
     let mut i = d.images.len() + 1;
     loop {
         let k = format!("{stem}-{i}");
@@ -740,21 +740,21 @@ pub(crate) fn unique_key(d: &vectorcraft_doc::Document, stem: &str) -> String {
 /// `doc` rendered over `region` with `opts` in colour model `color` (premultiplied RGBA), with the
 /// note that an image in it couldn't be decoded ([`super::rasterfx::undecoded_warning`]).
 fn render_pixels(
-    doc: &vectorcraft_doc::Document,
+    doc: &vectorwaraq_doc::Document,
     region: Rect,
     scale: f64,
-    opts: &vectorcraft_render::RenderOptions,
+    opts: &vectorwaraq_render::RenderOptions,
     color: RasterColorModel,
-) -> Result<(vectorcraft_render::Rendered, Option<&'static str>)> {
+) -> Result<(vectorwaraq_render::Rendered, Option<&'static str>)> {
     // No side longer than the renderer draws: it would cut the image off there. The sides are
     // measured in the renderer's whole pixels.
-    let side = vectorcraft_render::MAX_RASTER_SIDE;
-    let (w, h) = vectorcraft_render::region_pixels(region, scale);
+    let side = vectorwaraq_render::MAX_RASTER_SIDE;
+    let (w, h) = vectorwaraq_render::region_pixels(region, scale);
     if region.width() * region.height() * scale * scale > MAX_PIXELS || w > side || h > side {
         return Err(EngineError::Other("image would be too large; lower the resolution".into()));
     }
-    let mut r = vectorcraft_render::Renderer::new();
-    let failed = vectorcraft_render::decode_failures();
+    let mut r = vectorwaraq_render::Renderer::new();
+    let failed = vectorwaraq_render::decode_failures();
     let mut img = r.render_region_with(doc, region, scale, opts);
     let warning = super::rasterfx::undecoded_warning(failed);
     RasterEffectsSettings { color_model: color, ..Default::default() }.finish_pixels(&mut img.pixels);
@@ -763,10 +763,10 @@ fn render_pixels(
 
 /// [`render_pixels`] as a PNG, with its width and height.
 fn render_png(
-    doc: &vectorcraft_doc::Document,
+    doc: &vectorwaraq_doc::Document,
     region: Rect,
     scale: f64,
-    opts: &vectorcraft_render::RenderOptions,
+    opts: &vectorwaraq_render::RenderOptions,
     color: RasterColorModel,
 ) -> Result<(Vec<u8>, u32, u32, Option<&'static str>)> {
     let (img, warning) = render_pixels(doc, region, scale, opts, color)?;
@@ -777,33 +777,33 @@ fn render_png(
 /// transparency of `img` (the same art in screen colours) as a greyscale PNG when it has any: a
 /// CMYK image keeps no alpha of its own.
 fn cmyk_raster(
-    doc: &vectorcraft_doc::Document,
+    doc: &vectorwaraq_doc::Document,
     region: Rect,
     scale: f64,
-    opts: &vectorcraft_render::RenderOptions,
-    img: &vectorcraft_render::Rendered,
-) -> Result<(vectorcraft_doc::ImageBlob, Option<Vec<u8>>)> {
-    let inks = vectorcraft_render::Renderer::new().render_region_inks(doc, region, scale, opts);
+    opts: &vectorwaraq_render::RenderOptions,
+    img: &vectorwaraq_render::Rendered,
+) -> Result<(vectorwaraq_doc::ImageBlob, Option<Vec<u8>>)> {
+    let inks = vectorwaraq_render::Renderer::new().render_region_inks(doc, region, scale, opts);
     let alpha: Vec<u8> = img.pixels.as_chunks::<4>().0.iter().map(|p| p[3]).collect();
     // Partly covered pixels carry that much ink: divided back out, as straight colour is, since
     // the mask applies the coverage.
     let straight = |v: u8, a: u8| if a == 0 { 0 } else { ((u32::from(v) * 255 + u32::from(a) / 2) / u32::from(a)).min(255) as u8 };
     let data = inks.as_chunks::<4>().0.iter().zip(&alpha).flat_map(|(p, &a)| p.map(|v| straight(v, a))).collect();
-    let blob = vectorcraft_doc::cmyk::Inks::new(img.width, img.height, data)
-        .and_then(|i| vectorcraft_doc::ImageBlob::cmyk_tiff(&i))
+    let blob = vectorwaraq_doc::cmyk::Inks::new(img.width, img.height, data)
+        .and_then(|i| vectorwaraq_doc::ImageBlob::cmyk_tiff(&i))
         .ok_or_else(|| EngineError::Other("the CMYK image couldn't be written".into()))?;
     if alpha.iter().all(|&a| a == 255) {
         return Ok((blob, None));
     }
-    let mask = craft_image_codecs::Image::from_raw(
+    let mask = waraq_image_codecs::Image::from_raw(
         img.width,
         img.height,
-        craft_image_codecs::ChannelLayout::Gray,
-        craft_image_codecs::SampleType::U8,
+        waraq_image_codecs::ChannelLayout::Gray,
+        waraq_image_codecs::SampleType::U8,
         alpha,
     )
     .map_err(|_| EngineError::Other("the image's transparency doesn't fit it".into()))?;
-    let png = craft_image_codecs::encode(&mask, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+    let png = waraq_image_codecs::encode(&mask, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
         .map_err(|e| EngineError::Other(e.to_string()))?;
     Ok((blob, Some(png)))
 }
@@ -812,9 +812,9 @@ fn cmyk_raster(
 /// ([`rasterize_art`]).
 pub(crate) struct Rasterized {
     /// A PNG (greyscale for the Grayscale colour model), a 1-bit TIFF or greyscale PNG for Bitmap
-    /// ([`vectorcraft_render::Rendered::to_bilevel`]), or a CMYK image of the art's inks
+    /// ([`vectorwaraq_render::Rendered::to_bilevel`]), or a CMYK image of the art's inks
     /// ([`cmyk_raster`]).
-    blob: vectorcraft_doc::ImageBlob,
+    blob: vectorwaraq_doc::ImageBlob,
     /// A CMYK image's transparency, a greyscale PNG: it becomes the image's opacity mask.
     alpha: Option<Vec<u8>>,
     width: u32,
@@ -822,7 +822,7 @@ pub(crate) struct Rasterized {
     /// Image pixels → document.
     xf: Affine,
     /// The art's outline, with Create Clipping Mask.
-    clip: Option<(PathData, vectorcraft_geom::FillRule)>,
+    clip: Option<(PathData, vectorwaraq_geom::FillRule)>,
     /// The note that an image in the art couldn't be decoded ([`render_png`]).
     warning: Option<&'static str>,
 }
@@ -830,8 +830,8 @@ pub(crate) struct Rasterized {
 impl Rasterized {
     /// The image as a new object of `d` (its pixels in `d.images`), in a clip group with the art's
     /// outline when it has one.
-    pub(crate) fn into_node(self, d: &mut vectorcraft_doc::Document) -> Node {
-        let image = |d: &mut vectorcraft_doc::Document, blob: vectorcraft_doc::ImageBlob| {
+    pub(crate) fn into_node(self, d: &mut vectorwaraq_doc::Document) -> Node {
+        let image = |d: &mut vectorwaraq_doc::Document, blob: vectorwaraq_doc::ImageBlob| {
             let key = unique_key(d, "raster");
             d.images.insert(key.clone(), blob);
             let image =
@@ -840,8 +840,8 @@ impl Rasterized {
         };
         let mut node = image(d, self.blob);
         if let Some(png) = self.alpha {
-            let art = image(d, vectorcraft_doc::ImageBlob::new("image/png", png));
-            node.extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new(art, true)));
+            let art = image(d, vectorwaraq_doc::ImageBlob::new("image/png", png));
+            node.extras_mut().mask = Some(Box::new(vectorwaraq_doc::OpacityMask::new(art, true)));
         }
         match self.clip {
             Some((path, rule)) => super::rasterfx::clip_group(d, path, rule, node),
@@ -852,10 +852,10 @@ impl Rasterized {
 
 /// Object › Rasterize's image of `nodes` (drawn also where hidden) with the params `p` of command
 /// `cmd`, each defaulting to `doc`'s raster effects settings: over the bounds of what the art draws
-/// ([`vectorcraft_render::drawn_bounds`]) and the room around them, in whole pixels. With `inks`,
+/// ([`vectorwaraq_render::drawn_bounds`]) and the room around them, in whole pixels. With `inks`,
 /// a CMYK document's colour model makes a CMYK image ([`cmyk_raster`]); otherwise images are PNGs,
 /// greyscale for the Grayscale and Bitmap colour models (an opaque Bitmap image is a 1-bit TIFF).
-pub(crate) fn rasterize_art(doc: &vectorcraft_doc::Document, nodes: Vec<Node>, p: &Value, cmd: &str, inks: bool) -> Result<Rasterized> {
+pub(crate) fn rasterize_art(doc: &vectorwaraq_doc::Document, nodes: Vec<Node>, p: &Value, cmd: &str, inks: bool) -> Result<Rasterized> {
     check_numbers(p, &["ppi"], cmd)?;
     let ppi = f64_or(p, "ppi", doc.raster_effects_ppi);
     if !(1.0..=2400.0).contains(&ppi) {
@@ -863,7 +863,7 @@ pub(crate) fn rasterize_art(doc: &vectorcraft_doc::Document, nodes: Vec<Node>, p
     }
     // The document's raster effects settings, changed by the params.
     let mut look = doc.raster_effects.clone();
-    let mut background = (look.background == vectorcraft_doc::Background::White).then_some([255; 3]);
+    let mut background = (look.background == vectorwaraq_doc::Background::White).then_some([255; 3]);
     let mut anti_alias = if look.anti_alias { AntiAlias::Art } else { AntiAlias::None };
     for (k, v) in p.as_object().into_iter().flatten().filter(|(_, v)| !v.is_null()) {
         match k.as_str() {
@@ -896,8 +896,8 @@ pub(crate) fn rasterize_art(doc: &vectorcraft_doc::Document, nodes: Vec<Node>, p
         })
         .collect();
     // What the art draws, its geometry effects applied.
-    let each: Vec<Rect> = nodes.iter().filter_map(|n| vectorcraft_render::drawn_bounds(doc, n)).collect();
-    let b = each.iter().fold(None, |acc, r| vectorcraft_geom::union_opt(acc, Some(*r)));
+    let each: Vec<Rect> = nodes.iter().filter_map(|n| vectorwaraq_render::drawn_bounds(doc, n)).collect();
+    let b = each.iter().fold(None, |acc, r| vectorwaraq_geom::union_opt(acc, Some(*r)));
     let drawn = b.ok_or_else(|| bad(cmd, "selection has no bounds"))?;
     let mut b = drawn.inflate(pad, pad);
     let mut clip_bounds = None;
@@ -935,14 +935,14 @@ pub(crate) fn rasterize_art(doc: &vectorcraft_doc::Document, nodes: Vec<Node>, p
         .clipping_mask
         .then(|| {
             let outlines = nodes.iter().filter_map(|n| {
-                let (bp, rule) = vectorcraft_render::drawn_outline(doc, n)?;
+                let (bp, rule) = vectorwaraq_render::drawn_outline(doc, n)?;
                 let mut p = Node::path(n.id, PathData::from_bezpath(&bp), Appearance::default());
                 if let NodeKind::Path { rule: r, .. } = &mut p.kind {
                     *r = rule;
                 }
                 Some(Arc::new(p))
             });
-            vectorcraft_render::effects::clip_outline(&Node::group(NodeId(u64::MAX), outlines.collect()))
+            vectorwaraq_render::effects::clip_outline(&Node::group(NodeId(u64::MAX), outlines.collect()))
         })
         .flatten()
         .map(|(bp, rule)| (PathData::from_bezpath(&bp), rule));
@@ -950,7 +950,7 @@ pub(crate) fn rasterize_art(doc: &vectorcraft_doc::Document, nodes: Vec<Node>, p
     if let Some(rect) = clip_bounds {
         let children = tmp.layers.first_mut().and_then(|layer| Arc::make_mut(layer).children_mut()).map(std::mem::take).unwrap_or_default();
         let art = Node::group(tmp.alloc_id(), children);
-        let art = super::rasterfx::clip_group(&mut tmp, vectorcraft_geom::shapes::rectangle(rect), vectorcraft_geom::FillRule::NonZero, art);
+        let art = super::rasterfx::clip_group(&mut tmp, vectorwaraq_geom::shapes::rectangle(rect), vectorwaraq_geom::FillRule::NonZero, art);
         if let Some(children) = tmp.layers.first_mut().and_then(|layer| Arc::make_mut(layer).children_mut()) {
             children.push(Arc::new(art));
         }
@@ -958,15 +958,15 @@ pub(crate) fn rasterize_art(doc: &vectorcraft_doc::Document, nodes: Vec<Node>, p
     let opts = raster.render_options(RasterFormat::Png);
     let (img, warning) = render_pixels(&tmp, region, scale, &opts, look.color_model)?;
     let png =
-        |bytes: std::result::Result<Vec<u8>, String>| bytes.map(|b| vectorcraft_doc::ImageBlob::new("image/png", b)).map_err(EngineError::Other);
+        |bytes: std::result::Result<Vec<u8>, String>| bytes.map(|b| vectorwaraq_doc::ImageBlob::new("image/png", b)).map_err(EngineError::Other);
     let (blob, alpha) = match look.color_model {
-        RasterColorModel::Document if inks && doc.color_mode == vectorcraft_doc::ColorMode::Cmyk => cmyk_raster(&tmp, region, scale, &opts, &img)?,
+        RasterColorModel::Document if inks && doc.color_mode == vectorwaraq_doc::ColorMode::Cmyk => cmyk_raster(&tmp, region, scale, &opts, &img)?,
         RasterColorModel::Document => (png(img.to_png())?, None),
         // Grayscale images, as the colour models say (#6969).
         RasterColorModel::Grayscale => (png(img.to_gray_png())?, None),
         RasterColorModel::Bitmap => {
             let (mime, bytes) = img.to_bilevel(ppi).map_err(EngineError::Other)?;
-            (vectorcraft_doc::ImageBlob::new(mime, bytes), None)
+            (vectorwaraq_doc::ImageBlob::new(mime, bytes), None)
         }
     };
     let xf = Affine::translate(region.origin().to_vec2()) * Affine::scale(1.0 / scale);
@@ -1039,7 +1039,7 @@ fn rasterize_sources(s: &Session, p: &Value, cmd: &str) -> Result<Vec<NodeId>> {
             ));
         }
     }
-    Ok(vectorcraft_doc::Selection { objects: roots, ..Default::default() }.in_paint_order(d))
+    Ok(vectorwaraq_doc::Selection { objects: roots, ..Default::default() }.in_paint_order(d))
 }
 
 /// The id of the image in `node`, the node Rasterize makes: the image itself, or the image in its
@@ -1221,8 +1221,8 @@ fn object_mosaic(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "object.createObjectMosaic";
     let MosaicPlan { id, im, cols, rows, xf, warp, tile: (tw, th), gap: (gx, gy), gray, delete } = mosaic_plan(s, p)?;
     let blob = s.doc()?.doc.images.get(&im.key).ok_or_else(|| bad(C, "the image has no embedded pixels"))?;
-    let raster = vectorcraft_trace::Raster::decode(&blob.bytes).map_err(|e| bad(C, e.to_string()))?;
-    let colors = vectorcraft_trace::mosaic(&raster, cols, rows);
+    let raster = vectorwaraq_trace::Raster::decode(&blob.bytes).map_err(|e| bad(C, e.to_string()))?;
+    let colors = vectorwaraq_trace::mosaic(&raster, cols, rows);
     // Each tile's corners on the page, its cell less the spacing, through `warp` or `xf`.
     let mut quads = Vec::with_capacity(colors.len());
     for r in 0..rows {
@@ -1302,13 +1302,13 @@ pub(crate) fn mosaic_square_count(kept: u32, kept_len: f64, other_len: f64, kept
 }
 
 fn polygon_path(pts: &[Point]) -> PathData {
-    PathData::single(vectorcraft_geom::SubPath::new(pts.iter().map(|p| Anchor::corner(*p)).collect(), true))
+    PathData::single(vectorwaraq_geom::SubPath::new(pts.iter().map(|p| Anchor::corner(*p)).collect(), true))
 }
 
 /// The part of an image under `r` (in document space) copied out of its pixels, with its placement. `None` when
 /// the image can't be cut that way (turned or skewed, CMYK, pixels that can't be read, or `r` not on the pixel
 /// grid), so the caller draws it instead.
-fn crop_pixels(doc: &vectorcraft_doc::Document, im: &ImageObject, r: Rect) -> Option<(image::RgbaImage, Affine)> {
+fn crop_pixels(doc: &vectorwaraq_doc::Document, im: &ImageObject, r: Rect) -> Option<(image::RgbaImage, Affine)> {
     let blob = doc.images.get(&im.key)?;
     let [a, b, c, d, _, _] = im.xf.as_coeffs();
     if blob.is_cmyk() || b.abs() > 1e-9 || c.abs() > 1e-9 || a.abs() < 1e-9 || d.abs() < 1e-9 {
@@ -1348,19 +1348,19 @@ fn crop_resolution(p: &Value, im: &ImageObject) -> Result<Option<(f64, bool)>> {
     if !(1.0..=2400.0).contains(&ppi) {
         return Err(bad(C, "ppi must be between 1 and 2400"));
     }
-    let (_, max) = vectorcraft_tools::cropimage::image_ppi(im);
+    let (_, max) = vectorwaraq_tools::cropimage::image_ppi(im);
     if ppi > max + 1e-6 {
         let max = (max * 100.0 + 1e-6).floor() / 100.0;
         return Err(bad(C, format!("ppi can't be more than {max} for this image")));
     }
     // An image whose pixels are not square is resampled on both sides, even at its denser side's resolution.
-    Ok(Some((ppi / 72.0, vectorcraft_tools::cropimage::keeps_resolution(im, ppi, 1e-6))))
+    Ok(Some((ppi / 72.0, vectorwaraq_tools::cropimage::keeps_resolution(im, ppi, 1e-6))))
 }
 
 /// A `w` × `h` image resampled at a resolution asked for, held to the size a drawing may have ([`MAX_PIXELS`], and
 /// no side past the renderer's).
 fn check_crop_size(w: f64, h: f64) -> Result<()> {
-    let side = f64::from(vectorcraft_render::MAX_RASTER_SIDE);
+    let side = f64::from(vectorwaraq_render::MAX_RASTER_SIDE);
     if w * h > MAX_PIXELS || w > side || h > side {
         let (w, h) = (w as u64, h as u64);
         return Err(bad("object.cropImage", format!("an image of {w} × {h} pixels is too large to draw")));
@@ -1410,16 +1410,16 @@ pub(crate) fn check_resample_size(sw: u32, sh: u32, w: u32, h: u32) -> Result<()
 
 /// `img` as PNG bytes.
 fn encode_png(img: &image::RgbaImage) -> Result<Vec<u8>> {
-    let fail = |e: craft_image_codecs::CodecError| bad("object.cropImage", e.to_string());
-    let raw = craft_image_codecs::Image::from_raw(
+    let fail = |e: waraq_image_codecs::CodecError| bad("object.cropImage", e.to_string());
+    let raw = waraq_image_codecs::Image::from_raw(
         img.width(),
         img.height(),
-        craft_image_codecs::ChannelLayout::Rgba,
-        craft_image_codecs::SampleType::U8,
+        waraq_image_codecs::ChannelLayout::Rgba,
+        waraq_image_codecs::SampleType::U8,
         img.as_raw().clone(),
     )
     .map_err(fail)?;
-    craft_image_codecs::encode(&raw, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).map_err(fail)
+    waraq_image_codecs::encode(&raw, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).map_err(fail)
 }
 
 fn crop_image(s: &mut Session, p: &Value) -> Result<Value> {
@@ -1506,8 +1506,8 @@ fn crop_image(s: &mut Session, p: &Value) -> Result<Value> {
     // drawing may have), and resampled to it.
     let native = (im.width as f64 / ib.width().max(1e-9)).max(im.height as f64 / ib.height().max(1e-9));
     let scale = target.map_or(native, |t| {
-        let own = native.max(vectorcraft_tools::cropimage::image_ppi(im).0 / 72.0);
-        let side = f64::from(vectorcraft_render::MAX_RASTER_SIDE);
+        let own = native.max(vectorwaraq_tools::cropimage::image_ppi(im).0 / 72.0);
+        let side = f64::from(vectorwaraq_render::MAX_RASTER_SIDE);
         let budget = (MAX_PIXELS / (r.width() * r.height()).max(1e-9)).sqrt().min(side / r.width().max(1e-9)).min(side / r.height().max(1e-9));
         (2.0 * t).min(own).min(budget).max(t.min(own))
     });
@@ -1553,7 +1553,7 @@ fn crop_image(s: &mut Session, p: &Value) -> Result<Value> {
     };
     s.edit("Crop Image", |d, _| {
         let key = unique_key(d, "crop");
-        d.images.insert(key.clone(), vectorcraft_doc::ImageBlob::new("image/png", png));
+        d.images.insert(key.clone(), vectorwaraq_doc::ImageBlob::new("image/png", png));
         if let Some(n) = d.node_mut(id) {
             n.kind = NodeKind::Image(Box::new(ImageObject { key, width: w, height: h, xf, link: None, placement: Default::default(), pixels: None }));
         }
@@ -1567,22 +1567,22 @@ fn crop_image(s: &mut Session, p: &Value) -> Result<Value> {
 }
 
 /// The image's pixels as RGBA, held to the allowance opening a raster has.
-fn decode_rgba(c: &str, blob: &vectorcraft_doc::ImageBlob) -> Result<image::RgbaImage> {
+fn decode_rgba(c: &str, blob: &vectorwaraq_doc::ImageBlob) -> Result<image::RgbaImage> {
     // Print rasters run to gigabytes decoded: the same allowance opening them has.
     // The image's size as RGBA, read from its header, is held to that allowance before anything
     // is decoded (#1717).
-    let header = vectorcraft_doc::header_size(&blob.bytes);
+    let header = vectorwaraq_doc::header_size(&blob.bytes);
     if let Some((w, h)) = header
         && u64::from(w) * u64::from(h) > crate::cmd::fileio::MAX_RASTER_ALLOC / 4
     {
         return Err(bad(c, format!("an image of {w} × {h} pixels is too large to draw")));
     }
-    let mut opts = craft_image_codecs::DecodeOptions::default();
+    let mut opts = waraq_image_codecs::DecodeOptions::default();
     opts.limits.max_pixels = crate::cmd::fileio::MAX_RASTER_ALLOC / 4;
     opts.limits.max_alloc = crate::cmd::fileio::MAX_RASTER_ALLOC;
-    let img = craft_image_codecs::decode_with(&blob.bytes, &opts).map_err(|e| match e {
+    let img = waraq_image_codecs::decode_with(&blob.bytes, &opts).map_err(|e| match e {
         // Within the allowance from its header: a file that can't hold the pixels it declares.
-        craft_image_codecs::CodecError::LimitExceeded(_) if header.is_none() => bad(c, "the image is too large to draw"),
+        waraq_image_codecs::CodecError::LimitExceeded(_) if header.is_none() => bad(c, "the image is too large to draw"),
         _ => bad(c, format!("the image's pixels can't be read: {e}")),
     })?;
     let (w, h) = img.dimensions();
@@ -1617,9 +1617,9 @@ fn trim_image(s: &mut Session, id: NodeId, im: ImageObject) -> Result<Value> {
     let cut = image::imageops::crop_imm(&px, x0, y0, x1 - x0, y1 - y0).to_image();
     let (cw, ch) = (x1 - x0, y1 - y0);
     let raw =
-        craft_image_codecs::Image::from_raw(cw, ch, craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, cut.into_raw())
+        waraq_image_codecs::Image::from_raw(cw, ch, waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, cut.into_raw())
             .map_err(|e| bad(C, e.to_string()))?;
-    let png = craft_image_codecs::encode(&raw, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+    let png = waraq_image_codecs::encode(&raw, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
         .map_err(|e| bad(C, e.to_string()))?;
     put_pixels(s, id, png, cw, ch, im.xf * Affine::translate((f64::from(x0), f64::from(y0))))?;
     Ok(json!({ "id": id.0, "width": cw, "height": ch, "trimmed": true }))
@@ -1630,7 +1630,7 @@ fn trim_image(s: &mut Session, id: NodeId, im: ImageObject) -> Result<Value> {
 fn put_pixels(s: &mut Session, id: NodeId, png: Vec<u8>, w: u32, h: u32, xf: Affine) -> Result<()> {
     s.edit("Crop Image", |d, _| {
         let key = unique_key(d, "crop");
-        d.images.insert(key.clone(), vectorcraft_doc::ImageBlob::new("image/png", png));
+        d.images.insert(key.clone(), vectorwaraq_doc::ImageBlob::new("image/png", png));
         if let Some(n) = d.node_mut(id) {
             n.kind = NodeKind::Image(Box::new(ImageObject { key, width: w, height: h, xf, link: None, placement: Default::default(), pixels: None }));
         }
@@ -1653,7 +1653,7 @@ fn mask_image(s: &mut Session, _: &Value) -> Result<Value> {
                 // A distorted image's outline joins its corners.
                 NodeKind::Image(_) if n.is_distorted_image() => Some((*id, PathData::from_bezpath(&n.image_frame()?))),
                 NodeKind::Image(im) => {
-                    Some((*id, vectorcraft_geom::shapes::rectangle(Rect::new(0.0, 0.0, im.width as f64, im.height as f64)).transformed(im.xf)))
+                    Some((*id, vectorwaraq_geom::shapes::rectangle(Rect::new(0.0, 0.0, im.width as f64, im.height as f64)).transformed(im.xf)))
                 }
                 _ => None,
             }
@@ -1822,7 +1822,7 @@ fn convert_to_artboards(s: &mut Session, _: &Value) -> Result<Value> {
             let number = top.map_or(1, |m| m.saturating_add(1));
             let aid = d.next_artboard_id_above(top);
             top = top.max(Some(aid));
-            d.artboards.push(vectorcraft_doc::Artboard {
+            d.artboards.push(vectorwaraq_doc::Artboard {
                 id: aid,
                 name: format!("Artboard {number}"),
                 rect: b,

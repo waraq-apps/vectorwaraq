@@ -263,9 +263,9 @@ fn a_cut_contour_stays_grouped_with_its_artwork_in_every_copy() {
     let d = &s.doc().unwrap().doc;
     for id in r["ids"].as_array().unwrap() {
         let n = d.node(NodeId(id.as_u64().unwrap())).unwrap();
-        assert!(matches!(n.kind, vectorcraft_doc::NodeKind::Group { .. }));
+        assert!(matches!(n.kind, vectorwaraq_doc::NodeKind::Group { .. }));
         let mut paths = 0;
-        n.walk(&mut |c| paths += usize::from(matches!(c.kind, vectorcraft_doc::NodeKind::Path { .. })));
+        n.walk(&mut |c| paths += usize::from(matches!(c.kind, vectorwaraq_doc::NodeKind::Path { .. })));
         assert_eq!(paths, 2);
     }
 }
@@ -320,10 +320,10 @@ fn copies_go_in_with_one_walk_of_the_document_whatever_the_count() {
         }
         let id = s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 2, "height": 2})).unwrap()["id"].as_u64().unwrap();
         s.execute("select.set", &json!({"ids": [id]})).unwrap();
-        let before = vectorcraft_doc::tree_walks();
+        let before = vectorwaraq_doc::tree_walks();
         let r = s.execute(CMD, &json!({"rows": 1, "columns": columns, "gap": 1})).unwrap();
         assert_eq!(r["count"], json!(columns));
-        vectorcraft_doc::tree_walks() - before
+        vectorwaraq_doc::tree_walks() - before
     };
     assert_eq!(walks(40), walks(2), "the walks of the document do not grow with the number of copies");
 }
@@ -409,7 +409,7 @@ fn a_pixel_aligned_cut_keeps_its_place_against_its_artwork_in_every_copy() {
     let inset = |id: &Value| {
         let mut rects = vec![];
         d.node(NodeId(id.as_u64().unwrap())).unwrap().walk(&mut |c| {
-            if matches!(c.kind, vectorcraft_doc::NodeKind::Path { .. }) {
+            if matches!(c.kind, vectorwaraq_doc::NodeKind::Path { .. }) {
                 rects.push(c.geometric_bounds().unwrap());
             }
         });
@@ -436,7 +436,7 @@ fn pixel_aligned_art_stays_registered_in_turned_cells_and_gaps_never_shrink() {
     let rects = |id: &Value| {
         let mut rects = vec![];
         d.node(NodeId(id.as_u64().unwrap())).unwrap().walk(&mut |c| {
-            if matches!(c.kind, vectorcraft_doc::NodeKind::Path { .. }) {
+            if matches!(c.kind, vectorwaraq_doc::NodeKind::Path { .. }) {
                 rects.push(c.geometric_bounds().unwrap());
             }
         });
@@ -468,7 +468,7 @@ fn turned_pixel_aligned_cells_stay_on_the_sheet() {
     assert_eq!(r["count"], json!(1));
     assert_eq!(undo_steps(&s), steps + 1);
     let group = NodeId(r["ids"][0].as_u64().unwrap());
-    assert!(matches!(s.doc().unwrap().doc.node(group).unwrap().kind, vectorcraft_doc::NodeKind::Group { .. }));
+    assert!(matches!(s.doc().unwrap().doc.node(group).unwrap().kind, vectorwaraq_doc::NodeKind::Group { .. }));
     s.execute("edit.undo", &json!({})).unwrap();
     s.execute("select.set", &json!({"ids": [cut, art]})).unwrap();
     let sheet = json!({"x": 0, "y": 0, "width": 102, "height": 31.75});
@@ -567,7 +567,7 @@ fn turned_columns_keep_the_vertical_pitch_without_turn_clearance() {
     let cut_bounds = |id: &Value| {
         let mut rects = vec![];
         d.node(NodeId(id.as_u64().unwrap())).unwrap().walk(&mut |c| {
-            if matches!(c.kind, vectorcraft_doc::NodeKind::Path { .. }) {
+            if matches!(c.kind, vectorwaraq_doc::NodeKind::Path { .. }) {
                 rects.push(c.geometric_bounds().unwrap());
             }
         });

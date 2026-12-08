@@ -40,7 +40,7 @@ fn pixels(width: u32, height: u32) -> Option<u64> {
 /// The number of colour components of JPEG `bytes` (its frame header); `None` when they aren't a
 /// JPEG.
 pub fn jpeg_components(bytes: &[u8]) -> Option<usize> {
-    craft_image_codecs::jpeg_inks::jpeg_components(bytes)
+    waraq_image_codecs::jpeg_inks::jpeg_components(bytes)
 }
 
 fn is_tiff(bytes: &[u8]) -> bool {
@@ -108,17 +108,17 @@ fn jpeg_frames(parts: [&[u8]; 2], steps: &mut u64, fits: impl Fn(u16, u16) -> bo
     }
 }
 
-/// Most strips or tiles the first image of a TIFF may have: VectorCraft's own limit, 1/1024 of
+/// Most strips or tiles the first image of a TIFF may have: VectorWaraq's own limit, 1/1024 of
 /// [`crate::MAX_RASTER_ALLOC`] (524,288 in the web app, 2,097,152 on the desktop). The decoder
 /// reads an offset and a byte count of 8 bytes each for every one into memory before anything else.
 pub const MAX_TIFF_CHUNKS: u64 = crate::MAX_RASTER_ALLOC / 1024;
 
 /// Most pixels the JPEG of a JPEG-compressed TIFF tile may declare when it declares more pixels
-/// than the whole image has: VectorCraft's own limit (2048 × 2048, 16 MB as CMYK).
+/// than the whole image has: VectorWaraq's own limit (2048 × 2048, 16 MB as CMYK).
 pub const MAX_JPEG_TILE_PIXELS: u64 = 1 << 22;
 
 /// Most steps reading the JPEG headers of a TIFF's strips or tiles may take (a byte looked at, a
-/// segment passed over or a strip offset read): VectorCraft's own limit.
+/// segment passed over or a strip offset read): VectorWaraq's own limit.
 const MAX_JPEG_HEADER_STEPS: u64 = 1 << 24;
 
 /// The width and height of the first image of TIFF or BigTIFF `bytes` when it has more strips or
@@ -440,7 +440,7 @@ fn extra_samples(d: &mut tiff::decoder::Decoder<Cursor<&[u8]>>) -> Vec<u16> {
 }
 
 /// Most samples a pixel of a TIFF is read with, its color and extra samples included, as the
-/// file's SamplesPerPixel counts them: VectorCraft's own limit.
+/// file's SamplesPerPixel counts them: VectorWaraq's own limit.
 const MAX_EXTRA_SAMPLES_PIXEL: usize = 64;
 
 /// The bytes of the row the decoder of the TIFF `d` reads takes before it reads each strip or tile
@@ -628,7 +628,7 @@ pub fn tiff_icc_profile(bytes: &[u8]) -> Option<Vec<u8>> {
 /// The ICC profile of a JPEG, put together from all its numbered `ICC_PROFILE` APP2 segments;
 /// `None` without one.
 fn jpeg_icc(bytes: &[u8]) -> Option<Vec<u8>> {
-    craft_image_codecs::jpeg_inks::jpeg_icc_profile(bytes)
+    waraq_image_codecs::jpeg_inks::jpeg_icc_profile(bytes)
 }
 
 #[cfg(test)]
@@ -640,14 +640,14 @@ const ICC_SEGMENT: &[u8; 12] = b"ICC_PROFILE\0";
 /// for bytes whose segments before the scan can't be read, an empty `icc`, and one longer than 255
 /// segments hold.
 pub fn jpeg_with_icc(bytes: &[u8], icc: &[u8]) -> Option<Vec<u8>> {
-    craft_image_codecs::jpeg_inks::jpeg_with_icc(bytes, icc)
+    waraq_image_codecs::jpeg_inks::jpeg_with_icc(bytes, icc)
 }
 
 /// JPEG `bytes` without the ICC profile they carry: every `ICC_PROFILE` APP2 segment before the
 /// scan taken out, and the other segments and the scan as they are. `None` for bytes whose
 /// segments before the scan can't be read.
 pub fn jpeg_without_icc(bytes: &[u8]) -> Option<Vec<u8>> {
-    craft_image_codecs::jpeg_inks::jpeg_without_icc(bytes)
+    waraq_image_codecs::jpeg_inks::jpeg_without_icc(bytes)
 }
 
 /// `icc` when it is a profile of CMYK colors, which the samples of a CMYK image are in.
@@ -665,7 +665,7 @@ struct CmykSource {
 
 /// Does any directory in TIFF `bytes` declare an ICC, XMP, Photoshop or descriptive text tag
 /// whose payload exceeds [`MAX_TIFF_ICC`] (individually or combined)? Checked before
-/// `craft_image_codecs` opens the file so its metadata reader cannot allocate oversized payloads
+/// `waraq_image_codecs` opens the file so its metadata reader cannot allocate oversized payloads
 /// for a small raster.
 fn oversized_tiff_metadata(bytes: &[u8]) -> bool {
     let le = bytes.starts_with(b"II");
@@ -756,12 +756,12 @@ fn tiff_source(bytes: &[u8]) -> Option<CmykSource> {
         return None;
     }
     let limits =
-        craft_image_codecs::Limits { max_pixels: MAX_CMYK_PIXELS, max_alloc: crate::MAX_RASTER_ALLOC, ..craft_image_codecs::Limits::default() };
-    let opts = craft_image_codecs::DecodeOptions { limits, keep_orientation: true };
+        waraq_image_codecs::Limits { max_pixels: MAX_CMYK_PIXELS, max_alloc: crate::MAX_RASTER_ALLOC, ..waraq_image_codecs::Limits::default() };
+    let opts = waraq_image_codecs::DecodeOptions { limits, keep_orientation: true };
     // Header and metadata readers use IFD0; keep samples on the same page.
-    let mut img = craft_image_codecs::decode_tiff_page(bytes, 0, &opts).ok()?;
-    if img.layout() != craft_image_codecs::ChannelLayout::Cmyk
-        || img.warnings.iter().any(|w| matches!(w, craft_image_codecs::DecodeWarning::Truncated { .. }))
+    let mut img = waraq_image_codecs::decode_tiff_page(bytes, 0, &opts).ok()?;
+    if img.layout() != waraq_image_codecs::ChannelLayout::Cmyk
+        || img.warnings.iter().any(|w| matches!(w, waraq_image_codecs::DecodeWarning::Truncated { .. }))
     {
         return None;
     }
@@ -769,8 +769,8 @@ fn tiff_source(bytes: &[u8]) -> Option<CmykSource> {
     pixels(width, height)?;
     let icc = cmyk_icc(img.icc.take()).filter(|p| p.len() <= MAX_TIFF_ICC as usize);
     let samples = match img.sample_type() {
-        craft_image_codecs::SampleType::U8 => Samples::Eight(img.into_data()),
-        craft_image_codecs::SampleType::U16 => Samples::Sixteen(img.to_u16_samples()?),
+        waraq_image_codecs::SampleType::U8 => Samples::Eight(img.into_data()),
+        waraq_image_codecs::SampleType::U16 => Samples::Sixteen(img.to_u16_samples()?),
         _ => return None,
     };
     Some(CmykSource { width, height, samples, icc })
@@ -787,7 +787,7 @@ fn jpeg_source(bytes: &[u8]) -> Option<CmykSource> {
 /// above 0, and carrying `icc` as tag 34675 (ICCProfile, of type UNDEFINED); `None` when it can't be
 /// written.
 fn write_cmyk_tiff(width: u32, height: u32, samples: SampleSlice<'_>, ppi: Option<(f64, f64)>, icc: Option<&[u8]>) -> Option<Vec<u8>> {
-    use craft_image_codecs::{ChannelLayout, EncodeOptions, Format, Image, TiffCompression, encode};
+    use waraq_image_codecs::{ChannelLayout, EncodeOptions, Format, Image, TiffCompression, encode};
     let mut img = match samples {
         SampleSlice::Eight(data) => Image::from_u8(width, height, ChannelLayout::Cmyk, data.to_vec()).ok()?,
         SampleSlice::Sixteen(data) => Image::from_u16(width, height, ChannelLayout::Cmyk, data).ok()?,
@@ -844,7 +844,7 @@ impl ImageBlob {
     pub fn header_size(&self) -> Option<(u32, u32)> {
         let bytes = self.bytes.as_slice();
         if bytes.starts_with(&[0xFF, 0xD8]) {
-            return craft_image_codecs::jpeg_inks::jpeg_dimensions(bytes);
+            return waraq_image_codecs::jpeg_inks::jpeg_dimensions(bytes);
         }
         tiff(bytes).and_then(|(_, mut d)| d.dimensions().ok())
     }
@@ -922,8 +922,8 @@ fn sample_inks(inks: &Inks, x: f64, y: f64, size: u32) -> Option<[u8; 4]> {
 /// The ink amounts of a four-component JPEG (its samples inverted back; YCCK converted to CMYK
 /// first, as JPEG readers do).
 fn jpeg_inks(bytes: &[u8]) -> Option<Inks> {
-    let limits = craft_image_codecs::Limits { max_pixels: MAX_CMYK_PIXELS, ..craft_image_codecs::Limits::default() };
-    let image = craft_image_codecs::jpeg_inks::decode_jpeg_inks(bytes, &limits).ok()?;
+    let limits = waraq_image_codecs::Limits { max_pixels: MAX_CMYK_PIXELS, ..waraq_image_codecs::Limits::default() };
+    let image = waraq_image_codecs::jpeg_inks::decode_jpeg_inks(bytes, &limits).ok()?;
     let (w, h) = image.dimensions();
     Inks::new(w, h, image.into_data())
 }
@@ -1087,14 +1087,14 @@ pub enum Group3Error {
     /// A strip or tile ends before its last row or can't be decoded (it holds a code the decoder
     /// doesn't read, such as T.4's uncompressed mode, or a row of the wrong width), or a tile is
     /// larger than [`crate::MAX_RASTER_ALLOC`] allows as RGBA, or is wider than
-    /// [`craft_stream_codecs::MAX_CCITT_COLUMNS`].
+    /// [`waraq_stream_codecs::MAX_CCITT_COLUMNS`].
     #[error("could not decode image: {}", damage(*.0))]
-    Damaged(craft_stream_codecs::CcittErrorKind),
+    Damaged(waraq_stream_codecs::CcittErrorKind),
 }
 
 /// What went wrong in a Group 3 strip or tile, as [`Group3Error::Damaged`] says it.
-fn damage(kind: craft_stream_codecs::CcittErrorKind) -> &'static str {
-    use craft_stream_codecs::CcittErrorKind as K;
+fn damage(kind: waraq_stream_codecs::CcittErrorKind) -> &'static str {
+    use waraq_stream_codecs::CcittErrorKind as K;
     match kind {
         K::UnexpectedEof => "unexpected end of input",
         K::Overflow => "arithmetic overflow in position calculation",
@@ -1114,7 +1114,7 @@ fn damage(kind: craft_stream_codecs::CcittErrorKind) -> &'static str {
 /// an error when the pixels would take more than [`crate::MAX_RASTER_ALLOC`] as RGBA, a tile is
 /// larger than that allowance, or a strip or tile can't be decoded or ends before its last row.
 pub fn group3_tiff_rgba(bytes: &[u8]) -> Option<Result<image::RgbaImage, Group3Error>> {
-    use craft_stream_codecs::{CcittErrorKind as DecodeError, CcittParams, decode_ccitt_raw};
+    use waraq_stream_codecs::{CcittErrorKind as DecodeError, CcittParams, decode_ccitt_raw};
     use tiff::tags::Tag;
     let (kind, mut d) = tiff(bytes)?;
     let compression = d.find_tag_unsigned::<u16>(Tag::Compression).ok().flatten()?;
@@ -2007,7 +2007,7 @@ mod tests {
     }
 
     /// A tiny CMYK raster with an oversized metadata payload (ICC, XMP, Photoshop resources or
-    /// layers) is rejected before `craft_image_codecs` opens it and allocates the metadata.
+    /// layers) is rejected before `waraq_image_codecs` opens it and allocates the metadata.
     #[test]
     fn a_small_cmyk_tiff_with_oversized_metadata_is_refused_before_decoding() {
         let base_entries = [
@@ -2092,7 +2092,7 @@ mod tests {
         assert_eq!(samples, [12, 34, 56, 78]);
     }
 
-    /// Distinguishes the shared `craft-image-codecs` CMYK TIFF read/write path from the old
+    /// Distinguishes the shared `waraq-image-codecs` CMYK TIFF read/write path from the old
     /// `tiff`-crate implementation: `write_cmyk_tiff` writes Deflate with horizontal differencing
     /// (`Predictor = 2`), and `tiff_source` keeps the four CMYK inks of a multiband CMYK TIFF with
     /// four non-alpha extra samples (`ExtraSamples = [0, 0, 0, 0]`).
@@ -2273,7 +2273,7 @@ mod tests {
         assert_eq!(Inks::new(1 << 14, 1 << 13, vec![]), None, "too large");
     }
 
-    /// The CMYK JPEG reader before craft-image-codecs read the inks (zune-jpeg, every sample
+    /// The CMYK JPEG reader before waraq-image-codecs read the inks (zune-jpeg, every sample
     /// inverted, libjpeg's truncating YCCK conversion), the reference [`jpeg_inks`] matches.
     fn zune_inks(bytes: &[u8]) -> Option<Inks> {
         use zune_jpeg::zune_core::{bytestream::ZCursor, colorspace::ColorSpace, options::DecoderOptions};

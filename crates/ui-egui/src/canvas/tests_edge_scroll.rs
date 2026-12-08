@@ -4,11 +4,11 @@
 
 use super::*;
 use egui::{Pos2, pos2, vec2};
-use vectorcraft_engine::Session;
-use vectorcraft_geom::Point;
+use vectorwaraq_engine::Session;
+use vectorwaraq_geom::Point;
 
 /// One headless canvas frame on an 800 × 600 window.
-fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui::Event>) {
+fn frame(app: &mut VectorwaraqApp, ctx: &egui::Context, events: Vec<egui::Event>) {
     let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))), events, ..Default::default() };
     let mut out = ctx.run_ui(raw, |ui| show(app, ui));
     out.textures_delta.clear();
@@ -20,8 +20,8 @@ fn button(pos: Pos2, pressed: bool) -> egui::Event {
 
 /// A 400 × 300 document with a 100 pt square at (50, 50), zoomed in to 4× about the square's
 /// centre, with `tool` selected; the frame drawn once.
-fn zoomed_in(tool: &str) -> (VectorcraftApp, egui::Context, vectorcraft_doc::NodeId) {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn zoomed_in(tool: &str) -> (VectorwaraqApp, egui::Context, vectorwaraq_doc::NodeId) {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let id = app.session.execute("shape.rectangle", &json!({"x": 50, "y": 50, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap();
     app.select_tool(tool);
@@ -31,10 +31,10 @@ fn zoomed_in(tool: &str) -> (VectorcraftApp, egui::Context, vectorcraft_doc::Nod
     v.zoom = 4.0;
     v.center = Point::new(100.0, 100.0);
     frame(&mut app, &ctx, vec![]);
-    (app, ctx, vectorcraft_doc::NodeId(id))
+    (app, ctx, vectorwaraq_doc::NodeId(id))
 }
 
-fn center(app: &VectorcraftApp) -> Point {
+fn center(app: &VectorwaraqApp) -> Point {
     app.view().unwrap().center
 }
 
@@ -46,7 +46,7 @@ fn a_move_held_near_the_right_edge_scrolls_the_view_and_carries_the_art() {
     let (mut app, ctx, id) = zoomed_in("selection");
     let view = app.canvas_view().unwrap();
     let rect = view.rect;
-    let left = |app: &VectorcraftApp| app.session.active().unwrap().doc.node(id).unwrap().geometric_bounds().unwrap().x0;
+    let left = |app: &VectorwaraqApp| app.session.active().unwrap().doc.node(id).unwrap().geometric_bounds().unwrap().x0;
     let start = view.to_screen(Point::new(100.0, 100.0));
     frame(&mut app, &ctx, vec![egui::Event::PointerMoved(start), button(start, true)]);
     frame(&mut app, &ctx, vec![egui::Event::PointerMoved(start + vec2(20.0, 0.0))]);
@@ -96,7 +96,7 @@ fn a_rectangle_drag_held_near_the_bottom_edge_keeps_growing() {
     frame(&mut app, &ctx, vec![egui::Event::PointerMoved(edge)]);
     let c0 = center(&app);
     // The bottom of the rectangle drawn so far: the preview in the document.
-    let preview_bottom = |app: &VectorcraftApp| {
+    let preview_bottom = |app: &VectorwaraqApp| {
         let st = app.session.active().unwrap();
         let mut bottom = f64::MIN;
         st.doc.walk(|n| {
@@ -147,7 +147,7 @@ fn a_freehand_stroke_at_the_edge_keeps_the_artwork_stationary() {
     let start = rect.center() - vec2(120.0, 60.0);
     let edge = pos2(rect.right() - 2.0, start.y + 40.0);
     let initial = center(&app);
-    let nodes = |app: &VectorcraftApp| {
+    let nodes = |app: &VectorwaraqApp| {
         let mut count = 0;
         app.session.active().unwrap().doc.walk(|_| count += 1);
         count
@@ -171,7 +171,7 @@ fn selected_zoom_tool_clicks_option_clicks_and_drags_a_marquee() {
     app.session.prefs.animated_zoom = false;
     let rect = app.canvas_view().unwrap().rect;
     let position = rect.center();
-    let zoom = |app: &VectorcraftApp| app.view().unwrap().zoom;
+    let zoom = |app: &VectorwaraqApp| app.view().unwrap().zoom;
     let initial = zoom(&app);
     for pressed in [true, false] {
         frame(&mut app, &ctx, vec![egui::Event::PointerMoved(position), button(position, pressed)]);

@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-/// A test's own folder, made by [`vectorcraft_testkit::temp_dir`] (with its checks against a
+/// A test's own folder, made by [`vectorwaraq_testkit::temp_dir`] (with its checks against a
 /// folder made by someone else) and removed with everything in it when dropped, also when the
 /// test panics. A removal that fails (a file still open) is ignored. Tests that run at the same
 /// time use different tags.
@@ -10,7 +10,7 @@ pub struct TempFolder(PathBuf);
 
 impl TempFolder {
     pub fn new(tag: &str) -> Self {
-        Self(vectorcraft_testkit::temp_dir(tag))
+        Self(vectorwaraq_testkit::temp_dir(tag))
     }
 }
 

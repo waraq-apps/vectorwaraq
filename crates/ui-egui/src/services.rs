@@ -1,5 +1,5 @@
-use craft::platform::clipboard::ClipboardBackend;
-use craft::ui::runtime::pen::PenSource;
+use waraq::platform::clipboard::ClipboardBackend;
+use waraq::ui::runtime::pen::PenSource;
 
 use super::{Arc, Mutex, background, place, print};
 
@@ -15,11 +15,11 @@ pub type ReadHeadFn = Box<dyn Fn(&str, usize) -> Result<Vec<u8>, String>>;
 pub type WriteFn = Box<dyn FnMut(&str, &[u8]) -> Result<(), String>>;
 
 /// A save writer that keeps typed filesystem failures, on either the UI or background thread.
-pub type SaveWriteFn = Arc<dyn Fn(&str, &[u8]) -> vectorcraft_engine::Result<()> + Send + Sync>;
+pub type SaveWriteFn = Arc<dyn Fn(&str, &[u8]) -> vectorwaraq_engine::Result<()> + Send + Sync>;
 
 /// A typed save writer for native files encoded directly into the output.
 pub type SaveStreamFn =
-    Arc<dyn Fn(&str, &mut dyn FnMut(&mut dyn std::io::Write) -> std::io::Result<()>) -> vectorcraft_engine::Result<()> + Send + Sync>;
+    Arc<dyn Fn(&str, &mut dyn FnMut(&mut dyn std::io::Write) -> std::io::Result<()>) -> vectorwaraq_engine::Result<()> + Send + Sync>;
 
 /// Shared, so Background Save and Export can check from a worker thread too.
 pub type ExistsFn = Arc<dyn Fn(&str) -> bool + Send + Sync>;
@@ -78,7 +78,7 @@ pub struct Services {
     pub exists: Option<ExistsFn>,
     /// Files that arrived asynchronously (web drops): (name, bytes).
     pub inbox: Option<Inbox>,
-    /// Web: files the page's script handed over (`window.vectorcraft.openFile`). They open as
+    /// Web: files the page's script handed over (`window.vectorwaraq.openFile`). They open as
     /// automation's.
     pub page_inbox: Option<Inbox>,
     /// Web: trigger a browser download instead of writing a path.
@@ -106,10 +106,10 @@ pub struct Services {
     /// opener opens only `http`, `https` and `mailto` links. Without it the URL goes to egui like
     /// any other link.
     pub open_file_url: Option<RevealFn>,
-    /// Open a file in PhotoCraft where it is installed (desktop: Edit Original of a raster image
+    /// Open a file in PhotoWaraq where it is installed (desktop: Edit Original of a raster image
     /// with Preferences › File Handling › Use System Defaults for Edit Original off); `Ok(false)`
     /// when it isn't. Without it Edit Original uses `open_file`.
-    pub open_in_photocraft: Option<OpenInFn>,
+    pub open_in_photowaraq: Option<OpenInFn>,
     /// Validate a native-picked application before keeping it as the raster editor.
     pub check_application: Option<CheckApplicationFn>,
     /// Launch a native-picked application with one file argument; false only when absent.
@@ -119,13 +119,13 @@ pub struct Services {
     /// once where there are no threads, and a module is checked on the page.
     pub plugin_workers: Option<Box<dyn crate::plugin_runs::Workers>>,
     /// Where Data Recovery keeps its copies when not in a folder (the web's browser storage;
-    /// tests): installed into the session ([`vectorcraft_engine::cmd::recovery`]).
-    pub recovery_store: Option<std::sync::Arc<dyn vectorcraft_engine::cmd::recovery::RecoveryStore>>,
+    /// tests): installed into the session ([`vectorwaraq_engine::cmd::recovery`]).
+    pub recovery_store: Option<std::sync::Arc<dyn vectorwaraq_engine::cmd::recovery::RecoveryStore>>,
     /// File → Print: the system's printers and print queue (desktop), the browser's print dialog
     /// (web). Without it Print saves the job as a PDF.
     pub print: Option<Box<dyn print::PrintService>>,
     /// The macOS menu bar, when the desktop app installed one: the in-window menus are hidden then.
-    pub native_menu: Option<craft::menu::NativeMenu>,
+    pub native_menu: Option<waraq::menu::NativeMenu>,
     /// The density of the display that shows most of the main window, in the window's points
     /// (before UI Scaling) per inch, from the physical size the system reports for that display.
     /// The desktop host keeps it current as the window moves between displays. With Display Print

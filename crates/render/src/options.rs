@@ -208,7 +208,7 @@ impl Default for RenderOptions {
             skip_templates: false,
             hide_templates: false,
             hide_guides: false,
-            tile_edge: vectorcraft_doc::LAYER_COLORS[0].1,
+            tile_edge: vectorwaraq_doc::LAYER_COLORS[0].1,
             guide: ([0x4a, 0xd8, 0xff], false),
             mask_view: None,
             highlight_substitutions: false,
@@ -359,15 +359,15 @@ impl Rendered {
     /// Encode as PNG without metadata (thumbnails, screenshots, embedded rasters; exports use
     /// [`encode`]).
     pub fn to_png(&self) -> Result<Vec<u8>, String> {
-        let img = craft_image_codecs::Image::from_raw(
+        let img = waraq_image_codecs::Image::from_raw(
             self.width,
             self.height,
-            craft_image_codecs::ChannelLayout::Rgba,
-            craft_image_codecs::SampleType::U8,
+            waraq_image_codecs::ChannelLayout::Rgba,
+            waraq_image_codecs::SampleType::U8,
             self.to_straight(),
         )
         .map_err(|e| format!("PNG encoding failed: {e}"))?;
-        craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map_err(|e| format!("PNG encoding failed: {e}"))
     }
     /// Each pixel's grey level and alpha: the Rec. 709 luma of its straight colour, with `bilevel`

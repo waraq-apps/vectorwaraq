@@ -1,4 +1,4 @@
-use vectorcraft_doc::{CharStyle, TextKind, TextObject, WarichuAlign};
+use vectorwaraq_doc::{CharStyle, TextKind, TextObject, WarichuAlign};
 
 use super::SGlyph;
 use crate::shape::Wari;
@@ -45,9 +45,9 @@ impl WariStyle {
 }
 
 /// Warichu Settings Scale as a factor of the size, kept to the range Warichu Settings takes
-/// ([`vectorcraft_doc::text::WARICHU_SCALE`]); 50% when it is not a number.
+/// ([`vectorwaraq_doc::text::WARICHU_SCALE`]); 50% when it is not a number.
 fn scale_factor(percent: f64) -> f64 {
-    let range = vectorcraft_doc::text::WARICHU_SCALE;
+    let range = vectorwaraq_doc::text::WARICHU_SCALE;
     if percent.is_nan() { 0.5 } else { percent.clamp(*range.start(), *range.end()) / 100.0 }
 }
 
@@ -107,7 +107,7 @@ impl WariStyle {
 /// centered across the line on the center of the line's ideographic em box (in vertical type, the
 /// column's center line), the first line above (in vertical type, to the right). Each line is set
 /// along the block by its Alignment; Auto sets the lines as Justify with Last Line Aligned Left
-/// does. These are VectorCraft's own rules for the parts public documentation does not describe.
+/// does. These are VectorWaraq's own rules for the parts public documentation does not describe.
 /// <https://helpx.adobe.com/illustrator/using/formatting-asian-characters.html>
 pub(super) fn warichu(g: &mut [SGlyph], (vertical, whole): (bool, bool), style: impl Fn(&SGlyph) -> WariStyle) {
     let styles: Vec<WariStyle> = g.iter().map(&style).collect();
@@ -197,7 +197,7 @@ fn place_block(g: &mut [SGlyph], s: &WariStyle, (vertical, whole): (bool, bool))
             Some(*sum)
         })
         .collect();
-    let lines = usize::from(s.lines.clamp(*vectorcraft_doc::text::WARICHU_LINES.start(), *vectorcraft_doc::text::WARICHU_LINES.end()))
+    let lines = usize::from(s.lines.clamp(*vectorwaraq_doc::text::WARICHU_LINES.start(), *vectorwaraq_doc::text::WARICHU_LINES.end()))
         .min(clusters.len())
         .max(1);
     let mut starts = vec![0];
@@ -210,7 +210,7 @@ fn place_block(g: &mut [SGlyph], s: &WariStyle, (vertical, whole): (bool, bool))
     let block = rows.iter().map(length).fold(0.0, f64::max);
     let block = if whole && block.is_finite() && block > 0.0 { block.round().max(1.0) } else { block };
     let em = s.size;
-    let gap = if s.gap.is_finite() { s.gap.clamp(0.0, vectorcraft_doc::MAX_COORD) } else { 0.0 };
+    let gap = if s.gap.is_finite() { s.gap.clamp(0.0, vectorwaraq_doc::MAX_COORD) } else { 0.0 };
     let count = rows.len();
     let height = count as f64 * em + count.saturating_sub(1) as f64 * gap;
     let top = -ic * s.parent_size() - height * 0.5;

@@ -1,14 +1,14 @@
 //! `document.open` PDF options `textAs` and `layers`.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeKind;
-use vectorcraft_pdf::TextAs;
-use vectorcraft_testkit::pdf::{PdfPage, first_extra, pdf, pdf_with, pdf_with_catalog};
+use vectorwaraq_doc::NodeKind;
+use vectorwaraq_pdf::TextAs;
+use vectorwaraq_testkit::pdf::{PdfPage, first_extra, pdf, pdf_with, pdf_with_catalog};
 
 use super::*;
 
 fn open(s: &mut Session, bytes: &[u8], extra: Value) -> crate::Result<Value> {
-    let mut p = json!({"name": "art.pdf", "dataBase64": vectorcraft_format::base64_encode(bytes)});
+    let mut p = json!({"name": "art.pdf", "dataBase64": vectorwaraq_format::base64_encode(bytes)});
     if let (Some(o), Value::Object(e)) = (p.as_object_mut(), extra) {
         o.extend(e);
     }
@@ -59,10 +59,10 @@ fn live_texts(s: &Session) -> Vec<String> {
 #[test]
 fn pdf_place_keeps_live_text_from_bytes_and_unlinked_paths() {
     let bytes = live_text_pdf();
-    let dir = vectorcraft_testkit::TempDir::new("pdf-place-live-text");
+    let dir = vectorwaraq_testkit::TempDir::new("pdf-place-live-text");
     let path = dir.join("text.pdf");
     std::fs::write(&path, &bytes).unwrap();
-    for source in [json!({"name": "text.pdf", "dataBase64": vectorcraft_format::base64_encode(&bytes)}), json!({"path": path, "link": false})] {
+    for source in [json!({"name": "text.pdf", "dataBase64": vectorwaraq_format::base64_encode(&bytes)}), json!({"path": path, "link": false})] {
         let mut s = Session::new();
         s.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
         let mut p = source;
@@ -78,7 +78,7 @@ fn pdf_clipboard_paste_keeps_live_text_on_the_selected_page() {
     let bytes = live_text_pdf();
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
-    let r = s.execute("clipboard.importPdf", &json!({"dataBase64": vectorcraft_format::base64_encode(&bytes), "page": 2})).unwrap();
+    let r = s.execute("clipboard.importPdf", &json!({"dataBase64": vectorwaraq_format::base64_encode(&bytes), "page": 2})).unwrap();
     s.execute("edit.paste", &json!({})).unwrap();
     assert_eq!(live_texts(&s), ["Second page"], "{r}");
     assert!(!r["warnings"].to_string().contains("outlines"), "{r}");
@@ -90,7 +90,7 @@ fn pdf_place_honors_explicit_text_outlines() {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let r =
-        s.execute("file.place", &json!({"name": "text.pdf", "dataBase64": vectorcraft_format::base64_encode(&bytes), "textAs": "outlines"})).unwrap();
+        s.execute("file.place", &json!({"name": "text.pdf", "dataBase64": vectorwaraq_format::base64_encode(&bytes), "textAs": "outlines"})).unwrap();
     assert!(live_texts(&s).is_empty());
     assert!(r["warnings"].to_string().contains("outlines"), "{r}");
 }
@@ -128,7 +128,7 @@ fn ai_layer_names_are_read_as_pdf_doc_encoding() {
     };
     let bytes = pdf_with_catalog(&[page], &[r"<< /Type /OCG /Name (Art\205final) >>", "<< /Type /OCG /Name (Notes) >>"], &catalog, None);
     let mut s = Session::new();
-    s.execute("document.open", &json!({"name": "art.ai", "dataBase64": vectorcraft_format::base64_encode(&bytes)})).unwrap();
+    s.execute("document.open", &json!({"name": "art.ai", "dataBase64": vectorwaraq_format::base64_encode(&bytes)})).unwrap();
     let names: Vec<String> = s.active().unwrap().doc.layers.iter().map(|l| l.name.clone().unwrap_or_default()).collect();
     assert_eq!(names, ["Art\u{2013}final", "Notes"]);
 }
@@ -159,7 +159,7 @@ fn exports_that_draw_type_in_a_missing_font_say_it_is_the_fallback_font() {
     assert!(r["warnings"].to_string().contains(&family), "opening lists it: {r}");
     let warned = |s: &mut Session, p: Value| {
         let w = s.execute("document.serialize", &p).unwrap()["warnings"].to_string();
-        w.contains(&family) && w.contains(vectorcraft_text::FALLBACK_FAMILY)
+        w.contains(&family) && w.contains(vectorwaraq_text::FALLBACK_FAMILY)
     };
     for p in [
         json!({"format": "pdf"}),
@@ -173,7 +173,7 @@ fn exports_that_draw_type_in_a_missing_font_say_it_is_the_fallback_font() {
         assert!(warned(&mut s, p.clone()), "{p}");
     }
     // Live SVG type and the native file name the font itself.
-    for p in [json!({"format": "svg", "outlineText": false}), json!({"format": "vectorcraft"}), json!({"format": "txt"})] {
+    for p in [json!({"format": "svg", "outlineText": false}), json!({"format": "vectorwaraq"}), json!({"format": "txt"})] {
         assert!(!warned(&mut s, p.clone()), "{p}");
     }
     let pdf_export = s.execute("document.exportPdf", &json!({})).unwrap();
@@ -186,7 +186,7 @@ fn exports_that_draw_type_in_a_missing_font_say_it_is_the_fallback_font() {
 /// simple TrueType font in WinAnsiEncoding, its program the bundled Source Serif 4's).
 fn carried_font_pdf(content: &str, height: f64) -> Vec<u8> {
     let data = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/fonts/SourceSerif4-Regular.ttf")).unwrap();
-    let face = vectorcraft_text::FontDb::global().face("Source Serif 4", "Regular").unwrap();
+    let face = vectorwaraq_text::FontDb::global().face("Source Serif 4", "Regular").unwrap();
     let widths: Vec<String> =
         (32u8..=126).map(|c| format!("{:.0}", face.advance(face.glyph_for(char::from(c))) * 1000.0 / face.units_per_em())).collect();
     let hex: String = data.iter().map(|b| format!("{b:02x}")).collect();
@@ -208,11 +208,11 @@ fn carried_font_pdf(content: &str, height: f64) -> Vec<u8> {
 /// The glyphs of the active document's type (document space origins) and how many come from fonts
 /// files carried.
 fn glyphs(s: &Session) -> (Vec<kurbo::Point>, usize) {
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let (mut at, mut carried) = (vec![], 0);
     s.doc().unwrap().doc.walk(|n| {
         if let NodeKind::Text(t) = &n.kind {
-            for g in vectorcraft_text::layout(db, t).glyphs {
+            for g in vectorwaraq_text::layout(db, t).glyphs {
                 at.push(t.xf * g.origin);
                 carried += usize::from(db.is_file_font(g.font_id));
             }
@@ -239,8 +239,8 @@ fn type_in_a_font_the_pdf_carries_keeps_its_look_until_edited() {
     let warned = |s: &mut Session| s.execute("document.serialize", &json!({"format": "png"})).unwrap()["warnings"].to_string().contains(&family);
     assert!(!warned(&mut s), "drawn as the file draws it: not substituted");
     // Saved and opened again: the same.
-    let native = s.execute("document.serialize", &json!({"format": "vectorcraft"})).unwrap()["dataBase64"].as_str().unwrap().to_string();
-    s.execute("document.open", &json!({"name": "kept.vectorcraft", "dataBase64": native})).unwrap();
+    let native = s.execute("document.serialize", &json!({"format": "vectorwaraq"})).unwrap()["dataBase64"].as_str().unwrap().to_string();
+    s.execute("document.open", &json!({"name": "kept.vectorwaraq", "dataBase64": native})).unwrap();
     assert_eq!(glyphs(&s), (at.clone(), carried));
     // Edited: the substitute, which exports name, and the font still missing.
     let mut id = None;
@@ -271,10 +271,10 @@ fn type_in_a_font_the_pdf_carries_keeps_its_look_until_edited() {
 
 #[test]
 fn wrapped_carried_font_keeps_pdf_positions_after_native_reopen() {
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let serif = db.face("Source Serif 4", "Regular").unwrap();
-    let fallback = db.face(vectorcraft_text::FALLBACK_FAMILY, "Regular").unwrap();
-    let advance = |face: &vectorcraft_text::FontFace| face.advance(face.glyph_for('H')) / face.units_per_em();
+    let fallback = db.face(vectorwaraq_text::FALLBACK_FAMILY, "Regular").unwrap();
+    let advance = |face: &vectorwaraq_text::FontFace| face.advance(face.glyph_for('H')) / face.units_per_em();
     assert!((advance(&serif) - advance(&fallback)).abs() > 0.01, "fixture must differ from the substitute");
     let content = "BT /F1 24 Tf 20 160 Td (Hamburg Zoo ) Tj ET BT /F1 24 Tf 20 100 Td (Hamburg Zoo ) Tj ET BT /F1 24 Tf 20 40 Td (Hamburg Zoo) Tj ET";
     let bytes = carried_font_pdf(content, 200.0);
@@ -288,8 +288,8 @@ fn wrapped_carried_font_keeps_pdf_positions_after_native_reopen() {
         let mut areas = 0;
         s.doc().unwrap().doc.walk(|n| {
             if let NodeKind::Text(t) = &n.kind {
-                assert!(matches!(t.kind, vectorcraft_doc::TextKind::Area { .. }), "wrapped text must stay one area");
-                assert_eq!(vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t).lines.len(), 3);
+                assert!(matches!(t.kind, vectorwaraq_doc::TextKind::Area { .. }), "wrapped text must stay one area");
+                assert_eq!(vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t).lines.len(), 3);
                 areas += 1;
             }
         });
@@ -302,15 +302,15 @@ fn wrapped_carried_font_keeps_pdf_positions_after_native_reopen() {
         }
     };
     compare(&s);
-    let native = s.execute("document.serialize", &json!({"format": "vectorcraft"})).unwrap()["dataBase64"].as_str().unwrap().to_string();
-    s.execute("document.open", &json!({"name": "wrapped.vectorcraft", "dataBase64": native})).unwrap();
+    let native = s.execute("document.serialize", &json!({"format": "vectorwaraq"})).unwrap()["dataBase64"].as_str().unwrap().to_string();
+    s.execute("document.open", &json!({"name": "wrapped.vectorwaraq", "dataBase64": native})).unwrap();
     compare(&s);
 }
 
-fn owned_font_document(family: &str, width: f64) -> (vectorcraft_doc::Document, vectorcraft_doc::ImageBlob, vectorcraft_doc::NodeId) {
+fn owned_font_document(family: &str, width: f64) -> (vectorwaraq_doc::Document, vectorwaraq_doc::ImageBlob, vectorwaraq_doc::NodeId) {
     use kurbo::{Point, Rect, Shape};
-    use vectorcraft_doc::{CharStyle, Document, FILE_FONT_MIME, FileFont, FileFonts, ImageBlob, Node, TextObject};
-    use vectorcraft_text::{FileFontInfo, FileGlyph, build_file_font};
+    use vectorwaraq_doc::{CharStyle, Document, FILE_FONT_MIME, FileFont, FileFonts, ImageBlob, Node, TextObject};
+    use vectorwaraq_text::{FileFontInfo, FileGlyph, build_file_font};
 
     let info = FileFontInfo { family: family.into(), style: "Regular".into(), ..Default::default() };
     let g = FileGlyph { ch: 'x', outline: Rect::new(0.0, 0.0, width, 700.0).to_path(0.1), advance: width + 100.0 };
@@ -328,17 +328,17 @@ fn owned_font_document(family: &str, width: f64) -> (vectorcraft_doc::Document, 
 /// the same key. Paste must relink its own bytes, including after closing the source tab.
 #[test]
 fn owned_file_fonts_survive_native_open_close_clipboard_undo_and_export() {
-    use vectorcraft_doc::Document;
-    use vectorcraft_text::FontDb;
+    use vectorwaraq_doc::Document;
+    use vectorwaraq_text::FontDb;
 
     const FAMILY: &str = "Native Owned File Font Regression";
     let open_native = |s: &mut Session, doc: &Document| {
-        let bytes = vectorcraft_format::save_file(doc);
-        s.execute("document.open", &json!({"name": "font.vectorcraft", "dataBase64": vectorcraft_format::base64_encode(&bytes)})).unwrap()
+        let bytes = vectorwaraq_format::save_file(doc);
+        s.execute("document.open", &json!({"name": "font.vectorwaraq", "dataBase64": vectorwaraq_format::base64_encode(&bytes)})).unwrap()
     };
     let face_of = |s: &Session, id| {
         let NodeKind::Text(t) = &s.doc().unwrap().doc.node(id).unwrap().kind else { panic!("text") };
-        let g = &vectorcraft_text::layout(FontDb::global(), t).glyphs[0];
+        let g = &vectorwaraq_text::layout(FontDb::global(), t).glyphs[0];
         FontDb::global().face_by_id(g.font_id).unwrap()
     };
     let (a, a_blob, a_id) = owned_font_document(FAMILY, 200.0);
@@ -358,7 +358,7 @@ fn owned_file_fonts_survive_native_open_close_clipboard_undo_and_export() {
     let pasted = s.execute("edit.pasteInPlace", &json!({})).unwrap();
     assert!(pasted["warnings"].as_array().unwrap().is_empty(), "{pasted}");
     assert!(pasted["renamed"].as_array().unwrap().iter().any(|v| v["kind"] == "image" && v["from"] == "chosen"));
-    let id = vectorcraft_doc::NodeId(pasted["ids"][0].as_u64().unwrap());
+    let id = vectorwaraq_doc::NodeId(pasted["ids"][0].as_u64().unwrap());
     assert_eq!(face_of(&s, id).id(), carried);
     assert_eq!(face_of(&s, id).file_data(), b_blob.bytes.as_slice());
     assert_eq!(face_of(&s, a_id).file_data(), a_blob.bytes.as_slice());
@@ -372,14 +372,14 @@ fn owned_file_fonts_survive_native_open_close_clipboard_undo_and_export() {
             let text = exported["text"].as_str().unwrap();
             assert_eq!(text.matches("@font-face").count(), 2, "both distinct owned faces are embedded");
         } else {
-            let bytes = vectorcraft_format::base64_decode(exported["dataBase64"].as_str().unwrap()).unwrap();
+            let bytes = vectorwaraq_format::base64_decode(exported["dataBase64"].as_str().unwrap()).unwrap();
             assert!(bytes.starts_with(b"%PDF-"));
         }
         // SVG may warn that the same CSS description cannot distinguish these two x glyphs.
-        assert!(!exported["warnings"].to_string().contains(vectorcraft_text::FALLBACK_FAMILY), "{exported}");
+        assert!(!exported["warnings"].to_string().contains(vectorwaraq_text::FALLBACK_FAMILY), "{exported}");
     }
-    let saved = s.execute("document.serialize", &json!({"format": "vectorcraft"})).unwrap();
-    s.execute("document.open", &json!({"name": "pasted.vectorcraft", "dataBase64": saved["dataBase64"]})).unwrap();
+    let saved = s.execute("document.serialize", &json!({"format": "vectorwaraq"})).unwrap();
+    s.execute("document.open", &json!({"name": "pasted.vectorwaraq", "dataBase64": saved["dataBase64"]})).unwrap();
     assert_eq!(face_of(&s, id).file_data(), b_blob.bytes.as_slice());
     assert_eq!(face_of(&s, a_id).file_data(), a_blob.bytes.as_slice());
 
@@ -394,26 +394,26 @@ fn owned_file_fonts_survive_native_open_close_clipboard_undo_and_export() {
 /// reuses an equal unbound blob or renames a key occupied by another font.
 #[test]
 fn placed_fonts_keep_owned_bytes_after_resource_reuse_or_name_collision() {
-    use vectorcraft_doc::Document;
-    use vectorcraft_text::FontDb;
+    use vectorwaraq_doc::Document;
+    use vectorwaraq_text::FontDb;
 
     const FAMILY: &str = "Placed Owned Font Regression";
     let (source, expected, _) = owned_font_document(FAMILY, 200.0);
-    let bytes = vectorcraft_format::base64_encode(&vectorcraft_format::save_file(&source));
+    let bytes = vectorwaraq_format::base64_encode(&vectorwaraq_format::save_file(&source));
     for same_bytes in [true, false] {
         let mut host = Document::new(100.0, 100.0);
         let blob = if same_bytes { expected.clone() } else { owned_font_document(FAMILY, 800.0).1 };
         host.images.insert("chosen".into(), blob);
         let mut s = Session::new();
         s.add_document(host, None);
-        let placed = s.execute("file.place", &json!({"name": "font.vectorcraft", "dataBase64": bytes, "link": false})).unwrap();
+        let placed = s.execute("file.place", &json!({"name": "font.vectorwaraq", "dataBase64": bytes, "link": false})).unwrap();
         assert!(placed["warnings"].as_array().unwrap().is_empty(), "{placed}");
         let check = |s: &Session| {
             let db = FontDb::global();
             let mut drawn = 0;
             s.doc().unwrap().doc.walk(|n| {
                 if let NodeKind::Text(t) = &n.kind {
-                    for g in vectorcraft_text::layout(db, t).glyphs {
+                    for g in vectorwaraq_text::layout(db, t).glyphs {
                         assert!(db.is_file_font(g.font_id), "the destination, not a source cache, owns the font");
                         assert_eq!(db.face_by_id(g.font_id).unwrap().file_data(), expected.bytes.as_slice());
                         drawn += 1;
@@ -427,19 +427,19 @@ fn placed_fonts_keep_owned_bytes_after_resource_reuse_or_name_collision() {
         assert_eq!(glyphs(&s).1, 0);
         s.execute("edit.redo", &json!({})).unwrap();
         check(&s);
-        let saved = s.execute("document.serialize", &json!({"format": "vectorcraft"})).unwrap();
-        let reopened = s.execute("document.open", &json!({"name": "placed.vectorcraft", "dataBase64": saved["dataBase64"]})).unwrap();
+        let saved = s.execute("document.serialize", &json!({"format": "vectorwaraq"})).unwrap();
+        let reopened = s.execute("document.open", &json!({"name": "placed.vectorwaraq", "dataBase64": saved["dataBase64"]})).unwrap();
         assert!(reopened["warnings"].as_array().unwrap().is_empty(), "{reopened}");
         check(&s);
     }
 }
 
-fn linked_owned_font_document(family: &str) -> (vectorcraft_doc::Document, vectorcraft_doc::ImageBlob, vectorcraft_doc::NodeId) {
+fn linked_owned_font_document(family: &str) -> (vectorwaraq_doc::Document, vectorwaraq_doc::ImageBlob, vectorwaraq_doc::NodeId) {
     use kurbo::Affine;
-    use vectorcraft_doc::{Document, ImageBlob, LinkInfo, Node, PlacedDocument};
+    use vectorwaraq_doc::{Document, ImageBlob, LinkInfo, Node, PlacedDocument};
 
     let (source, expected, _) = owned_font_document(family, 200.0);
-    let bytes = vectorcraft_format::save_file(&source);
+    let bytes = vectorwaraq_format::save_file(&source);
     let blob = ImageBlob::new("application/json", bytes);
     let key = format!("placed-font-{}", blob.content_key());
     let mut host = Document::new(100.0, 100.0);
@@ -447,7 +447,7 @@ fn linked_owned_font_document(family: &str) -> (vectorcraft_doc::Document, vecto
     host.images.insert(key.clone(), blob);
     let placed = PlacedDocument {
         key,
-        link: LinkInfo::new("/font-placement-regression.vectorcraft"),
+        link: LinkInfo::new("/font-placement-regression.vectorwaraq"),
         bounding: false,
         page_box: Default::default(),
         width: 100.0,
@@ -464,7 +464,7 @@ fn linked_owned_font_document(family: &str) -> (vectorcraft_doc::Document, vecto
 /// text to the host's unrelated font under the same key when reopened.
 #[test]
 fn placed_carried_fonts_survive_break_link_and_older_version_save() {
-    use vectorcraft_text::FontDb;
+    use vectorwaraq_text::FontDb;
 
     for break_link in [true, false] {
         let family = if break_link { "Break Link Owned Font Regression" } else { "Older Save Owned Font Regression" };
@@ -476,15 +476,15 @@ fn placed_carried_fonts_survive_break_link_and_older_version_save() {
             assert_eq!(embedded["embedded"], json!([id.0]), "{embedded}");
             assert_eq!(glyphs(&s).1, 1);
         }
-        let version = if break_link { vectorcraft_format::VERSION } else { vectorcraft_format::PLACED_SINCE - 1 };
-        let saved = s.execute("document.serialize", &json!({"format": "vectorcraft", "version": version, "preview": false})).unwrap();
-        let reopened = s.execute("document.open", &json!({"name": "placed-font.vectorcraft", "dataBase64": saved["dataBase64"]})).unwrap();
+        let version = if break_link { vectorwaraq_format::VERSION } else { vectorwaraq_format::PLACED_SINCE - 1 };
+        let saved = s.execute("document.serialize", &json!({"format": "vectorwaraq", "version": version, "preview": false})).unwrap();
+        let reopened = s.execute("document.open", &json!({"name": "placed-font.vectorwaraq", "dataBase64": saved["dataBase64"]})).unwrap();
         assert!(reopened["warnings"].as_array().unwrap().is_empty(), "{reopened}");
         let db = FontDb::global();
         let mut drawn = 0;
         s.doc().unwrap().doc.walk(|n| {
             if let NodeKind::Text(t) = &n.kind {
-                for g in vectorcraft_text::layout(db, t).glyphs {
+                for g in vectorwaraq_text::layout(db, t).glyphs {
                     assert!(db.is_file_font(g.font_id));
                     assert_eq!(db.face_by_id(g.font_id).unwrap().file_data(), expected.bytes.as_slice(), "{family}");
                     drawn += 1;
@@ -499,7 +499,7 @@ fn placed_carried_fonts_survive_break_link_and_older_version_save() {
 /// Glyphs `a`, `b`, `a` in an unavailable carried font, all named `a` by ToUnicode.
 fn two_glyphs_for_one_character_pdf(content: &str) -> Vec<u8> {
     let data = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/fonts/SourceSerif4-Regular.ttf")).unwrap();
-    let face = vectorcraft_text::FontDb::global().face("Source Serif 4", "Regular").unwrap();
+    let face = vectorwaraq_text::FontDb::global().face("Source Serif 4", "Regular").unwrap();
     let widths: Vec<String> =
         (32u8..=126).map(|c| format!("{:.0}", face.advance(face.glyph_for(char::from(c))) * 1000.0 / face.units_per_em())).collect();
     let hex: String = data.iter().map(|b| format!("{b:02x}")).collect();
@@ -524,7 +524,7 @@ fn two_glyphs_for_one_character_pdf(content: &str) -> Vec<u8> {
 /// The three glyph ink boxes, grouped by x for the TJ fixture or by y for separate lines.
 fn glyph_ink(s: &Session, across: bool) -> Vec<kurbo::Rect> {
     use kurbo::Shape;
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let mut lines: [Option<kurbo::Rect>; 3] = [None; 3];
     let mut add = |path: &kurbo::BezPath| {
         let els = path.elements();
@@ -541,7 +541,7 @@ fn glyph_ink(s: &Session, across: bool) -> Vec<kurbo::Rect> {
         }
     };
     s.doc().unwrap().doc.walk(|n| match &n.kind {
-        NodeKind::Text(t) => vectorcraft_text::layout(db, t).glyphs.iter().for_each(|g| add(&(t.xf * g.outline.clone()))),
+        NodeKind::Text(t) => vectorwaraq_text::layout(db, t).glyphs.iter().for_each(|g| add(&(t.xf * g.outline.clone()))),
         NodeKind::Path { path, .. } => add(&path.to_bezpath()),
         _ => {}
     });
@@ -589,7 +589,7 @@ fn assert_carried_glyph_roundtrip(content: &str, across: bool) {
         }
     };
     close(&s, "opened");
-    let native = s.execute("document.serialize", &json!({"format": "vectorcraft"})).unwrap()["dataBase64"].as_str().unwrap().to_string();
-    s.execute("document.open", &json!({"name": "kept.vectorcraft", "dataBase64": native})).unwrap();
+    let native = s.execute("document.serialize", &json!({"format": "vectorwaraq"})).unwrap()["dataBase64"].as_str().unwrap().to_string();
+    s.execute("document.open", &json!({"name": "kept.vectorwaraq", "dataBase64": native})).unwrap();
     close(&s, "saved and reopened");
 }

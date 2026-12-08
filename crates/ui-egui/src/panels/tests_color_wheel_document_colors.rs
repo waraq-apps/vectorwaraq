@@ -4,15 +4,15 @@
 //! {documentColors}` and the saved setting.
 
 use serde_json::{Value, json};
-use vectorcraft_color::Paint;
-use vectorcraft_engine::Session;
+use vectorwaraq_color::Paint;
+use vectorwaraq_engine::Session;
 
 use super::tests_color_wheel::Panel;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// A rectangle filled with `fill` (any paint `paint.setFill` takes), without a stroke, which
 /// becomes the selection. → its id.
-fn rect(app: &mut VectorcraftApp, x: f64, fill: Value) -> Value {
+fn rect(app: &mut VectorwaraqApp, x: f64, fill: Value) -> Value {
     let id = app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 30, "height": 30})).unwrap()["id"].clone();
     app.run("paint.setFill", fill).unwrap();
     app.run("paint.setStroke", json!({"none": true, "focus": false})).unwrap();
@@ -21,8 +21,8 @@ fn rect(app: &mut VectorcraftApp, x: f64, fill: Value) -> Value {
 
 /// A document with three red rectangles and one blue one (selected), with Show Document Colors on.
 /// → the app, the ids of the red rectangles and the id of the blue one.
-fn app() -> (VectorcraftApp, Vec<Value>, Value) {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> (VectorwaraqApp, Vec<Value>, Value) {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     let reds = (0..3).map(|i| rect(&mut app, 10.0 + 40.0 * i as f64, json!({"color": "#ff0000"}))).collect();
     let blue = rect(&mut app, 130.0, json!({"color": "#0000ff"}));
@@ -40,14 +40,14 @@ fn has(p: &Panel, label: &str) -> bool {
 }
 
 /// The hex value of the one color object `id` uses (its fill: it has no stroke).
-fn fill_of(app: &mut VectorcraftApp, id: &Value) -> String {
+fn fill_of(app: &mut VectorwaraqApp, id: &Value) -> String {
     let r = app.session.execute("recolor.colors", &json!({"ids": [id]})).unwrap();
     assert_eq!(r["colors"].as_array().map(Vec::len), Some(1), "{r}");
     r["colors"][0]["hex"].as_str().unwrap().to_string()
 }
 
 /// The hex of the first listed color used with swatch `swatch`.
-fn used_hex(app: &mut VectorcraftApp, swatch: &str) -> String {
+fn used_hex(app: &mut VectorwaraqApp, swatch: &str) -> String {
     app.session.execute("color.used", &json!({})).unwrap()["colors"]
         .as_array()
         .unwrap()
@@ -59,7 +59,7 @@ fn used_hex(app: &mut VectorcraftApp, swatch: &str) -> String {
         .to_string()
 }
 
-fn undo_len(app: &VectorcraftApp) -> usize {
+fn undo_len(app: &VectorwaraqApp) -> usize {
     app.session.doc().unwrap().history.undo.len()
 }
 
@@ -116,7 +116,7 @@ fn a_click_keeps_a_swatch_link_and_its_tint() {
     p.point(&label(&hex, 1));
     let app = p.app();
     let st = app.session.doc().unwrap();
-    let fill = st.doc.node(vectorcraft_doc::NodeId(blue.as_u64().unwrap())).unwrap().appearance.fill_paint().clone();
+    let fill = st.doc.node(vectorwaraq_doc::NodeId(blue.as_u64().unwrap())).unwrap().appearance.fill_paint().clone();
     let Paint::Solid { swatch, tint, .. } = fill else { panic!("a solid fill, not {fill:?}") };
     assert_eq!(swatch.as_deref(), Some("Ink"));
     assert!((tint - 0.4).abs() < 1e-3, "tint {tint}");
@@ -125,7 +125,7 @@ fn a_click_keeps_a_swatch_link_and_its_tint() {
 /// A click recolors the selected gradient stop, linking it to a color's swatch at its tint.
 #[test]
 fn a_click_recolors_the_selected_gradient_stop() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     app.run("swatch.new", json!({"name": "Ink", "color": {"c": 0, "m": 100, "y": 60, "k": 0}, "spot": true})).unwrap();
     let stops = json!([{"offset": 0, "color": "#000000", "swatch": "Ink", "tint": 40}, {"offset": 1, "color": "#0000ff"}]);
@@ -146,7 +146,7 @@ fn a_click_recolors_the_selected_gradient_stop() {
 /// the freeform fill.
 #[test]
 fn a_click_gives_a_freeform_point_the_color_alone() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     app.run("swatch.new", json!({"name": "Ink", "color": {"c": 0, "m": 100, "y": 60, "k": 0}, "spot": true})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 100, "height": 100})).unwrap();
@@ -212,7 +212,7 @@ fn in_large_art_an_edit_reads_the_colors_again_after_half_a_second() {
 /// that is not a bool, changing nothing.
 #[test]
 fn ui_color_wheel_sets_document_colors() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     assert_eq!(app.run("ui.colorWheel", json!({})).unwrap()["documentColors"], json!(false));
     app.run("ui.colorWheel", json!({"view": "box"})).unwrap();
     let r = app.run("ui.colorWheel", json!({"documentColors": true})).unwrap();

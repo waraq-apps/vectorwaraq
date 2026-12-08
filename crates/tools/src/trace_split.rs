@@ -3,8 +3,8 @@
 //! the document-space geometry here; a drag previews `imageTrace.setView` and commits it as one
 //! undo step.
 use serde_json::json;
-use vectorcraft_doc::{Document, NodeId, NodeKind, Selection, TraceView};
-use vectorcraft_geom::{Affine, Point};
+use vectorwaraq_doc::{Document, NodeId, NodeKind, Selection, TraceView};
+use vectorwaraq_geom::{Affine, Point};
 
 use crate::{Action, Cursor, Mods, ToolContext};
 
@@ -162,7 +162,7 @@ mod tests {
     use super::*;
     use crate::testutil::{cx, paint};
     use std::sync::Arc;
-    use vectorcraft_doc::{ImageObject, Node};
+    use vectorwaraq_doc::{ImageObject, Node};
 
     /// A document with an Image Trace object over a 100 × 50 image placed by `xf`, in `view`.
     fn traced(xf: Affine, view: &str, split: f64) -> (Document, NodeId) {
@@ -227,7 +227,7 @@ mod tests {
             assert!(SplitDrag::hit(&c, Point::new(60.0 + 6.0 / zoom, 40.0), Mods::default()).is_none(), "zoom {zoom}");
             assert!(SplitDrag::hit(&c, on, Mods { alt: true, ..Default::default() }).is_none());
             let mut drag = SplitDrag::hit(&c, on, Mods::default()).unwrap();
-            assert!(drag.drag(&c, on + vectorcraft_geom::Vec2::new(1.0 / zoom, 0.0)).is_empty(), "under the drag threshold");
+            assert!(drag.drag(&c, on + vectorwaraq_geom::Vec2::new(1.0 / zoom, 0.0)).is_empty(), "under the drag threshold");
             assert!(drag.drag(&c, Point::new(f64::NAN, 0.0)).is_empty());
             let out = drag.drag(&c, Point::new(85.0, 300.0));
             assert!(
@@ -247,7 +247,7 @@ mod tests {
     /// object; the rest of the divider still takes a press.
     #[test]
     fn the_center_point_keeps_its_drag_on_the_divider() {
-        use vectorcraft_doc::{Appearance, LiveShape};
+        use vectorwaraq_doc::{Appearance, LiveShape};
         let paint = paint();
         let mut selection = Selection::default();
         let (mut doc, id) = traced(Affine::translate((10.0, 20.0)), "split", 0.5);

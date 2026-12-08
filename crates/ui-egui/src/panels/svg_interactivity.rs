@@ -11,27 +11,27 @@
 
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-use craft::behavior::{IconId, Selection, SelectionChange, keyed};
-use craft::keymap::CommandRef;
-use craft::ui::contract::{
+use waraq::behavior::{IconId, Selection, SelectionChange, keyed};
+use waraq::keymap::CommandRef;
+use waraq::ui::contract::{
     Bind, CollectionEvent, Entry, Politeness, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing, announce,
 };
-use craft::ui::display::{Shade, Text};
-use craft::ui::form::Field;
-use craft::ui::layout_components::Stack;
-use craft::ui::list::{List, ListRow};
-use craft::ui::menu::{Menu, MenuItem, PanelRow};
-use craft::ui::pickers::Select;
-use craft::ui::primitives::SubmitKey;
-use craft::ui::runtime::commands::{CommandState, CommandStates};
-use craft::ui::sections::{FooterAction, FooterBar};
-use craft::ui::text::TextField;
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::Stack;
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::menu::{Menu, MenuItem, PanelRow};
+use waraq::ui::pickers::Select;
+use waraq::ui::primitives::SubmitKey;
+use waraq::ui::runtime::commands::{CommandState, CommandStates};
+use waraq::ui::sections::{FooterAction, FooterBar};
+use waraq::ui::text::TextField;
 use egui::Ui;
 use serde_json::{Value, json};
-use vectorcraft_doc::{NodeId, SVG_EVENTS};
+use vectorwaraq_doc::{NodeId, SVG_EVENTS};
 
 use super::selection_len;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 pub const ID: &str = "svgInteractivity";
 
@@ -82,14 +82,14 @@ pub(crate) fn caption(label: &'static str) -> &'static str {
 }
 
 /// The memoized [`Info`] when it was read for the current document and selection.
-fn cached(app: &VectorcraftApp) -> Option<&Info> {
+fn cached(app: &VectorwaraqApp) -> Option<&Info> {
     let st = app.session.active()?;
     let (((uid, reverts), revision, selection), info) = app.canvas.svg_info.as_ref()?;
     (*uid == st.uid && *reverts == st.reverts && *revision == st.revision && selection == &st.selection.objects).then_some(info)
 }
 
 /// `svgInteractivity.info`, read again only when the document or the selection changes.
-pub(crate) fn info(app: &mut VectorcraftApp) -> Info {
+pub(crate) fn info(app: &mut VectorwaraqApp) -> Info {
     if let Some(v) = cached(app) {
         return v.clone();
     }
@@ -115,12 +115,12 @@ pub(crate) fn info(app: &mut VectorcraftApp) -> Info {
 }
 
 /// The event picked in the panel (the first of [`SVG_EVENTS`] until one is).
-fn picked(app: &VectorcraftApp) -> &'static str {
+fn picked(app: &VectorwaraqApp) -> &'static str {
     let e = app.ui.svg_interactivity_panel.event.as_str();
     SVG_EVENTS.iter().find(|n| **n == e).copied().unwrap_or(SVG_EVENTS[0])
 }
 
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let info = info(app);
     let event = picked(app);
     let events = info.events.as_deref().unwrap_or_default();
@@ -277,13 +277,13 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
 }
 
 /// The panel (≡) menu's rows: Clear Events.
-pub(crate) fn menu_rows(_app: &VectorcraftApp) -> Vec<PanelRow> {
+pub(crate) fn menu_rows(_app: &VectorwaraqApp) -> Vec<PanelRow> {
     vec![PanelRow::Command(CommandRef::new(CLEAR_EVENTS))]
 }
 
 /// Clear Events is on while the objects have events. The panel reads the events each frame it shows; a
 /// panel that is not shown leaves the row off.
-pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
+pub(crate) fn menu_states(app: &VectorwaraqApp, states: &mut CommandStates) {
     let any = cached(app).is_some_and(clearable);
     states.set(CommandRef::new(CLEAR_EVENTS), CommandState::new().enabled(any));
 }
@@ -296,12 +296,12 @@ fn clearable(info: &Info) -> bool {
 
 /// The panel's own `ui.svgInteractivity.*` commands: it has none, because its menu row is the engine
 /// command `svgInteractivity.clearEvents`.
-pub(crate) fn run(_app: &mut VectorcraftApp, _id: &str, _params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn run(_app: &mut VectorwaraqApp, _id: &str, _params: &Value) -> Option<Result<Value, String>> {
     None
 }
 
 /// `ui.javascriptFilesDialog {}`: open the JavaScript Files dialog for the active document.
-pub(crate) fn files_dialog(app: &mut VectorcraftApp, _p: &Value) -> Result<Value, String> {
+pub(crate) fn files_dialog(app: &mut VectorwaraqApp, _p: &Value) -> Result<Value, String> {
     crate::dialogs::javascript_files::open(app)
 }
 
@@ -309,18 +309,18 @@ pub(crate) fn files_dialog(app: &mut VectorcraftApp, _p: &Value) -> Result<Value
 mod tests {
     use super::*;
     use crate::tests::panel_harness::Panel;
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
     #[test]
     fn script_draft_does_not_follow_the_editor_to_other_artwork() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         for name in ["First", "Second"] {
             app.run("file.new", json!({ "name": name, "width": 100, "height": 100 })).unwrap();
             run(&mut app, "shape.rectangle", json!({ "x": 0, "y": 0, "width": 50, "height": 50 }));
         }
         let mut panel = Panel::new(app, show);
         let field = caption("JavaScript:");
-        let multiline = craft::ui::contract::Role::MULTILINE_TEXT_INPUT;
+        let multiline = waraq::ui::contract::Role::MULTILINE_TEXT_INPUT;
         let doc = panel.app().session.active().unwrap().uid;
         panel.click_role(field, multiline);
         panel.type_text("1;");
@@ -349,7 +349,7 @@ mod tests {
         assert_eq!(panel.value_role(field, multiline).as_deref(), Some("3;"));
     }
 
-    fn run(app: &mut VectorcraftApp, id: &str, p: Value) -> Value {
+    fn run(app: &mut VectorwaraqApp, id: &str, p: Value) -> Value {
         app.session.execute(id, &p).unwrap()
     }
 
@@ -360,28 +360,28 @@ mod tests {
         impl Drop for SavedDrawing {
             fn drop(&mut self) {
                 // Clean the task-owned file on both a red baseline unwind and a successful test.
-                let _ = std::fs::remove_file(self.0.join("saved.vectorcraft"));
+                let _ = std::fs::remove_file(self.0.join("saved.vectorwaraq"));
                 let _ = std::fs::remove_dir(&self.0);
             }
         }
         for frame_without_selection in [false, true] {
-            let mut app = VectorcraftApp::new(Session::new(), Default::default());
+            let mut app = VectorwaraqApp::new(Session::new(), Default::default());
             app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
             let id = app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 50, "height": 50})).unwrap()["id"].as_u64().unwrap();
             let saved_script = "saved();\nreturn true;";
             app.run("svgInteractivity.setEvent", json!({"event": SVG_EVENTS[0], "script": saved_script})).unwrap();
             let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-            let dir = std::env::temp_dir().join(format!("vectorcraft-svg-revert-{}-{stamp}-{frame_without_selection}", std::process::id()));
+            let dir = std::env::temp_dir().join(format!("vectorwaraq-svg-revert-{}-{stamp}-{frame_without_selection}", std::process::id()));
             std::fs::create_dir(&dir).unwrap();
             let saved_file = SavedDrawing(dir);
-            let path = saved_file.0.join("saved.vectorcraft");
+            let path = saved_file.0.join("saved.vectorwaraq");
             app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
             app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
             app.run("file.saveAs", json!({"path": path.to_string_lossy()})).unwrap();
             app.run("paint.setFill", json!({"color": "#ff0000"})).unwrap();
             let mut panel = Panel::new(app, show);
             let field = caption("JavaScript:");
-            let multiline = craft::ui::contract::Role::MULTILINE_TEXT_INPUT;
+            let multiline = waraq::ui::contract::Role::MULTILINE_TEXT_INPUT;
             let events = |panel: &Panel| run(&mut panel.app(), "svgInteractivity.info", json!({}))["events"].clone();
             let saved_events = json!([{"event": SVG_EVENTS[0], "script": saved_script}]);
             let discarded = "discarded();\npending();";
@@ -433,12 +433,12 @@ mod tests {
     /// object takes the undone object's id: Enter then gives the new object no event.
     #[test]
     fn an_unfinished_script_does_not_reach_an_object_that_takes_an_undone_objects_id() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         run(&mut app, "file.new", json!({"width": 100, "height": 100}));
         let id = run(&mut app, "shape.rectangle", json!({"x": 0, "y": 0, "width": 50, "height": 50}))["id"].as_u64().unwrap();
         let mut panel = Panel::new(app, show);
         let field = caption("JavaScript:");
-        let multiline = craft::ui::contract::Role::MULTILINE_TEXT_INPUT;
+        let multiline = waraq::ui::contract::Role::MULTILINE_TEXT_INPUT;
         panel.click_role(field, multiline);
         panel.type_text("stale();");
         {
@@ -464,7 +464,7 @@ mod tests {
     /// new copy no event.
     #[test]
     fn an_unfinished_script_does_not_reach_a_copy_that_takes_a_canceled_previews_copy_id() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         run(&mut app, "file.new", json!({"width": 100, "height": 100}));
         let id = run(&mut app, "shape.rectangle", json!({"x": 0, "y": 0, "width": 50, "height": 50}))["id"].as_u64().unwrap();
         app.session.begin_interaction("Duplicate").unwrap();
@@ -473,7 +473,7 @@ mod tests {
         assert!(copy.len() == 1 && copy[0].0 != id, "the preview selects the copy");
         let mut panel = Panel::new(app, show);
         let field = caption("JavaScript:");
-        let multiline = craft::ui::contract::Role::MULTILINE_TEXT_INPUT;
+        let multiline = waraq::ui::contract::Role::MULTILINE_TEXT_INPUT;
         panel.click_role(field, multiline);
         panel.type_text("stale();");
         {
@@ -495,16 +495,16 @@ mod tests {
 
     #[test]
     fn enter_applies_the_event_script_and_shift_enter_adds_a_line() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         run(&mut app, "file.new", json!({"width": 100, "height": 100}));
         run(&mut app, "shape.rectangle", json!({"x": 0, "y": 0, "width": 50, "height": 50}));
         let mut panel = Panel::new(app, show);
 
-        panel.click_role(caption("JavaScript:"), craft::ui::contract::Role::MULTILINE_TEXT_INPUT);
+        panel.click_role(caption("JavaScript:"), waraq::ui::contract::Role::MULTILINE_TEXT_INPUT);
         panel.type_text("1;");
         panel.key(egui::Key::Enter, egui::Modifiers::SHIFT);
         panel.type_text("2;");
-        let events = |app: &mut VectorcraftApp| run(app, "svgInteractivity.info", json!({}))["events"].clone();
+        let events = |app: &mut VectorwaraqApp| run(app, "svgInteractivity.info", json!({}))["events"].clone();
         assert_eq!(events(&mut panel.app()), json!([]), "the script is still a draft");
 
         panel.key(egui::Key::Enter, egui::Modifiers::NONE);
@@ -515,7 +515,7 @@ mod tests {
     // alongside change the language the labels are drawn in.)
     #[test]
     fn panel_lists_the_selections_events() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         run(&mut app, "file.new", json!({"width": 100, "height": 100}));
         let mut panel = Panel::new(app, show);
         panel.frame();
@@ -549,7 +549,7 @@ mod tests {
 
     #[test]
     fn keyboard_selection_edits_and_removes_the_chosen_event() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         run(&mut app, "file.new", json!({"width": 100, "height": 100}));
         run(&mut app, "shape.rectangle", json!({"x": 0, "y": 0, "width": 50, "height": 50}));
         run(&mut app, "svgInteractivity.setEvent", json!({"event": "onclick", "script": "1;"}));
@@ -594,7 +594,7 @@ mod tests {
 
     #[test]
     fn picking_an_event_reveals_its_row_in_a_short_panel() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         run(&mut app, "file.new", json!({ "width": 100, "height": 100 }));
         run(&mut app, "shape.rectangle", json!({ "x": 0, "y": 0, "width": 50, "height": 50 }));
         for (i, event) in SVG_EVENTS.into_iter().enumerate() {
@@ -616,7 +616,7 @@ mod tests {
 
     /// A rectangle with two events, `onclick: 1;` and `onmouseover: 2;`, in the panel.
     fn two_events() -> Panel {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         run(&mut app, "file.new", json!({"width": 100, "height": 100}));
         run(&mut app, "shape.rectangle", json!({"x": 0, "y": 0, "width": 50, "height": 50}));
         run(&mut app, "svgInteractivity.setEvent", json!({"event": "onclick", "script": "1;"}));
@@ -675,7 +675,7 @@ mod tests {
         assert!(panel.menu_item_enabled(tl!("Remove Event")));
         panel.key(egui::Key::Escape, egui::Modifiers::NONE);
         panel.frame();
-        assert!(!panel.shows_role(tl!("Remove Event"), craft::ui::contract::Role::MENU_ITEM));
+        assert!(!panel.shows_role(tl!("Remove Event"), waraq::ui::contract::Role::MENU_ITEM));
         assert!(panel.focused("onmouseover: 2;"), "Escape gives focus back to the row");
 
         // Enter runs the menu's first row, Remove Event, announced in that frame like the footer's.
@@ -695,7 +695,7 @@ mod tests {
 
     #[test]
     fn row_menu_closes_when_artwork_selection_changes_in_the_same_document() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         run(&mut app, "file.new", json!({"width": 100, "height": 100}));
         let ids = [0, 20, 40, 60].map(|x| run(&mut app, "shape.rectangle", json!({"x": x, "y": 0, "width": 10, "height": 10}))["id"].clone());
         run(&mut app, "svgInteractivity.setEvent", json!({"ids": ids, "event": "onclick", "script": "1;"}));
@@ -704,7 +704,7 @@ mod tests {
         run(&mut app, "select.set", first.clone());
         let mut panel = Panel::new(app, show);
         let item = tl!("Remove Event");
-        let role = craft::ui::contract::Role::MENU_ITEM;
+        let role = waraq::ui::contract::Role::MENU_ITEM;
         panel.secondary_click("onclick: 1;");
         assert!(panel.menu_item_enabled(item));
 
@@ -726,10 +726,10 @@ mod tests {
     #[test]
     fn row_menu_closes_when_a_new_object_takes_an_undone_objects_id() {
         let item = tl!("Remove Event");
-        let role = craft::ui::contract::Role::MENU_ITEM;
+        let role = waraq::ui::contract::Role::MENU_ITEM;
         let rectangle = json!({"x": 0, "y": 0, "width": 50, "height": 50});
         let onclick = json!({"event": "onclick", "script": "1;"});
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         run(&mut app, "file.new", json!({"width": 100, "height": 100}));
         let id = run(&mut app, "shape.rectangle", rectangle.clone())["id"].clone();
         run(&mut app, "svgInteractivity.setEvent", onclick.clone());
@@ -755,8 +755,8 @@ mod tests {
     #[test]
     fn row_menu_closes_when_a_new_copy_takes_a_canceled_previews_copy_id() {
         let item = tl!("Remove Event");
-        let role = craft::ui::contract::Role::MENU_ITEM;
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let role = waraq::ui::contract::Role::MENU_ITEM;
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         run(&mut app, "file.new", json!({"width": 100, "height": 100}));
         run(&mut app, "shape.rectangle", json!({"x": 0, "y": 0, "width": 50, "height": 50}));
         run(&mut app, "svgInteractivity.setEvent", json!({"event": "onclick", "script": "1;"}));
@@ -786,7 +786,7 @@ mod tests {
         assert!(panel.menu_item_enabled(tl!("Remove Event")));
         run(&mut panel.app(), "svgInteractivity.removeEvent", json!({"event": "onmouseover"}));
         panel.frame();
-        assert!(!panel.shows_role(tl!("Remove Event"), craft::ui::contract::Role::MENU_ITEM));
+        assert!(!panel.shows_role(tl!("Remove Event"), waraq::ui::contract::Role::MENU_ITEM));
 
         // A second document whose object has the same event: switching to it shows a row of the same
         // name, which the menu must not carry over to.
@@ -803,6 +803,6 @@ mod tests {
         panel.app().run("window.nextDocument", json!({})).unwrap();
         panel.frame();
         assert!(panel.shows("onclick: 1;"), "the other document lists the same event");
-        assert!(!panel.shows_role(tl!("Remove Event"), craft::ui::contract::Role::MENU_ITEM));
+        assert!(!panel.shows_role(tl!("Remove Event"), waraq::ui::contract::Role::MENU_ITEM));
     }
 }

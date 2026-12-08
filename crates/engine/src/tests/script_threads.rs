@@ -234,7 +234,7 @@ fn a_story_range_is_stale_after_another_change_to_the_story() {
 #[test]
 fn a_story_range_made_before_file_revert_is_stale_even_when_the_text_is_the_same() {
     let (mut s, _, _) = threaded(STORY);
-    let path = std::env::temp_dir().join(format!("vc-story-revert-{}.vectorcraft", std::process::id()));
+    let path = std::env::temp_dir().join(format!("vc-story-revert-{}.vectorwaraq", std::process::id()));
     s.execute("document.save", &json!({"path": path.to_string_lossy()})).unwrap();
     let out = log(
         &mut s,
@@ -625,7 +625,7 @@ fn a_break_at_a_paragraph_start_numbers_the_later_story_from_one() {
     let numbers = |s: &Session, id: NodeId| {
         let Some(NodeKind::Text(t)) = s.active().unwrap().doc.node(id).map(|n| &n.kind) else { panic!("text") };
         assert!(!t.first_para_continues, "every frame starts a paragraph");
-        vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t).markers.iter().map(|m| m.text.clone()).collect::<Vec<_>>()
+        vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t).markers.iter().map(|m| m.text.clone()).collect::<Vec<_>>()
     };
     let first = numbers(&s, ids[0]);
     assert!(!first.is_empty() && !numbers(&s, ids[1]).is_empty(), "the first two frames hold items");

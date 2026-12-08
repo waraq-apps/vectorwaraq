@@ -6,17 +6,17 @@
 //! command's parameters). The live effect's dialog shows the same rows but Keep Original
 //! ([`screen_params`]).
 
-use craft::ui::contract::Bind;
-use craft::ui::dialog::DialogId;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
-use craft::ui::runtime::env::{Label, UnitKind};
-use craft::ui::value_drag::SliderScale;
+use waraq::ui::contract::Bind;
+use waraq::ui::dialog::DialogId;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::runtime::env::{Label, UnitKind};
+use waraq::ui::value_drag::SliderScale;
 use serde_json::{Value, json};
 
 use super::form::{fields_of, json_of};
 use super::host::{HeldOptions, open_held_with};
 use super::preview::LivePreview;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The command Vector Halftone runs, and the key of its dialog.
 pub(crate) const CMD: &str = "object.vectorHalftone";
@@ -96,7 +96,7 @@ pub(crate) fn screen_params(live: bool, fields: &DialogFields) -> Vec<Param> {
 }
 
 /// Opens Object › Vector Halftone, previewing from its first frame.
-pub(crate) fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let ctx = app.ui_ctx.clone().ok_or("no window")?;
     let document = app.session.active().map(|doc| (doc.uid, doc.reverts)).ok_or("no document")?;
     let defaults = fields();
@@ -111,7 +111,7 @@ pub(crate) fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
             None => dialog,
         }
     });
-    let ok = |app: &mut VectorcraftApp, result: &ParamResult| {
+    let ok = |app: &mut VectorwaraqApp, result: &ParamResult| {
         let open = app.effect_dialogs.halftone.as_ref().ok_or("the dialog is closed")?;
         if !open.in_source(app) {
             let why = if open.reverted(app) {
@@ -129,7 +129,7 @@ pub(crate) fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
         }
         done.map(|_| ())
     };
-    let cancel: Box<dyn FnOnce(&mut VectorcraftApp)> = Box::new(|app| {
+    let cancel: Box<dyn FnOnce(&mut VectorwaraqApp)> = Box::new(|app| {
         if let Some(open) = app.effect_dialogs.halftone.take()
             && open.in_source(app)
             && owns_preview(app)
@@ -156,11 +156,11 @@ pub(crate) fn command_params(fields: &DialogFields) -> serde_json::Map<String, V
 /// Whether the stored style is a named one, which sets the shape and the angle; Custom, no style
 /// and a style this build does not know keep the stored Shape and Angle, so their rows show.
 fn named_style(fields: &DialogFields) -> bool {
-    matches!(fields.text("style").and_then(vectorcraft_effects::addons::halftone::style), Some(Some(_)))
+    matches!(fields.text("style").and_then(vectorwaraq_effects::addons::halftone::style), Some(Some(_)))
 }
 
 /// Runs or ends the open dialog's preview for this frame.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some(mut open) = app.effect_dialogs.halftone.take() else { return };
     if !open.in_source(app) {
         open.preview = LivePreview::default();
@@ -183,7 +183,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
 }
 
 /// Whether the open Object → Vector Halftone dialog is showing its temporary dot group.
-pub(crate) fn previewing(app: &VectorcraftApp) -> bool {
+pub(crate) fn previewing(app: &VectorwaraqApp) -> bool {
     let Some(open) = app.effect_dialogs.halftone.as_ref() else { return false };
     open.in_source(app)
         && owns_preview(app)
@@ -191,25 +191,25 @@ pub(crate) fn previewing(app: &VectorcraftApp) -> bool {
 }
 
 impl Open {
-    fn in_source(&self, app: &VectorcraftApp) -> bool {
+    fn in_source(&self, app: &VectorwaraqApp) -> bool {
         app.session.active().is_some_and(|doc| (doc.uid, doc.reverts) == self.document)
     }
 
     /// Whether the active drawing is the opening one, reverted since the dialog opened.
-    fn reverted(&self, app: &VectorcraftApp) -> bool {
+    fn reverted(&self, app: &VectorwaraqApp) -> bool {
         let (uid, reverts) = self.document;
         app.session.active().is_some_and(|doc| doc.uid == uid && doc.reverts != reverts)
     }
 }
 
-fn owns_preview(app: &VectorcraftApp) -> bool {
+fn owns_preview(app: &VectorwaraqApp) -> bool {
     app.session.active().and_then(|st| st.interaction.as_ref()?.preview.as_ref()).is_some_and(|(cmd, _)| cmd == CMD)
 }
 
 #[cfg(test)]
 mod tests {
     use serde_json::json;
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
     use super::*;
     use crate::tests::panel_harness::Panel;
@@ -218,15 +218,15 @@ mod tests {
 
     /// A panel over a saved drawing of one black ellipse, with Vector Halftone open on it. The
     /// directory holds the saved file.
-    fn open_on_a_saved_drawing(tag: &str) -> (Panel, vectorcraft_testkit::TempDir) {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    fn open_on_a_saved_drawing(tag: &str) -> (Panel, vectorwaraq_testkit::TempDir) {
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app.run("shape.ellipse", json!({"x": 50, "y": 50, "width": 120, "height": 100})).unwrap();
         app.run("paint.setFill", json!({"color": "#000000"})).unwrap();
-        let dir = vectorcraft_testkit::TempDir::new(tag);
+        let dir = vectorwaraq_testkit::TempDir::new(tag);
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
         let mut panel = Panel::new(app, crate::tests::picks::dialogs);
         open_dialog(&mut panel);
         (panel, dir)
@@ -254,7 +254,7 @@ mod tests {
 
     /// Reverts the drawing to its saved copy and selects the restored ellipse again; returns the
     /// restored document and its undo depth.
-    fn revert_and_reselect(panel: &mut Panel) -> (std::sync::Arc<vectorcraft_doc::Document>, usize) {
+    fn revert_and_reselect(panel: &mut Panel) -> (std::sync::Arc<vectorwaraq_doc::Document>, usize) {
         let mut app = panel.app();
         app.run("file.revert", json!({"confirmed": true})).unwrap();
         app.run("select.all", json!({})).unwrap();
@@ -262,7 +262,7 @@ mod tests {
         (st.doc.clone(), st.history.undo.len())
     }
 
-    fn doc(panel: &Panel) -> std::sync::Arc<vectorcraft_doc::Document> {
+    fn doc(panel: &Panel) -> std::sync::Arc<vectorwaraq_doc::Document> {
         panel.app().session.doc().unwrap().doc.clone()
     }
 
@@ -275,7 +275,7 @@ mod tests {
         let id = id(panel);
         let held = panel.app().dialogs().unwrap().with(|h| h.held_state(id));
         assert!(
-            matches!(&held, Some(craft::ui::dialog::HeldOk::Refused(reason)) if reason.as_str() == REVERTED),
+            matches!(&held, Some(waraq::ui::dialog::HeldOk::Refused(reason)) if reason.as_str() == REVERTED),
             "OK is refused for the revert, the held state is {held:?}"
         );
         assert!(panel.app().any_dialog_open(), "the dialog stays open with the refusal");

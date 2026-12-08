@@ -1,18 +1,18 @@
 use std::collections::BTreeSet;
 
-use craft::behavior::CanvasView;
-use craft::ui::primitives::textures::{CachedTexture, TextureState};
+use waraq::behavior::CanvasView;
+use waraq::ui::primitives::textures::{CachedTexture, TextureState};
 use egui::{Color32, Pos2, Shape, pos2, vec2};
 use serde_json::json;
-use vectorcraft_engine::Session;
-use vectorcraft_geom::{Point, Rect};
+use vectorwaraq_engine::Session;
+use vectorwaraq_geom::{Point, Rect};
 
 use super::*;
 use crate::menus::{Node, enabled};
 
 /// An app with `n` new 400 × 300 pt documents, the last one current.
-fn app_with(n: usize) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app_with(n: usize) -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     for _ in 0..n {
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     }
@@ -32,12 +32,12 @@ fn commands(nodes: &[Node]) -> Vec<(&str, &str, &serde_json::Value)> {
 
 /// One headless frame of the canvas panel's body (the tabs and the canvas or panes) on a
 /// 1200 × 800 window → the shapes it drew, `Shape::Vec`s flattened.
-fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui::Event>) -> Vec<Shape> {
+fn frame(app: &mut VectorwaraqApp, ctx: &egui::Context, events: Vec<egui::Event>) -> Vec<Shape> {
     frame_in(app, ctx, events, vec2(1200.0, 800.0))
 }
 
 /// [`frame`] on a window `size` points large.
-fn frame_in(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui::Event>, size: egui::Vec2) -> Vec<Shape> {
+fn frame_in(app: &mut VectorwaraqApp, ctx: &egui::Context, events: Vec<egui::Event>, size: egui::Vec2) -> Vec<Shape> {
     let raw =
         egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, size)), max_texture_side: Some(8192), events, ..Default::default() };
     let mut out = ctx.run_ui(raw, |ui| app.canvas_area(ui));
@@ -70,12 +70,12 @@ fn button(pos: Pos2, pressed: bool) -> egui::Event {
 }
 
 /// The documents' indices in the panes the last frame drew, and the panes.
-fn panes(app: &VectorcraftApp) -> (Vec<usize>, Vec<egui::Rect>) {
+fn panes(app: &VectorwaraqApp) -> (Vec<usize>, Vec<egui::Rect>) {
     app.canvas.panes.last.iter().map(|(w, r)| (w.0, *r)).unzip()
 }
 
 /// One headless frame of the canvas panel's body as [`frame`] runs it → the whole output.
-fn run_out(app: &mut VectorcraftApp, ctx: &egui::Context) -> egui::FullOutput {
+fn run_out(app: &mut VectorwaraqApp, ctx: &egui::Context) -> egui::FullOutput {
     let raw = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(1200.0, 800.0))),
         max_texture_side: Some(8192),
@@ -85,14 +85,14 @@ fn run_out(app: &mut VectorcraftApp, ctx: &egui::Context) -> egui::FullOutput {
 }
 
 /// Window `w`'s view as the pane body shows it, in its art area.
-fn pane_view(app: &VectorcraftApp, w: Win) -> CanvasView {
+fn pane_view(app: &VectorwaraqApp, w: Win) -> CanvasView {
     let v = *crate::doc_windows::view(app, w).unwrap();
     v.canvas(app.ui_scaling(), v.rect)
 }
 
 /// Whether window `w`'s 400 × 300 artboard is fitted to its pane: the view's extent of it lies in
 /// the art area and, with the fit margin on both sides, fills it along one axis.
-fn fits(app: &VectorcraftApp, w: Win) -> bool {
+fn fits(app: &VectorwaraqApp, w: Win) -> bool {
     let Some(v) = crate::doc_windows::view(app, w) else { return false };
     let extent = pane_view(app, w).extent(Rect::new(0.0, 0.0, 400.0, 300.0));
     let margin = 2.0 * FIT_MARGIN as f32;
@@ -104,16 +104,16 @@ fn fits(app: &VectorcraftApp, w: Win) -> bool {
 }
 
 /// The source of window `w`'s pane picture, as the pane body builds it.
-fn pane_source(app: &mut VectorcraftApp, ctx: &egui::Context, w: Win) -> PaneSource {
+fn pane_source(app: &mut VectorwaraqApp, ctx: &egui::Context, w: Win) -> PaneSource {
     let view = pane_view(app, w);
     // Through the document's own color settings, as `pane` draws it.
-    let cms = vectorcraft_engine::cmd::colormgmt::doc_cms(&app.session.documents()[w.0].doc);
-    vectorcraft_color::cms::with_active(cms, || PaneSource::new(app, ctx, w, &view)).expect("the window's document is open")
+    let cms = vectorwaraq_engine::cmd::colormgmt::doc_cms(&app.session.documents()[w.0].doc);
+    vectorwaraq_color::cms::with_active(cms, || PaneSource::new(app, ctx, w, &view)).expect("the window's document is open")
 }
 
 /// What the thumbnails hold for document `uid`'s picture in the pane of `w`, asked without
 /// starting a render.
-fn picture_of(app: &mut VectorcraftApp, ctx: &egui::Context, w: Win, uid: u64) -> TextureState {
+fn picture_of(app: &mut VectorwaraqApp, ctx: &egui::Context, w: Win, uid: u64) -> TextureState {
     let view = pane_view(app, w);
     let source = pane_source(app, ctx, w);
     let thumbs = thumbnails(ctx);
@@ -125,7 +125,7 @@ fn picture_of(app: &mut VectorcraftApp, ctx: &egui::Context, w: Win, uid: u64) -
 }
 
 /// Whether the thumbnails show something for document `uid`, asked through the pane of `w`.
-fn has_picture(app: &mut VectorcraftApp, ctx: &egui::Context, w: Win, uid: u64) -> bool {
+fn has_picture(app: &mut VectorwaraqApp, ctx: &egui::Context, w: Win, uid: u64) -> bool {
     picture_of(app, ctx, w, uid).shown().is_some()
 }
 
@@ -134,11 +134,11 @@ fn has_picture(app: &mut VectorcraftApp, ctx: &egui::Context, w: Win, uid: u64) 
 /// once read. The test context runs the pictures' renders in line ([`crate::testing::ui_context`]), so a picture asked
 /// for in one frame is ready and uploaded within [`READY_FRAMES`] frames on every run.
 fn wait_ready(
-    app: &mut VectorcraftApp,
+    app: &mut VectorwaraqApp,
     ctx: &egui::Context,
     w: Win,
     seed: Vec<egui::TexturesDelta>,
-    run: &mut dyn FnMut(&mut VectorcraftApp) -> egui::FullOutput,
+    run: &mut dyn FnMut(&mut VectorwaraqApp) -> egui::FullOutput,
 ) -> (CachedTexture, (Vec<Color32>, [usize; 2])) {
     let uid = app.session.documents()[w.0].uid;
     let mut uploads = seed;
@@ -173,7 +173,7 @@ fn uploaded(uploads: &[egui::TexturesDelta], id: egui::TextureId) -> (Vec<Color3
 }
 
 /// Drop every picture and pane the panes hold, so the next frames make them again.
-fn forget(app: &mut VectorcraftApp, ctx: &egui::Context) {
+fn forget(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     app.canvas.panes.clear();
     thumbnails(ctx).retain(ctx, |_| false);
 }
@@ -181,11 +181,11 @@ fn forget(app: &mut VectorcraftApp, ctx: &egui::Context) {
 /// The RGB of the middle pixel of the picture window `(i, 1)`'s pane shows once it has arrived;
 /// `seed` holds the uploads of frames already run and `run` runs the frames until then.
 fn pane_middle(
-    app: &mut VectorcraftApp,
+    app: &mut VectorwaraqApp,
     ctx: &egui::Context,
     i: usize,
     seed: Vec<egui::TexturesDelta>,
-    run: &mut dyn FnMut(&mut VectorcraftApp) -> egui::FullOutput,
+    run: &mut dyn FnMut(&mut VectorwaraqApp) -> egui::FullOutput,
 ) -> [u8; 3] {
     let (_, (pixels, [w, h])) = wait_ready(app, ctx, (i, 1), seed, run);
     let p = pixels[h / 2 * w + w / 2];
@@ -193,7 +193,7 @@ fn pane_middle(
 }
 
 /// One headless frame that draws only window `w`'s pane, in a 600 × 400 cell → the whole output.
-fn pane_out(app: &mut VectorcraftApp, ctx: &egui::Context, w: Win) -> egui::FullOutput {
+fn pane_out(app: &mut VectorwaraqApp, ctx: &egui::Context, w: Win) -> egui::FullOutput {
     let raw = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))),
         max_texture_side: Some(8192),
@@ -206,7 +206,7 @@ fn pane_out(app: &mut VectorcraftApp, ctx: &egui::Context, w: Win) -> egui::Full
 
 /// A document with a 50% red rectangle over most of its artboard and a second window of it, the first window
 /// floating beside the current one → the app.
-fn translucent_in_two_windows() -> VectorcraftApp {
+fn translucent_in_two_windows() -> VectorwaraqApp {
     let mut app = app_with(1);
     let half = app.run("shape.rectangle", json!({"x": 50, "y": 50, "width": 300, "height": 200})).unwrap()["id"].clone();
     app.run("paint.setFill", json!({"ids": [half], "color": "#ff0000"})).unwrap();
@@ -347,7 +347,7 @@ fn tile_refuses_a_layout_it_does_not_have() {
 #[test]
 fn the_tile_items_check_the_layout_the_panes_show() {
     let mut app = app_with(3);
-    let checked = |app: &VectorcraftApp, layout: Option<&str>| {
+    let checked = |app: &VectorwaraqApp, layout: Option<&str>| {
         let p = layout.map_or(serde_json::Value::Null, |l| json!({"layout": l}));
         crate::menus::checked(app, "window.arrange.tile", &p)
     };
@@ -431,7 +431,7 @@ fn tile_shows_a_pane_for_each_document_fitted_to_it() {
 }
 
 /// One headless frame at `time` seconds as the app runs it: the tabs and the panes draw.
-fn timed_frame(app: &mut VectorcraftApp, ctx: &egui::Context, time: Option<f64>, events: Vec<egui::Event>) -> egui::FullOutput {
+fn timed_frame(app: &mut VectorwaraqApp, ctx: &egui::Context, time: Option<f64>, events: Vec<egui::Event>) -> egui::FullOutput {
     let raw = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(1200.0, 800.0))),
         max_texture_side: Some(8192),
@@ -445,13 +445,13 @@ fn timed_frame(app: &mut VectorcraftApp, ctx: &egui::Context, time: Option<f64>,
 }
 
 /// [`timed_frame`] without a time. → the cursor.
-fn app_frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui::Event>) -> egui::CursorIcon {
+fn app_frame(app: &mut VectorwaraqApp, ctx: &egui::Context, events: Vec<egui::Event>) -> egui::CursorIcon {
     timed_frame(app, ctx, None, events).platform_output.cursor_icon
 }
 
 /// Two 400 × 300 pt documents tiled side by side: the first, current, holds a selected 100 pt
 /// square at 50, 50 and the second a 50 pt square at 300, 230. The Selection tool is chosen.
-fn tiled_pair() -> (VectorcraftApp, egui::Context) {
+fn tiled_pair() -> (VectorwaraqApp, egui::Context) {
     let mut app = app_with(0);
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("shape.rectangle", json!({"x": 50, "y": 50, "width": 100, "height": 100})).unwrap();
@@ -469,7 +469,7 @@ fn tiled_pair() -> (VectorcraftApp, egui::Context) {
 
 /// Press on document point `at` on the canvas and move the pointer 20 × 10 points, still on the
 /// canvas: the Selection tool moves the art under it.
-fn grab(app: &mut VectorcraftApp, ctx: &egui::Context, at: Point) {
+fn grab(app: &mut VectorwaraqApp, ctx: &egui::Context, at: Point) {
     let p = app.canvas_view().unwrap().to_screen(at);
     app_frame(app, ctx, vec![egui::Event::PointerMoved(p), button(p, true)]);
     app_frame(app, ctx, vec![egui::Event::PointerMoved(p + vec2(20.0, 10.0))]);
@@ -477,18 +477,18 @@ fn grab(app: &mut VectorcraftApp, ctx: &egui::Context, at: Point) {
 }
 
 /// Window `w`'s pane: the screen point that shows document point `at` in it, and the pane.
-fn in_pane(app: &VectorcraftApp, _ctx: &egui::Context, w: Win, at: Point) -> (Pos2, egui::Rect) {
+fn in_pane(app: &VectorwaraqApp, _ctx: &egui::Context, w: Win, at: Point) -> (Pos2, egui::Rect) {
     let (_, cell) = app.canvas.panes.last.iter().copied().find(|(o, _)| *o == w).unwrap();
     (pane_view(app, w).to_screen(at), cell)
 }
 
 /// How many objects document `i`'s first layer holds.
-fn objects(app: &VectorcraftApp, i: usize) -> usize {
+fn objects(app: &VectorwaraqApp, i: usize) -> usize {
     app.session.documents()[i].doc.layers[0].children().map_or(0, Vec::len)
 }
 
 /// The bounds of the one object selected in the current document.
-fn selected_bounds(app: &VectorcraftApp) -> Rect {
+fn selected_bounds(app: &VectorwaraqApp) -> Rect {
     let st = app.session.active().unwrap();
     assert_eq!(st.selection.objects.len(), 1, "one object is selected");
     st.doc.node(st.selection.objects[0]).unwrap().geometric_bounds().unwrap()
@@ -636,7 +636,7 @@ fn art_carried_through_a_tab_drops_into_a_third_documents_pane() {
     timed_frame(&mut app, &ctx, Some(0.2), vec![egui::Event::PointerMoved(tabs[2].center())]);
     timed_frame(&mut app, &ctx, Some(0.25), vec![]);
     // A tab under a drag becomes current after the pointer rests the tooltip delay (cv.F23).
-    timed_frame(&mut app, &ctx, Some(0.3 + craft::ui::contract::tooltip::DELAY), vec![]);
+    timed_frame(&mut app, &ctx, Some(0.3 + waraq::ui::contract::tooltip::DELAY), vec![]);
     assert_eq!(app.session.active_index(), Some(2), "holding the art over the third tab makes that document current");
     timed_frame(&mut app, &ctx, Some(1.0), vec![]);
     let (drop, _) = in_pane(&app, &ctx, (1, 1), Point::new(150.0, 100.0));
@@ -696,7 +696,7 @@ fn consolidate_all_windows_shows_one_document_again() {
 #[test]
 fn arrange_items_follow_the_open_documents() {
     let mut app = app_with(0);
-    let items = |app: &VectorcraftApp| (enabled(app, "window.arrange.tile"), enabled(app, "window.arrange.consolidateAllWindows"));
+    let items = |app: &VectorwaraqApp| (enabled(app, "window.arrange.tile"), enabled(app, "window.arrange.consolidateAllWindows"));
     assert_eq!(items(&app), (false, false), "no document");
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     assert_eq!(items(&app), (false, false), "one document");
@@ -782,7 +782,7 @@ fn other_panes_draw_their_guides_and_selected_objects() {
     let st = &app.session.documents()[0];
     let mut tokens = None;
     crate::testing::ui_context()
-        .run_ui(Default::default(), |ui| tokens = Some(craft::theme::Tokens::clone(Env::of(ui).tokens.tokens())))
+        .run_ui(Default::default(), |ui| tokens = Some(waraq::theme::Tokens::clone(Env::of(ui).tokens.tokens())))
         .textures_delta
         .clear();
     let guides = format!("{:?}", crate::canvas::guides::shown(&app, st, &tokens.unwrap()));
@@ -794,10 +794,10 @@ fn other_panes_draw_their_guides_and_selected_objects() {
 /// selected embedded image alone (#9080).
 #[test]
 fn other_panes_cross_a_selected_linked_image() {
-    use craft_image_codecs::{ChannelLayout, EncodeOptions, Format, Image, SampleType};
-    let png = vectorcraft_testkit::temp_dir("panes-linked-image").join("red.png");
+    use waraq_image_codecs::{ChannelLayout, EncodeOptions, Format, Image, SampleType};
+    let png = vectorwaraq_testkit::temp_dir("panes-linked-image").join("red.png");
     let image = Image::from_raw(40, 40, ChannelLayout::Rgba, SampleType::U8, [200u8, 40, 40, 255].repeat(40 * 40)).unwrap();
-    std::fs::write(&png, craft_image_codecs::encode(&image, Format::Png, &EncodeOptions::default()).unwrap()).unwrap();
+    std::fs::write(&png, waraq_image_codecs::encode(&image, Format::Png, &EncodeOptions::default()).unwrap()).unwrap();
     let mut app = app_with(2);
     app.run("document.activate", json!({"index": 0})).unwrap();
     let mut place = |link: bool, at: [f64; 2]| {
@@ -834,7 +834,7 @@ fn other_panes_leave_out_a_selected_groups_hidden_members() {
     app.run("window.arrange.tile", json!({})).unwrap();
     let ctx = crate::testing::ui_context();
     // The paths the first document's pane outlines with the group selected there, after the commands `edit` there.
-    let outlines = |app: &mut VectorcraftApp, edit: &[(&str, serde_json::Value)]| {
+    let outlines = |app: &mut VectorwaraqApp, edit: &[(&str, serde_json::Value)]| {
         app.run("document.activate", json!({"index": 0})).unwrap();
         for (command, params) in edit {
             app.run(command, params.clone()).unwrap();
@@ -889,7 +889,7 @@ fn other_panes_render_within_the_largest_texture_side() {
     let ctx = crate::testing::ui_context();
     ctx.set_pixels_per_point(2.0);
     app.run("window.arrange.tile", json!({})).unwrap();
-    let mut run = |app: &mut VectorcraftApp| {
+    let mut run = |app: &mut VectorwaraqApp| {
         let raw = egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(1200.0, 800.0))),
             max_texture_side: Some(1024),
@@ -919,7 +919,7 @@ fn a_panes_key_takes_its_documents_placed_value() {
     frame(&mut app, &ctx, vec![]);
     let before = pane_source(&mut app, &ctx, (0, 1)).frame.revision;
     let uid = app.session.documents()[0].uid;
-    let generation = vectorcraft_render::placed_document::generation();
+    let generation = vectorwaraq_render::placed_document::generation();
     let marked = generation.wrapping_add(1000);
     app.canvas.placed_keys.insert(uid, crate::PlacedKey { checked: generation, key: marked, before: (marked, generation) });
     assert_ne!(pane_source(&mut app, &ctx, (0, 1)).frame.revision, before, "the picture follows the document's placed value");
@@ -946,7 +946,7 @@ fn a_resized_window_fits_the_tiled_documents_again_unless_one_was_zoomed() {
 
 #[test]
 fn other_panes_draw_through_their_documents_profiles() {
-    const CHILD: &str = "VECTORCRAFT_TEST_PANE_PROFILES";
+    const CHILD: &str = "VECTORWARAQ_TEST_PANE_PROFILES";
     if std::env::var_os(CHILD).is_none() {
         // Color settings are process-wide: assign profiles in a separate test process.
         let output = std::process::Command::new(std::env::current_exe().unwrap())
@@ -962,7 +962,7 @@ fn other_panes_draw_through_their_documents_profiles() {
         );
         return;
     }
-    use vectorcraft_color::cms::{self, Cms, ColorSettings};
+    use vectorwaraq_color::cms::{self, Cms, ColorSettings};
     let mut app = app_with(2);
     app.session.prefs.monitor_profile_display = false;
     // Each document is covered by one RGB rectangle; the second is assigned Display P3.
@@ -975,7 +975,7 @@ fn other_panes_draw_through_their_documents_profiles() {
     // Its simulated paper shows in another color.
     app.run("document.setup", json!({"gridColors": ["#cc6633", "#ffffff"], "simulatePaper": true})).unwrap();
     let in_p3 = |r: u8, g: u8, b: u8| {
-        let color = vectorcraft_color::Color::Rgb { r: r as f32 / 255.0, g: g as f32 / 255.0, b: b as f32 / 255.0 };
+        let color = vectorwaraq_color::Color::Rgb { r: r as f32 / 255.0, g: g as f32 / 255.0, b: b as f32 / 255.0 };
         let p3 = Cms::new(&ColorSettings { rgb: cms::DISPLAY_P3.into(), ..cms::working_settings() }).unwrap().display_rgb(&color);
         (color, p3.map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8))
     };
@@ -1018,7 +1018,7 @@ fn other_panes_draw_through_their_documents_profiles() {
     app.run("document.activate", json!({"index": 1})).unwrap();
     app.run("window.arrange.floatInWindow", json!({})).unwrap();
     app.run("document.activate", json!({"index": 0})).unwrap();
-    let floating = |app: &mut VectorcraftApp| {
+    let floating = |app: &mut VectorwaraqApp| {
         ctx.run_ui(raw(), |ui| {
             app.canvas_area(ui);
             crate::doc_windows::show(app, ui);
@@ -1051,7 +1051,7 @@ fn other_panes_draw_through_their_documents_profiles() {
     app.run("select.all", json!({})).unwrap();
     app.run("paint.setFill", json!({"color": {"c": 60, "m": 10, "y": 80, "k": 0}})).unwrap();
     app.run("document.activate", json!({"index": 1})).unwrap();
-    let ink = vectorcraft_color::Color::cmyk(0.6, 0.1, 0.8, 0.0);
+    let ink = vectorwaraq_color::Color::cmyk(0.6, 0.1, 0.8, 0.0);
     let to_u8 = |c: [f32; 3]| c.map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8);
     let device = to_u8(Cms::new(&ColorSettings { cmyk: cms::DEVICE_CMYK.into(), ..cms::working_settings() }).unwrap().display_rgb(&ink));
     let front = to_u8(cms::active().display_rgb(&ink));
@@ -1084,7 +1084,7 @@ fn tiled_documents_blend_translucent_art_over_their_own_paper_before_display_con
     app.run("document.activate", json!({"index": 0})).unwrap();
     let ctx = crate::testing::ui_context();
     // The second document's pane: the picture it shows, and its width.
-    let pane = |app: &mut VectorcraftApp| -> (Vec<Color32>, usize) {
+    let pane = |app: &mut VectorwaraqApp| -> (Vec<Color32>, usize) {
         forget(app, &ctx);
         let (_, (pixels, [width, _])) = wait_ready(app, &ctx, (1, 1), vec![], &mut |a| run_out(a, &ctx));
         (pixels, width)
@@ -1152,7 +1152,7 @@ fn a_pane_draws_its_own_views_outline() {
     let ctx = crate::testing::ui_context();
     let other = (0, 1);
     let red = |[r, g, b]: [u8; 3]| r > g.saturating_add(60) && r > b.saturating_add(60);
-    let shown = |app: &mut VectorcraftApp, pane_outline: bool, current_outline: bool| {
+    let shown = |app: &mut VectorwaraqApp, pane_outline: bool, current_outline: bool| {
         crate::doc_windows::view_mut(app, other).unwrap().outline = pane_outline;
         app.view_mut().unwrap().outline = current_outline;
         forget(app, &ctx);

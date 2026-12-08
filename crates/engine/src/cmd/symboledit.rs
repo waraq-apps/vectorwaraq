@@ -15,9 +15,9 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_doc::symbol_overrides::SymbolOverride;
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind, Selection, SymbolEdit, SymbolRegistration};
-use vectorcraft_geom::{Affine, Point};
+use vectorwaraq_doc::symbol_overrides::SymbolOverride;
+use vectorwaraq_doc::{Document, Node, NodeId, NodeKind, Selection, SymbolEdit, SymbolRegistration};
+use vectorwaraq_geom::{Affine, Point};
 
 use super::brushsym::{fit_parts, natural_size, place_xf};
 use super::{EngineError, Result, Session, bad, number_or, object_param, ok, str_param};
@@ -320,7 +320,7 @@ pub(crate) fn follow_history(st: &mut crate::DocState, was: Option<&SymbolEdit>)
 pub(crate) fn holds_symbol(d: &Document, n: &Node, name: &str, seen: &mut HashSet<String>) -> bool {
     let mut found = false;
     let mut nested = vec![];
-    vectorcraft_doc::swatches::walk_with_masks(n, &mut |c| {
+    vectorwaraq_doc::swatches::walk_with_masks(n, &mut |c| {
         if let NodeKind::SymbolInstance { symbol, .. } = &c.kind {
             if symbol == name {
                 found = true;
@@ -376,7 +376,7 @@ fn path_of(nodes: &[Arc<Node>], id: NodeId, depth: usize) -> Option<Vec<u32>> {
 /// symbol's art is a group of them (else it is the one object). A change to an object the edit
 /// removed is dropped.
 fn follow_paths(overrides: &mut Vec<SymbolOverride>, old: (&[Arc<Node>], bool), new: (&[Arc<Node>], bool)) {
-    let depth = vectorcraft_doc::symbol_overrides::MAX_PATH_DEPTH + 1;
+    let depth = vectorwaraq_doc::symbol_overrides::MAX_PATH_DEPTH + 1;
     overrides.retain_mut(|o| {
         // The art's own group stays the art's root.
         if old.1 && o.path.is_empty() {
@@ -401,7 +401,7 @@ fn follow_paths(overrides: &mut Vec<SymbolOverride>, old: (&[Arc<Node>], bool), 
 /// appearance changes.
 fn holds_changed_instance(n: &Node, name: &str) -> bool {
     let mut found = false;
-    vectorcraft_doc::swatches::walk_with_masks(n, &mut |m| {
+    vectorwaraq_doc::swatches::walk_with_masks(n, &mut |m| {
         found |= matches!(&m.kind, NodeKind::SymbolInstance { symbol, .. } if symbol == name) && !m.extras().symbol_overrides.is_empty();
     });
     found
@@ -464,12 +464,12 @@ fn follow_objects(d: &mut Document, name: &str, old: (&[Arc<Node>], bool), new: 
     // The default brushes hold no instances, so only a stored library can change. A stored entry
     // whose art holds no changed instance, or that does not parse, is stored again as it was read;
     // a changed one is merged into its entry, which keeps the fields the brush definition does not read.
-    let Some(stored) = d.unknown.get(vectorcraft_brush::DOC_KEY).and_then(Value::as_array).cloned() else { return };
+    let Some(stored) = d.unknown.get(vectorwaraq_brush::DOC_KEY).and_then(Value::as_array).cloned() else { return };
     let mut changed = false;
     let lib: Vec<Value> = stored
         .into_iter()
         .map(|raw| {
-            let Ok(mut b) = vectorcraft_brush::Brush::from_json(raw.clone()) else { return raw };
+            let Ok(mut b) = vectorwaraq_brush::Brush::from_json(raw.clone()) else { return raw };
             if !b.art().into_iter().any(|n| holds_changed_instance(n, name)) {
                 return raw;
             }
@@ -484,7 +484,7 @@ fn follow_objects(d: &mut Document, name: &str, old: (&[Arc<Node>], bool), new: 
         })
         .collect();
     if changed {
-        d.unknown.insert(vectorcraft_brush::DOC_KEY.into(), Value::Array(lib));
+        d.unknown.insert(vectorwaraq_brush::DOC_KEY.into(), Value::Array(lib));
     }
 }
 

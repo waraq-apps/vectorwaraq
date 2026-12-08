@@ -1,10 +1,10 @@
 //! The user's interface choices (brightness, accent, colour scheme) and how they select the root theme.
 
-use craft::theme::{AppSizes, ModeChoice, Rgba, ThemeId};
+use waraq::theme::{AppSizes, ModeChoice, Rgba, ThemeId};
 use egui::{FontFamily, FontId};
 use serde::{Deserialize, Serialize};
 use std::sync::{Arc, LazyLock};
-use vectorcraft_engine::Prefs;
+use vectorwaraq_engine::Prefs;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Brightness {
@@ -125,16 +125,16 @@ pub fn root_theme(prefs: &Prefs) -> (ThemeId, ModeChoice, Option<Rgba>) {
     match scheme {
         Scheme::Classic => {
             let id = match brightness {
-                Brightness::MediumDark => "craft.artcraft",
-                Brightness::MediumLight => "craft.pro-light-gray",
-                Brightness::Dark | Brightness::Light => "craft.pro",
+                Brightness::MediumDark => "waraq.waraq",
+                Brightness::MediumLight => "waraq.pro-light-gray",
+                Brightness::Dark | Brightness::Light => "waraq.pro",
             };
             (theme_id(id), mode, None)
         }
         Scheme::Modern => {
             let id = match brightness {
-                Brightness::Dark | Brightness::Light => "craft.vectorcraft-modern",
-                Brightness::MediumDark | Brightness::MediumLight => "craft.vectorcraft-modern-medium",
+                Brightness::Dark | Brightness::Light => "waraq.vectorwaraq-modern",
+                Brightness::MediumDark | Brightness::MediumLight => "waraq.vectorwaraq-modern-medium",
             };
             let seed = (accent != Accent::Coral).then(|| {
                 let h = accent.seed_hex(dark);
@@ -211,7 +211,7 @@ pub fn app_sizes() -> Arc<AppSizes> {
 }
 
 pub fn semibold(size: f32) -> FontId {
-    FontId::new(size, FontFamily::Name(craft::ui::fonts::SEMIBOLD.into()))
+    FontId::new(size, FontFamily::Name(waraq::ui::fonts::SEMIBOLD.into()))
 }
 pub fn mono(size: f32) -> FontId {
     FontId::monospace(size)
@@ -244,9 +244,9 @@ mod tests {
     /// point at the smallest glyph.
     #[test]
     fn icon_lines_are_lighter_and_whole_points_at_the_compact_glyph() {
-        use craft::theme::Size;
-        use craft::ui::runtime::env::{Env, RootEnv};
-        use craft::ui::testing::Fixture;
+        use waraq::theme::Size;
+        use waraq::ui::runtime::env::{Env, RootEnv};
+        use waraq::ui::testing::Fixture;
         use std::cell::Cell;
         use std::rc::Rc;
         let icons = |sizes: Arc<AppSizes>, density: Size| {
@@ -281,9 +281,9 @@ mod tests {
     /// 26-point title over a 13-point body proportion, and its line keeps the framework's display line proportion.
     #[test]
     fn the_home_title_is_scaled_with_the_body_type() {
-        use craft::theme::Size;
-        use craft::ui::runtime::env::{Env, RootEnv};
-        use craft::ui::testing::Fixture;
+        use waraq::theme::Size;
+        use waraq::ui::runtime::env::{Env, RootEnv};
+        use waraq::ui::testing::Fixture;
         use std::cell::Cell;
         use std::rc::Rc;
         const NOMINAL_TITLE_OVER_BODY: f32 = 26.0 / 13.0;

@@ -3,13 +3,13 @@
 //! a drawing `document.export` wrote opened again, and the image files a drawing links to.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Node, NodeKind};
-use vectorcraft_geom::Rect;
+use vectorwaraq_doc::{Node, NodeKind};
+use vectorwaraq_geom::Rect;
 
 use super::*;
 
 fn b64(bytes: &[u8]) -> String {
-    vectorcraft_format::base64_encode(bytes)
+    vectorwaraq_format::base64_encode(bytes)
 }
 
 /// A millimetre drawing: a 200 × 100 rectangle on layer Walls, a circle on layer Notes, a block
@@ -126,7 +126,7 @@ fn document_open_reads_a_dxf_drawing() {
     // Millimetres at 1:1, the artboard the art's size.
     let board = st.doc.artboards[0].rect;
     assert!((board.width() - 200.0 * MM).abs() < 1e-6 && (board.height() - 100.0 * MM).abs() < 1e-6, "{board:?}");
-    assert_eq!(st.doc.units, vectorcraft_doc::Unit::Millimeters);
+    assert_eq!(st.doc.units, vectorwaraq_doc::Unit::Millimeters);
     assert_eq!(st.doc.symbols.len(), 1, "the block is a symbol");
     assert_eq!(leaves(&s).iter().filter(|n| matches!(n.kind, NodeKind::SymbolInstance { .. })).count(), 2);
     assert!(st.doc.layers[1].locked, "Notes is locked");
@@ -165,7 +165,7 @@ fn dxf_info_lists_layouts_layers_and_units() {
 #[test]
 fn damaged_binary_dxf_says_so() {
     let mut s = Session::new();
-    let mut bytes = vectorcraft_cad::import::BINARY_SENTINEL.to_vec();
+    let mut bytes = vectorwaraq_cad::import::BINARY_SENTINEL.to_vec();
     bytes.extend([0u8; 64]);
     let e = open(&mut s, &bytes, json!({})).unwrap_err().to_string();
     assert!(e.contains("binary DXF") && e.contains("damaged"), "{e}");
@@ -201,7 +201,7 @@ fn a_copied_dxf_drawing_pastes_as_its_objects() {
     s.execute("edit.paste", &json!({"center": [300, 200]})).unwrap();
     let doc = &s.doc().unwrap().doc;
     let pasted: Vec<_> = doc.layers.iter().flat_map(|l| l.children().into_iter().flatten()).collect();
-    let b = pasted.iter().fold(None, |b, n| vectorcraft_geom::union_opt(b, n.geometric_bounds())).unwrap();
+    let b = pasted.iter().fold(None, |b, n| vectorwaraq_geom::union_opt(b, n.geometric_bounds())).unwrap();
     assert!((b.width() - 200.0 * MM).abs() < 1e-6 && (b.height() - 100.0 * MM).abs() < 1e-6, "{b:?}");
     assert!((b.center().x - 300.0).abs() < 1e-6 && (b.center().y - 200.0).abs() < 1e-6, "{b:?}");
     let mut refused = |p: Value| s.execute("clipboard.importCad", &p).unwrap_err().to_string();
@@ -226,7 +226,7 @@ fn placed(s: &mut Session, dxf: Value) -> (Value, Rect) {
     let undo = s.doc().unwrap().history.undo.len();
     let r = s.execute("file.place", &p).unwrap();
     assert_eq!(s.doc().unwrap().history.undo.len(), undo + 1, "one undo step");
-    let id = vectorcraft_doc::NodeId(r["ids"][0].as_u64().unwrap());
+    let id = vectorwaraq_doc::NodeId(r["ids"][0].as_u64().unwrap());
     let b = s.doc().unwrap().doc.node(id).unwrap().geometric_bounds().unwrap();
     (r, b)
 }
@@ -237,7 +237,7 @@ fn file_place_puts_a_drawing_in_as_one_group() {
     let (r, b) = placed(&mut s, Value::Null);
     assert_eq!(r["format"], "dxf");
     let st = s.doc().unwrap();
-    let id = vectorcraft_doc::NodeId(r["ids"][0].as_u64().unwrap());
+    let id = vectorwaraq_doc::NodeId(r["ids"][0].as_u64().unwrap());
     assert!(matches!(st.doc.node(id).unwrap().kind, NodeKind::Group { clip: false, .. }));
     assert_eq!(st.doc.symbols.len(), 1, "its symbol joins the document");
     // Centred on the artboard at 1:1.
@@ -258,7 +258,7 @@ fn a_drawing_export_writes_opens_again() {
     s.execute("shape.rectangle", &json!({"x": 100, "y": 100, "width": 200, "height": 100})).unwrap();
     s.execute("shape.ellipse", &json!({"x": 350, "y": 100, "width": 100, "height": 100})).unwrap();
     let r = s.execute("document.export", &json!({"format": "dxf", "unit": "pt"})).unwrap();
-    let bytes = vectorcraft_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap();
+    let bytes = vectorwaraq_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap();
     let r = open(&mut s, &bytes, json!({"dxf": {"unit": "pt", "scale": 1, "center": false}})).unwrap();
     assert_eq!(r["format"], "dxf");
     let all: Vec<Rect> = leaves(&s).iter().filter_map(|n| n.geometric_bounds()).collect();
@@ -275,18 +275,18 @@ struct Linked(std::path::PathBuf);
 
 impl Linked {
     fn new(tag: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("vectorcraft-dxfimage-{tag}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("vectorwaraq-dxfimage-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("img")).unwrap();
-        let img = craft_image_codecs::Image::from_raw(
+        let img = waraq_image_codecs::Image::from_raw(
             30,
             20,
-            craft_image_codecs::ChannelLayout::Rgba,
-            craft_image_codecs::SampleType::U8,
+            waraq_image_codecs::ChannelLayout::Rgba,
+            waraq_image_codecs::SampleType::U8,
             [230u8, 20, 20, 255].repeat(600),
         )
         .unwrap();
-        let png = craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap();
+        let png = waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap();
         std::fs::write(dir.join("img").join("photo.png"), png).unwrap();
         let image = |def: &'static str, x: &'static str| {
             vec![(0, "IMAGE"), (8, "0"), (10, x), (20, "0"), (11, "1"), (21, "0"), (12, "0"), (22, "1"), (13, "30"), (23, "20"), (340, def)]
@@ -355,7 +355,7 @@ fn placing_a_drawing_keeps_missing_links_anchored_to_its_folder() {
     let source = Linked::new("place-missing-source");
     let destination = Linked::new("place-missing-destination");
     let mut s = page();
-    s.doc_mut().unwrap().path = Some(destination.0.join("art.vectorcraft").to_string_lossy().into_owned());
+    s.doc_mut().unwrap().path = Some(destination.0.join("art.vectorwaraq").to_string_lossy().into_owned());
     s.execute("file.place", &json!({"path": source.drawing(), "dxf": {"unit": "pt", "scale": 1}})).unwrap();
     let mut missing = vec![];
     s.doc().unwrap().doc.visit_images(|_, im| {

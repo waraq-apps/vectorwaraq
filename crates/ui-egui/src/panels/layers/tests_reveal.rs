@@ -1,28 +1,28 @@
 //! The Layers panel's rename, isolation, reveal and thumbnail behaviour, driven through commands, the panel's events
 //! and one pass of `show`; nothing here reads painted text.
 
-use craft::behavior::{EditEvent, Mixed, SelectionChange};
-use craft::keymap::{CommandRef, Mods};
-use craft::layers::ui::filter::FilterObject;
-use craft::layers::ui::panel::{LayerColumn, LayerDrop, LayerMove, LayerPosition, LayerSelect, LayersEvent};
-use craft::layers::ui::tree::{LayerRowKey, LayerTree};
-use craft::ui::contract::ReorderMove;
-use craft::ui::menu::PanelRow;
-use craft::ui::runtime::commands::{CommandState, CommandStates};
+use waraq::behavior::{EditEvent, Mixed, SelectionChange};
+use waraq::keymap::{CommandRef, Mods};
+use waraq::layers::ui::filter::FilterObject;
+use waraq::layers::ui::panel::{LayerColumn, LayerDrop, LayerMove, LayerPosition, LayerSelect, LayersEvent};
+use waraq::layers::ui::tree::{LayerRowKey, LayerTree};
+use waraq::ui::contract::ReorderMove;
+use waraq::ui::menu::PanelRow;
+use waraq::ui::runtime::commands::{CommandState, CommandStates};
 use egui::vec2;
 use serde_json::json;
-use vectorcraft_engine::{LayersReveal, Session};
+use vectorwaraq_engine::{LayersReveal, Session};
 
 use super::tests::{listed_ids, nested, rows_of, two_rects, undo_len};
 use super::*;
 
 /// One pass of the panel in a 300 × 800 window, one second after the previous one.
-fn pass(app: &mut VectorcraftApp, ctx: &egui::Context) {
+fn pass(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     pass_then(app, ctx, |_| ());
 }
 
 /// [`pass`], then `read` at the end of the pass: what it returns.
-fn pass_then<T>(app: &mut VectorcraftApp, ctx: &egui::Context, read: impl FnOnce(&egui::Context) -> T) -> T {
+fn pass_then<T>(app: &mut VectorwaraqApp, ctx: &egui::Context, read: impl FnOnce(&egui::Context) -> T) -> T {
     let time = ctx.input(|i| i.time) + 1.0;
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(300.0, 800.0));
     let mut read = Some(read);
@@ -37,29 +37,29 @@ fn pass_then<T>(app: &mut VectorcraftApp, ctx: &egui::Context, read: impl FnOnce
 
 /// The uploads of document `uid`'s Layers thumbnails in one [`pass`]. The store counts the uploads of the frame that
 /// runs, so they are read at the end of the pass, before the next frame starts.
-fn pass_uploads(app: &mut VectorcraftApp, ctx: &egui::Context, uid: u64) -> usize {
+fn pass_uploads(app: &mut VectorwaraqApp, ctx: &egui::Context, uid: u64) -> usize {
     pass_then(app, ctx, |ctx| stored(ctx, uid).1)
 }
 
 /// The active document's pending reveal request.
-fn reveal_of(app: &VectorcraftApp) -> Option<LayersReveal> {
+fn reveal_of(app: &VectorwaraqApp) -> Option<LayersReveal> {
     app.session.active().and_then(|st| st.layers_reveal)
 }
 
 /// The panel options of the app.
-fn options(app: &mut VectorcraftApp) -> &mut PanelOptions {
+fn options(app: &mut VectorwaraqApp) -> &mut PanelOptions {
     &mut app.ui.layers_panel
 }
 
-fn is_open(app: &VectorcraftApp, id: NodeId) -> bool {
+fn is_open(app: &VectorwaraqApp, id: NodeId) -> bool {
     app.session.active().is_some_and(|st| st.layers_open.contains(id))
 }
 
-fn parent(app: &VectorcraftApp, id: NodeId) -> Option<NodeId> {
+fn parent(app: &VectorwaraqApp, id: NodeId) -> Option<NodeId> {
     app.session.active().and_then(|st| st.doc.parent_of(id))
 }
 
-fn node_count(app: &VectorcraftApp) -> usize {
+fn node_count(app: &VectorwaraqApp) -> usize {
     let mut n = 0;
     if let Some(st) = app.session.active() {
         st.doc.walk(|_| n += 1);
@@ -76,11 +76,11 @@ fn key(id: NodeId) -> LayerRowKey<RowId> {
 }
 
 /// Applies a panel event as the panel's output stage does.
-fn apply(app: &mut VectorcraftApp, event: LayersEvent<RowId>) {
+fn apply(app: &mut VectorwaraqApp, event: LayersEvent<RowId>) {
     rows::apply(app, vec![event]);
 }
 
-fn select_rows(app: &mut VectorcraftApp, ids: &[NodeId]) {
+fn select_rows(app: &mut VectorwaraqApp, ids: &[NodeId]) {
     let change = SelectionChange::Set(ids.iter().map(|id| row(*id)).collect());
     apply(app, LayersEvent::Select(LayerSelect::new(change, None)));
 }
@@ -90,12 +90,12 @@ fn mv(layers: &[NodeId], target: NodeId, position: LayerPosition, copy: bool) ->
 }
 
 /// The rows of the active document under the app's Panel Options.
-fn doc_layers(app: &VectorcraftApp) -> DocLayers<'_> {
+fn doc_layers(app: &VectorwaraqApp) -> DocLayers<'_> {
     DocLayers::new(app, app.session.active().expect("a document"))
 }
 
 /// Whether the panel takes the drop `m`: its rows landing in the group `m` puts them in, as the list reports it.
-fn accepts(app: &VectorcraftApp, m: &LayerMove<RowId>) -> bool {
+fn accepts(app: &VectorwaraqApp, m: &LayerMove<RowId>) -> bool {
     let tree = doc_layers(app);
     let parent = match m.position {
         LayerPosition::Into => Some(m.target),
@@ -112,7 +112,7 @@ fn drop_event(m: LayerMove<RowId>) -> LayersEvent<RowId> {
 }
 
 /// Every row the panel lists under the app's Panel Options, top down, depth first.
-fn listed(app: &VectorcraftApp) -> Vec<NodeId> {
+fn listed(app: &VectorwaraqApp) -> Vec<NodeId> {
     fn walk(layers: &DocLayers, parent: Option<&RowId>, out: &mut Vec<NodeId>) {
         for child in layers.children(parent) {
             if let RowId::Node(id) = child {
@@ -127,26 +127,26 @@ fn listed(app: &VectorcraftApp) -> Vec<NodeId> {
 }
 
 /// Whether the panel menu's row of `command` is enabled.
-fn enabled(app: &VectorcraftApp, command: &str) -> bool {
+fn enabled(app: &VectorwaraqApp, command: &str) -> bool {
     menu_states(app).get(&menu_command(app, command)).is_some_and(CommandState::is_enabled)
 }
 
 /// The panel menu's command states.
-fn menu_states(app: &VectorcraftApp) -> CommandStates {
+fn menu_states(app: &VectorwaraqApp) -> CommandStates {
     let mut states = CommandStates::default();
     controls::menu_states(app, &mut states);
     states
 }
 
 /// Whether the panel menu titles Locate `title`.
-fn locate_titled(app: &VectorcraftApp, title: &str) -> bool {
+fn locate_titled(app: &VectorwaraqApp, title: &str) -> bool {
     let locate = menu_command(app, "layer.locate");
     menu_states(app).get(&locate).is_some_and(|s| *s == CommandState::new().enabled(s.is_enabled()).title(title))
 }
 
 /// A menu command run as the panel menu runs it: nothing for a row that is off, else the panel's own commands, else
 /// the app's.
-fn menu_run(app: &mut VectorcraftApp, command: &str, params: serde_json::Value) -> Result<serde_json::Value, String> {
+fn menu_run(app: &mut VectorwaraqApp, command: &str, params: serde_json::Value) -> Result<serde_json::Value, String> {
     let row = CommandRef::with_params(command, params.clone());
     if menu_states(app).get(&row).is_some_and(|s| !s.is_enabled()) {
         return Err(format!("{command} is off"));
@@ -159,7 +159,7 @@ fn menu_run(app: &mut VectorcraftApp, command: &str, params: serde_json::Value) 
 
 /// The panel menu's row of `command`, with the parameters it runs it with: the menu gives the row the state set for
 /// it.
-fn menu_command(app: &VectorcraftApp, command: &str) -> CommandRef {
+fn menu_command(app: &VectorwaraqApp, command: &str) -> CommandRef {
     let row = controls::menu_rows(app).into_iter().find_map(|r| match r {
         PanelRow::Command(c) if c.id == command => Some(c),
         _ => None,
@@ -168,7 +168,7 @@ fn menu_command(app: &VectorcraftApp, command: &str) -> CommandRef {
 }
 
 /// Presses the footer's Locate: runs the command its pick gives.
-fn footer_locate(app: &mut VectorcraftApp) {
+fn footer_locate(app: &mut VectorwaraqApp) {
     let (id, params) = controls::footer_pick(&doc_layers(app), controls::LOCATE, Mods::NONE).expect("Locate runs a command");
     app.run(&id, params).unwrap();
 }
@@ -234,7 +234,7 @@ fn rename_opens_the_name_field_of_the_selected_object() {
     let (mut app, _, [a, _]) = two_rects();
     let ctx = crate::testing::ui_context();
     app.ui_ctx = Some(ctx.clone());
-    let name = |app: &VectorcraftApp| app.session.doc().unwrap().doc.node(a).unwrap().display_name();
+    let name = |app: &VectorwaraqApp| app.session.doc().unwrap().doc.node(a).unwrap().display_name();
     let before = name(&app);
     app.session.execute("select.set", &json!({"ids": [a.0]})).unwrap();
     let steps = undo_len(&app);
@@ -255,14 +255,14 @@ fn rename_opens_the_name_field_of_the_selected_object() {
 #[test]
 fn inline_rename_does_not_change_a_saved_layer_after_file_revert() {
     use crate::tests::panel_harness::Panel;
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
 
     let (mut app, layer, _) = two_rects();
     let saved = "Saved Layer";
     app.run("layer.setProps", json!({"id": layer.0, "name": saved})).unwrap();
-    let folder = vectorcraft_testkit::TempDir::new("layers-inline-rename-revert");
-    let path = folder.join("drawing.vectorcraft");
+    let folder = vectorwaraq_testkit::TempDir::new("layers-inline-rename-revert");
+    let path = folder.join("drawing.vectorwaraq");
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|err| err.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|err| err.to_string())));
     app.run("file.saveAs", json!({"path": path.to_string_lossy()})).unwrap();
@@ -333,7 +333,7 @@ fn rename_names_the_current_layer_and_refuses_several_or_hidden_rows() {
 #[test]
 fn isolation_lists_only_the_isolated_art_and_exit_lists_every_layer_again() {
     let (mut app, [layer, sub, g, b, a, c]) = nested();
-    let run = |app: &mut VectorcraftApp, id: &str, p: serde_json::Value| app.session.execute(id, &p).unwrap();
+    let run = |app: &mut VectorwaraqApp, id: &str, p: serde_json::Value| app.session.execute(id, &p).unwrap();
     let top = NodeId(run(&mut app, "layer.new", json!({"top": true, "name": "Top"}))["id"].as_u64().unwrap());
     let all = vec![(top, 0), (layer, 0), (sub, 1), (g, 2), (b, 3), (a, 2), (c, 1)];
     assert_eq!(listed_ids(&app), all);
@@ -496,7 +496,7 @@ fn isolation_keeps_the_panel_menu_to_the_rows_listed() {
     app.session.active_mut().unwrap().layer_rows = vec![c, b];
     let duplicate = menu_command(&app, "layer.duplicate").params;
     menu_run(&mut app, "layer.duplicate", duplicate).unwrap();
-    let count = |app: &VectorcraftApp, id: NodeId| app.session.active().unwrap().doc.node(id).unwrap().children().unwrap().len();
+    let count = |app: &VectorwaraqApp, id: NodeId| app.session.active().unwrap().doc.node(id).unwrap().children().unwrap().len();
     assert_eq!(count(&app, layer), 2, "rectangle c, outside the sublayer, is not copied");
     assert_eq!(count(&app, g), 2, "rectangle b is copied");
     assert!(!enabled(&app, "layer.hideOthers"), "Hide Others is off in isolation mode");
@@ -542,7 +542,7 @@ fn isolation_keeps_a_confirmed_delete_to_the_rows_listed() {
 fn delete_selection_approval_does_not_remove_restored_layer_art() {
     let (app, [_, sub, _, _, art, _]) = nested();
     let mut app = crate::testing::windowed(app);
-    let file = std::env::temp_dir().join(format!("vectorcraft-layer-delete-revert-{}.vectorcraft", std::process::id()));
+    let file = std::env::temp_dir().join(format!("vectorwaraq-layer-delete-revert-{}.vectorwaraq", std::process::id()));
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|err| err.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|err| err.to_string())));
     app.run("file.saveAs", json!({"path": file.to_string_lossy()})).unwrap();
@@ -559,7 +559,7 @@ fn delete_selection_approval_does_not_remove_restored_layer_art() {
     assert!(st.doc.node(art).is_some());
     let undo = undo_len(&app);
 
-    let confirm = craft::ui::dialog::dialog_id(crate::dialogs::confirm::KIND);
+    let confirm = waraq::ui::dialog::dialog_id(crate::dialogs::confirm::KIND);
     crate::tests::picks::answer_dialog(&mut app, confirm, &[], true);
     let st = app.session.active().unwrap();
     assert!(st.doc.node(sub).is_some() && st.doc.node(art).is_some(), "old approval cannot delete restored artwork");
@@ -691,9 +691,9 @@ fn a_repeated_locate_reveals_the_row_it_already_highlighted() {
 
 /// A layer of `n` groups of one path each, with only the layer open, as a document opens → (app, layer, the paths in
 /// stacking order, so the first is in the bottom row). The path in group `i` is named `Path {i}`.
-fn groups_of_one(n: usize) -> (VectorcraftApp, NodeId, Vec<NodeId>) {
-    use vectorcraft_doc::Appearance;
-    use vectorcraft_geom::{Rect, shapes};
+fn groups_of_one(n: usize) -> (VectorwaraqApp, NodeId, Vec<NodeId>) {
+    use vectorwaraq_doc::Appearance;
+    use vectorwaraq_geom::{Rect, shapes};
     let mut d = Document::new(1000.0, 1000.0);
     let mut groups = vec![];
     let mut paths = vec![];
@@ -706,7 +706,7 @@ fn groups_of_one(n: usize) -> (VectorcraftApp, NodeId, Vec<NodeId>) {
     }
     *Arc::make_mut(&mut d.layers[0]).children_mut().unwrap() = groups;
     let layer = d.layers[0].id;
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.add_document(d, None);
     (app, layer, paths)
 }
@@ -890,12 +890,12 @@ fn with_the_option_the_located_object_is_revealed_instead_of_its_active_layer() 
 /// is for the layer that the selection makes the active one.
 #[test]
 fn with_the_option_and_show_layers_only_the_active_layer_is_revealed() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     options(&mut app).locate_selected = true;
     options(&mut app).layers_only = true;
-    let run = |app: &mut VectorcraftApp, id: &str, p: serde_json::Value| app.session.execute(id, &p).unwrap();
+    let run = |app: &mut VectorwaraqApp, id: &str, p: serde_json::Value| app.session.execute(id, &p).unwrap();
     run(&mut app, "file.new", json!({"width": 100, "height": 100}));
-    let rect = |app: &mut VectorcraftApp| run(app, "shape.rectangle", json!({"x": 0, "y": 0, "width": 5, "height": 5}))["id"].as_u64().unwrap();
+    let rect = |app: &mut VectorwaraqApp| run(app, "shape.rectangle", json!({"x": 0, "y": 0, "width": 5, "height": 5}))["id"].as_u64().unwrap();
     let bottom = rect(&mut app);
     for _ in 0..59 {
         run(&mut app, "layer.new", json!({}));
@@ -920,8 +920,8 @@ fn with_the_option_art_the_panel_does_not_list_opens_nothing() {
     let (mut app, _, paths) = groups_of_one(500);
     options(&mut app).locate_selected = true;
     let ctx = crate::testing::ui_context();
-    let open = |app: &VectorcraftApp, i: usize| is_open(app, parent(app, paths[i]).unwrap());
-    let locate = |app: &mut VectorcraftApp, i: usize| {
+    let open = |app: &VectorwaraqApp, i: usize| is_open(app, parent(app, paths[i]).unwrap());
+    let locate = |app: &mut VectorwaraqApp, i: usize| {
         app.session.execute("select.set", &json!({"ids": [paths[i].0]})).unwrap();
         for _ in 0..4 {
             pass(app, &ctx);
@@ -947,8 +947,8 @@ fn with_the_option_art_the_panel_does_not_list_opens_nothing() {
 /// highlighted in the panel.
 #[test]
 fn a_canvas_selection_reveals_its_active_layer() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
-    let run = |app: &mut VectorcraftApp, id: &str, p: serde_json::Value| app.session.execute(id, &p).unwrap();
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
+    let run = |app: &mut VectorwaraqApp, id: &str, p: serde_json::Value| app.session.execute(id, &p).unwrap();
     run(&mut app, "file.new", json!({"width": 100, "height": 100}));
     let mut rects = vec![run(&mut app, "shape.rectangle", json!({"x": 0, "y": 0, "width": 5, "height": 5}))["id"].as_u64().unwrap()];
     for _ in 0..59 {

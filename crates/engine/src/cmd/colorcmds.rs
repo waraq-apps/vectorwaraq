@@ -12,18 +12,18 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_color::cms::Model;
-use vectorcraft_color::css;
-use vectorcraft_color::harmony::{self, Guide, GuideOptions, Harmony};
-use vectorcraft_color::wcag::{self, Category};
-use vectorcraft_color::{BlendMode, Color, Paint, keep_model};
-use vectorcraft_doc::live::lerp_color;
-use vectorcraft_doc::pattern::PatternDef;
-pub(crate) use vectorcraft_doc::recolor::map_paint;
-use vectorcraft_doc::recolor::{ColorVisitor, Reach, map_links, recolor_node};
-use vectorcraft_doc::{Document, ImageBlob, MAX_RASTER_ALLOC, Node, NodeId, NodeKind};
-use vectorcraft_render::encode::png::{PngOptions, encode_indexed};
-use vectorcraft_render::encode::quantize::{Dither, Indexed, PaletteOptions, Reduction, quantize, quantize_to};
+use vectorwaraq_color::cms::Model;
+use vectorwaraq_color::css;
+use vectorwaraq_color::harmony::{self, Guide, GuideOptions, Harmony};
+use vectorwaraq_color::wcag::{self, Category};
+use vectorwaraq_color::{BlendMode, Color, Paint, keep_model};
+use vectorwaraq_doc::live::lerp_color;
+use vectorwaraq_doc::pattern::PatternDef;
+pub(crate) use vectorwaraq_doc::recolor::map_paint;
+use vectorwaraq_doc::recolor::{ColorVisitor, Reach, map_links, recolor_node};
+use vectorwaraq_doc::{Document, ImageBlob, MAX_RASTER_ALLOC, Node, NodeId, NodeKind};
+use vectorwaraq_render::encode::png::{PngOptions, encode_indexed};
+use vectorwaraq_render::encode::quantize::{Dither, Indexed, PaletteOptions, Reduction, quantize, quantize_to};
 
 use super::edit::selected_roots;
 use super::{
@@ -180,10 +180,10 @@ fn format_color(_: &mut Session, p: &Value) -> Result<Value> {
         Some("cmyk") => None,
         _ => return Err(bad(C, "`notation` must be hex, hexAlpha, rgb, hsl, oklch or cmyk")),
     };
-    let cms = vectorcraft_color::cms::active();
+    let cms = vectorwaraq_color::cms::active();
     let intent = cms.settings().intent;
     let text = match notation {
-        None => vectorcraft_doc::swatches::color_name(cms.convert(&col, Model::Cmyk, intent)),
+        None => vectorwaraq_doc::swatches::color_name(cms.convert(&col, Model::Cmyk, intent)),
         Some(css::Notation::Oklch) if !cms.rgb_is_srgb() => return Err(bad(C, "OKLCH needs sRGB as the working RGB space")),
         // The working RGB numbers, as the Color panel's hex field and color.parse read them; for
         // oklch() the working RGB space is sRGB.
@@ -198,7 +198,7 @@ fn parse_color(_: &mut Session, p: &Value) -> Result<Value> {
     let parsed = css::parse(text).ok_or_else(|| {
         bad(C, "`text` must be a hex color (#rgb, #rgba, #rrggbb or #rrggbbaa) or a CSS rgb(), hsl() or oklch() color of at most 48 characters")
     })?;
-    if parsed.space == css::Space::Oklch && !vectorcraft_color::cms::active().rgb_is_srgb() {
+    if parsed.space == css::Space::Oklch && !vectorwaraq_color::cms::active().rgb_is_srgb() {
         return Err(bad(C, "OKLCH needs sRGB as the working RGB space"));
     }
     let [r, g, b] = parsed.rgb;
@@ -476,7 +476,7 @@ impl<'a> Recolor<'a> {
 /// `n` with the swatch links of its paints and its children's removed, each color kept as it
 /// shows, and each pattern named in `same` (a copy → its original) by its original's name.
 fn without_links(mut n: Node, same: &HashMap<String, String>) -> Node {
-    for p in vectorcraft_doc::swatches::node_paints_mut(&mut n) {
+    for p in vectorwaraq_doc::swatches::node_paints_mut(&mut n) {
         map_links(p, &|_, link, _| link.take().is_some());
         match p {
             Paint::Gradient(g) => g.swatch = None,
@@ -1143,7 +1143,7 @@ impl Backdrop {
 
     /// The display sRGB the canvas shows for `c` drawn as the measured object draws it, through
     /// `cms` and the Appearance of Black the backdrop was read with.
-    pub fn shown(&self, cms: &vectorcraft_color::cms::Cms, c: &Color) -> [f32; 3] {
+    pub fn shown(&self, cms: &vectorwaraq_color::cms::Cms, c: &Color) -> [f32; 3] {
         shown_rgb(cms, self.rich_black, &self.drawn_color(c))
     }
 
@@ -1182,7 +1182,7 @@ impl Backdrop {
 
 /// The display sRGB the canvas shows for `c` through `cms`: with a rich black Appearance of Black,
 /// 100 % K alone shows as black.
-fn shown_rgb(cms: &vectorcraft_color::cms::Cms, rich_black: bool, c: &Color) -> [f32; 3] {
+fn shown_rgb(cms: &vectorwaraq_color::cms::Cms, rich_black: bool, c: &Color) -> [f32; 3] {
     match *c {
         Color::Cmyk { c, m, y, k } if rich_black && c <= 0.0 && m <= 0.0 && y <= 0.0 && k >= 1.0 => [0.0; 3],
         _ => cms.display_rgb(c),
@@ -1192,7 +1192,7 @@ fn shown_rgb(cms: &vectorcraft_color::cms::Cms, rich_black: bool, c: &Color) -> 
 /// Display sRGB `srgb` as a color in the model of `like`, as a pick on the Color Wheel stores it:
 /// an RGB color in the working RGB space, a CMYK or Lab color converted with the color settings, a
 /// Gray color as gray.
-fn in_model_of(cms: &vectorcraft_color::cms::Cms, srgb: [f32; 3], like: &Color) -> Color {
+fn in_model_of(cms: &vectorwaraq_color::cms::Cms, srgb: [f32; 3], like: &Color) -> Color {
     let [r, g, b] = cms.srgb_to_rgb(srgb);
     let rgb = Color::rgb(r, g, b);
     match like {
@@ -1215,7 +1215,7 @@ fn in_model_of(cms: &vectorcraft_color::cms::Cms, srgb: [f32; 3], like: &Color) 
 /// bits per channel ([`Backdrop::ratio_at_eight_bits`]). None when `color` already meets it by
 /// [`Backdrop::ratio`], or when no lightness of its hue does.
 fn closest_passing(backdrop: &Backdrop, color: &Color, minimum: f64) -> Option<Color> {
-    let cms = vectorcraft_color::cms::active();
+    let cms = vectorwaraq_color::cms::active();
     let ratio = |srgb: [f32; 3]| {
         let shown = backdrop.shown(&cms, &in_model_of(&cms, srgb, color));
         backdrop.ratio(shown).min(backdrop.ratio_at_eight_bits(shown))
@@ -1243,7 +1243,7 @@ pub fn contrast_measure(s: &Session, p: &Value) -> Result<(Value, Backdrop)> {
         }
     };
     let (color, backdrop) = contrast_backdrop(s, p)?;
-    let ratio = backdrop.ratio(backdrop.shown(&vectorcraft_color::cms::active(), &color));
+    let ratio = backdrop.ratio(backdrop.shown(&vectorwaraq_color::cms::active(), &color));
     let levels = |c: Category| {
         let (aa, aaa) = c.passes(ratio);
         match aaa {
@@ -1309,7 +1309,7 @@ fn contrast_reading(s: &Session, p: &Value, need_color: bool) -> Result<(Option<
         return Err(bad(C, no_color()));
     }
     let rich_black = s.prefs.black_on_screen == "rich";
-    let cms = vectorcraft_color::cms::active();
+    let cms = vectorwaraq_color::cms::active();
     let shown = |c: &Color| shown_rgb(&cms, rich_black, c);
     let to_8bit = |c: [f32; 3]| c.map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8);
     // Whether the background read is one color across its pixels.
@@ -1445,7 +1445,7 @@ struct Drawn {
     isolate: bool,
     around: Vec<Level>,
     /// The object's shown fill and stroke rows with paint below the row, which the row draws over.
-    lower: Vec<vectorcraft_doc::AppearanceItem>,
+    lower: Vec<vectorwaraq_doc::AppearanceItem>,
 }
 
 impl Default for Drawn {
@@ -1471,7 +1471,7 @@ struct Step {
 fn composite(mode: BlendMode, x: ([f32; 3], f32), opacity: f32, backdrop: ([f32; 3], f32)) -> ([f32; 3], f32) {
     let (b, ab) = backdrop;
     let a = x.1 * if opacity.is_finite() { opacity.clamp(0.0, 1.0) } else { 1.0 };
-    let mixed = vectorcraft_color::blend::blend_rgb(mode, b, x.0);
+    let mixed = vectorwaraq_color::blend::blend_rgb(mode, b, x.0);
     let out = a + ab * (1.0 - a);
     if out <= 0.0 {
         return (b, 0.0);
@@ -1505,8 +1505,8 @@ fn draws_alike(a: &Drawn, b: &Drawn, given_opacity: bool, below: bool) -> bool {
     // blending, so a row drawn over it reads a backdrop that depends on the isolation. A blending
     // row at no opacity does not show, nor does a fill row without effects under an opaque solid
     // Normal fill row without effects, which covers the same shape (a stroke reaches outside it).
-    let plain_fill = |i: &vectorcraft_doc::AppearanceItem| i.is_fill() && i.effects().is_empty();
-    let covers = |i: &vectorcraft_doc::AppearanceItem| {
+    let plain_fill = |i: &vectorwaraq_doc::AppearanceItem| i.is_fill() && i.effects().is_empty();
+    let covers = |i: &vectorwaraq_doc::AppearanceItem| {
         plain_fill(i) && i.blend() == BlendMode::Normal && i.opacity() >= 1.0 && matches!(i.paint(), Paint::Solid { .. })
     };
     let over_blended = |d: &Drawn| {
@@ -1592,8 +1592,8 @@ fn proxy_color(s: &Session, given_opacity: bool, below: bool) -> std::result::Re
     }
     let found = match if stroke { stroke_paint } else { fill } {
         Paint::Solid { color, .. } => Some((color, drawing.clone())),
-        Paint::Gradient(g) if g.gradient.kind == vectorcraft_color::GradientKind::Freeform => {
-            let f = g.freeform_on(vectorcraft_geom::Rect::new(0.0, 0.0, 1.0, 1.0));
+        Paint::Gradient(g) if g.gradient.kind == vectorwaraq_color::GradientKind::Freeform => {
+            let f = g.freeform_on(vectorwaraq_geom::Rect::new(0.0, 0.0, 1.0, 1.0));
             let i = s.selected_freeform_point().filter(|i| *i < f.points.len()).unwrap_or(0);
             f.points.get(i).map(|pt| (pt.color, at(&drawing, pt.opacity)))
         }
@@ -1690,7 +1690,7 @@ fn stain_of(s: &Session, pick: bool) -> Option<(Color, f32)> {
     let st = s.active()?;
     let sp = st.selection.symbol_part.as_ref()?;
     st.selected_symbol_part()?;
-    vectorcraft_doc::symbol_overrides::stain(st.doc.node(sp.instance)?).map(|(c, amount)| (c, amount.clamp(0.0, 1.0)))
+    vectorwaraq_doc::symbol_overrides::stain(st.doc.node(sp.instance)?).map(|(c, amount)| (c, amount.clamp(0.0, 1.0)))
 }
 
 /// The objects that draw the proxy's object `id` ([`Level`]), outermost first: its groups and
@@ -1710,10 +1710,10 @@ fn enclosing(s: &Session, id: NodeId) -> Vec<Level> {
     let art = doc.node(sp.instance).and_then(|inst| {
         let NodeKind::SymbolInstance { symbol, .. } = &inst.kind else { return None };
         let sym = doc.symbols.iter().find(|s| s.name == *symbol)?;
-        Some(vectorcraft_doc::symbol_overrides::dynamic_art(&sym.art, inst))
+        Some(vectorwaraq_doc::symbol_overrides::dynamic_art(&sym.art, inst))
     });
     // Without the picked object, the proxy shows the selected object itself (`proxy_source`).
-    let Some(art) = art.filter(|a| vectorcraft_doc::symbol_overrides::part(a, &sp.path).is_some()) else { return in_doc(id, false) };
+    let Some(art) = art.filter(|a| vectorwaraq_doc::symbol_overrides::part(a, &sp.path).is_some()) else { return in_doc(id, false) };
     let mut out = in_doc(sp.instance, true);
     if let Some((_, groups)) = sp.path.split_last() {
         // The art's root and each group on the way to the object, not the object itself.
@@ -1728,7 +1728,7 @@ fn enclosing(s: &Session, id: NodeId) -> Vec<Level> {
     out
 }
 
-/// The display sRGB VectorCraft draws at the center of the selection's bounds with the selected
+/// The display sRGB VectorWaraq draws at the center of the selection's bounds with the selected
 /// objects hidden: the average of a small square rendered as the canvas renders it (artboards, the
 /// on-screen Appearance of Black, no proof, no template layers or guides), over white where nothing
 /// is drawn, with its alpha. With `hide`, that object (a group or layer around the selection) is
@@ -1750,8 +1750,8 @@ fn color_below(
     // stays in the sample, measured at the object's center.
     let picked = st.selection.symbol_part.as_ref().and_then(|sp| {
         let inst = st.doc.node(sp.instance)?;
-        let center = kurbo::Shape::bounding_box(&vectorcraft_doc::hit::symbol_part_outline(&st.doc, inst, &sp.path)?).center();
-        vectorcraft_doc::symbol_overrides::part(inst_art(&st.doc, sp.instance)?, &sp.path)?;
+        let center = kurbo::Shape::bounding_box(&vectorwaraq_doc::hit::symbol_part_outline(&st.doc, inst, &sp.path)?).center();
+        vectorwaraq_doc::symbol_overrides::part(inst_art(&st.doc, sp.instance)?, &sp.path)?;
         Some((sp, center))
     });
     let center = match picked {
@@ -1858,9 +1858,9 @@ fn color_below(
         }
     }
     let h = BELOW_SIDE / 2.0;
-    let region = vectorcraft_geom::Rect::new(center.x - h, center.y - h, center.x + h, center.y + h);
+    let region = vectorwaraq_geom::Rect::new(center.x - h, center.y - h, center.x + h, center.y + h);
     // Template layers and guides are aids to drawing, not artwork: left out as exports leave them.
-    let opts = vectorcraft_render::RenderOptions {
+    let opts = vectorwaraq_render::RenderOptions {
         background: scope.is_none().then_some([255, 255, 255, 255]),
         artboards: scope.is_none(),
         hidden,
@@ -1868,7 +1868,7 @@ fn color_below(
         skip_templates: true,
         ..Default::default()
     };
-    let img = vectorcraft_render::Renderer::new().render_region_with(copy.as_ref().unwrap_or(&st.doc), region, BELOW_SCALE, &opts);
+    let img = vectorwaraq_render::Renderer::new().render_region_with(copy.as_ref().unwrap_or(&st.doc), region, BELOW_SCALE, &opts);
     let px = img.pixels.as_chunks::<4>().0;
     if px.is_empty() {
         return Ok((if scope.is_none() { ([1.0; 3], 1.0) } else { ([0.0; 3], 0.0) }, true));
@@ -1896,8 +1896,8 @@ fn hide_rows(n: &mut Node, item: Option<usize>, stroke: bool) {
     let Some(i) = a.item_of_kind(item, !stroke).or_else(|| a.items.iter().rposition(|r| r.is_fill() != stroke)) else { return };
     for r in a.items.iter_mut().skip(i) {
         match r {
-            vectorcraft_doc::AppearanceItem::Fill(f) => f.visible = false,
-            vectorcraft_doc::AppearanceItem::Stroke(s) => s.visible = false,
+            vectorwaraq_doc::AppearanceItem::Fill(f) => f.visible = false,
+            vectorwaraq_doc::AppearanceItem::Stroke(s) => s.visible = false,
         }
     }
 }

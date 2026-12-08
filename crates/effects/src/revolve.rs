@@ -3,10 +3,10 @@
 use std::sync::Arc;
 
 use serde_json::Value;
-use vectorcraft_doc::color::{Color, Paint};
-use vectorcraft_doc::{Appearance, AppearanceItem, Document, Effect, FillLayer, Node, NodeId, NodeKind};
-use vectorcraft_geom::{FillRule, PathData, PathEl, Point, Rect, Vec2};
-use vectorcraft_three_d::{Edge, PlanarFace, Revolve, SolidFaces};
+use vectorwaraq_doc::color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, AppearanceItem, Document, Effect, FillLayer, Node, NodeId, NodeKind};
+use vectorwaraq_geom::{FillRule, PathData, PathEl, Point, Rect, Vec2};
+use vectorwaraq_three_d::{Edge, PlanarFace, Revolve, SolidFaces};
 
 use crate::solids::wireframe::{WireFace, wireframe_params};
 use crate::solids::{
@@ -49,7 +49,7 @@ const SEAM_WIDTH: f64 = 0.75;
 /// About the bytes one copy of `paint` takes, with the strings it owns (swatch and pattern names).
 fn paint_bytes(paint: &Paint) -> usize {
     use std::mem::size_of;
-    use vectorcraft_doc::color::{FreeformPoint, GradientStop};
+    use vectorwaraq_doc::color::{FreeformPoint, GradientStop};
     let own = size_of::<Paint>();
     let name = |s: &Option<String>| s.as_ref().map_or(0, String::len);
     let g = match paint {
@@ -65,7 +65,7 @@ fn paint_bytes(paint: &Paint) -> usize {
             + f.lines.iter().map(|l| l.len() * size_of::<usize>()).sum::<usize>()
     });
     let stops: usize = g.gradient.stops.iter().map(|s| size_of::<GradientStop>() + name(&s.swatch)).sum();
-    own + size_of::<vectorcraft_doc::color::GradientPaint>() + name(&g.swatch) + stops + freeform
+    own + size_of::<vectorwaraq_doc::color::GradientPaint>() + name(&g.swatch) + stops + freeform
 }
 
 /// Add `copies` copies of `paint` to the running byte total `used`; whether it still fits within
@@ -94,8 +94,8 @@ pub fn revolve_options(p: &Value) -> Revolve {
         rotation_z: num(p, "rotationZ", 0.0),
         perspective: num(p, "perspectiveAngle", 0.0),
         segments: num(p, "segments", 64.0).clamp(8.0, 128.0) as usize,
-        light_rotation: num(p, "lightRotation", vectorcraft_three_d::DEFAULT_LIGHT.0),
-        light_height: num(p, "lightHeight", vectorcraft_three_d::DEFAULT_LIGHT.1),
+        light_rotation: num(p, "lightRotation", vectorwaraq_three_d::DEFAULT_LIGHT.0),
+        light_height: num(p, "lightHeight", vectorwaraq_three_d::DEFAULT_LIGHT.1),
         light_behind: flag(p, "lightBehind", false),
         light_color: crate::lighting::light_color(p),
         lights: crate::lighting::lights(p),
@@ -207,7 +207,7 @@ fn check_graphics(doc: Option<&Document>, id: &str, path: &PathData, b: Rect, op
     let Some(doc) = doc.filter(|_| id == REVOLVE && !graphics.is_empty()) else { return Ok(()) };
     crate::solids::graphics::validate_symbols(doc, p)?;
     crate::solids::graphics::validate_surface_symbols(doc, p, PlanarFace::Front)?;
-    let faces = vectorcraft_three_d::revolve(path, b, options)?;
+    let faces = vectorwaraq_three_d::revolve(path, b, options)?;
     let mut used = *copies;
     match crate::solids::graphics::surface_parts(Some(doc), NodeId(0), (&graphics, PlanarFace::Front), &faces, &|_, c| Paint::solid(c), &mut used) {
         Some(_) => {
@@ -225,7 +225,7 @@ pub(crate) fn graphics_member(shapes: &[Profile], b: Rect, options: Revolve) -> 
         .iter()
         .enumerate()
         .filter(|(_, s)| surface_item(&s.items).is_some())
-        .filter_map(|(k, s)| vectorcraft_three_d::revolve_surface_size(&s.path, b, options).map(|(_, h)| (k, h)))
+        .filter_map(|(k, s)| vectorwaraq_three_d::revolve_surface_size(&s.path, b, options).map(|(_, h)| (k, h)))
         .fold(None, |best: Option<(usize, f64)>, (k, h)| if best.is_some_and(|(_, top)| top >= h) { best } else { Some((k, h)) })
         .map(|(k, _)| k)
 }
@@ -236,7 +236,7 @@ fn check_shadow<'a>(p: &Value, paths: impl IntoIterator<Item = (&'a PathData, Fi
     if crate::solids::shadow::options(p).is_none() {
         return Ok(());
     }
-    let mut caster = vectorcraft_three_d::ShadowCaster::new();
+    let mut caster = vectorwaraq_three_d::ShadowCaster::new();
     paths.into_iter().try_for_each(|(path, rule)| caster.revolve(path, rule, b, Revolve { fill_rule: rule, ..options }).map(|_| ()))
 }
 
@@ -328,7 +328,7 @@ fn colored(options: &Revolve) -> bool {
 /// ramp ([`crate::lighting::rgb_gradient_art`], [`crate::lighting::gradient_art`],
 /// [`crate::lighting::smooth_paint`]). Not in a gradient with transparent stops: its composed faces
 /// carry its opacity mask, which the underlay does not take ([`crate::lighting::underlay`]).
-fn seals(faces: &[vectorcraft_three_d::Face], paint: &Paint, colored: bool) -> bool {
+fn seals(faces: &[vectorwaraq_three_d::Face], paint: &Paint, colored: bool) -> bool {
     colored
         && (matches!(paint, Paint::Gradient(_)) || paint.color().is_some())
         && faces.iter().any(|f| f.rgb_gradient.is_some() || f.light_gradient.is_some())
@@ -337,7 +337,7 @@ fn seals(faces: &[vectorcraft_three_d::Face], paint: &Paint, colored: bool) -> b
 
 /// The bytes the copies of `paint` take on Revolve's `faces` ([`paint_copies`]), twice that when the
 /// faces lie over an underlay of themselves ([`seals`]).
-fn surface_copies(faces: &[vectorcraft_three_d::Face], paint: &Paint, colored: bool) -> usize {
+fn surface_copies(faces: &[vectorwaraq_three_d::Face], paint: &Paint, colored: bool) -> usize {
     let copies = paint_copies(faces.len(), paint);
     if seals(faces, paint, colored) { copies.saturating_mul(2) } else { copies }
 }
@@ -345,7 +345,7 @@ fn surface_copies(faces: &[vectorcraft_three_d::Face], paint: &Paint, colored: b
 /// An error when `path` does not revolve or when its surface in `item`'s paint takes `copies`, the
 /// bytes of an object's paint copies so far, past [`MAX_PAINT_COPIES`].
 fn check_surface(path: &PathData, b: Rect, options: Revolve, item: Option<&AppearanceItem>, copies: &mut usize) -> Result<(), String> {
-    let faces = vectorcraft_three_d::revolve(path, b, options)?;
+    let faces = vectorwaraq_three_d::revolve(path, b, options)?;
     *copies = copies.saturating_add(item.map_or(0, |i| surface_copies(&faces, &paint_of(i).0, colored(&options))));
     if *copies > MAX_PAINT_COPIES {
         return Err("Revolve paint is too complex for this surface; reduce Segments or simplify the gradient".into());
@@ -356,7 +356,7 @@ fn check_surface(path: &PathData, b: Rect, options: Revolve, item: Option<&Appea
 /// `options` with one number of samples for every curve of `shapes`, the members of one group: the
 /// members share Revolve's limits.
 pub(crate) fn shared_options(shapes: &[Profile], options: Revolve) -> Result<Revolve, String> {
-    let samples = vectorcraft_three_d::revolve_curve_samples(shapes.iter().map(|s| &s.path), options)?;
+    let samples = vectorwaraq_three_d::revolve_curve_samples(shapes.iter().map(|s| &s.path), options)?;
     Ok(Revolve { curve_samples: Some(samples), ..options })
 }
 
@@ -416,7 +416,7 @@ fn shadow_of(
     if !crate::solids::shadow::casts(opacity) {
         return Ok(None);
     }
-    let mut caster = vectorcraft_three_d::ShadowCaster::new();
+    let mut caster = vectorwaraq_three_d::ShadowCaster::new();
     cast_surface(&mut caster, path, b, options, kept)?;
     Ok(crate::solids::shadow::art(id, &caster, settings, crate::solids::shadow::Ink { opacity, blend }))
 }
@@ -430,7 +430,7 @@ fn casts(fx: &Effect, opacity: f32) -> bool {
 /// Add the surface of `path` about the axis of `b` to `caster`: the faces it kept when it was
 /// drawn, or without them, the surface swept for its shadow alone.
 fn cast_surface(
-    caster: &mut vectorcraft_three_d::ShadowCaster,
+    caster: &mut vectorwaraq_three_d::ShadowCaster,
     path: &PathData,
     b: Rect,
     options: Revolve,
@@ -461,7 +461,7 @@ fn group_shadow(
     kept: Vec<Option<SolidFaces>>,
 ) -> Result<Vec<Arc<Node>>, String> {
     let Some(settings) = crate::solids::shadow::options(&merged_params(&fx.id, &fx.params)) else { return Ok(vec![]) };
-    let mut caster = vectorcraft_three_d::ShadowCaster::new();
+    let mut caster = vectorwaraq_three_d::ShadowCaster::new();
     let mut cast = vec![];
     let mut kept = kept.into_iter();
     for s in shapes {
@@ -502,7 +502,7 @@ fn surface(
     fx: &Effect,
     paint: Paint,
     opacity: f32,
-    blend: vectorcraft_doc::color::BlendMode,
+    blend: vectorwaraq_doc::color::BlendMode,
     expand: bool,
     copies: &mut Copies,
     cast: bool,
@@ -514,9 +514,9 @@ fn surface(
     // of crashing the frame. Commands validate the same evaluator and report its errors.
     if fx.id == CLASSIC_REVOLVE {
         let (facets, kept) = if cast {
-            vectorcraft_three_d::revolve_facets_shadowed(path, b, options).ok().map(|(f, kept)| (f, Some(kept)))?
+            vectorwaraq_three_d::revolve_facets_shadowed(path, b, options).ok().map(|(f, kept)| (f, Some(kept)))?
         } else {
-            (vectorcraft_three_d::revolve_facets(path, b, options).ok()?, None)
+            (vectorwaraq_three_d::revolve_facets(path, b, options).ok()?, None)
         };
         copies.surfaces = copies.surfaces.saturating_add(paint_copies(facets.len(), &paint));
         if copies.surfaces > MAX_PAINT_COPIES {
@@ -531,8 +531,8 @@ fn surface(
         // count with the graphics', and art past the limits is left out.
         let map_art = crate::solids::graphics::map_art::MapArt::of(doc, &fx.id, &p);
         let layout = map_art.as_ref().and_then(|_| {
-            let (width, height) = vectorcraft_three_d::revolve_surface_size(path, b, options)?;
-            let side = vectorcraft_three_d::SolidSurface { kind: vectorcraft_three_d::SurfaceKind::Side, width, height, center: None };
+            let (width, height) = vectorwaraq_three_d::revolve_surface_size(path, b, options)?;
+            let side = vectorwaraq_three_d::SolidSurface { kind: vectorwaraq_three_d::SurfaceKind::Side, width, height, center: None };
             Some(crate::solids::graphics::map_art::SolidLayout { first: 0, surfaces: vec![side], ends: None })
         });
         let mut budget = crate::solids::graphics::map_art::MapBudget::default();
@@ -547,9 +547,9 @@ fn surface(
     }
     let colored = colored(&options);
     let (faces, kept) = if cast {
-        vectorcraft_three_d::revolve_shadowed(path, b, options).ok().map(|(f, kept)| (f, Some(kept)))?
+        vectorwaraq_three_d::revolve_shadowed(path, b, options).ok().map(|(f, kept)| (f, Some(kept)))?
     } else {
-        (vectorcraft_three_d::revolve(path, b, options).ok()?, None)
+        (vectorwaraq_three_d::revolve(path, b, options).ok()?, None)
     };
     let seal = seals(&faces, &paint, colored);
     copies.surfaces = copies.surfaces.saturating_add(surface_copies(&faces, &paint, colored));
@@ -569,7 +569,7 @@ fn surface(
     let order = crate::solids::surface_order(faces.iter().map(|f| (f.points.as_slice(), f.plane, f.depth)));
     let faces = in_order(faces, &order);
     let graphics = crate::solids::mapped_graphics(&merged_params(&fx.id, &fx.params));
-    let shade = |face: &vectorcraft_three_d::Face, c: Color| graphic_paint(face, c, colored);
+    let shade = |face: &vectorwaraq_three_d::Face, c: Color| graphic_paint(face, c, colored);
     // Graphics past the limits are left out, and the surface draws without them and their paints'
     // copies.
     let mut used = copies.graphics;
@@ -596,9 +596,9 @@ fn surface(
         && opacity == 1.0
         && blend == Default::default()
         && n.has_default_transparency())
-    .then(|| vectorcraft_three_d::visible_faces(&faces).ok())
+    .then(|| vectorwaraq_three_d::visible_faces(&faces).ok())
     .flatten();
-    let (faces, keys): (Vec<vectorcraft_three_d::VisibleFace>, Vec<Drawn>) = match visible {
+    let (faces, keys): (Vec<vectorwaraq_three_d::VisibleFace>, Vec<Drawn>) = match visible {
         Some(visible) => {
             let keys = visible.iter().map(|f| Drawn { depth: f.depth, points: vec![], plane: None }).collect();
             (visible, keys)
@@ -607,7 +607,7 @@ fn surface(
             let keys = faces.iter().map(|f| Drawn { depth: f.depth, points: f.points.clone(), plane: f.plane }).collect();
             let faces = faces
                 .into_iter()
-                .map(|f| vectorcraft_three_d::VisibleFace {
+                .map(|f| vectorwaraq_three_d::VisibleFace {
                     path: f.path(),
                     brightness: f.brightness,
                     depth: f.depth,
@@ -701,8 +701,8 @@ fn surface(
     group.blend = blend;
     if let Some(mask) = mask {
         let bounds = group.visual_bounds().unwrap_or(Rect::ZERO).inflate(1.0, 1.0);
-        let coverage = Node::path(n.id, vectorcraft_geom::shapes::rectangle(bounds), Appearance::basic(mask, Paint::None, 0.0));
-        group.extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new(coverage, true)));
+        let coverage = Node::path(n.id, vectorwaraq_geom::shapes::rectangle(bounds), Appearance::basic(mask, Paint::None, 0.0));
+        group.extras_mut().mask = Some(Box::new(vectorwaraq_doc::OpacityMask::new(coverage, true)));
     }
     Some((keys, group, kept, seal, false))
 }
@@ -768,7 +768,7 @@ fn sealed_runs(id: NodeId, faces: Vec<(usize, Arc<Node>)>, seal: impl Fn(usize) 
 struct Drawn {
     depth: f64,
     points: Vec<Point>,
-    plane: Option<vectorcraft_three_d::DepthPlane>,
+    plane: Option<vectorwaraq_three_d::DepthPlane>,
 }
 
 /// `items` in `order`, a permutation of their indices.
@@ -808,7 +808,7 @@ fn rule_options(fx: &Effect, rule: FillRule) -> Revolve {
 /// The paint of a graphic's solid color `c` on `face`, shaded as the face shades a solid fill of
 /// that color: across the face with its smooth shading, under colored lights (`colored`) with
 /// their color.
-fn graphic_paint(face: &vectorcraft_three_d::Face, c: Color, colored: bool) -> Paint {
+fn graphic_paint(face: &vectorwaraq_three_d::Face, c: Color, colored: bool) -> Paint {
     if colored {
         return face
             .light_gradient
@@ -819,8 +819,8 @@ fn graphic_paint(face: &vectorcraft_three_d::Face, c: Color, colored: bool) -> P
     face.gradient.map_or_else(|| Paint::solid(color(face.brightness)), |g| shading_paint(g, color, |_| 1.0))
 }
 
-fn shading_paint(g: vectorcraft_three_d::ShadeGradient, color: impl Fn(f64) -> Color, opacity: impl Fn(f64) -> f32) -> Paint {
-    use vectorcraft_doc::color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
+fn shading_paint(g: vectorwaraq_three_d::ShadeGradient, color: impl Fn(f64) -> Color, opacity: impl Fn(f64) -> f32) -> Paint {
+    use vectorwaraq_doc::color::{Gradient, GradientGeom, GradientKind, GradientPaint, GradientStop};
     let stops =
         g.brightness.into_iter().enumerate().map(|(i, s)| GradientStop { opacity: opacity(s), ..GradientStop::new(i as f32, color(s)) }).collect();
     let mut paint = GradientPaint::new(Gradient::new(GradientKind::Linear, stops));
@@ -828,7 +828,7 @@ fn shading_paint(g: vectorcraft_three_d::ShadeGradient, color: impl Fn(f64) -> C
     Paint::Gradient(Box::new(paint))
 }
 
-fn paint_of(item: &AppearanceItem) -> (Paint, f32, vectorcraft_doc::color::BlendMode) {
+fn paint_of(item: &AppearanceItem) -> (Paint, f32, vectorwaraq_doc::color::BlendMode) {
     match item {
         AppearanceItem::Fill(f) => (f.paint.clone(), f.opacity, f.blend),
         AppearanceItem::Stroke(s) => (s.paint.clone(), s.opacity, s.blend),
@@ -916,11 +916,11 @@ fn surface_meshes(
     b: Rect,
     fx: &Effect,
     options: Revolve,
-    (paint, opacity, member, blend): (&Paint, f32, f32, vectorcraft_doc::color::BlendMode),
+    (paint, opacity, member, blend): (&Paint, f32, f32, vectorwaraq_doc::color::BlendMode),
     graphics: bool,
 ) -> Result<Vec<crate::SolidMesh>, String> {
     let material = crate::solids::material::of(&fx.id, &merged_params(&fx.id, &fx.params));
-    let projection = Some(vectorcraft_three_d::revolve_mesh_projection(b, options));
+    let projection = Some(vectorwaraq_three_d::revolve_mesh_projection(b, options));
     surface_meshes_of(path, rule, b, fx, options, (paint, opacity, member), graphics)
         .map(|meshes| meshes.into_iter().map(|m| crate::SolidMesh { material, projection, blend, ..m }).collect())
 }
@@ -942,10 +942,10 @@ fn surface_meshes_of(
         vec![]
     };
     if list.is_empty() {
-        return Ok(vec![crate::SolidMesh::plain(vectorcraft_three_d::revolve_mesh(path, rule, b, options)?, color)]);
+        return Ok(vec![crate::SolidMesh::plain(vectorwaraq_three_d::revolve_mesh(path, rule, b, options)?, color)]);
     }
-    let (mesh, on) = vectorcraft_three_d::revolve_mesh_surface(path, rule, b, options)?;
-    let (mut side, mut rest, mut art) = (vectorcraft_three_d::Mesh::default(), vectorcraft_three_d::Mesh::default(), vec![]);
+    let (mesh, on) = vectorwaraq_three_d::revolve_mesh_surface(path, rule, b, options)?;
+    let (mut side, mut rest, mut art) = (vectorwaraq_three_d::Mesh::default(), vectorwaraq_three_d::Mesh::default(), vec![]);
     for ((t, points), part) in mesh.triangles.iter().zip(&on).zip(&mesh.parts) {
         let corner = |i: u32| {
             let i = i as usize;
@@ -1042,10 +1042,10 @@ pub(crate) fn revolve_face_paths(doc: Option<&Document>, n: &Node) -> Result<cra
 fn wire_faces(path: &PathData, b: Rect, fx: &Effect, options: Revolve) -> Result<Vec<WireFace>, String> {
     if fx.id == CLASSIC_REVOLVE {
         let p = merged_params(&fx.id, &fx.params);
-        let facets = vectorcraft_three_d::revolve_facets(path, b, options)?;
+        let facets = vectorwaraq_three_d::revolve_facets(path, b, options)?;
         return Ok(facets.iter().map(|f| WireFace { path: f.path(), stroke: crate::solids::classic::stroke_width(f, &p) }).collect());
     }
-    Ok(vectorcraft_three_d::revolve(path, b, options)?.iter().map(|f| WireFace { path: f.path(), stroke: SEAM_WIDTH }).collect())
+    Ok(vectorwaraq_three_d::revolve(path, b, options)?.iter().map(|f| WireFace { path: f.path(), stroke: SEAM_WIDTH }).collect())
 }
 
 /// The art Revolve `fx` in wireframe mode draws for object `id` from the profiles `paths`, each with
@@ -1282,7 +1282,7 @@ fn surface_image(
             let lighting = crate::solids::rendered::lighting(&fx.id, &p);
             let lighting = match crate::solids::rendered::plane_settings(&p, &lighting).filter(|_| crate::solids::shadow::casts(opacity)) {
                 Some(shadow) => {
-                    let mut caster = vectorcraft_three_d::ShadowCaster::new();
+                    let mut caster = vectorwaraq_three_d::ShadowCaster::new();
                     let faces = cast_surface(&mut caster, path, b, options, None)?;
                     crate::solids::rendered::with_receiver(lighting, &caster, shadow, &[faces])
                 }
@@ -1328,7 +1328,7 @@ fn members_image(
         let Some(item) = surface_item(&s.items) else { return true };
         let (paint, opacity, blend) = paint_of(item);
         !crate::solids::shadow::casts(opacity * s.opacity)
-            || (crate::solids::mesh_color(&paint, opacity * s.opacity)[3] == 1.0 && blend == vectorcraft_doc::color::BlendMode::Normal)
+            || (crate::solids::mesh_color(&paint, opacity * s.opacity)[3] == 1.0 && blend == vectorwaraq_doc::color::BlendMode::Normal)
     }) {
         Err(crate::solids::rendered::GROUP_OPAQUE_ONLY.into())
     } else {
@@ -1336,7 +1336,7 @@ fn members_image(
             let lighting = crate::solids::rendered::lighting(&fx.id, &p);
             let lighting = match crate::solids::rendered::plane_settings(&p, &lighting) {
                 Some(shadow) => {
-                    let mut caster = vectorcraft_three_d::ShadowCaster::new();
+                    let mut caster = vectorwaraq_three_d::ShadowCaster::new();
                     let mut faces = vec![];
                     for s in shapes {
                         let Some((_, opacity, _)) = surface_item(&s.items).map(paint_of) else { continue };
@@ -1595,7 +1595,7 @@ fn group_art(doc: Option<&Document>, n: &Node, expand: bool, build: Build, warni
     let plain = surfaces.iter().all(|(depths, s, _)| matches!(&s.kind, NodeKind::Group { children, clip: false } if children.len() == depths.len()));
     // A classic surface whose gradient has transparent stops carries an opacity mask: its faces go
     // in runs, as a transparent member's do, and each run carries the mask.
-    let masks: Vec<Option<Box<vectorcraft_doc::OpacityMask>>> = surfaces.iter().map(|(_, s, _)| s.extras().mask.clone()).collect();
+    let masks: Vec<Option<Box<vectorwaraq_doc::OpacityMask>>> = surfaces.iter().map(|(_, s, _)| s.extras().mask.clone()).collect();
     let opaque = opaque && masks.iter().all(Option::is_none);
     let children = if !plain {
         scoped(n.id, surfaces.into_iter().map(|(_, s, scopes)| (scopes, Arc::new(s))).collect(), 0)
@@ -1630,7 +1630,7 @@ fn group_art(doc: Option<&Document>, n: &Node, expand: bool, build: Build, warni
                 faces: Vec<Arc<Node>>,
                 cover: Vec<Coverage>,
                 opacity: f32,
-                blend: vectorcraft_doc::color::BlendMode,
+                blend: vectorwaraq_doc::color::BlendMode,
             }
             let mut runs: Vec<Run> = vec![];
             let mut last_run = vec![None; count];
@@ -1727,8 +1727,8 @@ fn group_art(doc: Option<&Document>, n: &Node, expand: bool, build: Build, warni
 mod tests {
     use super::*;
     use serde_json::json;
-    use vectorcraft_doc::{Document, NodeId};
-    use vectorcraft_geom::{Affine, BezPath};
+    use vectorwaraq_doc::{Document, NodeId};
+    use vectorwaraq_geom::{Affine, BezPath};
     fn profile_node() -> Node {
         let mut b = BezPath::new();
         b.move_to((100.0, 40.0));
@@ -1818,7 +1818,7 @@ mod tests {
         assert_eq!(revolve_art(&n), Some(smooth.clone()));
         n.appearance.effects[0].params["smoothShading"] = json!(true);
         assert_eq!(revolve_art(&n), Some(smooth));
-        use vectorcraft_doc::color::{Gradient, GradientPaint};
+        use vectorwaraq_doc::color::{Gradient, GradientPaint};
         let base = Paint::Gradient(Box::new(GradientPaint::new(Gradient::default())));
         n.appearance.set_fill(base.clone());
         let art = revolve_art(&n).unwrap();
@@ -1877,8 +1877,8 @@ mod tests {
     }
     #[test]
     fn a_fill_without_the_revolve_keeps_the_even_odd_hole() {
-        use vectorcraft_geom::FillRule;
-        use vectorcraft_geom::hit::fill_contains;
+        use vectorwaraq_geom::FillRule;
+        use vectorwaraq_geom::hit::fill_contains;
         // Two nested squares drawn in the same direction: only the even-odd rule leaves a hole.
         let [outer, inner] = [(100.0, 200.0), (130.0, 170.0)].map(|(lo, hi)| {
             let mut b = BezPath::new();
@@ -1927,7 +1927,7 @@ mod tests {
         let mut n = profile_node();
         n.id = d.alloc_id();
         n.appearance.effects.push(fx());
-        let mut stroke = |_: &mut Document, _: &PathData, _: vectorcraft_geom::FillRule, _: &vectorcraft_doc::StrokeLayer| None;
+        let mut stroke = |_: &mut Document, _: &PathData, _: vectorwaraq_geom::FillRule, _: &vectorwaraq_doc::StrokeLayer| None;
         let art = crate::expand_leaf(&mut d, &n, &mut stroke).unwrap();
         let mut ids = std::collections::HashSet::new();
         fn visit(n: &Node, ids: &mut std::collections::HashSet<NodeId>) {
@@ -2006,7 +2006,7 @@ mod tests {
 
     /// The opacities and blending modes of the groups a face is drawn in, outermost first, leaving
     /// out groups with neither.
-    type Chain = Vec<(f32, vectorcraft_doc::color::BlendMode)>;
+    type Chain = Vec<(f32, vectorwaraq_doc::color::BlendMode)>;
 
     /// The faces of `art` in drawing order, each with its [`Chain`].
     fn faces_in_order(art: &Node) -> Vec<(Node, Chain)> {
@@ -2104,12 +2104,12 @@ mod tests {
             .map(|i| {
                 let (s, c) = (i as f64 * std::f64::consts::PI / 600.0).sin_cos();
                 let r = if i % 2 == 0 { 100.0 } else { 60.0 };
-                vectorcraft_geom::Anchor::corner(vectorcraft_geom::Point::new(200.0 + r * c, 200.0 + r * s))
+                vectorwaraq_geom::Anchor::corner(vectorwaraq_geom::Point::new(200.0 + r * c, 200.0 + r * s))
             })
             .collect();
         Arc::new(Node::path(
             NodeId(id),
-            PathData::new(vec![vectorcraft_geom::SubPath::new(anchors, true)]),
+            PathData::new(vec![vectorwaraq_geom::SubPath::new(anchors, true)]),
             Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0),
         ))
     }
@@ -2153,7 +2153,7 @@ mod tests {
 
     #[test]
     fn blending_modes_apply_once_to_the_member_or_group_that_has_them() {
-        use vectorcraft_doc::color::BlendMode;
+        use vectorwaraq_doc::color::BlendMode;
         let blend = |n: Arc<Node>, mode: BlendMode| {
             let mut n = (*n).clone();
             n.blend = mode;
@@ -2240,7 +2240,7 @@ mod tests {
 
     #[test]
     fn paint_copies_past_the_budget_are_refused_for_the_whole_group() {
-        use vectorcraft_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
+        use vectorwaraq_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
         let painted = |id: u64, x: f64, stops: usize| {
             let stops = (0..stops).map(|i| GradientStop::new(i as f32 / stops as f32, Color::BLACK)).collect();
             let paint = Paint::Gradient(Box::new(GradientPaint::new(Gradient::new(GradientKind::Linear, stops))));
@@ -2250,7 +2250,7 @@ mod tests {
         };
         let plain = member(1, 0.0);
         let NodeKind::Path { path: profile, .. } = &plain.kind else { panic!("a path") };
-        let faces = vectorcraft_three_d::revolve(profile, profile.bounds().unwrap(), revolve_options(&json!({}))).unwrap().len();
+        let faces = vectorwaraq_three_d::revolve(profile, profile.bounds().unwrap(), revolve_options(&json!({}))).unwrap().len();
         let stops = MAX_PAINT_COPIES * 6 / 10 / (faces * 4) / std::mem::size_of::<GradientStop>();
         let one = group_with(json!({}), vec![painted(1, 0.0, stops)]);
         assert_eq!(validate_revolve(&one, &json!({})), Ok(()));
@@ -2274,8 +2274,8 @@ mod tests {
 
     #[test]
     fn paint_copies_are_counted_on_the_faces_the_fill_rule_draws() {
-        use vectorcraft_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
-        use vectorcraft_geom::FillRule;
+        use vectorwaraq_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
+        use vectorwaraq_geom::FillRule;
         // Three nested squares drawn in the same direction, swept part way with Cap: under the
         // even-odd rule each cut side is a ring and the inner square, and under the nonzero rule
         // each cut side is one whole square.
@@ -2295,7 +2295,7 @@ mod tests {
         );
         let p = json!({"angle": 180, "cap": true});
         let b = both.bounds().unwrap();
-        let faces = |rule| vectorcraft_three_d::revolve(&both, b, Revolve { fill_rule: rule, ..revolve_options(&p) }).unwrap().len();
+        let faces = |rule| vectorwaraq_three_d::revolve(&both, b, Revolve { fill_rule: rule, ..revolve_options(&p) }).unwrap().len();
         let (drawn, other) = (faces(FillRule::EvenOdd), faces(FillRule::NonZero));
         assert_ne!(drawn, other, "the two rules draw different faces");
         // A gradient whose copies fit on the faces of one rule and not on those of the other.
@@ -2375,7 +2375,7 @@ mod tests {
 
     #[test]
     fn colored_light_faces_lie_over_an_underlay_of_themselves_once_per_surface() {
-        use vectorcraft_doc::color::{BlendMode, Gradient, GradientKind, GradientPaint, GradientStop};
+        use vectorwaraq_doc::color::{BlendMode, Gradient, GradientKind, GradientPaint, GradientStop};
         let lit = |params: Value, paint: Paint| {
             let mut n = profile_node();
             n.appearance = Appearance::basic(paint, Paint::None, 0.0).into();
@@ -2426,7 +2426,7 @@ mod tests {
         assert_eq!(sealed_surface(n.id, plain.clone(), true), plain);
         assert!(sealed_faces(&revolve_art(&n).unwrap()).is_empty());
         let path = n.path_data().unwrap();
-        let faces = vectorcraft_three_d::revolve(path, path.bounds().unwrap(), fx_options(&n.appearance.effects[0])).unwrap();
+        let faces = vectorwaraq_three_d::revolve(path, path.bounds().unwrap(), fx_options(&n.appearance.effects[0])).unwrap();
         assert_eq!(surface_copies(&faces, &ramp(0.6), true), paint_copies(faces.len(), &ramp(0.6)));
         assert_eq!(surface_copies(&faces, &ramp(1.0), true), 2 * paint_copies(faces.len(), &ramp(1.0)));
         // Revolve (Classic) takes no colored light, so none of its faces are sealed.
@@ -2474,11 +2474,11 @@ mod tests {
 
     #[test]
     fn the_art_of_symbol_instances_and_blends_shares_the_budget_of_paint_copies() {
-        use vectorcraft_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
-        use vectorcraft_doc::{BlendSpacing, BlendSpec, Symbol};
+        use vectorwaraq_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
+        use vectorwaraq_doc::{BlendSpacing, BlendSpec, Symbol};
         let plain = member(1, 0.0);
         let NodeKind::Path { path: profile, .. } = &plain.kind else { panic!("a path") };
-        let faces = vectorcraft_three_d::revolve(profile, profile.bounds().unwrap(), revolve_options(&json!({}))).unwrap().len();
+        let faces = vectorwaraq_three_d::revolve(profile, profile.bounds().unwrap(), revolve_options(&json!({}))).unwrap().len();
         let stops = MAX_PAINT_COPIES * 6 / 10 / (faces * 4) / std::mem::size_of::<GradientStop>();
         let painted = |id: u64, x: f64| {
             let stops = (0..stops).map(|i| GradientStop::new(i as f32 / stops as f32, Color::BLACK)).collect();
@@ -2506,10 +2506,10 @@ mod tests {
 
     #[test]
     fn the_fills_of_one_object_share_the_budget_of_paint_copies() {
-        use vectorcraft_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
+        use vectorwaraq_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
         let source = profile_node();
         let NodeKind::Path { path: profile, .. } = &source.kind else { panic!("a path") };
-        let faces = vectorcraft_three_d::revolve(profile, profile.bounds().unwrap(), revolve_options(&json!({}))).unwrap().len();
+        let faces = vectorwaraq_three_d::revolve(profile, profile.bounds().unwrap(), revolve_options(&json!({}))).unwrap().len();
         let stops = MAX_PAINT_COPIES * 6 / 10 / (faces * 4) / std::mem::size_of::<GradientStop>();
         let fill = |stops: usize, revolved: bool| {
             let stops = (0..stops).map(|i| GradientStop::new(i as f32 / stops as f32, Color::BLACK)).collect();
@@ -2566,7 +2566,7 @@ mod tests {
                         f.opacity = 0.4;
                     }
                 }
-                2 => sample.blend = vectorcraft_doc::color::BlendMode::Multiply,
+                2 => sample.blend = vectorwaraq_doc::color::BlendMode::Multiply,
                 _ => sample.appearance.effects.push(crate::new_effect("distort.twist", &json!({"angle":45})).unwrap()),
             }
             assert_eq!(expand_revolve_art(&sample), revolve_art(&sample), "preserve surface for case {change}");

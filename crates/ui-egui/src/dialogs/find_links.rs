@@ -26,19 +26,19 @@
 
 use std::time::Duration;
 
-use craft::host::{PickKind, PickRequest};
-use craft::theme::TypeRole;
-use craft::ui::buttons::Button;
-use craft::ui::choice::{Checkbox, Radio, RadioGroup};
-use craft::ui::contract::{Bind, Props as _, Scroll, Show as _, ShowContainer as _};
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
-use craft::ui::display::{Badge, Elide, Shade, Spinner, Text};
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::patterns::form_dialogs::FormDialog;
+use waraq::host::{PickKind, PickRequest};
+use waraq::theme::TypeRole;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::{Checkbox, Radio, RadioGroup};
+use waraq::ui::contract::{Bind, Props as _, Scroll, Show as _, ShowContainer as _};
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, StackDialog, dialog_id};
+use waraq::ui::display::{Badge, Elide, Shade, Spinner, Text};
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::patterns::form_dialogs::FormDialog;
 use serde_json::{Map, Value, json};
 
 use super::missing_links::{Asked, LinkAsk, flag_field, ids, label, show_notes_again, text_field};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::file_asks::{self, Owner};
 
 /// The dialog kind of Find Linked Files.
@@ -99,7 +99,7 @@ pub(crate) struct FindLinksDialog {
 
 impl FindLinksDialog {
     /// The dialog over `fields` ([`dialog`]).
-    fn new(app: &VectorcraftApp, fields: Fields) -> Self {
+    fn new(app: &VectorwaraqApp, fields: Fields) -> Self {
         FindLinksDialog {
             copy_folder: document_folder(app, &fields),
             fields,
@@ -281,7 +281,7 @@ impl FindLinksDialog {
 }
 
 /// The fields of a Find Linked Files dialog for the `missing` files of the active document.
-fn dialog(app: &VectorcraftApp, missing: Vec<Value>, modified: Vec<Value>, back: bool) -> Result<Fields, String> {
+fn dialog(app: &VectorwaraqApp, missing: Vec<Value>, modified: Vec<Value>, back: bool) -> Result<Fields, String> {
     let (uid, reverts) = app.session.active().map(|d| (d.uid, d.reverts)).ok_or("no document open")?;
     let picks = vec![Value::Null; missing.len()];
     let fields = json!({
@@ -302,7 +302,7 @@ fn dialog(app: &VectorcraftApp, missing: Vec<Value>, modified: Vec<Value>, back:
 }
 
 /// Shows the dialog over `fields`.
-fn open(app: &mut VectorcraftApp, fields: Fields) -> Result<(), String> {
+fn open(app: &mut VectorwaraqApp, fields: Fields) -> Result<(), String> {
     let dialog = FindLinksDialog::new(app, fields);
     let dialogs = app.dialogs().ok_or("no window to show the dialog in")?;
     dialogs.with(|h| h.open(dialog));
@@ -313,7 +313,7 @@ fn open(app: &mut VectorcraftApp, fields: Fields) -> Result<(), String> {
 /// file still asked about (`missing`). The files left without a choice and those that fail to
 /// relink go back to Linked File Not Found, with `modified` and the open's `notes`.
 pub(super) fn from_missing_links(
-    app: &mut VectorcraftApp,
+    app: &mut VectorwaraqApp,
     missing: Vec<Value>,
     modified: Vec<Value>,
     notes: Vec<String>,
@@ -330,12 +330,12 @@ pub(super) fn from_missing_links(
 }
 
 /// The selected linked images and placed documents of the active document.
-fn selected_linked(app: &VectorcraftApp) -> Vec<Value> {
+fn selected_linked(app: &VectorwaraqApp) -> Vec<Value> {
     let Some(st) = app.session.active() else { return vec![] };
-    let linked = |id: &vectorcraft_doc::NodeId| {
+    let linked = |id: &vectorwaraq_doc::NodeId| {
         st.doc.node(*id).is_some_and(|n| match &n.kind {
-            vectorcraft_doc::NodeKind::Image(im) => im.link.is_some(),
-            vectorcraft_doc::NodeKind::PlacedDocument(_) => true,
+            vectorwaraq_doc::NodeKind::Image(im) => im.link.is_some(),
+            vectorwaraq_doc::NodeKind::PlacedDocument(_) => true,
             _ => false,
         })
     };
@@ -344,7 +344,7 @@ fn selected_linked(app: &VectorcraftApp) -> Vec<Value> {
 
 /// The linked files of objects `ids` (all of them when given, else the files that are missing) as
 /// the rows the dialog looks for. Nothing to look for is an error.
-fn linked_files(app: &mut VectorcraftApp, ids: Option<&[Value]>) -> Result<Vec<Value>, String> {
+fn linked_files(app: &mut VectorwaraqApp, ids: Option<&[Value]>) -> Result<Vec<Value>, String> {
     let all = ids.is_some();
     let r = app.session.execute("links.check", &json!({ "ids": ids })).map_err(|e| e.to_string())?;
     let missing: Vec<Value> = r["links"]
@@ -363,7 +363,7 @@ fn linked_files(app: &mut VectorcraftApp, ids: Option<&[Value]>) -> Result<Vec<V
 /// `ui.findLinksInFolder` (the Links panel's Find in Folder…): ask for a folder (or take `folder`),
 /// then open Find Linked Files searching it for the files of linked objects `ids` (default: the
 /// selected linked images and placed documents, else the files that are missing).
-pub(crate) fn find_in_folder_command(app: &mut VectorcraftApp, folder: Option<String>, ids: Option<Vec<Value>>) -> Result<Value, String> {
+pub(crate) fn find_in_folder_command(app: &mut VectorwaraqApp, folder: Option<String>, ids: Option<Vec<Value>>) -> Result<Value, String> {
     let ids = ids.filter(|ids| !ids.is_empty()).or_else(|| Some(selected_linked(app)).filter(|ids| !ids.is_empty()));
     // Nothing to look for: no folder is asked for.
     linked_files(app, ids.as_deref())?;
@@ -378,7 +378,7 @@ pub(crate) fn find_in_folder_command(app: &mut VectorcraftApp, folder: Option<St
 }
 
 /// Opens Find Linked Files searching `folder` for the files of `ids`.
-fn find_in(app: &mut VectorcraftApp, ids: Option<Vec<Value>>, folder: &str) -> Result<Value, String> {
+fn find_in(app: &mut VectorwaraqApp, ids: Option<Vec<Value>>, folder: &str) -> Result<Value, String> {
     let missing = linked_files(app, ids.as_deref())?;
     let mut d = dialog(app, missing, vec![], false)?;
     start_search(app, &mut d, folder)?;
@@ -388,15 +388,15 @@ fn find_in(app: &mut VectorcraftApp, ids: Option<Vec<Value>>, folder: &str) -> R
 
 /// Whether object `id` of the active document is an image (and not a placed document), in the
 /// layers or in opacity-mask art or the art of a symbol, graph design or pattern.
-fn is_image(app: &VectorcraftApp, id: &Value) -> bool {
+fn is_image(app: &VectorwaraqApp, id: &Value) -> bool {
     let Some(id) = id.as_u64() else { return false };
     let st = app.session.active();
-    st.and_then(|st| st.doc.stored_node(vectorcraft_doc::NodeId(id))).is_some_and(|(n, _)| matches!(n.kind, vectorcraft_doc::NodeKind::Image(_)))
+    st.and_then(|st| st.doc.stored_node(vectorwaraq_doc::NodeId(id))).is_some_and(|(n, _)| matches!(n.kind, vectorwaraq_doc::NodeKind::Image(_)))
 }
 
 /// Make the dialog's document the active one: it may be another tab's. A document whose content File > Revert
 /// replaced since the dialog opened is refused: the rows' ids named objects of the content thrown away.
-fn activate(app: &mut VectorcraftApp, d: &Fields) -> Result<(), String> {
+fn activate(app: &mut VectorwaraqApp, d: &Fields) -> Result<(), String> {
     let uid = d.get("document").and_then(Value::as_u64);
     let index = app.session.documents().iter().position(|doc| Some(doc.uid) == uid).ok_or("that document is no longer open")?;
     if d.get("reverts").and_then(Value::as_u64) != app.session.documents().get(index).map(|doc| doc.reverts) {
@@ -410,7 +410,7 @@ fn activate(app: &mut VectorcraftApp, d: &Fields) -> Result<(), String> {
 
 /// Start looking in `folder` for the files of the dialog's rows; what an earlier search found, and
 /// the files chosen from it, are dropped.
-fn start_search(app: &mut VectorcraftApp, d: &mut Fields, folder: &str) -> Result<(), String> {
+fn start_search(app: &mut VectorwaraqApp, d: &mut Fields, folder: &str) -> Result<(), String> {
     activate(app, d)?;
     let r = app.run("links.findFiles", json!({ "folder": folder, "ids": ids(&rows(d, "missing")) }))?;
     for k in ["found", "searched", "skipped", "unreadable", "stopped", "error"] {
@@ -468,7 +468,7 @@ fn update(d: &mut Fields, r: &Value) {
 
 /// While searching: the search's progress into the dialog. A search started elsewhere since
 /// stopped this one.
-fn follow(app: &mut VectorcraftApp, d: &mut Fields) {
+fn follow(app: &mut VectorwaraqApp, d: &mut Fields) {
     // Polled through `session.execute`.
     let Ok(r) = app.session.execute("links.findFiles", &json!({})) else { return };
     if d.get("search") != Some(&r["id"]) {
@@ -482,17 +482,17 @@ fn follow(app: &mut VectorcraftApp, d: &mut Fields) {
 }
 
 /// Stop the search the dialog started once the dialog is gone (closed, or another in its place).
-pub(super) fn stop_when_closed(app: &mut VectorcraftApp) {
+pub(super) fn stop_when_closed(app: &mut VectorwaraqApp) {
     let Some(id) = app.ui.links_search else { return };
     let open = app.dialogs().is_some_and(|d| d.with(|h| h.get::<FindLinksDialog>().is_some_and(|d| d.search() == Some(id))));
     if !open {
         app.ui.links_search = None;
-        vectorcraft_engine::cmd::linkfiles::stop(&mut app.session, id);
+        vectorwaraq_engine::cmd::linkfiles::stop(&mut app.session, id);
     }
 }
 
 /// The folder of the dialog's document, when it was saved.
-fn document_folder(app: &VectorcraftApp, d: &Fields) -> Option<String> {
+fn document_folder(app: &VectorwaraqApp, d: &Fields) -> Option<String> {
     let uid = d.get("document").and_then(Value::as_u64)?;
     let path = app.session.documents().iter().find(|doc| doc.uid == uid)?.path.clone()?;
     std::path::Path::new(&path).parent().map(|p| p.to_string_lossy().into_owned())
@@ -501,7 +501,7 @@ fn document_folder(app: &VectorcraftApp, d: &Fields) -> Option<String> {
 /// Each frame: stops a search whose dialog is gone, takes the answer of the dialog that closed
 /// (Cancel shows the open's notes again when Linked File Not Found opened it; Relink relinks), and
 /// does what the open dialog asked of the app: start or stop its search, and follow it while it runs.
-pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     stop_when_closed(app);
     let Some(dialogs) = app.dialogs() else { return };
     if let Some(result) = dialogs.with(|h| h.take::<FindLinksDialog>()) {
@@ -551,7 +551,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
 /// `copy`). The status line names the first file that fails to relink, and the other files still
 /// relink. From Linked File Not Found, the rows left without a file and the rows that failed to
 /// relink go back to it, then the modified files are offered for update.
-fn relink(app: &mut VectorcraftApp, d: &Fields) -> Result<Value, String> {
+fn relink(app: &mut VectorwaraqApp, d: &Fields) -> Result<Value, String> {
     activate(app, d)?;
     let picks = rows(d, "picks");
     let (mut relinked, mut failed, mut rest) = (vec![], vec![], vec![]);

@@ -4,10 +4,10 @@
 use std::cell::Cell;
 
 use serde_json::json;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::pattern::pattern_paint;
-use vectorcraft_doc::{Appearance, Effect, Node, PatternDef};
-use vectorcraft_geom::shapes;
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::pattern::pattern_paint;
+use vectorwaraq_doc::{Appearance, Effect, Node, PatternDef};
+use vectorwaraq_geom::shapes;
 
 use crate::group::{FINISHED, RASTERIZE_BUFFERS, blank_pixmap, bytes_of, into_bytes};
 use crate::*;

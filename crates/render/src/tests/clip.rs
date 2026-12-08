@@ -2,9 +2,9 @@
 //! group's members, text outlines; with nothing to clip by the clipped art is hidden.
 
 use crate::*;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, CharStyle};
-use vectorcraft_geom::{PathData, Point, SubPath, shapes};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, CharStyle};
+use vectorwaraq_geom::{PathData, Point, SubPath, shapes};
 
 const BLACK: [u8; 4] = [0, 0, 0, 255];
 const CLEAR: [u8; 4] = [0, 0, 0, 0];
@@ -76,7 +76,7 @@ fn group_clip_is_the_union_of_its_members() {
 #[test]
 fn text_clips_by_its_glyph_outlines() {
     let mut d = Document::new(100.0, 100.0);
-    let t = vectorcraft_doc::TextObject::point(Point::new(5.0, 80.0), "O", CharStyle { size: 90.0, ..CharStyle::default() });
+    let t = vectorwaraq_doc::TextObject::point(Point::new(5.0, 80.0), "O", CharStyle { size: 90.0, ..CharStyle::default() });
     let text = Arc::new(Node::new(d.alloc_id(), NodeKind::Text(Box::new(t))));
     let b = text.geometric_bounds().unwrap();
     let r = clipped(d, text);
@@ -100,7 +100,7 @@ fn the_clipping_paths_geometry_effects_shape_the_clip() {
     // A Transform effect moving the left half 50 pt right: the right half shows instead.
     let mut d = Document::new(100.0, 100.0);
     let mut clip = Node::path(d.alloc_id(), rect(Rect::new(0.0, 0.0, 50.0, 100.0)), Appearance::basic(Paint::None, Paint::None, 0.0));
-    clip.appearance.effects.push(vectorcraft_doc::Effect { id: "distort.transform".into(), params: serde_json::json!({"moveH": 50}), visible: true });
+    clip.appearance.effects.push(vectorwaraq_doc::Effect { id: "distort.transform".into(), params: serde_json::json!({"moveH": 50}), visible: true });
     let r = clipped(d, Arc::new(clip));
     assert_eq!(r.pixel(25, 50), CLEAR, "the clipping path's own place");
     assert_eq!(r.pixel(75, 50), BLACK, "where its effect moves it");
@@ -112,7 +112,7 @@ fn a_view_of_only_the_moved_clip_draws_the_clipped_art() {
     // view shows x 60 to 100, past the clipping path's own shape.
     let mut d = Document::new(100.0, 100.0);
     let mut clip = Node::path(d.alloc_id(), rect(Rect::new(0.0, 0.0, 50.0, 100.0)), Appearance::basic(Paint::None, Paint::None, 0.0));
-    clip.appearance.effects.push(vectorcraft_doc::Effect { id: "distort.transform".into(), params: serde_json::json!({"moveH": 50}), visible: true });
+    clip.appearance.effects.push(vectorwaraq_doc::Effect { id: "distort.transform".into(), params: serde_json::json!({"moveH": 50}), visible: true });
     let art = Node::path(d.alloc_id(), rect(Rect::new(0.0, 0.0, 100.0, 100.0)), Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0));
     let members = vec![Arc::new(clip), Arc::new(art)];
     let g = Node::new(d.alloc_id(), NodeKind::Group { children: members.clone(), clip: true });
@@ -135,19 +135,19 @@ fn a_view_of_only_the_moved_clip_draws_the_clipped_art() {
 fn a_view_of_only_the_moved_clip_draws_a_clip_group_with_its_own_appearance() {
     // As above, with the Transform effect on the clipping path itself or on its fill, and the clip
     // group with an effect of its own: a Drop Shadow, or a Transform that moves nothing.
-    let moved = || vectorcraft_doc::Effect { id: "distort.transform".into(), params: serde_json::json!({"moveH": 50}), visible: true };
-    let shadow = vectorcraft_doc::Effect {
+    let moved = || vectorwaraq_doc::Effect { id: "distort.transform".into(), params: serde_json::json!({"moveH": 50}), visible: true };
+    let shadow = vectorwaraq_doc::Effect {
         id: "stylize.dropShadow".into(),
         params: serde_json::json!({"x": 0, "y": 6, "blur": 0, "opacity": 100}),
         visible: true,
     };
-    let still = vectorcraft_doc::Effect { id: "distort.transform".into(), params: serde_json::json!({"moveV": 0}), visible: true };
+    let still = vectorwaraq_doc::Effect { id: "distort.transform".into(), params: serde_json::json!({"moveV": 0}), visible: true };
     for on_fill in [false, true] {
         for own in [shadow.clone(), still.clone()] {
             let mut d = Document::new(100.0, 100.0);
             let mut clip = Node::path(d.alloc_id(), rect(Rect::new(0.0, 0.0, 50.0, 100.0)), Appearance::basic(Paint::None, Paint::None, 0.0));
             match clip.appearance.items.iter_mut().find_map(|i| match i {
-                vectorcraft_doc::AppearanceItem::Fill(f) if on_fill => Some(f),
+                vectorwaraq_doc::AppearanceItem::Fill(f) if on_fill => Some(f),
                 _ => None,
             }) {
                 Some(f) => f.effects.push(moved()),

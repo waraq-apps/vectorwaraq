@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use serde_json::json;
-use vectorcraft_doc::{Document, Node, NodeKind};
+use vectorwaraq_doc::{Document, Node, NodeKind};
 
 use super::*;
 
@@ -27,14 +27,14 @@ fn each_encoding_reopens_and_serializes_as_text() {
         let text = r["text"].as_str().unwrap();
         assert!(text.contains("Grüße") && text.contains(&format!("encoding=\"{name}\"")), "{text}");
         let bytes = match r.get("dataBase64") {
-            Some(b) => vectorcraft_format::base64_decode(b.as_str().unwrap()).unwrap(),
+            Some(b) => vectorwaraq_format::base64_decode(b.as_str().unwrap()).unwrap(),
             None => text.as_bytes().to_vec(),
         };
         assert_eq!(bom, bytes.starts_with(&[0xfe, 0xff]), "{encoding}");
         assert_eq!(r.get("dataBase64").is_some(), encoding != "utf8", "{encoding}");
-        for (file, data) in [("t.svg", bytes.clone()), ("t.svgz", vectorcraft_svg::compress_bytes(&bytes))] {
+        for (file, data) in [("t.svg", bytes.clone()), ("t.svgz", vectorwaraq_svg::compress_bytes(&bytes))] {
             let mut o = Session::new();
-            o.execute("document.open", &json!({"name": file, "dataBase64": vectorcraft_format::base64_encode(&data)})).unwrap();
+            o.execute("document.open", &json!({"name": file, "dataBase64": vectorwaraq_format::base64_encode(&data)})).unwrap();
             let plain = o.execute("document.inspect", &json!({})).unwrap().to_string();
             assert!(plain.contains("Grüße €"), "{encoding} {file}: {plain}");
         }
@@ -64,7 +64,7 @@ fn a_chosen_artboard_s_svg_holds_only_its_own_art() {
     s.execute("shape.rectangle", &json!({"x": first + 10.0, "y": 10, "width": 30, "height": 30})).unwrap();
     s.execute("shape.ellipse", &json!({"x": third + 10.0, "y": 10, "width": 30, "height": 30})).unwrap();
     // A rectangle has straight sides only; the ellipse is curves.
-    let shapes = |svg: &str| (vectorcraft_testkit::svg_shapes(svg), svg.contains(" C") || svg.contains("<ellipse") || svg.contains("<circle"));
+    let shapes = |svg: &str| (vectorwaraq_testkit::svg_shapes(svg), svg.contains(" C") || svg.contains("<ellipse") || svg.contains("<circle"));
     let text = |v: &serde_json::Value| v["text"].as_str().unwrap().to_string();
     let third_only = text(&s.execute("document.serialize", &json!({"format": "svg", "useArtboards": true, "range": "3"})).unwrap());
     assert_eq!(shapes(&third_only), (1, true), "{third_only}");
@@ -91,7 +91,7 @@ fn a_chosen_artboard_s_svg_leaves_out_its_neighbours_art_in_a_shared_group() {
     s.execute("object.group", &json!({})).unwrap();
     let text = |v: &serde_json::Value| v["text"].as_str().unwrap().to_string();
     let third_only = text(&s.execute("document.serialize", &json!({"format": "svg", "useArtboards": true, "range": "3"})).unwrap());
-    assert_eq!(vectorcraft_testkit::svg_shapes(&third_only), 1, "{third_only}");
+    assert_eq!(vectorwaraq_testkit::svg_shapes(&third_only), 1, "{third_only}");
     assert!(third_only.contains(" C") || third_only.contains("<ellipse") || third_only.contains("<circle"), "{third_only}");
 }
 
@@ -105,7 +105,7 @@ fn a_chosen_artboard_s_svg_keeps_an_object_whose_shadow_reaches_it() {
     let paths = |s: &mut Session| {
         let svg = s.execute("document.serialize", &json!({"format": "svg", "artboard": 0})).unwrap();
         let text = svg["text"].as_str().unwrap().to_string();
-        vectorcraft_testkit::svg_shapes(&text)
+        vectorwaraq_testkit::svg_shapes(&text)
     };
     assert_eq!(paths(&mut s), 0, "the plain rectangle is off the artboard");
     s.execute("effect.apply", &json!({"effect": "stylize.dropShadow", "ids": [id], "params": {"x": 20, "y": 0, "blur": 0}})).unwrap();
@@ -116,29 +116,29 @@ fn a_chosen_artboard_s_svg_keeps_an_object_whose_shadow_reaches_it() {
 /// artboard.
 fn nib_doc() -> (Document, f64) {
     let mut d = Document::new(100.0, 100.0);
-    let mut lib = vectorcraft_brush::library(&d);
-    let Some(vectorcraft_brush::BrushKind::Calligraphic(c)) = lib.iter_mut().find(|b| b.name == "3 pt. Round").map(|b| &mut b.kind) else {
+    let mut lib = vectorwaraq_brush::library(&d);
+    let Some(vectorwaraq_brush::BrushKind::Calligraphic(c)) = lib.iter_mut().find(|b| b.name == "3 pt. Round").map(|b| &mut b.kind) else {
         panic!("the 3 pt. Round brush")
     };
     c.size = 20.0;
-    vectorcraft_brush::store(&mut d, &lib);
+    vectorwaraq_brush::store(&mut d, &lib);
     let x0 = d.artboards[0].rect.x0;
     (d, x0)
 }
 
 /// A line from (`x`, 40) to (`x`, 60) with a 1 pt stroke in `paint`, painted by the 20 pt nib of
 /// [`nib_doc`] when `brushed`: the nib paints 10 pt either side of the line.
-fn nib_line(d: &mut Document, x: f64, paint: vectorcraft_color::Paint, brushed: bool) -> vectorcraft_doc::Node {
-    let mut look = vectorcraft_doc::Appearance::basic(vectorcraft_color::Paint::None, paint, 1.0);
+fn nib_line(d: &mut Document, x: f64, paint: vectorwaraq_color::Paint, brushed: bool) -> vectorwaraq_doc::Node {
+    let mut look = vectorwaraq_doc::Appearance::basic(vectorwaraq_color::Paint::None, paint, 1.0);
     if brushed {
         look.stroke_mut().unwrap().brush = Some("3 pt. Round".into());
     }
-    let line = vectorcraft_geom::shapes::line((x, 40.0).into(), (x, 60.0).into());
-    vectorcraft_doc::Node::path(d.alloc_id(), line, look)
+    let line = vectorwaraq_geom::shapes::line((x, 40.0).into(), (x, 60.0).into());
+    vectorwaraq_doc::Node::path(d.alloc_id(), line, look)
 }
 
-fn black() -> vectorcraft_color::Paint {
-    vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK)
+fn black() -> vectorwaraq_color::Paint {
+    vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::BLACK)
 }
 
 /// A brushed path just left of a chosen artboard, whose brush art paints onto it, is in that
@@ -150,17 +150,17 @@ fn a_chosen_artboard_s_svg_keeps_brush_art_reaching_in() {
     let near = nib_line(&mut d, x0 - 5.0, black(), true);
     let far = nib_line(&mut d, x0 - 200.0, black(), true);
     let (near, far) = (d.insert(Some(layer), 0, near).unwrap(), d.insert(Some(layer), 0, far).unwrap());
-    let kept = export::art_over(&d, d.artboards[0].rect, &mut vectorcraft_render::Renderer::new());
+    let kept = export::art_over(&d, d.artboards[0].rect, &mut vectorwaraq_render::Renderer::new());
     assert!(kept.node(near).is_some(), "the nib paints 5 pt onto the artboard");
     assert!(kept.node(far).is_none(), "the nib paints 190 pt short of the artboard");
     let mut s = Session::new();
     s.add_document(d, None);
     let svg = s.execute("document.serialize", &json!({"format": "svg", "artboard": 0})).unwrap();
     let svg = svg["text"].as_str().unwrap().to_string();
-    assert!(vectorcraft_testkit::svg_shapes(&svg) > 0, "{svg}");
+    assert!(vectorwaraq_testkit::svg_shapes(&svg) > 0, "{svg}");
     let svgz = s.execute("document.serialize", &json!({"format": "svgz", "artboard": 0})).unwrap();
-    let svgz = vectorcraft_format::base64_decode(svgz["dataBase64"].as_str().unwrap()).unwrap();
-    assert_eq!(vectorcraft_svg::text_of(&svgz).unwrap(), svg, "the SVGZ is the SVG gzipped");
+    let svgz = vectorwaraq_format::base64_decode(svgz["dataBase64"].as_str().unwrap()).unwrap();
+    assert_eq!(vectorwaraq_svg::text_of(&svgz).unwrap(), svg, "the SVGZ is the SVG gzipped");
 }
 
 /// The room for brush art also keeps a brushed path in a plain group on a sublayer. A brushed
@@ -169,7 +169,7 @@ fn a_chosen_artboard_s_svg_keeps_brush_art_reaching_in() {
 /// out when only brush art could reach the artboard.
 #[test]
 fn a_chosen_artboard_s_svg_keeps_nested_brush_art_but_not_unpainted_or_clipped_art() {
-    use vectorcraft_doc::{LayerColor, Node, NodeKind};
+    use vectorwaraq_doc::{LayerColor, Node, NodeKind};
     let (mut d, x0) = nib_doc();
     let layer = d.layers[0].id;
     let x = x0 - 5.0;
@@ -181,13 +181,13 @@ fn a_chosen_artboard_s_svg_keeps_nested_brush_art_but_not_unpainted_or_clipped_a
     sublayer.children_mut().unwrap().push(Arc::new(group));
     d.insert(Some(layer), 0, sublayer).unwrap();
     // A brushed stroke without a paint.
-    let unpainted = nib_line(&mut d, x, vectorcraft_color::Paint::None, true);
+    let unpainted = nib_line(&mut d, x, vectorwaraq_color::Paint::None, true);
     let unpainted = d.insert(Some(layer), 0, unpainted).unwrap();
     // A clipping group whose clip, far left of the artboard, holds a brushed line just off it.
     let mut clip = Node::path(
         d.alloc_id(),
-        vectorcraft_geom::shapes::rectangle(vectorcraft_geom::Rect::new(x0 - 100.0, 40.0, x0 - 90.0, 60.0)),
-        vectorcraft_doc::Appearance::basic(vectorcraft_color::Paint::None, vectorcraft_color::Paint::None, 0.0),
+        vectorwaraq_geom::shapes::rectangle(vectorwaraq_geom::Rect::new(x0 - 100.0, 40.0, x0 - 90.0, 60.0)),
+        vectorwaraq_doc::Appearance::basic(vectorwaraq_color::Paint::None, vectorwaraq_color::Paint::None, 0.0),
     );
     if let NodeKind::Path { clipping, .. } = &mut clip.kind {
         *clipping = true;
@@ -200,11 +200,11 @@ fn a_chosen_artboard_s_svg_keeps_nested_brush_art_but_not_unpainted_or_clipped_a
     for own in [false, true] {
         let member = nib_line(&mut d, x, black(), true);
         let mut compound =
-            Node::new(d.alloc_id(), NodeKind::Compound { children: vec![Arc::new(member)], rule: vectorcraft_geom::FillRule::NonZero });
+            Node::new(d.alloc_id(), NodeKind::Compound { children: vec![Arc::new(member)], rule: vectorwaraq_geom::FillRule::NonZero });
         compound.appearance = nib_line(&mut d, x, black(), own).appearance;
         compounds.push(d.insert(Some(layer), 0, compound).unwrap());
     }
-    let kept = export::art_over(&d, d.artboards[0].rect, &mut vectorcraft_render::Renderer::new());
+    let kept = export::art_over(&d, d.artboards[0].rect, &mut vectorwaraq_render::Renderer::new());
     assert!(kept.node(nested).is_some(), "the brushed line in the group on the sublayer");
     assert!(kept.node(unpainted).is_none(), "a brushed stroke without a paint");
     assert!(kept.node(clipped).is_none(), "a clipping group whose clip misses the artboard");
@@ -218,24 +218,24 @@ fn a_chosen_artboard_s_svg_keeps_nested_brush_art_but_not_unpainted_or_clipped_a
 fn art_over_an_artboard_reads_the_symbol_list_once() {
     let mut d = Document::new(100.0, 100.0);
     let square = |d: &mut Document, side: f64| {
-        let r = vectorcraft_geom::Rect::new(-side, -side, side, side);
+        let r = vectorwaraq_geom::Rect::new(-side, -side, side, side);
         let ap =
-            vectorcraft_doc::Appearance::basic(vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK), vectorcraft_color::Paint::None, 0.0);
-        Arc::new(Node::path(d.alloc_id(), vectorcraft_geom::shapes::rectangle(r), ap))
+            vectorwaraq_doc::Appearance::basic(vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::BLACK), vectorwaraq_color::Paint::None, 0.0);
+        Arc::new(Node::path(d.alloc_id(), vectorwaraq_geom::shapes::rectangle(r), ap))
     };
     for i in 0..2000 {
         let art = square(&mut d, 0.5);
-        d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: format!("Filler {i}"), art });
+        d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: format!("Filler {i}"), art });
     }
     let art = square(&mut d, 2.0);
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Mark".into(), art });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Mark".into(), art });
     let layer = d.layers[0].id;
     // Twenty rows of 15: the first ten over the artboard, the rest below it.
     let ids: Vec<_> = (0..300)
         .map(|i| {
-            let xf = vectorcraft_geom::Affine::translate((f64::from(i % 15) * 6.0 + 5.0, f64::from(i / 15) * 10.0 + 5.0));
+            let xf = vectorwaraq_geom::Affine::translate((f64::from(i % 15) * 6.0 + 5.0, f64::from(i / 15) * 10.0 + 5.0));
             let mut n = Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: "Mark".into(), xf });
-            n.appearance.effects.push(vectorcraft_doc::Effect {
+            n.appearance.effects.push(vectorwaraq_doc::Effect {
                 id: "stylize.dropShadow".into(),
                 params: json!({"x": 1, "y": 1, "blur": 0}),
                 visible: true,
@@ -243,9 +243,9 @@ fn art_over_an_artboard_reads_the_symbol_list_once() {
             d.insert(Some(layer), usize::MAX, n).unwrap()
         })
         .collect();
-    let before = vectorcraft_doc::symbols_read();
-    let kept = export::art_over(&d, d.artboards[0].rect, &mut vectorcraft_render::Renderer::new());
-    let read = vectorcraft_doc::symbols_read() - before;
+    let before = vectorwaraq_doc::symbols_read();
+    let kept = export::art_over(&d, d.artboards[0].rect, &mut vectorwaraq_render::Renderer::new());
+    let read = vectorwaraq_doc::symbols_read() - before;
     assert!(read <= d.symbols.len(), "{read} symbols read, {} in the document", d.symbols.len());
     assert_eq!(ids.iter().filter(|id| kept.node(**id).is_some()).count(), 150);
 }
@@ -276,7 +276,7 @@ fn an_svg_of_one_artboard_is_titled_after_it() {
             .as_array()
             .unwrap()
             .iter()
-            .map(|f| title(&String::from_utf8(vectorcraft_format::base64_decode(f["dataBase64"].as_str().unwrap()).unwrap()).unwrap()))
+            .map(|f| title(&String::from_utf8(vectorwaraq_format::base64_decode(f["dataBase64"].as_str().unwrap()).unwrap()).unwrap()))
             .collect()
     };
     let svg = json!([{"format": "svg"}]);

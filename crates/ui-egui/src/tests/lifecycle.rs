@@ -3,13 +3,13 @@
 
 use egui::Event;
 use serde_json::json;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// Build a new 400 by 300 document with one selected rectangle for lifecycle fixtures.
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.session.execute("shape.rectangle", &json!({"x": 20, "y": 20, "width": 40, "height": 30})).unwrap();
     app.session.execute("select.all", &json!({})).unwrap();
@@ -17,12 +17,12 @@ fn app() -> VectorcraftApp {
 }
 
 /// Count child objects across every layer of the active document.
-fn objects(app: &VectorcraftApp) -> usize {
+fn objects(app: &VectorwaraqApp) -> usize {
     app.session.active().map_or(0, |st| st.doc.layers.iter().map(|l| l.children().map_or(0, |c| c.len())).sum())
 }
 
 /// Return the number of undo entries in the active document's history.
-fn undo(app: &VectorcraftApp) -> usize {
+fn undo(app: &VectorwaraqApp) -> usize {
     app.session.active().map_or(0, |st| st.history.undo.len())
 }
 
@@ -40,15 +40,15 @@ const PASTE_SVG: &str = r#"<svg xmlns="http://www.w3.org/2000/svg" width="10" he
 /// draws. `rerun` asks egui to discard the first pass, as the multi-pass widgets do; returns the passes run and the
 /// IME descriptor of the last pass.
 fn run_frame(
-    app: &mut VectorcraftApp,
+    app: &mut VectorwaraqApp,
     ctx: &egui::Context,
     events: Vec<Event>,
-    between: impl FnOnce(&mut VectorcraftApp),
+    between: impl FnOnce(&mut VectorwaraqApp),
     rerun: bool,
 ) -> (usize, Option<egui::output::IMEOutput>) {
-    // PLAN: assumed `craft::ui::shell::embed::before_input` and `VectorcraftApp::frame_input(FrameOutput) -> FrameInput`
+    // PLAN: assumed `waraq::ui::shell::embed::before_input` and `VectorwaraqApp::frame_input(FrameOutput) -> FrameInput`
     // (sh.S7, hub-w1); the shell crate's name is not in the bundle.
-    craft::ui::shell::embed::before_input(ctx, |output| app.frame_input(output));
+    waraq::ui::shell::embed::before_input(ctx, |output| app.frame_input(output));
     let raw = egui::RawInput { events, screen_rect: Some(screen()), ..Default::default() };
     let mut between = Some(between);
     let mut passes = 0;
@@ -75,7 +75,7 @@ fn a_discarded_rerun_runs_a_duplicate_once() {
     let mut app = app();
     let ctx = crate::testing::ui_context();
     // A paste event is the paste chord; its text is on the clipboard service, as the web shell offers it there.
-    app.clipboard.offer_paste(vec![craft::platform::clipboard::Flavor::text(PASTE_SVG)]);
+    app.clipboard.offer_paste(vec![waraq::platform::clipboard::Flavor::text(PASTE_SVG)]);
     // Fonts install on the first pass and are ready on the second.
     run_frame(&mut app, &ctx, vec![], |_| {}, false);
     run_frame(&mut app, &ctx, vec![], |_| {}, false);
@@ -98,7 +98,7 @@ fn a_moving_selection_runs_each_frame_once() {
     let frames = 8;
     let passes: usize = (0..frames)
         .map(|_| {
-            let step = |app: &mut VectorcraftApp| {
+            let step = |app: &mut VectorwaraqApp| {
                 app.session.execute("object.move", &json!({"dx": 2, "dy": 1})).unwrap();
             };
             run_frame(&mut app, &ctx, vec![], step, false).0
@@ -110,18 +110,18 @@ fn a_moving_selection_runs_each_frame_once() {
 /// One frame with an optional command applied between the tick and the draw (as a control request drained by `tick`
 /// does); returns the IME descriptor of the last pass.
 fn ime_frame(
-    app: &mut VectorcraftApp,
+    app: &mut VectorwaraqApp,
     ctx: &egui::Context,
     events: Vec<Event>,
-    between: impl FnOnce(&mut VectorcraftApp),
+    between: impl FnOnce(&mut VectorwaraqApp),
 ) -> Option<egui::output::IMEOutput> {
     run_frame(app, ctx, events, between, false).1
 }
 
 /// Create a blank 400 by 300 document with one text object and return the app and node id;
 /// placeholder text is disabled so the object is the only text.
-fn app_with_text(text: &str) -> (VectorcraftApp, u64) {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app_with_text(text: &str) -> (VectorwaraqApp, u64) {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.prefs.placeholder_text = false;
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let id = app.run("text.create", json!({"x": 100, "y": 100, "text": text, "size": 24})).unwrap()["id"].as_u64().unwrap();
@@ -129,15 +129,15 @@ fn app_with_text(text: &str) -> (VectorcraftApp, u64) {
 }
 
 /// Read the plain text of the given text node in these lifecycle fixtures.
-fn plain(app: &VectorcraftApp, id: u64) -> String {
-    match &app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().kind {
-        vectorcraft_doc::NodeKind::Text(t) => t.plain_text(),
+fn plain(app: &VectorwaraqApp, id: u64) -> String {
+    match &app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().kind {
+        vectorwaraq_doc::NodeKind::Text(t) => t.plain_text(),
         _ => panic!("not text"),
     }
 }
 
 /// Send a pointer move and a primary press/release pair through the production lifecycle.
-fn click(app: &mut VectorcraftApp, ctx: &egui::Context, at: egui::Pos2) {
+fn click(app: &mut VectorwaraqApp, ctx: &egui::Context, at: egui::Pos2) {
     let button =
         |pos: egui::Pos2, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
     ime_frame(app, ctx, vec![egui::Event::PointerMoved(at), button(at, true)], |_| {});
@@ -145,10 +145,10 @@ fn click(app: &mut VectorcraftApp, ctx: &egui::Context, at: egui::Pos2) {
 }
 
 /// Start editing `id` with the Type tool and leave the caret where a click into its bounds lands.
-fn begin_typing(app: &mut VectorcraftApp, ctx: &egui::Context, id: u64) -> egui::Pos2 {
+fn begin_typing(app: &mut VectorwaraqApp, ctx: &egui::Context, id: u64) -> egui::Pos2 {
     app.select_tool("type");
     ime_frame(app, ctx, vec![], |_| {});
-    let center = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().geometric_bounds().unwrap().center();
+    let center = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().geometric_bounds().unwrap().center();
     let at = app.canvas_view().unwrap().to_screen(center);
     click(app, ctx, at);
     assert!(app.session.tool_wants_text(), "the click starts editing the text");

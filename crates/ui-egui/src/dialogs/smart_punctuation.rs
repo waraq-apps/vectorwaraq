@@ -8,18 +8,18 @@
 
 use std::collections::HashSet;
 
-use craft::ui::contract::{Bind, SaveKey};
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
-use craft::ui::runtime::env::Label;
+use waraq::ui::contract::{Bind, SaveKey};
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::runtime::env::Label;
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The command OK runs, the menu item's, and the key of the dialog on the host.
 pub const COMMAND: &str = "type.smartPunctuation";
 
-// PLAN: a SaveKey is `crate_prefix.name`, so the key carries the `vectorcraft` prefix.
-const REMEMBER: SaveKey = SaveKey::new("vectorcraft.smartPunctuation");
+// PLAN: a SaveKey is `crate_prefix.name`, so the key carries the `vectorwaraq` prefix.
+const REMEMBER: SaveKey = SaveKey::new("vectorwaraq.smartPunctuation");
 
 /// The replacement options in the dialog's order: (field, the key of their count in the
 /// command's reply, label).
@@ -48,7 +48,7 @@ fn params_of(result: &ParamResult) -> Value {
 /// Open Smart Punctuation on the fields confirmed last (quotes, dashes and ellipses on the first
 /// time). With nothing selected the scope is the whole document. OK runs the command and, with
 /// Report Results on, lists how many of each chosen replacement it made.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let ctx = app.ui_ctx.clone().ok_or("no window")?;
     let source = app.session.active().ok_or("no document")?;
     let document = (source.uid, source.reverts);
@@ -73,7 +73,7 @@ pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
     }
     let owner = egui::Id::unique((COMMAND, "opening-drawing"));
     ctx.data_mut(|data| data.insert_temp(owner, document));
-    let ok = move |app: &mut VectorcraftApp, result: &ParamResult| -> Result<(), String> {
+    let ok = move |app: &mut VectorwaraqApp, result: &ParamResult| -> Result<(), String> {
         let document = ctx.data(|data| data.get_temp::<(u64, u64)>(owner));
         let Some(active) = app.session.active().filter(|st| document.is_some_and(|(uid, _)| st.uid == uid)) else {
             return Err(tl!("Return to the original drawing to replace its punctuation").into());
@@ -108,35 +108,35 @@ pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
-    fn app_with_text(text: &str) -> (VectorcraftApp, u64) {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    fn app_with_text(text: &str) -> (VectorwaraqApp, u64) {
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
         let id = app.run("text.create", json!({"x": 10, "y": 40, "text": text, "font": "Source Sans 3"})).unwrap()["id"].as_u64().unwrap();
         (app, id)
     }
 
-    fn plain(app: &VectorcraftApp, id: u64) -> String {
-        match &app.session.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().kind {
-            vectorcraft_doc::NodeKind::Text(t) => t.plain_text(),
+    fn plain(app: &VectorwaraqApp, id: u64) -> String {
+        match &app.session.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().kind {
+            vectorwaraq_doc::NodeKind::Text(t) => t.plain_text(),
             _ => String::new(),
         }
     }
 
     /// The open host entry with `key`.
-    fn entry(app: &VectorcraftApp, key: &str) -> Option<craft::ui::dialog::OpenDialog> {
+    fn entry(app: &VectorwaraqApp, key: &str) -> Option<waraq::ui::dialog::OpenDialog> {
         app.dialogs().unwrap().with(|h| h.open_dialogs().into_iter().find(|d| d.key.as_deref() == Some(key)))
     }
 
-    fn set(app: &VectorcraftApp, field: &str, value: Value) {
+    fn set(app: &VectorwaraqApp, field: &str, value: Value) {
         let (ctx, id) = (app.ui_ctx.clone().unwrap(), entry(app, COMMAND).unwrap().id);
         app.dialogs().unwrap().with(|h| h.set_json_field(&ctx, id, field, value)).unwrap();
     }
 
     /// OK as the button does it, then the pump that runs the command, then the close the accepted OK waits for, and
     /// a frame that opens what waited for the dialog (the report).
-    fn ok(app: &mut VectorcraftApp) {
+    fn ok(app: &mut VectorwaraqApp) {
         let (ctx, id) = (app.ui_ctx.clone().unwrap(), entry(app, COMMAND).unwrap().id);
         let host = app.dialogs().unwrap();
         host.with(|h| h.confirm_by_id(&ctx, id));
@@ -209,10 +209,10 @@ mod tests {
     #[test]
     fn smart_punctuation_refuses_a_draft_from_before_revert() {
         let (mut app, id) = app_with_text("a--b");
-        let dir = vectorcraft_testkit::TempDir::new("smart-punctuation-revert");
+        let dir = vectorwaraq_testkit::TempDir::new("smart-punctuation-revert");
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
         app.run("select.none", json!({})).unwrap();
         open(&mut app).unwrap();
         app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap();
@@ -250,7 +250,7 @@ mod tests {
         assert_eq!(plain(&app, source), "a--b");
     }
 
-    fn selected_text_pair() -> (VectorcraftApp, u64, u64) {
+    fn selected_text_pair() -> (VectorwaraqApp, u64, u64) {
         let (mut app, selected) = app_with_text("a--b");
         let other = app.run("text.create", json!({"x": 10, "y": 70, "text": "c--d", "font": "Source Sans 3"})).unwrap()["id"].as_u64().unwrap();
         app.run("select.set", json!({"ids": [selected]})).unwrap();

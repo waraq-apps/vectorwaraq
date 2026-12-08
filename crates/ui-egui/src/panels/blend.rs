@@ -11,23 +11,23 @@
 use std::ops::RangeInclusive;
 use std::sync::Arc;
 
-use craft::behavior::IconId;
-use craft::ui::buttons::Button;
-use craft::ui::choice::Segmented;
-use craft::ui::contract::{Bind, Entry, FieldLabelRole, Props as _, Show as _, ShowContainer as _, SideLabel, clicked};
-use craft::ui::display::Divider;
-use craft::ui::form::{Field, FieldGroup};
-use craft::ui::form::{SliderField, SliderFieldLayout};
-use craft::ui::layout_components::Row;
-use craft::ui::pickers::Select;
-use craft::ui::text::NumberField;
+use waraq::behavior::IconId;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Segmented;
+use waraq::ui::contract::{Bind, Entry, FieldLabelRole, Props as _, Show as _, ShowContainer as _, SideLabel, clicked};
+use waraq::ui::display::Divider;
+use waraq::ui::form::{Field, FieldGroup};
+use waraq::ui::form::{SliderField, SliderFieldLayout};
+use waraq::ui::layout_components::Row;
+use waraq::ui::pickers::Select;
+use waraq::ui::text::NumberField;
 use egui::Ui;
 use serde_json::{Value, json};
-use vectorcraft_doc::live::BlendSpineMode;
-use vectorcraft_doc::{NodeId, NodeKind, SymbolPart};
+use vectorwaraq_doc::live::BlendSpineMode;
+use vectorwaraq_doc::{NodeId, NodeKind, SymbolPart};
 
 use super::selection_len;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::dialogs::blend_options::SPACING;
 // PLAN: assumed `edits` module path for wg.A16 and `widgets::general_lengths` for cv.B5b
 use crate::canvas::general_lengths;
@@ -36,14 +36,14 @@ use crate::edits::{EditPath, apply_edits};
 pub const ID: &str = "blend";
 
 /// A button running `cmd`, dimmed while `cmd` is unavailable on the selection.
-fn action(app: &mut VectorcraftApp, ui: &mut Ui, label: &'static str, cmd: &str) {
+fn action(app: &mut VectorwaraqApp, ui: &mut Ui, label: &'static str, cmd: &str) {
     if clicked(&Button::new(label).enabled(available(app, cmd)).show(ui)) {
         app.run(cmd, json!({})).ok();
     }
 }
 
 /// Buttons side by side, each (label, command).
-fn actions(app: &mut VectorcraftApp, ui: &mut Ui, row: &[(&'static str, &str)]) {
+fn actions(app: &mut VectorwaraqApp, ui: &mut Ui, row: &[(&'static str, &str)]) {
     Row::new().fill_width().show(ui, |ui, _| {
         for &(label, cmd) in row {
             action(app, ui, label, cmd);
@@ -53,7 +53,7 @@ fn actions(app: &mut VectorcraftApp, ui: &mut Ui, row: &[(&'static str, &str)]) 
 
 /// Can `cmd` run on the selection? Make needs two or more objects, the other commands need a
 /// selected blend, and Reverse Spine needs every selected blend to have a spine.
-fn available(app: &VectorcraftApp, cmd: &str) -> bool {
+fn available(app: &VectorwaraqApp, cmd: &str) -> bool {
     crate::menus::enabled(app, cmd)
         && (cmd != "object.blend.make" || selection_len(app) >= 2)
         && (cmd != "object.blend.reverseSpine" || !selects_blend_without_spine(app))
@@ -62,7 +62,7 @@ fn available(app: &VectorcraftApp, cmd: &str) -> bool {
 /// Is a blend made without a spine selected? Each selected object counts as its nearest blend,
 /// itself or an ancestor, as the Object › Blend commands resolve it, so a key selected with Direct
 /// Selection counts as its blend.
-fn selects_blend_without_spine(app: &VectorcraftApp) -> bool {
+fn selects_blend_without_spine(app: &VectorwaraqApp) -> bool {
     let Some(st) = app.session.active().filter(|st| st.selection.symbol_part.is_none()) else { return false };
     let mut find = st.doc.nearest_finder();
     st.selection.objects.iter().any(|id| {
@@ -92,7 +92,7 @@ struct PercentSlider {
 /// previews the selected blends and its release records one undo step; a change without a drag,
 /// from the keyboard, records one at once. A value typed into its field and not yet committed is
 /// dropped when the [`EditTarget`] changes, and an enabled field keeps the focus.
-fn percent_slider(app: &mut VectorcraftApp, ui: &mut Ui, target: &EditTarget, slider: PercentSlider, value: Option<f64>, on: bool) {
+fn percent_slider(app: &mut VectorwaraqApp, ui: &mut Ui, target: &EditTarget, slider: PercentSlider, value: Option<f64>, on: bool) {
     let PercentSlider { label, key, range } = slider;
     Field::new(label).enabled(on).show(ui, |ui, _| {
         let shown = value.unwrap_or(0.0).clamp(*range.start(), *range.end());
@@ -130,7 +130,7 @@ struct TargetCache {
 /// selected id with its resolved blend id. Resolution uses the same nearest-node finder and
 /// symbol-part guard as the Blend commands. Unchanged document revisions and selections reuse the
 /// resolved objects between passes.
-pub(super) fn edit_target(app: &VectorcraftApp, ctx: &egui::Context) -> EditTarget {
+pub(super) fn edit_target(app: &VectorwaraqApp, ctx: &egui::Context) -> EditTarget {
     let st = app.session.active()?;
     let document = (st.uid, st.reverts, st.history_restores, st.rollbacks);
     let key = egui::Id::unique("blend-edit-target");
@@ -165,7 +165,7 @@ pub(super) fn edit_target(app: &VectorcraftApp, ctx: &egui::Context) -> EditTarg
 
 /// Spacing and Orientation, as `object.blend.info` reports them; a change runs
 /// `object.blend.options`.
-fn settings(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn settings(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let info = app.session.execute("object.blend.info", &json!({})).unwrap_or_default();
     let target = &edit_target(app, ui.ctx());
     let mode = info["spacing"].as_str().unwrap_or("smooth");
@@ -255,7 +255,7 @@ fn mode_id(mode: &str) -> &'static str {
 
 /// Create Spine: whether new blends get a spine. It shows the setting new blends take, whatever is
 /// selected, and a change runs `object.blend.createSpine`; blends already made keep theirs.
-fn create_spine(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn create_spine(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let current = app.session.prefs.blend_options.unwrap_or_default().create_spine.id();
     let labels = [tl!("Auto"), tl!("Always"), tl!("Never")];
     let entries: Vec<Entry<&'static str>> = BlendSpineMode::ALL.iter().zip(labels).map(|(m, l)| Entry::new(m.id(), l)).collect();
@@ -268,7 +268,7 @@ fn create_spine(app: &mut VectorcraftApp, ui: &mut Ui) {
     }
 }
 
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let blend = crate::menus::enabled(app, "object.blend.release");
     action(app, ui, tl!("Make"), "object.blend.make");
     create_spine(app, ui);
@@ -288,11 +288,11 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
 mod tests {
     use super::*;
     use crate::tests::panel_harness::Panel;
-    use craft::ui::contract::Role;
-    use vectorcraft_engine::Session;
+    use waraq::ui::contract::Role;
+    use vectorwaraq_engine::Session;
 
-    fn app() -> VectorcraftApp {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    fn app() -> VectorwaraqApp {
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
         app.run("object.blend.createSpine", json!({"mode": "always"})).unwrap();
         for x in [10, 200] {

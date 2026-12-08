@@ -8,7 +8,7 @@
 //! A guide may be dragged past the art's edges, and the instance still scales by the slices its
 //! art falls in.
 //!
-//! VectorCraft's own rules: a guide stays within 16 times the art's width or height of its edge
+//! VectorWaraq's own rules: a guide stays within 16 times the art's width or height of its edge
 //! and stops short of the opposite guide; a guide outside the art is drawn and taken along the
 //! art's height or width beside it; the drag does not snap and its modifiers change nothing; a
 //! guide within reach takes the press before the art and the bounding box, and of two guides
@@ -16,8 +16,8 @@
 //! drag puts the guide back.
 
 use serde_json::json;
-use vectorcraft_doc::{EditedNineSlice, NineSliceGuide};
-use vectorcraft_geom::Point;
+use vectorwaraq_doc::{EditedNineSlice, NineSliceGuide};
+use vectorwaraq_geom::Point;
 
 use crate::{Action, PointerEvent, ToolContext};
 
@@ -106,8 +106,8 @@ mod tests {
     use crate::select::SelectionTool;
     use crate::testutil::*;
     use crate::{PointerKind, Tool};
-    use vectorcraft_doc::{Appearance, Document, Node, Selection, Symbol, SymbolEdit, SymbolNineSlice};
-    use vectorcraft_geom::{Affine, Rect, shapes};
+    use vectorwaraq_doc::{Appearance, Document, Node, Selection, Symbol, SymbolEdit, SymbolNineSlice};
+    use vectorwaraq_geom::{Affine, Rect, shapes};
 
     /// A 100 × 100 symbol "S" with 9-slice guides `guides`, edited in symbol editing mode with its
     /// art, a filled square, at (100, 100) on the editing layer: its guides lie at x and y = 125
@@ -197,7 +197,7 @@ mod tests {
         // Past the opposite guide it stops short of it.
         let (_, v) = preview(&g.drag(&c, Point::new(190.0, 150.0))[0]);
         let left = v["nineSliceGuides"][0].as_f64().unwrap();
-        assert!((left - (0.75 - vectorcraft_doc::MIN_CENTER_BAND)).abs() < 1e-12, "{v}");
+        assert!((left - (0.75 - vectorwaraq_doc::MIN_CENTER_BAND)).abs() < 1e-12, "{v}");
         assert_eq!(g.finish(), vec![Action::Commit]);
         // A click on a guide without moving.
         let mut g = press(&c, 175.0, 150.0);

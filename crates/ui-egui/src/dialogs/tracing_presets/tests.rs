@@ -1,24 +1,24 @@
 //! Edit → Tracing Presets: New… and Edit… through the preset editor, Delete, and the import with
 //! the question about saved presets of the same names, all through the dialog host.
 
-use craft::host::ScriptedFiles;
-use craft::ui::dialog::dialog_id;
-use craft::ui::patterns::form_dialogs::{FieldValue, HostedParamDialog};
+use waraq::host::ScriptedFiles;
+use waraq::ui::dialog::dialog_id;
+use waraq::ui::patterns::form_dialogs::{FieldValue, HostedParamDialog};
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::*;
 
 /// An app with a window, and the context of it.
-fn windowed(services: crate::Services) -> (VectorcraftApp, egui::Context) {
-    let mut app = VectorcraftApp::new(Session::new(), services);
+fn windowed(services: crate::Services) -> (VectorwaraqApp, egui::Context) {
+    let mut app = VectorwaraqApp::new(Session::new(), services);
     let ctx = crate::testing::ui_context();
     app.adopt_context(&ctx);
     (app, ctx)
 }
 
 /// A frame of the dialogs and their pump; a second one shows what the first opened.
-fn pass(app: &mut VectorcraftApp, ctx: &egui::Context) {
+fn pass(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let dialogs = app.dialogs().expect("a window");
     for _ in 0..2 {
         ctx.run_ui(egui::RawInput::default(), |ui| dialogs.with(|host| host.run(ui))).textures_delta.clear();
@@ -28,22 +28,22 @@ fn pass(app: &mut VectorcraftApp, ctx: &egui::Context) {
 }
 
 /// Press a manager button, as its click files it.
-fn press(app: &mut VectorcraftApp, ctx: &egui::Context, act: Action) {
+fn press(app: &mut VectorwaraqApp, ctx: &egui::Context, act: Action) {
     assert!(with_manager(app, |m| m.action = Some(act)).is_some(), "the manager is open");
     pass(app, ctx);
 }
 
-fn selected(app: &VectorcraftApp) -> Option<String> {
+fn selected(app: &VectorwaraqApp) -> Option<String> {
     with_manager(app, |m| m.selected.clone())
 }
 
-fn editor_open(app: &VectorcraftApp) -> bool {
+fn editor_open(app: &VectorwaraqApp) -> bool {
     app.dialogs().is_some_and(|d| d.with(|h| h.get_by_id::<HostedParamDialog>(dialog_id(PRESET_KIND)).is_some()))
 }
 
 /// A value of the open editor.
-fn field(app: &VectorcraftApp, key: &str) -> Value {
-    let read = |h: &mut craft::ui::dialog::DialogHost| {
+fn field(app: &VectorwaraqApp, key: &str) -> Value {
+    let read = |h: &mut waraq::ui::dialog::DialogHost| {
         h.get_by_id::<HostedParamDialog>(dialog_id(PRESET_KIND)).and_then(|d| match d.fields().get(key) {
             Some(FieldValue::Json(v)) => Some(v.clone()),
             Some(FieldValue::Text(t)) => Some(json!(t)),
@@ -53,25 +53,25 @@ fn field(app: &VectorcraftApp, key: &str) -> Value {
     app.dialogs().and_then(|d| d.with(read)).unwrap_or_default()
 }
 
-fn set(app: &VectorcraftApp, ctx: &egui::Context, key: &str, value: Value) {
+fn set(app: &VectorwaraqApp, ctx: &egui::Context, key: &str, value: Value) {
     let id = dialog_id(PRESET_KIND);
     app.dialogs().expect("a window").with(|h| h.set_json_field(ctx, id, key, value)).unwrap();
 }
 
 /// OK or Cancel of the editor; the pump then answers a held OK.
-fn finish(app: &mut VectorcraftApp, ctx: &egui::Context, ok: bool) {
+fn finish(app: &mut VectorwaraqApp, ctx: &egui::Context, ok: bool) {
     let id = dialog_id(PRESET_KIND);
     app.dialogs().expect("a window").with(|h| if ok { h.confirm_by_id(ctx, id) } else { h.cancel_by_id(ctx, id) });
     pass(app, ctx);
 }
 
 /// The texts the dialogs paint, once they have faded in (each frame is a quarter second on).
-fn frame_texts(app: &VectorcraftApp, ctx: &egui::Context) -> Vec<String> {
+fn frame_texts(app: &VectorwaraqApp, ctx: &egui::Context) -> Vec<String> {
     frame_runs(app, ctx).into_iter().map(|(text, _, _)| text).collect()
 }
 
 /// The texts the dialogs paint with where each is drawn and its font, once they have faded in.
-fn frame_runs(app: &VectorcraftApp, ctx: &egui::Context) -> Vec<(String, egui::Rect, Option<egui::FontId>)> {
+fn frame_runs(app: &VectorwaraqApp, ctx: &egui::Context) -> Vec<(String, egui::Rect, Option<egui::FontId>)> {
     let dialogs = app.dialogs().expect("a window");
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 1200.0));
     let mut texts = vec![];
@@ -91,12 +91,12 @@ fn frame_runs(app: &VectorcraftApp, ctx: &egui::Context) -> Vec<(String, egui::R
 }
 
 /// The tracing settings of the preset `name` as `imageTrace.presets` lists them.
-fn listed(app: &mut VectorcraftApp, name: &str) -> Value {
+fn listed(app: &mut VectorwaraqApp, name: &str) -> Value {
     let all = app.session.execute("imageTrace.presets", &json!({})).unwrap();
     all["presets"].as_array().unwrap().iter().find(|p| p["name"] == name).map(|p| p["params"].clone()).unwrap_or_default()
 }
 
-fn saved_names(app: &VectorcraftApp) -> Vec<&str> {
+fn saved_names(app: &VectorwaraqApp) -> Vec<&str> {
     app.session.prefs.trace_presets.iter().map(|p| p.name.as_str()).collect()
 }
 
@@ -256,7 +256,7 @@ fn import_asks_before_replacing_saved_presets() {
     app.run("ui.tracingPresetsDialog", json!({})).unwrap();
     pass(&mut app, &ctx);
     let replace = dialog_id(REPLACE_KIND);
-    let asking = |app: &VectorcraftApp| app.dialogs().is_some_and(|d| d.with(|h| h.is_open::<ReplacePresets>()));
+    let asking = |app: &VectorwaraqApp| app.dialogs().is_some_and(|d| d.with(|h| h.is_open::<ReplacePresets>()));
     open_path(&mut app, &file).unwrap();
     pass(&mut app, &ctx);
     assert!(asking(&app));
@@ -391,7 +391,7 @@ fn an_opened_file_is_read_no_further_than_the_limit() {
     };
     let read = |p: &str| -> Result<Vec<u8>, String> { Err(format!("`{p}` was read in full")) };
     let services = crate::Services { read_head: Some(Box::new(read_head)), read: Some(Box::new(read)), ..Default::default() };
-    let mut app = VectorcraftApp::new(Session::new(), services);
+    let mut app = VectorwaraqApp::new(Session::new(), services);
     crate::io::open_path(&mut app, &fine.to_string_lossy()).unwrap();
     assert_eq!(saved_names(&app), ["Fine"]);
     let e = crate::io::open_path(&mut app, &big.to_string_lossy()).unwrap_err();

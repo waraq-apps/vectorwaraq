@@ -9,7 +9,7 @@
 //! the document. Placing runs `file.place` with `link`, relinking `links.relink` and embedding
 //! `links.embed`, so each joins the run's transaction.
 //!
-//! VectorCraft's own rules, which the help pages do not state:
+//! VectorWaraq's own rules, which the help pages do not state:
 //! - `PlacedItems.add()` gives a placed item with no file. Its `file` may be assigned once, which
 //!   places the file linked; after that, and on every other placed item, `file` is read-only and
 //!   `relink(file)` changes it. Every other member of an item with no file throws
@@ -38,8 +38,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use serde_json::json;
-use vectorcraft_geom::{Affine, Point};
-use vectorcraft_js::{Data, HostClass, HostError, MemberInfo, file_ref, file_ref_path, host_ref, host_ref_parts};
+use vectorwaraq_geom::{Affine, Point};
+use vectorwaraq_js::{Data, HostClass, HostError, MemberInfo, file_ref, file_ref_path, host_ref, host_ref_parts};
 
 use super::{
     Answer, Coords, Described, Doc, Host, Item, Link, NOT_FOUND, ON_LOCKED_ARTBOARD, STALE_ITEM, all_editable, arg, class, command, command_value,
@@ -497,7 +497,7 @@ fn set_matrix(h: &Host, a: &[Data], cls: &str) -> Answer {
         // layer or group, and one on a locked artboard, whether or not the matrix changes.
         let d = &st.doc;
         let line = d.ancestry(item.id);
-        let any = |f: fn(&vectorcraft_doc::Node) -> bool| {
+        let any = |f: fn(&vectorwaraq_doc::Node) -> bool| {
             line.as_ref().is_none_or(|l| l.iter().chain(std::iter::once(&item.id)).any(|i| d.node(*i).is_none_or(f)))
         };
         if any(|n| n.locked) {
@@ -613,10 +613,10 @@ fn raster_box(h: &Host, a: &[Data]) -> Answer {
 // ---- RasterItem ----
 
 /// The header of the raster item's encoded pixels.
-fn header(h: &Host, a: &[Data], f: impl FnOnce(&craft_image_codecs::RasterInspection) -> Data) -> Answer {
+fn header(h: &Host, a: &[Data], f: impl FnOnce(&waraq_image_codecs::RasterInspection) -> Data) -> Answer {
     read_image(h, a, "RasterItem", |st, _, im| {
         let blob = st.doc.images.get(&im.key).ok_or_else(|| HostError::Error("the image's pixels are not in the document".into()))?;
-        match craft_image_codecs::inspect_raster(&blob.bytes) {
+        match waraq_image_codecs::inspect_raster(&blob.bytes) {
             Ok(Some(i)) => Ok(f(&i)),
             _ => Err(HostError::Error("the image's header does not describe its pixels".into())),
         }
@@ -632,12 +632,12 @@ fn raster_channels(h: &Host, a: &[Data]) -> Answer {
 }
 
 fn raster_transparent(h: &Host, a: &[Data]) -> Answer {
-    use craft_image_codecs::RasterColorType as T;
+    use waraq_image_codecs::RasterColorType as T;
     header(h, a, |i| Data::Bool(matches!(i.color_type, T::GrayAlpha | T::Rgba | T::CmykAlpha) || i.transparent_index.is_some()))
 }
 
 fn raster_color_space(h: &Host, a: &[Data]) -> Answer {
-    use craft_image_codecs::RasterColorType as T;
+    use waraq_image_codecs::RasterColorType as T;
     let space = header(h, a, |i| {
         text(match i.color_type {
             T::Bitmap | T::Gray | T::GrayAlpha => "ImageColorSpace.Grayscale",

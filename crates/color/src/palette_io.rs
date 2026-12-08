@@ -6,8 +6,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-pub use craft_cms::palette::css_property;
-use craft_cms::palette::{self as cms_palette, Palette, PaletteColor, PaletteError, PaletteGroup, PaletteSwatch};
+pub use waraq_cms::palette::css_property;
+use waraq_cms::palette::{self as cms_palette, Palette, PaletteColor, PaletteError, PaletteGroup, PaletteSwatch};
 use serde::{Deserialize, Serialize};
 
 use crate::{Color, GradientKind, Paint, Swatch, SwatchGroup, SwatchLibrary};
@@ -149,7 +149,7 @@ fn from_cms_palette(p: Palette) -> SwatchLibrary {
     }
 }
 
-/// Maps structured shared palette errors to VectorCraft's translatable messages.
+/// Maps structured shared palette errors to VectorWaraq's translatable messages.
 fn palette_error(err: PaletteError) -> String {
     match err {
         PaletteError::UnsupportedFormat => "not a supported palette (.gpl, .ase, or .acb)".into(),

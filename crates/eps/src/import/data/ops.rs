@@ -1184,7 +1184,7 @@ impl Interp<'_> {
             return self.add_image(blob, img.w, img.h, xf, mask);
         }
         let Ok(rgba) =
-            craft_image_codecs::Image::from_raw(img.w, img.h, craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, img.rgba)
+            waraq_image_codecs::Image::from_raw(img.w, img.h, waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, img.rgba)
         else {
             return Ok(());
         };
@@ -1213,7 +1213,7 @@ impl Interp<'_> {
             return None;
         }
         let raw =
-            craft_image_codecs::Image::from_raw(w, h, craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, alpha.to_vec())
+            waraq_image_codecs::Image::from_raw(w, h, waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, alpha.to_vec())
                 .ok()?;
         let png = crate::import::png(&raw)?;
         let blob = ImageBlob::new("image/png", png);

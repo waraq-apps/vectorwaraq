@@ -7,20 +7,20 @@
 //! Objects boxes it was last confirmed with, so Enter, Enter repeats a move or a copy at the same
 //! spacing.
 
-use craft::ui::contract::Bind;
-use craft::ui::dialog::DialogId; // PLAN: assumed path of `DialogId` in the craft_ui facade
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
-use craft::ui::runtime::memory::SaveKey;
+use waraq::ui::contract::Bind;
+use waraq::ui::dialog::DialogId; // PLAN: assumed path of `DialogId` in the waraq_ui facade
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::runtime::memory::SaveKey;
 use serde_json::{Map, Value, json};
 
 use super::form::{fields_of, grid_params};
 use super::host::{HeldOptions, open_held_with};
 use super::preview::LivePreview;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::canvas::rulers::general_lengths;
 
 /// Where Move keeps its Copy and Transform Objects boxes between runs.
-const MOVE_KEY: SaveKey = SaveKey::new("vectorcraft.move");
+const MOVE_KEY: SaveKey = SaveKey::new("vectorwaraq.move");
 
 /// The Distance and Angle Move's last link pass saw: a change in them since, with Horizontal and
 /// Vertical unchanged, means the polar pair was edited. Hidden fields (`__` keys never leave the dialog).
@@ -117,22 +117,22 @@ pub(crate) struct Open {
 }
 
 impl Open {
-    fn in_source(&self, app: &VectorcraftApp) -> bool {
+    fn in_source(&self, app: &VectorwaraqApp) -> bool {
         self.document == app.session.active().map(|doc| (doc.uid, doc.reverts))
     }
 
     /// Whether the active drawing is the opening one, reverted since the dialog opened.
-    fn reverted(&self, app: &VectorcraftApp) -> bool {
+    fn reverted(&self, app: &VectorwaraqApp) -> bool {
         self.document.is_some_and(|(uid, reverts)| app.session.active().is_some_and(|doc| doc.uid == uid && doc.reverts != reverts))
     }
 
-    fn owns_preview(&self, app: &VectorcraftApp) -> bool {
+    fn owns_preview(&self, app: &VectorwaraqApp) -> bool {
         app.session.active().and_then(|doc| doc.interaction.as_ref()).is_some_and(|interaction| {
             interaction.preview.as_ref().map_or_else(|| interaction.label == self.kind.title(), |(command, _)| command == self.kind.command())
         })
     }
 
-    fn cancel_preview(&mut self, app: &mut VectorcraftApp) {
+    fn cancel_preview(&mut self, app: &mut VectorwaraqApp) {
         let preview = std::mem::take(&mut self.preview);
         if self.in_source(app) && self.owns_preview(app) {
             preview.cancel(app);
@@ -141,7 +141,7 @@ impl Open {
 }
 
 /// Opens the dialog of `kind`; `tool` is the tool click's params (its `origin`), or `{}` from a menu.
-pub(crate) fn open(app: &mut VectorcraftApp, kind: Kind, tool: &Value) {
+pub(crate) fn open(app: &mut VectorwaraqApp, kind: Kind, tool: &Value) {
     let Some(ctx) = app.ui_ctx.clone() else {
         app.status("no window".to_string());
         return;
@@ -174,14 +174,14 @@ pub(crate) fn open(app: &mut VectorcraftApp, kind: Kind, tool: &Value) {
 }
 
 /// Rolls the preview back and drops the record: Cancel, Esc and the close box.
-fn cancel_preview(app: &mut VectorcraftApp) {
+fn cancel_preview(app: &mut VectorwaraqApp) {
     if let Some(mut open) = app.object_dialogs.transform.take() {
         open.cancel_preview(app);
     }
 }
 
 /// Runs the preview of the open dialog from its current values; OK and Cancel end it.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some(record) = app.object_dialogs.transform.as_ref() else { return };
     let (id, kind) = (record.id, record.kind);
     let Some(dialogs) = app.dialogs() else { return };
@@ -207,7 +207,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
 
 /// OK: the preview is rolled back and the command run as without one, so its undo step, its journal
 /// entry and Transform Again are the same either way.
-fn ok(app: &mut VectorcraftApp, kind: Kind, ctx: &egui::Context, result: &ParamResult) -> Result<(), String> {
+fn ok(app: &mut VectorwaraqApp, kind: Kind, ctx: &egui::Context, result: &ParamResult) -> Result<(), String> {
     let Some(mut open) = app.object_dialogs.transform.take() else { return Err("the Transform dialog is closed".into()) };
     if open.id != result.id || open.kind != kind {
         app.object_dialogs.transform = Some(open);
@@ -244,7 +244,7 @@ fn ok(app: &mut VectorcraftApp, kind: Kind, ctx: &egui::Context, result: &ParamR
 
 /// The fields `kind` opens with: the last offset for Move, the reference values of the others, and the
 /// option boxes from the preferences.
-fn opening(app: &VectorcraftApp, kind: Kind) -> Value {
+fn opening(app: &VectorwaraqApp, kind: Kind) -> Value {
     let prefs = &app.session.prefs;
     let mut fields = match kind {
         Kind::Move => {
@@ -263,7 +263,7 @@ fn opening(app: &VectorcraftApp, kind: Kind) -> Value {
 
 /// The dialog's rows: the grid of `kind`, then its check boxes. Move's number rows and Transform
 /// Patterns are decided by the journal and the preference, not by what the dialog remembers.
-fn rows(app: &VectorcraftApp, kind: Kind, opening: &Map<String, Value>) -> Vec<Param> {
+fn rows(app: &VectorwaraqApp, kind: Kind, opening: &Map<String, Value>) -> Vec<Param> {
     let mut rows = grid_params(kind.dialog_kind(), opening, general_lengths(app));
     if kind == Kind::Move {
         rows = rows.into_iter().map(Param::not_remembered).collect();
@@ -319,17 +319,17 @@ fn clean(v: f64) -> f64 {
 
 /// The offset of the last move the session's journal keeps: a drag that moved the selection (a
 /// Transform that only translates) or Move.
-fn last_move(app: &VectorcraftApp) -> Option<(f64, f64)> {
+fn last_move(app: &VectorwaraqApp) -> Option<(f64, f64)> {
     let length = |v: Option<&Value>| match v {
         Some(Value::Number(n)) => n.as_f64(),
-        Some(Value::String(s)) => vectorcraft_doc::Unit::Points.parse(s),
+        Some(Value::String(s)) => vectorwaraq_doc::Unit::Points.parse(s),
         _ => Some(0.0),
     };
     let finite = |(dx, dy): (f64, f64)| (dx.is_finite() && dy.is_finite()).then_some((dx, dy));
     app.session.journal.iter().rev().find_map(|(id, p)| match id.as_str() {
         "object.move" => finite((length(p.get("dx"))?, length(p.get("dy"))?)),
         "object.transform" => {
-            let [a, b, c, d, e, f] = vectorcraft_engine::cmd::matrix_param(p, "matrix")?.as_coeffs();
+            let [a, b, c, d, e, f] = vectorwaraq_engine::cmd::matrix_param(p, "matrix")?.as_coeffs();
             let translates = (a, b, c, d) == (1.0, 0.0, 0.0, 1.0) && (e, f) != (0.0, 0.0);
             translates.then_some((e, f)).and_then(finite)
         }
@@ -338,7 +338,7 @@ fn last_move(app: &VectorcraftApp) -> Option<(f64, f64)> {
 }
 
 /// Transform Patterns: the dialog's field, else General › Transform Pattern Tiles.
-pub(super) fn transform_patterns(app: &VectorcraftApp, f: &DialogFields) -> bool {
+pub(super) fn transform_patterns(app: &VectorwaraqApp, f: &DialogFields) -> bool {
     f.bool("patterns").unwrap_or(app.session.prefs.transform_pattern_tiles)
 }
 
@@ -349,7 +349,7 @@ pub(super) fn transform_objects(f: &DialogFields) -> bool {
 }
 
 /// Add the dialog's Transform Objects and Transform Patterns options to command `params`.
-pub(super) fn add_object_options(app: &VectorcraftApp, f: &DialogFields, params: &mut Value) {
+pub(super) fn add_object_options(app: &VectorwaraqApp, f: &DialogFields, params: &mut Value) {
     params["objects"] = json!(transform_objects(f));
     params["patterns"] = json!(transform_patterns(app, f));
 }
@@ -358,13 +358,13 @@ pub(super) fn add_object_options(app: &VectorcraftApp, f: &DialogFields, params:
 const SCALE_OPTIONS: [(&str, &str, &str); 2] = [("corners", "scaleCorners", "Scale Corners"), ("strokes", "scaleStrokes", "Scale Strokes & Effects")];
 
 /// A scale option's value: the dialog's field, else the preference.
-pub(super) fn scale_option(app: &VectorcraftApp, f: &DialogFields, field: &str) -> bool {
+pub(super) fn scale_option(app: &VectorwaraqApp, f: &DialogFields, field: &str) -> bool {
     let prefs = &app.session.prefs;
     f.bool(field).unwrap_or(if field == "corners" { prefs.scale_corners } else { prefs.scale_strokes })
 }
 
 /// Add the dialog's scale options to command `params`.
-pub(super) fn add_scale_options(app: &VectorcraftApp, f: &DialogFields, params: &mut Value) {
+pub(super) fn add_scale_options(app: &VectorwaraqApp, f: &DialogFields, params: &mut Value) {
     for (field, _, _) in SCALE_OPTIONS {
         params[field] = json!(scale_option(app, f, field));
     }
@@ -372,7 +372,7 @@ pub(super) fn add_scale_options(app: &VectorcraftApp, f: &DialogFields, params: 
 
 /// `params` with the dialog's scale options, which also become the preferences (they are shared
 /// with the Transform panel and Preferences, as in the reference app).
-pub(super) fn with_scale_options(app: &mut VectorcraftApp, f: &DialogFields, mut params: Value) -> Result<Value, String> {
+pub(super) fn with_scale_options(app: &mut VectorwaraqApp, f: &DialogFields, mut params: Value) -> Result<Value, String> {
     add_scale_options(app, f, &mut params);
     let prefs: Map<String, Value> = SCALE_OPTIONS.iter().map(|(field, pref, _)| (pref.to_string(), params[*field].clone())).collect();
     app.run("prefs.set", json!({ "values": prefs }))?;
@@ -388,7 +388,7 @@ fn origin_params(origin: Option<&Value>, mut p: Value) -> Value {
 }
 
 /// The dialog's command and its params (Scale's without its scale options).
-fn command(app: &VectorcraftApp, kind: Kind, f: &DialogFields, origin: Option<&Value>) -> (&'static str, Value) {
+fn command(app: &VectorwaraqApp, kind: Kind, f: &DialogFields, origin: Option<&Value>) -> (&'static str, Value) {
     let number = |key: &str, default: f64| f.number(key).unwrap_or(default);
     let axis = f.text("axis").unwrap_or("");
     let mut params = match kind {
@@ -415,19 +415,19 @@ fn command(app: &VectorcraftApp, kind: Kind, f: &DialogFields, origin: Option<&V
 #[cfg(test)]
 mod tests {
     use serde_json::{Value, json};
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
     use super::*;
 
     /// An app with one rectangle (100, 100, 60 × 20) and a window context whose host the frames run.
     struct Rig {
-        app: VectorcraftApp,
+        app: VectorwaraqApp,
         ctx: egui::Context,
     }
 
     impl Rig {
         fn new() -> Self {
-            let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+            let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
             app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
             app.run("shape.rectangle", json!({"x": 100, "y": 100, "width": 60, "height": 20})).unwrap();
             let ctx = app.ui_ctx.clone().expect("a window");
@@ -489,7 +489,7 @@ mod tests {
             self.app.dialogs().unwrap().with(|h| h.get_by_id::<HostedParamDialog>(id).and_then(|d| d.fields().bool(key))).unwrap()
         }
 
-        fn bounds(&self) -> vectorcraft_geom::Rect {
+        fn bounds(&self) -> vectorwaraq_geom::Rect {
             self.app.session.doc().unwrap().doc.layers[0].children().unwrap()[0].geometric_bounds().unwrap()
         }
 
@@ -537,7 +537,7 @@ mod tests {
         let id = rig.id();
         let dialogs = rig.app.dialogs().unwrap();
         rig.confirm();
-        assert!(matches!(dialogs.with(|h| h.held_state(id)), Some(craft::ui::dialog::HeldOk::Refused(_))));
+        assert!(matches!(dialogs.with(|h| h.held_state(id)), Some(waraq::ui::dialog::HeldOk::Refused(_))));
         assert_eq!(rig.size(), (25.0, 15.0));
         assert_eq!(rig.undo_steps(), steps);
 
@@ -564,10 +564,10 @@ mod tests {
     #[test]
     fn transform_refuses_its_draft_after_file_revert() {
         let mut rig = Rig::new();
-        let dir = vectorcraft_testkit::TempDir::new("transform-revert");
+        let dir = vectorwaraq_testkit::TempDir::new("transform-revert");
         rig.app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         rig.app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        rig.app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+        rig.app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
         rig.open("object.move");
         rig.set("dx", json!(35));
         assert_eq!(rig.bounds().x0, 135.0);
@@ -584,7 +584,7 @@ mod tests {
         assert_eq!(rig.undo_steps(), steps);
         assert!(matches!(
             dialogs.with(|h| h.held_state(id)),
-            Some(craft::ui::dialog::HeldOk::Refused(reason)) if reason.as_str().contains("document was reverted")
+            Some(waraq::ui::dialog::HeldOk::Refused(reason)) if reason.as_str().contains("document was reverted")
         ));
     }
 

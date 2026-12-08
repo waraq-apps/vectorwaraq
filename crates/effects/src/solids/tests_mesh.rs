@@ -1,7 +1,7 @@
 use serde_json::json;
-use vectorcraft_doc::NodeId;
-use vectorcraft_doc::color::{Color, Gradient, GradientKind, GradientPaint, GradientStop};
-use vectorcraft_geom::BezPath;
+use vectorwaraq_doc::NodeId;
+use vectorwaraq_doc::color::{Color, Gradient, GradientKind, GradientPaint, GradientStop};
+use vectorwaraq_geom::BezPath;
 
 use super::*;
 
@@ -134,7 +134,7 @@ fn a_classic_extrusion_exports_its_own_bevel() {
     let p = crate::merged_params(CLASSIC_EXTRUDE, &params);
     let path = profile(&n).unwrap().0;
     let bounds = path.bounds().unwrap();
-    let own = vectorcraft_three_d::extrude_mesh(&path, FillRule::NonZero, bounds, classic_extrude_options(&p), view_options(&p)).unwrap();
+    let own = vectorwaraq_three_d::extrude_mesh(&path, FillRule::NonZero, bounds, classic_extrude_options(&p), view_options(&p)).unwrap();
     assert_eq!(meshes.len(), 1);
     assert_eq!(meshes[0].mesh, own);
 }
@@ -205,13 +205,13 @@ fn a_gradient_takes_the_average_of_its_stops() {
         vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop { opacity: 0.5, ..GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0)) }];
     let paint = Paint::Gradient(Box::new(GradientPaint::new(Gradient::new(GradientKind::Linear, stops))));
     assert!(close(mesh_color(&paint, 1.0), [0.5, 0.0, 0.5, 0.75]));
-    let pattern = Paint::Pattern { pattern: "x".into(), xf: vectorcraft_geom::Affine::IDENTITY };
+    let pattern = Paint::Pattern { pattern: "x".into(), xf: vectorwaraq_geom::Affine::IDENTITY };
     assert!(close(mesh_color(&pattern, 0.5), [0.5, 0.5, 0.5, 0.5]));
 }
 
 /// The meshes of Extrude & Bevel or Inflate `fx` on `shapes`, each built apart from the facets that
-/// decide which solids are drawn ([`built_solids`], then [`vectorcraft_three_d::extrude_mesh`] or
-/// [`vectorcraft_three_d::inflate_meshes`]), for comparing with [`meshes_for`].
+/// decide which solids are drawn ([`built_solids`], then [`vectorwaraq_three_d::extrude_mesh`] or
+/// [`vectorwaraq_three_d::inflate_meshes`]), for comparing with [`meshes_for`].
 fn meshes_built_apart(fx: &Effect, shapes: &[Profile], total: &mut usize, limit: usize) -> Result<Vec<SolidMesh>, String> {
     let p = crate::merged_params(&fx.id, &fx.params);
     let view = view_options(&p);
@@ -219,7 +219,7 @@ fn meshes_built_apart(fx: &Effect, shapes: &[Profile], total: &mut usize, limit:
     let drawn = built_solids(&fx.id, &p, &parts, bounds, MAX_OBJECT_FACES).map(|r| r.map(|f| f.is_some()));
     let mut inflated = (fx.id == INFLATE).then(|| {
         let shapes: Vec<(&PathData, FillRule)> = parts.iter().map(|(_, _, area, rule, _, _)| (area, *rule)).collect();
-        vectorcraft_three_d::inflate_meshes(&shapes, bounds, inflate_options(&p), view)
+        vectorwaraq_three_d::inflate_meshes(&shapes, bounds, inflate_options(&p), view)
     });
     let extrude = if fx.id == CLASSIC_EXTRUDE { classic_extrude_options(&p) } else { extrude_options(&p) };
     let mut out = vec![];
@@ -233,7 +233,7 @@ fn meshes_built_apart(fx: &Effect, shapes: &[Profile], total: &mut usize, limit:
         }
         let mesh = match inflated.as_mut() {
             Some(built) => built.next().unwrap_or_else(|| Ok(Mesh::default())),
-            None => vectorcraft_three_d::extrude_mesh(area, *rule, bounds, extrude, view),
+            None => vectorwaraq_three_d::extrude_mesh(area, *rule, bounds, extrude, view),
         };
         match mesh {
             Ok(mesh) => {
@@ -340,7 +340,7 @@ fn a_stroke_past_the_limits_is_left_out_of_the_export() {
             Point::new(20_000.0 + r * c, 20_000.0 + r * s)
         })
         .collect();
-    let path = PathData::single(vectorcraft_geom::SubPath::polyline(&points, true));
+    let path = PathData::single(vectorwaraq_geom::SubPath::polyline(&points, true));
     let n = Node::path(NodeId(1), path, Appearance::basic(Paint::solid(RED), Paint::solid(Color::BLACK), 2.0));
     for id in [EXTRUDE, INFLATE] {
         // Without caps: a cap of 40,000 corners takes more work to cut into triangles than an

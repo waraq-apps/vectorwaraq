@@ -17,9 +17,9 @@ use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
 use serde_json::{Value, json};
-use vectorcraft_color::Paint;
-use vectorcraft_doc::{Appearance, DEFAULT_GRAPHIC_STYLE, Document, GraphicStyle, Node, NodeId, NodeKind, Shared};
-use vectorcraft_geom::Rect;
+use vectorwaraq_color::Paint;
+use vectorwaraq_doc::{Appearance, DEFAULT_GRAPHIC_STYLE, Document, GraphicStyle, Node, NodeId, NodeKind, Shared};
+use vectorwaraq_geom::Rect;
 
 use super::{CommandSpec, Result, Session, always, bad, bool_or, cmd, has_doc, index_opt, object_param, ok, str_param, unique_name};
 use crate::EngineError;
@@ -261,7 +261,7 @@ fn override_chars(n: &mut Node, ap: &Appearance) {
 }
 
 /// [`override_chars`] for type `t`; with `fill` false its characters keep their fill.
-pub(crate) fn override_text_chars(t: &mut vectorcraft_doc::TextObject, ap: &Appearance, fill: bool) {
+pub(crate) fn override_text_chars(t: &mut vectorwaraq_doc::TextObject, ap: &Appearance, fill: bool) {
     let (fills, strokes) = (fill && ap.items.iter().any(|i| i.is_fill()), ap.items.iter().any(|i| !i.is_fill()));
     for r in &mut t.runs {
         if fills {

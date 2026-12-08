@@ -1,9 +1,9 @@
 //! Vertical type (bundled fonts: `§` and `×` stand upright like CJK, letters lie on their side;
-//! Japanese text only with craft-fonts' faces, skipped without them).
+//! Japanese text only with waraq-fonts' faces, skipped without them).
 use crate::*;
 use kurbo::Shape;
-use vectorcraft_doc::{AreaFit, CharStyle, Justify, TextKind, TextRun};
-use vectorcraft_geom::PathData;
+use vectorwaraq_doc::{AreaFit, CharStyle, Justify, TextKind, TextRun};
+use vectorwaraq_geom::PathData;
 
 fn vertical(text: &str) -> TextObject {
     vertical_styled(text, CharStyle { size: 20.0, ..CharStyle::default() })
@@ -147,7 +147,7 @@ fn fit_first_line_widens_a_vertical_frame_from_its_right_edge() {
 /// it.
 #[test]
 fn em_box_height_sets_a_vertical_frames_first_column_at_its_em_box() {
-    use vectorcraft_doc::{FirstBaseline, LeadingModel};
+    use vectorwaraq_doc::{FirstBaseline, LeadingModel};
     let first = |fb: FirstBaseline, model: LeadingModel| {
         let mut t = vertical("§§");
         t.kind = TextKind::Area { frame: PathData::from_bezpath(&Rect::new(0.0, 0.0, 100.0, 105.0).to_path(0.1)) };
@@ -211,7 +211,7 @@ fn type_on_a_path_stays_horizontal() {
 }
 
 /// `text` in vertical type on a straight path from `from` to `to`, with path effect `effect`.
-fn on_vertical_path(text: &str, from: (f64, f64), to: (f64, f64), effect: vectorcraft_doc::PathEffect) -> TextObject {
+fn on_vertical_path(text: &str, from: (f64, f64), to: (f64, f64), effect: vectorwaraq_doc::PathEffect) -> TextObject {
     let mut t = vertical(text);
     t.kind = TextKind::OnPath { path: PathData::from_bezpath(&kurbo::Line::new(from, to).to_path(0.1)), start: 0.0, end: None };
     t.path_effect = effect;
@@ -233,7 +233,7 @@ fn top_and_ahead(l: &TextLayout, i: usize) -> (Vec2, Vec2) {
 /// the glyphs' axes fixed on the page keep that relation only on a path that runs to the right.
 #[test]
 fn on_a_vertical_path_letters_lie_a_quarter_turn_clockwise_from_upright_glyphs() {
-    use vectorcraft_doc::PathEffect;
+    use vectorwaraq_doc::PathEffect;
     for to in [(0.0, 1000.0), (0.0, -1000.0), (1000.0, 0.0), (-1000.0, 0.0), (700.0, 700.0)] {
         let l = layout(FontDb::global(), &on_vertical_path("§L", (0.0, 0.0), to, PathEffect::Rainbow));
         let tangent = Vec2::new(to.0, to.1) / Vec2::new(to.0, to.1).hypot();
@@ -270,7 +270,7 @@ fn on_a_vertical_path_letters_lie_a_quarter_turn_clockwise_from_upright_glyphs()
 /// the path without overlapping where the effect keeps them square to it.
 #[test]
 fn on_a_vertical_path_letters_keep_the_horizontal_path_pose() {
-    use vectorcraft_doc::PathEffect;
+    use vectorwaraq_doc::PathEffect;
     for effect in [PathEffect::Rainbow, PathEffect::Skew, PathEffect::Ribbon3d, PathEffect::StairStep, PathEffect::Gravity] {
         for to in [(1000.0, 0.0), (-1000.0, 0.0), (700.0, 300.0)] {
             let mut vertical = on_vertical_path("LLl", (0.0, 0.0), to, effect);
@@ -300,7 +300,7 @@ fn on_a_vertical_path_letters_keep_the_horizontal_path_pose() {
 /// a path running any way.
 #[test]
 fn on_a_vertical_path_the_column_is_centered_on_the_path() {
-    use vectorcraft_doc::PathEffect;
+    use vectorwaraq_doc::PathEffect;
     let Some(face) = FontDb::global().face("Source Sans 3", "Regular") else { panic!("the bundled face") };
     let (em, centre) = (face.units_per_em(), face.ideographic_centre());
     for to in [(0.0, 1000.0), (0.0, -1000.0), (1000.0, 0.0), (-700.0, 700.0)] {
@@ -326,7 +326,7 @@ fn on_a_vertical_path_the_column_is_centered_on_the_path() {
 /// path, as the glyphs do.
 #[test]
 fn on_a_vertical_path_the_caret_and_selection_span_the_column() {
-    use vectorcraft_doc::PathEffect;
+    use vectorwaraq_doc::PathEffect;
     for to in [(0.0, 1000.0), (1000.0, 0.0), (-700.0, 700.0)] {
         let l = layout(FontDb::global(), &on_vertical_path("§L§", (0.0, 0.0), to, PathEffect::Rainbow));
         let tangent = Vec2::new(to.0, to.1) / Vec2::new(to.0, to.1).hypot();
@@ -393,7 +393,7 @@ fn on_a_downward_vertical_path_glyphs_sit_where_vertical_point_type_sets_them() 
 /// the page and its baseline along the tangent.
 #[test]
 fn on_a_curved_vertical_path_skew_keeps_the_axis_across_the_path_upright() {
-    use vectorcraft_doc::PathEffect;
+    use vectorwaraq_doc::PathEffect;
     let mut arc = kurbo::BezPath::new();
     arc.move_to((0.0, 0.0));
     arc.curve_to((40.0, 0.0), (80.0, 40.0), (80.0, 120.0));
@@ -438,7 +438,7 @@ fn a_tate_chu_yoko_block_of_mixed_sizes_shares_its_first_characters_em() {
 /// effect on a path running any way.
 #[test]
 fn on_a_vertical_path_tate_chu_yoko_settings_keep_their_directions() {
-    use vectorcraft_doc::PathEffect;
+    use vectorwaraq_doc::PathEffect;
     for effect in [PathEffect::Rainbow, PathEffect::Skew, PathEffect::Ribbon3d, PathEffect::StairStep, PathEffect::Gravity] {
         for to in [(1000.0, 0.0), (-1000.0, 0.0), (0.0, 1000.0), (-700.0, -700.0)] {
             let at = |up: f64, right: f64| {
@@ -463,7 +463,7 @@ fn on_a_vertical_path_tate_chu_yoko_settings_keep_their_directions() {
 /// read across the column, their tops toward the path's start, centered on the column.
 #[test]
 fn on_a_vertical_path_tate_chu_yoko_stands_upright() {
-    use vectorcraft_doc::PathEffect;
+    use vectorwaraq_doc::PathEffect;
     for to in [(0.0, 1000.0), (0.0, -1000.0), (1000.0, 0.0)] {
         let l = layout(FontDb::global(), &on_vertical_path("§12§", (0.0, 0.0), to, PathEffect::Rainbow));
         assert!(l.glyphs[1].outline.elements().len() > 1, "{to:?}: the 1 draws");
@@ -896,11 +896,11 @@ fn standard_vertical_roman_alignment_keeps_combining_marks_on_their_letter() {
     assert!(x.center().y > q.center().y + 10.0, "the next letter below: {q:?} {x:?}");
 }
 
-/// Issue #260 as reported, with a Japanese face of craft-fonts (whose own digits are proportional).
+/// Issue #260 as reported, with a Japanese face of waraq-fonts (whose own digits are proportional).
 #[test]
 fn japanese_numbers_keep_their_own_cells_down_the_column() {
-    let Some(face) = crate::craft_fonts::japanese_ui_fonts(false).into_iter().next() else {
-        eprintln!("skipped: built without craft-fonts (set CRAFT_FONTS_DIR to a craft-fonts checkout to run it)");
+    let Some(face) = crate::waraq_fonts::japanese_ui_fonts(false).into_iter().next() else {
+        eprintln!("skipped: built without waraq-fonts (set WARAQ_FONTS_DIR to a waraq-fonts checkout to run it)");
         return;
     };
     let db = FontDb::with_font_dirs(vec![]);
@@ -955,7 +955,7 @@ fn upright_glyphs_follow_the_fonts_vertical_metrics() {
 /// Needs a font with full-width Japanese punctuation (skipped without one).
 #[test]
 fn mojikumi_halves_line_end_and_consecutive_punctuation() {
-    use vectorcraft_doc::Mojikumi;
+    use vectorwaraq_doc::Mojikumi;
     let lay = |text: &str, m: Mojikumi, vertical_type: bool| {
         let mut t = TextObject::point(Point::ZERO, text, CharStyle { size: 20.0, ..CharStyle::default() });
         t.xf = Affine::IDENTITY;
@@ -996,7 +996,7 @@ fn mojikumi_halves_line_end_and_consecutive_punctuation() {
 /// none with Mojikumi None. Needs a font with full-width Japanese (skipped without one).
 #[test]
 fn mojikumi_spaces_japanese_from_latin_by_a_quarter_em() {
-    use vectorcraft_doc::Mojikumi;
+    use vectorwaraq_doc::Mojikumi;
     let lay = |text: &str, m: Mojikumi, vertical_type: bool| {
         let mut t = TextObject::point(Point::ZERO, text, CharStyle { size: 20.0, ..CharStyle::default() });
         t.xf = Affine::IDENTITY;
@@ -1031,8 +1031,8 @@ fn mojikumi_spaces_japanese_from_latin_by_a_quarter_em() {
 /// list markers too.
 #[test]
 fn mojikumi_applies_only_to_japanese_punctuation_and_letters() {
-    use vectorcraft_doc::Mojikumi;
-    use vectorcraft_doc::text::{Bullet, ParaList};
+    use vectorwaraq_doc::Mojikumi;
+    use vectorwaraq_doc::text::{Bullet, ParaList};
     let styled = |text: &str, m: Mojikumi| {
         let mut t = TextObject::point(Point::ZERO, text, CharStyle { size: 20.0, ..CharStyle::default() });
         t.xf = Affine::IDENTITY;
@@ -1064,7 +1064,7 @@ fn mojikumi_applies_only_to_japanese_punctuation_and_letters() {
 /// Japanese punctuation (skipped without one).
 #[test]
 fn mojikumi_sets_an_opening_bracket_flush_at_the_start_of_a_wrapped_line() {
-    use vectorcraft_doc::Mojikumi;
+    use vectorwaraq_doc::Mojikumi;
     // 20 pt type in a frame three and a half ems across the lines.
     let lay = |text: &str, m: Mojikumi, vertical_type: bool| {
         let mut t = TextObject::point(Point::ZERO, text, CharStyle { size: 20.0, ..CharStyle::default() });
@@ -1110,7 +1110,7 @@ fn mojikumi_sets_an_opening_bracket_flush_at_the_start_of_a_wrapped_line() {
 #[test]
 fn mojikumi_line_end_half_width_counts_when_a_line_breaks() {
     use crate::test_fonts::{FULL_WIDTH_FAMILY, full_width_font};
-    use vectorcraft_doc::{Burasagari, Composer, Kinsoku, KinsokuShoriType, Mojikumi};
+    use vectorwaraq_doc::{Burasagari, Composer, Kinsoku, KinsokuShoriType, Mojikumi};
     let db = FontDb::with_font_dirs(vec![]);
     db.add_font(full_width_font().expect("test font"));
     let lay = |text: &str, m: Mojikumi, composer: Composer, burasagari: Burasagari, vertical_type: bool, measure: f64| {
@@ -1182,7 +1182,7 @@ fn mojikumi_line_end_half_width_counts_when_a_line_breaks() {
 #[test]
 fn mojikumi_predefined_sets_space_punctuation_by_their_rules() {
     use crate::test_fonts::{FULL_WIDTH_FAMILY, full_width_font};
-    use vectorcraft_doc::Mojikumi;
+    use vectorwaraq_doc::Mojikumi;
     let db = FontDb::with_font_dirs(vec![]);
     db.add_font(full_width_font().expect("test font"));
     let lay = |text: &str, m: Mojikumi, vertical_type: bool| {
@@ -1248,7 +1248,7 @@ fn mojikumi_predefined_sets_space_punctuation_by_their_rules() {
 #[test]
 fn mojikumi_predefined_sets_count_when_a_line_breaks() {
     use crate::test_fonts::{FULL_WIDTH_FAMILY, full_width_font};
-    use vectorcraft_doc::{Burasagari, Composer, Kinsoku, KinsokuShoriType, Mojikumi};
+    use vectorwaraq_doc::{Burasagari, Composer, Kinsoku, KinsokuShoriType, Mojikumi};
     let db = FontDb::with_font_dirs(vec![]);
     db.add_font(full_width_font().expect("test font"));
     let lay = |text: &str, m: Mojikumi, composer: Composer, vertical_type: bool, measure: f64| {
@@ -1298,7 +1298,7 @@ fn mojikumi_predefined_sets_count_when_a_line_breaks() {
 #[test]
 fn mojikumi_right_to_left_lines_are_drawn_as_measured() {
     use crate::test_fonts::{FULL_WIDTH_FAMILY, full_width_font};
-    use vectorcraft_doc::{Burasagari, Composer, Kinsoku, KinsokuShoriType, Mojikumi, ParaDirection};
+    use vectorwaraq_doc::{Burasagari, Composer, Kinsoku, KinsokuShoriType, Mojikumi, ParaDirection};
     let db = FontDb::with_font_dirs(vec![]);
     db.add_font(full_width_font().expect("test font"));
     let lay = |text: &str, m: Mojikumi, composer: Composer, measure: f64| {
@@ -1338,7 +1338,7 @@ fn mojikumi_right_to_left_lines_are_drawn_as_measured() {
 #[test]
 fn mojikumi_right_to_left_lines_end_without_the_japanese_latin_space() {
     use crate::test_fonts::{FULL_WIDTH_FAMILY, full_width_font};
-    use vectorcraft_doc::{Composer, Mojikumi, ParaDirection};
+    use vectorwaraq_doc::{Composer, Mojikumi, ParaDirection};
     let db = FontDb::with_font_dirs(vec![]);
     db.add_font(full_width_font().expect("test font"));
     let text = "一二三AB";
@@ -1366,7 +1366,7 @@ fn mojikumi_right_to_left_lines_end_without_the_japanese_latin_space() {
 #[test]
 fn mojikumi_space_taken_off_scales_with_desired_glyph_scaling() {
     use crate::test_fonts::{FULL_WIDTH_FAMILY, full_width_font};
-    use vectorcraft_doc::Mojikumi;
+    use vectorwaraq_doc::Mojikumi;
     let db = FontDb::with_font_dirs(vec![]);
     db.add_font(full_width_font().expect("test font"));
     let lay = |text: &str, m: Mojikumi| {
@@ -1394,7 +1394,7 @@ fn mojikumi_space_taken_off_scales_with_desired_glyph_scaling() {
 #[test]
 fn mojikumi_line_end_japanese_latin_space_scales_with_desired_glyph_scaling() {
     use crate::test_fonts::{FULL_WIDTH_FAMILY, full_width_font};
-    use vectorcraft_doc::{Composer, Mojikumi};
+    use vectorwaraq_doc::{Composer, Mojikumi};
     let db = FontDb::with_font_dirs(vec![]);
     db.add_font(full_width_font().expect("test font"));
     let text = "一二三AB";
@@ -1422,7 +1422,7 @@ fn mojikumi_line_end_japanese_latin_space_scales_with_desired_glyph_scaling() {
 #[test]
 fn mojikumi_narrows_a_lines_first_word_when_looking_for_room() {
     use crate::test_fonts::{FULL_WIDTH_FAMILY, full_width_font};
-    use vectorcraft_doc::{Composer, Kinsoku, KinsokuShoriType, Mojikumi, TextWrap, WrapShape};
+    use vectorwaraq_doc::{Composer, Kinsoku, KinsokuShoriType, Mojikumi, TextWrap, WrapShape};
     let db = FontDb::with_font_dirs(vec![]);
     db.add_font(full_width_font().expect("test font"));
     // The top 40 pt of the frame are `top` wide, the rest 200: an L-shaped frame, or a rectangle
@@ -1522,7 +1522,7 @@ fn placed_lines(l: &TextLayout, text: &str) -> Vec<(f64, String)> {
 /// Japanese punctuation (skipped without one).
 #[test]
 fn burasagari_hangs_a_comma_or_full_stop_outside_the_line() {
-    use vectorcraft_doc::{Burasagari, Mojikumi};
+    use vectorwaraq_doc::{Burasagari, Mojikumi};
     // 20 pt type, justified, in a frame five ems along the lines.
     let lay = |text: &str, b: Burasagari, vertical_type: bool| {
         let mut t = TextObject::point(Point::ZERO, text, CharStyle { size: 20.0, ..CharStyle::default() });
@@ -1582,7 +1582,7 @@ fn burasagari_hangs_a_comma_or_full_stop_outside_the_line() {
 /// Horizontal and vertical. Needs a font with full-width Japanese (skipped without one).
 #[test]
 fn kinsoku_set_decides_whether_a_small_kana_may_start_a_line() {
-    use vectorcraft_doc::Kinsoku;
+    use vectorwaraq_doc::Kinsoku;
     let lay = |text: &str, k: Kinsoku, vertical_type: bool| {
         let mut t = TextObject::point(Point::ZERO, text, CharStyle { size: 20.0, ..CharStyle::default() });
         t.xf = Affine::IDENTITY;
@@ -1613,7 +1613,7 @@ fn kinsoku_set_decides_whether_a_small_kana_may_start_a_line() {
 /// without one).
 #[test]
 fn kinsoku_shori_type_pushes_a_closing_bracket_in_or_out() {
-    use vectorcraft_doc::KinsokuShoriType;
+    use vectorwaraq_doc::KinsokuShoriType;
     let text = "一二三四五六七八九十一二三四五」六";
     let lay = |ty: KinsokuShoriType, justify: Justify, vertical_type: bool| {
         let mut t = TextObject::point(Point::ZERO, text, CharStyle { size: 20.0, ..CharStyle::default() });
@@ -1660,12 +1660,12 @@ fn kinsoku_shori_type_pushes_a_closing_bracket_in_or_out() {
 /// Kinsoku Shori Type at 200% Vertical Scale in a column of 225 pt: the font's vertical metrics set
 /// each character 40 pt long, and its five gaps close by up to 4 pt each, room for the 15 pt 」
 /// overflows by, so 」 is pushed in; Push Out Only moves 五 to the next column with it. Needs
-/// craft-fonts' Shippori Mincho (skipped without it).
+/// waraq-fonts' Shippori Mincho (skipped without it).
 #[test]
 fn kinsoku_shori_type_closes_a_column_by_the_em_down_the_column() {
-    use vectorcraft_doc::KinsokuShoriType;
+    use vectorwaraq_doc::KinsokuShoriType;
     if FontDb::global().face("Shippori Mincho", "Regular").is_none_or(|f| f.family != "Shippori Mincho") {
-        eprintln!("skipped: built without craft-fonts (set CRAFT_FONTS_DIR to a craft-fonts checkout to run it)");
+        eprintln!("skipped: built without waraq-fonts (set WARAQ_FONTS_DIR to a waraq-fonts checkout to run it)");
         return;
     }
     let lay = |ty: KinsokuShoriType| {
@@ -1691,10 +1691,10 @@ fn kinsoku_shori_type_closes_a_column_by_the_em_down_the_column() {
 /// its shorter cell. Line-end Punctuation Half Width takes nothing more off the punctuation `vpal`
 /// re-spaced, and trims the punctuation it leaves full height (〘〙 in Shippori Mincho) as before.
 /// Off, the column is as before, and a font without vertical metrics (the bundled Source Sans 3)
-/// keeps today's cells. Needs craft-fonts' Shippori Mincho (skipped without it).
+/// keeps today's cells. Needs waraq-fonts' Shippori Mincho (skipped without it).
 #[test]
 fn proportional_metrics_set_upright_glyphs_on_their_proportional_heights() {
-    use vectorcraft_doc::Mojikumi;
+    use vectorwaraq_doc::Mojikumi;
     let lay = |text: &str, font: &str, on: bool, m: Mojikumi| {
         let mut t = vertical_styled(text, CharStyle { size: 20.0, font_family: font.into(), proportional_metrics: on, ..CharStyle::default() });
         t.para.mojikumi = m;
@@ -1707,7 +1707,7 @@ fn proportional_metrics_set_upright_glyphs_on_their_proportional_heights() {
     let (on, off) = (lay("§§", "Source Sans 3", true, Mojikumi::None), lay("§§", "Source Sans 3", false, Mojikumi::None));
     assert!(near(&adv(&on), &adv(&off)) && near(&y0(&on), &y0(&off)), "{:?} {:?}", adv(&on), adv(&off));
     if FontDb::global().face("Shippori Mincho", "Regular").is_none_or(|f| f.family != "Shippori Mincho") {
-        eprintln!("skipped: built without craft-fonts (set CRAFT_FONTS_DIR to a craft-fonts checkout to run it)");
+        eprintln!("skipped: built without waraq-fonts (set WARAQ_FONTS_DIR to a waraq-fonts checkout to run it)");
         return;
     }
     let text = "「あ」、ッ漢。";
@@ -1731,7 +1731,7 @@ fn proportional_metrics_set_upright_glyphs_on_their_proportional_heights() {
 
 /// Proportional Metrics turns on the kerning that goes with it (#966): `vkrn` and `vapk` in
 /// vertical type with `vpal`, `apkn` with `palt`, only while the style's kerning is automatic.
-/// Without Proportional Metrics vertical type isn't kerned, as before. Needs craft-fonts' Noto Sans
+/// Without Proportional Metrics vertical type isn't kerned, as before. Needs waraq-fonts' Noto Sans
 /// CJK SC, which has `vpal` and `vkrn` (skipped without it; it isn't a document font, so it's loaded
 /// here).
 #[test]
@@ -1748,8 +1748,8 @@ fn proportional_metrics_kern_the_glyphs_they_respace() {
     assert!(tags(v.resolve_vertical(&st(true, Some(0.0)), true, true)).contains(&(*b"vkrn", 0)), "manual kerning: none");
     assert!(tags(v.resolve_vertical(&st(true, None), false, false)).contains(&(*b"vkrn", 0)));
 
-    let Some(noto) = crate::CRAFT_FONTS.iter().find(|f| f.family == "Noto Sans CJK SC") else {
-        eprintln!("skipped: built without craft-fonts (set CRAFT_FONTS_DIR to a craft-fonts checkout to run it)");
+    let Some(noto) = crate::WARAQ_FONTS.iter().find(|f| f.family == "Noto Sans CJK SC") else {
+        eprintln!("skipped: built without waraq-fonts (set WARAQ_FONTS_DIR to a waraq-fonts checkout to run it)");
         return;
     };
     let db = FontDb::with_font_dirs(vec![]);

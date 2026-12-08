@@ -412,7 +412,7 @@ fn the_automation_read_root_keeps_an_agent_out_of_the_scripts_folder() {
 
 #[test]
 fn a_startup_listing_over_the_script_limit_keeps_the_first_names_in_order() {
-    let dir = vectorcraft_testkit::TempDir::new("startup-limit");
+    let dir = vectorwaraq_testkit::TempDir::new("startup-limit");
     for name in ["d.jsx", "b.jsx", "e.jsx", "a.jsx", "c.jsx"] {
         touch(&dir, name);
     }

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Adds IBM Plex Sans Arabic (assets/waraq-fonts) to a fonts checkout used as CRAFT_FONTS_DIR.
+# Adds IBM Plex Sans Arabic (assets/waraq-fonts) to a fonts checkout used as WARAQ_FONTS_DIR.
 set -euo pipefail
 dest="$1/fonts/ibm-plex-sans-arabic"
 src="assets/waraq-fonts/ibm-plex-sans-arabic"

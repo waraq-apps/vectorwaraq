@@ -5,12 +5,12 @@
 //! Fields: `name` (the artboard's name with one artboard, empty with several). The artboards the
 //! dialog opened on are held by its OK.
 
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
 use serde_json::{Value, json};
 
 use super::host::open_held;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The command Rename answers for; the key of its dialog.
 pub(crate) const CMD: &str = "artboard.rename";
@@ -19,7 +19,7 @@ const TARGET: &str = "__target";
 
 /// `artboard.rename` for the selected artboards: opens the dialog on the one artboard's name, or on an empty name
 /// for several.
-pub(crate) fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let ctx = app.ui_ctx.clone().ok_or("no window")?;
     let st = app.session.active().ok_or_else(|| tl!("No document").to_owned())?;
     let selected: Vec<_> =
@@ -37,7 +37,7 @@ pub(crate) fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
         let rows = vec![Param::new("name", tl!("Name:"), ParamKind::text(""))];
         ParamDialog::command(CMD, tl!("Rename"), rows).values(Bind::bound(fields))
     });
-    let ok = |app: &mut VectorcraftApp, result: &ParamResult| {
+    let ok = |app: &mut VectorwaraqApp, result: &ParamResult| {
         let name = result.fields.text("name").unwrap_or_default();
         // An empty name keeps the names as they are, as the Artboards panel's name field does.
         if name.trim().is_empty() {
@@ -73,7 +73,7 @@ pub(crate) fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
     struct SavedFile(std::path::PathBuf);
 
@@ -83,26 +83,26 @@ mod tests {
         }
     }
 
-    fn app() -> VectorcraftApp {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    fn app() -> VectorwaraqApp {
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 100, "height": 50, "artboards": 3})).unwrap();
         app.select_tool("artboard");
         app
     }
 
-    fn names(app: &VectorcraftApp) -> Vec<String> {
+    fn names(app: &VectorwaraqApp) -> Vec<String> {
         app.session.active().unwrap().doc.artboards.iter().map(|a| a.name.clone()).collect()
     }
 
     /// The open Rename dialog: its id and fields.
-    fn open_rename(app: &VectorcraftApp) -> (craft::ui::dialog::DialogId, Value) {
+    fn open_rename(app: &VectorwaraqApp) -> (waraq::ui::dialog::DialogId, Value) {
         let dialogs = app.dialogs().unwrap();
         let open = dialogs.with(|host| host.open_dialogs().into_iter().find(|d| d.key.as_deref() == Some(CMD))).unwrap();
         (open.id, open.fields.unwrap())
     }
 
     /// Sets `name` in the open dialog, presses OK and runs the host pump, which runs the held OK.
-    fn rename(app: &mut VectorcraftApp, name: &str) {
+    fn rename(app: &mut VectorwaraqApp, name: &str) {
         let ctx = app.ui_ctx.clone().unwrap();
         let (id, _) = open_rename(app);
         let dialogs = app.dialogs().unwrap();
@@ -167,13 +167,13 @@ mod tests {
 
     #[test]
     fn rename_cannot_use_a_draft_opened_before_file_revert() {
-        let path = SavedFile(std::env::temp_dir().join(format!("vc-ui-rename-artboards-revert-{}.vectorcraft", std::process::id())));
+        let path = SavedFile(std::env::temp_dir().join(format!("vc-ui-rename-artboards-revert-{}.vectorwaraq", std::process::id())));
         let services = crate::Services {
             read: Some(Box::new(|path: &str| std::fs::read(path).map_err(|e| e.to_string()))),
             write: Some(Box::new(|path: &str, bytes: &[u8]| std::fs::write(path, bytes).map_err(|e| e.to_string()))),
             ..Default::default()
         };
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
         app.run("file.new", json!({"width": 100, "height": 50, "artboards": 3})).unwrap();
         app.select_tool("artboard");
         app.run("file.saveAs", json!({"path": path.0})).unwrap();
@@ -199,7 +199,7 @@ mod tests {
 
         assert_eq!(names(&app), ["Artboard 1", "Artboard 2", "Artboard 3"], "an older draft cannot rename the reloaded board");
         assert_eq!(app.session.active().unwrap().history.undo.len(), undo);
-        assert!(matches!(dialogs.with(|host| host.held_state(id)), Some(craft::ui::dialog::HeldOk::Refused(_))));
+        assert!(matches!(dialogs.with(|host| host.held_state(id)), Some(waraq::ui::dialog::HeldOk::Refused(_))));
         app.session.set_tool_option("selected", &json!([0, 2]));
         open(&mut app).unwrap();
         rename(&mut app, "Page");

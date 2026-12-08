@@ -4,13 +4,13 @@
 //! Setup lists ([`Session::attach_proof_setups`]). `view.proofSetup.read` reads a file without
 //! applying it, which is how Load… fills the dialog.
 //!
-//! The file format is VectorCraft's own: JSON with `format` [`FORMAT`], `version` 1, `target`,
+//! The file format is VectorWaraq's own: JSON with `format` [`FORMAT`], `version` 1, `target`,
 //! `intent`, `simulatePaper`, `preserveNumbers` and `simulateBlack`, as `view.proofSetup` names
 //! them, at most [`MAX_FILE`] bytes.
 
 use serde_json::{Value, json};
-use vectorcraft_color::cms::{self, Intent, ProofSetup, ProofTarget};
-use vectorcraft_render::proof;
+use vectorwaraq_color::cms::{self, Intent, ProofSetup, ProofTarget};
+use vectorwaraq_render::proof;
 
 use super::super::{EngineError, fileio};
 use super::{Result, Session, bad, setup_params, store_view, text_param, view_json};
@@ -18,10 +18,10 @@ use super::{Result, Session, bad, setup_params, store_view, text_param, view_jso
 /// The extension of a proof setup file.
 pub const EXT: &str = "vcproof";
 /// The `format` a proof setup file names.
-pub const FORMAT: &str = "vectorcraft-proof-setup";
+pub const FORMAT: &str = "vectorwaraq-proof-setup";
 /// The format version this build writes and reads.
 const VERSION: u64 = 1;
-/// The largest proof setup file `view.proofSetup.load` reads, bytes (VectorCraft's own limit).
+/// The largest proof setup file `view.proofSetup.load` reads, bytes (VectorWaraq's own limit).
 pub const MAX_FILE: usize = 64 << 10;
 /// The most setups `view.proofSetup.list` lists.
 pub const MAX_LISTED: usize = 100;

@@ -5,12 +5,12 @@
 
 use std::hash::{Hash, Hasher};
 
-use craft::color_ui::ui::{self as color_ui, GradientPreview, ImagePreview};
-use craft::theme::Srgba;
-use craft::ui::primitives::{CachedTexture, ContentPainterCx, FacePaint};
+use waraq::color_ui::ui::{self as color_ui, GradientPreview, ImagePreview};
+use waraq::theme::Srgba;
+use waraq::ui::primitives::{CachedTexture, ContentPainterCx, FacePaint};
 use egui::emath::GuiRounding;
 use egui::{Color32, Mesh, Rect, Shape, Stroke, pos2};
-use vectorcraft_color::{Gradient, GradientGeom, GradientKind, GradientPaint, Paint};
+use vectorwaraq_color::{Gradient, GradientGeom, GradientKind, GradientPaint, Paint};
 
 /// A face drawing `gradient` as it would look on an object of the well's shape: linear along its
 /// angle, radial from the centre, freeform from its colour points. The rect is rounded to whole
@@ -48,7 +48,7 @@ fn gradient_mesh(cx: &ContentPainterCx<'_>, rect: Rect, gradient: &GradientPaint
 }
 
 /// The solid colour of `color` as the framework's colour type.
-fn srgba(color: &vectorcraft_color::Color) -> Srgba {
+fn srgba(color: &vectorwaraq_color::Color) -> Srgba {
     let [r, g, b, _] = color.to_rgba8(1.0);
     Srgba::rgb(f32::from(r) / 255.0, f32::from(g) / 255.0, f32::from(b) / 255.0)
 }
@@ -135,19 +135,19 @@ pub fn chip_grid(g: &Gradient, width: f32, height: f32) -> (usize, usize) {
 /// chip showing `gp` as it would look on an object of that size, with the gradient's opacity as
 /// their alpha.
 pub fn gradient_chip_colors(gp: &GradientPaint, width: f32, height: f32, cols: usize, rows: usize) -> Vec<Color32> {
-    let b = vectorcraft_geom::kurbo::Rect::new(0.0, 0.0, width as f64, height as f64);
-    let rgba = |(c, a): (vectorcraft_color::Color, f32)| {
+    let b = vectorwaraq_geom::kurbo::Rect::new(0.0, 0.0, width as f64, height as f64);
+    let rgba = |(c, a): (vectorwaraq_color::Color, f32)| {
         let [r, g, b, a] = c.to_rgba8(if a.is_finite() { a } else { 1.0 });
         Color32::from_rgba_unmultiplied(r, g, b, a)
     };
     let at = |k: usize| {
         let (i, j) = (k % (cols + 1), k / (cols + 1));
-        vectorcraft_geom::kurbo::Point::new(b.width() * i as f64 / cols as f64, b.height() * j as f64 / rows as f64)
+        vectorwaraq_geom::kurbo::Point::new(b.width() * i as f64 / cols as f64, b.height() * j as f64 / rows as f64)
     };
     let n = (cols + 1) * (rows + 1);
     if gp.gradient.kind == GradientKind::Freeform {
-        let Some(painted) = vectorcraft_color::freeform::painted_box(b) else { return vec![Color32::TRANSPARENT; n] };
-        let field = gp.freeform_on(painted).model_field(vectorcraft_color::freeform::spread_scale(painted));
+        let Some(painted) = vectorwaraq_color::freeform::painted_box(b) else { return vec![Color32::TRANSPARENT; n] };
+        let field = gp.freeform_on(painted).model_field(vectorwaraq_color::freeform::spread_scale(painted));
         return (0..n)
             .map(|k| {
                 let ([r, g, b], a) = field.display_sample(at(k));
@@ -174,7 +174,7 @@ pub fn gradient_chip_colors(gp: &GradientPaint, width: f32, height: f32, cols: u
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vectorcraft_color::Color;
+    use vectorwaraq_color::Color;
 
     fn paint(kind: GradientKind, angle: f64) -> GradientPaint {
         let mut gp = GradientPaint::new(Gradient { kind, ..Gradient::default() });
@@ -207,9 +207,9 @@ mod tests {
         // From the right: a quarter turn on is below the center, halfway around left of it.
         assert!(at(&chip, 2, 4).abs_diff(191) <= 2 && at(&chip, 2, 0).abs_diff(64) <= 2, "{chip:?}");
         assert!(at(&chip, 0, 2).abs_diff(128) <= 2, "{chip:?}");
-        let c = vectorcraft_geom::kurbo::Point::new(50.0, 50.0);
+        let c = vectorwaraq_geom::kurbo::Point::new(50.0, 50.0);
         gp.geom =
-            Some(vectorcraft_color::GradientGeom { start: c, end: c + vectorcraft_geom::kurbo::Vec2::new(10.0, 0.0), aspect: -1.0, focal: None });
+            Some(vectorwaraq_color::GradientGeom { start: c, end: c + vectorwaraq_geom::kurbo::Vec2::new(10.0, 0.0), aspect: -1.0, focal: None });
         let mirrored = gradient_chip_colors(&gp, 20.0, 20.0, 4, 4);
         assert!(at(&mirrored, 2, 4).abs_diff(64) <= 2 && at(&mirrored, 2, 0).abs_diff(191) <= 2, "{mirrored:?}");
     }
@@ -231,7 +231,7 @@ mod tests {
     /// the same place in a run.
     #[test]
     fn a_chip_repeated_once_a_cell_is_not_one_color() {
-        for spread in [vectorcraft_color::GradientSpread::Repeat, vectorcraft_color::GradientSpread::Reflect] {
+        for spread in [vectorwaraq_color::GradientSpread::Repeat, vectorwaraq_color::GradientSpread::Reflect] {
             let mut gp = paint(GradientKind::Linear, 0.0);
             gp.gradient.spread = spread;
             gp.gradient.repeats = 8;
@@ -245,13 +245,13 @@ mod tests {
         assert_eq!(chip_grid(&Gradient::default(), 24.0, 24.0), (8, 8));
         // Many runs give a small chip at most a cell a point.
         let mut many = paint(GradientKind::Linear, 0.0).gradient;
-        many.spread = vectorcraft_color::GradientSpread::Repeat;
+        many.spread = vectorwaraq_color::GradientSpread::Repeat;
         many.repeats = 100;
         assert_eq!(chip_grid(&many, 24.0, 12.0), (24, 12));
         assert_eq!(chip_grid(&many, 400.0, 400.0), (128, 128));
         // A count that matches a chip's points still shows its runs.
         let mut gp = paint(GradientKind::Linear, 0.0);
-        gp.gradient.spread = vectorcraft_color::GradientSpread::Repeat;
+        gp.gradient.spread = vectorwaraq_color::GradientSpread::Repeat;
         gp.gradient.repeats = 23;
         let (cols, rows) = chip_grid(&gp.gradient, 23.0, 23.0);
         let chip = gradient_chip_colors(&gp, 23.0, 23.0, cols, rows);
@@ -269,7 +269,7 @@ mod tests {
     /// A stop at opacity 0 is clear on the chip of every kind, and one at 50% half clear.
     #[test]
     fn chip_shows_the_stops_opacity() {
-        use vectorcraft_color::GradientStop;
+        use vectorwaraq_color::GradientStop;
         for kind in [GradientKind::Linear, GradientKind::Radial, GradientKind::Conic] {
             let mut gp = paint(kind, 0.0);
             gp.gradient.stops = vec![
@@ -298,8 +298,8 @@ mod tests {
 
     #[test]
     fn freeform_chip_shows_the_points_opacity() {
-        use vectorcraft_color::{Freeform, FreeformPoint};
-        use vectorcraft_geom::kurbo::Point;
+        use vectorwaraq_color::{Freeform, FreeformPoint};
+        use vectorwaraq_geom::kurbo::Point;
         let chip = |opacity: f32| {
             let mut gp = paint(GradientKind::Freeform, 0.0);
             let point = FreeformPoint { opacity, ..FreeformPoint::new(Point::new(10.0, 10.0), Color::BLACK) };
@@ -316,7 +316,7 @@ mod tests {
     /// chip is opaque everywhere.
     #[test]
     fn holographic_chips_show_a_glow_clear_at_its_edge_and_a_foil_opaque() {
-        let lib = vectorcraft_color::libraries::builtin_library("holographic").unwrap();
+        let lib = vectorwaraq_color::libraries::builtin_library("holographic").unwrap();
         let chip = |name: &str| match &lib.swatch(name).unwrap().paint {
             Paint::Gradient(g) => gradient_chip_colors(g, 20.0, 20.0, 4, 4),
             p => panic!("{name}: {p:?}"),
@@ -331,8 +331,8 @@ mod tests {
 
     #[test]
     fn freeform_chip_mixes_points_in_the_model_they_share() {
-        use vectorcraft_color::{Freeform, FreeformPoint};
-        use vectorcraft_geom::kurbo::Point;
+        use vectorwaraq_color::{Freeform, FreeformPoint};
+        use vectorwaraq_geom::kurbo::Point;
         let chip = |a: Color, b: Color| {
             let p = |x, c| FreeformPoint::new(Point::new(x, 10.0), c);
             let mut gp = paint(GradientKind::Freeform, 0.0);
@@ -353,10 +353,10 @@ mod tests {
     /// pixel off its neighbours.
     #[test]
     fn gradient_face_lines_up_with_whole_pixels() {
-        use craft::ui::contract::Show as _;
-        use craft::ui::display::Picture;
-        use craft::ui::list::ThumbAspect;
-        use craft::ui::testing::Fixture;
+        use waraq::ui::contract::Show as _;
+        use waraq::ui::display::Picture;
+        use waraq::ui::list::ThumbAspect;
+        use waraq::ui::testing::Fixture;
         let gp = paint(GradientKind::Linear, 0.0);
         let mut fixture = Fixture::new(move |ui| {
             let face = paint_face(&gp);

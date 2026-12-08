@@ -6,29 +6,29 @@
 use std::borrow::Cow;
 use std::collections::HashSet;
 
-use craft::behavior::nav::{StepResult, ValueAxes, ValueSteps};
-use craft::behavior::overlay::MinWidth;
-use craft::behavior::{
+use waraq::behavior::nav::{StepResult, ValueAxes, ValueSteps};
+use waraq::behavior::overlay::MinWidth;
+use waraq::behavior::{
     CancelReason, ColumnKey, ColumnWidth, DisplayOrder, EditEvent, GesturePhase, HitLevel, HitPriority, IconId, ItemSource, Metrics, NavMove,
     PartKey, Proposal, Selection, Sense, TypeAhead, WheelPhase, wheel_step,
 };
-use craft::ui::contract::overlay::OverlayFit;
-use craft::ui::contract::{
+use waraq::ui::contract::overlay::OverlayFit;
+use waraq::ui::contract::{
     Access, ActivateOn, Bind, BindMut, CollectionEvent, ColumnSpec, Common, Component, Cx, Edit as _, EditResponse, Focus as _, HoverLead, Input,
     LeadOnOpen, LeadSource, MeasureCx, Numeric, Outcome, Overlay, OverlayUi, Overlays as _, PaintUi, PartsCx, Pointer as _, Popup, PopupHandle,
     Props, ReorderRule, Role, Show as _, ShowCollection as _, ShowContainer as _, WordSetCx as _, request_rename,
 };
-use craft::ui::layout_components::Stack;
-use craft::ui::list::{List, ListRow, RowEvent, ThumbAspect, ThumbSize};
-use craft::ui::menu::{Menu, MenuItem};
-use craft::ui::pickers::{SelectFace, toggle_on_key};
-use craft::ui::primitives::ContentPainterCx;
-use craft::ui::runtime::env::Label;
-use craft::ui::runtime::focus::{FocusMove, KeyUse};
-use craft::ui::runtime::memory::Remember as _;
-use craft::ui::runtime::overlay::CloseReason;
-use craft::ui::sections::{FooterAction, FooterBar};
-use craft::ui::style::{ComponentStyle, StyleCx, SurfaceLook};
+use waraq::ui::layout_components::Stack;
+use waraq::ui::list::{List, ListRow, RowEvent, ThumbAspect, ThumbSize};
+use waraq::ui::menu::{Menu, MenuItem};
+use waraq::ui::pickers::{SelectFace, toggle_on_key};
+use waraq::ui::primitives::ContentPainterCx;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::runtime::focus::{FocusMove, KeyUse};
+use waraq::ui::runtime::memory::Remember as _;
+use waraq::ui::runtime::overlay::CloseReason;
+use waraq::ui::sections::{FooterAction, FooterBar};
+use waraq::ui::style::{ComponentStyle, StyleCx, SurfaceLook};
 use egui::{Rect, Response, Vec2};
 
 const PROFILE_COL: ColumnKey = ColumnKey::new("profile");
@@ -237,7 +237,7 @@ pub(super) struct ProfileSelect {
 
 impl ProfileSelect {
     pub(super) fn new(
-        label: impl Into<craft::ui::runtime::env::Label>,
+        label: impl Into<waraq::ui::runtime::env::Label>,
         value: Bind<'static, String>,
         entries: Vec<ProfileOption>,
         paint: ProfilePaint,

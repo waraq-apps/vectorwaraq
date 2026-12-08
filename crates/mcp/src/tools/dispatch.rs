@@ -4,7 +4,7 @@ use super::handlers::{
     select_ids, transform,
 };
 use super::{ARTBOARD_PARAMS, Backend, Map, ToolResult, Value, json, writable_format};
-use vectorcraft_doc::resample::{Resample, fitted};
+use vectorwaraq_doc::resample::{Resample, fitted};
 
 /// The `menu` argument of the command listings.
 pub(super) const MENU_FILTER: &str =
@@ -22,14 +22,14 @@ pub(super) const TRACE_VIEWS: &str = "Draw Image Trace objects in the view set w
 
 /// The `text_wrap` tool's `release` and its `offset` and `invert` for `object.textWrap.make`, checked
 /// before the tool changes the selection: an omitted or null value is left out, an `offset` that is
-/// not a number or lies outside [`vectorcraft_engine::TEXT_WRAP_OFFSET_RANGE`] is an error, and so is
+/// not a number or lies outside [`vectorwaraq_engine::TEXT_WRAP_OFFSET_RANGE`] is an error, and so is
 /// an `invert` or `release` that is not true or false.
 fn text_wrap_args(a: &Args) -> Result<(bool, Value), String> {
     let mut p = json!({});
     for k in ["offset", "invert", "release"] {
         let Some(v) = a.get(k).filter(|v| !v.is_null()) else { continue };
         if k == "offset" {
-            let range = vectorcraft_engine::TEXT_WRAP_OFFSET_RANGE;
+            let range = vectorwaraq_engine::TEXT_WRAP_OFFSET_RANGE;
             let n = v.as_f64().ok_or_else(|| format!("`{k}` must be a number, not {v}"))?;
             if !range.contains(&n) {
                 return Err(format!("`{k}` must be from {} to {}", range.start(), range.end()));
@@ -219,7 +219,7 @@ fn dispatch(b: &mut dyn Backend, name: &str, a: &Args) -> Result<ToolResult, Str
             j(b.call("ui.set", json!({"panel": req_str(a, "panel")?}))?)
         }
         "screenshot" => screenshot(b, a),
-        craft::control::agents::FOLDERS_TOOL => j(b.call(crate::agents::FOLDERS_METHOD, json!({}))?),
+        waraq::control::agents::FOLDERS_TOOL => j(b.call(crate::agents::FOLDERS_METHOD, json!({}))?),
         "open_file" => {
             let path = absolute_path(b, req_str(a, "path")?)?;
             let mut p = json!({"path": path});
@@ -332,7 +332,7 @@ pub fn call_tool(b: &mut dyn Backend, name: &str, args: &Value) -> ToolResult {
         Value::Null => &empty,
         _ => return ToolResult::error("tool arguments must be a JSON object"),
     };
-    match vectorcraft_engine::guard::catch_panic(|| dispatch(b, name, a)) {
+    match vectorwaraq_engine::guard::catch_panic(|| dispatch(b, name, a)) {
         Ok(Ok(r)) => r,
         Ok(Err(e)) => ToolResult::error(format!("{name}: {e}")),
         Err(e) => ToolResult::error(format!("internal error in `{name}`: {e} (please report this bug)")),
@@ -385,7 +385,7 @@ fn command_batch(b: &mut dyn Backend, a: &Args) -> Result<ToolResult, String> {
     // The objects the drawing steps made (#2113).
     let mut created: Vec<Value> = vec![];
     for step in steps {
-        let result = vectorcraft_engine::guard::catch_panic(|| {
+        let result = vectorwaraq_engine::guard::catch_panic(|| {
             let args = step.as_object().ok_or("each step must be an object")?;
             if args.keys().any(|k| k != "id" && k != "params") {
                 return Err("unknown step argument (expected id, params)".into());
@@ -393,7 +393,7 @@ fn command_batch(b: &mut dyn Backend, a: &Args) -> Result<ToolResult, String> {
             let id = req_str(args, "id")?;
             let params = match args.get("params") {
                 None | Some(Value::Null) => json!({}),
-                Some(v @ Value::Object(_)) => vectorcraft_engine::steps::resolve(v, &values)?,
+                Some(v @ Value::Object(_)) => vectorwaraq_engine::steps::resolve(v, &values)?,
                 Some(_) => return Err("`params` must be an object".into()),
             };
             match id {
@@ -475,20 +475,20 @@ fn render_preview(b: &mut dyn Backend, a: &Args) -> Result<ToolResult, String> {
     }
     let r = b.call("ui.render", p)?;
     let encoded = r.get("pngBase64").and_then(Value::as_str).ok_or("renderer returned no image")?;
-    let png = vectorcraft_format::base64_decode(encoded).ok_or("renderer returned bad base64")?;
+    let png = vectorwaraq_format::base64_decode(encoded).ok_or("renderer returned bad base64")?;
     // The render was asked for at most 4096 a side.
     let img = super::handlers::decode_png(&png, 8192).map_err(|e| format!("read preview: {e}"))?;
     let img = if img.width() > max || img.height() > max { fitted(img, max, max, Resample::Average) } else { img };
     let rgba = img.to_rgba8();
-    let raw = craft_image_codecs::Image::from_raw(
+    let raw = waraq_image_codecs::Image::from_raw(
         rgba.width(),
         rgba.height(),
-        craft_image_codecs::ChannelLayout::Rgba,
-        craft_image_codecs::SampleType::U8,
+        waraq_image_codecs::ChannelLayout::Rgba,
+        waraq_image_codecs::SampleType::U8,
         rgba.into_raw(),
     )
     .map_err(|e| format!("encode preview: {e}"))?;
-    let out = craft_image_codecs::encode(&raw, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+    let out = waraq_image_codecs::encode(&raw, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
         .map_err(|e| format!("encode preview: {e}"))?;
     Ok(image_result(&out, json!({"width":img.width(),"height":img.height()})))
 }

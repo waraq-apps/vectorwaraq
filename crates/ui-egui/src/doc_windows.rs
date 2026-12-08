@@ -16,13 +16,13 @@
 //! Each view of a document that Window › New Window opened ([`views`]) is a window of its own
 //! here: it has its own tab, pane or floating window.
 
-use craft::ui::contract::{Props as _, ShowContainer as _};
-use craft::ui::runtime::windows::WindowHost;
-use craft::ui::shell::{DocumentWindow, Frame, TitleBar};
-use craft::ui::style::SurfaceKind;
+use waraq::ui::contract::{Props as _, ShowContainer as _};
+use waraq::ui::runtime::windows::WindowHost;
+use waraq::ui::shell::{DocumentWindow, Frame, TitleBar};
+use waraq::ui::style::SurfaceKind;
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::canvas::{BodyKind, show_document};
 
 mod views;
@@ -46,7 +46,7 @@ const MIN_SIZE: egui::Vec2 = egui::vec2(240.0, 180.0);
 /// A document's view in a floating window.
 #[derive(Clone, Debug)]
 pub struct DocWindow {
-    /// The document ([`vectorcraft_engine::DocState::uid`]).
+    /// The document ([`vectorwaraq_engine::DocState::uid`]).
     pub uid: u64,
     /// The view's number ([`views`]).
     pub view: u32,
@@ -78,7 +78,7 @@ impl DocWindow {
 /// The density of the display that shows floating window `x`'s OS window: read once the window
 /// was found on a display, unread until then; `None` for a window inside the main window, which
 /// counts the main window's density, and for the window Presentation Mode shows there.
-fn window_ppi(app: &VectorcraftApp, x: &DocWindow) -> Option<crate::ScreenPpi> {
+fn window_ppi(app: &VectorwaraqApp, x: &DocWindow) -> Option<crate::ScreenPpi> {
     if presenting(app) && current(app).and_then(|w| key(app, w)) == Some((x.uid, x.view)) {
         return None;
     }
@@ -86,7 +86,7 @@ fn window_ppi(app: &VectorcraftApp, x: &DocWindow) -> Option<crate::ScreenPpi> {
 }
 
 /// [`window_ppi`] for window `w`; `None` for a window that does not float.
-pub(crate) fn screen_ppi(app: &VectorcraftApp, w: Win) -> Option<crate::ScreenPpi> {
+pub(crate) fn screen_ppi(app: &VectorwaraqApp, w: Win) -> Option<crate::ScreenPpi> {
     let (u, n) = key(app, w)?;
     window_ppi(app, app.ui.floating.iter().find(|x| x.uid == u && x.view == n)?)
 }
@@ -96,12 +96,12 @@ pub(crate) fn screen_ppi(app: &VectorcraftApp, w: Win) -> Option<crate::ScreenPp
 pub(crate) type FloatingPpi = ((u64, u32), Option<crate::ScreenPpi>);
 
 /// Each floating window with the density of the display that shows it.
-pub(crate) fn floating_ppi(app: &VectorcraftApp) -> Vec<FloatingPpi> {
+pub(crate) fn floating_ppi(app: &VectorwaraqApp) -> Vec<FloatingPpi> {
     app.ui.floating.iter().map(|x| ((x.uid, x.view), window_ppi(app, x))).collect()
 }
 
 /// Forgets the densities found for the floating windows' displays.
-pub(crate) fn forget_ppi(app: &mut VectorcraftApp) {
+pub(crate) fn forget_ppi(app: &mut VectorwaraqApp) {
     for x in &mut app.ui.floating {
         x.ppi = None;
     }
@@ -109,7 +109,7 @@ pub(crate) fn forget_ppi(app: &mut VectorcraftApp) {
 
 /// Sets the density of the display that shows floating window `key`'s ([`views::key`]) OS window.
 #[cfg(test)]
-pub(crate) fn set_window_ppi(app: &mut VectorcraftApp, (uid, view): (u64, u32), ppi: Option<f64>) {
+pub(crate) fn set_window_ppi(app: &mut VectorwaraqApp, (uid, view): (u64, u32), ppi: Option<f64>) {
     if let Some(x) = app.ui.floating.iter_mut().find(|x| x.uid == uid && x.view == view) {
         x.ppi = Some(crate::ScreenPpi::Read(ppi));
     }
@@ -132,7 +132,7 @@ pub struct Windows {
     /// The documents' views beyond the one each shows ([`views`]).
     pub(crate) views: Views,
     /// The main window's density and the floating windows' ([`floating_ppi`]) when the views were
-    /// last settled each frame ([`VectorcraftApp::settle_screen_ppi_if_changed`]).
+    /// last settled each frame ([`VectorwaraqApp::settle_screen_ppi_if_changed`]).
     pub(crate) settled: Option<(crate::ScreenPpi, Vec<FloatingPpi>)>,
     /// Display Print Size at 100% Zoom was off when the views were last settled each frame.
     pub(crate) print_size_off: bool,
@@ -150,24 +150,24 @@ impl Windows {
 }
 
 /// Whether window `w` is in a floating window.
-pub(crate) fn floats(app: &VectorcraftApp, w: Win) -> bool {
+pub(crate) fn floats(app: &VectorwaraqApp, w: Win) -> bool {
     key(app, w).is_some_and(|(u, n)| app.ui.floating.iter().any(|x| x.uid == u && x.view == n))
 }
 
 /// Whether document `i`'s shown view is in a floating window.
 #[cfg(test)]
-pub(crate) fn is_floating(app: &VectorcraftApp, i: usize) -> bool {
+pub(crate) fn is_floating(app: &VectorwaraqApp, i: usize) -> bool {
     floats(app, (i, views::shown(app, i)))
 }
 
 /// The windows under the tab strip, in tab order.
-pub(crate) fn docked_windows(app: &VectorcraftApp) -> Vec<Win> {
+pub(crate) fn docked_windows(app: &VectorwaraqApp) -> Vec<Win> {
     windows(app).into_iter().filter(|w| !floats(app, *w)).collect()
 }
 
 /// The documents with a window under the tab strip, by index, in tab order.
 #[cfg(test)]
-pub(crate) fn docked(app: &VectorcraftApp) -> Vec<usize> {
+pub(crate) fn docked(app: &VectorwaraqApp) -> Vec<usize> {
     let mut docs: Vec<usize> = docked_windows(app).into_iter().map(|(i, _)| i).collect();
     docs.dedup();
     docs
@@ -175,7 +175,7 @@ pub(crate) fn docked(app: &VectorcraftApp) -> Vec<usize> {
 
 /// The window the tab strip shows: the current one when it is under the tabs, else the tabbed
 /// window that was current last, else the first tabbed one.
-pub(crate) fn tab_window(app: &VectorcraftApp) -> Option<Win> {
+pub(crate) fn tab_window(app: &VectorwaraqApp) -> Option<Win> {
     let docked = docked_windows(app);
     if let Some(c) = current(app).filter(|c| docked.contains(c)) {
         return Some(c);
@@ -186,19 +186,19 @@ pub(crate) fn tab_window(app: &VectorcraftApp) -> Option<Win> {
 
 /// The document of the window the tab strip shows ([`tab_window`]).
 #[cfg(test)]
-pub(crate) fn tab_document(app: &VectorcraftApp) -> Option<usize> {
+pub(crate) fn tab_document(app: &VectorwaraqApp) -> Option<usize> {
     tab_window(app).map(|(i, _)| i)
 }
 
 /// Whether the current window is a floating one, outside the Home screen and Presentation Mode:
 /// the main window's canvas then draws the tab strip's window as a pane.
-pub(crate) fn current_floats(app: &VectorcraftApp) -> bool {
+pub(crate) fn current_floats(app: &VectorwaraqApp) -> bool {
     current(app).is_some_and(|w| floats(app, w)) && !crate::menus::home_showing(app) && !presenting(app)
 }
 
 /// Whether Presentation Mode is on: the main window shows the current document, and the floating
 /// windows are hidden until it ends.
-fn presenting(app: &VectorcraftApp) -> bool {
+fn presenting(app: &VectorwaraqApp) -> bool {
     app.ui.screen_mode >= 3
 }
 
@@ -210,31 +210,31 @@ fn window_size(area: egui::Rect) -> egui::Vec2 {
 /// The places Cascade gives `n` windows in `area`: each the same size, stepped [`CASCADE_STEP`]
 /// down and to the right, starting again at the corner when the next would leave the area.
 fn cascade_windows(area: egui::Rect, n: usize) -> Vec<egui::Rect> {
-    // PLAN: needs `craft-behavior` in crates/ui-egui/Cargo.toml (not in this set's files)
+    // PLAN: needs `waraq-behavior` in crates/ui-egui/Cargo.toml (not in this set's files)
     let size = window_size(area);
     // The margin shrinks where the area has no room for it.
     let margin = CASCADE_MARGIN.min((area.size() - size).min_elem()).max(0.0);
     let inside = egui::Rect::from_min_max(area.min + egui::Vec2::splat(margin), area.max);
-    craft::behavior::placement::cascade_rects(inside, size, n, CASCADE_STEP)
+    waraq::behavior::placement::cascade_rects(inside, size, n, CASCADE_STEP)
 }
 
 /// The document area windows open in: the main window's last one, else a 1200 × 800 area.
-fn area(app: &VectorcraftApp) -> egui::Rect {
+fn area(app: &VectorwaraqApp) -> egui::Rect {
     app.canvas.windows.area.filter(|r| r.is_positive()).unwrap_or(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 800.0)))
 }
 
 /// Float windows `wins`, each at the next cascade place after the windows already open. Each fits
 /// its window.
-fn float(app: &mut VectorcraftApp, wins: &[Win]) {
+fn float(app: &mut VectorwaraqApp, wins: &[Win]) {
     app.sync_views();
     place(app, wins);
 }
 
 /// The documents opened or created since the last call: each one opened while Preferences › User
-/// Interface › Open Documents As Tabs was cleared ([`vectorcraft_engine::DocState::opened_as_tab`])
+/// Interface › Open Documents As Tabs was cleared ([`vectorwaraq_engine::DocState::opened_as_tab`])
 /// opens in a floating window of its own, at the next cascade place. Documents already open stay
-/// where they are. Called by [`VectorcraftApp::sync_views`].
-pub(crate) fn opened(app: &mut VectorcraftApp) {
+/// where they are. Called by [`VectorwaraqApp::sync_views`].
+pub(crate) fn opened(app: &mut VectorwaraqApp) {
     let docs = app.session.documents();
     let known = &app.canvas.windows.known;
     if known.len() == docs.len() && known.iter().zip(docs).all(|(u, d)| *u == d.uid) {
@@ -248,7 +248,7 @@ pub(crate) fn opened(app: &mut VectorcraftApp) {
 }
 
 /// [`float`] for windows whose views exist.
-fn place(app: &mut VectorcraftApp, wins: &[Win]) {
+fn place(app: &mut VectorwaraqApp, wins: &[Win]) {
     let first = app.ui.floating.len();
     let places = cascade_windows(area(app), first + wins.len());
     for (k, w) in wins.iter().enumerate() {
@@ -271,12 +271,12 @@ fn place(app: &mut VectorcraftApp, wins: &[Win]) {
 }
 
 /// The floating windows' document indices, in the order the windows opened.
-fn floating_indices(app: &VectorcraftApp) -> Vec<usize> {
+fn floating_indices(app: &VectorwaraqApp) -> Vec<usize> {
     floating_windows(app).into_iter().map(|(i, _)| i).collect()
 }
 
 /// The floating windows, in the order they opened.
-pub(crate) fn floating_windows(app: &VectorcraftApp) -> Vec<Win> {
+pub(crate) fn floating_windows(app: &VectorwaraqApp) -> Vec<Win> {
     app.ui.floating.iter().filter_map(|w| find(app, (w.uid, w.view))).collect()
 }
 
@@ -285,7 +285,7 @@ pub(crate) fn floating_windows(app: &VectorcraftApp) -> Vec<Win> {
 /// top-left corner at `at` (`[x, y]` in the main window's points) when given, else at the next
 /// cascade place. A window already floating stays where it is. The window `index` names becomes
 /// the current one. Returns `{floating}`, the floating windows' document indices.
-pub(crate) fn float_in_window(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn float_in_window(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let named = window_param(app, p)?;
     let at = p
         .get("at")
@@ -307,7 +307,7 @@ pub(crate) fn float_in_window(app: &mut VectorcraftApp, p: &Value) -> Result<Val
 /// `window.arrange.consolidateAllWindows` with an `index`: document `index`'s view `view` (its
 /// shown view without one), floating or not, goes back under its tab, fitted there, and becomes
 /// the current window; the other windows and Tile stay as they are. Returns `{tiled, floating}`.
-pub(crate) fn dock(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn dock(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let Some(w) = window_param(app, p)? else {
         return Err("no such document".into());
     };
@@ -323,7 +323,7 @@ pub(crate) fn dock(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String>
 
 /// `window.arrange.floatAllInWindows`: every window under the tab strip goes to a floating window
 /// of its own. Returns `{floating}`.
-pub(crate) fn float_all(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn float_all(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let docked = docked_windows(app);
     float(app, &docked);
     Ok(json!({ "floating": floating_indices(app) }))
@@ -332,7 +332,7 @@ pub(crate) fn float_all(app: &mut VectorcraftApp) -> Result<Value, String> {
 /// `window.arrange.cascade`: every window floating, stacked from the document area's upper left to
 /// its lower right in tab order, each fitted to its window, the current window in front. Returns
 /// `{floating}`.
-pub(crate) fn cascade(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn cascade(app: &mut VectorwaraqApp) -> Result<Value, String> {
     app.ui.tiled = false;
     let docked = docked_windows(app);
     float(app, &docked);
@@ -351,7 +351,7 @@ pub(crate) fn cascade(app: &mut VectorcraftApp) -> Result<Value, String> {
 
 /// Every floating window back under the tab strip ([`crate::canvas::consolidate`], Tile), each
 /// fitted to where it shows.
-pub(crate) fn dock_all(app: &mut VectorcraftApp) {
+pub(crate) fn dock_all(app: &mut VectorwaraqApp) {
     for w in floating_windows(app) {
         if let Some(v) = view_mut(app, w) {
             v.fitted = false;
@@ -362,7 +362,7 @@ pub(crate) fn dock_all(app: &mut VectorcraftApp) {
 
 /// Gives the main window the keyboard when a floating document's OS window has it.
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn focus_main_window(app: &VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn focus_main_window(app: &VectorwaraqApp, ctx: &egui::Context) {
     if WindowHost::of(ctx).viewports_available() && app.ui.floating.iter().any(|w| w.focused) {
         ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Focus);
     }
@@ -370,17 +370,17 @@ pub(crate) fn focus_main_window(app: &VectorcraftApp, ctx: &egui::Context) {
 
 /// Draw the floating document windows, after the main window's canvas, then the drop catcher of the main window's
 /// pane, which waited for the current window's body. Call once per frame from the main window.
-pub(crate) fn show(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+pub(crate) fn show(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
     show_windows(app, ui);
     crate::canvas::panes::catch_waiting(app, ui);
 }
 
 /// [`show`]'s windows.
-fn show_windows(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+fn show_windows(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
     let live: Vec<(u64, u32)> = windows(app).into_iter().filter_map(|w| key(app, w)).collect();
     app.ui.floating.retain(|w| live.contains(&(w.uid, w.view)));
     let current = current(app).and_then(|w| key(app, w));
-    let floating = |app: &VectorcraftApp, k: &(u64, u32)| app.ui.floating.iter().any(|w| (w.uid, w.view) == *k);
+    let floating = |app: &VectorwaraqApp, k: &(u64, u32)| app.ui.floating.iter().any(|w| (w.uid, w.view) == *k);
     if let Some(k) = current.filter(|k| !floating(app, k)) {
         app.ui.tab_document = Some(k);
     }
@@ -456,7 +456,7 @@ fn show_windows(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
             // window and its captions act on it. The fallback layer has a title row of its own.
             let app_frame = !matches!(WindowHost::of(ui.ctx()).frame(), Frame::Native);
             if ui.ctx().viewport_id() != egui::ViewportId::ROOT && app_frame {
-                let tab = |ui: &mut egui::Ui, _: &mut craft::ui::contract::BodyCx<'_>| tab_close |= crate::chrome::window_tab(app, ui, win);
+                let tab = |ui: &mut egui::Ui, _: &mut waraq::ui::contract::BodyCx<'_>| tab_close |= crate::chrome::window_tab(app, ui, win);
                 let bar = TitleBar::new().surface(SurfaceKind::Background).show_fitted(ui, tab, |_, _| {});
                 tab_close |= bar.close_requested;
             } else {
@@ -507,11 +507,11 @@ fn show_windows(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
 /// Takes `ppi`, the density of the display that floating window `key`'s ([`views::key`]) window
 /// `win` was found on (`None` when it was found on none), whether it is an OS window of its own
 /// (`os`), the size of its body and whether its view fitted the body in this frame, and settles
-/// the window's view when the density changed ([`VectorcraftApp::settle_window_ppi`]). A view that
+/// the window's view when the density changed ([`VectorwaraqApp::settle_window_ppi`]). A view that
 /// still has the zoom its window fitted it to at the window's present size keeps that zoom at its
 /// first reading, and keeps fitting the window.
 fn take_window_ppi(
-    app: &mut VectorcraftApp,
+    app: &mut VectorwaraqApp,
     ctx: &egui::Context,
     ((uid, number), os): ((u64, u32), bool),
     win: Win,

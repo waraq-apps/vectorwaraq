@@ -1,25 +1,25 @@
 use serde_json::json;
-use vectorcraft_doc::NodeId;
+use vectorwaraq_doc::NodeId;
 
 use super::super::brush_delete::tests::{answer, app, save_for_revert};
 use super::*;
 
-fn rect(app: &mut VectorcraftApp, x: f64, y: f64, w: f64, h: f64) -> u64 {
+fn rect(app: &mut VectorwaraqApp, x: f64, y: f64, w: f64, h: f64) -> u64 {
     app.run("shape.rectangle", json!({"x": x, "y": y, "width": w, "height": h})).unwrap()["id"].as_u64().unwrap()
 }
 
-fn art_height(app: &mut VectorcraftApp, name: &str) -> f64 {
-    let art: vectorcraft_doc::Node = serde_json::from_value(app.run("brush.get", json!({"name": name})).unwrap()["art"].clone()).unwrap();
+fn art_height(app: &mut VectorwaraqApp, name: &str) -> f64 {
+    let art: vectorwaraq_doc::Node = serde_json::from_value(app.run("brush.get", json!({"name": name})).unwrap()["art"].clone()).unwrap();
     art.geometric_bounds().unwrap().height()
 }
 
 /// Is the Replace Brush Art question open?
-fn asks(app: &VectorcraftApp) -> bool {
+fn asks(app: &VectorwaraqApp) -> bool {
     app.dialogs().unwrap().with(|host| host.get::<ReplaceArtQuestion>().is_some())
 }
 
 /// An art brush "Bar" (40 × 8 pt) painting a path, and a 40 × 20 pt rectangle: → (path, rectangle).
-fn used_brush(app: &mut VectorcraftApp) -> (NodeId, u64) {
+fn used_brush(app: &mut VectorwaraqApp) -> (NodeId, u64) {
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
     let bar = rect(app, 10.0, 10.0, 40.0, 8.0);
     app.run("brush.new", json!({"type": "art", "name": "Bar", "ids": [bar]})).unwrap();

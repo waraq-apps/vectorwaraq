@@ -1,11 +1,11 @@
 //! Language packs as commands (#4936): list, install and remove the packs that spell-check and
 //! hyphenate languages other than English ([`crate::packs`]). They open nothing and never turn
-//! downloading on: an install needs the Craft apps' shared download setting, which only the person
+//! downloading on: an install needs the Waraq apps' shared download setting, which only the person
 //! using an app turns on.
 
 use serde_json::{Value, json};
 
-use vectorcraft_doc::NodeKind;
+use vectorwaraq_doc::NodeKind;
 
 use super::typemenu::all_texts;
 use super::{CommandSpec, EngineError, Result, Session, always, bad, cmd, text_param};
@@ -59,10 +59,10 @@ fn list(s: &mut Session, p: &Value) -> Result<Value> {
         }
         Some(_) => return Err(bad(C, "`refresh` must be true or false")),
     }
-    // The jobs before the installed packs: an install makes craft-proof read its pack before it
+    // The jobs before the installed packs: an install makes waraq-proof read its pack before it
     // leaves the jobs, so one that ends between the two reads is in one list or the other.
     let packs::Status { installing, refreshing, errors } = packs::status();
-    let installed = craft_proof::packs::installed();
+    let installed = waraq_proof::packs::installed();
     let backend = packs::backend();
     let rows: Vec<Value> = packs::available()
         .iter()
@@ -103,7 +103,7 @@ pub fn missing(s: &Session) -> Vec<packs::Missing> {
 }
 
 /// Refuses `command` for a caller confined to automation roots: the packs are written into the font
-/// store the Craft apps share, which is outside them.
+/// store the Waraq apps share, which is outside them.
 fn not_confined(command: &str) -> Result<()> {
     if crate::file_access::current().is_some() {
         return Err(EngineError::Other(format!(

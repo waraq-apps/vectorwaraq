@@ -5,15 +5,15 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use craft::ui::dialog::DialogResult;
+use waraq::ui::dialog::DialogResult;
 use egui::{Pos2, Rect, vec2};
 use serde_json::json;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::script_dialogs::{cancel, confirm, fields, is_open, pump, set};
 use crate::dialogs::script_run::{self, PRINT_BY_PERSON, PRINT_ENABLE_DELAY_SECS, PRINT_KIND, PRINTS_DROPPED, PrintAnswer, ScriptPrint};
 use crate::print::{PrintJob, PrintService, Printer};
-use crate::{Services, VectorcraftApp, menus, script_runs};
+use crate::{Services, VectorwaraqApp, menus, script_runs};
 
 /// What the service was sent: (printer, title, bytes).
 type Sent = Rc<RefCell<Vec<(Option<String>, String, Vec<u8>)>>>;
@@ -54,22 +54,22 @@ impl PrintService for Spool {
 
 /// An app in a window, with a document, a print service listing Office (the default) and Lab, and
 /// no warning before a script runs.
-fn print_app(scripts: bool) -> (VectorcraftApp, Sent, Rc<RefCell<Vec<String>>>) {
+fn print_app(scripts: bool) -> (VectorwaraqApp, Sent, Rc<RefCell<Vec<String>>>) {
     let sent = Sent::default();
     let names = Rc::new(RefCell::new(vec!["Office".to_string(), "Lab".to_string()]));
     let spool = Spool { sent: sent.clone(), names: names.clone(), scripts, spool_error: None, lists: Default::default() };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Services { print: Some(Box::new(spool)), ..Default::default() }));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Services { print: Some(Box::new(spool)), ..Default::default() }));
     app.run("file.new", json!({})).unwrap();
     app.session.prefs.show_external_script_warning = false;
     (app, sent, names)
 }
 
-fn objects(app: &VectorcraftApp) -> usize {
+fn objects(app: &VectorwaraqApp) -> usize {
     app.session.doc().unwrap().doc.layers.iter().map(|l| l.children().map_or(0, Vec::len)).sum()
 }
 
 /// Runs `source` as File › Scripts › Other Script… runs it, to its end.
-fn run(app: &mut VectorcraftApp, source: &str) {
+fn run(app: &mut VectorwaraqApp, source: &str) {
     menus::run_ui_command(app, "ui.runScript", &json!({ "source": source, "name": "p.js" })).unwrap().unwrap();
     for _ in 0..10_000 {
         script_runs::poll(app);
@@ -83,13 +83,13 @@ fn run(app: &mut VectorcraftApp, source: &str) {
 const PRINT_TO_LAB: &str =
     "var o = new PrintOptions(); o.printerName = 'Lab'; app.activeDocument.print(o); vc.run('shape.rectangle', {x: 0, y: 0, width: 10, height: 10});";
 
-fn asking(app: &VectorcraftApp) -> bool {
+fn asking(app: &VectorwaraqApp) -> bool {
     is_open::<ScriptPrint>(app)
 }
 
 /// One pass of the dialog host at `time` with `events`, then the frame's pump → the texts drawn,
 /// with where.
-fn frame(app: &mut VectorcraftApp, time: f64, events: Vec<egui::Event>) -> Vec<(String, Rect)> {
+fn frame(app: &mut VectorwaraqApp, time: f64, events: Vec<egui::Event>) -> Vec<(String, Rect)> {
     fn texts(s: &egui::Shape, out: &mut Vec<(String, Rect)>) {
         match s {
             egui::Shape::Text(t) => out.push((t.galley.text().to_string(), t.visual_bounding_rect())),
@@ -116,7 +116,7 @@ fn button(texts: &[(String, Rect)], label: &str) -> Pos2 {
 
 /// A click of the primary button at `pos` from `time`: hover, press and release in frames of their
 /// own, as a person's click comes.
-fn click(app: &mut VectorcraftApp, time: f64, pos: Pos2) {
+fn click(app: &mut VectorwaraqApp, time: f64, pos: Pos2) {
     let press = |pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
     for (i, event) in [egui::Event::PointerMoved(pos), press(true), press(false)].into_iter().enumerate() {
         frame(app, time + 0.01 * i as f64, vec![event]);
@@ -125,7 +125,7 @@ fn click(app: &mut VectorcraftApp, time: f64, pos: Pos2) {
 
 /// A press of `key` with no modifiers at `time`, let go in a frame of its own, as a person lets go
 /// of it.
-fn key(app: &mut VectorcraftApp, time: f64, key: egui::Key) {
+fn key(app: &mut VectorwaraqApp, time: f64, key: egui::Key) {
     let event = |pressed| egui::Event::Key { key, physical_key: None, pressed, repeat: false, modifiers: Default::default() };
     frame(app, time, vec![event(true)]);
     frame(app, time + 0.01, vec![event(false)]);
@@ -133,7 +133,7 @@ fn key(app: &mut VectorcraftApp, time: f64, key: egui::Key) {
 
 /// Draws the open question from `time` until it settles, then clicks its `label` button once
 /// [`PRINT_ENABLE_DELAY_SECS`] have passed since it was first drawn.
-fn click_after_delay(app: &mut VectorcraftApp, time: f64, label: &str) {
+fn click_after_delay(app: &mut VectorwaraqApp, time: f64, label: &str) {
     frame(app, time, vec![]);
     frame(app, time + 0.1, vec![]);
     let later = time + PRINT_ENABLE_DELAY_SECS + 0.1;
@@ -268,7 +268,7 @@ fn a_palette_click_waits_for_the_answer_to_the_last_runs_print_jobs() {
     let id = app.session.script_palettes()[0].id;
     run(&mut app, PRINT_TO_LAB);
     assert!(app.session.script_prints_waiting() || asking(&app), "the jobs wait for their answer");
-    app.session.script_palette_event(id, vectorcraft_engine::script::UiEvent::Click(1)).unwrap();
+    app.session.script_palette_event(id, vectorwaraq_engine::script::UiEvent::Click(1)).unwrap();
     for _ in 0..5 {
         script_runs::poll(&mut app);
     }
@@ -348,7 +348,7 @@ fn a_failed_run_or_a_printer_that_went_away_sends_nothing() {
 
 /// An app whose script print jobs go to the desktop's worker, which fails with `error` (or sends
 /// them when it is empty).
-fn worker_print_app(error: &'static str) -> VectorcraftApp {
+fn worker_print_app(error: &'static str) -> VectorwaraqApp {
     let spool = Spool {
         sent: Sent::default(),
         names: Rc::new(RefCell::new(vec!["Office".to_string(), "Lab".to_string()])),
@@ -356,7 +356,7 @@ fn worker_print_app(error: &'static str) -> VectorcraftApp {
         spool_error: Some(error),
         lists: Default::default(),
     };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Services { print: Some(Box::new(spool)), ..Default::default() }));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Services { print: Some(Box::new(spool)), ..Default::default() }));
     app.services.write_shared = Some(std::sync::Arc::new(|_, _| Ok(())));
     app.run("file.new", json!({})).unwrap();
     app.session.prefs.show_external_script_warning = false;
@@ -503,7 +503,7 @@ fn a_batch_that_clears_a_failure_replaces_the_earlier_receipt() {
 #[test]
 fn a_spool_failure_does_not_hide_a_later_startup_script_failure() {
     let mut app = worker_print_app("The printer Lab is offline");
-    app.session.set_script_listing_clock(vectorcraft_engine::script::folder::Clock::Fixed(std::time::Duration::ZERO));
+    app.session.set_script_listing_clock(vectorwaraq_engine::script::folder::Clock::Fixed(std::time::Duration::ZERO));
     let dir = std::env::temp_dir().join(format!("vc-script-print-startup-failure-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -549,7 +549,7 @@ fn a_script_cannot_print_to_a_printer_without_a_service_that_allows_it() {
     assert!(app.ui.status.contains("Printing to a printer is not available here"), "{}", app.ui.status);
     assert!(!asking(&app));
     assert!(sent.borrow().is_empty());
-    let mut bare = crate::testing::windowed(VectorcraftApp::new(Session::new(), Services::default()));
+    let mut bare = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Services::default()));
     bare.run("file.new", json!({})).unwrap();
     bare.session.prefs.show_external_script_warning = false;
     run(&mut bare, "vc.log(app.printerList.length);");
@@ -569,7 +569,7 @@ fn a_script_cannot_print_to_a_printer_without_a_service_that_allows_it() {
 #[test]
 fn a_script_chosen_after_startup_scripts_may_print() {
     let (mut app, sent, _) = print_app(true);
-    app.session.set_script_listing_clock(vectorcraft_engine::script::folder::Clock::Fixed(std::time::Duration::ZERO));
+    app.session.set_script_listing_clock(vectorwaraq_engine::script::folder::Clock::Fixed(std::time::Duration::ZERO));
     let dir = std::env::temp_dir().join(format!("vc-script-print-startup-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -597,8 +597,8 @@ fn the_startup_scripts_at_launch_list_no_printers() {
         spool_error: None,
         lists: lists.clone(),
     };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Services { print: Some(Box::new(spool)), ..Default::default() }));
-    app.session.set_script_listing_clock(vectorcraft_engine::script::folder::Clock::Fixed(std::time::Duration::ZERO));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Services { print: Some(Box::new(spool)), ..Default::default() }));
+    app.session.set_script_listing_clock(vectorwaraq_engine::script::folder::Clock::Fixed(std::time::Duration::ZERO));
     let dir = std::env::temp_dir().join(format!("vc-script-print-launch-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -617,7 +617,7 @@ fn the_startup_scripts_at_launch_list_no_printers() {
 #[test]
 fn a_startup_scripts_jobs_are_asked_about_before_the_chosen_script_starts() {
     let (mut app, sent, _) = print_app(true);
-    app.session.set_script_listing_clock(vectorcraft_engine::script::folder::Clock::Fixed(std::time::Duration::ZERO));
+    app.session.set_script_listing_clock(vectorwaraq_engine::script::folder::Clock::Fixed(std::time::Duration::ZERO));
     let dir = std::env::temp_dir().join(format!("vc-script-print-startup-jobs-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -625,7 +625,7 @@ fn a_startup_scripts_jobs_are_asked_about_before_the_chosen_script_starts() {
     app.session.attach_startup_scripts_dir(dir.clone());
     app.run("prefs.set", json!({"key": "runStartupScripts", "value": true})).unwrap();
     menus::run_ui_command(&mut app, "ui.runScript", &json!({ "source": PRINT_TO_LAB, "name": "p.js" })).unwrap().unwrap();
-    script_run::with_host(&app, |host, _| host.open(script_run::RunQuestion(craft::ui::dialog::StandardPrompt::custom("Blocked")))).unwrap();
+    script_run::with_host(&app, |host, _| host.open(script_run::RunQuestion(waraq::ui::dialog::StandardPrompt::custom("Blocked")))).unwrap();
     for _ in 0..10_000 {
         script_runs::poll(&mut app);
         if app.session.script_prints_waiting() {
@@ -641,7 +641,7 @@ fn a_startup_scripts_jobs_are_asked_about_before_the_chosen_script_starts() {
     script_run::forget::<script_run::RunQuestion>(&app);
     let ctx = app.ui_ctx.clone().unwrap();
     let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
-        let _ = craft::ui::dialog::JobProgress::new("Placing", "Reading").show(ui);
+        let _ = waraq::ui::dialog::JobProgress::new("Placing", "Reading").show(ui);
     });
     out.textures_delta.clear();
     assert!(app.any_dialog_open());

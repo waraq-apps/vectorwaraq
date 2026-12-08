@@ -4,19 +4,19 @@
 
 use std::sync::{Mutex, MutexGuard};
 
-use craft::behavior::OwnerClass;
-use craft::color_ui::ui::ColorPanelMode as Mode;
-use craft::ui::dialog::dialog_id;
-use craft::ui::runtime::env::WindowKey;
-use craft::ui::runtime::frame::take_output;
-use craft::ui::runtime::overlay;
-use craft::ui::shell::{WindowDialogs, embed};
+use waraq::behavior::OwnerClass;
+use waraq::color_ui::ui::ColorPanelMode as Mode;
+use waraq::ui::dialog::dialog_id;
+use waraq::ui::runtime::env::WindowKey;
+use waraq::ui::runtime::frame::take_output;
+use waraq::ui::runtime::overlay;
+use waraq::ui::shell::{WindowDialogs, embed};
 use egui::accesskit::{Node, Role, Toggled};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, RawInput, Rect, pos2, vec2};
 use serde_json::{Value, json};
-use vectorcraft_color::{GradientPaint, Paint, cms};
-use vectorcraft_engine::Session;
-use vectorcraft_ui_egui::{VectorcraftApp, i18n};
+use vectorwaraq_color::{GradientPaint, Paint, cms};
+use vectorwaraq_engine::Session;
+use vectorwaraq_ui_egui::{VectorwaraqApp, i18n};
 
 static UI_STATE: Mutex<()> = Mutex::new(());
 const MODES: [&str; 5] = ["Grayscale Slider", "RGB Sliders", "HSB Sliders", "CMYK Sliders", "Web Color Sliders"];
@@ -50,7 +50,7 @@ fn key(key: Key, pressed: bool) -> Event {
 }
 
 struct Scene {
-    app: VectorcraftApp,
+    app: VectorwaraqApp,
     ctx: egui::Context,
     size: egui::Vec2,
     time: f64,
@@ -61,7 +61,7 @@ struct Scene {
 impl Scene {
     /// The app has the native runtime and fonts before its first frame.
     fn new(size: egui::Vec2, freeform: bool) -> Self {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("app.language", json!({"lang": "en"})).unwrap();
         app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
         app.run("shape.rectangle", json!({"x": 100, "y": 100, "width": 120, "height": 100})).unwrap();
@@ -84,7 +84,7 @@ impl Scene {
         }
         app.run("window.panel", json!({"panel": "gradient"})).unwrap();
         let ctx = egui::Context::default();
-        embed::install(&ctx, craft::ui::testing::install_spec(), &vectorcraft_ui_egui::ui_fonts()).unwrap();
+        embed::install(&ctx, waraq::ui::testing::install_spec(), &vectorwaraq_ui_egui::ui_fonts()).unwrap();
         app.adopt_context(&ctx);
         ctx.enable_accesskit();
         Self { app, ctx, size, time: 0.0, freeform, nodes: vec![] }

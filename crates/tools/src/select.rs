@@ -41,9 +41,9 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use serde_json::{Value, json};
-use vectorcraft_doc::hit::{Hit, HitKind, compound_part_at, hit_test, leaves_at, marquee_in_view, selected_hidden_at};
-use vectorcraft_doc::{NodeId, OrientedBox};
-use vectorcraft_geom::{Affine, Point, Rect, Vec2};
+use vectorwaraq_doc::hit::{Hit, HitKind, compound_part_at, hit_test, leaves_at, marquee_in_view, selected_hidden_at};
+use vectorwaraq_doc::{NodeId, OrientedBox};
+use vectorwaraq_geom::{Affine, Point, Rect, Vec2};
 
 use crate::bbox::{Handle, hit_handle, in_rotate_zone, move_delta, rotate_for_drag, scale_for_drag, slide_along};
 use crate::blendwidget::{self, BlendWidgetDrag};
@@ -479,7 +479,7 @@ impl MoveSnap {
 /// two edges is nearest a gridline, however far that is. The center does not snap (#1816).
 fn grid_pull(r: Rect, step: f64) -> Vec2 {
     let pull = |vs: [f64; 2]| {
-        vs.iter().map(|v| vectorcraft_geom::snap::snap_to_grid(*v, step, 0.0) - v).min_by(|a, b| a.abs().total_cmp(&b.abs())).unwrap_or(0.0)
+        vs.iter().map(|v| vectorwaraq_geom::snap::snap_to_grid(*v, step, 0.0) - v).min_by(|a, b| a.abs().total_cmp(&b.abs())).unwrap_or(0.0)
     };
     Vec2::new(pull([r.x0, r.x1]), pull([r.y0, r.y1]))
 }
@@ -494,7 +494,7 @@ pub fn matrix_json(a: Affine) -> Value {
 /// ([`object_bounds`]). With Use Preview Bounds on, each measurement evaluates the geometry effects
 /// of the objects (Offset Path, Pathfinder, Outline Object, blends), and the canvas asks for the
 /// cursor on every hover frame. The session keeps one memo ([`ToolContext::preview_memo`]), as the
-/// UI keeps one for `VectorcraftApp::selection_box`. The memo holds the measurements for one key
+/// UI keeps one for `VectorwaraqApp::selection_box`. The memo holds the measurements for one key
 /// (the document's uid and revision, the selected objects and Use Preview Bounds), and a new key
 /// replaces them.
 #[derive(Default)]
@@ -513,10 +513,10 @@ struct MemoState {
 struct Measured {
     revision: (u64, u64),
     /// The fonts, hyphenation exceptions and plug-ins live art is drawn and hit with
-    /// ([`vectorcraft_doc::hit::live_inputs`]).
+    /// ([`vectorwaraq_doc::hit::live_inputs`]).
     live: u64,
     objects: Vec<NodeId>,
-    measure: vectorcraft_effects::preview::Measure,
+    measure: vectorwaraq_effects::preview::Measure,
     bounds: Option<Option<Rect>>,
     oriented: Option<Option<OrientedBox>>,
     by_object: HashMap<NodeId, Option<Option<Rect>>>,
@@ -570,7 +570,7 @@ impl BehindKey {
 impl Measured {
     fn is_for(&self, cx: &ToolContext) -> bool {
         self.revision == cx.revision
-            && self.live == vectorcraft_doc::hit::live_inputs()
+            && self.live == vectorwaraq_doc::hit::live_inputs()
             && self.measure == cx.bounds_measure()
             && self.objects == cx.selection.objects
     }
@@ -594,7 +594,7 @@ impl PreviewMemo {
         st.checks += 1;
         let fresh = || Measured {
             revision: cx.revision,
-            live: vectorcraft_doc::hit::live_inputs(),
+            live: vectorwaraq_doc::hit::live_inputs(),
             objects: cx.selection.objects.clone(),
             measure: cx.bounds_measure(),
             bounds: None,
@@ -617,7 +617,7 @@ impl PreviewMemo {
         {
             return v;
         }
-        let live = vectorcraft_doc::hit::live_inputs();
+        let live = vectorwaraq_doc::hit::live_inputs();
         let v = measure();
         // Live inputs that changed while it measured leave the value unkept: only the entry for the
         // inputs it was measured with takes it.
@@ -642,16 +642,16 @@ fn remembered<T: Clone>(cx: &ToolContext, slot: impl Fn(&mut Measured) -> &mut O
 }
 
 /// Selection bounds used for the bounding box: visual bounds as drawn with Use Preview Bounds
-/// ([`vectorcraft_effects::preview`]), else geometric bounds, with point type measured by its
+/// ([`vectorwaraq_effects::preview`]), else geometric bounds, with point type measured by its
 /// glyphs with Measure Type by Glyph Bounds ([`ToolContext::bounds_measure`]).
 pub fn selection_bounds(cx: &ToolContext) -> Option<Rect> {
-    remembered(cx, |m| &mut m.bounds, || vectorcraft_effects::preview::bounds_of_with(cx.doc, &cx.selection.objects, cx.bounds_measure()))
+    remembered(cx, |m| &mut m.bounds, || vectorwaraq_effects::preview::bounds_of_with(cx.doc, &cx.selection.objects, cx.bounds_measure()))
 }
 
 /// [`selection_bounds`] square to the selection's own angle: the bounding box the Selection tool
 /// shows and drags (rotated after a rotation).
 pub fn selection_box(cx: &ToolContext) -> Option<OrientedBox> {
-    remembered(cx, |m| &mut m.oriented, || vectorcraft_effects::preview::oriented_bounds_with(cx.doc, &cx.selection.objects, cx.bounds_measure()))
+    remembered(cx, |m| &mut m.oriented, || vectorwaraq_effects::preview::oriented_bounds_with(cx.doc, &cx.selection.objects, cx.bounds_measure()))
 }
 
 /// The bounds a hit test can find the objects in that a click selects for the selected art
@@ -669,8 +669,8 @@ fn painted_bounds(cx: &ToolContext) -> Option<Rect> {
             // A layer or group above them with visible effects of its own that draw art (not raster
             // effects, which a hit test leaves out, nor color adjustments) can draw (and hit) them
             // anywhere. Outline view hits the paths where they are.
-            let moves_art = |e: &vectorcraft_doc::Effect| {
-                e.visible && !outline && !vectorcraft_effects::is_raster(&e.id) && !vectorcraft_effects::is_adjustment(&e.id)
+            let moves_art = |e: &vectorwaraq_doc::Effect| {
+                e.visible && !outline && !vectorwaraq_effects::is_raster(&e.id) && !vectorwaraq_effects::is_adjustment(&e.id)
             };
             let above_has_effects = tops.iter().any(|id| {
                 cx.doc.ancestry(*id).is_some_and(|a| {
@@ -682,8 +682,8 @@ fn painted_bounds(cx: &ToolContext) -> Option<Rect> {
             }
             let symbols = cx.doc.symbol_boxes();
             let reach = tops.iter().filter_map(|id| cx.doc.node(*id)).filter_map(|n| n.reach_bounds_with(&symbols));
-            let drawn = vectorcraft_effects::preview::bounds_of(cx.doc, &tops, true);
-            let geometric = vectorcraft_effects::preview::bounds_of(cx.doc, &tops, false);
+            let drawn = vectorwaraq_effects::preview::bounds_of(cx.doc, &tops, true);
+            let geometric = vectorwaraq_effects::preview::bounds_of(cx.doc, &tops, false);
             reach.chain(drawn).chain(geometric).reduce(|a, b| a.union(b))
         },
     )
@@ -739,7 +739,7 @@ fn object_bounds(cx: &ToolContext, id: NodeId) -> Option<Rect> {
 /// which compares the whole selection: a walk of every selected object checking it each time takes
 /// time in the square of their number.
 fn with_object_bounds<R>(cx: &ToolContext, walk: impl FnOnce(&mut dyn FnMut(NodeId) -> Option<Rect>) -> R) -> R {
-    let mut measure = |id: NodeId| vectorcraft_effects::preview::bounds_of_with(cx.doc, &[id], cx.bounds_measure());
+    let mut measure = |id: NodeId| vectorwaraq_effects::preview::bounds_of_with(cx.doc, &[id], cx.bounds_measure());
     let Some(mut st) = cx.preview_memo.and_then(|memo| memo.0.try_borrow_mut().ok()) else {
         return walk(&mut measure);
     };
@@ -757,12 +757,12 @@ fn with_object_bounds<R>(cx: &ToolContext, walk: impl FnOnce(&mut dyn FnMut(Node
 
 /// The objects of `ids` that lie entirely inside marquee `r`, edges included, measured by their
 /// geometric bounds with symbol instances measured by their art
-/// ([`vectorcraft_doc::Node::geometric_bounds_with`]).
+/// ([`vectorwaraq_doc::Node::geometric_bounds_with`]).
 pub(crate) fn inside(cx: &ToolContext, r: Rect, ids: Vec<NodeId>) -> Vec<NodeId> {
     let symbols = cx.doc.symbol_boxes();
     let within = |b: Rect| r.min_x() <= b.min_x() && b.max_x() <= r.max_x() && r.min_y() <= b.min_y() && b.max_y() <= r.max_y();
     // Locked or hidden guides, which the marquee leaves out, don't count toward a group's box (#8538).
-    let measure = |n: &vectorcraft_doc::Node| match n.without_guides().filter(|_| !cx.guides) {
+    let measure = |n: &vectorwaraq_doc::Node| match n.without_guides().filter(|_| !cx.guides) {
         Some(art) => art.geometric_bounds_with(&symbols),
         None => n.geometric_bounds_with(&symbols),
     };
@@ -834,7 +834,7 @@ fn selected_source_hit(cx: &ToolContext, p: Point) -> Option<(Hit, NodeId)> {
     if cx.doc.mask_edit.is_none() && cx.doc.pattern_edit.is_none() {
         return None;
     }
-    let is_sources = |g: &NodeId| cx.doc.node(*g).is_some_and(|n| n.name.as_deref() == Some(vectorcraft_doc::shaper::SOURCES));
+    let is_sources = |g: &NodeId| cx.doc.node(*g).is_some_and(|n| n.name.as_deref() == Some(vectorwaraq_doc::shaper::SOURCES));
     let mut containers = cx.doc.paint_order(cx.selection.objects.iter().filter_map(|id| cx.doc.parent_of(*id)).filter(is_sources));
     containers.dedup();
     let front = hit_test(cx.doc, p, cx.selection_hit_options());
@@ -847,7 +847,7 @@ fn selected_source_hit(cx: &ToolContext, p: Point) -> Option<(Hit, NodeId)> {
         {
             return None;
         }
-        let h = hit_test(cx.doc, p, vectorcraft_doc::hit::HitOptions { scope: Some(sources), ..cx.selection_hit_options() })?;
+        let h = hit_test(cx.doc, p, vectorwaraq_doc::hit::HitOptions { scope: Some(sources), ..cx.selection_hit_options() })?;
         cx.selection.contains(h.top_object(Some(sources))).then_some((h, sources))
     })
 }
@@ -992,9 +992,9 @@ fn new_frame_rect(cx: &ToolContext, start: Point, end: Point) -> Option<Rect> {
 /// `text.thread.add` takes for `to`. None elsewhere, where the click makes a new frame, and when
 /// `from` can no longer thread.
 fn thread_target(cx: &ToolContext, from: NodeId, p: Point) -> Option<NodeId> {
-    use vectorcraft_doc::NodeKind;
+    use vectorwaraq_doc::NodeKind;
     let d = cx.doc;
-    let frame = |n: &vectorcraft_doc::Node| {
+    let frame = |n: &vectorwaraq_doc::Node| {
         is_threadable(n) || matches!(&n.kind, NodeKind::Path { path, .. } if path.subpaths.first().is_some_and(|s| s.closed))
     };
     // The art the text flows into: what is drawn, not a clipping path's outline.
@@ -1436,7 +1436,7 @@ impl Tool for SelectionTool {
         // Highlighted only where a press would take the bracket, not a nearer port.
         let drag = if let State::Bracket(b) = &self.state { Some(b) } else { None };
         let mut o = pathtype::overlays(cx, self.bracket_hover.filter(|p| over_bracket(cx, *p)), drag);
-        if let Some(source) = cx.isolation.and_then(|id| cx.doc.node(id)).filter(|n| n.name.as_deref() == Some(vectorcraft_doc::shaper::SOURCES)) {
+        if let Some(source) = cx.isolation.and_then(|id| cx.doc.node(id)).filter(|n| n.name.as_deref() == Some(vectorwaraq_doc::shaper::SOURCES)) {
             for n in source.children().into_iter().flatten() {
                 if let Some(path) = n.path_data() {
                     o.push(Overlay::Path { path: path.to_bezpath(), color: [0x80, 0x80, 0x80], width: 1.0, dashed: true });
@@ -1601,7 +1601,7 @@ pub fn selects_behind_at(cx: &ToolContext, p: Point) -> bool {
     // other object under the pointer there is nothing to select behind: the press is lent.
     // A shown bounding box's handles and rotate zones are not passed to Select Behind: the press
     // there is lent.
-    let live = vectorcraft_doc::hit::live_inputs();
+    let live = vectorwaraq_doc::hit::live_inputs();
     let behind = painted_bounds(cx).is_some_and(|b| b.inflate(tol, tol).contains(p))
         && !shown_box(cx).is_some_and(|b| box_hit(cx, &b, p).is_some())
         && {
@@ -1650,7 +1650,7 @@ fn holder_chain(cx: &ToolContext, id: NodeId) -> Vec<NodeId> {
     let Some(a) = cx.doc.ancestry(id) else { return vec![id] };
     let isolated = cx.isolation.and_then(|s| a.iter().position(|n| *n == s));
     let contents =
-        a.iter().rposition(|n| cx.doc.node(*n).is_some_and(|n| matches!(n.kind, vectorcraft_doc::NodeKind::Envelope { editing: true, .. })));
+        a.iter().rposition(|n| cx.doc.node(*n).is_some_and(|n| matches!(n.kind, vectorwaraq_doc::NodeKind::Envelope { editing: true, .. })));
     // Below the isolated object or the envelope, the child holding `id` is the top object, a
     // sublayer included; elsewhere layers and sublayers are skipped.
     let chain: Vec<NodeId> = match isolated.max(contents) {
@@ -1687,7 +1687,7 @@ fn selected_under(cx: &ToolContext, h: &Hit, top: NodeId) -> Option<NodeId> {
 /// [`selected_under`] in `doc` with `selection`: the selected object a Selection tool press on
 /// `h` lands on, where `top` is the object the press would select. The canvas's hover outline
 /// outlines nothing where this finds an object.
-pub fn selected_under_in(doc: &vectorcraft_doc::Document, selection: &vectorcraft_doc::Selection, h: &Hit, top: NodeId) -> Option<NodeId> {
+pub fn selected_under_in(doc: &vectorwaraq_doc::Document, selection: &vectorwaraq_doc::Selection, h: &Hit, top: NodeId) -> Option<NodeId> {
     if selection.contains(top) {
         return Some(top);
     }
@@ -1743,33 +1743,33 @@ fn can_be_key(cx: &ToolContext, id: NodeId) -> bool {
 
 /// Shaper's Construction mode: a Shaper Group's original shapes are isolated.
 fn construction(cx: &ToolContext) -> bool {
-    cx.isolation.and_then(|id| cx.doc.node(id)).is_some_and(|n| n.name.as_deref() == Some(vectorcraft_doc::shaper::SOURCES))
+    cx.isolation.and_then(|id| cx.doc.node(id)).is_some_and(|n| n.name.as_deref() == Some(vectorwaraq_doc::shaper::SOURCES))
 }
 
 /// Is `n` area type (text in a frame) whose frame the tools reshape? Type in perspective isn't:
 /// it transforms whole.
-pub(crate) fn is_area_type(n: &vectorcraft_doc::Node) -> bool {
+pub(crate) fn is_area_type(n: &vectorwaraq_doc::Node) -> bool {
     n.extras().perspective.is_none()
-        && matches!(&n.kind, vectorcraft_doc::NodeKind::Text(t) if matches!(t.kind, vectorcraft_doc::TextKind::Area { .. }))
+        && matches!(&n.kind, vectorwaraq_doc::NodeKind::Text(t) if matches!(t.kind, vectorwaraq_doc::TextKind::Area { .. }))
 }
 
 /// Is `n` type on a path outside perspective (Direct Selection drags its path's anchors)?
-pub(crate) fn is_path_type(n: &vectorcraft_doc::Node) -> bool {
+pub(crate) fn is_path_type(n: &vectorwaraq_doc::Node) -> bool {
     n.extras().perspective.is_none()
-        && matches!(&n.kind, vectorcraft_doc::NodeKind::Text(t) if matches!(t.kind, vectorcraft_doc::TextKind::OnPath { .. }))
+        && matches!(&n.kind, vectorwaraq_doc::NodeKind::Text(t) if matches!(t.kind, vectorwaraq_doc::TextKind::OnPath { .. }))
 }
 
 /// Can `n` be a frame of a thread: area type or type on a path, outside perspective?
-pub(crate) fn is_threadable(n: &vectorcraft_doc::Node) -> bool {
-    n.extras().perspective.is_none() && matches!(&n.kind, vectorcraft_doc::NodeKind::Text(t) if !matches!(t.kind, vectorcraft_doc::TextKind::Point))
+pub(crate) fn is_threadable(n: &vectorwaraq_doc::Node) -> bool {
+    n.extras().perspective.is_none() && matches!(&n.kind, vectorwaraq_doc::NodeKind::Text(t) if !matches!(t.kind, vectorwaraq_doc::TextKind::Point))
 }
 
 /// Does a double-click or the Control bar's Isolate Selected Object button isolate an object of
 /// this kind? A group, a compound path or a single path, image, mesh or placed file does. Blends,
 /// envelopes, repeats and symbol instances do not; they have editing modes of their own (a
 /// repeat's is isolation of the repeat itself, to edit its source art).
-pub fn isolates(kind: &vectorcraft_doc::NodeKind) -> bool {
-    use vectorcraft_doc::NodeKind as K;
+pub fn isolates(kind: &vectorwaraq_doc::NodeKind) -> bool {
+    use vectorwaraq_doc::NodeKind as K;
     matches!(kind, K::Group { .. } | K::Compound { .. } | K::Path { .. } | K::Image(_) | K::Mesh(_) | K::PlacedDocument(_))
 }
 
@@ -1785,7 +1785,7 @@ pub(crate) fn release_guide_at(cx: &ToolContext, p: Point, m: Mods) -> Option<Ac
         return Some(Action::Exec("view.guides.release".into(), json!({ "index": i })));
     }
     let leaf = hit_test(cx.doc, p, cx.hit_options())?.leaf;
-    let guide = cx.doc.node(leaf).is_some_and(|n| matches!(n.kind, vectorcraft_doc::NodeKind::Path { guide: true, .. }));
+    let guide = cx.doc.node(leaf).is_some_and(|n| matches!(n.kind, vectorwaraq_doc::NodeKind::Path { guide: true, .. }));
     guide.then(|| Action::Exec("view.guides.release".into(), json!({ "ids": [leaf.0] })))
 }
 
@@ -1908,18 +1908,18 @@ impl SelectionTool {
         // A double-click edits what is drawn: not a clipping path's outline.
         if let Some(h) = hit_test(cx.doc, p, cx.hit_options()) {
             let top = h.top_object(cx.isolation);
-            if cx.doc.node(top).is_some_and(|n| matches!(n.kind, vectorcraft_doc::NodeKind::Text(_))) {
+            if cx.doc.node(top).is_some_and(|n| matches!(n.kind, vectorwaraq_doc::NodeKind::Text(_))) {
                 return vec![Action::SwitchTool("type".into())];
             }
             // A symbol instance: its symbol is edited in symbol editing mode, except one inside
             // the art of a symbol already being edited.
-            if cx.doc.node(top).is_some_and(|n| matches!(n.kind, vectorcraft_doc::NodeKind::SymbolInstance { .. })) {
+            if cx.doc.node(top).is_some_and(|n| matches!(n.kind, vectorwaraq_doc::NodeKind::SymbolInstance { .. })) {
                 return if cx.doc.symbol_edit.is_some() { vec![] } else { vec![Action::Exec("symbol.edit".into(), json!({ "id": top.0 }))] };
             }
             // A repeat: its source art is edited in isolation mode, where the repeat follows each
             // edit (#5054), as the reference app's Repeat does.
             if cx.double_click_isolate
-                && cx.doc.node(top).is_some_and(|n| matches!(n.kind, vectorcraft_doc::NodeKind::Repeat(_)))
+                && cx.doc.node(top).is_some_and(|n| matches!(n.kind, vectorwaraq_doc::NodeKind::Repeat(_)))
                 && cx.isolation != Some(top)
             {
                 return vec![Action::Exec("object.isolate".into(), json!({ "id": top.0 }))];

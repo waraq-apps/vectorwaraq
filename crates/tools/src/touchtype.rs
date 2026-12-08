@@ -11,11 +11,11 @@
 use std::sync::{Arc, Mutex};
 
 use serde_json::{Value, json};
-use vectorcraft_doc::hit::hit_test;
-use vectorcraft_doc::{CharStyle, NodeId, NodeKind, TextObject};
-use vectorcraft_geom::bez::unit;
-use vectorcraft_geom::{Affine, Point, Vec2};
-use vectorcraft_text::{FontDb, PositionedGlyph, TextLayout, edit};
+use vectorwaraq_doc::hit::hit_test;
+use vectorwaraq_doc::{CharStyle, NodeId, NodeKind, TextObject};
+use vectorwaraq_geom::bez::unit;
+use vectorwaraq_geom::{Affine, Point, Vec2};
+use vectorwaraq_text::{FontDb, PositionedGlyph, TextLayout, edit};
 
 use crate::distort::perspective::in_quad;
 use crate::xform::BLUE;
@@ -99,7 +99,7 @@ struct Drag {
     began: bool,
 }
 
-/// The type object's layout, keyed by [`vectorcraft_text::layout_inputs`] and the object.
+/// The type object's layout, keyed by [`vectorwaraq_text::layout_inputs`] and the object.
 type CachedLayout = ((u64, TextObject), Arc<TextLayout>);
 
 #[derive(Default)]
@@ -199,7 +199,7 @@ impl TouchTypeTool {
     /// Layout of `t`, cached by content (overlays run every frame), by the fonts available and by
     /// the hyphenation exceptions.
     fn layout(&self, t: &TextObject) -> Arc<TextLayout> {
-        let fonts = vectorcraft_text::layout_inputs();
+        let fonts = vectorwaraq_text::layout_inputs();
         let mut c = self.cache.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(((g, k), l)) = c.as_ref()
             && *g == fonts
@@ -207,7 +207,7 @@ impl TouchTypeTool {
         {
             return l.clone();
         }
-        let l = Arc::new(vectorcraft_text::layout(FontDb::global(), t));
+        let l = Arc::new(vectorwaraq_text::layout(FontDb::global(), t));
         *c = Some(((fonts, t.clone()), l.clone()));
         l
     }
@@ -226,7 +226,7 @@ impl TouchTypeTool {
     /// The character of a type object under `p` (document space): the one whose box holds it, else
     /// the nearest one in the object clicked.
     fn char_at(&self, cx: &ToolContext, p: Point) -> Option<(NodeId, usize)> {
-        let h = hit_test(cx.doc, p, vectorcraft_doc::hit::HitOptions { type_path_only: false, ..cx.hit_options() })?;
+        let h = hit_test(cx.doc, p, vectorwaraq_doc::hit::HitOptions { type_path_only: false, ..cx.hit_options() })?;
         let t = text_of(cx, h.leaf)?;
         let lay = self.layout(t);
         let local = t.xf.inverse() * p;

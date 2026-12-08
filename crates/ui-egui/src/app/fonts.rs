@@ -1,11 +1,11 @@
 use serde_json::json;
 
-use super::VectorcraftApp;
+use super::VectorwaraqApp;
 
 /// The most fonts Type › Recent Fonts lists (Preferences › Type › Number of Recent Fonts).
 pub const MAX_RECENT_FONTS: usize = 15;
 
-impl VectorcraftApp {
+impl VectorwaraqApp {
     /// Type › Recent Fonts: the fonts used last, newest first, as many as Preferences › Type ›
     /// Number of Recent Fonts says.
     pub fn recent_fonts(&self) -> &[String] {
@@ -14,8 +14,8 @@ impl VectorcraftApp {
     }
 }
 
-// PLAN: hub-w1 calls `watch_fonts` once in `VectorcraftApp::new` (beside `scan_in_background`, app.rs:49) and `follow_fonts` once per frame in `tick` (app.rs:354-359), adds the fields `font_watch: Option<craft::font_catalog::Watch>` and `fonts_seen: u64` (lib.rs:280-285), makes `FONT_INSTALL_POLL` a `Duration` (state.rs:1585) and drops the `WindowFocused` refresh (app/input.rs:210).
-impl VectorcraftApp {
+// PLAN: hub-w1 calls `watch_fonts` once in `VectorwaraqApp::new` (beside `scan_in_background`, app.rs:49) and `follow_fonts` once per frame in `tick` (app.rs:354-359), adds the fields `font_watch: Option<waraq::font_catalog::Watch>` and `fonts_seen: u64` (lib.rs:280-285), makes `FONT_INSTALL_POLL` a `Duration` (state.rs:1585) and drops the `WindowFocused` refresh (app/input.rs:210).
+impl VectorwaraqApp {
     /// Fonts installed or removed while the app runs are listed without Refresh Font List: the
     /// font catalog looks at the font folders, and on Windows the registry's font list, every
     /// [`FONT_INSTALL_POLL`] on a thread of its own (asking the platform for the fonts font services
@@ -29,7 +29,7 @@ impl VectorcraftApp {
         #[cfg(not(target_arch = "wasm32"))]
         {
             let (ctx, changed) = (ctx.clone(), std::sync::Arc::clone(&self.fonts_changed));
-            let watch = vectorcraft_text::FontDb::global().catalog().watch(crate::state::FONT_INSTALL_POLL, move |_| {
+            let watch = vectorwaraq_text::FontDb::global().catalog().watch(crate::state::FONT_INSTALL_POLL, move |_| {
                 changed.store(true, std::sync::atomic::Ordering::Release);
                 ctx.request_repaint();
             });

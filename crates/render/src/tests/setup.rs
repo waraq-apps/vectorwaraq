@@ -1,6 +1,6 @@
 //! Document Setup options the renderer honours.
 
-use vectorcraft_doc::{Document, ImageBlob, ImageObject, Node, NodeKind};
+use vectorwaraq_doc::{Document, ImageBlob, ImageObject, Node, NodeKind};
 
 use crate::*;
 
@@ -11,34 +11,34 @@ fn doc_with_red_image() -> Document {
         let __dyn: image::DynamicImage = (image::RgbaImage::from_pixel(4, 4, image::Rgba([255, 0, 0, 255]))).into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
@@ -70,11 +70,11 @@ fn doc_with_image(linked: bool, xf: Affine, corners: Option<[(f64, f64); 4]>) ->
     let red = doc_with_red_image().images["red"].clone();
     let mut d = Document::new(60.0, 60.0);
     d.images.insert("red".into(), red);
-    let link = linked.then(|| vectorcraft_doc::LinkInfo::new("/art/red.png"));
+    let link = linked.then(|| vectorwaraq_doc::LinkInfo::new("/art/red.png"));
     let im = ImageObject { key: "red".into(), width: 40, height: 40, xf, link, placement: Default::default(), pixels: None };
     let mut n = Node::new(d.alloc_id(), NodeKind::Image(Box::new(im)));
     if let Some(q) = corners {
-        n.set_image_corners(q.map(vectorcraft_geom::Point::from)).unwrap();
+        n.set_image_corners(q.map(vectorwaraq_geom::Point::from)).unwrap();
     }
     d.insert(Some(d.layers[0].id), 0, n).unwrap();
     d
@@ -106,7 +106,7 @@ fn outline_mode_crosses_a_linked_images_frame_unless_the_setup_shows_images() {
 
 #[test]
 fn outline_mode_crosses_a_linked_image_with_a_color_mask() {
-    use vectorcraft_doc::color_mask::{ColorMask, MaskBackground, MaskMatch};
+    use vectorwaraq_doc::color_mask::{ColorMask, MaskBackground, MaskMatch};
     let mut d = doc_with_image(true, Affine::IDENTITY, None);
     let red = d.images["red"].clone();
     d.images.insert("red-masked".into(), red);
@@ -135,7 +135,7 @@ fn outline_mode_does_not_cross_the_pieces_of_an_enveloped_linked_image() {
         let mut d = doc_with_image(linked, Affine::translate((10.0, 10.0)), None);
         let id = d.layers[0].children().unwrap()[0].id;
         let image = d.remove(id).unwrap();
-        let kind = vectorcraft_doc::EnvelopeKind::Warp { style: "arc".into(), bend: 30.0, h: 0.0, v: 0.0, horizontal: true, version: 0 };
+        let kind = vectorwaraq_doc::EnvelopeKind::Warp { style: "arc".into(), bend: 30.0, h: 0.0, v: 0.0, horizontal: true, version: 0 };
         let envelope = NodeKind::Envelope {
             content: vec![image],
             kind: Box::new(kind),
@@ -161,7 +161,7 @@ fn outline_mode_crosses_a_linked_image_moved_into_a_warp_piece() {
     let id = d.layers[0].children().unwrap()[0].id;
     let mine = d.remove(id).unwrap();
     let copy = Arc::new(Node::new(d.alloc_id(), mine.kind.clone()));
-    let mut clip = Node::path(d.alloc_id(), vectorcraft_geom::shapes::rectangle(Rect::new(0.0, 0.0, 60.0, 60.0)), Default::default());
+    let mut clip = Node::path(d.alloc_id(), vectorwaraq_geom::shapes::rectangle(Rect::new(0.0, 0.0, 60.0, 60.0)), Default::default());
     if let NodeKind::Path { clipping, .. } = &mut clip.kind {
         *clipping = true;
     }
@@ -181,7 +181,7 @@ fn outline_mode_crosses_a_linked_image_moved_into_a_warp_piece() {
 fn outline_mode_crosses_a_turned_or_distorted_linked_image_through_its_corners() {
     // Turned 0.5 radians about (30, 30): the points three quarters of the way along each diagonal.
     let xf = Affine::translate((30.0, 30.0)) * Affine::rotate(0.5) * Affine::translate((-20.0, -20.0));
-    let on = [xf * vectorcraft_geom::Point::new(30.0, 30.0), xf * vectorcraft_geom::Point::new(10.0, 30.0)];
+    let on = [xf * vectorwaraq_geom::Point::new(30.0, 30.0), xf * vectorwaraq_geom::Point::new(10.0, 30.0)];
     let at: Vec<(u32, u32)> = on.iter().map(|p| (p.x.floor() as u32, p.y.floor() as u32)).collect();
     assert!(outline_alphas(&doc_with_image(true, xf, None), &at).iter().all(|a| *a > 0), "{at:?} on the turned diagonals");
     assert_eq!(outline_alphas(&doc_with_image(false, xf, None), &at), vec![0, 0], "an embedded image is not crossed");

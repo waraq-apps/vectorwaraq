@@ -3,8 +3,8 @@
 //! tiled panes have their own tests (`panels::navigator`, `canvas::panes`).
 
 use egui::{Pos2, vec2};
-use vectorcraft_engine::Session;
-use vectorcraft_geom::{Affine, Point};
+use vectorwaraq_engine::Session;
+use vectorwaraq_geom::{Affine, Point};
 
 use super::*;
 
@@ -13,7 +13,7 @@ const WINDOW: egui::Vec2 = vec2(1200.0, 900.0);
 
 /// One canvas frame in a `WINDOW` window at `native` device pixels a point, with the interface
 /// zoomed by `ui_zoom`, on a display whose textures are up to 8,192 pixels a side.
-fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, (native, ui_zoom): (f32, f32), events: Vec<egui::Event>) {
+fn frame(app: &mut VectorwaraqApp, ctx: &egui::Context, (native, ui_zoom): (f32, f32), events: Vec<egui::Event>) {
     ctx.set_zoom_factor(ui_zoom);
     let mut input = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, WINDOW / ui_zoom)),
@@ -29,9 +29,9 @@ fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, (native, ui_zoom): (f32,
 /// A 512 × 512 pt document shown at `native` device pixels a point and UI Scaling `ui_zoom`, with a
 /// controlled render worker, and the receiver of the frames it is asked to render. Display Print
 /// Size at 100% Zoom is off, so 100% is one document point per screen point.
-fn shown(native: f32, ui_zoom: f32) -> (VectorcraftApp, egui::Context, std::sync::mpsc::Receiver<crate::render_worker::Job>) {
+fn shown(native: f32, ui_zoom: f32) -> (VectorwaraqApp, egui::Context, std::sync::mpsc::Receiver<crate::render_worker::Job>) {
     let ctx = crate::testing::ui_context();
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("prefs.set", &json!({"key": "displayPrintSize", "value": false})).unwrap();
     app.run("file.new", json!({"width": 512, "height": 512})).unwrap();
     // The app's frames zoom the interface by the preference.
@@ -97,7 +97,7 @@ fn pixel_preview_compares_a_document_pixel_with_a_device_pixel() {
 /// is on.
 #[test]
 fn tool_cursors_follow_ui_scaling_only_with_the_cursor_preference() {
-    let mut prefs = vectorcraft_engine::Prefs { ui_scaling: 2.0, ..vectorcraft_engine::Prefs::default() };
+    let mut prefs = vectorwaraq_engine::Prefs { ui_scaling: 2.0, ..vectorwaraq_engine::Prefs::default() };
     assert!(!prefs.scale_cursor_with_ui, "the preference starts off");
     assert!(!crate::app::root_env(&prefs, 1.0, None).cursor_follows_zoom, "off: the cursor keeps its size at 200%");
     prefs.scale_cursor_with_ui = true;

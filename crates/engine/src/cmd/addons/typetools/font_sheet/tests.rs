@@ -1,6 +1,6 @@
 use serde_json::{Value, json};
-use vectorcraft_doc::{Node, NodeId, NodeKind, TextObject};
-use vectorcraft_text::FontDb;
+use vectorwaraq_doc::{Node, NodeId, NodeKind, TextObject};
+use vectorwaraq_text::FontDb;
 
 use super::{COMMAND, DEFAULT_TEXT, MAX_CHARS};
 use crate::Session;
@@ -109,7 +109,7 @@ fn a_filter_picks_families_and_all_styles_lists_each_style() {
 
     let r = s.execute(COMMAND, &json!({"families": ["Source Sans 3"], "allStyles": true})).unwrap();
     let e = entries(&group(&s, &r));
-    let styles: Vec<String> = vectorcraft_text::FontDb::global().styles("Source Sans 3");
+    let styles: Vec<String> = vectorwaraq_text::FontDb::global().styles("Source Sans 3");
     assert!(styles.len() > 1, "{styles:?}");
     assert_eq!(e.len(), styles.len(), "one entry for each style");
     for ((name, t), style) in e.iter().zip(&styles) {
@@ -186,7 +186,7 @@ fn a_right_to_left_sample_stays_inside_its_column() {
         for (name, t) in &entries(&group(&s, &r)) {
             let x = origin(t).0;
             assert!((x - board.x0 - 50.0).abs() < 1e-9, "{name}: {x}");
-            let layout = vectorcraft_text::layout(FontDb::global(), t);
+            let layout = vectorwaraq_text::layout(FontDb::global(), t);
             for line in &layout.lines {
                 let left = x + line.x0;
                 assert!(left > board.x0 + 50.0 - 1e-6, "{name}, labels {labels}: a line starts at {left}, left of the column's edge");
@@ -366,8 +366,8 @@ fn fonts_left_out_are_named_in_a_warning() {
 /// that would be drawn in another style of its family; the rest of the sheet is made.
 #[test]
 fn fonts_that_do_not_load_are_left_out_and_named() {
-    use vectorcraft_text::test_fonts::named_copy;
-    let dir = vectorcraft_testkit::temp_dir("font-sheet-unreadable");
+    use vectorwaraq_text::test_fonts::named_copy;
+    let dir = vectorwaraq_testkit::temp_dir("font-sheet-unreadable");
     let file = |family: &str, style: &str| dir.join(format!("{}-{style}.ttf", family.replace(' ', "")));
     for (family, style) in [("Sheet Gone", "Regular"), ("Sheet Half", "Regular"), ("Sheet Half", "Bold")] {
         let postscript = format!("{}-{style}", family.replace(' ', ""));
@@ -398,7 +398,7 @@ fn fonts_that_do_not_load_are_left_out_and_named() {
 /// Where the ink of `t` starts and ends down the page.
 fn ink_rows(t: &TextObject) -> (f64, f64) {
     let (_, y) = origin(t);
-    let b = vectorcraft_text::layout(FontDb::global(), t).ink_bounds().unwrap();
+    let b = vectorwaraq_text::layout(FontDb::global(), t).ink_bounds().unwrap();
     (y + b.y0, y + b.y1)
 }
 
@@ -424,8 +424,8 @@ fn rows_fit_the_laid_out_ink_of_a_composite_font() {
         let mut sample = t.clone();
         sample.runs.remove(0);
         let (y0, y1) = (t.cached_baselines[0].0.y, t.cached_baselines[1].0.y);
-        let label_bottom = y0 + vectorcraft_text::layout(FontDb::global(), &label).ink_bounds().unwrap().y1;
-        let sample_top = y1 + vectorcraft_text::layout(FontDb::global(), &sample).ink_bounds().unwrap().y0;
+        let label_bottom = y0 + vectorwaraq_text::layout(FontDb::global(), &label).ink_bounds().unwrap().y1;
+        let sample_top = y1 + vectorwaraq_text::layout(FontDb::global(), &sample).ink_bounds().unwrap().y0;
         assert!(sample_top >= label_bottom - 1e-6, "{name}: the sample reaches into its label: {sample_top} < {label_bottom}");
     }
 }
@@ -468,7 +468,7 @@ fn a_composite_font_with_an_unavailable_part_style_is_left_out() {
     });
     s.execute("type.compositeFonts.set", &json!({"fonts": [font]})).unwrap();
     let coverage = FontDb::global().composite_coverage("CF Sheet Missing Style", &["Hamburg"]).unwrap();
-    assert_eq!(coverage.status, vectorcraft_text::FontMatch::Style);
+    assert_eq!(coverage.status, vectorwaraq_text::FontMatch::Style);
     let r = s.execute(COMMAND, &json!({"families": ["CF Sheet Missing Style", "Inter"], "text": "Hamburg"})).unwrap();
     assert_eq!(r["skipped"], json!(["CF Sheet Missing Style"]));
     assert_eq!(r["count"], 1);
@@ -489,7 +489,7 @@ fn a_composite_font_lacking_a_sample_glyph_is_named_as_a_fallback() {
     s.execute("type.compositeFonts.set", &json!({"fonts": [font]})).unwrap();
     let rtl = "\u{5e9}\u{5dc}\u{5d5}\u{5dd}";
     let coverage = FontDb::global().composite_coverage("CF Sheet Lacking", &[rtl]).unwrap();
-    assert_eq!(coverage.status, vectorcraft_text::FontMatch::Exact);
+    assert_eq!(coverage.status, vectorwaraq_text::FontMatch::Exact);
     assert!(!coverage.lacking.is_empty());
     let r = s.execute(COMMAND, &json!({"families": ["CF Sheet Lacking"], "text": rtl})).unwrap();
     assert_eq!((&r["count"], &r["skipped"]), (&json!(1), &json!([])), "{r}");
@@ -506,7 +506,7 @@ fn a_composite_font_lacking_a_sample_glyph_is_named_as_a_fallback() {
 
 #[test]
 fn labels_without_overlap_need_no_additional_layouts() {
-    use vectorcraft_text::test_fonts::{ink_work_on_this_thread, layouts_on_this_thread};
+    use vectorwaraq_text::test_fonts::{ink_work_on_this_thread, layouts_on_this_thread};
 
     let mut counts = vec![];
     for labels in [false, true] {
@@ -521,9 +521,9 @@ fn labels_without_overlap_need_no_additional_layouts() {
         for (_, t) in entries(&group(&s, &r)) {
             assert!(t.cached_ink.unwrap().1.is_some());
             assert_eq!(t.cached_baselines.len(), if labels { 2 } else { 1 });
-            let layout = vectorcraft_text::layout(FontDb::global(), &t);
+            let layout = vectorwaraq_text::layout(FontDb::global(), &t);
             outlines += layout.glyphs.iter().chain(&layout.ruby).filter(|glyph| !glyph.outline.elements().is_empty()).count() as u64;
-            assert_eq!(t.cached_ink.unwrap().1, vectorcraft_render::effects::preview::laid_out_ink(&layout, &t));
+            assert_eq!(t.cached_ink.unwrap().1, vectorwaraq_render::effects::preview::laid_out_ink(&layout, &t));
         }
         assert_eq!(ink_after.0 - ink_before.0, outlines, "each glyph outline is measured once");
         assert_eq!(ink_after.1 - ink_before.1, BUNDLED.len() as u64, "decorations are measured once per entry");
@@ -534,7 +534,7 @@ fn labels_without_overlap_need_no_additional_layouts() {
 
 #[test]
 fn reused_font_sheet_ink_includes_decorations_and_handles_blank_runs() {
-    use vectorcraft_doc::{CharStyle, TextRun};
+    use vectorwaraq_doc::{CharStyle, TextRun};
 
     for text in ["Hamburg", " "] {
         for labels in [false, true] {
@@ -542,14 +542,14 @@ fn reused_font_sheet_ink_includes_decorations_and_handles_blank_runs() {
             let sample = TextRun::new(text, style.clone());
             let (first, more) = if labels { (TextRun::new("Font\n", style), Some(sample)) } else { (sample, None) };
             let t = super::laid_out(first, more, false);
-            let layout = vectorcraft_text::layout(FontDb::global(), &t);
-            let bars = vectorcraft_text::decorations(&layout, FontDb::global(), &t);
+            let layout = vectorwaraq_text::layout(FontDb::global(), &t);
+            let bars = vectorwaraq_text::decorations(&layout, FontDb::global(), &t);
             assert!(!bars.is_empty(), "the entry includes underline and strikethrough bars");
             let ink = t.cached_ink.unwrap().1;
-            assert_eq!(ink, vectorcraft_render::effects::preview::laid_out_ink(&layout, &t));
+            assert_eq!(ink, vectorwaraq_render::effects::preview::laid_out_ink(&layout, &t));
             let ink = ink.unwrap();
             for (_, bar) in bars {
-                let bounds = vectorcraft_geom::Shape::bounding_box(&bar);
+                let bounds = vectorwaraq_geom::Shape::bounding_box(&bar);
                 assert!(ink.x0 <= bounds.x0 && ink.y0 <= bounds.y0 && ink.x1 >= bounds.x1 && ink.y1 >= bounds.y1);
             }
         }

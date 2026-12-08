@@ -19,7 +19,7 @@
 //! command's own reads and writes leave out the files of the open documents that `vc.run`'s
 //! commands may use.
 //!
-//! VectorCraft's own rules, which the help pages do not state:
+//! VectorWaraq's own rules, which the help pages do not state:
 //! - `saveAs` without options selects the format from the script's file name before resolving
 //!   symbolic links. A name without a recognized extension uses the document's current format.
 //!   Without options, `saveAs` to a `.ai`, `.eps` or `.pdf` path and
@@ -43,7 +43,7 @@
 //!   other value; a property the help pages do not list throws an error that names it, unless it is
 //!   `undefined`. With `pDFPreset` named, a `PDFSaveOptions` option still at a new object's default
 //!   keeps the preset's value. A `pDFPreset` in square brackets names the built-in preset of the
-//!   name inside them; the default preset's name and `[PDF/X-4:2008]` name VectorCraft Default and
+//!   name inside them; the default preset's name and `[PDF/X-4:2008]` name VectorWaraq Default and
 //!   PDF/X-4:2010.
 //! - `artboardRange` is a string, or a number read as `String(number)`. With
 //!   `saveMultipleArtboards` true, a `.ai` save also writes each artboard of the range (all when it
@@ -77,8 +77,8 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::Unit;
-use vectorcraft_js::{Data, HostClass, HostError, HostFunction};
+use vectorwaraq_doc::Unit;
+use vectorwaraq_js::{Data, HostClass, HostError, HostFunction};
 
 pub(super) mod screens;
 
@@ -286,7 +286,7 @@ fn member<'a>(d: &'a Data, enumeration: &str, members: &[&str], what: &str) -> s
     if members.contains(&m) { Ok(m) } else { Err(bad()) }
 }
 
-/// A `Compatibility` value: the versions from 17 on are the file VectorCraft writes; older ones are
+/// A `Compatibility` value: the versions from 17 on are the file VectorWaraq writes; older ones are
 /// not available.
 fn compatibility(class: &str, d: &Data) -> std::result::Result<(), HostError> {
     let all = ENUMS.iter().find(|(n, _)| *n == "Compatibility").map_or(&[][..], |(_, m)| *m);
@@ -303,7 +303,7 @@ fn range(d: &Data, what: &str, p: &mut Map<String, Value>) -> std::result::Resul
         Data::String(s) => s.clone(),
         Data::Number(n) => {
             whole(*n).filter(|n| *n >= 1).ok_or_else(|| HostError::Range(format!("{what} must be a whole number from 1 or a range")))?;
-            vectorcraft_js::number_to_string(*n)
+            vectorwaraq_js::number_to_string(*n)
         }
         _ => return Err(HostError::Type(format!("{what} must be a string or a number"))),
     };
@@ -757,7 +757,7 @@ fn autocad_map(name: &str, d: &Data, p: &mut Map<String, Value>) -> std::result:
             if !(0.0001..=1000.0).contains(&n) {
                 return Err(HostError::Range(format!("{what} must be at least 0.0001 and at most 1000")));
             }
-            p.insert("scale".into(), json!((n / 100.0).max(*vectorcraft_cad::SCALE_RANGE.start())));
+            p.insert("scale".into(), json!((n / 100.0).max(*vectorwaraq_cad::SCALE_RANGE.start())));
         }
         "version" => {
             let version = match pick("AutoCADCompatibility")? {
@@ -877,7 +877,7 @@ fn typename(d: &Data) -> Option<&str> {
 
 /// The path of the `File` argument `d`, or a `TypeError` naming the method.
 pub(super) fn file_path<'a>(d: &'a Data, method: &str) -> std::result::Result<&'a str, HostError> {
-    vectorcraft_js::file_ref_path(d).ok_or_else(|| HostError::Type(format!("{method} needs a File")))
+    vectorwaraq_js::file_ref_path(d).ok_or_else(|| HostError::Type(format!("{method} needs a File")))
 }
 
 /// The error a refused path throws: the `File` error and the path.
@@ -928,9 +928,9 @@ pub(super) fn plain(real: std::path::PathBuf) -> std::result::Result<String, Hos
     crate::cmd::findfiles::plain(real).into_os_string().into_string().map_err(|_| HostError::Error("Script file path is not valid UTF-8".into()))
 }
 
-/// The built-in preset names scripts use that VectorCraft's built-in presets name otherwise, and the
-/// preset each one names here (`Default` is VectorCraft's default preset, as
-/// [`vectorcraft_pdf::builtin_preset`] reads it).
+/// The built-in preset names scripts use that VectorWaraq's built-in presets name otherwise, and the
+/// preset each one names here (`Default` is VectorWaraq's default preset, as
+/// [`vectorwaraq_pdf::builtin_preset`] reads it).
 const PRESET_ALIASES: &[(&str, &str)] = &[
     ("Illustrator Default", "Default"), // brand-ok: the preset name scripts use
     ("PDF/X-4:2008", "PDF/X-4:2010"),
@@ -948,7 +948,7 @@ fn builtin_preset_name(h: &Host, q: &mut Map<String, Value>) {
     }
     let Some(inside) = name.trim().strip_prefix('[').and_then(|n| n.strip_suffix(']')) else { return };
     let inside = PRESET_ALIASES.iter().find(|(alias, _)| alias.eq_ignore_ascii_case(inside.trim())).map_or(inside, |(_, to)| to);
-    let Some(builtin) = vectorcraft_pdf::builtin_preset(inside, vectorcraft_pdf::APP) else { return };
+    let Some(builtin) = vectorwaraq_pdf::builtin_preset(inside, vectorwaraq_pdf::APP) else { return };
     q.insert("preset".into(), json!(builtin.name));
 }
 
@@ -1188,8 +1188,8 @@ fn doc_full_name(h: &Host, a: &[Data]) -> Answer {
     let doc = this_doc(h, a)?;
     super::with_doc(h, doc, |_, st| {
         Ok(match shown_file(st)? {
-            Some(p) => vectorcraft_js::file_ref(&p),
-            None => vectorcraft_js::file_ref(&st.title()),
+            Some(p) => vectorwaraq_js::file_ref(&p),
+            None => vectorwaraq_js::file_ref(&st.title()),
         })
     })
 }
@@ -1204,7 +1204,7 @@ fn doc_path(h: &Host, a: &[Data]) -> Answer {
             (!parent.is_empty()).then_some(parent)
         }))
     })?;
-    Ok(folder.map_or_else(|| text(""), |f| vectorcraft_js::folder_ref(&f)))
+    Ok(folder.map_or_else(|| text(""), |f| vectorwaraq_js::folder_ref(&f)))
 }
 
 /// `document.saved`: whether the document has no changes since it was opened or last saved.
@@ -1247,7 +1247,7 @@ const SAVES_SOME_ARTBOARDS: &str =
 /// file embeds the whole document in its main file, so its `artboardRange` never omits an artboard
 /// from what reopens.
 fn picks_artboards(st: &crate::doc_state::DocState) -> bool {
-    if matches!(st.format, "eps" | "vectorcraft" | "template") {
+    if matches!(st.format, "eps" | "vectorwaraq" | "template") {
         return false;
     }
     let options = Value::Object(crate::cmd::fileio::remembered_save_options(st));

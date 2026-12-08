@@ -8,7 +8,7 @@
 
 use std::f64::consts::{FRAC_PI_2, PI};
 
-use vectorcraft_geom::{Anchor, Point, SubPath, Vec2};
+use vectorwaraq_geom::{Anchor, Point, SubPath, Vec2};
 
 use super::{MAX_TURN, rot, unit};
 

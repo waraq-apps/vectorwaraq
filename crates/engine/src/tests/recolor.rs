@@ -2,7 +2,7 @@
 //! randomize; Edit Color Group (M3.79).
 
 use serde_json::{Value, json};
-use vectorcraft_color::Color;
+use vectorwaraq_color::Color;
 
 use crate::cmd::color_value;
 use crate::*;
@@ -187,7 +187,7 @@ fn used_colors_name_the_swatch_and_tint_a_color_is_linked_to() {
     let c = run(&mut s, "color.used", json!({}))["colors"][0].clone();
     assert_eq!(c["swatch"].as_str(), Some("Paper"), "{c}");
     // The tint is the paint's own, unrounded.
-    let vectorcraft_color::Paint::Solid { tint, .. } = s.doc().unwrap().doc.node(paper).unwrap().appearance.fill_paint() else {
+    let vectorwaraq_color::Paint::Solid { tint, .. } = s.doc().unwrap().doc.node(paper).unwrap().appearance.fill_paint() else {
         panic!("a solid fill")
     };
     assert_eq!((c["tint"].as_f64().unwrap() / 100.0) as f32, tint, "{c}");
@@ -232,7 +232,7 @@ fn used_colors_read_the_tiles_of_patterns_used_inside_pattern_tiles() {
 
 #[test]
 fn used_colors_give_no_swatch_for_a_stop_that_mixes_its_ink_with_process_inks() {
-    use vectorcraft_color::{Gradient, GradientKind, GradientPaint, GradientStop, Paint};
+    use vectorwaraq_color::{Gradient, GradientKind, GradientPaint, GradientStop, Paint};
     let mut s = session();
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": {"c": 0, "m": 100, "y": 60, "k": 0}, "spot": true}));
     let shape = rect(&mut s, json!("#000000"));
@@ -256,7 +256,7 @@ fn used_colors_give_no_swatch_for_a_stop_that_mixes_its_ink_with_process_inks() 
 
 #[test]
 fn used_colors_take_the_swatch_of_a_plain_use_painted_after_a_mixed_stop_of_the_same_color() {
-    use vectorcraft_color::{Gradient, GradientKind, GradientPaint, GradientStop, Paint};
+    use vectorwaraq_color::{Gradient, GradientKind, GradientPaint, GradientStop, Paint};
     let mut s = session();
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": {"c": 0, "m": 100, "y": 60, "k": 0}, "spot": true}));
     let shape = rect(&mut s, json!("#000000"));
@@ -278,7 +278,7 @@ fn used_colors_take_the_swatch_of_a_plain_use_painted_after_a_mixed_stop_of_the_
 
 #[test]
 fn recolor_colors_keeps_the_swatch_of_the_first_linked_use_when_a_mixed_stop_comes_first() {
-    use vectorcraft_color::{Gradient, GradientKind, GradientPaint, GradientStop, Paint};
+    use vectorwaraq_color::{Gradient, GradientKind, GradientPaint, GradientStop, Paint};
     let mut s = session();
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": {"c": 0, "m": 100, "y": 60, "k": 0}, "spot": true}));
     run(&mut s, "swatch.new", json!({"name": "Other", "color": {"c": 0, "m": 100, "y": 60, "k": 0}, "spot": true}));
@@ -686,7 +686,7 @@ fn apply_with_a_group_keeps_art_linked_to_its_global_swatches() {
     run(&mut s, "paint.setFill", json!({"ids": [full.0], "swatch": name}));
     run(&mut s, "paint.setFill", json!({"ids": [tint.0], "swatch": name, "tint": 50}));
     let link = |s: &Session, id: NodeId| match s.doc().unwrap().doc.node(id).unwrap().appearance.fill_paint() {
-        vectorcraft_color::Paint::Solid { color, swatch, tint } => (color, swatch, tint),
+        vectorwaraq_color::Paint::Solid { color, swatch, tint } => (color, swatch, tint),
         p => panic!("{p:?}"),
     };
     let swatch_hex = |s: &Session| s.doc().unwrap().doc.swatch(&name).unwrap().paint.color().unwrap().to_hex();
@@ -712,7 +712,7 @@ fn apply_with_a_group_keeps_art_linked_to_its_global_swatches() {
     assert_eq!(link(&s, full), (Color::from_hex("#2878f0").unwrap(), Some(name.clone()), 1.0), "undo restores the art");
     // A row holding the tint too (as recolor.reduce gives it): the tint keeps its tint and its link.
     select_all(&mut s);
-    let tint_key = vectorcraft_color::recolor::ColorKey::of(&fill(&s, tint)).to_string();
+    let tint_key = vectorwaraq_color::recolor::ColorKey::of(&fill(&s, tint)).to_string();
     let rows = json!([{"from": ["rgb 40 120 240", tint_key], "to": "#ff6a00"}]);
     run(&mut s, "recolor.apply", json!({"map": rows, "method": "scaleTints", "group": "Brand"}));
     let (c, w, t) = link(&s, tint);
@@ -755,16 +755,16 @@ fn edit_group_refuses_to_change_built_in_swatches() {
     run(&mut s, "swatch.newGroup", json!({"name": "Marks", "colors": ["#ff0000"]}));
     // A group holding the built-in Registration swatch (as an older file might).
     s.edit("test", |d, _| {
-        d.swatch_groups.iter_mut().find(|g| g.name == "Marks").unwrap().swatches.insert(0, vectorcraft_color::swatch::registration().clone());
+        d.swatch_groups.iter_mut().find(|g| g.name == "Marks").unwrap().swatches.insert(0, vectorwaraq_color::swatch::registration().clone());
         Ok(())
     })
     .unwrap();
-    let reg = vectorcraft_color::swatch::registration().paint.color().unwrap();
+    let reg = vectorwaraq_color::swatch::registration().paint.color().unwrap();
     assert!(s.execute("swatch.editGroup", &json!({"group": "Marks", "colors": ["#00ff00", "#0000ff"]})).is_err(), "changed");
     assert!(s.execute("swatch.editGroup", &json!({"group": "Marks", "colors": []})).is_err(), "removed");
-    let key = vectorcraft_color::recolor::ColorKey::of(&reg).to_string();
+    let key = vectorwaraq_color::recolor::ColorKey::of(&reg).to_string();
     let ok = run(&mut s, "swatch.editGroup", json!({"group": "Marks", "colors": [key, "#0000ff"]}));
-    assert_eq!(ok["swatches"][0], vectorcraft_color::swatch::REGISTRATION, "kept as it is");
+    assert_eq!(ok["swatches"][0], vectorwaraq_color::swatch::REGISTRATION, "kept as it is");
 }
 
 /// A `{c, m, y, k}` object takes one scale for the whole colour: percent as soon as any component is
@@ -807,7 +807,7 @@ fn recolor_to_a_library_spot_colour_links_it_and_adds_the_swatch() {
     assert!(ink.spot && ink.global, "the spot colour joined the document's swatches");
     let paint = |id: NodeId| d.node(id).unwrap().appearance.fill_paint();
     match paint(red) {
-        vectorcraft_color::Paint::Solid { color, swatch, tint } => {
+        vectorwaraq_color::Paint::Solid { color, swatch, tint } => {
             assert_eq!(swatch.as_deref(), Some("Ink 101"), "linked to the spot colour");
             assert_eq!(tint, 1.0);
             assert_eq!(color, Color::lab(50.0, 70.0, 40.0), "in the spot colour's own model");
@@ -815,13 +815,13 @@ fn recolor_to_a_library_spot_colour_links_it_and_adds_the_swatch() {
         p => panic!("{p:?}"),
     }
     match paint(pink) {
-        vectorcraft_color::Paint::Solid { swatch, tint, .. } => {
+        vectorwaraq_color::Paint::Solid { swatch, tint, .. } => {
             assert_eq!(swatch.as_deref(), Some("Ink 101"));
             assert!(tint > 0.1 && tint < 0.9, "a tint of the spot colour: {tint}");
         }
         p => panic!("{p:?}"),
     }
-    assert_eq!(paint(green), vectorcraft_color::Paint::solid(Color::cmyk(0.6, 0.0, 1.0, 0.1)), "a process swatch's colour, in CMYK");
+    assert_eq!(paint(green), vectorwaraq_color::Paint::solid(Color::cmyk(0.6, 0.0, 1.0, 0.1)), "a process swatch's colour, in CMYK");
     // Again: the document's swatch is used, not added twice.
     run(&mut s, "edit.undo", json!({}));
     select_all(&mut s);
@@ -845,7 +845,7 @@ fn a_rows_tint_tints_the_spot_color_the_art_links_to() {
     let map = json!([{"from": ["rgb 224 32 16"], "to": "cmyk 0 100 0 0", "tint": 40}]);
     run(&mut s, "recolor.apply", json!({"map": map, "limitTo": lib}));
     match s.doc().unwrap().doc.node(red).unwrap().appearance.fill_paint() {
-        vectorcraft_color::Paint::Solid { color, swatch, tint } => {
+        vectorwaraq_color::Paint::Solid { color, swatch, tint } => {
             assert_eq!(swatch.as_deref(), Some("Ink 101"), "linked to the spot color");
             assert!((tint - 0.4).abs() < 1e-4, "at the row's tint: {tint}");
             assert!(close(color, Color::cmyk(0.0, 1.0, 0.0, 0.0).tinted(0.4)), "{color:?}");
@@ -876,7 +876,7 @@ fn a_rows_swatch_links_its_art_without_limit_to_library() {
         run(&mut s, "recolor.apply", json!({"map": row(json!({"name": "Ink"})), "method": "scaleTints"}));
         let d = &s.doc().unwrap().doc;
         let paint = |id: NodeId| match d.node(id).unwrap().appearance.fill_paint() {
-            vectorcraft_color::Paint::Solid { color, swatch, tint } => (color, swatch, tint),
+            vectorwaraq_color::Paint::Solid { color, swatch, tint } => (color, swatch, tint),
             p => panic!("{p:?}"),
         };
         let ((c1, l1, t1), (c2, l2, t2)) = (paint(dark), paint(light));
@@ -946,7 +946,7 @@ fn a_rows_swatch_with_a_finer_color_than_its_key_still_links() {
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": {"c": 0.123_456, "m": 0.876_543, "y": 0.0, "k": 0.0}, "spot": true}));
     let id = rect(&mut s, json!("gray 50"));
     select_all(&mut s);
-    let to = vectorcraft_color::recolor::ColorKey::of(&ink).to_string();
+    let to = vectorwaraq_color::recolor::ColorKey::of(&ink).to_string();
     run(&mut s, "recolor.apply", json!({"map": [{"from": ["gray 50"], "to": to, "swatch": {"name": "Ink"}}], "method": "scaleTints"}));
     assert_eq!(paint_link(&s, id).as_deref(), Some("Ink"));
     assert!(close(fill(&s, id), ink), "the swatch's own color: {:?}", fill(&s, id));
@@ -1110,7 +1110,7 @@ fn a_rows_library_swatch_joins_the_document_and_a_process_swatch_changes_nothing
 
 fn paint_link(s: &Session, id: NodeId) -> Option<String> {
     match s.doc().unwrap().doc.node(id).unwrap().appearance.fill_paint() {
-        vectorcraft_color::Paint::Solid { swatch, .. } => swatch,
+        vectorwaraq_color::Paint::Solid { swatch, .. } => swatch,
         p => panic!("{p:?}"),
     }
 }
@@ -1147,11 +1147,11 @@ fn model_param_chooses_the_model_of_the_new_colour() {
     run(&mut s, "file.new", json!({"width": 400, "height": 200, "colorMode": "cmyk"}));
     let art = NodeId(run(&mut s, "shape.rectangle", json!({"x": 10, "y": 10, "width": 15, "height": 15}))["id"].as_u64().unwrap());
     run(&mut s, "paint.setFill", json!({"ids": [art.0], "color": "#1a1a1a", "keepModel": true}));
-    assert_eq!(fill(&s, art).model(), vectorcraft_color::cms::Model::Rgb);
+    assert_eq!(fill(&s, art).model(), vectorwaraq_color::cms::Model::Rgb);
     select_all(&mut s);
     let map = json!({"#1a1a1a": {"c": 0, "m": 0, "y": 0, "k": 100}});
     let r = run(&mut s, "recolor.apply", json!({"map": map}));
-    assert_eq!(fill(&s, art).model(), vectorcraft_color::cms::Model::Rgb, "kept RGB");
+    assert_eq!(fill(&s, art).model(), vectorwaraq_color::cms::Model::Rgb, "kept RGB");
     assert!(r["note"].as_str().is_some_and(|n| n.contains("model")), "warns the model was kept: {r}");
     run(&mut s, "edit.undo", json!({}));
     let r = run(&mut s, "recolor.apply", json!({"map": map, "model": "new"}));
@@ -1160,7 +1160,7 @@ fn model_param_chooses_the_model_of_the_new_colour() {
     run(&mut s, "edit.undo", json!({}));
     // "document" converts a new RGB colour into the document's CMYK.
     run(&mut s, "recolor.apply", json!({"map": {"#1a1a1a": "#ff0000"}, "model": "document"}));
-    assert_eq!(fill(&s, art).model(), vectorcraft_color::cms::Model::Cmyk);
+    assert_eq!(fill(&s, art).model(), vectorwaraq_color::cms::Model::Cmyk);
     assert!(s.execute("recolor.apply", &json!({"map": map, "model": "nope"})).is_err());
 }
 
@@ -1257,7 +1257,7 @@ fn a_null_in_group_colors_removes_that_swatch_and_the_ones_after_it_keep_their_p
     assert_eq!(g[..2], [(names[0].clone(), "#2878f0".into()), (names[2].clone(), "#00ff00".into())]);
     assert_eq!(g[2].1, "#123456");
     let link = |s: &Session, id: NodeId| match s.doc().unwrap().doc.node(id).unwrap().appearance.fill_paint() {
-        vectorcraft_color::Paint::Solid { color, swatch, .. } => (color.to_hex(), swatch),
+        vectorwaraq_color::Paint::Solid { color, swatch, .. } => (color.to_hex(), swatch),
         p => panic!("{p:?}"),
     };
     assert_eq!(link(&s, red), ("#ff0000".into(), None), "art linked to the removed swatch keeps its color, unlinked");
@@ -1286,9 +1286,9 @@ fn keep_in_group_colors_leaves_that_swatch_as_it_is() {
 fn apply_with_a_group_keeps_its_gradient_swatch() {
     let mut s = session();
     run(&mut s, "swatch.newGroup", json!({"name": "Brand", "colors": ["#ff0000", "#0000ff"]}));
-    let fade = vectorcraft_color::Paint::Gradient(Box::new(vectorcraft_color::GradientPaint::new(vectorcraft_color::Gradient::default())));
+    let fade = vectorwaraq_color::Paint::Gradient(Box::new(vectorwaraq_color::GradientPaint::new(vectorwaraq_color::Gradient::default())));
     s.edit("test", |d, _| {
-        let w = vectorcraft_color::Swatch { name: "Fade".into(), paint: fade.clone(), global: false, spot: false };
+        let w = vectorwaraq_color::Swatch { name: "Fade".into(), paint: fade.clone(), global: false, spot: false };
         d.swatch_groups.iter_mut().find(|g| g.name == "Brand").unwrap().swatches.insert(1, w);
         Ok(())
     })
@@ -1318,7 +1318,7 @@ fn apply_with_a_group_keeps_its_gradient_swatch() {
 }
 
 /// The paint of the swatch at place `i` of the group "Brand".
-fn gradient_at(s: &Session, i: usize) -> vectorcraft_color::Paint {
+fn gradient_at(s: &Session, i: usize) -> vectorwaraq_color::Paint {
     s.doc().unwrap().doc.swatch_groups.iter().find(|g| g.name == "Brand").unwrap().swatches[i].paint.clone()
 }
 
@@ -1343,7 +1343,7 @@ fn art_of_a_row_without_a_new_color_keeps_its_color_when_its_swatch_takes_anothe
     let map = json!([{"from": ["#0000ff"], "to": null}, {"from": ["#ff0000"], "to": "#ff0000"}, {"from": ["#00ff00"], "to": "#00ff00"}]);
     run(&mut s, "recolor.apply", json!({"map": map, "group": "Brand", "groupColors": [null, "#ff0000", "#00ff00"]}));
     let link = |s: &Session, id: NodeId| match s.doc().unwrap().doc.node(id).unwrap().appearance.fill_paint() {
-        vectorcraft_color::Paint::Solid { color, swatch, .. } => (color.to_hex(), swatch),
+        vectorwaraq_color::Paint::Solid { color, swatch, .. } => (color.to_hex(), swatch),
         p => panic!("{p:?}"),
     };
     assert_eq!(link(&s, blue), ("#0000ff".into(), None), "the art keeps its color, unlinked");
@@ -1431,7 +1431,7 @@ fn recolor_of_everything_does_not_count_locked_art_that_would_only_take_a_swatch
     // the open art only takes the link.
     let r = run(&mut s, "recolor.apply", json!({"map": {"#ff0000": "#ff0000"}, "limitTo": "document"}));
     let link = |s: &Session, id: NodeId| match s.doc().unwrap().doc.node(id).unwrap().appearance.fill_paint() {
-        vectorcraft_color::Paint::Solid { swatch, .. } => swatch,
+        vectorwaraq_color::Paint::Solid { swatch, .. } => swatch,
         p => panic!("{p:?}"),
     };
     assert!(link(&s, open).is_some(), "{r}");
@@ -1514,12 +1514,12 @@ fn a_rows_model_applies_to_its_own_colors() {
     let map = json!([first, row("#00ffff", json!({"c": 1, "m": 0, "y": 0, "k": 0}))]);
     run(&mut s, "recolor.apply", json!({"map": map}));
     assert_eq!(fill(&s, a), Color::cmyk(0.0, 1.0, 0.0, 0.0), "the row with `new` takes the CMYK color");
-    assert_eq!(fill(&s, b).model(), vectorcraft_color::cms::Model::Rgb, "the other row keeps RGB");
+    assert_eq!(fill(&s, b).model(), vectorwaraq_color::cms::Model::Rgb, "the other row keeps RGB");
     run(&mut s, "edit.undo", json!({}));
     let mut keep = map.clone();
     keep[0]["model"] = json!("keep");
     run(&mut s, "recolor.apply", json!({"map": keep, "model": "new"}));
-    assert_eq!(fill(&s, a).model(), vectorcraft_color::cms::Model::Rgb, "the row's `keep` wins over the command's `new`");
+    assert_eq!(fill(&s, a).model(), vectorwaraq_color::cms::Model::Rgb, "the row's `keep` wins over the command's `new`");
     assert_eq!(fill(&s, b), Color::cmyk(1.0, 0.0, 0.0, 0.0));
     run(&mut s, "edit.undo", json!({}));
     for bad in [json!("nope"), json!(42)] {
@@ -1593,7 +1593,7 @@ fn document_model_converts_the_colours_of_a_group_too() {
         g.swatches.iter().filter_map(|w| w.paint.color()).collect()
     };
     // Group-only edit from the rows, and with explicit group colours.
-    let cmyk = |cs: &[Color]| cs.len() == 1 && cs.iter().all(|c| c.model() == vectorcraft_color::cms::Model::Cmyk);
+    let cmyk = |cs: &[Color]| cs.len() == 1 && cs.iter().all(|c| c.model() == vectorwaraq_color::cms::Model::Cmyk);
     run(&mut s, "recolor.apply", json!({"map": {"cmyk 0 0 0 50": "#ff0000"}, "group": "Theme", "model": "document"}));
     assert!(cmyk(&group(&s)), "{:?}", group(&s));
     run(&mut s, "recolor.apply", json!({"map": [], "group": "Theme", "groupColors": ["#00ff00"], "model": "document"}));
@@ -1657,7 +1657,7 @@ fn global_adjust_at_zero_keeps_colors_and_links() {
     run(&mut s, "paint.setFill", json!({"ids": [art.0], "swatch": "Brand"}));
     select_all(&mut s);
     let link = |s: &Session| match s.doc().unwrap().doc.node(art).unwrap().appearance.fill_paint() {
-        vectorcraft_color::Paint::Solid { swatch, .. } => swatch,
+        vectorwaraq_color::Paint::Solid { swatch, .. } => swatch,
         p => panic!("a solid fill: {p:?}"),
     };
     let before = fill(&s, art);
@@ -1704,11 +1704,11 @@ fn global_adjust_gives_linked_tints_of_a_group_the_adjusted_color() {
     run(&mut s, "paint.setFill", json!({"ids": [full.0], "swatch": name}));
     run(&mut s, "paint.setFill", json!({"ids": [tint.0], "swatch": name, "tint": 50}));
     let link = |s: &Session, id: NodeId| match s.doc().unwrap().doc.node(id).unwrap().appearance.fill_paint() {
-        vectorcraft_color::Paint::Solid { color, swatch, tint } => (color, swatch, tint),
+        vectorwaraq_color::Paint::Solid { color, swatch, tint } => (color, swatch, tint),
         p => panic!("{p:?}"),
     };
     select_all(&mut s);
-    let tint_key = vectorcraft_color::recolor::ColorKey::of(&fill(&s, tint)).to_string();
+    let tint_key = vectorwaraq_color::recolor::ColorKey::of(&fill(&s, tint)).to_string();
     let rows = json!([{"from": ["rgb 255 0 0", tint_key], "to": "#ff0000"}]);
     run(&mut s, "recolor.apply", json!({"map": rows, "method": "scaleTints", "group": "Theme", "globalAdjust": {"brightness": -50}}));
     let (c, w, t) = link(&s, full);
@@ -1745,45 +1745,45 @@ fn global_adjust_refuses_params_of_the_wrong_form() {
 
 /// A placed `w` × `h` px image whose left half is `left` and right half `right` (RGBA), and its
 /// bounds on the page.
-fn halves_image(s: &mut Session, w: u32, h: u32, left: [u8; 4], right: [u8; 4]) -> (NodeId, vectorcraft_geom::Rect) {
+fn halves_image(s: &mut Session, w: u32, h: u32, left: [u8; 4], right: [u8; 4]) -> (NodeId, vectorwaraq_geom::Rect) {
     let img = image::RgbaImage::from_fn(w, h, |x, _| image::Rgba(if x < w / 2 { left } else { right }));
     let mut png = Vec::new();
     {
         let __dyn: image::DynamicImage = img.into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
-    let r = run(s, "file.place", json!({"name": "halves.png", "dataBase64": vectorcraft_format::base64_encode(&png)}));
+    let r = run(s, "file.place", json!({"name": "halves.png", "dataBase64": vectorwaraq_format::base64_encode(&png)}));
     let id = NodeId(r["ids"][0].as_u64().unwrap());
     let b = s.doc().unwrap().doc.node(id).unwrap().visual_bounds().unwrap();
     (id, b)
@@ -1931,38 +1931,38 @@ fn theme_picker_reads_the_color_of_a_colorized_image() {
         let __dyn: image::DynamicImage = (image::GrayImage::from_pixel(8, 8, image::Luma([90]))).into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
-    let r = run(&mut s, "file.place", json!({"name": "gray.png", "dataBase64": vectorcraft_format::base64_encode(&png)}));
+    let r = run(&mut s, "file.place", json!({"name": "gray.png", "dataBase64": vectorwaraq_format::base64_encode(&png)}));
     let id = NodeId(r["ids"][0].as_u64().unwrap());
     let b = s.doc().unwrap().doc.node(id).unwrap().visual_bounds().unwrap();
     let at = json!({"picks": [{"at": [(b.x0 + b.x1) / 2.0, (b.y0 + b.y1) / 2.0]}]});
@@ -2020,38 +2020,38 @@ fn theme_picker_reads_an_image_inside_its_clipping_path() {
         let __dyn: image::DynamicImage = img.into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
-    let r = run(&mut s, "file.place", json!({"name": "corners.png", "dataBase64": vectorcraft_format::base64_encode(&png)}));
+    let r = run(&mut s, "file.place", json!({"name": "corners.png", "dataBase64": vectorwaraq_format::base64_encode(&png)}));
     let id = NodeId(r["ids"][0].as_u64().unwrap());
     let b = s.doc().unwrap().doc.node(id).unwrap().visual_bounds().unwrap();
     let all = json!({"picks": [{"rect": [b.x0, b.y0, b.x1, b.y1]}]});

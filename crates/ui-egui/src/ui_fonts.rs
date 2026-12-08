@@ -1,10 +1,10 @@
-//! The app's interface font stack: the craft faces it embeds (Japanese, Georgian, Devanagari,
+//! The app's interface font stack: the waraq faces it embeds (Japanese, Georgian, Devanagari,
 //! Gujarati), JetBrains Mono for monospace, and the framework's loader for every other script.
 //! The shell installs the stack at startup and refreshes it when the interface language changes.
 
 use std::sync::Arc;
 
-use craft::ui::fonts::{Family, FontFetcher, I18nScripts, SEMIBOLD, UiFonts};
+use waraq::ui::fonts::{Family, FontFetcher, I18nScripts, SEMIBOLD, UiFonts};
 
 use crate::i18n::{Lang, LangExt};
 
@@ -13,18 +13,18 @@ use crate::i18n::{Lang, LangExt};
 pub fn ui_fonts() -> UiFonts<'static> {
     let fonts =
         UiFonts::new(&I18nScripts)
-            .craft_faces(vectorcraft_text::CRAFT_FONTS)
+            .waraq_faces(vectorwaraq_text::WARAQ_FONTS)
             .prefer("Arab", "IBM Plex Sans Arabic")
             .family(Family::monospace())
             .family(Family::named(SEMIBOLD).weight(600));
     #[cfg(not(target_arch = "wasm32"))]
     {
-        fonts.on_demand(Arc::new(craft::ui::fonts::SystemCandidates))
+        fonts.on_demand(Arc::new(waraq::ui::fonts::SystemCandidates))
     }
     #[cfg(target_arch = "wasm32")]
     {
         // The fetcher (`BrowserFetcher`) lives in the web app and is added by the web shell's install.
-        fonts.on_demand(Arc::new(craft::ui::fonts::NoCandidates)).served_faces(vectorcraft_text::SERVED_FONTS)
+        fonts.on_demand(Arc::new(waraq::ui::fonts::NoCandidates)).served_faces(vectorwaraq_text::SERVED_FONTS)
     }
 }
 
@@ -45,7 +45,7 @@ impl FontSelection {
 }
 
 fn font_selection_id() -> egui::Id {
-    egui::Id::unique("vectorcraft-interface-font-selection")
+    egui::Id::unique("vectorwaraq-interface-font-selection")
 }
 
 /// Builds the shell's initial font configuration and keeps its language and font fetcher with
@@ -73,7 +73,7 @@ pub(crate) fn follow_language(ctx: &egui::Context, language: Lang) {
 
 #[cfg(test)]
 mod tests {
-    use craft::ui::fonts::{FontRef, Sample, UiFonts, assert_covers, missing_glyphs};
+    use waraq::ui::fonts::{FontRef, Sample, UiFonts, assert_covers, missing_glyphs};
 
     use super::*;
 
@@ -81,13 +81,13 @@ mod tests {
     const JAPANESE: &str = "日本語の文字";
 
     fn embeds(script: &str) -> bool {
-        vectorcraft_text::CRAFT_FONTS.iter().any(|f| f.has_script(script))
+        vectorwaraq_text::WARAQ_FONTS.iter().any(|f| f.has_script(script))
     }
 
     #[test]
-    fn hindi_ui_covers_devanagari_from_the_craft_faces() {
+    fn hindi_ui_covers_devanagari_from_the_waraq_faces() {
         if !embeds("Deva") {
-            eprintln!("skipped: built without craft-fonts (set CRAFT_FONTS_DIR to a craft-fonts checkout to run it)");
+            eprintln!("skipped: built without waraq-fonts (set WARAQ_FONTS_DIR to a waraq-fonts checkout to run it)");
             return;
         }
         assert_covers(&ui_fonts().stack(), [Sample::new("hi", "hindi", HINDI)]);
@@ -99,39 +99,39 @@ mod tests {
     #[test]
     fn web_gujarati_face_covers_the_gujarati_catalog() {
         if !embeds("Gujr") {
-            eprintln!("skipped: built without craft-fonts, or one without a Gujarati face");
+            eprintln!("skipped: built without waraq-fonts, or one without a Gujarati face");
             return;
         }
-        let served: Vec<_> = vectorcraft_text::CRAFT_FONTS
+        let served: Vec<_> = vectorwaraq_text::WARAQ_FONTS
             .iter()
             .filter(|f| {
-                vectorcraft_text::WEB_FONTS.iter().any(|w| w.demand && w.scripts.contains(&"Gujr") && w.family == f.family && w.style == f.style)
+                vectorwaraq_text::WEB_FONTS.iter().any(|w| w.demand && w.scripts.contains(&"Gujr") && w.family == f.family && w.style == f.style)
             })
             .copied()
             .collect();
         assert!(!served.is_empty(), "the web serves a Gujarati face (a `demand` line of web-fonts.txt)");
         let gujarati: String = include_str!("i18n/gu.tsv").chars().filter(|c| ('\u{0A80}'..='\u{0AFF}').contains(c)).collect();
         assert!(!gujarati.is_empty());
-        assert_covers(&UiFonts::new(&I18nScripts).craft_faces(&served).stack(), [Sample::new("gu", "gu.tsv", &gujarati)]);
+        assert_covers(&UiFonts::new(&I18nScripts).waraq_faces(&served).stack(), [Sample::new("gu", "gu.tsv", &gujarati)]);
     }
 
-    /// Noto Sans Arabic, which craft-fonts embeds on the desktop and the web loads at startup (a
+    /// Noto Sans Arabic, which waraq-fonts embeds on the desktop and the web loads at startup (a
     /// `startup` line of `crates/text/web-fonts.txt`), draws every Arabic-script character of the
     /// Persian catalog on its own, and the Persian interface's stack draws them without installed fonts.
     #[test]
     fn persian_ui_draws_the_persian_catalog_with_noto_sans_arabic() {
         if !embeds("Arab") {
-            eprintln!("skipped: built without craft-fonts, or one without an Arabic face");
+            eprintln!("skipped: built without waraq-fonts, or one without an Arabic face");
             return;
         }
-        let arabic: Vec<_> = vectorcraft_text::CRAFT_FONTS.iter().filter(|f| f.family == "Noto Sans Arabic").copied().collect();
-        assert!(!arabic.is_empty(), "craft-fonts has Noto Sans Arabic");
-        assert!(vectorcraft_text::WEB_FONTS.iter().any(|w| w.startup && w.family == "Noto Sans Arabic"), "the web loads it at startup");
+        let arabic: Vec<_> = vectorwaraq_text::WARAQ_FONTS.iter().filter(|f| f.family == "Noto Sans Arabic").copied().collect();
+        assert!(!arabic.is_empty(), "waraq-fonts has Noto Sans Arabic");
+        assert!(vectorwaraq_text::WEB_FONTS.iter().any(|w| w.startup && w.family == "Noto Sans Arabic"), "the web loads it at startup");
         let persian: std::collections::BTreeSet<char> =
             include_str!("i18n/fa.tsv").chars().filter(|c| ('\u{0600}'..='\u{06FF}').contains(c)).collect();
         let persian: String = persian.into_iter().collect();
         assert!(persian.contains('پ') && persian.contains('ی') && persian.contains('ک'), "{persian}");
-        assert_covers(&UiFonts::new(&I18nScripts).craft_faces(&arabic).stack(), [Sample::new("fa", "fa.tsv", &persian)]);
+        assert_covers(&UiFonts::new(&I18nScripts).waraq_faces(&arabic).stack(), [Sample::new("fa", "fa.tsv", &persian)]);
         assert_covers(&ui_fonts().ui_language("fa").stack(), [Sample::new("fa", "fa.tsv", &persian)]);
     }
 
@@ -140,24 +140,24 @@ mod tests {
     #[test]
     fn web_lao_face_draws_lao_text() {
         if !embeds("Laoo") {
-            eprintln!("skipped: built without craft-fonts, or one without a Lao face");
+            eprintln!("skipped: built without waraq-fonts, or one without a Lao face");
             return;
         }
-        let served: Vec<_> = vectorcraft_text::CRAFT_FONTS
+        let served: Vec<_> = vectorwaraq_text::WARAQ_FONTS
             .iter()
             .filter(|f| {
-                vectorcraft_text::WEB_FONTS.iter().any(|w| w.demand && w.scripts.contains(&"Laoo") && w.family == f.family && w.style == f.style)
+                vectorwaraq_text::WEB_FONTS.iter().any(|w| w.demand && w.scripts.contains(&"Laoo") && w.family == f.family && w.style == f.style)
             })
             .copied()
             .collect();
         assert!(!served.is_empty(), "the web serves a Lao face (a `demand` line of web-fonts.txt)");
-        assert_covers(&UiFonts::new(&I18nScripts).craft_faces(&served).stack(), [Sample::new("lo", "Lao", "ພາສາລາວ ເປີດ ບັນທຶກ ໄຟລ໌")]);
+        assert_covers(&UiFonts::new(&I18nScripts).waraq_faces(&served).stack(), [Sample::new("lo", "Lao", "ພາສາລາວ ເປີດ ບັນທຶກ ໄຟລ໌")]);
     }
 
     #[test]
-    fn japanese_renders_with_the_craft_fonts_without_installed_fonts() {
+    fn japanese_renders_with_the_waraq_fonts_without_installed_fonts() {
         if !embeds("Jpan") {
-            eprintln!("skipped: built without craft-fonts (set CRAFT_FONTS_DIR to a craft-fonts checkout to run it)");
+            eprintln!("skipped: built without waraq-fonts (set WARAQ_FONTS_DIR to a waraq-fonts checkout to run it)");
             return;
         }
         assert_covers(&ui_fonts().stack(), [Sample::new("ja", "japanese", JAPANESE)]);
@@ -166,10 +166,10 @@ mod tests {
     #[test]
     fn han_fonts_follow_the_interface_language() {
         if !embeds("Hans") || !embeds("Jpan") {
-            eprintln!("skipped: built without craft-fonts (set CRAFT_FONTS_DIR to a craft-fonts checkout to run it)");
+            eprintln!("skipped: built without waraq-fonts (set WARAQ_FONTS_DIR to a waraq-fonts checkout to run it)");
             return;
         }
-        let mut app = crate::VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = crate::VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         let ctx = crate::testing::ui_context();
         app.session.prefs.interface_language = "zh-hans".into();
         configure_ui_fonts(&ctx, app.ui_language(), None).install(&ctx);
@@ -195,7 +195,7 @@ mod tests {
     }
 
     #[test]
-    fn the_ui_works_without_the_craft_fonts() {
+    fn the_ui_works_without_the_waraq_fonts() {
         let stack = UiFonts::new(&I18nScripts).stack();
         let family = FontRef::proportional();
         assert!(missing_glyphs(&stack, &family, [Sample::new("en", "latin", "Layer 1")], false).is_empty());

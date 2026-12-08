@@ -1,4 +1,4 @@
-//! Type › Composite Fonts…: the document's composite fonts ([`vectorcraft_doc::CompositeFont`]),
+//! Type › Composite Fonts…: the document's composite fonts ([`vectorwaraq_doc::CompositeFont`]),
 //! which set each class of character (Kanji, Kana, Punctuation, Symbols, Roman, Numerals) in a
 //! font of its own, and the characters of each custom character set in the set's font. Type names
 //! a composite font as its family, and the font menus list them first. The font database holds the
@@ -14,9 +14,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::text::{COMPOSITE_FONTS_MAX, COMPOSITE_NAME_MAX, CUSTOM_CHARS_MAX, CUSTOM_SETS_MAX};
-use vectorcraft_doc::{CharClass, CompositeFont, CompositePart, CompositeParts, CustomCharSet, Document, Node, NodeKind};
-use vectorcraft_text::FontDb;
+use vectorwaraq_doc::text::{COMPOSITE_FONTS_MAX, COMPOSITE_NAME_MAX, CUSTOM_CHARS_MAX, CUSTOM_SETS_MAX};
+use vectorwaraq_doc::{CharClass, CompositeFont, CompositePart, CompositeParts, CustomCharSet, Document, Node, NodeKind};
+use vectorwaraq_text::FontDb;
 
 use super::fileio::{read_file_head, write_file};
 use super::textstyles::each_text_mut;
@@ -129,7 +129,7 @@ fn family_names(d: &Document) -> Result<BTreeSet<String>> {
             brush_graphs(Arc::make_mut(child), note);
         }
     }
-    for art in vectorcraft_brush::library(&view).iter_mut().flat_map(|brush| brush.art_mut()) {
+    for art in vectorwaraq_brush::library(&view).iter_mut().flat_map(|brush| brush.art_mut()) {
         brush_graphs(art, &mut note);
     }
     Ok(names)
@@ -341,7 +341,7 @@ pub(crate) fn names_in_use(s: &Session) -> std::collections::HashSet<String> {
 }
 
 /// Leave out a file's unusable composite fonts before registering and measuring its type.
-pub(crate) fn filter_loaded(doc: &mut vectorcraft_doc::Document) {
+pub(crate) fn filter_loaded(doc: &mut vectorwaraq_doc::Document) {
     let db = FontDb::global();
     if let Some(kept) = CompositeFont::usable(&doc.composite_fonts) {
         *doc.composite_fonts = kept;
@@ -491,7 +491,7 @@ pub(crate) fn register(s: &mut Session, before: &[CompositeFont], after: &[Compo
 }
 
 /// Make `after` the composite fonts of `d`, and measure the type set in a font of `changed` again.
-pub(crate) fn set_fonts(d: &mut vectorcraft_doc::Document, after: &[CompositeFont], changed: &[String]) -> Result<()> {
+pub(crate) fn set_fonts(d: &mut vectorwaraq_doc::Document, after: &[CompositeFont], changed: &[String]) -> Result<()> {
     *d.composite_fonts = after.to_vec();
     each_text_mut(d, &mut |t| {
         if t.runs.iter().any(|r| changed.contains(&r.style.font_family.to_lowercase())) {
@@ -607,7 +607,7 @@ fn import(s: &mut Session, p: &Value) -> Result<Value> {
             if b64.len() > MAX_FILE_BYTES / 3 * 4 + 4 {
                 return Err(too_large());
             }
-            vectorcraft_format::base64_decode(b64).ok_or_else(|| bad(C, "dataBase64 is not base64"))?
+            vectorwaraq_format::base64_decode(b64).ok_or_else(|| bad(C, "dataBase64 is not base64"))?
         }
         _ => return Err(bad(C, "give one of path, data or dataBase64")),
     };

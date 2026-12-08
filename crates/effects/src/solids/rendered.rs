@@ -2,15 +2,15 @@
 //! the metallic-roughness shading of every light and the shadows each light casts on the solids,
 //! instead of the shaded vector faces. The image lies on the page where the vector faces lie: each
 //! mesh point goes through the projection the effect draws its faces with
-//! ([`vectorcraft_three_d::MeshProjection`]).
+//! ([`vectorwaraq_three_d::MeshProjection`]).
 use std::io::Cursor;
 use std::sync::Arc;
 
-use craft_raster3d::{Limits, Scene, Vertex, srgb_to_linear, try_encode, try_render_cpu, try_shadow_maps};
-use vectorcraft_doc::color::{Color, Paint};
-use vectorcraft_doc::{Appearance, ImageBlob, ImageObject, Node, NodeId, NodeKind, RasterColorModel};
-use vectorcraft_geom::{Affine, Rect};
-use vectorcraft_three_d::{Light, MeshProjection};
+use waraq_raster3d::{Limits, Scene, Vertex, srgb_to_linear, try_encode, try_render_cpu, try_shadow_maps};
+use vectorwaraq_doc::color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, ImageBlob, ImageObject, Node, NodeId, NodeKind, RasterColorModel};
+use vectorwaraq_geom::{Affine, Rect};
+use vectorwaraq_three_d::{Light, MeshProjection};
 
 use super::SolidMesh;
 use super::wireframe::RenderSettings;
@@ -31,7 +31,7 @@ pub const GROUP_OPAQUE_ONLY: &str = "Revolve on a group renders opaque members i
 pub const PATHS_ONLY: &str = "A later effect reshapes the 3D object's paths; showing the shaded faces instead";
 
 /// Do any visible effects reshape paths without also reshaping images in `reshape_leaves`?
-pub(crate) fn reshapes_paths_only(effects: &[vectorcraft_doc::Effect]) -> bool {
+pub(crate) fn reshapes_paths_only(effects: &[vectorwaraq_doc::Effect]) -> bool {
     effects.iter().any(|e| {
         e.visible
             && (crate::is_geometry(&e.id) || crate::is_pathfinder(&e.id))
@@ -42,8 +42,8 @@ pub(crate) fn reshapes_paths_only(effects: &[vectorcraft_doc::Effect]) -> bool {
 
 /// Why a visible 3D effect in rendered mode on `n` draws shaded faces instead of an image.
 /// Messages are English, to be translated when displayed. `None` when no rendered effect falls back.
-pub fn rendered_warning(doc: &vectorcraft_doc::Document, n: &Node) -> Option<String> {
-    let rendered = |fx: &vectorcraft_doc::Effect| fx.visible && crate::renders_image(fx);
+pub fn rendered_warning(doc: &vectorwaraq_doc::Document, n: &Node) -> Option<String> {
+    let rendered = |fx: &vectorwaraq_doc::Effect| fx.visible && crate::renders_image(fx);
     if !n.appearance.effects.iter().any(rendered) && !n.appearance.items.iter().any(|i| i.effects().iter().any(rendered)) {
         return None;
     }
@@ -59,7 +59,7 @@ pub fn rendered_warning(doc: &vectorcraft_doc::Document, n: &Node) -> Option<Str
 /// The art of `n`'s 3D effect for painted bounds, with rendered images represented by their page
 /// rectangles without pixels. Shaded fallback art and later effects keep their normal bounds.
 /// This art is for measurement only; selection and snapping use the vector art instead.
-pub fn three_d_bounds_art_in(doc: Option<&vectorcraft_doc::Document>, n: &Node) -> Option<Node> {
+pub fn three_d_bounds_art_in(doc: Option<&vectorwaraq_doc::Document>, n: &Node) -> Option<Node> {
     crate::revolve::art_reporting(doc, n, false, super::Build::Bounds, &mut None)
         .or_else(|| super::solid_art_reporting(doc, n, super::Build::Bounds, &mut None))
 }
@@ -68,7 +68,7 @@ pub fn three_d_bounds_art_in(doc: Option<&vectorcraft_doc::Document>, n: &Node) 
 /// the rendered image, using `apart` to separate an item effect's plane in every build, without
 /// rasterizing or adding an image to the cache.
 pub(crate) fn bounds_art(
-    doc: Option<&vectorcraft_doc::Document>,
+    doc: Option<&vectorwaraq_doc::Document>,
     id: NodeId,
     lighting: &Lighting,
     meshes: &[SolidMesh],
@@ -108,7 +108,7 @@ pub(crate) fn reported<T>(result: Result<Option<T>, String>, warning: &mut Optio
 /// The lights a rendered image is shaded with, as the effect's shaded faces are.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Lighting {
-    /// The directional lights ([`vectorcraft_three_d::Revolve::active_lights`]).
+    /// The directional lights ([`vectorwaraq_three_d::Revolve::active_lights`]).
     pub lights: Vec<Light>,
     /// Each light's shadow diffusion in points, in the same order as `lights`.
     pub diffusion: Vec<f64>,
@@ -136,25 +136,25 @@ impl Lighting {
 const PLANE_SHADOW: f32 = 0.5;
 
 /// How far the shadow plane reaches past the shadows on it, as a share of the solids' largest size,
-/// so a soft edge is not cut. VectorCraft's own value.
+/// so a soft edge is not cut. VectorWaraq's own value.
 const PLANE_MARGIN: f64 = 0.05;
 
 /// `lighting` with the part of the shadow plane the shadows of the faces in `faces` of `caster`
 /// fall on, with settings `shadow`, for every light that casts one ([`Lighting::casts`]).
 pub(crate) fn with_receiver(
     mut lighting: Lighting,
-    caster: &vectorcraft_three_d::ShadowCaster,
-    shadow: vectorcraft_three_d::Shadow,
+    caster: &vectorwaraq_three_d::ShadowCaster,
+    shadow: vectorwaraq_three_d::Shadow,
     faces: &[std::ops::Range<usize>],
 ) -> Lighting {
     let toward: Vec<[f64; 3]> = lighting.lights.iter().filter(|l| lighting.casts(l)).map(|l| l.direction()).collect();
     lighting.diffusion = lighting
         .lights
         .iter()
-        .map(|l| caster.shadow_blur(vectorcraft_three_d::Shadow { softness: l.softness, ..shadow }, faces).unwrap_or(0.0))
+        .map(|l| caster.shadow_blur(vectorwaraq_three_d::Shadow { softness: l.softness, ..shadow }, faces).unwrap_or(0.0))
         .collect();
     let softness = lighting.lights.iter().filter(|l| lighting.casts(l)).map(|l| l.softness).fold(0.0, f64::max);
-    let shadow = vectorcraft_three_d::Shadow { softness, ..shadow };
+    let shadow = vectorwaraq_three_d::Shadow { softness, ..shadow };
     lighting.receiver = caster.receiver(shadow, faces, &toward, PLANE_MARGIN).map(|q| q.map(|[x, y, z]| [x, -y, z]));
     lighting
 }
@@ -177,7 +177,7 @@ pub struct Rendered {
 const DEPTH_MARGIN: f64 = 0.01;
 
 /// The largest share of the eye's distance a point may lie in front of the projection origin: at it
-/// the vector faces stop growing ([`vectorcraft_three_d::MeshProjection::project`]).
+/// the vector faces stop growing ([`vectorwaraq_three_d::MeshProjection::project`]).
 const NEAREST: f64 = 0.999;
 
 /// The image of `meshes` lit by `lighting`, with `settings`, at the document's raster effects
@@ -305,7 +305,7 @@ fn measure(
 }
 
 /// Check scene limits without allocating raster or shadow depth buffers. The counts follow
-/// craft-raster3d at 2680a3b3fe464c7afa3d260b33a828fa94e12f6d: lib.rs:178-223,
+/// waraq-raster3d at 2680a3b3fe464c7afa3d260b33a828fa94e12f6d: lib.rs:178-223,
 /// scene.rs:242-278,325-328, raster.rs:245-281,307-385,740-747 and
 /// shadow.rs:109-135,262-276,316-356,413-449,500-515,533-538,576-657.
 /// Measured solids and the shadow plane lie inside the clip volume, the solids use opaque
@@ -371,7 +371,7 @@ fn check(meshes: &[SolidMesh], lighting: &Lighting, layer: Layer, settings: Rend
     let center = [0, 1, 2].map(|k| (lo[k] + hi[k]) * 0.5);
     let radius = ((hi[0] - lo[0]).powi(2) + (hi[1] - lo[1]).powi(2) + (hi[2] - lo[2]).powi(2)).sqrt() * 0.5 + 1.0;
     let kinds: Vec<u32> = s.lights.iter().map(|l| u32::from(l.shadow >= 0)).chain(std::iter::once(0)).collect();
-    let sizes = craft_raster3d::shadow_sizes(s.width, s.height, m.low, &kinds);
+    let sizes = waraq_raster3d::shadow_sizes(s.width, s.height, m.low, &kinds);
     let maps = sizes.iter().flatten().count() as u64;
     if maps.saturating_mul(casters.len() as u64) > limits.max_work {
         return Err(TOO_LARGE.into());
@@ -510,7 +510,7 @@ fn scene(meshes: &[SolidMesh], lighting: &Lighting, layer: Layer, measured: &Mea
         };
         let casts = casts && shadows;
         let skipped = !visible && !casts;
-        materials.push(craft_raster3d::Material {
+        materials.push(waraq_raster3d::Material {
             base: [srgb_to_linear(r), srgb_to_linear(g), srgb_to_linear(b), 1.0],
             metallic: m.material.metallic() as f32,
             roughness: m.material.roughness() as f32,
@@ -561,7 +561,7 @@ fn scene(meshes: &[SolidMesh], lighting: &Lighting, layer: Layer, measured: &Mea
         let len = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
         if len.is_finite() && len > 0.0 {
             let material = materials.len() as u32;
-            materials.push(craft_raster3d::Material {
+            materials.push(waraq_raster3d::Material {
                 base: [0.0, 0.0, 0.0, 1.0],
                 opacity: PLANE_SHADOW,
                 double_sided: true,
@@ -599,7 +599,7 @@ fn scene(meshes: &[SolidMesh], lighting: &Lighting, layer: Layer, measured: &Mea
             // The direction the light travels: away from it.
             let [x, y, z] = l.direction().map(|v| -v);
             let len = (x * x + y * y + z * z).sqrt();
-            craft_raster3d::Light {
+            waraq_raster3d::Light {
                 kind: 0,
                 pos: [0.0; 3],
                 dir: [(x / len) as f32, (y / len) as f32, (z / len) as f32],
@@ -691,7 +691,7 @@ fn image_object(image: &Rendered) -> Option<ImageObject> {
 /// shaded faces. With `check_only`, validate the colors and scene limits without producing pixels,
 /// returning `Ok(None)` when it fits.
 pub(crate) fn art(
-    doc: Option<&vectorcraft_doc::Document>,
+    doc: Option<&vectorwaraq_doc::Document>,
     id: NodeId,
     lighting: &Lighting,
     meshes: &[SolidMesh],
@@ -711,7 +711,7 @@ pub(crate) fn art(
 /// front part, followed by the plane images and solids. With `apart` false, the plane stays in front
 /// with the solids, combined in one image for opaque Normal solids.
 pub(crate) fn art_apart(
-    doc: Option<&vectorcraft_doc::Document>,
+    doc: Option<&vectorwaraq_doc::Document>,
     id: NodeId,
     lighting: &Lighting,
     meshes: &[SolidMesh],
@@ -736,7 +736,7 @@ struct Parts {
 /// starts the front part, followed by plane images and solids; otherwise `apart` puts plane images
 /// behind the object's other paints.
 fn parts(
-    doc: Option<&vectorcraft_doc::Document>,
+    doc: Option<&vectorwaraq_doc::Document>,
     id: NodeId,
     lighting: &Lighting,
     meshes: &[SolidMesh],
@@ -773,7 +773,7 @@ fn parts(
     let mut out = Parts::default();
     if let Some(m) = white {
         let white = Appearance::basic(Paint::solid(Color::WHITE), Paint::None, 0.0);
-        out.front.push(Arc::new(Node::path(id, vectorcraft_geom::shapes::rectangle(m.rect), white)));
+        out.front.push(Arc::new(Node::path(id, vectorwaraq_geom::shapes::rectangle(m.rect), white)));
     }
     for (layer, ink) in &layers {
         let key = image_key(meshes, lighting, each, ppi, (*layer, layers.len()));
@@ -811,11 +811,11 @@ enum Layer {
     Plane(usize, usize),
 }
 
-/// Most images one 3D object draws. VectorCraft's own value.
+/// Most images one 3D object draws. VectorWaraq's own value.
 const MAX_LAYERS: usize = 16;
 
 /// A solid's opacity and blending mode ([`SolidMesh::color`], [`SolidMesh::blend`]).
-type Ink = (f32, vectorcraft_doc::color::BlendMode);
+type Ink = (f32, vectorwaraq_doc::color::BlendMode);
 
 /// The ink of mesh `m`.
 fn ink(m: &SolidMesh) -> Ink {
@@ -828,7 +828,7 @@ fn ink(m: &SolidMesh) -> Ink {
 /// each solid in mesh order. With `apart` and a plane, opaque Normal solids use [`Layer::Solids`].
 /// A solid at 0% opacity draws nothing, casts no shadow and does not split the image.
 fn layers(meshes: &[SolidMesh], lighting: &Lighting, apart: bool) -> Vec<(Layer, Ink)> {
-    use vectorcraft_doc::color::BlendMode;
+    use vectorwaraq_doc::color::BlendMode;
     let plane = lighting.receiver.is_some() && lighting.shade && lighting.shadows;
     let drawn: Vec<&SolidMesh> = meshes.iter().filter(|m| super::shadow::casts(m.color[3])).collect();
     if drawn.is_empty() {
@@ -870,7 +870,7 @@ fn shared_limits(limits: &Limits, count: usize) -> Limits {
     shared
 }
 
-/// Most rendered images [`art`] keeps for reuse, and most PNG bytes they hold together. VectorCraft's
+/// Most rendered images [`art`] keeps for reuse, and most PNG bytes they hold together. VectorWaraq's
 /// own values.
 const KEPT_IMAGES: usize = 32;
 const KEPT_BYTES: usize = 64 << 20;
@@ -975,8 +975,8 @@ fn image_key(meshes: &[SolidMesh], lighting: &Lighting, settings: RenderSettings
 /// nothing), at any opacity and in any blending mode, with no member's opacity mask or blending
 /// mode applying to them (`masked`)? Otherwise the effect draws its shaded faces, which keep
 /// gradients, patterns, mapped graphics and masks.
-pub(crate) fn takes<'a>(items: impl IntoIterator<Item = &'a vectorcraft_doc::AppearanceItem>, masked: bool) -> bool {
-    use vectorcraft_doc::AppearanceItem;
+pub(crate) fn takes<'a>(items: impl IntoIterator<Item = &'a vectorwaraq_doc::AppearanceItem>, masked: bool) -> bool {
+    use vectorwaraq_doc::AppearanceItem;
     !masked
         && items.into_iter().all(|i| match i {
             AppearanceItem::Fill(f) => matches!(f.paint, Paint::Solid { .. } | Paint::None),
@@ -1001,7 +1001,7 @@ pub(crate) fn lighting(id: &str, p: &serde_json::Value) -> Lighting {
 
 /// The shadow settings a rendered image of a 3D effect with parameters `p` and lights `lighting`
 /// draws its shadow plane with; `None` with Shadows off or no light lighting the art.
-pub(crate) fn plane_settings(p: &serde_json::Value, lighting: &Lighting) -> Option<vectorcraft_three_d::Shadow> {
+pub(crate) fn plane_settings(p: &serde_json::Value, lighting: &Lighting) -> Option<vectorwaraq_three_d::Shadow> {
     super::shadow::rendered_options(p, lighting.lights.iter().any(|l| l.intensity > 0.0))
 }
 

@@ -2,11 +2,11 @@
 //! circle to draw, or all), which previews the circles on the canvas and runs
 //! `addon.pathtools.tangentCircle` on OK.
 
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind};
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind};
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::addons::dialogs::{self, Spec};
 use crate::canvas::rulers::general_lengths;
 
@@ -49,7 +49,7 @@ fn found(dialog: &mut HostedParamDialog, answer: Result<&Value, &str>) {
 }
 
 /// Opens Tangent Circle's dialog on a radius of 36 pt and every circle.
-pub(crate) fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     // The preview selects the circles it draws, so the selection's size is counted once: two shapes take a radius,
     // three set it themselves.
     let two = app.session.active().is_some_and(|st| st.selection.objects.len() == 2);
@@ -79,23 +79,23 @@ pub(crate) fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
 #[cfg(test)]
 mod tests {
     use serde_json::{Value, json};
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
     use crate::addons::dialogs::tests::{cancel, confirm, ctx, dialog_id, frame, read, set};
-    use crate::{VectorcraftApp, menus};
+    use crate::{VectorwaraqApp, menus};
 
-    fn circle(app: &mut VectorcraftApp, cx: f64, cy: f64, r: f64) -> u64 {
+    fn circle(app: &mut VectorwaraqApp, cx: f64, cy: f64, r: f64) -> u64 {
         app.run("shape.ellipse", json!({"x": cx - r, "y": cy - r, "width": 2.0 * r, "height": 2.0 * r})).unwrap()["id"].as_u64().unwrap()
     }
 
     #[test]
     fn actual_radius_and_circle_edits_control_preview_cancel_and_ok() {
         use crate::tests::panel_harness::Panel;
-        use craft::ui::contract::Role;
-        use craft::ui::patterns::form_dialogs::HostedParamDialog;
+        use waraq::ui::contract::Role;
+        use waraq::ui::patterns::form_dialogs::HostedParamDialog;
 
-        fn app() -> VectorcraftApp {
-            let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+        fn app() -> VectorwaraqApp {
+            let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
             app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
             let a = circle(&mut app, 100.0, 100.0, 10.0);
             let b = circle(&mut app, 130.0, 100.0, 10.0);
@@ -103,23 +103,23 @@ mod tests {
             app
         }
 
-        fn draw(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+        fn draw(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
             if let Some(dialogs) = app.dialogs() {
                 dialogs.with(|host| host.run(ui));
             }
             crate::dialogs::host::pump(app, ui.ctx());
         }
 
-        fn previewing(app: &VectorcraftApp) -> bool {
+        fn previewing(app: &VectorwaraqApp) -> bool {
             let id = dialog_id(app);
             app.dialogs().unwrap().with(|host| host.get_by_id::<HostedParamDialog>(id).unwrap().is_previewing())
         }
 
-        fn count(app: &VectorcraftApp) -> usize {
+        fn count(app: &VectorwaraqApp) -> usize {
             app.session.active().unwrap().doc.layers[0].children().unwrap().len()
         }
 
-        fn last_bounds(app: &VectorcraftApp) -> vectorcraft_geom::Rect {
+        fn last_bounds(app: &VectorwaraqApp) -> vectorwaraq_geom::Rect {
             app.session.active().unwrap().doc.layers[0].children().unwrap().last().unwrap().geometric_bounds().unwrap()
         }
 
@@ -181,14 +181,14 @@ mod tests {
 
     #[test]
     fn tangent_circle_previews_picks_one_cancels_and_runs_on_ok() {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         let a = circle(&mut app, 100.0, 100.0, 10.0);
         let b = circle(&mut app, 130.0, 100.0, 10.0);
         app.run("select.set", json!({"ids": [a, b]})).unwrap();
         menus::invoke(&mut app, super::COMMAND, Value::Null);
         let dialog = dialog_id(&app);
-        let count = |app: &VectorcraftApp| app.session.doc().unwrap().doc.layers[0].children().unwrap().len();
+        let count = |app: &VectorwaraqApp| app.session.doc().unwrap().doc.layers[0].children().unwrap().len();
         // Preview is on from the start: radius 36 gives eight circles, and the choice lists them.
         frame(&mut app);
         assert_eq!(count(&app), 10, "previewed on opening: {}", app.ui.status);

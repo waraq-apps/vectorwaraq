@@ -7,8 +7,8 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
-use vectorcraft_plugins::wat as tpl;
+use vectorwaraq_engine::Session;
+use vectorwaraq_plugins::wat as tpl;
 
 /// Sets "zoom" to "hello" and writes "hel" to the cache entry "tile".
 const WRITES: &str = "(if (call $vc_settings_set (i32.const 0x2000) (i32.const 4) (i32.const 0x2100) (i32.const 5)) (then unreachable))
@@ -29,7 +29,7 @@ fn install_storing(s: &mut Session, id: &str, first: &str) {
     let manifest = format!(r#"{{"id":"{id}","name":"Test {id}","kind":"filter","api":2,"permissions":["settings","cache"]}}"#);
     let data = format!(r#"{} (data (i32.const 0x2000) "zoomtile") (data (i32.const 0x2100) "hello")"#, tpl::STORAGE_IMPORTS);
     let wasm = wat::parse_str(tpl::with_imports(&manifest, &data, first, r#"{"objects":[]}"#)).unwrap();
-    let data = vectorcraft_format::base64_encode(&wasm);
+    let data = vectorwaraq_format::base64_encode(&wasm);
     run(s, "plugin.install", json!({"dataBase64": data, "grant": ["settings", "cache"], "replace": true}));
 }
 
@@ -39,7 +39,7 @@ fn clearing_every_cache_empties_each_plugins_cache_and_keeps_its_settings() {
     let _ = std::fs::remove_dir_all(&folder);
     std::fs::create_dir_all(&folder).unwrap();
     let ids = ["test.clearcache.a", "test.clearcache.b"];
-    vectorcraft_engine::store::grant_keys::keep_grant_keys_in_memory();
+    vectorwaraq_engine::store::grant_keys::keep_grant_keys_in_memory();
     let mut s = Session::new();
     s.allow_plugin_grants_from_requests();
     s.execute("file.new", &json!({"width": 400, "height": 200})).unwrap();

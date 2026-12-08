@@ -5,25 +5,25 @@
 //! arrival order, and reports whether the tool still shows marked text so the engine interrupts a composition the tool
 //! ended. The caret itself is still drawn by the tool's overlay.
 
-// PLAN: assumed `craft = { workspace = true }` in this crate's Cargo.toml (owner: hub-w1); `craft_ui` does not re-export
-// the editor input types, so they come through the `craft::behavior` facade.
-use craft::behavior::{EditCommand, EditorInput, Granularity, Metrics, MoveMods, NavMove, PartKey, Sense, SurroundingUnit as ImeUnit, TextPos};
-use craft::keymap::{Binding, Chord, CommandDef, CommandRef, KeyInput, Layout, Overrides};
-use craft::ui::contract::{
+// PLAN: assumed `waraq = { workspace = true }` in this crate's Cargo.toml (owner: hub-w1); `waraq_ui` does not re-export
+// the editor input types, so they come through the `waraq::behavior` facade.
+use waraq::behavior::{EditCommand, EditorInput, Granularity, Metrics, MoveMods, NavMove, PartKey, Sense, SurroundingUnit as ImeUnit, TextPos};
+use waraq::keymap::{Binding, Chord, CommandDef, CommandRef, KeyInput, Layout, Overrides};
+use waraq::ui::contract::{
     CommandSet, Commands as _, Common, Component, Cx, EditorStep, Focus as _, MeasureCx, NoValue, Outcome, PaintUi, PartsCx, Props as _,
     Remember as _, Role, Show as _,
 };
-use craft::ui::primitives::{EditorPurpose, EditorState};
-use craft::ui::runtime::focus::{self, FocusTarget, KeyUse};
-use craft::ui::runtime::pending::Pending;
-use craft::ui::runtime::windows::WindowHost;
-use craft::ui::style::{ComponentStyle, StyleCx};
+use waraq::ui::primitives::{EditorPurpose, EditorState};
+use waraq::ui::runtime::focus::{self, FocusTarget, KeyUse};
+use waraq::ui::runtime::pending::Pending;
+use waraq::ui::runtime::windows::WindowHost;
+use waraq::ui::style::{ComponentStyle, StyleCx};
 use egui::{Rect, Response, Vec2};
 use serde_json::json;
-use vectorcraft_engine::ViewInfo;
-use vectorcraft_tools::{Mods, SurroundingUnit, ToolKey};
+use vectorwaraq_engine::ViewInfo;
+use vectorwaraq_tools::{Mods, SurroundingUnit, ToolKey};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 // PLAN: assumed `toggle_face(app, Face) -> Result<Value, String>` and `Face` from `panels::character` (ty.S10).
 use crate::panels::character::{Face, text_copy, text_key, text_paste, toggle_face};
 
@@ -175,7 +175,7 @@ pub(crate) fn app_keys(defs: &[CommandDef], overrides: &Overrides) -> Vec<(&'sta
 // PLAN: `#[command(scope = ..)]` takes a string literal, so the scope is named here once and the set's own constant is
 // the source.
 /// The scope of [`TypeEditorCommand`].
-pub(crate) const TYPE_EDITOR_SCOPE: craft::ui::runtime::commands::CommandScope = <TypeEditorCommand as CommandSet>::SCOPE;
+pub(crate) const TYPE_EDITOR_SCOPE: waraq::ui::runtime::commands::CommandScope = <TypeEditorCommand as CommandSet>::SCOPE;
 
 impl TypeEditorCommand {
     /// The character the command types, with the text its key types without Alt; `None` for the other commands.
@@ -208,7 +208,7 @@ impl TypeEditorCommand {
 /// goes when the text that came with it is other than its key's own (Alt+G typing ğ on a Turkish layout), so that text
 /// is typed as it came, as production typed what the layout typed; with its key's own text or none it types its
 /// character. An input method's text after the press is typed whatever the press binds.
-pub(crate) fn keep_layout_text(app: &VectorcraftApp, ctx: &egui::Context, raw: &mut egui::RawInput) {
+pub(crate) fn keep_layout_text(app: &VectorwaraqApp, ctx: &egui::Context, raw: &mut egui::RawInput) {
     let platform = crate::keymap::platform();
     let host = WindowHost::of(ctx);
     if platform.is_mac() || !app.session.tool_wants_text() || raw.viewport_id != host.key_window() || !host.typing() {
@@ -244,7 +244,7 @@ pub(crate) fn keep_layout_text(app: &VectorcraftApp, ctx: &egui::Context, raw: &
 
 /// End an IME composition outside the IME (a click away, the editor losing the keys): the marked text stays as typed.
 /// The framework interrupts and discards the OS composition once the part reports `composing = false`.
-pub(crate) fn keep_marked_text(app: &mut VectorcraftApp) {
+pub(crate) fn keep_marked_text(app: &mut VectorwaraqApp) {
     let Some(m) = app.ime_marked.take() else { return };
     if app.session.tool_composing() {
         // Errors are already reported by the engine's interaction.
@@ -276,11 +276,11 @@ pub(crate) struct TypeEditorStyle {
 }
 
 /// The editor part over the engine Type tool's caret rectangle (screen space).
-#[derive(craft::ui::contract::Component, craft::ui::contract::Props)]
+#[derive(waraq::ui::contract::Component, waraq::ui::contract::Props)]
 pub(crate) struct TypeEditor<'a> {
     #[common]
     common: Common,
-    app: &'a mut VectorcraftApp,
+    app: &'a mut VectorwaraqApp,
     caret: Rect,
     /// The window's context, which the app commands run in.
     ctx: egui::Context,
@@ -288,7 +288,7 @@ pub(crate) struct TypeEditor<'a> {
 
 impl<'a> TypeEditor<'a> {
     /// A part for the tool's caret at `caret`, the instance of [`TypeEditorCommand`]'s scope while it has the keys.
-    fn new(app: &'a mut VectorcraftApp, caret: Rect, ctx: egui::Context) -> Self {
+    fn new(app: &'a mut VectorwaraqApp, caret: Rect, ctx: egui::Context) -> Self {
         TypeEditor { common: Common::new(), app, caret, ctx }.label(tl!("Type")).command_scope(TYPE_EDITOR_SCOPE)
     }
 
@@ -377,7 +377,7 @@ impl<'a> TypeEditor<'a> {
 }
 
 /// Escape or Cmd+Enter, which end the edit: the tool's requests run, so it goes back to the tool used before.
-fn end_edit(app: &mut VectorcraftApp, key: ToolKey, mods: Mods, view: ViewInfo) {
+fn end_edit(app: &mut VectorwaraqApp, key: ToolKey, mods: Mods, view: ViewInfo) {
     let r = app.session.tool_key(key, mods, view);
     crate::canvas::apply_requests(app, r);
 }
@@ -400,7 +400,7 @@ fn move_key(step: NavMove, mods: MoveMods) -> Option<(ToolKey, Mods)> {
 
 impl Component for TypeEditor<'_> {
     const ROLE: Role = Role::MULTILINE_TEXT_INPUT;
-    const INPUT: craft::ui::contract::Input = craft::ui::contract::Input::Editor;
+    const INPUT: waraq::ui::contract::Input = waraq::ui::contract::Input::Editor;
     // The app's Cmd chords and function keys run while the Type tool types, as in production.
     const KEYS: KeyUse = KeyUse::CODE.with_command_keys();
     type Style = TypeEditorStyle;
@@ -431,13 +431,13 @@ impl Component for TypeEditor<'_> {
         let mut fired = Vec::new();
         // Windows' Alt-code entry takes every Alt+digit no focused component claims, top-row digits too; production
         // read codes from the keypad only, so the character commands claim their Alt+digit chords and run them here.
-        let digit_chords: Vec<(craft::keymap::Chord, TypeEditorCommand)> = TypeEditorCommand::defs()
+        let digit_chords: Vec<(waraq::keymap::Chord, TypeEditorCommand)> = TypeEditorCommand::defs()
             .unwrap_or_default()
             .iter()
             .filter_map(|def| {
                 let command = TypeEditorCommand::from_ref(&def.command).filter(|c| c.character().is_some())?;
                 let chord = cx.resolve_command(def.command.clone())?.chord?;
-                (chord.mods == craft::keymap::Mods::ALT && chord.key.is_digit()).then_some((chord, command))
+                (chord.mods == waraq::keymap::Mods::ALT && chord.key.is_digit()).then_some((chord, command))
             })
             .collect();
         let chords: Vec<_> = digit_chords.iter().map(|(chord, _)| *chord).collect();
@@ -488,7 +488,7 @@ impl Component for TypeEditor<'_> {
 /// Shows the editor part over the Type tool's caret while the tool edits text, before the tool host; returns the part's
 /// id. A new edit target is a new IME owner, so a reloaded document interrupts its composition. The part is shown at
 /// the caret's rect and takes no room in the canvas's flow, as the canvas's other overlays are.
-pub(crate) fn show(app: &mut VectorcraftApp, ui: &mut egui::Ui) -> Option<egui::Id> {
+pub(crate) fn show(app: &mut VectorwaraqApp, ui: &mut egui::Ui) -> Option<egui::Id> {
     if !app.session.tool_wants_text() || app.viewport_hidden(ui.ctx()) {
         return None;
     }
@@ -509,7 +509,7 @@ pub(crate) fn show(app: &mut VectorcraftApp, ui: &mut egui::Ui) -> Option<egui::
 /// marquee). Called in the pass its press ends, after the tool host: while the edit goes on (the press placed the
 /// caret, or a held Space or Cmd+Space lent a view tool), `editor`, the part shown in this pass, takes the keys back,
 /// so typing goes on in the text as in production.
-pub(crate) fn keep_keys(app: &VectorcraftApp, ctx: &egui::Context, editor: egui::Id) {
+pub(crate) fn keep_keys(app: &VectorwaraqApp, ctx: &egui::Context, editor: egui::Id) {
     if app.session.tool_wants_text() {
         focus::request(ctx, FocusTarget::Id(editor));
     }

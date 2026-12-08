@@ -1,11 +1,11 @@
 //! The pieces a raster mesh warp cuts an image into overlap their neighbors: in SVG a partly
 //! transparent image keeps its own alpha where they do, and the pieces share one copy of the image.
 
-use craft_svg::tree::draw::resvg;
-use vectorcraft_doc::live::mesh_warp_image;
-use vectorcraft_doc::{Document, ImageBlob, ImageObject, Node, NodeKind};
-use vectorcraft_geom::{Affine, Point};
-use vectorcraft_svg::{ExportOptions, export_full};
+use waraq_svg::tree::draw::resvg;
+use vectorwaraq_doc::live::mesh_warp_image;
+use vectorwaraq_doc::{Document, ImageBlob, ImageObject, Node, NodeKind};
+use vectorwaraq_geom::{Affine, Point};
+use vectorwaraq_svg::{ExportOptions, export_full};
 
 /// A 100 × 100 pt page holding a 4 × 4 px red image at half alpha over (10, 10)–(90, 90), pushed
 /// through `f` as 4 × 4 cells (with `masked`, as Preserve Shape Using Transparency cuts it).
@@ -15,9 +15,9 @@ fn warped(f: &dyn Fn(Point) -> Point, masked: bool) -> Document {
 
 /// [`warped`] with every pixel `rgba`, after `tweak` adjusts the image object.
 fn warped_pixels(f: &dyn Fn(Point) -> Point, masked: bool, rgba: [u8; 4], tweak: impl FnOnce(&mut Node)) -> Document {
-    let img = craft_image_codecs::Image::from_raw(4, 4, craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, rgba.repeat(16))
+    let img = waraq_image_codecs::Image::from_raw(4, 4, waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, rgba.repeat(16))
         .unwrap();
-    let png = craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap();
+    let png = waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap();
     let mut d = Document::new(100.0, 100.0);
     d.images.insert("pic".into(), ImageBlob::png(png));
     let im = ImageObject {
@@ -84,8 +84,8 @@ fn opaque_pixels_stay_opaque_where_warp_pieces_overlap() {
             data.extend_from_slice(&[255, 0, 0, if x < 8 { 255 } else { 128 }]);
         }
     }
-    let img = craft_image_codecs::Image::from_raw(16, 16, craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, data).unwrap();
-    let png = craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap();
+    let img = waraq_image_codecs::Image::from_raw(16, 16, waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, data).unwrap();
+    let png = waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap();
     for masked in [false, true] {
         let mut d = Document::new(100.0, 100.0);
         d.images.insert("pic".into(), ImageBlob::png(png.clone()));
@@ -131,13 +131,13 @@ fn opaque_pixels_stay_opaque_where_warp_pieces_overlap() {
 fn hidden_warp_pieces_share_no_image() {
     let path = "/away/photo.png";
     let svg = |d: &Document, hidden_layers: bool| {
-        let opts = ExportOptions { images: vectorcraft_svg::ImageMode::Link, hidden_layers, ..ExportOptions::default() };
+        let opts = ExportOptions { images: vectorwaraq_svg::ImageMode::Link, hidden_layers, ..ExportOptions::default() };
         export_full(d, &opts, None).svg
     };
     // Every image in `n` linked to `path`.
     fn link(n: &mut Node, path: &str) {
         if let NodeKind::Image(im) = &mut n.kind {
-            im.link = Some(vectorcraft_doc::LinkInfo::new(path));
+            im.link = Some(vectorwaraq_doc::LinkInfo::new(path));
         }
         for c in n.children_mut().into_iter().flatten() {
             link(std::sync::Arc::make_mut(c), path);
@@ -194,15 +194,15 @@ fn a_distorted_image_is_written_between_its_corners() {
 
 /// A plain opaque red `px` × `px` image over (10, 10)–(90, 90), its corners moved to `q`.
 fn distorted_image(d: &mut Document, q: [Point; 4], px: u32) -> Node {
-    let img = craft_image_codecs::Image::from_raw(
+    let img = waraq_image_codecs::Image::from_raw(
         px,
         px,
-        craft_image_codecs::ChannelLayout::Rgba,
-        craft_image_codecs::SampleType::U8,
+        waraq_image_codecs::ChannelLayout::Rgba,
+        waraq_image_codecs::SampleType::U8,
         [255, 0, 0, 255].repeat((px * px) as usize),
     )
     .unwrap();
-    let png = craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap();
+    let png = waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap();
     d.images.insert("pic".into(), ImageBlob::png(png));
     let im = ImageObject {
         key: "pic".into(),
@@ -231,7 +231,7 @@ fn a_distorted_image_in_a_scaled_instance_is_cut_as_finely_as_one_placed_directl
     let in_instance = |scale: f64| {
         let mut d = Document::new(400.0, 400.0);
         let n = distorted_image(&mut d, q, 64);
-        d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Pic".into(), art: std::sync::Arc::new(n) });
+        d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Pic".into(), art: std::sync::Arc::new(n) });
         let inst = Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: "Pic".into(), xf: Affine::scale(scale) });
         d.insert(d.default_layer(), 0, inst).unwrap();
         d
@@ -249,7 +249,7 @@ fn only_pieces_that_show_through_take_knockout_masks() {
     let knockouts = |d: &Document| export_full(d, &ExportOptions::default(), None).svg.matches("id=\"knockout").count();
     assert_eq!(knockouts(&warped_pixels(&same, false, [128, 128, 128, 255], |_| {})), 0);
     let colorized = warped_pixels(&same, false, [128, 128, 128, 255], |n| {
-        n.extras_mut().colorize = Some(Box::new(vectorcraft_doc::color::Paint::solid(vectorcraft_doc::color::Color::rgb(1.0, 0.0, 0.0))));
+        n.extras_mut().colorize = Some(Box::new(vectorwaraq_doc::color::Paint::solid(vectorwaraq_doc::color::Color::rgb(1.0, 0.0, 0.0))));
     });
     assert!(knockouts(&colorized) > 0);
 }

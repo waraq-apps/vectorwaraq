@@ -16,19 +16,19 @@ use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 use std::time::SystemTime;
 
-use craft::behavior::{EditEvent, EditPolicy, Preview};
-use craft::font_manager::picker::{FamilySet, FilterLayout, FontFilters, FontPicker, FontPickerSettings, FontPreviewSize, FontScript};
-use craft::ui::contract::{Bind, Entry, Show as _};
-use craft::ui::fonts::{FaceBytes, FaceState};
-use craft::ui::pickers::Select;
-use craft::ui::primitives::{ContentPainterCx, DocRun, DocText, FacePaint, FacesCx as _};
-use craft::ui::runtime::env::Label;
-use craft::ui::style::DataColor;
+use waraq::behavior::{EditEvent, EditPolicy, Preview};
+use waraq::font_manager::picker::{FamilySet, FilterLayout, FontFilters, FontPicker, FontPickerSettings, FontPreviewSize, FontScript};
+use waraq::ui::contract::{Bind, Entry, Show as _};
+use waraq::ui::fonts::{FaceBytes, FaceState};
+use waraq::ui::pickers::Select;
+use waraq::ui::primitives::{ContentPainterCx, DocRun, DocText, FacePaint, FacesCx as _};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::style::DataColor;
 use egui::{Color32, Rect, Ui, vec2};
 use serde_json::json;
-use vectorcraft_text::FontDb;
+use vectorwaraq_text::FontDb;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::caches::FontsKey;
 use crate::edits::{self, EditPath};
 use crate::panels::Live;
@@ -53,7 +53,7 @@ const PREVIEW_SIZES: [(&str, FontPreviewSize); 3] =
     [("small", FontPreviewSize::Small), ("medium", FontPreviewSize::Medium), ("large", FontPreviewSize::Large)];
 
 /// The picker's remembered state as the app's stores hold it.
-pub(crate) fn picker_settings(app: &VectorcraftApp) -> FontPickerSettings {
+pub(crate) fn picker_settings(app: &VectorwaraqApp) -> FontPickerSettings {
     let prefs = &app.session.prefs;
     let preview = if prefs.font_preview {
         PREVIEW_SIZES.iter().find(|(key, _)| *key == prefs.font_preview_size).map_or(FontPreviewSize::Medium, |(_, size)| *size)
@@ -73,7 +73,7 @@ pub(crate) fn picker_settings(app: &VectorcraftApp) -> FontPickerSettings {
 /// Writes back what the picker changed in `after` against `before`: the stars, and a Font Preview Size
 /// its row of buttons chose (written like Preferences does). Recents are not written: the font command a
 /// pick runs notes them.
-pub(crate) fn store_picker_settings(app: &mut VectorcraftApp, before: &FontPickerSettings, after: FontPickerSettings) {
+pub(crate) fn store_picker_settings(app: &mut VectorwaraqApp, before: &FontPickerSettings, after: FontPickerSettings) {
     if after.favorites != before.favorites {
         app.ui.favorite_fonts = after.favorites;
     }
@@ -130,7 +130,7 @@ pub(crate) struct PickerHold {
 }
 
 /// The picker's inputs now. A set's families are found only while its filter is on; the other is empty.
-pub(crate) fn hold(app: &mut VectorcraftApp) -> PickerHold {
+pub(crate) fn hold(app: &mut VectorwaraqApp) -> PickerHold {
     let filters = app.ui.font_filters.clone();
     let on = |key: &str| filters.sets.iter().any(|k| k == key);
     let (document_on, added_on) = (on(DOCUMENT_SET), on(ADDED_SET));
@@ -141,7 +141,7 @@ pub(crate) fn hold(app: &mut VectorcraftApp) -> PickerHold {
 
 impl PickerHold {
     /// Writes back what the picker changed, given the settings `before` it ran.
-    pub(crate) fn store(self, app: &mut VectorcraftApp, before: &FontPickerSettings) {
+    pub(crate) fn store(self, app: &mut VectorwaraqApp, before: &FontPickerSettings) {
         store_picker_settings(app, before, self.settings);
         app.ui.font_filters = self.filters;
     }
@@ -162,12 +162,12 @@ fn added_clock() -> SystemTime {
 
 /// The families the picker for `family` shows: its field, filters and sets drawn in `ui`.
 fn show_picker(
-    app: &mut VectorcraftApp,
+    app: &mut VectorwaraqApp,
     ui: &mut Ui,
     label: impl Into<Label>,
     family: &str,
     sample: Option<&str>,
-) -> craft::font_manager::picker::FontPickerOutput {
+) -> waraq::font_manager::picker::FontPickerOutput {
     let mut hold = hold(app);
     let before = hold.settings.clone();
     let out = {
@@ -185,7 +185,7 @@ fn show_picker(
 
 /// The font family picker and the font style select of the selected text (Character and Properties
 /// panels, Control bar, Contextual Task Bar), applying what they pick.
-pub(crate) fn font_fields(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub(crate) fn font_fields(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let Some((s, _)) = crate::panels::character::text_style(app) else { return };
     let sample = sample_text(app);
     let out = show_picker(app, ui, tl!("Font Family"), &s.font_family, sample.as_deref());
@@ -212,7 +212,7 @@ pub(crate) fn font_fields(app: &mut VectorcraftApp, ui: &mut Ui) {
 
 /// Sets `family` (and `style`, else the closest the family has) on the text the font fields act on, in
 /// the phase of the gesture.
-fn apply_font(app: &mut VectorcraftApp, family: &str, style: Option<&str>, phase: Live) {
+fn apply_font(app: &mut VectorwaraqApp, family: &str, style: Option<&str>, phase: Live) {
     if phase == Live::Released {
         crate::panels::character::end_typing(app);
     }
@@ -222,14 +222,14 @@ fn apply_font(app: &mut VectorcraftApp, family: &str, style: Option<&str>, phase
 
 /// Applies a step of a family edit: a pick or an arrow step is one undo step, a wheel run previews per
 /// notch and commits one step.
-pub(crate) fn apply_family(app: &mut VectorcraftApp, event: EditEvent<String>, style: Option<String>) {
+pub(crate) fn apply_family(app: &mut VectorwaraqApp, event: EditEvent<String>, style: Option<String>) {
     edits::apply_event(app, &event, &EditPath::Preview, &mut |app, family, phase| apply_font(app, family, style.as_deref(), phase));
 }
 
 /// Shows or ends the live preview of the row under the pointer or the keyboard on the selected text, in
 /// one interaction that leaves nothing in the history. `owner` is the picker that shows it; `style` is the
 /// style of a style row, and without one the family takes the closest style it has.
-pub(crate) fn apply_preview(app: &mut VectorcraftApp, owner: egui::Id, preview: Preview<String>, style: Option<&str>) {
+pub(crate) fn apply_preview(app: &mut VectorwaraqApp, owner: egui::Id, preview: Preview<String>, style: Option<&str>) {
     match preview {
         Preview::Shows(family) => {
             if app.font_preview_owner.is_none() {
@@ -252,14 +252,14 @@ pub(crate) fn apply_preview(app: &mut VectorcraftApp, owner: egui::Id, preview: 
 }
 
 /// Ends the preview of a picker that stopped showing (`FrameOutput::ended_previews`).
-pub(crate) fn end_previews(app: &mut VectorcraftApp, ended: &[egui::Id]) {
+pub(crate) fn end_previews(app: &mut VectorwaraqApp, ended: &[egui::Id]) {
     if app.font_preview_owner.is_some_and(|owner| ended.contains(&owner)) {
         cancel_preview(app);
     }
 }
 
 /// Takes the preview back.
-fn cancel_preview(app: &mut VectorcraftApp) {
+fn cancel_preview(app: &mut VectorwaraqApp) {
     if app.font_preview_owner.take().is_some() {
         // No interaction left to cancel is the state this wants.
         app.session.cancel_interaction().ok();
@@ -268,17 +268,17 @@ fn cancel_preview(app: &mut VectorcraftApp) {
 }
 
 /// The families the type in `doc` is set in, lowercase and by the name the menu lists them under
-/// ([`vectorcraft_text::FontDb::canonical`]): the runs of every text object in the layers, symbols,
+/// ([`vectorwaraq_text::FontDb::canonical`]): the runs of every text object in the layers, symbols,
 /// patterns, graph designs and stored scatter brushes, hidden, locked and masked ones included, with
 /// a composite font named as such. A pattern being edited is read from its editing layer only. Each
 /// run's family is looked up with its style, so a family and style split from a PostScript name
 /// (`Honoka`, `Mincho`) find the installed font of that name. Styles no type uses are left out.
-fn document_families(db: &vectorcraft_text::FontDb, doc: &vectorcraft_doc::Document) -> HashSet<String> {
+fn document_families(db: &vectorwaraq_text::FontDb, doc: &vectorwaraq_doc::Document) -> HashSet<String> {
     // Each family and style once, so a document with many runs in a few fonts looks each one up
     // once.
     let mut named: HashMap<String, HashSet<String>> = HashMap::new();
-    let mut add = |n: &vectorcraft_doc::Node| {
-        if let vectorcraft_doc::NodeKind::Text(t) = &n.kind {
+    let mut add = |n: &vectorwaraq_doc::Node| {
+        if let vectorwaraq_doc::NodeKind::Text(t) = &n.kind {
             for r in &t.runs {
                 let (family, style) = (&r.style.font_family, &r.style.font_style);
                 match named.get_mut(family) {
@@ -298,14 +298,14 @@ fn document_families(db: &vectorcraft_text::FontDb, doc: &vectorcraft_doc::Docum
     let patterns = doc.patterns.iter().filter(|p| Some(p.name.as_str()) != editing).flat_map(|p| p.art.iter().map(|a| &**a));
     let designs = doc.graph_designs.iter().map(|g| &*g.art);
     for n in doc.layers.iter().map(|l| &**l).chain(doc.symbols.iter().map(|s| &*s.art)).chain(patterns).chain(designs) {
-        vectorcraft_doc::swatches::walk_with_masks(n, &mut add);
+        vectorwaraq_doc::swatches::walk_with_masks(n, &mut add);
     }
     // A scatter brush draws copies of its art's type along a stroke; art and pattern brushes drop
     // type when they bend their art. Malformed library entries are skipped.
-    let brushes = doc.unknown.get(vectorcraft_brush::DOC_KEY).map(vectorcraft_brush::parse_library).unwrap_or_default();
+    let brushes = doc.unknown.get(vectorwaraq_brush::DOC_KEY).map(vectorwaraq_brush::parse_library).unwrap_or_default();
     for b in &brushes {
-        if let vectorcraft_brush::BrushKind::Scatter(s) = &b.kind {
-            vectorcraft_doc::swatches::walk_with_masks(&s.art, &mut add);
+        if let vectorwaraq_brush::BrushKind::Scatter(s) = &b.kind {
+            vectorwaraq_doc::swatches::walk_with_masks(&s.art, &mut add);
         }
     }
     named.iter().flat_map(|(f, styles)| styles.iter().map(move |s| db.canonical(f, s).0.to_lowercase())).collect()
@@ -314,7 +314,7 @@ fn document_families(db: &vectorcraft_text::FontDb, doc: &vectorcraft_doc::Docum
 /// The families the Document filter lists, sorted: those of the active document (the one a running
 /// interaction shows), found again only when the document, its version or the font list changed. The
 /// names are lowercase ([`document_families`]), so the filter matches them ignoring case.
-pub(crate) fn document_family_set(app: &mut VectorcraftApp) -> Arc<[String]> {
+pub(crate) fn document_family_set(app: &mut VectorwaraqApp) -> Arc<[String]> {
     let db = FontDb::global();
     let Some(state) = app.session.active() else { return Arc::from(Vec::new()) };
     let doc = state.interaction.as_ref().map_or(&state.doc, |interaction| &interaction.doc);
@@ -332,10 +332,10 @@ pub(crate) fn document_family_set(app: &mut VectorcraftApp) -> Arc<[String]> {
 }
 
 /// The families the Recently Added filter lists, newest first: those `FontDb` dates within
-/// [`vectorcraft_text::RECENTLY_ADDED_WITHIN`] before `now`, found again only when the font list
+/// [`vectorwaraq_text::RECENTLY_ADDED_WITHIN`] before `now`, found again only when the font list
 /// changed, `now` reached the instant the list may change at, or the clock went back before the time
 /// the list was found for.
-pub(crate) fn recently_added_set(app: &mut VectorcraftApp, now: SystemTime) -> Arc<[String]> {
+pub(crate) fn recently_added_set(app: &mut VectorwaraqApp, now: SystemTime) -> Arc<[String]> {
     let db = FontDb::global();
     let generation = db.generation();
     if let Some((held, asked, families, recheck_at)) = &app.canvas.recently_added
@@ -405,7 +405,7 @@ pub(crate) fn menu_sample(family: &str, on_white: bool) -> FacePaint {
 
 /// The command that sets font `family` (and `style`, else the closest the family has) on what the
 /// menus act on.
-fn font_command(app: &VectorcraftApp, family: &str, style: Option<&str>) -> (&'static str, serde_json::Value) {
+fn font_command(app: &VectorwaraqApp, family: &str, style: Option<&str>) -> (&'static str, serde_json::Value) {
     let mut p = json!({"font": family});
     if let Some(s) = style {
         p["style"] = json!(s);
@@ -435,15 +435,15 @@ fn font_command(app: &VectorcraftApp, family: &str, style: Option<&str>) -> (&'s
 
 /// The text the menus sample: the Type tool's selected characters, else the first line of the
 /// first selected text object, at most a dozen characters.
-pub(crate) fn sample_text(app: &VectorcraftApp) -> Option<String> {
+pub(crate) fn sample_text(app: &VectorwaraqApp) -> Option<String> {
     let doc = &app.session.active()?.doc;
     let text = match crate::panels::character::text_editing(app) {
         Some((id, a, b)) if b > a => match &doc.node(id)?.kind {
-            vectorcraft_doc::NodeKind::Text(t) => t.plain_text().get(a..b).map(str::to_string),
+            vectorwaraq_doc::NodeKind::Text(t) => t.plain_text().get(a..b).map(str::to_string),
             _ => None,
         },
         _ => app.session.active()?.selection.objects.iter().find_map(|id| match &doc.node(*id)?.kind {
-            vectorcraft_doc::NodeKind::Text(t) => Some(t.plain_text()),
+            vectorwaraq_doc::NodeKind::Text(t) => Some(t.plain_text()),
             _ => None,
         }),
     }?;

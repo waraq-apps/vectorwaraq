@@ -3349,8 +3349,8 @@ digits	Malayalam	马拉雅拉姆数字
 	Shows each tool group's name above its tools in the toolbar; off, the groups follow one another with nothing between them.	在工具栏中把每个工具组的名称显示在其工具上方；关闭此项后，各组依次排列，中间没有任何内容。
 	From now on, documents you open or create open as tabs; off, each opens in a floating window. Documents already open stay where they are.	从现在起，打开或新建的文档以标签页打开；关闭此项后，每个文档在浮动窗口中打开。已打开的文档保持原位。
 	Makes the document tabs taller and their names larger.	让文档标签页更高，标签上的名称更大。
-	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORCRAFT_TITLEBAR variable takes precedence.	从下次启动起，在 VectorWaraq 原本会自行绘制标题栏的地方，改由系统绘制窗口的标题栏；在 Linux 和 BSD 上，VECTORCRAFT_TITLEBAR 变量优先。
-	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORCRAFT_TITLEBAR variable chooses it.	从下次启动起，即使桌面会绘制窗口的标题栏，VectorWaraq 也会自行绘制，除非开启了系统标题栏或 VECTORCRAFT_TITLEBAR 变量选择了标题栏。
+	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORWARAQ_TITLEBAR variable takes precedence.	从下次启动起，在 VectorWaraq 原本会自行绘制标题栏的地方，改由系统绘制窗口的标题栏；在 Linux 和 BSD 上，VECTORWARAQ_TITLEBAR 变量优先。
+	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORWARAQ_TITLEBAR variable chooses it.	从下次启动起，即使桌面会绘制窗口的标题栏，VectorWaraq 也会自行绘制，除非开启了系统标题栏或 VECTORWARAQ_TITLEBAR 变量选择了标题栏。
 	Makes the interface larger or smaller; art on the canvas keeps its size at the same zoom.	放大或缩小界面；在相同缩放比例下，画布上的图稿保持原有大小。
 	The tool pointers VectorWaraq draws grow and shrink with UI Scaling; off, they keep their size.	VectorWaraq 绘制的工具指针随界面缩放一起变大变小；关闭此项后，指针保持原有大小。
 	The language of the interface; Auto uses the system's language. The dialog switches language as soon as you choose one.	界面的语言；“自动”使用系统的语言。选择一种语言后，对话框会立即切换到该语言。
@@ -3552,7 +3552,7 @@ digits	Malayalam	马拉雅拉姆数字
 	Saves the current bars, toolbar and panel layout.	保存当前的栏、工具栏和面板布局。
 	Save…	存储…
 	Saving	正在存储
-	Saving Poster.vectorcraft	正在存储 Poster.vectorcraft
+	Saving Poster.vectorwaraq	正在存储 Poster.vectorwaraq
 	Saving recovery data for {}	正在存储 {} 的恢复数据
 	Saving {}	正在存储 {}
 	Scale	缩放
@@ -6564,7 +6564,7 @@ effect	Vertical	垂直
 	Edge	边缘
 	System Title Bar	系统标题栏
 	VectorWaraq Title Bar on Every Desktop	在所有桌面上使用 VectorWaraq 标题栏
-	The VECTORCRAFT_TITLEBAR environment variable chooses the title bar while it is set.	设置了环境变量 VECTORCRAFT_TITLEBAR 时，由它选择标题栏。
+	The VECTORWARAQ_TITLEBAR environment variable chooses the title bar while it is set.	设置了环境变量 VECTORWARAQ_TITLEBAR 时，由它选择标题栏。
 	System Title Bar takes precedence over this option while it is on.	开启系统标题栏时，它优先于此选项。
 	This desktop draws the window's title bar with this option on or off while VectorWaraq Title Bar on Every Desktop is off.	未开启“在所有桌面上使用 VectorWaraq 标题栏”时，无论此选项是否开启，此桌面都会绘制窗口的标题栏。
 	Value Axis	数值轴
@@ -9249,7 +9249,7 @@ breakText	Glyphs	字形
 @msg	EPS flattener: {e}	EPS 拼合器：{e}
 @msg	EPS options: {e}	EPS 选项：{e}
 @msg	EPS {field} `{s}`: {allowed}	EPS {field} `{s}`：{allowed}
-@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorcraft	导出为屏幕所用格式可写出 png、png8、jpg、webp、gif、tiff、bmp、tga、psd、svg、svgz、pdf、eps、ai 或 vectorcraft
+@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorwaraq	导出为屏幕所用格式可写出 png、png8、jpg、webp、gif、tiff、bmp、tga、psd、svg、svgz、pdf、eps、ai 或 vectorwaraq
 @msg	Flare click coordinates must be finite numbers	光晕的单击坐标必须是有限的数字
 @msg	HTML Text applies to object slices of type only	HTML 文本只适用于文字对象的切片
 @msg	Identify Objects By is XML ID: the name must be a valid XML ID (start with a letter, underscore or colon; no spaces)	对象识别方式为 XML ID：名称必须是有效的 XML ID (以字母、下划线或冒号开头；不含空格)

@@ -8,35 +8,35 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::{Arc, Weak};
 
-use craft::behavior::{IconId, Selection, SelectionModel as _};
-use craft::keymap::Mods;
-use craft::ui::buttons::{Button, IconButton};
-use craft::ui::contract::{
+use waraq::behavior::{IconId, Selection, SelectionModel as _};
+use waraq::keymap::Mods;
+use waraq::ui::buttons::{Button, IconButton};
+use waraq::ui::contract::{
     Bind, DropAt, DropPlace, Entry, ListDrag, MemoProps, PopupKind, Props as _, SelectMode, Show as _, ShowContainer as _, Trigger,
 };
-use craft::ui::display::Divider;
-use craft::ui::form::Field;
-use craft::ui::menu::{Menu, MenuItem, PanelRow};
-use craft::ui::patterns::presets::{
+use waraq::ui::display::Divider;
+use waraq::ui::form::Field;
+use waraq::ui::menu::{Menu, MenuItem, PanelRow};
+use waraq::ui::patterns::presets::{
     PresetBrowser, PresetDrop, PresetEvent, PresetFns, PresetRow, PresetRowMenu, PresetSource, PresetState, PresetView,
 };
-use craft::ui::pickers::Select;
-use craft::ui::primitives::textures::{Priority, Revision, ThumbPaint, ThumbRender, ThumbRequest, ThumbSource, ThumbnailOptions, Thumbnails};
-use craft::ui::primitives::{ContentPainterCx, IconSpec};
-use craft::ui::runtime::commands::{CommandRef, CommandState, CommandStates};
-use craft::ui::sections::{DropAction, FooterAction, FooterBar, FooterOutput, Panel};
-use craft::ui::style::DataColor;
+use waraq::ui::pickers::Select;
+use waraq::ui::primitives::textures::{Priority, Revision, ThumbPaint, ThumbRender, ThumbRequest, ThumbSource, ThumbnailOptions, Thumbnails};
+use waraq::ui::primitives::{ContentPainterCx, IconSpec};
+use waraq::ui::runtime::commands::{CommandRef, CommandState, CommandStates};
+use waraq::ui::sections::{DropAction, FooterAction, FooterBar, FooterOutput, Panel};
+use waraq::ui::style::DataColor;
 use egui::{Color32, Rect, Ui};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind};
-use vectorcraft_engine::DocState;
-use vectorcraft_engine::cmd::clipboard::{ArtResources, art_resources};
-use vectorcraft_engine::cmd::swatchlib::LibraryInfo;
-use vectorcraft_engine::cmd::symbollib::{self, SymbolLibrary};
+use vectorwaraq_doc::{Document, Node, NodeId, NodeKind};
+use vectorwaraq_engine::DocState;
+use vectorwaraq_engine::cmd::clipboard::{ArtResources, art_resources};
+use vectorwaraq_engine::cmd::swatchlib::LibraryInfo;
+use vectorwaraq_engine::cmd::symbollib::{self, SymbolLibrary};
 
 use super::library_panel::{self, LibraryKey, LibraryKind, LibraryRef, Row};
 use super::memo::Memo;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::caches::SymbolInstances;
 use crate::menus::{Sep, c, cp, sub};
 use crate::panel_drag::PanelDrag;
@@ -92,12 +92,12 @@ impl ThumbSource<SymbolThumb> for SymbolPictures<'_> {
     fn render(&self, key: &SymbolThumb, request: &ThumbRequest) -> ThumbRender {
         #[cfg(test)]
         counters::RENDERED.with(|c| c.set(c.get() + 1));
-        let mut renderer = vectorcraft_render::Renderer::new();
+        let mut renderer = vectorwaraq_render::Renderer::new();
         let img = match key {
             SymbolThumb::Symbol { .. } => render_thumb(&mut renderer, self.doc, self.name, request.side),
             SymbolThumb::Art { w, h, art, .. } => {
                 let [x0, y0, x1, y1] = art.map(f64::from_bits);
-                render_art(&mut renderer, self.doc, self.name, vectorcraft_geom::Rect::new(x0, y0, x1, y1), (*w, *h))
+                render_art(&mut renderer, self.doc, self.name, vectorwaraq_geom::Rect::new(x0, y0, x1, y1), (*w, *h))
             }
         };
         img.map_or(ThumbRender::Blank, |img| ThumbRender::Ready(crate::canvas::color_image_owned(img)))
@@ -127,7 +127,7 @@ pub(crate) fn paint_symbol(cx: &ContentPainterCx<'_>, rect: Rect, doc: &Document
 /// Symbol `name`'s art on white in `rect`, its bounds `art` (at its own size, as a mapped graphic
 /// measures them) stretched to fill `rect`, as a box the art is scaled into shows it. The art is
 /// rendered at most [`MAX_THUMB_PX`] pixels on a side, keyed by its key in `keys`.
-pub(crate) fn paint_symbol_art(cx: &ContentPainterCx<'_>, rect: Rect, doc: &Document, keys: &Thumbs, name: &str, art: vectorcraft_geom::Rect) {
+pub(crate) fn paint_symbol_art(cx: &ContentPainterCx<'_>, rect: Rect, doc: &Document, keys: &Thumbs, name: &str, art: vectorwaraq_geom::Rect) {
     let Some(&key) = keys.keys.get(name) else { return };
     let ppp = cx.pixels_per_point();
     let (w, h) = (thumb_px(rect.width(), ppp), thumb_px(rect.height(), ppp));
@@ -198,13 +198,13 @@ pub(crate) mod counters {
 /// Symbol `name` of `doc` rendered `px` pixels wide: an instance at its natural size, alone on a
 /// copy of `doc` that keeps its resources (the symbols it nests, patterns, images, swatches,
 /// brushes, graphic styles) but none of its art.
-fn render_thumb(r: &mut vectorcraft_render::Renderer, doc: &Document, name: &str, px: u32) -> Option<vectorcraft_render::Rendered<Vec<u32>>> {
+fn render_thumb(r: &mut vectorwaraq_render::Renderer, doc: &Document, name: &str, px: u32) -> Option<vectorwaraq_render::Rendered<Vec<u32>>> {
     let (w, h) = symbol_size(doc, name);
     let mut d = doc.clone();
     let layer = d.alloc_id();
-    d.layers = vec![Arc::new(Node::layer(layer, "Preview", vectorcraft_doc::LayerColor::Preset(0)))];
+    d.layers = vec![Arc::new(Node::layer(layer, "Preview", vectorwaraq_doc::LayerColor::Preset(0)))];
     let id = d.alloc_id();
-    let xf = vectorcraft_geom::Affine::scale_non_uniform(w / 20.0, h / 20.0);
+    let xf = vectorwaraq_geom::Affine::scale_non_uniform(w / 20.0, h / 20.0);
     d.insert(Some(layer), 0, Node::new(id, NodeKind::SymbolInstance { symbol: name.into(), xf })).ok()?;
     r.render_thumbnail_words(&d, id, px)
 }
@@ -213,12 +213,12 @@ fn render_thumb(r: &mut vectorcraft_render::Renderer, doc: &Document, name: &str
 /// into `w` × `h` pixels with its bounds `art` stretched to fill them. `None` for bounds with no
 /// area.
 fn render_art(
-    r: &mut vectorcraft_render::Renderer,
+    r: &mut vectorwaraq_render::Renderer,
     doc: &Document,
     name: &str,
-    art: vectorcraft_geom::Rect,
+    art: vectorwaraq_geom::Rect,
     (w, h): (u32, u32),
-) -> Option<vectorcraft_render::Rendered<Vec<u32>>> {
+) -> Option<vectorwaraq_render::Rendered<Vec<u32>>> {
     let (aw, ah) = (art.width(), art.height());
     if !(aw.is_finite() && ah.is_finite() && aw > 0.0 && ah > 0.0) {
         return None;
@@ -226,19 +226,19 @@ fn render_art(
     let (sw, sh) = symbol_size(doc, name);
     let mut d = doc.clone();
     let layer = d.alloc_id();
-    d.layers = vec![Arc::new(Node::layer(layer, "Preview", vectorcraft_doc::LayerColor::Preset(0)))];
+    d.layers = vec![Arc::new(Node::layer(layer, "Preview", vectorwaraq_doc::LayerColor::Preset(0)))];
     let id = d.alloc_id();
-    let xf = vectorcraft_geom::Affine::scale_non_uniform(sw / 20.0, sh / 20.0);
+    let xf = vectorwaraq_geom::Affine::scale_non_uniform(sw / 20.0, sh / 20.0);
     let n = Arc::new(Node::new(id, NodeKind::SymbolInstance { symbol: name.into(), xf }));
     let view =
-        vectorcraft_geom::Affine::scale_non_uniform(f64::from(w) / aw, f64::from(h) / ah) * vectorcraft_geom::Affine::translate((-art.x0, -art.y0));
+        vectorwaraq_geom::Affine::scale_non_uniform(f64::from(w) / aw, f64::from(h) / ah) * vectorwaraq_geom::Affine::translate((-art.x0, -art.y0));
     r.render_node_words(&d, &n, u16::try_from(w).ok()?, u16::try_from(h).ok()?, view)
 }
 
 /// The active document's current symbol (`symbol.list`'s `current`), read without running a
 /// command; `None` without a document or symbols.
-fn current(app: &VectorcraftApp) -> Option<String> {
-    app.session.active().and_then(|st| vectorcraft_engine::cmd::current_symbol(&st.doc))
+fn current(app: &VectorwaraqApp) -> Option<String> {
+    app.session.active().and_then(|st| vectorwaraq_engine::cmd::current_symbol(&st.doc))
 }
 
 #[cfg(test)]
@@ -267,7 +267,7 @@ fn walk_instances(st: &DocState) -> SymbolInstances {
 /// The symbol instances in the selection and in its groups, found in one walk of the selected
 /// subtrees per (document uid, revision) ([`crate::caches::CanvasCache::symbol_instances`]);
 /// `None` without a document.
-fn selected_instances(app: &mut VectorcraftApp) -> Option<&mut SymbolInstances> {
+fn selected_instances(app: &mut VectorwaraqApp) -> Option<&mut SymbolInstances> {
     let st = app.session.active()?;
     let key = (st.uid, st.revision);
     if app.canvas.symbol_instances.as_ref().is_none_or(|(k, _)| *k != key) {
@@ -278,18 +278,18 @@ fn selected_instances(app: &mut VectorcraftApp) -> Option<&mut SymbolInstances> 
 
 /// Walks the selection for its symbol instances unless this document version was walked already, for the readers
 /// that only borrow the app ([`instance_flags`]).
-pub(crate) fn cache_instances(app: &mut VectorcraftApp) {
+pub(crate) fn cache_instances(app: &mut VectorwaraqApp) {
     selected_instances(app);
 }
 
-fn has_instances_selected(app: &mut VectorcraftApp) -> bool {
+fn has_instances_selected(app: &mut VectorwaraqApp) -> bool {
     selected_instances(app).is_some_and(|found| !found.ids.is_empty())
 }
 
 /// Whether one of the instances `ids` of `doc` has a scale, rotation or shear that Reset
 /// Transformation would change.
 fn transformed(doc: &Document, ids: &[NodeId]) -> bool {
-    ids.iter().filter_map(|id| doc.node(*id)).any(|n| vectorcraft_engine::cmd::reset_transformation_changes(doc, n))
+    ids.iter().filter_map(|id| doc.node(*id)).any(|n| vectorwaraq_engine::cmd::reset_transformation_changes(doc, n))
 }
 
 /// What the selected symbol instances allow, for the panel menu's states.
@@ -306,7 +306,7 @@ struct InstanceFlags {
 /// [`InstanceFlags`] read without writing the canvas cache: from the cache while it holds the
 /// active document version, else from a walk of the selection.
 /// The menus' rebuild fills the cache first ([`cache_instances`]), so the panel menu's states read it.
-fn instance_flags(app: &VectorcraftApp) -> InstanceFlags {
+fn instance_flags(app: &VectorwaraqApp) -> InstanceFlags {
     let Some(st) = app.session.active() else { return InstanceFlags::default() };
     let walked;
     let found = match &app.canvas.symbol_instances {
@@ -339,7 +339,7 @@ fn symbol_names(doc: &Document, ids: &[NodeId]) -> Vec<String> {
 
 /// The names of the symbols the selected instances are instances of, each once, looked up once per
 /// (document uid, revision) ([`SymbolInstances::names`]).
-fn linked_symbols(app: &mut VectorcraftApp) -> Vec<String> {
+fn linked_symbols(app: &mut VectorwaraqApp) -> Vec<String> {
     let Some(doc) = app.session.active().map(|st| st.doc.clone()) else { return vec![] };
     let Some(found) = selected_instances(app) else { return vec![] };
     let ids = &found.ids;
@@ -347,7 +347,7 @@ fn linked_symbols(app: &mut VectorcraftApp) -> Vec<String> {
 }
 
 /// Collect the IDs of selected instances of symbol `name` (including inside groups).
-fn selected_symbol_instances(app: &VectorcraftApp, name: &str) -> Vec<u64> {
+fn selected_symbol_instances(app: &VectorwaraqApp, name: &str) -> Vec<u64> {
     let mut ids = vec![];
     if let Some(st) = app.session.active() {
         for id in &st.selection.objects {
@@ -391,14 +391,14 @@ fn item_rows(linked: &[String], name: &str) -> Vec<Entry<String>> {
 }
 
 /// Runs the context menu row `command` ([`item_rows`]) on symbol `name`.
-fn item_command(app: &mut VectorcraftApp, name: &str, command: &str) {
+fn item_command(app: &mut VectorwaraqApp, name: &str, command: &str) {
     match command {
         ITEM_PLACE => {
             let center = app
                 .view()
                 .map(|v| v.center)
                 .or_else(|| app.session.active().and_then(|st| st.doc.artboards.first().map(|a| a.rect.center())))
-                .unwrap_or(vectorcraft_geom::Point::ZERO);
+                .unwrap_or(vectorwaraq_geom::Point::ZERO);
             run_reported(app, "symbol.place", json!({ "name": name, "x": center.x, "y": center.y }));
         }
         ITEM_EDIT => run_reported(app, "symbol.edit", json!({ "name": name })),
@@ -416,7 +416,7 @@ fn item_command(app: &mut VectorcraftApp, name: &str, command: &str) {
 }
 
 /// Runs command `id` with `params`; a failure goes to the status bar.
-fn run_reported(app: &mut VectorcraftApp, id: &str, params: Value) {
+fn run_reported(app: &mut VectorwaraqApp, id: &str, params: Value) {
     if let Err(e) = app.run(id, params) {
         app.status(e);
     }
@@ -424,13 +424,13 @@ fn run_reported(app: &mut VectorcraftApp, id: &str, params: Value) {
 
 /// Does the selection hold a symbol instance with appearance changes of its own (a dynamic
 /// symbol's), which Reset drops?
-pub(crate) fn changed_instances_selected(app: &mut VectorcraftApp) -> bool {
+pub(crate) fn changed_instances_selected(app: &mut VectorwaraqApp) -> bool {
     selected_instances(app).is_some_and(|found| found.changed)
 }
 
 /// Does the selection hold a symbol instance whose scale, rotation or shear differs from its
 /// symbol's, which Reset Transformation restores?
-fn transformed_instances_selected(app: &mut VectorcraftApp) -> bool {
+fn transformed_instances_selected(app: &mut VectorwaraqApp) -> bool {
     let Some(doc) = app.session.active().map(|st| st.doc.clone()) else { return false };
     let Some(found) = selected_instances(app) else { return false };
     let ids = &found.ids;
@@ -457,7 +457,7 @@ fn shared_symbol(st: &DocState) -> Option<String> {
 /// (document uid, revision). While that version's selection has not been walked for its instances,
 /// the walk runs only when instances alone are selected, so a selected group is not walked for the
 /// Control bar.
-fn selected_shared_symbol(app: &mut VectorcraftApp) -> Option<String> {
+fn selected_shared_symbol(app: &mut VectorwaraqApp) -> Option<String> {
     let st = app.session.active()?;
     let walked = match &app.canvas.symbol_instances {
         Some((key, found)) if *key == (st.uid, st.revision) => match &found.shared {
@@ -482,7 +482,7 @@ fn selected_shared_symbol(app: &mut VectorcraftApp) -> Option<String> {
 /// The controls are one ranked row of the bar: a bar too narrow for it leaves the whole group out
 /// by its rank before the Transform link. Returns whether it drew them (symbol instances alone are
 /// selected).
-pub(crate) fn control_bar(app: &mut VectorcraftApp, ui: &mut Ui) -> bool {
+pub(crate) fn control_bar(app: &mut VectorwaraqApp, ui: &mut Ui) -> bool {
     let Some(shared) = selected_shared_symbol(app) else { return false };
     let Some(st) = app.session.active() else { return false };
     let entries: Vec<Entry<String>> = st.doc.symbols.iter().map(|s| Entry::new(s.name.clone(), s.name.clone())).collect();
@@ -490,7 +490,7 @@ pub(crate) fn control_bar(app: &mut VectorcraftApp, ui: &mut Ui) -> bool {
     // from its symbol's.
     let transformed = transformed_instances_selected(app);
     // PLAN: assumed `crate::chrome::rank::GROUP: u8` (ch.P9, chrome-w16).
-    let mut shown = craft::ui::layout_components::Row::new().fit_rank(crate::chrome::rank::GROUP).show(ui, |ui, _| {
+    let mut shown = waraq::ui::layout_components::Row::new().fit_rank(crate::chrome::rank::GROUP).show(ui, |ui, _| {
         Divider::vertical().show(ui);
         // Edit Symbol: the instances' symbol in symbol editing mode, when they share one.
         let edit = !shared.is_empty()
@@ -562,7 +562,7 @@ const AT_START: usize = 4;
 /// onto New Symbol (duplicated) or onto Delete Symbol. Art dragged off the canvas and dropped on the
 /// list becomes a symbol (Shift at the release keeps the art as ordinary art); dropped on a symbol
 /// with Alt it redefines that symbol in one undo step, and Alt+Shift also keeps the art.
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let Some((doc, revision, uid, reverts, has_sel)) =
         app.session.active().map(|st| (st.doc.clone(), st.revision, st.uid, st.reverts, !st.selection.is_empty()))
     else {
@@ -746,7 +746,7 @@ fn node_ids(ids: &[NodeId]) -> Vec<u64> {
 }
 
 /// A dynamic symbol of the art `ids`, which stays ordinary art when `keep_art`.
-fn new_symbol(app: &mut VectorcraftApp, ids: &[NodeId], keep_art: bool) {
+fn new_symbol(app: &mut VectorwaraqApp, ids: &[NodeId], keep_art: bool) {
     let mut params = json!({ "ids": node_ids(ids), "type": "dynamic" });
     if keep_art {
         params["keepArt"] = json!(true);
@@ -756,7 +756,7 @@ fn new_symbol(app: &mut VectorcraftApp, ids: &[NodeId], keep_art: bool) {
 
 /// Makes `name` the current symbol and drops the symbols Select All Unused picked: a click picks
 /// one symbol again.
-fn pick(app: &mut VectorcraftApp, name: &str) {
+fn pick(app: &mut VectorwaraqApp, name: &str) {
     set_picks(app, vec![]);
     if current(app).as_deref() != Some(name) {
         run_reported(app, "symbol.setCurrent", json!({ "name": name }));
@@ -799,7 +799,7 @@ enum MenuLine {
 
 /// The panel menu in its order, each row with its state: one list for [`menu_rows`] and
 /// [`menu_states`], so a row and its state cannot part.
-fn menu_lines(app: &VectorcraftApp) -> Vec<MenuLine> {
+fn menu_lines(app: &VectorwaraqApp) -> Vec<MenuLine> {
     let sel = current(app);
     let (symbols, has_sel) = app.session.active().map_or((0, false), |st| (st.doc.symbols.len(), !st.selection.is_empty()));
     let picked = !marked(app).is_empty();
@@ -846,13 +846,13 @@ fn menu_lines(app: &VectorcraftApp) -> Vec<MenuLine> {
 }
 
 /// The panel menu's rows.
-pub(crate) fn menu_rows(app: &VectorcraftApp) -> Vec<PanelRow> {
+pub(crate) fn menu_rows(app: &VectorwaraqApp) -> Vec<PanelRow> {
     menu_lines(app)
         .into_iter()
         .map(|line| match line {
             MenuLine::Command(command, _) => PanelRow::Command(command),
             MenuLine::Separator => PanelRow::Separator,
-            // PLAN: assumed `library_panel::library_rows::<K: LibraryKind>(app: &VectorcraftApp) -> Vec<PanelRow>`
+            // PLAN: assumed `library_panel::library_rows::<K: LibraryKind>(app: &VectorwaraqApp) -> Vec<PanelRow>`
             // (appearance-w17; ap.AS9 names `library_menu` and `library_items` only).
             MenuLine::Libraries => PanelRow::Submenu(tl!("Open Symbol Library").into(), library_panel::library_rows::<SymbolLibraries>(app)),
         })
@@ -860,7 +860,7 @@ pub(crate) fn menu_rows(app: &VectorcraftApp) -> Vec<PanelRow> {
 }
 
 /// The enabled and checked states of the panel menu's rows.
-pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
+pub(crate) fn menu_states(app: &VectorwaraqApp, states: &mut CommandStates) {
     for line in menu_lines(app) {
         if let MenuLine::Command(command, state) = line {
             states.set(command, state);
@@ -869,7 +869,7 @@ pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
 }
 
 /// Runs the panel menu's own rows (`ui.symbols.<row>`); `None` for another id.
-pub(crate) fn run(app: &mut VectorcraftApp, id: &str, _params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn run(app: &mut VectorwaraqApp, id: &str, _params: &Value) -> Option<Result<Value, String>> {
     let sel = current(app);
     Some(match id {
         ROW_DELETE => {
@@ -888,7 +888,7 @@ pub(crate) fn run(app: &mut VectorcraftApp, id: &str, _params: &Value) -> Option
 
 /// Select All Unused: picks the symbols nothing places, which show selected and which Delete
 /// Symbol deletes.
-fn select_unused(app: &mut VectorcraftApp) -> Result<Value, String> {
+fn select_unused(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let r = app.run("symbol.unused", json!({}))?;
     let unused: Vec<String> = serde_json::from_value(r["names"].clone()).unwrap_or_default();
     if unused.is_empty() {
@@ -928,7 +928,7 @@ impl View {
 
 /// The symbols Select All Unused picked in the active document that it still has; none once
 /// another document is active.
-fn marked(app: &VectorcraftApp) -> Vec<String> {
+fn marked(app: &VectorwaraqApp) -> Vec<String> {
     let Some(st) = app.session.active() else { return vec![] };
     let (of, picks) = &app.ui.symbol_picks;
     if *of != st.uid {
@@ -939,14 +939,14 @@ fn marked(app: &VectorcraftApp) -> Vec<String> {
 
 /// Picks the symbols `names` of the active document, as Select All Unused does; none clears the
 /// picks.
-fn set_picks(app: &mut VectorcraftApp, names: Vec<String>) {
+fn set_picks(app: &mut VectorwaraqApp, names: Vec<String>) {
     let uid = app.session.active().map_or(0, |st| st.uid);
     app.ui.symbol_picks = (uid, names);
 }
 
 /// Delete Symbol: the symbols Select All Unused picked (`marked`) when there are any, asked about
 /// once unless `now` (Alt), else the current symbol `sel`.
-fn delete(app: &mut VectorcraftApp, marked: &[String], sel: Option<&str>, now: bool) {
+fn delete(app: &mut VectorwaraqApp, marked: &[String], sel: Option<&str>, now: bool) {
     match (marked, sel) {
         ([], Some(n)) => crate::dialogs::symbol_delete::ask(app, n, now),
         ([], None) => {}
@@ -956,7 +956,7 @@ fn delete(app: &mut VectorcraftApp, marked: &[String], sel: Option<&str>, now: b
 }
 
 /// Save Symbol Library… for the document's symbols (`names`: the one selected in the panel).
-fn save_library(app: &mut VectorcraftApp, names: Vec<String>) {
+fn save_library(app: &mut VectorwaraqApp, names: Vec<String>) {
     if let Err(e) = app.run("ui.saveSymbolLibrary", json!({ "names": names })) {
         app.status(e);
     }
@@ -992,19 +992,19 @@ impl LibraryKind for SymbolLibraries {
     type Item = LibSymbol;
     type Thumbs = ();
 
-    fn list(app: &VectorcraftApp) -> Vec<LibraryRef> {
+    fn list(app: &VectorwaraqApp) -> Vec<LibraryRef> {
         let libs = symbollib::libraries(&app.session).into_iter();
         libs.map(|l| LibraryRef { submenu: library_panel::submenu(l.category), id: l.id, name: l.name }).collect()
     }
-    fn get(app: &VectorcraftApp, id: &str) -> Option<(String, Self::Lib)> {
+    fn get(app: &VectorwaraqApp, id: &str) -> Option<(String, Self::Lib)> {
         let (info, lib) = symbollib::library(&app.session, id)?;
         let shown = (0..lib.len()).map(|index| LibSymbol { lib: lib.clone(), index }).collect();
         Some((info.name, Arc::new(shown)))
     }
-    fn find(app: &VectorcraftApp, key: &str) -> library_panel::Found {
+    fn find(app: &VectorwaraqApp, key: &str) -> library_panel::Found {
         symbollib::library(&app.session, key).map(|(info, lib)| (info.id, info.name, lib.len()))
     }
-    fn path(app: &VectorcraftApp, id: &str) -> Option<String> {
+    fn path(app: &VectorwaraqApp, id: &str) -> Option<String> {
         app.session.symbol_libraries.path(id).map(str::to_string)
     }
     /// [`get`](LibraryKind::get) wraps the library anew each time: by the library the symbols are in.
@@ -1026,7 +1026,7 @@ impl LibraryKind for SymbolLibraries {
         row.search_name = Some(s.name().to_string());
         row
     }
-    fn thumbs(_: &VectorcraftApp, _: &Self::Lib) {}
+    fn thumbs(_: &VectorwaraqApp, _: &Self::Lib) {}
     /// The symbol's art on white, as the Symbols panel shows it.
     fn thumb(_: &(), cx: &ContentPainterCx<'_>, rect: Rect, s: &LibSymbol) {
         paint_symbol(cx, rect, &s.lib.doc, &library_symbols(&s.lib), s.name());
@@ -1038,17 +1038,17 @@ impl LibraryKind for SymbolLibraries {
         crate::i18n::fmt(tl!("{w} × {h} pt"), &[("w", &num(w)), ("h", &num(h))])
     }
     /// Adds the symbol to the document's Symbols, as the current symbol.
-    fn click(app: &mut VectorcraftApp, _: &Ui, id: &str, name: &str) {
+    fn click(app: &mut VectorwaraqApp, _: &Ui, id: &str, name: &str) {
         add(app, json!({"library": id, "name": name}));
     }
-    fn add(app: &mut VectorcraftApp, id: &str, names: Vec<String>) {
+    fn add(app: &mut VectorwaraqApp, id: &str, names: Vec<String>) {
         add(app, json!({"library": id, "names": names}));
     }
     /// Dragged onto the canvas, the symbol is added and an instance placed where it is dropped.
     fn drags() -> bool {
         true
     }
-    fn menu_tail(_: &mut VectorcraftApp, ui: &mut Ui) {
+    fn menu_tail(_: &mut VectorwaraqApp, ui: &mut Ui) {
         Divider::horizontal().show(ui);
         // As a command, so its file dialog, shown off the UI thread, loads the library when it
         // answers.
@@ -1059,7 +1059,7 @@ impl LibraryKind for SymbolLibraries {
 }
 
 /// Run `symbol.addFromLibrary` with `p`; a failure goes to the status bar.
-fn add(app: &mut VectorcraftApp, p: Value) {
+fn add(app: &mut VectorwaraqApp, p: Value) {
     if let Err(e) = app.run("symbol.addFromLibrary", p) {
         app.status(e);
     }
@@ -1067,26 +1067,26 @@ fn add(app: &mut VectorcraftApp, p: Value) {
 
 /// Symbol `name`'s natural size in `doc`.
 fn symbol_size(doc: &Document, name: &str) -> (f64, f64) {
-    let size = doc.unknown.get(vectorcraft_doc::SYMBOL_SIZES).and_then(|m| m.get(name));
+    let size = doc.unknown.get(vectorwaraq_doc::SYMBOL_SIZES).and_then(|m| m.get(name));
     size.and_then(|v| Some((v.get(0)?.as_f64()?, v.get(1)?.as_f64()?)))
-        .unwrap_or((2.0 * vectorcraft_doc::SYMBOL_HALF, 2.0 * vectorcraft_doc::SYMBOL_HALF))
+        .unwrap_or((2.0 * vectorwaraq_doc::SYMBOL_HALF, 2.0 * vectorwaraq_doc::SYMBOL_HALF))
 }
 
 /// `window.symbolLibrary {library}`: open a symbol library in its own panel (`library` null closes
 /// every symbol library panel).
-pub(crate) fn open_library(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn open_library(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     library_panel::open_command::<SymbolLibraries>(app, p)
 }
 
 /// `symbol.loadLibrary` params, then open the library in its panel.
-pub(crate) fn load_library(app: &mut VectorcraftApp, params: Value) -> Result<Value, String> {
+pub(crate) fn load_library(app: &mut VectorwaraqApp, params: Value) -> Result<Value, String> {
     let r = app.run("symbol.loadLibrary", params)?;
     open_library(app, &json!({ "library": r["library"] }))
 }
 
 /// Other Library…: load the symbols of the document at `path`, else of one picked in an open
 /// dialog.
-pub(crate) fn other_library(app: &mut VectorcraftApp, path: Option<String>) -> Result<Value, String> {
+pub(crate) fn other_library(app: &mut VectorwaraqApp, path: Option<String>) -> Result<Value, String> {
     library_panel::pick_library_file(app, path, library_panel::library_pick_filters(SymbolLibraries::KIND), load_library)
 }
 
@@ -1094,7 +1094,7 @@ pub(crate) fn other_library(app: &mut VectorcraftApp, path: Option<String>) -> R
 pub(crate) const USER_SLOT: &str = "window.userSymbolLibrary";
 
 /// The User Defined library slot `id` (`window.userSymbolLibrary3`) stands for.
-pub(crate) fn user_library(app: &VectorcraftApp, id: &str) -> Option<LibraryInfo> {
+pub(crate) fn user_library(app: &VectorwaraqApp, id: &str) -> Option<LibraryInfo> {
     library_panel::user_slot(id, USER_SLOT, symbollib::libraries(&app.session))
 }
 

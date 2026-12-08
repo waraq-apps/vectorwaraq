@@ -1,19 +1,19 @@
 use super::slots::{PERSPECTIVE_SLOTS, RECENT_FONT_IDS, RECENT_IDS, SAVED_SELECTION_IDS, SAVED_VIEW_IDS};
 use super::submenus::{INSERT_BREAK, INSERT_SPECIAL, INSERT_WHITESPACE, PATH_EFFECTS, TYPE_SIZES, effect_menu, font_items, insert_items};
 use super::{Node, Sep, c, cp, json, sub};
-use craft::keymap::CommandRef;
-use craft::menu::{Item, ItemRole, Platforms};
+use waraq::keymap::CommandRef;
+use waraq::menu::{Item, ItemRole, Platforms};
 
 use crate::i18n::LangExt as _;
 
 /// `label` running `id`, and with Shift+Alt held as it is chosen, `id` within the selected object's group.
 fn within_group(label: &'static str, id: &'static str) -> Node {
-    let held = craft::keymap::Mods { cmd: false, ctrl: false, alt: true, shift: true };
-    let group = craft::ui::menu::Alternate::new(held, CommandRef::with_params(id, json!({ "scope": "group" })));
+    let held = waraq::keymap::Mods { cmd: false, ctrl: false, alt: true, shift: true };
+    let group = waraq::ui::menu::Alternate::new(held, CommandRef::with_params(id, json!({ "scope": "group" })));
     Node::Item(Item::new(CommandRef::with_params(id, serde_json::Value::Null), label).alternate(group))
 }
 
-/// The in-window and native menu tree. The in-window bar skips the VectorCraft menu (see
+/// The in-window and native menu tree. The in-window bar skips the VectorWaraq menu (see
 /// `menu_bar`); the native Mac bar is composed from the whole tree (see `native_menu`).
 /// `english_names` is Preferences › Type › Show Font Names in English (the Type → Font labels
 /// follow it; tests use the default `true`).
@@ -35,7 +35,7 @@ pub struct Listed {
 
 impl Listed {
     /// The names `app` holds now.
-    pub fn of(app: &crate::VectorcraftApp) -> Listed {
+    pub fn of(app: &crate::VectorwaraqApp) -> Listed {
         Listed {
             workspaces: app.ui.workspaces.set.saved.iter().map(|w| w.name.clone()).collect(),
             toolbars: app.ui.custom_toolbars.iter().map(|b| b.name.clone()).collect(),
@@ -308,7 +308,7 @@ fn built_in_tree(english_names: bool, listed: &Listed) -> Vec<(&'static str, Vec
                                 "unpaintedObjects": true,
                                 "emptyTextPaths": true,
                                 "hairlineSlivers": false,
-                                "sliverWidth": vectorcraft_engine::HAIRLINE_SLIVER_WIDTH
+                                "sliverWidth": vectorwaraq_engine::HAIRLINE_SLIVER_WIDTH
                             }),
                         ),
                     ],
@@ -593,7 +593,7 @@ fn built_in_tree(english_names: bool, listed: &Listed) -> Vec<(&'static str, Vec
                         c("Clipping Masks", "select.object.clippingMasks"),
                         c("Slices", "select.object.slices"),
                         c("Stray Points", "select.object.strayPoints"),
-                        cp("Hairline Slivers…", "select.object.hairlineSlivers", json!({"width": vectorcraft_engine::HAIRLINE_SLIVER_WIDTH})),
+                        cp("Hairline Slivers…", "select.object.hairlineSlivers", json!({"width": vectorwaraq_engine::HAIRLINE_SLIVER_WIDTH})),
                         c("Open Paths", "select.object.openPaths"),
                         c("Not Aligned to Pixel Grid", "select.object.notAlignedToPixelGrid"),
                         Sep,
@@ -919,7 +919,7 @@ fn not_mac() -> Platforms {
 /// The application menu, shown on macOS only: About and Discord, and the Settings pages, Language
 /// and Appearance the Mac layout places by their roles.
 fn app_menu() -> Vec<Node> {
-    let settings: Vec<Node> = vectorcraft_engine::cmd::prefscmds::PREF_CATEGORIES
+    let settings: Vec<Node> = vectorwaraq_engine::cmd::prefscmds::PREF_CATEGORIES
         .iter()
         // Only the first page carries Preferences' shortcut, which the menus' model gives it from the keymap.
         .map(|page| {

@@ -8,17 +8,17 @@
 use std::cell::{RefCell, RefMut};
 use std::rc::Rc;
 
-use craft::ui::testing::{Fixture, Target};
+use waraq::ui::testing::{Fixture, Target};
 use egui::{Key, Modifiers, Pos2, Rect, Ui, Vec2, vec2};
 use serde_json::json;
-use vectorcraft_doc::text::TextKind;
-use vectorcraft_doc::{NodeId, NodeKind};
-use vectorcraft_engine::Session;
-use vectorcraft_geom::Point;
+use vectorwaraq_doc::text::TextKind;
+use vectorwaraq_doc::{NodeId, NodeKind};
+use vectorwaraq_engine::Session;
+use vectorwaraq_geom::Point;
 
 use crate::canvas::task_bar::{Offer, chip_paints, images_with_other_art, offered};
 use crate::dialogs::simplify_slider::StripKind;
-use crate::{VectorcraftApp, canvas};
+use crate::{VectorwaraqApp, canvas};
 
 /// The bar's access name, as the framework's `TaskBar` gives it.
 pub(crate) const BAR: &str = "Contextual Task Bar";
@@ -29,14 +29,14 @@ const CANVAS_ROOM: Vec2 = vec2(1000.0, 700.0);
 /// An app shown in a framework fixture. The fixture's closure owns what it shows, so the app lives in
 /// an `Rc<RefCell<..>>` that [`driven`] moves it into and back out of.
 pub(crate) struct Rig {
-    app: Rc<RefCell<VectorcraftApp>>,
+    app: Rc<RefCell<VectorwaraqApp>>,
     /// The fixture, for the input a test sends beyond a click.
     pub(crate) fx: Fixture,
 }
 
 impl Rig {
     /// The shown app, for commands and reads between frames.
-    pub(crate) fn app(&self) -> RefMut<'_, VectorcraftApp> {
+    pub(crate) fn app(&self) -> RefMut<'_, VectorwaraqApp> {
         self.app.borrow_mut()
     }
 
@@ -140,8 +140,8 @@ impl Rig {
 }
 
 /// Shows `show` in a fixture of `room` for the length of `f`; the test keeps its own `app`.
-pub(super) fn driven<R>(app: &mut VectorcraftApp, room: Vec2, show: fn(&mut VectorcraftApp, &mut Ui), f: impl FnOnce(&mut Rig) -> R) -> R {
-    let held = Rc::new(RefCell::new(std::mem::replace(app, VectorcraftApp::new(Session::new(), Default::default()))));
+pub(super) fn driven<R>(app: &mut VectorwaraqApp, room: Vec2, show: fn(&mut VectorwaraqApp, &mut Ui), f: impl FnOnce(&mut Rig) -> R) -> R {
+    let held = Rc::new(RefCell::new(std::mem::replace(app, VectorwaraqApp::new(Session::new(), Default::default()))));
     let shown = Rc::clone(&held);
     let mut fx = Fixture::new(move |ui| show(&mut shown.borrow_mut(), ui));
     fx.room(room);
@@ -159,7 +159,7 @@ pub(super) fn driven<R>(app: &mut VectorcraftApp, room: Vec2, show: fn(&mut Vect
 }
 
 /// [`driven`] on the canvas.
-pub(crate) fn on_canvas<R>(app: &mut VectorcraftApp, f: impl FnOnce(&mut Rig) -> R) -> R {
+pub(crate) fn on_canvas<R>(app: &mut VectorwaraqApp, f: impl FnOnce(&mut Rig) -> R) -> R {
     driven(
         app,
         CANVAS_ROOM,
@@ -170,8 +170,8 @@ pub(crate) fn on_canvas<R>(app: &mut VectorcraftApp, f: impl FnOnce(&mut Rig) ->
     )
 }
 
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app
 }
@@ -180,21 +180,21 @@ fn id(v: serde_json::Value) -> u64 {
     v["id"].as_u64().unwrap()
 }
 
-fn kind(app: &VectorcraftApp, id: u64) -> NodeKind {
+fn kind(app: &VectorwaraqApp, id: u64) -> NodeKind {
     app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind.clone()
 }
 
-fn select(app: &mut VectorcraftApp, ids: &[u64]) {
+fn select(app: &mut VectorwaraqApp, ids: &[u64]) {
     app.run("select.set", json!({"ids": ids})).unwrap();
 }
 
 /// Clicks the canvas's node named `name`.
-pub(crate) fn click(app: &mut VectorcraftApp, name: &str) {
+pub(crate) fn click(app: &mut VectorwaraqApp, name: &str) {
     on_canvas(app, |rig| rig.click(name));
 }
 
 /// The bar's offer once the canvas is laid out.
-pub(crate) fn offer(app: &mut VectorcraftApp) -> Option<Offer> {
+pub(crate) fn offer(app: &mut VectorwaraqApp) -> Option<Offer> {
     on_canvas(app, |rig| {
         rig.fx.settle();
         offered(&mut rig.app())
@@ -216,13 +216,13 @@ fn names_of(o: &Offer) -> Vec<&str> {
 }
 
 /// Turns the bar's action or chip `action` on or off (`window.taskBar.actions`).
-fn show_action(app: &mut VectorcraftApp, action: &str, visible: bool) {
+fn show_action(app: &mut VectorwaraqApp, action: &str, visible: bool) {
     let r = app.run("window.taskBar.actions", json!({"action": action, "visible": visible})).unwrap();
     assert_eq!(r, json!({"action": action, "visible": visible}));
 }
 
 /// A table row: a setup, and what the bar then offers (`None`: no bar).
-type Setup = Box<dyn Fn(&mut VectorcraftApp)>;
+type Setup = Box<dyn Fn(&mut VectorwaraqApp)>;
 
 struct Row {
     case: String,
@@ -236,11 +236,11 @@ struct Expect {
     fonts: Option<bool>,
 }
 
-fn row(case: impl Into<String>, setup: impl Fn(&mut VectorcraftApp) + 'static, has: &'static [&'static str], lacks: &'static [&'static str]) -> Row {
+fn row(case: impl Into<String>, setup: impl Fn(&mut VectorwaraqApp) + 'static, has: &'static [&'static str], lacks: &'static [&'static str]) -> Row {
     Row { case: case.into(), setup: Box::new(setup), expect: Some(Expect { has, lacks, fonts: None }) }
 }
 
-fn without(case: impl Into<String>, setup: impl Fn(&mut VectorcraftApp) + 'static) -> Row {
+fn without(case: impl Into<String>, setup: impl Fn(&mut VectorwaraqApp) + 'static) -> Row {
     Row { case: case.into(), setup: Box::new(setup), expect: None }
 }
 
@@ -285,23 +285,23 @@ fn check(rows: Vec<Row>) {
     }
 }
 
-fn two_shapes(app: &mut VectorcraftApp) -> [u64; 2] {
+fn two_shapes(app: &mut VectorwaraqApp) -> [u64; 2] {
     let a = id(app.run("shape.rectangle", json!({"x": 40, "y": 40, "width": 120, "height": 100})).unwrap());
     let b = id(app.run("shape.ellipse", json!({"x": 70, "y": 60, "width": 50, "height": 50})).unwrap());
     [a, b]
 }
 
-fn open_line(app: &mut VectorcraftApp) -> u64 {
+fn open_line(app: &mut VectorwaraqApp) -> u64 {
     id(app.run("path.create", json!({"anchors": [{"x": 50, "y": 200}, {"x": 150, "y": 80}, {"x": 250, "y": 200}]})).unwrap())
 }
 
-fn compound(app: &mut VectorcraftApp) -> u64 {
+fn compound(app: &mut VectorwaraqApp) -> u64 {
     let ids = two_shapes(app);
     select(app, &ids);
     id(app.run("object.compoundPath.make", json!({})).unwrap())
 }
 
-fn clipping_group(app: &mut VectorcraftApp) -> u64 {
+fn clipping_group(app: &mut VectorwaraqApp) -> u64 {
     let ids = two_shapes(app);
     select(app, &ids);
     let g = id(app.run("object.clippingMask.make", json!({})).unwrap());
@@ -310,7 +310,7 @@ fn clipping_group(app: &mut VectorcraftApp) -> u64 {
 }
 
 /// Type on a path, along an open line or around a closed circle.
-fn path_type(app: &mut VectorcraftApp, closed: bool) -> u64 {
+fn path_type(app: &mut VectorwaraqApp, closed: bool) -> u64 {
     let (d, at) =
         if closed { ("M100 300 A100 100 0 1 1 300 300 A100 100 0 1 1 100 300 Z", json!([90, 300])) } else { ("M60 150 L340 150", json!([60, 150])) };
     let path = id(app.run("path.create", json!({ "d": d })).unwrap());
@@ -318,7 +318,7 @@ fn path_type(app: &mut VectorcraftApp, closed: bool) -> u64 {
 }
 
 /// Puts type `t` in a thread with a new frame, then selects it alone.
-fn thread(app: &mut VectorcraftApp, t: u64) {
+fn thread(app: &mut VectorwaraqApp, t: u64) {
     let frame = id(app.run("shape.rectangle", json!({"x": 60, "y": 300, "width": 200, "height": 100})).unwrap());
     select(app, &[t, frame]);
     app.run("text.thread.create", json!({})).unwrap();
@@ -326,10 +326,10 @@ fn thread(app: &mut VectorcraftApp, t: u64) {
 }
 
 /// Places a 2 by 2 pixel image from `dir` and returns its id.
-fn place_image(app: &mut VectorcraftApp, dir: &crate::tests_folder::Folder) -> u64 {
+fn place_image(app: &mut VectorwaraqApp, dir: &crate::tests_folder::Folder) -> u64 {
     let raw = [0u8, 128, 255, 255].repeat(4);
-    let image = craft_image_codecs::Image::from_raw(2, 2, craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, raw).unwrap();
-    let png = craft_image_codecs::encode(&image, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap();
+    let image = waraq_image_codecs::Image::from_raw(2, 2, waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, raw).unwrap();
+    let png = waraq_image_codecs::encode(&image, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap();
     let path = dir.file("tile.png", &png);
     app.services.read = Some(Box::new(|p: &str| std::fs::read(p).map_err(|e| e.to_string())));
     app.run("file.place", json!({"path": path, "link": false})).unwrap();
@@ -339,7 +339,7 @@ fn place_image(app: &mut VectorcraftApp, dir: &crate::tests_folder::Folder) -> u
 }
 
 /// An image selected with a new ellipse.
-fn image_with_art(app: &mut VectorcraftApp) {
+fn image_with_art(app: &mut VectorwaraqApp) {
     let dir = crate::tests_folder::Folder::new("ui-taskbar-rows");
     let img = place_image(app, &dir);
     let shape = id(app.run("shape.ellipse", json!({"x": 150, "y": 100, "width": 60, "height": 60})).unwrap());
@@ -348,7 +348,7 @@ fn image_with_art(app: &mut VectorcraftApp) {
 
 /// Whether the bar offers Make Clipping Mask, worked out by counting the selected images: some of
 /// the selected ids, but not all, are images.
-fn mixed_by_count(st: &vectorcraft_engine::DocState) -> bool {
+fn mixed_by_count(st: &vectorwaraq_engine::DocState) -> bool {
     let n = st.selection.len();
     let images = st.selection.objects.iter().filter_map(|id| st.doc.node(*id)).filter(|o| matches!(o.kind, NodeKind::Image(_))).count();
     images > 0 && images < n
@@ -356,7 +356,7 @@ fn mixed_by_count(st: &vectorcraft_engine::DocState) -> bool {
 
 /// Sets the selected objects and anchors directly, as no command can select an id with no object,
 /// and moves the document's revision as every selection change does.
-fn set_selection(app: &mut VectorcraftApp, ids: &[u64], anchors: &[u64]) {
+fn set_selection(app: &mut VectorwaraqApp, ids: &[u64], anchors: &[u64]) {
     let st = app.session.active_mut().unwrap();
     st.selection.objects = ids.iter().map(|i| NodeId(*i)).collect();
     st.selection.anchors = anchors.iter().map(|i| (NodeId(*i), [(0, 0)].into_iter().collect())).collect();
@@ -364,21 +364,21 @@ fn set_selection(app: &mut VectorcraftApp, ids: &[u64], anchors: &[u64]) {
 }
 
 /// The path's anchors (its first subpath).
-fn anchors(app: &VectorcraftApp, id: u64) -> Vec<vectorcraft_geom::Anchor> {
+fn anchors(app: &VectorwaraqApp, id: u64) -> Vec<vectorwaraq_geom::Anchor> {
     match kind(app, id) {
         NodeKind::Path { path, .. } => path.subpaths[0].anchors.to_vec(),
         k => panic!("not a path: {k:?}"),
     }
 }
 
-fn live(app: &VectorcraftApp, id: u64) -> vectorcraft_doc::LiveShape {
+fn live(app: &VectorwaraqApp, id: u64) -> vectorwaraq_doc::LiveShape {
     match kind(app, id) {
         NodeKind::Path { live: Some(l), .. } => *l,
         k => panic!("not a live shape: {k:?}"),
     }
 }
 
-fn locked(app: &VectorcraftApp, id: u64) -> bool {
+fn locked(app: &VectorwaraqApp, id: u64) -> bool {
     app.session.active().unwrap().doc.node(NodeId(id)).unwrap().locked
 }
 
@@ -397,7 +397,7 @@ const TYPE_TOOLS: [&str; 6] = ["type", "areaType", "typeOnPath", "verticalType",
 
 /// Draw with `tool` by dragging across the canvas from the document point `from` to `to`, and return
 /// whether the task bar showed partway through the drag.
-fn drag_with(app: &mut VectorcraftApp, tool: &str, from: (f64, f64), to: (f64, f64)) -> bool {
+fn drag_with(app: &mut VectorwaraqApp, tool: &str, from: (f64, f64), to: (f64, f64)) -> bool {
     app.run("tool.select", json!({ "tool": tool })).unwrap();
     on_canvas(app, |rig| {
         rig.fx.settle();
@@ -411,16 +411,16 @@ fn drag_with(app: &mut VectorcraftApp, tool: &str, from: (f64, f64), to: (f64, f
 }
 
 /// Point type "Hello" at 20 pt, made with `tool` and edited by it as after a click with it.
-fn edited_type(app: &mut VectorcraftApp, tool: &str) -> u64 {
+fn edited_type(app: &mut VectorwaraqApp, tool: &str) -> u64 {
     app.run("tool.select", json!({ "tool": tool })).unwrap();
     let t = id(app.run("text.create", json!({"x": 60, "y": 80, "text": "Hello", "size": 20})).unwrap());
-    app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    app.session.apply_actions(vec![vectorwaraq_tools::Action::Notify("text.editNew".into())]).unwrap();
     assert!(crate::panels::character::text_editing(app).is_some(), "{tool} edits the type");
     t
 }
 
 /// The size of each run of type `t`, with its text.
-fn sizes(app: &VectorcraftApp, t: u64) -> Vec<(String, f64)> {
+fn sizes(app: &VectorwaraqApp, t: u64) -> Vec<(String, f64)> {
     match kind(app, t) {
         NodeKind::Text(t) => t.runs.iter().map(|r| (r.text.clone(), r.style.size)).collect(),
         k => panic!("{k:?}"),
@@ -430,18 +430,18 @@ fn sizes(app: &VectorcraftApp, t: u64) -> Vec<(String, f64)> {
 #[test]
 fn selection_kinds_offer_their_actions() {
     let basic = |command: &'static str, params: serde_json::Value| {
-        move |app: &mut VectorcraftApp| {
+        move |app: &mut VectorwaraqApp| {
             let s = id(app.run(command, params.clone()).unwrap());
             select(app, &[s]);
         }
     };
-    let rects = |app: &mut VectorcraftApp| {
+    let rects = |app: &mut VectorwaraqApp| {
         let a = id(app.run("shape.rectangle", json!({"x": 20, "y": 20, "width": 30, "height": 30})).unwrap());
         let b = id(app.run("shape.ellipse", json!({"x": 60, "y": 20, "width": 30, "height": 30})).unwrap());
         select(app, &[a, b]);
     };
     let shape = || json!({"x": 40, "y": 40, "width": 80, "height": 60});
-    let direct_whole = |app: &mut VectorcraftApp| {
+    let direct_whole = |app: &mut VectorwaraqApp| {
         let l = open_line(app);
         app.run("tool.select", json!({"tool": "directSelection"})).unwrap();
         select(app, &[l]);
@@ -546,7 +546,7 @@ fn selection_kinds_offer_their_actions() {
                 let s = id(app.run("shape.star", json!({"cx": 300, "cy": 150, "radius1": 40})).unwrap());
                 select(app, &[s]);
                 app.run("object.setLiveShape", json!({"radius": 4})).unwrap();
-                assert!(matches!(live(app, s), vectorcraft_doc::LiveShape::Star { radii, .. } if !radii.is_empty()));
+                assert!(matches!(live(app, s), vectorwaraq_doc::LiveShape::Star { radii, .. } if !radii.is_empty()));
             },
             &["lock"],
             &["shapeProperties"],
@@ -587,7 +587,7 @@ fn selection_kinds_offer_their_actions() {
 #[test]
 fn type_offers_its_actions_and_font_controls() {
     let text =
-        |app: &mut VectorcraftApp, y: u32, content: &str| id(app.run("text.create", json!({"x": 60, "y": y, "text": content, "size": 20})).unwrap());
+        |app: &mut VectorwaraqApp, y: u32, content: &str| id(app.run("text.create", json!({"x": 60, "y": y, "text": content, "size": 20})).unwrap());
     let mut rows = vec![
         row(
             "point type",
@@ -724,7 +724,7 @@ struct Scene {
     text: u64,
 }
 
-fn scene(app: &mut VectorcraftApp) -> Scene {
+fn scene(app: &mut VectorwaraqApp) -> Scene {
     let rect = id(app.run("shape.rectangle", json!({"x": 20, "y": 20, "width": 30, "height": 30})).unwrap());
     let ellipse = id(app.run("shape.ellipse", json!({"x": 60, "y": 20, "width": 30, "height": 30})).unwrap());
     let c = id(app.run("shape.rectangle", json!({"x": 20, "y": 250, "width": 30, "height": 30})).unwrap());
@@ -779,7 +779,7 @@ fn tools_offer_their_bar_or_none() {
     }));
     // The Smooth tool's bar is for a path it can smooth.
     let smooth = |ids: fn(u64, u64, u64) -> Vec<u64>| {
-        move |app: &mut VectorcraftApp| {
+        move |app: &mut VectorwaraqApp| {
             let path = id(app.run("shape.ellipse", json!({"x": 60, "y": 60, "width": 120, "height": 80})).unwrap());
             let line = id(app.run("shape.line", json!({"x1": 150, "y1": 200, "x2": 300, "y2": 240})).unwrap());
             let text = id(app.run("text.create", json!({"x": 220, "y": 60, "text": "Type"})).unwrap());
@@ -844,9 +844,9 @@ fn tools_offer_their_bar_or_none() {
     );
 
     // The Artboard tool offers the artboards' actions under the selected one, the Selection tool the object's.
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "artboards": 3})).unwrap();
-    let labels = |app: &mut VectorcraftApp| offer(app).map(|o| o.actions.iter().map(|a| a.0).collect::<Vec<_>>()).unwrap_or_default();
+    let labels = |app: &mut VectorwaraqApp| offer(app).map(|o| o.actions.iter().map(|a| a.0).collect::<Vec<_>>()).unwrap_or_default();
     app.select_tool("artboard");
     crate::panels::artboards::select(&mut app, 1);
     assert_eq!(labels(&mut app), ["Resize", "Duplicate", "Rearrange", "Export"]);
@@ -867,19 +867,19 @@ fn tools_offer_their_bar_or_none() {
 }
 
 /// Three 200 by 100 pt artboards with the Artboard tool, `selected` selected.
-fn rearrange_app(selected: serde_json::Value) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn rearrange_app(selected: serde_json::Value) -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "artboards": 3})).unwrap();
     app.select_tool("artboard");
     app.session.set_tool_option("selected", &selected);
     app
 }
 
-fn artboard_rects(app: &VectorcraftApp) -> Vec<vectorcraft_geom::Rect> {
+fn artboard_rects(app: &VectorwaraqApp) -> Vec<vectorwaraq_geom::Rect> {
     app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect).collect()
 }
 
-fn undo_steps(app: &VectorcraftApp) -> usize {
+fn undo_steps(app: &VectorwaraqApp) -> usize {
     app.session.active().unwrap().history.undo.len()
 }
 
@@ -1065,7 +1065,7 @@ fn rearrange_waiting_for_a_click_is_dropped_when_its_artboards_are_reordered() {
 /// artboard is locked; a locked artboard beside one already in its cell leaves no such message.
 #[test]
 fn rearrange_says_locked_only_when_every_selected_artboard_is_locked() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     let layout = json!({"layout": "row", "spacing": 10});
     app.run("file.new", json!({"width": 200, "height": 100, "artboards": 3, "artboardLayout": layout})).unwrap();
     app.run("artboard.setProps", json!({"index": 0, "locked": true})).unwrap();
@@ -1096,7 +1096,7 @@ const PANEL_OVER_CANVAS: Rect = Rect::from_min_max(Pos2::new(300.0, 250.0), Pos2
 fn rearrange_is_not_placed_by_a_press_on_a_panel_over_the_canvas() {
     let mut app = rearrange_app(json!([0]));
     let (before, steps) = (artboard_rects(&app), undo_steps(&app));
-    let show = |app: &mut VectorcraftApp, ui: &mut Ui| {
+    let show = |app: &mut VectorwaraqApp, ui: &mut Ui| {
         canvas::show(app, ui);
         egui::Area::new(egui::Id::unique("panel over the canvas")).fixed_pos(PANEL_OVER_CANVAS.min).show(ui.ctx(), |ui| {
             ui.allocate_exact_size(PANEL_OVER_CANVAS.size(), egui::Sense::click_and_drag());
@@ -1220,7 +1220,7 @@ fn type_converts_between_point_and_area_type() {
     let mut app = app();
     let t = id(app.run("text.create", json!({"x": 60, "y": 80, "text": "Hello"})).unwrap());
     select(&mut app, &[t]);
-    let text_kind = |app: &VectorcraftApp| match kind(app, t) {
+    let text_kind = |app: &VectorwaraqApp| match kind(app, t) {
         NodeKind::Text(t) => t.kind.clone(),
         other => panic!("{other:?}"),
     };
@@ -1237,7 +1237,7 @@ fn type_converts_between_point_and_area_type() {
 #[test]
 fn direct_selection_smooth_opens_the_smooth_slider() {
     let kind = |name: &str| if name == "Smooth" { StripKind::Smooth } else { StripKind::Simplify };
-    let is_open = |app: &VectorcraftApp, name: &str| app.object_dialogs.strip.as_ref().is_some_and(|s| s.kind == kind(name));
+    let is_open = |app: &VectorwaraqApp, name: &str| app.object_dialogs.strip.as_ref().is_some_and(|s| s.kind == kind(name));
     for name in ["Smooth", "Simplify"] {
         let mut app = app();
         // A jagged line of 40 anchor points, which Smooth changes at its opening level.
@@ -1302,13 +1302,13 @@ fn a_basic_shape_shows_its_properties_in_place_of_lock() {
 fn the_shape_properties_popup_edits_the_shape() {
     let mut app = app();
     app.run("tool.select", json!({"tool": "selection"})).unwrap();
-    let corners = |app: &VectorcraftApp, id: u64| match live(app, id) {
-        vectorcraft_doc::LiveShape::Rectangle { radii, .. } => radii,
+    let corners = |app: &VectorwaraqApp, id: u64| match live(app, id) {
+        vectorwaraq_doc::LiveShape::Rectangle { radii, .. } => radii,
         l => panic!("{l:?}"),
     };
     let rect = id(app.run("shape.rectangle", json!({"x": 40, "y": 40, "width": 80, "height": 60, "radius": 10})).unwrap());
     select(&mut app, &[rect]);
-    let edit = |app: &mut VectorcraftApp, field: &str, value: &str| {
+    let edit = |app: &mut VectorwaraqApp, field: &str, value: &str| {
         on_canvas(app, |rig| {
             rig.click("Shape Properties");
             rig.type_into(field, value);
@@ -1321,8 +1321,8 @@ fn the_shape_properties_popup_edits_the_shape() {
 
     let ellipse = id(app.run("shape.ellipse", json!({"x": 40, "y": 40, "width": 80, "height": 60})).unwrap());
     select(&mut app, &[ellipse]);
-    let pie = |app: &VectorcraftApp| match live(app, ellipse) {
-        vectorcraft_doc::LiveShape::Ellipse { pie, .. } => pie,
+    let pie = |app: &VectorwaraqApp| match live(app, ellipse) {
+        vectorwaraq_doc::LiveShape::Ellipse { pie, .. } => pie,
         l => panic!("{l:?}"),
     };
     edit(&mut app, "360°", "180");
@@ -1332,8 +1332,8 @@ fn the_shape_properties_popup_edits_the_shape() {
 
     let polygon = id(app.run("shape.polygon", json!({"cx": 100, "cy": 100, "radius": 40, "sides": 6})).unwrap());
     select(&mut app, &[polygon]);
-    let sides = |app: &VectorcraftApp| match live(app, polygon) {
-        vectorcraft_doc::LiveShape::Polygon { sides, .. } => sides,
+    let sides = |app: &VectorwaraqApp| match live(app, polygon) {
+        vectorwaraq_doc::LiveShape::Polygon { sides, .. } => sides,
         l => panic!("{l:?}"),
     };
     edit(&mut app, "6", "5");
@@ -1355,8 +1355,8 @@ fn the_shape_properties_popup_keeps_its_corner_dropdown() {
         assert!(rig.has_text("Polygon Properties:") && rig.has_text("Chamfer"), "the popup and its dropdown");
         rig.click_text("Chamfer", false);
     });
-    let vectorcraft_doc::LiveShape::Polygon { kinds, .. } = live(&app, polygon) else { panic!("not a polygon") };
-    assert!(!kinds.is_empty() && kinds.iter().all(|k| *k == vectorcraft_geom::shapes::CornerKind::Chamfer), "{kinds:?}");
+    let vectorwaraq_doc::LiveShape::Polygon { kinds, .. } = live(&app, polygon) else { panic!("not a polygon") };
+    assert!(!kinds.is_empty() && kinds.iter().all(|k| *k == vectorwaraq_geom::shapes::CornerKind::Chamfer), "{kinds:?}");
 }
 
 /// A rectangle's Corner menu in the popup sets the kind of all four corners in one undo step while
@@ -1364,17 +1364,17 @@ fn the_shape_properties_popup_keeps_its_corner_dropdown() {
 /// menu sets that corner alone.
 #[test]
 fn the_shape_properties_popup_changes_a_rectangle_corner_type() {
-    use vectorcraft_geom::shapes::CornerKind::{Chamfer, Round};
+    use vectorwaraq_geom::shapes::CornerKind::{Chamfer, Round};
     let mut app = app();
     app.run("tool.select", json!({"tool": "selection"})).unwrap();
     app.run("prefs.set", json!({"key": "singleCornerRadius", "value": true})).unwrap();
     let rect = id(app.run("shape.rectangle", json!({"x": 40, "y": 40, "width": 80, "height": 60, "radius": 10})).unwrap());
     select(&mut app, &[rect]);
-    let kinds = |app: &VectorcraftApp| match live(app, rect) {
-        vectorcraft_doc::LiveShape::Rectangle { kinds, radii, .. } => (kinds, radii),
+    let kinds = |app: &VectorwaraqApp| match live(app, rect) {
+        vectorwaraq_doc::LiveShape::Rectangle { kinds, radii, .. } => (kinds, radii),
         l => panic!("{l:?}"),
     };
-    let steps = |app: &VectorcraftApp| app.session.active().unwrap().history.undo.len();
+    let steps = |app: &VectorwaraqApp| app.session.active().unwrap().history.undo.len();
     on_canvas(&mut app, |rig| {
         rig.click("Shape Properties");
         let before = steps(&rig.app());
@@ -1405,7 +1405,7 @@ fn the_shape_properties_popup_changes_a_rectangle_corner_type() {
 }
 
 /// The Transform panel in a room `width` points wide.
-fn on_transform<R>(app: &mut VectorcraftApp, width: f32, f: impl FnOnce(&mut Rig) -> R) -> R {
+fn on_transform<R>(app: &mut VectorwaraqApp, width: f32, f: impl FnOnce(&mut Rig) -> R) -> R {
     driven(
         app,
         vec2(width, 700.0),
@@ -1420,7 +1420,7 @@ fn on_transform<R>(app: &mut VectorcraftApp, width: f32, f: impl FnOnce(&mut Rig
 /// them, also when the rectangle the panel shows already has it, and leaves a selected polygon as it is.
 #[test]
 fn the_linked_corner_menu_sets_every_selected_rectangle() {
-    use vectorcraft_geom::shapes::CornerKind::{Chamfer, Round};
+    use vectorwaraq_geom::shapes::CornerKind::{Chamfer, Round};
     let mut app = app();
     app.run("prefs.set", json!({"key": "singleCornerRadius", "value": true})).unwrap();
     let a = id(app.run("shape.rectangle", json!({"x": 20, "y": 20, "width": 80, "height": 60, "radius": 8})).unwrap());
@@ -1428,8 +1428,8 @@ fn the_linked_corner_menu_sets_every_selected_rectangle() {
     let polygon = id(app.run("shape.polygon", json!({"cx": 200, "cy": 200, "radius": 40, "sides": 6})).unwrap());
     app.run("object.setLiveShape", json!({"ids": [a], "kind": "chamfer"})).unwrap();
     select(&mut app, &[a, b, polygon]);
-    let kinds = |app: &VectorcraftApp, id: u64| match live(app, id) {
-        vectorcraft_doc::LiveShape::Rectangle { kinds, .. } => kinds,
+    let kinds = |app: &VectorwaraqApp, id: u64| match live(app, id) {
+        vectorwaraq_doc::LiveShape::Rectangle { kinds, .. } => kinds,
         l => panic!("{l:?}"),
     };
     let steps = app.session.active().unwrap().history.undo.len();
@@ -1438,7 +1438,7 @@ fn the_linked_corner_menu_sets_every_selected_rectangle() {
         rig.click_text("Chamfer", true);
     });
     assert_eq!((kinds(&app, a), kinds(&app, b)), ([Chamfer; 4], [Chamfer; 4]));
-    let vectorcraft_doc::LiveShape::Polygon { kinds: sides, .. } = live(&app, polygon) else { panic!("not a polygon") };
+    let vectorwaraq_doc::LiveShape::Polygon { kinds: sides, .. } = live(&app, polygon) else { panic!("not a polygon") };
     assert!(sides.iter().all(|k| *k == Round), "the polygon keeps its corners: {sides:?}");
     assert_eq!(app.session.active().unwrap().history.undo.len(), steps + 1, "one undo step");
     app.run("edit.undo", json!({})).unwrap();
@@ -1456,9 +1456,9 @@ fn an_unlinked_corner_radius_leaves_other_selected_shapes() {
     select(&mut app, &[rect, polygon]);
     // The top left corner's field is the first that shows the radius.
     on_transform(&mut app, 300.0, |rig| rig.type_into("7 pt", "15"));
-    let vectorcraft_doc::LiveShape::Rectangle { radii, .. } = live(&app, rect) else { panic!("not a rectangle") };
+    let vectorwaraq_doc::LiveShape::Rectangle { radii, .. } = live(&app, rect) else { panic!("not a rectangle") };
     assert_eq!(radii, [15.0, 7.0, 7.0, 7.0]);
-    let vectorcraft_doc::LiveShape::Polygon { radii, .. } = live(&app, polygon) else { panic!("not a polygon") };
+    let vectorwaraq_doc::LiveShape::Polygon { radii, .. } = live(&app, polygon) else { panic!("not a polygon") };
     assert!(radii.iter().all(|r| *r == 0.0), "the polygon keeps its corners: {radii:?}");
 }
 
@@ -1519,8 +1519,8 @@ fn shape_tool_bar_retargets_after_another_shape_and_undo() {
     let mut app = app();
     app.run("tool.select", json!({"tool": "ellipse"})).unwrap();
     let rect = id(app.run("shape.rectangle", json!({"x": 40, "y": 40, "width": 80, "height": 60, "radius": 10})).unwrap());
-    let corners = |app: &VectorcraftApp| match live(app, rect) {
-        vectorcraft_doc::LiveShape::Rectangle { radii, .. } => radii,
+    let corners = |app: &VectorwaraqApp| match live(app, rect) {
+        vectorwaraq_doc::LiveShape::Rectangle { radii, .. } => radii,
         l => panic!("{l:?}"),
     };
     on_canvas(&mut app, |rig| {
@@ -1621,7 +1621,7 @@ fn the_smooth_tools_fidelity_label_is_one_line_beside_its_field() {
     on_canvas(&mut app, |rig| {
         let fx = rig.settle();
         let tree = fx.tree();
-        let labels = tree.with_role(craft::ui::contract::Role::LABEL);
+        let labels = tree.with_role(waraq::ui::contract::Role::LABEL);
         assert!(labels.iter().any(|key| tree.name_of(*key) == Some("Fidelity:")), "the label is in the access tree");
         let run = |text: &str| fx.texts().iter().find(|t| t.text == text).cloned().unwrap_or_else(|| panic!("no `{text}` painted"));
         let (label, value) = (run("Fidelity:"), run(&crate::tests::regional_text("2.50 px")));
@@ -1816,7 +1816,7 @@ fn the_task_bar_follows_edits_and_undo() {
 
     let rect = id(app.run("shape.rectangle", json!({"x": 40, "y": 40, "width": 80, "height": 60, "radius": 10})).unwrap());
     select(&mut app, &[rect]);
-    let radius = |app: &mut VectorcraftApp, shown: &str, other: &str| {
+    let radius = |app: &mut VectorwaraqApp, shown: &str, other: &str| {
         on_canvas(app, |rig| {
             rig.click("Shape Properties");
             assert!(rig.has_text(shown) && !rig.has_text(other), "{shown} replaces {other}");
@@ -2000,13 +2000,13 @@ fn more_options_rows_read_as_their_commands() {
     assert!(app.ui.task_bar_place.place.pinned, "Pin Bar Position pins the bar");
 }
 
-/// Outside English, a bar's word takes VectorCraft's translation where its catalog has one and the framework's
+/// Outside English, a bar's word takes VectorWaraq's translation where its catalog has one and the framework's
 /// otherwise; a command that does not exist leaves its row to the framework.
 #[test]
 fn bar_words_keep_the_framework_translation_without_a_catalog_row() {
     use crate::i18n::LangExt as _;
-    use craft::i18n::WordSet as _;
-    use craft::ui::canvas_controls::CanvasControlWords;
+    use waraq::i18n::WordSet as _;
+    use waraq::ui::canvas_controls::CanvasControlWords;
     let word = |id: &str| CanvasControlWords::word(id).unwrap_or_else(|| panic!("no word {id}"));
     let de = crate::i18n::Lang::from_code("de").unwrap();
     let rows = canvas::task_bar::bar_words(de, "Move Bar", "Hide Bar", "window.taskBar.pin", "no.such.command");
@@ -2030,7 +2030,7 @@ fn bar_words_keep_the_framework_translation_without_a_catalog_row() {
 #[test]
 fn every_action_the_bar_offers_can_be_turned_off() {
     let dir = crate::tests_folder::Folder::new("ui-taskbar-actions");
-    type Setup<'a> = Box<dyn Fn(&mut VectorcraftApp) + 'a>;
+    type Setup<'a> = Box<dyn Fn(&mut VectorwaraqApp) + 'a>;
     let cases: Vec<(&str, Setup, &[&str])> = vec![
         (
             "an open path",
@@ -2210,9 +2210,9 @@ fn every_action_the_bar_offers_can_be_turned_off() {
 /// paints its own border.
 #[test]
 fn the_bar_is_outlined_in_the_accent_on_its_surface() {
-    use craft::theme::Tokens;
-    use craft::ui::runtime::env::Env;
-    use craft::ui::style::{UiTokens, rgba_color};
+    use waraq::theme::Tokens;
+    use waraq::ui::runtime::env::Env;
+    use waraq::ui::style::{UiTokens, rgba_color};
 
     let mut tokens = None;
     crate::testing::ui_context().run_ui(Default::default(), |ui| tokens = Some(Tokens::clone(Env::of(ui).tokens.tokens()))).textures_delta.clear();

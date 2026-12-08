@@ -4,8 +4,8 @@ use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
 use serde_json::json;
-use vectorcraft_doc::{NodeId, Selection};
-use vectorcraft_engine::{EngineError, Session};
+use vectorwaraq_doc::{NodeId, Selection};
+use vectorwaraq_engine::{EngineError, Session};
 
 fn compound() -> (Session, NodeId, NodeId, NodeId) {
     let mut s = Session::new();
@@ -325,7 +325,7 @@ fn cut_of_many_objects_takes_them_all_out_of_the_selection() {
 /// in one process, 7 times each, and the two results are compared field by field. It also times
 /// Cut of every object, with Undo between the runs. Ignored by default; it prints its timings and
 /// sets no bound on them:
-/// `cargo test --release -p vectorcraft-engine --test it clear_selection_perf -- --ignored --nocapture`.
+/// `cargo test --release -p vectorwaraq-engine --test it clear_selection_perf -- --ignored --nocapture`.
 #[test]
 #[ignore = "a benchmark: run with --ignored --nocapture"]
 fn clear_selection_perf() {
@@ -337,11 +337,11 @@ fn clear_selection_perf() {
         d[d.len() / 2].as_secs_f64() * 1000.0
     }
     for n in [2_000_i64, 20_000, 50_000] {
-        let mut b = vectorcraft_testkit::fixtures::DocBuilder::new(4000.0, 4000.0);
+        let mut b = vectorwaraq_testkit::fixtures::DocBuilder::new(4000.0, 4000.0);
         let r: Vec<NodeId> = (0..n)
             .map(|i| {
                 let (x, y) = ((i % 400) as f64 * 10.0, (i / 400) as f64 * 10.0);
-                b.rect(vectorcraft_geom::Rect::new(x, y, x + 8.0, y + 8.0), vectorcraft_color::Color::rgb(0.2, 0.4, 0.6), |_| {})
+                b.rect(vectorwaraq_geom::Rect::new(x, y, x + 8.0, y + 8.0), vectorwaraq_color::Color::rgb(0.2, 0.4, 0.6), |_| {})
             })
             .collect();
         let doc = b.build();
@@ -377,8 +377,8 @@ fn clear_selection_perf() {
             );
         }
         let mut s = Session::new();
-        let data = vectorcraft_format::base64_encode(&vectorcraft_format::save(&doc, false));
-        s.execute("document.open", &json!({"name": "perf.vectorcraft", "dataBase64": data})).unwrap();
+        let data = vectorwaraq_format::base64_encode(&vectorwaraq_format::save(&doc, false));
+        s.execute("document.open", &json!({"name": "perf.vectorwaraq", "dataBase64": data})).unwrap();
         s.execute("select.all", &json!({})).unwrap();
         let mut cut = Vec::new();
         for _ in 0..7 {

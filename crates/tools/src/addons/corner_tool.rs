@@ -11,10 +11,10 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, LiveCorners, NodeId, NodeKind};
-use vectorcraft_geom::corners::Corner;
-use vectorcraft_geom::shapes::CornerKind;
-use vectorcraft_geom::{Affine, Point, Rect};
+use vectorwaraq_doc::{Document, LiveCorners, NodeId, NodeKind};
+use vectorwaraq_geom::corners::Corner;
+use vectorwaraq_geom::shapes::CornerKind;
+use vectorwaraq_geom::{Affine, Point, Rect};
 
 use crate::builder::HIGHLIGHT_RED;
 use crate::{Action, Cursor, Mods, Overlay, PointerEvent, PointerKind, Tool, ToolContext, ToolKey};

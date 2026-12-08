@@ -1,8 +1,8 @@
-use super::{VectorcraftApp, io, place};
+use super::{VectorwaraqApp, io, place};
 use crate::services::Inbox;
-use craft::host::{Host, PendingPick, PickKind};
+use waraq::host::{Host, PendingPick, PickKind};
 
-impl VectorcraftApp {
+impl VectorwaraqApp {
     /// The oldest pick the file service has not answered, the one on screen.
     fn pending_pick(&self) -> Option<PendingPick> {
         Host::try_of_ctx(self.ui_ctx.as_ref()?)?.files().pending_pick()

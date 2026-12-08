@@ -1,5 +1,5 @@
-use craft::automation::actions::ActionList;
-use craft::keymap::{Chord, Platform};
+use waraq::automation::actions::ActionList;
+use waraq::keymap::{Chord, Platform};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -61,7 +61,7 @@ pub fn key_error(key: FunctionKey) -> Option<String> {
     if platform == Platform::Windows && (key.key == 1 || key.cmd && !key.shift && matches!(key.key, 4 | 6)) {
         return Some(format!("{} cannot be used on Windows", key.text()));
     }
-    if craft::keymap::reserved::system(platform).contains(&chord) {
+    if waraq::keymap::reserved::system(platform).contains(&chord) {
         return Some(format!("{} is reserved by the system", key.text()));
     }
     None

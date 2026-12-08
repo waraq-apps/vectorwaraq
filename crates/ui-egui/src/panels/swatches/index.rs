@@ -4,9 +4,9 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
-use vectorcraft_color::swatch::{REGISTRATION, registration};
-use vectorcraft_color::{Swatch, SwatchGroup};
-use vectorcraft_doc::{Document, Shared};
+use vectorwaraq_color::swatch::{REGISTRATION, registration};
+use vectorwaraq_color::{Swatch, SwatchGroup};
+use vectorwaraq_doc::{Document, Shared};
 
 /// The swatches and color groups of one version of a document's swatch lists, by name. A name that several swatches
 /// hold finds the swatch [`Document::swatch`] finds: the first in [`Document::swatches_iter`] order.

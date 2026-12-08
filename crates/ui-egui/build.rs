@@ -77,7 +77,7 @@ fn pack_catalogs() -> Result<(), String> {
 
 /// The translation of a catalog's first `@id language.name` row, or `""` when there is none, the
 /// catalog is not UTF-8, or the translation is empty or holds a tab, a `\` escape, a control
-/// character or U+FEFF (left for `craft-i18n` to read from the catalog).
+/// character or U+FEFF (left for `waraq-i18n` to read from the catalog).
 fn language_name(text: &[u8]) -> String {
     let text = std::str::from_utf8(text).unwrap_or("");
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);

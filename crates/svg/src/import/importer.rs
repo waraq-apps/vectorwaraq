@@ -7,9 +7,9 @@ use super::{
     StrokeLayer, Vec2, fnv1a, fx, shapes, text, vector_effect,
 };
 use crate::SvgError;
-use craft_svg::tree::usvg;
+use waraq_svg::tree::usvg;
 use kurbo::BezPath;
-use vectorcraft_color::GradientSpread;
+use vectorwaraq_color::GradientSpread;
 
 /// How many clip paths deep (`<clipPath clip-path>`) an object's clip is read.
 const MAX_CLIP_NEST: usize = 16;
@@ -32,7 +32,7 @@ pub(super) struct SymbolMade {
 /// a placeholder): the key of the bytes and the path's. Images of other files that show the same
 /// pixels have keys of their own, and reading one file's pixels in changes that file's images only.
 fn linked_key(bytes: &[u8], path: &str) -> String {
-    format!("img-{:016x}-{}", fnv1a(bytes), vectorcraft_doc::links::hash_bytes(path.as_bytes()))
+    format!("img-{:016x}-{}", fnv1a(bytes), vectorwaraq_doc::links::hash_bytes(path.as_bytes()))
 }
 
 impl Importer {
@@ -213,7 +213,7 @@ impl Importer {
                 let reuse = Reuse::of(doc, &find, &art);
                 self.symbol_names.insert(name.clone(), self.doc.symbols.len());
                 let made = SymbolMade { name: name.clone(), art: without_ids(&art), reuse };
-                self.doc.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: name.clone(), art: Arc::new(art) });
+                self.doc.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: name.clone(), art: Arc::new(art) });
                 self.symbols.insert(sym, made);
                 if !whole || !reuse.allows(xf) {
                     return None;
@@ -423,9 +423,9 @@ impl Importer {
             0.0
         } else {
             let grow = 18.0 / self.doc.raster_ppi();
-            vectorcraft_effects::raster_effects(&n.appearance.effects)
+            vectorwaraq_effects::raster_effects(&n.appearance.effects)
                 .iter()
-                .map(|f| f.outset(bounds) + if matches!(f, vectorcraft_effects::RasterFx::OuterGlow { .. }) { grow } else { 0.0 })
+                .map(|f| f.outset(bounds) + if matches!(f, vectorwaraq_effects::RasterFx::OuterGlow { .. }) { grow } else { 0.0 })
                 .sum()
         };
         let painted = bounds.inflate(reach, reach);
@@ -448,7 +448,7 @@ impl Importer {
     /// luminance is its alpha (images in it keep their colours, with a warning). A mask our export wrote gets its
     /// options back ([`mask_flags`]) and its art without what stands for them: the inverting
     /// filter group and the backdrop rectangle.
-    fn opacity_mask(&mut self, m: &usvg::Mask, ts: Affine, label: &str) -> Option<Box<vectorcraft_doc::OpacityMask>> {
+    fn opacity_mask(&mut self, m: &usvg::Mask, ts: Affine, label: &str) -> Option<Box<vectorwaraq_doc::OpacityMask>> {
         if m.mask().is_some() {
             self.warn(format!("nested mask on {label} ignored"));
         }
@@ -468,7 +468,7 @@ impl Importer {
         }
         let mut children: Vec<Arc<Node>> = nodes.iter().filter_map(|c| self.node(c, ts)).map(Arc::new).collect();
         if m.kind() == usvg::MaskType::Alpha {
-            children.iter_mut().for_each(|c| vectorcraft_doc::node::whiten(Arc::make_mut(c)));
+            children.iter_mut().for_each(|c| vectorwaraq_doc::node::whiten(Arc::make_mut(c)));
             let mut image = false;
             children.iter().for_each(|c| c.walk(&mut |n| image |= matches!(n.kind, NodeKind::Image(_))));
             if image {
@@ -484,7 +484,7 @@ impl Importer {
         // SVG 1.1 §14.4 (https://www.w3.org/TR/SVG11/masking.html#MaskElement): the mask's art
         // counts only inside its region.
         let art = self.region_clipped(art, m.rect(), user)?;
-        let mut mask = vectorcraft_doc::OpacityMask::new(art, clip);
+        let mut mask = vectorwaraq_doc::OpacityMask::new(art, clip);
         mask.invert = invert;
         Some(Box::new(mask))
     }
@@ -751,7 +751,7 @@ impl Importer {
         }
         let (appearance, r) = self.appearance(p, acc);
         // Shared, so a compound path's subpaths don't each copy a gradient's stops.
-        let appearance: vectorcraft_doc::Shared<Appearance> = appearance.into();
+        let appearance: vectorwaraq_doc::Shared<Appearance> = appearance.into();
         let mut n = if path.subpaths.len() > 1 {
             // Multi-subpath SVG paths are compound paths (as in Illustrator).
             let mut children = Vec::with_capacity(path.subpaths.len());
@@ -782,7 +782,7 @@ impl Importer {
         };
         let source = bytes;
         let size = i.size();
-        let (pw, ph) = vectorcraft_doc::header_size(bytes).unwrap_or((size.width().round().max(1.0) as u32, size.height().round().max(1.0) as u32));
+        let (pw, ph) = vectorwaraq_doc::header_size(bytes).unwrap_or((size.width().round().max(1.0) as u32, size.height().round().max(1.0) as u32));
         // A turned CMYK image is stored as the CMYK TIFF of its inks, the size of the PNG usvg got.
         let cmyk = self.files.stored(i.kind());
         let (bytes, mime) = match &cmyk {
@@ -868,7 +868,7 @@ mod tests {
     use crate::import::files::Files;
     use crate::import::text::TextSlots;
     use std::collections::{HashMap, HashSet};
-    use vectorcraft_doc::Document;
+    use vectorwaraq_doc::Document;
 
     #[test]
     fn svg_image_cap_sets_too_many_images_error() {
@@ -1062,7 +1062,7 @@ mod tests {
         let reads = std::sync::atomic::AtomicUsize::new(0);
         let read = |path: &str| {
             reads.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-            path.ends_with("a.png").then(|| (png.clone(), vectorcraft_doc::LinkInfo::new(path)))
+            path.ends_with("a.png").then(|| (png.clone(), vectorwaraq_doc::LinkInfo::new(path)))
         };
         let opts = crate::ImportOptions { folder: Some("/f"), read: Some(&read) };
         for (name, missing) in [("a.png", false), ("gone.png", true)] {
@@ -1114,7 +1114,7 @@ mod tests {
     }
 
     /// The import's time for one PNG data URL shown by many `<use>` elements, hashing every image
-    /// and keeping keys alternating in one process: `cargo test --release -p vectorcraft-svg --lib
+    /// and keeping keys alternating in one process: `cargo test --release -p vectorwaraq-svg --lib
     /// importer::tests::image_key_timing -- --ignored --nocapture`.
     #[test]
     #[ignore = "timing, run by hand"]

@@ -399,7 +399,7 @@ fn ruler_origin_round_trips_without_moving_art() {
     let art = format!("{:?}", s.active().unwrap().doc.layers);
     let out = log(&mut s, "var d = app.activeDocument; vc.log(d.rulerOrigin); d.rulerOrigin = [50, 60]; vc.log(d.rulerOrigin);");
     assert_eq!(out, vec![json!([0, 300]), json!([50, 60])]);
-    assert_eq!(s.active().unwrap().doc.ruler_origin_for(0), vectorcraft_geom::Point::new(50.0, 240.0));
+    assert_eq!(s.active().unwrap().doc.ruler_origin_for(0), vectorwaraq_geom::Point::new(50.0, 240.0));
     assert_eq!(format!("{:?}", s.active().unwrap().doc.layers), art);
     assert!(s.active().unwrap().doc.node(a).is_some());
     let steps = undo_steps(&s);
@@ -411,7 +411,7 @@ fn ruler_origin_round_trips_without_moving_art() {
 /// A window on the document of [`doc`] that shows 300 × 200 pt around (200, 150) at 200%.
 fn window() -> WindowView {
     WindowView {
-        center: vectorcraft_geom::Point::new(200.0, 150.0),
+        center: vectorwaraq_geom::Point::new(200.0, 150.0),
         zoom: 2.0,
         zoom_baseline: 1.0,
         rotation: 0.0,
@@ -509,22 +509,22 @@ fn setting_the_zoom_changes_the_view_without_an_undo_step() {
 #[test]
 fn view_centers_stay_inside_the_canvas_after_coordinate_conversion() {
     let (mut s, ..) = doc();
-    let origin = vectorcraft_geom::Point::new(3.0e6, 3.0e6);
+    let origin = vectorwaraq_geom::Point::new(3.0e6, 3.0e6);
     s.edit("Move Artboard", |d, _| {
-        d.artboards[0].rect = vectorcraft_geom::Rect::from_origin_size(origin, (400.0, 300.0));
+        d.artboards[0].rect = vectorwaraq_geom::Rect::from_origin_size(origin, (400.0, 300.0));
         Ok(())
     })
     .unwrap();
     show(&mut s, window());
     let steps = undo_steps(&s);
     for coordinates in ["ARTBOARDCOORDINATESYSTEM", "DOCUMENTCOORDINATESYSTEM"] {
-        let script_point = |p: vectorcraft_geom::Point| {
+        let script_point = |p: vectorwaraq_geom::Point| {
             let y = if coordinates == "ARTBOARDCOORDINATESYSTEM" { p.y - origin.y } else { origin.y + 300.0 - p.y };
             [p.x - origin.x, y]
         };
         for bound in [-MAX_COORD, MAX_COORD] {
             for horizontal in [false, true] {
-                let point = |n| if horizontal { vectorcraft_geom::Point::new(n, 0.0) } else { vectorcraft_geom::Point::new(0.0, n) };
+                let point = |n| if horizontal { vectorwaraq_geom::Point::new(n, 0.0) } else { vectorwaraq_geom::Point::new(0.0, n) };
                 let before = shown(&s);
                 let [x, y] = script_point(point(bound + bound.signum()));
                 let source = format!(
@@ -690,7 +690,7 @@ fn a_blend_mode_a_graph_mark_or_label_already_has_replaces_the_one_the_graph_kee
     let labels: Vec<NodeId> = axes.children().unwrap().iter().filter(|c| matches!(c.kind, NodeKind::Text(_))).map(|c| c.id).collect();
     s.execute("object.setProps", &json!({"id": marks[0].0, "blend": "Multiply"})).unwrap();
     s.execute("object.setProps", &json!({"id": labels[0].0, "blend": "Screen"})).unwrap();
-    let both = (Some(vectorcraft_color::BlendMode::Multiply), Some(vectorcraft_color::BlendMode::Screen));
+    let both = (Some(vectorwaraq_color::BlendMode::Multiply), Some(vectorwaraq_color::BlendMode::Screen));
     assert_eq!((kept_mark(&s), kept_label(&s)), both);
     s.execute("object.setProps", &json!({"id": marks[1].0, "name": "mark"})).unwrap();
     s.execute("object.setProps", &json!({"id": labels[1].0, "name": "label"})).unwrap();
@@ -1397,9 +1397,9 @@ fn removing_the_last_path_of_a_compound_path_keeps_the_compound_path() {
     assert_eq!(undo_steps(&s), steps + 1, "the run is one undo step");
     assert!(s.execute("edit.clear", &json!({"ids": [compound.0], "keepEmpty": 1})).is_err(), "keepEmpty must be a boolean");
     // The native format keeps it, and the other writers and Release Compound Path accept it.
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&doc, false)).unwrap();
     assert!(back.node(compound).is_some_and(|n| matches!(n.kind, NodeKind::Compound { .. }) && n.children().is_some_and(|c| c.is_empty())));
-    for format in ["svg", "pdf", "vectorcraft"] {
+    for format in ["svg", "pdf", "vectorwaraq"] {
         s.execute("document.export", &json!({"format": format})).unwrap_or_else(|e| panic!("{format}: {e}"));
     }
     s.execute("select.set", &json!({"ids": [compound.0]})).unwrap();
@@ -2224,16 +2224,16 @@ fn add_document_reads_the_images_the_profile_links_to() {
     let mut s = Session::new();
     s.attach_new_doc_profiles(dir.clone());
     s.execute("file.newProfiles.edit", &json!({"name": "Print"})).unwrap();
-    let img = craft_image_codecs::Image::from_raw(
+    let img = waraq_image_codecs::Image::from_raw(
         600,
         300,
-        craft_image_codecs::ChannelLayout::Rgba,
-        craft_image_codecs::SampleType::U8,
+        waraq_image_codecs::ChannelLayout::Rgba,
+        waraq_image_codecs::SampleType::U8,
         [200u8, 30, 30, 255].repeat(600 * 300),
     )
     .unwrap();
     let mut bytes = vec![];
-    craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+    waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
         .map(|b| bytes.extend_from_slice(&b))
         .unwrap();
     let pic = dir.join("logo.png");
@@ -2344,7 +2344,7 @@ fn document_preset_settings_are_limited_in_bytes() {
 #[test]
 fn a_new_document_preset_is_refused_past_the_byte_limit() {
     use crate::script::TEST_ENGINE_HEAP;
-    let preset_bytes = 6 * std::mem::size_of::<vectorcraft_js::Data>() + "DocumentArtboardLayout.GridByRow".len();
+    let preset_bytes = 6 * std::mem::size_of::<vectorwaraq_js::Data>() + "DocumentArtboardLayout.GridByRow".len();
     TEST_ENGINE_HEAP.with(|h| h.set(Some(2 << 20)));
     let mut s = Session::new();
     let out = log(
@@ -2370,7 +2370,7 @@ fn a_new_document_preset_is_refused_past_the_byte_limit() {
 
 #[test]
 fn add_document_applies_the_profile_file_and_throws_when_it_cannot_be_read() {
-    let root = vectorcraft_testkit::TempDir::new("script-add-document-profile");
+    let root = vectorwaraq_testkit::TempDir::new("script-add-document-profile");
     let dir = root.join("profiles");
     let mut s = Session::new();
     s.attach_new_doc_profiles(dir.clone());
@@ -2383,13 +2383,13 @@ fn add_document_applies_the_profile_file_and_throws_when_it_cannot_be_read() {
     while !s.documents().is_empty() {
         s.execute("file.close", &json!({})).unwrap();
     }
-    let file = dir.join("Print.vectorcraft").to_string_lossy().to_string();
+    let file = dir.join("Print.vectorwaraq").to_string_lossy().to_string();
     log(&mut s, "app.documents.addDocument('Print');");
     assert_eq!(s.doc().unwrap().links_from.as_deref(), Some(file.as_str()));
     while !s.documents().is_empty() {
         s.execute("file.close", &json!({})).unwrap();
     }
-    std::fs::write(dir.join("Print.vectorcraft"), b"not a document").unwrap();
+    std::fs::write(dir.join("Print.vectorwaraq"), b"not a document").unwrap();
     // file.new itself makes the document with the defaults and reports the profile it could not read.
     let r = s.execute("file.new", &json!({"preset": "Letter"})).unwrap();
     assert_eq!(r["profileError"]["profile"], "Print", "{r}");
@@ -2413,7 +2413,7 @@ fn add_document_applies_the_profile_file_and_throws_when_it_cannot_be_read() {
 
 #[test]
 fn add_document_names_a_color_profile_of_the_profile_file_that_cannot_be_used() {
-    let root = vectorcraft_testkit::TempDir::new("script-add-document-warning");
+    let root = vectorwaraq_testkit::TempDir::new("script-add-document-warning");
     let dir = root.join("profiles");
     let mut s = Session::new();
     s.attach_new_doc_profiles(dir.clone());
@@ -2421,7 +2421,7 @@ fn add_document_names_a_color_profile_of_the_profile_file_that_cannot_be_used() 
     while !s.documents().is_empty() {
         s.execute("file.close", &json!({})).unwrap();
     }
-    let file = dir.join("Print.vectorcraft");
+    let file = dir.join("Print.vectorwaraq");
     let mut v: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
     let broken = format!("Script profile broken {}", std::process::id());
     v["profiles"] = json!({ &broken: {"mime": "application/vnd.iccprofile", "data": "AAAA"} });
@@ -2534,8 +2534,8 @@ fn setters_on_a_stale_item_report_it_before_a_bad_value() {
 fn objects_read_before_a_revert_are_stale_and_ones_read_after_are_the_loaded_ones() {
     // `pageItems[0]` is the topmost object, the one made last.
     let (mut s, _, b) = doc();
-    let dir = vectorcraft_testkit::TempDir::new("dom-revert");
-    let path = dir.join("saved.vectorcraft");
+    let dir = vectorwaraq_testkit::TempDir::new("dom-revert");
+    let path = dir.join("saved.vectorwaraq");
     s.execute("document.save", &json!({"path": path.to_string_lossy()})).unwrap();
     for read in ["i.name", "i.name = 'after'", "app.activeDocument.selection = i", "l.name"] {
         let source = format!("var i = app.activeDocument.pageItems[0], l = i.parent; i.name = 'before'; vc.run('file.revert'); {read};");
@@ -2555,8 +2555,8 @@ fn objects_read_before_a_revert_are_stale_and_ones_read_after_are_the_loaded_one
 #[test]
 fn wrappers_go_stale_after_revert() {
     let (mut s, ..) = doc();
-    let folder = vectorcraft_testkit::TempDir::new("script-dom-revert");
-    let path = folder.join("saved's art.vectorcraft");
+    let folder = vectorwaraq_testkit::TempDir::new("script-dom-revert");
+    let path = folder.join("saved's art.vectorwaraq");
     s.execute("document.save", &json!({"path": path.to_string_lossy()})).unwrap();
     let held = "var d = app.activeDocument, i = d.pageItems[0], l = i.parent; i.name = 'changed'; vc.run('file.revert');";
     let out = log(&mut s, &format!("{held} vc.log(d.pageItems.length); vc.log(d.pageItems[0] === i); vc.log(d.pageItems[0].parent === l);"));
@@ -2579,8 +2579,8 @@ fn wrappers_go_stale_after_revert() {
 #[test]
 fn a_layers_collections_read_before_a_revert_are_stale() {
     let (mut s, ..) = doc();
-    let folder = vectorcraft_testkit::TempDir::new("script-dom-revert-lists");
-    let path = folder.join("saved.vectorcraft");
+    let folder = vectorwaraq_testkit::TempDir::new("script-dom-revert-lists");
+    let path = folder.join("saved.vectorwaraq");
     s.execute("document.save", &json!({"path": path.to_string_lossy()})).unwrap();
     for list in ["pathItems", "pageItems", "groupItems", "compoundPathItems", "layers"] {
         let source = format!(
@@ -2596,8 +2596,8 @@ fn a_layers_collections_read_before_a_revert_are_stale() {
 #[test]
 fn an_artboard_read_before_a_revert_is_stale() {
     let (mut s, ..) = doc();
-    let folder = vectorcraft_testkit::TempDir::new("script-dom-revert-artboard");
-    let path = folder.join("saved.vectorcraft");
+    let folder = vectorwaraq_testkit::TempDir::new("script-dom-revert-artboard");
+    let path = folder.join("saved.vectorwaraq");
     s.execute("document.save", &json!({"path": path.to_string_lossy()})).unwrap();
     let out = log(
         &mut s,
@@ -2671,8 +2671,8 @@ fn clipping_a_group_on_a_locked_artboard_is_refused() {
 #[test]
 fn scoped_collections_and_artboards_go_stale_after_revert() {
     let (mut s, ..) = doc();
-    let folder = vectorcraft_testkit::TempDir::new("script-dom-revert-scoped");
-    let path = folder.join("saved.vectorcraft");
+    let folder = vectorwaraq_testkit::TempDir::new("script-dom-revert-scoped");
+    let path = folder.join("saved.vectorwaraq");
     s.execute("document.save", &json!({"path": path.to_string_lossy()})).unwrap();
     let held = "var d = app.activeDocument, p = d.layers[0].pageItems, g = d.layers[0].groupItems, ab = d.artboards[0], all = d.groupItems;\
                 d.pageItems[0].name = 'changed'; vc.run('file.revert');";
@@ -3039,16 +3039,16 @@ fn editable_measures_a_group_on_a_locked_artboard_once() {
         Ok(())
     })
     .unwrap();
-    let before = vectorcraft_doc::locked_artboard_measures();
+    let before = vectorwaraq_doc::locked_artboard_measures();
     let out = log(&mut s, "var p = app.activeDocument.pageItems, n = 0; for (var i = 0; i < p.length; i++) if (!p[i].editable) n++; vc.log(n);");
     assert_eq!(out, vec![json!(23)], "the group and its 22 members are on the locked artboard");
-    assert_eq!(vectorcraft_doc::locked_artboard_measures() - before, 1);
+    assert_eq!(vectorwaraq_doc::locked_artboard_measures() - before, 1);
 }
 
 #[test]
 fn get_is_file_open_cannot_probe_outside_script_scope() {
     let (mut s, _, _) = doc();
-    let fixture = vectorcraft_testkit::TempDir::new("script-file-open-quoting");
+    let fixture = vectorwaraq_testkit::TempDir::new("script-file-open-quoting");
     let path = fixture.join("quote's open.svg");
     s.execute("document.save", &json!({"path": path.to_string_lossy()})).unwrap();
     let p = serde_json::to_string(&path.to_string_lossy()).unwrap();
@@ -3072,7 +3072,7 @@ fn get_is_file_open_cannot_probe_outside_script_scope() {
 #[test]
 fn get_is_file_open_keeps_a_backslash_in_a_unix_file_name() {
     let (mut s, _, _) = doc();
-    let fixture = vectorcraft_testkit::TempDir::new("script-file-open-backslash");
+    let fixture = vectorwaraq_testkit::TempDir::new("script-file-open-backslash");
     let dir = fixture.join("a");
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("b.svg");
@@ -4341,7 +4341,7 @@ fn document_path_items_remove_all_ignores_type_clipped_inside_a_nested_mask() {
 /// document's `pathItems.removeAll()` deletes the paths of a clipping group that keeps it.
 #[test]
 fn document_path_items_remove_all_keeps_a_clipping_group_whose_type_draws_only_a_list_number() {
-    use vectorcraft_doc::text::{NumberStyle, ParaList};
+    use vectorwaraq_doc::text::{NumberStyle, ParaList};
     let (mut s, a, b) = doc();
     let t = NodeId(s.execute("text.create", &json!({"x": 10, "y": 250, "text": "hi"})).unwrap()["id"].as_u64().unwrap());
     let u = NodeId(s.execute("text.create", &json!({"x": 10, "y": 300, "text": "yo"})).unwrap()["id"].as_u64().unwrap());
@@ -4364,7 +4364,7 @@ fn document_path_items_remove_all_keeps_a_clipping_group_whose_type_draws_only_a
     })
     .unwrap();
     if let Some(NodeKind::Text(tx)) = s.active().unwrap().doc.node(t).map(|n| &n.kind) {
-        assert!(!vectorcraft_text::layout(vectorcraft_text::FontDb::global(), tx).to_bezpath().elements().is_empty());
+        assert!(!vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), tx).to_bezpath().elements().is_empty());
     }
     let steps = undo_steps(&s);
     let out = log(&mut s, CAUGHT_PATHS_REMOVE_ALL);
@@ -4389,7 +4389,7 @@ fn document_path_items_remove_all_refuses_when_only_overset_type_would_clip() {
     );
     let u = NodeId(s.execute("text.create", &json!({"x": 10, "y": 300, "text": "yo"})).unwrap()["id"].as_u64().unwrap());
     if let Some(NodeKind::Text(tx)) = s.active().unwrap().doc.node(t).map(|n| &n.kind) {
-        assert!(vectorcraft_text::layout(vectorcraft_text::FontDb::global(), tx).to_bezpath().elements().is_empty());
+        assert!(vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), tx).to_bezpath().elements().is_empty());
     }
     s.execute("select.set", &json!({"ids": [a.0, t.0]})).unwrap();
     let mask = NodeId(s.execute("object.group", &json!({})).unwrap()["id"].as_u64().unwrap());
@@ -4517,7 +4517,7 @@ fn remove_all_beside_an_image(frame: Frame) {
     let image = s
         .edit("Place", |d, _| {
             let id = d.alloc_id();
-            let im = vectorcraft_doc::ImageObject {
+            let im = vectorwaraq_doc::ImageObject {
                 key: "pic".into(),
                 width: 4,
                 height: 4,
@@ -4530,7 +4530,7 @@ fn remove_all_beside_an_image(frame: Frame) {
                 placement: Default::default(),
                 pixels: None,
             };
-            d.insert(Some(mask), 0, vectorcraft_doc::Node::new(id, NodeKind::Image(Box::new(im))))?;
+            d.insert(Some(mask), 0, vectorwaraq_doc::Node::new(id, NodeKind::Image(Box::new(im))))?;
             Ok(id)
         })
         .unwrap();
@@ -5080,8 +5080,8 @@ fn set_active_artboard_index_is_reported_without_an_undo_step() {
 #[test]
 fn a_stale_containers_list_throws_its_stale_error_for_any_index() {
     let (mut s, ..) = doc();
-    let folder = vectorcraft_testkit::TempDir::new("script-dom-stale-index");
-    let path = folder.join("saved.vectorcraft");
+    let folder = vectorwaraq_testkit::TempDir::new("script-dom-stale-index");
+    let path = folder.join("saved.vectorwaraq");
     s.execute("document.save", &json!({"path": path.to_string_lossy()})).unwrap();
     for list in ["pageItems", "groupItems"] {
         let source =

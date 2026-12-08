@@ -5,25 +5,25 @@ use std::{
     rc::Rc,
 };
 
-use craft::ui::dialog::StackDialog as _;
-use craft::ui::runtime::frame::take_output;
-use craft::ui::testing::{Fixture, Target};
+use waraq::ui::dialog::StackDialog as _;
+use waraq::ui::runtime::frame::take_output;
+use waraq::ui::testing::{Fixture, Target};
 use egui::vec2;
 use serde_json::Value;
 
 use super::super::three_d;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// An app whose 3D dialog a test drives by the controls' names, as a user would.
 pub(crate) struct ThreeD {
     /// The frame driver: clicks, drags and keys go through it.
     pub(crate) fixture: Fixture,
-    app: Rc<RefCell<VectorcraftApp>>,
+    app: Rc<RefCell<VectorwaraqApp>>,
 }
 
 impl ThreeD {
     /// Shows `app`'s whole frame in a 1440 × 900 room.
-    pub(crate) fn new(app: VectorcraftApp) -> Self {
+    pub(crate) fn new(app: VectorwaraqApp) -> Self {
         let app = Rc::new(RefCell::new(app));
         let shown = app.clone();
         // The window's frame: the background work, then the whole layout, as the host runs them.
@@ -54,7 +54,7 @@ impl ThreeD {
     }
 
     /// The app, for commands and reads between frames.
-    pub(crate) fn app(&self) -> RefMut<'_, VectorcraftApp> {
+    pub(crate) fn app(&self) -> RefMut<'_, VectorwaraqApp> {
         self.app.borrow_mut()
     }
 
@@ -77,7 +77,7 @@ impl ThreeD {
     }
 
     /// A copy of the dialog's values.
-    pub(crate) fn fields(&self) -> craft::ui::patterns::form_dialogs::DialogFields {
+    pub(crate) fn fields(&self) -> waraq::ui::patterns::form_dialogs::DialogFields {
         three_d::with_fields(&mut self.app(), |d| d.fields().clone()).unwrap_or_default()
     }
 
@@ -124,7 +124,7 @@ impl ThreeD {
     }
 
     /// The surfaces Map Art lists, while its page shows.
-    pub(crate) fn surfaces(&self) -> Option<std::sync::Arc<Vec<vectorcraft_effects::MapSurface>>> {
+    pub(crate) fn surfaces(&self) -> Option<std::sync::Arc<Vec<vectorwaraq_effects::MapSurface>>> {
         three_d::read(&self.app().three_d_dialog.as_ref()?.data).surfaces.clone()
     }
 }

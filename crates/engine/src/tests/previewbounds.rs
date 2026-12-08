@@ -4,10 +4,10 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, Document, Effect, Node, NodeId, NodeKind, Symbol};
-use vectorcraft_geom::{Affine, Point, Rect, shapes};
-use vectorcraft_tools::{Cursor, Mods, PointerEvent, PointerKind};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, Document, Effect, Node, NodeId, NodeKind, Symbol};
+use vectorwaraq_geom::{Affine, Point, Rect, shapes};
+use vectorwaraq_tools::{Cursor, Mods, PointerEvent, PointerKind};
 
 use crate::*;
 
@@ -96,7 +96,7 @@ fn outlined_type(s: &mut Session, x: f64, text: &str) -> NodeId {
 /// The box of the glyph outlines that type `id` with Outline Object is drawn as.
 fn glyphs(s: &Session, id: NodeId) -> Rect {
     let n = s.doc().unwrap().doc.node(id).unwrap().clone();
-    vectorcraft_render::effects::reshape(None, &n, None).unwrap().geometric_bounds().unwrap()
+    vectorwaraq_render::effects::reshape(None, &n, None).unwrap().geometric_bounds().unwrap()
 }
 
 fn near(a: Rect, b: Rect, tolerance: f64) -> bool {
@@ -135,8 +135,8 @@ fn params_3d(effect: &str) -> Value {
 fn projected(s: &Session, id: NodeId) -> Rect {
     let d = &s.doc().unwrap().doc;
     let n = d.node(id).unwrap();
-    let art = vectorcraft_render::effects::revolve_art(n).or_else(|| vectorcraft_render::effects::solid_art(n)).unwrap();
-    vectorcraft_render::effects::preview::visual_bounds(&d.symbol_boxes(), &art).unwrap()
+    let art = vectorwaraq_render::effects::revolve_art(n).or_else(|| vectorwaraq_render::effects::solid_art(n)).unwrap();
+    vectorwaraq_render::effects::preview::visual_bounds(&d.symbol_boxes(), &art).unwrap()
 }
 
 /// All four projected effects contribute at object and item scope; off and hidden keep source bounds.
@@ -243,8 +243,8 @@ fn preview_3d_measures_an_instance_with_its_own_effect() {
         run(&mut s, "effect.apply", json!({"ids": [id.0], "effect": effect, "params": params_3d(effect)}));
         let d = &s.doc().unwrap().doc;
         let n = d.node(id).unwrap();
-        let art = vectorcraft_render::effects::revolve_art_in(Some(d), n).or_else(|| vectorcraft_render::effects::solid_art_in(Some(d), n)).unwrap();
-        let expected = vectorcraft_render::effects::preview::visual_bounds(&d.symbol_boxes(), &art).unwrap();
+        let art = vectorwaraq_render::effects::revolve_art_in(Some(d), n).or_else(|| vectorwaraq_render::effects::solid_art_in(Some(d), n)).unwrap();
+        let expected = vectorwaraq_render::effects::preview::visual_bounds(&d.symbol_boxes(), &art).unwrap();
         let source = geometric(&s, id);
         assert!(!near(expected, source, 1e-3), "the fixture must change its bounds: {effect}");
         preview(&mut s, true);
@@ -267,10 +267,10 @@ fn preview_3d_dynamic_symbol_overrides_precede_projection() {
         instance
             .extras_mut()
             .symbol_overrides
-            .push(vectorcraft_doc::symbol_overrides::SymbolOverride { fill: Some(Paint::None), ..Default::default() });
+            .push(vectorwaraq_doc::symbol_overrides::SymbolOverride { fill: Some(Paint::None), ..Default::default() });
         let id = instance.id;
-        let changed = vectorcraft_doc::symbol_overrides::dynamic_art(&d.symbols[0].art, &instance);
-        let expected = vectorcraft_render::effects::preview::visual_bounds(&d.symbol_boxes(), &changed);
+        let changed = vectorwaraq_doc::symbol_overrides::dynamic_art(&d.symbols[0].art, &instance);
+        let expected = vectorwaraq_render::effects::preview::visual_bounds(&d.symbol_boxes(), &changed);
         if effect == "threeD.extrude" {
             assert!(expected.is_some(), "the Extrude fixture must retain its source bounds");
         }
@@ -342,9 +342,9 @@ fn preview_3d_oriented_box_follows_projected_art() {
         let angle = d.bbox_angle(&[id]);
         assert!(angle.abs() > 0.1);
         let n = d.node(id).unwrap();
-        let art = vectorcraft_render::effects::revolve_art(n).or_else(|| vectorcraft_render::effects::solid_art(n)).unwrap();
-        let frame = vectorcraft_doc::OrientedBox { angle, rect: Rect::ZERO }.to_doc().inverse();
-        let expected = vectorcraft_render::effects::preview::bounds_in(&d.symbol_boxes(), &art, frame).unwrap();
+        let art = vectorwaraq_render::effects::revolve_art(n).or_else(|| vectorwaraq_render::effects::solid_art(n)).unwrap();
+        let frame = vectorwaraq_doc::OrientedBox { angle, rect: Rect::ZERO }.to_doc().inverse();
+        let expected = vectorwaraq_render::effects::preview::bounds_in(&d.symbol_boxes(), &art, frame).unwrap();
         preview(&mut s, true);
         let measured = s.transform_box(&[id]).unwrap();
         assert_eq!(measured.angle, angle);
@@ -373,9 +373,9 @@ fn a_click_selects_the_member_of_a_layer_with_a_3d_effect() {
             assert_eq!(s.active().unwrap().selection.objects, [id], "{effect}, preview={on}");
             let d = &s.doc().unwrap().doc;
             let art =
-                vectorcraft_render::effects::revolve_art(&d.layers[0]).or_else(|| vectorcraft_render::effects::solid_art(&d.layers[0])).unwrap();
-            let expected = vectorcraft_render::effects::preview::visual_bounds(&d.symbol_boxes(), &art).unwrap();
-            let measured = vectorcraft_render::effects::preview::bounds_of(d, &[layer], true).unwrap();
+                vectorwaraq_render::effects::revolve_art(&d.layers[0]).or_else(|| vectorwaraq_render::effects::solid_art(&d.layers[0])).unwrap();
+            let expected = vectorwaraq_render::effects::preview::visual_bounds(&d.symbol_boxes(), &art).unwrap();
+            let measured = vectorwaraq_render::effects::preview::bounds_of(d, &[layer], true).unwrap();
             assert!(near(measured, expected, 1e-6), "{effect}: {measured:?} vs {expected:?}");
         }
     }
@@ -409,7 +409,7 @@ fn a_stroke_with_offset_path_of_its_own_is_measured_where_it_paints() {
     let id = NodeId(run(&mut s, "shape.rectangle", json!({"x": 100, "y": 100, "width": 100, "height": 100}))["id"].as_u64().unwrap());
     run(&mut s, "stroke.set", json!({"weight": 10}));
     let items = s.doc().unwrap().doc.node(id).unwrap().appearance.items.clone();
-    let stroke = items.iter().position(|i| matches!(i, vectorcraft_doc::AppearanceItem::Stroke(_))).unwrap();
+    let stroke = items.iter().position(|i| matches!(i, vectorwaraq_doc::AppearanceItem::Stroke(_))).unwrap();
     run(&mut s, "effect.apply", json!({"effect": "path.offsetPath", "params": {"offset": 10}, "ids": [id.0], "item": stroke}));
     preview(&mut s, true);
     assert!(near(s.transform_bounds(&[id]).unwrap(), Rect::new(85.0, 85.0, 215.0, 215.0), 1e-6), "{:?}", s.transform_bounds(&[id]));
@@ -710,8 +710,8 @@ fn objects_selected_whole_with_anchors_turn_about_the_box_of_their_offset_shape(
         geometric(&s, a).center()
     };
     // On, the box runs from (90, 90) to (300, 210); off, from (100, 100) to (300, 200).
-    assert!(center_after(true).distance(vectorcraft_geom::Point::new(240.0, 150.0)) < 1e-6, "{:?}", center_after(true));
-    assert!(center_after(false).distance(vectorcraft_geom::Point::new(250.0, 150.0)) < 1e-6, "{:?}", center_after(false));
+    assert!(center_after(true).distance(vectorwaraq_geom::Point::new(240.0, 150.0)) < 1e-6, "{:?}", center_after(true));
+    assert!(center_after(false).distance(vectorwaraq_geom::Point::new(250.0, 150.0)) < 1e-6, "{:?}", center_after(false));
 }
 
 #[test]
@@ -793,7 +793,7 @@ fn set_bounds_gives_one_path_sizes_out_of_proportion_when_strokes_scale() {
         preview(&mut s, true);
         run(&mut s, "object.setBounds", json!({"width": width, "height": height, "reference": 0, "strokes": true}));
         let v = s.transform_bounds(&[id]).unwrap();
-        let Some(vectorcraft_doc::LiveShape::Rectangle { xf, .. }) = s.doc().unwrap().doc.node(id).unwrap().live_shape() else {
+        let Some(vectorwaraq_doc::LiveShape::Rectangle { xf, .. }) = s.doc().unwrap().doc.node(id).unwrap().live_shape() else {
             panic!("the rectangle")
         };
         if !close(v, Rect::new(95.0, 95.0, 95.0 + width, 95.0 + height)) || xf.as_coeffs()[0] <= 0.0 {
@@ -1189,7 +1189,7 @@ fn drag_box(s: &mut Session, id: NodeId, from: (f64, f64), to: (f64, f64), mods:
     for (k, (x, y)) in [(PointerKind::Down, from), (PointerKind::Drag, to), (PointerKind::Up, to)] {
         s.pointer(&PointerEvent { mods, ..PointerEvent::new(k, x, y) }, v).unwrap();
     }
-    let drawn = vectorcraft_render::effects::preview::bounds_of(&s.doc().unwrap().doc, &[id], true).unwrap();
+    let drawn = vectorwaraq_render::effects::preview::bounds_of(&s.doc().unwrap().doc, &[id], true).unwrap();
     (drawn, geometric(s, id))
 }
 
@@ -1312,10 +1312,10 @@ fn a_handle_drag_keeps_the_opposite_edge_of_the_offset_shape() {
 }
 
 /// Holds the fonts, the hyphenation exceptions and the plug-ins steady on other threads: the memo
-/// also answers for them ([`vectorcraft_doc::hit::live_inputs`]), and a test that counts what it
+/// also answers for them ([`vectorwaraq_doc::hit::live_inputs`]), and a test that counts what it
 /// measures or checks must not count a refresh that another test's change caused.
-fn steady_live_inputs() -> (vectorcraft_text::test_fonts::SteadyFonts, vectorcraft_plugins::steady::SteadyPlugins) {
-    (vectorcraft_text::test_fonts::steady_fonts(vectorcraft_text::FontDb::global()), vectorcraft_plugins::steady::steady_plugins())
+fn steady_live_inputs() -> (vectorwaraq_text::test_fonts::SteadyFonts, vectorwaraq_plugins::steady::SteadyPlugins) {
+    (vectorwaraq_text::test_fonts::steady_fonts(vectorwaraq_text::FontDb::global()), vectorwaraq_plugins::steady::steady_plugins())
 }
 
 #[test]

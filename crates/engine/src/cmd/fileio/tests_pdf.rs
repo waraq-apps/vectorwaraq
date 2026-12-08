@@ -2,7 +2,7 @@
 
 use serde_json::{Value, json};
 
-use vectorcraft_pdf::{APP, default_preset_name};
+use vectorwaraq_pdf::{APP, default_preset_name};
 
 use super::*;
 
@@ -14,7 +14,7 @@ fn session(artboards: usize) -> Session {
 }
 
 fn b64(v: &Value) -> Vec<u8> {
-    vectorcraft_format::base64_decode(v["dataBase64"].as_str().expect("dataBase64")).unwrap()
+    vectorwaraq_format::base64_decode(v["dataBase64"].as_str().expect("dataBase64")).unwrap()
 }
 
 fn export(s: &mut Session, p: Value) -> Value {
@@ -26,7 +26,7 @@ fn warnings(v: &Value) -> Vec<String> {
 }
 
 fn pages(bytes: &[u8]) -> usize {
-    vectorcraft_pdf::import(bytes).unwrap().artboards.len()
+    vectorwaraq_pdf::import(bytes).unwrap().artboards.len()
 }
 
 /// `p` plus `format: pdf` (the same options through `document.export`).
@@ -65,7 +65,7 @@ fn export_pdf_writes_the_compatibility_header_and_the_range() {
 fn use_artboards_false_writes_one_page_of_the_arts_bounds() {
     let mut s = session(3);
     let page = |bytes: &[u8]| {
-        let d = vectorcraft_pdf::import(bytes).unwrap();
+        let d = vectorwaraq_pdf::import(bytes).unwrap();
         (d.artboards.len(), d.artboards[0].rect.size())
     };
     let through_export = page(&b64(&s.execute("document.export", &as_export(&json!({"useArtboards": false}))).unwrap()));
@@ -115,7 +115,7 @@ fn a_page_of_the_arts_bounds_leaves_out_non_printing_layers() {
     let notes = s.execute("layer.new", &json!({})).unwrap()["id"].clone();
     s.execute("layer.setProps", &json!({"id": notes, "printable": false})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 200, "y": 200, "width": 20, "height": 20})).unwrap();
-    let size = |bytes: &[u8]| vectorcraft_pdf::import(bytes).unwrap().artboards[0].rect.size();
+    let size = |bytes: &[u8]| vectorwaraq_pdf::import(bytes).unwrap().artboards[0].rect.size();
     let printed = size(&b64(&export(&mut s, json!({"useArtboards": false}))));
     assert!(printed.width < 50.0 && printed.height < 40.0, "{printed:?}");
     let through_export = s.execute("document.export", &as_export(&json!({"useArtboards": false}))).unwrap();
@@ -222,7 +222,7 @@ fn a_pdf_of_the_arts_bounds_carries_no_editing_data() {
     let art = json!({"useArtboards": false});
     for v in [export(&mut s, art.clone()), s.execute("document.export", &as_export(&art)).unwrap()] {
         let pdf = b64(&v);
-        assert!(vectorcraft_pdf::editing(&pdf).is_none(), "{:?}", warnings(&v));
+        assert!(vectorwaraq_pdf::editing(&pdf).is_none(), "{:?}", warnings(&v));
         assert!(left_out(&v), "{:?}", warnings(&v));
         assert_eq!(pages(&pdf), 1);
     }
@@ -232,8 +232,8 @@ fn a_pdf_of_the_arts_bounds_carries_no_editing_data() {
     assert!(!left_out(&quiet), "{:?}", warnings(&quiet));
 
     for v in [export(&mut s, json!({})), export(&mut s, json!({"useArtboards": true}))] {
-        let editing = vectorcraft_pdf::editing(&b64(&v)).expect("editing data");
-        let reopened = vectorcraft_format::load(&editing.data).unwrap();
+        let editing = vectorwaraq_pdf::editing(&b64(&v)).expect("editing data");
+        let reopened = vectorwaraq_format::load(&editing.data).unwrap();
         assert_eq!(reopened.artboards.len(), 3);
         assert!(!left_out(&v), "{:?}", warnings(&v));
     }
@@ -254,7 +254,7 @@ fn a_pdf_of_the_art_leaves_out_the_mask_editing_layer() {
     s.execute("transparency.editOpacityMask", &json!({})).unwrap();
     s.execute("shape.ellipse", &json!({"x": 250, "y": 250, "width": 40, "height": 40})).unwrap();
     assert!(s.doc().unwrap().doc.mask_edit.is_some());
-    let width = |bytes: &[u8]| vectorcraft_pdf::import(bytes).unwrap().artboards[0].rect.width();
+    let width = |bytes: &[u8]| vectorwaraq_pdf::import(bytes).unwrap().artboards[0].rect.width();
     let through_export = width(&b64(&s.execute("document.export", &as_export(&json!({"useArtboards": false}))).unwrap()));
     assert!(through_export < 250.0, "{through_export}");
     assert_eq!(width(&b64(&export(&mut s, json!({"useArtboards": false})))), through_export);
@@ -274,11 +274,11 @@ fn a_pdf_of_the_artboards_leaves_out_the_mask_editing_layer() {
     s.execute("transparency.editOpacityMask", &json!({})).unwrap();
     s.execute("shape.ellipse", &json!({"x": 250, "y": 250, "width": 40, "height": 40})).unwrap();
     assert!(s.doc().unwrap().doc.mask_edit.is_some());
-    let nodes = |bytes: &[u8]| vectorcraft_pdf::import(bytes).unwrap().node_count();
+    let nodes = |bytes: &[u8]| vectorwaraq_pdf::import(bytes).unwrap().node_count();
     let plain = json!({"preserveEditing": false});
     let through_export = nodes(&b64(&s.execute("document.export", &as_export(&plain)).unwrap()));
     assert_eq!(nodes(&b64(&export(&mut s, plain))), through_export, "the drawn page");
-    let layers = |v: &Value| vectorcraft_format::load(&vectorcraft_pdf::editing(&b64(v)).unwrap().data).unwrap().layers;
+    let layers = |v: &Value| vectorwaraq_format::load(&vectorwaraq_pdf::editing(&b64(v)).unwrap().data).unwrap().layers;
     let through_export = layers(&s.execute("document.export", &as_export(&json!({}))).unwrap());
     assert_eq!(layers(&export(&mut s, json!({}))), through_export, "the Preserve Editing data");
 }
@@ -380,38 +380,38 @@ fn a_16_bit_png_is_written_at_8_bits_before_pdf_1_5() {
         let __dyn: image::DynamicImage = image::DynamicImage::ImageRgb16(deep);
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
-    s.execute("file.place", &json!({"name": "deep.png", "dataBase64": vectorcraft_format::base64_encode(&png), "at": [50, 40]})).unwrap();
+    s.execute("file.place", &json!({"name": "deep.png", "dataBase64": vectorwaraq_format::base64_encode(&png), "at": [50, 40]})).unwrap();
     let readable = json!({"compressText": false});
     for (cmd, p, depth) in [
         ("document.exportPdf", json!({"compatibility": "1.3", "compression": readable}), 8),
@@ -441,9 +441,9 @@ fn every_pdf_leaves_out_an_image_that_cant_be_decoded() {
     // no image.
     let drawn = |bytes: &[u8]| {
         let mut images = vec![];
-        vectorcraft_pdf::import(bytes).unwrap().walk(|n| {
-            if !n.is_container() && !matches!(n.kind, vectorcraft_doc::NodeKind::Path { clipping: true, .. }) {
-                images.push(matches!(n.kind, vectorcraft_doc::NodeKind::Image(_)));
+        vectorwaraq_pdf::import(bytes).unwrap().walk(|n| {
+            if !n.is_container() && !matches!(n.kind, vectorwaraq_doc::NodeKind::Path { clipping: true, .. }) {
+                images.push(matches!(n.kind, vectorwaraq_doc::NodeKind::Image(_)));
             }
         });
         images
@@ -464,14 +464,14 @@ fn every_pdf_leaves_out_an_image_that_cant_be_decoded() {
     // The .ai file reopens with the image as it was placed, from the image bytes in its editing data.
     let ai = b64(&s.execute("file.saveCopy", &json!({"format": "ai"})).unwrap());
     let placed = s.doc().unwrap().doc.images.clone();
-    s.execute("document.open", &json!({"name": "cut.ai", "dataBase64": vectorcraft_format::base64_encode(&ai)})).unwrap();
+    s.execute("document.open", &json!({"name": "cut.ai", "dataBase64": vectorwaraq_format::base64_encode(&ai)})).unwrap();
     let reopened = &s.doc().unwrap().doc;
-    assert!(reopened.node(cut).is_some_and(|n| matches!(n.kind, vectorcraft_doc::NodeKind::Image(_))));
+    assert!(reopened.node(cut).is_some_and(|n| matches!(n.kind, vectorwaraq_doc::NodeKind::Image(_))));
     assert_eq!(reopened.images, placed);
     // Export for Screens, a native file carrying a PDF, and the PDF that Copy offers are written.
     let r = s.execute("document.exportForScreens", &json!({"formats": [{"format": "pdf"}]})).unwrap();
     assert_eq!(drawn(&b64(&r["files"][0])), [false]);
-    assert!(s.execute("file.saveCopy", &json!({"format": "vectorcraft", "pdfCompatible": true})).is_ok());
+    assert!(s.execute("file.saveCopy", &json!({"format": "vectorwaraq", "pdfCompatible": true})).is_ok());
     s.execute("select.set", &json!({"ids": [cut.0]})).unwrap();
     s.execute("edit.copy", &json!({})).unwrap();
     assert!(b64(&s.execute("clipboard.exportPdf", &json!({})).unwrap()).starts_with(b"%PDF"));

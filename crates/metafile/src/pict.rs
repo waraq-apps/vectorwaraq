@@ -1,5 +1,5 @@
 //! The PICT writer: the art WMF gets, as a QuickDraw version 2 picture written through
-//! [`craft_metafile::write::PictWriter`], which writes the records.
+//! [`waraq_metafile::write::PictWriter`], which writes the records.
 //!
 //! The picture frame is the region in whole points; the drawing is in device units of up to 16 to
 //! a point (the header's resolution, at most 1,152 dpi), as many as keep the frame within 16-bit
@@ -16,11 +16,11 @@
 
 use std::sync::Arc;
 
-use craft_metafile::write::{Image, PICT_MAX_POLY_POINTS as MAX_POLY_POINTS, PictWriter};
+use waraq_metafile::write::{Image, PICT_MAX_POLY_POINTS as MAX_POLY_POINTS, PictWriter};
 use kurbo::{Affine, BezPath, PathEl, Point, Rect, Shape};
-use vectorcraft_color::Paint;
-use vectorcraft_doc::StrokeLayer;
-use vectorcraft_geom::{FillRule, PathData};
+use vectorwaraq_color::Paint;
+use vectorwaraq_doc::StrokeLayer;
+use vectorwaraq_geom::{FillRule, PathData};
 
 use crate::scene::{Op, Pen};
 
@@ -146,13 +146,13 @@ impl Writer {
             path.clone()
         } else {
             let cut = PathData::from_bezpath(&self.cut.to_path(0.1));
-            match vectorcraft_pathops::try_boolean(
+            match vectorwaraq_pathops::try_boolean(
                 &PathData::from_bezpath(path),
                 rule,
                 &cut,
                 FillRule::NonZero,
-                vectorcraft_pathops::BoolOp::Intersect,
-                vectorcraft_pathops::DEFAULT_PRECISION,
+                vectorwaraq_pathops::BoolOp::Intersect,
+                vectorwaraq_pathops::DEFAULT_PRECISION,
             ) {
                 Ok(p) => p.to_bezpath(),
                 // Too complex to resolve: written as it is, filled even-odd, its coordinates kept
@@ -168,7 +168,7 @@ impl Writer {
         self.polygons(&clean, rgb);
     }
 
-    /// A stroke's outline (`vectorcraft_effects::stroke::line_outline`, with its dashes, caps,
+    /// A stroke's outline (`vectorwaraq_effects::stroke::line_outline`, with its dashes, caps,
     /// joins and miter limit), filled non-zero in its color as [`Writer::fill`] fills. A stroke
     /// thinner than a device unit is written one unit wide.
     fn stroke(&mut self, path: &BezPath, pen: &Pen) {
@@ -181,7 +181,7 @@ impl Writer {
         st.join = pen.join;
         st.miter_limit = pen.miter;
         st.dash = pen.dash.clone();
-        let outline = vectorcraft_effects::stroke::line_outline(path, &st, width, FLATNESS / self.k);
+        let outline = vectorwaraq_effects::stroke::line_outline(path, &st, width, FLATNESS / self.k);
         self.fill(&outline, FillRule::NonZero, pen.rgb);
     }
 
@@ -200,7 +200,7 @@ impl Writer {
             cur.clear();
         };
         let dev = self.to_dev * path.clone();
-        vectorcraft_geom::flatten(dev.iter(), flatness, |el| match el {
+        vectorwaraq_geom::flatten(dev.iter(), flatness, |el| match el {
             PathEl::MoveTo(p) => {
                 done(&mut cur);
                 cur.push([i16_of(p.x), i16_of(p.y)]);
@@ -233,7 +233,7 @@ impl Writer {
             }
             flatness *= 4.0;
             coarsened = false;
-            figs = vectorcraft_geom::bez::subpaths(path)
+            figs = vectorwaraq_geom::bez::subpaths(path)
                 .into_iter()
                 .flat_map(|(range, _)| {
                     let subpath = BezPath::from_vec(path.elements()[range].to_vec());

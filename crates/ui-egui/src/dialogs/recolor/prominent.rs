@@ -1,15 +1,15 @@
 //! `ProminentBar`: the Recolor Artwork Edit tab's Prominent Colors bar, a part per colour as wide as its row's share
 //! of the art's uses, with an edge between neighbours that moves width from one to the other.
 
-use craft::behavior::{Axis, CursorIcon, HitLevel, HitPriority, Metrics, PartKey, PressPhase, Sense};
-use craft::theme::Srgba;
-use craft::ui::contract::{
+use waraq::behavior::{Axis, CursorIcon, HitLevel, HitPriority, Metrics, PartKey, PressPhase, Sense};
+use waraq::theme::Srgba;
+use waraq::ui::contract::{
     Access, Bind, BindMut, Common, Component, Cx, Edit as _, EditResponse, MeasureCx, Name, PaintUi, PartsCx, Pointer as _, Props as _,
     Remember as _, Role,
 };
-use craft::ui::primitives::{PaintShape, StrokeWidth};
-use craft::ui::runtime::env::Label;
-use craft::ui::style::{ComponentStyle, DataColor, StyleColor, StyleCx};
+use waraq::ui::primitives::{PaintShape, StrokeWidth};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::style::{ComponentStyle, DataColor, StyleColor, StyleCx};
 use egui::{Color32, CornerRadius, Rect, Vec2, pos2, vec2};
 
 use super::edit_tab::color_name;
@@ -131,7 +131,7 @@ fn percent(width: f64) -> String {
 ///   an edge with no drag changes nothing. The hover tooltip of a part gives its share in percent.
 /// - Keys: none; the dialog's `weights` field sets the shares.
 /// - AccessKit: a group named by the label; each part a graphics object named "Color N", valued by its share.
-#[derive(craft::ui::contract::Component, craft::ui::contract::Props)]
+#[derive(waraq::ui::contract::Component, waraq::ui::contract::Props)]
 #[component(content_painter, sample = sample)]
 pub(super) struct ProminentBar<'a> {
     #[common]

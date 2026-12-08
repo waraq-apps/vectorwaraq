@@ -11,36 +11,36 @@
 
 use std::sync::Arc;
 
-// PLAN: assumed import paths of the framework items below: `craft::ui::primitives::IconId`,
-// `craft::ui::runtime::commands::{CommandState, CommandStates}`, `craft::ui::menu::PanelRow`,
-// `craft::ui::patterns::presets::*`, `crate::edits` (widgets-w13) and `crate::chrome::rank` (chrome-w16).
-use craft::behavior::{IconId, Metrics, Proposal, ScrollPos, Sense};
-use craft::keymap::CommandRef;
-use craft::ui::buttons::{Button, IconButton, SplitButton, SplitMenu, ToggleButton};
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{
+// PLAN: assumed import paths of the framework items below: `waraq::ui::primitives::IconId`,
+// `waraq::ui::runtime::commands::{CommandState, CommandStates}`, `waraq::ui::menu::PanelRow`,
+// `waraq::ui::patterns::presets::*`, `crate::edits` (widgets-w13) and `crate::chrome::rank` (chrome-w16).
+use waraq::behavior::{IconId, Metrics, Proposal, ScrollPos, Sense};
+use waraq::keymap::CommandRef;
+use waraq::ui::buttons::{Button, IconButton, SplitButton, SplitMenu, ToggleButton};
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{
     Bind, BindMut, Common, Component, Container, ContainerProps, Cx, Entry, Props as _, Role, Scroll, Show as _, ShowContainer as _, Sizing,
 };
-use craft::ui::display::{Divider, Shade, Text};
-use craft::ui::form::{Field, SliderField, SliderFieldLayout};
-use craft::ui::layout::BodyLayout;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::menu::PanelRow;
-use craft::ui::patterns::presets::{
+use waraq::ui::display::{Divider, Shade, Text};
+use waraq::ui::form::{Field, SliderField, SliderFieldLayout};
+use waraq::ui::layout::BodyLayout;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::menu::PanelRow;
+use waraq::ui::patterns::presets::{
     NameCheck, NamedPresetEvent, NamedPresetRow, NamedPresetStyle, PickerField, PresetError, PresetPicker, PresetRow, PresetSource, PresetState,
 };
-use craft::ui::pickers::Select;
-use craft::ui::runtime::commands::{CommandState, CommandStates};
-use craft::ui::runtime::env::Env;
-use craft::ui::sections::Section;
-use craft::ui::style::{ComponentStyle, StyleCx};
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::commands::{CommandState, CommandStates};
+use waraq::ui::runtime::env::Env;
+use waraq::ui::sections::Section;
+use waraq::ui::style::{ComponentStyle, StyleCx};
 use egui::Ui;
 use serde_json::{Value, json};
-use vectorcraft_doc::{Node, NodeId, NodeKind, TraceView};
-use vectorcraft_engine::cmd::TracePresetChange;
+use vectorwaraq_doc::{Node, NodeId, NodeKind, TraceView};
+use vectorwaraq_engine::cmd::TracePresetChange;
 
 use super::first_node;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::chrome::rank;
 use crate::edits::{self, EditPath};
 
@@ -76,7 +76,7 @@ pub(crate) fn palette_label(id: &str) -> &'static str {
 /// `params`' color group when the active document has it, found as `imageTrace.make` finds it (so
 /// named exactly, else ignoring case); `None` is All. A group of another document, or a deleted
 /// one, is All.
-fn color_group<'a>(app: &VectorcraftApp, params: &'a Value) -> Option<&'a str> {
+fn color_group<'a>(app: &VectorwaraqApp, params: &'a Value) -> Option<&'a str> {
     rows::known_group(&rows::swatch_groups(app), params)
 }
 
@@ -91,7 +91,7 @@ pub(crate) struct TraceUi {
     view: TraceView,
     info: Option<(u64, u64, u64)>,
     /// The revision of the saved presets at the panel's last frame
-    /// ([`vectorcraft_engine::Session::trace_presets_revision`]).
+    /// ([`vectorwaraq_engine::Session::trace_presets_revision`]).
     revision: Option<u64>,
     /// The selected Image Trace object's stored settings last adopted (so edits in progress
     /// aren't overwritten until the object changes).
@@ -154,9 +154,9 @@ impl PresetList {
 }
 
 /// Every preset, built-in then saved. `imageTrace.presets` runs once for each revision of the saved
-/// presets ([`vectorcraft_engine::Session::trace_presets_revision`]); the list is kept in
+/// presets ([`vectorwaraq_engine::Session::trace_presets_revision`]); the list is kept in
 /// `app.canvas`, which the panel, the Control bar, Properties and Edit → Tracing Presets share.
-pub(crate) fn presets(app: &mut VectorcraftApp) -> Arc<PresetList> {
+pub(crate) fn presets(app: &mut VectorwaraqApp) -> Arc<PresetList> {
     let revision = app.session.trace_presets_revision();
     if let Some((key, list)) = &app.canvas.trace_presets
         && *key == revision
@@ -218,17 +218,17 @@ impl Target {
 }
 
 /// Whether any selected object is an Image Trace object.
-fn any_trace_selected(app: &VectorcraftApp) -> bool {
+fn any_trace_selected(app: &VectorwaraqApp) -> bool {
     app.session.active().is_some_and(|st| st.selection.objects.iter().any(|id| st.doc.node(*id).is_some_and(is_trace)))
 }
 
 /// The image or Image Trace object `imageTrace.make` takes from the selected roots, else the
 /// first selected non-traceable object's metadata. Release and Expand keep their own selection scope.
-fn find_target(app: &VectorcraftApp) -> Target {
+fn find_target(app: &VectorwaraqApp) -> Target {
     let Some(st) = app.session.active() else { return Target::default() };
     let document = Some((st.uid, st.reverts));
     let any_trace = any_trace_selected(app);
-    let node = vectorcraft_engine::cmd::image_trace_target(&app.session, &Value::Null)
+    let node = vectorwaraq_engine::cmd::image_trace_target(&app.session, &Value::Null)
         .ok()
         .and_then(|id| st.doc.node(id))
         .or_else(|| first_node(app).filter(|n| !is_trace(n) && !matches!(n.kind, NodeKind::Image(_))));
@@ -245,7 +245,7 @@ fn find_target(app: &VectorcraftApp) -> Target {
 
 /// [`find_target`], looked up once for each document and revision of it: the panel reads it on
 /// every frame.
-pub(crate) fn target(app: &mut VectorcraftApp) -> Arc<Target> {
+pub(crate) fn target(app: &mut VectorwaraqApp) -> Arc<Target> {
     let Some(st) = app.session.active() else { return Arc::default() };
     let key = (st.uid, st.revision);
     if let Some((k, t)) = &app.canvas.trace_target
@@ -259,7 +259,7 @@ pub(crate) fn target(app: &mut VectorcraftApp) -> Arc<Target> {
 }
 
 /// The one selected Image Trace object's preset ("Custom" once its settings were changed) and view.
-pub(crate) fn selected_trace(app: &VectorcraftApp) -> Option<(String, TraceView)> {
+pub(crate) fn selected_trace(app: &VectorwaraqApp) -> Option<(String, TraceView)> {
     let st = app.session.active()?;
     let [id] = st.selection.objects[..] else { return None };
     let n = st.doc.node(id).filter(|n| is_trace(n))?;
@@ -267,7 +267,7 @@ pub(crate) fn selected_trace(app: &VectorcraftApp) -> Option<(String, TraceView)
 }
 
 /// The trace parameters the one selected Image Trace object records (null without one).
-fn selected_trace_params(app: &VectorcraftApp) -> Value {
+fn selected_trace_params(app: &VectorwaraqApp) -> Value {
     let Some(st) = app.session.active() else { return Value::Null };
     let [id] = st.selection.objects[..] else { return Value::Null };
     st.doc.node(id).filter(|n| is_trace(n)).and_then(|n| n.extras().trace.as_ref()).map_or(Value::Null, |t| t["params"].clone())
@@ -286,7 +286,7 @@ fn view_label(v: TraceView) -> &'static str {
 }
 
 /// The Split view's divider of the one selected Image Trace object, when it shows that view.
-fn selected_split(app: &VectorcraftApp) -> Option<f64> {
+fn selected_split(app: &VectorwaraqApp) -> Option<f64> {
     let st = app.session.active()?;
     let [id] = st.selection.objects[..] else { return None };
     st.doc.node(id).filter(|n| is_trace(n) && n.trace_view() == TraceView::Split).map(Node::trace_split)
@@ -295,7 +295,7 @@ fn selected_split(app: &VectorcraftApp) -> Option<f64> {
 /// The Divider row of the one selected Image Trace object in the Split view: how much of the
 /// source image's width, from its left edge, shows the image. A drag is one undo step, and the
 /// arrow keys move it a percent at a time. Nothing without such an object.
-pub(crate) fn split_row(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub(crate) fn split_row(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let Some(split) = selected_split(app) else { return };
     // The canvas sets the divider to a ten-thousandth: a hundredth of a percent.
     let pct = (split * 10_000.0).round() / 100.0;
@@ -332,14 +332,14 @@ fn view_pick(ui: &mut Ui, current: TraceView) -> Option<TraceView> {
 }
 
 /// Show the selected Image Trace objects with `view` (no new trace).
-fn set_view(app: &mut VectorcraftApp, view: TraceView) {
+fn set_view(app: &mut VectorwaraqApp, view: TraceView) {
     if let Err(e) = app.run("imageTrace.setView", json!({ "view": view.id() })) {
         app.ui.status = e;
     }
 }
 
 /// Run `id` with `params`; a failure goes to the status line.
-fn run_reporting(app: &mut VectorcraftApp, id: &str, params: Value) {
+fn run_reporting(app: &mut VectorwaraqApp, id: &str, params: Value) {
     if let Err(e) = app.run(id, params) {
         app.status(e);
     }
@@ -350,7 +350,7 @@ fn run_reporting(app: &mut VectorcraftApp, id: &str, params: Value) {
 /// View calls it; per the public documentation of the panel, that control is pressed and held to
 /// view the source image
 /// (<https://web.archive.org/web/20250831090623/https://helpx.adobe.com/illustrator/using/image-trace.html>).
-fn hold_source(app: &mut VectorcraftApp, down: bool) {
+fn hold_source(app: &mut VectorwaraqApp, down: bool) {
     let ids = app
         .session
         .active()
@@ -367,7 +367,7 @@ fn hold_source(app: &mut VectorcraftApp, down: bool) {
 }
 
 /// The retained original image of a live trace, or the selected placed image itself.
-fn source_image(n: &Node) -> Option<&vectorcraft_doc::ImageObject> {
+fn source_image(n: &Node) -> Option<&vectorwaraq_doc::ImageObject> {
     let source = if is_trace(n) { n.children()?.first()?.as_ref() } else { n };
     match &source.kind {
         NodeKind::Image(image) => Some(image),
@@ -379,7 +379,7 @@ fn sampler_binding(s: &crate::state::TraceIgnoreSampler) -> Value {
     json!({ "doc": s.doc, "target": s.target.0, "revision": s.revision })
 }
 
-fn sampler_valid(app: &VectorcraftApp, s: &crate::state::TraceIgnoreSampler) -> bool {
+fn sampler_valid(app: &VectorwaraqApp, s: &crate::state::TraceIgnoreSampler) -> bool {
     let Some(doc) = app.session.active() else { return false };
     doc.uid == s.doc
         && doc.revision == s.revision
@@ -387,12 +387,12 @@ fn sampler_valid(app: &VectorcraftApp, s: &crate::state::TraceIgnoreSampler) -> 
         && doc.doc.node(s.target).and_then(source_image).is_some_and(|image| doc.doc.images.contains_key(&image.key))
 }
 
-fn sampler_tool_active(app: &VectorcraftApp, s: &crate::state::TraceIgnoreSampler) -> bool {
+fn sampler_tool_active(app: &VectorwaraqApp, s: &crate::state::TraceIgnoreSampler) -> bool {
     app.session.tool_id() == "eyedropper" && app.session.tool_options()["imageTraceIgnoreColor"] == sampler_binding(s)
 }
 
 /// Clear only this temporary mode. An explicit tool choice keeps the tool the user chose.
-pub(crate) fn cancel_ignore_sampler(app: &mut VectorcraftApp, restore: bool) {
+pub(crate) fn cancel_ignore_sampler(app: &mut VectorwaraqApp, restore: bool) {
     let Some(s) = app.ui.trace_ignore_sampler.take() else { return };
     // This UI session owns these transient fields even while Cmd/Ctrl parks the eyedropper
     // behind a borrowed selection tool. The named setter also updates that stored lender.
@@ -407,14 +407,14 @@ pub(crate) fn cancel_ignore_sampler(app: &mut VectorcraftApp, restore: bool) {
 }
 
 /// Presets and restored panel settings can turn Ignore Color off without its checkbox.
-fn cancel_disabled_ignore_sampler(app: &mut VectorcraftApp, params: &Value) {
+fn cancel_disabled_ignore_sampler(app: &mut VectorwaraqApp, params: &Value) {
     if params["ignoreWhite"] != true {
         cancel_ignore_sampler(app, true);
     }
 }
 
 /// Also runs when the panel is closed: document changes and tool changes end the pick. Whether it ended it.
-pub(crate) fn refresh_ignore_sampler(app: &mut VectorcraftApp) -> bool {
+pub(crate) fn refresh_ignore_sampler(app: &mut VectorwaraqApp) -> bool {
     let Some(s) = app.ui.trace_ignore_sampler.as_ref() else { return false };
     if !sampler_valid(app, s) {
         cancel_ignore_sampler(app, true);
@@ -427,7 +427,7 @@ pub(crate) fn refresh_ignore_sampler(app: &mut VectorcraftApp) -> bool {
 }
 
 /// A stale sampler's click must not become a paint/selection click in the restored tool.
-pub(crate) fn discard_stale_ignore_click(app: &mut VectorcraftApp) -> bool {
+pub(crate) fn discard_stale_ignore_click(app: &mut VectorwaraqApp) -> bool {
     let Some(s) = app.ui.trace_ignore_sampler.as_ref() else { return false };
     if sampler_valid(app, s) && sampler_tool_active(app, s) {
         return false;
@@ -437,7 +437,7 @@ pub(crate) fn discard_stale_ignore_click(app: &mut VectorcraftApp) -> bool {
     true
 }
 
-fn start_ignore_sampler(app: &mut VectorcraftApp) {
+fn start_ignore_sampler(app: &mut VectorwaraqApp) {
     if app.ui.trace_ignore_sampler.is_some() {
         cancel_ignore_sampler(app, true);
         return;
@@ -465,8 +465,8 @@ fn start_ignore_sampler(app: &mut VectorcraftApp) {
 }
 
 /// Match Image Trace's input bytes, not the current canvas result or the working-space colour.
-fn sampled_ignore_color(app: &VectorcraftApp, s: &crate::state::TraceIgnoreSampler, p: &Value) -> Option<String> {
-    let point = vectorcraft_geom::Point::new(p["point"][0].as_f64()?, p["point"][1].as_f64()?);
+fn sampled_ignore_color(app: &VectorwaraqApp, s: &crate::state::TraceIgnoreSampler, p: &Value) -> Option<String> {
+    let point = vectorwaraq_geom::Point::new(p["point"][0].as_f64()?, p["point"][1].as_f64()?);
     if !point.x.is_finite() || !point.y.is_finite() {
         return None;
     }
@@ -490,7 +490,7 @@ fn sampled_ignore_color(app: &VectorcraftApp, s: &crate::state::TraceIgnoreSampl
 }
 
 /// A miss keeps the pick armed; only a valid source color, Escape or invalid binding ends it.
-pub(crate) fn apply_ignore_color_sample(app: &mut VectorcraftApp, p: &Value) {
+pub(crate) fn apply_ignore_color_sample(app: &mut VectorwaraqApp, p: &Value) {
     let Some(s) = app.ui.trace_ignore_sampler.as_ref() else { return };
     if p["binding"] != sampler_binding(s) {
         return;
@@ -534,14 +534,14 @@ pub(crate) fn apply_ignore_color_sample(app: &mut VectorcraftApp, p: &Value) {
 }
 
 /// The selected Image Trace object's View row (Control bar, Properties).
-pub(crate) fn view_row(app: &mut VectorcraftApp, ui: &mut Ui, view: TraceView) {
+pub(crate) fn view_row(app: &mut VectorwaraqApp, ui: &mut Ui, view: TraceView) {
     if let Some(v) = view_pick(ui, view) {
         set_view(app, v);
     }
 }
 
 /// Trace the selected image, or trace the selected Image Trace object again, with `preset`.
-fn trace_with(app: &mut VectorcraftApp, preset: &str) {
+fn trace_with(app: &mut VectorwaraqApp, preset: &str) {
     // A failure is reported in the status bar. The panel stays as it was: the Image Trace
     // button (Properties, Control bar) opens it.
     if let Err(e) = crate::trace_runs::start(app, "imageTrace.make", json!({ "preset": preset }), false) {
@@ -550,7 +550,7 @@ fn trace_with(app: &mut VectorcraftApp, preset: &str) {
 }
 
 /// Reveal the editable tracing controls, including fidelity, in the panel's current location.
-pub(crate) fn open_settings(app: &mut VectorcraftApp) {
+pub(crate) fn open_settings(app: &mut VectorwaraqApp) {
     // Icon panels toggle when activated, so an already open flyout must stay open.
     if app.ui.open_panel.as_deref() != Some("imageTrace")
         && let Err(e) = app.run("window.panel.activate", json!({ "panel": "imageTrace" }))
@@ -570,7 +570,7 @@ pub(crate) fn preset_label(name: &str) -> &str {
 /// The buttons above the Image Trace panel's Preset dropdown, in panel order: each one's name and the
 /// built-in preset a click chooses. The help page lists these options before Preset
 /// (<https://helpx.adobe.com/illustrator/desktop/manage-objects/traces-mockups-symbols/image-trace-panel-options.html>);
-/// which preset each one chooses is VectorCraft's own.
+/// which preset each one chooses is VectorWaraq's own.
 fn preset_buttons() -> [(&'static str, &'static str); 6] {
     [
         (preset_label("Auto Color"), "Auto Color"),
@@ -584,7 +584,7 @@ fn preset_buttons() -> [(&'static str, &'static str); 6] {
 
 /// The Image Trace button for a selected image (Control bar, Properties): its main part traces it
 /// with the Default preset, its arrow lists the presets to trace it with.
-pub(crate) fn trace_button(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub(crate) fn trace_button(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let list = presets(app);
     let trace = CommandRef::with_params("imageTrace.make", json!({ "preset": "Default" }));
     let chosen = SplitButton::command(trace, SplitMenu::Entries(&list.entries))
@@ -600,7 +600,7 @@ pub(crate) fn trace_button(app: &mut VectorcraftApp, ui: &mut Ui) {
 
 /// The selected Image Trace object's preset (Control bar, Properties), traced with the preset
 /// `traced_with`, shown as the panel shows it: choosing another traces it again with that preset.
-pub(crate) fn preset_dropdown(app: &mut VectorcraftApp, ui: &mut Ui, traced_with: &str) {
+pub(crate) fn preset_dropdown(app: &mut VectorwaraqApp, ui: &mut Ui, traced_with: &str) {
     let list = presets(app);
     let params = selected_trace_params(app);
     let changes: Vec<&TracePresetChange> = app.session.trace_preset_changes_since(0).collect();
@@ -613,7 +613,7 @@ pub(crate) fn preset_dropdown(app: &mut VectorcraftApp, ui: &mut Ui, traced_with
 
 /// The Control bar for one selected Image Trace object: its preset, view, the Image Trace panel
 /// and Expand, each a group that leaves the bar whole when it is short of room → whether it is one.
-pub(crate) fn control_bar(app: &mut VectorcraftApp, ui: &mut Ui) -> bool {
+pub(crate) fn control_bar(app: &mut VectorwaraqApp, ui: &mut Ui) -> bool {
     let Some((preset, view)) = selected_trace(app) else { return false };
     Divider::vertical().show(ui);
     Row::new().fit_rank(rank::GROUP).show(ui, |ui, _| {
@@ -633,7 +633,7 @@ pub(crate) fn control_bar(app: &mut VectorcraftApp, ui: &mut Ui) -> bool {
     true
 }
 
-fn trace(app: &mut VectorcraftApp, st: &mut TraceUi) {
+fn trace(app: &mut VectorwaraqApp, st: &mut TraceUi) {
     // A group the active document does not have traces with All, as the panel shows.
     if color_group(app, &st.params).is_none() && !st.params["colorGroup"].is_null() {
         st.params["colorGroup"] = Value::Null;
@@ -665,7 +665,7 @@ fn adopt(st: &mut TraceUi, target: &Target, r: &Value) {
 }
 
 /// A trace the panel started off the UI thread was applied with result `r` ([`crate::trace_runs`]).
-pub(crate) fn traced(app: &mut VectorcraftApp, r: &Value) {
+pub(crate) fn traced(app: &mut VectorwaraqApp, r: &Value) {
     let t = target(app);
     adopt(&mut app.ui.image_trace_panel.shown, &t, r);
 }
@@ -774,7 +774,7 @@ fn sync_with_object(st: &mut TraceUi, target: &Target, all: &[Preset], changes: 
 /// Bring the panel's preset in `st`, and the preset of each setting that waits for an object no longer selected, in
 /// line with the saved presets made, changed, renamed or deleted since the last frame (Manage Presets, or
 /// imageTrace.presets.save and .delete), as the commands recorded them, with the presets `all`.
-fn follow_preset_changes(app: &VectorcraftApp, st: &mut TraceUi, all: &[Preset]) {
+fn follow_preset_changes(app: &VectorwaraqApp, st: &mut TraceUi, all: &[Preset]) {
     let revision = app.session.trace_presets_revision();
     if let Some(seen) = st.revision.filter(|seen| *seen != revision) {
         let changes: Vec<&TracePresetChange> = app.session.trace_preset_changes_since(seen).collect();
@@ -827,7 +827,7 @@ fn choose_preset(st: &mut TraceUi, all: &[Preset], name: &str) -> bool {
     true
 }
 
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let list = presets(app);
     let t = target(app);
     // The panel's state is taken out while the frame runs, so the rows borrow it apart from `app`.
@@ -902,7 +902,7 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
 }
 
 /// The very short layout needs a bound offset so returning to it shows the actions first.
-#[derive(craft::ui::contract::Component, craft::ui::contract::Props)]
+#[derive(waraq::ui::contract::Component, waraq::ui::contract::Props)]
 #[component(container, unregistered)]
 struct CompactSettings<'a> {
     #[common]
@@ -971,7 +971,7 @@ fn show_actions(ui: &mut Ui, preview: bool, target: &Target) -> (bool, bool, boo
     (value != preview, trace_clicked, expand_clicked)
 }
 
-fn show_settings(app: &mut VectorcraftApp, ui: &mut Ui, st: &mut TraceUi, list: &PresetList, t: &Target) -> (bool, bool) {
+fn show_settings(app: &mut VectorwaraqApp, ui: &mut Ui, st: &mut TraceUi, list: &PresetList, t: &Target) -> (bool, bool) {
     let mut retrace = false;
 
     // A preset button chooses its preset as the Preset row does; the button of the panel's
@@ -1077,7 +1077,7 @@ fn show_settings(app: &mut VectorcraftApp, ui: &mut Ui, st: &mut TraceUi, list: 
 }
 
 /// The panel menu's rows: Release and Expand act on the selected Image Trace objects.
-pub(crate) fn menu_rows(_app: &VectorcraftApp) -> Vec<PanelRow> {
+pub(crate) fn menu_rows(_app: &VectorwaraqApp) -> Vec<PanelRow> {
     vec![
         PanelRow::Command(CommandRef::new("imageTrace.release")),
         PanelRow::Command(CommandRef::new("imageTrace.expand")),
@@ -1087,7 +1087,7 @@ pub(crate) fn menu_rows(_app: &VectorcraftApp) -> Vec<PanelRow> {
 }
 
 /// Release and Expand need an Image Trace object in the selection: `trace_targets` refuses any other.
-pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
+pub(crate) fn menu_states(app: &VectorwaraqApp, states: &mut CommandStates) {
     let enabled = any_trace_selected(app);
     for id in ["imageTrace.release", "imageTrace.expand"] {
         let command = CommandRef::new(id);
@@ -1098,7 +1098,7 @@ pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
 }
 
 /// The panel's own menu commands.
-pub(crate) fn run(app: &mut VectorcraftApp, id: &str, _params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn run(app: &mut VectorwaraqApp, id: &str, _params: &Value) -> Option<Result<Value, String>> {
     match id {
         "ui.imageTrace.reset" => {
             app.ui.image_trace_panel.reset();

@@ -5,10 +5,10 @@ use krilla::image::{BitsPerComponent, CustomImage, ImageColorspace};
 
 use crate::images::SourceProfiles;
 
-/// The byte count of a repeated color channel, within [`vectorcraft_doc::MAX_RASTER_ALLOC`].
+/// The byte count of a repeated color channel, within [`vectorwaraq_doc::MAX_RASTER_ALLOC`].
 fn tinted_color_len(samples: usize, pixels: usize) -> Option<usize> {
     let bytes = samples.checked_mul(pixels)?;
-    (u64::try_from(bytes).ok()? <= vectorcraft_doc::MAX_RASTER_ALLOC).then_some(bytes)
+    (u64::try_from(bytes).ok()? <= vectorwaraq_doc::MAX_RASTER_ALLOC).then_some(bytes)
 }
 
 /// A colorized image's pixels: one color in every pixel, shown as much as its soft mask says.
@@ -53,22 +53,22 @@ impl CustomImage for Tinted {
 }
 
 impl Exporter<'_> {
-    /// Image `im` colorized with `paint` ([`vectorcraft_doc::NodeExtras::colorize`]): every pixel
-    /// in the paint's color, with the image's coverage ([`vectorcraft_doc::ImageBlob::coverage`])
+    /// Image `im` colorized with `paint` ([`vectorwaraq_doc::NodeExtras::colorize`]): every pixel
+    /// in the paint's color, with the image's coverage ([`vectorwaraq_doc::ImageBlob::coverage`])
     /// as its soft mask, so white pixels are transparent. A spot color is written as its tint of
     /// that ink (a DeviceN space of the one ink, which lists its Separation space), Registration in
     /// every process ink and every spot ink of the document, other colors in gray, RGB or CMYK as
     /// the Output settings write them. The coverage is resampled as the Compression settings ask
     /// ([`crate::images::coverage_sized`]). `None` when the paint isn't a solid color, the image is
     /// missing or left out, its pixels can't be decoded, or its color channel exceeds
-    /// [`vectorcraft_doc::MAX_RASTER_ALLOC`]; cached by key and paint (and size when images are
+    /// [`vectorwaraq_doc::MAX_RASTER_ALLOC`]; cached by key and paint (and size when images are
     /// resampled), image rejections too.
     /// With `interpolate` (and the export's own setting), viewers may smooth it, unless every
     /// pixel is covered or not ([`crate::images::bilevel_coverage`]). With `overprint`
     /// a gray or CMYK color is written as a DeviceN space of the process inks it holds, so the plates it
     /// leaves at zero keep the inks below: the nonzero overprint mode does not apply to an image's
     /// samples (ISO 32000-1 §8.6.7).
-    pub(super) fn colorized_image(&mut self, im: &vectorcraft_doc::ImageObject, paint: &Paint, interpolate: bool, overprint: bool) -> Option<Image> {
+    pub(super) fn colorized_image(&mut self, im: &vectorwaraq_doc::ImageObject, paint: &Paint, interpolate: bool, overprint: bool) -> Option<Image> {
         let Paint::Solid { color, swatch, tint } = paint else { return None };
         let size = self.image_size(im);
         let interpolate = interpolate && self.interpolate;
@@ -101,7 +101,7 @@ impl Exporter<'_> {
         // mask or /ImageMask, so it stays an 8-bit mask that isn't smoothed.
         let interpolate = interpolate && !crate::images::bilevel_coverage(&alpha);
         let n = alpha.len();
-        let registration = swatch.as_deref() == Some(vectorcraft_color::swatch::REGISTRATION);
+        let registration = swatch.as_deref() == Some(vectorwaraq_color::swatch::REGISTRATION);
         let inks: Vec<(String, [f32; 4])> = if registration {
             let spots: Vec<String> = doc.swatches_iter().filter(|w| w.spot).map(|w| w.name.clone()).collect();
             spots.iter().filter_map(|name| self.spot_ink(name)).collect()
@@ -151,7 +151,7 @@ impl Exporter<'_> {
     /// image that is missing, can't be decoded or is in [`Self::left_out`]; `None`, with
     /// [`UNCONVERTED`], for one whose colors the Output settings convert but that can only be
     /// written in its own ([`crate::images::Recoded::unconverted`]).
-    fn load_image(&mut self, im: &vectorcraft_doc::ImageObject, size: (f64, f64), interpolate: bool) -> Option<Image> {
+    fn load_image(&mut self, im: &vectorwaraq_doc::ImageObject, size: (f64, f64), interpolate: bool) -> Option<Image> {
         let key = im.key.as_str();
         let c = self.compression;
         let interpolate = interpolate && self.interpolate;
@@ -174,7 +174,7 @@ impl Exporter<'_> {
             // RGB images of a CMYK document go to CMYK only with a CMYK destination; grey ones stay
             // grey ([`crate::images::recode`]).
             let rgb_in_cmyk =
-                !cmyk_image && self.convert && doc.color_mode == vectorcraft_doc::ColorMode::Cmyk && !crate::images::is_grey(&blob.bytes);
+                !cmyk_image && self.convert && doc.color_mode == vectorwaraq_doc::ColorMode::Cmyk && !crate::images::is_grey(&blob.bytes);
             let to_cmyk = matches!(out.pixels(), Some(crate::output::Pixels::Cmyk(_)));
             let r = if cmyk_image {
                 let icc = out.cmyk_image_icc(blob);
@@ -215,7 +215,7 @@ impl Exporter<'_> {
     /// on the image's own pixel grid (an image's soft mask as it opens): the alpha is written as the
     /// image's soft mask, as an RGBA image's is, rather than as a luminosity soft mask over it,
     /// through which CoreGraphics draws CMYK images on black boxes (#2159). `shown` is `im` as it is
-    /// shown ([`vectorcraft_doc::Document::shown_image`]). When a color mask shows other pixels
+    /// shown ([`vectorwaraq_doc::Document::shown_image`]). When a color mask shows other pixels
     /// that are not CMYK (`im`'s own pixels with the hidden colors clear), `im`'s inks are written
     /// with the mask's alpha multiplied by the shown pixels' alpha, so the hidden colors stay
     /// hidden; shown pixels that are CMYK are written themselves. `None` for other images and
@@ -223,9 +223,9 @@ impl Exporter<'_> {
     /// `interpolate` as there.
     pub(super) fn masked_image(
         &mut self,
-        im: &vectorcraft_doc::ImageObject,
-        shown: &vectorcraft_doc::ImageObject,
-        m: &vectorcraft_doc::OpacityMask,
+        im: &vectorwaraq_doc::ImageObject,
+        shown: &vectorwaraq_doc::ImageObject,
+        m: &vectorwaraq_doc::OpacityMask,
         interpolate: bool,
     ) -> Option<Image> {
         let art = &m.art;
@@ -283,8 +283,8 @@ impl Exporter<'_> {
     pub(super) fn node_masked_image(
         &mut self,
         n: &Node,
-        im: &vectorcraft_doc::ImageObject,
-        m: &vectorcraft_doc::OpacityMask,
+        im: &vectorwaraq_doc::ImageObject,
+        m: &vectorwaraq_doc::OpacityMask,
         expanded: &mut Option<Node>,
     ) -> Option<Image> {
         let interpolate = !n.extras().pixelated;
@@ -293,8 +293,8 @@ impl Exporter<'_> {
         if !n.is_distorted_image() {
             return self.masked_image(im, &shown, m, interpolate);
         }
-        let g = expanded.insert(vectorcraft_effects::expand_live_deep(Some(self.doc), n));
-        let pieces = g.children().and_then(|c| c.first()).map_or(&[][..], |art| vectorcraft_doc::image_quad::distorted_pieces(art));
+        let g = expanded.insert(vectorwaraq_effects::expand_live_deep(Some(self.doc), n));
+        let pieces = g.children().and_then(|c| c.first()).map_or(&[][..], |art| vectorwaraq_doc::image_quad::distorted_pieces(art));
         let shared =
             self.warp_image_size(pieces).map(|s| SharedSize { key: shown.key.clone(), width: shown.width, height: shown.height, size: s.size });
         let outer = shared.map(|w| self.warp_size.replace(w));
@@ -306,8 +306,8 @@ impl Exporter<'_> {
     }
 
     /// Draw image `im`: `img` when given (its pixels already written), else as it is loaded; with
-    /// `pixelated` ([`vectorcraft_doc::NodeExtras::pixelated`]) viewers are asked not to smooth it.
-    pub(super) fn image(&mut self, s: &mut Surface, im: &vectorcraft_doc::ImageObject, img: Option<Image>, pixelated: bool) {
+    /// `pixelated` ([`vectorwaraq_doc::NodeExtras::pixelated`]) viewers are asked not to smooth it.
+    pub(super) fn image(&mut self, s: &mut Surface, im: &vectorwaraq_doc::ImageObject, img: Option<Image>, pixelated: bool) {
         // An image placed or sized beyond [`MAX_COORD`] is left out.
         if !writable(s, im.xf, Rect::new(0.0, 0.0, im.width.max(1).into(), im.height.max(1).into())) {
             if self.image_left_out.is_some() {
@@ -340,7 +340,7 @@ impl Exporter<'_> {
 
     /// The size image `im` is resampled for: [`Self::warp_image_size`]'s while the pieces of a
     /// mesh-warped image of the same pixels are written, else the size it is placed at.
-    fn image_size(&self, im: &vectorcraft_doc::ImageObject) -> (f64, f64) {
+    fn image_size(&self, im: &vectorwaraq_doc::ImageObject) -> (f64, f64) {
         match &self.warp_size {
             Some(w) if (w.key.as_str(), w.width, w.height) == (im.key.as_str(), im.width, im.height) => w.size,
             _ => placed_size(im),
@@ -384,7 +384,7 @@ pub(super) struct SharedSize {
 }
 
 /// The size image `im` is placed at: its pixel grid's sides through its transform.
-fn placed_size(im: &vectorcraft_doc::ImageObject) -> (f64, f64) {
+fn placed_size(im: &vectorwaraq_doc::ImageObject) -> (f64, f64) {
     let [a, b, c, d, ..] = im.xf.as_coeffs();
     (im.width as f64 * a.hypot(b), im.height as f64 * c.hypot(d))
 }
@@ -426,7 +426,7 @@ pub(super) fn png_8_bit(bytes: &[u8]) -> Option<Vec<u8>> {
 /// carries any profile is written without it, a JPEG without its `ICC_PROFILE` segments (decoded
 /// when those can't be taken out). Without `sixteen_bit` (a file before PDF 1.5), a PNG or another
 /// image of 16 bits a sample is written at 8 bits ([`png_8_bit`]).
-pub(super) fn embed(blob: &vectorcraft_doc::ImageBlob, interpolate: bool, sixteen_bit: bool, profiles: SourceProfiles) -> Option<Image> {
+pub(super) fn embed(blob: &vectorwaraq_doc::ImageBlob, interpolate: bool, sixteen_bit: bool, profiles: SourceProfiles) -> Option<Image> {
     // The header's size first: the writer's decoders allocate what it declares, and the encoded
     // bytes of an image that is far larger than any the app reads may be a few kilobytes.
     let size = image::ImageReader::new(std::io::Cursor::new(blob.bytes.as_slice())).with_guessed_format().ok()?.into_dimensions();
@@ -467,9 +467,9 @@ pub(super) fn embed(blob: &vectorcraft_doc::ImageBlob, interpolate: bool, sixtee
 #[cfg(test)]
 mod tests {
     use super::{Exporter, tinted_color_len};
-    use vectorcraft_color::{Color, Paint};
-    use vectorcraft_doc::{Document, ImageBlob, ImageObject};
-    use vectorcraft_geom::Affine;
+    use vectorwaraq_color::{Color, Paint};
+    use vectorwaraq_doc::{Document, ImageBlob, ImageObject};
+    use vectorwaraq_geom::Affine;
 
     #[test]
     fn an_image_whose_header_declares_far_more_pixels_than_the_app_reads_is_left_out() {
@@ -516,7 +516,7 @@ mod tests {
         let mut doc = Document::new(100.0, 100.0);
         doc.images.insert("pic".into(), gray(vec![0, 255, 128, 64]));
         doc.images.insert("alpha".into(), gray(vec![255, 128, 0, 64]));
-        let inks = vectorcraft_doc::cmyk::Inks::new(2, 2, [0u8, 102, 255, 0].repeat(4)).unwrap();
+        let inks = vectorwaraq_doc::cmyk::Inks::new(2, 2, [0u8, 102, 255, 0].repeat(4)).unwrap();
         doc.images.insert("inks".into(), ImageBlob::cmyk_tiff(&inks).unwrap());
         let settings = crate::PdfSettings::default();
         let mut exporter = Exporter::new(&doc, &settings);
@@ -532,8 +532,8 @@ mod tests {
         };
         for scale in [10.0, 20.0] {
             assert!(exporter.colorized_image(&image("pic", scale), &paint, true, false).is_some(), "colorized at {scale}");
-            let art = vectorcraft_doc::Node::new(doc.layers[0].id, vectorcraft_doc::NodeKind::Image(Box::new(image("alpha", scale))));
-            let mask = vectorcraft_doc::OpacityMask::new(art, true);
+            let art = vectorwaraq_doc::Node::new(doc.layers[0].id, vectorwaraq_doc::NodeKind::Image(Box::new(image("alpha", scale))));
+            let mask = vectorwaraq_doc::OpacityMask::new(art, true);
             let inks = image("inks", scale);
             assert!(exporter.masked_image(&inks, &inks, &mask, true).is_some(), "masked at {scale}");
         }
@@ -542,7 +542,7 @@ mod tests {
 
     #[test]
     fn tinted_color_rejects_oversized_and_overflowing_buffers() {
-        let max = usize::try_from(vectorcraft_doc::MAX_RASTER_ALLOC).unwrap_or(usize::MAX);
+        let max = usize::try_from(vectorwaraq_doc::MAX_RASTER_ALLOC).unwrap_or(usize::MAX);
         assert_eq!(tinted_color_len(4, max / 4), Some(max));
         assert_eq!(tinted_color_len(4, max / 4 + 1), None);
         assert_eq!(tinted_color_len(4, usize::MAX), None);

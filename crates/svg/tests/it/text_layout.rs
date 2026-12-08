@@ -2,14 +2,14 @@
 //! its leading, baseline shift, scaling and kerning, and a renderer with the same font draws the
 //! export where the canvas draws the text.
 
-use craft_svg::tree::usvg;
+use waraq_svg::tree::usvg;
 use std::sync::Arc;
 
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{CharStyle, Document, Justify, Node, NodeKind, TextKind, TextObject, TextRun};
-use vectorcraft_geom::{Affine, BezPath, PathData, Point, Rect, shapes};
-use vectorcraft_svg::{ExportOptions, export};
-use vectorcraft_testkit::raster::{assert_similar, render_artboard};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{CharStyle, Document, Justify, Node, NodeKind, TextKind, TextObject, TextRun};
+use vectorwaraq_geom::{Affine, BezPath, PathData, Point, Rect, shapes};
+use vectorwaraq_svg::{ExportOptions, export};
+use vectorwaraq_testkit::raster::{assert_similar, render_artboard};
 
 fn style(size: f64) -> CharStyle {
     CharStyle { size, fill: Paint::solid(Color::BLACK), ..CharStyle::default() }
@@ -17,11 +17,11 @@ fn style(size: f64) -> CharStyle {
 
 /// Area type `w` wide at (20, 20) in a 300 × 200 document.
 fn area_doc(runs: Vec<TextRun>, w: f64, justify: Justify) -> Document {
-    area_doc_justified(runs, w, justify, vectorcraft_doc::JustificationOptions::default())
+    area_doc_justified(runs, w, justify, vectorwaraq_doc::JustificationOptions::default())
 }
 
 /// [`area_doc`] with the paragraph's Justification options `j`.
-fn area_doc_justified(runs: Vec<TextRun>, w: f64, justify: Justify, j: vectorcraft_doc::JustificationOptions) -> Document {
+fn area_doc_justified(runs: Vec<TextRun>, w: f64, justify: Justify, j: vectorwaraq_doc::JustificationOptions) -> Document {
     let mut t = TextObject::point(Point::new(20.0, 20.0), "", style(12.0));
     t.runs = runs;
     t.kind = TextKind::Area { frame: shapes::rectangle(Rect::new(0.0, 0.0, w, 160.0)) };
@@ -61,7 +61,7 @@ fn wrapped_lines_get_one_tspan_each() {
     assert!((ys[1] - ys[0] - 14.4).abs() < 0.01, "{ys:?}");
     assert!(tags.iter().all(|t| attr(t, "x") == Some(0.0)), "left aligned at the frame's edge: {svg}");
     // Reading it back gives a line per baseline, starting at the first baseline.
-    let back = vectorcraft_svg::import(&svg).unwrap();
+    let back = vectorwaraq_svg::import(&svg).unwrap();
     let text = back.layers[0].children().unwrap().iter().find_map(|n| if let NodeKind::Text(t) = &n.kind { Some(t.clone()) } else { None }).unwrap();
     assert_eq!(text.plain_text().lines().count(), ys.len(), "{:?}", text.plain_text());
     assert!((text.xf.translation().y - (20.0 + ys[0])).abs() < 0.01);
@@ -79,7 +79,7 @@ fn vertically_aligned_area_type_exports_where_it_is_drawn() {
     let mut centred = top.clone();
     let id = centred.layers[0].children().unwrap()[0].id;
     if let Some(NodeKind::Text(t)) = centred.node_mut(id).map(|n| &mut n.kind) {
-        t.area.vertical_align = vectorcraft_doc::VerticalAlign::Center;
+        t.area.vertical_align = vectorwaraq_doc::VerticalAlign::Center;
     }
     let y = |d: &Document| attr(tspans(&export(d, &ExportOptions::default()))[0], "y").unwrap();
     let (yt, yc) = (y(&top), y(&centred));
@@ -153,7 +153,7 @@ fn the_space_before_the_first_character_on_a_path_is_its_dx() {
         let n = Node::new(d.alloc_id(), NodeKind::Text(Box::new(t)));
         let l = d.layers[0].id;
         d.insert(Some(l), 0, n).unwrap();
-        vectorcraft_svg::export_full(&d, &ExportOptions::default(), None)
+        vectorwaraq_svg::export_full(&d, &ExportOptions::default(), None)
     };
     let before = CharStyle { kerning_before: 250.0, ..style(12.0) };
     let out = doc(vec![run("HO", before.clone()), run("H", style(12.0))]);
@@ -193,7 +193,7 @@ fn insert_aki_places_each_moved_character() {
     let n = Node::new(d.alloc_id(), NodeKind::Text(Box::new(t)));
     let l = d.layers[0].id;
     d.insert(Some(l), 0, n).unwrap();
-    let out = vectorcraft_svg::export_full(&d, &ExportOptions::default(), None);
+    let out = vectorwaraq_svg::export_full(&d, &ExportOptions::default(), None);
     assert!(!out.svg.contains("<textPath") && out.warnings.iter().any(|w| w.contains("Insert Aki")), "{:?}", out.warnings);
 }
 
@@ -222,7 +222,7 @@ fn tsume_places_each_moved_character() {
     let n = Node::new(d.alloc_id(), NodeKind::Text(Box::new(t)));
     let l = d.layers[0].id;
     d.insert(Some(l), 0, n).unwrap();
-    let out = vectorcraft_svg::export_full(&d, &ExportOptions::default(), None);
+    let out = vectorwaraq_svg::export_full(&d, &ExportOptions::default(), None);
     assert!(!out.svg.contains("<textPath") && out.warnings.iter().any(|w| w.contains("Tsume")), "{:?}", out.warnings);
 }
 
@@ -257,7 +257,7 @@ fn feature_values_write_their_number() {
 /// (`direction` and `unicode-bidi`). Type with a run set Right to Left is written as outlines.
 #[test]
 fn character_direction_is_written_on_its_runs() {
-    use vectorcraft_doc::ParaDirection;
+    use vectorwaraq_doc::ParaDirection;
     let ltr = CharStyle { char_direction: Some(ParaDirection::LeftToRight), ..style(12.0) };
     let d = area_doc(vec![run("Due ", style(12.0)), run("21 10 2026", ltr.clone()), run(" ok", style(12.0))], 280.0, Justify::Left);
     let svg = export(&d, &ExportOptions::default());
@@ -294,7 +294,7 @@ fn character_direction_is_written_on_its_runs() {
 /// and on a path.
 #[test]
 fn character_direction_reads_back() {
-    use vectorcraft_doc::ParaDirection;
+    use vectorwaraq_doc::ParaDirection;
     let ltr = CharStyle { char_direction: Some(ParaDirection::LeftToRight), ..style(12.0) };
     let mut on_path = TextObject::point(Point::ZERO, "", style(12.0));
     on_path.runs = vec![run("Due ", style(12.0)), run("21 10 2026", ltr.clone())];
@@ -309,7 +309,7 @@ fn character_direction_reads_back() {
     let area = area_doc(vec![run("Due ", style(12.0)), run("21 10 2026", ltr), run(" ok", style(12.0))], 280.0, Justify::Left);
     for (name, d) in [("area", area), ("path", path_doc)] {
         let svg = export(&d, &ExportOptions::default());
-        let back = vectorcraft_svg::import(&svg).unwrap_or_else(|e| panic!("{name}: {e}\n{svg}"));
+        let back = vectorwaraq_svg::import(&svg).unwrap_or_else(|e| panic!("{name}: {e}\n{svg}"));
         let mut texts = vec![];
         back.walk(|n| {
             if let NodeKind::Text(t) = &n.kind {
@@ -328,7 +328,7 @@ fn character_direction_reads_back() {
 /// All Caps writes capitals).
 #[test]
 fn digits_are_written_as_drawn() {
-    use vectorcraft_doc::Digits;
+    use vectorwaraq_doc::Digits;
     let hindi = CharStyle { digits: Digits::Hindi, ..style(12.0) };
     let farsi = CharStyle { digits: Digits::Farsi, ..style(12.0) };
     let d = area_doc(vec![run("page 3, ", style(12.0)), run("page 4, ", hindi), run("page ٥", farsi)], 280.0, Justify::Left);
@@ -344,8 +344,8 @@ fn digits_are_written_as_drawn() {
 /// default glyph.
 #[test]
 fn a_chosen_glyph_is_written_as_outlines() {
-    use vectorcraft_text::test_fonts::{alternates_family, alternates_font, unencoded_glyphs};
-    let db = vectorcraft_text::FontDb::global();
+    use vectorwaraq_text::test_fonts::{alternates_family, alternates_font, unencoded_glyphs};
+    let db = vectorwaraq_text::FontDb::global();
     db.add_font(alternates_font(true).unwrap());
     let [u1, ..] = unencoded_glyphs().unwrap();
     let face = db.face(alternates_family(true), "Regular").unwrap();
@@ -376,9 +376,9 @@ fn moved_diacritics_are_written_as_outlines() {
 /// which takes the `<text>` element's 12.
 #[test]
 fn font_height_reference_writes_the_size_drawn() {
-    use vectorcraft_doc::FontHeightReference;
-    use vectorcraft_text::test_fonts::{HEIGHT_FAMILY, height_font};
-    vectorcraft_text::FontDb::global().add_font(height_font(true).unwrap());
+    use vectorwaraq_doc::FontHeightReference;
+    use vectorwaraq_text::test_fonts::{HEIGHT_FAMILY, height_font};
+    vectorwaraq_text::FontDb::global().add_font(height_font(true).unwrap());
     let em_box = CharStyle { font_family: HEIGHT_FAMILY.into(), ..style(12.0) };
     let cap = CharStyle { size: 14.0, font_height_reference: FontHeightReference::CapHeight, ..em_box.clone() };
     let d = area_doc(vec![run("Hx ", em_box), run("Hx", cap)], 280.0, Justify::Left);
@@ -423,7 +423,7 @@ type Drawn = (String, Point, f64);
 /// Each character a usvg draws from `svg` (with the bundled font and the font files of `faces`)
 /// and how it draws the character's first glyph, in SVG user space and text order; spaces and
 /// tabs are left out.
-fn viewer_glyph_positions(svg: &str, faces: &[Arc<vectorcraft_text::FontFace>]) -> Vec<Drawn> {
+fn viewer_glyph_positions(svg: &str, faces: &[Arc<vectorwaraq_text::FontFace>]) -> Vec<Drawn> {
     let mut db = usvg::fontdb::Database::new();
     db.load_font_data(std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/fonts/SourceSans3-Regular.ttf")).unwrap());
     for f in faces {
@@ -456,13 +456,13 @@ fn viewer_glyph_positions(svg: &str, faces: &[Arc<vectorcraft_text::FontFace>]) 
 /// Each character the canvas draws of the only type in `d` and how it draws the character's
 /// first glyph, in document space and text order (spaces and tabs left out), with the faces
 /// it draws them in.
-fn canvas_glyph_positions(d: &Document) -> (Vec<Drawn>, Vec<Arc<vectorcraft_text::FontFace>>) {
+fn canvas_glyph_positions(d: &Document) -> (Vec<Drawn>, Vec<Arc<vectorwaraq_text::FontFace>>) {
     let t = the_text(d);
-    let db = vectorcraft_text::FontDb::global();
-    let lay = vectorcraft_text::layout(db, &t);
+    let db = vectorwaraq_text::FontDb::global();
+    let lay = vectorwaraq_text::layout(db, &t);
     let plain = t.plain_text();
     let mut out: Vec<Drawn> = vec![];
-    let mut faces: Vec<Arc<vectorcraft_text::FontFace>> = vec![];
+    let mut faces: Vec<Arc<vectorwaraq_text::FontFace>> = vec![];
     let mut last = None;
     for (i, g) in lay.glyphs.iter().enumerate() {
         let mut text = lay.marker_text(i).unwrap_or_else(|| if g.len == 0 { "-" } else { &plain[g.byte..g.byte + g.len] }).to_string();
@@ -503,7 +503,7 @@ fn assert_drawn_in_place(d: &Document) {
 /// text, not as a hyphen, and a viewer draws the bullet and the text where the canvas draws them.
 #[test]
 fn bullets_are_written_as_their_characters_where_they_are_drawn() {
-    use vectorcraft_doc::text::{Bullet, ParaList};
+    use vectorwaraq_doc::text::{Bullet, ParaList};
     for (bullet, character) in [(Bullet::Dot, "\u{2022}"), (Bullet::Dash, "\u{2013}"), (Bullet::Square, "\u{25AA}")] {
         let mut t = TextObject::point(Point::new(20.0, 20.0), "alpha beta gamma delta epsilon\nzeta", style(12.0));
         t.kind = TextKind::Area { frame: shapes::rectangle(Rect::new(0.0, 0.0, 120.0, 160.0)) };
@@ -545,7 +545,7 @@ fn bullets_are_written_as_their_characters_where_they_are_drawn() {
     t.para.list = Some(ParaList::bulleted(Bullet::Dot));
     t.para.left_indent = 18.0;
     t.para.first_line_indent = -18.0;
-    let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t);
+    let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &t);
     let width = lay.glyphs[lay.markers[0].glyphs.start].advance;
     let mut d = Document::new(300.0, 200.0);
     let n = Node::new(d.alloc_id(), NodeKind::Text(Box::new(t)));
@@ -582,7 +582,7 @@ fn bullets_are_written_as_their_characters_where_they_are_drawn() {
         let n = Node::new(d.alloc_id(), NodeKind::Text(Box::new(t)));
         let l = d.layers[0].id;
         d.insert(Some(l), 0, n).unwrap();
-        let out = vectorcraft_svg::export_full(&d, &ExportOptions::default(), None);
+        let out = vectorwaraq_svg::export_full(&d, &ExportOptions::default(), None);
         let warned = out.warnings.iter().any(|w| w.contains("bullets"));
         assert_eq!((out.svg.contains("<textPath"), warned), (list.is_none(), list.is_some()), "{:?}", out.warnings);
     }
@@ -593,7 +593,7 @@ fn bullets_are_written_as_their_characters_where_they_are_drawn() {
 /// numbers is written as outlines, with a warning.
 #[test]
 fn numbers_are_written_as_their_characters_where_they_are_drawn() {
-    use vectorcraft_doc::text::{NumberStyle, ParaList};
+    use vectorwaraq_doc::text::{NumberStyle, ParaList};
     let doc = |t: TextObject| {
         let mut d = Document::new(300.0, 200.0);
         let n = Node::new(d.alloc_id(), NodeKind::Text(Box::new(t)));
@@ -616,7 +616,7 @@ fn numbers_are_written_as_their_characters_where_they_are_drawn() {
     // against the text.
     let mut t = TextObject::point(Point::new(20.0, 20.0), "alpha beta gamma delta epsilon\nzeta\neta", style(12.0));
     t.kind = TextKind::Area { frame: shapes::rectangle(Rect::new(0.0, 0.0, 120.0, 160.0)) };
-    t.para.list = Some(ParaList::numbered(NumberStyle::UpperRoman).aligned(vectorcraft_doc::text::ListAlign::Right));
+    t.para.list = Some(ParaList::numbered(NumberStyle::UpperRoman).aligned(vectorwaraq_doc::text::ListAlign::Right));
     t.para.left_indent = 18.0;
     t.para.first_line_indent = -18.0;
     let d = doc(t);
@@ -629,7 +629,7 @@ fn numbers_are_written_as_their_characters_where_they_are_drawn() {
     let mut t = TextObject::point(Point::new(20.0, 20.0), "Path", style(12.0));
     t.kind = TextKind::OnPath { path: PathData::from_bezpath(&line), start: 0.0, end: None };
     t.para.list = Some(ParaList::numbered(NumberStyle::Arabic));
-    let out = vectorcraft_svg::export_full(&doc(t), &ExportOptions::default(), None);
+    let out = vectorwaraq_svg::export_full(&doc(t), &ExportOptions::default(), None);
     assert!(!out.svg.contains("<textPath") && out.warnings.iter().any(|w| w.contains("numbers")), "{:?}", out.warnings);
 }
 
@@ -649,7 +649,7 @@ fn justify_all_lines_keep_their_letter_gaps() {
 /// line uses, are written so a viewer draws each character where and as wide as the canvas does.
 #[test]
 fn justification_spacing_and_glyph_scaling_are_drawn_in_place() {
-    use vectorcraft_doc::JustificationOptions;
+    use vectorwaraq_doc::JustificationOptions;
     let text = "Typography arranges type to make written language legible and readable";
     for (justify, j) in [
         (
@@ -676,7 +676,7 @@ fn justification_spacing_and_glyph_scaling_are_drawn_in_place() {
 /// advances. With the default Desired values it stays a `<textPath>`.
 #[test]
 fn justification_spacing_on_a_path_is_outlined() {
-    use vectorcraft_doc::JustificationOptions;
+    use vectorwaraq_doc::JustificationOptions;
     let doc = |j: JustificationOptions| {
         let mut t = TextObject::point(Point::ZERO, "HO HO", style(12.0));
         t.para.justification = j;
@@ -688,7 +688,7 @@ fn justification_spacing_on_a_path_is_outlined() {
         let n = Node::new(d.alloc_id(), NodeKind::Text(Box::new(t)));
         let l = d.layers[0].id;
         d.insert(Some(l), 0, n).unwrap();
-        vectorcraft_svg::export_full(&d, &ExportOptions::default(), None)
+        vectorwaraq_svg::export_full(&d, &ExportOptions::default(), None)
     };
     let out = doc(JustificationOptions::default());
     assert!(out.svg.contains("<textPath") && out.warnings.is_empty(), "{:?}", out.warnings);
@@ -714,7 +714,7 @@ fn lines_without_moved_characters_are_written_as_before() {
     let mut composed = area_doc(vec![run("Latin words only", style(12.0))], 200.0, Justify::Center);
     let id = composed.layers[0].children().unwrap()[0].id;
     if let Some(NodeKind::Text(t)) = composed.node_mut(id).map(|n| &mut n.kind) {
-        t.para.mojikumi = vectorcraft_doc::Mojikumi::LineEndHalf;
+        t.para.mojikumi = vectorwaraq_doc::Mojikumi::LineEndHalf;
     }
     let open = |x: &str, anchor: &str| {
         format!(
@@ -822,9 +822,9 @@ fn shrunk_area_type_is_written_at_the_size_it_draws_at() {
         let id = d.layers[0].children().unwrap()[0].id;
         if let Some(NodeKind::Text(t)) = d.node_mut(id).map(|n| &mut n.kind) {
             t.kind = TextKind::Area { frame: shapes::rectangle(Rect::new(0.0, 0.0, 90.0, 40.0)) };
-            t.area.fit = vectorcraft_doc::AreaFit::ShrinkText { min_percent: 10.0 };
+            t.area.fit = vectorwaraq_doc::AreaFit::ShrinkText { min_percent: 10.0 };
         }
-        let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &the_text(&d));
+        let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &the_text(&d));
         assert!(!lay.overflow && lay.fit_scale < 0.8, "{justify:?}: the text is shrunk to fit ({})", lay.fit_scale);
         assert_drawn_in_place(&d);
         // Fewer `<tspan>` Elements writes the shrunk size too.
@@ -843,7 +843,7 @@ fn japanese_composition_keeps_its_spacing() {
         let mut d = area_doc(vec![run(text, style(12.0))], 280.0, justify);
         let id = d.layers[0].children().unwrap()[0].id;
         if let Some(NodeKind::Text(t)) = d.node_mut(id).map(|n| &mut n.kind) {
-            t.para.mojikumi = vectorcraft_doc::Mojikumi::LineEndHalf;
+            t.para.mojikumi = vectorwaraq_doc::Mojikumi::LineEndHalf;
         }
         assert_drawn_in_place(&d);
     }
@@ -866,7 +866,7 @@ fn viewer_outlines(svg: &str) -> Vec<BezPath> {
                     let m = Affine::new([m.sx as f64, m.ky as f64, m.kx as f64, m.sy as f64, m.tx as f64, m.ty as f64]);
                     let mut bp = BezPath::new();
                     for s in p.data().segments() {
-                        use craft_svg::tree::usvg::tiny_skia_path::PathSegment as S;
+                        use waraq_svg::tree::usvg::tiny_skia_path::PathSegment as S;
                         let pt = |q: usvg::tiny_skia_path::Point| m * Point::new(q.x as f64, q.y as f64);
                         match s {
                             S::MoveTo(a) => bp.move_to(pt(a)),
@@ -911,7 +911,7 @@ fn a_viewer_draws_the_text_where_the_canvas_does() {
                 let outlines = viewer_outlines(&svg);
                 assert!(outlines.iter().map(|b| b.elements().len()).sum::<usize>() > 200, "the viewer laid the text out");
                 for bp in outlines {
-                    let ap = vectorcraft_doc::Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0);
+                    let ap = vectorwaraq_doc::Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0);
                     let n = Node::path(viewer.alloc_id(), PathData::from_bezpath(&bp), ap);
                     viewer.insert(Some(l), usize::MAX, n).unwrap();
                 }
@@ -926,7 +926,7 @@ fn a_viewer_draws_the_text_where_the_canvas_does() {
 fn paragraphs_aligned_differently_keep_their_alignment() {
     let mut t = TextObject::point(Point::new(20.0, 20.0), "Left words here\nCentred line\nRight line", style(14.0));
     t.kind = TextKind::Area { frame: shapes::rectangle(Rect::new(0.0, 0.0, 200.0, 160.0)) };
-    let para = |j| vectorcraft_doc::ParaStyle { justify: j, ..Default::default() };
+    let para = |j| vectorwaraq_doc::ParaStyle { justify: j, ..Default::default() };
     t.set_paragraph_styles(vec![para(Justify::Left), para(Justify::Center), para(Justify::Right)]);
     let mut d = Document::new(300.0, 200.0);
     let n = Node::new(d.alloc_id(), NodeKind::Text(Box::new(t)));
@@ -941,13 +941,13 @@ fn paragraphs_aligned_differently_keep_their_alignment() {
         let mut viewer = Document::new(300.0, 200.0);
         let vl = viewer.layers[0].id;
         for bp in viewer_outlines(&svg) {
-            let ap = vectorcraft_doc::Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0);
+            let ap = vectorwaraq_doc::Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0);
             let n = Node::path(viewer.alloc_id(), PathData::from_bezpath(&bp), ap);
             viewer.insert(Some(vl), usize::MAX, n).unwrap();
         }
         assert_similar(&render_artboard(&d), &render_artboard(&viewer), 40.0, 0.01);
         // Read back: one paragraph per line, each with its alignment, drawn where it was.
-        let back = vectorcraft_svg::import(&svg).unwrap();
+        let back = vectorwaraq_svg::import(&svg).unwrap();
         let text =
             back.layers[0].children().unwrap().iter().find_map(|n| if let NodeKind::Text(t) = &n.kind { Some(t.clone()) } else { None }).unwrap();
         let js: Vec<Justify> = text.paragraph_styles().iter().map(|p| p.justify).collect();
@@ -961,8 +961,8 @@ fn paragraphs_aligned_differently_keep_their_alignment() {
 /// mark inside a line stays.
 #[test]
 fn a_repeat_mark_at_a_line_start_is_written_as_the_character_it_draws() {
-    use vectorcraft_text::test_fonts::{RARE_REPEAT_MARK_FAMILY, rare_repeat_mark_font};
-    vectorcraft_text::FontDb::global().add_font(rare_repeat_mark_font().unwrap());
+    use vectorwaraq_text::test_fonts::{RARE_REPEAT_MARK_FAMILY, rare_repeat_mark_font};
+    vectorwaraq_text::FontDb::global().add_font(rare_repeat_mark_font().unwrap());
     let st = CharStyle { font_family: RARE_REPEAT_MARK_FAMILY.into(), ..style(12.0) };
     for on in [false, true] {
         let mut t = TextObject::point(Point::new(20.0, 40.0), "龘\u{2028}々龘龘々", st.clone());
@@ -992,8 +992,8 @@ fn a_repeat_mark_at_a_line_start_is_written_as_the_character_it_draws() {
 /// advance, so a reader does not distort it when the two characters' widths differ.
 #[test]
 fn a_drawn_repeat_mark_in_scaled_type_keeps_the_width_of_its_character() {
-    use vectorcraft_text::test_fonts::{RARE_REPEAT_MARK_FAMILY, rare_repeat_mark_font};
-    vectorcraft_text::FontDb::global().add_font(rare_repeat_mark_font().unwrap());
+    use vectorwaraq_text::test_fonts::{RARE_REPEAT_MARK_FAMILY, rare_repeat_mark_font};
+    vectorwaraq_text::FontDb::global().add_font(rare_repeat_mark_font().unwrap());
     // The test font draws 龘 and 々 with glyphs of different widths.
     let st = CharStyle { font_family: RARE_REPEAT_MARK_FAMILY.into(), h_scale: 50.0, ..style(12.0) };
     let mut t = TextObject::point(Point::new(20.0, 40.0), "龘\u{2028}々", st);
@@ -1022,8 +1022,8 @@ fn a_drawn_repeat_mark_in_scaled_type_keeps_the_width_of_its_character() {
 /// is outlined, with a warning; with the setting off it stays live text.
 #[test]
 fn a_repeat_mark_starting_a_frame_on_a_path_is_outlined() {
-    use vectorcraft_text::test_fonts::{RARE_REPEAT_MARK_FAMILY, rare_repeat_mark_font};
-    vectorcraft_text::FontDb::global().add_font(rare_repeat_mark_font().unwrap());
+    use vectorwaraq_text::test_fonts::{RARE_REPEAT_MARK_FAMILY, rare_repeat_mark_font};
+    vectorwaraq_text::FontDb::global().add_font(rare_repeat_mark_font().unwrap());
     let st = CharStyle { font_family: RARE_REPEAT_MARK_FAMILY.into(), ..style(12.0) };
     let mut line = BezPath::new();
     line.move_to((20.0, 40.0));
@@ -1038,7 +1038,7 @@ fn a_repeat_mark_starting_a_frame_on_a_path_is_outlined() {
         let n = Node::new(d.alloc_id(), NodeKind::Text(Box::new(t)));
         let l = d.layers[0].id;
         d.insert(Some(l), 0, n).unwrap();
-        let out = vectorcraft_svg::export_full(&d, &ExportOptions::default(), None);
+        let out = vectorwaraq_svg::export_full(&d, &ExportOptions::default(), None);
         let warned = out.warnings.iter().any(|w| w.contains("repeat mark"));
         if on {
             assert!(!out.svg.contains("<textPath") && warned, "{:?}: {}", out.warnings, out.svg);

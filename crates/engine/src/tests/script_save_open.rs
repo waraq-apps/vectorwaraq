@@ -80,7 +80,7 @@ fn save_as_uses_the_scripts_extension_before_following_a_link() {
     let mut s = session(&base);
     let dir = data_folder(&mut s, &base);
     s.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
-    let target = dir.join("target.vectorcraft");
+    let target = dir.join("target.vectorwaraq");
     let alias = dir.join("alias.svg");
     std::fs::write(&target, b"keep").unwrap();
     std::os::unix::fs::symlink(&target, &alias).unwrap();
@@ -97,7 +97,7 @@ fn save_as_uses_the_scripts_extension_before_following_a_link() {
 
 #[test]
 fn a_save_rejects_directory_sidecars_before_replacing_the_main_file() {
-    for (format, options) in [("vectorcraft", json!({"separateArtboards": true})), ("eps", json!({"useArtboards": true}))] {
+    for (format, options) in [("vectorwaraq", json!({"separateArtboards": true})), ("eps", json!({"useArtboards": true}))] {
         let base = folder(&format!("save-directory-{format}"));
         let mut s = session(&base);
         let dir = data_folder(&mut s, &base);
@@ -227,7 +227,7 @@ fn save_as_uses_the_supplied_alias_extension() {
     let base = folder("save-alias-format");
     let mut s = session(&base);
     let dir = data_folder(&mut s, &base);
-    let target = dir.join("output.vectorcraft");
+    let target = dir.join("output.vectorwaraq");
     let alias = dir.join("output.svg");
     std::fs::write(&target, "before").unwrap();
     std::os::unix::fs::symlink(&target, &alias).unwrap();
@@ -295,7 +295,7 @@ fn open_template_link_creates_an_untitled_copy() {
     let mut s = session(&base);
     let dir = data_folder(&mut s, &base);
     s.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
-    let target = dir.join("drawing.vectorcraft");
+    let target = dir.join("drawing.vectorwaraq");
     s.execute("file.saveAs", &json!({"path": target.to_string_lossy()})).unwrap();
     let link = dir.join("drawing.vctemplate");
     std::os::unix::fs::symlink(&target, &link).unwrap();
@@ -303,11 +303,11 @@ fn open_template_link_creates_an_untitled_copy() {
     logged(&mut s, &base, &format!("Folder.userData; app.open(new File({}));", quoted(&link)));
     assert_eq!(s.documents().len(), count + 1);
     assert!(s.active().unwrap().path.is_none());
-    assert_ne!(s.active().unwrap().title(), "drawing.vectorcraft");
+    assert_ne!(s.active().unwrap().title(), "drawing.vectorwaraq");
     assert!(!s.active().unwrap().doc.template);
     let template = dir.join("source.vctemplate");
     std::fs::write(&template, std::fs::read(&target).unwrap()).unwrap();
-    let document = dir.join("alias.vectorcraft");
+    let document = dir.join("alias.vectorwaraq");
     std::os::unix::fs::symlink(&template, &document).unwrap();
     logged(&mut s, &base, &format!("Folder.userData; app.open(new File({}));", quoted(&document)));
     assert!(s.active().unwrap().path.is_some());
@@ -364,7 +364,7 @@ fn save_as_selects_the_format_before_resolving_a_link() {
     let dir = data_folder(&mut s, &base);
     s.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
     for extension in ["svg", "svgz"] {
-        let target = dir.join(format!("{extension}.vectorcraft"));
+        let target = dir.join(format!("{extension}.vectorwaraq"));
         let link = dir.join(format!("drawing.{extension}"));
         std::fs::write(&target, "original").unwrap();
         std::os::unix::fs::symlink(&target, &link).unwrap();
@@ -381,7 +381,7 @@ fn save_as_selects_the_format_before_resolving_a_link() {
     std::fs::write(dir.join("target.svg"), "original").unwrap();
     std::os::unix::fs::symlink(dir.join("target.svg"), &link).unwrap();
     logged(&mut s, &base, &format!("Folder.userData; app.activeDocument.saveAs(new File({}));", quoted(&link)));
-    assert_eq!(s.active().unwrap().format, "vectorcraft");
+    assert_eq!(s.active().unwrap().format, "vectorwaraq");
     assert!(dir.join("target.svg").is_file());
     let _ = std::fs::remove_dir_all(base);
 }
@@ -598,7 +598,7 @@ fn save_as_uses_the_link_name_extension_for_the_encoder() {
     let base = folder("linkformat");
     let mut s = session(&base);
     let dir = data_folder(&mut s, &base);
-    let target = dir.join("drawing.vectorcraft");
+    let target = dir.join("drawing.vectorwaraq");
     std::fs::write(&target, b"").unwrap();
     std::os::unix::fs::symlink(&target, dir.join("drawing.svg")).unwrap();
     s.execute("file.new", &json!({})).unwrap();
@@ -614,8 +614,8 @@ fn a_multi_file_save_refuses_a_directory_before_replacing_the_primary_file() {
     let mut s = session(&base);
     let dir = data_folder(&mut s, &base);
     s.execute("file.new", &json!({"width": 100, "height": 100, "artboards": 2})).unwrap();
-    let path = dir.join("drawing.vectorcraft");
-    let saved = s.execute("file.saveAs", &json!({"path": path.to_string_lossy(), "format": "vectorcraft", "separateArtboards": true})).unwrap();
+    let path = dir.join("drawing.vectorwaraq");
+    let saved = s.execute("file.saveAs", &json!({"path": path.to_string_lossy(), "format": "vectorwaraq", "separateArtboards": true})).unwrap();
     let files = saved["files"].as_array().unwrap();
     assert!(files.len() > 1, "{saved}");
     let primary = std::fs::read(&path).unwrap();
@@ -658,7 +658,7 @@ fn open_uses_the_requested_symlink_filename() {
     let base = folder("openlinkname");
     let mut s = session(&base);
     let dir = data_folder(&mut s, &base);
-    let target = dir.join("drawing.vectorcraft");
+    let target = dir.join("drawing.vectorwaraq");
     let link = dir.join("drawing.svg");
     std::fs::write(&target, b"<svg xmlns='http://www.w3.org/2000/svg' width='100' height='50'/>").unwrap();
     std::os::unix::fs::symlink(&target, &link).unwrap();
@@ -770,16 +770,16 @@ fn script_file_commands_refuse_non_utf8_resolved_paths() {
     let mut s = session(&base);
     let dir = data_folder(&mut s, &base);
     s.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
-    let original = dir.join("original.vectorcraft");
+    let original = dir.join("original.vectorwaraq");
     s.execute("file.saveAs", &json!({"path": original.to_string_lossy()})).unwrap();
     let bytes = std::fs::read(&original).unwrap();
-    let target = dir.join(std::ffi::OsString::from_vec(b"target-\xff.vectorcraft".to_vec()));
+    let target = dir.join(std::ffi::OsString::from_vec(b"target-\xff.vectorwaraq".to_vec()));
     // A file system that refuses such a name has nothing to refuse.
     if std::fs::write(&target, &bytes).is_err() {
         drop(base);
         return;
     }
-    let link = dir.join("alias.vectorcraft");
+    let link = dir.join("alias.vectorwaraq");
     std::os::unix::fs::symlink(&target, &link).unwrap();
     let lossy = PathBuf::from(target.to_string_lossy().into_owned());
     std::fs::write(&lossy, &bytes).unwrap();
@@ -906,11 +906,11 @@ fn dxf_xs(dxf: &str) -> Vec<f64> {
 
 /// `exportFile` with `ExportType.AutoCAD` writes a DWG, the help page's default format, or a DXF
 /// with the `ExportOptionsAutoCAD` options; a DWG of a release before 2000 throws without writing a
-/// file. craft-dwg writes DWG everywhere but wasm32 and FreeBSD on aarch64.
+/// file. waraq-dwg writes DWG everywhere but wasm32 and FreeBSD on aarch64.
 #[cfg(not(any(target_arch = "wasm32", all(target_os = "freebsd", target_arch = "aarch64"))))]
 #[test]
 fn an_autocad_export_writes_a_dwg_or_a_dxf_with_its_options() {
-    vectorcraft_cad::dwg::allow_in_process();
+    vectorwaraq_cad::dwg::allow_in_process();
     let base = folder("autocad");
     let mut s = session(&base);
     let dir = data_folder(&mut s, &base);
@@ -1047,7 +1047,7 @@ fn a_save_writes_nothing_when_one_of_its_files_is_refused() {
 /// An export that writes several files writes none of them when a folder is where one of them goes.
 #[test]
 fn an_export_writes_nothing_when_a_folder_is_where_one_of_its_files_goes() {
-    let dir = vectorcraft_testkit::TempDir::new("export-folder-target");
+    let dir = vectorwaraq_testkit::TempDir::new("export-folder-target");
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 200, "height": 100, "artboards": 2})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 50, "height": 20})).unwrap();
@@ -1568,11 +1568,11 @@ fn open_takes_the_page_and_crop_box_of_its_options() {
     let mut s = session(&base);
     let dir = data_folder(&mut s, &base);
     // Page 2 is 200 × 400 pt with a 180 × 380 pt crop box, unlike page 1's 100 × 100 pt.
-    let mut second = vectorcraft_testkit::pdf::PdfPage::new(200.0, 400.0, "0 0 1 rg 20 30 40 50 re f");
+    let mut second = vectorwaraq_testkit::pdf::PdfPage::new(200.0, 400.0, "0 0 1 rg 20 30 40 50 re f");
     second.crop = Some([10.0, 10.0, 190.0, 390.0]);
-    let pages = [vectorcraft_testkit::pdf::PdfPage::new(100.0, 100.0, "0 g 0 0 10 10 re f"), second];
+    let pages = [vectorwaraq_testkit::pdf::PdfPage::new(100.0, 100.0, "0 g 0 0 10 10 re f"), second];
     let pdf = dir.join("two.pdf");
-    std::fs::write(&pdf, vectorcraft_testkit::pdf::pdf(&pages, None)).unwrap();
+    std::fs::write(&pdf, vectorwaraq_testkit::pdf::pdf(&pages, None)).unwrap();
     let size = |s: &Session| s.active().map(|st| st.doc.artboards.iter().map(|a| (a.rect.width(), a.rect.height())).collect::<Vec<_>>());
     let out = logged(
         &mut s,
@@ -1670,7 +1670,7 @@ fn crop_only_options_apply_to_an_editable_pdf() {
             "bleed": {"useDocument": false, "top": 10, "bottom": 10, "left": 10, "right": 10}}),
     )
     .unwrap();
-    assert!(vectorcraft_pdf::editing(&std::fs::read(&pdf).unwrap()).is_some_and(|e| e.intact));
+    assert!(vectorwaraq_pdf::editing(&std::fs::read(&pdf).unwrap()).is_some_and(|e| e.intact));
     logged(&mut s, &base, &format!("Folder.userData; app.open(new File({}));", quoted(&pdf)));
     let original = s.active().unwrap().doc.artboards[0].rect;
     logged(&mut s, &base, &format!("Folder.userData; app.open(new File({}), undefined, {{pDFCropToBox: PDFBoxType.PDFMEDIABOX}});", quoted(&pdf)));
@@ -1693,7 +1693,7 @@ fn explicit_crop_box_opens_the_bleed_outside_an_editable_files_trim_box() {
                 "bleed": {"useDocument": false, "top": 10, "bottom": 10, "left": 10, "right": 10}}),
         )
         .unwrap();
-        assert!(vectorcraft_pdf::has_illustrator_data(&std::fs::read(&file).unwrap(), None));
+        assert!(vectorwaraq_pdf::has_illustrator_data(&std::fs::read(&file).unwrap(), None));
         let path = quoted(&file);
         logged(&mut s, &base, &format!("Folder.userData; app.open(new File({path}));"));
         let default = s.active().unwrap().doc.artboards[0].rect;
@@ -1734,7 +1734,7 @@ fn pdf_open_options_reject_other_detected_formats() {
     let dir = data_folder(&mut s, &base);
     s.execute("file.new", &json!({"width": 100, "height": 50})).unwrap();
     let native = dir.join("native.pdf");
-    s.execute("file.saveAs", &json!({"path": native.to_string_lossy(), "format": "vectorcraft"})).unwrap();
+    s.execute("file.saveAs", &json!({"path": native.to_string_lossy(), "format": "vectorwaraq"})).unwrap();
     let svg = dir.join("drawing.pdf");
     std::fs::write(&svg, b"<svg xmlns='http://www.w3.org/2000/svg' width='100' height='50'/>").unwrap();
     let count = s.documents().len();
@@ -1761,7 +1761,7 @@ fn script_document_open_treats_null_pdf_options_as_omitted() {
     let mut s = session(&base);
     let dir = data_folder(&mut s, &base);
     s.execute("file.new", &json!({})).unwrap();
-    for extension in ["svg", "vectorcraft"] {
+    for extension in ["svg", "vectorwaraq"] {
         let file = dir.join(format!("drawing.{extension}"));
         s.execute("file.saveAs", &json!({"path": file.to_string_lossy()})).unwrap();
         for options in ["page: null", "cropTo: null", "page: null, cropTo: null"] {
@@ -1943,7 +1943,7 @@ fn closing_with_save_changes_keeps_the_documents_format() {
     );
     let bytes = std::fs::read(dir.join("p.svg")).unwrap_or_default();
     assert!(bytes.starts_with(b"%PDF"), "the save on close keeps the PDF format");
-    let pdf = vectorcraft_pdf::import(&bytes).unwrap();
+    let pdf = vectorwaraq_pdf::import(&bytes).unwrap();
     let mut sizes = vec![];
     for l in &pdf.layers {
         l.walk(&mut |n| sizes.extend(n.geometric_bounds().map(|b| (b.width(), b.height()))));
@@ -1975,7 +1975,7 @@ fn closing_with_save_changes_refuses_a_save_of_some_artboards() {
     );
     assert!(out[0][0].as_str().unwrap().contains("some of its artboards"), "{}", out[0]);
     assert_eq!(out[0][1], json!(1), "the document stays open");
-    let pdf = vectorcraft_pdf::import(&std::fs::read(dir.join("r.pdf")).unwrap()).unwrap();
+    let pdf = vectorwaraq_pdf::import(&std::fs::read(dir.join("r.pdf")).unwrap()).unwrap();
     let mut drawn = 0;
     for l in &pdf.layers {
         l.walk(&mut |n| drawn += usize::from(n.geometric_bounds().is_some_and(|b| (b.width() - 5.0).abs() < 0.01)));
@@ -2076,7 +2076,7 @@ fn closing_with_save_changes_saves_files_that_keep_every_artboard() {
         data_folder(&mut s, &base)
     };
     for (name, options) in [
-        ("whole.vectorcraft", json!({"range": "2"})),
+        ("whole.vectorwaraq", json!({"range": "2"})),
         ("whole.ai", json!({"range": "2"})),
         ("native.svg", json!({"preserveEditing": true, "range": "1"})),
     ] {
@@ -2322,7 +2322,7 @@ fn implicit_multifile_save_redacts_preflight_refusals_before_writing() {
     let mut s = session(&base);
     let hidden = base.join("private-save-directory");
     std::fs::create_dir_all(&hidden).unwrap();
-    let path = hidden.join("drawing.vectorcraft");
+    let path = hidden.join("drawing.vectorwaraq");
     s.execute("file.new", &json!({"artboards": 2})).unwrap();
     let saved = s.execute("document.save", &json!({"path": path.to_string_lossy(), "separateArtboards": true})).unwrap();
     let files: Vec<_> = saved["files"].as_array().unwrap().iter().map(|p| PathBuf::from(p.as_str().unwrap())).collect();
@@ -2395,7 +2395,7 @@ fn a_number_artboard_range_names_that_artboard() {
              var o = new PDFSaveOptions(); o.artboardRange = 2; d.saveAs(new File(dir + '/two.pdf'), o);"
         ),
     );
-    let pdf = vectorcraft_pdf::import(&std::fs::read(dir.join("two.pdf")).unwrap()).unwrap();
+    let pdf = vectorwaraq_pdf::import(&std::fs::read(dir.join("two.pdf")).unwrap()).unwrap();
     assert_eq!(pdf.artboards.len(), 1, "one page");
     let r = pdf.artboards[0].rect;
     assert!((r.width() - 60.0).abs() < 0.01 && (r.height() - 80.0).abs() < 0.01, "the second artboard: {r:?}");

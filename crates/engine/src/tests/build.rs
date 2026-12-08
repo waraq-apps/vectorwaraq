@@ -3,12 +3,12 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_color::{BlendMode, Color, Paint};
-use vectorcraft_doc::appearance::{Effect, FillLayer, StrokeLayer};
-use vectorcraft_doc::{AppearanceItem, ImageBlob, ImageObject, LineCap, LineJoin, Node, NodeKind};
-use vectorcraft_geom::{Affine, FillRule, PathData, Point, Rect};
-use vectorcraft_testkit::pdf::{PdfPage, pdf};
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+use vectorwaraq_color::{BlendMode, Color, Paint};
+use vectorwaraq_doc::appearance::{Effect, FillLayer, StrokeLayer};
+use vectorwaraq_doc::{AppearanceItem, ImageBlob, ImageObject, LineCap, LineJoin, Node, NodeKind};
+use vectorwaraq_geom::{Affine, FillRule, PathData, Point, Rect};
+use vectorwaraq_testkit::pdf::{PdfPage, pdf};
+use vectorwaraq_tools::{Mods, PointerEvent, PointerKind, ToolKey};
 
 use crate::*;
 
@@ -40,12 +40,12 @@ fn node(s: &Session, id: NodeId) -> Node {
 }
 
 fn outline(n: &Node) -> (PathData, FillRule) {
-    vectorcraft_tools::builder::node_outline(n).expect("path")
+    vectorwaraq_tools::builder::node_outline(n).expect("path")
 }
 
 fn area(s: &Session, id: NodeId) -> f64 {
     let (p, r) = outline(&node(s, id));
-    vectorcraft_pathops::area(&p, r)
+    vectorwaraq_pathops::area(&p, r)
 }
 
 /// Rect A (0..100) and rect B (50..150), both 100 tall, selected. A red, B blue.
@@ -491,12 +491,12 @@ fn shape_builder_rect_past_the_segment_limit_merges_whole_regions_as_a_drag_does
         let mut s = session();
         let mut ids = grid(&mut s);
         let pts: Vec<Point> = (0..=segments).map(|k| Point::new(-10.0 + 320.0 * k as f64 / segments as f64, 150.0)).collect();
-        let look = vectorcraft_doc::Appearance::basic(Paint::None, Paint::solid(Color::BLACK), 1.0);
+        let look = vectorwaraq_doc::Appearance::basic(Paint::None, Paint::solid(Color::BLACK), 1.0);
         let l = s
             .edit("t", |d, _| {
                 let id = d.alloc_id();
                 let top = d.children(d.default_layer()).map_or(0, |c| c.len());
-                d.insert(d.default_layer(), top, Node::path(id, PathData::single(vectorcraft_geom::SubPath::polyline(&pts, false)), look))?;
+                d.insert(d.default_layer(), top, Node::path(id, PathData::single(vectorwaraq_geom::SubPath::polyline(&pts, false)), look))?;
                 Ok(id)
             })
             .unwrap();
@@ -505,7 +505,7 @@ fn shape_builder_rect_past_the_segment_limit_merges_whole_regions_as_a_drag_does
         let r = s.execute("shapeBuilder.merge", &params).unwrap();
         area(&s, NodeId(r["merged"].as_u64().unwrap()))
     };
-    let past = vectorcraft_pathops::SHAPE_BUILDER_MAX_SEGMENTS;
+    let past = vectorwaraq_pathops::SHAPE_BUILDER_MAX_SEGMENTS;
     let marquee = json!({"rect": [20, 120, 260, 20]});
     let drag = json!({"points": [[50, 130], [250, 130]]});
     for (segments, want) in [(2, 15000.0), (past, 30000.0)] {
@@ -586,7 +586,7 @@ fn shape_builder_tool_drives_the_command() {
 /// document, its undo history and the selection as they were; a click that merges shows no status.
 #[test]
 fn shape_builder_click_that_builds_nothing_shows_why() {
-    use vectorcraft_tools::builder::{NO_REGION, SELECT_ALL_PATHS, SELECT_PATHS};
+    use vectorwaraq_tools::builder::{NO_REGION, SELECT_ALL_PATHS, SELECT_PATHS};
     let mut s = session();
     let (a, _) = two(&mut s);
     let v = ViewInfo::default();
@@ -619,7 +619,7 @@ fn shape_builder_click_that_builds_nothing_shows_why() {
 /// command over the same inputs with the same gap; another gap needs a map of its own.
 #[test]
 fn shape_builder_merge_uses_the_map_the_tool_has() {
-    use vectorcraft_tools::builder::maps_built;
+    use vectorwaraq_tools::builder::maps_built;
     let mut s = session();
     two(&mut s);
     let v = ViewInfo::default();
@@ -651,7 +651,7 @@ fn square_row(s: &mut Session) -> Vec<NodeId> {
 
 /// The active document of `s` without its dates, so documents made in two sessions at different
 /// times compare equal when their art is.
-fn undated(s: &Session) -> vectorcraft_doc::Document {
+fn undated(s: &Session) -> vectorwaraq_doc::Document {
     let mut d = (*s.doc().unwrap().doc).clone();
     (d.metadata.created, d.metadata.modified) = (None, None);
     d
@@ -674,7 +674,7 @@ fn click_row(s: &mut Session, v: ViewInfo) {
 /// next poll applies is the command's own, as one undo step.
 #[test]
 fn shape_builder_merges_a_large_selection_on_another_thread() {
-    use vectorcraft_tools::builder::merges_computed;
+    use vectorwaraq_tools::builder::merges_computed;
     let v = ViewInfo::default();
     let mut s = session();
     square_row(&mut s);
@@ -701,7 +701,7 @@ fn shape_builder_merges_a_large_selection_on_another_thread() {
 /// with the selection tool. The merge is the one computed on the other thread.
 #[test]
 fn shape_builder_applies_a_merge_before_what_comes_next() {
-    use vectorcraft_tools::builder::merges_computed;
+    use vectorwaraq_tools::builder::merges_computed;
     type Next = (&'static str, fn(&mut Session, &[NodeId], &std::path::Path));
     let v = ViewInfo::default();
     let next: Vec<Next> = vec![
@@ -725,11 +725,11 @@ fn shape_builder_applies_a_merge_before_what_comes_next() {
             assert_eq!(s.doc().unwrap().selection.objects.len(), 41);
         }),
         ("a save", |s, _, dir| {
-            s.execute("file.saveAs", &json!({"path": dir.join("a.vectorcraft").to_string_lossy()})).unwrap();
+            s.execute("file.saveAs", &json!({"path": dir.join("a.vectorwaraq").to_string_lossy()})).unwrap();
             assert!(!s.doc().unwrap().is_dirty(), "the file holds the merge");
         }),
         ("a save outside a command", |s, _, dir| {
-            let p = json!({"path": dir.join("b.vectorcraft").to_string_lossy()});
+            let p = json!({"path": dir.join("b.vectorwaraq").to_string_lossy()});
             let plan = cmd::fileio::save_plan(s, cmd::fileio::SaveMode::SaveAs, &p).unwrap();
             assert_eq!(layer_children(s), 40, "planning a save leaves the document");
             let job = cmd::fileio::save_job(s, plan).unwrap();
@@ -794,7 +794,7 @@ fn shape_builder_applies_a_merge_before_what_comes_next() {
                 s.pointer(&PointerEvent::new(kind, 55.0, 10.0), v).unwrap();
             }
             let first = s.active_index().unwrap();
-            s.add_document(vectorcraft_doc::Document::new(100.0, 100.0), None);
+            s.add_document(vectorwaraq_doc::Document::new(100.0, 100.0), None);
             assert!(!s.tool_editing());
             let labels: Vec<&str> = s.documents()[first].history.undo.iter().rev().take(2).map(|e| e.label.as_str()).collect();
             assert_eq!(labels, ["Shape Builder", "Shape Builder"], "the held click merges in its own document first");
@@ -803,7 +803,7 @@ fn shape_builder_applies_a_merge_before_what_comes_next() {
         ("a Cmd-click", |s, _, _| {
             let v = ViewInfo::default();
             let cmd = Mods { cmd: true, ..Default::default() };
-            assert_eq!(s.cursor(Point::new(500.0, 300.0), cmd, v), vectorcraft_tools::Cursor::Busy, "Cmd shows the merge is computed");
+            assert_eq!(s.cursor(Point::new(500.0, 300.0), cmd, v), vectorwaraq_tools::Cursor::Busy, "Cmd shows the merge is computed");
             for kind in [PointerKind::Down, PointerKind::Up] {
                 s.pointer(&PointerEvent::new(kind, 500.0, 300.0).with_mods(cmd), v).unwrap();
             }
@@ -874,7 +874,7 @@ fn shape_builder_applies_a_merge_before_what_comes_next() {
         }),
     ];
     let _proof = crate::tests_colormgmt::GLOBAL.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-    let dir = vectorcraft_testkit::TempDir::new("shape-builder-merge-first");
+    let dir = vectorwaraq_testkit::TempDir::new("shape-builder-merge-first");
     for (what, then) in next {
         let mut s = session();
         if what == "Select All Instances" {
@@ -994,7 +994,7 @@ fn shape_builder_holds_gestures_made_during_a_merge() {
 /// A held click before the press is still made, and so is a perspective plane key held after it.
 #[test]
 fn shape_builder_drops_a_press_held_during_a_merge() {
-    use vectorcraft_tools::distort::perspective::{PerspectiveGrid, Plane};
+    use vectorwaraq_tools::distort::perspective::{PerspectiveGrid, Plane};
     type Gesture = fn(&mut Session, ViewInfo);
     fn press(s: &mut Session, v: ViewInfo, x: f64, mods: Mods) {
         s.pointer(&PointerEvent::new(PointerKind::Down, x, 10.0).with_mods(mods), v).unwrap();
@@ -1118,7 +1118,7 @@ fn shape_builder_option_set_while_a_cmd_press_is_held_goes_to_the_shape_builder(
 /// command computes it), and drops it when the art changed.
 #[test]
 fn shape_builder_keeps_a_merge_over_a_new_revision_of_the_same_art() {
-    use vectorcraft_tools::builder::merges_computed;
+    use vectorwaraq_tools::builder::merges_computed;
     let v = ViewInfo::default();
     let mut s = session();
     square_row(&mut s);
@@ -1237,7 +1237,7 @@ fn shape_builder_cuts_gradient_shapes_from_a_pdf_along_their_outlines() {
     };
     let bytes = pdf(&[page], None);
     let mut s = Session::new();
-    s.execute("document.open", &json!({"name": "diamonds.pdf", "dataBase64": vectorcraft_format::base64_encode(&bytes)})).unwrap();
+    s.execute("document.open", &json!({"name": "diamonds.pdf", "dataBase64": vectorwaraq_format::base64_encode(&bytes)})).unwrap();
     s.execute("select.all", &json!({})).unwrap();
     let r = s.execute("shapeBuilder.merge", &json!({"points": [[250, 100]]})).unwrap();
     let mut pieces: Vec<(f64, Rect, Paint)> =
@@ -1558,7 +1558,7 @@ fn shape_builder_open_filled_paths_cut_without_open_filled_as_closed() {
 /// a 1 pt black stroke on top: a painted fill under an unpainted top fill, a painted fill that is
 /// hidden, one with an opacity of 0, and a painted fill under a hidden painted top fill.
 fn open_path_fill_stacks() -> [(&'static str, Vec<AppearanceItem>, bool); 4] {
-    use vectorcraft_doc::{FillLayer, StrokeLayer};
+    use vectorwaraq_doc::{FillLayer, StrokeLayer};
     let fill = |p: Paint, visible: bool, opacity: f32| {
         let mut f = FillLayer::new(p);
         f.visible = visible;
@@ -1602,7 +1602,7 @@ fn shape_builder_closes_open_paths_by_the_fill_rows_that_draw() {
         assert_eq!((r["regions"].as_array().unwrap().len(), r["lines"].as_array().unwrap().len()), (0, 1), "{what}, option off: {r}");
         let n = node(&s, p);
         for on in [true, false] {
-            let inputs = vectorcraft_tools::builder::merge_inputs(&[&n], on);
+            let inputs = vectorwaraq_tools::builder::merge_inputs(&[&n], on);
             assert_eq!(inputs.iter().map(|i| i.fill_closes).collect::<Vec<_>>(), vec![closes && on], "{what}, option {on}");
         }
         let merged = s.execute("shapeBuilder.merge", &json!({"points": [[75, 25]]}));
@@ -1688,7 +1688,7 @@ fn select_ids(s: &mut Session, list: &[NodeId]) {
     s.execute("select.set", &json!({"ids": list.iter().map(|i| i.0).collect::<Vec<_>>()})).unwrap();
 }
 
-fn merged_look(s: &Session, r: &Value) -> vectorcraft_doc::Shared<vectorcraft_doc::Appearance> {
+fn merged_look(s: &Session, r: &Value) -> vectorwaraq_doc::Shared<vectorwaraq_doc::Appearance> {
     node(s, NodeId(r["merged"].as_u64().unwrap())).appearance
 }
 
@@ -1854,14 +1854,14 @@ fn shape_builder_arrow_keys_step_the_current_fill_through_the_swatches() {
     let (a, _) = two(&mut s);
     let v = ViewInfo::default();
     s.select_tool("shapeBuilder", v).unwrap();
-    let chips = |s: &mut Session| s.overlays(v).iter().filter(|o| matches!(o, vectorcraft_tools::Overlay::Swatch { .. })).count();
+    let chips = |s: &mut Session| s.overlays(v).iter().filter(|o| matches!(o, vectorwaraq_tools::Overlay::Swatch { .. })).count();
     s.set_tool_option_cmd(&json!({"tool": "shapeBuilder", "values": {"pickColorFrom": "artwork"}})).unwrap();
     assert!(!s.tool_claims_key(ToolKey::Right, v), "Artwork leaves the arrows to nudging");
     let values = json!({"pickColorFrom": "swatches", "cursorSwatchPreview": true});
     s.set_tool_option_cmd(&json!({"tool": "shapeBuilder", "values": values})).unwrap();
     assert!(s.tool_claims_key(ToolKey::Right, v));
     let (first, swatches): (String, Vec<Paint>) = {
-        let list = vectorcraft_tools::builder::color_swatches(&s.doc().unwrap().doc);
+        let list = vectorwaraq_tools::builder::color_swatches(&s.doc().unwrap().doc);
         (list[0].name.clone(), list.iter().take(3).map(|sw| sw.paint.clone()).collect())
     };
     assert_eq!(swatches.len(), 3);
@@ -1890,7 +1890,7 @@ fn shape_builder_arrow_keys_pass_swatches_of_the_same_color() {
     let v = ViewInfo::default();
     s.select_tool("shapeBuilder", v).unwrap();
     s.set_tool_option_cmd(&json!({"tool": "shapeBuilder", "values": {"pickColorFrom": "swatches"}})).unwrap();
-    let names: Vec<String> = vectorcraft_tools::builder::color_swatches(&s.doc().unwrap().doc).iter().map(|sw| sw.name.clone()).collect();
+    let names: Vec<String> = vectorwaraq_tools::builder::color_swatches(&s.doc().unwrap().doc).iter().map(|sw| sw.name.clone()).collect();
     let a = names.iter().position(|n| n == "Twin A").unwrap();
     assert_eq!(names[a + 1], "Twin B");
     s.execute("paint.setFill", &json!({"swatch": "Twin A", "ids": []})).unwrap();
@@ -1898,7 +1898,7 @@ fn shape_builder_arrow_keys_pass_swatches_of_the_same_color() {
     s.tool_key(ToolKey::Right, Mods::default(), v).unwrap();
     assert_eq!(s.paint.fill, twin, "Twin B");
     s.tool_key(ToolKey::Right, Mods::default(), v).unwrap();
-    let after = vectorcraft_tools::builder::color_swatches(&s.doc().unwrap().doc)[(a + 2) % names.len()].paint.clone();
+    let after = vectorwaraq_tools::builder::color_swatches(&s.doc().unwrap().doc)[(a + 2) % names.len()].paint.clone();
     assert_eq!(s.paint.fill, after, "the swatch after Twin B");
 }
 
@@ -2230,7 +2230,7 @@ fn swatch_chips(s: &mut Session, v: ViewInfo) -> Vec<([u8; 4], bool)> {
         .overlays(v)
         .into_iter()
         .filter_map(|o| match o {
-            vectorcraft_tools::Overlay::Swatch { p, color, selected } => Some((p.x, color, selected)),
+            vectorwaraq_tools::Overlay::Swatch { p, color, selected } => Some((p.x, color, selected)),
             _ => None,
         })
         .collect();
@@ -2259,7 +2259,7 @@ fn live_paint_bucket_arrow_keys_step_the_active_paint_through_the_swatches() {
     assert!(s.tool_claims_key(ToolKey::Right, v) && s.tool_claims_key(ToolKey::Left, v));
     assert!(!s.tool_claims_key(ToolKey::Up, v), "Up and Down keep their own use");
     let list: Vec<(String, Paint)> =
-        vectorcraft_tools::builder::color_swatches(&s.doc().unwrap().doc).iter().map(|sw| (sw.name.clone(), sw.paint.clone())).collect();
+        vectorwaraq_tools::builder::color_swatches(&s.doc().unwrap().doc).iter().map(|sw| (sw.name.clone(), sw.paint.clone())).collect();
     assert!(list.len() >= 4);
     let n = list.len();
     let stroke = s.paint.stroke.clone();
@@ -2305,7 +2305,7 @@ fn swatch_arrow_keys_leave_modified_arrows_to_the_shortcuts() {
     let mut s = session();
     two(&mut s);
     let v = ViewInfo::default();
-    let first = vectorcraft_tools::builder::color_swatches(&s.doc().unwrap().doc)[0].name.clone();
+    let first = vectorwaraq_tools::builder::color_swatches(&s.doc().unwrap().doc)[0].name.clone();
     s.execute("paint.setFill", &json!({"swatch": first, "ids": []})).unwrap();
     for tool in ["livePaintBucket", "shapeBuilder"] {
         s.select_tool(tool, v).unwrap();
@@ -2337,10 +2337,10 @@ fn live_paint_bucket_arrow_keys_pass_swatches_of_the_same_color_for_fill_and_str
     }
     let v = ViewInfo::default();
     s.select_tool("livePaintBucket", v).unwrap();
-    let names: Vec<String> = vectorcraft_tools::builder::color_swatches(&s.doc().unwrap().doc).iter().map(|sw| sw.name.clone()).collect();
+    let names: Vec<String> = vectorwaraq_tools::builder::color_swatches(&s.doc().unwrap().doc).iter().map(|sw| sw.name.clone()).collect();
     let a = names.iter().position(|n| n == "Twin A").unwrap();
     assert_eq!(names[a + 1], "Twin B");
-    let after = vectorcraft_tools::builder::color_swatches(&s.doc().unwrap().doc)[(a + 2) % names.len()].paint.clone();
+    let after = vectorwaraq_tools::builder::color_swatches(&s.doc().unwrap().doc)[(a + 2) % names.len()].paint.clone();
     // The fill goes to Twin B.
     s.execute("paint.setFill", &json!({"swatch": "Twin A", "ids": []})).unwrap();
     let twin = s.paint.fill.clone();
@@ -2369,7 +2369,7 @@ fn live_paint_bucket_arrow_keys_handle_unmatched_paint_few_swatches_and_drags() 
     let v = ViewInfo::default();
     s.select_tool("livePaintBucket", v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Move, 300.0, 300.0), v).unwrap();
-    let list: Vec<Paint> = vectorcraft_tools::builder::color_swatches(&s.doc().unwrap().doc).iter().map(|sw| sw.paint.clone()).collect();
+    let list: Vec<Paint> = vectorwaraq_tools::builder::color_swatches(&s.doc().unwrap().doc).iter().map(|sw| sw.paint.clone()).collect();
     let odd = Paint::solid(Color::rgb8(0x12, 0x34, 0x57));
     assert!(!list.contains(&odd));
     s.paint.fill = odd.clone();
@@ -2401,7 +2401,7 @@ fn live_paint_bucket_arrow_keys_handle_unmatched_paint_few_swatches_and_drags() 
         Ok(())
     })
     .unwrap();
-    assert_eq!(vectorcraft_tools::builder::color_swatches(&s.doc().unwrap().doc).len(), 1);
+    assert_eq!(vectorwaraq_tools::builder::color_swatches(&s.doc().unwrap().doc).len(), 1);
     s.paint.fill = odd;
     s.tool_key(ToolKey::Left, Mods::default(), v).unwrap();
     assert_eq!(s.paint.fill, one);
@@ -2617,7 +2617,7 @@ fn shape_builder_click_on_a_stroke_does_not_split_off_all_but_a_speck() {
     let journal = s.journal.len();
     s.pointer(&PointerEvent::new(PointerKind::Move, 50.0, 1.0), v).unwrap();
     assert!(s.overlays(v).is_empty(), "{:?}", s.overlays(v));
-    assert_eq!(s.cursor(vectorcraft_geom::Point::new(50.0, 1.0), Mods::default(), v), vectorcraft_tools::Cursor::ShapeBuilder);
+    assert_eq!(s.cursor(vectorwaraq_geom::Point::new(50.0, 1.0), Mods::default(), v), vectorwaraq_tools::Cursor::ShapeBuilder);
     s.pointer(&PointerEvent::new(PointerKind::Down, 50.0, 1.0), v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Up, 50.0, 1.0), v).unwrap();
     assert_eq!((s.journal.len(), layer_children(&s)), (journal, 1), "the click runs no command");
@@ -2668,7 +2668,7 @@ fn shape_builder_stroke_split_keeps_the_path_direction() {
         let sp = &p.subpaths[0];
         (sp.anchors.first().unwrap().p, sp.anchors.last().unwrap().p)
     };
-    let pt = vectorcraft_geom::Point::new;
+    let pt = vectorwaraq_geom::Point::new;
     for reverse in [false, true] {
         let mut s = session();
         let (a, l) = square_and_line(&mut s);
@@ -2773,7 +2773,7 @@ fn shape_builder_stroke_split_with_swatches_paints_the_stroke() {
 /// Gives `id` a red-to-blue linear gradient, fitted to its bounds, as its fill and its stroke, and
 /// returns that fill and stroke fixed where they fit `id` now.
 fn paint_with_gradients(s: &mut Session, id: NodeId) -> (Paint, Paint) {
-    use vectorcraft_color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_color::{Gradient, GradientKind, GradientPaint, GradientStop};
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
     let gradient = Paint::Gradient(Box::new(GradientPaint::new(Gradient::new(GradientKind::Linear, stops))));
     s.edit("t", |d, _| {
@@ -2925,9 +2925,9 @@ fn shape_builder_tool_click_on_a_stroke_splits_with_the_option() {
     s.set_tool_option_cmd(&json!({"values": {"clickStrokeSplitsPath": true, "highlightColor": "Light Blue"}})).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Move, 50.0, -1.0), v).unwrap();
     let ov = s.overlays(v);
-    let [vectorcraft_tools::Overlay::Path { path, color: [0x4f, 0x80, 0xff], .. }] = ov.as_slice() else { panic!("{ov:?}") };
-    assert_eq!(vectorcraft_geom::Shape::bounding_box(path), Rect::new(0.0, 0.0, 100.0, 0.0));
-    assert_eq!(s.cursor(vectorcraft_geom::Point::new(50.0, -1.0), Mods::default(), v), vectorcraft_tools::Cursor::Scissors);
+    let [vectorwaraq_tools::Overlay::Path { path, color: [0x4f, 0x80, 0xff], .. }] = ov.as_slice() else { panic!("{ov:?}") };
+    assert_eq!(vectorwaraq_geom::Shape::bounding_box(path), Rect::new(0.0, 0.0, 100.0, 0.0));
+    assert_eq!(s.cursor(vectorwaraq_geom::Point::new(50.0, -1.0), Mods::default(), v), vectorwaraq_tools::Cursor::Scissors);
     s.set_tool_option_cmd(&json!({"values": {"highlightStroke": false}})).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Move, 50.0, -1.0), v).unwrap();
     assert!(s.overlays(v).is_empty());
@@ -2955,7 +2955,7 @@ fn shape_builder_tool_does_not_offer_to_split_a_lone_line() {
     let journal = s.journal.len();
     s.pointer(&PointerEvent::new(PointerKind::Move, 50.0, 1.0), v).unwrap();
     assert!(s.overlays(v).is_empty(), "{:?}", s.overlays(v));
-    assert_eq!(s.cursor(vectorcraft_geom::Point::new(50.0, 1.0), Mods::default(), v), vectorcraft_tools::Cursor::ShapeBuilder);
+    assert_eq!(s.cursor(vectorwaraq_geom::Point::new(50.0, 1.0), Mods::default(), v), vectorwaraq_tools::Cursor::ShapeBuilder);
     s.pointer(&PointerEvent::new(PointerKind::Down, 50.0, 1.0), v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Up, 50.0, 1.0), v).unwrap();
     assert_eq!((s.journal.len(), layer_children(&s)), (journal, 1), "the click runs no command");
@@ -2978,7 +2978,7 @@ fn shape_builder_tool_does_not_offer_to_split_a_side_too_short_to_cut() {
     let at = (101.0, 0.015);
     s.pointer(&PointerEvent::new(PointerKind::Move, at.0, at.1), v).unwrap();
     assert!(s.overlays(v).is_empty(), "{:?}", s.overlays(v));
-    assert_eq!(s.cursor(vectorcraft_geom::Point::new(at.0, at.1), Mods::default(), v), vectorcraft_tools::Cursor::ShapeBuilder);
+    assert_eq!(s.cursor(vectorwaraq_geom::Point::new(at.0, at.1), Mods::default(), v), vectorwaraq_tools::Cursor::ShapeBuilder);
     s.pointer(&PointerEvent::new(PointerKind::Down, at.0, at.1), v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Up, at.0, at.1), v).unwrap();
     assert_eq!((s.journal.len(), layer_children(&s)), (journal, 1), "the click runs no command");
@@ -2999,8 +2999,8 @@ fn live_paint_make_builds_group_with_hidden_sources() {
     let mut s = session();
     let g = live(&mut s);
     let n = node(&s, g);
-    assert!(vectorcraft_tools::builder::is_live_paint(&n));
-    let src = vectorcraft_tools::builder::sources(&n).unwrap();
+    assert!(vectorwaraq_tools::builder::is_live_paint(&n));
+    let src = vectorwaraq_tools::builder::sources(&n).unwrap();
     assert!(!src.visible);
     assert_eq!(src.children().unwrap().len(), 2);
     assert_eq!(layer_children(&s), 1);
@@ -3015,7 +3015,7 @@ fn live_paint_make_builds_group_with_hidden_sources() {
 #[test]
 fn live_paint_make_and_expand_keep_abutting_compound_colors() {
     use kurbo::Shape as _;
-    use vectorcraft_geom::shapes;
+    use vectorwaraq_geom::shapes;
 
     let mut s = session();
     let mut ring = shapes::ellipse(Rect::new(0.0, 0.0, 1.0, 1.0));
@@ -3060,12 +3060,12 @@ fn live_paint_make_and_expand_keep_abutting_compound_colors() {
     assert_eq!(info["faces"].as_array().unwrap().len(), 3);
     s.execute("livePaint.expand", &json!({})).unwrap();
     let expanded = node(&s, group);
-    assert!(!vectorcraft_tools::builder::is_live_paint(&expanded));
+    assert!(!vectorwaraq_tools::builder::is_live_paint(&expanded));
     assert_eq!(expanded.children().unwrap().len(), 3);
     assert_eq!(s.doc().unwrap().history.undo.len(), history + 2);
     check_colors(&expanded);
     s.execute("edit.undo", &json!({})).unwrap();
-    assert!(vectorcraft_tools::builder::is_live_paint(&node(&s, group)));
+    assert!(vectorwaraq_tools::builder::is_live_paint(&node(&s, group)));
     check_colors(&node(&s, group));
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(layer_children(&s), 2);
@@ -3079,7 +3079,7 @@ fn live_paint_make_and_expand_keep_abutting_compound_colors() {
 /// Gives `id` the appearance rows `items` (paint order) and returns them.
 fn set_rows(s: &mut Session, id: NodeId, items: Vec<AppearanceItem>) -> Vec<AppearanceItem> {
     s.edit("t", |d, _| {
-        d.node_mut(id).unwrap().appearance = vectorcraft_doc::Appearance { items: items.clone(), ..Default::default() }.into();
+        d.node_mut(id).unwrap().appearance = vectorwaraq_doc::Appearance { items: items.clone(), ..Default::default() }.into();
         Ok(())
     })
     .unwrap();
@@ -3104,8 +3104,8 @@ fn stroke_row(p: Paint, width: f64, f: impl FnOnce(&mut StrokeLayer)) -> Appeara
 fn parts_within(s: &Session, g: NodeId, x0: f64, x1: f64) -> (Vec<Node>, Vec<Node>) {
     let n = node(s, g);
     let within = |c: &&Arc<Node>| c.geometric_bounds().is_some_and(|b| b.x0 >= x0 - 1e-6 && b.x1 <= x1 + 1e-6);
-    let faces = vectorcraft_tools::builder::faces(&n).into_iter().filter(within).map(|c| (**c).clone()).collect();
-    let edges = vectorcraft_tools::builder::edges(&n).into_iter().filter(within).map(|c| (**c).clone()).collect();
+    let faces = vectorwaraq_tools::builder::faces(&n).into_iter().filter(within).map(|c| (**c).clone()).collect();
+    let edges = vectorwaraq_tools::builder::edges(&n).into_iter().filter(within).map(|c| (**c).clone()).collect();
     (faces, edges)
 }
 
@@ -3168,7 +3168,7 @@ fn live_paint_make_keeps_lower_drawn_stroke_rows() {
 /// ends, and the profile and brush, which spread over the whole path, are left off the pieces.
 #[test]
 fn live_paint_make_fits_dashes_and_arrowheads_to_each_edge() {
-    use vectorcraft_doc::{Arrowhead, Dash};
+    use vectorwaraq_doc::{Arrowhead, Dash};
     let mut s = session();
     let a = rect(&mut s, 0.0, 0.0, 100.0, 100.0);
     let l = line(&mut s, (-20.0, 50.0), (120.0, 50.0));
@@ -3183,7 +3183,7 @@ fn live_paint_make_fits_dashes_and_arrowheads_to_each_edge() {
     s.execute("select.set", &json!({"ids": [a.0, l.0]})).unwrap();
     let g = NodeId(s.execute("livePaint.make", &json!({})).unwrap()["id"].as_u64().unwrap());
     let gn = node(&s, g);
-    let mut pieces: Vec<(f64, f64, vectorcraft_doc::StrokeLayer)> = vectorcraft_tools::builder::edges(&gn)
+    let mut pieces: Vec<(f64, f64, vectorwaraq_doc::StrokeLayer)> = vectorwaraq_tools::builder::edges(&gn)
         .iter()
         .filter_map(|e| {
             let st = e.appearance.stroke().filter(|st| st.dash.is_some())?.clone();
@@ -3207,7 +3207,7 @@ fn live_paint_make_fits_dashes_and_arrowheads_to_each_edge() {
     set_rows(&mut s3, z, rows.clone());
     s3.execute("select.set", &json!({"ids": [z.0]})).unwrap();
     let g3 = NodeId(s3.execute("livePaint.make", &json!({})).unwrap()["id"].as_u64().unwrap());
-    let mut cut: Vec<(f64, Option<Arrowhead>, Option<Arrowhead>)> = vectorcraft_tools::builder::edges(&node(&s3, g3))
+    let mut cut: Vec<(f64, Option<Arrowhead>, Option<Arrowhead>)> = vectorwaraq_tools::builder::edges(&node(&s3, g3))
         .iter()
         .filter_map(|e| {
             let st = e.appearance.stroke()?;
@@ -3227,7 +3227,7 @@ fn live_paint_make_fits_dashes_and_arrowheads_to_each_edge() {
     set_rows(&mut s2, l2, rows.clone());
     s2.execute("select.set", &json!({"ids": [l2.0]})).unwrap();
     let g2 = NodeId(s2.execute("livePaint.make", &json!({})).unwrap()["id"].as_u64().unwrap());
-    let edges: Vec<_> = vectorcraft_tools::builder::edges(&node(&s2, g2)).iter().map(|e| e.appearance.items.clone()).collect();
+    let edges: Vec<_> = vectorwaraq_tools::builder::edges(&node(&s2, g2)).iter().map(|e| e.appearance.items.clone()).collect();
     assert_eq!(edges, vec![rows]);
 }
 
@@ -3235,7 +3235,7 @@ fn live_paint_make_fits_dashes_and_arrowheads_to_each_edge() {
 /// where it starts along the edge, an arrowhead only at the end of the edge it ends at, and no brush.
 #[test]
 fn live_paint_gap_options_and_merge_fit_an_edge_look_to_each_piece() {
-    use vectorcraft_doc::{Arrowhead, Dash};
+    use vectorwaraq_doc::{Arrowhead, Dash};
     let mut s = session();
     let l = line(&mut s, (0.0, 50.0), (100.0, 50.0));
     let stub = line(&mut s, (50.0, 0.0), (50.0, 48.0));
@@ -3249,7 +3249,7 @@ fn live_paint_gap_options_and_merge_fit_an_edge_look_to_each_piece() {
     s.execute("select.set", &json!({"ids": [l.0, stub.0]})).unwrap();
     let g = NodeId(s.execute("livePaint.make", &json!({})).unwrap()["id"].as_u64().unwrap());
     let dashed = |s: &Session, g: NodeId| {
-        let mut out: Vec<(f64, f64, vectorcraft_doc::StrokeLayer)> = vectorcraft_tools::builder::edges(&node(s, g))
+        let mut out: Vec<(f64, f64, vectorwaraq_doc::StrokeLayer)> = vectorwaraq_tools::builder::edges(&node(s, g))
             .iter()
             .filter_map(|e| {
                 let st = e.appearance.stroke().filter(|st| st.dash.is_some())?.clone();
@@ -3300,7 +3300,7 @@ fn live_paint_gap_options_and_merge_fit_an_edge_look_to_each_piece() {
     s.execute("livePaint.merge", &json!({"ids": [g.0, cut.0]})).unwrap();
     let gn = node(&s, g);
     let red = Paint::solid(Color::from_hex("#ff0000").unwrap());
-    let mut on_line: Vec<(f64, bool)> = vectorcraft_tools::builder::edges(&gn)
+    let mut on_line: Vec<(f64, bool)> = vectorwaraq_tools::builder::edges(&gn)
         .iter()
         .filter_map(|e| {
             let sp = e.path_data()?.subpaths.first()?;
@@ -3318,7 +3318,7 @@ fn live_paint_gap_options_and_merge_fit_an_edge_look_to_each_piece() {
 /// they do on the path, and it keeps the path's stroke row as it is.
 #[test]
 fn live_paint_make_starts_a_closed_edge_where_its_path_starts() {
-    use vectorcraft_doc::Dash;
+    use vectorwaraq_doc::Dash;
     let corners = [(50.0, 0.0), (100.0, 50.0), (50.0, 100.0), (0.0, 50.0)];
     for clockwise in [true, false] {
         for start in 0..4 {
@@ -3337,7 +3337,7 @@ fn live_paint_make_starts_a_closed_edge_where_its_path_starts() {
             s.execute("select.set", &json!({"ids": [z.0]})).unwrap();
             let g = NodeId(s.execute("livePaint.make", &json!({})).unwrap()["id"].as_u64().unwrap());
             let gn = node(&s, g);
-            let edges = vectorcraft_tools::builder::edges(&gn);
+            let edges = vectorwaraq_tools::builder::edges(&gn);
             let [e] = edges.as_slice() else { panic!("one edge, got {}", edges.len()) };
             let sp = e.path_data().unwrap().subpaths.first().unwrap().clone();
             let at: Vec<(f64, f64)> = sp.anchors.iter().map(|a| ((a.p.x * 1e3).round() / 1e3, (a.p.y * 1e3).round() / 1e3)).collect();
@@ -3359,7 +3359,7 @@ fn live_paint_make_starts_a_closed_edge_where_its_path_starts() {
     s.execute("select.set", &json!({"ids": [z.0]})).unwrap();
     let g = NodeId(s.execute("livePaint.make", &json!({})).unwrap()["id"].as_u64().unwrap());
     let gn = node(&s, g);
-    let edges = vectorcraft_tools::builder::edges(&gn);
+    let edges = vectorwaraq_tools::builder::edges(&gn);
     assert!(edges.len() > 1, "the crossing cuts the path, got {} edge", edges.len());
     assert!(edges.iter().all(|e| e.appearance.stroke().is_some_and(|st| st.brush.is_none())), "no loop is the whole path");
 }
@@ -3368,17 +3368,17 @@ fn live_paint_make_starts_a_closed_edge_where_its_path_starts() {
 /// across it, each edge runs the way its source path does, so the gradient keeps its direction.
 #[test]
 fn live_paint_make_keeps_the_direction_of_gradient_strokes() {
-    use vectorcraft_doc::StrokeGradientMode;
+    use vectorwaraq_doc::StrokeGradientMode;
     for mode in [StrokeGradientMode::Along, StrokeGradientMode::Across] {
         for (x0, x1) in [(-20.0, 120.0), (120.0, -20.0)] {
             let mut s = session();
             let a = rect(&mut s, 0.0, 0.0, 100.0, 100.0);
             let l = line(&mut s, (x0, 50.0), (x1, 50.0));
-            let gradient = Paint::Gradient(Box::new(vectorcraft_color::GradientPaint::new(vectorcraft_color::Gradient::default())));
+            let gradient = Paint::Gradient(Box::new(vectorwaraq_color::GradientPaint::new(vectorwaraq_color::Gradient::default())));
             set_rows(&mut s, l, vec![stroke_row(gradient, 2.0, |st| st.gradient_mode = mode)]);
             s.execute("select.set", &json!({"ids": [a.0, l.0]})).unwrap();
             let g = NodeId(s.execute("livePaint.make", &json!({})).unwrap()["id"].as_u64().unwrap());
-            let pieces: Vec<(f64, f64)> = vectorcraft_tools::builder::edges(&node(&s, g))
+            let pieces: Vec<(f64, f64)> = vectorwaraq_tools::builder::edges(&node(&s, g))
                 .iter()
                 .filter_map(|e| {
                     e.appearance.stroke().filter(|st| st.gradient_mode == mode)?;
@@ -3430,7 +3430,7 @@ fn live_paint_make_keeps_all_drawn_fill_rows_and_attributes() {
     assert_eq!(rows_within(&s, 50.0, 100.0), vec![blue], "B is in front");
     s.execute("livePaint.expand", &json!({})).unwrap();
     let expanded = node(&s, g);
-    assert!(!vectorcraft_tools::builder::is_live_paint(&expanded));
+    assert!(!vectorwaraq_tools::builder::is_live_paint(&expanded));
     let kept =
         expanded.children().unwrap().iter().filter(|c| c.geometric_bounds().is_some_and(|b| b.x1 <= 50.0 + 1e-6)).any(|c| c.appearance.items == want);
     assert!(kept, "Expand keeps both fills");
@@ -3482,7 +3482,7 @@ fn live_paint_fill_assigns_the_face_under_the_point() {
     assert_eq!(face.appearance.fill_paint(), Paint::solid(Color::from_hex("#00ff00").unwrap()));
     // The other faces are untouched.
     let gn = node(&s, g);
-    let green = vectorcraft_tools::builder::faces(&gn).iter().filter(|f| f.appearance.fill_paint() == face.appearance.fill_paint()).count();
+    let green = vectorwaraq_tools::builder::faces(&gn).iter().filter(|f| f.appearance.fill_paint() == face.appearance.fill_paint()).count();
     assert_eq!(green, 1);
     // Default paint = current fill; a miss is an error.
     s.paint.fill = Paint::solid(Color::rgb(1.0, 1.0, 0.0));
@@ -3497,7 +3497,7 @@ fn live_paint_fill_on_plain_paths_makes_the_group() {
     let (a, b) = two(&mut s);
     let r = s.execute("livePaint.fill", &json!({"ids": [a.0, b.0], "point": [125, 50], "color": "#123456"})).unwrap();
     let g = NodeId(r["group"].as_u64().unwrap());
-    assert!(vectorcraft_tools::builder::is_live_paint(&node(&s, g)));
+    assert!(vectorwaraq_tools::builder::is_live_paint(&node(&s, g)));
     assert_eq!(layer_children(&s), 1);
     // One undo step removes both the make and the fill.
     s.execute("edit.undo", &json!({})).unwrap();
@@ -3523,7 +3523,7 @@ fn live_paint_stroke_edge() {
 /// `ids`, the paint still goes to those objects.
 #[test]
 fn live_paint_bucket_color_choice_leaves_the_selection_unpainted() {
-    use vectorcraft_tools::builder::{edges, faces};
+    use vectorwaraq_tools::builder::{edges, faces};
     let mut s = session();
     let g = live(&mut s);
     let rect = rect(&mut s, 300.0, 300.0, 40.0, 40.0);
@@ -3616,7 +3616,7 @@ fn live_paint_bucket_paint_and_stroke_commands_leave_the_selection_unpainted() {
             "paint.editGradient",
             json!({"stroke": true, "strokeMode": "along"}),
             Box::new(move |s: &Session| {
-                is_gradient(&s.paint.stroke) && s.new_art_stroke().gradient_mode == vectorcraft_doc::StrokeGradientMode::Along
+                is_gradient(&s.paint.stroke) && s.new_art_stroke().gradient_mode == vectorwaraq_doc::StrokeGradientMode::Along
             }),
         ),
         ("stroke.set", json!({"weight": 5}), Box::new(|s: &Session| s.paint.stroke_width == 5.0 && s.shown_stroke().map(|st| st.width) == Some(5.0))),
@@ -3930,7 +3930,7 @@ fn live_paint_bucket_gradient_preset_and_sampled_stop_follow_the_active_proxy() 
     let (art, stroke) = (node(&s, rect), s.paint.stroke.clone());
     s.execute("gradient.presets.apply", &json!({"name": "vignette"})).unwrap();
     let Paint::Gradient(g) = &s.paint.fill else { panic!("the bucket's fill is not a gradient") };
-    assert_eq!(g.gradient.kind, vectorcraft_color::GradientKind::Radial);
+    assert_eq!(g.gradient.kind, vectorwaraq_color::GradientKind::Radial);
     assert_eq!(s.paint.stroke, stroke, "the bucket's stroke stays");
     s.execute("paint.sampleColor", &json!({"color": "#00ffff", "stop": 0})).unwrap();
     let Paint::Gradient(g) = &s.paint.fill else { panic!("the bucket's fill is not a gradient") };
@@ -4013,7 +4013,7 @@ fn live_paint_bucket_keeps_its_colors_when_a_lent_drag_is_cut_short() {
     s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
     let fill = s.paint.fill.clone();
     let st = s.doc().unwrap();
-    let w = vectorcraft_tools::corners::CornerWidgets::showing(&st.doc, &st.selection, v.zoom, false, true, 180.0).expect("corner widgets show");
+    let w = vectorwaraq_tools::corners::CornerWidgets::showing(&st.doc, &st.selection, v.zoom, false, true, 180.0).expect("corner widgets show");
     let at = w.visible().next().expect("a widget");
     let cmd = Mods { cmd: true, ..Mods::default() };
     s.pointer(&PointerEvent::new(PointerKind::Down, at.x, at.y).with_mods(cmd), v).unwrap();
@@ -4155,7 +4155,7 @@ fn redo_waiting_and_saved(s: &mut Session, g: NodeId) {
 }
 
 /// The active document and its [`history_state`].
-type Snapshot = (vectorcraft_doc::Document, (usize, usize, bool, u64));
+type Snapshot = (vectorwaraq_doc::Document, (usize, usize, bool, u64));
 
 fn snapshot(s: &Session) -> Snapshot {
     ((*s.doc().unwrap().doc).clone(), history_state(s))
@@ -4189,7 +4189,7 @@ fn live_paint_fill_same_paint_is_no_op() {
     let recent = (s.recent_colors.clone(), s.last_solid);
     let mut before = snapshot(&s);
     let click = s.execute("livePaint.fill", &json!({"group": g.0, "point": [75, 50], "color": "#00ff00"})).unwrap();
-    let face = vectorcraft_tools::builder::face_at(&node(&s, g), Point::new(75.0, 50.0)).unwrap().id;
+    let face = vectorwaraq_tools::builder::face_at(&node(&s, g), Point::new(75.0, 50.0)).unwrap().id;
     assert_eq!(click, json!({"group": g.0, "face": face.0, "count": 1}), "the usual reply");
     assert_unchanged(&mut s, &mut before, "a click on a face with the paint");
     s.execute("livePaint.fill", &drag).unwrap();
@@ -4210,7 +4210,7 @@ fn live_paint_fill_same_paint_is_no_op() {
     assert_eq!(Paint::solid(s.last_solid), red);
     let gn = node(&s, g);
     for x in [25.0, 75.0, 125.0] {
-        assert_eq!(vectorcraft_tools::builder::face_at(&gn, Point::new(x, 50.0)).unwrap().appearance.fill_paint(), red, "{x}");
+        assert_eq!(vectorwaraq_tools::builder::face_at(&gn, Point::new(x, 50.0)).unwrap().appearance.fill_paint(), red, "{x}");
     }
 }
 
@@ -4286,7 +4286,7 @@ fn live_paint_scoped_fill_and_stroke_skip_parts_with_the_paint() {
     let r = s.execute("livePaint.fill", &json!({"group": g.0, "point": [25, 50], "scope": "samePaint", "match": like, "color": "#00ff00"})).unwrap();
     assert_eq!(r["count"], 3);
     assert_eq!(history_state(&s).0, depth + 1);
-    let fill_at = |s: &Session, x: f64| vectorcraft_tools::builder::face_at(&node(s, g), Point::new(x, 50.0)).unwrap().appearance.fill_paint();
+    let fill_at = |s: &Session, x: f64| vectorwaraq_tools::builder::face_at(&node(s, g), Point::new(x, 50.0)).unwrap().appearance.fill_paint();
     for x in [25.0, 75.0, 125.0] {
         assert_eq!(fill_at(&s, x), green, "{x}");
     }
@@ -4323,7 +4323,7 @@ fn live_paint_gap_options_close_without_gaps_is_no_op() {
     assert_eq!((ids(&r), &r["faces"], &r["closed"], gaps_of(&r).len()), (vec![g], &json!(3), &json!(0), 0));
     assert_unchanged(&mut s, &mut before, "no gap to close");
     // With other options, the faces keep their ids when no path is added.
-    let faces = |s: &Session| vectorcraft_tools::builder::faces(&node(s, g)).iter().map(|f| f.id).collect::<Vec<_>>();
+    let faces = |s: &Session| vectorwaraq_tools::builder::faces(&node(s, g)).iter().map(|f| f.id).collect::<Vec<_>>();
     let ids_before = faces(&s);
     s.execute("livePaint.gapOptions", &json!({"id": g.0, "closeGaps": true, "color": "#00ff00"})).unwrap();
     assert_eq!(history_state(&s).0, before.1.0 + 1);
@@ -4338,7 +4338,7 @@ fn live_paint_make_existing_group_is_no_op() {
     let mut before = snapshot(&s);
     let r = s.execute("livePaint.make", &json!({})).unwrap();
     assert_eq!((NodeId(r["id"].as_u64().unwrap()), &r["faces"]), (g, &json!(3)));
-    assert_eq!(r["edges"].as_u64().unwrap(), vectorcraft_tools::builder::edges(&node(&s, g)).len() as u64);
+    assert_eq!(r["edges"].as_u64().unwrap(), vectorwaraq_tools::builder::edges(&node(&s, g)).len() as u64);
     assert_unchanged(&mut s, &mut before, "Make with the group alone");
 }
 
@@ -4415,7 +4415,7 @@ fn live_paint_stroke_edge_skips_hidden_edges() {
     let g = live(&mut s);
     // The vertical edge at x=100 is hidden on its own; the group stays visible.
     let vertical_at = |s: &Session, x: f64| -> Vec<u64> {
-        vectorcraft_tools::builder::edges(&node(s, g))
+        vectorwaraq_tools::builder::edges(&node(s, g))
             .iter()
             .filter(|e| e.geometric_bounds().is_some_and(|bb| (bb.x0 - x).abs() < 1e-6 && (bb.x1 - x).abs() < 1e-6))
             .map(|e| e.id.0)
@@ -4436,7 +4436,7 @@ fn live_paint_fill_skips_hidden_faces() {
     let mut s = session();
     let g = live(&mut s);
     // The face from x=50 to x=100 is hidden on its own; the group stays visible.
-    let hidden = vectorcraft_tools::builder::face_at(&node(&s, g), vectorcraft_geom::Point::new(75.0, 50.0)).unwrap().id;
+    let hidden = vectorwaraq_tools::builder::face_at(&node(&s, g), vectorwaraq_geom::Point::new(75.0, 50.0)).unwrap().id;
     s.execute("object.setProps", &json!({"ids": [hidden.0], "visible": false})).unwrap();
     let green = Paint::solid(Color::from_hex("#00ff00").unwrap());
     let children = node(&s, g).children().unwrap().len();
@@ -4458,17 +4458,17 @@ fn live_paint_fill_skips_hidden_faces() {
 }
 
 /// The appearance of each face and each edge of Live Paint group `g`.
-fn part_looks(s: &Session, g: NodeId) -> (Vec<vectorcraft_doc::Appearance>, Vec<vectorcraft_doc::Appearance>) {
-    use vectorcraft_tools::builder::{edges, faces};
+fn part_looks(s: &Session, g: NodeId) -> (Vec<vectorwaraq_doc::Appearance>, Vec<vectorwaraq_doc::Appearance>) {
+    use vectorwaraq_tools::builder::{edges, faces};
     let n = node(s, g);
     let looks = |parts: Vec<&Arc<Node>>| parts.iter().map(|p| (*p.appearance).clone()).collect();
     (looks(faces(&n)), looks(edges(&n)))
 }
 
 /// The appearance of each hidden source path of Live Paint group `g`.
-fn sources_looks(s: &Session, g: NodeId) -> Vec<vectorcraft_doc::Appearance> {
+fn sources_looks(s: &Session, g: NodeId) -> Vec<vectorwaraq_doc::Appearance> {
     let n = node(s, g);
-    let src = vectorcraft_tools::builder::sources(&n).unwrap();
+    let src = vectorwaraq_tools::builder::sources(&n).unwrap();
     src.children().unwrap().iter().map(|c| (*c.appearance).clone()).collect()
 }
 
@@ -4557,7 +4557,7 @@ fn live_paint_group_swap_trades_the_faces_fill_and_the_edges_stroke() {
         part_looks(&s, g)
             .0
             .iter()
-            .all(|f| matches!(f.fill_paint(), Paint::Gradient(gr) if gr.gradient.kind == vectorcraft_color::GradientKind::Freeform))
+            .all(|f| matches!(f.fill_paint(), Paint::Gradient(gr) if gr.gradient.kind == vectorwaraq_color::GradientKind::Freeform))
     );
     let looks = part_looks(&s, g);
     let depth = history_state(&s).0;
@@ -4670,7 +4670,7 @@ fn live_paint_group_gradient_vector_and_freeform_edits_change_its_faces() {
     s.execute("paint.setFill", &json!({"gradient": {}})).unwrap();
     let sources0 = sources_looks(&s, g);
     let (_, edges0) = part_looks(&s, g);
-    let face_ids: Vec<u64> = vectorcraft_tools::builder::faces(&node(&s, g)).iter().map(|f| f.id.0).collect();
+    let face_ids: Vec<u64> = vectorwaraq_tools::builder::faces(&node(&s, g)).iter().map(|f| f.id.0).collect();
     let r = s.execute("paint.setGradientGeom", &json!({"stroke": false, "start": [0, 0], "end": [100, 0]})).unwrap();
     let mut changed: Vec<u64> = r["ids"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap()).collect();
     changed.sort_unstable();
@@ -4715,7 +4715,7 @@ fn live_paint_group_rules_stop_where_paint_commands_stop() {
     // A Live Paint group selected with one of its edges: the edge counts with the group.
     let mut s = session();
     let g = live(&mut s);
-    let edge = vectorcraft_tools::builder::edges(&node(&s, g))[0].id;
+    let edge = vectorwaraq_tools::builder::edges(&node(&s, g))[0].id;
     s.execute("select.set", &json!({"ids": [g.0, edge.0]})).unwrap();
     s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
     assert_eq!(s.execute("paint.proxies", &json!({})).unwrap()["fillMixed"], false);
@@ -4814,7 +4814,7 @@ fn live_paint_group_stroke_panel_edits_change_its_edges() {
     assert_eq!(faces2, faces0, "faces take no stroke step or cap");
     assert!(edges2.iter().all(|e| e.stroke().is_some_and(|st| st.width == 6.0 && st.cap == LineCap::Round)));
     // A stroke on the faces (from a file, say) leaves the panel showing the edges' stroke.
-    let face_ids: Vec<NodeId> = vectorcraft_tools::builder::faces(&node(&s, g)).iter().map(|f| f.id).collect();
+    let face_ids: Vec<NodeId> = vectorwaraq_tools::builder::faces(&node(&s, g)).iter().map(|f| f.id).collect();
     s.edit("t", |d, _| {
         for id in &face_ids {
             let face = d.node_mut(*id).unwrap();
@@ -4851,11 +4851,11 @@ fn live_paint_group_proxies_do_not_depend_on_the_selection_order() {
     s.execute("paint.setFill", &json!({"color": "#ff00ff"})).unwrap();
     s.execute("stroke.set", &json!({"weight": 6})).unwrap();
     let magenta = serde_json::to_value(Paint::solid(Color::from_hex("#ff00ff").unwrap())).unwrap();
-    let edge = vectorcraft_tools::builder::edges(&node(&s, g))[0].id;
+    let edge = vectorwaraq_tools::builder::edges(&node(&s, g))[0].id;
     s.execute("select.set", &json!({"ids": [edge.0, g.0]})).unwrap();
     assert_eq!(s.execute("paint.proxies", &json!({})).unwrap()["fill"], magenta, "an edge first shows the faces' fill");
     // A face with a stroke of its own (from a file, say), selected first, shows the edges' stroke.
-    let face = vectorcraft_tools::builder::faces(&node(&s, g))[0].id;
+    let face = vectorwaraq_tools::builder::faces(&node(&s, g))[0].id;
     s.edit("t", |d, _| {
         let n = d.node_mut(face).unwrap();
         n.appearance.set_stroke(Paint::solid(Color::BLACK));
@@ -4914,14 +4914,14 @@ fn live_paint_group_eyedropper_gives_every_fill_and_stroke_row() {
     s.execute("paint.setStroke", &json!({"ids": [src.0], "color": "#0000ff"})).unwrap();
     s.execute("appearance.addFill", &json!({"ids": [src.0]})).unwrap();
     s.execute("appearance.addStroke", &json!({"ids": [src.0]})).unwrap();
-    let kinds = |a: &vectorcraft_doc::Appearance, fill: bool| a.items.iter().filter(|it| it.is_fill() == fill).count();
+    let kinds = |a: &vectorwaraq_doc::Appearance, fill: bool| a.items.iter().filter(|it| it.is_fill() == fill).count();
     let source = (*node(&s, src).appearance).clone();
     assert_eq!((kinds(&source, true), kinds(&source, false)), (2, 2));
     // A face with a stroke row below its fill keeps that row below the picked fills.
-    let face = vectorcraft_tools::builder::faces(&node(&s, g))[0].id;
+    let face = vectorwaraq_tools::builder::faces(&node(&s, g))[0].id;
     s.edit("t", |d, _| {
         let n = d.node_mut(face).unwrap();
-        n.appearance.items.insert(0, vectorcraft_doc::AppearanceItem::Stroke(vectorcraft_doc::StrokeLayer::new(Paint::solid(Color::BLACK), 9.0)));
+        n.appearance.items.insert(0, vectorwaraq_doc::AppearanceItem::Stroke(vectorwaraq_doc::StrokeLayer::new(Paint::solid(Color::BLACK), 9.0)));
         Ok(())
     })
     .unwrap();
@@ -4982,9 +4982,9 @@ fn live_paint_group_item_edits_and_overprint_follow_the_group_rule() {
     s.execute("paint.setFill", &json!({"gradient": {}})).unwrap();
     // Each edge gets a copy of a face's gradient fill row, below its stroke.
     let n = node(&s, g);
-    let face_row = vectorcraft_tools::builder::faces(&n)[0].appearance.items[0].clone();
-    let edge_ids: Vec<NodeId> = vectorcraft_tools::builder::edges(&n).iter().map(|e| e.id).collect();
-    let mut face_ids: Vec<u64> = vectorcraft_tools::builder::faces(&n).iter().map(|f| f.id.0).collect();
+    let face_row = vectorwaraq_tools::builder::faces(&n)[0].appearance.items[0].clone();
+    let edge_ids: Vec<NodeId> = vectorwaraq_tools::builder::edges(&n).iter().map(|e| e.id).collect();
+    let mut face_ids: Vec<u64> = vectorwaraq_tools::builder::faces(&n).iter().map(|f| f.id.0).collect();
     face_ids.sort_unstable();
     s.edit("t", |d, _| {
         for e in &edge_ids {
@@ -5000,7 +5000,7 @@ fn live_paint_group_item_edits_and_overprint_follow_the_group_rule() {
     changed.sort_unstable();
     assert_eq!(changed, face_ids, "only the faces take the vector");
     assert_eq!(part_looks(&s, g).1, edges0, "an edge's fill row keeps its vector");
-    let stops = |a: &vectorcraft_doc::Appearance| match a.fill_paint() {
+    let stops = |a: &vectorwaraq_doc::Appearance| match a.fill_paint() {
         Paint::Gradient(gr) => gr.gradient.stops.iter().map(|st| st.color).collect::<Vec<_>>(),
         _ => vec![],
     };
@@ -5030,7 +5030,7 @@ fn live_paint_group_inside_a_selected_group_keeps_the_proxies_independent_of_ord
     s.execute("select.set", &json!({"ids": [g.0]})).unwrap();
     s.execute("stroke.set", &json!({"weight": 6})).unwrap();
     let outer = NodeId(s.execute("object.group", &json!({})).unwrap()["id"].as_u64().unwrap());
-    let face = vectorcraft_tools::builder::faces(&node(&s, g))[0].id;
+    let face = vectorwaraq_tools::builder::faces(&node(&s, g))[0].id;
     s.edit("t", |d, _| {
         let n = d.node_mut(face).unwrap();
         n.appearance.set_stroke(Paint::solid(Color::BLACK));
@@ -5044,7 +5044,7 @@ fn live_paint_group_inside_a_selected_group_keeps_the_proxies_independent_of_ord
     // An unfilled edge selected with the outer group does not make the faces' fill mixed.
     s.execute("select.set", &json!({"ids": [g.0]})).unwrap();
     s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
-    let edge = vectorcraft_tools::builder::edges(&node(&s, g))[0].id;
+    let edge = vectorwaraq_tools::builder::edges(&node(&s, g))[0].id;
     s.execute("select.set", &json!({"ids": [edge.0, outer.0]})).unwrap();
     let r = s.execute("paint.proxies", &json!({})).unwrap();
     assert_eq!(r["fill"], serde_json::to_value(Paint::solid(Color::from_hex("#ff0000").unwrap())).unwrap());
@@ -5079,14 +5079,14 @@ fn live_paint_group_eyedropper_picks_up_the_group_and_appends_without_effects() 
     let e = NodeId(s.execute("livePaint.make", &json!({})).unwrap()["id"].as_u64().unwrap());
     let en = node(&s, e);
     let parts: Vec<NodeId> =
-        vectorcraft_tools::builder::faces(&en).iter().chain(vectorcraft_tools::builder::edges(&en).iter()).map(|p| p.id).collect();
+        vectorwaraq_tools::builder::faces(&en).iter().chain(vectorwaraq_tools::builder::edges(&en).iter()).map(|p| p.id).collect();
     assert!(!parts.is_empty());
     s.edit("t", |d, _| {
         d.node_mut(e).unwrap().children_mut().unwrap().retain(|c| !parts.contains(&c.id));
         Ok(())
     })
     .unwrap();
-    assert!(vectorcraft_tools::builder::is_live_paint(&node(&s, e)));
+    assert!(vectorwaraq_tools::builder::is_live_paint(&node(&s, e)));
     let other = rect(&mut s, 700.0, 0.0, 50.0, 50.0);
     s.execute("paint.setFill", &json!({"ids": [other.0], "color": "#00ff00"})).unwrap();
     s.execute("select.set", &json!({"ids": [e.0, other.0]})).unwrap();
@@ -5122,7 +5122,7 @@ fn live_paint_group_eyedropper_reversed_skips_an_empty_group_for_the_next_whole_
     let e = NodeId(s.execute("livePaint.make", &json!({})).unwrap()["id"].as_u64().unwrap());
     let en = node(&s, e);
     let parts: Vec<NodeId> =
-        vectorcraft_tools::builder::faces(&en).iter().chain(vectorcraft_tools::builder::edges(&en).iter()).map(|p| p.id).collect();
+        vectorwaraq_tools::builder::faces(&en).iter().chain(vectorwaraq_tools::builder::edges(&en).iter()).map(|p| p.id).collect();
     s.edit("t", |d, _| {
         d.node_mut(e).unwrap().children_mut().unwrap().retain(|c| !parts.contains(&c.id));
         Ok(())
@@ -5156,7 +5156,7 @@ fn live_paint_group_with_only_source_paths_leaves_new_art_alone_for_a_contents_e
     let mut s = session();
     let g = live(&mut s);
     let n = node(&s, g);
-    let parts: Vec<NodeId> = vectorcraft_tools::builder::faces(&n).iter().chain(vectorcraft_tools::builder::edges(&n).iter()).map(|p| p.id).collect();
+    let parts: Vec<NodeId> = vectorwaraq_tools::builder::faces(&n).iter().chain(vectorwaraq_tools::builder::edges(&n).iter()).map(|p| p.id).collect();
     s.edit("t", |d, _| {
         d.children_mut(Some(g)).unwrap().retain(|c| !parts.contains(&c.id));
         Ok(())
@@ -5175,7 +5175,7 @@ fn live_paint_group_with_only_source_paths_ignores_add_fill_and_add_stroke_of_it
     let mut s = session();
     let g = live(&mut s);
     let n = node(&s, g);
-    let parts: Vec<NodeId> = vectorcraft_tools::builder::faces(&n).iter().chain(vectorcraft_tools::builder::edges(&n).iter()).map(|p| p.id).collect();
+    let parts: Vec<NodeId> = vectorwaraq_tools::builder::faces(&n).iter().chain(vectorwaraq_tools::builder::edges(&n).iter()).map(|p| p.id).collect();
     s.edit("t", |d, _| {
         d.children_mut(Some(g)).unwrap().retain(|c| !parts.contains(&c.id));
         Ok(())
@@ -5219,7 +5219,7 @@ fn live_paint_group_contents_take_a_graphic_style_by_kind() {
         assert!(faces.iter().all(|a| a.items.iter().any(|it| *it.paint() == red)), "add {add}: each face takes the style's fill");
         assert!(edges.iter().all(|a| a.items.iter().any(|it| *it.paint() == blue)), "add {add}: each edge takes the style's stroke");
         let n = node(&s, g);
-        let mut parts = vectorcraft_tools::builder::faces(&n).into_iter().chain(vectorcraft_tools::builder::edges(&n));
+        let mut parts = vectorwaraq_tools::builder::faces(&n).into_iter().chain(vectorwaraq_tools::builder::edges(&n));
         assert!(parts.all(|p| p.extras().graphic_style.is_none()), "add {add}: no face or edge is linked");
     }
 }
@@ -5230,7 +5230,7 @@ fn live_paint_group_contents_take_a_graphic_style_by_kind() {
 fn live_paint_group_contents_without_faces_take_no_fill_only_style() {
     let mut s = session();
     let g = live(&mut s);
-    let faces: Vec<NodeId> = vectorcraft_tools::builder::faces(&node(&s, g)).iter().map(|p| p.id).collect();
+    let faces: Vec<NodeId> = vectorwaraq_tools::builder::faces(&node(&s, g)).iter().map(|p| p.id).collect();
     s.edit("t", |d, _| {
         d.children_mut(Some(g)).unwrap().retain(|c| !faces.contains(&c.id));
         Ok(())
@@ -5239,13 +5239,13 @@ fn live_paint_group_contents_without_faces_take_no_fill_only_style() {
     let r = rect(&mut s, 400.0, 0.0, 50.0, 50.0);
     s.edit("t", |d, _| {
         let fill = AppearanceItem::Fill(FillLayer::new(Paint::solid(Color::from_hex("#ff0000").unwrap())));
-        d.node_mut(r).unwrap().appearance = vectorcraft_doc::Appearance { items: vec![fill], ..Default::default() }.into();
+        d.node_mut(r).unwrap().appearance = vectorwaraq_doc::Appearance { items: vec![fill], ..Default::default() }.into();
         Ok(())
     })
     .unwrap();
     s.execute("graphicStyle.new", &json!({"name": "Fill", "id": r.0})).unwrap();
     // The edges are linked to a style of their own, which they keep.
-    let edge = vectorcraft_tools::builder::edges(&node(&s, g))[0].id;
+    let edge = vectorwaraq_tools::builder::edges(&node(&s, g))[0].id;
     s.execute("graphicStyle.new", &json!({"name": "Edge", "id": edge.0})).unwrap();
     assert!(node(&s, g).children().unwrap().iter().any(|c| c.extras().graphic_style.is_some()), "an edge is linked");
     s.execute("select.set", &json!({"ids": [g.0]})).unwrap();
@@ -5267,7 +5267,7 @@ fn live_paint_group_contents_clear_and_reduce_keep_each_part_to_its_kind() {
         s.execute("paint.setStroke", &json!({"color": "#0000ff"})).unwrap();
         // A face and an edge given rows of the other kind through their own ids.
         let n = node(&s, g);
-        let (face, edge) = (vectorcraft_tools::builder::faces(&n)[0].id, vectorcraft_tools::builder::edges(&n)[0].id);
+        let (face, edge) = (vectorwaraq_tools::builder::faces(&n)[0].id, vectorwaraq_tools::builder::edges(&n)[0].id);
         s.execute("appearance.addStroke", &json!({"ids": [face.0]})).unwrap();
         s.execute("appearance.addFill", &json!({"ids": [edge.0]})).unwrap();
         assert!(!parts_hold_their_kind(&s, g), "{cmd}: the face and the edge hold rows of the other kind");
@@ -5286,7 +5286,7 @@ fn live_paint_group_contents_clear_and_reduce_keep_each_part_to_its_kind() {
 fn live_paint_group_without_parts_of_the_edited_kind_leaves_new_art_alone() {
     let mut s = session();
     let g = live(&mut s);
-    let edge_ids: Vec<NodeId> = vectorcraft_tools::builder::edges(&node(&s, g)).iter().map(|e| e.id).collect();
+    let edge_ids: Vec<NodeId> = vectorwaraq_tools::builder::edges(&node(&s, g)).iter().map(|e| e.id).collect();
     s.edit("t", |d, _| {
         d.children_mut(Some(g)).unwrap().retain(|c| !edge_ids.contains(&c.id));
         Ok(())
@@ -5326,13 +5326,13 @@ fn live_squares(s: &mut Session, xs: &[f64]) -> NodeId {
 
 /// The ids of the faces of `g` that hold `p`, in the order given.
 fn faces_at(s: &Session, g: NodeId, ps: &[(f64, f64)]) -> Vec<NodeId> {
-    ps.iter().map(|&(x, y)| vectorcraft_tools::builder::face_at(&node(s, g), Point::new(x, y)).unwrap().id).collect()
+    ps.iter().map(|&(x, y)| vectorwaraq_tools::builder::face_at(&node(s, g), Point::new(x, y)).unwrap().id).collect()
 }
 
 /// The edges of `g` whose bounds lie within `r`.
 fn edges_in(s: &Session, g: NodeId, r: Rect) -> Vec<NodeId> {
     let r = r.inflate(1e-6, 1e-6);
-    vectorcraft_tools::builder::edges(&node(s, g))
+    vectorwaraq_tools::builder::edges(&node(s, g))
         .iter()
         .filter(|e| e.geometric_bounds().is_some_and(|bb| r.contains(Point::new(bb.x0, bb.y0)) && r.contains(Point::new(bb.x1, bb.y1))))
         .map(|e| e.id)
@@ -5467,13 +5467,13 @@ fn live_paint_stroke_edge_paints_the_shown_stroke() {
     // edge is hidden.
     s.edit("t", |d, _| {
         let n = d.node_mut(m).unwrap();
-        n.appearance.items.insert(0, AppearanceItem::Stroke(vectorcraft_doc::appearance::StrokeLayer::new(red.clone(), 1.0)));
+        n.appearance.items.insert(0, AppearanceItem::Stroke(vectorwaraq_doc::appearance::StrokeLayer::new(red.clone(), 1.0)));
         n.appearance.stroke_mut().unwrap().visible = false;
         d.node_mut(l).unwrap().appearance.stroke_mut().unwrap().visible = false;
         Ok(())
     })
     .unwrap();
-    let drawn = |s: &Session, id: NodeId| vectorcraft_tools::builder::lp_stroke_paint(&node(s, id));
+    let drawn = |s: &Session, id: NodeId| vectorwaraq_tools::builder::lp_stroke_paint(&node(s, id));
     assert_eq!(drawn(&s, m), red);
     let paint = |s: &mut Session, at: [f64; 2]| {
         s.execute("livePaint.strokeEdge", &json!({"group": g.0, "point": at, "color": "#00ff00", "width": 2})).unwrap();
@@ -5495,7 +5495,7 @@ fn live_paint_stroke_edge_paints_the_shown_stroke() {
 /// that draws. The route that makes the objects into a group first paints the same way.
 #[test]
 fn live_paint_bucket_replaces_every_fill_row() {
-    use vectorcraft_doc::appearance::{FillLayer, StrokeLayer};
+    use vectorwaraq_doc::appearance::{FillLayer, StrokeLayer};
     let mut s = session();
     let g = live_squares(&mut s, &[0.0]);
     let [f] = faces_at(&s, g, &[(25.0, 25.0)])[..] else { panic!("one face") };
@@ -5554,7 +5554,7 @@ fn live_paint_bucket_replaces_every_fill_row() {
 /// draws, and `livePaint.info` then lists that one row.
 #[test]
 fn live_paint_stroke_edge_replaces_every_stroke_row() {
-    use vectorcraft_doc::appearance::{Dash, StrokeLayer};
+    use vectorwaraq_doc::appearance::{Dash, StrokeLayer};
     let mut s = session();
     let g = live_squares(&mut s, &[0.0, 50.0]);
     let middle = edges_in(&s, g, Rect::new(50.0, 0.0, 50.0, 50.0));
@@ -5690,7 +5690,7 @@ fn live_paint_bucket_double_click_floods_across_hidden_edges_and_past_gaps() {
     s.execute("select.set", &json!({"ids": ids})).unwrap();
     let g = NodeId(s.execute("livePaint.make", &json!({})).unwrap()["id"].as_u64().unwrap());
     s.execute("livePaint.gapOptions", &json!({"id": g.0, "detect": true, "size": "small"})).unwrap();
-    assert_eq!(vectorcraft_tools::builder::faces(&node(&s, g)).len(), 2);
+    assert_eq!(vectorwaraq_tools::builder::faces(&node(&s, g)).len(), 2);
     let all = edges_in(&s, g, Rect::new(99.0, -1.0, 201.0, 101.0));
     paint_parts(&mut s, &all, &Paint::None, &[]);
     let line = edges_in(&s, g, Rect::new(150.0, 0.0, 150.0, 98.0));
@@ -5843,7 +5843,7 @@ fn live_paint_bucket_triple_click_after_making_the_group_across_an_edge_matches_
     s.paint.fill = green.clone();
     s.pointer(&PointerEvent::new(PointerKind::Down, 45.0, 25.0), v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Up, 55.0, 25.0), v).unwrap();
-    let g = vectorcraft_tools::builder::live_paint_at(&s.doc().unwrap().doc, Point::new(25.0, 25.0)).expect("the click made a group");
+    let g = vectorwaraq_tools::builder::live_paint_at(&s.doc().unwrap().doc, Point::new(25.0, 25.0)).expect("the click made a group");
     let faces = faces_at(&s, g, &[(25.0, 25.0), (75.0, 25.0), (225.0, 25.0), (325.0, 25.0)]);
     assert_eq!(faces[..2].iter().map(|f| fill_of(&s, *f)).collect::<Vec<_>>(), [green.clone(), green.clone()], "the release fills both faces");
     for kind in [PointerKind::Down, PointerKind::Up, PointerKind::DoubleClick, PointerKind::Down, PointerKind::Up, PointerKind::TripleClick] {
@@ -5878,7 +5878,7 @@ fn live_paint_bucket_triple_click_after_making_the_group_under_an_unfilled_path_
     s.paint.fill = green.clone();
     s.pointer(&PointerEvent::new(PointerKind::Down, 45.0, 25.0), v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Up, 75.0, 25.0), v).unwrap();
-    let g = vectorcraft_tools::builder::live_paint_at(&s.doc().unwrap().doc, Point::new(25.0, 25.0)).expect("the click made a group");
+    let g = vectorwaraq_tools::builder::live_paint_at(&s.doc().unwrap().doc, Point::new(25.0, 25.0)).expect("the click made a group");
     let faces = faces_at(&s, g, &[(75.0, 25.0), (225.0, 25.0), (325.0, 25.0)]);
     assert_eq!(fill_of(&s, faces[0]), green, "the release fills the face under the unfilled path");
     assert_eq!([faces[1], faces[2]].map(|f| fill_of(&s, f)), [Paint::solid(red), Paint::None], "Make gave the far faces red and none");
@@ -5908,7 +5908,7 @@ fn live_paint_bucket_triple_click_after_merging_across_an_edge_matches_the_face_
     s.paint.fill = green.clone();
     s.pointer(&PointerEvent::new(PointerKind::Down, 55.0, 25.0), v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Up, 45.0, 25.0), v).unwrap();
-    let g = vectorcraft_tools::builder::live_paint_at(&s.doc().unwrap().doc, Point::new(25.0, 25.0)).expect("the click merged the paths");
+    let g = vectorwaraq_tools::builder::live_paint_at(&s.doc().unwrap().doc, Point::new(25.0, 25.0)).expect("the click merged the paths");
     let faces = faces_at(&s, g, &[(25.0, 25.0), (225.0, 25.0)]);
     assert_eq!(fill_of(&s, faces[0]), green, "the release fills the group's face");
     for kind in [PointerKind::Down, PointerKind::Up, PointerKind::DoubleClick, PointerKind::Down, PointerKind::Up, PointerKind::TripleClick] {
@@ -5946,7 +5946,7 @@ fn live_paint_bucket_triple_click_after_merging_two_groups_matches_the_merged_fi
     s.paint.fill = green.clone();
     s.pointer(&PointerEvent::new(PointerKind::Down, 155.0, 25.0), v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Up, 145.0, 25.0), v).unwrap();
-    let g = vectorcraft_tools::builder::live_paint_at(&s.doc().unwrap().doc, Point::new(125.0, 25.0)).expect("the click merged the groups");
+    let g = vectorwaraq_tools::builder::live_paint_at(&s.doc().unwrap().doc, Point::new(125.0, 25.0)).expect("the click merged the groups");
     let faces = faces_at(&s, g, &[(125.0, 25.0), (325.0, 25.0)]);
     assert_eq!(fill_of(&s, faces[0]), green, "the release fills the front group's face");
     for kind in [PointerKind::Down, PointerKind::Up, PointerKind::DoubleClick, PointerKind::Down, PointerKind::Up, PointerKind::TripleClick] {
@@ -5961,7 +5961,7 @@ fn live_paint_bucket_triple_click_after_merging_two_groups_matches_the_merged_fi
 /// takes the bucket's paint.
 #[test]
 fn live_paint_bucket_triple_click_after_merging_matches_the_fixed_gradient() {
-    use vectorcraft_color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_color::{Gradient, GradientKind, GradientPaint, GradientStop};
     let stops = vec![GradientStop::new(0.0, Color::BLACK), GradientStop::new(1.0, Color::WHITE)];
     let gradient = Paint::Gradient(Box::new(GradientPaint::new(Gradient::new(GradientKind::Linear, stops))));
     let mut s = session();
@@ -5988,7 +5988,7 @@ fn live_paint_bucket_triple_click_after_merging_matches_the_fixed_gradient() {
     s.paint.fill = green.clone();
     s.pointer(&PointerEvent::new(PointerKind::Down, 55.0, 25.0), v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Up, 45.0, 25.0), v).unwrap();
-    let g = vectorcraft_tools::builder::live_paint_at(&s.doc().unwrap().doc, Point::new(45.0, 25.0)).expect("the click merged the paths");
+    let g = vectorwaraq_tools::builder::live_paint_at(&s.doc().unwrap().doc, Point::new(45.0, 25.0)).expect("the click merged the paths");
     let [far_face] = faces_at(&s, g, &[(225.0, 25.0)])[..] else { panic!("the far face") };
     assert_eq!(fill_of(&s, far_face), fixed, "the far face keeps its source's fixed gradient");
     for kind in [PointerKind::Down, PointerKind::Up, PointerKind::DoubleClick, PointerKind::Down, PointerKind::Up, PointerKind::TripleClick] {
@@ -6035,7 +6035,7 @@ fn live_paint_bucket_triple_click_after_a_merge_splits_a_face_matches_the_part_f
     for kind in [PointerKind::Down, PointerKind::Up, PointerKind::DoubleClick, PointerKind::Down, PointerKind::Up, PointerKind::TripleClick] {
         s.pointer(&PointerEvent::new(kind, 45.0, 25.0), v).unwrap();
     }
-    let g = vectorcraft_tools::builder::live_paint_at(&s.doc().unwrap().doc, Point::new(45.0, 25.0)).expect("the click merged the paths");
+    let g = vectorwaraq_tools::builder::live_paint_at(&s.doc().unwrap().doc, Point::new(45.0, 25.0)).expect("the click merged the paths");
     let far = faces_at(&s, g, &[(225.0, 25.0), (325.0, 25.0)]);
     assert_eq!(far.iter().map(|p| fill_of(&s, *p)).collect::<Vec<_>>(), [green, Paint::solid(Color::rgb(0.0, 0.0, 1.0))]);
 }
@@ -6067,7 +6067,7 @@ fn live_paint_bucket_triple_click_after_making_the_group_matches_the_made_fill()
     ] {
         s.pointer(&PointerEvent::new(kind, 25.0, 25.0), v).unwrap();
     }
-    let g = vectorcraft_tools::builder::live_paint_at(&s.doc().unwrap().doc, Point::new(25.0, 25.0)).expect("the clicks made a group");
+    let g = vectorwaraq_tools::builder::live_paint_at(&s.doc().unwrap().doc, Point::new(25.0, 25.0)).expect("the clicks made a group");
     let faces = faces_at(&s, g, &[(25.0, 25.0), (125.0, 25.0), (225.0, 25.0)]);
     assert_eq!(faces.iter().map(|f| fill_of(&s, *f)).collect::<Vec<_>>(), [green.clone(), green, Paint::solid(blue)]);
 }
@@ -6146,7 +6146,7 @@ fn live_paint_bucket_double_click_across_a_junction_paints_the_joined_edges() {
     assert_eq!(middle.iter().map(|e| node(&s, *e).appearance.stroke_paint()).collect::<Vec<_>>(), [green.clone(), green.clone(), green]);
     // `through` takes the group's edge ids, each once, with scope "connected" only; a face's id, an
     // unknown id or an edge given twice is refused and changes nothing.
-    let face = vectorcraft_tools::builder::faces(&node(&s, g)).first().map(|f| f.id).unwrap();
+    let face = vectorwaraq_tools::builder::faces(&node(&s, g)).first().map(|f| f.id).unwrap();
     let before = s.doc().unwrap().doc.clone();
     let depth = s.doc().unwrap().history.undo.len();
     for p in [
@@ -6297,7 +6297,7 @@ fn live_paint_release_and_expand() {
     let r = s.execute("livePaint.expand", &json!({})).unwrap();
     assert_eq!(ids(&r), vec![g]);
     let n = node(&s, g);
-    assert!(!vectorcraft_tools::builder::is_live_paint(&n));
+    assert!(!vectorwaraq_tools::builder::is_live_paint(&n));
     // Unpainted face and the hidden sources are gone: 2 faces + stroked edges.
     let ch = n.children().unwrap();
     assert!(ch.iter().all(|c| c.visible));
@@ -6314,7 +6314,7 @@ fn live_paint_release_and_expand() {
 /// Set the appearance rows of the face of Live Paint group `g` at `face` (or the edge nearest
 /// `edge`) to `items`, and give it `opacity`; returns that child's id.
 fn set_live_part(s: &mut Session, g: NodeId, face: Option<(f64, f64)>, edge: Option<(f64, f64)>, items: Vec<AppearanceItem>, opacity: f32) -> NodeId {
-    use vectorcraft_tools::builder::{edge_near, face_at};
+    use vectorwaraq_tools::builder::{edge_near, face_at};
     let n = node(s, g);
     let part = match (face, edge) {
         (Some((x, y)), _) => face_at(&n, Point::new(x, y)),
@@ -6337,7 +6337,7 @@ fn set_live_part(s: &mut Session, g: NodeId, face: Option<(f64, f64)>, edge: Opt
 /// hidden, transparent or 0 pt wide, or whose own opacity is 0, is dropped.
 #[test]
 fn live_paint_expand_keeps_the_faces_and_edges_that_draw() {
-    use vectorcraft_doc::{FillLayer, StrokeLayer};
+    use vectorwaraq_doc::{FillLayer, StrokeLayer};
     let fill = |p: Paint| AppearanceItem::Fill(FillLayer::new(p));
     let stroke = |p: Paint, w: f64| AppearanceItem::Stroke(StrokeLayer::new(p, w));
     let red = || Paint::solid(Color::rgb(1.0, 0.0, 0.0));
@@ -6386,7 +6386,7 @@ fn live_paint_expand_keeps_the_faces_and_edges_that_draw() {
 /// which rows draw by Expand's rule, while `fill`, `stroke` and `width` stay the top rows.
 #[test]
 fn live_paint_info_lists_every_appearance_row() {
-    use vectorcraft_doc::{FillLayer, StrokeLayer};
+    use vectorwaraq_doc::{FillLayer, StrokeLayer};
     let fill = |p: Paint| AppearanceItem::Fill(FillLayer::new(p));
     let stroke = |p: Paint, w: f64| AppearanceItem::Stroke(StrokeLayer::new(p, w));
     let red = || Paint::solid(Color::rgb(1.0, 0.0, 0.0));
@@ -6456,8 +6456,8 @@ fn live_paint_info_lists_every_appearance_row() {
 /// face that draws nothing.
 #[test]
 fn live_paint_merge_carries_the_faces_that_draw() {
-    use vectorcraft_doc::FillLayer;
-    use vectorcraft_tools::builder::face_at;
+    use vectorwaraq_doc::FillLayer;
+    use vectorwaraq_tools::builder::face_at;
     let fill = |p: Paint| AppearanceItem::Fill(FillLayer::new(p));
     let green = || Paint::solid(Color::rgb(0.0, 1.0, 0.0));
     let mut s = session();
@@ -6482,8 +6482,8 @@ fn live_paint_merge_carries_the_faces_that_draw() {
 /// the strokes' pen pressure behind and keeps the rest.
 #[test]
 fn live_paint_merge_leaves_pen_pressure_behind() {
-    use vectorcraft_doc::{FillLayer, PressureProfile, StrokeLayer};
-    use vectorcraft_tools::builder::{edge_near, face_at};
+    use vectorwaraq_doc::{FillLayer, PressureProfile, StrokeLayer};
+    use vectorwaraq_tools::builder::{edge_near, face_at};
     let pressed = || {
         let mut st = StrokeLayer::new(Paint::solid(Color::BLACK), 3.0);
         st.pressure = PressureProfile::from_samples([(0.0, 0.2), (0.5, 1.0), (1.0, 0.2)]);
@@ -6509,9 +6509,9 @@ fn live_paint_merge_leaves_pen_pressure_behind() {
 /// lower rows included.
 #[test]
 fn live_paint_merge_keeps_the_fit_of_carried_gradients() {
-    use vectorcraft_color::{Gradient, GradientKind, GradientPaint, GradientStop};
-    use vectorcraft_doc::{FillLayer, StrokeLayer};
-    use vectorcraft_tools::builder::{edge_near, face_at};
+    use vectorwaraq_color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_doc::{FillLayer, StrokeLayer};
+    use vectorwaraq_tools::builder::{edge_near, face_at};
     let stops = vec![GradientStop::new(0.0, Color::BLACK), GradientStop::new(1.0, Color::WHITE)];
     let unplaced = GradientPaint::new(Gradient::new(GradientKind::Linear, stops));
     let gradient = || Paint::Gradient(Box::new(unplaced.clone()));
@@ -6544,9 +6544,9 @@ fn live_paint_merge_keeps_the_fit_of_carried_gradients() {
 /// hidden edge stays hidden.
 #[test]
 fn live_paint_merge_keeps_the_visibility_opacity_and_blending_of_carried_parts() {
-    use vectorcraft_color::BlendMode;
-    use vectorcraft_doc::StrokeLayer;
-    use vectorcraft_tools::builder::{edge_near, face_at};
+    use vectorwaraq_color::BlendMode;
+    use vectorwaraq_doc::StrokeLayer;
+    use vectorwaraq_tools::builder::{edge_near, face_at};
     let stroke = || AppearanceItem::Stroke(StrokeLayer::new(Paint::solid(Color::BLACK), 2.0));
     let mut s = session();
     let g = live(&mut s);
@@ -6583,9 +6583,9 @@ fn live_paint_merge_keeps_paint_and_adds_faces() {
     assert_eq!(NodeId(r["id"].as_u64().unwrap()), g);
     assert!(r["faces"].as_u64().unwrap() > 3);
     let gn = node(&s, g);
-    let f = vectorcraft_tools::builder::face_at(&gn, vectorcraft_geom::Point::new(25.0, 50.0)).unwrap();
+    let f = vectorwaraq_tools::builder::face_at(&gn, vectorwaraq_geom::Point::new(25.0, 50.0)).unwrap();
     assert_eq!(f.appearance.fill_paint(), Paint::solid(Color::from_hex("#00ff00").unwrap()));
-    let src = vectorcraft_tools::builder::sources(&gn).unwrap();
+    let src = vectorwaraq_tools::builder::sources(&gn).unwrap();
     assert_eq!(src.children().unwrap().len(), 3, "the rectangle joined the sources");
     assert_eq!(s.doc().unwrap().doc.parent_of(c), Some(src.id));
     assert_eq!(layer_children(&s), 1);
@@ -6600,7 +6600,7 @@ fn live_paint_refuses_type_and_images_and_changes_nothing() {
     let mut s = session();
     let g = live(&mut s);
     let text = NodeId(s.execute("text.create", &json!({"x": 200, "y": 300, "text": "Hi"})).unwrap()["id"].as_u64().unwrap());
-    let image = add_image(&mut s, &vectorcraft_trace::Raster::from_fn(4, 4, |_, _| [0, 0, 0, 255]), Affine::translate((300.0, 300.0)));
+    let image = add_image(&mut s, &vectorwaraq_trace::Raster::from_fn(4, 4, |_, _| [0, 0, 0, 255]), Affine::translate((300.0, 300.0)));
     let path = rect(&mut s, 400.0, 20.0, 40.0, 40.0);
     s.execute("select.set", &json!({"ids": [text.0, path.0]})).unwrap();
     let text_group = NodeId(s.execute("object.group", &json!({})).unwrap()["id"].as_u64().unwrap());
@@ -6631,8 +6631,8 @@ fn live_paint_refuses_type_and_images_and_changes_nothing() {
     let c = rect(&mut s, 0.0, 120.0, 100.0, 20.0);
     let r = s.execute("livePaint.merge", &json!({"ids": [g.0, paths.0, c.0]})).unwrap();
     assert_eq!(NodeId(r["id"].as_u64().unwrap()), g);
-    assert!(vectorcraft_tools::builder::live_paint_takes(&node(&s, g)));
-    assert!(!vectorcraft_tools::builder::live_paint_takes(&node(&s, text_group)));
+    assert!(vectorwaraq_tools::builder::live_paint_takes(&node(&s, g)));
+    assert!(!vectorwaraq_tools::builder::live_paint_takes(&node(&s, text_group)));
 }
 
 /// A horizontal open path across [`live`]'s group at `y`, drawn with the Pen's defaults.
@@ -6647,7 +6647,7 @@ fn line_across(s: &mut Session, y: f64) -> NodeId {
 /// drawn paths in the group and Redo makes again.
 #[test]
 fn live_paint_isolation_adds_drawn_paths_on_exit() {
-    use vectorcraft_tools::builder::{face_at, faces, sources};
+    use vectorwaraq_tools::builder::{face_at, faces, sources};
     let green = Paint::solid(Color::from_hex("#00ff00").unwrap());
     let mut s = session();
     let g = live(&mut s);
@@ -6694,7 +6694,7 @@ fn live_paint_isolation_adds_drawn_paths_on_exit() {
 /// while a group of paths drawn beside them joins it.
 #[test]
 fn live_paint_isolation_adds_only_paths_it_takes() {
-    use vectorcraft_tools::builder::{faces, sources};
+    use vectorwaraq_tools::builder::{faces, sources};
     let mut s = session();
     let g = live(&mut s);
     s.execute("object.isolate", &json!({"id": g.0})).unwrap();
@@ -6734,7 +6734,7 @@ fn live_paint_isolation_adds_only_paths_it_takes() {
 /// isolation mode ends, as a locked path drawn there does.
 #[test]
 fn live_paint_isolation_leaves_a_group_holding_a_locked_path() {
-    use vectorcraft_tools::builder::faces;
+    use vectorwaraq_tools::builder::faces;
     let mut s = session();
     let g = live(&mut s);
     s.execute("object.isolate", &json!({"id": g.0})).unwrap();
@@ -6787,7 +6787,7 @@ fn live_paint_keeps_type_drawn_in_it_through_gap_options_merge_and_release() {
 /// paths named "Face" joins the group when isolation mode ends.
 #[test]
 fn live_paint_isolation_keeps_art_named_like_its_parts() {
-    use vectorcraft_tools::builder::{SOURCES_NAME, faces, sources};
+    use vectorwaraq_tools::builder::{SOURCES_NAME, faces, sources};
     let mut s = session();
     let g = live(&mut s);
     s.execute("object.isolate", &json!({"id": g.0})).unwrap();
@@ -6810,7 +6810,7 @@ fn live_paint_isolation_keeps_art_named_like_its_parts() {
 /// Live Paint made, and Expand keeps the type.
 #[test]
 fn live_paint_does_not_count_art_named_like_its_parts() {
-    use vectorcraft_tools::builder::{EDGE_NAME, FACE_NAME, SOURCES_NAME};
+    use vectorwaraq_tools::builder::{EDGE_NAME, FACE_NAME, SOURCES_NAME};
     let mut s = session();
     let g = live(&mut s);
     let edges = s.execute("livePaint.info", &json!({"group": g.0})).unwrap()["edges"].as_array().unwrap().len();
@@ -6842,7 +6842,7 @@ fn live_paint_does_not_count_art_named_like_its_parts() {
 /// nothing, so Gap Options and a path dragged into the group keep the path. A face keeps its name.
 #[test]
 fn live_paint_refuses_part_names_for_paths_drawn_in_it() {
-    use vectorcraft_tools::builder::{EDGE_NAME, FACE_NAME, faces};
+    use vectorwaraq_tools::builder::{EDGE_NAME, FACE_NAME, faces};
     let mut s = session();
     let g = live(&mut s);
     let face = faces(&node(&s, g))[0].id;
@@ -6879,7 +6879,7 @@ fn live_paint_refuses_part_names_for_paths_drawn_in_it() {
 /// name, so Gap Options keeps it and it joins the group's paths when isolation mode ends.
 #[test]
 fn live_paint_paste_clears_part_names() {
-    use vectorcraft_tools::builder::{EDGE_NAME, FACE_NAME, faces, sources};
+    use vectorwaraq_tools::builder::{EDGE_NAME, FACE_NAME, faces, sources};
     for name in [FACE_NAME, EDGE_NAME] {
         let mut s = session();
         let g = live(&mut s);
@@ -6909,7 +6909,7 @@ fn live_paint_paste_clears_part_names() {
 /// joins the group with the tile saved.
 #[test]
 fn live_paint_in_a_pattern_tile_adds_a_shape_still_being_drawn_on_exit() {
-    use vectorcraft_tools::builder::{is_live_paint, sources};
+    use vectorwaraq_tools::builder::{is_live_paint, sources};
     let mut s = session();
     two(&mut s);
     s.execute("object.pattern.make", &json!({"name": "P"})).unwrap();
@@ -6933,7 +6933,7 @@ fn live_paint_in_a_pattern_tile_adds_a_shape_still_being_drawn_on_exit() {
 /// leaves the group and adds the paths drawn in it; isolating a path drawn in it does not.
 #[test]
 fn live_paint_isolation_adds_drawn_paths_when_isolating_a_level_outside() {
-    use vectorcraft_tools::builder::{faces, sources};
+    use vectorwaraq_tools::builder::{faces, sources};
     let mut s = session();
     let g = live(&mut s);
     s.execute("object.isolate", &json!({"id": g.0})).unwrap();
@@ -6953,7 +6953,7 @@ fn live_paint_isolation_adds_drawn_paths_when_isolating_a_level_outside() {
 /// Paint group when isolation mode ends, or when a level outside the Live Paint group is isolated.
 #[test]
 fn live_paint_isolation_adds_a_drawn_group_isolated_inside_it() {
-    use vectorcraft_tools::builder::{faces, sources};
+    use vectorwaraq_tools::builder::{faces, sources};
     for to_layer in [false, true] {
         let mut s = session();
         let g = live(&mut s);
@@ -6981,7 +6981,7 @@ fn live_paint_isolation_adds_a_drawn_group_isolated_inside_it() {
 /// each. Isolating `outer` from `inner` adds only `inner`'s drawn path, and `outer` keeps its own.
 #[test]
 fn live_paint_isolation_merges_nested_live_paint_groups_it_leaves() {
-    use vectorcraft_tools::builder::{faces, sources};
+    use vectorwaraq_tools::builder::{faces, sources};
     for to in ["exit", "layer", "outer"] {
         let mut s = session();
         let outer = live(&mut s);
@@ -7039,7 +7039,7 @@ fn undo_label(s: &Session) -> Option<String> {
 /// cross keeps its fill, and the drop is one "Merge Live Paint" undo step that selects the group.
 #[test]
 fn layers_drag_adds_paths_to_a_live_paint_group() {
-    use vectorcraft_tools::builder::{face_at, faces, sources};
+    use vectorwaraq_tools::builder::{face_at, faces, sources};
     let green = Paint::solid(Color::from_hex("#00ff00").unwrap());
     let mut s = session();
     let g = live(&mut s);
@@ -7076,7 +7076,7 @@ fn layers_drag_adds_paths_to_a_live_paint_group() {
 /// goes among its paths.
 #[test]
 fn layers_drag_of_a_path_named_like_the_sources_group_joins_a_live_paint_group() {
-    use vectorcraft_tools::builder::{SOURCES_NAME, faces, sources};
+    use vectorwaraq_tools::builder::{SOURCES_NAME, faces, sources};
     for index in [0, 99] {
         let mut s = session();
         let g = live(&mut s);
@@ -7096,7 +7096,7 @@ fn layers_drag_of_a_path_named_like_the_sources_group_joins_a_live_paint_group()
 /// sources group: the group keeps its own sources group and stays a Live Paint group.
 #[test]
 fn layers_reorder_of_an_object_named_like_the_sources_group_keeps_the_live_paint_group() {
-    use vectorcraft_tools::builder::{SOURCES_NAME, is_live_paint, sources};
+    use vectorwaraq_tools::builder::{SOURCES_NAME, is_live_paint, sources};
     let mut s = session();
     let g = live(&mut s);
     let real = sources(&node(&s, g)).unwrap().id;
@@ -7115,7 +7115,7 @@ fn layers_reorder_of_an_object_named_like_the_sources_group_keeps_the_live_paint
 /// covers keeps its own fill.
 #[test]
 fn layers_drag_of_a_path_named_face_does_not_repaint_the_group() {
-    use vectorcraft_tools::builder::{face_at, faces};
+    use vectorwaraq_tools::builder::{face_at, faces};
     let green = Paint::solid(Color::from_hex("#00ff00").unwrap());
     let mut s = session();
     let g = live(&mut s);
@@ -7133,7 +7133,7 @@ fn layers_drag_of_a_path_named_face_does_not_repaint_the_group() {
 /// one of the group's faces, and `node.move` into the group, add the path the same way.
 #[test]
 fn layers_drag_copy_and_drop_beside_a_part_add_to_a_live_paint_group() {
-    use vectorcraft_tools::builder::{faces, sources};
+    use vectorwaraq_tools::builder::{faces, sources};
     let mut s = session();
     let g = live(&mut s);
     let layer = s.doc().unwrap().doc.parent_of(g);
@@ -7166,7 +7166,7 @@ fn layers_drag_copy_and_drop_beside_a_part_add_to_a_live_paint_group() {
 /// moves nothing, as Merge refuses it; a drop beside the group is an ordinary move.
 #[test]
 fn layers_drag_refuses_type_into_a_live_paint_group() {
-    use vectorcraft_tools::builder::faces;
+    use vectorwaraq_tools::builder::faces;
     let mut s = session();
     let g = live(&mut s);
     let layer = s.doc().unwrap().doc.parent_of(g);
@@ -7191,7 +7191,7 @@ fn layers_drag_refuses_type_into_a_live_paint_group() {
 /// Reordering the sources, or the group's own faces, makes nothing again.
 #[test]
 fn layers_drag_out_of_a_live_paint_group_makes_its_faces_again() {
-    use vectorcraft_tools::builder::{faces, sources};
+    use vectorwaraq_tools::builder::{faces, sources};
     let mut s = session();
     let g = live(&mut s);
     let layer = s.doc().unwrap().doc.parent_of(g).unwrap();
@@ -7215,9 +7215,9 @@ fn layers_drag_out_of_a_live_paint_group_makes_its_faces_again() {
     assert_eq!(faces(&n).len(), 1, "one rectangle left");
     s.execute("node.move", &json!({"id": src[1].0, "parent": layer.0, "index": 0})).unwrap();
     let n = node(&s, g);
-    assert!(vectorcraft_tools::builder::is_live_paint(&n), "the group stays a Live Paint group");
+    assert!(vectorwaraq_tools::builder::is_live_paint(&n), "the group stays a Live Paint group");
     assert!(sources(&n).unwrap().children().unwrap().is_empty());
-    assert!(faces(&n).is_empty() && vectorcraft_tools::builder::edges(&n).is_empty());
+    assert!(faces(&n).is_empty() && vectorwaraq_tools::builder::edges(&n).is_empty());
     s.execute("layer.move", &json!({"ids": [src[0].0], "target": g.0})).unwrap();
     assert_eq!(faces(&node(&s, g)).len(), 1, "a path joins the empty group");
     s.execute("edit.undo", &json!({})).unwrap();
@@ -7229,7 +7229,7 @@ fn layers_drag_out_of_a_live_paint_group_makes_its_faces_again() {
 /// and the faces it bounds keep their paint, also when it is the group's only path.
 #[test]
 fn layers_drag_a_source_path_into_its_own_live_paint_group_keeps_the_paint() {
-    use vectorcraft_tools::builder::{face_at, faces, sources};
+    use vectorwaraq_tools::builder::{face_at, faces, sources};
     let green = Paint::solid(Color::from_hex("#00ff00").unwrap());
     let blue = Paint::solid(Color::from_hex("#0000ff").unwrap());
     let mut s = session();
@@ -7255,7 +7255,7 @@ fn layers_drag_a_source_path_into_its_own_live_paint_group_keeps_the_paint() {
 /// group's, makes the inner group's faces and edges again and then the outer group's.
 #[test]
 fn layers_drag_into_a_nested_live_paint_group_makes_the_outer_group_again() {
-    use vectorcraft_tools::builder::{faces, sources};
+    use vectorwaraq_tools::builder::{faces, sources};
     let mut s = session();
     let outer = live(&mut s);
     let inner = live(&mut s);
@@ -7289,7 +7289,7 @@ fn layers_drag_into_a_nested_live_paint_group_makes_the_outer_group_again() {
 /// and a copy dragged out, are allowed.
 #[test]
 fn layers_drag_keeps_the_sources_group_in_its_live_paint_group() {
-    use vectorcraft_tools::builder::{faces, is_live_paint, sources};
+    use vectorwaraq_tools::builder::{faces, is_live_paint, sources};
     let mut s = session();
     let g = live(&mut s);
     let layer = s.doc().unwrap().doc.parent_of(g).unwrap();
@@ -7314,7 +7314,7 @@ fn layers_drag_keeps_the_sources_group_in_its_live_paint_group() {
 /// faces, and dragged back out of it cuts them again.
 #[test]
 fn layers_drag_into_a_hidden_group_among_the_sources_makes_the_faces_again() {
-    use vectorcraft_tools::builder::{faces, sources};
+    use vectorwaraq_tools::builder::{faces, sources};
     let mut s = session();
     let g = live(&mut s);
     let first_source = |s: &Session| sources(&node(s, g)).unwrap().children().unwrap()[0].id;
@@ -7344,7 +7344,7 @@ fn layers_drag_into_a_hidden_group_among_the_sources_makes_the_faces_again() {
 /// "Merge Live Paint" step, and the group stays a Live Paint group with no faces or edges.
 #[test]
 fn layers_drag_of_an_empty_live_paint_group_into_another_joins_it() {
-    use vectorcraft_tools::builder::{edges, faces, is_live_paint, sources};
+    use vectorwaraq_tools::builder::{edges, faces, is_live_paint, sources};
     let mut s = session();
     let empty = |s: &mut Session| {
         let g = live(s);
@@ -7371,8 +7371,8 @@ fn layers_drag_of_an_empty_live_paint_group_into_another_joins_it() {
 /// Give Live Paint group `g` a lock, hidden state, appearance, knockout, opacity mask and
 /// graphic style link, and return it as it then is.
 fn dress_live_group(s: &mut Session, g: NodeId) -> Node {
-    use vectorcraft_doc::{Knockout, OpacityMask};
-    let mask = Node::path(NodeId(0), vectorcraft_geom::shapes::rectangle(Rect::new(0.0, 0.0, 50.0, 50.0)), Default::default());
+    use vectorwaraq_doc::{Knockout, OpacityMask};
+    let mask = Node::path(NodeId(0), vectorwaraq_geom::shapes::rectangle(Rect::new(0.0, 0.0, 50.0, 50.0)), Default::default());
     s.edit("t", |d, _| {
         let n = d.node_mut(g).unwrap();
         n.locked = true;
@@ -7411,7 +7411,7 @@ fn live_paint_merge_keeps_the_groups_lock_visibility_mask_and_graphic_style() {
     assert_eq!(NodeId(r["id"].as_u64().unwrap()), g);
     let after = node(&s, g);
     same_group_but_children(&before, &after);
-    assert_eq!(vectorcraft_tools::builder::sources(&after).unwrap().children().unwrap().len(), 3, "the rectangle joined the sources");
+    assert_eq!(vectorwaraq_tools::builder::sources(&after).unwrap().children().unwrap().len(), 3, "the rectangle joined the sources");
     // One undo step brings back the group as it was, and the rectangle beside it.
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(node(&s, g), before);
@@ -7422,7 +7422,7 @@ fn live_paint_merge_keeps_the_groups_lock_visibility_mask_and_graphic_style() {
 fn live_paint_make_and_fill_with_a_live_paint_group_selected_add_the_paths_to_it() {
     let green = Paint::solid(Color::from_hex("#00ff00").unwrap());
     let fill_at = |s: &Session, g: NodeId, x: f64, y: f64| {
-        vectorcraft_tools::builder::face_at(&node(s, g), vectorcraft_geom::Point::new(x, y)).map(|f| f.appearance.fill_paint())
+        vectorwaraq_tools::builder::face_at(&node(s, g), vectorwaraq_geom::Point::new(x, y)).map(|f| f.appearance.fill_paint())
     };
     // Make, and the Live Paint Bucket on a path beside the group, each keep the group, its
     // properties and the paint of its faces.
@@ -7453,7 +7453,7 @@ fn live_square_with_a_gap(s: &mut Session) -> NodeId {
     live_group_only(s)
 }
 
-fn gap_options(s: &Session, g: NodeId) -> vectorcraft_doc::GapOptions {
+fn gap_options(s: &Session, g: NodeId) -> vectorwaraq_doc::GapOptions {
     node(s, g).gap_options()
 }
 
@@ -7467,7 +7467,7 @@ fn live_paint_gap_detection_stops_paint_at_a_gap() {
     let mut s = session();
     let g = live_square_with_a_gap(&mut s);
     // Paint leaks through the gap: there is no face to fill.
-    assert!(vectorcraft_tools::builder::faces(&node(&s, g)).is_empty());
+    assert!(vectorwaraq_tools::builder::faces(&node(&s, g)).is_empty());
     assert!(s.execute("livePaint.fill", &json!({"group": g.0, "point": [50, 50]})).is_err());
     let info = s.execute("livePaint.info", &json!({"group": g.0})).unwrap();
     assert_eq!(info["gapOptions"], json!({"detect": false, "size": "small", "points": 3.0, "color": "#ff4f4f"}));
@@ -7480,27 +7480,27 @@ fn live_paint_gap_detection_stops_paint_at_a_gap() {
     assert_eq!(gaps_of(&r), [[0.0, 0.0, 0.0, 2.0]]);
     let f = s.execute("livePaint.fill", &json!({"group": g.0, "point": [50, 50], "color": "#00ff00"})).unwrap();
     let face = node(&s, NodeId(f["face"].as_u64().unwrap()));
-    assert!((vectorcraft_pathops::area(face.path_data().unwrap(), FillRule::NonZero).abs() - 10000.0).abs() < 1e-6);
-    assert_eq!(vectorcraft_tools::builder::edges(&node(&s, g)).len(), 1, "the gap is no edge");
+    assert!((vectorwaraq_pathops::area(face.path_data().unwrap(), FillRule::NonZero).abs() - 10000.0).abs() < 1e-6);
+    assert_eq!(vectorwaraq_tools::builder::edges(&node(&s, g)).len(), 1, "the gap is no edge");
     // A color change keeps the face and its paint.
     s.execute("livePaint.gapOptions", &json!({"id": g.0, "color": "Green"})).unwrap();
     let opts = gap_options(&s, g);
-    assert_eq!((opts.detect, opts.size, opts.color), (true, vectorcraft_doc::GapSize::Small, [0x4f, 0xff, 0x4f]));
+    assert_eq!((opts.detect, opts.size, opts.color), (true, vectorwaraq_doc::GapSize::Small, [0x4f, 0xff, 0x4f]));
     let gn = node(&s, g);
-    let kept = vectorcraft_tools::builder::face_at(&gn, vectorcraft_geom::Point::new(50.0, 50.0)).unwrap();
+    let kept = vectorwaraq_tools::builder::face_at(&gn, vectorwaraq_geom::Point::new(50.0, 50.0)).unwrap();
     assert_eq!(kept.appearance.fill_paint(), Paint::solid(Color::from_hex("#00ff00").unwrap()));
     // A custom size narrower than the gap lets paint leak again, and so does Gap Detection off.
     let r = s.execute("livePaint.gapOptions", &json!({"size": 1.5})).unwrap();
     assert_eq!((&r["faces"], gaps_of(&r).len()), (&json!(0), 0));
     s.execute("livePaint.gapOptions", &json!({"size": 12})).unwrap();
-    assert_eq!(vectorcraft_tools::builder::faces(&node(&s, g)).len(), 1);
+    assert_eq!(vectorwaraq_tools::builder::faces(&node(&s, g)).len(), 1);
     let r = s.execute("livePaint.gapOptions", &json!({"detect": false})).unwrap();
     assert_eq!((&r["faces"], gaps_of(&r).len()), (&json!(0), 1));
     // Bad values change nothing.
     for bad in [json!({"size": 0}), json!({"size": 73}), json!({"size": "huge"}), json!({"detect": "yes"}), json!({"color": "#12"})] {
         assert!(s.execute("livePaint.gapOptions", &bad).is_err(), "{bad}");
     }
-    assert_eq!(gap_options(&s, g).size, vectorcraft_doc::GapSize::Custom(12.0));
+    assert_eq!(gap_options(&s, g).size, vectorwaraq_doc::GapSize::Custom(12.0));
     // Plain paths are no Live Paint group.
     let r = rect(&mut s, 200.0, 0.0, 10.0, 10.0);
     assert!(s.execute("livePaint.gapOptions", &json!({"id": r.0, "detect": true})).is_err());
@@ -7546,7 +7546,7 @@ fn medium_and_large_gaps_stop_paint_at_wider_gaps() {
         let info = s.execute("livePaint.info", &json!({"group": g.0})).unwrap();
         assert_eq!(info["gapOptions"], json!({"detect": true, "size": "large", "points": 12.0, "color": "#ff4f4f"}));
         s.execute("livePaint.gapOptions", &json!({"size": "Medium"})).unwrap();
-        assert_eq!(gap_options(&s, g).size, vectorcraft_doc::GapSize::Medium);
+        assert_eq!(gap_options(&s, g).size, vectorwaraq_doc::GapSize::Medium);
     }
 }
 
@@ -7559,11 +7559,11 @@ fn gap_options_keep_the_paint_of_split_faces_and_of_unpainted_faces() {
     let l = line(&mut s, (50.0, 2.0), (50.0, 100.0));
     s.execute("select.set", &json!({"ids": [r.0, l.0]})).unwrap();
     let g = live_group_only(&mut s);
-    assert_eq!(vectorcraft_tools::builder::faces(&node(&s, g)).len(), 1);
+    assert_eq!(vectorwaraq_tools::builder::faces(&node(&s, g)).len(), 1);
     s.execute("livePaint.fill", &json!({"group": g.0, "point": [25, 50], "color": "#00ff00"})).unwrap();
     let fill_at = |s: &Session, x: f64| {
         let gn = node(s, g);
-        vectorcraft_tools::builder::face_at(&gn, vectorcraft_geom::Point::new(x, 50.0)).map(|f| f.appearance.fill_paint())
+        vectorwaraq_tools::builder::face_at(&gn, vectorwaraq_geom::Point::new(x, 50.0)).map(|f| f.appearance.fill_paint())
     };
     let green = Paint::solid(Color::from_hex("#00ff00").unwrap());
     // Closing the gap splits the face in two, and both halves keep its paint.
@@ -7575,7 +7575,7 @@ fn gap_options_keep_the_paint_of_split_faces_and_of_unpainted_faces() {
     s.execute("livePaint.fill", &json!({"group": g.0, "point": [75, 50], "none": true})).unwrap();
     s.execute("livePaint.gapOptions", &json!({"color": "Blue"})).unwrap();
     assert_eq!((fill_at(&s, 25.0), fill_at(&s, 75.0)), (Some(green.clone()), Some(Paint::None)));
-    let left = vectorcraft_tools::builder::face_at(&node(&s, g), vectorcraft_geom::Point::new(25.0, 50.0)).unwrap().id;
+    let left = vectorwaraq_tools::builder::face_at(&node(&s, g), vectorwaraq_geom::Point::new(25.0, 50.0)).unwrap().id;
     s.edit("t", |d, _| {
         d.node_mut(left).unwrap().opacity = 0.5;
         Ok(())
@@ -7583,14 +7583,14 @@ fn gap_options_keep_the_paint_of_split_faces_and_of_unpainted_faces() {
     .unwrap();
     s.execute("livePaint.gapOptions", &json!({"size": 12})).unwrap();
     let gn = node(&s, g);
-    let f = vectorcraft_tools::builder::face_at(&gn, vectorcraft_geom::Point::new(25.0, 50.0)).unwrap();
+    let f = vectorwaraq_tools::builder::face_at(&gn, vectorwaraq_geom::Point::new(25.0, 50.0)).unwrap();
     assert_eq!((f.opacity, f.appearance.fill_paint()), (0.5, green));
     assert_eq!(fill_at(&s, 75.0), Some(Paint::None));
 }
 
 #[test]
 fn a_gradient_face_split_by_a_closed_gap_keeps_one_gradient_across_both_halves() {
-    use vectorcraft_color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_color::{Gradient, GradientKind, GradientPaint, GradientStop};
     let mut s = session();
     let r = rect(&mut s, 0.0, 0.0, 100.0, 100.0);
     let stops = vec![GradientStop::new(0.0, Color::rgb(1.0, 0.0, 0.0)), GradientStop::new(1.0, Color::rgb(0.0, 0.0, 1.0))];
@@ -7605,7 +7605,7 @@ fn a_gradient_face_split_by_a_closed_gap_keeps_one_gradient_across_both_halves()
     let g = live_group_only(&mut s);
     s.execute("livePaint.gapOptions", &json!({"detect": true})).unwrap();
     let gn = node(&s, g);
-    let geoms: Vec<_> = vectorcraft_tools::builder::faces(&gn)
+    let geoms: Vec<_> = vectorwaraq_tools::builder::faces(&gn)
         .iter()
         .map(|f| match f.appearance.fill_paint() {
             Paint::Gradient(gp) => gp.geom,
@@ -7624,7 +7624,7 @@ fn close_gaps_with_paths_adds_an_unpainted_path_across_each_gap() {
     assert_eq!((&r["faces"], &r["closed"], gaps_of(&r).len()), (&json!(1), &json!(1), 0), "{r}");
     assert!(!gap_options(&s, g).detect, "Gap Detection stays off: the path closes the gap");
     let gn = node(&s, g);
-    let src = vectorcraft_tools::builder::sources(&gn).unwrap();
+    let src = vectorwaraq_tools::builder::sources(&gn).unwrap();
     let added = src.children().unwrap().last().unwrap();
     assert!(added.appearance.fill_paint().is_none() && added.appearance.stroke_paint().is_none(), "unpainted");
     let bb = added.geometric_bounds().unwrap();
@@ -7639,26 +7639,26 @@ fn gap_options_survive_save_copy_and_undo() {
     let mut s = session();
     let g = live_square_with_a_gap(&mut s);
     s.execute("livePaint.gapOptions", &json!({"detect": true, "size": 4.5, "color": "#123456"})).unwrap();
-    let want = vectorcraft_doc::GapOptions { detect: true, size: vectorcraft_doc::GapSize::Custom(4.5), color: [0x12, 0x34, 0x56] };
+    let want = vectorwaraq_doc::GapOptions { detect: true, size: vectorwaraq_doc::GapSize::Custom(4.5), color: [0x12, 0x34, 0x56] };
     assert_eq!(gap_options(&s, g), want);
     let doc = s.doc().unwrap().doc.clone();
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&doc, false)).unwrap();
     assert_eq!(back.node(g).unwrap().gap_options(), want);
     s.execute("edit.copy", &json!({})).unwrap();
     s.execute("edit.paste", &json!({})).unwrap();
     let pasted = s.doc().unwrap().selection.objects[0];
     assert_ne!(pasted, g);
     assert_eq!(gap_options(&s, pasted), want);
-    assert_eq!(vectorcraft_tools::builder::faces(&node(&s, pasted)).len(), 1);
+    assert_eq!(vectorwaraq_tools::builder::faces(&node(&s, pasted)).len(), 1);
     s.execute("edit.undo", &json!({})).unwrap();
     s.execute("edit.undo", &json!({})).unwrap();
-    assert_eq!(gap_options(&s, g), vectorcraft_doc::GapOptions::default());
-    assert!(vectorcraft_tools::builder::faces(&node(&s, g)).is_empty());
+    assert_eq!(gap_options(&s, g), vectorwaraq_doc::GapOptions::default());
+    assert!(vectorwaraq_tools::builder::faces(&node(&s, g)).is_empty());
 }
 
 #[test]
 fn merged_live_paint_groups_keep_the_bottom_groups_gap_options() {
-    use vectorcraft_doc::{GapOptions, GapSize};
+    use vectorwaraq_doc::{GapOptions, GapSize};
     // Two groups side by side, the left one at the bottom, merged with each Gap Detection setting.
     let merged = |bottom: Value, top: Value| {
         let mut s = session();
@@ -7704,7 +7704,7 @@ fn live_paint_bucket_drag_fills_multiple_faces() {
     s.pointer(&PointerEvent::new(PointerKind::Up, 125.0, 50.0), v).unwrap();
     let gn = node(&s, g);
     for x in [25.0, 75.0, 125.0] {
-        let f = vectorcraft_tools::builder::face_at(&gn, Point::new(x, 50.0)).unwrap();
+        let f = vectorwaraq_tools::builder::face_at(&gn, Point::new(x, 50.0)).unwrap();
         assert_eq!(f.appearance.fill_paint(), s.paint.fill, "dragged face at {x}");
     }
     s.execute("edit.undo", &json!({})).unwrap();
@@ -7739,7 +7739,7 @@ fn live_paint_bucket_drag_crosses_thin_grid_cells_and_can_cancel() {
             let g = s.doc().unwrap().selection.objects[0];
             let gn = node(&s, g);
             for x in [25.0, 50.125, 125.0] {
-                let f = vectorcraft_tools::builder::face_at(&gn, Point::new(x, 50.0)).unwrap();
+                let f = vectorwaraq_tools::builder::face_at(&gn, Point::new(x, 50.0)).unwrap();
                 assert_eq!(f.appearance.fill_paint(), s.paint.fill, "deferred={deferred}, x={x}");
             }
             s.execute("edit.undo", &json!({})).unwrap();
@@ -7775,9 +7775,9 @@ fn live_paint_bucket_long_drag_keeps_late_turns_and_release_as_one_undo() {
             let g = s.doc().unwrap().selection.objects[0];
             let gn = node(&s, g);
             for x in [25.0, 125.0] {
-                assert_eq!(vectorcraft_tools::builder::face_at(&gn, Point::new(x, 50.0)).unwrap().appearance.fill_paint(), s.paint.fill);
+                assert_eq!(vectorwaraq_tools::builder::face_at(&gn, Point::new(x, 50.0)).unwrap().appearance.fill_paint(), s.paint.fill);
             }
-            assert_eq!(vectorcraft_tools::builder::face_at(&gn, Point::new(75.0, 50.0)).unwrap().appearance.fill_paint(), Paint::solid(Color::WHITE));
+            assert_eq!(vectorwaraq_tools::builder::face_at(&gn, Point::new(75.0, 50.0)).unwrap().appearance.fill_paint(), Paint::solid(Color::WHITE));
             s.execute("edit.undo", &json!({})).unwrap();
         }
         assert!(s.doc().unwrap().doc == before, "long drag is one cancellable undo step");
@@ -7806,7 +7806,7 @@ fn live_paint_bucket_drag_rejects_invalid_points_atomically() {
 
 /// The edge of `g` through (`x`, 25), halfway up the squares of [`live_squares`].
 fn vertical_edge(s: &Session, g: NodeId, x: f64) -> NodeId {
-    vectorcraft_tools::builder::edge_near(&node(s, g), Point::new(x, 25.0), 0.5).map(|e| e.id).unwrap_or_else(|| panic!("an edge at x {x}"))
+    vectorwaraq_tools::builder::edge_near(&node(s, g), Point::new(x, 25.0), 0.5).map(|e| e.id).unwrap_or_else(|| panic!("an edge at x {x}"))
 }
 
 /// A Shift-drag from an edge strokes every visible edge of that group the drag crosses, between
@@ -7946,7 +7946,7 @@ fn live_paint_bucket_tool_fills_face() {
     assert!(!s.overlays(v).is_empty(), "red face highlight");
     s.pointer(&PointerEvent::new(PointerKind::Down, 125.0, 50.0), v).unwrap();
     let gn = node(&s, g);
-    let f = vectorcraft_tools::builder::face_at(&gn, vectorcraft_geom::Point::new(125.0, 50.0)).unwrap();
+    let f = vectorwaraq_tools::builder::face_at(&gn, vectorwaraq_geom::Point::new(125.0, 50.0)).unwrap();
     assert_eq!(f.appearance.fill_paint(), s.paint.fill);
     // A Live Paint Selection click selects the face.
     s.select_tool("livePaintSelection", v).unwrap();
@@ -8081,7 +8081,7 @@ fn shape_builder_tool_options_take_valid_values_and_clamp_the_gap() {
         let o = s.set_tool_option_cmd(&json!({"tool": tool, "key": "highlightColor", "value": color})).unwrap();
         assert_eq!(o["highlightColor"], hex, "{color}");
     }
-    for (gap, set) in [(1000.0, vectorcraft_tools::builder::SHAPE_BUILDER_MAX_GAP), (-3.0, 0.0), (7.5, 7.5)] {
+    for (gap, set) in [(1000.0, vectorwaraq_tools::builder::SHAPE_BUILDER_MAX_GAP), (-3.0, 0.0), (7.5, 7.5)] {
         let o = s.set_tool_option_cmd(&json!({"tool": tool, "values": {"gapLength": gap}})).unwrap();
         assert_eq!(o["gapLength"], set, "{gap}");
     }
@@ -8105,7 +8105,7 @@ fn live_paint_bucket_alt_sample_paints_next_face_without_changing_selection() {
     let dst = rect(&mut s, 500.0, 0.0, 50.0, 50.0);
     s.execute("paint.default", &json!({})).unwrap();
     let before = (s.doc().unwrap().doc.clone(), s.doc().unwrap().selection.clone());
-    let face_before = vectorcraft_tools::builder::face_at(&node(&s, g), Point::new(125.0, 50.0)).unwrap().appearance.fill_paint();
+    let face_before = vectorwaraq_tools::builder::face_at(&node(&s, g), Point::new(125.0, 50.0)).unwrap().appearance.fill_paint();
     let v = ViewInfo::default();
     s.select_tool("livePaintBucket", v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Down, 350.0, 50.0).with_mods(Mods { alt: true, ..Default::default() }), v).unwrap();
@@ -8115,10 +8115,10 @@ fn live_paint_bucket_alt_sample_paints_next_face_without_changing_selection() {
     assert_eq!((s.doc().unwrap().doc.clone(), s.doc().unwrap().selection.clone()), before);
     assert_eq!(node(&s, dst).appearance.fill_paint().color(), Some(Color::WHITE));
     assert_eq!(node(&s, src).appearance.fill_paint().color(), Some(Color::rgb8(255, 0, 0)));
-    assert_eq!(vectorcraft_tools::builder::face_at(&node(&s, g), Point::new(125.0, 50.0)).unwrap().appearance.fill_paint(), face_before);
+    assert_eq!(vectorwaraq_tools::builder::face_at(&node(&s, g), Point::new(125.0, 50.0)).unwrap().appearance.fill_paint(), face_before);
     s.pointer(&PointerEvent::new(PointerKind::Down, 125.0, 50.0), v).unwrap();
     assert_eq!(
-        vectorcraft_tools::builder::face_at(&node(&s, g), Point::new(125.0, 50.0)).unwrap().appearance.fill_paint().color(),
+        vectorwaraq_tools::builder::face_at(&node(&s, g), Point::new(125.0, 50.0)).unwrap().appearance.fill_paint().color(),
         Some(Color::rgb8(255, 0, 0))
     );
 }
@@ -8132,34 +8132,34 @@ fn live_paint_bucket_alt_image_samples_fill_and_clears_stroke() {
         let __dyn: image::DynamicImage = img.into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
@@ -8219,7 +8219,7 @@ fn live_paint_selection_double_click_selects_the_faces_no_stroked_edge_parts() {
     let v = ViewInfo::default();
     s.select_tool("livePaintSelection", v).unwrap();
     let gn = node(&s, g);
-    let face = |x: f64| vectorcraft_tools::builder::face_at(&gn, Point::new(x, 50.0)).unwrap().id;
+    let face = |x: f64| vectorwaraq_tools::builder::face_at(&gn, Point::new(x, 50.0)).unwrap().id;
     let before = s.doc().unwrap().doc.clone();
     let double_click = |s: &mut Session, x: f64, m: Mods| {
         for kind in [PointerKind::Down, PointerKind::Up, PointerKind::Down, PointerKind::Up, PointerKind::DoubleClick] {
@@ -8257,8 +8257,8 @@ fn live_paint_selection_marquee_selects_what_it_touches() {
         s.doc().unwrap().selection.objects.clone()
     };
     let gn = node(&s, g);
-    let face = |x: f64| vectorcraft_tools::builder::face_at(&gn, Point::new(x, 50.0)).unwrap().id;
-    let edge = |x: f64| vectorcraft_tools::builder::edge_near(&gn, Point::new(x, 50.0), 0.5).unwrap().id;
+    let face = |x: f64| vectorwaraq_tools::builder::face_at(&gn, Point::new(x, 50.0)).unwrap().id;
+    let edge = |x: f64| vectorwaraq_tools::builder::edge_near(&gn, Point::new(x, 50.0), 0.5).unwrap().id;
     let shift = Mods { shift: true, ..Default::default() };
     // Across the left side: the left face and that side.
     assert_eq!(drag(&mut s, (-10.0, 40.0), (40.0, 60.0), Mods::default(), false), vec![face(25.0), edge(0.0)]);
@@ -8293,13 +8293,13 @@ fn live_paint_bucket_fills_an_area_enclosed_by_lines() {
     s.pointer(&PointerEvent::new(PointerKind::Down, 50.0, 70.0), v).unwrap();
     let g = s.doc().unwrap().selection.objects[0];
     let gn = node(&s, g);
-    assert!(vectorcraft_tools::builder::is_live_paint(&gn));
-    assert_eq!(vectorcraft_tools::builder::faces(&gn).len(), 1);
-    let f = vectorcraft_tools::builder::face_at(&gn, vectorcraft_geom::Point::new(50.0, 70.0)).unwrap();
+    assert!(vectorwaraq_tools::builder::is_live_paint(&gn));
+    assert_eq!(vectorwaraq_tools::builder::faces(&gn).len(), 1);
+    let f = vectorwaraq_tools::builder::face_at(&gn, vectorwaraq_geom::Point::new(50.0, 70.0)).unwrap();
     assert_eq!(f.appearance.fill_paint(), s.paint.fill);
-    assert!((vectorcraft_pathops::area(f.path_data().unwrap(), FillRule::NonZero).abs() - 900.0).abs() < 1e-6);
+    assert!((vectorwaraq_pathops::area(f.path_data().unwrap(), FillRule::NonZero).abs() - 900.0).abs() < 1e-6);
     // The lines are edges, cut where they cross, and keep their stroke.
-    let edges = vectorcraft_tools::builder::edges(&gn);
+    let edges = vectorwaraq_tools::builder::edges(&gn);
     assert_eq!(edges.len(), 9);
     assert!(edges.iter().all(|e| !e.appearance.stroke_paint().is_none()));
     // Outside the triangle there's nothing to fill.
@@ -8318,7 +8318,7 @@ fn a_line_across_a_live_paint_shape_splits_its_face() {
     let g = NodeId(made["id"].as_u64().unwrap());
     s.execute("livePaint.fill", &json!({"group": g.0, "point": [80, 25], "color": "#0000ff"})).unwrap();
     let gn = node(&s, g);
-    let face = |x: f64| vectorcraft_tools::builder::face_at(&gn, vectorcraft_geom::Point::new(x, 25.0)).unwrap().appearance.fill_paint();
+    let face = |x: f64| vectorwaraq_tools::builder::face_at(&gn, vectorwaraq_geom::Point::new(x, 25.0)).unwrap().appearance.fill_paint();
     assert_eq!(face(10.0), Paint::solid(Color::rgb(1.0, 0.0, 0.0)), "the left half keeps the rectangle's fill");
     assert_eq!(face(80.0), Paint::solid(Color::from_hex("#0000ff").unwrap()));
 }
@@ -8340,7 +8340,7 @@ fn shape_builder_uses_the_filled_faces_of_a_live_paint_group() {
     let mut s = session();
     let g = live(&mut s);
     s.execute("livePaint.fill", &json!({"group": g.0, "point": [125, 50], "none": true})).unwrap();
-    let edges = vectorcraft_tools::builder::edges(&node(&s, g)).len();
+    let edges = vectorwaraq_tools::builder::edges(&node(&s, g)).len();
     let c = rect(&mut s, 160.0, 20.0, 100.0, 20.0);
     set_fill(&mut s, c, Color::rgb(0.0, 1.0, 0.0));
     s.execute("select.set", &json!({"ids": [g.0, c.0]})).unwrap();
@@ -8373,7 +8373,7 @@ fn shape_builder_uses_the_filled_faces_of_a_live_paint_group() {
 /// is 0, does not.
 #[test]
 fn shape_builder_takes_the_live_paint_faces_and_edges_that_draw() {
-    use vectorcraft_doc::{FillLayer, StrokeLayer};
+    use vectorwaraq_doc::{FillLayer, StrokeLayer};
     let fill = |p: Paint| AppearanceItem::Fill(FillLayer::new(p));
     let stroke = |p: Paint, w: f64| AppearanceItem::Stroke(StrokeLayer::new(p, w));
     let red = || Paint::solid(Color::rgb(1.0, 0.0, 0.0));
@@ -8404,7 +8404,7 @@ fn shape_builder_takes_the_live_paint_faces_and_edges_that_draw() {
     let parts = [lower_fill, hidden_fill, clear_fill, lower_stroke, hidden_stroke, thin_stroke, clear_stroke, clear_edge];
     assert_eq!(parts.iter().collect::<std::collections::HashSet<_>>().len(), parts.len());
     let d = s.doc().unwrap();
-    let (_, leaves) = vectorcraft_tools::builder::shape_builder_shapes(&d.doc, &[g], true);
+    let (_, leaves) = vectorwaraq_tools::builder::shape_builder_shapes(&d.doc, &[g], true);
     let taken: Vec<NodeId> = leaves.iter().map(|l| l.id).collect();
     assert!(taken.contains(&lower_fill) && taken.contains(&lower_stroke), "a painted lower row draws: {taken:?}");
     for id in [hidden_fill, clear_fill, hidden_stroke, thin_stroke, clear_stroke, clear_edge] {
@@ -8415,7 +8415,7 @@ fn shape_builder_takes_the_live_paint_faces_and_edges_that_draw() {
     let g = live(&mut s);
     let clear_face = set_live_part(&mut s, g, Some((75.0, 50.0)), None, vec![fill(red())], 0.0);
     let d = s.doc().unwrap();
-    let (_, leaves) = vectorcraft_tools::builder::shape_builder_shapes(&d.doc, &[g], true);
+    let (_, leaves) = vectorwaraq_tools::builder::shape_builder_shapes(&d.doc, &[g], true);
     assert!(!leaves.iter().any(|l| l.id == clear_face), "a face with an opacity of 0 draws nothing");
 }
 
@@ -8428,7 +8428,7 @@ fn shape_builder_takes_a_closed_live_paint_edge_as_a_line() {
     s.execute("select.set", &json!({"ids": [a.0]})).unwrap();
     let g = NodeId(s.execute("livePaint.make", &json!({})).unwrap()["id"].as_u64().unwrap());
     let group = node(&s, g);
-    let edges = vectorcraft_tools::builder::edges(&group);
+    let edges = vectorwaraq_tools::builder::edges(&group);
     assert_eq!(edges.len(), 1);
     assert!(outline(edges[0]).0.subpaths.iter().any(|sp| sp.closed), "the edge closes on itself");
     s.execute("select.set", &json!({"ids": [g.0]})).unwrap();
@@ -8473,7 +8473,7 @@ fn shape_builder_keeps_the_edges_of_an_unfilled_live_paint_group() {
     // 0..150 × 0..100 and the edges at x = 50 and 100.
     assert_eq!(s.doc().unwrap().doc.node(g), Some(&before));
     assert!(ids(&r).contains(&g), "{r}");
-    let edges: Vec<NodeId> = vectorcraft_tools::builder::edges(&before).iter().map(|e| e.id).collect();
+    let edges: Vec<NodeId> = vectorwaraq_tools::builder::edges(&before).iter().map(|e| e.id).collect();
     assert!((stroked_length(&s, &edges) - 700.0).abs() < 1.0, "{}", stroked_length(&s, &edges));
 }
 
@@ -8483,7 +8483,7 @@ fn shape_builder_keeps_the_edges_of_an_unfilled_live_paint_group() {
 fn shape_builder_merge_keeps_a_locked_live_paint_face() {
     let mut s = session();
     let g = live(&mut s);
-    let locked = vectorcraft_tools::builder::face_at(&node(&s, g), vectorcraft_geom::Point::new(125.0, 50.0)).unwrap().id;
+    let locked = vectorwaraq_tools::builder::face_at(&node(&s, g), vectorwaraq_geom::Point::new(125.0, 50.0)).unwrap().id;
     s.execute("object.lock", &json!({"ids": [locked.0]})).unwrap();
     s.execute("select.set", &json!({"ids": [g.0]})).unwrap();
     let map = s.execute("shapeBuilder.regions", &json!({})).unwrap();
@@ -8502,7 +8502,7 @@ fn shape_builder_merge_keeps_a_locked_live_paint_face() {
 fn shape_builder_merge_keeps_a_hidden_live_paint_face() {
     let mut s = session();
     let g = live(&mut s);
-    let hidden = vectorcraft_tools::builder::face_at(&node(&s, g), vectorcraft_geom::Point::new(125.0, 50.0)).unwrap().id;
+    let hidden = vectorwaraq_tools::builder::face_at(&node(&s, g), vectorwaraq_geom::Point::new(125.0, 50.0)).unwrap().id;
     s.execute("object.hide", &json!({"ids": [hidden.0]})).unwrap();
     s.execute("select.set", &json!({"ids": [g.0]})).unwrap();
     let r = s.execute("shapeBuilder.merge", &json!({"points": [[25, 50], [75, 50]]})).unwrap();
@@ -8521,8 +8521,8 @@ fn shape_builder_merge_keeps_unpainted_locked_live_paint_members() {
     let g = live(&mut s);
     s.execute("livePaint.fill", &json!({"group": g.0, "point": [125, 50], "none": true})).unwrap();
     let n = node(&s, g);
-    let face = vectorcraft_tools::builder::face_at(&n, Point::new(125.0, 50.0)).unwrap().id;
-    let edge = vectorcraft_tools::builder::visible_edge_near(&n, Point::new(150.0, 50.0), 4.0).unwrap().id;
+    let face = vectorwaraq_tools::builder::face_at(&n, Point::new(125.0, 50.0)).unwrap().id;
+    let edge = vectorwaraq_tools::builder::visible_edge_near(&n, Point::new(150.0, 50.0), 4.0).unwrap().id;
     let names = (node(&s, face).name, node(&s, edge).name);
     assert_ne!(names.0, names.1);
     s.edit("t", |d, _| {
@@ -8575,21 +8575,21 @@ fn shape_builder_takes_the_paths_of_a_plain_group_named_live_paint() {
     let r = s.execute("livePaint.make", &json!({})).unwrap();
     assert_eq!(r["faces"], 1, "{r}");
     let made = node(&s, NodeId(r["id"].as_u64().unwrap()));
-    assert!(vectorcraft_tools::builder::sources(&made).unwrap().children().unwrap().iter().any(|c| c.id == g));
+    assert!(vectorwaraq_tools::builder::sources(&made).unwrap().children().unwrap().iter().any(|c| c.id == g));
 }
 
 // ---------- Image Trace ----------
 
 /// A 100×100 image with a black disc (r = 30 px), placed at (50, 50) scaled ×2.
 fn image_doc(s: &mut Session) -> NodeId {
-    let r = vectorcraft_trace::Raster::from_fn(100, 100, |x, y| {
+    let r = vectorwaraq_trace::Raster::from_fn(100, 100, |x, y| {
         let (dx, dy) = (x as f64 + 0.5 - 50.0, y as f64 + 0.5 - 50.0);
         if dx * dx + dy * dy <= 900.0 { [0, 0, 0, 255] } else { [255, 255, 255, 255] }
     });
     add_image(s, &r, Affine::translate((50.0, 50.0)) * Affine::scale(2.0))
 }
 
-fn add_image(s: &mut Session, r: &vectorcraft_trace::Raster, xf: Affine) -> NodeId {
+fn add_image(s: &mut Session, r: &vectorwaraq_trace::Raster, xf: Affine) -> NodeId {
     let png = r.encode_png();
     let (w, h) = (r.width, r.height);
     s.edit("img", |d, sel| {
@@ -8628,7 +8628,7 @@ fn traced_paths(n: &Node) -> Vec<Arc<Node>> {
 fn a_large_image_traces_with_a_warning() {
     // The public documentation: images over 1500 px on a side are traced, only more slowly.
     let mut s = session();
-    let art = vectorcraft_trace::Raster::from_fn(
+    let art = vectorwaraq_trace::Raster::from_fn(
         1600,
         40,
         |x, y| if (100..1500).contains(&x) && (10..30).contains(&y) { [0, 0, 0, 255] } else { [255; 4] },
@@ -8647,7 +8647,7 @@ fn a_large_image_traces_with_a_warning() {
     image_doc(&mut s);
     let r = s.execute("imageTrace.make", &json!({})).unwrap();
     assert_eq!(r["warnings"], json!([]));
-    let edge = vectorcraft_trace::Raster::from_fn(1500, 8, |x, _| if x < 700 { [0, 0, 0, 255] } else { [255; 4] });
+    let edge = vectorwaraq_trace::Raster::from_fn(1500, 8, |x, _| if x < 700 { [0, 0, 0, 255] } else { [255; 4] });
     add_image(&mut s, &edge, Affine::IDENTITY);
     assert_eq!(s.execute("imageTrace.make", &json!({})).unwrap()["warnings"], json!([]));
 }
@@ -8657,7 +8657,7 @@ fn flat_logo_says_when_it_traces_an_image_averaged_down() {
     // Flat Logo works at most 1024 px on a side: a 1025 px image is averaged down to 513 px.
     let params = json!({"params": {"mode": "logo", "logoColors": ["#000000", "#F0F0DC"]}});
     let warnings = |n: u32| {
-        let art = vectorcraft_trace::Raster::from_fn(n, n, |x, y| {
+        let art = vectorwaraq_trace::Raster::from_fn(n, n, |x, y| {
             if !(50..n - 50).contains(&x) || !(50..n - 50).contains(&y) {
                 [0, 0, 0, 0]
             } else if (i64::from(x) - i64::from(y) / 8).rem_euclid(40) < 2 {
@@ -8697,7 +8697,7 @@ fn image_trace_make_places_paths_over_the_image() {
     assert_eq!(paths.len(), 1);
     let (p, rule) = outline(&paths[0]);
     let want = std::f64::consts::PI * 60.0 * 60.0; // r = 30 px × 2
-    let got = vectorcraft_pathops::area(&p, rule);
+    let got = vectorwaraq_pathops::area(&p, rule);
     assert!((got - want).abs() / want < 0.03, "{got} vs {want}");
     let bb = p.bounds().unwrap();
     assert!((bb.center().x - 150.0).abs() < 1.5 && (bb.center().y - 150.0).abs() < 1.5, "{bb:?}");
@@ -8707,7 +8707,7 @@ fn image_trace_make_places_paths_over_the_image() {
 #[test]
 fn image_trace_keep_colors_traces_only_the_colors_listed() {
     // A light field with a black ring, a red square and a blue bar on it.
-    let art = vectorcraft_trace::Raster::from_fn(200, 150, |x, y| {
+    let art = vectorwaraq_trace::Raster::from_fn(200, 150, |x, y| {
         let r = (f64::from(x) + 0.5 - 70.0).hypot(f64::from(y) + 0.5 - 60.0);
         if (34.0..=40.0).contains(&r) {
             [0, 0, 0, 255]
@@ -8749,7 +8749,7 @@ fn image_trace_keep_colors_traces_only_the_colors_listed() {
 #[test]
 fn image_trace_keep_colors_warns_about_colors_that_match_nothing() {
     // A light field with a black ring and a red square on it.
-    let art = vectorcraft_trace::Raster::from_fn(200, 150, |x, y| {
+    let art = vectorwaraq_trace::Raster::from_fn(200, 150, |x, y| {
         let r = (f64::from(x) + 0.5 - 70.0).hypot(f64::from(y) + 0.5 - 60.0);
         if (34.0..=40.0).contains(&r) {
             [0, 0, 0, 255]
@@ -8922,7 +8922,7 @@ fn a_trace_run_prepared_before_a_revert_does_not_apply_after_it() {
 /// place, as it leaves the document.
 #[test]
 fn a_failed_plugin_run_keeps_a_handed_in_trace() {
-    use vectorcraft_plugins::wat as tpl;
+    use vectorwaraq_plugins::wat as tpl;
     let (id, cmd, args) = ("test.engine.calltrace", "imageTrace.make", r#"{"params":{"ignoreWhite":true}}"#);
     let mut s = session();
     s.allow_plugin_grants_from_requests();
@@ -8941,7 +8941,7 @@ fn a_failed_plugin_run_keeps_a_handed_in_trace() {
     let first =
         format!("(drop (call $vc_call (i32.const 0x2000) (i32.const {}) (i32.const 0x2100) (i32.const {}))) unreachable", cmd.len(), args.len());
     let wasm = wat::parse_str(tpl::with_imports(&manifest, &imports, &first, "{}")).unwrap();
-    s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "grant": grant, "replace": true})).unwrap();
+    s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "grant": grant, "replace": true})).unwrap();
     assert!(s.execute("plugin.run", &json!({"id": id, "ids": []})).is_err());
     assert!(s.trace_hand_off.is_some(), "the trace is still handed in");
     assert!(s.execute(cmd, &p).is_ok());
@@ -8952,7 +8952,7 @@ fn a_failed_plugin_run_keeps_a_handed_in_trace() {
 #[test]
 fn image_trace_ignore_background_keeps_the_color_inside_the_art() {
     // A black field, a light panel on it and a black ring on the panel.
-    let art = vectorcraft_trace::Raster::from_fn(200, 150, |x, y| {
+    let art = vectorwaraq_trace::Raster::from_fn(200, 150, |x, y| {
         let r = (f64::from(x) + 0.5 - 100.0).hypot(f64::from(y) + 0.5 - 75.0);
         if !((20..180).contains(&x) && (20..130).contains(&y)) || (37.0..=43.0).contains(&r) { [0, 0, 0, 255] } else { [240, 240, 220, 255] }
     });
@@ -8994,7 +8994,7 @@ fn a_trace_run_needs_the_library_colours_it_traced_with() {
     let p = json!({"preset": "6 Colors", "params": {"palette": "documentLibrary"}});
     let run = cmd::TraceRun::prepare(&s, "imageTrace.make", &p).unwrap();
     assert!(run.current(&s));
-    let swatch = |w: &&vectorcraft_color::Swatch| matches!(w.paint, Paint::Solid { .. }) && !w.name.starts_with('[');
+    let swatch = |w: &&vectorwaraq_color::Swatch| matches!(w.paint, Paint::Solid { .. }) && !w.name.starts_with('[');
     let name = s.doc().unwrap().doc.swatches_iter().find(swatch).map(|w| w.name.clone()).unwrap();
     s.execute("swatch.edit", &json!({"name": name, "color": "#123456"})).unwrap();
     assert!(!run.current(&s), "{name} changed");
@@ -9002,7 +9002,7 @@ fn a_trace_run_needs_the_library_colours_it_traced_with() {
 
 /// `image_doc`'s image with its disc 20 px to the left: the same size, other pixels.
 fn moved_disc_png() -> Vec<u8> {
-    vectorcraft_trace::Raster::from_fn(100, 100, |x, y| {
+    vectorwaraq_trace::Raster::from_fn(100, 100, |x, y| {
         let (dx, dy) = (x as f64 + 0.5 - 30.0, y as f64 + 0.5 - 50.0);
         if dx * dx + dy * dy <= 900.0 { [0, 0, 0, 255] } else { [255, 255, 255, 255] }
     })
@@ -9108,7 +9108,7 @@ fn image_trace_shapes_makes_live_shapes() {
     let paths = traced_paths(&n);
     assert_eq!(paths.len(), 1);
     let NodeKind::Path { path, live: Some(live), .. } = &paths[0].kind else { panic!("not a live shape: {:?}", paths[0].kind) };
-    let vectorcraft_doc::LiveShape::Ellipse { w, h, .. } = **live else { panic!("{live:?}") };
+    let vectorwaraq_doc::LiveShape::Ellipse { w, h, .. } = **live else { panic!("{live:?}") };
     // A circle of r = 30 px, drawn twice the size.
     assert!(w == h && (w - 60.0).abs() < 0.75, "{w} × {h}");
     let bb = path.bounds().unwrap();
@@ -9128,7 +9128,7 @@ fn image_trace_shapes_makes_live_shapes() {
 /// and releases as any other.
 #[test]
 fn image_trace_auto_grouping_groups_what_is_inside() {
-    let art = vectorcraft_trace::Raster::from_fn(120, 80, |x, y| {
+    let art = vectorwaraq_trace::Raster::from_fn(120, 80, |x, y| {
         let d = (x as f64 + 0.5 - 40.0).hypot(y as f64 + 0.5 - 40.0);
         if d <= 6.0 || (90..110).contains(&x) && (30..50).contains(&y) {
             [200, 0, 0, 255]
@@ -9188,7 +9188,7 @@ fn image_trace_auto_grouping_groups_what_is_inside() {
 /// where the image lies; without the option it is bands of flat colour, as saved documents have it.
 #[test]
 fn image_trace_gradients_fills_with_a_gradient() {
-    let art = vectorcraft_trace::Raster::from_fn(100, 60, |x, _| {
+    let art = vectorwaraq_trace::Raster::from_fn(100, 60, |x, _| {
         let t = (f64::from(x) + 0.5) / 100.0;
         [(20.0 + 200.0 * t) as u8, 40, (220.0 - 180.0 * t) as u8, 255]
     });
@@ -9201,7 +9201,7 @@ fn image_trace_gradients_fills_with_a_gradient() {
     let paths = make(true);
     assert_eq!(paths.len(), 1);
     let Paint::Gradient(g) = paths[0].appearance.fill_paint() else { panic!("{:?}", paths[0].appearance.fill_paint()) };
-    assert_eq!(g.gradient.kind, vectorcraft_color::GradientKind::Linear);
+    assert_eq!(g.gradient.kind, vectorwaraq_color::GradientKind::Linear);
     assert_eq!(g.gradient.stops.len(), 2);
     // Level, from the image's left edge (x = 50) to its right one (x = 250), at any height.
     let geom = g.geom.as_ref().unwrap();
@@ -9303,7 +9303,7 @@ fn image_trace_release_and_expand() {
 #[test]
 fn image_trace_abutting_seam_fills_sit_under_the_paths() {
     // Red beside blue, the edge between them anti-aliased.
-    let art = vectorcraft_trace::Raster::from_fn(40, 20, |x, _| {
+    let art = vectorwaraq_trace::Raster::from_fn(40, 20, |x, _| {
         let share = (16.4 - f64::from(x)).clamp(0.0, 1.0);
         let mix = |a: f64, b: f64| (a * share + b * (1.0 - share)).round() as u8;
         [mix(200.0, 30.0), mix(40.0, 90.0), mix(50.0, 200.0), 255]
@@ -9376,7 +9376,7 @@ fn image_trace_abutting_seam_fills_sit_under_the_paths() {
 #[test]
 fn image_trace_seam_fills_stay_within_the_traced_paths_box() {
     let seams = |n: &Node| n.children().unwrap().iter().find(|c| c.name.as_deref() == Some("Seam Fills")).cloned();
-    let band = vectorcraft_trace::Raster::from_fn(24, 16, |x, y| match ((4..12).contains(&y), x < 12) {
+    let band = vectorwaraq_trace::Raster::from_fn(24, 16, |x, y| match ((4..12).contains(&y), x < 12) {
         (false, _) => [255; 4],
         (true, true) => [200, 30, 30, 255],
         (true, false) => [30, 30, 200, 255],
@@ -9413,7 +9413,7 @@ fn image_trace_seam_fills_stay_within_the_traced_paths_box() {
 fn image_trace_seam_fills_on_a_stretched_image_stay_near_their_edge() {
     // Red beside blue, the edge between them anti-aliased, on an image stretched 3× across and
     // squeezed to half height: the outline is 1.5 pixels (4.5 points) across the vertical edge.
-    let art = vectorcraft_trace::Raster::from_fn(40, 20, |x, _| {
+    let art = vectorwaraq_trace::Raster::from_fn(40, 20, |x, _| {
         let share = (16.4 - f64::from(x)).clamp(0.0, 1.0);
         let mix = |a: f64, b: f64| (a * share + b * (1.0 - share)).round() as u8;
         [mix(200.0, 30.0), mix(40.0, 90.0), mix(50.0, 200.0), 255]
@@ -9430,7 +9430,7 @@ fn image_trace_seam_fills_on_a_stretched_image_stay_near_their_edge() {
     let bb = outline(fill).0.bounds().unwrap();
     assert!((bb.width() - 4.5).abs() < 0.05 && bb.y0.abs() < 1e-6 && (bb.y1 - 10.0).abs() < 1e-6, "{bb:?}");
     // Rows 0 to 5 transparent, 5 to 10 red, 10 to 20 blue.
-    let art = vectorcraft_trace::Raster::from_fn(40, 20, |_, y| match y {
+    let art = vectorwaraq_trace::Raster::from_fn(40, 20, |_, y| match y {
         0..5 => [0, 0, 0, 0],
         5..10 => [200, 30, 30, 255],
         _ => [30, 30, 200, 255],
@@ -9463,7 +9463,7 @@ fn image_trace_seam_fills_on_a_stretched_image_stay_near_their_edge() {
 /// color keeps that group under every color's group too, named or renamed.
 #[test]
 fn image_trace_expand_by_color_keeps_unclipped_seam_fills() {
-    let art = vectorcraft_trace::Raster::from_fn(40, 20, |x, _| {
+    let art = vectorwaraq_trace::Raster::from_fn(40, 20, |x, _| {
         let share = (16.4 - f64::from(x)).clamp(0.0, 1.0);
         let mix = |a: f64, b: f64| (a * share + b * (1.0 - share)).round() as u8;
         [mix(200.0, 30.0), mix(40.0, 90.0), mix(50.0, 200.0), 255]
@@ -9498,7 +9498,7 @@ fn image_trace_expand_by_color_keeps_unclipped_seam_fills() {
 #[allow(clippy::cognitive_complexity)] // Exercises several color and stacking cases in one trace fixture.
 fn image_trace_expand_by_color_groups_each_colors_paths() {
     // A light field with a black ring and a red square on it.
-    let art = vectorcraft_trace::Raster::from_fn(200, 150, |x, y| {
+    let art = vectorwaraq_trace::Raster::from_fn(200, 150, |x, y| {
         let r = (f64::from(x) + 0.5 - 70.0).hypot(f64::from(y) + 0.5 - 75.0);
         if (34.0..=40.0).contains(&r) {
             [0, 0, 0, 255]
@@ -9593,7 +9593,7 @@ fn image_trace_expand_by_color_groups_each_colors_paths() {
     // A trace of one color gives one group holding every path.
     let mut one = session();
     let bar =
-        vectorcraft_trace::Raster::from_fn(80, 40, |x, y| if (10..70).contains(&x) && (10..30).contains(&y) { [0, 0, 0, 255] } else { [255; 4] });
+        vectorwaraq_trace::Raster::from_fn(80, 40, |x, y| if (10..70).contains(&x) && (10..30).contains(&y) { [0, 0, 0, 255] } else { [255; 4] });
     add_image(&mut one, &bar, Affine::IDENTITY);
     let r = one.execute("imageTrace.makeAndExpand", &json!({"params": {"ignoreWhite": true}, "byColor": true})).unwrap();
     let og = node(&one, NodeId(r["id"].as_u64().unwrap()));
@@ -9614,7 +9614,7 @@ fn image_trace_expand_by_color_groups_each_colors_paths() {
     assert!(e.contains("true or false"), "{e}");
     // Refused too when Auto Grouping grouped nothing, as with side-by-side stripes.
     let mut s = session();
-    let stripes = vectorcraft_trace::Raster::from_fn(60, 60, |x, _| match x / 20 {
+    let stripes = vectorwaraq_trace::Raster::from_fn(60, 60, |x, _| match x / 20 {
         0 => [200, 40, 40, 255],
         1 => [40, 160, 60, 255],
         _ => [40, 70, 200, 255],
@@ -9630,7 +9630,7 @@ fn image_trace_expand_by_color_groups_each_colors_paths() {
     let mut s = session();
     s.execute("swatch.new", &json!({"name": "Ink", "color": "#c82828", "global": true})).unwrap();
     s.execute("swatch.new", &json!({"name": "Sky", "color": "#2846c8", "global": true})).unwrap();
-    let r = vectorcraft_trace::Raster::from_fn(60, 60, |x, y| match (x < 30, y < 30) {
+    let r = vectorwaraq_trace::Raster::from_fn(60, 60, |x, y| match (x < 30, y < 30) {
         (true, _) => [200, 40, 40, 255],
         (false, true) => [40, 160, 60, 255],
         (false, false) => [40, 70, 200, 255],
@@ -9660,12 +9660,12 @@ fn image_trace_expand_by_color_groups_each_colors_paths() {
     assert_eq!(got, ["#28a03c", "#28a03c", "Seam Fills", "Sky 50%"]);
 
     // Gradient fills share one group, and a stroked line goes by its stroke.
-    let ramp = vectorcraft_trace::Raster::from_fn(100, 60, |x, _| {
+    let ramp = vectorwaraq_trace::Raster::from_fn(100, 60, |x, _| {
         let t = (f64::from(x) + 0.5) / 100.0;
         [(20.0 + 200.0 * t) as u8, 40, (220.0 - 180.0 * t) as u8, 255]
     });
     let line =
-        vectorcraft_trace::Raster::from_fn(100, 100, |x, y| if (10..90).contains(&x) && (49..52).contains(&y) { [0, 0, 0, 255] } else { [255; 4] });
+        vectorwaraq_trace::Raster::from_fn(100, 100, |x, y| if (10..90).contains(&x) && (49..52).contains(&y) { [0, 0, 0, 255] } else { [255; 4] });
     for (art, params, want) in [
         (ramp, json!({"preset": "6 Colors", "params": {"gradients": true}, "byColor": true}), "Gradients"),
         (line, json!({"params": {"ignoreWhite": true, "strokes": true, "strokeWidth": 5}, "byColor": true}), "#000000"),
@@ -9679,7 +9679,7 @@ fn image_trace_expand_by_color_groups_each_colors_paths() {
     // Flat Logo stacks its shapes biggest first without cutting holes under white: a black ring's
     // outline, a white disc on it and a black dot on that. Black keeps a group below white and one
     // above it, and the art draws as before, through Make and Expand and through Expand.
-    let target = vectorcraft_trace::Raster::from_fn(120, 120, |x, y| {
+    let target = vectorwaraq_trace::Raster::from_fn(120, 120, |x, y| {
         let r = (f64::from(x) + 0.5 - 60.0).hypot(f64::from(y) + 0.5 - 60.0);
         if r < 15.0 || (30.0..50.0).contains(&r) {
             [0, 0, 0, 255]
@@ -9716,7 +9716,7 @@ fn image_trace_expand_by_color_groups_each_colors_paths() {
     // An Abutting trace's top path, given the bottom path's color and moved onto the middle one (by
     // a move or by a Transform effect), moved clear of it with a drop shadow cast onto it, or moved
     // to share a pixel at its edge, before Expand, still draws on top of it.
-    let stripes = vectorcraft_trace::Raster::from_fn(90, 30, |x, _| match x / 30 {
+    let stripes = vectorwaraq_trace::Raster::from_fn(90, 30, |x, _| match x / 30 {
         0 => [200, 40, 40, 255],
         1 => [40, 160, 60, 255],
         _ => [40, 70, 200, 255],
@@ -9777,7 +9777,7 @@ fn image_trace_expand_by_color_groups_each_colors_paths() {
 #[test]
 fn image_trace_expand_by_color_preserves_live_pathfinder_art() {
     let mut s = session();
-    let art = vectorcraft_trace::Raster::from_fn(100, 60, |x, y| {
+    let art = vectorwaraq_trace::Raster::from_fn(100, 60, |x, y| {
         if (10..40).contains(&y) && ((10..35).contains(&x) || (65..90).contains(&x)) { [0, 0, 0, 255] } else { [255, 255, 255, 255] }
     });
     add_image(&mut s, &art, Affine::IDENTITY);
@@ -9811,7 +9811,7 @@ fn image_trace_expand_by_color_preserves_live_pathfinder_art() {
 #[test]
 fn image_trace_make_and_expand_and_color_presets() {
     let mut s = session();
-    let r = vectorcraft_trace::Raster::from_fn(60, 60, |x, y| match (x < 30, y < 30) {
+    let r = vectorwaraq_trace::Raster::from_fn(60, 60, |x, y| match (x < 30, y < 30) {
         (true, true) => [230, 20, 20, 255],
         (false, true) => [20, 200, 30, 255],
         (true, false) => [20, 30, 220, 255],
@@ -9831,7 +9831,7 @@ fn image_trace_make_and_expand_and_color_presets() {
 #[test]
 fn image_trace_palettes_and_swatch_libraries() {
     let mut s = session();
-    let quads = vectorcraft_trace::Raster::from_fn(60, 60, |x, y| match (x < 30, y < 30) {
+    let quads = vectorwaraq_trace::Raster::from_fn(60, 60, |x, y| match (x < 30, y < 30) {
         (true, true) => [230, 20, 20, 255],
         (false, true) => [20, 200, 30, 255],
         (true, false) => [20, 30, 220, 255],
@@ -9874,7 +9874,7 @@ fn image_trace_palettes_and_swatch_libraries() {
 #[test]
 fn image_trace_document_library_uses_a_color_group() {
     let mut s = session();
-    let r = vectorcraft_trace::Raster::from_fn(60, 60, |x, y| match (x < 30, y < 30) {
+    let r = vectorwaraq_trace::Raster::from_fn(60, 60, |x, y| match (x < 30, y < 30) {
         (true, _) => [200, 40, 40, 255],
         (false, true) => [40, 160, 60, 255],
         (false, false) => [50, 60, 200, 255],
@@ -9950,7 +9950,7 @@ fn image_trace_document_library_fills_are_unlinked() {
     };
     let tint = hex_of(&mut s, "Sky 50%");
     let [tr, tg, tb] = [1, 3, 5].map(|i| u8::from_str_radix(&tint[i..i + 2], 16).unwrap());
-    let r = vectorcraft_trace::Raster::from_fn(60, 60, |x, y| match (x < 30, y < 30) {
+    let r = vectorwaraq_trace::Raster::from_fn(60, 60, |x, y| match (x < 30, y < 30) {
         (true, _) => [200, 40, 40, 255],
         (false, true) => [40, 160, 60, 255],
         (false, false) => [tr, tg, tb, 255],
@@ -10021,7 +10021,7 @@ fn image_trace_document_library_same_color_stays_unlinked_in_swatch_order() {
     let tint_hex = format!("#{tr:02x}{tg:02x}{tb:02x}");
     s.execute("swatch.new", &json!({"name": "Mist", "color": tint_hex})).unwrap();
     s.execute("swatch.new", &json!({"swatch": "Sky", "tint": 50})).unwrap();
-    let r = vectorcraft_trace::Raster::from_fn(60, 60, |x, _| match x {
+    let r = vectorwaraq_trace::Raster::from_fn(60, 60, |x, _| match x {
         0..20 => [200, 40, 40, 255],
         20..40 => [40, 160, 60, 255],
         _ => [tr, tg, tb, 255],
@@ -10053,7 +10053,7 @@ fn image_trace_document_library_same_color_is_unlinked_in_both_swatch_orders() {
         for global in [global_first, !global_first] {
             s.execute("swatch.new", &json!({"name": if global { "Ink" } else { "Red" }, "color": "#c82828", "global": global})).unwrap();
         }
-        let r = vectorcraft_trace::Raster::from_fn(60, 60, |_, _| [200, 40, 40, 255]);
+        let r = vectorwaraq_trace::Raster::from_fn(60, 60, |_, _| [200, 40, 40, 255]);
         add_image(&mut s, &r, Affine::IDENTITY);
         let res = s
             .execute(
@@ -10082,9 +10082,9 @@ fn image_trace_document_library_matches_a_lab_spot_by_its_cmyk_equivalent() {
         let [r, g, b, _] = c.to_rgba8(1.0);
         [r, g, b]
     };
-    let cms = vectorcraft_color::cms::active();
+    let cms = vectorwaraq_color::cms::active();
     let off = |lab: Color| {
-        let cmyk = cms.convert(&lab, vectorcraft_color::cms::Model::Cmyk, cms.settings().intent);
+        let cmyk = cms.convert(&lab, vectorwaraq_color::cms::Model::Cmyk, cms.settings().intent);
         rgb(lab).iter().zip(rgb(cmyk)).map(|(a, b)| u32::from(a.abs_diff(b))).sum::<u32>()
     };
     let lab = [(30.0, 60.0, -100.0), (60.0, -80.0, 60.0), (55.0, 60.0, 40.0), (90.0, -40.0, 100.0)]
@@ -10107,7 +10107,7 @@ fn image_trace_document_library_matches_a_lab_spot_by_its_cmyk_equivalent() {
     let process = Color::rgb8(pr, pg, pb);
     s.execute("swatch.new", &json!({"name": "Leaf", "color": "#28a03c"})).unwrap();
     // Art in the color the spot shows traces to the spot.
-    let r = vectorcraft_trace::Raster::from_fn(60, 60, |x, _| if x < 30 { [kr, kg, kb, 255] } else { [40, 160, 60, 255] });
+    let r = vectorwaraq_trace::Raster::from_fn(60, 60, |x, _| if x < 30 { [kr, kg, kb, 255] } else { [40, 160, 60, 255] });
     add_image(&mut s, &r, Affine::IDENTITY);
     let params = json!({"mode": "color", "palette": "documentLibrary", "library": "document", "colors": 3});
     let res = s.execute("imageTrace.makeAndExpand", &json!({"params": params})).unwrap();
@@ -10123,7 +10123,7 @@ fn image_trace_create_strokes_makes_stroked_centre_lines() {
     let mut s = session();
     // A 3 px wide horizontal line from x = 10 to 90 at y = 50, placed at 2× from (100, 100).
     let r =
-        vectorcraft_trace::Raster::from_fn(100, 100, |x, y| if (10..90).contains(&x) && (49..52).contains(&y) { [0, 0, 0, 255] } else { [255; 4] });
+        vectorwaraq_trace::Raster::from_fn(100, 100, |x, y| if (10..90).contains(&x) && (49..52).contains(&y) { [0, 0, 0, 255] } else { [255; 4] });
     add_image(&mut s, &r, Affine::translate((100.0, 100.0)) * Affine::scale(2.0));
     let res = s.execute("imageTrace.make", &json!({"params": {"ignoreWhite": true, "strokes": true, "strokeWidth": 5}})).unwrap();
     assert_eq!(res["paths"], 1);
@@ -10278,12 +10278,12 @@ fn image_trace_built_in_presets_cannot_be_saved_over_or_deleted() {
     // Without a name, the first free "Tracing Preset N"; a preset and its enhanced version as a start.
     let r = s.execute("imageTrace.presets.save", &json!({"preset": "16 Colors", "enhanced": true})).unwrap();
     assert_eq!(r["name"], "Tracing Preset 1");
-    assert_eq!(r["params"], serde_json::to_value(vectorcraft_trace::enhanced_preset("16 Colors").unwrap()).unwrap());
+    assert_eq!(r["params"], serde_json::to_value(vectorwaraq_trace::enhanced_preset("16 Colors").unwrap()).unwrap());
     assert_eq!(s.execute("imageTrace.presets.save", &json!({})).unwrap()["name"], "Tracing Preset 2");
     // Built-in presets come first in the list and are unchanged.
     let list = s.execute("imageTrace.presets", &json!({})).unwrap();
     let six = list["presets"].as_array().unwrap().iter().find(|p| p["name"] == "6 Colors").unwrap().clone();
-    assert_eq!(six["params"], serde_json::to_value(vectorcraft_trace::preset("6 Colors").unwrap()).unwrap());
+    assert_eq!(six["params"], serde_json::to_value(vectorwaraq_trace::preset("6 Colors").unwrap()).unwrap());
 }
 
 /// Saved tracing presets go out to a .vctracepresets file and come back with their names and
@@ -10313,9 +10313,9 @@ fn image_trace_presets_export_and_import_round_trip() {
     assert_eq!(t.trace_presets_revision(), before + 2);
     // A file written by hand in the documented layout: missing settings are Default's.
     let hand = r#"{"format": "vctracepresets", "version": 1, "presets": [{"name": "Hand", "params": {"mode": "grayscale", "colors": 12}}]}"#;
-    t.execute("imageTrace.presets.import", &json!({ "dataBase64": vectorcraft_format::base64_encode(hand.as_bytes()) })).unwrap();
+    t.execute("imageTrace.presets.import", &json!({ "dataBase64": vectorwaraq_format::base64_encode(hand.as_bytes()) })).unwrap();
     let hand = t.trace_preset("hand").unwrap().params.clone();
-    assert_eq!((hand.mode, hand.colors, hand.threshold), (vectorcraft_trace::Mode::Grayscale, 12, 128));
+    assert_eq!((hand.mode, hand.colors, hand.threshold), (vectorwaraq_trace::Mode::Grayscale, 12, 128));
 }
 
 /// Export writes no file that import would refuse (more than 1,000 presets, or more than 4 MiB),
@@ -10323,7 +10323,7 @@ fn image_trace_presets_export_and_import_round_trip() {
 #[test]
 fn image_trace_presets_export_keeps_to_what_import_reads() {
     let mut s = session();
-    let params = vectorcraft_trace::preset("Default").unwrap();
+    let params = vectorwaraq_trace::preset("Default").unwrap();
     let preset = |name: String| crate::cmd::TracePreset { name, params: params.clone() };
     s.prefs.trace_presets = (1..=1001).map(|i| preset(format!("P{i}"))).collect();
     let e = s.execute("imageTrace.presets.export", &json!({})).unwrap_err().to_string();
@@ -10384,7 +10384,7 @@ fn image_trace_presets_import_checks_the_whole_file_first() {
         let e = s.execute("imageTrace.presets.import", &json!({ "data": data })).unwrap_err().to_string();
         assert!(e.contains(why), "{why}: {e}");
     }
-    let big = vectorcraft_format::base64_encode(&vec![b' '; (4 << 20) + 1]);
+    let big = vectorwaraq_format::base64_encode(&vec![b' '; (4 << 20) + 1]);
     assert!(s.execute("imageTrace.presets.import", &json!({ "dataBase64": big })).unwrap_err().to_string().contains("larger than 4 MiB"));
     assert!(s.execute("imageTrace.presets.import", &json!({})).is_err());
     assert_eq!(s.prefs.trace_presets, saved, "nothing changed");
@@ -10472,7 +10472,7 @@ fn image_trace_replays_a_saved_preset_with_the_settings_it_had() {
 
 /// A soft-edged red disc (r = 30 px at (50.3, 49.6)) on transparency, placed at (50, 50) scaled ×2.
 fn soft_logo_doc(s: &mut Session) -> NodeId {
-    let r = vectorcraft_trace::Raster::from_fn(100, 100, |x, y| {
+    let r = vectorwaraq_trace::Raster::from_fn(100, 100, |x, y| {
         let d = (x as f64 + 0.5 - 50.3).hypot(y as f64 + 0.5 - 49.6);
         let cover = (0.5 + (30.0 - d) * 0.7).clamp(0.0, 1.0);
         [200, 40, 60, (cover * 255.0).round() as u8]
@@ -10494,7 +10494,7 @@ fn image_trace_flat_logo_preset_makes_a_true_circle() {
     let paths = traced_paths(&n);
     let (p, rule) = outline(&paths[0]);
     let want = std::f64::consts::PI * 60.0 * 60.0;
-    let got = vectorcraft_pathops::area(&p, rule);
+    let got = vectorwaraq_pathops::area(&p, rule);
     assert!((got - want).abs() / want < 0.01, "area {got} vs {want}");
     let bb = p.bounds().unwrap();
     // The disc is at (50.3, 49.6) in a x2 image placed at (50, 50): centre (150.6, 149.2).
@@ -10504,7 +10504,7 @@ fn image_trace_flat_logo_preset_makes_a_true_circle() {
 #[test]
 fn image_trace_flat_logo_refuses_a_gradient_and_a_bad_palette() {
     let mut s = session();
-    let grad = vectorcraft_trace::Raster::from_fn(64, 32, |x, y| [(x * 4) as u8, 255 - (x * 4) as u8, (y * 6) as u8, 255]);
+    let grad = vectorwaraq_trace::Raster::from_fn(64, 32, |x, y| [(x * 4) as u8, 255 - (x * 4) as u8, (y * 6) as u8, 255]);
     add_image(&mut s, &grad, Affine::IDENTITY);
     let e = s.execute("imageTrace.make", &json!({"preset": "Flat Logo"})).unwrap_err().to_string();
     assert!(e.contains("flat-colour") && e.contains("Color mode"), "{e}");
@@ -10520,7 +10520,7 @@ fn image_trace_flat_logo_refuses_a_gradient_and_a_bad_palette() {
 #[test]
 fn image_trace_flat_logo_can_trace_only_the_named_colors() {
     // A light disc in a black ring, a blue square on it, and a white spot.
-    let art = vectorcraft_trace::Raster::from_fn(120, 120, |x, y| {
+    let art = vectorwaraq_trace::Raster::from_fn(120, 120, |x, y| {
         let (fx, fy) = (f64::from(x) + 0.5, f64::from(y) + 0.5);
         let d = (fx - 60.0).hypot(fy - 60.0);
         if (fx - 32.0).hypot(fy - 40.0) <= 6.0 {
@@ -10567,7 +10567,7 @@ fn image_trace_object_remembers_its_settings() {
     let r = s.execute("imageTrace.make", &json!({"id": g.0, "preset": "6 Colors", "params": {"colors": 9}})).unwrap();
     let g = NodeId(r["id"].as_u64().unwrap());
     let d = s.doc().unwrap().doc.clone();
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&d, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&d, false)).unwrap();
     let t = back.node(g).unwrap().extras().trace.clone().unwrap();
     assert_eq!((t["preset"].as_str(), t["params"]["colors"].as_u64()), (Some("Custom"), Some(9)));
     // Expanded traces are plain groups.
@@ -10581,7 +10581,7 @@ fn image_trace_object_remembers_its_settings() {
 /// Black and White with Ignore White, the blue drops out and one disc (r = 60 pt at (150, 150))
 /// remains.
 fn disc_on_blue(s: &mut Session) -> NodeId {
-    let r = vectorcraft_trace::Raster::from_fn(100, 100, |x, y| {
+    let r = vectorwaraq_trace::Raster::from_fn(100, 100, |x, y| {
         let (dx, dy) = (x as f64 + 0.5 - 50.0, y as f64 + 0.5 - 50.0);
         if dx * dx + dy * dy <= 900.0 { [0, 0, 0, 255] } else { [170, 210, 255, 255] }
     });
@@ -10592,9 +10592,9 @@ fn disc_on_blue(s: &mut Session) -> NodeId {
 }
 
 /// The document rendered as the canvas draws it (`trace_views`) or as exports do.
-fn render_doc(s: &Session, trace_views: bool) -> vectorcraft_render::Rendered {
-    let opts = vectorcraft_render::RenderOptions { background: Some([255, 255, 255, 255]), trace_views, ..Default::default() };
-    vectorcraft_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, Affine::IDENTITY, &opts)
+fn render_doc(s: &Session, trace_views: bool) -> vectorwaraq_render::Rendered {
+    let opts = vectorwaraq_render::RenderOptions { background: Some([255, 255, 255, 255]), trace_views, ..Default::default() };
+    vectorwaraq_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, Affine::IDENTITY, &opts)
 }
 
 #[test]
@@ -10604,17 +10604,17 @@ fn image_trace_view_is_stored_kept_and_validated() {
     assert_eq!(node(&s, g).extras().trace.clone().unwrap()["view"], "tracingResult");
     let r = s.execute("imageTrace.setView", &json!({"view": "outlinesWithSourceImage"})).unwrap();
     assert_eq!((ids(&r), r["view"].as_str()), (vec![g], Some("outlinesWithSourceImage")));
-    assert_eq!(node(&s, g).trace_view(), vectorcraft_doc::TraceView::OutlinesWithSource);
+    assert_eq!(node(&s, g).trace_view(), vectorwaraq_doc::TraceView::OutlinesWithSource);
     // Setting the view it has already adds no undo step.
     let steps = s.doc().unwrap().history.undo.len();
     s.execute("imageTrace.setView", &json!({"id": g.0, "view": "outlinesWithSourceImage"})).unwrap();
     assert_eq!(s.doc().unwrap().history.undo.len(), steps);
     // Tracing again keeps it, unless another one is asked for; it survives save and open.
     let g = NodeId(s.execute("imageTrace.make", &json!({"id": g.0, "params": {"ignoreWhite": true, "noise": 30}})).unwrap()["id"].as_u64().unwrap());
-    assert_eq!(node(&s, g).trace_view(), vectorcraft_doc::TraceView::OutlinesWithSource);
+    assert_eq!(node(&s, g).trace_view(), vectorwaraq_doc::TraceView::OutlinesWithSource);
     let g = NodeId(s.execute("imageTrace.make", &json!({"id": g.0, "view": "SourceImage"})).unwrap()["id"].as_u64().unwrap());
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
-    assert_eq!(back.node(g).unwrap().trace_view(), vectorcraft_doc::TraceView::Source);
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    assert_eq!(back.node(g).unwrap().trace_view(), vectorwaraq_doc::TraceView::Source);
     // Bad views and other objects are refused.
     assert!(s.execute("imageTrace.setView", &json!({"view": "sepia"})).is_err());
     assert!(s.execute("imageTrace.setView", &json!({})).is_err());
@@ -10656,9 +10656,9 @@ fn image_trace_split_view_keeps_and_validates_its_divider() {
     assert_eq!(node(&s, g).trace_split(), 0.25);
     s.execute("imageTrace.setView", &json!({"view": "split"})).unwrap();
     let g = NodeId(s.execute("imageTrace.make", &json!({"id": g.0, "params": {"ignoreWhite": true, "noise": 30}})).unwrap()["id"].as_u64().unwrap());
-    assert_eq!((node(&s, g).trace_view(), node(&s, g).trace_split()), (vectorcraft_doc::TraceView::Split, 0.25), "tracing again");
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
-    assert_eq!((back.node(g).unwrap().trace_view(), back.node(g).unwrap().trace_split()), (vectorcraft_doc::TraceView::Split, 0.25));
+    assert_eq!((node(&s, g).trace_view(), node(&s, g).trace_split()), (vectorwaraq_doc::TraceView::Split, 0.25), "tracing again");
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    assert_eq!((back.node(g).unwrap().trace_view(), back.node(g).unwrap().trace_split()), (vectorwaraq_doc::TraceView::Split, 0.25));
     // Bad dividers are refused and change nothing.
     let steps = s.doc().unwrap().history.undo.len();
     for bad in [json!(-0.1), json!(1.01), json!("0.5"), json!(true), json!([0.5]), json!(null)] {
@@ -10666,7 +10666,7 @@ fn image_trace_split_view_keeps_and_validates_its_divider() {
     }
     // A null divider with another view is refused too, and the view stays.
     assert!(s.execute("imageTrace.setView", &json!({"view": "outlines", "split": null})).is_err());
-    assert_eq!(node(&s, g).trace_view(), vectorcraft_doc::TraceView::Split);
+    assert_eq!(node(&s, g).trace_view(), vectorwaraq_doc::TraceView::Split);
     assert_eq!((s.doc().unwrap().history.undo.len(), node(&s, g).trace_split()), (steps, 0.25));
     for edge in [0.0, 1.0] {
         s.execute("imageTrace.setView", &json!({"view": "split", "split": edge})).unwrap();
@@ -10682,18 +10682,18 @@ fn image_trace_views_draw_on_screen_only_and_expand_to_the_result() {
     let white = |p: [u8; 4]| p[0] > 245 && p[1] > 245 && p[2] > 245;
     let blue = |p: [u8; 4]| p[0] < 200 && p[2] > 245;
     let (centre, beside) = ((150, 150), (70, 70));
-    let at = |img: &vectorcraft_render::Rendered, (x, y): (u32, u32)| img.pixel(x, y);
+    let at = |img: &vectorwaraq_render::Rendered, (x, y): (u32, u32)| img.pixel(x, y);
     // The outline is a 1 px line where the disc's right side is (x = 210, anti-aliased).
-    let outlined = |img: &vectorcraft_render::Rendered| (205..=215).any(|x| img.pixel(x, 150)[0] < 128);
+    let outlined = |img: &vectorwaraq_render::Rendered| (205..=215).any(|x| img.pixel(x, 150)[0] < 128);
     let mut expanded = None;
-    for view in vectorcraft_doc::TraceView::ALL {
+    for view in vectorwaraq_doc::TraceView::ALL {
         s.execute("imageTrace.setView", &json!({"id": g.0, "view": view.id()})).unwrap();
         let screen = render_doc(&s, true);
         let (c, b) = (at(&screen, centre), at(&screen, beside));
         assert_eq!(dark(c), view.shows_result() || view.shows_source(), "{view:?}: the disc's middle {c:?}");
         assert_eq!(blue(b), view.shows_source(), "{view:?}: the image's background {b:?}");
         assert!(view.shows_source() || white(b), "{view:?}: nothing beside the disc {b:?}");
-        if view == vectorcraft_doc::TraceView::Outlines {
+        if view == vectorwaraq_doc::TraceView::Outlines {
             assert!(outlined(&screen), "{view:?}: the disc's outline");
         }
         // Exports draw the tracing result whatever the view.
@@ -10714,7 +10714,7 @@ fn image_trace_views_draw_on_screen_only_and_expand_to_the_result() {
 fn image_trace_outline_view_leaves_out_the_seam_fills() {
     // Red beside blue in the middle of a transparent 60 × 40 image, placed at 50, 50 and scaled 2×,
     // or 2× across and 2.5× down.
-    let art = vectorcraft_trace::Raster::from_fn(60, 40, |x, y| match ((10..50).contains(&x) && (10..30).contains(&y), x < 30) {
+    let art = vectorwaraq_trace::Raster::from_fn(60, 40, |x, y| match ((10..50).contains(&x) && (10..30).contains(&y), x < 30) {
         (false, _) => [0, 0, 0, 0],
         (true, true) => [200, 30, 30, 255],
         (true, false) => [30, 30, 200, 255],
@@ -10798,8 +10798,8 @@ fn rosette_rings_merge_cleanly(turns: &[(u32, &[f64])]) {
     let merged = merged.unwrap();
     for id in s.doc().unwrap().selection.objects.clone().into_iter().filter(|id| *id != merged) {
         let (p, r) = outline(&node(&s, id));
-        let over = vectorcraft_pathops::boolean(&p, r, &ring, rule, vectorcraft_pathops::BoolOp::Intersect);
-        let a = vectorcraft_pathops::area(&over, FillRule::NonZero);
+        let over = vectorwaraq_pathops::boolean(&p, r, &ring, rule, vectorwaraq_pathops::BoolOp::Intersect);
+        let a = vectorwaraq_pathops::area(&over, FillRule::NonZero);
         assert!(a < 1.0, "{id:?} overlaps the merged shape by {a} pt²");
     }
     // No outline is a sliver or carries a spur (2 × area / length: its mean width).
@@ -10807,16 +10807,16 @@ fn rosette_rings_merge_cleanly(turns: &[(u32, &[f64])]) {
         let (p, r) = outline(&node(&s, id));
         for sp in &p.subpaths {
             let one = PathData::new(vec![sp.clone()]);
-            let width = 2.0 * vectorcraft_pathops::area(&one, r) / one.length();
+            let width = 2.0 * vectorwaraq_pathops::area(&one, r) / one.length();
             assert!(width > 1.0, "{id:?} has an outline {width:.3} pt wide on average, {:.1} pt long", one.length());
         }
     }
     // The ring is one outline around the centre (the regions the drags missed aside): the
     // petals' tips are no outlines of their own beside it, apart by a hairline.
-    let big = ring.subpaths.iter().filter(|sp| vectorcraft_pathops::area(&PathData::new(vec![(*sp).clone()]), rule) > 100.0).count();
-    assert_eq!(big, 2, "{:?}", ring.subpaths.iter().map(|sp| vectorcraft_pathops::area(&PathData::new(vec![sp.clone()]), rule)).collect::<Vec<_>>());
+    let big = ring.subpaths.iter().filter(|sp| vectorwaraq_pathops::area(&PathData::new(vec![(*sp).clone()]), rule) > 100.0).count();
+    assert_eq!(big, 2, "{:?}", ring.subpaths.iter().map(|sp| vectorwaraq_pathops::area(&PathData::new(vec![sp.clone()]), rule)).collect::<Vec<_>>());
     // An inner edge would be a second outline over the merged area: normalising would drop it.
-    let clean = vectorcraft_pathops::normalize(&ring, rule);
+    let clean = vectorwaraq_pathops::normalize(&ring, rule);
     assert!((ring.length() - clean.length()).abs() < 1.0, "{} pt of outline, {} without inner edges", ring.length(), clean.length());
 }
 

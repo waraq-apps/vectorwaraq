@@ -5,7 +5,7 @@
 //! (<https://helpx.adobe.com/illustrator/desktop/add-and-import-files/import-from-other-apps/photoshop-import-options.html>).
 //! A linked file shows its flat image, so placing with Link doesn't ask. The two-layer threshold,
 //! the starting choices, Import Slices applying to both conversions and remembering the choices
-//! are VectorCraft's own.
+//! are VectorWaraq's own.
 //!
 //! Fields: `convert` (`objects` | `flatten`), `hiddenLayers` and `importSlices`, and `hasSlices`,
 //! which no row shows and which enables Import Slices. The file, its name and path and the other
@@ -18,14 +18,14 @@
 
 use std::sync::Arc;
 
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
 use serde_json::{Value, json};
-use vectorcraft_engine::cmd::fileio;
+use vectorwaraq_engine::cmd::fileio;
 
 use super::host::open_held;
 use super::import_pdf::{DialogFile, other_place_params, place_source, with_file};
-use crate::{VectorcraftApp, io};
+use crate::{VectorwaraqApp, io};
 
 pub const KIND: &str = "psdImport";
 
@@ -70,7 +70,7 @@ fn build<'b>(fields: &'b mut DialogFields, placing: bool, summary: &str) -> Para
 /// Open `bytes` (or place them with the `file.place` params `place`) through the dialog when they
 /// are a PSD or PSB file with [`MIN_LAYERS`] layers or more, or with slices; false when they aren't
 /// (the loader then opens or places the file, or says why it can't).
-pub fn offer(app: &mut VectorcraftApp, name: &str, bytes: &[u8], path: Option<String>, place: Option<&Value>) -> bool {
+pub fn offer(app: &mut VectorwaraqApp, name: &str, bytes: &[u8], path: Option<String>, place: Option<&Value>) -> bool {
     let Ok(info) = fileio::psd_info(bytes) else { return false };
     if info.layers < MIN_LAYERS && info.slices == 0 {
         return false;
@@ -103,7 +103,7 @@ pub fn offer(app: &mut VectorcraftApp, name: &str, bytes: &[u8], path: Option<St
 
 /// `file.place` with params `p` asks first (true) when they embed a PSD or PSB file (`link: false`,
 /// or the file's bytes) and give no `layers`.
-pub fn offer_place(app: &mut VectorcraftApp, p: &Value) -> bool {
+pub fn offer_place(app: &mut VectorwaraqApp, p: &Value) -> bool {
     let embedded = p.get("path").is_none() || p.get("link").and_then(Value::as_bool) == Some(false);
     if !embedded || p.get("layers").is_some() {
         return false;
@@ -114,14 +114,14 @@ pub fn offer_place(app: &mut VectorcraftApp, p: &Value) -> bool {
 
 /// The PSD Import Options chosen last (layers, hidden layers, slices), at first Convert Layers to
 /// Objects without hidden layers, with Import Slices.
-fn last_choices(app: &VectorcraftApp) -> (bool, bool, bool) {
+fn last_choices(app: &VectorwaraqApp) -> (bool, bool, bool) {
     let last = |k: &str, default: bool| app.ui.psd_import.get(k).and_then(Value::as_bool).unwrap_or(default);
     (last("layers", true), last("hiddenLayers", false), last("importSlices", true))
 }
 
 /// Several files placed without Link load the place cursor without asking: the `file.place.queue`
 /// params `q` take the PSD Import Options chosen last, which apply to each PSD or PSB file among them.
-pub fn queue_options(app: &VectorcraftApp, q: &mut Value) {
+pub fn queue_options(app: &VectorwaraqApp, q: &mut Value) {
     let (layers, hidden, slices) = last_choices(app);
     q["layers"] = json!(layers);
     if layers && hidden {
@@ -133,7 +133,7 @@ pub fn queue_options(app: &VectorcraftApp, q: &mut Value) {
 /// `file.place` params `p` placed without asking (Show Import Options off) that embed a PSD or PSB
 /// file and give no `layers` take the PSD Import Options chosen last; `hiddenLayers` and
 /// `importSlices` that the params give are kept.
-pub fn last_options(app: &VectorcraftApp, p: &mut Value) {
+pub fn last_options(app: &VectorwaraqApp, p: &mut Value) {
     let embedded = p.get("path").is_none() || p.get("link").and_then(Value::as_bool) == Some(false);
     let name = p.get("path").or_else(|| p.get("name")).and_then(Value::as_str).unwrap_or_default();
     if embedded && p.get("layers").is_none() && matches!(fileio::extension(name).as_str(), "psd" | "pdd" | "psb") {
@@ -153,7 +153,7 @@ pub fn last_options(app: &VectorcraftApp, p: &mut Value) {
 }
 
 /// OK: open or place the file with the choices; an error keeps the dialog open.
-fn confirm(app: &mut VectorcraftApp, source: &Source, result: &ParamResult) -> Result<(), String> {
+fn confirm(app: &mut VectorwaraqApp, source: &Source, result: &ParamResult) -> Result<(), String> {
     let fields = &result.fields;
     let layers = fields.text("convert") != Some("flatten");
     let import_hidden = fields.bool("hiddenLayers").unwrap_or(false);
@@ -191,8 +191,8 @@ fn confirm(app: &mut VectorcraftApp, source: &Source, result: &ParamResult) -> R
 
 #[cfg(test)]
 mod tests {
-    use vectorcraft_engine::Session;
-    use vectorcraft_engine::doc::NodeKind;
+    use vectorwaraq_engine::Session;
+    use vectorwaraq_engine::doc::NodeKind;
 
     use super::super::text_import::test_support as host;
     use super::*;
@@ -213,14 +213,14 @@ mod tests {
         let middle = s.doc().unwrap().doc.layers[1].id.0;
         s.execute("layer.setProps", &json!({"id": middle, "visible": false})).unwrap();
         let r = s.execute("document.export", &json!({"format": "psd", "hiddenLayers": true})).unwrap();
-        vectorcraft_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap()
+        vectorwaraq_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap()
     }
 
-    fn set(app: &VectorcraftApp, k: &str, v: Value) {
+    fn set(app: &VectorwaraqApp, k: &str, v: Value) {
         host::set(app, KIND, k, v);
     }
 
-    fn layer_names(app: &VectorcraftApp) -> Vec<(String, bool)> {
+    fn layer_names(app: &VectorwaraqApp) -> Vec<(String, bool)> {
         app.session.doc().unwrap().doc.layers.iter().map(|l| (l.name.clone().unwrap_or_default(), l.visible)).collect()
     }
 
@@ -266,7 +266,7 @@ mod tests {
         let one = s.execute("document.export", &json!({"format": "psd"})).unwrap();
         let flat = s.execute("document.export", &json!({"format": "psd", "layers": false})).unwrap();
         for r in [one, flat] {
-            let bytes = vectorcraft_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap();
+            let bytes = vectorwaraq_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap();
             let mut app = host::app();
             io::open_bytes(&mut app, "one.psd", &bytes, None).unwrap();
             assert!(!host::is_open(&app, KIND));
@@ -278,7 +278,7 @@ mod tests {
     fn normal_psd_place_options_wait_for_the_original_drawing() {
         let mut app = host::app();
         app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
-        let encoded = vectorcraft_format::base64_encode(&layered());
+        let encoded = vectorwaraq_format::base64_encode(&layered());
         let params = json!({"name": "poster.psd", "dataBase64": encoded, "at": [50, 50]});
         assert_eq!(crate::place::run_for_user(&mut app, &params).unwrap()["dialog"], KIND);
         set(&app, "convert", json!("flatten"));
@@ -295,7 +295,7 @@ mod tests {
 
     #[test]
     fn placing_without_link_asks_and_places_the_layers_as_a_group() {
-        let b64 = vectorcraft_format::base64_encode(&layered());
+        let b64 = vectorwaraq_format::base64_encode(&layered());
         let mut app = host::app();
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         let r = crate::place::run_for_user(&mut app, &json!({"name": "poster.psd", "dataBase64": b64, "at": [50, 50]})).unwrap();
@@ -329,17 +329,17 @@ mod tests {
         for _ in 0..2 {
             app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         }
-        let drop_on_first = |app: &mut VectorcraftApp| {
+        let drop_on_first = |app: &mut VectorwaraqApp| {
             app.session.set_active(0);
             let st = app.session.doc().unwrap();
-            let target = DropTarget::Place(DropAt { doc: st.uid, reverts: st.reverts, at: vectorcraft_geom::Point::new(50.0, 50.0), embed: true });
+            let target = DropTarget::Place(DropAt { doc: st.uid, reverts: st.reverts, at: vectorwaraq_geom::Point::new(50.0, 50.0), embed: true });
             crate::place::drop_files(app, vec![(target, ("poster.psd".into(), None, psd.clone()))]);
             assert!(host::is_open(app, KIND));
             // Another document becomes active while the dialog is open.
             app.session.set_active(1);
         };
         let objects =
-            |app: &VectorcraftApp, i: usize| app.session.documents()[i].doc.layers.iter().map(|l| l.children().map_or(0, Vec::len)).sum::<usize>();
+            |app: &VectorwaraqApp, i: usize| app.session.documents()[i].doc.layers.iter().map(|l| l.children().map_or(0, Vec::len)).sum::<usize>();
         drop_on_first(&mut app);
         host::confirm(&mut app, KIND).unwrap();
         assert!(!host::is_open(&app, KIND));
@@ -373,16 +373,16 @@ mod tests {
             })
             .collect();
         // Place both through the Place dialog, then click the cursor once for each: what was placed.
-        let place_two = |app: &mut VectorcraftApp, link: bool| -> Vec<vectorcraft_engine::doc::Node> {
+        let place_two = |app: &mut VectorwaraqApp, link: bool| -> Vec<vectorwaraq_engine::doc::Node> {
             let files: Vec<Value> = paths.iter().map(|p| json!({ "path": p })).collect();
             crate::place::confirm(app, files, place_options(link, false)).unwrap();
             assert!(!host::is_open(app, KIND), "the cursor loads without asking");
-            let view = vectorcraft_engine::ViewInfo::default();
+            let view = vectorwaraq_engine::ViewInfo::default();
             (0..2)
                 .map(|_| {
-                    for kind in [vectorcraft_tools::PointerKind::Down, vectorcraft_tools::PointerKind::Up] {
-                        for r in app.session.pointer(&vectorcraft_tools::PointerEvent::new(kind, 10.0, 10.0), view).unwrap() {
-                            if let vectorcraft_engine::UiRequest::Place(p) = r {
+                    for kind in [vectorwaraq_tools::PointerKind::Down, vectorwaraq_tools::PointerKind::Up] {
+                        for r in app.session.pointer(&vectorwaraq_tools::PointerEvent::new(kind, 10.0, 10.0), view).unwrap() {
+                            if let vectorwaraq_engine::UiRequest::Place(p) = r {
                                 crate::place::place_from_cursor(app, &p);
                             }
                         }
@@ -393,7 +393,7 @@ mod tests {
                 })
                 .collect()
         };
-        let visible = |n: &vectorcraft_engine::doc::Node| -> Vec<bool> { n.children().unwrap().iter().map(|c| c.visible).collect() };
+        let visible = |n: &vectorwaraq_engine::doc::Node| -> Vec<bool> { n.children().unwrap().iter().map(|c| c.visible).collect() };
         let mut app = host::app();
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         // At first, Convert Layers to Objects without hidden layers.
@@ -455,7 +455,7 @@ mod tests {
         out
     }
 
-    fn slice_names(app: &VectorcraftApp) -> Vec<String> {
+    fn slice_names(app: &VectorwaraqApp) -> Vec<String> {
         app.session.doc().unwrap().doc.slices.iter().map(|s| s.options.name.clone()).collect()
     }
 
@@ -466,7 +466,7 @@ mod tests {
         s.execute("shape.rectangle", &json!({"x": 2, "y": 2, "width": 10, "height": 10})).unwrap();
         let r = s.execute("document.export", &json!({"format": "psd"})).unwrap();
         // One layer: without slices it opens at once, with them it asks.
-        let psd = sliced(&vectorcraft_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap());
+        let psd = sliced(&vectorwaraq_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap());
         let mut app = host::app();
         io::open_bytes(&mut app, "one.psd", &psd, None).unwrap();
         let f = host::fields(&app, KIND);
@@ -494,7 +494,7 @@ mod tests {
 
     #[test]
     fn placing_a_sliced_file_without_link_brings_its_slices_with_the_art() {
-        let b64 = vectorcraft_format::base64_encode(&sliced(&layered()));
+        let b64 = vectorwaraq_format::base64_encode(&sliced(&layered()));
         let mut app = host::app();
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         crate::place::run_for_user(&mut app, &json!({"name": "poster.psd", "dataBase64": b64, "at": [50, 50]})).unwrap();
@@ -502,7 +502,7 @@ mod tests {
         host::confirm(&mut app, KIND).unwrap();
         let st = app.session.doc().unwrap();
         assert_eq!(st.doc.slices.len(), 1);
-        assert_eq!(st.doc.slices[0].rect, vectorcraft_geom::Rect::new(40.0, 40.0, 50.0, 50.0));
+        assert_eq!(st.doc.slices[0].rect, vectorwaraq_geom::Rect::new(40.0, 40.0, 50.0, 50.0));
         // Several files placed together take the choice made last.
         let mut q = json!({});
         app.ui.psd_import = json!({"layers": true, "importSlices": false});
@@ -512,11 +512,11 @@ mod tests {
 
     #[test]
     fn placing_with_show_import_options_off_takes_the_last_choices() {
-        let b64 = vectorcraft_format::base64_encode(&sliced(&layered()));
+        let b64 = vectorwaraq_format::base64_encode(&sliced(&layered()));
         let mut app = host::app();
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         // The file's bytes carry the Place dialog's Link, which they have no file for.
-        let place = |app: &mut VectorcraftApp, slices: Option<bool>| {
+        let place = |app: &mut VectorwaraqApp, slices: Option<bool>| {
             let mut p = json!({"name": "poster.psd", "dataBase64": b64, "link": true, "showImportOptions": false});
             if let Some(s) = slices {
                 p["importSlices"] = json!(s);
@@ -555,10 +555,10 @@ mod tests {
         // The dialog's Link is on, but files from bytes have no file to link to.
         crate::place::confirm(&mut app, files, place_options(true, false)).unwrap();
         assert!(!host::is_open(&app, KIND), "the cursor loads without asking");
-        let view = vectorcraft_engine::ViewInfo::default();
-        for kind in [vectorcraft_tools::PointerKind::Down, vectorcraft_tools::PointerKind::Up] {
-            for r in app.session.pointer(&vectorcraft_tools::PointerEvent::new(kind, 10.0, 10.0), view).unwrap() {
-                if let vectorcraft_engine::UiRequest::Place(p) = r {
+        let view = vectorwaraq_engine::ViewInfo::default();
+        for kind in [vectorwaraq_tools::PointerKind::Down, vectorwaraq_tools::PointerKind::Up] {
+            for r in app.session.pointer(&vectorwaraq_tools::PointerEvent::new(kind, 10.0, 10.0), view).unwrap() {
+                if let vectorwaraq_engine::UiRequest::Place(p) = r {
                     crate::place::place_from_cursor(&mut app, &p);
                 }
             }
@@ -584,7 +584,7 @@ mod tests {
             .collect();
         let files: Vec<Value> = paths.iter().map(|p| json!({ "path": p })).collect();
         let services = crate::Services { read: Some(Box::new(|p: &str| std::fs::read(p).map_err(|e| e.to_string()))), ..Default::default() };
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         // The choices made last would place the layers without asking with Show Import Options off.
         app.ui.psd_import = json!({"layers": true, "importSlices": true});
@@ -592,10 +592,10 @@ mod tests {
         assert!(!host::is_open(&app, KIND), "the cursor loads without asking");
         assert_eq!(app.session.tool_options()["count"], 2);
         // A click on the canvas: the file the cursor's request names asks.
-        let view = vectorcraft_engine::ViewInfo::default();
-        for kind in [vectorcraft_tools::PointerKind::Down, vectorcraft_tools::PointerKind::Up] {
-            for r in app.session.pointer(&vectorcraft_tools::PointerEvent::new(kind, 10.0, 10.0), view).unwrap() {
-                if let vectorcraft_engine::UiRequest::Place(p) = r {
+        let view = vectorwaraq_engine::ViewInfo::default();
+        for kind in [vectorwaraq_tools::PointerKind::Down, vectorwaraq_tools::PointerKind::Up] {
+            for r in app.session.pointer(&vectorwaraq_tools::PointerEvent::new(kind, 10.0, 10.0), view).unwrap() {
+                if let vectorwaraq_engine::UiRequest::Place(p) = r {
                     crate::place::place_from_cursor(&mut app, &p);
                 }
             }
@@ -606,7 +606,7 @@ mod tests {
 
     #[test]
     fn scripted_places_and_places_that_give_layers_dont_ask() {
-        let b64 = vectorcraft_format::base64_encode(&layered());
+        let b64 = vectorwaraq_format::base64_encode(&layered());
         let mut app = host::app();
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         // `file.place` run as a command places at once, as before.

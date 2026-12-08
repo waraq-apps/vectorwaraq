@@ -2,19 +2,19 @@
 
 use egui::{Event, Modifiers};
 use serde_json::json;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::synthetic::key_frame_output;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// One whole frame with `modifiers` held and `events` → the text it copied.
-fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, modifiers: Modifiers, events: Vec<Event>) -> Option<String> {
+fn frame(app: &mut VectorwaraqApp, ctx: &egui::Context, modifiers: Modifiers, events: Vec<Event>) -> Option<String> {
     let events = std::iter::once(Event::ModifiersChanged(modifiers)).chain(events).collect();
     let out = key_frame_output(app, ctx, events);
     out.platform_output.commands.into_iter().find_map(|c| if let egui::OutputCommand::CopyText(t) = c { Some(t) } else { None })
 }
 
-fn last_object_bounds(app: &VectorcraftApp) -> (f64, f64) {
+fn last_object_bounds(app: &VectorwaraqApp) -> (f64, f64) {
     let st = app.session.active().unwrap();
     let id = st.doc.layers[0].children().unwrap().last().unwrap().id;
     let b = st.doc.node(id).unwrap().geometric_bounds().unwrap();
@@ -23,7 +23,7 @@ fn last_object_bounds(app: &VectorcraftApp) -> (f64, f64) {
 
 #[test]
 fn cmd_shift_v_pastes_in_place() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 10, "y": 20, "width": 30, "height": 30})).unwrap()["id"].clone();
     app.run("select.set", json!({"ids": [id]})).unwrap();

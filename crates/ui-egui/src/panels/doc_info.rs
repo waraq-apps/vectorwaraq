@@ -5,20 +5,20 @@
 
 use std::sync::Arc;
 
-use craft::keymap::CommandRef;
-use craft::ui::contract::{Gap, Show as _, ShowContainer as _};
-use craft::ui::display::{Divider, Shade, Text};
-use craft::ui::layout::RowAlign;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::menu::PanelRow;
-use craft::ui::runtime::commands::{CommandState, CommandStates};
-use craft::ui::style::TypeRole;
-use craft::ui::text::SelectableText;
+use waraq::keymap::CommandRef;
+use waraq::ui::contract::{Gap, Show as _, ShowContainer as _};
+use waraq::ui::display::{Divider, Shade, Text};
+use waraq::ui::layout::RowAlign;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::menu::PanelRow;
+use waraq::ui::runtime::commands::{CommandState, CommandStates};
+use waraq::ui::style::TypeRole;
+use waraq::ui::text::SelectableText;
 use egui::Ui;
 use serde_json::{Value, json};
-use vectorcraft_engine::cmd::CATEGORIES;
+use vectorwaraq_engine::cmd::CATEGORIES;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// What the panel's menu sets: the scope and the category shown. Neither is saved with the
 /// preferences.
@@ -124,7 +124,7 @@ pub(crate) fn copy_shown(ui: &mut Ui, shown: &egui::Response, value: &str) -> bo
 
 /// Whether no artwork is selected. Artboards the Artboard tool has selected are not artwork:
 /// `document.info` lists them under Document whatever this says.
-fn no_artwork_selected(app: &VectorcraftApp) -> bool {
+fn no_artwork_selected(app: &VectorwaraqApp) -> bool {
     match app.session.active() {
         Some(st) => st.selection.objects.is_empty(),
         None => true,
@@ -141,7 +141,7 @@ fn shows_path_area(view: &DocInfoView) -> bool {
 /// artboards the Artboard tool has selected or whether Objects is shown change. A frame that
 /// fetches nothing returns the stored result without copying it and stores nothing; a failed fetch
 /// leaves the stored result as it was.
-pub(crate) fn info(app: &mut VectorcraftApp) -> Option<Arc<Value>> {
+pub(crate) fn info(app: &mut VectorwaraqApp) -> Option<Arc<Value>> {
     let selection_only = app.ui.doc_info.selection_only;
     let path_area = shows_path_area(&app.ui.doc_info);
     let artboard_tool = if app.session.tool_id() == "artboard" { app.session.tool_options_of("artboard") } else { Value::Null };
@@ -157,7 +157,7 @@ pub(crate) fn info(app: &mut VectorcraftApp) -> Option<Arc<Value>> {
     Some(info)
 }
 
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let Some(i) = info(app) else {
         Text::new(tl!("No document").to_string()).shade(Shade::Muted).show(ui);
         return;
@@ -249,7 +249,7 @@ fn shown_value(info: &Value, id: &str, k: usize, (label, value): (&str, &str), n
         "document" if !named => match label {
             "Units" => {
                 let unit = info["document"]["unitId"].as_str()?;
-                vectorcraft_doc::Unit::EAST_ASIAN.into_iter().find(|u| u.key() == unit).map(|u| tl!(u.label()).to_string())
+                vectorwaraq_doc::Unit::EAST_ASIAN.into_iter().find(|u| u.key() == unit).map(|u| tl!(u.label()).to_string())
             }
             "Raster Effects" => {
                 let ppi = info["document"]["rasterEffectsPpi"].as_f64()?;
@@ -288,7 +288,7 @@ fn transparency_value(t: &Value, label: &str) -> Option<String> {
         },
         "Grid Colors" => match t["gridColorsName"].as_str()? {
             "Custom" => return None,
-            name if vectorcraft_doc::setup::GRID_COLOR_PRESETS.iter().any(|(n, _)| *n == name) => tl!(name),
+            name if vectorwaraq_doc::setup::GRID_COLOR_PRESETS.iter().any(|(n, _)| *n == name) => tl!(name),
             _ => return None,
         },
         "Simulate Colored Paper" => {
@@ -359,7 +359,7 @@ fn font_detail_value(e: &Value) -> Option<String> {
 /// pixels, and for a linked image its resolution and the file it shows, for an embedded one the
 /// memory its pixels take. Format names and file names stay as they are.
 fn image_value(o: &Value) -> Option<String> {
-    use vectorcraft_engine::cmd::{byte_size, ppi_number};
+    use vectorwaraq_engine::cmd::{byte_size, ppi_number};
     let format = match &o["format"] {
         Value::Null => tl!("Unknown format"),
         f => f.as_str()?,
@@ -454,7 +454,7 @@ fn named_rows(id: &str, rows: &[Value]) -> std::ops::Range<usize> {
 
 /// `docInfo.save {path?, selectionOnly?, category?}`: write the text report (only `category` when given,
 /// else every category) to `path`, else a picked file (the web downloads it) → `{path}`.
-pub(crate) fn save_report(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn save_report(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let sel_only = p.get("selectionOnly").and_then(Value::as_bool).unwrap_or(false);
     let mut q = json!({ "format": "text", "selectionOnly": sel_only });
     if let Some(c) = p.get("category").and_then(Value::as_str).filter(|c| !c.is_empty()) {
@@ -482,7 +482,7 @@ fn save_row(view: &DocInfoView) -> CommandRef {
 }
 
 /// The panel menu's rows: the scope, every category, and Save….
-pub(crate) fn menu_rows(app: &VectorcraftApp) -> Vec<PanelRow> {
+pub(crate) fn menu_rows(app: &VectorwaraqApp) -> Vec<PanelRow> {
     let mut rows = vec![PanelRow::Command(CommandRef::new("ui.docInfo.selectionOnly")), PanelRow::Separator, PanelRow::Command(category_row(""))];
     rows.extend(CATEGORIES.iter().map(|(id, _)| PanelRow::Command(category_row(id))));
     rows.push(PanelRow::Separator);
@@ -491,7 +491,7 @@ pub(crate) fn menu_rows(app: &VectorcraftApp) -> Vec<PanelRow> {
 }
 
 /// The titles, checks and enabled states of [`menu_rows`].
-pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
+pub(crate) fn menu_states(app: &VectorwaraqApp, states: &mut CommandStates) {
     let view = &app.ui.doc_info;
     states.set(CommandRef::new("ui.docInfo.selectionOnly"), CommandState::new().title(tl!("Selection Only")).checked(view.selection_only));
     states.set(category_row(""), CommandState::new().title(tl!("All Categories")).checked(view.category.is_empty()));
@@ -503,7 +503,7 @@ pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
 
 /// Runs the panel menu's own rows; `None` for an id that is not one of them. An unknown category
 /// is refused with the ones that exist.
-pub(crate) fn run(app: &mut VectorcraftApp, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn run(app: &mut VectorwaraqApp, id: &str, params: &Value) -> Option<Result<Value, String>> {
     match id {
         "ui.docInfo.selectionOnly" => {
             app.ui.doc_info.selection_only = !app.ui.doc_info.selection_only;
@@ -528,7 +528,7 @@ mod tests {
     use crate::i18n::LangExt;
 
     /// The panel's painted text with category `category` shown.
-    fn painted(app: &mut VectorcraftApp, category: &str) -> String {
+    fn painted(app: &mut VectorwaraqApp, category: &str) -> String {
         run(app, "ui.docInfo.category", &json!({ "category": category })).unwrap().unwrap();
         crate::tests_labels::painted_text(app, show)
     }
@@ -537,7 +537,7 @@ mod tests {
     /// language: an artboard named like a label ("Units") is still a name.
     #[test]
     fn names_in_rows_are_told_from_labels() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         app.session.execute("artboard.setProps", &json!({"index": 0, "name": "Units"})).unwrap();
         app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "Hi"})).unwrap();
@@ -555,7 +555,7 @@ mod tests {
 
     #[test]
     fn categories_filter_the_panel_and_save_writes_the_report() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "Hi"})).unwrap();
         let text = painted(&mut app, "");
@@ -597,7 +597,7 @@ mod tests {
 
     /// The report the panel menu's Save… writes with category `category` shown ("" for All
     /// Categories) and Selection Only set to `sel_only`.
-    fn saved_from_menu(app: &mut VectorcraftApp, category: &str, sel_only: bool) -> String {
+    fn saved_from_menu(app: &mut VectorwaraqApp, category: &str, sel_only: bool) -> String {
         let written: std::rc::Rc<std::cell::RefCell<Vec<u8>>> = Default::default();
         let w = written.clone();
         app.services.write = Some(Box::new(move |_: &str, b: &[u8]| {
@@ -625,7 +625,7 @@ mod tests {
     /// writes every category.
     #[test]
     fn save_writes_the_category_the_panel_shows() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         app.session.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 30, "height": 20})).unwrap();
         let text = app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "Hi"})).unwrap()["id"].clone();
@@ -670,12 +670,12 @@ mod tests {
     /// `document.info` and the saved report stay in English.
     #[test]
     fn values_follow_interface_language_and_keep_names() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 400, "height": 400, "units": "Millimeters"})).unwrap();
         app.session.execute("text.create", &json!({"x": 10, "y": 40, "text": "Hi"})).unwrap();
         app.session.execute("text.create", &json!({"x": 10, "y": 80, "text": "Heavy", "font": "Source Sans 3", "style": "Black Wide"})).unwrap();
         app.session.execute("text.create", &json!({"x": 10, "y": 120, "text": "Gone", "font": "Qx Absent Family"})).unwrap();
-        let rect = |app: &mut VectorcraftApp, x: f64| {
+        let rect = |app: &mut VectorwaraqApp, x: f64| {
             app.session.execute("shape.rectangle", &json!({"x": x, "y": 200, "width": 20, "height": 10})).unwrap()["id"].clone()
         };
         let ramp = |kind: &str| json!({"kind": kind, "stops": [{"offset": 0, "color": "#000"}, {"offset": 1, "color": "#fff"}]});
@@ -796,11 +796,11 @@ mod tests {
     /// artboards it has selected, following its selection without an edit to the document.
     #[test]
     fn document_shows_transparency_and_the_artboard_tools_selection() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         app.session.execute("artboard.new", &json!({"x": 150, "y": 40, "width": 60, "height": 80})).unwrap();
         app.session.execute("artboard.setProps", &json!({"index": 1, "name": "Back"})).unwrap();
-        let document = |app: &mut VectorcraftApp| {
+        let document = |app: &mut VectorwaraqApp| {
             let info = info(app).unwrap();
             shown_rows(&info, "document")
         };
@@ -845,7 +845,7 @@ mod tests {
 
     /// `document.info` read as the panel read it before its result was shared: the stored result
     /// copied out by value on every call, kept in `cache` so it does not touch the panel's.
-    fn copied_info(app: &mut VectorcraftApp, cache: &mut CopiedCache) -> Option<Value> {
+    fn copied_info(app: &mut VectorwaraqApp, cache: &mut CopiedCache) -> Option<Value> {
         let selection_only = app.ui.doc_info.selection_only;
         let path_area = shows_path_area(&app.ui.doc_info);
         let artboard_tool = if app.session.tool_id() == "artboard" { app.session.tool_options_of("artboard") } else { Value::Null };
@@ -868,11 +868,11 @@ mod tests {
     /// document nothing is fetched and the stored result stays as it was.
     #[test]
     fn frames_that_fetch_nothing_reuse_the_cached_rows() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         app.session.execute("file.new", &json!({"width": 200, "height": 100})).unwrap();
         let mut old: CopiedCache = None;
-        let mut frame = |app: &mut VectorcraftApp| {
+        let mut frame = |app: &mut VectorwaraqApp| {
             let text = crate::tests_labels::painted_text(app, show);
             let Some((key, stored)) = app.canvas.doc_info.clone() else { panic!("nothing stored") };
             // The rows are the ones the by-value read gives for the same state.
@@ -887,7 +887,7 @@ mod tests {
         assert!(Arc::ptr_eq(&info(&mut app).unwrap(), &same), "the stored result is returned without a copy");
         assert_eq!(text, again);
         // Another document at the same revision.
-        let revision = |app: &VectorcraftApp| app.session.active().map(|st| st.revision);
+        let revision = |app: &VectorwaraqApp| app.session.active().map(|st| st.revision);
         let at = revision(&app);
         let before = app.session.active().map(|st| st.uid);
         app.session.execute("document.activate", &json!({"index": 0})).unwrap();
@@ -941,10 +941,10 @@ mod tests {
     /// again. Objects and All Categories ask for it and share one result.
     #[test]
     fn the_path_area_is_worked_out_only_while_objects_is_shown() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         app.session.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 10, "height": 20})).unwrap();
-        let shown = |app: &mut VectorcraftApp, category: &str| {
+        let shown = |app: &mut VectorwaraqApp, category: &str| {
             run(app, "ui.docInfo.category", &json!({ "category": category })).unwrap().unwrap();
             let _ = crate::tests_labels::painted_text(app, show);
             app.canvas.doc_info.clone().unwrap().1
@@ -972,7 +972,7 @@ mod tests {
     /// ([`copied_info`]) and by [`info`]. Per run each side reads 2,000 times; the two sides
     /// alternate, and the median time per read of 7 runs is printed, as this thread's CPU time
     /// where the system reports it (Linux), else wall-clock time.
-    /// Run with `cargo test --release -p vectorcraft-ui-egui --lib doc_info::tests::cached_rows_read_timing -- --ignored --nocapture`.
+    /// Run with `cargo test --release -p vectorwaraq-ui-egui --lib doc_info::tests::cached_rows_read_timing -- --ignored --nocapture`.
     #[test]
     #[ignore = "manual timing probe; performance depends on machine load"]
     fn cached_rows_read_timing() {
@@ -981,7 +981,7 @@ mod tests {
         fn thread_cpu_ns() -> Option<u128> {
             std::fs::read_to_string("/proc/thread-self/schedstat").ok()?.split_whitespace().next()?.parse().ok()
         }
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 2000, "height": 2000})).unwrap();
         let mut ids = vec![];
         for i in 0..OBJECTS {
@@ -994,7 +994,7 @@ mod tests {
         let rows =
             info(&mut app).unwrap()["sections"].as_array().into_iter().flatten().map(|s| s["rows"].as_array().map_or(0, Vec::len)).sum::<usize>();
         assert_eq!(copied_info(&mut app, &mut old), info(&mut app).map(|i| (*i).clone()));
-        let time = |app: &mut VectorcraftApp, f: &mut dyn FnMut(&mut VectorcraftApp) -> usize| {
+        let time = |app: &mut VectorwaraqApp, f: &mut dyn FnMut(&mut VectorwaraqApp) -> usize| {
             let (cpu, wall) = (thread_cpu_ns(), std::time::Instant::now());
             for _ in 0..READS {
                 assert!(f(app) > 0);
@@ -1050,7 +1050,7 @@ mod tests {
     }
 
     /// Objects rows the panel paints with Selection Only `on`, the Objects category shown.
-    fn objects_panel(app: &mut VectorcraftApp, on: bool) -> String {
+    fn objects_panel(app: &mut VectorwaraqApp, on: bool) -> String {
         app.ui.doc_info.selection_only = on;
         app.ui.doc_info.category = "objects".to_string();
         crate::tests_labels::painted_text(app, show)
@@ -1059,7 +1059,7 @@ mod tests {
     /// With Selection Only off, Objects counts every object in the document.
     #[test]
     fn test_doc_info_counts_entire_document() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 200, "height": 200})).unwrap();
         app.session.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 40, "height": 20})).unwrap();
         app.session.execute("shape.rectangle", &json!({"x": 80, "y": 10, "width": 30, "height": 20})).unwrap();
@@ -1073,7 +1073,7 @@ mod tests {
     /// Selection Only counts the selected object and what it holds, and an empty selection says so.
     #[test]
     fn test_doc_info_selection_only_toggles_and_filters_counts() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 200, "height": 200})).unwrap();
         let path = app.session.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 40, "height": 20})).unwrap()["id"].clone();
         let text_id = app.session.execute("text.create", &json!({"x": 10, "y": 80, "text": "Hi"})).unwrap()["id"].clone();
@@ -1092,7 +1092,7 @@ mod tests {
     /// Document when no artwork is selected, and the empty-state message speaks of artwork only.
     #[test]
     fn test_doc_info_selection_only_keeps_selected_artboard() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
         app.session.execute("artboard.new", &json!({"x": 150, "y": 40, "width": 60, "height": 80})).unwrap();
         app.session.execute("artboard.setProps", &json!({"index": 1, "name": "Back"})).unwrap();
@@ -1110,9 +1110,9 @@ mod tests {
     /// The panel menu's Selection Only item toggles `selection_only` and updates its checked state.
     #[test]
     fn test_doc_info_panel_menu_toggles_state() {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 100, "height": 100})).unwrap();
-        let check = |app: &VectorcraftApp| {
+        let check = |app: &VectorwaraqApp| {
             let mut states = CommandStates::default();
             menu_states(app, &mut states);
             states.get(&CommandRef::new("ui.docInfo.selectionOnly")).and_then(CommandState::is_checked)

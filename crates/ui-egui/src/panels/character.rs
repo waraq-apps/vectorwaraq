@@ -7,37 +7,37 @@ use std::collections::HashSet;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, Weak};
 
-// PLAN: assumed the framework paths below (craft::text::ui re-exports, craft_ui widgets and runtime, craft::font_manager).
-use craft::behavior::EditEvent;
-use craft::font_manager::axes::{FontAxis, NamedInstance};
-use craft::font_manager::picker::{FilterLayout, FontScript};
-use craft::keymap::CommandRef;
-use craft::text::ui::DocUnit;
-use craft::text::ui::character::{
+// PLAN: assumed the framework paths below (waraq::text::ui re-exports, waraq_ui widgets and runtime, waraq::font_manager).
+use waraq::behavior::EditEvent;
+use waraq::font_manager::axes::{FontAxis, NamedInstance};
+use waraq::font_manager::picker::{FilterLayout, FontScript};
+use waraq::keymap::CommandRef;
+use waraq::text::ui::DocUnit;
+use waraq::text::ui::character::{
     AxesLayout, BaselinePosition, Caps, CharacterChange, CharacterControls, CharacterControlsOutput, CharacterRows, CharacterValues, FaceAxes,
     FontHeightReference as HeightReference, FontPickerSource, Kerning, Leading, SIZE_PRESETS, keys,
 };
-use craft::text::ui::type_options::TextAntiAlias;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Entry, Lazy, Props as _, Show as _, ShowContainer as _, Trigger};
-use craft::ui::display::Divider;
-use craft::ui::layout_components::Row;
-use craft::ui::menu::PanelRow;
-use craft::ui::popover::Popover;
-use craft::ui::runtime::commands::{CommandState, CommandStates};
-use craft::ui::runtime::env::Env;
-use craft::ui::runtime::focus::{self, FocusTarget};
-use craft::ui::text::{NumberField, NumberPick};
+use waraq::text::ui::type_options::TextAntiAlias;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Entry, Lazy, Props as _, Show as _, ShowContainer as _, Trigger};
+use waraq::ui::display::Divider;
+use waraq::ui::layout_components::Row;
+use waraq::ui::menu::PanelRow;
+use waraq::ui::popover::Popover;
+use waraq::ui::runtime::commands::{CommandState, CommandStates};
+use waraq::ui::runtime::env::Env;
+use waraq::ui::runtime::focus::{self, FocusTarget};
+use waraq::ui::text::{NumberField, NumberPick};
 use egui::Ui;
 use serde_json::{Value, json};
-use vectorcraft_doc::setup::{LANGUAGES, char_language_name};
-use vectorcraft_doc::text::TypeAntiAlias;
-use vectorcraft_doc::{CharStyle, NodeId, NodeKind, SymbolPart};
-use vectorcraft_engine::DocState;
-use vectorcraft_tools::{Mods, ToolKey};
+use vectorwaraq_doc::setup::{LANGUAGES, char_language_name};
+use vectorwaraq_doc::text::TypeAntiAlias;
+use vectorwaraq_doc::{CharStyle, NodeId, NodeKind, SymbolPart};
+use vectorwaraq_engine::DocState;
+use vectorwaraq_tools::{Mods, ToolKey};
 
 // PLAN: assumed crate::edits::{apply_edits, apply_event, EditPath} (wg.A16, widgets-w13).
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::edits::{EditPath, apply_edits, apply_event};
 use crate::font_menu;
 
@@ -45,21 +45,21 @@ use crate::font_menu;
 /// tool edits text, else the first selected text object's first run (including groups). With it, the paragraph
 /// attributes of the paragraph the selection starts in (else of the first paragraph).
 /// Font/paragraph controls and named-style capture use this; dimensional fields use `shared_effective`.
-pub(crate) fn text_style(app: &VectorcraftApp) -> Option<(CharStyle, vectorcraft_doc::ParaStyle)> {
+pub(crate) fn text_style(app: &VectorwaraqApp) -> Option<(CharStyle, vectorwaraq_doc::ParaStyle)> {
     let state = app.session.active()?;
     // Hover changes the canvas, but the picker compares its next row click against the committed font.
     let doc = state.interaction.as_ref().filter(|_| app.font_preview_owner.is_some()).map_or(&state.doc, |preview| &preview.doc);
     if let Some((id, a, b)) = text_editing(app)
         && let Some(NodeKind::Text(t)) = doc.node(id).map(|n| &n.kind)
     {
-        return Some((vectorcraft_text::edit::insertion_style(&t.runs, a, b), t.para_at(t.paragraphs_in(a, a).start).clone()));
+        return Some((vectorwaraq_text::edit::insertion_style(&t.runs, a, b), t.para_at(t.paragraphs_in(a, a).start).clone()));
     }
     let NodeKind::Text(t) = &first_selected_text_node_in(state, doc)?.kind else { return None };
     Some((t.first_style(), t.para_at(0).clone()))
 }
 
 /// The first selected text descendant, shared by Character and Paragraph controls.
-pub(crate) fn first_selected_text(app: &VectorcraftApp) -> Option<&vectorcraft_doc::TextObject> {
+pub(crate) fn first_selected_text(app: &VectorwaraqApp) -> Option<&vectorwaraq_doc::TextObject> {
     match &first_selected_text_node(app)?.kind {
         NodeKind::Text(t) => Some(t.as_ref()),
         _ => None,
@@ -68,12 +68,12 @@ pub(crate) fn first_selected_text(app: &VectorcraftApp) -> Option<&vectorcraft_d
 
 /// The node of [`first_selected_text`]: the first text object among the selected objects and
 /// their descendants, in selection order, then paint order within each selected object.
-pub(crate) fn first_selected_text_node(app: &VectorcraftApp) -> Option<&vectorcraft_doc::Node> {
+pub(crate) fn first_selected_text_node(app: &VectorwaraqApp) -> Option<&vectorwaraq_doc::Node> {
     let st = app.session.active()?;
     first_selected_text_node_in(st, &st.doc)
 }
 
-fn first_selected_text_node_in<'a>(state: &DocState, doc: &'a vectorcraft_doc::Document) -> Option<&'a vectorcraft_doc::Node> {
+fn first_selected_text_node_in<'a>(state: &DocState, doc: &'a vectorwaraq_doc::Document) -> Option<&'a vectorwaraq_doc::Node> {
     for node in state.selection.objects.iter().filter_map(|id| doc.node(*id)) {
         let mut text = None;
         node.walk(&mut |n| {
@@ -90,7 +90,7 @@ fn first_selected_text_node_in<'a>(state: &DocState, doc: &'a vectorcraft_doc::D
 
 /// A boolean on every selected text object (`Some(true)` / `Some(false)`), or `None` when they
 /// differ. When the Type tool edits text, only that object counts.
-pub(crate) fn shared_text_flag(app: &VectorcraftApp, f: impl Fn(&vectorcraft_doc::TextObject) -> bool) -> Option<bool> {
+pub(crate) fn shared_text_flag(app: &VectorwaraqApp, f: impl Fn(&vectorwaraq_doc::TextObject) -> bool) -> Option<bool> {
     if let Some((id, _, _)) = text_editing(app) {
         return app.session.active().and_then(|st| st.doc.node(id)).and_then(|n| match &n.kind {
             NodeKind::Text(t) => Some(f(t)),
@@ -123,13 +123,13 @@ pub(crate) fn shared_text_flag(app: &VectorcraftApp, f: impl Fn(&vectorcraft_doc
 /// `f` of the character styles the panels act on: the runs the Type tool's selection covers (the
 /// caret's style at a caret), else every run of every frame of the selected stories
 /// ([`selected_stories`]). `None` (a blank field) where they differ, or with no type.
-pub(crate) fn shared<T: PartialEq>(app: &VectorcraftApp, f: impl Fn(&CharStyle) -> T) -> Option<T> {
+pub(crate) fn shared<T: PartialEq>(app: &VectorwaraqApp, f: impl Fn(&CharStyle) -> T) -> Option<T> {
     shared_styles(app, |_, _, style, _| Some(f(style)))
 }
 
 /// The fonts (family and style) of the character styles the panels act on ([`shared`]), each
 /// once, in the order the runs come.
-pub(crate) fn selected_fonts(app: &VectorcraftApp) -> Vec<(String, String)> {
+pub(crate) fn selected_fonts(app: &VectorwaraqApp) -> Vec<(String, String)> {
     let fonts = std::cell::RefCell::new(Vec::<(String, String)>::new());
     shared_styles(app, |_, _, style, _| {
         let mut fonts = fonts.borrow_mut();
@@ -144,15 +144,15 @@ pub(crate) fn selected_fonts(app: &VectorcraftApp) -> Vec<(String, String)> {
 /// Dimensional controls use document units and tolerate arithmetic roundoff when comparing
 /// compensated runs. Keep raw styles available to font/paragraph controls and style definitions,
 /// even if a collapsed affine prevents editing dimensions.
-fn shared_effective(app: &VectorcraftApp, f: impl Fn(&CharStyle) -> f64) -> Option<f64> {
+fn shared_effective(app: &VectorwaraqApp, f: impl Fn(&CharStyle) -> f64) -> Option<f64> {
     shared_styles(app, |t, _, style, _| t.effective_char_style(style).map(|s| Metric(f(&s)))).map(|v| v.0)
 }
 
 /// The Leading shown: each character's own, or for Auto leading the share of the em size their
-/// font height reference gives them ([`vectorcraft_text::FontDb::em_size`]) that their paragraph's
+/// font height reference gives them ([`vectorwaraq_text::FontDb::em_size`]) that their paragraph's
 /// Justification › Auto Leading sets, as the layout uses. An inline graphic keeps its size.
-fn shared_leading(app: &VectorcraftApp) -> Option<f64> {
-    let db = vectorcraft_text::FontDb::global();
+fn shared_leading(app: &VectorwaraqApp) -> Option<f64> {
+    let db = vectorwaraq_text::FontDb::global();
     shared_styles(app, |t, para, style, inline| {
         let s = t.effective_char_style(style)?;
         let em = if inline { s.size } else { db.em_size(&s, t.vertical) };
@@ -173,8 +173,8 @@ impl PartialEq for Metric {
 /// characters are in (a run that spans paragraphs counts once for each) and whether the run is an
 /// inline graphic.
 fn shared_styles<T: PartialEq>(
-    app: &VectorcraftApp,
-    f: impl Fn(&vectorcraft_doc::TextObject, &vectorcraft_doc::ParaStyle, &CharStyle, bool) -> Option<T>,
+    app: &VectorwaraqApp,
+    f: impl Fn(&vectorwaraq_doc::TextObject, &vectorwaraq_doc::ParaStyle, &CharStyle, bool) -> Option<T>,
 ) -> Option<T> {
     let mut acc = Shared::None;
     each_style(app, |t, para, style, inline| acc.add(f(t, para, style, inline)));
@@ -182,7 +182,7 @@ fn shared_styles<T: PartialEq>(
 }
 
 /// Whether `f` holds for any of the character styles [`shared`] reads.
-pub(crate) fn any_style(app: &VectorcraftApp, f: impl Fn(&CharStyle) -> bool) -> bool {
+pub(crate) fn any_style(app: &VectorwaraqApp, f: impl Fn(&CharStyle) -> bool) -> bool {
     let mut any = false;
     each_style(app, |_, _, style, _| any = any || f(style));
     any
@@ -191,7 +191,7 @@ pub(crate) fn any_style(app: &VectorcraftApp, f: impl Fn(&CharStyle) -> bool) ->
 /// Call `f` with each character style the panels act on, as [`shared_styles`] describes: the
 /// caret's style at a Type tool caret, else each piece of the runs the Type tool's selection
 /// covers, else of every run of every frame of the selected stories.
-fn each_style(app: &VectorcraftApp, mut f: impl FnMut(&vectorcraft_doc::TextObject, &vectorcraft_doc::ParaStyle, &CharStyle, bool)) {
+fn each_style(app: &VectorwaraqApp, mut f: impl FnMut(&vectorwaraq_doc::TextObject, &vectorwaraq_doc::ParaStyle, &CharStyle, bool)) {
     let Some(st) = app.session.active() else {
         return;
     };
@@ -205,7 +205,7 @@ fn each_style(app: &VectorcraftApp, mut f: impl FnMut(&vectorcraft_doc::TextObje
         };
         if b <= a {
             let para = t.plain_text().get(..a).map_or(0, |s| s.bytes().filter(|&c| c == b'\n').count());
-            f(t, t.para_at(para), &vectorcraft_text::edit::insertion_style(&t.runs, a, b), false);
+            f(t, t.para_at(para), &vectorwaraq_text::edit::insertion_style(&t.runs, a, b), false);
             return;
         }
         match text_story(app) {
@@ -230,9 +230,9 @@ fn each_style(app: &VectorcraftApp, mut f: impl FnMut(&vectorcraft_doc::TextObje
 /// final empty paragraph (the text ends in a line break) counts too, with the style of the run
 /// before it, as the caret there types.
 fn each_paragraph_run<'a>(
-    t: &'a vectorcraft_doc::TextObject,
+    t: &'a vectorwaraq_doc::TextObject,
     range: Option<(usize, usize)>,
-    mut f: impl FnMut(&'a vectorcraft_doc::ParaStyle, &'a CharStyle, bool),
+    mut f: impl FnMut(&'a vectorwaraq_doc::ParaStyle, &'a CharStyle, bool),
 ) {
     let (mut end, mut para) = (0, 0);
     // The style of the last character and whether it is a line break: the paragraph after it has
@@ -285,22 +285,22 @@ impl<T: PartialEq> Shared<T> {
     }
 }
 
-fn style(app: &mut VectorcraftApp, p: Value) {
+fn style(app: &mut VectorwaraqApp, p: Value) {
     char_cmd(app, "text.setStyle", p);
 }
-pub(crate) fn format(app: &mut VectorcraftApp, p: Value) {
+pub(crate) fn format(app: &mut VectorwaraqApp, p: Value) {
     char_cmd(app, "text.setFormat", p);
 }
 
 /// [`format`] that returns the command's result: `text.setRangeStyle` on the range the Type tool
 /// has selected (the whole text when nothing is selected) while it edits text, else
 /// `text.setFormat` on the selected stories ([`selected_stories`]).
-pub(crate) fn run_format(app: &mut VectorcraftApp, p: Value) -> Result<Value, String> {
+pub(crate) fn run_format(app: &mut VectorwaraqApp, p: Value) -> Result<Value, String> {
     let editing = text_editing_kept(app)?;
     run_format_after_typing(app, p, editing)
 }
 
-fn run_format_after_typing(app: &mut VectorcraftApp, mut p: Value, editing: Option<(NodeId, usize, usize)>) -> Result<Value, String> {
+fn run_format_after_typing(app: &mut VectorwaraqApp, mut p: Value, editing: Option<(NodeId, usize, usize)>) -> Result<Value, String> {
     let Some((id, a, b)) = editing else {
         target_selected_stories(app, &mut p);
         return app.run("text.setFormat", p);
@@ -323,7 +323,7 @@ pub(crate) enum FormatTarget {
     Range(NodeId, usize, usize),
 }
 
-fn format_target(app: &VectorcraftApp, editing: Option<(NodeId, usize, usize)>) -> FormatTarget {
+fn format_target(app: &VectorwaraqApp, editing: Option<(NodeId, usize, usize)>) -> FormatTarget {
     if let Some((id, start, end)) = editing {
         return text_story(app).map_or(FormatTarget::Range(id, start, end), FormatTarget::Story);
     }
@@ -333,7 +333,7 @@ fn format_target(app: &VectorcraftApp, editing: Option<(NodeId, usize, usize)>) 
     FormatTarget::Objects(ids, part)
 }
 
-pub(crate) fn format_target_kept(app: &mut VectorcraftApp) -> Result<FormatTarget, String> {
+pub(crate) fn format_target_kept(app: &mut VectorwaraqApp) -> Result<FormatTarget, String> {
     let editing = text_editing_kept(app)?;
     Ok(format_target(app, editing))
 }
@@ -347,7 +347,7 @@ pub(crate) fn format_target_kept(app: &mut VectorcraftApp) -> Result<FormatTarge
 /// the whole text both key as all of the text, which is what `text.setStyle` changes at a caret
 /// ([`range_style`]). A field drops a value typed and not yet committed when this changes, even
 /// where the new text has the same value.
-fn character_target(app: &VectorcraftApp, caret: bool) -> Option<(u64, u64, u64, u64, FormatTarget)> {
+fn character_target(app: &VectorwaraqApp, caret: bool) -> Option<(u64, u64, u64, u64, FormatTarget)> {
     let st = app.session.active()?;
     // The range [`text_editing`] clamps to the stored text, or, while Real-time Drawing off leaves
     // typing unapplied, the Type tool's own offsets, which can reach into that typing, clamped to
@@ -363,7 +363,7 @@ fn character_target(app: &VectorcraftApp, caret: bool) -> Option<(u64, u64, u64,
             pending_text_len(st, id).map_or((a, b, None), |len| (a.min(len), b.min(len), Some(len)))
         } else {
             let len = st.doc.node(id).and_then(|node| match &node.kind {
-                NodeKind::Text(t) => Some(vectorcraft_text::edit::runs_len(&t.runs)),
+                NodeKind::Text(t) => Some(vectorwaraq_text::edit::runs_len(&t.runs)),
                 _ => None,
             });
             (a, b, len)
@@ -375,7 +375,7 @@ fn character_target(app: &VectorcraftApp, caret: bool) -> Option<(u64, u64, u64,
 
 /// Apply a settings dialog to its opening text only. Compare before keeping typing so a
 /// refused confirmation on different text does not commit that text's in-progress edit.
-pub(crate) fn run_format_at_target(app: &mut VectorcraftApp, p: Value, target: &FormatTarget) -> Result<Value, String> {
+pub(crate) fn run_format_at_target(app: &mut VectorwaraqApp, p: Value, target: &FormatTarget) -> Result<Value, String> {
     let check = |current: FormatTarget| {
         if &current != target { Err(tl!("The selected text changed. Restore the selection to continue.").to_owned()) } else { Ok(()) }
     };
@@ -387,7 +387,7 @@ pub(crate) fn run_format_at_target(app: &mut VectorcraftApp, p: Value, target: &
 
 /// The Tate-chu-yoko Settings Up/Down and Left/Right the characters the panels act on share, in
 /// document points; `None` where they differ, or with no type.
-pub(crate) fn shared_tcy_offsets(app: &VectorcraftApp) -> (Option<f64>, Option<f64>) {
+pub(crate) fn shared_tcy_offsets(app: &VectorwaraqApp) -> (Option<f64>, Option<f64>) {
     (shared_effective(app, |s| s.tcy_up_down), shared_effective(app, |s| s.tcy_left_right))
 }
 
@@ -397,10 +397,10 @@ pub(crate) struct SharedWarichu {
     pub lines: Option<u8>,
     pub gap: Option<f64>,
     pub scale: Option<f64>,
-    pub align: Option<vectorcraft_doc::WarichuAlign>,
+    pub align: Option<vectorwaraq_doc::WarichuAlign>,
 }
 
-pub(crate) fn shared_warichu(app: &VectorcraftApp) -> SharedWarichu {
+pub(crate) fn shared_warichu(app: &VectorwaraqApp) -> SharedWarichu {
     SharedWarichu {
         lines: shared(app, |s| s.warichu_lines),
         gap: shared_effective(app, |s| s.warichu_gap),
@@ -412,7 +412,7 @@ pub(crate) fn shared_warichu(app: &VectorcraftApp) -> SharedWarichu {
 /// Apply character attributes: to the selected range while the Type tool edits text (the whole
 /// object when nothing is selected), else to every frame of the selected stories
 /// ([`selected_stories`]).
-fn char_cmd(app: &mut VectorcraftApp, cmd: &str, mut p: Value) {
+fn char_cmd(app: &mut VectorwaraqApp, cmd: &str, mut p: Value) {
     if text_editing(app).is_none() {
         target_selected_stories(app, &mut p);
         app.run(cmd, p).ok();
@@ -426,7 +426,7 @@ fn char_cmd(app: &mut VectorcraftApp, cmd: &str, mut p: Value) {
 /// (`type.step`), or at the start of a line the space before the character after it, where Auto
 /// and Optical set no space (#5111); nowhere to set at an empty line's start. Else it is a
 /// character attribute like the others: the selected range, or all the text.
-fn set_kerning(app: &mut VectorcraftApp, value: Value) {
+fn set_kerning(app: &mut VectorwaraqApp, value: Value) {
     let Ok(editing) = text_editing_kept(app) else { return };
     let Some((id, a, b)) = editing else {
         format(app, json!({"kerning": value}));
@@ -437,7 +437,7 @@ fn set_kerning(app: &mut VectorcraftApp, value: Value) {
         return;
     }
     let Some(NodeKind::Text(t)) = app.session.active().and_then(|st| st.doc.node(id)).map(|n| &n.kind) else { return };
-    let Some((target, before)) = vectorcraft_text::edit::caret_kerning_target(&t.plain_text(), a) else { return };
+    let Some((target, before)) = vectorwaraq_text::edit::caret_kerning_target(&t.plain_text(), a) else { return };
     let params = if before {
         json!({"id": id.0, "start": target.start, "end": target.end, "kerningBefore": value.as_f64().unwrap_or(0.0)})
     } else {
@@ -448,16 +448,16 @@ fn set_kerning(app: &mut VectorcraftApp, value: Value) {
 
 /// The kerning at the caret, in 1/1000 em, using the layout the canvas draws: the pair before it,
 /// or at the start of a line the space before the character after it.
-fn caret_kerning(app: &mut VectorcraftApp) -> Option<(f64, bool)> {
+fn caret_kerning(app: &mut VectorwaraqApp) -> Option<(f64, bool)> {
     let (id, a, b) = text_editing(app)?;
     if a != b {
         return None;
     }
     let NodeKind::Text(t) = &app.session.active()?.doc.node(id)?.kind else { return None };
     let text = t.plain_text();
-    let (target, before) = vectorcraft_text::edit::caret_kerning_target(&text, a)?;
+    let (target, before) = vectorwaraq_text::edit::caret_kerning_target(&text, a)?;
     let start = target.start;
-    let style = vectorcraft_text::edit::style_at(&t.runs, start + 1);
+    let style = vectorwaraq_text::edit::style_at(&t.runs, start + 1);
     if before {
         return Some((style.kerning_before, false));
     }
@@ -472,8 +472,8 @@ fn caret_kerning(app: &mut VectorcraftApp) -> Option<(f64, bool)> {
     {
         return Some((value, true));
     }
-    let original = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t);
-    let value = vectorcraft_engine::cmd::effective_kerning(vectorcraft_text::FontDb::global(), t, &original, start, a);
+    let original = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t);
+    let value = vectorwaraq_engine::cmd::effective_kerning(vectorwaraq_text::FontDb::global(), t, &original, start, a);
     let value = value.round();
     app.canvas.caret_kerning = Some((key, value));
     Some((value, true))
@@ -541,9 +541,9 @@ fn pick_face<'a>(styles: &'a [String], bold: bool, italic: bool, like: &str) -> 
 /// page layout apps): the family's own Bold or Italic face for the text the panels act on, or back
 /// to its regular weight (upright) when it already is bold (italic). No fake bold or slant: a family
 /// without that face is left as it is, and the message says so (#724).
-pub(crate) fn toggle_face(app: &mut VectorcraftApp, face: Face) -> Result<Value, String> {
+pub(crate) fn toggle_face(app: &mut VectorwaraqApp, face: Face) -> Result<Value, String> {
     let (s, _) = text_style(app).ok_or("select some type first")?;
-    let styles = vectorcraft_text::FontDb::global().styles(&s.font_family);
+    let styles = vectorwaraq_text::FontDb::global().styles(&s.font_family);
     let (bold, _, italic, _) = face_of(&s.font_style);
     let (want_bold, want_italic) = match face {
         Face::Bold => (!bold, italic),
@@ -577,7 +577,7 @@ pub(crate) enum Field {
 
 impl Field {
     /// The document key the panel's field carries, which [`show`] focuses.
-    fn key(self) -> craft::behavior::DocKey {
+    fn key(self) -> waraq::behavior::DocKey {
         match self {
             Field::FontName => keys::FAMILY,
             Field::FontSize => keys::SIZE,
@@ -602,7 +602,7 @@ impl Field {
 /// draws it, a number field with its value selected (typing replaces it, Enter applies it).
 /// Without selected type or text the Type tool edits, the panel shows, nothing takes the focus and
 /// the command fails. → `{field}`.
-pub(crate) fn highlight(app: &mut VectorcraftApp, field: Field) -> Result<Value, String> {
+pub(crate) fn highlight(app: &mut VectorwaraqApp, field: Field) -> Result<Value, String> {
     // `window.panel` would hide a floating panel in front of its window, or an open flyout.
     if crate::panel_docking::visible(app, "character") {
         app.run("window.panel.activate", json!({"panel": "character"}))?;
@@ -619,7 +619,7 @@ pub(crate) fn highlight(app: &mut VectorcraftApp, field: Field) -> Result<Value,
 
 /// `type.underline` (Cmd+Shift+U): what the Underline button does, on the text the panels act on.
 /// Returns whether the text is now underlined: off only when every character was underlined.
-pub(crate) fn toggle_underline(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn toggle_underline(app: &mut VectorwaraqApp) -> Result<Value, String> {
     // The typing Real-time Drawing off left unapplied is applied before the text is read.
     text_editing_kept(app)?;
     text_style(app).ok_or("select some type first")?;
@@ -631,7 +631,7 @@ pub(crate) fn toggle_underline(app: &mut VectorcraftApp) -> Result<Value, String
 /// `type.superscript` (Cmd+Shift+=) and `type.subscript` (Cmd+Alt+Shift+=): what the Superscript
 /// or Subscript button does, on the text the panels act on. Returns the position the text now
 /// has: `"normal"` only when every character had `position`, else `position`.
-pub(crate) fn toggle_position(app: &mut VectorcraftApp, position: &str) -> Result<Value, String> {
+pub(crate) fn toggle_position(app: &mut VectorwaraqApp, position: &str) -> Result<Value, String> {
     // The typing Real-time Drawing off left unapplied is applied before the text is read.
     text_editing_kept(app)?;
     text_style(app).ok_or("select some type first")?;
@@ -643,7 +643,7 @@ pub(crate) fn toggle_position(app: &mut VectorcraftApp, position: &str) -> Resul
 
 /// `text.setRangeStyle` with `p` on the range the Type tool has selected (the whole text when
 /// nothing is selected). Does nothing unless the Type tool edits text.
-pub(crate) fn range_style(app: &mut VectorcraftApp, p: Value) {
+pub(crate) fn range_style(app: &mut VectorwaraqApp, p: Value) {
     let Ok(Some((id, a, b))) = text_editing_kept(app) else { return };
     if let Some(first) = text_story(app).and_then(|story| story.first().copied()) {
         story_style(app, first, p).ok();
@@ -661,11 +661,11 @@ pub(crate) fn range_style(app: &mut VectorcraftApp, p: Value) {
 // ---------- Type tool editing glue (selection, clipboard, keys) ----------
 
 /// The text object the Type tool is editing and its selection (clamped to the text).
-pub(crate) fn text_editing(app: &VectorcraftApp) -> Option<(NodeId, usize, usize)> {
+pub(crate) fn text_editing(app: &VectorwaraqApp) -> Option<(NodeId, usize, usize)> {
     let o = app.session.tool_options();
     let id = NodeId(o.get("editing")?.as_u64()?);
     let len = match &app.session.active()?.doc.node(id)?.kind {
-        NodeKind::Text(t) => vectorcraft_text::edit::runs_len(&t.runs),
+        NodeKind::Text(t) => vectorwaraq_text::edit::runs_len(&t.runs),
         _ => return None,
     };
     let g = |k: &str| o.get(k).and_then(Value::as_u64).map_or(0, |v| (v as usize).min(len));
@@ -676,7 +676,7 @@ pub(crate) fn text_editing(app: &VectorcraftApp) -> Option<(NodeId, usize, usize
 /// text with the typing applied, which Real-time Drawing off leaves unapplied until then. When the
 /// typing can't be kept, the error (also shown in the status bar), so the edit stops instead of
 /// acting on a selection in the text without the typing.
-pub(crate) fn text_editing_kept(app: &mut VectorcraftApp) -> Result<Option<(NodeId, usize, usize)>, String> {
+pub(crate) fn text_editing_kept(app: &mut VectorwaraqApp) -> Result<Option<(NodeId, usize, usize)>, String> {
     try_end_typing(app)?;
     Ok(text_editing(app))
 }
@@ -684,7 +684,7 @@ pub(crate) fn text_editing_kept(app: &mut VectorcraftApp) -> Result<Option<(Node
 /// The frames of the threaded story whose whole text the Type tool has selected after Select All,
 /// in the order of the edited frame's thread as the document holds it now; `None` when its
 /// selection is in one type object.
-pub(crate) fn text_story(app: &VectorcraftApp) -> Option<Vec<NodeId>> {
+pub(crate) fn text_story(app: &VectorwaraqApp) -> Option<Vec<NodeId>> {
     let o = app.session.tool_options();
     let st = app.session.active()?;
     let id = NodeId(o.get("editing")?.as_u64()?);
@@ -698,7 +698,7 @@ pub(crate) fn text_story(app: &VectorcraftApp) -> Option<Vec<NodeId>> {
 /// The type objects the panels act on with the Selection tool: the selected type objects and those
 /// in selected groups, each with every frame of its threaded story (locked and hidden frames
 /// included), each once, the frames of a story in thread order.
-pub(crate) fn selected_stories(app: &VectorcraftApp) -> Vec<NodeId> {
+pub(crate) fn selected_stories(app: &VectorwaraqApp) -> Vec<NodeId> {
     app.session.active().map_or_else(Vec::new, |st| story_frames(st).to_vec())
 }
 
@@ -706,7 +706,7 @@ pub(crate) fn selected_stories(app: &VectorcraftApp) -> Vec<NodeId> {
 /// the held `Weak` keeps from being reused, and its revision) and the selected objects it was
 /// worked out for. The Character and Paragraph panels read the list once for each field they show.
 struct StoryFrames {
-    doc: Weak<vectorcraft_doc::Document>,
+    doc: Weak<vectorwaraq_doc::Document>,
     revision: u64,
     selection: Vec<NodeId>,
     frames: Rc<[NodeId]>,
@@ -772,7 +772,7 @@ fn build_selected_stories(st: &DocState) -> Vec<NodeId> {
 }
 
 /// The type objects of [`selected_stories`].
-pub(crate) fn selected_story_texts(app: &VectorcraftApp) -> Vec<&vectorcraft_doc::TextObject> {
+pub(crate) fn selected_story_texts(app: &VectorwaraqApp) -> Vec<&vectorwaraq_doc::TextObject> {
     let Some(st) = app.session.active() else { return Vec::new() };
     story_frames(st)
         .iter()
@@ -787,7 +787,7 @@ pub(crate) fn selected_story_texts(app: &VectorcraftApp) -> Vec<&vectorcraft_doc
 /// Selection tool sets every frame of each selected story. `p` stays as it is when it names its
 /// targets, with no type selected, and while an object of a symbol instance's art is selected,
 /// which the commands refuse.
-pub(crate) fn target_selected_stories(app: &VectorcraftApp, p: &mut Value) {
+pub(crate) fn target_selected_stories(app: &VectorwaraqApp, p: &mut Value) {
     if p.get("ids").is_some() || p.get("id").is_some() || app.session.active().is_none_or(|st| st.selection.symbol_part.is_some()) {
         return;
     }
@@ -801,7 +801,7 @@ pub(crate) fn target_selected_stories(app: &VectorcraftApp, p: &mut Value) {
 
 /// `text.setRangeStyle` with `p` on all the text of every frame of the story that `first` is a
 /// frame of, as one undo step.
-fn story_style(app: &mut VectorcraftApp, first: NodeId, mut p: Value) -> Result<Value, String> {
+fn story_style(app: &mut VectorwaraqApp, first: NodeId, mut p: Value) -> Result<Value, String> {
     end_typing(app);
     p["id"] = json!(first.0);
     p["story"] = json!(true);
@@ -811,12 +811,12 @@ fn story_style(app: &mut VectorcraftApp, first: NodeId, mut p: Value) -> Result<
 /// Close the Type tool's typing session (one undo step) before another command edits the text. The
 /// typing Real-time Drawing off left unapplied is applied first; when it can't be kept, the error
 /// shows and the session goes on.
-pub(crate) fn end_typing(app: &mut VectorcraftApp) {
+pub(crate) fn end_typing(app: &mut VectorwaraqApp) {
     try_end_typing(app).ok();
 }
 
 /// [`end_typing`] that also returns the error when the typing can't be kept.
-fn try_end_typing(app: &mut VectorcraftApp) -> Result<(), String> {
+fn try_end_typing(app: &mut VectorwaraqApp) -> Result<(), String> {
     if app.session.tool_options().get("typing").and_then(Value::as_bool) == Some(true) {
         if let Err(e) = app.keep_typing() {
             app.status(e.clone());
@@ -835,7 +835,7 @@ static CLIP: Mutex<String> = Mutex::new(String::new());
 static CLIP_RUNS: Mutex<Option<Value>> = Mutex::new(None);
 
 /// Copy the Type tool's selected text (with `cut`, for a Cut, whose caller then deletes it).
-pub(crate) fn text_copy(app: &mut VectorcraftApp, cut: bool) -> bool {
+pub(crate) fn text_copy(app: &mut VectorwaraqApp, cut: bool) -> bool {
     let Some((id, a, b)) = text_editing(app) else { return false };
     let story = text_story(app);
     // An empty selection has nothing to copy, unless the story's text is in the other frames.
@@ -850,14 +850,14 @@ pub(crate) fn text_copy(app: &mut VectorcraftApp, cut: bool) -> bool {
     *CLIP_RUNS.lock().unwrap_or_else(|e| e.into_inner()) = Some(runs.clone());
     let text = r["text"].as_str().unwrap_or("").to_string();
     *CLIP.lock().unwrap_or_else(|e| e.into_inner()) = text.clone();
-    if let Ok(parsed_runs) = serde_json::from_value::<Vec<vectorcraft_doc::TextRun>>(runs)
+    if let Ok(parsed_runs) = serde_json::from_value::<Vec<vectorwaraq_doc::TextRun>>(runs)
         && !parsed_runs.is_empty()
     {
-        let mut t = vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::ZERO, "", vectorcraft_doc::CharStyle::default());
+        let mut t = vectorwaraq_doc::TextObject::point(vectorwaraq_geom::Point::ZERO, "", vectorwaraq_doc::CharStyle::default());
         t.runs = parsed_runs;
-        let node = vectorcraft_doc::Node::new(vectorcraft_doc::NodeId(1), vectorcraft_doc::NodeKind::Text(Box::new(t)));
+        let node = vectorwaraq_doc::Node::new(vectorwaraq_doc::NodeId(1), vectorwaraq_doc::NodeKind::Text(Box::new(t)));
         let Ok(st) = app.session.doc() else { return false };
-        let clip = vectorcraft_engine::cmd::clipboard::Clipboard::from_node(st, node);
+        let clip = vectorwaraq_engine::cmd::clipboard::Clipboard::from_node(st, node);
         app.session.clipboard = clip;
         // The desktop clipboard must own the same styled art as the internal clipboard. An egui
         // plain-text copy would replace its formats, so let the publisher provide both text and
@@ -873,14 +873,14 @@ pub(crate) fn text_copy(app: &mut VectorcraftApp, cut: bool) -> bool {
     true
 }
 
-pub(crate) fn text_key(app: &mut VectorcraftApp, k: ToolKey, m: Mods) {
+pub(crate) fn text_key(app: &mut VectorwaraqApp, k: ToolKey, m: Mods) {
     let v = app.view_info();
     if let Err(e) = app.session.tool_key(k, m, v) {
         app.status(e.to_string());
     }
 }
 
-pub(crate) fn text_paste(app: &mut VectorcraftApp, s: Option<String>, plain: bool) {
+pub(crate) fn text_paste(app: &mut VectorwaraqApp, s: Option<String>, plain: bool) {
     let s = match s {
         Some(text) => text,
         None if app.clipboard.readable_any_time() => app.written_clipboard_text().unwrap_or_default(),
@@ -894,7 +894,7 @@ pub(crate) fn text_paste(app: &mut VectorcraftApp, s: Option<String>, plain: boo
             && let Some(runs) = CLIP_RUNS.lock().unwrap_or_else(|e| e.into_inner()).clone()
         {
             let clip_text: String =
-                serde_json::from_value::<Vec<vectorcraft_doc::TextRun>>(runs.clone()).unwrap_or_default().into_iter().map(|r| r.text).collect();
+                serde_json::from_value::<Vec<vectorwaraq_doc::TextRun>>(runs.clone()).unwrap_or_default().into_iter().map(|r| r.text).collect();
             if clip_text == s {
                 app.session.set_tool_option("copy", &runs);
                 styled = true;
@@ -912,7 +912,7 @@ pub(crate) fn text_paste(app: &mut VectorcraftApp, s: Option<String>, plain: boo
 
 /// Edit-menu commands while the Type tool edits text act on the text (Cut/Copy/Paste/Clear;
 /// Select All is the engine's `select.all`). `None` = not intercepted.
-pub(crate) fn intercept_text_command(app: &mut VectorcraftApp, id: &str) -> Option<Result<Value, String>> {
+pub(crate) fn intercept_text_command(app: &mut VectorwaraqApp, id: &str) -> Option<Result<Value, String>> {
     if !app.session.tool_wants_text() {
         return None;
     }
@@ -937,7 +937,7 @@ pub(crate) fn intercept_text_command(app: &mut VectorcraftApp, id: &str) -> Opti
 /// The anti-aliasing method of the type objects the panel acts on: the one the Type tool edits,
 /// else every frame of the selected stories ([`selected_stories`]). `None` where they differ, or
 /// with no type.
-fn shared_anti_alias(app: &VectorcraftApp) -> Option<TypeAntiAlias> {
+fn shared_anti_alias(app: &VectorwaraqApp) -> Option<TypeAntiAlias> {
     let st = app.session.active()?;
     let mut acc = Shared::None;
     match text_editing(app) {
@@ -957,7 +957,7 @@ fn shared_anti_alias(app: &VectorcraftApp) -> Option<TypeAntiAlias> {
 
 /// Set the anti-aliasing method `m` of the frame the Type tool edits, whatever part of its text
 /// is selected, else every frame of the selected stories (`text.setFormat {antiAlias}`).
-fn set_anti_alias(app: &mut VectorcraftApp, m: TypeAntiAlias) {
+fn set_anti_alias(app: &mut VectorwaraqApp, m: TypeAntiAlias) {
     let mut p = json!({"antiAlias": m.id()});
     if let Some((id, _, _)) = text_editing(app) {
         end_typing(app);
@@ -969,7 +969,7 @@ fn set_anti_alias(app: &mut VectorcraftApp, m: TypeAntiAlias) {
 }
 
 /// Set Variable Font settings `axes` on the text the panel acts on, inside the caller's undo scope.
-pub(crate) fn axes_cmd(app: &mut VectorcraftApp, axes: Value) {
+pub(crate) fn axes_cmd(app: &mut VectorwaraqApp, axes: Value) {
     match text_editing_kept(app) {
         // The typing can't be kept (the error shows): nothing is set.
         Err(_) => {}
@@ -1001,11 +1001,11 @@ const POSITIONS: [(BaselinePosition, &str); 3] =
     [(BaselinePosition::Normal, "normal"), (BaselinePosition::Superscript, "superscript"), (BaselinePosition::Subscript, "subscript")];
 
 /// The font height references: the document's, the controls' and the `text.setFormat` id.
-const HEIGHTS: [(vectorcraft_doc::FontHeightReference, HeightReference, &str); 4] = [
-    (vectorcraft_doc::FontHeightReference::EmBox, HeightReference::EmBox, "emBox"),
-    (vectorcraft_doc::FontHeightReference::CapHeight, HeightReference::CapHeight, "capHeight"),
-    (vectorcraft_doc::FontHeightReference::XHeight, HeightReference::XHeight, "xHeight"),
-    (vectorcraft_doc::FontHeightReference::IcfBox, HeightReference::IcfBox, "icfBox"),
+const HEIGHTS: [(vectorwaraq_doc::FontHeightReference, HeightReference, &str); 4] = [
+    (vectorwaraq_doc::FontHeightReference::EmBox, HeightReference::EmBox, "emBox"),
+    (vectorwaraq_doc::FontHeightReference::CapHeight, HeightReference::CapHeight, "capHeight"),
+    (vectorwaraq_doc::FontHeightReference::XHeight, HeightReference::XHeight, "xHeight"),
+    (vectorwaraq_doc::FontHeightReference::IcfBox, HeightReference::IcfBox, "icfBox"),
 ];
 
 /// Whether a style has one of the two-state attributes on.
@@ -1027,7 +1027,7 @@ const TOGGLES: [(&str, IsOn); 10] = [
 ];
 
 /// Whether every character the panel acts on has the attribute `key` of [`TOGGLES`].
-fn toggled(app: &VectorcraftApp, key: &str) -> bool {
+fn toggled(app: &VectorwaraqApp, key: &str) -> bool {
     TOGGLES.iter().find(|(k, _)| *k == key).is_some_and(|(_, on)| shared(app, on) == Some(true))
 }
 
@@ -1038,12 +1038,12 @@ fn number(v: f32) -> f64 {
 }
 
 /// The unit the type lengths show in.
-pub(crate) fn type_unit(app: &VectorcraftApp) -> DocUnit {
+pub(crate) fn type_unit(app: &VectorwaraqApp) -> DocUnit {
     doc_unit(app.session.type_unit())
 }
 
 /// `unit` as the controls' length unit: pixels are points in the document.
-pub(crate) fn doc_unit(unit: vectorcraft_doc::Unit) -> DocUnit {
+pub(crate) fn doc_unit(unit: vectorwaraq_doc::Unit) -> DocUnit {
     // PLAN: assumed canvas::rulers::unit_kind(Unit) -> UnitKind (canvas-w15).
     DocUnit::new(crate::canvas::rulers::unit_kind(unit), 72.0)
 }
@@ -1054,14 +1054,14 @@ fn unit_scale(unit: DocUnit) -> f64 {
 }
 
 /// The axes and named instances of the current face when it has a visible axis.
-pub(crate) fn face_axes(app: &VectorcraftApp) -> Option<(Vec<FontAxis>, Vec<NamedInstance>)> {
+pub(crate) fn face_axes(app: &VectorwaraqApp) -> Option<(Vec<FontAxis>, Vec<NamedInstance>)> {
     let (s, _) = text_style(app)?;
-    let face = vectorcraft_text::FontDb::global().face_version(&s.font_family, &s.font_style, s.font_version.as_deref())?;
-    let axes = craft::font_manager::axes::read_axes(face.file_data(), face.face_index());
+    let face = vectorwaraq_text::FontDb::global().face_version(&s.font_family, &s.font_style, s.font_version.as_deref())?;
+    let axes = waraq::font_manager::axes::read_axes(face.file_data(), face.face_index());
     if axes.iter().all(|a| a.hidden) {
         return None;
     }
-    Some((axes, craft::font_manager::axes::read_named_instances(face.file_data(), face.face_index())))
+    Some((axes, waraq::font_manager::axes::read_named_instances(face.file_data(), face.face_index())))
 }
 
 /// A variation axis's tag and value.
@@ -1069,9 +1069,9 @@ type AxisSetting = ([u8; 4], f32);
 
 /// The axis settings the selection shares, and the axes whose settings differ. The first is `None`
 /// while the font has no visible axis.
-fn axis_values(app: &VectorcraftApp) -> (Option<Vec<AxisSetting>>, Vec<[u8; 4]>) {
+fn axis_values(app: &VectorwaraqApp) -> (Option<Vec<AxisSetting>>, Vec<[u8; 4]>) {
     let Some((axes, _)) = face_axes(app) else { return (None, Vec::new()) };
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let (mut held, mut mixed) = (Vec::new(), Vec::new());
     for axis in axes.iter().filter(|a| !a.hidden) {
         let tag = String::from_utf8_lossy(&axis.tag).into_owned();
@@ -1092,7 +1092,7 @@ fn axis_values(app: &VectorcraftApp) -> (Option<Vec<AxisSetting>>, Vec<[u8; 4]>)
 }
 
 /// The character attributes the controls show, `None` where the selection differs.
-pub(crate) fn values(app: &mut VectorcraftApp) -> CharacterValues {
+pub(crate) fn values(app: &mut VectorwaraqApp) -> CharacterValues {
     let single = |v: Option<f64>| v.map(|v| v as f32);
     let mode = shared(app, |s| (s.optical_kerning, s.kerning));
     let at_caret = if text_editing(app).is_some_and(|(_, a, b)| a == b) { caret_kerning(app) } else { None };
@@ -1156,7 +1156,7 @@ pub(crate) fn values(app: &mut VectorcraftApp) -> CharacterValues {
 
 /// The row groups the panel shows. Hide Options leaves out everything below the metrics; Show East
 /// Asian and Indic Options add their rows.
-fn rows(app: &VectorcraftApp) -> CharacterRows {
+fn rows(app: &VectorwaraqApp) -> CharacterRows {
     let shown = !app.ui.character_hide_options;
     let prefs = &app.session.prefs;
     CharacterRows::default()
@@ -1175,9 +1175,9 @@ fn rows(app: &VectorcraftApp) -> CharacterRows {
 }
 
 /// Runs one change of the controls on the text the panel acts on.
-fn apply(app: &mut VectorcraftApp, change: &CharacterChange) {
+fn apply(app: &mut VectorwaraqApp, change: &CharacterChange) {
     use CharacterChange as C;
-    let max_diacritic = vectorcraft_doc::text::MAX_DIACRITIC_POSITION;
+    let max_diacritic = vectorwaraq_doc::text::MAX_DIACRITIC_POSITION;
     match change {
         C::Style(s) => style(app, json!({"style": s})),
         C::Size(v) => style(app, json!({"size": number(*v)})),
@@ -1192,9 +1192,9 @@ fn apply(app: &mut VectorcraftApp, change: &CharacterChange) {
         C::BaselineShift(v) => format(app, json!({"baselineShift": number(*v)})),
         C::Rotation(v) => format(app, json!({"rotation": number(*v)})),
         // The fields stop at the largest value the commands take.
-        C::AkiLeft(v) => format(app, json!({"akiLeft": number(*v).min(vectorcraft_doc::text::MAX_AKI)})),
-        C::AkiRight(v) => format(app, json!({"akiRight": number(*v).min(vectorcraft_doc::text::MAX_AKI)})),
-        C::Tsume(v) => format(app, json!({"tsume": number(*v).min(vectorcraft_doc::text::MAX_TSUME)})),
+        C::AkiLeft(v) => format(app, json!({"akiLeft": number(*v).min(vectorwaraq_doc::text::MAX_AKI)})),
+        C::AkiRight(v) => format(app, json!({"akiRight": number(*v).min(vectorwaraq_doc::text::MAX_AKI)})),
+        C::Tsume(v) => format(app, json!({"tsume": number(*v).min(vectorwaraq_doc::text::MAX_TSUME)})),
         C::DiacriticX(v) => format(app, json!({"diacriticHorizontal": number(*v).min(max_diacritic)})),
         C::DiacriticY(v) => format(app, json!({"diacriticVertical": number(*v).min(max_diacritic)})),
         C::Caps(c) => format(app, json!({"allCaps": *c == Caps::AllCaps, "smallCaps": *c == Caps::SmallCaps})),
@@ -1236,7 +1236,7 @@ fn apply(app: &mut VectorcraftApp, change: &CharacterChange) {
 
 /// Runs one edit event of the controls, each gesture as one undo step: a family pick goes to the
 /// font menu's own path.
-fn apply_character_event(app: &mut VectorcraftApp, event: EditEvent<CharacterChange>) {
+fn apply_character_event(app: &mut VectorwaraqApp, event: EditEvent<CharacterChange>) {
     if matches!(event.value(), Some(CharacterChange::Family(_))) {
         let family = event.filter_map(|change| match change {
             CharacterChange::Family(f) => Some(f),
@@ -1252,14 +1252,14 @@ fn apply_character_event(app: &mut VectorcraftApp, event: EditEvent<CharacterCha
 
 /// The controls over the selected type, with the row groups `rows`: the Character panel shows
 /// [`rows`], Properties a shorter set. Nothing shows without type.
-pub(crate) fn controls(app: &mut VectorcraftApp, ui: &mut Ui, rows: CharacterRows) {
+pub(crate) fn controls(app: &mut VectorwaraqApp, ui: &mut Ui, rows: CharacterRows) {
     let Some((current, _)) = text_style(app) else { return };
     let values = values(app);
-    let styles = vectorcraft_text::FontDb::global().styles(&current.font_family);
+    let styles = vectorwaraq_text::FontDb::global().styles(&current.font_family);
     let face = face_axes(app);
     let languages: Option<Vec<(String, String)>> =
         rows.contains(CharacterRows::STYLE_TOGGLES).then(|| LANGUAGES.iter().map(|(name, _, _)| (name.to_string(), name.to_string())).collect());
-    let catalog = vectorcraft_text::FontDb::global().catalog();
+    let catalog = vectorwaraq_text::FontDb::global().catalog();
     let mut hold = font_menu::hold(app);
     let before = hold.settings.clone();
     let sets = font_menu::family_sets(hold.document.as_deref(), &hold.recently_added);
@@ -1300,13 +1300,13 @@ pub(crate) fn controls(app: &mut VectorcraftApp, ui: &mut Ui, rows: CharacterRow
 }
 
 /// Whether [`show`] draws only the empty state: no type is selected and the Snap to Glyph options are hidden.
-pub(crate) fn shows_only_empty_state(app: &VectorcraftApp) -> bool {
+pub(crate) fn shows_only_empty_state(app: &VectorwaraqApp) -> bool {
     text_style(app).is_none() && !app.ui.snap_to_glyph_options
 }
 
 /// The Character panel: the controls over the selected type (an empty state without any), then the
 /// Snap to Glyph options while they are shown, which need no type.
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     if text_style(app).is_none() {
         app.character_focus = None;
         super::empty_state(ui, "type", tl!("No text selected"), tl!("Select a text object to edit its character attributes."));
@@ -1325,7 +1325,7 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
 /// The Snap to Glyph block (Show Snap to Glyph Options): View › Snap to Glyph itself, then which
 /// guides it gives, each running `view.snapToGlyph.options` (dimmed while Snap to Glyph is off).
 /// Showing the block scrolls the panel to it (#5273); it does not turn snapping on.
-fn snap_to_glyph(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn snap_to_glyph(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let reveal = std::mem::take(&mut app.ui.snap_to_glyph_reveal);
     // The estimate is the block's length before it first runs: a checkbox and three rows of two.
     Lazy::new("ch-snap-to-glyph", 120.0).reveal(reveal).show(ui, |ui| {
@@ -1373,7 +1373,7 @@ fn pending_text_len(st: &DocState, id: NodeId) -> Option<usize> {
         return None;
     }
     let NodeKind::Text(text) = &st.doc.node(id)?.kind else { return None };
-    let stored_len = vectorcraft_text::edit::runs_len(&text.runs);
+    let stored_len = vectorwaraq_text::edit::runs_len(&text.runs);
     let start = usize::try_from(params.get("start")?.as_u64()?).ok()?;
     let end = usize::try_from(params.get("end")?.as_u64()?).ok()?;
     if end > stored_len {
@@ -1387,7 +1387,7 @@ fn pending_text_len(st: &DocState, id: NodeId) -> Option<usize> {
 /// The Font Size field of the bars, named `name`: typed, stepped, scrubbed or picked from the
 /// presets, in the type unit, blank where the selected text's sizes differ. A value typed and not
 /// yet committed stays with the text it was typed for ([`character_target`]).
-fn size_field(app: &mut VectorcraftApp, ui: &mut Ui, name: &'static str) {
+fn size_field(app: &mut VectorwaraqApp, ui: &mut Ui, name: &'static str) {
     let target = character_target(app, false);
     let unit = type_unit(app);
     let scale = unit_scale(unit);
@@ -1416,7 +1416,7 @@ fn size_field(app: &mut VectorcraftApp, ui: &mut Ui, name: &'static str) {
 /// The Control bar's type controls while type is selected or edited: the Character link (the
 /// Character panel in a popover), the font family and style menus and the Font Size field. The
 /// bar's own elision trims them, so they always show: it returns `true`.
-pub(crate) fn control_bar(app: &mut VectorcraftApp, ui: &mut Ui) -> bool {
+pub(crate) fn control_bar(app: &mut VectorwaraqApp, ui: &mut Ui) -> bool {
     if text_style(app).is_none() {
         return true;
     }
@@ -1432,7 +1432,7 @@ pub(crate) fn control_bar(app: &mut VectorcraftApp, ui: &mut Ui) -> bool {
 
 /// The Contextual Task Bar's type controls while type is selected or edited: the font fields and the
 /// Font Size field, named for screen readers.
-pub(crate) fn task_bar(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub(crate) fn task_bar(app: &mut VectorwaraqApp, ui: &mut Ui) {
     if text_style(app).is_none() {
         return;
     }
@@ -1445,7 +1445,7 @@ pub(crate) fn task_bar(app: &mut VectorcraftApp, ui: &mut Ui) {
 /// every character of the text (of each frame of a threaded story), as the toggle changes all of
 /// it there ([`run_format`], [`range_style`]), else the characters [`shared`] reads. Superscripts
 /// in different proportions count as superscript.
-fn shared_position(app: &VectorcraftApp) -> &'static str {
+fn shared_position(app: &VectorwaraqApp) -> &'static str {
     let Some((id, _, _)) = text_editing(app).filter(|&(_, a, b)| b <= a) else {
         return shared(app, |s| s.position.id()).unwrap_or("");
     };
@@ -1487,8 +1487,8 @@ fn set_row(key: &str, value: &str, label: &str, checked: bool, enabled: bool) ->
 /// inside their paragraph. The direction those characters share is checked, and none is checked
 /// when they differ. At a caret in text the Type tool edits, with no characters selected, the items
 /// are disabled.
-fn char_direction_items(app: &VectorcraftApp, has: bool) -> Vec<Item> {
-    use vectorcraft_doc::ParaDirection;
+fn char_direction_items(app: &VectorwaraqApp, has: bool) -> Vec<Item> {
+    use vectorwaraq_doc::ParaDirection;
     let direction = shared(app, |s| s.char_direction);
     let enabled = has && text_editing(app).is_none_or(|(_, a, b)| b > a);
     [
@@ -1502,8 +1502,8 @@ fn char_direction_items(app: &VectorcraftApp, has: bool) -> Vec<Item> {
 }
 
 /// The Character Alignment submenu: where characters smaller than the largest on their line line up.
-fn char_align_items(app: &VectorcraftApp, has: bool) -> Vec<Item> {
-    use vectorcraft_doc::CharAlign;
+fn char_align_items(app: &VectorwaraqApp, has: bool) -> Vec<Item> {
+    use vectorwaraq_doc::CharAlign;
     let align = shared(app, |s| s.char_align);
     [
         (tl!("Roman Baseline"), CharAlign::RomanBaseline, "romanBaseline"),
@@ -1521,8 +1521,8 @@ fn char_align_items(app: &VectorcraftApp, has: bool) -> Vec<Item> {
 /// The numeral systems Character panel menu › Digits lists after Default, with their English
 /// labels, translated in the `digits` context (Hindi, Bengali, Tamil… are also languages): the
 /// Arabic-script ones, then the Indic scripts' own digits from Devanagari on.
-pub(crate) const DIGITS: [(&str, vectorcraft_doc::Digits); 12] = {
-    use vectorcraft_doc::Digits;
+pub(crate) const DIGITS: [(&str, vectorwaraq_doc::Digits); 12] = {
+    use vectorwaraq_doc::Digits;
     [
         ("Arabic", Digits::Arabic),
         ("Hindi", Digits::Hindi),
@@ -1541,8 +1541,8 @@ pub(crate) const DIGITS: [(&str, vectorcraft_doc::Digits); 12] = {
 
 /// Character panel menu › Digits: the numeral system the selected characters' digits are drawn in
 /// (checked when they share it).
-fn digits_items(app: &VectorcraftApp, has: bool) -> Vec<Item> {
-    use vectorcraft_doc::Digits;
+fn digits_items(app: &VectorwaraqApp, has: bool) -> Vec<Item> {
+    use vectorwaraq_doc::Digits;
     let digits = shared(app, |s| s.digits);
     let mut items = vec![set_row("digits", Digits::Default.id(), tl!("Default"), digits == Some(Digits::Default), has)];
     for (label, d) in DIGITS {
@@ -1556,7 +1556,7 @@ fn digits_items(app: &VectorcraftApp, has: bool) -> Vec<Item> {
 
 /// The panel menu's rows with their labels and states: the one list [`menu_rows`] shows and
 /// [`menu_states`] describes.
-fn menu_items(app: &VectorcraftApp) -> Vec<Item> {
+fn menu_items(app: &VectorwaraqApp) -> Vec<Item> {
     let has = text_style(app).is_some();
     let prefs = &app.session.prefs;
     // A check item is checked when every character the panel acts on has it; choosing it with a
@@ -1634,12 +1634,12 @@ fn panel_rows(items: Vec<Item>) -> Vec<PanelRow> {
 }
 
 /// The Character panel menu's rows.
-pub(crate) fn menu_rows(app: &VectorcraftApp) -> Vec<PanelRow> {
+pub(crate) fn menu_rows(app: &VectorwaraqApp) -> Vec<PanelRow> {
     panel_rows(menu_items(app))
 }
 
 /// Gives each row of the Character panel menu its label, check and enabled state.
-pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
+pub(crate) fn menu_states(app: &VectorwaraqApp, states: &mut CommandStates) {
     fn record(items: Vec<Item>, states: &mut CommandStates) {
         for item in items {
             match item {
@@ -1653,7 +1653,7 @@ pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
 }
 
 /// Runs the `ui.character.*` command `id`; `None` for any other id.
-pub(crate) fn run(app: &mut VectorcraftApp, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn run(app: &mut VectorwaraqApp, id: &str, params: &Value) -> Option<Result<Value, String>> {
     let action = id.strip_prefix("ui.character.")?;
     // A row the menu shows disabled does nothing, however it is run.
     let mut states = CommandStates::new();
@@ -1664,7 +1664,7 @@ pub(crate) fn run(app: &mut VectorcraftApp, id: &str, params: &Value) -> Option<
     Some(run_action(app, action, params))
 }
 
-fn run_action(app: &mut VectorcraftApp, action: &str, params: &Value) -> Result<Value, String> {
+fn run_action(app: &mut VectorwaraqApp, action: &str, params: &Value) -> Result<Value, String> {
     let text = |name: &str| params.get(name).and_then(Value::as_str).ok_or_else(|| format!("ui.character.{action} needs {name}"));
     match action {
         "toggle" => {
@@ -1718,7 +1718,7 @@ fn run_action(app: &mut VectorcraftApp, action: &str, params: &Value) -> Result<
 
 /// Whether Fractional Widths is on for the type the panel shows: the object being edited, else
 /// the first selected text object. On when there is no type (the item is disabled then).
-fn fractional_widths_on(app: &VectorcraftApp) -> bool {
+fn fractional_widths_on(app: &VectorwaraqApp) -> bool {
     if let Some((id, _, _)) = text_editing(app)
         && let Some(NodeKind::Text(t)) = app.session.active().and_then(|d| d.doc.node(id)).map(|n| &n.kind)
     {
@@ -1739,7 +1739,7 @@ fn fractional_widths_on(app: &VectorcraftApp) -> bool {
 /// Options, Show Indic Options and Show Font Height Options are on. Area type with Dynamic Text
 /// (Block) on keeps its frame's Line Gap. Inside an undo group that is already open, the reset is
 /// part of that group's step.
-fn reset_panel(app: &mut VectorcraftApp) {
+fn reset_panel(app: &mut VectorwaraqApp) {
     // Typing in progress stays an undo step of its own.
     end_typing(app);
     let open = app.session.active().is_some_and(|st| st.undo_group.is_some());

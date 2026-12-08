@@ -1,7 +1,7 @@
 //! Tests for `addon.cutting.nest`: packing the selected objects onto a sheet or a roll.
 
 use serde_json::{Value, json};
-use vectorcraft_geom::Rect;
+use vectorwaraq_geom::Rect;
 
 use super::{Skyline, pack};
 use crate::*;
@@ -146,7 +146,7 @@ fn objects_without_bounds_are_skipped_and_listed() {
     let layer = s.doc().unwrap().doc.parent_of(a);
     let empty = s
         .edit("empty group", |d, _| {
-            let g = vectorcraft_doc::Node::new(d.alloc_id(), vectorcraft_doc::NodeKind::Group { children: vec![], clip: false });
+            let g = vectorwaraq_doc::Node::new(d.alloc_id(), vectorwaraq_doc::NodeKind::Group { children: vec![], clip: false });
             Ok(d.insert(layer, usize::MAX, g).unwrap())
         })
         .unwrap();
@@ -277,9 +277,9 @@ fn preview_bounds_take_in_a_drop_shadow() {
     select(&mut s, &[a, b]);
     s.execute("addon.cutting.nest", &json!({"margin": 0, "spacing": 0})).unwrap();
     let (ba, bb) = (bounds(&s, a), bounds(&s, b));
-    let shadow = vectorcraft_render::drawn_bounds(&s.doc().unwrap().doc, s.doc().unwrap().doc.node(a).unwrap()).unwrap();
+    let shadow = vectorwaraq_render::drawn_bounds(&s.doc().unwrap().doc, s.doc().unwrap().doc.node(a).unwrap()).unwrap();
     assert!(shadow.x1 >= ba.x1 + 20.0 - 1e-9, "the shadow reaches 20 pt right: {shadow:?}");
-    let shadow_b = vectorcraft_render::drawn_bounds(&s.doc().unwrap().doc, s.doc().unwrap().doc.node(b).unwrap()).unwrap_or(bb);
+    let shadow_b = vectorwaraq_render::drawn_bounds(&s.doc().unwrap().doc, s.doc().unwrap().doc.node(b).unwrap()).unwrap_or(bb);
     assert!(!overlap(shadow, shadow_b.union(bb)), "the shadow {shadow:?} does not reach {bb:?}");
 }
 

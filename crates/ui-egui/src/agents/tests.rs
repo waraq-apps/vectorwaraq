@@ -4,14 +4,14 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use craft::automation::agents::{AgentSettings, AgentSwitch, CONNECTION_FILE, read_connection};
-use craft::automation::client::ControlClient;
+use waraq::automation::agents::{AgentSettings, AgentSwitch, CONNECTION_FILE, read_connection};
+use waraq::automation::client::ControlClient;
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
-use vectorcraft_engine::file_access::{self, AutomationRoots};
+use vectorwaraq_engine::Session;
+use vectorwaraq_engine::file_access::{self, AutomationRoots};
 
 use super::Agents;
-use crate::{Services, VectorcraftApp};
+use crate::{Services, VectorwaraqApp};
 
 /// A test's folder with `settings` (the app's settings folder), `in` (the read folder, with
 /// `a.svg`), `out` (the write folder) and `outside` (with `b.svg`).
@@ -33,10 +33,10 @@ fn s(p: PathBuf) -> String {
 
 /// An app with the desktop's file services whose agents link follows `switch`, with `in` and `out`
 /// as the agent folders; the settings it saves land in the returned list.
-fn app_with_agents(base: &Path, switch: AgentSwitch) -> (VectorcraftApp, Arc<Mutex<Vec<AgentSettings>>>) {
+fn app_with_agents(base: &Path, switch: AgentSwitch) -> (VectorwaraqApp, Arc<Mutex<Vec<AgentSettings>>>) {
     let services = Services {
         read: Some(Box::new(|p: &str| std::fs::read(p).map_err(|e| e.to_string()))),
-        write: Some(Box::new(|p: &str, b: &[u8]| vectorcraft_format::write_atomic(Path::new(p), b).map_err(|e| e.to_string()))),
+        write: Some(Box::new(|p: &str, b: &[u8]| vectorwaraq_format::write_atomic(Path::new(p), b).map_err(|e| e.to_string()))),
         ..Default::default()
     };
     let mut settings = AgentSettings::default();
@@ -49,14 +49,14 @@ fn app_with_agents(base: &Path, switch: AgentSwitch) -> (VectorcraftApp, Arc<Mut
         Ok(())
     });
     let agents = Agents::new(Some(base.join("settings")), "VectorWaraq test".into(), switch, settings, save).with_default_folder(None);
-    let app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services).with_agents(agents));
+    let app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services).with_agents(agents));
     (app, saved)
 }
 
 /// One request from an agent's client through the link's server, answered by the app's frames: the client
 /// thread hands its reply back over a channel, and the app runs passes until that reply arrives. The
 /// client's own call timeout ends a call the app never answers with an error, so the reply always comes.
-fn agent_request(app: &mut VectorcraftApp, client: &mut Option<ControlClient>, method: &str, params: Value) -> Result<Value, String> {
+fn agent_request(app: &mut VectorwaraqApp, client: &mut Option<ControlClient>, method: &str, params: Value) -> Result<Value, String> {
     use std::sync::mpsc::TryRecvError;
     let ctx = app.ui_ctx.clone().unwrap_or_default();
     let mut c = client.take().expect("a connected client");
@@ -80,7 +80,7 @@ fn agent_request(app: &mut VectorcraftApp, client: &mut Option<ControlClient>, m
     }
 }
 
-// With the launcher's switch naming VectorCraft, the window serves agents on loopback and publishes
+// With the launcher's switch naming VectorWaraq, the window serves agents on loopback and publishes
 // where; their requests open and save only inside the agent folders, while the person is not confined.
 #[test]
 fn agents_reach_the_window_only_inside_the_agent_folders() {
@@ -191,7 +191,7 @@ fn prefs_agents_refuses_changes_from_an_unconfined_control_client() {
     let mut app = app.with_control(rx);
     let ctx = app.ui_ctx.clone().unwrap_or_default();
     let mut request = |params: Value| {
-        let (req, reply) = craft::automation::ControlRequest::new("engine.execute", json!({"command": "prefs.agents", "params": params}));
+        let (req, reply) = waraq::automation::ControlRequest::new("engine.execute", json!({"command": "prefs.agents", "params": params}));
         tx.send(req).unwrap();
         app.run_control(&ctx);
         reply.try_recv().unwrap()

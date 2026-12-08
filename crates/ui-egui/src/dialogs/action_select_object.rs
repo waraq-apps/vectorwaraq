@@ -5,18 +5,18 @@
 //! new step (no `set` and `action`: the recording in progress). OK is off while the note is empty.
 //! An invalid place is an error, and the dialog stays open.
 
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, HeldOk, StackDialog, dialog_id};
-use craft::ui::form::{Field, FieldGroup};
-use craft::ui::runtime::env::Label;
-use craft::ui::text::TextField;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, HeldOk, StackDialog, dialog_id};
+use waraq::ui::form::{Field, FieldGroup};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::text::TextField;
 use egui::{Context, Ui};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::actions::{ActionDialog, Form, Target, label, merged, open_or_say};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::panels::actions::INSERT_SELECT_OBJECT;
 
 /// The key the dialog answers for.
@@ -49,7 +49,7 @@ pub struct SelectObjectDialog {
 
 /// Opens Set Selection for action `target` as (set, action), after `step`, else for the recording
 /// in progress.
-pub fn open(app: &mut VectorcraftApp, target: Option<(usize, usize)>, step: Option<usize>) {
+pub fn open(app: &mut VectorwaraqApp, target: Option<(usize, usize)>, step: Option<usize>) {
     let dialog = SelectObjectDialog { id: dialog_id(KEY), target: Target::new(target, step), form: Form::new(SelectObjectFields::default(), check) };
     open_or_say(app, dialog);
 }
@@ -65,7 +65,7 @@ impl ActionDialog for SelectObjectDialog {
         self.form.answer(answer);
     }
 
-    fn run(app: &mut VectorcraftApp, (target, fields): Self::Answer) -> Result<(), String> {
+    fn run(app: &mut VectorwaraqApp, (target, fields): Self::Answer) -> Result<(), String> {
         let mut params = json!({"note": fields.note, "caseSensitive": fields.case_sensitive, "wholeWord": fields.whole_word});
         target.add_to(&mut params);
         app.run(INSERT_SELECT_OBJECT, params).map(|_| ())

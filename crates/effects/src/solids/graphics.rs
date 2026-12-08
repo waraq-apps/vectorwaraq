@@ -10,7 +10,7 @@
 //! behind, so the graphic reads the right way round there.
 //!
 //! On Revolve the graphics lie on the swept side surface, unrolled flat
-//! ([`vectorcraft_three_d::SurfaceCell`]): x and y are the offset of the graphic's center from the
+//! ([`vectorwaraq_three_d::SurfaceCell`]): x and y are the offset of the graphic's center from the
 //! middle of that surface, x around the axis and y along the profile, and each face of the side
 //! draws the part of the graphics that falls on it ([`surface_parts`]). Graphics on Extrude &
 //! Bevel's side (face `side`) lie on its walls and bevels unrolled the same way, x along the
@@ -27,11 +27,11 @@ use std::borrow::Cow;
 use std::sync::Arc;
 
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::color::{BlendMode, Paint};
-use vectorcraft_doc::{Appearance, AppearanceItem, Document, FillLayer, Node, NodeId, NodeKind, Symbol};
-use vectorcraft_geom::kurbo::{CubicBez, ParamCurve, PathEl, Shape};
-use vectorcraft_geom::{Affine, BezPath, FillRule, PathData, Point, Rect, SubPath, Vec2};
-use vectorcraft_three_d::{DepthPlane, FaceMap, Facet, PlanarFace};
+use vectorwaraq_doc::color::{BlendMode, Paint};
+use vectorwaraq_doc::{Appearance, AppearanceItem, Document, FillLayer, Node, NodeId, NodeKind, Symbol};
+use vectorwaraq_geom::kurbo::{CubicBez, ParamCurve, PathEl, Shape};
+use vectorwaraq_geom::{Affine, BezPath, FillRule, PathData, Point, Rect, SubPath, Vec2};
+use vectorwaraq_three_d::{DepthPlane, FaceMap, Facet, PlanarFace};
 
 /// The effect parameter that holds the graphics.
 pub const GRAPHICS: &str = "graphics";
@@ -54,7 +54,7 @@ const MAX_NESTING: usize = 8;
 
 /// How deep the objects of a graphic's art may be, counting groups and the art of the symbols it
 /// places: as deep as an object may be drawn.
-const MAX_LEVELS: usize = 4 * vectorcraft_doc::MAX_DEPTH;
+const MAX_LEVELS: usize = 4 * vectorwaraq_doc::MAX_DEPTH;
 
 /// The error for graphics on a 3D effect that takes none.
 pub const NOT_TAKEN: &str = "Graphics map onto the Plane, Extrude, Revolve and Inflate object types";
@@ -313,7 +313,7 @@ fn pieces_of(doc: &Document, symbol: &Symbol) -> Result<Vec<Piece>, String> {
                     // The instance shows its own changes to a dynamic symbol's art, and a symbol
                     // with 9-slice guides is placed through them, as the canvas draws it. The
                     // pieces are not clipped, so paths that cross a guide are cut at it.
-                    let art = vectorcraft_doc::symbol_overrides::dynamic_art(&s.art, n);
+                    let art = vectorwaraq_doc::symbol_overrides::dynamic_art(&s.art, n);
                     if doc.symbol_slice_map(symbol, *at).is_some() {
                         let Some(placed) = doc.place_symbol_art_unclipped(symbol, &art, *at) else {
                             return Err("A graphic's art holds too many objects: simplify the symbol's art".into());
@@ -392,7 +392,7 @@ fn map_path(path: &PathData, map: &FaceMap, affine: Option<Affine>, room: usize)
                 at = p;
             }
             PathEl::QuadTo(c, p) => {
-                cubic_to(&mut out, vectorcraft_geom::kurbo::QuadBez::new(at, c, p).raise(), map).ok_or(NotMapped::Behind)?;
+                cubic_to(&mut out, vectorwaraq_geom::kurbo::QuadBez::new(at, c, p).raise(), map).ok_or(NotMapped::Behind)?;
                 at = p;
             }
             PathEl::CurveTo(c1, c2, p) => {
@@ -509,12 +509,12 @@ pub(super) fn face_art(
                     front.move_to(first);
                     part.iter().skip(1).for_each(|p| front.line_to(*p));
                     front.close_path();
-                    let cut = vectorcraft_pathops::boolean(
+                    let cut = vectorwaraq_pathops::boolean(
                         &placed,
                         piece.rule,
                         &PathData::from_bezpath(&front),
                         FillRule::NonZero,
-                        vectorcraft_pathops::BoolOp::Intersect,
+                        vectorwaraq_pathops::BoolOp::Intersect,
                     );
                     rule = FillRule::NonZero;
                     map_path(&cut, map, affine, room)
@@ -528,11 +528,11 @@ pub(super) fn face_art(
             };
             *elements = before.saturating_add(mapped.elements().len());
             let mut paint = piece.paint;
-            vectorcraft_doc::recolor::map_paint(&mut paint, &|c| {
+            vectorwaraq_doc::recolor::map_paint(&mut paint, &|c| {
                 let shaded = crate::lighting::shade(c, light);
                 let Some([hr, hg, hb]) = highlight else { return shaded };
                 let [r, g, b] = shaded.to_rgb();
-                vectorcraft_doc::color::Color::rgb(1.0 - (1.0 - r) * (1.0 - hr), 1.0 - (1.0 - g) * (1.0 - hg), 1.0 - (1.0 - b) * (1.0 - hb))
+                vectorwaraq_doc::color::Color::rgb(1.0 - (1.0 - r) * (1.0 - hr), 1.0 - (1.0 - g) * (1.0 - hg), 1.0 - (1.0 - b) * (1.0 - hb))
             });
             // A pattern's tiles follow the graphic onto the face, as its gradients do below.
             if let Paint::Pattern { xf, .. } = &mut paint {
@@ -717,7 +717,7 @@ fn straight_pieces(path: &BezPath, points: &mut usize) -> Option<Vec<Vec<Point>>
                 if ![last, first, a, p].iter().all(near) {
                     return None;
                 }
-                vectorcraft_geom::kurbo::flatten([PathEl::MoveTo(last), *el], SURFACE_TOLERANCE, |cut| {
+                vectorwaraq_geom::kurbo::flatten([PathEl::MoveTo(last), *el], SURFACE_TOLERANCE, |cut| {
                     if let PathEl::LineTo(q) = cut {
                         current.push(q);
                         *points += 1;
@@ -747,24 +747,24 @@ pub(crate) fn validate_surface_symbols(doc: &Document, p: &Value, face: PlanarFa
 pub(crate) trait SurfaceFace {
     /// Where the face lies on the surface, when it carries graphics and shows the surface's outside
     /// to the viewer.
-    fn outer_cell(&self) -> Option<&vectorcraft_three_d::SurfaceCell>;
+    fn outer_cell(&self) -> Option<&vectorwaraq_three_d::SurfaceCell>;
     /// The outline the face's parts are cut to, when it is not the polygon of its cell's corners:
     /// its curved outline, when its edges along an end are curved, or the outline of a piece cut
     /// from a larger face.
     fn curved(&self) -> Option<Cow<'_, PathData>>;
-    fn rgb_light(&self) -> Option<vectorcraft_three_d::RgbGradient>;
+    fn rgb_light(&self) -> Option<vectorwaraq_three_d::RgbGradient>;
     fn light(&self) -> [f64; 3];
     fn outline_path(&self) -> PathData;
 }
 
-impl SurfaceFace for vectorcraft_three_d::Face {
-    fn outer_cell(&self) -> Option<&vectorcraft_three_d::SurfaceCell> {
+impl SurfaceFace for vectorwaraq_three_d::Face {
+    fn outer_cell(&self) -> Option<&vectorwaraq_three_d::SurfaceCell> {
         self.surface.as_ref().filter(|c| c.outward && !self.cap)
     }
     fn curved(&self) -> Option<Cow<'_, PathData>> {
         self.outline.as_ref().map(Cow::Borrowed)
     }
-    fn rgb_light(&self) -> Option<vectorcraft_three_d::RgbGradient> {
+    fn rgb_light(&self) -> Option<vectorwaraq_three_d::RgbGradient> {
         self.rgb_gradient
     }
     fn light(&self) -> [f64; 3] {
@@ -777,7 +777,7 @@ impl SurfaceFace for vectorcraft_three_d::Face {
 
 /// A piece of Extrude & Bevel's side ([`Facet::surface`]).
 impl SurfaceFace for Facet {
-    fn outer_cell(&self) -> Option<&vectorcraft_three_d::SurfaceCell> {
+    fn outer_cell(&self) -> Option<&vectorwaraq_three_d::SurfaceCell> {
         self.surface.as_ref().filter(|c| c.outward)
     }
     fn curved(&self) -> Option<Cow<'_, PathData>> {
@@ -788,7 +788,7 @@ impl SurfaceFace for Facet {
         let cut = self.surface.as_ref().is_some_and(|c| self.contours.len() != 1 || self.contours.first() != Some(&c.page));
         cut.then(|| Cow::Owned(self.path()))
     }
-    fn rgb_light(&self) -> Option<vectorcraft_three_d::RgbGradient> {
+    fn rgb_light(&self) -> Option<vectorwaraq_three_d::RgbGradient> {
         self.rgb_gradient
     }
     fn light(&self) -> [f64; 3] {
@@ -806,7 +806,7 @@ pub(crate) struct OnFace<'a> {
 }
 
 impl SurfaceFace for OnFace<'_> {
-    fn outer_cell(&self) -> Option<&vectorcraft_three_d::SurfaceCell> {
+    fn outer_cell(&self) -> Option<&vectorwaraq_three_d::SurfaceCell> {
         self.facet.surface.as_ref().filter(|c| c.outward && self.facet.membrane == Some(self.face))
     }
     fn curved(&self) -> Option<Cow<'_, PathData>> {
@@ -818,7 +818,7 @@ impl SurfaceFace for OnFace<'_> {
         let cut = self.facet.surface.as_ref().is_some_and(|c| self.facet.contours.len() != 1 || self.facet.contours.first() != Some(&c.page));
         cut.then(|| Cow::Owned(self.facet.path()))
     }
-    fn rgb_light(&self) -> Option<vectorcraft_three_d::RgbGradient> {
+    fn rgb_light(&self) -> Option<vectorwaraq_three_d::RgbGradient> {
         self.facet.rgb_gradient
     }
     fn light(&self) -> [f64; 3] {
@@ -846,7 +846,7 @@ pub(crate) fn surface_parts<F: SurfaceFace>(
     id: NodeId,
     (graphics, face): (&[MappedGraphic], PlanarFace),
     faces: &[F],
-    shade: &dyn Fn(&F, vectorcraft_doc::color::Color) -> Paint,
+    shade: &dyn Fn(&F, vectorwaraq_doc::color::Color) -> Paint,
     copies: &mut usize,
 ) -> Option<Vec<Vec<Arc<Node>>>> {
     let mut out: Vec<Vec<Arc<Node>>> = vec![vec![]; faces.len()];
@@ -913,7 +913,7 @@ pub(crate) fn surface_parts<F: SurfaceFace>(
             let rim = curved.as_deref().map(|outline| match (own, cell.page.first(), cell.page.get(2)) {
                 (Some(&toward), Some(&a), Some(&b)) => {
                     let side = side_of(a, b, toward);
-                    vectorcraft_pathops::boolean(outline, FillRule::NonZero, &side, FillRule::NonZero, vectorcraft_pathops::BoolOp::Intersect)
+                    vectorwaraq_pathops::boolean(outline, FillRule::NonZero, &side, FillRule::NonZero, vectorwaraq_pathops::BoolOp::Intersect)
                 }
                 _ => outline.clone(),
             });
@@ -950,12 +950,12 @@ pub(crate) fn surface_parts<F: SurfaceFace>(
                 }
                 let (path, rule) = match rim {
                     Some(outline) => {
-                        let cut = vectorcraft_pathops::boolean(
+                        let cut = vectorwaraq_pathops::boolean(
                             &PathData::from_bezpath(&path),
                             piece.rule,
                             outline,
                             FillRule::NonZero,
-                            vectorcraft_pathops::BoolOp::Intersect,
+                            vectorwaraq_pathops::BoolOp::Intersect,
                         );
                         (cut.to_bezpath(), FillRule::NonZero)
                     }
@@ -984,7 +984,7 @@ fn surface_piece<F: SurfaceFace>(
     (path, rule): (BezPath, FillRule),
     map: Affine,
     face: &F,
-    shade: &dyn Fn(&F, vectorcraft_doc::color::Color) -> Paint,
+    shade: &dyn Fn(&F, vectorwaraq_doc::color::Color) -> Paint,
 ) -> Node {
     let gradient_map = map * piece.place;
     // Under several lights a face's light varies across it in each channel: a solid color draws
@@ -1002,8 +1002,8 @@ fn surface_piece<F: SurfaceFace>(
         };
         let mut group = clipped(&path, rule);
         if takes_seam(piece) {
-            let style = vectorcraft_geom::kurbo::Stroke::new(SURFACE_SEAM).with_join(vectorcraft_geom::kurbo::Join::Round);
-            let band = vectorcraft_geom::kurbo::stroke(path.iter(), &style, &vectorcraft_geom::kurbo::StrokeOpts::default(), SURFACE_TOLERANCE);
+            let style = vectorwaraq_geom::kurbo::Stroke::new(SURFACE_SEAM).with_join(vectorwaraq_geom::kurbo::Join::Round);
+            let band = vectorwaraq_geom::kurbo::stroke(path.iter(), &style, &vectorwaraq_geom::kurbo::StrokeOpts::default(), SURFACE_TOLERANCE);
             group = Node::group(id, vec![Arc::new(group), Arc::new(clipped(&band, FillRule::NonZero))]);
         }
         group.opacity = piece.opacity;
@@ -1025,7 +1025,7 @@ fn surface_piece<F: SurfaceFace>(
             match solid {
                 Some(c) => f.paint = shade(face, c),
                 None => {
-                    vectorcraft_doc::recolor::map_paint(&mut f.paint, &|c| crate::lighting::shade(c, face.light()));
+                    vectorwaraq_doc::recolor::map_paint(&mut f.paint, &|c| crate::lighting::shade(c, face.light()));
                 }
             }
         }
@@ -1035,8 +1035,8 @@ fn surface_piece<F: SurfaceFace>(
     if takes_seam(piece)
         && let Some(AppearanceItem::Fill(f)) = appearance.items.first()
     {
-        let mut seam = vectorcraft_doc::StrokeLayer::new(f.paint.clone(), SURFACE_SEAM);
-        seam.join = vectorcraft_doc::LineJoin::Round;
+        let mut seam = vectorwaraq_doc::StrokeLayer::new(f.paint.clone(), SURFACE_SEAM);
+        seam.join = vectorwaraq_doc::LineJoin::Round;
         appearance.items.push(AppearanceItem::Stroke(seam));
     }
     let mut node = Node::path(id, PathData::from_bezpath(&path), appearance);
@@ -1471,7 +1471,7 @@ pub fn rename_appearance_graphic_symbol(appearance: &mut Appearance, from: &str,
     if !appearance_graphic_symbols(appearance).iter().any(|s| s == from) {
         return false;
     }
-    let mut lists: Vec<&mut Vec<vectorcraft_doc::Effect>> = vec![];
+    let mut lists: Vec<&mut Vec<vectorwaraq_doc::Effect>> = vec![];
     let (effects, items) = (&mut appearance.effects, &mut appearance.items);
     lists.push(effects);
     lists.extend(items.iter_mut().map(AppearanceItem::effects_mut));
@@ -1497,7 +1497,7 @@ pub fn rename_appearance_graphic_symbol(appearance: &mut Appearance, from: &str,
 /// Does `n` or any object in it, opacity masks included, have a graphic that names symbol `from`?
 pub fn names_graphic_symbol(n: &Node, from: &str) -> bool {
     let mut found = false;
-    vectorcraft_doc::swatches::walk_with_masks(n, &mut |c| found |= graphic_symbols(c).iter().any(|s| s == from));
+    vectorwaraq_doc::swatches::walk_with_masks(n, &mut |c| found |= graphic_symbols(c).iter().any(|s| s == from));
     found
 }
 

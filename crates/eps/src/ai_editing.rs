@@ -1,5 +1,5 @@
 //! The editing copy of the art that a PDF-compatible `.ai` file carries in its pages'
-//! `PieceInfo` ([`vectorcraft_pdf::PrivateData`]): the document's layers, sublayers, groups, paths,
+//! `PieceInfo` ([`vectorwaraq_pdf::PrivateData`]): the document's layers, sublayers, groups, paths,
 //! colors, swatches and artboards in the form [`crate::import`]'s `.ai` reader reads, so that apps
 //! that open `.ai` files from that copy get them as editable objects.
 //!
@@ -112,16 +112,16 @@
 //!   of the document defined in the setup after the patterns, in a non-printing block
 //!   (`%AI14_BeginSymbol`, `(name)`, `0 A`, `0 Xw`, `0 Ae`, the art in the symbol's space with y
 //!   down, the registration point as `AI13PatternRegistrationType` 1 to 9 from the top left, row by
-//!   row (VectorCraft's numbering, in the order the scripting reference lists the points), in the
+//!   row (VectorWaraq's numbering, in the order the scripting reference lists the points), in the
 //!   art's dictionary, `%AI10_EndSymbol`), each after those its art uses; the symbol
 //!   list after the palette (`%AI24_BeginSymbolList`, the names in the Symbols panel's order,
 //!   `%AI24_EndSymbolList`); each instance as `/SymbolInstance :`, `(name) /SymbolRef ,`, the
 //!   matrix taking the art to art space as `a b c d tx ty /RTransformMatrix`, `;`, then its name
 //!   and opacity mask and a state block as a group's with its opacity and blending mode (an
 //!   instance with isolation, knockout or knockout shape of its own is written as its art). A
-//!   dynamic symbol's art dictionary also holds `VectorCraftDynamicSymbol` (`/Int`, 1), and the
+//!   dynamic symbol's art dictionary also holds `VectorWaraqDynamicSymbol` (`/Int`, 1), and the
 //!   dictionary of an instance with changes of its own (`symbol_overrides`) holds
-//!   `VectorCraftSymbolOverrides`, a `/String` of the changes as hex-coded JSON: the format's own
+//!   `VectorWaraqSymbolOverrides`, a `/String` of the changes as hex-coded JSON: the format's own
 //!   entries, as other apps' editing data is not documented, read back by this reader and left out by
 //!   others. The
 //!   definitions are at most the reader's 4,096. In a symbol's art, an instance's matrix and
@@ -194,7 +194,7 @@
 //! written as outlines or brush art,
 //! instances that scale their symbol more than 100 times, instances on the layers of a large canvas
 //! and instances of
-//! symbols past 4,096 as their art (symbol art past [`vectorcraft_doc::MAX_SYMBOL_NODES`] objects
+//! symbols past 4,096 as their art (symbol art past [`vectorwaraq_doc::MAX_SYMBOL_NODES`] objects
 //! in all left out), instances of symbols the document doesn't have as empty groups, symbols' 9-slice
 //! guides, export types left out, gradient meshes the reader wouldn't read back as
 //! they are, folded meshes, meshes in pattern tiles and in art cut to a clipping object and every mesh
@@ -218,9 +218,9 @@ use std::collections::HashSet;
 use std::fmt::Write;
 use std::sync::Arc;
 
-use vectorcraft_doc::{Document, Node, Unit};
-use vectorcraft_geom::{Affine, Rect};
-use vectorcraft_pdf::PrivateData;
+use vectorwaraq_doc::{Document, Node, Unit};
+use vectorwaraq_geom::{Affine, Rect};
+use vectorwaraq_pdf::PrivateData;
 
 use crate::ps;
 
@@ -252,14 +252,14 @@ const ART_SIZE: u32 = 14400;
 const ART_FLAGS: &str = "0 0 0 1 0 0 1 0 0";
 /// `%AI5_TargetResolution` (§2.1.1).
 const TARGET_RESOLUTION: u32 = 800;
-/// The gridlines' gray: VectorCraft's default grid color (200 of 255).
+/// The gridlines' gray: VectorWaraq's default grid color (200 of 255).
 const GRID_GRAY: f64 = 200.0 / 255.0;
 
-/// `%%Creator`: the creator line VectorCraft writes in the header of the editing data. It names
-/// VectorCraft and the format's app, and holds no version number; the version is written on its
+/// `%%Creator`: the creator line VectorWaraq writes in the header of the editing data. It names
+/// VectorWaraq and the format's app, and holds no version number; the version is written on its
 /// own in `%%AI8_CreatorVersion` ([`CREATOR_VERSION`]). The reader reads the symbols of data with
 /// this creator at their own size, as [`export_ai_editing`] writes them on a large canvas.
-pub(crate) const CREATOR_TEXT: &str = "VectorCraft, editing data for Illustrator"; // brand-ok: the creator line VectorCraft writes
+pub(crate) const CREATOR_TEXT: &str = "VectorWaraq, editing data for Illustrator"; // brand-ok: the creator line VectorWaraq writes
 
 /// The first line of a PostScript file (the DSC version comment).
 const PS_HEADER: &str = "%!PS-Adobe-3.0"; // brand-ok: the PostScript header comment
@@ -439,7 +439,7 @@ fn splice(text: &[u8], payloads: &[Vec<u8>]) -> Vec<u8> {
     out
 }
 
-/// `doc` with its geometry effects and group paint baked ([`vectorcraft_effects::bake_document`]),
+/// `doc` with its geometry effects and group paint baked ([`vectorwaraq_effects::bake_document`]),
 /// in its symbols' art, its patterns' tile art (which instances and pattern fills are written as)
 /// and its opacity masks' art too ([`baked_masks`]); `None` when nothing changes.
 fn baked(doc: &Document) -> Option<Document> {
@@ -449,19 +449,19 @@ fn baked(doc: &Document) -> Option<Document> {
 
 /// [`baked`] for the layers, symbols and patterns, leaving opacity masks' art as it is.
 fn baked_art(doc: &Document) -> Option<Document> {
-    let baked = vectorcraft_effects::bake_document(doc);
+    let baked = vectorwaraq_effects::bake_document(doc);
     let d = baked.as_ref().unwrap_or(doc);
-    let needs = vectorcraft_effects::needs_bake;
+    let needs = vectorwaraq_effects::needs_bake;
     if !d.symbols.iter().any(|s| needs(&s.art)) && !d.patterns.iter().any(|p| p.art.iter().any(|a| needs(a))) {
         return baked;
     }
     // The symbols' art, then each pattern's art, baked as the layers of a copy of the document.
     let mut art = d.clone();
     let symbols = d.symbols.iter().map(|s| Arc::new(Node::group(s.art.id, vec![s.art.clone()])));
-    let patterns = d.patterns.iter().map(|p| Arc::new(Node::group(vectorcraft_doc::NodeId(0), p.art.clone())));
+    let patterns = d.patterns.iter().map(|p| Arc::new(Node::group(vectorwaraq_doc::NodeId(0), p.art.clone())));
     art.layers = symbols.chain(patterns).collect();
     // The copy keeps what baking adds to the document (the images color adjustments make).
-    let Some(mut out) = vectorcraft_effects::bake_document(&art) else { return baked };
+    let Some(mut out) = vectorwaraq_effects::bake_document(&art) else { return baked };
     let layers = std::mem::replace(&mut out.layers, d.layers.clone());
     let mut members = layers.iter().map(|l| l.children().cloned().unwrap_or_default());
     for s in out.symbols.iter_mut() {
@@ -498,8 +498,8 @@ fn baked_masks(doc: &Document) -> Option<Document> {
         }
         // Each art baked as a layer of a copy of the document, as [`baked_art`] bakes symbols.
         let mut copy = d.clone();
-        copy.layers = arts.iter().map(|a| Arc::new(Node::group(vectorcraft_doc::NodeId(0), vec![a.clone()]))).collect();
-        let Some(mut next) = vectorcraft_effects::bake_document(&copy) else { break };
+        copy.layers = arts.iter().map(|a| Arc::new(Node::group(vectorwaraq_doc::NodeId(0), vec![a.clone()]))).collect();
+        let Some(mut next) = vectorwaraq_effects::bake_document(&copy) else { break };
         let layers = std::mem::replace(&mut next.layers, d.layers.clone());
         let mut baked = layers.iter().map(|l| l.children().and_then(|c| c.first().cloned()));
         for l in next.layers.iter_mut() {
@@ -526,14 +526,14 @@ fn baked_masks(doc: &Document) -> Option<Document> {
 }
 
 /// Does [`baked_masks`] bake the art of mask `m` in this round?
-fn bakes_mask_art(m: &vectorcraft_doc::OpacityMask, done: &HashSet<vectorcraft_doc::NodeId>) -> bool {
-    !done.contains(&m.art.id) && vectorcraft_effects::needs_bake(&m.art)
+fn bakes_mask_art(m: &vectorwaraq_doc::OpacityMask, done: &HashSet<vectorwaraq_doc::NodeId>) -> bool {
+    !done.contains(&m.art.id) && vectorwaraq_effects::needs_bake(&m.art)
 }
 
 /// The art of the opacity masks in `n` that [`baked_masks`] bakes in this round, in the order
 /// [`with_baked_masks`] puts them back: a mask's art before the object's members, and the masks
 /// inside art that isn't baked.
-fn mask_arts(n: &Node, done: &HashSet<vectorcraft_doc::NodeId>, out: &mut Vec<Arc<Node>>) {
+fn mask_arts(n: &Node, done: &HashSet<vectorwaraq_doc::NodeId>, out: &mut Vec<Arc<Node>>) {
     if let Some(m) = n.extras().mask.as_ref() {
         if bakes_mask_art(m, done) {
             out.push(m.art.clone());
@@ -548,7 +548,7 @@ fn mask_arts(n: &Node, done: &HashSet<vectorcraft_doc::NodeId>, out: &mut Vec<Ar
 
 /// `n` with the art of its opacity masks taken from `baked` in the order [`mask_arts`] lists it;
 /// `None` when nothing in it changes.
-fn with_baked_masks(n: &Arc<Node>, done: &HashSet<vectorcraft_doc::NodeId>, baked: &mut dyn Iterator<Item = Option<Arc<Node>>>) -> Option<Arc<Node>> {
+fn with_baked_masks(n: &Arc<Node>, done: &HashSet<vectorwaraq_doc::NodeId>, baked: &mut dyn Iterator<Item = Option<Arc<Node>>>) -> Option<Arc<Node>> {
     let art =
         n.extras().mask.as_ref().and_then(|m| if bakes_mask_art(m, done) { baked.next().flatten() } else { with_baked_masks(&m.art, done, baked) });
     let members: Vec<Option<Arc<Node>>> = n.children().map(|c| c.iter().map(|c| with_baked_masks(c, done, baked)).collect()).unwrap_or_default();
@@ -611,7 +611,7 @@ fn canvas_scale(doc: &Document) -> f64 {
 /// The strokes and effects of `n` and of what it holds, `k` times as large.
 fn scale_strokes(n: &mut Node, k: f64) {
     n.appearance.scale_strokes(k);
-    n.appearance.scale_effects(k, vectorcraft_effects::scale_effect);
+    n.appearance.scale_effects(k, vectorwaraq_effects::scale_effect);
     if let Some(mask) = n.extras_if_any().and_then(|e| e.mask.as_mut()) {
         scale_strokes(Arc::make_mut(&mut mask.art), k);
     }
@@ -640,7 +640,7 @@ fn header(doc: &Document, o: &AiEditingOptions, w: &Writer, art: Rect, first: Re
     let _ = writeln!(s, "%%For: {} ()", ps::bytes(doc.metadata.author.as_bytes()));
     let _ = writeln!(s, "%%Title: {}", ps::bytes(o.title.as_bytes()));
     if let Some(t) = o.created {
-        let [y, mo, d, h, mi, _] = vectorcraft_doc::metadata::civil(t);
+        let [y, mo, d, h, mi, _] = vectorwaraq_doc::metadata::civil(t);
         let _ = writeln!(s, "%%CreationDate: ({mo}/{d}/{y:04}) ({h:02}:{mi:02})");
     }
     let _ = writeln!(s, "%%Canvassize: {CANVAS_SIZE}");
@@ -675,7 +675,7 @@ fn header(doc: &Document, o: &AiEditingOptions, w: &Writer, art: Rect, first: Re
     let _ = writeln!(s, "%AI5_ArtSize: {ART_SIZE} {ART_SIZE}");
     let _ = writeln!(s, "%AI5_RulerUnits: {}", ruler_units(doc.units));
     let _ = writeln!(s, "%AI24_LargeCanvasScale: {}", ps::num(scale));
-    let model = if doc.color_mode == vectorcraft_doc::ColorMode::Cmyk { 2 } else { 1 };
+    let model = if doc.color_mode == vectorwaraq_doc::ColorMode::Cmyk { 2 } else { 1 };
     let _ = writeln!(s, "%AI9_ColorModel: {model}");
     let _ = writeln!(s, "%AI5_ArtFlags: {ART_FLAGS}");
     let _ = writeln!(s, "%AI5_TargetResolution: {TARGET_RESOLUTION}");
@@ -685,7 +685,7 @@ fn header(doc: &Document, o: &AiEditingOptions, w: &Writer, art: Rect, first: Re
     if !views.is_empty() {
         let _ = writeln!(s, "%AI5_OpenViewLayers: {views}");
     }
-    // Gridlines and subdivisions (§2.1.1, Table 6): in back, lines, in VectorCraft's grid gray.
+    // Gridlines and subdivisions (§2.1.1, Table 6): in back, lines, in VectorWaraq's grid gray.
     let (space, subdiv) = (ps::num(doc.grid.spacing), doc.grid.subdivisions);
     let gray = ps::num(GRID_GRAY);
     let _ = writeln!(s, "%AI7_GridSettings: {space} {subdiv} {space} {subdiv} 1 0 {gray} {gray} {gray} {gray} {gray} {gray}");

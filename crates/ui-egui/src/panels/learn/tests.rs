@@ -2,22 +2,22 @@ use std::collections::HashSet;
 
 use egui::accesskit::{Node, Role, Toggled};
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::{ID, Practice, Tab, View, catalog, samples, show, visible};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::tests_labels::painted_text;
 
 const SCREEN: egui::Rect = egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1400.0, 800.0));
 
 /// An app in a window of its own.
-fn app() -> VectorcraftApp {
+fn app() -> VectorwaraqApp {
     crate::i18n::set_current(crate::i18n::Lang::EN);
-    crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()))
+    crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()))
 }
 
 /// One frame of `draw` with screen-reader nodes on, given the app's frame input as the hosts give it → the nodes.
-fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui::Event>, draw: fn(&mut VectorcraftApp, &mut egui::Ui)) -> Vec<Node> {
+fn frame(app: &mut VectorwaraqApp, ctx: &egui::Context, events: Vec<egui::Event>, draw: fn(&mut VectorwaraqApp, &mut egui::Ui)) -> Vec<Node> {
     let out = crate::testing::part_frame(app, ctx, egui::RawInput { events, screen_rect: Some(SCREEN), ..Default::default() }, draw);
     out.platform_output.accesskit_update.map(|u| u.nodes.into_iter().map(|(_, n)| n).collect()).unwrap_or_default()
 }
@@ -34,7 +34,7 @@ fn center_where(nodes: &[Node], pick: impl Fn(&str) -> bool) -> Option<egui::Pos
 }
 
 /// Click the node labeled `name` in the nodes `run` gives for a frame with the events it is passed.
-fn click_with(app: &mut VectorcraftApp, name: &str, mut run: impl FnMut(&mut VectorcraftApp, Vec<egui::Event>) -> Vec<Node>) {
+fn click_with(app: &mut VectorwaraqApp, name: &str, mut run: impl FnMut(&mut VectorwaraqApp, Vec<egui::Event>) -> Vec<Node>) {
     run(app, vec![]);
     let at = center(&run(app, vec![]), name).unwrap_or_else(|| panic!("{name} is drawn"));
     let press = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
@@ -43,22 +43,22 @@ fn click_with(app: &mut VectorcraftApp, name: &str, mut run: impl FnMut(&mut Vec
 }
 
 /// Click the node labeled `name` in what `draw` draws.
-fn click(app: &mut VectorcraftApp, ctx: &egui::Context, name: &str, draw: fn(&mut VectorcraftApp, &mut egui::Ui)) {
+fn click(app: &mut VectorwaraqApp, ctx: &egui::Context, name: &str, draw: fn(&mut VectorwaraqApp, &mut egui::Ui)) {
     click_with(app, name, |app, events| frame(app, ctx, events, draw));
 }
 
 /// One frame of the whole app with `events`: the shell draws the app bar and applies the panels' toggles.
-fn shell_frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui::Event>) -> Vec<Node> {
+fn shell_frame(app: &mut VectorwaraqApp, ctx: &egui::Context, events: Vec<egui::Event>) -> Vec<Node> {
     frame(app, ctx, events, |app, ui| app.ui(ui))
 }
 
 /// Hide the panels as Tab does: `window.dock`, applied by one shell frame.
-fn hide_panels(app: &mut VectorcraftApp, ctx: &egui::Context) {
+fn hide_panels(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     app.run("window.dock", json!({})).unwrap();
     shell_frame(app, ctx, vec![]);
 }
 
-fn shown(app: &VectorcraftApp) -> bool {
+fn shown(app: &VectorwaraqApp) -> bool {
     crate::panel_docking::showing(&app.ui, ID)
 }
 
@@ -79,7 +79,7 @@ fn the_catalog_is_valid() {
                 assert!(step.text.ends_with('.'), "{}: {:?}", tutorial.id, step.text);
                 let brackets = step.text.matches(['[', ']']).count();
                 if let Some(tool) = step.tool {
-                    let info = vectorcraft_tools::catalog::tool_info(tool);
+                    let info = vectorwaraq_tools::catalog::tool_info(tool);
                     assert!(info.is_some(), "{}: no tool {tool}", tutorial.id);
                     // The step's link names the tool it locates, once.
                     let name = step.tool_name().map(|(_, name, _)| name);
@@ -94,7 +94,7 @@ fn the_catalog_is_valid() {
                 }
                 if let Some(cmd) = step.command {
                     let known =
-                        crate::menus::UI_COMMANDS.iter().any(|c| c.0 == cmd) || vectorcraft_engine::cmd::command_specs().iter().any(|c| c.id == cmd);
+                        crate::menus::UI_COMMANDS.iter().any(|c| c.0 == cmd) || vectorwaraq_engine::cmd::command_specs().iter().any(|c| c.id == cmd);
                     assert!(known, "{}: no command {cmd}", tutorial.id);
                 }
             }
@@ -103,7 +103,7 @@ fn the_catalog_is_valid() {
 }
 
 /// The command and params of Window › Learn.
-fn window_learn(app: &VectorcraftApp) -> (String, serde_json::Value) {
+fn window_learn(app: &VectorwaraqApp) -> (String, serde_json::Value) {
     let entry = crate::menus::menu_entries(app).into_iter().find(|e| e.path == ["Window"] && e.label == "Learn").expect("Window › Learn");
     (entry.command.expect("Window › Learn runs a command"), entry.params)
 }
@@ -180,7 +180,7 @@ fn every_tutorial_has_its_own_readable_sample() {
     for (id, svg) in samples::SAMPLES {
         assert!(svg.len() <= samples::MAX_SAMPLE_BYTES, "{id}: {} bytes", svg.len());
         assert!(texts.insert(*svg), "{id} reuses another tutorial's sample");
-        let loaded = vectorcraft_engine::cmd::fileio::load(&format!("{id}.svg"), svg.as_bytes()).unwrap_or_else(|e| panic!("{id}: {e}"));
+        let loaded = vectorwaraq_engine::cmd::fileio::load(&format!("{id}.svg"), svg.as_bytes()).unwrap_or_else(|e| panic!("{id}: {e}"));
         assert!(loaded.warnings.is_empty(), "{id}: {:?}", loaded.warnings);
         let mut art = 0;
         loaded.doc.walk(|n| art += usize::from(!n.is_layer()));
@@ -384,7 +384,7 @@ fn the_tabs_rows_and_back_run_their_commands() {
     let mut app = app();
     let ctx = app.ui_ctx.clone().expect("a window");
     let (skill, tutorial) = catalog::tutorial("gradient").unwrap();
-    let press = |app: &mut VectorcraftApp, name: &str, view: View| {
+    let press = |app: &mut VectorwaraqApp, name: &str, view: View| {
         app.run("window.learn", json!({"show": false})).unwrap();
         assert!(!shown(app));
         click(app, &ctx, name, show);
@@ -437,7 +437,7 @@ fn enter_on_the_tutorial_opened_before_opens_it_again() {
     click(&mut app, &ctx, tutorial.title, show);
     assert_eq!(app.ui.learn, opened, "a click opens it");
     click(&mut app, &ctx, "Back", show);
-    let focused = |app: &mut VectorcraftApp, events| {
+    let focused = |app: &mut VectorwaraqApp, events| {
         let input = egui::RawInput { events, screen_rect: Some(SCREEN), ..Default::default() };
         let update = crate::testing::part_frame(app, &ctx, input, show).platform_output.accesskit_update?;
         update.nodes.into_iter().find(|(id, _)| *id == update.focus).and_then(|(_, n)| n.label().map(str::to_owned))
@@ -495,7 +495,7 @@ fn learn_tab_and_learn_skill_reject_a_missing_or_unknown_value() {
 }
 
 /// The Pen tutorial's steps, as the panel shows them.
-fn pen_paths(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+fn pen_paths(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
     app.ui.learn = View { tab: Tab::Skills, skill: Some("draw"), tutorial: Some("pen-paths") };
     show(app, ui);
 }
@@ -522,7 +522,7 @@ fn a_tool_name_in_a_step_is_a_link_that_locates_the_tool() {
 #[test]
 fn learn_locate_tool_rejects_a_missing_or_unknown_tool() {
     let mut app = app();
-    // PLAN: assumed `crate::toolbar::set_shown(app: &mut VectorcraftApp, shown: bool)` and `crate::toolbar::shown(ui: &UiState) -> bool` (ch.P4, chrome-w10).
+    // PLAN: assumed `crate::toolbar::set_shown(app: &mut VectorwaraqApp, shown: bool)` and `crate::toolbar::shown(ui: &UiState) -> bool` (ch.P4, chrome-w10).
     crate::toolbar::set_shown(&mut app, false);
     for (params, error) in [
         (json!({}), "tool (a tool id) is required"),
@@ -560,7 +560,7 @@ fn pen_step(i: usize) -> String {
 }
 
 /// The check boxes of what `draw` draws, from the top, as (enabled, checked).
-fn check_boxes(app: &mut VectorcraftApp, ctx: &egui::Context, draw: fn(&mut VectorcraftApp, &mut egui::Ui)) -> Vec<(bool, bool)> {
+fn check_boxes(app: &mut VectorwaraqApp, ctx: &egui::Context, draw: fn(&mut VectorwaraqApp, &mut egui::Ui)) -> Vec<(bool, bool)> {
     let nodes = frame(app, ctx, vec![], draw);
     let mut boxes: Vec<&Node> = nodes.iter().filter(|n| n.role() == Role::CheckBox).collect();
     boxes.sort_by(|a, b| a.bounds().map_or(0.0, |r| r.y0).total_cmp(&b.bounds().map_or(0.0, |r| r.y0)));
@@ -616,7 +616,7 @@ fn finishing_tutorials_fills_their_skill_s_ring_and_count() {
         }
     }
     // Every named node as (name, description): a skill row's count is in its description.
-    let values = |app: &mut VectorcraftApp, view: View| {
+    let values = |app: &mut VectorwaraqApp, view: View| {
         app.ui.learn = view;
         let nodes = frame(app, &ctx, vec![], show);
         nodes.iter().filter_map(|n| Some((n.label()?.to_string(), n.description().map(str::to_string)))).collect::<Vec<_>>()
@@ -727,7 +727,7 @@ fn reset_progress_clears_only_the_progress() {
 }
 
 /// The UI state after its preferences are saved and read again, as at the next start.
-fn restarted(app: &VectorcraftApp) -> crate::state::UiState {
+fn restarted(app: &VectorwaraqApp) -> crate::state::UiState {
     let bytes = serde_json::to_vec(&app.ui).unwrap();
     crate::state::UiState::read_preferences(&bytes).expect("the preferences read").ui.sanitized()
 }

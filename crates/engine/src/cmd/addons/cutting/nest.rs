@@ -11,9 +11,9 @@ mod tests;
 use std::collections::VecDeque;
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind, Scaling};
-use vectorcraft_geom::{Affine, Point, Rect, Vec2};
-use vectorcraft_render::effects;
+use vectorwaraq_doc::{Document, Node, NodeId, NodeKind, Scaling};
+use vectorwaraq_geom::{Affine, Point, Rect, Vec2};
+use vectorwaraq_render::effects;
 
 use super::super::super::edit::selected_roots_to_transform;
 use super::super::super::object::{keep_compound_aligned, transform_node, transform_patterns};
@@ -198,7 +198,7 @@ fn pack(boxes: &[Sizes], width: f64, height: f64) -> Vec<Option<(f64, f64, bool)
 
 /// A quarter turn clockwise on the page about `c`.
 fn quarter_turn(c: Point) -> Affine {
-    Affine::translate(c.to_vec2()) * vectorcraft_geom::rotate_deg(90.0) * Affine::translate(-c.to_vec2())
+    Affine::translate(c.to_vec2()) * vectorwaraq_geom::rotate_deg(90.0) * Affine::translate(-c.to_vec2())
 }
 
 fn finite(r: &Rect) -> bool {
@@ -207,13 +207,13 @@ fn finite(r: &Rect) -> bool {
 
 /// The box `id` is packed by: with `preview`, its visual bounds with geometry effects
 /// ([`effects::preview::bounds_of`]) and the reach of its raster effects, such as shadows, glows
-/// and blurs ([`vectorcraft_render::drawn_bounds`]); else its geometric bounds.
-fn measure(d: &vectorcraft_doc::Document, id: NodeId, preview: bool) -> Option<Rect> {
+/// and blurs ([`vectorwaraq_render::drawn_bounds`]); else its geometric bounds.
+fn measure(d: &vectorwaraq_doc::Document, id: NodeId, preview: bool) -> Option<Rect> {
     let b = effects::preview::bounds_of(d, &[id], preview).filter(finite)?;
     if !preview {
         return Some(b);
     }
-    match d.node(id).and_then(|n| vectorcraft_render::drawn_bounds(d, n)).filter(finite) {
+    match d.node(id).and_then(|n| vectorwaraq_render::drawn_bounds(d, n)).filter(finite) {
         Some(r) => Some(b.union(r)),
         None => Some(b),
     }
@@ -315,7 +315,7 @@ fn nest(s: &mut Session, p: &Value) -> Result<Value> {
     // pixel-aligned compound path keeps its orientation: turning it snaps the whole compound path
     // again, which would move the compound's other paths away from where they were measured.
     let turned: Vec<Option<(Affine, Rect)>> = if turn {
-        let mut t = vectorcraft_doc::Document::clone(&s.doc()?.doc);
+        let mut t = vectorwaraq_doc::Document::clone(&s.doc()?.doc);
         let xfs: Vec<Option<Affine>> = items.iter().map(|(id, r)| (!in_aligned_compound(&t, *id)).then(|| quarter_turn(r.center()))).collect();
         for ((id, _), xf) in items.iter().zip(&xfs) {
             if let (Some(xf), Some(n)) = (xf, t.node_mut(*id)) {

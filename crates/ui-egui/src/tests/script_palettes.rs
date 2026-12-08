@@ -3,21 +3,21 @@
 //! frame.
 
 use serde_json::json;
-use vectorcraft_engine::script::{UiEvent, UiKind, UiValue};
+use vectorwaraq_engine::script::{UiEvent, UiKind, UiValue};
 
 use super::script_dialogs::{app, is_open};
 use crate::dialogs::script_run::ScriptNotice;
 use crate::script_palettes::{self, PaletteWindow, with_palette};
-use crate::{VectorcraftApp, menus, script_runs};
+use crate::{VectorwaraqApp, menus, script_runs};
 
 const TOOLS: &str = "#targetengine tools\nvar p = new Window('palette', 'Tools'); var go = p.add('button', undefined, 'Go'); \
                      go.onClick = function () { vc.log('clicked'); }; p.show();";
 
-fn start(app: &mut VectorcraftApp, source: &str) {
+fn start(app: &mut VectorwaraqApp, source: &str) {
     menus::run_ui_command(app, "ui.runScript", &json!({"source": source, "name": "p.js"})).unwrap().unwrap();
 }
 
-fn run_to_end(app: &mut VectorcraftApp) {
+fn run_to_end(app: &mut VectorwaraqApp) {
     for _ in 0..10_000 {
         if !app.session.script_running() {
             return;
@@ -28,7 +28,7 @@ fn run_to_end(app: &mut VectorcraftApp) {
 }
 
 /// Runs `source`, then follows its palettes into the dialog host. → the first palette's id.
-fn shown(app: &mut VectorcraftApp, source: &str) -> u64 {
+fn shown(app: &mut VectorwaraqApp, source: &str) -> u64 {
     start(app, source);
     run_to_end(app);
     follow(app);
@@ -36,14 +36,14 @@ fn shown(app: &mut VectorcraftApp, source: &str) -> u64 {
 }
 
 /// The frame's follow of the session's palettes into the dialog host.
-fn follow(app: &mut VectorcraftApp) {
+fn follow(app: &mut VectorwaraqApp) {
     let ctx = app.ui_ctx.clone().unwrap();
     script_palettes::show(app, &ctx);
 }
 
 /// One headless pass in which `f` runs. → how long until the pass asked for the next one;
 /// `Duration::MAX` when it asked for none.
-fn frame_delay(app: &mut VectorcraftApp, mut f: impl FnMut(&mut VectorcraftApp, &egui::Context)) -> std::time::Duration {
+fn frame_delay(app: &mut VectorwaraqApp, mut f: impl FnMut(&mut VectorwaraqApp, &egui::Context)) -> std::time::Duration {
     let ctx = app.ui_ctx.clone().unwrap();
     let screen_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 800.0)));
     let out = crate::testing::part_frame(app, &ctx, egui::RawInput { screen_rect, ..Default::default() }, |app, ui| f(app, ui.ctx()));
@@ -51,11 +51,11 @@ fn frame_delay(app: &mut VectorcraftApp, mut f: impl FnMut(&mut VectorcraftApp, 
 }
 
 /// Runs passes of `f` until one asks for no frame at once. → whether one did.
-fn settle(app: &mut VectorcraftApp, mut f: impl FnMut(&mut VectorcraftApp, &egui::Context)) -> bool {
+fn settle(app: &mut VectorwaraqApp, mut f: impl FnMut(&mut VectorwaraqApp, &egui::Context)) -> bool {
     (0..10).any(|_| !frame_delay(app, &mut f).is_zero())
 }
 
-fn give(app: &VectorcraftApp, id: u64, event: UiEvent) {
+fn give(app: &VectorwaraqApp, id: u64, event: UiEvent) {
     with_palette(app, id, |w| w.give(event)).unwrap();
 }
 
@@ -127,7 +127,7 @@ fn a_click_on_a_palette_asks_for_the_frame_that_starts_its_run() {
 
 #[test]
 fn recorded_palette_events_keep_their_scopes_across_the_engine_handoff() {
-    use vectorcraft_engine::file_access::{AutomationRoots, confine, unconfined};
+    use vectorwaraq_engine::file_access::{AutomationRoots, confine, unconfined};
 
     let roots = AutomationRoots::new(&[&std::env::temp_dir()], &[]).unwrap().unwrap();
     for recorded_confined in [false, true] {
@@ -161,7 +161,7 @@ fn recorded_palette_events_keep_their_scopes_across_the_engine_handoff() {
 
 #[test]
 fn a_recorded_text_change_is_not_given_again_in_a_later_clicks_scope() {
-    use vectorcraft_engine::file_access::{AutomationRoots, confine, unconfined};
+    use vectorwaraq_engine::file_access::{AutomationRoots, confine, unconfined};
 
     let mut app = app();
     let id = shown(
@@ -196,7 +196,7 @@ fn a_recorded_text_change_is_not_given_again_in_a_later_clicks_scope() {
 
 #[test]
 fn a_typed_text_goes_to_the_script_in_the_scope_it_was_typed_in() {
-    use vectorcraft_engine::file_access::{AutomationRoots, confine, unconfined};
+    use vectorwaraq_engine::file_access::{AutomationRoots, confine, unconfined};
 
     let mut app = app();
     let id = shown(
@@ -227,7 +227,7 @@ fn a_typed_text_goes_to_the_script_in_the_scope_it_was_typed_in() {
 
 #[test]
 fn a_click_or_close_narrows_the_scope_of_the_draft_it_commits() {
-    use vectorcraft_engine::file_access::{AutomationRoots, confine, unconfined};
+    use vectorwaraq_engine::file_access::{AutomationRoots, confine, unconfined};
 
     let roots = AutomationRoots::new(&[&std::env::temp_dir()], &[]).unwrap().unwrap();
     for closing in [UiEvent::Click(2), UiEvent::Close] {
@@ -302,7 +302,7 @@ fn focus_loss_commits_a_restored_text_while_another_change_of_the_field_waits() 
     follow(&mut app);
     with_palette(&app, id, |w| w.type_text(1, "a")).unwrap();
     let ctx = app.ui_ctx.clone().unwrap();
-    let paint = |app: &mut VectorcraftApp, events: Vec<egui::Event>| {
+    let paint = |app: &mut VectorwaraqApp, events: Vec<egui::Event>| {
         let raw = egui::RawInput { events, ..Default::default() };
         crate::testing::part_frame(app, &ctx, raw, |app, ui| {
             with_palette(app, id, |w| w.paint(ui));
@@ -337,7 +337,7 @@ fn focus_loss_commits_a_restored_text_while_another_change_of_the_field_waits() 
 
 #[test]
 fn a_text_typed_in_two_scopes_goes_to_the_script_in_what_both_allow() {
-    use vectorcraft_engine::file_access::{AutomationRoots, confine, unconfined};
+    use vectorwaraq_engine::file_access::{AutomationRoots, confine, unconfined};
 
     let mut app = app();
     let id = shown(
@@ -360,7 +360,7 @@ fn a_text_typed_in_two_scopes_goes_to_the_script_in_what_both_allow() {
 
 #[test]
 fn a_click_in_the_pass_that_gives_a_text_runs_after_the_text() {
-    use vectorcraft_engine::file_access::{AutomationRoots, confine, unconfined};
+    use vectorwaraq_engine::file_access::{AutomationRoots, confine, unconfined};
 
     let mut app = app();
     let id = shown(
@@ -383,7 +383,7 @@ fn a_click_in_the_pass_that_gives_a_text_runs_after_the_text() {
 
 #[test]
 fn a_click_reported_before_a_text_commit_waits_in_the_texts_scope() {
-    use vectorcraft_engine::file_access::{AutomationRoots, confine, unconfined};
+    use vectorwaraq_engine::file_access::{AutomationRoots, confine, unconfined};
 
     let mut app = app();
     let id = shown(
@@ -414,7 +414,7 @@ fn a_click_reported_before_a_text_commit_waits_in_the_texts_scope() {
 
 #[test]
 fn a_pass_orders_changes_before_a_click_before_splitting_scopes() {
-    use vectorcraft_engine::file_access::{AutomationRoots, confine, unconfined};
+    use vectorwaraq_engine::file_access::{AutomationRoots, confine, unconfined};
 
     let mut app = app();
     let id = shown(
@@ -450,7 +450,7 @@ fn a_pass_orders_changes_before_a_click_before_splitting_scopes() {
 
 #[test]
 fn a_focus_loss_and_click_or_close_keep_another_drafts_scope_independent() {
-    use vectorcraft_engine::file_access::{AutomationRoots, confine, unconfined};
+    use vectorwaraq_engine::file_access::{AutomationRoots, confine, unconfined};
 
     let roots = AutomationRoots::new(&[&std::env::temp_dir()], &[]).unwrap().unwrap();
     for closing in [UiEvent::Click(3), UiEvent::Close] {
@@ -489,7 +489,7 @@ fn a_focus_loss_and_click_or_close_keep_another_drafts_scope_independent() {
 
 #[test]
 fn buffered_passes_keep_a_click_or_close_before_a_later_text_commit() {
-    use vectorcraft_engine::file_access::{AutomationRoots, confine, unconfined};
+    use vectorwaraq_engine::file_access::{AutomationRoots, confine, unconfined};
 
     let roots = AutomationRoots::new(&[&std::env::temp_dir()], &[]).unwrap().unwrap();
     for confined in [false, true] {
@@ -562,7 +562,7 @@ fn a_buffered_click_or_close_does_not_give_a_text_typed_after_it() {
 
 #[test]
 fn a_click_or_close_commits_drafts_in_dialog_order_across_scopes() {
-    use vectorcraft_engine::file_access::{AutomationRoots, confine, unconfined};
+    use vectorwaraq_engine::file_access::{AutomationRoots, confine, unconfined};
 
     let roots = AutomationRoots::new(&[&std::env::temp_dir()], &[]).unwrap().unwrap();
     for closing in [UiEvent::Click(3), UiEvent::Close] {
@@ -604,7 +604,7 @@ fn a_click_or_close_commits_drafts_in_dialog_order_across_scopes() {
 
 #[test]
 fn a_click_that_flushes_two_scopes_keeps_each_texts_scope() {
-    use vectorcraft_engine::file_access::{AutomationRoots, confine, unconfined};
+    use vectorwaraq_engine::file_access::{AutomationRoots, confine, unconfined};
 
     let mut app = app();
     let id = shown(
@@ -637,7 +637,7 @@ fn a_click_that_flushes_two_scopes_keeps_each_texts_scope() {
 
 #[test]
 fn a_pass_that_leaves_a_typed_text_as_it_was_keeps_its_scope() {
-    use vectorcraft_engine::file_access::{AutomationRoots, confine, unconfined};
+    use vectorwaraq_engine::file_access::{AutomationRoots, confine, unconfined};
 
     let mut app = app();
     let id = shown(
@@ -660,7 +660,7 @@ fn a_pass_that_leaves_a_typed_text_as_it_was_keeps_its_scope() {
 
 #[test]
 fn a_text_given_at_enter_goes_to_the_script_in_the_scope_it_was_typed_in() {
-    use vectorcraft_engine::file_access::{AutomationRoots, confine, unconfined};
+    use vectorwaraq_engine::file_access::{AutomationRoots, confine, unconfined};
 
     let mut app = app();
     let id = shown(
@@ -706,7 +706,7 @@ fn a_click_waiting_behind_a_run_at_its_dialog_asks_for_no_frames() {
 }
 
 /// Runs the app's ticks until one asks for no later frame, at most five. → the last one's delay.
-fn settled_delay(app: &mut VectorcraftApp) -> std::time::Duration {
+fn settled_delay(app: &mut VectorwaraqApp) -> std::time::Duration {
     let mut delay = std::time::Duration::ZERO;
     for _ in 0..5 {
         delay = frame_delay(app, |app, ctx| app.tick(ctx));
@@ -748,7 +748,7 @@ fn a_given_text_stays_in_its_field_while_its_change_waits_for_a_run() {
     follow(&mut app);
     assert_eq!(app.session.script_palette_events_waiting(), 1, "the change waits for the run");
     follow(&mut app);
-    let shown = |app: &VectorcraftApp| with_palette(app, id, |w| w.shown_text(1)).flatten();
+    let shown = |app: &VectorwaraqApp| with_palette(app, id, |w| w.shown_text(1)).flatten();
     assert_eq!(shown(&app).as_deref(), Some("new"), "the field keeps the given text while its change waits");
     assert!(app.session.script_abandon());
     assert!(script_palettes::start_next(&mut app));
@@ -771,7 +771,7 @@ fn a_given_text_stays_in_its_field_while_its_change_waits_after_a_run_set_the_fi
     follow(&mut app);
     assert_eq!(app.session.script_palette_events_waiting(), 1, "the change waits for the run");
     assert!(app.session.script_abandon());
-    let shown = |app: &VectorcraftApp| with_palette(app, id, |w| w.shown_text(1)).flatten();
+    let shown = |app: &VectorwaraqApp| with_palette(app, id, |w| w.shown_text(1)).flatten();
     // Runs before the change's set the field to the given text, then to another one.
     for text in ["A", "B"] {
         start(&mut app, &format!("#targetengine fields\nt.text = '{text}';"));
@@ -964,7 +964,7 @@ fn a_click_given_before_a_run_removes_a_control_before_it_reaches_its_button() {
 
 #[test]
 fn a_typed_text_the_full_line_refuses_stays_in_its_field() {
-    use vectorcraft_engine::script::palettes::MAX_WAITING;
+    use vectorwaraq_engine::script::palettes::MAX_WAITING;
     let mut app = app();
     let source = format!(
         "#targetengine full\nvar p = new Window('palette'); var t = p.add('edittext', undefined, 'a'); \

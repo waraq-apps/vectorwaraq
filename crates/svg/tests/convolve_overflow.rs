@@ -8,8 +8,8 @@
 // Integration tests: unwrapping and panicking on failure is fine here, unlike in shipped code (AGENTS.md › Robustness).
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use vectorcraft_doc::NodeKind;
-use vectorcraft_svg::import;
+use vectorwaraq_doc::NodeKind;
+use vectorwaraq_svg::import;
 
 /// How many paths `svg` imports as: each file here holds one filtered rectangle.
 fn paths(svg: &str) -> usize {

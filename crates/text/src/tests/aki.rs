@@ -4,7 +4,7 @@
 use super::{area, db, point, serif, style};
 use crate::*;
 use kurbo::Shape;
-use vectorcraft_doc::{CharStyle, Justify};
+use vectorwaraq_doc::{CharStyle, Justify};
 
 /// Where glyph `byte` is drawn along a horizontal line.
 fn drawn_x(l: &TextLayout, byte: usize) -> f64 {

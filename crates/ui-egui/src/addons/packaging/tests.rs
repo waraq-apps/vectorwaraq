@@ -2,18 +2,18 @@ use std::sync::Arc;
 
 use egui::{Key, Modifiers};
 use serde_json::json;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::{CHECK, ID, SET_FOLD_ANGLE, SET_ROLE, follow_role, last_check, read_rows, rows, run_check, select_issue, show};
 use crate::i18n::LangExt as _;
 use crate::tests::panel_harness::Panel;
-use crate::{VectorcraftApp, menus};
+use crate::{VectorwaraqApp, menus};
 
 /// An app with two rectangles, nothing selected → (app, their ids).
-fn app() -> (VectorcraftApp, u64, u64) {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> (VectorwaraqApp, u64, u64) {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
-    let rect = |app: &mut VectorcraftApp, x: f64| {
+    let rect = |app: &mut VectorwaraqApp, x: f64| {
         app.run("shape.rectangle", json!({"x": x, "y": 20, "width": 40, "height": 40})).unwrap()["id"].as_u64().unwrap()
     };
     let (a, b) = (rect(&mut app, 20.0), rect(&mut app, 100.0));
@@ -22,7 +22,7 @@ fn app() -> (VectorcraftApp, u64, u64) {
 }
 
 /// The count of each role the panel's rows show.
-fn counts(app: &mut VectorcraftApp) -> Vec<(String, u64)> {
+fn counts(app: &mut VectorwaraqApp) -> Vec<(String, u64)> {
     rows(app).into_iter().map(|row| (row.0, row.3)).collect()
 }
 
@@ -53,10 +53,10 @@ fn role_swatches_shows_the_swatch_of_the_role_picked() {
 
 /// An app with a square blank cut on its outline, a crease across it and a cut line that stops
 /// inside it, nothing selected → (app, the cut line that stops).
-fn blank() -> (VectorcraftApp, u64) {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn blank() -> (VectorwaraqApp, u64) {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
-    let path = |app: &mut VectorcraftApp, d: &str| app.run("path.create", json!({ "d": d })).unwrap()["id"].as_u64().unwrap();
+    let path = |app: &mut VectorwaraqApp, d: &str| app.run("path.create", json!({ "d": d })).unwrap()["id"].as_u64().unwrap();
     let outline = path(&mut app, "M50 50 L250 50 L250 250 L50 250 Z");
     let crease = path(&mut app, "M50 150 L250 150");
     let slit = path(&mut app, "M100 50 L100 100");
@@ -134,7 +134,7 @@ fn a_finding_menu_selects_its_objects_and_restores_keyboard_focus_on_escape() {
     panel.secondary_click(&row);
     panel.frame();
     panel.click_menu_item("Select Affected Objects");
-    assert_eq!(panel.app().session.active().unwrap().selection.objects, [vectorcraft_doc::NodeId(slit)]);
+    assert_eq!(panel.app().session.active().unwrap().selection.objects, [vectorwaraq_doc::NodeId(slit)]);
 }
 
 #[test]
@@ -149,7 +149,7 @@ fn a_recheck_and_a_document_switch_dismiss_the_menu_and_an_objectless_finding_ca
     assert!(!panel.menu_item_enabled("Select Affected Objects"));
     panel.click_menu_item("Copy Finding");
     assert_eq!(panel.app().clipboard_out.as_deref(), Some(checked.issues[0].message.as_str()));
-    assert_eq!(panel.app().session.active().unwrap().selection.objects, [vectorcraft_doc::NodeId(a)]);
+    assert_eq!(panel.app().session.active().unwrap().selection.objects, [vectorwaraq_doc::NodeId(a)]);
 
     panel.secondary_click(&row);
     panel.frame();
@@ -243,7 +243,7 @@ fn the_panel_shows_the_selected_lines_fold_angle_and_what_reset_takes_away() {
     // Stored text that is not an angle: the field shows the role's angle, and Reset can still remove the text.
     app.session
         .edit("Test", |d, _| {
-            if let Some(n) = d.node_mut(vectorcraft_doc::NodeId(a)) {
+            if let Some(n) = d.node_mut(vectorwaraq_doc::NodeId(a)) {
                 n.edit_attrs(|at| {
                     at.data.retain(|(k, _)| k != "vc-fold-angle");
                     at.data.push(("vc-fold-angle".into(), "wide".into()));
@@ -261,7 +261,7 @@ fn the_panel_shows_the_selected_lines_fold_angle_and_what_reset_takes_away() {
     assert!(!text.contains("Fold Angle"), "{text}");
 }
 
-fn undo_len(app: &VectorcraftApp) -> usize {
+fn undo_len(app: &VectorwaraqApp) -> usize {
     app.session.active().unwrap().history.undo.len()
 }
 

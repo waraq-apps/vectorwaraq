@@ -2,19 +2,19 @@
 //! rule's other colors, `ui.colorWheel`'s `harmony` and `harmonyRule`, and the saved settings.
 
 use serde_json::json;
-use vectorcraft_color::Color;
-use vectorcraft_color::cms;
-use vectorcraft_color::harmony::{self, Harmony};
-use vectorcraft_engine::Session;
+use vectorwaraq_color::Color;
+use vectorwaraq_color::cms;
+use vectorwaraq_color::harmony::{self, Harmony};
+use vectorwaraq_engine::Session;
 
 use super::color_wheel::{Settings, View, display_hsb, harmony_rules};
 use super::tests_color_wheel::Panel;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::i18n::LangExt as _;
 
 /// An app with a selected rectangle filled with `fill`, its Color Wheel panel showing `rule`.
-fn app(fill: serde_json::Value, rule: &str) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app(fill: serde_json::Value, rule: &str) -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
     app.run("paint.setFill", json!({"color": fill})).unwrap();
@@ -22,7 +22,7 @@ fn app(fill: serde_json::Value, rule: &str) -> VectorcraftApp {
     app
 }
 
-fn fill(app: &VectorcraftApp) -> Color {
+fn fill(app: &VectorwaraqApp) -> Color {
     crate::panels::current_paints(app).0.color().expect("a solid fill")
 }
 
@@ -30,7 +30,7 @@ fn hsb(c: &Color) -> [f32; 3] {
     display_hsb(&cms::active(), c)
 }
 
-fn undo_len(app: &VectorcraftApp) -> usize {
+fn undo_len(app: &VectorwaraqApp) -> usize {
     app.session.doc().unwrap().history.undo.len()
 }
 
@@ -96,7 +96,7 @@ fn a_gray_markers_turn_from_its_hue() {
 /// outside the wheel's list.
 #[test]
 fn ui_color_wheel_sets_the_harmony_and_its_rule() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     let got = app.run("ui.colorWheel", json!({"harmony": true, "harmonyRule": "Split Complementary"})).unwrap();
     assert_eq!((got["harmony"].clone(), got["harmonyRule"].clone()), (json!(true), json!("splitComplementary")));
     let e = app.run("ui.colorWheel", json!({"harmony": "yes"})).unwrap_err();
@@ -118,7 +118,7 @@ fn ui_color_wheel_sets_the_harmony_and_its_rule() {
 /// translation keeps the key and the accepted values.
 #[test]
 fn ui_color_wheel_harmony_errors_are_translated() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     let flag = app.run("ui.colorWheel", json!({"harmony": 1})).unwrap_err();
     let rule = app.run("ui.colorWheel", json!({"harmonyRule": "shades"})).unwrap_err();
     for code in ["de", "ja"] {

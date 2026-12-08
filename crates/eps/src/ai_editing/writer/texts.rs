@@ -20,13 +20,13 @@ use std::fmt::Write;
 use std::sync::Arc;
 
 use kurbo::{ParamCurveArclen, PathSeg};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::text::MAX_AKI;
-use vectorcraft_doc::{
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::text::MAX_AKI;
+use vectorwaraq_doc::{
     AreaOptions, Burasagari, CharStyle, Document, FirstBaseline, Justify, Kinsoku, KinsokuShoriType, LineCap, LineJoin, Mojikumi, Node, NodeId,
     NodeKind, ParaDirection, ParaStyle, PathAlign, PathEffect, TextKind, TextObject, VerticalAlign,
 };
-use vectorcraft_geom::{Affine, PathData, Point};
+use vectorwaraq_geom::{Affine, PathData, Point};
 
 use crate::{ai_ops, ps};
 
@@ -273,7 +273,7 @@ fn within_reader(t: &TextObject, scale: f64) -> bool {
             && (s.stroke.is_none() || (s.stroke_width.is_finite() && s.stroke_width >= 0.0 && s.stroke_width / scale < 1e4))
     };
     let para_ok = |p: &ParaStyle| [p.left_indent, p.right_indent, p.first_line_indent, p.space_before, p.space_after].into_iter().all(length);
-    let max = vectorcraft_doc::AreaOptions::MAX_ROWS_COLUMNS;
+    let max = vectorwaraq_doc::AreaOptions::MAX_ROWS_COLUMNS;
     let area_ok = |o: &AreaOptions| {
         [o.gutter, o.row_gutter.unwrap_or(o.gutter), o.first_baseline_min].iter().all(|g| g.is_finite() && *g >= 0.0 && *g / scale <= 10_000.0)
             && o.rows <= max
@@ -317,7 +317,7 @@ fn joined(texts: &[&TextObject]) -> Option<(TextObject, bool)> {
     if whole.runs.is_empty() {
         whole.runs = texts.first()?.runs.clone();
     }
-    whole.set_paragraph_styles(vectorcraft_text::thread::story_paras(texts, &[]));
+    whole.set_paragraph_styles(vectorwaraq_text::thread::story_paras(texts, &[]));
     Some((whole, differs))
 }
 
@@ -344,7 +344,7 @@ fn plain(n: &Node) -> bool {
 }
 
 /// The area type of `doc` whose wrap shapes the reader of the editing data works out again as they
-/// are ([`vectorcraft_doc::text::resolve_wrap`], which the reader runs on what it reads): the
+/// are ([`vectorwaraq_doc::text::resolve_wrap`], which the reader runs on what it reads): the
 /// shapes are the ones the wrap objects above it give it now, and each of those objects is written
 /// as itself and read back with the same outline and options ([`wrap_source_held`]), in layers
 /// and groups written as they are ([`plain_containers`]). `styled`: the objects written with an
@@ -352,7 +352,7 @@ fn plain(n: &Node) -> bool {
 /// reader copies into them ([`crate::import::MAX_WRAP_WORK`]).
 pub(in crate::ai_editing) fn wraps_held(doc: &Document, styled: &HashMap<NodeId, Arc<Node>>) -> HashSet<NodeId> {
     let mut held = HashSet::new();
-    if vectorcraft_doc::text::wrap_work(doc) > crate::import::MAX_WRAP_WORK {
+    if vectorwaraq_doc::text::wrap_work(doc) > crate::import::MAX_WRAP_WORK {
         return held;
     }
     let mut plain_in = HashSet::new();
@@ -360,7 +360,7 @@ pub(in crate::ai_editing) fn wraps_held(doc: &Document, styled: &HashMap<NodeId,
         plain_containers(layer, true, styled, &mut plain_in);
     }
     let mut checked: HashMap<NodeId, bool> = HashMap::new();
-    vectorcraft_doc::text::wrap_sources(doc, |n, sources, shapes| {
+    vectorwaraq_doc::text::wrap_sources(doc, |n, sources, shapes| {
         let NodeKind::Text(t) = &n.kind else { return };
         if t.wrap.is_empty() || shapes != t.wrap || !plain_in.contains(&n.id) {
             return;
@@ -414,13 +414,13 @@ fn wrap_source_held(n: &Node, styled: &HashMap<NodeId, Arc<Node>>) -> bool {
 }
 
 /// Is `n` written as one object of its own kind that the reader reads back with the same outline
-/// ([`vectorcraft_doc::text::resolve_wrap`]): a path of one subpath, a compound path of visible
+/// ([`vectorwaraq_doc::text::resolve_wrap`]): a path of one subpath, a compound path of visible
 /// paths with two subpaths or more in all, each painted with no paint, a solid fill, a plain line of a solid color or both, or a
 /// group that doesn't clip of such paths, compound paths and groups (hidden ones too) without text
 /// wrap options of their own; each without effects, art style, opacity mask or graph
 /// ([`own_plain`]). Each subpath has two anchors or more.
 fn plain_wrap_art(n: &Node, styled: &HashMap<NodeId, Arc<Node>>) -> bool {
-    use vectorcraft_doc::AppearanceItem;
+    use vectorwaraq_doc::AppearanceItem;
     let solid = |p: &Paint| matches!(p, Paint::Solid { .. });
     let painted = || match super::visible_items(n).as_slice() {
         [] => true,
@@ -466,7 +466,7 @@ fn held_aki(v: f64) -> f64 {
 /// fonts already resolved.
 fn loses(t: &TextObject, fonts: &mut ResolvedFonts, links: &HashMap<LinkKey, Option<String>>) -> bool {
     // Small capitals are read back at Document Setup's default size.
-    let default_small_caps = vectorcraft_doc::DocSetup::default().small_caps_size;
+    let default_small_caps = vectorwaraq_doc::DocSetup::default().small_caps_size;
     // Is paint `p` held with its swatch link, by an art style ([`TextDoc::link`])?
     let linked = |p: &Paint| link_key(p).is_some_and(|k| matches!(links.get(&k), Some(Some(_))));
     // A run's style as the text document holds it: every other attribute at its default. A color
@@ -615,7 +615,7 @@ struct FontRecord {
 /// Font setting, clamped to the axis as layout clamps it); else its family and style as
 /// `family-style` (the family alone for Regular), the form the reader's `family_style` splits.
 fn font_name(st: &CharStyle) -> FontRecord {
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     // The face of that family and style (the font database gives a fallback face for others).
     let record = |name: String| FontRecord { name, truetype: false, design: vec![], version: String::new() };
     match db
@@ -682,7 +682,7 @@ fn font_kept(st: &CharStyle) -> bool {
     let record = font_name(st);
     let version = crate::import::record_version(&record.version);
     let (family, style, read) = crate::import::document_font(&record.name, version, None);
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let face = |family: &str, style: &str, version: Option<&str>| db.face_version(family, style, version).map(|f| f.id());
     family == st.font_family
         && style == st.font_style
@@ -712,7 +712,7 @@ impl FontKey {
 }
 
 /// What one style's font fields resolved to, each with the font database's generation
-/// ([`vectorcraft_text::FontDb::generation`]) when it was resolved.
+/// ([`vectorwaraq_text::FontDb::generation`]) when it was resolved.
 #[derive(Default)]
 struct Resolved {
     /// Its font record ([`font_name`]).
@@ -739,7 +739,7 @@ impl ResolvedFonts {
     /// The value `slot` holds for the font of style `st` when it was resolved in the font
     /// database's current generation, else `resolve(st)`, kept for later runs.
     fn get<T>(&mut self, st: &CharStyle, slot: fn(&mut Resolved) -> &mut Option<(u64, T)>, resolve: fn(&CharStyle) -> T) -> &T {
-        let now = vectorcraft_text::FontDb::global().generation();
+        let now = vectorwaraq_text::FontDb::global().generation();
         let held = slot(self.0.entry(FontKey::of(st)).or_default());
         #[cfg(test)]
         if RESOLVE_EACH_RUN.get() {
@@ -1521,8 +1521,8 @@ mod tests {
     /// resolved before the font database last changed is resolved again.
     #[test]
     fn resolved_fonts_are_the_fonts_resolved_for_each_run() {
-        use vectorcraft_text::test_fonts::{VARIABLE_FAMILY, variable_font};
-        vectorcraft_text::FontDb::global().add_font(variable_font().unwrap());
+        use vectorwaraq_text::test_fonts::{VARIABLE_FAMILY, variable_font};
+        vectorwaraq_text::FontDb::global().add_font(variable_font().unwrap());
         let font = |family: &str, style: &str, version: Option<&str>, axes: &[(&str, f64)]| CharStyle {
             font_family: family.into(),
             font_style: style.into(),
@@ -1554,7 +1554,7 @@ mod tests {
         }
         assert_eq!(fonts.0.len(), styles.len(), "each style's font fields are a key of their own");
         // What was resolved before the font database last changed is resolved again.
-        let stale = vectorcraft_text::FontDb::global().generation().wrapping_sub(1);
+        let stale = vectorwaraq_text::FontDb::global().generation().wrapping_sub(1);
         let wrong = FontRecord { name: "Wrong".into(), truetype: false, design: vec![], version: String::new() };
         for st in &styles {
             let held = fonts.0.entry(FontKey::of(st)).or_default();

@@ -108,7 +108,7 @@ fn quoted(p: &Path) -> String {
 }
 
 fn pages(path: &Path) -> Vec<(f64, f64)> {
-    let info = vectorcraft_pdf::info(&std::fs::read(path).unwrap(), None).unwrap();
+    let info = vectorwaraq_pdf::info(&std::fs::read(path).unwrap(), None).unwrap();
     info.pages.iter().map(|p| (p.width.round(), p.height.round())).collect()
 }
 
@@ -293,7 +293,7 @@ fn printers() -> Printers {
 
 /// The PDF pages a prepared job holds.
 fn job_pages(job: &PreparedPrint) -> usize {
-    vectorcraft_pdf::info(&job.pdf, None).unwrap().pages.len()
+    vectorwaraq_pdf::info(&job.pdf, None).unwrap().pages.len()
 }
 
 /// `app.printerList` gives a `Printer` for each printer the frontend listed, at most 256 of them,
@@ -380,7 +380,7 @@ fn print_to_a_printer_holds_the_job_until_the_run_ends() {
     // the rectangle the script added after the first job, and the first job's two copies do not.
     let paths = |job: &PreparedPrint| {
         let mut n = 0;
-        vectorcraft_pdf::import(&job.pdf).unwrap().walk(|c| n += usize::from(matches!(c.kind, vectorcraft_doc::NodeKind::Path { .. })));
+        vectorwaraq_pdf::import(&job.pdf).unwrap().walk(|c| n += usize::from(matches!(c.kind, vectorwaraq_doc::NodeKind::Path { .. })));
         n
     };
     assert_eq!(paths(&jobs[0]) % 2, 0, "two equal copies");
@@ -562,7 +562,7 @@ fn disabling_fit_preserves_other_base_scaling_modes() {
     let dir = data_folder(&mut s, &base);
     let boxes = |path: &Path| {
         let mut boxes = Vec::new();
-        vectorcraft_pdf::import(&std::fs::read(path).unwrap()).unwrap().walk(|node| {
+        vectorwaraq_pdf::import(&std::fs::read(path).unwrap()).unwrap().walk(|node| {
             if let Some(bounds) = node.path_data().and_then(|p| p.bounds()) {
                 boxes.push(bounds);
             }
@@ -805,10 +805,10 @@ fn one_assigned_scale_factor_keeps_the_saved_other() {
 
 /// The pixel sizes of the images in the PDF at `path`.
 fn image_sizes(path: &Path) -> Vec<(u32, u32)> {
-    let back = vectorcraft_pdf::import(&std::fs::read(path).unwrap()).unwrap();
+    let back = vectorwaraq_pdf::import(&std::fs::read(path).unwrap()).unwrap();
     let mut sizes = vec![];
     back.walk(|n| {
-        if let vectorcraft_doc::NodeKind::Image(im) = &n.kind {
+        if let vectorwaraq_doc::NodeKind::Image(im) = &n.kind {
             sizes.push((im.width, im.height));
         }
     });
@@ -892,8 +892,8 @@ fn assigned_job_and_scale_options_apply_over_the_saved_settings() {
     s.execute("artboard.setProps", &json!({"index": 1, "width": 150})).unwrap();
     let area_range = "o.jobOptions.printArea = PrintingBounds.ARTBOARDBOUNDS; o.jobOptions.artboardRange = '2';";
     assert_eq!(print(&mut s, "area-range.pdf", area_range), 1, "printArea with a range prints the range");
-    let info = vectorcraft_pdf::info(&std::fs::read(dir.join("area-range.pdf")).unwrap(), None).unwrap();
-    let trim = info.pages[0].boxes.iter().find(|(k, _)| *k == vectorcraft_pdf::CropTo::Trim).map(|(_, r)| *r).unwrap();
+    let info = vectorwaraq_pdf::info(&std::fs::read(dir.join("area-range.pdf")).unwrap(), None).unwrap();
+    let trim = info.pages[0].boxes.iter().find(|(k, _)| *k == vectorwaraq_pdf::CropTo::Trim).map(|(_, r)| *r).unwrap();
     assert_eq!((trim.width().round(), trim.height().round()), (150.0, 200.0), "the page is artboard 2");
     let scaled = "o.coordinateOptions.horizontalScale = 100; o.coordinateOptions.verticalScale = 100.0000000005;";
     assert!(print(&mut s, "scale.pdf", scaled) >= 1, "factors that differ by a tiny amount print unlinked");
@@ -915,8 +915,8 @@ fn an_assigned_position_replaces_a_placed_tile_origin() {
             &base,
             &format!("Folder.userData; var o = new PrintOptions(); o.jobOptions.file = new File({file}); {body} app.activeDocument.print(o);"),
         );
-        let info = vectorcraft_pdf::info(&std::fs::read(dir.join(name)).unwrap(), None).unwrap();
-        let b = info.pages[0].boxes.iter().find(|(k, _)| *k == vectorcraft_pdf::CropTo::Trim).map(|(_, r)| *r).unwrap();
+        let info = vectorwaraq_pdf::info(&std::fs::read(dir.join(name)).unwrap(), None).unwrap();
+        let b = info.pages[0].boxes.iter().find(|(k, _)| *k == vectorwaraq_pdf::CropTo::Trim).map(|(_, r)| *r).unwrap();
         [b.x0, b.y0, b.x1, b.y1].map(f64::round)
     };
     let top_left = "o.coordinateOptions.position = PrintPosition.TRANSLATETOPLEFT;";
@@ -939,7 +939,7 @@ fn option_groups_print_what_their_settings_print() {
     // decides its inks and the overprint option whether it keeps overprinting.
     s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
     s.execute("attributes.set", &json!({"overprintFill": true})).unwrap();
-    let profile = vectorcraft_color::cms::GENERIC_CMYK;
+    let profile = vectorwaraq_color::cms::GENERIC_CMYK;
     let saved =
         json!({"media": "letter", "autoRotate": false, "orientation": "portrait", "artboards": "range", "range": "1", "color": {"profile": profile}});
     s.execute("print.setup", &json!({"settings": saved})).unwrap();
@@ -998,7 +998,7 @@ fn option_groups_print_what_their_settings_print() {
     // PostScript leaves the printer profile out, so the intent is compared in PDF, by the art the
     // printed file opens as, which leaves out the file's date.
     let art = |name: &str| {
-        let doc = vectorcraft_pdf::import(&std::fs::read(dir.join(name)).unwrap()).unwrap();
+        let doc = vectorwaraq_pdf::import(&std::fs::read(dir.join(name)).unwrap()).unwrap();
         serde_json::to_string(&doc.layers).unwrap()
     };
     let perceptual = json!({"color": {"intent": "perceptual"}});

@@ -10,10 +10,10 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write;
 use std::sync::Arc;
 
-use craft_ps::write::{PathOps, push_path};
+use waraq_ps::write::{PathOps, push_path};
 use kurbo::{BezPath, Shape};
-use vectorcraft_text::FontFace;
-use vectorcraft_text::embed::Embedding;
+use vectorwaraq_text::FontFace;
+use vectorwaraq_text::embed::Embedding;
 
 use crate::ps;
 
@@ -96,7 +96,7 @@ impl FontJob {
     pub fn glyph(&mut self, id: u32, gid: u32, elements: usize) -> Option<(usize, f64)> {
         let i = self.face(id)?;
         let face = self.faces.get(i)?.face.clone();
-        if vectorcraft_text::FontDb::global().outline(&face, gid).elements().len() != elements {
+        if vectorwaraq_text::FontDb::global().outline(&face, gid).elements().len() != elements {
             return None;
         }
         if self.mode == PrintFonts::Resident && self.glyph_name(i, gid).is_none() {
@@ -114,7 +114,7 @@ impl FontJob {
         if let Some(i) = self.by_id.get(&id) {
             return self.faces.get(*i).filter(|f| f.shown).map(|_| *i);
         }
-        let face = vectorcraft_text::FontDb::global().face_by_id(id)?;
+        let face = vectorwaraq_text::FontDb::global().face_by_id(id)?;
         let name = display_name(&face);
         let shown = match (self.mode, face.embedding()) {
             (PrintFonts::Outlines, _) => false,
@@ -231,7 +231,7 @@ fn too_large(face: &FontFace, max: usize) -> String {
 /// to `s`, drawn from the face's outlines in its font units, y up. False, with nothing added to
 /// `s`, when its glyph procedures take more than `room` bytes.
 fn type3(s: &mut String, name: &str, face: &FontFace, gids: &[u32], room: usize) -> bool {
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let upem = face.units_per_em();
     let flip = kurbo::Affine::FLIP_Y;
     let mut procs = String::new();

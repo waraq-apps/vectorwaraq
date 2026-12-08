@@ -1,4 +1,4 @@
-//! The commands' parameter schemas ([`vectorcraft_apischema::ParamSchema`]) and the API level they
+//! The commands' parameter schemas ([`vectorwaraq_apischema::ParamSchema`]) and the API level they
 //! belong to.
 //!
 //! A command with a schema (`CommandSpec::schema`) has its params checked against it by
@@ -19,7 +19,7 @@
 use std::sync::OnceLock;
 
 use serde_json::Value;
-use vectorcraft_apischema::{ParamError, Problem};
+use vectorwaraq_apischema::{ParamError, Problem};
 
 use crate::cmd::params::unknown;
 use crate::cmd::{CommandSpec, bad, command_specs};
@@ -32,12 +32,12 @@ pub const API_VERSION: u32 = 4;
 pub const SCHEMA_HASHES: &[(u32, u64)] =
     &[(1, 0x9cdb_1087_7074_855c), (2, 0x0e31_5d96_7bc9_2653), (3, 0xffe0_58a3_2f0c_aa2a), (4, 0x1be4_be72_fe16_54c4)];
 
-/// The hash of every built-in command's schema ([`vectorcraft_apischema::hash`]).
+/// The hash of every built-in command's schema ([`vectorwaraq_apischema::hash`]).
 pub fn schema_hash() -> u64 {
-    vectorcraft_apischema::hash(command_specs().iter().filter_map(|c| Some((c.id, c.schema?))))
+    vectorwaraq_apischema::hash(command_specs().iter().filter_map(|c| Some((c.id, c.schema?))))
 }
 
-/// Each built-in schema that is wrong in itself, with why ([`vectorcraft_apischema::ParamSchema::definition_problem`]).
+/// Each built-in schema that is wrong in itself, with why ([`vectorwaraq_apischema::ParamSchema::definition_problem`]).
 /// Worked out once, the first time a command with a schema runs.
 fn definition_problems() -> &'static [(&'static str, String)] {
     static PROBLEMS: OnceLock<Vec<(&'static str, String)>> = OnceLock::new();
@@ -82,7 +82,7 @@ mod conformance;
 mod tests {
     use proptest::prelude::*;
     use serde_json::{Map, Value, json};
-    use vectorcraft_apischema::{Bound, Omitted, Param, ParamSchema, Type};
+    use vectorwaraq_apischema::{Bound, Omitted, Param, ParamSchema, Type};
 
     use super::conformance::{check_schema, instance_valid};
     use super::*;
@@ -251,7 +251,7 @@ mod tests {
     /// internal error: a color list at the nesting limit, where a color string still passes.
     #[test]
     fn a_value_nested_too_deeply_is_a_parameter_error() {
-        let levels = vectorcraft_apischema::MAX_DEPTH;
+        let levels = vectorwaraq_apischema::MAX_DEPTH;
         let ty = (0..levels).fold(Type::Color, |inner, _| Type::Array(Box::leak(Box::new(inner))));
         let params: &'static [Param] = Box::leak(Box::new([Param::new("fills", ty)]));
         let schema = ParamSchema::new(params, "");
@@ -349,7 +349,7 @@ mod tests {
         let s = Session::new();
         let all = s.commands();
         let grid = all.iter().find(|c| c.id == "view.transparencyGrid").and_then(|c| c.schema.clone()).unwrap();
-        assert_eq!(grid["$schema"], vectorcraft_apischema::DIALECT);
+        assert_eq!(grid["$schema"], vectorwaraq_apischema::DIALECT);
         assert_eq!(grid["properties"]["on"]["x-default"], "toggle");
         let listed = serde_json::to_value(all.iter().find(|c| c.id == "view.saved.new").unwrap()).unwrap();
         assert_eq!(listed["schema"]["required"], json!(["center", "zoom"]));
@@ -359,7 +359,7 @@ mod tests {
 
     /// The listing gives each command with a schema an `inputSchema`, the form an MCP tool's input
     /// schema takes: the same schema with the root `type` `"object"`, and every other keyword kept,
-    /// nested parameters, required names, defaults and VectorCraft's own fields included. A command
+    /// nested parameters, required names, defaults and VectorWaraq's own fields included. A command
     /// with no schema lists neither.
     #[test]
     fn engine_commands_list_an_input_schema_with_an_object_root() {
@@ -375,7 +375,7 @@ mod tests {
             with_schema += 1;
             let input = c.get("inputSchema").unwrap_or_else(|| panic!("{id} has no inputSchema"));
             assert_eq!(input["type"], "object", "{id}");
-            assert_eq!(input["$schema"], vectorcraft_apischema::DIALECT, "{id}");
+            assert_eq!(input["$schema"], vectorwaraq_apischema::DIALECT, "{id}");
             check_schema(input, id).unwrap_or_else(|e| panic!("{e}\n{input:#}"));
             assert!(!instance_valid(input, &Value::Null), "{id}: the arguments are an object");
             let without_type = |v: &Value| {

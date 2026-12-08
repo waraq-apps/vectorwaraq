@@ -4,7 +4,7 @@
 //! release to layers, reverse, template, others/all) are single undo steps.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{LayerColor, Node, NodeId, NodeKind};
+use vectorwaraq_doc::{LayerColor, Node, NodeId, NodeKind};
 
 use crate::*;
 
@@ -70,7 +70,7 @@ fn art_in_a_sublayer_is_selected_as_objects_not_the_sublayer() {
     let sel = s.doc().unwrap().selection.objects.clone();
     assert!(sel.contains(&a) && sel.contains(&g) && sel.contains(&c) && !sel.contains(&sub), "{sel:?}");
     // The Selection tool's click takes the object in the sublayer.
-    let h = vectorcraft_doc::hit::hit_test(&s.doc().unwrap().doc, vectorcraft_geom::Point::new(10.0, 10.0), Default::default()).unwrap();
+    let h = vectorwaraq_doc::hit::hit_test(&s.doc().unwrap().doc, vectorwaraq_geom::Point::new(10.0, 10.0), Default::default()).unwrap();
     assert_eq!(h.top_object(None), a);
     // Deleting it works (layers were skipped by Clear before).
     run(&mut s, "select.set", json!({"ids": [a.0]}));
@@ -299,7 +299,7 @@ fn layer_highlight_matches_a_search_of_the_rows_for_each_id() {
 /// Time `layer.highlight` against [`highlight_by_search`] on one layer of 20,000 paths: `set` of
 /// all of them, `add` of 10,000 already highlighted and `toggle` of one, 7 runs each, both checked
 /// to give the same rows and current layer.
-/// Run with `cargo test --release -p vectorcraft-engine --lib layer_highlight_timing -- --ignored --nocapture`.
+/// Run with `cargo test --release -p vectorwaraq-engine --lib layer_highlight_timing -- --ignored --nocapture`.
 #[test]
 #[ignore = "manual timing probe; wall-clock performance depends on machine load"]
 fn layer_highlight_timing() {

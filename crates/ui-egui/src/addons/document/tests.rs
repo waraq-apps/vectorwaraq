@@ -1,14 +1,14 @@
 use std::path::PathBuf;
 
 use serde_json::json;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::{BATCH_TRACE, EXPORT_ALL, SAVE_COPY};
 use crate::addons::dialogs::tests as host;
 use crate::tests::panel_harness::Panel as Harness;
 use crate::tests::picks::{poll, scripted};
-use crate::{VectorcraftApp, menus};
-use craft::host::PickKind;
+use crate::{VectorwaraqApp, menus};
+use waraq::host::PickKind;
 
 /// Whether the newest pick asked for is a folder.
 fn asked_for_folder(picker: &crate::tests::picks::Picker) -> bool {
@@ -23,14 +23,14 @@ fn folder(name: &str) -> PathBuf {
     dir
 }
 
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app
 }
 
 /// Click the Document Tools item `label`.
-fn click(app: &mut VectorcraftApp, label: &str) {
+fn click(app: &mut VectorwaraqApp, label: &str) {
     let entries = menus::menu_entries(app);
     let item = entries.iter().find(|e| e.path == ["Object", "Plug-ins", "Document Tools"] && e.label == label).expect(label);
     let (id, p) = menus::click_target(&item.label, item.command.as_deref().unwrap(), &item.params);
@@ -45,11 +45,11 @@ fn files(dir: &PathBuf) -> Vec<String> {
 fn save_a_timestamped_copy_writes_beside_the_document() {
     let dir = folder("beside");
     let mut app = app();
-    app.run("document.save", json!({"path": dir.join("card.vectorcraft")})).unwrap();
+    app.run("document.save", json!({"path": dir.join("card.vectorwaraq")})).unwrap();
     click(&mut app, "Save a Timestamped Copy");
     let names = files(&dir);
     assert_eq!(names.len(), 2, "{names:?}");
-    assert!(names.iter().any(|n| n.starts_with("card_20") && n.ends_with(".vectorcraft")), "{names:?}");
+    assert!(names.iter().any(|n| n.starts_with("card_20") && n.ends_with(".vectorwaraq")), "{names:?}");
     assert!(app.ui.status.starts_with("Saved "), "{}", app.ui.status);
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -58,11 +58,11 @@ fn save_a_timestamped_copy_writes_beside_the_document() {
 /// active artboard as their active one.
 #[test]
 fn ai_copies_name_the_views_active_artboard() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 60, "height": 40, "artboards": 3})).unwrap();
     app.sync_views();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap();
-    let opts = vectorcraft_engine::cmd::fileio::LoadOptions { native: false, ..Default::default() };
+    let opts = vectorwaraq_engine::cmd::fileio::LoadOptions { native: false, ..Default::default() };
     for (i, (cmd, artboard)) in [(SAVE_COPY, 2), (EXPORT_ALL, 1)].into_iter().enumerate() {
         let dir = folder(&format!("active-artboard-{i}"));
         if let Some(v) = app.view_mut() {
@@ -72,7 +72,7 @@ fn ai_copies_name_the_views_active_artboard() {
         let names = files(&dir);
         assert_eq!(names.len(), 1, "{cmd}: {names:?}");
         let bytes = std::fs::read(dir.join(&names[0])).unwrap();
-        let l = vectorcraft_engine::cmd::fileio::load_with("a.ai", &bytes, &opts).unwrap();
+        let l = vectorwaraq_engine::cmd::fileio::load_with("a.ai", &bytes, &opts).unwrap();
         assert!(l.editing_data && !l.restored, "{cmd}: {:?}", l.warnings);
         assert_eq!(l.doc.opened_artboard.and_then(|id| l.doc.artboards.iter().position(|a| a.id == id)), Some(artboard), "{cmd}");
         let _ = std::fs::remove_dir_all(&dir);
@@ -83,7 +83,7 @@ fn ai_copies_name_the_views_active_artboard() {
 /// document whose artboard changed in its view after the last command and that is not active.
 #[test]
 fn export_all_names_each_documents_active_artboard() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     for name in ["first", "second"] {
         app.run("file.new", json!({"width": 60, "height": 40, "artboards": 3, "name": name})).unwrap();
         app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap();
@@ -100,12 +100,12 @@ fn export_all_names_each_documents_active_artboard() {
     }
     let dir = folder("export-all-active-artboards");
     let r = app.run(EXPORT_ALL, json!({"folder": dir, "format": "ai"})).unwrap();
-    let opts = vectorcraft_engine::cmd::fileio::LoadOptions { native: false, ..Default::default() };
+    let opts = vectorwaraq_engine::cmd::fileio::LoadOptions { native: false, ..Default::default() };
     let written = r["files"].as_array().unwrap();
     assert_eq!(written.len(), 2, "{r}");
     for (f, artboard) in written.iter().zip([2, 1]) {
         let bytes = std::fs::read(f["path"].as_str().unwrap()).unwrap();
-        let l = vectorcraft_engine::cmd::fileio::load_with("a.ai", &bytes, &opts).unwrap();
+        let l = vectorwaraq_engine::cmd::fileio::load_with("a.ai", &bytes, &opts).unwrap();
         assert!(l.editing_data && !l.restored, "{:?}", l.warnings);
         assert_eq!(l.doc.opened_artboard.and_then(|id| l.doc.artboards.iter().position(|a| a.id == id)), Some(artboard), "{}", f["title"]);
     }
@@ -141,7 +141,7 @@ fn new_symbols_from_layers_and_convert_layers_to_symbols() {
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 30})).unwrap();
     app.run("layer.new", json!({"name": "Badges"})).unwrap();
     app.run("shape.ellipse", json!({"x": 100, "y": 10, "width": 40, "height": 40})).unwrap();
-    let symbols = |app: &VectorcraftApp| app.session.doc().unwrap().doc.symbols.iter().map(|s| s.name.clone()).collect::<Vec<_>>();
+    let symbols = |app: &VectorwaraqApp| app.session.doc().unwrap().doc.symbols.iter().map(|s| s.name.clone()).collect::<Vec<_>>();
     let before = symbols(&app).len();
     click(&mut app, "New Symbols from Layers");
     assert_eq!(symbols(&app).len(), before + 2);
@@ -152,7 +152,7 @@ fn new_symbols_from_layers_and_convert_layers_to_symbols() {
     assert!(
         doc.layers
             .iter()
-            .all(|l| matches!(l.children().unwrap()[..], [ref one] if matches!(one.kind, vectorcraft_doc::NodeKind::SymbolInstance { .. })))
+            .all(|l| matches!(l.children().unwrap()[..], [ref one] if matches!(one.kind, vectorwaraq_doc::NodeKind::SymbolInstance { .. })))
     );
 }
 
@@ -163,7 +163,7 @@ fn export_all_open_documents_writes_each_to_the_folder_picked() {
     let dir = folder("export-all");
     let mut app = app();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 40})).unwrap();
-    app.run("document.save", json!({"path": dir.join("card.vectorcraft")})).unwrap();
+    app.run("document.save", json!({"path": dir.join("card.vectorwaraq")})).unwrap();
     app.run("file.new", json!({"width": 200, "height": 100, "name": "card"})).unwrap();
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     let untitled = app.session.doc().unwrap().doc.title.clone();
@@ -186,7 +186,7 @@ fn export_all_open_documents_writes_each_to_the_folder_picked() {
     assert!(std::fs::read(out.join("card.pdf")).unwrap().starts_with(b"%PDF"));
     assert_eq!(app.session.active_index(), active, "the active document stays active");
     assert!(
-        app.session.documents().iter().all(|d| d.path.as_ref().is_none_or(|p| p.ends_with("card.vectorcraft"))),
+        app.session.documents().iter().all(|d| d.path.as_ref().is_none_or(|p| p.ends_with("card.vectorwaraq"))),
         "no document takes a copy's path"
     );
     assert!(app.ui.status.starts_with("Exported 3 documents"), "{}", app.ui.status);
@@ -214,7 +214,7 @@ fn batch_trace_folder_asks_for_both_folders() {
     std::fs::create_dir_all(&src).unwrap();
     image::RgbaImage::from_pixel(16, 16, image::Rgba([0, 0, 0, 255])).save(src.join("a.png")).unwrap();
     std::fs::write(src.join("b.png"), b"not a png").unwrap();
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     let picker = scripted(&mut app);
     let ctx = crate::testing::ui_context();
     click(&mut app, "Batch Trace Folder");
@@ -227,8 +227,8 @@ fn batch_trace_folder_asks_for_both_folders() {
     assert!(asked_for_folder(&picker));
     picker.answer(&[out.to_str().unwrap()]);
     poll(&mut app, &ctx);
-    assert!(out.join("a.vectorcraft").exists(), "{}", app.ui.status);
-    assert!(!out.join("b.vectorcraft").exists());
+    assert!(out.join("a.vectorwaraq").exists(), "{}", app.ui.status);
+    assert!(!out.join("b.vectorwaraq").exists());
     assert!(app.session.documents().is_empty(), "the images' documents are closed");
     let asked = picker.requests().len();
     let r = app.run(BATCH_TRACE, json!({})).unwrap();
@@ -241,8 +241,8 @@ fn batch_trace_folder_asks_for_both_folders() {
 }
 
 /// A window, a document of three 100 × 80 artboards with the second active, and a red fill.
-fn boards() -> VectorcraftApp {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+fn boards() -> VectorwaraqApp {
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 100, "height": 80, "artboards": 3})).unwrap();
     app.sync_views();
     if let Some(v) = app.view_mut() {
@@ -253,18 +253,18 @@ fn boards() -> VectorcraftApp {
 }
 
 /// The names of the document's top-level layers, bottom first.
-fn layer_names(app: &VectorcraftApp) -> Vec<String> {
+fn layer_names(app: &VectorwaraqApp) -> Vec<String> {
     app.session.doc().unwrap().doc.layers.iter().map(|l| l.display_name()).collect()
 }
 
 /// The bounds and fill of each object on the bottom layer.
-fn bottom_art(app: &VectorcraftApp) -> Vec<(vectorcraft_geom::Rect, vectorcraft_color::Paint)> {
+fn bottom_art(app: &VectorwaraqApp) -> Vec<(vectorwaraq_geom::Rect, vectorwaraq_color::Paint)> {
     let doc = &app.session.doc().unwrap().doc;
     let art = doc.layers[0].children().map(|c| c.to_vec()).unwrap_or_default();
     art.iter().map(|n| (n.geometric_bounds().unwrap(), n.appearance.fill_paint())).collect()
 }
 
-fn undo_len(app: &VectorcraftApp) -> usize {
+fn undo_len(app: &VectorwaraqApp) -> usize {
     app.session.doc().unwrap().history.undo.len()
 }
 
@@ -281,7 +281,7 @@ fn flood_fill_typed_layer_name_previews_and_ok_applies_one_step() {
     panel.type_text("Paper");
     panel.key(egui::Key::Tab, egui::Modifiers::NONE);
     panel.frame();
-    let red = vectorcraft_color::Paint::solid(vectorcraft_color::Color::from_hex("#ff0000").unwrap());
+    let red = vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::from_hex("#ff0000").unwrap());
     {
         let app = panel.app();
         assert_eq!(layer_names(&app)[0], "Paper", "the preview makes the typed layer at the bottom");
@@ -346,8 +346,8 @@ fn flood_fill_cancel_rolls_the_preview_back() {
 
 #[test]
 fn flood_fill_all_artboards_in_a_chosen_color() {
-    let srgb = std::sync::Arc::new(vectorcraft_color::cms::Cms::new(&Default::default()).unwrap());
-    vectorcraft_color::cms::with_active(srgb, || {
+    let srgb = std::sync::Arc::new(vectorwaraq_color::cms::Cms::new(&Default::default()).unwrap());
+    vectorwaraq_color::cms::with_active(srgb, || {
         let mut app = boards();
         click(&mut app, "Flood Fill Artboards…");
         let id = host::dialog_id(&app);
@@ -359,7 +359,7 @@ fn flood_fill_all_artboards_in_a_chosen_color() {
         assert_eq!(params, json!({"all": true, "color": [0.0, 0.0, 1.0], "layer": "Flood Fill"}));
         assert!(host::confirm(&app, id));
         host::frame(&mut app);
-        let blue = vectorcraft_color::Paint::solid(vectorcraft_color::Color::from_hex("#0000ff").unwrap());
+        let blue = vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::from_hex("#0000ff").unwrap());
         let artboards: Vec<_> = app.session.doc().unwrap().doc.artboards.iter().map(|a| (a.rect, blue.clone())).collect();
         assert_eq!(bottom_art(&app), artboards, "one rectangle per artboard, in the dialog's color");
     });
@@ -369,7 +369,7 @@ fn flood_fill_all_artboards_in_a_chosen_color() {
 /// color fills the artboards in the current fill's color.
 #[test]
 fn flood_fill_color_keeps_the_current_fill_in_a_non_srgb_working_space() {
-    use vectorcraft_color::{Color, cms};
+    use vectorwaraq_color::{Color, cms};
     let settings = cms::ColorSettings { rgb: cms::WIDE_GAMUT_RGB.into(), ..Default::default() };
     let wide = std::sync::Arc::new(cms::Cms::new(&settings).unwrap());
     cms::with_active(wide, || {
@@ -394,11 +394,11 @@ fn flood_fill_color_keeps_the_current_fill_in_a_non_srgb_working_space() {
 /// working components when Color is picked without editing the color.
 #[test]
 fn flood_fill_color_keeps_an_out_of_srgb_current_fill() {
-    use vectorcraft_color::cms;
+    use vectorwaraq_color::cms;
     let settings = cms::ColorSettings { rgb: cms::WIDE_GAMUT_RGB.into(), ..Default::default() };
     let wide = std::sync::Arc::new(cms::Cms::new(&settings).unwrap());
     cms::with_active(wide, || {
-        let shown = vectorcraft_color::Color::rgb(0.0, 1.0, 0.0).to_rgb();
+        let shown = vectorwaraq_color::Color::rgb(0.0, 1.0, 0.0).to_rgb();
         assert_ne!(super::working_rgb(shown), json!([0.0, 1.0, 0.0]), "{shown:?} does not convert back to the fill");
         let mut app = boards();
         app.run("paint.setFill", json!({"color": [0.0, 1.0, 0.0]})).unwrap();
@@ -413,7 +413,7 @@ fn flood_fill_color_keeps_an_out_of_srgb_current_fill() {
 /// In a CMYK document, an RGB current fill kept by picking Color without editing it stays RGB.
 #[test]
 fn flood_fill_color_keeps_an_rgb_current_fill_in_a_cmyk_document() {
-    use vectorcraft_color::Color;
+    use vectorwaraq_color::Color;
     let mut app = boards();
     app.run("file.documentColorMode", json!({"mode": "cmyk"})).unwrap();
     app.run("paint.setFill", json!({"color": [0.6, 0.5, 0.4], "keepModel": true})).unwrap();
@@ -493,7 +493,7 @@ fn flood_fill_current_fill_without_a_fill_keeps_the_dialog_open() {
 
 #[test]
 fn flood_fill_menu_dialog_is_refused_without_a_document() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     assert!(app.run("ui.menuDialog", json!({"command": super::FLOOD_FILL})).is_err(), "the command is off without a document");
     assert!(!app.any_dialog_open());
 }

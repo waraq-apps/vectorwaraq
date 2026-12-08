@@ -4,12 +4,12 @@
 //! ([`ask_missing_font_edit`]). Both texts are shown as given: callers translate their template
 //! before filling in a name, so the name is never translated.
 
-use craft::ui::dialog::{Alert, DialogHost, DialogId, DialogResult, HostedAlert, PromptChoice, StackDialog, StandardPrompt, StartupStage};
+use waraq::ui::dialog::{Alert, DialogHost, DialogId, DialogResult, HostedAlert, PromptChoice, StackDialog, StandardPrompt, StartupStage};
 use egui::Context;
 use serde_json::{Value, json};
-use vectorcraft_engine::file_access::ScopeHandle;
+use vectorwaraq_engine::file_access::ScopeHandle;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The key of a confirmation, and what the reply of a command that opened one says is pending.
 pub const KIND: &str = "confirm";
@@ -23,7 +23,7 @@ pub const REPLACE_FILES: &str = "replaceFiles";
 
 /// The key of the question a click or double-click asks before it edits type set in fonts that
 /// aren't available ([`ask_missing_font_edit`]).
-pub const MISSING_FONT_EDIT: &str = vectorcraft_tools::text::MISSING_FONT_EDIT;
+pub const MISSING_FONT_EDIT: &str = vectorwaraq_tools::text::MISSING_FONT_EDIT;
 
 /// Writes the `StackDialog` impl of a wrapper around `$inner` that forwards everything to it and
 /// answers `$key` as its id and key. `StandardPrompt` derives its id from the kind of question and
@@ -31,15 +31,15 @@ pub const MISSING_FONT_EDIT: &str = vectorcraft_tools::text::MISSING_FONT_EDIT;
 /// family's answer never takes another's.
 macro_rules! wrapped_dialog {
     ($wrapper:ident, $inner:ty, $key:expr) => {
-        impl ::craft::ui::dialog::StackDialog for $wrapper {
-            type Result = <$inner as ::craft::ui::dialog::StackDialog>::Result;
+        impl ::waraq::ui::dialog::StackDialog for $wrapper {
+            type Result = <$inner as ::waraq::ui::dialog::StackDialog>::Result;
 
-            fn id(&self) -> ::craft::ui::dialog::DialogId {
-                ::craft::ui::dialog::dialog_id($key)
+            fn id(&self) -> ::waraq::ui::dialog::DialogId {
+                ::waraq::ui::dialog::dialog_id($key)
             }
 
-            fn instance(&self) -> Option<::craft::ui::dialog::DialogId> {
-                <$inner as ::craft::ui::dialog::StackDialog>::instance(&self.0)
+            fn instance(&self) -> Option<::waraq::ui::dialog::DialogId> {
+                <$inner as ::waraq::ui::dialog::StackDialog>::instance(&self.0)
             }
 
             fn key(&self) -> Option<&str> {
@@ -49,33 +49,33 @@ macro_rules! wrapped_dialog {
             fn show(
                 &mut self,
                 ui: &mut ::egui::Ui,
-                stack: &::craft::ui::dialog::DialogStack,
-            ) -> Option<::craft::ui::dialog::DialogResult<Self::Result>> {
-                <$inner as ::craft::ui::dialog::StackDialog>::show(&mut self.0, ui, stack)
+                stack: &::waraq::ui::dialog::DialogStack,
+            ) -> Option<::waraq::ui::dialog::DialogResult<Self::Result>> {
+                <$inner as ::waraq::ui::dialog::StackDialog>::show(&mut self.0, ui, stack)
             }
 
             fn confirm(&mut self, ctx: &::egui::Context) -> Option<Self::Result> {
-                <$inner as ::craft::ui::dialog::StackDialog>::confirm(&mut self.0, ctx)
+                <$inner as ::waraq::ui::dialog::StackDialog>::confirm(&mut self.0, ctx)
             }
 
-            fn held_state(&self) -> Option<::craft::ui::dialog::HeldOk> {
-                <$inner as ::craft::ui::dialog::StackDialog>::held_state(&self.0)
+            fn held_state(&self) -> Option<::waraq::ui::dialog::HeldOk> {
+                <$inner as ::waraq::ui::dialog::StackDialog>::held_state(&self.0)
             }
 
             fn json_fields(&self) -> Option<::serde_json::Value> {
-                <$inner as ::craft::ui::dialog::StackDialog>::json_fields(&self.0)
+                <$inner as ::waraq::ui::dialog::StackDialog>::json_fields(&self.0)
             }
 
             fn set_json_field(&mut self, ctx: &::egui::Context, field: &str, value: ::serde_json::Value) -> Result<(), String> {
-                <$inner as ::craft::ui::dialog::StackDialog>::set_json_field(&mut self.0, ctx, field, value)
+                <$inner as ::waraq::ui::dialog::StackDialog>::set_json_field(&mut self.0, ctx, field, value)
             }
 
             fn cancelled(&mut self, ctx: &::egui::Context) {
-                <$inner as ::craft::ui::dialog::StackDialog>::cancelled(&mut self.0, ctx)
+                <$inner as ::waraq::ui::dialog::StackDialog>::cancelled(&mut self.0, ctx)
             }
 
-            fn preview_color(&mut self, key: &str, color: Option<::craft::theme::Srgba>) {
-                <$inner as ::craft::ui::dialog::StackDialog>::preview_color(&mut self.0, key, color)
+            fn preview_color(&mut self, key: &str, color: Option<::waraq::theme::Srgba>) {
+                <$inner as ::waraq::ui::dialog::StackDialog>::preview_color(&mut self.0, key, color)
             }
         }
     };
@@ -93,7 +93,7 @@ struct Asked {
     document: Option<DocumentOwner>,
     /// The automation roots in force when asked: the command runs under them.
     scope: ScopeHandle,
-    /// Automation asked ([`VectorcraftApp::automation_asked`]): the command runs as automation.
+    /// Automation asked ([`VectorwaraqApp::automation_asked`]): the command runs as automation.
     automated: bool,
 }
 
@@ -130,31 +130,31 @@ pub(crate) struct ReplaceFiles {
     pub(crate) params: Value,
     /// The automation roots in force when asked: the command runs again under them.
     pub(crate) scope: ScopeHandle,
-    /// Automation asked ([`VectorcraftApp::automation_asked`]): the command runs again as automation.
+    /// Automation asked ([`VectorwaraqApp::automation_asked`]): the command runs again as automation.
     pub(crate) automated: bool,
 }
 
 /// Ask `message` (with an optional `detail` line), both in the UI language; OK runs `command`
 /// with `params`.
-pub fn ask(app: &mut VectorcraftApp, message: &str, detail: &str, command: &str, params: Value) {
+pub fn ask(app: &mut VectorwaraqApp, message: &str, detail: &str, command: &str, params: Value) {
     ask_for(app, None, message, detail, command, params);
 }
 
 /// Ask about the active document. OK is valid only while that document is active.
-pub(crate) fn ask_in_document(app: &mut VectorcraftApp, message: &str, detail: &str, command: &str, params: Value) {
+pub(crate) fn ask_in_document(app: &mut VectorwaraqApp, message: &str, detail: &str, command: &str, params: Value) {
     if let Some(document) = app.session.active().map(|st| DocumentOwner { uid: st.uid, reverts: None }) {
         ask_for(app, Some(document), message, detail, command, params);
     }
 }
 
 /// Ask about items in the active document. Reverting its contents invalidates the approval.
-pub(crate) fn ask_in_document_contents(app: &mut VectorcraftApp, message: &str, detail: &str, command: &str, params: Value) {
+pub(crate) fn ask_in_document_contents(app: &mut VectorwaraqApp, message: &str, detail: &str, command: &str, params: Value) {
     if let Some(document) = app.session.active().map(|st| DocumentOwner { uid: st.uid, reverts: Some(st.reverts) }) {
         ask_for(app, Some(document), message, detail, command, params);
     }
 }
 
-fn ask_for(app: &mut VectorcraftApp, document: Option<DocumentOwner>, message: &str, detail: &str, command: &str, params: Value) {
+fn ask_for(app: &mut VectorwaraqApp, document: Option<DocumentOwner>, message: &str, detail: &str, command: &str, params: Value) {
     let Some(dialogs) = app.dialogs() else {
         app.status(format!("{message} (no window to ask in)"));
         return;
@@ -172,7 +172,7 @@ fn ask_for(app: &mut VectorcraftApp, document: Option<DocumentOwner>, message: &
 /// they close. While another dialog is open (the message comes from work in the background) it
 /// waits its turn instead of replacing it: neither what the user was doing there nor the message
 /// is lost.
-pub fn tell(app: &mut VectorcraftApp, message: &str, detail: &str) {
+pub fn tell(app: &mut VectorwaraqApp, message: &str, detail: &str) {
     let Some(dialogs) = app.dialogs() else {
         return;
     };
@@ -187,7 +187,7 @@ pub fn tell(app: &mut VectorcraftApp, message: &str, detail: &str) {
 
 /// [`tell`] over the open dialog `parent`, at once: the message shows above it, and `parent` shows again when the
 /// message closes.
-pub(crate) fn tell_over(app: &mut VectorcraftApp, parent: DialogId, message: &str, detail: &str) {
+pub(crate) fn tell_over(app: &mut VectorwaraqApp, parent: DialogId, message: &str, detail: &str) {
     let Some(dialogs) = app.dialogs() else {
         return;
     };
@@ -213,11 +213,11 @@ fn open_or_wait<D: StackDialog>(host: &mut DialogHost, dialog: D) {
 /// document `doc` (its uid) writes, which the save panel did not ask about (a file per artboard, a
 /// linked image). OK runs `command` with `params` again on that document, now replacing those
 /// files and `allowed` (those an earlier OK allowed); Cancel writes nothing.
-pub(crate) fn ask_replace_files(app: &mut VectorcraftApp, doc: u64, files: &[String], allowed: &[String], command: &str, params: Value) {
+pub(crate) fn ask_replace_files(app: &mut VectorwaraqApp, doc: u64, files: &[String], allowed: &[String], command: &str, params: Value) {
     let Some(dialogs) = app.dialogs() else {
         return;
     };
-    let name = |f: &String| vectorcraft_engine::cmd::fileio::file_name(f);
+    let name = |f: &String| vectorwaraq_engine::cmd::fileio::file_name(f);
     let first = files.first().map(name).unwrap_or_default();
     let prompt = StandardPrompt::replace_file(first, None).lines(files.iter().skip(1).map(|f| name(f).into())).tag(ReplaceFiles {
         doc,
@@ -239,7 +239,7 @@ pub(crate) fn ask_replace_files(app: &mut VectorcraftApp, doc: u64, files: &[Str
 /// not translated). OK starts the edit where the type was clicked; Cancel and Escape start nothing.
 /// While another dialog is open (a press sent with `ui.pointer` reaches the tool then), that dialog
 /// stays and the Type tool forgets the edit, as Cancel would.
-pub(crate) fn ask_missing_font_edit(app: &mut VectorcraftApp, p: &Value) {
+pub(crate) fn ask_missing_font_edit(app: &mut VectorwaraqApp, p: &Value) {
     let Some(token) = p.get("token").and_then(Value::as_u64) else {
         return;
     };
@@ -272,7 +272,7 @@ pub(crate) fn ask_missing_font_edit(app: &mut VectorcraftApp, p: &Value) {
 
 /// Give the Type tool the answer to [`ask_missing_font_edit`]'s question about the edit `token`
 /// names: with `ok` the edit starts at once; without, the tool forgets it.
-fn answer_missing_font_edit(app: &mut VectorcraftApp, token: u64, ok: bool) {
+fn answer_missing_font_edit(app: &mut VectorwaraqApp, token: u64, ok: bool) {
     app.session.set_tool_option("missingFontEdit", &json!({"token": token, "ok": ok}));
     if ok {
         let r = app.session.tool_poll(app.view_info(), false);
@@ -283,7 +283,7 @@ fn answer_missing_font_edit(app: &mut VectorcraftApp, token: u64, ok: bool) {
 /// Each frame: runs the command of a confirmation answered OK, and forgets the messages the user
 /// closed. The command runs after the host's lock is released and the question is closed, so a
 /// dialog the command opens stays open.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &Context) {
     let Some(dialogs) = app.dialogs() else {
         return;
     };
@@ -313,7 +313,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &Context) {
 
 /// Each frame: the Type tool's answer to the missing-fonts question. OK starts the edit; Cancel
 /// and every other way it closed make the tool forget it.
-pub(crate) fn pump_missing_font(app: &mut VectorcraftApp, _ctx: &Context) {
+pub(crate) fn pump_missing_font(app: &mut VectorwaraqApp, _ctx: &Context) {
     let Some(dialogs) = app.dialogs() else {
         return;
     };
@@ -327,7 +327,7 @@ pub(crate) fn pump_missing_font(app: &mut VectorcraftApp, _ctx: &Context) {
 
 /// The confirmation open now, if one is: its message and detail as shown, and the command OK runs.
 #[cfg(test)]
-pub(crate) fn open_question(app: &VectorcraftApp) -> Option<(String, String, String)> {
+pub(crate) fn open_question(app: &VectorwaraqApp) -> Option<(String, String, String)> {
     app.dialogs()?.with(|host| {
         let prompt = &host.get::<Question>()?.0;
         let asked = prompt.tag_as::<Asked>()?;
@@ -337,23 +337,23 @@ pub(crate) fn open_question(app: &VectorcraftApp) -> Option<(String, String, Str
 
 /// The message open now, if one is: its message and detail.
 #[cfg(test)]
-pub(crate) fn open_message(app: &VectorcraftApp) -> Option<(String, String)> {
+pub(crate) fn open_message(app: &VectorwaraqApp) -> Option<(String, String)> {
     // The host opens queued messages in `enqueue` order, so the one open is the oldest told.
     app.dialogs()?.with(|host| host.is_open::<Message>()).then(|| app.told.0.first().cloned()).flatten()
 }
 
 /// The files the question about replacing files names, while it is open.
 #[cfg(test)]
-pub(crate) fn open_replace_files(app: &VectorcraftApp) -> Option<Vec<String>> {
+pub(crate) fn open_replace_files(app: &VectorwaraqApp) -> Option<Vec<String>> {
     app.dialogs()?.with(|host| host.get::<ReplaceFilesPrompt>().and_then(|q| q.0.tag_as::<ReplaceFiles>().map(|tag| tag.files.clone())))
 }
 
 /// Whether the open question about replacing files runs its command confined to automation roots,
 /// and whether as automation, while it is open.
 #[cfg(test)]
-pub(crate) fn open_replace_files_access(app: &VectorcraftApp) -> Option<(bool, bool)> {
+pub(crate) fn open_replace_files_access(app: &VectorwaraqApp) -> Option<(bool, bool)> {
     app.dialogs()?.with(|host| {
         let tag = host.get::<ReplaceFilesPrompt>()?.0.tag_as::<ReplaceFiles>()?;
-        Some((tag.scope.clone().run(vectorcraft_engine::file_access::current).is_some(), tag.automated))
+        Some((tag.scope.clone().run(vectorwaraq_engine::file_access::current).is_some(), tag.automated))
     })
 }

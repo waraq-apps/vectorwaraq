@@ -4,9 +4,9 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use serde_json::{Value, json};
-use vectorcraft_plugins::manifest::{MANIFEST_SECTION, MAX_MANIFEST_BYTES};
-use vectorcraft_plugins::storage::{Meter, Storage, StorageError};
-use vectorcraft_plugins::{
+use vectorwaraq_plugins::manifest::{MANIFEST_SECTION, MAX_MANIFEST_BYTES};
+use vectorwaraq_plugins::storage::{Meter, Storage, StorageError};
+use vectorwaraq_plugins::{
     Error, FUEL_SLICE, HEAVY_FUEL, HEAVY_WALL_TIME_MS, Kind, LARGE_FUEL, Limits, Plugin, Report, heavy_terms, registry, wat as tpl,
 };
 
@@ -46,7 +46,7 @@ fn two_slices() -> Limits {
 fn example_desaturate_loads_and_reports_its_manifest() {
     let p = Plugin::load(DESATURATE, Limits::default()).unwrap();
     let m = p.manifest();
-    assert_eq!(m.id, "org.vectorcraft.example.desaturate");
+    assert_eq!(m.id, "org.vectorwaraq.example.desaturate");
     assert_eq!(m.name, "Desaturate");
     assert_eq!(m.kind, Kind::Filter);
     assert_eq!(m.params_doc(), "{amount: 0..100 (100)}");
@@ -75,17 +75,17 @@ fn example_desaturate_moves_every_colour_model_to_grey() {
     assert!((half["objects"][0]["fills"][0]["color"]["r"].as_f64().unwrap() - 0.6063).abs() < 1e-9);
     // Nothing to work on: the plug-in's own message.
     let none = p.run(INPUT.as_bytes(), b"{}").unwrap();
-    assert!(matches!(vectorcraft_plugins::objects::decode(&none), Err(Error::Failed(m)) if m.contains("Select some paths")));
+    assert!(matches!(vectorwaraq_plugins::objects::decode(&none), Err(Error::Failed(m)) if m.contains("Select some paths")));
 }
 
 /// A Desaturate run changes colours only: a live shape with fractional coordinates keeps its path
 /// exactly and stays live.
 #[test]
 fn example_desaturate_keeps_the_geometry_exactly() {
-    use vectorcraft_color::{Color, Paint};
-    use vectorcraft_doc::{Appearance, Document, LiveShape, Node, NodeKind};
-    use vectorcraft_geom::{Affine, PathData, Point, SubPath};
-    use vectorcraft_plugins::objects;
+    use vectorwaraq_color::{Color, Paint};
+    use vectorwaraq_doc::{Appearance, Document, LiveShape, Node, NodeKind};
+    use vectorwaraq_geom::{Affine, PathData, Point, SubPath};
+    use vectorwaraq_plugins::objects;
     let p = Plugin::load(DESATURATE, Limits::default()).unwrap();
     let mut d = Document::new(2000.0, 2000.0);
     let layer = d.layers[0].id;
@@ -308,7 +308,7 @@ fn bulk_module(op: &str, endless: bool) -> Vec<u8> {
     build(&tpl::module(MANIFEST, &run, "", 130))
 }
 
-fn bulk_run(op: &str, endless: bool, fuel_base: u64) -> vectorcraft_plugins::Result<Vec<u8>> {
+fn bulk_run(op: &str, endless: bool, fuel_base: u64) -> vectorwaraq_plugins::Result<Vec<u8>> {
     let p = Plugin::load(&bulk_module(op, endless), Limits { fuel_base, fuel_per_byte: 0, ..Limits::default() })?;
     p.run(INPUT.as_bytes(), b"{}")
 }
@@ -345,9 +345,9 @@ fn wall_clock_budget_stops_runaway_plugins() {
 fn cancelling_stops_a_run_between_two_slices_of_its_budget() {
     let spin = ok_module("(loop $l (br $l)) (i64.const 0)");
     let p = Plugin::load(&spin, two_slices()).unwrap();
-    let token = vectorcraft_doc::cancel::CancelToken::new();
+    let token = vectorwaraq_doc::cancel::CancelToken::new();
     token.cancel();
-    let r = vectorcraft_doc::cancel::scope(&token, None, || p.run(INPUT.as_bytes(), b"{}"));
+    let r = vectorwaraq_doc::cancel::scope(&token, None, || p.run(INPUT.as_bytes(), b"{}"));
     assert_eq!(r, Err(Error::Cancelled));
     // Outside a cancelled scope the same module still runs to its budget.
     assert_eq!(p.run(INPUT.as_bytes(), b"{}"), Err(Error::Limit("instruction budget".into())));
@@ -409,12 +409,12 @@ fn the_large_budget_finishes_what_a_light_one_cannot_and_keeps_a_heavy_one() {
 
 #[test]
 fn an_exporter_returns_its_file_with_an_export_s_budget() {
-    use vectorcraft_plugins::export::{self, Target};
+    use vectorwaraq_plugins::export::{self, Target};
     let target = Target { extension: "tst", name: "Poster" };
     let manifest = tpl::exporter("test.exporter", r#"["tst"]"#, r#"{"level":{"type":"int","min":1,"max":3,"default":2}}"#);
     let p = Plugin::load(&build(&tpl::returning(&manifest, r#"{"dataBase64":"SGk=","warnings":["note"]}"#)), Limits::default()).unwrap();
     assert_eq!((p.manifest().kind, p.manifest().extensions.clone()), (Kind::Exporter, vec!["tst".to_string()]));
-    let out = export::run(&p, br#"{"format":"vectorcraft"}"#, &json!({"level": 9}), target).unwrap();
+    let out = export::run(&p, br#"{"format":"vectorwaraq"}"#, &json!({"level": 9}), target).unwrap();
     assert_eq!((out.data_base64.as_str(), out.warnings), ("SGk=", vec!["note".to_string()]));
     let limits = export::limits(&p);
     assert_eq!((limits.fuel_base, limits.wall_time_ms), (export::FUEL, export::WALL_TIME_MS));
@@ -433,8 +433,8 @@ fn an_exporter_returns_its_file_with_an_export_s_budget() {
 /// and a run that needs more than `export_fuel` ends there, however large `fuel_base` is.
 #[test]
 fn an_importer_runs_on_an_import_s_budget() {
-    use vectorcraft_plugins::export;
-    use vectorcraft_plugins::import::{self, Source};
+    use vectorwaraq_plugins::export;
+    use vectorwaraq_plugins::import::{self, Source};
     let run = format!(
         "(local $n i32) (local.set $n (i32.const 100000)) \
          (loop $work (local.set $n (i32.sub (local.get $n) (i32.const 1))) (br_if $work (local.get $n))) {}",
@@ -467,13 +467,13 @@ fn an_importer_runs_on_an_import_s_budget() {
 /// its input, or its parameters, byte for byte, whatever their length modulo three.
 #[test]
 fn the_echo_exporter_writes_what_it_is_given() {
-    use vectorcraft_plugins::export::{self, Target};
+    use vectorwaraq_plugins::export::{self, Target};
     let manifest = tpl::exporter("test.echo", r#"["txt"]"#, "{}");
     let input = Plugin::load(&build(&tpl::echo_exporter(&manifest, tpl::Echo::Input)), Limits::default()).unwrap();
     let params = Plugin::load(&build(&tpl::echo_exporter(&manifest, tpl::Echo::Params)), Limits::default()).unwrap();
     let target = Target { extension: "txt", name: "a" };
     let decoded = |out: export::Exported| String::from_utf8(base64_decode(&out.data_base64)).unwrap();
-    for doc in ["{}", r#"{"a":1}"#, r#"{"ab":12}"#, r#"{"format":"vectorcraft","é":"\u0000"}"#] {
+    for doc in ["{}", r#"{"a":1}"#, r#"{"ab":12}"#, r#"{"format":"vectorwaraq","é":"\u0000"}"#] {
         assert_eq!(decoded(export::run(&input, doc.as_bytes(), &Value::Null, target).unwrap()), doc);
     }
     let sent: Value = serde_json::from_str(&decoded(export::run(&params, b"{}", &Value::Null, target).unwrap())).unwrap();
@@ -521,13 +521,13 @@ fn registry_install_list_remove() {
 
 #[test]
 fn folder_loading_skips_bad_files() {
-    let dir = std::env::temp_dir().join(format!("vectorcraft-plugins-test-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-plugins-test-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("a-desaturate.wasm"), DESATURATE).unwrap();
     std::fs::write(dir.join("b-broken.wasm"), b"\0asm junk").unwrap();
     std::fs::write(dir.join("notes.txt"), b"ignored").unwrap();
     let r = registry::load_folder(&dir).unwrap();
-    assert_eq!(r.loaded, ["org.vectorcraft.example.desaturate"]);
+    assert_eq!(r.loaded, ["org.vectorwaraq.example.desaturate"]);
     assert_eq!(r.failed.len(), 1);
     assert!(r.failed[0].0.ends_with("b-broken.wasm"));
     assert!(registry::load_folder(&dir.join("missing")).is_err());
@@ -717,25 +717,25 @@ fn progress_reports_are_clamped_and_reach_the_caller() {
     let first = "(call $vc_progress (i64.const 50) (i64.const 10)) (call $vc_progress (i64.const -3) (i64.const 8)) (call $vc_progress (i64.const 3) (i64.const 8))";
     let p = Plugin::load(&build(&tpl::reporting(LEVEL2, first, INPUT)), Limits::default()).unwrap();
     let seen = Rc::new(RefCell::new(Vec::new()));
-    let sink: vectorcraft_doc::cancel::ProgressSink = {
+    let sink: vectorwaraq_doc::cancel::ProgressSink = {
         let seen = seen.clone();
         Rc::new(move |d, t, w| seen.borrow_mut().push((d, t, w.to_string())))
     };
-    let token = vectorcraft_doc::cancel::CancelToken::new();
-    let (out, report) = vectorcraft_doc::cancel::scope(&token, Some(sink), || p.run_reporting(INPUT.as_bytes(), b"{}", p.limits()));
+    let token = vectorwaraq_doc::cancel::CancelToken::new();
+    let (out, report) = vectorwaraq_doc::cancel::scope(&token, Some(sink), || p.run_reporting(INPUT.as_bytes(), b"{}", p.limits()));
     assert_eq!(out.unwrap(), INPUT.as_bytes());
     assert_eq!(report.progress, Some((3, 8)));
-    let step = vectorcraft_plugins::host::PROGRESS_STEP.to_string();
+    let step = vectorwaraq_plugins::host::PROGRESS_STEP.to_string();
     assert_eq!(*seen.borrow(), [(10, 10, step.clone()), (0, 8, step.clone()), (3, 8, step)]);
     // A live effect's progress stays its own: it is drawn as part of something else.
     let effect = r#"{"id":"test.level2.effect","name":"E","kind":"effect","api":2,"permissions":["doc.read","effect.render","progress"]}"#;
     let e = Plugin::load(&build(&tpl::reporting(effect, first, INPUT)), Limits::default()).unwrap();
     let quiet = Rc::new(RefCell::new(0));
-    let sink: vectorcraft_doc::cancel::ProgressSink = {
+    let sink: vectorwaraq_doc::cancel::ProgressSink = {
         let quiet = quiet.clone();
         Rc::new(move |_, _, _| *quiet.borrow_mut() += 1)
     };
-    let (_, report) = vectorcraft_doc::cancel::scope(&token, Some(sink), || e.run_reporting(INPUT.as_bytes(), b"{}", e.limits()));
+    let (_, report) = vectorwaraq_doc::cancel::scope(&token, Some(sink), || e.run_reporting(INPUT.as_bytes(), b"{}", e.limits()));
     assert_eq!((report.progress, *quiet.borrow()), (Some((3, 8)), 0));
 }
 
@@ -747,9 +747,9 @@ fn cancel_reaches_a_cooperating_plugin_and_a_budget_ends_one_that_ignores_it() {
     let p =
         Plugin::load(&build(&tpl::cooperating(LEVEL2, 1 << 40, r#"{"stopped":1}"#, INPUT)), Limits { fuel_base: u64::MAX / 4, ..Limits::default() })
             .unwrap();
-    let token = vectorcraft_doc::cancel::CancelToken::new();
+    let token = vectorwaraq_doc::cancel::CancelToken::new();
     token.cancel();
-    let (out, report) = vectorcraft_doc::cancel::scope(&token, None, || p.run_reporting(INPUT.as_bytes(), b"{}", p.limits()));
+    let (out, report) = vectorwaraq_doc::cancel::scope(&token, None, || p.run_reporting(INPUT.as_bytes(), b"{}", p.limits()));
     assert_eq!(out, Err(Error::Cancelled), "what it returned after the Cancel is discarded");
     assert_eq!(report.progress, Some((0, 1 << 40)), "it saw the Cancel on its first step");
     // Not cancelled: it runs all its steps.
@@ -764,7 +764,7 @@ fn cancel_reaches_a_cooperating_plugin_and_a_budget_ends_one_that_ignores_it() {
     // One that never checks ends at its budget, cancelled or not.
     let ignoring = build(&tpl::reporting(LEVEL2, "(loop $l (br $l))", INPUT));
     let p = Plugin::load(&ignoring, Limits { fuel_base: 1_000_000, ..Limits::default() }).unwrap();
-    let r = vectorcraft_doc::cancel::scope(&token, None, || p.run(INPUT.as_bytes(), b"{}"));
+    let r = vectorwaraq_doc::cancel::scope(&token, None, || p.run(INPUT.as_bytes(), b"{}"));
     assert_eq!(r, Err(Error::Limit("instruction budget".into())));
 }
 
@@ -773,7 +773,7 @@ fn cancel_reaches_a_cooperating_plugin_and_a_budget_ends_one_that_ignores_it() {
 /// plug-in sees, never a panic.
 #[test]
 fn log_lines_are_capped_and_bad_text_is_an_error_the_plugin_sees() {
-    use vectorcraft_plugins::host::{self, LOG_BAD_LEVEL, LOG_NOT_UTF8, LOG_OUTSIDE_MEMORY, MAX_LOG_LINE, MAX_LOG_LINES};
+    use vectorwaraq_plugins::host::{self, LOG_BAD_LEVEL, LOG_NOT_UTF8, LOG_OUTSIDE_MEMORY, MAX_LOG_LINE, MAX_LOG_LINES};
     // `$text` at 0x2000 holds "hi", then 0xff, then 2000 bytes of "x".
     let expect = |level: i32, ptr: &str, len: &str, want: i32| {
         format!("(if (i32.ne (call $vc_log (i32.const {level}) {ptr} {len}) (i32.const {want})) (then unreachable))")
@@ -794,7 +794,7 @@ fn log_lines_are_capped_and_bad_text_is_an_error_the_plugin_sees() {
     let (out, report) = p.run_reporting(INPUT.as_bytes(), b"{}", p.limits());
     assert_eq!(out.unwrap(), INPUT.as_bytes(), "every call returned what it should");
     assert_eq!(report.lines.len(), 2);
-    assert_eq!(report.lines[0], vectorcraft_plugins::LogLine { level: vectorcraft_plugins::LogLevel::Info, text: "hi".into() });
+    assert_eq!(report.lines[0], vectorwaraq_plugins::LogLine { level: vectorwaraq_plugins::LogLevel::Info, text: "hi".into() });
     assert_eq!(report.lines[1].text, format!("{}…", "x".repeat(MAX_LOG_LINE - 2)), "cut at the cap, ellipsis included");
     // Past the budget: dropped, with one line that says so.
     let flood = format!(
@@ -821,11 +821,11 @@ fn what_a_start_function_reports_before_it_fails_is_kept() {
   (start $start)"#;
     let imports = format!("{} {start}", tpl::HOST_IMPORTS);
     let p = Plugin::load(&build(&tpl::with_imports(LEVEL2, &imports, "", INPUT)), Limits::default()).unwrap();
-    let token = vectorcraft_doc::cancel::CancelToken::new();
+    let token = vectorwaraq_doc::cancel::CancelToken::new();
     token.cancel();
-    let (out, report) = vectorcraft_doc::cancel::scope(&token, None, || p.run_reporting(INPUT.as_bytes(), b"{}", p.limits()));
+    let (out, report) = vectorwaraq_doc::cancel::scope(&token, None, || p.run_reporting(INPUT.as_bytes(), b"{}", p.limits()));
     assert!(out.is_err(), "{out:?}");
-    assert_eq!(report.lines, [vectorcraft_plugins::LogLine { level: vectorcraft_plugins::LogLevel::Info, text: "hi".into() }]);
+    assert_eq!(report.lines, [vectorwaraq_plugins::LogLine { level: vectorwaraq_plugins::LogLevel::Info, text: "hi".into() }]);
     assert_eq!(report.progress, Some((1, 4)));
 }
 
@@ -927,7 +927,7 @@ fn storage_imports_need_their_own_permission() {
 /// outside its memory, a key that isn't a plain name and a value over its cap are errors it sees.
 #[test]
 fn storage_imports_read_and_write_the_plugins_own_storage() {
-    use vectorcraft_plugins::host::{STORAGE_BAD_NAME, STORAGE_DONE, STORAGE_FULL, STORAGE_NOT_FOUND, STORAGE_OUTSIDE_MEMORY};
+    use vectorwaraq_plugins::host::{STORAGE_BAD_NAME, STORAGE_DONE, STORAGE_FULL, STORAGE_NOT_FOUND, STORAGE_OUTSIDE_MEMORY};
     let id = "test.storage.own";
     let kept = std::sync::Arc::new(Kept::default());
     registry::set_storage(id, Some(kept.clone()));
@@ -956,7 +956,7 @@ fn storage_imports_read_and_write_the_plugins_own_storage() {
         expect(&format!("(call $vc_cache_read {zoom} (i32.mul (memory.size) (i32.const 65536)) (i32.const 1))"), STORAGE_OUTSIDE_MEMORY),
         // A setting over its cap changes nothing.
         expect(
-            &format!("(call $vc_settings_set {zoom} (i32.const 0) (i32.const {}))", vectorcraft_plugins::storage::MAX_SETTING_BYTES + 1),
+            &format!("(call $vc_settings_set {zoom} (i32.const 0) (i32.const {}))", vectorwaraq_plugins::storage::MAX_SETTING_BYTES + 1),
             STORAGE_FULL,
         ),
         expect(&format!("(call $vc_settings_get {zoom} (i32.const 0x3000) (i32.const 16))"), 5),
@@ -985,8 +985,8 @@ fn storage_imports_read_and_write_the_plugins_own_storage() {
 /// `STORAGE_BUDGET`.
 #[test]
 fn a_read_into_too_small_a_buffer_still_counts_its_bytes() {
-    use vectorcraft_plugins::host::{MAX_STORAGE_BYTES, STORAGE_BUDGET};
-    use vectorcraft_plugins::storage::MAX_CACHE_ENTRY;
+    use vectorwaraq_plugins::host::{MAX_STORAGE_BYTES, STORAGE_BUDGET};
+    use vectorwaraq_plugins::storage::MAX_CACHE_ENTRY;
     let id = "test.storage.budget";
     let kept = std::sync::Arc::new(Kept::default());
     kept.cache.lock().unwrap().insert("zoom".into(), vec![0; MAX_CACHE_ENTRY]);
@@ -1006,8 +1006,8 @@ fn a_read_into_too_small_a_buffer_still_counts_its_bytes() {
 /// `STORAGE_BUDGET`, and a small read finishes on a small budget.
 #[test]
 fn storage_calls_pay_instructions_for_the_bytes_they_move() {
-    use vectorcraft_plugins::host::{MAX_STORAGE_BYTES, STORAGE_BUDGET, STORAGE_DONE};
-    use vectorcraft_plugins::storage::MAX_CACHE_ENTRY;
+    use vectorwaraq_plugins::host::{MAX_STORAGE_BYTES, STORAGE_BUDGET, STORAGE_DONE};
+    use vectorwaraq_plugins::storage::MAX_CACHE_ENTRY;
     let id = "test.storage.fuel";
     let kept = std::sync::Arc::new(Kept::default());
     kept.cache.lock().unwrap().insert("zoom".into(), vec![0; MAX_CACHE_ENTRY]);
@@ -1099,8 +1099,8 @@ fn storage_calls_pay_instructions_for_the_bytes_they_move() {
 /// nothing and the run ends as canceled or with its time budget.
 #[test]
 fn after_cancel_or_the_deadline_a_storage_call_takes_no_more_of_the_budget() {
-    use vectorcraft_plugins::host::STORAGE_DONE;
-    use vectorcraft_plugins::storage::MAX_CACHE_ENTRY;
+    use vectorwaraq_plugins::host::STORAGE_DONE;
+    use vectorwaraq_plugins::storage::MAX_CACHE_ENTRY;
     let id = "test.storage.cancel";
     let kept = std::sync::Arc::new(Kept::default());
     kept.cache.lock().unwrap().insert("zoom".into(), vec![0; MAX_CACHE_ENTRY]);
@@ -1115,16 +1115,16 @@ fn after_cancel_or_the_deadline_a_storage_call_takes_no_more_of_the_budget() {
     );
     let limits = Limits { fuel_base: 21_000_000, fuel_per_byte: 0, ..Limits::default() };
     let p = Plugin::load(&build(&tpl::with_imports(&storing(id), &storage_data(), &first, INPUT)), limits.clone()).unwrap();
-    let token = vectorcraft_doc::cancel::CancelToken::new();
+    let token = vectorwaraq_doc::cancel::CancelToken::new();
     token.cancel();
-    let r = vectorcraft_doc::cancel::scope(&token, None, || p.run(INPUT.as_bytes(), b"{}"));
+    let r = vectorwaraq_doc::cancel::scope(&token, None, || p.run(INPUT.as_bytes(), b"{}"));
     assert_eq!(r, Err(Error::Cancelled));
     assert_eq!(kept.cache_bytes(), MAX_CACHE_ENTRY as u64, "the entry is unchanged");
     let timed = Limits { wall_time_ms: 0, ..limits };
     assert_eq!(p.run_limited(INPUT.as_bytes(), b"{}", &timed), Err(Error::Limit("time budget".into())));
     assert_eq!(kept.cache_bytes(), MAX_CACHE_ENTRY as u64, "the entry is unchanged after the deadline");
     // With both, the time budget, as between two slices.
-    let r = vectorcraft_doc::cancel::scope(&token, None, || p.run_limited(INPUT.as_bytes(), b"{}", &timed));
+    let r = vectorwaraq_doc::cancel::scope(&token, None, || p.run_limited(INPUT.as_bytes(), b"{}", &timed));
     assert_eq!(r, Err(Error::Limit("time budget".into())));
     assert_eq!(p.run(INPUT.as_bytes(), b"{}"), Ok(INPUT.as_bytes().to_vec()), "the same run without Cancel");
     assert_eq!(kept.cache_bytes(), 32 << 20, "the entry is written");
@@ -1136,7 +1136,7 @@ fn after_cancel_or_the_deadline_a_storage_call_takes_no_more_of_the_budget() {
 /// write after it doesn't happen.
 #[test]
 fn a_run_past_its_deadline_or_canceled_stops_after_a_storage_call() {
-    use vectorcraft_plugins::host::STORAGE_DONE;
+    use vectorwaraq_plugins::host::STORAGE_DONE;
     let id = "test.storage.after";
     let kept = std::sync::Arc::new(Kept::default());
     registry::set_storage(id, Some(kept.clone()));
@@ -1156,9 +1156,9 @@ fn a_run_past_its_deadline_or_canceled_stops_after_a_storage_call() {
     let timed = Limits { wall_time_ms: 0, ..p.limits().clone() };
     assert_eq!(p.run_limited(INPUT.as_bytes(), b"{}", &timed), Err(Error::Limit("time budget".into())));
     assert_eq!(written(), (true, false), "after the deadline");
-    let token = vectorcraft_doc::cancel::CancelToken::new();
+    let token = vectorwaraq_doc::cancel::CancelToken::new();
     token.cancel();
-    assert_eq!(vectorcraft_doc::cancel::scope(&token, None, || p.run(INPUT.as_bytes(), b"{}")), Err(Error::Cancelled));
+    assert_eq!(vectorwaraq_doc::cancel::scope(&token, None, || p.run(INPUT.as_bytes(), b"{}")), Err(Error::Cancelled));
     assert_eq!(written(), (true, false), "after Cancel");
     assert_eq!(p.run(INPUT.as_bytes(), b"{}"), Ok(INPUT.as_bytes().to_vec()), "the same run before both");
     assert_eq!(written(), (true, true), "before both");
@@ -1221,7 +1221,7 @@ fn settings_gets_answered_from_memory_pay_for_the_bytes_they_copy() {
 /// plug-in store, as on the web) gets `STORAGE_UNAVAILABLE`.
 #[test]
 fn a_plugin_reaches_only_its_own_storage() {
-    use vectorcraft_plugins::host::{STORAGE_DONE, STORAGE_NOT_FOUND, STORAGE_UNAVAILABLE};
+    use vectorwaraq_plugins::host::{STORAGE_DONE, STORAGE_NOT_FOUND, STORAGE_UNAVAILABLE};
     let (mine, theirs) = (std::sync::Arc::new(Kept::default()), std::sync::Arc::new(Kept::default()));
     registry::set_storage("test.storage.mine", Some(mine.clone()));
     registry::set_storage("test.storage.theirs", Some(theirs.clone()));
@@ -1296,12 +1296,12 @@ fn vc_event_is_given_the_event_and_its_code_is_checked() {
         let e = p.run_event(event, None).0.unwrap_err().to_string();
         assert!(e.contains(says), "{handler}: {e}");
     }
-    let e = p.run_event(&vec![b' '; vectorcraft_plugins::events::MAX_EVENT_BYTES + 1], None).0.unwrap_err();
+    let e = p.run_event(&vec![b' '; vectorwaraq_plugins::events::MAX_EVENT_BYTES + 1], None).0.unwrap_err();
     assert!(e.to_string().contains("event size"), "{e}");
     let plain = Plugin::load(&ok_module(tpl::ECHO), Limits::default()).unwrap();
     assert!(plain.run_event(event, None).0.is_err());
     let limits = p.event_limits();
-    assert_eq!((limits.fuel_base, limits.wall_time_ms), (vectorcraft_plugins::events::EVENT_FUEL, vectorcraft_plugins::events::EVENT_WALL_TIME_MS));
+    assert_eq!((limits.fuel_base, limits.wall_time_ms), (vectorwaraq_plugins::events::EVENT_FUEL, vectorwaraq_plugins::events::EVENT_WALL_TIME_MS));
 }
 
 /// The start function, `vc_alloc` and `vc_event` share one event budget: work that fits it in the
@@ -1341,7 +1341,7 @@ fn a_handler_and_its_start_function_share_the_event_budget() {
 /// and reported.
 #[test]
 fn folder_loading_skips_heavy_filters() {
-    let dir = std::env::temp_dir().join(format!("vectorcraft-plugins-heavy-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-plugins-heavy-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let manifest = r#"{"id":"test.folder.heavy","name":"Heavy","kind":"filter","budget":"heavy"}"#;
     std::fs::write(dir.join("heavy.wasm"), build(&tpl::spinning(manifest, 1, INPUT))).unwrap();

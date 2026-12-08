@@ -17,7 +17,7 @@ fn folder(name: &str) -> PathBuf {
 
 /// A 60 × 60 PNG of a black disc on white.
 fn disc_png() -> Vec<u8> {
-    vectorcraft_trace::Raster::from_fn(60, 60, |x, y| {
+    vectorwaraq_trace::Raster::from_fn(60, 60, |x, y| {
         let (dx, dy) = (f64::from(x) + 0.5 - 30.0, f64::from(y) + 0.5 - 30.0);
         if dx * dx + dy * dy <= 400.0 { [0, 0, 0, 255] } else { [255, 255, 255, 255] }
     })
@@ -156,7 +156,7 @@ fn group_and_compound_remove_all_cannot_leave_an_image_first_in_a_group_named_as
                  var g = d.pageItems[0]; g.name = 'Image Trace'; d.rasterItems[0].move(g, ElementPlacement.PLACEATBEGINNING);"
             ),
         );
-        let before = vectorcraft_format::save(&s.active().unwrap().doc, false);
+        let before = vectorwaraq_format::save(&s.active().unwrap().doc, false);
         let steps = undo_steps(&s);
         let out = log(
             &mut s,
@@ -168,7 +168,7 @@ fn group_and_compound_remove_all_cannot_leave_an_image_first_in_a_group_named_as
         );
         assert_eq!(out, [json!("Only Image Trace can make a tracing"), json!("GroupItem")], "{list}");
         assert!(traces(&s).is_empty(), "{list}");
-        assert_eq!(vectorcraft_format::save(&s.active().unwrap().doc, false), before, "{list}");
+        assert_eq!(vectorwaraq_format::save(&s.active().unwrap().doc, false), before, "{list}");
         assert_eq!(undo_steps(&s), steps, "{list}");
         let _ = std::fs::remove_dir_all(base);
     }
@@ -338,7 +338,7 @@ fn tracing_replacements_refuse_protected_artwork() {
                 Ok(())
             })
             .unwrap();
-            let before = vectorcraft_format::save(&s.active().unwrap().doc, false);
+            let before = vectorwaraq_format::save(&s.active().unwrap().doc, false);
             let selection = s.active().unwrap().selection.clone();
             let steps = undo_steps(&s);
             let out = log(
@@ -347,7 +347,7 @@ fn tracing_replacements_refuse_protected_artwork() {
                 &format!("var item = app.activeDocument.pageItems[0], m = ''; try {{ {action} }} catch (e) {{ m = e.message; }} vc.log(m);"),
             );
             assert_eq!(out, [json!(format!("Cannot edit page item {}", target.0))], "{operation}: {protection}");
-            assert_eq!(vectorcraft_format::save(&s.active().unwrap().doc, false), before, "{operation}: {protection}");
+            assert_eq!(vectorwaraq_format::save(&s.active().unwrap().doc, false), before, "{operation}: {protection}");
             assert_eq!(s.active().unwrap().selection, selection);
             assert_eq!(undo_steps(&s), steps);
         }
@@ -371,7 +371,7 @@ fn retrace_refuses_added_artwork_before_changing_the_document() {
             expected.docs = s.docs.clone();
             expected.active = s.active;
             log(&mut expected, &base, &setup);
-            let before = vectorcraft_format::save(&expected.active().unwrap().doc, false);
+            let before = vectorwaraq_format::save(&expected.active().unwrap().doc, false);
             let selection = expected.active().unwrap().selection.clone();
             let steps = undo_steps(&expected);
             let out = log(
@@ -385,7 +385,7 @@ fn retrace_refuses_added_artwork_before_changing_the_document() {
                 ),
             );
             assert_eq!(out, [json!("Cannot retrace a tracing containing added artwork")], "{artwork} {action}");
-            assert_eq!(vectorcraft_format::save(&s.active().unwrap().doc, false), before);
+            assert_eq!(vectorwaraq_format::save(&s.active().unwrap().doc, false), before);
             assert_eq!(s.active().unwrap().selection, selection);
             assert_eq!(undo_steps(&s), steps);
         }
@@ -434,9 +434,9 @@ fn members(s: &Session, id: NodeId) -> Vec<NodeId> {
 
 /// A new session with the active document of `s`, saved and opened again.
 fn reopened(s: &Session) -> Session {
-    let bytes = vectorcraft_format::save(&s.active().unwrap().doc, false);
+    let bytes = vectorwaraq_format::save(&s.active().unwrap().doc, false);
     let mut o = Session::new();
-    o.execute("document.open", &json!({"name": "traced.vectorcraft", "dataBase64": vectorcraft_format::base64_encode(&bytes)})).unwrap();
+    o.execute("document.open", &json!({"name": "traced.vectorwaraq", "dataBase64": vectorwaraq_format::base64_encode(&bytes)})).unwrap();
     o
 }
 
@@ -467,11 +467,11 @@ fn retrace_refuses_artwork_added_before_the_run() {
             };
             log(&mut s, &base, &format!("{trace} app.activeDocument.pathItems.rectangle(20, 20, 10, 10).move(p, ElementPlacement.PLACEATEND);"));
             let mut s = if reopen { reopened(&s) } else { s };
-            let before = vectorcraft_format::save(&s.active().unwrap().doc, false);
+            let before = vectorwaraq_format::save(&s.active().unwrap().doc, false);
             let steps = undo_steps(&s);
             let out = log(&mut s, &base, &retrace_item(0));
             assert_eq!(out, [json!(ADDED_ARTWORK)], "by command: {by_command}, reopened: {reopen}");
-            assert_eq!(vectorcraft_format::save(&s.active().unwrap().doc, false), before, "by command: {by_command}, reopened: {reopen}");
+            assert_eq!(vectorwaraq_format::save(&s.active().unwrap().doc, false), before, "by command: {by_command}, reopened: {reopen}");
             assert_eq!(undo_steps(&s), steps);
         }
     }
@@ -566,7 +566,7 @@ fn a_tracing_saved_without_its_record_counts_artwork_added_through_its_paths() {
 #[test]
 fn a_tracing_saved_without_its_record_is_checked_again_after_a_revert() {
     let base = folder("retrace-legacy-revert");
-    let path = base.join("main/legacy.vectorcraft");
+    let path = base.join("main/legacy.vectorwaraq");
     for seen_first in [false, true] {
         for added in [false, true] {
             let (mut s, image) = session(&base, false);
@@ -639,7 +639,7 @@ fn trace_and_option_changes_log_command_warnings() {
     let base = folder("trace-warnings");
     let (mut s, _) = session(&base, false);
     let png = base.join("main/wide.png");
-    std::fs::write(&png, vectorcraft_trace::Raster::from_fn(1501, 2, |_, _| [0, 0, 0, 255]).encode_png()).unwrap();
+    std::fs::write(&png, vectorwaraq_trace::Raster::from_fn(1501, 2, |_, _| [0, 0, 0, 255]).encode_png()).unwrap();
     let placed = s.execute("file.place", &json!({"path": png.to_string_lossy(), "link": false})).unwrap();
     let image = placed["ids"][0].as_u64().unwrap();
     let made = s.execute("imageTrace.make", &json!({"id": image})).unwrap();
@@ -765,7 +765,7 @@ fn tracing_replacements_preserve_direct_selection_of_other_paths() {
 fn trace_options_retrace_preserves_source_and_view() {
     let base = folder("options");
     let (mut s, image) = session(&base, false);
-    let defaults = serde_json::to_value(vectorcraft_trace::TraceParams::default()).unwrap();
+    let defaults = serde_json::to_value(vectorwaraq_trace::TraceParams::default()).unwrap();
     let out = log(
         &mut s,
         &base,
@@ -827,7 +827,7 @@ fn trace_invalid_option_is_atomic() {
     let (mut s, _) = session(&base, false);
     log(&mut s, &base, "app.activeDocument.rasterItems[0].trace();");
     let before = (undo_steps(&s), traces(&s), trace_of(&s, traces(&s)[0]));
-    let saved = vectorcraft_format::save(&s.active().unwrap().doc, false);
+    let saved = vectorwaraq_format::save(&s.active().unwrap().doc, false);
     let cases = [
         ("o.threshold = 'x'", "TypeError"),
         ("o.threshold = 256", "TracingOptions.threshold is out of range"),
@@ -871,7 +871,7 @@ fn trace_invalid_option_is_atomic() {
         );
         let m = out[0].as_str().unwrap_or_default().to_string();
         let now = (undo_steps(&s), traces(&s), trace_of(&s, traces(&s)[0]));
-        let unchanged = vectorcraft_format::save(&s.active().unwrap().doc, false) == saved;
+        let unchanged = vectorwaraq_format::save(&s.active().unwrap().doc, false) == saved;
         if !m.contains(message) || out[1] != before.2["params"]["threshold"] || now != before || !unchanged {
             wrong.push(format!("{code}: {m}"));
         }
@@ -885,7 +885,7 @@ fn trace_invalid_option_is_atomic() {
 fn trace_presets_load_and_locked_store() {
     let base = folder("presets");
     let (mut s, _) = session(&base, false);
-    let silhouettes = serde_json::to_value(vectorcraft_trace::preset("Silhouettes").unwrap()).unwrap();
+    let silhouettes = serde_json::to_value(vectorwaraq_trace::preset("Silhouettes").unwrap()).unwrap();
     let out = log(
         &mut s,
         &base,
@@ -909,7 +909,7 @@ fn trace_presets_load_and_locked_store() {
 fn trace_external_retrace_undo_and_source_delete() {
     let base = folder("stale");
     let (mut s, image) = session(&base, false);
-    let threshold = serde_json::to_value(vectorcraft_trace::TraceParams::default()).unwrap()["threshold"].clone();
+    let threshold = serde_json::to_value(vectorwaraq_trace::TraceParams::default()).unwrap()["threshold"].clone();
     let out = log(
         &mut s,
         &base,
@@ -971,7 +971,7 @@ fn trace_deleted_plugin_is_stale() {
     let _ = std::fs::remove_dir_all(base);
 }
 
-/// A script's trace of an image past the tracer's source limit (`vectorcraft_trace::MAX_SOURCE_PIXELS`,
+/// A script's trace of an image past the tracer's source limit (`vectorwaraq_trace::MAX_SOURCE_PIXELS`,
 /// 192 megapixels) is refused from the image's header before its pixels are decoded, and the run
 /// leaves the document as it was.
 #[test]
@@ -1149,7 +1149,7 @@ fn the_source_image_cannot_leave_its_tracing() {
     let base = folder("source-leaves");
     let (mut s, _) = session(&base, false);
     log(&mut s, &base, "app.activeDocument.rasterItems[0].trace().tracing.sourceArt.hidden = false;");
-    let saved = vectorcraft_format::save(&s.active().unwrap().doc, false);
+    let saved = vectorwaraq_format::save(&s.active().unwrap().doc, false);
     let steps = undo_steps(&s);
     let out = log(
         &mut s,
@@ -1159,7 +1159,7 @@ fn the_source_image_cannot_leave_its_tracing() {
          vc.log(m); vc.log(p.isTracing);",
     );
     assert_eq!(out, [json!("a tracing's source image cannot leave its tracing"), json!(true)]);
-    assert_eq!(vectorcraft_format::save(&s.active().unwrap().doc, false), saved);
+    assert_eq!(vectorwaraq_format::save(&s.active().unwrap().doc, false), saved);
     assert_eq!(undo_steps(&s), steps);
     let _ = std::fs::remove_dir_all(base);
 }
@@ -1171,7 +1171,7 @@ fn a_shown_source_image_cannot_be_removed() {
     let base = folder("source-removed");
     let (mut s, _) = session(&base, false);
     log(&mut s, &base, "app.activeDocument.rasterItems[0].trace().tracing.sourceArt.hidden = false;");
-    let saved = vectorcraft_format::save(&s.active().unwrap().doc, false);
+    let saved = vectorwaraq_format::save(&s.active().unwrap().doc, false);
     let steps = undo_steps(&s);
     let out = log(
         &mut s,
@@ -1181,7 +1181,7 @@ fn a_shown_source_image_cannot_be_removed() {
          vc.log(m); vc.log(p.isTracing);",
     );
     assert_eq!(out, [json!("a tracing's source image cannot leave its tracing"), json!(true)]);
-    assert_eq!(vectorcraft_format::save(&s.active().unwrap().doc, false), saved);
+    assert_eq!(vectorwaraq_format::save(&s.active().unwrap().doc, false), saved);
     assert_eq!(undo_steps(&s), steps);
     let _ = std::fs::remove_dir_all(base);
 }
@@ -1275,7 +1275,7 @@ fn an_image_cannot_be_left_first_in_a_group_named_as_a_tracing() {
         "var d = app.activeDocument; d.selection = [d.pathItems.rectangle(10, 10, 20, 20)]; vc.run('object.group');\
          var g = d.pageItems[0]; g.name = 'Image Trace'; d.rasterItems[0].move(g, ElementPlacement.PLACEATBEGINNING);",
     );
-    let before = vectorcraft_format::save(&s.active().unwrap().doc, false);
+    let before = vectorwaraq_format::save(&s.active().unwrap().doc, false);
     let steps = undo_steps(&s);
     let out = log(
         &mut s,
@@ -1292,7 +1292,7 @@ fn an_image_cannot_be_left_first_in_a_group_named_as_a_tracing() {
          vc.log(m); vc.log(g.typename);",
     );
     assert_eq!(out, [json!(vec!["Only Image Trace can make a tracing"; 7]), json!("GroupItem")]);
-    assert_eq!(vectorcraft_format::save(&s.active().unwrap().doc, false), before);
+    assert_eq!(vectorwaraq_format::save(&s.active().unwrap().doc, false), before);
     assert_eq!(undo_steps(&s), steps);
     let out = log(
         &mut s,
@@ -1321,7 +1321,7 @@ fn removing_a_clipping_path_cannot_leave_an_image_first_in_a_group_named_as_a_tr
         "var d = app.activeDocument; d.selection = [d.rasterItems[0], d.pathItems.rectangle(10, 10, 20, 20)];\
          vc.run('object.clippingMask.make'); d.pageItems[0].name = 'Image Trace';",
     );
-    let before = vectorcraft_format::save(&s.active().unwrap().doc, false);
+    let before = vectorwaraq_format::save(&s.active().unwrap().doc, false);
     let steps = undo_steps(&s);
     let out = log(
         &mut s,
@@ -1330,7 +1330,7 @@ fn removing_a_clipping_path_cannot_leave_an_image_first_in_a_group_named_as_a_tr
          try { d.pathItems[0].remove(); m = 'done'; } catch (e) { m = e.message; } vc.log(m); vc.log(g.clipped);",
     );
     assert_eq!(out, [json!("Only Image Trace can make a tracing"), json!(true)]);
-    assert_eq!(vectorcraft_format::save(&s.active().unwrap().doc, false), before);
+    assert_eq!(vectorwaraq_format::save(&s.active().unwrap().doc, false), before);
     assert_eq!(undo_steps(&s), steps);
     let (mut s, _) = session(&base, false);
     log(
@@ -1339,7 +1339,7 @@ fn removing_a_clipping_path_cannot_leave_an_image_first_in_a_group_named_as_a_tr
         "var d = app.activeDocument, t = d.textFrames.add(); t.contents = 'Clip';\
          d.selection = [d.rasterItems[0], t]; vc.run('object.clippingMask.make'); d.pageItems[0].name = 'Image Trace';",
     );
-    let before = vectorcraft_format::save(&s.active().unwrap().doc, false);
+    let before = vectorwaraq_format::save(&s.active().unwrap().doc, false);
     let steps = undo_steps(&s);
     let out = log(
         &mut s,
@@ -1348,7 +1348,7 @@ fn removing_a_clipping_path_cannot_leave_an_image_first_in_a_group_named_as_a_tr
          try { g.textFrames.removeAll(); m = 'done'; } catch (e) { m = e.message; } vc.log(m); vc.log(g.textFrames.length);",
     );
     assert_eq!(out, [json!("Only Image Trace can make a tracing"), json!(1)]);
-    assert_eq!(vectorcraft_format::save(&s.active().unwrap().doc, false), before);
+    assert_eq!(vectorwaraq_format::save(&s.active().unwrap().doc, false), before);
     assert_eq!(undo_steps(&s), steps);
     assert!(traces(&s).is_empty());
     let _ = std::fs::remove_dir_all(base);
@@ -1376,7 +1376,7 @@ fn remove_all_cannot_leave_an_image_first_in_a_group_named_as_a_tracing() {
                  d.rasterItems[0].move(g, ElementPlacement.PLACEATBEGINNING); p.remove();"
             ),
         );
-        let before = vectorcraft_format::save(&s.active().unwrap().doc, false);
+        let before = vectorwaraq_format::save(&s.active().unwrap().doc, false);
         let steps = undo_steps(&s);
         let out = log(
             &mut s,
@@ -1386,7 +1386,7 @@ fn remove_all_cannot_leave_an_image_first_in_a_group_named_as_a_tracing() {
             ),
         );
         assert_eq!(out, [refused.clone(), json!("GroupItem")], "{call}");
-        assert_eq!(vectorcraft_format::save(&s.active().unwrap().doc, false), before, "{call}");
+        assert_eq!(vectorwaraq_format::save(&s.active().unwrap().doc, false), before, "{call}");
         assert_eq!(undo_steps(&s), steps, "{call}");
         assert!(traces(&s).is_empty());
     }
@@ -1416,7 +1416,7 @@ fn release_refuses_added_artwork_before_changing_the_document() {
         &base,
         "var d = app.activeDocument, p = d.rasterItems[0].trace(); d.pathItems.rectangle(20, 20, 10, 10).move(p, ElementPlacement.PLACEATEND);",
     );
-    let before = vectorcraft_format::save(&s.active().unwrap().doc, false);
+    let before = vectorwaraq_format::save(&s.active().unwrap().doc, false);
     let steps = undo_steps(&s);
     let out = log(
         &mut s,
@@ -1426,7 +1426,7 @@ fn release_refuses_added_artwork_before_changing_the_document() {
          try { p.tracing.releaseTracing(); } catch (e) { m = e.message; } vc.log(m);",
     );
     assert_eq!(out, [json!("Cannot release a tracing containing added artwork")]);
-    assert_eq!(vectorcraft_format::save(&s.active().unwrap().doc, false), before);
+    assert_eq!(vectorwaraq_format::save(&s.active().unwrap().doc, false), before);
     assert_eq!(undo_steps(&s), steps);
     assert_eq!(traces(&s).len(), 1);
     let _ = std::fs::remove_dir_all(base);
@@ -1447,7 +1447,7 @@ fn retrace_and_release_refuse_locked_traced_artwork() {
             Ok(())
         })
         .unwrap();
-        let before = vectorcraft_format::save(&s.active().unwrap().doc, false);
+        let before = vectorwaraq_format::save(&s.active().unwrap().doc, false);
         let steps = undo_steps(&s);
         let out = log(
             &mut s,
@@ -1455,7 +1455,7 @@ fn retrace_and_release_refuse_locked_traced_artwork() {
             &format!("var p = app.activeDocument.pageItems[0], m = ''; try {{ {action} }} catch (e) {{ m = e.message; }} vc.log(m);"),
         );
         assert_eq!(out, [json!(format!("Cannot edit page item {}", made.0))], "{action}");
-        assert_eq!(vectorcraft_format::save(&s.active().unwrap().doc, false), before, "{action}");
+        assert_eq!(vectorwaraq_format::save(&s.active().unwrap().doc, false), before, "{action}");
         assert_eq!(undo_steps(&s), steps, "{action}");
     }
     let _ = std::fs::remove_dir_all(base);
@@ -1478,11 +1478,11 @@ fn retrace_and_release_refuse_added_opacity_mask_art() {
             let masked = if on_group { group } else { made };
             s.edit("Mask traced artwork", |d, _| {
                 let art = crate::doc::Node::group(d.alloc_id(), vec![]);
-                d.node_mut(masked).unwrap().extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new(art, true)));
+                d.node_mut(masked).unwrap().extras_mut().mask = Some(Box::new(vectorwaraq_doc::OpacityMask::new(art, true)));
                 Ok(())
             })
             .unwrap();
-            let before = vectorcraft_format::save(&s.active().unwrap().doc, false);
+            let before = vectorwaraq_format::save(&s.active().unwrap().doc, false);
             let steps = undo_steps(&s);
             let out = log(
                 &mut s,
@@ -1490,7 +1490,7 @@ fn retrace_and_release_refuse_added_opacity_mask_art() {
                 &format!("var p = app.activeDocument.pageItems[0], m = ''; try {{ {action} }} catch (e) {{ m = e.message; }} vc.log(m);"),
             );
             assert_eq!(out, [json!(refusal)], "{on_group} {action}");
-            assert_eq!(vectorcraft_format::save(&s.active().unwrap().doc, false), before, "{on_group} {action}");
+            assert_eq!(vectorwaraq_format::save(&s.active().unwrap().doc, false), before, "{on_group} {action}");
             assert_eq!(undo_steps(&s), steps, "{on_group} {action}");
         }
     }
@@ -1515,7 +1515,7 @@ fn retrace_and_release_refuse_an_opacity_mask_made_from_traced_paths() {
         s.execute("transparency.makeOpacityMask", &json!({})).unwrap();
         let g = s.active().unwrap().doc.node(group).unwrap();
         assert!(g.children().unwrap().iter().any(|n| n.extras().mask.is_some()), "a traced path holds the mask");
-        let before = vectorcraft_format::save(&s.active().unwrap().doc, false);
+        let before = vectorwaraq_format::save(&s.active().unwrap().doc, false);
         let steps = undo_steps(&s);
         let out = log(
             &mut s,
@@ -1523,7 +1523,7 @@ fn retrace_and_release_refuse_an_opacity_mask_made_from_traced_paths() {
             &format!("var p = app.activeDocument.pageItems[0], m = ''; try {{ {action} }} catch (e) {{ m = e.message; }} vc.log(m);"),
         );
         assert_eq!(out, [json!(refusal)], "{action}");
-        assert_eq!(vectorcraft_format::save(&s.active().unwrap().doc, false), before, "{action}");
+        assert_eq!(vectorwaraq_format::save(&s.active().unwrap().doc, false), before, "{action}");
         assert_eq!(undo_steps(&s), steps, "{action}");
     }
     let _ = std::fs::remove_dir_all(base);
@@ -1544,15 +1544,15 @@ fn retrace_and_release_refuse_a_mask_on_a_tracing_without_its_record() {
         let made = s.active().unwrap().doc.node(group).unwrap().children().unwrap()[1].id;
         s.edit("Mask traced artwork of an older tracing", |d, _| {
             if let Some(t) = d.node_mut(group).unwrap().extras_mut().trace.as_deref_mut().and_then(Value::as_object_mut) {
-                t.remove(vectorcraft_doc::trace::TRACE_MADE);
+                t.remove(vectorwaraq_doc::trace::TRACE_MADE);
             }
             let art = crate::doc::Node::group(d.alloc_id(), vec![]);
-            d.node_mut(made).unwrap().extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new(art, true)));
+            d.node_mut(made).unwrap().extras_mut().mask = Some(Box::new(vectorwaraq_doc::OpacityMask::new(art, true)));
             Ok(())
         })
         .unwrap();
         assert!(s.active().unwrap().doc.node(group).unwrap().trace_made().is_none());
-        let before = vectorcraft_format::save(&s.active().unwrap().doc, false);
+        let before = vectorwaraq_format::save(&s.active().unwrap().doc, false);
         let steps = undo_steps(&s);
         let out = log(
             &mut s,
@@ -1560,7 +1560,7 @@ fn retrace_and_release_refuse_a_mask_on_a_tracing_without_its_record() {
             &format!("var p = app.activeDocument.pageItems[0], m = ''; try {{ {action} }} catch (e) {{ m = e.message; }} vc.log(m);"),
         );
         assert_eq!(out, [json!(refusal)], "{action}");
-        assert_eq!(vectorcraft_format::save(&s.active().unwrap().doc, false), before, "{action}");
+        assert_eq!(vectorwaraq_format::save(&s.active().unwrap().doc, false), before, "{action}");
         assert_eq!(undo_steps(&s), steps, "{action}");
     }
     let _ = std::fs::remove_dir_all(base);
@@ -1575,7 +1575,7 @@ fn retrace_and_release_take_a_source_image_with_an_opacity_mask() {
         let (mut s, image) = session(&base, false);
         s.edit("Mask the image", |d, _| {
             let art = crate::doc::Node::group(d.alloc_id(), vec![]);
-            d.node_mut(image).unwrap().extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new(art, true)));
+            d.node_mut(image).unwrap().extras_mut().mask = Some(Box::new(vectorwaraq_doc::OpacityMask::new(art, true)));
             Ok(())
         })
         .unwrap();
@@ -1704,9 +1704,9 @@ fn retrace_copies_the_tracing_attributes_once() {
         "var p = app.activeDocument.rasterItems[0].trace(); p.note = 'keep me'; var t = p.tags.add(); t.name = 'job'; t.value = '42';",
     );
     let id = traces(&s)[0];
-    let before = vectorcraft_doc::attribute_copies();
+    let before = vectorwaraq_doc::attribute_copies();
     let r = s.execute("imageTrace.make", &json!({"id": id.0, "params": {"threshold": 100}})).unwrap();
-    assert_eq!(vectorcraft_doc::attribute_copies() - before, 1, "copies of the attributes");
+    assert_eq!(vectorwaraq_doc::attribute_copies() - before, 1, "copies of the attributes");
     let id = NodeId(r["id"].as_u64().unwrap());
     let note = s.active().unwrap().doc.node(id).and_then(|n| n.extras().attrs.as_deref().map(|a| a.note.clone()));
     assert_eq!(note.as_deref(), Some("keep me"));
@@ -1737,7 +1737,7 @@ fn path_and_type_remove_all_cannot_leave_an_image_first_in_a_group_named_as_a_tr
         let base = folder(name);
         let (mut s, _) = session(&base, false);
         log(&mut s, &base, &setup(bottom));
-        let before = vectorcraft_format::save(&s.active().unwrap().doc, false);
+        let before = vectorwaraq_format::save(&s.active().unwrap().doc, false);
         let steps = undo_steps(&s);
         let out = log(
             &mut s,
@@ -1749,7 +1749,7 @@ fn path_and_type_remove_all_cannot_leave_an_image_first_in_a_group_named_as_a_tr
         );
         assert_eq!(out, [json!("Only Image Trace can make a tracing"), json!("GroupItem")], "{list}");
         assert!(traces(&s).is_empty(), "{list}");
-        assert_eq!(vectorcraft_format::save(&s.active().unwrap().doc, false), before, "{list}");
+        assert_eq!(vectorwaraq_format::save(&s.active().unwrap().doc, false), before, "{list}");
         assert_eq!(undo_steps(&s), steps, "{list}");
         let _ = std::fs::remove_dir_all(base);
     }
@@ -1770,11 +1770,11 @@ fn loading_the_same_preset_in_bracket_form_does_not_trace_again() {
             ),
         );
         assert_eq!(out, [json!(first.rsplit('\'').next().unwrap())], "{first}");
-        let before = vectorcraft_format::save(&s.active().unwrap().doc, false);
+        let before = vectorwaraq_format::save(&s.active().unwrap().doc, false);
         let steps = undo_steps(&s);
         let out = log(&mut s, &base, &format!("vc.log(app.activeDocument.pageItems[0].tracing.tracingOptions.loadFromPreset('{second}'));"));
         assert_eq!(out, [json!(true)], "{first} then {second}");
-        assert!(vectorcraft_format::save(&s.active().unwrap().doc, false) == before, "{first} then {second}: the document changed");
+        assert!(vectorwaraq_format::save(&s.active().unwrap().doc, false) == before, "{first} then {second}: the document changed");
         assert_eq!(undo_steps(&s), steps, "{first} then {second}");
     }
     let _ = std::fs::remove_dir_all(base);

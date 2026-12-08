@@ -13,7 +13,7 @@ const DENIED: &str = "Script file access denied";
 fn screen_width_and_height_reject_effective_scales_outside_the_encoder_range() {
     for mode in ["SCALEBYWIDTH", "SCALEBYHEIGHT"] {
         for pixels in [65.0, 0.001] {
-            let base = vectorcraft_testkit::TempDir::new("screen-size-limit");
+            let base = vectorwaraq_testkit::TempDir::new("screen-size-limit");
             std::fs::create_dir_all(base.join("main")).unwrap();
             let mut s = session(&base);
             let dir = data_folder(&mut s, &base);
@@ -34,7 +34,7 @@ fn screen_width_and_height_reject_effective_scales_outside_the_encoder_range() {
 
 #[test]
 fn screen_png8_without_matting_keeps_transparent_edge_colors() {
-    let base = vectorcraft_testkit::TempDir::new("screen-png8-unmatted");
+    let base = vectorwaraq_testkit::TempDir::new("screen-png8-unmatted");
     std::fs::create_dir_all(base.join("main")).unwrap();
     let mut s = session(&base);
     let dir = data_folder(&mut s, &base);
@@ -60,7 +60,7 @@ fn screen_png8_without_matting_keeps_transparent_edge_colors() {
 
 #[test]
 fn linked_screen_svg_images_are_rejected_before_output_is_created() {
-    let base = vectorcraft_testkit::TempDir::new("screen-svg-linked");
+    let base = vectorwaraq_testkit::TempDir::new("screen-svg-linked");
     std::fs::create_dir_all(base.join("main")).unwrap();
     let mut s = session(&base);
     let dir = data_folder(&mut s, &base);
@@ -85,7 +85,7 @@ fn linked_screen_svg_images_are_rejected_before_output_is_created() {
 #[cfg(unix)]
 #[test]
 fn a_picked_volume_root_is_a_folder_to_export_into() {
-    let base = vectorcraft_testkit::TempDir::new("screen-root");
+    let base = vectorwaraq_testkit::TempDir::new("screen-root");
     std::fs::create_dir_all(base.join("main")).unwrap();
     let mut s = session(&base);
     s.execute("file.new", &json!({"width": 20, "height": 20})).unwrap();

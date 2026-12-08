@@ -4,7 +4,7 @@
 //! Deselecting, pressing Escape, or clicking canvas clears the key anchor designation.
 
 use serde_json::json;
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+use vectorwaraq_tools::{Mods, PointerEvent, PointerKind};
 
 use crate::*;
 
@@ -66,7 +66,7 @@ fn clicking_an_already_selected_anchor_makes_it_the_key_anchor() {
     assert_eq!(key_anchor(&s), Some((id, (0, 2))));
 
     // Pressing Escape cancels the key anchor designation while keeping points selected.
-    s.tool_key(vectorcraft_tools::ToolKey::Escape, Mods::default(), ViewInfo::default()).unwrap();
+    s.tool_key(vectorwaraq_tools::ToolKey::Escape, Mods::default(), ViewInfo::default()).unwrap();
     assert_eq!(key_anchor(&s), None, "Escape cancels key anchor");
     let sel = &s.doc().unwrap().selection;
     assert_eq!(sel.anchors.get(&id).map(|a| a.len()), Some(3), "points remain selected");

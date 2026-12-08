@@ -1,7 +1,7 @@
 //! App bitmap sizing and raster conversion for imported pictures.
 
-use craft_metafile::write::Image;
-use vectorcraft_doc::resample::{Resample, resized};
+use waraq_metafile::write::Image;
+use vectorwaraq_doc::resample::{Resample, resized};
 
 /// Most pixels along a side of an image the writers store (larger ones are scaled down).
 const MAX_SIDE: u32 = 8192;
@@ -37,9 +37,9 @@ pub(crate) fn fitted(img: image::RgbaImage) -> Image {
 impl Rgba {
     /// As PNG bytes.
     pub fn to_png(&self) -> Result<Vec<u8>, String> {
-        let img = craft_image_codecs::Image::from_u8(self.width, self.height, craft_image_codecs::ChannelLayout::Rgba, self.pixels.clone())
+        let img = waraq_image_codecs::Image::from_u8(self.width, self.height, waraq_image_codecs::ChannelLayout::Rgba, self.pixels.clone())
             .map_err(|_| "the image's pixels don't match its size")?;
-        craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).map_err(|e| e.to_string())
+        waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).map_err(|e| e.to_string())
     }
 }
 
@@ -58,8 +58,8 @@ mod tests {
         // WMF's shared writer emits a StretchDIB record: 28 bytes of parameters and
         // record framing precede BITMAPINFOHEADER, then the bottom-up rows.
         let image = std::sync::Arc::new(sample());
-        let op = craft_metafile::write::Op::Image { image, xf: kurbo::Affine::IDENTITY, opacity: 1.0 };
-        let bytes = craft_metafile::write::wmf(&[op], kurbo::Rect::new(0.0, 0.0, 3.0, 2.0)).unwrap().bytes;
+        let op = waraq_metafile::write::Op::Image { image, xf: kurbo::Affine::IDENTITY, opacity: 1.0 };
+        let bytes = waraq_metafile::write::wmf(&[op], kurbo::Rect::new(0.0, 0.0, 3.0, 2.0)).unwrap().bytes;
         let records = crate::tests::wmf_records(&bytes);
         let (_, record) = records.iter().find(|(kind, _)| *kind == 0x0f43).unwrap();
         let (bmi, bits) = (&record[28..68], &record[68..]);
@@ -74,8 +74,8 @@ mod tests {
     fn bgra32_is_premultiplied() {
         let pixels = |opacity| {
             let image = std::sync::Arc::new(sample());
-            let op = craft_metafile::write::Op::Image { image, xf: kurbo::Affine::IDENTITY, opacity };
-            let bytes = craft_metafile::write::emf(&[op], kurbo::Rect::new(0.0, 0.0, 3.0, 2.0), "VectorWaraq", "").unwrap();
+            let op = waraq_metafile::write::Op::Image { image, xf: kurbo::Affine::IDENTITY, opacity };
+            let bytes = waraq_metafile::write::emf(&[op], kurbo::Rect::new(0.0, 0.0, 3.0, 2.0), "VectorWaraq", "").unwrap();
             let records = crate::tests::emf_records(&bytes);
             let (_, record) = records.iter().find(|(kind, _)| *kind == 114).unwrap();
             let (bmi, bits) = (&record[108..148], &record[148..]);

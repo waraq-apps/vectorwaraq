@@ -1,7 +1,7 @@
 # Persian (fa) catalog. Columns, separated by a TAB:  context <TAB> source <TAB> translation
 #
 # Clean-room: written from the plain meaning of the English labels, in the terms of the fa catalogs of
-# storytold/craft-i18n (locales/fa/common.tsv and locales/fa/vectorcraft.tsv), which these rows come from.
+# waraq-apps/waraq-i18n (locales/fa/common.tsv and locales/fa/vectorwaraq.tsv), which these rows come from.
 # Not yet reviewed by a native speaker.
 # Product names, file extensions, keyboard keys, units and placeholders stay as in the English.
 @id	language.name	فارسی
@@ -2306,7 +2306,7 @@ swatch	Espresso	اسپرسو
 @msg	Export cancelled	برون‌بری لغو شد
 	Export for Screens	برون‌بری برای صفحه‌نمایش‌ها
 	Export for Screens Settings	تنظیمات برون‌بری برای صفحه‌نمایش‌ها
-@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorcraft	«برون‌بری برای صفحه‌نمایش‌ها» png، png8، jpg، webp، gif، tiff، bmp، tga، psd، svg، svgz، pdf، eps، ai یا vectorcraft می‌نویسد
+@msg	Export for Screens writes png, png8, jpg, webp, gif, tiff, bmp, tga, psd, svg, svgz, pdf, eps, ai or vectorwaraq	«برون‌بری برای صفحه‌نمایش‌ها» png، png8، jpg، webp، gif، tiff، bmp، tga، psd، svg، svgz، pdf، eps، ai یا vectorwaraq می‌نویسد
 	Export for Screens…	برون‌بری برای صفحه‌نمایش‌ها…
 file-filter	Export presets	پیش‌تنظیم‌های برون‌بری
 	Export the selected assets (else all of them)	برون‌بری دارایی‌های انتخاب‌شده (وگرنه همهٔ آن‌ها)
@@ -2603,11 +2603,11 @@ file-filter	Flattener presets	پیش‌تنظیم‌های تخت‌ساز
 	From Selection	از انتخاب
 	From now on, documents you open or create open as tabs; off, each opens in a floating window. Documents already open stay where they are.	از این پس، سندهایی که باز می‌کنید یا می‌سازید به‌صورت زبانه باز می‌شوند؛ در حالت خاموش، هر کدام در یک پنجرهٔ شناور باز می‌شود. سندهایی که از قبل باز هستند در جای خود می‌مانند.
 	From the next start on a Wayland desktop, X11 (XWayland) opens the window through XWayland; the other choices do so only when a pen is attached.	از اجرای بعدی، روی میزکار Wayland، گزینهٔ X11 (XWayland) پنجره را از طریق XWayland باز می‌کند؛ گزینه‌های دیگر فقط وقتی قلم متصل باشد چنین می‌کنند.
-	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORCRAFT_TITLEBAR variable chooses it.	از اجرای بعدی، VectorWaraq نوار عنوان پنجره را حتی در جایی که میزکار آن را رسم می‌کرد رسم می‌کند، مگر اینکه «نوار عنوان سیستم» روشن باشد یا متغیر VECTORCRAFT_TITLEBAR آن را انتخاب کند.
+	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORWARAQ_TITLEBAR variable chooses it.	از اجرای بعدی، VectorWaraq نوار عنوان پنجره را حتی در جایی که میزکار آن را رسم می‌کرد رسم می‌کند، مگر اینکه «نوار عنوان سیستم» روشن باشد یا متغیر VECTORWARAQ_TITLEBAR آن را انتخاب کند.
 	From the next start, the desktop version draws with this kind of graphics processor; Automatic prefers the one that drives the display. The web version does not use it.	از اجرای بعدی، نسخهٔ دسکتاپ با این نوع پردازندهٔ گرافیکی رسم می‌کند؛ «خودکار» پردازنده‌ای را ترجیح می‌دهد که نمایشگر را راه می‌اندازد. نسخهٔ وب از آن استفاده نمی‌کند.
 	From the next start, the desktop version shows frames without waiting for the display's refresh, at most 240 a second; off, the display paces them.	از اجرای بعدی، نسخهٔ دسکتاپ فریم‌ها را بدون انتظار برای نوسازی نمایشگر، حداکثر ۲۴۰ فریم در ثانیه، نشان می‌دهد؛ در حالت خاموش، نمایشگر سرعت آن‌ها را تعیین می‌کند.
 	From the next start, the desktop version shows the canvas through this kind of graphics processor; the artwork is drawn on the CPU either way. Automatic prefers the integrated one on Windows and macOS. The web version does not use it.	از اجرای بعدی، نسخهٔ دسکتاپ بوم را از طریق این نوع پردازندهٔ گرافیکی نشان می‌دهد؛ طرح در هر صورت روی CPU رسم می‌شود. «خودکار» در Windows و macOS پردازندهٔ مجتمع را ترجیح می‌دهد. نسخهٔ وب از آن استفاده نمی‌کند.
-	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORCRAFT_TITLEBAR variable takes precedence.	از اجرای بعدی، سیستم نوار عنوان پنجره را در جایی رسم می‌کند که در غیر این صورت VectorWaraq نوار عنوان خود را رسم می‌کرد؛ در Linux و BSDها، متغیر VECTORCRAFT_TITLEBAR اولویت دارد.
+	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORWARAQ_TITLEBAR variable takes precedence.	از اجرای بعدی، سیستم نوار عنوان پنجره را در جایی رسم می‌کند که در غیر این صورت VectorWaraq نوار عنوان خود را رسم می‌کرد؛ در Linux و BSDها، متغیر VECTORWARAQ_TITLEBAR اولویت دارد.
 	From the next start, the window shows each frame without waiting for the display's refresh where the graphics driver allows, at most 240 frames a second.	از اجرای بعدی، پنجره هر فریم را بدون انتظار برای نوسازی نمایشگر، هر جا که درایور گرافیکی اجازه دهد، نشان می‌دهد، حداکثر ۲۴۰ فریم در ثانیه.
 	From the next start, the window shows frames without waiting for the display to refresh, at most 240 a second; off, the display paces them. A present mode set at launch overrides it.	از اجرای بعدی، پنجره فریم‌ها را بدون انتظار برای نوسازی نمایشگر، حداکثر ۲۴۰ فریم در ثانیه، نشان می‌دهد؛ در حالت خاموش، نمایشگر سرعت آن‌ها را تعیین می‌کند. حالت ارائه‌ای که هنگام اجرا تعیین شود بر آن مقدم است.
 	From:	از:
@@ -5587,7 +5587,7 @@ swatch	Sand	شنی
 	Save…	ذخیره…
 	Saving	در حال ذخیره
 @msg	Saving	در حال ذخیره
-	Saving Poster.vectorcraft	در حال ذخیرهٔ Poster.vectorcraft
+	Saving Poster.vectorwaraq	در حال ذخیرهٔ Poster.vectorwaraq
 @msg	Saving recovery data for {_1}	در حال ذخیرهٔ داده‌های بازیابی برای {_1}
 	Saving recovery data for {}	در حال ذخیرهٔ داده‌های بازیابی برای {}
 @msg	Saving {_1}	در حال ذخیرهٔ {_1}
@@ -6648,7 +6648,7 @@ file-filter	Templates	الگوها
 @msg	The SVG file is larger than 16 MB	فایل SVG بزرگ‌تر از ۱۶ MB است
 	The Scripts folder cannot be read	پوشهٔ اسکریپت‌ها خوانده نمی‌شود
 	The Scripts folder is still being read	پوشهٔ اسکریپت‌ها هنوز در حال خوانده‌شدن است
-	The VECTORCRAFT_TITLEBAR environment variable chooses the title bar while it is set.	متغیر محیطی VECTORCRAFT_TITLEBAR، تا زمانی که تعیین شده باشد، نوار عنوان را انتخاب می‌کند.
+	The VECTORWARAQ_TITLEBAR environment variable chooses the title bar while it is set.	متغیر محیطی VECTORWARAQ_TITLEBAR، تا زمانی که تعیین شده باشد، نوار عنوان را انتخاب می‌کند.
 @msg	The action library changed. Reopen Options to edit it.	کتابخانهٔ کنش تغییر کرد. برای ویرایش آن، گزینه‌ها را دوباره باز کنید.
 @msg	The active document changed while the Color Picker was open	سند فعال هنگامی که انتخابگر رنگ باز بود تغییر کرد
 	The active document changed while the screen color sampler was open	سند فعال هنگامی که نمونه‌بردار رنگ صفحه باز بود تغییر کرد
@@ -8411,7 +8411,7 @@ swatch	[Registration]	[ثبت]
 @msg	a key object sits on that point	یک شیء کلیدی روی آن نقطه قرار دارد
 @msg	a layer can't be merged into its own sublayer	لایه را نمی‌توان با زیرلایهٔ خودش ادغام کرد
 @msg	a layer couldn't be read	یک لایه خوانده نشد
-@msg	a layer of the .pcraft document doesn't cover its canvas	یکی از لایه‌های سند .pcraft بوم آن را نمی‌پوشاند
+@msg	a layer of the .pwaraq document doesn't cover its canvas	یکی از لایه‌های سند .pwaraq بوم آن را نمی‌پوشاند
 @msg	a layer of the PSD file is too large to read	یکی از لایه‌های فایل PSD برای خواندن بیش از حد بزرگ است
 @msg	a layer's form box isn't an array	کادر فرم یک لایه آرایه نیست
 @msg	a layer's form can't be read	فرم یک لایه خوانده نمی‌شود
@@ -10775,11 +10775,11 @@ liquify-kind	symbols	نمادها
 @msg	that makes too many pieces (at most 100000): make the dashes longer	این کار قطعه‌های بیش از حد زیادی می‌سازد (حداکثر ۱۰۰۰۰۰): خط‌ها را بلندتر کنید
 @msg	that object is not in the overlap	آن شیء در ناحیهٔ هم‌پوشانی نیست
 @msg	that plug-in isn't disabled (see plugin.safeMode)	آن افزونه غیرفعال نیست (plugin.safeMode را ببینید)
-@msg	the .pcraft document has no full-size image or preview, and its layers can't be combined: {reason}	سند .pcraft تصویر اندازهٔ کامل یا پیش‌نمایش ندارد و لایه‌هایش را نمی‌توان ترکیب کرد: {reason}
-@msg	the .pcraft document's canvas of {w} × {h} pixels is empty	بوم {w} × {h} پیکسلی سند .pcraft خالی است
-@msg	the .pcraft document's full-size image is {_1} × {_2} pixels, not {w} × {h} as its canvas	تصویر اندازهٔ کامل سند .pcraft {_1} × {_2} پیکسل است، نه {w} × {h} مانند بومش
-@msg	the .pcraft document's preview isn't a PNG image	پیش‌نمایش سند .pcraft تصویر PNG نیست
-@msg	the .pcraft document's {what} isn't a PNG image	{what} سند .pcraft تصویر PNG نیست
+@msg	the .pwaraq document has no full-size image or preview, and its layers can't be combined: {reason}	سند .pwaraq تصویر اندازهٔ کامل یا پیش‌نمایش ندارد و لایه‌هایش را نمی‌توان ترکیب کرد: {reason}
+@msg	the .pwaraq document's canvas of {w} × {h} pixels is empty	بوم {w} × {h} پیکسلی سند .pwaraq خالی است
+@msg	the .pwaraq document's full-size image is {_1} × {_2} pixels, not {w} × {h} as its canvas	تصویر اندازهٔ کامل سند .pwaraq {_1} × {_2} پیکسل است، نه {w} × {h} مانند بومش
+@msg	the .pwaraq document's preview isn't a PNG image	پیش‌نمایش سند .pwaraq تصویر PNG نیست
+@msg	the .pwaraq document's {what} isn't a PNG image	{what} سند .pwaraq تصویر PNG نیست
 @msg	the 3D dialog is gone	کادر گفتگوی سه‌بعدی دیگر وجود ندارد
 @msg	the <filter> element needs an id, the filter's name	عنصر <filter> به یک id، یعنی نام پالایه، نیاز دارد
 @msg	the Affinity document has no page with a size	سند Affinity هیچ صفحه‌ای با اندازهٔ مشخص ندارد

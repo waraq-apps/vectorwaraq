@@ -7,7 +7,7 @@
 //! refuse them), and `#target` and `#strict off` are accepted. The same lines are read in a file
 //! `$.evalFile` runs.
 //!
-//! VectorCraft's own rules:
+//! VectorWaraq's own rules:
 //!
 //! - A line counts only at the start of a line (blanks before it), outside strings and comments, as
 //!   the lexer reads it, and each file must be a whole script on its own.
@@ -51,7 +51,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use vectorcraft_js::{DirectiveName, LoadError, Options};
+use vectorwaraq_js::{DirectiveName, LoadError, Options};
 
 use crate::file_access::{ScriptRead, ScriptScope};
 
@@ -238,8 +238,8 @@ pub(crate) struct Files {
     entry_key: Option<String>,
 }
 
-/// A script at `path` runs with [`vectorcraft_js::Options::es2015`] and
-/// [`vectorcraft_js::Options::es2017`] when its file name ends in `.js` or `.mjs` (in any letter
+/// A script at `path` runs with [`vectorwaraq_js::Options::es2015`] and
+/// [`vectorwaraq_js::Options::es2017`] when its file name ends in `.js` or `.mjs` (in any letter
 /// case); a `.jsx` script, any other file and a script given as text run as ECMAScript 5.1 with
 /// the ExtendScript extensions.
 pub(crate) fn es2015_script(path: Option<&str>) -> bool {
@@ -672,7 +672,7 @@ impl Files {
         }
         let fail = |kind, message: String, line, column| Failure { kind, message, index, file: shown.clone(), line, column };
         let options = Options { preprocessor_lines: true, ..self.options() };
-        let program = vectorcraft_js::parse_utf16(&units, &options).map_err(|e| fail(FailKind::Syntax, e.message, e.line, e.column))?;
+        let program = vectorwaraq_js::parse_utf16(&units, &options).map_err(|e| fail(FailKind::Syntax, e.message, e.line, e.column))?;
         let mut cursor = 0usize;
         for d in &program.directives {
             let (start, end) = (d.span.start as usize, d.span.end as usize);

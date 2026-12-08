@@ -9,7 +9,7 @@
 use std::ops::Range;
 use std::str::FromStr;
 
-use craft_svg::tree::usvg::roxmltree;
+use waraq_svg::tree::usvg::roxmltree;
 
 /// The elements whose geometry attributes are rewritten.
 const SHAPES: &[&str] = &["rect", "circle", "ellipse", "line", "image", "use", "text"];
@@ -33,7 +33,7 @@ pub(super) fn rewrites(xml: &roxmltree::Document) -> Vec<(Range<usize>, String)>
         }
         for a in n.attributes().filter(|a| a.namespace().is_none()) {
             let percent = a.value().trim().strip_suffix('%').and_then(|v| v.trim().parse::<f64>().ok()).filter(|v| v.is_finite());
-            if let (Some(p), Some(of)) = (percent, craft_svg::doc_style::symbol_percent_basis(a.name(), vb.w, vb.h)) {
+            if let (Some(p), Some(of)) = (percent, waraq_svg::doc_style::symbol_percent_basis(a.name(), vb.w, vb.h)) {
                 out.push((a.range_value(), (p / 100.0 * of).to_string()));
             }
         }

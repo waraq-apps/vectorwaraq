@@ -45,11 +45,11 @@
 
 use std::sync::{Arc, OnceLock};
 
-use craft::pdf::write::backend as krilla;
+use waraq::pdf::write::backend as krilla;
 use krilla::image::ImageColorspace;
-use vectorcraft_color::Color;
-use vectorcraft_color::cms::{self, Cms, CmykLut, Intent, Model, ProfileKind, ProofLut};
-use vectorcraft_doc::{ColorMode, Document};
+use vectorwaraq_color::Color;
+use vectorwaraq_color::cms::{self, Cms, CmykLut, Intent, Model, ProfileKind, ProofLut};
+use vectorwaraq_doc::{ColorMode, Document};
 
 use crate::patch::{Patch, Xref};
 use crate::{ColorConversion, PdfError, PdfSettings, ProfileCatalog, ProfileInclusion, Standard};
@@ -232,8 +232,8 @@ impl Default for ActiveProfiles {
 }
 
 impl ProfileCatalog for ActiveProfiles {
-    fn kind(&self, name: &str) -> Option<craft::pdf::settings::ProfileKind> {
-        use craft::pdf::settings::ProfileKind as Kind;
+    fn kind(&self, name: &str) -> Option<waraq::pdf::settings::ProfileKind> {
+        use waraq::pdf::settings::ProfileKind as Kind;
         cms::profile(name).map(|p| match p.kind {
             ProfileKind::Rgb => Kind::Rgb,
             ProfileKind::Cmyk => Kind::Cmyk,
@@ -453,7 +453,7 @@ impl ColorOut {
     /// profiles. `None` otherwise, and in PDF/X-1a, whose images are untagged CMYK. When CMYK
     /// colors are DeviceCMYK ([`Self::device_cmyk`]), an image that carries the output intent's
     /// profile is untagged too, and so is every CMYK image with `none`.
-    pub(crate) fn cmyk_image_icc(&self, blob: &vectorcraft_doc::ImageBlob) -> Option<Vec<u8>> {
+    pub(crate) fn cmyk_image_icc(&self, blob: &vectorwaraq_doc::ImageBlob) -> Option<Vec<u8>> {
         if !self.image_icc || self.cmyk_pixels().is_some() {
             return None;
         }

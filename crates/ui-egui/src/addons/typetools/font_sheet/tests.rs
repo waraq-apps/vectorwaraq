@@ -1,14 +1,14 @@
-use craft::behavior::Mixed;
-use craft::ui::contract::Role;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue};
+use waraq::behavior::Mixed;
+use waraq::ui::contract::Role;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue};
 use serde_json::json;
-use vectorcraft_doc::{NodeKind, TextObject};
+use vectorwaraq_doc::{NodeKind, TextObject};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::tests::panel_harness::Panel;
 
 /// The entries of the selected font sheet.
-fn sheet(app: &VectorcraftApp) -> Vec<TextObject> {
+fn sheet(app: &VectorwaraqApp) -> Vec<TextObject> {
     let state = app.session.active().unwrap();
     let group = state.doc.node(state.selection.objects[0]).unwrap();
     assert_eq!(group.name.as_deref(), Some("Font Sheet"));
@@ -23,7 +23,7 @@ fn sheet(app: &VectorcraftApp) -> Vec<TextObject> {
         .collect()
 }
 
-fn assert_typed_sheet(app: &VectorcraftApp) {
+fn assert_typed_sheet(app: &VectorwaraqApp) {
     let entries = sheet(app);
     assert_eq!(entries.len(), 1, "the typed filter picks one family");
     let entry = &entries[0];
@@ -38,7 +38,7 @@ fn assert_typed_sheet(app: &VectorcraftApp) {
 #[test]
 fn keyboard_and_checkbox_edits_reach_font_sheet_preview_ok_and_cancel() {
     for commit in [false, true] {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
         let before = app.session.active().unwrap().doc.clone();
         let undo = app.session.active().unwrap().history.undo.len();
@@ -86,7 +86,7 @@ fn keyboard_and_checkbox_edits_reach_font_sheet_preview_ok_and_cancel() {
 }
 
 /// Asserts that every entry of the selected font sheet starts on artboard `index`.
-fn assert_on_artboard(app: &VectorcraftApp, index: usize, case: &str) {
+fn assert_on_artboard(app: &VectorwaraqApp, index: usize, case: &str) {
     let board = app.session.active().unwrap().doc.artboards[index].rect;
     let entries = sheet(app);
     assert!(!entries.is_empty(), "{case}");
@@ -100,7 +100,7 @@ fn assert_on_artboard(app: &VectorcraftApp, index: usize, case: &str) {
 #[test]
 fn font_sheet_preview_and_ok_use_the_views_current_artboard() {
     for preview in [false, true] {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 600, "height": 400, "artboards": 2})).unwrap();
         app.sync_views();
         let mut panel = Panel::new(app, crate::tests::picks::dialogs);
@@ -126,7 +126,7 @@ fn font_sheet_preview_and_ok_use_the_views_current_artboard() {
 #[test]
 fn deleting_the_opening_artboard_refuses_font_sheet_preview_and_ok() {
     for preview in [false, true] {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 600, "height": 400, "artboards": 2})).unwrap();
         app.sync_views();
         let mut panel = Panel::new(app, crate::tests::picks::dialogs);
@@ -162,7 +162,7 @@ fn deleting_the_opening_artboard_refuses_font_sheet_preview_and_ok() {
 fn deleting_the_opening_artboard_is_refused_before_it_changes_a_font_sheet_preview() {
     for preview in [false, true] {
         for commit in [false, true] {
-            let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+            let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
             app.run("file.new", json!({"width": 600, "height": 400, "artboards": 3})).unwrap();
             app.sync_views();
             let original = app.session.active().unwrap().doc.clone();
@@ -181,8 +181,8 @@ fn deleting_the_opening_artboard_is_refused_before_it_changes_a_font_sheet_previ
             let before = panel.app().session.active().unwrap().doc.clone();
             let selection = panel.app().session.active().unwrap().selection.clone();
             for params in [json!({"index": 1}), json!({"indices": [2, 1, 1]})] {
-                let (request, _) = craft::automation::ControlRequest::new("engine.execute", json!({"command": "artboard.delete", "params": params}));
-                let craft::automation::Reply::Done(answer) = crate::control::handle(&mut panel.app(), &egui::Context::default(), &request) else {
+                let (request, _) = waraq::automation::ControlRequest::new("engine.execute", json!({"command": "artboard.delete", "params": params}));
+                let waraq::automation::Reply::Done(answer) = crate::control::handle(&mut panel.app(), &egui::Context::default(), &request) else {
                     panic!("the deletion did not finish");
                 };
                 assert_eq!(answer["ok"], false, "{answer}");
@@ -210,7 +210,7 @@ fn deleting_the_opening_artboard_is_refused_before_it_changes_a_font_sheet_previ
 
 #[test]
 fn a_batch_cannot_delete_the_font_sheet_dialogs_opening_artboard() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 600, "height": 400, "artboards": 3})).unwrap();
     app.sync_views();
     let mut panel = Panel::new(app, crate::tests::picks::dialogs);
@@ -240,7 +240,7 @@ fn a_batch_cannot_delete_the_font_sheet_dialogs_opening_artboard() {
 
 #[test]
 fn a_script_slice_cannot_delete_the_font_sheet_dialogs_opening_artboard() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 600, "height": 400, "artboards": 2})).unwrap();
     app.sync_views();
     let mut panel = Panel::new(app, crate::tests::picks::dialogs);
@@ -269,7 +269,7 @@ fn a_script_slice_cannot_delete_the_font_sheet_dialogs_opening_artboard() {
 
 #[test]
 fn font_sheet_allows_deleting_another_artboard() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 600, "height": 400, "artboards": 3})).unwrap();
     app.sync_views();
     let opening = app.session.active().unwrap().doc.artboards[1].id;
@@ -291,7 +291,7 @@ fn another_addon_uses_the_current_artboard_and_survives_deleting_its_opening_art
     use crate::addons::dialogs::tests as host;
 
     for commit in [false, true] {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.run("file.new", json!({"width": 600, "height": 400, "artboards": 2})).unwrap();
         let id = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap()["id"].as_u64().unwrap();
         app.sync_views();
@@ -316,13 +316,13 @@ fn another_addon_uses_the_current_artboard_and_survives_deleting_its_opening_art
         panel.click_role("Preview", Role::CHECK_BOX);
         panel.frame();
         assert!(panel.app().session.in_interaction());
-        assert!((panel.app().session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().opacity - 0.37).abs() < 1e-6);
+        assert!((panel.app().session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().opacity - 0.37).abs() < 1e-6);
         panel.click(if commit { "OK" } else { "Cancel" });
         assert!(!panel.app().session.in_interaction());
         assert_eq!(panel.app().session.active().unwrap().doc.artboards.len(), 1);
         assert_eq!(panel.app().session.active().unwrap().history.undo.len(), undo + usize::from(commit));
         if commit {
-            assert!((panel.app().session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().opacity - 0.37).abs() < 1e-6);
+            assert!((panel.app().session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().opacity - 0.37).abs() < 1e-6);
         } else {
             assert_eq!(panel.app().session.active().unwrap().doc, before);
         }
@@ -333,7 +333,7 @@ fn another_addon_uses_the_current_artboard_and_survives_deleting_its_opening_art
 fn font_sheet_frames_restore_the_active_artboard_after_preview_and_commit() {
     for commit in [false, true] {
         for preview_at_close in [false, true] {
-            let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+            let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
             app.run("file.new", json!({"width": 600, "height": 400, "artboards": 2})).unwrap();
             app.sync_views();
             let current = app.session.active().unwrap().doc.artboards[0].id;
@@ -379,7 +379,7 @@ fn font_sheet_frames_restore_the_active_artboard_after_preview_and_commit() {
 
 #[test]
 fn a_standalone_font_sheet_uses_the_current_artboard_with_its_dialog_open() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 600, "height": 400, "artboards": 2})).unwrap();
     app.sync_views();
     let mut panel = Panel::new(app, crate::tests::picks::dialogs);
@@ -387,11 +387,11 @@ fn a_standalone_font_sheet_uses_the_current_artboard_with_its_dialog_open() {
     crate::menus::invoke(&mut panel.app(), super::COMMAND, json!({}));
     panel.frame();
     panel.app().view_mut().unwrap().artboard = 1;
-    let (request, _) = craft::automation::ControlRequest::new(
+    let (request, _) = waraq::automation::ControlRequest::new(
         "engine.execute",
         json!({"command": super::COMMAND, "params": {"families": ["Inter"], "labels": false}}),
     );
-    let craft::automation::Reply::Done(answer) = crate::control::handle(&mut panel.app(), &egui::Context::default(), &request) else {
+    let waraq::automation::Reply::Done(answer) = crate::control::handle(&mut panel.app(), &egui::Context::default(), &request) else {
         panic!("the font sheet command did not finish");
     };
     assert_eq!(answer["ok"], true, "{answer}");
@@ -403,7 +403,7 @@ fn a_standalone_font_sheet_uses_the_current_artboard_with_its_dialog_open() {
 /// The sheet stays on its opening artboard when a preview removes the page shown in the view.
 #[test]
 fn going_to_a_page_the_font_sheet_preview_added_keeps_its_start() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 600, "height": 400, "artboards": 2})).unwrap();
     app.sync_views();
     let mut panel = Panel::new(app, crate::tests::picks::dialogs);

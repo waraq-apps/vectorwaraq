@@ -1,4 +1,4 @@
-//! EMF (with or without EMF+ records) and WMF files: `craft_metafile` plays the records into a
+//! EMF (with or without EMF+ records) and WMF files: `waraq_metafile` plays the records into a
 //! picture, and the picture's items become document objects here.
 //!
 //! - A filled or stroked path becomes a path with a fill and a stroke (caps, joins, miter limit
@@ -27,21 +27,21 @@
 //!
 //! A WMF without a placeable header is read at 1440 units an inch, and one whose placeable box is
 //! empty or inverted at the units an inch the header gives. Either one that draws in a metric map
-//! mode (MM_LOMETRIC to MM_TWIPS) is read at 96 pixels an inch, as `craft_metafile` plays those
+//! mode (MM_LOMETRIC to MM_TWIPS) is read at 96 pixels an inch, as `waraq_metafile` plays those
 //! modes. An EMF without a usable frame is read at its device's pixels a millimetre (96
 //! pixels an inch when the header doesn't say).
 
 use std::collections::HashMap;
 use std::sync::{Arc, Weak};
 
-use craft_metafile::{Cap, ClipPath, HAlign, Item, Join, LineStyle, Seg, VAlign};
-use vectorcraft_color::Paint;
-use vectorcraft_doc::clipnest::{Clip, Drawn, MAX_NEST, deep_clips, nest};
-use vectorcraft_doc::{
+use waraq_metafile::{Cap, ClipPath, HAlign, Item, Join, LineStyle, Seg, VAlign};
+use vectorwaraq_color::Paint;
+use vectorwaraq_doc::clipnest::{Clip, Drawn, MAX_NEST, deep_clips, nest};
+use vectorwaraq_doc::{
     Appearance, AppearanceItem, CharStyle, Dash, Document, FillLayer, ImageBlob, ImageObject, Justify, LayerColor, LineCap, LineJoin, Node, NodeId,
     NodeKind, StrokeLayer, TextObject, TextRun,
 };
-use vectorcraft_geom::{Affine, BezPath, FillRule, PathData, PathEl, Point, Rect, Shape, shapes};
+use vectorwaraq_geom::{Affine, BezPath, FillRule, PathData, PathEl, Point, Rect, Shape, shapes};
 
 use super::{BAD_IMAGE, FAR_AWAY, HAIRLINE, LIMIT, MAX_NODES, around, rgb, sane};
 use crate::dib::Rgba;
@@ -60,15 +60,15 @@ const PT_PER_PX: f64 = 72.0 / 96.0;
 /// Points a millimetre.
 const PT_PER_MM: f64 = 72.0 / 25.4;
 
-/// Points a picture unit across and down. `craft_metafile` gives a placeable WMF with a box and an
+/// Points a picture unit across and down. `waraq_metafile` gives a placeable WMF with a box and an
 /// EMF with a frame in points, and other files in their logical units (WMF; pixels in a metric map
 /// mode) or device units (EMF). The file's frame and unit facts come from
-/// [`craft_metafile::unit_facts`]; the fallback scales here are VectorCraft's policy.
+/// [`waraq_metafile::unit_facts`]; the fallback scales here are VectorWaraq's policy.
 fn unit(bytes: &[u8]) -> (f64, f64) {
-    use craft_metafile::{EmfPhysicalSize, UnitFacts};
-    match craft_metafile::unit_facts(bytes) {
+    use waraq_metafile::{EmfPhysicalSize, UnitFacts};
+    match waraq_metafile::unit_facts(bytes) {
         Some(UnitFacts::WmfPlaceableFrame) => (1.0, 1.0),
-        // `craft_metafile` plays the metric map modes at 96 pixels an inch, whatever the window.
+        // `waraq_metafile` plays the metric map modes at 96 pixels an inch, whatever the window.
         Some(UnitFacts::WmfMetricMap) => (PT_PER_PX, PT_PER_PX),
         // Without a placeable header, or with no units an inch in it: 1440 units an inch.
         Some(UnitFacts::WmfLogical { units_per_inch }) => {
@@ -114,7 +114,7 @@ struct Pending {
     path: BezPath,
 }
 
-/// What `craft_metafile` counted as not read or not played as the file asks.
+/// What `waraq_metafile` counted as not read or not played as the file asks.
 struct Lost {
     /// Records of kinds it doesn't read.
     skipped: u32,
@@ -134,7 +134,7 @@ type MadeRegion = (Vec<[f32; 4]>, Option<Arc<Clip>>);
 /// Brush tiles already averaged, by address: items filled with the same brush share its tile. The
 /// `Weak` keeps the address from being reused, and the tile's pixels are freed once the last item
 /// that uses it has been read.
-type Averaged = HashMap<*const craft_metafile::Tile, (Weak<craft_metafile::Tile>, Option<[u8; 4]>)>;
+type Averaged = HashMap<*const waraq_metafile::Tile, (Weak<waraq_metafile::Tile>, Option<[u8; 4]>)>;
 
 struct Mapper {
     /// Picture units → points.
@@ -202,7 +202,7 @@ impl Mapper {
     }
 
     fn path(&self, segs: &[Seg]) -> BezPath {
-        let mut bp = craft_metafile::bez_path(segs);
+        let mut bp = waraq_metafile::bez_path(segs);
         bp.apply_affine(self.xf);
         bp
     }
@@ -441,7 +441,7 @@ impl Mapper {
         self.push(chain, Node::new(NodeId(0), NodeKind::Image(Box::new(im))));
     }
 
-    fn text(&mut self, t: &craft_metafile::Text, chain: Vec<Arc<Clip>>) {
+    fn text(&mut self, t: &waraq_metafile::Text, chain: Vec<Arc<Clip>>) {
         // The characters without NULs, and each one's advance (text units) when the file gives
         // one for every character: a NUL's advance goes to the character before it, or moves the
         // start when the string begins with one.
@@ -502,7 +502,7 @@ impl Mapper {
         .into();
         // The face the font maps to (the fallback face for a font that isn't installed). Characters
         // it has no glyph for are drawn from other faces at the same size and Horizontal Scale.
-        let face = vectorcraft_text::FontDb::global().style_face(&style);
+        let face = vectorwaraq_text::FontDb::global().style_face(&style);
         // A negative height is the em. A positive height is the character cell, and the em is
         // the cell times unitsPerEm divided by the face's OS/2 usWinAscent plus usWinDescent at
         // its instance of a variable font (its own ascent plus descent when it has no OS/2 table).
@@ -529,7 +529,7 @@ impl Mapper {
         }
         style.underline = f.underline;
         style.strikethrough = f.strike;
-        let db = vectorcraft_text::FontDb::global();
+        let db = vectorwaraq_text::FontDb::global();
         // Characters placed by their advances take no pair kerning: the advances place them.
         if !dx.is_empty() {
             style.kerning = Some(0.0);
@@ -586,7 +586,7 @@ impl Mapper {
         let mut out = TextOut::default();
         if dx.is_empty() {
             let mut text = whole;
-            let laid = vectorcraft_text::layout(db, &text);
+            let laid = vectorwaraq_text::layout(db, &text);
             text.xf = base * Affine::translate((0.0, drop));
             text.cached_bounds = Some(laid.bounds);
             if background.is_some() {
@@ -631,7 +631,7 @@ impl Mapper {
         // Type on more than one line is placed a line at a time, each line aligned by its own
         // advances (layout leaves the tracking after a line's last character out of the width it
         // aligns, and each line ends with its own) and its underline carried on to its own end.
-        let laid = vectorcraft_text::layout(db, &whole);
+        let laid = vectorwaraq_text::layout(db, &whole);
         if laid.lines.len() > 1 {
             // Where each character starts (bytes): the character a byte offset starts is found by
             // a search.
@@ -701,7 +701,7 @@ impl Mapper {
         if chars.is_empty() || !draws(chars) {
             return;
         }
-        let db = vectorcraft_text::FontDb::global();
+        let db = vectorwaraq_text::FontDb::global();
         let s: String = chars.iter().collect();
         let (pieces, text, laid) = pieces((line.point)(&s), db, dx);
         let split = pieces.len() > 1;
@@ -892,7 +892,7 @@ fn cell_rect(x0: f64, x1: f64, y: f64, cell: (f64, f64)) -> BezPath {
 /// out of the width it aligns). A line of blanks alone runs across its glyphs' advances when
 /// the type draws its underline or strikethrough (`decorated`), and otherwise as wide as their
 /// advances, where `align` puts a line that long.
-fn cells(laid: &vectorcraft_text::TextLayout, s: &str, cell: (f64, f64), align: &HAlign, decorated: bool) -> BezPath {
+fn cells(laid: &vectorwaraq_text::TextLayout, s: &str, cell: (f64, f64), align: &HAlign, decorated: bool) -> BezPath {
     // Each line's baseline, the sum of its glyphs' advances, how far before and after the
     // reference point they reach, and whether they are all blanks. Glyphs come line by line.
     type Row = (usize, f64, f64, (f64, f64), bool);
@@ -934,7 +934,7 @@ const ADVANCE_PASSES: usize = 3;
 /// times at most. A tracking that would pass the attribute's range is held at its end. When the
 /// corrections still miss (a ligature that forms at one tracking and breaks at the next), standard
 /// ligatures are turned off and the tracking is corrected again.
-fn advanced(t: &mut TextObject, db: &vectorcraft_text::FontDb, dx: &[f64]) -> vectorcraft_text::TextLayout {
+fn advanced(t: &mut TextObject, db: &vectorwaraq_text::FontDb, dx: &[f64]) -> vectorwaraq_text::TextLayout {
     let laid = tracked(t, db, dx);
     let (_, clusters) = clusters(t, &laid, dx);
     let settled = clusters.iter().all(|c| (c.want - c.has).abs() <= c.em * 1e-4 || !(TRACKING.0..=TRACKING.1).contains(&c.wanted()));
@@ -950,14 +950,14 @@ fn advanced(t: &mut TextObject, db: &vectorcraft_text::FontDb, dx: &[f64]) -> ve
 }
 
 /// `t` laid out with its tracking corrected towards `dx` at most [`ADVANCE_PASSES`] times.
-fn tracked(t: &mut TextObject, db: &vectorcraft_text::FontDb, dx: &[f64]) -> vectorcraft_text::TextLayout {
-    let mut laid = vectorcraft_text::layout(db, t);
+fn tracked(t: &mut TextObject, db: &vectorwaraq_text::FontDb, dx: &[f64]) -> vectorwaraq_text::TextLayout {
+    let mut laid = vectorwaraq_text::layout(db, t);
     for _ in 0..ADVANCE_PASSES {
         match retracked(t, &laid, dx) {
             Some(runs) => t.runs = runs,
             None => break,
         }
-        laid = vectorcraft_text::layout(db, t);
+        laid = vectorwaraq_text::layout(db, t);
     }
     laid
 }
@@ -984,7 +984,7 @@ impl Cluster {
 
 /// `t`'s clusters as `laid` sets them, with the sum of their characters' entries of `dx`, and the
 /// cluster of each character.
-fn clusters(t: &TextObject, laid: &vectorcraft_text::TextLayout, dx: &[f64]) -> (Vec<usize>, Vec<Cluster>) {
+fn clusters(t: &TextObject, laid: &vectorwaraq_text::TextLayout, dx: &[f64]) -> (Vec<usize>, Vec<Cluster>) {
     // The advance of the cluster that starts at each byte offset.
     let mut own: HashMap<usize, f64> = HashMap::new();
     for g in &laid.glyphs {
@@ -994,7 +994,7 @@ fn clusters(t: &TextObject, laid: &vectorcraft_text::TextLayout, dx: &[f64]) -> 
     let mut clusters: Vec<Cluster> = Vec::new();
     let mut byte = 0;
     for r in &t.runs {
-        let em = (r.style.size * vectorcraft_text::spacing_scale(&r.style, false)).max(1e-3);
+        let em = (r.style.size * vectorwaraq_text::spacing_scale(&r.style, false)).max(1e-3);
         for c in r.text.chars() {
             let want = dx.get(cluster.len()).copied().unwrap_or(0.0);
             match (own.get(&byte), clusters.last_mut()) {
@@ -1016,7 +1016,7 @@ fn clusters(t: &TextObject, laid: &vectorcraft_text::TextLayout, dx: &[f64]) -> 
 /// Type laid out right to left, or on more than one line, stays in one piece: pieces are placed
 /// one after another left to right along a single line. Also gives `t` tracked to its advances and
 /// its layout, for the type that stays in one piece.
-fn pieces(mut t: TextObject, db: &vectorcraft_text::FontDb, dx: &[f64]) -> (Vec<(usize, usize)>, TextObject, vectorcraft_text::TextLayout) {
+fn pieces(mut t: TextObject, db: &vectorwaraq_text::FontDb, dx: &[f64]) -> (Vec<(usize, usize)>, TextObject, vectorwaraq_text::TextLayout) {
     let laid = advanced(&mut t, db, dx);
     let (cluster, clusters) = clusters(&t, &laid, dx);
     let mut out = vec![];
@@ -1039,8 +1039,8 @@ fn pieces(mut t: TextObject, db: &vectorcraft_text::FontDb, dx: &[f64]) -> (Vec<
 /// The underline and strikethrough of `t` (laid out as `laid`) carried on to `end` along the
 /// baseline, in text space: the runs of a piece each draw bars of their own, and only the bars
 /// that end the piece (furthest along) are carried on.
-fn gaps(laid: &vectorcraft_text::TextLayout, db: &vectorcraft_text::FontDb, t: &TextObject, end: f64) -> BezPath {
-    let bars: Vec<Rect> = vectorcraft_text::decorations(laid, db, t).iter().map(|(_, bar)| bar.bounding_box()).collect();
+fn gaps(laid: &vectorwaraq_text::TextLayout, db: &vectorwaraq_text::FontDb, t: &TextObject, end: f64) -> BezPath {
+    let bars: Vec<Rect> = vectorwaraq_text::decorations(laid, db, t).iter().map(|(_, bar)| bar.bounding_box()).collect();
     let far = bars.iter().map(|b| b.x1).fold(f64::NEG_INFINITY, f64::max);
     let mut bp = BezPath::new();
     for b in bars.into_iter().filter(|b| b.x1 >= far - 1e-6) {
@@ -1057,7 +1057,7 @@ fn gaps(laid: &vectorcraft_text::TextLayout, db: &vectorcraft_text::FontDb, t: &
 /// thousandth of an em of it. Layout adds a cluster's tracking once, so every character of a
 /// cluster takes the same value and a cluster stays in one run. Characters with the same tracking
 /// share a run.
-fn retracked(t: &TextObject, laid: &vectorcraft_text::TextLayout, dx: &[f64]) -> Option<Vec<TextRun>> {
+fn retracked(t: &TextObject, laid: &vectorwaraq_text::TextLayout, dx: &[f64]) -> Option<Vec<TextRun>> {
     let (cluster, clusters) = clusters(t, laid, dx);
     if clusters.iter().all(|c| (c.want - c.has).abs() <= c.em * 1e-4) {
         return None;
@@ -1088,19 +1088,19 @@ fn retracked(t: &TextObject, laid: &vectorcraft_text::TextLayout, dx: &[f64]) ->
 
 /// Read an EMF or WMF file.
 pub(crate) fn import(bytes: &[u8]) -> Result<Imported, String> {
-    let wire_kind = craft_metafile::sniff(bytes).ok_or("not an EMF or WMF file")?;
+    let wire_kind = waraq_metafile::sniff(bytes).ok_or("not an EMF or WMF file")?;
     let kind = match wire_kind {
-        craft_metafile::Kind::Emf => Kind::Emf,
-        craft_metafile::Kind::Wmf => Kind::Wmf,
+        waraq_metafile::Kind::Emf => Kind::Emf,
+        waraq_metafile::Kind::Wmf => Kind::Wmf,
     };
-    let pic = craft_metafile::parse(bytes).map_err(|e| match e {
-        craft_metafile::Error::NotMetafile | craft_metafile::Error::NotPict => "not an EMF or WMF file".to_string(),
-        craft_metafile::Error::BadHeader => format!("the {} header is damaged", kind.id().to_uppercase()),
-        craft_metafile::Error::NoRecords => format!("the {} file holds no records", kind.id().to_uppercase()),
+    let pic = waraq_metafile::parse(bytes).map_err(|e| match e {
+        waraq_metafile::Error::NotMetafile | waraq_metafile::Error::NotPict => "not an EMF or WMF file".to_string(),
+        waraq_metafile::Error::BadHeader => format!("the {} header is damaged", kind.id().to_uppercase()),
+        waraq_metafile::Error::NoRecords => format!("the {} file holds no records", kind.id().to_uppercase()),
     })?;
     let k = unit(bytes);
     let mut m = Mapper::new(f64::from(pic.width), f64::from(pic.height), k);
-    if craft_metafile::ends_early(bytes, wire_kind) {
+    if waraq_metafile::ends_early(bytes, wire_kind) {
         m.warn(ENDS_EARLY);
     }
     if pic.truncated {
@@ -1114,7 +1114,7 @@ pub(crate) fn import(bytes: &[u8]) -> Result<Imported, String> {
 }
 
 /// Turn a metafile picture into a document.
-pub(crate) fn convert(pic: craft_metafile::Picture) -> crate::Picture {
+pub(crate) fn convert(pic: waraq_metafile::Picture) -> crate::Picture {
     let mut m = Mapper::new(f64::from(pic.width), f64::from(pic.height), (1.0, 1.0));
     if pic.truncated {
         m.warn(PICT_TRUNCATED);

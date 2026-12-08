@@ -1,4 +1,4 @@
-use craft::font_catalog::{Catalog, FontEnv, font_dirs};
+use waraq::font_catalog::{Catalog, FontEnv, font_dirs};
 
 use super::{Arc, Path, PathBuf};
 
@@ -90,7 +90,7 @@ pub(crate) fn uses_font_service() -> bool {
 }
 
 /// The catalog of [`FontDb::global`]: the platform's font folders, the platform's font service
-/// ([`uses_font_service`]), the font store, VectorCraft's own folders ([`app_dirs`]) and the files
+/// ([`uses_font_service`]), the font store, VectorWaraq's own folders ([`app_dirs`]) and the files
 /// [`set_platform_font_files`] lists. On Windows the scan reads the fonts the registry lists, and
 /// the change check compares them, also when the font service is off ([`Catalog::with_registry`]).
 pub(super) fn system_catalog() -> Catalog {
@@ -100,7 +100,7 @@ pub(super) fn system_catalog() -> Catalog {
     catalog
 }
 
-/// The folders VectorCraft adds to the platform's: its own Fonts folder ([`set_app_font_dir`]),
+/// The folders VectorWaraq adds to the platform's: its own Fonts folder ([`set_app_font_dir`]),
 /// then the user's ([`set_user_font_dirs`]).
 fn app_dirs() -> Vec<PathBuf> {
     app_font_dir().map(Path::to_path_buf).into_iter().chain(user_font_dirs()).collect()
@@ -165,11 +165,11 @@ pub fn user_font_dirs() -> Vec<PathBuf> {
     Vec::new()
 }
 
-/// VectorCraft's own Fonts folder, set by the app ([`set_app_font_dir`]).
+/// VectorWaraq's own Fonts folder, set by the app ([`set_app_font_dir`]).
 #[cfg(not(target_arch = "wasm32"))]
 static APP_FONT_DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
 
-/// Have [`system_font_dirs`] read `dir` with its subfolders: VectorCraft's own Fonts folder, which
+/// Have [`system_font_dirs`] read `dir` with its subfolders: VectorWaraq's own Fonts folder, which
 /// `text.addFontFiles` copies font files into. The desktop app and `vectorwaraq-cli` set it before
 /// the first scan, as they install [`set_platform_font_files`]. A folder that doesn't exist yet is
 /// read once it does. Only the first call counts. Ignored on wasm.
@@ -191,7 +191,7 @@ pub fn app_font_dir() -> Option<&'static Path> {
     None
 }
 
-/// The platform's font folders (the system's and the user's, [`font_dirs`]), VectorCraft's own
+/// The platform's font folders (the system's and the user's, [`font_dirs`]), VectorWaraq's own
 /// Fonts folder ([`set_app_font_dir`]), the font files [`set_platform_font_files`] lists and the
 /// folders the user added ([`set_user_font_dirs`]), scanned by [`FontDb::global`] with the files
 /// the platform's font service and, on Windows, the registry list. None on wasm.

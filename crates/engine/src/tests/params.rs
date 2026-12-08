@@ -163,7 +163,7 @@ fn export_options_pass_every_listed_key() {
         let prose = if id == "document.exportPdf" { vec!["BleedBox", "MediaBox"] } else { vec![] };
         assert_eq!(refused, prose, "{id} names and refuses these");
     }
-    let settings = serde_json::to_value(vectorcraft_pdf::PdfSettings::default()).unwrap();
+    let settings = serde_json::to_value(vectorwaraq_pdf::PdfSettings::default()).unwrap();
     for key in settings.as_object().unwrap().keys() {
         assert!(OPTIONS.iter().any(|o| o.name == key), "document.formats doesn't list the PDF option `{key}`");
     }
@@ -212,7 +212,7 @@ fn save_options_refuse_a_key_no_save_format_reads() {
         for given in [
             json!({"path": "a.svg", "compress": true}),
             json!({"path": "a.pdf", "options": {"preview": true, "styling": "style"}}),
-            json!({"path": "a.vectorcraft", "standard": "pdfX4", "marks": {"trim": true}}),
+            json!({"path": "a.vectorwaraq", "standard": "pdfX4", "marks": {"trim": true}}),
             json!({"path": "a.ai", "acknowledgeLoss": true, "modified": null, "svg": {"minify": true}}),
             json!({"path": "a.svg", "svg": {"styling": "css", "artboard": 0, "useArtboards": true}}),
         ] {
@@ -657,7 +657,7 @@ fn a_batch_checks_its_steps() {
 /// is named (`effect.apply`) and where the document says which it is (`effect.setParams`).
 #[test]
 fn effect_params_are_the_effects_own() {
-    use vectorcraft_render::effects::effect_catalog;
+    use vectorwaraq_render::effects::effect_catalog;
     for e in effect_catalog() {
         doc_keys(e.params).unwrap_or_else(|why| panic!("{}: {why}", e.id));
         check_effect_params("effect.apply", e.id, &e.defaults).unwrap_or_else(|why| panic!("{}'s defaults: {why}", e.id));
@@ -705,7 +705,7 @@ fn effect_params_are_the_effects_own() {
 #[test]
 fn an_effect_parameter_without_a_default_is_held_to_its_type() {
     use crate::cmd::params::undefaulted_type;
-    use vectorcraft_render::effects::effect_catalog;
+    use vectorwaraq_render::effects::effect_catalog;
     // Read by checks of their own: a stored texture or a texture to load, an SVG filter and its axes, a Warp's
     // map, the style of Crop Marks and a custom bevel's name and points.
     let own_check = |effect: &str, key: &str| match key {
@@ -805,7 +805,7 @@ fn effect_commands_refuse_an_undefaulted_parameter_of_the_wrong_type() {
 /// an option the effect gains is checked too.
 #[test]
 fn transform_effect_refuses_a_boolean_or_number_given_as_text() {
-    let info = vectorcraft_render::effects::effect_info("distort.transform").unwrap();
+    let info = vectorwaraq_render::effects::effect_info("distort.transform").unwrap();
     let one = |key: &str, v: serde_json::Value| serde_json::Value::Object([(key.to_string(), v)].into_iter().collect());
     let apply = |params| json!({"effect": "distort.transform", "params": params});
     let mut s = Session::new();

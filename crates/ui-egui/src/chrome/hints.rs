@@ -1,16 +1,16 @@
 use super::status_bar::ANIMATED_ZOOM_HINT;
-use super::{Cow, Ui, VectorcraftApp, menus};
-use craft::behavior::IconId;
-use craft::theme::ControlSize;
-use craft::ui::bars::{Bar, BarKind};
-use craft::ui::contract::{Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::{Elide, Icon, Text};
-use craft::ui::primitives::IconSpec;
-use craft::ui::style::Span;
+use super::{Cow, Ui, VectorwaraqApp, menus};
+use waraq::behavior::IconId;
+use waraq::theme::ControlSize;
+use waraq::ui::bars::{Bar, BarKind};
+use waraq::ui::contract::{Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::{Elide, Icon, Text};
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::style::Span;
 
 // PLAN: assumed `SlotKey` is a `&'static str` alias exported by the framework's layout module (hub-w1's slots).
 /// The key of the bottom slot that holds the hint bar.
-pub const HINT_SLOT: craft::ui::runtime::env::SlotKey = "hints";
+pub const HINT_SLOT: waraq::ui::runtime::env::SlotKey = "hints";
 
 fn hint_for(tool: &str) -> Option<&'static [(&'static str, bool)]> {
     Some(match tool {
@@ -204,7 +204,7 @@ fn hint_for(tool: &str) -> Option<&'static [(&'static str, bool)]> {
 /// can insist a complete language covers them.
 pub fn hint_strings() -> Vec<&'static str> {
     let mut v = Vec::new();
-    for tool in vectorcraft_tools::catalog::all_tools().map(|t| t.id).chain([ANIMATED_ZOOM_HINT]) {
+    for tool in vectorwaraq_tools::catalog::all_tools().map(|t| t.id).chain([ANIMATED_ZOOM_HINT]) {
         for &(text, bold) in hint_for(tool).unwrap_or(&[]) {
             let text = if bold { text.rsplit_once('+').map_or(text, |(_, k)| k) } else { text };
             if !text.is_empty() && !text.chars().all(|c| c.is_ascii_digit()) && !v.contains(&text) {
@@ -215,7 +215,7 @@ pub fn hint_strings() -> Vec<&'static str> {
     v
 }
 
-pub(super) fn hint_segments(app: &VectorcraftApp, tool: &str) -> Vec<(Cow<'static, str>, bool)> {
+pub(super) fn hint_segments(app: &VectorwaraqApp, tool: &str) -> Vec<(Cow<'static, str>, bool)> {
     if let Some(segments) = hint_for(tool) {
         return shown_segments(segments);
     }
@@ -258,7 +258,7 @@ fn shown_segments(segments: &[(&'static str, bool)]) -> Vec<(Cow<'static, str>, 
 }
 
 /// Shows the hint bar: the help icon and one line of the active tool's hint, bold segments in the strong face.
-pub fn hint_bar(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn hint_bar(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let segments: Vec<(Cow<'static, str>, bool)> = match crate::dialogs::three_d::hint(app) {
         Some(hint) => vec![(Cow::Borrowed(hint), false)],
         None => {

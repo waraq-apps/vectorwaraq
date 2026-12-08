@@ -1,7 +1,7 @@
 //! The track cube's rotations and grips.
 use super::*;
 use egui::pos2;
-use vectorcraft_effects::ROTATION_PRESETS;
+use vectorwaraq_effects::ROTATION_PRESETS;
 
 const SAMPLES: [[f64; 3]; 6] =
     [[0.0, 0.0, 0.0], [-21.88, -23.4, 9.06], [27.0, -39.0, 53.0], [170.0, 10.0, -95.5], [-120.0, 75.0, 33.0], [45.0, -35.26, 30.0]];
@@ -20,7 +20,7 @@ fn same_rotation(a: M3, b: M3) -> bool {
 fn the_cube_rotates_as_the_effects_do() {
     for angles in SAMPLES {
         let m = rotation(angles);
-        let view = vectorcraft_three_d::Revolve { rotation_x: angles[0], rotation_y: angles[1], rotation_z: angles[2], ..Default::default() };
+        let view = vectorwaraq_three_d::Revolve { rotation_x: angles[0], rotation_y: angles[1], rotation_z: angles[2], ..Default::default() };
         for (axis, p) in view.view_axes().into_iter().enumerate() {
             assert!((m[0][axis] - p.x).abs() < 1e-9 && (m[1][axis] - p.y).abs() < 1e-9, "{angles:?} axis {axis}");
         }

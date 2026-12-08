@@ -533,7 +533,7 @@ fn the_menu_family_list_now_does_not_wait_for_the_scan() {
     // the test instead of hanging it. Later scans find `release` dropped and don't wait.
     let (release, held) = std::sync::mpsc::channel::<()>();
     let held = std::sync::Mutex::new(held);
-    let hold: craft::font_catalog::Lister = Arc::new(move || {
+    let hold: waraq::font_catalog::Lister = Arc::new(move || {
         let _ = held.lock().unwrap().recv_timeout(std::time::Duration::from_secs(10));
         Vec::new()
     });
@@ -1063,7 +1063,7 @@ fn font_files_are_told_by_their_extension() {
     }
 }
 
-/// VectorCraft's own Fonts folder joins the scan once set, even before it exists; only the first
+/// VectorWaraq's own Fonts folder joins the scan once set, even before it exists; only the first
 /// folder set counts.
 #[test]
 fn the_app_font_folder_is_read_by_the_scan() {
@@ -1140,7 +1140,7 @@ fn thai_falls_back_to_a_font_made_for_thai() {
         eprintln!("skipped: no Thai font installed");
         return;
     };
-    let st = vectorcraft_doc::CharStyle { size: 20.0, ..Default::default() };
+    let st = vectorwaraq_doc::CharStyle { size: 20.0, ..Default::default() };
     let l = layout(db, &TextObject::point(kurbo::Point::ZERO, "Thai ภาษาไทย", st));
     let family = |g: &PositionedGlyph| db.face_by_id(g.font_id).map(|f| f.family.clone()).unwrap_or_default();
     let (latin, thai_glyphs) = l.glyphs.split_at(5);
@@ -1208,7 +1208,7 @@ fn a_missing_fonts_name_is_looked_up_once_until_fonts_are_added() {
     let before = alias_lists();
     assert_eq!(db.canonical("Gone Sans", "Bold"), ("Gone Sans".to_string(), "Bold".to_string()));
     let one_lookup = alias_lists() - before;
-    let style = vectorcraft_doc::CharStyle { font_family: "Gone Sans".into(), ..Default::default() };
+    let style = vectorwaraq_doc::CharStyle { font_family: "Gone Sans".into(), ..Default::default() };
     let t = TextObject::point(kurbo::Point::ZERO, &vec!["Set in a font that is not installed."; 20].join("\n"), style);
     let before = alias_lists();
     for _ in 0..2 {

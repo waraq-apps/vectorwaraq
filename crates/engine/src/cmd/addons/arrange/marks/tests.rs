@@ -2,9 +2,9 @@
 //! groups, clip groups, strokes and guides are measured, one undo step, and bad params refused.
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Node, NodeId};
-use vectorcraft_geom::Rect;
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Node, NodeId};
+use vectorwaraq_geom::Rect;
 
 use super::COMMAND;
 use crate::Session;
@@ -198,9 +198,9 @@ fn visual_bounds_enclose_brush_art_on_paths_and_in_groups() {
         let geometry = marks_bounds(&s, path);
         let d = &s.doc().unwrap().doc;
         let source = d.node(target).unwrap();
-        let painted = vectorcraft_render::painted_bounds(d, source).unwrap();
-        let drawn = vectorcraft_render::drawn_bounds(d, source).unwrap();
-        let base = vectorcraft_render::effect_bounds(&d.symbol_boxes(), source).unwrap();
+        let painted = vectorwaraq_render::painted_bounds(d, source).unwrap();
+        let drawn = vectorwaraq_render::drawn_bounds(d, source).unwrap();
+        let base = vectorwaraq_render::effect_bounds(&d.symbol_boxes(), source).unwrap();
         assert!(drawn.y0 < base.y0 && drawn.y1 > base.y1, "brush art reaches past the base stroke: {drawn:?}, {base:?}");
         let encloses = |r: Rect| r.x0 <= drawn.x0 && r.y0 <= drawn.y0 && r.x1 >= drawn.x1 && r.y1 >= drawn.y1;
 
@@ -307,7 +307,7 @@ fn marks_on_envelope_sources_follow_the_drawn_bounds_once_per_live_object() {
         let layer = parent(&s, outermost);
         let before = node(&s, outermost);
         let d = &s.doc().unwrap().doc;
-        let drawn = vectorcraft_render::drawn_bounds(d, d.node(outermost).unwrap()).unwrap();
+        let drawn = vectorwaraq_render::drawn_bounds(d, d.node(outermost).unwrap()).unwrap();
         assert!(drawn.x0 > marks_bounds(&s, b).x1, "the visible art is away from its sources");
         for selected in [vec![a], vec![a, b], vec![a, envelope]] {
             for style in ["corners", "rectangle"] {
@@ -355,8 +355,8 @@ fn marks_on_a_blend_key_or_compound_shape_operand_go_above_the_live_object() {
             s.execute("object.blend.spine.reshapeSegment", &json!({"id": blend.0, "segment": 0, "t": 0.5, "dx": 0, "dy": 60})).unwrap();
         }
         let before = node(&s, blend);
-        let vectorcraft_doc::NodeKind::Blend { children: keys, spec } = &before.kind else { panic!("a blend") };
-        let drawn = vectorcraft_doc::live::blend_expand(keys, spec).iter().filter_map(Node::visual_bounds).reduce(|a, b| a.union(b)).unwrap();
+        let vectorwaraq_doc::NodeKind::Blend { children: keys, spec } = &before.kind else { panic!("a blend") };
+        let drawn = vectorwaraq_doc::live::blend_expand(keys, spec).iter().filter_map(Node::visual_bounds).reduce(|a, b| a.union(b)).unwrap();
         select(&mut s, &[a, b]);
         let r = s.execute(COMMAND, &json!({"bounds": "visual"})).unwrap();
         let marks = ids_of(&r);
@@ -426,8 +426,8 @@ fn marks_measure_blend_keys_and_steps_placed_on_a_diagonal_spine() {
     s.execute("object.blend.make", &json!({"spacing": "steps", "steps": 3, "orientation": "path"})).unwrap();
     let blend = s.doc().unwrap().selection.objects[0];
     let before = node(&s, blend);
-    let vectorcraft_doc::NodeKind::Blend { children: keys, spec } = &before.kind else { panic!("a blend") };
-    let placed = vectorcraft_doc::live::blend_expand(keys, spec);
+    let vectorwaraq_doc::NodeKind::Blend { children: keys, spec } = &before.kind else { panic!("a blend") };
+    let placed = vectorwaraq_doc::live::blend_expand(keys, spec);
     assert!(placed.len() > keys.len());
     let geometry = placed.iter().map(|n| n.path_data().unwrap().bounds().unwrap()).reduce(|a, b| a.union(b)).unwrap();
     let visual = placed.iter().map(|n| n.visual_bounds().unwrap()).reduce(|a, b| a.union(b)).unwrap();

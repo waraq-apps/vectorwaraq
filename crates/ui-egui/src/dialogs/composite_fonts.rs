@@ -29,38 +29,38 @@ use std::ops::RangeInclusive;
 use std::path::Path;
 use std::sync::Arc;
 
-use craft::behavior::{ColumnKey, ColumnWidth, Selection, SelectionChange, keyed};
-use craft::host::{PickRequest, Picked};
-use craft::theme::variant::Tone;
-use craft::ui::buttons::{Button, ToggleButton};
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{
+use waraq::behavior::{ColumnKey, ColumnWidth, Selection, SelectionChange, keyed};
+use waraq::host::{PickRequest, Picked};
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::{Button, ToggleButton};
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{
     Bind, CollectionEvent, ColumnSpec, Entry, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing, clicked,
 };
-use craft::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, FieldRefusal, HeldAnswer, HeldOk, StackDialog, dialog_id};
-use craft::ui::layout_components::Row;
-use craft::ui::list::{ListRow, ThumbSize};
-use craft::ui::notices::{Notice, NoticeLayout};
-use craft::ui::patterns::presets::{
+use waraq::ui::dialog::{Dialog, DialogId, DialogResult, DialogStack, FieldRefusal, HeldAnswer, HeldOk, StackDialog, dialog_id};
+use waraq::ui::layout_components::Row;
+use waraq::ui::list::{ListRow, ThumbSize};
+use waraq::ui::notices::{Notice, NoticeLayout};
+use waraq::ui::patterns::presets::{
     NameCheck, NamedPresetEvent, NamedPresetRow, PickerField, PresetError, PresetExport, PresetFileEvent, PresetFileFailure, PresetFileRequest,
     PresetFiles, PresetPicker, PresetRow, PresetSource, PresetState, PresetWords,
 };
-use craft::ui::pickers::Select;
-use craft::ui::runtime::env::{Env, Label};
-use craft::ui::runtime::overlay::CloseReason;
-use craft::ui::runtime::words::CommonWords;
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::table::Table;
-use craft::ui::text::{NumberField, TextField};
-use craft::ui::tile_grid::{Tile, TileGrid};
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::env::{Env, Label};
+use waraq::ui::runtime::overlay::CloseReason;
+use waraq::ui::runtime::words::CommonWords;
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::table::Table;
+use waraq::ui::text::{NumberField, TextField};
+use waraq::ui::tile_grid::{Tile, TileGrid};
 use egui::{Context, Ui};
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::text::{COMPOSITE_BASELINE, COMPOSITE_SCALE, COMPOSITE_SIZE, CUSTOM_CHARS_MAX, CUSTOM_SETS_MAX};
-use vectorcraft_doc::{CharClass, CompositeFont, CompositePart, CustomCharSet};
-use vectorcraft_engine::cmd::compositefonts::{EXTS, MAX_FILE_BYTES, file_bytes};
-use vectorcraft_text::FontDb;
+use vectorwaraq_doc::text::{COMPOSITE_BASELINE, COMPOSITE_SCALE, COMPOSITE_SIZE, CUSTOM_CHARS_MAX, CUSTOM_SETS_MAX};
+use vectorwaraq_doc::{CharClass, CompositeFont, CompositePart, CustomCharSet};
+use vectorwaraq_engine::cmd::compositefonts::{EXTS, MAX_FILE_BYTES, file_bytes};
+use vectorwaraq_text::FontDb;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::file_asks::{Owner, ask_while, open_params, save};
 use crate::font_menu::{PickerHold, family_picker, family_sets};
 
@@ -170,7 +170,7 @@ pub struct CompositeFontsDialog {
 
 /// Open Composite Fonts on the active document's composite fonts, the first one picked, with the
 /// custom character sets and the sample hidden and nothing typed.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let document = app.session.active().ok_or("no document open")?;
     let dialogs = app.dialogs().ok_or("no window to show the dialog in")?;
     let dialog = CompositeFontsDialog::new((document.uid, document.reverts), document.doc.composite_fonts.to_vec(), crate::font_menu::hold(app));
@@ -179,7 +179,7 @@ pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
 }
 
 /// Runs `f` on the open dialog; `None` when it is not open.
-fn with_dialog<R>(app: &VectorcraftApp, f: impl FnOnce(&mut CompositeFontsDialog) -> R) -> Option<R> {
+fn with_dialog<R>(app: &VectorwaraqApp, f: impl FnOnce(&mut CompositeFontsDialog) -> R) -> Option<R> {
     let dialogs = app.dialogs()?;
     dialogs.with(|host| host.get_mut::<CompositeFontsDialog>().map(f))
 }
@@ -198,7 +198,7 @@ fn class_label(c: CharClass) -> &'static str {
 
 /// "Composite Font N", the first N no font in `fonts` and no installed font is named.
 fn new_name(fonts: &[CompositeFont]) -> String {
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     (1..)
         .map(|n| format!("Composite Font {n}"))
         .find(|n| !fonts.iter().any(|f| CompositeFont::same_name(&f.name, n)) && (db.composite_font(n).is_some() || !db.has_family(n)))
@@ -293,7 +293,7 @@ impl CompositeFontsDialog {
     /// New: a font named `name`, based on the one picked, and picks it.
     fn new_font(&mut self, name: String) {
         let mut f = self.font().cloned().unwrap_or_else(|| {
-            let st = vectorcraft_doc::CharStyle::default();
+            let st = vectorwaraq_doc::CharStyle::default();
             CompositeFont::new("", st.font_family, st.font_style)
         });
         f.name = name;
@@ -741,7 +741,7 @@ impl StackDialog for CompositeFontsDialog {
         let common = env.words::<CommonWords>();
         self.words = Some(env.words::<PresetWords>());
         // The app accepted the held OK: this pass closes the dialog with it. A measuring run closes nothing.
-        let finish = self.held.is_accepted() && !craft::ui::runtime::measure::active(ui.ctx());
+        let finish = self.held.is_accepted() && !waraq::ui::runtime::measure::active(ui.ctx());
         let buttons = [
             FooterButton::new(common.ok.clone(), DialogRole::Accept).stays_open(true).enabled(!self.held.is_waiting()),
             FooterButton::new(common.cancel.clone(), DialogRole::Cancel),
@@ -855,7 +855,7 @@ impl StackDialog for CompositeFontsDialog {
 // and the `field_set` branch go: `SPEC` and `field_set` no longer exist here).
 /// Runs once per frame after the shell pass: answers OK's held fonts with the command's result, and takes the
 /// file dialog a Load…, Replace… or Save… asked for.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &Context) {
     let Some((held, request)) = with_dialog(app, |d| {
         let held = d.held.take().map(|fonts| (d.document, fonts));
         let request = d.file.take().map(|request| (request, Arc::clone(&d.file_owner)));
@@ -877,13 +877,13 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &Context) {
 }
 
 /// Asks for the file `request` names. Open answers belong to the draft that requested them.
-fn ask_file(app: &mut VectorcraftApp, request: PresetFileRequest, owner: Arc<()>) {
+fn ask_file(app: &mut VectorwaraqApp, request: PresetFileRequest, owner: Arc<()>) {
     // The pick's answer comes back through the continuation, so the immediate `{pending}` value says nothing more.
     match request.clone() {
         PresetFileRequest::Open { purpose, filter, extensions, replace, .. } => {
             let exts: Vec<&str> = extensions.iter().map(String::as_str).collect();
             let pick = PickRequest::open(purpose).filter(filter, &exts);
-            let current = move |app: &VectorcraftApp| with_dialog(app, |draft| Arc::ptr_eq(&draft.file_owner, &owner)).unwrap_or(false);
+            let current = move |app: &VectorwaraqApp| with_dialog(app, |draft| Arc::ptr_eq(&draft.file_owner, &owner)).unwrap_or(false);
             ask_while(app, pick, Owner::Free, current, move |app, picked| load_file(app, &request, replace, &picked));
         }
         PresetFileRequest::Save { purpose, filter, extensions, file_name, bytes, .. } => {
@@ -899,12 +899,12 @@ fn ask_file(app: &mut VectorcraftApp, request: PresetFileRequest, owner: Arc<()>
 }
 
 /// Reads the fonts of the file picked and gives them to the dialog (Load… or Replace…).
-fn load_file(app: &mut VectorcraftApp, request: &PresetFileRequest, replace: bool, picked: &Picked) -> Result<Value, String> {
+fn load_file(app: &mut VectorwaraqApp, request: &PresetFileRequest, replace: bool, picked: &Picked) -> Result<Value, String> {
     // Refuse the browser's raw file before open_params allocates its base64 representation.
     if let Picked::Contents(files) = picked
         && files.first().is_some_and(|(_, bytes)| bytes.len() > MAX_FILE_BYTES)
     {
-        return Err(vectorcraft_engine::EngineError::BadParams { cmd: IMPORT.into(), msg: "the file is larger than 4 MB".into() }.to_string());
+        return Err(vectorwaraq_engine::EngineError::BadParams { cmd: IMPORT.into(), msg: "the file is larger than 4 MB".into() }.to_string());
     }
     let Some(mut params) = open_params(picked) else { return Ok(Value::Null) };
     let browser_name = params.remove("name");
@@ -927,7 +927,7 @@ fn load_file(app: &mut VectorcraftApp, request: &PresetFileRequest, replace: boo
 
 /// Reports the save Save… asked for: the file service wrote it where the user picked, asking first about
 /// replacing a file, or the browser took it (its save picker or a download).
-fn saved(app: &mut VectorcraftApp, request: &PresetFileRequest, picked: Picked) -> Result<Value, String> {
+fn saved(app: &mut VectorwaraqApp, request: &PresetFileRequest, picked: Picked) -> Result<Value, String> {
     let event = match picked {
         Picked::Saved { path, .. } => request.saved(path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()),
         Picked::Downloaded(name) => request.saved(name),
@@ -945,7 +945,7 @@ fn saved(app: &mut VectorcraftApp, request: &PresetFileRequest, picked: Picked) 
 }
 
 /// Puts what a file pick did on the status line.
-fn report(app: &mut VectorcraftApp, event: PresetFileEvent) {
+fn report(app: &mut VectorwaraqApp, event: PresetFileEvent) {
     if let Some(words) = with_dialog(app, |d| d.words.clone()).flatten() {
         app.status(event.status(&words));
     }

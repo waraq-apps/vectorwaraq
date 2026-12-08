@@ -141,7 +141,7 @@ pub(super) fn dot_quarter(g: &SGlyph) -> Option<f64> {
 }
 
 /// What a paragraph's Mojikumi set does to its characters. The five predefined sets other than
-/// Line-end Punctuation Half Width follow VectorCraft's own spacing rules, built on the help
+/// Line-end Punctuation Half Width follow VectorWaraq's own spacing rules, built on the help
 /// page's one-line description of each set
 /// (<https://helpx.adobe.com/illustrator/desktop/design-with-text/edit-format-text/use-mojikumi-for-japanese-text-composition.html>).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -314,8 +314,8 @@ pub(super) fn glyph_em(g: &SGlyph) -> f64 {
 /// An inline graphic has its run's em (whatever its scale): it counts as one of the line's
 /// largest characters only when its run's size is, and moves with the text of its run (its art
 /// stays centred on that text's cap height).
-pub(super) fn align_shift(g: &SGlyph, a: vectorcraft_doc::CharAlign, line_em: f64, vertical: bool) -> f64 {
-    use vectorcraft_doc::CharAlign;
+pub(super) fn align_shift(g: &SGlyph, a: vectorwaraq_doc::CharAlign, line_em: f64, vertical: bool) -> f64 {
+    use vectorwaraq_doc::CharAlign;
     let icf = || g.face.icf_margins();
     let k = match a {
         CharAlign::RomanBaseline => return 0.0,

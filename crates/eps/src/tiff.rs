@@ -4,8 +4,8 @@
 
 use std::borrow::Cow;
 
-use vectorcraft_render::encode::on_white;
-use vectorcraft_render::encode::tiff::{self, ByteOrder, Compression, Image, Layout, Photometric};
+use vectorwaraq_render::encode::on_white;
+use vectorwaraq_render::encode::tiff::{self, ByteOrder, Compression, Image, Layout, Photometric};
 
 use crate::Raster;
 
@@ -46,15 +46,15 @@ pub(crate) fn encode(img: &Raster, bw: bool, alpha: bool) -> Result<Vec<u8>, Str
 
 /// `img` as a PNG.
 pub(crate) fn png(img: &Raster) -> Result<Vec<u8>, String> {
-    let raw = craft_image_codecs::Image::from_raw(
+    let raw = waraq_image_codecs::Image::from_raw(
         img.width,
         img.height,
-        craft_image_codecs::ChannelLayout::Rgba,
-        craft_image_codecs::SampleType::U8,
+        waraq_image_codecs::ChannelLayout::Rgba,
+        waraq_image_codecs::SampleType::U8,
         img.rgba.clone(),
     )
     .map_err(|_| "the thumbnail image is malformed".to_string())?;
-    craft_image_codecs::encode(&raw, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).map_err(|e| e.to_string())
+    waraq_image_codecs::encode(&raw, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).map_err(|e| e.to_string())
 }
 
 /// Most pixels a palette preview may have.

@@ -84,7 +84,7 @@ fn a_language_without_a_dictionary_marks_nothing() {
     let mut s = session();
     let t = text(&mut s, 50.0, "qzxvw");
     run(&mut s, "text.setFormat", json!({"ids": [t.0], "language": "German"}));
-    assert_eq!(unknown(&mut s, json!({})), [], "German has no spelling dictionary in craft-proof");
+    assert_eq!(unknown(&mut s, json!({})), [], "German has no spelling dictionary in waraq-proof");
 }
 
 #[test]
@@ -113,7 +113,7 @@ fn each_paragraph_is_checked_on_its_own_at_the_bytes_of_the_whole_text() {
     assert_eq!(unknown(&mut s, json!({})), [(t.0, at as u64, at as u64 + 5, "qzxvw".to_string())]);
 }
 
-// The custom dictionary is craft-proof's, shared by the whole process, so each test below uses
+// The custom dictionary is waraq-proof's, shared by the whole process, so each test below uses
 // made-up words of its own: tests running at the same time never see each other's.
 
 /// The words a check of the whole active document lists.
@@ -161,7 +161,7 @@ fn a_changed_word_replaces_the_old_one() {
 #[test]
 fn the_custom_dictionary_file_is_read_and_kept_up_to_date() {
     let _one_at_a_time = dictionary_lock();
-    let dir = vectorcraft_testkit::TempDir::new("spelling-dictionary");
+    let dir = vectorwaraq_testkit::TempDir::new("spelling-dictionary");
     let file = dir.join("Custom Dictionary.txt");
     std::fs::write(&file, "kqzvwx\nnot one word\n\n").unwrap();
     let mut s = session();
@@ -224,8 +224,8 @@ fn in_dictionary(s: &mut Session, word: &str) -> bool {
 #[test]
 fn a_dictionary_file_that_cant_be_read_whole_is_never_written_over() {
     let _one_at_a_time = dictionary_lock();
-    let dir = vectorcraft_testkit::TempDir::new("spelling-unreadable");
-    // A folder where the file should be can't be read as one; a file past what craft-proof reads
+    let dir = vectorwaraq_testkit::TempDir::new("spelling-unreadable");
+    // A folder where the file should be can't be read as one; a file past what waraq-proof reads
     // would lose its other words if written back.
     let folder = dir.join("Custom Dictionary.txt");
     std::fs::create_dir_all(&folder).unwrap();
@@ -248,7 +248,7 @@ fn a_change_that_cant_be_saved_is_taken_back() {
     let _one_at_a_time = dictionary_lock();
     let mut s = session();
     run(&mut s, "text.spelling.addWord", json!({"word": "wkqzvx"}));
-    let dir = vectorcraft_testkit::TempDir::new("spelling-rollback");
+    let dir = vectorwaraq_testkit::TempDir::new("spelling-rollback");
     let folder = dir.join("Custom Dictionary.txt");
     std::fs::create_dir_all(&folder).unwrap();
     let mut failing = session();
@@ -266,7 +266,7 @@ fn a_change_that_cant_be_saved_is_taken_back() {
 fn a_dictionary_edit_is_saved_whole_or_not_at_all() {
     let _one_at_a_time = dictionary_lock();
     const EDIT: &str = "text.spelling.editDictionary";
-    let dir = vectorcraft_testkit::TempDir::new("spelling-edit");
+    let dir = vectorwaraq_testkit::TempDir::new("spelling-edit");
     let file = dir.join("Custom Dictionary.txt");
     std::fs::write(&file, "pqzvka\npqzvkb\n").unwrap();
     let mut s = session();
@@ -302,7 +302,7 @@ fn a_dictionary_edit_is_saved_whole_or_not_at_all() {
 fn a_word_another_window_saved_stays_when_this_save_fails() {
     let _one_at_a_time = dictionary_lock();
     use std::os::unix::fs::PermissionsExt;
-    let dir = vectorcraft_testkit::TempDir::new("spelling-readonly");
+    let dir = vectorwaraq_testkit::TempDir::new("spelling-readonly");
     let file = dir.join("Custom Dictionary.txt");
     std::fs::write(&file, "").unwrap();
     let mut s = session();
@@ -333,7 +333,7 @@ fn misspellings_of_one_object_are_what_the_check_lists() {
     let id = text(&mut s, 50.0, "the Vqzrtwx cat\nsat Wzqrvtx Xqrzvtw");
     let listed: Vec<_> = unknown(&mut s, json!({"ids": [id.0]})).into_iter().map(|(_, a, b, _)| a as usize..b as usize).collect();
     let st = s.doc().unwrap();
-    let Some(vectorcraft_doc::NodeKind::Text(t)) = st.doc.node(id).map(|n| n.kind.clone()) else { panic!("type") };
+    let Some(vectorwaraq_doc::NodeKind::Text(t)) = st.doc.node(id).map(|n| n.kind.clone()) else { panic!("type") };
     let none = Default::default();
     let (found, cut) = misspellings(&t, &none, 10);
     assert_eq!((found.iter().map(|m| m.range.clone()).collect::<Vec<_>>(), cut), (listed.clone(), false));
@@ -414,7 +414,7 @@ fn a_check_past_the_limit_in_one_object_goes_on_to_its_last_word() {
 /// The plain text of type object `id`.
 fn plain(s: &Session, id: NodeId) -> String {
     match &s.doc().unwrap().doc.node(id).unwrap().kind {
-        vectorcraft_doc::NodeKind::Text(t) => t.plain_text(),
+        vectorwaraq_doc::NodeKind::Text(t) => t.plain_text(),
         _ => panic!("not type"),
     }
 }

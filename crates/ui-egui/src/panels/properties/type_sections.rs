@@ -1,18 +1,18 @@
 //! The Properties panel's Character and Paragraph sections for the selected text.
 
-use craft::text::ui::character::CharacterRows;
-use craft::ui::contract::{LabelScheme, Show as _, ShowContainer as _};
-use craft::ui::display::{Shade, Text};
-use craft::ui::layout_components::{Row, Stack};
+use waraq::text::ui::character::CharacterRows;
+use waraq::ui::contract::{LabelScheme, Show as _, ShowContainer as _};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::layout_components::{Row, Stack};
 use egui::Ui;
-use vectorcraft_doc::NodeKind;
+use vectorwaraq_doc::NodeKind;
 
 use super::{dynamic_text, more_options, vertical_align};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::panels::{character, first_selected, paragraph};
 
 /// The Character and Paragraph sections of the selected text; a note while no text is selected.
-pub fn type_sections(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn type_sections(app: &mut VectorwaraqApp, ui: &mut Ui) {
     if !matches!(first_selected(app).as_deref().map(|n| &n.kind), Some(NodeKind::Text(_))) {
         Text::new(tl!("Select a text object")).shade(Shade::Muted).show(ui);
         return;

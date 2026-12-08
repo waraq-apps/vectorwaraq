@@ -5,7 +5,7 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use serde_json::json;
-use vectorcraft_doc::{Node, NodeId, NodeKind, SymbolPart};
+use vectorwaraq_doc::{Node, NodeId, NodeKind, SymbolPart};
 
 use super::Session;
 use super::blend::any_without_spine;
@@ -99,7 +99,7 @@ fn all_ids(s: &Session) -> Vec<NodeId> {
 }
 
 /// The active document, to change in place.
-fn doc_mut(s: &mut Session) -> &mut vectorcraft_doc::Document {
+fn doc_mut(s: &mut Session) -> &mut vectorwaraq_doc::Document {
     std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc)
 }
 
@@ -195,12 +195,12 @@ fn selected_blends_take_no_lookups_by_id() {
     s.execute("select.all", &json!({})).unwrap();
     s.doc().unwrap().doc.drop_lookup_cache();
     s.doc().unwrap().doc.node(keys[0]);
-    let before = vectorcraft_doc::path_lookups();
+    let before = vectorwaraq_doc::path_lookups();
     assert_eq!(selected_of(&s, is_blend).len(), 300);
     assert!(!any_selected_of(&s, is_mesh, |_| true));
     set_objects(&mut s, keys.clone());
     assert_eq!(selected_of(&s, is_blend).len(), 300, "each blend once from its two keys");
-    assert_eq!(vectorcraft_doc::path_lookups() - before, 0, "lookups by id");
+    assert_eq!(vectorwaraq_doc::path_lookups() - before, 0, "lookups by id");
     // The first key is in a blend: the check tests that key and its blend only.
     static TESTED: AtomicUsize = AtomicUsize::new(0);
     fn counted(n: &Node) -> bool {
@@ -212,7 +212,7 @@ fn selected_blends_take_no_lookups_by_id() {
 }
 
 /// `n` and everything under it with new ids.
-fn renumber(d: &mut vectorcraft_doc::Document, n: &Node) -> Node {
+fn renumber(d: &mut vectorwaraq_doc::Document, n: &Node) -> Node {
     let mut n = n.clone();
     n.id = d.alloc_id();
     if let Some(ch) = n.children_mut() {
@@ -256,7 +256,7 @@ fn medians(calls: u32, a: &dyn Fn(), b: &dyn Fn()) -> (f64, f64) {
 
 /// Timings of the lookups by id and of the one-path lookup on 100,000 rectangles in 10 layers,
 /// 2,000 two-key blends (every fourth one in a group) and 200 envelopes, all selected. Run with
-/// `cargo test --release -p vectorcraft-engine --lib selected_tests::timing -- --ignored --nocapture`.
+/// `cargo test --release -p vectorwaraq-engine --lib selected_tests::timing -- --ignored --nocapture`.
 #[test]
 #[ignore = "timing; run by hand"]
 fn timing_of_the_selected_blend_checks() {
@@ -269,7 +269,7 @@ fn timing_of_the_selected_blend_checks() {
     let templates: Vec<Node> = [square, blend, envelope].iter().map(|id| doc.node(*id).cloned().unwrap()).collect();
     let mut layers = vec![];
     for l in 0..10 {
-        let mut layer = Node::layer(doc.alloc_id(), &format!("Layer {l}"), vectorcraft_doc::LayerColor::Preset(0));
+        let mut layer = Node::layer(doc.alloc_id(), &format!("Layer {l}"), vectorwaraq_doc::LayerColor::Preset(0));
         let mut kids = vec![];
         for _ in 0..10_000 {
             kids.push(std::sync::Arc::new(renumber(doc, &templates[0])));

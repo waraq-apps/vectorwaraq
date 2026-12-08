@@ -3,13 +3,13 @@
 //! reveals the dock on that edge until the pointer moves away; Tab or Shift+Tab shows the panels
 //! for good.
 
-use craft::behavior::Axis;
-use craft::behavior::dock::{DockEdge, Layout, Node, tree_panels};
-use craft::ui::runtime::env::RevealEdge;
-use craft::ui::runtime::frame::{ChromeToggle, request_chrome_toggle};
+use waraq::behavior::Axis;
+use waraq::behavior::dock::{DockEdge, Layout, Node, tree_panels};
+use waraq::ui::runtime::env::RevealEdge;
+use waraq::ui::runtime::frame::{ChromeToggle, request_chrome_toggle};
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// A side of the canvas.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -79,7 +79,7 @@ pub(crate) fn edge_panels(layout: &Layout<String>, edge: Edge) -> Vec<String> {
 
 /// `window.panels.peek {side: left|right|null}`: show the docked panels on that side while Tab or
 /// Shift+Tab hides the panels, as resting the pointer on that edge does, or (null) hide them.
-pub(super) fn command(app: &mut VectorcraftApp, params: &Value) -> Result<Value, String> {
+pub(super) fn command(app: &mut VectorwaraqApp, params: &Value) -> Result<Value, String> {
     let edge = match params.get("side") {
         None | Some(Value::Null) => None,
         Some(Value::String(s)) if s == "left" => Some(Edge::Left),
@@ -99,7 +99,7 @@ pub(super) fn command(app: &mut VectorcraftApp, params: &Value) -> Result<Value,
     }
     if let Some(ctx) = app.ui_ctx.clone() {
         // A flyout opened from the panels shown closes with them.
-        if edge.is_none() && craft::ui::shell::chrome_state(&ctx, egui::ViewportId::ROOT).revealed.is_some() {
+        if edge.is_none() && waraq::ui::shell::chrome_state(&ctx, egui::ViewportId::ROOT).revealed.is_some() {
             app.ui.open_panel = None;
         }
         request_chrome_toggle(&ctx, egui::ViewportId::ROOT, ChromeToggle::Reveal(edge.map(Edge::reveal)));

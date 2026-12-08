@@ -1,8 +1,8 @@
 use super::*;
 
-/// Escape a double-quoted attribute, retaining VectorCraft's apostrophe entity spelling.
+/// Escape a double-quoted attribute, retaining VectorWaraq's apostrophe entity spelling.
 pub(super) fn xml_attr_escape(s: &str) -> String {
-    let escaped = craft_xml::esc_attr(s);
+    let escaped = waraq_xml::esc_attr(s);
     if escaped.contains('\'') { escaped.replace('\'', "&apos;") } else { escaped }
 }
 
@@ -13,7 +13,7 @@ pub(super) fn xml_text(s: &str) -> String {
         .chars()
         .filter_map(|c| match c {
             '\u{b}' | '\u{c}' => Some(' '),
-            c if craft_xml::is_xml_char(c) => Some(c),
+            c if waraq_xml::is_xml_char(c) => Some(c),
             _ => None,
         })
         .collect();
@@ -21,7 +21,7 @@ pub(super) fn xml_text(s: &str) -> String {
 }
 
 pub(super) fn valid_xml_value(s: &str) -> bool {
-    s.chars().all(craft_xml::is_xml_char)
+    s.chars().all(waraq_xml::is_xml_char)
 }
 
 /// An XML name without a colon (an NCName): a letter or `_`, then [`xml_name_char`]s.
@@ -82,7 +82,7 @@ pub(super) fn entity_value(decl: &str) -> String {
 fn dublin_core(doc: &Document) -> Vec<(&'static str, String)> {
     let info = &doc.metadata;
     let mut terms = vec![("format", "image/svg+xml".to_string())];
-    let created = info.created.map(vectorcraft_doc::metadata::iso8601).unwrap_or_default();
+    let created = info.created.map(vectorwaraq_doc::metadata::iso8601).unwrap_or_default();
     let fields = [("title", doc.info_title()), ("creator", info.author.as_str()), ("description", info.description.as_str())];
     let rights = [("rights", info.copyright_notice.as_str()), ("rights", info.copyright_url.as_str()), ("date", created.as_str())];
     let keywords = info.keywords.iter().map(|k| ("subject", k.as_str()));
@@ -277,7 +277,7 @@ impl Writer<'_> {
         if let Some(p) = self.foreign_ns.get(ns) {
             return p.clone();
         }
-        const OURS: [&str; 5] = ["svg", "xlink", "rdf", "dc", "vectorcraft"];
+        const OURS: [&str; 5] = ["svg", "xlink", "rdf", "dc", "vectorwaraq"];
         let base = if wanted.to_ascii_lowercase().starts_with("xml") { "ns" } else { wanted };
         let taken = |p: &str| OURS.contains(&p) || self.foreign_ns.values().any(|q| q == p);
         let mut prefix = base.to_string();
@@ -395,7 +395,7 @@ impl Writer<'_> {
             line(
                 2,
                 &format!(
-                    "<vectorcraft:document xmlns:vectorcraft=\"{EDITING_NS}\" hash=\"{hash}\"><![CDATA[{}]]></vectorcraft:document>",
+                    "<vectorwaraq:document xmlns:vectorwaraq=\"{EDITING_NS}\" hash=\"{hash}\"><![CDATA[{}]]></vectorwaraq:document>",
                     base64_encode(bytes)
                 ),
             );

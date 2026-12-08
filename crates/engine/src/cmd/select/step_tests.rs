@@ -6,8 +6,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use serde_json::json;
-use vectorcraft_doc::{Appearance, Document, LayerColor, Node, NodeId, NodeKind};
-use vectorcraft_geom::{Rect, shapes};
+use vectorwaraq_doc::{Appearance, Document, LayerColor, Node, NodeId, NodeKind};
+use vectorwaraq_geom::{Rect, shapes};
 
 use super::{selectable_ids, step_target, walk_visits};
 use crate::Session;
@@ -297,7 +297,7 @@ type Step = fn(&Document, Option<NodeId>, NodeId, i64) -> Option<NodeId>;
 /// alone (200,000 steps a run, as one step takes too little time to measure), on 100,000
 /// rectangles and on 1,000 groups of 100, run in turn on the same document, 7 runs each. Ignored by
 /// default; it prints the median, fastest and slowest time per step and sets no bound on them:
-/// `cargo test --release -p vectorcraft-engine --lib next_object_perf -- --ignored --nocapture`.
+/// `cargo test --release -p vectorwaraq-engine --lib next_object_perf -- --ignored --nocapture`.
 #[test]
 #[ignore = "a benchmark: run with --ignored --nocapture"]
 fn next_object_perf() {

@@ -2,10 +2,10 @@
 //! Character panel use while editing), creating area / on-path type from a path, and Fit Headline.
 
 use serde_json::{Value, json};
-use vectorcraft_color::Paint;
-use vectorcraft_doc::{Appearance, CharStyle, Node, NodeId, NodeKind, TextKind, TextObject, TextRun};
-use vectorcraft_geom::{Affine, Point, Vec2};
-use vectorcraft_text::edit;
+use vectorwaraq_color::Paint;
+use vectorwaraq_doc::{Appearance, CharStyle, Node, NodeId, NodeKind, TextKind, TextObject, TextRun};
+use vectorwaraq_geom::{Affine, Point, Vec2};
+use vectorwaraq_text::edit;
 
 use super::menucmds::whole_or;
 use super::stroke::StrokeChange;
@@ -173,7 +173,7 @@ pub fn specs() -> Vec<CommandSpec> {
     ]
 }
 
-pub(crate) fn text_mut(d: &mut vectorcraft_doc::Document, id: NodeId) -> Option<&mut TextObject> {
+pub(crate) fn text_mut(d: &mut vectorwaraq_doc::Document, id: NodeId) -> Option<&mut TextObject> {
     match d.node_mut(id).map(|n| &mut n.kind) {
         Some(NodeKind::Text(t)) => Some(t),
         _ => None,
@@ -192,7 +192,7 @@ pub(crate) fn text_ref(s: &Session, id: NodeId) -> Result<TextObject> {
 /// style and paragraph styles follow, exactly as `text.editRange` over the full
 /// range does. Dataset apply and friends share this so Variables edits behave
 /// like Type tool edits.
-pub(crate) fn set_plain_text(d: &mut vectorcraft_doc::Document, id: NodeId, text: &str) -> Result<()> {
+pub(crate) fn set_plain_text(d: &mut vectorwaraq_doc::Document, id: NodeId, text: &str) -> Result<()> {
     let len = match d.node(id).map(|n| &n.kind) {
         Some(NodeKind::Text(t)) => edit::runs_len(&t.runs),
         Some(_) => return Err(EngineError::Other(format!("node {} is not text", id.0))),
@@ -209,7 +209,7 @@ pub(crate) fn set_plain_text(d: &mut vectorcraft_doc::Document, id: NodeId, text
 /// object's content: for a frame of threaded text, every frame's text. The new text goes into the
 /// thread's first frame and the other frames are emptied; the edit's reflow then pours it through
 /// them. → the story's last frame, which holds any text that does not fit.
-pub(crate) fn set_story_text(d: &mut vectorcraft_doc::Document, id: NodeId, text: &str) -> Result<NodeId> {
+pub(crate) fn set_story_text(d: &mut vectorwaraq_doc::Document, id: NodeId, text: &str) -> Result<NodeId> {
     let story = d.story_of(id);
     let (Some((&first, rest)), Some(&last)) = (story.split_first(), story.last()) else {
         return Err(EngineError::NoNode(id));
@@ -229,8 +229,8 @@ pub(crate) fn set_story_text(d: &mut vectorcraft_doc::Document, id: NodeId, text
     // The first frame takes the whole story first, so the replace keeps the story's first style
     // and paragraph styles follow as for one type object.
     let t = text_mut(d, first).ok_or(EngineError::NoNode(first))?;
-    t.runs = vectorcraft_text::thread::story(&refs);
-    t.set_paragraph_styles(vectorcraft_text::thread::story_paras(&refs, &[]));
+    t.runs = vectorwaraq_text::thread::story(&refs);
+    t.set_paragraph_styles(vectorwaraq_text::thread::story_paras(&refs, &[]));
     set_plain_text(d, first, text)?;
     // An emptied frame's paragraph takes the new text's last paragraph style, so it does not
     // restyle that paragraph when the story is joined again.
@@ -360,8 +360,8 @@ fn start_list(s: &mut Session, p: &Value) -> Result<Value> {
             para.list = Some(list);
             // A paragraph with no left or first-line indent gets the hanging indent.
             if para.left_indent == 0.0 && para.first_line_indent == 0.0 {
-                para.left_indent = vectorcraft_doc::text::LIST_HANGING_INDENT;
-                para.first_line_indent = -vectorcraft_doc::text::LIST_HANGING_INDENT;
+                para.left_indent = vectorwaraq_doc::text::LIST_HANGING_INDENT;
+                para.first_line_indent = -vectorwaraq_doc::text::LIST_HANGING_INDENT;
             }
         });
         refresh_bounds(t);
@@ -417,7 +417,7 @@ fn get_story(s: &mut Session, p: &Value, id: NodeId) -> Result<Value> {
 /// whose styles are numbered (W3, W6) has no Regular (#4128). A family that isn't installed keeps
 /// the style as it is.
 pub(crate) fn fit_font_style(st: &mut CharStyle) {
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let styles = db.styles(&st.font_family);
     if !styles.is_empty()
         && !styles.iter().any(|s| s.eq_ignore_ascii_case(&st.font_style))
@@ -455,10 +455,10 @@ pub(crate) struct CharChange {
     features: Option<Vec<String>>,
     /// Features turned on or off on top of each character's own (`featureChanges`).
     feature_changes: Option<Vec<String>>,
-    position: Option<vectorcraft_doc::CharPosition>,
+    position: Option<vectorwaraq_doc::CharPosition>,
     small_caps: Option<Option<f64>>,
-    char_align: Option<vectorcraft_doc::CharAlign>,
-    char_direction: Option<Option<vectorcraft_doc::ParaDirection>>,
+    char_align: Option<vectorwaraq_doc::CharAlign>,
+    char_direction: Option<Option<vectorwaraq_doc::ParaDirection>>,
     kashidas: Option<bool>,
     proportional_metrics: Option<bool>,
     tate_chu_yoko: Option<bool>,
@@ -470,7 +470,7 @@ pub(crate) struct CharChange {
     warichu_lines: Option<u8>,
     warichu_gap: Option<f64>,
     warichu_scale: Option<f64>,
-    warichu_align: Option<vectorcraft_doc::WarichuAlign>,
+    warichu_align: Option<vectorwaraq_doc::WarichuAlign>,
     /// Insert Aki Left and Right, in 1/1000 em.
     aki_left: Option<f64>,
     aki_right: Option<f64>,
@@ -481,20 +481,20 @@ pub(crate) struct CharChange {
     diacritic_vertical: Option<f64>,
     standard_vertical_roman: Option<bool>,
     no_break: Option<bool>,
-    digits: Option<vectorcraft_doc::Digits>,
-    glyph_form: Option<vectorcraft_doc::GlyphForm>,
+    digits: Option<vectorwaraq_doc::Digits>,
+    glyph_form: Option<vectorwaraq_doc::GlyphForm>,
     /// The language to set: a tag, or `None` for the default.
     language: Option<Option<String>>,
     font_axes: Option<AxisChange>,
-    font_height_reference: Option<vectorcraft_doc::FontHeightReference>,
+    font_height_reference: Option<vectorwaraq_doc::FontHeightReference>,
     /// Take away the glyph choice ([`CharStyle::glyph_alternate`]) of the characters (`glyphAlternate: null`).
     clear_glyph_alternate: bool,
 }
 
 /// `charDirection: "default"|"leftToRight"|"rightToLeft"` → the Character Direction to set (`None`
 /// inside: Default).
-pub(crate) fn char_direction_param(p: &Value, cmd: &str) -> Result<Option<Option<vectorcraft_doc::ParaDirection>>> {
-    use vectorcraft_doc::ParaDirection;
+pub(crate) fn char_direction_param(p: &Value, cmd: &str) -> Result<Option<Option<vectorwaraq_doc::ParaDirection>>> {
+    use vectorwaraq_doc::ParaDirection;
     let Some(v) = p.get("charDirection").filter(|v| !v.is_null()) else { return Ok(None) };
     Ok(Some(match v.as_str() {
         Some("default") => None,
@@ -514,32 +514,32 @@ pub(crate) fn tcy_offset_param(p: &Value, key: &str, cmd: &str) -> Result<Option
 }
 
 /// `warichuLines` (Warichu Settings › Lines): a whole number within
-/// [`vectorcraft_doc::text::WARICHU_LINES`]. Any other value is an error.
+/// [`vectorwaraq_doc::text::WARICHU_LINES`]. Any other value is an error.
 pub(crate) fn warichu_lines_param(p: &Value, cmd: &str) -> Result<Option<u8>> {
     let Some(v) = p.get("warichuLines").filter(|v| !v.is_null()) else { return Ok(None) };
-    let range = vectorcraft_doc::text::WARICHU_LINES;
+    let range = vectorwaraq_doc::text::WARICHU_LINES;
     let error = || bad(cmd, format!("`warichuLines` must be a whole number from {} to {}", range.start(), range.end()));
     let n = v.as_u64().and_then(|n| u8::try_from(n).ok()).filter(|n| range.contains(n)).ok_or_else(error)?;
     Ok(Some(n))
 }
 
 /// `warichuGap` (Warichu Settings › Line Gap, points from 0 to
-/// [`vectorcraft_doc::text::MAX_WARICHU_GAP`]) or `warichuScale` (Warichu Settings › Scale, percent
-/// within [`vectorcraft_doc::text::WARICHU_SCALE`]). Any other value is an error.
+/// [`vectorwaraq_doc::text::MAX_WARICHU_GAP`]) or `warichuScale` (Warichu Settings › Scale, percent
+/// within [`vectorwaraq_doc::text::WARICHU_SCALE`]). Any other value is an error.
 pub(crate) fn warichu_number_param(p: &Value, key: &str, cmd: &str) -> Result<Option<f64>> {
     let Some(v) = p.get(key).filter(|v| !v.is_null()) else { return Ok(None) };
     let v = v.as_f64().filter(|v| v.is_finite()).ok_or_else(|| bad(cmd, format!("`{key}` must be a number")))?;
     let (lo, hi) = match key {
-        "warichuScale" => (*vectorcraft_doc::text::WARICHU_SCALE.start(), *vectorcraft_doc::text::WARICHU_SCALE.end()),
-        _ => (0.0, vectorcraft_doc::text::MAX_WARICHU_GAP),
+        "warichuScale" => (*vectorwaraq_doc::text::WARICHU_SCALE.start(), *vectorwaraq_doc::text::WARICHU_SCALE.end()),
+        _ => (0.0, vectorwaraq_doc::text::MAX_WARICHU_GAP),
     };
     if (lo..=hi).contains(&v) { Ok(Some(v)) } else { Err(bad(cmd, format!("`{key}` must be from {lo} to {hi}"))) }
 }
 
 /// `warichuAlign: "auto"|"left"|"center"|"right"|"justifyLeft"|"justifyCenter"|"justifyRight"|"justifyAll"`
-/// ([`vectorcraft_doc::WarichuAlign::id`]) → the Warichu Settings Alignment.
-pub(crate) fn warichu_align_param(p: &Value, cmd: &str) -> Result<Option<vectorcraft_doc::WarichuAlign>> {
-    use vectorcraft_doc::WarichuAlign;
+/// ([`vectorwaraq_doc::WarichuAlign::id`]) → the Warichu Settings Alignment.
+pub(crate) fn warichu_align_param(p: &Value, cmd: &str) -> Result<Option<vectorwaraq_doc::WarichuAlign>> {
+    use vectorwaraq_doc::WarichuAlign;
     let Some(v) = p.get("warichuAlign").filter(|v| !v.is_null()) else { return Ok(None) };
     let Some(a) = v.as_str().and_then(WarichuAlign::from_id) else {
         let ids: Vec<String> = WarichuAlign::ALL.iter().map(|a| format!("\"{}\"", a.id())).collect();
@@ -549,40 +549,40 @@ pub(crate) fn warichu_align_param(p: &Value, cmd: &str) -> Result<Option<vectorc
 }
 
 /// `akiLeft` or `akiRight` (Insert Aki Left and Right): a number of thousandths of an em from 0 to
-/// [`vectorcraft_doc::text::MAX_AKI`]. Any other value is an error.
+/// [`vectorwaraq_doc::text::MAX_AKI`]. Any other value is an error.
 pub(crate) fn aki_param(p: &Value, key: &str, cmd: &str) -> Result<Option<f64>> {
     let Some(v) = p.get(key).filter(|v| !v.is_null()) else { return Ok(None) };
     let v = v.as_f64().filter(|v| v.is_finite()).ok_or_else(|| bad(cmd, format!("`{key}` must be a number")))?;
-    let (lo, hi) = (0.0, vectorcraft_doc::text::MAX_AKI);
+    let (lo, hi) = (0.0, vectorwaraq_doc::text::MAX_AKI);
     if (lo..=hi).contains(&v) { Ok(Some(v)) } else { Err(bad(cmd, format!("`{key}` must be from {lo} to {hi}"))) }
 }
 
 /// `diacriticHorizontal` or `diacriticVertical` (Adjust Horizontal and Vertical Diacritic
 /// Position): a number of thousandths of an em within
-/// [`vectorcraft_doc::text::MAX_DIACRITIC_POSITION`] either way. Any other value is an error.
+/// [`vectorwaraq_doc::text::MAX_DIACRITIC_POSITION`] either way. Any other value is an error.
 pub(crate) fn diacritic_param(p: &Value, key: &str, cmd: &str) -> Result<Option<f64>> {
     let Some(v) = p.get(key).filter(|v| !v.is_null()) else { return Ok(None) };
     let v = v.as_f64().filter(|v| v.is_finite()).ok_or_else(|| bad(cmd, format!("`{key}` must be a number")))?;
-    let (lo, hi) = (-vectorcraft_doc::text::MAX_DIACRITIC_POSITION, vectorcraft_doc::text::MAX_DIACRITIC_POSITION);
+    let (lo, hi) = (-vectorwaraq_doc::text::MAX_DIACRITIC_POSITION, vectorwaraq_doc::text::MAX_DIACRITIC_POSITION);
     if (lo..=hi).contains(&v) { Ok(Some(v)) } else { Err(bad(cmd, format!("`{key}` must be from {lo} to {hi}"))) }
 }
 
-/// `tsume` (Tsume): a percentage from 0 to [`vectorcraft_doc::text::MAX_TSUME`]. Any other value is
+/// `tsume` (Tsume): a percentage from 0 to [`vectorwaraq_doc::text::MAX_TSUME`]. Any other value is
 /// an error.
 pub(crate) fn tsume_param(p: &Value, cmd: &str) -> Result<Option<f64>> {
     let key = "tsume";
     let Some(v) = p.get(key).filter(|v| !v.is_null()) else { return Ok(None) };
     let v = v.as_f64().filter(|v| v.is_finite()).ok_or_else(|| bad(cmd, format!("`{key}` must be a number")))?;
-    let (lo, hi) = (0.0, vectorcraft_doc::text::MAX_TSUME);
+    let (lo, hi) = (0.0, vectorwaraq_doc::text::MAX_TSUME);
     if (lo..=hi).contains(&v) { Ok(Some(v)) } else { Err(bad(cmd, format!("`{key}` must be from {lo} to {hi}"))) }
 }
 
 /// `digits: "default"|"arabic"|"hindi"|"farsi"|"devanagari"|…` ([`Digits::id`]) → the numeral
 /// system the digits are drawn in.
 ///
-/// [`Digits::id`]: vectorcraft_doc::Digits::id
-pub(crate) fn digits_param(p: &Value, cmd: &str) -> Result<Option<vectorcraft_doc::Digits>> {
-    use vectorcraft_doc::Digits;
+/// [`Digits::id`]: vectorwaraq_doc::Digits::id
+pub(crate) fn digits_param(p: &Value, cmd: &str) -> Result<Option<vectorwaraq_doc::Digits>> {
+    use vectorwaraq_doc::Digits;
     let Some(v) = p.get("digits").filter(|v| !v.is_null()) else { return Ok(None) };
     let Some(d) = v.as_str().and_then(Digits::from_id) else {
         let ids: Vec<String> = Digits::ALL.iter().map(|d| format!("\"{}\"", d.id())).collect();
@@ -594,9 +594,9 @@ pub(crate) fn digits_param(p: &Value, cmd: &str) -> Result<Option<vectorcraft_do
 /// `glyphForm: "traditional"|"expert"|"jis04"|…|"default"` ([`GlyphForm::id`]) → the East Asian
 /// glyph form the characters are drawn in.
 ///
-/// [`GlyphForm::id`]: vectorcraft_doc::GlyphForm::id
-pub(crate) fn glyph_form_param(p: &Value, cmd: &str) -> Result<Option<vectorcraft_doc::GlyphForm>> {
-    use vectorcraft_doc::GlyphForm;
+/// [`GlyphForm::id`]: vectorwaraq_doc::GlyphForm::id
+pub(crate) fn glyph_form_param(p: &Value, cmd: &str) -> Result<Option<vectorwaraq_doc::GlyphForm>> {
+    use vectorwaraq_doc::GlyphForm;
     let Some(v) = p.get("glyphForm").filter(|v| !v.is_null()) else { return Ok(None) };
     let Some(f) = v.as_str().and_then(GlyphForm::from_id) else {
         let ids: Vec<String> = GlyphForm::ALL.iter().map(|f| format!("\"{}\"", f.id())).collect();
@@ -606,11 +606,11 @@ pub(crate) fn glyph_form_param(p: &Value, cmd: &str) -> Result<Option<vectorcraf
 }
 
 /// `language: name|tag` (one of Document Setup's languages, case-insensitive) → the language to
-/// set ([`vectorcraft_doc::CharStyle::language`]: `None` inside for the default).
+/// set ([`vectorwaraq_doc::CharStyle::language`]: `None` inside for the default).
 pub(crate) fn language_param(p: &Value, cmd: &str) -> Result<Option<Option<String>>> {
     let Some(v) = p.get("language").filter(|v| !v.is_null()) else { return Ok(None) };
     let l = v.as_str().ok_or_else(|| bad(cmd, "`language` must be a language name or tag, such as \"Turkish\" or \"tr\""))?;
-    let tag = vectorcraft_doc::setup::char_language(l).map_err(|e| bad(cmd, e))?;
+    let tag = vectorwaraq_doc::setup::char_language(l).map_err(|e| bad(cmd, e))?;
     Ok(Some(tag.map(str::to_string)))
 }
 
@@ -641,9 +641,9 @@ pub(crate) fn font_axes_param(p: &Value, cmd: &str) -> Result<Option<AxisChange>
 /// clamped to its axis's range, a tag its font has no axis for is left out, and a value equal to
 /// the style's own setting is removed; with the font missing, the values are kept as given.
 pub(crate) fn change_font_axes(st: &mut CharStyle, change: &AxisChange) {
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let face = match db.resolve(&st.font_family, &st.font_style) {
-        Some((f, m)) if m != vectorcraft_text::FontMatch::Missing => {
+        Some((f, m)) if m != vectorwaraq_text::FontMatch::Missing => {
             Some(db.face_version(&st.font_family, &st.font_style, st.font_version.as_deref()).unwrap_or(f))
         }
         _ => None,
@@ -674,16 +674,16 @@ pub(crate) fn features_param(p: &Value, cmd: &str) -> Result<Option<Vec<String>>
     let Some(v) = p.get("features").filter(|v| !v.is_null()) else { return Ok(None) };
     let not_tags = || bad(cmd, "features must be a list of tags");
     let tags: Vec<&str> = v.as_array().ok_or_else(not_tags)?.iter().map(|t| t.as_str().ok_or_else(not_tags)).collect::<Result<_>>()?;
-    if let Some(t) = tags.iter().find(|t| !vectorcraft_text::OtFeatures::known_tag(t)) {
+    if let Some(t) = tags.iter().find(|t| !vectorwaraq_text::OtFeatures::known_tag(t)) {
         return Err(bad(
             cmd,
             format!(
                 "unknown OpenType feature `{t}` (liga, calt, dlig, smcp, frac, onum, tnum, ordn, swsh, ss01–ss20, salt, titl, pnum, lnum, sups, subs, numr, dnom, aalt, hkna, ital; prefix - to turn off; swsh, ss01–ss20, salt, titl, pnum, lnum, sups, subs, numr, dnom and aalt take an alternate's number as `tag=N` with N from 0 to {}, as `salt=2`)",
-                vectorcraft_text::MAX_FEATURE_VALUE
+                vectorwaraq_text::MAX_FEATURE_VALUE
             ),
         ));
     }
-    Ok(Some(vectorcraft_text::OtFeatures::default().with_tags(tags).to_tags()))
+    Ok(Some(vectorwaraq_text::OtFeatures::default().with_tags(tags).to_tags()))
 }
 
 /// The most entries a `featureChanges` list may have.
@@ -691,7 +691,7 @@ const MAX_FEATURE_CHANGES: usize = 256;
 
 /// A feature tag without its `-` or `+` prefix and its `=N` value.
 fn feature_name(tag: &str) -> &str {
-    vectorcraft_text::OtFeatures::tag_name(tag)
+    vectorwaraq_text::OtFeatures::tag_name(tag)
 }
 
 /// `featureChanges: ["tnum", "-onum", …]` → the features to turn on (or, with `-`, off) on top of
@@ -706,7 +706,7 @@ pub(crate) fn feature_changes_param(p: &Value, cmd: &str) -> Result<Option<Vec<S
     let mut tags: Vec<String> = Vec::new();
     for t in list {
         let t = t.as_str().ok_or_else(not_tags)?;
-        if !vectorcraft_text::OtFeatures::known_tag(t) || feature_name(t).starts_with(['-', '+']) {
+        if !vectorwaraq_text::OtFeatures::known_tag(t) || feature_name(t).starts_with(['-', '+']) {
             return Err(bad(cmd, format!("unknown OpenType feature `{t}` in featureChanges (the tags `features` takes)")));
         }
         tags.retain(|o| feature_name(o) != feature_name(t));
@@ -719,19 +719,19 @@ pub(crate) fn feature_changes_param(p: &Value, cmd: &str) -> Result<Option<Vec<S
 /// names are replaced by the ones that differ from the defaults, as `features` writes them, and
 /// every other tag stays as it was. Standard ligatures turned on are written as `liga`, which keeps
 /// them on in tracked type. The new tags go after the others. When the list would run past the
-/// [`vectorcraft_text::MAX_STYLE_FEATURES`] entries that shaping reads, the other tags are first cut
+/// [`vectorwaraq_text::MAX_STYLE_FEATURES`] entries that shaping reads, the other tags are first cut
 /// to the ones shaping uses: the entries it reads, without tags it does not know and with only the
 /// last tag of each feature.
 pub(crate) fn change_features(features: &[String], changes: &[String]) -> Vec<String> {
     let named = |t: &String| changes.iter().any(|c| feature_name(c) == feature_name(t));
-    let mut made = vectorcraft_text::OtFeatures::from_tags(changes.iter().map(String::as_str)).to_tags();
+    let mut made = vectorwaraq_text::OtFeatures::from_tags(changes.iter().map(String::as_str)).to_tags();
     if changes.iter().any(|c| c == "liga" || c == "+liga") {
         made.push("liga".into());
     }
     let mut kept: Vec<String> = features.iter().filter(|t| !named(t)).cloned().collect();
-    if kept.len() + made.len() > vectorcraft_text::MAX_STYLE_FEATURES {
-        let read = features.get(..vectorcraft_text::MAX_STYLE_FEATURES).unwrap_or(features);
-        let shaped = |t: &String| vectorcraft_text::OtFeatures::known_tag(t) || feature_name(t) == "clig";
+    if kept.len() + made.len() > vectorwaraq_text::MAX_STYLE_FEATURES {
+        let read = features.get(..vectorwaraq_text::MAX_STYLE_FEATURES).unwrap_or(features);
+        let shaped = |t: &String| vectorwaraq_text::OtFeatures::known_tag(t) || feature_name(t) == "clig";
         kept = read
             .iter()
             .enumerate()
@@ -744,8 +744,8 @@ pub(crate) fn change_features(features: &[String], changes: &[String]) -> Vec<St
 }
 
 /// `charAlign: "romanBaseline"|"emBoxTop"|"emBoxCenter"|"emBoxBottom"|"icfTop"|"icfBottom"` (Character Alignment).
-pub(crate) fn char_align_param(p: &Value, cmd: &str) -> Result<Option<vectorcraft_doc::CharAlign>> {
-    use vectorcraft_doc::CharAlign;
+pub(crate) fn char_align_param(p: &Value, cmd: &str) -> Result<Option<vectorwaraq_doc::CharAlign>> {
+    use vectorwaraq_doc::CharAlign;
     let Some(v) = p.get("charAlign").filter(|v| !v.is_null()) else { return Ok(None) };
     Ok(Some(match v.as_str() {
         Some("romanBaseline") => CharAlign::RomanBaseline,
@@ -765,8 +765,8 @@ pub(crate) fn char_align_param(p: &Value, cmd: &str) -> Result<Option<vectorcraf
 
 /// `fontHeightReference: "emBox"|"capHeight"|"xHeight"|"icfBox"` (Character panel › Set Font Height
 /// Reference): the height of the font that the font size measures.
-pub(crate) fn font_height_reference_param(p: &Value, cmd: &str) -> Result<Option<vectorcraft_doc::FontHeightReference>> {
-    use vectorcraft_doc::FontHeightReference;
+pub(crate) fn font_height_reference_param(p: &Value, cmd: &str) -> Result<Option<vectorwaraq_doc::FontHeightReference>> {
+    use vectorwaraq_doc::FontHeightReference;
     let Some(v) = p.get("fontHeightReference").filter(|v| !v.is_null()) else { return Ok(None) };
     Ok(Some(match v.as_str() {
         Some("emBox") => FontHeightReference::EmBox,
@@ -795,7 +795,7 @@ fn auto_or_num(p: &Value, k: &str, cmd: &str) -> Result<Option<Option<f64>>> {
 
 impl CharChange {
     /// `setup` gives the superscript, subscript and small caps proportions.
-    pub(crate) fn parse(p: &Value, cmd: &str, setup: &vectorcraft_doc::DocSetup) -> Result<Self> {
+    pub(crate) fn parse(p: &Value, cmd: &str, setup: &vectorwaraq_doc::DocSetup) -> Result<Self> {
         check_numbers(p, &["size", "tracking", "kerningBefore", "baselineShift", "hScale", "vScale", "rotation", "strokeWidth"], cmd)?;
         check_switches(
             p,
@@ -958,9 +958,9 @@ impl CharChange {
         self.baseline_shift = self.baseline_shift.map(|v| local_type_value(t, v, (-1296.0, 1296.0), false, cmd)).transpose()?;
         self.tcy_up_down = self.tcy_up_down.map(|v| local_type_value(t, v, (-1296.0, 1296.0), false, cmd)).transpose()?;
         self.tcy_left_right = self.tcy_left_right.map(|v| local_type_value(t, v, (-1296.0, 1296.0), false, cmd)).transpose()?;
-        self.warichu_gap = self.warichu_gap.map(|v| local_type_value(t, v, (0.0, vectorcraft_doc::text::MAX_WARICHU_GAP), false, cmd)).transpose()?;
+        self.warichu_gap = self.warichu_gap.map(|v| local_type_value(t, v, (0.0, vectorwaraq_doc::text::MAX_WARICHU_GAP), false, cmd)).transpose()?;
         self.h_scale = self.h_scale.map(|v| local_type_value(t, v, (1.0, 10000.0), true, cmd)).transpose()?;
-        self.stroke_scale = Some(vectorcraft_doc::Scaling::factor(t.xf).filter(|k| k.is_finite() && *k > 1e-12).unwrap_or(1.0));
+        self.stroke_scale = Some(vectorwaraq_doc::Scaling::factor(t.xf).filter(|k| k.is_finite() && *k > 1e-12).unwrap_or(1.0));
         Ok(())
     }
 
@@ -1145,7 +1145,7 @@ pub(crate) fn protect_missing_glyphs(before: &[TextRun], runs: &mut Vec<TextRun>
             })
             .flatten()
     }
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let mut faces = std::collections::HashMap::new();
     let mut covers = |st: &CharStyle, c: char| {
         let face = faces
@@ -1278,40 +1278,40 @@ fn set_range_style(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// The em a laid-out glyph's kerning and tracking are measured in, in text space: the size it
 /// was shaped at (superscript, small caps and Shrink Text to Fit included), in horizontal type
-/// as its Horizontal Scale draws it ([`vectorcraft_text::spacing_scale`]).
-fn glyph_em(db: &vectorcraft_text::FontDb, t: &TextObject, g: &vectorcraft_text::PositionedGlyph) -> Option<f64> {
+/// as its Horizontal Scale draws it ([`vectorwaraq_text::spacing_scale`]).
+fn glyph_em(db: &vectorwaraq_text::FontDb, t: &TextObject, g: &vectorwaraq_text::PositionedGlyph) -> Option<f64> {
     let face = db.face_by_id(g.font_id)?;
     let runs = edit::slice_runs(&t.runs, g.byte, g.byte + g.len);
     let style = &runs.first()?.style;
     // The glyph's own scale takes in the Horizontal Scale.
     let h_scale = style.h_scale / 100.0;
     let [a, b, ..] = g.xf.as_coeffs();
-    Some(a.hypot(b) * face.units_per_em() / h_scale * vectorcraft_text::spacing_scale(style, t.vertical)).filter(|em| em.is_finite() && *em > 0.0)
+    Some(a.hypot(b) * face.units_per_em() / h_scale * vectorwaraq_text::spacing_scale(style, t.vertical)).filter(|em| em.is_finite() && *em > 0.0)
 }
 
 /// The current pair correction in thousandths of an em, including an automatic correction.
-pub fn effective_kerning(db: &vectorcraft_text::FontDb, t: &TextObject, lay: &vectorcraft_text::TextLayout, x: usize, y: usize) -> f64 {
+pub fn effective_kerning(db: &vectorwaraq_text::FontDb, t: &TextObject, lay: &vectorwaraq_text::TextLayout, x: usize, y: usize) -> f64 {
     if let Some(value) = edit::slice_runs(&t.runs, x, y).first().and_then(|r| r.style.kerning) {
         return value;
     }
     // Measure both layouts without wrapping so the same pair stays on one line.
     let mut trial = t.clone();
     trial.kind = TextKind::Point;
-    let unwrapped = (!matches!(t.kind, TextKind::Point)).then(|| vectorcraft_text::layout(db, &trial));
+    let unwrapped = (!matches!(t.kind, TextKind::Point)).then(|| vectorwaraq_text::layout(db, &trial));
     let original = unwrapped.as_ref().unwrap_or(lay);
     edit::style_range(&mut trial.runs, x, y, |st| st.kerning = Some(0.0));
-    let base = vectorcraft_text::layout(db, &trial);
+    let base = vectorwaraq_text::layout(db, &trial);
     let owner = original.glyphs.iter().find(|g| g.byte == x);
     let rtl = owner.is_some_and(|g| g.rtl);
-    let drawn_gap = |layout: &vectorcraft_text::TextLayout| {
+    let drawn_gap = |layout: &vectorwaraq_text::TextLayout| {
         let first = layout.glyphs.iter().find(|g| g.byte == if rtl { y } else { x })?;
         let following = layout.glyphs.iter().find(|g| g.byte == if rtl { x } else { y })?;
         if first.line != following.line {
             return None;
         }
-        let axis = vectorcraft_geom::Vec2::new(first.angle.cos(), first.angle.sin());
+        let axis = vectorwaraq_geom::Vec2::new(first.angle.cos(), first.angle.sin());
         let along = if rtl { -axis } else { axis };
-        let drawn = |g: &vectorcraft_text::PositionedGlyph| {
+        let drawn = |g: &vectorwaraq_text::PositionedGlyph| {
             let [_, _, _, _, tx, ty] = g.xf.as_coeffs();
             Point::new(tx, ty)
         };
@@ -1323,7 +1323,7 @@ pub fn effective_kerning(db: &vectorcraft_text::FontDb, t: &TextObject, lay: &ve
 
 /// The character at byte `start` of `p` in text object `t`, its bytes and its font's face. An error
 /// when there is no character there, it is an inline graphic, or its font is not available.
-fn glyph_target(t: &TextObject, p: &Value, c: &str) -> Result<(char, std::ops::Range<usize>, std::sync::Arc<vectorcraft_text::FontFace>)> {
+fn glyph_target(t: &TextObject, p: &Value, c: &str) -> Result<(char, std::ops::Range<usize>, std::sync::Arc<vectorwaraq_text::FontFace>)> {
     let start = offset_given(p, "start", c)?.ok_or_else(|| bad(c, "missing `start` (the byte offset of a character)"))?;
     let mut at = 0;
     for run in &t.runs {
@@ -1333,11 +1333,11 @@ fn glyph_target(t: &TextObject, p: &Value, c: &str) -> Result<(char, std::ops::R
             if run.inline.is_some() {
                 return Err(bad(c, "an inline graphic has no glyphs"));
             }
-            let db = vectorcraft_text::FontDb::global();
+            let db = vectorwaraq_text::FontDb::global();
             let face = match db.composite_resolve_at(&run.style.font_family, &run.text, start - at) {
                 // Type in a composite font: the character is drawn in the font of the part its
                 // grapheme cluster falls in.
-                Some((face, m)) => (m != vectorcraft_text::FontMatch::Missing).then_some(face),
+                Some((face, m)) => (m != vectorwaraq_text::FontMatch::Missing).then_some(face),
                 None => db.style_face(&run.style).filter(|_| db.has_family(&run.style.font_family)),
             };
             let face = face.ok_or_else(|| bad(c, format!("the font {} is not available", run.style.font_family)))?;
@@ -1359,10 +1359,10 @@ fn glyph_target(t: &TextObject, p: &Value, c: &str) -> Result<(char, std::ops::R
 /// cluster holds none of these.
 fn own_glyph(
     plain: &str,
-    lay: &vectorcraft_text::TextLayout,
+    lay: &vectorwaraq_text::TextLayout,
     ch: char,
     bytes: &std::ops::Range<usize>,
-    face: &vectorcraft_text::FontFace,
+    face: &vectorwaraq_text::FontFace,
 ) -> Option<Option<u32>> {
     lay.glyphs.iter().find(|g| g.byte <= bytes.start && bytes.start < g.byte.saturating_add(g.len))?;
     let grapheme = edit::next_cluster(plain, bytes.start).max(bytes.end) - bytes.start;
@@ -1404,8 +1404,8 @@ fn own_glyph(
 /// of its grapheme in the grapheme's own styles: the glyph of a character that is not laid out
 /// (overflowing text). Also the glyph drawn for the character in whatever face draws it
 /// ([`drawn_glyph`]).
-fn shaped_alone(t: &TextObject, ch: char, bytes: &std::ops::Range<usize>, face: &vectorcraft_text::FontFace) -> (Option<u32>, Option<u32>) {
-    use vectorcraft_doc::ParaDirection;
+fn shaped_alone(t: &TextObject, ch: char, bytes: &std::ops::Range<usize>, face: &vectorwaraq_text::FontFace) -> (Option<u32>, Option<u32>) {
+    use vectorwaraq_doc::ParaDirection;
     let plain = t.plain_text();
     let end = edit::next_cluster(&plain, bytes.start).max(bytes.end);
     let mut single = TextObject::point(Point::ZERO, "", CharStyle::default());
@@ -1415,9 +1415,9 @@ fn shaped_alone(t: &TextObject, ch: char, bytes: &std::ops::Range<usize>, face: 
     let before = plain.get(..bytes.start).unwrap_or_default();
     let (paragraph, start) = (before.matches('\n').count(), before.rfind('\n').map_or(0, |i| i + 1));
     let stop = plain.get(bytes.start..).and_then(|after| after.find('\n')).map_or(plain.len(), |i| bytes.start + i);
-    let rtl = vectorcraft_text::char_is_rtl(plain.get(start..stop).unwrap_or_default(), t.para_at(paragraph).direction, bytes.start - start);
+    let rtl = vectorwaraq_text::char_is_rtl(plain.get(start..stop).unwrap_or_default(), t.para_at(paragraph).direction, bytes.start - start);
     single.para.direction = Some(if rtl { ParaDirection::RightToLeft } else { ParaDirection::LeftToRight });
-    let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &single);
+    let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &single);
     let (alone, at) = (single.plain_text(), 0..bytes.len());
     (own_glyph(&alone, &lay, ch, &at, face).flatten(), drawn_glyph(&alone, &lay, ch, &at, face))
 }
@@ -1428,16 +1428,16 @@ fn shaped_alone(t: &TextObject, ch: char, bytes: &std::ops::Range<usize>, face: 
 /// drawn for the character. `None` when the character is not laid out.
 fn drawn_glyph(
     plain: &str,
-    lay: &vectorcraft_text::TextLayout,
+    lay: &vectorwaraq_text::TextLayout,
     ch: char,
     bytes: &std::ops::Range<usize>,
-    face: &vectorcraft_text::FontFace,
+    face: &vectorwaraq_text::FontFace,
 ) -> Option<u32> {
     if let Some(own) = own_glyph(plain, lay, ch, bytes, face).flatten() {
         return Some(own);
     }
     let first = lay.glyphs.iter().find(|g| g.byte <= bytes.start && bytes.start < g.byte.saturating_add(g.len))?;
-    let fallback = (first.font_id != face.id()).then(|| vectorcraft_text::FontDb::global().face_by_id(first.font_id)).flatten();
+    let fallback = (first.font_id != face.id()).then(|| vectorwaraq_text::FontDb::global().face_by_id(first.font_id)).flatten();
     fallback.and_then(|f| own_glyph(plain, lay, ch, bytes, &f).flatten()).or(Some(first.gid))
 }
 
@@ -1451,9 +1451,9 @@ fn set_glyph_alternate(s: &mut Session, p: &Value) -> Result<Value> {
     };
     let t = text_ref(s, id)?;
     let (ch, bytes, face) = glyph_target(&t, p, C)?;
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let context = std::cell::OnceCell::new();
-    let contextual = || context.get_or_init(|| vectorcraft_text::alternates_in_context(db, &t, bytes.start));
+    let contextual = || context.get_or_init(|| vectorwaraq_text::alternates_in_context(db, &t, bytes.start));
     let holder = t
         .runs
         .iter()
@@ -1473,7 +1473,7 @@ fn set_glyph_alternate(s: &mut Session, p: &Value) -> Result<Value> {
     let plain = t.plain_text();
     let mut probe = t.clone();
     edit::style_range(&mut probe.runs, bytes.start, bytes.end, |st| st.glyph_alternate = None);
-    let probe_lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &probe);
+    let probe_lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &probe);
     // Choices belong to the supplying face, including fallback for a missing grapheme. When the
     // character overflows, the contextual probe finds that face in an unconstrained frame.
     let face = probe_lay
@@ -1519,7 +1519,7 @@ fn set_glyph_alternate(s: &mut Session, p: &Value) -> Result<Value> {
         let shown = || {
             let mut probe = t.clone();
             edit::style_range(&mut probe.runs, bytes.start, bytes.end, |st| st.glyph_alternate = Some(c.clone()));
-            own_glyph(&plain, &vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &probe), ch, &bytes, &face)
+            own_glyph(&plain, &vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &probe), ch, &bytes, &face)
         };
         if styled || shown().is_some_and(|g| g != Some(c.gid)) {
             return Err(bad(
@@ -1534,7 +1534,7 @@ fn set_glyph_alternate(s: &mut Session, p: &Value) -> Result<Value> {
         // that takes in this character.
         let drawn = match &choice {
             None if probe.runs != t.runs => {
-                let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t);
+                let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &t);
                 drawn_glyph(&plain, &lay, ch, &bytes, &face).or_else(|| shaped_alone(&t, ch, &bytes, &face).1).unwrap_or(default)
             }
             _ => drawn,
@@ -1556,7 +1556,7 @@ fn glyph_alternates(s: &mut Session, p: &Value) -> Result<Value> {
     let t = text_ref(s, id)?;
     let (ch, bytes, face) = glyph_target(&t, p, C)?;
     let default = face.glyph_for(ch);
-    let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t);
+    let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &t);
     // A character that is not laid out (overflowing text) reports the glyph it is drawn with when
     // it is shaped alone, as `text.setGlyphAlternate` finds it; a fallback face's glyph when it is
     // drawn in one.
@@ -1582,8 +1582,8 @@ fn touch_type(s: &mut Session, p: &Value) -> Result<Value> {
     let t = text_ref(s, id)?;
     change.localize(&t, C)?;
     let points = t.style_scale().ok_or_else(|| bad(C, "text transform is collapsed or unrepresentable"))?.points;
-    let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t);
-    let holds = |g: &&vectorcraft_text::PositionedGlyph| g.byte <= start && start < g.byte + g.len;
+    let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &t);
+    let holds = |g: &&vectorwaraq_text::PositionedGlyph| g.byte <= start && start < g.byte + g.len;
     lay.glyphs.iter().find(holds).ok_or_else(|| bad(C, format!("no character at byte {start}")))?;
     // A character before an open path's start is not drawn; one whose glyphs straddle the start
     // is changed by its first drawn glyph.
@@ -1597,7 +1597,7 @@ fn touch_type(s: &mut Session, p: &Value) -> Result<Value> {
     // The same glyph of the character in another layout of the type: its place among the glyphs
     // of the character.
     let nth = lay.glyphs.iter().filter(|h| h.byte == a && h.len > 0).position(|h| std::ptr::eq(h, g)).unwrap_or(0);
-    let same = |l: &vectorcraft_text::TextLayout| l.glyphs.iter().filter(|h| h.byte == a && h.len > 0).nth(nth).cloned();
+    let same = |l: &vectorwaraq_text::TextLayout| l.glyphs.iter().filter(|h| h.byte == a && h.len > 0).nth(nth).cloned();
     // The line's direction in reading order.
     let d = Vec2::new(g.angle.cos(), g.angle.sin());
     let along = if g.rtl { -d } else { d };
@@ -1608,7 +1608,7 @@ fn touch_type(s: &mut Session, p: &Value) -> Result<Value> {
     // A list marker's glyphs (length 0) stand for no character.
     let prev = lay.glyphs.iter().find(|h| h.line == g.line && h.len > 0 && h.byte + h.len == a && h.rtl == g.rtl);
     let pr = prev.map(|h| (h.byte, h.byte + h.len));
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     let em = glyph_em(db, &t, g).ok_or_else(|| bad(C, "the character's size can't be measured"))?;
     let em_prev = match prev {
         Some(h) => Some(glyph_em(db, &t, h).ok_or_else(|| bad(C, "the character's size can't be measured"))?),
@@ -1668,7 +1668,7 @@ fn touch_type(s: &mut Session, p: &Value) -> Result<Value> {
             // Hold kerning fixed: Optical spacing can change along the line as the baseline
             // rises, which would make its horizontal drift count as baseline movement.
             touch(&mut trial, pr.map(|_| 0.0), Some(0.0), to - shift);
-            let l = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &trial);
+            let l = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &trial);
             same(&l).map(|h| h.xf * Point::ZERO)
         };
         let (per_step, across) = match (pen_at(from + step), pen_at(from + 2.0 * step)) {
@@ -1682,7 +1682,7 @@ fn touch_type(s: &mut Session, p: &Value) -> Result<Value> {
     }
     // Along-line RTL movement must measure the drawn glyph: turning off automatic kerning can
     // also remove font placement, and Character Rotation turns that placement across the line.
-    let pen = |h: &vectorcraft_text::PositionedGlyph| {
+    let pen = |h: &vectorwaraq_text::PositionedGlyph| {
         let at = if drawn_move {
             h.xf * Point::ZERO
         } else if h.rtl {
@@ -1697,8 +1697,8 @@ fn touch_type(s: &mut Session, p: &Value) -> Result<Value> {
     let intrinsic_delta = if drawn_move && ["hScale", "vScale", "rotation"].iter().any(|key| p.get(*key).is_some_and(|v| !v.is_null())) {
         let mut trial = t.clone();
         touch(&mut trial, None, None, 0.0);
-        let l = vectorcraft_text::layout(db, &trial);
-        let intrinsic = |h: &vectorcraft_text::PositionedGlyph| h.xf * Point::ZERO - h.xf * h.pivot;
+        let l = vectorwaraq_text::layout(db, &trial);
+        let intrinsic = |h: &vectorwaraq_text::PositionedGlyph| h.xf * Point::ZERO - h.xf * h.pivot;
         same(&l).map_or(Vec2::ZERO, |h| intrinsic(&h) - intrinsic(g))
     } else {
         Vec2::ZERO
@@ -1708,7 +1708,7 @@ fn touch_type(s: &mut Session, p: &Value) -> Result<Value> {
     let grown = {
         let mut alone = TextObject { kind: TextKind::Point, runs: edit::slice_runs(&t.runs, a, b), paras: Vec::new(), ..t.clone() };
         let advance = |o: &TextObject| {
-            vectorcraft_text::layout(vectorcraft_text::FontDb::global(), o).glyphs.iter().filter(|h| h.len > 0).map(|h| h.advance).sum::<f64>()
+            vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), o).glyphs.iter().filter(|h| h.len > 0).map(|h| h.advance).sum::<f64>()
         };
         let old = advance(&alone);
         edit::style_range(&mut alone.runs, 0, b - a, |st| change.apply(st));
@@ -1726,7 +1726,7 @@ fn touch_type(s: &mut Session, p: &Value) -> Result<Value> {
         }
         let mut trial = t.clone();
         touch(&mut trial, k.0, k.1, raise);
-        let l = vectorcraft_text::layout(db, &trial);
+        let l = vectorwaraq_text::layout(db, &trial);
         let h = same(&l).ok_or_else(|| bad(C, "the character's size can't be measured"))?;
         let across_goal = (g.xf * Point::ZERO).to_vec2().dot(up) + dy / doc_len(up) + intrinsic_delta.dot(up);
         raise += (across_goal - (h.xf * Point::ZERO).to_vec2().dot(up)) / baseline_step;
@@ -1740,7 +1740,7 @@ fn touch_type(s: &mut Session, p: &Value) -> Result<Value> {
     let miss = |k: (Option<f64>, Option<f64>)| {
         let mut trial = t.clone();
         touch(&mut trial, k.0, k.1, raise);
-        let l = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &trial);
+        let l = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &trial);
         let h = same(&l)?;
         let next = match (l.glyphs.iter().find(|n| n.byte == b && n.len > 0 && n.line == h.line), next_goal) {
             (Some(n), Some(at)) => pen(n) - at,
@@ -1830,7 +1830,7 @@ fn create_in_path(s: &mut Session, p: &Value) -> Result<Value> {
         Some(v) => Some(finite_numbers::<2>(v).map(|[x, y]| Point::new(x, y)).ok_or_else(|| bad(C, "`at` must be a point: [x, y]"))?),
     };
     let start = match at {
-        Some(at) if on_path => vectorcraft_geom::ArcPath::new(path).fraction_at(at).unwrap_or(0.0),
+        Some(at) if on_path => vectorwaraq_geom::ArcPath::new(path).fraction_at(at).unwrap_or(0.0),
         _ => 0.0,
     };
     let kind = if on_path { TextKind::OnPath { path: path.clone(), start, end: None } } else { TextKind::Area { frame: path.clone() } };
@@ -2016,8 +2016,8 @@ fn type_step(s: &mut Session, p: &Value) -> Result<Value> {
                 if edit::caret_kerning_target(&t.plain_text(), c).is_some_and(|(_, before)| before) {
                     Some((true, edit::style_at(&t.runs, a + 1).kerning_before))
                 } else {
-                    let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t);
-                    Some((false, effective_kerning(vectorcraft_text::FontDb::global(), &t, &lay, a, b)))
+                    let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &t);
+                    Some((false, effective_kerning(vectorwaraq_text::FontDb::global(), &t, &lay, a, b)))
                 }
             }
             _ => None,
@@ -2064,7 +2064,7 @@ fn type_step(s: &mut Session, p: &Value) -> Result<Value> {
                             // With Auto leading the step starts from the leading the lines are set with:
                             // the paragraph's Auto Leading share of the em size the font height reference
                             // gives the characters. An inline graphic keeps its size.
-                            let em = if run.inline.is_some() { st.size } else { vectorcraft_text::FontDb::global().em_size(st, t.vertical) };
+                            let em = if run.inline.is_some() { st.size } else { vectorwaraq_text::FontDb::global().em_size(st, t.vertical) };
                             let leading = t.para_at(paras.get(i).copied().unwrap_or(0)).effective_leading(&CharStyle { size: em, ..st.clone() });
                             st.leading = Some(super::typecmd::local_type_value(t, leading * points + inc, (0.1, 5000.0), false, C)?);
                         }
@@ -2184,7 +2184,7 @@ fn headline_tracking(t: &TextObject, target: f64) -> Option<f64> {
         for r in &mut h.runs {
             r.style.tracking = tr;
         }
-        let l = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &h);
+        let l = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &h);
         l.lines.first().map_or(0.0, |li| li.x1 - li.x0)
     };
     // Width is linear in tracking: w(tr) = w0 + tr * slope.
@@ -2213,7 +2213,7 @@ fn fit_headline(s: &mut Session, p: &Value) -> Result<Value> {
     s.edit("Fit Headline", |d, _| {
         for id in &ids {
             let Some(t) = text_mut(d, *id) else { continue };
-            let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t);
+            let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t);
             let Some(first) = lay.lines.first() else { continue };
             let target = first.avail.1 - first.avail.0;
             let Some(tr) = headline_tracking(t, target) else { continue };

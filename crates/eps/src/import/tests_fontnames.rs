@@ -1,8 +1,8 @@
 //! Type names the available family as the font spells it, not as the PostScript name splits into
 //! words (#130).
 
-use vectorcraft_doc::NodeKind;
-use vectorcraft_text::FontDb;
+use vectorwaraq_doc::NodeKind;
+use vectorwaraq_text::FontDb;
 
 use crate::import::import;
 
@@ -85,7 +85,7 @@ fn faces_shown(fonts: &[&str]) -> Vec<(String, String)> {
 /// punctuation, nor a face whose name differs only in case and loads first.
 #[test]
 fn shown_type_takes_the_face_of_its_exact_postscript_name() {
-    use vectorcraft_text::test_fonts::named_copy;
+    use vectorwaraq_text::test_fonts::named_copy;
     for (inter, names) in [
         (true, ("FUZZSHOW INK", "Regular", "Version 1.000", "FUZZSHOWINK-Regular")),
         (false, ("Fuzzshow/Ink", "Regular", "Version 1.000", "FuzzshowInk")),

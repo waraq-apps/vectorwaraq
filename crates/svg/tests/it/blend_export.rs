@@ -1,14 +1,14 @@
 //! Blend modes and opacity masks in SVG export look as on the canvas: every mode follows the
 //! reference formulas when resvg draws the file, and masks take luminance the canvas's way.
 
-use craft_svg::tree::draw::resvg;
-use craft_svg::tree::usvg::roxmltree;
-use vectorcraft_color::blend::blend_rgb;
-use vectorcraft_color::{BlendMode, Color, Paint};
-use vectorcraft_doc::{Appearance, CharStyle, Document, Node, NodeKind, OpacityMask, TextObject};
-use vectorcraft_geom::{Point, Rect, shapes};
-use vectorcraft_svg::{ExportOptions, export};
-use vectorcraft_testkit::raster::{Image, render_artboard};
+use waraq_svg::tree::draw::resvg;
+use waraq_svg::tree::usvg::roxmltree;
+use vectorwaraq_color::blend::blend_rgb;
+use vectorwaraq_color::{BlendMode, Color, Paint};
+use vectorwaraq_doc::{Appearance, CharStyle, Document, Node, NodeKind, OpacityMask, TextObject};
+use vectorwaraq_geom::{Point, Rect, shapes};
+use vectorwaraq_svg::{ExportOptions, export};
+use vectorwaraq_testkit::raster::{Image, render_artboard};
 
 fn rect(d: &mut Document, r: Rect, rgb: [u8; 3]) -> Node {
     Node::path(d.alloc_id(), shapes::rectangle(r), Appearance::basic(Paint::solid(Color::rgb8(rgb[0], rgb[1], rgb[2])), Paint::None, 0.0))
@@ -37,7 +37,7 @@ fn every_blend_mode_follows_the_reference_formulas() {
     // (backdrop, source, whether a non-separable result leaves the gamut). resvg's rasteriser
     // departs from the reference formulas when Hue, Saturation, Color or Luminosity have to clip
     // their result back into the gamut, so those cases are checked on the canvas only
-    // (vectorcraft-render's blend tests).
+    // (vectorwaraq-render's blend tests).
     let pairs: [([u8; 3], [u8; 3], bool); 4] = [
         ([51, 128, 230], [153, 64, 128], false),
         ([230, 26, 102], [77, 204, 179], true),
@@ -107,7 +107,7 @@ fn a_knockout_group_of_opaque_art_needs_no_masks() {
         let mut top = rect(&mut d, Rect::new(5.0, 5.0, 15.0, 15.0), [0, 0, 200]);
         top.opacity = opacity;
         let mut group = Node::group(d.alloc_id(), vec![below.into(), top.into()]);
-        group.knockout = vectorcraft_doc::Knockout::On;
+        group.knockout = vectorwaraq_doc::Knockout::On;
         add(&mut d, group);
         export(&d, &ExportOptions::default())
     };
@@ -130,12 +130,12 @@ fn a_knockout_group_of_opaque_art_needs_no_masks() {
 fn a_knockout_group_with_a_brushed_stroke_keeps_its_masks() {
     let mut d = Document::new(40.0, 40.0);
     let below = rect(&mut d, Rect::new(0.0, 0.0, 40.0, 40.0), [200, 0, 0]);
-    let mut stroke = vectorcraft_doc::StrokeLayer::new(Paint::solid(Color::rgb8(0, 0, 200)), 8.0);
+    let mut stroke = vectorwaraq_doc::StrokeLayer::new(Paint::solid(Color::rgb8(0, 0, 200)), 8.0);
     stroke.brush = Some("Bristle Round".into());
-    let line = shapes::line(vectorcraft_geom::Point::new(5.0, 20.0), vectorcraft_geom::Point::new(35.0, 20.0));
-    let top = Node::path(d.alloc_id(), line, Appearance { items: vec![vectorcraft_doc::AppearanceItem::Stroke(stroke)], ..Default::default() });
+    let line = shapes::line(vectorwaraq_geom::Point::new(5.0, 20.0), vectorwaraq_geom::Point::new(35.0, 20.0));
+    let top = Node::path(d.alloc_id(), line, Appearance { items: vec![vectorwaraq_doc::AppearanceItem::Stroke(stroke)], ..Default::default() });
     let mut group = Node::group(d.alloc_id(), vec![below.into(), top.into()]);
-    group.knockout = vectorcraft_doc::Knockout::On;
+    group.knockout = vectorwaraq_doc::Knockout::On;
     add(&mut d, group);
     let svg = export(&d, &ExportOptions::default());
     assert!(svg.contains("<mask"), "{svg}");
@@ -160,7 +160,7 @@ fn mask_and_filter_regions_cover_their_art() {
         let mut top = rect(&mut d, Rect::new(5.0, 5.0, 15.0, 15.0), [0, 0, 200]);
         top.opacity = 0.5;
         let mut group = Node::group(d.alloc_id(), vec![below.into(), top.into()]);
-        group.knockout = vectorcraft_doc::Knockout::On;
+        group.knockout = vectorwaraq_doc::Knockout::On;
         add(&mut d, group);
         d
     };
@@ -179,7 +179,7 @@ fn mask_and_filter_regions_cover_their_art() {
 /// object in the masked group, shows past the object as on the canvas.
 #[test]
 fn a_mask_region_keeps_the_shadows_of_the_masked_art() {
-    let shadow = vectorcraft_doc::Effect {
+    let shadow = vectorwaraq_doc::Effect {
         id: "stylize.dropShadow".into(),
         params: serde_json::json!({"x": 15, "y": 15, "blur": 0, "opacity": 100}),
         visible: true,
@@ -203,8 +203,8 @@ fn a_mask_region_keeps_the_shadows_of_the_masked_art() {
     }
 }
 
-fn drop_shadow() -> vectorcraft_doc::Effect {
-    vectorcraft_doc::Effect {
+fn drop_shadow() -> vectorwaraq_doc::Effect {
+    vectorwaraq_doc::Effect {
         id: "stylize.dropShadow".into(),
         params: serde_json::json!({"x": 15, "y": 15, "blur": 0, "opacity": 100}),
         visible: true,
@@ -241,7 +241,7 @@ fn masked_group_spans(svg: &str) -> Vec<bool> {
 
 /// The number of paths `svg` imports as.
 fn imported_paths(svg: &str) -> usize {
-    let (back, warnings) = vectorcraft_svg::import_with_report(svg).unwrap();
+    let (back, warnings) = vectorwaraq_svg::import_with_report(svg).unwrap();
     assert!(warnings.is_empty(), "{warnings:?}");
     let mut paths = 0;
     back.walk(|n| paths += usize::from(n.path_data().is_some()));
@@ -296,12 +296,12 @@ fn a_masked_group_spans_its_region_when_its_art_paints_past_its_shapes() {
         let mut d = Document::new(100.0, 60.0);
         let mut red = rect(&mut d, Rect::new(10.0, 10.0, 30.0, 30.0), [255, 0, 0]);
         if matches!(case, Brushed) {
-            let mut stroke = vectorcraft_doc::StrokeLayer::new(Paint::solid(Color::rgb8(0, 0, 200)), 8.0);
+            let mut stroke = vectorwaraq_doc::StrokeLayer::new(Paint::solid(Color::rgb8(0, 0, 200)), 8.0);
             stroke.brush = Some("Bristle Round".into());
-            red.appearance.items.push(vectorcraft_doc::AppearanceItem::Stroke(stroke));
+            red.appearance.items.push(vectorwaraq_doc::AppearanceItem::Stroke(stroke));
         }
         if matches!(case, UnpaintedStroke) {
-            red.appearance.items.push(vectorcraft_doc::AppearanceItem::Stroke(vectorcraft_doc::StrokeLayer::new(Paint::None, 8.0)));
+            red.appearance.items.push(vectorwaraq_doc::AppearanceItem::Stroke(vectorwaraq_doc::StrokeLayer::new(Paint::None, 8.0)));
         }
         if shadowed {
             match case {
@@ -311,7 +311,7 @@ fn a_masked_group_spans_its_region_when_its_art_paints_past_its_shapes() {
             }
         }
         if matches!(case, HiddenFill)
-            && let vectorcraft_doc::AppearanceItem::Fill(f) = &mut red.appearance.items[0]
+            && let vectorwaraq_doc::AppearanceItem::Fill(f) = &mut red.appearance.items[0]
         {
             f.visible = false;
         }
@@ -332,16 +332,16 @@ fn a_masked_group_spans_its_region_when_its_art_paints_past_its_shapes() {
                 group(&mut d, red)
             }
             InSymbol => {
-                d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Square".into(), art: std::sync::Arc::new(red) });
-                let instance = Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: "Square".into(), xf: vectorcraft_geom::Affine::IDENTITY });
+                d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Square".into(), art: std::sync::Arc::new(red) });
+                let instance = Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: "Square".into(), xf: vectorwaraq_geom::Affine::IDENTITY });
                 group(&mut d, instance)
             }
             OverriddenSymbol => {
-                d.symbols.push(vectorcraft_doc::Symbol { dynamic: true, name: "Square".into(), art: std::sync::Arc::new(red) });
+                d.symbols.push(vectorwaraq_doc::Symbol { dynamic: true, name: "Square".into(), art: std::sync::Arc::new(red) });
                 let mut instance =
-                    Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: "Square".into(), xf: vectorcraft_geom::Affine::IDENTITY });
+                    Node::new(d.alloc_id(), NodeKind::SymbolInstance { symbol: "Square".into(), xf: vectorwaraq_geom::Affine::IDENTITY });
                 let fill = Some(Paint::solid(Color::rgb8(255, 0, 0)));
-                instance.extras_mut().symbol_overrides.push(vectorcraft_doc::symbol_overrides::SymbolOverride { fill, ..Default::default() });
+                instance.extras_mut().symbol_overrides.push(vectorwaraq_doc::symbol_overrides::SymbolOverride { fill, ..Default::default() });
                 group(&mut d, instance)
             }
             InBlend => {
@@ -400,7 +400,7 @@ fn a_knockout_group_spans_its_masks_when_an_element_paints_past_its_shapes() {
         let mut top = rect(&mut d, Rect::new(20.0, 5.0, 30.0, 40.0), [0, 0, 200]);
         top.opacity = 0.5;
         let mut group = Node::group(d.alloc_id(), vec![below.into(), middle.into(), top.into()]);
-        group.knockout = vectorcraft_doc::Knockout::On;
+        group.knockout = vectorwaraq_doc::Knockout::On;
         add(&mut d, group);
         let svg = export(&d, &ExportOptions::default());
         // The bottom and middle elements are masked, in paint order; the top one isn't.
@@ -429,7 +429,7 @@ fn mask_and_filter_regions_over_type_cover_any_artwork() {
         let mut top = text(&mut d);
         top.opacity = 0.5;
         let mut group = Node::group(d.alloc_id(), vec![below.into(), top.into()]);
-        group.knockout = vectorcraft_doc::Knockout::On;
+        group.knockout = vectorwaraq_doc::Knockout::On;
         add(&mut d, group);
         d
     };
@@ -447,7 +447,7 @@ fn mask_and_filter_regions_over_type_cover_any_artwork() {
 /// the drop shadows of a blend's steps.
 #[test]
 fn a_mask_region_covers_a_blend_as_written() {
-    let shadow = vectorcraft_doc::Effect {
+    let shadow = vectorwaraq_doc::Effect {
         id: "stylize.dropShadow".into(),
         params: serde_json::json!({"x": 15, "y": 15, "blur": 0, "opacity": 100}),
         visible: true,
@@ -486,7 +486,7 @@ fn knockout_squares(n: usize, knockout_shape: bool) -> Document {
         })
         .collect();
     let mut group = Node::group(d.alloc_id(), squares);
-    group.knockout = vectorcraft_doc::Knockout::On;
+    group.knockout = vectorwaraq_doc::Knockout::On;
     add(&mut d, group);
     d
 }
@@ -505,15 +505,15 @@ fn element_depth(svg: &str) -> usize {
 fn a_knockout_group_of_many_translucent_elements_stays_shallow() {
     for knockout_shape in [false, true] {
         let d = knockout_squares(200, knockout_shape);
-        let (svg, warnings) = vectorcraft_svg::export_with_report(&d, &ExportOptions::default());
+        let (svg, warnings) = vectorwaraq_svg::export_with_report(&d, &ExportOptions::default());
         assert!(warnings.is_empty(), "{warnings:?}");
         assert_eq!(svg.matches("<mask").count(), 199);
         // Each shape is written once.
         assert_eq!(svg.matches("<use ").count(), 200 * 199 / 2);
         let depth = element_depth(&svg);
         assert!(depth < 12, "{depth}");
-        let (back, notes) = vectorcraft_svg::import_with_report(&svg).unwrap();
-        assert!(!notes.contains(&vectorcraft_doc::depth::merged_note()), "{notes:?}");
+        let (back, notes) = vectorwaraq_svg::import_with_report(&svg).unwrap();
+        assert!(!notes.contains(&vectorwaraq_doc::depth::merged_note()), "{notes:?}");
         assert!(back.layers[0].children().is_some_and(|c| !c.is_empty()));
         if !knockout_shape {
             let (file, canvas) = (resvg_render(&svg, 200, 200), render_artboard(&d));
@@ -535,7 +535,7 @@ fn a_knockout_group_of_many_translucent_elements_stays_shallow() {
 fn a_knockout_group_too_large_to_mask_is_a_plain_group_with_a_warning() {
     // 400 elements that all overlap: 79,800 shapes in their masks.
     let d = knockout_squares(400, false);
-    let (svg, warnings) = vectorcraft_svg::export_with_report(&d, &ExportOptions::default());
+    let (svg, warnings) = vectorwaraq_svg::export_with_report(&d, &ExportOptions::default());
     assert!(warnings.iter().any(|w| w.contains("too many overlapping elements")), "{warnings:?}");
     assert!(!svg.contains("<mask"));
     assert!(element_depth(&svg) < 12);
@@ -554,7 +554,7 @@ fn knockout_masks_hold_only_the_elements_that_overlap() {
         })
         .collect();
     let mut group = Node::group(d.alloc_id(), squares);
-    group.knockout = vectorcraft_doc::Knockout::On;
+    group.knockout = vectorwaraq_doc::Knockout::On;
     add(&mut d, group);
     let svg = export(&d, &ExportOptions::default());
     assert!(!svg.contains("<mask"), "{svg}");

@@ -1,6 +1,6 @@
 //! The panel harness: one panel drawn in the framework `Fixture`, its controls found by accessible name.
 //!
-//! Each frame takes the app's frame input as the hosts give it ([`VectorcraftApp::frame_input`]): the commands the
+//! Each frame takes the app's frame input as the hosts give it ([`VectorwaraqApp::frame_input`]): the commands the
 //! frames before fired run first, and the runtime gets the app's command catalog, states and host, so a control bound
 //! to a command shows the command's label and a click here reaches the app as it does in production.
 
@@ -10,15 +10,15 @@ use std::{
     rc::Rc,
 };
 
-use craft::behavior::PartRef;
-use craft::ui::contract::Role;
-use craft::ui::runtime::frame::take_output;
-use craft::ui::testing::pointer::part_rect_of_node;
-use craft::ui::testing::{Fixture, Target};
+use waraq::behavior::PartRef;
+use waraq::ui::contract::Role;
+use waraq::ui::runtime::frame::take_output;
+use waraq::ui::testing::pointer::part_rect_of_node;
+use waraq::ui::testing::{Fixture, Target};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect, Ui, Vec2, pos2, vec2};
 use serde_json::json;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The room every panel is drawn in: narrow like a docked panel, tall enough for its last section.
 pub(crate) const ROOM: Vec2 = vec2(300.0, 1600.0);
@@ -26,19 +26,19 @@ pub(crate) const ROOM: Vec2 = vec2(300.0, 1600.0);
 /// One panel (or a few drawn together) over an app, driven by accessible names.
 pub(crate) struct Panel {
     fixture: Fixture,
-    app: Rc<RefCell<VectorcraftApp>>,
+    app: Rc<RefCell<VectorwaraqApp>>,
 }
 
 impl Panel {
     /// Draws `draw` over `app` and settles its first frames.
-    pub(crate) fn new(app: VectorcraftApp, draw: fn(&mut VectorcraftApp, &mut Ui)) -> Self {
+    pub(crate) fn new(app: VectorwaraqApp, draw: fn(&mut VectorwaraqApp, &mut Ui)) -> Self {
         let app = Rc::new(RefCell::new(app));
         let shown = Rc::clone(&app);
         let mut fixture = Fixture::new(move |ui| draw(&mut shown.borrow_mut(), ui));
         fixture.room(ROOM);
         // A host the test installed on the app's window (a scripted file service) goes with it to the fixture's.
-        if let Some(host) = app.borrow().ui_ctx.as_ref().and_then(craft::host::Host::try_of_ctx) {
-            craft::host::Host::clone(&host).install(fixture.ctx());
+        if let Some(host) = app.borrow().ui_ctx.as_ref().and_then(waraq::host::Host::try_of_ctx) {
+            waraq::host::Host::clone(&host).install(fixture.ctx());
         }
         // The fixture's context is the app's window, as a host's is.
         app.borrow_mut().ui_ctx = Some(fixture.ctx().clone());
@@ -49,7 +49,7 @@ impl Panel {
     }
 
     /// The app. Drop the borrow before the next driver call: the panel borrows the app to draw.
-    pub(crate) fn app(&self) -> RefMut<'_, VectorcraftApp> {
+    pub(crate) fn app(&self) -> RefMut<'_, VectorwaraqApp> {
         self.app.borrow_mut()
     }
 
@@ -142,7 +142,7 @@ impl Panel {
     /// Clicks the item named `name` of the open menu, where a control of the panel may have the same name.
     pub(crate) fn click_menu_item(&mut self, name: &str) {
         let tree = self.fixture.tree();
-        let item = self.fixture.by_role(craft::ui::contract::Role::MENU_ITEM).into_iter().find(|t| tree.name_of(t.node) == Some(name));
+        let item = self.fixture.by_role(waraq::ui::contract::Role::MENU_ITEM).into_iter().find(|t| tree.name_of(t.node) == Some(name));
         let item = item.unwrap_or_else(|| panic!("no menu item {name:?} in {:?}", self.names()));
         let item = self.aim(name, item);
         self.fixture.click(&item);
@@ -152,19 +152,19 @@ impl Panel {
     /// Whether the item named `name` of the open menu takes input, where a control of the panel may have the same name.
     pub(crate) fn menu_item_enabled(&self, name: &str) -> bool {
         let tree = self.fixture.tree();
-        let item = self.fixture.by_role(craft::ui::contract::Role::MENU_ITEM).into_iter().find(|t| tree.name_of(t.node) == Some(name));
+        let item = self.fixture.by_role(waraq::ui::contract::Role::MENU_ITEM).into_iter().find(|t| tree.name_of(t.node) == Some(name));
         let item = item.unwrap_or_else(|| panic!("no menu item {name:?} in {:?}", self.names()));
         !tree.is_disabled_key(item.node)
     }
 
     /// Clicks the control of `role` named `name`, where nodes of other roles share the name (a section's region,
     /// heading and disclosure button).
-    pub(crate) fn click_role(&mut self, name: &str, role: craft::ui::contract::Role) {
+    pub(crate) fn click_role(&mut self, name: &str, role: waraq::ui::contract::Role) {
         self.click_role_with(name, role, Modifiers::NONE);
     }
 
     /// [`Panel::click_role`] with `mods` held.
-    pub(crate) fn click_role_with(&mut self, name: &str, role: craft::ui::contract::Role, mods: Modifiers) {
+    pub(crate) fn click_role_with(&mut self, name: &str, role: waraq::ui::contract::Role, mods: Modifiers) {
         self.frame();
         let target = self.aim(name, self.look_role(name, role));
         self.fixture.hold(mods).click(&target).hold(Modifiers::NONE);
@@ -173,7 +173,7 @@ impl Panel {
 
     /// [`Panel::click_role`] on the zero-based `index`th control of `role` named `name`, where controls of one role share
     /// the name (an In and an Out handle's Length).
-    pub(crate) fn click_role_nth(&mut self, name: &str, role: craft::ui::contract::Role, index: usize) {
+    pub(crate) fn click_role_nth(&mut self, name: &str, role: waraq::ui::contract::Role, index: usize) {
         self.frame();
         let target = {
             let tree = self.fixture.tree();
@@ -186,7 +186,7 @@ impl Panel {
     }
 
     /// The control of `role` named `name` in the latest frame, where nodes of other roles share the name.
-    fn look_role(&self, name: &str, role: craft::ui::contract::Role) -> Target {
+    fn look_role(&self, name: &str, role: waraq::ui::contract::Role) -> Target {
         let tree = self.fixture.tree();
         let target = self.fixture.by_role(role).into_iter().find(|t| tree.name_of(t.node) == Some(name));
         target.unwrap_or_else(|| panic!("no {role:?} named {name:?} in {:?}", self.names()))
@@ -195,7 +195,7 @@ impl Panel {
     /// Gives the control named `name` the keyboard focus, as a screen reader's Focus action does.
     pub(crate) fn focus(&mut self, name: &str) {
         let target = self.find(name);
-        self.fixture.access(craft::ui::testing::focus::AccessActionKind::Focus, &target);
+        self.fixture.access(waraq::ui::testing::focus::AccessActionKind::Focus, &target);
         self.after();
     }
 
@@ -243,7 +243,7 @@ impl Panel {
 
     /// [`Panel::drag_hold`] on the control named `name` whose role is `role`, where controls of other roles share
     /// the name (a slider beside its number box).
-    pub(crate) fn drag_hold_role(&mut self, name: &str, role: craft::ui::contract::Role, by: Vec2) {
+    pub(crate) fn drag_hold_role(&mut self, name: &str, role: waraq::ui::contract::Role, by: Vec2) {
         self.frame();
         let from = self.aim(name, self.look_role(name, role)).center();
         self.drag_hold_between(from, from + by);
@@ -299,7 +299,7 @@ impl Panel {
     }
 
     /// A screen reader's action `kind` on the control of `role` named `name`.
-    pub(crate) fn access_role(&mut self, name: &str, role: Role, kind: craft::ui::testing::focus::AccessActionKind) {
+    pub(crate) fn access_role(&mut self, name: &str, role: Role, kind: waraq::ui::testing::focus::AccessActionKind) {
         self.frame();
         let target = self.look_role(name, role);
         self.take_input();
@@ -331,7 +331,7 @@ impl Panel {
     /// Turns the wheel by `dy` points over `at`.
     pub(crate) fn scroll_at(&mut self, at: Pos2, dy: f32) {
         self.frame_with(vec![Event::PointerMoved(at)]);
-        self.frame_with(vec![craft::ui::testing::pointer::wheel(dy)]);
+        self.frame_with(vec![waraq::ui::testing::pointer::wheel(dy)]);
         self.after();
     }
 
@@ -383,13 +383,13 @@ impl Panel {
     }
 
     /// Right-clicks the zero-based control of `role`, including rows with identical names.
-    pub(crate) fn secondary_click_nth(&mut self, role: craft::ui::contract::Role, index: usize) {
+    pub(crate) fn secondary_click_nth(&mut self, role: waraq::ui::contract::Role, index: usize) {
         self.frame();
         let at = self.aim(&format!("{role:?} at {index}"), self.look_nth(role, index)).center();
         self.secondary_click_at(at);
     }
 
-    fn look_nth(&self, role: craft::ui::contract::Role, index: usize) -> Target {
+    fn look_nth(&self, role: waraq::ui::contract::Role, index: usize) -> Target {
         self.fixture.by_role(role).into_iter().nth(index).unwrap_or_else(|| panic!("no {role:?} at {index} in {:?}", self.names()))
     }
 
@@ -423,7 +423,7 @@ impl Panel {
     }
 
     /// Whether the latest frame shows a node of `role` named `name`, where nodes of other roles share the name.
-    pub(crate) fn shows_role(&self, name: &str, role: craft::ui::contract::Role) -> bool {
+    pub(crate) fn shows_role(&self, name: &str, role: waraq::ui::contract::Role) -> bool {
         let tree = self.fixture.tree();
         self.fixture.by_role(role).into_iter().any(|t| tree.name_of(t.node) == Some(name))
     }
@@ -490,7 +490,7 @@ impl Panel {
     }
 
     /// Where the control of `role` named `name` is, where nodes of other roles share the name.
-    pub(crate) fn rect_role(&self, name: &str, role: craft::ui::contract::Role) -> Rect {
+    pub(crate) fn rect_role(&self, name: &str, role: waraq::ui::contract::Role) -> Rect {
         self.look_role(name, role).rect
     }
 
@@ -517,12 +517,12 @@ impl Panel {
 
     /// The value text of the control of `role` named `name`, where nodes of other roles share the name (a slider
     /// beside its number box).
-    pub(crate) fn value_role(&self, name: &str, role: craft::ui::contract::Role) -> Option<String> {
+    pub(crate) fn value_role(&self, name: &str, role: waraq::ui::contract::Role) -> Option<String> {
         self.fixture.tree().value_of(self.look_role(name, role).node).map(str::to_owned)
     }
 
     /// The numeric value, range and step that the control of `role` named `name` reports to screen readers.
-    pub(crate) fn numeric_role(&self, name: &str, role: Role) -> Option<craft::ui::contract::Numeric> {
+    pub(crate) fn numeric_role(&self, name: &str, role: Role) -> Option<waraq::ui::contract::Numeric> {
         self.fixture.tree().numeric_of(self.look_role(name, role).node)
     }
 
@@ -530,7 +530,7 @@ impl Panel {
     pub(crate) fn label_has_value(&self, name: &str, value: &str) -> bool {
         let tree = self.fixture.tree();
         tree.keys().into_iter().any(|key| {
-            tree.role_of(key) == Some(craft::ui::contract::Role::LABEL) && tree.name_of(key) == Some(name) && tree.value_of(key) == Some(value)
+            tree.role_of(key) == Some(waraq::ui::contract::Role::LABEL) && tree.name_of(key) == Some(name) && tree.value_of(key) == Some(value)
         })
     }
 
@@ -557,19 +557,19 @@ impl Panel {
     }
 
     /// The toggle state of the control named `name`.
-    // PLAN: assumed the facade re-exports the behavior crate's `Mixed` as `craft::behavior::Mixed`.
-    pub(crate) fn toggled(&self, name: &str) -> Option<craft::behavior::Mixed<bool>> {
+    // PLAN: assumed the facade re-exports the behavior crate's `Mixed` as `waraq::behavior::Mixed`.
+    pub(crate) fn toggled(&self, name: &str) -> Option<waraq::behavior::Mixed<bool>> {
         self.fixture.tree().toggled_of(self.look(name).node)
     }
 
     /// The selected state of the control of `role` named `name`, where nodes of other roles share the name (a list
     /// option beside its tooltip).
-    pub(crate) fn selected_role(&self, name: &str, role: craft::ui::contract::Role) -> Option<bool> {
+    pub(crate) fn selected_role(&self, name: &str, role: waraq::ui::contract::Role) -> Option<bool> {
         self.fixture.tree().selected_of(self.look_role(name, role).node)
     }
 
     /// The kind of popup the control named `name` reports that it opens.
-    pub(crate) fn popup_kind(&self, name: &str) -> Option<craft::ui::contract::PopupKind> {
+    pub(crate) fn popup_kind(&self, name: &str) -> Option<waraq::ui::contract::PopupKind> {
         self.fixture.tree().has_popup_of(self.look(name).node)
     }
 
@@ -589,7 +589,7 @@ impl Panel {
     }
 
     /// Whether the zero-based control of `role` has focus, including rows with identical names.
-    pub(crate) fn focused_nth(&self, role: craft::ui::contract::Role, index: usize) -> bool {
+    pub(crate) fn focused_nth(&self, role: waraq::ui::contract::Role, index: usize) -> bool {
         self.fixture.tree().focused_key() == self.look_nth(role, index).node
     }
 }
@@ -643,7 +643,7 @@ impl Shown {
 /// Panel `panel` of `app` shown at `place` in the whole app window (1440 by 900 pt), drawn in `lang`, with the catalog
 /// strings `names` as `lang` shows them. The test sets `app` up before the call. A floating panel's body is the tab
 /// panel at the left edge the float asked for; a docked panel's body is the tab panel that shows every one of `names`.
-pub(crate) fn floated(mut app: VectorcraftApp, panel: &str, lang: &str, place: Place, names: &[&str]) -> Shown {
+pub(crate) fn floated(mut app: VectorwaraqApp, panel: &str, lang: &str, place: Place, names: &[&str]) -> Shown {
     use egui::accesskit::{Node, NodeId, Role};
     const AT: f32 = 520.0;
     app.session.prefs.interface_language = lang.into();
@@ -698,16 +698,16 @@ pub(crate) fn floated(mut app: VectorcraftApp, panel: &str, lang: &str, place: P
 mod tests {
     use std::panic::{AssertUnwindSafe, catch_unwind};
 
-    use craft::ui::buttons::Button;
-    use craft::ui::contract::Show as _;
+    use waraq::ui::buttons::Button;
+    use waraq::ui::contract::Show as _;
     use egui::{Pos2, Rect, Ui, vec2};
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
     use super::{Panel, ROOM};
-    use crate::VectorcraftApp;
+    use crate::VectorwaraqApp;
 
     /// A button at the top of the room and one a room's height below it, past the bottom of the window.
-    fn show(_: &mut VectorcraftApp, ui: &mut Ui) {
+    fn show(_: &mut VectorwaraqApp, ui: &mut Ui) {
         Button::new("Above").show(ui);
         ui.allocate_space(vec2(100.0, ROOM.y));
         Button::new("Below").show(ui);
@@ -721,7 +721,7 @@ mod tests {
 
     #[test]
     fn a_control_below_the_window_is_out_of_view_and_cannot_be_clicked_or_pressed() {
-        let mut panel = Panel::new(VectorcraftApp::new(Session::new(), Default::default()), show);
+        let mut panel = Panel::new(VectorwaraqApp::new(Session::new(), Default::default()), show);
         // The fixture's window is as tall as the room and at least 800 points wide.
         let window = Rect::from_min_size(Pos2::ZERO, ROOM.max(vec2(800.0, 600.0)));
         let below = panel.rect("Below");

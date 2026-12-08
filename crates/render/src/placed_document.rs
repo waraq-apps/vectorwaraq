@@ -1,6 +1,6 @@
 //! Drawing placed documents ([`PlacedDocument`]).
 //!
-//! Exactly: the art read from the file ([`vectorcraft_doc::placed_document::read`]) drawn with its
+//! Exactly: the art read from the file ([`vectorwaraq_doc::placed_document::read`]) drawn with its
 //! own resources, through a view that maps its artboard into the object's box (nothing is copied
 //! into the document).
 //!
@@ -22,7 +22,7 @@
 //!
 //! A document opened with only its placed documents' previews ([`ImageBlob::is_proxy`]) shows them
 //! up to their resolution; past it the file is read again in the background
-//! ([`vectorcraft_doc::placed_document::full_bytes`]), the preview standing in until then (and for
+//! ([`vectorwaraq_doc::placed_document::full_bytes`]), the preview standing in until then (and for
 //! good when the file can't be found). Placed documents inside a placed document are drawn the
 //! same way, up to [`MAX_DEPTH`] deep; deeper ones show their previews.
 
@@ -31,9 +31,9 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, LazyLock, Mutex, MutexGuard, PoisonError};
 
-use vectorcraft_doc::placed_document::MAX_DEPTH;
-use vectorcraft_doc::{ImageBlob, Node, PlacedDocument};
-use vectorcraft_geom::{Affine, Rect};
+use vectorwaraq_doc::placed_document::MAX_DEPTH;
+use vectorwaraq_doc::{ImageBlob, Node, PlacedDocument};
+use vectorwaraq_geom::{Affine, Rect};
 use vello_cpu::{Pixmap, RenderContext, kurbo, peniko};
 
 use crate::ink::Ink;
@@ -61,7 +61,7 @@ type Images = (bool, bool);
 
 /// What a bitmap's art was drawn with from outside its file: the plug-in revision
 /// ([`crate::effects::plugin_revision`]) when the file draws a plug-in effect, and the fonts and
-/// hyphenation exceptions ([`vectorcraft_text::shared_layout_inputs`], which leaves out the
+/// hyphenation exceptions ([`vectorwaraq_text::shared_layout_inputs`], which leaves out the
 /// composite fonts lent on the thread drawing the frame: the file's own are lent while it draws)
 /// when it draws type ([`reads_outside`]). Both are taken before the art is drawn. A bitmap whose
 /// inputs have changed since, also while it was drawn, is made again, and shown until the new one
@@ -79,7 +79,7 @@ impl Inputs {
     /// Are these the plug-in revision and the layout inputs now, where the art read them?
     fn current(self) -> bool {
         self.plugins.is_none_or(|r| r == crate::effects::plugin_revision())
-            && self.fonts.is_none_or(|g| g == vectorcraft_text::shared_layout_inputs())
+            && self.fonts.is_none_or(|g| g == vectorwaraq_text::shared_layout_inputs())
     }
 }
 
@@ -327,7 +327,7 @@ struct Job {
 
 /// Device pixels per point of `object`'s box its preview `bytes` have.
 fn preview_density(object: &PlacedDocument, bytes: &[u8]) -> f64 {
-    vectorcraft_doc::placed_document::image_size(bytes).map_or(0.0, |(w, _)| w as f64 / object.width.max(1e-9))
+    vectorwaraq_doc::placed_document::image_size(bytes).map_or(0.0, |(w, _)| w as f64 / object.width.max(1e-9))
 }
 
 thread_local! {
@@ -379,7 +379,7 @@ fn depth() -> usize {
 /// exports and thumbnails ignore them), whether the art draws in Outline mode, and whether Show
 /// Images in Outline Mode is on for it ([`Renderer::shows_outline_images`]). Layers are measured
 /// in the mode they draw in, and placed documents are their crossed box in Outline mode without
-/// Show Images in Outline Mode ([`vectorcraft_doc::placed_document::Crossed`]).
+/// Show Images in Outline Mode ([`vectorwaraq_doc::placed_document::Crossed`]).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct LayerMode {
     pub(crate) options: bool,
@@ -397,7 +397,7 @@ impl LayerMode {
     /// in Preview in Outline mode (#1486), and a layer whose Preview is off draws in outline.
     /// `None` for other objects and for a layer that draws in this mode.
     pub(crate) fn inside(self, n: &Node) -> Option<Self> {
-        let vectorcraft_doc::NodeKind::Layer { preview, template, .. } = &n.kind else { return None };
+        let vectorwaraq_doc::NodeKind::Layer { preview, template, .. } = &n.kind else { return None };
         if !self.options {
             return None;
         }
@@ -418,7 +418,7 @@ impl LayerMode {
 
     /// Draw and measure in this mode on this thread until the guard returned is dropped.
     pub(crate) fn enter(self) -> InMode {
-        let crossed = vectorcraft_doc::placed_document::Crossed::set(self.outline && !self.images);
+        let crossed = vectorwaraq_doc::placed_document::Crossed::set(self.outline && !self.images);
         InMode { was: MODE.with(|m| m.replace(Some(self))), _crossed: crossed }
     }
 }
@@ -428,7 +428,7 @@ impl LayerMode {
 #[must_use]
 pub(crate) struct InMode {
     was: Option<LayerMode>,
-    _crossed: vectorcraft_doc::placed_document::Crossed,
+    _crossed: vectorwaraq_doc::placed_document::Crossed,
 }
 
 impl Drop for InMode {
@@ -445,7 +445,7 @@ pub(crate) fn enter_layer(n: &Node) -> Option<InMode> {
 
 /// Render `art` of a placed document's file (`doc`, its resources) into `w`×`h` transparent
 /// pixels through `view`, the placed documents inside it one level deeper.
-pub fn render_inside(r: &mut Renderer, doc: &vectorcraft_doc::Document, art: &Arc<Node>, w: u16, h: u16, view: Affine) -> Option<crate::Rendered> {
+pub fn render_inside(r: &mut Renderer, doc: &vectorwaraq_doc::Document, art: &Arc<Node>, w: u16, h: u16, view: Affine) -> Option<crate::Rendered> {
     render_inside_marked(r, doc, art, w, h, view, (false, true))
 }
 
@@ -454,7 +454,7 @@ pub fn render_inside(r: &mut Renderer, doc: &vectorcraft_doc::Document, art: &Ar
 /// smoothed when `smooth_images` is set ([`crate::RenderOptions::smooth_images`]).
 fn render_inside_marked(
     r: &mut Renderer,
-    doc: &vectorcraft_doc::Document,
+    doc: &vectorwaraq_doc::Document,
     art: &Arc<Node>,
     w: u16,
     h: u16,
@@ -463,7 +463,7 @@ fn render_inside_marked(
 ) -> Option<crate::Rendered> {
     let _inside = Inside::enter();
     // The file's own composite fonts, and none of a document drawn on this thread meanwhile.
-    let _lent = vectorcraft_text::FontDb::global().lend_document_composite_fonts(&doc.composite_fonts);
+    let _lent = vectorwaraq_text::FontDb::global().lend_document_composite_fonts(&doc.composite_fonts);
     let opts = crate::RenderOptions { mark_undecoded_images, smooth_images, ..Default::default() };
     r.render_node_with(doc, art, w, h, view, &opts)
 }
@@ -478,17 +478,17 @@ fn make(r: &mut Renderer, object: &PlacedDocument, blob: &ImageBlob, step: f64, 
     let preview = if blob.is_proxy() { Some(blob.bytes.clone()) } else { blob.proxy.clone() };
     let (full, wanted_file) = match blob.is_proxy() {
         true if step <= preview_density(object, &blob.bytes) * 1.01 => (None, false),
-        true => (vectorcraft_doc::placed_document::full_bytes(object, blob), true),
+        true => (vectorwaraq_doc::placed_document::full_bytes(object, blob), true),
         false => (Some(blob.bytes.clone()), true),
     };
-    let read = full.and_then(|bytes| vectorcraft_doc::placed_document::read(object, &bytes));
+    let read = full.and_then(|bytes| vectorwaraq_doc::placed_document::read(object, &bytes));
     let Some(e) = read else {
         return crate::paint::decode_pixmap_fit(&preview?, w, h).map(|pm| (pm, Inputs { unread: wanted_file, ..Inputs::default() }));
     };
     draft_sensitive(&object.key, &e);
     let (draws_plugins, draws_type) = reads_outside(&e);
     let plugins = draws_plugins.then(crate::effects::plugin_revision);
-    let fonts = draws_type.then(vectorcraft_text::shared_layout_inputs);
+    let fonts = draws_type.then(vectorwaraq_text::shared_layout_inputs);
     let f = e.frame;
     let (sx, sy) = (w as f64 / f.width(), h as f64 / f.height());
     let view = Affine::scale_non_uniform(sx, sy) * Affine::translate((-f.x0, -f.y0));
@@ -504,7 +504,7 @@ fn make(r: &mut Renderer, object: &PlacedDocument, blob: &ImageBlob, step: f64, 
 /// Whether the art read for a file (`e`) draws a plug-in effect and whether it draws type: in its
 /// art, or in its symbols', patterns' or brushes' art. A placed document in it counts as both, since
 /// its own file's art can have either.
-fn reads_outside(e: &vectorcraft_doc::placed_document::ReadDocument) -> (bool, bool) {
+fn reads_outside(e: &vectorwaraq_doc::placed_document::ReadDocument) -> (bool, bool) {
     use crate::node_checks::{draws_type, holds_placed_document, holds_plugin_effect, holds_type};
     let placed = holds_placed_document(&e.art);
     let plugins = placed || holds_plugin_effect(&e.art) || crate::draws_plugin_effects(&e.doc);
@@ -529,7 +529,7 @@ fn run(r: &mut Renderer, mut job: Job) {
     let scope = job.scope.take();
     let mut body = || {
         for attempt in 0..4 {
-            let inputs_before = (crate::effects::plugin_revision(), vectorcraft_text::shared_layout_inputs());
+            let inputs_before = (crate::effects::plugin_revision(), vectorwaraq_text::shared_layout_inputs());
             let bitmap = make(r, &job.object, &job.blob, job.step, job.key.2);
             let kept = bitmap.as_ref().filter(|(_, inputs)| inputs.unread).and_then(|_| lock(&BITMAPS).keep_drawn(&job.key, inputs_before));
             let inputs = match (bitmap, kept) {
@@ -582,7 +582,7 @@ mod workers {
         let mut started = 0;
         for i in 0..n {
             let rx = rx.clone();
-            let spawned = std::thread::Builder::new().name(format!("vectorcraft-placed-{i}")).spawn(move || {
+            let spawned = std::thread::Builder::new().name(format!("vectorwaraq-placed-{i}")).spawn(move || {
                 let mut r = crate::Renderer::new();
                 r.threads = 0;
                 loop {
@@ -661,15 +661,15 @@ pub(crate) fn failed_for(key: &str) -> bool {
 }
 
 /// The file `p` shows (its bytes `blob`) read as art, and kept for
-/// [`vectorcraft_doc::placed_document::read_cached`]: from its bytes stored, read again already,
+/// [`vectorwaraq_doc::placed_document::read_cached`]: from its bytes stored, read again already,
 /// or (inside another placed document, while not too deep) read again now.
-fn read_placed(p: &PlacedDocument, blob: &ImageBlob) -> Option<Arc<vectorcraft_doc::placed_document::ReadDocument>> {
+fn read_placed(p: &PlacedDocument, blob: &ImageBlob) -> Option<Arc<vectorwaraq_doc::placed_document::ReadDocument>> {
     let full = match depth() {
-        0 => vectorcraft_doc::placed_document::full_bytes_cached(p, blob),
-        d if d < MAX_DEPTH => vectorcraft_doc::placed_document::full_bytes(p, blob),
+        0 => vectorwaraq_doc::placed_document::full_bytes_cached(p, blob),
+        d if d < MAX_DEPTH => vectorwaraq_doc::placed_document::full_bytes(p, blob),
         _ => None,
     };
-    full.and_then(|bytes| vectorcraft_doc::placed_document::read(p, &bytes))
+    full.and_then(|bytes| vectorwaraq_doc::placed_document::read(p, &bytes))
 }
 
 /// The mean scale of `a`.
@@ -700,7 +700,7 @@ fn draft_changes(f: &Frame, p: &PlacedDocument) -> bool {
 static DRAFT_SENSITIVE: LazyLock<Mutex<HashMap<String, bool>>> = LazyLock::new(Default::default);
 
 /// Whether a draft can change the art `e` read for the file under `key`, kept for [`draft_changes`].
-fn draft_sensitive(key: &str, e: &vectorcraft_doc::placed_document::ReadDocument) -> bool {
+fn draft_sensitive(key: &str, e: &vectorwaraq_doc::placed_document::ReadDocument) -> bool {
     let can = crate::pattern::draft_can_change(&e.doc, std::slice::from_ref(&e.art));
     let mut known = lock(&DRAFT_SENSITIVE);
     if known.len() >= 1024 {
@@ -751,11 +751,11 @@ impl Renderer {
             if !f.opts.three_d_draft || depth() != 0 || lock(&DRAFT_UNREAD).contains(&unread_key(p)) {
                 return None;
             }
-            let bytes = vectorcraft_doc::placed_document::full_bytes(p, blob);
+            let bytes = vectorwaraq_doc::placed_document::full_bytes(p, blob);
             if bytes.is_none() {
                 lock(&DRAFT_UNREAD).insert(unread_key(p));
             }
-            bytes.and_then(|b| vectorcraft_doc::placed_document::read(p, &b))
+            bytes.and_then(|b| vectorwaraq_doc::placed_document::read(p, &b))
         };
         let Some(e) = read_placed(p, blob).or_else(read_again) else {
             // Only the preview: drawn scaled into the box.
@@ -773,7 +773,7 @@ impl Renderer {
         }
         // The art in its own coordinates, with its own resources (its composite fonts included, and
         // none of the host document's).
-        let _lent = vectorcraft_text::FontDb::global().lend_document_composite_fonts(&e.doc.composite_fonts);
+        let _lent = vectorwaraq_text::FontDb::global().lend_document_composite_fonts(&e.doc.composite_fonts);
         let symbols = e.doc.symbol_boxes().quick();
         let visible = m.inverse().transform_rect_bbox(f.visible);
         let inner = Frame { doc: &e.doc, symbols: &symbols, view: f.view * m, visible, px: f.px / k, output: f.output * m, ..*f };

@@ -2,13 +2,13 @@
 //! in it: they label and save with the document.
 
 use serde_json::json;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::tests_print::{confirm, fields, pump, set};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
-fn app() -> VectorcraftApp {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+fn app() -> VectorwaraqApp {
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 120, "height": 90})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 40})).unwrap();
     app
@@ -24,7 +24,7 @@ fn advanced_options_label_and_save_with_the_document() {
     set(&mut app, "advanced.printAsBitmap", json!(true));
     set(&mut app, "advanced.overprints", json!("simulate"));
     set(&mut app, "advanced.flattenerPreset", json!("High Resolution"));
-    set(&mut app, "color.profile", json!(vectorcraft_color::cms::GENERIC_CMYK));
+    set(&mut app, "color.profile", json!(vectorwaraq_color::cms::GENERIC_CMYK));
     pump(&mut app);
     let mut changed = vec![json!({"option": "advanced.overprints", "value": "simulate"})];
     super::print::labelled(&mut changed);
@@ -35,6 +35,6 @@ fn advanced_options_label_and_save_with_the_document() {
     confirm(&mut app);
     let saved = app.session.execute("print.setup", &json!({})).unwrap()["settings"].clone();
     assert_eq!(saved["advanced"], json!({"printAsBitmap": true, "overprints": "simulate", "flattenerPreset": "High Resolution"}));
-    assert_eq!(saved["color"]["profile"], vectorcraft_color::cms::GENERIC_CMYK);
+    assert_eq!(saved["color"]["profile"], vectorwaraq_color::cms::GENERIC_CMYK);
     assert_eq!(saved["tileOrigin"]["placed"], true);
 }

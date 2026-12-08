@@ -2,15 +2,15 @@
 //! different schema.
 use std::sync::LazyLock;
 
-use craft::ui::contract::{Bind, Entry, MemoProps, Show as _};
-use craft::ui::patterns::form_dialogs::{DialogFields, Param, ParamKind};
-use craft::ui::pickers::Select;
-use craft::ui::primitives::{Glyph, IconSpec};
-use craft::ui::runtime::env::{Label, UnitKind};
-use craft::ui::style::UiTokens;
-use craft::ui::value_drag::SliderScale;
+use waraq::ui::contract::{Bind, Entry, MemoProps, Show as _};
+use waraq::ui::patterns::form_dialogs::{DialogFields, Param, ParamKind};
+use waraq::ui::pickers::Select;
+use waraq::ui::primitives::{Glyph, IconSpec};
+use waraq::ui::runtime::env::{Label, UnitKind};
+use waraq::ui::style::UiTokens;
+use waraq::ui::value_drag::SliderScale;
 use egui::{Color32, Painter, Pos2, Rect, Stroke};
-use vectorcraft_effects::{WARP_STYLES, WarpNet, WarpStyle};
+use vectorwaraq_effects::{WARP_STYLES, WarpNet, WarpStyle};
 
 use super::effect_params::{EffectCx, own_choices};
 
@@ -35,7 +35,7 @@ pub(super) fn percent_param(key: &str, label: Label, default: f64) -> Param {
     Param::new(key, label, ParamKind::range(-100.0, 100.0, default, SliderScale::Linear)).unit(UnitKind::Percent)
 }
 
-/// An original three-by-three grid, bent by VectorCraft's own warp map. No reference icon artwork.
+/// An original three-by-three grid, bent by VectorWaraq's own warp map. No reference icon artwork.
 #[derive(MemoProps)]
 pub(super) struct WarpGlyph(&'static str);
 

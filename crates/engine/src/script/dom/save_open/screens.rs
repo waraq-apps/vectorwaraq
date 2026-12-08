@@ -18,7 +18,7 @@
 //! With PNG8 transparency enabled, `matte: false` preserves transparency without a white background. SVG raster images are
 //! embedded; `RasterImageLocation.LINK` returns an error.
 //!
-//! VectorCraft's own rules, which the reference pages do not state:
+//! VectorWaraq's own rules, which the reference pages do not state:
 //! - `exportFolder` is a `Folder`, or a `File` read as the folder at its path. The files go into
 //!   that folder, without sub-folders, each named `<fileNamePrefix><name><suffix>.<extension>` as
 //!   `document.exportForScreens` names them (`@2x` after a raster file of twice the size), with
@@ -43,7 +43,7 @@
 use std::rc::Rc;
 
 use serde_json::{Map, Value, json};
-use vectorcraft_js::{Data, HostClass, HostError, HostFunction};
+use vectorwaraq_js::{Data, HostClass, HostError, HostFunction};
 
 use super::{
     Answer, Default, Described, Host, Link, MAX_TEXT_BYTES, OptionClass, arg, boolean, builtin_preset_name, current, exactly, fresh, given, member,
@@ -324,7 +324,7 @@ fn item_map(name: &str, d: &Data, p: &mut Map<String, Value>) -> std::result::Re
                 Data::String(s) => s.clone(),
                 Data::Number(n) => {
                     whole(*n).filter(|n| *n >= 1).ok_or_else(|| HostError::Range(format!("{what} must be a whole number from 1 or a range")))?;
-                    vectorcraft_js::number_to_string(*n)
+                    vectorwaraq_js::number_to_string(*n)
                 }
                 _ => return Err(HostError::Type(format!("{what} must be a string"))),
             };
@@ -426,12 +426,12 @@ fn exports(d: Option<&Data>) -> std::result::Result<Vec<Map<String, Value>>, Hos
 /// The path of the `Folder` (or `File`) argument `d`, or a `TypeError`.
 fn folder_path(d: &Data) -> std::result::Result<&str, HostError> {
     let wrong = || HostError::Type("exportForScreens needs a Folder".into());
-    if let Some(p) = vectorcraft_js::file_ref_path(d) {
+    if let Some(p) = vectorwaraq_js::file_ref_path(d) {
         return Ok(p);
     }
     let Data::Object(items) = d else { return Err(wrong()) };
     match items.as_slice() {
-        [(k, Data::String(path))] if k == vectorcraft_js::FOLDER_REF_KEY => Ok(path),
+        [(k, Data::String(path))] if k == vectorwaraq_js::FOLDER_REF_KEY => Ok(path),
         _ => Err(wrong()),
     }
 }

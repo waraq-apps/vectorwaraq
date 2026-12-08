@@ -5,22 +5,22 @@ nightly_die() { printf 'error: %s\n' "$*" >&2; exit 2; }
 
 nightly_init() {
   local os="$1" arch="$2" target="$3" date_digits
-  [[ "${VECTORCRAFT_BUILD_CHANNEL:-}" == nightly-v1 ]] || nightly_die 'VECTORCRAFT_BUILD_CHANNEL must be nightly-v1'
-  [[ "${VECTORCRAFT_VERSION:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+\.[0-9]+\.g[0-9a-f]{12}$ ]] || nightly_die 'an exact prepared nightly version is required'
-  [[ "${VECTORCRAFT_BUILD_SHA:-}" =~ ^[0-9a-f]{40}$ ]] || nightly_die 'an exact source commit is required'
-  [[ "${VECTORCRAFT_VERSION##*.g}" == "${VECTORCRAFT_BUILD_SHA:0:12}" ]] || nightly_die 'version/source commit mismatch'
-  [[ "${VECTORCRAFT_BUILD_DATE:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || nightly_die 'the original run-created UTC date is required'
-  date_digits="${VECTORCRAFT_VERSION#*-nightly.}"
+  [[ "${VECTORWARAQ_BUILD_CHANNEL:-}" == nightly-v1 ]] || nightly_die 'VECTORWARAQ_BUILD_CHANNEL must be nightly-v1'
+  [[ "${VECTORWARAQ_VERSION:-}" =~ ^[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+\.[0-9]+\.g[0-9a-f]{12}$ ]] || nightly_die 'an exact prepared nightly version is required'
+  [[ "${VECTORWARAQ_BUILD_SHA:-}" =~ ^[0-9a-f]{40}$ ]] || nightly_die 'an exact source commit is required'
+  [[ "${VECTORWARAQ_VERSION##*.g}" == "${VECTORWARAQ_BUILD_SHA:0:12}" ]] || nightly_die 'version/source commit mismatch'
+  [[ "${VECTORWARAQ_BUILD_DATE:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || nightly_die 'the original run-created UTC date is required'
+  date_digits="${VECTORWARAQ_VERSION#*-nightly.}"
   date_digits="${date_digits%%.*}"
-  [[ "${VECTORCRAFT_BUILD_DATE//-/}" == "$date_digits" ]] || nightly_die 'version/original-run date mismatch'
+  [[ "${VECTORWARAQ_BUILD_DATE//-/}" == "$date_digits" ]] || nightly_die 'version/original-run date mismatch'
   [[ "${CARGO_TARGET_DIR:-}" == /* && "$CARGO_TARGET_DIR" != / ]] || nightly_die 'an absolute owned CARGO_TARGET_DIR base is required'
   [[ "${DIST:-}" == /* && "$DIST" != / ]] || nightly_die 'an absolute DIST output directory is required'
   [[ "/$CARGO_TARGET_DIR/" != *'/../'* && "/$DIST/" != *'/../'* ]] || nightly_die 'output paths must not contain parent traversal'
   ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$VECTORCRAFT_BUILD_SHA" ]] || nightly_die 'prepared source is not the checked-out commit'
+  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$VECTORWARAQ_BUILD_SHA" ]] || nightly_die 'prepared source is not the checked-out commit'
   [[ -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'nightly packaging requires the frozen clean source'
-  if [[ -n "${CRAFT_FONTS_DIR:-}" && ! -d "$CRAFT_FONTS_DIR/fonts" ]]; then
-    nightly_die 'declared CRAFT_FONTS_DIR has no fonts directory'
+  if [[ -n "${WARAQ_FONTS_DIR:-}" && ! -d "$WARAQ_FONTS_DIR/fonts" ]]; then
+    nightly_die 'declared WARAQ_FONTS_DIR has no fonts directory'
   fi
   # env.sh retains the established notice copier. Required values above prohibit its stable fallbacks.
   # shellcheck source=env.sh
@@ -36,20 +36,20 @@ nightly_init() {
 nightly_compile_gui() {
   # Signing material never reaches compilation (the Windows -CheckBuildEnvironment rule).
   nightly_refuse_signing_env
-  (cd "$ROOT" && VECTORCRAFT_OVERRIDE_VERSION="$VERSION" cargo build --profile nightly --locked -p vectorcraft --target "$NIGHTLY_RUST_TARGET")
-  NIGHTLY_GUI="$CARGO_TARGET_DIR/$NIGHTLY_RUST_TARGET/nightly/vectorcraft"
+  (cd "$ROOT" && VECTORWARAQ_OVERRIDE_VERSION="$VERSION" cargo build --profile nightly --locked -p vectorwaraq --target "$NIGHTLY_RUST_TARGET")
+  NIGHTLY_GUI="$CARGO_TARGET_DIR/$NIGHTLY_RUST_TARGET/nightly/vectorwaraq"
   [[ -f "$NIGHTLY_GUI" && ! -L "$NIGHTLY_GUI" ]] || nightly_die 'the owned GUI build did not produce a regular executable'
-  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$VECTORCRAFT_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the build'
+  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$VECTORWARAQ_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the build'
 }
 
 nightly_build_gui() {
   nightly_compile_gui
   local actual
   actual="$("$NIGHTLY_GUI" --version)" || nightly_die 'side-effect-free nightly version verification failed'
-  # Exactly what the flavor prints for a nightly build (apps/vectorcraft: build_flavor::version):
-  # a stable build prints "vectorcraft <cargo version>", which is never the prepared identity.
-  [[ "$actual" == "VectorCraft $VERSION (nightly-v1)" ]] || nightly_die "the built version/flavor is not the prepared identity (got: $actual)"
-  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$VECTORCRAFT_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the version query'
+  # Exactly what the flavor prints for a nightly build (apps/vectorwaraq: build_flavor::version):
+  # a stable build prints "vectorwaraq <cargo version>", which is never the prepared identity.
+  [[ "$actual" == "VectorWaraq $VERSION (nightly-v1)" ]] || nightly_die "the built version/flavor is not the prepared identity (got: $actual)"
+  [[ "$(git -C "$ROOT" rev-parse HEAD)" == "$VECTORWARAQ_BUILD_SHA" && -z "$(git -C "$ROOT" status --porcelain)" ]] || nightly_die 'source changed during the version query'
 }
 
 # Signing material never reaches compilation (the Windows -CheckBuildEnvironment rule).

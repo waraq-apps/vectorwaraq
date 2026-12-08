@@ -7,14 +7,14 @@
 //! opens a dialog ([`open_flood_fill`]) that previews on the canvas and runs
 //! `addon.document.floodFillArtboards` on OK.
 
-use craft::host::{PickRequest, Picked};
-use craft::menu::Node;
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamDialog, ParamKind};
+use waraq::host::{PickRequest, Picked};
+use waraq::menu::Node;
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamDialog, ParamKind};
 use serde_json::{Value, json};
 
 use super::dialogs::Spec;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::file_asks::{Owner, ask};
 use crate::menus::{Sep, c, cp};
 
@@ -74,7 +74,7 @@ fn flood_rows() -> Vec<Param> {
 /// The working-RGB components `[r, g, b]` of the dialog's display sRGB color, as the engine reads a
 /// color array.
 fn working_rgb(srgb: [f32; 3]) -> Value {
-    let [r, g, b] = vectorcraft_color::cms::active().srgb_to_rgb(srgb.map(|v| v.clamp(0.0, 1.0)));
+    let [r, g, b] = vectorwaraq_color::cms::active().srgb_to_rgb(srgb.map(|v| v.clamp(0.0, 1.0)));
     json!([r, g, b])
 }
 
@@ -106,8 +106,8 @@ fn flood_params(fields: &DialogFields) -> Value {
 
 /// Opens Flood Fill Artboards' dialog on the active artboard and the current fill, or, when there is no fill, on
 /// Color with gray.
-pub(crate) fn open_flood_fill(app: &mut VectorcraftApp) -> Result<Value, String> {
-    let command = vectorcraft_engine::find_command(FLOOD_FILL).ok_or_else(|| format!("unknown command {FLOOD_FILL}"))?;
+pub(crate) fn open_flood_fill(app: &mut VectorwaraqApp) -> Result<Value, String> {
+    let command = vectorwaraq_engine::find_command(FLOOD_FILL).ok_or_else(|| format!("unknown command {FLOOD_FILL}"))?;
     (command.enabled)(&app.session)?;
     // A reopened dialog reads the fill after the open dialog's preview is rolled back, not the previewed fill.
     super::dialogs::close_open(app);
@@ -119,7 +119,7 @@ pub(crate) fn open_flood_fill(app: &mut VectorcraftApp) -> Result<Value, String>
     let start_color = fill
         .color()
         .and_then(|c| match c {
-            vectorcraft_color::Color::Rgb { r, g, b } => Some([r, g, b]),
+            vectorwaraq_color::Color::Rgb { r, g, b } => Some([r, g, b]),
             _ => None,
         })
         .filter(|rgb| rgb.iter().all(|v| v.is_finite()))
@@ -173,7 +173,7 @@ fn with_folder(p: &Value, key: &str, picked: &Picked) -> Result<Value, String> {
 /// Save a Timestamped Copy with params `p`: a document never saved, given no `folder`, goes in the
 /// folder picked; the command then returns `{"pending": "fileDialog"}` and a declined or unavailable
 /// picker runs nothing. The status bar says where the copy went.
-pub(crate) fn save_copy(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn save_copy(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     if p.get("folder").is_none() && app.session.active().is_some_and(|st| st.path.is_none()) {
         let p = p.clone();
         return Ok(ask(app, PickRequest::folder("document"), Owner::Document, move |app, picked| {
@@ -183,7 +183,7 @@ pub(crate) fn save_copy(app: &mut VectorcraftApp, p: &Value) -> Result<Value, St
     finish_save_copy(app, p)
 }
 
-fn finish_save_copy(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+fn finish_save_copy(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let r = app.session.execute(SAVE_COPY, p).map_err(|e| e.to_string())?;
     crate::io::report_saved(app, r["path"].as_str().unwrap_or_default(), &r);
     Ok(r)
@@ -192,7 +192,7 @@ fn finish_save_copy(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String
 /// Export All Open Documents with params `p`: without a `folder`, the copies go in the folder
 /// picked; the command then returns `{"pending": "fileDialog"}` and a declined or unavailable
 /// picker runs nothing. The status bar says how many were written and names the first that failed.
-pub(crate) fn export_all(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn export_all(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     if p.get("folder").is_none() {
         let p = p.clone();
         return Ok(ask(app, PickRequest::folder("document"), Owner::Free, move |app, picked| {
@@ -202,7 +202,7 @@ pub(crate) fn export_all(app: &mut VectorcraftApp, p: &Value) -> Result<Value, S
     finish_export_all(app, p)
 }
 
-fn finish_export_all(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+fn finish_export_all(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let r = app.session.execute(EXPORT_ALL, p).map_err(|e| e.to_string())?;
     let written = r["files"].as_array().map_or(0, Vec::len);
     let failed = r["failed"].as_array().cloned().unwrap_or_default();
@@ -222,13 +222,13 @@ fn finish_export_all(app: &mut VectorcraftApp, p: &Value) -> Result<Value, Strin
 /// are asked for, one after the other, when not given; the command returns
 /// `{"pending": "fileDialog"}` meanwhile and a declined or unavailable picker runs nothing. The
 /// status bar says how many images were traced and how many couldn't be.
-pub(crate) fn batch_trace(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn batch_trace(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     batch_trace_from(app, p, &["folder", "destinationFolder"])
 }
 
 /// Asks for the first of `missing` the params lack, then continues with the rest; runs the trace when
 /// every folder is known.
-fn batch_trace_from(app: &mut VectorcraftApp, p: &Value, keys: &'static [&'static str]) -> Result<Value, String> {
+fn batch_trace_from(app: &mut VectorwaraqApp, p: &Value, keys: &'static [&'static str]) -> Result<Value, String> {
     let Some((&key, rest)) = keys.iter().position(|k| p.get(*k).is_none()).and_then(|i| keys.get(i..)).and_then(<[_]>::split_first) else {
         return finish_batch_trace(app, p);
     };
@@ -236,7 +236,7 @@ fn batch_trace_from(app: &mut VectorcraftApp, p: &Value, keys: &'static [&'stati
     Ok(ask(app, PickRequest::folder("document"), Owner::Free, move |app, picked| batch_trace_from(app, &with_folder(&p, key, &picked)?, rest)))
 }
 
-fn finish_batch_trace(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+fn finish_batch_trace(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let r = app.session.execute(BATCH_TRACE, p).map_err(|e| e.to_string())?;
     let traced = r["traced"].as_array().map_or(0, Vec::len) as u64;
     let failed = r["failed"].as_array().map_or(0, Vec::len) as u64;

@@ -2,14 +2,14 @@
 //! viewer blends each patch's corner colours smoothly, instead of the mesh being cut into small
 //! flat-coloured paths that band, show seams and make the file large.
 
-use craft::pdf::syntax::content::{TypedIter, ops::TypedInstruction};
-use craft::pdf::syntax::object::{Name, Object};
-use vectorcraft_color::Color;
-use vectorcraft_doc::live::{GradientMesh, MeshAppearance};
-use vectorcraft_doc::{ColorMode, Document, Node, NodeKind};
-use vectorcraft_geom::{Rect, shapes};
-use vectorcraft_testkit::pdf::{PdfPage, first_extra, pdf_with};
-use vectorcraft_testkit::raster::{assert_similar, render_artboard};
+use waraq::pdf::syntax::content::{TypedIter, ops::TypedInstruction};
+use waraq::pdf::syntax::object::{Name, Object};
+use vectorwaraq_color::Color;
+use vectorwaraq_doc::live::{GradientMesh, MeshAppearance};
+use vectorwaraq_doc::{ColorMode, Document, Node, NodeKind};
+use vectorwaraq_geom::{Rect, shapes};
+use vectorwaraq_testkit::pdf::{PdfPage, first_extra, pdf_with};
+use vectorwaraq_testkit::raster::{assert_similar, render_artboard};
 
 use super::import_fidelity::stream;
 use crate::*;

@@ -7,8 +7,8 @@ use std::collections::BTreeMap;
 
 use serde::Deserialize;
 use serde_json::{Value, json};
-use vectorcraft_cad::{ImportOptions, XrefFile, Xrefs};
-use vectorcraft_doc::{Document, Unit};
+use vectorwaraq_cad::{ImportOptions, XrefFile, Xrefs};
+use vectorwaraq_doc::{Document, Unit};
 
 use super::super::{CommandSpec, Result, Session, always, bad, cmd};
 use super::{document_path, err, file_stamp, read_file_head, source};
@@ -53,9 +53,9 @@ pub(super) fn options(cmd: &str, p: Option<&Value>) -> Result<ImportOptions> {
         Some(u) => Some(Unit::named(u).ok_or_else(|| bad(cmd, format!("dxf unit `{u}`: a unit such as mm, cm, in or pt")))?),
     };
     if let Some(s) = q.scale
-        && !(s.is_finite() && vectorcraft_cad::SCALE_RANGE.contains(&s))
+        && !(s.is_finite() && vectorwaraq_cad::SCALE_RANGE.contains(&s))
     {
-        return Err(bad(cmd, format!("dxf scale must be a positive number up to {}, not {s}", vectorcraft_cad::SCALE_RANGE.end())));
+        return Err(bad(cmd, format!("dxf scale must be a positive number up to {}, not {s}", vectorwaraq_cad::SCALE_RANGE.end())));
     }
     let fit_to = match q.fit_to {
         None => d.fit_to,
@@ -116,12 +116,12 @@ pub(super) fn import(bytes: &[u8], o: &ImportOptions, path: Option<&str>) -> Res
     Ok((r.document, r.warnings))
 }
 
-/// [`vectorcraft_cad::import_with`] of the drawing at `path` (when it has one; a path relative to
+/// [`vectorwaraq_cad::import_with`] of the drawing at `path` (when it has one; a path relative to
 /// the working folder is made absolute), its external references read by [`read_xref`] and
 /// [`read_given_xref`].
-pub fn import_drawing(bytes: &[u8], o: &ImportOptions, path: Option<&str>) -> std::result::Result<vectorcraft_cad::Imported, String> {
+pub fn import_drawing(bytes: &[u8], o: &ImportOptions, path: Option<&str>) -> std::result::Result<vectorwaraq_cad::Imported, String> {
     let path = path.map(super::absolute_path);
-    vectorcraft_cad::import_with(bytes, o, &Xrefs { path: path.as_deref(), read: &read_xref, given: &read_given_xref, identity: &file_identity })
+    vectorwaraq_cad::import_with(bytes, o, &Xrefs { path: path.as_deref(), read: &read_xref, given: &read_given_xref, identity: &file_identity })
 }
 
 /// The most bytes of DXF the referenced DWG conversions a preview keeps may hold together
@@ -134,7 +134,7 @@ pub fn import_drawing_held(
     bytes: &[u8],
     o: &ImportOptions,
     path: Option<&str>,
-) -> std::result::Result<(vectorcraft_cad::Imported, Vec<vectorcraft_cad::dwg::Held>), String> {
+) -> std::result::Result<(vectorwaraq_cad::Imported, Vec<vectorwaraq_cad::dwg::Held>), String> {
     import_drawing_held_within(bytes, o, path, MAX_HELD_BYTES)
 }
 
@@ -144,21 +144,21 @@ pub(super) fn import_drawing_held_within(
     o: &ImportOptions,
     path: Option<&str>,
     budget: usize,
-) -> std::result::Result<(vectorcraft_cad::Imported, Vec<vectorcraft_cad::dwg::Held>), String> {
+) -> std::result::Result<(vectorwaraq_cad::Imported, Vec<vectorwaraq_cad::dwg::Held>), String> {
     let held = std::cell::RefCell::new(HeldConversions::default());
     let keep = |file: XrefFile| {
         if let XrefFile::Read { bytes, .. } = &file
-            && vectorcraft_cad::dwg::is_dwg(bytes)
+            && vectorwaraq_cad::dwg::is_dwg(bytes)
         {
             held.borrow_mut().found(bytes);
-            if let Ok(conversion) = vectorcraft_cad::dwg::hold(bytes) {
+            if let Ok(conversion) = vectorwaraq_cad::dwg::hold(bytes) {
                 held.borrow_mut().add(bytes, conversion, budget);
             }
         }
         file
     };
     let path = path.map(super::absolute_path);
-    let imported = vectorcraft_cad::import_with(
+    let imported = vectorwaraq_cad::import_with(
         bytes,
         o,
         &Xrefs {
@@ -175,7 +175,7 @@ pub(super) fn import_drawing_held_within(
 #[derive(Default)]
 pub(super) struct HeldConversions {
     /// Conversions kept for the dialog's later reads, within the budget.
-    pub kept: Vec<vectorcraft_cad::dwg::Held>,
+    pub kept: Vec<vectorwaraq_cad::dwg::Held>,
     /// How many bytes of DXF `kept` holds.
     charged: usize,
     /// The hash and length of the DWG bytes of each of `kept`.
@@ -183,7 +183,7 @@ pub(super) struct HeldConversions {
     /// The last conversion past the budget, by a hash and the length of its DWG bytes. The import
     /// reads each drawing right after it is found, so this is held only until another DWG drawing
     /// is found ([`HeldConversions::found`]).
-    pub reading: Option<((u64, usize), vectorcraft_cad::dwg::Held)>,
+    pub reading: Option<((u64, usize), vectorwaraq_cad::dwg::Held)>,
 }
 
 /// A hash and the length of `bytes`.
@@ -208,7 +208,7 @@ impl HeldConversions {
 
     /// Hold `conversion` of `bytes`: in `kept` while `budget` bytes of DXF allow it, else until
     /// another drawing is found.
-    pub fn add(&mut self, bytes: &[u8], conversion: vectorcraft_cad::dwg::Held, budget: usize) {
+    pub fn add(&mut self, bytes: &[u8], conversion: vectorwaraq_cad::dwg::Held, budget: usize) {
         // A drawing referenced again shares the conversion already kept: it is charged once.
         if self.kept.iter().any(|h| h.same(&conversion)) {
             return;
@@ -271,14 +271,14 @@ fn locate(stored: &str, from: Option<&str>) -> Option<(String, u64)> {
 }
 
 /// The drawing an external reference's `stored` path names, found from the drawing at `from`, when
-/// it holds at most `max` bytes ([`vectorcraft_cad::Xrefs::read`]).
+/// it holds at most `max` bytes ([`vectorwaraq_cad::Xrefs::read`]).
 pub fn read_xref(stored: &str, from: Option<&str>, max: u64) -> XrefFile {
     let Some((path, size)) = locate(stored, from) else { return XrefFile::NotFound };
     read_found(path, size, max)
 }
 
 /// The drawing at `path`, a path the user gave for an external reference, when it holds at most
-/// `max` bytes ([`vectorcraft_cad::Xrefs::given`]). It is read as a file the user opens is: the
+/// `max` bytes ([`vectorwaraq_cad::Xrefs::given`]). It is read as a file the user opens is: the
 /// rules for paths stored in drawings don't apply.
 pub fn read_given_xref(path: &str, max: u64) -> XrefFile {
     let Some((size, _)) = file_stamp(path) else { return XrefFile::NotFound };
@@ -313,7 +313,7 @@ const INFO: &str = "document.dxfInfo";
 
 fn dxf_info(_: &mut Session, p: &Value) -> Result<Value> {
     let src = source(p, INFO)?;
-    let i = vectorcraft_cad::info(&src.bytes).map_err(err)?;
+    let i = vectorwaraq_cad::info(&src.bytes).map_err(err)?;
     // As many references are looked for as an import looks for; the rest are listed unchecked.
     let mut lookups = 0usize;
     let xrefs: Vec<Value> = i
@@ -323,7 +323,7 @@ fn dxf_info(_: &mut Session, p: &Value) -> Result<Value> {
             if x.path.is_empty() {
                 return json!({"name": x.name, "path": x.path, "found": null, "checked": true});
             }
-            if lookups >= vectorcraft_cad::MAX_XREF_LOOKUPS {
+            if lookups >= vectorwaraq_cad::MAX_XREF_LOOKUPS {
                 return json!({"name": x.name, "path": x.path, "found": null, "checked": false});
             }
             lookups += 1;

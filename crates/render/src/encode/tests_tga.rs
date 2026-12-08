@@ -14,7 +14,7 @@ fn targa_depths_alpha_and_footer() {
         assert_eq!((u16_at(&file, 12), u16_at(&file, 14)), (7, 3));
         assert_eq!(file.len(), 18 + (w * h) as usize * usize::from(depth / 8) + 26);
         assert!(file.ends_with(b"TRUEVISION-XFILE.\0"));
-        let img = decode(&file, craft_image_codecs::Format::Tga);
+        let img = decode(&file, waraq_image_codecs::Format::Tga);
         assert_eq!(img.dimensions(), (w, h));
         let want = on_white(px[(2 * w as usize + 3) * 4..][..4].try_into().unwrap());
         let got = img.get_pixel(3, 2).0;
@@ -40,7 +40,7 @@ fn targa_grayscale_writes_lightness() {
         let file = tga::encode(&px, w, h, &TgaOptions { depth, gray: true }).unwrap();
         assert_eq!((file[2], file[16], file[17]), (3, depth, alpha_bits), "grayscale, the depth byte, alpha bits");
         assert_eq!(file.len(), 18 + (w * h) as usize * usize::from(depth / 8) + 26);
-        let img = decode(&file, craft_image_codecs::Format::Tga);
+        let img = decode(&file, waraq_image_codecs::Format::Tga);
         assert_eq!(img.dimensions(), (w, h));
         // (0, 2) is opaque red 230, 40, 30: Rec. 601 lightness 96, the same in every channel.
         let [r, g, b, a] = img.get_pixel(0, 2).0;

@@ -479,7 +479,7 @@ mod tests {
         runs[runs.len() / 2]
     }
 
-    /// `cargo test --release -p vectorcraft-pdf --lib patch::tests::bench -- --ignored --nocapture`.
+    /// `cargo test --release -p vectorwaraq-pdf --lib patch::tests::bench -- --ignored --nocapture`.
     /// The edits are those of forms in overprint: two inside each form's stream (its `/Length` and
     /// data) and an insert into its dictionary, for `n` forms among `n + 20` objects. Each run
     /// applies the patch `reps` times, so that small files take long enough for the clock.

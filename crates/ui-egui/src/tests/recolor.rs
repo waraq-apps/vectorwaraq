@@ -2,28 +2,28 @@
 
 use std::sync::Arc;
 
-use craft::color_ui::ui::ColorPickerDialog;
-use craft::ui::dialog::{DialogId, HeldOk, StackDialog};
+use waraq::color_ui::ui::ColorPickerDialog;
+use waraq::ui::dialog::{DialogId, HeldOk, StackDialog};
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
 use serde_json::{Value, json};
-use vectorcraft_color::Color;
-use vectorcraft_color::recolor::ColorKey;
-use vectorcraft_engine::Session;
+use vectorwaraq_color::Color;
+use vectorwaraq_color::recolor::ColorKey;
+use vectorwaraq_engine::Session;
 
 use crate::dialogs::recolor::fixture::Recolor;
-use crate::{VectorcraftApp, dialogs};
+use crate::{VectorwaraqApp, dialogs};
 
 // PLAN: assumed control names: the wheel's accessible name is "Color wheel" / "Segmented color wheel", its markers are
 // named by their `#rrggbb` hex, menu items carry no leading padding, and the Assign row's hex field is "Color N".
 
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     app
 }
 
 /// Recolor Artwork opened on `app` by `ui.recolorDialog` with `params`; no frame has run.
-fn open(app: VectorcraftApp, params: Value) -> Recolor {
+fn open(app: VectorwaraqApp, params: Value) -> Recolor {
     let r = Recolor::new(app);
     r.app().run("ui.recolorDialog", params).unwrap();
     r
@@ -130,7 +130,7 @@ fn wheel(r: &Recolor) -> (Pos2, f32) {
     let c = wheel.center();
     let bright = field(r, "wheelAxes") == json!("hueBrightness");
     let radius = field(r, "rows").as_array().into_iter().flatten().find_map(|row| {
-        let hsb = vectorcraft_engine::cmd::color_value(&row["to"])?.to_hsb();
+        let hsb = vectorwaraq_engine::cmd::color_value(&row["to"])?.to_hsb();
         let share = if bright { hsb[2] } else { hsb[1] };
         let at = r.by_label(&hex_of(&row["to"]))?.rect.center();
         (share > 0.2).then(|| at.distance(c) / share)
@@ -146,7 +146,7 @@ fn wheel_at(r: &Recolor, hue: f32, s: f32) -> Pos2 {
 
 /// The marker's name: the lowercase hex of the colour `to`, as the wheel names it.
 fn hex_of(to: &Value) -> String {
-    let [r, g, b] = vectorcraft_engine::cmd::color_value(to).unwrap().to_rgb();
+    let [r, g, b] = vectorwaraq_engine::cmd::color_value(to).unwrap().to_rgb();
     let byte = |v: f32| (v * 255.0).round() as u8;
     format!("#{:02x}{:02x}{:02x}", byte(r), byte(g), byte(b))
 }
@@ -161,16 +161,16 @@ fn key(r: &mut Recolor, key: Key) {
     r.settled();
 }
 
-fn undo_len(app: &VectorcraftApp) -> usize {
+fn undo_len(app: &VectorwaraqApp) -> usize {
     app.session.doc().unwrap().history.undo.len()
 }
 
-fn snapshot(app: &VectorcraftApp) -> Arc<vectorcraft_doc::Document> {
+fn snapshot(app: &VectorwaraqApp) -> Arc<vectorwaraq_doc::Document> {
     app.session.doc().unwrap().doc.clone()
 }
 
 /// Rectangles filled with `colors`, all selected.
-fn art(app: &mut VectorcraftApp, colors: &[&str]) {
+fn art(app: &mut VectorwaraqApp, colors: &[&str]) {
     for (i, c) in colors.iter().enumerate() {
         let id = app.run("shape.rectangle", json!({"x": 10 + 30 * i, "y": 10, "width": 20, "height": 20})).unwrap()["id"].clone();
         app.run("paint.setFill", json!({"ids": [id], "color": c})).unwrap();
@@ -179,11 +179,11 @@ fn art(app: &mut VectorcraftApp, colors: &[&str]) {
     app.run("select.all", json!({})).unwrap();
 }
 
-fn colors(app: &mut VectorcraftApp) -> usize {
+fn colors(app: &mut VectorwaraqApp) -> usize {
     app.session.execute("recolor.colors", &json!({})).unwrap()["colors"].as_array().unwrap().len()
 }
 
-fn group_keys(app: &VectorcraftApp, name: &str) -> Vec<Value> {
+fn group_keys(app: &VectorwaraqApp, name: &str) -> Vec<Value> {
     let d = &app.session.doc().unwrap().doc;
     let g = d.swatch_groups.iter().find(|g| g.name == name).unwrap();
     g.swatches.iter().filter_map(|w| w.paint.color()).map(|c| json!(ColorKey::of(&c).to_string())).collect()
@@ -201,7 +201,7 @@ fn edit(colors: &[&str]) -> Recolor {
 }
 
 /// Recolor Artwork open on the Assign tab of `app` (its art selected).
-fn assign(app: VectorcraftApp, params: Value) -> Recolor {
+fn assign(app: VectorwaraqApp, params: Value) -> Recolor {
     let mut r = open(app, params);
     r.set("method", json!("exact")).unwrap();
     r.settled();
@@ -316,7 +316,7 @@ fn presets_open_colour_jobs_and_libraries_and_both_tabs_draw() {
     confirm_preset(&mut r).unwrap();
     assert_eq!(field(&r, "limitTo"), "web-safe-216", "Color Library starts on the first library");
     r.settled();
-    let web = |k: &Value| vectorcraft_engine::cmd::color_value(k).unwrap().to_rgb().iter().all(|v| ((v * 5.0).round() - v * 5.0).abs() < 1e-3);
+    let web = |k: &Value| vectorwaraq_engine::cmd::color_value(k).unwrap().to_rgb().iter().all(|v| ((v * 5.0).round() - v * 5.0).abs() < 1e-3);
     assert!(field(&r, "rows").as_array().unwrap().iter().all(|row| web(&row["to"])));
     r.cancel();
     // The Color Guide's colours become the new colours.
@@ -389,7 +389,7 @@ fn a_group_keeps_the_colours_no_art_row_took() {
 }
 
 /// The fill of the first object of the document.
-fn first_fill(app: &VectorcraftApp) -> vectorcraft_color::Paint {
+fn first_fill(app: &VectorwaraqApp) -> vectorwaraq_color::Paint {
     fill_of(app, 0)
 }
 
@@ -423,7 +423,7 @@ fn the_color_sliders_edit_the_selected_rows_new_color_in_their_mode() {
         assert!(!r.is_open());
         let app = r.app();
         if confirm {
-            assert_eq!(first_fill(&app).color(), vectorcraft_engine::cmd::color_value(&json!(to)), "OK keeps the color, in CMYK");
+            assert_eq!(first_fill(&app).color(), vectorwaraq_engine::cmd::color_value(&json!(to)), "OK keeps the color, in CMYK");
             assert_eq!(undo_len(&app), undo + 1, "one undo step");
         } else {
             assert_eq!(first_fill(&app), before, "Cancel leaves the art unchanged");
@@ -449,7 +449,7 @@ fn a_gray_row_keeps_the_hsb_sliders_while_it_is_edited() {
 
 #[test]
 fn other_library_picker_only_limits_the_recolor_opening_that_requested_it() {
-    let path = vectorcraft_testkit::temp_dir("recolor-other-library").join("Recolor Test.gpl");
+    let path = vectorwaraq_testkit::temp_dir("recolor-other-library").join("Recolor Test.gpl");
     std::fs::write(&path, "GIMP Palette\nName: Recolor Test\n#\n12 34 56 Test Color\n").unwrap();
     let path = path.to_str().unwrap();
     for reopen in [true, false] {
@@ -497,7 +497,7 @@ fn the_tint_slider_sets_a_spot_rows_tint() {
     assert_eq!(field(&r, "rows")[0]["tint"], json!(40.0));
     tap(&mut r, "OK");
     match first_fill(&r.app()) {
-        vectorcraft_color::Paint::Solid { swatch, tint, .. } => {
+        vectorwaraq_color::Paint::Solid { swatch, tint, .. } => {
             assert_eq!(swatch.as_deref(), Some("Ink"), "linked to the spot color");
             assert!((tint - 0.4).abs() < 1e-4, "at the row's tint: {tint}");
         }
@@ -530,7 +530,7 @@ fn a_new_color_from_the_edit_tab_drops_a_spot_rows_tint() {
     assert!(row.get("tint").is_none(), "the row's tint went with its old color: {row}");
     tap(&mut r, "OK");
     match first_fill(&r.app()) {
-        vectorcraft_color::Paint::Solid { swatch, tint, .. } => {
+        vectorwaraq_color::Paint::Solid { swatch, tint, .. } => {
             assert_eq!(swatch.as_deref(), Some("Mix Dark"), "linked to the new spot color");
             assert!((tint - 1.0).abs() < 1e-4, "at full strength: {tint}");
         }
@@ -564,7 +564,7 @@ fn randomize_order_moves_a_tint_between_rows_of_the_same_color() {
 
 /// Makes the swatches of the `swatch.new` params `swatches`, saves them as a library and loads it,
 /// removes them from the document again, and returns the library's id.
-fn library_of(app: &mut VectorcraftApp, swatches: &[Value]) -> String {
+fn library_of(app: &mut VectorwaraqApp, swatches: &[Value]) -> String {
     let names: Vec<Value> = swatches.iter().map(|s| s["name"].clone()).collect();
     for s in swatches {
         app.run("swatch.new", s.clone()).unwrap();
@@ -772,7 +772,7 @@ fn a_new_color_count_after_a_slider_edit_keeps_the_arts_model() {
 }
 
 /// The fill of the `n`th object of the document.
-fn fill_of(app: &VectorcraftApp, n: usize) -> vectorcraft_color::Paint {
+fn fill_of(app: &VectorwaraqApp, n: usize) -> vectorwaraq_color::Paint {
     let d = &app.session.doc().unwrap().doc;
     let id = d.layers[0].children().unwrap()[n].id;
     d.node(id).unwrap().appearance.fill_paint()
@@ -800,7 +800,7 @@ fn a_slider_edit_changes_the_model_of_its_own_row_only() {
 }
 
 /// The fills of the document's objects, in order.
-fn fills(app: &VectorcraftApp) -> Vec<Option<Color>> {
+fn fills(app: &VectorwaraqApp) -> Vec<Option<Color>> {
     let d = &app.session.doc().unwrap().doc;
     d.layers[0].children().unwrap().iter().map(|n| d.node(n.id).unwrap().appearance.fill_paint().color()).collect()
 }
@@ -825,7 +825,7 @@ fn global_adjust_changes_every_color_at_once() {
         rail(&mut r, "Saturation", 0.0);
         assert_eq!(field(&r, "globalAdjust")["saturation"], json!(-100.0));
         assert_eq!(field(&r, "rows"), rows, "the rows keep their new colors");
-        let gray = |app: &VectorcraftApp| fills(app).iter().all(|c| c.is_some_and(|c| c.to_hsb()[1] < 1e-3));
+        let gray = |app: &VectorwaraqApp| fills(app).iter().all(|c| c.is_some_and(|c| c.to_hsb()[1] < 1e-3));
         assert!(gray(&r.app()), "every color previews gray: {:?}", fills(&r.app()));
         rail(&mut r, "Saturation", 0.5);
         assert_eq!(field(&r, "globalAdjust")["saturation"], json!(0.0));
@@ -855,7 +855,7 @@ fn global_adjust_changes_every_color_at_once() {
 fn global_adjust_on_a_new_group_keeps_its_colors_in_the_library() {
     let mut r = open(app(), json!({"colors": ["#123456", "#abcdef"], "library": ""}));
     assert_eq!(field(&r, "limitTo"), "web-safe-216");
-    let web = |k: &Value| vectorcraft_engine::cmd::color_value(k).unwrap().to_rgb().iter().all(|v| ((v * 5.0).round() - v * 5.0).abs() < 1e-3);
+    let web = |k: &Value| vectorwaraq_engine::cmd::color_value(k).unwrap().to_rgb().iter().all(|v| ((v * 5.0).round() - v * 5.0).abs() < 1e-3);
     let rows: Vec<Value> = field(&r, "rows").as_array().unwrap().iter().map(|row| row["to"].clone()).collect();
     assert!(rows.iter().all(web), "the rows open snapped: {rows:?}");
     r.set("globalAdjust", json!({"brightness": -60})).unwrap();
@@ -901,7 +901,7 @@ fn with_every_color_preserved_the_colors_table_says_so_in_its_body() {
 }
 
 fn new_hsb(r: &Recolor) -> Vec<[f32; 3]> {
-    field(r, "rows").as_array().unwrap().iter().map(|row| vectorcraft_engine::cmd::color_value(&row["to"]).unwrap().to_hsb()).collect()
+    field(r, "rows").as_array().unwrap().iter().map(|row| vectorwaraq_engine::cmd::color_value(&row["to"]).unwrap().to_hsb()).collect()
 }
 
 /// #1733: on the Edit tab, dragging a handle of CMYK art (linked, Complementary) must leave every
@@ -943,7 +943,7 @@ fn dragging_a_wheel_handle_keeps_the_other_handles_apart() {
     let_go(&mut r, p);
     assert_eq!(field(&r, "rows"), rows, "releasing keeps the colours the drag ended on");
     // OK keeps the whole drag as one undo step; undo brings the art's colours back.
-    let keys = |app: &mut VectorcraftApp| -> Vec<Value> {
+    let keys = |app: &mut VectorwaraqApp| -> Vec<Value> {
         let mut k: Vec<Value> =
             app.session.execute("recolor.colors", &json!({})).unwrap()["colors"].as_array().unwrap().iter().map(|c| c["key"].clone()).collect();
         k.sort_by_key(Value::to_string);
@@ -1253,7 +1253,7 @@ fn an_added_color_joins_the_color_group() {
     let at = wheel_at(&r, 187.0, 0.95);
     click(&mut r, at);
     let added = field(&r, "rows").as_array().unwrap().last().unwrap()["to"].clone();
-    let [hue, s, b] = vectorcraft_engine::cmd::color_value(&added).unwrap().to_hsb();
+    let [hue, s, b] = vectorwaraq_engine::cmd::color_value(&added).unwrap().to_hsb();
     assert!((hue - 180.0).abs() < 1.0 && (s - 0.9).abs() < 0.01 && (b - v).abs() < 0.01, "the patch's color: {:?}", [hue, s, b]);
     let undo = undo_len(&r.app());
     r.confirm().unwrap();
@@ -1460,7 +1460,7 @@ fn row_context_menu_pick_from_swatches_and_limit_to_library() {
         let (picker_id, picked_row, picked) = picker(&r).expect("Pick from Swatches opens the Color Picker");
         assert_eq!(picked_row, row.to_string(), "for the targeted row");
         assert_eq!(picked["swatches"], json!(true), "on its swatches");
-        assert_eq!(vectorcraft_engine::cmd::color_value(&picked["color"]), vectorcraft_engine::cmd::color_value(&expected));
+        assert_eq!(vectorwaraq_engine::cmd::color_value(&picked["color"]), vectorwaraq_engine::cmd::color_value(&expected));
         r.host(|host, ctx| host.cancel_by_id(ctx, picker_id));
         r.settled();
         assert_eq!(field(&r, "rows"), before, "picker Cancel preserves all rows");
@@ -1567,7 +1567,7 @@ fn picked_paints(v: &Value, at: &str, out: &mut Vec<(String, Color, Option<Strin
     }
 }
 
-fn paints_now(app: &VectorcraftApp) -> Vec<(String, Color, Option<String>, f64)> {
+fn paints_now(app: &VectorwaraqApp) -> Vec<(String, Color, Option<String>, f64)> {
     let d = &app.session.doc().unwrap().doc;
     let mut out = vec![];
     for c in d.layers.iter().filter_map(|l| l.children()) {
@@ -1588,7 +1588,7 @@ fn opacities_under(v: &Value, out: &mut Vec<f64>) {
     }
 }
 
-fn opacities_now(app: &VectorcraftApp) -> Vec<f64> {
+fn opacities_now(app: &VectorwaraqApp) -> Vec<f64> {
     let mut out = vec![];
     for c in app.session.doc().unwrap().doc.layers.iter().filter_map(|l| l.children()) {
         opacities_under(&serde_json::to_value(c).unwrap(), &mut out);
@@ -1654,7 +1654,7 @@ fn picking_a_library_swatch_for_a_group_without_art_does_not_import_it() {
 #[test]
 fn a_swatch_picked_for_a_row_links_the_art_to_it_without_a_library() {
     let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="240" height="80"><rect x="0" y="0" width="20" height="20" fill="#000000"/><rect x="25" y="0" width="20" height="20" fill="#333333" stroke="#808080" stroke-width="2"/><g opacity="0.5"><rect x="50" y="0" width="20" height="20" fill="#808080"/></g><rect x="75" y="0" width="20" height="20" fill="#cccccc" fill-opacity="0.7"/><rect x="100" y="0" width="20" height="20" fill="#ffffff"/><path d="M130 0 L150 0 L150 20 Z M135 5 L145 5 L145 15 Z" fill="#666666" fill-rule="evenodd"/><defs><linearGradient id="g"><stop offset="0" stop-color="#222222"/><stop offset="1" stop-color="#dddddd"/></linearGradient></defs><rect x="160" y="0" width="20" height="20" fill="url(#g)"/><text x="0" y="60" font-size="18" fill="#555555">Gray</text></svg>"##;
-    let path = std::env::temp_dir().join(format!("vectorcraft-recolor-picked-swatch-{}.svg", std::process::id()));
+    let path = std::env::temp_dir().join(format!("vectorwaraq-recolor-picked-swatch-{}.svg", std::process::id()));
     std::fs::write(&path, svg).unwrap();
     let cases = [
         ("spot", json!({"spot": true}), true, true, "scaleTints"),
@@ -1706,7 +1706,7 @@ fn a_swatch_picked_for_a_row_links_the_art_to_it_without_a_library() {
         assert_eq!(field(&r, "rows")[row].get("swatch").cloned(), swatch, "{kind}: the row keeps a global or spot swatch");
         if linked {
             assert_eq!(
-                vectorcraft_engine::cmd::color_value(&field(&r, "rows")[row]["to"]).map(|c| ColorKey::of(&c)),
+                vectorwaraq_engine::cmd::color_value(&field(&r, "rows")[row]["to"]).map(|c| ColorKey::of(&c)),
                 Some(ColorKey::of(&Color::cmyk(0.0, 1.0, 0.0, 0.0))),
                 "{kind}: the row's new color is the swatch's, in its own model"
             );
@@ -1771,7 +1771,7 @@ fn reopening_the_picker_on_a_swatch_row_keeps_the_swatch() {
             library_of(&mut app, &[swatch])
         };
         let reference = if library == "name" {
-            vectorcraft_engine::cmd::swatchlib::library(&app.session, &id).unwrap().0.name.to_uppercase()
+            vectorwaraq_engine::cmd::swatchlib::library(&app.session, &id).unwrap().0.name.to_uppercase()
         } else {
             id.clone()
         };
@@ -2217,12 +2217,12 @@ fn opacities_in(v: &Value, out: &mut Vec<f64>) {
 }
 
 /// The art of every layer as saved.
-fn art_json(app: &VectorcraftApp) -> Value {
+fn art_json(app: &VectorwaraqApp) -> Value {
     let d = &app.session.doc().unwrap().doc;
     Value::Array(d.layers.iter().filter_map(|l| l.children()).map(|c| serde_json::to_value(c).unwrap()).collect())
 }
 
-fn art_paints(app: &VectorcraftApp) -> Vec<(Color, Option<String>, f64)> {
+fn art_paints(app: &VectorwaraqApp) -> Vec<(Color, Option<String>, f64)> {
     let mut out = vec![];
     paints_in(&art_json(app), &mut out);
     out
@@ -2243,7 +2243,7 @@ fn gray(c: &Color) -> Option<f32> {
 #[test]
 fn a_one_color_job_limited_to_document_swatches_links_gray_art_to_the_ink() {
     let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="240" height="80"><rect x="0" y="0" width="20" height="20" fill="#000000"/><rect x="25" y="0" width="20" height="20" fill="#333333" stroke="#808080" stroke-width="2"/><g opacity="0.5"><rect x="50" y="0" width="20" height="20" fill="#808080"/></g><rect x="75" y="0" width="20" height="20" fill="#cccccc" fill-opacity="0.7"/><rect x="100" y="0" width="20" height="20" fill="#ffffff" stroke="#000000"/><path d="M130 0 L150 0 L150 20 Z M135 5 L145 5 L145 15 Z" fill="#666666" fill-rule="evenodd"/><defs><linearGradient id="g"><stop offset="0" stop-color="#222222"/><stop offset="1" stop-color="#dddddd"/></linearGradient></defs><rect x="160" y="0" width="20" height="20" fill="url(#g)"/><text x="0" y="60" font-size="18" fill="#555555">Ink</text></svg>"##;
-    let path = std::env::temp_dir().join(format!("vectorcraft-recolor-preset-{}.svg", std::process::id()));
+    let path = std::env::temp_dir().join(format!("vectorwaraq-recolor-preset-{}.svg", std::process::id()));
     std::fs::write(&path, svg).unwrap();
     for (kind, options, linked) in [("spot", json!({"spot": true}), true), ("global", json!({"global": true}), true), ("process", json!({}), false)] {
         let mut r = Recolor::new(app());

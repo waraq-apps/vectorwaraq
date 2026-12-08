@@ -19,25 +19,25 @@
 //! library or the document's swatches; Edit or Apply Colors opens Recolor Artwork with the
 //! harmony colours, limited the same way.
 
-use craft::behavior::IconId;
-use craft::color_ui::ui::{GuideCell, GuideCellAt, HarmonyCommand, HarmonyMenu, HarmonyMenuAction, HarmonyPanel, HarmonyPanelState, HarmonyPicked};
-use craft::theme::Srgba;
-use craft::ui::contract::{Bind, PopupKind, Props as _, Show as _, ShowContainer as _, Trigger};
-use craft::ui::display::Divider;
-use craft::ui::menu::{Menu, MenuItem, PanelRow};
-use craft::ui::primitives::IconSpec;
-use craft::ui::runtime::commands::CommandState;
-use craft::ui::sections::{FooterAction, FooterBar, Panel};
+use waraq::behavior::IconId;
+use waraq::color_ui::ui::{GuideCell, GuideCellAt, HarmonyCommand, HarmonyMenu, HarmonyMenuAction, HarmonyPanel, HarmonyPanelState, HarmonyPicked};
+use waraq::theme::Srgba;
+use waraq::ui::contract::{Bind, PopupKind, Props as _, Show as _, ShowContainer as _, Trigger};
+use waraq::ui::display::Divider;
+use waraq::ui::menu::{Menu, MenuItem, PanelRow};
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::runtime::commands::CommandState;
+use waraq::ui::sections::{FooterAction, FooterBar, Panel};
 use egui::Ui;
 use serde_json::{Value, json};
-use vectorcraft_color::harmony::{self, Guide, GuideOptions, Harmony, Variation};
-use vectorcraft_color::recolor::Palette;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_engine::cmd::swatchlib;
+use vectorwaraq_color::harmony::{self, Guide, GuideOptions, Harmony, Variation};
+use vectorwaraq_color::recolor::Palette;
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_engine::cmd::swatchlib;
 
 use super::swatches::{self, colour_libraries, limit_key, limit_name};
 use super::{active_paint, apply_click, color_json, library_panel, paint_params};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::panel_drag::PanelDrag;
 
 /// The base colour before one is set: an orange.
@@ -61,26 +61,26 @@ pub struct SpotBase {
 }
 
 /// Whether `name` is a spot color of `doc`.
-fn is_spot(doc: &vectorcraft_doc::Document, name: &str) -> bool {
+fn is_spot(doc: &vectorwaraq_doc::Document, name: &str) -> bool {
     doc.swatch(name).is_some_and(|w| w.spot) && doc.global_color(name).is_some()
 }
 
 /// The spot color the base is a tint of, while its swatch is still a spot color of the active
 /// document.
-fn live_spot(app: &VectorcraftApp) -> Option<&SpotBase> {
+fn live_spot(app: &VectorwaraqApp) -> Option<&SpotBase> {
     let s = app.ui.color_guide_spot.as_ref()?;
     let st = app.session.active()?;
     (st.uid == s.doc && !s.resting && is_spot(&st.doc, &s.swatch)).then_some(s)
 }
 
 /// The color of tint `tint` (0..1) of global swatch `name` in the active document.
-fn tint_color(app: &VectorcraftApp, name: &str, tint: f32) -> Option<Color> {
+fn tint_color(app: &VectorwaraqApp, name: &str, tint: f32) -> Option<Color> {
     app.session.active()?.doc.tint_paint(name, tint)?.color()
 }
 
 /// The guide's base color: the one last chosen or set with the base chip (a spot color base
 /// follows edits to its swatch); before that, the current color.
-pub(crate) fn base_color(app: &VectorcraftApp) -> Color {
+pub(crate) fn base_color(app: &VectorwaraqApp) -> Color {
     if let Some(c) = live_spot(app).and_then(|s| tint_color(app, &s.swatch, s.tint)) {
         return c;
     }
@@ -89,13 +89,13 @@ pub(crate) fn base_color(app: &VectorcraftApp) -> Color {
 
 /// Make `c` the guide's base color: a color chosen in the Color panel, the Swatches panel or the
 /// Color Picker. A color applied from the guide itself leaves the base as it is.
-pub(crate) fn choose_base(app: &mut VectorcraftApp, c: Color) {
+pub(crate) fn choose_base(app: &mut VectorwaraqApp, c: Color) {
     choose_linked_base(app, c, None);
 }
 
 /// [`choose_base`] for a color linked to a global swatch at a tint (0..1): when that swatch is a
 /// spot color of the active document, the base is that tint of it ([`SpotBase`]).
-pub(crate) fn choose_linked_base(app: &mut VectorcraftApp, c: Color, link: Option<(String, f32)>) {
+pub(crate) fn choose_linked_base(app: &mut VectorwaraqApp, c: Color, link: Option<(String, f32)>) {
     app.ui.color_guide_base = Some(c);
     app.ui.color_guide_spot = link.and_then(|(swatch, tint)| {
         let st = app.session.active()?;
@@ -119,7 +119,7 @@ pub(crate) struct LinkBefore {
 }
 
 /// The spot color base before a command runs, for [`after_command`].
-pub(crate) fn before_command(app: &VectorcraftApp) -> LinkBefore {
+pub(crate) fn before_command(app: &VectorwaraqApp) -> LinkBefore {
     let s = app.ui.color_guide_spot.as_ref();
     let active = app.session.active().is_some_and(|st| s.is_some_and(|s| s.doc == st.uid));
     // Its document, active or not.
@@ -229,7 +229,7 @@ impl BatchDocs {
 /// keeps the name, and a rename there adds a second name to choose from once the batch is done:
 /// the one that is a spot color of the base's document. Scripts and plug-ins may do anything, so
 /// they end the link.
-fn follow_batch(app: &VectorcraftApp, base: u64, name: String, steps: &[Value], results: &[Value], before: &LinkBefore) -> Option<String> {
+fn follow_batch(app: &VectorwaraqApp, base: u64, name: String, steps: &[Value], results: &[Value], before: &LinkBefore) -> Option<String> {
     let mut group = before.group.clone();
     let at = before.docs.iter().position(|&u| u == base);
     let mut docs = BatchDocs { base: at, closed: at.is_none(), active: before.active_index, len: Some(before.docs.len()) };
@@ -283,7 +283,7 @@ fn follow_batch(app: &VectorcraftApp, base: u64, name: String, steps: &[Value], 
 /// Whether command `id` runs a script or a plug-in (Run Script, a plug-in filter or a plug-in's own
 /// command), whose commands the panel does not follow.
 fn runs_code(id: &str) -> bool {
-    matches!(id, "script.run" | "plugin.run") || vectorcraft_engine::cmd::plugin::is_command_id(id)
+    matches!(id, "script.run" | "plugin.run") || vectorwaraq_engine::cmd::plugin::is_command_id(id)
 }
 
 /// Command `id` ran with `params` and replied `reply`: a spot color base linked to a swatch that
@@ -291,7 +291,7 @@ fn runs_code(id: &str) -> bool {
 /// process color is no longer linked to it, so a later spot color of the same name does not
 /// become the base; the base keeps the color it showed. A `command.batch`'s steps are followed in
 /// order ([`follow_batch`]). A script or a plug-in may do anything, so it ends the link.
-pub(crate) fn after_command(app: &mut VectorcraftApp, id: &str, params: &Value, reply: &Value, before: LinkBefore) {
+pub(crate) fn after_command(app: &mut VectorwaraqApp, id: &str, params: &Value, reply: &Value, before: LinkBefore) {
     let Some(s) = app.ui.color_guide_spot.as_ref() else { return };
     let (base, n) = (s.doc, s.swatch.clone());
     let name = if runs_code(id) {
@@ -391,7 +391,7 @@ pub(crate) enum Ran {
 /// panel did not follow), after an Undo or Redo a name it had before that is one again takes its
 /// place (an Undo or Redo of a rename); otherwise the link rests until an Undo or Redo makes it a spot color again, and
 /// the next other command ends it. The base keeps the color it last showed.
-pub(crate) fn check_spot(app: &mut VectorcraftApp, ran: Ran) {
+pub(crate) fn check_spot(app: &mut VectorwaraqApp, ran: Ran) {
     let Some(s) = app.ui.color_guide_spot.as_mut() else { return };
     if !app.session.documents().iter().any(|d| d.uid == s.doc) {
         app.ui.color_guide_spot = None;
@@ -441,7 +441,7 @@ fn paint_link(p: &Paint) -> Option<(String, f32)> {
 /// The tint of the spot color base that cell (`row`, `col`) of the guide `g` is: a cell right of
 /// the center in the base row of Tints/Shades, without a library limit. Its tint is the base's
 /// tint less the share the cell goes towards white. → (swatch, tint 0..1)
-fn cell_tint(app: &VectorcraftApp, g: &Guide, row: usize, col: usize) -> Option<(String, f32)> {
+fn cell_tint(app: &VectorwaraqApp, g: &Guide, row: usize, col: usize) -> Option<(String, f32)> {
     let opts = app.ui.color_guide.clamped();
     let centre = g.centre();
     if row != 0 || col <= centre || opts.variation != Variation::TintsShades || !app.ui.color_guide_limit.is_empty() {
@@ -454,7 +454,7 @@ fn cell_tint(app: &VectorcraftApp, g: &Guide, row: usize, col: usize) -> Option<
 
 /// The paint cell (`row`, `col`) of `g` applies, carries and saves: a tint of the spot color base
 /// ([`cell_tint`], in its own color) or the color the cell shows.
-fn cell_paint(app: &VectorcraftApp, g: &Guide, row: usize, col: usize) -> Option<Paint> {
+fn cell_paint(app: &VectorwaraqApp, g: &Guide, row: usize, col: usize) -> Option<Paint> {
     let color = *g.grid.get(row)?.get(col)?;
     Some(match cell_tint(app, g, row, col) {
         Some((name, tint)) => Paint::Solid { color: tint_color(app, &name, tint).unwrap_or(color), swatch: Some(name), tint },
@@ -464,7 +464,7 @@ fn cell_paint(app: &VectorcraftApp, g: &Guide, row: usize, col: usize) -> Option
 
 /// The `swatch.new` / `swatch.newGroup` entry for cell (`row`, `col`) of `g`: `{swatch, tint}` for
 /// a tint of the spot color base, the color otherwise.
-fn cell_entry(app: &VectorcraftApp, g: &Guide, row: usize, col: usize) -> Option<Value> {
+fn cell_entry(app: &VectorwaraqApp, g: &Guide, row: usize, col: usize) -> Option<Value> {
     Some(match cell_paint(app, g, row, col)? {
         p @ Paint::Solid { swatch: Some(_), .. } => paint_params(&p),
         p => color_json(&p.color()?),
@@ -521,7 +521,7 @@ fn panel_state(rule: Harmony, options: GuideOptions) -> HarmonyPanelState {
 }
 
 /// The key of the limit palette now; `None` without a limit.
-fn limit_key_now(app: &VectorcraftApp) -> Option<LimitKey> {
+fn limit_key_now(app: &VectorwaraqApp) -> Option<LimitKey> {
     let limit = &app.ui.color_guide_limit;
     if limit.is_empty() {
         return None;
@@ -532,7 +532,7 @@ fn limit_key_now(app: &VectorcraftApp) -> Option<LimitKey> {
 
 /// Bring the kept limit palette up to date with the limit and, for the document's swatches, the
 /// document.
-fn refresh_palette(app: &mut VectorcraftApp) {
+fn refresh_palette(app: &mut VectorwaraqApp) {
     let key = limit_key_now(app);
     if app.ui.color_guide_panel.palette.as_ref().map(|l| &l.key) == key.as_ref() {
         return;
@@ -546,7 +546,7 @@ fn refresh_palette(app: &mut VectorcraftApp) {
 
 /// The guide the actions read: the harmony colours and variations of the base, limited to the
 /// Limit to Library colours. Built where a guide is read, not each pass.
-fn guide(app: &mut VectorcraftApp) -> Guide {
+fn guide(app: &mut VectorwaraqApp) -> Guide {
     refresh_palette(app);
     let model = &app.ui.color_guide_panel;
     let g = Guide::new(base_color(app), model.rule, &app.ui.color_guide);
@@ -558,7 +558,7 @@ fn guide(app: &mut VectorcraftApp) -> Guide {
 
 /// The paints of the spot color base's tints in the base row (column, paint): the cells right of
 /// the centre of Tints/Shades without a library limit. Empty otherwise.
-fn spot_paints(app: &VectorcraftApp, rule: Harmony) -> Vec<(usize, Paint)> {
+fn spot_paints(app: &VectorwaraqApp, rule: Harmony) -> Vec<(usize, Paint)> {
     if live_spot(app).is_none() || !app.ui.color_guide_limit.is_empty() || app.ui.color_guide.variation != Variation::TintsShades {
         return Vec::new();
     }
@@ -596,7 +596,7 @@ fn drag_payload(tints: &[(usize, Paint)], spot: Option<(usize, usize)>, color: S
 
 /// `ui.colorGuideLimit {library}`: limit the panel's colours to a swatch library (an id or name),
 /// the document's swatches ("document"), or nothing (`""` or null). → {limitTo, name}
-pub(crate) fn set_limit(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn set_limit(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let key = match p.get("library").and_then(Value::as_str).unwrap_or_default() {
         "" => String::new(),
         l => limit_key(app, l)?,
@@ -608,7 +608,7 @@ pub(crate) fn set_limit(app: &mut VectorcraftApp, p: &Value) -> Result<Value, St
 
 /// Edit or Apply Colors: Recolor Artwork with the harmony colours as the new colours (of the
 /// selected art, or of the colours alone), limited to the panel's library.
-fn edit_or_apply(app: &mut VectorcraftApp) {
+fn edit_or_apply(app: &mut VectorwaraqApp) {
     let g = guide(app);
     let mut p = json!({ "colors": g.colors.iter().map(color_json).collect::<Vec<_>>() });
     if limit_name(app, &app.ui.color_guide_limit).is_some() {
@@ -619,24 +619,24 @@ fn edit_or_apply(app: &mut VectorcraftApp) {
 
 /// The `swatch.new` / `swatch.newGroup` entries of the grid cells at `cells` (row, column), in the
 /// order given: the framework keeps picked cells in grid order, each once.
-fn cell_entries(app: &VectorcraftApp, g: &Guide, cells: &[(usize, usize)]) -> Vec<Value> {
+fn cell_entries(app: &VectorwaraqApp, g: &Guide, cells: &[(usize, usize)]) -> Vec<Value> {
     cells.iter().filter_map(|&(row, column)| cell_entry(app, g, row, column)).collect()
 }
 
 /// The grid cells picked for Save Colors as Swatches.
-fn picked(app: &VectorcraftApp) -> Vec<(usize, usize)> {
+fn picked(app: &VectorwaraqApp) -> Vec<(usize, usize)> {
     app.ui.color_guide_panel.picked.cells().iter().filter_map(|cell| grid_spot(cell.at)).collect()
 }
 
 /// Save `cells`' colors as swatches (one undo step), each in its own model; a tint of a spot color
 /// base becomes a tint swatch of it.
-fn save_selected(app: &mut VectorcraftApp, cells: &[(usize, usize)]) -> Result<(), String> {
+fn save_selected(app: &mut VectorwaraqApp, cells: &[(usize, usize)]) -> Result<(), String> {
     let g = guide(app);
     let colors = cell_entries(app, &g, cells);
     save_swatches(app, colors)
 }
 
-fn save_swatches(app: &mut VectorcraftApp, colors: Vec<Value>) -> Result<(), String> {
+fn save_swatches(app: &mut VectorwaraqApp, colors: Vec<Value>) -> Result<(), String> {
     if !colors.is_empty() {
         app.run("swatch.new", json!({ "colors": colors, "keepModel": true }))?;
     }
@@ -644,7 +644,7 @@ fn save_swatches(app: &mut VectorcraftApp, colors: Vec<Value>) -> Result<(), Str
 }
 
 /// Save the tile the menu was opened on, using the guide's document colors and spot links.
-fn save_tile(app: &mut VectorcraftApp, at: GuideCellAt) -> Result<(), String> {
+fn save_tile(app: &mut VectorwaraqApp, at: GuideCellAt) -> Result<(), String> {
     let g = guide(app);
     let entry = match at {
         GuideCellAt::Strip(index) => g.colors.get(index).map(color_json),
@@ -657,7 +657,7 @@ fn save_tile(app: &mut VectorcraftApp, at: GuideCellAt) -> Result<(), String> {
 /// Save Color Group to Swatches: `cells` as one swatch group in the order given; with none, the
 /// harmony colors. The group is named after the harmony rule, saved in one undo step, and each
 /// color keeps its own model; a tint of a spot color base becomes a tint swatch of it.
-fn save_group(app: &mut VectorcraftApp, cells: &[(usize, usize)]) {
+fn save_group(app: &mut VectorwaraqApp, cells: &[(usize, usize)]) {
     let g = guide(app);
     let mut colors = cell_entries(app, &g, cells);
     if colors.is_empty() {
@@ -668,13 +668,13 @@ fn save_group(app: &mut VectorcraftApp, cells: &[(usize, usize)]) {
 
 /// A cell of the guide was clicked: apply its paint to the active proxy (the inactive one with Alt
 /// held), leaving the base as it is.
-fn chosen(app: &mut VectorcraftApp, ui: &Ui, spot: Option<(usize, usize)>, color: Srgba) {
+fn chosen(app: &mut VectorwaraqApp, ui: &Ui, spot: Option<(usize, usize)>, color: Srgba) {
     let paint = tint_or_solid(&spot_paints(app, app.ui.color_guide_panel.rule), spot, color);
     apply_click(app, ui, paint_params(&paint));
 }
 
 /// The base chip was clicked: the current color becomes the base.
-fn set_base(app: &mut VectorcraftApp) {
+fn set_base(app: &mut VectorwaraqApp) {
     let current = active_paint(app);
     if let Some(c) = current.color() {
         choose_linked_base(app, c, paint_link(&current));
@@ -695,7 +695,7 @@ enum TileAction {
 
 /// The Limit to Library popup's rows: None, Document Swatches, then the colour libraries. → the
 /// key of the row that ran.
-fn limit_rows(app: &VectorcraftApp, ui: &mut Ui) -> Option<String> {
+fn limit_rows(app: &VectorwaraqApp, ui: &mut Ui) -> Option<String> {
     let cur = &app.ui.color_guide_limit;
     let mut picked = None;
     for (key, label) in [("", tl!("None")), (swatchlib::DOCUMENT_SWATCHES, swatches::DOCUMENT_SWATCHES)] {
@@ -708,7 +708,7 @@ fn limit_rows(app: &VectorcraftApp, ui: &mut Ui) -> Option<String> {
 }
 
 /// The button's tip, with the library's name when one limits the colors.
-fn limit_tip(app: &VectorcraftApp) -> (String, bool) {
+fn limit_tip(app: &VectorwaraqApp) -> (String, bool) {
     let key = &app.ui.color_guide_limit;
     match limit_name(app, key).map(|n| library_panel::library_name(key, &n).to_string()) {
         // The tip is translated around the library's name, not looked up whole.
@@ -717,7 +717,7 @@ fn limit_tip(app: &VectorcraftApp) -> (String, bool) {
     }
 }
 
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     check_spot(app, Ran::Frame);
     // The current color becomes the base when the panel first shows; selecting artwork later
     // leaves it as it is.
@@ -740,7 +740,7 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
     let can_save_swatches = crate::menus::enabled(app, "swatch.new");
     let can_save_group = crate::menus::enabled(app, "swatch.newGroup");
     let (tip, limited) = limit_tip(app);
-    let shared: &VectorcraftApp = app;
+    let shared: &VectorwaraqApp = app;
     let (mut cell, mut base_clicked, mut footer_picked, mut limit_picked, mut tile_action) = (None, false, None, None, None);
     let icon = |name: &'static str| IconSpec::svg(IconId::new(name));
     // A docked panel shows no header: its dock tab names it.
@@ -829,7 +829,7 @@ pub(crate) fn menu_rows() -> Vec<PanelRow> {
 }
 
 /// The state of each menu command.
-pub(crate) fn menu_states(app: &VectorcraftApp) -> Vec<(HarmonyCommand, CommandState)> {
+pub(crate) fn menu_states(app: &VectorwaraqApp) -> Vec<(HarmonyCommand, CommandState)> {
     HarmonyMenu::states(&panel_state(app.ui.color_guide_panel.rule, app.ui.color_guide), &app.ui.color_guide_panel.picked)
         .into_iter()
         .map(|(command, state)| {
@@ -841,7 +841,7 @@ pub(crate) fn menu_states(app: &VectorcraftApp) -> Vec<(HarmonyCommand, CommandS
 }
 
 /// Carry out menu command `command`.
-pub(crate) fn run(app: &mut VectorcraftApp, command: HarmonyCommand) -> Result<(), String> {
+pub(crate) fn run(app: &mut VectorwaraqApp, command: HarmonyCommand) -> Result<(), String> {
     if command == HarmonyCommand::SaveAsSwatches && app.session.active().is_none() {
         return Err(tl!("No document").into());
     }
@@ -866,15 +866,15 @@ pub(crate) fn run(app: &mut VectorcraftApp, command: HarmonyCommand) -> Result<(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
-    fn app() -> VectorcraftApp {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    fn app() -> VectorwaraqApp {
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 100, "height": 100})).unwrap();
         app
     }
 
-    fn frame(app: &mut VectorcraftApp, ctx: &egui::Context) {
+    fn frame(app: &mut VectorwaraqApp, ctx: &egui::Context) {
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| show(app, ui));
         out.textures_delta.clear();
     }
@@ -883,15 +883,15 @@ mod tests {
     fn save_actions_follow_the_drawing_when_it_closes_and_reopens() {
         use crate::tests::panel_harness::Panel;
 
-        let app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+        let app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         let mut panel = Panel::new(app, show);
         panel.room(egui::vec2(360.0, 900.0)).frame();
         let group = "Save color group to Swatch panel";
         let selected = "Save selected colors as swatches";
-        let menu_enabled = |app: &VectorcraftApp| {
+        let menu_enabled = |app: &VectorwaraqApp| {
             menu_states(app).into_iter().find(|(command, _)| *command == HarmonyCommand::SaveAsSwatches).unwrap().1.is_enabled()
         };
-        let save_as_swatches = craft::keymap::CommandRef::from(HarmonyCommand::SaveAsSwatches).id;
+        let save_as_swatches = waraq::keymap::CommandRef::from(HarmonyCommand::SaveAsSwatches).id;
         assert!(!panel.enabled(group));
         assert!(!panel.enabled(selected));
         assert!(!menu_enabled(&panel.app()));
@@ -919,7 +919,7 @@ mod tests {
     }
 
     /// The guide of the base without a library limit, as the panel makes it.
-    fn guide_of(app: &VectorcraftApp) -> Guide {
+    fn guide_of(app: &VectorwaraqApp) -> Guide {
         Guide::new(base_color(app), app.ui.color_guide_panel.rule, &app.ui.color_guide)
     }
 
@@ -939,7 +939,7 @@ mod tests {
     }
 
     /// A click on the cell at `at` of the guide shown now, through the panel's click glue.
-    fn click(app: &mut VectorcraftApp, at: At) {
+    fn click(app: &mut VectorwaraqApp, at: At) {
         let (spot, color) = cell_at(&guide_of(app), at);
         let mut out = crate::testing::ui_context().run_ui(egui::RawInput::default(), |ui| chosen(app, ui, spot, color));
         out.textures_delta.clear();
@@ -987,7 +987,7 @@ mod tests {
         let ctx = crate::testing::ui_context();
         frame(&mut app, &ctx);
         let g = guide_of(&app);
-        let fill = |app: &VectorcraftApp| crate::panels::current_paints(app).0.color().map(|c| c.to_hex());
+        let fill = |app: &VectorwaraqApp| crate::panels::current_paints(app).0.color().map(|c| c.to_hex());
         click(&mut app, At::Strip(1));
         assert_eq!(fill(&app), Some(g.colors[1].to_hex()), "the harmony color paints the art");
         assert_eq!(base_color(&app).to_hex(), "#3366cc", "and leaves the base");
@@ -1034,14 +1034,14 @@ mod tests {
         assert_eq!(saved, [g.grid[0][0], g.grid[0][6]]);
     }
 
-    fn shown_guide(app: &VectorcraftApp) -> craft::color_ui::harmony::Guide {
-        craft::color_ui::harmony::Guide::new(srgba(&base_color(app)), app.ui.color_guide_panel.rule, &app.ui.color_guide)
+    fn shown_guide(app: &VectorwaraqApp) -> waraq::color_ui::harmony::Guide {
+        waraq::color_ui::harmony::Guide::new(srgba(&base_color(app)), app.ui.color_guide_panel.rule, &app.ui.color_guide)
     }
 
     #[test]
     fn tile_menu_saves_the_clicked_harmony_strip_color() {
         use crate::tests::panel_harness::Panel;
-        use craft::ui::contract::Role;
+        use waraq::ui::contract::Role;
 
         let mut app = app();
         choose_base(&mut app, Color::rgb(0.2, 0.4, 0.8));
@@ -1149,7 +1149,7 @@ mod tests {
     }
 
     /// The colors of the document's newest swatch group, and the group's name.
-    fn last_group(app: &VectorcraftApp) -> (String, Vec<Color>) {
+    fn last_group(app: &VectorwaraqApp) -> (String, Vec<Color>) {
         let g = app.session.doc().unwrap().doc.swatch_groups.last().cloned().expect("a swatch group");
         (g.name, g.swatches.iter().filter_map(|w| w.paint.color()).collect())
     }
@@ -1210,7 +1210,7 @@ mod tests {
 
     /// A document with a selected rectangle and the spot color swatch "Ink", made the guide's base
     /// as clicking it in the Swatches panel makes it, at `tint` (0..1) of the spot color.
-    fn spot_app(tint: f32) -> VectorcraftApp {
+    fn spot_app(tint: f32) -> VectorwaraqApp {
         let mut app = app();
         app.run("swatch.new", json!({"name": "Ink", "color": "#0066cc", "spot": true})).unwrap();
         app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap();
@@ -1221,7 +1221,7 @@ mod tests {
     }
 
     /// The selected art's fill: (the swatch it links to, its tint 0..1, its color).
-    fn fill_link(app: &VectorcraftApp) -> (Option<String>, f32, String) {
+    fn fill_link(app: &VectorwaraqApp) -> (Option<String>, f32, String) {
         match crate::panels::current_paints(app).0 {
             Paint::Solid { color, swatch, tint } => (swatch, tint, color.to_hex()),
             other => panic!("a solid fill: {other:?}"),
@@ -1229,7 +1229,7 @@ mod tests {
     }
 
     /// The tint the cell `steps` right of the centre has with a base at `base` tint.
-    fn expected_tint(app: &VectorcraftApp, base: f32, steps: i32) -> f32 {
+    fn expected_tint(app: &VectorwaraqApp, base: f32, steps: i32) -> f32 {
         base * (1.0 - harmony::step_fraction(&app.ui.color_guide.clamped(), steps))
     }
 
@@ -1283,7 +1283,7 @@ mod tests {
         let ctx = crate::testing::ui_context();
         frame(&mut app, &ctx);
         let c = guide_of(&app).centre();
-        let cell = |app: &VectorcraftApp, _: &egui::Context, col| cell_paint(app, &guide_of(app), 0, col).unwrap();
+        let cell = |app: &VectorwaraqApp, _: &egui::Context, col| cell_paint(app, &guide_of(app), 0, col).unwrap();
         let Paint::Solid { swatch, tint, .. } = cell(&app, &ctx, c + 1) else { panic!("a solid") };
         assert_eq!(swatch.as_deref(), Some("Ink"));
         let want = expected_tint(&app, 0.5, 1);
@@ -1339,7 +1339,7 @@ mod tests {
         let ctx = crate::testing::ui_context();
         frame(&mut app, &ctx);
         let c = guide_of(&app).centre();
-        let linked = |app: &VectorcraftApp, _: &egui::Context| {
+        let linked = |app: &VectorwaraqApp, _: &egui::Context| {
             matches!(cell_paint(app, &guide_of(app), 0, c + 1).unwrap(), Paint::Solid { swatch: Some(_), .. })
         };
         assert!(linked(&app, &ctx));
@@ -1354,7 +1354,7 @@ mod tests {
         app.run("swatch.edit", json!({"name": "Ink", "spot": true})).unwrap();
         assert!(!linked(&app, &ctx), "a spot color again");
         // The same in a batch: a step that deletes the swatch, or one that makes it a process color.
-        let relink = |app: &mut VectorcraftApp| {
+        let relink = |app: &mut VectorwaraqApp| {
             let ink = app.session.active().unwrap().doc.global_color("Ink").unwrap();
             choose_linked_base(app, ink, Some(("Ink".to_string(), 1.0)));
         };
@@ -1409,10 +1409,10 @@ mod tests {
         let ctx = crate::testing::ui_context();
         frame(&mut app, &ctx);
         let c = guide_of(&app).centre();
-        let linked = |app: &VectorcraftApp, _: &egui::Context| {
+        let linked = |app: &VectorwaraqApp, _: &egui::Context| {
             matches!(cell_paint(app, &guide_of(app), 0, c + 1).unwrap(), Paint::Solid { swatch: Some(_), .. })
         };
-        let spot_name = |app: &VectorcraftApp| app.ui.color_guide_spot.as_ref().map(|s| s.swatch.clone());
+        let spot_name = |app: &VectorwaraqApp| app.ui.color_guide_spot.as_ref().map(|s| s.swatch.clone());
         app.run("swatch.edit", json!({"name": "Ink", "newName": "Ink U"})).unwrap();
         app.run("edit.undo", json!({})).unwrap();
         assert!(linked(&app, &ctx), "a rename undone");
@@ -1502,10 +1502,10 @@ mod tests {
         let ctx = crate::testing::ui_context();
         frame(&mut app, &ctx);
         let c = guide_of(&app).centre();
-        let linked = |app: &VectorcraftApp, _: &egui::Context| {
+        let linked = |app: &VectorwaraqApp, _: &egui::Context| {
             matches!(cell_paint(app, &guide_of(app), 0, c + 1).unwrap(), Paint::Solid { swatch: Some(_), .. })
         };
-        let relink = |app: &mut VectorcraftApp| {
+        let relink = |app: &mut VectorwaraqApp| {
             let ink = app.session.active().unwrap().doc.global_color("Ink").unwrap();
             choose_linked_base(app, ink, Some(("Ink".to_string(), 1.0)));
         };
@@ -1528,7 +1528,7 @@ mod tests {
         ]);
         app.run("command.batch", json!({"commands": steps})).unwrap();
         assert!(linked(&app, &ctx), "steps in a new document");
-        let spot_name = |app: &VectorcraftApp| app.ui.color_guide_spot.as_ref().map(|s| s.swatch.clone());
+        let spot_name = |app: &VectorwaraqApp| app.ui.color_guide_spot.as_ref().map(|s| s.swatch.clone());
         let steps = json!([
             {"command": "file.new"},
             {"command": "document.activate", "params": {"index": 0}},
@@ -1573,7 +1573,7 @@ mod tests {
         // there keeps the link.
         let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>"#;
         let steps = json!([
-            {"command": "document.open", "params": {"name": "a.svg", "dataBase64": vectorcraft_format::base64_encode(svg.as_bytes())}},
+            {"command": "document.open", "params": {"name": "a.svg", "dataBase64": vectorwaraq_format::base64_encode(svg.as_bytes())}},
             {"command": "swatch.new", "params": {"name": "Ink", "color": "#123456", "spot": true}},
             {"command": "swatch.delete", "params": {"name": "Ink"}},
             {"command": "document.activate", "params": {"index": 0}},
@@ -1584,7 +1584,7 @@ mod tests {
         // even when the base's document has spot colors of both names.
         app.run("swatch.new", json!({"name": "Ink Alt", "color": "#654321", "spot": true})).unwrap();
         let steps = json!([
-            {"command": "document.open", "params": {"name": "b.svg", "dataBase64": vectorcraft_format::base64_encode(svg.as_bytes())}},
+            {"command": "document.open", "params": {"name": "b.svg", "dataBase64": vectorwaraq_format::base64_encode(svg.as_bytes())}},
             {"command": "swatch.new", "params": {"name": "Ink", "color": "#123456", "spot": true}},
             {"command": "swatch.edit", "params": {"name": "Ink", "newName": "Ink Alt"}},
             {"command": "document.activate", "params": {"index": 0}},
@@ -1632,10 +1632,10 @@ mod tests {
         let ctx = crate::testing::ui_context();
         frame(&mut app, &ctx);
         let c = guide_of(&app).centre();
-        let linked = |app: &VectorcraftApp, _: &egui::Context| {
+        let linked = |app: &VectorwaraqApp, _: &egui::Context| {
             matches!(cell_paint(app, &guide_of(app), 0, c + 1).unwrap(), Paint::Solid { swatch: Some(_), .. })
         };
-        let relink = |app: &mut VectorcraftApp| {
+        let relink = |app: &mut VectorwaraqApp| {
             let ink = app.session.active().unwrap().doc.global_color("Ink").unwrap();
             choose_linked_base(app, ink, Some(("Ink".to_string(), 1.0)));
         };
@@ -1695,7 +1695,7 @@ mod tests {
         let st = app.session.doc().unwrap();
         assert_eq!(st.history.undo.len(), undo + 1, "one undo step");
         let made: Vec<_> = st.doc.swatches[st.doc.swatches.len() - 3..].to_vec();
-        let tint = |w: &vectorcraft_color::Swatch| w.tint_of().map(|(b, t)| (b.to_string(), t));
+        let tint = |w: &vectorwaraq_color::Swatch| w.tint_of().map(|(b, t)| (b.to_string(), t));
         assert_eq!(tint(&made[0]).map(|(b, _)| b).as_deref(), Some("Ink"));
         assert!((tint(&made[0]).unwrap().1 - expected_tint(&app, 1.0, 1)).abs() < 1e-4);
         assert_eq!(made[1].paint, Paint::solid(g.grid[0][c - 1]), "a shade is a process color");
@@ -1739,12 +1739,12 @@ mod tests {
     }
 
     /// Every colour of the panel's guide, limited as the actions read it.
-    fn shown(app: &mut VectorcraftApp) -> Vec<String> {
+    fn shown(app: &mut VectorwaraqApp) -> Vec<String> {
         let g = guide(app);
         g.grid.iter().flatten().chain(&g.colors).map(Color::to_hex).collect()
     }
 
-    fn library_hexes(app: &VectorcraftApp, id: &str) -> Vec<String> {
+    fn library_hexes(app: &VectorwaraqApp, id: &str) -> Vec<String> {
         let (_, lib) = swatchlib::library(&app.session, id).unwrap();
         lib.iter().filter_map(|w| w.paint.color()).map(|c| c.to_hex()).collect()
     }
@@ -1802,7 +1802,7 @@ mod tests {
         let g = guide(&mut app);
         assert_eq!(rows.len(), g.colors.len());
         assert!(g.colors.iter().all(|c| members.contains(&c.to_hex())), "the colors are the library's");
-        let groups = |app: &VectorcraftApp| app.session.active().map_or(0, |st| st.doc.swatch_groups.len());
+        let groups = |app: &VectorwaraqApp| app.session.active().map_or(0, |st| st.doc.swatch_groups.len());
         let before = groups(&app);
         crate::tests::picks::answer_dialog(&mut app, recolor.id, &[], true);
         assert!(dialogs.with(|host| host.open_dialogs().is_empty()), "OK confirms");

@@ -945,8 +945,8 @@ pub fn effect_info(id: &str) -> Option<EffectInfo> {
 
 /// The catalogue entry of the installed effect plug-in with effect id `id` (`plugin.<id>`).
 pub(crate) fn plugin_info(id: &str) -> Option<EffectInfo> {
-    use vectorcraft_plugins::registry::intern;
-    let p = vectorcraft_plugins::effect::installed(id)?;
+    use vectorwaraq_plugins::registry::intern;
+    let p = vectorwaraq_plugins::effect::installed(id)?;
     let m = p.manifest();
     let dots = if m.params.is_empty() || m.name.ends_with('…') { "" } else { "…" };
     Some(EffectInfo {
@@ -962,5 +962,5 @@ pub(crate) fn plugin_info(id: &str) -> Option<EffectInfo> {
 
 /// The installed effect plug-ins as catalogue entries (Effect › Plug-ins), by plug-in id.
 pub fn plugin_effects() -> Vec<EffectInfo> {
-    vectorcraft_plugins::registry::list().iter().filter_map(|p| plugin_info(&vectorcraft_plugins::effect::effect_id(p.id()))).collect()
+    vectorwaraq_plugins::registry::list().iter().filter_map(|p| plugin_info(&vectorwaraq_plugins::effect::effect_id(p.id()))).collect()
 }

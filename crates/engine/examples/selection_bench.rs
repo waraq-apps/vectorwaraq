@@ -1,4 +1,4 @@
-//! `cargo run --release -p vectorcraft-engine --example selection_bench` prints the time of the
+//! `cargo run --release -p vectorwaraq-engine --example selection_bench` prints the time of the
 //! selection steps behind `select.toggle`, `select.add` and `select.inverse` on selections of 2,000,
 //! 20,000 and 50,000 objects, done one id at a time (`old`) and in one pass (`new`), side by side in
 //! one process. Each step checks that both give the same selection before it is timed.
@@ -10,7 +10,7 @@ use std::collections::HashSet;
 use std::hint::black_box;
 use std::time::Instant;
 
-use vectorcraft_doc::{NodeId, Selection};
+use vectorwaraq_doc::{NodeId, Selection};
 
 fn iters() -> usize {
     std::env::var("ITERS").ok().and_then(|v| v.parse().ok()).unwrap_or(7).max(1)

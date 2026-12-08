@@ -39,10 +39,10 @@ pub const DISPLAY_P3: &str = "Display P3";
 pub const PROPHOTO_RGB: &str = "ProPhoto RGB";
 /// Our parametric press model (see [`generic`]). Not an Adobe/ECI profile.
 pub const GENERIC_CMYK: &str = "VectorWaraq Generic CMYK (SWOP-like)";
-/// VectorCraft's own press model computed from Fogra's FOGRA51 characterization data (offset on
+/// VectorWaraq's own press model computed from Fogra's FOGRA51 characterization data (offset on
 /// premium coated paper, see [`measured`]).
 pub const FOGRA51_CMYK: &str = "VectorWaraq Coated CMYK (FOGRA51)";
-/// VectorCraft's own press model computed from Fogra's FOGRA52 characterization data (offset on
+/// VectorWaraq's own press model computed from Fogra's FOGRA52 characterization data (offset on
 /// wood-free uncoated paper, see [`measured`]).
 pub const FOGRA52_CMYK: &str = "VectorWaraq Uncoated CMYK (FOGRA52)";
 /// Profile-free CMYK (`rgb = (1−c)(1−k)` …): uncalibrated, kept for legacy numbers.
@@ -58,10 +58,10 @@ const BUILTIN_CMYK: [&str; 4] = [GENERIC_CMYK, FOGRA51_CMYK, FOGRA52_CMYK, DEVIC
 /// and commands that still use an old name get the current profile.
 pub const LEGACY_NAMES: &[(&str, &str)] = &[
     ("Adobe RGB (1998) compatible", WIDE_GAMUT_RGB), // brand-ok: legacy alias
-    // The names VectorCraft, the app VectorWaraq is built from, writes into documents.
-    ("VectorCraft Generic CMYK (SWOP-like)", GENERIC_CMYK),
-    ("VectorCraft Coated CMYK (FOGRA51)", FOGRA51_CMYK),
-    ("VectorCraft Uncoated CMYK (FOGRA52)", FOGRA52_CMYK),
+    // The names VectorWaraq, the app VectorWaraq is built from, writes into documents.
+    ("VectorWaraq Generic CMYK (SWOP-like)", GENERIC_CMYK),
+    ("VectorWaraq Coated CMYK (FOGRA51)", FOGRA51_CMYK),
+    ("VectorWaraq Uncoated CMYK (FOGRA52)", FOGRA52_CMYK),
 ];
 
 /// ΔE2000 above which a colour counts as out of the CMYK gamut (the gamut warning).

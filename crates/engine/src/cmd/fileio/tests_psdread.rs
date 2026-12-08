@@ -3,7 +3,7 @@
 //! refused without a panic.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, NodeId, NodeKind};
+use vectorwaraq_doc::{Document, NodeId, NodeKind};
 
 use super::psdread::{clipping_path, decode, is_psd, resolution};
 use super::*;
@@ -100,7 +100,7 @@ fn every_colour_mode_and_depth_reads() {
 #[test]
 fn cmyk_psd_place_keeps_the_native_ink_samples() {
     let f = psd(1, 4, (2, 1), 8, 4, &[], &[], &[], &raw(&[&[191, 255], &[127, 0], &[63, 127], &[223, 0]]));
-    let p = json!({"name": "inks.psd", "dataBase64": vectorcraft_format::base64_encode(&f)});
+    let p = json!({"name": "inks.psd", "dataBase64": vectorwaraq_format::base64_encode(&f)});
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 40, "height": 20})).unwrap();
     let info = s.execute("file.place.info", &p).unwrap();
@@ -154,7 +154,7 @@ fn cmyk_psd_depth_and_compression_preserve_exact_samples() {
                 let img = raster_image(&bytes).unwrap();
                 assert!(img.blob.is_cmyk(), "version {version}, depth {depth}, compression {method}");
                 assert_eq!(img.blob.is_cmyk16(), depth == 16);
-                let decoded = craft_image_codecs::decode(&img.blob.bytes).unwrap();
+                let decoded = waraq_image_codecs::decode(&img.blob.bytes).unwrap();
                 let expected: Vec<u8> =
                     values.iter().flat_map(|v| if depth == 8 { vec![255 - *v as u8] } else { (65535 - v).to_ne_bytes().to_vec() }).collect();
                 assert_eq!(decoded.data(), expected);
@@ -169,12 +169,12 @@ fn cmyk_psd_depth_and_compression_preserve_exact_samples() {
     let alpha = psd(1, 5, (1, 1), 8, 4, &[], &[], &layer_count(-1, false), &raw(&planes));
     let img = raster_image(&alpha).unwrap();
     assert!(!img.blob.is_cmyk());
-    assert_eq!(craft_image_codecs::decode(&img.blob.bytes).unwrap().to_rgba8()[3], 128);
+    assert_eq!(waraq_image_codecs::decode(&img.blob.bytes).unwrap().to_rgba8()[3], 128);
 }
 
 #[test]
 fn cmyk_psd_links_keep_inks_profile_resolution_and_clipping() {
-    let profile = vectorcraft_color::cms::icc_bytes(vectorcraft_color::cms::GENERIC_CMYK).unwrap();
+    let profile = vectorwaraq_color::cms::icc_bytes(vectorwaraq_color::cms::GENERIC_CMYK).unwrap();
     let mut res = Vec::new();
     res.extend((144u32 << 16).to_be_bytes());
     res.extend([0, 1, 0, 1]);
@@ -184,7 +184,7 @@ fn cmyk_psd_links_keep_inks_profile_resolution_and_clipping() {
         let resources = [resource(1039, b"", &profile), resource(1005, b"", &res), clip.to_vec()].concat();
         psd(1, 4, (2, 1), 8, 4, &[], &resources, &[], &raw(&[&[255 - ink; 2], &[127; 2], &[63; 2], &[223; 2]]))
     };
-    let dir = vectorcraft_testkit::TempDir::new("psd-cmyk-links");
+    let dir = vectorwaraq_testkit::TempDir::new("psd-cmyk-links");
     let cut = write_file(&dir, "cut.psd", &make(&triangle_resources(), 64));
     let square = write_file(&dir, "square.psd", &make(&square_resources(), 96));
     let mut s = Session::new();
@@ -259,7 +259,7 @@ fn packbits_zip_and_psb_files_read() {
     let big = psd(2, 4, (3, 1), 8, 3, &[], &[], &layer_count(-1, true), &rle);
     assert_eq!(pixels(&big), [[200, 100, 50, 255]; 3]);
     let mut s = Session::new();
-    let r = s.execute("document.open", &json!({"name": "big.psb", "dataBase64": vectorcraft_format::base64_encode(&big)})).unwrap();
+    let r = s.execute("document.open", &json!({"name": "big.psb", "dataBase64": vectorwaraq_format::base64_encode(&big)})).unwrap();
     assert_eq!(r["format"], "psb");
     // Zipped with prediction, 16 bits: each sample is the difference from the one before.
     let deltas: Vec<u8> = [0x1000u16, 0x1000, 0x1000].iter().flat_map(|d| d.to_be_bytes()).collect();
@@ -312,7 +312,7 @@ fn the_resolution_resource_sizes_the_placed_image() {
     assert!((x - 300.0).abs() < 1e-9 && (y - 300.0).abs() < 0.01, "{x} {y}");
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 200, "height": 200})).unwrap();
-    let r = s.execute("file.place", &json!({"name": "photo.psd", "dataBase64": vectorcraft_format::base64_encode(&f)})).unwrap();
+    let r = s.execute("file.place", &json!({"name": "photo.psd", "dataBase64": vectorwaraq_format::base64_encode(&f)})).unwrap();
     assert!(
         (r["width"].as_f64().unwrap() - 72.0).abs() < 0.01 && (r["height"].as_f64().unwrap() - 36.0).abs() < 0.01,
         "an inch by half an inch: {r}"
@@ -335,23 +335,23 @@ fn art() -> Session {
 
 fn exported(s: &mut Session, p: Value) -> Vec<u8> {
     let r = s.execute("document.export", &p).unwrap();
-    vectorcraft_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap()
+    vectorwaraq_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap()
 }
 
 #[test]
 fn psd_exports_open_and_place_again() {
     let mut s = art();
-    let png = craft_image_codecs::decode(&exported(&mut s, json!({"format": "png"})))
+    let png = waraq_image_codecs::decode(&exported(&mut s, json!({"format": "png"})))
         .map(|__cimg| {
             let (__w, __h) = __cimg.dimensions();
             match (__cimg.layout(), __cimg.sample_type()) {
-                (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
                 _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -373,7 +373,7 @@ fn psd_exports_open_and_place_again() {
             assert!(red[0] == red[1] && red[3] == 255, "{what}: {red:?}");
         }
         // Open and Place take it by its content, whatever its name.
-        let r = s.execute("document.open", &json!({"name": "back.bin", "dataBase64": vectorcraft_format::base64_encode(&f)})).unwrap();
+        let r = s.execute("document.open", &json!({"name": "back.bin", "dataBase64": vectorwaraq_format::base64_encode(&f)})).unwrap();
         assert_eq!(r["format"], "psd", "{what}");
         let d = &s.doc().unwrap().doc;
         assert!((d.artboards[0].rect.width() - 60.0).abs() < 1e-6, "{what}");
@@ -391,11 +391,11 @@ fn pdd_files_open_and_place() {
     let f = exported(&mut s, json!({"format": "psd"}));
     for name in ["art.pdd", "ART.PDD"] {
         assert_eq!(readable_format_for_name(name).map(|f| f.id), Some("psd"), "{name}");
-        let r = s.execute("document.open", &json!({"name": name, "dataBase64": vectorcraft_format::base64_encode(&f)})).unwrap();
+        let r = s.execute("document.open", &json!({"name": name, "dataBase64": vectorwaraq_format::base64_encode(&f)})).unwrap();
         assert_eq!((&r["format"], &r["warnings"]), (&json!("psd"), &json!([])), "{name}: {r}");
         assert!((s.doc().unwrap().doc.artboards[0].rect.width() - 60.0).abs() < 1e-6, "{name}");
         s.execute("file.new", &json!({"width": 600, "height": 600})).unwrap();
-        let r = s.execute("file.place", &json!({"name": name, "dataBase64": vectorcraft_format::base64_encode(&f)})).unwrap();
+        let r = s.execute("file.place", &json!({"name": name, "dataBase64": vectorwaraq_format::base64_encode(&f)})).unwrap();
         assert_eq!((&r["format"], r["ids"].as_array().map(Vec::len)), (&json!("psd"), Some(1)), "{name}: {r}");
     }
     assert!(OPEN_EXTS.contains(&"pdd") && PLACE_EXTS.contains(&"pdd") && UNASSOCIATED_EXTS.contains(&"pdd"));
@@ -479,14 +479,14 @@ fn clip_group(d: &Document, id: NodeId) -> (Vec<[f64; 2]>, bool, NodeId) {
     let NodeKind::Path { path: p, rule, clipping: true, .. } = &path.kind else { panic!("not a clipping path") };
     assert!(matches!(image.kind, NodeKind::Image(_)));
     let anchors = p.anchors().map(|(_, _, a)| [a.p.x, a.p.y]).collect();
-    (anchors, *rule == vectorcraft_geom::FillRule::EvenOdd, image.id)
+    (anchors, *rule == vectorwaraq_geom::FillRule::EvenOdd, image.id)
 }
 
 #[test]
 fn the_clipping_path_clips_the_merged_image_on_place_and_open() {
     let f = red_psd(&triangle_resources());
     let triangle = vec![[50.0, 0.0], [100.0, 50.0], [0.0, 50.0]];
-    let data = vectorcraft_format::base64_encode(&f);
+    let data = vectorwaraq_format::base64_encode(&f);
     // Place: one clip group of the named path, not the other, at 100 % (72 ppi: a pixel a point).
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 100, "height": 50})).unwrap();
@@ -520,7 +520,7 @@ fn the_clipping_path_clips_the_merged_image_on_place_and_open() {
 /// Replace keeps a clipped PSD file's scale, as it keeps an image's.
 #[test]
 fn replacing_a_clipped_psd_keeps_its_scale() {
-    let data = vectorcraft_format::base64_encode(&red_psd(&triangle_resources()));
+    let data = vectorwaraq_format::base64_encode(&red_psd(&triangle_resources()));
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     s.execute("file.place", &json!({"name": "cut.psd", "dataBase64": data, "at": [200, 200]})).unwrap();
@@ -530,7 +530,7 @@ fn replacing_a_clipped_psd_keeps_its_scale() {
     let (anchors, _, _) = clip_group(&s.doc().unwrap().doc, NodeId(r["ids"][0].as_u64().unwrap()));
     assert_eq!(anchors, [[200.0, 150.0], [300.0, 250.0], [100.0, 250.0]]);
     // A plain image replacing the clip group keeps its scale too.
-    let plain = vectorcraft_format::base64_encode(&red_psd(&[]));
+    let plain = vectorwaraq_format::base64_encode(&red_psd(&[]));
     let r = s.execute("file.place", &json!({"name": "plain.psd", "dataBase64": plain, "replace": true})).unwrap();
     assert_eq!((r["width"].as_f64(), r["height"].as_f64()), (Some(200.0), Some(100.0)), "{r}");
 }
@@ -538,8 +538,8 @@ fn replacing_a_clipped_psd_keeps_its_scale() {
 /// A plain image replacing a clipped PSD file takes the clipped image's scale and rotation.
 #[test]
 fn a_plain_image_replacing_a_clipped_psd_keeps_its_rotation() {
-    let data = vectorcraft_format::base64_encode(&red_psd(&triangle_resources()));
-    let plain = vectorcraft_format::base64_encode(&red_psd(&[]));
+    let data = vectorwaraq_format::base64_encode(&red_psd(&triangle_resources()));
+    let plain = vectorwaraq_format::base64_encode(&red_psd(&[]));
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     let r = s.execute("file.place", &json!({"name": "cut.psd", "dataBase64": data, "at": [200, 200]})).unwrap();
@@ -575,7 +575,7 @@ fn write_file(dir: &std::path::Path, name: &str, bytes: &[u8]) -> String {
 /// none, and give it back when a later file names one again.
 #[test]
 fn relink_and_update_follow_the_clipping_path_of_a_linked_psd() {
-    let dir = vectorcraft_testkit::TempDir::new("psd-relink-clip");
+    let dir = vectorwaraq_testkit::TempDir::new("psd-relink-clip");
     let cut = write_file(&dir, "cut.psd", &red_psd(&triangle_resources()));
     let square = write_file(&dir, "square.psd", &red_psd(&square_resources()));
     let plain = write_file(&dir, "plain.psd", &red_psd(&[]));
@@ -607,7 +607,7 @@ fn relink_and_update_follow_the_clipping_path_of_a_linked_psd() {
 /// is the old one scaled down to the new pixel size, which is invertible however small it is.
 #[test]
 fn replacing_a_tiny_distorted_image_by_a_large_clipped_psd_keeps_its_corners() {
-    let dir = vectorcraft_testkit::TempDir::new("psd-replace-tiny-distorted");
+    let dir = vectorwaraq_testkit::TempDir::new("psd-replace-tiny-distorted");
     let plane = vec![255u8; 2000 * 2000];
     let zero = vec![0u8; 2000 * 2000];
     let big = psd(1, 3, (2000, 2000), 8, 3, &[], &triangle_resources(), &[], &raw(&[&plane, &zero, &zero]));
@@ -616,7 +616,7 @@ fn replacing_a_tiny_distorted_image_by_a_large_clipped_psd_keeps_its_corners() {
     s.execute("file.new", &json!({"width": 200, "height": 200})).unwrap();
     let png = crate::tests_links::png(4, 4, [0, 0, 255]);
     let r = s
-        .execute("file.place", &json!({"name": "a.png", "dataBase64": vectorcraft_format::base64_encode(&png), "rect": [100, 100, 0.001, 0.001]}))
+        .execute("file.place", &json!({"name": "a.png", "dataBase64": vectorwaraq_format::base64_encode(&png), "rect": [100, 100, 0.001, 0.001]}))
         .unwrap();
     let old = NodeId(r["ids"][0].as_u64().unwrap());
     s.execute("select.set", &json!({"ids": [old.0]})).unwrap();
@@ -633,7 +633,7 @@ fn replacing_a_tiny_distorted_image_by_a_large_clipped_psd_keeps_its_corners() {
 /// by a DCS file keeps the image's corners: the DCS file's image fills them.
 #[test]
 fn replacing_a_distorted_clipped_psd_by_a_dcs_file_keeps_its_corners() {
-    let dir = vectorcraft_testkit::TempDir::new("psd-replace-distorted-dcs");
+    let dir = vectorwaraq_testkit::TempDir::new("psd-replace-distorted-dcs");
     let cut = write_file(&dir, "cut.psd", &red_psd(&triangle_resources()));
     let dcs = write_file(&dir, "pic.eps", &crate::tests::dcs::two_plates());
     let mut s = Session::new();
@@ -655,7 +655,7 @@ fn replacing_a_distorted_clipped_psd_by_a_dcs_file_keeps_its_corners() {
 /// file's clipping path clips it again.
 #[test]
 fn relink_follows_the_clipping_path_of_a_distorted_psd() {
-    let dir = vectorcraft_testkit::TempDir::new("psd-relink-distorted");
+    let dir = vectorwaraq_testkit::TempDir::new("psd-relink-distorted");
     let cut = write_file(&dir, "cut.psd", &red_psd(&triangle_resources()));
     let square = write_file(&dir, "square.psd", &red_psd(&square_resources()));
     let plain = write_file(&dir, "plain.psd", &red_psd(&[]));
@@ -671,7 +671,7 @@ fn relink_follows_the_clipping_path_of_a_distorted_psd() {
     // A path's anchors (in the image's pixels) where the image's corners put them.
     let mapped = |s: &Session, pixels: &[[f64; 2]]| -> Vec<[f64; 2]> {
         let map = node(s).image_map().unwrap();
-        pixels.iter().map(|[x, y]| map.apply(vectorcraft_geom::Point::new(*x, *y)).unwrap()).map(|p| [p.x, p.y]).collect()
+        pixels.iter().map(|[x, y]| map.apply(vectorwaraq_geom::Point::new(*x, *y)).unwrap()).map(|p| [p.x, p.y]).collect()
     };
     let near =
         |a: &[[f64; 2]], b: &[[f64; 2]]| a.len() == b.len() && a.iter().zip(b).all(|(p, q)| (p[0] - q[0]).abs() < 1e-6 && (p[1] - q[1]).abs() < 1e-6);
@@ -700,7 +700,7 @@ fn relink_follows_the_clipping_path_of_a_distorted_psd() {
 /// a file without one leaves a plain group.
 #[test]
 fn update_links_follows_the_clipping_path_of_a_distorted_psd() {
-    let dir = vectorcraft_testkit::TempDir::new("psd-update-distorted");
+    let dir = vectorwaraq_testkit::TempDir::new("psd-update-distorted");
     let cut = write_file(&dir, "cut.psd", &red_psd(&triangle_resources()));
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 100, "height": 50})).unwrap();
@@ -713,7 +713,7 @@ fn update_links_follows_the_clipping_path_of_a_distorted_psd() {
     let map = node(&s).image_map().unwrap();
     let squared: Vec<[f64; 2]> = [[25.0, 12.5], [75.0, 12.5], [75.0, 37.5], [25.0, 37.5]]
         .iter()
-        .map(|[x, y]| map.apply(vectorcraft_geom::Point::new(*x, *y)).unwrap())
+        .map(|[x, y]| map.apply(vectorwaraq_geom::Point::new(*x, *y)).unwrap())
         .map(|p| [p.x, p.y])
         .collect();
     std::fs::write(&cut, red_psd(&square_resources())).unwrap();
@@ -739,7 +739,7 @@ fn update_links_follows_the_clipping_path_of_a_distorted_psd() {
 fn update_links_after_reopening_from_the_preview_replaces_the_files_clipping_path() {
     let big = |resources: &[u8]| psd(1, 3, (400, 200), 8, 3, &[], resources, &[], &raw(&[&[255; 80000], &[0; 80000], &[0; 80000]]));
     for distorted in [false, true] {
-        let dir = vectorcraft_testkit::TempDir::new(if distorted { "psd-preview-distorted" } else { "psd-preview" });
+        let dir = vectorwaraq_testkit::TempDir::new(if distorted { "psd-preview-distorted" } else { "psd-preview" });
         let cut = write_file(&dir, "cut.psd", &big(&triangle_resources()));
         let mut s = Session::new();
         s.execute("file.new", &json!({"width": 400, "height": 200})).unwrap();
@@ -751,7 +751,7 @@ fn update_links_after_reopening_from_the_preview_replaces_the_files_clipping_pat
         }
         let node = |s: &Session| s.doc().unwrap().doc.node(image).unwrap().clone();
         let corners = node(&s).image_corners().unwrap();
-        let doc_path = dir.join("poster.vectorcraft").to_string_lossy().into_owned();
+        let doc_path = dir.join("poster.vectorwaraq").to_string_lossy().into_owned();
         s.execute("document.save", &json!({"path": doc_path})).unwrap();
         std::fs::write(&cut, big(&square_resources())).unwrap();
         s.execute("document.open", &json!({"path": doc_path})).unwrap();
@@ -763,7 +763,7 @@ fn update_links_after_reopening_from_the_preview_replaces_the_files_clipping_pat
         let map = node(&s).image_map().unwrap();
         let squared: Vec<[f64; 2]> = [[100.0, 50.0], [300.0, 50.0], [300.0, 150.0], [100.0, 150.0]]
             .iter()
-            .map(|[x, y]| map.apply(vectorcraft_geom::Point::new(*x, *y)).unwrap())
+            .map(|[x, y]| map.apply(vectorwaraq_geom::Point::new(*x, *y)).unwrap())
             .map(|p| [p.x, p.y])
             .collect();
         let (anchors, even_odd, held) = clip_group(&s.doc().unwrap().doc, group);
@@ -780,7 +780,7 @@ fn update_links_after_reopening_from_the_preview_replaces_the_files_clipping_pat
 /// four corners stay where they were.
 #[test]
 fn unembed_keeps_the_clipping_path_of_a_distorted_psd() {
-    let dir = vectorcraft_testkit::TempDir::new("psd-unembed-distorted-clip");
+    let dir = vectorwaraq_testkit::TempDir::new("psd-unembed-distorted-clip");
     // An RGB file is kept as a PNG, a CMYK one as a TIFF.
     let cmyk = |resources: &[u8]| psd(1, 4, (100, 50), 8, 4, &[], resources, &[], &raw(&[&[0; 5000], &[255; 5000], &[255; 5000], &[0; 5000]]));
     let files = [("rgb", red_psd(&triangle_resources())), ("cmyk", cmyk(&triangle_resources()))];
@@ -789,12 +789,12 @@ fn unembed_keeps_the_clipping_path_of_a_distorted_psd() {
         let file = if kind == "rgb" { red_psd(&square_resources()) } else { cmyk(&square_resources()) };
         let mut s = Session::new();
         s.execute("file.new", &json!({"width": 100, "height": 50})).unwrap();
-        let r = s.execute("file.place", &json!({"name": "square.psd", "dataBase64": vectorcraft_format::base64_encode(&file)})).unwrap();
+        let r = s.execute("file.place", &json!({"name": "square.psd", "dataBase64": vectorwaraq_format::base64_encode(&file)})).unwrap();
         let r = s.execute("links.unembed", &json!({"id": r["image"]})).unwrap();
-        vectorcraft_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap()
+        vectorwaraq_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap()
     };
     for ((kind, file), folder) in files.iter().flat_map(|f| [(f, false), (f, true)]) {
-        let data = vectorcraft_format::base64_encode(file);
+        let data = vectorwaraq_format::base64_encode(file);
         let mut s = Session::new();
         s.execute("file.new", &json!({"width": 100, "height": 50})).unwrap();
         let r = s.execute("file.place", &json!({"name": "cut.psd", "dataBase64": data, "at": [50, 25]})).unwrap();
@@ -828,7 +828,7 @@ fn unembed_keeps_the_clipping_path_of_a_distorted_psd() {
                 let map = s.doc().unwrap().doc.node(image).unwrap().image_map().unwrap();
                 want = [[25.0, 12.5], [75.0, 12.5], [75.0, 37.5], [25.0, 37.5]]
                     .iter()
-                    .map(|[x, y]| map.apply(vectorcraft_geom::Point::new(*x, *y)).unwrap())
+                    .map(|[x, y]| map.apply(vectorwaraq_geom::Point::new(*x, *y)).unwrap())
                     .map(|p| [p.x, p.y])
                     .collect();
             }
@@ -847,7 +847,7 @@ fn unembed_keeps_the_clipping_path_of_a_distorted_psd() {
     // becomes a plain group of the image, as Relink to any file without one leaves it.
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 100, "height": 50})).unwrap();
-    let data = vectorcraft_format::base64_encode(&red_psd(&triangle_resources()));
+    let data = vectorwaraq_format::base64_encode(&red_psd(&triangle_resources()));
     let r = s.execute("file.place", &json!({"name": "cut.psd", "dataBase64": data, "at": [50, 25]})).unwrap();
     let (group, image) = (NodeId(r["ids"][0].as_u64().unwrap()), NodeId(r["image"].as_u64().unwrap()));
     s.execute("select.set", &json!({"ids": [group.0]})).unwrap();
@@ -864,12 +864,12 @@ fn unembed_keeps_the_clipping_path_of_a_distorted_psd() {
 /// path and with a folder, and so do relinking to the written file, placing it and opening it.
 #[test]
 fn unembed_keeps_the_clipping_path_of_an_embedded_psd() {
-    let dir = vectorcraft_testkit::TempDir::new("psd-unembed-clip");
+    let dir = vectorwaraq_testkit::TempDir::new("psd-unembed-clip");
     // An RGB file is kept as a PNG, a CMYK one as a TIFF.
     let cmyk = psd(1, 4, (100, 50), 8, 4, &[], &triangle_resources(), &[], &raw(&[&[0; 5000], &[255; 5000], &[255; 5000], &[0; 5000]]));
     let files = [("rgb", red_psd(&triangle_resources())), ("cmyk", cmyk)];
     for ((kind, file), folder) in files.iter().flat_map(|f| [(f, false), (f, true)]) {
-        let data = vectorcraft_format::base64_encode(file);
+        let data = vectorwaraq_format::base64_encode(file);
         let mut s = Session::new();
         s.execute("file.new", &json!({"width": 100, "height": 50})).unwrap();
         let r = s.execute("file.place", &json!({"name": "cut.psd", "dataBase64": data, "at": [50, 25]})).unwrap();
@@ -916,8 +916,8 @@ fn unembed_keeps_the_clipping_path_of_an_embedded_psd() {
 /// fails.
 #[test]
 fn unembed_keeps_a_released_or_edited_clipping_mask() {
-    let dir = vectorcraft_testkit::TempDir::new("psd-unembed-mask");
-    let data = vectorcraft_format::base64_encode(&red_psd(&triangle_resources()));
+    let dir = vectorwaraq_testkit::TempDir::new("psd-unembed-mask");
+    let data = vectorwaraq_format::base64_encode(&red_psd(&triangle_resources()));
     let cases = ["release", "move"]
         .into_iter()
         .flat_map(|edit| [false, true].into_iter().flat_map(move |distort| [(edit, distort, false), (edit, distort, true)]));
@@ -972,7 +972,7 @@ fn unembed_mask_case(out: &std::path::Path, data: &str, edit: &str, distort: boo
         // Moved: the same clip group of the moved path holds just the image.
         (_, Some(NodeKind::Group { children: a, clip: true }), Some(NodeKind::Group { children: b, clip: true })) => {
             assert_eq!(a.len(), 2, "{edit}, folder: {folder}: a clip group was nested inside the edited mask");
-            let path = |c: &std::sync::Arc<vectorcraft_doc::Node>| match &c.kind {
+            let path = |c: &std::sync::Arc<vectorwaraq_doc::Node>| match &c.kind {
                 NodeKind::Path { path, .. } => path.anchors().map(|(_, _, a)| [a.p.x, a.p.y]).collect::<Vec<_>>(),
                 _ => vec![],
             };
@@ -988,11 +988,11 @@ fn unembed_mask_case(out: &std::path::Path, data: &str, edit: &str, distort: boo
 fn the_kept_png_holds_the_clipping_path_within_bounds() {
     let img = raster_image(&red_psd(&triangle_resources())).unwrap();
     let (path, rule) = img.clip.clone().expect("the file's clipping path");
-    assert_eq!(rule, vectorcraft_geom::FillRule::EvenOdd);
+    assert_eq!(rule, vectorwaraq_geom::FillRule::EvenOdd);
     assert_eq!(super::load::png_clip(&img.blob.bytes), Some(path));
     let plain = raster_image(&red_psd(&[])).unwrap();
     assert!(plain.clip.is_none() && super::load::png_clip(&plain.blob.bytes).is_none());
-    let with = |text: String| vectorcraft_render::encode::png::with_text(plain.blob.bytes.to_vec(), &[("VectorCraft clip", text.into())]);
+    let with = |text: String| vectorwaraq_render::encode::png::with_text(plain.blob.bytes.to_vec(), &[("VectorWaraq clip", text.into())]);
     assert_eq!(super::load::png_clip(&with("not a path".into())), None);
     assert_eq!(super::load::png_clip(&with(" ".repeat((16 << 20) + 1))), None, "a chunk past the limit is not read");
 }
@@ -1001,7 +1001,7 @@ fn the_kept_png_holds_the_clipping_path_within_bounds() {
 /// path, under the even-odd rule; a clipping mask made in the document stays around it.
 #[test]
 fn a_plain_image_relinked_to_a_clipped_psd_is_clipped_by_its_path() {
-    let dir = vectorcraft_testkit::TempDir::new("psd-relink-plain");
+    let dir = vectorwaraq_testkit::TempDir::new("psd-relink-plain");
     let plain = write_file(&dir, "plain.psd", &red_psd(&[]));
     let cut = write_file(&dir, "cut.psd", &red_psd(&triangle_resources()));
     let mut s = Session::new();
@@ -1019,8 +1019,8 @@ fn a_plain_image_relinked_to_a_clipped_psd_is_clipped_by_its_path() {
         other => panic!("{other:?}"),
     };
     let doc = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc);
-    if let Some(vectorcraft_doc::Node { kind: NodeKind::Path { rule, .. }, .. }) = doc.node_mut(clip) {
-        *rule = vectorcraft_geom::FillRule::NonZero;
+    if let Some(vectorwaraq_doc::Node { kind: NodeKind::Path { rule, .. }, .. }) = doc.node_mut(clip) {
+        *rule = vectorwaraq_geom::FillRule::NonZero;
     }
     s.execute("links.relink", &json!({"ids": [image.0], "path": cut})).unwrap();
     let d = &s.doc().unwrap().doc;
@@ -1037,7 +1037,7 @@ fn a_fill_that_starts_with_all_pixels_puts_the_image_around_the_path() {
     let starts: Vec<_> = path.subpaths.iter().map(|s| (s.anchors[0].p.x, s.anchors[0].p.y, s.closed)).collect();
     assert_eq!(starts, [(0.0, 0.0, true), (25.0, 12.5, true)], "the image's edges, then the hole");
     let mut s = Session::new();
-    s.execute("document.open", &json!({"name": "hole.psd", "dataBase64": vectorcraft_format::base64_encode(&f), "layers": false})).unwrap();
+    s.execute("document.open", &json!({"name": "hole.psd", "dataBase64": vectorwaraq_format::base64_encode(&f), "layers": false})).unwrap();
     let png = image::load_from_memory(&exported(&mut s, json!({"format": "png"}))).unwrap().to_rgba8();
     assert_eq!((png.get_pixel(2, 2).0, png.get_pixel(50, 25).0[3]), ([255, 0, 0, 255], 0));
 }
@@ -1058,7 +1058,7 @@ fn files_naming_no_clipping_path_or_a_missing_one_place_a_plain_image() {
         assert!(clipping_path(&f).is_none(), "{what}");
         let mut s = Session::new();
         s.execute("file.new", &json!({})).unwrap();
-        let r = s.execute("file.place", &json!({"name": "a.psd", "dataBase64": vectorcraft_format::base64_encode(&f)})).unwrap();
+        let r = s.execute("file.place", &json!({"name": "a.psd", "dataBase64": vectorwaraq_format::base64_encode(&f)})).unwrap();
         let id = NodeId(r["ids"][0].as_u64().unwrap());
         assert!(matches!(s.doc().unwrap().doc.node(id).map(|n| &n.kind), Some(NodeKind::Image(_))), "{what}");
         assert!(r.get("image").is_none(), "{what}: {r}");
@@ -1119,5 +1119,5 @@ fn damaged_and_unsupported_files_are_refused_without_a_panic() {
     let mut s = Session::new();
     s.execute("file.new", &json!({})).unwrap();
     let cut = &good[..good.len() - 3];
-    assert!(s.execute("file.place", &json!({"name": "cut.psd", "dataBase64": vectorcraft_format::base64_encode(cut)})).is_err());
+    assert!(s.execute("file.place", &json!({"name": "cut.psd", "dataBase64": vectorwaraq_format::base64_encode(cut)})).is_err());
 }

@@ -4,7 +4,7 @@ use super::{
     Affine, AppearanceItem, Arc, BezPath, Document, Effect, FillRule, GeomContext, Node, NodeKind, PathEl, Rect, Renderer, Shape, SymbolBoxes,
     effects,
 };
-use vectorcraft_doc::symbol_overrides::dynamic_art;
+use vectorwaraq_doc::symbol_overrides::dynamic_art;
 
 pub(super) fn node_bezpath(n: &Node) -> Option<BezPath> {
     match &n.kind {
@@ -23,9 +23,9 @@ pub(super) fn node_bezpath(n: &Node) -> Option<BezPath> {
 }
 
 /// The box geometry effects on `bp` work from: the object's geometric bounds, lone anchors
-/// included, as [`vectorcraft_geom::PathData::bounds`] measures them.
+/// included, as [`vectorwaraq_geom::PathData::bounds`] measures them.
 fn reference_box(bp: &BezPath) -> Rect {
-    vectorcraft_geom::path::anchored_curve_bounds(bp).unwrap_or_default()
+    vectorwaraq_geom::path::anchored_curve_bounds(bp).unwrap_or_default()
 }
 
 pub(super) fn apply(effects: &[Effect], bp: &BezPath, ctx: &GeomContext) -> BezPath {
@@ -72,7 +72,7 @@ pub(crate) fn rasterize_stage(doc: &Document, n: &Node) -> Option<(Node, Vec<Aff
         return None;
     }
     let g = effected_path(doc, &stage, &node_bezpath(n)?);
-    let maps = effects::stage_maps(&n.appearance.effects, &at, &vectorcraft_geom::PathData::from_bezpath(&g))?;
+    let maps = effects::stage_maps(&n.appearance.effects, &at, &vectorwaraq_geom::PathData::from_bezpath(&g))?;
     Some((stage, maps))
 }
 
@@ -140,7 +140,7 @@ pub(crate) fn visual_bounds(symbols: &SymbolBoxes, n: &Node) -> Option<Rect> {
             {
                 c.hide_skipped(it.effects_mut());
             }
-            r = vectorcraft_geom::union_opt(r, drawn_box(&ig, item_dots(item)));
+            r = vectorwaraq_geom::union_opt(r, drawn_box(&ig, item_dots(item)));
         }
     }
     let s = n.appearance.outset();
@@ -206,7 +206,7 @@ fn each_brushed_piece(art: &Node, f: &mut impl FnMut(&Node)) {
     }
     match &art.kind {
         NodeKind::Group { children, .. } => children.iter().for_each(|c| each_brushed_piece(c, f)),
-        _ if vectorcraft_brush::has_brush(art) => f(art),
+        _ if vectorwaraq_brush::has_brush(art) => f(art),
         _ => {}
     }
 }
@@ -229,7 +229,7 @@ pub(crate) fn painted_cull_bounds(symbols: &SymbolBoxes, n: &Node) -> Option<Opt
     let mut b = art.visual_bounds_with(symbols);
     each_brushed_piece(&art, &mut |p| {
         let pad = crate::brush_fx::pad(symbols, p);
-        b = vectorcraft_geom::union_opt(b, p.visual_bounds_with(symbols).map(|r| r.inflate(pad, pad)));
+        b = vectorwaraq_geom::union_opt(b, p.visual_bounds_with(symbols).map(|r| r.inflate(pad, pad)));
     });
     Some(b.map(|b| with_raster_reach(symbols, n, b)))
 }
@@ -318,7 +318,7 @@ fn item_bounds(doc: &Document, n: &Node, item: &AppearanceItem) -> Option<Rect> 
         || effects::has_revolve(n)
         || effects::has_solid(n)
         || effects::has_painted_effects(n)
-        || (stroke && vectorcraft_brush::has_brush(n))
+        || (stroke && vectorwaraq_brush::has_brush(n))
     {
         return None;
     }
@@ -329,22 +329,22 @@ fn item_bounds(doc: &Document, n: &Node, item: &AppearanceItem) -> Option<Rect> 
         let o = if let AppearanceItem::Stroke(s) = item { s.reach() } else { 0.0 };
         return drawn_box(&ig, item_dots(item)).map(|b| b.inflate(o, o));
     }
-    let one = vectorcraft_doc::Appearance { items: vec![item.clone()], ..Default::default() };
+    let one = vectorwaraq_doc::Appearance { items: vec![item.clone()], ..Default::default() };
     drawn_box(&g, item_dots(item)).map(|b| one.stroked_bounds(b, || g.clone()))
 }
 
-/// The box of what `g` draws before the strokes' reach ([`vectorcraft_geom::path::drawn_curve_bounds`]),
+/// The box of what `g` draws before the strokes' reach ([`vectorwaraq_geom::path::drawn_curve_bounds`]),
 /// with the lone anchors of closed subpaths when `dots`; a path that draws nothing is measured by
 /// its anchors, as [`Node::visual_bounds`] measures one. `None` for a path with no elements.
 pub(super) fn drawn_box(g: &BezPath, dots: bool) -> Option<Rect> {
-    vectorcraft_geom::path::drawn_curve_bounds(g, dots)
+    vectorwaraq_geom::path::drawn_curve_bounds(g, dots)
         .or_else(|| g.elements().iter().filter_map(|e| e.end_point()).map(|p| Rect::from_points(p, p)).reduce(|a, b| a.union(b)))
 }
 
 /// Does `s`, a painted stroke, draw a lone anchor of a closed subpath as a dot (a round or
 /// projecting cap)?
-pub(super) fn dotted(s: &vectorcraft_doc::StrokeLayer) -> bool {
-    matches!(s.cap, vectorcraft_doc::LineCap::Round | vectorcraft_doc::LineCap::Square)
+pub(super) fn dotted(s: &vectorwaraq_doc::StrokeLayer) -> bool {
+    matches!(s.cap, vectorwaraq_doc::LineCap::Round | vectorwaraq_doc::LineCap::Square)
 }
 
 /// Does `item` draw lone anchors as dots: a painted stroke with a round or projecting cap?
@@ -367,17 +367,17 @@ fn art_bounds(symbols: &SymbolBoxes, n: &Node) -> Option<Rect> {
     if let Some(art) = painted_art(symbols, n) {
         let mut b = art.visual_bounds_with(symbols);
         each_brushed_piece(&art, &mut |p| {
-            let brushed = vectorcraft_brush::expand(symbols.document(), p).and_then(|a| a.visual_bounds_with(symbols));
-            b = vectorcraft_geom::union_opt(b, brushed);
+            let brushed = vectorwaraq_brush::expand(symbols.document(), p).and_then(|a| a.visual_bounds_with(symbols));
+            b = vectorwaraq_geom::union_opt(b, brushed);
         });
         return b;
     }
     let b = shape_bounds(symbols, n);
-    let brushed = vectorcraft_brush::has_brush(n)
-        .then(|| vectorcraft_brush::expand(symbols.document(), n))
+    let brushed = vectorwaraq_brush::has_brush(n)
+        .then(|| vectorwaraq_brush::expand(symbols.document(), n))
         .flatten()
         .and_then(|art| art.visual_bounds_with(symbols));
-    let b = vectorcraft_geom::union_opt(b, brushed)?;
+    let b = vectorwaraq_geom::union_opt(b, brushed)?;
     let pad = if matches!(n.kind, NodeKind::SymbolInstance { .. }) { crate::brush_fx::pad(symbols, n) } else { 0.0 };
     Some(b.inflate(pad, pad))
 }
@@ -388,7 +388,7 @@ fn shape_bounds(symbols: &SymbolBoxes, n: &Node) -> Option<Rect> {
     // nothing).
     let union = |g: &Node| {
         let members = g.children()?.get(usize::from(g.extras().shaper.is_some())..).unwrap_or_default();
-        members.iter().filter(|c| c.visible).fold(None, |acc, c| vectorcraft_geom::union_opt(acc, painted_reach(symbols, c)))
+        members.iter().filter(|c| c.visible).fold(None, |acc, c| vectorwaraq_geom::union_opt(acc, painted_reach(symbols, c)))
     };
     match &n.kind {
         _ if effects::has_container_appearance(n) => {
@@ -410,7 +410,7 @@ fn shape_bounds(symbols: &SymbolBoxes, n: &Node) -> Option<Rect> {
             for item in n.appearance.items.iter().filter(|i| paints(i) && effects::has_geometry(item_effects(i))) {
                 let ig = apply(item_effects(item), &g, &ctx.item(item));
                 let o = if let AppearanceItem::Stroke(s) = item { s.reach() } else { 0.0 };
-                r = vectorcraft_geom::union_opt(r, drawn_box(&ig, item_dots(item)).map(|b| b.inflate(o, o)));
+                r = vectorwaraq_geom::union_opt(r, drawn_box(&ig, item_dots(item)).map(|b| b.inflate(o, o)));
             }
             r
         }
@@ -427,7 +427,7 @@ fn shape_bounds(symbols: &SymbolBoxes, n: &Node) -> Option<Rect> {
             let b = match &reshaped {
                 Some(r) if has_instance_row_effects(n) => instance_piece_bounds(symbols, r),
                 Some(r) if matches!(n.kind, NodeKind::Text(_)) || (matches!(n.kind, NodeKind::Image(_)) && !r.clips()) => {
-                    r.children().into_iter().flatten().fold(None, |acc, c| vectorcraft_geom::union_opt(acc, painted_reach(symbols, c)))
+                    r.children().into_iter().flatten().fold(None, |acc, c| vectorwaraq_geom::union_opt(acc, painted_reach(symbols, c)))
                 }
                 Some(r) => r.visual_bounds_with(symbols),
                 None => None,
@@ -461,7 +461,7 @@ fn has_instance_row_effects(n: &Node) -> bool {
 /// took those effects by their own reshaped art in turn, its groups and layers with their own fills
 /// and strokes by the art those paint ([`effects::evaluate_container`]), its clip groups by their
 /// clipping paths and other objects as [`Node::visual_bounds_with`] measures them. Hidden objects are left out.
-/// An instance more than [`vectorcraft_doc::depth::MAX_DEPTH`] instances deep, or whose art would
+/// An instance more than [`vectorwaraq_doc::depth::MAX_DEPTH`] instances deep, or whose art would
 /// take the objects measured so far past [`effects::SYMBOL_ART_MAX_NODES`], is measured as
 /// [`Node::visual_bounds_with`] measures it.
 fn instance_piece_bounds(symbols: &SymbolBoxes, art: &Node) -> Option<Rect> {
@@ -482,10 +482,10 @@ fn pieces_within(symbols: &SymbolBoxes, art: &Node, depth: usize, budget: &mut u
             if g.clips() {
                 return g.visual_bounds_with(symbols);
             }
-            g.children().into_iter().flatten().fold(None, |acc, c| vectorcraft_geom::union_opt(acc, pieces_within(symbols, c, depth, budget)))
+            g.children().into_iter().flatten().fold(None, |acc, c| vectorwaraq_geom::union_opt(acc, pieces_within(symbols, c, depth, budget)))
         }
         NodeKind::Path { .. } | NodeKind::Compound { .. } if has_fx(art) => visual_bounds(symbols, art),
-        NodeKind::SymbolInstance { symbol, .. } if depth < vectorcraft_doc::depth::MAX_DEPTH && has_instance_row_effects(art) => {
+        NodeKind::SymbolInstance { symbol, .. } if depth < vectorwaraq_doc::depth::MAX_DEPTH && has_instance_row_effects(art) => {
             let doc = symbols.document();
             let reshaped = symbols.symbol(symbol).and_then(|s| {
                 let count = s.art.count() as u64;
@@ -591,7 +591,7 @@ pub(crate) fn drawn_outlines(doc: &Document, symbols: &SymbolBoxes, n: &Node, le
         }
         NodeKind::Mesh(m) => push_outline(Some(m.lines().to_bezpath()), left, out),
         NodeKind::SymbolInstance { .. } => {
-            push_outline(n.geometric_bounds_with(symbols).map(|b| vectorcraft_geom::shapes::rectangle(b).to_bezpath()), left, out)
+            push_outline(n.geometric_bounds_with(symbols).map(|b| vectorwaraq_geom::shapes::rectangle(b).to_bezpath()), left, out)
         }
         _ => push_outline(drawn_outline(symbols, n).map(|(path, _)| path), left, out),
     }
@@ -702,12 +702,12 @@ fn cull_bounds_in(symbols: &SymbolBoxes, n: &Node, after_reshape: bool, brush: b
             let b = if art.clips() {
                 art.visual_bounds_with(symbols).map(|b| with_clip_region(symbols, art, b))
             } else {
-                art.children()?.iter().fold(None, |acc, c| vectorcraft_geom::union_opt(acc, member(c)))
+                art.children()?.iter().fold(None, |acc, c| vectorwaraq_geom::union_opt(acc, member(c)))
             }?;
             Some(with_own_raster_reach(symbols, n, b))
         }
         NodeKind::Layer { children, clip: false, .. } | NodeKind::Group { children, clip: false } => {
-            children.iter().fold(None, |acc, c| vectorcraft_geom::union_opt(acc, member(c)))
+            children.iter().fold(None, |acc, c| vectorwaraq_geom::union_opt(acc, member(c)))
         }
         _ if has_fx(n) => visual_bounds(symbols, n),
         // The reshaped art (a symbol instance's reshaped art is made from its symbol's art; type's
@@ -733,7 +733,7 @@ fn cull_bounds_in(symbols: &SymbolBoxes, n: &Node, after_reshape: bool, brush: b
             let b = match &reshaped {
                 Some(r) if has_instance_row_effects(n) => instance_piece_bounds(symbols, r),
                 Some(r) if matches!(n.kind, NodeKind::Text(_)) || (matches!(n.kind, NodeKind::Image(_)) && !r.clips()) => {
-                    r.children().into_iter().flatten().fold(None, |acc, c| vectorcraft_geom::union_opt(acc, inner(c)))
+                    r.children().into_iter().flatten().fold(None, |acc, c| vectorwaraq_geom::union_opt(acc, inner(c)))
                 }
                 Some(r) => r.visual_bounds_with(symbols),
                 None => None,
@@ -756,19 +756,19 @@ fn cull_bounds_in(symbols: &SymbolBoxes, n: &Node, after_reshape: bool, brush: b
         NodeKind::Blend { .. } => {
             let b = n.reach_bounds_with(symbols)?;
             let a = live_content_reach(symbols, n);
-            vectorcraft_geom::union_opt(Some(b.inflate(a, a)), placed_live_effect_bounds(symbols, n))
+            vectorwaraq_geom::union_opt(Some(b.inflate(a, a)), placed_live_effect_bounds(symbols, n))
         }
         // A radial or mirror repeat rotates or reflects each copy before applying the source's
         // geometry effects.
         NodeKind::Repeat(_) => {
             let b = n.visual_bounds_with(symbols)?;
             let a = live_content_reach(symbols, n);
-            vectorcraft_geom::union_opt(Some(b.inflate(a, a)), placed_live_effect_bounds(symbols, n))
+            vectorwaraq_geom::union_opt(Some(b.inflate(a, a)), placed_live_effect_bounds(symbols, n))
         }
         _ => {
             let b = n.visual_bounds_with(symbols)?;
             let b = match &n.kind {
-                NodeKind::Text(t) => vectorcraft_geom::union_opt(Some(b), glyphs_box(t, n.appearance.outset())).unwrap_or(b),
+                NodeKind::Text(t) => vectorwaraq_geom::union_opt(Some(b), glyphs_box(t, n.appearance.outset())).unwrap_or(b),
                 _ => with_clip_region(symbols, n, b),
             };
             let a = live_content_reach(symbols, n);
@@ -787,7 +787,7 @@ fn with_clip_region(symbols: &SymbolBoxes, n: &Node, b: Rect) -> Rect {
                 let s = c.appearance.outset();
                 let region = effects::clip_outline(c).map(|(bp, _)| bp.bounding_box().inflate(s, s));
                 let painted = if has_fx(c) { visual_bounds(symbols, c) } else { None };
-                vectorcraft_geom::union_opt(vectorcraft_geom::union_opt(Some(b), region), painted).unwrap_or(b)
+                vectorwaraq_geom::union_opt(vectorwaraq_geom::union_opt(Some(b), region), painted).unwrap_or(b)
             }
             _ => b,
         },
@@ -817,15 +817,15 @@ pub(crate) fn three_d_art_bounds(symbols: &SymbolBoxes, art: &Node) -> Option<Re
     fn pieces(symbols: &SymbolBoxes, n: &Node) -> Option<Rect> {
         match &n.kind {
             NodeKind::Group { children, clip: false } if !has_object_fx(n) => {
-                children.iter().filter(|c| c.visible).fold(None, |acc, c| vectorcraft_geom::union_opt(acc, pieces(symbols, c)))
+                children.iter().filter(|c| c.visible).fold(None, |acc, c| vectorwaraq_geom::union_opt(acc, pieces(symbols, c)))
             }
             // The art its brushed strokes draw, not the room culling leaves for it.
             _ => {
-                let brushed = vectorcraft_brush::has_brush(n)
-                    .then(|| vectorcraft_brush::expand(symbols.document(), n))
+                let brushed = vectorwaraq_brush::has_brush(n)
+                    .then(|| vectorwaraq_brush::expand(symbols.document(), n))
                     .flatten()
                     .and_then(|art| art.visual_bounds_with(symbols));
-                vectorcraft_geom::union_opt(cull_bounds(symbols, n), brushed)
+                vectorwaraq_geom::union_opt(cull_bounds(symbols, n), brushed)
             }
         }
     }
@@ -848,12 +848,12 @@ pub(crate) fn with_own_raster_reach(symbols: &SymbolBoxes, n: &Node, b: Rect) ->
 /// draws when its object effects leave it as it is (Revolve builds no art from type).
 fn own_box(symbols: &SymbolBoxes, n: &Node) -> Option<Rect> {
     let b = match &n.kind {
-        NodeKind::Blend { .. } => vectorcraft_geom::union_opt(n.reach_bounds_with(symbols), placed_live_effect_bounds(symbols, n)),
-        NodeKind::Repeat(_) => vectorcraft_geom::union_opt(n.visual_bounds_with(symbols), placed_live_effect_bounds(symbols, n)),
+        NodeKind::Blend { .. } => vectorwaraq_geom::union_opt(n.reach_bounds_with(symbols), placed_live_effect_bounds(symbols, n)),
+        NodeKind::Repeat(_) => vectorwaraq_geom::union_opt(n.visual_bounds_with(symbols), placed_live_effect_bounds(symbols, n)),
         _ => n.visual_bounds_with(symbols),
     }?;
     Some(match &n.kind {
-        NodeKind::Text(t) => vectorcraft_geom::union_opt(Some(b), glyphs_box(t, n.appearance.outset())).unwrap_or(b),
+        NodeKind::Text(t) => vectorwaraq_geom::union_opt(Some(b), glyphs_box(t, n.appearance.outset())).unwrap_or(b),
         _ => b,
     })
 }
@@ -865,8 +865,8 @@ fn own_box(symbols: &SymbolBoxes, n: &Node) -> Option<Rect> {
 /// steps; `n`'s own effects run on the placed whole and are measured by the caller.
 fn placed_live_effect_bounds(symbols: &SymbolBoxes, n: &Node) -> Option<Rect> {
     match &n.kind {
-        NodeKind::Blend { spec, .. } if spec.orientation == vectorcraft_doc::BlendOrientation::AlignToPath => {}
-        NodeKind::Repeat(r) if matches!(r.kind, vectorcraft_doc::RepeatKind::Radial { .. } | vectorcraft_doc::RepeatKind::Mirror { .. }) => {}
+        NodeKind::Blend { spec, .. } if spec.orientation == vectorwaraq_doc::BlendOrientation::AlignToPath => {}
+        NodeKind::Repeat(r) if matches!(r.kind, vectorwaraq_doc::RepeatKind::Radial { .. } | vectorwaraq_doc::RepeatKind::Mirror { .. }) => {}
         _ => return None,
     }
     let mut has_effects = false;
@@ -882,15 +882,15 @@ fn placed_live_effect_bounds(symbols: &SymbolBoxes, n: &Node) -> Option<Rect> {
     if !has_effects {
         return None;
     }
-    effects::expand_live(Some(symbols.document()), n).iter().fold(None, |acc, c| vectorcraft_geom::union_opt(acc, cull_bounds(symbols, c)))
+    effects::expand_live(Some(symbols.document()), n).iter().fold(None, |acc, c| vectorwaraq_geom::union_opt(acc, cull_bounds(symbols, c)))
 }
 
 /// The box of type `t`'s glyphs as laid out (its layout bounds, else laid out now), grown by its
 /// characters' strokes, miter spikes included, and by `outset`: on a path they stand above it and
 /// run past its ends, in an area they can hang past its frame, where its own box
 /// ([`Node::visual_bounds_with`]) doesn't.
-fn glyphs_box(t: &vectorcraft_doc::TextObject, outset: f64) -> Option<Rect> {
-    let b = t.cached_bounds.unwrap_or_else(|| vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t).bounds);
+fn glyphs_box(t: &vectorwaraq_doc::TextObject, outset: f64) -> Option<Rect> {
+    let b = t.cached_bounds.unwrap_or_else(|| vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t).bounds);
     let o = outset.max(t.char_stroke_reach());
     (b.width() > 0.0 || b.height() > 0.0).then(|| t.xf.transform_rect_bbox(b).inflate(o, o))
 }
@@ -902,7 +902,7 @@ fn glyphs_box(t: &vectorcraft_doc::TextObject, outset: f64) -> Option<Rect> {
 /// whose live-effect plug-ins paint their pieces, how far its pieces and their brush art reach past
 /// it ([`painted_cull_bounds`]). 0 for any other kind of object.
 fn live_content_reach(symbols: &SymbolBoxes, n: &Node) -> f64 {
-    if !vectorcraft_doc::live::is_live(n) {
+    if !vectorwaraq_doc::live::is_live(n) {
         return 0.0;
     }
     let mut reach = 0.0f64;
@@ -968,7 +968,7 @@ fn reshaped_art_effects_reach(symbols: &SymbolBoxes, n: &Node, r: &Node) -> f64 
     if !symbols.has_effects(symbol) {
         return 0.0;
     }
-    let art = r.children().into_iter().flatten().fold(None, |acc, c| vectorcraft_geom::union_opt(acc, cull_bounds_in(symbols, c, false, false)));
+    let art = r.children().into_iter().flatten().fold(None, |acc, c| vectorwaraq_geom::union_opt(acc, cull_bounds_in(symbols, c, false, false)));
     match (art, r.visual_bounds_with(symbols)) {
         (Some(c), Some(v)) => [v.x0 - c.x0, v.y0 - c.y0, c.x1 - v.x1, c.y1 - v.y1].into_iter().fold(0.0, f64::max),
         _ => 0.0,

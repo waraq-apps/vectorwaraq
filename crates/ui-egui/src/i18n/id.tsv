@@ -1803,7 +1803,7 @@
 	Texturizer…	Texturizer…
 	System Title Bar	Bilah judul sistem
 	VectorWaraq Title Bar on Every Desktop	Bilah judul VectorWaraq di setiap desktop
-	The VECTORCRAFT_TITLEBAR environment variable chooses the title bar while it is set.	Selama ditetapkan, variabel lingkungan VECTORCRAFT_TITLEBAR memilih bilah judul.
+	The VECTORWARAQ_TITLEBAR environment variable chooses the title bar while it is set.	Selama ditetapkan, variabel lingkungan VECTORWARAQ_TITLEBAR memilih bilah judul.
 	System Title Bar takes precedence over this option while it is on.	Selama aktif, Bilah judul sistem lebih diutamakan daripada opsi ini.
 	This desktop draws the window's title bar with this option on or off while VectorWaraq Title Bar on Every Desktop is off.	Selama Bilah judul VectorWaraq di setiap desktop nonaktif, desktop ini menggambar bilah judul jendela, baik opsi ini aktif maupun tidak.
 	Exit	Keluar
@@ -5157,7 +5157,7 @@ axis	Both	Keduanya
 	Width	Lebar
 	:	:
 effect	Regular	Reguler
-	Saving Poster.vectorcraft	Menyimpan Poster.vectorcraft
+	Saving Poster.vectorwaraq	Menyimpan Poster.vectorwaraq
 	Community	Komunitas
 	Hide Bar	Sembunyikan bilah
 	More Options	Opsi lainnya
@@ -5372,8 +5372,8 @@ font-technology	Variable	Variabel
 	Shows each tool group's name above its tools in the toolbar; off, the groups follow one another with nothing between them.	Menampilkan nama setiap grup alat di atas alat-alatnya di bilah alat; jika nonaktif, grup-grup berurutan tanpa apa pun di antaranya.
 	From now on, documents you open or create open as tabs; off, each opens in a floating window. Documents already open stay where they are.	Mulai sekarang, dokumen yang Anda buka atau buat terbuka sebagai tab; jika nonaktif, masing-masing terbuka di jendela mengambang. Dokumen yang sudah terbuka tetap di tempatnya.
 	Makes the document tabs taller and their names larger.	Membuat tab dokumen lebih tinggi dan namanya lebih besar.
-	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORCRAFT_TITLEBAR variable takes precedence.	Mulai dari peluncuran berikutnya, sistem menggambar bilah judul jendela di tempat VectorWaraq biasanya menggambar miliknya sendiri; di Linux dan BSD, variabel VECTORCRAFT_TITLEBAR lebih diutamakan.
-	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORCRAFT_TITLEBAR variable chooses it.	Mulai dari peluncuran berikutnya, VectorWaraq menggambar bilah judul jendela bahkan di tempat desktop akan menggambarnya, kecuali Bilah judul sistem aktif atau variabel VECTORCRAFT_TITLEBAR memilihnya.
+	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORWARAQ_TITLEBAR variable takes precedence.	Mulai dari peluncuran berikutnya, sistem menggambar bilah judul jendela di tempat VectorWaraq biasanya menggambar miliknya sendiri; di Linux dan BSD, variabel VECTORWARAQ_TITLEBAR lebih diutamakan.
+	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORWARAQ_TITLEBAR variable chooses it.	Mulai dari peluncuran berikutnya, VectorWaraq menggambar bilah judul jendela bahkan di tempat desktop akan menggambarnya, kecuali Bilah judul sistem aktif atau variabel VECTORWARAQ_TITLEBAR memilihnya.
 	Makes the interface larger or smaller; art on the canvas keeps its size at the same zoom.	Memperbesar atau memperkecil antarmuka; gambar di kanvas mempertahankan ukurannya pada zoom yang sama.
 	The tool pointers VectorWaraq draws grow and shrink with UI Scaling; off, they keep their size.	Penunjuk alat yang digambar VectorWaraq membesar dan mengecil mengikuti Penskalaan UI; jika nonaktif, ukurannya tetap.
 	The language of the interface; Auto uses the system's language. The dialog switches language as soon as you choose one.	Bahasa antarmuka; Otomatis menggunakan bahasa sistem. Dialog berganti bahasa begitu Anda memilih salah satunya.

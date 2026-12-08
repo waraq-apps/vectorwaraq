@@ -4,9 +4,9 @@
 
 use std::sync::Arc;
 
-use vectorcraft_color::cms::{Cms, Intent, PROCESS_PLATES};
-use vectorcraft_color::swatch::REGISTRATION;
-use vectorcraft_color::{Color, Paint};
+use vectorwaraq_color::cms::{Cms, Intent, PROCESS_PLATES};
+use vectorwaraq_color::swatch::REGISTRATION;
+use vectorwaraq_color::{Color, Paint};
 
 use crate::{AppearanceItem, Document, Node, NodeKind};
 
@@ -52,7 +52,7 @@ pub struct Plate {
 
 /// Spot swatch `name` as art links to it: [`Document::swatch`] `name` when that is a spot swatch of
 /// a solid colour.
-fn spot_swatch<'a>(doc: &'a Document, name: &str) -> Option<&'a vectorcraft_color::Swatch> {
+fn spot_swatch<'a>(doc: &'a Document, name: &str) -> Option<&'a vectorwaraq_color::Swatch> {
     doc.swatch(name).filter(|s| s.spot && s.paint.color().is_some())
 }
 
@@ -65,7 +65,7 @@ fn process_plate(name: &str) -> Option<usize> {
 /// link names a swatch, which is the first swatch of that name ([`Document::swatch`]), so a spot
 /// swatch after another of its name, or named like a process plate, gets no plate.
 pub fn plates(doc: &Document) -> Vec<Plate> {
-    let c = vectorcraft_color::cms::active();
+    let c = vectorwaraq_color::cms::active();
     let mut v: Vec<Plate> = PROCESS_PLATES
         .iter()
         .enumerate()
@@ -130,7 +130,7 @@ pub fn inks(doc: &Document, c: &Cms, color: &Color, link: Link, intent: Intent) 
 }
 
 /// Process plates a colour prints together with its spot tint (C, M, Y, K, 0..1): a gradient
-/// stop's [`vectorcraft_color::GradientStop::plates`]; `None` for every other colour.
+/// stop's [`vectorwaraq_color::GradientStop::plates`]; `None` for every other colour.
 pub type StopPlates = Option<[f32; 4]>;
 
 /// [`inks`] of a colour that may print process plates `plates` with its spot tint. The plates
@@ -237,8 +237,8 @@ pub fn map_document_colors(doc: &mut Document, f: &mut dyn FnMut(&Color, Link) -
 mod tests {
     use super::*;
     use crate::{NodeId, SymbolOverride};
-    use vectorcraft_color::{Freeform, FreeformPoint, Gradient, GradientKind, GradientPaint, GradientStop, Swatch, SwatchGroup};
-    use vectorcraft_geom::Affine;
+    use vectorwaraq_color::{Freeform, FreeformPoint, Gradient, GradientKind, GradientPaint, GradientStop, Swatch, SwatchGroup};
+    use vectorwaraq_geom::Affine;
 
     /// A document with spot swatch `Gold` and process swatch `Teal`.
     fn gold_doc() -> Document {
@@ -251,7 +251,7 @@ mod tests {
     #[test]
     fn a_spot_stops_process_plates_print_with_its_tint() {
         let d = gold_doc();
-        let c = vectorcraft_color::cms::active();
+        let c = vectorwaraq_color::cms::active();
         let look = Color::cmyk(0.25, 0.1, 0.8, 0.05);
         let ink = |link: Link, plates: StopPlates| stop_inks(&d, &c, &look, link, plates, Intent::RelativeColorimetric);
         let mixed = ink(Some(("Gold", 0.5)), Some([0.25, 0.0, 0.4, 0.0]));
@@ -281,7 +281,7 @@ mod tests {
         let mut d = gold_doc();
         let spot_teal = Swatch { name: "Teal".into(), paint: Paint::solid(Color::cmyk(0.9, 0.0, 0.4, 0.0)), global: true, spot: true };
         d.swatch_groups.push(SwatchGroup { name: "Inks".into(), swatches: vec![spot_teal.clone()] });
-        let c = vectorcraft_color::cms::active();
+        let c = vectorwaraq_color::cms::active();
         let look = Color::cmyk(0.8, 0.0, 0.3, 0.0);
         let teal = inks(&d, &c, &look, Some(("Teal", 1.0)), Intent::RelativeColorimetric);
         assert_eq!(teal, Inks { cmyk: c.to_cmyk(&look, Intent::RelativeColorimetric), spot: None, registration: false });
@@ -310,7 +310,7 @@ mod tests {
         let mut d = gold_doc();
         let blue = Color::cmyk(1.0, 0.3, 0.0, 0.1);
         d.swatches.insert(0, Swatch { name: "Cyan".into(), paint: Paint::solid(blue), global: true, spot: true });
-        let c = vectorcraft_color::cms::active();
+        let c = vectorwaraq_color::cms::active();
         let ink = inks(&d, &c, &blue, Some(("Cyan", 0.5)), Intent::RelativeColorimetric);
         assert_eq!(ink, Inks { cmyk: [0.5, 0.0, 0.0, 0.0], spot: Some(("Cyan".into(), 0.5)), registration: false });
         assert_eq!((ink.on_plate("Cyan"), ink.on_plate("Magenta"), ink.on_plate("Gold")), (0.5, 0.0, 0.0));
@@ -327,7 +327,7 @@ mod tests {
     #[test]
     fn a_spot_or_registration_tint_that_is_not_a_finite_number_prints_no_ink() {
         let d = gold_doc();
-        let c = vectorcraft_color::cms::active();
+        let c = vectorwaraq_color::cms::active();
         let look = Color::cmyk(0.25, 0.1, 0.8, 0.05);
         let ink = |link: Link| inks(&d, &c, &look, link, Intent::RelativeColorimetric);
         for t in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
@@ -357,7 +357,7 @@ mod tests {
         g.freeform = Some(Freeform { points: vec![point], ..Default::default() });
         let mut n = Node::path(
             NodeId(1),
-            vectorcraft_geom::shapes::rectangle(vectorcraft_geom::Rect::new(0.0, 0.0, 10.0, 10.0)),
+            vectorwaraq_geom::shapes::rectangle(vectorwaraq_geom::Rect::new(0.0, 0.0, 10.0, 10.0)),
             crate::Appearance::basic(Paint::Gradient(Box::new(g)), Paint::None, 0.0),
         );
         let mut seen = vec![];

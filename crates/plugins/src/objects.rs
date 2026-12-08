@@ -10,14 +10,14 @@ use std::ops::Range;
 use std::sync::{Arc, Mutex};
 
 use serde_json::{Value, json};
-use vectorcraft_color::cms::{self, Cms, CmykLut, lab};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::cmyk::oversized_tiff;
-use vectorcraft_doc::{
+use vectorwaraq_color::cms::{self, Cms, CmykLut, lab};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::cmyk::oversized_tiff;
+use vectorwaraq_doc::{
     Appearance, AppearanceItem, Document, Effect, FillLayer, ImageBlob, LineCap, LineJoin, Node, NodeId, NodeKind, StrokeLayer, SymbolBoxes,
     TextKind, TextObject,
 };
-use vectorcraft_geom::{Affine, FillRule, PathData, Point, Rect};
+use vectorwaraq_geom::{Affine, FillRule, PathData, Point, Rect};
 
 use crate::{Error, InputKind, Result};
 
@@ -332,7 +332,7 @@ fn encode_read_only_within(doc: &Document, n: &Node, symbols: &SymbolBoxes, left
         }
         NodeKind::Image(im) => {
             // A distorted image: its corners, and the affine placement nearest them at its middle.
-            o["transform"] = affine_json(vectorcraft_doc::image_quad::nearest_affine(n).unwrap_or(im.xf));
+            o["transform"] = affine_json(vectorwaraq_doc::image_quad::nearest_affine(n).unwrap_or(im.xf));
             if let Some(q) = n.image_quad() {
                 o["corners"] = json!(q.map(|p| [p.x, p.y]));
             }
@@ -377,7 +377,7 @@ fn encode_read_only_within(doc: &Document, n: &Node, symbols: &SymbolBoxes, left
             left.pixels = left.pixels.saturating_sub(charged);
             o["pixelsOmitted"] = json!(pixels.is_none());
             if let Some(p) = pixels {
-                o["pixelsBase64"] = json!(craft_vectorcraft_format::base64::encode(&p));
+                o["pixelsBase64"] = json!(waraq_vectorwaraq_format::base64::encode(&p));
             }
         }
         _ => {}
@@ -470,7 +470,7 @@ fn color_mode(b: &ImageBlob) -> &'static str {
     if b.gray_source().is_some() {
         return "gray";
     }
-    let readable = vectorcraft_doc::header_size(&b.bytes).is_some() || b.header_size().is_some();
+    let readable = vectorwaraq_doc::header_size(&b.bytes).is_some() || b.header_size().is_some();
     if readable { "rgb" } else { "unknown" }
 }
 
@@ -491,7 +491,7 @@ fn rgba_pixels(b: &ImageBlob, w: u32, h: u32, max: usize, charged: &mut usize) -
         return None;
     }
     let cmyk = b.is_cmyk();
-    let size = if cmyk { b.header_size()? } else { vectorcraft_doc::header_size(&b.bytes).or_else(|| b.header_size())? };
+    let size = if cmyk { b.header_size()? } else { vectorwaraq_doc::header_size(&b.bytes).or_else(|| b.header_size())? };
     if size != (w, h) {
         return None;
     }
@@ -501,10 +501,10 @@ fn rgba_pixels(b: &ImageBlob, w: u32, h: u32, max: usize, charged: &mut usize) -
     if cmyk {
         return cmyk_rgba(b, w, h);
     }
-    let mut opts = craft_image_codecs::DecodeOptions::default();
+    let mut opts = waraq_image_codecs::DecodeOptions::default();
     // The decoder's own buffers besides the RGBA it gives.
     opts.limits.max_alloc = 64 << 20;
-    let img = craft_image_codecs::decode_with(&b.bytes, &opts).ok()?;
+    let img = waraq_image_codecs::decode_with(&b.bytes, &opts).ok()?;
     (img.dimensions() == (w, h)).then(|| img.to_rgba8())
 }
 
@@ -512,7 +512,7 @@ fn rgba_pixels(b: &ImageBlob, w: u32, h: u32, max: usize, charged: &mut usize) -
 static CMYK_DISPLAY: Mutex<Option<(Arc<Cms>, Arc<CmykLut>)>> = Mutex::new(None);
 
 /// The pixels of CMYK image `b` as straight RGBA, when it is `w` × `h` pixels: its inks shown
-/// through the working CMYK profile, by a table built as `vectorcraft-render`'s `InkLut` builds its
+/// through the working CMYK profile, by a table built as `vectorwaraq-render`'s `InkLut` builds its
 /// own and kept for the active color settings.
 fn cmyk_rgba(b: &ImageBlob, w: u32, h: u32) -> Option<Vec<u8>> {
     let inks = b.cmyk().filter(|i| (i.width, i.height) == (w, h))?;
@@ -632,8 +632,8 @@ pub(crate) fn decode_paint(v: &Value, at: &str) -> Result<Paint> {
             stops.sort_by(|a, b| a.offset.total_cmp(&b.offset));
             g.angle = g.angle.rem_euclid(360.0);
             g.gradient.repeats = g.gradient.repeat_count();
-            let conic = g.gradient.kind == vectorcraft_color::GradientKind::Conic;
-            let no_focal = conic || g.gradient.kind == vectorcraft_color::GradientKind::Diamond;
+            let conic = g.gradient.kind == vectorwaraq_color::GradientKind::Conic;
+            let no_focal = conic || g.gradient.kind == vectorwaraq_color::GradientKind::Diamond;
             if let Some(geom) = &mut g.geom {
                 check_point(geom.start, at)?;
                 check_point(geom.end, at)?;

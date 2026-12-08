@@ -1,6 +1,6 @@
 # PDF backend
 
-PDF writing uses `craft-pdf` from `storytold/craft-libs`, pinned to
+PDF writing uses `waraq-pdf` from `waraq-apps/waraq-libs`, pinned to
 `9be9a63782298ab59cd9b7a42ee9cba4f42a5ccb`. Its `write` feature supplies Krilla configuration,
 metadata construction, fallible font preparation and serialization, and native unwind guards.
 The dependency disables default features and enables `write` and `interpret`.
@@ -9,14 +9,14 @@ PDF test fixtures enable `simple-text` through a dev dependency.
 The PDF crate explicitly retains the `flate2` `zlib-rs` feature previously supplied
 by the registry reader, preserving compressed export bytes and their derived document IDs.
 
-VectorCraft owns document traversal, drawing, font selection and embedding policy, colour
+VectorWaraq owns document traversal, drawing, font selection and embedding policy, colour
 conversion, presets, page boxes, layers, editing data, postprocessing and print composition.
-Editable import keeps its VectorCraft adapter, layer routing, colour policy and text decisions.
-Desktop printer submission remains in `craft-print`.
+Editable import keeps its VectorWaraq adapter, layer routing, colour policy and text decisions.
+Desktop printer submission remains in `waraq-print`.
 
 The shared writer vendors Krilla 0.8.2 with an unwind-safe cleanup and poisoning patch.
-The root `[patch.crates-io]` selects that copy from craft-libs revision
-`9be9a63782298ab59cd9b7a42ee9cba4f42a5ccb`, which includes craft-libs#417 (CMYK, gray and spot
+The root `[patch.crates-io]` selects that copy from waraq-libs revision
+`9be9a63782298ab59cd9b7a42ee9cba4f42a5ccb`, which includes waraq-libs#417 (CMYK, gray and spot
 colors keep their exact inks): Cargo does not inherit a dependency workspace's patches. A failed page or surface cleanup poisons the
 backend document, so serialization cannot return an incomplete PDF after unwinding.
 The shared crate's compile-time backend marker and `cargo xtask pdf-deps` (included in CI)
@@ -25,10 +25,10 @@ its upstream provenance and authored patch are recorded in the shared repository
 
 Export and print construction, drawing and postprocessing run inside the shared native
 unwind guard. These guards do not catch WASM aborts or process-wide allocation failures.
-VectorCraft retains its finite-coordinate checks and the existing behavior that omits art
+VectorWaraq retains its finite-coordinate checks and the existing behavior that omits art
 outside the writer's supported coordinate range. Font preparation checks the shared
 512 MiB per-font copy limit and variation coordinates before allocation; failure preserves
-VectorCraft's reported outline fallback. The writer is not a peak-memory or runtime budget.
+VectorWaraq's reported outline fallback. The writer is not a peak-memory or runtime budget.
 
 PDF reading uses the same shared revision's patched Hayro syntax 0.7.2, interpreter 0.7.0
 and JBIG2 0.3.0. This snapshot also retains CCITT 0.3.0 and JPEG 2000 0.3.5.
@@ -53,9 +53,9 @@ EOF remain valid. The typed iterator does not classify every malformed operator,
 is known-incomplete rejection rather than a general PDF validity certificate.
 
 The five patched Hayro crates are selected in the root `[patch.crates-io]` from the same
-immutable revision as `craft-pdf`, and Krilla from the revision named above. `cargo xtask pdf-deps`
+immutable revision as `waraq-pdf`, and Krilla from the revision named above. `cargo xtask pdf-deps`
 rejects missing, duplicate, local-path, registry and mismatched revisions for those seven packages.
-`craft-print`, `craft-ui` and the other craft-libs crates use the same revision.
+`waraq-print`, `waraq-ui` and the other waraq-libs crates use the same revision.
 
 Dependency asset hashes and sources are in `ASSETS.md`; redistributed license texts are
 in `licenses/pdf-backend`. Package staging carries those texts together with `NOTICE`

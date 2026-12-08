@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
-use vectorcraft_color::{BlendMode, Color, Gradient, GradientGeom, GradientKind, GradientPaint, Paint};
-use vectorcraft_doc::{
+use vectorwaraq_color::{BlendMode, Color, Gradient, GradientGeom, GradientKind, GradientPaint, Paint};
+use vectorwaraq_doc::{
     Appearance, AppearanceItem, Artboard, CharStyle, Dash, Document, ImageBlob, ImageObject, LineCap, LineJoin, Node, NodeId, NodeKind, TextObject,
 };
-use vectorcraft_geom::{Affine, FillRule, PathData, Point, Rect, shapes};
+use vectorwaraq_geom::{Affine, FillRule, PathData, Point, Rect, shapes};
 
 use crate::*;
 
@@ -98,7 +98,7 @@ fn uncompressed(d: &Document) -> String {
 }
 
 fn page_count(bytes: &[u8]) -> usize {
-    craft::pdf::syntax::Pdf::new(bytes.to_vec()).expect("parse").pages().len()
+    waraq::pdf::syntax::Pdf::new(bytes.to_vec()).expect("parse").pages().len()
 }
 
 #[test]
@@ -150,7 +150,7 @@ fn one_page_per_artboard_with_sizes() {
         guide_label: None,
     });
     let bytes = export(&d, &PdfOptions::default()).unwrap();
-    let pdf = craft::pdf::syntax::Pdf::new(bytes).unwrap();
+    let pdf = waraq::pdf::syntax::Pdf::new(bytes).unwrap();
     let sizes: Vec<(f32, f32)> = pdf.pages().iter().map(|p| p.render_dimensions()).collect();
     assert_eq!(sizes, vec![(200.0, 100.0), (100.0, 400.0), (612.0, 792.0)]);
 }
@@ -171,7 +171,7 @@ fn artboard_range_and_bad_index() {
         guide_label: None,
     });
     let bytes = export(&d, &PdfOptions { artboards: Some(vec![1]), ..Default::default() }).unwrap();
-    let pdf = craft::pdf::syntax::Pdf::new(bytes).unwrap();
+    let pdf = waraq::pdf::syntax::Pdf::new(bytes).unwrap();
     assert_eq!(pdf.pages().len(), 1);
     assert_eq!(pdf.pages()[0].render_dimensions(), (100.0, 400.0));
     assert_eq!(export(&d, &PdfOptions { artboards: Some(vec![5]), ..Default::default() }), Err(PdfError::BadArtboard(5)));
@@ -204,7 +204,7 @@ fn an_instance_whose_art_reaches_the_page_is_written() {
     // the 20 × 20 square around the origin, moved to (-60, -60) to (-40, -40), is off it.
     let mut d = doc(200.0, 100.0);
     let red = rect_node(Rect::new(100.0, 50.0, 140.0, 90.0), Color::rgb(1.0, 0.0, 0.0));
-    let far = vectorcraft_doc::Symbol { dynamic: false, name: "Far".into(), art: Arc::new(red) };
+    let far = vectorwaraq_doc::Symbol { dynamic: false, name: "Far".into(), art: Arc::new(red) };
     d.symbols.push(far.clone());
     let instance = Node::new(NodeId(0), NodeKind::SymbolInstance { symbol: "Far".into(), xf: Affine::translate((-50.0, -50.0)) });
     add(&mut d, instance.clone());
@@ -217,7 +217,7 @@ fn an_instance_whose_art_reaches_the_page_is_written() {
     d.symbols.push(far);
     let blue = rect_node(Rect::new(150.0, 10.0, 170.0, 30.0), Color::rgb(0.0, 0.0, 1.0));
     let mut group = Node::group(NodeId(0), vec![Arc::new(instance), Arc::new(blue)]);
-    group.knockout = vectorcraft_doc::Knockout::On;
+    group.knockout = vectorwaraq_doc::Knockout::On;
     add(&mut d, group);
     let fills: Vec<[u8; 4]> = leaves(&roundtrip(&d)).iter().filter_map(|n| Some(n.appearance.fill_paint().color()?.to_rgba8(1.0))).collect();
     assert!(fills.contains(&[255, 0, 0, 255]) && fills.contains(&[0, 0, 255, 255]), "{fills:?}");
@@ -230,18 +230,18 @@ fn marks(second: &str) -> Document {
     let mut d = doc(100.0, 100.0);
     for i in 0..2000 {
         let art = rect_node(Rect::new(0.0, 0.0, 1.0, 1.0), Color::BLACK);
-        d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: format!("Filler {i}"), art: Arc::new(art) });
+        d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: format!("Filler {i}"), art: Arc::new(art) });
     }
     for (name, color) in [("Mark", Color::rgb(1.0, 0.0, 0.0)), (second, Color::rgb(0.0, 0.0, 1.0))] {
         let art = rect_node(Rect::new(-10.0, -10.0, 10.0, 10.0), color);
-        d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: name.into(), art: Arc::new(art) });
+        d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: name.into(), art: Arc::new(art) });
     }
     add(&mut d, Node::new(NodeId(0), NodeKind::SymbolInstance { symbol: "Mark".into(), xf: Affine::translate((25.0, 25.0)) }));
     let green = rect_node(Rect::new(60.0, 60.0, 80.0, 80.0), Color::rgb(0.0, 1.0, 0.0));
     let mut above = Node::new(NodeId(0), NodeKind::SymbolInstance { symbol: "Mark".into(), xf: Affine::translate((70.0, 70.0)) });
     above.opacity = 0.5;
     let mut group = Node::group(NodeId(0), vec![Arc::new(green), Arc::new(above)]);
-    group.knockout = vectorcraft_doc::Knockout::On;
+    group.knockout = vectorwaraq_doc::Knockout::On;
     add(&mut d, group);
     d
 }
@@ -264,16 +264,16 @@ fn an_export_reads_the_symbol_list_once() {
     for i in 0..300 {
         let xf = Affine::translate((f64::from(i % 20) * 5.0, f64::from(i / 20) * 5.0)) * Affine::scale(0.2);
         let mut n = Node::new(NodeId(0), NodeKind::SymbolInstance { symbol: "Mark".into(), xf });
-        n.appearance.effects.push(vectorcraft_doc::Effect {
+        n.appearance.effects.push(vectorwaraq_doc::Effect {
             id: "stylize.dropShadow".into(),
             params: serde_json::json!({"x": 1, "y": 1, "blur": 0}),
             visible: true,
         });
         add(&mut d, n);
     }
-    let before = vectorcraft_doc::symbols_read();
+    let before = vectorwaraq_doc::symbols_read();
     export(&d, &PdfOptions::default()).expect("export");
-    let read = vectorcraft_doc::symbols_read() - before;
+    let read = vectorwaraq_doc::symbols_read() - before;
     assert!(read <= d.symbols.len(), "{read} symbols read, {} in the document", d.symbols.len());
 }
 
@@ -283,16 +283,16 @@ fn an_instance_whose_brush_art_reaches_the_page_is_written() {
     // nib. Drawn from (-5, 0), the line lies left of the page, and the nib paints 10 pt either side
     // of it, onto the page.
     let mut d = doc(200.0, 100.0);
-    let mut lib = vectorcraft_brush::library(&d);
-    let Some(vectorcraft_brush::BrushKind::Calligraphic(c)) = lib.iter_mut().find(|b| b.name == "3 pt. Round").map(|b| &mut b.kind) else {
+    let mut lib = vectorwaraq_brush::library(&d);
+    let Some(vectorwaraq_brush::BrushKind::Calligraphic(c)) = lib.iter_mut().find(|b| b.name == "3 pt. Round").map(|b| &mut b.kind) else {
         panic!("the 3 pt. Round brush")
     };
     c.size = 20.0;
-    vectorcraft_brush::store(&mut d, &lib);
+    vectorwaraq_brush::store(&mut d, &lib);
     let mut stroke = Appearance::basic(Paint::None, Paint::solid(Color::BLACK), 1.0);
     stroke.stroke_mut().unwrap().brush = Some("3 pt. Round".into());
     let line = Node::path(NodeId(0), shapes::line((0.0, 40.0).into(), (0.0, 60.0).into()), stroke);
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Nib".into(), art: Arc::new(line) });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Nib".into(), art: Arc::new(line) });
     add(&mut d, Node::new(NodeId(0), NodeKind::SymbolInstance { symbol: "Nib".into(), xf: Affine::translate((-5.0, 0.0)) }));
     let out = roundtrip(&d);
     let l = leaves(&out);
@@ -303,12 +303,12 @@ fn an_instance_whose_brush_art_reaches_the_page_is_written() {
 /// A 200 × 100 pt document whose 3 pt. Round brush paints a 20 pt round nib.
 fn doc_with_wide_nib() -> Document {
     let mut d = doc(200.0, 100.0);
-    let mut lib = vectorcraft_brush::library(&d);
-    let Some(vectorcraft_brush::BrushKind::Calligraphic(c)) = lib.iter_mut().find(|b| b.name == "3 pt. Round").map(|b| &mut b.kind) else {
+    let mut lib = vectorwaraq_brush::library(&d);
+    let Some(vectorwaraq_brush::BrushKind::Calligraphic(c)) = lib.iter_mut().find(|b| b.name == "3 pt. Round").map(|b| &mut b.kind) else {
         panic!("the 3 pt. Round brush")
     };
     c.size = 20.0;
-    vectorcraft_brush::store(&mut d, &lib);
+    vectorwaraq_brush::store(&mut d, &lib);
     d
 }
 
@@ -333,7 +333,7 @@ fn a_path_whose_brush_art_reaches_the_page_is_written() {
     };
     let knockout = |n: Node| {
         let mut g = Node::group(NodeId(0), vec![Arc::new(n), Arc::new(rect_node(Rect::new(150.0, 10.0, 170.0, 30.0), Color::rgb(0.0, 0.0, 1.0)))]);
-        g.knockout = vectorcraft_doc::Knockout::On;
+        g.knockout = vectorwaraq_doc::Knockout::On;
         g
     };
     let group = |n: Node| Node::group(NodeId(0), vec![Arc::new(n)]);
@@ -378,12 +378,12 @@ fn a_path_whose_brush_art_reaches_the_page_is_written() {
 fn symbol_art_effects_are_written_where_they_draw() {
     let mut d = doc(200.0, 100.0);
     let mut square = rect_node(Rect::new(10.0, 40.0, 20.0, 50.0), Color::rgb(1.0, 0.0, 0.0));
-    square.appearance.effects.push(vectorcraft_doc::Effect {
+    square.appearance.effects.push(vectorwaraq_doc::Effect {
         id: "distort.transform".into(),
         params: serde_json::json!({"moveH": 100.0}),
         visible: true,
     });
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Moved".into(), art: Arc::new(square) });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Moved".into(), art: Arc::new(square) });
     add(&mut d, Node::new(NodeId(0), NodeKind::SymbolInstance { symbol: "Moved".into(), xf: Affine::IDENTITY }));
     let out = roundtrip(&d);
     let l = leaves(&out);
@@ -404,8 +404,8 @@ fn a_scaled_nine_slice_instance_keeps_its_corners() {
             Arc::new(rect_node(Rect::new(45.0, 45.0, 55.0, 55.0), Color::rgb(0.0, 0.0, 1.0))),
         ],
     );
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Panel".into(), art: Arc::new(art) });
-    d.set_symbol_nine_slice("Panel", Some(vectorcraft_doc::SymbolNineSlice::default()));
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Panel".into(), art: Arc::new(art) });
+    d.set_symbol_nine_slice("Panel", Some(vectorwaraq_doc::SymbolNineSlice::default()));
     let xf = Affine::translate((20.0, 20.0)) * Affine::scale_non_uniform(2.0, 1.5);
     add(&mut d, Node::new(NodeId(0), NodeKind::SymbolInstance { symbol: "Panel".into(), xf }));
     let out = roundtrip(&d);
@@ -433,14 +433,14 @@ fn leaf_fills(d: &Document) -> Vec<String> {
 }
 
 /// A stained instance is written in the colors the canvas draws it in
-/// ([`vectorcraft_brush::instance_art`]): on its own, with a Transform effect that moves it, inside
+/// ([`vectorwaraq_brush::instance_art`]): on its own, with a Transform effect that moves it, inside
 /// a group, after a dynamic symbol's own fill change, and placed through 9-slice guides. A hidden
 /// fill or one at 0% opacity leaves the art's colors as they are.
 #[test]
 fn a_stained_instance_keeps_its_stain() {
     let blue = Color::rgb8(30, 90, 220);
     let art = || Node::group(NodeId(0), vec![Arc::new(rect_node(Rect::new(0.0, 0.0, 100.0, 100.0), blue))]);
-    let canvas = |n: &Node| leaf_fills_of(&vectorcraft_brush::instance_art(&art(), n));
+    let canvas = |n: &Node| leaf_fills_of(&vectorwaraq_brush::instance_art(&art(), n));
     fn leaf_fills_of(n: &Node) -> Vec<String> {
         let mut d = doc(10.0, 10.0);
         add(&mut d, n.clone());
@@ -448,9 +448,9 @@ fn a_stained_instance_keeps_its_stain() {
     }
     let write = |n: Node, nine_slice: bool| {
         let mut d = doc(300.0, 200.0);
-        d.symbols.push(vectorcraft_doc::Symbol { dynamic: true, name: "Panel".into(), art: Arc::new(art()) });
+        d.symbols.push(vectorwaraq_doc::Symbol { dynamic: true, name: "Panel".into(), art: Arc::new(art()) });
         if nine_slice {
-            d.set_symbol_nine_slice("Panel", Some(vectorcraft_doc::SymbolNineSlice::default()));
+            d.set_symbol_nine_slice("Panel", Some(vectorwaraq_doc::SymbolNineSlice::default()));
         }
         add(&mut d, n);
         leaf_fills(&roundtrip(&d))
@@ -460,7 +460,7 @@ fn a_stained_instance_keeps_its_stain() {
     assert_ne!(want, [blue.to_hex()], "the stain changes the color");
     assert_eq!(write(half.clone(), false), want, "on its own");
     let mut moved = half.clone();
-    moved.appearance.effects.push(vectorcraft_doc::Effect {
+    moved.appearance.effects.push(vectorwaraq_doc::Effect {
         id: "distort.transform".into(),
         params: serde_json::json!({"moveH": 30.0}),
         visible: true,
@@ -472,7 +472,7 @@ fn a_stained_instance_keeps_its_stain() {
     assert_eq!(write(scaled, true), want, "through 9-slice guides");
     let mut changed = half.clone();
     changed.extras_mut().symbol_overrides =
-        vec![vectorcraft_doc::SymbolOverride { path: vec![0], fill: Some(Paint::solid(Color::rgb(0.0, 1.0, 0.0))), ..Default::default() }];
+        vec![vectorwaraq_doc::SymbolOverride { path: vec![0], fill: Some(Paint::solid(Color::rgb(0.0, 1.0, 0.0))), ..Default::default() }];
     let changed_want = canvas(&changed);
     assert_ne!(changed_want, want, "the part's own fill is stained");
     assert_eq!(write(changed, false), changed_want, "after a dynamic symbol's change");
@@ -488,16 +488,16 @@ fn a_stained_instance_keeps_its_stain_when_its_art_has_effects() {
     let blue = Color::rgb8(30, 90, 220);
     let square = rect_node(Rect::new(10.0, 40.0, 20.0, 50.0), blue);
     let half = stained_instance("Moved", Affine::IDENTITY, 0.5, true);
-    let want = vectorcraft_brush::instance_art(&square, &half).appearance.fill_paint().color().unwrap().to_hex();
+    let want = vectorwaraq_brush::instance_art(&square, &half).appearance.fill_paint().color().unwrap().to_hex();
     assert_ne!(want, blue.to_hex(), "the stain changes the color");
     let mut art = square;
-    art.appearance.effects.push(vectorcraft_doc::Effect {
+    art.appearance.effects.push(vectorwaraq_doc::Effect {
         id: "distort.transform".into(),
         params: serde_json::json!({"moveH": 100.0}),
         visible: true,
     });
     let mut d = doc(200.0, 100.0);
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Moved".into(), art: Arc::new(art) });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Moved".into(), art: Arc::new(art) });
     add(&mut d, half);
     let out = roundtrip(&d);
     let l = leaves(&out);
@@ -517,14 +517,14 @@ fn nine_slice_instances_share_one_object_limit_in_an_export() {
         let mut d = doc(300.0, 200.0);
         let leaf = Arc::new(rect_node(Rect::new(0.0, 0.0, 1.0, 1.0), Color::BLACK));
         let inner = Arc::new(Node::group(NodeId(0), vec![leaf; mask_objects]));
-        let mut mask = vectorcraft_doc::OpacityMask::new(Node::group(NodeId(0), vec![inner; mask_objects]), true);
+        let mut mask = vectorwaraq_doc::OpacityMask::new(Node::group(NodeId(0), vec![inner; mask_objects]), true);
         (mask.linked, mask.disabled) = (false, true);
         let gradient = Paint::Gradient(Box::new(GradientPaint::new(Gradient::default())));
         let mut square = Node::path(NodeId(0), shapes::rectangle(Rect::new(0.0, 0.0, 100.0, 100.0)), Appearance::basic(gradient, Paint::None, 0.0));
         square.extras_mut().mask = Some(Box::new(mask));
         let art = Node::group(NodeId(0), vec![Arc::new(square)]);
-        d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Panel".into(), art: Arc::new(art) });
-        d.set_symbol_nine_slice("Panel", Some(vectorcraft_doc::SymbolNineSlice::default()));
+        d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Panel".into(), art: Arc::new(art) });
+        d.set_symbol_nine_slice("Panel", Some(vectorwaraq_doc::SymbolNineSlice::default()));
         for x in [20.0, 40.0] {
             let xf = Affine::translate((x, 20.0)) * Affine::scale_non_uniform(2.0, 1.5);
             add(&mut d, Node::new(NodeId(0), NodeKind::SymbolInstance { symbol: "Panel".into(), xf }));
@@ -580,7 +580,7 @@ fn roundtrip_stroke_params_merge_fill_and_stroke() {
 #[test]
 fn roundtrip_open_path_and_even_odd() {
     let mut d = doc(200.0, 200.0);
-    let mut bp = vectorcraft_geom::BezPath::new();
+    let mut bp = vectorwaraq_geom::BezPath::new();
     bp.move_to((10.0, 10.0));
     bp.curve_to((50.0, 0.0), (80.0, 100.0), (150.0, 60.0));
     add(&mut d, Node::path(NodeId(0), PathData::from_bezpath(&bp), Appearance::basic(Paint::None, Paint::solid(Color::BLACK), 2.0)));
@@ -604,7 +604,7 @@ fn roundtrip_open_path_and_even_odd() {
 trait Exact {
     fn bounding_box_exact(&self) -> Rect;
 }
-impl Exact for vectorcraft_geom::BezPath {
+impl Exact for vectorwaraq_geom::BezPath {
     fn bounding_box_exact(&self) -> Rect {
         kurbo::Shape::bounding_box(self)
     }
@@ -642,9 +642,9 @@ fn gradients_exported_as_shadings_and_reimported() {
 #[test]
 fn smooth_revolve_exports_axial_vector_shading_without_images_and_keeps_the_source_live() {
     let mut d = doc(200.0, 200.0);
-    let bp = vectorcraft_geom::BezPath::from_svg("M100 30 C140 50 140 120 100 160").unwrap();
+    let bp = vectorwaraq_geom::BezPath::from_svg("M100 30 C140 50 140 120 100 160").unwrap();
     let mut n = Node::path(NodeId(0), PathData::from_bezpath(&bp), Appearance::basic(Paint::solid(Color::rgb(0.2, 0.55, 0.9)), Paint::None, 0.0));
-    n.appearance.effects.push(vectorcraft_doc::Effect {
+    n.appearance.effects.push(vectorwaraq_doc::Effect {
         id: "threeD.revolve".into(),
         visible: true,
         params: serde_json::json!({"offset":20,"rotationX":-25,"cap":true,"segments":16}),
@@ -698,7 +698,7 @@ fn objects_outside_artboard_are_culled() {
 
 /// A line from (10, `y`) to (90, `y`).
 fn line(y: f64) -> PathData {
-    let mut bp = vectorcraft_geom::BezPath::new();
+    let mut bp = vectorwaraq_geom::BezPath::new();
     bp.move_to((10.0, y));
     bp.line_to((90.0, y));
     PathData::from_bezpath(&bp)
@@ -854,7 +854,7 @@ fn text_exported_as_outlines() {
     let l = leaves(&r.document);
     assert!(!l.is_empty());
     assert!(l.iter().all(|n| matches!(n.kind, NodeKind::Path { .. })));
-    let b = l.iter().fold(None, |acc, n| vectorcraft_geom::union_opt(acc, n.geometric_bounds())).unwrap();
+    let b = l.iter().fold(None, |acc, n| vectorwaraq_geom::union_opt(acc, n.geometric_bounds())).unwrap();
     assert!(b.x0 >= 9.0 && b.x1 < 120.0 && b.y1 <= 56.0 && b.y0 > 25.0, "{b:?}");
 }
 
@@ -862,9 +862,9 @@ fn text_exported_as_outlines() {
 /// text, else drawn where the glyphs are.
 #[test]
 fn colour_bitmap_glyphs_export_as_images() {
-    use vectorcraft_text::test_fonts::{COLOUR_CHAR, colour_bitmap_family, colour_bitmap_font};
+    use vectorwaraq_text::test_fonts::{COLOUR_CHAR, colour_bitmap_family, colour_bitmap_font};
     for sbix in [true, false] {
-        vectorcraft_text::FontDb::global().add_font(colour_bitmap_font(sbix).unwrap());
+        vectorwaraq_text::FontDb::global().add_font(colour_bitmap_font(sbix).unwrap());
         let mut d = doc(300.0, 100.0);
         let st = CharStyle { font_family: colour_bitmap_family(sbix).into(), size: 24.0, ..CharStyle::default() };
         add(&mut d, Node::new(NodeId(0), NodeKind::Text(Box::new(TextObject::point(Point::new(10.0, 50.0), &format!("{COLOUR_CHAR}F"), st)))));
@@ -892,34 +892,34 @@ fn tiny_png() -> Vec<u8> {
         let __dyn: image::DynamicImage = img.into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| out.extend_from_slice(&__b))
     }
     .unwrap();
@@ -947,17 +947,17 @@ fn image_roundtrip() {
     assert_eq!((im.width, im.height), (4, 2));
     assert!(close(l[0].geometric_bounds().unwrap(), Rect::new(20.0, 30.0, 60.0, 50.0), 0.01), "{:?}", l[0].geometric_bounds());
     let blob = &out.images[&im.key];
-    let decoded = craft_image_codecs::decode(&blob.bytes)
+    let decoded = waraq_image_codecs::decode(&blob.bytes)
         .map(|__cimg| {
             let (__w, __h) = __cimg.dimensions();
             match (__cimg.layout(), __cimg.sample_type()) {
-                (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
                 _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -996,40 +996,40 @@ fn a_pixelated_image_asks_viewers_not_to_smooth_it() {
 
 /// A 4 × 2 red image encoded as `format`, cut short `keep` bytes past the first `tag` in it: its
 /// header reads, and its pixel data can't be decoded.
-fn cut_image(format: craft_image_codecs::Format, tag: &[u8], keep: usize) -> Vec<u8> {
+fn cut_image(format: waraq_image_codecs::Format, tag: &[u8], keep: usize) -> Vec<u8> {
     let mut out = vec![];
     {
         let __dyn: image::DynamicImage = (image::RgbaImage::from_pixel(4, 2, image::Rgba([255, 0, 0, 255]))).into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, format, &craft_image_codecs::EncodeOptions::default()).map(|__b| out.extend_from_slice(&__b))
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, format, &waraq_image_codecs::EncodeOptions::default()).map(|__b| out.extend_from_slice(&__b))
     }
     .unwrap();
     let at = out.windows(tag.len()).position(|w| w == tag).expect("tag");
@@ -1046,10 +1046,10 @@ fn an_image_whose_pixels_cant_be_decoded_is_left_out_with_one_note() {
     let mut d = doc(200.0, 300.0);
     let blobs = [
         ("good", ImageBlob::new("image/png", tiny_png())),
-        ("png", ImageBlob::new("image/png", cut_image(craft_image_codecs::Format::Png, b"IDAT", 4))),
-        ("png2", ImageBlob::new("image/png", cut_image(craft_image_codecs::Format::Png, b"IDAT", 6))),
-        ("gif", ImageBlob::new("image/gif", cut_image(craft_image_codecs::Format::Gif, b"GIF89a", 7))),
-        ("webp", ImageBlob::new("image/webp", cut_image(craft_image_codecs::Format::WebP, b"VP8L", 9))),
+        ("png", ImageBlob::new("image/png", cut_image(waraq_image_codecs::Format::Png, b"IDAT", 4))),
+        ("png2", ImageBlob::new("image/png", cut_image(waraq_image_codecs::Format::Png, b"IDAT", 6))),
+        ("gif", ImageBlob::new("image/gif", cut_image(waraq_image_codecs::Format::Gif, b"GIF89a", 7))),
+        ("webp", ImageBlob::new("image/webp", cut_image(waraq_image_codecs::Format::WebP, b"VP8L", 9))),
     ];
     for (i, (key, blob)) in blobs.into_iter().enumerate() {
         d.images.insert(key.into(), blob);
@@ -1093,7 +1093,7 @@ fn a_group_transform_effect_exports_its_image_copies() {
     let mut square = rect_node(Rect::new(20.0, 60.0, 30.0, 70.0), Color::BLACK);
     square.id = d.alloc_id();
     let mut g = Node::group(NodeId(0), vec![Arc::new(square), image]);
-    g.appearance.effects.push(vectorcraft_doc::Effect {
+    g.appearance.effects.push(vectorwaraq_doc::Effect {
         id: "distort.transform".into(),
         params: serde_json::json!({"moveH": 50, "copies": 2}),
         visible: true,
@@ -1290,14 +1290,14 @@ fn stroke_alignment_and_arrowheads_export() {
         shapes::rectangle(Rect::new(20.0, 20.0, 120.0, 120.0)),
         Appearance::basic(Paint::None, Paint::solid(Color::BLACK), 6.0),
     );
-    p.appearance.stroke_mut().unwrap().align = vectorcraft_doc::StrokeAlign::Inside;
+    p.appearance.stroke_mut().unwrap().align = vectorwaraq_doc::StrokeAlign::Inside;
     add(&mut d, p);
     let mut line = Node::path(
         NodeId(0),
         shapes::line(Point::new(10.0, 150.0), Point::new(150.0, 150.0)),
         Appearance::basic(Paint::None, Paint::solid(Color::BLACK), 2.0),
     );
-    line.appearance.stroke_mut().unwrap().end_arrow = Some(vectorcraft_doc::Arrowhead::Triangle);
+    line.appearance.stroke_mut().unwrap().end_arrow = Some(vectorwaraq_doc::Arrowhead::Triangle);
     add(&mut d, line);
     let r = export_with_report(&d, &PdfOptions::default()).unwrap();
     let out = import(&r.bytes).unwrap();
@@ -1349,7 +1349,7 @@ fn opacity_mask_exports_as_luminosity_soft_mask() {
     let mut d = doc(100.0, 100.0);
     let mut n = rect_node(Rect::new(10.0, 10.0, 90.0, 90.0), Color::rgb(1.0, 0.0, 0.0));
     let art = rect_node(Rect::new(10.0, 10.0, 50.0, 90.0), Color::WHITE);
-    n.extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new(art, true)));
+    n.extras_mut().mask = Some(Box::new(vectorwaraq_doc::OpacityMask::new(art, true)));
     add(&mut d, n);
     let bytes = export(&d, &PdfOptions::uncompressed()).unwrap();
     let text = String::from_utf8_lossy(&bytes);
@@ -1378,11 +1378,11 @@ fn image_mask_report(colorized: bool, available: bool, nested: bool, unwritable:
     }
     if nested {
         let mut outer_art = rect_node(Rect::new(10.0, 10.0, 50.0, 30.0), Color::WHITE);
-        outer_art.extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new(art, false)));
+        outer_art.extras_mut().mask = Some(Box::new(vectorwaraq_doc::OpacityMask::new(art, false)));
         art = outer_art;
     }
     let mut masked = rect_node(Rect::new(10.0, 10.0, 50.0, 30.0), Color::rgb(1.0, 0.0, 0.0));
-    masked.extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new(art, false)));
+    masked.extras_mut().mask = Some(Box::new(vectorwaraq_doc::OpacityMask::new(art, false)));
     add(&mut d, masked);
     add(&mut d, rect_node(Rect::new(60.0, 60.0, 80.0, 80.0), Color::BLACK));
     let report = export_with_report(&d, &PdfOptions::uncompressed()).expect("export");
@@ -1488,7 +1488,7 @@ fn the_catalog_gives_the_document_language() {
 /// recursion, with no cap: a stack overflow), and those of real files are read.
 #[test]
 fn functions_and_colour_spaces_built_on_themselves_are_refused() {
-    use vectorcraft_testkit::pdf::{PdfPage, first_extra, pdf_with};
+    use vectorwaraq_testkit::pdf::{PdfPage, first_extra, pdf_with};
     let first = first_extra(1);
     let (me, next) = (format!("{first} 0 R"), format!("{} 0 R", first + 1));
     let shaded = PdfPage {
@@ -1538,7 +1538,7 @@ fn functions_and_colour_spaces_built_on_themselves_are_refused() {
 /// whose shading has a plain function is read, and one whose function stitches itself is refused.
 #[test]
 fn dictionary_values_the_reader_cannot_parse_are_skipped() {
-    use vectorcraft_testkit::pdf::{PdfPage, first_extra, pdf_with};
+    use vectorwaraq_testkit::pdf::{PdfPage, first_extra, pdf_with};
     let me = format!("{} 0 R", first_extra(1));
     let shaded = PdfPage {
         resources: format!("/Shading << /S << /ShadingType 2 /ColorSpace /DeviceRGB /Coords [0 0 100 0] /Function {me} >> >>"),
@@ -1587,7 +1587,7 @@ fn dithered_gradient_fills_export_as_images_and_strokes_as_shadings() {
 #[test]
 fn perceptual_gradients_export_as_images_and_classic_ones_as_shadings() {
     let grad = |method| Paint::Gradient(Box::new(GradientPaint::new(Gradient { method, ..Default::default() })));
-    let p = grad(vectorcraft_color::GradientMethod::Perceptual);
+    let p = grad(vectorwaraq_color::GradientMethod::Perceptual);
     let shape = shapes::rectangle(Rect::new(10.0, 10.0, 110.0, 60.0));
     let mut d = doc(200.0, 100.0);
     d.raster_effects_ppi = 144.0;
@@ -1598,13 +1598,13 @@ fn perceptual_gradients_export_as_images_and_classic_ones_as_shadings() {
     assert!(!pdf.contains("/ShadingType2"), "no shading");
     let mut along = Appearance::basic(Paint::None, p, 4.0);
     if let Some(AppearanceItem::Stroke(st)) = along.items.get_mut(1) {
-        st.gradient_mode = vectorcraft_doc::StrokeGradientMode::Along;
+        st.gradient_mode = vectorwaraq_doc::StrokeGradientMode::Along;
     }
     let mut a = doc(200.0, 100.0);
     add(&mut a, Node::path(NodeId(0), shape.clone(), along));
     let pdf = uncompressed(&a).replace(' ', "");
     assert!(!pdf.contains("/Subtype/Image") && pdf.contains("/ShadingType2"), "along the stroke: slices");
-    let c = grad(vectorcraft_color::GradientMethod::Classic);
+    let c = grad(vectorwaraq_color::GradientMethod::Classic);
     let mut plain = doc(200.0, 100.0);
     add(&mut plain, Node::path(NodeId(0), shape, Appearance::basic(c.clone(), c, 4.0)));
     let pdf = uncompressed(&plain).replace(' ', "");
@@ -1618,7 +1618,7 @@ fn dithered_perceptual_gradients_export_as_images_with_noise_on_the_fill() {
     let grad = |dither| {
         Paint::Gradient(Box::new(GradientPaint::new(Gradient {
             dither,
-            method: vectorcraft_color::GradientMethod::Perceptual,
+            method: vectorwaraq_color::GradientMethod::Perceptual,
             ..Default::default()
         })))
     };
@@ -1642,9 +1642,9 @@ fn dithered_perceptual_gradients_export_as_images_with_noise_on_the_fill() {
 /// the fill); outlined, as vector art, a sweep glyph as an image.
 #[test]
 fn colr_glyphs_export_as_vector_art() {
-    use vectorcraft_text::test_fonts::{COLOUR_CHAR, COLR_SWEEP_CHAR, colr_family, colr_font};
+    use vectorwaraq_text::test_fonts::{COLOUR_CHAR, COLR_SWEEP_CHAR, colr_family, colr_font};
     for v1 in [false, true] {
-        vectorcraft_text::FontDb::global().add_font(colr_font(v1).unwrap());
+        vectorwaraq_text::FontDb::global().add_font(colr_font(v1).unwrap());
     }
     let page = |v1: bool, ch: char, outline_text: bool| {
         let mut d = doc(300.0, 100.0);

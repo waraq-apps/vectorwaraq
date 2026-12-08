@@ -3,7 +3,7 @@
 //! (`dialogs::command`). Color Mask's opens the same dialog on the selected image's mask settings
 //! (the command's report, see `menus::invoke`), or the defaults for an image without one.
 
-use craft::menu::Node;
+use waraq::menu::Node;
 use serde_json::json;
 
 use crate::menus::cp;

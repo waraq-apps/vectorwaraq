@@ -1,5 +1,5 @@
 use super::*;
-use vectorcraft_geom::SubPath;
+use vectorwaraq_geom::SubPath;
 
 fn square(x: f64) -> PathData {
     PathData::single(SubPath::polyline(&[Point::new(x, 0.0), Point::new(x + 10.0, 0.0), Point::new(x + 10.0, 10.0), Point::new(x, 10.0)], true))
@@ -51,7 +51,7 @@ fn targets_are_selected_paths_in_paint_order() {
 #[test]
 fn objects_round_trip_through_the_json_model() {
     let (mut d, ids, _) = doc();
-    let mut g = vectorcraft_color::GradientPaint::new(vectorcraft_color::Gradient::default());
+    let mut g = vectorwaraq_color::GradientPaint::new(vectorwaraq_color::Gradient::default());
     g.gradient.stops[0].swatch = Some("White".into());
     d.node_mut(ids[0]).unwrap().appearance.set_stroke(Paint::Gradient(Box::new(g)));
     let input: Value = serde_json::from_slice(&encode_input(&d, &ids)).unwrap();
@@ -74,8 +74,8 @@ fn a_mirrored_conic_keeps_its_sign_through_a_plug_in() {
     let (d, ids, _) = doc();
     let a = ids[0].0;
     let fill = |kind: &str, aspect: f64| {
-        let mut g = vectorcraft_color::GradientPaint::new(vectorcraft_color::Gradient::default());
-        g.geom = Some(vectorcraft_color::GradientGeom { start: Point::new(0.0, 0.0), end: Point::new(10.0, 0.0), aspect, focal: None });
+        let mut g = vectorwaraq_color::GradientPaint::new(vectorwaraq_color::Gradient::default());
+        g.geom = Some(vectorwaraq_color::GradientGeom { start: Point::new(0.0, 0.0), end: Point::new(10.0, 0.0), aspect, focal: None });
         let mut p = serde_json::to_value(Paint::Gradient(Box::new(g))).unwrap();
         p["gradient"]["kind"] = json!(kind);
         p
@@ -97,8 +97,8 @@ fn only_a_radial_keeps_a_focal_point_through_a_plug_in() {
     let a = ids[0].0;
     let focal = Point::new(3.0, 1.0);
     for (kind, want) in [("Conic", None), ("Diamond", None), ("Radial", Some(focal))] {
-        let mut g = vectorcraft_color::GradientPaint::new(vectorcraft_color::Gradient::default());
-        g.geom = Some(vectorcraft_color::GradientGeom { start: Point::new(0.0, 0.0), end: Point::new(10.0, 0.0), aspect: 1.0, focal: Some(focal) });
+        let mut g = vectorwaraq_color::GradientPaint::new(vectorwaraq_color::Gradient::default());
+        g.geom = Some(vectorwaraq_color::GradientGeom { start: Point::new(0.0, 0.0), end: Point::new(10.0, 0.0), aspect: 1.0, focal: Some(focal) });
         let mut p = serde_json::to_value(Paint::Gradient(Box::new(g))).unwrap();
         p["gradient"]["kind"] = json!(kind);
         let mut d = d.clone();
@@ -114,7 +114,7 @@ fn only_a_radial_keeps_a_focal_point_through_a_plug_in() {
 /// and a stop without plates are kept.
 #[test]
 fn gradient_stop_plates_are_clamped_through_a_plug_in() {
-    use vectorcraft_color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_color::{Gradient, GradientKind, GradientPaint, GradientStop};
     let (_, ids, _) = doc();
     let stops = vec![GradientStop::new(0.0, Color::WHITE), GradientStop::new(0.5, Color::gray(0.5)), GradientStop::new(1.0, Color::BLACK)];
     let mut p = serde_json::to_value(Paint::Gradient(Box::new(GradientPaint::new(Gradient::new(GradientKind::Linear, stops))))).unwrap();
@@ -136,7 +136,7 @@ fn gradient_stop_plates_are_clamped_through_a_plug_in() {
 /// A gradient linked to a gradient swatch, whose first stop is linked to a spot swatch at a tint
 /// with process plates.
 fn spot_gradient(color: Color) -> Paint {
-    use vectorcraft_color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_color::{Gradient, GradientKind, GradientPaint, GradientStop};
     let mut spot = GradientStop::new(0.0, color);
     spot.midpoint = 0.3;
     spot.opacity = 0.75;
@@ -196,13 +196,13 @@ fn plates_that_are_not_finite_are_in_range() {
 fn an_unchanged_path_stays_a_live_shape() {
     let (mut d, ids, _) = doc();
     let a = ids[0];
-    let live = vectorcraft_doc::LiveShape::Rectangle {
+    let live = vectorwaraq_doc::LiveShape::Rectangle {
         w: 10.0,
         h: 10.0,
         radii: [0.0; 4],
         radii_relative: false,
         kinds: Default::default(),
-        xf: vectorcraft_geom::Affine::IDENTITY,
+        xf: vectorwaraq_geom::Affine::IDENTITY,
     };
     if let Some(NodeKind::Path { live: l, .. }) = d.node_mut(a).map(|n| &mut n.kind) {
         *l = Some(Box::new(live));
@@ -456,18 +456,18 @@ fn png(w: u32, h: u32) -> Vec<u8> {
             data.extend_from_slice(&[(x * 100) as u8, (y * 7) as u8, 30, 128]);
         }
     }
-    let img = craft_image_codecs::Image::from_raw(w, h, craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, data).unwrap();
-    craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap()
+    let img = waraq_image_codecs::Image::from_raw(w, h, waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, data).unwrap();
+    waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap()
 }
 
 /// An image object `w` × `h` pixels showing blob `key`, linked to `link`.
 fn image_node(d: &mut Document, key: &str, (w, h): (u32, u32), link: Option<&str>) -> Node {
-    let im = vectorcraft_doc::ImageObject {
+    let im = vectorwaraq_doc::ImageObject {
         key: key.into(),
         width: w,
         height: h,
         xf: Affine::new([2.0, 0.0, 0.0, 2.0, 40.0, 60.0]),
-        link: link.map(vectorcraft_doc::LinkInfo::new),
+        link: link.map(vectorwaraq_doc::LinkInfo::new),
         placement: Default::default(),
         pixels: None,
     };
@@ -478,7 +478,7 @@ fn image_node(d: &mut Document, key: &str, (w, h): (u32, u32), link: Option<&str
 /// linked image "L", an instance "S" of symbol "Star" and an instance "G" of a symbol the document
 /// doesn't have. Returns those five too.
 fn mixed() -> (Document, Vec<NodeId>, NodeId, [NodeId; 5]) {
-    use vectorcraft_doc::{CharStyle, ParaStyle, Symbol, TextObject};
+    use vectorwaraq_doc::{CharStyle, ParaStyle, Symbol, TextObject};
     let (mut d, ids, layer) = doc();
     let mut t = TextObject::point(Point::new(5.0, 50.0), "Hi\nthere", CharStyle::default());
     t.set_paragraph_styles(vec![ParaStyle::default(), ParaStyle { space_before: 6.0, ..Default::default() }]);
@@ -530,7 +530,7 @@ fn legacy_filter_input_bytes_are_unchanged() {
 /// kind and transform; type past [`MAX_INPUT_TEXT`] or [`MAX_INPUT_RUNS`] comes without text.
 #[test]
 fn declared_type_input_has_bounded_runs_and_paragraph_styles() {
-    use vectorcraft_doc::{CharStyle, ParaStyle, TextRun};
+    use vectorwaraq_doc::{CharStyle, ParaStyle, TextRun};
     let (mut d, _, _, [text, ..]) = mixed();
     let o = encode_read_only(&d, d.node(text).unwrap()).unwrap();
     assert_eq!((&o["type"], &o["name"], &o["truncated"]), (&json!("type"), &json!("T"), &json!(false)));
@@ -572,7 +572,7 @@ fn declared_embedded_and_linked_images_have_distinct_metadata_and_pixel_omission
     let e = encode_read_only(&d, d.node(embedded).unwrap()).unwrap();
     assert_eq!((&e["type"], &e["pixelSize"], &e["colorMode"]), (&json!("image"), &json!([2, 1]), &json!("rgb")));
     assert_eq!((&e["linked"], &e["pixelsOmitted"], &e["transform"]), (&json!(false), &json!(false), &json!([2.0, 0.0, 0.0, 2.0, 40.0, 60.0])));
-    let pixels = craft_vectorcraft_format::base64::decode(e["pixelsBase64"].as_str().unwrap()).unwrap();
+    let pixels = waraq_vectorwaraq_format::base64::decode(e["pixelsBase64"].as_str().unwrap()).unwrap();
     assert_eq!(pixels, [0, 0, 30, 128, 100, 0, 30, 128], "straight RGBA, row by row");
     let l = encode_read_only(&d, d.node(linked).unwrap()).unwrap();
     assert_eq!((&l["linked"], &l["pixelsOmitted"], &l["pixelSize"]), (&json!(true), &json!(true), &json!([4, 4])));
@@ -594,10 +594,10 @@ fn declared_embedded_and_linked_images_have_distinct_metadata_and_pixel_omission
     let id = d.insert(Some(layer), usize::MAX, n).unwrap();
     assert_eq!(encode_read_only(&d, d.node(id).unwrap()).unwrap()["pixelsOmitted"], json!(true), "too large to count");
     // Gray pixels, and data that isn't an image.
-    let gray = craft_image_codecs::encode(
-        &craft_image_codecs::Image::from_raw(2, 2, craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, vec![90; 4]).unwrap(),
-        craft_image_codecs::Format::Png,
-        &craft_image_codecs::EncodeOptions::default(),
+    let gray = waraq_image_codecs::encode(
+        &waraq_image_codecs::Image::from_raw(2, 2, waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, vec![90; 4]).unwrap(),
+        waraq_image_codecs::Format::Png,
+        &waraq_image_codecs::EncodeOptions::default(),
     )
     .unwrap();
     for (blob, mode) in [(ImageBlob::png(gray), "gray"), (ImageBlob::png(b"not an image".to_vec()), "unknown")] {
@@ -619,7 +619,7 @@ fn a_distorted_image_comes_with_its_corners() {
     assert_eq!(e["corners"], json!([[40.0, 60.0], [42.0, 60.0], [44.0, 62.0], [40.0, 62.0]]));
     assert_ne!(e["transform"], json!([2.0, 0.0, 0.0, 2.0, 40.0, 60.0]));
     // The transform is the affine map nearest the corners, the one that matches them at the middle.
-    let near = vectorcraft_doc::image_quad::nearest_affine(d.node(embedded).unwrap()).unwrap().as_coeffs();
+    let near = vectorwaraq_doc::image_quad::nearest_affine(d.node(embedded).unwrap()).unwrap().as_coeffs();
     let got: Vec<f64> = e["transform"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
     assert!(got.len() == 6 && got.iter().zip(near).all(|(a, b)| (a - b).abs() < 1e-9), "{got:?} against {near:?}");
     let plain = encode_read_only(&d, d.node(linked).unwrap()).unwrap();
@@ -630,15 +630,15 @@ fn a_distorted_image_comes_with_its_corners() {
 /// ink alone is the profile's black, not RGB black.
 #[test]
 fn cmyk_image_pixels_go_through_the_working_cmyk_profile() {
-    use vectorcraft_color::cms::{self, lab};
+    use vectorwaraq_color::cms::{self, lab};
     let (mut d, _, layer, _) = mixed();
-    let inks = vectorcraft_doc::cmyk::Inks::new(2, 1, vec![0, 0, 0, 255, 0, 0, 0, 0]).unwrap();
+    let inks = vectorwaraq_doc::cmyk::Inks::new(2, 1, vec![0, 0, 0, 255, 0, 0, 0, 0]).unwrap();
     d.images.insert("k".into(), ImageBlob::cmyk_tiff(&inks).unwrap());
     let n = image_node(&mut d, "k", (2, 1), None);
     let id = d.insert(Some(layer), usize::MAX, n).unwrap();
     let o = encode_read_only(&d, d.node(id).unwrap()).unwrap();
     assert_eq!((&o["colorMode"], &o["pixelsOmitted"]), (&json!("cmyk"), &json!(false)));
-    let pixels = craft_vectorcraft_format::base64::decode(o["pixelsBase64"].as_str().unwrap()).unwrap();
+    let pixels = waraq_vectorwaraq_format::base64::decode(o["pixelsBase64"].as_str().unwrap()).unwrap();
     let shown = |c: [f32; 4]| lab::xyz_to_srgb(lab::lab_to_xyz(cms::active().cmyk_display_lab(c))).map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8);
     let ([r, g, b], [r2, g2, b2]) = (shown([0.0, 0.0, 0.0, 1.0]), shown([0.0; 4]));
     assert_eq!(pixels, [r, g, b, 255, r2, g2, b2, 255]);
@@ -688,7 +688,7 @@ fn images_fill_the_pixel_total_and_the_next_is_omitted() {
 /// doesn't fit comes with `truncated` and what it leaves still goes to the type after it.
 #[test]
 fn type_fills_the_text_total_and_what_follows_is_truncated() {
-    use vectorcraft_doc::{CharStyle, TextObject};
+    use vectorwaraq_doc::{CharStyle, TextObject};
     let (mut d, _, layer, _) = mixed();
     let place = |d: &mut Document, len: usize| {
         let t = TextObject::point(Point::new(0.0, 0.0), &"x".repeat(len), CharStyle::default());
@@ -719,7 +719,7 @@ fn type_fills_the_text_total_and_what_follows_is_truncated() {
 
 /// A CMYK TIFF `w` × `h` pixels of no ink.
 fn cmyk_blob(w: u32, h: u32) -> ImageBlob {
-    let inks = vectorcraft_doc::cmyk::Inks::new(w, h, vec![0; (w * h * 4) as usize]).unwrap();
+    let inks = vectorwaraq_doc::cmyk::Inks::new(w, h, vec![0; (w * h * 4) as usize]).unwrap();
     ImageBlob::cmyk_tiff(&inks).unwrap()
 }
 
@@ -797,7 +797,7 @@ fn an_image_that_fails_to_decode_takes_from_the_total() {
 /// the paragraph is one paragraph style.
 #[test]
 fn runs_in_one_paragraph_keep_their_own_leading() {
-    use vectorcraft_doc::{CharStyle, TextObject, TextRun};
+    use vectorwaraq_doc::{CharStyle, TextObject, TextRun};
     let (mut d, _, layer, _) = mixed();
     let mut t = TextObject::point(Point::new(0.0, 0.0), "", CharStyle::default());
     let leading = CharStyle { leading: Some(14.0), ..CharStyle::default() };
@@ -843,7 +843,7 @@ fn read_only_objects_are_read_from_their_place_in_the_input_and_fail_closed() {
 fn a_path_nested_past_the_json_reader_beside_a_read_only_object_passes_the_check() {
     let (mut d, ids, _, [text, ..]) = mixed();
     let params = (0..200).fold(json!(1), |inner, _| json!([inner]));
-    d.node_mut(ids[0]).unwrap().appearance.effects.push(vectorcraft_doc::Effect { id: "x".into(), params, visible: true });
+    d.node_mut(ids[0]).unwrap().appearance.effects.push(vectorwaraq_doc::Effect { id: "x".into(), params, visible: true });
     let (bytes, read_only) = encode_input_with(&d, &[ids[0], text], &[InputKind::Type], usize::MAX).unwrap();
     assert!(serde_json::from_slice::<Value>(&bytes).is_err(), "the input is deeper than the reader goes");
     let echo = serde_json::from_slice::<Value>(&bytes[read_only[&text].clone()]).unwrap();
@@ -921,7 +921,7 @@ fn object_fields_count_toward_the_input_capacity() {
 /// it comes with `truncated`, not a limit.
 #[test]
 fn fractional_colors_count_as_the_input_writes_them() {
-    use vectorcraft_doc::{CharStyle, TextObject};
+    use vectorwaraq_doc::{CharStyle, TextObject};
     let (mut d, ids, layer, _) = mixed();
     let style = CharStyle { fill: Paint::solid(Color::rgb(0.1, 0.2, 0.3)), ..CharStyle::default() };
     let t = Node::new(d.alloc_id(), NodeKind::Text(Box::new(TextObject::point(Point::new(0.0, 0.0), "Hi", style))));
@@ -1165,7 +1165,7 @@ fn read_only_kind_field_and_omission_refuse() {
 fn writable() -> (Document, Vec<NodeId>, Vec<u8>, ReadOnlySpans, [NodeId; 5]) {
     let (mut d, _, layer, extra) = mixed();
     let art = Arc::new(Node::path(d.alloc_id(), square(5.0), Appearance::default()));
-    d.symbols.push(vectorcraft_doc::Symbol { name: "Moon".into(), art, dynamic: false });
+    d.symbols.push(vectorwaraq_doc::Symbol { name: "Moon".into(), art, dynamic: false });
     let targets = filter_targets_with(&d, &[layer], &InputKind::ALL);
     let (bytes, read_only) = encode_input_with(&d, &targets, &InputKind::ALL, usize::MAX).unwrap();
     (d, targets, bytes, read_only, extra)
@@ -1190,7 +1190,7 @@ fn write_out(
 /// exact echo, `{"id": …}` alone and fields given as they were (numbers by value) change nothing.
 #[test]
 fn writable_kinds_take_type_runs_image_placement_and_instance_symbols() {
-    use vectorcraft_doc::{CharStyle, ParaStyle};
+    use vectorwaraq_doc::{CharStyle, ParaStyle};
     let (mut d, targets, bytes, read_only, [text, embedded, linked, star, ghost]) = writable();
     let before = d.clone();
     let all = &InputKind::ALL;
@@ -1256,7 +1256,7 @@ fn writable_kinds_take_type_runs_image_placement_and_instance_symbols() {
 /// anything changes.
 #[test]
 fn bad_writes_are_refused_naming_the_object_and_the_field() {
-    use vectorcraft_doc::CharStyle;
+    use vectorwaraq_doc::CharStyle;
     let (d, targets, bytes, read_only, [text, embedded, linked, star, ghost]) = writable();
     let input: Value = serde_json::from_slice(&bytes).unwrap();
     let at = |id: NodeId| input["objects"].as_array().unwrap().iter().position(|o| o["id"] == json!(id.0)).unwrap();
@@ -1398,7 +1398,7 @@ fn bad_writes_are_refused_naming_the_object_and_the_field() {
 /// keeps its text, though it can still move.
 #[test]
 fn written_text_is_held_to_the_input_limits_and_truncated_type_keeps_its_text() {
-    use vectorcraft_doc::{CharStyle, TextObject};
+    use vectorwaraq_doc::{CharStyle, TextObject};
     let (mut d, _, layer, [text, ..]) = mixed();
     let long = Node::new(
         d.alloc_id(),
@@ -1442,7 +1442,7 @@ fn written_text_is_held_to_the_input_limits_and_truncated_type_keeps_its_text() 
 /// around it can change, and adding, removing or changing one is refused.
 #[test]
 fn inline_graphics_in_written_type_stay_as_they_were() {
-    use vectorcraft_doc::{CharStyle, InlineArt, TextObject, TextRun};
+    use vectorwaraq_doc::{CharStyle, InlineArt, TextObject, TextRun};
     let (mut d, _, layer, _) = mixed();
     let mut t = TextObject::point(Point::new(0.0, 0.0), "A", CharStyle::default());
     t.runs = vec![
@@ -1485,7 +1485,7 @@ fn inline_graphics_in_written_type_stay_as_they_were() {
 /// two paragraphs keeps the first one's style.
 #[test]
 fn written_runs_without_paragraphs_keep_each_paragraph_s_style() {
-    use vectorcraft_doc::{CharStyle, Justify, ParaStyle, TextObject};
+    use vectorwaraq_doc::{CharStyle, Justify, ParaStyle, TextObject};
     let (mut d, _, layer, _) = mixed();
     let mut t = TextObject::point(Point::new(0.0, 0.0), "A\nB\nC", CharStyle::default());
     let styled = |justify| ParaStyle { justify, ..ParaStyle::default() };
@@ -1519,8 +1519,8 @@ fn written_runs_without_paragraphs_keep_each_paragraph_s_style() {
 /// the numbered paragraph keeps it.
 #[test]
 fn written_runs_give_an_added_paragraph_no_list_number() {
-    use vectorcraft_doc::text::ParaList;
-    use vectorcraft_doc::{CharStyle, ParaStyle, TextObject};
+    use vectorwaraq_doc::text::ParaList;
+    use vectorwaraq_doc::{CharStyle, ParaStyle, TextObject};
     let (mut d, _, layer, _) = mixed();
     let mut t = TextObject::point(Point::new(0.0, 0.0), "A\nB", CharStyle::default());
     let numbered = ParaStyle { list: Some(ParaList { start: Some(5), ..ParaList::default() }), ..ParaStyle::default() };
@@ -1539,7 +1539,7 @@ fn written_runs_give_an_added_paragraph_no_list_number() {
 /// Past 262,144 pairs of old and new paragraphs to compare, the paragraphs are paired in order.
 #[test]
 fn written_runs_pair_paragraphs_in_order_past_the_compare_limit() {
-    use vectorcraft_doc::{CharStyle, Justify, ParaStyle, TextObject};
+    use vectorwaraq_doc::{CharStyle, Justify, ParaStyle, TextObject};
     let (mut d, _, layer, _) = mixed();
     let paras: Vec<String> = (0..600).map(|i| format!("p{i}")).collect();
     let mut t = TextObject::point(Point::new(0.0, 0.0), &paras.join("\n"), CharStyle::default());
@@ -1567,7 +1567,7 @@ fn written_runs_pair_paragraphs_in_order_past_the_compare_limit() {
 /// name, takes the document's characters.
 #[test]
 fn written_style_numbers_are_checked_even_in_a_style_the_type_has() {
-    use vectorcraft_doc::{CharStyle, KinsokuSet, ParaStyle, TabAlign, TabStop, TextObject};
+    use vectorwaraq_doc::{CharStyle, KinsokuSet, ParaStyle, TabAlign, TabStop, TextObject};
     let (mut d, _, layer, _) = mixed();
     d.kinsoku_sets.push(KinsokuSet { name: "Mine".into(), cannot_start: vec!['、'], ..KinsokuSet::default() });
     let stop = TabStop { position: 10.0, align: TabAlign::Left, leader: String::new(), align_on: '.' };
@@ -1579,13 +1579,13 @@ fn written_style_numbers_are_checked_even_in_a_style_the_type_has() {
         ("tracking", CharStyle { tracking: -5000.0, ..CharStyle::default() }, "style.tracking: `tracking` must be from -1000 to 10000"),
         ("aki", CharStyle { aki_left: 2000.0, ..CharStyle::default() }, "style.akiLeft: `akiLeft` must be from 0 to 1000"),
     ];
-    let hard = |set: KinsokuSet| ParaStyle { kinsoku: vectorcraft_doc::Kinsoku::Hard, kinsoku_set: Some(Arc::new(set)), ..ParaStyle::default() };
+    let hard = |set: KinsokuSet| ParaStyle { kinsoku: vectorwaraq_doc::Kinsoku::Hard, kinsoku_set: Some(Arc::new(set)), ..ParaStyle::default() };
     let bad_paras: [(&str, ParaStyle, &str); 4] = [
         ("100000 tabs", ParaStyle { tabs: vec![stop.clone(); 100_000], ..ParaStyle::default() }, "paragraphs[0].tabs: at most 256 tab stops"),
         ("indent", ParaStyle { left_indent: 1e9, ..ParaStyle::default() }, "paragraphs[0].left_indent: `left_indent` must be from -1296 to 1296"),
         (
             "hyphenation",
-            ParaStyle { hyphenation: vectorcraft_doc::HyphenationOptions { after_first: 0, ..Default::default() }, ..ParaStyle::default() },
+            ParaStyle { hyphenation: vectorwaraq_doc::HyphenationOptions { after_first: 0, ..Default::default() }, ..ParaStyle::default() },
             "paragraphs[0].hyphenation.after_first",
         ),
         ("unknown kinsoku set", hard(outside.clone()), "paragraphs[0].kinsoku_set: the document has no Kinsoku set named 'Elsewhere'"),
@@ -1595,7 +1595,7 @@ fn written_style_numbers_are_checked_even_in_a_style_the_type_has() {
     let run = |id: NodeId, own: bool, bad: &CharStyle| {
         let mut t = TextObject::point(Point::new(0.0, 0.0), "A\nB", CharStyle::default());
         if own {
-            t.runs = vec![vectorcraft_doc::TextRun::new("A\n", bad.clone()), vectorcraft_doc::TextRun::new("B", CharStyle::default())];
+            t.runs = vec![vectorwaraq_doc::TextRun::new("A\n", bad.clone()), vectorwaraq_doc::TextRun::new("B", CharStyle::default())];
         }
         let mut doc = d.clone();
         let n = Node::new(id, NodeKind::Text(Box::new(t)));
@@ -1620,7 +1620,7 @@ fn written_style_numbers_are_checked_even_in_a_style_the_type_has() {
         let runs = json!([{"text": "A\n", "style": bad}, {"text": "Be", "style": CharStyle::default()}]);
         check(&doc, id, json!({"text": {"runs": runs}}), says, &format!("{what}, a style the type has"));
     }
-    let centered = ParaStyle { justify: vectorcraft_doc::Justify::Center, ..ParaStyle::default() };
+    let centered = ParaStyle { justify: vectorwaraq_doc::Justify::Center, ..ParaStyle::default() };
     for (what, bad, says) in &bad_paras {
         let (doc, id) = run(fresh, false, &CharStyle::default());
         check(&doc, id, json!({"text": {"paragraphs": [bad, ParaStyle::default()]}}), says, what);

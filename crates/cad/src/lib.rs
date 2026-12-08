@@ -1,5 +1,5 @@
-//! CAD interchange: a DXF writer (versions R12 to 2018) on `craft_dxf::drawing` and a reader on
-//! `craft_dxf::model`, and an HP-GL/2 plot file reader and writer.
+//! CAD interchange: a DXF writer (versions R12 to 2018) on `waraq_dxf::drawing` and a reader on
+//! `waraq_dxf::model`, and an HP-GL/2 plot file reader and writer.
 //!
 //! [`export`] writes the visible art of a document into one DXF drawing: each layer becomes a DXF
 //! layer (hidden ones switched off, locked ones locked, non-printing ones not plotted), paths
@@ -19,10 +19,10 @@
 //! [`hpgl::import`] reads an HP-GL plotter file, and [`hpgl::export`] writes one: see [`hpgl`].
 //!
 //! - `aci`: the 256-colour index palette and the nearest index of a colour.
-//! - The ASCII file around those entities is written by `craft_dxf::drawing`.
+//! - The ASCII file around those entities is written by `waraq_dxf::drawing`.
 //! - `scene`: the document walk that turns objects into entities.
 //! - `import`: the reader, entities to art, blocks to symbols.
-//! - `dwg`: DWG drawings converted to DXF by craft-dwg, in a child process on desktop builds.
+//! - `dwg`: DWG drawings converted to DXF by waraq-dwg, in a child process on desktop builds.
 //! - `hpgl`: the HP-GL reader, the pen's moves to paths, and the writer, paths to pen moves.
 #![doc(test(attr(deny(unsafe_code))))]
 
@@ -34,8 +34,8 @@ pub mod hpgl;
 pub mod import;
 mod scene;
 
-use vectorcraft_doc::{Document, Unit};
-use vectorcraft_geom::Rect;
+use vectorwaraq_doc::{Document, Unit};
+use vectorwaraq_geom::Rect;
 
 pub use aci::{aci_rgb, nearest_aci};
 pub use dwg::is_dwg;
@@ -150,7 +150,7 @@ impl DxfVersion {
     }
 }
 
-impl From<DxfVersion> for craft_dxf::drawing::Format {
+impl From<DxfVersion> for waraq_dxf::drawing::Format {
     fn from(v: DxfVersion) -> Self {
         match v {
             DxfVersion::R12 => Self::R12,
@@ -465,8 +465,8 @@ pub fn export_drawings(doc: &Document, opts: &DxfOptions, drawings: &[(Rect, boo
 /// nothing changes.
 fn bake_for_drawings(doc: &Document) -> Option<Document> {
     // Symbols' art is placed without clipping, as the scene places it.
-    let layers = vectorcraft_effects::WrittenLayers { hidden: true, non_printing: true, hidden_objects: false };
-    vectorcraft_effects::bake_document_placing_symbols(doc, false, layers)
+    let layers = vectorwaraq_effects::WrittenLayers { hidden: true, non_printing: true, hidden_objects: false };
+    vectorwaraq_effects::bake_document_placing_symbols(doc, false, layers)
 }
 
 /// [`export_drawings`] with `bake` applying the live effects.

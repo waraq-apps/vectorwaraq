@@ -2,17 +2,17 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use craft::ui::testing::Fixture;
+use waraq::ui::testing::Fixture;
 use serde_json::{Value, json};
-use vectorcraft_doc::NodeKind;
-use vectorcraft_engine::Session;
+use vectorwaraq_doc::NodeKind;
+use vectorwaraq_engine::Session;
 
 use crate::addons::dialogs::tests::ctx;
-use crate::{VectorcraftApp, menus};
+use crate::{VectorwaraqApp, menus};
 
 /// An app with one image open and selected: 12 × 10 pixels, white, a near-white ring one pixel in
 /// (13.7 % from white) and a red block inside it.
-fn app() -> VectorcraftApp {
+fn app() -> VectorwaraqApp {
     let img = image::RgbaImage::from_fn(12, 10, |x, y| {
         image::Rgba(if (3..9).contains(&x) && (3..7).contains(&y) {
             [200, 0, 0, 255]
@@ -27,63 +27,63 @@ fn app() -> VectorcraftApp {
         let __dyn: image::DynamicImage = img.into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
-    app.run("document.open", json!({"name": "art.png", "dataBase64": vectorcraft_format::base64_encode(&png)})).unwrap();
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
+    app.run("document.open", json!({"name": "art.png", "dataBase64": vectorwaraq_format::base64_encode(&png)})).unwrap();
     app.run("select.all", json!({})).unwrap();
     app
 }
 
 /// The selected image's pixel key and bytes.
-fn image(app: &VectorcraftApp) -> (String, Arc<Vec<u8>>) {
+fn image(app: &VectorwaraqApp) -> (String, Arc<Vec<u8>>) {
     let st = app.session.doc().unwrap();
     let Some(NodeKind::Image(im)) = st.selection.objects.first().and_then(|id| st.doc.node(*id)).map(|n| &n.kind) else { panic!("an image") };
     (im.key.clone(), st.doc.images[&im.key].bytes.clone())
 }
 
 /// The alpha of the selected image's pixels at the corner, on the ring and in the block.
-fn alphas(app: &VectorcraftApp) -> [u8; 3] {
-    let px = craft_image_codecs::decode(&image(app).1)
+fn alphas(app: &VectorwaraqApp) -> [u8; 3] {
+    let px = waraq_image_codecs::decode(&image(app).1)
         .map(|__cimg| {
             let (__w, __h) = __cimg.dimensions();
             match (__cimg.layout(), __cimg.sample_type()) {
-                (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
                 _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -95,38 +95,38 @@ fn alphas(app: &VectorcraftApp) -> [u8; 3] {
 }
 
 /// Choose Object › Plug-ins › Image Tools › `label`, which must be enabled.
-fn click(app: &mut VectorcraftApp, label: &str) {
+fn click(app: &mut VectorwaraqApp, label: &str) {
     let item = menu_item(app, label);
     assert!(item.enabled, "{label} enabled");
     let (id, p) = menus::click_target(&item.label, item.command.as_deref().unwrap(), &item.params);
     menus::invoke(app, &id, p);
 }
 
-fn menu_item(app: &VectorcraftApp, label: &str) -> menus::MenuEntry {
+fn menu_item(app: &VectorwaraqApp, label: &str) -> menus::MenuEntry {
     menus::menu_entries(app).into_iter().find(|e| e.path == ["Object", "Plug-ins", "Image Tools"] && e.label == label).unwrap()
 }
 
 /// The selected image's color mask, if it has one.
-fn mask(app: &VectorcraftApp) -> Option<vectorcraft_doc::color_mask::ColorMask> {
+fn mask(app: &VectorwaraqApp) -> Option<vectorwaraq_doc::color_mask::ColorMask> {
     let st = app.session.doc().unwrap();
-    st.selection.objects.first().and_then(|id| st.doc.node(*id)).and_then(vectorcraft_doc::Document::color_mask_of).cloned()
+    st.selection.objects.first().and_then(|id| st.doc.node(*id)).and_then(vectorwaraq_doc::Document::color_mask_of).cloned()
 }
 
 /// The alpha of the selected image's masked pixels at the corner, on the ring and in the block
 /// (all 255 without a mask).
-fn masked_alphas(app: &VectorcraftApp) -> [u8; 3] {
+fn masked_alphas(app: &VectorwaraqApp) -> [u8; 3] {
     let Some(m) = mask(app) else { return [255; 3] };
-    let px = craft_image_codecs::decode(&app.session.doc().unwrap().doc.images[&m.key].bytes)
+    let px = waraq_image_codecs::decode(&app.session.doc().unwrap().doc.images[&m.key].bytes)
         .map(|__cimg| {
             let (__w, __h) = __cimg.dimensions();
             match (__cimg.layout(), __cimg.sample_type()) {
-                (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
                 _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -138,11 +138,11 @@ fn masked_alphas(app: &VectorcraftApp) -> [u8; 3] {
 }
 
 /// The open dialog's values as automation lists them.
-fn dialog_fields(app: &VectorcraftApp) -> Value {
+fn dialog_fields(app: &VectorwaraqApp) -> Value {
     app.dialogs().expect("window host").with(|host| host.open_dialogs().first().and_then(|d| d.fields.clone())).expect("a dialog opens")
 }
 
-fn set(app: &VectorcraftApp, key: &str, value: Value) {
+fn set(app: &VectorwaraqApp, key: &str, value: Value) {
     let ctx = ctx(app);
     app.dialogs()
         .expect("window host")
@@ -154,13 +154,13 @@ fn set(app: &VectorcraftApp, key: &str, value: Value) {
 }
 
 /// Runs the frame's pump: the open dialog's preview.
-fn pump(app: &mut VectorcraftApp) {
+fn pump(app: &mut VectorwaraqApp) {
     let ctx = ctx(app);
     crate::dialogs::host::pump(app, &ctx);
 }
 
 /// Answers the open dialog with OK or Cancel, then runs the frame's pump.
-fn answer(app: &mut VectorcraftApp, ok: bool) {
+fn answer(app: &mut VectorwaraqApp, ok: bool) {
     let ctx = ctx(app);
     app.dialogs().expect("window host").with(|host| {
         let id = host.open_dialogs().first().map(|d| d.id).expect("a dialog is open");
@@ -171,7 +171,7 @@ fn answer(app: &mut VectorcraftApp, ok: bool) {
     crate::tests_synthetic::key_frame(app, &ctx, vec![]);
 }
 
-fn closed(app: &VectorcraftApp) -> bool {
+fn closed(app: &VectorwaraqApp) -> bool {
     app.dialogs().is_some_and(|dialogs| dialogs.with(|host| host.open_dialogs().is_empty()))
 }
 
@@ -182,7 +182,7 @@ fn closed(app: &VectorcraftApp) -> bool {
 #[test]
 fn color_mask_previews_keeps_its_settings_and_comes_off() {
     let mut app = app();
-    let steps = |app: &VectorcraftApp| app.session.doc().unwrap().history.undo.len();
+    let steps = |app: &VectorwaraqApp| app.session.doc().unwrap().history.undo.len();
     let (start, n) = (image(&app), steps(&app));
     assert!(!menu_item(&app, "Remove Color Mask").enabled && !menu_item(&app, "Apply Color Mask").enabled);
 
@@ -228,7 +228,7 @@ fn color_mask_previews_keeps_its_settings_and_comes_off() {
 #[test]
 fn properties_and_the_control_bar_remove_the_background_at_once() {
     let app = Rc::new(RefCell::new(app()));
-    let steps = |app: &VectorcraftApp| app.session.doc().unwrap().history.undo.len();
+    let steps = |app: &VectorwaraqApp| app.session.doc().unwrap().history.undo.len();
     let n = steps(&app.borrow());
     let shown = Rc::clone(&app);
     let mut properties = Fixture::new(move |ui| crate::panels::properties::show(&mut shown.borrow_mut(), ui));
@@ -241,7 +241,7 @@ fn properties_and_the_control_bar_remove_the_background_at_once() {
     bar.click(&button);
     // The bar's press fires its command; the window runs what a frame fired.
     let ctx = bar.ctx().clone();
-    for fired in &craft::ui::runtime::frame::take_output(&ctx).fired {
+    for fired in &waraq::ui::runtime::frame::take_output(&ctx).fired {
         crate::shortcuts::run_fired(&mut app.borrow_mut(), &ctx, fired);
     }
     let app = app.borrow();

@@ -1,49 +1,49 @@
 //! Tests for File › Cut…: opened from the menu, driven through the dialog host by field key.
 
-use craft::ui::dialog::DialogHost;
-use vectorcraft_engine::Session;
+use waraq::ui::dialog::DialogHost;
+use vectorwaraq_engine::Session;
 
 use super::*;
 
-fn app() -> VectorcraftApp {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+fn app() -> VectorwaraqApp {
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
     app
 }
 
 /// One app frame: the pumps run and the dialogs draw.
-fn frame(app: &mut VectorcraftApp) {
+fn frame(app: &mut VectorwaraqApp) {
     let ctx = app.ui_ctx.clone().unwrap();
     crate::testing::app_frame(app, &ctx, egui::RawInput::default());
 }
 
-fn with<R>(app: &VectorcraftApp, f: impl FnOnce(&mut DialogHost) -> R) -> R {
+fn with<R>(app: &VectorwaraqApp, f: impl FnOnce(&mut DialogHost) -> R) -> R {
     app.dialogs().unwrap().with(f)
 }
 
-fn fields(app: &VectorcraftApp) -> DialogFields {
+fn fields(app: &VectorwaraqApp) -> DialogFields {
     fields_of(app).expect("Cut is open")
 }
 
-fn set(app: &mut VectorcraftApp, key: &str, value: Value) {
+fn set(app: &mut VectorwaraqApp, key: &str, value: Value) {
     put(app, key, value);
     frame(app);
 }
 
 /// Sets `key` without a frame, so the pump has not seen it.
-fn put(app: &mut VectorcraftApp, key: &str, value: Value) {
+fn put(app: &mut VectorwaraqApp, key: &str, value: Value) {
     let ctx = app.ui_ctx.clone().unwrap();
     with(app, |h| h.set_json_field(&ctx, dialog_id(KIND), key, value)).unwrap();
 }
 
-fn confirm(app: &mut VectorcraftApp) {
+fn confirm(app: &mut VectorwaraqApp) {
     let ctx = app.ui_ctx.clone().unwrap();
     with(app, |h| h.confirm_by_id(&ctx, dialog_id(KIND)));
     frame(app);
     frame(app);
 }
 
-fn reply(app: &VectorcraftApp, key: &str) -> Value {
+fn reply(app: &VectorwaraqApp, key: &str) -> Value {
     match fields(app).get(key) {
         Some(FieldValue::Json(v)) => v.clone(),
         other => panic!("{key} is {other:?}"),
@@ -51,7 +51,7 @@ fn reply(app: &VectorcraftApp, key: &str) -> Value {
 }
 
 /// A document with a 72 pt (25.4 mm) square selected, and Cut opened from the File menu.
-fn opened() -> VectorcraftApp {
+fn opened() -> VectorwaraqApp {
     let mut app = app();
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 72, "height": 72})).unwrap();
@@ -84,7 +84,7 @@ fn the_preview_follows_the_fields_and_the_selection() {
 #[test]
 fn a_refused_setting_shows_why_and_ok_keeps_the_dialog_open() {
     let mut app = opened();
-    let dir = vectorcraft_testkit::TempDir::new("cut-dialog-refused");
+    let dir = vectorwaraq_testkit::TempDir::new("cut-dialog-refused");
     let file = dir.join("never.plt");
     set(&mut app, PATH, json!(file.to_string_lossy()));
     // Left of the media's corner.
@@ -103,7 +103,7 @@ fn a_refused_setting_shows_why_and_ok_keeps_the_dialog_open() {
 #[test]
 fn ok_writes_the_cut_file_and_remembers_the_settings() {
     let mut app = opened();
-    let dir = vectorcraft_testkit::TempDir::new("cut-dialog-export");
+    let dir = vectorwaraq_testkit::TempDir::new("cut-dialog-export");
     let file = dir.join("square.gpgl");
     set(&mut app, "machine", json!("generic-gpgl"));
     set(&mut app, "toolSpeed", json!(4));
@@ -128,7 +128,7 @@ fn ok_writes_the_cut_file_and_remembers_the_settings() {
 #[test]
 fn an_encoding_warning_reaches_the_status_line() {
     let mut app = opened();
-    let dir = vectorcraft_testkit::TempDir::new("cut-dialog-warning");
+    let dir = vectorwaraq_testkit::TempDir::new("cut-dialog-warning");
     let file = dir.join("far.plt");
     // HP-GL measures y up from the bottom of 1,000 mm of media: past what older devices read.
     set(&mut app, "mediaLength", json!(1000.0));
@@ -235,7 +235,7 @@ fn a_dry_run_for_settings_changed_back_is_not_shown_beside_the_preview() {
 #[test]
 fn ok_does_not_write_over_the_file_a_lossy_open_read() {
     let mut app = opened();
-    let dir = vectorcraft_testkit::TempDir::new("cut-dialog-lossy");
+    let dir = vectorwaraq_testkit::TempDir::new("cut-dialog-lossy");
     let file = dir.join("source.plt");
     std::fs::write(&file, b"original").unwrap();
     let path = file.to_string_lossy().to_string();
@@ -258,13 +258,13 @@ fn ok_does_not_write_over_the_file_a_lossy_open_read() {
 #[test]
 fn ok_does_not_write_over_a_lossy_source_picked_in_the_save_panel() {
     let mut app = opened();
-    let dir = vectorcraft_testkit::TempDir::new("cut-dialog-lossy-picked");
+    let dir = vectorwaraq_testkit::TempDir::new("cut-dialog-lossy-picked");
     let file = dir.join("source.plt");
     std::fs::write(&file, b"original").unwrap();
     let st = app.session.doc_mut().unwrap();
     st.imported_from = Some(file.to_string_lossy().to_string());
     st.import_losses = vec!["hidden type".into()];
-    let files = std::sync::Arc::new(craft::host::ScriptedFiles::answering([craft::host::Picked::Saved { path: file.clone(), file_type: None }]));
+    let files = std::sync::Arc::new(waraq::host::ScriptedFiles::answering([waraq::host::Picked::Saved { path: file.clone(), file_type: None }]));
     crate::tests_picks::install_files(&mut app, files);
     // No path: OK asks for one in the save panel, which picks the file the document was read from.
     confirm(&mut app);
@@ -285,7 +285,7 @@ fn the_cut_order_is_listed_as_text_by_start_point() {
 
 #[test]
 fn a_dry_run_refusal_stays_when_the_preview_is_made_again_in_the_same_frame() {
-    use craft::ui::testing::Fixture;
+    use waraq::ui::testing::Fixture;
     use std::cell::RefCell;
     use std::rc::Rc;
 

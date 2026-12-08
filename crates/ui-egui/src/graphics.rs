@@ -6,7 +6,7 @@
 //!
 //! - The host reports the loss through a [`GraphicsLoss`] (from wgpu's device-lost callback, the
 //!   canvas's `webglcontextlost` event), and the app keeps recovery copies of the modified
-//!   documents at once ([`VectorcraftApp::graphics_lost`]).
+//!   documents at once ([`VectorwaraqApp::graphics_lost`]).
 //! - The web host then starts again with new graphics and a new egui context, handing it the same
 //!   app. The app notices the new context and makes everything it uploaded to the old one again:
 //!   its fonts and theme, the canvas, and every texture cache ([`TexCache`]).
@@ -19,7 +19,7 @@ use std::cell::{Cell, Ref, RefCell, RefMut};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// Raised by the host when the window's graphics device is lost (from any thread), read on the UI
 /// thread. Cheap to clone; the clones share the report.
@@ -31,7 +31,7 @@ impl GraphicsLoss {
     /// second report before then adds nothing.
     pub fn report(&self, ctx: &egui::Context, why: impl Into<String>) {
         let why = why.into();
-        log::error!("vectorcraft: the graphics device was lost: {why}");
+        log::error!("vectorwaraq: the graphics device was lost: {why}");
         self.0.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert(why);
         ctx.request_repaint();
     }
@@ -46,7 +46,7 @@ impl GraphicsLoss {
 /// context's.
 pub(crate) fn context_tag(ctx: &egui::Context) -> u64 {
     static NEXT: AtomicU64 = AtomicU64::new(1);
-    let id = egui::Id::unique("vectorcraft-context-tag");
+    let id = egui::Id::unique("vectorwaraq-context-tag");
     if let Some(tag) = ctx.data(|d| d.get_temp::<u64>(id)) {
         return tag;
     }
@@ -92,14 +92,14 @@ impl<T: Default> TexCache<T> {
     }
 }
 
-impl VectorcraftApp {
+impl VectorwaraqApp {
     /// The window's graphics device was lost (`why`, from [`GraphicsLoss::take`]): recovery copies
     /// of the modified documents are written now, since the window may never draw again (even
     /// with Data Recovery turned off: they go when the documents are saved or closed) → whether
     /// every modified document has an up-to-date copy (none modified counts).
     pub fn graphics_lost(&mut self, why: &str) -> bool {
         if let Err(e) = self.session.execute("file.recovery.save", &serde_json::json!({})) {
-            log::warn!("vectorcraft: no recovery copies after losing the graphics ({why}): {e}");
+            log::warn!("vectorwaraq: no recovery copies after losing the graphics ({why}): {e}");
         }
         self.session.documents().iter().filter(|st| st.is_dirty()).all(|st| st.recovery.as_ref().is_some_and(|c| st.same_content(&c.doc)))
     }
@@ -116,7 +116,7 @@ impl VectorcraftApp {
             return;
         }
         if self.context != 0 {
-            log::info!("vectorcraft: new graphics context: uploading the UI again");
+            log::info!("vectorwaraq: new graphics context: uploading the UI again");
             forget_textures();
             // The IME tracker's pass numbers are per context. A new context starts at pass 0; only
             // an explicit teardown guarantees it cannot look continuous with the old context's
@@ -131,21 +131,21 @@ impl VectorcraftApp {
 
 thread_local! {
     /// The one renderer of the small renders below.
-    static RENDERER: RefCell<vectorcraft_render::Renderer> = RefCell::new(vectorcraft_render::Renderer::new());
+    static RENDERER: RefCell<vectorwaraq_render::Renderer> = RefCell::new(vectorwaraq_render::Renderer::new());
 }
 
 /// A small document rendered at one pixel to the point (stroke previews: brushes, arrowheads),
 /// transparent where nothing paints. `build` makes the document of `size_px` pixels, as points.
-pub(crate) fn doc_image(size_px: [usize; 2], build: impl FnOnce(f64, f64) -> Option<vectorcraft_doc::Document>) -> Option<egui::ColorImage> {
+pub(crate) fn doc_image(size_px: [usize; 2], build: impl FnOnce(f64, f64) -> Option<vectorwaraq_doc::Document>) -> Option<egui::ColorImage> {
     let (w, h) = (size_px[0] as f64, size_px[1] as f64);
     let doc = build(w, h)?;
-    let img = RENDERER.with(|r| r.borrow_mut().render_region_words(&doc, vectorcraft_geom::Rect::new(0.0, 0.0, w, h), 1.0, false));
+    let img = RENDERER.with(|r| r.borrow_mut().render_region_words(&doc, vectorwaraq_geom::Rect::new(0.0, 0.0, w, h), 1.0, false));
     Some(crate::canvas::color_image_owned(img))
 }
 
 /// `region` of `doc` rendered on white, its longest side `px` pixels (artboard and page
 /// thumbnails).
-pub(crate) fn region_image(doc: &vectorcraft_doc::Document, region: vectorcraft_geom::Rect, px: u32) -> egui::ColorImage {
+pub(crate) fn region_image(doc: &vectorwaraq_doc::Document, region: vectorwaraq_geom::Rect, px: u32) -> egui::ColorImage {
     let scale = f64::from(px) / region.width().max(region.height()).max(1.0);
     let img = RENDERER.with(|r| r.borrow_mut().render_region_words(doc, region, scale, true));
     crate::canvas::color_image_owned(img)
@@ -156,14 +156,14 @@ mod tests {
     use std::sync::Arc;
 
     use serde_json::json;
-    use vectorcraft_engine::Session;
-    use vectorcraft_engine::cmd::recovery::{MemoryStore, RecoveryStore};
+    use vectorwaraq_engine::Session;
+    use vectorwaraq_engine::cmd::recovery::{MemoryStore, RecoveryStore};
 
     use super::*;
     use crate::Services;
 
     /// One headless frame of the whole window (800×600) in `ctx`.
-    fn frame(app: &mut VectorcraftApp, ctx: &egui::Context) {
+    fn frame(app: &mut VectorwaraqApp, ctx: &egui::Context) {
         let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0))), ..Default::default() };
         crate::testing::app_frame(app, ctx, raw);
     }
@@ -173,8 +173,8 @@ mod tests {
         ctx.tex_manager().read().meta(id).map(|m| m.name.clone())
     }
 
-    fn app() -> VectorcraftApp {
-        let mut app = VectorcraftApp::new(Session::new(), Services::default());
+    fn app() -> VectorwaraqApp {
+        let mut app = VectorwaraqApp::new(Session::new(), Services::default());
         app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
         app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 20})).unwrap();
         app
@@ -231,13 +231,13 @@ mod tests {
     #[test]
     fn losing_the_graphics_keeps_recovery_copies_at_once() {
         let store = Arc::new(MemoryStore::default());
-        let mut app = VectorcraftApp::new(Session::new(), Services { recovery_store: Some(store.clone()), ..Default::default() });
+        let mut app = VectorwaraqApp::new(Session::new(), Services { recovery_store: Some(store.clone()), ..Default::default() });
         assert!(app.graphics_lost("test"), "nothing modified: nothing to lose");
         app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
         app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 20})).unwrap();
         app.session.prefs.autosave_recovery = false;
         assert!(app.graphics_lost("test"), "copied even with Data Recovery off");
-        assert_eq!(store.list().unwrap().iter().filter(|n| n.ends_with(".vectorcraft")).count(), 1);
+        assert_eq!(store.list().unwrap().iter().filter(|n| n.ends_with(".vectorwaraq")).count(), 1);
         // Without a store the work isn't safe.
         assert!(!self::app().graphics_lost("test"));
     }

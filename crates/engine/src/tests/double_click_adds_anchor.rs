@@ -3,9 +3,9 @@
 //! double-click adds nothing.
 
 use serde_json::json;
-use vectorcraft_geom::kurbo::ParamCurveNearest;
-use vectorcraft_geom::{ParamCurve, PathData, Point};
-use vectorcraft_tools::{PointerEvent, PointerKind};
+use vectorwaraq_geom::kurbo::ParamCurveNearest;
+use vectorwaraq_geom::{ParamCurve, PathData, Point};
+use vectorwaraq_tools::{PointerEvent, PointerKind};
 
 use super::history;
 use crate::*;

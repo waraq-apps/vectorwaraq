@@ -36,7 +36,7 @@ fn document_info_values_end_at_one_edge() {
 #[test]
 fn a_long_document_info_value_wraps_inside_a_narrow_panel() {
     let name = "A document name long enough to run past a narrow panel";
-    let mut app = crate::testing::windowed(VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default()));
     run(&mut app, "file.new", json!({"width": 200, "height": 200, "name": name}));
     let mut panel = Panel::new(app, doc_info::show);
     let width = 160.0;
@@ -54,7 +54,7 @@ fn a_long_document_info_value_wraps_inside_a_narrow_panel() {
 #[test]
 fn a_document_info_value_that_does_not_fit_beside_its_label_moves_under_it() {
     let name = "A document name long enough to run past a narrow panel";
-    let mut app = crate::testing::windowed(VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default()));
     run(&mut app, "file.new", json!({"width": 200, "height": 200, "name": name}));
     let mut panel = Panel::new(app, doc_info::show);
     panel.room(egui::vec2(160.0, ROOM.y));
@@ -86,7 +86,7 @@ fn info_paints_stand_a_section_apart_from_the_numbers() {
 
 #[test]
 fn image_trace_create_shows_fills_and_strokes() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default()));
     run(&mut app, "file.new", json!({"width": 200, "height": 200}));
     app.ui.image_trace_advanced = true;
     let mut panel = Panel::new(app, image_trace::show);
@@ -100,7 +100,7 @@ fn image_trace_create_shows_fills_and_strokes() {
 
 #[test]
 fn empty_links_panel_says_how_to_bring_an_image_in() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default()));
     run(&mut app, "file.new", json!({"width": 200, "height": 200}));
     let mut panel = Panel::new(app, links::show);
     panel.frame();

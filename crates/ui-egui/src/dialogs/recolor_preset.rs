@@ -6,13 +6,13 @@
 //! Fields: `limitTo` (a library id, `"document"` for the document's swatches, `""` for None), as
 //! Recolor Artwork's.
 
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamKind, ParamResult};
-use craft::ui::runtime::env::Label;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamKind, ParamResult};
+use waraq::ui::runtime::env::Label;
 use serde_json::{Value, json};
 
 use super::recolor::{cancel_open, library_choices, library_param};
 use super::swatch_options::{NO_WINDOW, field_label, hosted};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The dialog kind of Recolor with Preset.
 pub const KIND: &str = "recolorPreset";
@@ -20,7 +20,7 @@ const OPENING: &str = "__opening";
 
 /// Open the dialog for the preset of `p` (`colors`: a count; `library`: the library it starts on,
 /// "" the first library) on the selected art.
-pub fn open(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let st = app.session.active().ok_or("no document open")?;
     if st.selection.is_empty() {
         return Err("select artwork to recolor".into());
@@ -41,7 +41,7 @@ pub fn open(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
     let rows = vec![Param::new("limitTo", field_label(tl!("Limit to Library:")), ParamKind::choice(options, Some(limit)))];
     let dialog = hosted(&ctx, KIND, tl!("Recolor with Preset"), fields, rows, false, None);
     // Recolor Artwork takes the dialog's place; when it cannot open, this dialog stays.
-    let ok = |app: &mut VectorcraftApp, answer: &ParamResult| -> Result<(), String> {
+    let ok = |app: &mut VectorwaraqApp, answer: &ParamResult| -> Result<(), String> {
         let Some(FieldValue::Json(opening)) = answer.fields.get(OPENING) else { return Err("the Recolor with Preset target is missing".into()) };
         let Some(active) = app.session.active().filter(|active| Some(active.uid) == opening["uid"].as_u64()) else {
             return Err(tl!("Open the original drawing to continue with Recolor with Preset.").to_owned());
@@ -72,14 +72,14 @@ fn count(v: Option<&Value>) -> Result<Option<u64>, String> {
 
 #[cfg(test)]
 mod tests {
-    use craft::ui::dialog::{HeldOk, dialog_id};
-    use vectorcraft_engine::Session;
+    use waraq::ui::dialog::{HeldOk, dialog_id};
+    use vectorwaraq_engine::Session;
 
     use super::*;
 
     #[test]
     fn recolor_preset_does_not_open_artwork_in_another_drawing() {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         for color in ["#ff0000", "#0000ff"] {
             app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
             let shape = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 40, "height": 40})).unwrap()["id"].as_u64().unwrap();
@@ -110,13 +110,13 @@ mod tests {
 
     #[test]
     fn an_old_recolor_preset_does_not_open_on_restored_artwork() {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
         let shape = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 40, "height": 40})).unwrap()["id"].as_u64().unwrap();
-        let dir = vectorcraft_testkit::TempDir::new("recolor-preset-revert");
+        let dir = vectorwaraq_testkit::TempDir::new("recolor-preset-revert");
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
         app.run("paint.setFill", json!({"ids": [shape], "color": "#ff0000"})).unwrap();
         app.run("select.set", json!({"ids": [shape]})).unwrap();
         app.run("ui.recolorDialog", json!({"preset": true, "colors": 1})).unwrap();

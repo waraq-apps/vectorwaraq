@@ -5,9 +5,9 @@
 use std::collections::BTreeSet;
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{AnchorRef, LiveCorners, LiveShape, NodeKind};
-use vectorcraft_geom::shapes::CornerKind;
-use vectorcraft_geom::{Affine, ParamCurve, Point};
+use vectorwaraq_doc::{AnchorRef, LiveCorners, LiveShape, NodeKind};
+use vectorwaraq_geom::shapes::CornerKind;
+use vectorwaraq_geom::{Affine, ParamCurve, Point};
 
 use crate::*;
 
@@ -339,7 +339,7 @@ fn star(s: &mut Session) -> NodeId {
     NodeId(s.execute("shape.star", &json!({"cx": 200, "cy": 200, "radius1": 60, "radius2": 30})).unwrap()["id"].as_u64().unwrap())
 }
 
-fn node_path(s: &Session, id: NodeId) -> (vectorcraft_geom::PathData, Option<LiveShape>) {
+fn node_path(s: &Session, id: NodeId) -> (vectorwaraq_geom::PathData, Option<LiveShape>) {
     let NodeKind::Path { path, live, .. } = &s.doc().unwrap().doc.node(id).unwrap().kind else { panic!("not a path") };
     (path.clone(), live.as_deref().cloned())
 }
@@ -688,7 +688,7 @@ fn invert_pie_and_make_sides_equal_refuse_a_boolean_given_as_text() {
 /// double-click on a widget makes the ellipse whole again in one step.
 #[test]
 fn dragging_and_double_clicking_the_pie_widgets() {
-    use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+    use vectorwaraq_tools::{Mods, PointerEvent, PointerKind};
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 300, "height": 300})).unwrap();
     let id = NodeId(s.execute("shape.ellipse", &json!({"x": 50, "y": 100, "width": 200, "height": 100})).unwrap()["id"].as_u64().unwrap());
@@ -791,7 +791,7 @@ fn a_rectangle_and_an_ellipse_take_their_angle() {
     let angle = |s: &Session, id: NodeId| live(s, id).0.shape_angle().unwrap();
     // The ellipse's center: the middle of its untransformed box, wherever its pie leaves the path.
     let ellipse_center = |s: &Session| match live(s, ellipse).0 {
-        LiveShape::Ellipse { w, h, xf, .. } => xf * vectorcraft_geom::Point::new(w / 2.0, h / 2.0),
+        LiveShape::Ellipse { w, h, xf, .. } => xf * vectorwaraq_geom::Point::new(w / 2.0, h / 2.0),
         l => panic!("{l:?}"),
     };
     let center = ellipse_center(&s);
@@ -1016,7 +1016,7 @@ fn shape_edits_take_a_linked_mask_and_placed_gradient_along() {
         let to_doc = frame(n.live_shape().unwrap());
         let to_local = to_doc.inverse();
         let mask = n.extras().mask.as_deref().unwrap().art.geometric_bounds().unwrap().center();
-        let vectorcraft_color::Paint::Gradient(g) = n.appearance.fill_paint() else { panic!("a gradient fill") };
+        let vectorwaraq_color::Paint::Gradient(g) = n.appearance.fill_paint() else { panic!("a gradient fill") };
         let geom = g.geom.unwrap();
         let along = geom.end - geom.start;
         let t = |x: f64, y: f64| (to_doc * Point::new(x, y) - geom.start).dot(along) / along.hypot2();
@@ -1105,13 +1105,13 @@ fn a_pixel_aligned_line_takes_its_pattern_through_the_snap() {
     let line = |s: &mut Session, aligned: bool| {
         let id = NodeId(s.execute("shape.line", &json!({"x1": 0, "y1": 0.5, "x2": 100, "y2": 0.5})).unwrap()["id"].as_u64().unwrap());
         let n = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc).node_mut(id).unwrap();
-        n.appearance.set_stroke(vectorcraft_color::Paint::Pattern { pattern: "P".into(), xf: Affine::default() });
+        n.appearance.set_stroke(vectorwaraq_color::Paint::Pattern { pattern: "P".into(), xf: Affine::default() });
         n.extras_mut().pixel_aligned = aligned;
         id
     };
     let node = |s: &Session, id: NodeId| s.doc().unwrap().doc.node(id).unwrap().clone();
     let pattern = |s: &Session, id: NodeId| match node(s, id).appearance.stroke_paint() {
-        vectorcraft_color::Paint::Pattern { xf, .. } => xf,
+        vectorwaraq_color::Paint::Pattern { xf, .. } => xf,
         p => panic!("a pattern stroke: {p:?}"),
     };
     let origin = |s: &Session, id: NodeId| node(s, id).geometric_bounds().unwrap().origin();
@@ -1206,13 +1206,13 @@ fn a_relative_radius_that_stores_the_same_fraction_adds_no_undo_step() {
 /// inverted round, chamfer, in turn) along with the radius, as one undo step with the drag.
 #[test]
 fn arrows_while_dragging_a_corner_widget_change_the_corner_kind() {
-    use vectorcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+    use vectorwaraq_tools::{Mods, PointerEvent, PointerKind, ToolKey};
     let (mut s, id) = session();
     s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
     let v = ViewInfo::default();
     s.select_tool("selection", v).unwrap();
     let st = s.doc().unwrap();
-    let w = vectorcraft_tools::corners::CornerWidgets::showing(&st.doc, &st.selection, v.zoom, false, true, 180.0).expect("corner widgets show");
+    let w = vectorwaraq_tools::corners::CornerWidgets::showing(&st.doc, &st.selection, v.zoom, false, true, 180.0).expect("corner widgets show");
     let at = w.visible().next().expect("a widget");
     let steps = |s: &Session| s.doc().unwrap().history.undo.len();
     let ptr = |s: &mut Session, kind: PointerKind, x: f64, y: f64| {
@@ -1232,7 +1232,7 @@ fn arrows_while_dragging_a_corner_widget_change_the_corner_kind() {
     // A press and Down without a drag: the previous kind, the radius kept, one more step. A
     // pointer move within the drag threshold after the press leaves the radii alone too.
     let st = s.doc().unwrap();
-    let w = vectorcraft_tools::corners::CornerWidgets::showing(&st.doc, &st.selection, v.zoom, false, true, 180.0).unwrap();
+    let w = vectorwaraq_tools::corners::CornerWidgets::showing(&st.doc, &st.selection, v.zoom, false, true, 180.0).unwrap();
     let at = w.visible().next().unwrap();
     ptr(&mut s, PointerKind::Down, at.x, at.y);
     s.tool_key(ToolKey::Down, Mods::default(), v).unwrap();
@@ -1250,7 +1250,7 @@ fn arrows_while_dragging_a_corner_widget_change_the_corner_kind() {
 /// keep each their own (#2898 review).
 #[test]
 fn an_arrow_press_without_a_drag_keeps_mixed_radii() {
-    use vectorcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+    use vectorwaraq_tools::{Mods, PointerEvent, PointerKind, ToolKey};
     let (mut s, id) = session();
     run(&mut s, json!({"id": id.0, "corners": [0], "radius": 5}));
     run(&mut s, json!({"id": id.0, "corners": [2], "radius": 15}));
@@ -1259,7 +1259,7 @@ fn an_arrow_press_without_a_drag_keeps_mixed_radii() {
     s.select_tool("selection", v).unwrap();
     let before = corners(&s, id).0;
     let st = s.doc().unwrap();
-    let w = vectorcraft_tools::corners::CornerWidgets::showing(&st.doc, &st.selection, v.zoom, false, true, 180.0).unwrap();
+    let w = vectorwaraq_tools::corners::CornerWidgets::showing(&st.doc, &st.selection, v.zoom, false, true, 180.0).unwrap();
     let at = w.visible().next().unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Down, at.x, at.y).with_mods(Mods::default()), v).unwrap();
     s.tool_key(ToolKey::Up, Mods::default(), v).unwrap();
@@ -1273,13 +1273,13 @@ fn an_arrow_press_without_a_drag_keeps_mixed_radii() {
 /// panel, and leaves the document, its undo history, the selection and the tool as they were.
 #[test]
 fn a_double_click_on_a_corner_widget_with_a_shape_tool_asks_for_the_transform_panel() {
-    use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+    use vectorwaraq_tools::{Mods, PointerEvent, PointerKind};
     let (mut s, id) = session();
     s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
     let v = ViewInfo::default();
     s.select_tool("rectangle", v).unwrap();
     let st = s.doc().unwrap();
-    let w = vectorcraft_tools::corners::CornerWidgets::showing(&st.doc, &st.selection, v.zoom, false, true, 180.0).expect("corner widgets show");
+    let w = vectorwaraq_tools::corners::CornerWidgets::showing(&st.doc, &st.selection, v.zoom, false, true, 180.0).expect("corner widgets show");
     let at = w.visible().next().expect("a widget");
     let (doc, selection, steps) = (st.doc.clone(), st.selection.clone(), st.history.undo.len());
     let mut asked = vec![];
@@ -1300,12 +1300,12 @@ fn a_double_click_on_a_corner_widget_with_a_shape_tool_asks_for_the_transform_pa
 /// selection and the tool as they were; with Direct Selection it still opens Corners.
 #[test]
 fn a_double_click_on_a_corner_widget_with_the_selection_tool_asks_for_the_transform_panel() {
-    use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+    use vectorwaraq_tools::{Mods, PointerEvent, PointerKind};
     let (mut s, id) = session();
     s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
     let v = ViewInfo::default();
     let st = s.doc().unwrap();
-    let w = vectorcraft_tools::corners::CornerWidgets::showing(&st.doc, &st.selection, v.zoom, false, true, 180.0).expect("corner widgets show");
+    let w = vectorwaraq_tools::corners::CornerWidgets::showing(&st.doc, &st.selection, v.zoom, false, true, 180.0).expect("corner widgets show");
     let at = w.visible().next().expect("a widget");
     let (doc, selection, steps) = (st.doc.clone(), st.selection.clone(), st.history.undo.len());
     let double_click = |s: &mut Session, tool: &str| {
@@ -1325,7 +1325,7 @@ fn a_double_click_on_a_corner_widget_with_the_selection_tool_asks_for_the_transf
     assert_eq!(s.tool_id(), "selection");
     // Direct Selection opens Corners for the corner it picked with the first click.
     let asked = double_click(&mut s, "directSelection");
-    assert!(matches!(asked.as_slice(), [UiRequest::Dialog(k, _)] if k == vectorcraft_tools::corners::DIALOG), "{asked:?}");
+    assert!(matches!(asked.as_slice(), [UiRequest::Dialog(k, _)] if k == vectorwaraq_tools::corners::DIALOG), "{asked:?}");
 }
 
 /// Live radii of every corner of path `id`, or `None` when it has no Live Corners left.
@@ -1385,7 +1385,7 @@ fn moving_an_anchor_of_a_distorted_rectangle_edits_the_drawn_path() {
                 *path = expected.clone();
                 *slot = Some(Box::new(live));
             }
-            let delta = vectorcraft_geom::Vec2::new(-20.0, 5.0);
+            let delta = vectorwaraq_geom::Vec2::new(-20.0, 5.0);
             let a = expected.anchor_mut(0, 0).unwrap();
             *a = a.transform(Affine::translate(delta));
             let target = a.p;
@@ -1413,7 +1413,7 @@ fn a_recut_remaps_the_whole_anchor_selection() {
             let lc = LiveCorners::of(n).unwrap();
             let selected: BTreeSet<_> = [0, 2].into_iter().map(|k| *lc.anchors_of(&BTreeSet::from([k])).first().unwrap()).collect();
             let moved = *lc.anchors_of(&BTreeSet::from([0])).first().unwrap();
-            let target = n.path_data().unwrap().subpaths[moved.0].anchors[moved.1].p + vectorcraft_geom::Vec2::new(50.0, 30.0);
+            let target = n.path_data().unwrap().subpaths[moved.0].anchors[moved.1].p + vectorwaraq_geom::Vec2::new(50.0, 30.0);
             (selected, moved, target, lc.sources().to_vec())
         };
         s.doc_mut().unwrap().selection.anchors.insert(id, selected);
@@ -1443,7 +1443,7 @@ fn a_recut_clears_segments_even_when_selected_anchor_indices_stay_the_same() {
         let lc = LiveCorners::of(n).unwrap();
         let selected = lc.anchors_of(&BTreeSet::from([1]));
         let moved = *lc.anchors_of(&BTreeSet::from([2])).first().unwrap();
-        let target = n.path_data().unwrap().subpaths[moved.0].anchors[moved.1].p + vectorcraft_geom::Vec2::new(-50.0, -30.0);
+        let target = n.path_data().unwrap().subpaths[moved.0].anchors[moved.1].p + vectorwaraq_geom::Vec2::new(-50.0, -30.0);
         (selected, moved, target, lc.sources().to_vec())
     };
     s.doc_mut().unwrap().selection.anchors.insert(id, selected.clone());
@@ -1466,7 +1466,7 @@ fn an_unchanged_corner_layout_keeps_the_selection() {
         let before = s.doc().unwrap().selection.clone();
         let n = s.doc().unwrap().doc.node(id).unwrap();
         let sources = LiveCorners::of(n).unwrap().sources().to_vec();
-        let target = n.path_data().unwrap().subpaths[0].anchors[4].p + vectorcraft_geom::Vec2::new(-20.0, 0.0);
+        let target = n.path_data().unwrap().subpaths[0].anchors[4].p + vectorwaraq_geom::Vec2::new(-20.0, 0.0);
         let params = if command == "path.moveAnchor" {
             json!({"id": id.0, "anchor": 4, "x": target.x, "y": target.y})
         } else {
@@ -1489,7 +1489,7 @@ fn a_recut_keeps_the_key_anchor_on_its_corner() {
             // The top right corner moves to the middle of the rectangle.
             let moved = *lc.anchors_of(&BTreeSet::from([1])).first().unwrap();
             let key = *lc.anchors_of(&BTreeSet::from([3])).first().unwrap();
-            let target = n.path_data().unwrap().subpaths[moved.0].anchors[moved.1].p + vectorcraft_geom::Vec2::new(-50.0, 30.0);
+            let target = n.path_data().unwrap().subpaths[moved.0].anchors[moved.1].p + vectorwaraq_geom::Vec2::new(-50.0, 30.0);
             (BTreeSet::from([moved, key]), moved, key, target, lc.sources().to_vec())
         };
         let sel = &mut s.doc_mut().unwrap().selection;

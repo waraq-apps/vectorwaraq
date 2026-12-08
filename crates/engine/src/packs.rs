@@ -1,7 +1,7 @@
 //! Language packs (#4936, RFC-0011): the spelling dictionary, hyphenation patterns and licence
-//! texts of a language other than English, published by storytold/craft-i18n and installed into the
-//! Craft apps' shared font store (craft-libs `craft-font-store`, item kind `language-pack`), where
-//! craft-proof reads them (`craft_proof::packs`). A pack installed by another Craft app is used
+//! texts of a language other than English, published by waraq-apps/waraq-i18n and installed into the
+//! Waraq apps' shared font store (waraq-libs `waraq-font-store`, item kind `language-pack`), where
+//! waraq-proof reads them (`waraq_proof::packs`). A pack installed by another Waraq app is used
 //! here too, since the apps share the store.
 //!
 //! The store downloads only while its download setting is on, which only the person using an app
@@ -9,7 +9,7 @@
 //! an agent's, so `proof.installPack` from the CLI, MCP or a script installs only after the person
 //! allowed downloads.
 //!
-//! The packs state is the process's, like craft-proof's: one backend ([`set_backend`]), one list of
+//! The packs state is the process's, like waraq-proof's: one backend ([`set_backend`]), one list of
 //! installs running and one error per locale. In the desktop app installs run on a thread of their
 //! own ([`run_in_background`]) and [`crate::Session::poll_language_packs`] lays out the documents
 //! again when one ends; elsewhere they return once installed.
@@ -19,7 +19,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, RwLock};
 
-pub use craft_font_store::Cancel;
+pub use waraq_font_store::Cancel;
 
 /// One pack the pack index lists.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -42,7 +42,7 @@ pub struct Pack {
 
 /// Where packs come from and go to: the font store ([`use_font_store`]), or a stand-in in tests.
 pub trait Backend: Send + Sync {
-    /// The installed-packs folder craft-proof reads.
+    /// The installed-packs folder waraq-proof reads.
     fn packs_dir(&self) -> PathBuf;
     /// Whether the person allowed downloads.
     fn downloads_on(&self) -> bool;
@@ -55,7 +55,7 @@ pub trait Backend: Send + Sync {
     fn install(&self, locale: &str, cancel: &Cancel, progress: &mut dyn FnMut(u64, u64)) -> Result<(), String>;
     /// Removes the installed pack for `locale`.
     fn remove(&self, locale: &str) -> Result<(), String>;
-    /// The test index used instead of the pinned one (`CRAFT_LANGUAGE_PACK_INDEX`), if any.
+    /// The test index used instead of the pinned one (`WARAQ_LANGUAGE_PACK_INDEX`), if any.
     fn index_override(&self) -> Option<String> {
         None
     }
@@ -94,11 +94,11 @@ fn jobs() -> MutexGuard<'static, Jobs> {
     JOBS.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Use `backend` for packs (`None`: none), and have craft-proof read its installed packs.
+/// Use `backend` for packs (`None`: none), and have waraq-proof read its installed packs.
 pub fn set_backend(backend: Option<Arc<dyn Backend>>) {
     let dir = backend.as_ref().map(|b| b.packs_dir());
     *BACKEND.write().unwrap_or_else(PoisonError::into_inner) = backend;
-    craft_proof::packs::set_packs_dir(dir);
+    waraq_proof::packs::set_packs_dir(dir);
     changed();
 }
 
@@ -107,12 +107,12 @@ pub fn backend() -> Option<Arc<dyn Backend>> {
     BACKEND.read().unwrap_or_else(PoisonError::into_inner).clone()
 }
 
-/// Use the Craft apps' shared font store for packs, as an agent's store (it can't turn downloads
+/// Use the Waraq apps' shared font store for packs, as an agent's store (it can't turn downloads
 /// on): the desktop app and `vectorwaraq-cli` call it at startup. Without a per-user folder there
 /// are no packs.
 pub fn use_font_store() {
-    let env = craft_font_catalog::FontEnv::from_process();
-    set_backend(craft_font_store::FontStore::for_agent(&env).map(|store| Arc::new(FontStoreBackend::new(store)) as Arc<dyn Backend>));
+    let env = waraq_font_catalog::FontEnv::from_process();
+    set_backend(waraq_font_store::FontStore::for_agent(&env).map(|store| Arc::new(FontStoreBackend::new(store)) as Arc<dyn Backend>));
 }
 
 /// Run installs and index fetches on a thread of their own (the desktop app, so its window keeps
@@ -140,7 +140,7 @@ fn fetched<T>(r: T) -> T {
 
 /// Read the packs folder again: spelling and hyphenation in its languages change.
 fn changed() {
-    craft_proof::packs::reload();
+    waraq_proof::packs::reload();
     GENERATION.fetch_add(1, Ordering::Relaxed);
 }
 
@@ -192,7 +192,7 @@ pub struct Installed {
 
 /// The packs installed in the store (by this app or another), the ones spelling and hyphenation use.
 pub fn installed() -> Vec<Installed> {
-    craft_proof::packs::installed().into_iter().map(|i| Installed { locale: i.locale, name: i.name, licence: i.licence }).collect()
+    waraq_proof::packs::installed().into_iter().map(|i| Installed { locale: i.locale, name: i.name, licence: i.licence }).collect()
 }
 
 /// The packs the index fetched last lists.
@@ -301,7 +301,7 @@ pub fn install(locale: &str) -> Result<Outcome, String> {
     run(
         move || {
             let r = install_now(&*b, &l, &cancel);
-            // craft-proof reads the new pack before the job ends, so a caller that sees no
+            // waraq-proof reads the new pack before the job ends, so a caller that sees no
             // install running sees the pack installed (`proof.packs`, `busy`).
             if r.is_ok() {
                 changed();
@@ -387,8 +387,8 @@ pub fn missing_of<'a>(tags: impl IntoIterator<Item = &'a str>) -> Vec<Missing> {
         }
         seen.push(tag);
         // English spells from built-in data; a tag that is no language (`und`, `zxx`) has none.
-        let lang = craft_proof::ProofLang::from_tag(Some(tag));
-        if lang == craft_proof::ProofLang::Other || lang.is_english() || craft_proof::missing_dictionary(Some(tag)).is_none() {
+        let lang = waraq_proof::ProofLang::from_tag(Some(tag));
+        if lang == waraq_proof::ProofLang::Other || lang.is_english() || waraq_proof::missing_dictionary(Some(tag)).is_none() {
             continue;
         }
         let pack = pack_for_tag(tag, &index).cloned();
@@ -443,27 +443,27 @@ fn pack_candidates(tag: &str) -> Vec<String> {
     out
 }
 
-/// The pack index this build trusts: craft-i18n's Language pack release `language-packs-2` (75
+/// The pack index this build trusts: waraq-i18n's Language pack release `language-packs-2` (75
 /// packs), pinned by the sha256 of its `index.json`. The font store reads
-/// `CRAFT_LANGUAGE_PACK_INDEX` itself, to try packs from a test index (testing only).
-pub const PACK_INDEX: craft_font_store::PackIndexPin = craft_font_store::PackIndexPin {
-    url: "https://github.com/storytold/craft-i18n/releases/download/language-packs-2/index.json",
+/// `WARAQ_LANGUAGE_PACK_INDEX` itself, to try packs from a test index (testing only).
+pub const PACK_INDEX: waraq_font_store::PackIndexPin = waraq_font_store::PackIndexPin {
+    url: "https://github.com/waraq-apps/waraq-i18n/releases/download/language-packs-2/index.json",
     sha256: "b35c7aef0591177f18233b551da16035dcd615549ff874e169ffd19f16fea74b",
 };
 
 /// The font store as the packs [`Backend`].
 struct FontStoreBackend {
-    store: craft_font_store::FontStore,
+    store: waraq_font_store::FontStore,
     /// The index read or fetched last: an install takes its entry (URL, size, sha256) from it.
-    index: Mutex<Option<craft_font_store::PackIndex>>,
+    index: Mutex<Option<waraq_font_store::PackIndex>>,
 }
 
 impl FontStoreBackend {
-    fn new(store: craft_font_store::FontStore) -> Self {
+    fn new(store: waraq_font_store::FontStore) -> Self {
         Self { store, index: Mutex::new(None) }
     }
 
-    fn keep(&self, index: craft_font_store::PackIndex) -> Vec<Pack> {
+    fn keep(&self, index: waraq_font_store::PackIndex) -> Vec<Pack> {
         let packs = index
             .packs
             .iter()
@@ -488,7 +488,7 @@ impl Backend for FontStoreBackend {
     }
 
     fn downloads_on(&self) -> bool {
-        self.store.network() == craft_font_store::Network::On
+        self.store.network() == waraq_font_store::Network::On
     }
 
     fn cached_index(&self) -> Vec<Pack> {
@@ -512,18 +512,18 @@ impl Backend for FontStoreBackend {
     }
 
     fn index_override(&self) -> Option<String> {
-        craft_font_store::language_pack_index_overridden()
+        waraq_font_store::language_pack_index_overridden()
     }
 
     fn enable_downloads(&self) -> Result<(), String> {
         // The store is opened as an agent's, which can't turn downloading on: the same folder,
         // opened as the person's, does (the setting is a file in it, read on each use).
-        craft_font_store::FontStore::new(self.store.dir().to_path_buf(), craft_font_store::Caller::User).enable_network().map_err(|e| e.to_string())
+        waraq_font_store::FontStore::new(self.store.dir().to_path_buf(), waraq_font_store::Caller::User).enable_network().map_err(|e| e.to_string())
     }
 }
 
 /// The font store backend in `dir`, for tests that need the real store without a request.
 #[cfg(test)]
 pub(crate) fn font_store_in(dir: PathBuf) -> Arc<dyn Backend> {
-    Arc::new(FontStoreBackend::new(craft_font_store::FontStore::new(dir, craft_font_store::Caller::Agent)))
+    Arc::new(FontStoreBackend::new(waraq_font_store::FontStore::new(dir, waraq_font_store::Caller::Agent)))
 }

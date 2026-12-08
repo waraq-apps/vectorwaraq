@@ -88,7 +88,7 @@ impl Default for Layout {
 /// A design laid out on the media.
 pub(crate) struct Placed {
     /// Every copy's paths, media mm: the first copy's, then the next copy's.
-    pub paths: Vec<craft_plotter::Path>,
+    pub paths: Vec<waraq_plotter::Path>,
     /// Media mm to document points, for the first copy.
     pub to_document: Affine,
 }
@@ -128,10 +128,10 @@ impl Layout {
     }
 
     /// `paths` (document points) laid out on the media. [`Error::TooManyPoints`] when the copies
-    /// hold more than craft-plotter's point limit.
+    /// hold more than waraq-plotter's point limit.
     pub(crate) fn place(&self, paths: &[Vec<Point>]) -> Result<Placed, Error> {
         let points: usize = paths.iter().map(Vec::len).sum();
-        if points.saturating_mul(self.copies as usize) > craft_plotter::MAX_POINTS {
+        if points.saturating_mul(self.copies as usize) > waraq_plotter::MAX_POINTS {
             return Err(Error::TooManyPoints);
         }
         let all = paths.iter().flatten();
@@ -154,7 +154,7 @@ impl Layout {
         let mut out = Vec::with_capacity(paths.len().saturating_mul(self.copies as usize));
         for k in 0..self.copies {
             let step = Affine::translate((f64::from(k % columns) * w, f64::from(k / columns) * h)) * to_media;
-            out.extend(paths.iter().map(|path| path.iter().map(|&p| step * p).map(|q| (q.x, q.y)).collect::<craft_plotter::Path>()));
+            out.extend(paths.iter().map(|path| path.iter().map(|&p| step * p).map(|q| (q.x, q.y)).collect::<waraq_plotter::Path>()));
         }
         Ok(Placed { paths: out, to_document: to_media.inverse() })
     }

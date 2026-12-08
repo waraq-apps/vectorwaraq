@@ -1,5 +1,5 @@
-use vectorcraft_doc::AnchorRef;
-use vectorcraft_geom::PathData;
+use vectorwaraq_doc::AnchorRef;
+use vectorwaraq_geom::PathData;
 
 use super::spans::Span;
 use super::transform::{scaling_options, transform_patterns};

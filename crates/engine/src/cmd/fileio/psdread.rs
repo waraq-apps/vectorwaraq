@@ -14,8 +14,8 @@
 
 use std::io::Read;
 
-use vectorcraft_color::cms::{Lab, lab::lab_to_srgb};
-use vectorcraft_geom::{Anchor, AnchorKind, PathData, Point, SubPath};
+use vectorwaraq_color::cms::{Lab, lab::lab_to_srgb};
+use vectorwaraq_geom::{Anchor, AnchorKind, PathData, Point, SubPath};
 
 /// Photoshop's colour modes (the header's numbers), as far as the merged image is concerned.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -227,7 +227,7 @@ const SAVED_PATHS: std::ops::RangeInclusive<u16> = 2000..=2997;
 /// The clipping path a PSD or PSB file names, in its pixel space (x across its width, y down
 /// its height): the saved path (resources 2000 to 2997) whose name the clipping path resource
 /// (2999) gives, both `8BIM` resources. `None` when the document names none, names a path it doesn't have, or that path
-/// has no anchors or more records than [`vectorcraft_geom::path::MAX_READ_ANCHORS`]. Saved paths
+/// has no anchors or more records than [`vectorwaraq_geom::path::MAX_READ_ANCHORS`]. Saved paths
 /// use the even-odd rule. A path whose initial fill record says the fill starts with all pixels
 /// begins with a subpath around the whole image, so its subpaths cut holes in it.
 pub fn clipping_path(bytes: &[u8]) -> Option<PathData> {
@@ -239,7 +239,7 @@ pub fn clipping_path(bytes: &[u8]) -> Option<PathData> {
     let name = named.get(1..1 + len)?;
     let (_, _, data) = resources(h.resources, true).find(|(id, n, _)| SAVED_PATHS.contains(id) && *n == name)?;
     // A path of more records than a document may hold anchors is left out before it is built.
-    if data.len() / PATH_RECORD > vectorcraft_geom::path::MAX_READ_ANCHORS {
+    if data.len() / PATH_RECORD > vectorwaraq_geom::path::MAX_READ_ANCHORS {
         return None;
     }
     let path = saved_path(data, f64::from(h.width), f64::from(h.height));
@@ -284,7 +284,7 @@ fn saved_path(data: &[u8], width: f64, height: f64) -> PathData {
     }
     subpaths.retain(|s| !s.anchors.is_empty());
     if all_pixels && !subpaths.is_empty() {
-        let all = vectorcraft_geom::shapes::rectangle(vectorcraft_geom::Rect::new(0.0, 0.0, width, height));
+        let all = vectorwaraq_geom::shapes::rectangle(vectorwaraq_geom::Rect::new(0.0, 0.0, width, height));
         subpaths.splice(0..0, all.subpaths);
     }
     PathData::new(subpaths)
@@ -502,15 +502,15 @@ pub(super) fn to_rgb(h: &Header<'_>, v: impl Fn(usize) -> f32, cmyk: &impl Fn([f
 
 /// An opaque CMYK composite as its original 8- or 16-bit ink samples. Other modes,
 /// composites with transparency, and images beyond the native CMYK pixel or allocation limit return `None`.
-pub(super) fn decode_cmyk(bytes: &[u8], max_alloc: u64) -> Result<Option<craft_image_codecs::Image>, String> {
-    use craft_image_codecs::{ChannelLayout, Image, SampleType};
+pub(super) fn decode_cmyk(bytes: &[u8], max_alloc: u64) -> Result<Option<waraq_image_codecs::Image>, String> {
+    use waraq_image_codecs::{ChannelLayout, Image, SampleType};
     let mut r = Reader::new(bytes);
     let h = header(&mut r)?;
     if h.mode != Mode::Cmyk || (h.channels > 4 && merged_alpha(h.layers, h.psb)) {
         return Ok(None);
     }
     let pixels = u64::from(h.width) * u64::from(h.height);
-    if pixels > vectorcraft_doc::cmyk::MAX_CMYK_PIXELS {
+    if pixels > vectorwaraq_doc::cmyk::MAX_CMYK_PIXELS {
         return Ok(None);
     }
     let sample_bytes = usize::from(h.depth / 8);
@@ -518,7 +518,7 @@ pub(super) fn decode_cmyk(bytes: &[u8], max_alloc: u64) -> Result<Option<craft_i
     let icc = resources(h.resources, false)
         .find(|(id, _, _)| *id == 1039)
         .map(|(_, _, data)| data)
-        .filter(|data| data.len() <= 16 << 20 && vectorcraft_doc::cmyk::icc_color_space(data) == Some(*b"CMYK"));
+        .filter(|data| data.len() <= 16 << 20 && vectorwaraq_doc::cmyk::icc_color_space(data) == Some(*b"CMYK"));
     if samples.saturating_mul(2).saturating_add(icc.map_or(0, |p| p.len() as u64)) > max_alloc {
         return Ok(None);
     }

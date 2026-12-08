@@ -1,11 +1,11 @@
 //! Colour harmony rules, the variation grid of the Color Guide panel and the five-colour themes of
 //! the Color Themes panel, over document colours. The rules, their options and their colour math are
-//! the framework's (`craft_color_ui::harmony`); these keep every colour in the model of the colour
+//! the framework's (`waraq_color_ui::harmony`); these keep every colour in the model of the colour
 //! it came from.
 
-use craft_color_ui::harmony as rules;
-pub use craft_color_ui::harmony::{GuideOptions, Harmony, THEME_SIZE, Variation};
-use craft_theme::Srgba;
+use waraq_color_ui::harmony as rules;
+pub use waraq_color_ui::harmony::{GuideOptions, Harmony, THEME_SIZE, Variation};
+use waraq_theme::Srgba;
 
 use crate::recolor::Palette;
 use crate::{Color, keep_model};

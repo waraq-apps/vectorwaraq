@@ -4,8 +4,8 @@ use super::*;
 /// mark color (not only its halo) covers the hotspot pixel or one next to it.
 #[test]
 fn every_tool_cursors_hotspot_is_on_its_glyph() {
-    use craft::ui::primitives::{painted_image, register_app_icons};
-    use craft::ui::runtime::env::Env;
+    use waraq::ui::primitives::{painted_image, register_app_icons};
+    use waraq::ui::runtime::env::Env;
     crate::icons::register();
     register_app_icons(&CURSOR_ICONS);
     let mut missed = Vec::new();
@@ -40,8 +40,8 @@ fn every_tool_cursors_hotspot_is_on_its_glyph() {
 /// cursor theme at another size; only the window-wide wait pointer of a long operation does.
 #[test]
 fn a_tools_move_resize_grab_and_not_allowed_cursors_are_drawn_like_its_own() {
-    use craft::ui::primitives::{painted_image, register_app_icons};
-    use craft::ui::runtime::env::Env;
+    use waraq::ui::primitives::{painted_image, register_app_icons};
+    use waraq::ui::runtime::env::Env;
     crate::icons::register();
     register_app_icons(&CURSOR_ICONS);
     let pairs = [
@@ -75,9 +75,9 @@ fn a_tools_move_resize_grab_and_not_allowed_cursors_are_drawn_like_its_own() {
 /// another hue over the artwork.
 #[test]
 fn drawing_pointers_draw_in_black_and_white() {
-    use craft::ui::primitives::{painted_image, register_app_icons};
-    use craft::ui::runtime::env::Env;
-    use craft::ui::runtime::frame::{FrameInput, set_input};
+    use waraq::ui::primitives::{painted_image, register_app_icons};
+    use waraq::ui::runtime::env::Env;
+    use waraq::ui::runtime::frame::{FrameInput, set_input};
     crate::icons::register();
     register_app_icons(&CURSOR_ICONS);
     let pointers = [Cursor::Arrow, Cursor::ArrowHollow, Cursor::Hand, Cursor::Crosshair, Cursor::Pen];
@@ -85,7 +85,7 @@ fn drawing_pointers_draw_in_black_and_white() {
     let looks = [(Scheme::Modern, Brightness::Dark), (Scheme::Classic, Brightness::MediumDark), (Scheme::Classic, Brightness::Light)];
     for (scheme, brightness) in looks {
         let ctx = crate::testing::ui_context();
-        let prefs = vectorcraft_engine::Prefs { ui_color_scheme: scheme.id().into(), ui_brightness: brightness.id().into(), ..Default::default() };
+        let prefs = vectorwaraq_engine::Prefs { ui_color_scheme: scheme.id().into(), ui_brightness: brightness.id().into(), ..Default::default() };
         set_input(&ctx, FrameInput::new(crate::app::root_env(&prefs, 1.0, None)));
         ctx.run_ui(Default::default(), |ui| {
             let env = Env::of(ui);
@@ -120,8 +120,8 @@ fn every_cursor_icon_the_app_names_is_in_its_set() {
 /// Painted cursors use the SVG's alpha as ink. Drawing the vent in white makes it solid ink.
 #[test]
 fn the_painted_pen_nibs_keep_their_breather_holes() {
-    use craft::ui::primitives::{painted_image, register_app_icons};
-    use craft::ui::runtime::env::Env;
+    use waraq::ui::primitives::{painted_image, register_app_icons};
+    use waraq::ui::runtime::env::Env;
 
     register_app_icons(&crate::icons::APP_ICONS);
     register_app_icons(&CURSOR_ICONS);

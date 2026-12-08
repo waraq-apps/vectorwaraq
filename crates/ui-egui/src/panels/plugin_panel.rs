@@ -20,26 +20,26 @@ use std::collections::BTreeMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Arc;
 
-use craft::behavior::Mixed;
-use craft::host::{PickKind, PickRequest, Picked};
-use craft::theme::variant::Tone;
-use craft::ui::buttons::Button;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Entry, Props as _, Scroll, Show as _, ShowContainer as _};
-use craft::ui::display::{Divider, Shade, Text};
-use craft::ui::form::Field;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::notices::Notice;
-use craft::ui::pickers::Select;
-use craft::ui::sections::Section;
-use craft::ui::style::TypeRole;
-use craft::ui::text::{NumberField, TextField};
+use waraq::behavior::Mixed;
+use waraq::host::{PickKind, PickRequest, Picked};
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Entry, Props as _, Scroll, Show as _, ShowContainer as _};
+use waraq::ui::display::{Divider, Shade, Text};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::notices::Notice;
+use waraq::ui::pickers::Select;
+use waraq::ui::sections::Section;
+use waraq::ui::style::TypeRole;
+use waraq::ui::text::{NumberField, TextField};
 use egui::Ui;
 use serde_json::{Map, Value, json};
-use vectorcraft_plugins::panel::MAX_FILE;
-use vectorcraft_plugins::{Kind, PanelEvent, Plugin, registry};
+use vectorwaraq_plugins::panel::MAX_FILE;
+use vectorwaraq_plugins::{Kind, PanelEvent, Plugin, registry};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::file_asks::{self, Owner};
 use crate::i18n::LangExt as _;
 use crate::menus::{Node, named, placeholder};
@@ -136,7 +136,7 @@ fn open_panels(ui: &UiState) -> Vec<String> {
 /// `window.pluginPanel {id}`: show panel plug-in `id`'s panel as `window.panel` does (floating the
 /// first time, else where it was, with its group when they were hidden together; refused in
 /// Presentation Mode), and leave it be when it shows. → `{open: id, panel}`
-pub(crate) fn open_command(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn open_command(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let id = p.get("id").and_then(Value::as_str).ok_or("missing `id`: a panel plug-in (see plugin.list)")?;
     check_panel_plugin(id)?;
     if app.ui.screen_mode >= 3 {
@@ -157,7 +157,7 @@ pub(crate) fn check_panel_plugin(id: &str) -> Result<(), String> {
 }
 
 /// Float plug-in panel `panel`.
-pub(crate) fn float(app: &mut VectorcraftApp, panel: &str) -> Result<Value, String> {
+pub(crate) fn float(app: &mut VectorwaraqApp, panel: &str) -> Result<Value, String> {
     app.run("window.panel.float", json!({ "panel": panel }))
 }
 
@@ -167,13 +167,13 @@ pub(crate) fn float(app: &mut VectorcraftApp, panel: &str) -> Result<Value, Stri
 /// panel whose plug-in was installed again since it answered forgets too, and asks the new one.
 /// While plug-ins still load in the background (at launch), a panel whose plug-in isn't installed
 /// yet stays open: the workspace restores it before its plug-in loads.
-pub fn tidy(app: &mut VectorcraftApp) {
+pub fn tidy(app: &mut VectorwaraqApp) {
     let loading = app.session.plugins_loading();
     tidy_with(app, loading);
 }
 
 /// [`tidy`], with `loading` whether plug-ins still load in the background.
-pub(super) fn tidy_with(app: &mut VectorcraftApp, loading: bool) {
+pub(super) fn tidy_with(app: &mut VectorwaraqApp, loading: bool) {
     for panel in open_panels(&app.ui) {
         let gone = parse(&panel).is_none_or(|id| !loading && installed(id).is_none());
         if gone && let Err(e) = app.run("window.panel.close", json!({ "panel": panel })) {
@@ -187,7 +187,7 @@ pub(super) fn tidy_with(app: &mut VectorcraftApp, loading: bool) {
 /// Sends `event` to panel plug-in `id` with its fields' values, and keeps the answer, or why it
 /// failed. The plug-in was given the selection as it was before the commands it answered with ran,
 /// which it is then sent a selection event for, when it asks for them and they changed it.
-fn send(app: &mut VectorcraftApp, id: &str, event: Value) {
+fn send(app: &mut VectorwaraqApp, id: &str, event: Value) {
     let values = app.ui.plugin_panels.get(id).map_or_else(|| json!({}), |p| Value::Object(p.values.clone()));
     let seen = selection_key(app);
     let serial = installed(id).map_or(0, |p| p.serial());
@@ -211,7 +211,7 @@ fn send(app: &mut VectorcraftApp, id: &str, event: Value) {
 /// Sends the events of one pass of panel plug-in `id` (a field's edit committed as a button is
 /// clicked) in the order they happened, each with the values as the answer before it left them
 /// ([`send`]). One that fails stops the rest: the panel then says why.
-pub(super) fn send_all(app: &mut VectorcraftApp, id: &str, events: Vec<Value>) {
+pub(super) fn send_all(app: &mut VectorwaraqApp, id: &str, events: Vec<Value>) {
     for event in events {
         send(app, id, event);
         if app.ui.plugin_panels.get(id).is_none_or(|v| v.error.is_some()) {
@@ -222,7 +222,7 @@ pub(super) fn send_all(app: &mut VectorcraftApp, id: &str, events: Vec<Value>) {
 
 /// What a selection event tells apart: the active document and the objects selected in it, in
 /// order (not their anchors, nor edits to them).
-fn selection_key(app: &VectorcraftApp) -> u64 {
+fn selection_key(app: &VectorwaraqApp) -> u64 {
     let mut h = DefaultHasher::new();
     match app.session.active() {
         Some(d) => (d.uid, &d.selection.objects).hash(&mut h),
@@ -235,7 +235,7 @@ fn selection_key(app: &VectorcraftApp) -> u64 {
 /// selection changed since its last event ([`selection_key`]). Not while a drag or typing goes on
 /// (once it ends), and at most every [`SELECTION_INTERVAL`] seconds: a change within that is sent
 /// once it has passed, a frame being asked for then.
-fn selection_event(app: &mut VectorcraftApp, ctx: &egui::Context, id: &str) {
+fn selection_event(app: &mut VectorwaraqApp, ctx: &egui::Context, id: &str) {
     // Typing in a field, the panel's own included: its answer could replace the field before the
     // edit commits.
     if app.session.in_interaction() || ctx.text_edit_focused() {
@@ -382,7 +382,7 @@ fn number_bounds(item: &Value) -> NumberBounds {
 }
 
 /// Plug-in panel `panel`'s contents (the dock or its floating group draws its tab).
-pub(crate) fn show(app: &mut VectorcraftApp, ui: &mut Ui, panel: &str) {
+pub(crate) fn show(app: &mut VectorwaraqApp, ui: &mut Ui, panel: &str) {
     let Some(id) = parse(panel).map(str::to_string) else { return };
     let Some(plugin) = installed(&id) else {
         Text::new(tl!("This plug-in is no longer installed.")).shade(Shade::Muted).show(ui);
@@ -443,7 +443,7 @@ pub(crate) fn show(app: &mut VectorcraftApp, ui: &mut Ui, panel: &str) {
 /// (any file without them), and the file picked sent as a `file` event with its name and bytes,
 /// never its folder. A file that can't be read, or is larger than a panel takes, sends nothing and
 /// is said under the panel. A file picked after the plug-in was installed again sends nothing.
-fn pick_file(app: &mut VectorcraftApp, id: &str, target: String, extensions: Vec<String>) {
+fn pick_file(app: &mut VectorwaraqApp, id: &str, target: String, extensions: Vec<String>) {
     let id = id.to_string();
     let exts: Vec<&str> = extensions.iter().map(String::as_str).collect();
     let mut request = PickRequest::open("plugin-panel");
@@ -455,11 +455,11 @@ fn pick_file(app: &mut VectorcraftApp, id: &str, target: String, extensions: Vec
     // while the dialog was open.
     let serial = installed(&id).map(|p| p.serial());
     let asker = id.clone();
-    let current = move |_: &VectorcraftApp| installed(&asker).map(|p| p.serial()) == serial;
+    let current = move |_: &VectorwaraqApp| installed(&asker).map(|p| p.serial()) == serial;
     file_asks::ask_while(app, request, owner, current, move |app, picked| {
         match read_picked(app, picked)? {
             Ok((name, bytes)) => {
-                let event = json!({ "type": "file", "target": target, "name": name, "dataBase64": vectorcraft_format::base64_encode(&bytes) });
+                let event = json!({ "type": "file", "target": target, "name": name, "dataBase64": vectorwaraq_format::base64_encode(&bytes) });
                 send(app, &id, event);
             }
             Err(e) => app.ui.plugin_panels.entry(id).or_default().error = Some(e),
@@ -474,7 +474,7 @@ const _: () = assert!(MAX_FILE == 4 << 20);
 /// The name, without its folder, and the bytes of the file `picked` for a panel: as the browser
 /// read it, or read from its path, at most [`MAX_FILE`] bytes. `Err` when the pick was cancelled;
 /// `Ok(Err)` says why a file can't be sent.
-fn read_picked(app: &VectorcraftApp, picked: Picked) -> Result<Result<(String, Vec<u8>), String>, String> {
+fn read_picked(app: &VectorwaraqApp, picked: Picked) -> Result<Result<(String, Vec<u8>), String>, String> {
     let (name, bytes) = match picked {
         Picked::Failed(error) => return Ok(Err(error)),
         Picked::Cancelled => return Err("cancelled".to_string()),

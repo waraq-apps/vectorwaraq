@@ -2,9 +2,9 @@ use std::sync::Arc;
 
 use image::{DynamicImage, ImageBuffer, Luma, LumaA, Rgb};
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{ImageBlob, ImageObject, LinkInfo, Node, NodeId, NodeKind};
-use vectorcraft_geom::Affine;
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{ImageBlob, ImageObject, LinkInfo, Node, NodeId, NodeKind};
+use vectorwaraq_geom::Affine;
 
 use super::{Background, Match, REMOVE_BACKGROUND as C, Settings, level, levels};
 use crate::Session;
@@ -24,34 +24,34 @@ fn png(img: DynamicImage) -> Vec<u8> {
         let __dyn: image::DynamicImage = img;
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| out.extend_from_slice(&__b))
     }
     .unwrap();
@@ -70,7 +70,7 @@ fn framed() -> image::RgbaImage {
 /// A session with `bytes` opened as a document, its image selected.
 fn open(bytes: &[u8]) -> (Session, NodeId) {
     let mut s = Session::new();
-    s.execute("document.open", &json!({"name": "art.png", "dataBase64": vectorcraft_format::base64_encode(bytes)})).unwrap();
+    s.execute("document.open", &json!({"name": "art.png", "dataBase64": vectorwaraq_format::base64_encode(bytes)})).unwrap();
     s.execute("select.all", &json!({})).unwrap();
     let id = s.doc().unwrap().selection.objects[0];
     (s, id)
@@ -86,25 +86,25 @@ fn bytes_of(s: &Session, id: NodeId) -> Arc<Vec<u8>> {
 }
 
 fn pixels(s: &Session, id: NodeId) -> DynamicImage {
-    craft_image_codecs::decode(&bytes_of(s, id))
+    waraq_image_codecs::decode(&bytes_of(s, id))
         .map(|__cimg| {
             let (__w, __h) = __cimg.dimensions();
             match (__cimg.layout(), __cimg.sample_type()) {
-                (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (layout, craft_image_codecs::SampleType::U16) => {
+                (layout, waraq_image_codecs::SampleType::U16) => {
                     let v = __cimg.to_u16_samples().unwrap();
                     match layout {
-                        craft_image_codecs::ChannelLayout::Gray => image::DynamicImage::ImageLuma16(ImageBuffer::from_raw(__w, __h, v).unwrap()),
-                        craft_image_codecs::ChannelLayout::GrayA => image::DynamicImage::ImageLumaA16(ImageBuffer::from_raw(__w, __h, v).unwrap()),
-                        craft_image_codecs::ChannelLayout::Rgb => image::DynamicImage::ImageRgb16(ImageBuffer::from_raw(__w, __h, v).unwrap()),
+                        waraq_image_codecs::ChannelLayout::Gray => image::DynamicImage::ImageLuma16(ImageBuffer::from_raw(__w, __h, v).unwrap()),
+                        waraq_image_codecs::ChannelLayout::GrayA => image::DynamicImage::ImageLumaA16(ImageBuffer::from_raw(__w, __h, v).unwrap()),
+                        waraq_image_codecs::ChannelLayout::Rgb => image::DynamicImage::ImageRgb16(ImageBuffer::from_raw(__w, __h, v).unwrap()),
                         _ => image::DynamicImage::ImageRgba16(ImageBuffer::from_raw(__w, __h, v).unwrap()),
                     }
                 }
@@ -226,9 +226,9 @@ fn reused_pixels_keep_their_depth_gray_and_profile() {
     let gray16 = ImageBuffer::from_fn(8, 8, |x, y| Luma([if (2..6).contains(&x) && (2..6).contains(&y) { 7_000u16 } else { 61_000 }]));
     let raw: Vec<u8> = gray16.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect();
     let mut cimg =
-        craft_image_codecs::Image::from_raw(8, 8, craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U16, raw).unwrap();
+        waraq_image_codecs::Image::from_raw(8, 8, waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U16, raw).unwrap();
     cimg.icc = Some(icc.clone());
-    let bytes = craft_image_codecs::encode(&cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap();
+    let bytes = waraq_image_codecs::encode(&cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap();
     let decodes = || super::DECODES.with(std::cell::Cell::get);
     let (mut s, id) = open(&bytes);
     let start = decodes();
@@ -242,7 +242,7 @@ fn reused_pixels_keep_their_depth_gray_and_profile() {
     let DynamicImage::ImageLumaA16(out) = pixels(&s, id) else { panic!("16-bit gray with alpha") };
     assert_eq!((out.get_pixel(0, 0).0, out.get_pixel(3, 3).0), ([61_000, 0], [7_000, 65_535]));
     let result = bytes_of(&s, id);
-    let decoded = craft_image_codecs::decode_as(craft_image_codecs::Format::Png, result.as_slice()).unwrap();
+    let decoded = waraq_image_codecs::decode_as(waraq_image_codecs::Format::Png, result.as_slice()).unwrap();
     assert_eq!(decoded.icc, Some(icc));
 }
 
@@ -445,19 +445,19 @@ fn a_gray_image_colorized_with_a_process_color_is_refused() {
 fn the_color_profile_is_kept() {
     let icc = b"a profile's bytes".to_vec();
     let f = framed();
-    let mut cimg = craft_image_codecs::Image::from_raw(
+    let mut cimg = waraq_image_codecs::Image::from_raw(
         f.width(),
         f.height(),
-        craft_image_codecs::ChannelLayout::Rgba,
-        craft_image_codecs::SampleType::U8,
+        waraq_image_codecs::ChannelLayout::Rgba,
+        waraq_image_codecs::SampleType::U8,
         f.into_raw(),
     )
     .unwrap();
     cimg.icc = Some(icc.clone());
-    let bytes = craft_image_codecs::encode(&cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap();
+    let bytes = waraq_image_codecs::encode(&cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap();
     let blob = ImageBlob::png(bytes);
     let out = super::clear(&blob, &settings(Background::Edges), None, super::C).unwrap().unwrap();
-    let decoded = craft_image_codecs::decode_as(craft_image_codecs::Format::Png, out.blob.bytes.as_slice()).unwrap();
+    let decoded = waraq_image_codecs::decode_as(waraq_image_codecs::Format::Png, out.blob.bytes.as_slice()).unwrap();
     assert_eq!(decoded.icc, Some(icc));
 }
 
@@ -474,7 +474,7 @@ fn the_resolution_is_kept() {
 
 #[test]
 fn a_cmyk_image_is_refused() {
-    let inks = vectorcraft_doc::cmyk::Inks::new(4, 2, [0, 0, 0, 0].repeat(8)).unwrap();
+    let inks = vectorwaraq_doc::cmyk::Inks::new(4, 2, [0, 0, 0, 0].repeat(8)).unwrap();
     let tiff = ImageBlob::cmyk_tiff(&inks).unwrap();
     let (mut s, id) = open(&tiff.bytes);
     let before = (image_of(&s, id), undo_len(&s));
@@ -510,7 +510,7 @@ fn a_linked_image_is_embedded_and_one_that_shows_its_preview_is_refused() {
     let bytes = png(DynamicImage::ImageRgba8(framed()));
     let (mut s, _) = open(&bytes);
     let linked = place_linked(&mut s, "linked", ImageBlob::png(bytes.clone()), (12, 10));
-    let clip = vectorcraft_doc::links::PlacementOptions { clip: true, ..Default::default() };
+    let clip = vectorwaraq_doc::links::PlacementOptions { clip: true, ..Default::default() };
     s.edit("Placement", |d, _| {
         if let Some(NodeKind::Image(im)) = d.node_mut(linked).map(|n| &mut n.kind) {
             im.placement = clip;

@@ -24,11 +24,11 @@ use std::collections::HashSet;
 use std::fmt::Write;
 use std::sync::Arc;
 
-use vectorcraft_color::{BlendMode, Color, Paint};
-use vectorcraft_doc::blend::{blend_spine, blend_steps, blend_steps_settled, pin_spine};
-use vectorcraft_doc::live::{BlendOrientation, BlendSpacing, BlendSpec};
-use vectorcraft_doc::{AppearanceItem, Document, Node, NodeId, NodeKind, StrokeLayer};
-use vectorcraft_geom::{FillRule, PathData};
+use vectorwaraq_color::{BlendMode, Color, Paint};
+use vectorwaraq_doc::blend::{blend_spine, blend_steps, blend_steps_settled, pin_spine};
+use vectorwaraq_doc::live::{BlendOrientation, BlendSpacing, BlendSpec};
+use vectorwaraq_doc::{AppearanceItem, Document, Node, NodeId, NodeKind, StrokeLayer};
+use vectorwaraq_geom::{FillRule, PathData};
 
 use super::{MAX_NEST, Writer, Xy, hide};
 use crate::import::{BLEND_PLUGIN, MAX_BLEND_KEYS, MAX_BLEND_OBJECTS, blend_reads};
@@ -145,7 +145,7 @@ impl Writer<'_> {
         }
         let ids: Vec<String> = IDS.iter().take(keys.len()).map(|c| char::from(*c).to_string()).collect();
         let record = self.record(keys, &written)?;
-        let steps: Vec<Arc<Node>> = vectorcraft_effects::expand_live_deep(Some(self.doc), n).children().cloned().unwrap_or_default();
+        let steps: Vec<Arc<Node>> = vectorwaraq_effects::expand_live_deep(Some(self.doc), n).children().cloned().unwrap_or_default();
         let drawn: Vec<Node> = steps.iter().map(|s| (**s).clone()).collect();
         // The spine part as written: the first subpath of the spine laid out.
         let part = written.spine.as_ref().and_then(|s| s.subpaths.first()).map(|sp| PathData::single(sp.clone()));
@@ -267,14 +267,14 @@ impl Writer<'_> {
 }
 
 /// The blends on `doc`'s layers that baking leaves as they are: blends with nothing in them that
-/// [`vectorcraft_effects::needs_bake`] evaluates (geometry and Pathfinder effects, a group's own
+/// [`vectorwaraq_effects::needs_bake`] evaluates (geometry and Pathfinder effects, a group's own
 /// fills and strokes), inside no object that has such things of its own. Baking changes the keys
 /// of the others, so they are written as their steps.
 pub(in crate::ai_editing) fn unbaked_blends(doc: &Document) -> HashSet<NodeId> {
     fn walk(nodes: &[Arc<Node>], out: &mut HashSet<NodeId>) {
         for n in nodes {
             if matches!(n.kind, NodeKind::Blend { .. }) {
-                if !vectorcraft_effects::needs_bake(n) {
+                if !vectorwaraq_effects::needs_bake(n) {
                     out.insert(n.id);
                 }
                 continue;
@@ -284,7 +284,7 @@ pub(in crate::ai_editing) fn unbaked_blends(doc: &Document) -> HashSet<NodeId> {
             if let Some(c) = own.children_mut() {
                 c.clear();
             }
-            if !vectorcraft_effects::needs_bake(&own) {
+            if !vectorwaraq_effects::needs_bake(&own) {
                 walk(children, out);
             }
         }

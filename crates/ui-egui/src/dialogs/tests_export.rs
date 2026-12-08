@@ -3,13 +3,13 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use craft::host::PickRequest;
-use craft::ui::dialog::{DialogHost, DialogId, HeldOk};
+use waraq::host::PickRequest;
+use waraq::ui::dialog::{DialogHost, DialogId, HeldOk};
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use crate::tests_picks::Picker;
-use crate::{Services, VectorcraftApp};
+use crate::{Services, VectorwaraqApp};
 
 pub(super) type Written = Rc<RefCell<Vec<(String, Vec<u8>)>>>;
 
@@ -35,12 +35,12 @@ fn in_out(p: &PickRequest) -> String {
 
 /// An app with `artboards` 60×40 pt artboards whose save panel answers `/out/<suggested>` and
 /// whose writer records what it is given.
-pub(super) fn app(artboards: usize) -> (VectorcraftApp, Written) {
+pub(super) fn app(artboards: usize) -> (VectorwaraqApp, Written) {
     app_saving(artboards, in_out)
 }
 
 /// [`app`], with a save panel that answers `pick`.
-pub(super) fn app_saving(artboards: usize, pick: impl Fn(&PickRequest) -> String + 'static) -> (VectorcraftApp, Written) {
+pub(super) fn app_saving(artboards: usize, pick: impl Fn(&PickRequest) -> String + 'static) -> (VectorwaraqApp, Written) {
     let written = Written::default();
     let w = written.clone();
     let services = Services {
@@ -50,7 +50,7 @@ pub(super) fn app_saving(artboards: usize, pick: impl Fn(&PickRequest) -> String
         })),
         ..Default::default()
     };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     save_panel(&mut app, move |p| Some(pick(p)));
     app.run("file.new", json!({"width": 60, "height": 40, "artboards": artboards})).unwrap();
     app.run("paint.setStroke", json!({"none": true})).unwrap();
@@ -60,7 +60,7 @@ pub(super) fn app_saving(artboards: usize, pick: impl Fn(&PickRequest) -> String
 
 /// Gives `app`, which has a window, a save panel that answers each pick with `answer` (`None`: Cancel) once a frame
 /// has passed ([`answer_saves`]). The app keeps its own reader and writer.
-pub(super) fn save_panel(app: &mut VectorcraftApp, answer: impl Fn(&PickRequest) -> Option<String> + 'static) {
+pub(super) fn save_panel(app: &mut VectorwaraqApp, answer: impl Fn(&PickRequest) -> Option<String> + 'static) {
     let (read, write) = (app.services.read.take(), app.services.write.take());
     let picker = crate::tests_picks::scripted(app);
     (app.services.read, app.services.write) = (read, write);
@@ -78,7 +78,7 @@ pub(super) fn on_save(answer: impl Fn(&PickRequest) -> Option<String> + 'static)
 
 /// One headless frame: the app's pass, the dialog layer's pump, then the save panels asked for meanwhile answer and
 /// what waited on them runs.
-pub(super) fn frame(app: &mut VectorcraftApp) {
+pub(super) fn frame(app: &mut VectorwaraqApp) {
     let ctx = app.ui_ctx.clone().expect("a test app has a window");
     // The window's pass with the app's frame input, as the hosts run it: what its controls fire reaches the app.
     crate::testing::part_frame(app, &ctx, Default::default(), |app, ui| app.ui(ui));
@@ -87,7 +87,7 @@ pub(super) fn frame(app: &mut VectorcraftApp) {
 }
 
 /// The save panels asked for since the last call answer, and what waited on them runs.
-pub(super) fn answer_saves(app: &mut VectorcraftApp) {
+pub(super) fn answer_saves(app: &mut VectorwaraqApp) {
     let asked = PANEL.with_borrow_mut(|panel| {
         let Some(panel) = panel else { return false };
         let requests = panel.picker.requests();
@@ -109,7 +109,7 @@ pub(super) fn answer_saves(app: &mut VectorcraftApp) {
 }
 
 /// Runs `f` on the host with the top dialog's id; `None` when no dialog is open.
-fn on_top<R>(app: &VectorcraftApp, f: impl FnOnce(&mut DialogHost, &egui::Context, DialogId) -> R) -> Option<R> {
+fn on_top<R>(app: &VectorwaraqApp, f: impl FnOnce(&mut DialogHost, &egui::Context, DialogId) -> R) -> Option<R> {
     let ctx = app.ui_ctx.clone()?;
     app.dialogs()?.with(|host| {
         let id = host.open_dialogs().last()?.id;
@@ -118,33 +118,33 @@ fn on_top<R>(app: &VectorcraftApp, f: impl FnOnce(&mut DialogHost, &egui::Contex
 }
 
 /// The key of the top dialog, `None` when none is open.
-pub(super) fn kind(app: &VectorcraftApp) -> Option<String> {
+pub(super) fn kind(app: &VectorwaraqApp) -> Option<String> {
     app.dialogs().and_then(|d| d.with(|host| host.open_dialogs().last().and_then(|o| o.key.clone())))
 }
 
 /// The top dialog's values as JSON.
-pub(super) fn fields(app: &VectorcraftApp) -> Value {
+pub(super) fn fields(app: &VectorwaraqApp) -> Value {
     app.dialogs().and_then(|d| d.with(|host| host.open_dialogs().last().and_then(|o| o.fields.clone()))).unwrap_or(Value::Null)
 }
 
 /// Sets a value of the top dialog as the user editing it would.
-pub(super) fn set(app: &mut VectorcraftApp, field: &str, value: Value) {
+pub(super) fn set(app: &mut VectorwaraqApp, field: &str, value: Value) {
     try_set(app, field, value).expect("the field is set");
 }
 
 /// [`set`], with the reason when the row refuses the value (a value the row can't hold, or a greyed-out row).
-pub(super) fn try_set(app: &mut VectorcraftApp, field: &str, value: Value) -> Result<(), String> {
+pub(super) fn try_set(app: &mut VectorwaraqApp, field: &str, value: Value) -> Result<(), String> {
     on_top(app, |host, ctx, id| host.set_json_field(ctx, id, field, value)).expect("a dialog is open")
 }
 
 /// Presses OK on the top dialog: the first frame runs its confirmation, the second closes it and runs what follows.
-pub(super) fn confirm(app: &mut VectorcraftApp) {
+pub(super) fn confirm(app: &mut VectorwaraqApp) {
     // A refusal is read from the dialog staying open.
     let _ = try_confirm(app);
 }
 
 /// [`confirm`], with the reason when the dialog refused OK and stays open.
-pub(super) fn try_confirm(app: &mut VectorcraftApp) -> Result<(), String> {
+pub(super) fn try_confirm(app: &mut VectorwaraqApp) -> Result<(), String> {
     // A held OK files its answer here (`confirm_by_id` reports `false`) and is answered in the first frame.
     let id = on_top(app, |host, ctx, id| {
         host.confirm_by_id(ctx, id);
@@ -160,7 +160,7 @@ pub(super) fn try_confirm(app: &mut VectorcraftApp) -> Result<(), String> {
 }
 
 /// Cancels the top dialog.
-pub(super) fn cancel(app: &mut VectorcraftApp) {
+pub(super) fn cancel(app: &mut VectorwaraqApp) {
     on_top(app, |host, ctx, id| host.cancel_by_id(ctx, id)).expect("a dialog is open");
     frame(app);
     frame(app);
@@ -172,17 +172,17 @@ pub(super) fn names(w: &Written) -> Vec<String> {
 
 /// The picture a raster file holds.
 pub(super) fn rgba(bytes: &[u8]) -> image::RgbaImage {
-    craft_image_codecs::decode(bytes)
+    waraq_image_codecs::decode(bytes)
         .map(|__cimg| {
             let (__w, __h) = __cimg.dimensions();
             match (__cimg.layout(), __cimg.sample_type()) {
-                (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
                 _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -212,7 +212,7 @@ fn png_options_name_the_pixel_size_in_the_accessibility_tree() {
     let (mut app, _) = app(1);
     app.run("file.export.png", json!({})).unwrap();
     answer_saves(&mut app);
-    let sizes = |app: &mut VectorcraftApp| -> Vec<String> {
+    let sizes = |app: &mut VectorwaraqApp| -> Vec<String> {
         super::tests::settle(app);
         let out = super::tests::frame(app, vec![]);
         let nodes = out.platform_output.accesskit_update.map(|u| u.nodes).unwrap_or_default();
@@ -229,14 +229,14 @@ fn png_options_name_the_pixel_size_in_the_accessibility_tree() {
 /// entry.
 #[test]
 fn a_highlighted_raster_option_applies_only_once_it_is_chosen() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
-    use vectorcraft_engine::cmd::fileio::FORMATS;
+    use vectorwaraq_engine::cmd::fileio::FORMATS;
 
     use crate::tests::panel_harness::Panel;
 
     for (id, name) in [("png", "Resolution:"), ("png", "Background Color:"), ("png8", "Matte:")] {
-        let mut app = VectorcraftApp::new(Session::new(), Services::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Services::default());
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         let mut panel = Panel::new(app, crate::tests::picks::dialogs);
         panel.room(egui::vec2(1280.0, 1100.0));
@@ -269,13 +269,13 @@ fn a_highlighted_raster_option_applies_only_once_it_is_chosen() {
 /// the resolution it had before it.
 #[test]
 fn a_canceled_other_resolution_restores_the_resolution_before_it() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
-    use vectorcraft_engine::cmd::fileio::FORMATS;
+    use vectorwaraq_engine::cmd::fileio::FORMATS;
 
     use crate::tests::panel_harness::Panel;
 
-    let mut app = VectorcraftApp::new(Session::new(), Services::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Services::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     let mut panel = Panel::new(app, crate::tests::picks::dialogs);
     panel.room(egui::vec2(1280.0, 1100.0));
@@ -300,7 +300,7 @@ fn a_canceled_other_resolution_restores_the_resolution_before_it() {
 }
 
 /// The role and name of each node of the window's accessibility tree, in a frame drawn once the dialogs have settled.
-fn access_names(app: &mut VectorcraftApp) -> Vec<(egui::accesskit::Role, String)> {
+fn access_names(app: &mut VectorwaraqApp) -> Vec<(egui::accesskit::Role, String)> {
     super::tests::settle(app);
     let out = super::tests::frame(app, vec![]);
     let nodes = out.platform_output.accesskit_update.map(|u| u.nodes).unwrap_or_default();
@@ -311,7 +311,7 @@ fn access_names(app: &mut VectorcraftApp) -> Vec<(egui::accesskit::Role, String)
 /// are in the window's accessibility tree, and the HP-GL pen error is announced as an alert.
 #[test]
 fn export_dialogs_name_their_hints_rows_and_errors_in_the_accessibility_tree() {
-    let names = |app: &mut VectorcraftApp| -> Vec<String> { access_names(app).into_iter().map(|(_, name)| name).collect() };
+    let names = |app: &mut VectorwaraqApp| -> Vec<String> { access_names(app).into_iter().map(|(_, name)| name).collect() };
     let (mut app, _) = app(1);
     app.run("file.exportAs", json!({"format": "png", "useArtboards": false})).unwrap();
     let shown = names(&mut app);
@@ -421,7 +421,7 @@ fn a_bad_range_keeps_export_as_open() {
 
 #[test]
 fn export_as_opened_without_a_drawing_does_not_take_a_later_drawing() {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Services::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Services::default()));
     save_panel(&mut app, |_| Some("/out/untitled.png".into()));
     app.run("file.exportAs", json!({"format": "png"})).unwrap();
     assert_eq!(kind(&app).as_deref(), Some("exportAs"));
@@ -517,7 +517,7 @@ fn a_format_continues_in_its_options_dialog() {
         assert!(kind(&app).is_none(), "{case}");
         assert_eq!(names(&written), files, "{case}");
         if let Some(pages) = pages {
-            let pdf = vectorcraft_pdf::import(&written.borrow()[0].1).unwrap();
+            let pdf = vectorwaraq_pdf::import(&written.borrow()[0].1).unwrap();
             assert_eq!(pdf.artboards.len(), pages, "{case}: one page each");
             if let Some(size) = bounds {
                 let rect = pdf.artboards[0].rect;
@@ -602,12 +602,12 @@ fn export_as_writes_only_the_chosen_artboard_in_every_format() {
     }
 }
 
-fn native_export_as_source() -> (VectorcraftApp, Written, crate::tests_picks::Picker, vectorcraft_testkit::TempDir) {
+fn native_export_as_source() -> (VectorwaraqApp, Written, crate::tests_picks::Picker, vectorwaraq_testkit::TempDir) {
     let (mut app, written) = app(1);
-    let dir = vectorcraft_testkit::TempDir::new("export-as-after-revert");
+    let dir = vectorwaraq_testkit::TempDir::new("export-as-after-revert");
     let capture = written.clone();
     app.services.write = Some(Box::new(move |path, bytes| {
-        if path.ends_with(".vectorcraft") {
+        if path.ends_with(".vectorwaraq") {
             std::fs::write(path, bytes).map_err(|error| error.to_string())
         } else {
             capture.borrow_mut().push((path.to_string(), bytes.to_vec()));
@@ -616,12 +616,12 @@ fn native_export_as_source() -> (VectorcraftApp, Written, crate::tests_picks::Pi
     }));
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|error| error.to_string())));
     let picker = crate::tests_picks::scripted(&mut app);
-    app.run("file.saveAs", json!({"path": dir.join("Export.vectorcraft")})).unwrap();
+    app.run("file.saveAs", json!({"path": dir.join("Export.vectorwaraq")})).unwrap();
     app.run("shape.ellipse", json!({"x": 45, "y": 20, "width": 10, "height": 10})).unwrap();
     (app, written, picker, dir)
 }
 
-fn revert_export_source(app: &mut VectorcraftApp) {
+fn revert_export_source(app: &mut VectorwaraqApp) {
     let source = app.session.active().unwrap();
     let (uid, reverts) = (source.uid, source.reverts);
     app.run("file.revert", json!({"confirmed": true})).unwrap();

@@ -55,33 +55,33 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use craft::color_ui::ui::ColorPickerDialog;
-use craft::host::{PickRequest, Picked};
-use craft::keymap::Key;
-use craft::theme::variant::Tone;
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, Outcome as _, Props as _, Scroll, Show as _, ShowContainer as _};
-use craft::ui::dialog::{
+use waraq::color_ui::ui::ColorPickerDialog;
+use waraq::host::{PickRequest, Picked};
+use waraq::keymap::Key;
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, Outcome as _, Props as _, Scroll, Show as _, ShowContainer as _};
+use waraq::ui::dialog::{
     DialogHost, DialogId, DialogResult, DialogStack, FieldRefusal, HeldOk, Prompt, PromptAnswer, PromptChoice, StackDialog, StandardPrompt, dialog_id,
 };
-use craft::ui::display::Text;
-use craft::ui::layout_components::Stack;
-use craft::ui::runtime::keys;
-use craft::ui::runtime::windows::WindowHost;
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::text::TextField;
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::Stack;
+use waraq::ui::runtime::keys;
+use waraq::ui::runtime::windows::WindowHost;
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::text::TextField;
 use egui::Ui;
 use serde_json::{Value, json};
-use vectorcraft_engine::cmd::scripts::{RUN_EXTS, TOO_LARGE, runs};
-use vectorcraft_engine::file_access::ScopeHandle;
-use vectorcraft_engine::script::dialogs::{MAX_PROMPT_BYTES, cut_to, shown_text};
-use vectorcraft_engine::script::files::{MAX_ENTRIES, PickAnswer, PickerKind, ScriptPicker};
-use vectorcraft_engine::script::printing::PreparedPrint;
-use vectorcraft_engine::script::{DialogAnswer, MAX_SOURCE_BYTES, ScriptDialog};
+use vectorwaraq_engine::cmd::scripts::{RUN_EXTS, TOO_LARGE, runs};
+use vectorwaraq_engine::file_access::ScopeHandle;
+use vectorwaraq_engine::script::dialogs::{MAX_PROMPT_BYTES, cut_to, shown_text};
+use vectorwaraq_engine::script::files::{MAX_ENTRIES, PickAnswer, PickerKind, ScriptPicker};
+use vectorwaraq_engine::script::printing::PreparedPrint;
+use vectorwaraq_engine::script::{DialogAnswer, MAX_SOURCE_BYTES, ScriptDialog};
 
 use super::color_picker;
 use super::script_window::{self, ScriptWindow};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::file_asks::{self, Owner};
 
 /// The dialog kind of the warning before a script runs.
@@ -153,7 +153,7 @@ impl StackDialog for RunQuestion {
         self.0.cancelled(ctx);
     }
 
-    fn preview_color(&mut self, key: &str, color: Option<craft::theme::Srgba>) {
+    fn preview_color(&mut self, key: &str, color: Option<waraq::theme::Srgba>) {
         self.0.preview_color(key, color);
     }
 }
@@ -174,7 +174,7 @@ struct RunWarning {
     /// The automation roots in force when asked: the script runs under them, and under any in force
     /// when the warning is answered.
     scope: ScopeHandle,
-    /// Automation asked ([`VectorcraftApp::automation_asked`]): the script runs as automation.
+    /// Automation asked ([`VectorwaraqApp::automation_asked`]): the script runs as automation.
     automated: bool,
 }
 
@@ -231,7 +231,7 @@ pub(crate) struct ScriptNotice {
     value: String,
     answer: Option<&'static str>,
     /// The confirm is the app's own question before the external script warning turns off
-    /// ([`vectorcraft_engine::Session::script_dialog_turns_warning_off`]), not a script's.
+    /// ([`vectorwaraq_engine::Session::script_dialog_turns_warning_off`]), not a script's.
     warning_off: bool,
 }
 
@@ -519,25 +519,25 @@ fn picker_request(kind: &PickerKind) -> &'static str {
 }
 
 /// Runs `f` on the window's dialog host; `None` without a window, where nothing can be asked.
-pub(crate) fn with_host<R>(app: &VectorcraftApp, f: impl FnOnce(&mut DialogHost, &egui::Context) -> R) -> Option<R> {
+pub(crate) fn with_host<R>(app: &VectorwaraqApp, f: impl FnOnce(&mut DialogHost, &egui::Context) -> R) -> Option<R> {
     let ctx = app.ui_ctx.clone()?;
     Some(app.dialogs()?.with(|host| f(host, &ctx)))
 }
 
 /// Whether the question asked on quitting with a script running is open.
-pub(crate) fn asking_to_close(app: &VectorcraftApp) -> bool {
+pub(crate) fn asking_to_close(app: &VectorwaraqApp) -> bool {
     with_host(app, |host, _| host.is_open::<CloseQuestion>()).unwrap_or(false)
 }
 
 /// Whether the question before a script's print jobs are sent is open.
-pub(crate) fn asking_to_print(app: &VectorcraftApp) -> bool {
+pub(crate) fn asking_to_print(app: &VectorwaraqApp) -> bool {
     with_host(app, |host, _| host.is_open::<ScriptPrint>()).unwrap_or(false)
 }
 
 /// Whether a dialog is open or waits to open: a script's dialog opens only over nothing. A
 /// script's palettes ([`crate::script_palettes`]) stay open beside the documents and are not
 /// counted.
-pub(crate) fn busy(app: &VectorcraftApp) -> bool {
+pub(crate) fn busy(app: &VectorwaraqApp) -> bool {
     let other = |host: &mut DialogHost| {
         let open = host.open_dialogs();
         !host.is_empty() && (open.is_empty() || open.iter().any(|d| d.key.as_deref() != Some(crate::script_palettes::KIND)))
@@ -547,13 +547,13 @@ pub(crate) fn busy(app: &VectorcraftApp) -> bool {
 
 /// Whether the run's question can open now: over nothing, or over the script's ScriptUI dialog
 /// while nothing, neither a dialog nor a popup, is open over it.
-pub(crate) fn can_ask(app: &VectorcraftApp) -> bool {
+pub(crate) fn can_ask(app: &VectorwaraqApp) -> bool {
     !busy(app) || script_window::uncovered(app)
 }
 
 /// Opens `dialog` over the script's ScriptUI dialog when that is the top dialog, so the ScriptUI
 /// dialog keeps its queued events and typed text under it; otherwise over nothing.
-fn open_over_window<D: StackDialog>(app: &VectorcraftApp, dialog: D) {
+fn open_over_window<D: StackDialog>(app: &VectorwaraqApp, dialog: D) {
     with_host(app, |host, _| match host.get::<ScriptWindow>().map(StackDialog::id).filter(|id| host.stack().is_top(*id)) {
         Some(parent) => {
             host.open_child(dialog, parent);
@@ -567,7 +567,7 @@ fn open_over_window<D: StackDialog>(app: &VectorcraftApp, dialog: D) {
 /// Closes the open `D` the run no longer waits at, and drops its result: only answers the person
 /// or automation gave reach [`pump`]. A quit question asked over it stays, now over nothing, so
 /// its Cancel does not show the dialog again.
-pub(crate) fn forget<D: StackDialog>(app: &VectorcraftApp) {
+pub(crate) fn forget<D: StackDialog>(app: &VectorwaraqApp) {
     with_host(app, |host, ctx| {
         if !host.is_open::<D>() {
             return;
@@ -583,7 +583,7 @@ pub(crate) fn forget<D: StackDialog>(app: &VectorcraftApp) {
 }
 
 /// [`forget`] for the Color Picker a script's `app.showColorPicker` opened.
-pub(crate) fn forget_color_picker(app: &mut VectorcraftApp) {
+pub(crate) fn forget_color_picker(app: &mut VectorwaraqApp) {
     let Some(ctx) = app.ui_ctx.clone() else { return };
     if color_picker::script_picker(app).is_none() {
         return;
@@ -599,7 +599,7 @@ pub(crate) fn forget_color_picker(app: &mut VectorcraftApp) {
 }
 
 /// `ui.runScript`: the script at `path` or given as `source`; without either, pick a file.
-pub(crate) fn command(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn command(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     if p.get("path").is_some() || p.get("source").is_some() {
         return chosen(app, p.clone());
     }
@@ -609,7 +609,7 @@ pub(crate) fn command(app: &mut VectorcraftApp, p: &Value) -> Result<Value, Stri
 }
 
 /// The script a pick delivered: a path on the desktop, or the file's bytes in the browser.
-pub(crate) fn picked_script(app: &mut VectorcraftApp, picked: Picked) -> Result<Value, String> {
+pub(crate) fn picked_script(app: &mut VectorwaraqApp, picked: Picked) -> Result<Value, String> {
     if let Picked::Contents(files) = picked {
         let Some((name, bytes)) = files.into_iter().next() else { return Ok(Value::Null) };
         if bytes.len() > MAX_SOURCE_BYTES {
@@ -626,7 +626,7 @@ pub(crate) fn picked_script(app: &mut VectorcraftApp, picked: Picked) -> Result<
 }
 
 /// A script was chosen: `params` are `script.run`'s. It runs after the warning, when that is on.
-pub(crate) fn chosen(app: &mut VectorcraftApp, params: Value) -> Result<Value, String> {
+pub(crate) fn chosen(app: &mut VectorwaraqApp, params: Value) -> Result<Value, String> {
     let path = params.get("path").and_then(Value::as_str);
     if path.is_some_and(|path| !runs(path)) {
         return Err("Choose a .js, .mjs or .jsx script".into());
@@ -641,9 +641,9 @@ pub(crate) fn chosen(app: &mut VectorcraftApp, params: Value) -> Result<Value, S
 
 /// Opens the warning for the script `params` name, listing `reaches`; the script runs under
 /// `scope`, and as automation when `automated` ([`RunWarning`]).
-fn warn(app: &mut VectorcraftApp, params: Value, reaches: Value, scope: ScopeHandle, automated: bool) -> Result<Value, String> {
+fn warn(app: &mut VectorwaraqApp, params: Value, reaches: Value, scope: ScopeHandle, automated: bool) -> Result<Value, String> {
     let path = params.get("path").and_then(Value::as_str);
-    let name = params.get("name").and_then(Value::as_str).or(path).map_or_else(|| "script".to_string(), vectorcraft_engine::cmd::fileio::file_name);
+    let name = params.get("name").and_then(Value::as_str).or(path).map_or_else(|| "script".to_string(), vectorwaraq_engine::cmd::fileio::file_name);
     // The script's name is the message: it is what the person reads first.
     let prompt = StandardPrompt::custom(name)
         .title(tl!("Run Script"))
@@ -667,13 +667,13 @@ pub(crate) const SHOWN_INCLUDES: usize = 20;
 /// The parts of `script.check`'s report on the script `script.run`'s `params` name that the
 /// warning lists, read without running the script; a path also checks the files its `#include`
 /// lines name. Null when the check fails: the run reports why the script can't be read.
-fn reaches(app: &mut VectorcraftApp, params: &Value) -> Value {
+fn reaches(app: &mut VectorwaraqApp, params: &Value) -> Value {
     checked(app, params).unwrap_or(Value::Null)
 }
 
 /// [`reaches`], with the check's error when it fails, for example when the request asking can't
 /// read the script.
-fn checked(app: &mut VectorcraftApp, params: &Value) -> Result<Value, String> {
+fn checked(app: &mut VectorwaraqApp, params: &Value) -> Result<Value, String> {
     let check = match (params.get("path"), params.get("source")) {
         (Some(path), _) => json!({"path": path, "includes": true}),
         (None, Some(source)) => json!({"data": source}),
@@ -760,24 +760,24 @@ fn close_question() -> CloseQuestion {
 /// Asks whether to continue a run that has added a great deal; Stop is its Cancel button. Over the
 /// script's ScriptUI dialog, Continue shows that dialog again with its queued events and typed
 /// text.
-pub(crate) fn open_growth(app: &VectorcraftApp) {
+pub(crate) fn open_growth(app: &VectorwaraqApp) {
     open_over_window(app, growth_question());
 }
 
 /// Shows the dialog the running script waits at.
-pub(crate) fn open_notice(app: &VectorcraftApp, d: &ScriptDialog) {
+pub(crate) fn open_notice(app: &VectorwaraqApp, d: &ScriptDialog) {
     open_over_window(app, ScriptNotice::new(d, app.session.script_dialog_turns_warning_off()));
 }
 
 /// Shows the file dialog the running script waits at.
-pub(crate) fn open_picker(app: &VectorcraftApp, p: ScriptPicker) {
+pub(crate) fn open_picker(app: &VectorwaraqApp, p: ScriptPicker) {
     open_over_window(app, ScriptFiles::new(p));
 }
 
 /// Quitting while a script runs asks whether to stop it, also over the script's own dialog, which
 /// Cancel shows again as it was, with the events a ScriptUI dialog has not given the script yet and
 /// the text typed in its fields. Any other open dialog stays, and quitting asks nothing yet.
-pub(crate) fn ask_to_close(app: &mut VectorcraftApp) {
+pub(crate) fn ask_to_close(app: &mut VectorwaraqApp) {
     let picker = color_picker::script_picker(app);
     with_host(app, |host, _| {
         let own = [
@@ -800,7 +800,7 @@ pub(crate) fn ask_to_close(app: &mut VectorcraftApp) {
 }
 
 /// Closes the question quitting asks once the run it asks about has ended.
-pub(crate) fn settle_close(app: &mut VectorcraftApp) {
+pub(crate) fn settle_close(app: &mut VectorwaraqApp) {
     if !app.session.script_running() {
         with_host(app, |host, ctx| {
             if host.cancel::<CloseQuestion>(ctx) {
@@ -811,7 +811,7 @@ pub(crate) fn settle_close(app: &mut VectorcraftApp) {
 }
 
 /// Takes the answers of the script's dialogs, once per frame, and gives them to the run.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some((notice, files, run, growth, close, print)) = with_host(app, |host, _| {
         (
             host.take::<ScriptNotice>(),
@@ -849,7 +849,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
             if now == listed {
                 let stored =
                     if answer.skip { app.run("prefs.set", json!({"key": "showExternalScriptWarning", "value": false})).map(drop) } else { Ok(()) };
-                let run = |app: &mut VectorcraftApp| crate::script_runs::run_chosen(app, params).map(drop);
+                let run = |app: &mut VectorwaraqApp| crate::script_runs::run_chosen(app, params).map(drop);
                 let automated = automated || app.automation_asked();
                 stored.and_then(|()| scope.within_current().run(|| file_asks::as_automated(app, automated, run)))
             } else {
@@ -880,7 +880,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
 
 /// Takes the answer to the quit question given between two queued runs, before the next run
 /// starts. True when it stopped the runs.
-pub(crate) fn answer_close_between_runs(app: &mut VectorcraftApp) -> bool {
+pub(crate) fn answer_close_between_runs(app: &mut VectorwaraqApp) -> bool {
     let Some(close) = with_host(app, |host, _| host.take::<CloseQuestion>()).flatten() else {
         return false;
     };
@@ -890,7 +890,7 @@ pub(crate) fn answer_close_between_runs(app: &mut VectorcraftApp) -> bool {
 
 /// With Stop as the answer to the quit question, stops the run, or between two queued runs, the
 /// runs not yet started.
-fn answer_close(app: &mut VectorcraftApp, close: Option<DialogResult<<CloseQuestion as StackDialog>::Result>>) {
+fn answer_close(app: &mut VectorwaraqApp, close: Option<DialogResult<<CloseQuestion as StackDialog>::Result>>) {
     let startup = app.session.startup_script_running();
     // Between two queued runs: none runs, and the report is the last run's.
     let between = app.session.script_running() && app.session.script_name().is_none();
@@ -914,7 +914,7 @@ fn answer_close(app: &mut VectorcraftApp, close: Option<DialogResult<<CloseQuest
 
 /// Gives the running script the answer of its dialog. Cancel is Cancel for a prompt, No for a
 /// confirm and Stop for an alert.
-pub(crate) fn settle_notice(app: &mut VectorcraftApp, result: DialogResult<ScriptAnswer>) {
+pub(crate) fn settle_notice(app: &mut VectorwaraqApp, result: DialogResult<ScriptAnswer>) {
     let answer = match result.ok() {
         Some(answer) => answer,
         None => {
@@ -947,7 +947,7 @@ pub(crate) fn settle_notice(app: &mut VectorcraftApp, result: DialogResult<Scrip
     }
 }
 
-fn give(app: &mut VectorcraftApp, a: &ScriptAnswer) -> Result<(), String> {
+fn give(app: &mut VectorwaraqApp, a: &ScriptAnswer) -> Result<(), String> {
     let given = match (a.kind.as_str(), a.answer) {
         (_, "stop") => None,
         ("alert", "ok") => Some(DialogAnswer::Ok),
@@ -975,7 +975,7 @@ fn give(app: &mut VectorcraftApp, a: &ScriptAnswer) -> Result<(), String> {
 /// access: Allow Once and Always Allow from a pass automation drove, or on paths a pick that
 /// automation asked for chose, are refused and the dialog opens again with the same paths; Deny
 /// and Stop are taken from anyone.
-pub(crate) fn settle_files(app: &mut VectorcraftApp, result: DialogResult<FilesAnswer>) {
+pub(crate) fn settle_files(app: &mut VectorwaraqApp, result: DialogResult<FilesAnswer>) {
     let answer = result.ok().unwrap_or_else(|| FilesAnswer { answer: "deny", paths: Vec::new(), left_out: false, automated: false });
     if matches!(answer.answer, "once" | "always") && (answer.automated || app.automation_is_acting()) {
         app.status(BY_PERSON);
@@ -1006,7 +1006,7 @@ pub(crate) fn settle_files(app: &mut VectorcraftApp, result: DialogResult<FilesA
 
 /// Asks for the files of the kind the running script asked for, starting at the script's file or
 /// folder, with the script's file types; the answer goes to the dialog that opened the picker.
-fn choose(app: &mut VectorcraftApp) {
+fn choose(app: &mut VectorwaraqApp) {
     let Some(opening) = with_host(app, |host, _| host.get::<ScriptFiles>().map(|dialog| Arc::clone(&dialog.opening))).flatten() else {
         return;
     };
@@ -1049,14 +1049,14 @@ fn choose(app: &mut VectorcraftApp) {
 }
 
 /// How long the print question's Print button takes no click after the dialog is first drawn, in
-/// seconds: VectorCraft's own value, so a click or key meant for what was there before does not
+/// seconds: VectorWaraq's own value, so a click or key meant for what was there before does not
 /// send a job.
 pub(crate) const PRINT_ENABLE_DELAY_SECS: f64 = 1.0;
 
 /// Opens the question before the jobs a script prepared for a printer are sent, once the run has
 /// ended, no question or popup is open and nothing is being typed: while a text field or text on the
 /// canvas has the keyboard it waits, and a later poll opens it.
-pub(crate) fn ask_print(app: &mut VectorcraftApp) {
+pub(crate) fn ask_print(app: &mut VectorwaraqApp) {
     // Between two queued runs, the jobs the ended run prepared are asked about before the next starts.
     let between_runs = app.session.script_name().is_none();
     let blocked = app.asking_dialog_open() || with_host(app, |host, _| !host.is_empty()).unwrap_or(false);
@@ -1179,7 +1179,7 @@ impl StackDialog for ScriptPrint {
 
 /// Sends the jobs when the person at the keyboard clicked Print; drops them on Cancel, from anyone.
 /// Print from a pass automation drove is refused and the question opens again.
-pub(crate) fn settle_print(app: &mut VectorcraftApp, result: DialogResult<PrintAnswer>) {
+pub(crate) fn settle_print(app: &mut VectorwaraqApp, result: DialogResult<PrintAnswer>) {
     let print = result.ok().is_some_and(|a| a.print);
     if print && app.automation_asked() {
         app.status(PRINT_BY_PERSON);
@@ -1208,8 +1208,8 @@ pub(crate) const PRINTS_DROPPED: &str = "The script's print jobs were not sent";
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vectorcraft_engine::script::DialogKind;
-    use vectorcraft_engine::script::dom::preferences::WARNING_OFF_QUESTION;
+    use vectorwaraq_engine::script::DialogKind;
+    use vectorwaraq_engine::script::dom::preferences::WARNING_OFF_QUESTION;
 
     #[test]
     fn automation_answers_yes_by_the_confirm_origin_not_its_text() {

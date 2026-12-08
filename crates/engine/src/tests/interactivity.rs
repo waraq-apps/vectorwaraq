@@ -134,7 +134,7 @@ fn javascript_file_replies_hide_paths_outside_read_roots() {
     for f in [outside.as_str(), inside.as_str(), url, "lib/rel.js"] {
         run(&mut s, "svgInteractivity.addFile", json!({ "file": f }));
     }
-    save(&mut s, &away.file("poster.vectorcraft"));
+    save(&mut s, &away.file("poster.vectorwaraq"));
     let stored = s.doc().unwrap().doc.svg_scripts.clone();
     let shown = json!(["menu.js", inside, url, "rel.js"]);
     let info = confined(&mut s, &[&home], &[], "svgInteractivity.info", json!({})).unwrap();
@@ -246,7 +246,7 @@ fn events_and_files_survive_a_native_round_trip_and_reach_svg() {
     run(&mut s, "svgInteractivity.setEvent", json!({"event": "onclick", "script": "show(\"menu\") && x < 1"}));
     run(&mut s, "svgInteractivity.addFile", json!({"file": "menu.js"}));
     let doc = s.doc().unwrap().doc.clone();
-    let back = vectorcraft_format::load(&vectorcraft_format::save(&doc, false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(&doc, false)).unwrap();
     assert_eq!(back.node(a).unwrap().extras().attrs, doc.node(a).unwrap().extras().attrs);
     assert_eq!(back.svg_scripts, ["menu.js"]);
     let svg = run(&mut s, "document.serialize", json!({"format": "svg"}))["text"].as_str().unwrap().to_string();
@@ -316,16 +316,16 @@ fn svg_output_keeps_linked_javascript_files_a_caller_may_read() {
     for file in [inside.as_str(), "lib/tools.js", url] {
         run(&mut s, "svgInteractivity.addFile", json!({"file": file}));
     }
-    run(&mut s, "file.saveAs", json!({"path": home.file("doc.vectorcraft")}));
+    run(&mut s, "file.saveAs", json!({"path": home.file("doc.vectorwaraq")}));
     let roots = crate::file_access::AutomationRoots::new(&[&home.0], &[&home.0]).unwrap().unwrap();
     let svg = |s: &mut Session, format: &str| {
         let r = crate::file_access::confine(Some(&roots), || s.execute("document.serialize", &json!({"format": format}))).unwrap();
         match r["text"].as_str() {
             Some(text) => text.to_string(),
             None => {
-                let bytes = vectorcraft_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap();
-                assert!(vectorcraft_svg::is_svgz(&bytes), "gzip magic");
-                vectorcraft_svg::text_of(&bytes).unwrap().into_owned()
+                let bytes = vectorwaraq_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap();
+                assert!(vectorwaraq_svg::is_svgz(&bytes), "gzip magic");
+                vectorwaraq_svg::text_of(&bytes).unwrap().into_owned()
             }
         }
     };
@@ -344,9 +344,9 @@ fn svg_output_keeps_linked_javascript_files_a_caller_may_read() {
 
 /// The JavaScript files that the native document a `document.serialize` reply carries links.
 fn carried_scripts(r: &Value) -> Vec<String> {
-    let bytes = vectorcraft_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap();
-    let native = if bytes.starts_with(b"%PDF") { vectorcraft_pdf::editing(&bytes).expect("editing data").data } else { bytes };
-    vectorcraft_format::load(&native).unwrap().svg_scripts
+    let bytes = vectorwaraq_format::base64_decode(r["dataBase64"].as_str().unwrap()).unwrap();
+    let native = if bytes.starts_with(b"%PDF") { vectorwaraq_pdf::editing(&bytes).expect("editing data").data } else { bytes };
+    vectorwaraq_format::load(&native).unwrap().svg_scripts
 }
 
 /// A caller confined to read roots: every output that carries the native document (a native file
@@ -362,7 +362,7 @@ fn confined_native_output_refuses_a_linked_javascript_file_outside_the_read_root
     let a = rect(&mut s, 10.0);
     run(&mut s, "svgInteractivity.addFile", json!({"file": script}));
     run(&mut s, "assets.add", json!({"ids": [a.0]}));
-    let own = home.file("own.vectorcraft");
+    let own = home.file("own.vectorwaraq");
     run(&mut s, "file.saveAs", json!({"path": own}));
     let before = std::fs::read(&own).unwrap();
     rect(&mut s, 50.0);
@@ -380,7 +380,7 @@ fn confined_native_output_refuses_a_linked_javascript_file_outside_the_read_root
     let file = |name: &str| home.file(name);
     let out = file("out");
     refused(&mut s, "document.serialize", json!({}));
-    for format in ["vectorcraft", "template", "pdf", "ai", "eps"] {
+    for format in ["vectorwaraq", "template", "pdf", "ai", "eps"] {
         refused(&mut s, "document.serialize", json!({"format": format}));
         refused(&mut s, "document.export", json!({"format": format}));
         refused(&mut s, "document.export", json!({"format": format, "selectedOnly": true}));
@@ -392,7 +392,7 @@ fn confined_native_output_refuses_a_linked_javascript_file_outside_the_read_root
     refused(&mut s, "document.export", json!({"format": "pdf", "path": file("export.pdf")}));
     refused(&mut s, "document.export", json!({"format": "ai", "path": file("export.ai")}));
     refused(&mut s, "document.export", json!({"format": "eps", "path": file("export.eps")}));
-    refused(&mut s, "document.export", json!({"format": "vectorcraft", "path": file("export.vectorcraft")}));
+    refused(&mut s, "document.export", json!({"format": "vectorwaraq", "path": file("export.vectorwaraq")}));
     refused(&mut s, "document.exportPdf", json!({}));
     refused(&mut s, "document.exportPdf", json!({"path": file("direct.pdf")}));
     refused(&mut s, "document.exportEps", json!({"path": file("direct.eps")}));
@@ -402,10 +402,10 @@ fn confined_native_output_refuses_a_linked_javascript_file_outside_the_read_root
     // A saved `.ai` file has the artboards as its pages, whatever `useArtboards` says.
     refused(&mut s, "file.saveAs", json!({"path": file("save-as-art.ai"), "useArtboards": false}));
     refused(&mut s, "file.saveAs", json!({"path": file("save-as.eps")}));
-    refused(&mut s, "file.saveCopy", json!({"path": file("copy.vectorcraft")}));
+    refused(&mut s, "file.saveCopy", json!({"path": file("copy.vectorwaraq")}));
     refused(&mut s, "file.saveAsTemplate", json!({}));
     refused(&mut s, "file.saveAsTemplate", json!({"format": "ait"}));
-    refused(&mut s, "document.exportForScreens", json!({"folder": out, "formats": [{"format": "png"}, {"format": "vectorcraft"}]}));
+    refused(&mut s, "document.exportForScreens", json!({"folder": out, "formats": [{"format": "png"}, {"format": "vectorwaraq"}]}));
     refused(&mut s, "document.exportForScreens", json!({"zip": true, "formats": [{"format": "pdf", "preserveEditing": true}]}));
     refused(&mut s, "assets.export", json!({"folder": out, "formats": [{"format": "ai"}]}));
     refused(&mut s, "assets.export", json!({"folder": out, "formats": [{"format": "eps"}]}));
@@ -413,7 +413,7 @@ fn confined_native_output_refuses_a_linked_javascript_file_outside_the_read_root
     refused(&mut s, "file.package", json!({}));
     assert_eq!(std::fs::read(&own).unwrap(), before, "the document's own file is left as it was");
     let written: Vec<_> = std::fs::read_dir(&home.0).unwrap().map(|e| e.unwrap().file_name()).collect();
-    assert_eq!(written, ["own.vectorcraft"]);
+    assert_eq!(written, ["own.vectorwaraq"]);
     assert_eq!(s.doc().unwrap().doc.svg_scripts, [script]);
 }
 
@@ -469,8 +469,8 @@ fn confined_output_without_the_document_or_with_scripts_the_caller_may_read_is_w
     for file in kept {
         run(&mut s, "svgInteractivity.addFile", json!({"file": file}));
     }
-    run(&mut s, "file.saveAs", json!({"path": home.file("doc.vectorcraft")}));
-    for format in ["vectorcraft", "pdf"] {
+    run(&mut s, "file.saveAs", json!({"path": home.file("doc.vectorwaraq")}));
+    for format in ["vectorwaraq", "pdf"] {
         let r = written(&mut s, "document.serialize", json!({"format": format}));
         assert_eq!(carried_scripts(&r), kept, "{format}");
     }

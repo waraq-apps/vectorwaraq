@@ -1,5 +1,5 @@
 //! The metafile readers. EMF (with its EMF+ records) and WMF files, and QuickDraw pictures (PICT),
-//! and binary CGM files are read by `craft_metafile`, and `picture` turns what they draw into
+//! and binary CGM files are read by `waraq_metafile`, and `picture` turns what they draw into
 //! document objects.
 //!
 //! Fills and strokes become paths with a fill and a stroke; lines drawn one after another with the
@@ -8,8 +8,8 @@
 
 mod picture;
 
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_geom::{BezPath, PathEl, Point, Rect, Shape};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_geom::{BezPath, PathEl, Point, Rect, Shape};
 
 /// Most objects an import makes (a hostile file can't exhaust memory with them).
 const MAX_NODES: usize = 1 << 20;
@@ -85,10 +85,10 @@ fn rgb(c: [u8; 3]) -> Paint {
 
 pub(crate) use picture::import;
 
-/// Read a QuickDraw picture (PICT, versions 1 and 2) through `craft_metafile`.
+/// Read a QuickDraw picture (PICT, versions 1 and 2) through `waraq_metafile`.
 pub(crate) fn import_pict(bytes: &[u8]) -> Result<crate::Picture, String> {
-    let pic = craft_metafile::parse_pict(bytes).map_err(|e| match e {
-        craft_metafile::Error::NotPict => "not a PICT file".to_string(),
+    let pic = waraq_metafile::parse_pict(bytes).map_err(|e| match e {
+        waraq_metafile::Error::NotPict => "not a PICT file".to_string(),
         _ => "the PICT file is damaged".to_string(),
     })?;
     Ok(picture::convert(pic))
@@ -97,9 +97,9 @@ pub(crate) fn import_pict(bytes: &[u8]) -> Result<crate::Picture, String> {
 /// The longer side of a CGM picture without a metric scale, points (8 inches).
 const CGM_SIDE: f64 = 576.0;
 
-/// Read the first picture of a binary CGM (ISO/IEC 8632-3) through `craft_metafile`.
+/// Read the first picture of a binary CGM (ISO/IEC 8632-3) through `waraq_metafile`.
 pub(crate) fn import_cgm(bytes: &[u8]) -> Result<crate::Picture, String> {
-    let cgm = craft_metafile::parse_cgm(bytes, CGM_SIDE).map_err(|e| e.to_string())?;
+    let cgm = waraq_metafile::parse_cgm(bytes, CGM_SIDE).map_err(|e| e.to_string())?;
     let n = cgm.notes;
     let mut p = picture::convert(cgm.picture);
     let notes = [

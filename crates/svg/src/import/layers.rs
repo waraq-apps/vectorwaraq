@@ -1,7 +1,7 @@
 use super::convert::made_up;
 use super::importer::{CSS_PX_PER_IN, PT_PER_IN};
 use super::{Affine, Arc, FromStr, HashSet, Node, NodeId, NodeKind, Rect, Unit, XNode, roxmltree};
-use craft_svg::tree::usvg;
+use waraq_svg::tree::usvg;
 
 /// What marks a nested `<g>` as a sublayer rather than a group: our export writes it on the layers
 /// it writes inside layers. (Inkscape's `inkscape:groupmode="layer"` counts too.)
@@ -95,7 +95,7 @@ impl RootUnits {
 
 /// `'id' (feA, feB)` for each filter: its id and the primitives it uses, for warnings.
 pub(super) fn filter_names(filters: &[Arc<usvg::filter::Filter>]) -> String {
-    use craft_svg::tree::usvg::filter::Kind as K;
+    use waraq_svg::tree::usvg::filter::Kind as K;
     let names: Vec<String> = filters
         .iter()
         .map(|f| {
@@ -133,9 +133,9 @@ pub(super) fn filter_names(filters: &[Arc<usvg::filter::Filter>]) -> String {
 
 /// Inkscape's pages (`<inkscape:page>` in its `<sodipodi:namedview>`, in user units) as artboards
 /// through `user` (user units → document points), named by their labels; `None` without any.
-pub(super) fn inkscape_pages(xml: &roxmltree::Document, user: Affine) -> Option<Vec<vectorcraft_doc::Artboard>> {
+pub(super) fn inkscape_pages(xml: &roxmltree::Document, user: Affine) -> Option<Vec<vectorwaraq_doc::Artboard>> {
     let num = |n: roxmltree::Node, a: &str| n.attribute(a).and_then(|v| v.trim().parse::<f64>().ok()).filter(|v| v.is_finite());
-    let pages: Vec<vectorcraft_doc::Artboard> = xml
+    let pages: Vec<vectorwaraq_doc::Artboard> = xml
         .descendants()
         .filter(|n| n.is_element() && n.tag_name().name() == "page" && n.tag_name().namespace() == Some(INKSCAPE))
         .filter_map(|p| {
@@ -147,7 +147,7 @@ pub(super) fn inkscape_pages(xml: &roxmltree::Document, user: Affine) -> Option<
         })
         .take(1000)
         .enumerate()
-        .map(|(i, (p, r))| vectorcraft_doc::Artboard {
+        .map(|(i, (p, r))| vectorwaraq_doc::Artboard {
             id: i as u32 + 1,
             name: p.attribute((INKSCAPE, "label")).filter(|l| !l.trim().is_empty()).map_or_else(|| format!("Artboard {}", i + 1), str::to_string),
             rect: r,

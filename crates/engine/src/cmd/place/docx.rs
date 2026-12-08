@@ -1,5 +1,5 @@
 //! Placing a Word document (`.docx`): its text set as area type with the character and paragraph
-//! formatting VectorCraft has, read as ECMA-376 Part 1 describes WordprocessingML
+//! formatting VectorWaraq has, read as ECMA-376 Part 1 describes WordprocessingML
 //! (<https://ecma-international.org/publications-and-standards/standards/ecma-376/>), in its
 //! Transitional and Strict namespaces.
 //!
@@ -38,9 +38,9 @@
 
 use std::collections::HashMap;
 
-use craft_xml::{Canonical, Doctype, El, Limits, Names, Options};
-use vectorcraft_doc::text::Kashida;
-use vectorcraft_doc::{CharPosition, CharStyle, Justify, ParaDirection, ParaStyle, ScriptMetrics, TextRun};
+use waraq_xml::{Canonical, Doctype, El, Limits, Names, Options};
+use vectorwaraq_doc::text::Kashida;
+use vectorwaraq_doc::{CharPosition, CharStyle, Justify, ParaDirection, ParaStyle, ScriptMetrics, TextRun};
 
 use super::text::{self, Story};
 use super::{EngineError, Paint, Result, bad, fileio};
@@ -168,7 +168,7 @@ fn parse(xml: &str, name: &str, cmd: &str) -> Result<El> {
     }
     .strict();
     let doc = opts.parse(xml.as_bytes()).map_err(|e| match e {
-        craft_xml::Error::TooDeep(_) => bad(cmd, format!("`{name}` in the Word document nests elements more than {MAX_NESTING} deep")),
+        waraq_xml::Error::TooDeep(_) => bad(cmd, format!("`{name}` in the Word document nests elements more than {MAX_NESTING} deep")),
         _ => bad(cmd, format!("`{name}` in the Word document is not well-formed XML: {e}")),
     })?;
     Ok(doc)
@@ -284,7 +284,7 @@ struct RunProps {
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 struct Chars {
     font: Option<usize>,
-    /// None: VectorCraft's default size.
+    /// None: VectorWaraq's default size.
     half_points: Option<f64>,
     bold: bool,
     italic: bool,
@@ -776,7 +776,7 @@ impl Reader {
         }
         s.baseline_shift = (c.shift / 2.0).clamp(-1296.0, 1296.0);
         if let Some([r, g, b]) = c.color {
-            s.fill = Paint::solid(vectorcraft_color::Color::rgb8(r, g, b));
+            s.fill = Paint::solid(vectorwaraq_color::Color::rgb8(r, g, b));
         }
         s.underline = c.underline;
         s.strikethrough = c.strike || c.dstrike;

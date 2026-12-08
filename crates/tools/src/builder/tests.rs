@@ -1,7 +1,7 @@
 use super::*;
 use crate::testutil::*;
-use vectorcraft_doc::{Appearance, Selection};
-use vectorcraft_geom::shapes;
+use vectorwaraq_doc::{Appearance, Selection};
+use vectorwaraq_geom::shapes;
 
 fn two_rects() -> (Document, NodeId, NodeId) {
     two_rects_at(0.0)
@@ -140,7 +140,7 @@ fn shape_builder_builds_its_map_once_for_hover_alt_hover_and_a_merge() {
     // The same objects, one of them moved.
     let mut moved = d.clone();
     let second = s.objects[1];
-    moved.node_mut(second).unwrap().transform(vectorcraft_geom::Affine::translate((10.0, 0.0)), false);
+    moved.node_mut(second).unwrap().transform(vectorwaraq_geom::Affine::translate((10.0, 0.0)), false);
     let cx3 = ToolContext { revision: (1, 3), ..cx(&moved, &s, &p) };
     t.pointer(&cx3, &ev(PointerKind::Move, 75.0, 75.0));
     assert_eq!(t.cache.builds, 2, "a hover on a new revision of other art");
@@ -1357,7 +1357,7 @@ fn cpu_time(f: impl FnOnce()) -> std::time::Duration {
 /// Timings of 1,000 hatches by the sweep and by testing every edge, on a 2,000-sided circle of
 /// radius 500 and on a 40-sided one, run in turn, 7 runs each. Ignored by default; it prints the
 /// median, fastest and slowest run and sets no bound on them:
-/// `cargo test --release -p vectorcraft-tools --lib hatch_perf -- --ignored --nocapture`.
+/// `cargo test --release -p vectorwaraq-tools --lib hatch_perf -- --ignored --nocapture`.
 #[test]
 #[ignore = "a benchmark: run with --ignored --nocapture"]
 fn hatch_perf() {
@@ -1511,7 +1511,7 @@ fn visible_edges_along_finds_crossed_and_near_edges() {
     for (path, visible) in [
         (shapes::line(Point::new(0.0, 0.0), Point::new(0.0, 100.0)), true),
         (shapes::line(Point::new(50.0, 0.0), Point::new(50.0, 100.0)), false),
-        (vectorcraft_geom::PathData::from_bezpath(&arc), true),
+        (vectorwaraq_geom::PathData::from_bezpath(&arc), true),
         (shapes::line(Point::new(0.0, 200.0), Point::new(100.0, 200.0)), true),
     ] {
         let id = d.alloc_id();
@@ -1547,7 +1547,7 @@ fn visible_edges_along_skips_an_edge_the_drag_meets_only_past_its_end() {
     curve.move_to((0.0, 0.0));
     curve.curve_to((100000.0, 0.0), (200000.0, 100.0), (300000.0, 100.0));
     let id = d.alloc_id();
-    let mut edge = Node::path(id, vectorcraft_geom::PathData::from_bezpath(&curve), Appearance::default());
+    let mut edge = Node::path(id, vectorwaraq_geom::PathData::from_bezpath(&curve), Appearance::default());
     edge.name = Some(EDGE_NAME.into());
     let gid = d.alloc_id();
     let mut g = Node::group(gid, vec![empty_sources(&mut d), Arc::new(edge)]);
@@ -1564,8 +1564,8 @@ fn visible_edges_along_skips_an_edge_the_drag_meets_only_past_its_end() {
 /// through that edge as the stroke paint it had before the drag.
 #[test]
 fn bucket_edge_double_click_joins_through_an_edge_the_first_drag_stroked() {
-    let black = vectorcraft_color::Paint::solid(vectorcraft_color::Color::rgb(0.0, 0.0, 0.0));
-    let green = vectorcraft_color::Paint::solid(vectorcraft_color::Color::rgb(0.0, 1.0, 0.0));
+    let black = vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::rgb(0.0, 0.0, 0.0));
+    let green = vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::rgb(0.0, 1.0, 0.0));
     let mut d = Document::new(500.0, 500.0);
     let l = d.layers[0].id;
     let mut kids = vec![empty_sources(&mut d)];
@@ -1661,7 +1661,7 @@ fn bucket_edge_drag_previews_points_and_commits_once() {
 #[test]
 fn bucket_double_and_triple_click_widen_what_a_click_paints() {
     let (d, gid, f2, e) = live_group_doc();
-    let red = vectorcraft_color::Paint::solid(vectorcraft_color::Color::rgb(1.0, 0.0, 0.0));
+    let red = vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::rgb(1.0, 0.0, 0.0));
     let mut painted = d.clone();
     painted.node_mut(f2).unwrap().appearance.set_fill(red.clone());
     painted.node_mut(e).unwrap().appearance.set_stroke(red.clone());
@@ -1743,8 +1743,8 @@ fn bucket_double_and_triple_click_widen_what_a_click_paints() {
 #[test]
 fn bucket_triple_click_on_a_face_the_double_click_flooded_matches_its_earlier_fill() {
     let (mut d, gid, f2, _) = live_group_doc();
-    let red = vectorcraft_color::Paint::solid(vectorcraft_color::Color::rgb(1.0, 0.0, 0.0));
-    let blue = vectorcraft_color::Paint::solid(vectorcraft_color::Color::rgb(0.0, 0.0, 1.0));
+    let red = vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::rgb(1.0, 0.0, 0.0));
+    let blue = vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::rgb(0.0, 0.0, 1.0));
     let f1 = crate::builder::face_at(d.node(gid).unwrap(), Point::new(25.0, 25.0)).unwrap().id;
     for f in [f1, f2] {
         d.node_mut(f).unwrap().appearance.set_fill(red.clone());
@@ -1778,12 +1778,12 @@ fn bucket_triple_click_on_a_face_the_double_click_flooded_matches_its_earlier_fi
 #[test]
 fn bucket_multi_click_on_an_edge_matches_the_paint_it_draws() {
     let (mut d, gid, _, e) = live_group_doc();
-    d.node_mut(e).unwrap().appearance.set_stroke(vectorcraft_color::Paint::solid(vectorcraft_color::Color::rgb(0.0, 0.0, 0.0)));
+    d.node_mut(e).unwrap().appearance.set_stroke(vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::rgb(0.0, 0.0, 0.0)));
     let mut hidden = d.clone();
     hidden.node_mut(e).unwrap().appearance.stroke_mut().unwrap().visible = false;
     let mut clear = d.clone();
     clear.node_mut(e).unwrap().opacity = 0.0;
-    let none = serde_json::to_value(vectorcraft_color::Paint::None).unwrap();
+    let none = serde_json::to_value(vectorwaraq_color::Paint::None).unwrap();
     let s = Selection::default();
     let p = paint();
     let shift = Mods { shift: true, ..Default::default() };
@@ -1809,8 +1809,8 @@ fn bucket_multi_click_on_an_edge_matches_the_paint_it_draws() {
 /// group makes there: an open path in front, whose outline bounds no face, does not give it.
 #[test]
 fn bucket_triple_click_on_a_made_group_skips_open_paths() {
-    use vectorcraft_color::{Color, Paint};
-    use vectorcraft_geom::{PathData, SubPath};
+    use vectorwaraq_color::{Color, Paint};
+    use vectorwaraq_geom::{PathData, SubPath};
     let (red, blue) = (Paint::solid(Color::rgb(1.0, 0.0, 0.0)), Paint::solid(Color::rgb(0.0, 0.0, 1.0)));
     let mut d = Document::new(500.0, 500.0);
     let l = d.layers[0].id;
@@ -1825,12 +1825,12 @@ fn bucket_triple_click_on_a_made_group_skips_open_paths() {
     look.set_fill(blue);
     d.insert(Some(l), 1, Node::path(front, PathData::single(SubPath::polyline(&u, false)), look)).unwrap();
     // The face the planar map makes there takes its fill from the square, as the group's would.
-    let shapes: Vec<vectorcraft_pathops::Shape> = [back, front]
+    let shapes: Vec<vectorwaraq_pathops::Shape> = [back, front]
         .iter()
         .enumerate()
-        .filter_map(|(k, id)| node_outline(d.node(*id)?).map(|(path, rule)| vectorcraft_pathops::Shape::new(path, rule, k as u64)))
+        .filter_map(|(k, id)| node_outline(d.node(*id)?).map(|(path, rule)| vectorwaraq_pathops::Shape::new(path, rule, k as u64)))
         .collect();
-    let (regions, _) = vectorcraft_pathops::live_paint(&shapes);
+    let (regions, _) = vectorwaraq_pathops::live_paint(&shapes);
     let face = regions.iter().find(|r| r.contains(Point::new(75.0, 25.0))).expect("a face at (75, 25)");
     assert_eq!(face.top(), Some(0), "the square is the face's top shape");
     let mut s = Selection::default();
@@ -1857,7 +1857,7 @@ fn bucket_triple_click_on_a_made_group_skips_open_paths() {
 /// not the fill under the first click or the fill the clicks gave it.
 #[test]
 fn bucket_triple_click_after_making_the_group_on_another_face_matches_its_own_face() {
-    use vectorcraft_color::{Color, Paint};
+    use vectorwaraq_color::{Color, Paint};
     let (red, blue) = (Paint::solid(Color::rgb(1.0, 0.0, 0.0)), Paint::solid(Color::rgb(0.0, 0.0, 1.0)));
     let mut d = Document::new(500.0, 500.0);
     let l = d.layers[0].id;
@@ -1895,7 +1895,7 @@ fn bucket_triple_click_after_making_the_group_on_another_face_matches_its_own_fa
 /// the fill the first face had before the first click on it, not the fill that click gave it.
 #[test]
 fn bucket_triple_click_with_a_click_on_another_face_between_matches_the_first_fill() {
-    use vectorcraft_color::{Color, Paint};
+    use vectorwaraq_color::{Color, Paint};
     let red = Paint::solid(Color::rgb(1.0, 0.0, 0.0));
     let (d, gid, f2, _) = live_group_doc();
     let mut painted = d.clone();
@@ -1923,7 +1923,7 @@ fn bucket_triple_click_with_a_click_on_another_face_between_matches_the_first_fi
 /// canvas between three clicks adds no press.
 #[test]
 fn bucket_triple_click_with_a_view_tool_press_between_matches_the_first_fill() {
-    use vectorcraft_color::{Color, Paint};
+    use vectorwaraq_color::{Color, Paint};
     let red = Paint::solid(Color::rgb(1.0, 0.0, 0.0));
     let (d, gid, f2, _) = live_group_doc();
     let mut painted = d.clone();
@@ -2259,8 +2259,8 @@ fn bucket_highlights_an_edge_thinner_than_a_face() {
 #[test]
 fn bucket_alt_samples_face_edge_and_selected_region_without_painting() {
     let (mut d, _gid, face, edge) = live_group_doc();
-    d.node_mut(face).unwrap().appearance.set_fill(vectorcraft_color::Paint::solid(vectorcraft_color::Color::WHITE));
-    d.node_mut(edge).unwrap().appearance.set_stroke(vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK));
+    d.node_mut(face).unwrap().appearance.set_fill(vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::WHITE));
+    d.node_mut(edge).unwrap().appearance.set_stroke(vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::BLACK));
     let s = Selection::default();
     let p = paint();
     let cx = crate::testutil::cx(&d, &s, &p);
@@ -2291,7 +2291,7 @@ fn bucket_alt_samples_face_edge_and_selected_region_without_painting() {
 #[test]
 fn bucket_alt_shift_samples_only_solid_color_and_restores_hover() {
     let (mut d, _gid, face, _edge) = live_group_doc();
-    d.node_mut(face).unwrap().appearance.set_fill(vectorcraft_color::Paint::solid(vectorcraft_color::Color::WHITE));
+    d.node_mut(face).unwrap().appearance.set_fill(vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::WHITE));
     let s = Selection::default();
     let p = paint();
     let cx = cx(&d, &s, &p);
@@ -2308,7 +2308,7 @@ fn bucket_alt_shift_samples_only_solid_color_and_restores_hover() {
     assert!(t.overlays(&cx).is_empty());
     assert_eq!(
         t.pointer(&cx, &ev(PointerKind::Down, 75.0, 25.0).with_mods(both)),
-        vec![Action::Exec("paint.sampleColor".into(), json!({"color": crate::params::color_json(&vectorcraft_color::Color::WHITE), "ids": []}))]
+        vec![Action::Exec("paint.sampleColor".into(), json!({"color": crate::params::color_json(&vectorwaraq_color::Color::WHITE), "ids": []}))]
     );
     assert!(t.pointer(&cx, &ev(PointerKind::Down, 400.0, 400.0).with_mods(both)).is_empty());
     t.pointer(&cx, &ev(PointerKind::Move, 75.0, 25.0));
@@ -2319,7 +2319,7 @@ fn bucket_alt_shift_samples_only_solid_color_and_restores_hover() {
 #[test]
 fn bucket_alt_shift_samples_gradient_image_and_stroke_color() {
     let (mut d, _a, b) = two_rects();
-    let gradient = vectorcraft_color::Paint::Gradient(Box::new(vectorcraft_color::GradientPaint::new(vectorcraft_color::Gradient::default())));
+    let gradient = vectorwaraq_color::Paint::Gradient(Box::new(vectorwaraq_color::GradientPaint::new(vectorwaraq_color::Gradient::default())));
     d.node_mut(b).unwrap().appearance.set_fill(gradient.clone());
     let s = Selection::default();
     let p = paint();
@@ -2329,54 +2329,54 @@ fn bucket_alt_shift_samples_gradient_image_and_stroke_color() {
         t.pointer(&cx(&d, &s, &p), &ev(PointerKind::Down, 100.0, 50.0).with_mods(both)),
         vec![Action::Exec(
             "paint.sampleColor".into(),
-            json!({"color": crate::params::color_json(&vectorcraft_color::Color::rgb(0.5, 0.5, 0.5)), "ids": []})
+            json!({"color": crate::params::color_json(&vectorwaraq_color::Color::rgb(0.5, 0.5, 0.5)), "ids": []})
         )]
     );
 
     let (mut d, _gid, _face, edge) = live_group_doc();
-    d.node_mut(edge).unwrap().appearance.set_stroke(vectorcraft_color::Paint::solid(vectorcraft_color::Color::BLACK));
+    d.node_mut(edge).unwrap().appearance.set_stroke(vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::BLACK));
     assert_eq!(
         t.pointer(&cx(&d, &s, &p), &ev(PointerKind::Down, 50.0, 25.0).with_mods(both)),
-        vec![Action::Exec("paint.sampleColor".into(), json!({"color": crate::params::color_json(&vectorcraft_color::Color::BLACK), "ids": []}))]
+        vec![Action::Exec("paint.sampleColor".into(), json!({"color": crate::params::color_json(&vectorwaraq_color::Color::BLACK), "ids": []}))]
     );
 
     let mut d = Document::new(500.0, 500.0);
     let l = d.layers[0].id;
-    let img = craft_image_codecs::Image::from_raw(
+    let img = waraq_image_codecs::Image::from_raw(
         3,
         1,
-        craft_image_codecs::ChannelLayout::Rgba,
-        craft_image_codecs::SampleType::U8,
+        waraq_image_codecs::ChannelLayout::Rgba,
+        waraq_image_codecs::SampleType::U8,
         vec![255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255],
     )
     .unwrap();
-    let png = craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap();
-    d.images.insert("px".into(), vectorcraft_doc::ImageBlob::png(png));
-    let im = vectorcraft_doc::ImageObject {
+    let png = waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap();
+    d.images.insert("px".into(), vectorwaraq_doc::ImageBlob::png(png));
+    let im = vectorwaraq_doc::ImageObject {
         key: "px".into(),
         width: 3,
         height: 1,
-        xf: vectorcraft_geom::Affine::scale(10.0),
+        xf: vectorwaraq_geom::Affine::scale(10.0),
         link: None,
         placement: Default::default(),
         pixels: None,
     };
     let id = d.alloc_id();
-    d.insert(Some(l), 0, Node::new(id, vectorcraft_doc::NodeKind::Image(Box::new(im)))).unwrap();
+    d.insert(Some(l), 0, Node::new(id, vectorwaraq_doc::NodeKind::Image(Box::new(im)))).unwrap();
     let mut cx = cx(&d, &s, &p);
     cx.raster_sample = 3;
     assert_eq!(
         t.pointer(&cx, &ev(PointerKind::Down, 15.0, 5.0).with_mods(Mods { alt: true, ..Default::default() })),
         vec![Action::Exec(
             "paint.sampleColor".into(),
-            json!({"color": crate::params::color_json(&vectorcraft_color::Color::rgb8(85, 85, 85)), "stroke": false, "ids": [], "clearStroke": true})
+            json!({"color": crate::params::color_json(&vectorwaraq_color::Color::rgb8(85, 85, 85)), "stroke": false, "ids": [], "clearStroke": true})
         )]
     );
     assert_eq!(
         t.pointer(&cx, &ev(PointerKind::Down, 15.0, 5.0).with_mods(both)),
         vec![Action::Exec(
             "paint.sampleColor".into(),
-            json!({"color": crate::params::color_json(&vectorcraft_color::Color::rgb8(85, 85, 85)), "ids": []})
+            json!({"color": crate::params::color_json(&vectorwaraq_color::Color::rgb8(85, 85, 85)), "ids": []})
         )]
     );
 }
@@ -2437,7 +2437,7 @@ fn bucket_keeps_its_map_while_the_document_is_unchanged() {
     t.pointer(&cx2, &ev(PointerKind::Move, 25.0, 50.0));
     assert_eq!(t.cache.builds, 1, "a hover on a new revision of the same art");
     let mut moved = d.clone();
-    moved.node_mut(b).unwrap().transform(vectorcraft_geom::Affine::translate((10.0, 0.0)), false);
+    moved.node_mut(b).unwrap().transform(vectorwaraq_geom::Affine::translate((10.0, 0.0)), false);
     let cx3 = ToolContext { revision: (1, 3), ..cx(&moved, &s, &p) };
     t.pointer(&cx3, &ev(PointerKind::Move, 25.0, 50.0));
     assert_eq!(t.cache.builds, 2, "a hover on a new revision of other art");
@@ -2597,8 +2597,8 @@ fn live_paint_selection_click_outside_the_faces_selects_the_edge_it_highlights()
 /// top C, bottom].
 fn live_strip(d: &mut Document) -> (NodeId, [NodeId; 3], [NodeId; 6]) {
     let l = d.layers[0].id;
-    let black = Paint::solid(vectorcraft_color::Color::BLACK);
-    let red = Paint::solid(vectorcraft_color::Color::rgb(1.0, 0.0, 0.0));
+    let black = Paint::solid(vectorwaraq_color::Color::BLACK);
+    let red = Paint::solid(vectorwaraq_color::Color::rgb(1.0, 0.0, 0.0));
     let mut kids = vec![empty_sources(d)];
     let mut fs = [NodeId(0); 3];
     for (k, x) in [0.0, 50.0, 100.0].into_iter().enumerate() {
@@ -2654,7 +2654,7 @@ fn live_paint_flood_crosses_unstroked_edges_and_stops_at_stroked_ones() {
     assert!(flood_faces(&group(&d), ab).is_empty());
     // An edge whose stroke is hidden, 0 pt wide or fully transparent, or that is itself fully
     // transparent, draws no stroke, so the flood crosses it.
-    use vectorcraft_doc::appearance::{AppearanceItem, StrokeLayer};
+    use vectorwaraq_doc::appearance::{AppearanceItem, StrokeLayer};
     let base = d.node(bc).unwrap().appearance.stroke().unwrap().clone();
     let changes: [fn(&mut StrokeLayer); 3] = [|s| s.visible = false, |s| s.width = 0.0, |s| s.opacity = 0.0];
     for change in changes {
@@ -2731,7 +2731,7 @@ fn live_paint_flood_crosses_an_outline_segment_that_spans_several_edges() {
         for (from, to, stroked) in lines {
             let mut a = Appearance::default();
             if stroked {
-                a.set_stroke(Paint::solid(vectorcraft_color::Color::BLACK));
+                a.set_stroke(Paint::solid(vectorwaraq_color::Color::BLACK));
             }
             let mut edge = Node::path(d.alloc_id(), shapes::line(from, to), a);
             edge.name = Some(EDGE_NAME.into());
@@ -2798,7 +2798,7 @@ fn live_paint_flood_crosses_unstroked_curves_in_built_groups() {
         shapes::line(pt(113.0, 0.0), pt(113.0, 80.0)),
         shapes::line(pt(113.0, 200.0), pt(113.0, 120.0)),
     ];
-    let a = |p: Point, h_in: Point, h_out: Point| vectorcraft_geom::Anchor { p, h_in, h_out, kind: vectorcraft_geom::AnchorKind::Smooth };
+    let a = |p: Point, h_in: Point, h_out: Point| vectorwaraq_geom::Anchor { p, h_in, h_out, kind: vectorwaraq_geom::AnchorKind::Smooth };
     let (start, end) = (pt(102.7, 20.0), pt(109.0, 100.0 + (2500.0f64 - 81.0).sqrt() - 2.0));
     let curve = PathData::single(SubPath::new(
         vec![a(start, start, start + kurbo::Vec2::new(40.0, 40.0)), a(end, end + kurbo::Vec2::new(-30.0, -40.0), end)],
@@ -2818,7 +2818,7 @@ fn live_paint_flood_crosses_unstroked_curves_in_built_groups() {
 
 /// A closed outline: `curve`, then straight lines through `rest` and back to the curve's start.
 fn curve_then_lines(curve: kurbo::CubicBez, rest: &[Point]) -> PathData {
-    let a = |p: Point, h_in: Point, h_out: Point| vectorcraft_geom::Anchor { p, h_in, h_out, kind: vectorcraft_geom::AnchorKind::Corner };
+    let a = |p: Point, h_in: Point, h_out: Point| vectorwaraq_geom::Anchor { p, h_in, h_out, kind: vectorwaraq_geom::AnchorKind::Corner };
     let mut anchors = vec![a(curve.p0, curve.p0, curve.p1), a(curve.p3, curve.p2, curve.p3)];
     anchors.extend(rest.iter().map(|&p| a(p, p, p)));
     PathData::single(SubPath::new(anchors, true))
@@ -2847,7 +2847,7 @@ fn live_of(faces: Vec<PathData>, lines: Vec<(PathData, bool)>) -> (Node, Vec<Nod
     for (pd, stroked) in lines {
         let mut a = Appearance::default();
         if stroked {
-            a.set_stroke(Paint::solid(vectorcraft_color::Color::BLACK));
+            a.set_stroke(Paint::solid(vectorwaraq_color::Color::BLACK));
         }
         let mut edge = Node::path(d.alloc_id(), pd, a);
         edge.name = Some(EDGE_NAME.into());
@@ -2867,7 +2867,7 @@ fn live_paint_flood_crosses_curved_edges_that_outlines_lie_slightly_off() {
     use kurbo::ParamCurve;
     let c = kurbo::CubicBez::new(Point::new(0.0, 0.0), Point::new(30.0, 40.0), Point::new(70.0, 40.0), Point::new(100.0, 0.0));
     let edge = |s: kurbo::CubicBez| {
-        let a = |p: Point, h_in: Point, h_out: Point| vectorcraft_geom::Anchor { p, h_in, h_out, kind: vectorcraft_geom::AnchorKind::Corner };
+        let a = |p: Point, h_in: Point, h_out: Point| vectorwaraq_geom::Anchor { p, h_in, h_out, kind: vectorwaraq_geom::AnchorKind::Corner };
         PathData::single(SubPath::new(vec![a(s.p0, s.p0, s.p1), a(s.p3, s.p2, s.p3)], false))
     };
     // T-junction: a stroked line ends on the curve at t = 0.4 and parts the faces below it (L and R);
@@ -2982,7 +2982,7 @@ fn live_paint_flood_crosses_an_unstroked_edge_beside_a_stroked_one() {
 #[test]
 fn live_paint_flood_crosses_an_edge_with_a_cusp_at_its_middle() {
     let c = kurbo::CubicBez::new(Point::new(0.0, 0.0), Point::new(100.0, 60.0), Point::new(0.0, 60.0), Point::new(100.0, 0.0));
-    let a = |p: Point, h_in: Point, h_out: Point| vectorcraft_geom::Anchor { p, h_in, h_out, kind: vectorcraft_geom::AnchorKind::Corner };
+    let a = |p: Point, h_in: Point, h_out: Point| vectorwaraq_geom::Anchor { p, h_in, h_out, kind: vectorwaraq_geom::AnchorKind::Corner };
     let edge = PathData::single(SubPath::new(vec![a(c.p0, c.p0, c.p1), a(c.p3, c.p2, c.p3)], false));
     let (g, ids) = live_of(
         vec![
@@ -3020,8 +3020,8 @@ fn live_paint_connected_edges_follow_the_same_stroke_paint() {
     let mut d = Document::new(500.0, 500.0);
     let (g, [a, ..], [ab, bc, top_a, top_b, top_c, bottom]) = live_strip(&mut d);
     let group = d.node(g).unwrap().clone();
-    let black = Paint::solid(vectorcraft_color::Color::BLACK);
-    let red = Paint::solid(vectorcraft_color::Color::rgb(1.0, 0.0, 0.0));
+    let black = Paint::solid(vectorwaraq_color::Color::BLACK);
+    let red = Paint::solid(vectorwaraq_color::Color::rgb(1.0, 0.0, 0.0));
     // Top A and top B join end to end; top C joins them but is red, and the black bottom does not
     // join them.
     assert_eq!(connected_edges(&group, top_a, &black), vec![top_a, top_b]);
@@ -3040,7 +3040,7 @@ fn live_paint_connected_edges_follow_the_same_stroke_paint() {
 fn live_paint_connected_edges_join_only_at_path_ends() {
     let mut d = Document::new(500.0, 500.0);
     let l = d.layers[0].id;
-    let black = Paint::solid(vectorcraft_color::Color::BLACK);
+    let black = Paint::solid(vectorwaraq_color::Color::BLACK);
     let mut kids = vec![empty_sources(&mut d)];
     let pt = Point::new;
     let paths = [
@@ -3072,11 +3072,11 @@ fn live_paint_connected_edges_join_only_at_path_ends() {
 /// paint they draw with, not by a hidden stroke's paint, for `connected_edges` and a double-click.
 #[test]
 fn live_paint_connected_edges_follow_the_stroke_paint_they_draw_with() {
-    use vectorcraft_doc::appearance::{AppearanceItem, StrokeLayer};
+    use vectorwaraq_doc::appearance::{AppearanceItem, StrokeLayer};
     let mut d = Document::new(500.0, 500.0);
     let l = d.layers[0].id;
-    let red = Paint::solid(vectorcraft_color::Color::rgb(1.0, 0.0, 0.0));
-    let blue = Paint::solid(vectorcraft_color::Color::rgb(0.0, 0.0, 1.0));
+    let red = Paint::solid(vectorwaraq_color::Color::rgb(1.0, 0.0, 0.0));
+    let blue = Paint::solid(vectorwaraq_color::Color::rgb(0.0, 0.0, 1.0));
     let mut kids = vec![empty_sources(&mut d)];
     let fid = d.alloc_id();
     let mut face = Node::path(fid, shapes::rectangle(Rect::new(0.0, 0.0, 150.0, 50.0)), Appearance::default());
@@ -3158,13 +3158,13 @@ fn live_paint_selection_triple_click_selects_every_part_of_the_same_paint() {
     let (_, [a, b, c], [ab, bc, top_a, top_b, top_c, bottom]) = live_strip(&mut d);
     let (other, [_, other_top, ..]) = live_square(&mut d, Rect::new(200.0, 0.0, 300.0, 100.0));
     let other_face = faces(d.node(other).unwrap())[0].id;
-    let red = Paint::solid(vectorcraft_color::Color::rgb(1.0, 0.0, 0.0));
-    let blue = Paint::solid(vectorcraft_color::Color::rgb(0.0, 0.0, 1.0));
+    let red = Paint::solid(vectorwaraq_color::Color::rgb(1.0, 0.0, 0.0));
+    let blue = Paint::solid(vectorwaraq_color::Color::rgb(0.0, 0.0, 1.0));
     // A and C are red and B is blue; the other group's face is red and its top edge black, too.
     for (id, fill) in [(a, &red), (b, &blue), (c, &red), (other_face, &red)] {
         d.node_mut(id).unwrap().appearance.set_fill(fill.clone());
     }
-    d.node_mut(other_top).unwrap().appearance.set_stroke(Paint::solid(vectorcraft_color::Color::BLACK));
+    d.node_mut(other_top).unwrap().appearance.set_stroke(Paint::solid(vectorwaraq_color::Color::BLACK));
     let s = Selection::default();
     let p = paint();
     let set = |ids: &[NodeId]| vec![Action::Exec("select.set".into(), json!({ "ids": ids.iter().map(|i| i.0).collect::<Vec<_>>() }))];
@@ -3210,8 +3210,8 @@ fn live_paint_selection_triple_click_selects_every_part_of_the_same_paint() {
 fn live_paint_selection_triple_click_series_ends_with_the_same_paint_parts() {
     let mut d = Document::new(500.0, 500.0);
     let (_, [a, b, c], [_, bc, top_a, top_b, top_c, bottom]) = live_strip(&mut d);
-    let red = Paint::solid(vectorcraft_color::Color::rgb(1.0, 0.0, 0.0));
-    let blue = Paint::solid(vectorcraft_color::Color::rgb(0.0, 0.0, 1.0));
+    let red = Paint::solid(vectorwaraq_color::Color::rgb(1.0, 0.0, 0.0));
+    let blue = Paint::solid(vectorwaraq_color::Color::rgb(0.0, 0.0, 1.0));
     // A and C are red and B is blue; a double-click on A also reaches B across the unstroked edge AB.
     for (id, fill) in [(a, &red), (b, &blue), (c, &red)] {
         d.node_mut(id).unwrap().appearance.set_fill(fill.clone());
@@ -3319,7 +3319,7 @@ fn live_paint_selection_triple_click_series_ends_with_the_same_paint_parts() {
 fn live_paint_selection_shift_triple_click_keeps_joined_faces_of_the_same_fill() {
     let mut d = Document::new(500.0, 500.0);
     let (_, [a, b, c], _) = live_strip(&mut d);
-    let red = Paint::solid(vectorcraft_color::Color::rgb(1.0, 0.0, 0.0));
+    let red = Paint::solid(vectorwaraq_color::Color::rgb(1.0, 0.0, 0.0));
     // A and B are joined across the unstroked edge AB; C is parted from them by the stroked edge BC.
     for id in [a, b, c] {
         d.node_mut(id).unwrap().appearance.set_fill(red.clone());
@@ -3816,7 +3816,7 @@ fn fill_area_clip_keeps_outline_pieces_on_the_mask_edge() {
     twice.subpaths.extend(back);
     assert!(clip(shapes::rectangle(unit), &twice, FillRule::EvenOdd).is_none());
     // A top side drawn as a cubic whose tangent vanishes at its middle shows as well.
-    let a = |p: Point, h_in: Point, h_out: Point| vectorcraft_geom::Anchor { p, h_in, h_out, kind: vectorcraft_geom::AnchorKind::Corner };
+    let a = |p: Point, h_in: Point, h_out: Point| vectorwaraq_geom::Anchor { p, h_in, h_out, kind: vectorwaraq_geom::AnchorKind::Corner };
     let (o, x, xy, y) = (Point::new(0.0, 0.0), Point::new(100.0, 0.0), Point::new(100.0, 100.0), Point::new(0.0, 100.0));
     let cusp = SubPath::new(vec![a(o, o, x), a(x, o, x), a(xy, xy, xy), a(y, y, y)], true);
     let kept = clip(PathData::single(cusp), &shapes::rectangle(unit), FillRule::NonZero).expect("the sides on the mask's edge");

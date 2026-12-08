@@ -37,12 +37,12 @@ thread_local! {
 /// a failed preview leaves no folder behind. The log says when it can't be removed.
 pub(super) fn remove_preview_folder(dir: &str) {
     if let Err(e) = std::fs::remove_dir_all(dir) {
-        log::warn!("vectorcraft: the browser preview folder {dir} can't be removed: {e}");
+        log::warn!("vectorwaraq: the browser preview folder {dir} can't be removed: {e}");
     }
 }
 
 /// A new folder for a Save for Web browser preview in the temporary folder `tmp`
-/// ([`preview_folder_under`] with `VectorCraft Save for Web`).
+/// ([`preview_folder_under`] with `VectorWaraq Save for Web`).
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub(super) fn preview_folder_in(tmp: &std::path::Path, keep: std::time::Duration) -> Result<String, String> {
     preview_folder_under(tmp, ROOT, keep)
@@ -58,7 +58,7 @@ pub(super) fn preview_folder_under(tmp: &std::path::Path, root: &str, keep: std:
     let beside = format!("{root} ");
     remove_old(tmp, &beside, keep);
     preview_folder(&tmp.join(root), keep).or_else(|e| {
-        log::warn!("vectorcraft: a browser preview can't use {e}, so the preview goes to a new folder of its own");
+        log::warn!("vectorwaraq: a browser preview can't use {e}, so the preview goes to a new folder of its own");
         new_folder(tmp, &beside)
     })
 }

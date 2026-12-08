@@ -2,10 +2,10 @@
 //! a close on the first anchor, or a join with an end of another open path.
 
 use serde_json::json;
-use vectorcraft_doc::NodeKind;
-use vectorcraft_engine::{Session, ViewInfo};
-use vectorcraft_geom::{CubicBez, PathData, PathEl, Point};
-use vectorcraft_tools::{Overlay, PointerEvent, PointerKind};
+use vectorwaraq_doc::NodeKind;
+use vectorwaraq_engine::{Session, ViewInfo};
+use vectorwaraq_geom::{CubicBez, PathData, PathEl, Point};
+use vectorwaraq_tools::{Overlay, PointerEvent, PointerKind};
 
 fn session() -> Session {
     let mut s = Session::new();

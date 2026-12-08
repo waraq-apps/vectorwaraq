@@ -2,7 +2,7 @@
 //! follow it, kept there while the path is edited. Driven through `Session::execute`.
 
 use serde_json::{Value, json};
-use vectorcraft_geom::{Point, Rect};
+use vectorwaraq_geom::{Point, Rect};
 
 use crate::tests_clip::{id_of, select};
 use crate::*;
@@ -242,7 +242,7 @@ fn editing_the_path_moves_the_objects_and_undo_takes_it_back() {
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(center(&s, middle), Point::new(130.0, 10.0));
     let d = &s.doc().unwrap().doc;
-    assert!(d.layers.iter().all(|l| l.children().unwrap().iter().all(|c| !vectorcraft_doc::objects_on_path::is_objects_on_path(c))));
+    assert!(d.layers.iter().all(|l| l.children().unwrap().iter().all(|c| !vectorwaraq_doc::objects_on_path::is_objects_on_path(c))));
 }
 
 #[test]
@@ -314,9 +314,9 @@ fn the_group_saves_and_reopens_live_and_exports_as_plain_art() {
     let mut s = session();
     let ([left, middle, right], path) = squares_and_line(&mut s);
     let g = attach(&mut s, path, &[left, middle, right], json!({"rotate": 30, "pivot": 7}));
-    let data = s.execute("document.export", &json!({"format": "vectorcraft"})).unwrap()["dataBase64"].clone();
+    let data = s.execute("document.export", &json!({"format": "vectorwaraq"})).unwrap()["dataBase64"].clone();
     let mut o = Session::new();
-    o.execute("document.open", &json!({"name": "objects.vectorcraft", "dataBase64": data})).unwrap();
+    o.execute("document.open", &json!({"name": "objects.vectorwaraq", "dataBase64": data})).unwrap();
     let before = s.doc().unwrap().doc.node(g).unwrap().extras().objects_on_path.clone();
     assert_eq!(o.doc().unwrap().doc.node(g).unwrap().extras().objects_on_path, before);
     set_line(&mut o, path, (50.0, 200.0), (350.0, 200.0));
@@ -326,7 +326,7 @@ fn the_group_saves_and_reopens_live_and_exports_as_plain_art() {
         let data = s.execute("document.export", &json!({"format": format})).unwrap()["dataBase64"].clone();
         let mut o = Session::new();
         o.execute("document.open", &json!({"name": format!("objects.{format}"), "dataBase64": data})).unwrap();
-        let r = vectorcraft_render::Renderer::new().render(&o.doc().unwrap().doc, 400, 400, vectorcraft_geom::Affine::IDENTITY, &Default::default());
+        let r = vectorwaraq_render::Renderer::new().render(&o.doc().unwrap().doc, 400, 400, vectorwaraq_geom::Affine::IDENTITY, &Default::default());
         let c = bounds(&s, middle).center();
         assert!(r.pixel(c.x as u32, c.y as u32 - 4)[3] > 128, "{format}: the square is drawn where it is attached");
         assert!(r.pixel(130, 10)[3] < 10, "{format}: not where it was drawn");
@@ -591,9 +591,9 @@ fn move_member_takes_the_target_s_place_and_shifts_the_objects_between() {
     assert_eq!(v["index"], 1);
     assert_eq!(s.doc().unwrap().history.undo.len(), steps);
     // The order saves and reopens.
-    let data = s.execute("document.export", &json!({"format": "vectorcraft"})).unwrap()["dataBase64"].clone();
+    let data = s.execute("document.export", &json!({"format": "vectorwaraq"})).unwrap()["dataBase64"].clone();
     let mut o = Session::new();
-    o.execute("document.open", &json!({"name": "objects.vectorcraft", "dataBase64": data})).unwrap();
+    o.execute("document.open", &json!({"name": "objects.vectorwaraq", "dataBase64": data})).unwrap();
     assert_eq!(orders(&o, g), (vec![b, c, a], layers));
     assert_eq!(center(&o, a), Point::new(250.0, 300.0));
 }
@@ -670,9 +670,9 @@ fn the_space_saves_and_reopens_and_goes_with_a_copy() {
     let ([left, middle, right], path) = squares_and_line(&mut s);
     let g = attach(&mut s, path, &[left, middle, right], json!({}));
     s.execute("object.objectsOnPath.options", &json!({"spacing": 40, "start": 25})).unwrap();
-    let data = s.execute("document.export", &json!({"format": "vectorcraft"})).unwrap()["dataBase64"].clone();
+    let data = s.execute("document.export", &json!({"format": "vectorwaraq"})).unwrap()["dataBase64"].clone();
     let mut o = Session::new();
-    o.execute("document.open", &json!({"name": "objects.vectorcraft", "dataBase64": data})).unwrap();
+    o.execute("document.open", &json!({"name": "objects.vectorwaraq", "dataBase64": data})).unwrap();
     assert_eq!(space(&o, g), (Some(40.0), 25.0));
     assert_eq!(center(&o, right), Point::new(155.0, 300.0));
     select(&mut s, &[g]);
@@ -753,7 +753,7 @@ fn detach_on_a_closed_path_spreads_the_others_all_the_way_round_again() {
     s.execute("object.objectsOnPath.detach", &json!({"member": ids[1].0})).unwrap();
     assert_eq!(orders(&s, g).0, [ids[0], ids[2], ids[3]]);
     let data = s.doc().unwrap().doc.node(ring).unwrap().path_data().unwrap().clone();
-    let stops = vectorcraft_doc::objects_on_path::stops(&data, 3, None, 0.0).unwrap();
+    let stops = vectorwaraq_doc::objects_on_path::stops(&data, 3, None, 0.0).unwrap();
     for (id, (p, _)) in [ids[0], ids[2], ids[3]].iter().zip(stops) {
         let c = center(&s, *id);
         assert!((c.x - p.x).abs() < 1e-3 && (c.y - p.y).abs() < 1e-3, "a third of the way round apart: {c:?} {p:?}");

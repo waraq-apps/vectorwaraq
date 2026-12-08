@@ -1,10 +1,10 @@
 //! Fold Preview's model (`addon.packaging.fold`): a blank folded into its 3D shape by
-//! [`vectorcraft_three_d::fold::fold`], and what the Fold Preview window needs to draw it: the
+//! [`vectorwaraq_three_d::fold::fold`], and what the Fold Preview window needs to draw it: the
 //! document's blanks ([`fold_source`]) and the objects its print leaves out ([`print_hidden`]).
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind};
-use vectorcraft_three_d::fold::{Blank, Issue, fold, pick};
+use vectorwaraq_doc::{Document, Node, NodeId, NodeKind};
+use vectorwaraq_three_d::fold::{Blank, Issue, fold, pick};
 
 use super::super::super::{CommandSpec, bad, cmd, finite_numbers, has_doc, number_or};
 use super::check::{TOLERANCE, document_lines, found, issue_rows, lines, tolerance};
@@ -58,7 +58,7 @@ fn fold_command(s: &mut Session, p: &Value) -> Result<Value> {
         None | Some(Value::Null) => None,
         Some(v) => {
             let [x, y] = finite_numbers::<2>(v).ok_or_else(|| bad(FOLD, "`base` must be a point: [x, y]"))?;
-            Some(vectorcraft_geom::Point::new(x, y))
+            Some(vectorwaraq_geom::Point::new(x, y))
         }
     };
     let lines = lines(s, p, FOLD)?;

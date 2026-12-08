@@ -7,7 +7,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use craft_dxf::Tag;
+use waraq_dxf::Tag;
 
 use super::ImportOptions;
 use super::reader::Drawing;
@@ -206,7 +206,7 @@ impl<'o, 'r> Loader<'o, 'r> {
             }
             let read = super::tags(&bytes).ok().and_then(|(tags, notes)| {
                 let inner = {
-                    let d = Drawing::read(craft_dxf::model::Document::read(&tags));
+                    let d = Drawing::read(waraq_dxf::model::Document::read(&tags));
                     (d.sections > 0).then(|| named(&d))
                 };
                 inner.map(|inner| (tags, notes, inner))
@@ -257,6 +257,6 @@ pub(super) fn attach<'a>(root: &mut Drawing<'a>, files: &[File], drawings: Vec<D
 /// for it: inches when its `$MEASUREMENT` is imperial, millimetres otherwise.
 fn unit_points(h: &super::reader::Header, inherited: Option<f64>) -> f64 {
     super::build::insunits_points(h.insunits).or(inherited).unwrap_or_else(|| {
-        if h.measurement == Some(0) { vectorcraft_doc::Unit::Inches.points() } else { vectorcraft_doc::Unit::Millimeters.points() }
+        if h.measurement == Some(0) { vectorwaraq_doc::Unit::Inches.points() } else { vectorwaraq_doc::Unit::Millimeters.points() }
     })
 }

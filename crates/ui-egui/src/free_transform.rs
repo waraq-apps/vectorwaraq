@@ -4,21 +4,21 @@
 //! Free Transform, Perspective Distort and Free Distort. It sets the tool's options through `tool.setOption` (`constrain`, `mode`), as agents
 //! do; the modifier keys keep working while dragging.
 
-use craft::behavior::IconId;
-use craft::ui::bars::{Bar, BarKind};
-use craft::ui::buttons::ToggleButton;
-use craft::ui::canvas::CanvasSpace;
-use craft::ui::contract::overlay::Overlay;
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
-use craft::ui::display::Divider;
-use craft::ui::popover::Popover;
-use craft::ui::runtime::env::Env;
-use craft::ui::style::SurfaceKind;
+use waraq::behavior::IconId;
+use waraq::ui::bars::{Bar, BarKind};
+use waraq::ui::buttons::ToggleButton;
+use waraq::ui::canvas::CanvasSpace;
+use waraq::ui::contract::overlay::Overlay;
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::display::Divider;
+use waraq::ui::popover::Popover;
+use waraq::ui::runtime::env::Env;
+use waraq::ui::style::SurfaceKind;
 use egui::{Ui, Vec2};
 use serde_json::{Value, json};
 use std::num::NonZeroU8;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The tool the widget belongs to.
 const TOOL: &str = "freeTransform";
@@ -33,7 +33,7 @@ fn modes() -> [(&'static str, &'static str, &'static str); 3] {
 }
 
 /// Show the widget at the top left of the canvas while the Free Transform tool is active.
-pub(crate) fn show(app: &mut VectorcraftApp, ui: &mut Ui, space: &CanvasSpace) {
+pub(crate) fn show(app: &mut VectorwaraqApp, ui: &mut Ui, space: &CanvasSpace) {
     if app.session.tool_id() != TOOL {
         return;
     }

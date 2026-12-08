@@ -54,7 +54,7 @@ pub(crate) struct StrokeEntry {
 }
 
 /// The slices of a stroke whose gradient runs along or across it, each with its paint and bounds.
-pub(crate) type Slices = Arc<Vec<(BezPath, vectorcraft_color::Paint, Rect)>>;
+pub(crate) type Slices = Arc<Vec<(BezPath, vectorwaraq_color::Paint, Rect)>>;
 
 /// The key of cached [`Slices`]: ([`Renderer::stroke_owner`] of the stroke's object, stroke layer
 /// address, tolerance level).
@@ -112,13 +112,13 @@ pub(crate) struct PlacedEntry {
     pub(crate) art: std::sync::Weak<Node>,
     /// The art placed, or `None` for art placed again in every frame ([`depends_on_document`]).
     pub(crate) placed: Option<Arc<Node>>,
-    /// The layout inputs ([`vectorcraft_text::layout_inputs`]) the art was placed with, when it
+    /// The layout inputs ([`vectorwaraq_text::layout_inputs`]) the art was placed with, when it
     /// holds type: the art is placed again when the fonts or the hyphenation exceptions change.
     pub(crate) fonts: Option<u64>,
     /// The 9-slice map the art was placed through ([`Renderer::sliced_art`]), or `None` for art
     /// placed by the transform alone ([`Renderer::placed_art`]). An entry is used only by the
     /// function that made it, with the same map.
-    pub(crate) slice: Option<vectorcraft_doc::NineSliceMap>,
+    pub(crate) slice: Option<vectorwaraq_doc::NineSliceMap>,
 }
 
 /// Type drawn with an anti-aliasing method other than Sharp, as [`Renderer::draw_type_edges`] drew
@@ -201,11 +201,11 @@ impl super::Renderer {
     /// its own clip once an ancestor filters or composites it, so only bound direct RGB output.
     pub(crate) fn note_view_sized_clip(&mut self, f: &Frame, clip: Rect) {
         self.stats.view_sized += 1;
-        if self.nested == 0 && self.offscreen_live == 0 && f.view == f.output && f.doc.color_mode == vectorcraft_doc::ColorMode::Rgb {
+        if self.nested == 0 && self.offscreen_live == 0 && f.view == f.output && f.doc.color_mode == vectorwaraq_doc::ColorMode::Rgb {
             let bound = f.output.transform_rect_bbox(clip).inflate(1.0, 1.0);
             if bound.is_finite() {
                 self.stats.bounded_view_sized += 1;
-                self.stats.view_sized_bounds = vectorcraft_geom::union_opt(self.stats.view_sized_bounds, Some(bound));
+                self.stats.view_sized_bounds = vectorwaraq_geom::union_opt(self.stats.view_sized_bounds, Some(bound));
             }
         }
     }

@@ -13,7 +13,7 @@ use std::borrow::Cow;
 use std::f64::consts::{FRAC_1_SQRT_2, FRAC_PI_2, PI};
 
 use kurbo::{Affine, BezPath, ParamCurve, ParamCurveArclen, PathSeg, Point, Shape, Vec2};
-use vectorcraft_geom::bez::{segments, subpaths, tangent, unit};
+use vectorwaraq_geom::bez::{segments, subpaths, tangent, unit};
 
 use crate::{ArrowAlign, Arrowhead, LineCap, StrokeLayer};
 

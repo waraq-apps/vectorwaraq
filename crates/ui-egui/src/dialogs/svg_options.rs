@@ -7,19 +7,19 @@
 use std::borrow::Cow;
 use std::sync::Arc;
 
-use craft::ui::contract::{Bind, Scroll, Show as _, ShowContainer as _, TooltipSpec};
-use craft::ui::dialog::DialogId;
-use craft::ui::layout_components::Stack;
-use craft::ui::patterns::form_dialogs::{CustomContext, DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind};
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::text::SelectableText;
+use waraq::ui::contract::{Bind, Scroll, Show as _, ShowContainer as _, TooltipSpec};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::layout_components::Stack;
+use waraq::ui::patterns::form_dialogs::{CustomContext, DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind};
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::text::SelectableText;
 use serde_json::{Map, Value, json};
-use vectorcraft_engine::cmd::fileio;
+use vectorwaraq_engine::cmd::fileio;
 
 use super::export_host::{self, After, Export, Open};
 use super::form::{fields_of, json_of};
 use super::png_options::{check, choice};
-use crate::{VectorcraftApp, io};
+use crate::{VectorwaraqApp, io};
 
 /// `Dialog::kind` of this dialog.
 pub const KIND: &str = "svgOptions";
@@ -71,14 +71,14 @@ pub(crate) struct SvgCodeKey {
     options: String,
     roots: Option<String>,
     path: Option<String>,
-    selected: Option<Vec<vectorcraft_doc::NodeId>>,
+    selected: Option<Vec<vectorwaraq_doc::NodeId>>,
 }
 
 /// The options a first SVG export starts from: the engine's defaults with Pixels,
 /// Internal CSS and Responsive on. Saves choose Document unless a remembered unit overrides it.
 /// Hidden layers are left to the command (Save keeps them, Export leaves them out).
 pub(super) fn first_use() -> Map<String, Value> {
-    let opts = vectorcraft_svg::ExportOptions { units: Some(vectorcraft_svg::SizeUnit::Px), ..Default::default() };
+    let opts = vectorwaraq_svg::ExportOptions { units: Some(vectorwaraq_svg::SizeUnit::Px), ..Default::default() };
     let mut m = serde_json::to_value(opts).ok().and_then(|v| v.as_object().cloned()).unwrap_or_default();
     m.remove("hiddenLayers");
     m.insert("styling".into(), json!("css"));
@@ -89,16 +89,16 @@ pub(super) fn first_use() -> Map<String, Value> {
 
 /// Open SVG Options for `mode`, filled with the options used last (a save starts from the ones
 /// the document was last saved with). `path`: where a save goes.
-pub fn open(app: &mut VectorcraftApp, mode: Mode, path: Option<&str>) {
+pub fn open(app: &mut VectorwaraqApp, mode: Mode, path: Option<&str>) {
     open_with(app, mode, path, false);
 }
 
 /// [`open`] for Export Selection when `selection`: the dialog has no artboards to choose, and the
 /// code and the browser preview show the selection's crop.
-pub(crate) fn open_with(app: &mut VectorcraftApp, mode: Mode, path: Option<&str>, selection: bool) {
+pub(crate) fn open_with(app: &mut VectorwaraqApp, mode: Mode, path: Option<&str>, selection: bool) {
     let mut fields = first_use();
     // Fonts start from Document Setup → Type → Export.
-    if app.session.active().is_some_and(|st| st.doc.setup.export_text == vectorcraft_doc::ExportText::Appearance) {
+    if app.session.active().is_some_and(|st| st.doc.setup.export_text == vectorwaraq_doc::ExportText::Appearance) {
         fields.insert("outlineText".into(), json!(true));
     }
     // Only options saved with an SVG format are SVG options.
@@ -106,7 +106,7 @@ pub(crate) fn open_with(app: &mut VectorcraftApp, mode: Mode, path: Option<&str>
         .session
         .active()
         .filter(|st| mode != Mode::Export && matches!(st.format, "svg" | "svgz"))
-        .map(|st| Value::Object(vectorcraft_engine::cmd::fileio::remembered_save_options(st)));
+        .map(|st| Value::Object(vectorwaraq_engine::cmd::fileio::remembered_save_options(st)));
     for last in [&app.ui.svg_options].into_iter().chain(saved.as_ref()) {
         if let Some(o) = last.as_object() {
             fields.extend(o.iter().map(|(k, v)| (k.clone(), v.clone())));
@@ -157,7 +157,7 @@ fn pairs(key: &str, label: &'static str, choices: &[(&str, &'static str)]) -> Pa
 pub(crate) fn svg_params(mode: Mode, screens: bool, tiny: bool) -> Vec<Param> {
     let styling = pairs("styling", tl!("Styling:"), &STYLING);
     let fonts = ParamKind::radio(FONTS.iter().map(|(v, l)| ((*v).to_string(), tl!(*l).into())).collect(), Some("false".into()));
-    let (lo, hi) = (*vectorcraft_svg::DECIMALS.start() as f64, *vectorcraft_svg::DECIMALS.end() as f64);
+    let (lo, hi) = (*vectorwaraq_svg::DECIMALS.start() as f64, *vectorwaraq_svg::DECIMALS.end() as f64);
     let mut rows = vec![
         pairs("profile", tl!("SVG Profile:"), &PROFILES),
         if tiny { styling.disabled_options(["css", "style", "entities"]) } else { styling },
@@ -237,13 +237,13 @@ fn options(mode: Mode, f: &DialogFields) -> Value {
     Value::Object(o)
 }
 
-pub(super) fn confirm(app: &mut VectorcraftApp, open: &Open, fields: &DialogFields) -> Result<After, String> {
+pub(super) fn confirm(app: &mut VectorwaraqApp, open: &Open, fields: &DialogFields) -> Result<After, String> {
     let Export::Svg { mode } = open.kind else { return Err("not the SVG options".into()) };
     let selection = open.selection;
     let opts = options(mode, fields);
     if mode == Mode::Export && fields.bool("useArtboards").unwrap_or(false) && !selection {
         let n = app.session.active().map_or(0, |st| st.doc.artboards.len());
-        let pick: vectorcraft_engine::cmd::fileio::ArtboardPick = serde_json::from_value(opts.clone()).map_err(|e| e.to_string())?;
+        let pick: vectorwaraq_engine::cmd::fileio::ArtboardPick = serde_json::from_value(opts.clone()).map_err(|e| e.to_string())?;
         pick.resolve(n)?;
     }
     // Remembered for next time, without the document's artboard range. Export Selection shows no
@@ -298,10 +298,10 @@ pub(super) fn preview_params(mode: Mode, selection: bool, f: &DialogFields) -> V
 /// a document that has none). Linked scripts and images are checked against the read roots in
 /// force first.
 fn encode_page<'a>(
-    st: &'a vectorcraft_engine::DocState,
+    st: &'a vectorwaraq_engine::DocState,
     svg: &Value,
     selection: bool,
-) -> Result<(Cow<'a, vectorcraft_doc::Document>, fileio::Encoded), String> {
+) -> Result<(Cow<'a, vectorwaraq_doc::Document>, fileio::Encoded), String> {
     let mut opts = svg.clone();
     if let Some(o) = opts.as_object_mut() {
         if selection {
@@ -337,13 +337,13 @@ fn encode_page<'a>(
 
 /// `file.export.svg.browser {svg?, exportSelection?}` (SVG Options' Show in Browser): the SVG file
 /// that the SVG options `svg` write for one page ([`encode_page`]), written with its linked images
-/// to a new folder inside `VectorCraft SVG Preview` in the system's temporary folder and opened in
+/// to a new folder inside `VectorWaraq SVG Preview` in the system's temporary folder and opened in
 /// the default browser (desktop) → `{path, warnings}`. Nothing is written to the chosen
 /// destination, and the document, its path and the remembered choices are left as they were.
 /// When the export has warnings, the status bar shows them as [`io::report_saved`] shows a save's
 /// notes. Nothing opens when a check, the encoding or a write fails, and a failed write removes
 /// the new folder.
-pub(crate) fn browser_preview(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn browser_preview(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     if io::is_web(app) {
         return Err("no file system here".into());
     }
@@ -373,14 +373,14 @@ pub(crate) fn browser_preview(app: &mut VectorcraftApp, p: &Value) -> Result<Val
 /// The SVG the current options write for the first chosen artboard, or under Export Selection for
 /// the selection alone, cropped to it, as the code view shows it. Encoded again only when what
 /// [`SvgCodeKey`] holds changes; a failure is the text (it names no file outside the read roots).
-fn code_text(app: &mut VectorcraftApp, mode: Mode, selection: bool, fields: &DialogFields) -> Option<Arc<str>> {
+fn code_text(app: &mut VectorwaraqApp, mode: Mode, selection: bool, fields: &DialogFields) -> Option<Arc<str>> {
     let st = app.session.active()?;
     let opts = written_options(mode, fields);
     let key = SvgCodeKey {
         uid: st.uid,
         revision: st.revision,
         options: opts.to_string(),
-        roots: vectorcraft_engine::file_access::current().map(|r| r.describe()),
+        roots: vectorwaraq_engine::file_access::current().map(|r| r.describe()),
         path: st.path.clone(),
         selected: selection.then(|| st.selection.objects.clone()),
     };
@@ -395,7 +395,7 @@ fn code_text(app: &mut VectorcraftApp, mode: Mode, selection: bool, fields: &Dia
             .files
             .into_iter()
             .next()
-            .map(|(_, b)| vectorcraft_svg::text_of(&b).map_or_else(|_| String::from_utf8_lossy(&b).into_owned(), |t| t.into_owned()))
+            .map(|(_, b)| vectorwaraq_svg::text_of(&b).map_or_else(|_| String::from_utf8_lossy(&b).into_owned(), |t| t.into_owned()))
             .unwrap_or_default(),
         Err(e) => e,
     };
@@ -411,7 +411,7 @@ fn code_text(app: &mut VectorcraftApp, mode: Mode, selection: bool, fields: &Dia
 
 /// Fills the code view of the open dialog `id` with the SVG the options write, while Show Code is
 /// on; the export host calls it each pass. The document is encoded with no lock on the host held.
-pub(super) fn refresh_code(app: &mut VectorcraftApp, id: DialogId, mode: Mode, selection: bool) {
+pub(super) fn refresh_code(app: &mut VectorwaraqApp, id: DialogId, mode: Mode, selection: bool) {
     let Some(dialogs) = app.dialogs() else { return };
     let Some(fields) = dialogs.with(|h| h.get_by_id::<HostedParamDialog>(id).map(|d| d.fields().clone())) else { return };
     if fields.bool("showCode") != Some(true) {
@@ -440,7 +440,7 @@ mod tests {
     use std::cell::RefCell;
     use std::rc::Rc;
 
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
     use super::super::tests_export::{confirm, frame, kind, set, try_confirm};
     use super::super::tests_raster_formats::fields;
@@ -450,7 +450,7 @@ mod tests {
     type Written = Rc<RefCell<Vec<(String, Vec<u8>)>>>;
 
     /// An app with two artboards and a rectangle whose writer records what it is given.
-    fn app() -> (VectorcraftApp, Written) {
+    fn app() -> (VectorwaraqApp, Written) {
         let written = Written::default();
         let w = written.clone();
         let services = Services {
@@ -460,14 +460,14 @@ mod tests {
             })),
             ..Default::default()
         };
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
         app.run("file.new", json!({"width": 120, "height": 80, "artboards": 2})).unwrap();
         app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 40, "height": 30})).unwrap();
         (app, written)
     }
 
     /// SVG Options open for `mode` and `path`, drawn once.
-    fn start(app: &mut VectorcraftApp, mode: Mode, path: &str, selection: bool) {
+    fn start(app: &mut VectorwaraqApp, mode: Mode, path: &str, selection: bool) {
         open_with(app, mode, Some(path), selection);
         frame(app);
     }
@@ -477,7 +477,7 @@ mod tests {
     }
 
     /// The URLs the app asked egui to open in one frame of the whole app (the frame's tick sends them).
-    fn open_urls(app: &mut VectorcraftApp) -> Vec<String> {
+    fn open_urls(app: &mut VectorwaraqApp) -> Vec<String> {
         let ctx = app.ui_ctx.clone().expect("a test app has a window");
         crate::testing::app_frame(app, &ctx, Default::default())
             .platform_output
@@ -491,9 +491,9 @@ mod tests {
     }
 
     /// [`app`] whose previews go to a temporary folder of the test's own ([`preview_tmp`]), not the system's.
-    fn browsing() -> (VectorcraftApp, Written) {
+    fn browsing() -> (VectorwaraqApp, Written) {
         static N: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-        let tmp = vectorcraft_testkit::temp_dir(&format!("svg-browser-{}", N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
+        let tmp = vectorwaraq_testkit::temp_dir(&format!("svg-browser-{}", N.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
         super::super::preview_folders::TEST_TMP.set(Some(tmp));
         app()
     }
@@ -506,7 +506,7 @@ mod tests {
     }
 
     /// Show in Browser for the open dialog's current choices, as its button runs it.
-    fn show_in_browser(app: &mut VectorcraftApp, mode: Mode, selection: bool) -> Result<Value, String> {
+    fn show_in_browser(app: &mut VectorwaraqApp, mode: Mode, selection: bool) -> Result<Value, String> {
         let p = preview_params(mode, selection, &fields(app));
         app.run(BROWSER, p)
     }
@@ -619,7 +619,7 @@ mod tests {
         start(&mut app, Mode::Export, "/tmp/out.svg", false);
         std::sync::Arc::make_mut(&mut app.session.doc_mut().unwrap().doc).artboards.clear();
         show_in_browser(&mut app, Mode::Export, false).unwrap_or_else(|e| panic!("{e}"));
-        assert_eq!(vectorcraft_testkit::svg_shapes(&text(&written, 0)), 1, "{}", text(&written, 0));
+        assert_eq!(vectorwaraq_testkit::svg_shapes(&text(&written, 0)), 1, "{}", text(&written, 0));
         assert_eq!(open_urls(&mut app).len(), 1);
     }
 
@@ -643,7 +643,7 @@ mod tests {
     /// leaves Save for Web's alone.
     #[test]
     fn svg_preview_folders_leave_save_for_web_previews_alone() {
-        let tmp = vectorcraft_testkit::temp_dir("svg-preview-folders");
+        let tmp = vectorwaraq_testkit::temp_dir("svg-preview-folders");
         let web = super::super::preview_folders::preview_folder_in(&tmp, std::time::Duration::from_secs(3600)).unwrap();
         let old = super::super::preview_folders::preview_folder_under(&tmp, PREVIEW_ROOT, std::time::Duration::from_secs(3600)).unwrap();
         let new = super::super::preview_folders::preview_folder_under(&tmp, PREVIEW_ROOT, std::time::Duration::ZERO).unwrap();
@@ -705,12 +705,12 @@ mod tests {
                 let path = std::env::temp_dir().join("vc-saved.svg").to_string_lossy().replace('\\', "/");
                 app.run("document.setUnits", json!({"units": "millimeters"})).unwrap();
                 app.run("file.saveAs", json!({"path": original, "svg": {"responsive": false}})).unwrap();
-                let before = vectorcraft_svg::import(&text(&written, 0)).unwrap();
+                let before = vectorwaraq_svg::import(&text(&written, 0)).unwrap();
                 app.ui.svg_options = last;
                 start(&mut app, mode, &path, false);
                 confirm(&mut app);
-                let after = vectorcraft_svg::import(&text(&written, 1)).unwrap();
-                assert_eq!(after.units, vectorcraft_doc::Unit::Millimeters, "{mode:?}: {}", text(&written, 1));
+                let after = vectorwaraq_svg::import(&text(&written, 1)).unwrap();
+                assert_eq!(after.units, vectorwaraq_doc::Unit::Millimeters, "{mode:?}: {}", text(&written, 1));
                 let (a, b) = (before.artboards[0].rect, after.artboards[0].rect);
                 assert!((a.width() - b.width()).abs() < 1e-6 && (a.height() - b.height()).abs() < 1e-6, "{mode:?}: {a:?} -> {b:?}");
                 let expected = if mode == Mode::SaveCopy { &original } else { &path };
@@ -729,11 +729,11 @@ mod tests {
             app.ui.svg_options = json!({"responsive": false, "units": "px"});
             start(&mut app, mode, &path, false);
             confirm(&mut app);
-            assert_eq!(vectorcraft_svg::import(&text(&written, 1)).unwrap().units, vectorcraft_doc::Unit::Inches);
+            assert_eq!(vectorwaraq_svg::import(&text(&written, 1)).unwrap().units, vectorwaraq_doc::Unit::Inches);
             start(&mut app, mode, &path, false);
             set(&mut app, "units", json!("px"));
             confirm(&mut app);
-            assert_eq!(vectorcraft_svg::import(&text(&written, 2)).unwrap().units, vectorcraft_doc::Unit::Pixels);
+            assert_eq!(vectorwaraq_svg::import(&text(&written, 2)).unwrap().units, vectorwaraq_doc::Unit::Pixels);
         }
     }
 
@@ -745,7 +745,7 @@ mod tests {
         app.ui.svg_options = json!({"responsive": false});
         start(&mut app, Mode::Export, &path, false);
         confirm(&mut app);
-        assert_eq!(vectorcraft_svg::import(&text(&written, 0)).unwrap().units, vectorcraft_doc::Unit::Pixels);
+        assert_eq!(vectorwaraq_svg::import(&text(&written, 0)).unwrap().units, vectorwaraq_doc::Unit::Pixels);
     }
 
     /// OK with a range the document lacks keeps the dialog open with the reason, writes nothing and
@@ -764,9 +764,9 @@ mod tests {
     }
 
     /// The text the code view shows after two frames, with `roots` in force.
-    fn code(app: &mut VectorcraftApp, roots: Option<&Arc<vectorcraft_engine::file_access::AutomationRoots>>) -> String {
+    fn code(app: &mut VectorwaraqApp, roots: Option<&Arc<vectorwaraq_engine::file_access::AutomationRoots>>) -> String {
         for _ in 0..2 {
-            vectorcraft_engine::file_access::confine(roots, || frame(app));
+            vectorwaraq_engine::file_access::confine(roots, || frame(app));
         }
         fields(app).text("__code").unwrap_or_default().to_string()
     }
@@ -783,7 +783,7 @@ mod tests {
         app.run("svgInteractivity.addFile", json!({"file": script})).unwrap();
         start(&mut app, Mode::Export, "/tmp/code.svg", false);
         set(&mut app, "showCode", json!(true));
-        let roots = vectorcraft_engine::file_access::AutomationRoots::new(&[&root], &[]).unwrap().unwrap();
+        let roots = vectorwaraq_engine::file_access::AutomationRoots::new(&[&root], &[]).unwrap().unwrap();
         let confined = code(&mut app, Some(&roots));
         assert!(confined.contains("a linked JavaScript file is outside the read roots"), "{confined}");
         assert!(!confined.contains("menu.js") && !confined.contains("vc-svg-code"), "{confined}");
@@ -813,7 +813,7 @@ mod tests {
         app.run("file.place", json!({"path": photo, "link": true, "at": [50, 50]})).unwrap();
         start(&mut app, Mode::Export, "/tmp/code.svg", false);
         set(&mut app, "showCode", json!(true));
-        let roots = vectorcraft_engine::file_access::AutomationRoots::new(&[&root], &[]).unwrap().unwrap();
+        let roots = vectorwaraq_engine::file_access::AutomationRoots::new(&[&root], &[]).unwrap().unwrap();
         let embedded = code(&mut app, Some(&roots));
         assert!(embedded.contains("data:image/png;base64,") && !embedded.contains(&photo), "{embedded}");
         set(&mut app, "images", json!("link"));
@@ -888,14 +888,14 @@ mod tests {
         app.run("file.save", Value::Null).unwrap();
         assert_eq!(kind(&app), None);
         assert_eq!(written.borrow()[1].0, "/tmp/doc.svg");
-        assert!(text(&written, 1).contains("style=\"fill:") && vectorcraft_testkit::svg_shapes(&text(&written, 1)) == 2);
+        assert!(text(&written, 1).contains("style=\"fill:") && vectorwaraq_testkit::svg_shapes(&text(&written, 1)) == 2);
         // Save a Copy (options given) leaves the document's path alone.
         app.run("file.saveCopy", json!({"path": "/tmp/copy.svg", "svg": {"minify": true}})).unwrap();
         assert!(!text(&written, 2).trim_end().contains('\n') && !text(&written, 2).contains("<?xml"), "minified");
         assert_eq!(app.session.active().unwrap().path.as_deref(), Some("/tmp/doc.svg"));
         // A native Save As needs no options.
-        app.run("file.saveAs", json!({"path": "/tmp/doc.vectorcraft"})).unwrap();
-        assert!(vectorcraft_format::sniff(&written.borrow()[3].1));
+        app.run("file.saveAs", json!({"path": "/tmp/doc.vectorwaraq"})).unwrap();
+        assert!(vectorwaraq_format::sniff(&written.borrow()[3].1));
     }
 
     #[test]
@@ -943,7 +943,7 @@ mod tests {
         confirm(&mut app);
         let bytes = written.borrow()[0].1.clone();
         assert!(bytes.starts_with(b"<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>"));
-        let svg = vectorcraft_svg::text_of(&bytes).unwrap();
+        let svg = vectorwaraq_svg::text_of(&bytes).unwrap();
         assert!(svg.contains("baseProfile=\"tiny\"") && !svg.contains("<style>") && svg.contains("&#x20AC;"), "{svg}");
         // SVG 1.1 with embedded fonts: an @font-face rule for the type.
         start(&mut app, Mode::Export, "/tmp/tiny.svg", false);

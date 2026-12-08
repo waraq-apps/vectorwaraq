@@ -5,9 +5,9 @@
 use std::path::PathBuf;
 
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// Joined letters, lam-alef (all four forms), harakat, and Arabic mixed with digits and Latin.
 const LINES: [&str; 4] = [
@@ -32,7 +32,7 @@ fn save(name: &str, bytes: &[u8]) {
 /// The bytes of a `document.export` reply.
 fn payload(reply: &Value) -> Vec<u8> {
     if let Some(b64) = reply["dataBase64"].as_str() {
-        return vectorcraft_format::base64_decode(b64).unwrap();
+        return vectorwaraq_format::base64_decode(b64).unwrap();
     }
     reply["text"].as_str().or_else(|| reply["data"].as_str()).expect("an export payload").as_bytes().to_vec()
 }
@@ -57,7 +57,7 @@ fn on_white(name: &str, png: &[u8]) -> usize {
     inked
 }
 
-fn text_document(app: &mut VectorcraftApp, font: Option<&str>) {
+fn text_document(app: &mut VectorwaraqApp, font: Option<&str>) {
     app.run("file.new", json!({"width": 640, "height": 360})).unwrap();
     for (i, line) in LINES.iter().enumerate() {
         // Right-to-left point text grows leftwards from its anchor.
@@ -71,17 +71,17 @@ fn text_document(app: &mut VectorcraftApp, font: Option<&str>) {
 }
 
 fn arabic_embedded() -> bool {
-    vectorcraft_text::CRAFT_FONTS.iter().any(|f| f.family == "IBM Plex Sans Arabic")
+    vectorwaraq_text::WARAQ_FONTS.iter().any(|f| f.family == "IBM Plex Sans Arabic")
 }
 
 #[test]
 fn arabic_text_objects_render_and_survive_svg() {
     if !arabic_embedded() {
-        eprintln!("skipped: built without IBM Plex Sans Arabic in CRAFT_FONTS_DIR");
+        eprintln!("skipped: built without IBM Plex Sans Arabic in WARAQ_FONTS_DIR");
         return;
     }
     for (name, font) in [("default", None), ("plex", Some("IBM Plex Sans Arabic"))] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         text_document(&mut app, font);
 
         let png = payload(&app.run("document.export", json!({"format": "png"})).unwrap());
@@ -91,7 +91,7 @@ fn arabic_text_objects_render_and_survive_svg() {
         save(&format!("export-{name}.svg"), &svg);
         assert!(!svg.is_empty());
 
-        let b64 = vectorcraft_format::base64_encode(&svg);
+        let b64 = vectorwaraq_format::base64_encode(&svg);
         app.run("document.open", json!({"name": "arabic.svg", "dataBase64": b64})).unwrap();
         let png = payload(&app.run("document.export", json!({"format": "png"})).unwrap());
         assert!(on_white(&format!("svg-reopened-{name}.png"), &png) > 3000, "{name}: the reopened SVG drew");
@@ -101,10 +101,10 @@ fn arabic_text_objects_render_and_survive_svg() {
 #[test]
 fn arabic_ui_prefers_ibm_plex() {
     if !arabic_embedded() {
-        eprintln!("skipped: built without IBM Plex Sans Arabic in CRAFT_FONTS_DIR");
+        eprintln!("skipped: built without IBM Plex Sans Arabic in WARAQ_FONTS_DIR");
         return;
     }
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     let ctx = crate::testing::ui_context();
     app.session.prefs.interface_language = "ar".into();
     crate::configure_ui_fonts(&ctx, app.ui_language(), None).install(&ctx);
@@ -120,11 +120,11 @@ fn arabic_ui_prefers_ibm_plex() {
 }
 
 /// One frame as the hosts run the window's, which gives the framework the interface language.
-fn step(h: &mut egui_kittest::Harness<'static, VectorcraftApp>) {
+fn step(h: &mut egui_kittest::Harness<'static, VectorwaraqApp>) {
     let ctx = h.ctx.clone();
     let app = h.state_mut();
     app.adopt_context(&ctx);
-    craft::ui::shell::embed::before_input(&ctx, |out| app.frame_input(out));
+    waraq::ui::shell::embed::before_input(&ctx, |out| app.frame_input(out));
     h.step();
     crate::testing::run_fired(h.state_mut(), &ctx);
 }
@@ -137,14 +137,14 @@ fn arabic_interface_screens() {
     };
     let size = egui::vec2(1280.0, 820.0);
     for screen in ["home", "editor", "preferences", "about"] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.session.prefs.interface_language = "ar".into();
         if screen != "home" {
             text_document(&mut app, Some("IBM Plex Sans Arabic"));
         }
         let mut ready = false;
         let mut h = egui_kittest::Harness::builder().with_size(size).wgpu().build_ui_state(
-            move |ui, app: &mut VectorcraftApp| {
+            move |ui, app: &mut VectorwaraqApp| {
                 if !std::mem::replace(&mut ready, true) {
                     crate::testing::install(ui.ctx());
                     egui_extras::install_image_loaders(ui.ctx());

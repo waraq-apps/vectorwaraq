@@ -17,20 +17,20 @@
 //! rules run in its build closure ([`apply_links`]), so a click, a typed value and an automation
 //! set all follow the same rule.
 
-use craft::behavior::Mixed;
-use craft::ui::choice::{Checkbox, Radio, RadioGroup};
-use craft::ui::contract::{Bind, FieldLabelRole, Props as _, Show as _, ShowContainer as _, SideLabel};
-use craft::ui::dialog::{DialogHost, DialogId, FieldRefusal, HeldOk};
-use craft::ui::display::Text;
-use craft::ui::form::Field;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
-use craft::ui::pickers::{Anchor9, ReferencePoint, ReferencePointLook};
-use craft::ui::runtime::env::{Label, LengthUnits, UnitKind};
-use craft::ui::runtime::memory::{SaveKey, saved_value, set_saved_value};
-use craft::ui::sections::{DialogRole, FooterButton};
-use craft::ui::text::{NumberField, follow_ratio, link_toggle};
-use craft::ui::value_drag::{AngleDial, Slider};
+use waraq::behavior::Mixed;
+use waraq::ui::choice::{Checkbox, Radio, RadioGroup};
+use waraq::ui::contract::{Bind, FieldLabelRole, Props as _, Show as _, ShowContainer as _, SideLabel};
+use waraq::ui::dialog::{DialogHost, DialogId, FieldRefusal, HeldOk};
+use waraq::ui::display::Text;
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::pickers::{Anchor9, ReferencePoint, ReferencePointLook};
+use waraq::ui::runtime::env::{Label, LengthUnits, UnitKind};
+use waraq::ui::runtime::memory::{SaveKey, saved_value, set_saved_value};
+use waraq::ui::sections::{DialogRole, FooterButton};
+use waraq::ui::text::{NumberField, follow_ratio, link_toggle};
+use waraq::ui::value_drag::{AngleDial, Slider};
 use egui::{Response, Ui};
 use serde_json::{Value, json};
 use std::ops::RangeInclusive;
@@ -38,7 +38,7 @@ use std::ops::RangeInclusive;
 use super::host::{HeldOptions, open_held_with};
 use super::preview::LivePreview; // PLAN: assumed path of wg.A20's `LivePreview`
 use super::transform::{add_object_options, add_scale_options, with_scale_options}; // PLAN: assumed (app, &DialogFields, ..) forms of od.OS6
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 const CMD: &str = "object.transformEach";
 const KEY: &str = "transformEach";
@@ -46,7 +46,7 @@ const KEY: &str = "transformEach";
 const COPY: &str = "copy";
 
 /// Where the values OK confirmed last are kept. Not `.remember`: that drops custom rows.
-pub(crate) const EACH_KEY: SaveKey = SaveKey::new("vectorcraft.transform_each");
+pub(crate) const EACH_KEY: SaveKey = SaveKey::new("vectorwaraq.transform_each");
 
 /// The open dialog: its id and the live preview of its values.
 pub(crate) struct Open {
@@ -64,12 +64,12 @@ pub(crate) struct Open {
 }
 
 impl Open {
-    fn in_source(&self, app: &VectorcraftApp) -> bool {
+    fn in_source(&self, app: &VectorwaraqApp) -> bool {
         app.session.active().is_some_and(|doc| (doc.uid, doc.reverts) == self.document)
     }
 
     /// Whether the active document is the opening one, reverted since the dialog opened.
-    fn reverted(&self, app: &VectorcraftApp) -> bool {
+    fn reverted(&self, app: &VectorwaraqApp) -> bool {
         let (uid, reverts) = self.document;
         app.session.active().is_some_and(|doc| doc.uid == uid && doc.reverts != reverts)
     }
@@ -122,7 +122,7 @@ fn same_kind(current: Option<&FieldValue>, kept: &FieldValue) -> bool {
 
 /// The values the dialog opens with: [`fields`] and the preferences' options, with the values it
 /// was last confirmed with over them.
-fn opening_fields(app: &VectorcraftApp, ctx: &egui::Context) -> DialogFields {
+fn opening_fields(app: &VectorwaraqApp, ctx: &egui::Context) -> DialogFields {
     let mut f = fields();
     let prefs = &app.session.prefs;
     for (key, on) in
@@ -160,7 +160,7 @@ fn params(f: &DialogFields) -> Value {
 }
 
 /// [`params`] with the Transform Objects and Transform Patterns options.
-fn command_params(app: &VectorcraftApp, f: &DialogFields) -> Value {
+fn command_params(app: &VectorwaraqApp, f: &DialogFields) -> Value {
     let mut p = params(f);
     add_object_options(app, f, &mut p);
     p
@@ -183,7 +183,7 @@ fn ratio_base(f: &DialogFields, h: &str, v: &str) -> Option<[f64; 2]> {
 /// The number `key` holds: a number, or a distance in text ("10 mm"), as the dialog's own fields
 /// read them; none when the field is absent (Mixed).
 fn field_number(f: &DialogFields, key: &str) -> Option<f64> {
-    f.number(key).or_else(|| f.text(key).and_then(|s| vectorcraft_doc::Unit::Points.parse(s)))
+    f.number(key).or_else(|| f.text(key).and_then(|s| vectorwaraq_doc::Unit::Points.parse(s)))
 }
 
 /// `key` as a number, or `default` when absent.
@@ -281,7 +281,7 @@ fn set_from_outside(f: &mut DialogFields, key: &str, value: Value) -> Result<(),
     match (&value, matches!(key, "relative" | LINK)) {
         (Value::Bool(on), true) => f.set(key, *on),
         (Value::Number(n), false) => f.set(key, n.as_f64().ok_or_else(refused)?),
-        (Value::String(text), false) => f.set(key, vectorcraft_doc::Unit::Points.parse(text).ok_or_else(refused)?),
+        (Value::String(text), false) => f.set(key, vectorwaraq_doc::Unit::Points.parse(text).ok_or_else(refused)?),
         _ => return Err(refused()),
     }
     apply_links(f, shared_of(f));
@@ -503,7 +503,7 @@ fn form(fields: &mut DialogFields, shared: Shared, lengths: LengthUnits) -> Para
 }
 
 /// Opens Transform Each on the values it was last confirmed with.
-pub(crate) fn open(app: &mut VectorcraftApp) {
+pub(crate) fn open(app: &mut VectorwaraqApp) {
     let Some(ctx) = app.ui_ctx.clone() else { return };
     let Some(document) = app.session.active().map(|doc| (doc.uid, doc.reverts)) else { return };
     let shared = shared_size(app, app.session.general_unit());
@@ -528,7 +528,7 @@ pub(crate) fn open(app: &mut VectorcraftApp) {
 }
 
 /// Cancel rolls the preview back.
-fn cancel(app: &mut VectorcraftApp) {
+fn cancel(app: &mut VectorwaraqApp) {
     if let Some(open) = app.object_dialogs.each.take()
         && open.in_source(app)
         && app.session.tool_resets() == open.preview_tool_resets
@@ -538,7 +538,7 @@ fn cancel(app: &mut VectorcraftApp) {
 }
 
 /// Applies the confirmed values as one undo step, to a copy of each object with `copy`.
-fn commit(app: &mut VectorcraftApp, f: &DialogFields, copy: bool) -> Result<(), String> {
+fn commit(app: &mut VectorwaraqApp, f: &DialogFields, copy: bool) -> Result<(), String> {
     let open = app.object_dialogs.each.as_ref().ok_or("the Transform Each dialog is closed")?;
     let (in_source, reverted, (uid, _), preview_tool_resets) = (open.in_source(app), open.reverted(app), open.document, open.preview_tool_resets);
     if !in_source {
@@ -566,7 +566,7 @@ fn commit(app: &mut VectorcraftApp, f: &DialogFields, copy: bool) -> Result<(), 
 /// OK and Copy: transform each object, or a copy of each with Copy, and keep the values for the
 /// next open. A refusal leaves the values as they are, so the dialog shows the reason, and the
 /// next OK does not copy.
-fn ok(app: &mut VectorcraftApp, ctx: &egui::Context, result: &ParamResult) -> Result<(), String> {
+fn ok(app: &mut VectorwaraqApp, ctx: &egui::Context, result: &ParamResult) -> Result<(), String> {
     let copy = app.object_dialogs.each.as_mut().is_some_and(|open| std::mem::take(&mut open.copying));
     commit(app, &result.fields, copy)?;
     let mut kept = DialogFields::new();
@@ -582,7 +582,7 @@ fn ok(app: &mut VectorcraftApp, ctx: &egui::Context, result: &ParamResult) -> Re
 
 /// Each frame: previews the dialog's values while Preview is on, and turns a press of Copy into a
 /// confirm that copies.
-pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let Some((id, in_source)) = app.object_dialogs.each.as_ref().map(|o| (o.id, o.in_source(app))) else { return };
     let Some(dialogs) = app.dialogs() else { return };
     let Some((previewing, fields, action)) =
@@ -624,21 +624,21 @@ pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
 /// The objects a transform of `ids` acts on, as the command's own selection roots: a compound
 /// path's member stands for its compound, and layers and objects a listed object holds are left
 /// out.
-fn transform_roots(doc: &vectorcraft_doc::Document, ids: &[vectorcraft_doc::NodeId]) -> Vec<vectorcraft_doc::NodeId> {
-    let roots: Vec<vectorcraft_doc::NodeId> = ids
+fn transform_roots(doc: &vectorwaraq_doc::Document, ids: &[vectorwaraq_doc::NodeId]) -> Vec<vectorwaraq_doc::NodeId> {
+    let roots: Vec<vectorwaraq_doc::NodeId> = ids
         .iter()
         .map(|id| match doc.parent_of(*id).and_then(|p| doc.node(p)) {
-            Some(parent) if matches!(parent.kind, vectorcraft_doc::NodeKind::Compound { .. }) => parent.id,
+            Some(parent) if matches!(parent.kind, vectorwaraq_doc::NodeKind::Compound { .. }) => parent.id,
             _ => *id,
         })
         .collect();
-    let listed: std::collections::HashSet<vectorcraft_doc::NodeId> = roots.iter().copied().collect();
+    let listed: std::collections::HashSet<vectorwaraq_doc::NodeId> = roots.iter().copied().collect();
     roots.iter().copied().filter(|id| doc.node(*id).is_some_and(|n| !n.is_layer()) && !held_by_listed(doc, *id, &listed)).collect()
 }
 
 /// Whether an object `listed` holds is above `id` (one walk up, not one per pair of objects: a
 /// selection can be tens of thousands of objects).
-fn held_by_listed(doc: &vectorcraft_doc::Document, id: vectorcraft_doc::NodeId, listed: &std::collections::HashSet<vectorcraft_doc::NodeId>) -> bool {
+fn held_by_listed(doc: &vectorwaraq_doc::Document, id: vectorwaraq_doc::NodeId, listed: &std::collections::HashSet<vectorwaraq_doc::NodeId>) -> bool {
     let mut cur = id;
     while let Some(parent) = doc.parent_of(cur) {
         if listed.contains(&parent) {
@@ -654,7 +654,7 @@ fn held_by_listed(doc: &vectorcraft_doc::Document, id: vectorcraft_doc::NodeId, 
 /// the one shown, so the fields read the same number the Transform panel and the Control bar give
 /// each object. A side of 0 (a line's height) is none too: the command refuses a scale of 0, and
 /// the objects keep that side anyway.
-fn shared_side(unit: vectorcraft_doc::Unit, sizes: impl Iterator<Item = f64>) -> Option<f64> {
+fn shared_side(unit: vectorwaraq_doc::Unit, sizes: impl Iterator<Item = f64>) -> Option<f64> {
     let mut sizes = sizes;
     let first = sizes.next()?;
     if first.abs() <= 1.0e-9 {
@@ -667,11 +667,11 @@ fn shared_side(unit: vectorcraft_doc::Unit, sizes: impl Iterator<Item = f64>) ->
 /// The width and height the selected objects share (each `None` when they differ), measured on
 /// their own geometric bounds and without a preview: with Preview on, the document holds the
 /// transform the dialog has shown so far.
-fn shared_size(app: &VectorcraftApp, unit: vectorcraft_doc::Unit) -> Shared {
+fn shared_size(app: &VectorwaraqApp, unit: vectorwaraq_doc::Unit) -> Shared {
     // The objects the command transforms (a compound path's member stands for its compound), each
     // measured by its own box, rotated with it, as the Transform panel and the Control bar show it:
     // a rotated circle's axis-aligned bounds run a hair larger than the circle.
-    let measure = |doc: &vectorcraft_doc::Document, ids: &[vectorcraft_doc::NodeId]| -> Vec<(f64, f64)> {
+    let measure = |doc: &vectorwaraq_doc::Document, ids: &[vectorwaraq_doc::NodeId]| -> Vec<(f64, f64)> {
         // One symbol cache for all of them: many instances of one symbol measure its art once.
         let symbols = doc.symbol_boxes();
         transform_roots(doc, ids)
@@ -692,14 +692,14 @@ fn shared_size(app: &VectorcraftApp, unit: vectorcraft_doc::Unit) -> Shared {
 mod tests {
     use super::*;
     use egui_kittest::kittest::Queryable;
-    use vectorcraft_doc::NodeId;
-    use vectorcraft_engine::Session;
+    use vectorwaraq_doc::NodeId;
+    use vectorwaraq_engine::Session;
 
-    type Harness = egui_kittest::Harness<'static, VectorcraftApp>;
+    type Harness = egui_kittest::Harness<'static, VectorwaraqApp>;
 
     /// An app with a selected 50 × 50 square at (20, 20).
-    fn square_app() -> (VectorcraftApp, NodeId) {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    fn square_app() -> (VectorwaraqApp, NodeId) {
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
         let id = app.run("shape.rectangle", json!({"x": 20, "y": 20, "width": 50, "height": 50})).unwrap()["id"].as_u64().unwrap();
         app.run("select.all", json!({})).unwrap();
@@ -708,10 +708,10 @@ mod tests {
 
     /// A harness that shows the dialog host and runs the module pumps each frame.
     // PLAN: assumed `adopt_context(&Context)` and that `DialogHost::run` over the window's host stands for the shell pass.
-    fn start(app: VectorcraftApp) -> Harness {
+    fn start(app: VectorwaraqApp) -> Harness {
         let mut ready = false;
         let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(900.0, 700.0)).build_ui_state(
-            move |ui, app: &mut VectorcraftApp| {
+            move |ui, app: &mut VectorwaraqApp| {
                 if !std::mem::replace(&mut ready, true) {
                     crate::testing::install(ui.ctx());
                     app.adopt_context(ui.ctx());
@@ -858,12 +858,12 @@ mod tests {
 
     /// A harness on a saved copy of [`square_app`], with Transform Each open on it. The directory
     /// holds the saved file.
-    fn open_on_a_saved_document(tag: &str) -> (Harness, NodeId, vectorcraft_testkit::TempDir) {
+    fn open_on_a_saved_document(tag: &str) -> (Harness, NodeId, vectorwaraq_testkit::TempDir) {
         let (mut app, id) = square_app();
-        let dir = vectorcraft_testkit::TempDir::new(tag);
+        let dir = vectorwaraq_testkit::TempDir::new(tag);
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
         let mut h = start(app);
         open(h.state_mut());
         h.run_steps(2);
@@ -886,7 +886,7 @@ mod tests {
         let id = id(h);
         let held = h.state().dialogs().unwrap().with(|host| host.held_state(id));
         assert!(
-            matches!(&held, Some(craft::ui::dialog::HeldOk::Refused(reason)) if reason.as_str() == REVERTED),
+            matches!(&held, Some(waraq::ui::dialog::HeldOk::Refused(reason)) if reason.as_str() == REVERTED),
             "OK is refused for the revert, the held state is {held:?}"
         );
     }
@@ -949,7 +949,7 @@ mod tests {
     }
 
     /// Every open document with its undo depth.
-    fn documents(h: &Harness) -> Vec<(std::sync::Arc<vectorcraft_doc::Document>, usize)> {
+    fn documents(h: &Harness) -> Vec<(std::sync::Arc<vectorwaraq_doc::Document>, usize)> {
         h.state().session.documents().iter().map(|doc| (doc.doc.clone(), doc.history.undo.len())).collect()
     }
 
@@ -966,7 +966,7 @@ mod tests {
             let id = id(h);
             let held = h.state().dialogs().unwrap().with(|host| host.held_state(id));
             assert!(
-                matches!(&held, Some(craft::ui::dialog::HeldOk::Refused(shown)) if shown.as_str() == reason),
+                matches!(&held, Some(waraq::ui::dialog::HeldOk::Refused(shown)) if shown.as_str() == reason),
                 "Copy is refused with {reason:?} on frame {frame}, the held state is {held:?}"
             );
             assert!(h.query_by_label_contains(reason).is_some(), "the reason shows under the rows on frame {frame}");
@@ -1129,7 +1129,7 @@ mod tests {
         h.run_steps(4);
         let app = h.state_mut();
         assert!(app.object_dialogs.each.is_none(), "Copy closes the dialog");
-        let xs = |app: &VectorcraftApp| {
+        let xs = |app: &VectorwaraqApp| {
             let st = app.session.doc().unwrap();
             let mut xs: Vec<f64> = st.doc.layers[0].children().unwrap().iter().map(|n| n.geometric_bounds().unwrap().x0.round()).collect();
             xs.sort_by(f64::total_cmp);

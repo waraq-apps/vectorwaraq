@@ -2,8 +2,8 @@
 //! through the CMS, gamut checks, View → Proof Setup / Proof Colors / Overprint Preview, the
 //! Separations Preview panel, Overprint Black and spot swatches.
 //!
-//! Colour settings and the proof view are process-wide (`vectorcraft_color::cms::active`,
-//! `vectorcraft_render::proof::view`). A document's assigned profiles are stored in
+//! Colour settings and the proof view are process-wide (`vectorwaraq_color::cms::active`,
+//! `vectorwaraq_render::proof::view`). A document's assigned profiles are stored in
 //! `Document::color_profiles` (files before format v3: `Document.unknown["colorProfiles"]`) and
 //! take the place of the working spaces in the active settings while the document is in front
 //! ([`use_front_profiles`]): when they are assigned, when the working settings change, and when the
@@ -16,11 +16,11 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_color::cms::{self, ColorSettings, Intent, Model, Policy, ProofTarget};
-use vectorcraft_color::recolor::Neutral;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::ColorMode;
-use vectorcraft_render::proof;
+use vectorwaraq_color::cms::{self, ColorSettings, Intent, Model, Policy, ProofTarget};
+use vectorwaraq_color::recolor::Neutral;
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::ColorMode;
+use vectorwaraq_render::proof;
 
 #[cfg(not(target_arch = "wasm32"))]
 use super::EngineError;
@@ -30,7 +30,7 @@ pub mod proof_file;
 
 /// `Document.unknown` key under which files before format v3 kept the assigned profiles (migrated
 /// to `Document::color_profiles` on load).
-pub const PROFILES_KEY: &str = vectorcraft_doc::profiles::LEGACY_PROFILES_KEY;
+pub const PROFILES_KEY: &str = vectorwaraq_doc::profiles::LEGACY_PROFILES_KEY;
 
 pub fn specs() -> Vec<CommandSpec> {
     vec![
@@ -39,7 +39,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Color Settings…",
             ["Edit"],
             Some("Cmd+Shift+K"),
-            "{rgb?: profile, cmyk?: profile (built in: \"VectorWaraq Generic CMYK (SWOP-like)\" (default), \"VectorWaraq Coated CMYK (FOGRA51)\" and \"VectorWaraq Uncoated CMYK (FOGRA52)\" (computed from Fogra's characterization data), \"Device CMYK (uncalibrated)\"), intent?: \"perceptual\"|\"relative\"|\"saturation\"|\"absolute\", bpc?: bool, rgbPolicy?: \"off\"|\"preserveEmbedded\"|\"convert\", cmykPolicy?: \"off\"|\"preserveEmbedded\"|\"convert\"|\"preserveNumbers\", askMismatchOpen?: bool, askMismatchPaste?: bool, askMissingOpen?: bool (all false by default)} set the working spaces, the color management policies and the Ask boxes → {rgb, cmyk, intent, bpc, rgbPolicy, cmykPolicy, askMismatchOpen, askMismatchPaste, askMissingOpen, profiles: [{name, kind, builtin}]}. With askMismatchOpen or askMissingOpen on, the desktop app's File › Open asks what to do when the profile of a document's color mode is not the working space, or it has none (document.open takes the answer as profileChoice; it never asks); with askMismatchPaste on, Paste asks whether colors copied from a document with another profile keep their numbers or convert (edit.paste takes it as profileMismatch; see clipboard.profileMismatch). A policy decides what opening a document (document.open, file.newFromTemplate, file.revert) does with an RGB or CMYK profile it is tagged with that is not the working space: preserveEmbedded (default) keeps it; off and preserveNumbers take it off and keep the color numbers; convert converts the colors of that model into the working space with the intent and bpc and takes it off. The open reply's warnings name each profile taken off or converted, and a document a policy changed opens with unsaved changes. The desktop app and vectorwaraq-cli keep them in `Color Settings.json` next to the preferences and use them again at the next start (not with VECTORCRAFT_NO_PREFS); saved settings naming a profile that is gone leave the defaults",
+            "{rgb?: profile, cmyk?: profile (built in: \"VectorWaraq Generic CMYK (SWOP-like)\" (default), \"VectorWaraq Coated CMYK (FOGRA51)\" and \"VectorWaraq Uncoated CMYK (FOGRA52)\" (computed from Fogra's characterization data), \"Device CMYK (uncalibrated)\"), intent?: \"perceptual\"|\"relative\"|\"saturation\"|\"absolute\", bpc?: bool, rgbPolicy?: \"off\"|\"preserveEmbedded\"|\"convert\", cmykPolicy?: \"off\"|\"preserveEmbedded\"|\"convert\"|\"preserveNumbers\", askMismatchOpen?: bool, askMismatchPaste?: bool, askMissingOpen?: bool (all false by default)} set the working spaces, the color management policies and the Ask boxes → {rgb, cmyk, intent, bpc, rgbPolicy, cmykPolicy, askMismatchOpen, askMismatchPaste, askMissingOpen, profiles: [{name, kind, builtin}]}. With askMismatchOpen or askMissingOpen on, the desktop app's File › Open asks what to do when the profile of a document's color mode is not the working space, or it has none (document.open takes the answer as profileChoice; it never asks); with askMismatchPaste on, Paste asks whether colors copied from a document with another profile keep their numbers or convert (edit.paste takes it as profileMismatch; see clipboard.profileMismatch). A policy decides what opening a document (document.open, file.newFromTemplate, file.revert) does with an RGB or CMYK profile it is tagged with that is not the working space: preserveEmbedded (default) keeps it; off and preserveNumbers take it off and keep the color numbers; convert converts the colors of that model into the working space with the intent and bpc and takes it off. The open reply's warnings name each profile taken off or converted, and a document a policy changed opens with unsaved changes. The desktop app and vectorwaraq-cli keep them in `Color Settings.json` next to the preferences and use them again at the next start (not with VECTORWARAQ_NO_PREFS); saved settings naming a profile that is gone leave the defaults",
             always,
             color_settings
         ),
@@ -48,7 +48,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Load Color Profile…",
             [],
             None,
-            "{path: .icc/.icm file of at most 32 MB} register an ICC profile (native only). The desktop app and vectorwaraq-cli keep a copy of the file in the `Color Profiles` folder next to the preferences and register it again at every start (not with VECTORCRAFT_NO_PREFS, or in a confined `mcp --automation-*-root` server: there it lasts until the process ends) → {name, kind, remembered: whether a copy was kept}",
+            "{path: .icc/.icm file of at most 32 MB} register an ICC profile (native only). The desktop app and vectorwaraq-cli keep a copy of the file in the `Color Profiles` folder next to the preferences and register it again at every start (not with VECTORWARAQ_NO_PREFS, or in a confined `mcp --automation-*-root` server: there it lasts until the process ends) → {name, kind, remembered: whether a copy was kept}",
             always,
             load_profile
         ),
@@ -360,7 +360,7 @@ fn load_profile(_: &mut Session, _: &Value) -> Result<Value> {
 }
 
 /// The document's assigned profiles (`None` = working space).
-pub fn doc_profiles(d: &vectorcraft_doc::Document) -> (Option<String>, Option<String>) {
+pub fn doc_profiles(d: &vectorwaraq_doc::Document) -> (Option<String>, Option<String>) {
     let get = |n: &Option<String>| n.as_deref().map(|n| cms::canonical_name(n).to_string());
     (get(&d.color_profiles.rgb), get(&d.color_profiles.cmyk))
 }
@@ -368,7 +368,7 @@ pub fn doc_profiles(d: &vectorcraft_doc::Document) -> (Option<String>, Option<St
 /// The color-management context the document draws through: the working settings with its
 /// assigned profiles in place of the working spaces, whether or not it is in front
 /// ([`cms::for_document`]).
-pub fn doc_cms(d: &vectorcraft_doc::Document) -> Arc<cms::Cms> {
+pub fn doc_cms(d: &vectorwaraq_doc::Document) -> Arc<cms::Cms> {
     let (rgb, cmyk) = doc_profiles(d);
     cms::for_document(rgb.as_deref(), cmyk.as_deref())
 }
@@ -393,7 +393,7 @@ fn assign_profile(s: &mut Session, p: &Value) -> Result<Value> {
     };
     let changed = pick("rgb", &mut rgb, cms::ProfileKind::Rgb)? | pick("cmyk", &mut cmyk, cms::ProfileKind::Cmyk)?;
     if changed {
-        let profiles = vectorcraft_doc::ColorProfiles { rgb: rgb.clone(), cmyk: cmyk.clone() };
+        let profiles = vectorwaraq_doc::ColorProfiles { rgb: rgb.clone(), cmyk: cmyk.clone() };
         s.edit("Assign Profile", |d, _| {
             d.color_profiles = profiles;
             Ok(())
@@ -489,7 +489,7 @@ pub(crate) fn commit_new_art_colors(s: &mut Session) -> Result<()> {
 
 /// Record new-art paints `before` and the session's current ones with the step just made (or the
 /// interaction or undo group in progress), so Undo puts `before` back and Redo the current ones.
-pub(super) fn record_new_art_colors(s: &mut Session, before: vectorcraft_tools::PaintDefaults) -> Result<()> {
+pub(super) fn record_new_art_colors(s: &mut Session, before: vectorwaraq_tools::PaintDefaults) -> Result<()> {
     let after = s.paint.clone();
     if before != after || s.batch_stash.is_some() || s.doc()?.undo_group.is_some() {
         let st = s.doc_mut()?;
@@ -516,7 +516,7 @@ pub(super) fn record_new_art_colors(s: &mut Session, before: vectorcraft_tools::
 
 /// The new-art paints an undo step that starts now puts back: those at the start of the undo group
 /// or interaction in progress, else the session's current ones.
-pub(super) fn new_art_colors_before(s: &Session) -> Result<vectorcraft_tools::PaintDefaults> {
+pub(super) fn new_art_colors_before(s: &Session) -> Result<vectorwaraq_tools::PaintDefaults> {
     let st = s.doc()?;
     Ok(st.undo_group.as_ref().map(|g| &g.paint).or_else(|| st.interaction.as_ref().map(|it| &it.paint)).cloned().unwrap_or_else(|| s.paint.clone()))
 }
@@ -535,8 +535,8 @@ fn convert_new_art_colors(s: &mut Session, mode: ColorMode, intent: Option<Inten
     if let Some(a) = s.paint.appearance.as_mut() {
         for it in &mut a.items {
             let paint = match it {
-                vectorcraft_doc::AppearanceItem::Fill(l) => &mut l.paint,
-                vectorcraft_doc::AppearanceItem::Stroke(l) => &mut l.paint,
+                vectorwaraq_doc::AppearanceItem::Fill(l) => &mut l.paint,
+                vectorwaraq_doc::AppearanceItem::Stroke(l) => &mut l.paint,
             };
             map_paint_colors(paint, &mut f);
         }
@@ -562,7 +562,7 @@ fn mode_converter(mode: ColorMode, intent: Option<Intent>, grays: Grays) -> impl
 }
 
 /// The name and color of each global swatch of `d`, for [`mode_color`].
-fn global_bases(d: &vectorcraft_doc::Document) -> BTreeMap<String, Color> {
+fn global_bases(d: &vectorwaraq_doc::Document) -> BTreeMap<String, Color> {
     let mut first = BTreeMap::new();
     for w in d.swatches_iter() {
         // An ineligible first record still shadows a later global solid of the same name.
@@ -604,7 +604,7 @@ fn mode_color(col: &Color, link: proof::Link, bases: &BTreeMap<String, Color>, c
 /// (spot color definitions) are device independent and fit either mode. A tint of a global
 /// swatch becomes the converted swatch's color at its tint. Document Color Mode and
 /// `document.open {colorMode}` both convert this way.
-pub(crate) fn set_color_mode(d: &mut vectorcraft_doc::Document, mode: ColorMode, convert: bool, intent: Option<Intent>, grays: Grays) -> usize {
+pub(crate) fn set_color_mode(d: &mut vectorwaraq_doc::Document, mode: ColorMode, convert: bool, intent: Option<Intent>, grays: Grays) -> usize {
     d.color_mode = mode;
     if !convert {
         return 0;
@@ -617,7 +617,7 @@ pub(crate) fn set_color_mode(d: &mut vectorcraft_doc::Document, mode: ColorMode,
 
 /// Every color of `d` that [`set_color_mode`] converts, converted with `conv` → how many colors of
 /// the art changed, as [`set_color_mode`] counts them.
-fn convert_colors(d: &mut vectorcraft_doc::Document, conv: &dyn Fn(&Color) -> Color) -> usize {
+fn convert_colors(d: &mut vectorwaraq_doc::Document, conv: &dyn Fn(&Color) -> Color) -> usize {
     for sw in d.swatches_iter_mut() {
         match &mut sw.paint {
             Paint::Solid { color, .. } => *color = conv(color),
@@ -659,8 +659,8 @@ fn convert_colors(d: &mut vectorcraft_doc::Document, conv: &dyn Fn(&Color) -> Co
     for g in &mut d.graphic_styles {
         for it in &mut g.appearance.items {
             let paint = match it {
-                vectorcraft_doc::AppearanceItem::Fill(l) => &mut l.paint,
-                vectorcraft_doc::AppearanceItem::Stroke(l) => &mut l.paint,
+                vectorwaraq_doc::AppearanceItem::Fill(l) => &mut l.paint,
+                vectorwaraq_doc::AppearanceItem::Stroke(l) => &mut l.paint,
             };
             map_paint_colors(paint, &mut count);
         }
@@ -670,11 +670,11 @@ fn convert_colors(d: &mut vectorcraft_doc::Document, conv: &dyn Fn(&Color) -> Co
     // it matches (a tint of a global swatch included), so the key still matches the converted art;
     // a key that matches no art color converts on its own.
     let in_styles = changed.get();
-    let mut brushes = vectorcraft_brush::library(d);
+    let mut brushes = vectorwaraq_brush::library(d);
     let mut keys = false;
     for b in &mut brushes {
         let old_key = match b.kind.colorization() {
-            vectorcraft_brush::Colorization::HueShift { key } => Some(key),
+            vectorwaraq_brush::Colorization::HueShift { key } => Some(key),
             _ => None,
         };
         let mut new_key = None;
@@ -688,19 +688,19 @@ fn convert_colors(d: &mut vectorcraft_doc::Document, conv: &dyn Fn(&Color) -> Co
             });
         }
         let colorization = match &mut b.kind {
-            vectorcraft_brush::BrushKind::Art(a) => Some(&mut a.colorization),
-            vectorcraft_brush::BrushKind::Scatter(s) => Some(&mut s.colorization),
-            vectorcraft_brush::BrushKind::Pattern(p) => Some(&mut p.colorization),
-            vectorcraft_brush::BrushKind::Calligraphic(_) | vectorcraft_brush::BrushKind::Bristle(_) => None,
+            vectorwaraq_brush::BrushKind::Art(a) => Some(&mut a.colorization),
+            vectorwaraq_brush::BrushKind::Scatter(s) => Some(&mut s.colorization),
+            vectorwaraq_brush::BrushKind::Pattern(p) => Some(&mut p.colorization),
+            vectorwaraq_brush::BrushKind::Calligraphic(_) | vectorwaraq_brush::BrushKind::Bristle(_) => None,
         };
-        if let Some(vectorcraft_brush::Colorization::HueShift { key }) = colorization {
+        if let Some(vectorwaraq_brush::Colorization::HueShift { key }) = colorization {
             let n = new_key.unwrap_or_else(|| conv(key));
             keys |= n != *key;
             *key = n;
         }
     }
     if keys || changed.get() > in_styles {
-        vectorcraft_brush::store(d, &brushes);
+        vectorwaraq_brush::store(d, &brushes);
     }
     // This pass gives tint swatches their converted swatch's color at their tint; the passes above already did the same for the art's tints.
     d.map_solid_paints(&mut |c, link, tint| match link.as_ref().and_then(|name| bases.get(name)) {
@@ -720,7 +720,7 @@ fn convert_colors(d: &mut vectorcraft_doc::Document, conv: &dyn Fn(&Color) -> Co
 /// working intent (Convert to Working Space). A profile that is not available here is taken off
 /// by Off and Preserve Numbers and kept by Convert to Working Space, which has nothing to convert
 /// from. → a note for each profile, and whether `d` changed.
-pub(crate) fn apply_open_policies(d: &mut vectorcraft_doc::Document) -> (Vec<String>, bool) {
+pub(crate) fn apply_open_policies(d: &mut vectorwaraq_doc::Document) -> (Vec<String>, bool) {
     // Without a choice nothing can fail.
     apply_open_policies_choosing(d, None, &cms::working_settings()).unwrap_or_default()
 }
@@ -843,7 +843,7 @@ pub struct ProfileQuestion {
 
 impl ProfileQuestion {
     /// The question for document `d` under the working settings `st` (whether or not they ask it).
-    pub fn of(d: &vectorcraft_doc::Document, st: &ColorSettings) -> Option<Self> {
+    pub fn of(d: &vectorwaraq_doc::Document, st: &ColorSettings) -> Option<Self> {
         let (rgb, cmyk) = doc_profiles(d);
         let (tag, working, policy) = match d.color_mode {
             ColorMode::Rgb => (rgb, cms::canonical_name(&st.rgb).to_string(), st.rgb_policy),
@@ -859,7 +859,7 @@ impl ProfileQuestion {
                     Policy::Off | Policy::PreserveNumbers => ProfileChoice::Discard,
                 },
             ),
-            // VectorCraft's own rule: Convert to Working Space starts on assigning the working
+            // VectorWaraq's own rule: Convert to Working Space starts on assigning the working
             // space, the other policies on leaving the document as it is.
             None => (ProfileIssue::Missing, if policy == Policy::Convert { ProfileChoice::AssignWorking } else { ProfileChoice::Leave }),
         };
@@ -900,7 +900,7 @@ impl ProfileQuestion {
 /// to assign is not a profile of that model. `working` is the settings snapshot the question is
 /// built from and the policies are read from.
 pub(crate) fn apply_open_policies_choosing(
-    d: &mut vectorcraft_doc::Document,
+    d: &mut vectorwaraq_doc::Document,
     choice: Option<&ProfileChoice>,
     working: &ColorSettings,
 ) -> Result<(Vec<String>, bool)> {
@@ -1004,7 +1004,7 @@ pub(crate) fn apply_open_policies_choosing(
 
 /// The colors of `d`'s art and resources ([`convert_colors`]) and of its character and paragraph
 /// styles, converted with `conv`; not its artboards' backgrounds or Document Setup's colors.
-pub(crate) fn convert_art_and_style_colors(d: &mut vectorcraft_doc::Document, conv: &dyn Fn(&Color) -> Color) {
+pub(crate) fn convert_art_and_style_colors(d: &mut vectorwaraq_doc::Document, conv: &dyn Fn(&Color) -> Color) {
     convert_colors(d, conv);
     convert_style_colors(d, conv);
 }
@@ -1012,7 +1012,7 @@ pub(crate) fn convert_art_and_style_colors(d: &mut vectorcraft_doc::Document, co
 /// The RGB and CMYK profiles the colors of `d` show through, by name: those it is assigned, else
 /// the working spaces. An assigned profile that is not available (removed since) is the working
 /// space, as the document draws through it ([`cms::for_document`]).
-pub(crate) fn effective_profiles(d: &vectorcraft_doc::Document) -> [String; 2] {
+pub(crate) fn effective_profiles(d: &vectorwaraq_doc::Document) -> [String; 2] {
     let working = cms::working_settings();
     let (rgb, cmyk) = doc_profiles(d);
     let available = |name: Option<String>, kind: cms::ProfileKind| name.filter(|n| cms::profile(n).is_some_and(|p| p.kind == kind));
@@ -1041,7 +1041,7 @@ impl PasteProfile {
         }
     }
 
-    /// What a model's policy does to pasted colors (VectorCraft's own mapping): Convert to Working
+    /// What a model's policy does to pasted colors (VectorWaraq's own mapping): Convert to Working
     /// Space converts them, the other policies keep their numbers.
     pub fn of(policy: Policy) -> Self {
         if policy == Policy::Convert { PasteProfile::Convert } else { PasteProfile::PreserveNumbers }
@@ -1118,7 +1118,7 @@ impl PasteMismatch {
 /// each only when the copied objects or the resources they carry hold a color of that model. The
 /// background colors of copied artboards count only with `boards` (Paste on All Artboards doesn't
 /// paste the artboards).
-pub(crate) fn paste_mismatches(clip: &super::clipboard::Clipboard, d: &vectorcraft_doc::Document, boards: bool) -> Vec<PasteMismatch> {
+pub(crate) fn paste_mismatches(clip: &super::clipboard::Clipboard, d: &vectorwaraq_doc::Document, boards: bool) -> Vec<PasteMismatch> {
     let Some([from_rgb, from_cmyk]) = &clip.source_profiles else { return vec![] };
     let [to_rgb, to_cmyk] = effective_profiles(d);
     let working = cms::working_settings();
@@ -1167,7 +1167,7 @@ pub(crate) fn paste_mismatches(clip: &super::clipboard::Clipboard, d: &vectorcra
 /// document's) and a line for each mismatched model (`{model, clipboard, document, choice}`).
 pub(crate) fn paste_profiles(
     clip: &super::clipboard::Clipboard,
-    d: &vectorcraft_doc::Document,
+    d: &vectorwaraq_doc::Document,
     choice: Option<PasteChoice>,
     boards: bool,
 ) -> (Option<super::clipboard::Clipboard>, Vec<Value>) {
@@ -1212,7 +1212,7 @@ pub(crate) fn paste_profiles(
 /// The colors of `d` outside its art that [`convert_colors`] leaves, converted with `conv`: each
 /// artboard's background, the transparency grid and simulated paper colors of Document Setup, and
 /// the fill and stroke of the character and paragraph styles.
-fn convert_setting_colors(d: &mut vectorcraft_doc::Document, conv: &dyn Fn(&Color) -> Color) {
+fn convert_setting_colors(d: &mut vectorwaraq_doc::Document, conv: &dyn Fn(&Color) -> Color) {
     for c in d.artboards.iter_mut().filter_map(|a| a.color.as_mut()) {
         *c = conv(c);
     }
@@ -1223,7 +1223,7 @@ fn convert_setting_colors(d: &mut vectorcraft_doc::Document, conv: &dyn Fn(&Colo
 }
 
 /// The fill and stroke colors of `d`'s character and paragraph styles, converted with `conv`.
-fn convert_style_colors(d: &mut vectorcraft_doc::Document, conv: &dyn Fn(&Color) -> Color) {
+fn convert_style_colors(d: &mut vectorwaraq_doc::Document, conv: &dyn Fn(&Color) -> Color) {
     // A tint of a global swatch is the converted swatch's color at its tint, which
     // [`convert_colors`] already gave it.
     let bases = global_bases(d);
@@ -1246,7 +1246,7 @@ fn convert_style_colors(d: &mut vectorcraft_doc::Document, conv: &dyn Fn(&Color)
 }
 
 /// [`proof::map_node_colors`] over `n`'s subtree, then [`map_more_colors`].
-fn map_art_colors(n: &mut vectorcraft_doc::Node, f: &mut dyn FnMut(&Color, proof::Link) -> Color) {
+fn map_art_colors(n: &mut vectorwaraq_doc::Node, f: &mut dyn FnMut(&Color, proof::Link) -> Color) {
     proof::map_node_colors(n, f);
     map_more_colors(n, f);
 }
@@ -1255,7 +1255,7 @@ fn map_art_colors(n: &mut vectorcraft_doc::Node, f: &mut dyn FnMut(&Color, proof
 /// effect colors ([`map_effect_colors`]), the Hue Shift key colors of strokes' own brush settings
 /// ([`map_stroke_brush_keys`]), the series paints and label styles a graph keeps
 /// ([`map_graph_colors`]) and the art of every opacity mask.
-fn map_more_colors(n: &mut vectorcraft_doc::Node, f: &mut dyn FnMut(&Color, proof::Link) -> Color) {
+fn map_more_colors(n: &mut vectorwaraq_doc::Node, f: &mut dyn FnMut(&Color, proof::Link) -> Color) {
     map_effect_colors(&mut n.appearance, f);
     map_stroke_brush_keys(&mut n.appearance, f);
     if let Some(e) = n.extras_if_any() {
@@ -1277,10 +1277,10 @@ fn map_more_colors(n: &mut vectorcraft_doc::Node, f: &mut dyn FnMut(&Color, proo
 /// (Options of Selected Object, `colorization.key` of [`StrokeLayer::brush_options`]); a key
 /// that does not read is left as it is.
 ///
-/// [`StrokeLayer::brush_options`]: vectorcraft_doc::StrokeLayer::brush_options
-fn map_stroke_brush_keys(a: &mut vectorcraft_doc::Appearance, f: &mut dyn FnMut(&Color, proof::Link) -> Color) {
+/// [`StrokeLayer::brush_options`]: vectorwaraq_doc::StrokeLayer::brush_options
+fn map_stroke_brush_keys(a: &mut vectorwaraq_doc::Appearance, f: &mut dyn FnMut(&Color, proof::Link) -> Color) {
     for it in &mut a.items {
-        let vectorcraft_doc::AppearanceItem::Stroke(st) = it else { continue };
+        let vectorwaraq_doc::AppearanceItem::Stroke(st) = it else { continue };
         let Some(c) = st.brush_options.get_mut("colorization").and_then(Value::as_object_mut) else { continue };
         let Some(key) = c.get("key").and_then(|k| serde_json::from_value::<Color>(k.clone()).ok()) else { continue };
         let n = f(&key, None);
@@ -1300,7 +1300,7 @@ fn matches_key(c: &Color, key: &Color) -> bool {
 /// each fill and stroke) that has one ([`super::params::effect_color`]). An effect that draws its
 /// default color stores the new color as its own. The light colors of the 3D effects stay as they
 /// are.
-fn map_effect_colors(a: &mut vectorcraft_doc::Appearance, f: &mut dyn FnMut(&Color, proof::Link) -> Color) {
+fn map_effect_colors(a: &mut vectorwaraq_doc::Appearance, f: &mut dyn FnMut(&Color, proof::Link) -> Color) {
     let items = a.items.iter_mut().flat_map(|i| i.effects_mut().iter_mut());
     for e in a.effects.iter_mut().chain(items) {
         if !(e.params.is_object() || e.params.is_null()) {
@@ -1322,7 +1322,7 @@ fn map_effect_colors(a: &mut vectorcraft_doc::Appearance, f: &mut dyn FnMut(&Col
 
 /// `f` applied to the series paints, the label styles and the line rows that graph `g` keeps, which
 /// its marks, labels and lines take each time it is drawn again.
-fn map_graph_colors(g: &mut vectorcraft_doc::GraphSpec, f: &mut dyn FnMut(&Color, proof::Link) -> Color) {
+fn map_graph_colors(g: &mut vectorwaraq_doc::GraphSpec, f: &mut dyn FnMut(&Color, proof::Link) -> Color) {
     for p in g.series_paints.iter_mut() {
         for paint in [&mut p.fill, &mut p.stroke].into_iter().flatten() {
             map_paint_colors(paint, f);
@@ -1390,7 +1390,7 @@ fn convert_color(_: &mut Session, p: &Value) -> Result<Value> {
         "lab" => ("lab", json!([lab.l, lab.a, lab.b])),
         "oklch" => {
             // RGB numbers past 0..1 ([2, 2, 2]) display clipped, as `hex` reports them.
-            let [l, ch, h] = vectorcraft_color::oklab::to_oklch(c.display_rgb(&col).map(|v| v.clamp(0.0, 1.0)));
+            let [l, ch, h] = vectorwaraq_color::oklab::to_oklch(c.display_rgb(&col).map(|v| v.clamp(0.0, 1.0)));
             ("oklch", json!([l * 100.0, ch, h]))
         }
         other => return Err(bad(C, format!("unknown model `{other}`"))),
@@ -1419,7 +1419,7 @@ fn gamut_check(s: &mut Session, p: &Value) -> Result<Value> {
     } else {
         let st = s.doc()?;
         let ids = targets(s, p)?;
-        let mut collect = |n: &vectorcraft_doc::Node| {
+        let mut collect = |n: &vectorwaraq_doc::Node| {
             let mut n = n.clone();
             proof::map_node_colors(&mut n, &mut |c, _| {
                 cols.push(*c);
@@ -1634,9 +1634,9 @@ mod tests {
     /// working settings as they are when the policies run.
     #[test]
     fn open_policies_use_the_snapshot_they_are_given() {
-        let tagged = |d: &mut vectorcraft_doc::Document| d.color_profiles.rgb = Some(cms::canonical_name(cms::WIDE_GAMUT_RGB).to_string());
+        let tagged = |d: &mut vectorwaraq_doc::Document| d.color_profiles.rgb = Some(cms::canonical_name(cms::WIDE_GAMUT_RGB).to_string());
         let snapshot = ColorSettings { rgb_policy: Policy::Off, ..ColorSettings::default() };
-        let mut d = vectorcraft_doc::Document::new(100.0, 100.0);
+        let mut d = vectorwaraq_doc::Document::new(100.0, 100.0);
         tagged(&mut d);
         let (notes, changed) = apply_open_policies_choosing(&mut d, None, &snapshot).unwrap();
         assert!(changed, "the Off policy of the snapshot takes the profile off");

@@ -1,19 +1,19 @@
 //! Selected Dimension extension-line controls through the real Properties panel.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
-use craft::i18n::{Digits, Format, Region};
-use craft::ui::dialog::DialogId;
-use craft::ui::runtime::env::WindowKey;
-use craft::ui::shell::WindowDialogs;
-use craft::ui::testing::Fixture;
+use waraq::i18n::{Digits, Format, Region};
+use waraq::ui::dialog::DialogId;
+use waraq::ui::runtime::env::WindowKey;
+use waraq::ui::shell::WindowDialogs;
+use waraq::ui::testing::Fixture;
 use egui::{Key, Modifiers, vec2};
 use serde_json::{Value, json};
 use std::cell::RefCell;
 use std::rc::Rc;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{NodeId, NodeKind, dimension::Dimension};
-use vectorcraft_engine::Session;
-use vectorcraft_ui_egui::VectorcraftApp;
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{NodeId, NodeKind, dimension::Dimension};
+use vectorwaraq_engine::Session;
+use vectorwaraq_ui_egui::VectorwaraqApp;
 
 /// The key the host knows the Tool Options dialog by.
 const TOOL_OPTIONS: &str = "dimensionOptions";
@@ -21,13 +21,13 @@ const TOOL_OPTIONS: &str = "dimensionOptions";
 /// The whole app in a `Fixture`, as a user sees it: every control is found by its name and pressed through input, and
 /// the dialogs the app opens are reached through the window's dialog host.
 struct Driver {
-    app: Rc<RefCell<VectorcraftApp>>,
+    app: Rc<RefCell<VectorwaraqApp>>,
     fx: Fixture,
     host: WindowDialogs,
 }
 
 impl Driver {
-    fn new(app: VectorcraftApp) -> Self {
+    fn new(app: VectorwaraqApp) -> Self {
         let app = Rc::new(RefCell::new(app));
         let shown = Rc::clone(&app);
         let mut fx = Fixture::new(move |ui| {
@@ -45,7 +45,7 @@ impl Driver {
     /// Runs the commands the frames since the last call fired, as the window runs them, and gives the fixture the
     /// app's input for the next frame.
     fn input(&mut self) {
-        let input = self.app.borrow_mut().frame_input(craft::ui::runtime::frame::take_output(self.fx.ctx()));
+        let input = self.app.borrow_mut().frame_input(waraq::ui::runtime::frame::take_output(self.fx.ctx()));
         self.fx.root(input.root).commands(input.commands);
         if let Some(host) = input.host {
             self.fx.host(host);
@@ -122,11 +122,11 @@ impl Driver {
     }
 }
 
-fn recipe(app: &VectorcraftApp, id: NodeId) -> Dimension {
+fn recipe(app: &VectorwaraqApp, id: NodeId) -> Dimension {
     app.session.active().unwrap().doc.node(id).unwrap().extras().dimension.as_deref().unwrap().clone()
 }
 
-fn generated_styles(app: &VectorcraftApp, id: NodeId, extensions: [u8; 3], weight: f64) {
+fn generated_styles(app: &VectorwaraqApp, id: NodeId, extensions: [u8; 3], weight: f64) {
     let state = app.session.active().unwrap();
     let children = state.doc.node(id).unwrap().children().unwrap();
     let paths: Vec<_> = children.iter().filter(|node| matches!(&node.kind, NodeKind::Path { .. })).collect();
@@ -144,9 +144,9 @@ fn generated_styles(app: &VectorcraftApp, id: NodeId, extensions: [u8; 3], weigh
 }
 
 /// A document with an ellipse and the dimension of its width: a red main line, blue text and black extension lines.
-fn dimension_app() -> (VectorcraftApp, NodeId) {
-    vectorcraft_ui_egui::i18n::set_current(vectorcraft_ui_egui::i18n::Lang::EN);
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn dimension_app() -> (VectorwaraqApp, NodeId) {
+    vectorwaraq_ui_egui::i18n::set_current(vectorwaraq_ui_egui::i18n::Lang::EN);
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("paint.setFill", json!({"color": "#d0d0d0"})).unwrap();
     app.run("shape.ellipse", json!({"x": 100, "y": 129.435, "width": 41.13, "height": 41.13})).unwrap();
@@ -262,9 +262,9 @@ fn properties_edits_both_extensions_preserves_main_text_and_roundtrips_editable_
     assert_eq!(d.app.borrow().session.paint, paint);
 
     // The native save and open keep the recipe editable.
-    let saved = d.run("document.save", json!({"format": "vectorcraft", "preview": false}));
+    let saved = d.run("document.save", json!({"format": "vectorwaraq", "preview": false}));
     let data = saved["dataBase64"].as_str().expect("an untitled native save returns bytes");
-    d.run("document.open", json!({"name": "dimension.vectorcraft", "dataBase64": data}));
+    d.run("document.open", json!({"name": "dimension.vectorwaraq", "dataBase64": data}));
     assert_eq!(recipe(&d.app.borrow(), id), edited);
     select_properties(&mut d, id);
     d.type_number("Extension Line Weight", &Format::new(&Region::system(), Digits::Locale).number_ungrouped(0.6, 1));

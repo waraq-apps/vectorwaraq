@@ -1,4 +1,4 @@
-//! ScriptUI palettes (`new Window("palette")`, [`vectorcraft_js::scriptui`]): windows a run in a
+//! ScriptUI palettes (`new Window("palette")`, [`vectorwaraq_js::scriptui`]): windows a run in a
 //! named engine (`#targetengine`) shows, which stay open after the run ends and take clicks and
 //! changes while the person goes on working.
 //!
@@ -18,7 +18,7 @@
 //! Hiding or closing a palette drops the events that wait for it. An error in a handler ends that
 //! handler's run like any failed run, with its report, and leaves the palette open.
 //!
-//! The limits here are VectorCraft's own: [`MAX_PALETTES`] and [`MAX_WAITING`].
+//! The limits here are VectorWaraq's own: [`MAX_PALETTES`] and [`MAX_WAITING`].
 
 use std::collections::VecDeque;
 
@@ -327,7 +327,7 @@ fn engine_line(name: &str) -> String {
 /// The source of a palette's handler run: its engine, and the call that hands the event to the
 /// palette, which takes it from the run's host.
 fn handler_source(engine: &str) -> String {
-    format!("{}\nthis[{:?}]();\n", engine_line(engine), vectorcraft_js::scriptui::PALETTE_EVENT_GLOBAL)
+    format!("{}\nthis[{:?}]();\n", engine_line(engine), vectorwaraq_js::scriptui::PALETTE_EVENT_GLOBAL)
 }
 
 /// The event `event` (`click`, `change` or `close`) for `dialog`, from `script.palette.event`'s

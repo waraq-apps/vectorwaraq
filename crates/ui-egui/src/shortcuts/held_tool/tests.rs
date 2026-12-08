@@ -1,6 +1,6 @@
 use egui::Key;
 use serde_json::json;
-use vectorcraft_tools::{PointerEvent, PointerKind};
+use vectorwaraq_tools::{PointerEvent, PointerKind};
 
 use super::*;
 
@@ -17,19 +17,19 @@ impl Keyboard {
     }
 
     /// One frame at `time` seconds delivering `events`.
-    fn frame(&self, app: &mut VectorcraftApp, time: f64, events: Vec<egui::Event>) {
+    fn frame(&self, app: &mut VectorwaraqApp, time: f64, events: Vec<egui::Event>) {
         self.frame_with_focus(app, time, events, true);
     }
 
     /// [`Self::frame`], with the window having the keyboard (`focused`) or not.
-    fn frame_with_focus(&self, app: &mut VectorcraftApp, time: f64, events: Vec<egui::Event>, focused: bool) {
+    fn frame_with_focus(&self, app: &mut VectorwaraqApp, time: f64, events: Vec<egui::Event>, focused: bool) {
         let screen_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0)));
         crate::testing::app_frame(app, &self.ctx, egui::RawInput { events, screen_rect, time: Some(time), focused, ..Default::default() });
     }
 
     /// [`Self::frame`] without the window's parts: the app's tick and its held tools' returns only, so a
     /// pointer press reaches no canvas.
-    fn off_canvas(&self, app: &mut VectorcraftApp, time: f64, events: Vec<egui::Event>) {
+    fn off_canvas(&self, app: &mut VectorwaraqApp, time: f64, events: Vec<egui::Event>) {
         let screen_rect = Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0)));
         let raw = egui::RawInput { events, screen_rect, time: Some(time), focused: true, ..Default::default() };
         crate::testing::part_frame(app, &self.ctx, raw, |app, ui| {
@@ -39,28 +39,28 @@ impl Keyboard {
     }
 
     /// `key` pressed (or repeated while it is down) at `time`, typing `letter`.
-    fn press(&self, app: &mut VectorcraftApp, time: f64, key: Key, letter: &str) {
+    fn press(&self, app: &mut VectorwaraqApp, time: f64, key: Key, letter: &str) {
         let press = egui::Event::Key { key, physical_key: Some(key), pressed: true, repeat: false, modifiers: egui::Modifiers::NONE };
         self.frame(app, time, vec![press, egui::Event::Text(letter.into())]);
     }
 
-    fn release(&self, app: &mut VectorcraftApp, time: f64, key: Key) {
+    fn release(&self, app: &mut VectorwaraqApp, time: f64, key: Key) {
         let release = egui::Event::Key { key, physical_key: Some(key), pressed: false, repeat: false, modifiers: egui::Modifiers::NONE };
         self.frame(app, time, vec![release]);
     }
 
-    fn press_s(&self, app: &mut VectorcraftApp, time: f64) {
+    fn press_s(&self, app: &mut VectorwaraqApp, time: f64) {
         self.press(app, time, Key::S, "s");
     }
 
-    fn release_s(&self, app: &mut VectorcraftApp, time: f64) {
+    fn release_s(&self, app: &mut VectorwaraqApp, time: f64) {
         self.release(app, time, Key::S);
     }
 }
 
 /// A document with a selected rectangle and the Pen tool chosen.
-fn pen_app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+fn pen_app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("shape.rectangle", json!({"x": 100, "y": 100, "width": 100, "height": 50})).unwrap();
     app.select_tool("pen");
@@ -85,7 +85,7 @@ fn a_tool_key_let_go_behind_the_update_prompt_returns_after_it() {
 }
 
 /// S held from 0 s, its repeats at `repeats`, let go at `release`.
-fn hold_s(app: &mut VectorcraftApp, keys: &Keyboard, repeats: &[f64], release: f64) {
+fn hold_s(app: &mut VectorwaraqApp, keys: &Keyboard, repeats: &[f64], release: f64) {
     keys.press_s(app, 0.0);
     assert_eq!(app.session.tool_id(), "scale", "the press chooses Scale");
     for &t in repeats {
@@ -180,7 +180,7 @@ fn a_click_lent_to_a_selection_tool_does_not_use_the_held_tool() {
         let mut app = pen_app();
         let keys = Keyboard::new();
         keys.press_s(&mut app, 0.0);
-        let mods = vectorcraft_tools::Mods { cmd: true, ..Default::default() };
+        let mods = vectorwaraq_tools::Mods { cmd: true, ..Default::default() };
         assert!(app.session.lent_tool_id(&mods).is_some(), "Scale lends a selection tool to a Cmd press");
         let view = app.view_info();
         let event = |kind| PointerEvent { mods, ..PointerEvent::new(kind, 150.0, 125.0) };

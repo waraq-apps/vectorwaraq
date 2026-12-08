@@ -1,24 +1,24 @@
 use super::*;
 use crate::Services;
-use craft::ui::dialog::PromptChoice;
-use craft::ui::patterns::preferences::{PageSpec, PreferencesModel};
-use vectorcraft_engine::Session;
-use vectorcraft_engine::cmd::prefscmds::PREF_SPECS;
+use waraq::ui::dialog::PromptChoice;
+use waraq::ui::patterns::preferences::{PageSpec, PreferencesModel};
+use vectorwaraq_engine::Session;
+use vectorwaraq_engine::cmd::prefscmds::PREF_SPECS;
 
 use crate::theme::Brightness;
 
-fn app() -> VectorcraftApp {
-    crate::testing::windowed(VectorcraftApp::new(Session::new(), Services::default()))
+fn app() -> VectorwaraqApp {
+    crate::testing::windowed(VectorwaraqApp::new(Session::new(), Services::default()))
 }
 
 /// One headless pass of the open window.
-fn frame(a: &mut VectorcraftApp, ctx: &egui::Context) {
+fn frame(a: &mut VectorwaraqApp, ctx: &egui::Context) {
     let mut out = ctx.run_ui(egui::RawInput::default(), |ui| show(a, ui));
     out.textures_delta.clear();
 }
 
 /// Reset Preferences asked and answered with `choice`, with the passes the question's host needs.
-fn reset_preferences(a: &mut VectorcraftApp, choice: PromptChoice) {
+fn reset_preferences(a: &mut VectorwaraqApp, choice: PromptChoice) {
     // The question's host answers on the window's context.
     let ctx = a.ui_ctx.clone().expect("a window context");
     frame(a, &ctx);
@@ -29,7 +29,7 @@ fn reset_preferences(a: &mut VectorcraftApp, choice: PromptChoice) {
 }
 
 /// Runs `f` over the pages the open window builds from its draft.
-fn with_pages<R>(a: &mut VectorcraftApp, f: impl FnOnce(&[PageSpec<'_>]) -> R) -> R {
+fn with_pages<R>(a: &mut VectorwaraqApp, f: impl FnOnce(&[PageSpec<'_>]) -> R) -> R {
     let mut w = a.prefs.take().expect("Preferences is open");
     let r = f(&model::Live { app: &mut *a, w: &mut w }.pages());
     a.prefs = Some(w);
@@ -37,7 +37,7 @@ fn with_pages<R>(a: &mut VectorcraftApp, f: impl FnOnce(&[PageSpec<'_>]) -> R) -
 }
 
 /// The visible row of `key`: whether it is enabled and its help.
-fn row_state(a: &mut VectorcraftApp, key: &str) -> Option<(bool, Option<String>)> {
+fn row_state(a: &mut VectorwaraqApp, key: &str) -> Option<(bool, Option<String>)> {
     let tail = format!(".{key}");
     with_pages(a, |pages| {
         pages
@@ -57,13 +57,13 @@ fn same(a: &Value, b: &Value) -> bool {
     }
 }
 
-fn field(a: &VectorcraftApp, key: &str) -> Value {
+fn field(a: &VectorwaraqApp, key: &str) -> Value {
     fields(a).and_then(|f| f.get(key).cloned()).unwrap_or(Value::Null)
 }
 
 #[test]
 fn applying_a_reset_allows_a_later_explicit_document_units_edit() {
-    use craft::ui::patterns::preferences::PreferencesDraft as _;
+    use waraq::ui::patterns::preferences::PreferencesDraft as _;
     let mut a = app();
     a.run("file.new", json!({"width": 400, "height": 400})).unwrap();
     a.run("document.setUnits", json!({"units": "Inches"})).unwrap();
@@ -72,17 +72,17 @@ fn applying_a_reset_allows_a_later_explicit_document_units_edit() {
     let mut window = a.prefs.take().unwrap();
     model::Live { app: &mut a, w: &mut window }.apply().unwrap();
     a.prefs = Some(window);
-    assert_eq!(a.session.active().unwrap().doc.units, vectorcraft_doc::Unit::Inches);
+    assert_eq!(a.session.active().unwrap().doc.units, vectorwaraq_doc::Unit::Inches);
     set_field(&mut a, "unitsGeneral", json!("points")).unwrap();
     confirm(&mut a).unwrap();
-    assert_eq!(a.session.active().unwrap().doc.units, vectorcraft_doc::Unit::Points);
+    assert_eq!(a.session.active().unwrap().doc.units, vectorwaraq_doc::Unit::Points);
 }
 
 #[test]
 fn imported_rows_follow_a_later_external_reset() {
     let mut a = app();
     open(&mut a, Some("General"));
-    let data = json!({"format": "vectorcraft-preferences", "version": 1, "prefs": {"keyboardIncrement": 7}}).to_string();
+    let data = json!({"format": "vectorwaraq-preferences", "version": 1, "prefs": {"keyboardIncrement": 7}}).to_string();
     a.run("prefs.import", json!({"data": data})).unwrap();
     a.run("prefs.reset", json!({"category": "General"})).unwrap();
     confirm(&mut a).unwrap();
@@ -125,7 +125,7 @@ fn an_external_editor_reset_requests_a_settings_save() {
 
 #[test]
 fn apply_refreshes_untouched_rows_from_current_preferences() {
-    use craft::ui::patterns::preferences::PreferencesDraft as _;
+    use waraq::ui::patterns::preferences::PreferencesDraft as _;
     let mut a = app();
     a.run("prefs.set", json!({"key": "keyboardIncrement", "value": 7})).unwrap();
     open(&mut a, Some("General"));
@@ -145,7 +145,7 @@ fn ok_saves_every_row_kind() {
     struct Clear;
     impl Drop for Clear {
         fn drop(&mut self) {
-            vectorcraft_text::set_hyphenation_exceptions("");
+            vectorwaraq_text::set_hyphenation_exceptions("");
         }
     }
     let _clear = Clear;
@@ -172,9 +172,9 @@ fn ok_saves_every_row_kind() {
         assert!(ok, "{key}: saved {kept} for {value}");
     }
     assert_eq!(a.ui.engine_prefs, saved, "saved with the UI state");
-    assert_eq!(vectorcraft_text::hyphenation_exceptions(), "typography, hap-pen");
-    assert!(vectorcraft_text::hyphen::hyphen_points("typography").is_empty());
-    assert_eq!(vectorcraft_text::hyphen::hyphen_points("happen"), vec![3]);
+    assert_eq!(vectorwaraq_text::hyphenation_exceptions(), "typography, hap-pen");
+    assert!(vectorwaraq_text::hyphen::hyphen_points("typography").is_empty());
+    assert_eq!(vectorwaraq_text::hyphen::hyphen_points("happen"), vec![3]);
 }
 
 /// User Interface › Canvas Color (#663): White and the three greys are the pasteboard; Match User
@@ -228,8 +228,8 @@ fn a_render_threads_change_restarts_the_renderer_at_the_next_push() {
     apply_runtime(&mut app, &ctx);
     app.canvas.worker_started = true;
     // The automatic count as an explicit value: the process-wide count other tests read stays the same.
-    // `VECTORCRAFT_RENDER_THREADS` can give more than the 64 the preference accepts.
-    let threads = vectorcraft_render::default_threads().min(64);
+    // `VECTORWARAQ_RENDER_THREADS` can give more than the 64 the preference accepts.
+    let threads = vectorwaraq_render::default_threads().min(64);
     app.run("prefs.set", json!({"key": "renderThreads", "value": threads})).unwrap();
     apply_runtime(&mut app, &ctx);
     let restarted = !app.canvas.worker_started;
@@ -340,7 +340,7 @@ fn reset_preferences_then_ok_leaves_the_documents_units() {
     assert_eq!(a.session.prefs.keyboard_increment, Prefs::default().keyboard_increment);
     assert_eq!(a.session.prefs.units_general, Prefs::default().units_general);
     let st = a.session.active().unwrap();
-    assert_eq!(st.doc.units, vectorcraft_doc::Unit::Millimeters);
+    assert_eq!(st.doc.units, vectorwaraq_doc::Unit::Millimeters);
     assert_eq!(st.history.undo.len(), undo, "no undo step");
 }
 
@@ -356,7 +356,7 @@ fn reset_preferences_keeps_an_edit_of_general_units() {
     reset_preferences(&mut a, PromptChoice::Proceed);
     set_field(&mut a, "unitsGeneral", json!("inches")).unwrap();
     confirm(&mut a).unwrap();
-    assert_eq!(a.session.active().unwrap().doc.units, vectorcraft_doc::Unit::Inches);
+    assert_eq!(a.session.active().unwrap().doc.units, vectorwaraq_doc::Unit::Inches);
     assert_eq!(a.session.prefs.units_general, "inches");
 
     a.run("document.setUnits", json!({"units": "Millimeters"})).unwrap();
@@ -366,7 +366,7 @@ fn reset_preferences_keeps_an_edit_of_general_units() {
         set_field(&mut a, "unitsGeneral", json!(u)).unwrap();
     }
     confirm(&mut a).unwrap();
-    assert_eq!(a.session.active().unwrap().doc.units, vectorcraft_doc::Unit::Points);
+    assert_eq!(a.session.active().unwrap().doc.units, vectorwaraq_doc::Unit::Points);
 
     let mut b = app();
     b.run("prefs.set", json!({"key": "unitsGeneral", "value": "Millimeters"})).unwrap();
@@ -389,16 +389,16 @@ fn reset_preferences_keeps_an_edit_of_general_units() {
 }
 
 /// Smart Guides, Snap to Grid and Enable Contextual Task Bar, the UI-only rows.
-fn ui_rows(a: &VectorcraftApp) -> (bool, bool, bool) {
+fn ui_rows(a: &VectorwaraqApp) -> (bool, bool, bool) {
     (a.ui.view.smart_guides, a.ui.view.snap_to_grid, a.ui.task_bar)
 }
 
-fn set_ui_rows(a: &mut VectorcraftApp, rows: (bool, bool, bool)) {
+fn set_ui_rows(a: &mut VectorwaraqApp, rows: (bool, bool, bool)) {
     (a.ui.view.smart_guides, a.ui.view.snap_to_grid, a.ui.task_bar) = rows;
 }
 
 /// The Contextual Task Bar workspace `name` was left with.
-fn left_task_bar(a: &VectorcraftApp, name: &str) -> bool {
+fn left_task_bar(a: &VectorwaraqApp, name: &str) -> bool {
     let id = &crate::workspaces::find(&a.ui, name).expect("a workspace").id;
     a.ui.workspaces.edited.get(id).expect("left").task_bar
 }
@@ -409,7 +409,7 @@ fn left_task_bar(a: &VectorcraftApp, name: &str) -> bool {
 fn reset_preferences_resets_the_ui_only_rows() {
     let default = ui_rows(&app());
     let changed = (!default.0, !default.1, !default.2);
-    let reset_changed = |a: &mut VectorcraftApp| {
+    let reset_changed = |a: &mut VectorwaraqApp| {
         set_ui_rows(a, changed);
         open(a, Some("General"));
         reset_preferences(a, PromptChoice::Proceed);
@@ -439,9 +439,9 @@ fn a_page_reset_resets_the_ui_only_row_of_the_page() {
     set_ui_rows(&mut a, (!default.0, !default.1, !default.2));
     // The saved Edit Original choice has no setter outside its module; the UI state's saved form sets it.
     let chosen = json!({"path": "editor"});
-    let editor = |a: &VectorcraftApp| serde_json::to_value(&a.ui.original_editor).unwrap_or_default();
+    let editor = |a: &VectorwaraqApp| serde_json::to_value(&a.ui.original_editor).unwrap_or_default();
     a.ui.original_editor = serde_json::from_value(chosen.clone()).unwrap();
-    let reset_page = |a: &mut VectorcraftApp, page: &str| {
+    let reset_page = |a: &mut VectorwaraqApp, page: &str| {
         open(a, Some(page));
         let mut w = a.prefs.take().expect("Preferences is open");
         model::Live { app: &mut *a, w: &mut w }.reset_page(page);
@@ -528,7 +528,7 @@ fn prefs_reset_while_preferences_is_open_shows_the_reset_values() {
 #[test]
 fn reset_preferences_gives_the_task_bar_the_workspaces_value() {
     let off = crate::workspaces::builtins().into_iter().find(|w| !w.record.task_bar).expect("a workspace saved with the bar off");
-    let in_workspace = |a: &mut VectorcraftApp| {
+    let in_workspace = |a: &mut VectorwaraqApp| {
         crate::workspaces::switch(a, off.name).unwrap();
         assert!(!a.ui.task_bar, "{} starts with the bar off", off.name);
         a.ui.task_bar = true;
@@ -591,8 +591,8 @@ fn ok_sets_the_task_bar_in_the_workspace_outside_touch() {
 #[test]
 fn apply_after_entering_touch_keeps_touchs_task_bar() {
     use crate::workspaces::{TOUCH, is_current, switch};
-    use craft::ui::patterns::preferences::PreferencesDraft as _;
-    let apply = |a: &mut VectorcraftApp| {
+    use waraq::ui::patterns::preferences::PreferencesDraft as _;
+    let apply = |a: &mut VectorwaraqApp| {
         let mut w = a.prefs.take().expect("Preferences is open");
         let r = model::Live { app: &mut *a, w: &mut w }.apply();
         a.prefs = Some(w);
@@ -651,7 +651,7 @@ fn ok_sets_the_task_bar_in_the_workspace_left_with_a_stale_touch_marker() {
     assert!(!left_task_bar(&a, "Essentials Classic"), "the workspace left takes the reset value");
 }
 
-/// A `prefs.reset` run straight on the session, outside `VectorcraftApp::run`, resets the UI-only rows in the next
+/// A `prefs.reset` run straight on the session, outside `VectorwaraqApp::run`, resets the UI-only rows in the next
 /// frame, and before the next command switches workspaces.
 #[test]
 fn prefs_reset_outside_run_resets_the_ui_only_rows_in_the_next_frame() {
@@ -689,7 +689,7 @@ fn ok_keeps_settings_changed_by_commands_while_preferences_is_open() {
     set_field(&mut a, "constrainAngle", json!(30.0)).unwrap();
     confirm(&mut a).unwrap();
     assert_eq!(a.session.prefs.keyboard_increment, 9.0, "the command's preference");
-    assert_eq!(a.session.active().unwrap().doc.units, vectorcraft_doc::Unit::Millimeters, "the command's units");
+    assert_eq!(a.session.active().unwrap().doc.units, vectorwaraq_doc::Unit::Millimeters, "the command's units");
     assert_eq!(ui_rows(&a), (!before.0, !before.1, !before.2), "the commands' UI-only rows");
     assert_eq!(a.session.prefs.constrain_angle, 30.0, "the row changed in the window");
     assert_eq!(a.ui.engine_prefs["keyboardIncrement"], json!(9.0), "saved with the UI state");
@@ -722,8 +722,8 @@ fn ok_keeps_settings_changed_by_commands_while_preferences_is_open() {
 /// still enables Apply, and Apply writes it.
 #[test]
 fn apply_writes_a_reset_of_a_row_a_command_changed() {
-    use craft::ui::patterns::preferences::PreferencesDraft as _;
-    let live = |a: &mut VectorcraftApp, apply: bool| {
+    use waraq::ui::patterns::preferences::PreferencesDraft as _;
+    let live = |a: &mut VectorwaraqApp, apply: bool| {
         let mut w = a.prefs.take().expect("Preferences is open");
         let mut m = model::Live { app: &mut *a, w: &mut w };
         let differs = m.differs();
@@ -801,7 +801,7 @@ fn dimmed_rows_follow_the_settings_they_depend_on() {
             let label = format!("variable {from_env}, system {system}");
             assert_eq!(enabled, !from_env && !system, "app title bar: {label}");
             // The note, not the setting's sentence, which names the variable too.
-            let note = help.is_some_and(|h| h.contains("VECTORCRAFT_TITLEBAR environment variable"));
+            let note = help.is_some_and(|h| h.contains("VECTORWARAQ_TITLEBAR environment variable"));
             assert_eq!(note, from_env, "app title bar note: {label}");
         }
         if let Some((enabled, _)) = row_state(&mut a, "systemTitleBar") {
@@ -918,7 +918,7 @@ fn temp_folder(name: &str) -> std::path::PathBuf {
 }
 
 /// An app that writes and reads real files.
-fn app_with_files() -> VectorcraftApp {
+fn app_with_files() -> VectorwaraqApp {
     let mut a = app();
     a.services.write = Some(Box::new(|p: &str, b: &[u8]| std::fs::write(p, b).map_err(|e| e.to_string())));
     a.services.read = Some(Box::new(|p: &str| std::fs::read(p).map_err(|e| e.to_string())));
@@ -940,7 +940,7 @@ fn export_and_import_preferences_buttons_round_trip() {
     open(&mut a, Some("General"));
     a.run("prefs.export", json!({"path": path})).unwrap();
     let file: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-    assert_eq!(file["format"], "vectorcraft-preferences");
+    assert_eq!(file["format"], "vectorwaraq-preferences");
     assert_eq!(file["prefs"]["uiAccent"], "green");
 
     cancel(&mut a);
@@ -956,7 +956,7 @@ fn export_and_import_preferences_buttons_round_trip() {
     confirm(&mut a).unwrap();
     assert_eq!(a.session.prefs.to_json(), saved);
     let st = a.session.active().unwrap();
-    assert_eq!(st.doc.units, vectorcraft_doc::Unit::Millimeters, "the document's units stay");
+    assert_eq!(st.doc.units, vectorwaraq_doc::Unit::Millimeters, "the document's units stay");
     assert_eq!(st.history.undo.len(), undo, "no undo step");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -967,7 +967,7 @@ fn export_and_import_preferences_buttons_round_trip() {
 fn import_preferences_of_a_bad_file_changes_nothing() {
     let dir = temp_folder("prefs-bad-file");
     let path = dir.join("newer.json");
-    std::fs::write(&path, r#"{"format": "vectorcraft-preferences", "version": 2, "prefs": {"uiAccent": "pink"}}"#).unwrap();
+    std::fs::write(&path, r#"{"format": "vectorwaraq-preferences", "version": 2, "prefs": {"uiAccent": "pink"}}"#).unwrap();
     let path = path.to_string_lossy().into_owned();
     let mut a = app_with_files();
     let before = a.session.prefs.to_json();
@@ -986,7 +986,7 @@ fn import_preferences_of_a_bad_file_changes_nothing() {
 fn prefs_import_refreshes_an_open_preferences_dialog() {
     let mut a = app();
     open(&mut a, Some("General"));
-    let data = json!({"format": "vectorcraft-preferences", "version": 1, "prefs": {"keyboardIncrement": 7}}).to_string();
+    let data = json!({"format": "vectorwaraq-preferences", "version": 1, "prefs": {"keyboardIncrement": 7}}).to_string();
     a.run("prefs.import", json!({ "data": data })).unwrap();
     assert!(same(&field(&a, "keyboardIncrement"), &json!(7.0)));
     assert_eq!(a.ui.engine_prefs["keyboardIncrement"], json!(7.0));
@@ -999,7 +999,7 @@ fn browser_import_applies_picked_preferences_and_refreshes_the_draft() {
     set_field(&mut a, "keyboardIncrement", json!(9)).unwrap();
     let picker = crate::tests::picks::scripted(&mut a);
     a.services.read = None;
-    let data = json!({"format": "vectorcraft-preferences", "version": 1, "prefs": {"keyboardIncrement": 7}}).to_string();
+    let data = json!({"format": "vectorwaraq-preferences", "version": 1, "prefs": {"keyboardIncrement": 7}}).to_string();
     import_preferences(&mut a);
     picker.answer_contents(&[("preferences.json", data.as_bytes())]);
     file_asks::poll(&mut a);
@@ -1035,7 +1035,7 @@ fn prefs_import_of_touch_workspace_switches_the_workspace() {
     a.run("prefs.set", json!({"key": "touchWorkspace", "value": false})).unwrap();
     a.touch_screen = true;
     crate::workspaces::switch(&mut a, "Typography").unwrap();
-    let file = |on: bool| json!({"format": "vectorcraft-preferences", "version": 1, "prefs": {"touchWorkspace": on}}).to_string();
+    let file = |on: bool| json!({"format": "vectorwaraq-preferences", "version": 1, "prefs": {"touchWorkspace": on}}).to_string();
     a.run("prefs.import", json!({ "data": file(true) })).unwrap();
     assert!(crate::workspaces::is_current(&a.ui, crate::workspaces::TOUCH));
     a.run("prefs.import", json!({ "data": file(false) })).unwrap();
@@ -1150,7 +1150,7 @@ fn ok_refuses_a_typed_folder_that_choose_would_refuse() {
 /// Under automation roots, OK refuses a typed folder outside them before it looks at the folder.
 #[test]
 fn ok_refuses_a_typed_folder_outside_the_automation_roots_before_looking_at_it() {
-    use vectorcraft_engine::file_access::{self, Access};
+    use vectorwaraq_engine::file_access::{self, Access};
     let dir = temp_folder("typed-roots");
     let inside = dir.join("inside");
     std::fs::create_dir_all(&inside).unwrap();
@@ -1240,9 +1240,9 @@ fn grant(script: &std::path::Path, path: &std::path::Path, sha256: &str, write: 
 
 /// An app whose session keeps its script data in a new folder for test `name`, with a grants file
 /// beside it that holds `grants`. → The app and the grants file.
-fn app_with_grants(name: &str, grants: Value) -> (VectorcraftApp, std::path::PathBuf) {
+fn app_with_grants(name: &str, grants: Value) -> (VectorwaraqApp, std::path::PathBuf) {
     let base = temp_folder(name);
-    let store = base.join(vectorcraft_engine::script::files::GRANTS_FILE);
+    let store = base.join(vectorwaraq_engine::script::files::GRANTS_FILE);
     std::fs::write(&store, serde_json::to_vec_pretty(&json!({"version": 1, "grants": grants})).unwrap()).unwrap();
     let mut a = app();
     a.session.attach_script_data(base.join("Script Data"));
@@ -1250,13 +1250,13 @@ fn app_with_grants(name: &str, grants: Value) -> (VectorcraftApp, std::path::Pat
 }
 
 /// The rows General › Script File Access shows, as (script, path, access, versions).
-fn access_rows(a: &VectorcraftApp) -> Vec<(String, String, String, usize)> {
+fn access_rows(a: &VectorwaraqApp) -> Vec<(String, String, String, usize)> {
     script_access::shown_rows(a.prefs.as_ref().and_then(|w| w.script_access.as_ref()))
 }
 
 /// One frame of General › Script File Access in the window's context with `events` → the texts it drew, each with
 /// its place, and the frame's output.
-fn access_frame(a: &mut VectorcraftApp, events: Vec<egui::Event>) -> (Vec<(String, egui::Rect)>, egui::FullOutput) {
+fn access_frame(a: &mut VectorwaraqApp, events: Vec<egui::Event>) -> (Vec<(String, egui::Rect)>, egui::FullOutput) {
     let ctx = a.ui_ctx.clone().expect("a window context");
     let raw =
         egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900.0, 700.0))), events, ..Default::default() };
@@ -1269,13 +1269,13 @@ fn access_frame(a: &mut VectorcraftApp, events: Vec<egui::Event>) -> (Vec<(Strin
 }
 
 /// The texts of General › Script File Access after the frames it lays itself out in.
-fn access_texts(a: &mut VectorcraftApp) -> Vec<(String, egui::Rect)> {
+fn access_texts(a: &mut VectorwaraqApp) -> Vec<(String, egui::Rect)> {
     access_frame(a, vec![]);
     access_frame(a, vec![]).0
 }
 
 /// Click the first text `label` the section draws, with the pointer.
-fn click_access(a: &mut VectorcraftApp, label: &str) {
+fn click_access(a: &mut VectorwaraqApp, label: &str) {
     let texts = access_texts(a);
     let at = texts.iter().find(|(t, _)| t == label).map(|(_, r)| r.center()).unwrap_or_else(|| panic!("no `{label}` in {texts:?}"));
     let press = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
@@ -1286,7 +1286,7 @@ fn click_access(a: &mut VectorcraftApp, label: &str) {
 }
 
 /// Revoke on the section's row `i`, as its button does.
-fn revoke_row(a: &mut VectorcraftApp, i: usize) {
+fn revoke_row(a: &mut VectorwaraqApp, i: usize) {
     let mut w = a.prefs.take().expect("Preferences is open");
     script_access::revoke(a, &mut w.script_access, i);
     a.prefs = Some(w);
@@ -1413,11 +1413,11 @@ fn script_file_access_revokes_a_pair_outside_the_read_roots() {
     let dir = std::env::temp_dir().join("vc-ui-prefs-grants-nowhere");
     let (script, path) = (dir.join("a.jsx"), dir.join("out.txt"));
     let root = temp_folder("grants-root-in");
-    let roots = vectorcraft_engine::file_access::AutomationRoots::new(&[root.as_path()], &[]).unwrap();
+    let roots = vectorwaraq_engine::file_access::AutomationRoots::new(&[root.as_path()], &[]).unwrap();
     for confined in [true, false] {
         let (mut a, store) = app_with_grants("grants-outside-roots", json!([grant(&script, &path, "1", false, false)]));
         let ctx = a.ui_ctx.clone().expect("a window context");
-        let (shown, inspected) = vectorcraft_engine::file_access::confine(roots.as_ref(), || {
+        let (shown, inspected) = vectorwaraq_engine::file_access::confine(roots.as_ref(), || {
             open(&mut a, Some("General"));
             (access_rows(&a), crate::control::inspect(&a, &ctx))
         });
@@ -1429,7 +1429,7 @@ fn script_file_access_revokes_a_pair_outside_the_read_roots() {
         let row = &inspected["ui"]["dialog"]["fields"][script_access::ROWS][0];
         assert_eq!(json!({"script": row["script"], "path": row["path"]}), json!({"script": "a.jsx", "path": "out.txt"}), "{inspected}");
         let roots_now = if confined { roots.as_ref() } else { None };
-        vectorcraft_engine::file_access::confine(roots_now, || revoke_row(&mut a, 0));
+        vectorwaraq_engine::file_access::confine(roots_now, || revoke_row(&mut a, 0));
         assert_eq!(a.ui.status, "Script file access revoked", "confined: {confined}");
         assert!(access_rows(&a).is_empty(), "confined: {confined}");
         let stored: Value = serde_json::from_slice(&std::fs::read(&store).unwrap()).unwrap();
@@ -1539,7 +1539,7 @@ fn script_file_access_revoke_names_the_whole_path() {
 
 /// One frame of the Reset All Warning Dialogs row in the window's context with `events` → the texts it drew, each
 /// with its place.
-fn reset_warnings_frame(a: &mut VectorcraftApp, events: Vec<egui::Event>) -> Vec<(String, egui::Rect)> {
+fn reset_warnings_frame(a: &mut VectorwaraqApp, events: Vec<egui::Event>) -> Vec<(String, egui::Rect)> {
     let ctx = a.ui_ctx.clone().expect("a window context");
     let raw =
         egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900.0, 700.0))), events, ..Default::default() };
@@ -1552,7 +1552,7 @@ fn reset_warnings_frame(a: &mut VectorcraftApp, events: Vec<egui::Event>) -> Vec
 }
 
 /// Clicks Reset All Warning Dialogs with the pointer.
-fn click_reset_warnings(a: &mut VectorcraftApp) {
+fn click_reset_warnings(a: &mut VectorwaraqApp) {
     reset_warnings_frame(a, vec![]);
     let texts = reset_warnings_frame(a, vec![]);
     let label = "Reset All Warning Dialogs";
@@ -1595,7 +1595,7 @@ fn reset_all_warning_dialogs_turns_a_dismissed_warning_back_on() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn ai_integrations_page_saves_the_agent_settings_on_ok() {
-    use craft::automation::agents::{AgentSettings, AgentSwitch};
+    use waraq::automation::agents::{AgentSettings, AgentSwitch};
     use std::sync::{Arc, Mutex};
     let saved: Arc<Mutex<Vec<AgentSettings>>> = Arc::default();
     let into = saved.clone();
@@ -1613,7 +1613,7 @@ fn ai_integrations_page_saves_the_agent_settings_on_ok() {
     confirm(&mut a).unwrap();
     let saved = saved.lock().unwrap();
     assert_eq!(saved.len(), 1);
-    assert_eq!(saved[0].when_app_closed, craft::automation::agents::WhenAppClosed::Error);
+    assert_eq!(saved[0].when_app_closed, waraq::automation::agents::WhenAppClosed::Error);
 }
 
 /// Once input injected through the control channel has reached the open window, OK does not save agent settings
@@ -1622,8 +1622,8 @@ fn ai_integrations_page_saves_the_agent_settings_on_ok() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn ok_does_not_save_agent_settings_edited_while_automation_drove_the_window() {
-    use craft::automation::ControlRequest;
-    use craft::automation::agents::{AgentSettings, AgentSwitch};
+    use waraq::automation::ControlRequest;
+    use waraq::automation::agents::{AgentSettings, AgentSwitch};
     use std::sync::{Arc, Mutex};
     let saved: Arc<Mutex<Vec<AgentSettings>>> = Arc::default();
     let into = saved.clone();
@@ -1634,7 +1634,7 @@ fn ok_does_not_save_agent_settings_edited_while_automation_drove_the_window() {
     let agents = crate::agents::Agents::new(None, "VectorWaraq test".into(), AgentSwitch::fixed(true, false), AgentSettings::default(), save)
         .with_default_folder(None);
     let (tx, rx) = std::sync::mpsc::channel();
-    let mut a = crate::testing::windowed(VectorcraftApp::new(Session::new(), Services::default()).with_control(rx)).with_agents(agents);
+    let mut a = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Services::default()).with_control(rx)).with_agents(agents);
     let ctx = crate::testing::ui_context();
     open(&mut a, Some(crate::agents::PAGE_TITLE));
     crate::testing::app_frame(&mut a, &ctx, egui::RawInput::default());
@@ -1645,7 +1645,7 @@ fn ok_does_not_save_agent_settings_edited_while_automation_drove_the_window() {
         crate::testing::app_frame(&mut a, &ctx, egui::RawInput::default());
     }
     assert!(is_open(&a));
-    let read_root = |a: &VectorcraftApp| a.prefs.as_ref().and_then(|w| w.draft.get::<String>("integrations.readRoot"));
+    let read_root = |a: &VectorwaraqApp| a.prefs.as_ref().and_then(|w| w.draft.get::<String>("integrations.readRoot"));
     a.prefs.as_mut().unwrap().draft.set("integrations.readRoot", &"/everything");
     let refused = confirm(&mut a).expect_err("the agent folder edited while automation drove the window is not saved");
     assert!(refused.contains("person at the keyboard"), "{refused}");
@@ -1670,7 +1670,7 @@ fn ok_does_not_save_agent_settings_edited_while_automation_drove_the_window() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn ok_sent_by_automation_keeps_the_persons_agent_edit_unsaved_in_the_window() {
-    use craft::automation::agents::{AgentSettings, AgentSwitch};
+    use waraq::automation::agents::{AgentSettings, AgentSwitch};
     use std::sync::{Arc, Mutex};
     let saved: Arc<Mutex<Vec<AgentSettings>>> = Arc::default();
     let into = saved.clone();
@@ -1698,7 +1698,7 @@ fn ok_sent_by_automation_keeps_the_persons_agent_edit_unsaved_in_the_window() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn ok_keeps_an_agent_setting_changed_while_preferences_is_open() {
-    use craft::automation::agents::{AgentSettings, AgentSwitch};
+    use waraq::automation::agents::{AgentSettings, AgentSwitch};
     use std::sync::{Arc, Mutex};
     let saved: Arc<Mutex<Vec<AgentSettings>>> = Arc::default();
     let into = saved.clone();
@@ -1715,5 +1715,5 @@ fn ok_keeps_an_agent_setting_changed_while_preferences_is_open() {
     confirm(&mut a).unwrap();
     let last = saved.lock().unwrap().last().cloned().unwrap();
     assert_eq!(last.read_root, "/elsewhere", "the window did not send back the folder it opened with");
-    assert_eq!(last.when_app_closed, craft::automation::agents::WhenAppClosed::Error);
+    assert_eq!(last.when_app_closed, waraq::automation::agents::WhenAppClosed::Error);
 }

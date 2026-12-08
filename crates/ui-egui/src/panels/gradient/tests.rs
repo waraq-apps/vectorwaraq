@@ -1,18 +1,18 @@
 use std::cell::{RefCell, RefMut};
 use std::rc::Rc;
 
-use craft::ui::testing::focus::AccessActionKind;
-use craft::ui::testing::{Fixture, Target};
+use waraq::ui::testing::focus::AccessActionKind;
+use waraq::ui::testing::{Fixture, Target};
 use egui::{Key, Modifiers, Pos2, pos2, vec2};
-use vectorcraft_doc::NodeId;
-use vectorcraft_engine::Session;
+use vectorwaraq_doc::NodeId;
+use vectorwaraq_engine::Session;
 
 use super::*;
 use crate::tests::panel_harness::{Place, Shown, floated};
 
 #[test]
 fn add_to_swatches_requires_a_drawing_even_when_the_default_gradient_remains() {
-    let enabled = |app: &VectorcraftApp| {
+    let enabled = |app: &VectorwaraqApp| {
         let mut states = CommandStates::new();
         menu_states(app, &mut states);
         states.get(&CommandRef::new(MENU_ADD_TO_SWATCHES)).is_some_and(CommandState::is_enabled)
@@ -111,8 +111,8 @@ fn a_gradient_saved_as_a_swatch_keeps_its_stops_models_in_a_cmyk_document() {
 // ---------- framework fixture ----------
 
 /// A selected rectangle filled with `fill` (`paint.setFill` params).
-fn app(fill: Value) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app(fill: Value) -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app.run("shape.rectangle", json!({"x": 100, "y": 100, "width": 100, "height": 100})).unwrap();
     app.run("paint.setFill", fill).unwrap();
@@ -122,18 +122,18 @@ fn app(fill: Value) -> VectorcraftApp {
 /// The Gradient panel in a framework fixture over one app: the trials drive it through its
 /// controls' accessible names and read the app. Each `app()` borrow ends before the next drive.
 struct Rig {
-    app: Rc<RefCell<VectorcraftApp>>,
+    app: Rc<RefCell<VectorwaraqApp>>,
     fixture: Fixture,
 }
 
 impl Rig {
     /// The panel alone.
-    fn new(app: VectorcraftApp) -> Self {
+    fn new(app: VectorwaraqApp) -> Self {
         Self::with(app, show)
     }
 
     /// `draw` (the panel, or the panel with others) over `app`.
-    fn with(app: VectorcraftApp, draw: fn(&mut VectorcraftApp, &mut Ui)) -> Self {
+    fn with(app: VectorwaraqApp, draw: fn(&mut VectorwaraqApp, &mut Ui)) -> Self {
         let app = Rc::new(RefCell::new(app));
         let shown = Rc::clone(&app);
         let mut fixture = Fixture::new(move |ui| draw(&mut shown.borrow_mut(), ui));
@@ -141,7 +141,7 @@ impl Rig {
         Rig { app, fixture }
     }
 
-    fn app(&self) -> RefMut<'_, VectorcraftApp> {
+    fn app(&self) -> RefMut<'_, VectorwaraqApp> {
         self.app.borrow_mut()
     }
 
@@ -215,14 +215,14 @@ impl Rig {
     }
 }
 
-fn fill(app: &VectorcraftApp) -> GradientPaint {
+fn fill(app: &VectorwaraqApp) -> GradientPaint {
     match crate::panels::current_paints(app).0 {
         Paint::Gradient(g) => *g,
         p => panic!("expected a gradient fill, got {p:?}"),
     }
 }
 
-fn hexes(app: &VectorcraftApp) -> Vec<String> {
+fn hexes(app: &VectorwaraqApp) -> Vec<String> {
     fill(app).gradient.stops.iter().map(|s| s.color.to_hex()).collect()
 }
 
@@ -280,7 +280,7 @@ fn a_picked_diamond_stays_with_the_gradient_it_was_picked_on() {
 #[test]
 fn a_selected_stop_and_a_picked_diamond_stay_selected_when_the_document_tab_moves() {
     let stops = json!([{"offset": 0, "color": "#ffffff", "midpoint": 0.3}, {"offset": 1, "color": "#000000"}]);
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app.run("shape.rectangle", json!({"x": 100, "y": 100, "width": 100, "height": 100})).unwrap();
@@ -443,7 +443,7 @@ fn an_unfinished_aspect_or_repeats_value_does_not_reach_another_object() {
 }
 
 /// A selected rectangle with a white-to-black gradient at 30°, then a red-to-blue one at 30° set over it.
-fn two_gradients() -> VectorcraftApp {
+fn two_gradients() -> VectorwaraqApp {
     let mut app = app(json!({"gradient": {"angle": 30}}));
     let stops = json!([{"offset": 0, "color": "#ff0000"}, {"offset": 1, "color": "#0000ff"}]);
     app.run("paint.setFill", json!({"gradient": {"angle": 30, "stops": stops}})).unwrap();
@@ -456,10 +456,10 @@ fn two_gradients() -> VectorcraftApp {
 fn an_unfinished_angle_value_is_dropped_by_file_revert() {
     let mut app = app(json!({"gradient": {"angle": 30}}));
     let a = app.session.active().unwrap().selection.objects[0];
-    let dir = vectorcraft_testkit::TempDir::new("gradient-revert");
+    let dir = vectorwaraq_testkit::TempDir::new("gradient-revert");
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-    app.run("file.saveAs", json!({"path": dir.join("Gradient.vectorcraft")})).unwrap();
+    app.run("file.saveAs", json!({"path": dir.join("Gradient.vectorwaraq")})).unwrap();
     // An unsaved change for Revert to undo: another gradient at the same angle.
     let stops = json!([{"offset": 0, "color": "#ff0000"}, {"offset": 1, "color": "#0000ff"}]);
     app.run("paint.setFill", json!({"gradient": {"angle": 30, "stops": stops}})).unwrap();
@@ -558,7 +558,7 @@ fn four_stops() -> Value {
 }
 
 /// The fill's stops as (percent, hex) pairs, and the selected stop.
-fn stops_and_selection(app: &VectorcraftApp) -> (Vec<(f64, String)>, Option<usize>) {
+fn stops_and_selection(app: &VectorwaraqApp) -> (Vec<(f64, String)>, Option<usize>) {
     let stops = fill(app).gradient.stops.iter().map(|s| (percent(s.offset), s.color.to_hex())).collect();
     (stops, app.session.selected_stop())
 }
@@ -642,7 +642,7 @@ fn location_gesture(from: f64, values: &[f64]) -> EditEvents<Option<f64>> {
 }
 
 /// The gradient behind the stroke proxy as (percent, hex) pairs.
-fn stroke_stops(app: &VectorcraftApp) -> Vec<(f64, String)> {
+fn stroke_stops(app: &VectorwaraqApp) -> Vec<(f64, String)> {
     let Paint::Gradient(g) = crate::panels::current_paints(app).1 else { panic!("a gradient stroke") };
     g.gradient.stops.iter().map(|s| (percent(s.offset), s.color.to_hex())).collect()
 }
@@ -774,7 +774,7 @@ fn a_location_gesture_moves_only_its_own_stop_among_stops_of_its_color() {
         (100.0, "#000000".to_owned()),
     ];
     assert_eq!(stops_and_selection(&app), (expected, Some(1)), "the preview places both gray stops after the added red stop");
-    let opacities = |app: &VectorcraftApp| fill(app).gradient.stops.iter().map(|s| s.opacity).collect::<Vec<_>>();
+    let opacities = |app: &VectorwaraqApp| fill(app).gradient.stops.iter().map(|s| s.opacity).collect::<Vec<_>>();
     assert_eq!(opacities(&app), vec![1.0, 1.0, 0.5, 1.0, 1.0, 1.0], "the half-opaque stop takes the recorded index 2");
     let mut update = EditEvents::new();
     update.push(EditEvent::update(GestureId::default(), Some(90.0)));
@@ -1102,7 +1102,7 @@ fn a_location_scrub_announces_when_its_stop_is_recolored() {
     let message = tl!("The stop was changed by another edit. No stop is selected.");
     let announces = |rig: &Rig| {
         let tree = rig.fixture.tree();
-        tree.keys().into_iter().any(|key| tree.role_of(key) == Some(craft::ui::contract::Role::STATUS) && tree.name_of(key) == Some(message))
+        tree.keys().into_iter().any(|key| tree.role_of(key) == Some(waraq::ui::contract::Role::STATUS) && tree.name_of(key) == Some(message))
     };
     assert!(announces(&rig), "the cleared selection is announced in the frame where the stop is lost");
     // The status node keeps an announcement for a quarter second after its frame.
@@ -1165,7 +1165,7 @@ fn a_location_gesture_committed_by_clear_history_keeps_the_moved_stop_selected()
 /// Clearing history during a Location gesture on the default fill selects the moved stop without changing the document.
 #[test]
 fn a_default_location_gesture_committed_by_clear_history_keeps_the_moved_stop_selected() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app.run("shape.rectangle", json!({"x": 100, "y": 100, "width": 100, "height": 100})).unwrap();
     app.run("select.none", json!({})).unwrap();
@@ -1424,7 +1424,7 @@ fn a_location_commit_with_a_lost_stop_leaves_its_joined_preview_open() {
 
 /// Releases a Location scrub of stop 1 to 80% inside another edit's preview, and returns the app and the stops from
 /// before that preview.
-fn released_into_a_joined_preview() -> (VectorcraftApp, Vec<GradientStop>) {
+fn released_into_a_joined_preview() -> (VectorwaraqApp, Vec<GradientStop>) {
     let mut app = app(json!({"gradient": {"stops": four_stops()}}));
     app.run("gradient.selectStop", json!({"index": 1})).unwrap();
     let before = fill(&app).gradient.stops;
@@ -1972,7 +1972,7 @@ fn a_joined_preview_committed_with_the_original_stops_before_a_second_scrub_writ
 
 /// Joins another edit's preview showing `preview`, selects stop `select`, scrubs it to 80 percent, previews `lost` so its
 /// stop is lost, and cancels the scrub; returns the app with the joined preview still open.
-fn lost_in_a_joined_preview(preview: Value, select: usize, lost: Value) -> VectorcraftApp {
+fn lost_in_a_joined_preview(preview: Value, select: usize, lost: Value) -> VectorwaraqApp {
     let mut app = app(json!({"gradient": {"stops": four_stops()}}));
     app.begin_interaction("Other edit").unwrap();
     app.session.preview("paint.editGradient", &json!({"stroke": false, "stops": preview})).unwrap();
@@ -2069,7 +2069,7 @@ fn a_restored_location_stop_is_announced() {
     let message = tl!("Another edit was canceled. The stop is selected again.");
     let tree = rig.fixture.tree();
     let announced =
-        tree.keys().into_iter().any(|key| tree.role_of(key) == Some(craft::ui::contract::Role::STATUS) && tree.name_of(key) == Some(message));
+        tree.keys().into_iter().any(|key| tree.role_of(key) == Some(waraq::ui::contract::Role::STATUS) && tree.name_of(key) == Some(message));
     assert!(announced, "the restored selection is announced");
 }
 
@@ -2315,7 +2315,7 @@ fn the_aspect_field_is_dimmed_for_the_default_gradient() {
 fn cmd_click_on_the_gradient_fill_box_gives_an_unpainted_stroke_its_weight() {
     let mut app = app(json!({"color": "#336699"}));
     app.run("paint.setStroke", json!({"none": true})).unwrap();
-    let stroke = |app: &VectorcraftApp| {
+    let stroke = |app: &VectorwaraqApp| {
         let st = app.session.doc().unwrap();
         let n = st.doc.node(st.selection.objects[0]).unwrap();
         n.appearance.stroke().map(|s| (s.paint.clone(), s.width)).unwrap()
@@ -2334,15 +2334,15 @@ fn cmd_click_on_the_gradient_fill_box_gives_an_unpainted_stroke_its_weight() {
 /// only those characters the White, Black gradient, as one undo step.
 #[test]
 fn cmd_click_on_the_gradient_fill_box_resets_only_the_selected_characters() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app.session.select_tool("type", Default::default()).unwrap();
     let id = app.run("text.create", json!({"x": 20, "y": 50, "text": "Sample Text", "size": 24})).unwrap()["id"].clone();
     let id = NodeId(id.as_u64().unwrap());
-    app.session.apply_actions(vec![vectorcraft_tools::Action::Notify("text.editNew".into())]).unwrap();
+    app.session.apply_actions(vec![vectorwaraq_tools::Action::Notify("text.editNew".into())]).unwrap();
     app.session.set_tool_option("select", &json!({"start": 0, "end": 6}));
-    let runs = |app: &VectorcraftApp| match app.session.doc().unwrap().doc.node(id).map(|n| &n.kind) {
-        Some(vectorcraft_doc::NodeKind::Text(t)) => t.runs.iter().map(|r| (r.text.clone(), r.style.fill.clone())).collect::<Vec<_>>(),
+    let runs = |app: &VectorwaraqApp| match app.session.doc().unwrap().doc.node(id).map(|n| &n.kind) {
+        Some(vectorwaraq_doc::NodeKind::Text(t)) => t.runs.iter().map(|r| (r.text.clone(), r.style.fill.clone())).collect::<Vec<_>>(),
         k => panic!("expected type, got {k:?}"),
     };
     let before = runs(&app)[0].1.clone();
@@ -2362,7 +2362,7 @@ fn cmd_click_on_the_gradient_fill_box_resets_only_the_selected_characters() {
 // PLAN: assumed color-w10's Swatches panel: each swatch tile is named by its swatch's name and drags a `PanelDrag::Paint` with `params {swatch}` (wg.S7).
 /// The Gradient panel over the Swatches panel, which fills the room under it: a swatch tile dragged onto the slider is
 /// a real drop.
-fn with_swatches(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn with_swatches(app: &mut VectorwaraqApp, ui: &mut Ui) {
     Stack::new().show(ui, |ui, _| {
         show(app, ui);
         super::super::swatches::show(app, ui);
@@ -2376,7 +2376,7 @@ fn the_gradient_fill_thumbnail_drags_onto_the_swatches_panel() {
     let stops = json!([{"offset": 0, "color": "#ff0000"}, {"offset": 1, "color": "#0000ff"}]);
     let mut app = app(json!({"gradient": {"stops": stops}}));
     app.run("swatch.new", json!({"name": "Drop Red", "color": "#ff0000"})).unwrap();
-    let gradients = |app: &VectorcraftApp| -> Vec<GradientPaint> {
+    let gradients = |app: &VectorwaraqApp| -> Vec<GradientPaint> {
         let doc = &app.session.active().unwrap().doc;
         doc.swatches_iter()
             .filter_map(|w| match &w.paint {
@@ -2470,7 +2470,7 @@ fn escape_ends_the_stop_eyedropper_and_returns_to_the_gradient_tool() {
 // ---------- the panel in the app window ----------
 
 /// A selected gradient stop: the panel shows its Color row.
-fn select_a_stop(app: &mut VectorcraftApp) {
+fn select_a_stop(app: &mut VectorwaraqApp) {
     app.run("paint.setFill", json!({"gradient": {}})).unwrap();
     app.run("gradient.selectStop", json!({"index": 1})).unwrap();
 }
@@ -2478,7 +2478,7 @@ fn select_a_stop(app: &mut VectorcraftApp) {
 /// The Gradient panel shown at `place` in the whole app window over a selected rectangle that `setup` paints, drawn
 /// in `lang`, with the catalog strings `names` as `lang` shows them. The Gradient Fill box is always asked for, so a
 /// docked panel is found by it.
-fn shown(lang: &str, place: Place, setup: fn(&mut VectorcraftApp), names: &[&str]) -> Shown {
+fn shown(lang: &str, place: Place, setup: fn(&mut VectorwaraqApp), names: &[&str]) -> Shown {
     let mut app = super::super::tests_appearance::app_with_rect();
     setup(&mut app);
     let asked: Vec<&str> = names.iter().copied().chain(["Gradient Fill"]).collect();
@@ -2490,7 +2490,7 @@ fn shown(lang: &str, place: Place, setup: fn(&mut VectorcraftApp), names: &[&str
 #[test]
 fn the_gradient_panel_stays_inside_its_dock_column() {
     for lang in ["en", "fr", "de"] {
-        for setup in [|_: &mut VectorcraftApp| {}, select_a_stop] {
+        for setup in [|_: &mut VectorwaraqApp| {}, select_a_stop] {
             let panel = shown(lang, Place::Docked, setup, &[]);
             let past = panel.past(panel.nodes.clone());
             assert!(past.is_empty(), "past the docked panel in {lang}: {past:?}");
@@ -2547,21 +2547,21 @@ fn the_gradient_rows_stay_on_one_line_in_a_wide_panel() {
 }
 
 /// The paints of the selected object's appearance rows, in stack order.
-fn row_paints(app: &VectorcraftApp) -> Vec<Paint> {
+fn row_paints(app: &VectorwaraqApp) -> Vec<Paint> {
     let st = app.session.active().unwrap();
     let node = st.doc.node(st.selection.subjects()[0]).unwrap();
     node.appearance.items.iter().map(|i| i.paint().clone()).collect()
 }
 
 /// The indices of the selected object's fill (`fill`) or stroke rows.
-fn rows_of_kind(app: &VectorcraftApp, fill: bool) -> Vec<usize> {
+fn rows_of_kind(app: &VectorwaraqApp, fill: bool) -> Vec<usize> {
     let st = app.session.active().unwrap();
     let node = st.doc.node(st.selection.subjects()[0]).unwrap();
     node.appearance.items.iter().enumerate().filter(|(_, i)| i.is_fill() == fill).map(|(n, _)| n).collect()
 }
 
 /// A selected rectangle with a gradient fill and a gradient stroke.
-fn gradient_fill_and_stroke() -> VectorcraftApp {
+fn gradient_fill_and_stroke() -> VectorwaraqApp {
     let mut app = app(json!({"gradient": {}}));
     app.run("paint.setStroke", json!({"gradient": {}, "focus": false})).unwrap();
     app
@@ -2570,7 +2570,7 @@ fn gradient_fill_and_stroke() -> VectorcraftApp {
 /// With appearance row `active` active and the Fill (`front_fill`) or Stroke proxy in front,
 /// chooses Soft Spectrum from the Presets picker and checks that row `target` takes the preset
 /// while every other row keeps its paint.
-fn assert_preset_goes_to(mut app: VectorcraftApp, active: usize, front_fill: bool, target: usize) {
+fn assert_preset_goes_to(mut app: VectorwaraqApp, active: usize, front_fill: bool, target: usize) {
     let soft = app.session.gradient_preset("Soft Spectrum").unwrap().gradient.stops;
     app.run("appearance.setActiveItem", json!({ "index": active })).unwrap();
     app.session.fill_active = front_fill;
@@ -2627,7 +2627,7 @@ fn the_presets_menu_applies_to_the_active_row_of_the_kind_in_front() {
 
 /// The selected stop as the Color panel and the Gradient tool show it: the Color panel's stop index and color, and the
 /// colors of the stop handles the tool marks as selected.
-fn stop_shown_elsewhere(app: &mut VectorcraftApp) -> (Option<(usize, String)>, Vec<String>) {
+fn stop_shown_elsewhere(app: &mut VectorwaraqApp) -> (Option<(usize, String)>, Vec<String>) {
     let panel = match crate::panels::color::target_now(app) {
         crate::panels::color::Target::Stop { index, color, .. } => Some((index, color.to_hex())),
         _ => None,
@@ -2638,7 +2638,7 @@ fn stop_shown_elsewhere(app: &mut VectorcraftApp) -> (Option<(usize, String)>, V
         .overlays(view)
         .into_iter()
         .filter_map(|o| match o {
-            vectorcraft_tools::Overlay::Swatch { color, selected: true, .. } => Some(format!("#{:02x}{:02x}{:02x}", color[0], color[1], color[2])),
+            vectorwaraq_tools::Overlay::Swatch { color, selected: true, .. } => Some(format!("#{:02x}{:02x}{:02x}", color[0], color[1], color[2])),
             _ => None,
         })
         .collect();
@@ -2701,7 +2701,7 @@ fn an_eyedropper_canvas_press_samples_into_the_stop_shown_by_a_location_preview(
         assert_eq!(rig.app().session.selected_stop(), Some(1), "the preview keeps the starting selection");
         assert_eq!(hexes(&rig.app())[2], "#808080");
         assert!(rig.app().session.active().unwrap().interaction.as_ref().unwrap().keep_on_switch);
-        let at = rig.app().canvas_view().unwrap().to_screen(vectorcraft_geom::Point::new(30.0, 30.0));
+        let at = rig.app().canvas_view().unwrap().to_screen(vectorwaraq_geom::Point::new(30.0, 30.0));
         rig.fx.frame(vec![egui::Event::PointerMoved(at)]);
         rig.fx.frame(vec![egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE }]);
         assert!(rig.app().canvas.committed_preview, "the canvas press commits the field preview");

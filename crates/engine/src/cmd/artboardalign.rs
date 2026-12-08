@@ -2,8 +2,8 @@
 //! is chosen.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::Scaling;
-use vectorcraft_geom::{Rect, Vec2};
+use vectorwaraq_doc::Scaling;
+use vectorwaraq_geom::{Rect, Vec2};
 
 use super::object::choice;
 use super::panelcmds::{artboard_at, artboards_art, locked_and_hidden, named_or_selected, note_artboards, on_board};

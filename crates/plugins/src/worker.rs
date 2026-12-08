@@ -271,7 +271,7 @@ impl FromWorker {
 /// page writes them.
 pub fn log_lines(id: &str, lines: &[LogLine]) {
     for l in lines {
-        log::log!(target: "vectorcraft_plugins", l.level.log_level(), "{id}: {}", l.text);
+        log::log!(target: "vectorwaraq_plugins", l.level.log_level(), "{id}: {}", l.text);
     }
 }
 
@@ -328,8 +328,8 @@ impl Worker {
     /// Runs `f` with the run's progress reports posted as [`FromWorker::Progress`].
     fn scoped<T>(&self, f: impl FnOnce() -> T) -> T {
         let post = Rc::clone(&self.post);
-        let sink: vectorcraft_doc::cancel::ProgressSink = Rc::new(move |done, total, _| post(FromWorker::Progress { done, total }.encode()));
-        vectorcraft_doc::cancel::scope(&vectorcraft_doc::cancel::CancelToken::new(), Some(sink), f)
+        let sink: vectorwaraq_doc::cancel::ProgressSink = Rc::new(move |done, total, _| post(FromWorker::Progress { done, total }.encode()));
+        vectorwaraq_doc::cancel::scope(&vectorwaraq_doc::cancel::CancelToken::new(), Some(sink), f)
     }
 
     /// Posts where the run of `plugin` is: a command call (keeping the run to go on with), or its end.

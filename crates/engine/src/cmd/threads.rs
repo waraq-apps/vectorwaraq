@@ -6,7 +6,7 @@
 //! thread order. After every edit, threads whose frames changed are re-flowed ([`reflow`]).
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind, TextKind, TextObject, TextRun};
+use vectorwaraq_doc::{Document, Node, NodeId, NodeKind, TextKind, TextObject, TextRun};
 
 use super::edit::selected_roots;
 use super::typecmd::refresh_bounds;
@@ -125,11 +125,11 @@ impl FromIterator<NodeId> for Ids {
     }
 }
 
-/// [`vectorcraft_text::thread::continued`] for the frames of a thread that [`leave_threads`] marks.
+/// [`vectorwaraq_text::thread::continued`] for the frames of a thread that [`leave_threads`] marks.
 fn continued_marks(frames: &[&TextObject]) -> Vec<bool> {
     #[cfg(test)]
     MARK_VISITS.with(|c| c.set(c.get() + frames.len()));
-    vectorcraft_text::thread::continued(frames)
+    vectorwaraq_text::thread::continued(frames)
 }
 
 /// Re-flow every thread with a frame that changed between `before` and `doc` (structural sharing
@@ -208,15 +208,15 @@ pub(crate) fn reflow(before: &Document, doc: &mut Document) {
             continue;
         }
         let source_refs: Vec<&TextObject> = sources.iter().collect();
-        let paras = vectorcraft_text::thread::story_paras_restyled(&source_refs, &later_wins, &earlier_wins);
-        vectorcraft_text::edit::normalize(&mut story);
+        let paras = vectorwaraq_text::thread::story_paras_restyled(&source_refs, &later_wins, &earlier_wins);
+        vectorwaraq_text::edit::normalize(&mut story);
         if live.len() >= 2 {
             // Threaded frames keep their size: Auto Size is off for them (as in Illustrator).
             for id in &live {
-                if text_of(doc, *id).is_some_and(|t| t.area.fit == vectorcraft_doc::AreaFit::AutoHeight)
+                if text_of(doc, *id).is_some_and(|t| t.area.fit == vectorwaraq_doc::AreaFit::AutoHeight)
                     && let Some(NodeKind::Text(t)) = doc.node_mut(*id).map(|n| &mut n.kind)
                 {
-                    t.area.fit = vectorcraft_doc::AreaFit::None;
+                    t.area.fit = vectorwaraq_doc::AreaFit::None;
                 }
             }
         }
@@ -233,7 +233,7 @@ pub(crate) fn reflow(before: &Document, doc: &mut Document) {
             })
             .collect();
         let refs: Vec<&TextObject> = frames.iter().collect();
-        let parts = vectorcraft_text::thread::distribute(vectorcraft_text::FontDb::global(), &refs, &story, &paras);
+        let parts = vectorwaraq_text::thread::distribute(vectorwaraq_text::FontDb::global(), &refs, &story, &paras);
         let texts: Vec<String> = parts.iter().map(|p| p.runs.iter().map(|r| r.text.as_str()).collect()).collect();
         let leads = first_para_leads(&texts, &parts.iter().map(|p| p.continues).collect::<Vec<_>>());
         for ((id, part), lead) in live.iter().zip(parts).zip(leads) {
@@ -344,10 +344,10 @@ pub(crate) fn keep_frame_sizes(doc: &mut Document) {
         }
         dynamic_text_off(doc, &live);
         for id in live {
-            if text_of(doc, id).is_some_and(|t| t.area.fit == vectorcraft_doc::AreaFit::AutoHeight)
+            if text_of(doc, id).is_some_and(|t| t.area.fit == vectorwaraq_doc::AreaFit::AutoHeight)
                 && let Some(NodeKind::Text(t)) = doc.node_mut(id).map(|n| &mut n.kind)
             {
-                t.area.fit = vectorcraft_doc::AreaFit::None;
+                t.area.fit = vectorwaraq_doc::AreaFit::None;
             }
         }
     }
@@ -396,7 +396,7 @@ pub(crate) fn mark_continued(doc: &mut Document) {
     for thread in doc.text_threads.clone() {
         let live: Vec<NodeId> = thread.into_iter().filter(|id| text_of(doc, *id).is_some()).collect();
         let frames: Vec<&TextObject> = live.iter().filter_map(|id| text_of(doc, *id)).collect();
-        let marks = vectorcraft_text::thread::continued(&frames);
+        let marks = vectorwaraq_text::thread::continued(&frames);
         let texts: Vec<String> = frames.iter().map(|t| t.plain_text()).collect();
         let leads = first_para_leads(&texts, &marks);
         for ((id, on), lead) in live.iter().zip(marks).zip(leads) {
@@ -427,7 +427,7 @@ fn first_para_leads(texts: &[String], continues: &[bool]) -> Vec<Option<char>> {
             let lead = carry.filter(|_| continues.get(k) == Some(&true));
             let tail = text.rsplit('\n').next().unwrap_or(text);
             // A paragraph break in this frame ends the paragraph the lead came from.
-            carry = vectorcraft_text::repeat_base(tail).or(lead.filter(|_| tail.len() == text.len()));
+            carry = vectorwaraq_text::repeat_base(tail).or(lead.filter(|_| tail.len() == text.len()));
             lead
         })
         .collect()
@@ -634,8 +634,8 @@ fn cut_to_shown(n: &mut Node, ids: &Ids) {
     {
         // Split as `take_overflow` splits it: the first part is what the frame shows.
         let from: &TextObject = t;
-        let parts = vectorcraft_text::thread::distribute_continuing_levels(
-            vectorcraft_text::FontDb::global(),
+        let parts = vectorwaraq_text::thread::distribute_continuing_levels(
+            vectorwaraq_text::FontDb::global(),
             &[from, from],
             &from.runs,
             &from.paragraph_styles(),
@@ -671,11 +671,11 @@ fn kept_type(d: &Document, id: NodeId) -> Option<NodeId> {
 
 /// Put the text that frame `from` holds beyond what it shows after the text of frame `to`.
 fn take_overflow(d: &mut Document, to: NodeId, from: &TextObject) {
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     // `from`'s text split as if it flowed on into a second frame: the second part is what `from`
     // has no room for. Its share is measured as it is laid out, continuing a paragraph or not and
     // with its numbered list paragraphs counted on from the frames before it.
-    let parts = vectorcraft_text::thread::distribute_continuing_levels(
+    let parts = vectorwaraq_text::thread::distribute_continuing_levels(
         db,
         &[from, from],
         &from.runs,
@@ -689,21 +689,21 @@ fn take_overflow(d: &mut Document, to: NodeId, from: &TextObject) {
     tail.set_paragraph_styles(rest.paras.clone());
     if let Some(NodeKind::Text(t)) = d.node_mut(to).map(|n| &mut n.kind) {
         let head = (**t).clone();
-        t.runs = vectorcraft_text::thread::story(&[&head, &tail]);
-        t.set_paragraph_styles(vectorcraft_text::thread::story_paras(&[&head, &tail], &[]));
+        t.runs = vectorwaraq_text::thread::story(&[&head, &tail]);
+        t.set_paragraph_styles(vectorwaraq_text::thread::story_paras(&[&head, &tail], &[]));
         refresh_bounds(t);
     }
 }
 
 /// A closed path converted to an empty area-type frame with `style`.
-fn frame_from_path(n: &Node, style: vectorcraft_doc::CharStyle, system_layout: bool) -> Option<Node> {
+fn frame_from_path(n: &Node, style: vectorwaraq_doc::CharStyle, system_layout: bool) -> Option<Node> {
     let NodeKind::Path { path, .. } = &n.kind else { return None };
     if !path.subpaths.first().is_some_and(|s| s.closed) {
         return None;
     }
-    let mut t = TextObject::point(vectorcraft_geom::Point::ZERO, "", style);
+    let mut t = TextObject::point(vectorwaraq_geom::Point::ZERO, "", style);
     t.kind = TextKind::Area { frame: path.clone() };
-    t.xf = vectorcraft_geom::Affine::IDENTITY;
+    t.xf = vectorwaraq_geom::Affine::IDENTITY;
     t.system_layout = system_layout;
     refresh_bounds(&mut t);
     Some(Node::new(n.id, NodeKind::Text(Box::new(t))))
@@ -780,7 +780,7 @@ fn add(s: &mut Session, p: &Value) -> Result<Value> {
     let d = &s.doc()?.doc;
     let src = text_of(d, from).ok_or_else(|| bad(C, "`from` must be area type or type on a path"))?;
     // A new frame takes the style `from` is drawn in: threading turns its Dynamic Text off.
-    let style = vectorcraft_text::drawn(src).first_style();
+    let style = vectorwaraq_text::drawn(src).first_style();
     // The frame to thread into: an existing object (`to`), or a new one beside `from`.
     let (to, new) = match (given("to"), given("rect"), given("at")) {
         (Some(v), None, None) => {
@@ -800,8 +800,8 @@ fn add(s: &mut Session, p: &Value) -> Result<Value> {
             let [x, y, w, h] = finite_numbers(v)
                 .filter(|[_, _, w, h]| *w > 0.0 && *h > 0.0)
                 .ok_or_else(|| bad(C, "`rect` must be [x, y, width, height] with a positive size"))?;
-            let frame = vectorcraft_geom::shapes::rectangle(vectorcraft_geom::Rect::new(0.0, 0.0, w, h));
-            (NodeId(0), Some(empty_frame(src, style.clone(), TextKind::Area { frame }, vectorcraft_geom::Affine::translate((x, y)))))
+            let frame = vectorwaraq_geom::shapes::rectangle(vectorwaraq_geom::Rect::new(0.0, 0.0, w, h));
+            (NodeId(0), Some(empty_frame(src, style.clone(), TextKind::Area { frame }, vectorwaraq_geom::Affine::translate((x, y)))))
         }
         (None, None, Some(v)) => {
             let [x, y] = finite_numbers(v).ok_or_else(|| bad(C, "`at` must be [x, y]"))?;
@@ -811,7 +811,7 @@ fn add(s: &mut Session, p: &Value) -> Result<Value> {
                 TextKind::Point => return Err(bad(C, "`from` must be area type or type on a path")),
             };
             let b = shape.bounds().map(|b| src.xf.transform_rect_bbox(b)).ok_or_else(|| bad(C, "`from` has an empty frame"))?;
-            let xf = vectorcraft_geom::Affine::translate((x - b.x0, y - b.y0)) * src.xf;
+            let xf = vectorwaraq_geom::Affine::translate((x - b.x0, y - b.y0)) * src.xf;
             (NodeId(0), Some(empty_frame(src, style.clone(), src.kind.clone(), xf)))
         }
         _ => return Err(bad(C, "give one of `to`, `rect` or `at`")),
@@ -863,7 +863,7 @@ fn add(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// An empty frame of `kind` (area type or type on a path) placed by `xf`, with the type options of
 /// `src`.
-fn empty_frame(src: &TextObject, style: vectorcraft_doc::CharStyle, kind: TextKind, xf: vectorcraft_geom::Affine) -> TextObject {
+fn empty_frame(src: &TextObject, style: vectorwaraq_doc::CharStyle, kind: TextKind, xf: vectorwaraq_geom::Affine) -> TextObject {
     let mut t = src.clone();
     t.runs = vec![TextRun { text: String::new(), style, inline: None }];
     t.set_all_paras(src.para_at(0).clone());
@@ -897,7 +897,7 @@ fn release(s: &mut Session, _: &Value) -> Result<Value> {
             for t in &sources {
                 story.extend(t.runs.iter().cloned());
             }
-            let paras = vectorcraft_text::thread::story_paras(&sources.iter().collect::<Vec<_>>(), &[]);
+            let paras = vectorwaraq_text::thread::story_paras(&sources.iter().collect::<Vec<_>>(), &[]);
             let style = story.first().map(|r| r.style.clone()).unwrap_or_default();
             let first_para = paras.first().cloned().unwrap_or_default();
             for id in &out {
@@ -921,7 +921,7 @@ fn release(s: &mut Session, _: &Value) -> Result<Value> {
             if let Some(first) = keep.first()
                 && let Some(NodeKind::Text(t)) = d.node_mut(*first).map(|n| &mut n.kind)
             {
-                vectorcraft_text::edit::normalize(&mut story);
+                vectorwaraq_text::edit::normalize(&mut story);
                 t.runs = story;
                 t.set_paragraph_styles(paras);
                 // It starts the story, also when it is left alone and so out of a thread.
@@ -977,7 +977,7 @@ fn break_thread(s: &mut Session, p: &Value) -> Result<Value> {
     s.edit("Break Thread", |d, _| {
         let sources: Vec<TextObject> = thread.iter().filter_map(|id| text_of(d, *id).cloned()).collect();
         let mut story: Vec<TextRun> = sources.iter().flat_map(|t| t.runs.iter().cloned()).collect();
-        let paras = vectorcraft_text::thread::story_paras(&sources.iter().collect::<Vec<_>>(), &[]);
+        let paras = vectorwaraq_text::thread::story_paras(&sources.iter().collect::<Vec<_>>(), &[]);
         let end_style = story.last().map(|r| r.style.clone()).unwrap_or_default();
         let last_para = paras.last().cloned().unwrap_or_default();
         // Every frame but the first holds nothing, for the re-flow to share the story out among
@@ -991,7 +991,7 @@ fn break_thread(s: &mut Session, p: &Value) -> Result<Value> {
             }
         }
         if let Some(NodeKind::Text(t)) = head.first().and_then(|id| d.node_mut(*id)).map(|n| &mut n.kind) {
-            vectorcraft_text::edit::normalize(&mut story);
+            vectorwaraq_text::edit::normalize(&mut story);
             t.runs = story;
             t.set_paragraph_styles(paras);
             t.first_para_continues = false;

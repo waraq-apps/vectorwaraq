@@ -3,17 +3,17 @@
 //! (a download on the web). OK runs `graphicStyle.saveLibrary`. Fields: see [`super::save_library`].
 
 use serde_json::Value;
-use vectorcraft_doc::style_libs::STYLES_EXT;
+use vectorwaraq_doc::style_libs::STYLES_EXT;
 
 use super::save_library::{self, Library};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The dialog kind of Save Graphic Style Library.
 pub const KIND: &str = "saveGraphicStyleLibrary";
 
 /// Open Save Graphic Style Library for the document's styles (`names`: the ones selected in the
 /// panel).
-pub fn open(app: &mut VectorcraftApp, names: Vec<String>) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp, names: Vec<String>) -> Result<Value, String> {
     let library = Library {
         key: KIND,
         title: tl!("Save Graphic Style Library").to_string(),

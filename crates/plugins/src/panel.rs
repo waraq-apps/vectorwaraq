@@ -105,7 +105,7 @@ pub struct Given<'a> {
     /// The document and the ids of the selected objects (`None` without a document, or without
     /// `doc.read`): the panel is given their paths and compound paths as a filter is given them
     /// ([`crate::objects::encode_input_with`]), within what is left of its input allowance.
-    pub objects: Option<(&'a vectorcraft_doc::Document, &'a [vectorcraft_doc::NodeId])>,
+    pub objects: Option<(&'a vectorwaraq_doc::Document, &'a [vectorwaraq_doc::NodeId])>,
     /// What it keeps with the active document (`null` without one, or when it keeps nothing).
     pub document_data: Value,
 }
@@ -295,8 +295,8 @@ mod tests {
     /// allowance is a limit error, not an input that is cut short or built whole first.
     #[test]
     fn a_panel_input_holds_the_selection_within_its_allowance() {
-        use vectorcraft_doc::{Appearance, Document, Node};
-        use vectorcraft_geom::{PathData, Point, SubPath};
+        use vectorwaraq_doc::{Appearance, Document, Node};
+        use vectorwaraq_geom::{PathData, Point, SubPath};
         let mut d = Document::new(200.0, 200.0);
         let layer = d.layers[0].id;
         let ids: Vec<_> = (0..20)

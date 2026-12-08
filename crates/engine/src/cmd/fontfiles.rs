@@ -1,6 +1,6 @@
 //! The fonts a document uses that aren't available (`text.missingFonts`), the files that provide
 //! them in a folder the user picks (`text.findFontFiles`, searched on separate threads:
-//! [`super::findfiles`]), and copying the files the user chooses into VectorCraft's own Fonts
+//! [`super::findfiles`]), and copying the files the user chooses into VectorWaraq's own Fonts
 //! folder, which the font scan reads (`text.addFontFiles`).
 
 use std::path::{Path, PathBuf};
@@ -8,8 +8,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use serde_json::{Value, json};
-use vectorcraft_doc::Document;
-use vectorcraft_text::{FontDb, FontMatch, WantedFont, WantedFonts};
+use vectorwaraq_doc::Document;
+use vectorwaraq_text::{FontDb, FontMatch, WantedFont, WantedFonts};
 
 use super::findfiles::{self, Limits, Visitor};
 use super::{CommandSpec, EngineError, Result, Session, always, bad, bool_or, cmd, has_doc};
@@ -88,10 +88,10 @@ pub struct MissingFont {
 
 /// The fonts the type of `d` uses, in its layers, symbols and patterns, opacity masks included (a composite font's parts, those
 /// its characters are drawn in, in place of its name), that aren't available as named (sorted by family and style, each once whatever version its type names; at most 1000). CSS generic families such as `sans-serif`
-/// ([`vectorcraft_text::GENERIC_FAMILIES`]) and names longer than 256 bytes are left out.
+/// ([`vectorwaraq_text::GENERIC_FAMILIES`]) and names longer than 256 bytes are left out.
 pub fn missing_fonts(d: &Document) -> Vec<MissingFont> {
     let db = FontDb::global();
-    let generic = vectorcraft_text::is_generic_family;
+    let generic = vectorwaraq_text::is_generic_family;
     let mut used: Vec<(String, String)> = super::fonts::used_fonts(d).into_iter().map(|(family, style, _)| (family, style)).collect();
     // Sorted by family and style: the versions type names of one face are neighbors.
     used.dedup();
@@ -183,12 +183,12 @@ impl Visitor for FontFiles {
     fn wants(&self, name: &str) -> bool {
         let path = Path::new(name);
         // A suitcase font (macOS) has no extension, or `.suit`.
-        vectorcraft_text::is_font_file(path) || cfg!(target_os = "macos") && path.extension().is_none_or(|e| e.eq_ignore_ascii_case("suit"))
+        vectorwaraq_text::is_font_file(path) || cfg!(target_os = "macos") && path.extension().is_none_or(|e| e.eq_ignore_ascii_case("suit"))
     }
     fn worth_reading(&self, path: &Path) -> bool {
         // A search reads font files and suitcase fonts of at most [`MAX_FONT_FILE`] bytes, the files
         // `text.addFontFiles` copies.
-        (vectorcraft_text::is_font_file(path) || vectorcraft_text::is_suitcase(path))
+        (vectorwaraq_text::is_font_file(path) || vectorwaraq_text::is_suitcase(path))
             && std::fs::metadata(path).is_ok_and(|m| m.len() <= MAX_FONT_FILE)
     }
     fn items(&self, path: &Path) -> Vec<usize> {
@@ -332,7 +332,7 @@ fn add(s: &mut Session, p: &Value) -> Result<Value> {
         .ok_or_else(|| bad(C, "`files` must be 1 to 1000 paths of font files the last text.findFontFiles search found"))?;
     files.sort();
     files.dedup();
-    let dir = vectorcraft_text::app_font_dir()
+    let dir = vectorwaraq_text::app_font_dir()
         .ok_or_else(|| EngineError::Other("VectorWaraq's Fonts folder isn't set here: the desktop app and vectorwaraq-cli set it".into()))?;
     let found: Vec<PathBuf> =
         s.font_search.as_ref().map(|f| f.search.progress().hits.into_iter().map(|(path, _)| path).collect()).unwrap_or_default();
@@ -342,7 +342,7 @@ fn add(s: &mut Session, p: &Value) -> Result<Value> {
     for f in &files {
         crate::file_access::check_read(&f.to_string_lossy()).map_err(EngineError::Other)?;
     }
-    // VectorCraft's own Fonts folder: no automation root applies to it.
+    // VectorWaraq's own Fonts folder: no automation root applies to it.
     crate::file_access::unconfined(|| super::fileio::create_dir(&dir.to_string_lossy()))?;
     let report = copy_into(&files, dir);
     // The caller sees the Fonts folder and the copies in it only where its read roots reach.
@@ -399,7 +399,7 @@ fn copy_one(from: &Path, dir: &Path, total: &mut u64) -> std::result::Result<sup
     }
     let font = from.extension().and_then(|e| e.to_str()).is_some_and(|e| FONT_EXTENSIONS.iter().any(|x| e.eq_ignore_ascii_case(x)));
     // A suitcase font's fonts are in its resource fork, which is copied with it, whatever its name.
-    let fork = match (vectorcraft_text::is_suitcase(from), font) {
+    let fork = match (vectorwaraq_text::is_suitcase(from), font) {
         (true, _) => Some(read_fork(from)?),
         (false, true) => None,
         (false, false) => return Err(NOT_A_FONT.into()),
@@ -427,8 +427,8 @@ fn copy_one(from: &Path, dir: &Path, total: &mut u64) -> std::result::Result<sup
 /// resource fork is `fork`; never in place of a file.
 #[cfg(not(target_arch = "wasm32"))]
 fn create_copy(from: &Path, to: &Path, fork: Option<&[u8]>) -> std::io::Result<()> {
-    let Some(fork) = fork else { return vectorcraft_format::write_new_with(to, |f| copy_capped(from, f)) };
-    vectorcraft_format::write_new_with(to, |_| Ok(()))?;
+    let Some(fork) = fork else { return vectorwaraq_format::write_new_with(to, |f| copy_capped(from, f)) };
+    vectorwaraq_format::write_new_with(to, |_| Ok(()))?;
     std::fs::write(fork_path(to), fork).inspect_err(|_| {
         // Best effort: the empty file just made is all there is to clean up.
         let _ = std::fs::remove_file(to);

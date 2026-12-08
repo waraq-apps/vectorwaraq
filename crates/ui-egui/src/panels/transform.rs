@@ -6,32 +6,32 @@
 
 use std::ops::RangeInclusive;
 
-use craft::behavior::IconId;
-use craft::behavior::Mixed;
-use craft::behavior::geometry::BoxState;
-use craft::draw::ui::transform::{
+use waraq::behavior::IconId;
+use waraq::behavior::Mixed;
+use waraq::behavior::geometry::BoxState;
+use waraq::draw::ui::transform::{
     FieldArrangement, SizeUnit, TransformField, TransformFields, TransformFieldsOutput, TransformGroups, TransformRow, TransformSource,
 };
-use craft::keymap::CommandRef;
-use craft::ui::buttons::IconButton;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Entry, GlyphLabel, LabelKind, LabelPress, Props, Show, ShowContainer, SideLabel, Sizing};
-use craft::ui::display::{Divider, Shade, Text};
-use craft::ui::form::Field;
-use craft::ui::layout_components::Row;
-use craft::ui::menu::PanelRow;
-use craft::ui::pickers::{Anchor9, ReferencePointLook};
-use craft::ui::popover::Popover;
-use craft::ui::runtime::commands::{CommandState, CommandStates};
-use craft::ui::runtime::overlay::CloseReason;
-use craft::ui::text::{NumberField, NumberOutput, NumberPick, StepArrows};
+use waraq::keymap::CommandRef;
+use waraq::ui::buttons::IconButton;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Entry, GlyphLabel, LabelKind, LabelPress, Props, Show, ShowContainer, SideLabel, Sizing};
+use waraq::ui::display::{Divider, Shade, Text};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::Row;
+use waraq::ui::menu::PanelRow;
+use waraq::ui::pickers::{Anchor9, ReferencePointLook};
+use waraq::ui::popover::Popover;
+use waraq::ui::runtime::commands::{CommandState, CommandStates};
+use waraq::ui::runtime::overlay::CloseReason;
+use waraq::ui::text::{NumberField, NumberOutput, NumberPick, StepArrows};
 use egui::Ui;
 use serde_json::{Value, json};
-use vectorcraft_doc::{LiveShape, Node, NodeKind, OrientedBox};
-use vectorcraft_geom::{Point, Rect, Vec2};
+use vectorwaraq_doc::{LiveShape, Node, NodeKind, OrientedBox};
+use vectorwaraq_geom::{Point, Rect, Vec2};
 
 use super::first_selected;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::caches::PixelAligned;
 use crate::canvas::rulers::{general_lengths, general_rulers};
 use crate::edits::{EditPath, apply_edits, apply_event};
@@ -118,7 +118,7 @@ pub fn constrained(w: f64, h: f64, new_w: Option<f64>, new_h: Option<f64>) -> (f
 }
 
 /// The artboard the Artboard tool has active, while that tool is in use.
-fn tool_artboard(app: &VectorcraftApp) -> Option<(usize, Rect)> {
+fn tool_artboard(app: &VectorwaraqApp) -> Option<(usize, Rect)> {
     if app.session.tool_id() != "artboard" {
         return None;
     }
@@ -129,7 +129,7 @@ fn tool_artboard(app: &VectorcraftApp) -> Option<(usize, Rect)> {
 /// Where an artboard goes when the panel sets its X, Y, W or H: the reference point `refi` moves to
 /// the new X/Y or stays put while the size changes (both sides together when `link` is on).
 pub fn artboard_rect(r: Rect, refi: usize, x: Option<f64>, y: Option<f64>, w: Option<f64>, h: Option<f64>, link: bool) -> Rect {
-    let rp = vectorcraft_geom::reference_point(r, refi);
+    let rp = vectorwaraq_geom::reference_point(r, refi);
     let (w0, h0) = (r.width(), r.height());
     let (nw, nh) = if link { constrained(w0, h0, w, h) } else { (w.unwrap_or(w0), h.unwrap_or(h0)) };
     // Where the reference point sits across the box (0, ½ or 1 of each side).
@@ -171,7 +171,7 @@ impl PanelReference {
 /// Options › Registration) where the instance's transform puts it, with the box's reference point
 /// nearest it: after a flip the art's top-left corner is the box's top-right one, after a rotation
 /// the box turns with the art.
-pub fn panel_reference(app: &VectorcraftApp, bx: &OrientedBox) -> PanelReference {
+pub fn panel_reference(app: &VectorwaraqApp, bx: &OrientedBox) -> PanelReference {
     let Some(q) = symbol_registration(app) else {
         let index = app.ui.transform_panel.reference_point;
         return PanelReference { index, point: bx.reference_point(index), shift: Vec2::ZERO };
@@ -185,13 +185,13 @@ pub fn panel_reference(app: &VectorcraftApp, bx: &OrientedBox) -> PanelReference
 
 /// The page point the selection's reference is at, as the `origin` param of the rotations, shears and
 /// reflections; `Null` with nothing selected.
-pub(crate) fn reference_origin(app: &mut VectorcraftApp) -> Value {
+pub(crate) fn reference_origin(app: &mut VectorwaraqApp) -> Value {
     app.selection_box().map_or(Value::Null, |b| panel_reference(app, &b).origin())
 }
 
 /// [`reference_origin`] for a value of a field's gesture: where it was when the gesture began, since the gesture's
 /// previews move the box it is measured on.
-fn gesture_origin(app: &mut VectorcraftApp) -> Value {
+fn gesture_origin(app: &mut VectorwaraqApp) -> Value {
     if !app.session.in_interaction() {
         app.ui.transform_panel.gesture_origin = reference_origin(app);
     }
@@ -201,16 +201,16 @@ fn gesture_origin(app: &mut VectorcraftApp) -> Value {
 /// Where the registration point of the one selected symbol instance is on the page, while Use
 /// Registration Point for Symbol is on: the point of the symbol's art box on the 9-point grid,
 /// placed by the instance's transform.
-fn symbol_registration(app: &VectorcraftApp) -> Option<Point> {
+fn symbol_registration(app: &VectorwaraqApp) -> Option<Point> {
     if !app.session.prefs.use_registration_point_for_symbol {
         return None;
     }
     let st = app.session.active()?;
     let [id] = st.selection.objects.as_slice() else { return None };
     let NodeKind::SymbolInstance { symbol, xf } = &st.doc.node(*id)?.kind else { return None };
-    let own = Node::new(*id, NodeKind::SymbolInstance { symbol: symbol.clone(), xf: vectorcraft_geom::Affine::IDENTITY });
+    let own = Node::new(*id, NodeKind::SymbolInstance { symbol: symbol.clone(), xf: vectorwaraq_geom::Affine::IDENTITY });
     let art = own.geometric_bounds_with(&st.doc.symbol_boxes())?;
-    Some(*xf * vectorcraft_geom::reference_point(art, usize::from(st.doc.symbol_registration(symbol).0)))
+    Some(*xf * vectorwaraq_geom::reference_point(art, usize::from(st.doc.symbol_registration(symbol).0)))
 }
 
 /// The Transform panel menu's choices for what the panel transforms: the value of the
@@ -223,7 +223,7 @@ const PATTERN_MODES: [(&str, &str); 3] =
 /// Object Only (the object; its pattern fills and strokes stay as they are), Transform Pattern
 /// Only (the pattern tiles alone) or Transform Both. Until one is chosen (`default`, or any other
 /// value) neither is passed: patterns follow General › Transform Pattern Tiles. → the command's result.
-fn try_transform(app: &mut VectorcraftApp, cmd: &str, params: serde_json::Value) -> Result<serde_json::Value, String> {
+fn try_transform(app: &mut VectorwaraqApp, cmd: &str, params: serde_json::Value) -> Result<serde_json::Value, String> {
     let params = with_pattern_switches(app, params);
     app.run(cmd, params)
 }
@@ -232,14 +232,14 @@ fn try_transform(app: &mut VectorcraftApp, cmd: &str, params: serde_json::Value)
 /// the gesture began, and the release keeps the last as one undo step. A typed value previews as it is typed and applies
 /// again with its Enter's modifiers (Alt: to a copy), and a relative transform (a shear, a pattern-only move) applies
 /// once. An error shows in the status bar.
-fn live_transform(app: &mut VectorcraftApp, cmd: &str, params: serde_json::Value, live: Live) {
+fn live_transform(app: &mut VectorwaraqApp, cmd: &str, params: serde_json::Value, live: Live) {
     let params = with_pattern_switches(app, params);
-    let label = vectorcraft_engine::find_command(cmd).map_or(cmd, |spec| spec.label);
+    let label = vectorwaraq_engine::find_command(cmd).map_or(cmd, |spec| spec.label);
     super::live_run(app, label, cmd, params, live);
 }
 
 /// `params` with the `objects` and `patterns` switches [`try_transform`] adds.
-pub fn with_pattern_switches(app: &VectorcraftApp, mut params: serde_json::Value) -> serde_json::Value {
+pub fn with_pattern_switches(app: &VectorwaraqApp, mut params: serde_json::Value) -> serde_json::Value {
     let switches = match app.session.prefs.transform_panel_patterns.as_str() {
         "object" => Some((true, false)),
         "pattern" => Some((false, true)),
@@ -256,7 +256,7 @@ pub fn with_pattern_switches(app: &VectorcraftApp, mut params: serde_json::Value
 /// The panel menu's checked choice of [`PATTERN_MODES`]: the one chosen, else (`default`) what
 /// General › Transform Pattern Tiles makes the panel do, Transform Both when it is on and
 /// Transform Object Only when it is off.
-fn pattern_mode(app: &VectorcraftApp) -> &'static str {
+fn pattern_mode(app: &VectorwaraqApp) -> &'static str {
     let prefs = &app.session.prefs;
     PATTERN_MODES.iter().map(|(v, _)| *v).find(|v| *v == prefs.transform_panel_patterns).unwrap_or(if prefs.transform_pattern_tiles {
         "both"
@@ -270,7 +270,7 @@ fn pattern_mode(app: &VectorcraftApp) -> &'static str {
 /// `moveArt` and `scaleArt`; an error is shown in the status bar. A new X or Y moves artboard
 /// `index` alone; a new W or H resizes every selected artboard about its own reference point
 /// ([`crate::panels::artboards::resized_with`]), in one undo step.
-pub fn set_artboard(app: &mut VectorcraftApp, index: usize, refi: usize, xywh: [Option<f64>; 4], link: bool) {
+pub fn set_artboard(app: &mut VectorwaraqApp, index: usize, refi: usize, xywh: [Option<f64>; 4], link: bool) {
     let rects: Vec<Rect> = app.session.active().map(|d| d.doc.artboards.iter().map(|a| a.rect).collect()).unwrap_or_default();
     let Some(p) = artboard_props(app, index, refi, xywh, link, &rects) else { return };
     if let Err(e) = app.run("artboard.setProps", p) {
@@ -281,20 +281,20 @@ pub fn set_artboard(app: &mut VectorcraftApp, index: usize, refi: usize, xywh: [
 /// [`set_artboard`] for a value of a field's gesture in its phase `live`: each value previews from the artboards as the
 /// gesture began, and the release keeps the last as one undo step, so Cmd+Enter keeps the proportions the artboard had
 /// before the typed value previewed.
-fn live_artboard(app: &mut VectorcraftApp, index: usize, refi: usize, xywh: [Option<f64>; 4], link: bool, live: Live) {
+fn live_artboard(app: &mut VectorwaraqApp, index: usize, refi: usize, xywh: [Option<f64>; 4], link: bool, live: Live) {
     if !app.session.in_interaction() {
         app.ui.transform_panel.gesture_boards = app.session.active().map(|d| d.doc.artboards.iter().map(|a| a.rect).collect()).unwrap_or_default();
     }
     let rects = app.ui.transform_panel.gesture_boards.clone();
     if let Some(p) = artboard_props(app, index, refi, xywh, link, &rects) {
         const CMD: &str = "artboard.setProps";
-        let label = vectorcraft_engine::find_command(CMD).map_or(CMD, |spec| spec.label);
+        let label = vectorwaraq_engine::find_command(CMD).map_or(CMD, |spec| spec.label);
         super::live_run(app, label, CMD, p, live);
     }
 }
 
 /// The `artboard.setProps` params of [`set_artboard`] for the artboards at `rects`; `None` when none changes.
-fn artboard_props(app: &VectorcraftApp, index: usize, refi: usize, xywh: [Option<f64>; 4], link: bool, rects: &[Rect]) -> Option<Value> {
+fn artboard_props(app: &VectorwaraqApp, index: usize, refi: usize, xywh: [Option<f64>; 4], link: bool, rects: &[Rect]) -> Option<Value> {
     let [x, y, w, h] = xywh;
     let indices = if x.is_none() && y.is_none() { crate::panels::artboards::resized_with(app, index) } else { vec![index] };
     let common = json!({"scaleArt": crate::panels::artboards::scale_art(app), "moveArt": crate::panels::artboards::move_art(app)});
@@ -325,12 +325,12 @@ fn panel_groups() -> TransformGroups {
 }
 
 /// The corners of `bx` on the page, clockwise from the top left, with the reference as the pivot.
-fn box_state(app: &VectorcraftApp, bx: &OrientedBox) -> BoxState {
+fn box_state(app: &VectorwaraqApp, bx: &OrientedBox) -> BoxState {
     BoxState::new([bx.reference_point(0), bx.reference_point(2), bx.reference_point(8), bx.reference_point(6)], panel_reference(app, bx).point)
 }
 
 /// The transform fields over `state` (none: every field blank and disabled) measured in the document's general unit.
-fn fields<'a>(app: &VectorcraftApp, state: Option<BoxState>, start: Rect, groups: TransformGroups, bar: bool) -> TransformFields<'a> {
+fn fields<'a>(app: &VectorwaraqApp, state: Option<BoxState>, start: Rect, groups: TransformGroups, bar: bool) -> TransformFields<'a> {
     let rulers = general_rulers(app);
     let size = SizeUnit::length(rulers.x, rulers.y);
     let has = state.is_some();
@@ -351,7 +351,7 @@ fn sides(row: &TransformRow) -> (f64, f64) {
 }
 
 /// Makes the point the row's pivot sits on the shared reference point.
-fn pick_reference(app: &mut VectorcraftApp, row: &TransformRow) {
+fn pick_reference(app: &mut VectorwaraqApp, row: &TransformRow) {
     if let Some(anchor) = row.state.anchor_of_pivot() {
         app.ui.transform_panel.reference_point = anchor_index(anchor);
     }
@@ -360,10 +360,10 @@ fn pick_reference(app: &mut VectorcraftApp, row: &TransformRow) {
 /// Applies what the fields reported along `path`, one undo step per gesture: `run` gets each edit with the field it came
 /// from, how it was made and its phase. A changed link is saved first.
 fn apply_fields(
-    app: &mut VectorcraftApp,
+    app: &mut VectorwaraqApp,
     out: &TransformFieldsOutput,
     path: EditPath,
-    mut run: impl FnMut(&mut VectorcraftApp, TransformSource, &TransformRow, Intent, Live),
+    mut run: impl FnMut(&mut VectorwaraqApp, TransformSource, &TransformRow, Intent, Live),
 ) {
     if let Some(on) = out.linked {
         set_pref(app, "constrainProportions", on);
@@ -382,7 +382,7 @@ fn apply_fields(
 }
 
 /// `object.setBounds` for an edit of X, Y, W or H of the selection's fields, in its phase `live`.
-fn set_object_bounds(app: &mut VectorcraftApp, source: TransformSource, row: &TransformRow, intent: Intent, live: Live) {
+fn set_object_bounds(app: &mut VectorwaraqApp, source: TransformSource, row: &TransformRow, intent: Intent, live: Live) {
     let Some(bx) = app.selection_box() else { return };
     let reference = panel_reference(app, &bx);
     let (w, h) = sides(row);
@@ -405,7 +405,7 @@ fn set_object_bounds(app: &mut VectorcraftApp, source: TransformSource, row: &Tr
 
 /// The panel's fields of the selection's bounding box, rotated with rotated objects: W/H are its own sides, X/Y its
 /// reference point on the page. With nothing selected they are blank and disabled. `groups` picks the cells shown.
-pub(crate) fn object_fields(app: &mut VectorcraftApp, ui: &mut Ui, groups: TransformGroups) {
+pub(crate) fn object_fields(app: &mut VectorwaraqApp, ui: &mut Ui, groups: TransformGroups) {
     let bx = app.selection_box();
     let state = bx.as_ref().map(|b| box_state(app, b));
     let start = bx.map_or(Rect::ZERO, |b| b.rect);
@@ -415,7 +415,7 @@ pub(crate) fn object_fields(app: &mut VectorcraftApp, ui: &mut Ui, groups: Trans
 
 /// The Control bar's form of the selection's fields; `None` with nothing selected. The output's `submitted` carries
 /// the modifiers of the Enter that applied a value.
-pub(crate) fn object_bar_fields(app: &mut VectorcraftApp, ui: &mut Ui) -> Option<TransformFieldsOutput> {
+pub(crate) fn object_bar_fields(app: &mut VectorwaraqApp, ui: &mut Ui) -> Option<TransformFieldsOutput> {
     let bx = app.selection_box()?;
     let state = box_state(app, &bx);
     let out = fields(app, Some(state), bx.rect, panel_groups(), true).caption_press(LabelPress::Link).show(ui);
@@ -461,7 +461,7 @@ fn angle_field(
 /// pattern tiles alone. The revision moves on every change to the document or its selection. A preview that turns a
 /// selected ruler guide into a path adds that path to the selection, and the selection's box then measures another
 /// angle.
-fn previewed_angle(app: &VectorcraftApp) -> Option<f64> {
+fn previewed_angle(app: &VectorwaraqApp) -> Option<f64> {
     let st = app.session.active()?;
     let it = st.interaction.as_ref()?;
     let (cmd, params) = it.preview.as_ref()?;
@@ -475,7 +475,7 @@ fn previewed_angle(app: &VectorcraftApp) -> Option<f64> {
 /// Rotate: the bounding box's angle, and a new value turns the selection to it about the reference point
 /// (Alt+Enter turns a copy). While the field's preview runs it shows the previewed angle. With no `presets` the field
 /// is plain: no step arrows and no preset list.
-pub(crate) fn rotate_field(app: &mut VectorcraftApp, ui: &mut Ui, presets: &[f64]) {
+pub(crate) fn rotate_field(app: &mut VectorwaraqApp, ui: &mut Ui, presets: &[f64]) {
     let bx = app.selection_box();
     let angle = previewed_angle(app).or(bx.as_ref().map(|b| b.angle)).unwrap_or(0.0);
     let Some(out) = angle_field(ui, tl!("Rotate"), "rotate-ccw", angle, -360.0..=f64::INFINITY, presets, bx.is_some()) else { return };
@@ -497,7 +497,7 @@ pub(crate) fn rotate_field(app: &mut VectorcraftApp, ui: &mut Ui, presets: &[f64
 /// Shear is relative: the field rests at 0° and a new value from -359° to 359° shears by it. The field has no minimum,
 /// so `object.shear` checks every value: it refuses ±90°, ±270° and a value outside -359° to 359°, and the status bar
 /// shows its error.
-fn shear_field(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn shear_field(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let has = app.selection_box().is_some();
     let Some(out) = angle_field(ui, tl!("Shear"), "dc-shear", 0.0, f64::NEG_INFINITY..=f64::INFINITY, &SHEAR_PRESETS, has) else { return };
     let copy = out.edit.submit_mods.alt && app.session.active().is_some_and(|st| st.selection.anchors.is_empty());
@@ -512,10 +512,10 @@ fn shear_field(app: &mut VectorcraftApp, ui: &mut Ui) {
 }
 
 /// The fields of artboard `index` at `r` about the shared reference point, in the panel's form or the bar's.
-fn artboard_form(app: &mut VectorcraftApp, ui: &mut Ui, index: usize, r: Rect, bar: bool) -> TransformFieldsOutput {
+fn artboard_form(app: &mut VectorwaraqApp, ui: &mut Ui, index: usize, r: Rect, bar: bool) -> TransformFieldsOutput {
     let refi = app.ui.transform_panel.reference_point;
     let mut state = BoxState::from_rect(r);
-    state.pivot = vectorcraft_geom::reference_point(r, refi);
+    state.pivot = vectorwaraq_geom::reference_point(r, refi);
     let out = fields(app, Some(state), r, panel_groups(), bar).show(ui);
     apply_fields(app, &out, EditPath::Preview, |app, source, row, intent, live| {
         let (w, h) = sides(row);
@@ -536,18 +536,18 @@ fn artboard_form(app: &mut VectorcraftApp, ui: &mut Ui, index: usize, r: Rect, b
 /// The Artboard tool's view of the panel, and the Properties panel's Transform section in Edit Artboards: the reference
 /// point, artboard `index`'s position and size at `r` ([`set_artboard`]), and the Constrain Width and Height
 /// Proportions link.
-pub(crate) fn artboard_fields(app: &mut VectorcraftApp, ui: &mut Ui, index: usize, r: Rect) {
+pub(crate) fn artboard_fields(app: &mut VectorwaraqApp, ui: &mut Ui, index: usize, r: Rect) {
     artboard_form(app, ui, index, r, false);
 }
 
 /// The Control bar's form of [`artboard_fields`].
-pub(crate) fn artboard_bar_fields(app: &mut VectorcraftApp, ui: &mut Ui, index: usize, r: Rect) -> TransformFieldsOutput {
+pub(crate) fn artboard_bar_fields(app: &mut VectorwaraqApp, ui: &mut Ui, index: usize, r: Rect) -> TransformFieldsOutput {
     artboard_form(app, ui, index, r, true)
 }
 
 /// With ruler guides selected and no art: the X of the vertical ones and the Y of the horizontal
 /// ones (the least of each; none where no such guide is selected).
-pub(crate) fn selected_guides(app: &VectorcraftApp) -> Option<(Option<f64>, Option<f64>)> {
+pub(crate) fn selected_guides(app: &VectorwaraqApp) -> Option<(Option<f64>, Option<f64>)> {
     let st = app.session.active()?;
     if !st.selection.objects.is_empty() || st.selection.guides.is_empty() {
         return None;
@@ -560,7 +560,7 @@ pub(crate) fn selected_guides(app: &VectorcraftApp) -> Option<(Option<f64>, Opti
 
 /// The selected ruler guides' view of the panel (#1597), also the Properties panel's Transform
 /// section for them: X moves the vertical ones and Y the horizontal ones, together.
-pub(crate) fn guide_fields(app: &mut VectorcraftApp, ui: &mut Ui, (x, y): (Option<f64>, Option<f64>)) {
+pub(crate) fn guide_fields(app: &mut VectorwaraqApp, ui: &mut Ui, (x, y): (Option<f64>, Option<f64>)) {
     let lengths = general_lengths(app);
     let origin = app.ruler_origin();
     for (label, pos, zero, by, vertical) in [("X", x, origin.x, "dx", true), ("Y", y, origin.y, "dy", false)] {
@@ -581,7 +581,7 @@ pub(crate) fn guide_fields(app: &mut VectorcraftApp, ui: &mut Ui, (x, y): (Optio
     }
 }
 
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     if app.session.active().is_none() {
         Text::new(tl!("No document")).shade(Shade::Muted).show(ui);
         return;
@@ -627,7 +627,7 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
 }
 
 /// A check box of the boolean preference `key`, shown as `on`.
-fn option_check(app: &mut VectorcraftApp, ui: &mut Ui, label: &'static str, key: &str, on: bool) {
+fn option_check(app: &mut VectorwaraqApp, ui: &mut Ui, label: &'static str, key: &str, on: bool) {
     let out = Checkbox::new(Bind::given(on)).label(label).show(ui);
     apply_edits(app, &out, EditPath::Scope, |app, v, _| set_pref(app, key, *v));
 }
@@ -635,7 +635,7 @@ fn option_check(app: &mut VectorcraftApp, ui: &mut Ui, label: &'static str, key:
 /// The selected objects' Align to Pixel Grid: on or off when they agree, `None` when they differ,
 /// with whether every one can be aligned (a path that is not a guide and not inside a compound path,
 /// or a compound path). `None` with nothing selected.
-fn pixel_aligned_state(app: &VectorcraftApp) -> Option<PixelAligned> {
+fn pixel_aligned_state(app: &VectorwaraqApp) -> Option<PixelAligned> {
     let st = app.session.active()?;
     let nodes: Vec<&Node> = st.selection.objects.iter().filter_map(|id| st.doc.node(*id)).collect();
     let first = nodes.first()?.extras().pixel_aligned;
@@ -648,7 +648,7 @@ fn pixel_aligned_state(app: &VectorcraftApp) -> Option<PixelAligned> {
 /// [`pixel_aligned_state`], measured once per (document uid, revision)
 /// ([`crate::caches::CanvasCache::pixel_aligned`]): the panel reads it every frame, and Select All
 /// can select hundreds of thousands of paths.
-fn pixel_aligned_shown(app: &mut VectorcraftApp) -> Option<PixelAligned> {
+fn pixel_aligned_shown(app: &mut VectorwaraqApp) -> Option<PixelAligned> {
     let st = app.session.active()?;
     let key = (st.uid, st.revision);
     if let Some((k, state)) = app.canvas.pixel_aligned
@@ -664,7 +664,7 @@ fn pixel_aligned_shown(app: &mut VectorcraftApp) -> Option<PixelAligned> {
 /// The Align to Pixel Grid checkbox (`object.setPixelAligned`): a dash when the selected objects
 /// differ, and unavailable unless every selected object can be aligned. A click turns it on for
 /// them all, or off when it is on for them all.
-fn pixel_grid_check(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn pixel_grid_check(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let (value, alignable) = pixel_aligned_shown(app).unwrap_or((Some(false), false));
     let shown = value.map_or(Mixed::Mixed, Mixed::Same);
     let out = Checkbox::new(Bind::given(shown)).label(tl!("Align to Pixel Grid")).enabled(alignable).show(ui);
@@ -679,20 +679,20 @@ fn pixel_grid_check(app: &mut VectorcraftApp, ui: &mut Ui) {
 
 /// The ids of the selected objects that are in the document, for `object.setPixelAligned`: read
 /// when the Align to Pixel Grid checkbox is clicked.
-fn pixel_aligned_ids(app: &VectorcraftApp) -> Vec<u64> {
+fn pixel_aligned_ids(app: &VectorwaraqApp) -> Vec<u64> {
     app.session.active().map(|st| st.selection.objects.iter().filter(|id| st.doc.node(**id).is_some()).map(|id| id.0).collect()).unwrap_or_default()
 }
 
 /// The Control bar's underlined "Transform" link: a click toggles the Transform panel in a
 /// popover under it, as the Stroke link does with the Stroke panel.
-pub(crate) fn link(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub(crate) fn link(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let out = crate::panels::option_link(tl!("Transform")).tooltip(tl!("Transform options")).show(ui);
     popover(app, ui, &out.response);
 }
 
 /// The Transform panel in a popover under `opener`, which a click on it toggles: the Control bar's Transform [`link`],
 /// and its X:, Y:, W: and H: labels.
-pub(crate) fn popover(app: &mut VectorcraftApp, ui: &mut Ui, opener: &egui::Response) {
+pub(crate) fn popover(app: &mut VectorwaraqApp, ui: &mut Ui, opener: &egui::Response) {
     // The popover's body edits the app, so the open flag is held apart from it for the pass.
     let mut open = app.ui.transform_panel.popover;
     if opener.clicked() {
@@ -706,23 +706,23 @@ pub(crate) fn popover(app: &mut VectorcraftApp, ui: &mut Ui, opener: &egui::Resp
 }
 
 /// Set a boolean preference (through `prefs.set`, as agents do) and return the command's result.
-fn pref(app: &mut VectorcraftApp, key: &str, value: Value) -> Result<Value, String> {
+fn pref(app: &mut VectorwaraqApp, key: &str, value: Value) -> Result<Value, String> {
     app.run("prefs.set", json!({ "key": key, "value": value }))
 }
 
 /// Toggle a boolean preference (through `prefs.set`, as agents do).
-pub fn set_pref(app: &mut VectorcraftApp, key: &str, on: bool) {
+pub fn set_pref(app: &mut VectorwaraqApp, key: &str, on: bool) {
     if let Err(e) = pref(app, key, json!(on)) {
         app.status(e);
     }
 }
 
 /// Show on Shape Creation (`showOnShapeCreation`): after a shape was drawn
-/// ([`vectorcraft_engine::Session::take_shape_drawn`]), the Transform panel shows as Window ›
+/// ([`vectorwaraq_engine::Session::take_shape_drawn`]), the Transform panel shows as Window ›
 /// Transform shows it, unless it can be seen already. In Presentation Mode, or with the option off,
 /// the panels stay as they are. Called once per frame, after the canvas and the dialogs; a frame
 /// that shows the panel asks `ctx` for another, which draws it.
-pub fn show_on_shape_creation(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub fn show_on_shape_creation(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let drawn = app.session.take_shape_drawn();
     if !drawn || !app.session.prefs.show_on_shape_creation || app.ui.screen_mode >= 3 || visible(app, "transform") {
         return;
@@ -735,7 +735,7 @@ pub fn show_on_shape_creation(app: &mut VectorcraftApp, ctx: &egui::Context) {
 
 /// The panel menu's rows: Hide Options, Show on Shape Creation, the flips, what the panel scales and measures, what it
 /// transforms, and Use Registration Point for Symbol.
-pub(crate) fn menu_rows(_app: &VectorcraftApp) -> Vec<PanelRow> {
+pub(crate) fn menu_rows(_app: &VectorwaraqApp) -> Vec<PanelRow> {
     let row = |id: &str| PanelRow::Command(CommandRef::new(id));
     let mut rows = vec![
         row(HIDE_OPTIONS),
@@ -756,7 +756,7 @@ pub(crate) fn menu_rows(_app: &VectorcraftApp) -> Vec<PanelRow> {
 }
 
 /// The menu rows' checks, titles and enabled states for this frame.
-pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
+pub(crate) fn menu_states(app: &VectorwaraqApp, states: &mut CommandStates) {
     let prefs = &app.session.prefs;
     let has = super::selection_len(app) > 0;
     let mut set = |id: &str, state: CommandState| states.set(CommandRef::new(id), state);
@@ -780,7 +780,7 @@ pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
 }
 
 /// Runs the panel menu row `id`; `None` for an id that is not one of its rows. An error is also shown in the status bar.
-pub(crate) fn run(app: &mut VectorcraftApp, id: &str, _params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn run(app: &mut VectorwaraqApp, id: &str, _params: &Value) -> Option<Result<Value, String>> {
     let result = menu_command(app, id)?;
     if let Err(e) = &result {
         app.status(e.clone());
@@ -789,7 +789,7 @@ pub(crate) fn run(app: &mut VectorcraftApp, id: &str, _params: &Value) -> Option
 }
 
 /// The command a menu row runs.
-fn menu_command(app: &mut VectorcraftApp, id: &str) -> Option<Result<Value, String>> {
+fn menu_command(app: &mut VectorwaraqApp, id: &str) -> Option<Result<Value, String>> {
     if let Some((value, _)) = PATTERN_MODES.iter().find(|(_, row)| *row == id) {
         return Some(pref(app, "transformPanelPatterns", json!(value)));
     }

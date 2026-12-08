@@ -1,9 +1,9 @@
 //! A surface's Roughness and Metallic, and the light they reflect.
 //!
-//! The specular light of each light and of the environment is craft-pbr's metallic-roughness BRDF:
+//! The specular light of each light and of the environment is waraq-pbr's metallic-roughness BRDF:
 //! glTF 2.0's Appendix B form with B.3.2's separable Smith visibility (B.3.5,
 //! <https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#metal-brdf-and-dielectric-brdf>) for a
-//! directional light, and the split sum of Karis 2013 over craft-pbr's default studio environment.
+//! directional light, and the split sum of Karis 2013 over waraq-pbr's default studio environment.
 //! Schlick's Fresnel (B.3.4) is linear in the reflectance at normal incidence `f0`, and
 //! `f0 = 0.04 (1 − metallic) + base × metallic`, so the specular light of a paint `base` is
 //! `base × A + B` for two values that do not depend on the paint. [`Lit::paint`] holds the diffuse
@@ -19,7 +19,7 @@
 
 use std::sync::OnceLock;
 
-use craft_pbr::{EnvImage, Limits, Material as Brdf, PrefilterOptions};
+use waraq_pbr::{EnvImage, Limits, Material as Brdf, PrefilterOptions};
 
 use crate::{Revolve, V3};
 
@@ -97,12 +97,12 @@ pub(crate) fn to_eye(eye: Option<f64>, at: V3) -> V3 {
 
 #[cfg(test)]
 thread_local! {
-    /// How many times this thread has evaluated craft-pbr's direct BRDF, for the tests.
+    /// How many times this thread has evaluated waraq-pbr's direct BRDF, for the tests.
     pub(crate) static DIRECT_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 /// The specular light of one light from direction `l` on a surface with normal `n` seen from `v`,
-/// per unit of the light's color and intensity, for `f0` 0 and for `f0` 1 (craft-pbr's
+/// per unit of the light's color and intensity, for `f0` 0 and for `f0` 1 (waraq-pbr's
 /// [`Brdf::try_direct`] with a metal whose base color holds both). 0 for directions that are not
 /// finite.
 fn specular(n: V3, v: V3, l: V3, roughness: f64) -> [f64; 2] {
@@ -110,21 +110,21 @@ fn specular(n: V3, v: V3, l: V3, roughness: f64) -> [f64; 2] {
     DIRECT_CALLS.with(|c| c.set(c.get() + 1));
     let f = |p: V3| [p.0 as f32, p.1 as f32, p.2 as f32];
     let Ok(metal) = Brdf::try_new([0.0, 1.0, 0.0], 1.0, roughness as f32) else { return [0.0; 2] };
-    let metal = metal.with_visibility(craft_pbr::Visibility::SmithSeparable);
+    let metal = metal.with_visibility(waraq_pbr::Visibility::SmithSeparable);
     match metal.try_direct(f(n), f(v), f(l)) {
         Ok([zero, one, _]) if zero.is_finite() && one.is_finite() => [f64::from(zero).max(0.0), f64::from(one).max(f64::from(zero))],
         _ => [0.0; 2],
     }
 }
 
-/// craft-pbr's default studio environment, GGX-prefiltered once per process into its six
+/// waraq-pbr's default studio environment, GGX-prefiltered once per process into its six
 /// roughness levels; `None` when it could not be built.
 fn environment() -> Option<&'static [EnvImage]> {
     static CHAIN: OnceLock<Option<Vec<EnvImage>>> = OnceLock::new();
     CHAIN
         .get_or_init(|| {
-            let env = craft_pbr::default_environment().ok()?;
-            craft_pbr::try_prefilter(&env, &PrefilterOptions::default(), &Limits::default()).ok()
+            let env = waraq_pbr::default_environment().ok()?;
+            waraq_pbr::try_prefilter(&env, &PrefilterOptions::default(), &Limits::default()).ok()
         })
         .as_deref()
 }
@@ -174,7 +174,7 @@ pub(crate) fn lit(o: &Revolve, n: V3, v: V3, legacy: V3) -> Lit {
     }
     let n_v = n.dot(v);
     let reflected = V3(2.0 * n_v * n.0 - v.0, 2.0 * n_v * n.1 - v.1, 2.0 * n_v * n.2 - v.2).unit();
-    if let (Ok([scale, bias]), true) = (craft_pbr::try_environment_brdf(n_v as f32, roughness as f32), reflected.dot(reflected) > 0.5) {
+    if let (Ok([scale, bias]), true) = (waraq_pbr::try_environment_brdf(n_v as f32, roughness as f32), reflected.dot(reflected) > 0.5) {
         let (scale, bias) = (f64::from(scale), f64::from(bias));
         let radiance = environment_light(reflected, roughness);
         for c in 0..3 {
@@ -190,7 +190,7 @@ pub(crate) fn lit(o: &Revolve, n: V3, v: V3, legacy: V3) -> Lit {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vectorcraft_geom::{Rect, Shape};
+    use vectorwaraq_geom::{Rect, Shape};
 
     /// One white light of intensity 1 from `l`, no softness and no ambient (so no environment), in
     /// `material`.
@@ -210,8 +210,8 @@ mod tests {
         assert!(!Material::new(0.99, 0.0).is_some_and(Material::is_default));
     }
 
-    /// The paint scale and the screened light split craft-pbr's direct BRDF exactly: for any base
-    /// color, `base × paint + over` is craft-pbr's whole result for a dielectric and for a metal.
+    /// The paint scale and the screened light split waraq-pbr's direct BRDF exactly: for any base
+    /// color, `base × paint + over` is waraq-pbr's whole result for a dielectric and for a metal.
     #[test]
     fn the_paint_and_its_highlight_add_up_to_the_brdf() {
         let (n, v) = (V3(0.0, 0.0, 1.0), V3(0.3, -0.2, 0.93).unit());
@@ -221,7 +221,7 @@ mod tests {
             let lit = lit(&one_light(material), n, v, l);
             for base in [[0.8f32, 0.2, 0.1], [0.1, 0.5, 0.9], [1.0, 1.0, 1.0]] {
                 let Ok(brdf) = Brdf::try_new(base, metallic as f32, roughness as f32) else { panic!("material") };
-                let brdf = brdf.with_visibility(craft_pbr::Visibility::SmithSeparable);
+                let brdf = brdf.with_visibility(waraq_pbr::Visibility::SmithSeparable);
                 let f = |p: V3| [p.0 as f32, p.1 as f32, p.2 as f32];
                 let Ok(want) = brdf.try_direct(f(n), f(v), f(l)) else { panic!("brdf") };
                 for c in 0..3 {
@@ -298,7 +298,7 @@ mod tests {
             assert!((dielectric.over[c] - 0.04 * lobe).abs() < 1e-6, "{dielectric:?} {metal:?}");
             assert!(metal.over[c].abs() < 1e-6, "a metal's highlight is its paint: {metal:?}");
         }
-        // D V π at α = 0.25, with V from craft-pbr's visibility, falls as roughness rises.
+        // D V π at α = 0.25, with V from waraq-pbr's visibility, falls as roughness rises.
         let Some(rough) = Material::new(0.9, 1.0) else { panic!("material") };
         assert!(lit(&one_light(rough), n, n, n).paint[0] < lobe);
     }
@@ -322,12 +322,12 @@ mod tests {
         assert!(lit.paint.iter().all(|c| *c > 0.0 && c.is_finite()), "{lit:?}");
     }
 
-    fn square() -> vectorcraft_geom::PathData {
-        vectorcraft_geom::PathData::from_bezpath(&Rect::new(0.0, 0.0, 40.0, 80.0).to_path(0.1))
+    fn square() -> vectorwaraq_geom::PathData {
+        vectorwaraq_geom::PathData::from_bezpath(&Rect::new(0.0, 0.0, 40.0, 80.0).to_path(0.1))
     }
 
     /// Revolve's faces with the default material are those of the shading without materials: no
-    /// highlight, and craft-pbr is not called.
+    /// highlight, and waraq-pbr is not called.
     #[test]
     fn the_default_material_shades_as_before_and_calls_no_brdf() {
         DIRECT_CALLS.with(|c| c.set(0));

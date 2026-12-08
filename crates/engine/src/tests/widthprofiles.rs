@@ -2,7 +2,7 @@
 //! next to the built-in ones, applied by name with `stroke.set {profile}`.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::WidthProfile;
+use vectorwaraq_doc::WidthProfile;
 
 use crate::*;
 
@@ -166,7 +166,7 @@ fn rename_renames_a_saved_profile_in_place_and_refuses_bad_names() {
 #[test]
 fn rename_refuses_a_case_change_onto_another_saved_profile() {
     let (mut s, _) = session_with_line();
-    let saved = |name: &str, w: f64| vectorcraft_doc::SavedProfile {
+    let saved = |name: &str, w: f64| vectorwaraq_doc::SavedProfile {
         name: name.into(),
         profile: WidthProfile { points: vec![(0.0, w, w), (1.0, 1.0, 1.0)] },
     };

@@ -1,13 +1,13 @@
-use craft::ui::contract::Role;
+use waraq::ui::contract::Role;
 use egui::{Key, Modifiers};
-use vectorcraft_doc::Unit;
+use vectorwaraq_doc::Unit;
 
 use super::*;
 use crate::tests::panel_harness::Panel;
 
 /// An app with a new document holding two shapes made by `cmd` with `a` and `b`, and their ids.
-fn two(cmd: &str, a: Value, b: Value) -> (VectorcraftApp, Value, Value) {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+fn two(cmd: &str, a: Value, b: Value) -> (VectorwaraqApp, Value, Value) {
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
     let a = app.run(cmd, a).unwrap()["id"].clone();
     let b = app.run(cmd, b).unwrap()["id"].clone();
@@ -17,8 +17,8 @@ fn two(cmd: &str, a: Value, b: Value) -> (VectorcraftApp, Value, Value) {
 /// Selects `a`, types "3+" into field `name` drawn by `draw`, selects `b`, then types "7" and Enter. Returns the
 /// field's value just after `b` is selected, after the Enter, and with `a` selected again.
 fn type_across_a_selection_change(
-    app: VectorcraftApp,
-    draw: fn(&mut VectorcraftApp, &mut Ui),
+    app: VectorwaraqApp,
+    draw: fn(&mut VectorwaraqApp, &mut Ui),
     a: &Value,
     b: &Value,
     name: &str,
@@ -44,7 +44,7 @@ fn type_across_a_selection_change(
 /// Checks that a value typed into field `name` for `a` and not finished is dropped when `b`, which shows `shown`
 /// there as `a` does, is selected: the field shows `shown`, "7" and Enter then give `b` 7 (`seven`), not 3+7, and
 /// `a` keeps `shown`.
-fn check_field(app: VectorcraftApp, draw: fn(&mut VectorcraftApp, &mut Ui), a: &Value, b: &Value, name: &str, shown: &str, seven: &str) {
+fn check_field(app: VectorwaraqApp, draw: fn(&mut VectorwaraqApp, &mut Ui), a: &Value, b: &Value, name: &str, shown: &str, seven: &str) {
     let (switched, after, first) = type_across_a_selection_change(app, draw, a, b, name);
     assert_eq!(switched.as_deref(), Some(shown), "{name}: the field shows the newly selected shape's value");
     assert_eq!(after.as_deref(), Some(seven), "{name}: the newly selected shape takes 7, not the unfinished 3+ and 7");
@@ -55,19 +55,19 @@ fn pt(v: f64) -> String {
     Unit::Points.format(v)
 }
 
-fn rectangles() -> (VectorcraftApp, Value, Value) {
+fn rectangles() -> (VectorwaraqApp, Value, Value) {
     two("shape.rectangle", json!({"x": 0, "y": 0, "width": 30, "height": 30}), json!({"x": 100, "y": 0, "width": 30, "height": 30}))
 }
 
-fn polygons() -> (VectorcraftApp, Value, Value) {
+fn polygons() -> (VectorwaraqApp, Value, Value) {
     two("shape.polygon", json!({"cx": 60, "cy": 60, "radius": 40, "sides": 5}), json!({"cx": 200, "cy": 60, "radius": 40, "sides": 5}))
 }
 
-fn ellipses() -> (VectorcraftApp, Value, Value) {
+fn ellipses() -> (VectorwaraqApp, Value, Value) {
     two("shape.ellipse", json!({"x": 0, "y": 0, "width": 40, "height": 30}), json!({"x": 100, "y": 0, "width": 40, "height": 30}))
 }
 
-fn lines() -> (VectorcraftApp, Value, Value) {
+fn lines() -> (VectorwaraqApp, Value, Value) {
     two("shape.line", json!({"x1": 20, "y1": 20, "x2": 120, "y2": 20}), json!({"x1": 20, "y1": 200, "x2": 120, "y2": 200}))
 }
 
@@ -100,7 +100,7 @@ fn an_unfinished_polygon_angle_radius_or_side_length_does_not_reach_another_poly
 /// that shape is selected, so it does not reach an object it was not typed for.
 #[test]
 fn an_unfinished_angle_does_not_reach_a_shape_that_takes_an_undone_shapes_id() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
     let rect = app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 30, "height": 30})).unwrap()["id"].clone();
     app.run("select.set", json!({"ids": [rect]})).unwrap();
@@ -124,7 +124,7 @@ fn an_unfinished_angle_does_not_reach_a_shape_that_takes_an_undone_shapes_id() {
 /// dropped when that shape is selected.
 #[test]
 fn an_unfinished_angle_does_not_reach_a_shape_that_takes_a_canceled_groups_shapes_id() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
     app.run("edit.undoGroup.begin", json!({})).unwrap();
     let rect = app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 30, "height": 30})).unwrap()["id"].clone();
@@ -148,8 +148,8 @@ fn an_unfinished_angle_does_not_reach_a_shape_that_takes_a_canceled_groups_shape
 /// A canceled interaction removes the shape its preview made and a Corner Radius value was typed for, and a new shape
 /// made by `cmd` with `args` takes its node ID. The value is dropped when that shape is selected in the panel `draw`
 /// draws.
-fn check_corner_radius_after_a_canceled_preview(draw: fn(&mut VectorcraftApp, &mut Ui), cmd: &str, args: Value, panel: &str) {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+fn check_corner_radius_after_a_canceled_preview(draw: fn(&mut VectorwaraqApp, &mut Ui), cmd: &str, args: Value, panel: &str) {
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
     app.session.begin_interaction("Shape").unwrap();
     let first = app.session.preview(cmd, &args).unwrap()["id"].clone();
@@ -201,7 +201,7 @@ fn an_unfinished_polygon_corner_radius_in_the_properties_panel_does_not_reach_a_
 /// was typed for, and a new shape can take the copy's node ID. The value is dropped when that shape is selected.
 #[test]
 fn an_unfinished_angle_does_not_reach_a_shape_that_takes_an_unchanged_symbol_copys_id() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 30, "height": 30})).unwrap();
     app.run("symbol.new", json!({"name": "Box"})).unwrap();
@@ -229,7 +229,7 @@ fn an_unfinished_angle_does_not_reach_a_shape_that_takes_an_unchanged_symbol_cop
 /// shape's node ID. The value is dropped when that shape is selected.
 #[test]
 fn an_unfinished_angle_does_not_reach_a_shape_that_takes_a_canceled_previews_shapes_id() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
     app.session.begin_interaction("Rectangle").unwrap();
     let previewed = app.session.preview("shape.rectangle", &json!({"x": 0, "y": 0, "width": 30, "height": 30})).unwrap()["id"].clone();
@@ -255,7 +255,7 @@ fn an_unfinished_angle_does_not_reach_a_shape_that_takes_a_canceled_previews_sha
 /// The replacement rectangle takes the next angle typed into the field.
 #[test]
 fn an_unfinished_angle_does_not_reach_a_replacement_preview_that_reuses_a_discarded_shapes_id() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
     app.session.begin_interaction("Rectangle").unwrap();
     let previewed = app.session.preview("shape.rectangle", &json!({"x": 0, "y": 0, "width": 30, "height": 30})).unwrap()["id"].clone();
@@ -314,7 +314,7 @@ fn an_unfinished_line_length_or_angle_does_not_reach_another_line() {
 /// another document becomes active, even where the selection has the same ids and the same angle.
 #[test]
 fn an_unfinished_angle_is_dropped_by_file_revert_or_another_document() {
-    type Change = fn(&mut VectorcraftApp);
+    type Change = fn(&mut VectorwaraqApp);
     let changes: [(&str, Change); 2] = [
         ("File Revert", |app| {
             // The same content again, with the same rectangle selected after it.
@@ -336,7 +336,7 @@ fn an_unfinished_angle_is_dropped_by_file_revert_or_another_document() {
         (angles.collect(), docs.iter().position(|st| Some(st.uid) == active))
     };
     for (change, apply) in changes {
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         for _ in 0..2 {
             app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
             let id = app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 30, "height": 30})).unwrap()["id"].clone();
@@ -384,7 +384,7 @@ fn a_value_typed_with_the_same_selection_is_kept_across_frames() {
 /// An unfinished Sides value is dropped when selecting the star first replaces Sides with Points.
 #[test]
 fn an_unfinished_sides_count_does_not_reach_a_star_selected_first() {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
     let polygon = app.run("shape.polygon", json!({"cx": 60, "cy": 60, "radius": 40, "sides": 5})).unwrap()["id"].clone();
     let star = app.run("shape.star", json!({"cx": 200, "cy": 60, "radius1": 40, "radius2": 20, "points": 5})).unwrap()["id"].clone();

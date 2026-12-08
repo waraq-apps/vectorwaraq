@@ -16,25 +16,25 @@
 
 use std::ops::RangeInclusive;
 
-use craft::theme::variant::Tone; // PLAN: vectorcraft-ui-egui's manifest needs the `craft` facade dependency; `craft_ui` does not re-export `Tone`.
-use craft::ui::buttons::Button;
-use craft::ui::choice::{Checkbox, Radio, RadioGroup};
-use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, FieldRefusal, HeldAnswer, StackDialog, dialog_id};
-use craft::ui::display::Text;
-use craft::ui::form::Field;
-use craft::ui::layout_components::Row;
-use craft::ui::notices::Notice;
-use craft::ui::patterns::form_dialogs::FormDialog;
-use craft::ui::runtime::env::{Env, Label, LengthUnits};
-use craft::ui::runtime::overlay::CloseReason;
-use craft::ui::sections::GroupBox;
-use craft::ui::text::{NumberField, StepArrows};
+use waraq::theme::variant::Tone; // PLAN: vectorwaraq-ui-egui's manifest needs the `waraq` facade dependency; `waraq_ui` does not re-export `Tone`.
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::{Checkbox, Radio, RadioGroup};
+use waraq::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, FieldRefusal, HeldAnswer, StackDialog, dialog_id};
+use waraq::ui::display::Text;
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::Row;
+use waraq::ui::notices::Notice;
+use waraq::ui::patterns::form_dialogs::FormDialog;
+use waraq::ui::runtime::env::{Env, Label, LengthUnits};
+use waraq::ui::runtime::overlay::CloseReason;
+use waraq::ui::sections::GroupBox;
+use waraq::ui::text::{NumberField, StepArrows};
 use egui::{Context, Ui};
 use serde_json::{Value, json};
-use vectorcraft_doc::{NodeId, NodeKind};
+use vectorwaraq_doc::{NodeId, NodeKind};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The dialog kind of Create Object Mosaic.
 pub const KIND: &str = "objectMosaic";
@@ -138,7 +138,7 @@ struct MosaicSource {
 }
 
 impl MosaicSource {
-    fn size(self, app: &VectorcraftApp) -> Result<(f64, f64), String> {
+    fn size(self, app: &VectorwaraqApp) -> Result<(f64, f64), String> {
         let st = app
             .session
             .active()
@@ -159,7 +159,7 @@ impl MosaicSource {
 }
 
 /// The first selected image and its size in points, as the mosaic command reads them.
-fn selected_image(app: &VectorcraftApp) -> Option<(MosaicSource, (f64, f64))> {
+fn selected_image(app: &VectorwaraqApp) -> Option<(MosaicSource, (f64, f64))> {
     let st = app.session.active()?;
     let node = st.selection.objects.iter().filter_map(|id| st.doc.node(*id)).find(|n| matches!(n.kind, NodeKind::Image(_)))?;
     let b = node.geometric_bounds()?;
@@ -170,12 +170,12 @@ fn selected_image(app: &VectorcraftApp) -> Option<(MosaicSource, (f64, f64))> {
 /// a caller's `object.createObjectMosaic` params, its Use Ratio applied to the counts) and the
 /// command's defaults for the rest. With no image selected, or with params the command refuses,
 /// nothing opens and the error says why.
-pub fn open(app: &mut VectorcraftApp, given: &Value) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp, given: &Value) -> Result<Value, String> {
     let Some((source, (w, h))) = selected_image(app) else { return Err(NO_IMAGE.into()) };
     let none = json!({});
     let given = if given.is_null() { &none } else { given };
     app.session.check_params(COMMAND, given).map_err(|e| e.to_string())?;
-    let (cols, rows) = vectorcraft_engine::cmd::mosaic_counts(&app.session, given).map_err(|e| e.to_string())?;
+    let (cols, rows) = vectorwaraq_engine::cmd::mosaic_counts(&app.session, given).map_err(|e| e.to_string())?;
     let n = |key: &str, d: f64| given.get(key).and_then(Value::as_f64).unwrap_or(d);
     let b = |key: &str| given.get(key).and_then(Value::as_bool).unwrap_or(false);
     let pct = b("percentages");
@@ -210,7 +210,7 @@ pub fn open(app: &mut VectorcraftApp, given: &Value) -> Result<Value, String> {
 
 /// Pushes the opening image's current size and length units into the open dialog. A frame runs
 /// it before the dialogs, and `ui.dialog.*` before each method.
-pub(crate) fn sync(app: &mut VectorcraftApp) {
+pub(crate) fn sync(app: &mut VectorwaraqApp) {
     let Some(dialogs) = app.dialogs() else { return };
     let selected = selected_image(app);
     let lengths = crate::canvas::general_lengths(app);
@@ -237,7 +237,7 @@ enum Work {
 
 /// Runs what the open dialog asked of the app, outside the host's lock: Use Ratio's counts, and the
 /// held OK, whose command may refuse (the dialog then stays open with the reason).
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &Context) {
     let Some(dialogs) = app.dialogs() else { return };
     let work = dialogs.with(|host| {
         // Nothing reads the unit answer of a closed dialog.
@@ -257,7 +257,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &Context) {
                 follow_ratio(&mut values, image);
                 let mut p = params(&values, image);
                 p["useRatio"] = json!(values.side.key());
-                vectorcraft_engine::cmd::mosaic_counts(&app.session, &p).map_err(|e| e.to_string())
+                vectorwaraq_engine::cmd::mosaic_counts(&app.session, &p).map_err(|e| e.to_string())
             });
             dialogs.with(|host| {
                 let Some(dialog) = host.get_mut::<ObjectMosaicDialog>() else { return };
@@ -419,7 +419,7 @@ fn params(m: &Mosaic, image: (f64, f64)) -> Value {
 /// A number or a length text (`"2 cm"`) in points; `None` for anything else, and for a non-finite number.
 fn points(value: &Value) -> Option<f64> {
     let v = match value {
-        Value::String(s) => vectorcraft_doc::Unit::Points.parse(s)?,
+        Value::String(s) => vectorwaraq_doc::Unit::Points.parse(s)?,
         other => other.as_f64()?,
     };
     v.is_finite().then_some(v)
@@ -566,7 +566,7 @@ impl StackDialog for ObjectMosaicDialog {
         None
     }
 
-    fn held_state(&self) -> Option<craft::ui::dialog::HeldOk> {
+    fn held_state(&self) -> Option<waraq::ui::dialog::HeldOk> {
         self.held.state()
     }
 
@@ -638,17 +638,17 @@ impl StackDialog for ObjectMosaicDialog {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft::ui::dialog::HeldOk;
-    use vectorcraft_engine::Session;
+    use waraq::ui::dialog::HeldOk;
+    use vectorwaraq_engine::Session;
 
     /// An app with a 100 × 50 pt embedded image selected.
-    fn app_with_image() -> VectorcraftApp {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    fn app_with_image() -> VectorwaraqApp {
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         add_image(&mut app);
         app
     }
 
-    fn add_image(app: &mut VectorcraftApp) {
+    fn add_image(app: &mut VectorwaraqApp) {
         app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
         app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 100, "height": 50})).unwrap();
         app.run("paint.setStroke", json!({"none": true})).unwrap();
@@ -656,7 +656,7 @@ mod tests {
     }
 
     /// The mosaic group's size and tile count.
-    fn mosaic(app: &VectorcraftApp) -> Option<(f64, f64, usize)> {
+    fn mosaic(app: &VectorwaraqApp) -> Option<(f64, f64, usize)> {
         let mut found = None;
         app.session.active()?.doc.walk(|n| {
             if n.name.as_deref() == Some("Object Mosaic") {
@@ -667,40 +667,40 @@ mod tests {
         found
     }
 
-    fn open_from_menu(app: &mut VectorcraftApp) {
+    fn open_from_menu(app: &mut VectorwaraqApp) {
         let entry = crate::menus::menu_entries(app).into_iter().find(|e| e.label == "Create Object Mosaic…").expect("menu item");
         let (cmd, params) = crate::menus::click_target(&entry.label, entry.command.as_deref().unwrap(), &entry.params);
         crate::menus::invoke(app, &cmd, params);
     }
 
     /// Runs `f` on the open dialog, `None` when none is open. // PLAN: the sheet's `dialog(app) -> &mut ObjectMosaicDialog` cannot outlive the host's lock.
-    fn with_dialog<R>(app: &mut VectorcraftApp, f: impl FnOnce(&mut ObjectMosaicDialog) -> R) -> Option<R> {
+    fn with_dialog<R>(app: &mut VectorwaraqApp, f: impl FnOnce(&mut ObjectMosaicDialog) -> R) -> Option<R> {
         app.dialogs()?.with(|host| host.get_mut::<ObjectMosaicDialog>().map(f))
     }
 
-    fn is_open(app: &mut VectorcraftApp) -> bool {
+    fn is_open(app: &mut VectorwaraqApp) -> bool {
         with_dialog(app, |_| ()).is_some()
     }
 
     /// The open dialog's fields.
-    fn fields(app: &mut VectorcraftApp) -> Value {
+    fn fields(app: &mut VectorwaraqApp) -> Value {
         with_dialog(app, |d| d.json_fields()).flatten().expect("an open dialog")
     }
 
-    fn number_of(app: &mut VectorcraftApp, key: &str) -> f64 {
+    fn number_of(app: &mut VectorwaraqApp, key: &str) -> f64 {
         fields(app)[key].as_f64().unwrap()
     }
 
     /// `ui.dialog.set` on the open dialog.
-    fn set(app: &mut VectorcraftApp, field: &str, value: Value) -> Result<(), String> {
+    fn set(app: &mut VectorwaraqApp, field: &str, value: Value) -> Result<(), String> {
         let ctx = crate::testing::ui_context();
         app.dialogs().expect("a window").with(|host| host.set_json_field(&ctx, dialog_id(KIND), field, value))
     }
 
     /// OK as a click: the dialog files its answer, the app runs the command, and an accepted answer closes the dialog.
-    fn ok(app: &mut VectorcraftApp) {
+    fn ok(app: &mut VectorwaraqApp) {
         let ctx = crate::testing::ui_context();
-        let confirm = |app: &mut VectorcraftApp| {
+        let confirm = |app: &mut VectorwaraqApp| {
             app.dialogs().expect("a window").with(|host| host.confirm_by_id(&ctx, dialog_id(KIND)));
         };
         confirm(app);
@@ -710,7 +710,7 @@ mod tests {
         }
     }
 
-    fn select_image(app: &mut VectorcraftApp) {
+    fn select_image(app: &mut VectorwaraqApp) {
         let id = image_id(app);
         app.run("select.set", json!({"ids": [id]})).unwrap();
     }
@@ -863,9 +863,9 @@ mod tests {
     #[test]
     fn percentages_convert_against_the_image_scaled_while_the_dialog_is_open() {
         let ctx = crate::testing::ui_context();
-        let control = |app: &mut VectorcraftApp, field: &str, value: Value| {
-            let (req, _) = craft::automation::ControlRequest::new("ui.dialog.set", json!({"field": field, "value": value}));
-            let craft::automation::Reply::Done(r) = crate::control::handle(app, &ctx, &req) else { panic!("expected an immediate reply") };
+        let control = |app: &mut VectorwaraqApp, field: &str, value: Value| {
+            let (req, _) = waraq::automation::ControlRequest::new("ui.dialog.set", json!({"field": field, "value": value}));
+            let waraq::automation::Reply::Done(r) = crate::control::handle(app, &ctx, &req) else { panic!("expected an immediate reply") };
             r
         };
         let mut app = app_with_image();
@@ -923,7 +923,7 @@ mod tests {
     }
 
     /// The id of the image in the document.
-    fn image_id(app: &VectorcraftApp) -> u64 {
+    fn image_id(app: &VectorwaraqApp) -> u64 {
         let mut id = None;
         app.session.active().unwrap().doc.walk(|n| {
             if matches!(n.kind, NodeKind::Image(_)) {
@@ -966,10 +966,10 @@ mod tests {
     fn held_mosaic_does_not_delete_a_raster_restored_by_revert() {
         let mut app = app_with_image();
         let source = image_id(&app);
-        let dir = vectorcraft_testkit::TempDir::new("mosaic-revert");
+        let dir = vectorwaraq_testkit::TempDir::new("mosaic-revert");
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
         app.run("object.move", json!({"dx": 10, "dy": 0})).unwrap();
         open(&mut app, &json!({"columns": 2, "rows": 2, "deleteRaster": true})).unwrap();
         app.run("file.revert", json!({"confirmed": true})).unwrap();
@@ -1012,12 +1012,12 @@ mod tests {
     }
 
     /// The warning in the dialog's notice: a held refusal, or a refused Use Ratio's note.
-    fn warning(app: &mut VectorcraftApp) -> Option<String> {
+    fn warning(app: &mut VectorwaraqApp) -> Option<String> {
         with_dialog(app, |d| d.note.clone().or_else(|| d.held.refusal().map(|(reason, _)| reason.clone())).map(|l| l.as_str().to_owned())).flatten()
     }
 
     /// Use Ratio as a click: the dialog asks, and the app works out the counts.
-    fn use_ratio(app: &mut VectorcraftApp) {
+    fn use_ratio(app: &mut VectorwaraqApp) {
         with_dialog(app, |d| d.use_ratio = true).expect("an open dialog");
         crate::dialogs::host::pump(app, &crate::testing::ui_context());
     }

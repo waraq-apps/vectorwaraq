@@ -10,8 +10,8 @@
 mod tests;
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{OrientedBox, Unit, arithmetic_signs, finite_in_every_unit};
-use vectorcraft_render::effects;
+use vectorwaraq_doc::{OrientedBox, Unit, arithmetic_signs, finite_in_every_unit};
+use vectorwaraq_render::effects;
 
 use super::super::{CommandSpec, always, bad, cmd, has_selection};
 use crate::{Result, Session};

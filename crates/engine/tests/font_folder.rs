@@ -1,4 +1,4 @@
-//! VectorCraft's own Fonts folder: a missing font's file, found in a folder, is copied into it
+//! VectorWaraq's own Fonts folder: a missing font's file, found in a folder, is copied into it
 //! without replacing a file there, and type set in the font redraws in it. One test in its own
 //! process, so the process-wide font database and Fonts folder start fresh, as when the app starts.
 // Integration tests: unwrapping and panicking on failure is fine here, unlike in shipped code (AGENTS.md › Robustness).
@@ -7,8 +7,8 @@
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
-use vectorcraft_engine::cmd::findfiles::{Rules, plain};
+use vectorwaraq_engine::Session;
+use vectorwaraq_engine::cmd::findfiles::{Rules, plain};
 
 /// How long the test waits for a search to end. The wait only ends the test if the search never
 /// ends. A machine busy with other builds can hold a walker for seconds. It is shorter than a search's
@@ -29,14 +29,14 @@ fn finished(s: &mut Session) -> Value {
 
 #[test]
 fn a_found_font_is_copied_without_replacing_a_file_and_its_type_redraws() {
-    let dir = vectorcraft_testkit::TempDir::new("font-folder");
+    let dir = vectorwaraq_testkit::TempDir::new("font-folder");
     std::fs::create_dir_all(dir.join("Downloads/Deep")).unwrap();
     let root = plain(std::fs::canonicalize(&*dir).unwrap());
     let fonts = root.join("App Fonts");
-    vectorcraft_text::set_app_font_dir(fonts.clone());
-    assert!(vectorcraft_text::system_font_dirs().contains(&fonts));
+    vectorwaraq_text::set_app_font_dir(fonts.clone());
+    assert!(vectorwaraq_text::system_font_dirs().contains(&fonts));
     let file = root.join("Downloads").join("Deep").join("Findme.otf");
-    std::fs::write(&file, vectorcraft_testkit::fonts::renamed("Findme Sans 3")).unwrap();
+    std::fs::write(&file, vectorwaraq_testkit::fonts::renamed("Findme Sans 3")).unwrap();
     let serif = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/fonts/SourceSerif4-Regular.ttf");
     std::fs::copy(serif, root.join("other.ttf")).unwrap();
 
@@ -72,8 +72,8 @@ fn a_found_font_is_copied_without_replacing_a_file_and_its_type_redraws() {
 
     // A caller whose read roots hold the file but not the Fonts folder: the file is kept, and the
     // reply names the copy by its file name only, without the folder.
-    let downloads = vectorcraft_engine::file_access::AutomationRoots::new(&[&root.join("Downloads")], &[]).unwrap();
-    let r = vectorcraft_engine::file_access::confine(downloads.as_ref(), || s.execute("text.addFontFiles", &json!({"files": [file]}))).unwrap();
+    let downloads = vectorwaraq_engine::file_access::AutomationRoots::new(&[&root.join("Downloads")], &[]).unwrap();
+    let r = vectorwaraq_engine::file_access::confine(downloads.as_ref(), || s.execute("text.addFontFiles", &json!({"files": [file]}))).unwrap();
     assert_eq!((&r["folder"], &r["kept"]), (&Value::Null, &json!([{"from": file, "to": "Findme 2.otf"}])), "{r}");
     assert!(!r.to_string().contains("App Fonts"), "{r}");
 

@@ -3,7 +3,7 @@
 //! (<https://helpx.adobe.com/illustrator/desktop/add-and-import-files/import-from-other-apps/photoshop-import-options.html>)
 //! keeps as much of the layer structure as it can, merges the layers of a clipping mask into one
 //! layer, and discards hidden layers that need merging; the rest of what this module does is
-//! VectorCraft's own. Read from the layer records of the public PSD file format specification
+//! VectorWaraq's own. Read from the layer records of the public PSD file format specification
 //! (<https://www.adobe.com/devnet-apps/photoshop/fileformatashtml/>).
 //!
 //! Each layer becomes a layer of the document, with the layer's name, visibility, opacity and blend
@@ -20,7 +20,7 @@
 //! Layers clipped to the layer below them are merged into it as one image (named after them all,
 //! joined with " + "), shown where the layer below has pixels. Layers clipped to an adjustment
 //! layer, or to a fill layer drawn over the whole canvas, show over the whole canvas. A layer in a
-//! blend mode VectorCraft doesn't have (Dissolve, Linear Burn, Linear Dodge, Vivid Light, Linear
+//! blend mode VectorWaraq doesn't have (Dissolve, Linear Burn, Linear Dodge, Vivid Light, Linear
 //! Light, Pin Light, Hard Mix, Subtract, Divide, Darker Color, Lighter Color) is merged with the
 //! layers below it in its group. A Dissolve layer's partly transparent pixels are merged as opaque
 //! or transparent, opaque at the share of its pixels their transparency gives, in a fixed pattern
@@ -31,14 +31,14 @@
 //! when it and the visible layers below it are in the Normal mode. When a merge's canvases would need more
 //! memory than allowed, the layer comes in alone: in the Normal mode, unclipped, or without its
 //! knockout. Hidden layers are left out unless `hidden` asks for them. A hidden layer that would need
-//! a merge (one in a mode VectorCraft lacks, one with a knockout in a group that changes the layers
+//! a merge (one in a mode VectorWaraq lacks, one with a knockout in a group that changes the layers
 //! below it, one that layers are clipped to, one clipped to another, an Invert, Threshold or
 //! Posterize adjustment layer, or one below a merged layer) is always left out, with the layers
 //! clipped to it.
 //!
 //! An Invert, Threshold or Posterize adjustment layer, as the import option describes for
 //! adjustment layers, is merged with the visible layers below it in its group, which it changes;
-//! clipped to a layer, it changes only the layers merged into that one. The rules are VectorCraft's
+//! clipped to a layer, it changes only the layers merged into that one. The rules are VectorWaraq's
 //! own: each color channel is taken as an 8-bit value of the sRGB color the layers are drawn in,
 //! Invert turns `v` into `255 − v`, Threshold makes a pixel white when the luminance of its color
 //! (Rec. 709 weights on linear sRGB, encoded back to 0..255) is above the level and black
@@ -75,11 +75,11 @@ use std::sync::Arc;
 
 use image::RgbaImage;
 use serde_json::{Value, json};
-use vectorcraft_color::BlendMode;
-use vectorcraft_color::blend::{blend_rgb, composite};
-use vectorcraft_color::cms::{Lab, lab::lab_to_srgb};
-use vectorcraft_doc::{Document, ImageObject, LAYER_COLORS, LayerColor, Node, NodeKind, OpacityMask};
-use vectorcraft_geom::Affine;
+use vectorwaraq_color::BlendMode;
+use vectorwaraq_color::blend::{blend_rgb, composite};
+use vectorwaraq_color::cms::{Lab, lab::lab_to_srgb};
+use vectorwaraq_doc::{Document, ImageObject, LAYER_COLORS, LayerColor, Node, NodeKind, OpacityMask};
+use vectorwaraq_geom::Affine;
 
 use super::load::{RasterImage, as_png};
 use super::psdread::{Header, Reader, byte, header, layer_channel, layer_info, long_key, row_bytes, sample, to_rgb};
@@ -116,7 +116,7 @@ enum Blend {
     Mode(BlendMode),
     /// A group's Pass Through.
     Pass,
-    /// A mode VectorCraft doesn't have: the layer is merged with the layers below it.
+    /// A mode VectorWaraq doesn't have: the layer is merged with the layers below it.
     Other(Other),
 }
 
@@ -258,7 +258,7 @@ impl Adjust {
     /// above the level is white, at or below it black. Posterize maps a value to the nearest of
     /// its levels `k × 255 / (n − 1)`, the higher one on a tie.
     fn apply(self, rgb: [f32; 3]) -> [f32; 3] {
-        use vectorcraft_color::cms::lab::{linear_to_srgb, srgb_to_linear};
+        use vectorwaraq_color::cms::lab::{linear_to_srgb, srgb_to_linear};
         let v = rgb.map(byte);
         match self {
             Adjust::Invert => v.map(|v| f32::from(255 - v) / 255.0),
@@ -665,7 +665,7 @@ impl Canvas {
     }
 }
 
-/// The blend function of a mode VectorCraft doesn't have, on straight RGB.
+/// The blend function of a mode VectorWaraq doesn't have, on straight RGB.
 fn blend_other(mode: Other, b: [f32; 3], s: [f32; 3]) -> [f32; 3] {
     let each = |f: fn(f32, f32) -> f32| [0, 1, 2].map(|i| f(b[i].clamp(0.0, 1.0), s[i].clamp(0.0, 1.0)).clamp(0.0, 1.0));
     // Darker and Lighter Color compare the total of the channel values.
@@ -704,7 +704,7 @@ fn blend_other(mode: Other, b: [f32; 3], s: [f32; 3]) -> [f32; 3] {
 }
 
 /// Source-over compositing of straight `s` onto straight `b` in `mode`, as
-/// [`vectorcraft_color::blend::composite`] does for the modes it has.
+/// [`vectorwaraq_color::blend::composite`] does for the modes it has.
 fn over(mode: Blend, b: [f32; 4], s: [f32; 4]) -> [f32; 4] {
     let other = match mode {
         Blend::Mode(m) => return composite(m, b, s),
@@ -739,7 +739,7 @@ struct Unit<'i> {
 }
 
 impl Unit<'_> {
-    /// Is it what a merge of layers in modes VectorCraft lacks made: one image, visible, at full
+    /// Is it what a merge of layers in modes VectorWaraq lacks made: one image, visible, at full
     /// opacity in the Normal mode, without a mask?
     fn is_merge(&self) -> bool {
         matches!(self.body, Body::Merged(_))
@@ -1336,7 +1336,7 @@ impl<F: Fn([f32; 4]) -> [f32; 3]> Builder<'_, F> {
         Ok(())
     }
 
-    /// What `items` (a layer list, bottom first) become, before the modes VectorCraft lacks are
+    /// What `items` (a layer list, bottom first) become, before the modes VectorWaraq lacks are
     /// merged: layers clipped to the one below are merged into it, and hidden ones are left out
     /// unless `keep_hidden`. Hidden layers a clip would merge are always left out.
     fn units<'i>(&mut self, items: &'i [Item], keep_hidden: bool) -> Result<Vec<Unit<'i>>, String> {
@@ -1750,7 +1750,7 @@ impl<F: Fn([f32; 4]) -> [f32; 3]> Builder<'_, F> {
                 continue;
             }
             let (clips, drawn) = self.base_draws(items, k)?;
-            // One in a mode VectorCraft lacks (an adjustment layer aside), or with a shallow knockout
+            // One in a mode VectorWaraq lacks (an adjustment layer aside), or with a shallow knockout
             // that cuts what is below it, is merged with the layers below it in the group, which
             // takes the ones kept so far with them (see `merged`).
             if (matches!(r.blend, Blend::Other(_)) && (children.is_some() || r.adjust().is_none())) || self.cuts(items, k, clips, drawn && draws)? {
@@ -1864,7 +1864,7 @@ impl<F: Fn([f32; 4]) -> [f32; 3]> Builder<'_, F> {
         })
     }
 
-    /// `items`' units, at `level`, with the layers in blend modes VectorCraft lacks, and in a group
+    /// `items`' units, at `level`, with the layers in blend modes VectorWaraq lacks, and in a group
     /// the layers with a shallow knockout, merged with those below.
     fn merged<'i>(&mut self, items: &'i [Item], keep_hidden: bool, level: Level) -> Result<Vec<Unit<'i>>, String> {
         #[cfg(test)]
@@ -1877,7 +1877,7 @@ impl<F: Fn([f32; 4]) -> [f32; 3]> Builder<'_, F> {
         }
         let mut out: Vec<Unit<'i>> = vec![];
         for mut u in self.units(items, keep_hidden)? {
-            // A hidden layer in a mode VectorCraft lacks would need the merge for its mode: it is left
+            // A hidden layer in a mode VectorWaraq lacks would need the merge for its mode: it is left
             // out without being drawn.
             if !u.visible && matches!(u.blend, Blend::Other(_)) {
                 self.skip(u.record);
@@ -2773,7 +2773,7 @@ pub(super) fn import(
 /// [`import`] within the memory allowed for one image, CMYK converted with the active color
 /// settings: what `document.open` and `file.place` read a PSD or PSB file's layers with.
 pub(crate) fn import_active(bytes: &[u8], hidden: bool) -> Result<Option<(Document, Vec<String>)>, String> {
-    let cms = vectorcraft_color::cms::active();
+    let cms = vectorwaraq_color::cms::active();
     import(bytes, hidden, super::MAX_RASTER_ALLOC, |c| cms.cmyk_to_srgb(c, false))
 }
 

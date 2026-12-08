@@ -10,33 +10,33 @@
 //! Glyphs panel for the rest ("Replace a character with on-canvas alternate glyphs",
 //! <https://web.archive.org/web/20210601162814/https://helpx.adobe.com/pdf/illustrator_reference.pdf#page=479>;
 //! [Replace characters with alternate glyphs](https://helpx.adobe.com/illustrator/desktop/design-with-text/special-characters-glyphs/replace-characters-with-alternate-glyphs.html)).
-//! The row's place, its size and the preference are VectorCraft's own.
+//! The row's place, its size and the preference are VectorWaraq's own.
 
-use craft::behavior::overlay::{Align, Side};
-use craft::behavior::{DisplayOrder, IconId, ItemSource};
-use craft::font_manager::glyphs::{GlyphCell, glyph_painter};
-use craft::ui::bars::{Bar, BarKind};
-use craft::ui::buttons::IconButton;
-use craft::ui::contract::overlay::{Anchor, Dismiss, Outside, Overlay, Place};
-use craft::ui::contract::{ActivateOn, Bind, CollectionEvent, Outcome as _, Props as _, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::list::{ThumbAspect, ThumbSize};
-use craft::ui::popover::Popover;
-use craft::ui::runtime::env::{Direction, Env, Label};
-use craft::ui::style::SurfaceKind;
-use craft::ui::tile_grid::{CaptionPlace, Tile, TileGrid};
+use waraq::behavior::overlay::{Align, Side};
+use waraq::behavior::{DisplayOrder, IconId, ItemSource};
+use waraq::font_manager::glyphs::{GlyphCell, glyph_painter};
+use waraq::ui::bars::{Bar, BarKind};
+use waraq::ui::buttons::IconButton;
+use waraq::ui::contract::overlay::{Anchor, Dismiss, Outside, Overlay, Place};
+use waraq::ui::contract::{ActivateOn, Bind, CollectionEvent, Outcome as _, Props as _, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::list::{ThumbAspect, ThumbSize};
+use waraq::ui::popover::Popover;
+use waraq::ui::runtime::env::{Direction, Env, Label};
+use waraq::ui::style::SurfaceKind;
+use waraq::ui::tile_grid::{CaptionPlace, Tile, TileGrid};
 use egui::{Pos2, Rect, Ui};
-use vectorcraft_doc::{NodeId, NodeKind};
-use vectorcraft_geom::Point;
-use vectorcraft_text::FontDb;
+use vectorwaraq_doc::{NodeId, NodeKind};
+use vectorwaraq_geom::Point;
+use vectorwaraq_text::FontDb;
 
 use super::CanvasSpace;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::panels::glyphs;
 
 /// The document-space highlight quads of bytes `a..b` of text `id`, and whether the text is set
 /// vertically. Kept until the document or the selection changes, so the text is laid out once for
 /// each, not in every frame. Empty for a character the text does not draw (overset area type).
-fn character_quads(app: &mut VectorcraftApp, id: NodeId, (a, b): (usize, usize)) -> Option<(Vec<[Point; 4]>, bool)> {
+fn character_quads(app: &mut VectorwaraqApp, id: NodeId, (a, b): (usize, usize)) -> Option<(Vec<[Point; 4]>, bool)> {
     let st = app.session.active()?;
     let key = (st.uid, st.revision, id, a, b);
     if let Some((cached, quads)) = &app.canvas.character_quads
@@ -45,8 +45,8 @@ fn character_quads(app: &mut VectorcraftApp, id: NodeId, (a, b): (usize, usize))
         return Some(quads.clone());
     }
     let NodeKind::Text(tx) = &st.doc.node(id)?.kind else { return None };
-    let lay = vectorcraft_text::layout(FontDb::global(), tx);
-    let quads: Vec<[Point; 4]> = vectorcraft_text::selection_quads(&lay, a, b).into_iter().map(|q| q.map(|c| tx.xf * c)).collect();
+    let lay = vectorwaraq_text::layout(FontDb::global(), tx);
+    let quads: Vec<[Point; 4]> = vectorwaraq_text::selection_quads(&lay, a, b).into_iter().map(|q| q.map(|c| tx.xf * c)).collect();
     let found = (quads, tx.vertical);
     app.canvas.character_quads = Some((key, found.clone()));
     Some(found)
@@ -91,8 +91,8 @@ impl ItemSource<usize> for Cells {}
 
 /// The row of alternate glyphs beside the Type tool's one selected character, under the task bar's
 /// rect `task_bar` when it shows.
-// PLAN: assumed dependencies of vectorcraft-ui-egui: craft-behavior and craft-font-manager (hub-w1's Cargo.toml)
-pub(super) fn alternates_bar(app: &mut VectorcraftApp, ui: &mut Ui, space: &CanvasSpace, task_bar: Option<Rect>) {
+// PLAN: assumed dependencies of vectorwaraq-ui-egui: waraq-behavior and waraq-font-manager (hub-w1's Cargo.toml)
+pub(super) fn alternates_bar(app: &mut VectorwaraqApp, ui: &mut Ui, space: &CanvasSpace, task_bar: Option<Rect>) {
     // Not while a press or a drag is choosing the selection: the row would follow the pointer.
     if !app.session.tool_wants_text() || app.session.tool_busy() {
         return;

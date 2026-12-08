@@ -2,7 +2,7 @@
 //! Assertions use this reader's archive/stream and the original embedded image bytes;
 //! no third-party Affinity parser, source code or application is used as an oracle.
 
-use vectorcraft_affinity::{
+use vectorwaraq_affinity::{
     Archive, Limits,
     model::{Affine, Document, Image, Kind, Node, Pixels},
     stream,
@@ -22,7 +22,7 @@ fn images(nodes: &[Node], out: &mut Vec<Image>) {
 fn read_fixture(name: &str) -> Option<(Vec<u8>, Document, Vec<Image>)> {
     let dir = corpus::pinned()?;
     let bytes = std::fs::read(dir.join(name)).unwrap();
-    let doc = vectorcraft_affinity::read(&bytes, Limits::default()).unwrap();
+    let doc = vectorwaraq_affinity::read(&bytes, Limits::default()).unwrap();
     assert!(doc.saved_by.as_deref().unwrap().starts_with("Affinity 3."));
     let mut out = Vec::new();
     for spread in &doc.spreads {
@@ -114,7 +114,7 @@ fn source_backed_tiles_retain_the_embedded_jpeg_pixels() {
     assert_eq!((image.width, image.height), (400, 300));
     assert_eq!(image.transform, Affine::IDENTITY);
     let Pixels::Rgba8(pixels) = &image.pixels else { panic!("expected retained level-zero pixels") };
-    let expected = craft_image_codecs::decode(&source(&bytes)).unwrap().to_rgba8();
+    let expected = waraq_image_codecs::decode(&source(&bytes)).unwrap().to_rgba8();
     assert_eq!(pixels.as_slice(), expected.as_slice());
     assert!(pixels.as_chunks::<4>().0.iter().all(|p| p[3] == 255));
     assert!(pixels.as_chunks::<4>().0.iter().any(|p| p[0] != p[1]));

@@ -8,21 +8,21 @@
 //! reports presses; [`show`] runs the modules' drag values with the presses and sends their actions to the session,
 //! where one `Begin`..`Commit` is one undo step.
 //!
-//! PLAN: `mod selection_widgets;` in `canvas.rs` is canvas-w10's. The `craft::ui::{contract, canvas, primitives,
-//! style}` and `craft::behavior` paths are assumed to be the framework crates' public paths for the items used.
+//! PLAN: `mod selection_widgets;` in `canvas.rs` is canvas-w10's. The `waraq::ui::{contract, canvas, primitives,
+//! style}` and `waraq::behavior` paths are assumed to be the framework crates' public paths for the items used.
 
-use craft::behavior::{CanvasView, Cursor, HitLevel, HitPriority, HitShape, Metrics, PartKey, PointerButton, PressPhase, PressState, Sense};
-use craft::ui::canvas::CanvasSpace;
-use craft::ui::contract::{Common, Component, Cx, MeasureCx, Outcome, PaintUi, PartsCx, Pointer as _, Props as _, Role, Show as _};
-use craft::ui::primitives::{PaintShape, StrokeWidth};
-use craft::ui::style::{ComponentStyle, DataColor, StyleColor, StyleCx};
+use waraq::behavior::{CanvasView, Cursor, HitLevel, HitPriority, HitShape, Metrics, PartKey, PointerButton, PressPhase, PressState, Sense};
+use waraq::ui::canvas::CanvasSpace;
+use waraq::ui::contract::{Common, Component, Cx, MeasureCx, Outcome, PaintUi, PartsCx, Pointer as _, Props as _, Role, Show as _};
+use waraq::ui::primitives::{PaintShape, StrokeWidth};
+use waraq::ui::style::{ComponentStyle, DataColor, StyleColor, StyleCx};
 use egui::{Color32, CornerRadius, Pos2, Rect, Response, Vec2};
-use vectorcraft_geom::{Point, Vec2 as DocVec};
-use vectorcraft_tools::{Action, Mods, PointerEvent, PointerKind, ToolContext};
-use vectorcraft_tools::{mirror, repeat_grid, repeat_radial, select, shaperwidget, trace_split};
+use vectorwaraq_geom::{Point, Vec2 as DocVec};
+use vectorwaraq_tools::{Action, Mods, PointerEvent, PointerKind, ToolContext};
+use vectorwaraq_tools::{mirror, repeat_grid, repeat_radial, select, shaperwidget, trace_split};
 
 use super::BodyKind;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::cursors::tool_cursor;
 
 #[cfg(test)]
@@ -139,7 +139,7 @@ impl Layout {
         let boxes: Vec<(Pos2, f32)> = select::bbox_handle_points(cx).into_iter().map(|p| (at(p), BOX_HANDLE_REACH)).collect();
         let centre_reach = (cx.point_tol() * cx.zoom) as f32;
         let centres = select::shown_centers(cx).into_iter().map(|(_, p)| (at(p), centre_reach));
-        let move_cursor = tool_cursor(vectorcraft_tools::Cursor::Move);
+        let move_cursor = tool_cursor(vectorwaraq_tools::Cursor::Move);
 
         if show.nine
             && let Some(e) = cx.doc.edited_nine_slice()
@@ -158,7 +158,7 @@ impl Layout {
         {
             let c = at(w.at);
             l.shaper = Some(ShaperMark { at: c, construction: w.construction, color: doc_rgb(cx.doc.layer_color(w.group)) });
-            let arrow = tool_cursor(vectorcraft_tools::Cursor::Arrow);
+            let arrow = tool_cursor(vectorwaraq_tools::Cursor::Arrow);
             l.item(Widget::Shaper, HitShape::circle(c, shaperwidget::RADIUS_PX + 1.0), arrow, 0);
         }
         if show.selecting && cx.show_bbox {
@@ -177,13 +177,13 @@ impl Layout {
             if centre.is_finite() && ends.iter().all(|p| p.is_finite()) {
                 self.mirror = Some((ends, centre));
                 let line = HitShape::polyline_within(ends.to_vec(), false, mirror::REACH);
-                self.item(Widget::Mirror, HitShape::excluding(line, boxes.to_vec()), tool_cursor(vectorcraft_tools::Cursor::Move), 0);
+                self.item(Widget::Mirror, HitShape::excluding(line, boxes.to_vec()), tool_cursor(vectorwaraq_tools::Cursor::Move), 0);
                 for (end, doc_end) in ends.iter().zip(axis.ends) {
                     if let Some(c) = mirror::cursor(cx, doc_end) {
                         self.item(Widget::Mirror, HitShape::circle(*end, mirror::END_REACH), tool_cursor(c), 1);
                     }
                 }
-                self.item(Widget::Mirror, HitShape::circle(centre, mirror::REACH), tool_cursor(vectorcraft_tools::Cursor::Move), 1);
+                self.item(Widget::Mirror, HitShape::circle(centre, mirror::REACH), tool_cursor(vectorwaraq_tools::Cursor::Move), 1);
             }
         }
         if let Some(g) = repeat_grid::GridHandles::of(cx.doc, cx.selection, select::selection_box(cx), cx.zoom) {
@@ -249,7 +249,7 @@ pub(super) struct WidgetStyle {
 }
 
 /// The selection widgets of a canvas.
-#[derive(craft::ui::contract::Component, craft::ui::contract::Props)]
+#[derive(waraq::ui::contract::Component, waraq::ui::contract::Props)]
 #[component(canvas_control)]
 pub(super) struct SelectionWidgets {
     #[common]
@@ -302,7 +302,7 @@ impl Component for SelectionWidgets {
     /// The parts of the widgets. The modules' drags refuse Cmd, Ctrl and Alt, so with one held (and no gesture of
     /// the control running) their parts are not declared and the press reaches the tool.
     fn parts(&mut self, _rect: Rect, cx: &mut PartsCx<'_, Self>) {
-        let mods = craft::ui::runtime::pointer::frame(cx.ui.ctx()).mods;
+        let mods = waraq::ui::runtime::pointer::frame(cx.ui.ctx()).mods;
         let modified = (mods.cmd || mods.ctrl || mods.alt) && !cx.gesture_running();
         for item in self.layout.items.iter().filter(|item| item.widget.takes_modified() || !modified) {
             cx.part(item.widget.key().at(item.index), item.hit.clone())
@@ -398,7 +398,7 @@ impl Component for SelectionWidgets {
     }
 }
 
-fn handle(draw: &craft::ui::primitives::Draw<'_>, at: Pos2, radius: f32, style: &WidgetStyle) {
+fn handle(draw: &waraq::ui::primitives::Draw<'_>, at: Pos2, radius: f32, style: &WidgetStyle) {
     let disc = PaintShape::Circle(at, radius);
     draw.fill(&disc, style.halo);
     draw.stroke(&disc, StrokeWidth::Medium, style.accent);
@@ -411,7 +411,7 @@ pub(super) enum Drag {
     Grid(repeat_grid::GridDrag),
     Radial(repeat_radial::RadialDrag),
     Trace(trace_split::SplitDrag),
-    Nine(vectorcraft_tools::nineslice::GuideDrag),
+    Nine(vectorwaraq_tools::nineslice::GuideDrag),
 }
 
 impl Drag {
@@ -423,7 +423,7 @@ impl Drag {
             Widget::Grid => repeat_grid::GridDrag::hit(cx, p, mods).map(Drag::Grid),
             Widget::Radial => repeat_radial::RadialDrag::hit(cx, p, mods).map(Drag::Radial),
             Widget::Trace => trace_split::SplitDrag::hit(cx, p, mods).map(Drag::Trace),
-            Widget::Nine => vectorcraft_tools::nineslice::GuideDrag::hit(cx, &PointerEvent::new(PointerKind::Down, p.x, p.y)).map(Drag::Nine),
+            Widget::Nine => vectorwaraq_tools::nineslice::GuideDrag::hit(cx, &PointerEvent::new(PointerKind::Down, p.x, p.y)).map(Drag::Nine),
             Widget::Shaper => None,
         }
     }
@@ -483,7 +483,7 @@ pub(super) enum Gesture {
 }
 
 /// The actions `g` gives for the press on `widget` that `held` holds, which this updates.
-pub(super) fn plan(app: &mut VectorcraftApp, held: &mut Option<Held>, widget: Widget, g: Gesture, mods: Mods) -> Vec<Action> {
+pub(super) fn plan(app: &mut VectorwaraqApp, held: &mut Option<Held>, widget: Widget, g: Gesture, mods: Mods) -> Vec<Action> {
     let view = app.view_info();
     app.session.with_tool_context(view, |cx| match g {
         Gesture::Press(p) => {
@@ -513,7 +513,7 @@ pub(super) fn plan(app: &mut VectorcraftApp, held: &mut Option<Held>, widget: Wi
 }
 
 /// [`plan`], with the actions applied to the session.
-pub(super) fn advance(app: &mut VectorcraftApp, held: &mut Option<Held>, widget: Widget, g: Gesture, mods: Mods) {
+pub(super) fn advance(app: &mut VectorwaraqApp, held: &mut Option<Held>, widget: Widget, g: Gesture, mods: Mods) {
     let actions = plan(app, held, widget, g, mods);
     if !actions.is_empty() {
         let result = app.session.apply_actions(actions);
@@ -523,7 +523,7 @@ pub(super) fn advance(app: &mut VectorcraftApp, held: &mut Option<Held>, widget:
 
 /// Ends the drag `held` holds, as Escape does, when `layout` no longer shows its widget (another tool chosen, Edges or
 /// the bounding box hidden): its value goes back.
-pub(super) fn end_hidden(app: &mut VectorcraftApp, held: &mut Option<Held>, layout: &Layout) {
+pub(super) fn end_hidden(app: &mut VectorwaraqApp, held: &mut Option<Held>, layout: &Layout) {
     if let Some(widget) = held.as_ref().map(|h| h.widget)
         && !layout.shows(widget)
     {
@@ -533,7 +533,7 @@ pub(super) fn end_hidden(app: &mut VectorcraftApp, held: &mut Option<Held>, layo
 
 /// Which widgets `tool` and the app's view show. `tool` is the tool whose widgets the canvas shows
 /// ([`super::shown_tool`]): while Cmd is held, the selection tool a press borrows.
-pub(super) fn shown(app: &VectorcraftApp, tool: &str) -> Show {
+pub(super) fn shown(app: &VectorwaraqApp, tool: &str) -> Show {
     let revolve_edit = super::revolve_editing(app);
     let selecting = tool == "selection" && app.ui.view.edges && !revolve_edit;
     Show { nine: true, selecting, shaper: matches!(tool, "shaper" | "selection") && !revolve_edit, trace: selecting && !app.outline_view() }
@@ -542,7 +542,7 @@ pub(super) fn shown(app: &VectorcraftApp, tool: &str) -> Show {
 /// Shows the widgets over the document and runs the presses on them. Runs before the tool host, so a press on a part
 /// never reaches the tool. While Cmd lends the Selection tool, its widgets show and take a press as that tool's,
 /// without Cmd, and a press on one keeps them until the release.
-pub(super) fn show(app: &mut VectorcraftApp, ui: &mut egui::Ui, space: &CanvasSpace, win: super::Win, kind: BodyKind) {
+pub(super) fn show(app: &mut VectorwaraqApp, ui: &mut egui::Ui, space: &CanvasSpace, win: super::Win, kind: BodyKind) {
     if kind != BodyKind::Live || app.ui.screen_mode == 3 {
         return;
     }

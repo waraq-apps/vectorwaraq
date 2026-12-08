@@ -5,9 +5,9 @@
 use std::sync::Arc;
 
 use serde_json::json;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, Arrowhead, Document, Node, StrokeLayer, Symbol, SymbolRegistration};
-use vectorcraft_geom::{PathData, Point, SubPath};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, Arrowhead, Document, Node, StrokeLayer, Symbol, SymbolRegistration};
+use vectorwaraq_geom::{PathData, Point, SubPath};
 
 use crate::cmd::arrowheads::{self, heads_of};
 use crate::*;
@@ -28,7 +28,7 @@ fn filled() -> Appearance {
 
 /// A folder of its own for test `name`, emptied.
 fn folder(name: &str) -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("vectorcraft-arrowheads-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-arrowheads-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -53,7 +53,7 @@ fn each_symbol_is_a_head_pointing_right_with_its_tip_at_the_registration_point()
     d.set_symbol_registration("Wedge", SymbolRegistration(5));
     // A stroke alone paints its outline: a 10 × 4 band, tip at its centre (the default).
     let mut line = Appearance::basic(Paint::None, Paint::solid(Color::BLACK), 4.0);
-    line.stroke_mut().unwrap().cap = vectorcraft_doc::LineCap::Butt;
+    line.stroke_mut().unwrap().cap = vectorwaraq_doc::LineCap::Butt;
     let band = Node::path(NodeId(0), PathData::single(SubPath::polyline(&[Point::new(0.0, 0.0), Point::new(10.0, 0.0)], false)), line);
     add_symbol(&mut d, "Band", band);
     // Neither filled nor stroked: no head.
@@ -62,7 +62,7 @@ fn each_symbol_is_a_head_pointing_right_with_its_tip_at_the_registration_point()
     add_symbol(&mut d, "Needle", polygon(&[(0.0, 0.0), (1000.0, 0.5), (0.0, 1.0)], filled()));
     // A fill at 0 % opacity paints nothing.
     let mut clear = filled();
-    if let Some(vectorcraft_doc::AppearanceItem::Fill(f)) = clear.items.first_mut() {
+    if let Some(vectorwaraq_doc::AppearanceItem::Fill(f)) = clear.items.first_mut() {
         f.opacity = 0.0;
     }
     add_symbol(&mut d, "Clear", polygon(&[(0.0, 0.0), (5.0, 0.0), (5.0, 5.0)], clear));
@@ -78,15 +78,15 @@ fn each_symbol_is_a_head_pointing_right_with_its_tip_at_the_registration_point()
     add_symbol(&mut d, "Clipped", Node::new(NodeId(0), NodeKind::Group { children: vec![Arc::new(mask), Arc::new(bar)], clip: true }));
     // An 8 × 4 bar grown by 2 pt on every side (Offset Path): 12 × 8, so 6 units long.
     let mut grown = filled();
-    grown.effects.push(vectorcraft_doc::Effect { id: "path.offsetPath".into(), params: json!({"offset": 2}), visible: true });
+    grown.effects.push(vectorwaraq_doc::Effect { id: "path.offsetPath".into(), params: json!({"offset": 2}), visible: true });
     add_symbol(&mut d, "Grown", polygon(&[(0.0, 0.0), (8.0, 0.0), (8.0, 4.0), (0.0, 4.0)], grown));
     // The same effect on the fill alone.
     let mut fill_grown = filled();
-    fill_grown.items[0].effects_mut().push(vectorcraft_doc::Effect { id: "path.offsetPath".into(), params: json!({"offset": 2}), visible: true });
+    fill_grown.items[0].effects_mut().push(vectorwaraq_doc::Effect { id: "path.offsetPath".into(), params: json!({"offset": 2}), visible: true });
     add_symbol(&mut d, "Fill Grown", polygon(&[(0.0, 0.0), (8.0, 0.0), (8.0, 4.0), (0.0, 4.0)], fill_grown));
     // And on a group holding the bar.
     let mut group = Node::group(NodeId(0), vec![Arc::new(polygon(&[(0.0, 0.0), (8.0, 0.0), (8.0, 4.0), (0.0, 4.0)], filled()))]);
-    group.appearance.effects.push(vectorcraft_doc::Effect { id: "path.offsetPath".into(), params: json!({"offset": 2}), visible: true });
+    group.appearance.effects.push(vectorwaraq_doc::Effect { id: "path.offsetPath".into(), params: json!({"offset": 2}), visible: true });
     add_symbol(&mut d, "Group Grown", group);
     // A clipping path stroked 2 pt: its stroke paints unclipped and does not widen the clip.
     let mut frame = polygon(&[(0.0, 0.0), (4.0, 0.0), (4.0, 4.0), (0.0, 4.0)], Appearance::basic(Paint::None, Paint::solid(Color::BLACK), 2.0));
@@ -100,23 +100,23 @@ fn each_symbol_is_a_head_pointing_right_with_its_tip_at_the_registration_point()
     painted_group.appearance = filled().into();
     add_symbol(&mut d, "Group Fill", painted_group);
     // A 10 × 4 band stroked with a gradient along it.
-    let gradient = Paint::Gradient(Box::new(vectorcraft_color::GradientPaint::new(vectorcraft_color::Gradient::default())));
+    let gradient = Paint::Gradient(Box::new(vectorwaraq_color::GradientPaint::new(vectorwaraq_color::Gradient::default())));
     let mut along = Appearance::basic(Paint::None, gradient, 4.0);
     if let Some(st) = along.stroke_mut() {
-        (st.cap, st.gradient_mode) = (vectorcraft_doc::LineCap::Butt, vectorcraft_doc::StrokeGradientMode::Along);
+        (st.cap, st.gradient_mode) = (vectorwaraq_doc::LineCap::Butt, vectorwaraq_doc::StrokeGradientMode::Along);
     }
     let band = Node::path(NodeId(0), PathData::single(SubPath::polyline(&[Point::new(0.0, 0.0), Point::new(10.0, 0.0)], false)), along);
     add_symbol(&mut d, "Gradient Band", band);
     // An 8 × 4 mesh of two patches whose right one is fully transparent: a 4 × 4 head.
-    let corners = vectorcraft_doc::live::grid_points(vectorcraft_geom::Rect::new(0.0, 0.0, 8.0, 4.0), 1, 2);
+    let corners = vectorwaraq_doc::live::grid_points(vectorwaraq_geom::Rect::new(0.0, 0.0, 8.0, 4.0), 1, 2);
     let points = corners
         .iter()
-        .map(|&p| vectorcraft_doc::MeshPoint { p, color: Color::BLACK, opacity: if p.x > 1.0 { 0.0 } else { 1.0 }, handles: Default::default() })
+        .map(|&p| vectorwaraq_doc::MeshPoint { p, color: Color::BLACK, opacity: if p.x > 1.0 { 0.0 } else { 1.0 }, handles: Default::default() })
         .collect();
-    let mesh = vectorcraft_doc::GradientMesh { rows: 1, cols: 2, points };
+    let mesh = vectorwaraq_doc::GradientMesh { rows: 1, cols: 2, points };
     add_symbol(&mut d, "Half Mesh", Node::new(NodeId(0), NodeKind::Mesh(mesh)));
     // An effect on the file's layer is not part of any symbol.
-    Arc::make_mut(&mut d.layers[0]).appearance.effects.push(vectorcraft_doc::Effect {
+    Arc::make_mut(&mut d.layers[0]).appearance.effects.push(vectorwaraq_doc::Effect {
         id: "path.offsetPath".into(),
         params: json!({"offset": 5}),
         visible: true,
@@ -132,9 +132,9 @@ fn each_symbol_is_a_head_pointing_right_with_its_tip_at_the_registration_point()
     let near = |a: f64, b: f64| (a - b).abs() < 1e-3;
     assert!(near(g.x0, plain.x0) && near(g.x1, plain.x1) && near(g.y0, plain.y0) && near(g.y1, plain.y1), "the gradient stroke's outline: {g:?}");
     let framed = read.heads[6].path.to_bezpath();
-    let b = vectorcraft_geom::Shape::bounding_box(&framed);
+    let b = vectorwaraq_geom::Shape::bounding_box(&framed);
     assert!((b.width() - 4.0).abs() < 1e-3 && (b.height() - 4.0).abs() < 1e-3, "6 × 6 with the stroke: {b:?}");
-    assert_ne!(vectorcraft_geom::Shape::winding(&framed, Point::new(0.1, 0.1)), 0, "the clipped bar fills the middle");
+    assert_ne!(vectorwaraq_geom::Shape::winding(&framed, Point::new(0.1, 0.1)), 0, "the clipped bar fills the middle");
     for h in &read.heads[3..6] {
         let b = h.path.bounds().unwrap();
         assert!((b.width() - 6.0).abs() < 1e-3 && (b.height() - 4.0).abs() < 1e-3, "{}: the effect's outline: {b:?}", h.name);
@@ -197,15 +197,15 @@ fn the_arrowheads_file_is_made_opened_and_reloaded_when_saved() {
     // One anchor, or anchors on one line, fill nothing.
     for pts in [vec![Point::new(1.0, 1.0)], vec![Point::new(0.0, 0.0), Point::new(2.0, 0.0), Point::new(4.0, 0.0)]] {
         let mut flat =
-            serde_json::to_value(Arrowhead::Custom(Arc::new(vectorcraft_doc::CustomArrowhead::new("Flat".into(), PathData::default())))).unwrap();
+            serde_json::to_value(Arrowhead::Custom(Arc::new(vectorwaraq_doc::CustomArrowhead::new("Flat".into(), PathData::default())))).unwrap();
         flat["Custom"]["path"] = serde_json::to_value(PathData::single(SubPath::polyline(&pts, false))).unwrap();
         assert!(s.execute("stroke.set", &json!({"ids": [id.0], "endArrow": flat})).is_err(), "{pts:?}");
     }
     // A lone anchor draws no segment, whatever its handles.
-    let mut lone = vectorcraft_geom::Anchor::corner(Point::new(1.0, 0.0));
+    let mut lone = vectorwaraq_geom::Anchor::corner(Point::new(1.0, 0.0));
     (lone.h_in, lone.h_out) = (Point::new(0.0, 1.0), Point::new(2.0, -1.0));
     let mut handles =
-        serde_json::to_value(Arrowhead::Custom(Arc::new(vectorcraft_doc::CustomArrowhead::new("Lone".into(), PathData::default())))).unwrap();
+        serde_json::to_value(Arrowhead::Custom(Arc::new(vectorwaraq_doc::CustomArrowhead::new("Lone".into(), PathData::default())))).unwrap();
     handles["Custom"]["path"] = serde_json::to_value(PathData::single(SubPath::new(vec![lone], true))).unwrap();
     assert!(s.execute("stroke.set", &json!({"ids": [id.0], "endArrow": handles.clone()})).is_err(), "a lone anchor");
     // Two equal squares winding opposite ways cancel out.
@@ -217,7 +217,7 @@ fn the_arrowheads_file_is_made_opened_and_reloaded_when_saved() {
     // A bow tie's lobes wind opposite ways, so its signed area is 0, and it still fills both.
     let tie = [Point::new(0.0, -1.0), Point::new(2.0, 1.0), Point::new(2.0, -1.0), Point::new(0.0, 1.0)];
     let mut bow =
-        serde_json::to_value(Arrowhead::Custom(Arc::new(vectorcraft_doc::CustomArrowhead::new("Bow".into(), PathData::default())))).unwrap();
+        serde_json::to_value(Arrowhead::Custom(Arc::new(vectorwaraq_doc::CustomArrowhead::new("Bow".into(), PathData::default())))).unwrap();
     bow["Custom"]["path"] = serde_json::to_value(PathData::single(SubPath::polyline(&tie, true))).unwrap();
     assert!(matches!(stroke(&s, id).end_arrow, Some(Arrowhead::Custom(h)) if h.name == "Square"), "the head stays as it was");
     s.execute("stroke.set", &json!({"ids": [id.0], "endArrow": bow.clone()})).unwrap();
@@ -243,13 +243,13 @@ fn a_document_keeps_its_custom_heads_without_the_arrowheads_file() {
     let inspect = s.execute("document.inspect", &json!({})).unwrap().to_string();
     assert!(inspect.contains("\"Wedge\""), "inspect names the head");
     let ink = |s: &Session| {
-        vectorcraft_render::Renderer::new().render(&s.doc().unwrap().doc, 200, 200, vectorcraft_geom::Affine::IDENTITY, &Default::default())
+        vectorwaraq_render::Renderer::new().render(&s.doc().unwrap().doc, 200, 200, vectorwaraq_geom::Affine::IDENTITY, &Default::default())
     };
     let with_head = ink(&s);
     // Saved and opened in a session that has no arrowheads file: the head is drawn the same.
-    let saved = s.execute("document.export", &json!({"format": "vectorcraft"})).unwrap()["dataBase64"].clone();
+    let saved = s.execute("document.export", &json!({"format": "vectorwaraq"})).unwrap()["dataBase64"].clone();
     let mut o = Session::new();
-    o.execute("document.open", &json!({"name": "a.vectorcraft", "dataBase64": saved})).unwrap();
+    o.execute("document.open", &json!({"name": "a.vectorwaraq", "dataBase64": saved})).unwrap();
     assert_eq!(stroke(&o, id).start_arrow, Some(head));
     assert_eq!(ink(&o).pixels, with_head.pixels);
     // SVG and PDF write it as they write the built-in heads.
@@ -309,7 +309,7 @@ fn an_agent_outside_the_arrowheads_files_folder_sees_its_file_name_alone_and_can
     assert_eq!(list["file"].as_str(), Some(file.as_str()));
     assert!(list["error"].as_str().unwrap().starts_with(&file), "{list}");
     // A good file now: an agent outside the folder cannot have it read.
-    std::fs::write(&file, vectorcraft_format::save_file(&arrowheads::starter())).unwrap();
+    std::fs::write(&file, vectorwaraq_format::save_file(&arrowheads::starter())).unwrap();
     let e = crate::file_access::confine(Some(&outside), || s.execute("stroke.arrowheads.reload", &json!({}))).unwrap_err().to_string();
     assert!(e.contains("outside the read root") && e.ends_with(arrowheads::FILE_NAME) && !e.contains(&prefs_text), "{e}");
     let list = s.execute("stroke.arrowheads.list", &json!({})).unwrap();
@@ -395,7 +395,7 @@ fn an_arrowheads_file_that_unpacks_past_the_size_limit_is_not_read() {
     let file = dir.join(arrowheads::FILE_NAME);
     let mut d = arrowheads::starter();
     d.title = "a".repeat(arrowheads::MAX_FILE_BYTES as usize);
-    let bytes = vectorcraft_format::save_with(&d, &vectorcraft_format::SaveOptions { compress: true, ..Default::default() }).unwrap();
+    let bytes = vectorwaraq_format::save_with(&d, &vectorwaraq_format::SaveOptions { compress: true, ..Default::default() }).unwrap();
     assert!((bytes.len() as u64) < arrowheads::MAX_FILE_BYTES / 16, "compressed small: {}", bytes.len());
     std::fs::write(&file, &bytes).unwrap();
     let mut s = Session::new();
@@ -404,7 +404,7 @@ fn an_arrowheads_file_that_unpacks_past_the_size_limit_is_not_read() {
     assert!(list["arrowheads"].as_array().unwrap().is_empty(), "{}", list["arrowheads"]);
     assert!(list["error"].is_string(), "{}", list["error"]);
     // The same head in a file of an ordinary size is read.
-    std::fs::write(&file, vectorcraft_format::save_file(&arrowheads::starter())).unwrap();
+    std::fs::write(&file, vectorwaraq_format::save_file(&arrowheads::starter())).unwrap();
     assert_eq!(s.execute("stroke.arrowheads.reload", &json!({})).unwrap()["count"], 1);
     let _ = std::fs::remove_dir_all(&dir);
 }

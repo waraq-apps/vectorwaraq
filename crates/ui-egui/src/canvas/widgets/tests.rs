@@ -3,13 +3,13 @@
 
 use super::*;
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
-use vectorcraft_tools::{PointerEvent, PointerKind};
+use vectorwaraq_engine::Session;
+use vectorwaraq_tools::{PointerEvent, PointerKind};
 
 const NONE: egui::Modifiers = egui::Modifiers::NONE;
 
-fn new_app(prefs: &[(&str, Value)]) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn new_app(prefs: &[(&str, Value)]) -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     for (key, value) in prefs {
         app.session.execute("prefs.set", &json!({"key": key, "value": value})).unwrap();
@@ -19,45 +19,45 @@ fn new_app(prefs: &[(&str, Value)]) -> VectorcraftApp {
     app
 }
 
-fn make(app: &mut VectorcraftApp, command: &str, params: Value) -> u64 {
+fn make(app: &mut VectorwaraqApp, command: &str, params: Value) -> u64 {
     app.session.execute(command, &params).unwrap()["id"].as_u64().unwrap()
 }
 
-fn pointer(app: &mut VectorcraftApp, kind: PointerKind, (x, y): (f64, f64)) {
+fn pointer(app: &mut VectorwaraqApp, kind: PointerKind, (x, y): (f64, f64)) {
     let view = app.view_info();
     app.session.pointer(&PointerEvent::new(kind, x, y), view).unwrap();
 }
 
-fn drag(app: &mut VectorcraftApp, from: (f64, f64), to: (f64, f64)) {
+fn drag(app: &mut VectorwaraqApp, from: (f64, f64), to: (f64, f64)) {
     pointer(app, PointerKind::Down, from);
     pointer(app, PointerKind::Drag, to);
 }
 
-fn layer(app: &VectorcraftApp, id: u64) -> DataColor {
-    data_color(app.session.active().unwrap().doc.layer_color(vectorcraft_doc::NodeId(id)))
+fn layer(app: &VectorwaraqApp, id: u64) -> DataColor {
+    data_color(app.session.active().unwrap().doc.layer_color(vectorwaraq_doc::NodeId(id)))
 }
 
 /// The tool whose widgets show with `held` and the pointer off the canvas: while Cmd is held, the selection tool it
 /// lends.
-fn shown(app: &VectorcraftApp, held: egui::Modifiers) -> &'static str {
+fn shown(app: &VectorwaraqApp, held: egui::Modifiers) -> &'static str {
     app.session.hover_tool_id(&super::super::mods(held, false))
 }
 
 /// The bounding box on show with `held`.
-fn boxed(app: &mut VectorcraftApp, held: egui::Modifiers) -> Option<ShownBox> {
+fn boxed(app: &mut VectorwaraqApp, held: egui::Modifiers) -> Option<ShownBox> {
     let tool = shown(app, held);
     bounding_box(app, tool)
 }
 
 /// The shape widgets on show with `held`.
-fn marks_with(app: &mut VectorcraftApp, held: egui::Modifiers) -> Vec<Mark> {
+fn marks_with(app: &mut VectorwaraqApp, held: egui::Modifiers) -> Vec<Mark> {
     let tool = shown(app, held);
     let shown = bounding_box(app, tool);
     let zoom = app.view_info().zoom;
     ShapeWidgets::of(app, tool, true, shown.as_ref(), zoom, 0.0).marks
 }
 
-fn marks(app: &mut VectorcraftApp) -> Vec<Mark> {
+fn marks(app: &mut VectorwaraqApp) -> Vec<Mark> {
     marks_with(app, NONE)
 }
 
@@ -65,7 +65,7 @@ fn count(marks: &[Mark], form: Form, radius: f32) -> usize {
     marks.iter().filter(|m| m.form == form && m.radius == radius).count()
 }
 
-fn corner_count(app: &VectorcraftApp) -> usize {
+fn corner_count(app: &VectorwaraqApp) -> usize {
     let zoom = app.view_info().zoom;
     corners(app, app.session.tool_id(), zoom).map_or(0, |groups| groups.iter().flat_map(|(_, targets)| targets).map(|t| t.corners.len()).sum())
 }
@@ -104,7 +104,7 @@ fn corner_widgets_hide_above_the_preference_angle() {
 /// The tools hit-test corner widgets at the inset the canvas draws them at.
 #[test]
 fn corner_widgets_are_hit_tested_at_the_inset_they_are_drawn_at() {
-    assert_eq!(vectorcraft_tools::corners::MIN_INSET_PX, f64::from(CornerWidgets::INSET));
+    assert_eq!(vectorwaraq_tools::corners::MIN_INSET_PX, f64::from(CornerWidgets::INSET));
 }
 
 /// #1232: the pointer within 5 screen points of a corner widget gives the cut of the corner it controls, in the
@@ -118,24 +118,24 @@ fn hovering_a_corner_widget_highlights_its_corner() {
     app.session.execute("object.setLiveShape", &json!({"id": id, "radius": 20})).unwrap();
     let color = layer(&app, id);
     let zoom = app.view_info().zoom;
-    let bounds = |cut: &vectorcraft_geom::BezPath| {
-        let b = vectorcraft_geom::Shape::bounding_box(cut);
+    let bounds = |cut: &vectorwaraq_geom::BezPath| {
+        let b = vectorwaraq_geom::Shape::bounding_box(cut);
         [b.x0, b.y0, b.x1, b.y1].map(|v| (v * 1e6).round() / 1e6)
     };
-    let mut top_left = vectorcraft_geom::Point::ZERO;
+    let mut top_left = vectorwaraq_geom::Point::ZERO;
     for tool in ["directSelection", "selection", "rectangle"] {
         app.select_tool(tool);
         let st = app.session.active().unwrap();
         top_left =
-            vectorcraft_tools::corners::CornerWidgets::of(&st.doc, &st.selection, zoom, tool == "directSelection").unwrap().visible().next().unwrap();
+            vectorwaraq_tools::corners::CornerWidgets::of(&st.doc, &st.selection, zoom, tool == "directSelection").unwrap().visible().next().unwrap();
         let (got, cut) = corner_hover(&app, tool, zoom, Some(top_left), false).unwrap_or_else(|| panic!("{tool}: over the widget"));
         assert_eq!(got, color, "{tool}");
         assert_eq!(bounds(&cut), [100.0, 100.0, 120.0, 120.0], "{tool}: the top-left arc");
-        let near = top_left + vectorcraft_geom::Vec2::new(3.0 / zoom, -3.0 / zoom);
+        let near = top_left + vectorwaraq_geom::Vec2::new(3.0 / zoom, -3.0 / zoom);
         assert!(corner_hover(&app, tool, zoom, Some(near), false).is_some(), "{tool}: within reach");
-        let far = top_left + vectorcraft_geom::Vec2::new(7.0 / zoom, 0.0);
+        let far = top_left + vectorwaraq_geom::Vec2::new(7.0 / zoom, 0.0);
         assert!(corner_hover(&app, tool, zoom, Some(far), false).is_none(), "{tool}: past a press's reach");
-        assert!(corner_hover(&app, tool, zoom, Some(vectorcraft_geom::Point::new(150.0, 150.0)), false).is_none(), "{tool}: away from the widgets");
+        assert!(corner_hover(&app, tool, zoom, Some(vectorwaraq_geom::Point::new(150.0, 150.0)), false).is_none(), "{tool}: away from the widgets");
         assert!(corner_hover(&app, tool, zoom, None, false).is_none(), "{tool}: off the canvas");
         assert!(corner_hover(&app, tool, zoom, Some(top_left), true).is_none(), "{tool}: a button down");
         let inward = (top_left.x + 8.0, top_left.y + 8.0);
@@ -276,7 +276,7 @@ fn a_move_rotate_or_corner_radius_drag_hides_the_bounding_box() {
             // A corner widget of the rectangle as the move and the rotation left it.
             _ => {
                 let st = app.session.active().unwrap();
-                let corner = vectorcraft_tools::corners::CornerWidgets::of(&st.doc, &st.selection, app.view_info().zoom, false)
+                let corner = vectorwaraq_tools::corners::CornerWidgets::of(&st.doc, &st.selection, app.view_info().zoom, false)
                     .unwrap()
                     .visible()
                     .next()
@@ -337,7 +337,7 @@ fn the_type_widget_shows_which_kind_the_type_is() {
     let id = make(&mut app, "text.create", json!({"x": 100, "y": 100, "text": "Type"}));
     app.session.execute("select.set", &json!({"ids": [id]})).unwrap();
     app.select_tool("selection");
-    let widget = |app: &mut VectorcraftApp| -> Vec<Filling> {
+    let widget = |app: &mut VectorwaraqApp| -> Vec<Filling> {
         marks(app).iter().filter(|m| m.form == Form::Disc && m.radius == typewidget::RADIUS_PX).map(|m| m.filling).collect()
     };
     assert_eq!(widget(&mut app), vec![Filling::Hollow]);
@@ -372,7 +372,7 @@ fn pie_widgets_hide_while_cmd_lends_direct_selection() {
     app.session.execute("object.setLiveShape", &json!({"pieStart": 0, "pieEnd": 90})).unwrap();
     app.select_tool("directSelection");
     app.select_tool("ellipse");
-    let pies = |app: &mut VectorcraftApp, held| count(&marks_with(app, held), Form::Disc, pie::RADIUS_PX);
+    let pies = |app: &mut VectorwaraqApp, held| count(&marks_with(app, held), Form::Disc, pie::RADIUS_PX);
     assert_eq!(pies(&mut app, NONE), 2, "the Ellipse tool shows them");
     assert_eq!(pies(&mut app, egui::Modifiers::COMMAND), 0, "hidden while Cmd lends Direct Selection");
     assert_eq!(pies(&mut app, NONE), 2, "back when the key is let go");
@@ -389,7 +389,7 @@ fn blend_widgets_hide_while_cmd_lends_direct_selection() {
     let blend = make(&mut app, "object.blend.make", json!({}));
     app.select_tool("selection");
     app.session.execute("select.set", &json!({"ids": [blend]})).unwrap();
-    let widgets = |app: &mut VectorcraftApp, held| count(&marks_with(app, held), Form::Disc, blendwidget::RADIUS_PX);
+    let widgets = |app: &mut VectorwaraqApp, held| count(&marks_with(app, held), Form::Disc, blendwidget::RADIUS_PX);
     let plain = widgets(&mut app, NONE);
     assert!(plain >= 1, "the Appearance widget: {plain}");
     assert_eq!(widgets(&mut app, egui::Modifiers::COMMAND), 0, "hidden while Cmd lends Direct Selection");
@@ -400,7 +400,7 @@ fn blend_widgets_hide_while_cmd_lends_direct_selection() {
 fn a_selected_polygon_shows_its_side_widget() {
     let mut app = new_app(&[]);
     make(&mut app, "shape.polygon", json!({"cx": 200, "cy": 150, "radius": 60, "sides": 5}));
-    let sides = |app: &mut VectorcraftApp| count(&marks(app), Form::Diamond, sidewidget::RADIUS_PX);
+    let sides = |app: &mut VectorwaraqApp| count(&marks(app), Form::Diamond, sidewidget::RADIUS_PX);
     for (tool, shown) in [("selection", 1), ("polygon", 1), ("directSelection", 0), ("lineSegment", 0)] {
         app.select_tool(tool);
         assert_eq!(sides(&mut app), shown, "{tool}");
@@ -424,7 +424,7 @@ fn hidden_shape_widgets_leave_the_bounding_box() {
     let polygon = make(&mut app, "shape.polygon", json!({"cx": 200, "cy": 150, "radius": 50, "sides": 5}));
     let ellipse = make(&mut app, "shape.ellipse", json!({"x": 280, "y": 100, "width": 100, "height": 60}));
     // The corner widgets, the side and pie widgets, and whether the box shows, with `id` selected.
-    let drawn = |app: &mut VectorcraftApp, id: u64| {
+    let drawn = |app: &mut VectorwaraqApp, id: u64| {
         app.session.execute("select.set", &json!({"ids": [id]})).unwrap();
         let m = marks(app);
         (corner_count(app), count(&m, Form::Diamond, sidewidget::RADIUS_PX), count(&m, Form::Disc, pie::RADIUS_PX), boxed(app, NONE).is_some())
@@ -449,7 +449,7 @@ fn hidden_shape_widgets_leave_the_bounding_box() {
 }
 
 /// A group of `n` rectangles on a line, selected as the group, and the group's id.
-fn objects_on_path(app: &mut VectorcraftApp, n: u32) -> (u64, Vec<u64>) {
+fn objects_on_path(app: &mut VectorwaraqApp, n: u32) -> (u64, Vec<u64>) {
     let line = make(app, "shape.line", json!({"x1": 20, "y1": 200, "x2": 380, "y2": 200}));
     let members: Vec<u64> = (0..n).map(|i| make(app, "shape.rectangle", json!({"x": 40 + 40 * i, "y": 40, "width": 20, "height": 20}))).collect();
     app.run("select.set", json!({"ids": members})).unwrap();
@@ -458,7 +458,7 @@ fn objects_on_path(app: &mut VectorcraftApp, n: u32) -> (u64, Vec<u64>) {
 }
 
 /// How many widgets of `form` and `radius` show for each of the tools, then for one object of the group.
-fn on_tools(app: &mut VectorcraftApp, member: u64, form: Form, radius: f32) -> [usize; 4] {
+fn on_tools(app: &mut VectorwaraqApp, member: u64, form: Form, radius: f32) -> [usize; 4] {
     let mut out = [0; 4];
     for (i, tool) in ["selection", "objectsOnPath", "directSelection"].into_iter().enumerate() {
         app.select_tool(tool);
@@ -515,7 +515,7 @@ fn a_selected_objects_on_path_group_shows_a_select_move_widget_per_object() {
     let mut app = new_app(&[]);
     let (_, members) = objects_on_path(&mut app, 3);
     let r = objects_on_path::MEMBER_RADIUS_PX;
-    let by_filling = |app: &mut VectorcraftApp| {
+    let by_filling = |app: &mut VectorwaraqApp| {
         let m = marks(app);
         let of = |f: Filling| m.iter().filter(|m| m.radius == r && m.filling == f).count();
         (of(Filling::Ring), of(Filling::Chosen))

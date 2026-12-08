@@ -5,17 +5,17 @@
 //! `object.blend.options`.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::live::{BlendOrientation, BlendSpacing};
-use vectorcraft_doc::{BlendSpec, NodeId, NodeKind};
-use vectorcraft_engine::Session;
+use vectorwaraq_doc::live::{BlendOrientation, BlendSpacing};
+use vectorwaraq_doc::{BlendSpec, NodeId, NodeKind};
+use vectorwaraq_engine::Session;
 
 use super::blend::show;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::tests::panel_harness::Panel;
 
 /// A document with two 20 pt squares 200 pt apart, both selected.
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 20, "height": 20})).unwrap();
     app.run("shape.rectangle", json!({"x": 200, "y": 0, "width": 20, "height": 20})).unwrap();
@@ -24,21 +24,21 @@ fn app() -> VectorcraftApp {
 }
 
 /// [`app`] with the squares blended at Smooth Color; the blend is selected.
-fn blended() -> (VectorcraftApp, NodeId) {
+fn blended() -> (VectorwaraqApp, NodeId) {
     let mut app = app();
     let id = app.run("object.blend.make", json!({"smooth": true})).unwrap()["id"].as_u64().unwrap();
     (app, NodeId(id))
 }
 
 /// [`app`] with an Align to Path blend, which has a spine for Type and Ramp.
-fn pathed() -> (VectorcraftApp, NodeId) {
+fn pathed() -> (VectorwaraqApp, NodeId) {
     let mut app = app();
     let id = app.run("object.blend.make", json!({"smooth": true, "orientation": "path"})).unwrap()["id"].as_u64().unwrap();
     (app, NodeId(id))
 }
 
 /// Blends `a` (with a spine, Align to Path) and `b` (with `b_params`), both selected.
-fn two_blends(b_params: Value) -> (VectorcraftApp, NodeId, NodeId) {
+fn two_blends(b_params: Value) -> (VectorwaraqApp, NodeId, NodeId) {
     let mut app = app();
     let a = NodeId(app.run("object.blend.make", json!({"smooth": true, "orientation": "path"})).unwrap()["id"].as_u64().unwrap());
     let ids: Vec<Value> =
@@ -49,19 +49,19 @@ fn two_blends(b_params: Value) -> (VectorcraftApp, NodeId, NodeId) {
     (app, a, b)
 }
 
-fn spec(app: &VectorcraftApp, id: NodeId) -> BlendSpec {
+fn spec(app: &VectorwaraqApp, id: NodeId) -> BlendSpec {
     match &app.session.active().unwrap().doc.node(id).unwrap().kind {
         NodeKind::Blend { spec, .. } => (**spec).clone(),
         k => panic!("not a blend: {k:?}"),
     }
 }
 
-fn undo_depth(app: &VectorcraftApp) -> usize {
+fn undo_depth(app: &VectorwaraqApp) -> usize {
     app.session.active().unwrap().history.undo.len()
 }
 
 /// The top-level objects of the first layer.
-fn top(app: &VectorcraftApp) -> Vec<(NodeId, bool)> {
+fn top(app: &VectorwaraqApp) -> Vec<(NodeId, bool)> {
     let doc = &app.session.active().unwrap().doc;
     doc.layers[0].children().unwrap().iter().map(|n| (n.id, matches!(n.kind, NodeKind::Blend { .. }))).collect()
 }
@@ -73,13 +73,13 @@ fn info(p: &Panel) -> Value {
 #[test]
 fn the_edit_target_is_reused_until_the_document_or_selection_changes() {
     use std::sync::Arc;
-    use vectorcraft_doc::SymbolPart;
+    use vectorwaraq_doc::SymbolPart;
 
     use super::blend::edit_target;
 
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     let ctx = egui::Context::default();
-    let art = |app: &mut VectorcraftApp| {
+    let art = |app: &mut VectorwaraqApp| {
         app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
         let ids: Vec<NodeId> = (0..3)
             .map(|i| {
@@ -92,7 +92,7 @@ fn the_edit_target_is_reused_until_the_document_or_selection_changes() {
         app.run("select.set", json!({"ids": [ids[0].0, blend.0, ids[1].0]})).unwrap();
         (ids, blend)
     };
-    let resolved = |app: &VectorcraftApp| edit_target(app, &ctx).unwrap().1;
+    let resolved = |app: &VectorwaraqApp| edit_target(app, &ctx).unwrap().1;
     let (ids, blend) = art(&mut app);
     let first = resolved(&app);
     assert_eq!(*first, vec![(ids[0], Some(blend)), (blend, Some(blend)), (ids[1], Some(blend))]);
@@ -263,7 +263,7 @@ fn panel_easing_type_ramp_and_shift_edit_the_blend_and_undo() {
     let mut p = Panel::new(app, show);
     p.click("Type:");
     p.click("Ease Out In");
-    assert_eq!(spec(&p.app(), id).ease.kind, vectorcraft_doc::BlendEaseType::OutIn);
+    assert_eq!(spec(&p.app(), id).ease.kind, vectorwaraq_doc::BlendEaseType::OutIn);
     for (name, key) in [("Ramp:", "ramp"), ("Shift:", "colorShift")] {
         let (before, depth) = (info(&p)[key].clone(), undo_depth(&p.app()));
         p.type_into(name, "30");
@@ -280,7 +280,7 @@ fn a_ramp_drag_is_one_undo_step() {
     let (before, depth) = (spec(&app, id), undo_depth(&app));
     let mut p = Panel::new(app, show);
     // A drag along the slider from its middle to the right, the button held.
-    p.drag_hold_role("Ramp:", craft::ui::contract::Role::SLIDER, egui::vec2(60.0, 0.0));
+    p.drag_hold_role("Ramp:", waraq::ui::contract::Role::SLIDER, egui::vec2(60.0, 0.0));
     // While the button is down the blend shows the new value, and no undo step is recorded yet.
     assert!(p.app().session.in_interaction(), "the drag is in progress");
     assert_ne!(spec(&p.app(), id), before, "the drag previews on the blend");
@@ -347,7 +347,7 @@ fn ramp_and_reverse_spine_are_dimmed_while_a_selected_key_belongs_to_a_blend_wit
     // A key of each blend is selected, as Direct Selection does: the commands act on the keys'
     // blends, and the second has no spine, so Ramp and Reverse Spine are dimmed.
     let (mut app, a, b) = two_blends(json!({"smooth": true, "createSpine": "never"}));
-    let key = |app: &VectorcraftApp, blend: NodeId| match &app.session.active().unwrap().doc.node(blend).unwrap().kind {
+    let key = |app: &VectorwaraqApp, blend: NodeId| match &app.session.active().unwrap().doc.node(blend).unwrap().kind {
         NodeKind::Blend { children, .. } => children[0].id,
         k => panic!("not a blend: {k:?}"),
     };
@@ -361,7 +361,7 @@ fn ramp_and_reverse_spine_are_dimmed_while_a_selected_key_belongs_to_a_blend_wit
 
 #[test]
 fn an_unfinished_steps_or_distance_value_does_not_reach_another_blend() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
     // Two blends with the same spacing; typing starts on `a`, and `b` is selected before the value is finished.
     let (mut app, a, b) = two_blends(json!({"smooth": true}));
@@ -399,7 +399,7 @@ fn an_unfinished_steps_or_distance_value_does_not_reach_another_blend() {
 
 #[test]
 fn an_unfinished_ramp_or_shift_value_does_not_reach_another_blend() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
     // Two blends with a spine and the same Ramp and Shift; typing starts on `a`, and `b` is selected before the value
     // is finished.
@@ -428,7 +428,7 @@ fn an_unfinished_ramp_or_shift_value_does_not_reach_another_blend() {
 
 #[test]
 fn a_disabled_ramp_drops_its_draft_and_does_not_take_focus_when_enabled_again() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
     let (mut app, a, b) = two_blends(json!({"smooth": true, "createSpine": "never"}));
     app.run("select.set", json!({"ids": [a.0]})).unwrap();
@@ -458,7 +458,7 @@ fn a_disabled_ramp_drops_its_draft_and_does_not_take_focus_when_enabled_again() 
 
 #[test]
 fn an_unfinished_ramp_or_shift_value_is_gone_when_its_blend_is_selected_again() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
     // `3+` typed for `a`, `b` selected, then `a` selected again: the field shows a's value, and `1` and Enter give 1.
     let (mut app, a, b) = two_blends(json!({"smooth": true, "orientation": "path"}));
@@ -488,7 +488,7 @@ fn an_unfinished_ramp_or_shift_value_is_gone_when_its_blend_is_selected_again() 
 
 #[test]
 fn a_tab_in_the_frame_that_selects_another_blend_drops_the_unfinished_value_and_moves_the_focus_on() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
     // `12` typed into Ramp for `a` and not committed; `b` is selected and Tab pressed in the same frame. Neither blend
     // takes 12, and the focus leaves Ramp, so the next digits and Enter do not change b's Ramp either.
@@ -517,7 +517,7 @@ fn a_tab_in_the_frame_that_selects_another_blend_drops_the_unfinished_value_and_
 
 #[test]
 fn a_shift_tab_to_the_track_while_selecting_another_blend_drops_the_number_draft() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
     for name in ["Ramp:", "Shift:"] {
         let (mut app, a, b) = two_blends(json!({"smooth": true, "orientation": "path"}));
@@ -545,7 +545,7 @@ fn a_shift_tab_to_the_track_while_selecting_another_blend_drops_the_number_draft
 
 #[test]
 fn a_click_in_the_frame_that_selects_another_blend_keeps_the_focus_it_gives() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
     // `12` typed into Ramp for `a` and not committed; `b` is selected and Shift's number field clicked in the same
     // frame. Ramp keeps 30 on both blends, and the typing that follows goes to b's Shift.
@@ -571,7 +571,7 @@ fn a_click_in_the_frame_that_selects_another_blend_keeps_the_focus_it_gives() {
 
 #[test]
 fn a_click_on_ramp_while_selecting_another_blend_focuses_its_replacement_number_field() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
     let (mut app, a, b) = two_blends(json!({"smooth": true, "orientation": "path"}));
     app.run("object.blend.options", json!({"ramp": 30})).unwrap();
@@ -595,7 +595,7 @@ fn a_click_on_ramp_while_selecting_another_blend_focuses_its_replacement_number_
 
 #[test]
 fn a_same_frame_click_on_ramp_while_selecting_another_blend_focuses_its_replacement_number_field() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
     let (mut app, a, b) = two_blends(json!({"smooth": true, "orientation": "path"}));
     app.run("object.blend.options", json!({"ramp": 30})).unwrap();
@@ -618,7 +618,7 @@ fn a_same_frame_click_on_ramp_while_selecting_another_blend_focuses_its_replacem
 
 #[test]
 fn a_secondary_press_on_ramp_while_selecting_another_blend_drops_its_draft_without_taking_focus() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Event, Key, Modifiers, PointerButton};
     let (mut app, a, b) = two_blends(json!({"smooth": true, "orientation": "path"}));
     app.run("object.blend.options", json!({"ramp": 30})).unwrap();
@@ -658,7 +658,7 @@ fn a_ramp_drag_ends_and_the_track_keeps_the_focus_across_a_selection_change() {
     app.run("select.set", json!({"ids": [a.0]})).unwrap();
     let depth = undo_depth(&app);
     let mut p = Panel::new(app, show);
-    p.drag_hold_role("Ramp:", craft::ui::contract::Role::SLIDER, egui::vec2(60.0, 0.0));
+    p.drag_hold_role("Ramp:", waraq::ui::contract::Role::SLIDER, egui::vec2(60.0, 0.0));
     assert!(p.app().session.in_interaction(), "the drag is in progress");
     p.app().run("select.set", json!({"ids": [b.0]})).unwrap();
     p.frame();
@@ -681,7 +681,7 @@ fn a_ramp_drag_ends_and_the_track_keeps_the_focus_across_a_selection_change() {
 
 #[test]
 fn an_unfinished_steps_value_stays_with_its_blend_and_document() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
     // The same document built twice: the second document's blend has the same id and the same steps as the first's.
     let (mut app, id) = blended();
@@ -723,12 +723,12 @@ fn an_unfinished_steps_value_stays_with_its_blend_and_document() {
 
 #[test]
 fn an_unfinished_steps_value_is_dropped_when_a_targeted_layer_loses_a_blend() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
     // Blend `a` on the first artboard and `b` on the second, both at 5 steps, with their layer targeted.
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300, "artboards": 2})).unwrap();
-    let blend_at = |app: &mut VectorcraftApp, board: usize| {
+    let blend_at = |app: &mut VectorwaraqApp, board: usize| {
         let at = app.session.active().unwrap().doc.artboards[board].rect;
         let ids: Vec<Value> = [0.0, 200.0]
             .map(|x| app.run("shape.rectangle", json!({"x": at.x0 + x, "y": at.y0, "width": 20, "height": 20})).unwrap()["id"].clone())
@@ -761,7 +761,7 @@ fn an_unfinished_steps_value_is_dropped_when_a_targeted_layer_loses_a_blend() {
 
 #[test]
 fn an_unfinished_steps_value_is_dropped_when_the_selected_keys_lose_their_blend() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
     let mut app = app();
     let keys = app.session.active().unwrap().selection.objects.clone();
@@ -785,14 +785,14 @@ fn an_unfinished_steps_value_is_dropped_when_the_selected_keys_lose_their_blend(
 
 #[test]
 fn an_unfinished_steps_value_is_dropped_by_file_revert() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
     let (mut app, id) = blended();
     app.run("object.blend.options", json!({"spacing": "steps", "steps": 5})).unwrap();
-    let dir = vectorcraft_testkit::TempDir::new("blend-revert");
+    let dir = vectorwaraq_testkit::TempDir::new("blend-revert");
     app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
     app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-    app.run("file.saveAs", json!({"path": dir.join("Blend.vectorcraft")})).unwrap();
+    app.run("file.saveAs", json!({"path": dir.join("Blend.vectorwaraq")})).unwrap();
     // An unsaved change for Revert to undo, leaving the blend as saved.
     app.run("shape.rectangle", json!({"x": 100, "y": 200, "width": 20, "height": 20})).unwrap();
     app.run("select.set", json!({"ids": [id.0]})).unwrap();
@@ -812,9 +812,9 @@ fn an_unfinished_steps_value_is_dropped_by_file_revert() {
 
 #[test]
 fn an_unfinished_steps_value_does_not_reach_a_blend_that_takes_a_canceled_groups_blend_id() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
-    let blend = |app: &mut VectorcraftApp| {
+    let blend = |app: &mut VectorwaraqApp| {
         let ids: Vec<Value> =
             [0, 200].map(|x| app.run("shape.rectangle", json!({"x": x, "y": 0, "width": 20, "height": 20})).unwrap()["id"].clone()).into();
         app.run("select.set", json!({"ids": ids})).unwrap();
@@ -822,7 +822,7 @@ fn an_unfinished_steps_value_does_not_reach_a_blend_that_takes_a_canceled_groups
         app.run("select.set", json!({"ids": [id]})).unwrap();
         NodeId(id.as_u64().unwrap())
     };
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app.run("edit.undoGroup.begin", json!({})).unwrap();
     let first = blend(&mut app);
@@ -843,7 +843,7 @@ fn an_unfinished_steps_value_does_not_reach_a_blend_that_takes_a_canceled_groups
 
 #[test]
 fn an_unfinished_steps_value_does_not_reach_a_blend_that_takes_a_canceled_previews_blend_id() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
     let mut app = app();
     let params = json!({"spacing": "steps", "steps": 5});
@@ -875,7 +875,7 @@ fn an_unfinished_steps_value_does_not_reach_a_blend_that_takes_a_canceled_previe
 
 #[test]
 fn an_unfinished_steps_ramp_or_shift_value_is_dropped_by_undo_and_redo() {
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
     let (mut app, id) = pathed();
     let reset = json!({"spacing": "steps", "steps": 5, "ramp": 30, "colorShift": 30});

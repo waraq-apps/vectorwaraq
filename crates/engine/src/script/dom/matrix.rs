@@ -9,7 +9,7 @@
 //! The record maps a point `(x, y)` to `(a·x + c·y + tx, b·x + d·y + ty)`, as a PDF `cm` matrix
 //! does (ISO 32000-1, 8.3.4), in script coordinates with Y up.
 //!
-//! VectorCraft's own rules, which the help pages do not state:
+//! VectorWaraq's own rules, which the help pages do not state:
 //! - `concatenateMatrix(m, n)` gives the matrix that applies `m` and then `n`; the other
 //!   `concatenate…` functions apply `m` and then the rotation, scale or translation they make.
 //! - Left-out arguments are 0 for a translation and an angle, and 100 for a horizontal scale; a
@@ -20,7 +20,7 @@
 //! - An argument that is not a finite number, or a matrix with a value that is not one, throws a
 //!   `TypeError`; a result with a value too large for a number throws a `RangeError`.
 
-use vectorcraft_js::{Data, HostError, MemberInfo};
+use vectorwaraq_js::{Data, HostError, MemberInfo};
 
 use super::{Answer, Described, Host, Link, arg, method, named, num, returns, text};
 

@@ -1,1 +1,1 @@
-On a Mac that draws with the OpenGL renderer because Metal lists no adapter that can show the window, `--present-mode`, `VECTORCRAFT_PRESENT_MODE` and Low-Latency Drawing now turn vsync on or off, as they set the present mode with wgpu.
+On a Mac that draws with the OpenGL renderer because Metal lists no adapter that can show the window, `--present-mode`, `VECTORWARAQ_PRESENT_MODE` and Low-Latency Drawing now turn vsync on or off, as they set the present mode with wgpu.

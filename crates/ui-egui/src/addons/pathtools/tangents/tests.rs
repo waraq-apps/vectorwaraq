@@ -2,30 +2,30 @@
 //! Bridge's command opening it curved, the reach's availability, Cancel and the refusals on the status line.
 
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::{BRIDGE, COMMON_TANGENTS};
 use crate::addons::dialogs::tests::{confirm, dialog_id, frame, read, set};
 use crate::tests::panel_harness::Panel;
-use crate::{VectorcraftApp, menus};
+use crate::{VectorwaraqApp, menus};
 
-fn circle(app: &mut VectorcraftApp, x: f64, r: f64) -> u64 {
+fn circle(app: &mut VectorwaraqApp, x: f64, r: f64) -> u64 {
     app.run("shape.ellipse", json!({"x": x - r, "y": 100.0 - r, "width": 2.0 * r, "height": 2.0 * r})).unwrap()["id"].as_u64().unwrap()
 }
 
-fn circles_app(xs: &[f64]) -> VectorcraftApp {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+fn circles_app(xs: &[f64]) -> VectorwaraqApp {
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let ids: Vec<u64> = xs.iter().map(|&x| circle(&mut app, x, 10.0)).collect();
     app.run("select.set", json!({"ids": ids})).unwrap();
     app
 }
 
-fn geometry(app: &VectorcraftApp) -> Vec<vectorcraft_doc::NodeKind> {
+fn geometry(app: &VectorwaraqApp) -> Vec<vectorwaraq_doc::NodeKind> {
     app.session.doc().unwrap().doc.layers[0].children().unwrap().iter().map(|node| node.kind.clone()).collect()
 }
 
-fn steps(app: &VectorcraftApp) -> usize {
+fn steps(app: &VectorwaraqApp) -> usize {
     app.session.doc().unwrap().history.undo.len()
 }
 
@@ -38,7 +38,7 @@ fn type_number(panel: &mut Panel, label: &str, text: &str) {
 }
 
 /// The geometry the command makes on `xs`'s circles with `params`.
-fn expected(xs: &[f64], params: &Value) -> Vec<vectorcraft_doc::NodeKind> {
+fn expected(xs: &[f64], params: &Value) -> Vec<vectorwaraq_doc::NodeKind> {
     let mut app = circles_app(xs);
     app.session.execute(COMMON_TANGENTS, params).unwrap();
     geometry(&app)
@@ -171,7 +171,7 @@ fn reach_counts_the_circles_inside_a_selected_group() {
         assert_eq!(panel.enabled("Reach"), many, "{} circles in the group", xs.len());
         panel.click("OK");
         panel.frame();
-        let inside = panel.app().session.doc().unwrap().doc.node(vectorcraft_doc::NodeId(group)).unwrap().children().unwrap().len();
+        let inside = panel.app().session.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(group)).unwrap().children().unwrap().len();
         assert_eq!(inside, 1, "the circles in the group became one shape");
     }
     // A group of two circles selected together with one of them: still two circles.
@@ -208,7 +208,7 @@ fn constant_gap_bridges_many_circles_within_reach() {
 #[test]
 fn the_status_line_says_why_a_selection_is_refused() {
     // Connected: an ellipse is not a circle.
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let a = circle(&mut app, 100.0, 10.0);
     let oval = app.run("shape.ellipse", json!({"x": 130, "y": 90, "width": 20, "height": 21})).unwrap()["id"].as_u64().unwrap();

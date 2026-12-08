@@ -7,11 +7,11 @@
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 
-use craft::platform::clock::monotonic_ms;
-use vectorcraft_doc::Document;
-use vectorcraft_engine::file_access::ScopeHandle;
-use vectorcraft_geom::Affine;
-use vectorcraft_render::{RenderOptions, Rendered, Renderer};
+use waraq::platform::clock::monotonic_ms;
+use vectorwaraq_doc::Document;
+use vectorwaraq_engine::file_access::ScopeHandle;
+use vectorwaraq_geom::Affine;
+use vectorwaraq_render::{RenderOptions, Rendered, Renderer};
 
 use crate::CacheKey;
 
@@ -26,8 +26,8 @@ pub struct Job {
     /// them, as it would on that thread.
     pub scope: ScopeHandle,
     /// The document's deferred live-effect plug-in stages and first-view budget: the render runs
-    /// inside their view ([`vectorcraft_plugins::deferred::Deferrals::view`]).
-    pub effects: vectorcraft_plugins::deferred::Deferrals,
+    /// inside their view ([`vectorwaraq_plugins::deferred::Deferrals::view`]).
+    pub effects: vectorwaraq_plugins::deferred::Deferrals,
     /// The render may copy pixels from the worker's last frame ([`crate::canvas::render_job`]).
     /// Off: it renders the whole frame.
     pub may_copy: bool,
@@ -36,7 +36,7 @@ pub struct Job {
     pub may_keep: bool,
     /// The display profile the finished frame is converted into ([`crate::display_profile`]).
     /// The frame the worker keeps stays sRGB.
-    pub display: Option<Arc<craft::color_ui::display::DisplayTransform>>,
+    pub display: Option<Arc<waraq::color_ui::display::DisplayTransform>>,
 }
 
 pub struct Done {
@@ -47,13 +47,13 @@ pub struct Done {
     /// The frame's pixels, a pixel a word ([`Renderer::render_words`]).
     pub img: Rendered<Vec<u32>>,
     pub ms: f64,
-    /// [`vectorcraft_render::FrameStats::moved`] of the frame.
+    /// [`vectorwaraq_render::FrameStats::moved`] of the frame.
     pub moved: usize,
     /// The frame holds pixels copied from the worker's last frame ([`crate::canvas::render_job`]),
     /// and `ms` is the time of the copy and of the parts rendered.
     pub reused: bool,
     /// The frame drew art in a way that depends on its size
-    /// ([`vectorcraft_render::FrameStats::view_sized`]): a part of it drawn on its own may differ.
+    /// ([`vectorwaraq_render::FrameStats::view_sized`]): a part of it drawn on its own may differ.
     pub view_sized: bool,
 }
 
@@ -81,7 +81,7 @@ impl Worker {
         let (tx, jobs) = channel::<Job>();
         let (done_tx, rx) = channel::<Done>();
         std::thread::Builder::new()
-            .name("vectorcraft-render".into())
+            .name("vectorwaraq-render".into())
             .spawn(move || {
                 let mut r = Renderer::new();
                 let mut kept = None;

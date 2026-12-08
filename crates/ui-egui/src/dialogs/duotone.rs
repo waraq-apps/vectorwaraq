@@ -5,21 +5,21 @@
 //! Fields: `tones` (the effect's, always [`MAX_TONES`] while the dialog is open, the ones after
 //! the first off), `skipSpot`, and `__tone`, the tone whose curve shows.
 
-use craft::theme::Rgba;
-use craft::ui::buttons::Button;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, Entry, Props as _, RowAlign, Show as _, ShowContainer as _};
-use craft::ui::display::Picture;
-use craft::ui::form::Field;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::ThumbAspect;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamKind};
-use craft::ui::pickers::Select;
-use craft::ui::text::HexField;
+use waraq::theme::Rgba;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, Entry, Props as _, RowAlign, Show as _, ShowContainer as _};
+use waraq::ui::display::Picture;
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::ThumbAspect;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamKind};
+use waraq::ui::pickers::Select;
+use waraq::ui::text::HexField;
 use egui::{Response, Ui};
 use serde_json::{Map, Value, json};
-use vectorcraft_color::Color;
-use vectorcraft_effects::addons::duotone::{MAX_TONES, tone_curve_points};
+use vectorwaraq_color::Color;
+use vectorwaraq_effects::addons::duotone::{MAX_TONES, tone_curve_points};
 
 use super::effect_adjust::{curve_body, json_value};
 // PLAN: assumed `EffectCx` is declared in `effect_params.rs` (ef.C3, effects-w4).
@@ -185,15 +185,15 @@ fn curve_rows(ui: &mut Ui, fields: &mut DialogFields) -> Response {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::VectorcraftApp;
+    use crate::VectorwaraqApp;
     use crate::tests::panel_harness::Panel;
-    use craft::ui::contract::Role;
+    use waraq::ui::contract::Role;
     use egui::{Key, Modifiers};
-    use vectorcraft_doc::NodeId;
-    use vectorcraft_effects::addons::duotone::DUOTONE;
+    use vectorwaraq_doc::NodeId;
+    use vectorwaraq_effects::addons::duotone::DUOTONE;
 
     fn panel(color: Value) -> (Panel, NodeId) {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default()));
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         let id = NodeId(app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 80, "height": 50})).unwrap()["id"].as_u64().unwrap());
         app.run("swatch.new", json!({"name": "Ink", "color": "#e07020", "spot": true})).unwrap();
@@ -210,7 +210,7 @@ mod tests {
         (panel, id)
     }
 
-    fn fields(app: &VectorcraftApp) -> Value {
+    fn fields(app: &VectorwaraqApp) -> Value {
         let id = app.effect_dialogs.effect.as_ref().unwrap().id;
         super::super::tests_warp::json_fields(app, id)
     }

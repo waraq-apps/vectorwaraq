@@ -5,7 +5,7 @@
 //! Banner Hems and Grommets… opens it on the options of `addon.cutting.banner`, with a Preview.
 //! Nest Shapes… opens it on the options of `addon.cutting.nest`, with a Preview.
 
-use craft::menu::Node;
+use waraq::menu::Node;
 use serde_json::json;
 
 use crate::menus::cp;

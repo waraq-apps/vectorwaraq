@@ -6,7 +6,7 @@
 //! whether to use that profile, convert the colors to the working space or discard the profile; one
 //! with no profile asks whether to leave it, assign the working space or assign a profile. The
 //! choice the policy makes is chosen first. OK opens the document as chosen; Cancel doesn't open
-//! it. The file read waits in [`VectorcraftApp::pending_profile_open`]; [`pump`] takes the answer.
+//! it. The file read waits in [`VectorwaraqApp::pending_profile_open`]; [`pump`] takes the answer.
 //! The dialog's fields are `action` (`useEmbedded`, `convertToWorking`, `discard`, `leaveAsIs`,
 //! `assignWorking` or `assignProfile`) and, with `assignProfile`, `profile`.
 //!
@@ -14,20 +14,20 @@
 //! not this document's ask whether to keep their numbers or convert them. OK runs the paste or the
 //! drop with `profileMismatch`; Cancel pastes or drops nothing. The dialog has one radio field per
 //! model (`rgb`, `cmyk`: `preserveNumbers` | `convert`). What is being pasted waits in
-//! [`VectorcraftApp::pending_paste`].
+//! [`VectorwaraqApp::pending_paste`].
 
-use craft::color_ui::ui::{ProfileAction, ProfileAnswer, ProfileMismatchDialog, ProfileMode, ProfileQuestion as PromptQuestion};
-use craft::ui::contract::Bind;
-use craft::ui::dialog::{DialogId, DialogResult, dialog_id};
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind};
-use craft::ui::runtime::env::Label;
+use waraq::color_ui::ui::{ProfileAction, ProfileAnswer, ProfileMismatchDialog, ProfileMode, ProfileQuestion as PromptQuestion};
+use waraq::ui::contract::Bind;
+use waraq::ui::dialog::{DialogId, DialogResult, dialog_id};
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind};
+use waraq::ui::runtime::env::Label;
 use serde_json::{Value, json};
-use vectorcraft_color::cms::{self, ProfileKind};
-use vectorcraft_engine::cmd::colormgmt::{ProfileChoice, ProfileQuestion};
-use vectorcraft_engine::cmd::fileio::{self, ReadFile};
-use vectorcraft_engine::file_access::ScopeHandle;
+use vectorwaraq_color::cms::{self, ProfileKind};
+use vectorwaraq_engine::cmd::colormgmt::{ProfileChoice, ProfileQuestion};
+use vectorwaraq_engine::cmd::fileio::{self, ReadFile};
+use vectorwaraq_engine::file_access::ScopeHandle;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::placing::Taken;
 
 /// The key of the question opening asks (the `dialog` an open answers with).
@@ -88,13 +88,13 @@ const PASTE_CHOICES: [(&str, &str); 2] = [("preserveNumbers", "Preserve the colo
 /// its own question until that one closes (`{dialog, queued: true}`). Opened, the views follow and the file
 /// goes on the recent files ([`crate::io::opened`]). `background`: the file was read off the UI
 /// thread, and the rest of its read after an answer is done there too.
-pub fn open_or_ask(app: &mut VectorcraftApp, file: ReadFile, path: Option<String>, background: bool) -> Result<Value, String> {
+pub fn open_or_ask(app: &mut VectorwaraqApp, file: ReadFile, path: Option<String>, background: bool) -> Result<Value, String> {
     ask_or_open(app, PendingOpen { file, path, scope: ScopeHandle::capture(), background, asked: Value::Null })
 }
 
 /// [`open_or_ask`] for a file that has its scope already. While another dialog is open (a paste
 /// waiting for its Swatch Conflict answer, say), the question waits for it to close too.
-fn ask_or_open(app: &mut VectorcraftApp, mut pending: PendingOpen) -> Result<Value, String> {
+fn ask_or_open(app: &mut VectorwaraqApp, mut pending: PendingOpen) -> Result<Value, String> {
     let Some(q) = pending.file.ask() else {
         // The question is gone (or there was none): a file read off the UI thread does the rest of
         // its read there, as an answered one does.
@@ -109,7 +109,7 @@ fn ask_or_open(app: &mut VectorcraftApp, mut pending: PendingOpen) -> Result<Val
 }
 
 /// Ask question `q` about `pending` on the host, and keep the file waiting for the answer.
-fn ask(app: &mut VectorcraftApp, mut pending: PendingOpen, q: &ProfileQuestion) -> Result<Value, String> {
+fn ask(app: &mut VectorwaraqApp, mut pending: PendingOpen, q: &ProfileQuestion) -> Result<Value, String> {
     pending.asked = question_key(q);
     let Some(dialogs) = app.dialogs() else {
         // No window to ask in: the policy decides, as when the Ask box is off.
@@ -148,7 +148,7 @@ fn open_dialog(name: &str, q: &ProfileQuestion) -> ProfileMismatchDialog {
 /// With no dialog open, the next file waiting for its profile question asks it, or opens as its
 /// policy says when the question is gone (Color Settings changed meanwhile). A file that fails to
 /// open is reported, and the next one comes.
-pub(crate) fn ask_next(app: &mut VectorcraftApp) {
+pub(crate) fn ask_next(app: &mut VectorwaraqApp) {
     while app.pending_profile_open.is_none() && !app.any_dialog_open() {
         let Some(next) = app.queued_profile_opens.pop_front() else { return };
         let name = next.file.name();
@@ -170,7 +170,7 @@ fn open_choice(answer: ProfileAnswer) -> Result<ProfileChoice, String> {
 /// Run what the open dialogs and the paste question left to do, once per frame: open the file the
 /// answer opens (or forget it on Cancel), run the paste that was answered, and ask the next file's
 /// question once no dialog is open.
-pub(crate) fn pump(app: &mut VectorcraftApp, _: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _: &egui::Context) {
     let answered = app.dialogs().and_then(|d| d.with(|h| h.take::<ProfileMismatchDialog>()));
     match answered.map(DialogResult::ok) {
         Some(Some(answer)) => answer_open(app, answer),
@@ -184,7 +184,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, _: &egui::Context) {
 }
 
 /// OK: open the waiting file as chosen.
-fn answer_open(app: &mut VectorcraftApp, answer: ProfileAnswer) {
+fn answer_open(app: &mut VectorwaraqApp, answer: ProfileAnswer) {
     let Some(pending) = app.pending_profile_open.take() else { return };
     match open_choice(answer) {
         // A failed open is reported where it fails.
@@ -197,7 +197,7 @@ fn answer_open(app: &mut VectorcraftApp, answer: ProfileAnswer) {
 /// caller that answers both. When Color Settings changed the question since it was asked, the
 /// dialog asks the question as it stands now instead, or the file opens as its policy says when
 /// there is no question any more.
-fn finish_open(app: &mut VectorcraftApp, mut pending: PendingOpen, choice: ProfileChoice) -> Result<Value, String> {
+fn finish_open(app: &mut VectorwaraqApp, mut pending: PendingOpen, choice: ProfileChoice) -> Result<Value, String> {
     let scope = pending.scope.clone().within_current();
     if let Err(e) = scope.clone().run(|| pending.file.answer(choice)) {
         let e = e.to_string();
@@ -216,7 +216,7 @@ fn finish_open(app: &mut VectorcraftApp, mut pending: PendingOpen, choice: Profi
 /// Open `pending`, answered or without a question, under `scope`; a failure is reported. A file read
 /// off the UI thread does the rest of its read (its linked files and type) there too
 /// ([`crate::opening::finish_answered`]).
-fn open_pending(app: &mut VectorcraftApp, pending: PendingOpen, scope: ScopeHandle) -> Result<Value, String> {
+fn open_pending(app: &mut VectorwaraqApp, pending: PendingOpen, scope: ScopeHandle) -> Result<Value, String> {
     let name = pending.file.name();
     let r = open_now(app, pending, scope);
     if let Err(e) = &r {
@@ -228,7 +228,7 @@ fn open_pending(app: &mut VectorcraftApp, pending: PendingOpen, scope: ScopeHand
 /// Open `pending` under `scope` without reporting a failure. A file read off the UI thread with part
 /// of its read left ([`ReadFile::read_left`]) does that part on a job of its own
 /// ([`crate::opening::finish_answered`]) → `{background: true, status}`.
-fn open_now(app: &mut VectorcraftApp, pending: PendingOpen, scope: ScopeHandle) -> Result<Value, String> {
+fn open_now(app: &mut VectorwaraqApp, pending: PendingOpen, scope: ScopeHandle) -> Result<Value, String> {
     let PendingOpen { file, path, background, .. } = pending;
     if let Some(p) = path.as_deref().filter(|_| background && file.read_left() && crate::opening::available()) {
         return Ok(crate::opening::finish_answered(app, p, file, scope));
@@ -245,7 +245,7 @@ fn open_now(app: &mut VectorcraftApp, pending: PendingOpen, scope: ScopeHandle) 
 
 /// Cancel, or the dialog closed some other way: the waiting file doesn't open. The next file waiting
 /// for its question asks it once no dialog is open ([`pump`]).
-pub(crate) fn cancel_open(app: &mut VectorcraftApp) {
+pub(crate) fn cancel_open(app: &mut VectorwaraqApp) {
     app.pending_profile_open = None;
 }
 
@@ -253,7 +253,7 @@ pub(crate) fn cancel_open(app: &mut VectorcraftApp) {
 /// `params`: when Ask When Pasting is on, `params` don't say what to do (`profileMismatch`) and the
 /// pasted or dropped colors come from another profile, open the dialog instead and answer
 /// `{dialog}`.
-pub fn ask_paste(app: &mut VectorcraftApp, command: &str, params: &Value) -> Option<Result<Value, String>> {
+pub fn ask_paste(app: &mut VectorwaraqApp, command: &str, params: &Value) -> Option<Result<Value, String>> {
     // A null choice is no choice, as the paste commands read it.
     if params.get("profileMismatch").is_some_and(|v| !v.is_null()) || !cms::working_settings().ask_mismatch_paste {
         return None;
@@ -265,7 +265,7 @@ pub fn ask_paste(app: &mut VectorcraftApp, command: &str, params: &Value) -> Opt
 /// Open the paste question about `mismatches` for `command` with `params`; `None` when there is no
 /// window to ask in (the paste then runs as the policy says, as when the box is off). One question
 /// is open at a time: the host replaces an open one, and a deferred paste it asked about gives way.
-fn open_paste(app: &mut VectorcraftApp, command: &str, params: &Value, mismatches: Vec<Value>) -> Option<Result<Value, String>> {
+fn open_paste(app: &mut VectorwaraqApp, command: &str, params: &Value, mismatches: Vec<Value>) -> Option<Result<Value, String>> {
     let ctx = app.ui_ctx.clone()?;
     let dialogs = app.dialogs()?;
     if app.pending_paste.as_ref().is_some_and(|ask| ask.deferred.is_some()) {
@@ -287,7 +287,7 @@ fn open_paste(app: &mut VectorcraftApp, command: &str, params: &Value, mismatche
 /// The models whose profiles differ for paste `command` with `params` (`clipboard.profileMismatch`):
 /// a drop brings the objects it names, a paste the clipboard's, and Paste on All Artboards leaves the
 /// backgrounds of copied artboards behind. `None` when they can't be listed.
-fn paste_mismatches(app: &mut VectorcraftApp, command: &str, params: &Value) -> Option<Vec<Value>> {
+fn paste_mismatches(app: &mut VectorwaraqApp, command: &str, params: &Value) -> Option<Vec<Value>> {
     let query = match command {
         DROP => json!({ "sourceDocument": params.get("sourceDocument"), "ids": params.get("ids") }),
         ALL_ARTBOARDS => json!({ "allArtboards": true }),
@@ -355,7 +355,7 @@ fn paste_dialog(ctx: &egui::Context, mismatches: &[Value]) -> HostedParamDialog 
 /// What the closed paste question `id` answered, once: `Some(Some(choice))` for OK, `Some(None)` for
 /// Cancel, `None` while it is open (a replaced question keeps its `Cancel` under the same id until
 /// the new one answers) or when no paste waits.
-fn paste_answer(app: &VectorcraftApp, id: DialogId) -> Option<Option<Value>> {
+fn paste_answer(app: &VectorwaraqApp, id: DialogId) -> Option<Option<Value>> {
     let ask = app.pending_paste.as_ref()?;
     app.dialogs()?.with(|h| {
         if h.get_dyn(id).is_some() {
@@ -383,7 +383,7 @@ fn with_choice(params: &Value, choice: Value) -> Value {
 }
 
 /// Run the paste whose question closed, unless it waits for placing (a deferred one).
-fn pump_paste(app: &mut VectorcraftApp) {
+fn pump_paste(app: &mut VectorwaraqApp) {
     if app.pending_paste.as_ref().is_none_or(|ask| ask.deferred.is_some()) {
         return;
     }
@@ -399,7 +399,7 @@ fn pump_paste(app: &mut VectorcraftApp) {
 /// OK: run the paste with the choice; any Swatch Conflict question comes next. An immediate paste
 /// is canceled if its destination is inactive or reverted, or if its drop source was reverted.
 /// When the profiles it would bring have changed since it asked, it asks about the new ones.
-fn paste_confirm(app: &mut VectorcraftApp, ask: PasteAsk, choice: Value) -> Result<Value, String> {
+fn paste_confirm(app: &mut VectorwaraqApp, ask: PasteAsk, choice: Value) -> Result<Value, String> {
     if ask.deferred.is_none() && ask.drawing != app.session.active().map(|st| (st.uid, st.reverts)) {
         return Ok(json!({}));
     }
@@ -410,24 +410,24 @@ fn paste_confirm(app: &mut VectorcraftApp, ask: PasteAsk, choice: Value) -> Resu
     }
     let params = with_choice(&ask.params, choice);
     // Without the answer, the paste asks again about what it brings now.
-    let changed = |app: &mut VectorcraftApp, command: &str, params: &Value| paste_changed(app, command, params, &ask.mismatches);
+    let changed = |app: &mut VectorwaraqApp, command: &str, params: &Value| paste_changed(app, command, params, &ask.mismatches);
     let recheck = crate::placing::Recheck { key: "profileMismatch", changed: &changed };
     crate::placing::confirm_swatch_paste(app, &ask.command, params, ask.deferred, Some(&recheck))
 }
 
 /// Do the profiles paste `command` with `params` would bring differ from `asked`, the ones the
 /// question was about? A paste that no longer brings any asks nothing.
-pub(crate) fn paste_changed(app: &mut VectorcraftApp, command: &str, params: &Value, asked: &[Value]) -> bool {
+pub(crate) fn paste_changed(app: &mut VectorwaraqApp, command: &str, params: &Value, asked: &[Value]) -> bool {
     paste_mismatches(app, command, params).is_some_and(|now| !now.is_empty() && now != asked)
 }
 
 /// The paste question's dialog, while a paste waits for it.
-pub(crate) fn paste_id(app: &VectorcraftApp) -> Option<DialogId> {
+pub(crate) fn paste_id(app: &VectorwaraqApp) -> Option<DialogId> {
     app.pending_paste.as_ref().map(|_| dialog_id(PASTE_KIND))
 }
 
 /// The paste the question asks about waits for placing (its clipboard is being read) on `chain`.
-pub(crate) fn defer_paste(app: &mut VectorcraftApp, chain: u64) {
+pub(crate) fn defer_paste(app: &mut VectorwaraqApp, chain: u64) {
     if let Some(ask) = &mut app.pending_paste {
         ask.deferred = Some(chain);
     }
@@ -435,7 +435,7 @@ pub(crate) fn defer_paste(app: &mut VectorcraftApp, chain: u64) {
 
 /// What the question `id` a deferred paste waits on answered: `Answered({command, params, deferred,
 /// asked})` with the choice in `params`, `Cancelled`, or `Open` while it is still asked.
-pub(crate) fn take_paste(app: &mut VectorcraftApp, id: DialogId) -> Taken {
+pub(crate) fn take_paste(app: &mut VectorwaraqApp, id: DialogId) -> Taken {
     let Some(answer) = paste_answer(app, id) else { return Taken::Open };
     let Some(ask) = app.pending_paste.take() else { return Taken::Cancelled };
     let Some(choice) = answer else { return Taken::Cancelled };

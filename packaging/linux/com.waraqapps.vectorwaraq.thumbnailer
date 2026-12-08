@@ -1,0 +1,4 @@
+[Thumbnailer Entry]
+TryExec=vectorwaraq-cli
+Exec=vectorwaraq-cli thumbnail --size %s %i %o
+MimeType=application/x-vectorwaraq;application/x-vectorwaraq-template;

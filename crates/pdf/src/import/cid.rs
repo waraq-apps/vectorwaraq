@@ -9,20 +9,20 @@ pub(super) fn drawn_paths<'a>(page: &'a Page<'a>, mut ctx: Context<'a>) -> Optio
     struct Count(usize);
     impl<'a> Device<'a> for Count {
         fn set_soft_mask(&mut self, _: Option<SoftMask<'a>>) {}
-        fn set_blend_mode(&mut self, _: craft::pdf::interpret::BlendMode) {}
+        fn set_blend_mode(&mut self, _: waraq::pdf::interpret::BlendMode) {}
         // As `Builder::draw_path` takes them: each fill and each stroke.
-        fn draw_path(&mut self, _: &BezPath, _: Affine, _: &craft::pdf::interpret::Paint<'a>, _: &PathDrawMode) {
+        fn draw_path(&mut self, _: &BezPath, _: Affine, _: &waraq::pdf::interpret::Paint<'a>, _: &PathDrawMode) {
             self.0 += 1;
         }
         fn push_clip_path(&mut self, _: &ClipPath) {}
-        fn push_transparency_group(&mut self, _: f32, _: Option<SoftMask<'a>>, _: craft::pdf::interpret::BlendMode) {}
-        fn draw_glyph(&mut self, _: &Glyph<'a>, _: Affine, _: Affine, _: &craft::pdf::interpret::Paint<'a>, _: &GlyphDrawMode) {}
+        fn push_transparency_group(&mut self, _: f32, _: Option<SoftMask<'a>>, _: waraq::pdf::interpret::BlendMode) {}
+        fn draw_glyph(&mut self, _: &Glyph<'a>, _: Affine, _: Affine, _: &waraq::pdf::interpret::Paint<'a>, _: &GlyphDrawMode) {}
         fn draw_image(&mut self, _: Image<'a, '_>, _: Affine) {}
         fn pop_clip_path(&mut self) {}
         fn pop_transparency_group(&mut self) {}
     }
     let mut count = Count(0);
-    craft::pdf::interpret_page(page, &mut ctx, &mut count).ok()?;
+    waraq::pdf::interpret_page(page, &mut ctx, &mut count).ok()?;
     Some(count.0)
 }
 
@@ -32,7 +32,7 @@ pub(super) fn drawn_paths<'a>(page: &'a Page<'a>, mut ctx: Context<'a>) -> Optio
 pub(crate) struct CidText {
     /// CID of each glyph.
     cids: Vec<u16>,
-    table: craft::pdf::interpret::hayro_cmap::CMap,
+    table: waraq::pdf::interpret::hayro_cmap::CMap,
 }
 
 impl CidText {
@@ -41,7 +41,7 @@ impl CidText {
         if data.len() > 64 << 20 {
             return None;
         }
-        use craft::pdf::interpret::hayro_cmap::{CMap, CMapName, load_embedded};
+        use waraq::pdf::interpret::hayro_cmap::{CMap, CMapName, load_embedded};
         use skrifa::raw::ps::cff::{CffFontRef, dict, v1::Cff};
         use skrifa::raw::{FontData, FontRead};
         let cff = Cff::read(FontData::new(data)).ok()?;
@@ -63,15 +63,15 @@ impl CidText {
         Some(Self { cids, table })
     }
 
-    pub(super) fn unicode(&self, glyph: u32) -> Option<craft::pdf::interpret::hayro_cmap::BfString> {
+    pub(super) fn unicode(&self, glyph: u32) -> Option<waraq::pdf::interpret::hayro_cmap::BfString> {
         let cid = *self.cids.get(glyph as usize)?;
         self.table.lookup_bf_string(u32::from(cid))
     }
 }
 
 /// A ToUnicode value that names no character: U+FFFD alone (#708).
-pub(crate) fn replacement(u: &craft::pdf::interpret::hayro_cmap::BfString) -> bool {
-    use craft::pdf::interpret::hayro_cmap::BfString;
+pub(crate) fn replacement(u: &waraq::pdf::interpret::hayro_cmap::BfString) -> bool {
+    use waraq::pdf::interpret::hayro_cmap::BfString;
     match u {
         BfString::Char(c) => *c == char::REPLACEMENT_CHARACTER,
         BfString::String(s) => !s.is_empty() && s.chars().all(|c| c == char::REPLACEMENT_CHARACTER),
@@ -104,14 +104,14 @@ const KANGXI: &str = "一丨丶丿乙亅二亠人儿入八冂冖冫几凵刀力�
 /// largest difference between their boxes, in thousandths of an em. `None` when they are clearly
 /// different glyphs (or the face lacks the character); `Some(0)` when there is nothing to compare
 /// (several characters, a vertical form, no ink in either).
-fn glyph_deviation(face: &vectorcraft_text::FontFace, text: &str, o: &craft::pdf::interpret::font::OutlineGlyph, vertical: bool) -> Option<f64> {
+fn glyph_deviation(face: &vectorwaraq_text::FontFace, text: &str, o: &waraq::pdf::interpret::font::OutlineGlyph, vertical: bool) -> Option<f64> {
     let Some(c) = comparable(text, vertical) else { return Some(0.0) };
     let gid = face.glyph_for(c);
     if gid == 0 {
         return None;
     }
     let embedded = o.outline();
-    let installed = vectorcraft_text::FontDb::global().outline(face, gid);
+    let installed = vectorwaraq_text::FontDb::global().outline(face, gid);
     match (embedded.elements().is_empty(), installed.elements().is_empty()) {
         (true, true) => Some(0.0),
         (false, false) => {
@@ -132,16 +132,16 @@ fn glyph_deviation(face: &vectorcraft_text::FontFace, text: &str, o: &craft::pdf
 /// tell its styles apart, draw a character differently in each style). `None`: no style of the
 /// family has that glyph, so the font isn't the installed one.
 pub(super) fn matching_face(
-    face: &Arc<vectorcraft_text::FontFace>,
+    face: &Arc<vectorwaraq_text::FontFace>,
     text: &str,
-    o: &craft::pdf::interpret::font::OutlineGlyph,
+    o: &waraq::pdf::interpret::font::OutlineGlyph,
     vertical: bool,
-) -> Option<Arc<vectorcraft_text::FontFace>> {
+) -> Option<Arc<vectorwaraq_text::FontFace>> {
     let own = glyph_deviation(face, text, o, vertical);
     if own == Some(0.0) {
         return Some(face.clone());
     }
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     // Other installed versions of its family and style (a font library keeps old ones), then the
     // family's other styles.
     let versions = db.versions(face).into_iter().skip(1).take(16);
@@ -170,14 +170,14 @@ const IDENTIFIABLE: [std::ops::RangeInclusive<u32>; 6] =
 /// font embedded without a character map still carries the font's own outlines, so a glyph whose
 /// subset code names nothing is found this way. `None` when no glyph matches (another version of
 /// the font, or a glyph that is no character), and for empty glyphs, which every space draws.
-pub(crate) fn identify_glyph(face: &vectorcraft_text::FontFace, embedded: &BezPath) -> Option<char> {
+pub(crate) fn identify_glyph(face: &vectorwaraq_text::FontFace, embedded: &BezPath) -> Option<char> {
     if embedded.elements().is_empty() {
         return None;
     }
     let k = 1000.0 / face.units_per_em();
     // Installed outlines are y-down in font units.
     let to_pdf = Affine::new([k, 0.0, 0.0, -k, 0.0, 0.0]);
-    let db = vectorcraft_text::FontDb::global();
+    let db = vectorwaraq_text::FontDb::global();
     IDENTIFIABLE.iter().cloned().flatten().filter_map(char::from_u32).find(|c| {
         let gid = face.glyph_for(*c);
         gid != 0 && same_shape(embedded, &(to_pdf * db.outline(face, gid).as_ref().clone()))
@@ -221,5 +221,5 @@ pub(super) struct FontInfo {
     pub(super) family: String,
     pub(super) style: String,
     /// The installed face of its PostScript name.
-    pub(super) face: Option<Arc<vectorcraft_text::FontFace>>,
+    pub(super) face: Option<Arc<vectorwaraq_text::FontFace>>,
 }

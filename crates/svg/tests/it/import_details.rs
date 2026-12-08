@@ -2,13 +2,13 @@
 //! and a warning when missing), SVG images as vector art, nested clips, undisplayed objects as
 //! hidden objects, and reflected or repeated gradients.
 
-use craft_svg::tree::draw::resvg;
+use waraq_svg::tree::draw::resvg;
 use std::path::{Path, PathBuf};
 
-use vectorcraft_doc::{Document, ImageObject, LinkInfo, Node, NodeKind};
-use vectorcraft_geom::Rect;
-use vectorcraft_svg::{ImportOptions, MAX_NESTED_SVG_IMAGES, MAX_NESTED_SVG_READS, SvgError, import_with, import_with_report, import_within};
-use vectorcraft_testkit::raster::{Image, assert_similar, render_artboard};
+use vectorwaraq_doc::{Document, ImageObject, LinkInfo, Node, NodeKind};
+use vectorwaraq_geom::Rect;
+use vectorwaraq_svg::{ImportOptions, MAX_NESTED_SVG_IMAGES, MAX_NESTED_SVG_READS, SvgError, import_with, import_with_report, import_within};
+use vectorwaraq_testkit::raster::{Image, assert_similar, render_artboard};
 
 fn svg(body: &str) -> String {
     format!(r#"<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="200" height="120">{body}</svg>"#)
@@ -45,20 +45,20 @@ fn resvg_render(svg: &str, w: u32, h: u32) -> Image {
 }
 
 fn png(w: u32, h: u32) -> Vec<u8> {
-    let img = craft_image_codecs::Image::from_raw(
+    let img = waraq_image_codecs::Image::from_raw(
         w,
         h,
-        craft_image_codecs::ChannelLayout::Rgba,
-        craft_image_codecs::SampleType::U8,
+        waraq_image_codecs::ChannelLayout::Rgba,
+        waraq_image_codecs::SampleType::U8,
         [10u8, 200, 30, 255].repeat((w * h) as usize),
     )
     .unwrap();
-    craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap()
+    waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap()
 }
 
 /// A fresh folder for one test's files.
 fn folder(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("vectorcraft-svg-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-svg-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join("img")).unwrap();
     dir
@@ -67,7 +67,7 @@ fn folder(name: &str) -> PathBuf {
 /// Reads files as the app does (the link knows the size and hash).
 fn read(path: &str) -> Option<(Vec<u8>, LinkInfo)> {
     let bytes = std::fs::read(path).ok()?;
-    let link = LinkInfo { size: Some(bytes.len() as u64), hash: Some(vectorcraft_doc::links::hash_bytes(&bytes)), ..LinkInfo::new(path) };
+    let link = LinkInfo { size: Some(bytes.len() as u64), hash: Some(vectorwaraq_doc::links::hash_bytes(&bytes)), ..LinkInfo::new(path) };
     Some((bytes, link))
 }
 
@@ -86,7 +86,7 @@ fn a_linked_png_resolves_against_the_svg_folder_and_stays_linked() {
     let [(_, im)] = images(&d)[..] else { panic!("{:?}", art(&d)) };
     let link = im.link.as_ref().unwrap();
     assert_eq!(Path::new(&link.path), dir.join("img").join("photo one.png"));
-    assert_eq!(link.hash, Some(vectorcraft_doc::links::hash_bytes(&bytes)));
+    assert_eq!(link.hash, Some(vectorwaraq_doc::links::hash_bytes(&bytes)));
     assert_eq!((im.width, im.height), (40, 20));
     assert_eq!(*d.images[&im.key].bytes, bytes, "the file's pixels");
     let b = im.xf.transform_rect_bbox(Rect::new(0.0, 0.0, 40.0, 20.0));
@@ -187,7 +187,7 @@ fn svg_images_import_as_vector_art() {
     let inner =
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10" viewBox="0 0 20 10"><rect width="10" height="10" fill="#f00"/></svg>"##;
     std::fs::write(dir.join("img").join("logo.svg"), inner).unwrap();
-    let data = format!("data:image/svg+xml;base64,{}", vectorcraft_svg::base64_encode(inner.as_bytes()));
+    let data = format!("data:image/svg+xml;base64,{}", vectorwaraq_svg::base64_encode(inner.as_bytes()));
     let body =
         format!(r#"<image href="img/logo.svg" x="10" y="10" width="40" height="20"/><image href="{data}" x="100" y="10" width="40" height="20"/>"#);
     let (d, w) = open_in(&dir, &body);
@@ -206,9 +206,9 @@ fn svgz_images_import_as_vector_art() {
     let dir = folder("svgzimage");
     let inner =
         r##"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10" viewBox="0 0 20 10"><rect width="10" height="10" fill="#f00"/></svg>"##;
-    let gz = vectorcraft_svg::compress(inner);
+    let gz = vectorwaraq_svg::compress(inner);
     std::fs::write(dir.join("img").join("logo.svgz"), &gz).unwrap();
-    let data = format!("data:image/svg+xml;base64,{}", vectorcraft_svg::base64_encode(&gz));
+    let data = format!("data:image/svg+xml;base64,{}", vectorwaraq_svg::base64_encode(&gz));
     let body =
         format!(r#"<image href="img/logo.svgz" x="10" y="10" width="40" height="20"/><image href="{data}" x="100" y="10" width="40" height="20"/>"#);
     let (d, w) = open_in(&dir, &body);
@@ -367,7 +367,7 @@ fn a_repeated_linked_svg_file_is_read_once() {
 #[test]
 fn a_chain_of_linked_svg_files_stops_at_the_depth_cap() {
     let dir = folder("nested-chain");
-    let levels = vectorcraft_svg::MAX_ELEMENT_DEPTH;
+    let levels = vectorwaraq_svg::MAX_ELEMENT_DEPTH;
     for i in 0..levels {
         std::fs::write(dir.join("img").join(format!("{i}.svg")), svg_file(&format!(r#"<image href="{}.svg" width="10" height="10"/>"#, i + 1)))
             .unwrap();
@@ -389,7 +389,7 @@ fn a_chain_of_linked_svg_files_stops_at_the_depth_cap() {
 #[test]
 fn an_svg_file_too_deep_in_one_place_shows_its_links_in_another() {
     let dir = folder("nested-deep-then-shallow");
-    let depth = vectorcraft_svg::MAX_ELEMENT_DEPTH;
+    let depth = vectorwaraq_svg::MAX_ELEMENT_DEPTH;
     let nest = |n: usize, inner: &str| format!("{}{inner}{}", "<g>".repeat(n), "</g>".repeat(n));
     std::fs::write(dir.join("img").join("photo.png"), png(4, 4)).unwrap();
     std::fs::write(dir.join("img").join("deep.svg"), svg_file(&nest(depth * 2 / 3, r#"<image href="a.svg" width="10" height="10"/>"#))).unwrap();
@@ -404,7 +404,7 @@ const SVG_NS: &str = r#"xmlns="http://www.w3.org/2000/svg""#;
 
 /// An image showing `svg`, from a base64 data URL of type `mime` (none when empty).
 fn image_of(mime: &str, svg: &str) -> String {
-    format!(r#"<image href="data:{mime};base64,{}" width="20" height="10"/>"#, vectorcraft_svg::base64_encode(svg.as_bytes()))
+    format!(r#"<image href="data:{mime};base64,{}" width="20" height="10"/>"#, vectorwaraq_svg::base64_encode(svg.as_bytes()))
 }
 
 /// An SVG showing a chain of `levels` SVG images from data URLs of type `mime`: each holds a
@@ -429,7 +429,7 @@ fn rects(d: &Document) -> usize {
 /// where it overflowed the stack, an abort (#3562).
 #[test]
 fn svg_images_in_svg_images_share_the_depth_cap() {
-    let most = vectorcraft_svg::MAX_ELEMENT_DEPTH;
+    let most = vectorwaraq_svg::MAX_ELEMENT_DEPTH;
     let left_out = |w: &[String]| w.iter().any(|w| w.contains("SVG images were left out"));
     for mime in ["image/svg+xml", "text/plain", ""] {
         // Within the cap together: all of it.
@@ -486,8 +486,8 @@ fn clip_path_children_unite_under_their_own_rules() {
         let mine = render_artboard(&d);
         assert_similar(&mine, &resvg_render(&page(body), 200, 200), 24.0, 0.003);
         // Written back out, the clip is still the union.
-        let out = vectorcraft_svg::export(&d, &Default::default());
-        assert_similar(&render_artboard(&vectorcraft_svg::import(&out).unwrap()), &mine, 24.0, 0.003);
+        let out = vectorwaraq_svg::export(&d, &Default::default());
+        assert_similar(&render_artboard(&vectorwaraq_svg::import(&out).unwrap()), &mine, 24.0, 0.003);
     }
     let (d, _) = import_with_report(&page(opposite)).unwrap();
     let mine = render_artboard(&d);
@@ -503,8 +503,8 @@ fn clip_path_children_unite_under_their_own_rules() {
     let clip = &art(&d)[1];
     assert_eq!(clip.name.as_deref(), Some("c"));
     let NodeKind::Group { children, clip: false } = &clip.kind else { panic!("{clip:?}") };
-    assert!(matches!(children[0].kind, NodeKind::Path { rule: vectorcraft_geom::FillRule::NonZero, .. }));
-    assert!(matches!(children[1].kind, NodeKind::Compound { rule: vectorcraft_geom::FillRule::EvenOdd, .. }));
+    assert!(matches!(children[0].kind, NodeKind::Path { rule: vectorwaraq_geom::FillRule::NonZero, .. }));
+    assert!(matches!(children[1].kind, NodeKind::Compound { rule: vectorwaraq_geom::FillRule::EvenOdd, .. }));
 }
 
 /// SVG 1.1 §14.3.5: a child of a clipPath element with its own clip-path is clipped by it before
@@ -527,8 +527,8 @@ fn clip_path_child_clip_path_clips_child() {
     assert_eq!(mine.over_white(25, 25), [255, 0, 0], "the left strip is clipped in");
     assert_eq!(mine.over_white(100, 100), [255, 255, 255], "the right side is cut by inner clip");
     // Written back out, the clip stays identical.
-    let out = vectorcraft_svg::export(&d, &Default::default());
-    assert_similar(&render_artboard(&vectorcraft_svg::import(&out).unwrap()), &mine, 24.0, 0.003);
+    let out = vectorwaraq_svg::export(&d, &Default::default());
+    assert_similar(&render_artboard(&vectorwaraq_svg::import(&out).unwrap()), &mine, 24.0, 0.003);
 }
 
 #[test]
@@ -807,7 +807,7 @@ fn svg_doc() -> String {
 #[test]
 fn nested_image_within_budget_imports_and_use_fan_out_is_refused() {
     let inner = r#"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="10" height="10" fill="red"/></svg>"#;
-    let nested = format!("data:image/svg+xml;base64,{}", vectorcraft_svg::base64_encode(inner.as_bytes()));
+    let nested = format!("data:image/svg+xml;base64,{}", vectorwaraq_svg::base64_encode(inner.as_bytes()));
     let single = format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><image href="{nested}" width="20" height="20"/></svg>"#);
     // An ordinary nested image imports within a small budget (3 objects: Layer 1, Group, Rect).
     let (d, _) = import_within(&single, &ImportOptions::default(), 10).unwrap();
@@ -880,10 +880,10 @@ fn styles_that_expand_past_the_limit_are_refused() {
 /// `err` refuses an SVG past the element limit: the most usvg reads, or fewer on a machine whose
 /// memory has room for fewer (#10165).
 fn past_the_element_limit(err: &SvgError) -> bool {
-    let most = vectorcraft_svg::MAX_NODES.min(999_999);
+    let most = vectorwaraq_svg::MAX_NODES.min(999_999);
     match *err {
         SvgError::TooLarge(n) => n == most,
-        SvgError::TooLargeForMemory(n, _) => n < most && n == vectorcraft_svg::max_elements(),
+        SvgError::TooLargeForMemory(n, _) => n < most && n == vectorwaraq_svg::max_elements(),
         _ => false,
     }
 }
@@ -926,7 +926,7 @@ fn svg_images_share_the_element_limit() {
     // One image fits, unless this machine's memory has room for fewer elements than it makes.
     match import_with(&svg(&format!("{rect}{image}")), &ImportOptions::default()) {
         Ok(_) => {}
-        Err(err) => assert!(vectorcraft_svg::max_elements() < 700_000 && past_the_element_limit(&err), "{err:?}"),
+        Err(err) => assert!(vectorwaraq_svg::max_elements() < 700_000 && past_the_element_limit(&err), "{err:?}"),
     }
     let err = import_with(&svg(&format!("{rect}{}", image.repeat(2))), &ImportOptions::default()).unwrap_err();
     assert!(past_the_element_limit(&err), "{err:?}");
@@ -948,7 +948,7 @@ fn svg_images_share_the_style_limit_with_not_rules() {
 #[test]
 fn nested_svg_images_past_count_cap_are_left_out() {
     let inner = r#"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="5" height="5"/></svg>"#;
-    let nested = format!("data:image/svg+xml;base64,{}", vectorcraft_svg::base64_encode(inner.as_bytes()));
+    let nested = format!("data:image/svg+xml;base64,{}", vectorwaraq_svg::base64_encode(inner.as_bytes()));
     let images = format!(r#"<image href="{nested}" width="10" height="10"/>"#).repeat(MAX_NESTED_SVG_IMAGES + 10);
     let svg = format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500">{images}</svg>"#);
     let (_d, warnings) = import_with(&svg, &ImportOptions::default()).unwrap();

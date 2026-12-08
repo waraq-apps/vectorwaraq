@@ -4,26 +4,26 @@
 //!
 //! Fields: `steps` (1–20) and `amount` (0–100).
 
-use craft::imaging::ui::ToneRamp;
-use craft::theme::Srgba;
-use craft::ui::choice::SwatchTable;
-use craft::ui::contract::{Bind, Show as _};
-use craft::ui::form::SliderField;
-use craft::ui::patterns::form_dialogs::{DialogFields, Param, ParamResult};
-use craft::ui::runtime::env::Label;
-use craft::ui::style::DataColor;
-use craft::ui::value_drag::TrackFace;
-use vectorcraft_color::harmony::{GuideOptions, variation};
+use waraq::imaging::ui::ToneRamp;
+use waraq::theme::Srgba;
+use waraq::ui::choice::SwatchTable;
+use waraq::ui::contract::{Bind, Show as _};
+use waraq::ui::form::SliderField;
+use waraq::ui::patterns::form_dialogs::{DialogFields, Param, ParamResult};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::style::DataColor;
+use waraq::ui::value_drag::TrackFace;
+use vectorwaraq_color::harmony::{GuideOptions, variation};
 
 use super::swatch_options::{field_label, hosted};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::panels::color_guide::base_color;
 
 /// The dialog kind of Color Guide Options.
 pub const KIND: &str = "colorGuideOptions";
 
 /// Open the dialog with the panel's current options. Without a window to open on it says so in the status bar.
-pub fn open(app: &mut VectorcraftApp) {
+pub fn open(app: &mut VectorwaraqApp) {
     let Some(ctx) = app.ui_ctx.clone() else { return app.status(super::swatch_options::NO_WINDOW) };
     let current = app.ui.color_guide;
     // The base colour is read once: nothing changes it while the dialog is open.
@@ -55,7 +55,7 @@ pub fn open(app: &mut VectorcraftApp) {
         .response
     });
     let dialog = hosted(&ctx, KIND, tl!("Color Guide Options"), fields, vec![steps, variations], false, None);
-    let ok = |app: &mut VectorcraftApp, answer: &ParamResult| -> Result<(), String> {
+    let ok = |app: &mut VectorwaraqApp, answer: &ParamResult| -> Result<(), String> {
         app.ui.color_guide = options(app.ui.color_guide, &answer.fields);
         Ok(())
     };

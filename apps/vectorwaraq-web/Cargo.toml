@@ -1,0 +1,37 @@
+[package]
+name = "vectorwaraq-web"
+description = "VectorWaraq in the browser (eframe web runner, WebGPU with WebGL2 fallback)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "vectorwaraq-web"
+path = "src/main.rs"
+
+[dependencies]
+vectorwaraq-engine = { workspace = true, features = ["bundled-fonts", "heif"] }
+vectorwaraq-ui-egui = { workspace = true }
+vectorwaraq-format = { workspace = true }
+vectorwaraq-text = { workspace = true }
+waraq = { workspace = true, features = ["ui", "keymap", "automation", "platform"] }
+egui = { workspace = true }
+log = { workspace = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+# Image loaders for `src/web.rs`, which builds only for wasm32.
+egui_extras = { workspace = true }
+# `wgpu` pulls egui-wgpu's defaults: WebGPU plus the WebGL2 fallback.
+eframe = { workspace = true, features = ["default_fonts", "wgpu", "accesskit"] }
+# The page command API (waraq-apps/waraq-libs#413): the request plumbing behind window.vectorwaraq.
+waraq-web-api = { git = "https://github.com/waraq-apps/waraq-libs", tag = "v1.0.1-vectorwaraq", version = "0.1.0" }
+
+wasm-bindgen = "0.2"
+serde_json = { workspace = true }
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = ["Window", "Document", "Element", "HtmlElement", "HtmlCanvasElement", "HtmlInputElement", "KeyboardEvent", "HtmlIFrameElement", "HtmlAnchorElement", "Blob", "BlobPropertyBag", "ClipboardEvent", "DataTransfer", "File", "FileList", "Url", "Location", "CssStyleDeclaration", "Event", "EventTarget", "MouseEvent", "PointerEvent", "TouchEvent", "AddEventListenerOptions", "DomRect", "DragEvent", "Storage", "Navigator", "RequestInit", "Response", "AbortController", "AbortSignal", "Node", "Worker", "MessageEvent", "ErrorEvent", "Performance"] }

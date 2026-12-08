@@ -1059,18 +1059,18 @@ fn generated_packet(props: &[Generated]) -> String {
     let mut body = String::new();
     for (n, p) in props.iter().enumerate() {
         match p {
-            Generated::Simple(t) => body.push_str(&format!("<a:p{n}>{}</a:p{n}>", craft_xml::esc(t))),
+            Generated::Simple(t) => body.push_str(&format!("<a:p{n}>{}</a:p{n}>", waraq_xml::esc(t))),
             Generated::Uri(u) => body.push_str(&format!("<a:p{n} rdf:resource='{u}'/>")),
             Generated::Array(form, items) => {
                 let form = ["rdf:Bag", "rdf:Seq", "rdf:Alt"][*form];
                 body.push_str(&format!("<a:p{n}><{form}>"));
                 for (t, lang) in items {
                     let lang = lang.as_ref().map(|l| format!(" xml:lang='{l}'")).unwrap_or_default();
-                    body.push_str(&format!("<rdf:li{lang}>{}</rdf:li>", craft_xml::esc(t)));
+                    body.push_str(&format!("<rdf:li{lang}>{}</rdf:li>", waraq_xml::esc(t)));
                 }
                 body.push_str(&format!("</{form}></a:p{n}>"));
             }
-            Generated::Kept(t) => body.push_str(&format!("<a:p{n} rdf:parseType='Resource'><a:f>{}</a:f></a:p{n}>", craft_xml::esc(t))),
+            Generated::Kept(t) => body.push_str(&format!("<a:p{n} rdf:parseType='Resource'><a:f>{}</a:f></a:p{n}>", waraq_xml::esc(t))),
         }
     }
     format!(

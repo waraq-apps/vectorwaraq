@@ -4,8 +4,8 @@
 use super::{area, db, point, serif, style};
 use crate::*;
 use kurbo::Shape;
-use vectorcraft_doc::{CharStyle, Justify, TextKind, TextRun, WarichuAlign};
-use vectorcraft_geom::PathData;
+use vectorwaraq_doc::{CharStyle, Justify, TextKind, TextRun, WarichuAlign};
+use vectorwaraq_geom::PathData;
 
 fn marked(size: f64) -> CharStyle {
     CharStyle { warichu: true, ..style(size) }
@@ -230,7 +230,7 @@ fn a_warichu_line_keeps_the_auto_leading_of_its_own_size() {
 /// whatever the First Baseline setting.
 #[test]
 fn the_first_baseline_measures_a_block_at_its_own_size() {
-    use vectorcraft_doc::FirstBaseline;
+    use vectorwaraq_doc::FirstBaseline;
     for first in [FirstBaseline::Ascent, FirstBaseline::CapHeight, FirstBaseline::XHeight, FirstBaseline::Leading, FirstBaseline::EmBoxHeight] {
         let baseline = |inside: CharStyle| {
             let mut t = area("", style(20.0), Rect::new(0.0, 0.0, 300.0, 300.0), Justify::Left);
@@ -361,7 +361,7 @@ fn system_layout_sets_the_block_in_whole_points() {
 /// size: the block counts as text of the size of the line it sits in.
 #[test]
 fn character_alignment_moves_a_block_as_text_of_its_own_size() {
-    let at = |align: vectorcraft_doc::CharAlign, inside: CharStyle| {
+    let at = |align: vectorwaraq_doc::CharAlign, inside: CharStyle| {
         let mut t = point("", style(40.0));
         t.xf = Affine::IDENTITY;
         t.runs = vec![TextRun::new("ab", style(40.0)), TextRun::new("cd", CharStyle { char_align: align, ..inside })];
@@ -371,8 +371,8 @@ fn character_alignment_moves_a_block_as_text_of_its_own_size() {
     };
     let plain = |a| at(a, style(20.0));
     let block = |a| at(a, marked(20.0));
-    let roman = vectorcraft_doc::CharAlign::RomanBaseline;
-    for a in [vectorcraft_doc::CharAlign::EmBoxTop, vectorcraft_doc::CharAlign::EmBoxCenter, vectorcraft_doc::CharAlign::EmBoxBottom] {
+    let roman = vectorwaraq_doc::CharAlign::RomanBaseline;
+    for a in [vectorwaraq_doc::CharAlign::EmBoxTop, vectorwaraq_doc::CharAlign::EmBoxCenter, vectorwaraq_doc::CharAlign::EmBoxBottom] {
         let (moved, still) = (block(a) - block(roman), plain(a) - plain(roman));
         assert!((moved - still).abs() < 1e-6, "{a:?}: {moved} {still}");
     }
@@ -538,7 +538,7 @@ fn a_selection_in_a_block_highlights_its_own_block_line() {
     t.runs = vec![
         TextRun::new("ab", style(40.0)),
         TextRun::new("c", marked(20.0)),
-        TextRun::new("d", CharStyle { char_align: vectorcraft_doc::CharAlign::EmBoxBottom, ..marked(20.0) }),
+        TextRun::new("d", CharStyle { char_align: vectorwaraq_doc::CharAlign::EmBoxBottom, ..marked(20.0) }),
         TextRun::new("ef", marked(20.0)),
         TextRun::new("z", style(40.0)),
     ];
@@ -665,7 +665,7 @@ fn warichu_settings_without_the_mark_keep_a_ligature() {
 #[test]
 fn kashidas_leave_a_warichu_block_alone() {
     use crate::test_fonts::{TATWEEL_FAMILY, tatweel_font};
-    use vectorcraft_doc::text::Kashida;
+    use vectorwaraq_doc::text::Kashida;
     let db = FontDb::with_font_dirs(vec![]);
     db.add_font(tatweel_font().expect("the test font builds"));
     let face = db.face(TATWEEL_FAMILY, "Regular").expect("the test face");

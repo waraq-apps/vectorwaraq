@@ -1,9 +1,9 @@
 //! Drawing / path-editing tools driven through the session (tools → actions → `path.*` commands).
 
 use serde_json::json;
-use vectorcraft_doc::{NodeId, NodeKind};
-use vectorcraft_geom::{FillRule, PathData, Point};
-use vectorcraft_tools::{Mods, PenPose, PointerEvent, PointerKind, ToolKey};
+use vectorwaraq_doc::{NodeId, NodeKind};
+use vectorwaraq_geom::{FillRule, PathData, Point};
+use vectorwaraq_tools::{Mods, PenPose, PointerEvent, PointerKind, ToolKey};
 
 use crate::tooling::{UiRequest, ViewInfo};
 use crate::*;
@@ -58,7 +58,7 @@ fn blob_tip_angle_changes_horizontal_extent_and_stays_page_oriented() {
 #[test]
 fn blob_pressure_peak_stays_at_the_sample_with_a_flat_tip() {
     use kurbo::ParamCurveNearest;
-    use vectorcraft_geom::Point;
+    use vectorwaraq_geom::Point;
 
     let mut s = session();
     s.execute(
@@ -199,13 +199,13 @@ fn near(a: Point, b: Point) -> bool {
 }
 
 /// Whether open subpath `sp`'s two ends are at `a` and `b`, in either order (within `tol`).
-fn ends_at(sp: &vectorcraft_geom::SubPath, a: Point, b: Point, tol: f64) -> bool {
+fn ends_at(sp: &vectorwaraq_geom::SubPath, a: Point, b: Point, tol: f64) -> bool {
     let (Some(f), Some(l)) = (sp.anchors.first(), sp.anchors.last()) else { return false };
     (f.p.distance(a) < tol && l.p.distance(b) < tol) || (f.p.distance(b) < tol && l.p.distance(a) < tol)
 }
 
 fn area(pd: &PathData) -> f64 {
-    vectorcraft_pathops::area(pd, FillRule::NonZero)
+    vectorwaraq_pathops::area(pd, FillRule::NonZero)
 }
 
 #[test]
@@ -321,7 +321,7 @@ fn pencil_continues_selected_open_path() {
 }
 
 /// The document without its creation time, the selection and the new-art paints.
-type Drawn = (vectorcraft_doc::Document, vectorcraft_doc::Selection, vectorcraft_tools::PaintDefaults);
+type Drawn = (vectorwaraq_doc::Document, vectorwaraq_doc::Selection, vectorwaraq_tools::PaintDefaults);
 
 fn drawn(s: &Session) -> Drawn {
     let st = s.doc().unwrap();
@@ -799,8 +799,8 @@ fn pencil_with_keep_selected_off_leaves_nothing_selected() {
 /// fitted.
 #[test]
 fn freehand_with_fit_off_joins_the_points_with_straight_segments() {
-    let corners = |sp: &vectorcraft_geom::SubPath| sp.anchors.iter().all(|a| a.h_in == a.p && a.h_out == a.p);
-    let at = |sp: &vectorcraft_geom::SubPath| sp.anchors.iter().map(|a| (a.p.x, a.p.y)).collect::<Vec<_>>();
+    let corners = |sp: &vectorwaraq_geom::SubPath| sp.anchors.iter().all(|a| a.h_in == a.p && a.h_out == a.p);
+    let at = |sp: &vectorwaraq_geom::SubPath| sp.anchors.iter().map(|a| (a.p.x, a.p.y)).collect::<Vec<_>>();
     let pts = wave(100.0, 400.0, 100.0);
     let mut s = session();
     let fitted = s.execute("path.freehand", &json!({"points": pts.iter().map(|p| [p.0, p.1]).collect::<Vec<_>>()})).unwrap();
@@ -921,7 +921,7 @@ fn blob_brush_merges_only_with_the_selection_and_keep_selected_off_deselects() {
 fn blob_brush_size_follows_the_pen_pressure() {
     let mut s = session();
     let inside = |s: &Session, id: NodeId, x: f64, y: f64| {
-        vectorcraft_geom::hit::fill_contains(&path(s, id).to_bezpath(), FillRule::NonZero, Point::new(x, y))
+        vectorwaraq_geom::hit::fill_contains(&path(s, id).to_bezpath(), FillRule::NonZero, Point::new(x, y))
     };
     let blob = |s: &mut Session, p: serde_json::Value| NodeId(s.execute("path.blob", &p).unwrap()["id"].as_u64().unwrap());
     // Lightest at the left end, hardest at the right: about 2 pt wide to 18 pt wide.
@@ -960,7 +960,7 @@ fn blob_brush_size_follows_the_pen_pressure() {
 fn blob_brush_size_follows_the_stylus_wheel() {
     let mut s = session();
     let inside = |s: &Session, id: NodeId, x: f64, y: f64| {
-        vectorcraft_geom::hit::fill_contains(&path(s, id).to_bezpath(), FillRule::NonZero, Point::new(x, y))
+        vectorwaraq_geom::hit::fill_contains(&path(s, id).to_bezpath(), FillRule::NonZero, Point::new(x, y))
     };
     let blob = |s: &mut Session, p: serde_json::Value| NodeId(s.execute("path.blob", &p).unwrap()["id"].as_u64().unwrap());
     // The wheel at 0 at the left end and at 1 at the right: about 2 pt wide to 18 pt wide.
@@ -1033,7 +1033,7 @@ fn eraser_size_follows_the_pen_pressure() {
         rect(&mut s, 0.0, 0.0, 400.0, 200.0);
         s.execute("path.eraseRegion", &json!({"points": pressed(100.0), "size": 10, "sizeMode": mode, "sizeVariation": 8})).unwrap();
         let filled = |x: f64, y: f64| {
-            paths(&s).iter().any(|(_, pd)| vectorcraft_geom::hit::fill_contains(&pd.to_bezpath(), FillRule::NonZero, Point::new(x, y)))
+            paths(&s).iter().any(|(_, pd)| vectorwaraq_geom::hit::fill_contains(&pd.to_bezpath(), FillRule::NonZero, Point::new(x, y)))
         };
         assert_eq!((!filled(110.0, 103.0), !filled(290.0, 107.0)), (light, hard), "{mode}");
         assert!(!filled(200.0, 100.0) && filled(110.0, 150.0), "{mode}: the stroke is erased, the rest stays");
@@ -1063,7 +1063,7 @@ fn the_eraser_tip_varies_with_its_modes() {
             .collect();
         s.execute("path.eraseRegion", &with(&json!({"points": points, "size": 20}), tip.clone())).unwrap();
         let filled = |x: f64, y: f64| {
-            paths(&s).iter().any(|(_, pd)| vectorcraft_geom::hit::fill_contains(&pd.to_bezpath(), FillRule::NonZero, Point::new(x, y)))
+            paths(&s).iter().any(|(_, pd)| vectorwaraq_geom::hit::fill_contains(&pd.to_bezpath(), FillRule::NonZero, Point::new(x, y)))
         };
         assert!(filled(200.0, 150.0), "{tip} {pen}: the rest of the rectangle stays");
         probes.iter().map(|&(x, y)| !filled(x, y)).collect()
@@ -1118,7 +1118,7 @@ fn the_eraser_tip_varies_with_its_modes() {
     let big = json!({"points": [[1000, 2000], [3000, 2000]], "size": 1000, "sizeMode": "tilt", "sizeVariation": 10});
     s.execute("path.eraseRegion", &big).unwrap();
     let filled =
-        |x: f64, y: f64| paths(&s).iter().any(|(_, pd)| vectorcraft_geom::hit::fill_contains(&pd.to_bezpath(), FillRule::NonZero, Point::new(x, y)));
+        |x: f64, y: f64| paths(&s).iter().any(|(_, pd)| vectorwaraq_geom::hit::fill_contains(&pd.to_bezpath(), FillRule::NonZero, Point::new(x, y)));
     assert_eq!((filled(2000.0, 2490.0), filled(2000.0, 2510.0)), (false, true), "a 1000 pt tip");
     // A Size Variation kept while Size is Fixed leaves the size alone.
     let kept = with(&on_rotation, json!({"sizeMode": "fixed", "sizeVariation": 1000}));
@@ -1278,7 +1278,7 @@ fn path_curvature_with_three_points_saves_end_handles() {
     let (first, mid, last) = (sp.anchors[0], sp.anchors[1], sp.anchors[2]);
     assert!(first.has_out() && !first.has_in(), "{first:?}");
     assert!(last.has_in() && !last.has_out(), "{last:?}");
-    assert_eq!(mid.kind, vectorcraft_geom::AnchorKind::Smooth);
+    assert_eq!(mid.kind, vectorwaraq_geom::AnchorKind::Smooth);
     assert!(!sp.segment_is_line(0) && !sp.segment_is_line(1));
     // Two points stay a straight line.
     let two = json!([{"x": 0, "y": 0}, {"x": 100, "y": -100}]);
@@ -1291,9 +1291,9 @@ fn path_curvature_with_three_points_saves_end_handles() {
 #[test]
 fn curvature_rubber_band_is_the_path_the_click_makes() {
     let band = |s: &mut Session| {
-        s.overlays(view()).into_iter().find_map(|o| if let vectorcraft_tools::Overlay::Path { path, .. } = o { Some(path) } else { None }).unwrap()
+        s.overlays(view()).into_iter().find_map(|o| if let vectorwaraq_tools::Overlay::Path { path, .. } = o { Some(path) } else { None }).unwrap()
     };
-    let bez = |sp: &vectorcraft_geom::SubPath| {
+    let bez = |sp: &vectorwaraq_geom::SubPath| {
         let mut bp = kurbo::BezPath::new();
         sp.to_bezpath_into(&mut bp);
         bp
@@ -1325,7 +1325,7 @@ fn curvature_rubber_band_is_the_path_the_click_makes() {
     s.pointer(&PointerEvent::new(PointerKind::Up, 450.0, 400.0), v).unwrap();
     let made = path(&s, id).subpaths[0].clone();
     assert_eq!(made.anchors.len(), 4);
-    let tail = vectorcraft_geom::SubPath::new(made.anchors.to_vec()[1..].to_vec(), false);
+    let tail = vectorwaraq_geom::SubPath::new(made.anchors.to_vec()[1..].to_vec(), false);
     assert_eq!(preview, bez(&tail));
 }
 
@@ -1338,7 +1338,7 @@ fn convert_anchor_to_smooth_uses_the_curvature_rule() {
     let id = NodeId(s.execute("path.create", &json!({ "anchors": anchors })).unwrap()["id"].as_u64().unwrap());
     s.execute("path.convertAnchor", &json!({"id": id.0, "subpath": 0, "anchor": 1, "to": "smooth"})).unwrap();
     let a = path(&s, id).subpaths[0].anchors[1];
-    assert_eq!(a.kind, vectorcraft_geom::AnchorKind::Smooth);
+    assert_eq!(a.kind, vectorwaraq_geom::AnchorKind::Smooth);
     // Along the circle through it and its neighbours, each between a third and two thirds of
     // its own chord; the shorter side's handle is the shorter.
     let (prev, next) = (Point::new(0.0, 0.0), Point::new(200.0, 100.0));
@@ -1368,7 +1368,7 @@ fn curvature_clicks_build_smooth_path() {
     assert_eq!(ps.len(), 1);
     let sp = &ps[0].1.subpaths[0];
     assert_eq!(sp.anchors.len(), 3);
-    assert_eq!(sp.anchors[1].kind, vectorcraft_geom::AnchorKind::Smooth);
+    assert_eq!(sp.anchors[1].kind, vectorwaraq_geom::AnchorKind::Smooth);
     // Alt-click the middle point → corner.
     s.pointer(&PointerEvent::new(PointerKind::Down, 200.0, 200.0).with_mods(Mods { alt: true, ..Default::default() }), v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Up, 200.0, 200.0), v).unwrap();
@@ -1422,7 +1422,7 @@ fn curvature_delete_curves_through_the_remaining_points() {
         gesture(&mut s, &[(x, y)], Mods::default());
         s.tool_key(ToolKey::Delete, Mods::default(), v).unwrap();
         assert_eq!(undo_steps(&s), steps + 1, "one step");
-        let want = vectorcraft_tools::draw2::curvature_spline(&remaining(gone), false);
+        let want = vectorwaraq_tools::draw2::curvature_spline(&remaining(gone), false);
         let got = path(&s, id).subpaths[0].clone();
         assert_eq!(got.anchors.len(), want.anchors.len());
         for (a, b) in got.anchors.iter().zip(&want.anchors) {
@@ -1531,7 +1531,7 @@ fn anchor_point_tool_converts() {
     let id = rect(&mut s, 100.0, 100.0, 100.0, 100.0);
     drag(&mut s, "anchorPoint", &[(100.0, 100.0), (130.0, 80.0)], Mods::default());
     let a = path(&s, id).subpaths[0].anchors[0];
-    assert_eq!(a.kind, vectorcraft_geom::AnchorKind::Smooth);
+    assert_eq!(a.kind, vectorwaraq_geom::AnchorKind::Smooth);
     assert_eq!(a.h_out, Point::new(130.0, 80.0));
     assert_eq!(a.h_in, Point::new(70.0, 120.0));
     // Click the smooth anchor → corner again.
@@ -1558,7 +1558,7 @@ fn anchor_point_tool_click_on_a_handle_retracts_it() {
     click(&mut s, "anchorPoint", 130.0, 80.0);
     let a = path(&s, id).subpaths[0].anchors[0];
     assert!(!a.has_out());
-    assert_eq!((a.p, a.h_in, a.kind), (smooth.p, smooth.h_in, vectorcraft_geom::AnchorKind::Corner));
+    assert_eq!((a.p, a.h_in, a.kind), (smooth.p, smooth.h_in, vectorwaraq_geom::AnchorKind::Corner));
     assert_eq!(undo_steps(&s), undo + 1);
     s.execute("edit.undo", &json!({})).unwrap();
     assert_eq!(path(&s, id).subpaths[0].anchors[0], smooth);
@@ -1779,7 +1779,7 @@ fn eraser_removes_small_shape_entirely() {
 #[test]
 fn erase_region_rect_erases_everything_inside_it() {
     let filled = |s: &Session, x: f64, y: f64| {
-        paths(s).iter().any(|(_, pd)| pd.is_closed() && vectorcraft_geom::hit::fill_contains(&pd.to_bezpath(), FillRule::NonZero, Point::new(x, y)))
+        paths(s).iter().any(|(_, pd)| pd.is_closed() && vectorwaraq_geom::hit::fill_contains(&pd.to_bezpath(), FillRule::NonZero, Point::new(x, y)))
     };
     let mut s = session();
     rect(&mut s, 100.0, 100.0, 200.0, 200.0);
@@ -1878,7 +1878,7 @@ fn eraser_keeps_the_holes_of_a_compound_path() {
                             }
                             _ => continue,
                         };
-                        hit |= vectorcraft_geom::hit::fill_contains(&PathData::new(subs).to_bezpath(), rule, Point::new(x, y));
+                        hit |= vectorwaraq_geom::hit::fill_contains(&PathData::new(subs).to_bezpath(), rule, Point::new(x, y));
                     }
                 }
                 hit
@@ -2484,7 +2484,7 @@ fn smooth_jagged_ends(s: &mut Session) -> NodeId {
 
 /// The degrees between the direction `sp` leaves its first anchor along (`at_end` false), or arrives
 /// at its last anchor along, and the x axis.
-fn smooth_end_angle(sp: &vectorcraft_geom::SubPath, at_end: bool) -> f64 {
+fn smooth_end_angle(sp: &vectorwaraq_geom::SubPath, at_end: bool) -> f64 {
     let c = sp.segment(if at_end { sp.segment_count() - 1 } else { 0 });
     let d = if at_end {
         [c.p3 - c.p2, c.p3 - c.p1, c.p3 - c.p0].into_iter().find(|d| d.hypot() > 1e-9)
@@ -2495,7 +2495,7 @@ fn smooth_end_angle(sp: &vectorcraft_geom::SubPath, at_end: bool) -> f64 {
 }
 
 /// The largest turn, in degrees, at any anchor of `sp` (other than its ends) whose x is in `xs`.
-fn smooth_largest_turn(sp: &vectorcraft_geom::SubPath, xs: std::ops::Range<f64>) -> f64 {
+fn smooth_largest_turn(sp: &vectorwaraq_geom::SubPath, xs: std::ops::Range<f64>) -> f64 {
     let dir = |v: kurbo::Vec2, w: kurbo::Vec2, chord: kurbo::Vec2| [v, w, chord].into_iter().find(|d| d.hypot() > 1e-9).unwrap_or(chord);
     (1..sp.segment_count())
         .filter(|&i| xs.contains(&sp.anchors[i].p.x))
@@ -2544,7 +2544,7 @@ fn a_smooth_drag_turns_only_the_end_it_reaches() {
     assert_eq!(sp.anchors[0].p, Point::new(100.0, 200.0), "the start stays");
     let start = smooth_end_angle(sp, false);
     assert!(start <= 5.0, "the path leaves its start at {start}° to the line");
-    let kept = |sp: &vectorcraft_geom::SubPath| sp.anchors.iter().filter(|a| a.p.x >= 215.0).copied().collect::<Vec<_>>();
+    let kept = |sp: &vectorwaraq_geom::SubPath| sp.anchors.iter().filter(|a| a.p.x >= 215.0).copied().collect::<Vec<_>>();
     assert_eq!(kept(sp), kept(&before.subpaths[0]), "the anchors out of reach stay as they were");
     assert!(smooth_end_angle(sp, true) > 16.0, "the far end keeps its jag");
     let turn = smooth_largest_turn(sp, 101.0..300.0);
@@ -2837,7 +2837,7 @@ fn a_smooth_drag_at_the_lowest_fidelity_still_smooths_a_jagged_line() {
 
 /// The turn, in degrees, of `sp` at each of its anchors: round a closed path, and 0 at an open
 /// path's first and last anchors.
-fn smooth_anchor_turns(sp: &vectorcraft_geom::SubPath) -> Vec<f64> {
+fn smooth_anchor_turns(sp: &vectorwaraq_geom::SubPath) -> Vec<f64> {
     let (n, segs) = (sp.anchors.len(), sp.segment_count());
     (0..n)
         .map(|i| {
@@ -2853,7 +2853,7 @@ fn smooth_anchor_turns(sp: &vectorcraft_geom::SubPath) -> Vec<f64> {
 }
 
 /// The turn of `sp` at its anchor on `at`, `None` when no anchor is there.
-fn smooth_turn_at(sp: &vectorcraft_geom::SubPath, at: Point) -> Option<f64> {
+fn smooth_turn_at(sp: &vectorwaraq_geom::SubPath, at: Point) -> Option<f64> {
     let i = sp.anchors.iter().position(|a| a.p.distance(at) < 1e-9)?;
     smooth_anchor_turns(sp).get(i).copied()
 }
@@ -3346,7 +3346,7 @@ fn spiral_drags_with_alt_and_ctrl_change_its_segments_and_decay() {
 }
 
 /// The children of the grid a `shape.rectangularGrid` / `shape.polarGrid` call made, bottom first.
-fn grid(s: &mut Session, cmd: &str, p: serde_json::Value) -> Vec<std::sync::Arc<vectorcraft_doc::Node>> {
+fn grid(s: &mut Session, cmd: &str, p: serde_json::Value) -> Vec<std::sync::Arc<vectorwaraq_doc::Node>> {
     let id = NodeId(s.execute(cmd, &p).unwrap()["id"].as_u64().unwrap());
     s.doc().unwrap().doc.node(id).unwrap().children().unwrap().to_vec()
 }
@@ -3358,8 +3358,8 @@ fn with(base: &serde_json::Value, extra: serde_json::Value) -> serde_json::Value
     p
 }
 
-fn is_filled(n: &vectorcraft_doc::Node) -> bool {
-    n.appearance.fill().is_some_and(|f| f.paint != vectorcraft_color::Paint::None)
+fn is_filled(n: &vectorwaraq_doc::Node) -> bool {
+    n.appearance.fill().is_some_and(|f| f.paint != vectorwaraq_color::Paint::None)
 }
 
 /// #1377: the Rectangular Grid options. By default the frame is one rectangle under evenly spaced
@@ -3372,7 +3372,7 @@ fn rectangular_grid_options_frame_fill_and_skew() {
     s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
     let base = json!({"x": 0, "y": 0, "width": 100, "height": 100, "rows": 3, "columns": 3});
     // The y of the three horizontal dividers and the x of the three vertical ones (the last six children).
-    let dividers = |g: &[std::sync::Arc<vectorcraft_doc::Node>]| {
+    let dividers = |g: &[std::sync::Arc<vectorwaraq_doc::Node>]| {
         let starts: Vec<Point> = g[g.len() - 6..].iter().map(|n| n.path_data().unwrap().subpaths[0].anchors[0].p).collect();
         starts[..3].iter().map(|p| p.y).chain(starts[3..].iter().map(|p| p.x)).collect::<Vec<_>>()
     };
@@ -3424,7 +3424,7 @@ fn grid_drag_keys_skew_the_grid_drawn() {
         s.pointer(&PointerEvent::new(PointerKind::Up, 200.0, 200.0), v).unwrap();
         let drawn = s.doc().unwrap().doc.layers[0].children().unwrap().last().unwrap().children().unwrap().to_vec();
         let want = grid(&mut s, &format!("shape.{tool}"), with(&json!({"x": 100, "y": 100, "width": 100, "height": 100}), skews.clone()));
-        let geometry = |g: &[std::sync::Arc<vectorcraft_doc::Node>]| g.iter().map(|n| format!("{:?}", n.geometric_bounds())).collect::<Vec<_>>();
+        let geometry = |g: &[std::sync::Arc<vectorwaraq_doc::Node>]| g.iter().map(|n| format!("{:?}", n.geometric_bounds())).collect::<Vec<_>>();
         assert_eq!(geometry(&drawn), geometry(&want), "{tool}");
         let o = s.tool_options();
         for (k, value) in skews.as_object().unwrap() {
@@ -3442,9 +3442,9 @@ fn polar_grid_options_compound_fill_and_skew() {
     let mut s = session();
     s.execute("paint.setFill", &json!({"color": "#00ff00"})).unwrap();
     let base = json!({"x": 0, "y": 0, "width": 100, "height": 100, "concentric": 3, "radial": 4});
-    let width = |n: &vectorcraft_doc::Node| n.geometric_bounds().unwrap().width();
+    let width = |n: &vectorwaraq_doc::Node| n.geometric_bounds().unwrap().width();
     let tips =
-        |g: &[std::sync::Arc<vectorcraft_doc::Node>]| g[4..].iter().map(|n| n.path_data().unwrap().subpaths[0].anchors[1].p).collect::<Vec<_>>();
+        |g: &[std::sync::Arc<vectorwaraq_doc::Node>]| g[4..].iter().map(|n| n.path_data().unwrap().subpaths[0].anchors[1].p).collect::<Vec<_>>();
     let plain = grid(&mut s, CMD, base.clone());
     assert_eq!(plain.len(), 8);
     assert_eq!(plain[..4].iter().map(|n| width(n).round()).collect::<Vec<_>>(), [100.0, 75.0, 50.0, 25.0], "largest at the bottom");
@@ -3777,7 +3777,7 @@ fn smooth_and_join_refuse_a_reach_or_fidelity_outside_its_range() {
     let id = NodeId(r["id"].as_u64().unwrap());
     s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
     let drag = json!({"points": [[90, 200], [200, 200], [310, 200]]});
-    let (lo, hi) = (vectorcraft_tools::draw2::SMOOTH_MIN_TOLERANCE, vectorcraft_tools::draw2::SMOOTH_MAX_TOLERANCE);
+    let (lo, hi) = (vectorwaraq_tools::draw2::SMOOTH_MIN_TOLERANCE, vectorwaraq_tools::draw2::SMOOTH_MAX_TOLERANCE);
     let reaches = [json!(0), json!(-1), json!(0.0009), json!(1e-300), json!(1000.01), json!(1e300)];
     let fidelities = [json!(0), json!(-1), json!(lo / 2.0), json!(hi * 1.01), json!(1e300)];
     let refused = reaches
@@ -3988,15 +3988,15 @@ fn split_refuses_a_subpath_anchor_or_segment_that_is_not_a_whole_number() {
 
 /// Give `id` a 4 pt round-capped Inside stroke and, above it, a hidden red copy aligned Outside.
 /// Returns the appearance it now has.
-fn side_strokes(s: &mut Session, id: NodeId) -> vectorcraft_doc::Appearance {
-    use vectorcraft_doc::{AppearanceItem, LineCap, StrokeAlign};
+fn side_strokes(s: &mut Session, id: NodeId) -> vectorwaraq_doc::Appearance {
+    use vectorwaraq_doc::{AppearanceItem, LineCap, StrokeAlign};
     s.edit("Side Strokes", |d, _| {
         let ap = &mut d.node_mut(id).unwrap().appearance;
         let st = ap.stroke_mut().unwrap();
         (st.width, st.cap, st.align) = (4.0, LineCap::Round, StrokeAlign::Inside);
         let mut top = st.clone();
         (top.align, top.visible, top.paint) =
-            (StrokeAlign::Outside, false, vectorcraft_color::Paint::solid(vectorcraft_color::Color::rgb(1.0, 0.0, 0.0)));
+            (StrokeAlign::Outside, false, vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::rgb(1.0, 0.0, 0.0)));
         ap.items.push(AppearanceItem::Stroke(top));
         Ok(())
     })
@@ -4004,16 +4004,16 @@ fn side_strokes(s: &mut Session, id: NodeId) -> vectorcraft_doc::Appearance {
     appearance(s, id)
 }
 
-fn appearance(s: &Session, id: NodeId) -> vectorcraft_doc::Appearance {
+fn appearance(s: &Session, id: NodeId) -> vectorwaraq_doc::Appearance {
     (*s.doc().unwrap().doc.node(id).unwrap().appearance).clone()
 }
 
 /// `ap` with every stroke aligned Center and nothing else changed.
-fn centered(ap: &vectorcraft_doc::Appearance) -> vectorcraft_doc::Appearance {
+fn centered(ap: &vectorwaraq_doc::Appearance) -> vectorwaraq_doc::Appearance {
     let mut ap = ap.clone();
     for it in &mut ap.items {
-        if let vectorcraft_doc::AppearanceItem::Stroke(st) = it {
-            st.align = vectorcraft_doc::StrokeAlign::Center;
+        if let vectorwaraq_doc::AppearanceItem::Stroke(st) = it {
+            st.align = vectorwaraq_doc::StrokeAlign::Center;
         }
     }
     ap
@@ -4065,7 +4065,7 @@ fn scissors_cut_paths_have_their_strokes_centered() {
     let id = NodeId(s.execute("path.create", &json!({"anchors": anchors})).unwrap()["id"].as_u64().unwrap());
     let shared = s.doc().unwrap().doc.node(id).unwrap().appearance.clone();
     s.execute("path.split", &json!({"id": id.0, "anchor": 1})).unwrap();
-    assert!(vectorcraft_doc::Shared::ptr_eq(&s.doc().unwrap().doc.node(id).unwrap().appearance, &shared));
+    assert!(vectorwaraq_doc::Shared::ptr_eq(&s.doc().unwrap().doc.node(id).unwrap().appearance, &shared));
 }
 
 /// A subpath, anchor or segment of 2^32 + k fails, where k names one that exists, and the document
@@ -4133,7 +4133,7 @@ fn move_anchor_takes_its_handles_along_and_refuses_a_subpath_that_is_not_a_whole
     let a = path(&s, id).subpaths[0].anchors[0];
     s.execute("path.moveAnchor", &json!({"id": id.0, "anchor": 0, "x": a.p.x + 15.0, "y": a.p.y - 5.0})).unwrap();
     let b = path(&s, id).subpaths[0].anchors[0];
-    assert_eq!(b.p, a.p + vectorcraft_geom::Vec2::new(15.0, -5.0));
+    assert_eq!(b.p, a.p + vectorwaraq_geom::Vec2::new(15.0, -5.0));
     assert_eq!(b.h_out - b.p, a.h_out - a.p);
     assert_eq!(b.h_in - b.p, a.h_in - a.p);
     assert!(s.execute("path.moveAnchor", &json!({"id": id.0, "anchor": 99, "x": 0, "y": 0})).is_err());
@@ -4691,7 +4691,7 @@ fn remove_anchor_points_on_many_paths_and_subpaths_matches_removing_one_at_a_tim
         let mut order = picks[k].to_vec();
         order.sort_unstable_by(|a, b| b.cmp(a));
         for (si, ai) in order {
-            vectorcraft_pathops::remove_anchor(&mut want.subpaths[si], ai);
+            vectorwaraq_pathops::remove_anchor(&mut want.subpaths[si], ai);
         }
         want.subpaths.retain(|sp| sp.anchors.len() >= 2);
         if want.subpaths.is_empty() {
@@ -4743,7 +4743,7 @@ fn convert_anchors_turns_the_selected_anchors_corner_or_smooth() {
     s.execute("path.convertAnchors", &json!({"to": "smooth"})).unwrap();
     let a = path(&s, id).subpaths[0].anchors.clone();
     assert_eq!(undo_steps(&s), undo + 1);
-    assert_eq!(a[1].kind, vectorcraft_geom::AnchorKind::Smooth);
+    assert_eq!(a[1].kind, vectorwaraq_geom::AnchorKind::Smooth);
     let r = 100.0 * 2f64.sqrt() / 3.0;
     assert!(near(a[1].h_in, Point::new(200.0 - r, 100.0)) && near(a[1].h_out, Point::new(200.0 + r, 100.0)), "{:?}", a[1]);
     assert!(!a[0].has_out() && !a[2].has_in(), "the neighbours keep theirs");
@@ -4998,7 +4998,7 @@ fn pen_with_alt_moves_one_handle_and_converts_anchors() {
 }
 
 /// The anchor's handles point opposite ways.
-fn smooth(a: vectorcraft_geom::Anchor) -> bool {
+fn smooth(a: vectorwaraq_geom::Anchor) -> bool {
     let (i, o) = (a.h_in - a.p, a.h_out - a.p);
     (i.x * o.y - i.y * o.x).abs() < 1e-6 && i.x * o.x + i.y * o.y < 0.0
 }
@@ -5015,8 +5015,8 @@ fn pen_with_cmd_borrows_direct_selection_and_goes_on_drawing() {
     gesture(&mut s, &[(100.0, 300.0)], none);
     gesture(&mut s, &[(200.0, 300.0), (250.0, 300.0)], none);
     let id = s.doc().unwrap().selection.objects[0];
-    assert_eq!(s.cursor(Point::new(250.0, 300.0), none, v), vectorcraft_tools::Cursor::PenDrawing);
-    assert_eq!(s.cursor(Point::new(250.0, 300.0), cmd, v), vectorcraft_tools::Cursor::ArrowHollow, "Direct Selection's");
+    assert_eq!(s.cursor(Point::new(250.0, 300.0), none, v), vectorwaraq_tools::Cursor::PenDrawing);
+    assert_eq!(s.cursor(Point::new(250.0, 300.0), cmd, v), vectorwaraq_tools::Cursor::ArrowHollow, "Direct Selection's");
     // The new anchor's outgoing handle: it moves, its incoming one turning with it.
     s.pointer(&PointerEvent::new(PointerKind::Down, 250.0, 300.0).with_mods(cmd), v).unwrap();
     assert_eq!(s.tool_id(), "directSelection");
@@ -5169,7 +5169,7 @@ fn pen_cmd_drag_edits_anchors_and_segments_and_goes_on_drawing() {
     assert_eq!(points(&s, id), [(100.0, 100.0), (210.0, 140.0), (300.0, 100.0)]);
     assert_eq!(s.tool_id(), "pen");
     let pen = s.cursor(Point::new(700.0, 300.0), none, v);
-    assert!(matches!(pen, vectorcraft_tools::Cursor::Pen | vectorcraft_tools::Cursor::PenDrawing), "{pen:?}");
+    assert!(matches!(pen, vectorwaraq_tools::Cursor::Pen | vectorwaraq_tools::Cursor::PenDrawing), "{pen:?}");
     // The next click goes on drawing the same path from its end.
     gesture(&mut s, &[(400.0, 200.0)], none);
     assert_eq!(paths(&s).len(), 3, "no new path");
@@ -5193,7 +5193,7 @@ fn pen_cmd_drag_edits_anchors_and_segments_and_goes_on_drawing() {
     gesture(&mut s, &[(100.0, 300.0)], none);
     gesture(&mut s, &[(300.0, 300.0)], none);
     let flat = s.doc().unwrap().selection.objects[0];
-    assert_ne!(s.cursor(Point::new(200.0, 300.0), cmd, v), vectorcraft_tools::Cursor::ResizeV);
+    assert_ne!(s.cursor(Point::new(200.0, 300.0), cmd, v), vectorwaraq_tools::Cursor::ResizeV);
     assert_eq!(gesture(&mut s, &[(200.0, 300.0), (200.0, 320.0), (200.0, 340.0)], cmd), 1);
     assert_eq!(points(&s, flat), [(100.0, 340.0), (300.0, 340.0)]);
     assert_eq!(s.tool_id(), "pen");
@@ -5805,7 +5805,7 @@ fn cmd_lends_the_selection_tool_and_its_bounding_box_to_direct_selection() {
     assert_eq!(s.lent_tool_id(&cmd), Some("selection"));
     // The path selected whole: the bottom-right handle scales it.
     s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
-    assert_eq!(s.cursor(Point::new(200.0, 200.0), cmd, v), vectorcraft_tools::Cursor::ResizeNwSe);
+    assert_eq!(s.cursor(Point::new(200.0, 200.0), cmd, v), vectorwaraq_tools::Cursor::ResizeNwSe);
     s.pointer(&PointerEvent::new(PointerKind::Down, 200.0, 200.0).with_mods(cmd), v).unwrap();
     assert_eq!(s.tool_id(), "selection");
     for at in [250.0, 300.0] {
@@ -5832,7 +5832,7 @@ fn the_pen_drops_the_new_path_asterisk_once_a_path_is_started() {
     // The Pen's asterisk means a click starts a new path: it shows until the first anchor is
     // placed, the pen has no badge while the path is drawn, and the asterisk comes back once the
     // path is finished (Enter, or a click on the first anchor that closes it).
-    use vectorcraft_tools::Cursor;
+    use vectorwaraq_tools::Cursor;
     let (none, v) = (Mods::default(), view());
     let empty = Point::new(500.0, 500.0);
     let mut s = session();
@@ -5870,7 +5870,7 @@ fn reshaping_a_segment_keeps_smooth_anchors_smooth() {
 /// Both handles of segment `seg` stand at right angles to the line between its anchors, at one
 /// length: that length, positive on the right of the line as it runs from the first anchor (y
 /// down).
-fn perpendicular_handles(sp: &vectorcraft_geom::SubPath, seg: usize) -> f64 {
+fn perpendicular_handles(sp: &vectorwaraq_geom::SubPath, seg: usize) -> f64 {
     let n = sp.anchors.len();
     let (a, b) = (sp.anchors[seg], sp.anchors[(seg + 1) % n]);
     let chord = b.p - a.p;
@@ -5971,7 +5971,7 @@ fn pen_drag_from_the_first_anchor_closes_the_path() {
 /// into it. Each close is one undo step.
 #[test]
 fn pen_closing_drag_does_not_make_the_first_anchor_symmetric() {
-    use vectorcraft_geom::AnchorKind;
+    use vectorwaraq_geom::AnchorKind;
     let (none, alt, shift) = (Mods::default(), Mods { alt: true, ..Mods::default() }, Mods { shift: true, ..Mods::default() });
     let v = view();
     // Draws a path from (100, 300), dragged out to `start` when given (a smooth anchor), through
@@ -6052,7 +6052,7 @@ fn pen_closing_drag_does_not_make_the_first_anchor_symmetric() {
 /// `out` places its outgoing handle, making it a corner; `out` that is not [x, y] is refused.
 #[test]
 fn close_path_places_the_first_anchors_handles() {
-    use vectorcraft_geom::AnchorKind;
+    use vectorwaraq_geom::AnchorKind;
     let mut s = session();
     let id = curve(&mut s);
     let a = path(&s, id).subpaths[0].anchors[0];
@@ -6106,7 +6106,7 @@ fn pen_with_alt_converts_the_anchors_of_the_path_being_drawn() {
 /// finishes it.
 #[test]
 fn the_pen_continues_any_open_path_and_joins_another() {
-    use vectorcraft_tools::Cursor;
+    use vectorwaraq_tools::Cursor;
     let (v, none) = (view(), Mods::default());
     let mut s = session();
     let a = line(&mut s, 100.0, 100.0, 200.0, 100.0);
@@ -6418,19 +6418,19 @@ fn join_to_corner_or_smooth_sets_the_merged_anchor() {
     s.execute("path.average", &json!({"axis": "both"})).unwrap();
     s.execute("path.join", &json!({"to": "corner"})).unwrap();
     let a = &path(&s, r).subpaths[0].anchors[0];
-    assert_eq!(a.kind, vectorcraft_geom::AnchorKind::Corner);
+    assert_eq!(a.kind, vectorwaraq_geom::AnchorKind::Corner);
     assert_eq!((a.h_in, a.h_out), (a.p, a.p));
     s.execute("edit.undo", &json!({})).unwrap();
     s.execute("edit.undo", &json!({})).unwrap();
     s.execute("path.average", &json!({"axis": "both"})).unwrap();
     s.execute("path.join", &json!({"to": "smooth"})).unwrap();
     let a = &path(&s, r).subpaths[0].anchors[0];
-    assert_eq!(a.kind, vectorcraft_geom::AnchorKind::Smooth);
+    assert_eq!(a.kind, vectorwaraq_geom::AnchorKind::Smooth);
     let a = line(&mut s, 0.0, 0.0, 100.0, 0.0);
     let b = line(&mut s, 100.0, 0.0, 200.0, 0.0);
     s.execute("path.join", &json!({"ids": [a.0, b.0], "to": "smooth"})).unwrap();
     let j = &path(&s, a).subpaths[0].anchors[1];
-    assert_eq!(j.kind, vectorcraft_geom::AnchorKind::Smooth);
+    assert_eq!(j.kind, vectorwaraq_geom::AnchorKind::Smooth);
 }
 
 #[test]
@@ -6619,7 +6619,7 @@ fn open_anchor_delete_does_not_change_explicit_remove_anchors() {
 /// Baked transforms and mixed whole/partial selection survive splitting and atomic Undo/Redo.
 #[test]
 fn open_anchor_delete_after_transform_keeps_mixed_selection_atomic() {
-    use vectorcraft_geom::Affine;
+    use vectorwaraq_geom::Affine;
     for xf in [
         Affine::IDENTITY,
         Affine::translate((23.0, -17.0)),
@@ -6680,7 +6680,7 @@ fn open_anchor_delete_after_transform_keeps_mixed_selection_atomic() {
 /// Pen tool can continue drawing an open path inside a compound path and close it.
 #[test]
 fn compound_path_pen_continue_and_close() {
-    use vectorcraft_tools::Cursor;
+    use vectorwaraq_tools::Cursor;
     let (v, none) = (view(), Mods::default());
     let mut s = session();
     let r = rect(&mut s, 50.0, 50.0, 200.0, 200.0);
@@ -6717,7 +6717,7 @@ fn compound_path_pen_continue_and_close() {
 /// Pen tool can continue an open path inside a compound path and join another open path inside it.
 #[test]
 fn compound_path_pen_continue_and_join() {
-    use vectorcraft_tools::Cursor;
+    use vectorwaraq_tools::Cursor;
     let (v, none) = (view(), Mods::default());
     let mut s = session();
     let a = line(&mut s, 100.0, 100.0, 200.0, 100.0);
@@ -6916,7 +6916,7 @@ fn join_multi_subpath_retains_unjoined_subpaths() {
     let a = line(&mut s, 0.0, 0.0, 100.0, 0.0);
     let b = line(&mut s, 200.0, 0.0, 300.0, 0.0);
     // Add a second open subpath to b.
-    let second_sub = vectorcraft_geom::SubPath::polyline(&[Point::new(400.0, 50.0), Point::new(500.0, 50.0)], false);
+    let second_sub = vectorwaraq_geom::SubPath::polyline(&[Point::new(400.0, 50.0), Point::new(500.0, 50.0)], false);
     s.edit("Add Subpath", |d, _| {
         if let NodeKind::Path { path, .. } = &mut d.node_mut(b).unwrap().kind {
             path.subpaths.push(second_sub);
@@ -6947,7 +6947,7 @@ fn join_multi_subpath_retains_unjoined_subpaths() {
 /// The Pen tool does not continue or join guide paths.
 #[test]
 fn pen_does_not_continue_or_join_guide_paths() {
-    use vectorcraft_tools::Cursor;
+    use vectorwaraq_tools::Cursor;
     let (v, none) = (view(), Mods::default());
     let mut s = session();
     let g = line(&mut s, 100.0, 100.0, 200.0, 100.0);
@@ -6964,7 +6964,7 @@ fn pen_does_not_continue_or_join_guide_paths() {
 fn join_two_subpaths_of_same_path_node() {
     let mut s = session();
     let p = line(&mut s, 0.0, 0.0, 100.0, 0.0);
-    let sub2 = vectorcraft_geom::SubPath::polyline(&[Point::new(150.0, 0.0), Point::new(250.0, 0.0)], false);
+    let sub2 = vectorwaraq_geom::SubPath::polyline(&[Point::new(150.0, 0.0), Point::new(250.0, 0.0)], false);
     s.edit("Add Subpath", |d, _| {
         if let NodeKind::Path { path, .. } = &mut d.node_mut(p).unwrap().kind {
             path.subpaths.push(sub2);
@@ -6991,7 +6991,7 @@ fn join_two_subpaths_of_same_path_node() {
 /// A path with one open two-anchor subpath per pair of points.
 fn path_of_lines(s: &mut Session, lines: &[[Point; 2]]) -> NodeId {
     let p = line(s, lines[0][0].x, lines[0][0].y, lines[0][1].x, lines[0][1].y);
-    let rest: Vec<_> = lines[1..].iter().map(|l| vectorcraft_geom::SubPath::polyline(l, false)).collect();
+    let rest: Vec<_> = lines[1..].iter().map(|l| vectorwaraq_geom::SubPath::polyline(l, false)).collect();
     s.edit("Add Subpaths", |d, _| {
         if let NodeKind::Path { path, .. } = &mut d.node_mut(p).unwrap().kind {
             path.subpaths.extend(rest);
@@ -7276,7 +7276,7 @@ fn join_two_refuses_an_empty_subpath() {
     let b = line(&mut s, 20.0, 0.0, 30.0, 0.0);
     s.edit("Empty subpath", |d, _| {
         if let NodeKind::Path { path, .. } = &mut d.node_mut(a).unwrap().kind {
-            path.subpaths[0] = vectorcraft_geom::SubPath::new(vec![], false);
+            path.subpaths[0] = vectorwaraq_geom::SubPath::new(vec![], false);
         }
         Ok(())
     })
@@ -7353,7 +7353,7 @@ fn pencil_fidelity_goes_down_to_a_hundredth_and_lower_keeps_more() {
     assert!(counts[4] > counts[2], "{counts:?}");
     // The floor is the lowest Fidelity (0.01 px) at the highest zoom (64000 %) (#5729); below it,
     // `pencil_takes_fidelity_within_its_range_and_rejects_the_rest`.
-    let floor = vectorcraft_tools::draw2::MIN_FIDELITY / 640.0;
+    let floor = vectorwaraq_tools::draw2::MIN_FIDELITY / 640.0;
     let at_floor = blob_anchors(&mut s, floor);
     assert!(at_floor >= counts[4], "{counts:?}");
 }
@@ -7378,7 +7378,7 @@ fn pencil_fit_keeps_its_anchors_on_a_stroke_drawn_zoomed_in() {
 #[test]
 fn pencil_fit_keeps_its_anchors_on_a_stroke_drawn_zoomed_out() {
     let mut s = session();
-    let max = vectorcraft_tools::draw2::MAX_FIT_TOLERANCE;
+    let max = vectorwaraq_tools::draw2::MAX_FIT_TOLERANCE;
     // The blob six times the size, so that 100 px still keeps some of its waves.
     let big = 6.0;
     for (command, extra) in [
@@ -7415,7 +7415,7 @@ fn pencil_fit_keeps_its_anchors_on_a_stroke_drawn_zoomed_out() {
 /// a huge one, leaving the document as it was.
 #[test]
 fn pencil_takes_fidelity_within_its_range_and_rejects_the_rest() {
-    let (lo, hi) = (vectorcraft_tools::draw2::MIN_FIT_TOLERANCE, vectorcraft_tools::draw2::MAX_FIT_TOLERANCE);
+    let (lo, hi) = (vectorwaraq_tools::draw2::MIN_FIT_TOLERANCE, vectorwaraq_tools::draw2::MAX_FIT_TOLERANCE);
     let points = json!([[0, 0], [100, 50], [200, 0], [300, 50]]);
     for (command, extra) in [("path.freehand", json!({})), ("brush.freehand", json!({"style": "brush", "brush": "3 pt. Round"}))] {
         let run = |s: &mut Session, fidelity: f64| {
@@ -7445,7 +7445,7 @@ fn pencil_takes_fidelity_within_its_range_and_rejects_the_rest() {
 #[test]
 fn pencil_extend_closes_within_400_pt_at_any_fidelity() {
     let mut s = session();
-    let max = vectorcraft_tools::draw2::MAX_FIT_TOLERANCE;
+    let max = vectorwaraq_tools::draw2::MAX_FIT_TOLERANCE;
     for (end, closed) in [([0, 1000], false), ([0, 300], true)] {
         let l = line(&mut s, 0.0, 0.0, 2000.0, 0.0);
         let points = json!([[2000, 0], [2000, 1000], [1000, 1500], end]);
@@ -7834,7 +7834,7 @@ fn a_redraw_on_an_open_path_follows_the_way_its_ends_run() {
         }
         out
     };
-    let has = |sp: &vectorcraft_geom::SubPath, x: f64, y: f64| sp.anchors.iter().any(|a| a.p.distance(Point::new(x, y)) < 1.0);
+    let has = |sp: &vectorwaraq_geom::SubPath, x: f64, y: f64| sp.anchors.iter().any(|a| a.p.distance(Point::new(x, y)) < 1.0);
     // Over the loop above the path, from the top edge round to the left of the upright arm.
     let over = [[250.0, 40.0], [200.0, -30.0], [100.0, -40.0], [40.0, 0.0]];
     // Each: its name, the stroke, and whether the path is closed and keeps the bottom right corner,

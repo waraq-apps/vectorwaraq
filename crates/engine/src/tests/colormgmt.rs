@@ -4,12 +4,12 @@
 use std::sync::Mutex;
 
 use serde_json::{Value, json};
-use vectorcraft_color::cms::{self, Intent, Lab, delta_e2000};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{ColorMode, Document};
-use vectorcraft_geom::Affine;
-use vectorcraft_render::proof::{ProofSetup, ProofTarget};
-use vectorcraft_render::{RenderOptions, Renderer};
+use vectorwaraq_color::cms::{self, Intent, Lab, delta_e2000};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{ColorMode, Document};
+use vectorwaraq_geom::Affine;
+use vectorwaraq_render::proof::{ProofSetup, ProofTarget};
+use vectorwaraq_render::{RenderOptions, Renderer};
 
 use crate::*;
 
@@ -43,7 +43,7 @@ fn lab_of_rgb(rgb: [f32; 3]) -> Lab {
     cms::lab::srgb_to_lab(rgb)
 }
 
-fn render(doc: &Document, opts: RenderOptions) -> vectorcraft_render::Rendered {
+fn render(doc: &Document, opts: RenderOptions) -> vectorwaraq_render::Rendered {
     let mut r = Renderer::new();
     r.threads = 0;
     r.render(doc, 100, 100, Affine::IDENTITY, &RenderOptions { background: Some([255, 255, 255, 255]), ..opts })
@@ -328,7 +328,7 @@ fn convert_to_oklch_answers_lightness_chroma_and_hue() {
     assert_eq!(r["model"], "oklch");
     let v: Vec<f64> = r["values"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
     assert!((v[0] - 62.80).abs() < 0.005 && (v[1] - 0.2577).abs() < 5e-5 && (v[2] - 29.23).abs() < 0.005, "{r}");
-    let (rgb, lowered) = vectorcraft_color::oklab::from_oklch(v[0] / 100.0, v[1], v[2]);
+    let (rgb, lowered) = vectorwaraq_color::oklab::from_oklch(v[0] / 100.0, v[1], v[2]);
     assert!(!lowered);
     assert_eq!(Color::rgb(rgb[0], rgb[1], rgb[2]).to_hex(), "#ff0000");
     assert_eq!(r["hex"], "#ff0000");
@@ -336,8 +336,8 @@ fn convert_to_oklch_answers_lightness_chroma_and_hue() {
     assert_eq!(gray["values"][2], 0.0, "{gray}");
     let ink = json!({"c": 1.0, "m": 0.0, "y": 0.0, "k": 0.0});
     let cyan = s.execute("color.convert", &json!({"color": ink, "to": "oklch"})).unwrap();
-    let shown = vectorcraft_color::oklab::to_oklch(cms::active().display_rgb(&Color::cmyk(1.0, 0.0, 0.0, 0.0)));
-    let naive = vectorcraft_color::oklab::to_oklch([0.0, 1.0, 1.0]);
+    let shown = vectorwaraq_color::oklab::to_oklch(cms::active().display_rgb(&Color::cmyk(1.0, 0.0, 0.0, 0.0)));
+    let naive = vectorwaraq_color::oklab::to_oklch([0.0, 1.0, 1.0]);
     let c: Vec<f64> = cyan["values"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
     let got = [c[0] / 100.0, c[1], c[2]];
     assert!((0..3).all(|i| (got[i] - shown[i]).abs() < 1e-9) && shown[1] > 0.05, "{cyan} {shown:?}");
@@ -346,10 +346,10 @@ fn convert_to_oklch_answers_lightness_chroma_and_hue() {
     let vivid = s.execute("color.convert", &json!({"color": {"l": 50.0, "a": 100.0, "b": 0.0}, "to": "oklch"})).unwrap();
     let w: Vec<f64> = vivid["values"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
     let shown = cms::active().display_rgb(&Color::lab(50.0, 100.0, 0.0)).map(|v| v.clamp(0.0, 1.0));
-    let clipped = vectorcraft_color::oklab::to_oklch(shown);
+    let clipped = vectorwaraq_color::oklab::to_oklch(shown);
     assert!((w[0] / 100.0 - clipped[0]).abs() < 1e-9 && (w[1] - clipped[1]).abs() < 1e-9, "{vivid} {clipped:?}");
     assert!((w[2] - clipped[2]).abs() < 1e-9 && (0.0..360.0).contains(&w[2]), "{vivid} {clipped:?}");
-    assert!(vectorcraft_color::oklab::in_srgb(vectorcraft_color::oklab::oklch_to_srgb(w[0] / 100.0, w[1], w[2])), "{vivid}");
+    assert!(vectorwaraq_color::oklab::in_srgb(vectorwaraq_color::oklab::oklch_to_srgb(w[0] / 100.0, w[1], w[2])), "{vivid}");
     // RGB numbers past 0..1 answer the OKLCH of the clipped color `hex` reports: white.
     let past = s.execute("color.convert", &json!({"color": [2.0, 2.0, 2.0], "to": "oklch"})).unwrap();
     assert_eq!(past["hex"], "#ffffff");
@@ -596,11 +596,11 @@ fn spot_colours_get_their_own_plate() {
     assert_eq!(vis, [false, false, false, false, true]);
     let r = s.execute("view.separationsPreview", &json!({"toggle": "Cyan"})).unwrap();
     assert_eq!(r["plates"][0]["visible"], true);
-    assert_eq!(vectorcraft_render::proof::active_proof().unwrap().separations.unwrap().len(), 2);
-    assert!(vectorcraft_render::proof::overprint_preview_on(), "separations imply overprint preview");
+    assert_eq!(vectorwaraq_render::proof::active_proof().unwrap().separations.unwrap().len(), 2);
+    assert!(vectorwaraq_render::proof::overprint_preview_on(), "separations imply overprint preview");
     assert!(s.execute("view.separationsPreview", &json!({"only": "Mauve"})).is_err());
     s.execute("view.separationsPreview", &json!({"on": false})).unwrap();
-    assert!(vectorcraft_render::proof::active_proof().is_none_or(|p| p.separations.is_none()));
+    assert!(vectorwaraq_render::proof::active_proof().is_none_or(|p| p.separations.is_none()));
 }
 
 #[test]
@@ -635,7 +635,7 @@ fn view_toggles_redraw_without_dirtying() {
     assert!(!s.doc().unwrap().is_dirty(), "not marked modified");
     let r = s.execute("view.proofSetup", &json!({"target": "deuteranopia", "intent": "perceptual"})).unwrap();
     assert_eq!(r["target"], "deuteranopia");
-    assert_eq!(vectorcraft_render::proof::active_proof().unwrap().target, ProofTarget::Deuteranopia);
+    assert_eq!(vectorwaraq_render::proof::active_proof().unwrap().target, ProofTarget::Deuteranopia);
     assert!(s.execute("view.proofSetup", &json!({"target": "cmyk:Nope"})).is_err());
     assert!(s.execute("view.proofSetup", &json!({"target": format!("cmyk:{}", cms::WIDE_GAMUT_RGB)})).is_err(), "an RGB profile");
     s.execute("view.proofSetup", &json!({"target": format!("cmyk:{}", cms::DEVICE_CMYK)})).unwrap();
@@ -653,14 +653,14 @@ pub(crate) struct DefaultView;
 
 impl DefaultView {
     pub(crate) fn new() -> Self {
-        vectorcraft_render::proof::set_view(Default::default());
+        vectorwaraq_render::proof::set_view(Default::default());
         DefaultView
     }
 }
 
 impl Drop for DefaultView {
     fn drop(&mut self) {
-        vectorcraft_render::proof::set_view(Default::default());
+        vectorwaraq_render::proof::set_view(Default::default());
     }
 }
 
@@ -686,7 +686,7 @@ fn default_view_keeps_revision(cmd: &str, p: Value) {
     let rev = s.doc().unwrap().revision;
     s.execute(cmd, &p).unwrap();
     assert_eq!(s.doc().unwrap().revision, rev, "{cmd} {p}");
-    assert_eq!(vectorcraft_render::proof::view(), Default::default(), "{cmd} {p}");
+    assert_eq!(vectorwaraq_render::proof::view(), Default::default(), "{cmd} {p}");
 }
 
 #[test]
@@ -773,10 +773,10 @@ fn separations_preview_solo_toggle_shows_every_plate_the_second_time() {
     let solo = |s: &mut Session, n: &str| visible_plates(&s.execute("view.separationsPreview", &json!({"soloToggle": n})).unwrap());
     // Off: the preview turns on with the plate alone.
     assert_eq!(solo(&mut s, "Cyan"), [true, false, false, false, false]);
-    assert_eq!(vectorcraft_render::proof::view().separations, Some(vec!["Cyan".to_string()]));
+    assert_eq!(vectorwaraq_render::proof::view().separations, Some(vec!["Cyan".to_string()]));
     // The same plate again: every plate, the spot plate included, and the preview stays on.
     assert_eq!(solo(&mut s, "Cyan"), [true; 5]);
-    assert!(vectorcraft_render::proof::view().separations.is_some(), "the preview stays on");
+    assert!(vectorwaraq_render::proof::view().separations.is_some(), "the preview stays on");
     // A plate shown among others, then another plate while one shows alone.
     assert_eq!(solo(&mut s, "Magenta"), [false, true, false, false, false]);
     assert_eq!(solo(&mut s, "Cyan"), [true, false, false, false, false]);
@@ -790,9 +790,9 @@ fn separations_preview_solo_toggle_shows_every_plate_the_second_time() {
     assert_eq!(solo(&mut s, "Brand Orange"), [false, false, false, false, true]);
     assert_eq!(solo(&mut s, "Brand Orange"), [true; 5]);
     // A plate the document doesn't have is an error and leaves the view as it is.
-    let before = vectorcraft_render::proof::view();
+    let before = vectorwaraq_render::proof::view();
     assert!(s.execute("view.separationsPreview", &json!({"soloToggle": "Mauve"})).is_err());
-    assert_eq!(vectorcraft_render::proof::view(), before);
+    assert_eq!(vectorwaraq_render::proof::view(), before);
     assert_eq!(s.doc().unwrap().history.undo.len(), undo, "no undo step");
     assert_eq!(s.doc().unwrap().is_dirty(), dirty, "not marked modified");
     // `only` stays a setter: the same plate again keeps it alone.
@@ -823,7 +823,7 @@ fn proof_setup_simulates_tritanopia() {
     rect(&mut s, 0.0, 0.0, 100.0, 100.0, json!("#0000ff"));
     let r = s.execute("view.proofSetup", &json!({"target": "tritanopia", "proof": true})).unwrap();
     assert_eq!(r["target"], "tritanopia");
-    let setup = vectorcraft_render::proof::active_proof().unwrap();
+    let setup = vectorwaraq_render::proof::active_proof().unwrap();
     assert_eq!(setup.target, ProofTarget::Tritanopia);
     let doc = s.doc().unwrap().doc.clone();
     let px = render(&doc, RenderOptions { proof: Some(setup), ..Default::default() }).pixel(50, 50);
@@ -846,7 +846,7 @@ fn proof_setup_takes_the_custom_proof_settings() {
     let device = format!("cmyk:{}", cms::GENERIC_CMYK);
     let r = s.execute("view.proofSetup", &json!({"target": device, "simulateBlack": true, "proof": true})).unwrap();
     assert_eq!((r["target"].as_str(), r["simulateBlack"].as_bool(), r["proofColors"].as_bool()), (Some(device.as_str()), Some(true), Some(true)));
-    let setup = vectorcraft_render::proof::active_proof().unwrap();
+    let setup = vectorwaraq_render::proof::active_proof().unwrap();
     assert!(setup.simulate_black && !setup.preserve_numbers);
     let doc = s.doc().unwrap().doc.clone();
     let gray = render(&doc, RenderOptions { proof: Some(setup.clone()), ..Default::default() }).pixel(50, 50);
@@ -855,18 +855,18 @@ fn proof_setup_takes_the_custom_proof_settings() {
     let rgb = format!("rgb:{}", cms::DISPLAY_P3);
     let r = s.execute("view.proofSetup", &json!({"target": rgb, "preserveNumbers": true})).unwrap();
     assert_eq!((r["target"].as_str(), r["preserveNumbers"].as_bool()), (Some(rgb.as_str()), Some(true)));
-    assert_eq!(vectorcraft_render::proof::view().setup.target, ProofTarget::Rgb(cms::DISPLAY_P3.into()));
+    assert_eq!(vectorwaraq_render::proof::view().setup.target, ProofTarget::Rgb(cms::DISPLAY_P3.into()));
     // Unchanged settings leave the revision alone.
     let rev = s.doc().unwrap().revision;
     s.execute("view.proofSetup", &json!({"target": rgb, "preserveNumbers": true, "simulateBlack": true})).unwrap();
     assert_eq!(s.doc().unwrap().revision, rev);
-    let view = vectorcraft_render::proof::view();
+    let view = vectorwaraq_render::proof::view();
     refused(&mut s, "view.proofSetup", json!({"target": "rgb:Nope"}), "unknown RGB profile `Nope`");
     refused(&mut s, "view.proofSetup", json!({"target": format!("rgb:{}", cms::GENERIC_CMYK)}), "unknown RGB profile");
     refused(&mut s, "view.proofSetup", json!({"target": "rgb:"}), "unknown RGB profile");
     refused(&mut s, "view.proofSetup", json!({"target": "workingCmyk", "preserveNumbers": "yes"}), "`preserveNumbers` must be true or false");
     refused(&mut s, "view.proofSetup", json!({"simulateBlack": 1}), "`simulateBlack` must be true or false");
-    assert_eq!(vectorcraft_render::proof::view(), view, "the proof view is unchanged");
+    assert_eq!(vectorwaraq_render::proof::view(), view, "the proof view is unchanged");
     assert_eq!(s.doc().unwrap().revision, rev, "nothing redraws");
 }
 
@@ -876,7 +876,7 @@ fn proof_setup_takes_the_custom_proof_settings() {
 fn a_saved_proof_setup_loads_back() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let _v = DefaultView::new();
-    let dir = vectorcraft_testkit::TempDir::new("proof-setup-file");
+    let dir = vectorwaraq_testkit::TempDir::new("proof-setup-file");
     let path = dir.join("press.vcproof").to_string_lossy().to_string();
     let mut s = session();
     let device = format!("cmyk:{}", cms::GENERIC_CMYK);
@@ -887,17 +887,17 @@ fn a_saved_proof_setup_loads_back() {
         )
         .unwrap();
     assert_eq!((r["path"].as_str(), r["target"].as_str(), r["intent"].as_str()), (Some(path.as_str()), Some(device.as_str()), Some("perceptual")));
-    assert_eq!(vectorcraft_render::proof::view(), Default::default(), "saving leaves the proof view alone");
+    assert_eq!(vectorwaraq_render::proof::view(), Default::default(), "saving leaves the proof view alone");
     let text = std::fs::read_to_string(&path).unwrap();
-    assert!(text.contains("\"format\": \"vectorcraft-proof-setup\"") && text.contains("\"version\": 1"), "{text}");
+    assert!(text.contains("\"format\": \"vectorwaraq-proof-setup\"") && text.contains("\"version\": 1"), "{text}");
     let r = s.execute("view.proofSetup.read", &json!({"path": path})).unwrap();
     assert_eq!((r["target"].as_str(), r["preserveNumbers"].as_bool(), r["simulateBlack"].as_bool()), (Some(device.as_str()), Some(true), Some(true)));
-    assert_eq!(vectorcraft_render::proof::view(), Default::default(), "reading changes nothing");
+    assert_eq!(vectorwaraq_render::proof::view(), Default::default(), "reading changes nothing");
     assert!(!crate::waits_for_tool_edit("view.proofSetup.read"), "reading does not finish a tool's edit");
     let rev = s.doc().unwrap().revision;
     let r = s.execute("view.proofSetup.load", &json!({"path": path})).unwrap();
     assert_eq!((r["proofColors"].as_bool(), r["path"].as_str()), (Some(true), Some(path.as_str())));
-    let v = vectorcraft_render::proof::view();
+    let v = vectorwaraq_render::proof::view();
     assert!(v.proof_colors);
     let want = ProofSetup {
         target: ProofTarget::Cmyk(cms::GENERIC_CMYK.into()),
@@ -914,7 +914,7 @@ fn a_saved_proof_setup_loads_back() {
     s.execute("view.proofSetup.save", &json!({"path": again, "simulatePaper": true})).unwrap();
     s.execute("view.proofSetup", &json!({"target": "workingCmyk"})).unwrap();
     s.execute("view.proofSetup.load", &json!({"path": again})).unwrap();
-    assert_eq!(vectorcraft_render::proof::view().setup, ProofSetup { simulate_paper: true, ..want });
+    assert_eq!(vectorwaraq_render::proof::view().setup, ProofSetup { simulate_paper: true, ..want });
 }
 
 /// Saving refuses a target that is not a device, bad params, a bad name and a file larger than
@@ -925,7 +925,7 @@ fn a_saved_proof_setup_loads_back() {
 fn proof_setup_files_refuse_what_they_cannot_use() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let _v = DefaultView::new();
-    let dir = vectorcraft_testkit::TempDir::new("proof-setup-refused");
+    let dir = vectorwaraq_testkit::TempDir::new("proof-setup-refused");
     let file = |n: &str| dir.join(n).to_string_lossy().to_string();
     let mut s = session();
     let path = file("a.vcproof");
@@ -949,13 +949,13 @@ fn proof_setup_files_refuse_what_they_cannot_use() {
     cms::unregister_icc(&long);
     assert!(refusal.unwrap_err().to_string().contains("larger than 65536 bytes"), "a setup load can't read is refused");
     assert!(!std::path::Path::new(&path).exists(), "nothing is written");
-    let before = vectorcraft_render::proof::view();
+    let before = vectorwaraq_render::proof::view();
     let write = |n: &str, text: &str| {
         let p = file(n);
         std::fs::write(&p, text).unwrap();
         p
     };
-    let ok = r#"{"format": "vectorcraft-proof-setup", "version": 1, "target": "workingCmyk", "intent": "relative"}"#;
+    let ok = r#"{"format": "vectorwaraq-proof-setup", "version": 1, "target": "workingCmyk", "intent": "relative"}"#;
     let cases = [
         (write("big.vcproof", &format!("{ok}{}", " ".repeat(64 << 10))), "larger than 65536 bytes"),
         (write("junk.vcproof", "not json"), "not a proof setup file"),
@@ -972,7 +972,7 @@ fn proof_setup_files_refuse_what_they_cannot_use() {
         }
     }
     refused(&mut s, "view.proofSetup.load", json!({"path": file("gone.vcproof")}), "gone.vcproof");
-    assert_eq!(vectorcraft_render::proof::view(), before, "the proof view is unchanged");
+    assert_eq!(vectorwaraq_render::proof::view(), before, "the proof view is unchanged");
     // A file of the limit's size is read.
     let padded = format!("{ok}{}", " ".repeat((64 << 10) - ok.len()));
     s.execute("view.proofSetup.load", &json!({"path": write("limit.vcproof", &padded)})).unwrap();
@@ -986,7 +986,7 @@ fn proof_setups_saved_by_name_are_listed() {
     let _v = DefaultView::new();
     let mut s = session();
     assert_eq!(s.execute("view.proofSetup.list", &json!({})).unwrap(), json!({"folder": null, "setups": [], "truncated": false}));
-    let dir = vectorcraft_testkit::TempDir::new("proof-setup-list");
+    let dir = vectorwaraq_testkit::TempDir::new("proof-setup-list");
     let folder = dir.join("Proof Setups");
     s.attach_proof_setups(folder.clone());
     let r = s.execute("view.proofSetup.list", &json!({})).unwrap();
@@ -1002,7 +1002,7 @@ fn proof_setups_saved_by_name_are_listed() {
     assert_eq!(names, ["Bright", "Coated Press"]);
     assert_eq!(r["truncated"], false);
     s.execute("view.proofSetup.load", &json!({"name": "Coated Press"})).unwrap();
-    assert_eq!(vectorcraft_render::proof::view().setup.target, ProofTarget::Rgb(cms::DISPLAY_P3.into()));
+    assert_eq!(vectorwaraq_render::proof::view().setup.target, ProofTarget::Rgb(cms::DISPLAY_P3.into()));
     for i in 0..101 {
         std::fs::write(folder.join(format!("z{i:03}.vcproof")), "x").unwrap();
     }
@@ -1017,7 +1017,7 @@ fn proof_setups_are_listed_among_many_other_files() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let _v = DefaultView::new();
     let mut s = session();
-    let dir = vectorcraft_testkit::TempDir::new("proof-setup-list-crowded");
+    let dir = vectorwaraq_testkit::TempDir::new("proof-setup-list-crowded");
     let folder = dir.join("Proof Setups");
     std::fs::create_dir_all(&folder).unwrap();
     for i in 0..5000 {
@@ -1038,11 +1038,11 @@ fn proof_setups_are_listed_by_names_that_load_them() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let _v = DefaultView::new();
     let mut s = session();
-    let dir = vectorcraft_testkit::TempDir::new("proof-setup-list-names");
+    let dir = vectorwaraq_testkit::TempDir::new("proof-setup-list-names");
     let folder = dir.join("Proof Setups");
     std::fs::create_dir_all(&folder).unwrap();
     s.attach_proof_setups(folder.clone());
-    let ok = r#"{"format": "vectorcraft-proof-setup", "version": 1, "target": "workingCmyk", "intent": "relative"}"#;
+    let ok = r#"{"format": "vectorwaraq-proof-setup", "version": 1, "target": "workingCmyk", "intent": "relative"}"#;
     for file in ["Press.vcproof", "Press Matte.vcproof", "Loud.VCPROOF", " Lead.vcproof"] {
         std::fs::write(folder.join(file), ok).unwrap();
     }
@@ -1073,7 +1073,7 @@ fn proof_setup_names_that_are_not_unicode_are_left_out() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let _v = DefaultView::new();
     let mut s = session();
-    let dir = vectorcraft_testkit::TempDir::new("proof-setup-list-bytes");
+    let dir = vectorwaraq_testkit::TempDir::new("proof-setup-list-bytes");
     let folder = dir.join("Proof Setups");
     std::fs::create_dir_all(&folder).unwrap();
     #[cfg(unix)]
@@ -1107,7 +1107,7 @@ fn has_cmyk_op(pdf: &str) -> bool {
 
 fn pdf_text(doc: &Document) -> String {
     let bytes =
-        vectorcraft_pdf::export(doc, &vectorcraft_pdf::PdfOptions { created: Some(0), ..vectorcraft_pdf::PdfOptions::uncompressed() }).unwrap();
+        vectorwaraq_pdf::export(doc, &vectorwaraq_pdf::PdfOptions { created: Some(0), ..vectorwaraq_pdf::PdfOptions::uncompressed() }).unwrap();
     String::from_utf8_lossy(&bytes).into_owned()
 }
 
@@ -1228,7 +1228,7 @@ fn document_color_mode_refuses_a_param_of_the_wrong_type() {
 fn proof_views_refuse_a_param_of_the_wrong_type() {
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let mut s = session();
-    let view = vectorcraft_render::proof::view();
+    let view = vectorwaraq_render::proof::view();
     let rev = s.doc().unwrap().revision;
     refused(&mut s, "view.proofSetup", json!({"simulatePaper": "yes"}), "`simulatePaper` must be true or false");
     refused(&mut s, "view.proofSetup", json!({"proof": 1}), "`proof` must be true or false");
@@ -1240,7 +1240,7 @@ fn proof_views_refuse_a_param_of_the_wrong_type() {
     refused(&mut s, "view.separationsPreview", json!({"plates": ["Cyan", 2]}), "`plates` must be an array of these names");
     refused(&mut s, "view.separationsPreview", json!({"only": 0}), "`only` must be a string");
     refused(&mut s, "view.separationsPreview", json!({"toggle": ["Cyan"]}), "`toggle` must be a string");
-    assert_eq!(vectorcraft_render::proof::view(), view, "the proof view is unchanged");
+    assert_eq!(vectorwaraq_render::proof::view(), view, "the proof view is unchanged");
     assert_eq!(s.doc().unwrap().revision, rev, "nothing redraws");
     // A null `on` toggles, as an omitted one does.
     let r = s.execute("view.proofColors", &json!({"on": null})).unwrap();
@@ -1277,8 +1277,8 @@ fn gamut_check_refuses_colors_that_are_not_a_list() {
     assert!(r["outOfGamut"].as_array().unwrap().iter().any(|v| v["hex"] == "#0000ff"), "{r}");
 }
 
-fn mode_index_swatch(name: &str, paint: Paint, global: bool) -> vectorcraft_color::Swatch {
-    vectorcraft_color::Swatch { name: name.into(), paint, global, spot: false }
+fn mode_index_swatch(name: &str, paint: Paint, global: bool) -> vectorwaraq_color::Swatch {
+    vectorwaraq_color::Swatch { name: name.into(), paint, global, spot: false }
 }
 
 fn mode_index_link(color: Color, name: &str, tint: f32) -> Paint {
@@ -1286,7 +1286,7 @@ fn mode_index_link(color: Color, name: &str, tint: f32) -> Paint {
 }
 
 fn mode_index_gradient() -> Paint {
-    use vectorcraft_color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_color::{Gradient, GradientKind, GradientPaint, GradientStop};
     Paint::Gradient(Box::new(GradientPaint::new(Gradient::new(
         GradientKind::Linear,
         vec![GradientStop::new(0.0, Color::rgb(0.1, 0.2, 0.3)), GradientStop::new(1.0, Color::rgb(0.8, 0.7, 0.6))],
@@ -1314,11 +1314,11 @@ fn document_mode_index_keeps_ineligible_first_name_shadowing() {
                 d.swatches = vec![mode_index_swatch("Underlying", Paint::solid(Color::rgb(0.2, 0.4, 0.6)), true)].into();
                 d.swatch_groups.clear();
                 if grouped {
-                    d.swatch_groups.push(vectorcraft_color::SwatchGroup { name: "First".into(), swatches: vec![first] });
+                    d.swatch_groups.push(vectorwaraq_color::SwatchGroup { name: "First".into(), swatches: vec![first] });
                 } else {
                     d.swatches.push(first);
                 }
-                d.swatch_groups.push(vectorcraft_color::SwatchGroup { name: "Later".into(), swatches: vec![later] });
+                d.swatch_groups.push(vectorwaraq_color::SwatchGroup { name: "Later".into(), swatches: vec![later] });
                 d.node_mut(id).unwrap().appearance.set_fill(mode_index_link(stored, "Shadow", 0.25));
                 Ok(())
             })
@@ -1334,7 +1334,7 @@ fn document_mode_index_keeps_ineligible_first_name_shadowing() {
 /// gradient-stop and tint-swatch colors. Undo/Redo retain the complete duplicate palette.
 #[test]
 fn document_mode_index_uses_the_first_global_base_across_groups() {
-    use vectorcraft_color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_color::{Gradient, GradientKind, GradientPaint, GradientStop};
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let base = Color::rgb(0.271_937, 0.314_773, 0.583_119);
     let other = Color::rgb(0.812_345, 0.234_567, 0.456_789);
@@ -1348,11 +1348,11 @@ fn document_mode_index_uses_the_first_global_base_across_groups() {
             d.swatches = vec![mode_index_swatch("Shared tint", mode_index_link(base.tinted(0.3), "Shared", 0.3), false)].into();
             d.swatch_groups.clear();
             if grouped {
-                d.swatch_groups.push(vectorcraft_color::SwatchGroup { name: "First".into(), swatches: vec![first] });
+                d.swatch_groups.push(vectorwaraq_color::SwatchGroup { name: "First".into(), swatches: vec![first] });
             } else {
                 d.swatches.push(first);
             }
-            d.swatch_groups.push(vectorcraft_color::SwatchGroup { name: "Later".into(), swatches: vec![later] });
+            d.swatch_groups.push(vectorwaraq_color::SwatchGroup { name: "Later".into(), swatches: vec![later] });
             d.node_mut(filled).unwrap().appearance.set_fill(mode_index_link(base.tinted(0.25), "Shared", 0.25));
             let stop = GradientStop { swatch: Some("Shared".into()), tint: 0.6, ..GradientStop::new(0.0, base.tinted(0.6)) };
             d.node_mut(gradient).unwrap().appearance.set_fill(Paint::Gradient(Box::new(GradientPaint::new(Gradient::new(
@@ -1396,7 +1396,7 @@ fn document_mode_index_keeps_grouped_lab_spot_options_and_new_art() {
         s.execute("swatch.new", &json!({"swatch": "Indexed Lab", "tint": 70})).unwrap();
         s.edit("group the spot", |d, _| {
             let ink = d.remove_swatch("Indexed Lab").unwrap();
-            d.swatch_groups.push(vectorcraft_color::SwatchGroup { name: "Spot group".into(), swatches: vec![ink] });
+            d.swatch_groups.push(vectorwaraq_color::SwatchGroup { name: "Spot group".into(), swatches: vec![ink] });
             Ok(())
         })
         .unwrap();
@@ -1424,7 +1424,7 @@ fn document_mode_index_keeps_grouped_lab_spot_options_and_new_art() {
 /// record supplies its tint base here; an unresolved link keeps conversion of its stored color.
 #[test]
 fn document_mode_index_keeps_registration_and_missing_link_fallbacks() {
-    use vectorcraft_color::swatch::{REGISTRATION, registration};
+    use vectorwaraq_color::swatch::{REGISTRATION, registration};
     let _g = GLOBAL.lock().unwrap_or_else(|e| e.into_inner());
     let stored = Color::rgb(0.321_987, 0.654_321, 0.876_543);
     for explicit in [false, true] {

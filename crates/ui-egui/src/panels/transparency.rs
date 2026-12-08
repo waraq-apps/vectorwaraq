@@ -7,35 +7,35 @@
 use std::cell::RefCell;
 use std::sync::Arc;
 
-use craft::behavior::EditPolicy;
-use craft::behavior::IconId;
-use craft::behavior::Mixed;
-use craft::behavior::item_source::keyed;
-use craft::ui::buttons::Button;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, CollectionEvent, FieldLayout, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing};
-use craft::ui::display::{Divider, Shade, Text};
-use craft::ui::form::Field;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::{List, ListRow, RowEvent, ThumbSize, ThumbTarget};
-use craft::ui::menu::PanelRow;
-use craft::ui::pickers::Select;
-use craft::ui::primitives::{
+use waraq::behavior::EditPolicy;
+use waraq::behavior::IconId;
+use waraq::behavior::Mixed;
+use waraq::behavior::item_source::keyed;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, CollectionEvent, FieldLayout, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing};
+use waraq::ui::display::{Divider, Shade, Text};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::{List, ListRow, RowEvent, ThumbSize, ThumbTarget};
+use waraq::ui::menu::PanelRow;
+use waraq::ui::pickers::Select;
+use waraq::ui::primitives::{
     ContentPainterCx, IconSpec, LoadFailure, LoadedPicture, PaintShape, Priority, StrokeWidth, ThumbJob, ThumbRender, ThumbRequest, ThumbSource,
     ThumbnailOptions, Thumbnails,
 };
-use craft::ui::primitives::{Revision, ThumbPaint};
-use craft::ui::runtime::commands::{CommandRef, CommandState, CommandStates};
-use craft::ui::runtime::env::{Env, UnitKind};
-use craft::ui::style::DataColor;
-use craft::ui::text::NumberField;
+use waraq::ui::primitives::{Revision, ThumbPaint};
+use waraq::ui::runtime::commands::{CommandRef, CommandState, CommandStates};
+use waraq::ui::runtime::env::{Env, UnitKind};
+use waraq::ui::style::DataColor;
+use waraq::ui::text::NumberField;
 use egui::{Color32, Ui};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, Knockout, Node, NodeId, OpacityMask};
-use vectorcraft_engine::cmd::TransparencyInfo;
+use vectorwaraq_doc::{Document, Knockout, Node, NodeId, OpacityMask};
+use vectorwaraq_engine::cmd::TransparencyInfo;
 
 use super::{current_paints, current_transparency, live_run, selection_len};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::edits::{EditPath, apply_edits};
 use crate::fields::blend_entries;
 
@@ -56,16 +56,16 @@ pub(crate) struct TransparencyPanel {
 pub(crate) type StateKey = (u64, u64, usize, Option<NodeId>, Option<NodeId>, Option<Vec<(NodeId, Vec<usize>)>>);
 
 /// The first target of `info` as the document holds it.
-fn first_node(app: &VectorcraftApp, info: &TransparencyInfo) -> Option<Arc<Node>> {
+fn first_node(app: &VectorwaraqApp, info: &TransparencyInfo) -> Option<Arc<Node>> {
     let st = app.session.active()?;
     info.ids.first().and_then(|id| super::layers::node_arc(&st.doc, *id))
 }
 
-/// The panel's values ([`vectorcraft_engine::Session::transparency_info`]) and its first target
+/// The panel's values ([`vectorwaraq_engine::Session::transparency_info`]) and its first target
 /// (the selection, or the object whose mask is being edited), recomputed only when the document
 /// or the selection changes, or other gradient mesh points are picked. The target is the `Arc` the
 /// document holds.
-pub(crate) fn state(app: &mut VectorcraftApp) -> (TransparencyInfo, Option<Arc<Node>>) {
+pub(crate) fn state(app: &mut VectorwaraqApp) -> (TransparencyInfo, Option<Arc<Node>>) {
     let Some(st) = app.session.active() else { return Default::default() };
     let sel = &st.selection.objects;
     let key: StateKey = (st.uid, st.revision, sel.len(), sel.first().copied(), sel.last().copied(), app.session.mesh_points_picked());
@@ -82,7 +82,7 @@ pub(crate) fn state(app: &mut VectorcraftApp) -> (TransparencyInfo, Option<Arc<N
 
 /// Whether the object-only controls apply: while a mask is edited, or when editing a whole object
 /// instead of a dynamic symbol part or an Appearance fill or stroke.
-fn object_controls(app: &VectorcraftApp, editing: bool) -> bool {
+fn object_controls(app: &VectorwaraqApp, editing: bool) -> bool {
     editing || (app.session.appearance_item().is_none() && !app.session.active().is_some_and(|st| st.selection.symbol_part.is_some()))
 }
 
@@ -104,7 +104,7 @@ pub(crate) struct MaskThumbs<'a> {
 }
 
 thread_local! {
-    static RENDERER: RefCell<vectorcraft_render::Renderer> = RefCell::new(vectorcraft_render::Renderer::new());
+    static RENDERER: RefCell<vectorwaraq_render::Renderer> = RefCell::new(vectorwaraq_render::Renderer::new());
 }
 
 /// The picture of `obj` (without its mask) or of its mask's art, `px` on a side; `None` when there is nothing to draw.
@@ -142,7 +142,7 @@ impl ThumbSource<MaskKey> for MaskThumbs<'_> {
 
 /// The command a click on the mask thumbnail runs: Shift disables or enables the mask, Alt views only
 /// the mask, a plain click edits it (none while it is being edited).
-fn mask_click(m: &OpacityMask, id: NodeId, mods: craft::keymap::Mods, editing: bool) -> Option<(&'static str, Value)> {
+fn mask_click(m: &OpacityMask, id: NodeId, mods: waraq::keymap::Mods, editing: bool) -> Option<(&'static str, Value)> {
     if mods.shift {
         Some((if m.disabled { "transparency.enableOpacityMask" } else { "transparency.disableOpacityMask" }, json!({})))
     } else if mods.alt {
@@ -162,7 +162,7 @@ fn mask_thumb_request(ui: &Ui) -> ThumbRequest {
 
 /// The one-row list of the object's and the mask's thumbnails with the mask's link; the events it reported.
 fn mask_row(
-    app: &VectorcraftApp,
+    app: &VectorwaraqApp,
     ui: &mut Ui,
     n: Option<&Arc<Node>>,
     mask: Option<&OpacityMask>,
@@ -181,7 +181,7 @@ fn mask_row(
     let mask_state = n.zip(mask).map(|(n, _)| state_of(ui, n.id, bg, true));
     let fill = n.and_then(|_| current_paints(app).0.color()).map(|c| super::c32(&c));
     let paper =
-        ThumbPaint::default().paper(craft::ui::style::DataColor::new(if bg == Some([0, 0, 0, 255]) { Color32::BLACK } else { Color32::WHITE }));
+        ThumbPaint::default().paper(waraq::ui::style::DataColor::new(if bg == Some([0, 0, 0, 255]) { Color32::BLACK } else { Color32::WHITE }));
     let plain = ThumbPaint::default();
     let (has_mask, disabled) = (mask.is_some(), mask.is_some_and(|m| m.disabled));
     let (store, object_state, mask_state, plain, paper) = (&store, &object_state, &mask_state, &plain, &paper);
@@ -228,7 +228,7 @@ fn mask_row(
 }
 
 /// The Transparency panel: blend mode and opacity of the selection, or of the Appearance panel's active fill/stroke (whose object-only controls are greyed out), the opacity mask and the knockout options.
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     // While editing a mask the panel shows the masked object (the selection is its mask art).
     let (editing, symbol_part) = app.session.active().map_or((false, false), |d| (d.doc.mask_edit.is_some(), d.selection.symbol_part.is_some()));
     let (info, n) = state(app);
@@ -241,7 +241,7 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
     let (op, blend) = match item {
         Some((o, b)) => (Some(o), Some(b)),
         None if has => (info.opacity.map(|o| (o / 100.0) as f32), info.blend),
-        None => (Some(1.0), Some(vectorcraft_color::BlendMode::Normal)),
+        None => (Some(1.0), Some(vectorwaraq_color::BlendMode::Normal)),
     };
     let (mut shown_blend, blend_before) = (blend.map_or(Mixed::Mixed, Mixed::Same), blend.map_or(Mixed::Mixed, Mixed::Same));
     let entries = blend_entries();
@@ -384,7 +384,7 @@ fn mask_items(mask: Option<&OpacityMask>, can_make: bool) -> [(&'static str, &'s
 /// The masked object's mask, also while editing it (the selection then is the mask art), whether the
 /// object controls apply, and whether Make is possible. Make's check runs only for an object without a mask, the one
 /// case whose rows read it ([`mask_items`]).
-fn menu_context(app: &VectorcraftApp) -> (Option<Arc<Node>>, bool, bool) {
+fn menu_context(app: &VectorwaraqApp) -> (Option<Arc<Node>>, bool, bool) {
     let editing = app.session.active().is_some_and(|d| d.doc.mask_edit.is_some());
     let n = app.session.transparency_target().and_then(|id| super::layers::node_arc(&app.session.active()?.doc, id));
     let unmasked = n.as_ref().is_some_and(|n| n.extras().mask.is_none());
@@ -393,7 +393,7 @@ fn menu_context(app: &VectorcraftApp) -> (Option<Arc<Node>>, bool, bool) {
 }
 
 /// The panel menu's rows: the two view toggles, the opacity-mask commands, the new-mask defaults and the page options.
-pub(crate) fn menu_rows(app: &VectorcraftApp) -> Vec<PanelRow> {
+pub(crate) fn menu_rows(app: &VectorwaraqApp) -> Vec<PanelRow> {
     let command = |id: &str| PanelRow::Command(CommandRef::new(id));
     let (n, _, can_make) = menu_context(app);
     let items = mask_items(n.as_ref().and_then(|n| n.extras().mask.as_deref()), can_make);
@@ -411,7 +411,7 @@ pub(crate) fn menu_rows(app: &VectorcraftApp) -> Vec<PanelRow> {
 }
 
 /// The titles, enabled and checked states of the menu's commands.
-pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
+pub(crate) fn menu_states(app: &VectorwaraqApp, states: &mut CommandStates) {
     let panel = &app.ui.transparency_panel;
     states.set(THUMBNAILS, CommandState::new().title(if panel.hide_thumbs { tl!("Show Thumbnails") } else { tl!("Hide Thumbnails") }));
     states.set(OPTIONS, CommandState::new().title(if panel.hide_options { tl!("Show Options") } else { tl!("Hide Options") }));
@@ -429,7 +429,7 @@ pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
 }
 
 /// Runs the panel's own `ui.transparency.*` commands; `None` for any other id.
-pub(crate) fn run(app: &mut VectorcraftApp, id: &str, _params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn run(app: &mut VectorwaraqApp, id: &str, _params: &Value) -> Option<Result<Value, String>> {
     let panel = &mut app.ui.transparency_panel;
     match id {
         THUMBNAILS => panel.hide_thumbs = !panel.hide_thumbs,
@@ -443,15 +443,15 @@ pub(crate) fn run(app: &mut VectorcraftApp, id: &str, _params: &Value) -> Option
 mod tests {
     use super::*;
     use crate::tests::panel_harness::Panel;
-    use craft::ui::contract::Role;
-    use vectorcraft_engine::Session;
+    use waraq::ui::contract::Role;
+    use vectorwaraq_engine::Session;
 
-    fn run_cmd(app: &mut VectorcraftApp, id: &str, p: serde_json::Value) -> serde_json::Value {
+    fn run_cmd(app: &mut VectorwaraqApp, id: &str, p: serde_json::Value) -> serde_json::Value {
         app.session.execute(id, &p).unwrap()
     }
 
-    fn new_app() -> VectorcraftApp {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    fn new_app() -> VectorwaraqApp {
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         run_cmd(&mut app, "file.new", json!({"width": 100, "height": 100}));
         app
     }
@@ -461,13 +461,13 @@ mod tests {
     #[test]
     fn the_menu_checks_make_only_for_an_object_without_a_mask() {
         let mut app = new_app();
-        let rectangle = |app: &mut VectorcraftApp, x| run_cmd(app, "shape.rectangle", json!({"x": x, "y": 10, "width": 20, "height": 20}));
+        let rectangle = |app: &mut VectorwaraqApp, x| run_cmd(app, "shape.rectangle", json!({"x": x, "y": 10, "width": 20, "height": 20}));
         let masked = rectangle(&mut app, 10)["id"].clone();
         let art = rectangle(&mut app, 12)["id"].clone();
         let plain = rectangle(&mut app, 50)["id"].clone();
         run_cmd(&mut app, "transparency.makeOpacityMask", json!({"ids": [masked, art]}));
         // How many times the states asked for Make's check, and whether Make is enabled.
-        let asked = |app: &VectorcraftApp| {
+        let asked = |app: &VectorwaraqApp| {
             let mut states = CommandStates::new();
             crate::menus::WHY_OFF_ASKED.with_borrow_mut(Vec::clear);
             menu_states(app, &mut states);
@@ -483,7 +483,7 @@ mod tests {
     #[test]
     fn transparency_shows_each_selected_symbol_parts_values() {
         let mut app = new_app();
-        let rectangle = |app: &mut VectorcraftApp, x| run_cmd(app, "shape.rectangle", json!({"x": x, "y": 10, "width": 20, "height": 20}));
+        let rectangle = |app: &mut VectorwaraqApp, x| run_cmd(app, "shape.rectangle", json!({"x": x, "y": 10, "width": 20, "height": 20}));
         let left = rectangle(&mut app, 10)["id"].clone();
         let right = rectangle(&mut app, 50)["id"].clone();
         let instance = run_cmd(&mut app, "symbol.new", json!({"name": "Pair", "ids": [left, right], "type": "dynamic"}))["id"].clone();
@@ -496,7 +496,7 @@ mod tests {
         run_cmd(&mut app, "paint.setFill", json!({"id": instance, "color": "#123456"}));
         run_cmd(&mut app, "select.set", json!({"ids": [instance]}));
 
-        let object_options = |app: &VectorcraftApp| {
+        let object_options = |app: &VectorwaraqApp| {
             let info = app.session.transparency_info();
             (info.ids, info.isolate, info.knockout, info.knockout_shape)
         };
@@ -548,7 +548,7 @@ mod tests {
         assert_eq!(panel.value("Opacity").as_deref(), Some("60%"), "the masked object's opacity, not the mask art's");
         assert!(panel.shows("Release"));
         let (info, n) = state(&mut panel.app());
-        assert_eq!((info.ids, n.as_ref().map(|n| n.id.0)), (vec![vectorcraft_doc::NodeId(a)], Some(a)));
+        assert_eq!((info.ids, n.as_ref().map(|n| n.id.0)), (vec![vectorwaraq_doc::NodeId(a)], Some(a)));
         // The menu is enabled for the masked object while editing (Make is not).
         let items = mask_items(n.as_ref().and_then(|n| n.extras().mask.as_deref()), false);
         assert_eq!(items.map(|(_, _, on)| on), [false, true, true, true]);
@@ -563,9 +563,9 @@ mod tests {
         panel.frame();
         let app = panel.app();
         let st = app.session.active().unwrap();
-        let obj = st.doc.node(vectorcraft_doc::NodeId(a)).unwrap();
+        let obj = st.doc.node(vectorwaraq_doc::NodeId(a)).unwrap();
         let m = obj.extras().mask.as_ref().unwrap();
-        assert!(!m.clip && !m.linked && obj.blend == vectorcraft_color::BlendMode::Multiply);
+        assert!(!m.clip && !m.linked && obj.blend == vectorwaraq_color::BlendMode::Multiply);
         assert!(st.doc.mask_edit.is_some());
         drop(app);
         // Release leaves editing and puts the drawn mask art back.
@@ -579,8 +579,8 @@ mod tests {
     /// opacity, the one `transparency.set` changes then.
     #[test]
     fn picking_mesh_points_shows_their_opacity() {
-        use vectorcraft_engine::ViewInfo;
-        use vectorcraft_tools::{PointerEvent, PointerKind};
+        use vectorwaraq_engine::ViewInfo;
+        use vectorwaraq_tools::{PointerEvent, PointerKind};
         let mut app = new_app();
         let a = run_cmd(&mut app, "shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50}))["id"].clone();
         run_cmd(&mut app, "object.mesh.create", json!({"rows": 2, "cols": 2}));
@@ -588,12 +588,12 @@ mod tests {
         run_cmd(&mut app, "paint.setStroke", json!({"color": "#000000"}));
         let v = ViewInfo::default();
         app.session.select_tool("mesh", v).unwrap();
-        let click = |app: &mut VectorcraftApp, x: f64, y: f64| {
+        let click = |app: &mut VectorwaraqApp, x: f64, y: f64| {
             for k in [PointerKind::Down, PointerKind::Up] {
                 app.session.pointer(&PointerEvent::new(k, x, y), v).unwrap();
             }
         };
-        let picked = |app: &VectorcraftApp| app.session.mesh_points_picked().map(|p| p.into_iter().flat_map(|(_, v)| v).collect::<Vec<_>>());
+        let picked = |app: &VectorwaraqApp| app.session.mesh_points_picked().map(|p| p.into_iter().flat_map(|(_, v)| v).collect::<Vec<_>>());
         click(&mut app, 35.0, 10.0);
         assert_ne!(picked(&app), Some(vec![0]), "the click picks the top middle point");
         assert_eq!(picked(&app).map(|v| v.len()), Some(1));
@@ -712,10 +712,10 @@ mod tests {
         let mut app = new_app();
         let a = run_cmd(&mut app, "shape.rectangle", json!({"x": 0, "y": 0, "width": 30, "height": 30}))["id"].clone();
         run_cmd(&mut app, "transparency.set", json!({"ids": [a], "opacity": 50}));
-        let dir = vectorcraft_testkit::TempDir::new("opacity-revert");
+        let dir = vectorwaraq_testkit::TempDir::new("opacity-revert");
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        app.run("file.saveAs", json!({"path": dir.join("Opacity.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Opacity.vectorwaraq")})).unwrap();
         // An unsaved change for Revert to undo, leaving the rectangle as saved.
         run_cmd(&mut app, "shape.rectangle", json!({"x": 50, "y": 0, "width": 30, "height": 30}));
         run_cmd(&mut app, "select.set", json!({"ids": [a]}));
@@ -829,7 +829,7 @@ mod tests {
         }
         let mut app = new_app();
         run_cmd(&mut app, "shape.rectangle", json!({"x": 0, "y": 0, "width": 50, "height": 50}));
-        let page = |app: &VectorcraftApp| {
+        let page = |app: &VectorwaraqApp| {
             let mut states = CommandStates::new();
             menu_states(app, &mut states);
             ["transparency.togglePageKnockoutGroup", "transparency.togglePageIsolatedBlending"]
@@ -846,9 +846,9 @@ mod tests {
     /// covers, and less than one request step (16 pixels) more.
     #[test]
     fn mask_thumbnails_render_at_the_size_of_their_cells() {
-        use craft::theme::{AppSizes, Size};
-        use craft::ui::runtime::env::RootEnv;
-        use craft::ui::testing::Fixture;
+        use waraq::theme::{AppSizes, Size};
+        use waraq::ui::runtime::env::RootEnv;
+        use waraq::ui::testing::Fixture;
         use std::cell::Cell;
         use std::rc::Rc;
         let ppp = 2.0;
@@ -889,7 +889,7 @@ mod tests {
         let b = run_cmd(&mut app, "shape.ellipse", json!({"x": 10, "y": 10, "width": 20, "height": 20}))["id"].clone();
         run_cmd(&mut app, "select.set", json!({"ids": [a, b]}));
         run_cmd(&mut app, "transparency.makeOpacityMask", json!({}));
-        let held = |app: &VectorcraftApp, id: NodeId| super::super::layers::node_arc(&app.session.active().unwrap().doc, id).expect("held");
+        let held = |app: &VectorwaraqApp, id: NodeId| super::super::layers::node_arc(&app.session.active().unwrap().doc, id).expect("held");
         let n = state(&mut app).1.expect("the masked object");
         assert!(n.extras().mask.is_some(), "the object has its mask");
         assert!(Arc::ptr_eq(&n, &held(&app, n.id)), "the node the document holds");
@@ -946,7 +946,7 @@ mod tests {
             (app.session.transparency_info().blend, app.session.active().unwrap().history.undo.len())
         };
         let before = state(&panel);
-        assert_eq!(before.0, Some(vectorcraft_color::BlendMode::Normal));
+        assert_eq!(before.0, Some(vectorwaraq_color::BlendMode::Normal));
         panel.click_role("Blend Mode", Role::COMBO_BOX);
         panel.key(Key::ArrowDown, Modifiers::NONE);
         panel.frame();

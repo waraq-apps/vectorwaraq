@@ -234,7 +234,7 @@ fn data_sets_capture_display_update_and_remove() {
     );
     let vars = &s.active().unwrap().doc.variables;
     assert_eq!(vars.datasets.len(), 1);
-    assert_eq!(vars.datasets[0].values.get("title"), Some(&vectorcraft_doc::DataValue::Text("Again".into())));
+    assert_eq!(vars.datasets[0].values.get("title"), Some(&vectorwaraq_doc::DataValue::Text("Again".into())));
     assert_eq!(vars.active_dataset.as_deref(), Some("Second"));
     assert_eq!(undo_steps(&s), before + 1, "one undo step for the run");
     let e = failure(&mut s, "var x = app.activeDocument.dataSets[0]; x.remove(); x.name;");
@@ -366,7 +366,7 @@ fn import_variables_takes_only_a_file_the_script_may_read() {
     let e = fail(&mut s, &format!("app.activeDocument.importVariables(new File('{outside}'));"));
     assert!(e.contains("access denied"), "{e}");
     // The open document's own file is refused, though the script's commands may open it.
-    let saved = base.join("doc.vectorcraft").to_string_lossy().into_owned();
+    let saved = base.join("doc.vectorwaraq").to_string_lossy().into_owned();
     s.execute("file.saveAs", &json!({"path": saved})).unwrap();
     let e = fail(&mut s, &format!("app.activeDocument.importVariables(new File('{}'));", saved.replace('\\', "/")));
     assert!(e.contains("access denied"), "{e}");
@@ -430,7 +430,7 @@ fn export_variables_writes_only_where_the_script_may_write() {
     let (mut s, _, _) = doc();
     s.execute("variable.define", &json!({"name": "title", "kind": "text"})).unwrap();
     // The open document's own file is refused, though the script's commands may save it.
-    let saved = base.join("main/doc.vectorcraft").to_string_lossy().into_owned();
+    let saved = base.join("main/doc.vectorwaraq").to_string_lossy().into_owned();
     s.execute("file.saveAs", &json!({"path": saved})).unwrap();
     let before = std::fs::read(&saved).unwrap();
     let path = saved.replace('\\', "/");

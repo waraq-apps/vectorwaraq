@@ -1,8 +1,8 @@
-use craft::ui::canvas_controls::{CanvasGrid, GridLine};
-use craft::ui::style::DataColor;
+use waraq::ui::canvas_controls::{CanvasGrid, GridLine};
+use waraq::ui::style::DataColor;
 use egui::{Color32, Pos2, Shape, pos2};
 
-use super::VectorcraftApp;
+use super::VectorwaraqApp;
 
 /// One quad drawn with `tex`: its corners `quad` (from the top left, clockwise) show the texture
 /// from (0, 0) to (`u`, `v`).
@@ -24,7 +24,7 @@ pub(super) const PIXEL_GRID: Color32 = Color32::from_rgba_premultiplied(64, 64, 
 /// The grid (View → Show Grid) as a canvas control, with whether it lies behind the art (Guides &
 /// Grid › Grids In Back): the host passes `CanvasGrid::picture()` for it and orders it before or
 /// after the picture. `None` while the grid is hidden or presenting.
-pub(super) fn document_grid(app: &VectorcraftApp, st: &vectorcraft_engine::DocState) -> Option<(CanvasGrid, bool)> {
+pub(super) fn document_grid(app: &VectorwaraqApp, st: &vectorwaraq_engine::DocState) -> Option<(CanvasGrid, bool)> {
     if !app.ui.view.grid_shown() || app.ui.screen_mode >= 3 {
         return None;
     }
@@ -38,7 +38,7 @@ pub(super) fn document_grid(app: &VectorcraftApp, st: &vectorcraft_engine::DocSt
 
 /// How the grid's lines are drawn and their colour (Preferences › Guides & Grid): the Dots style
 /// puts a dot at the crossings.
-pub(super) fn grid_look(prefs: &vectorcraft_engine::Prefs) -> (GridLine, Color32) {
+pub(super) fn grid_look(prefs: &vectorwaraq_engine::Prefs) -> (GridLine, Color32) {
     let line = if prefs.grid_style == "dots" { GridLine::Crossings } else { GridLine::Solid };
     (line, pref_color(&prefs.grid_color, Color32::from_gray(200)))
 }
@@ -47,7 +47,7 @@ pub(super) fn grid_look(prefs: &vectorcraft_engine::Prefs) -> (GridLine, Color32
 /// pixel in Pixel Preview, which the control draws from [`PIXEL_GRID_ZOOM`] on as the zoom field
 /// counts it, with `print` screen points to an inch at 100% ([`crate::state::print_ppi`]; its
 /// `min_zoom` is the device zoom, as the view's).
-pub(super) fn pixel_grid(app: &VectorcraftApp, print: Option<f64>) -> Option<CanvasGrid> {
+pub(super) fn pixel_grid(app: &VectorwaraqApp, print: Option<f64>) -> Option<CanvasGrid> {
     if app.ui.screen_mode >= 3 || !app.ui.view.pixel_preview || !app.session.prefs.show_pixel_grid {
         return None;
     }
@@ -57,5 +57,5 @@ pub(super) fn pixel_grid(app: &VectorcraftApp, print: Option<f64>) -> Option<Can
 
 /// A `#rrggbb` colour preference, `fallback` when it doesn't parse.
 pub(super) fn pref_color(hex: &str, fallback: Color32) -> Color32 {
-    vectorcraft_color::Color::from_hex(hex).map_or(fallback, |c| crate::panels::c32(&c))
+    vectorwaraq_color::Color::from_hex(hex).map_or(fallback, |c| crate::panels::c32(&c))
 }

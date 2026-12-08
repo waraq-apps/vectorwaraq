@@ -5,8 +5,8 @@
 //! inputs' own coverage, so the pins do not rest on the sweep that computed them alone.
 
 use kurbo::{BezPath, Shape as _};
-use vectorcraft_geom::{FillRule, PathData, Point, Rect, SubPath, shapes};
-use vectorcraft_pathops::{PathfinderOp, Shape, pathfinder};
+use vectorwaraq_geom::{FillRule, PathData, Point, Rect, SubPath, shapes};
+use vectorwaraq_pathops::{PathfinderOp, Shape, pathfinder};
 
 fn shapes_of(n: usize, seed: u64) -> Vec<Shape> {
     let mut r = seed | 1;
@@ -137,8 +137,8 @@ fn the_pinned_inputs_fill_what_their_coverage_says() {
     }
 }
 
-/// Computed with the sweep of craft-libs 610c86792a, which places output curves closer to their
-/// inputs than the one before (craft-libs#721): every output keeps its shapes, subpaths and
+/// Computed with the sweep of waraq-libs 610c86792a, which places output curves closer to their
+/// inputs than the one before (waraq-libs#721): every output keeps its shapes, subpaths and
 /// anchors, and its area and length agree with the earlier pins to 1e-6 relative.
 const PINNED: [u64; 40] = [
     0x955c_8b2d_f025_1d4a,

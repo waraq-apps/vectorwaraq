@@ -5,9 +5,9 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Artboard, ColorMode, Document, LayerColor, LinkInfo, Node, NodeKind};
-use vectorcraft_geom::{Affine, Rect};
-use vectorcraft_pdf::{Choice, CropTo, ImportOptions, PdfError, TextAs};
+use vectorwaraq_doc::{Artboard, ColorMode, Document, LayerColor, LinkInfo, Node, NodeKind};
+use vectorwaraq_geom::{Affine, Rect};
+use vectorwaraq_pdf::{Choice, CropTo, ImportOptions, PdfError, TextAs};
 
 use super::super::colormgmt::Grays;
 use super::super::place::document;
@@ -41,7 +41,7 @@ pub struct LoadOptions {
     /// A PSD or PSB file's slices become user slices (`importSlices`; else they are left out).
     pub import_slices: bool,
     /// How a DXF drawing comes in (the `dxf` param, see [`super::dxfimport`]).
-    pub dxf: vectorcraft_cad::ImportOptions,
+    pub dxf: vectorwaraq_cad::ImportOptions,
     /// An Illustrator EPS or `.ai` that carries the editing copy of its art opens from it (its
     /// layers, hidden objects and the art outside its artboards); else only what its page or PDF
     /// part prints comes in.
@@ -55,8 +55,8 @@ pub struct LoadOptions {
     pub embedded_fonts: bool,
     /// The encoding names in a `.ai` or EPS's editing data are read in when they aren't UTF-8
     /// (`legacyNameEncoding`).
-    pub legacy_names: vectorcraft_eps::NameEncoding,
-    /// A PDF or `.ai` saved with Preserve Editing opens from the VectorCraft document it carries;
+    pub legacy_names: vectorwaraq_eps::NameEncoding,
+    /// A PDF or `.ai` saved with Preserve Editing opens from the VectorWaraq document it carries;
     /// off, it opens as another app would open it, from the editing copy of its art or its pages.
     pub native: bool,
     /// Each page of a PDF opens as a placed document linked to that page of its file, on an
@@ -83,7 +83,7 @@ impl Default for LoadOptions {
             dxf: Default::default(),
             editing_data: true,
             trust_editing_data: false,
-            legacy_names: vectorcraft_eps::NameEncoding::default(),
+            legacy_names: vectorwaraq_eps::NameEncoding::default(),
             embedded_fonts: true,
             native: true,
             link_pages: false,
@@ -97,7 +97,7 @@ impl LoadOptions {
     /// `pages` isn't given), `cropTo` (or `crop`), `password`, `colorMode` (`rgb` | `cmyk`) with `grays`,
     /// `textAs` (`text` | `outlines`), `layers` (true | false), `hiddenLayers` (true | false),
     /// `importSlices` (true | false), `editingData` (true | false | `always`), `embeddedFonts` (true | false),
-    /// `legacyNameEncoding` (one of [`vectorcraft_eps::NameEncoding::LABELS`]), `linkPages` (true |
+    /// `legacyNameEncoding` (one of [`vectorwaraq_eps::NameEncoding::LABELS`]), `linkPages` (true |
     /// false) and `dxf` (the DXF import options).
     pub fn from_params(cmd: &str, p: &Value) -> Result<Self> {
         let pages = match p.get("pages").filter(|v| !v.is_null()).or_else(|| p.get("page").filter(|v| !v.is_null())) {
@@ -136,11 +136,11 @@ impl LoadOptions {
             Some(v) => (v.as_bool().ok_or_else(|| bad(cmd, "editingData must be true, false or \"always\""))?, false),
         };
         let legacy_names = match p.get("legacyNameEncoding").filter(|v| !v.is_null()) {
-            None => vectorcraft_eps::NameEncoding::default(),
+            None => vectorwaraq_eps::NameEncoding::default(),
             Some(v) => v
                 .as_str()
-                .and_then(vectorcraft_eps::NameEncoding::from_label)
-                .ok_or_else(|| bad(cmd, format!("legacyNameEncoding must be one of {}", vectorcraft_eps::NameEncoding::LABELS.join(", "))))?,
+                .and_then(vectorwaraq_eps::NameEncoding::from_label)
+                .ok_or_else(|| bad(cmd, format!("legacyNameEncoding must be one of {}", vectorwaraq_eps::NameEncoding::LABELS.join(", "))))?,
         };
         let link_pages = match p.get("linkPages").filter(|v| !v.is_null()) {
             None => false,
@@ -167,7 +167,7 @@ impl LoadOptions {
             trust_editing_data,
             embedded_fonts,
             legacy_names,
-            // The command's opt-out also skips the embedded VectorCraft document.
+            // The command's opt-out also skips the embedded VectorWaraq document.
             native: editing_data,
             link_pages,
             path: None,
@@ -175,7 +175,7 @@ impl LoadOptions {
     }
 
     /// Does the document read only part of the file, or read it differently (a page range, another
-    /// box, a password, without its hidden layers, without the VectorCraft document it carries, its
+    /// box, a password, without its hidden layers, without the VectorWaraq document it carries, its
     /// pages linked)? Writing it back would lose the rest, so Save doesn't (it asks for a name).
     pub fn is_partial(&self) -> bool {
         self.pages.is_some()
@@ -190,7 +190,7 @@ impl LoadOptions {
     /// The PDF import options: `pages` resolved against the file's page count. A PDF or PDF-compatible
     /// `.ai` with Illustrator private data opens on its trim boxes by default,
     /// with the bleed around them. An explicit crop-box request uses its crop box.
-    fn import_options(&self, opened: &vectorcraft_pdf::Opened, editor_document: bool) -> Result<ImportOptions> {
+    fn import_options(&self, opened: &vectorwaraq_pdf::Opened, editor_document: bool) -> Result<ImportOptions> {
         let pages = match &self.pages {
             None => None,
             Some(range) => Some(parse_range(range, opened.page_count()).map_err(|e| err(format!("pages: {e}")))?),
@@ -221,27 +221,27 @@ fn choice<T: Choice + Default>(cmd: &str, key: &str, id: Option<&str>) -> Result
 }
 
 /// Import the pages `o` pick of `opened`, the PDF `bytes` already read
-/// ([`vectorcraft_pdf::open_pdf`]) → the document, import notes and what else the import tells.
+/// ([`vectorwaraq_pdf::open_pdf`]) → the document, import notes and what else the import tells.
 /// `editor_document`: a `.ai` file.
 pub(super) fn import(
     bytes: &[u8],
-    opened: &vectorcraft_pdf::Opened,
+    opened: &vectorwaraq_pdf::Opened,
     o: &LoadOptions,
     editor_document: bool,
-) -> Result<vectorcraft_pdf::ImportReport> {
+) -> Result<vectorwaraq_pdf::ImportReport> {
     let options = o.import_options(opened, editor_document)?;
-    vectorcraft_pdf::import_opened(bytes, opened, &options).map_err(err)
+    vectorwaraq_pdf::import_opened(bytes, opened, &options).map_err(err)
 }
 
 /// Page `page` (0-based) of a PDF as a document of one artboard (its `o.crop` box) and one
 /// layer of what it shows, with the same text choice as Open, and the import notes.
 pub fn page_document(bytes: &[u8], page: usize, o: &LoadOptions) -> Result<(Document, Vec<String>)> {
-    vectorcraft_pdf::import_with_report(bytes, &page_options(page, o)).map(|r| (r.document, r.warnings)).map_err(err)
+    vectorwaraq_pdf::import_with_report(bytes, &page_options(page, o)).map(|r| (r.document, r.warnings)).map_err(err)
 }
 
 /// [`page_document`] of `opened`, the PDF `bytes` already read.
-pub(crate) fn opened_page_document(bytes: &[u8], opened: &vectorcraft_pdf::Opened, page: usize, o: &LoadOptions) -> Result<(Document, Vec<String>)> {
-    vectorcraft_pdf::import_opened(bytes, opened, &page_options(page, o)).map(|r| (r.document, r.warnings)).map_err(err)
+pub(crate) fn opened_page_document(bytes: &[u8], opened: &vectorwaraq_pdf::Opened, page: usize, o: &LoadOptions) -> Result<(Document, Vec<String>)> {
+    vectorwaraq_pdf::import_opened(bytes, opened, &page_options(page, o)).map(|r| (r.document, r.warnings)).map_err(err)
 }
 
 /// The import options of [`page_document`].
@@ -293,7 +293,7 @@ pub(super) fn linked_pages(name: &str, bytes: &[u8], path: Option<&str>, o: &Loa
         return Err(bad(C, format!("linkPages: `{file}` is over {} MB", document::MAX_FILE >> 20)));
     }
     // The file is read once: every page is read from it.
-    let opened = vectorcraft_pdf::open_pdf(bytes, None).map_err(err)?;
+    let opened = vectorwaraq_pdf::open_pdf(bytes, None).map_err(err)?;
     let count = opened.page_count();
     let picked = match &o.pages {
         None => (0..count).collect(),
@@ -312,7 +312,7 @@ pub(super) fn linked_pages(name: &str, bytes: &[u8], path: Option<&str>, o: &Loa
     // Every page's object keeps the same one copy of the file.
     let shared = Arc::new(bytes.to_vec());
     // The file is hashed once for all its pages.
-    let hash = link.hash.clone().unwrap_or_else(|| vectorcraft_doc::links::hash_bytes(bytes));
+    let hash = link.hash.clone().unwrap_or_else(|| vectorwaraq_doc::links::hash_bytes(bytes));
     let (mut warnings, mut cmyk_pages) = (Vec::<String>::new(), 0);
     // Each page as read, with its bleed (top, bottom, left, right). The pages are laid out once
     // the document's bleed is known.
@@ -323,7 +323,7 @@ pub(super) fn linked_pages(name: &str, bytes: &[u8], path: Option<&str>, o: &Loa
         // On its trim box, a page shows its bleed box, the artboard on the trim box inside it, so
         // the art in the bleed shows and prints as bleed.
         let bleed = if crop == CropTo::Trim { opened.page_bleed(index) } else { None };
-        let page_box = if bleed.is_some() { vectorcraft_doc::PageBox::Bleed } else { document::page_box(crop) };
+        let page_box = if bleed.is_some() { vectorwaraq_doc::PageBox::Bleed } else { document::page_box(crop) };
         let read = |bounding| document::shared_source(name, file_once, Some(path), page, bounding, page_box, C);
         // A blank page has no art's bounds: it keeps its crop box, as opening it as art does.
         let (mut s, bounding) = match read(bounding) {
@@ -339,7 +339,7 @@ pub(super) fn linked_pages(name: &str, bytes: &[u8], path: Option<&str>, o: &Loa
         // The document's bleed is the widest of the pages' on each side.
         let sides = bleed.unwrap_or_default();
         for (side, b) in doc.setup.bleed.iter_mut().zip(sides) {
-            *side = side.max(b.min(vectorcraft_doc::setup::MAX_BLEED));
+            *side = side.max(b.min(vectorwaraq_doc::setup::MAX_BLEED));
         }
         for w in std::mem::take(&mut s.warnings) {
             if !warnings.contains(&w) {
@@ -375,7 +375,7 @@ pub(super) fn linked_pages(name: &str, bytes: &[u8], path: Option<&str>, o: &Loa
     // document opens in CMYK (with the CMYK default swatches) when most of its pages do.
     if cmyk_pages * 2 > picked.len() {
         doc.color_mode = ColorMode::Cmyk;
-        let (swatches, groups) = vectorcraft_color::default_swatches(ColorMode::Cmyk.model());
+        let (swatches, groups) = vectorwaraq_color::default_swatches(ColorMode::Cmyk.model());
         (doc.swatches, doc.swatch_groups) = (swatches.into(), groups.into());
     }
     if let Some(mode) = o.color_mode.filter(|m| *m != doc.color_mode) {
@@ -392,11 +392,11 @@ pub(super) fn pdf_info(_: &mut Session, p: &Value) -> Result<Value> {
     let o = LoadOptions::from_params(INFO, p)?;
     check_numbers(p, &["thumbnailSize"], INFO)?;
     // Programs whose header is only `%!` are PostScript too, as `clipboard.importEps` reads them.
-    if bytes.starts_with(b"%!") || vectorcraft_pdf::is_postscript(&bytes) {
+    if bytes.starts_with(b"%!") || vectorwaraq_pdf::is_postscript(&bytes) {
         return postscript_info(&bytes, p);
     }
     // The file is read once, for its pages and the thumbnail.
-    let opened = match vectorcraft_pdf::open_pdf(&bytes, o.password.as_deref()) {
+    let opened = match vectorwaraq_pdf::open_pdf(&bytes, o.password.as_deref()) {
         Ok(opened) => opened,
         Err(e @ (PdfError::NeedsPassword | PdfError::WrongPassword)) => {
             return Ok(json!({"pages": 0, "needsPassword": true, "wrongPassword": e == PdfError::WrongPassword, "pageInfo": []}));
@@ -404,7 +404,7 @@ pub(super) fn pdf_info(_: &mut Session, p: &Value) -> Result<Value> {
         Err(e) => return Err(err(e)),
     };
     let info = opened.info();
-    let r4 = |r: vectorcraft_geom::Rect| json!([r.x0, r.y0, r.x1, r.y1]);
+    let r4 = |r: vectorwaraq_geom::Rect| json!([r.x0, r.y0, r.x1, r.y1]);
     let pages: Vec<Value> = info
         .pages
         .iter()
@@ -431,15 +431,15 @@ fn thumbnail_page(p: &Value, count: usize, what: &str) -> Result<Option<usize>> 
 }
 
 /// `document.pdfInfo` of a PostScript file (an EPS, a `.ps` file, a `.ai` in PostScript form): one
-/// page, the page [`vectorcraft_eps::page`] reads, with no PDF boxes. Its thumbnail is the file as
+/// page, the page [`vectorwaraq_eps::page`] reads, with no PDF boxes. Its thumbnail is the file as
 /// the EPS reader reads it without any editing data it carries: what the page prints, or the
 /// file's preview when its PostScript can't be read.
 fn postscript_info(bytes: &[u8], p: &Value) -> Result<Value> {
-    let page = vectorcraft_eps::page(bytes).map_err(err)?;
+    let page = vectorwaraq_eps::page(bytes).map_err(err)?;
     let info = json!({"width": page.width(), "height": page.height(), "rotation": 0, "boxes": {}});
     let mut out = json!({"pages": 1, "needsPassword": false, "pageInfo": [info]});
     if thumbnail_page(p, 1, "file")?.is_some() {
-        let doc = vectorcraft_eps::import_with(bytes, false).map_err(err)?.document;
+        let doc = vectorwaraq_eps::import_with(bytes, false).map_err(err)?.document;
         out["thumbnail"] = json!(thumbnail(&doc, p)?);
     }
     Ok(out)
@@ -451,5 +451,5 @@ fn thumbnail(doc: &Document, p: &Value) -> Result<String> {
     let size = number_or(p, "thumbnailSize", 160.0, INFO)?.clamp(16.0, 1024.0);
     let r = doc.artboards.first().map(|a| a.rect).ok_or_else(|| err("the page has no area"))?;
     let png = super::encode(doc, "png", &json!({"scale": size / r.width().max(r.height()).max(1.0)}))?;
-    Ok(vectorcraft_format::base64_encode(&png))
+    Ok(vectorwaraq_format::base64_encode(&png))
 }

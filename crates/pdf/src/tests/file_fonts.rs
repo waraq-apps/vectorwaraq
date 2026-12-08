@@ -1,14 +1,14 @@
 //! Type in a font the PDF carries for a family that isn't installed keeps the file's glyphs and
-//! their places until its text is edited ([`vectorcraft_doc::FileFonts`]): drawn as it is in the
+//! their places until its text is edited ([`vectorwaraq_doc::FileFonts`]): drawn as it is in the
 //! same PDF whose font is installed, saved and read back so, and in the substitute once edited.
 
-use craft::pdf::write::backend as krilla;
+use waraq::pdf::write::backend as krilla;
 use krilla::geom::Point as KPoint;
 use krilla::page::PageSettings;
 use krilla::text::{Font, GlyphId, KrillaGlyph, TextDirection};
 use kurbo::{Point, Rect, Shape};
-use vectorcraft_doc::{Document, FILE_FONT_MIME, TextObject};
-use vectorcraft_text::{FontDb, FontMatch};
+use vectorwaraq_doc::{Document, FILE_FONT_MIME, TextObject};
+use vectorwaraq_text::{FontDb, FontMatch};
 
 use crate::tests::live_text::{SOURCE_SERIF, outlines, renamed, texts, uninstalled_serif};
 use crate::*;
@@ -57,7 +57,7 @@ type DrawnLine = (String, Vec<(Point, Option<Rect>)>);
 fn drawn(db: &FontDb, d: &Document) -> Vec<DrawnLine> {
     let mut out = vec![];
     for t in texts(d) {
-        let lay = vectorcraft_text::layout(db, &t);
+        let lay = vectorwaraq_text::layout(db, &t);
         let plain = t.plain_text();
         for (i, line) in lay.lines.iter().enumerate() {
             let glyphs = lay
@@ -118,7 +118,7 @@ fn type_in_a_font_the_file_carries_keeps_its_glyphs_and_places() {
     assert!(far < 0.02, "glyphs {far} pt off the installed font's");
     // Every glyph from the font the file carries, which the document keeps.
     for t in &t {
-        let lay = vectorcraft_text::layout(db, t);
+        let lay = vectorwaraq_text::layout(db, t);
         assert!(lay.glyphs.iter().all(|g| db.is_file_font(g.font_id)), "{}", t.plain_text());
         let key = &t.file_fonts.as_ref().unwrap().fonts[0].key;
         assert_eq!(carried.document.images[key].mime, FILE_FONT_MIME);
@@ -146,8 +146,8 @@ fn edited_type_takes_the_substitute_and_unedited_type_keeps_the_files_font() {
     let db = FontDb::global();
     let carried = import(&page_pdf(uninstalled_serif()));
     let t = text_of(&texts(&carried.document), "AVATAR Toyota").clone();
-    let from_file = |t: &TextObject| vectorcraft_text::layout(db, t).glyphs.iter().filter(|g| db.is_file_font(g.font_id)).count();
-    assert_eq!(from_file(&t), vectorcraft_text::layout(db, &t).glyphs.len(), "every glyph");
+    let from_file = |t: &TextObject| vectorwaraq_text::layout(db, t).glyphs.iter().filter(|g| db.is_file_font(g.font_id)).count();
+    assert_eq!(from_file(&t), vectorwaraq_text::layout(db, &t).glyphs.len(), "every glyph");
     // Moved or resized, the text is the file's: still its font.
     let mut moved = t.clone();
     moved.xf = kurbo::Affine::translate((40.0, 10.0)) * moved.xf;
@@ -234,12 +234,12 @@ fn glyph_ink(db: &FontDb, d: &Document) -> Vec<Rect> {
         }
     };
     for t in texts(d) {
-        for g in vectorcraft_text::layout(db, &t).glyphs {
+        for g in vectorwaraq_text::layout(db, &t).glyphs {
             add(&(t.xf * g.outline.clone()));
         }
     }
     d.walk(|n| {
-        if let vectorcraft_doc::NodeKind::Path { path, .. } = &n.kind {
+        if let vectorwaraq_doc::NodeKind::Path { path, .. } = &n.kind {
             add(&path.to_bezpath());
         }
     });

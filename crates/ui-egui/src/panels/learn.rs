@@ -20,24 +20,24 @@ pub mod locate;
 pub mod progress;
 pub mod samples;
 
-use craft::behavior::{IconId, SelectionChange, keyed};
-use craft::ui::buttons::{Button, IconButton, Link};
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{
+use waraq::behavior::{IconId, SelectionChange, keyed};
+use waraq::ui::buttons::{Button, IconButton, Link};
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{
     Bind, CollectionEvent, Gap, LabelKind, MemoProps, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, SideLabel, Sizing,
     clicked,
 };
-use craft::ui::display::{Shade, Text};
-use craft::ui::form::Field;
-use craft::ui::layout_components::Row;
-use craft::ui::list::{List, ListRow};
-use craft::ui::primitives::{Glyph, HAlign, IconSpec};
-use craft::ui::style::{TypeRole, UiTokens, rgba_color};
-use craft::ui::tabs::{Tab as TabItem, TabKind, TabStrip};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::Row;
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::primitives::{Glyph, HAlign, IconSpec};
+use waraq::ui::style::{TypeRole, UiTokens, rgba_color};
+use waraq::ui::tabs::{Tab as TabItem, TabKind, TabStrip};
 use egui::{Color32, Painter, Rect, Shape, Stroke, Ui, vec2};
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 pub const ID: &str = "learn";
 
@@ -67,7 +67,7 @@ pub struct Practice {
 const TABS: [(Tab, &str); 2] = [(Tab::ForYou, "forYou"), (Tab::Skills, "skills")];
 
 /// Runs `cmd`; a failure goes to the status line.
-fn run(app: &mut VectorcraftApp, cmd: &str, params: Value) {
+fn run(app: &mut VectorwaraqApp, cmd: &str, params: Value) {
     if let Err(e) = app.run(cmd, params) {
         app.status(e);
     }
@@ -83,7 +83,7 @@ fn picked<K, E>(events: Vec<CollectionEvent<K, E>>) -> Option<K> {
     })
 }
 
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     // The keys are the indexes of `TABS`.
     let keys = [0_usize, 1];
     let source = keyed(&keys, |key: &usize| *key);
@@ -104,14 +104,14 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
 }
 
 /// The For you tab: Get started, with the Quick skill guide card.
-fn for_you(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn for_you(app: &mut VectorwaraqApp, ui: &mut Ui) {
     Text::new(tl!("Get started")).role(TypeRole::BodyStrong).show(ui);
     guide_card(app, ui);
 }
 
 /// The Quick skill guide card, as one button: a click, or Enter or Space while it has the keyboard
 /// focus, shows the panel's list of skills (`learn.skills`). The For you tab shows it.
-fn guide_card(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn guide_card(app: &mut VectorwaraqApp, ui: &mut Ui) {
     // PLAN: assumed `Button::detail(impl Into<Label>)` (dp.R3, document-panels-w4).
     let card = Button::new(tl!("Quick skill guide"))
         .icon(IconSpec::svg(IconId::new("graduation-cap")))
@@ -124,7 +124,7 @@ fn guide_card(app: &mut VectorcraftApp, ui: &mut Ui) {
 }
 
 /// The Skills tab: the skills, a skill's tutorials, or a tutorial's steps.
-fn skills(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn skills(app: &mut VectorwaraqApp, ui: &mut Ui) {
     if let Some((_, tutorial)) = app.ui.learn.tutorial.and_then(catalog::tutorial) {
         if back(ui) {
             return run(app, "learn.back", json!({}));
@@ -154,7 +154,7 @@ fn opens(row: ListRow<'_>) -> ListRow<'_> {
 
 /// The list of skills, each with its progress ring and count, and Reset progress once any progress
 /// is kept.
-fn skill_list(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn skill_list(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let progress = &app.ui.learn_progress;
     let keys: Vec<&'static str> = catalog::SKILLS.iter().map(|s| s.id).collect();
     let rings: Vec<(&'static catalog::Skill, SkillRing)> =
@@ -178,7 +178,7 @@ fn skill_list(app: &mut VectorcraftApp, ui: &mut Ui) {
 }
 
 /// A skill's title and its tutorials, each finished one with a check mark.
-fn tutorial_list(app: &mut VectorcraftApp, ui: &mut Ui, skill: &'static catalog::Skill) {
+fn tutorial_list(app: &mut VectorwaraqApp, ui: &mut Ui, skill: &'static catalog::Skill) {
     Text::new(skill.title).role(TypeRole::BodyStrong).show(ui);
     let progress = &app.ui.learn_progress;
     let keys: Vec<&'static str> = skill.tutorials.iter().map(|t| t.id).collect();
@@ -200,7 +200,7 @@ fn tutorial_list(app: &mut VectorcraftApp, ui: &mut Ui, skill: &'static catalog:
 /// The check boxes can be changed once the tutorial's sample is open and until it is finished
 /// (`learn.markStep`). The tool's name in a step is a link that shows where the tool is
 /// (`learn.locateTool`).
-fn steps(app: &mut VectorcraftApp, ui: &mut Ui, tutorial: &'static catalog::Tutorial) {
+fn steps(app: &mut VectorwaraqApp, ui: &mut Ui, tutorial: &'static catalog::Tutorial) {
     Text::new(tutorial.title).role(TypeRole::BodyStrong).show(ui);
     let markable = app.ui.learn_practice.opened.contains(&tutorial.id) && !app.ui.learn_progress.is_finished(tutorial.id);
     let mut locate = None;
@@ -254,7 +254,7 @@ pub(crate) fn step_text(ui: &mut Ui, step: &catalog::Step) -> bool {
 /// The controls under a tutorial's steps: View more; Finish tutorial once its sample is open; and
 /// once it is finished, Next Up with the next tutorial's title, or for the skill's last tutorial a
 /// line saying so and Back to skills.
-fn practice(app: &mut VectorcraftApp, ui: &mut Ui, tutorial: &'static catalog::Tutorial) {
+fn practice(app: &mut VectorwaraqApp, ui: &mut Ui, tutorial: &'static catalog::Tutorial) {
     let id = tutorial.id;
     let params = json!({ "tutorial": id });
     let opened = app.ui.learn_practice.opened.contains(&id);
@@ -349,7 +349,7 @@ impl Glyph for TutorialCheck {
 /// The Learn panel's UI commands: `window.learn`, `learn.list`, `learn.tab`, `learn.skills`,
 /// `learn.skill`, `learn.show`, `learn.back`, `learn.locateTool`, `learn.openSample`,
 /// `learn.markStep`, `learn.finish`, `learn.next` and `learn.resetProgress`.
-pub(crate) fn command(app: &mut VectorcraftApp, id: &str, p: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn command(app: &mut VectorwaraqApp, id: &str, p: &Value) -> Option<Result<Value, String>> {
     Some(match id {
         "window.learn" => toggle(app, p),
         "learn.list" => Ok(list(&app.ui.learn_progress)),
@@ -373,15 +373,15 @@ pub(crate) fn command(app: &mut VectorcraftApp, id: &str, p: &Value) -> Option<R
 
 /// Whether the panel can be seen: it is the front panel, the dock is not hidden and no full screen
 /// mode hides the panels.
-pub(crate) fn visible(app: &VectorcraftApp) -> bool {
-    // PLAN: assumed `pub(crate) fn panels_shown(app: &VectorcraftApp) -> bool` (ch.P2, chrome-w7).
+pub(crate) fn visible(app: &VectorwaraqApp) -> bool {
+    // PLAN: assumed `pub(crate) fn panels_shown(app: &VectorwaraqApp) -> bool` (ch.P2, chrome-w7).
     crate::panel_docking::panels_shown(app) && crate::panel_docking::showing(&app.ui, ID)
 }
 
 /// `window.learn {show?}`: show the panel (true), hide it (false) or toggle it (omitted), as
 /// Window › Learn does → whether it shows ([`visible`]).
 /// Showing it also shows a hidden dock; in a full screen mode it makes the panel the front one.
-fn toggle(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+fn toggle(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let shown = visible(app);
     let show = crate::menus::opt_bool(p, "show")?.unwrap_or(!shown);
     if show && !shown {
@@ -428,7 +428,7 @@ fn view_json(view: &View) -> Value {
 /// `learn.tab {tab}`: the For you and Skills tabs. Show the panel on that tab (`forYou` or
 /// `skills`); the Skills tab keeps the skill and tutorial it had open → the view ([`view_json`]). A
 /// missing or unknown tab is an error and changes nothing.
-fn tab(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+fn tab(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let key = "tab";
     let name = match p.get(key) {
         None | Some(Value::Null) => return Err(format!("missing `{key}`")),
@@ -445,7 +445,7 @@ fn tab(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
 /// `learn.skill {skill}`: a skill's row on the Skills tab. Show the panel on the Skills tab with
 /// that skill's tutorials → the skill, as `learn.list` lists it. A missing or unknown id is an error
 /// and changes nothing.
-fn open_skill(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+fn open_skill(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let key = "skill";
     let id = match p.get(key) {
         None | Some(Value::Null) => return Err(format!("missing `{key}`")),
@@ -462,7 +462,7 @@ fn open_skill(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
 /// `learn.back`: the Back button on the Skills tab. Show the panel and go up one level: from a
 /// tutorial's steps to its skill's tutorials, and from a skill's tutorials to the list of skills →
 /// the view ([`view_json`]). On the list of skills or the For you tab the view stays as it is.
-fn back_up(app: &mut VectorcraftApp) -> Result<Value, String> {
+fn back_up(app: &mut VectorwaraqApp) -> Result<Value, String> {
     crate::panel_docking::reveal_panel(app, ID)?;
     let view = &mut app.ui.learn;
     if view.tab == Tab::Skills {
@@ -479,7 +479,7 @@ fn back_up(app: &mut VectorcraftApp) -> Result<Value, String> {
 
 /// `learn.skills`: Back to skills, and the Quick skill guide card. Show the panel on the Skills tab
 /// with the list of skills, with no skill and no tutorial open → what `learn.list` answers.
-fn skills_list(app: &mut VectorcraftApp) -> Result<Value, String> {
+fn skills_list(app: &mut VectorwaraqApp) -> Result<Value, String> {
     crate::panel_docking::reveal_panel(app, ID)?;
     app.ui.learn = View { tab: Tab::Skills, skill: None, tutorial: None };
     Ok(list(&app.ui.learn_progress))
@@ -487,7 +487,7 @@ fn skills_list(app: &mut VectorcraftApp) -> Result<Value, String> {
 
 /// `learn.show {tutorial}`: show the panel on the Skills tab with that tutorial's steps → the
 /// tutorial. A missing or unknown id is an error and changes nothing.
-fn open(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+fn open(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let (skill, tutorial) = tutorial_param(p)?;
     crate::panel_docking::reveal_panel(app, ID)?;
     app.ui.learn = View { tab: Tab::Skills, skill: Some(skill.id), tutorial: Some(tutorial.id) };
@@ -511,12 +511,12 @@ fn tutorial_param(p: &Value) -> Result<(&'static catalog::Skill, &'static catalo
 /// document, which becomes the active one, and move the Learn view to the tutorial → `{tutorial,
 /// index, title}` of the new document. Each call opens another copy; open documents stay as they
 /// are. An id that is not valid, or a sample that does not read, is an error and changes nothing.
-fn open_sample(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+fn open_sample(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let (skill, tutorial) = tutorial_param(p)?;
     let id = tutorial.id;
     let svg = samples::sample(id).ok_or_else(|| format!("tutorial `{id}` has no practice sample"))?;
     let name = format!("{id}.svg");
-    let opened = vectorcraft_engine::cmd::fileio::open_template(&mut app.session, &name, svg.as_bytes(), None).map_err(|e| e.to_string())?;
+    let opened = vectorwaraq_engine::cmd::fileio::open_template(&mut app.session, &name, svg.as_bytes(), None).map_err(|e| e.to_string())?;
     app.sync_views();
     if !app.ui.learn_practice.opened.contains(&id) {
         app.ui.learn_practice.opened.push(id);
@@ -530,7 +530,7 @@ fn open_sample(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
 /// `{tutorial, step, complete}`. A finished tutorial keeps every step done, so marking one of its
 /// steps is an error; so are a step the tutorial does not have and a `complete` that is not true or
 /// false. An error changes nothing.
-fn mark_step(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+fn mark_step(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let (_, tutorial) = tutorial_param(p)?;
     let id = tutorial.id;
     let last = tutorial.steps.len().saturating_sub(1);
@@ -554,7 +554,7 @@ fn mark_step(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
 /// with all its steps done → `{tutorial, finished: true, next}`, where `next` is the id of the next
 /// tutorial in its skill, or null after the skill's last one. Finishing it again keeps one entry,
 /// also after a restart, when its sample has not been opened again. The Learn view stays as it is.
-fn finish(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+fn finish(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let (_, tutorial) = tutorial_param(p)?;
     let id = tutorial.id;
     if !app.ui.learn_practice.opened.contains(&id) && !app.ui.learn_progress.is_finished(id) {
@@ -567,7 +567,7 @@ fn finish(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
 /// `learn.next {tutorial}`: Next Up. Show the panel on the tutorial after a finished one in the
 /// same skill → `{skill, tutorial, title}` of that tutorial. It opens no sample. An unfinished
 /// tutorial, or a skill's last tutorial, is an error and changes nothing.
-fn next(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+fn next(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let (skill, tutorial) = tutorial_param(p)?;
     let id = tutorial.id;
     if !app.ui.learn_progress.is_finished(id) {

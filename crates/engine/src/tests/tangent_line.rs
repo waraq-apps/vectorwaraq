@@ -2,9 +2,9 @@
 //! their common tangent, drawn by `shape.line` as one undo step.
 
 use serde_json::json;
-use vectorcraft_doc::NodeKind;
-use vectorcraft_geom::{Point, Vec2};
-use vectorcraft_tools::{PointerEvent, PointerKind};
+use vectorwaraq_doc::NodeKind;
+use vectorwaraq_geom::{Point, Vec2};
+use vectorwaraq_tools::{PointerEvent, PointerKind};
 
 use crate::*;
 

@@ -18,9 +18,9 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
 
-use vectorcraft_doc::live::Hooks;
-use vectorcraft_doc::{Appearance, AppearanceItem, Document, Effect, ImageObject, Node, NodeId, NodeKind};
-use vectorcraft_geom::{Affine, BezPath, FillRule, PathData, Point, Rect, shapes};
+use vectorwaraq_doc::live::Hooks;
+use vectorwaraq_doc::{Appearance, AppearanceItem, Document, Effect, ImageObject, Node, NodeId, NodeKind};
+use vectorwaraq_geom::{Affine, BezPath, FillRule, PathData, Point, Rect, shapes};
 
 use crate::{Budget, GeomContext, OutlineHook, apply_one, is_geometry, merged_params};
 
@@ -269,7 +269,7 @@ pub(crate) fn copied_container_art(doc: Option<&Document>, n: &Node, t: usize, p
         copy_art(&mut art, m, copies, copy_scaling(crate::distort::TransformOptions::of(&params)), max);
         if let Some(children) = art.children_mut() {
             // The original is last, and each copy above it is mapped once more by `m`.
-            let step = m.with_translation(vectorcraft_geom::Vec2::ZERO);
+            let step = m.with_translation(vectorwaraq_geom::Vec2::ZERO);
             let mut a = Affine::IDENTITY;
             for (k, c) in children.iter_mut().rev().enumerate() {
                 // Each copy is the piece in a group of its own: the piece takes its place.
@@ -315,8 +315,8 @@ fn follow_carried(copy: &mut Node, original: &Node, id: NodeId, a: Affine) {
 /// Is `e` a visible live-effect plug-in whose manifest declares `paintOutput`: its id's plug-in id,
 /// else `None`.
 fn painted_plugin(e: &Effect) -> Option<&str> {
-    let id = vectorcraft_plugins::effect::plugin_id(&e.id).filter(|_| e.visible)?;
-    vectorcraft_plugins::effect::paints_output(id).then_some(id)
+    let id = vectorwaraq_plugins::effect::plugin_id(&e.id).filter(|_| e.visible)?;
+    vectorwaraq_plugins::effect::paints_output(id).then_some(id)
 }
 
 /// Is `n` a path or compound path with a live-effect plug-in that paints what it returns
@@ -350,13 +350,13 @@ pub fn has_item_geometry(n: &Node) -> bool {
 /// The fill of symbol instance `n` whose effects its art takes: its topmost fill, the one that
 /// stains the art, when it is visible and its opacity is above 0. A lower fill's effects do not
 /// reach the art.
-fn active_fill(n: &Node) -> Option<&vectorcraft_doc::FillLayer> {
+fn active_fill(n: &Node) -> Option<&vectorwaraq_doc::FillLayer> {
     n.appearance.fill().filter(|f| f.visible && f.opacity > 0.0)
 }
 
 /// The stroke of symbol instance `n` whose effects its art takes: its topmost stroke, when it is
 /// visible and its opacity is above 0.
-fn active_stroke(n: &Node) -> Option<&vectorcraft_doc::StrokeLayer> {
+fn active_stroke(n: &Node) -> Option<&vectorwaraq_doc::StrokeLayer> {
     n.appearance.stroke().filter(|s| s.visible && s.opacity > 0.0)
 }
 
@@ -438,7 +438,7 @@ fn add_row_effects(doc: Option<&Document>, outer: &str, n: &mut Node, fill: &[Ef
             }
             return;
         }
-        _ if vectorcraft_doc::live::is_live(n) => {
+        _ if vectorwaraq_doc::live::is_live(n) => {
             if !live {
                 return;
             }
@@ -476,7 +476,7 @@ fn add_to_instance(n: &mut Node, fill: &[Effect], stroke: &[Effect]) {
         match n.appearance.fill_mut().filter(|f| f.visible && f.opacity > 0.0) {
             Some(f) => f.effects.extend_from_slice(fill),
             None => {
-                let mut f = vectorcraft_doc::FillLayer::new(vectorcraft_doc::color::Paint::None);
+                let mut f = vectorwaraq_doc::FillLayer::new(vectorwaraq_doc::color::Paint::None);
                 f.effects = fill.to_vec();
                 n.appearance.items.push(AppearanceItem::Fill(f));
             }
@@ -486,7 +486,7 @@ fn add_to_instance(n: &mut Node, fill: &[Effect], stroke: &[Effect]) {
         match n.appearance.stroke_mut().filter(|s| s.visible && s.opacity > 0.0) {
             Some(s) => s.effects.extend_from_slice(stroke),
             None => {
-                let mut s = vectorcraft_doc::StrokeLayer::new(vectorcraft_doc::color::Paint::None, 0.0);
+                let mut s = vectorwaraq_doc::StrokeLayer::new(vectorwaraq_doc::color::Paint::None, 0.0);
                 s.effects = stroke.to_vec();
                 n.appearance.items.push(AppearanceItem::Stroke(s));
             }
@@ -582,10 +582,10 @@ pub(crate) fn keeps_outline(pixels: &Weak<Vec<u8>>) -> bool {
 }
 
 /// The outline of the opaque area of the image `im` in the document
-/// ([`vectorcraft_trace::opaque_outline`]: its pixels that are at least half opaque, outlined with
+/// ([`vectorwaraq_trace::opaque_outline`]: its pixels that are at least half opaque, outlined with
 /// fitted curves), its pixels taken from `im` itself or from the first of `docs` that holds them.
 /// `None` when the image has no transparency, its pixels can't be read or are too large to read
-/// ([`vectorcraft_trace::decode_alpha`]), or its outline would be too complex: Outline Object then
+/// ([`vectorwaraq_trace::decode_alpha`]), or its outline would be too complex: Outline Object then
 /// follows the image's frame. The outline is traced once for each set of pixels and kept while
 /// those pixels are: a caller that asks while another thread traces the same pixels waits for that
 /// trace.
@@ -621,8 +621,8 @@ pub(crate) fn opaque_area(docs: &[Option<&Document>], im: &ImageObject) -> Optio
 fn traced_opaque_area(bytes: &[u8]) -> Traced {
     #[cfg(test)]
     TRACES.with(|t| t.set(t.get() + 1));
-    let (w, h, alpha) = vectorcraft_trace::decode_alpha(bytes).ok()??;
-    let outline = vectorcraft_trace::opaque_outline(w, h, alpha).ok()??;
+    let (w, h, alpha) = vectorwaraq_trace::decode_alpha(bytes).ok()??;
+    let outline = vectorwaraq_trace::opaque_outline(w, h, alpha).ok()??;
     Some((Arc::new(outline), (w, h)))
 }
 
@@ -659,7 +659,7 @@ fn push_painted(doc: Option<&Document>, c: &Node, out: &mut Vec<(BezPath, FillRu
     for item in c.appearance.items.iter().filter(|i| crate::paints(i)) {
         let fx = item.effects();
         let shape = if crate::has_geometry(fx) && !g.elements().is_empty() {
-            crate::apply_geometry_bez(fx, &g, vectorcraft_geom::path::anchored_curve_bounds(&g).unwrap_or_default(), &ctx.item(item))
+            crate::apply_geometry_bez(fx, &g, vectorwaraq_geom::path::anchored_curve_bounds(&g).unwrap_or_default(), &ctx.item(item))
         } else {
             g.clone()
         };
@@ -676,11 +676,11 @@ fn push_painted(doc: Option<&Document>, c: &Node, out: &mut Vec<(BezPath, FillRu
 /// art paint ([`image_paint`]), and the instances in that art that took those effects, in turn.
 /// Hidden objects, clipping paths, guides, the members of clip groups and the original shapes of
 /// Shaper groups add nothing, and neither does an instance more than
-/// [`vectorcraft_doc::depth::MAX_DEPTH`] deep or whose symbol's art would take the objects measured
+/// [`vectorwaraq_doc::depth::MAX_DEPTH`] deep or whose symbol's art would take the objects measured
 /// so far past `budget`.
 fn instance_paint(doc: Option<&Document>, n: &Node, depth: usize, budget: &mut u64, out: &mut Vec<(BezPath, FillRule, AppearanceItem)>) {
     let NodeKind::SymbolInstance { symbol, .. } = &n.kind else { return };
-    if depth >= vectorcraft_doc::depth::MAX_DEPTH || !has_item_geometry(n) {
+    if depth >= vectorwaraq_doc::depth::MAX_DEPTH || !has_item_geometry(n) {
         return;
     }
     let Some(sym) = doc.and_then(|d| d.symbols.iter().find(|s| s.name == *symbol)) else { return };
@@ -689,7 +689,7 @@ fn instance_paint(doc: Option<&Document>, n: &Node, depth: usize, budget: &mut u
         return;
     }
     *budget -= count;
-    let Some(art) = reshape(doc, n, Some(&vectorcraft_doc::symbol_overrides::dynamic_art(&sym.art, n))) else { return };
+    let Some(art) = reshape(doc, n, Some(&vectorwaraq_doc::symbol_overrides::dynamic_art(&sym.art, n))) else { return };
     painted_in(doc, &art, depth, budget, out);
 }
 
@@ -727,7 +727,7 @@ fn painted_in(doc: Option<&Document>, n: &Node, depth: usize, budget: &mut u64, 
 
 /// The glyph outlines of type `t` in text space with its underline and strikethrough bars: one
 /// path per run, and all of them as one.
-pub(crate) fn glyph_outlines(t: &vectorcraft_doc::TextObject) -> (Vec<kurbo::BezPath>, kurbo::BezPath) {
+pub(crate) fn glyph_outlines(t: &vectorwaraq_doc::TextObject) -> (Vec<kurbo::BezPath>, kurbo::BezPath) {
     let (runs, all, ..) = laid_out(t);
     (runs, all)
 }
@@ -735,9 +735,9 @@ pub(crate) fn glyph_outlines(t: &vectorcraft_doc::TextObject) -> (Vec<kurbo::Bez
 /// [`glyph_outlines`], the bounds of `t`'s layout in text space, and its colour glyphs, which have
 /// no outlines, placed in the document with their runs: bitmap glyphs (emoji) as images holding
 /// their pixels, then COLR and SVG glyphs as their art, as the renderer paints them.
-fn laid_out(t: &vectorcraft_doc::TextObject) -> (Vec<kurbo::BezPath>, kurbo::BezPath, Rect, Vec<(usize, Node)>) {
-    let db = vectorcraft_text::FontDb::global();
-    let layout = vectorcraft_text::layout(db, t);
+fn laid_out(t: &vectorwaraq_doc::TextObject) -> (Vec<kurbo::BezPath>, kurbo::BezPath, Rect, Vec<(usize, Node)>) {
+    let db = vectorwaraq_text::FontDb::global();
+    let layout = vectorwaraq_text::layout(db, t);
     let mut runs = vec![kurbo::BezPath::new(); t.runs.len()];
     let mut all = kurbo::BezPath::new();
     // Ruby (furigana) glyphs are painted with their base text's run, as the renderer paints them.
@@ -748,7 +748,7 @@ fn laid_out(t: &vectorcraft_doc::TextObject) -> (Vec<kurbo::BezPath>, kurbo::Bez
         all.extend(g.outline.iter());
     }
     // Underline and strikethrough bars, painted as their run's type is (#847).
-    for (run, bar) in vectorcraft_text::decorations(&layout, db, t) {
+    for (run, bar) in vectorwaraq_text::decorations(&layout, db, t) {
         if let Some(r) = runs.get_mut(run) {
             r.extend(bar.iter());
         }
@@ -773,8 +773,8 @@ fn laid_out(t: &vectorcraft_doc::TextObject) -> (Vec<kurbo::BezPath>, kurbo::Bez
 /// ([`crate::stroke::outline_region`]: dashes, caps, joins and alignment), placed by `xf` and
 /// filled with the stroke's paint, to paint over `piece`. `None` under a similarity and for a run
 /// without a stroke.
-pub fn paint_type_piece(piece: &mut Node, style: &vectorcraft_doc::CharStyle, bounds: Rect, xf: Affine) -> Option<Node> {
-    let scaling = vectorcraft_doc::Scaling { strokes: true, patterns: true, ..Default::default() };
+pub fn paint_type_piece(piece: &mut Node, style: &vectorwaraq_doc::CharStyle, bounds: Rect, xf: Affine) -> Option<Node> {
+    let scaling = vectorwaraq_doc::Scaling { strokes: true, patterns: true, ..Default::default() };
     let mut ap = style.appearance();
     ap.pin_gradients(bounds);
     let stroke = if is_similarity(xf) { None } else { filled_stroke(piece, &mut ap) };
@@ -806,12 +806,12 @@ fn filled_stroke(piece: &Node, ap: &mut Appearance) -> Option<Node> {
     if region.is_empty() {
         return None;
     }
-    let fill = vectorcraft_doc::FillLayer {
+    let fill = vectorwaraq_doc::FillLayer {
         opacity: st.opacity,
         blend: st.blend,
         effects: st.effects.clone(),
         overprint: st.overprint,
-        ..vectorcraft_doc::FillLayer::new(st.paint.stroke_as_fill())
+        ..vectorwaraq_doc::FillLayer::new(st.paint.stroke_as_fill())
     };
     Some(Node::path(piece.id, region, Appearance { items: vec![AppearanceItem::Fill(fill)], ..Default::default() }))
 }
@@ -824,7 +824,7 @@ fn filled_stroke(piece: &Node, ap: &mut Appearance) -> Option<Node> {
 /// the run's stroke on a filled path over it, [`paint_type_piece`]); its unplaced gradients are first fixed to
 /// the layout's bounds in text space. The object's own unplaced gradients are fixed to the
 /// bounding box of those bounds in the document. The group is marked as type's outlines
-/// ([`vectorcraft_doc::NodeExtras::type_outlines`]).
+/// ([`vectorwaraq_doc::NodeExtras::type_outlines`]).
 pub fn outline_text(n: &Node) -> Option<Node> {
     let NodeKind::Text(t) = &n.kind else { return None };
     let (runs, all, bounds, colours) = laid_out(t);
@@ -880,7 +880,7 @@ fn with_id(art: &Node, id: NodeId) -> Node {
 /// ([`crate::group::members_as_drawn`]), its fills and strokes carrying the geometry and raster
 /// effects of the instance's active fill and stroke ([`add_instance_row_effects`]).
 /// `None` for other kinds (images, paths, containers), and for an instance whose art placed
-/// through the guides could hold more than [`vectorcraft_doc::MAX_SYMBOL_NODES`] objects. A Repeat counts the Repeats in the art of
+/// through the guides could hold more than [`vectorwaraq_doc::MAX_SYMBOL_NODES`] objects. A Repeat counts the Repeats in the art of
 /// `doc`'s symbols that its instances show toward its instance budget.
 pub fn outline_art(doc: Option<&Document>, n: &Node, symbol_art: Option<&Node>) -> Option<Node> {
     outline_art_with(doc, doc, n, symbol_art, &outline_text, &SymbolNodes::default(), false)
@@ -915,7 +915,7 @@ fn outline_art_with(
         }
         // The object as the one piece the copies of its Transform effect are made from.
         _ if has_transform_art(n) || (apart && has_transform_copies(n)) => one_piece(n),
-        _ if vectorcraft_doc::live::is_live(n) => evaluated_with(symbols, n, outline, nodes),
+        _ if vectorwaraq_doc::live::is_live(n) => evaluated_with(symbols, n, outline, nodes),
         _ => return None,
     };
     outline_nested_text(paint_doc, &mut art, false);
@@ -930,7 +930,7 @@ fn outline_art_with(
     art.blend = Default::default();
     art.isolate = false;
     // One element: its pieces never knock each other out.
-    art.knockout = vectorcraft_doc::Knockout::Off;
+    art.knockout = vectorwaraq_doc::Knockout::Off;
     art.extras_mut().mask = None;
     art.appearance.effects.clear();
     Some(art)
@@ -938,7 +938,7 @@ fn outline_art_with(
 
 /// `n` with every live object in it evaluated, type inside them outlined ([`outline_text`]). The
 /// Repeats among them count the Repeats in the art of `doc`'s symbols that their instances show
-/// toward their instance budget ([`vectorcraft_doc::RepeatSpec::expand`]).
+/// toward their instance budget ([`vectorwaraq_doc::RepeatSpec::expand`]).
 pub(crate) fn evaluated(doc: Option<&Document>, n: &Node) -> Node {
     evaluated_with(doc, n, &outline_text, &SymbolNodes::default())
 }
@@ -975,7 +975,7 @@ impl SymbolNodes {
 /// plain group) replaced by its art from `outline`, with the instance's name, visibility and
 /// transparency. The live objects and symbol instances inside that art are given as their art in
 /// turn, except an instance of a symbol that holds an instance of itself, of a symbol nested
-/// more than [`vectorcraft_doc::depth::MAX_DEPTH`] deep, or whose art would take `nodes` past
+/// more than [`vectorwaraq_doc::depth::MAX_DEPTH`] deep, or whose art would take `nodes` past
 /// [`SYMBOL_ART_MAX_NODES`], which stays as it is. With [`outline_text`], symbol instances stay as
 /// they are.
 pub(crate) fn evaluated_with(doc: Option<&Document>, n: &Node, outline: OutlineHook, nodes: &SymbolNodes) -> Node {
@@ -991,7 +991,7 @@ pub(crate) fn symbol_art_with(art: &Node, outline: OutlineHook, nodes: &SymbolNo
 /// [`evaluated_with`] inside the art of the symbols named in `shown`, outermost first.
 fn resolved(doc: Option<&Document>, n: &Node, outline: OutlineHook, nodes: &SymbolNodes, shown: &[String]) -> Node {
     let inner = |m: &Node| art_of(doc, m, outline, nodes, shown);
-    let mut art = vectorcraft_doc::live::expand_deep_hooks(n, Hooks { outline: Some(&inner), symbols: doc, ..Default::default() });
+    let mut art = vectorwaraq_doc::live::expand_deep_hooks(n, Hooks { outline: Some(&inner), symbols: doc, ..Default::default() });
     instances_as_art(doc, &mut art, outline, nodes, shown);
     art
 }
@@ -999,11 +999,11 @@ fn resolved(doc: Option<&Document>, n: &Node, outline: OutlineHook, nodes: &Symb
 /// `n`'s art from `outline`, inside the art of the symbols named in `shown`. For a symbol instance
 /// it is the symbol's art with the live objects and instances inside it given as their art in turn
 /// ([`resolved`]); `None` for an instance of a symbol in `shown` (one that holds an instance of
-/// itself), for every instance once `shown` holds [`vectorcraft_doc::depth::MAX_DEPTH`] symbols,
+/// itself), for every instance once `shown` holds [`vectorwaraq_doc::depth::MAX_DEPTH`] symbols,
 /// and for an instance whose symbol's art `nodes` cannot take ([`SymbolNodes::charge`]).
 fn art_of(doc: Option<&Document>, n: &Node, outline: OutlineHook, nodes: &SymbolNodes, shown: &[String]) -> Option<Node> {
     let NodeKind::SymbolInstance { symbol, .. } = &n.kind else { return outline(n) };
-    if shown.len() >= vectorcraft_doc::depth::MAX_DEPTH || shown.contains(symbol) {
+    if shown.len() >= vectorwaraq_doc::depth::MAX_DEPTH || shown.contains(symbol) {
         return None;
     }
     let art = outline(n).filter(|art| nodes.charge(art))?;
@@ -1061,8 +1061,8 @@ pub(crate) fn clip_region_path(clip: &Node) -> Option<Node> {
 /// neutral `m` stays neutral, so both take the setting of the groups around them.
 pub(crate) fn knockout_inside(m: &mut Node, inner: &mut Node) {
     inner.knockout = m.knockout;
-    if m.knockout != vectorcraft_doc::Knockout::Neutral {
-        m.knockout = vectorcraft_doc::Knockout::Off;
+    if m.knockout != vectorwaraq_doc::Knockout::Neutral {
+        m.knockout = vectorwaraq_doc::Knockout::Off;
     }
 }
 
@@ -1306,7 +1306,7 @@ fn as_art_opts(
                         let plain = ImageObject { xf: Affine::IDENTITY, ..(**im).clone() };
                         let piece = f64::from(im.width.max(im.height).max(1)) / 64.0;
                         opaque_area(&[symbols, paint_doc], &plain)
-                            .map(|p| vectorcraft_doc::live::map_nonlinear(&p, piece, |q| map.apply(q).unwrap_or(q)))
+                            .map(|p| vectorwaraq_doc::live::map_nonlinear(&p, piece, |q| map.apply(q).unwrap_or(q)))
                     }
                     None => opaque_area(&[symbols, paint_doc], im),
                 };
@@ -1357,7 +1357,7 @@ pub(crate) fn dressed(mut art: Node, n: &Node) -> Node {
     art.blend = n.blend;
     art.isolate = n.isolate;
     // One element: its pieces never knock each other out.
-    art.knockout = vectorcraft_doc::Knockout::Off;
+    art.knockout = vectorwaraq_doc::Knockout::Off;
     art.knockout_shape = n.knockout_shape;
     art.extras_mut().mask = n.extras().mask.clone();
     art.appearance.effects = crate::raster::without_geometry(&n.appearance.effects);
@@ -1451,7 +1451,7 @@ fn copied_raster_art(
         }
         if let Some(children) = art.children_mut() {
             // The original is last, and each copy above it is mapped once more by `m`.
-            let step = m.with_translation(vectorcraft_geom::Vec2::ZERO);
+            let step = m.with_translation(vectorwaraq_geom::Vec2::ZERO);
             let mut a = Affine::IDENTITY;
             let none = HashSet::new();
             for (k, c) in children.iter_mut().rev().enumerate() {
@@ -1520,7 +1520,7 @@ pub(crate) fn own_effects_art(doc: Option<&Document>, n: &Node) -> Option<Node> 
     }
     if n.appearance.items.iter().any(|i| crate::paints(i) && crate::has_geometry(i.effects())) {
         // One element: its pieces never knock each other out.
-        return crate::bake_type_appearance(doc, n).map(|art| Node { knockout: vectorcraft_doc::Knockout::Off, ..art });
+        return crate::bake_type_appearance(doc, n).map(|art| Node { knockout: vectorwaraq_doc::Knockout::Off, ..art });
     }
     let fx = geometry_effects(n);
     if fx.is_empty() {
@@ -1543,12 +1543,12 @@ pub(crate) fn own_effects_art(doc: Option<&Document>, n: &Node) -> Option<Node> 
 /// masks of the objects under it, through the projective map `h`, curves split finely enough to
 /// follow it. The type and live objects in the art of those masks are outlined and evaluated
 /// first ([`outlined_members`], with the symbols of `doc`).
-fn project_leaves(art: &mut Node, h: &vectorcraft_geom::Homography, doc: Option<&Document>) {
+fn project_leaves(art: &mut Node, h: &vectorwaraq_geom::Homography, doc: Option<&Document>) {
     project_art(art, h, doc, false);
 }
 
 /// [`project_leaves`], the linked opacity mask of `art` itself included when `own`.
-fn project_art(art: &mut Node, h: &vectorcraft_geom::Homography, doc: Option<&Document>, own: bool) {
+fn project_art(art: &mut Node, h: &vectorwaraq_geom::Homography, doc: Option<&Document>, own: bool) {
     project_paths(art, h);
     each_linked_mask_mut(art, own, 0, &mut |m| {
         *m = outlined_mask_art(doc, m);
@@ -1562,7 +1562,7 @@ fn project_art(art: &mut Node, h: &vectorcraft_geom::Homography, doc: Option<&Do
 /// layers, as [`project_images`] reaches them) projected through `h` as [`project_leaves`]
 /// projects art, the linked mask of that art's own root included, so that each mask stays on the
 /// object it masks. Unlinked masks stay where they are.
-fn project_image_masks(art: &mut Node, h: &vectorcraft_geom::Homography, doc: Option<&Document>) {
+fn project_image_masks(art: &mut Node, h: &vectorwaraq_geom::Homography, doc: Option<&Document>) {
     match &mut art.kind {
         NodeKind::Image(_) => {
             if let Some(m) = art.extras_if_any().and_then(|e| e.mask.as_mut()).filter(|m| m.linked) {
@@ -1590,13 +1590,13 @@ fn outlined_mask_art(doc: Option<&Document>, art: &Node) -> Node {
 }
 
 /// The paths of [`project_leaves`] outside the art of masks.
-fn project_paths(art: &mut Node, h: &vectorcraft_geom::Homography) {
-    let f = |p: vectorcraft_geom::Point| h.apply(p).unwrap_or(p);
+fn project_paths(art: &mut Node, h: &vectorwaraq_geom::Homography) {
+    let f = |p: vectorwaraq_geom::Point| h.apply(p).unwrap_or(p);
     let piece = art.geometric_bounds().map_or(1.0, |b| (b.width().max(b.height()) / 64.0).max(0.25));
-    let project = |path: &mut PathData| *path = vectorcraft_doc::live::map_nonlinear(path, piece, f);
+    let project = |path: &mut PathData| *path = vectorwaraq_doc::live::map_nonlinear(path, piece, f);
     for_each_leaf(art, &mut |leaf| {
         leaf.pin_gradients();
-        leaf.appearance.warp_gradients(&|p| h.affine_at(p).unwrap_or(vectorcraft_geom::Affine::IDENTITY));
+        leaf.appearance.warp_gradients(&|p| h.affine_at(p).unwrap_or(vectorwaraq_geom::Affine::IDENTITY));
         match &mut leaf.kind {
             NodeKind::Path { path, live, .. } => {
                 project(path);
@@ -1620,7 +1620,7 @@ fn project_paths(art: &mut Node, h: &vectorcraft_geom::Homography) {
 /// paths) where the projective map `h` takes them, so that its pixels are drawn in perspective
 /// between them ([`Node::set_image_corners`]). An image with a corner that `h` sends past its
 /// horizon keeps its place, as the points of a path there do.
-fn project_images(n: &mut Node, h: &vectorcraft_geom::Homography) {
+fn project_images(n: &mut Node, h: &vectorwaraq_geom::Homography) {
     match &mut n.kind {
         NodeKind::Image(_) => {
             if let Some([Some(a), Some(b), Some(c), Some(d)]) = n.image_corners().map(|q| q.map(|p| h.apply(p))) {
@@ -1866,7 +1866,7 @@ impl Step<'_> {
             if own || has_linked_mask(art, false) {
                 return stayed;
             }
-            let at = self.effect.map(|effect| vectorcraft_plugins::deferred::Stage { object: seed, effect, item: None });
+            let at = self.effect.map(|effect| vectorwaraq_plugins::deferred::Stage { object: seed, effect, item: None });
             for_each_leaf(art, &mut |leaf| {
                 let Some((path, _)) = leaf_geometry(leaf) else { return };
                 let before = Budget::of(&path);
@@ -2008,7 +2008,7 @@ impl Step<'_> {
                     return;
                 }
                 if separate {
-                    let scaling = vectorcraft_doc::Scaling { keep_fit_when_flat: true, ..Default::default() };
+                    let scaling = vectorwaraq_doc::Scaling { keep_fit_when_flat: true, ..Default::default() };
                     let made = copy_leaf(leaf, &path, m, copies, scaling, room, None);
                     if rows {
                         follow_copies(leaf, m, None);
@@ -2020,7 +2020,7 @@ impl Step<'_> {
                     return;
                 }
             }
-            let stage = self.effect.map(|effect| vectorcraft_plugins::deferred::Stage { object: seed, effect, item: None });
+            let stage = self.effect.map(|effect| vectorwaraq_plugins::deferred::Stage { object: seed, effect, item: None });
             let Some(out) = apply_one(&e.id, params, &path, bounds, &GeomContext { seed, stage, ..GeomContext::of(leaf) }, room) else {
                 kept_ids.insert(leaf.id);
                 kept_leaves.insert(at);
@@ -2110,10 +2110,10 @@ impl Step<'_> {
     /// compound path, group and layer under it, with the art's reference box, as the paths the mask
     /// covers take it: the mask moves and bends with what it masks. The mask of an object
     /// transformed as an object moved with it already and is left as it is. A mask stays as it was
-    /// past [`vectorcraft_doc::depth::MAX_DEPTH`] masks inside masks, and for the reasons
+    /// past [`vectorwaraq_doc::depth::MAX_DEPTH`] masks inside masks, and for the reasons
     /// [`Step::reshape_own_mask`] gives. Returns whether a mask stayed for one of those reasons.
     fn reshape_masks(&self, n: &mut Node, own: bool, skip: &Skip, max: Budget, used: &mut Budget, depth: usize) -> bool {
-        if depth >= vectorcraft_doc::depth::MAX_DEPTH || !has_linked_mask(n, own) {
+        if depth >= vectorwaraq_doc::depth::MAX_DEPTH || !has_linked_mask(n, own) {
             return false;
         }
         let mut stayed = own && self.reshape_own_mask(n, skip, max, used, depth);
@@ -2133,7 +2133,7 @@ impl Step<'_> {
     /// path in it would keep its shape, its copies would stop short, or a mask inside it would stay
     /// (no mask is left half moved). Returns whether the mask stayed for one of those reasons.
     fn reshape_own_mask(&self, n: &mut Node, skip: &Skip, max: Budget, used: &mut Budget, depth: usize) -> bool {
-        if depth >= vectorcraft_doc::depth::MAX_DEPTH || !reshapes_mask_of(n) || skip.moved.contains(&n.id) {
+        if depth >= vectorwaraq_doc::depth::MAX_DEPTH || !reshapes_mask_of(n) || skip.moved.contains(&n.id) {
             return false;
         }
         let stays = holds_any(n, skip.kept);
@@ -2189,9 +2189,9 @@ fn has_linked_mask(n: &Node, own: bool) -> bool {
 /// Run `f` on the id of `n` (with `own`) and of each path, compound path, group and layer under it
 /// that carries a linked opacity mask, with the art of that mask, and on the masks inside that
 /// art, as [`Step::reshape_masks`] reaches them: `depth` masks deep already, up to
-/// [`vectorcraft_doc::depth::MAX_DEPTH`].
+/// [`vectorwaraq_doc::depth::MAX_DEPTH`].
 fn each_linked_mask(n: &Node, own: bool, depth: usize, f: &mut dyn FnMut(NodeId, &Node)) {
-    if depth >= vectorcraft_doc::depth::MAX_DEPTH {
+    if depth >= vectorwaraq_doc::depth::MAX_DEPTH {
         return;
     }
     if own
@@ -2211,7 +2211,7 @@ fn each_linked_mask(n: &Node, own: bool, depth: usize, f: &mut dyn FnMut(NodeId,
 /// [`each_linked_mask`] that changes the art of each mask: `f` runs on a mask's art before the
 /// masks inside it are reached.
 fn each_linked_mask_mut(n: &mut Node, own: bool, depth: usize, f: &mut dyn FnMut(&mut Node)) {
-    if depth >= vectorcraft_doc::depth::MAX_DEPTH || !has_linked_mask(n, own) {
+    if depth >= vectorwaraq_doc::depth::MAX_DEPTH || !has_linked_mask(n, own) {
         return;
     }
     if own
@@ -2294,8 +2294,8 @@ const MAX_STROKE_SCALE: f64 = 1.0e6;
 
 /// How a Transform effect with `options` scales what it maps: strokes, effects and patterns as
 /// its options say.
-fn copy_scaling(options: crate::distort::TransformOptions) -> vectorcraft_doc::Scaling {
-    vectorcraft_doc::Scaling {
+fn copy_scaling(options: crate::distort::TransformOptions) -> vectorwaraq_doc::Scaling {
+    vectorwaraq_doc::Scaling {
         strokes: options.strokes,
         effects: options.strokes.then_some(crate::scale_effect as fn(&mut Effect, f64)),
         patterns: options.patterns,
@@ -2366,9 +2366,9 @@ fn follow_art(n: &mut Node, a: Affine, kept: &HashSet<NodeId>, moved: Option<&Ha
 
 /// Make the raster effects in the art of the linked opacity mask of `n`, which moved with `n`,
 /// follow `a` ([`follow_art`]), with those of the linked masks inside that art, which moved too. A
-/// mask past [`vectorcraft_doc::depth::MAX_DEPTH`] masks inside masks stays as it is.
+/// mask past [`vectorwaraq_doc::depth::MAX_DEPTH`] masks inside masks stays as it is.
 fn follow_moved_mask(n: &mut Node, a: Affine, depth: usize) {
-    if depth >= vectorcraft_doc::depth::MAX_DEPTH {
+    if depth >= vectorwaraq_doc::depth::MAX_DEPTH {
         return;
     }
     let Some(m) = n.extras_if_any().and_then(|x| x.mask.as_mut()).filter(|m| m.linked) else { return };
@@ -2409,13 +2409,13 @@ fn transform_leaf(
     }
     if !options.objects {
         if options.strokes
-            && let Some(k) = vectorcraft_doc::Scaling::factor(m).filter(|k| k.is_finite() && *k > 0.0)
+            && let Some(k) = vectorwaraq_doc::Scaling::factor(m).filter(|k| k.is_finite() && *k > 0.0)
         {
             leaf.appearance.scale_strokes(k);
             leaf.appearance.scale_effects(k, crate::scale_effect);
         }
         if options.patterns {
-            vectorcraft_doc::pattern::transform_pattern_paints(leaf, m);
+            vectorwaraq_doc::pattern::transform_pattern_paints(leaf, m);
         }
         keep_listed(leaf, kept);
         return (Budget::of(path), true);
@@ -2489,7 +2489,7 @@ fn makes_art(n: &Node) -> bool {
 /// What the paths under `n` cost together, those of its opacity masks included.
 fn copy_cost(n: &Node) -> Budget {
     let mut cost = Budget { anchors: 0, lines: 0 };
-    vectorcraft_doc::swatches::walk_with_masks(n, &mut |c| {
+    vectorwaraq_doc::swatches::walk_with_masks(n, &mut |c| {
         if let NodeKind::Path { guide: false, path, .. } = &c.kind {
             cost = cost.plus(Budget::of(path));
         }
@@ -2530,7 +2530,7 @@ fn without_guides(n: &mut Node) {
 /// group, without its guides. The copies stop where [`copy_leaf`]'s would, before they pass `budget` or
 /// [`crate::distort::MAX_COPY_OBJECTS`] nodes in all, the art of opacity masks counted. Returns what
 /// the art costs after.
-fn copy_art(art: &mut Node, m: Affine, copies: usize, scaling: vectorcraft_doc::Scaling, budget: Budget) -> Budget {
+fn copy_art(art: &mut Node, m: Affine, copies: usize, scaling: vectorwaraq_doc::Scaling, budget: Budget) -> Budget {
     let Some(mut members) = art.children().cloned() else { return art_cost(art) };
     // A layer's ruler guides are not copied: they stay above the copies, once.
     let guides = members.split_off(Node::guide_run_start(&members));
@@ -2544,7 +2544,7 @@ fn copy_art(art: &mut Node, m: Affine, copies: usize, scaling: vectorcraft_doc::
     let mut xf = Affine::IDENTITY;
     for _ in 0..copies {
         xf *= m;
-        if scaling.strokes && vectorcraft_doc::Scaling::factor(xf).is_some_and(|k| !(k.is_finite() && k <= MAX_STROKE_SCALE)) {
+        if scaling.strokes && vectorwaraq_doc::Scaling::factor(xf).is_some_and(|k| !(k.is_finite() && k <= MAX_STROKE_SCALE)) {
             break;
         }
         nodes = nodes.saturating_add(one);
@@ -2579,7 +2579,7 @@ fn copy_art(art: &mut Node, m: Affine, copies: usize, scaling: vectorcraft_doc::
 /// strokes would scale past [`MAX_STROKE_SCALE`]. The effects `kept` names keep their values on
 /// each copy, before its cost is counted ([`keep_listed`]). Returns what the copies cost, the
 /// original included.
-fn copy_leaf(leaf: &mut Node, path: &PathData, m: Affine, copies: usize, scaling: vectorcraft_doc::Scaling, budget: Budget, kept: Kept) -> Budget {
+fn copy_leaf(leaf: &mut Node, path: &PathData, m: Affine, copies: usize, scaling: vectorwaraq_doc::Scaling, budget: Budget, kept: Kept) -> Budget {
     let mut made = Budget::of(path).plus(effects_cost(leaf, path));
     let mut placements: Vec<Arc<Node>> = vec![Arc::new(leaf.clone())];
     let mut xf = Affine::IDENTITY;
@@ -2587,7 +2587,7 @@ fn copy_leaf(leaf: &mut Node, path: &PathData, m: Affine, copies: usize, scaling
         xf *= m;
         // A copy scaled up is drawn with more lines.
         let moved = path.transformed(xf);
-        if scaling.strokes && vectorcraft_doc::Scaling::factor(xf).is_some_and(|k| !(k.is_finite() && k <= MAX_STROKE_SCALE)) {
+        if scaling.strokes && vectorwaraq_doc::Scaling::factor(xf).is_some_and(|k| !(k.is_finite() && k <= MAX_STROKE_SCALE)) {
             break;
         }
         let mut copy = leaf.clone();
@@ -2616,7 +2616,7 @@ fn copy_leaf(leaf: &mut Node, path: &PathData, m: Affine, copies: usize, scaling
 /// path or compound path, as one of its object's effects with reference box `bounds`: `leaf`
 /// becomes a group with its id and name of one object for each piece returned, in order, each with
 /// the piece's geometry and the leaf's appearance with the piece's fills and strokes in place of
-/// its own ([`vectorcraft_plugins::painted::appearance`]), and the piece's opacity, blending mode
+/// its own ([`vectorwaraq_plugins::painted::appearance`]), and the piece's opacity, blending mode
 /// and effects ([`dress_piece`]). The swatches and patterns the pieces
 /// name must be in `doc`, and without one the pieces may name none. Returns what the pieces cost
 /// ([`piece_cost`]); `None` (the leaf stays as it is) when the plug-in fails, the pieces are
@@ -2628,12 +2628,12 @@ fn paint_leaf(
     bounds: Rect,
     budget: Budget,
     doc: Option<&Document>,
-    at: Option<vectorcraft_plugins::deferred::Stage>,
+    at: Option<vectorwaraq_plugins::deferred::Stage>,
 ) -> Option<Budget> {
     let (path, rule) = leaf_geometry(leaf)?;
     crate::params::check_returned_effects();
-    let paints = vectorcraft_plugins::effect::Paints { appearance: Some(&leaf.appearance), item: None, at };
-    let pieces = vectorcraft_plugins::effect::apply_painted(plugin, params, &path, bounds, rule, paints, doc)?;
+    let paints = vectorwaraq_plugins::effect::Paints { appearance: Some(&leaf.appearance), item: None, at };
+    let pieces = vectorwaraq_plugins::effect::apply_painted(plugin, params, &path, bounds, rule, paints, doc)?;
     let mut made = pieces.iter().map(|p| piece_cost(&p.path)).fold(Budget { anchors: 0, lines: 0 }, Budget::plus);
     if !budget.fits(made) {
         return None;
@@ -2642,7 +2642,7 @@ fn paint_leaf(
     for p in pieces.iter() {
         let mut one = leaf.clone();
         one.name = None;
-        one.appearance = vectorcraft_plugins::painted::appearance(&leaf.appearance, p).into();
+        one.appearance = vectorwaraq_plugins::painted::appearance(&leaf.appearance, p).into();
         set_geometry(&mut one, p.path.clone(), p.rule);
         // The pieces' own geometry effects keep to what the pieces before them leave of the budget.
         made = made.plus(dress_piece(&mut one, &p.look, budget.minus(made), doc)?);
@@ -2666,8 +2666,8 @@ fn paint_leaf(
 /// becomes a group with its blending mode around the piece, so both apply. Returns what the reshaped piece costs
 /// past its own path; `None` when its geometry effects would cost more than `room` past it: they stop at the first
 /// effect that does not fit, and `one` is then incomplete.
-pub(crate) fn dress_piece(one: &mut Node, look: &vectorcraft_plugins::painted::Look, room: Budget, doc: Option<&Document>) -> Option<Budget> {
-    use vectorcraft_doc::color::BlendMode;
+pub(crate) fn dress_piece(one: &mut Node, look: &vectorwaraq_plugins::painted::Look, room: Budget, doc: Option<&Document>) -> Option<Budget> {
+    use vectorwaraq_doc::color::BlendMode;
     let none = Budget { anchors: 0, lines: 0 };
     if look.is_empty() {
         return Some(none);
@@ -2739,14 +2739,14 @@ thread_local! {
 
 /// What a painted piece with geometry `path` costs: its anchors and lines, plus a share of the
 /// effects' budget for the object it becomes, so that a budget of [`Budget::EFFECTS`] holds at most
-/// [`MAX_OBJECTS`](vectorcraft_plugins::objects::MAX_OBJECTS) pieces however small their paths.
+/// [`MAX_OBJECTS`](vectorwaraq_plugins::objects::MAX_OBJECTS) pieces however small their paths.
 fn piece_cost(path: &PathData) -> Budget {
     Budget::of(path).plus(piece_share())
 }
 
 /// The share of the effects' budget each painted piece costs besides its path ([`piece_cost`]).
 fn piece_share() -> Budget {
-    let max = vectorcraft_plugins::objects::MAX_OBJECTS;
+    let max = vectorwaraq_plugins::objects::MAX_OBJECTS;
     Budget { anchors: Budget::EFFECTS.anchors / max, lines: Budget::EFFECTS.lines / max }
 }
 
@@ -2755,7 +2755,7 @@ fn piece_share() -> Budget {
 /// with reference box `bounds`: `leaf` becomes a group of one path for each piece returned, in
 /// order. The plug-in is given `appearance`'s fills and strokes and told that it is on item `index`
 /// of them. A piece that gives fills (on a fill) or strokes (on a stroke) is painted by copies of
-/// `item` with those paints ([`vectorcraft_plugins::painted::items`]), under the leaf's other fills
+/// `item` with those paints ([`vectorwaraq_plugins::painted::items`]), under the leaf's other fills
 /// and strokes; one that gives none keeps the leaf's. Each path takes its piece's opacity, blending
 /// mode and effects ([`dress_piece`]). Returns
 /// what the paths cost ([`piece_cost`]); `None` (the leaf stays as it is) when the plug-in fails,
@@ -2770,12 +2770,12 @@ fn paint_piece(
     bounds: Rect,
     budget: Budget,
     doc: Option<&Document>,
-    at: Option<vectorcraft_plugins::deferred::Stage>,
+    at: Option<vectorwaraq_plugins::deferred::Stage>,
 ) -> Option<Budget> {
     let (path, rule) = leaf_geometry(leaf)?;
     crate::params::check_returned_effects();
-    let paints = vectorcraft_plugins::effect::Paints { appearance: Some(appearance), item: Some(index), at };
-    let pieces = vectorcraft_plugins::effect::apply_painted(plugin, params, &path, bounds, rule, paints, doc)?;
+    let paints = vectorwaraq_plugins::effect::Paints { appearance: Some(appearance), item: Some(index), at };
+    let pieces = vectorwaraq_plugins::effect::apply_painted(plugin, params, &path, bounds, rule, paints, doc)?;
     let mut made = pieces.iter().map(|p| piece_cost(&p.path)).fold(Budget { anchors: 0, lines: 0 }, Budget::plus);
     if !budget.fits(made) {
         return None;
@@ -2787,7 +2787,7 @@ fn paint_piece(
             AppearanceItem::Stroke(_) => p.strokes.is_some(),
         };
         let items = if gives {
-            let mut items = vectorcraft_plugins::painted::items(item, p);
+            let mut items = vectorwaraq_plugins::painted::items(item, p);
             items.extend_from_slice(leaf.appearance.items.get(1..).unwrap_or_default());
             items
         } else {
@@ -2866,7 +2866,7 @@ fn item_makes_piece(item: &AppearanceItem) -> bool {
 /// A fill or stroke whose first such effect is a live-effect plug-in that paints what it returns
 /// ([`painted_plugin`]) becomes, in place of a transformed path, one path for each piece the
 /// plug-in returns, painted by copies of the fill or stroke with the piece's paints
-/// ([`vectorcraft_plugins::painted::items`]); the plug-in is given the geometry before it and told
+/// ([`vectorwaraq_plugins::painted::items`]); the plug-in is given the geometry before it and told
 /// which fill or stroke it is on. When it fails (or names a swatch or pattern not in `doc`, or any
 /// without a document), the
 /// fill or stroke paints that geometry as it is. The geometry effects after it then apply to all
@@ -2951,17 +2951,17 @@ fn transform_item_leaf(leaf: &mut Node, max: Budget, used: &mut Budget, doc: Opt
                 carry.apply(&mut one);
             }
             let it = one.items.pop().unwrap_or(it);
-            let stage = vectorcraft_plugins::deferred::Stage { object: ctx.seed, effect: at, item: Some(i) };
-            let paints = vectorcraft_plugins::effect::Paints { appearance: Some(&original.appearance), item: Some(i), at: Some(stage) };
+            let stage = vectorwaraq_plugins::deferred::Stage { object: ctx.seed, effect: at, item: Some(i) };
+            let paints = vectorwaraq_plugins::effect::Paints { appearance: Some(&original.appearance), item: Some(i), at: Some(stage) };
             crate::params::check_returned_effects();
-            let painted = vectorcraft_plugins::effect::apply_painted(plugin, &params, &g, tb, rule, paints, doc)
+            let painted = vectorwaraq_plugins::effect::apply_painted(plugin, &params, &g, tb, rule, paints, doc)
                 .map(|pieces| {
-                    pieces.iter().map(|p| (p.path.clone(), p.rule, vectorcraft_plugins::painted::items(&it, p), p.look.clone())).collect::<Vec<_>>()
+                    pieces.iter().map(|p| (p.path.clone(), p.rule, vectorwaraq_plugins::painted::items(&it, p), p.look.clone())).collect::<Vec<_>>()
                 })
                 .filter(|pieces| room.fits(pieces.iter().map(|(p, ..)| piece_cost(p)).fold(Budget { anchors: 0, lines: 0 }, Budget::plus)));
             // The paths the pieces become, with their own geometry effects applied, and what they
             // cost; `None` as soon as a piece's own geometry effects would pass `room`.
-            let build = |returned: Vec<(PathData, FillRule, Vec<AppearanceItem>, vectorcraft_plugins::painted::Look)>| {
+            let build = |returned: Vec<(PathData, FillRule, Vec<AppearanceItem>, vectorwaraq_plugins::painted::Look)>| {
                 let returned: Vec<_> = returned.into_iter().filter(|(_, _, items, _)| !items.is_empty()).collect();
                 let mut made = returned.iter().map(|(path, ..)| piece_cost(path)).fold(Budget { anchors: 0, lines: 0 }, Budget::plus);
                 let mut group: Vec<Arc<Node>> = vec![];
@@ -3025,7 +3025,7 @@ fn transform_item_leaf(leaf: &mut Node, max: Budget, used: &mut Budget, doc: Opt
     }
     leaf.appearance.items.clear();
     leaf.appearance.contents_index = None;
-    leaf.knockout = vectorcraft_doc::Knockout::Off;
+    leaf.knockout = vectorwaraq_doc::Knockout::Off;
     leaf.kind = NodeKind::Group { children: pieces, clip: false };
 }
 
@@ -3087,7 +3087,7 @@ fn transform_piece(
         let Some(bounds) = p.geometric_bounds() else { break };
         let from = held.min(j);
         let mut holds = false;
-        let stage = vectorcraft_plugins::deferred::Stage { object: seed, effect: kept.get(j).copied().unwrap_or(j), item: Some(source) };
+        let stage = vectorwaraq_plugins::deferred::Stage { object: seed, effect: kept.get(j).copied().unwrap_or(j), item: Some(source) };
         let at = PieceStage { j, from, outer, seed, bounds, doc, stage };
         // Stage `j` on `leaf`, a path `used` counts at `piece_cost` when `share`: whether `used`
         // counts each path it became so, or `None` when it stays as it was.
@@ -3170,7 +3170,7 @@ fn transform_piece(
                         None => None,
                         Some(e) => {
                             holds |= crate::raster::holds_back(&e);
-                            if vectorcraft_plugins::effect::plugin_id(&e.id).is_some() {
+                            if vectorwaraq_plugins::effect::plugin_id(&e.id).is_some() {
                                 let again = match ran {
                                     PluginRun::Not | PluginRun::Merged => true,
                                     PluginRun::Left(cost) => room.fits(*cost),
@@ -3320,7 +3320,7 @@ struct PieceStage<'a> {
     seed: u64,
     bounds: Rect,
     doc: Option<&'a Document>,
-    stage: vectorcraft_plugins::deferred::Stage,
+    stage: vectorwaraq_plugins::deferred::Stage,
 }
 
 /// Can stage `j` of [`transform_piece`] run once for all of a path's `items`: there is at most one,
@@ -3337,7 +3337,7 @@ fn shares_stage(items: &[AppearanceItem], j: usize) -> bool {
     }
     match first.effects().get(j) {
         Some(e) if e.visible && is_geometry(&e.id) => {
-            vectorcraft_plugins::effect::plugin_id(&e.id).is_none() && (reaches_appearance(e) || items.iter().all(AppearanceItem::is_fill))
+            vectorwaraq_plugins::effect::plugin_id(&e.id).is_none() && (reaches_appearance(e) || items.iter().all(AppearanceItem::is_fill))
         }
         _ => true,
     }
@@ -3473,7 +3473,7 @@ type Kept<'a> = Option<(&'a [Effect], &'a dyn Fn(usize) -> bool)>;
 /// options ([`transform_leaf`]). The effects after the Transform effect apply to the art it made,
 /// and with Transform Objects off the effects before it keep their values too. A piece's fills and
 /// strokes share one list: a live-effect plug-in that paints what it returns gives each paint a copy
-/// of the fill or stroke ([`vectorcraft_plugins::painted::items`]).
+/// of the fill or stroke ([`vectorwaraq_plugins::painted::items`]).
 fn keep_listed(p: &mut Node, kept: Kept) {
     let Some((was, keep)) = kept else { return };
     for_each_leaf(p, &mut |leaf| {
@@ -3490,7 +3490,7 @@ fn keep_listed(p: &mut Node, kept: Kept) {
 /// Make the raster effects of each of `leaf`'s fills and strokes from index `from` on follow
 /// Transform effect `t`, listed after them, once `t` has moved the leaf
 /// ([`crate::raster::follow_one`]). The fills and strokes are copies of one fill or stroke (those a
-/// painted plug-in returns, [`vectorcraft_plugins::painted::items`]), with the same effects. `was`
+/// painted plug-in returns, [`vectorwaraq_plugins::painted::items`]), with the same effects. `was`
 /// holds those effects of the first one as they were before `t` was applied: each one that
 /// follows takes the value [`crate::raster::followed`] gives it, in place of what Scale Strokes &
 /// Effects made of it, and the others keep theirs.
@@ -3516,7 +3516,7 @@ fn follow_piece(leaf: &mut Node, was: &[Effect], from: usize, t: &Effect) {
 /// ([`crate::raster::follow_contents`]), and the original, on top, keeps its effects. `range`, when
 /// given, is which of each fill's or stroke's effects follow; the others keep their values.
 fn follow_copies(leaf: &mut Node, m: Affine, range: Option<std::ops::Range<usize>>) {
-    let step = m.with_translation(vectorcraft_geom::Vec2::ZERO);
+    let step = m.with_translation(vectorwaraq_geom::Vec2::ZERO);
     let Some(children) = leaf.children_mut() else { return };
     let mut a = Affine::IDENTITY;
     for c in children.iter_mut().rev().skip(1) {
@@ -3645,7 +3645,7 @@ fn group_marks(
                 // Only members measured in the bounds hold the group's gradients in place.
                 let counts = if clip { i == 0 } else { i >= skip && (c.visible || !layer) };
                 if counts {
-                    bounds = vectorcraft_geom::union_opt(bounds, b);
+                    bounds = vectorwaraq_geom::union_opt(bounds, b);
                     held |= h;
                 }
             }
@@ -3726,13 +3726,13 @@ pub(crate) fn follow_boxes(ap: &mut Appearance, from: Rect, to: Rect) {
     for i in &mut ap.items {
         match i {
             AppearanceItem::Fill(f) => {
-                if let vectorcraft_doc::color::Paint::Gradient(g) = &mut f.paint {
+                if let vectorwaraq_doc::color::Paint::Gradient(g) = &mut f.paint {
                     g.transform(box_map(from, to));
                 }
             }
             AppearanceItem::Stroke(s) => {
                 let m = box_map(s.paint_bounds(from), s.paint_bounds(to));
-                if let vectorcraft_doc::color::Paint::Gradient(g) = &mut s.paint {
+                if let vectorwaraq_doc::color::Paint::Gradient(g) = &mut s.paint {
                     g.transform(m);
                 }
             }
@@ -3742,7 +3742,7 @@ pub(crate) fn follow_boxes(ap: &mut Appearance, from: Rect, to: Rect) {
 
 /// The map that takes box `from` onto box `to` along each axis (along an axis `from` has no extent
 /// on, a move from its center to `to`'s).
-pub(crate) fn box_map(from: Rect, to: Rect) -> vectorcraft_geom::Affine {
+pub(crate) fn box_map(from: Rect, to: Rect) -> vectorwaraq_geom::Affine {
     let axis = |a0: f64, a1: f64, b0: f64, b1: f64| {
         if (a1 - a0).abs() > 1e-12 {
             let s = (b1 - b0) / (a1 - a0);
@@ -3753,7 +3753,7 @@ pub(crate) fn box_map(from: Rect, to: Rect) -> vectorcraft_geom::Affine {
     };
     let (sx, tx) = axis(from.x0, from.x1, to.x0, to.x1);
     let (sy, ty) = axis(from.y0, from.y1, to.y0, to.y1);
-    vectorcraft_geom::Affine::new([sx, 0.0, 0.0, sy, tx, ty])
+    vectorwaraq_geom::Affine::new([sx, 0.0, 0.0, sy, tx, ty])
 }
 
 /// Apply the Transform effect's map `m` to every image and symbol instance under `n`, as
@@ -3761,7 +3761,7 @@ pub(crate) fn box_map(from: Rect, to: Rect) -> vectorcraft_geom::Affine {
 /// follow, each mapped once more than the last. Without copies the object itself takes the map,
 /// as a path does. The art of each one's linked opacity mask takes the map with `scaling`, as a
 /// path's mask does.
-fn transform_placed(n: &mut Node, m: Affine, copies: usize, scaling: vectorcraft_doc::Scaling) {
+fn transform_placed(n: &mut Node, m: Affine, copies: usize, scaling: vectorwaraq_doc::Scaling) {
     let mut room = crate::distort::MAX_COPY_OBJECTS.saturating_sub(placed_count(n));
     copy_placed(n, m, copies, scaling, &mut room);
 }
@@ -3772,10 +3772,10 @@ fn transform_placed(n: &mut Node, m: Affine, copies: usize, scaling: vectorcraft
 #[cfg(test)]
 pub(crate) fn transform_placed_within(n: &mut Node, m: Affine, copies: usize, max: usize) {
     let mut room = max.saturating_sub(placed_count(n));
-    copy_placed(n, m, copies, vectorcraft_doc::Scaling::default(), &mut room);
+    copy_placed(n, m, copies, vectorwaraq_doc::Scaling::default(), &mut room);
 }
 
-/// Rows and columns of the pieces a Warp effect cuts an image into (VectorCraft's own number).
+/// Rows and columns of the pieces a Warp effect cuts an image into (VectorWaraq's own number).
 pub(crate) const WARP_IMAGE_CELLS: usize = 10;
 
 /// A Warp effect's point map, shared by the images it bends.
@@ -3854,7 +3854,7 @@ impl WarpedImages {
                 count += 1;
             }
         });
-        vectorcraft_doc::live::mesh_warp_cost(WARP_IMAGE_CELLS).saturating_mul(count) <= max.saturating_sub(n.count())
+        vectorwaraq_doc::live::mesh_warp_cost(WARP_IMAGE_CELLS).saturating_mul(count) <= max.saturating_sub(n.count())
     }
 
     /// The geometric bounds of `art` as it draws after the effects so far: each image this table
@@ -3920,7 +3920,7 @@ pub(crate) fn mark_warped_images(n: &mut Node, f: &WarpMap, kept: &HashSet<usize
 }
 
 /// Give each image under `n` that `warped` lists its own key back, and cut it into the pieces of
-/// a raster mesh warp ([`vectorcraft_doc::live::mesh_warp_image`], each piece drawn as the image
+/// a raster mesh warp ([`vectorwaraq_doc::live::mesh_warp_image`], each piece drawn as the image
 /// is, smoothed or not) through the warps it took and the moves between and after them
 /// ([`warped_map`]). The art keeps to [`crate::distort::MAX_COPY_OBJECTS`] nodes: when the pieces
 /// would pass it, no image is cut. An image whose placement has no inverse is not cut either.
@@ -3971,7 +3971,7 @@ fn restore_warped_images(n: &mut Node, warped: &WarpedImages, cut: bool) {
                     }
                 }
                 let pixelated = image.extras().pixelated;
-                vectorcraft_doc::live::mesh_warp_image(&image, &first, &*map, WARP_IMAGE_CELLS, pixelated, false)
+                vectorwaraq_doc::live::mesh_warp_image(&image, &first, &*map, WARP_IMAGE_CELLS, pixelated, false)
             }
             _ => image,
         });
@@ -4018,7 +4018,7 @@ fn is_placed(n: &Node) -> bool {
 /// document order, each copy taking one from `room` (what the art can still grow by), until the
 /// budget is full. As with a path, the copies stop before one reaches past
 /// [`crate::distort::within_reach`].
-fn copy_placed(n: &mut Node, m: Affine, copies: usize, scaling: vectorcraft_doc::Scaling, room: &mut usize) {
+fn copy_placed(n: &mut Node, m: Affine, copies: usize, scaling: vectorwaraq_doc::Scaling, room: &mut usize) {
     let Some(children) = n.children_mut() else { return };
     for c in children.iter_mut() {
         if !is_placed(c) {

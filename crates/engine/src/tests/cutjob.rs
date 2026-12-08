@@ -94,7 +94,7 @@ fn export_writes_the_program_to_a_file_or_returns_it() {
     let mut s = session();
     // 25.4 mm right, then 25.4 mm down.
     let l = line(&mut s, &[(10.0, 10.0), (82.0, 10.0), (82.0, 82.0)]);
-    let dir = vectorcraft_testkit::TempDir::new("cut-export");
+    let dir = vectorwaraq_testkit::TempDir::new("cut-export");
     let file = dir.join("corner.plt");
     let out = s.execute("cut.export", &json!({"ids": [l], "path": file.to_string_lossy()})).unwrap();
     let hpgl = b"IN;\nSP1;\nPU0,1016;\nPD1016,1016,1016,0;\nPU;\nSP0;\n".to_vec();
@@ -103,7 +103,7 @@ fn export_writes_the_program_to_a_file_or_returns_it() {
     assert_eq!(out["language"], "hpgl");
     assert_eq!(out["warnings"], json!([]));
     let out = s.execute("cut.export", &json!({"ids": [l], "language": "gpgl"})).unwrap();
-    let data = vectorcraft_format::base64_decode(out["dataBase64"].as_str().unwrap()).unwrap();
+    let data = vectorwaraq_format::base64_decode(out["dataBase64"].as_str().unwrap()).unwrap();
     assert_eq!(data, b"M0,0\x03D0,254\x03D254,254\x03M254,0\x03".to_vec());
     assert_eq!(out["warnings"], json!([]));
 }
@@ -112,7 +112,7 @@ fn export_writes_the_program_to_a_file_or_returns_it() {
 fn export_over_the_file_a_lossy_import_came_from_needs_acknowledge_loss() {
     let mut s = session();
     let l = line(&mut s, &[(10.0, 10.0), (82.0, 10.0)]);
-    let dir = vectorcraft_testkit::TempDir::new("cut-export-lossy");
+    let dir = vectorwaraq_testkit::TempDir::new("cut-export-lossy");
     let source = dir.join("art.eps");
     std::fs::write(&source, b"%!PS").unwrap();
     s.doc_mut().unwrap().imported_from = Some(source.to_string_lossy().into_owned());
@@ -213,7 +213,7 @@ fn export_appends_encoding_warnings_after_plan_warnings() {
 fn bad_parameters_are_refused_and_nothing_is_written() {
     let mut s = session();
     let l = line(&mut s, &[(0.0, 0.0), (72.0, 0.0)]);
-    let dir = vectorcraft_testkit::TempDir::new("cut-refused");
+    let dir = vectorwaraq_testkit::TempDir::new("cut-refused");
     let file = dir.join("never.plt");
     let refused = |s: &mut Session, extra: Value| {
         let mut p = json!({"ids": [l], "path": file.to_string_lossy()});
@@ -285,7 +285,7 @@ fn dry_run_gives_the_program_cut_export_writes_as_text_and_writes_nothing() {
     let params = json!({"ids": [l], "machine": "silhouette-cameo-4", "toolForce": 10, "toolSpeed": 5});
     let dry = s.execute("cut.dryRun", &params).unwrap();
     let out = s.execute("cut.export", &params).unwrap();
-    let bytes = vectorcraft_format::base64_decode(out["dataBase64"].as_str().unwrap()).unwrap();
+    let bytes = vectorwaraq_format::base64_decode(out["dataBase64"].as_str().unwrap()).unwrap();
     // Each line is one command of the file, which ends every command with ETX.
     let commands: Vec<String> = bytes.split(|&b| b == 0x03).filter(|c| !c.is_empty()).map(|c| String::from_utf8_lossy(c).into_owned()).collect();
     let transcript: Vec<String> = dry["transcript"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_string()).collect();

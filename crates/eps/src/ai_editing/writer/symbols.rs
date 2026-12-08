@@ -4,9 +4,9 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 
-use vectorcraft_color::Paint;
-use vectorcraft_doc::{Knockout, Node, NodeKind, SymbolExportType};
-use vectorcraft_geom::Affine;
+use vectorwaraq_color::Paint;
+use vectorwaraq_doc::{Knockout, Node, NodeKind, SymbolExportType};
+use vectorwaraq_geom::Affine;
 
 use super::{MAX_NEST, Writer, Xy};
 use crate::import::MAX_SYMBOLS;
@@ -17,11 +17,11 @@ pub(in crate::ai_editing) const SYMBOL_OPTIONS: &str =
     "the 9-slice guides and export types of symbols are left out of the editing data for other apps";
 pub(in crate::ai_editing) const SYMBOL_CHANGES: &str =
     "the changes of dynamic symbol instances are kept in dictionary entries of their own, which other apps leave out";
-pub(crate) const DYNAMIC_KEY: &str = "VectorCraftDynamicSymbol";
-pub(crate) const OVERRIDES_KEY: &str = "VectorCraftSymbolOverrides";
+pub(crate) const DYNAMIC_KEY: &str = "VectorWaraqDynamicSymbol";
+pub(crate) const OVERRIDES_KEY: &str = "VectorWaraqSymbolOverrides";
 /// Version 1 declares that pattern matrices in this definition use its art coordinates.
 /// Foreign definitions without that declaration retain the reader's conservative fallback.
-pub(crate) const PATTERN_SPACE_KEY: &str = "VectorCraftSymbolPatternSpace";
+pub(crate) const PATTERN_SPACE_KEY: &str = "VectorWaraqSymbolPatternSpace";
 const MAX_OVERRIDES_BYTES: usize = 1 << 20;
 
 #[cfg(test)]
@@ -54,12 +54,12 @@ pub(in crate::ai_editing) const SYMBOL_COUNT: &str = "symbols past 4,096 are lef
 /// type, live objects and shapes with rounded live corners, whose strokes, steps and corners depend
 /// on where the instance puts them.
 pub(super) fn redrawn(n: &Node) -> bool {
-    let rounded = |l: &vectorcraft_doc::LiveShape| match l {
-        vectorcraft_doc::LiveShape::Rectangle { radii, .. } => radii.iter().any(|r| *r > 0.0),
-        vectorcraft_doc::LiveShape::Polygon { radii, .. }
-        | vectorcraft_doc::LiveShape::Star { radii, .. }
-        | vectorcraft_doc::LiveShape::Path { radii, .. } => radii.iter().any(|r| *r > 0.0),
-        vectorcraft_doc::LiveShape::Ellipse { .. } | vectorcraft_doc::LiveShape::Line { .. } => false,
+    let rounded = |l: &vectorwaraq_doc::LiveShape| match l {
+        vectorwaraq_doc::LiveShape::Rectangle { radii, .. } => radii.iter().any(|r| *r > 0.0),
+        vectorwaraq_doc::LiveShape::Polygon { radii, .. }
+        | vectorwaraq_doc::LiveShape::Star { radii, .. }
+        | vectorwaraq_doc::LiveShape::Path { radii, .. } => radii.iter().any(|r| *r > 0.0),
+        vectorwaraq_doc::LiveShape::Ellipse { .. } | vectorwaraq_doc::LiveShape::Line { .. } => false,
     };
     match &n.kind {
         NodeKind::Path { live: Some(l), .. } => rounded(l),
@@ -108,7 +108,7 @@ impl OmissionFacts {
 }
 
 /// Returns serialized changes within the reader's limit when their targets remain safe after import.
-fn changes_kept(art: &Node, overrides: &[vectorcraft_doc::SymbolOverride], omissions: &mut HashMap<*const Node, OmissionFacts>) -> Option<Vec<u8>> {
+fn changes_kept(art: &Node, overrides: &[vectorwaraq_doc::SymbolOverride], omissions: &mut HashMap<*const Node, OmissionFacts>) -> Option<Vec<u8>> {
     fn group_kids(n: &Node) -> Option<&Vec<std::sync::Arc<Node>>> {
         n.children().filter(|_| matches!(n.kind, NodeKind::Group { .. } | NodeKind::Layer { .. }))
     }
@@ -123,7 +123,7 @@ fn changes_kept(art: &Node, overrides: &[vectorcraft_doc::SymbolOverride], omiss
             return None;
         }
         let mut n = art;
-        for &i in o.path.iter().take(vectorcraft_doc::symbol_overrides::MAX_PATH_DEPTH) {
+        for &i in o.path.iter().take(vectorwaraq_doc::symbol_overrides::MAX_PATH_DEPTH) {
             let Some(kids) = group_kids(n) else { break };
             let Some(c) = kids.get(i as usize) else { break };
             let facts = omissions.entry(std::ptr::from_ref(n)).or_insert_with(|| OmissionFacts::of(n));
@@ -152,7 +152,7 @@ impl Writer<'_> {
         let sym = doc.symbols.iter().find(|s| s.name == symbol);
         let dynamic = sym.is_some_and(|s| s.dynamic);
         let overrides = &n.extras().symbol_overrides;
-        let own = vectorcraft_brush::stain(n).is_some() || (!dynamic && !overrides.is_empty());
+        let own = vectorwaraq_brush::stain(n).is_some() || (!dynamic && !overrides.is_empty());
         let group_state = n.isolate || n.knockout != Knockout::Neutral || n.knockout_shape;
         // The matrix as written (to ten decimals) must still keep the art's area.
         let m = Affine::new((self.instance_space * xf).as_coeffs().map(|v| (v * 1e10).round() / 1e10));
@@ -235,8 +235,8 @@ impl Writer<'_> {
         let mut used = vec![];
         if let Some(sym) = doc.symbols.iter().find(|s| s.name == name) {
             let pattern = |p: &Paint| matches!(p, Paint::Pattern { .. });
-            vectorcraft_doc::swatches::walk_with_masks(&sym.art, &mut |m| {
-                own |= vectorcraft_doc::pattern::uses_pattern(m, None);
+            vectorwaraq_doc::swatches::walk_with_masks(&sym.art, &mut |m| {
+                own |= vectorwaraq_doc::pattern::uses_pattern(m, None);
                 match &m.kind {
                     NodeKind::Text(t) => {
                         own |= t.runs.iter().any(|r| pattern(&r.style.fill) || pattern(&r.style.stroke));
@@ -319,7 +319,7 @@ impl Writer<'_> {
         // The objects of this definition and of those it defines first.
         let before = self.charges();
         let mut used = vec![];
-        vectorcraft_doc::swatches::walk_with_masks(&sym.art, &mut |m| {
+        vectorwaraq_doc::swatches::walk_with_masks(&sym.art, &mut |m| {
             if let NodeKind::SymbolInstance { symbol, .. } = &m.kind {
                 used.push(symbol.as_str());
             }
@@ -402,7 +402,7 @@ impl Writer<'_> {
         self.nest = nest;
         // Objects the writing doesn't pass through one by one (clipping paths, a clipping group's
         // own path) count as well.
-        vectorcraft_doc::swatches::walk_with_masks(&sym.art, &mut |m| self.wrote_fixed |= redrawn(m));
+        vectorwaraq_doc::swatches::walk_with_masks(&sym.art, &mut |m| self.wrote_fixed |= redrawn(m));
         if self.wrote_pattern {
             self.pattern_written.insert(name.to_string());
         }

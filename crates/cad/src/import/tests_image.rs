@@ -4,8 +4,8 @@
 
 use std::sync::Arc;
 
-use vectorcraft_doc::{Document, ImageBlob, ImageObject, Node, NodeKind, Unit};
-use vectorcraft_geom::{Affine, Point, Rect};
+use vectorwaraq_doc::{Document, ImageBlob, ImageObject, Node, NodeKind, Unit};
+use vectorwaraq_geom::{Affine, Point, Rect};
 
 use super::*;
 use crate::{DxfOptions, DxfVersion};
@@ -556,17 +556,17 @@ fn copies_of_a_symbol_taken_out_at_the_object_limit_are_not_drawn_again() {
 
 /// A document with a 4 × 2 pixel image, 5 pt pixels, its top-left corner at (10, 20).
 fn image_doc() -> Document {
-    let png = craft_image_codecs::encode(
-        &craft_image_codecs::Image::from_raw(
+    let png = waraq_image_codecs::encode(
+        &waraq_image_codecs::Image::from_raw(
             4,
             2,
-            craft_image_codecs::ChannelLayout::Rgba,
-            craft_image_codecs::SampleType::U8,
+            waraq_image_codecs::ChannelLayout::Rgba,
+            waraq_image_codecs::SampleType::U8,
             [0u8, 0, 255, 255].repeat(8),
         )
         .unwrap(),
-        craft_image_codecs::Format::Png,
-        &craft_image_codecs::EncodeOptions::default(),
+        waraq_image_codecs::Format::Png,
+        &waraq_image_codecs::EncodeOptions::default(),
     )
     .unwrap();
     let mut d = Document::new(200.0, 100.0);
@@ -615,6 +615,6 @@ fn an_image_in_a_dwg_drawing_comes_in_as_in_its_dxf() {
     let o = DxfOptions { version: DxfVersion::R2000, region: d.artboards[0].rect, unit: Unit::Points, ..DxfOptions::default() };
     let out = crate::export(&d, &o).unwrap();
     crate::dwg::allow_in_process();
-    let dwg = craft_dwg::dxf_to_dwg_as(&out.bytes, "AC1018").unwrap();
+    let dwg = waraq_dwg::dxf_to_dwg_as(&out.bytes, "AC1018").unwrap();
     written_and_read(&dwg, &out.images[0].name);
 }

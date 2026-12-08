@@ -2,18 +2,18 @@
 //! undimmed, so the preview shows its true colors, and the wheel over it still scrolls the view.
 
 use serde_json::{Map, json};
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
-fn step(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui::Event>) {
+fn step(app: &mut VectorwaraqApp, ctx: &egui::Context, events: Vec<egui::Event>) {
     let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 850.0));
     crate::testing::app_frame(app, ctx, egui::RawInput { screen_rect: Some(screen), events, ..Default::default() });
 }
 
 /// A window on a drawing of two squares, both selected, after the frames that lay out its canvas.
-fn app() -> (VectorcraftApp, egui::Context) {
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+fn app() -> (VectorwaraqApp, egui::Context) {
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     let ctx = app.ui_ctx.clone().unwrap();
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     for x in [0, 200] {
@@ -27,7 +27,7 @@ fn app() -> (VectorcraftApp, egui::Context) {
 }
 
 /// Whether the wheel over the canvas scrolls the view while a dialog is open on top.
-fn wheel_scrolls_the_view(app: &mut VectorcraftApp, ctx: &egui::Context) -> bool {
+fn wheel_scrolls_the_view(app: &mut VectorwaraqApp, ctx: &egui::Context) -> bool {
     for _ in 0..3 {
         step(app, ctx, vec![]);
     }

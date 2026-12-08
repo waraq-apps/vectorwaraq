@@ -1,18 +1,18 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use craft::ui::dialog::HostedUnsavedChangesDialog;
-use craft::ui::shell::embed::{self, CloseDecision};
-use craft::ui::testing::Fixture;
+use waraq::ui::dialog::HostedUnsavedChangesDialog;
+use waraq::ui::shell::embed::{self, CloseDecision};
+use waraq::ui::testing::Fixture;
 use serde_json::json;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
-use crate::{Services, VectorcraftApp};
+use crate::{Services, VectorwaraqApp};
 
 /// An app with one Letter document open.
-fn app_with_a_document() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Services::default());
-    app.session.add_document(vectorcraft_doc::Document::new(612.0, 792.0), None);
+fn app_with_a_document() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Services::default());
+    app.session.add_document(vectorwaraq_doc::Document::new(612.0, 792.0), None);
     app.sync_views();
     app
 }
@@ -39,7 +39,7 @@ fn the_whole_window_shows_for_three_frames() {
 /// One frame in which the OS asks the root window to close: the app draws its pass, then the
 /// close path of `embed::logic` asks it what to do. Gives the decision the app made, `None` when
 /// the close path did not ask.
-fn close_frame(app: &mut VectorcraftApp, ctx: &egui::Context) -> Option<CloseDecision> {
+fn close_frame(app: &mut VectorwaraqApp, ctx: &egui::Context) -> Option<CloseDecision> {
     let mut raw = egui::RawInput::default();
     raw.viewports.entry(egui::ViewportId::ROOT).or_default().events.push(egui::ViewportEvent::Close);
     let mut decision = None;
@@ -58,7 +58,7 @@ fn close_frame(app: &mut VectorcraftApp, ctx: &egui::Context) -> Option<CloseDec
 
 /// Whether the window's dialog host shows the Unsaved Changes question.
 // PLAN: assumed shell-w15's `unsaved::close_all` opens `HostedUnsavedChangesDialog` itself on the window's host (the sheet's Tests row names it).
-fn asks_about_unsaved(app: &VectorcraftApp) -> bool {
+fn asks_about_unsaved(app: &VectorwaraqApp) -> bool {
     app.dialogs().is_some_and(|dialogs| dialogs.with(|host| host.get::<HostedUnsavedChangesDialog>().is_some()))
 }
 
@@ -83,9 +83,9 @@ fn the_close_caption_asks_about_unsaved_documents() {
 /// small sample shows its whole color.
 #[test]
 fn a_color_swatch_paints_a_square_well() {
-    use craft::theme::Srgba;
-    use craft::ui::choice::Swatch;
-    use craft::ui::contract::Show as _;
+    use waraq::theme::Srgba;
+    use waraq::ui::choice::Swatch;
+    use waraq::ui::contract::Show as _;
     let mut well = egui::Rect::NOTHING;
     let mut out = crate::testing::ui_context().run_ui(Default::default(), |ui| {
         well = Swatch::new("Color", Srgba::rgb(0.2, 0.6, 0.4)).show(ui).response.rect;
@@ -108,8 +108,8 @@ fn a_color_swatch_paints_a_square_well() {
 /// of a floating window.
 #[test]
 fn floating_groups_take_the_palette_frame() {
-    use craft::ui::docking::FloatingGroupLook;
-    use craft::ui::runtime::env::Env;
+    use waraq::ui::docking::FloatingGroupLook;
+    use waraq::ui::runtime::env::Env;
     let mut look = None;
     crate::testing::ui_context().run_ui(Default::default(), |ui| look = Some(Env::of(ui).get::<FloatingGroupLook>())).textures_delta.clear();
     assert_eq!(look, Some(FloatingGroupLook::Palette));

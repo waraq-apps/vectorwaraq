@@ -1,17 +1,17 @@
 use super::tests_support::*;
 use super::*;
-use craft::automation::actions::{Action, ActionList, ActionStep};
-use craft::quit::CloseAnswer;
-use craft::ui::dialog::{DialogHost, HostedUnsavedChangesDialog};
-use vectorcraft_engine::Session;
+use waraq::automation::actions::{Action, ActionList, ActionStep};
+use waraq::quit::CloseAnswer;
+use waraq::ui::dialog::{DialogHost, HostedUnsavedChangesDialog};
+use vectorwaraq_engine::Session;
 
 /// The list index of the first action of the first set: the action the fixtures build and these tests edit.
-pub(super) fn first_action(app: &VectorcraftApp) -> usize {
+pub(super) fn first_action(app: &VectorwaraqApp) -> usize {
     model::flat(&app.ui.actions, 0, 0).unwrap()
 }
 
 /// One host frame of the app's window, shown or occluded: the runtime's frame input, then `tick` and a UI pass.
-pub(super) fn host_frame(app: &mut VectorcraftApp, hidden: bool) {
+pub(super) fn host_frame(app: &mut VectorwaraqApp, hidden: bool) {
     let ctx = app.ui_ctx.clone().unwrap();
     let mut raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1200.0, 800.0))), ..Default::default() };
     if hidden {
@@ -22,7 +22,7 @@ pub(super) fn host_frame(app: &mut VectorcraftApp, hidden: bool) {
 
 /// Runs `act` on the window's dialog host, as automation's `ui.dialog.*` does, then the frame's dialog pump, which
 /// takes the answer. `act` returns whether the host took it.
-pub(super) fn on_host(app: &mut VectorcraftApp, act: impl FnOnce(&mut DialogHost, &egui::Context) -> bool) {
+pub(super) fn on_host(app: &mut VectorwaraqApp, act: impl FnOnce(&mut DialogHost, &egui::Context) -> bool) {
     let ctx = app.ui_ctx.clone().unwrap();
     assert!(app.dialogs().unwrap().with(|host| act(host, &ctx)), "the dialog host took it");
     crate::dialogs::host::pump(app, &ctx);
@@ -32,16 +32,16 @@ pub(super) fn on_host(app: &mut VectorcraftApp, act: impl FnOnce(&mut DialogHost
 /// step at a time, though the same command run by itself is refused.
 #[test]
 fn an_action_with_a_key_no_longer_read_still_plays() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     let id =
-        vectorcraft_doc::NodeId(app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap()["id"].as_u64().unwrap());
+        vectorwaraq_doc::NodeId(app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap()["id"].as_u64().unwrap());
     app.run("select.set", json!({"ids": [id.0]})).unwrap();
     let old = json!({"dx": 5, "dy": 0, "dyy": 1});
     assert!(app.run("object.move", old.clone()).is_err());
     app.ui.actions.replace(ActionList::new());
     push_set(&mut app, "Test", vec![action("Move", &[("object.move", old.clone()), ("object.move", old)])]);
-    let x = |app: &VectorcraftApp| app.session.active().unwrap().doc.node(id).unwrap().geometric_bounds().unwrap().x0;
+    let x = |app: &VectorwaraqApp| app.session.active().unwrap().doc.node(id).unwrap().geometric_bounds().unwrap().x0;
     let before = x(&app);
     play(&mut app, 0, 0).unwrap();
     assert!((x(&app) - before - 10.0).abs() < 1e-9, "both moves ran");
@@ -56,7 +56,7 @@ fn automatic_align_reaches_the_align_steps_of_a_recorded_batch_run() {
     let key = json!({"command": "object.align", "params": {"horizontal": "center", "to": "key", "artboard": 1}});
     let moved = json!({"command": "object.move", "params": {"dx": 5, "dy": 0}});
     let batch = json!({"commands": [key, moved], "label": "Center", "source": "datasets", "destination": "none"});
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.ui.actions.replace(ActionList::new());
     let mut aligned = action("Batch Center Auto", &[("action.batch", batch.clone())]);
     model::set_automatic_align_to(&mut aligned, true);
@@ -74,14 +74,14 @@ fn automatic_align_reaches_the_align_steps_of_a_recorded_batch_run() {
 /// recorded.
 #[test]
 fn actions_play_on_the_artboard_active_when_they_play() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "artboards": 3})).unwrap();
     let boards: Vec<_> = app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect).collect();
     let r = app.run("shape.rectangle", json!({"x": boards[1].x0 + 10.0, "y": boards[1].y0 + 15.0, "width": 20, "height": 20})).unwrap();
-    let rect = vectorcraft_doc::NodeId(r["id"].as_u64().unwrap());
-    let bounds = |app: &VectorcraftApp, ids: &[vectorcraft_doc::NodeId]| app.session.active().unwrap().doc.bounds_of(ids, false).unwrap();
+    let rect = vectorwaraq_doc::NodeId(r["id"].as_u64().unwrap());
+    let bounds = |app: &VectorwaraqApp, ids: &[vectorwaraq_doc::NodeId]| app.session.active().unwrap().doc.bounds_of(ids, false).unwrap();
     // Each recorded as the panel records an action, with artboard 0 active.
-    let record = |app: &mut VectorcraftApp, name: &str, id: &str, params: Value| {
+    let record = |app: &mut VectorwaraqApp, name: &str, id: &str, params: Value| {
         let start = app.session.journal.len();
         app.run(id, params).unwrap();
         let steps = app.session.journal_for_action(start).into_iter().map(ActionStep::from).collect();
@@ -99,11 +99,11 @@ fn actions_play_on_the_artboard_active_when_they_play() {
     app.run("select.set", json!({"ids": [rect.0]})).unwrap();
     play(&mut app, 0, align).unwrap();
     assert_eq!(bounds(&app, &[rect]).x0, boards[2].x0, "aligned to artboard 2, active when the action plays");
-    let ids: Vec<vectorcraft_doc::NodeId> = play(&mut app, 0, paste).unwrap()["results"][0]["ids"]
+    let ids: Vec<vectorwaraq_doc::NodeId> = play(&mut app, 0, paste).unwrap()["results"][0]["ids"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|v| vectorcraft_doc::NodeId(v.as_u64().unwrap()))
+        .map(|v| vectorwaraq_doc::NodeId(v.as_u64().unwrap()))
         .collect();
     let b = bounds(&app, &ids);
     assert_eq!((b.x0, b.y0), (boards[2].x0 + 10.0, boards[2].y0 + 15.0), "pasted onto artboard 2, where it was on artboard 1");
@@ -118,22 +118,22 @@ fn actions_play_on_the_artboard_active_when_they_play() {
 /// the artboard active when they play, not on the one active when they were recorded.
 #[test]
 fn distribute_actions_play_on_the_artboard_active_when_they_play() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "artboards": 3})).unwrap();
     let boards: Vec<_> = app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect).collect();
     // The rectangles are 20, 40 and 20 pt wide, and they are on artboard 1.
-    let ids: Vec<vectorcraft_doc::NodeId> = [(10.0, 20.0), (50.0, 40.0), (120.0, 20.0)]
+    let ids: Vec<vectorwaraq_doc::NodeId> = [(10.0, 20.0), (50.0, 40.0), (120.0, 20.0)]
         .into_iter()
         .map(|(x, w)| {
             let r = app.run("shape.rectangle", json!({"x": boards[1].x0 + x, "y": boards[1].y0 + 15.0, "width": w, "height": 20})).unwrap();
-            vectorcraft_doc::NodeId(r["id"].as_u64().unwrap())
+            vectorwaraq_doc::NodeId(r["id"].as_u64().unwrap())
         })
         .collect();
     app.run("select.set", json!({"ids": ids.iter().map(|id| id.0).collect::<Vec<_>>()})).unwrap();
     let lefts =
-        |app: &VectorcraftApp| ids.iter().map(|id| app.session.active().unwrap().doc.bounds_of(&[*id], false).unwrap().x0).collect::<Vec<_>>();
+        |app: &VectorwaraqApp| ids.iter().map(|id| app.session.active().unwrap().doc.bounds_of(&[*id], false).unwrap().x0).collect::<Vec<_>>();
     // Each step is recorded as the panel records an action, while artboard 0 is active.
-    let record = |app: &mut VectorcraftApp, name: &str, id: &str, params: Value| {
+    let record = |app: &mut VectorwaraqApp, name: &str, id: &str, params: Value| {
         let start = app.session.journal.len();
         app.run(id, params).unwrap();
         let steps = app.session.journal_for_action(start).into_iter().map(ActionStep::from).collect();
@@ -159,10 +159,10 @@ fn distribute_actions_play_on_the_artboard_active_when_they_play() {
 /// the batch too. An excluded step with an unknown command does not stop it.
 #[test]
 fn an_action_with_an_unknown_command_does_not_play() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     let id =
-        vectorcraft_doc::NodeId(app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap()["id"].as_u64().unwrap());
+        vectorwaraq_doc::NodeId(app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap()["id"].as_u64().unwrap());
     app.run("select.set", json!({"ids": [id.0]})).unwrap();
     let step = || ("object.move", json!({"dx": 5, "dy": 0}));
     let inner = json!({"commands": [{"command": "object.move", "params": {"dx": 5, "dy": 0}}, {"command": "example.unknown.inner"}]});
@@ -172,7 +172,7 @@ fn an_action_with_an_unknown_command_does_not_play() {
         "Test",
         vec![action("Move", &[step(), ("example.unknown.finish", json!({})), step()]), action("Batch", &[step(), ("command.batch", inner)])],
     );
-    let x = |app: &VectorcraftApp| app.session.active().unwrap().doc.node(id).unwrap().geometric_bounds().unwrap().x0;
+    let x = |app: &VectorwaraqApp| app.session.active().unwrap().doc.node(id).unwrap().geometric_bounds().unwrap().x0;
     let before = x(&app);
     for speed in [PlaybackSpeed::Accelerated, PlaybackSpeed::Step] {
         app.ui.action_playback.speed = speed;
@@ -199,7 +199,7 @@ fn play_action_by_name_finds_the_action_and_the_set_narrows_it() {
     let far = action("Nudge Far", &[("object.move", json!({"dx": 5, "dy": 0}))]);
     app.ui.actions.push(Action { set: Some("Other".into()), ..far }).unwrap();
     let id = app.session.active().unwrap().selection.objects.clone();
-    let x = |app: &VectorcraftApp| app.session.active().unwrap().doc.bounds_of(&id, false).unwrap().x0;
+    let x = |app: &VectorwaraqApp| app.session.active().unwrap().doc.bounds_of(&id, false).unwrap().x0;
     let before = x(&app);
     assert_eq!(app.run(PLAY_ACTION, json!({"action": "Nope"})).unwrap_err(), "no such action");
     assert_eq!(app.run(PLAY_ACTION, json!({"action": "Nudge", "set": "Other"})).unwrap_err(), "no such action", "Nudge is in Mine");
@@ -214,7 +214,7 @@ fn play_action_by_name_finds_the_action_and_the_set_narrows_it() {
 }
 
 /// Draws frames until the playback in progress ends (at most 20).
-fn play_out(app: &mut VectorcraftApp) {
+fn play_out(app: &mut VectorwaraqApp) {
     for _ in 0..20 {
         if app.ui.action_playing.is_none() {
             return;
@@ -226,7 +226,7 @@ fn play_out(app: &mut VectorcraftApp) {
 
 #[test]
 fn playback_options_sets_each_speed_and_refuses_bad_values() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     assert_eq!(app.ui.action_playback, PlaybackOptions { speed: PlaybackSpeed::Accelerated, seconds: 1 }, "Accelerated is the default");
     assert_eq!(app.run(PLAYBACK_OPTIONS, json!({"speed": "step"})).unwrap(), json!({"speed": "step", "seconds": 1}));
     assert_eq!(app.run(PLAYBACK_OPTIONS, json!({"speed": "pause", "seconds": 2})).unwrap(), json!({"speed": "pause", "seconds": 2}));
@@ -385,17 +385,17 @@ fn stop_ends_a_paced_playback_and_another_action_waits_for_it() {
 #[test]
 fn control_requests_come_before_the_step_that_is_due() {
     // One host iteration's `tick` at `now`.
-    let tick = |app: &mut VectorcraftApp, now: f64| {
+    let tick = |app: &mut VectorwaraqApp, now: f64| {
         let ctx = app.ui_ctx.clone().unwrap();
         app.now_override = Some(now);
-        craft::ui::shell::embed::before_input(&ctx, |out| app.frame_input(out));
+        waraq::ui::shell::embed::before_input(&ctx, |out| app.frame_input(out));
         let mut out = ctx.run_ui(egui::RawInput::default(), |ui| app.tick(ui.ctx()));
         out.textures_delta.clear();
     };
     // The same, with `method` and `params` queued on the control channel → its reply.
     let iteration =
-        |app: &mut VectorcraftApp, tx: &std::sync::mpsc::Sender<craft::automation::ControlRequest>, now: f64, method: &str, params: Value| {
-            let (req, reply) = craft::automation::ControlRequest::new(method, params);
+        |app: &mut VectorwaraqApp, tx: &std::sync::mpsc::Sender<waraq::automation::ControlRequest>, now: f64, method: &str, params: Value| {
+            let (req, reply) = waraq::automation::ControlRequest::new(method, params);
             tx.send(req).unwrap();
             tick(app, now);
             reply.try_recv().unwrap()
@@ -504,7 +504,7 @@ fn a_paced_playback_ends_when_another_document_becomes_active() {
 fn closing_the_playing_document_ends_a_paced_playback() {
     let stopped = "the action stopped playing: its document is no longer active";
     // File › Close with `p`, answering Don't Save for the modified document.
-    let close = |app: &mut VectorcraftApp, p: Value| {
+    let close = |app: &mut VectorwaraqApp, p: Value| {
         assert_eq!(app.run("file.close", p).unwrap(), json!({"pending": crate::unsaved::KIND}));
         on_host(app, |host, ctx| {
             host.get_mut::<HostedUnsavedChangesDialog>().unwrap().set_answer(CloseAnswer::DontSave);
@@ -620,7 +620,7 @@ fn an_error_after_a_view_item_names_the_step_in_the_action() {
 /// A View menu step that fails is named by its place in the action, excluded steps counted.
 #[test]
 fn a_failing_view_item_names_the_step_in_the_action() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     let mut outline = action("Outline", &[("object.move", json!({"dx": 1, "dy": 0})), ("view.outline", json!({}))]);
     outline.disabled.insert(0);
     app.ui.actions.replace(ActionList::new());
@@ -643,7 +643,7 @@ fn an_error_counts_excluded_steps() {
 /// step `script.run`'s `actions` cannot hold is left out, and a caller's own list is kept.
 #[test]
 fn a_script_plays_the_panels_actions() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     let rect = |x: i64| ("shape.rectangle", json!({"x": x, "y": 10, "width": 10, "height": 10}));
     let bad = json!({"command": "object.move", "params": {"ids": [999_999], "dx": 1, "dy": 1}});
@@ -657,7 +657,7 @@ fn a_script_plays_the_panels_actions() {
     let draw = model::members(&app.ui.actions, "Mine")[0];
     app.ui.actions.set_step(draw, 1, false).unwrap();
     let objects =
-        |app: &VectorcraftApp| app.session.active().map_or(0, |d| d.doc.layers.iter().map(|l| l.children().map_or(0, Vec::len)).sum::<usize>());
+        |app: &VectorwaraqApp| app.session.active().map_or(0, |d| d.doc.layers.iter().map(|l| l.children().map_or(0, Vec::len)).sum::<usize>());
     let undo = app.session.active().map_or(0, |d| d.history.undo.len());
     app.session.script_frames = false;
     let source = "app.doScript('Draw', 'Mine'); try { app.doScript('Odd', 'Mine'); } catch (e) { vc.log(e.message); }";
@@ -680,7 +680,7 @@ fn a_script_plays_the_panels_actions() {
 /// panel's actions too, as File › Scripts runs a script with Run Startup Scripts on.
 #[test]
 fn the_script_after_the_startup_scripts_plays_the_panels_actions() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     push_set(&mut app, "Mine", vec![action("Draw", &[("shape.rectangle", json!({"x": 0, "y": 10, "width": 10, "height": 10}))])]);
     app.session.script_frames = false;
@@ -693,7 +693,7 @@ fn the_script_after_the_startup_scripts_plays_the_panels_actions() {
 /// playback does: Align to Artboard in a recorded batch, and Fit to Selected Art.
 #[test]
 fn a_script_plays_the_actions_on_the_active_artboard() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 100, "height": 100, "units": "Points", "artboards": 2})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 30})).unwrap()["id"].as_u64().unwrap();
     app.run("paint.setStroke", json!({"none": true})).unwrap();
@@ -701,13 +701,13 @@ fn a_script_plays_the_actions_on_the_active_artboard() {
     let align = json!({"command": "object.align", "params": {"horizontal": "left", "to": "artboard"}});
     let batch = json!({"commands": [align]});
     push_set(&mut app, "Mine", vec![action("Align", &[("command.batch", batch)]), action("Fit", &[("artboard.fitToSelection", json!({}))])]);
-    let boards = |app: &VectorcraftApp| app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect).collect::<Vec<_>>();
+    let boards = |app: &VectorwaraqApp| app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect).collect::<Vec<_>>();
     let was = boards(&app);
     app.view_mut().unwrap().artboard = 1;
     app.session.script_frames = false;
     let source = "app.doScript('Align', 'Mine'); app.doScript('Fit', 'Mine');";
     app.run("script.run", json!({"source": source, "name": "t.js"})).unwrap();
-    let art = app.session.active().unwrap().doc.bounds_of(&[vectorcraft_doc::NodeId(id)], false).unwrap();
+    let art = app.session.active().unwrap().doc.bounds_of(&[vectorwaraq_doc::NodeId(id)], false).unwrap();
     assert_eq!(art.x0, was[1].x0, "aligned to artboard 2, the active one");
     assert_eq!(boards(&app), [was[0], art], "Fit to Selected Art resizes artboard 2 and leaves artboard 1");
 }
@@ -824,7 +824,7 @@ fn a_select_path_step_plays_step_by_step_and_a_changed_path_ends_the_playback() 
     play(&mut app, 0, 0).unwrap();
     play_out(&mut app);
     assert!(app.ui.status.contains("is not the stored path"), "{}", app.ui.status);
-    assert_eq!(app.session.active().unwrap().selection.objects, [vectorcraft_doc::NodeId(second)], "the selection stays as it was");
+    assert_eq!(app.session.active().unwrap().selection.objects, [vectorwaraq_doc::NodeId(second)], "the selection stays as it was");
     assert_eq!((left_of(&app, second), x(&app)), (112.0, 4.0), "the step before it ran, the one after it did not");
 }
 

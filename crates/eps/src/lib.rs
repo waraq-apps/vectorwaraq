@@ -60,8 +60,8 @@ pub use import::{
 pub use legacy_ai::{HiddenObjects, LegacyAiOptions, LegacyAiOutput, export_legacy_ai, writes_image_mask};
 pub use print::{PrintFonts, PrintJob, PrintPage, print};
 
-use vectorcraft_doc::Document;
-use vectorcraft_geom::{Point, Rect};
+use vectorwaraq_doc::Document;
+use vectorwaraq_geom::{Point, Rect};
 
 #[cfg(any(test, feature = "work-count"))]
 std::thread_local! {
@@ -249,9 +249,9 @@ pub fn export(doc: &Document, opts: &EpsOptions, preview: Option<&Raster>, thumb
         return Err("the export region is not finite".into());
     }
     // Type in the document's composite fonts is drawn in them, whether or not an app has the document open.
-    let _lent = vectorcraft_text::FontDb::global().lend_composite_fonts(&doc.composite_fonts);
-    let layers = vectorcraft_effects::WrittenLayers { hidden: false, non_printing: true, hidden_objects: false };
-    let baked = vectorcraft_effects::bake_document_placing_symbols(doc, true, layers);
+    let _lent = vectorwaraq_text::FontDb::global().lend_composite_fonts(&doc.composite_fonts);
+    let layers = vectorwaraq_effects::WrittenLayers { hidden: false, non_printing: true, hidden_objects: false };
+    let baked = vectorwaraq_effects::bake_document_placing_symbols(doc, true, layers);
     let doc = baked.as_ref().unwrap_or(doc);
     let page = scene::Scene::new(doc, opts).run();
     let mut setting_notes = vec![];
@@ -277,10 +277,10 @@ pub fn export(doc: &Document, opts: &EpsOptions, preview: Option<&Raster>, thumb
     Ok(EpsOutput { bytes, warnings: page.warnings, setting_notes })
 }
 
-/// Comment lines that start a data section the file carries (`%VectorCraft_BeginData: <name>`)
+/// Comment lines that start a data section the file carries (`%VectorWaraq_BeginData: <name>`)
 /// and end it; between them, ASCII85 lines after `% `.
-const BEGIN_DATA: &str = "%VectorCraft_BeginData: ";
-const END_DATA: &str = "%VectorCraft_EndData";
+const BEGIN_DATA: &str = "%VectorWaraq_BeginData: ";
+const END_DATA: &str = "%VectorWaraq_EndData";
 /// The data sections.
 const NATIVE: &str = "native";
 const THUMBNAIL: &str = "thumbnail";
@@ -291,10 +291,10 @@ const MAX_NATIVE: u64 = 1 << 30;
 /// language level, data, and the spot colours `custom` with their CMYK equivalents.
 pub(crate) fn comments(s: &mut String, title: &str, created: Option<i64>, level: Level, custom: &[(String, [f32; 4])]) {
     use std::fmt::Write;
-    let _ = writeln!(s, "%%Creator: VectorCraft {}", env!("CARGO_PKG_VERSION"));
+    let _ = writeln!(s, "%%Creator: VectorWaraq {}", env!("CARGO_PKG_VERSION"));
     let _ = writeln!(s, "%%Title: {}", ps::string(title));
     if let Some(t) = created {
-        let [y, mo, d, h, mi, se] = vectorcraft_doc::metadata::civil(t);
+        let [y, mo, d, h, mi, se] = vectorwaraq_doc::metadata::civil(t);
         let _ = writeln!(s, "%%CreationDate: ({y:04}-{mo:02}-{d:02} {h:02}:{mi:02}:{se:02} UTC)");
     }
     let _ = writeln!(s, "%%LanguageLevel: {}", level.id());
@@ -373,23 +373,23 @@ fn read_data(ps: &[u8], name: &str) -> Option<Vec<u8>> {
     None
 }
 
-pub use craft_eps::{DOS_HEADER, DOS_MAGIC, Sections, is_eps};
+pub use waraq_eps::{DOS_HEADER, DOS_MAGIC, Sections, is_eps};
 
 /// `ps` behind a binary header, followed by the TIFF preview `tiff`.
 fn dos_eps(ps: &[u8], tiff: &[u8]) -> Result<Vec<u8>, String> {
-    craft_eps::wrap(ps, Some(tiff), None).map_err(|e| e.to_string())
+    waraq_eps::wrap(ps, Some(tiff), None).map_err(|e| e.to_string())
 }
 
 /// The sections of an EPS file: its PostScript and its TIFF preview (binary header), or the whole
 /// file as PostScript. `None` when a binary header points outside the file.
 pub fn sections(bytes: &[u8]) -> Option<(&[u8], Option<&[u8]>)> {
-    let s = craft_eps::sections(bytes).ok()?;
+    let s = waraq_eps::sections(bytes).ok()?;
     Some((s.postscript, s.tiff))
 }
 
 /// The Windows metafile preview behind an EPS file's binary header, if it has one.
 pub fn metafile_preview(bytes: &[u8]) -> Option<&[u8]> {
-    craft_eps::sections(bytes).ok()?.metafile
+    waraq_eps::sections(bytes).ok()?.metafile
 }
 
 /// The native document an EPS file written by [`export`] carries, if any.

@@ -21,9 +21,9 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use vectorcraft_doc::color::Paint;
-use vectorcraft_doc::{Appearance, AppearanceItem, Document, Effect, FillLayer, Knockout, Node, NodeKind, StrokeLayer};
-use vectorcraft_geom::{Affine, FillRule, PathData, Rect, Vec2};
+use vectorwaraq_doc::color::Paint;
+use vectorwaraq_doc::{Appearance, AppearanceItem, Document, Effect, FillLayer, Knockout, Node, NodeKind, StrokeLayer};
+use vectorwaraq_geom::{Affine, FillRule, PathData, Rect, Vec2};
 
 use crate::distort::{transform_move, transform_offsets};
 use crate::group::{has_own_paint, paints};
@@ -36,7 +36,7 @@ use crate::{
     has_instance_row_raster, has_item_geometry, has_pathfinder, is_pathfinder, merged_params, needs_outline, reshape,
 };
 
-pub(crate) fn item_effects(item: &AppearanceItem) -> &[vectorcraft_doc::Effect] {
+pub(crate) fn item_effects(item: &AppearanceItem) -> &[vectorwaraq_doc::Effect] {
     match item {
         AppearanceItem::Fill(f) => &f.effects,
         AppearanceItem::Stroke(s) => &s.effects,
@@ -78,7 +78,7 @@ fn geometry(n: &Node) -> Option<(PathData, FillRule)> {
 
 /// `path` with the geometry effects of `effects` applied, and how gradients follow them
 /// ([`crate::Carry`]).
-pub(crate) fn apply(effects: &[vectorcraft_doc::Effect], path: &PathData, ctx: &GeomContext) -> (PathData, crate::Carry) {
+pub(crate) fn apply(effects: &[vectorwaraq_doc::Effect], path: &PathData, ctx: &GeomContext) -> (PathData, crate::Carry) {
     if !has_geometry(effects) || path.is_empty() {
         return (path.clone(), crate::Carry::default());
     }
@@ -159,11 +159,11 @@ struct Placing {
     /// ([`Document::place_symbol_art_unclipped`]).
     clip_slices: bool,
     /// Most objects the baked art of all placed instances may hold together:
-    /// [`vectorcraft_doc::MAX_SYMBOL_NODES`] for an export.
+    /// [`vectorwaraq_doc::MAX_SYMBOL_NODES`] for an export.
     most_nodes: u64,
     /// How deep the document's symbols and patterns draw, for the instances and pattern paints
     /// left in placed art.
-    heights: vectorcraft_doc::depth::DrawnHeights,
+    heights: vectorwaraq_doc::depth::DrawnHeights,
     /// The hidden layers and layers that do not print that the export writes.
     layers: WrittenLayers,
 }
@@ -198,14 +198,14 @@ fn unwritten(n: &Node) -> bool {
 /// instances left as they are holds `dropped` ([`DROPPED_NODES`])? `Some` with the
 /// objects placed then, when its objects (opacity masks' art included) fit with those within
 /// [`Placing::most_nodes`] and nothing in it, the symbols and patterns it uses included, draws
-/// deeper than [`vectorcraft_doc::depth::MAX_DRAWN_DEPTH`].
+/// deeper than [`vectorwaraq_doc::depth::MAX_DRAWN_DEPTH`].
 fn placed_fits(baked: &Node, spent: u64, dropped: u64) -> Option<u64> {
     PLACING.with(|p| {
         let p = p.borrow();
         let p = p.as_ref()?;
         let spent = spent.saturating_add(baked.count_with_masks() as u64);
         let deepest = p.heights.deepest(baked, LEVEL.with(|c| c.get()));
-        (spent.saturating_add(dropped) <= p.most_nodes && deepest <= vectorcraft_doc::depth::MAX_DRAWN_DEPTH).then_some(spent)
+        (spent.saturating_add(dropped) <= p.most_nodes && deepest <= vectorwaraq_doc::depth::MAX_DRAWN_DEPTH).then_some(spent)
     })
 }
 
@@ -271,12 +271,12 @@ fn placed_symbol_in(n: &Node, own_mask: bool) -> bool {
 
 /// Symbol instance `n`, while [`bake_document_placing_symbols`] bakes and its symbol is one it
 /// places, as the art it draws: the symbol's art with the instance's own appearance changes and
-/// its stain ([`vectorcraft_doc::symbol_overrides::instance_art`]), placed by the instance as the exporters
+/// its stain ([`vectorwaraq_doc::symbol_overrides::instance_art`]), placed by the instance as the exporters
 /// place it, in a group with the instance's id, name, visibility, transparency, opacity mask,
 /// raster effects and attributes (its URL among them). The art is placed before its effects are baked, as the canvas draws it, so an
 /// instance that scales its art does not scale what its effects do. `None` for other objects,
 /// for instances the export does not write ([`unwritten`], hidden or inside such an object), for
-/// instances nested [`vectorcraft_doc::depth::MAX_DEPTH`] deep in such art, and when the art
+/// instances nested [`vectorwaraq_doc::depth::MAX_DEPTH`] deep in such art, and when the art
 /// as placed, before its effects are baked, would already take the art placed for the export,
 /// with the art baked for instances left as they are ([`DROPPED_NODES`]), past
 /// [`Placing::most_nodes`]; those instances stay as they are. `Some` with the objects in the art
@@ -285,11 +285,11 @@ fn placed_symbol_in(n: &Node, own_mask: bool) -> bool {
 fn placed_symbol_art(d: &Document, n: &Node) -> Option<(Node, u64)> {
     let NodeKind::SymbolInstance { symbol, xf } = &n.kind else { return None };
     let (clip, most_nodes) = PLACING.with(|p| p.borrow().as_ref().filter(|p| p.symbols.contains(symbol)).map(|p| (p.clip_slices, p.most_nodes)))?;
-    if INSTANCE_DEPTH.with(|c| c.get()) >= vectorcraft_doc::depth::MAX_DEPTH || UNWRITTEN.with(|c| c.get()) || unwritten(n) {
+    if INSTANCE_DEPTH.with(|c| c.get()) >= vectorwaraq_doc::depth::MAX_DEPTH || UNWRITTEN.with(|c| c.get()) || unwritten(n) {
         return None;
     }
     let sym = d.symbols.iter().find(|s| s.name == *symbol)?;
-    let art = vectorcraft_doc::symbol_overrides::instance_art(&sym.art, n);
+    let art = vectorwaraq_doc::symbol_overrides::instance_art(&sym.art, n);
     let most = match d.symbol_slice_map(symbol, *xf) {
         Some(m) if clip => m.most_placed(&art, d),
         Some(m) => m.most_placed_unclipped(&art, d),
@@ -337,7 +337,7 @@ fn bake_object(d: &mut Document, n: &Node) -> Option<Node> {
     // A cancelled export leaves the rest of the document as it is: the caller drops the result.
     // A ruler guide draws nothing and stays as it is, last in its layer.
     // An object whose own mask's art alone holds placed instances stays as it is here.
-    if n.is_ruler_guide() || !(needs_bake(n) || placed_symbol_in(n, false)) || vectorcraft_doc::cancel::is_cancelled() {
+    if n.is_ruler_guide() || !(needs_bake(n) || placed_symbol_in(n, false)) || vectorwaraq_doc::cancel::is_cancelled() {
         return None;
     }
     // Colour adjustments: the object recoloured (inside it too), then baked as it is.
@@ -372,7 +372,7 @@ fn bake_object(d: &mut Document, n: &Node) -> Option<Node> {
         // by its fill.
         let symbol = match &n.kind {
             NodeKind::SymbolInstance { symbol, .. } => {
-                d.symbols.iter().find(|s| s.name == *symbol).map(|s| vectorcraft_doc::symbol_overrides::instance_art(&s.art, n))
+                d.symbols.iter().find(|s| s.name == *symbol).map(|s| vectorwaraq_doc::symbol_overrides::instance_art(&s.art, n))
             }
             _ => None,
         };
@@ -390,7 +390,7 @@ fn bake_object(d: &mut Document, n: &Node) -> Option<Node> {
             let count = symbol.as_ref().map_or(0, |a| a.count() as u64);
             let spent = before.saturating_add(count);
             let dropped = NESTED_DROPPED.with(|c| c.get());
-            if INSTANCE_DEPTH.with(|c| c.get()) >= vectorcraft_doc::depth::MAX_DEPTH || spent.saturating_add(dropped) > crate::SYMBOL_ART_MAX_NODES {
+            if INSTANCE_DEPTH.with(|c| c.get()) >= vectorwaraq_doc::depth::MAX_DEPTH || spent.saturating_add(dropped) > crate::SYMBOL_ART_MAX_NODES {
                 return None;
             }
             NESTED_NODES.with(|c| c.set(spent));
@@ -566,7 +566,7 @@ fn bake_pieces(d: &mut Document, mut m: Node) -> Node {
 
 /// Give `n` and its descendants a new id wherever one was already `seen` (the pieces evaluated art
 /// copies from its source keep ids of their own).
-pub fn fresh_ids(d: &mut Document, n: &mut Node, seen: &mut std::collections::HashSet<vectorcraft_doc::NodeId>) {
+pub fn fresh_ids(d: &mut Document, n: &mut Node, seen: &mut std::collections::HashSet<vectorwaraq_doc::NodeId>) {
     if !seen.insert(n.id) {
         n.id = d.alloc_id();
         seen.insert(n.id);
@@ -623,7 +623,7 @@ fn moved_type(n: &Node, moves: &[serde_json::Value]) -> Option<Vec<Node>> {
     let dots = t
         .runs
         .iter()
-        .any(|r| r.style.appearance().painted_strokes().any(|s| matches!(s.cap, vectorcraft_doc::LineCap::Round | vectorcraft_doc::LineCap::Square)));
+        .any(|r| r.style.appearance().painted_strokes().any(|s| matches!(s.cap, vectorwaraq_doc::LineCap::Round | vectorwaraq_doc::LineCap::Square)));
     let ink = outline.drawn_bounds(dots)?;
     let offsets = transform_offsets(moves, &outline)?;
     if offsets.len() > MAX_TYPE_COPIES {
@@ -1062,7 +1062,7 @@ pub fn bake_document(doc: &Document) -> Option<Document> {
 /// `layers` leaves out, with what is in them) stay as they are. The symbols' own art is left as
 /// it is.
 pub fn bake_document_placing_symbols(doc: &Document, clip_slices: bool, layers: WrittenLayers) -> Option<Document> {
-    bake(doc, Some((clip_slices, vectorcraft_doc::MAX_SYMBOL_NODES, layers)))
+    bake(doc, Some((clip_slices, vectorwaraq_doc::MAX_SYMBOL_NODES, layers)))
 }
 
 /// Restores what [`bake`] changes in the thread's baking state when it ends.
@@ -1089,7 +1089,7 @@ fn bake(doc: &Document, placing: Option<(bool, u64, WrittenLayers)>) -> Option<D
             symbols,
             clip_slices,
             most_nodes,
-            heights: vectorcraft_doc::depth::DrawnHeights::of(&placed),
+            heights: vectorwaraq_doc::depth::DrawnHeights::of(&placed),
             layers,
         });
     // A bake inside another one (of art an effect makes) places symbols only when it asks to.

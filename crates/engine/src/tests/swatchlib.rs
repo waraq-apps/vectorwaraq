@@ -2,7 +2,7 @@
 //! and Default Swatches.
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
+use vectorwaraq_color::{Color, Paint};
 
 use crate::*;
 
@@ -16,7 +16,7 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
     s.execute(id, &p).unwrap_or_else(|e| panic!("{id} {p}: {e}"))
 }
 
-fn doc(s: &Session) -> &vectorcraft_doc::Document {
+fn doc(s: &Session) -> &vectorwaraq_doc::Document {
     &s.doc().unwrap().doc
 }
 
@@ -91,14 +91,14 @@ fn add_with_apply_paints_the_selection_in_the_same_undo_step() {
     let before = undo_len(&s);
     let r = run(&mut s, "swatch.library.add", json!({"library": "web-safe-216", "names": ["#FF6600"], "apply": "fill"}));
     assert_eq!((r["added"].clone(), r["applied"].clone()), (json!(["#FF6600"]), json!("#FF6600")));
-    let fill = doc(&s).node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap().appearance.fill_paint();
+    let fill = doc(&s).node(vectorwaraq_doc::NodeId(id.as_u64().unwrap())).unwrap().appearance.fill_paint();
     assert_eq!(fill.color().map(|c| c.to_hex()), Some("#ff6600".into()));
     assert_eq!(undo_len(&s), before + 1, "added and applied as one step");
     run(&mut s, "edit.undo", json!({}));
     assert!(doc(&s).swatch("#FF6600").is_none());
     // A gradient swatch applied to the stroke; an existing swatch is applied without an add.
     run(&mut s, "swatch.library.add", json!({"library": "metallic-gradients", "names": ["Gold"], "apply": "stroke"}));
-    let n = doc(&s).node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap();
+    let n = doc(&s).node(vectorwaraq_doc::NodeId(id.as_u64().unwrap())).unwrap();
     assert!(matches!(n.appearance.stroke_paint(), Paint::Gradient(_)));
     let r = run(&mut s, "swatch.library.add", json!({"library": "metallic-gradients", "names": ["Gold"], "apply": "fill"}));
     assert_eq!((r["added"].clone(), r["applied"].clone()), (json!([]), json!("Gold")));
@@ -125,14 +125,14 @@ fn reset_defaults_restores_missing_swatches_or_replaces_them() {
     run(&mut s, "swatch.resetDefaults", json!({"replace": true}));
     let d = doc(&s);
     assert_eq!(d.swatches_iter().map(|w| w.name.clone()).collect::<Vec<_>>(), defaults);
-    let fill = d.node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap().appearance.fill_paint();
+    let fill = d.node(vectorwaraq_doc::NodeId(id.as_u64().unwrap())).unwrap().appearance.fill_paint();
     assert_eq!(fill, Paint::solid(Color::from_hex("#abcdef").unwrap()));
     assert_eq!(s.paint.fill, Paint::solid(Color::from_hex("#abcdef").unwrap()), "the default fill is unlinked too");
 }
 
 /// A fresh scratch folder for one test, removed when the returned value is dropped.
-fn temp_dir(name: &str) -> vectorcraft_testkit::TempDir {
-    vectorcraft_testkit::TempDir::new(&format!("swatchlib-{name}"))
+fn temp_dir(name: &str) -> vectorwaraq_testkit::TempDir {
+    vectorwaraq_testkit::TempDir::new(&format!("swatchlib-{name}"))
 }
 
 #[test]
@@ -324,7 +324,7 @@ fn another_documents_swatches_load_as_a_library() {
     let mut s = session();
     run(&mut s, "swatch.new", json!({"name": "Signal", "color": "#ff3300"}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let r = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Poster.vectorcraft"}));
+    let r = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Poster.vectorwaraq"}));
     assert_eq!(r["name"], "Poster");
     let (_, lib) = cmd::swatchlib::library(&s, r["library"].as_str().unwrap()).unwrap();
     assert!(lib.swatch("Signal").is_some() && lib.swatch("[None]").is_none());
@@ -337,27 +337,27 @@ fn another_documents_swatches_load_as_a_library() {
 #[test]
 fn another_documents_pattern_swatches_of_one_pattern_add_as_separate_swatches() {
     use std::sync::Arc;
-    let turned = vectorcraft_geom::Affine::rotate(0.5);
+    let turned = vectorwaraq_geom::Affine::rotate(0.5);
     let mut s = session();
     s.edit("Pattern", |d, _| {
-        let path = vectorcraft_geom::shapes::ellipse(vectorcraft_geom::Rect::new(0.0, 0.0, 4.0, 4.0));
-        let dot = vectorcraft_doc::Node::path(d.alloc_id(), path, vectorcraft_doc::Appearance::default_art());
-        let tile = vectorcraft_geom::Rect::new(0.0, 0.0, 8.0, 8.0);
-        d.patterns.push(vectorcraft_doc::PatternDef { tile, ..vectorcraft_doc::PatternDef::new("Dots", vec![Arc::new(dot)]) });
-        let swatch = |name: &str, xf| vectorcraft_color::Swatch {
+        let path = vectorwaraq_geom::shapes::ellipse(vectorwaraq_geom::Rect::new(0.0, 0.0, 4.0, 4.0));
+        let dot = vectorwaraq_doc::Node::path(d.alloc_id(), path, vectorwaraq_doc::Appearance::default_art());
+        let tile = vectorwaraq_geom::Rect::new(0.0, 0.0, 8.0, 8.0);
+        d.patterns.push(vectorwaraq_doc::PatternDef { tile, ..vectorwaraq_doc::PatternDef::new("Dots", vec![Arc::new(dot)]) });
+        let swatch = |name: &str, xf| vectorwaraq_color::Swatch {
             name: name.into(),
             paint: Paint::Pattern { pattern: "Dots".into(), xf },
             global: false,
             spot: false,
         };
-        d.swatches.push(swatch("Tiles", vectorcraft_geom::Affine::IDENTITY));
-        d.swatches.push(swatch("More tiles", vectorcraft_geom::Affine::IDENTITY));
+        d.swatches.push(swatch("Tiles", vectorwaraq_geom::Affine::IDENTITY));
+        d.swatches.push(swatch("More tiles", vectorwaraq_geom::Affine::IDENTITY));
         d.swatches.push(swatch("Turned tiles", turned));
         Ok(())
     })
     .unwrap();
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Dots.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Dots.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     let r = run(&mut s, "swatch.library.add", json!({"library": id, "names": ["Tiles", "More tiles", "Turned tiles"]}));
     assert_eq!(r["added"], json!(["Tiles", "More tiles", "Turned tiles"]), "{r}");
@@ -367,7 +367,7 @@ fn another_documents_pattern_swatches_of_one_pattern_add_as_separate_swatches() 
         Some(Paint::Pattern { pattern, xf }) if pattern == "Dots" => Some(*xf),
         _ => None,
     };
-    assert_eq!((xf("Tiles"), xf("Turned tiles")), (Some(vectorcraft_geom::Affine::IDENTITY), Some(turned)));
+    assert_eq!((xf("Tiles"), xf("Turned tiles")), (Some(vectorwaraq_geom::Affine::IDENTITY), Some(turned)));
     let again = run(&mut s, "swatch.library.add", json!({"library": id}));
     assert_eq!(again["added"], json!([]), "{again}");
 }
@@ -380,19 +380,19 @@ fn a_pattern_swatch_named_after_its_pattern_reuses_one_added_in_the_same_call() 
     use std::sync::Arc;
     let mut s = session();
     s.edit("Pattern", |d, _| {
-        let path = vectorcraft_geom::shapes::ellipse(vectorcraft_geom::Rect::new(0.0, 0.0, 4.0, 4.0));
-        let dot = vectorcraft_doc::Node::path(d.alloc_id(), path, vectorcraft_doc::Appearance::default_art());
-        let tile = vectorcraft_geom::Rect::new(0.0, 0.0, 8.0, 8.0);
-        d.patterns.push(vectorcraft_doc::PatternDef { tile, ..vectorcraft_doc::PatternDef::new("Dots", vec![Arc::new(dot)]) });
+        let path = vectorwaraq_geom::shapes::ellipse(vectorwaraq_geom::Rect::new(0.0, 0.0, 4.0, 4.0));
+        let dot = vectorwaraq_doc::Node::path(d.alloc_id(), path, vectorwaraq_doc::Appearance::default_art());
+        let tile = vectorwaraq_geom::Rect::new(0.0, 0.0, 8.0, 8.0);
+        d.patterns.push(vectorwaraq_doc::PatternDef { tile, ..vectorwaraq_doc::PatternDef::new("Dots", vec![Arc::new(dot)]) });
         for name in ["Tiles", "Dots"] {
-            let paint = Paint::Pattern { pattern: "Dots".into(), xf: vectorcraft_geom::Affine::IDENTITY };
-            d.swatches.push(vectorcraft_color::Swatch { name: name.into(), paint, global: false, spot: false });
+            let paint = Paint::Pattern { pattern: "Dots".into(), xf: vectorwaraq_geom::Affine::IDENTITY };
+            d.swatches.push(vectorwaraq_color::Swatch { name: name.into(), paint, global: false, spot: false });
         }
         Ok(())
     })
     .unwrap();
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Dots.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Dots.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     let r = run(&mut s, "swatch.library.add", json!({"library": id, "names": ["Tiles", "Dots"]}));
     assert_eq!((&r["added"], &r["existing"]), (&json!(["Tiles"]), &json!(["Tiles"])), "{r}");
@@ -406,18 +406,18 @@ fn a_pattern_swatch_named_after_its_pattern_reuses_one_added_in_the_same_call() 
 #[test]
 fn a_pattern_painted_with_another_pattern_is_not_matched_by_the_inner_patterns_name() {
     use std::sync::Arc;
-    use vectorcraft_doc::pattern::pattern_paint;
+    use vectorwaraq_doc::pattern::pattern_paint;
     // `Inner` with a tile of `inner` points, `Dots` painted with it, and swatch `Tiles` painting `Dots`.
-    let make = |d: &mut vectorcraft_doc::Document, inner: f64| {
-        let dot = vectorcraft_geom::shapes::ellipse(vectorcraft_geom::Rect::new(0.0, 0.0, 2.0, 2.0));
-        let dot = vectorcraft_doc::Node::path(d.alloc_id(), dot, vectorcraft_doc::Appearance::default_art());
-        let tile = vectorcraft_geom::Rect::new(0.0, 0.0, inner, inner);
-        d.patterns.push(vectorcraft_doc::PatternDef { tile, ..vectorcraft_doc::PatternDef::new("Inner", vec![Arc::new(dot)]) });
-        let square = vectorcraft_geom::shapes::rectangle(vectorcraft_geom::Rect::new(0.0, 0.0, 6.0, 6.0));
-        let square = vectorcraft_doc::Node::path(d.alloc_id(), square, vectorcraft_doc::Appearance::basic(pattern_paint("Inner"), Paint::None, 0.0));
-        let tile = vectorcraft_geom::Rect::new(0.0, 0.0, 8.0, 8.0);
-        d.patterns.push(vectorcraft_doc::PatternDef { tile, ..vectorcraft_doc::PatternDef::new("Dots", vec![Arc::new(square)]) });
-        d.swatches.push(vectorcraft_color::Swatch { name: "Tiles".into(), paint: pattern_paint("Dots"), global: false, spot: false });
+    let make = |d: &mut vectorwaraq_doc::Document, inner: f64| {
+        let dot = vectorwaraq_geom::shapes::ellipse(vectorwaraq_geom::Rect::new(0.0, 0.0, 2.0, 2.0));
+        let dot = vectorwaraq_doc::Node::path(d.alloc_id(), dot, vectorwaraq_doc::Appearance::default_art());
+        let tile = vectorwaraq_geom::Rect::new(0.0, 0.0, inner, inner);
+        d.patterns.push(vectorwaraq_doc::PatternDef { tile, ..vectorwaraq_doc::PatternDef::new("Inner", vec![Arc::new(dot)]) });
+        let square = vectorwaraq_geom::shapes::rectangle(vectorwaraq_geom::Rect::new(0.0, 0.0, 6.0, 6.0));
+        let square = vectorwaraq_doc::Node::path(d.alloc_id(), square, vectorwaraq_doc::Appearance::basic(pattern_paint("Inner"), Paint::None, 0.0));
+        let tile = vectorwaraq_geom::Rect::new(0.0, 0.0, 8.0, 8.0);
+        d.patterns.push(vectorwaraq_doc::PatternDef { tile, ..vectorwaraq_doc::PatternDef::new("Dots", vec![Arc::new(square)]) });
+        d.swatches.push(vectorwaraq_color::Swatch { name: "Tiles".into(), paint: pattern_paint("Dots"), global: false, spot: false });
     };
     let mut s = session();
     s.edit("Pattern", |d, _| {
@@ -426,7 +426,7 @@ fn a_pattern_painted_with_another_pattern_is_not_matched_by_the_inner_patterns_n
     })
     .unwrap();
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Dots.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Dots.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     s.edit("Pattern", |d, _| {
         make(d, 5.0);
@@ -439,7 +439,7 @@ fn a_pattern_painted_with_another_pattern_is_not_matched_by_the_inner_patterns_n
     let Some(Paint::Pattern { pattern, .. }) = d.swatch("Tiles 2").map(|w| &w.paint) else { panic!("no pattern swatch Tiles 2: {r}") };
     let inner = d.pattern(pattern).and_then(|p| p.art.first()).map(|n| n.appearance.fill_paint());
     let Some(Paint::Pattern { pattern: inner, .. }) = inner else { panic!("the added pattern is not painted with a pattern: {r}") };
-    assert_eq!(d.pattern(&inner).map(|p| p.tile), Some(vectorcraft_geom::Rect::new(0.0, 0.0, 4.0, 4.0)), "the library's inner pattern");
+    assert_eq!(d.pattern(&inner).map(|p| p.tile), Some(vectorwaraq_geom::Rect::new(0.0, 0.0, 4.0, 4.0)), "the library's inner pattern");
     let again = run(&mut s, "swatch.library.add", json!({"library": id, "names": ["Tiles"]}));
     assert_eq!((&again["added"], &again["existing"]), (&json!([]), &json!(["Tiles 2"])), "{again}");
 }
@@ -450,25 +450,25 @@ fn a_pattern_painted_with_another_pattern_is_not_matched_by_the_inner_patterns_n
 #[test]
 fn a_color_a_pattern_brings_is_not_added_twice_in_one_call() {
     use std::sync::Arc;
-    use vectorcraft_doc::pattern::pattern_paint;
+    use vectorwaraq_doc::pattern::pattern_paint;
     let mut s = session();
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#123456", "global": true}));
     s.edit("Pattern", |d, _| {
         let ink = Paint::Solid { color: Color::rgb8(0x12, 0x34, 0x56), swatch: Some("Ink".into()), tint: 1.0 };
-        let square = vectorcraft_geom::shapes::rectangle(vectorcraft_geom::Rect::new(0.0, 0.0, 6.0, 6.0));
-        let square = vectorcraft_doc::Node::path(d.alloc_id(), square, vectorcraft_doc::Appearance::basic(ink, Paint::None, 0.0));
-        let tile = vectorcraft_geom::Rect::new(0.0, 0.0, 8.0, 8.0);
-        d.patterns.push(vectorcraft_doc::PatternDef { tile, ..vectorcraft_doc::PatternDef::new("Squares", vec![Arc::new(square)]) });
-        d.swatches.push(vectorcraft_color::Swatch { name: "Tiles".into(), paint: pattern_paint("Squares"), global: false, spot: false });
+        let square = vectorwaraq_geom::shapes::rectangle(vectorwaraq_geom::Rect::new(0.0, 0.0, 6.0, 6.0));
+        let square = vectorwaraq_doc::Node::path(d.alloc_id(), square, vectorwaraq_doc::Appearance::basic(ink, Paint::None, 0.0));
+        let tile = vectorwaraq_geom::Rect::new(0.0, 0.0, 8.0, 8.0);
+        d.patterns.push(vectorwaraq_doc::PatternDef { tile, ..vectorwaraq_doc::PatternDef::new("Squares", vec![Arc::new(square)]) });
+        d.swatches.push(vectorwaraq_color::Swatch { name: "Tiles".into(), paint: pattern_paint("Squares"), global: false, spot: false });
         // `Ink` goes into a color group of its own.
         let i = d.swatches.iter().position(|w| w.name == "Ink").unwrap();
         let ink = d.swatches.remove(i);
-        d.swatch_groups.push(vectorcraft_color::SwatchGroup { name: "Inks".into(), swatches: vec![ink] });
+        d.swatch_groups.push(vectorwaraq_color::SwatchGroup { name: "Inks".into(), swatches: vec![ink] });
         Ok(())
     })
     .unwrap();
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Squares.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Squares.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     let r = run(&mut s, "swatch.library.add", json!({"library": id, "names": ["Tiles", "Inks"]}));
     let d = doc(&s);
@@ -487,21 +487,21 @@ fn a_color_a_pattern_brings_is_not_added_twice_in_one_call() {
 #[test]
 fn a_library_pattern_keeps_its_global_color_when_the_document_has_that_name_in_another_color() {
     use std::sync::Arc;
-    use vectorcraft_doc::pattern::pattern_paint;
+    use vectorwaraq_doc::pattern::pattern_paint;
     let mut s = session();
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#0000ff", "global": true}));
     s.edit("Pattern", |d, _| {
         let ink = Paint::Solid { color: Color::rgb8(0, 0, 0xff), swatch: Some("Ink".into()), tint: 1.0 };
-        let square = vectorcraft_geom::shapes::rectangle(vectorcraft_geom::Rect::new(0.0, 0.0, 6.0, 6.0));
-        let square = vectorcraft_doc::Node::path(d.alloc_id(), square, vectorcraft_doc::Appearance::basic(ink, Paint::None, 0.0));
-        let tile = vectorcraft_geom::Rect::new(0.0, 0.0, 8.0, 8.0);
-        d.patterns.push(vectorcraft_doc::PatternDef { tile, ..vectorcraft_doc::PatternDef::new("Squares", vec![Arc::new(square)]) });
-        d.swatches.push(vectorcraft_color::Swatch { name: "Tiles".into(), paint: pattern_paint("Squares"), global: false, spot: false });
+        let square = vectorwaraq_geom::shapes::rectangle(vectorwaraq_geom::Rect::new(0.0, 0.0, 6.0, 6.0));
+        let square = vectorwaraq_doc::Node::path(d.alloc_id(), square, vectorwaraq_doc::Appearance::basic(ink, Paint::None, 0.0));
+        let tile = vectorwaraq_geom::Rect::new(0.0, 0.0, 8.0, 8.0);
+        d.patterns.push(vectorwaraq_doc::PatternDef { tile, ..vectorwaraq_doc::PatternDef::new("Squares", vec![Arc::new(square)]) });
+        d.swatches.push(vectorwaraq_color::Swatch { name: "Tiles".into(), paint: pattern_paint("Squares"), global: false, spot: false });
         Ok(())
     })
     .unwrap();
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Squares.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Squares.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#ff0000", "global": true}));
     let r = run(&mut s, "swatch.library.add", json!({"library": id, "names": ["Tiles", "Ink"]}));
@@ -522,20 +522,20 @@ fn a_library_pattern_keeps_its_global_color_when_the_document_has_that_name_in_a
 /// clipboard.
 fn squares_library_and_a_red_ink(s: &mut Session) -> Value {
     use std::sync::Arc;
-    use vectorcraft_doc::pattern::pattern_paint;
+    use vectorwaraq_doc::pattern::pattern_paint;
     run(s, "swatch.new", json!({"name": "Ink", "color": "#0000ff", "global": true}));
     s.edit("Pattern", |d, _| {
         let ink = Paint::Solid { color: Color::rgb8(0, 0, 0xff), swatch: Some("Ink".into()), tint: 1.0 };
-        let square = vectorcraft_geom::shapes::rectangle(vectorcraft_geom::Rect::new(0.0, 0.0, 6.0, 6.0));
-        let square = vectorcraft_doc::Node::path(d.alloc_id(), square, vectorcraft_doc::Appearance::basic(ink, Paint::None, 0.0));
-        let tile = vectorcraft_geom::Rect::new(0.0, 0.0, 8.0, 8.0);
-        d.patterns.push(vectorcraft_doc::PatternDef { tile, ..vectorcraft_doc::PatternDef::new("Squares", vec![Arc::new(square)]) });
-        d.swatches.push(vectorcraft_color::Swatch { name: "Tiles".into(), paint: pattern_paint("Squares"), global: false, spot: false });
+        let square = vectorwaraq_geom::shapes::rectangle(vectorwaraq_geom::Rect::new(0.0, 0.0, 6.0, 6.0));
+        let square = vectorwaraq_doc::Node::path(d.alloc_id(), square, vectorwaraq_doc::Appearance::basic(ink, Paint::None, 0.0));
+        let tile = vectorwaraq_geom::Rect::new(0.0, 0.0, 8.0, 8.0);
+        d.patterns.push(vectorwaraq_doc::PatternDef { tile, ..vectorwaraq_doc::PatternDef::new("Squares", vec![Arc::new(square)]) });
+        d.swatches.push(vectorwaraq_color::Swatch { name: "Tiles".into(), paint: pattern_paint("Squares"), global: false, spot: false });
         Ok(())
     })
     .unwrap();
     let b64 = run(s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(s, "swatch.library.load", json!({"dataBase64": b64, "name": "Squares.vectorcraft"}))["library"].clone();
+    let id = run(s, "swatch.library.load", json!({"dataBase64": b64, "name": "Squares.vectorwaraq"}))["library"].clone();
     let r = run(s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 40, "height": 40}))["id"].clone();
     run(s, "paint.setFill", json!({"swatch": "Tiles", "ids": [r]}));
     run(s, "select.set", json!({"ids": [r]}));
@@ -624,7 +624,7 @@ fn a_hidden_numbered_copy_is_not_taken_for_a_library_color() {
     run(&mut s, "swatch.newGroup", json!({"name": "Blues", "swatches": ["Ink 2"]}));
     s.edit("Green", |d, _| {
         let green = Paint::Solid { color: Color::rgb8(0, 0xff, 0), swatch: None, tint: 1.0 };
-        d.swatches.push(vectorcraft_color::Swatch { name: "Ink 2".into(), paint: green, global: true, spot: false });
+        d.swatches.push(vectorwaraq_color::Swatch { name: "Ink 2".into(), paint: green, global: true, spot: false });
         Ok(())
     })
     .unwrap();
@@ -649,7 +649,7 @@ fn tinted_ink_library_and_a_red_ink(s: &mut Session) -> Value {
     run(s, "swatch.new", json!({"name": "Ink", "color": "#0000ff", "global": true}));
     run(s, "swatch.new", json!({"name": "Ink half", "swatch": "Ink", "tint": 50}));
     let b64 = run(s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(s, "swatch.library.load", json!({"dataBase64": b64, "name": "Inks.vectorcraft"}))["library"].clone();
+    let id = run(s, "swatch.library.load", json!({"dataBase64": b64, "name": "Inks.vectorwaraq"}))["library"].clone();
     run(s, "file.new", json!({"width": 100, "height": 100}));
     run(s, "swatch.new", json!({"name": "Ink", "color": "#ff0000", "global": true}));
     id
@@ -702,7 +702,7 @@ fn a_library_tint_added_alone_skips_another_library_colors_copy() {
     run(&mut s, "swatch.new", json!({"name": "Ink 2", "color": "#0000ff", "global": true}));
     run(&mut s, "swatch.new", json!({"name": "Ink half", "swatch": "Ink", "tint": 50}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Inks.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Inks.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#ff0000", "global": true}));
     run(&mut s, "swatch.new", json!({"name": "Ink 2", "color": "#0000ff", "global": true}));
@@ -740,7 +740,7 @@ fn a_pattern_after_its_tint_in_one_call_does_not_copy_the_tint() {
     run(&mut s, "object.pattern.make", json!({"name": "Squares", "width": 8, "height": 8}));
     run(&mut s, "object.pattern.done", json!({}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Squares.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Squares.vectorwaraq"}))["library"].clone();
     for names in [json!(["Ink", "Ink half", "Squares"]), json!(["Ink half", "Ink", "Squares"]), json!(["Ink half", "Squares"])] {
         run(&mut s, "file.new", json!({"width": 100, "height": 100}));
         run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#ff0000", "global": true}));
@@ -758,7 +758,7 @@ fn a_library_colors_copy_skips_the_librarys_other_names() {
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#0000ff", "global": true}));
     run(&mut s, "swatch.new", json!({"name": "Ink 2", "color": "#0000ff", "global": true}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Inks.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Inks.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#ff0000", "global": true}));
     let r = run(&mut s, "swatch.library.add", json!({"library": id, "names": ["Ink"]}));
@@ -781,7 +781,7 @@ fn a_library_tint_links_to_the_global_color_a_pattern_brought() {
     run(&mut s, "object.pattern.make", json!({"name": "Tiles", "width": 8, "height": 8}));
     run(&mut s, "object.pattern.done", json!({}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
     for names in [json!(["Ink", "Tiles", "Ink half"]), json!(["Ink", "Ink half", "Tiles"])] {
         run(&mut s, "file.new", json!({"width": 100, "height": 100}));
         run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#0000ff"}));
@@ -807,7 +807,7 @@ fn a_library_tint_follows_the_color_a_pattern_brought() {
     run(&mut s, "object.pattern.make", json!({"name": "Tiles", "width": 8, "height": 8}));
     run(&mut s, "object.pattern.done", json!({}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#ff0000", "global": true}));
     let r = run(&mut s, "swatch.library.add", json!({"library": id, "names": ["Tiles", "Ink half"]}));
@@ -823,7 +823,7 @@ fn a_numbered_copy_the_library_also_names_is_not_shared() {
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#0000ff", "global": true}));
     run(&mut s, "swatch.new", json!({"name": "Ink 2", "color": "#0000ff", "global": true}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Inks.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Inks.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#ff0000", "global": true}));
     run(&mut s, "swatch.new", json!({"name": "Ink 2", "color": "#0000ff", "global": true}));
@@ -885,7 +885,7 @@ fn a_deleted_color_a_found_tint_links_to_keeps_its_name_beside_a_pattern() {
     run(&mut s, "object.pattern.make", json!({"name": "Tiles", "width": 8, "height": 8}));
     run(&mut s, "object.pattern.done", json!({}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#ff0000", "global": true}));
     run(&mut s, "swatch.new", json!({"name": "Ink 2", "color": "#0000ff", "global": true}));
@@ -917,7 +917,7 @@ fn a_library_tint_linked_to_the_copy_a_pattern_took_is_found_again() {
     run(&mut s, "object.pattern.make", json!({"name": "Tiles", "width": 8, "height": 8}));
     run(&mut s, "object.pattern.done", json!({}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#ff0000", "global": true}));
     run(&mut s, "swatch.new", json!({"name": "Ink 2", "color": "#0000ff", "global": true}));
@@ -946,7 +946,7 @@ fn a_tint_linked_to_a_copy_the_library_names_is_not_another_colors_tint() {
     run(&mut s, "swatch.new", json!({"name": "Ink 2", "color": "#0000ff", "global": true}));
     run(&mut s, "swatch.new", json!({"name": "Ink half", "swatch": "Ink", "tint": 50}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Inks.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Inks.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#ff0000", "global": true}));
     run(&mut s, "swatch.new", json!({"name": "Ink 2", "color": "#0000ff", "global": true}));
@@ -967,7 +967,7 @@ fn a_numbered_copy_named_like_another_library_color_is_found() {
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#0000ff", "global": true}));
     run(&mut s, "swatch.new", json!({"name": "Ink 2", "color": "#00ff00", "global": true}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Inks.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Inks.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#ff0000", "global": true}));
     run(&mut s, "swatch.new", json!({"name": "Ink 2", "color": "#0000ff", "global": true}));
@@ -1004,7 +1004,7 @@ fn a_library_spot_tint_links_to_the_spot_color_not_a_process_one() {
     run(&mut s, "object.pattern.make", json!({"name": "Tiles", "width": 8, "height": 8}));
     run(&mut s, "object.pattern.done", json!({}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
     for names in [json!(["Ink", "Tiles", "Ink half"]), json!(["Ink half", "Tiles"])] {
         run(&mut s, "file.new", json!({"width": 100, "height": 100}));
         run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#0000ff", "global": true}));
@@ -1023,7 +1023,7 @@ fn a_numbered_process_color_of_the_library_is_not_the_documents_global_copy() {
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#0000ff", "global": true}));
     run(&mut s, "swatch.new", json!({"name": "Ink 2", "color": "#0000ff"}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Inks.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Inks.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#ff0000", "global": true}));
     run(&mut s, "swatch.new", json!({"name": "Ink 2", "color": "#0000ff", "global": true}));
@@ -1045,7 +1045,7 @@ fn a_library_tint_follows_the_numbered_color_a_pattern_took() {
     run(&mut s, "object.pattern.make", json!({"name": "Tiles", "width": 8, "height": 8}));
     run(&mut s, "object.pattern.done", json!({}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
     for names in [json!(["Tiles", "Ink half"]), json!(["Ink half", "Tiles"])] {
         run(&mut s, "file.new", json!({"width": 100, "height": 100}));
         run(&mut s, "swatch.new", json!({"name": "Ink 2", "color": "#0000ff", "global": true}));
@@ -1066,7 +1066,7 @@ fn a_numbered_tint_the_library_has_is_not_shared() {
     run(&mut s, "swatch.new", json!({"name": "Half", "swatch": "Ink", "tint": 50}));
     run(&mut s, "swatch.new", json!({"name": "Half 2", "swatch": "Ink", "tint": 50}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Inks.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Inks.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#ff0000", "global": true}));
     run(&mut s, "swatch.new", json!({"name": "Half", "color": "#00ff00"}));
@@ -1131,7 +1131,7 @@ fn a_library_spot_tint_is_not_the_documents_tint_of_a_process_namesake() {
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#0000ff", "spot": true}));
     run(&mut s, "swatch.new", json!({"name": "Ink half", "swatch": "Ink", "tint": 50}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Inks.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Inks.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#0000ff", "global": true}));
     run(&mut s, "swatch.new", json!({"name": "Ink half", "swatch": "Ink", "tint": 50}));
@@ -1157,7 +1157,7 @@ fn a_library_spot_tint_is_not_a_process_tint_a_pattern_brought() {
     run(&mut s, "object.pattern.make", json!({"name": "Tiles", "width": 8, "height": 8}));
     run(&mut s, "object.pattern.done", json!({}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
     let r = run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 40, "height": 40}))["id"].clone();
     run(&mut s, "paint.setFill", json!({"swatch": "Tiles", "ids": [r]}));
     run(&mut s, "select.set", json!({"ids": [r]}));
@@ -1191,7 +1191,7 @@ fn a_library_spot_tint_is_not_linked_to_the_process_color_a_merged_pattern_takes
     run(&mut s, "object.pattern.make", json!({"name": "Tiles", "width": 8, "height": 8}));
     run(&mut s, "object.pattern.done", json!({}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
     let r = run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 40, "height": 40}))["id"].clone();
     run(&mut s, "paint.setFill", json!({"swatch": "Tiles", "ids": [r]}));
     run(&mut s, "select.set", json!({"ids": [r]}));
@@ -1225,7 +1225,7 @@ fn a_color_a_pattern_brings_skips_the_librarys_numbered_names() {
     run(&mut s, "object.pattern.make", json!({"name": "Tiles", "width": 8, "height": 8}));
     run(&mut s, "object.pattern.done", json!({}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#ff0000", "global": true}));
     let first = run(&mut s, "swatch.library.add", json!({"library": id, "names": ["Tiles"]}));
@@ -1255,7 +1255,7 @@ fn a_pattern_bringing_a_color_and_its_numbered_namesake_keeps_the_librarys_name(
     run(&mut s, "object.pattern.make", json!({"name": "Tiles", "width": 8, "height": 8}));
     run(&mut s, "object.pattern.done", json!({}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#ff0000", "global": true}));
     let r = run(&mut s, "swatch.library.add", json!({"library": id, "names": ["Tiles"]}));
@@ -1278,7 +1278,7 @@ fn a_numbered_library_pattern_keeps_its_name() {
     run(&mut s, "object.pattern.make", json!({"name": "Tiles 2", "width": 8, "height": 8}));
     run(&mut s, "object.pattern.done", json!({}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     let r = run(&mut s, "swatch.library.add", json!({"library": id, "names": ["Tiles 2"]}));
     assert!(r["added"].as_array().is_some_and(|a| a.contains(&json!("Tiles 2"))), "{r}");
@@ -1299,7 +1299,7 @@ fn a_color_a_pattern_brings_leaves_links_to_a_deleted_color_alone() {
     run(&mut s, "object.pattern.make", json!({"name": "Tiles", "width": 8, "height": 8}));
     run(&mut s, "object.pattern.done", json!({}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#ff0000", "global": true}));
     run(&mut s, "swatch.new", json!({"name": "Ink 2", "color": "#ffff00", "global": true}));
@@ -1307,7 +1307,7 @@ fn a_color_a_pattern_brings_leaves_links_to_a_deleted_color_alone() {
     run(&mut s, "paint.setFill", json!({"swatch": "Ink 2", "ids": [box_id]}));
     run(&mut s, "swatch.delete", json!({"names": ["Ink 2"], "unlink": false}));
     let r = run(&mut s, "swatch.library.add", json!({"library": id, "names": ["Tiles"]}));
-    let fill = doc(&s).node(vectorcraft_doc::NodeId(box_id.as_u64().unwrap())).unwrap().appearance.fill_paint();
+    let fill = doc(&s).node(vectorwaraq_doc::NodeId(box_id.as_u64().unwrap())).unwrap().appearance.fill_paint();
     let Paint::Solid { swatch, .. } = &fill else { panic!("the box is filled with a color: {fill:?}") };
     assert_eq!(swatch.as_deref(), Some("Ink 2"), "{r}");
     assert!(doc(&s).swatch("Ink 2").is_none(), "{r}");
@@ -1331,7 +1331,7 @@ fn a_numbered_tint_or_gradient_a_pattern_brings_keeps_the_librarys_name() {
         run(&mut s, "object.pattern.make", json!({"name": "Tiles", "width": 8, "height": 8}));
         run(&mut s, "object.pattern.done", json!({}));
         let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-        let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+        let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
         run(&mut s, "file.new", json!({"width": 100, "height": 100}));
         run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#ff0000", "global": true}));
         let first = run(&mut s, "swatch.library.add", json!({"library": id, "names": ["Tiles"]}));
@@ -1354,14 +1354,14 @@ fn a_library_pattern_swatchs_copy_skips_the_librarys_other_names() {
     run(&mut s, "object.pattern.make", json!({"name": "Squares", "width": 8, "height": 8}));
     run(&mut s, "object.pattern.done", json!({}));
     s.edit("Dots", |d, _| {
-        let paint = vectorcraft_doc::pattern::pattern_paint("Squares");
-        d.swatches.push(vectorcraft_color::Swatch { name: "Dots".into(), paint, global: false, spot: false });
+        let paint = vectorwaraq_doc::pattern::pattern_paint("Squares");
+        d.swatches.push(vectorwaraq_color::Swatch { name: "Dots".into(), paint, global: false, spot: false });
         Ok(())
     })
     .unwrap();
     run(&mut s, "swatch.new", json!({"name": "Dots 2", "color": "#00ff00", "global": true}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Squares.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Squares.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     run(&mut s, "swatch.new", json!({"name": "Dots", "color": "#ff0000"}));
     let first = run(&mut s, "swatch.library.add", json!({"library": id, "names": ["Dots"]}));
@@ -1401,7 +1401,7 @@ fn a_library_tint_skips_a_namesake_the_pattern_brings(global_color: &str) {
         let i = d.swatches.iter().position(|w| w.name == "Crimson").unwrap();
         let mut global = d.swatches.remove(i);
         global.name = "Ink".into();
-        d.swatch_groups.push(vectorcraft_color::SwatchGroup { name: "Reds".into(), swatches: vec![global] });
+        d.swatch_groups.push(vectorwaraq_color::SwatchGroup { name: "Reds".into(), swatches: vec![global] });
         let def = d.pattern_mut("Tiles").unwrap();
         for node in &mut def.art {
             for it in &mut std::sync::Arc::make_mut(node).appearance.items {
@@ -1420,7 +1420,7 @@ fn a_library_tint_skips_a_namesake_the_pattern_brings(global_color: &str) {
     let art_links: Vec<Option<String>> = doc(&s).pattern("Tiles").unwrap().art.iter().map(|n| tint_link(&n.appearance.fill_paint())).collect();
     assert_eq!(art_links, [Some("Ink".to_string()), Some("Ink".to_string())]);
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#0000ff"}));
     run(&mut s, "swatch.new", json!({"name": "Ink 2", "color": "#0000ff", "spot": true}));
@@ -1443,7 +1443,7 @@ fn a_numbered_color_a_pattern_brings_keeps_its_name_beside_a_copy_of_it() {
     run(&mut s, "object.pattern.make", json!({"name": "Tiles", "width": 8, "height": 8}));
     run(&mut s, "object.pattern.done", json!({}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     run(&mut s, "swatch.new", json!({"name": "Ink 2 2", "color": "#00ff00", "global": true}));
     let first = run(&mut s, "swatch.library.add", json!({"library": id, "names": ["Tiles"]}));
@@ -1469,7 +1469,7 @@ fn a_nested_pattern_a_library_pattern_brings_skips_the_librarys_names() {
     run(&mut s, "object.pattern.done", json!({}));
     run(&mut s, "swatch.new", json!({"name": "Inner 2", "color": "#00ff00", "global": true}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Outer.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Outer.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     run(&mut s, "swatch.new", json!({"name": "Inner", "color": "#ff0000"}));
     let first = run(&mut s, "swatch.library.add", json!({"library": id, "names": ["Outer"]}));
@@ -1493,7 +1493,7 @@ fn a_pasted_pattern_linked_to_a_copy_of_a_numbered_color_is_found() {
     run(&mut s, "object.pattern.make", json!({"name": "Tiles", "width": 8, "height": 8}));
     run(&mut s, "object.pattern.done", json!({}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
     let r = run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 40, "height": 40}))["id"].clone();
     run(&mut s, "paint.setFill", json!({"swatch": "Tiles", "ids": [r]}));
     run(&mut s, "select.set", json!({"ids": [r]}));
@@ -1518,7 +1518,7 @@ fn a_new_patterns_swatch_takes_the_library_swatchs_free_name() {
     run(&mut s, "object.pattern.make", json!({"name": "Tiles 2", "width": 8, "height": 8}));
     run(&mut s, "object.pattern.done", json!({}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     let own = run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 9, "height": 9}))["id"].clone();
     run(&mut s, "select.set", json!({"ids": [own]}));
@@ -1548,7 +1548,7 @@ fn a_new_patterns_swatch_of_an_unnumbered_name_is_named_after_its_pattern() {
     run(&mut s, "object.pattern.make", json!({"name": "Tiles", "width": 8, "height": 8}));
     run(&mut s, "object.pattern.done", json!({}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     let own = run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 9, "height": 9}))["id"].clone();
     run(&mut s, "select.set", json!({"ids": [own]}));
@@ -1579,7 +1579,7 @@ fn a_numbered_name_is_kept_for_the_library_swatch_it_names() {
     run(&mut s, "object.pattern.done", json!({}));
     group_as(&mut s, "Crimson", "Ink 2");
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     let first = run(&mut s, "swatch.library.add", json!({"library": id, "names": ["Tiles"]}));
     let r = run(&mut s, "swatch.library.add", json!({"library": id, "names": ["Ink 2"]}));
@@ -1604,7 +1604,7 @@ fn a_pasted_pattern_is_not_reused_by_taking_a_librarys_name() {
         run(&mut s, "object.pattern.make", json!({"name": "Tiles", "width": 8, "height": 8}));
         run(&mut s, "object.pattern.done", json!({}));
         let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-        let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+        let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
         let r = run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 40, "height": 40}))["id"].clone();
         run(&mut s, "paint.setFill", json!({"swatch": "Tiles", "ids": [r]}));
         run(&mut s, "select.set", json!({"ids": [r]}));
@@ -1652,7 +1652,7 @@ fn a_color_a_pattern_brings_again_does_not_reuse_a_copy_the_library_names() {
         run(&mut s, "object.pattern.make", json!({"name": "Tiles", "width": 12, "height": 6}));
         run(&mut s, "object.pattern.done", json!({}));
         let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-        let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+        let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
         run(&mut s, "file.new", json!({"width": 100, "height": 100}));
         run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#ff0000", "global": true}));
         let first = run(&mut s, "swatch.library.add", json!({"library": id, "names": ["Tiles"]}));
@@ -1682,7 +1682,7 @@ fn a_color_a_pattern_brings_reuses_a_copy_that_is_not_the_librarys_namesake() {
     run(&mut s, "object.pattern.make", json!({"name": "Tiles", "width": 12, "height": 6}));
     run(&mut s, "object.pattern.done", json!({}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#ff0000", "global": true}));
     run(&mut s, "swatch.new", json!({"name": "Ink 2", "color": "#0000ff", "global": true}));
@@ -1706,7 +1706,7 @@ fn a_color_a_pattern_brings_does_not_reuse_another_library_colors_copy() {
     run(&mut s, "object.pattern.make", json!({"name": "Tiles", "width": 8, "height": 8}));
     run(&mut s, "object.pattern.done", json!({}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#ff0000", "global": true}));
     let first = run(&mut s, "swatch.library.add", json!({"library": id, "names": ["Ink 2"]}));
@@ -1733,7 +1733,7 @@ fn a_pasted_pattern_is_not_reused_by_giving_a_librarys_name_to_another_color() {
     run(&mut s, "object.pattern.make", json!({"name": "Tiles", "width": 8, "height": 8}));
     run(&mut s, "object.pattern.done", json!({}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
     let r = run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 40, "height": 40}))["id"].clone();
     run(&mut s, "paint.setFill", json!({"swatch": "Tiles", "ids": [r]}));
     run(&mut s, "select.set", json!({"ids": [r]}));
@@ -1775,7 +1775,7 @@ fn alike_gradients_a_pattern_brings_keep_their_names_when_their_color_is_renamed
     run(&mut s, "object.pattern.make", json!({"name": "Tiles", "width": 12, "height": 6}));
     run(&mut s, "object.pattern.done", json!({}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#ff0000", "global": true}));
     let r = run(&mut s, "swatch.library.add", json!({"library": id, "names": ["Tiles"]}));
@@ -1802,7 +1802,7 @@ fn a_pattern_pasted_with_add_and_with_merge_is_found_as_the_copy_with_its_colors
     run(&mut s, "object.pattern.make", json!({"name": "Tiles", "width": 12, "height": 6}));
     run(&mut s, "object.pattern.done", json!({}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
     let r = run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 40, "height": 40}))["id"].clone();
     run(&mut s, "paint.setFill", json!({"swatch": "Tiles", "ids": [r]}));
     run(&mut s, "select.set", json!({"ids": [r]}));
@@ -1842,12 +1842,12 @@ fn a_grouped_pattern_swatch_leaves_a_numbered_name_to_the_librarys_color() {
         let i = d.swatches.iter().position(|w| w.name == "Dots").unwrap();
         let mut w = d.swatches.remove(i);
         w.name = "Tiles 2".into();
-        d.swatch_groups.push(vectorcraft_color::SwatchGroup { name: "Group".into(), swatches: vec![w] });
+        d.swatch_groups.push(vectorwaraq_color::SwatchGroup { name: "Group".into(), swatches: vec![w] });
         Ok(())
     })
     .unwrap();
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Dots.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Dots.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     let first = run(&mut s, "swatch.library.add", json!({"library": id, "names": ["Group"]}));
     let r = run(&mut s, "swatch.library.add", json!({"library": id, "names": ["Tiles 2"]}));
@@ -1872,13 +1872,13 @@ fn a_grouped_swatch_of_a_reused_pattern_leaves_a_numbered_name_to_the_librarys_c
     s.edit("Group", |d, _| {
         let i = d.swatches.iter().position(|w| w.name == "Tiles 2").unwrap();
         let w = d.swatches.remove(i);
-        d.swatch_groups.push(vectorcraft_color::SwatchGroup { name: "Group".into(), swatches: vec![w] });
+        d.swatch_groups.push(vectorwaraq_color::SwatchGroup { name: "Group".into(), swatches: vec![w] });
         d.swatches.iter_mut().find(|w| w.name == "Bright").unwrap().name = "Tiles 2".into();
         Ok(())
     })
     .unwrap();
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     run(&mut s, "edit.paste", json!({}));
     run(&mut s, "swatch.delete", json!({"names": ["Tiles 2"]}));
@@ -1914,7 +1914,7 @@ fn a_nested_pattern_leaves_its_name_to_a_library_swatch_that_places_it_otherwise
         })
         .unwrap();
         let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-        let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Outer.vectorcraft"}))["library"].clone();
+        let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Outer.vectorwaraq"}))["library"].clone();
         run(&mut s, "file.new", json!({"width": 100, "height": 100}));
         let picks = if outer_first { ["Outer", "Inner 2"] } else { ["Inner 2", "Outer"] };
         let first = run(&mut s, "swatch.library.add", json!({"library": id, "names": [picks[0]]}));
@@ -1940,7 +1940,7 @@ fn a_nested_patterns_swatch_takes_the_library_swatchs_free_name() {
     run(&mut s, "object.pattern.make", json!({"name": "Outer", "width": 12, "height": 12}));
     run(&mut s, "object.pattern.done", json!({}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Outer.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Outer.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     let own = run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 9, "height": 9}))["id"].clone();
     run(&mut s, "paint.setFill", json!({"color": "#ff0000", "ids": [own]}));
@@ -1973,13 +1973,13 @@ fn a_grouped_namesake_of_a_pattern_swatch_leaves_it_the_name() {
     run(&mut s, "object.pattern.done", json!({}));
     s.edit("Group", |d, _| {
         let offset = Paint::Pattern { pattern: "Tiles 2".into(), xf: kurbo::Affine::translate((3.0, 0.0)) };
-        let w = vectorcraft_color::Swatch { name: "Tiles 2".into(), paint: offset, global: false, spot: false };
-        d.swatch_groups.push(vectorcraft_color::SwatchGroup { name: "Group".into(), swatches: vec![w] });
+        let w = vectorwaraq_color::Swatch { name: "Tiles 2".into(), paint: offset, global: false, spot: false };
+        d.swatch_groups.push(vectorwaraq_color::SwatchGroup { name: "Group".into(), swatches: vec![w] });
         Ok(())
     })
     .unwrap();
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     let first = run(&mut s, "swatch.library.add", json!({"library": id, "names": ["Group"]}));
     let r = run(&mut s, "swatch.library.add", json!({"library": id, "names": ["Tiles 2"]}));
@@ -2006,7 +2006,7 @@ fn a_nested_pattern_does_not_take_a_name_the_library_gives_a_color() {
     assert!(doc(&s).pattern("Inner 2").is_some(), "the library keeps the pattern");
     run(&mut s, "swatch.new", json!({"name": "Inner 2", "color": "#00ff00", "global": true}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Outer.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Outer.vectorwaraq"}))["library"].clone();
     run(&mut s, "file.new", json!({"width": 100, "height": 100}));
     let first = run(&mut s, "swatch.library.add", json!({"library": id, "names": ["Outer"]}));
     let r = run(&mut s, "swatch.library.add", json!({"library": id, "names": ["Inner 2"]}));
@@ -2031,7 +2031,7 @@ fn a_pasted_pattern_is_not_reused_by_bringing_back_a_librarys_name() {
     run(&mut s, "object.pattern.done", json!({}));
     group_as(&mut s, "Crimson", "Ink 2");
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
     let r = run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 40, "height": 40}))["id"].clone();
     run(&mut s, "paint.setFill", json!({"swatch": "Tiles", "ids": [r]}));
     run(&mut s, "select.set", json!({"ids": [r]}));
@@ -2054,7 +2054,7 @@ fn group_as(s: &mut Session, name: &str, to: &str) {
         let i = d.swatches.iter().position(|w| w.name == name).unwrap();
         let mut w = d.swatches.remove(i);
         w.name = to.into();
-        d.swatch_groups.push(vectorcraft_color::SwatchGroup { name: "Group".into(), swatches: vec![w] });
+        d.swatch_groups.push(vectorwaraq_color::SwatchGroup { name: "Group".into(), swatches: vec![w] });
         for def in &mut d.patterns {
             for node in &mut def.art {
                 for it in &mut std::sync::Arc::make_mut(node).appearance.items {
@@ -2094,7 +2094,7 @@ fn a_pattern_swatch_named_after_its_numbered_pattern_skips_the_librarys_names() 
         run(&mut s, "object.pattern.done", json!({}));
         run(&mut s, "swatch.new", json!({"name": "Tiles 2", "color": "#00ff00", "global": true}));
         let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-        let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+        let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
         let r = run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 40, "height": 40}))["id"].clone();
         run(&mut s, "paint.setFill", json!({"swatch": "Tiles", "ids": [r]}));
         run(&mut s, "select.set", json!({"ids": [r]}));
@@ -2145,13 +2145,13 @@ fn a_library_tint_with_a_pattern_the_document_has_is_added_once() {
     run(&mut s, "object.pattern.make", json!({"name": "Squares", "width": 8, "height": 8}));
     run(&mut s, "object.pattern.done", json!({}));
     s.edit("Dots", |d, _| {
-        let paint = vectorcraft_doc::pattern::pattern_paint("Squares");
-        d.swatches.push(vectorcraft_color::Swatch { name: "Dots".into(), paint, global: false, spot: false });
+        let paint = vectorwaraq_doc::pattern::pattern_paint("Squares");
+        d.swatches.push(vectorwaraq_color::Swatch { name: "Dots".into(), paint, global: false, spot: false });
         Ok(())
     })
     .unwrap();
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Squares.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Squares.vectorwaraq"}))["library"].clone();
     let r = run(&mut s, "shape.rectangle", json!({"x": 20, "y": 20, "width": 40, "height": 40}))["id"].clone();
     run(&mut s, "paint.setFill", json!({"swatch": "Squares", "ids": [r]}));
     run(&mut s, "select.set", json!({"ids": [r]}));
@@ -2182,7 +2182,7 @@ fn a_gradient_with_a_registration_stop_before_its_pattern_is_not_copied() {
     run(&mut s, "object.pattern.make", json!({"name": "Squares", "width": 8, "height": 8}));
     run(&mut s, "object.pattern.done", json!({}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Squares.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Squares.vectorwaraq"}))["library"].clone();
     for names in [json!(["Fade", "Squares"]), json!(["Squares", "Fade"])] {
         run(&mut s, "file.new", json!({"width": 100, "height": 100}));
         run(&mut s, "swatch.new", json!({"name": "Ink", "color": "#ff0000", "global": true}));
@@ -2207,7 +2207,7 @@ fn a_library_tint_follows_its_picked_color_not_the_copy_a_pattern_took() {
         run(&mut s, "object.pattern.make", json!({"name": "Tiles", "width": 8, "height": 8}));
         run(&mut s, "object.pattern.done", json!({}));
         let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-        let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorcraft"}))["library"].clone();
+        let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Tiles.vectorwaraq"}))["library"].clone();
         run(&mut s, "file.new", json!({"width": 100, "height": 100}));
         run(&mut s, "swatch.new", json!({"name": "Ink 2", "color": "#0000ff", "global": true}));
         let names = json!(["Tiles", "Ink half", "Ink"]);
@@ -2236,7 +2236,7 @@ fn a_library_tint_is_not_the_one_a_merged_pattern_brought() {
     run(&mut s, "object.pattern.make", json!({"name": "Squares", "width": 8, "height": 8}));
     run(&mut s, "object.pattern.done", json!({}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Squares.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Squares.vectorwaraq"}))["library"].clone();
     let r = run(&mut s, "shape.rectangle", json!({"x": 20, "y": 20, "width": 40, "height": 40}))["id"].clone();
     run(&mut s, "paint.setFill", json!({"swatch": "Squares", "ids": [r]}));
     run(&mut s, "select.set", json!({"ids": [r]}));
@@ -2268,7 +2268,7 @@ fn a_library_gradient_is_not_the_one_a_merged_pattern_brought() {
     run(&mut s, "object.pattern.make", json!({"name": "Squares", "width": 8, "height": 8}));
     run(&mut s, "object.pattern.done", json!({}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Squares.vectorcraft"}))["library"].clone();
+    let id = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Squares.vectorwaraq"}))["library"].clone();
     let r = run(&mut s, "shape.rectangle", json!({"x": 20, "y": 20, "width": 40, "height": 40}))["id"].clone();
     run(&mut s, "paint.setFill", json!({"swatch": "Squares", "ids": [r]}));
     run(&mut s, "select.set", json!({"ids": [r]}));
@@ -2295,9 +2295,9 @@ fn a_library_gradient_is_not_the_one_a_merged_pattern_brought() {
 
 #[test]
 fn swatch_exchange_files_load_add_and_list_as_user_libraries() {
-    let bytes = vectorcraft_testkit::ase::sample();
+    let bytes = vectorwaraq_testkit::ase::sample();
     let mut s = session();
-    let r = run(&mut s, "swatch.library.load", json!({"dataBase64": vectorcraft_format::base64_encode(&bytes), "name": "Brand.ase"}));
+    let r = run(&mut s, "swatch.library.load", json!({"dataBase64": vectorwaraq_format::base64_encode(&bytes), "name": "Brand.ase"}));
     assert_eq!((r["library"].as_str(), r["name"].as_str(), r["count"].as_u64()), (Some("loaded/Brand.ase"), Some("Brand"), Some(4)));
     let g = run(&mut s, "swatch.library.get", json!({"library": r["library"]}));
     let swatches = g["swatches"].as_array().unwrap();
@@ -2311,7 +2311,7 @@ fn swatch_exchange_files_load_add_and_list_as_user_libraries() {
     assert!(d.swatch("Ink").is_some_and(|w| w.spot && w.global));
     assert_eq!(d.swatch_groups.iter().find(|g| g.name == "Neutrals").map(|g| g.swatches.len()), Some(2));
     // A damaged file is an error from the swatch exchange reader, not from the document loader.
-    let cut = vectorcraft_format::base64_encode(&bytes[..bytes.len() - 1]);
+    let cut = vectorwaraq_format::base64_encode(&bytes[..bytes.len() - 1]);
     let e = s.execute("swatch.library.load", &json!({"dataBase64": cut, "name": "Cut.ase"})).unwrap_err().to_string();
     assert!(e.contains("cut short"), "{e}");
     // `.ase` files in the user library folder are User Defined libraries.
@@ -2341,7 +2341,7 @@ fn swatch_exchange_files_save_with_models_kinds_and_groups() {
     assert_eq!(r["format"], "ase");
     assert!(r.get("data").is_none(), "a binary file comes back as dataBase64");
     let b64 = r["dataBase64"].as_str().unwrap().to_string();
-    assert!(vectorcraft_format::base64_decode(&b64).unwrap().starts_with(b"ASEF"));
+    assert!(vectorwaraq_format::base64_decode(&b64).unwrap().starts_with(b"ASEF"));
     let r = run(&mut s, "swatch.library.load", json!({"dataBase64": b64, "name": "Brand Kit.ase"}));
     let (_, lib) = cmd::swatchlib::library(&s, r["library"].as_str().unwrap()).unwrap();
     assert_eq!(lib.name, "Brand Kit", "named after the file");
@@ -2397,7 +2397,7 @@ fn save_counts_the_swatches_the_file_holds() {
 
 #[test]
 fn loaded_libraries_copy_into_the_user_folder_without_replacing_files() {
-    use vectorcraft_testkit::ase::{Block, ase, sample};
+    use vectorwaraq_testkit::ase::{Block, ase, sample};
     let dir = temp_dir("copy");
     let (user, elsewhere) = (dir.join("user"), dir.join("elsewhere"));
     std::fs::create_dir_all(&user).unwrap();
@@ -2441,8 +2441,8 @@ fn loaded_libraries_copy_into_the_user_folder_without_replacing_files() {
     // A document's swatches and a library loaded from data are written as .vcswatches.
     run(&mut s, "swatch.new", json!({"name": "Signal", "color": "#ff3300"}));
     let b64 = run(&mut s, "document.serialize", json!({}))["dataBase64"].as_str().unwrap().to_string();
-    let poster = elsewhere.join("Poster.vectorcraft");
-    std::fs::write(&poster, vectorcraft_format::base64_decode(&b64).unwrap()).unwrap();
+    let poster = elsewhere.join("Poster.vectorwaraq");
+    std::fs::write(&poster, vectorwaraq_format::base64_decode(&b64).unwrap()).unwrap();
     let loaded = run(&mut s, "swatch.library.load", json!({ "path": poster.to_string_lossy() }))["library"].clone();
     let r = run(&mut s, "swatch.library.copyToUser", json!({ "library": loaded }));
     assert_eq!((r["library"].as_str(), r["copied"].as_bool()), (Some("user/Poster.vcswatches"), Some(true)));
@@ -2451,7 +2451,7 @@ fn loaded_libraries_copy_into_the_user_folder_without_replacing_files() {
     let loaded = run(&mut s, "swatch.library.load", json!({ "path": poster.to_string_lossy() }))["library"].clone();
     let r = run(&mut s, "swatch.library.copyToUser", json!({ "library": loaded }));
     assert_eq!((r["library"].as_str(), r["copied"].as_bool()), (Some("user/Poster.vcswatches"), Some(false)));
-    let kit = vectorcraft_format::base64_encode(&sample());
+    let kit = vectorwaraq_format::base64_encode(&sample());
     let loaded = run(&mut s, "swatch.library.load", json!({"dataBase64": kit, "name": "Kit.ase"}))["library"].clone();
     assert_eq!(run(&mut s, "swatch.library.copyToUser", json!({ "library": loaded }))["library"], "user/Kit.vcswatches");
     // A library without a name is copied as Library.
@@ -2576,7 +2576,7 @@ fn color_book_tab_titles_use_the_file_name() {
 
 #[test]
 fn a_library_group_stays_one_group_when_a_swatch_has_its_name() {
-    use vectorcraft_testkit::ase::{Block, ase};
+    use vectorwaraq_testkit::ase::{Block, ase};
     let mut s = session();
     assert!(doc(&s).swatch("Blue").is_some(), "a new document has a swatch named Blue");
     let bytes = ase(&[
@@ -2588,7 +2588,7 @@ fn a_library_group_stays_one_group_when_a_swatch_has_its_name() {
         Block::Color("Frost", b"RGB ", &[0.9, 0.95, 1.0], 2),
         Block::GroupEnd,
     ]);
-    let r = run(&mut s, "swatch.library.load", json!({"dataBase64": vectorcraft_format::base64_encode(&bytes), "name": "Blues.ase"}));
+    let r = run(&mut s, "swatch.library.load", json!({"dataBase64": vectorwaraq_format::base64_encode(&bytes), "name": "Blues.ase"}));
     run(&mut s, "swatch.library.add", json!({"library": r["library"]}));
     let groups: Vec<(&str, Vec<&str>)> =
         doc(&s).swatch_groups.iter().map(|g| (g.name.as_str(), g.swatches.iter().map(|w| w.name.as_str()).collect())).collect();
@@ -2599,7 +2599,7 @@ fn a_library_group_stays_one_group_when_a_swatch_has_its_name() {
 #[test]
 fn text_libraries_sent_as_bytes_load_when_they_are_not_valid_utf8() {
     let mut s = session();
-    let latin1 = vectorcraft_format::base64_encode(b"GIMP Palette\n237 28 36 Rouge fonc\xe9\n");
+    let latin1 = vectorwaraq_format::base64_encode(b"GIMP Palette\n237 28 36 Rouge fonc\xe9\n");
     let r = run(&mut s, "swatch.library.load", json!({"dataBase64": latin1, "name": "Rouge.gpl"}));
     assert_eq!(r["count"], 1);
 }
@@ -2621,7 +2621,7 @@ fn gradient_libraries_are_listed_and_gradient_swatches_rename_and_take_new_gradi
         json!({"gradient": {"kind": "radial", "stops": [{"offset": 0, "color": "#ff0000"}, {"offset": 1, "color": "#0000ff"}], "swatch": "Early"}});
     run(&mut s, "swatch.edit", json!({"name": "Early", "paint": g}));
     let Paint::Gradient(gp) = &doc(&s).swatch("Early").unwrap().paint else { panic!("a gradient") };
-    assert_eq!((gp.gradient.kind, gp.gradient.stops.len(), gp.swatch.clone(), gp.geom), (vectorcraft_color::GradientKind::Radial, 2, None, None));
+    assert_eq!((gp.gradient.kind, gp.gradient.stops.len(), gp.swatch.clone(), gp.geom), (vectorwaraq_color::GradientKind::Radial, 2, None, None));
     assert_eq!(undo_len(&s), undo + 1);
     // Kinds don't mix; a colour replaces a colour.
     assert!(s.execute("swatch.edit", &json!({"name": "Early", "paint": {"color": "#00ff00"}})).is_err());
@@ -2647,11 +2647,11 @@ fn assert_swatch_applies_with_half_aspect(s: &mut Session, name: &str) {
     let r = run(s, "shape.rectangle", json!({"x": 100, "y": 0, "width": 100, "height": 60}));
     let id = r["id"].as_u64().unwrap();
     run(s, "paint.setFill", json!({"ids": [id], "swatch": name}));
-    let fill = doc(s).node(vectorcraft_doc::NodeId(id)).unwrap().appearance.fill_paint();
+    let fill = doc(s).node(vectorwaraq_doc::NodeId(id)).unwrap().appearance.fill_paint();
     let Paint::Gradient(g) = fill else { panic!("{name}: a gradient fill") };
     let geom = g.geom.unwrap();
     assert!(
-        geom.start.distance(vectorcraft_geom::Point::new(150.0, 30.0)) < 1e-9 && (geom.aspect - 0.5).abs() < 1e-9,
+        geom.start.distance(vectorwaraq_geom::Point::new(150.0, 30.0)) < 1e-9 && (geom.aspect - 0.5).abs() < 1e-9,
         "{name} fits the object with its aspect: {geom:?}"
     );
 }
@@ -2708,14 +2708,14 @@ fn a_pattern_swatch_takes_a_new_pattern_untransformed() {
         run(&mut s, "object.pattern.done", json!({}));
     }
     // A pattern swatch holding a tile transform, as documents saved by older versions can.
-    let moved = vectorcraft_geom::Affine::new([2.0, 0.0, 0.0, 2.0, 15.0, 10.0]);
+    let moved = vectorwaraq_geom::Affine::new([2.0, 0.0, 0.0, 2.0, 15.0, 10.0]);
     let st = s.doc_mut().unwrap();
     let Some(Paint::Pattern { xf, .. }) = std::sync::Arc::make_mut(&mut st.doc).swatch_mut("Bars").map(|w| &mut w.paint) else {
         panic!("the Bars pattern swatch")
     };
     *xf = moved;
     run(&mut s, "swatch.edit", json!({"name": "Dots", "paint": {"swatch": "Bars"}}));
-    assert_eq!(doc(&s).swatch("Dots").unwrap().paint, vectorcraft_doc::pattern::pattern_paint("Bars"));
+    assert_eq!(doc(&s).swatch("Dots").unwrap().paint, vectorwaraq_doc::pattern::pattern_paint("Bars"));
 }
 
 /// A pattern swatch takes a pattern given by name, as an Alt-drop of a pattern fill sends it, and
@@ -2731,7 +2731,7 @@ fn a_pattern_swatch_takes_a_pattern_by_name() {
         run(&mut s, "object.pattern.done", json!({}));
     }
     run(&mut s, "swatch.edit", json!({"name": "Dots", "paint": {"pattern": "Bars"}}));
-    assert_eq!(doc(&s).swatch("Dots").unwrap().paint, vectorcraft_doc::pattern::pattern_paint("Bars"));
+    assert_eq!(doc(&s).swatch("Dots").unwrap().paint, vectorwaraq_doc::pattern::pattern_paint("Bars"));
     let before = doc(&s).swatch("Dots").unwrap().paint.clone();
     assert!(s.execute("swatch.edit", &json!({"name": "Dots", "paint": {"pattern": "Nope"}})).is_err());
     assert_eq!(doc(&s).swatch("Dots").unwrap().paint, before);
@@ -2739,7 +2739,7 @@ fn a_pattern_swatch_takes_a_pattern_by_name() {
 
 #[test]
 fn organic_fades_add_with_their_method_midpoints_and_opacities_in_rgb_and_cmyk() {
-    let lib = vectorcraft_color::libraries::builtin_library("organic-fades").unwrap();
+    let lib = vectorwaraq_color::libraries::builtin_library("organic-fades").unwrap();
     for mode in ["rgb", "cmyk"] {
         let mut s = Session::new();
         run(&mut s, "file.new", json!({"width": 100, "height": 100, "colorMode": mode}));
@@ -2757,22 +2757,22 @@ fn organic_fades_add_with_their_method_midpoints_and_opacities_in_rgb_and_cmyk()
             let Paint::Gradient(added) = &doc(&s).swatch(name).unwrap().paint else { panic!("{name} is a gradient") };
             let Paint::Gradient(want) = &lib.swatch(name).unwrap().paint else { panic!("{name} is a gradient") };
             assert_eq!(added.gradient, want.gradient, "{mode} {name}");
-            assert_eq!(added.gradient.method, vectorcraft_color::GradientMethod::Perceptual);
+            assert_eq!(added.gradient.method, vectorwaraq_color::GradientMethod::Perceptual);
             assert!(added.gradient.stops.iter().all(|st| matches!(st.color, Color::Rgb { .. })), "{mode} {name}: the stops stay RGB");
             assert!(added.gradient.stops.iter().any(|st| st.opacity < 1.0 && (st.midpoint - 0.5).abs() > 0.02), "{mode} {name}");
         }
         // The fill takes the fade's method, opacities and midpoints.
-        let fill = doc(&s).node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap().appearance.fill_paint();
+        let fill = doc(&s).node(vectorwaraq_doc::NodeId(id.as_u64().unwrap())).unwrap().appearance.fill_paint();
         let (Paint::Gradient(fill), Paint::Gradient(want)) = (fill, &lib.swatch("Petal").unwrap().paint) else { panic!("a gradient fill") };
         assert_eq!(fill.gradient.method, want.gradient.method, "{mode}");
-        let shape = |g: &vectorcraft_color::Gradient| g.stops.iter().map(|st| (st.offset, st.opacity, st.midpoint)).collect::<Vec<_>>();
+        let shape = |g: &vectorwaraq_color::Gradient| g.stops.iter().map(|st| (st.offset, st.opacity, st.midpoint)).collect::<Vec<_>>();
         assert_eq!(shape(&fill.gradient), shape(&want.gradient), "{mode}");
     }
 }
 
 #[test]
 fn holographic_glows_add_whole_in_rgb_and_cmyk_as_one_undo_step() {
-    let lib = vectorcraft_color::libraries::builtin_library("holographic").unwrap();
+    let lib = vectorwaraq_color::libraries::builtin_library("holographic").unwrap();
     let Paint::Gradient(want) = &lib.swatch("Mint Halo").unwrap().paint else { panic!("Mint Halo is a gradient") };
     for mode in ["rgb", "cmyk"] {
         let mut s = Session::new();
@@ -2783,7 +2783,7 @@ fn holographic_glows_add_whole_in_rgb_and_cmyk_as_one_undo_step() {
         let got = run(&mut s, "swatch.library.get", json!({"library": "holographic"}));
         assert!(got.to_string().contains("Mint Halo"), "{mode}: get lists Mint Halo");
         let id = run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 50, "height": 50}))["id"].clone();
-        let node = vectorcraft_doc::NodeId(id.as_u64().unwrap());
+        let node = vectorwaraq_doc::NodeId(id.as_u64().unwrap());
         let before = undo_len(&s);
         let r = run(&mut s, "swatch.library.add", json!({"library": "holographic", "names": ["Mint Halo"], "apply": "fill"}));
         assert_eq!((r["added"].clone(), r["applied"].clone()), (json!(["Mint Halo"]), json!("Mint Halo")), "{mode}");
@@ -2823,7 +2823,7 @@ fn pattern_libraries_bring_their_patterns_and_add_each_once() {
     assert_eq!(swatches.len() as u64, geo["count"].as_u64().unwrap());
     assert!(swatches.iter().all(|w| w["kind"] == "pattern" && w["pattern"] == w["name"]));
     // Clicking a pattern adds it with its definition and fills the selection with it, one undo step.
-    let id = vectorcraft_doc::NodeId(run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 50, "height": 50}))["id"].as_u64().unwrap());
+    let id = vectorwaraq_doc::NodeId(run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 50, "height": 50}))["id"].as_u64().unwrap());
     let before = undo_len(&s);
     let r = run(&mut s, "swatch.library.add", json!({"library": "geometric-patterns", "names": ["Polka Dots"], "apply": "fill"}));
     assert_eq!((r["added"].clone(), r["applied"].clone()), (json!(["Polka Dots"]), json!("Polka Dots")));
@@ -2834,7 +2834,7 @@ fn pattern_libraries_bring_their_patterns_and_add_each_once() {
     assert!(matches!(d.swatch("Polka Dots").map(|w| &w.paint), Some(Paint::Pattern { pattern, .. }) if pattern == "Polka Dots"));
     assert!(matches!(d.node(id).unwrap().appearance.fill_paint(), Paint::Pattern { pattern, .. } if pattern == "Polka Dots"));
     // Again: nothing is added; the stroke takes the same pattern.
-    let counts = |d: &vectorcraft_doc::Document| (d.patterns.len(), d.swatches_iter().count());
+    let counts = |d: &vectorwaraq_doc::Document| (d.patterns.len(), d.swatches_iter().count());
     let had = counts(doc(&s));
     let r = run(&mut s, "swatch.library.add", json!({"library": "geometric-patterns", "names": ["Polka Dots"], "apply": "stroke"}));
     assert_eq!((r["added"].clone(), r["existing"].clone(), r["applied"].clone()), (json!([]), json!(["Polka Dots"]), json!("Polka Dots")));
@@ -2844,15 +2844,15 @@ fn pattern_libraries_bring_their_patterns_and_add_each_once() {
     run(&mut s, "edit.undo", json!({}));
     run(&mut s, "edit.undo", json!({}));
     s.edit("Pattern", |d, _| {
-        let dot = vectorcraft_doc::Node::path(
+        let dot = vectorwaraq_doc::Node::path(
             d.alloc_id(),
-            vectorcraft_geom::shapes::rectangle(vectorcraft_geom::Rect::new(0.0, 0.0, 4.0, 4.0)),
-            vectorcraft_doc::Appearance::basic(Paint::solid(Color::WHITE), Paint::None, 0.0),
+            vectorwaraq_geom::shapes::rectangle(vectorwaraq_geom::Rect::new(0.0, 0.0, 4.0, 4.0)),
+            vectorwaraq_doc::Appearance::basic(Paint::solid(Color::WHITE), Paint::None, 0.0),
         );
-        d.patterns.push(vectorcraft_doc::PatternDef::new("Polka Dots", vec![std::sync::Arc::new(dot)]));
-        d.swatches.push(vectorcraft_color::Swatch {
+        d.patterns.push(vectorwaraq_doc::PatternDef::new("Polka Dots", vec![std::sync::Arc::new(dot)]));
+        d.swatches.push(vectorwaraq_color::Swatch {
             name: "Polka Dots".into(),
-            paint: vectorcraft_doc::pattern::pattern_paint("Polka Dots"),
+            paint: vectorwaraq_doc::pattern::pattern_paint("Polka Dots"),
             global: false,
             spot: false,
         });
@@ -2881,9 +2881,9 @@ fn pattern_libraries_bring_their_patterns_and_add_each_once() {
     let d = doc(&s);
     assert_eq!(
         (d.patterns.len(), d.swatch(&applied).map(|w| w.paint.clone())),
-        (patterns, Some(vectorcraft_doc::pattern::pattern_paint("Polka Dots 2")))
+        (patterns, Some(vectorwaraq_doc::pattern::pattern_paint("Polka Dots 2")))
     );
-    assert_eq!(d.node(id).unwrap().appearance.fill_paint(), vectorcraft_doc::pattern::pattern_paint("Polka Dots 2"));
+    assert_eq!(d.node(id).unwrap().appearance.fill_paint(), vectorwaraq_doc::pattern::pattern_paint("Polka Dots 2"));
     // A pattern library has no colours to limit to, and is built in.
     assert!(s.execute("swatch.library.copyToUser", &json!({"library": "geometric-patterns"})).is_err());
 }
@@ -2900,7 +2900,7 @@ fn built_in_pattern_libraries_hold_tiling_patterns_with_unique_names() {
         for p in &d.patterns {
             assert!(names.insert(p.name.clone()), "{} is in two libraries", p.name);
             assert!(!p.art.is_empty() && p.width() > 0.0 && p.height() > 0.0, "{}", p.name);
-            assert!(vectorcraft_render::render_pattern_swatch(&d, &p.name, 16).is_some(), "{}", p.name);
+            assert!(vectorwaraq_render::render_pattern_swatch(&d, &p.name, 16).is_some(), "{}", p.name);
         }
         let (_, lib) = library(b.id).unwrap();
         for w in &lib.swatches {
@@ -2915,21 +2915,21 @@ fn built_in_pattern_libraries_hold_tiling_patterns_with_unique_names() {
 #[test]
 fn a_pattern_library_adds_only_the_picked_pattern_and_it_undoes_and_saves() {
     let mut s = session();
-    let counts = |d: &vectorcraft_doc::Document| (d.patterns.len(), d.swatches_iter().count());
+    let counts = |d: &vectorwaraq_doc::Document| (d.patterns.len(), d.swatches_iter().count());
     let empty = counts(doc(&s));
     run(&mut s, "swatch.library.list", json!({}));
     run(&mut s, "swatch.library.get", json!({"library": "geometric-patterns"}));
     assert_eq!(counts(doc(&s)), empty, "reading a library adds no pattern or swatch");
     run(&mut s, "swatch.library.add", json!({"library": "geometric-patterns", "names": ["Checkerboard"]}));
     assert_eq!(counts(doc(&s)), (empty.0 + 1, empty.1 + 1), "only the picked pattern and its swatch");
-    let has = |d: &vectorcraft_doc::Document| d.pattern("Checkerboard").is_some() && d.swatch("Checkerboard").is_some();
+    let has = |d: &vectorwaraq_doc::Document| d.pattern("Checkerboard").is_some() && d.swatch("Checkerboard").is_some();
     assert!(has(doc(&s)));
     run(&mut s, "edit.undo", json!({}));
     assert_eq!(counts(doc(&s)), empty);
     assert!(doc(&s).pattern("Checkerboard").is_none() && doc(&s).swatch("Checkerboard").is_none());
     run(&mut s, "edit.redo", json!({}));
     assert!(has(doc(&s)));
-    let back = vectorcraft_format::load(&vectorcraft_format::save(doc(&s), false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(doc(&s), false)).unwrap();
     assert_eq!(back.patterns, doc(&s).patterns);
     assert!(has(&back));
     assert_eq!(back.swatch("Checkerboard").map(|w| &w.paint), doc(&s).swatch("Checkerboard").map(|w| &w.paint));
@@ -2947,7 +2947,7 @@ fn a_grit_texture_adds_once_undoes_and_saves() {
     let got = run(&mut s, "swatch.library.get", json!({"library": "Grit Textures"}));
     let names: Vec<&str> = got["swatches"].as_array().unwrap().iter().map(|w| w["name"].as_str().unwrap()).collect();
     assert_eq!(names, ["Fine Grain", "Coarse Grit", "Sand", "Speckle", "Stipple", "Scratches", "Sparse Flecks", "Dense Flecks"]);
-    let counts = |d: &vectorcraft_doc::Document| (d.patterns.len(), d.swatches_iter().count());
+    let counts = |d: &vectorwaraq_doc::Document| (d.patterns.len(), d.swatches_iter().count());
     let empty = counts(doc(&s));
     let undo = undo_len(&s);
     let r = run(&mut s, "swatch.library.add", json!({"library": "grit-textures", "names": ["Stipple"]}));
@@ -2963,7 +2963,7 @@ fn a_grit_texture_adds_once_undoes_and_saves() {
     assert_eq!(counts(doc(&s)), empty);
     assert!(doc(&s).pattern("Stipple").is_none() && doc(&s).swatch("Stipple").is_none());
     run(&mut s, "edit.redo", json!({}));
-    let back = vectorcraft_format::load(&vectorcraft_format::save(doc(&s), false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(doc(&s), false)).unwrap();
     assert_eq!(back.pattern("Stipple"), Some(&def));
     assert_eq!(back.swatch("Stipple").map(|w| &w.paint), doc(&s).swatch("Stipple").map(|w| &w.paint));
 }
@@ -2974,7 +2974,7 @@ fn a_grit_texture_adds_once_undoes_and_saves() {
 #[test]
 fn an_optical_effect_adds_once_fills_undoes_and_saves() {
     let mut s = session();
-    let counts = |d: &vectorcraft_doc::Document| (d.patterns.len(), d.swatches_iter().count());
+    let counts = |d: &vectorwaraq_doc::Document| (d.patterns.len(), d.swatches_iter().count());
     let empty = counts(doc(&s));
     let list = run(&mut s, "swatch.library.list", json!({}));
     let ids: Vec<&str> =
@@ -2987,7 +2987,7 @@ fn an_optical_effect_adds_once_fills_undoes_and_saves() {
         ["Sine Bands", "Ripple Lines", "Interference Rings", "Offset Rings", "Warped Checks", "Pinched Stripes", "Chevron Pulse", "Radiating Lenses"]
     );
     assert_eq!(counts(doc(&s)), empty, "reading a library adds no pattern or swatch");
-    let id = vectorcraft_doc::NodeId(run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 50, "height": 50}))["id"].as_u64().unwrap());
+    let id = vectorwaraq_doc::NodeId(run(&mut s, "shape.rectangle", json!({"x": 0, "y": 0, "width": 50, "height": 50}))["id"].as_u64().unwrap());
     let undo = undo_len(&s);
     let r = run(&mut s, "swatch.library.add", json!({"library": "optical-effects", "names": ["Warped Checks"], "apply": "fill"}));
     assert_eq!((r["added"].clone(), r["applied"].clone()), (json!(["Warped Checks"]), json!("Warped Checks")));
@@ -2995,7 +2995,7 @@ fn an_optical_effect_adds_once_fills_undoes_and_saves() {
     let def = doc(&s).pattern("Warped Checks").expect("the pattern comes with its swatch").clone();
     assert_eq!(def.art.len(), 32, "the black cells of an 8 × 8 checkerboard");
     assert!(matches!(doc(&s).swatch("Warped Checks").map(|w| &w.paint), Some(Paint::Pattern { pattern, .. }) if pattern == "Warped Checks"));
-    let filled = |d: &vectorcraft_doc::Document| matches!(d.node(id).unwrap().appearance.fill_paint(), Paint::Pattern { pattern, .. } if pattern == "Warped Checks");
+    let filled = |d: &vectorwaraq_doc::Document| matches!(d.node(id).unwrap().appearance.fill_paint(), Paint::Pattern { pattern, .. } if pattern == "Warped Checks");
     assert!(filled(doc(&s)));
     let r = run(&mut s, "swatch.library.add", json!({"library": "optical-effects", "names": ["Warped Checks"]}));
     assert_eq!((r["added"].clone(), r["existing"].clone()), (json!([]), json!(["Warped Checks"])));
@@ -3005,7 +3005,7 @@ fn an_optical_effect_adds_once_fills_undoes_and_saves() {
     assert!(doc(&s).pattern("Warped Checks").is_none() && doc(&s).swatch("Warped Checks").is_none() && !filled(doc(&s)));
     run(&mut s, "edit.redo", json!({}));
     assert!(filled(doc(&s)));
-    let back = vectorcraft_format::load(&vectorcraft_format::save(doc(&s), false)).unwrap();
+    let back = vectorwaraq_format::load(&vectorwaraq_format::save(doc(&s), false)).unwrap();
     assert_eq!(back.pattern("Warped Checks"), Some(&def));
     assert_eq!(back.swatch("Warped Checks").map(|w| &w.paint), doc(&s).swatch("Warped Checks").map(|w| &w.paint));
     assert!(filled(&back));
@@ -3087,7 +3087,7 @@ fn device_named_libraries_without_a_title_keep_their_own_files() {
 fn a_replaced_device_library_file_is_kept() {
     for format in ["ase", "gpl"] {
         let other: Vec<u8> = if format == "ase" {
-            vectorcraft_testkit::ase::ase(&[vectorcraft_testkit::ase::Block::Color("Only", b"RGB ", &[1.0, 0.0, 0.0], 2)])
+            vectorwaraq_testkit::ase::ase(&[vectorwaraq_testkit::ase::Block::Color("Only", b"RGB ", &[1.0, 0.0, 0.0], 2)])
         } else {
             b"GIMP Palette\nName: Other\n0 0 0 Black\n".to_vec()
         };

@@ -7,11 +7,11 @@
 use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
-use vectorcraft_color::{BlendMode, Color, GradientGeom, GradientKind, GradientPaint, Paint};
-use vectorcraft_doc::{AppearanceItem, CharStyle, Document, Justify, LineCap, LiveShape, Node, NodeId, NodeKind, StrokeAlign, StrokeLayer, TextKind};
-use vectorcraft_effects::RasterFx;
-use vectorcraft_geom::shapes::{self, CornerKind};
-use vectorcraft_geom::{Affine, PathData, Point, Rect};
+use vectorwaraq_color::{BlendMode, Color, GradientGeom, GradientKind, GradientPaint, Paint};
+use vectorwaraq_doc::{AppearanceItem, CharStyle, Document, Justify, LineCap, LiveShape, Node, NodeId, NodeKind, StrokeAlign, StrokeLayer, TextKind};
+use vectorwaraq_effects::RasterFx;
+use vectorwaraq_geom::shapes::{self, CornerKind};
+use vectorwaraq_geom::{Affine, PathData, Point, Rect};
 
 use crate::export::sanitize_id;
 use crate::fmt_num;
@@ -26,7 +26,7 @@ pub(crate) fn declarations<'a>(props: impl IntoIterator<Item = &'a (&'static str
 
 /// A CSS string.
 pub(crate) fn css_string(s: &str) -> String {
-    craft_svg::simple_css::quote_css_string(s, '"')
+    waraq_svg::simple_css::quote_css_string(s, '"')
 }
 
 pub(crate) fn blend_css(b: BlendMode) -> &'static str {
@@ -75,7 +75,7 @@ pub(crate) fn transparency(n: &Node) -> Props {
 pub(crate) fn font_descriptor(st: &CharStyle) -> (u16, bool) {
     let fs = st.font_style.to_ascii_lowercase();
     let weight =
-        st.font_axes.get("wght").copied().filter(|w| w.is_finite()).unwrap_or_else(|| f64::from(vectorcraft_text::style_weight(&st.font_style)));
+        st.font_axes.get("wght").copied().filter(|w| w.is_finite()).unwrap_or_else(|| f64::from(vectorwaraq_text::style_weight(&st.font_style)));
     (weight.round().clamp(1.0, 1000.0) as u16, fs.contains("italic") || fs.contains("oblique"))
 }
 
@@ -93,10 +93,10 @@ fn generic_fallback(family: &str) -> &'static str {
     if GENERIC.iter().any(|g| family.trim().eq_ignore_ascii_case(g)) {
         return "";
     }
-    match vectorcraft_text::FontDb::global().family_traits(family).class {
-        vectorcraft_text::FontClass::Serif => ", serif",
-        vectorcraft_text::FontClass::Monospaced => ", monospace",
-        vectorcraft_text::FontClass::Script => ", cursive",
+    match vectorwaraq_text::FontDb::global().family_traits(family).class {
+        vectorwaraq_text::FontClass::Serif => ", serif",
+        vectorwaraq_text::FontClass::Monospaced => ", monospace",
+        vectorwaraq_text::FontClass::Script => ", cursive",
         _ => ", sans-serif",
     }
 }
@@ -112,7 +112,7 @@ pub(crate) fn font_props(st: &CharStyle, len: &dyn Fn(f64) -> String) -> Props {
     // Only a plain identifier (no leading digit) can be written bare; anything else is quoted.
     let bare = st.font_family.chars().next().is_some_and(|c| !c.is_ascii_digit() && c != '-')
         && st.font_family.chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_'));
-    let fam = if !bare { craft_svg::simple_css::quote_css_string(&st.font_family, '\'') } else { st.font_family.clone() };
+    let fam = if !bare { waraq_svg::simple_css::quote_css_string(&st.font_family, '\'') } else { st.font_family.clone() };
     p.push(("font-family", format!("{fam}{}", generic_fallback(&st.font_family))));
     p.push(("font-size", len(st.size * st.v_scale / 100.0)));
     let (weight, italic) = font_descriptor(st);
@@ -543,7 +543,7 @@ impl Rules<'_> {
         // arrowheads, profiles, brushes and fitted dashes don't.
         let dots = s.dash.as_ref().is_some_and(|d| d.is_dashed() && s.cap == LineCap::Round && !d.align_corners && even_dots(&d.pattern));
         let dash = if dots { None } else { s.dash.clone() };
-        if !vectorcraft_effects::stroke::is_plain(&StrokeLayer { align: StrokeAlign::Center, dash, ..s.clone() }) {
+        if !vectorwaraq_effects::stroke::is_plain(&StrokeLayer { align: StrokeAlign::Center, dash, ..s.clone() }) {
             art.unsupported("arrowheads, width profiles, brushes or dashes fitted to corners");
         }
         let style = match &s.dash {
@@ -617,7 +617,7 @@ impl Rules<'_> {
                 let (dir, angle) = if length > 1e-9 {
                     (v / length, v.x.atan2(-v.y).to_degrees().rem_euclid(360.0))
                 } else {
-                    (vectorcraft_geom::Vec2::new(1.0, 0.0), 90.0)
+                    (vectorwaraq_geom::Vec2::new(1.0, 0.0), 90.0)
                 };
                 let line = (b.width() * dir.x).abs() + (b.height() * dir.y).abs();
                 let from = (geom.start - b.center()).dot(dir);
@@ -684,9 +684,9 @@ impl Rules<'_> {
 
     /// Type: its first character style's font, colour and spacing, its paragraph's alignment. The
     /// font size is the em size the characters are drawn at
-    /// ([`vectorcraft_text::FontDb::font_heights_resolved`]).
-    fn type_art(&mut self, n: &Node, t: &vectorcraft_doc::TextObject, art: &mut Art) {
-        let resolved = vectorcraft_text::FontDb::global().font_heights_resolved(t);
+    /// ([`vectorwaraq_text::FontDb::font_heights_resolved`]).
+    fn type_art(&mut self, n: &Node, t: &vectorwaraq_doc::TextObject, art: &mut Art) {
+        let resolved = vectorwaraq_text::FontDb::global().font_heights_resolved(t);
         let t = &*resolved;
         if matches!(t.kind, TextKind::OnPath { .. }) {
             art.unsupported("type on a path");
@@ -695,7 +695,7 @@ impl Rules<'_> {
             art.unsupported("fills or strokes on the type object");
         }
         // Type that Shrink Text to Fit or Dynamic Text scales is written in the styles it draws in.
-        let fitted = vectorcraft_text::drawn(t);
+        let fitted = vectorwaraq_text::drawn(t);
         let t = &*fitted;
         let st = t.first_style();
         if t.runs.iter().any(|r| r.style != st) {
@@ -738,12 +738,12 @@ impl Rules<'_> {
     /// shadow with Darkness is left out and the art marked unsupported.
     fn effects(&mut self, n: &Node, text: bool, art: &mut Art) {
         let fx = &n.appearance.effects;
-        if fx.iter().any(|e| e.visible && !vectorcraft_effects::is_raster(&e.id)) {
+        if fx.iter().any(|e| e.visible && !vectorwaraq_effects::is_raster(&e.id)) {
             art.unsupported("live effects");
         }
         let mut shadows = vec![];
         let mut filter = None;
-        for f in vectorcraft_effects::raster_effects(fx) {
+        for f in vectorwaraq_effects::raster_effects(fx) {
             match f {
                 RasterFx::DropShadow { darkness: Some(_), .. } => art.unsupported("drop shadows with Darkness"),
                 RasterFx::DropShadow { opacity, dx, dy, blur, color, .. } => {
@@ -788,8 +788,8 @@ fn corners(path: &PathData, live: Option<&LiveShape>) -> Option<Corners> {
         {
             // The radii as drawn: no two neighbours' cuts add up to more than their side, so CSS
             // draws them as they are.
-            let base = shapes::rectangle(vectorcraft_geom::Rect::new(0.0, 0.0, *w, *h));
-            let resolved = vectorcraft_doc::corners::resolve_stored_radii(&base, radii, *radii_relative);
+            let base = shapes::rectangle(vectorwaraq_geom::Rect::new(0.0, 0.0, *w, *h));
+            let resolved = vectorwaraq_doc::corners::resolve_stored_radii(&base, radii, *radii_relative);
             let stored = std::array::from_fn(|i| resolved.get(i).copied().unwrap_or(0.0));
             let radii = shapes::fitted_corner_radii(*w, *h, stored);
             if radii.iter().all(|r| *r <= 0.0) {
@@ -882,7 +882,7 @@ mod tests {
     /// `palt` is written and kerning stays.
     #[test]
     fn width_forms_leave_out_proportional_metrics() {
-        use vectorcraft_doc::GlyphForm;
+        use vectorwaraq_doc::GlyphForm;
         let prop = |form, key: &str| {
             let st = CharStyle { proportional_metrics: true, glyph_form: form, ..CharStyle::default() };
             type_props(&st, &|v| format!("{v}px")).into_iter().find(|(k, _)| *k == key).map(|(_, v)| v)

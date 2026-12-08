@@ -339,7 +339,7 @@ pub fn ai_layers_alone(
     pages: &[(f64, f64)],
     unit: f64,
     names: ai::NameEncoding,
-    page_widths: vectorcraft_pdf::PageWidths,
+    page_widths: vectorwaraq_pdf::PageWidths,
 ) -> Result<(Document, Vec<String>), AiLayers> {
     ai_layers_alone_decoded(ai::decode_private(private), pages, unit, names, page_widths)
 }
@@ -351,7 +351,7 @@ pub fn ai_layers_alone_decoded(
     pages: &[(f64, f64)],
     unit: f64,
     names: ai::NameEncoding,
-    page_widths: vectorcraft_pdf::PageWidths,
+    page_widths: vectorwaraq_pdf::PageWidths,
 ) -> Result<(Document, Vec<String>), AiLayers> {
     let data = match decoded {
         Ok(data) => data,
@@ -395,7 +395,7 @@ pub struct AiLayers {
     /// The text objects' frames and the text document of the editing copy, as far as they were read.
     text: Box<ReadText>,
     /// The widths the PDF part gives the characters of its fonts ([`Self::with_page_widths`]).
-    page_widths: vectorcraft_pdf::PageWidths,
+    page_widths: vectorwaraq_pdf::PageWidths,
 }
 
 impl AiLayers {
@@ -411,12 +411,12 @@ impl AiLayers {
     }
 
     /// The editing copy with `page_widths`, the widths the file's PDF part gives the characters of
-    /// its fonts ([`vectorcraft_pdf::Opened::page_widths`]): type whose font record keeps no
+    /// its fonts ([`vectorwaraq_pdf::Opened::page_widths`]): type whose font record keeps no
     /// version is set in the installed copy of its font that sets them at those widths, where
     /// several copies answer to its name. The layers read before take them too, and a text document
     /// read before is read again with them, since its fonts are found once, with the widths they had
     /// then.
-    pub fn with_page_widths(mut self, page_widths: vectorcraft_pdf::PageWidths) -> Self {
+    pub fn with_page_widths(mut self, page_widths: vectorwaraq_pdf::PageWidths) -> Self {
         if let Some(Ok(structure)) = &mut self.structure {
             structure.page_widths = page_widths.clone();
         }
@@ -479,7 +479,7 @@ fn use_palette(data: &[u8], doc: &mut Document, names: &mut ai::Names) -> bool {
     }
     let named = |name: &str| swatches.iter().chain(groups.iter().flat_map(|g| &g.swatches)).any(|s| s.name == name);
     let art: Vec<_> =
-        doc.swatches.iter().filter(|s| (s.spot || matches!(s.paint, vectorcraft_color::Paint::Pattern { .. })) && !named(&s.name)).cloned().collect();
+        doc.swatches.iter().filter(|s| (s.spot || matches!(s.paint, vectorwaraq_color::Paint::Pattern { .. })) && !named(&s.name)).cloned().collect();
     let mut swatches = swatches;
     swatches.extend(art);
     (doc.swatches, doc.swatch_groups) = (swatches.into(), groups.into());
@@ -515,7 +515,7 @@ fn use_brushes(data: &[u8], doc: &mut Document, have: usize, warnings: &mut Vec<
         p.art = p.art.iter().map(|n| Arc::new(reid_page_art(doc, n))).collect();
         doc.patterns.push(p);
     }
-    vectorcraft_brush::store(doc, &brushes);
+    vectorwaraq_brush::store(doc, &brushes);
     warnings.extend(note.filter(|n| !warnings.contains(n)));
 }
 
@@ -536,7 +536,7 @@ fn use_styles(data: &[u8], doc: &mut Document, large_canvas: bool, unit: f64, bo
     if !large_canvas && let Some(k) = data_scale(data, doc, unit, canvas, boards) {
         for g in &mut styles {
             g.appearance.scale_strokes(k);
-            g.appearance.scale_effects(k, vectorcraft_effects::scale_effect);
+            g.appearance.scale_effects(k, vectorwaraq_effects::scale_effect);
         }
     }
     doc.graphic_styles = styles.into();
@@ -573,7 +573,7 @@ fn data_scale(data: &[u8], doc: &Document, unit: f64, canvas: f64, boards: Optio
 /// ([`scale_symbol_art`]): with `units` `None` (an EPS's page), as many times as large as the data's
 /// declared large canvas scale; with `Some((unit, boards))`, as many times as large as
 /// [`use_styles`] draws the styles' strokes and effects ([`data_scale`], `boards` the editing data's
-/// artboards); at its own size in data VectorCraft wrote. Left as it is when `doc` has symbols
+/// artboards); at its own size in data VectorWaraq wrote. Left as it is when `doc` has symbols
 /// already or the editing data has none this reads. `names` reads the symbols' names and keeps the
 /// notes on them.
 fn use_symbols(
@@ -602,9 +602,9 @@ fn use_symbols(
     }
     // A color whose name a swatch of another color has takes that swatch's place when it is a
     // default swatch, and else a free variant of the name, as does one whose name a color group has.
-    let (defaults, groups) = vectorcraft_color::default_swatches(doc.color_mode.model());
+    let (defaults, groups) = vectorwaraq_color::default_swatches(doc.color_mode.model());
     let is_default =
-        |have: &vectorcraft_color::Swatch| !own_palette && defaults.iter().chain(groups.iter().flat_map(|g| &g.swatches)).any(|d| d == have);
+        |have: &vectorwaraq_color::Swatch| !own_palette && defaults.iter().chain(groups.iter().flat_map(|g| &g.swatches)).any(|d| d == have);
     let mut renamed = std::collections::HashMap::new();
     for s in swatches {
         match doc.swatch(&s.name) {
@@ -618,11 +618,11 @@ fn use_symbols(
             _ => {
                 let name = doc.free_swatch_name(&s.name);
                 renamed.insert(s.name.clone(), name.clone());
-                doc.swatches.push(vectorcraft_color::Swatch { name, ..s });
+                doc.swatches.push(vectorwaraq_color::Swatch { name, ..s });
             }
         }
     }
-    let mut follow = |_: &mut vectorcraft_color::Color, link: &mut Option<String>, _: &mut f32| {
+    let mut follow = |_: &mut vectorwaraq_color::Color, link: &mut Option<String>, _: &mut f32| {
         let Some(new) = link.as_ref().and_then(|l| renamed.get(l)) else { return false };
         *link = Some(new.clone());
         true
@@ -630,7 +630,7 @@ fn use_symbols(
     for (mut symbol, registration) in symbols.into_iter().zip(registrations) {
         let mut art = reid_page_art(doc, &symbol.art);
         if !renamed.is_empty() {
-            vectorcraft_doc::swatches::map_node_solid_paints(&mut art, &mut follow);
+            vectorwaraq_doc::swatches::map_node_solid_paints(&mut art, &mut follow);
         }
         symbol.art = Arc::new(art);
         doc.set_symbol_registration(&symbol.name, registration);
@@ -728,12 +728,12 @@ pub fn ai_alone(private: &[u8]) -> Result<(Document, Vec<String>), String> {
 /// [`ai_alone`], with the names that aren't UTF-8 read in `names`, and `page_widths`, the widths the
 /// file's PDF part gives the characters of its fonts when it has one that holds the art
 /// ([`AiLayers::with_page_widths`]).
-pub fn ai_alone_with(private: &[u8], names: ai::NameEncoding, page_widths: vectorcraft_pdf::PageWidths) -> Result<(Document, Vec<String>), String> {
+pub fn ai_alone_with(private: &[u8], names: ai::NameEncoding, page_widths: vectorwaraq_pdf::PageWidths) -> Result<(Document, Vec<String>), String> {
     ai_alone_decoded(&ai::decode_private(private)?, names, page_widths)
 }
 
 /// [`ai_alone_with`] of an editing copy already decoded (`data`, as [`decode_ai_private`] gives it).
-pub fn ai_alone_decoded(data: &[u8], names: ai::NameEncoding, page_widths: vectorcraft_pdf::PageWidths) -> Result<(Document, Vec<String>), String> {
+pub fn ai_alone_decoded(data: &[u8], names: ai::NameEncoding, page_widths: vectorwaraq_pdf::PageWidths) -> Result<(Document, Vec<String>), String> {
     let mut structure = ai::read_in(data, true, names)?;
     structure.page_widths = page_widths;
     build_from(structure, data, None, Page::Artboard, false, false, 1.0)
@@ -772,7 +772,7 @@ fn editing_copy(ps: &[u8]) -> Option<Result<Cow<'_, [u8]>, String>> {
 /// prolog without including it) from its layers alone (`ps`: its program, which has them) → the
 /// document and the import's notes. A file whose header says it is in the format (`illustrator`)
 /// but whose program has no layers (Illustrator 3 had none; image editors still export their
-/// paths so, storytold/photocraft#6036) is read with its art on one layer. `None` when the program
+/// paths so, waraq-apps/photowaraq#6036) is read with its art on one layer. `None` when the program
 /// has no layers and isn't in the format: other PostScript isn't read as the format's operators.
 /// The program of a `.ai` (`ai_file`) has the artboard its header gives ([`Page::Program`]).
 /// `names`: the encoding of names that aren't UTF-8.
@@ -836,7 +836,7 @@ pub(super) fn closed_where_ends_meet(mut path: PathData) -> PathData {
 #[cfg(test)]
 mod closed_ends_tests {
     use super::{PathData, closed_where_ends_meet};
-    use vectorcraft_geom::Point;
+    use vectorwaraq_geom::Point;
 
     /// A path drawn round to its start (the last anchor on the first) is closed there, its first
     /// anchor taking the last one's incoming handle; one whose ends are apart stays open.

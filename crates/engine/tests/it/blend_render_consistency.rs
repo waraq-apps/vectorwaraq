@@ -3,10 +3,10 @@
 use std::sync::Arc;
 
 use serde_json::json;
-use vectorcraft_doc::{Document, NodeId, NodeKind};
-use vectorcraft_engine::Session;
-use vectorcraft_geom::Affine;
-use vectorcraft_render::{Changed, RenderOptions, Rendered, Renderer, view_pixels};
+use vectorwaraq_doc::{Document, NodeId, NodeKind};
+use vectorwaraq_engine::Session;
+use vectorwaraq_geom::Affine;
+use vectorwaraq_render::{Changed, RenderOptions, Rendered, Renderer, view_pixels};
 
 const WIDTH: u32 = 720;
 const HEIGHT: u32 = 480;
@@ -176,7 +176,7 @@ fn rotated_transform_damage(scale_h: f64) {
     let NodeKind::Blend { spec, .. } = &n.kind else { panic!("INPUT: the fixture must remain a live blend") };
     let spine = spec.spine.as_ref().unwrap().bounds().unwrap();
     assert!(spine.width().abs() < 1e-8 && (spine.height() - 160.0).abs() < 1e-8, "INPUT: this is the fixed vertical rail");
-    let expanded = vectorcraft_render::expand_live(n);
+    let expanded = vectorwaraq_render::expand_live(n);
     let placed = expanded.iter().find(|n| n.id == keys[0]).unwrap();
     let b = placed.geometric_bounds().unwrap();
     assert!((b.width() - 80.0).abs() < 1e-8 && (b.height() - 8.0).abs() < 1e-8, "INPUT: Align to Path must really turn the key by 90 degrees");

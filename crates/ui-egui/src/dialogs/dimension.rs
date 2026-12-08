@@ -4,39 +4,39 @@ use crate::chrome::rank;
 use crate::edits::{EditPath, apply_edits};
 use crate::font_menu::{picker_settings, store_picker_settings};
 use crate::panels::{live_run, stroke};
-use crate::{VectorcraftApp, i18n};
-use craft::color_ui::ui::{ColorPickerDialog, ColorPickerResult};
-use craft::font_manager::picker::{FontFilters, FontPicker, FontPickerSettings};
-use craft::theme::variant::Tone;
-use craft::theme::{Rgba, Srgba};
-use craft::ui::buttons::Button;
-use craft::ui::choice::{Checkbox, Segmented, Swatch};
-use craft::ui::contract::overlay::{Dismiss, Outside};
-use craft::ui::contract::{Bind, EditResponse, Entry, FieldLabelRole, Overlay, Props as _, Show as _, ShowContainer as _, SideLabel};
-use craft::ui::dialog::{
+use crate::{VectorwaraqApp, i18n};
+use waraq::color_ui::ui::{ColorPickerDialog, ColorPickerResult};
+use waraq::font_manager::picker::{FontFilters, FontPicker, FontPickerSettings};
+use waraq::theme::variant::Tone;
+use waraq::theme::{Rgba, Srgba};
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::{Checkbox, Segmented, Swatch};
+use waraq::ui::contract::overlay::{Dismiss, Outside};
+use waraq::ui::contract::{Bind, EditResponse, Entry, FieldLabelRole, Overlay, Props as _, Show as _, ShowContainer as _, SideLabel};
+use waraq::ui::dialog::{
     DialogId, DialogResult, DialogStack, FieldRefusal, HeldAnswer, HeldOk, StackDialog, dialog_id, serde_fields, set_serde_field,
 };
-use craft::ui::display::{Divider, Shade, Text};
-use craft::ui::form::Field;
-use craft::ui::layout_components::Row;
-use craft::ui::notices::{Notice, NoticeLayout};
-use craft::ui::patterns::form_dialogs::{FormCx, FormDialog, FormOutput, HostRequests, ResetFooter, ResetPick};
-use craft::ui::pickers::Select;
-use craft::ui::popover::Popover;
-use craft::ui::runtime::env::Label;
-use craft::ui::runtime::measure;
-use craft::ui::runtime::overlay::CloseReason;
-use craft::ui::runtime::requests::{ColorRequest, HostAnswer};
-use craft::ui::sections::GroupBox;
-use craft::ui::style::TypeRole;
-use craft::ui::text::{NumberField, TextField};
+use waraq::ui::display::{Divider, Shade, Text};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::Row;
+use waraq::ui::notices::{Notice, NoticeLayout};
+use waraq::ui::patterns::form_dialogs::{FormCx, FormDialog, FormOutput, HostRequests, ResetFooter, ResetPick};
+use waraq::ui::pickers::Select;
+use waraq::ui::popover::Popover;
+use waraq::ui::runtime::env::Label;
+use waraq::ui::runtime::measure;
+use waraq::ui::runtime::overlay::CloseReason;
+use waraq::ui::runtime::requests::{ColorRequest, HostAnswer};
+use waraq::ui::sections::GroupBox;
+use waraq::ui::style::TypeRole;
+use waraq::ui::text::{NumberField, TextField};
 use egui::{Rect, Ui};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
-use vectorcraft_doc::dimension::{ArrowStyle, DimensionOptions};
-use vectorcraft_doc::{Arrowhead, NodeId};
-use vectorcraft_text::FontDb;
+use vectorwaraq_doc::dimension::{ArrowStyle, DimensionOptions};
+use vectorwaraq_doc::{Arrowhead, NodeId};
+use vectorwaraq_text::FontDb;
 
 /// The key of the Tool Options dialog: its id on the host and the name `ui.dialog.set` and the control channel know it by.
 pub const KIND: &str = "dimensionOptions";
@@ -306,7 +306,7 @@ impl StackDialog for DimensionDialog {
 }
 
 /// Opens the Tool Options on the tool's current style.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     if app.session.tool_id() == "dimension" && app.session.tool_busy() {
         app.run("tool.select", json!({"tool":"selection"}))?;
         app.run("tool.select", json!({"tool":"dimension"}))?;
@@ -321,7 +321,7 @@ pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
 
 /// Runs once a frame: sets the tool's style from a Save the dialog filed and answers it, keeps the family picker's
 /// settings, and applies the colour the Properties section's picker answered.
-pub(crate) fn pump(app: &mut VectorcraftApp, _: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     let id = dialog_id(KIND);
     let (filed, font) = dialogs.with(|host| match host.get_mut_by_id::<DimensionDialog>(id) {
@@ -377,7 +377,7 @@ fn set_color(o: &mut DimensionOptions, key: &str, color: Srgba) -> bool {
 }
 
 /// Runs `dimension.update` with the whole style, or reports why it is not one.
-fn update(app: &mut VectorcraftApp, id: u64, o: &DimensionOptions) {
+fn update(app: &mut VectorwaraqApp, id: u64, o: &DimensionOptions) {
     let ran = read(o).and_then(|()| app.run("dimension.update", json!({"ids":[id],"options":o})).map(drop));
     if let Err(e) = ran {
         app.ui.status = e;
@@ -622,7 +622,7 @@ fn text_rows(ui: &mut Ui, o: &mut DimensionOptions, e: &mut Edited, full: bool) 
 
 /// The kind of dimension the tool makes, as a row of segments; a change cancels previews and unfinished picks, which
 /// reselecting the tool does. The current kind reports nothing when clicked.
-fn mode_control(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn mode_control(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let mode = app.session.tool_options()["mode"].as_str().unwrap_or("linear").to_owned();
     let entries: Vec<Entry<String>> = MODES.iter().map(|&(id, label)| Entry::new(id.to_owned(), tl!(label).to_owned())).collect();
     if let Some(picked) = Segmented::new(tl!("Dimension Type"), Bind::given(mode), &entries).show(ui).events.committed().cloned()
@@ -632,14 +632,14 @@ fn mode_control(app: &mut VectorcraftApp, ui: &mut Ui) {
     }
 }
 
-fn select_mode(app: &mut VectorcraftApp, mode: &str) -> Result<(), String> {
+fn select_mode(app: &mut VectorwaraqApp, mode: &str) -> Result<(), String> {
     app.run("tool.select", json!({"tool":"selection"}))?;
     app.run("tool.select", json!({"tool":"dimension"}))?;
     app.run("tool.setOption", json!({"tool":"dimension","values":{"mode":mode}}))?;
     Ok(())
 }
 
-fn options_button(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn options_button(app: &mut VectorwaraqApp, ui: &mut Ui) {
     if Button::new(tl!("Tool Options…")).show(ui).clicked()
         && let Err(e) = open(app)
     {
@@ -649,7 +649,7 @@ fn options_button(app: &mut VectorcraftApp, ui: &mut Ui) {
 
 /// The Dimension tool's strip in the Control bar: the kind of dimension, and Tool Options. Tool Options leaves the
 /// row first when room is short.
-pub fn controls(app: &mut VectorcraftApp, ui: &mut Ui) -> bool {
+pub fn controls(app: &mut VectorwaraqApp, ui: &mut Ui) -> bool {
     Divider::vertical().show(ui);
     Row::new().fit_rank(rank::GROUP).show(ui, |ui, _| mode_control(app, ui));
     Row::new().fit_rank(rank::DETAIL).show(ui, |ui, _| options_button(app, ui));
@@ -658,7 +658,7 @@ pub fn controls(app: &mut VectorcraftApp, ui: &mut Ui) -> bool {
 
 /// Always available while measuring, including workspaces with the main Control bar hidden. It floats over the canvas
 /// `area` without taking the focus from it.
-pub fn floating(app: &mut VectorcraftApp, ui: &mut Ui, area: Rect) {
+pub fn floating(app: &mut VectorwaraqApp, ui: &mut Ui, area: Rect) {
     if app.session.tool_id() != "dimension" || app.any_dialog_open() {
         return;
     }
@@ -682,13 +682,13 @@ pub fn floating(app: &mut VectorcraftApp, ui: &mut Ui, area: Rect) {
 }
 
 /// The style of the dimension `id`, if it is one.
-fn options_of(app: &VectorcraftApp, id: NodeId) -> Option<DimensionOptions> {
+fn options_of(app: &VectorwaraqApp, id: NodeId) -> Option<DimensionOptions> {
     let dimension = app.session.active()?.doc.node(id)?.extras().dimension.as_deref()?;
     Some(dimension.options.clone())
 }
 
 /// The selected dimension, if one is selected alone: its id and style.
-pub fn selected(app: &VectorcraftApp) -> Option<(u64, DimensionOptions)> {
+pub fn selected(app: &VectorwaraqApp) -> Option<(u64, DimensionOptions)> {
     let st = app.session.active()?;
     let [id] = st.selection.objects.as_slice() else { return None };
     Some((id.0, options_of(app, *id)?))
@@ -696,7 +696,7 @@ pub fn selected(app: &VectorcraftApp) -> Option<(u64, DimensionOptions)> {
 
 /// The Properties panel's Dimension section: the selected dimension's style, Apply to All and Set as Default. Its
 /// scale is set in the Tool Options.
-pub fn properties_section(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn properties_section(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let Some((id, o)) = selected(app) else { return };
     let mut next = o.clone();
     let mut edited = Edited::default();
@@ -752,15 +752,15 @@ pub fn properties_section(app: &mut VectorcraftApp, ui: &mut Ui) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft::ui::runtime::env::WindowKey;
-    use craft::ui::shell::WindowDialogs;
-    use craft::ui::testing::Fixture;
+    use waraq::ui::runtime::env::WindowKey;
+    use waraq::ui::shell::WindowDialogs;
+    use waraq::ui::testing::Fixture;
     use std::cell::RefCell;
     use std::rc::Rc;
 
     /// The app in a `Fixture`, after its first frame: the window's dialog host exists from then on.
-    fn driven() -> (Rc<RefCell<VectorcraftApp>>, Fixture) {
-        let app = Rc::new(RefCell::new(VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default())));
+    fn driven() -> (Rc<RefCell<VectorwaraqApp>>, Fixture) {
+        let app = Rc::new(RefCell::new(VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default())));
         let shown = Rc::clone(&app);
         let mut fx = Fixture::new(move |ui| {
             let mut app = shown.borrow_mut();
@@ -772,28 +772,28 @@ mod tests {
     }
 
     /// Opens the dialog through the tool's command and returns its id.
-    fn reopen(app: &Rc<RefCell<VectorcraftApp>>, host: &WindowDialogs) -> DialogId {
+    fn reopen(app: &Rc<RefCell<VectorwaraqApp>>, host: &WindowDialogs) -> DialogId {
         app.borrow_mut().run("tool.options", json!({"tool":"dimension"})).unwrap();
         host.with(|h| h.open_dialogs()).into_iter().find(|d| d.key.as_deref() == Some(KIND)).unwrap().id
     }
 
     /// Save as the user takes it: the dialog files its answer, the pump sets the style, the dialog closes.
-    fn save(app: &Rc<RefCell<VectorcraftApp>>, host: &WindowDialogs, ctx: &egui::Context, id: DialogId) -> bool {
+    fn save(app: &Rc<RefCell<VectorwaraqApp>>, host: &WindowDialogs, ctx: &egui::Context, id: DialogId) -> bool {
         host.with(|h| h.confirm_by_id(ctx, id));
         pump(&mut app.borrow_mut(), ctx);
         host.with(|h| h.confirm_by_id(ctx, id))
     }
 
-    fn saved_style(app: &Rc<RefCell<VectorcraftApp>>) -> DimensionOptions {
+    fn saved_style(app: &Rc<RefCell<VectorwaraqApp>>) -> DimensionOptions {
         serde_json::from_value(app.borrow().session.tool_options_of("dimension")["style"].clone()).unwrap()
     }
 
     #[test]
     fn canceled_tool_options_controls_do_not_leak_into_the_saved_style() {
         use crate::tests::panel_harness::Panel;
-        use craft::ui::contract::Role;
+        use waraq::ui::contract::Role;
 
-        fn draw(app: &mut VectorcraftApp, ui: &mut Ui) {
+        fn draw(app: &mut VectorwaraqApp, ui: &mut Ui) {
             if let Some(dialogs) = app.dialogs() {
                 dialogs.with(|host| host.run(ui));
             }
@@ -801,7 +801,7 @@ mod tests {
         }
 
         for (commit, save) in [(false, true), (true, true), (true, false)] {
-            let mut app = crate::testing::windowed(VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+            let mut app = crate::testing::windowed(VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default()));
             app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
             let initial = DimensionOptions::default();
             app.run("tool.setOption", json!({"tool": "dimension", "values": {"style": initial}})).unwrap();
@@ -842,10 +842,10 @@ mod tests {
     #[test]
     fn canceled_properties_choices_preserve_the_dimension_and_undo_history() {
         use crate::tests::panel_harness::Panel;
-        use craft::ui::contract::Role;
+        use waraq::ui::contract::Role;
 
         for name in ["Units", "Precision", "Arrow Style"] {
-            let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+            let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
             app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
             let id = app.run("dimension.create", json!({"a": [0, 0], "b": [72, 0]})).unwrap()["id"].as_u64().unwrap();
             app.run("select.set", json!({"ids": [id]})).unwrap();
@@ -878,7 +878,7 @@ mod tests {
     fn dimension_properties_picker_keeps_its_source_document() {
         use crate::tests::panel_harness::Panel;
 
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         let mut add_dimension = |line_color: [u8; 3]| {
             app.run("file.new", json!({"width":200,"height":200})).unwrap();
             let created = app.run("dimension.create", json!({"a":[0,0],"b":[72,0],"options":{"lineColor":line_color}})).unwrap();
@@ -918,14 +918,14 @@ mod tests {
     fn dimension_properties_picker_cannot_edit_a_dimension_restored_by_file_revert() {
         use crate::tests::panel_harness::Panel;
 
-        let dir = vectorcraft_testkit::TempDir::new("dimension-color-revert");
-        let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+        let dir = vectorwaraq_testkit::TempDir::new("dimension-color-revert");
+        let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         let made = app.run("dimension.create", json!({"a": [0, 0], "b": [72, 0], "options": {"lineColor": [17, 34, 51]}})).unwrap();
         let dimension = NodeId(made["id"].as_u64().unwrap());
-        app.run("file.saveAs", json!({"path": dir.join("Dimension.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Dimension.vectorwaraq")})).unwrap();
         app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap();
         app.run("select.set", json!({"ids": [dimension.0]})).unwrap();
         let state = app.session.active().unwrap();

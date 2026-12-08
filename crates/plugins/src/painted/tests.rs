@@ -1,6 +1,6 @@
 use serde_json::json;
-use vectorcraft_color::{Color, Paint, Swatch};
-use vectorcraft_doc::{Appearance, AppearanceItem, Document, FillLayer, StrokeLayer};
+use vectorwaraq_color::{Color, Paint, Swatch};
+use vectorwaraq_doc::{Appearance, AppearanceItem, Document, FillLayer, StrokeLayer};
 
 use super::*;
 
@@ -320,7 +320,7 @@ fn process_swatch_cannot_back_stop_plates() {
     doc.swatches.push(Swatch { name: "Ink".into(), paint: Paint::solid(Color::cmyk(0.0, 0.5, 1.0, 0.0)), global: true, spot: true });
     doc.swatches.push(Swatch { name: "Process".into(), paint: Paint::solid(Color::cmyk(0.0, 0.5, 1.0, 0.0)), global: true, spot: false });
     let check = |pieces: Value| check_references(&decode(&out(pieces), Scope::Object, FillRule::NonZero).unwrap(), Some(&doc));
-    for name in ["Process", vectorcraft_color::swatch::REGISTRATION] {
+    for name in ["Process", vectorwaraq_color::swatch::REGISTRATION] {
         let fill = ramp(plated(json!({"swatch": name})), json!({}));
         let e = check(json!([{"path": square(), "fills": [fill.clone()]}])).unwrap_err().to_string();
         assert!(e.contains("objects[0].fills[0].gradient.stops[1].plates: `plates` requires a stop linked to a spot swatch"), "{name}: {e}");

@@ -1,10 +1,10 @@
 //! Ellipse arrow keys edit the anchor count of the shape actually being dragged.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{LiveShape, Node, NodeId};
-use vectorcraft_engine::{Session, ViewInfo};
-use vectorcraft_geom::{AnchorKind, Rect};
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind, ToolKey};
+use vectorwaraq_doc::{LiveShape, Node, NodeId};
+use vectorwaraq_engine::{Session, ViewInfo};
+use vectorwaraq_geom::{AnchorKind, Rect};
+use vectorwaraq_tools::{Mods, PointerEvent, PointerKind, ToolKey};
 
 fn run(s: &mut Session, command: &str, params: Value) -> Value {
     s.execute(command, &params).unwrap()

@@ -5,15 +5,15 @@
 use std::cell::{RefCell, RefMut};
 use std::rc::Rc;
 
-use craft::ui::dialog::{DialogHost, DialogId, HeldOk, dialog_id};
-use craft::ui::runtime::access::Role;
-use craft::ui::testing::pointer::part_rect_of_node;
-use craft::ui::testing::{Fixture, Room, Target};
+use waraq::ui::dialog::{DialogHost, DialogId, HeldOk, dialog_id};
+use waraq::ui::runtime::access::Role;
+use waraq::ui::testing::pointer::part_rect_of_node;
+use waraq::ui::testing::{Fixture, Room, Target};
 use egui::{Event, Modifiers, PointerButton, Pos2, Rect};
 use serde_json::{Value, json};
 
 use super::{Fields, GROUP_ACTION, KIND, RecolorDialog};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 #[test]
 fn preserve_grays_can_be_clicked_in_a_narrow_localized_dialog() {
@@ -21,7 +21,7 @@ fn preserve_grays_can_be_clicked_in_a_narrow_localized_dialog() {
     use egui::{RawInput, pos2, vec2};
 
     for lang in ["de", "el"] {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default()));
         app.session.prefs.interface_language = lang.into();
         app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
         app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap();
@@ -30,7 +30,7 @@ fn preserve_grays_can_be_clicked_in_a_narrow_localized_dialog() {
         let ctx = app.ui_ctx.clone().unwrap();
         let screen = Rect::from_min_size(Pos2::ZERO, vec2(540.0, 500.0));
         let mut time = 0.0;
-        let mut draw = |app: &mut VectorcraftApp, events| {
+        let mut draw = |app: &mut VectorwaraqApp, events| {
             time += 0.25;
             crate::testing::app_frame(app, &ctx, RawInput { events, time: Some(time), screen_rect: Some(screen), ..Default::default() })
         };
@@ -60,9 +60,9 @@ fn preserve_grays_can_be_clicked_in_a_narrow_localized_dialog() {
 }
 
 /// The whole app in a window with Recolor Artwork open over a red square, and a frame driver.
-fn open_over_app() -> (VectorcraftApp, impl FnMut(&mut VectorcraftApp, Vec<Event>) -> egui::FullOutput) {
+fn open_over_app() -> (VectorwaraqApp, impl FnMut(&mut VectorwaraqApp, Vec<Event>) -> egui::FullOutput) {
     use egui::{RawInput, vec2};
-    let mut app = crate::testing::windowed(VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default()));
     app.run("file.new", json!({"width": 400, "height": 200})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap();
     app.run("paint.setFill", json!({"color": "#ff0000"})).unwrap();
@@ -70,7 +70,7 @@ fn open_over_app() -> (VectorcraftApp, impl FnMut(&mut VectorcraftApp, Vec<Event
     let ctx = app.ui_ctx.clone().unwrap();
     let screen = Rect::from_min_size(Pos2::ZERO, vec2(1600.0, 850.0));
     let mut time = 0.0;
-    let mut draw = move |app: &mut VectorcraftApp, events| {
+    let mut draw = move |app: &mut VectorwaraqApp, events| {
         time += 0.25;
         crate::testing::app_frame(app, &ctx, RawInput { events, time: Some(time), screen_rect: Some(screen), ..Default::default() })
     };
@@ -84,9 +84,9 @@ fn open_over_app() -> (VectorcraftApp, impl FnMut(&mut VectorcraftApp, Vec<Event
 
 /// The rects of the modal scrim that the frame `out` painted over the canvas of `app`, at a point of the canvas that
 /// no dialog covers. The frame must also paint the scrim somewhere, so the search can find it.
-fn scrims_over_canvas(app: &VectorcraftApp, out: &egui::FullOutput) -> usize {
-    use craft::ui::runtime::env::Env;
-    use craft::ui::style::rgba_color;
+fn scrims_over_canvas(app: &VectorwaraqApp, out: &egui::FullOutput) -> usize {
+    use waraq::ui::runtime::env::Env;
+    use waraq::ui::style::rgba_color;
     let mut scrim = egui::Color32::TRANSPARENT;
     let mut theme = crate::testing::ui_context().run_ui(Default::default(), |ui| scrim = rgba_color(Env::of(ui).tokens.tokens().color.surface.scrim));
     theme.textures_delta.clear();
@@ -133,7 +133,7 @@ fn a_theme_picker_click_on_the_canvas_is_a_pick() {
     for _ in 0..3 {
         draw(&mut app, vec![]);
     }
-    let at = app.canvas_view().unwrap().to_screen(craft::behavior::kurbo::Point::new(20.0, 20.0));
+    let at = app.canvas_view().unwrap().to_screen(waraq::behavior::kurbo::Point::new(20.0, 20.0));
     let press = |pressed| Event::PointerButton { pos: at, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
     draw(&mut app, vec![Event::PointerMoved(at)]);
     draw(&mut app, vec![press(true)]);
@@ -152,10 +152,10 @@ fn a_theme_picker_click_on_the_canvas_is_a_pick() {
 /// one of the dialog below it covers the canvas (#10590).
 #[test]
 fn a_row_color_picker_leaves_the_canvas_undimmed() {
-    use craft::color_ui::ui::ColorPickerDialog;
-    use craft::ui::runtime::requests::ColorRequest;
+    use waraq::color_ui::ui::ColorPickerDialog;
+    use waraq::ui::runtime::requests::ColorRequest;
     let (mut app, mut draw) = open_over_app();
-    let red = crate::panels::srgba(&vectorcraft_color::Color::rgb(1.0, 0.0, 0.0));
+    let red = crate::panels::srgba(&vectorwaraq_color::Color::rgb(1.0, 0.0, 0.0));
     let dialogs = app.dialogs().unwrap();
     dialogs.with(|host| host.get_mut::<RecolorDialog>().map(|d| d.color_request = Some(ColorRequest::new("0", red))));
     for _ in 0..8 {
@@ -170,12 +170,12 @@ fn a_row_color_picker_leaves_the_canvas_undimmed() {
 /// Recolor Artwork over an app, in a window-sized fixture.
 pub(crate) struct Recolor {
     fixture: Fixture,
-    app: Rc<RefCell<VectorcraftApp>>,
+    app: Rc<RefCell<VectorwaraqApp>>,
 }
 
 impl Recolor {
     /// `app` in a fixture whose frames run the window's dialog host and then the app's dialog pump.
-    pub(crate) fn new(app: VectorcraftApp) -> Self {
+    pub(crate) fn new(app: VectorwaraqApp) -> Self {
         let app = Rc::new(RefCell::new(app));
         let shared = Rc::clone(&app);
         let mut fixture = Fixture::new(move |ui| {
@@ -192,7 +192,7 @@ impl Recolor {
     }
 
     /// The app, for commands and the document; drop it before the next frame.
-    pub(crate) fn app(&self) -> RefMut<'_, VectorcraftApp> {
+    pub(crate) fn app(&self) -> RefMut<'_, VectorwaraqApp> {
         self.app.borrow_mut()
     }
 
@@ -209,7 +209,7 @@ impl Recolor {
     }
 
     /// Runs `f` on the open dialog with the app; `None` while it is not open.
-    pub(crate) fn with_dialog<R>(&self, f: impl FnOnce(&VectorcraftApp, &mut RecolorDialog) -> R) -> Option<R> {
+    pub(crate) fn with_dialog<R>(&self, f: impl FnOnce(&VectorwaraqApp, &mut RecolorDialog) -> R) -> Option<R> {
         let app = self.app.borrow();
         let dialogs = app.dialogs()?;
         dialogs.with(|host| host.get_mut::<RecolorDialog>().map(|d| f(&app, d)))
@@ -305,7 +305,7 @@ impl Recolor {
     /// Where the thumb of the slider named `label` runs, left to right: its track inset by half the thumb.
     pub(crate) fn slider_travel(&self, label: &str) -> Option<egui::Rangef> {
         let rail = self.slider(label)?;
-        let thumb = part_rect_of_node(self.fixture.ctx(), rail.node.into(), craft::behavior::PartKey::new("thumb"))?.width();
+        let thumb = part_rect_of_node(self.fixture.ctx(), rail.node.into(), waraq::behavior::PartKey::new("thumb"))?.width();
         Some(egui::Rangef::new(rail.rect.left() + thumb / 2.0, rail.rect.right() - thumb / 2.0))
     }
 

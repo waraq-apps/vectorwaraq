@@ -5,16 +5,16 @@
 
 use std::ops::RangeInclusive;
 
-use craft::behavior::{EditEvent, Mixed};
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamKind};
-use craft::ui::pickers::Select;
-use craft::ui::primitives::ContentPainterCx;
-use craft::ui::runtime::env::{Label, LengthUnits, UnitKind};
-use craft::ui::runtime::requests::PathKind;
-use craft::ui::text::{NumberField, StepArrows};
-use craft::ui::value_drag::{PointPicker, SliderScale};
+use waraq::behavior::{EditEvent, Mixed};
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, Param, ParamKind};
+use waraq::ui::pickers::Select;
+use waraq::ui::primitives::ContentPainterCx;
+use waraq::ui::runtime::env::{Label, LengthUnits, UnitKind};
+use waraq::ui::runtime::requests::PathKind;
+use waraq::ui::text::{NumberField, StepArrows};
+use waraq::ui::value_drag::{PointPicker, SliderScale};
 use egui::{Rect, Stroke, pos2};
 use serde_json::{Map, Value};
 
@@ -139,13 +139,13 @@ pub(super) fn pucker_bloat(_cx: &EffectCx, _fields: &DialogFields) -> Vec<Param>
 /// The id of the Settings preset the values match, `custom` when none does.
 fn scribble_setting(fields: &DialogFields) -> &'static str {
     let values: Map<String, Value> = fields.iter().filter_map(|(k, v)| Some((k.to_owned(), serde_json::to_value(v).ok()?))).collect();
-    vectorcraft_effects::scribble_setting_id(&Value::Object(values)).unwrap_or("custom")
+    vectorwaraq_effects::scribble_setting_id(&Value::Object(values)).unwrap_or("custom")
 }
 
 /// Scribble: a Settings menu whose pick fills the other rows, then the effect's own rows.
 pub(super) fn scribble(cx: &EffectCx, fields: &DialogFields) -> Vec<Param> {
     let settings = Param::custom("__scribbleSetting", lbl!("Settings"), |ui, fields, _| {
-        let presets = vectorcraft_effects::scribble_settings();
+        let presets = vectorwaraq_effects::scribble_settings();
         let entries: Vec<Entry<String>> = presets
             .iter()
             .map(|p| Entry::new(p.id.to_owned(), data_label(p.label)))
@@ -215,12 +215,12 @@ pub(super) fn film_grain(_cx: &EffectCx, _fields: &DialogFields) -> Vec<Param> {
 /// Glass, Texturizer and Rough Pastels: the Texture menu with the loaded texture's size, a path to load one from,
 /// then the other rows. The list does not depend on the values, so one list serves the dialog and the gallery.
 pub(super) fn textured(cx: &EffectCx, fields: &DialogFields) -> Vec<Param> {
-    use vectorcraft_effects::pixel::{TEXTURE_IMAGE, texture};
+    use vectorwaraq_effects::pixel::{TEXTURE_IMAGE, texture};
     let menu: fn(bool) -> form::Choices = if cx.id == GLASS { glass_textures } else { texturizer_textures };
-    let exts: Vec<String> = vectorcraft_engine::cmd::fileio::FORMATS
+    let exts: Vec<String> = vectorwaraq_engine::cmd::fileio::FORMATS
         .iter()
         .filter(|f| f.read && f.raster)
-        .flat_map(|f| vectorcraft_engine::cmd::fileio::read_extensions(f).iter().map(|e| e.to_string()))
+        .flat_map(|f| vectorwaraq_engine::cmd::fileio::read_extensions(f).iter().map(|e| e.to_string()))
         .collect();
     let exts: Vec<&str> = exts.iter().map(String::as_str).collect();
     let picker = Param::custom("texture", lbl!("Texture:"), move |ui, fields, cx| {
@@ -233,7 +233,7 @@ pub(super) fn textured(cx: &EffectCx, fields: &DialogFields) -> Vec<Param> {
         let shown = Row::new().show(ui, |ui, _| {
             picked = Some(Select::new(lbl!("Texture"), Bind::given(current.clone()), &entries).show(ui));
             if let Some((w, h)) = size {
-                craft::ui::display::Text::new(format!("{w} × {h} px")).show(ui);
+                waraq::ui::display::Text::new(format!("{w} × {h} px")).show(ui);
             }
         });
         let Some(picked) = picked else { return shown.output };
@@ -257,7 +257,7 @@ pub(super) fn pathfinder(cx: &EffectCx, fields: &DialogFields) -> Vec<Param> {
     let own: Vec<Param> = if super::effect::has_only_pathfinder_options(&cx.id) {
         Vec::new()
     } else {
-        generic(cx, fields).into_iter().filter(|p| !vectorcraft_effects::PATHFINDER_OPTION_KEYS.contains(&p.key.as_str())).collect()
+        generic(cx, fields).into_iter().filter(|p| !vectorwaraq_effects::PATHFINDER_OPTION_KEYS.contains(&p.key.as_str())).collect()
     };
     own.into_iter().chain(super::pathfinder_options::params()).collect()
 }
@@ -355,13 +355,13 @@ mod tests {
     use super::super::effect_params::{RADIAL_BLUR, SCRIBBLE, TEXTURIZER};
     use super::super::tests_warp::{json_fields, set};
     use crate::tests::panel_harness::Panel;
-    use craft::ui::contract::Role;
-    use craft::ui::dialog::DialogId;
+    use waraq::ui::contract::Role;
+    use waraq::ui::dialog::DialogId;
     use egui::{Key, Modifiers, Ui};
     use serde_json::{Value, json};
-    use vectorcraft_doc::NodeId;
+    use vectorwaraq_doc::NodeId;
 
-    fn draw(app: &mut crate::VectorcraftApp, ui: &mut Ui) {
+    fn draw(app: &mut crate::VectorwaraqApp, ui: &mut Ui) {
         if let Some(dialogs) = app.dialogs() {
             dialogs.with(|host| host.run(ui));
         }
@@ -370,7 +370,7 @@ mod tests {
 
     /// The dialog of `effect` opened live over a new rectangle, with the rectangle's id.
     fn open(effect: &str) -> (Panel, DialogId, NodeId) {
-        let mut app = crate::testing::windowed(crate::VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(crate::VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default()));
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
         let id = NodeId(app.run("shape.rectangle", json!({"x": 20, "y": 20, "width": 60, "height": 40})).unwrap()["id"].as_u64().unwrap());
         let mut panel = Panel::new(app, draw);
@@ -484,7 +484,7 @@ mod tests {
 
     #[test]
     fn blur_center_cancel_restores_a_stored_center_without_rounding_it() {
-        let mut app = crate::testing::windowed(crate::VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+        let mut app = crate::testing::windowed(crate::VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default()));
         app.run("file.new", json!({"width": 300, "height": 200})).unwrap();
         let id = NodeId(app.run("shape.rectangle", json!({"x": 20, "y": 20, "width": 60, "height": 40})).unwrap()["id"].as_u64().unwrap());
         app.run("effect.apply", json!({"effect": RADIAL_BLUR, "params": {"centerX": 0.123456, "centerY": 0.654321}})).unwrap();

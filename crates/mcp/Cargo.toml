@@ -1,5 +1,5 @@
 [package]
-name = "vectorcraft-mcp"
+name = "vectorwaraq-mcp"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,32 +10,32 @@ workspace = true
 
 [features]
 default = ["bundled-fonts"]
-# The fonts vectorcraft-text bundles for documents, through the engine's `bundled-fonts`, as
-# vectorcraft-ui-egui's. Off, for an embedder that supplies every document font at run time.
-bundled-fonts = ["vectorcraft-engine/bundled-fonts"]
+# The fonts vectorwaraq-text bundles for documents, through the engine's `bundled-fonts`, as
+# vectorwaraq-ui-egui's. Off, for an embedder that supplies every document font at run time.
+bundled-fonts = ["vectorwaraq-engine/bundled-fonts"]
 
 [dependencies]
-vectorcraft-engine = { workspace = true }
-vectorcraft-render = { workspace = true }
-vectorcraft-svg = { workspace = true }
-vectorcraft-format = { workspace = true }
-vectorcraft-tools = { workspace = true }
-vectorcraft-geom = { workspace = true }
-vectorcraft-doc = { workspace = true }
-# `automation-agents` and `control-agents`: plain `mcp` finds the open window through the ArtCraft
+vectorwaraq-engine = { workspace = true }
+vectorwaraq-render = { workspace = true }
+vectorwaraq-svg = { workspace = true }
+vectorwaraq-format = { workspace = true }
+vectorwaraq-tools = { workspace = true }
+vectorwaraq-geom = { workspace = true }
+vectorwaraq-doc = { workspace = true }
+# `automation-agents` and `control-agents`: plain `mcp` finds the open window through the Waraq
 # Launcher's switch and the connection file, with the shared live client and the agent folders.
-craft = { workspace = true, features = ["automation", "automation-agents", "control-agents"] }
+waraq = { workspace = true, features = ["automation", "automation-agents", "control-agents"] }
 serde_json = { workspace = true }
 log = { workspace = true }
 
 image = { workspace = true }
-craft-image-codecs = { workspace = true }
+waraq-image-codecs = { workspace = true }
 
 [dev-dependencies]
-vectorcraft-testkit = { workspace = true }
+vectorwaraq-testkit = { workspace = true }
 proptest = { workspace = true }
 socket2 = { workspace = true }
 
 # The files of other crates that this crate's tests compile, for CI's test selection.
-[package.metadata.craft]
+[package.metadata.waraq]
 reads = ["crates/apischema/src/conformance.rs"]

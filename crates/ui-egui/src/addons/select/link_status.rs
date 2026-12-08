@@ -4,34 +4,34 @@
 //! selected and what was left out. Everything goes through `addon.select.byLinkStatus`; the dialog
 //! lists what `links.list` reports.
 
-use craft::behavior::{ColumnKey, ColumnWidth, EditEvent, keyed};
-use craft::i18n::Folder;
-use craft::i18n::matcher::Matcher;
-use craft::keymap::Mods;
-use craft::menu::Node;
-use craft::ui::buttons::Button;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{
+use waraq::behavior::{ColumnKey, ColumnWidth, EditEvent, keyed};
+use waraq::i18n::Folder;
+use waraq::i18n::matcher::Matcher;
+use waraq::keymap::Mods;
+use waraq::menu::Node;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{
     Bind, CollectionEvent, ColumnSpec, Entry, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, ToggleColumn, ToggleEdit,
 };
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, StackDialog, dialog_id, serde_fields, set_serde_field};
-use craft::ui::display::{Shade, Text};
-use craft::ui::form::Field;
-use craft::ui::layout_components::Row;
-use craft::ui::list::{ListRow, ToggleCell, ToggleState};
-use craft::ui::menu::{Alternate, PanelRow};
-use craft::ui::patterns::form_dialogs::FormDialog;
-use craft::ui::pickers::Select;
-use craft::ui::runtime::commands::{CommandRef, CommandState, CommandStates};
-use craft::ui::runtime::env::{Env, Label};
-use craft::ui::table::Table;
-use craft::ui::text::TextField;
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, StackDialog, dialog_id, serde_fields, set_serde_field};
+use waraq::ui::display::{Shade, Text};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::Row;
+use waraq::ui::list::{ListRow, ToggleCell, ToggleState};
+use waraq::ui::menu::{Alternate, PanelRow};
+use waraq::ui::patterns::form_dialogs::FormDialog;
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::commands::{CommandRef, CommandState, CommandStates};
+use waraq::ui::runtime::env::{Env, Label};
+use waraq::ui::table::Table;
+use waraq::ui::text::TextField;
 use egui::Ui;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use super::{finished, label};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::menus::cp;
 
 /// Select by Link Status, and its dialog's kind.
@@ -82,7 +82,7 @@ pub(crate) fn rows() -> Vec<PanelRow> {
 /// Dims the Select row of each status no image or placed document has ([`enabled`]), in the states of
 /// the commands the Links panel's menu shows, and names each row and its Shift alternate for its status: the
 /// catalog's label for the command is Select by Link Status's.
-pub(crate) fn states(app: &VectorcraftApp, states: &mut CommandStates) {
+pub(crate) fn states(app: &VectorwaraqApp, states: &mut CommandStates) {
     for &(status, label, _) in &STATUSES {
         let params = json!({ "status": status });
         let state = CommandState::new().enabled(enabled(app, &params)).title(crate::i18n::t(label));
@@ -125,7 +125,7 @@ fn command_status(row: &Value) -> &str {
 /// [`SETTLE`] seconds while its revision changes (a drag changes it every frame, and each look
 /// asks the file system about every linked file), and every [`RECHECK`] seconds while it has
 /// linked files.
-pub fn refresh(app: &mut VectorcraftApp, now: f64) {
+pub fn refresh(app: &mut VectorwaraqApp, now: f64) {
     let key = app.session.active().map(|st| (st.uid, st.revision));
     let p = &app.ui.link_statuses;
     let linked = p.has.iter().zip(STATUSES).any(|(on, (status, ..))| *on && status != "embedded");
@@ -139,7 +139,7 @@ pub fn refresh(app: &mut VectorcraftApp, now: f64) {
 }
 
 /// Is menu item `status` (a [`STATUSES`] value) on: does an image or placed document have it?
-pub(crate) fn enabled(app: &VectorcraftApp, p: &Value) -> bool {
+pub(crate) fn enabled(app: &VectorwaraqApp, p: &Value) -> bool {
     let Some(status) = p.get("status").and_then(Value::as_str) else { return true };
     STATUSES.iter().position(|(s, ..)| *s == status).and_then(|i| app.ui.link_statuses.has.get(i).copied()).unwrap_or(false)
 }
@@ -157,7 +157,7 @@ pub(crate) fn with_shift(mut p: Value) -> Value {
 /// Run the command; with `zoom` and something selected, Zoom to Selection; the status bar says
 /// what was selected and what was left out. Without params (the menu's "Select by Link Status…")
 /// it opens the dialog instead.
-pub(crate) fn run(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn run(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     if p.as_object().is_none_or(serde_json::Map::is_empty) {
         return open(app);
     }
@@ -226,7 +226,7 @@ pub(crate) struct LinkStatusDialog {
 
 /// Opens the dialog on every image and placed document in the layer tree, those selected chosen, All
 /// shown, Zoom to Selection on.
-pub(crate) fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     if app.session.active().is_none() {
         return Err("no document".into());
     }
@@ -387,7 +387,7 @@ pub(crate) fn params(fields: &Fields) -> Value {
 }
 
 /// Each frame: OK selects the rows chosen (and zooms to them), after the dialog closed.
-pub(crate) fn pump(app: &mut VectorcraftApp, _: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     if let Some(DialogResult::Ok(fields)) = dialogs.with(|host| host.take_by_id::<LinkStatusDialog>(dialog_id(KIND)))
         && let Err(e) = run(app, &params(&fields))

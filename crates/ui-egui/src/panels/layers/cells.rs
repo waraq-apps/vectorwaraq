@@ -12,15 +12,15 @@
 //! A ruler guide's row and a spine's row have no circle; their square shows while the guide or the
 //! blend is selected.
 
-use craft::behavior::{DropOperation, Metrics, PointerButton, PressPhase, Sense};
-use craft::keymap::Mods;
-use craft::layers::ui::panel::LayerPosition;
-use craft::layers::ui::tree::LayerInfo;
-use craft::ui::contract::{
+use waraq::behavior::{DropOperation, Metrics, PointerButton, PressPhase, Sense};
+use waraq::keymap::Mods;
+use waraq::layers::ui::panel::LayerPosition;
+use waraq::layers::ui::tree::LayerInfo;
+use waraq::ui::contract::{
     Common, Component, Cx, DragPreview, DropMark, DropTarget, MeasureCx, NoValue, Outcome, PaintUi, Pointer as _, Props, Role,
 };
-use craft::ui::primitives::{PaintShape, StrokeWidth};
-use craft::ui::style::{ComponentStyle, DataColor, StyleColor, StyleCx};
+use waraq::ui::primitives::{PaintShape, StrokeWidth};
+use waraq::ui::style::{ComponentStyle, DataColor, StyleColor, StyleCx};
 use egui::{Color32, CornerRadius, Pos2, Rect, Response, Vec2, vec2};
 
 use super::model::{DocLayers, RowId};

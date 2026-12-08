@@ -5,10 +5,10 @@
 
 use std::sync::Arc;
 
-use vectorcraft_color::{BlendMode, Color, Gradient, GradientKind, GradientPaint, GradientStop, Paint};
-use vectorcraft_doc::{Appearance, AppearanceItem, Document, ImageBlob, Knockout, LineCap, LineJoin, Node, NodeId, NodeKind, OpacityMask};
-use vectorcraft_geom::{Rect, shapes};
-use vectorcraft_testkit::pdf::{PdfPage, first_extra, pdf_with};
+use vectorwaraq_color::{BlendMode, Color, Gradient, GradientKind, GradientPaint, GradientStop, Paint};
+use vectorwaraq_doc::{Appearance, AppearanceItem, Document, ImageBlob, Knockout, LineCap, LineJoin, Node, NodeId, NodeKind, OpacityMask};
+use vectorwaraq_geom::{Rect, shapes};
+use vectorwaraq_testkit::pdf::{PdfPage, first_extra, pdf_with};
 
 use crate::*;
 
@@ -112,17 +112,17 @@ fn mask_image_pixels(s: &str) -> [[u8; 4]; 2] {
         }
     });
     let [key] = keys.as_slice() else { panic!("one image in the mask art: {keys:?}") };
-    let px = craft_image_codecs::decode(&d.images[key].bytes)
+    let px = waraq_image_codecs::decode(&d.images[key].bytes)
         .map(|__cimg| {
             let (__w, __h) = __cimg.dimensions();
             match (__cimg.layout(), __cimg.sample_type()) {
-                (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
                 _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -422,7 +422,7 @@ fn soft_masks_nested_too_deeply_stop_with_a_warning() {
 const HELVETICA: &str =
     "/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> /F2 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >> >>";
 
-fn texts(d: &Document) -> Vec<vectorcraft_doc::TextObject> {
+fn texts(d: &Document) -> Vec<vectorwaraq_doc::TextObject> {
     all(d).into_iter().filter_map(|n| if let NodeKind::Text(t) = n.kind { Some(*t) } else { None }).collect()
 }
 
@@ -436,7 +436,7 @@ fn text_becomes_point_type() {
     let r = open_with(&bytes, |_| {});
     let t = texts(&r.document);
     assert_eq!(t.len(), 2, "{t:?}");
-    let text = |o: &vectorcraft_doc::TextObject| o.runs.iter().map(|r| r.text.as_str()).collect::<String>();
+    let text = |o: &vectorwaraq_doc::TextObject| o.runs.iter().map(|r| r.text.as_str()).collect::<String>();
     assert_eq!(text(&t[0]), "HelloWorld");
     let st = &t[0].runs[0].style;
     assert_eq!((st.font_family.as_str(), st.font_style.as_str(), st.size), ("Helvetica", "Regular", 24.0));
@@ -487,9 +487,9 @@ fn invisible_text_becomes_type_without_paint() {
     );
     let r = open_with(&bytes, |_| {});
     let t = texts(&r.document);
-    let text = |o: &vectorcraft_doc::TextObject| o.runs.iter().map(|r| r.text.as_str()).collect::<String>();
+    let text = |o: &vectorwaraq_doc::TextObject| o.runs.iter().map(|r| r.text.as_str()).collect::<String>();
     assert_eq!(t.iter().map(text).collect::<Vec<_>>(), ["Invisible one", "Invisible two", "Visible", "Outline"], "{t:?}");
-    let unpainted = |st: &vectorcraft_doc::CharStyle| st.fill.is_none() && !st.has_stroke();
+    let unpainted = |st: &vectorwaraq_doc::CharStyle| st.fill.is_none() && !st.has_stroke();
     for o in &t[..2] {
         assert!(o.runs.iter().all(|r| unpainted(&r.style)), "{:?}", o.runs);
     }
@@ -568,7 +568,7 @@ fn a_composite_font_is_noted_by_its_cid_font_name() {
     let noted = |font: &str| {
         let resources = format!("/Font << /F1 {font} >>");
         let bytes = one_page("BT /F1 24 Tf 10 30 Td <0001> Tj ET", &resources, &[]);
-        let pdf = craft::pdf::syntax::Pdf::new(bytes).unwrap();
+        let pdf = waraq::pdf::syntax::Pdf::new(bytes).unwrap();
         let mut fonts = crate::import_scan::FontNames::new();
         let mut ocgs = crate::import_scan::Ocgs::read(&pdf);
         crate::import_scan::scan_page(&pdf.pages()[0], &mut ocgs, false, &mut fonts, pdf.decode_limits().max_decoded_stream()).unwrap();
@@ -596,7 +596,7 @@ fn a_form_drawn_many_times_reads_its_font_resources_once() {
     let form = stream("/Type /XObject /Subtype /Form /BBox [0 0 100 100]", "0 0 1 rg 50 50 30 30 re f");
     let resources = format!("/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> /XObject << /X0 {form_no} 0 R >>");
     let page = PdfPage { resources, ..PdfPage::new(100.0, 100.0, &format!("BT /F1 24 Tf 10 30 Td (Hi) Tj ET {}", "/X0 Do ".repeat(500))) };
-    let pdf = craft::pdf::syntax::Pdf::new(pdf_with(&[page], &[&form], None)).unwrap();
+    let pdf = waraq::pdf::syntax::Pdf::new(pdf_with(&[page], &[&form], None)).unwrap();
     let mut fonts = crate::import_scan::FontNames::new();
     let mut ocgs = crate::import_scan::Ocgs::read(&pdf);
     let walk = crate::import_scan::walk_page(&pdf.pages()[0], &mut ocgs, false, &mut fonts, pdf.decode_limits().max_decoded_stream());
@@ -669,7 +669,7 @@ fn a_type3_font_on_every_page_has_its_glyph_procedures_read_once() {
         })
         .collect();
     let extra: Vec<&str> = objects.iter().map(String::as_str).collect();
-    let pdf = craft::pdf::syntax::Pdf::new(pdf_with(&pages, &extra, None)).unwrap();
+    let pdf = waraq::pdf::syntax::Pdf::new(pdf_with(&pages, &extra, None)).unwrap();
     let mut fonts = crate::import_scan::FontNames::new();
     let mut ocgs = crate::import_scan::Ocgs::read(&pdf);
     crate::import_scan::TEST_CHARPROC_DECODES.with(|d| d.set(0));
@@ -696,7 +696,7 @@ fn fonts_are_noted_past_font_resources_the_reader_cannot_parse() {
         let resources = format!("/Font << /A {junk} /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >>");
         let bytes = one_page("BT /F1 24 Tf 10 30 Td (Hello) Tj ET", &resources, &[]);
         // Opened by the reader alone, without the checks of `pages::open`.
-        let pdf = craft::pdf::syntax::Pdf::new(bytes).unwrap();
+        let pdf = waraq::pdf::syntax::Pdf::new(bytes).unwrap();
         let mut fonts = crate::import_scan::FontNames::new();
         let mut ocgs = crate::import_scan::Ocgs::read(&pdf);
         crate::import_scan::scan_page(&pdf.pages()[0], &mut ocgs, false, &mut fonts, pdf.decode_limits().max_decoded_stream()).unwrap();
@@ -732,7 +732,7 @@ fn a_coons_patch_mesh_becomes_a_gradient_mesh() {
     let s = first_extra(1);
     let sh = stream(COONS_MESH, &hex(&coons_patch()));
     let d = open(&one_page("/Sh0 sh", &format!("/Shading << /Sh0 {s} 0 R >>"), &[&sh]));
-    let meshes: Vec<vectorcraft_doc::live::GradientMesh> =
+    let meshes: Vec<vectorwaraq_doc::live::GradientMesh> =
         all(&d).into_iter().filter_map(|n| if let NodeKind::Mesh(m) = n.kind { Some(m) } else { None }).collect();
     let [m] = meshes.as_slice() else { panic!("one mesh: {meshes:?}") };
     assert_eq!((m.rows, m.cols), (1, 1));
@@ -761,7 +761,7 @@ fn a_mesh_shading_of_thousands_of_patches_becomes_gradient_meshes() {
 
 /// The gradient meshes a page drawing shading `sh` (`/Sh0 sh`) comes in as, with the import's
 /// warnings.
-fn meshes_of(sh: &str) -> (Vec<vectorcraft_doc::live::GradientMesh>, Vec<String>) {
+fn meshes_of(sh: &str) -> (Vec<vectorwaraq_doc::live::GradientMesh>, Vec<String>) {
     let s = first_extra(1);
     let r = open_with(&one_page("/Sh0 sh", &format!("/Shading << /Sh0 {s} 0 R >>"), &[sh]), |_| {});
     let meshes = all(&r.document).into_iter().filter_map(|n| if let NodeKind::Mesh(m) = n.kind { Some(m) } else { None }).collect();
@@ -982,7 +982,7 @@ fn a_function_based_shading_along_one_axis_becomes_a_linear_gradient() {
 /// as a conic gradient about the origin's place on the page, turning the way the page shows it.
 #[test]
 fn a_function_based_shading_around_the_origin_becomes_a_conic_gradient() {
-    use vectorcraft_geom::Point;
+    use vectorwaraq_geom::Point;
     let _held = shadings();
     // The origin at the square's center, a unit 50 pt.
     let r = function_shading("-1 1 -1 1", "50 0 0 50 50 50", "{ exch atan 360 div dup dup }");
@@ -1011,7 +1011,7 @@ fn a_function_based_shading_around_the_origin_becomes_a_conic_gradient() {
 /// the seam (angle 0) runs through it.
 #[test]
 fn a_function_based_shading_beside_the_origin_becomes_a_conic_gradient() {
-    use vectorcraft_geom::Point;
+    use vectorwaraq_geom::Point;
     let _held = shadings();
     // The shading's x and y from a point of the 100 pt page (its y up, the document's down).
     let turn = |x: f64, y: f64| {
@@ -1051,7 +1051,7 @@ fn a_function_based_shading_beside_the_origin_becomes_a_conic_gradient() {
 /// about the origin does not.
 #[test]
 fn a_function_based_shading_of_squares_about_the_origin_becomes_a_diamond_gradient() {
-    use vectorcraft_geom::Point;
+    use vectorwaraq_geom::Point;
     let _held = shadings();
     let fill = |r: &ImportReport| {
         all(&r.document).into_iter().find_map(|n| match n.appearance.fill().map(|f| &f.paint) {
@@ -1305,15 +1305,15 @@ fn glyphs_turned_along_a_curve_become_type_on_a_path() {
     assert_eq!(t.len(), 1, "one text object: {t:?}");
     let text: String = t[0].runs.iter().map(|r| r.text.as_str()).collect();
     assert_eq!(text, "ARCHING");
-    let vectorcraft_doc::TextKind::OnPath { path, .. } = &t[0].kind else { panic!("type on a path: {:?}", t[0].kind) };
+    let vectorwaraq_doc::TextKind::OnPath { path, .. } = &t[0].kind else { panic!("type on a path: {:?}", t[0].kind) };
     let b = path.bounds().unwrap();
     assert!(b.height() > 15.0, "the path curves: {b:?}");
     // Every glyph fits on the path, the last one too.
-    assert_eq!(vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t[0]).glyphs.len(), 7);
+    assert_eq!(vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &t[0]).glyphs.len(), 7);
     // Straight type with a slight rotation stays one point type object.
     let straight = texts(&open(&one_page("BT /F1 18 Tf 0.98481 0.17365 -0.17365 0.98481 20 40 Tm (Straight) Tj ET", HELVETICA, &[])));
     assert_eq!(straight.len(), 1);
-    assert!(matches!(straight[0].kind, vectorcraft_doc::TextKind::Point), "{:?}", straight[0].kind);
+    assert!(matches!(straight[0].kind, vectorwaraq_doc::TextKind::Point), "{:?}", straight[0].kind);
 }
 
 /// The leaves (objects that aren't groups or clipping paths) of a document.

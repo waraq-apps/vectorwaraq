@@ -693,7 +693,7 @@ impl Plugin {
     }
 
     /// Calls `f` with at most `fuel` instructions, in slices, checking the deadline and the
-    /// caller's cancellation ([`vectorcraft_doc::cancel`]) between them.
+    /// caller's cancellation ([`vectorwaraq_doc::cancel`]) between them.
     ///
     /// wasmi pauses before an instruction that the store's fuel can't pay for, and charges nothing
     /// for it. It charges a `memory.fill` or `memory.copy` for its whole length before writing, so
@@ -771,7 +771,7 @@ impl Plugin {
                     };
                     charge(live, left, host::CALL_FUEL.saturating_add(size as u64 / 64))?;
                     deadline.check()?;
-                    vectorcraft_doc::cancel::check().map_err(|_| Error::Cancelled)?;
+                    vectorwaraq_doc::cancel::check().map_err(|_| Error::Cancelled)?;
                     return Ok(Driven::Call(id, args, Box::new(inv)));
                 }
                 TypedResumableCall::OutOfFuel(inv) => {
@@ -782,7 +782,7 @@ impl Plugin {
                         return Err(Error::Limit("instruction budget".into()));
                     }
                     deadline.check()?;
-                    vectorcraft_doc::cancel::check().map_err(|_| Error::Cancelled)?;
+                    vectorwaraq_doc::cancel::check().map_err(|_| Error::Cancelled)?;
                     let fill = total.min(FUEL_SLICE.max(need)).max(held);
                     *left -= fill - held;
                     live.store.set_fuel(fill).map_err(wasm_err)?;
@@ -807,7 +807,7 @@ impl Plugin {
         let returned = live.store.data().run.call_result.as_ref().map_or(0, Vec::len);
         charge(live, left, returned as u64 / 64)?;
         deadline.check()?;
-        vectorcraft_doc::cancel::check().map_err(|_| Error::Cancelled)?;
+        vectorwaraq_doc::cancel::check().map_err(|_| Error::Cancelled)?;
         slice(live, left, |store| call.resume(store, &[Val::I32(code)]))
     }
 
@@ -826,7 +826,7 @@ impl Plugin {
     /// [`Plugin::run_limited`], and what the run reported through the host imports: its last
     /// progress report and its log lines, which also go to the app's log under its id. Its storage
     /// imports reach the storage of its id ([`crate::registry::storage`]). Inside a
-    /// [`vectorcraft_doc::cancel::scope`] its progress goes to the scope's sink (a live effect's
+    /// [`vectorwaraq_doc::cancel::scope`] its progress goes to the scope's sink (a live effect's
     /// doesn't) and `vc_cancelled` sees the scope's Cancel.
     pub fn run_reporting(&self, input: &[u8], params: &[u8], limits: &Limits) -> (Result<Vec<u8>>, Report) {
         self.run_guarded(input, params, limits, None)
@@ -981,7 +981,7 @@ impl Plugin {
     fn output(live: &Live, packed: i64, limits: &Limits, deadline: &Deadline) -> Result<Vec<u8>> {
         // A cancelled run, or one past its time budget, changes nothing, also when the plug-in saw
         // `vc_cancelled` and returned.
-        vectorcraft_doc::cancel::check().map_err(|_| Error::Cancelled)?;
+        vectorwaraq_doc::cancel::check().map_err(|_| Error::Cancelled)?;
         deadline.check()?;
         if packed < 0 {
             return Err(Error::Failed(format!("vc_run returned error code {packed}")));

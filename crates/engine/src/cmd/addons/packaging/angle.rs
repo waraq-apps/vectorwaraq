@@ -7,8 +7,8 @@ use std::collections::HashSet;
 use std::sync::{Arc, Weak};
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind};
-use vectorcraft_three_d::fold::kept_angle;
+use vectorwaraq_doc::{Document, Node, NodeId, NodeKind};
+use vectorwaraq_three_d::fold::kept_angle;
 
 use super::super::super::edit::refuse_symbol_part;
 use super::super::super::overprint::edit_counted;

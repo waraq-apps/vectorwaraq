@@ -3,11 +3,11 @@
 
 use std::sync::Arc;
 
-use vectorcraft_color::{Color, Gradient, GradientPaint, Paint};
-use vectorcraft_doc::{
+use vectorwaraq_color::{Color, Gradient, GradientPaint, Paint};
+use vectorwaraq_doc::{
     Appearance, CharStyle, Dash, Document, ImageBlob, ImageObject, LineCap, LineJoin, Node, NodeId, NodeKind, PatternDef, TextObject,
 };
-use vectorcraft_geom::{Affine, PathData, Point, Rect, shapes};
+use vectorwaraq_geom::{Affine, PathData, Point, Rect, shapes};
 
 use crate::*;
 
@@ -45,15 +45,15 @@ pub(crate) fn blue() -> Paint {
 
 /// A `w` × `h` PNG of `rgba`.
 pub(crate) fn png(w: u32, h: u32, rgba: [u8; 4]) -> Vec<u8> {
-    let img = craft_image_codecs::Image::from_raw(
+    let img = waraq_image_codecs::Image::from_raw(
         w,
         h,
-        craft_image_codecs::ChannelLayout::Rgba,
-        craft_image_codecs::SampleType::U8,
+        waraq_image_codecs::ChannelLayout::Rgba,
+        waraq_image_codecs::SampleType::U8,
         rgba.repeat((w * h) as usize),
     )
     .unwrap();
-    craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap()
+    waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap()
 }
 
 /// CRC-32 of a PNG chunk.
@@ -71,10 +71,10 @@ pub(crate) fn crc32(data: &[u8]) -> u32 {
 /// A 1 × 1 PNG whose IHDR claims `w` × `h` (and whose CRC matches): its size reads from the header,
 /// but its pixel data no longer matches, so decoding it fails.
 pub(crate) fn png_claiming(w: u32, h: u32) -> Vec<u8> {
-    let mut png = craft_image_codecs::encode(
-        &craft_image_codecs::Image::from_raw(1, 1, craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, vec![0]).unwrap(),
-        craft_image_codecs::Format::Png,
-        &craft_image_codecs::EncodeOptions::default(),
+    let mut png = waraq_image_codecs::encode(
+        &waraq_image_codecs::Image::from_raw(1, 1, waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, vec![0]).unwrap(),
+        waraq_image_codecs::Format::Png,
+        &waraq_image_codecs::EncodeOptions::default(),
     )
     .unwrap();
     png[16..20].copy_from_slice(&w.to_be_bytes());
@@ -308,7 +308,7 @@ fn a_distorted_image_is_its_mesh_with_clips_and_its_nearest_parallelogram_withou
     let (ops, warnings) = crate::scene::Scene::new(&d, d.artboards[0].rect, false).run();
     assert!(images(&ops) == 1 && warned(&warnings), "{} images, {warnings:?}", images(&ops));
     // Without clips, the image is placed by the affine map nearest its corners.
-    let near = vectorcraft_doc::image_quad::nearest_affine(d.node(id).unwrap()).unwrap();
+    let near = vectorwaraq_doc::image_quad::nearest_affine(d.node(id).unwrap()).unwrap();
     let placed = ops.iter().find_map(|o| match o {
         crate::scene::Op::Image { xf, .. } => Some(*xf),
         _ => None,
@@ -327,16 +327,16 @@ fn the_pieces_of_a_distorted_image_store_only_the_pixels_they_show() {
         }
     }
     let img =
-        craft_image_codecs::Image::from_raw(64, 64, craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, pixels).unwrap();
-    let bytes = craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap();
+        waraq_image_codecs::Image::from_raw(64, 64, waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, pixels).unwrap();
+    let bytes = waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap();
     let mut d = doc_with(100.0, 100.0, vec![]);
     let n = image_node(&mut d, bytes, 64, 64, Affine::scale(1.5));
     add(&mut d, n);
     let id = d.layers[0].children().unwrap()[0].id;
     let q = [(30.0, 0.0), (66.0, 0.0), (96.0, 96.0), (0.0, 96.0)].map(|(x, y)| Point::new(x, y));
     d.node_mut(id).unwrap().set_image_corners(q).unwrap();
-    let art = vectorcraft_doc::image_quad::distorted_art(d.node(id).unwrap()).unwrap();
-    let whole: Vec<Affine> = vectorcraft_doc::image_quad::distorted_pieces(&art)
+    let art = vectorwaraq_doc::image_quad::distorted_art(d.node(id).unwrap()).unwrap();
+    let whole: Vec<Affine> = vectorwaraq_doc::image_quad::distorted_pieces(&art)
         .iter()
         .filter_map(|p| match &p.children()?.get(1)?.kind {
             NodeKind::Image(im) => Some(im.xf),
@@ -344,7 +344,7 @@ fn the_pieces_of_a_distorted_image_store_only_the_pixels_they_show() {
         })
         .collect();
     let (ops, _) = crate::scene::Scene::new(&d, d.artboards[0].rect, true).run();
-    let parts: Vec<(&craft_metafile::write::Image, Affine)> = ops
+    let parts: Vec<(&waraq_metafile::write::Image, Affine)> = ops
         .iter()
         .filter_map(|o| match o {
             crate::scene::Op::Image { image, xf, .. } => Some((&**image, *xf)),
@@ -385,14 +385,14 @@ fn ruby_is_written_with_its_type() {
     let typed = |ruby: bool| {
         let mut t = TextObject::point(Point::new(10.0, 60.0), "AB", CharStyle { size: 30.0, fill: red(), ..CharStyle::default() });
         if ruby {
-            t.ruby = vec![vectorcraft_doc::RubySpan::new(0, 2, "xyz")];
+            t.ruby = vec![vectorwaraq_doc::RubySpan::new(0, 2, "xyz")];
         }
         t
     };
-    let contours = |gs: &[vectorcraft_text::PositionedGlyph]| {
+    let contours = |gs: &[vectorwaraq_text::PositionedGlyph]| {
         gs.iter().flat_map(|g| g.outline.elements()).filter(|e| matches!(e, kurbo::PathEl::MoveTo(_))).count()
     };
-    let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &typed(true));
+    let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &typed(true));
     let reading = contours(&lay.ruby);
     assert!(reading >= 3, "the reading has ink: {reading}");
     let doc = |ruby: bool| doc_with(100.0, 100.0, vec![Node::new(NodeId(0), NodeKind::Text(Box::new(typed(ruby))))]);
@@ -480,8 +480,8 @@ fn export_baking_each_region(doc: &Document, region: Rect, kind: Kind) -> Result
     if ![r.x0, r.y0, r.x1, r.y1].iter().all(|v| v.is_finite()) || r.width() <= 0.0 || r.height() <= 0.0 {
         return Err("the export region is empty".into());
     }
-    let layers = vectorcraft_effects::WrittenLayers { hidden: false, non_printing: true, hidden_objects: false };
-    let baked = vectorcraft_effects::bake_document_placing_symbols(doc, kind == Kind::Emf, layers);
+    let layers = vectorwaraq_effects::WrittenLayers { hidden: false, non_printing: true, hidden_objects: false };
+    let baked = vectorwaraq_effects::bake_document_placing_symbols(doc, kind == Kind::Emf, layers);
     let doc = baked.as_ref().unwrap_or(doc);
     let (ops, mut warnings) = crate::scene::Scene::new(doc, r, kind == Kind::Emf).run();
     let bytes = crate::encode::write(ops, r, kind, doc.info_title(), &mut warnings)?;
@@ -489,8 +489,8 @@ fn export_baking_each_region(doc: &Document, region: Rect, kind: Kind) -> Result
 }
 
 /// A Zig Zag effect with its default settings.
-fn zig_zag() -> vectorcraft_doc::Effect {
-    vectorcraft_doc::Effect { id: "distort.zigZag".into(), params: Default::default(), visible: true }
+fn zig_zag() -> vectorwaraq_doc::Effect {
+    vectorwaraq_doc::Effect { id: "distort.zigZag".into(), params: Default::default(), visible: true }
 }
 
 /// `boards` 100 pt squares side by side, each holding `paths` rectangles with a live Zig Zag
@@ -500,7 +500,7 @@ fn zig_zag_boards(boards: usize, paths: usize) -> (Document, Vec<Rect>) {
     let mut d = Document::new(100.0 * boards as f64, 100.0);
     let mut art = path(shapes::rectangle(Rect::new(0.0, 0.0, 30.0, 20.0)), blue(), red(), 1.0);
     art.appearance.effects.push(zig_zag());
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Zig".into(), art: Arc::new(art) });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Zig".into(), art: Arc::new(art) });
     let g = Paint::Gradient(Box::new(GradientPaint::new(Gradient::default())));
     for b in 0..boards {
         let x = 100.0 * b as f64;
@@ -525,8 +525,8 @@ fn zig_zag_boards(boards: usize, paths: usize) -> (Document, Vec<Rect>) {
 #[test]
 fn export_regions_writes_what_each_region_writes_alone() {
     let (d, mut regions) = zig_zag_boards(3, 2);
-    let layers = vectorcraft_effects::WrittenLayers { hidden: false, non_printing: true, hidden_objects: false };
-    assert!(vectorcraft_effects::bake_document_placing_symbols(&d, true, layers).is_some(), "the document has live effects to apply");
+    let layers = vectorwaraq_effects::WrittenLayers { hidden: false, non_printing: true, hidden_objects: false };
+    assert!(vectorwaraq_effects::bake_document_placing_symbols(&d, true, layers).is_some(), "the document has live effects to apply");
     for _ in 0..2 {
         for kind in [Kind::Emf, Kind::Wmf] {
             let outs = export_regions(&d, &regions, kind).unwrap();
@@ -596,7 +596,7 @@ fn time<T>(f: impl FnOnce() -> T) -> (std::time::Duration, T) {
 /// a live Zig Zag on each artboard. The two take turns going first, 7 runs each, and every run's
 /// files are compared. Ignored by default; it prints the median, fastest and slowest run and sets
 /// no bound on them:
-/// `cargo test --release -p vectorcraft-metafile --lib export_regions_perf -- --ignored --nocapture`.
+/// `cargo test --release -p vectorwaraq-metafile --lib export_regions_perf -- --ignored --nocapture`.
 #[test]
 #[ignore = "a benchmark: run with --ignored --nocapture"]
 fn export_regions_perf() {
@@ -648,7 +648,7 @@ fn an_instance_whose_art_reaches_the_artboard_is_written() {
     let inst = Node::new(NodeId(0), NodeKind::SymbolInstance { symbol: "Far".into(), xf: Affine::translate((-50.0, -50.0)) });
     let mut d = doc_with(100.0, 100.0, vec![inst]);
     let art = path(shapes::rectangle(Rect::new(100.0, 100.0, 140.0, 140.0)), red(), Paint::None, 0.0);
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Far".into(), art: Arc::new(art) });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Far".into(), art: Arc::new(art) });
     let k = kinds(&emf_records(&emf(&d).bytes));
     assert!(k.contains(&39), "a brush fills the art: {k:?}");
 }
@@ -661,7 +661,7 @@ fn a_stained_instance_is_written_in_its_stained_color() {
     inst.appearance = Appearance::basic(Paint::solid(Color::rgb(0.0, 0.0, 1.0)), Paint::None, 0.0).into();
     let mut d = doc_with(100.0, 100.0, vec![inst]);
     let art = path(shapes::rectangle(Rect::new(0.0, 0.0, 40.0, 40.0)), red(), Paint::None, 0.0);
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Mark".into(), art: Arc::new(art) });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Mark".into(), art: Arc::new(art) });
     for clips in [true, false] {
         let (ops, _) = crate::scene::Scene::new(&d, d.artboards[0].rect, clips).run();
         let colors: Vec<[u8; 3]> = fills(&ops).into_iter().map(|(_, rgb)| rgb).collect();
@@ -708,7 +708,7 @@ fn stripes(name: &str, extra: Option<Node>) -> PatternDef {
     let cell = Rect::new(0.0, 0.0, 24.0, 24.0);
     let clip = Node::new(
         NodeId(0),
-        NodeKind::Path { path: shapes::rectangle(cell), rule: vectorcraft_geom::FillRule::NonZero, live: None, clipping: true, guide: false },
+        NodeKind::Path { path: shapes::rectangle(cell), rule: vectorwaraq_geom::FillRule::NonZero, live: None, clipping: true, guide: false },
     );
     let mut children = vec![
         Arc::new(clip),
@@ -730,7 +730,7 @@ fn striped_doc(def: PatternDef) -> Document {
     d
 }
 
-fn fills(ops: &[crate::scene::Op]) -> Vec<(&vectorcraft_geom::BezPath, [u8; 3])> {
+fn fills(ops: &[crate::scene::Op]) -> Vec<(&vectorwaraq_geom::BezPath, [u8; 3])> {
     ops.iter()
         .filter_map(|op| match op {
             crate::scene::Op::Fill { path, rgb, .. } => Some((path, *rgb)),
@@ -753,7 +753,7 @@ fn pattern_tiles_that_stay_apart_are_one_shape_for_each_part() {
     assert_eq!(f.iter().map(|(_, rgb)| *rgb).collect::<Vec<_>>(), [[255, 0, 0], [255, 255, 255]], "red, then white");
     assert_eq!(clips(&ops), 2, "the page's clip and one to the filled rectangle");
     // Every tile's half is in the merged shape: one figure for each tile, red and white alike.
-    let figures = |bp: &vectorcraft_geom::BezPath| bp.elements().iter().filter(|e| matches!(e, kurbo::PathEl::MoveTo(_))).count();
+    let figures = |bp: &vectorwaraq_geom::BezPath| bp.elements().iter().filter(|e| matches!(e, kurbo::PathEl::MoveTo(_))).count();
     let tiles = d.pattern("stripes").unwrap().instances_in(Affine::rotate(std::f64::consts::FRAC_PI_4), Rect::new(20.0, 20.0, 380.0, 280.0)).len();
     assert!(tiles > 200, "{tiles} tiles");
     assert_eq!((figures(f[0].0), figures(f[1].0)), (tiles, tiles));
@@ -783,7 +783,7 @@ fn pattern_art_past_its_tile_keeps_each_tile_apart() {
 #[test]
 fn hex_tilings_and_stroked_tiles_keep_each_tile_apart() {
     let mut hex = stripes("hex", None);
-    hex.tile_type = vectorcraft_doc::TileType::HexByRow;
+    hex.tile_type = vectorwaraq_doc::TileType::HexByRow;
     let d = striped_doc(hex);
     let (ops, _) = crate::scene::Scene::new(&d, d.artboards[0].rect, true).run();
     assert!(fills(&ops).len() > 400, "hex: {} fills", fills(&ops).len());

@@ -8,9 +8,9 @@
 mod tests;
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{CharStyle, Document, Justify, Node, NodeId, NodeKind, ParaStyle, RubySpan, TextKind, TextObject};
-use vectorcraft_geom::{Affine, Point, Vec2};
-use vectorcraft_text::{FontDb, FontMatch, TextLayout, edit};
+use vectorwaraq_doc::{CharStyle, Document, Justify, Node, NodeId, NodeKind, ParaStyle, RubySpan, TextKind, TextObject};
+use vectorwaraq_geom::{Affine, Point, Vec2};
+use vectorwaraq_text::{FontDb, FontMatch, TextLayout, edit};
 
 use crate::cmd::fonts::{art_texts_of, edit_art_texts_of};
 use crate::cmd::textedit::{editing_range, editing_story};
@@ -165,7 +165,7 @@ fn text_of(d: &Document, id: NodeId) -> Option<&TextObject> {
 }
 
 fn layout(t: &TextObject) -> TextLayout {
-    vectorcraft_text::layout(FontDb::global(), t)
+    vectorwaraq_text::layout(FontDb::global(), t)
 }
 
 /// Where the layout draws the character at `byte` (the one it starts in): its glyph's pen position.
@@ -252,7 +252,7 @@ impl Source {
         if lay.overflow {
             return None;
         }
-        let t = if (lay.fit_scale - 1.0).abs() > 1e-9 { vectorcraft_text::scaled(t, lay.fit_scale) } else { t.clone() };
+        let t = if (lay.fit_scale - 1.0).abs() > 1e-9 { vectorwaraq_text::scaled(t, lay.fit_scale) } else { t.clone() };
         Some(Self { text: t.plain_text(), t, lay })
     }
 
@@ -551,7 +551,7 @@ fn merge(chain: &[&Piece]) -> std::result::Result<TextObject, usize> {
             let starts_blank = p.t.plain_text().starts_with(char::is_whitespace);
             let last = prev.t.runs.iter().rev().find(|r| !r.text.is_empty()).map(|r| r.style.clone()).unwrap_or_default();
             if !text.ends_with(char::is_whitespace) && !starts_blank && p.at.x - prev.end >= 0.5 * space_width(&last) {
-                runs.push(vectorcraft_doc::TextRun::new(" ", last));
+                runs.push(vectorwaraq_doc::TextRun::new(" ", last));
                 text.push(' ');
             }
             let c = text.chars().next_back().map_or(1, char::len_utf8);
@@ -595,7 +595,7 @@ fn merge(chain: &[&Piece]) -> std::result::Result<TextObject, usize> {
                 // Thousandths of the em as the Horizontal Scale draws it (`spacing_scale`).
                 let vertical = m.vertical;
                 edit::style_range(&mut m.runs, s, e, |st| {
-                    st.tracking += delta / (st.size * vectorcraft_text::spacing_scale(st, vertical)).max(1e-6) * 1000.0;
+                    st.tracking += delta / (st.size * vectorwaraq_text::spacing_scale(st, vertical)).max(1e-6) * 1000.0;
                 });
                 if !TRACKING.contains(&edit::style_at(&m.runs, s).tracking) {
                     return Err(k + 1);
@@ -731,22 +731,22 @@ fn join_text(s: &mut Session, p: &Value) -> Result<Value> {
     let (Some(top), true) = (lines.first().and_then(|l| l.first()).copied(), joined >= 2) else {
         return Err(EngineError::Other("Select two or more one-line point type objects to join".into()));
     };
-    let mut runs: Vec<vectorcraft_doc::TextRun> = vec![];
+    let mut runs: Vec<vectorwaraq_doc::TextRun> = vec![];
     let mut prev_y = None;
     for line in &lines {
         let y = line.first().map_or(top.at.y, |p| p.at.y);
         // The line keeps the distance from the baseline above as its leading.
         let leading = prev_y.map(|above| y - above).filter(|l: &f64| l.is_finite() && *l > 0.0);
         prev_y = Some(y);
-        let last = |runs: &[vectorcraft_doc::TextRun]| runs.iter().rev().find(|r| !r.text.is_empty()).map(|r| r.style.clone()).unwrap_or_default();
+        let last = |runs: &[vectorwaraq_doc::TextRun]| runs.iter().rev().find(|r| !r.text.is_empty()).map(|r| r.style.clone()).unwrap_or_default();
         if !runs.is_empty() {
-            runs.push(vectorcraft_doc::TextRun::new("\n", last(&runs)));
+            runs.push(vectorwaraq_doc::TextRun::new("\n", last(&runs)));
         }
         let start = runs.len();
         for (k, piece) in line.iter().enumerate() {
             let blank = runs.last().is_some_and(|r| r.text.ends_with(char::is_whitespace)) || piece.t.plain_text().starts_with(char::is_whitespace);
             if k > 0 && !blank {
-                runs.push(vectorcraft_doc::TextRun::new(" ", last(&runs)));
+                runs.push(vectorwaraq_doc::TextRun::new(" ", last(&runs)));
             }
             runs.extend(piece.t.runs.iter().cloned());
         }

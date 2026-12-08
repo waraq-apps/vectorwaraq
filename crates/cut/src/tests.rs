@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use kurbo::{Affine, BezPath, Point, Rect};
-use vectorcraft_doc::{Node, NodeId, NodeKind};
-use vectorcraft_geom::{Anchor, FillRule, PathData, SubPath, shapes};
+use vectorwaraq_doc::{Node, NodeId, NodeKind};
+use vectorwaraq_geom::{Anchor, FillRule, PathData, SubPath, shapes};
 
 use super::*;
 
@@ -28,7 +28,7 @@ fn near(a: (f64, f64), b: (f64, f64)) -> bool {
     (a.0 - b.0).abs() < 1e-9 && (a.1 - b.1).abs() < 1e-9
 }
 
-fn first_points(paths: &[craft_plotter::Path]) -> Vec<(f64, f64)> {
+fn first_points(paths: &[waraq_plotter::Path]) -> Vec<(f64, f64)> {
     paths.iter().map(|p| p[0]).collect()
 }
 
@@ -75,17 +75,17 @@ fn paths_inside_groups_and_compound_paths_are_collected_and_other_kinds_are_name
 
     // A path with a live effect is cut along its own line, with a warning; a hidden effect counts for nothing.
     let mut roughened = square(14, 0.0, 0.0, 10.0);
-    let effect = |visible| vectorcraft_doc::Effect { id: "distort.roughen".into(), params: serde_json::Value::Null, visible };
-    roughened.appearance = vectorcraft_doc::Appearance { effects: vec![effect(false)], ..Default::default() }.into();
+    let effect = |visible| vectorwaraq_doc::Effect { id: "distort.roughen".into(), params: serde_json::Value::Null, visible };
+    roughened.appearance = vectorwaraq_doc::Appearance { effects: vec![effect(false)], ..Default::default() }.into();
     assert!(collect(&[&roughened], 0.1).unwrap().warnings.is_empty());
-    roughened.appearance = vectorcraft_doc::Appearance { effects: vec![effect(true)], ..Default::default() }.into();
+    roughened.appearance = vectorwaraq_doc::Appearance { effects: vec![effect(true)], ..Default::default() }.into();
     let design = collect(&[&roughened], 0.1).unwrap();
     assert_eq!(design.paths.len(), 1);
     assert!(design.warnings.iter().any(|w| w.starts_with("effects")), "{:?}", design.warnings);
 
     // An enabled opacity mask leaves the path whole, with one warning for all masked paths.
     let mut masked = square(15, 0.0, 0.0, 10.0);
-    let mut mask = vectorcraft_doc::OpacityMask::new(square(16, 2.0, 2.0, 4.0), true);
+    let mut mask = vectorwaraq_doc::OpacityMask::new(square(16, 2.0, 2.0, 4.0), true);
     masked.extras_mut().mask = Some(Box::new(mask.clone()));
     let mut other_masked = square(17, 20.0, 0.0, 10.0);
     other_masked.extras_mut().mask = Some(Box::new(mask.clone()));
@@ -116,7 +116,7 @@ fn flattening_refuses_a_curve_too_fine_for_the_budget_before_flattening_it() {
     quad.move_to((0.0, 0.0));
     quad.quad_to((500.0, 1000.0), (1000.0, 0.0));
     for curve in [circle, quad] {
-        assert_eq!(collect::flatten(&curve, f64::MIN_POSITIVE, craft_plotter::MAX_POINTS), Err(Error::TooManyPoints));
+        assert_eq!(collect::flatten(&curve, f64::MIN_POSITIVE, waraq_plotter::MAX_POINTS), Err(Error::TooManyPoints));
     }
 }
 
@@ -329,7 +329,7 @@ fn copies_follow_in_rows_of_the_given_columns() {
 #[test]
 fn past_the_work_limit_paths_keep_their_order_and_inner_paths_still_come_first() {
     // 400 small squares in a row, painted right to left, then a ring around the first of them.
-    let mut paths: Vec<craft_plotter::Path> = (0..400)
+    let mut paths: Vec<waraq_plotter::Path> = (0..400)
         .rev()
         .map(|i| {
             let x = 20.0 + f64::from(i) * 10.0;
@@ -554,7 +554,7 @@ fn a_machine_refuses_what_its_language_tools_and_panel_do_not_take() {
     let with = |machine: &str, language: Language, tooling: Tooling| {
         plan(&[&sq], &Options { language, tooling, machine: Some(super::machine(machine).unwrap()), ..Options::default() })
     };
-    let cameo = Language::Silhouette(craft_plotter::gpgl::silhouette::Generation::Cameo4);
+    let cameo = Language::Silhouette(waraq_plotter::gpgl::silhouette::Generation::Cameo4);
     let blade = Tooling::default();
     let refused = |r: Result<Plan, Error>| matches!(r, Err(Error::Invalid(_)));
     // A language the machine does not read, and a tool it does not hold.

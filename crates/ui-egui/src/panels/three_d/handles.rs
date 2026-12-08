@@ -4,22 +4,22 @@
 
 use std::sync::Arc;
 
-use craft::behavior::kurbo::Point as DocPoint;
-use craft::behavior::{CanvasView, HitShape, Metrics, PartKey, PointerButton, PressPhase, Sense};
-use craft::ui::canvas::{CanvasSpace, canvas_space};
-use craft::ui::contract::{
+use waraq::behavior::kurbo::Point as DocPoint;
+use waraq::behavior::{CanvasView, HitShape, Metrics, PartKey, PointerButton, PressPhase, Sense};
+use waraq::ui::canvas::{CanvasSpace, canvas_space};
+use waraq::ui::contract::{
     Access, Common, Component, Cx, MeasureCx, NoValue, Outcome, PaintUi, PartsCx, Pointer as _, Props as _, Remember as _, Role, Show as _,
 };
-use craft::ui::primitives::{PaintShape, StrokeWidth};
-use craft::ui::runtime::focus::KeyUse;
-use craft::ui::style::{ComponentStyle, StyleColor, StyleCx};
+use waraq::ui::primitives::{PaintShape, StrokeWidth};
+use waraq::ui::runtime::focus::KeyUse;
+use waraq::ui::style::{ComponentStyle, StyleColor, StyleCx};
 use egui::{Pos2, Response, Ui, Vec2};
 use serde_json::{Map, Value};
-use vectorcraft_effects::{GRAPHICS, GraphicFrame, MappedGraphic};
-use vectorcraft_geom::{Point, Vec2 as DocVec};
+use vectorwaraq_effects::{GRAPHICS, GraphicFrame, MappedGraphic};
+use vectorwaraq_geom::{Point, Vec2 as DocVec};
 
 use super::{Target, find, send, set_selected_graphic};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::panels::Live;
 
 /// What the cached frame was built for: the document's uid and revision, the object's id, and the
@@ -42,7 +42,7 @@ type Handles = (Arc<Option<GraphicFrame>>, Vec<MappedGraphic>, Vec<(usize, Point
 /// The active document's uid and its selected objects' ids: what a handle drag moves graphics for.
 type Owner = (u64, Vec<u64>);
 
-fn drag_owner(app: &VectorcraftApp) -> Owner {
+fn drag_owner(app: &VectorwaraqApp) -> Owner {
     app.session.active().map(|st| (st.uid, st.selection.objects.iter().map(|id| id.0).collect())).unwrap_or_default()
 }
 
@@ -50,7 +50,7 @@ fn drag_owner(app: &VectorcraftApp) -> Owner {
 /// open: each graphic's index, its face and where its center lands on the page, for the graphics
 /// whose face the viewer sees, and none while a geometry effect follows a selected object's 3D
 /// effect. The frame is built once for each revision of the document ([`super::Model::frames`]).
-pub(super) fn graphic_handles(app: &mut VectorcraftApp) -> Option<Handles> {
+pub(super) fn graphic_handles(app: &mut VectorwaraqApp) -> Option<Handles> {
     if app.three_d.page != "materials" || !crate::panel_docking::visible(app, super::ID) {
         return None;
     }
@@ -64,11 +64,11 @@ pub(super) fn graphic_handles(app: &mut VectorcraftApp) -> Option<Handles> {
     // A geometry effect after the 3D effect of any selected object moves or bends its drawn
     // graphics away from their places in the frame: no handles, so a drag does not put a graphic
     // away from the pointer.
-    let reshaped = |n: &vectorcraft_doc::Node| find(n).is_some_and(|t| vectorcraft_effects::graphics_reshaped_after(n, t.item, t.index));
+    let reshaped = |n: &vectorwaraq_doc::Node| find(n).is_some_and(|t| vectorwaraq_effects::graphics_reshaped_after(n, t.item, t.index));
     if st.selection.objects.iter().filter_map(|id| st.doc.node(*id)).any(reshaped) {
         return None;
     }
-    let graphics_of = |t: &Target| vectorcraft_effects::mapped_graphics(&vectorcraft_effects::merged_params(&t.effect, &t.params));
+    let graphics_of = |t: &Target| vectorwaraq_effects::mapped_graphics(&vectorwaraq_effects::merged_params(&t.effect, &t.params));
     let list = graphics_of(&t);
     // Without graphics there are no handles, and no frame is built.
     if list.is_empty() {
@@ -82,7 +82,7 @@ pub(super) fn graphic_handles(app: &mut VectorcraftApp) -> Option<Handles> {
     let frame = match &app.three_d.frames {
         Some((k, frame)) if *k == key => frame.clone(),
         _ => {
-            let frame = Arc::new(vectorcraft_effects::graphic_frame_at(Some(&st.doc), n, t.item, t.index));
+            let frame = Arc::new(vectorwaraq_effects::graphic_frame_at(Some(&st.doc), n, t.item, t.index));
             app.three_d.frames = Some((key, frame.clone()));
             frame
         }
@@ -161,7 +161,7 @@ impl Outcome for GraphicHandlesOutput {
 
 /// A dot at the center of each seen mapped graphic, larger for the one the page edits; a press on
 /// one grabs it, and its drag reports where the graphic goes.
-#[derive(craft::ui::contract::Component, craft::ui::contract::Props)]
+#[derive(waraq::ui::contract::Component, waraq::ui::contract::Props)]
 #[component(canvas_control, content_painter)]
 pub(super) struct GraphicHandles<'a> {
     #[common]
@@ -253,7 +253,7 @@ impl Component for GraphicHandles<'_> {
     fn access(&self, access: &mut Access, _: &Cx<'_, Self>) {
         for (index, _) in self.handles {
             let node = access.node(HANDLE.at(*index as u64), Role::BUTTON);
-            node.name = craft::ui::contract::Name::Text(format!("{} {}", tl!("Graphic"), index + 1));
+            node.name = waraq::ui::contract::Name::Text(format!("{} {}", tl!("Graphic"), index + 1));
         }
     }
 
@@ -265,7 +265,7 @@ impl Component for GraphicHandles<'_> {
 /// Shows the handles over the canvas `space` and applies what they report. A press with Space held,
 /// or with the Hand, Zoom or Rotate View tool, is left to the canvas, which pans, zooms or turns
 /// the view as anywhere else.
-pub(crate) fn show(app: &mut VectorcraftApp, ui: &mut Ui, space: &CanvasSpace) {
+pub(crate) fn show(app: &mut VectorwaraqApp, ui: &mut Ui, space: &CanvasSpace) {
     let Some((frame, list, handles)) = graphic_handles(app) else {
         // Nothing to grab: a grab in progress ends with what it previewed. A drag of one of the
         // panel's controls goes on.

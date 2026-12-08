@@ -2,14 +2,14 @@
 
 use egui::{Key, Modifiers};
 use serde_json::json;
-use vectorcraft_engine::Session;
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+use vectorwaraq_engine::Session;
+use vectorwaraq_tools::{Mods, PointerEvent, PointerKind};
 
 use super::synthetic::key_frame;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// One app frame pressing `key`, after an empty frame that builds the board's keymap.
-fn press(app: &mut VectorcraftApp, key: Key) {
+fn press(app: &mut VectorwaraqApp, key: Key) {
     let ctx = crate::testing::ui_context();
     key_frame(app, &ctx, vec![]);
     let ev = egui::Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers: Modifiers::NONE };
@@ -25,7 +25,7 @@ fn escape_cancels_a_selection_tool_move_copy_scale_or_rotation() {
         ("scale", false, (200.0, 200.0), (260.0, 240.0)),
         ("rotate", false, (210.0, 210.0), (150.0, 240.0)),
     ] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
         let a = app.run("shape.rectangle", json!({"x": 100, "y": 100, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap();
         app.run("select.set", json!({"ids": [a]})).unwrap();

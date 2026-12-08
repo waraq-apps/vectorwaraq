@@ -10,9 +10,9 @@ mod tests;
 mod text;
 
 use serde_json::{Map, Value, json};
-use vectorcraft_doc::{Document, LockedArtboards, Node, NodeId, NodeKind};
-use vectorcraft_geom::{PathData, SubPath};
-use vectorcraft_pathops::addons as po;
+use vectorwaraq_doc::{Document, LockedArtboards, Node, NodeId, NodeKind};
+use vectorwaraq_geom::{PathData, SubPath};
+use vectorwaraq_pathops::addons as po;
 
 use self::checks::{Kind, MAX_OBJECTS, Outcome, Scope, set_path};
 use super::super::edit::selected_roots;

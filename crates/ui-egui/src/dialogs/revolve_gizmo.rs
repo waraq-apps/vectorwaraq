@@ -8,29 +8,29 @@
 //! - Lighting page: the light's handle, its two rings and their labels move the selected light; Shift snaps to 15
 //!   degrees. Nothing shows with Preview off or while the lighting page has no light to move ([`lit`]).
 //! - A press that never drags changes nothing: the gesture begins at the first drag.
-use craft::behavior::{
+use waraq::behavior::{
     CancelReason, CanvasView, CursorIcon, CursorPriority, HitLevel, HitPriority, HitShape, Metrics, PartKey, PartRef, PointerButton, PressPhase,
     Sense,
 };
-// PLAN: the `craft` facade crate needs to be a dependency in crates/ui-egui/Cargo.toml (owner: hub-w1/hub-w2).
-use craft::ui::canvas::{CanvasSpace, canvas_space};
-use craft::ui::contract::{
+// PLAN: the `waraq` facade crate needs to be a dependency in crates/ui-egui/Cargo.toml (owner: hub-w1/hub-w2).
+use waraq::ui::canvas::{CanvasSpace, canvas_space};
+use waraq::ui::contract::{
     Access, Bind, BindMut, Common, Component, Cx, Edit as _, EditResponse, MeasureCx, Outcome, PaintUi, PartsCx, Pointer as _, Props as _,
     Remember as _, Role, Show as _,
 };
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog};
-use craft::ui::primitives::{ContentPainterCx, TextRun};
-use craft::ui::runtime::focus::KeyUse;
-use craft::ui::style::{ComponentStyle, StyleColor, StyleCx, TypeRole};
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog};
+use waraq::ui::primitives::{ContentPainterCx, TextRun};
+use waraq::ui::runtime::focus::KeyUse;
+use waraq::ui::style::{ComponentStyle, StyleColor, StyleCx, TypeRole};
 use egui::{Pos2, Rect, Response, Stroke, Ui, Vec2, vec2};
 use serde_json::json;
-use vectorcraft_effects::{CLASSIC_REVOLVE, REVOLVE};
-use vectorcraft_geom::Point;
-use vectorcraft_three_d::Revolve;
+use vectorwaraq_effects::{CLASSIC_REVOLVE, REVOLVE};
+use vectorwaraq_geom::Point;
+use vectorwaraq_three_d::Revolve;
 
 use super::revolve::{light_options, set_light_value};
 use super::three_d;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 const KEYS: [&str; 3] = ["rotationX", "rotationY", "rotationZ"];
 const SAMPLES: usize = 96;
@@ -57,7 +57,7 @@ const BY_FIELDS: &str = "the rotation and light fields of the dialog";
 pub(crate) fn lit(fields: &DialogFields) -> bool {
     // PLAN: assumes the dialog's fields keep `__effect` (ef.C13 lists only `__page` and `__light`).
     let id = fields.text("__effect").unwrap_or_default();
-    if vectorcraft_effects::is_classic_three_d(id) {
+    if vectorwaraq_effects::is_classic_three_d(id) {
         matches!(fields.text("surface"), Some("diffuse" | "plastic"))
     } else {
         fields.bool("shade").unwrap_or(false)
@@ -101,7 +101,7 @@ impl GizmoValues {
 /// What the gizmo works on: the dialog's values and the bounds of the art it turns.
 struct Subject {
     fields: DialogFields,
-    bounds: vectorcraft_geom::Rect,
+    bounds: vectorwaraq_geom::Rect,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -147,7 +147,7 @@ struct Geometry {
 
 impl Geometry {
     /// The gizmo of the art in `bounds` under `view`; `None` when its centre is off the canvas.
-    fn new(view: &CanvasView, fields: &DialogFields, bounds: vectorcraft_geom::Rect) -> Option<Self> {
+    fn new(view: &CanvasView, fields: &DialogFields, bounds: vectorwaraq_geom::Rect) -> Option<Self> {
         let options = light_options(fields);
         // Both Revolves turn about their axis; the others about the centre of the art's bounds.
         let id = fields.text("__effect").unwrap_or_default();
@@ -420,7 +420,7 @@ struct Report {
 /// - Pointer: the grab hand over the rings, the centre and the light, closed during a drag. The parts are pointer
 ///   only: the dialog's fields are the keyboard path.
 /// - A press that is not on a ring turns X and Y together (the rotation page) or moves the light (the lighting page).
-#[derive(craft::ui::contract::Component, craft::ui::contract::Props)]
+#[derive(waraq::ui::contract::Component, waraq::ui::contract::Props)]
 #[component(canvas_control, content_painter)]
 pub(crate) struct RevolveGizmo<'a> {
     #[common]
@@ -749,7 +749,7 @@ impl Paint<'_> {
 }
 
 /// The bounds of the first selected object, which the gizmo turns.
-fn selected_bounds(app: &VectorcraftApp) -> Option<vectorcraft_geom::Rect> {
+fn selected_bounds(app: &VectorwaraqApp) -> Option<vectorwaraq_geom::Rect> {
     let state = app.session.active()?;
     state.doc.node(*state.selection.objects.first()?)?.geometric_bounds()
 }
@@ -793,7 +793,7 @@ fn restore(dialog: &mut HostedParamDialog, start: &DialogFields) {
 
 /// The gizmo over the canvas while the 3D effect's dialog shows it, then the Map Art outline: each event's values go
 /// to the dialog's fields, which its preview applies.
-pub(crate) fn show(app: &mut VectorcraftApp, ui: &mut Ui, space: &CanvasSpace) {
+pub(crate) fn show(app: &mut VectorwaraqApp, ui: &mut Ui, space: &CanvasSpace) {
     if three_d::gizmo_shown(app)
         && let Some(bounds) = selected_bounds(app)
         && let Some(fields) = three_d::with_fields(app, |dialog| dialog.fields().clone())
@@ -801,7 +801,7 @@ pub(crate) fn show(app: &mut VectorcraftApp, ui: &mut Ui, space: &CanvasSpace) {
     {
         // The dialog is modal and keeps the canvas's view open: the gizmo's presses pass its layer as a canvas tool's do.
         if let Some(canvas) = crate::doc_windows::current(app).map(crate::canvas::canvas_id) {
-            craft::ui::runtime::sampler::pass_tool_gesture(ui.ctx(), canvas, craft::ui::contract::CanvasGesture::PRIMARY);
+            waraq::ui::runtime::sampler::pass_tool_gesture(ui.ctx(), canvas, waraq::ui::contract::CanvasGesture::PRIMARY);
         }
         let before = GizmoValues::of(&fields);
         let label = if lighting(&fields) { tl!("Lighting") } else { tl!("Rotation") };

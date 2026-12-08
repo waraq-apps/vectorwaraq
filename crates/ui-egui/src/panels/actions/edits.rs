@@ -1,19 +1,19 @@
 //! The Actions panel's edit commands. Each one checks its params and the app's limits, then makes
-//! one [`ActionList`](craft::automation::actions::ActionList) call; the list keeps names unique and
+//! one [`ActionList`](waraq::automation::actions::ActionList) call; the list keeps names unique and
 //! the order of its sets.
 
 use std::collections::BTreeSet;
 
-use craft::automation::actions::{Action, ActionColor, ActionListError, ActionStep};
-use craft::automation::ui::actions::{ActionSelection, ActionsWords, LibraryPrompt};
-use craft::ui::dialog::{DialogResult, PromptChoice, StandardPrompt};
-use craft::ui::runtime::env::Env;
-use craft::ui::runtime::words::CommonWords;
+use waraq::automation::actions::{Action, ActionColor, ActionListError, ActionStep};
+use waraq::automation::ui::actions::{ActionSelection, ActionsWords, LibraryPrompt};
+use waraq::ui::dialog::{DialogResult, PromptChoice, StandardPrompt};
+use waraq::ui::runtime::env::Env;
+use waraq::ui::runtime::words::CommonWords;
 use serde_json::{Value, json};
 
 use super::model;
 use super::{FunctionKey, files, key_error};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::dialogs::action_batch::BatchDialog;
 use crate::dialogs::action_insert_menu_item::InsertMenuItemDialog;
 use crate::dialogs::action_new::NewActionDialog;
@@ -86,13 +86,13 @@ fn list_error(e: ActionListError) -> String {
     }
 }
 
-/// The name of the set at index `set` of [`ActionList::sets`](craft::automation::actions::ActionList::sets).
-fn set_named(app: &VectorcraftApp, set: usize) -> Result<String, String> {
+/// The name of the set at index `set` of [`ActionList::sets`](waraq::automation::actions::ActionList::sets).
+fn set_named(app: &VectorwaraqApp, set: usize) -> Result<String, String> {
     model::set_name(&app.ui.actions, set).map(str::to_string).ok_or_else(|| "no such action set".into())
 }
 
 /// The `set`, `action` params as (set, index in the set, list index).
-fn action_of(app: &VectorcraftApp, p: &Value) -> Result<(usize, usize, usize), String> {
+fn action_of(app: &VectorwaraqApp, p: &Value) -> Result<(usize, usize, usize), String> {
     let (set, at) = index(p, "set").zip(index(p, "action")).ok_or("no such action")?;
     let flat = model::flat(&app.ui.actions, set, at).ok_or("no such action")?;
     Ok((set, at, flat))
@@ -100,7 +100,7 @@ fn action_of(app: &VectorcraftApp, p: &Value) -> Result<(usize, usize, usize), S
 
 /// Err when `edit`, made to a copy of the actions of `set`, would give the set a file that Load
 /// Actions… refuses ([`model::edit_keeps_set_loadable`]); the limits run before the list changes.
-fn keeps_loadable(app: &VectorcraftApp, set: &str, edit: impl FnOnce(&mut Vec<Action>)) -> Result<(), String> {
+fn keeps_loadable(app: &VectorwaraqApp, set: &str, edit: impl FnOnce(&mut Vec<Action>)) -> Result<(), String> {
     let before = model::stored_actions(&app.ui.actions, set);
     let mut after = before.clone();
     edit(&mut after);
@@ -109,7 +109,7 @@ fn keeps_loadable(app: &VectorcraftApp, set: &str, edit: impl FnOnce(&mut Vec<Ac
 
 /// Makes the action at list index `flat` the selection (with its step), and its set the current and
 /// only selected one, as the panel shows it.
-fn select(app: &mut VectorcraftApp, flat: usize, step: Option<usize>) {
+fn select(app: &mut VectorwaraqApp, flat: usize, step: Option<usize>) {
     let set = app.ui.actions.set_of(flat).map(str::to_string);
     let panel = &mut app.ui.actions_panel;
     panel.selected_sets = set.iter().cloned().collect();
@@ -126,7 +126,7 @@ fn select(app: &mut VectorcraftApp, flat: usize, step: Option<usize>) {
 }
 
 /// Renames the action at `flat`; a recording into it and the panel's expansion follow the name.
-fn rename(app: &mut VectorcraftApp, flat: usize, name: &str) -> Result<(), String> {
+fn rename(app: &mut VectorwaraqApp, flat: usize, name: &str) -> Result<(), String> {
     let old = app.ui.actions.action(flat).map(|a| a.name.clone()).ok_or("no such action")?;
     app.ui.actions.rename(flat, name, |_, _, _| {}).map_err(list_error)?;
     let new = app.ui.actions.action(flat).map_or_else(|| name.to_string(), |a| a.name.clone());
@@ -159,7 +159,7 @@ fn automatic_align_to_param(p: &Value) -> Result<Option<bool>, String> {
 /// Moves the Record Stop, Insert Menu Item and Set Selection dialogs that hold a step's place: `f`
 /// gives the new place, or `None` to close the dialog. A dialog with no place inserts into the
 /// recording, which no edit moves.
-fn retarget_step_dialogs(app: &VectorcraftApp, f: impl Fn(Place) -> Option<Place>) {
+fn retarget_step_dialogs(app: &VectorwaraqApp, f: impl Fn(Place) -> Option<Place>) {
     let (Some(dialogs), Some(ctx)) = (app.dialogs(), app.ui_ctx.clone()) else { return };
     // Whether the dialog stays open, with its place moved.
     let moved = |target: &mut Target| {
@@ -181,7 +181,7 @@ fn retarget_step_dialogs(app: &VectorcraftApp, f: impl Fn(Place) -> Option<Place
 }
 
 /// Moves every dialog that holds a set index: `f` gives the new index, or `None` to close it.
-fn retarget_set_dialogs(app: &VectorcraftApp, f: impl Fn(usize) -> Option<usize>) {
+fn retarget_set_dialogs(app: &VectorwaraqApp, f: impl Fn(usize) -> Option<usize>) {
     retarget_step_dialogs(app, |(set, action, step)| f(set).map(|set| (set, action, step)));
     let (Some(dialogs), Some(ctx)) = (app.dialogs(), app.ui_ctx.clone()) else { return };
     dialogs.with(|host| {
@@ -215,7 +215,7 @@ fn retarget_set_dialogs(app: &VectorcraftApp, f: impl Fn(usize) -> Option<usize>
 }
 
 /// Whether a dialog that holds a set index is open ([`retarget_set_dialogs`]).
-fn set_dialog_open(app: &VectorcraftApp) -> bool {
+fn set_dialog_open(app: &VectorwaraqApp) -> bool {
     let placed = |target: Option<&Target>| target.is_some_and(|t| t.set.is_some());
     app.dialogs().is_some_and(|dialogs| {
         dialogs.with(|host| {
@@ -230,7 +230,7 @@ fn set_dialog_open(app: &VectorcraftApp) -> bool {
 }
 
 /// Closes the dialogs of the deleted set `set` and moves those of later sets down.
-fn close_set_dialogs(app: &VectorcraftApp, set: usize) {
+fn close_set_dialogs(app: &VectorwaraqApp, set: usize) {
     retarget_set_dialogs(app, |held| match held.cmp(&set) {
         std::cmp::Ordering::Equal => None,
         std::cmp::Ordering::Greater => Some(held - 1),
@@ -240,7 +240,7 @@ fn close_set_dialogs(app: &VectorcraftApp, set: usize) {
 
 /// Moves the step dialogs of the steps from `step` on in the action at (`set`, `action`) by `delta`,
 /// and closes the one on `step` itself when `delta` is negative (the step was deleted).
-pub(super) fn follow_step_dialogs(app: &VectorcraftApp, set: usize, action: usize, step: usize, delta: isize) {
+pub(super) fn follow_step_dialogs(app: &VectorwaraqApp, set: usize, action: usize, step: usize, delta: isize) {
     retarget_step_dialogs(app, |(s, a, held)| match held {
         Some(held) if (s, a) == (set, action) && held >= step => {
             (held != step || delta >= 0).then(|| (s, a, Some(held.saturating_add_signed(delta))))
@@ -255,7 +255,7 @@ pub(super) fn follow_step_dialogs(app: &VectorcraftApp, set: usize, action: usiz
 /// exclusion that would give the set a file larger than [`files::MAX_SET_FILE`], the most Load
 /// Actions… reads, counting the steps that the recording in progress adds to the set; it is an
 /// error. A change that leaves the file as large or makes it smaller is never refused.
-pub fn include_steps(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn include_steps(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let set = index(p, "set").ok_or("no such action set")?;
     let included = p.get("included").and_then(Value::as_bool).ok_or("included must be true or false")?;
     let others = match p.get("others") {
@@ -322,7 +322,7 @@ pub fn include_steps(app: &mut VectorcraftApp, p: &Value) -> Result<Value, Strin
 /// color. An index past the last set or action, a name with nothing but spaces, a name another
 /// action has, or a name that would give the set a file that Load Actions… refuses
 /// ([`model::edit_keeps_set_loadable`]) is an error, and then nothing is renamed. → {name}
-pub fn rename_action(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn rename_action(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let name = p.get("name").and_then(Value::as_str).map(str::trim).unwrap_or_default();
     let (set, at, flat) = action_of(app, p)?;
     if name.is_empty() {
@@ -348,7 +348,7 @@ pub fn rename_action(app: &mut VectorcraftApp, p: &Value) -> Result<Value, Strin
 /// action is recording, and for an index past the last set, an empty name, a key or color that is
 /// not one of them, or an action that would give the set a file that Load Actions… refuses
 /// ([`model::edit_keeps_set_loadable`]: 1,000 actions, 8 MiB), nothing is added. The New Action dialog's Record runs this. → {set, action}
-pub fn new_action(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn new_action(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     if app.ui.recording.is_some() {
         return Err("an action is already recording".into());
     }
@@ -389,7 +389,7 @@ pub fn new_action(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> 
 /// change that would give the set a file that Load Actions… refuses
 /// ([`model::edit_keeps_set_loadable`]) is an error, and then nothing changes. The panel menu's
 /// Action Options… runs this for the selected action. → {name, key, color, automaticAlignTo}
-pub fn action_options(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn action_options(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let (set, at, flat) = action_of(app, p)?;
     let had = app.ui.actions.action(flat).and_then(model::function_key);
     let name = match p.get("name") {
@@ -457,7 +457,7 @@ pub fn action_options(app: &mut VectorcraftApp, p: &Value) -> Result<Value, Stri
 /// to the other view. The view is kept with the UI preferences. Turning Button Mode on while an
 /// action records is an error, and so is an `enabled` that is not true, false or null; then the
 /// view does not change. → {enabled}
-pub fn button_mode(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn button_mode(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let on = app.ui.actions_panel.settings.button_mode;
     let enabled = crate::menus::opt_bool(p, "enabled")?.unwrap_or(!on);
     if enabled && !on && app.ui.recording.is_some() {
@@ -476,7 +476,7 @@ pub fn button_mode(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String>
 /// is a stop that would give the action more than 10,000 steps, or its set a file larger than 8 MiB,
 /// the most Load Actions… reads. Record Stop's OK runs this. A stop in an action becomes the selected
 /// step, and its action and set become the selected ones. → {set, action, step}, or {recording: true}
-pub fn insert_stop(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn insert_stop(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     if !p.is_object() {
         return Err("`params` must be an object".into());
     }
@@ -496,7 +496,7 @@ pub fn insert_stop(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String>
 /// item has, a param of another type, params that are not an object, or a place [`insert_stop`]
 /// refuses is an error, and then nothing changes. Insert Menu Item's OK runs this. → {set, action,
 /// step}, or {recording: true}
-pub fn insert_menu_item(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn insert_menu_item(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     if !p.is_object() {
         return Err("`params` must be an object".into());
     }
@@ -520,19 +520,19 @@ pub fn insert_menu_item(app: &mut VectorcraftApp, p: &Value) -> Result<Value, St
 
 /// `ui.action.insertSelectPath {set?, action?, step?}`: inserts a step that selects the path
 /// selected now, without changing the selection or the art. The selection must be one whole path or
-/// compound path that can be selected ([`vectorcraft_engine::storable_selection`]). The step stores
-/// the path's id and a fingerprint of it ([`vectorcraft_engine::path_fingerprint`]), and playback
+/// compound path that can be selected ([`vectorwaraq_engine::storable_selection`]). The step stores
+/// the path's id and a fingerprint of it ([`vectorwaraq_engine::path_fingerprint`]), and playback
 /// selects that path only while it is still there unchanged. The place is as [`insert_stop`] takes
 /// it, and the step is selected as a stop is. No document, a selection that is not such a path, a
 /// param of another type, params that are not an object, or a place [`insert_stop`] refuses is an
 /// error, and then nothing changes. The panel menu's Insert Select Path runs this.
 /// → {set, action, step}, or {recording: true}
-pub fn insert_select_path(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn insert_select_path(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     if !p.is_object() {
         return Err("`params` must be an object".into());
     }
     let st = app.session.active().ok_or("no document open")?;
-    let params = vectorcraft_engine::stored_path_step(st)?;
+    let params = vectorwaraq_engine::stored_path_step(st)?;
     insert(app, p, ActionStep::new(SELECT_PATH_STEP, params))
 }
 
@@ -570,7 +570,7 @@ pub(crate) fn select_object_params(p: &Value) -> Result<(String, bool, bool), St
 /// takes it, and the step is selected as a stop is. Bad params, or a place [`insert_stop`]
 /// refuses, is an error, and then nothing changes. Set Selection's OK runs this. → {set, action,
 /// step}, or {recording: true}
-pub fn insert_select_object(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn insert_select_object(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let (note, case_sensitive, whole_word) = select_object_params(p)?;
     insert(app, p, ActionStep::new(SELECT_OBJECT_STEP, json!({"note": note, "caseSensitive": case_sensitive, "wholeWord": whole_word})))
 }
@@ -578,7 +578,7 @@ pub fn insert_select_object(app: &mut VectorcraftApp, p: &Value) -> Result<Value
 /// Puts `step` where params `p` say ([`insert_stop`]) → what [`insert_stop`] returns. When the
 /// recording in progress adds steps to the set, the limits count them as Stop Playing/Recording
 /// would leave the set.
-fn insert(app: &mut VectorcraftApp, p: &Value, step: ActionStep) -> Result<Value, String> {
+fn insert(app: &mut VectorwaraqApp, p: &Value, step: ActionStep) -> Result<Value, String> {
     if p.get("set").is_none() && p.get("action").is_none() && p.get("step").is_none() {
         if app.ui.recording.is_none() {
             return Err("no such action".into());
@@ -622,7 +622,7 @@ fn insert(app: &mut VectorcraftApp, p: &Value, step: ActionStep) -> Result<Value
 /// closes, and one open on a later step of the action follows it up. A missing or invalid index is an error, and
 /// then nothing changes. Undo does not bring the step back. Delete Selection runs this for the
 /// selected step. → {set, action, step}
-pub fn delete_step(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn delete_step(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let (set, at, flat) = action_of(app, p)?;
     let step = index(p, "step").filter(|&s| s < app.ui.actions.step_count(flat)).ok_or("no such action step")?;
     let name = app.ui.actions.action(flat).map(|a| a.name.clone()).unwrap_or_default();
@@ -653,7 +653,7 @@ pub fn delete_step(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String>
 /// ([`model::edit_keeps_set_loadable`]: 10,000 steps in an action, 8 MiB), is an error, and then nothing
 /// changes. Undo does not move the step back. A drag of a step row in the panel runs this.
 /// → {set, action, step, moved}: where the step is now
-pub fn move_step(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn move_step(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let (set, at, source) = action_of(app, p)?;
     let step = index(p, "step").filter(|&s| s < app.ui.actions.step_count(source)).ok_or("no such action step")?;
     let to_set = match p.get("toSet") {
@@ -694,7 +694,7 @@ pub fn move_step(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
         keeps_loadable(app, &to_name, put)?;
         keeps_loadable(app, &from_name, take)?;
     }
-    let name_of = |app: &VectorcraftApp, flat: usize| app.ui.actions.action(flat).map(|a| a.name.clone());
+    let name_of = |app: &VectorwaraqApp, flat: usize| app.ui.actions.action(flat).map(|a| a.name.clone());
     let (source_name, dest_name) = (name_of(app, source), name_of(app, dest));
     app.ui.actions.move_step(source, step, dest, to).map_err(list_error)?;
     // A step index in action `source` or `dest` as (the action's list index, the step) after the move.
@@ -732,7 +732,7 @@ pub fn move_step(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
 
 /// Makes the set named `name`, empty, and selects it. A name that is empty or taken, or one that would
 /// give the set a file Load Actions… refuses ([`model::name_keeps_set_loadable`]), is an error.
-pub(crate) fn new_set(app: &mut VectorcraftApp, name: &str) -> Result<(), String> {
+pub(crate) fn new_set(app: &mut VectorwaraqApp, name: &str) -> Result<(), String> {
     let name = name.trim();
     model::name_keeps_set_loadable(app, None, name)?;
     app.ui.actions.new_set(name).map_err(list_error)?;
@@ -746,7 +746,7 @@ pub(crate) fn new_set(app: &mut VectorcraftApp, name: &str) -> Result<(), String
 /// the set. A name that would give the set a file Load Actions… refuses, counting the steps the
 /// recording in progress adds to it ([`model::name_keeps_set_loadable`]), is an error, and then
 /// nothing is renamed.
-pub(crate) fn rename_set(app: &mut VectorcraftApp, set: &str, name: &str) -> Result<(), String> {
+pub(crate) fn rename_set(app: &mut VectorwaraqApp, set: &str, name: &str) -> Result<(), String> {
     let name = name.trim();
     model::name_keeps_set_loadable(app, Some(set), name)?;
     app.ui.actions.rename_set(set, name).map_err(list_error)?;
@@ -774,7 +774,7 @@ pub(crate) fn rename_set(app: &mut VectorcraftApp, set: &str, name: &str) -> Res
 /// nothing was deleted") and nothing is deleted. A recording into a deleted set stops, and its steps
 /// are dropped; a recording into another set goes on. An open Set Options, Batch or step dialog for
 /// a deleted set closes. When the current set is deleted, no set is current afterwards. → {deleted: n}
-pub fn delete_sets(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn delete_sets(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let sets: Vec<String> = app.ui.actions.sets().into_iter().map(str::to_string).collect();
     let names: Vec<String> = match p.get("names") {
         None | Some(Value::Null) => app.ui.action_set.clone().filter(|current| sets.contains(current)).into_iter().collect(),
@@ -842,7 +842,7 @@ pub fn delete_sets(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String>
 /// A recording and an open Set Options or Batch dialog keep to their own set and action. A copy that
 /// would give its set a file that Load Actions… refuses ([`model::edit_keeps_set_loadable`]) is an
 /// error, and nothing is copied. → {set, action?}
-pub fn duplicate(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn duplicate(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let set = match p.get("set") {
         None | Some(Value::Null) => app
             .ui
@@ -895,7 +895,7 @@ pub fn duplicate(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
 }
 
 /// Takes the function keys from the actions at `copies`, so a key still plays only the original.
-fn drop_function_keys(app: &mut VectorcraftApp, copies: &[usize]) -> Result<(), String> {
+fn drop_function_keys(app: &mut VectorwaraqApp, copies: &[usize]) -> Result<(), String> {
     for &index in copies {
         let mut action = app.ui.actions.action(index).cloned().ok_or("no such action")?;
         model::set_function_key(&mut action, None);
@@ -905,7 +905,7 @@ fn drop_function_keys(app: &mut VectorcraftApp, copies: &[usize]) -> Result<(), 
 }
 
 /// Moves the Batch dialog's action: `f` gives the new (set, action).
-fn retarget_batch_actions(app: &VectorcraftApp, f: impl Fn((usize, usize)) -> (usize, usize)) {
+fn retarget_batch_actions(app: &VectorwaraqApp, f: impl Fn((usize, usize)) -> (usize, usize)) {
     if let Some(dialogs) = app.dialogs() {
         dialogs.with(|host| {
             if let Some(d) = host.get_mut::<BatchDialog>() {
@@ -917,7 +917,7 @@ fn retarget_batch_actions(app: &VectorcraftApp, f: impl Fn((usize, usize)) -> (u
 
 /// Ends the panel's per-list state after the whole list changed: nothing is selected or expanded,
 /// and no dialog that holds a set stays open.
-fn clear_panel(app: &mut VectorcraftApp) {
+fn clear_panel(app: &mut VectorwaraqApp) {
     let panel = &mut app.ui.actions_panel;
     panel.selected = None;
     panel.selected_sets.clear();
@@ -927,7 +927,7 @@ fn clear_panel(app: &mut VectorcraftApp) {
 
 /// After Reset Actions or Replace Actions… put new sets in place of every set: the first becomes
 /// current and selected, and the panel clears what named the old sets ([`clear_panel`]).
-pub(super) fn replace_sets(app: &mut VectorcraftApp) {
+pub(super) fn replace_sets(app: &mut VectorwaraqApp) {
     clear_panel(app);
     let first = app.ui.actions.sets().first().map(|s| s.to_string());
     app.ui.actions_panel.selected = first.clone().map(ActionSelection::Set);
@@ -935,7 +935,7 @@ pub(super) fn replace_sets(app: &mut VectorcraftApp) {
 }
 
 /// Refuses a whole-list command while an action records or plays (also while it waits at a stop).
-fn require_idle(app: &VectorcraftApp) -> Result<(), String> {
+fn require_idle(app: &VectorwaraqApp) -> Result<(), String> {
     if app.ui.recording.is_some() {
         return Err("an action is already recording".into());
     }
@@ -967,7 +967,7 @@ fn object_params<'a>(p: &'a Value, only: &str) -> Result<Option<&'a serde_json::
 /// `{}`. Params of another type, another key, or another `mode` is an error, and so is a reset while
 /// an action records or plays (also while it waits at a stop); then nothing changes. No undo step is
 /// recorded. → {changed, mode, set: the index of the first built-in set}
-pub fn reset(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn reset(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let append = match object_params(p, "mode")?.and_then(|m| m.get("mode")) {
         None => false,
         Some(v) => match v.as_str() {
@@ -1012,7 +1012,7 @@ pub fn reset(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
 /// another key, `names` that is not a list of names, or a clear while an action records or plays
 /// (also while it waits at a stop) is an error, and then nothing changes. No undo step is recorded.
 /// → {cleared: the number of sets deleted}
-pub fn clear(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn clear(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let names = match object_params(p, "names")?.and_then(|m| m.get("names")) {
         None => None,
         Some(v) => Some(
@@ -1038,23 +1038,23 @@ pub fn clear(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
 }
 
 /// Opens the question of deleting the sets `names`; the answer runs [`DELETE_SETS`] ([`take_answers`]).
-pub(crate) fn ask_delete(app: &mut VectorcraftApp, names: Vec<String>) {
+pub(crate) fn ask_delete(app: &mut VectorwaraqApp, names: Vec<String>) {
     let prompt = StandardPrompt::confirm_delete(names.iter().take(4), names.len()).tag(names);
     open_or_say(app, ActionsQuestion(prompt));
 }
 
 /// Opens Clear Actions' question; OK runs [`CLEAR`].
-pub(crate) fn ask_clear(app: &mut VectorcraftApp) {
+pub(crate) fn ask_clear(app: &mut VectorwaraqApp) {
     ask_library(app, &LibraryPrompt::ClearAll);
 }
 
 /// Opens Reset Actions' question; OK runs [`RESET`] replacing, Append runs it appending.
-pub(crate) fn ask_reset(app: &mut VectorcraftApp) {
+pub(crate) fn ask_reset(app: &mut VectorwaraqApp) {
     ask_library(app, &LibraryPrompt::Reset);
 }
 
 /// Opens the panel's question `question`, in the interface language.
-fn ask_library(app: &mut VectorcraftApp, question: &LibraryPrompt) {
+fn ask_library(app: &mut VectorwaraqApp, question: &LibraryPrompt) {
     match app.ui_ctx.as_ref().map(Env::of_root) {
         Some(env) => {
             let prompt = question.prompt(&env.words::<ActionsWords>(), &env.words::<CommonWords>());
@@ -1066,7 +1066,7 @@ fn ask_library(app: &mut VectorcraftApp, question: &LibraryPrompt) {
 
 /// Runs the command an answered question confirms. Called once per frame by the dialogs pump; a second
 /// pass in the frame finds no answer, as taking removes it. A cancel changes nothing.
-pub(crate) fn take_answers(app: &mut VectorcraftApp) {
+pub(crate) fn take_answers(app: &mut VectorwaraqApp) {
     let Some(dialogs) = app.dialogs() else { return };
     let Some(DialogResult::Ok(answer)) = dialogs.with(|host| host.take::<ActionsQuestion>()) else { return };
     let (id, params) = match (answer.tag::<LibraryPrompt>(), answer.tag::<Vec<String>>(), answer.choice) {

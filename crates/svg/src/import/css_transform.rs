@@ -10,12 +10,12 @@
 
 use std::ops::Range;
 
-use craft_svg::tree::usvg::roxmltree;
+use waraq_svg::tree::usvg::roxmltree;
 
 use super::css::XNode;
 
 /// The CSS transform `value` in SVG syntax; `None` when it has nothing to rewrite or can't be.
-pub(super) use craft_svg::transform_compat::css_transform_to_svg as to_svg;
+pub(super) use waraq_svg::transform_compat::css_transform_to_svg as to_svg;
 
 /// Where CSS can be in `svg`: `style` attribute values and `<style>` contents.
 fn css_ranges(xml: &roxmltree::Document) -> Vec<Range<usize>> {

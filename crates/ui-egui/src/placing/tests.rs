@@ -1,10 +1,10 @@
 use std::sync::{Arc, Mutex};
 
-use craft::platform::clipboard::{Clipboard, ClipboardBackend, ClipboardError, ClipboardImage, EventClipboard, Flavor};
-use craft_image_codecs::Format::{Bmp, Png, Tiff};
-use vectorcraft_doc::{Document, NodeId};
-use vectorcraft_engine::Session;
-use vectorcraft_engine::cmd::clipboard::{BITMAP, Flavour, PNG, TEXT};
+use waraq::platform::clipboard::{Clipboard, ClipboardBackend, ClipboardError, ClipboardImage, EventClipboard, Flavor};
+use waraq_image_codecs::Format::{Bmp, Png, Tiff};
+use vectorwaraq_doc::{Document, NodeId};
+use vectorwaraq_engine::Session;
+use vectorwaraq_engine::cmd::clipboard::{BITMAP, Flavour, PNG, TEXT};
 
 use super::*;
 use crate::Services;
@@ -13,9 +13,9 @@ use crate::tests::picks::{answer_dialog, cancel_dialog, open_dialogs};
 
 /// An app reading files from disk, with a 400 × 300 pt document, that reads the files the user
 /// places off the UI thread when `background`.
-fn app(background: bool) -> VectorcraftApp {
+fn app(background: bool) -> VectorwaraqApp {
     let services = Services { read: Some(Box::new(|p: &str| std::fs::read(p).map_err(|e| e.to_string()))), ..Default::default() };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     app.placing.off_the_ui_thread = background;
     crate::tests_background::threaded(&mut app);
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
@@ -32,40 +32,40 @@ fn saved(test: &str, name: &str, bytes: &[u8]) -> String {
 }
 
 /// A `w` × `h` picture of one color in `format`.
-fn picture(format: craft_image_codecs::Format, w: u32, h: u32) -> Vec<u8> {
+fn picture(format: waraq_image_codecs::Format, w: u32, h: u32) -> Vec<u8> {
     let mut out = vec![];
     {
         let __dyn: image::DynamicImage = (image::RgbImage::from_pixel(w, h, image::Rgb([200, 40, 40]))).into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, format, &craft_image_codecs::EncodeOptions::default()).map(|__b| out.extend_from_slice(&__b))
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, format, &waraq_image_codecs::EncodeOptions::default()).map(|__b| out.extend_from_slice(&__b))
     }
     .unwrap();
     out
@@ -89,12 +89,12 @@ fn pdf() -> Vec<u8> {
     s.execute("file.new", &json!({"width": 100, "height": 50})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 5, "y": 5, "width": 20, "height": 10})).unwrap();
     let v = s.execute("document.serialize", &json!({"format": "pdf"})).unwrap();
-    vectorcraft_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap()
+    vectorwaraq_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap()
 }
 
 /// Waits for each file read for Place in turn and polls once it is read, until every one has been
 /// placed.
-fn placed(app: &mut VectorcraftApp) {
+fn placed(app: &mut VectorwaraqApp) {
     while !app.placing.pending.is_empty() {
         let waiting = app.placing.pending.len();
         wait(app);
@@ -104,19 +104,19 @@ fn placed(app: &mut VectorcraftApp) {
 }
 
 /// Waits until the read that was started has finished on its job (the held reader was let go).
-fn read_finished(app: &VectorcraftApp) {
+fn read_finished(app: &VectorwaraqApp) {
     app.placing.reading.wait_ended();
 }
 
 /// Waits until the first file read for Place has been read, then polls once.
-fn poll_read(app: &mut VectorcraftApp) {
+fn poll_read(app: &mut VectorwaraqApp) {
     wait(app);
     poll(app);
 }
 
 /// What a place changes: the active document (without the second it was made in), its
 /// selection, its undo steps and the last journal entry.
-fn state(app: &VectorcraftApp) -> (Document, Vec<NodeId>, usize, Option<(String, Value)>) {
+fn state(app: &VectorwaraqApp) -> (Document, Vec<NodeId>, usize, Option<(String, Value)>) {
     let st = app.session.doc().unwrap();
     let mut doc = (*st.doc).clone();
     doc.metadata.created = None;
@@ -124,17 +124,17 @@ fn state(app: &VectorcraftApp) -> (Document, Vec<NodeId>, usize, Option<(String,
 }
 
 /// The key of the top dialog the window has open.
-fn top_dialog(app: &VectorcraftApp) -> Option<String> {
+fn top_dialog(app: &VectorwaraqApp) -> Option<String> {
     open_dialogs(app).last().and_then(|d| d.key.clone())
 }
 
 /// Whether the Swatch Conflict question is the top dialog.
-fn swatches_asked(app: &VectorcraftApp) -> bool {
+fn swatches_asked(app: &VectorwaraqApp) -> bool {
     top_dialog(app).as_deref() == Some(crate::dialogs::swatch_conflict::KIND)
 }
 
 /// Answers the Swatch Conflict question with Add (`ok`) or Cancel, and lets the paste waiting on it take the answer.
-fn answer_swatches(app: &mut VectorcraftApp, ok: bool) {
+fn answer_swatches(app: &mut VectorwaraqApp, ok: bool) {
     let id = crate::dialogs::swatch_conflict::id(app).expect("the Swatch Conflict question is open");
     if ok {
         answer_dialog(app, id, &[("choice", json!("add"))], true);
@@ -145,25 +145,25 @@ fn answer_swatches(app: &mut VectorcraftApp, ok: bool) {
 }
 
 /// Cancels the top dialog.
-fn cancel_top(app: &mut VectorcraftApp) {
+fn cancel_top(app: &mut VectorwaraqApp) {
     let id = open_dialogs(app).last().map(|d| d.id).expect("a dialog is open");
     cancel_dialog(app, id);
 }
 
 /// Presses OK on the open Place dialog; its pump places the files, reading them off the UI thread where it can.
-fn ok_place(app: &mut VectorcraftApp) {
+fn ok_place(app: &mut VectorwaraqApp) {
     let id = open_dialogs(app).iter().rev().find(|d| d.key.as_deref() == Some(crate::dialogs::place::KIND)).map(|d| d.id);
     answer_dialog(app, id.expect("the Place dialog is open"), &[], true);
 }
 
 /// The lines the open Place dialog shows about its files.
-fn place_lines(app: &VectorcraftApp) -> Vec<String> {
+fn place_lines(app: &VectorwaraqApp) -> Vec<String> {
     let host = app.dialogs().expect("the window's dialog host");
     host.with(|h| h.get::<crate::dialogs::place::PlaceDialog>().map(|d| d.info.clone())).expect("the Place dialog is open")
 }
 
 /// The names of the active document's top-level objects, bottom first.
-fn names(app: &VectorcraftApp) -> Vec<String> {
+fn names(app: &VectorwaraqApp) -> Vec<String> {
     let st = app.session.doc().unwrap();
     st.doc.layers.iter().flat_map(|l| l.children().into_iter().flatten()).filter_map(|n| n.name.clone()).collect()
 }
@@ -264,19 +264,19 @@ impl ClipboardBackend for OtherApps {
 type Later = Box<dyn FnOnce() -> Option<Flavor> + Send>;
 
 /// No clipboard of the system's, as an app without a host clipboard has: copies stay inside the app.
-fn no_system_clipboard(app: &mut VectorcraftApp) {
+fn no_system_clipboard(app: &mut VectorwaraqApp) {
     app.clipboard = Clipboard::new(EventClipboard::new(|| 0, |_| Ok(0)));
 }
 
 /// [`app`] with `bitmap` and `text` on the system clipboard ([`OtherApps`]), the view centered
 /// on (250, 180) → the app and the thread the bitmap was converted on.
-fn pasting_app(background: bool, bitmap: Option<Flavour>, text: Option<&str>, converts: bool) -> (VectorcraftApp, Arc<Mutex<Option<String>>>) {
+fn pasting_app(background: bool, bitmap: Option<Flavour>, text: Option<&str>, converts: bool) -> (VectorwaraqApp, Arc<Mutex<Option<String>>>) {
     let thread = Arc::new(Mutex::new(None));
     let mut app = app(background);
     let text = text.map(|t| Flavour { mime: TEXT, data: t.as_bytes().to_vec() });
     app.clipboard = Clipboard::new(OtherApps { bitmap, text, converts, thread: thread.clone(), holds: vec![] });
     let v = app.view_mut().unwrap();
-    (v.center, v.fitted) = (vectorcraft_geom::Point::new(250.0, 180.0), true);
+    (v.center, v.fitted) = (vectorwaraq_geom::Point::new(250.0, 180.0), true);
     (app, thread)
 }
 
@@ -297,7 +297,7 @@ fn a_bitmap_the_user_pastes_is_read_off_the_ui_thread() {
             let (mut app, _) = pasting_app(true, Some(bitmap.clone()), None, converts);
             crate::menus::invoke(&mut app, id, json!({}));
             // The view moves before the bitmap is read.
-            app.view_mut().unwrap().center = vectorcraft_geom::Point::new(40.0, 30.0);
+            app.view_mut().unwrap().center = vectorwaraq_geom::Point::new(40.0, 30.0);
             placed(&mut app);
             assert!(state(&app) == state(&at_once), "{} {id}: pasted where the view was", bitmap.mime);
         }
@@ -317,7 +317,7 @@ fn a_bitmap_the_user_pastes_is_read_off_the_ui_thread() {
         assert!(app.session.clipboard == at_once.session.clipboard, "{}", bitmap.mime);
         assert!(app.ui.status.is_empty(), "{}", app.ui.status);
         if converts {
-            assert_eq!(thread.lock().unwrap().as_deref(), Some("vectorcraft-place"));
+            assert_eq!(thread.lock().unwrap().as_deref(), Some("vectorwaraq-place"));
         }
         // From the menu or the keys too.
         crate::menus::invoke(&mut app, "edit.paste", json!({}));
@@ -352,8 +352,8 @@ fn a_pasted_bitmap_that_cant_be_read_off_the_ui_thread_reports_as_at_once() {
         let st = app.session.doc().unwrap();
         let pasted = st.selection.objects.first().and_then(|id| st.doc.node(*id)).map(|n| &n.kind);
         match (text, converts) {
-            (Some(_), _) => assert!(matches!(pasted, Some(vectorcraft_doc::NodeKind::Text(_))), "the address is pasted as text"),
-            (None, true) => assert!(matches!(pasted, Some(vectorcraft_doc::NodeKind::Path { .. })), "the copied square is pasted"),
+            (Some(_), _) => assert!(matches!(pasted, Some(vectorwaraq_doc::NodeKind::Text(_))), "the address is pasted as text"),
+            (None, true) => assert!(matches!(pasted, Some(vectorwaraq_doc::NodeKind::Path { .. })), "the copied square is pasted"),
             (None, false) => assert!(app.ui.status.starts_with("Couldn't paste from the clipboard: "), "{}", app.ui.status),
         }
     }
@@ -426,7 +426,7 @@ fn a_failed_bitmap_paste_keeps_the_document_the_user_switched_to() {
     let insertion = Insertion::of(&app);
     let clipboard = app.session.clipboard.clone();
     let view = app.view_mut().unwrap();
-    (view.center, view.zoom, view.rotation, view.fitted) = (vectorcraft_geom::Point::new(70.0, 90.0), 2.0, 15.0, true);
+    (view.center, view.zoom, view.rotation, view.fitted) = (vectorwaraq_geom::Point::new(70.0, 90.0), 2.0, 15.0, true);
     let view = *app.view().unwrap();
     assert!(go.send(()).is_ok());
     placed(&mut app);
@@ -453,7 +453,7 @@ fn a_paste_queued_after_a_failed_bitmap_uses_the_original_selection() {
         let source = app.run("shape.rectangle", json!({"x": 150, "y": 10, "width": 20, "height": 20})).unwrap()["id"].as_u64().unwrap();
         app.run("edit.copy", json!({})).unwrap();
         let clipboard = app.session.clipboard.clone();
-        let rect = |app: &mut VectorcraftApp, x: u32| {
+        let rect = |app: &mut VectorwaraqApp, x: u32| {
             app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 20, "height": 20})).unwrap()["id"].as_u64().unwrap()
         };
         let (a, b, c) = (rect(&mut app, 10), rect(&mut app, 40), rect(&mut app, 70));
@@ -483,7 +483,7 @@ fn a_paste_queued_after_a_failed_bitmap_uses_the_original_selection() {
             vec![NodeId(source), NodeId(a), selected, NodeId(b), NodeId(c)]
         };
         assert_eq!(order, expected, "{id}: the internal paste stays beside the original anchor");
-        assert!(matches!(st.doc.node(selected).map(|n| &n.kind), Some(vectorcraft_doc::NodeKind::Path { .. })), "{id}");
+        assert!(matches!(st.doc.node(selected).map(|n| &n.kind), Some(vectorwaraq_doc::NodeKind::Path { .. })), "{id}");
         assert!(app.session.clipboard == clipboard, "{id}: the failed bitmap did not replace the clipboard");
         assert!(app.placing.chains.is_empty() && app.placing.latest_chain.is_empty(), "{id}: the queue was released");
     }
@@ -502,12 +502,12 @@ fn a_copy_or_a_close_while_a_pasted_bitmap_is_read() {
     placed(&mut app);
     let st = app.session.doc().unwrap();
     let pasted = st.doc.node(st.selection.objects[0]).unwrap();
-    assert!(matches!(pasted.kind, vectorcraft_doc::NodeKind::Image(_)), "the bitmap is pasted");
+    assert!(matches!(pasted.kind, vectorwaraq_doc::NodeKind::Image(_)), "the bitmap is pasted");
     assert!(app.session.clipboard == copied, "the copy stays on the internal clipboard");
     // A bitmap that can't be converted pastes the internal clipboard as it was when the paste
     // was given, and the later copy stays on it.
     let (mut app, _) = pasting_app(true, None, None, true);
-    let square = |app: &mut VectorcraftApp, x: u32| {
+    let square = |app: &mut VectorwaraqApp, x: u32| {
         app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 20, "height": 20})).unwrap();
         app.run("edit.copy", json!({})).unwrap();
     };
@@ -561,7 +561,7 @@ fn deferred_fallback_keeps_its_swatch_dialog_art_and_later_copy() {
             let st = app.session.doc().unwrap();
             let pasted = st.doc.node(st.selection.objects[0]).unwrap();
             assert_eq!(pasted.geometric_bounds().unwrap().x0, 10.0);
-            assert_eq!(pasted.appearance.fill_paint().color(), Some(vectorcraft_color::Color::from_hex("#ff0000").unwrap()));
+            assert_eq!(pasted.appearance.fill_paint().color(), Some(vectorwaraq_color::Color::from_hex("#ff0000").unwrap()));
         } else {
             answer_swatches(&mut app, false);
             assert!(open_dialogs(&app).is_empty());
@@ -599,9 +599,9 @@ fn a_synchronous_paste_replaces_a_deferred_swatch_dialog() {
     let result = crate::control::handle(
         &mut app,
         &ctx,
-        &craft::automation::ControlRequest::new("engine.execute", json!({"command": "edit.pasteInPlace", "params": {}})).0,
+        &waraq::automation::ControlRequest::new("engine.execute", json!({"command": "edit.pasteInPlace", "params": {}})).0,
     );
-    let craft::automation::Reply::Done(result) = result else { panic!("expected command result") };
+    let waraq::automation::Reply::Done(result) = result else { panic!("expected command result") };
     assert_eq!(result["ok"], true, "{result}");
     assert_eq!(open_dialogs(&app).len(), 1, "the paste's own question replaced the deferred one");
     answer_swatches(&mut app, true);
@@ -637,9 +637,9 @@ fn a_find_font_dialog_releases_a_deferred_swatch_paste_before_queued_work() {
         let result = crate::control::handle(
             &mut app,
             &ctx,
-            &craft::automation::ControlRequest::new("engine.execute", json!({"command": "type.findFont", "params": {}})).0,
+            &waraq::automation::ControlRequest::new("engine.execute", json!({"command": "type.findFont", "params": {}})).0,
         );
-        let craft::automation::Reply::Done(result) = result else { panic!("expected command result") };
+        let waraq::automation::Reply::Done(result) = result else { panic!("expected command result") };
         assert_eq!(result["ok"], true, "{result}");
         assert!(top_dialog(&app).is_some() && !swatches_asked(&app), "Find Font takes the window");
         assert!(app.placing.swatch_paste.is_none());
@@ -654,7 +654,7 @@ fn a_find_font_dialog_releases_a_deferred_swatch_paste_before_queued_work() {
         let pasted_id = st.selection.objects[0];
         let pasted = st.doc.node(pasted_id).unwrap();
         assert_eq!(pasted.geometric_bounds().unwrap().x0, 10.0, "{id}");
-        assert_eq!(pasted.appearance.fill_paint().color(), Some(vectorcraft_color::Color::from_hex("#ff0000").unwrap()));
+        assert_eq!(pasted.appearance.fill_paint().color(), Some(vectorwaraq_color::Color::from_hex("#ff0000").unwrap()));
         let order: Vec<_> = st.doc.layers[0].children().unwrap().iter().map(|n| n.id).collect();
         let anchor_pos = order.iter().position(|n| *n == NodeId(anchor)).unwrap();
         let pasted_pos = order.iter().position(|n| *n == pasted_id).unwrap();
@@ -685,9 +685,9 @@ fn a_deferred_swatch_paste_rejects_a_changed_token_or_closed_document() {
             let result = crate::control::handle(
                 &mut app,
                 &crate::testing::ui_context(),
-                &craft::automation::ControlRequest::new("ui.dialog.set", json!({"field": "__deferredPaste", "value": 999999})).0,
+                &waraq::automation::ControlRequest::new("ui.dialog.set", json!({"field": "__deferredPaste", "value": 999999})).0,
             );
-            let craft::automation::Reply::Done(result) = result else { panic!("expected dialog result") };
+            let waraq::automation::Reply::Done(result) = result else { panic!("expected dialog result") };
             assert_ne!(result["ok"], true, "automation cannot set the paste the question hands back: {result}");
             crate::dialogs::swatch_conflict::defer(&app, 999999);
         }
@@ -914,8 +914,8 @@ fn a_paste_given_while_a_pasted_bitmap_is_read_waits_for_it() {
             .unwrap()
             .iter()
             .map(|n| match n.kind {
-                vectorcraft_doc::NodeKind::Image(_) => "picture",
-                vectorcraft_doc::NodeKind::Text(_) => "text",
+                vectorwaraq_doc::NodeKind::Image(_) => "picture",
+                vectorwaraq_doc::NodeKind::Text(_) => "text",
                 _ => "path",
             })
             .collect();
@@ -936,7 +936,7 @@ fn a_paste_in_front_read_off_the_ui_thread_keeps_its_place() {
             let (mut at_once, _) = pasting_app(false, bitmap.clone(), None, true);
             let (mut app, _) = pasting_app(true, bitmap.clone(), None, true);
             for app in [&mut at_once, &mut app] {
-                let rect = |app: &mut VectorcraftApp, x: u32| {
+                let rect = |app: &mut VectorwaraqApp, x: u32| {
                     app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 20, "height": 20})).unwrap()["id"].clone()
                 };
                 let (a, b, c) = (rect(app, 10), rect(app, 40), rect(app, 70));
@@ -951,11 +951,11 @@ fn a_paste_in_front_read_off_the_ui_thread_keeps_its_place() {
                 placed(app);
             }
             // Each object in paint order: `None` for a square, the paste order for a picture.
-            let order = |app: &VectorcraftApp| {
+            let order = |app: &VectorwaraqApp| {
                 let st = app.session.doc().unwrap();
                 let children = st.doc.layers[0].children().unwrap();
                 let mut pictures: Vec<NodeId> =
-                    children.iter().filter(|n| matches!(n.kind, vectorcraft_doc::NodeKind::Image(_))).map(|n| n.id).collect();
+                    children.iter().filter(|n| matches!(n.kind, vectorwaraq_doc::NodeKind::Image(_))).map(|n| n.id).collect();
                 pictures.sort();
                 children.iter().map(|n| pictures.iter().position(|p| *p == n.id)).collect::<Vec<_>>()
             };
@@ -976,7 +976,7 @@ fn a_second_paste_in_front_follows_the_first() {
         let bitmap = Some(Flavour { mime: PNG, data: picture(Png, 60, 40) });
         app.clipboard = Clipboard::new(OtherApps { bitmap, text: None, converts: true, thread, holds: vec![None, Some(hold)] });
         let rect =
-            |app: &mut VectorcraftApp, x: u32| app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 20, "height": 20})).unwrap()["id"].clone();
+            |app: &mut VectorwaraqApp, x: u32| app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 20, "height": 20})).unwrap()["id"].clone();
         let (a, b) = (rect(&mut app, 10), rect(&mut app, 40));
         app.run("select.set", json!({"ids": [b]})).unwrap();
         crate::menus::invoke(&mut app, "edit.pasteInFront", json!({}));
@@ -992,7 +992,7 @@ fn a_second_paste_in_front_follows_the_first() {
         placed(&mut app);
         let st = app.session.doc().unwrap();
         let kinds: Vec<Option<NodeId>> =
-            st.doc.layers[0].children().unwrap().iter().map(|n| matches!(n.kind, vectorcraft_doc::NodeKind::Image(_)).then_some(n.id)).collect();
+            st.doc.layers[0].children().unwrap().iter().map(|n| matches!(n.kind, vectorwaraq_doc::NodeKind::Image(_)).then_some(n.id)).collect();
         let pictures: Vec<NodeId> = kinds.iter().flatten().copied().collect();
         assert!(pictures.len() == 2 + usize::from(third) && pictures.is_sorted(), "each picture is above the one before: {kinds:?}");
         assert_eq!(kinds.iter().position(Option::is_some), Some(2), "the pictures are above the square they were pasted on: {kinds:?}");
@@ -1009,7 +1009,7 @@ fn a_paste_beside_a_finished_picture_does_not_follow_another_chain() {
     let clip = OtherApps { bitmap, text: None, converts: true, thread: Arc::new(Mutex::new(None)), holds: vec![None, Some(hold)] };
     app.clipboard = Clipboard::new(clip);
     let rect =
-        |app: &mut VectorcraftApp, x: u32| app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 20, "height": 20})).unwrap()["id"].clone();
+        |app: &mut VectorwaraqApp, x: u32| app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 20, "height": 20})).unwrap()["id"].clone();
     let (x, y) = (rect(&mut app, 10), rect(&mut app, 40));
     app.run("select.set", json!({"ids": [x]})).unwrap();
     crate::menus::invoke(&mut app, "edit.pasteInFront", json!({}));
@@ -1023,7 +1023,7 @@ fn a_paste_beside_a_finished_picture_does_not_follow_another_chain() {
     placed(&mut app);
     let st = app.session.doc().unwrap();
     let ids: Vec<Option<NodeId>> =
-        st.doc.layers[0].children().unwrap().iter().map(|n| matches!(n.kind, vectorcraft_doc::NodeKind::Image(_)).then_some(n.id)).collect();
+        st.doc.layers[0].children().unwrap().iter().map(|n| matches!(n.kind, vectorwaraq_doc::NodeKind::Image(_)).then_some(n.id)).collect();
     let last = ids.iter().flatten().max().copied();
     assert_eq!(ids.iter().position(|id| *id == last && last.is_some()), Some(2), "the third picture is above the first: {ids:?}");
 }
@@ -1038,7 +1038,7 @@ fn pastes_in_two_documents_follow_their_own() {
     let clip = OtherApps { bitmap, text: None, converts: true, thread: Arc::new(Mutex::new(None)), holds: vec![None, Some(hold)] };
     app.clipboard = Clipboard::new(clip);
     let rect =
-        |app: &mut VectorcraftApp, x: u32| app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 20, "height": 20})).unwrap()["id"].clone();
+        |app: &mut VectorwaraqApp, x: u32| app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 20, "height": 20})).unwrap()["id"].clone();
     let (_, b) = (rect(&mut app, 10), rect(&mut app, 40));
     app.run("select.set", json!({"ids": [b]})).unwrap();
     crate::menus::invoke(&mut app, "edit.pasteInFront", json!({}));
@@ -1057,7 +1057,7 @@ fn pastes_in_two_documents_follow_their_own() {
     placed(&mut app);
     let st = &app.session.documents()[0];
     let kinds: Vec<Option<NodeId>> =
-        st.doc.layers[0].children().unwrap().iter().map(|n| matches!(n.kind, vectorcraft_doc::NodeKind::Image(_)).then_some(n.id)).collect();
+        st.doc.layers[0].children().unwrap().iter().map(|n| matches!(n.kind, vectorwaraq_doc::NodeKind::Image(_)).then_some(n.id)).collect();
     let pictures: Vec<NodeId> = kinds.iter().flatten().copied().collect();
     assert!(pictures.len() == 3 && pictures.is_sorted(), "each picture is above the one before: {kinds:?}");
     assert_eq!(kinds.iter().position(Option::is_some), Some(2), "the pictures are above the square they were pasted on: {kinds:?}");
@@ -1083,7 +1083,7 @@ fn a_bitmap_pasted_inside_an_isolated_path_stays_isolated() {
         "pasted inside the path"
     );
     assert_eq!(st.isolation, group, "the clipping group is isolated");
-    assert_eq!(app.session.draw_mode, vectorcraft_engine::DrawMode::Normal, "Draw Normal stays");
+    assert_eq!(app.session.draw_mode, vectorwaraq_engine::DrawMode::Normal, "Draw Normal stays");
 }
 
 /// A bitmap decoded off the UI thread is pasted into the layer that was current when the paste
@@ -1115,7 +1115,7 @@ fn a_bitmap_read_off_the_ui_thread_is_pasted_into_its_layer() {
     let st = app.session.doc().unwrap();
     let tops: Vec<_> = [first, second]
         .iter()
-        .map(|l| st.doc.node(*l).and_then(|n| n.children()).and_then(|c| c.last()).map(|n| matches!(n.kind, vectorcraft_doc::NodeKind::Image(_))))
+        .map(|l| st.doc.node(*l).and_then(|n| n.children()).and_then(|c| c.last()).map(|n| matches!(n.kind, vectorwaraq_doc::NodeKind::Image(_))))
         .collect();
     assert_eq!(tops, [Some(true), Some(true)], "each layer has a picture on top");
     // A group isolated while the paste waits keeps its isolation, and the paste goes into the
@@ -1150,7 +1150,7 @@ fn a_bitmap_read_off_the_ui_thread_is_pasted_into_its_layer() {
 
 /// An app placing off the UI thread with three layers, the bottom one current → the app, a TIFF
 /// file to place and the layers from the bottom up.
-fn three_layers(test: &str) -> (VectorcraftApp, String, [NodeId; 3]) {
+fn three_layers(test: &str) -> (VectorwaraqApp, String, [NodeId; 3]) {
     let mut app = app(true);
     let path = saved(test, "a.tif", &picture(Tiff, 60, 40));
     let first = app.session.doc().unwrap().doc.layers[0].id;
@@ -1190,7 +1190,7 @@ fn a_dropped_file_is_placed_into_the_layer_current_at_the_drop() {
     app.run("select.none", json!({})).unwrap();
     app.run("layer.setCurrent", json!({"id": first.0})).unwrap();
     let doc = app.session.doc().unwrap().uid;
-    let drop = DropTarget::Place(DropAt { doc, reverts: 0, at: vectorcraft_geom::Point::new(200.0, 150.0), embed: false });
+    let drop = DropTarget::Place(DropAt { doc, reverts: 0, at: vectorwaraq_geom::Point::new(200.0, 150.0), embed: false });
     crate::place::drop_files(&mut app, vec![(drop, ("a.tif".into(), Some(a), vec![]))]);
     app.run("object.isolate", json!({"id": group.0})).unwrap();
     placed(&mut app);
@@ -1230,7 +1230,7 @@ fn a_replace_read_off_the_ui_thread_keeps_the_layer_made_current_meanwhile() {
     placed(&mut app);
     let st = app.session.doc().unwrap();
     let image = st.selection.objects[0];
-    assert!(matches!(st.doc.node(image).map(|n| &n.kind), Some(vectorcraft_doc::NodeKind::Image(_))), "{}", app.ui.status);
+    assert!(matches!(st.doc.node(image).map(|n| &n.kind), Some(vectorwaraq_doc::NodeKind::Image(_))), "{}", app.ui.status);
     assert_eq!(st.doc.layer_containing(image), Some(first), "the image takes the replaced object's place");
     assert_eq!(st.current_layer(), Some(second), "the layer made current meanwhile stays current");
 }
@@ -1335,8 +1335,8 @@ fn what_the_user_places_is_read_off_the_ui_thread_and_commands_read_at_once() {
     assert_eq!(app.placing.pending.len(), 1, "both files are read together");
     assert_eq!(app.ui.status, "Placing a.tif, b.bmp…");
     assert_eq!(app.session.tool_id(), "selection");
-    let (inspect, _) = craft::automation::ControlRequest::new("ui.inspect", json!({}));
-    let craft::automation::Reply::Done(r) = crate::control::handle(&mut app, &crate::testing::ui_context(), &inspect) else { panic!("not done") };
+    let (inspect, _) = waraq::automation::ControlRequest::new("ui.inspect", json!({}));
+    let waraq::automation::Reply::Done(r) = crate::control::handle(&mut app, &crate::testing::ui_context(), &inspect) else { panic!("not done") };
     assert_eq!(r["result"]["placing"], json!(["a.tif, b.bmp"]), "ui.inspect lists the files being read");
     placed(&mut app);
     assert_eq!((app.session.tool_id(), app.session.tool_options()["count"].as_u64()), ("place", Some(2)));
@@ -1344,7 +1344,7 @@ fn what_the_user_places_is_read_off_the_ui_thread_and_commands_read_at_once() {
     app.select_tool("selection");
     // A drop and bytes placed without a path.
     let doc = app.session.doc().unwrap().uid;
-    let drop = DropTarget::Place(DropAt { doc, reverts: 0, at: vectorcraft_geom::Point::new(100.0, 100.0), embed: false });
+    let drop = DropTarget::Place(DropAt { doc, reverts: 0, at: vectorwaraq_geom::Point::new(100.0, 100.0), embed: false });
     crate::place::drop_files(&mut app, vec![(drop, ("b.bmp".into(), Some(b.clone()), vec![]))]);
     crate::io::place_bytes(&mut app, "c.png", &picture(Png, 10, 10)).unwrap();
     assert_eq!(app.placing.pending.len(), 2);
@@ -1356,10 +1356,10 @@ fn what_the_user_places_is_read_off_the_ui_thread_and_commands_read_at_once() {
 /// a click and a drag place them when they are read at once.
 #[test]
 fn the_place_cursors_clicks_read_their_files_off_the_ui_thread() {
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use vectorwaraq_tools::{PointerEvent, PointerKind};
     let paths = [saved("cursor", "a.tif", &picture(Tiff, 60, 40)), saved("cursor", "b.bmp", &picture(Bmp, 60, 40))];
-    let view = vectorcraft_engine::ViewInfo::default();
-    let press = |app: &mut VectorcraftApp, from: (f64, f64), to: (f64, f64)| {
+    let view = vectorwaraq_engine::ViewInfo::default();
+    let press = |app: &mut VectorwaraqApp, from: (f64, f64), to: (f64, f64)| {
         for (kind, (x, y)) in [(PointerKind::Down, from), (PointerKind::Drag, to), (PointerKind::Up, to)] {
             crate::canvas::dispatch(app, &PointerEvent::new(kind, x, y), view);
         }
@@ -1414,8 +1414,8 @@ fn files_dropped_together_are_placed_in_the_order_dropped() {
     let small = [saved("order", "small1.png", &picture(Png, 8, 8)), saved("order", "small2.png", &picture(Png, 8, 8))];
     let mut app = app(true);
     let doc = app.session.doc().unwrap().uid;
-    let drop = DropTarget::Place(DropAt { doc, reverts: 0, at: vectorcraft_geom::Point::new(200.0, 150.0), embed: false });
-    let files = [&large, &small[0], &small[1]].map(|p| (drop, (vectorcraft_engine::cmd::fileio::file_name(p), Some(p.clone()), vec![])));
+    let drop = DropTarget::Place(DropAt { doc, reverts: 0, at: vectorwaraq_geom::Point::new(200.0, 150.0), embed: false });
+    let files = [&large, &small[0], &small[1]].map(|p| (drop, (vectorwaraq_engine::cmd::fileio::file_name(p), Some(p.clone()), vec![])));
     crate::place::drop_files(&mut app, files.into());
     assert_eq!(app.placing.pending.len(), 3);
     placed(&mut app);
@@ -1429,8 +1429,8 @@ fn files_dropped_together_are_read_one_at_a_time() {
     let files: Vec<String> = (0..4).map(|i| saved("one-at-a-time", &format!("large{i}.tif"), &picture(Tiff, 1500, 1500))).collect();
     let mut app = app(true);
     let doc = app.session.doc().unwrap().uid;
-    let drop = DropTarget::Place(DropAt { doc, reverts: 0, at: vectorcraft_geom::Point::new(200.0, 150.0), embed: false });
-    let dropped = files.iter().map(|p| (drop, (vectorcraft_engine::cmd::fileio::file_name(p), Some(p.clone()), vec![]))).collect();
+    let drop = DropTarget::Place(DropAt { doc, reverts: 0, at: vectorwaraq_geom::Point::new(200.0, 150.0), embed: false });
+    let dropped = files.iter().map(|p| (drop, (vectorwaraq_engine::cmd::fileio::file_name(p), Some(p.clone()), vec![]))).collect();
     crate::place::drop_files(&mut app, dropped);
     placed(&mut app);
     assert_eq!(names(&app).len(), 4);
@@ -1449,34 +1449,34 @@ fn a_placed_image_is_drawn_without_decoding_it_on_the_ui_thread() {
         let __dyn: image::DynamicImage = noise.into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
@@ -1487,14 +1487,14 @@ fn a_placed_image_is_drawn_without_decoding_it_on_the_ui_thread() {
     assert_eq!(names(&app), ["photo.png"]);
     let st = app.session.doc().unwrap();
     let blob = st.doc.images.values().next().unwrap().clone();
-    assert!(vectorcraft_render::image_cached(&blob), "kept before the canvas draws it");
-    let decodes = vectorcraft_render::image_decodes();
+    assert!(vectorwaraq_render::image_cached(&blob), "kept before the canvas draws it");
+    let decodes = vectorwaraq_render::image_decodes();
     let ctx = crate::testing::ui_context();
     let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0))), ..Default::default() };
     let mut out = ctx.run_ui(raw, |ui| crate::canvas::show(&mut app, ui));
     out.textures_delta.clear();
     assert!(app.canvas_view().is_some(), "the canvas drew a frame");
-    assert_eq!(vectorcraft_render::image_decodes(), decodes, "no decode on the UI thread");
+    assert_eq!(vectorwaraq_render::image_decodes(), decodes, "no decode on the UI thread");
 }
 
 /// A file that can't be read shows the message it shows when read at once, dropped or placed
@@ -1514,34 +1514,34 @@ fn a_file_that_cant_be_read_off_the_ui_thread_reports_as_at_once() {
         let __dyn: image::DynamicImage = noise.into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
@@ -1558,10 +1558,10 @@ fn a_file_that_cant_be_read_off_the_ui_thread_reports_as_at_once() {
         assert_eq!(app.ui.status, at_once.ui.status);
         assert!(state(&app) == before, "{path}: nothing placed");
         // Dropped on the canvas.
-        let name = vectorcraft_engine::cmd::fileio::file_name(&path);
+        let name = vectorwaraq_engine::cmd::fileio::file_name(&path);
         for app in [&mut at_once, &mut app] {
             let doc = app.session.doc().unwrap().uid;
-            let drop = DropTarget::Place(DropAt { doc, reverts: 0, at: vectorcraft_geom::Point::new(100.0, 100.0), embed: false });
+            let drop = DropTarget::Place(DropAt { doc, reverts: 0, at: vectorwaraq_geom::Point::new(100.0, 100.0), embed: false });
             crate::place::drop_files(app, vec![(drop, (name.clone(), Some(path.clone()), vec![]))]);
             placed(app);
         }
@@ -1589,9 +1589,9 @@ fn a_file_whose_document_closed_meanwhile_is_not_placed() {
 
 /// `app`, which also writes files, with its active document saved to a file in a folder of
 /// `test`'s own and then changed (a rectangle drawn since the save) → the app and the file.
-fn saved_and_changed(mut app: VectorcraftApp, test: &str) -> (VectorcraftApp, String) {
+fn saved_and_changed(mut app: VectorwaraqApp, test: &str) -> (VectorwaraqApp, String) {
     app.services.write = Some(Box::new(|p: &str, b: &[u8]| std::fs::write(p, b).map_err(|e| e.to_string())));
-    let path = saved(test, "saved.vectorcraft", b"");
+    let path = saved(test, "saved.vectorwaraq", b"");
     std::fs::remove_file(&path).unwrap();
     app.run("file.saveAs", json!({"path": path})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap();
@@ -1607,7 +1607,7 @@ fn a_file_whose_document_was_reverted_meanwhile_is_not_placed() {
     let tif = saved("reverted", "photo.tif", &picture(Tiff, 60, 40));
     for kind in ["place", "drop", "queue"] {
         let (mut app, _) = saved_and_changed(app(true), &format!("reverted-{kind}"));
-        let read = |app: &mut VectorcraftApp| match kind {
+        let read = |app: &mut VectorwaraqApp| match kind {
             "queue" => start_queue(app, &json!({"paths": [tif]}), false),
             _ => start(app, &json!({"path": tif}), kind == "drop"),
         };
@@ -1661,7 +1661,7 @@ fn files_dropped_on_a_document_reverted_before_they_arrive_are_not_placed() {
     let tif = saved("revert-drop", "photo.tif", &picture(Tiff, 60, 40));
     let (mut app, _) = saved_and_changed(app(true), "revert-drop");
     let (doc, reverts) = app.session.doc().map(|st| (st.uid, st.reverts)).unwrap();
-    let drop = DropTarget::Place(DropAt { doc, reverts, at: vectorcraft_geom::Point::new(100.0, 100.0), embed: false });
+    let drop = DropTarget::Place(DropAt { doc, reverts, at: vectorwaraq_geom::Point::new(100.0, 100.0), embed: false });
     app.run("file.revert", json!({"confirmed": true})).unwrap();
     let reverted = state(&app);
     crate::place::drop_files(&mut app, vec![(drop, ("photo.tif".into(), Some(tif), vec![]))]);
@@ -1706,7 +1706,7 @@ fn a_paste_whose_document_was_reverted_meanwhile_pastes_nothing() {
     let order: Vec<_> = st.doc.layers[0].children().unwrap().iter().map(|n| n.id).collect();
     assert_eq!(order.len(), 3, "one picture is pasted");
     assert_eq!(st.selection.objects, [order[2]], "pasted on top, with nothing selected as when it was given");
-    assert!(matches!(st.doc.node(order[2]).map(|n| &n.kind), Some(vectorcraft_doc::NodeKind::Image(_))));
+    assert!(matches!(st.doc.node(order[2]).map(|n| &n.kind), Some(vectorwaraq_doc::NodeKind::Image(_))));
 }
 
 /// A paste that waits for its own Swatch Conflict dialog pastes nothing once File › Revert (on its
@@ -1763,7 +1763,7 @@ fn a_replace_whose_object_was_deleted_meanwhile_places_nothing() {
 /// as the merge leaves it: the merge is applied first.
 #[test]
 fn a_replace_during_a_merge_on_another_thread_swaps_the_merged_object() {
-    use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+    use vectorwaraq_tools::{Mods, PointerEvent, PointerKind};
     let path = saved("replace-merge", "photo.tif", &picture(Tiff, 60, 40));
     let mut app = app(true);
     for k in 0..40 {
@@ -1775,7 +1775,7 @@ fn a_replace_during_a_merge_on_another_thread_swaps_the_merged_object() {
     let view = app.view_info();
     let at = |kind, x| PointerEvent {
         kind,
-        pos: vectorcraft_geom::Point::new(x, 10.0),
+        pos: vectorwaraq_geom::Point::new(x, 10.0),
         mods: Mods::default(),
         pressure: 1.0,
         backquote: false,
@@ -1818,7 +1818,7 @@ fn a_file_read_while_a_dialog_is_open_waits_for_it_to_close() {
 /// the drag to end: the drag is not canceled, and the placed art stays.
 #[test]
 fn a_file_read_during_a_drag_waits_for_it_to_end() {
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use vectorwaraq_tools::{PointerEvent, PointerKind};
     let path = saved("drag", "photo.tif", &picture(Tiff, 60, 40));
     for other_document in [false, true] {
         let mut app = app(true);
@@ -1829,7 +1829,7 @@ fn a_file_read_during_a_drag_waits_for_it_to_end() {
         let square = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20})).unwrap()["id"].as_u64().unwrap();
         let dragged = app.session.active_index();
         app.select_tool("selection");
-        let view = vectorcraft_engine::ViewInfo::default();
+        let view = vectorwaraq_engine::ViewInfo::default();
         for (kind, x) in [(PointerKind::Down, 20.0), (PointerKind::Drag, 40.0), (PointerKind::Drag, 60.0)] {
             app.session.pointer(&PointerEvent::new(kind, x, 20.0), view).unwrap();
         }
@@ -1851,14 +1851,14 @@ fn a_file_read_during_a_drag_waits_for_it_to_end() {
 /// to end, which the place cursor keeps to itself: the drag still places its file.
 #[test]
 fn a_file_read_during_a_place_cursor_drag_waits_for_it_to_end() {
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use vectorwaraq_tools::{PointerEvent, PointerKind};
     let path = saved("cursor-drag", "photo.tif", &picture(Tiff, 60, 40));
     let cursor = [saved("cursor-drag", "a.png", &picture(Png, 8, 8)), saved("cursor-drag", "b.png", &picture(Png, 8, 8))];
     let mut app = app(true);
     start(&mut app, &json!({"path": path, "at": [300, 200]}), false).unwrap();
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("file.place.queue", json!({"paths": cursor})).unwrap();
-    let view = vectorcraft_engine::ViewInfo::default();
+    let view = vectorwaraq_engine::ViewInfo::default();
     for (kind, x) in [(PointerKind::Down, 20.0), (PointerKind::Drag, 60.0)] {
         crate::canvas::dispatch(&mut app, &PointerEvent::new(kind, x, 20.0), view);
     }
@@ -1867,7 +1867,7 @@ fn a_file_read_during_a_place_cursor_drag_waits_for_it_to_end() {
     assert!(app.placing.pending.len() == 1 && app.session.tool_busy(), "the file waits for the drag");
     crate::canvas::dispatch(&mut app, &PointerEvent::new(PointerKind::Up, 60.0, 20.0), view);
     placed(&mut app);
-    let placed_in = |i: usize| -> Vec<(String, Option<vectorcraft_geom::Rect>)> {
+    let placed_in = |i: usize| -> Vec<(String, Option<vectorwaraq_geom::Rect>)> {
         let st = &app.session.documents()[i];
         st.doc
             .layers
@@ -1877,7 +1877,7 @@ fn a_file_read_during_a_place_cursor_drag_waits_for_it_to_end() {
             .collect()
     };
     assert_eq!(placed_in(0).iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(), ["photo.tif"]);
-    assert_eq!(placed_in(1), [("a.png".to_string(), Some(vectorcraft_geom::Rect::new(20.0, 20.0, 60.0, 60.0)))], "the drag placed its file");
+    assert_eq!(placed_in(1), [("a.png".to_string(), Some(vectorwaraq_geom::Rect::new(20.0, 20.0, 60.0, 60.0)))], "the drag placed its file");
 }
 
 /// A file read while a tool waits between its clicks (the Dimension tool after its first point),
@@ -1886,7 +1886,7 @@ fn a_file_read_during_a_place_cursor_drag_waits_for_it_to_end() {
 /// switches documents.
 #[test]
 fn a_file_read_between_a_tools_clicks_is_placed() {
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use vectorwaraq_tools::{PointerEvent, PointerKind};
     let path = saved("clicks", "photo.tif", &picture(Tiff, 60, 40));
     for other_document in [false, true] {
         let mut app = app(true);
@@ -1895,7 +1895,7 @@ fn a_file_read_between_a_tools_clicks_is_placed() {
             app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         }
         app.select_tool("dimension");
-        let view = vectorcraft_engine::ViewInfo::default();
+        let view = vectorwaraq_engine::ViewInfo::default();
         for kind in [PointerKind::Down, PointerKind::Up] {
             crate::canvas::dispatch(&mut app, &PointerEvent::new(kind, 20.0, 20.0), view);
         }
@@ -1915,7 +1915,7 @@ fn a_file_read_again_when_placed_stays_within_the_roots_it_was_read_in() {
     src.execute("file.new", &json!({"width": 100, "height": 50})).unwrap();
     src.execute("shape.rectangle", &json!({"x": 5, "y": 5, "width": 20, "height": 10})).unwrap();
     let v = src.execute("document.serialize", &json!({"format": "dxf"})).unwrap();
-    let dxf = vectorcraft_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap();
+    let dxf = vectorwaraq_format::base64_decode(v["dataBase64"].as_str().unwrap()).unwrap();
     let base = std::env::temp_dir().join(format!("vc-placing-reread-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&base);
     for d in ["in", "out"] {
@@ -1924,10 +1924,10 @@ fn a_file_read_again_when_placed_stays_within_the_roots_it_was_read_in() {
     }
     let link = base.join("in").join("plan.dxf");
     std::os::unix::fs::symlink(base.join("in").join("real.dxf"), &link).unwrap();
-    let roots = vectorcraft_engine::file_access::AutomationRoots::new(&[&base.join("in")], &[]).unwrap().unwrap();
+    let roots = vectorwaraq_engine::file_access::AutomationRoots::new(&[&base.join("in")], &[]).unwrap().unwrap();
     let mut app = app(true);
     let p = json!({"path": link.to_string_lossy(), "dxf": {"fit": true}, "at": [100, 150]});
-    vectorcraft_engine::file_access::confine(Some(&roots), || start(&mut app, &p, false)).unwrap();
+    vectorwaraq_engine::file_access::confine(Some(&roots), || start(&mut app, &p, false)).unwrap();
     wait(&mut app);
     // Read; now the path leads outside the roots and the artboard under `at` changes.
     std::fs::remove_file(&link).unwrap();
@@ -1940,14 +1940,14 @@ fn a_file_read_again_when_placed_stays_within_the_roots_it_was_read_in() {
 }
 
 /// Makes every file being read old enough for its window.
-fn age(app: &mut VectorcraftApp) {
+fn age(app: &mut VectorwaraqApp) {
     for p in &mut app.placing.pending {
         p.started -= 2.0 * crate::export_progress::DELAY;
     }
 }
 
 /// Draws one frame of the progress window → the texts it drew.
-fn progress(app: &mut VectorcraftApp, ctx: &egui::Context) -> String {
+fn progress(app: &mut VectorwaraqApp, ctx: &egui::Context) -> String {
     let mut out = ctx.run_ui(egui::RawInput::default(), |ui| crate::export_progress::show(app, ui));
     out.textures_delta.clear();
     let mut texts = String::new();
@@ -1972,7 +1972,7 @@ fn a_file_that_takes_a_while_to_place_shows_a_progress_window() {
         })),
         ..Default::default()
     };
-    let mut app = VectorcraftApp::new(Session::new(), services);
+    let mut app = VectorwaraqApp::new(Session::new(), services);
     crate::tests_background::threaded(&mut app);
     app.placing.off_the_ui_thread = true;
     // The app's clock stands still: a read is only old enough for its window after `age`.
@@ -2025,7 +2025,7 @@ fn cancelling_a_place_places_nothing() {
         })),
         ..Default::default()
     };
-    let mut app = VectorcraftApp::new(Session::new(), services);
+    let mut app = VectorwaraqApp::new(Session::new(), services);
     crate::tests_background::threaded(&mut app);
     app.placing.off_the_ui_thread = true;
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
@@ -2062,7 +2062,7 @@ fn cancelling_a_place_places_nothing() {
 }
 
 /// The selection a failed Replace gives back, after the object it swaps was selected in its place.
-fn swapped_out(app: &mut VectorcraftApp, other: NodeId) -> Reselect {
+fn swapped_out(app: &mut VectorwaraqApp, other: NodeId) -> Reselect {
     let user = app.session.doc().unwrap().selection.clone();
     app.run("select.set", json!({"ids": [other.0]})).unwrap();
     let st = app.session.doc().unwrap();
@@ -2071,7 +2071,7 @@ fn swapped_out(app: &mut VectorcraftApp, other: NodeId) -> Reselect {
 
 /// Restore `back`, then check that the journal entries the restore added select the same again
 /// when they are run after the swapped object is selected.
-fn reselect_and_replay(app: &mut VectorcraftApp, back: &Reselect, other: NodeId) {
+fn reselect_and_replay(app: &mut VectorwaraqApp, back: &Reselect, other: NodeId) {
     let from = app.session.journal.len();
     reselect(app, back);
     let restored = app.session.doc().unwrap().selection.clone();
@@ -2180,7 +2180,7 @@ fn a_restore_after_a_defaults_only_paint_gives_new_art_the_restored_appearance()
 #[test]
 fn a_restored_symbol_part_leaves_the_paints_as_its_replay_does() {
     let mut app = app(false);
-    let rect = |app: &mut VectorcraftApp, x: i32, color: &str| {
+    let rect = |app: &mut VectorwaraqApp, x: i32, color: &str| {
         let id = app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 20, "height": 20})).unwrap()["id"].as_u64().unwrap();
         app.run("paint.setFill", json!({"ids": [id], "color": color})).unwrap();
         id
@@ -2206,7 +2206,7 @@ fn a_restored_symbol_part_leaves_the_paints_as_its_replay_does() {
 }
 
 /// The objects selected before the swap, with two rectangles drawn: the user's and the swapped one.
-fn two_rectangles(app: &mut VectorcraftApp) -> (NodeId, NodeId) {
+fn two_rectangles(app: &mut VectorwaraqApp) -> (NodeId, NodeId) {
     let mut rect = |x| NodeId(app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 20, "height": 20})).unwrap()["id"].as_u64().unwrap());
     let (mine, other) = (rect(10.0), rect(60.0));
     app.run("select.set", json!({"ids": [mine.0]})).unwrap();
@@ -2333,7 +2333,7 @@ fn a_symbol_part_is_not_restored_after_an_edit() {
     let mut app = app(false);
     let (mine, other) = two_rectangles(&mut app);
     let mut back = swapped_out(&mut app, other);
-    back.user.symbol_part = Some(vectorcraft_doc::SymbolPart { instance: mine, path: vec![0] });
+    back.user.symbol_part = Some(vectorwaraq_doc::SymbolPart { instance: mine, path: vec![0] });
     app.run("artboard.setProps", json!({"index": 0, "name": "Front"})).unwrap();
     reselect(&mut app, &back);
     assert_eq!(app.session.doc().unwrap().selection.objects, vec![other], "a part of art that may have changed is not restored");

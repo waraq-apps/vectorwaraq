@@ -1,7 +1,7 @@
 //! Composite fonts: each class of character set in its part's font.
 
 use crate::*;
-use vectorcraft_doc::{CharStyle, CompositeFont, TextRun};
+use vectorwaraq_doc::{CharStyle, CompositeFont, TextRun};
 
 /// Base (Kanji) Source Sans 3; Roman in JetBrains Mono at half size, raised by a tenth of the size;
 /// Numerals in Inter, scaled to 80% across; Kana scaled to 50% up from the center.
@@ -60,7 +60,7 @@ fn composite_runs_split_by_class() {
 /// used for the text, how it is covered and the face of one character follow the sets too.
 #[test]
 fn custom_character_sets_take_their_characters_first() {
-    use vectorcraft_doc::{CompositePart, CustomCharSet};
+    use vectorwaraq_doc::{CompositePart, CustomCharSet};
     let db = FontDb::with_font_dirs(vec![]);
     let mut f = mixed("Custom");
     let mut part = CompositePart::new("Inter", "Regular");
@@ -120,13 +120,13 @@ fn composite_type_draws_each_class_in_its_font() {
 /// original run indices when the composite run splits.
 #[test]
 fn file_fonts_and_composite_fonts_draw_together() {
-    use vectorcraft_doc::{FileFont, FileFonts};
+    use vectorwaraq_doc::{FileFont, FileFonts};
 
     let db = FontDb::with_font_dirs(vec![]);
     db.set_composite_font(&mixed("Mixed"));
     let info = FileFontInfo { family: "Carried Test".into(), style: "Regular".into(), ..Default::default() };
     let glyph = FileGlyph { ch: 'x', outline: Rect::new(0.0, 0.0, 500.0, 700.0).to_path(0.1), advance: 600.0 };
-    let blob = vectorcraft_doc::ImageBlob::new(vectorcraft_doc::FILE_FONT_MIME, build_file_font(&info, &[glyph]).unwrap());
+    let blob = vectorwaraq_doc::ImageBlob::new(vectorwaraq_doc::FILE_FONT_MIME, build_file_font(&info, &[glyph]).unwrap());
     let mut t = TextObject::point(Point::ZERO, "x", style("Carried Test", 12.0));
     t.runs.push(TextRun::new("A1", style("Mixed", 20.0)));
     t.runs.push(TextRun::new("x", style("Carried Test", 12.0)));
@@ -154,7 +154,7 @@ fn ruby_over_composite_type_is_set_in_its_own_parts() {
     let db = FontDb::with_font_dirs(vec![]);
     db.set_composite_font(&mixed("Ruby Parts"));
     let mut t = TextObject::point(Point::ZERO, "\u{56FD}", style("Ruby Parts", 20.0));
-    t.ruby = vec![vectorcraft_doc::text::RubySpan::new(0, 3, "A")];
+    t.ruby = vec![vectorwaraq_doc::text::RubySpan::new(0, 3, "A")];
     let l = layout(&db, &t);
     let fonts: Vec<u32> = l.ruby.iter().map(|g| g.font_id).collect();
     assert_eq!(fonts, [face_id(&db, "JetBrains Mono")]);
@@ -162,7 +162,7 @@ fn ruby_over_composite_type_is_set_in_its_own_parts() {
     // Over a Roman base (a 50% part), the reading is half the 20 pt type, scaled once by its part:
     // 5 pt, not the base's 10 pt halved twice.
     let mut t = TextObject::point(Point::ZERO, "A", style("Ruby Parts", 20.0));
-    t.ruby = vec![vectorcraft_doc::text::RubySpan::new(0, 1, "a")];
+    t.ruby = vec![vectorwaraq_doc::text::RubySpan::new(0, 1, "a")];
     let l = layout(&db, &t);
     let alone = layout(&db, &TextObject::point(Point::ZERO, "a", style("JetBrains Mono", 5.0)));
     assert_eq!(l.ruby.len(), 1);

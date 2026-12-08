@@ -6,12 +6,12 @@
 
 use std::sync::Arc;
 
-use vectorcraft_doc::live::{EnvelopeOptions, set_type_ink, warp_grid};
-use vectorcraft_doc::{CharStyle, EnvelopeKind, Node, NodeId, NodeKind, TextObject};
-use vectorcraft_geom::{Affine, Point, Rect};
+use vectorwaraq_doc::live::{EnvelopeOptions, set_type_ink, warp_grid};
+use vectorwaraq_doc::{CharStyle, EnvelopeKind, Node, NodeId, NodeKind, TextObject};
+use vectorwaraq_geom::{Affine, Point, Rect};
 
 /// A measure that gives every type the same box, well away from its laid-out box.
-fn fixed_ink(_: &TextObject, _: Affine, _: Option<(vectorcraft_geom::Homography, Affine)>) -> Option<Rect> {
+fn fixed_ink(_: &TextObject, _: Affine, _: Option<(vectorwaraq_geom::Homography, Affine)>) -> Option<Rect> {
     Some(Rect::new(0.0, 0.0, 400.0, 300.0))
 }
 

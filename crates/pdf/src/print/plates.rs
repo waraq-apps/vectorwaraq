@@ -1,18 +1,18 @@
 //! Separations: the inks of a job ([`print_inks`]) and the document as one ink's plate, every
 //! colour (and image pixel) replaced by the grey of that ink's coverage. An image placed from a
-//! DCS file prints its own plates ([`vectorcraft_doc::separated`]).
+//! DCS file prints its own plates ([`vectorwaraq_doc::separated`]).
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
-use vectorcraft_color::cms::{self, Cms, Model, ProfileKind};
-use vectorcraft_color::swatch::REGISTRATION;
-use vectorcraft_color::{BlendMode, Color, GradientKind, GradientStop, Paint};
-use vectorcraft_doc::inks::{Link, StopPlates, inks, plates, spot_color, stop_inks, visit_node_colors};
-use vectorcraft_doc::overprint::{
+use vectorwaraq_color::cms::{self, Cms, Model, ProfileKind};
+use vectorwaraq_color::swatch::REGISTRATION;
+use vectorwaraq_color::{BlendMode, Color, GradientKind, GradientStop, Paint};
+use vectorwaraq_doc::inks::{Link, StopPlates, inks, plates, spot_color, stop_inks, visit_node_colors};
+use vectorwaraq_doc::overprint::{
     DiscardWhite, colorized_shown_key, darken_overprints, image_overprints_whole, image_row_draws, is_black_ink, is_colorized_image, refuses_colorize,
 };
-use vectorcraft_doc::{AppearanceItem, ColorMode, Document, ImageBlob, Node, NodeKind};
+use vectorwaraq_doc::{AppearanceItem, ColorMode, Document, ImageBlob, Node, NodeKind};
 
 use super::{DEFAULT_FREQUENCY, InkSettings, PrintInk, PrintSettings};
 
@@ -141,7 +141,7 @@ impl<'a> Separator<'a> {
     /// ([`stop_inks`]): the spot plate prints the tint and the process plates print `plates`. When
     /// its spot ink prints as process, each process plate prints `plates` layered with the spot
     /// tint's process equivalent, as a separated image's plates layer
-    /// ([`vectorcraft_doc::separated::Separated::coverage_as`]).
+    /// ([`vectorwaraq_doc::separated::Separated::coverage_as`]).
     fn stop_ink(&self, plate: &str, c: &Color, link: Link, plates: StopPlates) -> f32 {
         let own = stop_inks(self.doc, &self.cms, c, link, plates, self.set.color.intent);
         let (Some(_), Some((name, tint))) = (plates, own.spot.as_ref()) else {
@@ -171,8 +171,8 @@ impl<'a> Separator<'a> {
     /// Whether paint `p` puts none of ink `plate` down: a solid color, a gradient whose every stop
     /// does, or a freeform gradient with color points whose every point does (points carry no
     /// swatch link). Any ink above zero puts ink down, except on PostScript plates for a color that
-    /// counts as 100% black ([`vectorcraft_doc::overprint::is_black_ink`], as
-    /// [`vectorcraft_doc::overprint::OverprintBlack::default`] judges it) and is not linked to a
+    /// counts as 100% black ([`vectorwaraq_doc::overprint::is_black_ink`], as
+    /// [`vectorwaraq_doc::overprint::OverprintBlack::default`] judges it) and is not linked to a
     /// spot swatch or to Registration: up to the half a percent of another ink such a black may
     /// carry counts as none. A link to a swatch the document lacks separates as the color's own
     /// values, so such a black counts as unlinked.
@@ -325,7 +325,7 @@ impl<'a> Separator<'a> {
         let own = |name: &str| spots.contains(name);
         // A spot plate printing as process prints as the document's swatch of its ink does, when
         // there is one; else as the process equivalent its file gives.
-        let equivalent = |p: &vectorcraft_doc::separated::InkPlate| match self.doc.swatch(&p.name).and_then(|w| Some((w.paint.color()?, w.spot))) {
+        let equivalent = |p: &vectorwaraq_doc::separated::InkPlate| match self.doc.swatch(&p.name).and_then(|w| Some((w.paint.color()?, w.spot))) {
             Some((c, spot)) => {
                 let c = self.doc.linked_color(c, spot);
                 cms::PROCESS_PLATES.map(|q| self.ink(q, &c, None))

@@ -13,37 +13,37 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use craft::behavior::{EditEvent, GesturePhase, IconId, Selection, SelectionChange, SelectionModel as _};
-use craft::ui::contract::{
+use waraq::behavior::{EditEvent, GesturePhase, IconId, Selection, SelectionChange, SelectionModel as _};
+use waraq::ui::contract::{
     Bind, DropAt, DropPlace, Entry, ListDrag, MemoProps, PopupKind, Props as _, ReorderMove, SelectMode, Show as _, ShowContainer as _, Sizing,
     Trigger,
 };
-use craft::ui::display::Divider;
-use craft::ui::layout_components::Stack;
-use craft::ui::menu::{Menu, MenuItem, PanelRow};
-use craft::ui::patterns::presets::{
+use waraq::ui::display::Divider;
+use waraq::ui::layout_components::Stack;
+use waraq::ui::menu::{Menu, MenuItem, PanelRow};
+use waraq::ui::patterns::presets::{
     CellShape, PresetBrowser, PresetDrop, PresetEvent, PresetFns, PresetReorder, PresetRow, PresetRowMenu, PresetSource, PresetState, PresetView,
 };
-use craft::ui::primitives::{
+use waraq::ui::primitives::{
     ContentPainterCx, IconSpec, Priority, Revision, ThumbPaint, ThumbRender, ThumbRequest, ThumbSource, ThumbnailOptions, Thumbnails,
 };
-use craft::ui::runtime::commands::{CommandRef, CommandState, CommandStates};
-use craft::ui::sections::{DropAction, FooterAction, FooterBar, FooterOutput};
-use craft::ui::style::DataColor;
-use craft::ui::tile_grid::GroupHeads;
+use waraq::ui::runtime::commands::{CommandRef, CommandState, CommandStates};
+use waraq::ui::sections::{DropAction, FooterAction, FooterBar, FooterOutput};
+use waraq::ui::style::DataColor;
+use waraq::ui::tile_grid::GroupHeads;
 use egui::{Rect, Ui};
 use serde_json::{Value, json};
-use vectorcraft_brush::Brush;
-use vectorcraft_doc::{AngleProfile, Appearance, Document, Node, PressureProfile, color::Color, color::Paint};
-use vectorcraft_engine::DocState;
-use vectorcraft_engine::cmd::brushlib::{self, BrushLibrary};
-use vectorcraft_engine::cmd::clipboard::{ArtResources, art_resources};
-use vectorcraft_engine::cmd::swatchlib::LibraryInfo;
+use vectorwaraq_brush::Brush;
+use vectorwaraq_doc::{AngleProfile, Appearance, Document, Node, PressureProfile, color::Color, color::Paint};
+use vectorwaraq_engine::DocState;
+use vectorwaraq_engine::cmd::brushlib::{self, BrushLibrary};
+use vectorwaraq_engine::cmd::clipboard::{ArtResources, art_resources};
+use vectorwaraq_engine::cmd::swatchlib::LibraryInfo;
 
 use super::first_node;
 use super::library_panel::{self, LibraryKey, LibraryKind, LibraryRef, Row};
 use super::memo::Memo;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::dialogs::brush_options;
 use crate::graphics::doc_image;
 use crate::menus::{Sep, c, cp, sub};
@@ -53,10 +53,10 @@ const KINDS: [(&str, &str); 5] =
     [("calligraphic", "Calligraphic"), ("scatter", "Scatter"), ("art", "Art"), ("bristle", "Bristle"), ("pattern", "Pattern")];
 
 /// (name, type) of every brush in the active document's library, and the current brush.
-pub fn brushes(app: &VectorcraftApp) -> (Vec<(String, String)>, Option<String>) {
+pub fn brushes(app: &VectorwaraqApp) -> (Vec<(String, String)>, Option<String>) {
     let Some(st) = app.session.active() else { return (vec![], None) };
     let list = document_brushes(st).iter().map(|b| (b.name.clone(), b.ty.to_string())).collect();
-    (list, vectorcraft_brush::current(&st.doc))
+    (list, vectorwaraq_brush::current(&st.doc))
 }
 
 /// A brush as the panels show it: its definition (as `brush.get` gives it, which a drag carries)
@@ -85,7 +85,7 @@ pub(crate) fn document_brushes(st: &DocState) -> Rc<Vec<Shown>> {
     thread_local! {
         static MEMO: RefCell<Memo<Document, Vec<Shown>>> = RefCell::new(Memo::default());
     }
-    MEMO.with(|m| m.borrow_mut().get(&st.doc, st.revision, || vectorcraft_brush::library(&st.doc).iter().map(|b| Shown::of(&st.doc, b)).collect()))
+    MEMO.with(|m| m.borrow_mut().get(&st.doc, st.revision, || vectorwaraq_brush::library(&st.doc).iter().map(|b| Shown::of(&st.doc, b)).collect()))
 }
 
 /// The brushes of `shown` by name: of two with one name, the first, the one a stroke that names
@@ -115,7 +115,7 @@ fn preview_key(doc: &Document, def: &Value, art: Vec<&Node>) -> (u64, ArtResourc
 }
 
 /// The thumbnail store every stroke preview is kept in: the panel's, the library panels' and Brush Options'.
-const THUMBS: &str = "vectorcraft.brushes";
+const THUMBS: &str = "vectorwaraq.brushes";
 
 /// A stroke preview in the thumbnail store: the [`preview_key`] of the brush with the resources it renders with, and
 /// the cell's width over its height in thousandths.
@@ -208,8 +208,8 @@ pub(crate) fn paint_definition(cx: &ContentPainterCx, rect: Rect, doc: Option<&D
 fn preview_doc(resources: &Document, def: &Value, w: f64, h: f64) -> Option<Document> {
     let mut doc = resources.clone();
     let layer = doc.alloc_id();
-    doc.layers = vec![Arc::new(Node::layer(layer, "Preview", vectorcraft_doc::LayerColor::Preset(0)))];
-    doc.unknown.insert(vectorcraft_brush::DOC_KEY.into(), json!([def]));
+    doc.layers = vec![Arc::new(Node::layer(layer, "Preview", vectorwaraq_doc::LayerColor::Preset(0)))];
+    doc.unknown.insert(vectorwaraq_brush::DOC_KEY.into(), json!([def]));
     let name = def["name"].as_str()?.to_string();
     let mut ap = Appearance::basic(Paint::None, Paint::solid(Color::BLACK), 1.0);
     let st = ap.stroke_mut()?;
@@ -220,17 +220,17 @@ fn preview_doc(resources: &Document, def: &Value, w: f64, h: f64) -> Option<Docu
     st.rotation = Some(AngleProfile::sample());
     st.wheel = Some(PressureProfile::sample());
     // A gentle S-curve across the swatch (square tiles keep a quarter of it either side).
-    let mut bp = vectorcraft_geom::BezPath::new();
+    let mut bp = vectorwaraq_geom::BezPath::new();
     let margin = (h * 0.5).min(w * 0.25);
     let (x0, x1) = (margin, w - margin);
     bp.move_to((x0, h * 0.5));
     bp.curve_to((x0 + (x1 - x0) * 0.35, h * 0.1), (x0 + (x1 - x0) * 0.65, h * 0.9), (x1, h * 0.5));
     let id = doc.alloc_id();
-    doc.insert(Some(layer), 0, Node::path(id, vectorcraft_geom::PathData::from_bezpath(&bp), ap)).ok()?;
+    doc.insert(Some(layer), 0, Node::path(id, vectorwaraq_geom::PathData::from_bezpath(&bp), ap)).ok()?;
     Some(doc)
 }
 
-fn selected_brush(app: &VectorcraftApp) -> Option<String> {
+fn selected_brush(app: &VectorwaraqApp) -> Option<String> {
     first_node(app).and_then(|n| n.appearance.stroke().and_then(|s| s.brush.clone()))
 }
 
@@ -238,7 +238,7 @@ fn selected_brush(app: &VectorcraftApp) -> Option<String> {
 /// brush.
 pub(crate) type ClickKey = (u64, Vec<u64>, Option<String>);
 
-fn click_key(app: &VectorcraftApp, current: Option<&str>) -> Option<ClickKey> {
+fn click_key(app: &VectorwaraqApp, current: Option<&str>) -> Option<ClickKey> {
     app.session.active().map(|st| (st.uid, st.selection.objects.iter().map(|id| id.0).collect(), current.map(str::to_string)))
 }
 
@@ -246,7 +246,7 @@ fn click_key(app: &VectorcraftApp, current: Option<&str>) -> Option<ClickKey> {
 /// (`app.ui.brush_selection`), of those in `list`. It is `None` after a plain click, once none of its brushes is
 /// left, and once another document, other objects or another current brush is active than the click was made with;
 /// `Some` of an empty selection after Cmd/Ctrl-clicks deselected every brush or Select All Unused found none.
-fn picked(app: &VectorcraftApp, list: &[(String, String)], current: Option<&str>) -> Option<Selection<String>> {
+fn picked(app: &VectorwaraqApp, list: &[(String, String)], current: Option<&str>) -> Option<Selection<String>> {
     let (key, sel) = app.ui.brush_selection.as_ref()?;
     if click_key(app, current).as_ref() != Some(key) {
         return None;
@@ -260,19 +260,19 @@ fn picked(app: &VectorcraftApp, list: &[(String, String)], current: Option<&str>
 }
 
 /// Stores `sel` as the panel's multi-selection, made with the document, objects and current brush active now.
-fn store_selection(app: &mut VectorcraftApp, sel: Selection<String>) {
+fn store_selection(app: &mut VectorwaraqApp, sel: Selection<String>) {
     let current = brushes(app).1;
     app.ui.brush_selection = click_key(app, current.as_deref()).map(|key| (key, sel));
 }
 
 /// The brushes Delete Brush and Duplicate Brush act on, which the panel shows selected: the multi-selection, else
 /// the selected path's brush, else the current one.
-fn targets(app: &VectorcraftApp, list: &[(String, String)], current: Option<&str>) -> Vec<String> {
+fn targets(app: &VectorwaraqApp, list: &[(String, String)], current: Option<&str>) -> Vec<String> {
     picked(app, list, current).map_or_else(|| selected_brush(app).or(current.map(str::to_string)).into_iter().collect(), |sel| sel.items)
 }
 
 /// Runs `brush.delete` or `brush.duplicate` on `names`.
-fn run_on(app: &mut VectorcraftApp, id: &str, names: &[String]) {
+fn run_on(app: &mut VectorwaraqApp, id: &str, names: &[String]) {
     let p = match names {
         [name] => json!({ "name": name }),
         _ => json!({ "names": names }),
@@ -282,7 +282,7 @@ fn run_on(app: &mut VectorcraftApp, id: &str, names: &[String]) {
 
 /// Delete `names` after asking: Yes or No when none of them is in use, else Remove Strokes or
 /// Cancel. With `now` (Alt-click on the bottom button), brushes that are not in use go at once.
-fn delete(app: &mut VectorcraftApp, names: &[String], now: bool) {
+fn delete(app: &mut VectorwaraqApp, names: &[String], now: bool) {
     let Some(used) = crate::dialogs::brush_delete::used(app, names) else {
         return;
     };
@@ -445,7 +445,7 @@ const ITEM_DUPLICATE: &str = "duplicate";
 const ITEM_DELETE: &str = "delete";
 
 /// Runs the item menu's row `command` for `target`.
-fn item_command(app: &mut VectorcraftApp, target: &BrushKey, command: &str, multi: Option<&Selection<String>>) {
+fn item_command(app: &mut VectorwaraqApp, target: &BrushKey, command: &str, multi: Option<&Selection<String>>) {
     let targets = item_targets(target, multi);
     let done = match command {
         ITEM_OPTIONS => app.run("ui.brushOptions", json!({ "name": target.name })),
@@ -482,7 +482,7 @@ struct FooterOn {
 }
 
 /// The footer: Libraries (its menu), Remove Brush Stroke and Expand Brush Strokes, then New Brush and Delete Brush.
-fn footer(app: &mut VectorcraftApp, ui: &mut Ui, on: FooterOn) -> FooterOutput {
+fn footer(app: &mut VectorwaraqApp, ui: &mut Ui, on: FooterOn) -> FooterOutput {
     let action = |icon: &'static str, label: &'static str| FooterAction::new(IconSpec::svg(IconId::new(icon)), label);
     let actions = [
         action("library", BrushLibraries::MENU).popup(PopupKind::Menu).pressed(on.libraries_open),
@@ -503,7 +503,7 @@ fn footer(app: &mut VectorcraftApp, ui: &mut Ui, on: FooterOn) -> FooterOutput {
 
 /// Runs the footer action the user picked; Delete Brush with Alt (Option on macOS) at the release deletes brushes no
 /// stroke uses at once.
-fn run_footer(app: &mut VectorcraftApp, out: &FooterOutput, targets: &[String]) {
+fn run_footer(app: &mut VectorwaraqApp, out: &FooterOutput, targets: &[String]) {
     let done = match out.picked {
         Some(REMOVE) => app.run("brush.remove", json!({})),
         Some(EXPAND) => app.run("object.expandBrush", json!({})),
@@ -521,7 +521,7 @@ fn run_footer(app: &mut VectorcraftApp, out: &FooterOutput, targets: &[String]) 
 
 /// A plain pick of brush `name` applies it to the selected objects, else makes it the current brush, and ends the
 /// multi-selection.
-fn pick(app: &mut VectorcraftApp, name: &str) {
+fn pick(app: &mut VectorwaraqApp, name: &str) {
     let has_sel = app.session.active().is_some_and(|d| !d.selection.is_empty());
     let id = if has_sel { "brush.apply" } else { "brush.setCurrent" };
     if let Err(e) = app.run(id, json!({ "name": name })) {
@@ -547,7 +547,7 @@ fn keys_of(sel: &Selection<String>, doc: (u64, u64)) -> Selection<BrushKey> {
 /// Delete and Duplicate, a drag moves a brush among those of its type, art dropped on the list opens New Brush for it
 /// (with Alt on a scatter, art or pattern brush it replaces that brush's art), and a library brush dropped on it is
 /// added.
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let (list, current) = brushes(app);
     let doc = app.session.active().map(|st| st.doc.clone());
     let (uid, revision, reverts) = app.session.active().map_or((0, 0, 0), |st| (st.uid, st.revision, st.reverts));
@@ -590,7 +590,7 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
             payload.artwork_for(uid, reverts).is_some()
                 && !key.group
                 && type_of(first, key).is_some_and(takes_art)
-                && craft::ui::runtime::pointer::frame(&ctx).pick_mods.alt
+                && waraq::ui::runtime::pointer::frame(&ctx).pick_mods.alt
         });
         let empty = format!("{}\n{}", tl!("No brushes"), tl!("Select art and use New Brush to make one."));
         PresetBrowser::new(tl!("Brushes"), Bind::bound(&mut state), &source)
@@ -669,7 +669,7 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
 }
 
 /// `brush.move` for the brush a committed reorder grabbed: one brush moves, among those of its type.
-fn move_brush(app: &mut VectorcraftApp, rows: &[PresetRow<BrushKey>], first: &HashMap<&str, &Shown>, edit: &EditEvent<ReorderMove<BrushKey>>) {
+fn move_brush(app: &mut VectorwaraqApp, rows: &[PresetRow<BrushKey>], first: &HashMap<&str, &Shown>, edit: &EditEvent<ReorderMove<BrushKey>>) {
     if !matches!(edit.phase(), Some(GesturePhase::Commit) | None) {
         return;
     }
@@ -705,7 +705,7 @@ fn show_kind(ty: &str) -> CommandRef {
 }
 
 /// The panel menu's rows, in the panel's order.
-pub(crate) fn menu_rows(app: &VectorcraftApp) -> Vec<PanelRow> {
+pub(crate) fn menu_rows(app: &VectorwaraqApp) -> Vec<PanelRow> {
     let row = |id: &str| PanelRow::Command(CommandRef::new(id));
     let mut rows = vec![row("ui.newBrush")];
     rows.extend(NEW_AT_ONCE.into_iter().chain(NEW_FROM_SELECTION).map(|ty| PanelRow::Command(new_brush(ty))));
@@ -736,7 +736,7 @@ pub(crate) fn menu_rows(app: &VectorcraftApp) -> Vec<PanelRow> {
 }
 
 /// The enabled and checked states of the panel menu's rows.
-pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
+pub(crate) fn menu_states(app: &VectorwaraqApp, states: &mut CommandStates) {
     let (list, current) = brushes(app);
     let document = app.session.active().is_some();
     let has_sel = app.session.active().is_some_and(|d| !d.selection.is_empty());
@@ -789,7 +789,7 @@ pub(crate) fn menu_states(app: &VectorcraftApp, states: &mut CommandStates) {
 }
 
 /// Runs the panel menu's own row `id`; `None` for an id that is not one of them.
-pub(crate) fn run(app: &mut VectorcraftApp, id: &str, _params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn run(app: &mut VectorwaraqApp, id: &str, _params: &Value) -> Option<Result<Value, String>> {
     let (list, current) = brushes(app);
     let targets = targets(app, &list, current.as_deref());
     match id {
@@ -819,7 +819,7 @@ pub(crate) fn run(app: &mut VectorcraftApp, id: &str, _params: &Value) -> Option
 }
 
 /// Save Brush Library… for the document's brushes (`names`: those selected in the panel).
-fn save_library(app: &mut VectorcraftApp, names: Vec<String>) {
+fn save_library(app: &mut VectorwaraqApp, names: Vec<String>) {
     if let Err(e) = app.run("ui.saveBrushLibrary", json!({ "names": names })) {
         app.status(e);
     }
@@ -870,18 +870,18 @@ impl LibraryKind for BrushLibraries {
     type Item = LibBrush;
     type Thumbs = ();
 
-    fn list(app: &VectorcraftApp) -> Vec<LibraryRef> {
+    fn list(app: &VectorwaraqApp) -> Vec<LibraryRef> {
         let libs = brushlib::libraries(&app.session).into_iter();
         libs.map(|l| LibraryRef { submenu: library_panel::submenu(l.category), id: l.id, name: l.name }).collect()
     }
-    fn get(app: &VectorcraftApp, id: &str) -> Option<(String, Self::Lib)> {
+    fn get(app: &VectorwaraqApp, id: &str) -> Option<(String, Self::Lib)> {
         let (info, lib) = brushlib::library(&app.session, id)?;
         Some((info.name, library_brushes(&lib)))
     }
-    fn find(app: &VectorcraftApp, key: &str) -> library_panel::Found {
+    fn find(app: &VectorwaraqApp, key: &str) -> library_panel::Found {
         brushlib::library(&app.session, key).map(|(info, lib)| (info.id, info.name, lib.len()))
     }
-    fn path(app: &VectorcraftApp, id: &str) -> Option<String> {
+    fn path(app: &VectorwaraqApp, id: &str) -> Option<String> {
         app.session.brush_libraries.path(id).map(str::to_string)
     }
     fn same(a: &Self::Lib, b: &Self::Lib) -> bool {
@@ -902,7 +902,7 @@ impl LibraryKind for BrushLibraries {
         row.search_name = Some(b.name().to_string());
         row
     }
-    fn thumbs(_: &VectorcraftApp, _: &Self::Lib) {}
+    fn thumbs(_: &VectorwaraqApp, _: &Self::Lib) {}
     /// The brush's stroke preview, drawn with the library's resources.
     fn thumb(_: &(), cx: &ContentPainterCx, rect: Rect, b: &LibBrush) {
         paint_brush(cx, rect, &b.lib.doc, &b.shown);
@@ -913,18 +913,18 @@ impl LibraryKind for BrushLibraries {
     }
     /// Adds the brush to the document's Brushes as the current brush, and applies it to the
     /// selected paths, as clicking a brush of the Brushes panel does.
-    fn click(app: &mut VectorcraftApp, _: &Ui, id: &str, name: &str) {
+    fn click(app: &mut VectorwaraqApp, _: &Ui, id: &str, name: &str) {
         let apply = app.session.active().is_some_and(|d| !d.selection.is_empty());
         add(app, json!({"library": id, "name": name, "apply": apply}));
     }
-    fn add(app: &mut VectorcraftApp, id: &str, names: Vec<String>) {
+    fn add(app: &mut VectorwaraqApp, id: &str, names: Vec<String>) {
         add(app, json!({"library": id, "names": names}));
     }
     /// Dragged onto a path, the brush is added and applied to it; onto the Brushes panel, added.
     fn drags() -> bool {
         true
     }
-    fn menu_tail(app: &mut VectorcraftApp, ui: &mut Ui) {
+    fn menu_tail(app: &mut VectorwaraqApp, ui: &mut Ui) {
         Divider::horizontal().show(ui);
         // As a command, so its file dialog, shown off the UI thread, loads the library when it
         // answers.
@@ -942,7 +942,7 @@ impl LibraryKind for BrushLibraries {
 }
 
 /// Run `brush.addFromLibrary` with `p`; a failure goes to the status bar.
-fn add(app: &mut VectorcraftApp, p: Value) {
+fn add(app: &mut VectorwaraqApp, p: Value) {
     if let Err(e) = app.run("brush.addFromLibrary", p) {
         app.status(e);
     }
@@ -950,26 +950,26 @@ fn add(app: &mut VectorcraftApp, p: Value) {
 
 /// Has the active document brushes to save? (Its stored library isn't parsed: a document without
 /// one has the default brushes.)
-pub(crate) fn has_brushes(app: &VectorcraftApp) -> bool {
-    let stored = |d: &Document| d.unknown.get(vectorcraft_brush::DOC_KEY).map(|v| v.as_array().is_some_and(|a| !a.is_empty()));
+pub(crate) fn has_brushes(app: &VectorwaraqApp) -> bool {
+    let stored = |d: &Document| d.unknown.get(vectorwaraq_brush::DOC_KEY).map(|v| v.as_array().is_some_and(|a| !a.is_empty()));
     app.session.active().is_some_and(|st| stored(&st.doc).unwrap_or(true))
 }
 
 /// `window.brushLibrary {library}`: open a brush library in its own panel (`library` null closes
 /// every brush library panel).
-pub(crate) fn open_library(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub(crate) fn open_library(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     library_panel::open_command::<BrushLibraries>(app, p)
 }
 
 /// `brush.loadLibrary` params, then open the library in its panel.
-pub(crate) fn load_library(app: &mut VectorcraftApp, params: Value) -> Result<Value, String> {
+pub(crate) fn load_library(app: &mut VectorwaraqApp, params: Value) -> Result<Value, String> {
     let r = app.run("brush.loadLibrary", params)?;
     open_library(app, &json!({ "library": r["library"] }))
 }
 
 /// Other Library…: load the brushes of the document at `path`, else of one picked in an open
 /// dialog.
-pub(crate) fn other_library(app: &mut VectorcraftApp, path: Option<String>) -> Result<Value, String> {
+pub(crate) fn other_library(app: &mut VectorwaraqApp, path: Option<String>) -> Result<Value, String> {
     let filters = library_panel::library_pick_filters(BrushLibraries::KIND);
     library_panel::pick_library_file(app, path, filters, load_library)
 }
@@ -978,7 +978,7 @@ pub(crate) fn other_library(app: &mut VectorcraftApp, path: Option<String>) -> R
 pub(crate) const USER_SLOT: &str = "window.userBrushLibrary";
 
 /// The User Defined library slot `id` (`window.userBrushLibrary3`) stands for.
-pub(crate) fn user_library(app: &VectorcraftApp, id: &str) -> Option<LibraryInfo> {
+pub(crate) fn user_library(app: &VectorwaraqApp, id: &str) -> Option<LibraryInfo> {
     library_panel::user_slot(id, USER_SLOT, brushlib::libraries(&app.session))
 }
 

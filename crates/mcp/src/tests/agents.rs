@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use craft::automation::agents::{AgentSettings, Connection, TOKEN_FILE, WhenAppClosed, write_connection};
-use craft::automation::security::{AuthStep, ServerHandshake};
+use waraq::automation::agents::{AgentSettings, Connection, TOKEN_FILE, WhenAppClosed, write_connection};
+use waraq::automation::security::{AuthStep, ServerHandshake};
 use serde_json::{Value, json};
 
 use super::TempFolder;

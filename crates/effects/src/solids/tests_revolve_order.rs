@@ -87,7 +87,7 @@ fn drawn_order(art: &Node, faces: &[(Vec<Point>, Option<DepthPlane>, PathData)])
 #[test]
 fn a_revolved_surface_draws_the_nearer_of_two_overlapping_faces_last() {
     let path = vase();
-    let faces = vectorcraft_three_d::revolve(&path, path.bounds().unwrap(), revolve_options(&params())).unwrap();
+    let faces = vectorwaraq_three_d::revolve(&path, path.bounds().unwrap(), revolve_options(&params())).unwrap();
     let by_depth: Vec<_> = faces.iter().map(|f| (f.points.clone(), f.plane)).collect();
     assert!(misordered(&by_depth).is_some(), "the faces by depth are drawn the wrong way round somewhere");
     let keyed: Vec<_> = faces.iter().map(|f| (f.points.clone(), f.plane, f.path())).collect();
@@ -110,7 +110,7 @@ fn a_revolved_groups_members_draw_the_nearer_of_two_overlapping_faces_last() {
     let p = json!({"angle": 270, "offset": 12, "rotationX": -30, "rotationY": 0, "perspectiveAngle": 0, "segments": 16, "cap": true});
     let members: Vec<PathData> = (0..5).map(dash).collect();
     let b = dashes().bounds().unwrap();
-    let mut faces: Vec<_> = members.iter().flat_map(|m| vectorcraft_three_d::revolve(m, b, revolve_options(&p)).unwrap()).collect();
+    let mut faces: Vec<_> = members.iter().flat_map(|m| vectorwaraq_three_d::revolve(m, b, revolve_options(&p)).unwrap()).collect();
     faces.sort_by(|a, b| a.depth.total_cmp(&b.depth));
     let by_depth: Vec<_> = faces.iter().map(|f| (f.points.clone(), f.plane)).collect();
     assert!(misordered(&by_depth).is_some(), "the faces by depth are drawn the wrong way round somewhere");
@@ -127,14 +127,14 @@ fn a_revolved_groups_members_draw_the_nearer_of_two_overlapping_faces_last() {
 fn a_classic_revolved_surface_draws_the_nearer_of_two_overlapping_facets_last() {
     let path = dashes();
     // Revolve (Classic) sweeps its surface unshaded, with one facet for each cell.
-    let classic = vectorcraft_three_d::Revolve {
+    let classic = vectorwaraq_three_d::Revolve {
         shade: false,
         smooth_shading: false,
         lights: None,
         light_color: [1.0; 3],
         ..revolve_options(&crate::merged_params(CLASSIC_REVOLVE, &classic_params()))
     };
-    let facets = vectorcraft_three_d::revolve_facets(&path, path.bounds().unwrap(), classic).unwrap();
+    let facets = vectorwaraq_three_d::revolve_facets(&path, path.bounds().unwrap(), classic).unwrap();
     let by_depth: Vec<_> = facets.iter().map(|f| (f.contours[0].clone(), f.plane)).collect();
     assert!(misordered(&by_depth).is_some(), "the facets by depth are drawn the wrong way round somewhere");
     let keyed: Vec<_> = facets.iter().map(|f| (f.contours[0].clone(), f.plane, f.path())).collect();
@@ -151,7 +151,7 @@ fn a_classic_revolved_surface_draws_the_nearer_of_two_overlapping_facets_last() 
 fn a_surface_already_in_order_keeps_it() {
     let path = vase();
     let p = json!({"angle": 360, "offset": 12, "rotationX": 0, "rotationY": 0, "segments": 24, "cap": true});
-    let faces = vectorcraft_three_d::revolve(&path, path.bounds().unwrap(), revolve_options(&p)).unwrap();
+    let faces = vectorwaraq_three_d::revolve(&path, path.bounds().unwrap(), revolve_options(&p)).unwrap();
     let by_depth: Vec<_> = faces.iter().map(|f| (f.points.clone(), f.plane)).collect();
     assert_eq!(misordered(&by_depth), None);
     let order = surface_order(faces.iter().map(|f| (f.points.as_slice(), f.plane, f.depth)));

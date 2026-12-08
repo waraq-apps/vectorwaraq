@@ -6,10 +6,10 @@
 //! engine reads them; the edits write lowercase `#rrggbb`.
 
 use serde_json::{Map, Value, json};
-use vectorcraft_engine::cmd::webexport;
-use vectorcraft_render::encode::web::ColorSort;
+use vectorwaraq_engine::cmd::webexport;
+use vectorwaraq_render::encode::web::ColorSort;
 
-use craft::ui::patterns::form_dialogs::{ColorTableEdit, TableMarks, TableOrder};
+use waraq::ui::patterns::form_dialogs::{ColorTableEdit, TableMarks, TableOrder};
 
 /// `c` as lowercase `#rrggbb`.
 fn hex(c: [u8; 3]) -> String {
@@ -24,7 +24,7 @@ fn parse(s: &str) -> Option<[u8; 3]> {
     if matches!(digits.len(), 4 | 8) && digits.bytes().all(|b| b.is_ascii_hexdigit()) {
         return None;
     }
-    let [r, g, b, _] = vectorcraft_color::Color::from_hex(t)?.to_rgba8(1.0);
+    let [r, g, b, _] = vectorwaraq_color::Color::from_hex(t)?.to_rgba8(1.0);
     Some([r, g, b])
 }
 

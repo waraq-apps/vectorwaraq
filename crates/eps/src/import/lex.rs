@@ -1,15 +1,15 @@
 //! The scanner: PostScript source into objects (numbers, names, strings, procedures), with the
 //! position the program's own data (`currentfile`) is read from.
 //!
-//! Backed by `craft_ps::read::lex`.
+//! Backed by `waraq_ps::read::lex`.
 
 use std::rc::Rc;
 
-use craft_ps::read::lex::{LexError, Number, Token};
+use waraq_ps::read::lex::{LexError, Number, Token};
 
 use super::obj::{Obj, PsError, Res};
 
-pub(crate) use craft_ps::read::lex::{IMMEDIATE, hex_decode};
+pub(crate) use waraq_ps::read::lex::{IMMEDIATE, hex_decode};
 
 /// Where `needle` first starts in `hay` (uses `memmem` so large inputs stay linear-time).
 pub(crate) fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
@@ -20,7 +20,7 @@ pub(crate) fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
 }
 
 pub(crate) struct Lexer<'a> {
-    inner: craft_ps::read::lex::Lexer<'a>,
+    inner: waraq_ps::read::lex::Lexer<'a>,
     /// The last object read has immediately evaluated names (`//name`) in it, read as executable
     /// names starting with [`IMMEDIATE`] for the interpreter to replace by their values.
     pub immediate: bool,
@@ -28,7 +28,7 @@ pub(crate) struct Lexer<'a> {
 
 impl<'a> Lexer<'a> {
     pub fn new(src: &'a [u8]) -> Self {
-        Self { inner: craft_ps::read::lex::Lexer::new(src), immediate: false }
+        Self { inner: waraq_ps::read::lex::Lexer::new(src), immediate: false }
     }
 
     /// What is left to read.
@@ -75,7 +75,7 @@ fn into_obj(tok: Token) -> Obj {
 
 /// A number token (`12`, `-3.5`, `.5`, `1e-3`, `16#ff`), or `None`.
 pub(crate) fn number(w: &str) -> Option<Obj> {
-    match craft_ps::read::lex::number(w)? {
+    match waraq_ps::read::lex::number(w)? {
         Number::Int(i) => Some(Obj::Int(i)),
         Number::Real(r) => Some(Obj::Real(r)),
     }

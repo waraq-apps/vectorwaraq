@@ -2,14 +2,14 @@
 //! path itself, cross it. The command takes the stretch at a point, every stretch a rectangle
 //! touches, or every stretch a line through some points crosses. It works on every path that can
 //! be edited, selected or not. What it removes is worked out by
-//! [`vectorcraft_tools::addons::trim::plan`], which the tool also uses to show it beforehand.
+//! [`vectorwaraq_tools::addons::trim::plan`], which the tool also uses to show it beforehand.
 
 use std::collections::HashSet;
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{NodeId, NodeKind};
-use vectorcraft_geom::{Point, Rect};
-use vectorcraft_tools::addons::trim::plan::{self, Limits, Pick, Stretches};
+use vectorwaraq_doc::{NodeId, NodeKind};
+use vectorwaraq_geom::{Point, Rect};
+use vectorwaraq_tools::addons::trim::plan::{self, Limits, Pick, Stretches};
 
 use super::super::super::draw2::replace_with_pieces;
 use super::super::super::pathops::Beside;

@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use std::fmt::Write as _;
 
-use vectorcraft_doc::{GraphSpec, MAX_GRAPH_CATEGORIES, MAX_GRAPH_SERIES};
+use vectorwaraq_doc::{GraphSpec, MAX_GRAPH_CATEGORIES, MAX_GRAPH_SERIES};
 
 use super::{
     BTreeMap, BTreeSet, DataSet, DataValue, Document, EngineError, MAX_GRAPH_CSV, MAX_NAME, NodeId, NodeKind, Result, Session, Value, Variable,
@@ -44,7 +44,7 @@ fn library_bytes(p: &Value, cmd: &str) -> Result<Vec<u8>> {
         // One byte past the cap is enough to refuse the file below.
         (Some(path), ..) => read_file_head(&absolute_path(path), MAX_LIBRARY_BYTES + 1)?,
         (None, Some(xml), _) => xml.as_bytes().to_vec(),
-        (None, None, Some(b64)) => vectorcraft_format::base64_decode(b64).ok_or_else(|| bad(cmd, "bad dataBase64"))?,
+        (None, None, Some(b64)) => vectorwaraq_format::base64_decode(b64).ok_or_else(|| bad(cmd, "bad dataBase64"))?,
         _ => return Err(bad(cmd, "give `path`, `xml` or `dataBase64`")),
     };
     if bytes.len() > MAX_LIBRARY_BYTES {
@@ -199,7 +199,7 @@ pub(crate) struct Library {
 
 /// The kind of a library variable whose `trait` is `t`: `textcontent` is text, `visibility` is
 /// visibility, `fileref` (a linked file) is image and `graphdata` is graph. A variable without a
-/// `trait`, or with one VectorCraft doesn't know, is of unknown kind.
+/// `trait`, or with one VectorWaraq doesn't know, is of unknown kind.
 fn trait_kind(t: Option<&str>) -> VariableKind {
     match t {
         Some("textcontent") => VariableKind::Text,
@@ -240,22 +240,22 @@ impl Library {
 /// type declaration defines are read as [`without_doctype`] says.
 fn parse_library(xml: &str, cmd: &str, text_only: bool) -> Result<Library> {
     let xml = without_doctype(xml, cmd)?;
-    let opts = craft_xml::Options {
-        names: craft_xml::Names::AsWritten,
-        limits: craft_xml::Limits { max_depth: MAX_LIBRARY_NESTING, max_nodes: MAX_LIBRARY_NODES as usize, ..craft_xml::Limits::DEFAULT },
-        ..craft_xml::Options::default()
+    let opts = waraq_xml::Options {
+        names: waraq_xml::Names::AsWritten,
+        limits: waraq_xml::Limits { max_depth: MAX_LIBRARY_NESTING, max_nodes: MAX_LIBRARY_NODES as usize, ..waraq_xml::Limits::DEFAULT },
+        ..waraq_xml::Options::default()
     }
     .strict();
     let doc = opts.parse(xml.as_bytes()).map_err(|e| match e {
-        craft_xml::Error::TooDeep(_) => bad(cmd, format!("the variable library nests elements more than {MAX_LIBRARY_NESTING} deep")),
+        waraq_xml::Error::TooDeep(_) => bad(cmd, format!("the variable library nests elements more than {MAX_LIBRARY_NESTING} deep")),
         _ => bad(cmd, format!("the variable library is not well-formed XML: {e}")),
     })?;
-    let Some(root) = std::iter::once(&doc).chain(doc.descendants()).find(|n| n.is(craft_xml::Local("variableSets"))) else {
+    let Some(root) = std::iter::once(&doc).chain(doc.descendants()).find(|n| n.is(waraq_xml::Local("variableSets"))) else {
         return Err(bad(cmd, "the file holds no `variableSets` element"));
     };
-    let sets: Vec<&craft_xml::El> = root.children(craft_xml::Local("variableSet")).collect();
+    let sets: Vec<&waraq_xml::El> = root.children(waraq_xml::Local("variableSet")).collect();
     let (mut variables, mut kinds, mut refs) = (Vec::new(), BTreeMap::new(), Vec::new());
-    for var in sets.iter().flat_map(|s| s.children(craft_xml::Local("variables"))).flat_map(|v| v.children(craft_xml::Local("variable"))) {
+    for var in sets.iter().flat_map(|s| s.children(waraq_xml::Local("variables"))).flat_map(|v| v.children(waraq_xml::Local("variable"))) {
         let name = named(var.attr("varName"), "varName", cmd)?;
         let trait_name = var.attr("trait").map(|t| t.chars().take(MAX_NAME).collect::<String>());
         let kind = trait_kind(trait_name.as_deref());
@@ -278,7 +278,7 @@ fn parse_library(xml: &str, cmd: &str, text_only: bool) -> Result<Library> {
         return Err(bad(cmd, "the variable library declares no variables"));
     }
     let (mut datasets, mut seen) = (Vec::new(), BTreeSet::new());
-    for row in sets.iter().flat_map(|s| s.children(craft_xml::Local("sampleDataSets"))).flat_map(|d| d.children(craft_xml::Local("sampleDataSet"))) {
+    for row in sets.iter().flat_map(|s| s.children(waraq_xml::Local("sampleDataSets"))).flat_map(|d| d.children(waraq_xml::Local("sampleDataSet"))) {
         let name = named(row.attr("dataSetName"), "dataSetName", cmd)?;
         if !seen.insert(name.clone()) {
             return Err(bad(cmd, format!("data set `{name}` is declared twice")));
@@ -315,12 +315,12 @@ fn parse_library(xml: &str, cmd: &str, text_only: bool) -> Result<Library> {
 /// white space round them, and an element holding only white space gives none. A variable of
 /// unknown kind takes no value, so what its element holds is passed over. `set` names the data set
 /// in the errors.
-fn library_value(el: &craft_xml::El, kind: VariableKind, set: &str, cmd: &str) -> Result<Option<DataValue>> {
+fn library_value(el: &waraq_xml::El, kind: VariableKind, set: &str, cmd: &str) -> Result<Option<DataValue>> {
     let refused = |what: &str| bad(cmd, format!("data set `{set}` holds a value for `{}` that isn't {what}", el.local()));
     let text = || if el.elements().next().is_some() { None } else { Some(el.deep_text()) };
     match kind {
         VariableKind::Text => {
-            let paras: Vec<String> = el.children(craft_xml::Local("p")).map(craft_xml::El::deep_text).collect();
+            let paras: Vec<String> = el.children(waraq_xml::Local("p")).map(waraq_xml::El::deep_text).collect();
             Ok((!paras.is_empty()).then(|| DataValue::Text(paras.join("\n"))))
         }
         VariableKind::Visibility => {
@@ -418,10 +418,10 @@ fn library_file(path: &str) -> String {
 /// series, or when `el` holds only white space, there is no value. Anything else in `el`, more than
 /// [`MAX_GRAPH_CATEGORIES`] rows or [`MAX_GRAPH_SERIES`] series (what a graph holds), and CSV longer
 /// than graph values hold, are refused.
-fn graph_value(el: &craft_xml::El, set: &str, cmd: &str) -> Result<Option<DataValue>> {
+fn graph_value(el: &waraq_xml::El, set: &str, cmd: &str) -> Result<Option<DataValue>> {
     let var = el.local();
     let refused = || bad(cmd, format!("data set `{set}` holds a value for `{var}` that isn't a graph's `data` element"));
-    let named = |name: &'static str| craft_xml::Local(name);
+    let named = |name: &'static str| waraq_xml::Local(name);
     let mut children = el.elements();
     let data = match (children.next(), children.next()) {
         (None, _) if el.deep_text().trim_matches(XML_SPACE).is_empty() => return Ok(None),
@@ -430,14 +430,14 @@ fn graph_value(el: &craft_xml::El, set: &str, cmd: &str) -> Result<Option<DataVa
     };
     // Labels keep their white space; numbers are read without it.
     let series: Vec<String> =
-        data.child(named("propertyRow")).map(|r| r.children(named("value")).skip(1).map(craft_xml::El::deep_text).collect()).unwrap_or_default();
-    let rows: Vec<&craft_xml::El> = data.children(named("values")).flat_map(|v| v.children(named("row"))).take(MAX_GRAPH_CATEGORIES + 1).collect();
+        data.child(named("propertyRow")).map(|r| r.children(named("value")).skip(1).map(waraq_xml::El::deep_text).collect()).unwrap_or_default();
+    let rows: Vec<&waraq_xml::El> = data.children(named("values")).flat_map(|v| v.children(named("row"))).take(MAX_GRAPH_CATEGORIES + 1).collect();
     if rows.is_empty() && series.is_empty() {
         return Ok(None);
     }
     let too_many = || bad(cmd, format!("data set `{set}` holds a graph value for `{var}` with {}", graph_limits()));
     // A row's values after its name.
-    let wide = |row: &&craft_xml::El| {
+    let wide = |row: &&waraq_xml::El| {
         let mut values = row.children(named("value")).peekable();
         let _name = values.next_if(|v| v.attr("key") == Some("name"));
         values.count() > MAX_GRAPH_SERIES
@@ -454,8 +454,8 @@ fn graph_value(el: &craft_xml::El, set: &str, cmd: &str) -> Result<Option<DataVa
             let mut values = row.children(named("value")).peekable();
             let name = values.next_if(|v| v.attr("key") == Some("name"));
             labelled |= name.is_some_and(|v| v.attr("type") == Some("string") || !v.deep_text().is_empty());
-            let name = name.map(craft_xml::El::deep_text);
-            let number = |v: &craft_xml::El| v.deep_text().trim_matches(XML_SPACE).parse::<f64>().ok().filter(|n| n.is_finite());
+            let name = name.map(waraq_xml::El::deep_text);
+            let number = |v: &waraq_xml::El| v.deep_text().trim_matches(XML_SPACE).parse::<f64>().ok().filter(|n| n.is_finite());
             let numbers = values.map(|v| if v.attr("type") == Some("string") { None } else { number(v) });
             (name, numbers.collect())
         })
@@ -622,7 +622,7 @@ pub(crate) fn give_svg_library(doc: &mut Document, lib: Library, found: &HashMap
 }
 
 /// How the warning about variables that aren't text names the kind of one: Visibility, Linked File
-/// or Graph Data for a `trait` VectorCraft reads, Unknown for a variable without a `trait`, and any
+/// or Graph Data for a `trait` VectorWaraq reads, Unknown for a variable without a `trait`, and any
 /// other `trait` as the file writes it, in backticks, each backtick in it doubled, so that a `trait`
 /// such as `Unknown` or `a (1), b` reads as one kind the file names.
 fn left_out_kind(kind: VariableKind, trait_name: Option<&str>) -> String {

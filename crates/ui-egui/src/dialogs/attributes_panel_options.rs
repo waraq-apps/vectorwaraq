@@ -2,12 +2,12 @@
 //!
 //! Field: `count` (1–30). OK runs `ui.attributesPanelOptions` with it (kept with the UI state).
 
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog};
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog};
 use serde_json::{Value, json};
-use vectorcraft_engine::cmd::RECENT_URLS;
+use vectorwaraq_engine::cmd::RECENT_URLS;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::dialogs::host::open_held;
 use crate::panels::attributes::{DEFAULT_RECENT_URLS, side_name};
 
@@ -16,7 +16,7 @@ pub const KEY: &str = "attributesPanelOptions";
 
 /// `ui.attributesPanelOptions` without options: open the dialog on the panel's options. OK runs
 /// the command, and a count it refuses keeps the dialog open with the reason.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     let ctx = app.ui_ctx.clone().ok_or("no window")?;
     let mut fields = DialogFields::new();
     fields.set("count", app.ui.attributes_panel.shown() as f64);
@@ -38,11 +38,11 @@ pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
 mod tests {
     use super::*;
     use crate::tests::panel_harness::Panel;
-    use craft::ui::dialog::dialog_id;
-    use vectorcraft_engine::Session;
+    use waraq::ui::dialog::dialog_id;
+    use vectorwaraq_engine::Session;
 
     /// The window's dialogs run and the held answers drain, as in the app's frame.
-    fn frame(app: &mut VectorcraftApp, ui: &mut egui::Ui) {
+    fn frame(app: &mut VectorwaraqApp, ui: &mut egui::Ui) {
         app.ui_ctx = Some(ui.ctx().clone());
         if let Some(dialogs) = app.dialogs() {
             dialogs.with(|host| host.run(ui));
@@ -54,7 +54,7 @@ mod tests {
     /// and a count the command refuses is refused, leaving the dialog open and the count as it was.
     #[test]
     fn panel_options_set_the_recent_url_count() {
-        let mut panel = Panel::new(VectorcraftApp::new(Session::new(), Default::default()), frame);
+        let mut panel = Panel::new(VectorwaraqApp::new(Session::new(), Default::default()), frame);
         panel.frame();
         let (id, ctx) = (dialog_id(KEY), panel.ctx().clone());
         let count = |panel: &Panel| panel.app().ui.attributes_panel.recent_urls;

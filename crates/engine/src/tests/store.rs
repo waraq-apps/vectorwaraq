@@ -2,13 +2,13 @@
 //! finds; damaged or oversized files are skipped, never fatal.
 
 use serde_json::{Value, json};
-use vectorcraft_color::cms;
+use vectorwaraq_color::cms;
 
 use crate::Session;
 use crate::store::{MAX_PRESET_FILE, file_stem, holds};
 
-fn fresh_dir(tag: &str) -> vectorcraft_testkit::TempDir {
-    vectorcraft_testkit::TempDir::new(&format!("store-{tag}"))
+fn fresh_dir(tag: &str) -> vectorwaraq_testkit::TempDir {
+    vectorwaraq_testkit::TempDir::new(&format!("store-{tag}"))
 }
 
 fn saved_names(s: &mut Session) -> Vec<String> {
@@ -165,7 +165,7 @@ fn a_plain_capped_read_refuses_a_link_and_reads_a_plain_file() {
     let root = fresh_dir("plain-read");
     let target = root.join("target.bin");
     std::fs::write(&target, b"outside").unwrap();
-    let link = root.join("profile.vectorcraft");
+    let link = root.join("profile.vectorwaraq");
     std::os::unix::fs::symlink(&target, &link).unwrap();
     assert_eq!(read_capped_plain(&link, 100), Err(NOT_PLAIN.to_string()));
     let folder = root.join("folder");
@@ -255,7 +255,7 @@ fn stored_profiles_register_again_and_removing_one_removes_its_copy() {
 
     // A profile loaded from elsewhere is copied in, whatever the file is called.
     let other = "StoreRGB-2";
-    let loose_dir = vectorcraft_testkit::TempDir::new("store-loose");
+    let loose_dir = vectorwaraq_testkit::TempDir::new("store-loose");
     let loose = loose_dir.join("whatever.icm");
     std::fs::write(&loose, icc_named(other)).unwrap();
     let r = s.execute("color.loadProfile", &json!({"path": loose.to_str().unwrap()})).unwrap();

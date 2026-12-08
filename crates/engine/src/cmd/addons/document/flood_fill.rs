@@ -4,9 +4,9 @@
 //! (`artboard.setProps {color}`), which is a property of the artboard.
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, LiveShape, Node, NodeKind};
-use vectorcraft_geom::{Affine, FillRule};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, LiveShape, Node, NodeKind};
+use vectorwaraq_geom::{Affine, FillRule};
 
 use super::super::super::layer::make_layer;
 use super::super::super::newart::NewArt;

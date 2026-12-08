@@ -702,7 +702,7 @@ fn capture_rejects_bad_options_and_names() {
 fn capture_refuses_a_hard_link_to_an_open_document() {
     let base = folder("hard-link");
     let (mut s, dir) = capture_doc(&base);
-    let source = dir.join("source.vectorcraft");
+    let source = dir.join("source.vectorwaraq");
     std::fs::write(&source, b"kept").unwrap();
     let alias = dir.join("alias.png");
     if std::fs::hard_link(&source, &alias).is_err() {
@@ -741,7 +741,7 @@ fn capture_refuses_a_file_with_other_hard_links() {
 fn capture_refuses_a_destination_linked_to_an_open_document_during_the_export() {
     let base = folder("rebind");
     let (mut s, dir) = capture_doc(&base);
-    let source = dir.join("source.vectorcraft");
+    let source = dir.join("source.vectorwaraq");
     std::fs::write(&source, b"kept").unwrap();
     s.active_mut().unwrap().path = Some(source.to_string_lossy().into_owned());
     let target = dir.join("late.png");
@@ -792,12 +792,12 @@ fn capture_refuses_a_destination_that_is_not_utf8() {
 fn capture_to_a_missing_links_name_in_the_other_normalization_form_writes_nothing() {
     let base = folder("missing-nfd");
     let (mut s, dir) = capture_doc(&base);
-    s.active_mut().unwrap().path = Some(dir.join("doc.vectorcraft").to_string_lossy().into_owned());
+    s.active_mut().unwrap().path = Some(dir.join("doc.vectorwaraq").to_string_lossy().into_owned());
     // The link's name is composed (NFC); the capture names it decomposed (NFD).
     place_linked(
         &mut s,
         "cafe",
-        vectorcraft_doc::LinkInfo { path: "caf\u{e9}.png".into(), relative: Some("caf\u{e9}.png".into()), ..Default::default() },
+        vectorwaraq_doc::LinkInfo { path: "caf\u{e9}.png".into(), relative: Some("caf\u{e9}.png".into()), ..Default::default() },
     );
     let nfd = dir.join("cafe\u{301}.png");
     let e = file_failure(&mut s, &base, &format!("Folder.userData; app.activeDocument.imageCapture(new File({}), [0, 300, 50, 250]);", quoted(&nfd)));
@@ -826,17 +826,17 @@ fn capture_denied_or_source_path_writes_nothing() {
     std::fs::write(&linked, b"kept").unwrap();
     s.edit("Place", |d, _| {
         let id = d.alloc_id();
-        let link = Some(vectorcraft_doc::LinkInfo { path: "linked.png".into(), relative: Some("linked.png".into()), ..Default::default() });
-        let im = vectorcraft_doc::ImageObject {
+        let link = Some(vectorwaraq_doc::LinkInfo { path: "linked.png".into(), relative: Some("linked.png".into()), ..Default::default() });
+        let im = vectorwaraq_doc::ImageObject {
             key: "pic".into(),
             width: 1,
             height: 1,
-            xf: vectorcraft_geom::Affine::IDENTITY,
+            xf: vectorwaraq_geom::Affine::IDENTITY,
             link,
             placement: Default::default(),
             pixels: None,
         };
-        d.insert(d.default_layer(), 0, vectorcraft_doc::Node::new(id, NodeKind::Image(Box::new(im))))?;
+        d.insert(d.default_layer(), 0, vectorwaraq_doc::Node::new(id, NodeKind::Image(Box::new(im))))?;
         Ok(())
     })
     .unwrap();
@@ -849,18 +849,18 @@ fn capture_denied_or_source_path_writes_nothing() {
     std::fs::write(&in_symbol, b"kept").unwrap();
     s.edit("Symbol", |d, _| {
         let id = d.alloc_id();
-        let link = Some(vectorcraft_doc::LinkInfo { path: in_symbol.to_string_lossy().into_owned(), ..Default::default() });
-        let im = vectorcraft_doc::ImageObject {
+        let link = Some(vectorwaraq_doc::LinkInfo { path: in_symbol.to_string_lossy().into_owned(), ..Default::default() });
+        let im = vectorwaraq_doc::ImageObject {
             key: "symbol-pic".into(),
             width: 1,
             height: 1,
-            xf: vectorcraft_geom::Affine::IDENTITY,
+            xf: vectorwaraq_geom::Affine::IDENTITY,
             link,
             placement: Default::default(),
             pixels: None,
         };
-        let art = vectorcraft_doc::Node::new(id, NodeKind::Image(Box::new(im)));
-        d.symbols.push(vectorcraft_doc::Symbol { name: "Mark".into(), art: std::sync::Arc::new(art), dynamic: false });
+        let art = vectorwaraq_doc::Node::new(id, NodeKind::Image(Box::new(im)));
+        d.symbols.push(vectorwaraq_doc::Symbol { name: "Mark".into(), art: std::sync::Arc::new(art), dynamic: false });
         Ok(())
     })
     .unwrap();
@@ -878,21 +878,21 @@ fn capture_denied_or_source_path_writes_nothing() {
 fn capture_to_a_missing_links_path_writes_nothing() {
     let base = folder("missing-link");
     let (mut s, dir) = capture_doc(&base);
-    s.active_mut().unwrap().path = Some(dir.join("doc.vectorcraft").to_string_lossy().into_owned());
+    s.active_mut().unwrap().path = Some(dir.join("doc.vectorwaraq").to_string_lossy().into_owned());
     // An image linked by a path next to the document whose file is not there.
     s.edit("Place", |d, _| {
         let id = d.alloc_id();
-        let link = Some(vectorcraft_doc::LinkInfo { path: "gone.png".into(), relative: Some("gone.png".into()), ..Default::default() });
-        let im = vectorcraft_doc::ImageObject {
+        let link = Some(vectorwaraq_doc::LinkInfo { path: "gone.png".into(), relative: Some("gone.png".into()), ..Default::default() });
+        let im = vectorwaraq_doc::ImageObject {
             key: "gone".into(),
             width: 1,
             height: 1,
-            xf: vectorcraft_geom::Affine::IDENTITY,
+            xf: vectorwaraq_geom::Affine::IDENTITY,
             link,
             placement: Default::default(),
             pixels: None,
         };
-        d.insert(d.default_layer(), 0, vectorcraft_doc::Node::new(id, NodeKind::Image(Box::new(im))))?;
+        d.insert(d.default_layer(), 0, vectorwaraq_doc::Node::new(id, NodeKind::Image(Box::new(im))))?;
         Ok(())
     })
     .unwrap();
@@ -920,17 +920,17 @@ fn capture_to_a_missing_links_path_writes_nothing() {
         std::fs::hard_link(sub.join("probe.txt"), sub.join("PROBE.TXT")).unwrap();
         s.edit("Place", |d, _| {
             let id = d.alloc_id();
-            let link = Some(vectorcraft_doc::LinkInfo { path: "sub/gone.png".into(), relative: Some("sub/gone.png".into()), ..Default::default() });
-            let im = vectorcraft_doc::ImageObject {
+            let link = Some(vectorwaraq_doc::LinkInfo { path: "sub/gone.png".into(), relative: Some("sub/gone.png".into()), ..Default::default() });
+            let im = vectorwaraq_doc::ImageObject {
                 key: "sub-gone".into(),
                 width: 1,
                 height: 1,
-                xf: vectorcraft_geom::Affine::IDENTITY,
+                xf: vectorwaraq_geom::Affine::IDENTITY,
                 link,
                 placement: Default::default(),
                 pixels: None,
             };
-            d.insert(d.default_layer(), 0, vectorcraft_doc::Node::new(id, NodeKind::Image(Box::new(im))))?;
+            d.insert(d.default_layer(), 0, vectorwaraq_doc::Node::new(id, NodeKind::Image(Box::new(im))))?;
             Ok(())
         })
         .unwrap();
@@ -942,19 +942,19 @@ fn capture_to_a_missing_links_path_writes_nothing() {
 }
 
 /// Places a linked image of the key `key` with `link` on the active document's default layer.
-fn place_linked(s: &mut Session, key: &str, link: vectorcraft_doc::LinkInfo) {
+fn place_linked(s: &mut Session, key: &str, link: vectorwaraq_doc::LinkInfo) {
     s.edit("Place", |d, _| {
         let id = d.alloc_id();
-        let im = vectorcraft_doc::ImageObject {
+        let im = vectorwaraq_doc::ImageObject {
             key: key.into(),
             width: 1,
             height: 1,
-            xf: vectorcraft_geom::Affine::IDENTITY,
+            xf: vectorwaraq_geom::Affine::IDENTITY,
             link: Some(link),
             placement: Default::default(),
             pixels: None,
         };
-        d.insert(d.default_layer(), 0, vectorcraft_doc::Node::new(id, NodeKind::Image(Box::new(im))))?;
+        d.insert(d.default_layer(), 0, vectorwaraq_doc::Node::new(id, NodeKind::Image(Box::new(im))))?;
         Ok(())
     })
     .unwrap();
@@ -970,7 +970,7 @@ fn capture_to_a_templates_relative_link_writes_nothing() {
     st.path = None;
     st.links_from = Some(dir.join("t.vctemplate").to_string_lossy().into_owned());
     let stale = base.join("outside/gone/pic.png").to_string_lossy().into_owned();
-    place_linked(&mut s, "pic", vectorcraft_doc::LinkInfo { path: stale, relative: Some("pic.png".into()), ..Default::default() });
+    place_linked(&mut s, "pic", vectorwaraq_doc::LinkInfo { path: stale, relative: Some("pic.png".into()), ..Default::default() });
     let target = dir.join("pic.png");
     let e = file_failure(&mut s, &base, &format!("app.activeDocument.imageCapture(new File({}), [0, 300, 50, 250]);", quoted(&target)));
     assert!(e.contains("cannot write over an open document"), "{e}");
@@ -984,10 +984,10 @@ fn capture_to_a_templates_relative_link_writes_nothing() {
 fn capture_over_either_relative_path_of_one_linked_content_writes_nothing() {
     let base = folder("two-relatives");
     let (mut s, dir) = capture_doc(&base);
-    s.active_mut().unwrap().path = Some(dir.join("doc.vectorcraft").to_string_lossy().into_owned());
+    s.active_mut().unwrap().path = Some(dir.join("doc.vectorwaraq").to_string_lossy().into_owned());
     let stale = base.join("outside/gone/pic.png").to_string_lossy().into_owned();
     for relative in ["a.png", "b.png"] {
-        place_linked(&mut s, "pic", vectorcraft_doc::LinkInfo { path: stale.clone(), relative: Some(relative.into()), ..Default::default() });
+        place_linked(&mut s, "pic", vectorwaraq_doc::LinkInfo { path: stale.clone(), relative: Some(relative.into()), ..Default::default() });
     }
     for name in ["a.png", "b.png"] {
         let target = dir.join(name);
@@ -1002,23 +1002,23 @@ fn capture_over_either_relative_path_of_one_linked_content_writes_nothing() {
 /// path finds, so a capture over one of those is refused.
 #[test]
 fn capture_over_a_plate_beside_a_found_dcs_file_writes_nothing() {
-    use vectorcraft_doc::separated::{InkPlate, PlateFile, Separated};
+    use vectorwaraq_doc::separated::{InkPlate, PlateFile, Separated};
     let base = folder("dcs-plate");
     let (mut s, dir) = capture_doc(&base);
-    s.active_mut().unwrap().path = Some(dir.join("doc.vectorcraft").to_string_lossy().into_owned());
+    s.active_mut().unwrap().path = Some(dir.join("doc.vectorwaraq").to_string_lossy().into_owned());
     std::fs::write(dir.join("main.eps"), b"main").unwrap();
     let plate = dir.join("cyan.png");
     std::fs::write(&plate, b"kept").unwrap();
     let separated = Separated::new(1, 1, vec![InkPlate { name: "Cyan".into(), cmyk: [1.0, 0.0, 0.0, 0.0], data: vec![255] }]).unwrap();
     let files = [PlateFile { name: "cyan.png".into(), size: 4, modified: 0 }];
-    let blob = vectorcraft_doc::ImageBlob::separated_tiff(&separated, None, &files).unwrap();
+    let blob = vectorwaraq_doc::ImageBlob::separated_tiff(&separated, None, &files).unwrap();
     s.edit("Blob", |d, _| {
         d.images.insert("dcs".into(), blob);
         Ok(())
     })
     .unwrap();
     let stale = base.join("outside/gone/main.eps").to_string_lossy().into_owned();
-    place_linked(&mut s, "dcs", vectorcraft_doc::LinkInfo { path: stale, relative: Some("main.eps".into()), ..Default::default() });
+    place_linked(&mut s, "dcs", vectorwaraq_doc::LinkInfo { path: stale, relative: Some("main.eps".into()), ..Default::default() });
     let e = file_failure(&mut s, &base, &format!("app.activeDocument.imageCapture(new File({}), [0, 300, 50, 250]);", quoted(&plate)));
     assert!(e.contains("cannot write over an open document"), "{e}");
     assert_eq!(std::fs::read(&plate).unwrap(), b"kept");

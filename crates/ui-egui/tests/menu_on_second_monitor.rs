@@ -4,13 +4,13 @@
 
 use std::sync::{Arc, Mutex};
 
-use craft::behavior::{Monitor, MonitorKey};
-use craft::ui::testing::windows::FakeSystem;
+use waraq::behavior::{Monitor, MonitorKey};
+use waraq::ui::testing::windows::FakeSystem;
 use egui::accesskit::Role;
 use egui::{Event, Pos2, RawInput, Rect, pos2, vec2};
 use serde_json::json;
-use vectorcraft_engine::Session;
-use vectorcraft_ui_egui::{VectorcraftApp, i18n};
+use vectorwaraq_engine::Session;
+use vectorwaraq_ui_egui::{VectorwaraqApp, i18n};
 
 // Integration tests link the production global shortcut mirror; each App owns it until its case ends.
 static INPUT: Mutex<()> = Mutex::new(());
@@ -28,7 +28,7 @@ fn monitors(scale: f32) -> Vec<Monitor> {
 }
 
 struct Scene {
-    app: VectorcraftApp,
+    app: VectorwaraqApp,
     ctx: egui::Context,
     time: f64,
     scale: f32,
@@ -36,14 +36,14 @@ struct Scene {
 
 impl Scene {
     fn new(scale: f32) -> Self {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
         let system = FakeSystem::new();
         system.set_monitors(monitors(scale));
-        let spec = craft::ui::InstallSpec::new(craft::host::target::ShellInfo::default(), Arc::new(system));
-        craft::ui::shell::embed::install(&ctx, spec, &vectorcraft_ui_egui::ui_fonts()).unwrap();
+        let spec = waraq::ui::InstallSpec::new(waraq::host::target::ShellInfo::default(), Arc::new(system));
+        waraq::ui::shell::embed::install(&ctx, spec, &vectorwaraq_ui_egui::ui_fonts()).unwrap();
         Self { app, ctx, time: 0.0, scale }
     }
 
@@ -59,9 +59,9 @@ impl Scene {
         viewport.monitor_size = Some(vec2(1920.0, 1200.0) / self.scale);
         viewport.inner_rect = Some(Rect::from_min_size(points(WINDOW_AT_PX), size));
         viewport.outer_rect = Some(Rect::from_min_size(points(WINDOW_AT_PX) - vec2(0.0, 44.0 / self.scale), size + vec2(0.0, 44.0 / self.scale)));
-        craft::ui::shell::embed::before_input(&self.ctx, |out| self.app.frame_input(out));
+        waraq::ui::shell::embed::before_input(&self.ctx, |out| self.app.frame_input(out));
         let mut out = self.ctx.run_ui(raw, |ui| self.app.ui(ui));
-        let _ = self.app.frame_input(craft::ui::runtime::frame::take_output(&self.ctx));
+        let _ = self.app.frame_input(waraq::ui::runtime::frame::take_output(&self.ctx));
         out.textures_delta.clear();
         let update = out.platform_output.accesskit_update.take().unwrap();
         update

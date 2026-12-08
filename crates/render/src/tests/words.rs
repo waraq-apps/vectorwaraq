@@ -4,10 +4,10 @@
 
 use std::cell::Cell;
 
-use vectorcraft_color::{BlendMode as Blend, Color, Paint};
-use vectorcraft_doc::pattern::pattern_paint;
-use vectorcraft_doc::{Appearance, ColorMode, Node, PatternDef};
-use vectorcraft_geom::shapes;
+use vectorwaraq_color::{BlendMode as Blend, Color, Paint};
+use vectorwaraq_doc::pattern::pattern_paint;
+use vectorwaraq_doc::{Appearance, ColorMode, Node, PatternDef};
+use vectorwaraq_geom::shapes;
 
 use crate::group::FINISHED;
 use crate::*;

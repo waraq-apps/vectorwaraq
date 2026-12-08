@@ -1,6 +1,6 @@
-use vectorcraft_color::BlendMode;
-use vectorcraft_doc::swatches::walk_with_masks;
-use vectorcraft_geom::Shape;
+use vectorwaraq_color::BlendMode;
+use vectorwaraq_doc::swatches::walk_with_masks;
+use vectorwaraq_geom::Shape;
 
 use super::axis::radar_axis;
 use super::generate::is_dark;
@@ -87,7 +87,7 @@ struct SeriesRef {
 
 /// How many series groups `spec`'s graph has: a group whose index is past it (the index comes from the file) is not one.
 fn series_count(spec: &GraphSpec) -> usize {
-    spec.rows.iter().map(Vec::len).max().unwrap_or(0).clamp(1, vectorcraft_doc::MAX_GRAPH_SERIES)
+    spec.rows.iter().map(Vec::len).max().unwrap_or(0).clamp(1, vectorwaraq_doc::MAX_GRAPH_SERIES)
 }
 
 /// Every node in a graph's series groups (the groups too), found in one pass over the document.
@@ -226,7 +226,7 @@ pub(crate) fn is_design_art(doc: &Document, id: NodeId) -> bool {
 /// With no such row: no paint.
 pub(crate) fn shown_paint(node: &Node, fill: bool) -> (Paint, f64) {
     match node.appearance.items.iter().rev().find(|it| it.is_fill() == fill && it.visible()) {
-        Some(vectorcraft_doc::AppearanceItem::Stroke(st)) if !st.paint.is_none() => (st.paint.clone(), st.width),
+        Some(vectorwaraq_doc::AppearanceItem::Stroke(st)) if !st.paint.is_none() => (st.paint.clone(), st.width),
         Some(it) => (it.paint().clone(), 0.0),
         None => (Paint::None, 0.0),
     }
@@ -268,7 +268,7 @@ pub(crate) fn capture_series_top_paints(doc: &mut Document, edited: &[(NodeId, b
 /// in different places (its index counts pairs of columns), and a radar series two categories with a value plotted away
 /// from the center.
 fn series_draws_bands(g: &GraphSpec, i: usize) -> bool {
-    let series = g.rows.iter().map(Vec::len).max().unwrap_or(0).clamp(1, vectorcraft_doc::MAX_GRAPH_SERIES);
+    let series = g.rows.iter().map(Vec::len).max().unwrap_or(0).clamp(1, vectorwaraq_doc::MAX_GRAPH_SERIES);
     if !g.connect_points || !filled_lines_on(g, series) {
         return false;
     }
@@ -291,7 +291,7 @@ fn series_draws_bands(g: &GraphSpec, i: usize) -> bool {
 
 /// Each graph's stored series paints before an edit's first capture into it. A later capture can put back what an earlier
 /// one changed, so an edit compares what it leaves with these ([`settle_series_paints`]).
-type SeriesPaintsBefore = HashMap<NodeId, Vec<vectorcraft_doc::SeriesPaint>>;
+type SeriesPaintsBefore = HashMap<NodeId, Vec<vectorwaraq_doc::SeriesPaint>>;
 
 /// What an edit gave the characters of graph label `id`, applied to a character style ([`capture_label_text`]).
 pub(crate) type LabelTextChange<'a> = &'a dyn Fn(NodeId, &mut CharStyle);
@@ -302,7 +302,7 @@ fn settle_series_paints(doc: &mut Document, before: SeriesPaintsBefore) -> bool 
     let mut changed = false;
     for (graph, was) in before {
         let Some(spec) = doc.node_mut(graph).and_then(|n| n.extras_if_any().and_then(|e| e.graph.as_deref_mut())) else { continue };
-        let empty = vectorcraft_doc::SeriesPaint::default();
+        let empty = vectorwaraq_doc::SeriesPaint::default();
         if spec.series_paints.get(was.len()..).is_some_and(|added| added.iter().all(|slot| *slot == empty)) {
             spec.series_paints.truncate(was.len());
         }
@@ -312,12 +312,12 @@ fn settle_series_paints(doc: &mut Document, before: SeriesPaintsBefore) -> bool 
 }
 
 /// The box a series keeps a gradient relative to: (0, 0)–(1, 1), as graphic styles keep theirs.
-const UNIT_BOX: Rect = vectorcraft_doc::GraphicStyle::UNIT_BOX;
+const UNIT_BOX: Rect = vectorwaraq_doc::GraphicStyle::UNIT_BOX;
 
 /// The gradient `slot` keeps for its fill (`fill`) or stroke as the graph draws it on box `on`: one kept relative to the
 /// unit box placed on `on`, also when `on` has no width or no height, and one kept in document coordinates as it is kept.
 /// None when the slot keeps no gradient, or keeps one relative to the unit box and there is no box.
-fn kept_on(slot: &vectorcraft_doc::SeriesPaint, fill: bool, on: Option<Rect>) -> Option<Paint> {
+fn kept_on(slot: &vectorwaraq_doc::SeriesPaint, fill: bool, on: Option<Rect>) -> Option<Paint> {
     let (kept, unit) = if fill { (&slot.fill, slot.fill_unit_box) } else { (&slot.stroke, slot.stroke_unit_box) };
     let Some(Paint::Gradient(g)) = kept else { return None };
     if !unit {
@@ -333,7 +333,7 @@ fn kept_on(slot: &vectorcraft_doc::SeriesPaint, fill: bool, on: Option<Rect>) ->
 /// rounding a move or a placement on another box leaves).
 fn same_paint_placed(a: &Paint, b: &Paint) -> bool {
     let (Paint::Gradient(a), Paint::Gradient(b)) = (a, b) else { return a == b };
-    let near = |p: vectorcraft_geom::Point, q: vectorcraft_geom::Point| (p - q).hypot() <= 1e-6;
+    let near = |p: vectorwaraq_geom::Point, q: vectorwaraq_geom::Point| (p - q).hypot() <= 1e-6;
     let mut a = (**a).clone();
     match (&mut a.geom, &b.geom) {
         (Some(ag), Some(bg)) => {
@@ -368,7 +368,7 @@ fn same_paint_placed(a: &Paint, b: &Paint) -> bool {
 /// by half the weight for a stroke. The box can have no width or no height.
 fn paint_box(node: &Node, width: Option<f64>) -> Option<Rect> {
     let b = node.geometric_bounds()?;
-    Some(width.map_or(b, |w| vectorcraft_doc::appearance::stroke_paint_bounds(b, w)))
+    Some(width.map_or(b, |w| vectorwaraq_doc::appearance::stroke_paint_bounds(b, w)))
 }
 
 /// `paint` as a series keeps it: a gradient placed on `from` (the edited mark's [`paint_box`]) is moved to the same place
@@ -438,7 +438,7 @@ fn store_series_paints(doc: &mut Document, captures: Vec<Capture>) -> bool {
         before.entry(graph).or_insert_with(|| spec.series_paints.clone());
         // `index` is below the graph's series count (`series_members`).
         if spec.series_paints.len() <= index {
-            spec.series_paints.resize(index + 1, vectorcraft_doc::SeriesPaint::default());
+            spec.series_paints.resize(index + 1, vectorwaraq_doc::SeriesPaint::default());
         }
         let Some(slot) = spec.series_paints.get_mut(index) else { continue };
         // A mark that shows the kept gradient as it was drawn leaves the kept gradient as it is.
@@ -477,8 +477,8 @@ pub(crate) fn capture_series_opacity(doc: &mut Document, edited: &[(NodeId, bool
             let r = members.get(id).filter(|r| doc.parent_of(*id) == Some(r.group))?;
             let node = doc.node(*id).filter(|n| matches!(n.kind, NodeKind::Path { .. }))?;
             let row = node.appearance.items.iter().rev().find(|it| it.is_fill() == *fill && it.visible());
-            let opacity = row.map_or(1.0, vectorcraft_doc::AppearanceItem::opacity);
-            let blend = row.map_or(BlendMode::Normal, vectorcraft_doc::AppearanceItem::blend);
+            let opacity = row.map_or(1.0, vectorwaraq_doc::AppearanceItem::opacity);
+            let blend = row.map_or(BlendMode::Normal, vectorwaraq_doc::AppearanceItem::blend);
             Some((r.graph, r.index, *fill, (opacity < 1.0).then_some(opacity), (blend != BlendMode::Normal).then_some(blend)))
         })
         .collect();
@@ -492,7 +492,7 @@ pub(crate) fn capture_series_opacity(doc: &mut Document, edited: &[(NodeId, bool
         before.entry(graph).or_insert_with(|| spec.series_paints.clone());
         // `index` is below the graph's series count (`series_members`).
         if spec.series_paints.len() <= index {
-            spec.series_paints.resize(index + 1, vectorcraft_doc::SeriesPaint::default());
+            spec.series_paints.resize(index + 1, vectorwaraq_doc::SeriesPaint::default());
         }
         let Some(slot) = spec.series_paints.get_mut(index) else { continue };
         if fill {
@@ -519,7 +519,7 @@ pub(crate) fn capture_series_object_opacity(doc: &mut Document, edited: &[NodeId
         before.entry(graph).or_insert_with(|| spec.series_paints.clone());
         // `index` is below the graph's series count (`series_members`).
         if spec.series_paints.len() <= index {
-            spec.series_paints.resize(index + 1, vectorcraft_doc::SeriesPaint::default());
+            spec.series_paints.resize(index + 1, vectorwaraq_doc::SeriesPaint::default());
         }
         let Some(slot) = spec.series_paints.get_mut(index) else { continue };
         if group {
@@ -572,7 +572,7 @@ struct ObjectOpacity {
     opacity: Option<f32>,
     blend: Option<BlendMode>,
     isolate: bool,
-    knockout: Option<vectorcraft_doc::Knockout>,
+    knockout: Option<vectorwaraq_doc::Knockout>,
     knockout_shape: bool,
 }
 
@@ -613,7 +613,7 @@ fn object_opacity_captures(doc: &Document, edited: &[NodeId]) -> Vec<(NodeId, us
             };
             if group {
                 look.isolate = node.isolate;
-                look.knockout = (node.knockout != vectorcraft_doc::Knockout::Neutral).then_some(node.knockout);
+                look.knockout = (node.knockout != vectorwaraq_doc::Knockout::Neutral).then_some(node.knockout);
                 look.knockout_shape = node.knockout_shape;
             }
             Some((r.graph, r.index, group, look))
@@ -744,7 +744,7 @@ fn own_labels(n: &Node, g: &GraphSpec) -> Vec<(NodeId, Role)> {
 /// sets it. Every other object in the graph goes to `other`. The rest of the graph's art, and what its labels say, stay
 /// as they are.
 pub(crate) fn plain_labels(n: &mut Node, other: &dyn Fn(&mut Node)) {
-    fn plain(l: &mut vectorcraft_doc::LabelStyles) {
+    fn plain(l: &mut vectorwaraq_doc::LabelStyles) {
         (l.values, l.categories, l.legend) = (None, None, None);
         (l.values_para, l.categories_para, l.legend_para) = (None, None, None);
         l.legend_fill_set = false;
@@ -769,10 +769,10 @@ pub(crate) fn plain_labels(n: &mut Node, other: &dyn Fn(&mut Node)) {
     fn visit(c: &mut Node, p: &Plain) {
         let role = p.roles.get(&c.id).copied();
         if let (Some(role), NodeKind::Text(t)) = (role, &mut c.kind) {
-            let plain = vectorcraft_doc::LabelStyles::default();
+            let plain = vectorwaraq_doc::LabelStyles::default();
             let justify = t.para_at(0).justify;
             let text = t.plain_text();
-            t.runs = vec![vectorcraft_doc::TextRun { text, style: label_style(&plain, role), inline: None }];
+            t.runs = vec![vectorwaraq_doc::TextRun { text, style: label_style(&plain, role), inline: None }];
             let mut para = label_para(&plain, role);
             para.justify = justify;
             t.set_all_paras(para);
@@ -904,8 +904,8 @@ fn legend_in(children: &[Arc<Node>]) -> Vec<&Node> {
 /// A pie wedge: its series, its outline and whether the fill it shows is dark.
 struct Wedge {
     series: u32,
-    bounds: vectorcraft_geom::Rect,
-    path: vectorcraft_geom::BezPath,
+    bounds: vectorwaraq_geom::Rect,
+    path: vectorwaraq_geom::BezPath,
     dark: bool,
 }
 
@@ -948,7 +948,7 @@ fn series_by_label(g: &GraphSpec) -> HashMap<String, Vec<u32>> {
 /// all the wedges. `None` when a wedge or a label has no counterpart of its own, or a wedge out of its place in paint
 /// order has several (art or labels added, removed, edited or restyled since the pie was drawn).
 fn redrawn_on_dark(n: &Node, g: &GraphSpec) -> Option<HashMap<NodeId, bool>> {
-    use vectorcraft_geom::kurbo::ParamCurveNearest;
+    use vectorwaraq_geom::kurbo::ParamCurveNearest;
     // Each series name that shows a label is drawn with a mark and its index after it, which moves no line, so each
     // redrawn label tells its series.
     const MARK: char = '\u{1f}';
@@ -971,9 +971,9 @@ fn redrawn_on_dark(n: &Node, g: &GraphSpec) -> Option<HashMap<NodeId, bool>> {
     // Places are measured in the bounds of all the wedges, since the pie may have been moved or resized since it was drawn.
     let frame = |ws: &[Wedge]| ws.iter().map(|w| w.bounds).reduce(|a, b| a.union(b));
     let (Some(was), Some(is)) = (frame(&wedges), frame(&now)) else { return None };
-    let at = |f: vectorcraft_geom::Rect, p: vectorcraft_geom::Point| ((p.x - f.x0) / f.width().max(1e-9), (p.y - f.y0) / f.height().max(1e-9));
-    let corners = |f: vectorcraft_geom::Rect, w: &Wedge| {
-        let (a, b) = (at(f, vectorcraft_geom::Point::new(w.bounds.x0, w.bounds.y0)), at(f, vectorcraft_geom::Point::new(w.bounds.x1, w.bounds.y1)));
+    let at = |f: vectorwaraq_geom::Rect, p: vectorwaraq_geom::Point| ((p.x - f.x0) / f.width().max(1e-9), (p.y - f.y0) / f.height().max(1e-9));
+    let corners = |f: vectorwaraq_geom::Rect, w: &Wedge| {
+        let (a, b) = (at(f, vectorwaraq_geom::Point::new(w.bounds.x0, w.bounds.y0)), at(f, vectorwaraq_geom::Point::new(w.bounds.x1, w.bounds.y1)));
         [a.0, a.1, b.0, b.1]
     };
     // A wedge and a redrawn one are the same wedge when they show the same series with the same bounds. Wedges are
@@ -1018,7 +1018,7 @@ fn redrawn_on_dark(n: &Node, g: &GraphSpec) -> Option<HashMap<NodeId, bool>> {
         labels
             .iter()
             .map(|t| match &t.kind {
-                NodeKind::Text(text) => Some((text.plain_text(), at(f, text.xf * vectorcraft_geom::Point::ORIGIN))),
+                NodeKind::Text(text) => Some((text.plain_text(), at(f, text.xf * vectorwaraq_geom::Point::ORIGIN))),
                 _ => None,
             })
             .collect::<Option<Vec<_>>>()
@@ -1077,14 +1077,14 @@ fn redrawn_on_dark(n: &Node, g: &GraphSpec) -> Option<HashMap<NodeId, bool>> {
         }
         let NodeKind::Text(text) = &r.kind else { return None };
         let middle = name.split(['|', '\n']).count().saturating_sub(1) as f64 * ls * 1.2 / 2.0;
-        let point = text.xf * vectorcraft_geom::Point::new(0.0, middle - ls * 0.35);
+        let point = text.xf * vectorwaraq_geom::Point::new(0.0, middle - ls * 0.35);
         let named = by_series.get(&s)?;
         if budget < named.len() {
             return None;
         }
         budget -= named.len();
         // The nearest wedge, measured exactly only while its bounds are nearer than the nearest one found so far.
-        let to_box = |b: vectorcraft_geom::Rect| {
+        let to_box = |b: vectorwaraq_geom::Rect| {
             let (dx, dy) = ((b.x0 - point.x).max(point.x - b.x1).max(0.0), (b.y0 - point.y).max(point.y - b.y1).max(0.0));
             dx * dx + dy * dy
         };
@@ -1122,7 +1122,7 @@ pub(super) fn legend_on_dark(n: &Node, g: &GraphSpec) -> HashMap<NodeId, bool> {
 /// lines, at the label's origin across. The lines are those of the series name, split at `|` and line breaks, at the
 /// default leading; with kept paragraph attributes, a redraw puts the middle of the first and last baselines there
 /// instead, when each of those lines that holds characters has one baseline and the first and last hold characters.
-fn label_anchor(text: &vectorcraft_doc::TextObject, name: &str, g: &GraphSpec, ls: f64) -> vectorcraft_geom::Point {
+fn label_anchor(text: &vectorwaraq_doc::TextObject, name: &str, g: &GraphSpec, ls: f64) -> vectorwaraq_geom::Point {
     let lines: Vec<&str> = name.split(['|', '\n']).collect();
     let ys: Vec<f64> = text.baselines().map(|(a, _)| a.y).collect();
     let set = lines.iter().filter(|l| !l.is_empty()).count();
@@ -1131,7 +1131,7 @@ fn label_anchor(text: &vectorcraft_doc::TextObject, name: &str, g: &GraphSpec, l
         (Some(first), Some(last)) if g.label_styles.legend_para.is_some() && ends_set && ys.len() == set => (first + last) / 2.0,
         _ => lines.len().saturating_sub(1) as f64 * ls * 1.2 / 2.0,
     };
-    text.xf * vectorcraft_geom::Point::new(0.0, middle - ls * 0.35)
+    text.xf * vectorwaraq_geom::Point::new(0.0, middle - ls * 0.35)
 }
 
 /// Most wedges [`wedge_contrast`] measures for one pie's legend labels together.
@@ -1158,7 +1158,7 @@ fn wedge_budget() -> usize {
 
 /// [`legend_on_dark`] for legend labels `legend` of a pie of spec `g` with wedges `wedges`.
 fn wedge_contrast(legend: &[&Node], wedges: &[Wedge], g: &GraphSpec) -> HashMap<NodeId, bool> {
-    use vectorcraft_geom::kurbo::ParamCurveNearest;
+    use vectorwaraq_geom::kurbo::ParamCurveNearest;
     let mut out = HashMap::new();
     if legend.is_empty() {
         return out;
@@ -1214,7 +1214,7 @@ fn wedge_contrast(legend: &[&Node], wedges: &[Wedge], g: &GraphSpec) -> HashMap<
         }
         budget -= named.len();
         // The nearest wedge, measured exactly only while its bounds are nearer than the nearest one found so far.
-        let to_box = |r: vectorcraft_geom::Rect| {
+        let to_box = |r: vectorwaraq_geom::Rect| {
             let (dx, dy) = ((r.x0 - at.x).max(at.x - r.x1).max(0.0), (r.y0 - at.y).max(at.y - r.y1).max(0.0));
             dx * dx + dy * dy
         };
@@ -1240,7 +1240,7 @@ fn wedge_contrast(legend: &[&Node], wedges: &[Wedge], g: &GraphSpec) -> HashMap<
 
 /// Keep the anti-aliasing method `method` given to graph labels `ids` for every label of their kind, as
 /// [`capture_label_styles`] keeps a formatting change. Returns whether a kept method changed.
-pub(crate) fn capture_label_anti_alias(doc: &mut Document, ids: &[NodeId], method: vectorcraft_doc::text::TypeAntiAlias) -> bool {
+pub(crate) fn capture_label_anti_alias(doc: &mut Document, ids: &[NodeId], method: vectorwaraq_doc::text::TypeAntiAlias) -> bool {
     let labels = graph_labels(doc);
     let mut kinds: Vec<(NodeId, Role)> = ids.iter().filter_map(|id| labels.get(id).copied()).collect();
     kinds.sort_by_key(|(g, r)| (g.0, *r as u8));
@@ -1323,7 +1323,7 @@ fn store_label_style(doc: &mut Document, graph: NodeId, role: Role, change: &dyn
 pub(crate) fn capture_label_paragraphs(
     doc: &mut Document,
     ids: &[NodeId],
-    change: &dyn Fn(&mut vectorcraft_doc::ParaStyle) -> Result<()>,
+    change: &dyn Fn(&mut vectorwaraq_doc::ParaStyle) -> Result<()>,
 ) -> Result<bool> {
     let mut changed = false;
     for (graph, role) in label_kinds(doc, ids) {
@@ -1341,17 +1341,17 @@ pub(crate) fn capture_label_paragraphs(
     Ok(changed)
 }
 
-/// The object rows graph label `n` shows ([`vectorcraft_doc::LabelRows`]): the paint, weight, opacity and blend mode of
+/// The object rows graph label `n` shows ([`vectorwaraq_doc::LabelRows`]): the paint, weight, opacity and blend mode of
 /// its topmost visible fill and stroke row, its object opacity and blend mode, and where those rows paint. A placed
 /// gradient is kept without its placement, so it fits each label it lands on. `None`: no visible row, opaque and Normal.
-pub(crate) fn label_rows(n: &Node) -> Option<vectorcraft_doc::LabelRows> {
-    use vectorcraft_doc::AppearanceItem;
+pub(crate) fn label_rows(n: &Node) -> Option<vectorwaraq_doc::LabelRows> {
+    use vectorwaraq_doc::AppearanceItem;
     let items = &n.appearance.items;
     let top = |fill: bool| items.iter().rposition(|it| it.is_fill() == fill && it.visible());
     let opacity = |o: f32| (o != 1.0).then_some(o);
     let blend = |b: BlendMode| (b != BlendMode::Normal).then_some(b);
     let unplaced = crate::cmd::gradient::unplaced;
-    let mut rows = vectorcraft_doc::SeriesPaint { opacity: opacity(n.opacity), blend: blend(n.blend), ..Default::default() };
+    let mut rows = vectorwaraq_doc::SeriesPaint { opacity: opacity(n.opacity), blend: blend(n.blend), ..Default::default() };
     let (fill, stroke) = (top(true), top(false));
     if let Some(f) = fill.and_then(|i| items.get(i)) {
         (rows.fill, rows.fill_opacity, rows.fill_blend) = (Some(unplaced(f.paint())), opacity(f.opacity()), blend(f.blend()));
@@ -1362,12 +1362,12 @@ pub(crate) fn label_rows(n: &Node) -> Option<vectorcraft_doc::LabelRows> {
     }
     let contents = n.appearance.contents_at();
     let below = [fill, stroke].into_iter().flatten().filter(|i| *i < contents).fold(0u8, |k, _| k + 1);
-    let rows = vectorcraft_doc::LabelRows {
+    let rows = vectorwaraq_doc::LabelRows {
         paint: rows,
         below: (below > 0).then_some(below),
         stroke_under: matches!((fill, stroke), (Some(f), Some(s)) if s < f),
     };
-    (rows != vectorcraft_doc::LabelRows::default()).then_some(rows)
+    (rows != vectorwaraq_doc::LabelRows::default()).then_some(rows)
 }
 
 /// The graph and kind of graph line `id`: a path directly in a graph's Axes group. Looked up through its parents, with no
@@ -1419,7 +1419,7 @@ enum Keep {
 }
 
 /// The kinds (true: fill) of the rows in `rows` from the bottom up, each with whether it paints below the characters.
-fn row_places(rows: &vectorcraft_doc::LabelRows) -> Vec<(bool, bool)> {
+fn row_places(rows: &vectorwaraq_doc::LabelRows) -> Vec<(bool, bool)> {
     let order = if rows.stroke_under { [false, true] } else { [true, false] };
     let has = |fill: bool| if fill { rows.paint.fill.is_some() } else { rows.paint.stroke.is_some() };
     let below = usize::from(rows.below.unwrap_or(0));
@@ -1427,8 +1427,8 @@ fn row_places(rows: &vectorcraft_doc::LabelRows) -> Vec<(bool, bool)> {
 }
 
 /// Where the rows paint when the row of kind `taken` (true: fill) comes from `shown` and the row of the other kind from
-/// `kept`, each keeping its place relative to the characters: `below` and `stroke_under` of [`vectorcraft_doc::LabelRows`].
-fn merged_places(kept: &vectorcraft_doc::LabelRows, shown: &vectorcraft_doc::LabelRows, taken: bool) -> (Option<u8>, bool) {
+/// `kept`, each keeping its place relative to the characters: `below` and `stroke_under` of [`vectorwaraq_doc::LabelRows`].
+fn merged_places(kept: &vectorwaraq_doc::LabelRows, shown: &vectorwaraq_doc::LabelRows, taken: bool) -> (Option<u8>, bool) {
     let in_shown = row_places(shown);
     let t = in_shown.iter().copied().find(|p| p.0 == taken);
     let o = row_places(kept).into_iter().find(|p| p.0 != taken);
@@ -1454,7 +1454,7 @@ fn merged_places(kept: &vectorcraft_doc::LabelRows, shown: &vectorcraft_doc::Lab
 }
 
 /// `shown` with the parts of the rows `kept` keeps that `keep` leaves as they are.
-fn keep_rows(kept: vectorcraft_doc::LabelRows, shown: vectorcraft_doc::LabelRows, keep: Keep) -> vectorcraft_doc::LabelRows {
+fn keep_rows(kept: vectorwaraq_doc::LabelRows, shown: vectorwaraq_doc::LabelRows, keep: Keep) -> vectorwaraq_doc::LabelRows {
     match keep {
         Keep::All => shown,
         Keep::Object => {
@@ -1493,7 +1493,7 @@ fn keep_rows(kept: vectorcraft_doc::LabelRows, shown: vectorcraft_doc::LabelRows
 
 /// What lines of kind `line` keep (`slot`) after line `n` shows its rows ([`label_rows`]), of which `keep` says what is
 /// taken from the line: `None` when that is how the graph draws them with no kept rows.
-fn line_rows_after(slot: Option<&vectorcraft_doc::LabelRows>, line: Line, n: &Node, keep: Keep) -> Option<vectorcraft_doc::LabelRows> {
+fn line_rows_after(slot: Option<&vectorwaraq_doc::LabelRows>, line: Line, n: &Node, keep: Keep) -> Option<vectorwaraq_doc::LabelRows> {
     let shown = label_rows(n).unwrap_or_default();
     let rows = keep_rows(slot.cloned().unwrap_or_else(|| line.default_rows()), shown, keep);
     (rows != line.default_rows()).then_some(rows)
@@ -1641,7 +1641,7 @@ pub(crate) fn capture_line_row_writes(doc: &mut Document, written: &[(NodeId, us
 /// Give kept line rows whose stroke an edit painted the painted line's stroke weight (`shown`) when the kind kept no
 /// stroke paint before the edit (`was_unpainted`) and keeps the zero weight a stroke set to None left. A non-zero kept
 /// weight stays, and so do a zero weight kept with a painted stroke and a zero weight the painted line shows.
-fn keep_painted_stroke_weight(rows: &mut vectorcraft_doc::LabelRows, was_unpainted: bool, shown: &vectorcraft_doc::SeriesPaint) {
+fn keep_painted_stroke_weight(rows: &mut vectorwaraq_doc::LabelRows, was_unpainted: bool, shown: &vectorwaraq_doc::SeriesPaint) {
     if was_unpainted
         && !stroke_unpainted(rows)
         && rows.paint.stroke_width.is_some_and(|w| w <= 0.0)
@@ -1652,7 +1652,7 @@ fn keep_painted_stroke_weight(rows: &mut vectorcraft_doc::LabelRows, was_unpaint
 }
 
 /// Do kept line rows keep no stroke paint?
-fn stroke_unpainted(rows: &vectorcraft_doc::LabelRows) -> bool {
+fn stroke_unpainted(rows: &vectorwaraq_doc::LabelRows) -> bool {
     rows.paint.stroke.as_ref().is_none_or(Paint::is_none)
 }
 
@@ -1662,7 +1662,7 @@ pub(crate) fn is_graph_line(doc: &Document, id: NodeId) -> bool {
 }
 
 /// Set each attribute of `rows` that differs between `old` and `new` as `new` has it.
-fn merge_row_edits(rows: &mut vectorcraft_doc::LabelRows, old: &vectorcraft_doc::LabelRows, new: &vectorcraft_doc::LabelRows) {
+fn merge_row_edits(rows: &mut vectorwaraq_doc::LabelRows, old: &vectorwaraq_doc::LabelRows, new: &vectorwaraq_doc::LabelRows) {
     fn take<T: PartialEq + Clone>(kept: &mut T, old: &T, new: &T) {
         if old != new {
             *kept = new.clone();
@@ -1685,7 +1685,7 @@ fn merge_row_edits(rows: &mut vectorcraft_doc::LabelRows, old: &vectorcraft_doc:
 /// Would [`store_line_rows`] with [`Keep::Object`] change what a graph keeps for the lines among `ids`? Reads the
 /// document without copying it.
 fn line_object_opacity_differs(doc: &Document, ids: &[NodeId]) -> bool {
-    let mut kept: Vec<(NodeId, Line, Option<vectorcraft_doc::LabelRows>)> = vec![];
+    let mut kept: Vec<(NodeId, Line, Option<vectorwaraq_doc::LabelRows>)> = vec![];
     for (id, graph, line) in lines_of(doc, ids) {
         let (Some(spec), Some(n)) = (doc.node(graph).and_then(|n| n.extras().graph.as_deref()), doc.node(id)) else { continue };
         let slot = match kept.iter().position(|(g, l, _)| *g == graph && *l == line) {
@@ -1762,25 +1762,25 @@ fn store_label_rows(doc: &mut Document, ids: &[NodeId], keep: Keep) -> bool {
 
 /// What a kind keeps (`slot`) after a label of it shows `rows`, of which `keep` says what is taken from the label.
 fn kept_label_rows(
-    slot: &Option<vectorcraft_doc::LabelRows>,
-    rows: Option<vectorcraft_doc::LabelRows>,
+    slot: &Option<vectorwaraq_doc::LabelRows>,
+    rows: Option<vectorwaraq_doc::LabelRows>,
     keep: Keep,
-) -> Option<vectorcraft_doc::LabelRows> {
+) -> Option<vectorwaraq_doc::LabelRows> {
     if keep == Keep::All {
         return rows;
     }
     let kept = keep_rows(slot.clone().unwrap_or_default(), rows.unwrap_or_default(), keep);
-    (kept != vectorcraft_doc::LabelRows::default()).then_some(kept)
+    (kept != vectorwaraq_doc::LabelRows::default()).then_some(kept)
 }
 
 /// The graph, kind and rows ([`label_rows`]) of the last label of each kind among `ids`.
-fn label_rows_of(doc: &Document, ids: &[NodeId]) -> Vec<(NodeId, Role, Option<vectorcraft_doc::LabelRows>)> {
+fn label_rows_of(doc: &Document, ids: &[NodeId]) -> Vec<(NodeId, Role, Option<vectorwaraq_doc::LabelRows>)> {
     // Graph labels are type: without type among `ids`, the graph's labels are not looked up.
     if !ids.iter().any(|id| doc.node(*id).is_some_and(|n| matches!(n.kind, NodeKind::Text(_)))) {
         return vec![];
     }
     let mut own = HashMap::new();
-    let mut picked: Vec<(NodeId, Role, Option<vectorcraft_doc::LabelRows>)> = vec![];
+    let mut picked: Vec<(NodeId, Role, Option<vectorwaraq_doc::LabelRows>)> = vec![];
     for ((g, role), n) in ids.iter().rev().filter_map(|id| Some((graph_label_of(doc, *id, &mut own)?, doc.node(*id)?))) {
         if !picked.iter().any(|(pg, pr, _)| *pg == g && *pr == role) {
             picked.push((g, role, label_rows(n)));
@@ -1798,7 +1798,7 @@ pub(crate) fn capture_label_text(
     doc: &mut Document,
     ids: &[NodeId],
     change: Option<LabelTextChange>,
-    para: Option<&vectorcraft_doc::ParaStyle>,
+    para: Option<&vectorwaraq_doc::ParaStyle>,
 ) -> Result<bool> {
     if (change.is_none() && para.is_none()) || !ids.iter().any(|id| doc.node(*id).is_some_and(|n| matches!(n.kind, NodeKind::Text(_)))) {
         return Ok(false);
@@ -1875,7 +1875,7 @@ fn run_paint_change(was: &Node, now: &Node, fill: bool) -> Option<(CharStyle, Ve
     let mut style = first_now.clone();
     (style.fill, style.stroke) = (unplaced(&style.fill), unplaced(&style.stroke));
     // Character strokes are drawn in text space, scaled by the type's transform.
-    if let Some(k) = vectorcraft_doc::Scaling::factor(now.xf).filter(|k| k.is_finite() && *k > 1e-12) {
+    if let Some(k) = vectorwaraq_doc::Scaling::factor(now.xf).filter(|k| k.is_finite() && *k > 1e-12) {
         let mut st = style.stroke_layer();
         crate::inspect::scale_layer(&mut st, k);
         style.set_stroke_layer(&st);
@@ -2023,7 +2023,7 @@ pub(super) fn picked_series(s: &Session, p: &Value, id: NodeId, count: usize, cm
 }
 
 /// Select the series groups `indexes` of graph `id` (they are new nodes after a regeneration).
-pub(super) fn reselect_series(d: &Document, sel: &mut vectorcraft_doc::Selection, id: NodeId, indexes: &[u32]) {
+pub(super) fn reselect_series(d: &Document, sel: &mut vectorwaraq_doc::Selection, id: NodeId, indexes: &[u32]) {
     let groups: Vec<NodeId> = d
         .node(id)
         .and_then(Node::children)

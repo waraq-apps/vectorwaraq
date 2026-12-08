@@ -1,9 +1,9 @@
 //! The Quick Pen tool driven through the session, and `path.quickPen`.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{NodeId, NodeKind};
-use vectorcraft_geom::{PathData, Point, SubPath};
-use vectorcraft_tools::{Mods, Overlay, PointerEvent, PointerKind, ToolKey};
+use vectorwaraq_doc::{NodeId, NodeKind};
+use vectorwaraq_geom::{PathData, Point, SubPath};
+use vectorwaraq_tools::{Mods, Overlay, PointerEvent, PointerKind, ToolKey};
 
 use crate::tooling::ViewInfo;
 use crate::*;
@@ -168,12 +168,12 @@ fn an_alt_tap_during_a_drag_switches_the_piece_and_drawing_goes_on() {
     let v = view();
     s.pointer(&PointerEvent::new(PointerKind::Down, 200.0, 300.0), v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Drag, 210.0, 310.0), v).unwrap();
-    assert_eq!(only_path(&s).anchors.get(joint).unwrap().kind, vectorcraft_geom::AnchorKind::Smooth);
+    assert_eq!(only_path(&s).anchors.get(joint).unwrap().kind, vectorwaraq_geom::AnchorKind::Smooth);
     key(&mut s, ToolKey::AltTap);
     s.pointer(&PointerEvent::new(PointerKind::Drag, 200.0, 300.0), v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Up, 200.0, 300.0), v).unwrap();
     assert_eq!(s.tool_options()["action"], "sharpArc");
-    assert_eq!(only_path(&s).anchors.get(joint).unwrap().kind, vectorcraft_geom::AnchorKind::Corner);
+    assert_eq!(only_path(&s).anchors.get(joint).unwrap().kind, vectorwaraq_geom::AnchorKind::Corner);
     click(&mut s, 100.0, 300.0);
     assert_eq!(only_path(&s).anchors.last().unwrap().p, pt(100.0, 300.0), "the same path");
 }
@@ -1017,9 +1017,9 @@ fn another_selected_path_shows_its_handles() {
     let r = s.execute("shape.line", &json!({"x1": 300, "y1": 300, "x2": 400, "y2": 300})).unwrap();
     s.execute("select.set", &json!({"ids": [r["id"]]})).unwrap();
     let handle =
-        |s: &mut Session| s.overlays(view()).iter().any(|o| matches!(o, vectorcraft_tools::Overlay::Handle { p, .. } if *p == pt(420.0, 300.0)));
+        |s: &mut Session| s.overlays(view()).iter().any(|o| matches!(o, vectorwaraq_tools::Overlay::Handle { p, .. } if *p == pt(420.0, 300.0)));
     assert!(handle(&mut s));
-    assert_eq!(s.cursor(pt(420.0, 300.0), Mods::default(), view()), vectorcraft_tools::Cursor::Move);
+    assert_eq!(s.cursor(pt(420.0, 300.0), Mods::default(), view()), vectorwaraq_tools::Cursor::Move);
 }
 
 /// A selected path that is not being drawn shows its handles: the one before its start makes the
@@ -1067,7 +1067,7 @@ fn a_click_on_a_handle_adds_a_point() {
     assert_eq!(undo_steps(&s), undo + 1);
     // After Escape the path stays selected with its handles; a click on one starts a new path.
     key(&mut s, ToolKey::Escape);
-    assert_eq!(s.cursor(pt(240.0, 100.0), Mods::default(), view()), vectorcraft_tools::Cursor::Move);
+    assert_eq!(s.cursor(pt(240.0, 100.0), Mods::default(), view()), vectorwaraq_tools::Cursor::Move);
     click(&mut s, 240.0, 100.0);
     assert_eq!(paths(&s).len(), 2);
 }
@@ -1085,8 +1085,8 @@ fn a_length_drag_shows_no_next_piece() {
     s.pointer(&PointerEvent::new(PointerKind::Down, 220.0, 100.0), v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Drag, 280.0, 100.0), v).unwrap();
     let o = s.overlays(v);
-    assert!(o.iter().any(|o| matches!(o, vectorcraft_tools::Overlay::Handle { .. })));
-    assert!(!o.iter().any(|o| matches!(o, vectorcraft_tools::Overlay::Path { .. } | vectorcraft_tools::Overlay::Measure { .. })), "{o:?}");
+    assert!(o.iter().any(|o| matches!(o, vectorwaraq_tools::Overlay::Handle { .. })));
+    assert!(!o.iter().any(|o| matches!(o, vectorwaraq_tools::Overlay::Path { .. } | vectorwaraq_tools::Overlay::Measure { .. })), "{o:?}");
     s.pointer(&PointerEvent::new(PointerKind::Up, 280.0, 100.0), v).unwrap();
     assert_eq!(only_path(&s).anchors.last().unwrap().p, pt(260.0, 100.0));
 }
@@ -1119,7 +1119,7 @@ fn a_length_drag_shows_no_smart_guide() {
 fn a_length_drag_stays_on_the_canvas() {
     let mut s = session();
     quick_pen(&mut s);
-    let x = vectorcraft_doc::MAX_COORD - 1000.0;
+    let x = vectorwaraq_doc::MAX_COORD - 1000.0;
     click(&mut s, x, 100.0);
     click(&mut s, x + 500.0, 100.0);
     let undo = undo_steps(&s);
@@ -1288,7 +1288,7 @@ fn a_length_drag_ends_at_the_release_point() {
 #[test]
 fn path_quick_pen_length_stays_on_the_canvas() {
     let mut s = session();
-    let x = vectorcraft_doc::MAX_COORD - 500_000.0;
+    let x = vectorwaraq_doc::MAX_COORD - 500_000.0;
     let r = s.execute("path.quickPen", &json!({"start": [x, 0], "pieces": [{"x": x + 10.0, "y": 0}]})).unwrap();
     let id = r["id"].as_u64().unwrap();
     let before = only_path(&s);
@@ -1400,7 +1400,7 @@ fn shift_click(s: &mut Session, x: f64, y: f64) {
 /// Is segment `i` of `sp` a circular arc: do its points a quarter and three quarters along lie on
 /// the circle through its ends and its middle?
 fn segment_is_circular(sp: &SubPath, i: usize) -> bool {
-    use vectorcraft_geom::ParamCurve;
+    use vectorwaraq_geom::ParamCurve;
     let seg = sp.segment(i);
     let (a, b, c) = (seg.eval(0.0), seg.eval(0.5), seg.eval(1.0));
     let d = 2.0 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));

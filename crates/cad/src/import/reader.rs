@@ -1,11 +1,11 @@
-//! What the import uses of a drawing, from `craft_dxf::model`: header variables; the layer,
+//! What the import uses of a drawing, from `waraq_dxf::model`: header variables; the layer,
 //! linetype and text style tables; the blocks; the entities; the layouts; the image files.
 
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use craft_dxf::model::{self, EntityRecord};
-use vectorcraft_geom::Point;
+use waraq_dxf::model::{self, EntityRecord};
+use vectorwaraq_geom::Point;
 
 /// The first bytes of a binary DXF file (its format's signature).
 pub const BINARY_SENTINEL: &[u8] = b"AutoCAD Binary DXF\r\n\x1a\x00";
@@ -85,8 +85,8 @@ pub(crate) struct RefImages {
 
 impl BlockDef<'_> {
     /// From the block's coordinates to its parent's, less its base point.
-    pub fn frame(&self) -> vectorcraft_geom::Affine {
-        vectorcraft_geom::Affine::scale(self.scale) * vectorcraft_geom::Affine::translate(-self.base.to_vec2())
+    pub fn frame(&self) -> vectorwaraq_geom::Affine {
+        vectorwaraq_geom::Affine::scale(self.scale) * vectorwaraq_geom::Affine::translate(-self.base.to_vec2())
     }
 }
 
@@ -176,7 +176,7 @@ impl<'a> Drawing<'a> {
                 d.images.entry(h).or_insert(ImageFile { path: def.file, size: def.size });
             }
         }
-        d.regions = Rc::new(craft_dxf::acis::binary_data(&doc));
+        d.regions = Rc::new(waraq_dxf::acis::binary_data(&doc));
         for b in doc.blocks {
             if b.name.is_empty() {
                 continue;
@@ -303,13 +303,13 @@ impl<'a> Drawing<'a> {
 }
 
 /// `stored`, a path or `file:` URL a referenced drawing stores, resolved with the file that drawing
-/// was read from, `drawing`, as its document ([`craft_docpath::resolve`]): a relative path from its
+/// was read from, `drawing`, as its document ([`waraq_docpath::resolve`]): a relative path from its
 /// folder, a root- or drive-relative one on its drive. A path that rule refuses resolves to no
 /// path (the image names no file), not to one the imported drawing's folder would find. An empty
 /// path and any path of a drawing without a file keep `stored`.
 pub(super) fn from_folder_of(drawing: Option<&str>, stored: &str) -> String {
     let Some(drawing) = drawing.filter(|_| !stored.is_empty()) else { return stored.to_string() };
-    craft_docpath::resolve(stored, Some(std::path::Path::new(drawing))).map_or_else(|_| String::new(), |p| p.to_string_lossy().into_owned())
+    waraq_docpath::resolve(stored, Some(std::path::Path::new(drawing))).map_or_else(|_| String::new(), |p| p.to_string_lossy().into_owned())
 }
 
 /// The block's own name after any reference prefixes.

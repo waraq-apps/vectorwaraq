@@ -6,7 +6,7 @@
 
 use std::collections::HashSet;
 
-use vectorcraft_doc::{DataValue, Document, NodeId, NodeKind, VariableKind};
+use vectorwaraq_doc::{DataValue, Document, NodeId, NodeKind, VariableKind};
 
 use super::Writer;
 use super::output::{valid_xml_value, xml_attr_escape, xml_ncname, xml_text};

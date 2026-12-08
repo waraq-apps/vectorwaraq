@@ -2,7 +2,7 @@
 //! Extrude & Bevel (Classic) (Wireframe, No Shading, Diffuse and Plastic), their highlight, blend
 //! steps and shading color.
 use serde_json::Value;
-use vectorcraft_three_d::Revolve;
+use vectorwaraq_three_d::Revolve;
 
 use crate::solids::graphics::map_art;
 
@@ -36,7 +36,7 @@ pub(crate) fn options(p: &Value) -> Revolve {
         smooth_shading: false,
         lights: None,
         light_color: [1.0; 3],
-        material: vectorcraft_three_d::Material::DEFAULT,
+        material: vectorwaraq_three_d::Material::DEFAULT,
         map_surface: !map_art::surface_maps(p).is_empty(),
         ..super::revolve_options(p)
     }
@@ -53,9 +53,9 @@ pub(crate) fn validate(p: &Value) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use serde_json::json;
-    use vectorcraft_doc::color::{Color, Paint};
-    use vectorcraft_doc::{Appearance, AppearanceItem, Node, NodeId};
-    use vectorcraft_geom::{BezPath, PathData};
+    use vectorwaraq_doc::color::{Color, Paint};
+    use vectorwaraq_doc::{Appearance, AppearanceItem, Node, NodeId};
+    use vectorwaraq_geom::{BezPath, PathData};
 
     use super::*;
 
@@ -93,7 +93,7 @@ mod tests {
         let n = profile();
         let path = n.path_data().unwrap();
         let p = crate::merged_params(CLASSIC_REVOLVE, params);
-        vectorcraft_three_d::revolve_facets(path, path.bounds().unwrap(), options(&p)).unwrap().len()
+        vectorwaraq_three_d::revolve_facets(path, path.bounds().unwrap(), options(&p)).unwrap().len()
     }
 
     #[test]
@@ -158,7 +158,7 @@ mod tests {
             }
             if let Some(shadow) = fills.next() {
                 assert!(matches!(shadow.paint.color(), Some(Color::Gray { .. })), "{:?}", shadow.paint);
-                assert_eq!((shadow.blend, shadow.overprint), (vectorcraft_doc::color::BlendMode::Multiply, true));
+                assert_eq!((shadow.blend, shadow.overprint), (vectorwaraq_doc::color::BlendMode::Multiply, true));
                 darkened += 1;
             }
         }
@@ -186,7 +186,7 @@ mod tests {
         assert_eq!(darkened.len(), drawn.len());
         let mut shaded = 0;
         for (face, black) in drawn.iter().zip(&darkened) {
-            let fills: Vec<&vectorcraft_doc::FillLayer> = face
+            let fills: Vec<&vectorwaraq_doc::FillLayer> = face
                 .appearance
                 .items
                 .iter()
@@ -199,7 +199,7 @@ mod tests {
             let k = match fills.get(1) {
                 Some(shadow) => {
                     let Some(Color::Gray { k }) = shadow.paint.color() else { panic!("black shading: {:?}", shadow.paint) };
-                    assert_eq!((shadow.blend, shadow.overprint), (vectorcraft_doc::color::BlendMode::Multiply, true));
+                    assert_eq!((shadow.blend, shadow.overprint), (vectorwaraq_doc::color::BlendMode::Multiply, true));
                     shaded += 1;
                     k
                 }
@@ -250,7 +250,7 @@ mod tests {
     /// member's faces are drawn between them where they are in front of some and behind others.
     #[test]
     fn a_member_in_a_transparent_gradient_keeps_the_shared_face_order() {
-        use vectorcraft_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
+        use vectorwaraq_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
         let art = |end_opacity: f32| {
             let mut end = GradientStop::new(1.0, Color::BLACK);
             end.opacity = end_opacity;

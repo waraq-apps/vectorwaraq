@@ -1,6 +1,6 @@
 //! The fonts a PDF carries (embeds) for type whose fonts aren't available here: the glyphs it draws
 //! in each, gathered as its pages are read, become one font per family and style, kept with the
-//! document ([`vectorcraft_doc::FileFonts`]), that draws that type as the file did until its text
+//! document ([`vectorwaraq_doc::FileFonts`]), that draws that type as the file did until its text
 //! is edited. A file embeds its fonts so that it shows in them wherever it is read (Acrobat Help,
 //! PDF fonts, <https://helpx.adobe.com/acrobat/using/pdf-fonts.html>).
 //!
@@ -13,8 +13,8 @@
 use std::collections::HashMap;
 
 use kurbo::BezPath;
-use vectorcraft_doc::{FILE_FONT_MIME, ImageBlob};
-use vectorcraft_text::{FileFontInfo, FileGlyph, MAX_FILE_GLYPHS, build_file_font};
+use vectorwaraq_doc::{FILE_FONT_MIME, ImageBlob};
+use vectorwaraq_text::{FileFontInfo, FileGlyph, MAX_FILE_GLYPHS, build_file_font};
 
 /// The most glyphs gathered from one file, in all its fonts (an outline is some hundreds of bytes;
 /// a CJK document uses a few thousand characters).
@@ -24,7 +24,7 @@ const MAX_GLYPHS: usize = 200_000;
 /// that may be embedded whole, which beats one that may be embedded as a subset. A font without
 /// flags reads as print and preview (4), as a font built from it does.
 fn stricter(a: Option<u16>, b: Option<u16>) -> Option<u16> {
-    use vectorcraft_text::embed::Embedding;
+    use vectorwaraq_text::embed::Embedding;
     let rank = |f: Option<u16>| match Embedding::from_fs_type(f.unwrap_or(4)) {
         Embedding::Subset => 0,
         Embedding::Whole => 1,

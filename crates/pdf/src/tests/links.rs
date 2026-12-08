@@ -3,11 +3,11 @@
 
 use std::sync::Arc;
 
-use craft::pdf::syntax::Pdf;
-use craft::pdf::syntax::object::{Array, Dict, Name};
-use vectorcraft_color::Color;
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind};
-use vectorcraft_geom::{Affine, Rect, shapes};
+use waraq::pdf::syntax::Pdf;
+use waraq::pdf::syntax::object::{Array, Dict, Name};
+use vectorwaraq_color::Color;
+use vectorwaraq_doc::{Document, Node, NodeId, NodeKind};
+use vectorwaraq_geom::{Affine, Rect, shapes};
 
 use super::{add, doc, rect_node};
 use crate::*;
@@ -32,7 +32,7 @@ fn links(pdf: &[u8]) -> Vec<Vec<(String, [f32; 4])>> {
                 .map(|a| {
                     let action = a.get::<Dict<'_>>(b"A").unwrap();
                     assert_eq!(action.get::<Name<'_>>(b"S").unwrap().as_ref(), b"URI");
-                    let uri = action.get::<craft::pdf::syntax::object::String<'_>>(b"URI").unwrap().as_bytes().to_vec();
+                    let uri = action.get::<waraq::pdf::syntax::object::String<'_>>(b"URI").unwrap().as_bytes().to_vec();
                     let r: Vec<f32> = a.get::<Array<'_>>(b"Rect").unwrap().iter::<f32>().collect();
                     (String::from_utf8(uri).unwrap(), [r[0], r[1], r[2], r[3]])
                 })
@@ -83,7 +83,7 @@ fn hidden_and_unprinted_objects_have_no_links_and_clipping_trims_them() {
     // A layer that doesn't print leaves its links out with its art.
     let mut d = doc(200.0, 100.0);
     add(&mut d, linked(Rect::new(10.0, 10.0, 50.0, 30.0), "https://example.com/"));
-    if let vectorcraft_doc::NodeKind::Layer { printable, .. } = &mut Arc::make_mut(&mut d.layers[0]).kind {
+    if let vectorwaraq_doc::NodeKind::Layer { printable, .. } = &mut Arc::make_mut(&mut d.layers[0]).kind {
         *printable = false;
     }
     assert_eq!(links(&export(&d, &PdfOptions::default()).unwrap()), vec![Vec::<(String, [f32; 4])>::new()]);
@@ -93,13 +93,13 @@ fn hidden_and_unprinted_objects_have_no_links_and_clipping_trims_them() {
 #[test]
 fn a_linked_instance_keeps_its_link_when_its_art_has_effects() {
     let mut art = rect_node(Rect::new(10.0, 40.0, 20.0, 50.0), Color::rgb(0.0, 0.0, 1.0));
-    art.appearance.effects.push(vectorcraft_doc::Effect {
+    art.appearance.effects.push(vectorwaraq_doc::Effect {
         id: "distort.transform".into(),
         params: serde_json::json!({"moveH": 100.0}),
         visible: true,
     });
     let mut d = doc(200.0, 100.0);
-    d.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Moved".into(), art: Arc::new(art) });
+    d.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Moved".into(), art: Arc::new(art) });
     let mut instance = Node::new(NodeId(0), NodeKind::SymbolInstance { symbol: "Moved".into(), xf: Affine::IDENTITY });
     instance.edit_attrs(|a| a.url = "https://example.com/symbol".into());
     add(&mut d, instance);

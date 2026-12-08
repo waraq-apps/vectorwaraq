@@ -3,7 +3,7 @@
 //! Public behavior: Ctrl + scroll on a trackpad makes the arc size larger or smaller, on Windows
 //! and on macOS alike
 //! ([Quick Pen tool keyboard shortcuts](https://helpx.adobe.com/illustrator/web/add-and-edit-artwork/draw-and-edit-paths/quick-pen-tool-keyboard-shortcuts.html)).
-//! VectorCraft's own rules: a mouse wheel turned with Ctrl does the same; a mouse wheel makes one
+//! VectorWaraq's own rules: a mouse wheel turned with Ctrl does the same; a mouse wheel makes one
 //! step of 15°, as `[` and `]` do, for each net whole wheel line (at least one for each nonzero share
 //! of wheel motion the canvas reads), and a touchpad makes one step for each wheel line of its
 //! gesture's motion; up makes the arc larger and down smaller, and sideways motion makes no step
@@ -15,11 +15,11 @@
 //! canvas as a zoom), its gesture's motion so far (`gathered`, `zoom_gathered`), the keys held during
 //! the gesture (`held`) and whether the gesture began under a modal window (`modal`).
 
-use craft::behavior::{Wheel, WheelSource, WheelUnit};
-use craft::keymap::{Mods, Platform};
-use craft::ui::canvas::CanvasSpace;
+use waraq::behavior::{Wheel, WheelSource, WheelUnit};
+use waraq::keymap::{Mods, Platform};
+use waraq::ui::canvas::CanvasSpace;
 
-use super::{VectorcraftApp, json};
+use super::{VectorwaraqApp, json};
 
 /// Most steps one share of the wheel makes: from 1° to 359° is fewer than 24 steps of 15°.
 const MOST_STEPS: f32 = 24.0;
@@ -66,7 +66,7 @@ fn fine(wheel: &Wheel, lines: f32) -> bool {
     }
 }
 
-pub(super) fn control_turn(app: &VectorcraftApp, wheel: &Wheel) -> bool {
+pub(super) fn control_turn(app: &VectorwaraqApp, wheel: &Wheel) -> bool {
     let line = crate::app::view::navigation(&app.session.prefs).wheel_line.max(1.0);
     let mods = if fine(wheel, lines(wheel, line)) { wheel.held } else { wheel.mods };
     let scrolling =
@@ -109,7 +109,7 @@ fn steps(wheel: &Wheel, line: f32, rest: &mut f32) -> f32 {
 /// its own: it claims each share it reads (`CanvasSpace::claim_wheel`), recording as `spent.x` the
 /// touchpad motion it kept, in wheel lines, so `claimed_spent.x` is the motion of the turn not yet
 /// turned into a step.
-pub(super) fn arc_size(app: &mut VectorcraftApp, ctx: &egui::Context, space: &CanvasSpace, bar: Option<egui::Rect>) -> bool {
+pub(super) fn arc_size(app: &mut VectorwaraqApp, ctx: &egui::Context, space: &CanvasSpace, bar: Option<egui::Rect>) -> bool {
     let Some(w) = space.wheel() else { return false };
     // The framework marks a turn a modal layer held (`modal`); a turn that reaches the canvas while one
     // of the app's own modal windows is up is marked too, and stays muted until the framework starts a
@@ -122,7 +122,7 @@ pub(super) fn arc_size(app: &mut VectorcraftApp, ctx: &egui::Context, space: &Ca
     let line = crate::app::view::navigation(&app.session.prefs).wheel_line.max(1.0);
     let over_bar = w.at.zip(bar).is_some_and(|(at, bar)| bar.contains(at));
     let over_content = w.at.is_some_and(|at| space.view.rect.contains(at));
-    let quick_pen = app.session.tool_id() == vectorcraft_tools::quickpen::ID;
+    let quick_pen = app.session.tool_id() == vectorwaraq_tools::quickpen::ID;
     let mut taken = w.claimed;
     let mut runs = 0.0;
     if quick_pen && !muted && !over_bar && over_content && control_turn(app, &w) {

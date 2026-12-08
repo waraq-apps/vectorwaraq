@@ -1,18 +1,18 @@
 //! The rulers of a canvas body: what they read (units, zero point) and the document edits their
 //! gestures make (guides dragged out of a strip, the zero point dragged out of the corner).
 
-use craft::behavior::{Axis, EditEvent, GesturePhase, Mixed, RulerUnits, TickLabels, Ticks};
-use craft::ui::canvas::{CanvasRulers, GuideDrag, RulerText, Rulers, RulersOutput};
-use craft::ui::contract::Bind;
-use craft::ui::runtime::env::{LengthUnits, UnitKind};
+use waraq::behavior::{Axis, EditEvent, GesturePhase, Mixed, RulerUnits, TickLabels, Ticks};
+use waraq::ui::canvas::{CanvasRulers, GuideDrag, RulerText, Rulers, RulersOutput};
+use waraq::ui::contract::Bind;
+use waraq::ui::runtime::env::{LengthUnits, UnitKind};
 use egui::Ui;
 use serde_json::{Value, json};
-use vectorcraft_doc::Unit;
-use vectorcraft_geom::Point;
-use vectorcraft_tools::{Mods, PointerEvent, PointerKind};
+use vectorwaraq_doc::Unit;
+use vectorwaraq_geom::Point;
+use vectorwaraq_tools::{Mods, PointerEvent, PointerKind};
 
 use super::BodyKind;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::doc_windows::Win;
 
 #[cfg(test)]
@@ -62,7 +62,7 @@ pub(crate) fn units() -> &'static [UnitKind] {
 }
 
 /// Lengths stored in points and shown in `unit`, a bare number read as Numbers Without Units Are Points says.
-pub(crate) fn lengths(app: &VectorcraftApp, unit: Unit) -> LengthUnits {
+pub(crate) fn lengths(app: &VectorwaraqApp, unit: Unit) -> LengthUnits {
     crate::fields::bare_points(
         LengthUnits::new(UnitKind::Points, unit_kind(unit), PIXELS_PER_INCH),
         app.session.prefs.numbers_without_units_are_points,
@@ -70,17 +70,17 @@ pub(crate) fn lengths(app: &VectorcraftApp, unit: Unit) -> LengthUnits {
 }
 
 /// The document's General unit as the lengths its fields show.
-pub(crate) fn general_lengths(app: &VectorcraftApp) -> LengthUnits {
+pub(crate) fn general_lengths(app: &VectorwaraqApp) -> LengthUnits {
     lengths(app, app.session.general_unit())
 }
 
 /// The Units ▸ Type unit as the lengths type fields show.
-pub(crate) fn type_lengths(app: &VectorcraftApp) -> LengthUnits {
+pub(crate) fn type_lengths(app: &VectorwaraqApp) -> LengthUnits {
     lengths(app, app.session.type_unit())
 }
 
 /// The Units ▸ Stroke unit as the lengths stroke fields show.
-pub(crate) fn stroke_lengths(app: &VectorcraftApp) -> LengthUnits {
+pub(crate) fn stroke_lengths(app: &VectorwaraqApp) -> LengthUnits {
     lengths(app, app.session.stroke_unit())
 }
 
@@ -90,14 +90,14 @@ fn axis(unit: Unit, per_doc: f64) -> RulerText {
 }
 
 /// Both axes in the General unit, from the ruler origin.
-fn document(app: &VectorcraftApp) -> (RulerText, RulerText, Point) {
+fn document(app: &VectorwaraqApp) -> (RulerText, RulerText, Point) {
     let unit = app.session.general_unit();
     let text = axis(unit, 1.0 / unit.points());
     (text, text, app.ruler_origin())
 }
 
 /// The rulers of the document's General unit, for the fields that count positions as the rulers do.
-pub(crate) fn general_rulers(app: &VectorcraftApp) -> CanvasRulers {
+pub(crate) fn general_rulers(app: &VectorwaraqApp) -> CanvasRulers {
     let (x, y, zero) = document(app);
     CanvasRulers::new(x, y, zero)
 }
@@ -105,7 +105,7 @@ pub(crate) fn general_rulers(app: &VectorcraftApp) -> CanvasRulers {
 /// What the rulers count: the active artboard in video pixels from its top-left corner with Video Rulers on (a pixel
 /// as wide as the artboard's Video Ruler Pixel Aspect Ratio, a point tall), else the General unit from the ruler
 /// origin.
-fn scales(app: &VectorcraftApp) -> (RulerText, RulerText, Point) {
+fn scales(app: &VectorwaraqApp) -> (RulerText, RulerText, Point) {
     let board = app.ui.view.video_rulers.then(|| crate::dialogs::artboard_options::active_index(app));
     match board.and_then(|i| app.session.active()?.doc.artboards.get(i)) {
         Some(ab) => {
@@ -123,12 +123,12 @@ fn scales(app: &VectorcraftApp) -> (RulerText, RulerText, Point) {
 
 /// The rulers' text for `Canvas::rulers`: the x axis, the y axis and the zero point of the window's document.
 // PLAN: the zero point is the active document's; a pane of another document reads its own through canvas-w29.
-pub(crate) fn texts(app: &VectorcraftApp, _win: Win) -> (RulerText, RulerText, Point) {
+pub(crate) fn texts(app: &VectorwaraqApp, _win: Win) -> (RulerText, RulerText, Point) {
     scales(app)
 }
 
 /// The rulers are hidden: a zero-point drag they were showing for ends, so its snapping guides do not stay.
-pub(super) fn hidden(app: &mut VectorcraftApp) {
+pub(super) fn hidden(app: &mut VectorwaraqApp) {
     app.session.end_ruler_origin_drag();
 }
 
@@ -155,13 +155,13 @@ const ZERO: &str = "ruler-zero-drag";
 const GUIDE: &str = "ruler-guide-drag";
 
 impl Drag {
-    fn begin(app: &VectorcraftApp) -> Self {
+    fn begin(app: &VectorwaraqApp) -> Self {
         Self { doc: app.session.active().map(|d| d.uid), trim_view: app.ui.view.trim_view, cancelled: false }
     }
 
     /// Whether the drag can no longer edit: cancelled, or the document or Trim View changed since it began. The snap
     /// targets gathered at its start hold the guides or leave them out, so the origin could snap to a guide nobody sees.
-    fn stale(&self, app: &VectorcraftApp) -> bool {
+    fn stale(&self, app: &VectorwaraqApp) -> bool {
         self.cancelled || self.doc != app.session.active().map(|d| d.uid) || self.trim_view != app.ui.view.trim_view
     }
 }
@@ -181,19 +181,19 @@ fn set_drag(ui: &Ui, key: &str, state: Option<Drag>) {
 }
 
 /// Runs a command; a failure is shown in the status line.
-fn run(app: &mut VectorcraftApp, command: &str, params: Value) {
+fn run(app: &mut VectorwaraqApp, command: &str, params: Value) {
     if let Err(e) = app.run(command, params) {
         app.status(e.to_string());
     }
 }
 
 /// The artboard the zero point belongs to.
-fn active_artboard(app: &VectorcraftApp) -> usize {
+fn active_artboard(app: &VectorwaraqApp) -> usize {
     app.view().map_or(0, |v| v.artboard)
 }
 
 /// Applies what a live body's rulers reported in its pass.
-pub(super) fn apply(app: &mut VectorcraftApp, ui: &Ui, out: &RulersOutput) {
+pub(super) fn apply(app: &mut VectorwaraqApp, ui: &Ui, out: &RulersOutput) {
     if let Some(drag) = &out.guide {
         guide(app, ui, drag);
     }
@@ -214,13 +214,13 @@ pub(super) fn apply(app: &mut VectorcraftApp, ui: &Ui, out: &RulersOutput) {
     }
 }
 
-fn zero_begin(app: &mut VectorcraftApp, ui: &Ui) {
+fn zero_begin(app: &mut VectorwaraqApp, ui: &Ui) {
     set_drag(ui, ZERO, Some(Drag::begin(app)));
 }
 
 /// The pointer is at `at`: the engine shows the zero point snapped there as a drawn point is. Nothing is edited before
 /// the release.
-fn zero_update(app: &mut VectorcraftApp, ui: &Ui, at: Point) {
+fn zero_update(app: &mut VectorwaraqApp, ui: &Ui, at: Point) {
     let mut state = drag_state(ui, ZERO).unwrap_or_else(|| Drag::begin(app));
     if state.stale(app) {
         state.cancelled = true;
@@ -234,7 +234,7 @@ fn zero_update(app: &mut VectorcraftApp, ui: &Ui, at: Point) {
 }
 
 /// The release: the one edit of the drag, at the snapped point.
-fn zero_commit(app: &mut VectorcraftApp, ui: &Ui, at: Point) {
+fn zero_commit(app: &mut VectorwaraqApp, ui: &Ui, at: Point) {
     let stale = drag_state(ui, ZERO).is_some_and(|d| d.stale(app));
     set_drag(ui, ZERO, None);
     if stale {
@@ -247,13 +247,13 @@ fn zero_commit(app: &mut VectorcraftApp, ui: &Ui, at: Point) {
     run(app, "document.setRulerOrigin", json!({"x": at.x, "y": at.y, "artboard": active_artboard(app)}));
 }
 
-fn zero_cancel(app: &mut VectorcraftApp, ui: &Ui) {
+fn zero_cancel(app: &mut VectorwaraqApp, ui: &Ui) {
     set_drag(ui, ZERO, None);
     app.session.end_ruler_origin_drag();
 }
 
 /// A zero point set in one step: the document's origin is the reset, any other point a nudge.
-fn zero_set(app: &mut VectorcraftApp, at: Point) {
+fn zero_set(app: &mut VectorwaraqApp, at: Point) {
     let artboard = active_artboard(app);
     if at == Point::ZERO {
         run(app, "document.resetRulerOrigin", json!({ "artboard": artboard }));
@@ -264,7 +264,7 @@ fn zero_set(app: &mut VectorcraftApp, at: Point) {
 
 /// Sends the engine one event of the guide being dragged out of a strip, a guide along `vertical` at `at` (document
 /// units across it; none off the canvas).
-fn engine_guide(app: &mut VectorcraftApp, vertical: bool, kind: PointerKind, at: Option<f64>, mods: Mods) {
+fn engine_guide(app: &mut VectorwaraqApp, vertical: bool, kind: PointerKind, at: Option<f64>, mods: Mods) {
     let pos = at.map_or(Point::ZERO, |a| if vertical { Point::new(a, 0.0) } else { Point::new(0.0, a) });
     let ev = PointerEvent { kind, pos, mods, backquote: false, pressure: 1.0, pen: None };
     if at.is_some() {
@@ -280,7 +280,7 @@ fn engine_guide(app: &mut VectorcraftApp, vertical: bool, kind: PointerKind, at:
 /// One pass of the guide a strip is placing. Trim View hides guides (#8363), so a drag it is on for at any point makes
 /// none, and stays cancelled until it ends. A `Commit` with no drag running is a strip's double press: one guide
 /// where it was pressed, one undo step.
-fn guide(app: &mut VectorcraftApp, ui: &Ui, drag: &GuideDrag) {
+fn guide(app: &mut VectorwaraqApp, ui: &Ui, drag: &GuideDrag) {
     let vertical = matches!(drag.along, Axis::Y);
     let mut state = match drag.phase {
         GesturePhase::Begin => Drag::begin(app),

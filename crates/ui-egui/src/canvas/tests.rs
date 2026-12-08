@@ -1,11 +1,11 @@
-use craft::pages::ui::marks::{HiddenMark, MarkAnchor, PlacedMark};
-use craft::ui::dialog::StackDialog;
+use waraq::pages::ui::marks::{HiddenMark, MarkAnchor, PlacedMark};
+use waraq::ui::dialog::StackDialog;
 use egui::{Color32, Pos2, Shape, pos2, vec2};
-use vectorcraft_doc::{Node, NodeKind};
-use vectorcraft_engine::Session;
-use vectorcraft_geom::Shape as _;
-use vectorcraft_geom::{Affine, Point};
-use vectorcraft_tools::{Cursor, Mods, Overlay, PointerEvent, PointerKind};
+use vectorwaraq_doc::{Node, NodeKind};
+use vectorwaraq_engine::Session;
+use vectorwaraq_geom::Shape as _;
+use vectorwaraq_geom::{Affine, Point};
+use vectorwaraq_tools::{Cursor, Mods, Overlay, PointerEvent, PointerKind};
 
 use super::artboards::names_an_artboard;
 use super::cursor::still_wait;
@@ -23,7 +23,7 @@ fn shaper_selection_highlights_only_the_visible_result() {
     let mut s = Session::new();
     s.execute("file.new", &json!({})).unwrap();
     s.execute("shape.ellipse", &json!({"x":100,"y":100,"width":100,"height":100})).unwrap();
-    let line = vectorcraft_doc::NodeId(s.execute("shape.line", &json!({"x1":50,"y1":150,"x2":250,"y2":150})).unwrap()["id"].as_u64().unwrap());
+    let line = vectorwaraq_doc::NodeId(s.execute("shape.line", &json!({"x1":50,"y1":150,"x2":250,"y2":150})).unwrap()["id"].as_u64().unwrap());
     for x in [0.0, 150.0] {
         s.execute("shaper.scribble", &json!({"points":[[60.0+x,140],[70.0+x,160],[80.0+x,140],[90.0+x,160]]})).unwrap();
     }
@@ -46,7 +46,7 @@ fn a_symbol_instance_is_outlined_around_its_art() {
     // and an instance of it at (20, 30).
     let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120"><defs><symbol id="Star"><path d="M0 0H20V20H0Z" fill="#e0a000"/></symbol></defs><use href="#Star" x="20" y="30"/></svg>"##;
     let mut s = Session::new();
-    s.execute("document.open", &json!({"name": "star.svg", "dataBase64": vectorcraft_format::base64_encode(svg.as_bytes())})).unwrap();
+    s.execute("document.open", &json!({"name": "star.svg", "dataBase64": vectorwaraq_format::base64_encode(svg.as_bytes())})).unwrap();
     let st = s.active().unwrap();
     let mut inst = None;
     st.doc.walk(|n| {
@@ -58,8 +58,8 @@ fn a_symbol_instance_is_outlined_around_its_art() {
 }
 
 /// The points of `bp`'s move and line elements, in order.
-fn outline_points(bp: &vectorcraft_geom::BezPath) -> Vec<Point> {
-    use vectorcraft_geom::kurbo::PathEl;
+fn outline_points(bp: &vectorwaraq_geom::BezPath) -> Vec<Point> {
+    use vectorwaraq_geom::kurbo::PathEl;
     bp.elements()
         .iter()
         .filter_map(|el| match el {
@@ -81,8 +81,8 @@ fn same_points(got: &[Point], want: &[Point]) -> bool {
 }
 
 /// Puts `n` in perspective, drawn through `h`.
-fn in_perspective(n: &mut Node, h: vectorcraft_geom::Homography) {
-    let at = vectorcraft_doc::PerspectiveAttachment { projection: Some(h.to_array()), ..vectorcraft_doc::PerspectiveAttachment::new("left", 0.0) };
+fn in_perspective(n: &mut Node, h: vectorwaraq_geom::Homography) {
+    let at = vectorwaraq_doc::PerspectiveAttachment { projection: Some(h.to_array()), ..vectorwaraq_doc::PerspectiveAttachment::new("left", 0.0) };
     n.extras_mut().perspective = Some(Box::new(at));
 }
 
@@ -91,7 +91,7 @@ fn a_turned_or_skewed_symbol_instance_is_outlined_along_its_frame() {
     // The 20 × 20 square symbol of the test above, its instance at (20, 30).
     let svg = r##"<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120"><defs><symbol id="Star"><path d="M0 0H20V20H0Z" fill="#e0a000"/></symbol></defs><use href="#Star" x="20" y="30"/></svg>"##;
     let mut s = Session::new();
-    s.execute("document.open", &json!({"name": "star.svg", "dataBase64": vectorcraft_format::base64_encode(svg.as_bytes())})).unwrap();
+    s.execute("document.open", &json!({"name": "star.svg", "dataBase64": vectorwaraq_format::base64_encode(svg.as_bytes())})).unwrap();
     let st = s.active().unwrap();
     let mut inst = None;
     st.doc.walk(|n| {
@@ -119,7 +119,7 @@ fn a_turned_or_skewed_symbol_instance_is_outlined_along_its_frame() {
         assert!(same_points(&got, &frame), "{case}: {got:?} is not the frame {frame:?}");
     }
     // In perspective, the frame's corners go through the projection.
-    let h = vectorcraft_geom::Homography([[1.0, 0.0, 0.0], [0.1, 1.0, 0.0], [0.004, 0.0, 1.0]]);
+    let h = vectorwaraq_geom::Homography([[1.0, 0.0, 0.0], [0.1, 1.0, 0.0], [0.004, 0.0, 1.0]]);
     let mut n = inst.clone();
     in_perspective(&mut n, h);
     let (_, flat) = placed(Affine::IDENTITY);
@@ -133,12 +133,12 @@ fn type_in_perspective_is_outlined_by_its_projected_box() {
     let mut s = Session::new();
     s.execute("file.new", &json!({})).unwrap();
     let r = s.execute("text.create", &json!({"x": 100, "y": 150, "text": "Hello world", "size": 24})).unwrap();
-    let id = vectorcraft_doc::NodeId(r["id"].as_u64().unwrap());
+    let id = vectorwaraq_doc::NodeId(r["id"].as_u64().unwrap());
     let st = s.active().unwrap();
     let mut n = st.doc.node(id).unwrap().clone();
     let NodeKind::Text(t) = &n.kind else { panic!("type") };
     let b = t.bounds().unwrap();
-    let h = vectorcraft_geom::Homography([[1.0, 0.0, 0.0], [0.1, 1.0, 0.0], [0.002, 0.0, 1.0]]);
+    let h = vectorwaraq_geom::Homography([[1.0, 0.0, 0.0], [0.1, 1.0, 0.0], [0.002, 0.0, 1.0]]);
     in_perspective(&mut n, h);
     let drawn = [(b.x0, b.y0), (b.x1, b.y0), (b.x1, b.y1), (b.x0, b.y1)].map(|(x, y)| h.apply(Point::new(x, y)).unwrap());
     let got = outline_points(&node_outline(&n, &st.doc.symbol_boxes(), ViewHides::default()));
@@ -146,7 +146,7 @@ fn type_in_perspective_is_outlined_by_its_projected_box() {
 }
 
 /// One headless canvas frame on an 800 × 600 window.
-fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui::Event>) {
+fn frame(app: &mut VectorwaraqApp, ctx: &egui::Context, events: Vec<egui::Event>) {
     let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))), events, ..Default::default() };
     let mut out = ctx.run_ui(raw, |ui| show(app, ui));
     out.textures_delta.clear();
@@ -158,10 +158,10 @@ fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui::Event>
 #[test]
 fn bucket_triple_click_with_a_view_tool_press_between_matches_the_fill_before() {
     use egui::{Event, Modifiers, PointerButton};
-    use vectorcraft_color::{Color, Paint};
+    use vectorwaraq_color::{Color, Paint};
     let green = Paint::solid(Color::from_hex("#00ff00").unwrap());
     for case in ["middle", "space"] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
         let ids: Vec<u64> = [0.0, 50.0, 100.0]
             .iter()
@@ -184,7 +184,7 @@ fn bucket_triple_click_with_a_view_tool_press_between_matches_the_fill_before() 
         frame(&mut app, &ctx, vec![]);
         let xf = app.canvas_view().unwrap();
         let at = xf.to_screen(Point::new(25.0, 125.0));
-        let click = |app: &mut VectorcraftApp, button, pos, modifiers| {
+        let click = |app: &mut VectorwaraqApp, button, pos, modifiers| {
             let b = |pressed| Event::PointerButton { pos, button, pressed, modifiers };
             frame(app, &ctx, vec![Event::PointerMoved(pos), b(true)]);
             frame(app, &ctx, vec![b(false)]);
@@ -200,8 +200,8 @@ fn bucket_triple_click_with_a_view_tool_press_between_matches_the_fill_before() 
         }
         click(&mut app, PointerButton::Primary, at, Modifiers::NONE);
         frame(&mut app, &ctx, vec![]);
-        let group = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(g)).unwrap().clone();
-        let fill = |x: f64| vectorcraft_tools::builder::face_at(&group, Point::new(x, 125.0)).unwrap().appearance.fill_paint();
+        let group = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(g)).unwrap().clone();
+        let fill = |x: f64| vectorwaraq_tools::builder::face_at(&group, Point::new(x, 125.0)).unwrap().appearance.fill_paint();
         assert_eq!([fill(25.0), fill(75.0)], [green.clone(), green.clone()], "{case}: the faces that were red");
         assert_eq!(fill(125.0), Paint::solid(Color::from_hex("#0000ff").unwrap()), "{case}: the blue face");
     }
@@ -212,10 +212,10 @@ fn bucket_triple_click_with_a_view_tool_press_between_matches_the_fill_before() 
 /// show the source image.
 #[test]
 fn a_release_ends_the_image_trace_hold_without_the_panel() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     let made = app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
-    let id = vectorcraft_doc::NodeId(made["id"].as_u64().unwrap());
+    let id = vectorwaraq_doc::NodeId(made["id"].as_u64().unwrap());
     let ctx = crate::testing::ui_context();
     let at = pos2(400.0, 300.0);
     let press = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
@@ -235,7 +235,7 @@ fn a_release_ends_the_image_trace_hold_without_the_panel() {
 /// stay; moved away in the next frame, where Cmd lends Direct Selection, they are Direct Selection's in that frame.
 #[test]
 fn the_shown_tool_follows_the_pointer_in_the_frame_it_moves() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 400})).unwrap();
     let id = |v: serde_json::Value| v["id"].as_u64().unwrap();
     // Behind the blend, an object to select behind.
@@ -249,7 +249,7 @@ fn the_shown_tool_follows_the_pointer_in_the_frame_it_moves() {
     frame(&mut app, &ctx, vec![]);
     let xf = app.canvas_view().unwrap();
     let held = |events: Vec<egui::Event>| std::iter::once(egui::Event::ModifiersChanged(egui::Modifiers::COMMAND)).chain(events).collect();
-    let cmd_frame = |app: &mut VectorcraftApp, at: Point| {
+    let cmd_frame = |app: &mut VectorwaraqApp, at: Point| {
         frame(app, &ctx, held(vec![egui::Event::PointerMoved(xf.to_screen(at))]));
         app.session.hover_tool_id(&Mods { cmd: true, ..Default::default() })
     };
@@ -268,7 +268,7 @@ fn the_shown_tool_follows_the_pointer_in_the_frame_it_moves() {
 
 /// One headless canvas frame with `events` → the points it paints: the centres of circles and rectangles and the
 /// points of lines and paths. The selection's anchor marks paint as the shapes their mesh is made of.
-fn painted_points(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui::Event>) -> Vec<Pos2> {
+fn painted_points(app: &mut VectorwaraqApp, ctx: &egui::Context, events: Vec<egui::Event>) -> Vec<Pos2> {
     let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))), events, ..Default::default() };
     super::selection::tests::RAW_MARKS.with(|on| on.set(true));
     let mut out = ctx.run_ui(raw, |ui| show(app, ui));
@@ -288,8 +288,8 @@ fn painted_points(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egu
 }
 
 /// A document with smart guides and the task bar off, every frame drawn on this thread.
-fn drag_app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn drag_app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.ui.view.smart_guides = false;
     app.ui.task_bar = false;
@@ -320,15 +320,15 @@ fn a_selection_drag_draws_its_bounding_box_in_the_frame_the_pointer_moves() {
 
 /// Drags a selected rectangle with the Selection tool in six frames and checks each frame that moved it: a mark at
 /// its corner after the frame's event, none at its corner before.
-fn selection_drag_marks_follow(mut app: VectorcraftApp) {
+fn selection_drag_marks_follow(mut app: VectorwaraqApp) {
     let id = app.session.execute("shape.rectangle", &json!({"x": 150, "y": 100, "width": 60, "height": 40})).unwrap()["id"].as_u64().unwrap();
     app.select_tool("selection");
     app.session.execute("select.set", &json!({"ids": [id]})).unwrap();
     let ctx = crate::testing::ui_context();
     frame(&mut app, &ctx, vec![]);
     let xf = app.canvas_view().unwrap();
-    let corner = |app: &VectorcraftApp| {
-        let b = app.session.active().unwrap().doc.bounds_of(&[vectorcraft_doc::NodeId(id)], false).unwrap();
+    let corner = |app: &VectorwaraqApp| {
+        let b = app.session.active().unwrap().doc.bounds_of(&[vectorwaraq_doc::NodeId(id)], false).unwrap();
         xf.to_screen(Point::new(b.x0, b.y0))
     };
     let start = xf.to_screen(Point::new(180.0, 120.0));
@@ -354,7 +354,7 @@ fn selection_drag_marks_follow(mut app: VectorcraftApp) {
 #[test]
 fn the_canvas_outlines_the_objects_global_edit_would_take() {
     let mut app = drag_app();
-    let rect = |app: &mut VectorcraftApp, x: f64| {
+    let rect = |app: &mut VectorwaraqApp, x: f64| {
         app.session.execute("shape.rectangle", &json!({"x": x, "y": 100, "width": 40, "height": 30})).unwrap()["id"].as_u64().unwrap()
     };
     let key = rect(&mut app, 20.0);
@@ -366,7 +366,7 @@ fn the_canvas_outlines_the_objects_global_edit_would_take() {
     let xf = app.canvas_view().unwrap();
     let points = painted_points(&mut app, &ctx, vec![]);
     for id in copies {
-        let b = app.session.active().unwrap().doc.bounds_of(&[vectorcraft_doc::NodeId(id)], false).unwrap();
+        let b = app.session.active().unwrap().doc.bounds_of(&[vectorwaraq_doc::NodeId(id)], false).unwrap();
         for corner in [Point::new(b.x0, b.y0), Point::new(b.x1, b.y1)] {
             let at = xf.to_screen(corner);
             assert!(points.iter().any(|p| p.distance(at) < 1.0), "copy {id} is outlined at {at:?}");
@@ -404,7 +404,7 @@ fn a_pen_drag_draws_its_handle_in_the_frame_the_pointer_moves() {
 /// Place then pastes onto it, where the objects were on their own artboard (#693).
 #[test]
 fn a_click_activates_its_artboard_and_paste_in_place_goes_onto_it() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 200, "height": 100, "artboards": 3})).unwrap();
     let boards: Vec<_> = app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect).collect();
     app.session.execute("shape.rectangle", &json!({"x": boards[0].x0 + 10.0, "y": boards[0].y0 + 15.0, "width": 20, "height": 20})).unwrap();
@@ -418,11 +418,11 @@ fn a_click_activates_its_artboard_and_paste_in_place_goes_onto_it() {
         dispatch(&mut app, &PointerEvent { kind, pos: at, mods: Default::default(), backquote: false, pressure: 1.0, pen: None }, view);
     }
     assert_eq!(app.view().unwrap().artboard, 2, "the clicked artboard is the active one");
-    let ids: Vec<vectorcraft_doc::NodeId> = app.run("edit.pasteInPlace", json!({})).unwrap()["ids"]
+    let ids: Vec<vectorwaraq_doc::NodeId> = app.run("edit.pasteInPlace", json!({})).unwrap()["ids"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|v| vectorcraft_doc::NodeId(v.as_u64().unwrap()))
+        .map(|v| vectorwaraq_doc::NodeId(v.as_u64().unwrap()))
         .collect();
     let b = app.session.active().unwrap().doc.bounds_of(&ids, false).unwrap();
     assert_eq!((b.x0, b.y0), (boards[2].x0 + 10.0, boards[2].y0 + 15.0));
@@ -431,7 +431,7 @@ fn a_click_activates_its_artboard_and_paste_in_place_goes_onto_it() {
 /// Copy uses the active board as its origin even when selected art lies on a different board.
 #[test]
 fn copy_and_paste_use_the_active_source_and_destination_artboards() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100, "artboards": 3})).unwrap();
     let boards: Vec<_> = app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect).collect();
     let origin = Point::new(boards[1].x0 + 10.0, boards[1].y0 + 15.0);
@@ -440,7 +440,7 @@ fn copy_and_paste_use_the_active_source_and_destination_artboards() {
     app.run("edit.copy", json!({})).unwrap();
     app.views[0].artboard = 2;
     let pasted = app.run("edit.pasteInPlace", json!({})).unwrap();
-    let id = vectorcraft_doc::NodeId(pasted["ids"][0].as_u64().unwrap());
+    let id = vectorwaraq_doc::NodeId(pasted["ids"][0].as_u64().unwrap());
     let bounds = app.session.active().unwrap().doc.bounds_of(&[id], false).unwrap();
     assert_eq!(bounds.origin(), origin + (boards[2].origin() - boards[0].origin()));
 }
@@ -450,12 +450,12 @@ fn copy_and_paste_use_the_active_source_and_destination_artboards() {
 /// call names another artboard.
 #[test]
 fn a_shift_click_activates_its_artboard_and_align_to_artboard_aligns_to_it() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 200, "height": 100, "artboards": 3})).unwrap();
     let boards: Vec<_> = app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect).collect();
     let mut rect = |x: f64, y: f64| {
         let r = app.session.execute("shape.rectangle", &json!({"x": boards[0].x0 + x, "y": boards[0].y0 + y, "width": 20, "height": 20}));
-        vectorcraft_doc::NodeId(r.unwrap()["id"].as_u64().unwrap())
+        vectorwaraq_doc::NodeId(r.unwrap()["id"].as_u64().unwrap())
     };
     let ids = [rect(10.0, 15.0), rect(50.0, 40.0)];
     app.session.execute("select.set", &json!({"ids": [ids[0].0, ids[1].0]})).unwrap();
@@ -469,7 +469,7 @@ fn a_shift_click_activates_its_artboard_and_align_to_artboard_aligns_to_it() {
     }
     assert_eq!(app.view().unwrap().artboard, 2, "the clicked artboard is the active one");
     assert_eq!(app.session.active().unwrap().selection.objects, ids, "the selection stays");
-    let lefts = |app: &VectorcraftApp| ids.map(|id| app.session.active().unwrap().doc.node(id).unwrap().geometric_bounds().unwrap().x0);
+    let lefts = |app: &VectorwaraqApp| ids.map(|id| app.session.active().unwrap().doc.node(id).unwrap().geometric_bounds().unwrap().x0);
     app.run("object.align", json!({"horizontal": "left", "to": "artboard"})).unwrap();
     assert_eq!(lefts(&app), [boards[2].x0; 2], "the left edges are on the active artboard's");
     app.run("object.align", json!({"horizontal": "left", "to": "artboard", "artboard": 1})).unwrap();
@@ -480,18 +480,18 @@ fn a_shift_click_activates_its_artboard_and_align_to_artboard_aligns_to_it() {
 /// chosen last, and undoes nothing; three fingers still redo. Outside it, two fingers undo again.
 #[test]
 fn two_finger_tap_in_touch_switches_selection_and_drawing_modes() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.session.execute("shape.rectangle", &json!({"x": 50, "y": 50, "width": 40, "height": 40})).unwrap();
     crate::workspaces::switch(&mut app, crate::workspaces::TOUCH).unwrap();
     app.select_tool("rectangle");
     let ctx = crate::testing::ui_context();
     frame(&mut app, &ctx, vec![]);
-    let count = |app: &VectorcraftApp| app.session.active().unwrap().doc.layers[0].children().unwrap().len();
+    let count = |app: &VectorwaraqApp| app.session.active().unwrap().doc.layers[0].children().unwrap().len();
     let c = app.canvas_view().unwrap().rect.center();
     let touch = |n: u64, phase, pos| egui::Event::Touch { device_id: egui::TouchDeviceId(1), id: egui::TouchId(n), phase, pos, force: None };
     let button = |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
-    let tap = |app: &mut VectorcraftApp, fingers: u64| {
+    let tap = |app: &mut VectorwaraqApp, fingers: u64| {
         let at = |n: u64| c + vec2(n as f32 * 50.0, 0.0);
         frame(app, &ctx, vec![touch(0, egui::TouchPhase::Start, at(0)), egui::Event::PointerMoved(at(0)), button(at(0), true)]);
         frame(app, &ctx, vec![touch(0, egui::TouchPhase::Move, at(0) + vec2(6.0, 6.0)), egui::Event::PointerMoved(at(0) + vec2(6.0, 6.0))]);
@@ -541,14 +541,14 @@ fn two_finger_tap_in_touch_switches_selection_and_drawing_modes() {
 /// nothing; the pen still draws.
 #[test]
 fn a_finger_after_a_pen_pans_and_draws_nothing() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.select_tool("rectangle");
     let ctx = crate::testing::ui_context();
     frame(&mut app, &ctx, vec![]);
-    let count = |app: &VectorcraftApp| app.session.active().unwrap().doc.layers[0].children().unwrap().len();
+    let count = |app: &VectorwaraqApp| app.session.active().unwrap().doc.layers[0].children().unwrap().len();
     let button = |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
-    let drag = |app: &mut VectorcraftApp, a: Pos2, b: Pos2| {
+    let drag = |app: &mut VectorwaraqApp, a: Pos2, b: Pos2| {
         for ev in
             [egui::Event::PointerMoved(a), button(a, true), egui::Event::PointerMoved(a.lerp(b, 0.5)), egui::Event::PointerMoved(b), button(b, false)]
         {
@@ -557,7 +557,7 @@ fn a_finger_after_a_pen_pans_and_draws_nothing() {
         frame(app, &ctx, vec![]);
     };
     let c = app.canvas_view().unwrap().rect.center();
-    let origin = |app: &VectorcraftApp| app.canvas_view().unwrap().to_screen(Point::ZERO);
+    let origin = |app: &VectorwaraqApp| app.canvas_view().unwrap().to_screen(Point::ZERO);
     crate::touch::set_source(crate::touch::Source::Pen);
     crate::touch::set_source(crate::touch::Source::Finger);
     let before = origin(&app);
@@ -576,7 +576,7 @@ fn a_finger_after_a_pen_pans_and_draws_nothing() {
 /// switches to drawing mode.
 #[test]
 fn switch_selection_and_drawing_modes_command() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     assert!(app.ui.touch_drawing_tool.is_none());
     app.select_tool("selection");
@@ -597,12 +597,12 @@ fn switch_selection_and_drawing_modes_command() {
 /// count. Running it again keeps that tool, and it changes no art, selection or undo history.
 #[test]
 fn select_last_selection_tool_command() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let id = app.session.execute("shape.rectangle", &json!({"x": 10, "y": 10, "width": 50, "height": 40})).unwrap()["id"].clone();
     app.session.execute("select.set", &json!({"ids": [id]})).unwrap();
-    let last = |app: &mut VectorcraftApp| app.run("tool.selectLastSelection", json!({})).unwrap();
-    let state = |app: &VectorcraftApp| {
+    let last = |app: &mut VectorwaraqApp| app.run("tool.selectLastSelection", json!({})).unwrap();
+    let state = |app: &VectorwaraqApp| {
         let st = app.session.active().unwrap();
         (st.doc.clone(), st.selection.clone(), st.history.undo.len())
     };
@@ -627,10 +627,10 @@ fn select_last_selection_tool_command() {
 /// directions: the tool stays, the drawing tool to return to stays, and no undo step is added.
 #[test]
 fn a_failed_mode_switch_returns_its_error() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.session.execute("shape.rectangle", &json!({"x": 40, "y": 40, "width": 30, "height": 20})).unwrap();
-    let undo = |app: &VectorcraftApp| app.session.active().unwrap().history.undo.len();
+    let undo = |app: &VectorwaraqApp| app.session.active().unwrap().history.undo.len();
     let steps = undo(&app);
     app.select_tool("rectangle");
     app.ui.touch_drawing_tool = Some("pen".into());
@@ -653,15 +653,15 @@ fn a_failed_mode_switch_returns_its_error() {
 /// toolbar group's tool stay as they were.
 #[test]
 fn tool_commands_return_a_failed_choice() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let img = image::RgbaImage::from_pixel(20, 10, image::Rgba([200, 120, 40, 255]));
     let mut png = vec![];
     img.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
-    let data = vectorcraft_format::base64_encode(&png);
+    let data = vectorwaraq_format::base64_encode(&png);
     app.run("file.place", json!({"name": "texture.png", "dataBase64": data, "link": false, "at": [150, 150]})).unwrap();
     app.select_tool("selection");
-    let group = vectorcraft_tools::catalog::group_of("ellipse").unwrap();
+    let group = vectorwaraq_tools::catalog::group_of("ellipse").unwrap();
     let commands = [
         ("tool.select", json!({"tool": "ellipse"})),
         ("ui.cropImage", json!({})),
@@ -696,12 +696,12 @@ fn artboard_labels_name_the_artboard() {
 fn a_shape_tool_scales_the_shape_just_drawn_by_its_bounding_box_handle() {
     let button = |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
     for tool in ["rectangle", "roundedRectangle", "ellipse", "polygon", "star"] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
         app.select_tool(tool);
         let ctx = crate::testing::ui_context();
         frame(&mut app, &ctx, vec![]);
-        let drag = |app: &mut VectorcraftApp, a: Pos2, b: Pos2| {
+        let drag = |app: &mut VectorwaraqApp, a: Pos2, b: Pos2| {
             for ev in [
                 egui::Event::PointerMoved(a),
                 button(a, true),
@@ -715,7 +715,7 @@ fn a_shape_tool_scales_the_shape_just_drawn_by_its_bounding_box_handle() {
         };
         let xf = app.canvas_view().unwrap();
         drag(&mut app, xf.to_screen(Point::new(150.0, 120.0)), xf.to_screen(Point::new(210.0, 170.0)));
-        let objects = |app: &VectorcraftApp| {
+        let objects = |app: &VectorwaraqApp| {
             let mut n = 0;
             app.session.active().unwrap().doc.walk(|node| n += usize::from(node.path_data().is_some()));
             n
@@ -741,13 +741,13 @@ fn a_shape_tool_scales_the_shape_just_drawn_by_its_bounding_box_handle() {
 
 #[test]
 fn cmd_with_another_tool_drags_with_the_selection_tool_used_last() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let id = app.session.execute("shape.rectangle", &json!({"x": 100, "y": 100, "width": 100, "height": 50})).unwrap()["id"].as_u64().unwrap();
     let ctx = crate::testing::ui_context();
     frame(&mut app, &ctx, vec![]);
     let xf = app.canvas_view().unwrap();
-    let cmd_frame = |app: &mut VectorcraftApp, events: Vec<egui::Event>| {
+    let cmd_frame = |app: &mut VectorwaraqApp, events: Vec<egui::Event>| {
         let screen = egui::Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0));
         let events = std::iter::once(egui::Event::ModifiersChanged(egui::Modifiers::COMMAND)).chain(events).collect();
         let raw = egui::RawInput { screen_rect: Some(screen), events, ..Default::default() };
@@ -757,7 +757,7 @@ fn cmd_with_another_tool_drags_with_the_selection_tool_used_last() {
     let button =
         |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::COMMAND };
     // A Cmd drag from `a` to `b` with the Pen tool; → the tool that did it.
-    let cmd_drag = |app: &mut VectorcraftApp, a: Pos2, b: Pos2| {
+    let cmd_drag = |app: &mut VectorwaraqApp, a: Pos2, b: Pos2| {
         app.select_tool("pen");
         cmd_frame(app, vec![egui::Event::PointerMoved(a), button(a, true)]);
         let used = app.session.tool_id().to_string();
@@ -766,7 +766,7 @@ fn cmd_with_another_tool_drags_with_the_selection_tool_used_last() {
         assert_eq!(app.session.tool_id(), "pen", "back to the Pen tool");
         used
     };
-    let bounds = |app: &VectorcraftApp| app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().geometric_bounds().unwrap();
+    let bounds = |app: &VectorwaraqApp| app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().geometric_bounds().unwrap();
     // Direct Selection used last: the drag moves the rectangle's bottom-right corner only (once
     // the rectangle isn't selected whole, which would move all its anchors).
     app.select_tool("directSelection");
@@ -785,15 +785,15 @@ fn cmd_with_another_tool_drags_with_the_selection_tool_used_last() {
 }
 
 /// One frame of the whole app on `ctx` with `events`, in a 1600 × 850 window, as the hosts run it.
-fn app_step(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui::Event>) {
+fn app_step(app: &mut VectorwaraqApp, ctx: &egui::Context, events: Vec<egui::Event>) {
     let screen = egui::Rect::from_min_size(Pos2::ZERO, vec2(1600.0, 850.0));
     crate::testing::app_frame(app, ctx, egui::RawInput { screen_rect: Some(screen), events, ..Default::default() });
 }
 
 /// A Rectangle tool on a new 400 × 300 document in the whole app, after three frames, with Smart
 /// Guides and Snap to Point off → (the app, its context, the canvas view).
-fn rectangle_tool() -> (VectorcraftApp, egui::Context, craft::behavior::CanvasView) {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn rectangle_tool() -> (VectorwaraqApp, egui::Context, waraq::behavior::CanvasView) {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.ui.view.smart_guides = false;
     app.ui.view.snap_to_point = false;
@@ -807,7 +807,7 @@ fn rectangle_tool() -> (VectorcraftApp, egui::Context, craft::behavior::CanvasVi
 }
 
 /// The bounds of the paths in the active document.
-fn drawn_paths(app: &VectorcraftApp) -> Vec<Rect> {
+fn drawn_paths(app: &VectorwaraqApp) -> Vec<Rect> {
     let mut found = vec![];
     app.session.active().unwrap().doc.walk(|n| {
         if n.path_data().is_some() {
@@ -904,9 +904,9 @@ fn the_move_of_a_releasing_frame_counts_for_the_tool_drag() {
 /// also built again when a process-wide catalog changes, so the fonts and plug-ins are held steady against tests
 /// running alongside for the whole run, and the steps run again on a new app, at most 20 times, until the other
 /// catalogs held still through them.
-fn selection_tool_rebuilds(steps: impl Fn(Pos2, &craft::behavior::CanvasView) -> Vec<Vec<egui::Event>>) -> (VectorcraftApp, Vec<u64>) {
-    let fonts = vectorcraft_text::FontDb::global();
-    let _steady = (vectorcraft_text::test_fonts::steady_fonts(fonts), vectorcraft_plugins::steady::steady_plugins());
+fn selection_tool_rebuilds(steps: impl Fn(Pos2, &waraq::behavior::CanvasView) -> Vec<Vec<egui::Event>>) -> (VectorwaraqApp, Vec<u64>) {
+    let fonts = vectorwaraq_text::FontDb::global();
+    let _steady = (vectorwaraq_text::test_fonts::steady_fonts(fonts), vectorwaraq_plugins::steady::steady_plugins());
     let catalogs = || {
         (
             crate::menus::plugin_revision(),
@@ -981,28 +981,28 @@ fn a_canvas_click_that_changes_nothing_keeps_the_menus() {
 #[test]
 fn halftone_preview_hides_dot_outlines_and_keeps_selection_bounds() {
     use crate::dialogs::{halftone, host};
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.ui.view.bounding_box = true;
     let original = app.run("shape.ellipse", json!({"x": 50, "y": 50, "width": 120, "height": 100})).unwrap()["id"].as_u64().unwrap();
-    let original = vectorcraft_doc::NodeId(original);
+    let original = vectorwaraq_doc::NodeId(original);
     app.run("paint.setFill", json!({"color": "#000000"})).unwrap();
     let ctx = crate::testing::ui_context();
     app.ui_ctx = Some(ctx.clone());
     // Whether the selection shows its objects' outlines; the box around it shows throughout.
-    let outlined = |app: &mut VectorcraftApp| {
+    let outlined = |app: &mut VectorwaraqApp| {
         let tool = app.session.tool_id();
         assert!(super::widgets::bounding_box(app, tool).is_some(), "the selection box is still drawn");
         let app = &*app;
         let st = app.session.active().unwrap();
         !super::selection::outlines(app, st).is_empty()
     };
-    let set_preview = |app: &mut VectorcraftApp, on: bool| {
+    let set_preview = |app: &mut VectorwaraqApp, on: bool| {
         let id = app.effect_dialogs.halftone.as_ref().map(|o| o.id).expect("Vector Halftone is open");
         app.dialogs().unwrap().with(|h| h.set_json_field(&ctx, id, "preview", json!(on))).unwrap();
         host::pump(app, &ctx);
     };
-    let top = |app: &VectorcraftApp| app.dialogs().unwrap().with(|h| h.open_dialogs().last().map(|d| d.id)).expect("a dialog is open");
+    let top = |app: &VectorwaraqApp| app.dialogs().unwrap().with(|h| h.open_dialogs().last().map(|d| d.id)).expect("a dialog is open");
     assert!(outlined(&mut app), "the selected ellipse shows its outline");
 
     app.run("ui.menuDialog", json!({"command": halftone::CMD})).unwrap();
@@ -1046,9 +1046,9 @@ fn halftone_preview_hides_dot_outlines_and_keeps_selection_bounds() {
 fn halftone_waits_for_the_drawing_that_opened_the_preview() {
     use crate::dialogs::{halftone, host};
 
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
     let ctx = app.ui_ctx.clone().unwrap();
-    let draw = |app: &mut VectorcraftApp, x| {
+    let draw = |app: &mut VectorwaraqApp, x| {
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app.run("shape.ellipse", json!({"x": x, "y": 40, "width": 60, "height": 40})).unwrap();
         app.run("paint.setFill", json!({"color": "#000000"})).unwrap();
@@ -1085,7 +1085,7 @@ fn halftone_waits_for_the_drawing_that_opened_the_preview() {
 }
 
 // One headless canvas frame → the shapes drawn, `Shape::Vec`s flattened.
-fn shapes(app: &mut VectorcraftApp, ctx: &egui::Context) -> Vec<Shape> {
+fn shapes(app: &mut VectorwaraqApp, ctx: &egui::Context) -> Vec<Shape> {
     let (shapes, mut delta) = frame_output(app, ctx);
     delta.clear();
     shapes
@@ -1099,7 +1099,7 @@ fn flat_shapes(clipped: Vec<egui::epaint::ClippedShape>) -> Vec<Shape> {
 
 /// One headless canvas frame → the shapes drawn ([`flat_shapes`]) and the textures uploaded by it
 /// (the art's raster among them, when it was re-rendered).
-fn frame_output(app: &mut VectorcraftApp, ctx: &egui::Context) -> (Vec<Shape>, egui::TexturesDelta) {
+fn frame_output(app: &mut VectorwaraqApp, ctx: &egui::Context) -> (Vec<Shape>, egui::TexturesDelta) {
     let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))), ..Default::default() };
     let out = ctx.run_ui(raw, |ui| show(app, ui));
     (flat_shapes(out.shapes), out.textures_delta)
@@ -1109,7 +1109,7 @@ fn frame_output(app: &mut VectorcraftApp, ctx: &egui::Context) -> (Vec<Shape>, e
 /// change of the view renders all of it.
 #[test]
 fn an_edit_renders_only_its_part_of_the_canvas() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width":400,"height":300})).unwrap();
     app.ui.task_bar = false;
     app.ui.view.rulers = false;
@@ -1119,7 +1119,7 @@ fn an_edit_renders_only_its_part_of_the_canvas() {
     app.run("select.none", json!({})).unwrap();
     let ctx = crate::testing::ui_context();
     // Where the canvas texture changed in a frame, and how much of it.
-    let canvas = |app: &VectorcraftApp, mut delta: egui::TexturesDelta| {
+    let canvas = |app: &VectorwaraqApp, mut delta: egui::TexturesDelta| {
         let tex = app.canvas.texture.as_ref().map(|t| t.id());
         let set = delta.set.iter().find(|(t, _)| tex == Some(**t)).and_then(|(_, d)| d.last()).map(|d| (d.pos, d.image.size()));
         delta.clear();
@@ -1143,7 +1143,7 @@ fn an_edit_renders_only_its_part_of_the_canvas() {
 }
 
 /// An edit over art that a part of the canvas would draw with other pixels than the whole canvas
-/// does ([`vectorcraft_render::FrameStats::view_sized`]) renders all of it, on this thread too,
+/// does ([`vectorwaraq_render::FrameStats::view_sized`]) renders all of it, on this thread too,
 /// and shows what a fresh renderer draws: a blur cropped to the view, which the frame shown drew,
 /// and an inner glow that fits the view but not the part the edit changed.
 #[test]
@@ -1153,7 +1153,7 @@ fn an_edit_over_art_drawn_for_the_frames_size_renders_all_of_it() {
 
 fn an_edit_over_art_drawn_for_the_frames_size() {
     for cropped in [true, false] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app.ui.task_bar = false;
         app.ui.view.rulers = false;
@@ -1178,7 +1178,7 @@ fn an_edit_over_art_drawn_for_the_frames_size() {
             (vm.zoom, vm.center) = if cropped { (16.0, Point::new(150.0, 110.0)) } else { (1.5, Point::new(200.0, 150.0)) };
         }
         // Where the canvas texture changed in a frame, and its pixels there.
-        let canvas = |app: &VectorcraftApp, mut delta: egui::TexturesDelta| {
+        let canvas = |app: &VectorwaraqApp, mut delta: egui::TexturesDelta| {
             let tex = app.canvas.texture.as_ref().map(|t| t.id());
             let set = delta.set.iter().find(|(t, _)| tex == Some(**t)).and_then(|(_, d)| d.last()).map(|d| {
                 let egui::ImageData::Color(img) = &d.image;
@@ -1199,7 +1199,7 @@ fn an_edit_over_art_drawn_for_the_frames_size() {
         let (pos, edited) = canvas(&app, delta).expect("the edit shows");
         assert!(pos.is_none(), "the edit renders all of it, cropped: {cropped}");
         assert_eq!(app.canvas.whole_frames, cropped, "the replacement records its own render stats");
-        app.canvas.renderer = vectorcraft_render::Renderer::new();
+        app.canvas.renderer = vectorwaraq_render::Renderer::new();
         app.canvas.renderer.threads = 2;
         app.canvas.key = None;
         let (_, delta) = frame_output(&mut app, &ctx);
@@ -1211,7 +1211,7 @@ fn an_edit_over_art_drawn_for_the_frames_size() {
 #[test]
 fn web_partial_redraws_skip_unchanged_view_sensitive_art() {
     keeping_color_settings(|| {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 400, "height": 300, "colorMode": "rgb"})).unwrap();
         app.ui.task_bar = false;
         app.ui.view.rulers = false;
@@ -1233,7 +1233,7 @@ fn web_partial_redraws_skip_unchanged_view_sensitive_art() {
         }
         // Start from a full raster at the chosen view rather than waiting for the reprojected view to settle.
         app.canvas.key = None;
-        let read = |app: &mut VectorcraftApp| {
+        let read = |app: &mut VectorwaraqApp| {
             let (_, mut delta) = frame_output(app, &ctx);
             let tex = app.canvas.texture.as_ref().unwrap().id();
             delta.set.remove(&tex).and_then(|mut uploads| uploads.pop()).expect("the edit uploads canvas pixels")
@@ -1257,8 +1257,8 @@ fn web_partial_redraws_skip_unchanged_view_sensitive_art() {
         let view = app.canvas_view().unwrap();
         let (w, h, view) = frame_view(key.pixel, (key.w, key.h), &view, key.ppp);
         let (doc, still) = app.canvas.shown.as_ref().unwrap();
-        let drag = vectorcraft_render::RenderOptions { interacting: true, dragging: true, ..still.clone() };
-        let mut cold = vectorcraft_render::Renderer::new();
+        let drag = vectorwaraq_render::RenderOptions { interacting: true, dragging: true, ..still.clone() };
+        let mut cold = vectorwaraq_render::Renderer::new();
         cold.threads = 0;
         cold.render(doc, w, h, view, &drag);
         assert!(cold.stats.previewed > 0, "a cold renderer draws the large effect at drag resolution");
@@ -1285,7 +1285,7 @@ fn web_partial_redraws_skip_unchanged_view_sensitive_art() {
 /// Preview's region of document pixels stays within it too.
 #[test]
 fn the_art_renders_within_the_largest_texture_side() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width":400,"height":300})).unwrap();
     app.canvas.worker_started = true; // every frame on this thread, however long it takes
     let ctx = crate::testing::ui_context();
@@ -1324,7 +1324,7 @@ fn the_art_renders_within_the_largest_texture_side() {
 /// pixel and a stroke's edges stay sharp instead of spreading over two device pixels.
 #[test]
 fn the_art_lands_on_whole_device_pixels() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width":400,"height":300})).unwrap();
     app.canvas.worker_started = true; // every frame on this thread
     let ctx = crate::testing::ui_context();
@@ -1359,7 +1359,7 @@ fn the_art_lands_on_whole_device_pixels() {
 }
 
 /// `rgb` as the display transform `t` shows it.
-fn convert8(t: &craft::color_ui::display::DisplayTransform, rgb: [u8; 3]) -> [u8; 3] {
+fn convert8(t: &waraq::color_ui::display::DisplayTransform, rgb: [u8; 3]) -> [u8; 3] {
     let mut px = [rgb[0], rgb[1], rgb[2], 255];
     t.apply_rgba8(&mut px);
     [px[0], px[1], px[2]]
@@ -1370,7 +1370,7 @@ fn convert8(t: &craft::color_ui::display::DisplayTransform, rgb: [u8; 3]) -> [u8
 /// settings; this thread keeps its own. The proof view is the whole process's, so it is held still.
 fn keeping_color_settings(test: fn()) {
     let _view = crate::testing::DefaultProofView::new();
-    vectorcraft_color::cms::with_active(vectorcraft_color::cms::active(), test);
+    vectorwaraq_color::cms::with_active(vectorwaraq_color::cms::active(), test);
 }
 
 /// A placed document's bitmap made in the background renders the canvas again only where the
@@ -1384,20 +1384,20 @@ fn a_ready_placed_document_bitmap_renders_only_its_part_of_the_canvas() {
 }
 
 fn a_ready_placed_bitmap() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width":400,"height":300})).unwrap();
     app.ui.task_bar = false;
     app.ui.view.rulers = false;
     app.canvas.worker_started = true; // every frame on this thread, however long it takes
-    let _steady = vectorcraft_text::test_fonts::steady_fonts(vectorcraft_text::FontDb::global());
+    let _steady = vectorwaraq_text::test_fonts::steady_fonts(vectorwaraq_text::FontDb::global());
     // A document of one 60 × 30 artboard with a rectangle, placed linked twice.
     let mut src = Session::new();
     src.execute("file.new", &json!({"width": 60, "height": 30})).unwrap();
     src.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 60, "height": 30})).unwrap();
-    let dir = std::env::temp_dir().join(format!("vectorcraft-placed-redraw-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-placed-redraw-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("card.vectorcraft");
-    std::fs::write(&path, vectorcraft_format::save_file(&src.active().unwrap().doc)).unwrap();
+    let path = dir.join("card.vectorwaraq");
+    std::fs::write(&path, vectorwaraq_format::save_file(&src.active().unwrap().doc)).unwrap();
     let path = path.to_string_lossy().into_owned();
     let ids: Vec<u64> = [[60, 50], [140, 50]]
         .iter()
@@ -1411,7 +1411,7 @@ fn a_ready_placed_bitmap() {
     app.run("select.none", json!({})).unwrap();
     let ctx = crate::testing::ui_context();
     // Where the canvas texture changed in a frame, and how much of it.
-    let canvas = |app: &VectorcraftApp, mut delta: egui::TexturesDelta| {
+    let canvas = |app: &VectorwaraqApp, mut delta: egui::TexturesDelta| {
         let tex = app.canvas.texture.as_ref().map(|t| t.id());
         let set = delta.set.iter().find(|(t, _)| tex == Some(**t)).and_then(|(_, d)| d.last()).map(|d| (d.pos, d.image.size()));
         delta.clear();
@@ -1419,7 +1419,7 @@ fn a_ready_placed_bitmap() {
     };
     let (_, delta) = frame_output(&mut app, &ctx);
     assert!(canvas(&app, delta).is_some_and(|(pos, _)| pos.is_none()), "the first frame renders all of it");
-    while vectorcraft_render::placed_document::busy() {
+    while vectorwaraq_render::placed_document::busy() {
         std::thread::yield_now();
     }
     let (_, delta) = frame_output(&mut app, &ctx);
@@ -1432,8 +1432,8 @@ fn a_ready_placed_bitmap() {
         * Affine::translate((-key.cx, -key.cy));
     let doc = &app.session.active().unwrap().doc;
     for id in ids {
-        let b = doc.node(vectorcraft_doc::NodeId(id)).unwrap().geometric_bounds().unwrap();
-        let [x0, y0, x1, y1] = vectorcraft_render::view_pixels(b, view, key.w, key.h).unwrap();
+        let b = doc.node(vectorwaraq_doc::NodeId(id)).unwrap().geometric_bounds().unwrap();
+        let [x0, y0, x1, y1] = vectorwaraq_render::view_pixels(b, view, key.w, key.h).unwrap();
         let inside = x0 as usize >= px && y0 as usize >= py && x1 as usize <= px + size[0] && y1 as usize <= py + size[1];
         assert!(inside, "object {id} at {:?} in the part at {:?} of size {size:?}", [x0, y0, x1, y1], [px, py]);
     }
@@ -1445,13 +1445,13 @@ fn a_ready_placed_bitmap() {
 /// mask's coverage wherever its art reaches, past its object's bounds.
 #[test]
 fn an_edit_while_a_mask_is_viewed_renders_all_of_the_canvas() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width":400,"height":300})).unwrap();
     app.ui.task_bar = false;
     app.ui.view.rulers = false;
     app.canvas.worker_started = true; // every frame on this thread, however long it takes
     let rect =
-        |app: &mut VectorcraftApp, x: f64| app.run("shape.rectangle", json!({"x": x, "y": 50, "width": 60, "height": 40})).unwrap()["id"].clone();
+        |app: &mut VectorwaraqApp, x: f64| app.run("shape.rectangle", json!({"x": x, "y": 50, "width": 60, "height": 40})).unwrap()["id"].clone();
     let (obj, mask) = (rect(&mut app, 50.0), rect(&mut app, 70.0));
     app.run("select.set", json!({"ids": [obj, mask]})).unwrap();
     app.run("transparency.makeOpacityMask", json!({})).unwrap();
@@ -1472,14 +1472,14 @@ fn an_edit_while_a_mask_is_viewed_renders_all_of_the_canvas() {
 /// renders for the screen again.
 #[test]
 fn pixel_preview_shows_the_document_pixels() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     // Its 1 pt stroke covers a quarter of document pixel 99 and most of pixel 100.
     app.session.execute("shape.rectangle", &json!({"x": 100.25, "y": 50, "width": 200, "height": 200})).unwrap();
     app.canvas.worker_started = true; // render on this thread
     let ctx = crate::testing::ui_context();
     // The art's raster uploaded by one frame: (width, height, hard-edged, pixels).
-    let upload = |app: &mut VectorcraftApp| {
+    let upload = |app: &mut VectorwaraqApp| {
         let (_, mut delta) = frame_output(app, &ctx);
         let art = app.canvas.texture.as_ref().unwrap().id();
         let up = delta.set.iter().find(|e| e.0.eq(&art)).and_then(|e| e.1.last()).map(|d| {
@@ -1522,7 +1522,7 @@ fn pixel_preview_shows_the_document_pixels() {
 #[test]
 fn the_canvas_is_drawn_through_the_display_profile_while_the_preference_is_on() {
     use crate::display_profile::{Found, Reading};
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.session.execute("shape.rectangle", &json!({"x": 100, "y": 50, "width": 200, "height": 200})).unwrap();
     app.session.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
@@ -1530,7 +1530,7 @@ fn the_canvas_is_drawn_through_the_display_profile_while_the_preference_is_on() 
     assert!(app.session.prefs.monitor_profile_display, "on by default");
     let ctx = crate::testing::ui_context();
     // How many pixels of the art's raster one frame uploads are `c`, None when it was not re-rendered.
-    let count = |app: &mut VectorcraftApp, c: egui::Color32| -> Option<usize> {
+    let count = |app: &mut VectorwaraqApp, c: egui::Color32| -> Option<usize> {
         let (_, mut delta) = frame_output(app, &ctx);
         let art = app.canvas.texture.as_ref().unwrap().id();
         let n = delta.set.iter().find(|e| e.0.eq(&art)).and_then(|e| e.1.last()).map(|d| {
@@ -1574,7 +1574,7 @@ fn translucent_art_around_the_artboards_is_blended_with_overprint_previews_white
 
 fn translucent_art_around_the_artboards() {
     use crate::display_profile::{Found, Reading};
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.ui.task_bar = false;
     app.ui.view.rulers = false;
@@ -1586,7 +1586,7 @@ fn translucent_art_around_the_artboards() {
     app.run("select.none", json!({})).unwrap();
     let ctx = crate::testing::ui_context();
     // The whole art raster one frame uploads: its width and its pixels.
-    let upload = |app: &mut VectorcraftApp| -> Option<(usize, Vec<egui::Color32>)> {
+    let upload = |app: &mut VectorwaraqApp| -> Option<(usize, Vec<egui::Color32>)> {
         let (_, mut delta) = frame_output(app, &ctx);
         let art = app.canvas.texture.as_ref()?.id();
         let up = delta.set.iter().find(|e| e.0.eq(&art)).and_then(|e| e.1.last()).filter(|d| d.pos.is_none()).map(|d| {
@@ -1617,7 +1617,7 @@ fn translucent_art_around_the_artboards() {
     };
     // The pixel at the translucent rectangle's center, in sRGB (the display profile's preference
     // off) and as the canvas shows it (on).
-    let pixel = |app: &mut VectorcraftApp| {
+    let pixel = |app: &mut VectorwaraqApp| {
         app.session.prefs.monitor_profile_display = false;
         let (width, srgb) = upload(app).expect("drawn in sRGB");
         let key = app.canvas.key.clone().unwrap();
@@ -1658,7 +1658,7 @@ fn translucent_art_over_the_paper_is_blended_before_the_display_profile() {
 
 fn translucent_art_over_the_paper() {
     use crate::display_profile::{Found, Reading};
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.ui.task_bar = false;
     app.ui.view.rulers = false;
@@ -1675,7 +1675,7 @@ fn translucent_art_over_the_paper() {
     app.run("select.none", json!({})).unwrap();
     let ctx = crate::testing::ui_context();
     // The art's raster one frame uploads: where it goes ([x, y] for a part), its width and its pixels.
-    let upload = |app: &mut VectorcraftApp| -> Option<(Option<[usize; 2]>, usize, Vec<egui::Color32>)> {
+    let upload = |app: &mut VectorwaraqApp| -> Option<(Option<[usize; 2]>, usize, Vec<egui::Color32>)> {
         let (_, mut delta) = frame_output(app, &ctx);
         let art = app.canvas.texture.as_ref()?.id();
         let up = delta.set.iter().find(|e| e.0.eq(&art)).and_then(|e| e.1.last()).map(|d| {
@@ -1741,20 +1741,20 @@ fn translucent_art_over_the_paper() {
     let opts = app.canvas.shown.as_ref().unwrap().1.clone();
     let doc = app.session.active().unwrap().doc.clone();
     let display = app.display_profile.transform(true);
-    let job = |key: &CacheKey, doc: &std::sync::Arc<vectorcraft_doc::Document>| crate::render_worker::Job {
+    let job = |key: &CacheKey, doc: &std::sync::Arc<vectorwaraq_doc::Document>| crate::render_worker::Job {
         key: key.clone(),
         doc: doc.clone(),
         w: view_w,
         h: view_h,
         view,
         opts: opts.clone(),
-        scope: vectorcraft_engine::file_access::ScopeHandle::capture(),
+        scope: vectorwaraq_engine::file_access::ScopeHandle::capture(),
         effects: Default::default(),
         may_copy: false,
         may_keep: false,
         display: display.clone(),
     };
-    let worker = crate::canvas::render_job(&mut vectorcraft_render::Renderer::new(), &mut None, &job(&key, &doc)).img;
+    let worker = crate::canvas::render_job(&mut vectorwaraq_render::Renderer::new(), &mut None, &job(&key, &doc)).img;
     let near = |a: &[u8], b: egui::Color32| a.iter().zip(b.to_array()).all(|(x, y)| x.abs_diff(y) <= 1);
     let worker: &[u8] = bytemuck::cast_slice(&worker.pixels);
     assert!(worker.as_chunks::<4>().0.iter().zip(&shown).all(|(a, b)| near(a, *b)), "the worker's frame matches");
@@ -1764,7 +1764,7 @@ fn translucent_art_over_the_paper() {
     let [x0, y0] = pos.expect("only its part");
     let key = app.canvas.key.clone().unwrap();
     let doc = app.session.active().unwrap().doc.clone();
-    let whole = crate::canvas::render_job(&mut vectorcraft_render::Renderer::new(), &mut None, &job(&key, &doc)).img;
+    let whole = crate::canvas::render_job(&mut vectorwaraq_render::Renderer::new(), &mut None, &job(&key, &doc)).img;
     let whole = bytemuck::cast_slice::<u32, u8>(&whole.pixels).as_chunks::<4>().0;
     for (i, c) in part.iter().enumerate() {
         let at = (y0 + i / part_w) * view_w as usize + x0 + i % part_w;
@@ -1785,7 +1785,7 @@ fn translucent_art_over_the_paper() {
 /// draws it again, dimmed as before; each re-renders at once.
 #[test]
 fn hide_template_leaves_template_layers_off_the_canvas() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.canvas.worker_started = true; // render on this thread
     app.session.execute("shape.rectangle", &json!({"x": 100, "y": 50, "width": 200, "height": 200})).unwrap();
@@ -1794,7 +1794,7 @@ fn hide_template_leaves_template_layers_off_the_canvas() {
     let ctx = crate::testing::ui_context();
     // How many pixels of the art's raster one frame uploads are painted, None when it was not
     // re-rendered.
-    let painted = |app: &mut VectorcraftApp| -> Option<usize> {
+    let painted = |app: &mut VectorwaraqApp| -> Option<usize> {
         let (_, mut delta) = frame_output(app, &ctx);
         let art = app.canvas.texture.as_ref().unwrap().id();
         let n = delta.set.iter().find(|e| e.0.eq(&art)).and_then(|e| e.1.last()).map(|d| {
@@ -1817,7 +1817,7 @@ fn hide_template_leaves_template_layers_off_the_canvas() {
 /// screen; off, every pixel is either painted or not, and turning it either way re-renders.
 #[test]
 fn anti_aliased_artwork_preference_smooths_the_canvas() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     // Render on this thread: the worker's frame would land later than the test looks.
     app.canvas.worker_started = true;
@@ -1825,7 +1825,7 @@ fn anti_aliased_artwork_preference_smooths_the_canvas() {
     app.session.execute("shape.ellipse", &json!({"x": 100, "y": 50, "width": 200, "height": 200})).unwrap();
     let ctx = crate::testing::ui_context();
     // The alphas of the art's raster uploaded by one frame, None when it was not re-rendered.
-    let alphas = |app: &mut VectorcraftApp| -> Option<Vec<u8>> {
+    let alphas = |app: &mut VectorwaraqApp| -> Option<Vec<u8>> {
         let (_, mut delta) = frame_output(app, &ctx);
         let art = app.canvas.texture.as_ref().unwrap().id();
         let alphas = delta.set.iter().find(|e| e.0.eq(&art)).and_then(|e| e.1.last()).map(|d| {
@@ -1851,14 +1851,14 @@ fn anti_aliased_artwork_preference_smooths_the_canvas() {
 /// behind it on the canvas; off, it does not, and turning it either way re-renders.
 #[test]
 fn highlight_substituted_fonts_preference_reaches_the_canvas() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.canvas.worker_started = true; // render on this thread
     app.session.execute("text.create", &json!({"x": 20, "y": 120, "text": "Hamburg", "size": 60, "font": "Missing Family"})).unwrap();
     let ctx = crate::testing::ui_context();
     // How many pink pixels the art's raster uploaded by one frame has, None when it was not
     // re-rendered.
-    let pink = |app: &mut VectorcraftApp| -> Option<usize> {
+    let pink = |app: &mut VectorwaraqApp| -> Option<usize> {
         let (_, mut delta) = frame_output(app, &ctx);
         let art = app.canvas.texture.as_ref().unwrap().id();
         let n = delta.set.iter().find(|e| e.0.eq(&art)).and_then(|e| e.1.last()).map(|d| {
@@ -1883,8 +1883,8 @@ fn highlight_substituted_fonts_preference_reaches_the_canvas() {
 /// draw them again give none.
 #[test]
 fn undecodable_images_are_marked_and_reported_once() {
-    use vectorcraft_doc::{ImageBlob, ImageObject, NodeKind};
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    use vectorwaraq_doc::{ImageBlob, ImageObject, NodeKind};
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.canvas.worker_started = true; // render on this thread
     // PNGs of noisy pixels cut off halfway: their headers read, their pixels don't decode.
@@ -1895,34 +1895,34 @@ fn undecodable_images_are_marked_and_reported_once() {
             let __dyn: image::DynamicImage = img.into();
             let (__w, __h) = (__dyn.width(), __dyn.height());
             let (__layout, __sample, __raw) = match __dyn {
-                image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-                image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+                image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
                 image::DynamicImage::ImageLuma16(b) => (
-                    craft_image_codecs::ChannelLayout::Gray,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Gray,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageLumaA16(b) => (
-                    craft_image_codecs::ChannelLayout::GrayA,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::GrayA,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageRgb16(b) => (
-                    craft_image_codecs::ChannelLayout::Rgb,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Rgb,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
                 image::DynamicImage::ImageRgba16(b) => (
-                    craft_image_codecs::ChannelLayout::Rgba,
-                    craft_image_codecs::SampleType::U16,
+                    waraq_image_codecs::ChannelLayout::Rgba,
+                    waraq_image_codecs::SampleType::U16,
                     b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
                 ),
-                other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+                other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
             };
-            let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-            craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+            let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+            waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
                 .map(|__b| png.extend_from_slice(&__b))
         }
         .unwrap();
@@ -1967,11 +1967,11 @@ fn undecodable_images_are_marked_and_reported_once() {
 #[test]
 fn the_first_view_reports_the_plug_in_effects_it_deferred() {
     use std::sync::atomic::{AtomicU64, Ordering};
-    use vectorcraft_plugins::wat as tpl;
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    use vectorwaraq_plugins::wat as tpl;
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.canvas.worker_started = true; // render on this thread
     let module = tpl::module(&tpl::manifest("test.ui.deferred", "effect", "{}"), tpl::ECHO, "", 1);
-    app.session.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&wat::parse_str(module).unwrap())})).unwrap();
+    app.session.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&wat::parse_str(module).unwrap())})).unwrap();
     // Each reading of the clock is 3 s later: the first run's result comes back after the budget,
     // and no later run starts.
     let step = std::sync::Arc::new(AtomicU64::new(3_000));
@@ -1989,9 +1989,9 @@ fn the_first_view_reports_the_plug_in_effects_it_deferred() {
         }
         app.session.execute("select.none", &json!({})).unwrap();
         let (now, by) = (std::sync::Arc::new(AtomicU64::new(0)), step.clone());
-        let clock: vectorcraft_plugins::deferred::Clock =
+        let clock: vectorwaraq_plugins::deferred::Clock =
             std::sync::Arc::new(move || Some(now.fetch_add(by.load(Ordering::Relaxed), Ordering::Relaxed)));
-        app.session.doc_mut().unwrap().plugin_effects = vectorcraft_plugins::deferred::Deferrals::with_clock(clock);
+        app.session.doc_mut().unwrap().plugin_effects = vectorwaraq_plugins::deferred::Deferrals::with_clock(clock);
         step.store(3_000, Ordering::Relaxed);
         app.status("");
         frame(&mut app, &ctx, vec![]);
@@ -2012,7 +2012,7 @@ fn the_first_view_reports_the_plug_in_effects_it_deferred() {
 struct WorkerSide {
     jobs: std::sync::mpsc::Receiver<crate::render_worker::Job>,
     done: std::sync::mpsc::Sender<crate::render_worker::Done>,
-    renderer: vectorcraft_render::Renderer,
+    renderer: vectorwaraq_render::Renderer,
     kept: Option<crate::canvas::KeptFrame>,
 }
 
@@ -2020,7 +2020,7 @@ impl WorkerSide {
     /// A controlled worker for the canvas, and its side.
     fn start() -> (crate::render_worker::Worker, Self) {
         let (worker, jobs, done) = crate::render_worker::Worker::test_channel();
-        (worker, Self { jobs, done, renderer: vectorcraft_render::Renderer::new(), kept: None })
+        (worker, Self { jobs, done, renderer: vectorwaraq_render::Renderer::new(), kept: None })
     }
 
     /// Render the newest job queued, as the worker thread does, and send its frame with a time of
@@ -2043,7 +2043,7 @@ fn dragging_an_object_with_raster_effects_draws_its_rasters_moved() {
 }
 
 fn dragging_with_raster_effects() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.canvas.worker_started = true; // render on this thread
     let id = app.run("shape.rectangle", json!({"x": 100, "y": 80, "width": 120, "height": 90})).unwrap()["id"].clone();
@@ -2052,7 +2052,7 @@ fn dragging_with_raster_effects() {
     }
     let ctx = crate::testing::ui_context();
     // The art's raster uploaded by one frame, None when it was not re-rendered.
-    let upload = |app: &mut VectorcraftApp| -> Option<Vec<Color32>> {
+    let upload = |app: &mut VectorwaraqApp| -> Option<Vec<Color32>> {
         let (_, mut delta) = frame_output(app, &ctx);
         let art = app.canvas.texture.as_ref().unwrap().id();
         let px = delta.set.iter().find(|e| e.0.eq(&art)).and_then(|e| e.1.last()).map(|d| {
@@ -2085,7 +2085,7 @@ fn dragging_with_raster_effects() {
     assert!(app.canvas.key.as_ref().is_some_and(|k| !k.interacting));
     assert!(!app.canvas.moved);
     app.canvas.worker = None;
-    app.canvas.renderer = vectorcraft_render::Renderer::new();
+    app.canvas.renderer = vectorwaraq_render::Renderer::new();
     app.canvas.key = None;
     assert!(upload(&mut app) == Some(after), "the frame after the drag is what a fresh renderer draws");
 }
@@ -2107,7 +2107,7 @@ fn a_whole_drag_preview_keeps_the_next_canvas_render_whole() {
 }
 
 fn a_drag_at_a_lower_resolution(fits_frame: bool) {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.canvas.worker_started = true; // render on this thread
     let id = app.run("shape.rectangle", json!({"x": 100, "y": 80, "width": 200, "height": 150})).unwrap()["id"].clone();
@@ -2116,7 +2116,7 @@ fn a_drag_at_a_lower_resolution(fits_frame: bool) {
     let ctx = crate::testing::ui_context();
     // One headless frame on a 1920 × 1200 window (a view larger than the drag's budget) with
     // `events` → the art's raster it uploaded, None when it was not re-rendered.
-    let run = |app: &mut VectorcraftApp, events: Vec<egui::Event>| -> Option<Vec<Color32>> {
+    let run = |app: &mut VectorwaraqApp, events: Vec<egui::Event>| -> Option<Vec<Color32>> {
         let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(1920.0, 1200.0))), events, ..Default::default() };
         let mut out = ctx.run_ui(raw, |ui| show(app, ui));
         let art = app.canvas.texture.as_ref().map(|t| t.id());
@@ -2139,7 +2139,7 @@ fn a_drag_at_a_lower_resolution(fits_frame: bool) {
     run(&mut app, vec![button(at, true)]);
     if fits_frame {
         // Force the first move to draw a whole frame without a previous effect raster.
-        app.canvas.renderer = vectorcraft_render::Renderer::new();
+        app.canvas.renderer = vectorwaraq_render::Renderer::new();
         app.canvas.key = None;
     }
     for step in [1.0, 2.0] {
@@ -2159,7 +2159,7 @@ fn a_drag_at_a_lower_resolution(fits_frame: bool) {
     assert!(app.canvas.key.as_ref().is_some_and(|k| !k.interacting && !k.dragging));
     assert_eq!(app.canvas.renderer.stats.previewed, 0, "the frame after the drag");
     assert!(!app.canvas.moved);
-    app.canvas.renderer = vectorcraft_render::Renderer::new();
+    app.canvas.renderer = vectorwaraq_render::Renderer::new();
     app.canvas.key = None;
     let fresh = run(&mut app, vec![]);
     assert!(fresh.as_ref() == Some(&after), "the frame after the drag is what a fresh renderer draws: {}", differing(&after, fresh.as_deref()));
@@ -2170,7 +2170,7 @@ fn a_drag_at_a_lower_resolution(fits_frame: bool) {
     assert!(preview != after, "the preview changes the art");
     assert!(app.canvas.key.as_ref().is_some_and(|k| k.interacting && !k.dragging));
     assert_eq!(app.canvas.renderer.stats.previewed, 0);
-    app.canvas.renderer = vectorcraft_render::Renderer::new();
+    app.canvas.renderer = vectorwaraq_render::Renderer::new();
     app.canvas.key = None;
     let fresh = run(&mut app, vec![]);
     assert!(fresh.as_ref() == Some(&preview), "a dialog's preview draws the effect at full resolution: {}", differing(&preview, fresh.as_deref()));
@@ -2206,7 +2206,7 @@ fn a_drag_over_a_wide_blur_draws_the_blur_from_the_still_frame() {
 
 fn a_drag_over_a_wide_blur() {
     for on_worker in [false, true] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 595, "height": 842})).unwrap();
         app.canvas.worker_started = true; // no worker unless `on_worker`
         let back = app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 595, "height": 842})).unwrap()["id"].clone();
@@ -2218,8 +2218,8 @@ fn a_drag_over_a_wide_blur() {
         let ctx = crate::testing::ui_context();
         // One headless frame with `events`, then, with a worker, its frames rendered and shown
         // until none is pending.
-        let run = |app: &mut VectorcraftApp, side: &mut Option<WorkerSide>, events: Vec<egui::Event>| {
-            let frame = |app: &mut VectorcraftApp, events| {
+        let run = |app: &mut VectorwaraqApp, side: &mut Option<WorkerSide>, events: Vec<egui::Event>| {
+            let frame = |app: &mut VectorwaraqApp, events| {
                 let raw =
                     egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(1440.0, 870.0))), events, ..Default::default() };
                 let mut out = ctx.run_ui(raw, |ui| show(app, ui));
@@ -2234,7 +2234,7 @@ fn a_drag_over_a_wide_blur() {
             }
             assert!(app.canvas.worker.as_ref().is_none_or(|w| w.pending.is_none()), "the worker's frame is shown");
         };
-        let moved = |app: &VectorcraftApp| if on_worker { app.canvas.moved } else { app.canvas.renderer.stats.moved > 0 };
+        let moved = |app: &VectorwaraqApp| if on_worker { app.canvas.moved } else { app.canvas.renderer.stats.moved > 0 };
         let mut side = None;
         run(&mut app, &mut side, vec![]);
         if let Some(vm) = app.view_mut() {
@@ -2274,7 +2274,7 @@ fn a_drag_over_a_wide_blur() {
 /// frame from the worker, a fast frame renders on this thread as before.
 #[test]
 fn an_interaction_stays_on_the_worker_that_drew_the_frame_shown() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.session.execute("shape.rectangle", &json!({"x": 100, "y": 50, "width": 200, "height": 200})).unwrap();
     app.canvas.worker_started = true; // the first frame renders on this thread
@@ -2308,7 +2308,7 @@ fn an_interaction_stays_on_the_worker_that_drew_the_frame_shown() {
 /// its way does not hold a move back.
 #[test]
 fn a_pen_drag_over_a_worker_frame_draws_each_move_in_its_frame() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     for i in 0..60 {
         let (x, y) = (f64::from(i % 10) * 40.0, f64::from(i / 10) * 50.0);
@@ -2331,8 +2331,8 @@ fn a_pen_drag_over_a_worker_frame_draws_each_move_in_its_frame() {
     frame(&mut app, &ctx, vec![]);
     assert!(app.canvas.from_worker, "the worker drew the frame shown");
     app.select_tool("pen");
-    let revision = |app: &VectorcraftApp| Some(app.session.active().unwrap().revision);
-    let shown = |app: &VectorcraftApp| app.canvas.key.as_ref().map(|k| k.revision);
+    let revision = |app: &VectorwaraqApp| Some(app.session.active().unwrap().revision);
+    let shown = |app: &VectorwaraqApp| app.canvas.key.as_ref().map(|k| k.revision);
     let button = |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
     let mut at = app.canvas_view().unwrap().to_screen(Point::new(105.0, 155.0));
     frame(&mut app, &ctx, vec![egui::Event::PointerMoved(at)]);
@@ -2340,7 +2340,7 @@ fn a_pen_drag_over_a_worker_frame_draws_each_move_in_its_frame() {
     assert_eq!(shown(&app), revision(&app), "the press's anchor, the first frame of the drag, is drawn in its own frame");
     assert!(app.canvas.key.as_ref().is_some_and(|k| k.interacting), "the press's frame is the interaction's");
     assert!(side.jobs.try_recv().is_err(), "the press queues nothing on the worker");
-    let mut drag = |app: &mut VectorcraftApp| {
+    let mut drag = |app: &mut VectorwaraqApp| {
         at += vec2(9.0, 5.0);
         frame(app, &ctx, vec![egui::Event::PointerMoved(at)]);
     };
@@ -2399,7 +2399,7 @@ fn a_drag_back_to_its_start_renders_again_after_it() {
 }
 
 fn a_drag_back_to_its_start() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.canvas.worker_started = true; // render on this thread
     let id = app.run("shape.rectangle", json!({"x": 100, "y": 80, "width": 120, "height": 90})).unwrap()["id"].clone();
@@ -2429,11 +2429,11 @@ fn a_drag_back_to_its_start() {
 #[test]
 fn canvas_render_jobs_use_renderer_limited_dimensions() {
     let ctx = crate::testing::ui_context();
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.canvas.worker_started = true;
     app.ui.view.rulers = false;
-    let frame = |app: &mut VectorcraftApp, size, ppp| {
+    let frame = |app: &mut VectorwaraqApp, size, ppp| {
         let mut input = egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(pos2(0.0, 0.0), size)),
             max_texture_side: Some(1 << 20),
@@ -2449,7 +2449,7 @@ fn canvas_render_jobs_use_renderer_limited_dimensions() {
     app.canvas.last_ms = 50.0;
     // A component past the framework's size guard (`MAX_EXTENT` points) shows nothing, so the windows stay inside it
     // and their pixel density takes them past the renderer's side.
-    let side = craft::ui::contract::MAX_EXTENT - 0.75;
+    let side = waraq::ui::contract::MAX_EXTENT - 0.75;
     for (size, ppp, wide) in [(vec2(side, 32.0), 2.5, true), (vec2(32.0, side), 2.5, false), (vec2(side, 32.0), 3.0, true)] {
         frame(&mut app, size, ppp);
         let job = jobs.try_recv().expect("oversized viewport queued on controlled worker");
@@ -2483,11 +2483,11 @@ fn cached_frames_keep_their_scale() {
         (30.0, 75.0, 1.25, 2.0, true, false),
     ] {
         let ctx = crate::testing::ui_context();
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
         app.canvas.worker_started = true;
         app.ui.view.pixel_preview = pixel;
-        let frame = |app: &mut VectorcraftApp, size: egui::Vec2, ppp: f32| {
+        let frame = |app: &mut VectorwaraqApp, size: egui::Vec2, ppp: f32| {
             let mut input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(pos2(31.25, 19.5), size)), ..Default::default() };
             // Monitor DPI is viewport input, not egui's UI zoom (which rescales the last
             // screen rect and would override the simultaneous resize under test).
@@ -2574,7 +2574,7 @@ fn a_turned_view_draws_the_last_frame_turned_until_its_own_arrives() {
 }
 
 fn a_turned_view() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.session.execute("shape.rectangle", &json!({"x": 100, "y": 50, "width": 200, "height": 200})).unwrap();
     app.canvas.worker_started = true; // render on this thread
@@ -2585,7 +2585,7 @@ fn a_turned_view() {
     let rect = app.canvas_view().unwrap().rect;
     let old = app.canvas_view().unwrap();
     // `art` runs one frame and finds the mesh that draws the art's texture.
-    let art = |app: &mut VectorcraftApp| {
+    let art = |app: &mut VectorwaraqApp| {
         let s = shapes(app, &ctx);
         let tex = app.canvas.texture.as_ref().unwrap().id();
         s.into_iter().find_map(|s| match s {
@@ -2645,14 +2645,14 @@ fn a_pan_fills_the_area_the_last_frame_leaves_until_the_worker_frame_arrives() {
 
 fn a_pan_fills_the_area() {
     let ctx = crate::testing::ui_context();
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.session.execute("shape.rectangle", &json!({"x": 300, "y": 100, "width": 80, "height": 100})).unwrap();
     app.canvas.worker_started = true; // render on this thread
     app.ui.view.rulers = false;
     app.ui.screen_mode = 2; // no scroll bars: the canvas is the window
     // One frame → the meshes drawn and the fill's pixels, when this frame uploaded them.
-    let frame = |app: &mut VectorcraftApp| {
+    let frame = |app: &mut VectorwaraqApp| {
         let (shapes, mut delta) = frame_output(app, &ctx);
         let fill = app.canvas.fill.as_ref().map(|f| f.tex.id());
         let pixels = delta.set.iter().find(|(id, _)| Some(**id) == fill).and_then(|(_, d)| d.last()).map(|d| match &d.image {
@@ -2780,7 +2780,7 @@ fn without_a_worker_a_heavy_canvas_is_reprojected_until_the_view_is_still() {
 }
 
 fn without_a_worker_a_heavy_canvas() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.session.execute("shape.rectangle", &json!({"x": 100, "y": 50, "width": 200, "height": 200})).unwrap();
     assert!(!app.canvas.waits_for_still, "off the web build");
@@ -2790,7 +2790,7 @@ fn without_a_worker_a_heavy_canvas() {
     // Frames at 60 fps: a frame's passes share its time.
     let clock = std::cell::Cell::new(0.0);
     // One frame → (the bounds of the mesh that draws the art's texture, the repaint delay asked for).
-    let frame = |app: &mut VectorcraftApp| {
+    let frame = |app: &mut VectorwaraqApp| {
         clock.set(clock.get() + 1.0 / 60.0);
         let screen_rect = Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0)));
         let raw = egui::RawInput { screen_rect, time: Some(clock.get()), ..Default::default() };
@@ -2875,7 +2875,7 @@ fn without_a_worker_a_heavy_canvas() {
     frame(&mut app);
     let k = app.canvas.key.clone().unwrap();
     assert_eq!((k.revision, k.cy), (app.session.active().unwrap().revision, app.view().unwrap().center.y), "rendered whole after the edit");
-    // With a worker's build settings and no worker (VECTORCRAFT_SYNC_RENDER), a heavy document
+    // With a worker's build settings and no worker (VECTORWARAQ_SYNC_RENDER), a heavy document
     // renders every change of view at once.
     app.canvas.waits_for_still = false;
     app.canvas.last_ms = 50.0;
@@ -2894,7 +2894,7 @@ fn without_a_worker_edits_while_the_view_is_still_do_not_hold_off_the_render() {
 }
 
 fn edits_while_the_view_is_still() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.session.execute("shape.rectangle", &json!({"x": 100, "y": 50, "width": 200, "height": 200})).unwrap();
     app.canvas.worker_started = true; // no worker, as in the web build
@@ -2902,7 +2902,7 @@ fn edits_while_the_view_is_still() {
     let ctx = crate::testing::ui_context();
     // Frames at 60 fps: a frame's passes share its time.
     let clock = std::cell::Cell::new(0.0);
-    let frame = |app: &mut VectorcraftApp| {
+    let frame = |app: &mut VectorwaraqApp| {
         clock.set(clock.get() + 1.0 / 60.0);
         let screen_rect = Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0)));
         let raw = egui::RawInput { screen_rect, time: Some(clock.get()), ..Default::default() };
@@ -2935,7 +2935,7 @@ fn edits_while_the_view_is_still() {
 /// back, an edit, a switch into Pixel Preview or a canvas with no frame shown.
 #[test]
 fn the_canvas_waits_only_while_the_view_of_a_slow_frame_changes() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.canvas.worker_started = true; // render on this thread
     shapes(&mut app, &crate::testing::ui_context());
@@ -2970,25 +2970,25 @@ fn a_bitmap_made_for_another_documents_file_leaves_a_pan_waiting() {
 }
 
 fn a_bitmap_for_another_documents_file() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.session.execute("shape.rectangle", &json!({"x": 100, "y": 50, "width": 200, "height": 200})).unwrap();
     app.canvas.worker_started = true; // no worker, as in the web build
     app.canvas.waits_for_still = true;
     // Another window's document places a file, which its canvas asks a bitmap of.
-    let mut other = VectorcraftApp::new(Session::new(), Default::default());
+    let mut other = VectorwaraqApp::new(Session::new(), Default::default());
     other.canvas.worker_started = true; // render on this thread
     let mut src = Session::new();
     src.execute("file.new", &json!({"width": 70, "height": 40})).unwrap();
     src.execute("shape.ellipse", &json!({"x": 0, "y": 0, "width": 70, "height": 40})).unwrap();
-    let dir = std::env::temp_dir().join(format!("vectorcraft-placed-pan-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-placed-pan-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("badge.vectorcraft");
-    std::fs::write(&path, vectorcraft_format::save_file(&src.active().unwrap().doc)).unwrap();
+    let path = dir.join("badge.vectorwaraq");
+    std::fs::write(&path, vectorwaraq_format::save_file(&src.active().unwrap().doc)).unwrap();
     other.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     other.session.execute("file.place", &json!({"path": path.to_string_lossy(), "at": [100, 100]})).unwrap();
     let ctx = crate::testing::ui_context();
-    let frame = |app: &mut VectorcraftApp| {
+    let frame = |app: &mut VectorwaraqApp| {
         let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))), ..Default::default() };
         let mut out = ctx.run_ui(raw, |ui| show(app, ui));
         out.textures_delta.clear();
@@ -3001,12 +3001,12 @@ fn a_bitmap_for_another_documents_file() {
     let shown = app.canvas.key.clone().unwrap();
     // The other canvas asks for the bitmap, and it is made: the generation changes before the
     // bitmap stops being pending.
-    let generation = vectorcraft_render::placed_document::generation();
+    let generation = vectorwaraq_render::placed_document::generation();
     shapes(&mut other, &crate::testing::ui_context());
-    while vectorcraft_render::placed_document::busy() {
+    while vectorwaraq_render::placed_document::busy() {
         std::thread::yield_now();
     }
-    assert_ne!(vectorcraft_render::placed_document::generation(), generation, "a bitmap was made");
+    assert_ne!(vectorwaraq_render::placed_document::generation(), generation, "a bitmap was made");
     app.canvas.last_ms = 50.0;
     app.view_mut().unwrap().center.x += 10.0;
     frame(&mut app);
@@ -3035,16 +3035,16 @@ fn a_documents_placed_key_moves_only_for_bitmaps_of_its_own_files() {
     let mut src = Session::new();
     src.execute("file.new", &json!({"width": 60, "height": 30})).unwrap();
     src.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 60, "height": 30})).unwrap();
-    let dir = std::env::temp_dir().join(format!("vectorcraft-placed-key-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-placed-key-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("card.vectorcraft");
-    std::fs::write(&path, vectorcraft_format::save_file(&src.active().unwrap().doc)).unwrap();
+    let path = dir.join("card.vectorwaraq");
+    std::fs::write(&path, vectorwaraq_format::save_file(&src.active().unwrap().doc)).unwrap();
     session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let r = session.execute("file.place", &json!({"path": path.to_string_lossy(), "at": [60, 50]})).unwrap();
     let st = session.active().unwrap();
     let placing = st.uid;
-    let file = match &st.doc.node(vectorcraft_doc::NodeId(r["ids"][0].as_u64().unwrap())).unwrap().kind {
-        vectorcraft_doc::NodeKind::PlacedDocument(p) => p.key.clone(),
+    let file = match &st.doc.node(vectorwaraq_doc::NodeId(r["ids"][0].as_u64().unwrap())).unwrap().kind {
+        vectorwaraq_doc::NodeKind::PlacedDocument(p) => p.key.clone(),
         other => panic!("a placed document: {other:?}"),
     };
     type Made<'a> = &'a dyn Fn(u64, u64) -> Option<std::collections::HashSet<String>>;
@@ -3071,7 +3071,7 @@ fn a_documents_placed_key_moves_only_for_bitmaps_of_its_own_files() {
     assert_eq!(key(&mut keys, &session, plain, 10, &|_, _| files(&[file.as_str()])), 8, "no images: a file another document holds");
     // The same document holding an image and showing no placed document.
     let mut raster = session.documents().iter().find(|d| d.uid == plain).unwrap().clone();
-    let blob = vectorcraft_doc::ImageBlob { mime: "image/png".into(), bytes: Default::default(), proxy: None, file_font: Default::default() };
+    let blob = vectorwaraq_doc::ImageBlob { mime: "image/png".into(), bytes: Default::default(), proxy: None, file_font: Default::default() };
     std::sync::Arc::make_mut(&mut raster.doc).images.insert("an image".into(), blob);
     assert_eq!(placed_key_at(&mut keys, &session, &raster, 11, |_, _| None), 8, "an image and no placed document: files no longer known");
     assert_eq!(keys.len(), 2);
@@ -3091,12 +3091,12 @@ fn a_documents_placed_key_moves_only_for_bitmaps_of_its_own_files() {
 /// running beside this one does not move: this document holds no images.
 #[test]
 fn the_canvas_key_takes_the_documents_placed_value() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.session.execute("shape.rectangle", &json!({"x": 100, "y": 50, "width": 200, "height": 200})).unwrap();
     app.canvas.worker_started = true; // render on this thread
     let uid = app.session.active().unwrap().uid;
-    let generation = vectorcraft_render::placed_document::generation();
+    let generation = vectorwaraq_render::placed_document::generation();
     let marked = generation.wrapping_add(1000);
     app.canvas.placed_keys.insert(uid, crate::PlacedKey { checked: generation, key: marked, before: (marked, generation) });
     shapes(&mut app, &crate::testing::ui_context());
@@ -3115,16 +3115,16 @@ fn a_documents_font_key_follows_the_fonts_while_it_shows_a_placed_document() {
     let mut src = Session::new();
     src.execute("file.new", &json!({"width": 60, "height": 30})).unwrap();
     src.execute("text.create", &json!({"x": 5, "y": 20, "text": "Card", "font": "Inter"})).unwrap();
-    let dir = std::env::temp_dir().join(format!("vectorcraft-font-key-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-font-key-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("card.vectorcraft");
-    std::fs::write(&path, vectorcraft_format::save_file(&src.active().unwrap().doc)).unwrap();
+    let path = dir.join("card.vectorwaraq");
+    std::fs::write(&path, vectorwaraq_format::save_file(&src.active().unwrap().doc)).unwrap();
     session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let r = session.execute("file.place", &json!({"path": path.to_string_lossy(), "at": [60, 50]})).unwrap();
     let placing = session.active().unwrap().uid;
     let key = |keys: &mut std::collections::HashMap<u64, (u64, u64)>, session: &Session, uid: u64, now: u64| {
         let st = session.documents().iter().find(|d| d.uid == uid).unwrap();
-        follow_key(keys, session, st, now, vectorcraft_render::draws_placed_documents)
+        follow_key(keys, session, st, now, vectorwaraq_render::draws_placed_documents)
     };
     let mut keys = std::collections::HashMap::new();
     assert_eq!(key(&mut keys, &session, placing, 5), 5, "checked for the first time, showing a placed document");
@@ -3134,12 +3134,12 @@ fn a_documents_font_key_follows_the_fonts_while_it_shows_a_placed_document() {
     // The placed document made into a symbol's art, and left out of the layers.
     let id = r["ids"][0].as_u64().unwrap();
     session.execute("symbol.new", &json!({"name": "Card", "ids": [id]})).unwrap();
-    if session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).is_some() {
+    if session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).is_some() {
         session.execute("edit.clear", &json!({"ids": [id]})).unwrap();
     }
     let st = session.active().unwrap();
     let mut in_layers = false;
-    st.doc.walk(|n| in_layers |= matches!(n.kind, vectorcraft_doc::NodeKind::PlacedDocument(_)));
+    st.doc.walk(|n| in_layers |= matches!(n.kind, vectorwaraq_doc::NodeKind::PlacedDocument(_)));
     assert!(!in_layers && !st.doc.symbols.is_empty(), "the placed document is only in symbol art");
     assert_eq!(key(&mut keys, &session, placing, 8), 8, "a placed document in symbol art");
     let index = session.documents().iter().position(|d| d.uid == plain).unwrap();
@@ -3152,13 +3152,13 @@ fn a_documents_font_key_follows_the_fonts_while_it_shows_a_placed_document() {
 /// The canvas key takes the document's value from [`super::raster::font_key`].
 #[test]
 fn the_canvas_key_takes_the_documents_font_value() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.session.execute("shape.rectangle", &json!({"x": 100, "y": 50, "width": 200, "height": 200})).unwrap();
     app.canvas.worker_started = true; // render on this thread
     let uid = app.session.active().unwrap().uid;
     let marked = 0x5eed_u64;
-    app.canvas.font_keys.insert(uid, (vectorcraft_text::shared_layout_inputs(), marked));
+    app.canvas.font_keys.insert(uid, (vectorwaraq_text::shared_layout_inputs(), marked));
     let ctx = crate::testing::ui_context();
     // Fonts loaded meanwhile check the document again, and it shows no placed document: it keeps
     // the value.
@@ -3188,17 +3188,17 @@ fn a_frame_drawn_again_at_a_new_placed_value_draws_where_the_bitmaps_since_the_l
     let mut src = Session::new();
     src.execute("file.new", &json!({"width": 60, "height": 30})).unwrap();
     src.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 60, "height": 30})).unwrap();
-    let dir = std::env::temp_dir().join(format!("vectorcraft-placed-changes-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-placed-changes-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("card.vectorcraft");
-    std::fs::write(&path, vectorcraft_format::save_file(&src.active().unwrap().doc)).unwrap();
+    let path = dir.join("card.vectorwaraq");
+    std::fs::write(&path, vectorwaraq_format::save_file(&src.active().unwrap().doc)).unwrap();
     session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let r = session.execute("file.place", &json!({"path": path.to_string_lossy(), "at": [60, 50]})).unwrap();
     session.execute("shape.rectangle", &json!({"x": 250, "y": 200, "width": 40, "height": 30})).unwrap();
     let doc = &session.active().unwrap().doc;
-    let placed = doc.node(vectorcraft_doc::NodeId(r["ids"][0].as_u64().unwrap())).unwrap();
+    let placed = doc.node(vectorwaraq_doc::NodeId(r["ids"][0].as_u64().unwrap())).unwrap();
     let file = match &placed.kind {
-        vectorcraft_doc::NodeKind::PlacedDocument(p) => p.key.clone(),
+        vectorwaraq_doc::NodeKind::PlacedDocument(p) => p.key.clone(),
         other => panic!("a placed document: {other:?}"),
     };
     let bounds = placed.geometric_bounds().unwrap();
@@ -3206,9 +3206,9 @@ fn a_frame_drawn_again_at_a_new_placed_value_draws_where_the_bitmaps_since_the_l
     // Only the bitmaps made after generation 399 are known: one of the placed file.
     let made = |from: u64, to: u64| (from >= 399 && to == 400).then(|| std::collections::HashSet::from([file.clone()]));
     let unasked = |_: u64, _: u64| -> Option<std::collections::HashSet<String>> { panic!("no bitmaps to look up") };
-    assert_eq!(placed_changes(Some(&entry), 400, 400, doc, unasked), Some(vectorcraft_render::Changed::Nothing), "the same value");
+    assert_eq!(placed_changes(Some(&entry), 400, 400, doc, unasked), Some(vectorwaraq_render::Changed::Nothing), "the same value");
     match placed_changes(Some(&entry), 5, 400, doc, made) {
-        Some(vectorcraft_render::Changed::Area(a)) => {
+        Some(vectorwaraq_render::Changed::Area(a)) => {
             assert!(a.x0 <= bounds.x0 && a.y0 <= bounds.y0 && a.x1 >= bounds.x1 && a.y1 >= bounds.y1, "{a:?} holds {bounds:?}");
             assert!(a.x1 < 250.0, "{a:?}: not the rectangle");
         }
@@ -3216,7 +3216,7 @@ fn a_frame_drawn_again_at_a_new_placed_value_draws_where_the_bitmaps_since_the_l
     }
     assert_eq!(placed_changes(Some(&entry), 3, 400, doc, made), None, "the value changed more than once: no longer known");
     let none = |_: u64, _: u64| Some(std::collections::HashSet::new());
-    assert_eq!(placed_changes(Some(&entry), 5, 400, doc, none), Some(vectorcraft_render::Changed::Nothing), "no bitmaps since");
+    assert_eq!(placed_changes(Some(&entry), 5, 400, doc, none), Some(vectorwaraq_render::Changed::Nothing), "no bitmaps since");
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -3225,11 +3225,11 @@ fn a_frame_drawn_again_at_a_new_placed_value_draws_where_the_bitmaps_since_the_l
 /// canvas always does out of Pixel Preview.
 #[test]
 fn pixel_preview_smooths_bitmaps_only_when_asked() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.canvas.worker_started = true; // render on this thread
     let ctx = crate::testing::ui_context();
-    let smooth = |app: &mut VectorcraftApp| {
+    let smooth = |app: &mut VectorwaraqApp| {
         let (_, mut delta) = frame_output(app, &ctx);
         delta.clear();
         app.canvas.key.as_ref().map(|k| k.smooth_images).unwrap()
@@ -3247,11 +3247,11 @@ fn pixel_preview_smooths_bitmaps_only_when_asked() {
 /// its nearest image pixel. Pixel Preview keeps following its own preference.
 #[test]
 fn every_view_smooths_bitmaps_unless_turned_off() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.canvas.worker_started = true; // render on this thread
     let ctx = crate::testing::ui_context();
-    let smooth = |app: &mut VectorcraftApp| {
+    let smooth = |app: &mut VectorwaraqApp| {
         let (_, mut delta) = frame_output(app, &ctx);
         delta.clear();
         app.canvas.key.as_ref().map(|k| k.smooth_images).unwrap()
@@ -3273,21 +3273,21 @@ fn every_view_smooths_bitmaps_unless_turned_off() {
 /// ramp of greys between its squares with it on.
 #[test]
 fn a_zoomed_in_bitmap_shows_hard_pixels_with_smoothing_off() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.ui.task_bar = false;
     app.ui.view.rulers = false;
     let img = image::RgbaImage::from_fn(2, 2, |x, y| image::Rgba(if (x + y) % 2 == 0 { [0, 0, 0, 255] } else { [255, 255, 255, 255] }));
     let mut png = vec![];
     img.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
-    let data = vectorcraft_format::base64_encode(&png);
+    let data = vectorwaraq_format::base64_encode(&png);
     app.run("file.place", json!({"name": "checker.png", "dataBase64": data, "link": false, "at": [200, 150]})).unwrap();
     app.run("select.none", json!({})).unwrap();
     app.canvas.worker_started = true; // render on this thread
     let ctx = crate::testing::ui_context();
     // How many pixels of the canvas's middle row, across the checker's top row, are neither its
     // black nor its white.
-    let greys = |app: &mut VectorcraftApp| {
+    let greys = |app: &mut VectorwaraqApp| {
         let (_, mut delta) = frame_output(app, &ctx);
         let art = app.canvas.texture.as_ref().unwrap().id();
         let (w, h, px) = delta
@@ -3318,18 +3318,18 @@ fn a_zoomed_in_bitmap_shows_hard_pixels_with_smoothing_off() {
 /// shows it as RGB black. A rich black shows the same either way.
 #[test]
 fn appearance_of_black_on_screen_shows_pure_black_as_rgb_black() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300, "colorMode": "cmyk"})).unwrap();
     app.canvas.worker_started = true; // render on this thread
     // Larger than the view: the middle of the art's raster is its fill.
     let id = app.run("shape.rectangle", json!({"x": -5000, "y": -5000, "width": 10000, "height": 10000})).unwrap()["id"].clone();
-    let fill = |app: &mut VectorcraftApp, cmyk: [u8; 4]| {
+    let fill = |app: &mut VectorwaraqApp, cmyk: [u8; 4]| {
         let [c, m, y, k] = cmyk;
         app.run("paint.setFill", json!({"ids": [id], "color": {"c": c, "m": m, "y": y, "k": k}})).unwrap();
     };
     let ctx = crate::testing::ui_context();
     // The middle pixel of the art's raster uploaded by one frame, None when it was not re-rendered.
-    let middle = |app: &mut VectorcraftApp| -> Option<[u8; 4]> {
+    let middle = |app: &mut VectorwaraqApp| -> Option<[u8; 4]> {
         let (_, mut delta) = frame_output(app, &ctx);
         let art = app.canvas.texture.as_ref().unwrap().id();
         let px = delta.set.iter().find(|e| e.0.eq(&art)).and_then(|e| e.1.last()).map(|d| {
@@ -3340,7 +3340,7 @@ fn appearance_of_black_on_screen_shows_pure_black_as_rgb_black() {
         delta.clear();
         px
     };
-    let shown = |cmyk: [f32; 4]| vectorcraft_color::Color::cmyk(cmyk[0], cmyk[1], cmyk[2], cmyk[3]).to_rgba8(1.0);
+    let shown = |cmyk: [f32; 4]| vectorwaraq_color::Color::cmyk(cmyk[0], cmyk[1], cmyk[2], cmyk[3]).to_rgba8(1.0);
     let near = |a: [u8; 4], b: [u8; 4]| a.iter().zip(b).all(|(x, y)| x.abs_diff(y) <= 1);
 
     fill(&mut app, [0, 0, 0, 100]);
@@ -3366,7 +3366,7 @@ fn appearance_of_black_on_screen_shows_pure_black_as_rgb_black() {
 /// changed renders nothing.
 #[test]
 fn color_settings_and_a_reloaded_profile_render_the_canvas_again() {
-    const CHILD: &str = "VECTORCRAFT_TEST_CANVAS_COLOR_SETTINGS";
+    const CHILD: &str = "VECTORWARAQ_TEST_CANVAS_COLOR_SETTINGS";
     if std::env::var_os(CHILD).is_none() {
         // Color settings and loaded profiles are process-wide: change them in a separate test process.
         let output = std::process::Command::new(std::env::current_exe().unwrap())
@@ -3382,8 +3382,8 @@ fn color_settings_and_a_reloaded_profile_render_the_canvas_again() {
         );
         return;
     }
-    use vectorcraft_color::cms;
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    use vectorwaraq_color::cms;
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300, "colorMode": "cmyk"})).unwrap();
     app.canvas.worker_started = true; // render on this thread
     // Larger than the view: the middle of the art's raster is its fill.
@@ -3391,7 +3391,7 @@ fn color_settings_and_a_reloaded_profile_render_the_canvas_again() {
     app.run("paint.setFill", json!({"ids": [id], "color": {"c": 60, "m": 10, "y": 80, "k": 0}})).unwrap();
     let ctx = crate::testing::ui_context();
     // The middle pixel of the art's raster uploaded by one frame, None when it was not re-rendered.
-    let middle = |app: &mut VectorcraftApp| -> Option<[u8; 4]> {
+    let middle = |app: &mut VectorwaraqApp| -> Option<[u8; 4]> {
         let (_, mut delta) = frame_output(app, &ctx);
         let art = app.canvas.texture.as_ref().unwrap().id();
         let px = delta.set.iter().find(|e| e.0.eq(&art)).and_then(|e| e.1.last()).map(|d| {
@@ -3402,7 +3402,7 @@ fn color_settings_and_a_reloaded_profile_render_the_canvas_again() {
         delta.clear();
         px
     };
-    let ink = vectorcraft_color::Color::cmyk(0.6, 0.1, 0.8, 0.0);
+    let ink = vectorwaraq_color::Color::cmyk(0.6, 0.1, 0.8, 0.0);
     let through = |cmyk: &str| {
         let c = cms::Cms::new(&cms::ColorSettings { cmyk: cmyk.into(), ..cms::working_settings() }).unwrap().display_rgb(&ink);
         c.map(|v| (v.clamp(0.0, 1.0) * 255.0).round() as u8)
@@ -3431,8 +3431,8 @@ fn color_settings_and_a_reloaded_profile_render_the_canvas_again() {
         bytes
     };
     let name = "Canvas Reload CMYK";
-    let dir = vectorcraft_testkit::temp_dir("canvas-reload-cmyk");
-    let load = |app: &mut VectorcraftApp, builtin: &str| {
+    let dir = vectorwaraq_testkit::temp_dir("canvas-reload-cmyk");
+    let load = |app: &mut VectorwaraqApp, builtin: &str| {
         let path = dir.join(format!("{}.icc", builtin.len()));
         std::fs::write(&path, renamed(builtin, name)).unwrap();
         let r = app.run("color.loadProfile", json!({"path": path.to_str().unwrap()})).unwrap();
@@ -3474,14 +3474,14 @@ fn a_worker_frame_of_other_color_settings_is_not_shown() {
 }
 
 fn a_worker_frame_of_other_color_settings() {
-    use vectorcraft_color::cms;
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    use vectorwaraq_color::cms;
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.canvas.worker_started = true;
     let (worker, jobs, done_tx) = crate::render_worker::Worker::test_channel();
     app.canvas.worker = Some(worker);
     let ctx = crate::testing::ui_context();
-    let frame = |app: &mut VectorcraftApp| {
+    let frame = |app: &mut VectorwaraqApp| {
         let raw =
             egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))), time: Some(1.0), ..Default::default() };
         ctx.run_ui(raw, |ui| show(app, ui)).textures_delta.clear();
@@ -3512,7 +3512,7 @@ fn a_worker_frame_of_other_color_settings() {
 
 #[test]
 fn top_bounding_box_handle_scales_a_default_mirror_repeat() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("shape.rectangle", json!({"x": 100, "y": 100, "width": 100, "height": 100})).unwrap();
     app.run("object.repeat.mirror", json!({})).unwrap();
@@ -3523,7 +3523,7 @@ fn top_bounding_box_handle_scales_a_default_mirror_repeat() {
 
     let initial = app.selection_bounds().unwrap();
     let bx = app.selection_box().unwrap();
-    let top = bx.to_doc() * vectorcraft_tools::bbox::Handle::Top.pos(bx.rect);
+    let top = bx.to_doc() * vectorwaraq_tools::bbox::Handle::Top.pos(bx.rect);
     let xf = app.canvas_view().unwrap();
     let from = xf.to_screen(top);
     let to = from + vec2(0.0, -30.0);
@@ -3542,12 +3542,12 @@ fn top_bounding_box_handle_scales_a_default_mirror_repeat() {
 /// selection overlay cannot reveal the hidden path.
 #[test]
 fn hide_guides_deselects_selected_guide_paths() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 100, "y": 100, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap();
     app.run("view.guides.make", json!({})).unwrap();
     app.run("select.set", json!({"ids": [id]})).unwrap();
-    assert_eq!(app.session.active().unwrap().selection.objects, vec![vectorcraft_doc::NodeId(id)]);
+    assert_eq!(app.session.active().unwrap().selection.objects, vec![vectorwaraq_doc::NodeId(id)]);
 
     app.run("view.guides", json!({})).unwrap();
 
@@ -3559,7 +3559,7 @@ fn hide_guides_deselects_selected_guide_paths() {
 #[test]
 fn pixel_preview_stops_smart_guides_snapping_a_move() {
     for pixel in [false, true] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 800, "height": 600})).unwrap();
         app.session.execute("shape.rectangle", &json!({"x": 100, "y": 100, "width": 100, "height": 100})).unwrap();
         let id = app.session.execute("shape.rectangle", &json!({"x": 400, "y": 300, "width": 50, "height": 50})).unwrap()["id"].as_u64().unwrap();
@@ -3577,7 +3577,7 @@ fn pixel_preview_stops_smart_guides_snapping_a_move() {
             at(PointerKind::Drag, y);
         }
         at(PointerKind::Up, 128.0);
-        let top = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().geometric_bounds().unwrap().y0;
+        let top = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().geometric_bounds().unwrap().y0;
         assert_eq!(top, if pixel { 103.0 } else { 100.0 }, "Pixel Preview {pixel}");
     }
 }
@@ -3587,23 +3587,23 @@ fn pixel_preview_stops_smart_guides_snapping_a_move() {
 /// edges shown, a drag from the same widget rounds them.
 #[test]
 fn hidden_corner_widgets_do_not_answer_the_pointer() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let id = app.session.execute("shape.rectangle", &json!({"x": 100, "y": 100, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap();
-    let id = vectorcraft_doc::NodeId(id);
+    let id = vectorwaraq_doc::NodeId(id);
     let ctx = crate::testing::ui_context();
     frame(&mut app, &ctx, vec![]);
     app.select_tool("selection");
-    let widget = |app: &VectorcraftApp| {
+    let widget = |app: &VectorwaraqApp| {
         let st = app.session.active().unwrap();
-        vectorcraft_tools::corners::CornerWidgets::of(&st.doc, &st.selection, app.view_info().zoom, false).unwrap().visible().next().unwrap()
+        vectorwaraq_tools::corners::CornerWidgets::of(&st.doc, &st.selection, app.view_info().zoom, false).unwrap().visible().next().unwrap()
     };
-    let radius = |app: &VectorcraftApp| {
-        let c = vectorcraft_doc::LiveCorners::of(app.session.active().unwrap().doc.node(id).unwrap()).unwrap();
+    let radius = |app: &VectorwaraqApp| {
+        let c = vectorwaraq_doc::LiveCorners::of(app.session.active().unwrap().doc.node(id).unwrap()).unwrap();
         c.style(&c.all()).0
     };
-    let drag = |app: &mut VectorcraftApp, from: Point| {
-        let (view, to) = (app.view_info(), from + vectorcraft_geom::Vec2::new(10.0, 10.0));
+    let drag = |app: &mut VectorwaraqApp, from: Point| {
+        let (view, to) = (app.view_info(), from + vectorwaraq_geom::Vec2::new(10.0, 10.0));
         for (kind, at) in [(PointerKind::Down, from), (PointerKind::Drag, to), (PointerKind::Up, to)] {
             app.session.pointer(&PointerEvent::new(kind, at.x, at.y), view).unwrap();
         }
@@ -3627,37 +3627,37 @@ fn hidden_corner_widgets_do_not_answer_the_pointer() {
 /// and a drag from a corner handle's place does not scale. With edges shown, both answer.
 #[test]
 fn a_hidden_bounding_box_and_type_widget_do_not_answer_the_pointer() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let id = app.session.execute("text.create", &json!({"x": 100, "y": 100, "text": "Type"})).unwrap()["id"].as_u64().unwrap();
-    let id = vectorcraft_doc::NodeId(id);
+    let id = vectorwaraq_doc::NodeId(id);
     app.session.execute("select.set", &json!({"ids": [id.0]})).unwrap();
     let ctx = crate::testing::ui_context();
     frame(&mut app, &ctx, vec![]);
     app.select_tool("selection");
-    let bx = |app: &VectorcraftApp| {
+    let bx = |app: &VectorwaraqApp| {
         let st = app.session.active().unwrap();
         st.doc.oriented_bounds(&st.selection.objects, app.session.prefs.use_preview_bounds).unwrap()
     };
-    let widget = |app: &VectorcraftApp| {
+    let widget = |app: &VectorwaraqApp| {
         let st = app.session.active().unwrap();
-        vectorcraft_tools::typewidget::TypeWidget::of(&st.doc, &st.selection, &bx(app), app.view_info().zoom).unwrap()
+        vectorwaraq_tools::typewidget::TypeWidget::of(&st.doc, &st.selection, &bx(app), app.view_info().zoom).unwrap()
     };
-    let area = |app: &VectorcraftApp| match &app.session.active().unwrap().doc.node(id).unwrap().kind {
-        NodeKind::Text(t) => matches!(t.kind, vectorcraft_doc::TextKind::Area { .. }),
+    let area = |app: &VectorwaraqApp| match &app.session.active().unwrap().doc.node(id).unwrap().kind {
+        NodeKind::Text(t) => matches!(t.kind, vectorwaraq_doc::TextKind::Area { .. }),
         k => panic!("not type: {k:?}"),
     };
-    let double_click = |app: &mut VectorcraftApp, at: Point| {
+    let double_click = |app: &mut VectorwaraqApp, at: Point| {
         let view = app.view_info();
         for kind in [PointerKind::Down, PointerKind::Up, PointerKind::Down, PointerKind::Up, PointerKind::DoubleClick] {
             app.session.pointer(&PointerEvent::new(kind, at.x, at.y), view).unwrap();
         }
     };
-    let width = |app: &VectorcraftApp| bx(app).rect.width();
-    let scale = |app: &mut VectorcraftApp| {
+    let width = |app: &VectorwaraqApp| bx(app).rect.width();
+    let scale = |app: &mut VectorwaraqApp| {
         let b = bx(app);
         let corner = b.to_doc() * Point::new(b.rect.x1, b.rect.y1);
-        let (view, to) = (app.view_info(), corner + vectorcraft_geom::Vec2::new(30.0, 0.0));
+        let (view, to) = (app.view_info(), corner + vectorwaraq_geom::Vec2::new(30.0, 0.0));
         for (kind, at) in [(PointerKind::Down, corner), (PointerKind::Drag, to), (PointerKind::Up, to)] {
             app.session.pointer(&PointerEvent::new(kind, at.x, at.y), view).unwrap();
         }
@@ -3689,12 +3689,12 @@ fn a_hidden_bounding_box_and_type_widget_do_not_answer_the_pointer() {
 /// document keeps its own setting.
 #[test]
 fn outline_is_per_document_and_new_documents_start_in_preview() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 200, "height": 200})).unwrap();
     app.session.execute("shape.rectangle", &json!({"x": 20, "y": 20, "width": 100, "height": 100})).unwrap();
     app.sync_views();
     let inside = Point::new(70.0, 70.0);
-    let picks_fill = |app: &VectorcraftApp| super::outline::hit_at(app, inside, 1.0).is_some();
+    let picks_fill = |app: &VectorwaraqApp| super::outline::hit_at(app, inside, 1.0).is_some();
     assert!(picks_fill(&app), "Preview picks the fill");
     app.run("view.outline", json!({})).unwrap();
     assert!(app.outline_view() && app.view_info().outline);
@@ -3735,7 +3735,7 @@ fn old_outline_preference_loads_but_does_not_restore_outline() {
     saved["view"]["rulers"] = json!(true);
     let ui = serde_json::from_value::<crate::UiState>(saved).unwrap().sanitized();
     assert!(ui.view.rulers, "the other view settings load");
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.ui = ui;
     app.session.execute("file.new", &json!({"width": 200, "height": 200})).unwrap();
     app.sync_views();
@@ -3765,11 +3765,11 @@ fn line_ends(marks: &[PlacedMark]) -> Vec<PlacedMark> {
 fn hidden_characters_mark_tabs_nonbreaking_spaces_and_discretionary_hyphens() {
     use HiddenMark::*;
     let text = "a b\tc\u{00A0}d\u{202F}e\u{2003}f\u{2009}g\u{200A}h\u{00AD}i";
-    let t = vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::new(10.0, 50.0), text, vectorcraft_doc::CharStyle::default());
+    let t = vectorwaraq_doc::TextObject::point(vectorwaraq_geom::Point::new(10.0, 50.0), text, vectorwaraq_doc::CharStyle::default());
     let marks = HiddenMarks::of(&t);
     assert_eq!(char_marks(&marks), [Tab, NoBreakSpace, NarrowNoBreakSpace, FixedSpace, FixedSpace, FixedSpace, DiscretionaryHyphen]);
     assert_eq!(marks_of_kind(&marks, Space).len(), 1, "only the plain space has a dot");
-    let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t);
+    let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &t);
     let tab = lay.glyphs.iter().find(|g| text[g.byte..].starts_with('\t')).unwrap();
     let [mark] = marks_of_kind(&marks, Tab)[..] else { panic!("one tab mark: {marks:?}") };
     assert!((mark.at - t.xf * tab.origin).hypot() < 1e-9 && mark.anchor == MarkAnchor::Start, "{mark:?} at {:?}", tab.origin);
@@ -3780,17 +3780,17 @@ fn hidden_characters_mark_tabs_nonbreaking_spaces_and_discretionary_hyphens() {
 #[test]
 fn hidden_characters_mark_forced_line_breaks() {
     use HiddenMark::*;
-    let t = vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::ZERO, "ab\u{2028}cd\nef", vectorcraft_doc::CharStyle::default());
+    let t = vectorwaraq_doc::TextObject::point(vectorwaraq_geom::Point::ZERO, "ab\u{2028}cd\nef", vectorwaraq_doc::CharStyle::default());
     let marks = HiddenMarks::of(&t);
-    let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t);
+    let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &t);
     assert_eq!(lay.lines.len(), 3);
     let [brk] = marks_of_kind(&marks, LineBreak)[..] else { panic!("one line break mark: {marks:?}") };
     let first = &lay.lines[0];
-    assert_eq!(brk.at, t.xf * vectorcraft_geom::Point::new(first.x1 + 1.0, first.baseline));
+    assert_eq!(brk.at, t.xf * vectorwaraq_geom::Point::new(first.x1 + 1.0, first.baseline));
     let ends: Vec<_> = line_ends(&marks).iter().map(|e| (e.mark, e.at.y)).collect();
     assert_eq!(ends, [(ParagraphEnd, lay.lines[1].baseline), (StoryEnd, lay.lines[2].baseline)]);
     // A story that ends with a forced line break: its mark, and # on the empty line after it.
-    let t = vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::ZERO, "ab\u{2028}", vectorcraft_doc::CharStyle::default());
+    let t = vectorwaraq_doc::TextObject::point(vectorwaraq_geom::Point::ZERO, "ab\u{2028}", vectorwaraq_doc::CharStyle::default());
     let marks = HiddenMarks::of(&t);
     let ends: Vec<_> = line_ends(&marks).iter().map(|e| e.mark).collect();
     assert_eq!((marks_of_kind(&marks, LineBreak).len(), ends), (1, vec![StoryEnd]));
@@ -3800,15 +3800,15 @@ fn hidden_characters_mark_forced_line_breaks() {
 /// hyphen there, which stands for no character of the text.
 #[test]
 fn hidden_characters_mark_a_discretionary_hyphen_at_a_break_once() {
-    let style = vectorcraft_doc::CharStyle::default();
-    let db = vectorcraft_text::FontDb::global();
-    let word = vectorcraft_text::layout(db, &vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::ZERO, "coco-", style.clone()));
+    let style = vectorwaraq_doc::CharStyle::default();
+    let db = vectorwaraq_text::FontDb::global();
+    let word = vectorwaraq_text::layout(db, &vectorwaraq_doc::TextObject::point(vectorwaraq_geom::Point::ZERO, "coco-", style.clone()));
     let width = word.lines[0].x1 - word.lines[0].x0 + 2.0;
-    let mut t = vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::ZERO, "coco\u{00AD}co", style);
-    t.kind = vectorcraft_doc::text::TextKind::Area {
-        frame: vectorcraft_geom::PathData::from_bezpath(&vectorcraft_geom::Rect::new(0.0, 0.0, width, 400.0).to_path(0.1)),
+    let mut t = vectorwaraq_doc::TextObject::point(vectorwaraq_geom::Point::ZERO, "coco\u{00AD}co", style);
+    t.kind = vectorwaraq_doc::text::TextKind::Area {
+        frame: vectorwaraq_geom::PathData::from_bezpath(&vectorwaraq_geom::Rect::new(0.0, 0.0, width, 400.0).to_path(0.1)),
     };
-    let lay = vectorcraft_text::layout(db, &t);
+    let lay = vectorwaraq_text::layout(db, &t);
     assert_eq!(lay.lines.len(), 2, "the line breaks at the discretionary hyphen");
     assert!(lay.glyphs.iter().any(|g| g.len == 0), "the layout draws a hyphen at the break");
     assert_eq!(char_marks(&HiddenMarks::of(&t)), [HiddenMark::DiscretionaryHyphen]);
@@ -3818,13 +3818,13 @@ fn hidden_characters_mark_a_discretionary_hyphen_at_a_break_once() {
 /// hangs below the column's last character.
 #[test]
 fn hidden_characters_follow_vertical_type() {
-    let mut t = vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::ZERO, "a b\nc", vectorcraft_doc::CharStyle::default());
+    let mut t = vectorwaraq_doc::TextObject::point(vectorwaraq_geom::Point::ZERO, "a b\nc", vectorwaraq_doc::CharStyle::default());
     t.vertical = true;
-    let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t);
+    let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &t);
     let space = lay.glyphs.iter().find(|g| g.byte == 1).unwrap();
     let marks = HiddenMarks::of(&t);
     let [dot] = marks_of_kind(&marks, HiddenMark::Space)[..] else { panic!("one dot: {marks:?}") };
-    let middle = t.xf * vectorcraft_geom::Point::new(space.origin.x, space.origin.y + space.advance / 2.0);
+    let middle = t.xf * vectorwaraq_geom::Point::new(space.origin.x, space.origin.y + space.advance / 2.0);
     assert!((dot.at.y - middle.y).abs() < 1e-9, "{dot:?} {space:?}");
     let end = line_ends(&marks)[0];
     assert_eq!((end.mark, end.anchor), (HiddenMark::ParagraphEnd, MarkAnchor::Top));
@@ -3835,20 +3835,20 @@ fn hidden_characters_follow_vertical_type() {
 /// In a right-to-left paragraph ¶ goes at the line's left end, where the paragraph ends.
 #[test]
 fn hidden_characters_end_a_right_to_left_line_at_its_left() {
-    let t = vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::ZERO, "אב גד\nהו", vectorcraft_doc::CharStyle::default());
-    let lay = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t);
+    let t = vectorwaraq_doc::TextObject::point(vectorwaraq_geom::Point::ZERO, "אב גד\nהו", vectorwaraq_doc::CharStyle::default());
+    let lay = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &t);
     assert!(lay.lines[0].rtl);
     let end = line_ends(&HiddenMarks::of(&t))[0];
     assert_eq!((end.mark, end.anchor), (HiddenMark::ParagraphEnd, MarkAnchor::End));
-    assert_eq!(end.at.x, (t.xf * vectorcraft_geom::Point::new(lay.lines[0].x0 - 1.0, lay.lines[0].baseline)).x);
+    assert_eq!(end.at.x, (t.xf * vectorwaraq_geom::Point::new(lay.lines[0].x0 - 1.0, lay.lines[0].baseline)).x);
 }
 
 /// Type on a path has the marks over its characters and # after its last one.
 #[test]
 fn hidden_characters_mark_type_on_a_path() {
-    let mut t = vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::ZERO, "a b\tc", vectorcraft_doc::CharStyle::default());
-    let path = vectorcraft_geom::Line::new((0.0, 100.0), (600.0, 100.0)).to_path(0.1);
-    t.kind = vectorcraft_doc::text::TextKind::OnPath { path: vectorcraft_geom::PathData::from_bezpath(&path), start: 0.0, end: None };
+    let mut t = vectorwaraq_doc::TextObject::point(vectorwaraq_geom::Point::ZERO, "a b\tc", vectorwaraq_doc::CharStyle::default());
+    let path = vectorwaraq_geom::Line::new((0.0, 100.0), (600.0, 100.0)).to_path(0.1);
+    t.kind = vectorwaraq_doc::text::TextKind::OnPath { path: vectorwaraq_geom::PathData::from_bezpath(&path), start: 0.0, end: None };
     let marks = HiddenMarks::of(&t);
     assert_eq!(marks_of_kind(&marks, HiddenMark::Space).len(), 1);
     assert_eq!(char_marks(&marks), [HiddenMark::Tab]);
@@ -3859,10 +3859,10 @@ fn hidden_characters_mark_type_on_a_path() {
 /// bullet, which stands for no character.
 #[test]
 fn hidden_characters_mark_no_space_at_a_bullet() {
-    let mut t = vectorcraft_doc::TextObject::point(vectorcraft_geom::Point::ZERO, " Item two", vectorcraft_doc::CharStyle::default());
-    let dots = |t: &vectorcraft_doc::TextObject| marks_of_kind(&HiddenMarks::of(t), HiddenMark::Space).len();
+    let mut t = vectorwaraq_doc::TextObject::point(vectorwaraq_geom::Point::ZERO, " Item two", vectorwaraq_doc::CharStyle::default());
+    let dots = |t: &vectorwaraq_doc::TextObject| marks_of_kind(&HiddenMarks::of(t), HiddenMark::Space).len();
     let plain = dots(&t);
-    t.para.list = Some(vectorcraft_doc::text::ParaList::bulleted(vectorcraft_doc::text::Bullet::Dot));
+    t.para.list = Some(vectorwaraq_doc::text::ParaList::bulleted(vectorwaraq_doc::text::Bullet::Dot));
     assert_eq!((plain, dots(&t)), (2, 2));
 }
 
@@ -3871,25 +3871,25 @@ fn hidden_characters_mark_no_space_at_a_bullet() {
 /// point), and reads 100% either way.
 #[test]
 fn view_actual_size_follows_display_print_size() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 200, "height": 100})).unwrap();
     app.session.execute("prefs.set", &json!({"key": "displayPrintSize", "value": false})).unwrap();
     let ctx = crate::testing::ui_context();
     // Frames as the hosts run them: the zoom stops come from the preferences through the app's frame input.
-    let frame = |app: &mut VectorcraftApp, ctx: &egui::Context, _: Vec<egui::Event>| {
+    let frame = |app: &mut VectorwaraqApp, ctx: &egui::Context, _: Vec<egui::Event>| {
         let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))), ..Default::default() };
         crate::testing::part_frame(app, ctx, raw, show);
     };
     frame(&mut app, &ctx, vec![]);
     // The view's zoom after Actual Size from 250%, and the percent the app's zoom scheme reads it as.
-    let actual = |app: &mut VectorcraftApp| {
+    let actual = |app: &mut VectorwaraqApp| {
         app.run("view.setZoom", json!({"zoom": 250})).unwrap();
         frame(app, &ctx, vec![]);
         app.run("view.actualSize", json!({})).unwrap();
         frame(app, &ctx, vec![]);
         let view = app.canvas_view().unwrap();
         let scheme = crate::app::view::zoom_scheme(app.print_ppi(), ctx.pixels_per_point() / ctx.zoom_factor());
-        (view.zoom, scheme.percent(craft::behavior::canvas::zoom::device(&view, ctx.pixels_per_point())))
+        (view.zoom, scheme.percent(waraq::behavior::canvas::zoom::device(&view, ctx.pixels_per_point())))
     };
     let (off, off_percent) = actual(&mut app);
     app.session.execute("prefs.set", &json!({"key": "displayPrintSize", "value": true})).unwrap();
@@ -3903,15 +3903,15 @@ fn view_actual_size_follows_display_print_size() {
 /// of another density, the view keeps its zoom percentage, so the art keeps its physical size there.
 #[test]
 fn view_actual_size_fills_an_inch_of_the_measured_display() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 200, "height": 100})).unwrap();
     app.session.execute("prefs.set", &json!({"key": "displayPrintSize", "value": true})).unwrap();
     let ctx = crate::testing::ui_context();
-    let frame = |app: &mut VectorcraftApp, ctx: &egui::Context| {
+    let frame = |app: &mut VectorwaraqApp, ctx: &egui::Context| {
         let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))), ..Default::default() };
         crate::testing::part_frame(app, ctx, raw, show);
     };
-    let run = |app: &mut VectorcraftApp, id: &str| {
+    let run = |app: &mut VectorwaraqApp, id: &str| {
         app.run(id, json!({})).unwrap();
         frame(app, &ctx);
     };
@@ -3938,7 +3938,7 @@ fn view_actual_size_fills_an_inch_of_the_measured_display() {
 /// two artboards active, at 45° all of it is on the canvas, and the two together are not.
 #[test]
 fn fit_artboard_fits_the_artboard_turned_with_the_view() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 612, "height": 792, "artboards": 2})).unwrap();
     let ctx = crate::testing::ui_context();
     frame(&mut app, &ctx, vec![]);
@@ -3948,7 +3948,7 @@ fn fit_artboard_fits_the_artboard_turned_with_the_view() {
     frame(&mut app, &ctx, vec![]);
     let view = app.canvas_view().unwrap();
     let boards: Vec<_> = app.session.active().unwrap().doc.artboards.iter().map(|a| a.rect).collect();
-    let on_canvas = |r: vectorcraft_geom::Rect| view.quad(r).iter().all(|c| view.rect.contains(*c));
+    let on_canvas = |r: vectorwaraq_geom::Rect| view.quad(r).iter().all(|c| view.rect.contains(*c));
     assert!(on_canvas(boards[1]), "the turned active artboard is on the canvas: {:?} in {:?}", view.quad(boards[1]), view.rect);
     assert!(!on_canvas(boards[0].union(boards[1])), "fitted to the active artboard, not to both");
 }
@@ -3958,7 +3958,7 @@ fn fit_artboard_fits_the_artboard_turned_with_the_view() {
 #[test]
 fn space_types_a_space_while_editing_text_and_does_not_pan() {
     use egui::{Event, Modifiers};
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.prefs.placeholder_text = false;
     let ctx = crate::testing::ui_context();
     let id = start_typing(&mut app, &ctx);
@@ -3966,9 +3966,9 @@ fn space_types_a_space_while_editing_text_and_does_not_pan() {
     let space = |pressed, modifiers| Event::Key { key: egui::Key::Space, physical_key: None, pressed, repeat: false, modifiers };
     let button = |pos, pressed, modifiers| Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers };
     // The cursor the canvas asked for in its last pass.
-    let shown = |app: &mut VectorcraftApp| {
+    let shown = |app: &mut VectorwaraqApp| {
         typing_frame(app, &ctx, vec![]);
-        craft::ui::runtime::cursor::current(&ctx)
+        waraq::ui::runtime::cursor::current(&ctx)
     };
     typing_frame(&mut app, &ctx, vec![Event::Text("a".into()), Event::PointerMoved(at)]);
     let editing = shown(&mut app);
@@ -4000,7 +4000,7 @@ fn space_types_a_space_while_editing_text_and_does_not_pan() {
 #[test]
 fn space_moves_a_text_edit_zoom_marquee_after_cmd_is_let_go() {
     use egui::{Event, Modifiers};
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.prefs.placeholder_text = false;
     app.run("prefs.set", json!({"key": "animatedZoom", "value": false})).unwrap();
     let ctx = crate::testing::ui_context();
@@ -4055,7 +4055,7 @@ fn space_moves_a_text_edit_zoom_marquee_after_cmd_is_let_go() {
 #[test]
 fn space_pressed_mid_drag_moves_what_the_tool_draws() {
     use egui::{Event, Modifiers};
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.ui.view.smart_guides = false;
     let ctx = crate::testing::ui_context();
@@ -4064,7 +4064,7 @@ fn space_pressed_mid_drag_moves_what_the_tool_draws() {
     let space = |pressed| Event::Key { key: egui::Key::Space, physical_key: None, pressed, repeat: false, modifiers: Modifiers::NONE };
     let button = |pos, pressed| Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
     // Press at `a`, drag to `b`, then hold Space while moving on by `by` and let go of both.
-    let draw = |app: &mut VectorcraftApp, a: Pos2, b: Pos2, by: egui::Vec2| {
+    let draw = |app: &mut VectorwaraqApp, a: Pos2, b: Pos2, by: egui::Vec2| {
         frame(app, &ctx, vec![Event::PointerMoved(a)]);
         frame(app, &ctx, vec![button(a, true)]);
         frame(app, &ctx, vec![Event::PointerMoved(b)]);
@@ -4098,25 +4098,25 @@ fn space_pressed_mid_drag_moves_what_the_tool_draws() {
 
 #[test]
 fn double_clicking_type_with_the_selection_tool_puts_the_caret_there() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let id = app.session.execute("text.create", &json!({"x": 100, "y": 150, "text": "Hello world", "size": 24})).unwrap()["id"].as_u64().unwrap();
     app.session.execute("select.none", &json!({})).unwrap();
     app.select_tool("selection");
     let ctx = crate::testing::ui_context();
-    let timed = |app: &mut VectorcraftApp, time: f64, events: Vec<egui::Event>| {
+    let timed = |app: &mut VectorwaraqApp, time: f64, events: Vec<egui::Event>| {
         let screen = egui::Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0));
         let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(screen), time: Some(time), events, ..Default::default() }, |ui| show(app, ui));
         out.textures_delta.clear();
     };
     timed(&mut app, 0.0, vec![]);
     let xf = app.canvas_view().unwrap();
-    let text = |app: &VectorcraftApp| match &app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().kind {
+    let text = |app: &VectorwaraqApp| match &app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().kind {
         NodeKind::Text(t) => t.plain_text(),
         _ => panic!("not text"),
     };
     // Double-click the middle of the text.
-    let b = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().geometric_bounds().unwrap();
+    let b = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().geometric_bounds().unwrap();
     let at = xf.to_screen(b.center());
     let button = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
     timed(&mut app, 1.0, vec![egui::Event::PointerMoved(at), button(true), button(false), button(true), button(false)]);
@@ -4144,7 +4144,7 @@ fn double_clicking_type_with_the_selection_tool_puts_the_caret_there() {
 /// event per frame.
 fn retype_all_of_a_copied_type(ime: bool) {
     use egui::{Event, Key, Modifiers};
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let original = app
         .session
@@ -4156,7 +4156,7 @@ fn retype_all_of_a_copied_type(ime: bool) {
     app.select_tool("selection");
     let ctx = crate::testing::ui_context();
     let time = std::cell::Cell::new(0.0);
-    let frame = |app: &mut VectorcraftApp, events: Vec<Event>| {
+    let frame = |app: &mut VectorwaraqApp, events: Vec<Event>| {
         time.set(time.get() + 0.03);
         let screen = egui::Rect::from_min_size(Pos2::ZERO, vec2(1600.0, 850.0));
         crate::testing::app_frame(app, &ctx, egui::RawInput { screen_rect: Some(screen), time: Some(time.get()), events, ..Default::default() });
@@ -4165,8 +4165,8 @@ fn retype_all_of_a_copied_type(ime: bool) {
         frame(&mut app, vec![]);
     }
     let xf = app.canvas_view().unwrap();
-    let node = |app: &VectorcraftApp, id: u64| app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().clone();
-    let styles = |app: &VectorcraftApp, id: u64| match &node(app, id).kind {
+    let node = |app: &VectorwaraqApp, id: u64| app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().clone();
+    let styles = |app: &VectorwaraqApp, id: u64| match &node(app, id).kind {
         NodeKind::Text(t) => {
             t.runs.iter().map(|r| (r.text.clone(), r.style.font_family.clone(), r.style.size, r.style.fill.clone())).collect::<Vec<_>>()
         }
@@ -4240,13 +4240,13 @@ fn retyping_all_of_a_copied_type_after_backspace_keeps_its_style() {
 
 #[test]
 fn double_clicking_type_with_the_direct_selection_tool_puts_the_caret_there() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let id = app.session.execute("text.create", &json!({"x": 100, "y": 150, "text": "Hello world", "size": 24})).unwrap()["id"].as_u64().unwrap();
     app.session.execute("select.none", &json!({})).unwrap();
     app.select_tool("directSelection");
     let ctx = crate::testing::ui_context();
-    let timed = |app: &mut VectorcraftApp, time: f64, events: Vec<egui::Event>| {
+    let timed = |app: &mut VectorwaraqApp, time: f64, events: Vec<egui::Event>| {
         let screen = egui::Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0));
         let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(screen), time: Some(time), events, ..Default::default() }, |ui| {
             show(app, ui);
@@ -4256,12 +4256,12 @@ fn double_clicking_type_with_the_direct_selection_tool_puts_the_caret_there() {
     };
     timed(&mut app, 0.0, vec![]);
     let xf = app.canvas_view().unwrap();
-    let text = |app: &VectorcraftApp| match &app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().kind {
+    let text = |app: &VectorwaraqApp| match &app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().kind {
         NodeKind::Text(t) => t.plain_text(),
         _ => panic!("not text"),
     };
     // Double-click the middle of the text with Direct Selection.
-    let b = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().geometric_bounds().unwrap();
+    let b = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().geometric_bounds().unwrap();
     let at = xf.to_screen(b.center());
     let button = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
     timed(&mut app, 1.0, vec![egui::Event::PointerMoved(at), button(true), button(false), button(true), button(false)]);
@@ -4295,7 +4295,7 @@ fn double_clicking_type_with_the_direct_selection_tool_puts_the_caret_there() {
 /// the family it names.
 #[test]
 fn double_clicking_type_in_a_missing_font_asks_before_editing() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let params = json!({"x": 100, "y": 150, "text": "Hello world", "size": 24, "font": "Missing Test Family 7258"});
     let id = app.session.execute("text.create", &params).unwrap()["id"].as_u64().unwrap();
@@ -4303,16 +4303,16 @@ fn double_clicking_type_in_a_missing_font_asks_before_editing() {
     app.select_tool("selection");
     let ctx = crate::testing::ui_context();
     app.ui_ctx = Some(ctx.clone());
-    let timed = |app: &mut VectorcraftApp, time: f64, events: Vec<egui::Event>| {
+    let timed = |app: &mut VectorwaraqApp, time: f64, events: Vec<egui::Event>| {
         let screen = egui::Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0));
         let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(screen), time: Some(time), events, ..Default::default() }, |ui| show(app, ui));
         out.textures_delta.clear();
     };
     timed(&mut app, 0.0, vec![]);
     let xf = app.canvas_view().unwrap();
-    let node = |app: &VectorcraftApp| app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().clone();
+    let node = |app: &VectorwaraqApp| app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().clone();
     // Answers the open question as OK or Cancel would, and runs what the answer does.
-    let answer = |app: &mut VectorcraftApp, ok: bool| {
+    let answer = |app: &mut VectorwaraqApp, ok: bool| {
         use crate::dialogs::confirm::MissingFontQuestion;
         let host = app.dialogs().unwrap();
         assert!(
@@ -4325,7 +4325,7 @@ fn double_clicking_type_in_a_missing_font_asks_before_editing() {
     // A quarter of the way in, away from the middle of the text.
     let at = xf.to_screen(Point::new(b.x0 + b.width() * 0.25, b.center().y));
     let button = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
-    let double_click = |app: &mut VectorcraftApp, time: f64| {
+    let double_click = |app: &mut VectorwaraqApp, time: f64| {
         timed(app, time, vec![egui::Event::PointerMoved(at), button(true), button(false), button(true), button(false)]);
         // The framework holds a frame's second press for the next frame; the double-click it completes asks two
         // frames after that.
@@ -4333,7 +4333,7 @@ fn double_clicking_type_in_a_missing_font_asks_before_editing() {
         timed(app, time + 0.1, vec![]);
         timed(app, time + 0.15, vec![]);
     };
-    let asking = |app: &VectorcraftApp| app.dialogs().unwrap().with(|h| h.is_open::<crate::dialogs::confirm::MissingFontQuestion>());
+    let asking = |app: &VectorwaraqApp| app.dialogs().unwrap().with(|h| h.is_open::<crate::dialogs::confirm::MissingFontQuestion>());
     double_click(&mut app, 1.0);
     assert!(asking(&app), "the question about the missing font");
     assert_eq!(app.session.tool_options()["editing"], json!(null));
@@ -4384,7 +4384,7 @@ fn double_clicking_type_in_a_missing_font_asks_before_editing() {
 /// with `ui.pointer` does) leaves that dialog open and starts no edit.
 #[test]
 fn a_press_on_type_in_a_missing_font_keeps_an_open_dialog() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let params = json!({"x": 100, "y": 150, "text": "Hello world", "size": 24, "font": "Missing Test Family 8408"});
     let id = app.session.execute("text.create", &params).unwrap()["id"].as_u64().unwrap();
@@ -4392,7 +4392,7 @@ fn a_press_on_type_in_a_missing_font_keeps_an_open_dialog() {
     app.select_tool("type");
     let ctx = crate::testing::ui_context();
     // A frame of the whole window opens the question the app queued.
-    let window = |app: &mut VectorcraftApp| {
+    let window = |app: &mut VectorwaraqApp| {
         let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(1200.0, 800.0))), ..Default::default() };
         crate::testing::app_frame(app, &ctx, raw);
     };
@@ -4400,9 +4400,9 @@ fn a_press_on_type_in_a_missing_font_keeps_an_open_dialog() {
     let doc = app.session.active().unwrap().uid;
     crate::dialogs::confirm::ask_replace_files(&mut app, doc, &["/tmp/a.svg".to_string()], &[], "file.export", json!({}));
     window(&mut app);
-    let replacing = |app: &VectorcraftApp| crate::dialogs::confirm::open_replace_files(app).is_some();
+    let replacing = |app: &VectorwaraqApp| crate::dialogs::confirm::open_replace_files(app).is_some();
     assert!(replacing(&app), "the question about replacing files is open");
-    let b = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().geometric_bounds().unwrap();
+    let b = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().geometric_bounds().unwrap();
     let view = app.view_info();
     for kind in [PointerKind::Down, PointerKind::Up] {
         crate::canvas::dispatch(&mut app, &PointerEvent::new(kind, b.center().x, b.center().y), view);
@@ -4419,7 +4419,7 @@ fn a_press_on_type_in_a_missing_font_keeps_an_open_dialog() {
 
 #[test]
 fn escape_while_editing_in_isolation_returns_to_selection_tool_and_keeps_isolation_until_second_escape() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let tid = app.session.execute("text.create", &json!({"x": 100, "y": 150, "text": "Nested hello", "size": 24})).unwrap()["id"].as_u64().unwrap();
     // Group the text inside a group.
@@ -4427,7 +4427,7 @@ fn escape_while_editing_in_isolation_returns_to_selection_tool_and_keeps_isolati
     app.session.execute("object.group", &json!({})).unwrap();
     app.select_tool("selection");
     let ctx = crate::testing::ui_context();
-    let timed = |app: &mut VectorcraftApp, time: f64, events: Vec<egui::Event>| {
+    let timed = |app: &mut VectorwaraqApp, time: f64, events: Vec<egui::Event>| {
         let screen = egui::Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0));
         let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(screen), time: Some(time), events, ..Default::default() }, |ui| {
             show(app, ui);
@@ -4437,7 +4437,7 @@ fn escape_while_editing_in_isolation_returns_to_selection_tool_and_keeps_isolati
     };
     timed(&mut app, 0.0, vec![]);
     let xf = app.canvas_view().unwrap();
-    let b = app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(tid)).unwrap().geometric_bounds().unwrap();
+    let b = app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(tid)).unwrap().geometric_bounds().unwrap();
     let at = xf.to_screen(b.center());
     let button = |pressed| egui::Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
     let esc = |pressed| egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed, repeat: false, modifiers: Default::default() };
@@ -4478,7 +4478,7 @@ fn escape_while_editing_in_isolation_returns_to_selection_tool_and_keeps_isolati
 /// up one layer at a time.
 #[test]
 fn escape_leaves_an_isolated_sublayer_in_one_step() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let top = app.session.active().unwrap().doc.layers[0].id;
     let mid = app.session.execute("layer.newSublayer", &json!({"parent": top.0})).unwrap()["id"].as_u64().unwrap();
@@ -4488,7 +4488,7 @@ fn escape_leaves_an_isolated_sublayer_in_one_step() {
     app.session.execute("object.isolate", &json!({"id": deep})).unwrap();
     app.select_tool("selection");
     let ctx = crate::testing::ui_context();
-    let timed = |app: &mut VectorcraftApp, time: f64, events: Vec<egui::Event>| {
+    let timed = |app: &mut VectorwaraqApp, time: f64, events: Vec<egui::Event>| {
         let screen = egui::Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0));
         let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(screen), time: Some(time), events, ..Default::default() }, |ui| {
             show(app, ui);
@@ -4498,15 +4498,15 @@ fn escape_leaves_an_isolated_sublayer_in_one_step() {
     };
     let esc = |pressed| egui::Event::Key { key: egui::Key::Escape, physical_key: None, pressed, repeat: false, modifiers: Default::default() };
     timed(&mut app, 0.0, vec![]);
-    assert_eq!(app.session.active().unwrap().isolation, Some(vectorcraft_doc::NodeId(deep)));
+    assert_eq!(app.session.active().unwrap().isolation, Some(vectorwaraq_doc::NodeId(deep)));
     timed(&mut app, 1.0, vec![esc(true), esc(false)]);
     timed(&mut app, 1.1, vec![]);
     assert_eq!(app.session.active().unwrap().isolation, None, "one Escape leaves every level");
 }
 
 /// The art the canvas hands the panels while a move is carried off it.
-fn carried(ctx: &egui::Context) -> Option<Vec<vectorcraft_doc::NodeId>> {
-    match craft::ui::runtime::drag::active::<crate::panel_drag::PanelDrag>(ctx).as_deref() {
+fn carried(ctx: &egui::Context) -> Option<Vec<vectorwaraq_doc::NodeId>> {
+    match waraq::ui::runtime::drag::active::<crate::panel_drag::PanelDrag>(ctx).as_deref() {
         Some(crate::panel_drag::PanelDrag::Art { ids, .. }) => Some(ids.clone()),
         _ => None,
     }
@@ -4518,10 +4518,10 @@ fn carried(ctx: &egui::Context) -> Option<Vec<vectorcraft_doc::NodeId>> {
 #[test]
 fn art_moved_off_the_canvas_waits_and_drops_on_the_panel() {
     for tool in ["selection", "directSelection", "groupSelection"] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
         let id = app.session.execute("shape.rectangle", &json!({"x": 50, "y": 50, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap();
-        let id = vectorcraft_doc::NodeId(id);
+        let id = vectorwaraq_doc::NodeId(id);
         app.session.execute("select.none", &json!({})).unwrap();
         app.select_tool(tool);
         let ctx = crate::testing::ui_context();
@@ -4536,7 +4536,7 @@ fn art_moved_off_the_canvas_waits_and_drops_on_the_panel() {
             modifiers: Default::default(),
         };
         let start = view.to_screen(Point::new(100.0, 100.0));
-        let left = |app: &VectorcraftApp| app.session.active().unwrap().doc.node(id).unwrap().geometric_bounds().unwrap().x0;
+        let left = |app: &VectorwaraqApp| app.session.active().unwrap().doc.node(id).unwrap().geometric_bounds().unwrap().x0;
         let off = pos2(view.rect.right() + 50.0, view.rect.center().y);
         frame(&mut app, &ctx, vec![egui::Event::PointerMoved(start), button(start, true)]);
         assert_eq!(app.session.active().unwrap().selection.whole(), [id], "{tool}: selected whole");
@@ -4563,10 +4563,10 @@ fn art_moved_off_the_canvas_waits_and_drops_on_the_panel() {
 #[test]
 fn art_alt_dragged_off_the_canvas_reaches_the_panels_as_the_original() {
     use egui::{Event, Modifiers};
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let id = app.session.execute("shape.rectangle", &json!({"x": 50, "y": 50, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap();
-    let id = vectorcraft_doc::NodeId(id);
+    let id = vectorwaraq_doc::NodeId(id);
     app.select_tool("selection");
     let ctx = crate::testing::ui_context();
     frame(&mut app, &ctx, vec![]);
@@ -4595,7 +4595,7 @@ fn art_alt_dragged_off_the_canvas_reaches_the_panels_as_the_original() {
 /// comes back: it isn't dropped or put back.
 #[test]
 fn art_moved_off_the_canvas_resumes_when_the_pointer_returns() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let id = app.session.execute("shape.rectangle", &json!({"x": 50, "y": 50, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap();
     app.select_tool("selection");
@@ -4607,7 +4607,7 @@ fn art_moved_off_the_canvas_resumes_when_the_pointer_returns() {
         |pos: Pos2, pressed: bool| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
     let start = view.to_screen(Point::new(100.0, 100.0));
     let off = pos2(view.rect.right() + 50.0, view.rect.center().y);
-    let left = |app: &VectorcraftApp| app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().geometric_bounds().unwrap().x0;
+    let left = |app: &VectorwaraqApp| app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().geometric_bounds().unwrap().x0;
     frame(&mut app, &ctx, vec![egui::Event::PointerMoved(start), button(start, true)]);
     frame(&mut app, &ctx, vec![egui::Event::PointerMoved(start + vec2(40.0, 0.0))]);
     let at_40 = left(&app);
@@ -4628,7 +4628,7 @@ fn art_moved_off_the_canvas_resumes_when_the_pointer_returns() {
 
 // One frame of the canvas as the app runs it, with Escape taken last in the pass; the commands the
 /// frame's keys fired then run, as the next frame's input takes them first.
-fn typing_frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui::Event>) -> egui::FullOutput {
+fn typing_frame(app: &mut VectorwaraqApp, ctx: &egui::Context, events: Vec<egui::Event>) -> egui::FullOutput {
     app.ui_ctx = Some(ctx.clone());
     let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))), events, ..Default::default() };
     let mut out = ctx.run_ui(raw, |ui| {
@@ -4636,7 +4636,7 @@ fn typing_frame(app: &mut VectorcraftApp, ctx: &egui::Context, events: Vec<egui:
         crate::shortcuts::escape(app, ui.ctx());
     });
     out.textures_delta.clear();
-    craft::ui::shell::embed::before_input(ctx, |output| app.frame_input(output));
+    waraq::ui::shell::embed::before_input(ctx, |output| app.frame_input(output));
     out
 }
 
@@ -4651,8 +4651,8 @@ fn preedit(t: &str, chars: usize) -> egui::Event {
     egui::Event::Ime(egui::ImeEvent::Preedit { text: t.into(), active_range_chars: Some(chars..chars) })
 }
 
-fn plain(app: &VectorcraftApp, id: u64) -> String {
-    match &app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().kind {
+fn plain(app: &VectorwaraqApp, id: u64) -> String {
+    match &app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().kind {
         NodeKind::Text(t) => t.plain_text(),
         _ => panic!("not text"),
     }
@@ -4663,7 +4663,7 @@ fn plain(app: &VectorcraftApp, id: u64) -> String {
 #[test]
 fn a_click_or_a_key_in_edited_text_rebuilds_the_menus() {
     use egui::Event;
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.prefs.placeholder_text = false;
     let ctx = crate::testing::ui_context();
     let id = start_typing(&mut app, &ctx);
@@ -4672,7 +4672,7 @@ fn a_click_or_a_key_in_edited_text_rebuilds_the_menus() {
     let at = app.canvas_view().unwrap().to_screen(Point::new(101.0, 100.0));
     let button = |pressed| Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
     let left = |pressed| Event::Key { key: egui::Key::ArrowLeft, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
-    let rebuilds = |app: &mut VectorcraftApp, steps: Vec<Vec<Event>>| {
+    let rebuilds = |app: &mut VectorwaraqApp, steps: Vec<Vec<Event>>| {
         let before = app.menus.rebuilds;
         for events in steps {
             typing_frame(app, &ctx, events);
@@ -4691,7 +4691,7 @@ fn a_click_or_a_key_in_edited_text_rebuilds_the_menus() {
 }
 
 /// Starts editing new point type with the Type tool; returns its id.
-fn start_typing(app: &mut VectorcraftApp, ctx: &egui::Context) -> u64 {
+fn start_typing(app: &mut VectorwaraqApp, ctx: &egui::Context) -> u64 {
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     typing_frame(app, ctx, vec![]);
     app.select_tool("type");
@@ -4709,7 +4709,7 @@ fn start_typing(app: &mut VectorcraftApp, ctx: &egui::Context) -> u64 {
 fn the_canvas_type_editor_uses_the_interface_language() {
     use crate::i18n::LangExt as _;
 
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     let ctx = crate::testing::ui_context();
     ctx.enable_accesskit();
     let former = crate::i18n::current();
@@ -4731,7 +4731,7 @@ fn tap(key: egui::Key) -> [egui::Event; 2] {
 /// of the same frame, and each Enter types a line break.
 #[test]
 fn the_type_tool_takes_text_and_editing_keys_in_the_order_they_came() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.prefs.placeholder_text = false;
     let ctx = crate::testing::ui_context();
     let id = start_typing(&mut app, &ctx);
@@ -4759,7 +4759,7 @@ fn the_type_tool_takes_text_and_editing_keys_in_the_order_they_came() {
 /// Enter keeps each key event's modifiers while sharing a frame with typed text.
 #[test]
 fn shift_enter_types_a_soft_return_in_order_with_plain_enter() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.prefs.placeholder_text = false;
     let ctx = crate::testing::ui_context();
     let id = start_typing(&mut app, &ctx);
@@ -4778,7 +4778,7 @@ fn shift_enter_types_a_soft_return_in_order_with_plain_enter() {
 /// act on the text as the events before them left it.
 #[test]
 fn home_tab_and_backspace_act_on_the_text_before_them_in_the_frame() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.prefs.placeholder_text = false;
     let ctx = crate::testing::ui_context();
     let id = start_typing(&mut app, &ctx);
@@ -4796,7 +4796,7 @@ fn home_tab_and_backspace_act_on_the_text_before_them_in_the_frame() {
 /// Enter comes in the same frame. Unbound, it ends editing and keeps the text.
 #[test]
 fn a_command_on_cmd_enter_runs_without_typing_a_line_break() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.prefs.placeholder_text = false;
     let ctx = crate::testing::ui_context();
     let id = start_typing(&mut app, &ctx);
@@ -4830,7 +4830,7 @@ fn a_command_on_cmd_enter_runs_without_typing_a_line_break() {
 /// Ctrl+Enter on macOS still type line breaks.
 #[test]
 fn cmd_enter_ends_text_editing_and_keeps_the_text() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.prefs.placeholder_text = false;
     let ctx = crate::testing::ui_context();
     let id = start_typing(&mut app, &ctx);
@@ -4859,7 +4859,7 @@ fn cmd_enter_ends_text_editing_and_keeps_the_text() {
     assert!(!app.session.tool_wants_text(), "editing ended");
     assert_eq!(app.session.tool_id(), "selection");
     assert_eq!(plain(&app, id), typed, "the text is kept, and nothing after the chord changes it");
-    assert_eq!(app.session.active().unwrap().selection.objects, vec![vectorcraft_doc::NodeId(id)], "the type stays selected");
+    assert_eq!(app.session.active().unwrap().selection.objects, vec![vectorwaraq_doc::NodeId(id)], "the type stays selected");
     typing_frame(&mut app, &ctx, vec![key(true, true, egui::Modifiers::COMMAND)]);
     typing_frame(&mut app, &ctx, vec![key(false, false, egui::Modifiers::COMMAND)]);
     assert!(!app.any_dialog_open(), "the repeats of the chord open no dialog");
@@ -4870,7 +4870,7 @@ fn cmd_enter_ends_text_editing_and_keeps_the_text() {
 /// type a line break, in the frame that starts the composition or in a later one.
 #[test]
 fn cmd_enter_while_composing_keeps_the_composition_and_editing() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.prefs.placeholder_text = false;
     let ctx = crate::testing::ui_context();
     let id = start_typing(&mut app, &ctx);
@@ -4897,7 +4897,7 @@ fn cmd_enter_while_composing_keeps_the_composition_and_editing() {
 #[test]
 fn a_modifier_changed_mid_scale_applies_with_the_pointer_held_still() {
     use egui::{Event, Modifiers};
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.ui.view.smart_guides = false;
     app.ui.view.snap_to_point = false;
@@ -4906,7 +4906,7 @@ fn a_modifier_changed_mid_scale_applies_with_the_pointer_held_still() {
     let ctx = crate::testing::ui_context();
     frame(&mut app, &ctx, vec![]);
     let xf = app.canvas_view().unwrap();
-    let with = |app: &mut VectorcraftApp, mut events: Vec<Event>, modifiers: Modifiers| {
+    let with = |app: &mut VectorwaraqApp, mut events: Vec<Event>, modifiers: Modifiers| {
         events.insert(0, Event::ModifiersChanged(modifiers));
         let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))), events, ..Default::default() };
         let mut out = ctx.run_ui(raw, |ui| show(app, ui));
@@ -4914,7 +4914,7 @@ fn a_modifier_changed_mid_scale_applies_with_the_pointer_held_still() {
     };
     let button = |pos, pressed| Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE };
     let height =
-        |app: &VectorcraftApp| app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().geometric_bounds().unwrap().height();
+        |app: &VectorwaraqApp| app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().geometric_bounds().unwrap().height();
     // The pointer's screen points are f32: the scaled height is within their precision of the exact one.
     let near = |h: f64, want: f64| (h - want).abs() < 1e-4;
     let corner = xf.to_screen(Point::new(200.0, 150.0));
@@ -4935,7 +4935,7 @@ fn a_modifier_changed_mid_scale_applies_with_the_pointer_held_still() {
 #[test]
 fn backtick_changed_mid_selection_drag_applies_with_the_pointer_held_still() {
     use egui::Event;
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let tile = app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap()["id"].as_u64().unwrap();
     app.run("object.pattern.make", json!({"ids": [tile], "name": "Dots", "width": 20, "height": 20})).unwrap();
@@ -4955,9 +4955,9 @@ fn backtick_changed_mid_selection_drag_applies_with_the_pointer_held_still() {
     let to = xf.to_screen(Point::new(145.0, 125.0));
     let button = |pos, pressed| Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
     let key = |pressed| Event::Key { key: egui::Key::Backtick, physical_key: None, pressed, repeat: false, modifiers: Default::default() };
-    let node = |app: &VectorcraftApp| app.session.doc().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().clone();
-    let pattern_x = |node: &vectorcraft_doc::Node| {
-        let vectorcraft_color::Paint::Pattern { xf, .. } = node.appearance.fill_paint() else { panic!("pattern fill expected") };
+    let node = |app: &VectorwaraqApp| app.session.doc().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().clone();
+    let pattern_x = |node: &vectorwaraq_doc::Node| {
+        let vectorwaraq_color::Paint::Pattern { xf, .. } = node.appearance.fill_paint() else { panic!("pattern fill expected") };
         xf.as_coeffs()[4]
     };
     let before = node(&app);
@@ -4981,7 +4981,7 @@ fn backtick_changed_mid_selection_drag_applies_with_the_pointer_held_still() {
 #[test]
 fn backtick_places_a_flares_rings_anew_with_the_pointer_held_still() {
     use egui::Event;
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.select_tool("flare");
     app.ui.task_bar = false;
@@ -4996,16 +4996,16 @@ fn backtick_places_a_flares_rings_anew_with_the_pointer_held_still() {
     assert!(app.canvas_view().unwrap().rect.contains(end));
     let button = |pos, pressed| Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
     let key = |pressed| Event::Key { key: egui::Key::Backtick, physical_key: None, pressed, repeat: false, modifiers: Default::default() };
-    let rings = |app: &VectorcraftApp| {
+    let rings = |app: &VectorwaraqApp| {
         let st = app.session.doc().unwrap();
         let g = st.doc.node(st.selection.objects[0]).unwrap();
-        let vectorcraft_doc::NodeKind::Group { children, .. } = &g.kind else { panic!("flare is a group") };
+        let vectorwaraq_doc::NodeKind::Group { children, .. } = &g.kind else { panic!("flare is a group") };
         children.iter().filter(|c| c.name.as_deref() == Some("Ring")).map(|c| c.geometric_bounds().unwrap()).collect::<Vec<_>>()
     };
     // Frames a sixtieth of a second apart while the pointer moves, and a second apart with it
     // still, so it counts as still once it stops.
     let mut time = 0.0;
-    let mut step = |app: &mut VectorcraftApp, events: Vec<Event>| {
+    let mut step = |app: &mut VectorwaraqApp, events: Vec<Event>| {
         time += if events.iter().any(|e| matches!(e, Event::PointerMoved(_))) { 1.0 / 60.0 } else { 1.0 };
         let raw = egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))),
@@ -5048,9 +5048,9 @@ fn pen(phase: egui::TouchPhase, pos: Pos2, force: f32) -> Vec<egui::Event> {
 
 /// An app with an 800 × 600 document whose host reads the pen itself (`Services::pen`), after its
 /// first frame, with the pointer in the window.
-fn pen_app() -> (VectorcraftApp, craft::ui::runtime::pen::PenSource, egui::Context) {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
-    let stylus = craft::ui::runtime::pen::PenSource::default();
+fn pen_app() -> (VectorwaraqApp, waraq::ui::runtime::pen::PenSource, egui::Context) {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
+    let stylus = waraq::ui::runtime::pen::PenSource::default();
     app.services.pen = Some(stylus.clone());
     app.session.execute("file.new", &json!({"width": 800, "height": 600})).unwrap();
     let ctx = crate::testing::ui_context();
@@ -5059,13 +5059,13 @@ fn pen_app() -> (VectorcraftApp, craft::ui::runtime::pen::PenSource, egui::Conte
 }
 
 /// The pen's tip, with `pressure`.
-fn tip(pressure: f32) -> Option<craft::behavior::PointerSample> {
-    Some(craft::behavior::PointerSample::new(pressure))
+fn tip(pressure: f32) -> Option<waraq::behavior::PointerSample> {
+    Some(waraq::behavior::PointerSample::new(pressure))
 }
 
 /// The pen turned to its eraser end, with `pressure`.
-fn eraser_end(pressure: f32) -> Option<craft::behavior::PointerSample> {
-    let mut sample = craft::behavior::PointerSample::new(pressure);
+fn eraser_end(pressure: f32) -> Option<waraq::behavior::PointerSample> {
+    let mut sample = waraq::behavior::PointerSample::new(pressure);
     sample.eraser = true;
     Some(sample)
 }
@@ -5088,7 +5088,7 @@ fn the_eraser_end_selects_the_eraser_and_the_tip_brings_back_the_tool() {
     stylus.set(tip(0.0));
     frame(&mut app, &ctx, vec![]);
     assert_eq!(app.session.tool_id(), "paintbrush", "the tip brings back the tool before");
-    assert_eq!(app.ui.group_tool.get(vectorcraft_tools::catalog::group_of("paintbrush").unwrap()).map(String::as_str), Some("paintbrush"));
+    assert_eq!(app.ui.group_tool.get(vectorwaraq_tools::catalog::group_of("paintbrush").unwrap()).map(String::as_str), Some("paintbrush"));
 
     // A turn acts once: a tool that becomes active while the eraser end stays in stays, and
     // the tip doesn't replace a tool other than the Eraser.
@@ -5250,7 +5250,7 @@ fn a_turn_over_another_window_waits_for_the_pointer() {
 fn the_tip_brings_back_the_perspective_grid_tool_without_showing_the_grid() {
     let (mut app, stylus, ctx) = pen_app();
     let visible =
-        |app: &VectorcraftApp| vectorcraft_tools::distort::perspective::PerspectiveGrid::current(&app.session.active().unwrap().doc).visible;
+        |app: &VectorwaraqApp| vectorwaraq_tools::distort::perspective::PerspectiveGrid::current(&app.session.active().unwrap().doc).visible;
     app.select_tool("perspectiveGrid");
     assert!(visible(&app));
     app.session.execute("perspective.grid.show", &json!({"visible": false})).unwrap();
@@ -5269,7 +5269,7 @@ fn the_tip_brings_back_the_perspective_grid_tool_without_showing_the_grid() {
 /// lift (the pointer gone with it) doesn't drag the selection to the canvas's centre.
 #[test]
 fn a_pen_tap_within_one_frame_clicks_where_it_tapped() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 800, "height": 600})).unwrap();
     let id = app.session.execute("shape.rectangle", &json!({"x": 100, "y": 100, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap();
     app.session.execute("select.none", &json!({})).unwrap();
@@ -5283,7 +5283,7 @@ fn a_pen_tap_within_one_frame_clicks_where_it_tapped() {
     frame(&mut app, &ctx, tap);
     frame(&mut app, &ctx, vec![]);
     let doc = app.session.active().unwrap();
-    assert_eq!(doc.selection.objects, vec![vectorcraft_doc::NodeId(id)]);
+    assert_eq!(doc.selection.objects, vec![vectorwaraq_doc::NodeId(id)]);
     assert_eq!(doc.doc.art_bounds(), before, "the tap moved nothing");
 }
 
@@ -5291,7 +5291,7 @@ fn a_pen_tap_within_one_frame_clicks_where_it_tapped() {
 /// and it opens the Recolor Artwork dialog; art painted with None has no button.
 #[test]
 fn the_task_bar_recolors_coloured_art() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let id = app.session.execute("shape.rectangle", &json!({"x": 180, "y": 130, "width": 40, "height": 40})).unwrap()["id"].clone();
     app.session.execute("paint.setFill", &json!({"ids": [id], "color": "#cc3322"})).unwrap();
@@ -5318,14 +5318,14 @@ fn has_colors_looks_at_every_selected_object() {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let mut rect = |x: i32| {
-        vectorcraft_doc::NodeId(s.execute("shape.rectangle", &json!({"x": x, "y": 10, "width": 40, "height": 40})).unwrap()["id"].as_u64().unwrap())
+        vectorwaraq_doc::NodeId(s.execute("shape.rectangle", &json!({"x": x, "y": 10, "width": 40, "height": 40})).unwrap()["id"].as_u64().unwrap())
     };
     let (blank, colored) = (rect(10), rect(80));
     s.execute("paint.setFill", &json!({"ids": [blank.0], "none": true})).unwrap();
     s.execute("paint.setStroke", &json!({"ids": [blank.0], "none": true})).unwrap();
     s.execute("paint.setFill", &json!({"ids": [colored.0], "color": "#cc3322"})).unwrap();
     let doc = &s.active().unwrap().doc;
-    let gone = vectorcraft_doc::NodeId(u64::MAX);
+    let gone = vectorwaraq_doc::NodeId(u64::MAX);
     assert!(!has_colors(doc, &[]), "nothing selected");
     assert!(!has_colors(doc, &[gone]), "an id that is gone");
     assert!(!has_colors(doc, &[blank, gone]));
@@ -5337,7 +5337,7 @@ fn has_colors_looks_at_every_selected_object() {
 /// selected group outside isolation mode.
 #[test]
 fn the_task_bar_lock_button_locks_selected_art_in_isolation_mode() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     // Plain paths: a basic shape shows its properties in Lock's place.
     let square =
@@ -5347,9 +5347,9 @@ fn the_task_bar_lock_button_locks_selected_art_in_isolation_mode() {
     app.session.execute("select.set", &json!({"ids": [a.clone(), b.clone()]})).unwrap();
     let g = app.session.execute("object.group", &json!({})).unwrap()["id"].clone();
     app.select_tool("selection");
-    let click_lock = |app: &mut VectorcraftApp| click(app, "Lock (⌘2)");
-    let locked = |app: &VectorcraftApp, id: &serde_json::Value| {
-        app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id.as_u64().unwrap())).unwrap().locked
+    let click_lock = |app: &mut VectorwaraqApp| click(app, "Lock (⌘2)");
+    let locked = |app: &VectorwaraqApp, id: &serde_json::Value| {
+        app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id.as_u64().unwrap())).unwrap().locked
     };
     app.session.execute("object.isolate", &json!({"id": g.clone()})).unwrap();
     app.session.execute("select.set", &json!({"ids": [a.clone()]})).unwrap();
@@ -5368,7 +5368,7 @@ fn the_task_bar_lock_button_locks_selected_art_in_isolation_mode() {
 /// object it made, the first button is Expand, which keeps only the traced paths.
 #[test]
 fn the_task_bar_traces_an_image_then_expands_the_trace() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let img = image::RgbaImage::from_fn(20, 20, |x, _| image::Rgba(if x < 10 { [0, 0, 0, 255] } else { [255, 255, 255, 255] }));
     let mut png = vec![];
@@ -5376,45 +5376,45 @@ fn the_task_bar_traces_an_image_then_expands_the_trace() {
         let __dyn: image::DynamicImage = img.into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
-    let data = vectorcraft_format::base64_encode(&png);
+    let data = vectorwaraq_format::base64_encode(&png);
     app.run("file.place", json!({"name": "half.png", "dataBase64": data, "link": false, "at": [200, 150]})).unwrap();
     app.select_tool("selection");
-    let first = |app: &VectorcraftApp| {
+    let first = |app: &VectorwaraqApp| {
         let st = app.session.active().unwrap();
         st.selection.objects.first().and_then(|id| st.doc.node(*id)).cloned().unwrap()
     };
-    let first_action = |app: &mut VectorcraftApp| offer(app).and_then(|o| o.actions.first().map(|a| a.0));
+    let first_action = |app: &mut VectorwaraqApp| offer(app).and_then(|o| o.actions.first().map(|a| a.0));
     assert!(matches!(first(&app).kind, NodeKind::Image(_)));
     assert_eq!(first_action(&mut app), Some("Image Trace"));
     click(&mut app, "Image Trace");
@@ -5434,7 +5434,7 @@ fn the_task_bar_traces_an_image_then_expands_the_trace() {
 /// background in the image's pixels at once (no dialog) with the command's defaults.
 #[test]
 fn the_task_bar_removes_a_selected_images_background() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let img =
         image::RgbaImage::from_fn(20, 20, |x, y| image::Rgba(if (6..14).contains(&x) && (6..14).contains(&y) { [200, 0, 0, 255] } else { [255; 4] }));
@@ -5443,55 +5443,55 @@ fn the_task_bar_removes_a_selected_images_background() {
         let __dyn: image::DynamicImage = img.into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
-    let data = vectorcraft_format::base64_encode(&png);
+    let data = vectorwaraq_format::base64_encode(&png);
     app.run("file.place", json!({"name": "dot.png", "dataBase64": data, "link": false, "at": [200, 150]})).unwrap();
     app.select_tool("selection");
     click(&mut app, "Remove Background");
     assert!(!app.any_dialog_open(), "it runs at once");
     let st = app.session.active().unwrap();
     let Some(NodeKind::Image(im)) = st.selection.objects.first().and_then(|id| st.doc.node(*id)).map(|n| &n.kind) else { panic!("an image") };
-    let px = craft_image_codecs::decode(&st.doc.images[&im.key].bytes)
+    let px = waraq_image_codecs::decode(&st.doc.images[&im.key].bytes)
         .map(|__cimg| {
             let (__w, __h) = __cimg.dimensions();
             match (__cimg.layout(), __cimg.sample_type()) {
-                (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
                 _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -5506,12 +5506,12 @@ fn the_task_bar_removes_a_selected_images_background() {
 /// a rectangle gets no such item.
 #[test]
 fn the_task_bar_opens_concept_to_vector_for_a_selected_image() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let raw = (0..20 * 20).flat_map(|i| if i % 20 < 10 { [0, 0, 0, 255] } else { [255; 4] }).collect();
-    let img = craft_image_codecs::Image::from_raw(20, 20, craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, raw).unwrap();
-    let png = craft_image_codecs::encode(&img, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default()).unwrap();
-    let data = vectorcraft_format::base64_encode(&png);
+    let img = waraq_image_codecs::Image::from_raw(20, 20, waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, raw).unwrap();
+    let png = waraq_image_codecs::encode(&img, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default()).unwrap();
+    let data = vectorwaraq_format::base64_encode(&png);
     app.run("file.place", json!({"name": "half.png", "dataBase64": data, "link": false, "at": [200, 150]})).unwrap();
     app.select_tool("selection");
     let actions = task_bar_actions(&mut app);
@@ -5527,13 +5527,13 @@ fn the_task_bar_opens_concept_to_vector_for_a_selected_image() {
 /// edited, when Enter Isolation Mode is off, a group in the mask art gets Ungroup without Isolate.
 #[test]
 fn the_task_bar_leaves_isolate_out_while_an_opacity_mask_is_edited() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.select_tool("selection");
-    let rect = |app: &mut VectorcraftApp, x: f64| {
+    let rect = |app: &mut VectorwaraqApp, x: f64| {
         app.session.execute("shape.rectangle", &json!({"x": x, "y": 100, "width": 40, "height": 40})).unwrap()["id"].clone()
     };
-    let group = |app: &mut VectorcraftApp, x: f64| {
+    let group = |app: &mut VectorwaraqApp, x: f64| {
         let (a, b) = (rect(app, x), rect(app, x + 50.0));
         app.session.execute("select.set", &json!({"ids": [a, b]})).unwrap();
         app.session.execute("object.group", &json!({})).unwrap();
@@ -5548,7 +5548,7 @@ fn the_task_bar_leaves_isolate_out_while_an_opacity_mask_is_edited() {
 }
 
 /// The names of the actions the Contextual Task Bar shows, in order; none while it isn't shown.
-fn task_bar_actions(app: &mut VectorcraftApp) -> Vec<&'static str> {
+fn task_bar_actions(app: &mut VectorwaraqApp) -> Vec<&'static str> {
     offer(app).map(|o| o.actions.iter().map(|a| a.0).collect()).unwrap_or_default()
 }
 
@@ -5558,13 +5558,13 @@ fn task_bar_actions(app: &mut VectorcraftApp) -> Vec<&'static str> {
 /// selected artboard in one undo step and selects the copies.
 #[test]
 fn the_artboard_tools_task_bar_buttons_act_on_the_selected_artboards() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 200, "height": 100, "artboards": 3})).unwrap();
     app.select_tool("artboard");
     crate::panels::artboards::select(&mut app, 2);
     app.session.set_tool_option("selected", &json!([2, 0]));
     // The fields of the open dialog `D`, which the test then closes so the canvas takes the next click.
-    fn fields_then_cancel<D: StackDialog>(app: &mut VectorcraftApp) -> serde_json::Value {
+    fn fields_then_cancel<D: StackDialog>(app: &mut VectorwaraqApp) -> serde_json::Value {
         let fields = app.dialogs().and_then(|d| d.with(|h| h.get::<D>().and_then(|d| d.json_fields()))).unwrap_or_default();
         cancel_dialog::<D>(app);
         fields
@@ -5577,7 +5577,7 @@ fn the_artboard_tools_task_bar_buttons_act_on_the_selected_artboards() {
     assert_eq!(fields_then_cancel::<crate::dialogs::ExportForScreensDialog>(&mut app)["boards"], json!([true, false, true]), "Export for Screens");
 
     let boards =
-        |app: &VectorcraftApp| app.session.active().unwrap().doc.artboards.iter().map(|a| (a.name.clone(), a.rect.size())).collect::<Vec<_>>();
+        |app: &VectorwaraqApp| app.session.active().unwrap().doc.artboards.iter().map(|a| (a.name.clone(), a.rect.size())).collect::<Vec<_>>();
     let before = boards(&app);
     click(&mut app, "Duplicate");
     assert!(!app.any_dialog_open());
@@ -5595,7 +5595,7 @@ fn the_artboard_tools_task_bar_buttons_act_on_the_selected_artboards() {
 /// as the Control bar's anchor buttons do.
 #[test]
 fn the_task_bar_connects_cuts_and_converts_direct_selected_anchors() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let id = app.session.execute("shape.rectangle", &json!({"x": 150, "y": 100, "width": 100, "height": 80})).unwrap()["id"].as_u64().unwrap();
     app.select_tool("directSelection");
@@ -5611,8 +5611,8 @@ fn the_task_bar_connects_cuts_and_converts_direct_selected_anchors() {
     ];
     assert_eq!(buttons[..expected.len()], expected, "{buttons:?}");
     let subpath =
-        |app: &VectorcraftApp| app.session.active().unwrap().doc.node(vectorcraft_doc::NodeId(id)).unwrap().path_data().unwrap().subpaths[0].clone();
-    let last_undo = |app: &VectorcraftApp| app.session.active().unwrap().history.undo.last().unwrap().label.clone();
+        |app: &VectorwaraqApp| app.session.active().unwrap().doc.node(vectorwaraq_doc::NodeId(id)).unwrap().path_data().unwrap().subpaths[0].clone();
+    let last_undo = |app: &VectorwaraqApp| app.session.active().unwrap().history.undo.last().unwrap().label.clone();
     click(&mut app, "Convert Selected Anchor Points to Smooth");
     let a = subpath(&app).anchors[1];
     assert!(a.has_in() && a.has_out(), "smooth: {a:?}");
@@ -5632,11 +5632,11 @@ fn the_task_bar_connects_cuts_and_converts_direct_selected_anchors() {
 
 #[test]
 fn ruler_guide_origin_display_fallback_accepts_only_bounded_finite_pairs() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({})).unwrap();
     // The global zero point as stored (artboard rulers check their own, see `ruler_origin_for`).
     app.run("view.globalRulers", json!({"global": true})).unwrap();
-    let max = vectorcraft_engine::MAX_COORD;
+    let max = vectorwaraq_engine::MAX_COORD;
     for (origin, expected) in [
         (Point::ZERO, Point::ZERO),
         (Point::new(17.0, -23.0), Point::new(17.0, -23.0)),
@@ -5654,7 +5654,7 @@ fn ruler_guide_origin_display_fallback_accepts_only_bounded_finite_pairs() {
 #[test]
 fn live_trace_selection_highlight_excludes_the_retained_source_rectangle() {
     use std::sync::Arc;
-    use vectorcraft_doc::{Appearance, ImageObject, NodeId, TraceView};
+    use vectorwaraq_doc::{Appearance, ImageObject, NodeId, TraceView};
     let mut source = Node::new(
         NodeId(2),
         NodeKind::Image(Box::new(ImageObject {
@@ -5668,9 +5668,9 @@ fn live_trace_selection_highlight_excludes_the_retained_source_rectangle() {
         })),
     );
     source.visible = false;
-    let art = Node::path(NodeId(3), vectorcraft_geom::shapes::rectangle(vectorcraft_geom::Rect::new(20.0, 30.0, 80.0, 90.0)), Appearance::default());
+    let art = Node::path(NodeId(3), vectorwaraq_geom::shapes::rectangle(vectorwaraq_geom::Rect::new(20.0, 30.0, 80.0, 90.0)), Appearance::default());
     let mut group = Node::group(NodeId(1), vec![Arc::new(source), Arc::new(art)]);
-    let doc = vectorcraft_doc::Document::new(300.0, 300.0);
+    let doc = vectorwaraq_doc::Document::new(300.0, 300.0);
     let symbols = doc.symbol_boxes();
     for view in TraceView::ALL {
         group.extras_mut().trace = Some(Box::new(json!({"view":view.id()})));
@@ -5678,26 +5678,26 @@ fn live_trace_selection_highlight_excludes_the_retained_source_rectangle() {
         walk_drawn(&group, ViewHides::default(), &mut |n| visited.push(n.id));
         assert_eq!(visited.contains(&NodeId(2)), view.shows_source());
         let want = if view.shows_source() {
-            vectorcraft_geom::Rect::new(0.0, 0.0, 200.0, 200.0)
+            vectorwaraq_geom::Rect::new(0.0, 0.0, 200.0, 200.0)
         } else {
-            vectorcraft_geom::Rect::new(20.0, 30.0, 80.0, 90.0)
+            vectorwaraq_geom::Rect::new(20.0, 30.0, 80.0, 90.0)
         };
         assert_eq!(node_outline(&group, &symbols, ViewHides::default()).bounding_box(), want);
     }
     // Without a trace the image is an ordinary hidden member, which the canvas does not draw.
     group.extras_mut().trace = None;
-    assert_eq!(node_outline(&group, &symbols, ViewHides::default()).bounding_box(), vectorcraft_geom::Rect::new(20.0, 30.0, 80.0, 90.0));
+    assert_eq!(node_outline(&group, &symbols, ViewHides::default()).bounding_box(), vectorwaraq_geom::Rect::new(20.0, 30.0, 80.0, 90.0));
     // A hidden path sent to the back of a trace is not its source image, in any view.
     let mut path =
-        Node::path(NodeId(4), vectorcraft_geom::shapes::rectangle(vectorcraft_geom::Rect::new(0.0, 0.0, 200.0, 200.0)), Appearance::default());
+        Node::path(NodeId(4), vectorwaraq_geom::shapes::rectangle(vectorwaraq_geom::Rect::new(0.0, 0.0, 200.0, 200.0)), Appearance::default());
     path.visible = false;
-    let art = Node::path(NodeId(3), vectorcraft_geom::shapes::rectangle(vectorcraft_geom::Rect::new(20.0, 30.0, 80.0, 90.0)), Appearance::default());
+    let art = Node::path(NodeId(3), vectorwaraq_geom::shapes::rectangle(vectorwaraq_geom::Rect::new(20.0, 30.0, 80.0, 90.0)), Appearance::default());
     let mut group = Node::group(NodeId(1), vec![Arc::new(path), Arc::new(art)]);
     for view in TraceView::ALL {
         group.extras_mut().trace = Some(Box::new(json!({"view":view.id()})));
         assert_eq!(
             node_outline(&group, &symbols, ViewHides::default()).bounding_box(),
-            vectorcraft_geom::Rect::new(20.0, 30.0, 80.0, 90.0),
+            vectorwaraq_geom::Rect::new(20.0, 30.0, 80.0, 90.0),
             "{view:?}"
         );
     }
@@ -5710,28 +5710,28 @@ fn live_trace_selection_highlight_excludes_the_retained_source_rectangle() {
 #[test]
 fn a_compound_path_outlines_its_hidden_paths_and_a_group_does_not() {
     use std::sync::Arc;
-    use vectorcraft_doc::{Appearance, LayerColor, NodeId};
-    use vectorcraft_geom::{FillRule, PathEl};
-    let rect = |id: u64, r: vectorcraft_geom::Rect, visible: bool| {
-        let mut n = Node::path(NodeId(id), vectorcraft_geom::shapes::rectangle(r), Appearance::default());
+    use vectorwaraq_doc::{Appearance, LayerColor, NodeId};
+    use vectorwaraq_geom::{FillRule, PathEl};
+    let rect = |id: u64, r: vectorwaraq_geom::Rect, visible: bool| {
+        let mut n = Node::path(NodeId(id), vectorwaraq_geom::shapes::rectangle(r), Appearance::default());
         n.visible = visible;
         Arc::new(n)
     };
     let children = || {
-        vec![rect(2, vectorcraft_geom::Rect::new(0.0, 0.0, 100.0, 100.0), true), rect(3, vectorcraft_geom::Rect::new(30.0, 30.0, 70.0, 70.0), false)]
+        vec![rect(2, vectorwaraq_geom::Rect::new(0.0, 0.0, 100.0, 100.0), true), rect(3, vectorwaraq_geom::Rect::new(30.0, 30.0, 70.0, 70.0), false)]
     };
-    let doc = vectorcraft_doc::Document::new(300.0, 300.0);
+    let doc = vectorwaraq_doc::Document::new(300.0, 300.0);
     let symbols = doc.symbol_boxes();
     let contours = |n: &Node| node_outline(n, &symbols, ViewHides::default()).elements().iter().filter(|e| matches!(e, PathEl::MoveTo(_))).count();
     assert_eq!(contours(&Node::new(NodeId(1), NodeKind::Compound { children: children(), rule: FillRule::EvenOdd })), 2, "a compound path");
     assert_eq!(contours(&Node::new(NodeId(1), NodeKind::Blend { children: children(), spec: Default::default() })), 1, "a blend");
     assert_eq!(contours(&Node::group(NodeId(1), children())), 1, "a group");
     assert_eq!(contours(&Node::new(NodeId(1), NodeKind::Intertwine { children: children() })), 1, "an intertwine");
-    assert_eq!(contours(&Node::new(NodeId(1), NodeKind::Repeat(vectorcraft_doc::RepeatSpec::grid(children(), 0.0, 0.0)))), 1, "a repeat");
+    assert_eq!(contours(&Node::new(NodeId(1), NodeKind::Repeat(vectorwaraq_doc::RepeatSpec::grid(children(), 0.0, 0.0)))), 1, "a repeat");
     // A clip group shows its clipping path, hidden or not, and none of the art it clips.
     let clip = |visible: bool| {
         let mut members = children();
-        members.insert(0, rect(6, vectorcraft_geom::Rect::new(10.0, 10.0, 90.0, 90.0), visible));
+        members.insert(0, rect(6, vectorwaraq_geom::Rect::new(10.0, 10.0, 90.0, 90.0), visible));
         let mut n = Node::group(NodeId(1), members);
         if let NodeKind::Group { clip, .. } = &mut n.kind {
             *clip = true;
@@ -5740,12 +5740,12 @@ fn a_compound_path_outlines_its_hidden_paths_and_a_group_does_not() {
     };
     assert_eq!((clip(true), clip(false)), (1, 1), "a clip group");
     // A hidden object that is itself selected keeps its outline.
-    assert_eq!(contours(&rect(7, vectorcraft_geom::Rect::new(0.0, 0.0, 10.0, 10.0), false)), 1, "a hidden object");
+    assert_eq!(contours(&rect(7, vectorwaraq_geom::Rect::new(0.0, 0.0, 10.0, 10.0), false)), 1, "a hidden object");
     let mut layer = Node::layer(NodeId(1), "Layer", LayerColor::Preset(0));
     let mut sublayer = Node::layer(NodeId(4), "Sublayer", LayerColor::Preset(1));
     sublayer.visible = false;
     if let Some(c) = sublayer.children_mut() {
-        c.push(rect(5, vectorcraft_geom::Rect::new(150.0, 150.0, 200.0, 200.0), true));
+        c.push(rect(5, vectorwaraq_geom::Rect::new(150.0, 150.0, 200.0, 200.0), true));
     }
     if let Some(c) = layer.children_mut() {
         c.extend(children());
@@ -5759,18 +5759,18 @@ fn a_compound_path_outlines_its_hidden_paths_and_a_group_does_not() {
 /// is drawn while no frame of the thread is selected.
 #[test]
 fn text_threads_run_from_each_out_port_to_the_next_in_port() {
-    use vectorcraft_tools::text::{Port, port_centre};
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    use vectorwaraq_tools::text::{Port, port_centre};
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
     let text = "Words that fill more than the frame holds. ".repeat(10);
     let a = app.run("text.create", json!({"x": 20, "y": 20, "text": text, "area": {"width": 150, "height": 60}})).unwrap()["id"].clone();
     let b = app.run("text.thread.add", json!({"from": a, "at": [300, 200]})).unwrap()["id"].clone();
-    let frame = |app: &VectorcraftApp, id: &serde_json::Value| match &app
+    let frame = |app: &VectorwaraqApp, id: &serde_json::Value| match &app
         .session
         .active()
         .unwrap()
         .doc
-        .node(vectorcraft_doc::NodeId(id.as_u64().unwrap()))
+        .node(vectorwaraq_doc::NodeId(id.as_u64().unwrap()))
         .unwrap()
         .kind
     {
@@ -5793,9 +5793,9 @@ fn text_threads_run_from_each_out_port_to_the_next_in_port() {
 
 #[test]
 fn text_thread_overlays_keep_document_order_with_mixed_selection() {
-    use vectorcraft_doc::NodeId;
-    use vectorcraft_tools::text::{Port, port_centre};
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    use vectorwaraq_doc::NodeId;
+    use vectorwaraq_tools::text::{Port, port_centre};
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
     let text = "Words that fill more than the frame holds. ".repeat(10);
     let id = |value: serde_json::Value| NodeId(value["id"].as_u64().unwrap());
@@ -5853,9 +5853,9 @@ fn text_thread_overlays_keep_document_order_with_mixed_selection() {
 #[test]
 fn text_thread_overlays_keep_two_early_hits_with_many_unrelated_paths() {
     use std::sync::Arc;
-    use vectorcraft_doc::NodeId;
-    use vectorcraft_tools::text::{Port, port_centre, ports_shown};
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    use vectorwaraq_doc::NodeId;
+    use vectorwaraq_tools::text::{Port, port_centre, ports_shown};
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
     let text = "Words that fill more than the frame holds. ".repeat(10);
     let id = |value: serde_json::Value| NodeId(value["id"].as_u64().unwrap());
@@ -5918,9 +5918,9 @@ fn text_thread_overlays_keep_two_early_hits_with_many_unrelated_paths() {
 #[test]
 fn text_thread_overlays_skip_one_unselected_thread_with_many_unrelated_paths() {
     use std::sync::Arc;
-    use vectorcraft_doc::NodeId;
-    use vectorcraft_tools::text::{ported, ports_shown};
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    use vectorwaraq_doc::NodeId;
+    use vectorwaraq_tools::text::{ported, ports_shown};
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
     let text = "Words that fill more than the frame holds. ".repeat(10);
     let id = |value: serde_json::Value| NodeId(value["id"].as_u64().unwrap());
@@ -5957,17 +5957,17 @@ fn text_thread_overlays_skip_one_unselected_thread_with_many_unrelated_paths() {
 /// thread there: no new frame is threaded on, and the story flows back into the first frame.
 #[test]
 fn a_double_click_on_a_threaded_out_port_breaks_the_thread() {
-    use vectorcraft_tools::text::{Port, port_centre};
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    use vectorwaraq_tools::text::{Port, port_centre};
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
     let text = "Words that fill more than the frame holds. ".repeat(10);
     let a = app.run("text.create", json!({"x": 20, "y": 20, "text": text, "area": {"width": 150, "height": 60}})).unwrap()["id"].as_u64().unwrap();
     app.run("text.thread.add", json!({"from": a, "at": [300, 200]})).unwrap();
     app.run("select.set", json!({"ids": [a]})).unwrap();
     app.select_tool("selection");
-    let doc = |app: &VectorcraftApp| app.session.active().unwrap().doc.clone();
+    let doc = |app: &VectorwaraqApp| app.session.active().unwrap().doc.clone();
     let before = doc(&app);
-    let NodeKind::Text(t) = &before.node(vectorcraft_doc::NodeId(a)).unwrap().kind else { panic!("not text") };
+    let NodeKind::Text(t) = &before.node(vectorwaraq_doc::NodeId(a)).unwrap().kind else { panic!("not text") };
     let view = app.view_info();
     let at = port_centre(t, Port::Out, 1.0 / view.zoom).unwrap();
     let count = doc(&app).layers[0].children().map_or(0, |c| c.len());
@@ -5977,7 +5977,7 @@ fn a_double_click_on_a_threaded_out_port_breaks_the_thread() {
     let d = doc(&app);
     assert!(d.text_threads.is_empty(), "the thread is broken");
     assert_eq!(d.layers[0].children().map_or(0, |c| c.len()), count, "no new frame");
-    let NodeKind::Text(t) = &d.node(vectorcraft_doc::NodeId(a)).unwrap().kind else { panic!("not text") };
+    let NodeKind::Text(t) = &d.node(vectorwaraq_doc::NodeId(a)).unwrap().kind else { panic!("not text") };
     assert_eq!(t.plain_text(), text, "the story flows into the first frame");
     assert_eq!(app.session.tool_id(), "selection");
 }
@@ -5986,8 +5986,8 @@ fn a_double_click_on_a_threaded_out_port_breaks_the_thread() {
 /// Threads draws only its lines, no port boxes.
 #[test]
 fn text_threads_of_a_huge_selection_have_lines_but_no_ports() {
-    use vectorcraft_tools::text::PORTS_MAX;
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    use vectorwaraq_tools::text::PORTS_MAX;
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
     let text = "Words that fill more than the frame holds. ".repeat(10);
     let a = app.run("text.create", json!({"x": 20, "y": 20, "text": text, "area": {"width": 150, "height": 60}})).unwrap()["id"].clone();
@@ -6007,11 +6007,11 @@ fn text_threads_of_a_huge_selection_have_lines_but_no_ports() {
 /// and no line to or from it; the links between frames with ports keep theirs.
 #[test]
 fn text_threads_skip_the_links_of_a_frame_in_perspective() {
-    use vectorcraft_tools::text::{Port, port_centre};
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    use vectorwaraq_tools::text::{Port, port_centre};
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
     let text = "Words that fill more than the frame holds. ".repeat(20);
-    let id = |v: serde_json::Value| vectorcraft_doc::NodeId(v["id"].as_u64().unwrap());
+    let id = |v: serde_json::Value| vectorwaraq_doc::NodeId(v["id"].as_u64().unwrap());
     let a = id(app.run("text.create", json!({"x": 20, "y": 20, "text": text, "area": {"width": 150, "height": 60}})).unwrap());
     let b = id(app.run("text.thread.add", json!({"from": a.0, "at": [200, 20]})).unwrap());
     let c = id(app.run("text.thread.add", json!({"from": b.0, "at": [20, 200]})).unwrap());
@@ -6019,7 +6019,7 @@ fn text_threads_skip_the_links_of_a_frame_in_perspective() {
     app.session
         .edit("Perspective", |doc, _| {
             if let Some(n) = doc.node_mut(b) {
-                n.extras_mut().perspective = Some(Box::new(vectorcraft_doc::PerspectiveAttachment::new("left", 0.0)));
+                n.extras_mut().perspective = Some(Box::new(vectorwaraq_doc::PerspectiveAttachment::new("left", 0.0)));
             }
             Ok(())
         })
@@ -6045,7 +6045,7 @@ fn text_threads_skip_the_links_of_a_frame_in_perspective() {
 /// press (it flashed); a drag hides it until the drag ends.
 #[test]
 fn the_task_bar_stays_up_through_a_click_and_gives_way_to_a_drag() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("shape.rectangle", json!({"x": 40, "y": 60, "width": 60, "height": 60})).unwrap();
     app.run("shape.rectangle", json!({"x": 260, "y": 60, "width": 60, "height": 60})).unwrap();
@@ -6074,10 +6074,10 @@ fn the_task_bar_stays_up_through_a_click_and_gives_way_to_a_drag() {
 /// the same as with the Selection tool and the fade off.
 #[test]
 fn the_pasteboard_fade_leaves_exports_unchanged() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.run("shape.rectangle", json!({"x": -40, "y": 20, "width": 120, "height": 40})).unwrap();
-    let exports = |app: &mut VectorcraftApp| -> Vec<serde_json::Value> {
+    let exports = |app: &mut VectorwaraqApp| -> Vec<serde_json::Value> {
         ["svg", "png"].iter().map(|f| app.run("document.export", json!({"format": f})).unwrap()).collect()
     };
     app.run("prefs.set", json!({"key": "fadeRegionOutsideArtboard", "value": false})).unwrap();
@@ -6095,7 +6095,7 @@ fn the_pasteboard_fade_leaves_exports_unchanged() {
 /// lighter line ran from each artboard corner to the edges of the canvas (#10221).
 #[test]
 fn the_pasteboard_fade_is_one_mesh_with_no_seam_between_its_pieces() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 100})).unwrap();
     app.run("prefs.set", json!({"key": "fadeRegionOutsideArtboard", "value": true})).unwrap();
     app.select_tool("artboard");
@@ -6123,7 +6123,7 @@ fn the_pasteboard_fade_is_one_mesh_with_no_seam_between_its_pieces() {
 /// is already displayed are discarded.
 #[test]
 fn poll_worker_accepts_frames_not_older_than_displayed_and_discards_obsolete_frames() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.canvas.worker_started = true;
     let ctx = crate::testing::ui_context();
@@ -6147,12 +6147,12 @@ fn poll_worker_accepts_frames_not_older_than_displayed_and_discards_obsolete_fra
     // It is newer than displayed revision 2: it MUST be accepted and uploaded.
     let mut rev5_key = initial_key.clone();
     rev5_key.revision = 5;
-    let img5 = vectorcraft_render::Rendered { width: 10, height: 10, pixels: vec![u32::from_ne_bytes([200; 4]); 100] };
+    let img5 = vectorwaraq_render::Rendered { width: 10, height: 10, pixels: vec![u32::from_ne_bytes([200; 4]); 100] };
     done_tx
         .send(crate::render_worker::Done {
             key: rev5_key,
             doc: doc.clone(),
-            opts: vectorcraft_render::RenderOptions::default(),
+            opts: vectorwaraq_render::RenderOptions::default(),
             img: img5,
             ms: 2.5,
             moved: 0,
@@ -6171,12 +6171,12 @@ fn poll_worker_accepts_frames_not_older_than_displayed_and_discards_obsolete_fra
     // Worker completes an older revision 3 (out of order). It is older than displayed 5, so discarded.
     let mut rev3_key = initial_key.clone();
     rev3_key.revision = 3;
-    let img3 = vectorcraft_render::Rendered { width: 10, height: 10, pixels: vec![u32::from_ne_bytes([150; 4]); 100] };
+    let img3 = vectorwaraq_render::Rendered { width: 10, height: 10, pixels: vec![u32::from_ne_bytes([150; 4]); 100] };
     done_tx
         .send(crate::render_worker::Done {
             key: rev3_key,
             doc: doc.clone(),
-            opts: vectorcraft_render::RenderOptions::default(),
+            opts: vectorwaraq_render::RenderOptions::default(),
             img: img3,
             ms: 2.5,
             moved: 0,
@@ -6194,12 +6194,12 @@ fn poll_worker_accepts_frames_not_older_than_displayed_and_discards_obsolete_fra
     // Worker completes another intermediate revision 8. Newer than displayed 5, so uploaded.
     let mut rev8_key = initial_key.clone();
     rev8_key.revision = 8;
-    let img8 = vectorcraft_render::Rendered { width: 10, height: 10, pixels: vec![u32::from_ne_bytes([180; 4]); 100] };
+    let img8 = vectorwaraq_render::Rendered { width: 10, height: 10, pixels: vec![u32::from_ne_bytes([180; 4]); 100] };
     done_tx
         .send(crate::render_worker::Done {
             key: rev8_key,
             doc: doc.clone(),
-            opts: vectorcraft_render::RenderOptions::default(),
+            opts: vectorwaraq_render::RenderOptions::default(),
             img: img8,
             ms: 2.5,
             moved: 0,
@@ -6217,12 +6217,12 @@ fn poll_worker_accepts_frames_not_older_than_displayed_and_discards_obsolete_fra
     // Finally, the settling frame at revision 10 completes: it is accepted and uploaded.
     let mut rev10_key = initial_key;
     rev10_key.revision = 10;
-    let img10 = vectorcraft_render::Rendered { width: 10, height: 10, pixels: vec![u32::MAX; 100] };
+    let img10 = vectorwaraq_render::Rendered { width: 10, height: 10, pixels: vec![u32::MAX; 100] };
     done_tx
         .send(crate::render_worker::Done {
             key: rev10_key,
             doc: doc.clone(),
-            opts: vectorcraft_render::RenderOptions::default(),
+            opts: vectorwaraq_render::RenderOptions::default(),
             img: img10,
             ms: 2.5,
             moved: 0,
@@ -6246,17 +6246,17 @@ const CONTOUR_CONTROLS: [&str; 4] = ["Sharp", "Round", "Square", "Bake"];
 /// plain paths.
 #[test]
 fn the_contour_bar_sets_corners_and_bakes() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.session.execute("shape.rectangle", &json!({"x": 100, "y": 100, "width": 80, "height": 60})).unwrap();
-    let shown = |app: &mut VectorcraftApp| on_canvas(app, |rig| CONTOUR_CONTROLS.into_iter().filter(|n| rig.target(n).is_some()).collect::<Vec<_>>());
+    let shown = |app: &mut VectorwaraqApp| on_canvas(app, |rig| CONTOUR_CONTROLS.into_iter().filter(|n| rig.target(n).is_some()).collect::<Vec<_>>());
 
     // Only the Contour tool shows it.
     app.select_tool("selection");
     assert!(shown(&mut app).is_empty());
     app.select_tool("contour");
     assert_eq!(shown(&mut app), CONTOUR_CONTROLS);
-    let offsets = |app: &VectorcraftApp| {
+    let offsets = |app: &VectorwaraqApp| {
         let mut found = vec![];
         app.session.active().unwrap().doc.walk(|n| {
             if let Some(e) = n.appearance.effects.iter().find(|e| e.id == "path.offsetPath") {
@@ -6287,7 +6287,7 @@ fn the_contour_bar_sets_corners_and_bakes() {
 
 /// A frame the render worker finished for `job`: white pixels of the job's size.
 fn finished(job: &crate::render_worker::Job) -> crate::render_worker::Done {
-    let img = vectorcraft_render::Rendered { width: job.w, height: job.h, pixels: vec![u32::MAX; job.w as usize * job.h as usize] };
+    let img = vectorwaraq_render::Rendered { width: job.w, height: job.h, pixels: vec![u32::MAX; job.w as usize * job.h as usize] };
     crate::render_worker::Done {
         key: job.key.clone(),
         doc: job.doc.clone(),
@@ -6302,15 +6302,15 @@ fn finished(job: &crate::render_worker::Job) -> crate::render_worker::Done {
 
 /// A job for the render worker to pan over a document of `doc`: a view at 100% moved by `(dx, dy)`
 /// device pixels, in a 256×128 frame.
-fn pan_job(doc: &std::sync::Arc<vectorcraft_doc::Document>, key: &CacheKey, (dx, dy): (f64, f64)) -> crate::render_worker::Job {
+fn pan_job(doc: &std::sync::Arc<vectorwaraq_doc::Document>, key: &CacheKey, (dx, dy): (f64, f64)) -> crate::render_worker::Job {
     crate::render_worker::Job {
         key: CacheKey { cx: 128.0 - dx, cy: 64.0 - dy, w: 256, h: 128, ..key.clone() },
         doc: doc.clone(),
         w: 256,
         h: 128,
         view: Affine::translate((dx, dy)),
-        opts: vectorcraft_render::RenderOptions::default(),
-        scope: vectorcraft_engine::file_access::ScopeHandle::capture(),
+        opts: vectorwaraq_render::RenderOptions::default(),
+        scope: vectorwaraq_engine::file_access::ScopeHandle::capture(),
         effects: Default::default(),
         may_copy: true,
         may_keep: true,
@@ -6319,8 +6319,8 @@ fn pan_job(doc: &std::sync::Arc<vectorcraft_doc::Document>, key: &CacheKey, (dx,
 }
 
 /// The document and the canvas key the render worker tests start from: rectangles on whole pixels.
-fn pan_doc() -> (std::sync::Arc<vectorcraft_doc::Document>, CacheKey) {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn pan_doc() -> (std::sync::Arc<vectorwaraq_doc::Document>, CacheKey) {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 256, "height": 128})).unwrap();
     for (x, color) in [(16, "#c02040"), (96, "#2040c0"), (176, "#20a040")] {
         let id = app.run("shape.rectangle", json!({"x": x, "y": 16, "width": 64, "height": 96})).unwrap()["id"].clone();
@@ -6342,7 +6342,7 @@ fn a_whole_pixel_pan_copies_the_pixels_that_stay_on_screen() {
 fn a_whole_pixel_pan() {
     let (doc, key) = pan_doc();
     for pan in [(10.0, 0.0), (-10.0, 0.0), (0.0, 7.0), (0.0, -7.0), (-13.0, 5.0)] {
-        let mut r = vectorcraft_render::Renderer::new();
+        let mut r = vectorwaraq_render::Renderer::new();
         let mut kept = None;
         let first = render_job(&mut r, &mut kept, &pan_job(&doc, &key, (0.0, 0.0)));
         assert!(!first.reused, "the first frame renders whole");
@@ -6355,7 +6355,7 @@ fn a_whole_pixel_pan() {
         let at = ((64 + pan.1 as i64) * 256 + 128 + pan.0 as i64) as usize * 4;
         let mut img = bytemuck::cast_slice::<u32, u8>(&frame.img.pixels).to_vec();
         assert_eq!(img[at..at + 4], [1, 2, 3, 4], "{pan:?}: the marked pixel moved with the art");
-        let whole = vectorcraft_render::Renderer::new().render(&doc, 256, 128, job.view, &job.opts);
+        let whole = vectorwaraq_render::Renderer::new().render(&doc, 256, 128, job.view, &job.opts);
         img[at..at + 4].copy_from_slice(&whole.pixels[at..at + 4]);
         assert_eq!(img, whole.pixels, "{pan:?}: the same picture as a whole render");
     }
@@ -6375,7 +6375,7 @@ fn wheel_steps_of_part_of_a_pixel_move_the_kept_frame() {
 }
 
 fn wheel_steps_of_part_of_a_pixel(rulers: bool, scaling: f64) {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.prefs.ui_scaling = scaling;
     app.ui.view.rulers = rulers;
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
@@ -6410,7 +6410,7 @@ fn wheel_steps_of_part_of_a_pixel(rulers: bool, scaling: f64) {
         source: egui::MouseWheelSource::Unknown,
     };
     let start = app.canvas_view().unwrap().center;
-    let mut r = vectorcraft_render::Renderer::new();
+    let mut r = vectorwaraq_render::Renderer::new();
     let (mut kept, mut copying) = (None, 0);
     for _ in 0..10 {
         app_step(&mut app, &ctx, vec![egui::Event::PointerMoved(at), wheel.clone()]);
@@ -6448,7 +6448,7 @@ fn pans_by_part_of_a_pixel_move_by_whole_device_pixels_and_add_up() {
             let (shown, left) = super::pan_step(view, next, owed, ppp).expect("a pan");
             let ppp = f64::from(ppp);
             let (a, b) = (origin(&view), origin(&shown));
-            let wanted = origin(&start) + vectorcraft_geom::Vec2::new(f64::from(step.x), f64::from(step.y)) * f64::from(n);
+            let wanted = origin(&start) + vectorwaraq_geom::Vec2::new(f64::from(step.x), f64::from(step.y)) * f64::from(n);
             for (from, to, want) in [(a.x, b.x, wanted.x), (a.y, b.y, wanted.y)] {
                 let moved = (to - from) * ppp;
                 assert!((moved - moved.round()).abs() < 1e-6, "{zoom} {rotation}° step {n}: moved {moved} device pixels");
@@ -6545,7 +6545,7 @@ fn a_tool_s_steps_keep_the_parts_of_a_pixel_they_leave() {
 /// release too.
 #[test]
 fn a_hand_drag_by_parts_of_a_pixel_ends_where_the_pointer_lets_go() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.select_tool("hand");
     let ctx = crate::testing::ui_context();
@@ -6566,8 +6566,8 @@ fn a_hand_drag_by_parts_of_a_pixel_ends_where_the_pointer_lets_go() {
         app_step(&mut app, &ctx, vec![egui::Event::PointerMoved(to)]);
     }
     let origin = |v: &CanvasView| v.affine() * Point::ZERO;
-    let wanted = origin(&start) + vectorcraft_geom::Vec2::new(f64::from(end.x - at.x), f64::from(end.y - at.y));
-    let near = |app: &VectorcraftApp, when: &str| {
+    let wanted = origin(&start) + vectorwaraq_geom::Vec2::new(f64::from(end.x - at.x), f64::from(end.y - at.y));
+    let near = |app: &VectorwaraqApp, when: &str| {
         let got = origin(&app.canvas_view().unwrap());
         assert!((got.x - wanted.x).abs() <= 0.5 + 1e-6 && (got.y - wanted.y).abs() <= 0.5 + 1e-6, "{when}: {got:?}, the drag puts it at {wanted:?}");
     };
@@ -6581,10 +6581,10 @@ fn a_hand_drag_by_parts_of_a_pixel_ends_where_the_pointer_lets_go() {
 /// pixel each move leaves: after moves of one point each the document is within half a device pixel of the pointer.
 #[test]
 fn a_middle_button_drag_keeps_the_parts_of_a_pixel_it_moves() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let ctx = crate::testing::ui_context();
-    let step = |app: &mut VectorcraftApp, events: Vec<egui::Event>| {
+    let step = |app: &mut VectorwaraqApp, events: Vec<egui::Event>| {
         let screen = egui::Rect::from_min_size(Pos2::ZERO, vec2(1600.0, 850.0));
         let mut raw = egui::RawInput { screen_rect: Some(screen), events, ..Default::default() };
         raw.viewports.entry(egui::ViewportId::ROOT).or_default().native_pixels_per_point = Some(1.25);
@@ -6622,10 +6622,10 @@ fn a_middle_button_drag_keeps_the_parts_of_a_pixel_it_moves() {
 /// center exactly: the pan's leftover part of a pixel does not round it.
 #[test]
 fn a_fit_after_a_pan_by_part_of_a_pixel_keeps_its_exact_center() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     let ctx = crate::testing::ui_context();
-    let step = |app: &mut VectorcraftApp, events: Vec<egui::Event>| {
+    let step = |app: &mut VectorwaraqApp, events: Vec<egui::Event>| {
         let screen = egui::Rect::from_min_size(Pos2::ZERO, vec2(1600.0, 850.0));
         let mut raw = egui::RawInput { screen_rect: Some(screen), events, ..Default::default() };
         raw.viewports.entry(egui::ViewportId::ROOT).or_default().native_pixels_per_point = Some(1.25);
@@ -6674,10 +6674,10 @@ fn a_plug_in_change_draws_the_document_s_plug_in_effects_again() {
 }
 
 fn a_plug_in_change() {
-    use vectorcraft_plugins::wat as tpl;
+    use vectorwaraq_plugins::wat as tpl;
     let id = "test.canvas.redraw";
-    let module = vectorcraft_format::base64_encode(&wat::parse_str(tpl::module(&tpl::manifest(id, "effect", "{}"), tpl::ECHO, "", 1)).unwrap());
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let module = vectorwaraq_format::base64_encode(&wat::parse_str(tpl::module(&tpl::manifest(id, "effect", "{}"), tpl::ECHO, "", 1)).unwrap());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("plugin.install", json!({"dataBase64": module})).unwrap();
     app.session.execute("file.new", &json!({"width": 256, "height": 128})).unwrap();
     let rect = app.run("shape.rectangle", json!({"x": 16, "y": 16, "width": 64, "height": 96})).unwrap()["id"].clone();
@@ -6685,12 +6685,12 @@ fn a_plug_in_change() {
     let ctx = crate::testing::ui_context();
     shapes(&mut app, &ctx);
     // Other keys' fields (placed documents' bitmaps) follow what other tests do; this one's don't.
-    let plugins = |app: &VectorcraftApp| app.canvas.key.as_ref().expect("a frame was rendered").plugins;
+    let plugins = |app: &VectorwaraqApp| app.canvas.key.as_ref().expect("a frame was rendered").plugins;
     let plain = plugins(&app);
     app.run("plugin.install", json!({"dataBase64": module})).unwrap();
     shapes(&mut app, &ctx);
     assert_eq!(plugins(&app), plain, "no plug-in effect, so nothing to draw again");
-    app.run("effect.apply", json!({"effect": vectorcraft_plugins::effect::effect_id(id), "ids": [rect]})).unwrap();
+    app.run("effect.apply", json!({"effect": vectorwaraq_plugins::effect::effect_id(id), "ids": [rect]})).unwrap();
     shapes(&mut app, &ctx);
     let before = app.canvas.key.clone().expect("a frame was rendered");
     app.run("plugin.install", json!({"dataBase64": module})).unwrap();
@@ -6700,7 +6700,7 @@ fn a_plug_in_change() {
     // The worker's frame from before the change gives no pixels to the next pan.
     let doc = app.session.active().unwrap().doc.clone();
     let at_100 = CacheKey { zoom: 1.0, rot: 0.0, ppp: 1.0, pixel: None, ..before };
-    let mut r = vectorcraft_render::Renderer::new();
+    let mut r = vectorwaraq_render::Renderer::new();
     let mut kept = None;
     render_job(&mut r, &mut kept, &pan_job(&doc, &at_100, (0.0, 0.0)));
     let pan = pan_job(&doc, &CacheKey { plugins: after, ..at_100.clone() }, (10.0, 0.0));
@@ -6720,29 +6720,29 @@ fn a_plug_in_change_draws_a_placed_document_s_plug_in_effects_again() {
 }
 
 fn a_plug_in_change_in_a_placed_document() {
-    use vectorcraft_plugins::wat as tpl;
+    use vectorwaraq_plugins::wat as tpl;
     let id = "test.canvas.placed-redraw";
-    let module = vectorcraft_format::base64_encode(&wat::parse_str(tpl::module(&tpl::manifest(id, "effect", "{}"), tpl::ECHO, "", 1)).unwrap());
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let module = vectorwaraq_format::base64_encode(&wat::parse_str(tpl::module(&tpl::manifest(id, "effect", "{}"), tpl::ECHO, "", 1)).unwrap());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("plugin.install", json!({"dataBase64": module})).unwrap();
     // The placed file: a rectangle with the plug-in effect.
     let mut src = Session::new();
     src.execute("file.new", &json!({"width": 70, "height": 40})).unwrap();
     let rect = src.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 70, "height": 40})).unwrap()["id"].clone();
-    src.execute("effect.apply", &json!({"effect": vectorcraft_plugins::effect::effect_id(id), "ids": [rect]})).unwrap();
-    let dir = std::env::temp_dir().join(format!("vectorcraft-placed-plugins-{}", std::process::id()));
+    src.execute("effect.apply", &json!({"effect": vectorwaraq_plugins::effect::effect_id(id), "ids": [rect]})).unwrap();
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-placed-plugins-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("badge.vectorcraft");
-    std::fs::write(&path, vectorcraft_format::save_file(&src.active().unwrap().doc)).unwrap();
+    let path = dir.join("badge.vectorwaraq");
+    std::fs::write(&path, vectorwaraq_format::save_file(&src.active().unwrap().doc)).unwrap();
     app.session.execute("file.new", &json!({"width": 256, "height": 128})).unwrap();
     app.session.execute("file.place", &json!({"path": path.to_string_lossy(), "at": [100, 60]})).unwrap();
     let mut own = false;
-    app.session.active().unwrap().doc.walk(|n| own |= vectorcraft_render::effects::has_plugin_effect(n));
+    app.session.active().unwrap().doc.walk(|n| own |= vectorwaraq_render::effects::has_plugin_effect(n));
     assert!(!own, "the document's own art has no plug-in effect");
     app.canvas.worker_started = true; // render on this thread
     let ctx = crate::testing::ui_context();
     shapes(&mut app, &ctx);
-    let plugins = |app: &VectorcraftApp| app.canvas.key.as_ref().expect("a frame was rendered").plugins;
+    let plugins = |app: &VectorwaraqApp| app.canvas.key.as_ref().expect("a frame was rendered").plugins;
     let before = app.canvas.key.clone().expect("a frame was rendered");
     app.run("plugin.install", json!({"dataBase64": module})).unwrap();
     shapes(&mut app, &ctx);
@@ -6751,7 +6751,7 @@ fn a_plug_in_change_in_a_placed_document() {
     // The worker's frame from before the change gives no pixels to the next pan.
     let doc = app.session.active().unwrap().doc.clone();
     let at_100 = CacheKey { zoom: 1.0, rot: 0.0, ppp: 1.0, pixel: None, ..before };
-    let mut r = vectorcraft_render::Renderer::new();
+    let mut r = vectorwaraq_render::Renderer::new();
     let mut kept = None;
     render_job(&mut r, &mut kept, &pan_job(&doc, &at_100, (0.0, 0.0)));
     let pan = pan_job(&doc, &CacheKey { plugins: after, ..at_100.clone() }, (10.0, 0.0));
@@ -6778,20 +6778,20 @@ fn a_font_change_with_a_placed_document() {
     let mut src = Session::new();
     src.execute("file.new", &json!({"width": 70, "height": 40})).unwrap();
     src.execute("text.create", &json!({"x": 5, "y": 30, "text": "Card", "font": "Placedredraw Sans", "size": 30})).unwrap();
-    let dir = std::env::temp_dir().join(format!("vectorcraft-placed-fonts-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("vectorwaraq-placed-fonts-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("card.vectorcraft");
-    std::fs::write(&path, vectorcraft_format::save_file(&src.active().unwrap().doc)).unwrap();
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let path = dir.join("card.vectorwaraq");
+    std::fs::write(&path, vectorwaraq_format::save_file(&src.active().unwrap().doc)).unwrap();
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 256, "height": 128})).unwrap();
     app.session.execute("file.place", &json!({"path": path.to_string_lossy(), "at": [100, 60]})).unwrap();
     let mut own = false;
-    app.session.active().unwrap().doc.walk(|n| own |= matches!(n.kind, vectorcraft_doc::NodeKind::Text(_)));
+    app.session.active().unwrap().doc.walk(|n| own |= matches!(n.kind, vectorwaraq_doc::NodeKind::Text(_)));
     assert!(!own, "the document's own art has no type");
     app.canvas.worker_started = true; // render on this thread
     let ctx = crate::testing::ui_context();
     // Keep the canvas picture as the texture uploads replace or patch it.
-    let apply = |app: &VectorcraftApp, mut delta: egui::TexturesDelta, picture: &mut Option<egui::ColorImage>| {
+    let apply = |app: &VectorwaraqApp, mut delta: egui::TexturesDelta, picture: &mut Option<egui::ColorImage>| {
         let tex = app.canvas.texture.as_ref().map(|t| t.id());
         let updates = tex.and_then(|t| delta.set.get(&t));
         let uploaded = updates.is_some_and(|updates| !updates.is_empty());
@@ -6817,9 +6817,9 @@ fn a_font_change_with_a_placed_document() {
     };
     // The placed document's bitmap arrives from another thread and draws the canvas again; then a
     // frame draws nothing.
-    let settle = |app: &mut VectorcraftApp, picture: &mut Option<egui::ColorImage>| {
+    let settle = |app: &mut VectorwaraqApp, picture: &mut Option<egui::ColorImage>| {
         for _ in 0..20 {
-            while vectorcraft_render::placed_document::busy() {
+            while vectorwaraq_render::placed_document::busy() {
                 std::thread::yield_now();
             }
             let (_, delta) = frame_output(app, &ctx);
@@ -6838,16 +6838,16 @@ fn a_font_change_with_a_placed_document() {
     let inked = |pixels: &[egui::Color32]| pixels.iter().filter(|p| p.a() >= 128).count();
     let ink_before = inked(&before_pixels);
     let before = app.canvas.key.as_ref().expect("a frame was rendered").fonts;
-    let made = vectorcraft_render::placed_document::generation();
+    let made = vectorwaraq_render::placed_document::generation();
     // Inter's outlines, which differ from the substitute's.
-    let font = vectorcraft_text::test_fonts::named_copy(true, ("Placedredraw Sans", "Regular", "Version 1.000", "PlacedredrawSans-Regular"));
-    assert_eq!(vectorcraft_text::FontDb::global().add_font(font.expect("the test font builds")), 1, "the font is new");
+    let font = vectorwaraq_text::test_fonts::named_copy(true, ("Placedredraw Sans", "Regular", "Version 1.000", "PlacedredrawSans-Regular"));
+    assert_eq!(vectorwaraq_text::FontDb::global().add_font(font.expect("the test font builds")), 1, "the font is new");
     let (_, delta) = frame_output(&mut app, &ctx);
     assert!(apply(&app, delta, &mut picture).1, "the frame after the font was added renders all of it");
     let after = app.canvas.key.as_ref().expect("a frame was rendered").fonts;
     assert_ne!(after, before, "drawn again once a font was added");
     settle(&mut app, &mut picture);
-    assert!(vectorcraft_render::placed_document::generation() > made, "the placed document's bitmap is made again");
+    assert!(vectorwaraq_render::placed_document::generation() > made, "the placed document's bitmap is made again");
     // The glyphs of "Card" at 30 pt cover thousands of pixels; a frame drawn without the new
     // bitmap differs from the one before in a few dozen at most.
     let changed = picture.as_ref().expect("the canvas has a picture").pixels.iter().zip(&before_pixels).filter(|(a, b)| a != b).count();
@@ -6870,7 +6870,7 @@ fn a_frame_renders_whole_when_anything_but_a_whole_pixel_pan_changed() {
 
 fn a_frame_renders_whole() {
     let (doc, key) = pan_doc();
-    let other_opts = |f: &dyn Fn(&mut vectorcraft_render::RenderOptions)| {
+    let other_opts = |f: &dyn Fn(&mut vectorwaraq_render::RenderOptions)| {
         let mut job = pan_job(&doc, &key, (10.0, 0.0));
         f(&mut job.opts);
         job
@@ -6923,20 +6923,20 @@ fn a_frame_renders_whole() {
         ("overprint preview", other_opts(&|o| o.overprint_preview = true)),
         ("rich black", other_opts(&|o| o.rich_black = true)),
         ("trim", other_opts(&|o| o.trim = true)),
-        ("anti-alias", other_opts(&|o| o.anti_alias = vectorcraft_render::AntiAlias::None)),
+        ("anti-alias", other_opts(&|o| o.anti_alias = vectorwaraq_render::AntiAlias::None)),
         ("smooth images", other_opts(&|o| o.smooth_images = false)),
-        ("opacity mask view", other_opts(&|o| o.mask_view = Some(vectorcraft_doc::NodeId(1)))),
+        ("opacity mask view", other_opts(&|o| o.mask_view = Some(vectorwaraq_doc::NodeId(1)))),
     ];
     let mut copied = vec![];
     for (name, job) in cases {
-        let mut r = vectorcraft_render::Renderer::new();
+        let mut r = vectorwaraq_render::Renderer::new();
         let mut kept = None;
         render_job(&mut r, &mut kept, &pan_job(&doc, &key, (0.0, 0.0)));
         let frame = render_job(&mut r, &mut kept, &job);
         if frame.reused {
             copied.push(name);
         }
-        let whole = vectorcraft_render::Renderer::new().render(&job.doc, job.w, job.h, job.view, &job.opts);
+        let whole = vectorwaraq_render::Renderer::new().render(&job.doc, job.w, job.h, job.view, &job.opts);
         assert_eq!((frame.img.width, frame.img.height), (whole.width, whole.height), "{name}");
     }
     assert!(copied.is_empty(), "copied from the last frame: {copied:?}");
@@ -6951,7 +6951,7 @@ fn the_render_worker_keeps_one_frame_up_to_its_limit() {
 }
 
 fn the_render_worker_keeps_one_frame() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 256, "height": 128})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 16, "y": 16, "width": 64, "height": 64})).unwrap()["id"].clone();
     app.run("effect.apply", json!({"effect": "stylize.dropShadow", "ids": [id]})).unwrap();
@@ -6960,7 +6960,7 @@ fn the_render_worker_keeps_one_frame() {
     app.run("object.move", json!({"dx": 8, "dy": 0})).unwrap();
     let after = app.session.active().unwrap().doc.clone();
     let (_, key) = pan_doc();
-    let mut r = vectorcraft_render::Renderer::new();
+    let mut r = vectorwaraq_render::Renderer::new();
     let mut kept = None;
     render_job(&mut r, &mut kept, &pan_job(&before, &key, (0.0, 0.0)));
     assert!(kept.is_some(), "kept");
@@ -7064,12 +7064,12 @@ fn worker_frames_match_a_fresh_render() {
         ("first pan after the setting", pan((5.5, -4.0)), false),
         ("next pan", pan((6.5, -4.0)), true),
     ];
-    let mut r = vectorcraft_render::Renderer::new();
+    let mut r = vectorwaraq_render::Renderer::new();
     let mut kept = None;
     for (name, job, copies) in steps {
         let frame = render_job(&mut r, &mut kept, &job);
         assert_eq!(frame.reused, copies, "{name}");
-        let whole = vectorcraft_render::Renderer::new().render(&job.doc, job.w, job.h, job.view, &job.opts);
+        let whole = vectorwaraq_render::Renderer::new().render(&job.doc, job.w, job.h, job.view, &job.opts);
         let pixels: &[u8] = bytemuck::cast_slice(&frame.img.pixels);
         if copies {
             let off = pixels.iter().zip(&whole.pixels).map(|(a, b)| a.abs_diff(*b)).max();
@@ -7093,7 +7093,7 @@ fn a_pan_over_art_the_frame_size_decides_renders_whole() {
 fn a_pan_over_art() {
     let (_, key) = pan_doc();
     let effect = |effect: &str, params: serde_json::Value| {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 595, "height": 842})).unwrap();
         let id = app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 595, "height": 842})).unwrap()["id"].clone();
         app.run("paint.setFill", json!({"ids": [id], "color": "#1a4de6"})).unwrap();
@@ -7101,14 +7101,14 @@ fn a_pan_over_art() {
         app.session.active().unwrap().doc.clone()
     };
     let group_glow = {
-        use vectorcraft_doc::Appearance;
-        use vectorcraft_doc::color::{BlendMode, Color, Paint};
-        use vectorcraft_geom::{Rect, shapes::rectangle};
-        let mut d = vectorcraft_doc::Document::new(1600.0, 1200.0);
+        use vectorwaraq_doc::Appearance;
+        use vectorwaraq_doc::color::{BlendMode, Color, Paint};
+        use vectorwaraq_geom::{Rect, shapes::rectangle};
+        let mut d = vectorwaraq_doc::Document::new(1600.0, 1200.0);
         let basic = |c: Color| Appearance::basic(Paint::solid(c), Paint::None, 0.0);
         let wide = Node::path(d.alloc_id(), rectangle(Rect::new(100.0, 100.0, 1590.0, 900.0)), basic(Color::rgb(0.9, 0.8, 0.3)));
         let mut child = Node::path(d.alloc_id(), rectangle(Rect::new(1453.0, 200.0, 1583.0, 500.0)), basic(Color::rgb(0.1, 0.3, 0.9)));
-        child.appearance.effects = vec![vectorcraft_doc::Effect { id: "stylize.innerGlow".into(), params: json!({"blur": 40}), visible: true }];
+        child.appearance.effects = vec![vectorwaraq_doc::Effect { id: "stylize.innerGlow".into(), params: json!({"blur": 40}), visible: true }];
         child.blend = BlendMode::Multiply;
         let mut group = Node::group(d.alloc_id(), vec![std::sync::Arc::new(wide), std::sync::Arc::new(child)]);
         group.isolate = true;
@@ -7128,12 +7128,12 @@ fn a_pan_over_art() {
             job.view = Affine::translate((x + dx, y)) * Affine::scale(zoom);
             job
         };
-        let mut r = vectorcraft_render::Renderer::new();
+        let mut r = vectorwaraq_render::Renderer::new();
         let mut kept = None;
         render_job(&mut r, &mut kept, &job(0.0));
         let pan = job(-40.0);
         let frame = render_job(&mut r, &mut kept, &pan);
-        let whole = vectorcraft_render::Renderer::new().render(&pan.doc, pan.w, pan.h, pan.view, &pan.opts);
+        let whole = vectorwaraq_render::Renderer::new().render(&pan.doc, pan.w, pan.h, pan.view, &pan.opts);
         let off = bytemuck::cast_slice::<u32, u8>(&frame.img.pixels).iter().zip(&whole.pixels).map(|(a, b)| a.abs_diff(*b)).max();
         assert!(off.is_some_and(|d| d <= 1), "{name}: a channel differs by {off:?}");
         assert!(!frame.reused, "{name}: the pan renders whole");
@@ -7150,13 +7150,13 @@ fn a_frame_with_copied_pixels_renders_whole_once_the_view_stops() {
 }
 
 fn a_frame_with_copied_pixels() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.canvas.worker_started = true;
     let (worker, jobs, done_tx) = crate::render_worker::Worker::test_channel();
     app.canvas.worker = Some(worker);
     let ctx = crate::testing::ui_context();
-    let frame = |app: &mut VectorcraftApp, t: f64| {
+    let frame = |app: &mut VectorwaraqApp, t: f64| {
         let raw =
             egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))), time: Some(t), ..Default::default() };
         ctx.run_ui(raw, |ui| show(app, ui)).textures_delta.clear();
@@ -7200,18 +7200,18 @@ fn a_pan_after_the_settling_frame_copies() {
 }
 
 fn a_pan_after_the_settling_frame() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.canvas.worker_started = true;
     let (worker, jobs, done_tx) = crate::render_worker::Worker::test_channel();
     app.canvas.worker = Some(worker);
     let ctx = crate::testing::ui_context();
-    let frame = |app: &mut VectorcraftApp, t: f64| {
+    let frame = |app: &mut VectorwaraqApp, t: f64| {
         let raw =
             egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))), time: Some(t), ..Default::default() };
         ctx.run_ui(raw, |ui| show(app, ui)).textures_delta.clear();
     };
-    let mut r = vectorcraft_render::Renderer::new();
+    let mut r = vectorwaraq_render::Renderer::new();
     let mut kept = None;
     let mut render = |name: &str, copies: bool| {
         let job = jobs.try_recv().unwrap_or_else(|_| panic!("{name}: the canvas asks for a frame"));
@@ -7273,7 +7273,7 @@ fn a_frame_after_a_zoom_or_an_edit_holds_no_pixels() {
         ("the first pan after the edit", crate::render_worker::Job { doc: edited.clone(), ..pan_job(&doc, &revised, (10.0, 0.0)) }, false, true),
         ("the next pan after the edit", crate::render_worker::Job { doc: edited.clone(), ..pan_job(&doc, &revised, (20.0, 0.0)) }, true, true),
     ];
-    let mut r = vectorcraft_render::Renderer::new();
+    let mut r = vectorwaraq_render::Renderer::new();
     let mut kept = None;
     for (name, job, copies, holds) in steps {
         assert_eq!(render_job(&mut r, &mut kept, &job).reused, copies, "{name}: copied");
@@ -7303,14 +7303,14 @@ fn a_documents_first_frame_renders_on_the_worker() {
 }
 
 fn a_documents_first_frame() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.canvas.worker_started = true;
     let (worker, jobs, done_tx) = crate::render_worker::Worker::test_channel();
     app.canvas.worker = Some(worker);
     let ctx = crate::testing::ui_context();
     let raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, vec2(800.0, 600.0))), ..Default::default() };
-    let frame = |app: &mut VectorcraftApp| ctx.run_ui(raw.clone(), |ui| show(app, ui)).textures_delta.clear();
+    let frame = |app: &mut VectorwaraqApp| ctx.run_ui(raw.clone(), |ui| show(app, ui)).textures_delta.clear();
 
     frame(&mut app);
     let job = jobs.try_recv().expect("the first frame is queued on the worker");
@@ -7331,7 +7331,7 @@ fn a_documents_first_frame() {
 /// the time is up.
 #[test]
 fn the_render_worker_waits_for_a_frame_only_as_long_as_asked() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.canvas.worker_started = true;
     let (worker, jobs, _) = crate::render_worker::Worker::test_channel();
@@ -7375,7 +7375,7 @@ fn a_first_frame_finished_within_the_wait_shows_in_the_frame_that_queued_it() {
 }
 
 fn a_first_frame_finished_within_the_wait() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     app.canvas.worker_started = true;
     let (worker, jobs, done_tx) = crate::render_worker::Worker::test_channel();
@@ -7401,11 +7401,11 @@ fn a_first_frame_finished_within_the_wait() {
 }
 
 /// An edit to a 3D effect renders the part it changed on this thread, measured by the renderer
-/// that drew the frame shown ([`vectorcraft_render::Renderer::changed`]): it draws the part with
+/// that drew the frame shown ([`vectorwaraq_render::Renderer::changed`]): it draws the part with
 /// the 3D art it made to measure it.
 #[test]
 fn an_edit_to_a_3d_effect_redraws_with_the_art_measured() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 800, "height": 600})).unwrap();
     app.canvas.worker_started = true; // render on this thread
     let id = app.run("shape.rectangle", json!({"x": 380, "y": 280, "width": 40, "height": 40})).unwrap()["id"].clone();
@@ -7427,7 +7427,7 @@ fn an_edit_to_a_3d_effect_redraws_with_the_art_measured() {
 #[test]
 fn art_measured_for_an_edit_not_drawn_here_is_let_go() {
     for worker in [false, true] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.session.execute("file.new", &json!({"width": 800, "height": 600})).unwrap();
         app.canvas.worker_started = true; // render on this thread
         // Off the view, or filling it, for the worker to draw.
@@ -7470,12 +7470,12 @@ fn art_measured_for_an_edit_not_drawn_here_is_let_go() {
 /// #8363: a selected guide path is deselected when Trim View hides it, as Hide Guides does (#3219).
 #[test]
 fn trim_view_deselects_selected_guide_paths() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     let id = app.run("shape.rectangle", json!({"x": 100, "y": 100, "width": 100, "height": 100})).unwrap()["id"].as_u64().unwrap();
     app.run("view.guides.make", json!({})).unwrap();
     app.run("select.set", json!({"ids": [id]})).unwrap();
-    assert_eq!(app.session.active().unwrap().selection.objects, vec![vectorcraft_doc::NodeId(id)]);
+    assert_eq!(app.session.active().unwrap().selection.objects, vec![vectorwaraq_doc::NodeId(id)]);
 
     app.run("view.trimView", json!({})).unwrap();
 
@@ -7489,7 +7489,7 @@ fn trim_view_deselects_selected_guide_paths() {
 fn a_move_stops_snapping_to_guides_hidden_during_it() {
     // What hides the guides mid-move (none: they stay shown), and whether the move then snaps.
     for (hide, snaps) in [(None, true), (Some("trim"), false), (Some("guides"), false)] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app.run("shape.rectangle", json!({"x": 50, "y": 50, "width": 50, "height": 50})).unwrap();
         app.session.execute("guide.add", &json!({"vertical": true, "pos": 200})).unwrap();
@@ -7528,7 +7528,7 @@ fn a_move_stops_snapping_to_guides_hidden_during_it() {
 #[test]
 fn the_canvas_measures_the_document_once_per_revision() {
     let measures = || crate::app::view::CONTENT_MEASURES.with(std::cell::Cell::get);
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     for i in 0..20 {
         let x = f64::from(i) * 15.0;
@@ -7569,7 +7569,7 @@ fn the_canvas_measures_the_document_once_per_revision() {
 #[test]
 fn a_wheel_pan_under_a_resting_pointer_keeps_the_tool_cursor() {
     let asks = || super::tool_adapter::CURSOR_ASKS.with(std::cell::Cell::get);
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.session.execute("file.new", &json!({"width": 400, "height": 300})).unwrap();
     for i in 0..20 {
         let x = f64::from(i) * 15.0;
@@ -7611,7 +7611,7 @@ fn a_wheel_pan_under_a_resting_pointer_keeps_the_tool_cursor() {
 /// paper, so the lower artboard's shadow does not darken the upper one along the shared edge.
 #[test]
 fn touching_artboards_cast_no_shadow_on_each_other() {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200, "artboards": 2, "artboardLayout": {"layout": "column", "spacing": 0}})).unwrap();
     let boards: Vec<_> = app.session.active().unwrap().doc.artboards.iter().map(|ab| ab.rect).collect();
     assert_eq!(boards[0].y1, boards[1].y0, "the artboards touch");
@@ -7637,17 +7637,17 @@ fn touching_artboards_cast_no_shadow_on_each_other() {
 #[test]
 fn the_worker_s_frame_reaches_its_texture_image_in_the_buffer_it_was_rendered_into() {
     let (doc, key) = pan_doc();
-    let mut r = vectorcraft_render::Renderer::new();
+    let mut r = vectorwaraq_render::Renderer::new();
     let job = pan_job(&doc, &key, (0.0, 0.0));
     let frame = render_job(&mut r, &mut None, &job).img;
     let at = frame.pixels.as_ptr() as usize;
     let color = color_image_owned(frame);
     assert_eq!(color.pixels.as_ptr() as usize, at, "the frame's pixels are handed to the image, not copied");
-    let bytes = vectorcraft_render::Renderer::new().render(&doc, job.w, job.h, job.view, &job.opts);
+    let bytes = vectorwaraq_render::Renderer::new().render(&doc, job.w, job.h, job.view, &job.opts);
     assert!(bytemuck::cast_slice::<Color32, u8>(&color.pixels) == bytes.pixels.as_slice(), "the image holds the frame's pixels");
     assert_eq!(color.size, [256, 128]);
     // A raster whose pixels don't match its size gives an empty image of that size.
-    let short = vectorcraft_render::Rendered { width: 3, height: 2, pixels: vec![u32::MAX; 5] };
+    let short = vectorwaraq_render::Rendered { width: 3, height: 2, pixels: vec![u32::MAX; 5] };
     let empty = color_image_owned(short);
     assert_eq!(empty.pixels.len(), 6, "the empty image has one pixel per position of its size");
     assert!(empty.size == [3, 2] && empty.pixels.iter().all(|c| *c == Color32::TRANSPARENT), "a raster of the wrong length is not shown");
@@ -7660,13 +7660,13 @@ fn the_worker_s_frame_reaches_its_texture_image_in_the_buffer_it_was_rendered_in
 fn a_3d_panel_drag_draws_rendered_3d_at_draft_quality() {
     use crate::panels::{Live, three_d};
     let ctx = crate::testing::ui_context();
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.canvas.worker_started = true; // render on this thread
     app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
     app.run("shape.rectangle", json!({"x": 100, "y": 100, "width": 100, "height": 100})).unwrap();
     app.run("effect.apply", json!({"effect": "threeD.extrude", "params": {"render": {"mode": "rendered", "quality": "high"}}})).unwrap();
-    let undo_len = |app: &VectorcraftApp| app.session.doc().unwrap().history.undo.len();
-    let drawn = |app: &mut VectorcraftApp| {
+    let undo_len = |app: &VectorwaraqApp| app.session.doc().unwrap().history.undo.len();
+    let drawn = |app: &mut VectorwaraqApp| {
         shapes(app, &ctx);
         let (key, (_, opts)) = (app.canvas.key.clone().unwrap(), app.canvas.shown.clone().unwrap());
         assert_eq!(key.revision, app.session.active().unwrap().revision, "the edit is drawn");

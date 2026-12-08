@@ -8,15 +8,15 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use craft::behavior::kurbo::Vec2;
-use craft::behavior::{CanvasView, ZoomScheme};
-use craft::ui::canvas::{CanvasSpace, SplitAt, SplitLayout, SplitViews};
-use craft::ui::contract::{Bind, ShowContainer as _};
-use craft::ui::primitives::textures::{LoadedPicture, Priority, Revision, ThumbRender, ThumbRequest, ThumbSource, ThumbnailOptions, Thumbnails};
-use craft::ui::runtime::env::Env;
+use waraq::behavior::kurbo::Vec2;
+use waraq::behavior::{CanvasView, ZoomScheme};
+use waraq::ui::canvas::{CanvasSpace, SplitAt, SplitLayout, SplitViews};
+use waraq::ui::contract::{Bind, ShowContainer as _};
+use waraq::ui::primitives::textures::{LoadedPicture, Priority, Revision, ThumbRender, ThumbRequest, ThumbSource, ThumbnailOptions, Thumbnails};
+use waraq::ui::runtime::env::Env;
 use egui::Ui;
 use serde_json::json;
-use vectorcraft_geom::{Affine, Point};
+use vectorwaraq_geom::{Affine, Point};
 
 use super::BodyKind;
 use super::raster::{
@@ -24,7 +24,7 @@ use super::raster::{
 };
 use crate::doc_windows::Win;
 use crate::state::View;
-use crate::{CacheKey, VectorcraftApp};
+use crate::{CacheKey, VectorwaraqApp};
 
 /// Whose render a pane draws: its document's uid and its view's number.
 type Slot = (u64, u32);
@@ -45,13 +45,13 @@ struct PaneFrame {
     /// Fingerprint of everything the picture shows: the render's cache key.
     revision: Revision,
     cache: CacheKey,
-    doc: Arc<vectorcraft_doc::Document>,
+    doc: Arc<vectorwaraq_doc::Document>,
     /// The frame's size in pixels and the view it is rendered through.
     size: (u32, u32),
     view: Affine,
-    opts: vectorcraft_render::RenderOptions,
-    display: Option<Arc<craft::color_ui::display::DisplayTransform>>,
-    cms: Arc<vectorcraft_color::cms::Cms>,
+    opts: vectorwaraq_render::RenderOptions,
+    display: Option<Arc<waraq::color_ui::display::DisplayTransform>>,
+    cms: Arc<vectorwaraq_color::cms::Cms>,
     /// Where the picture lies on the screen: the pane's art area, or the document pixels' rect in Pixel Preview.
     placed: egui::Rect,
 }
@@ -71,7 +71,7 @@ impl ThumbSource<PaneKey> for PaneSource {
         let (doc, opts, display, cms, cache, (w, h), view) =
             (f.doc.clone(), f.opts.clone(), f.display.clone(), f.cms.clone(), f.cache.clone(), f.size, f.view);
         ThumbRender::Later(Box::new(move |_| {
-            let mut renderer = vectorcraft_render::Renderer::new();
+            let mut renderer = vectorwaraq_render::Renderer::new();
             let img = render_pane(&mut renderer, (&doc, w, h, view, &opts), display.as_deref(), cms, cache.over());
             Ok(LoadedPicture::Image(super::raster::color_image_owned(img)))
         }))
@@ -81,7 +81,7 @@ impl ThumbSource<PaneKey> for PaneSource {
 /// The thumbnails the panes' pictures live in.
 fn thumbnails(ctx: &egui::Context) -> Thumbnails<PaneKey> {
     let max_side = ctx.input(|i| i.max_texture_side) as u32;
-    Thumbnails::in_context(ctx, "vectorcraft.panes", ThumbnailOptions::new().max_side(max_side))
+    Thumbnails::in_context(ctx, "vectorwaraq.panes", ThumbnailOptions::new().max_side(max_side))
 }
 
 /// The windows' pane state of the tiled and floating windows other than the current one.
@@ -120,13 +120,13 @@ impl Panes {
 /// then convert it into the display profile `display`, blended with the backdrop `over` first
 /// ([`crate::display_profile::convert_over`]).
 fn render_pane(
-    r: &mut vectorcraft_render::Renderer,
-    (doc, w, h, view, opts): (&vectorcraft_doc::Document, u32, u32, Affine, &vectorcraft_render::RenderOptions),
-    display: Option<&craft::color_ui::display::DisplayTransform>,
-    cms: Arc<vectorcraft_color::cms::Cms>,
+    r: &mut vectorwaraq_render::Renderer,
+    (doc, w, h, view, opts): (&vectorwaraq_doc::Document, u32, u32, Affine, &vectorwaraq_render::RenderOptions),
+    display: Option<&waraq::color_ui::display::DisplayTransform>,
+    cms: Arc<vectorwaraq_color::cms::Cms>,
     over: Option<(&crate::display_profile::Backdrop, f64)>,
-) -> vectorcraft_render::Rendered<Vec<u32>> {
-    let mut img = vectorcraft_color::cms::with_active(cms, || r.render_words(doc, w, h, view, opts));
+) -> vectorwaraq_render::Rendered<Vec<u32>> {
+    let mut img = vectorwaraq_color::cms::with_active(cms, || r.render_words(doc, w, h, view, opts));
     let width = img.width;
     crate::display_profile::convert_over(display, bytemuck::cast_slice_mut(&mut img.pixels), width, view, over);
     img
@@ -135,7 +135,7 @@ fn render_pane(
 impl PaneSource {
     /// The source of window `w`'s pane picture, rendered through `cv`, the view its canvas shows;
     /// `None` when the window has no document.
-    pub(super) fn new(app: &mut VectorcraftApp, ctx: &egui::Context, w: Win, cv: &CanvasView) -> Option<PaneSource> {
+    pub(super) fn new(app: &mut VectorwaraqApp, ctx: &egui::Context, w: Win, cv: &CanvasView) -> Option<PaneSource> {
         let env = Env::of_root(ctx);
         let ppp = ctx.pixels_per_point();
         let device_ppp = ppp;
@@ -179,7 +179,7 @@ impl PaneSource {
             view,
             opts,
             display: app.display_profile.transform(app.session.prefs.monitor_profile_display),
-            cms: vectorcraft_engine::cmd::colormgmt::doc_cms(&st.doc),
+            cms: vectorwaraq_engine::cmd::colormgmt::doc_cms(&st.doc),
             placed: on_screen,
         };
         Some(PaneSource { frame })
@@ -188,7 +188,7 @@ impl PaneSource {
 
 /// Paint window `w`'s picture over its canvas `space` from the render of its document: the
 /// previous picture shows until a new one lands.
-pub(super) fn pane_picture(app: &mut VectorcraftApp, ui: &mut Ui, space: &CanvasSpace, w: Win) {
+pub(super) fn pane_picture(app: &mut VectorwaraqApp, ui: &mut Ui, space: &CanvasSpace, w: Win) {
     let ctx = ui.ctx().clone();
     let Some(source) = PaneSource::new(app, &ctx, w, &space.view) else { return };
     let space = space.view.rect;
@@ -286,7 +286,7 @@ pub(crate) fn shown_windows(layout: Layout, docked: &[Win], active: Option<Win>)
 /// windows open (when the menu item is grayed out) it leaves the view, `tiled` and the layout as
 /// they are. The windows floating come back under the tabs for it. A `layout` that is not one of
 /// [`Layout::ALL`]'s names is an error.
-pub(crate) fn tile(app: &mut VectorcraftApp, p: &serde_json::Value) -> Result<serde_json::Value, String> {
+pub(crate) fn tile(app: &mut VectorwaraqApp, p: &serde_json::Value) -> Result<serde_json::Value, String> {
     let layout = Layout::from_params(p)?;
     app.sync_views();
     let n = crate::doc_windows::windows(app).len();
@@ -304,7 +304,7 @@ pub(crate) fn tile(app: &mut VectorcraftApp, p: &serde_json::Value) -> Result<se
 
 /// `window.arrange.consolidateAllWindows`: one document at a time again, under its tab, the
 /// documents in floating windows included.
-pub(crate) fn consolidate(app: &mut VectorcraftApp) -> Result<serde_json::Value, String> {
+pub(crate) fn consolidate(app: &mut VectorwaraqApp) -> Result<serde_json::Value, String> {
     app.ui.tiled = false;
     crate::doc_windows::dock_all(app);
     app.canvas.panes.clear();
@@ -314,7 +314,7 @@ pub(crate) fn consolidate(app: &mut VectorcraftApp) -> Result<serde_json::Value,
 /// Draw the document area as panes while Tile is on and more than one window is under the tabs,
 /// outside the Home screen and Presentation Mode. False when it did not: the caller draws the
 /// canvas. The floating windows have no pane.
-pub(crate) fn tiled_area(app: &mut VectorcraftApp, ui: &mut Ui) -> bool {
+pub(crate) fn tiled_area(app: &mut VectorwaraqApp, ui: &mut Ui) -> bool {
     if app.session.documents().is_empty() {
         app.ui.tiled = false;
     }
@@ -398,7 +398,7 @@ pub(crate) fn tiled_area(app: &mut VectorcraftApp, ui: &mut Ui) -> bool {
 
 /// Shows the drop catchers of the panes that waited ([`super::drops::show`]) for the current window's body, whose tool
 /// may start the carry they catch.
-pub(crate) fn catch_waiting(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub(crate) fn catch_waiting(app: &mut VectorwaraqApp, ui: &mut Ui) {
     for (w, area, layer) in app.canvas.panes.drops.take().unwrap_or_default() {
         let mut catcher = ui.new_child(egui::UiBuilder::new().id_salt(("pane-drops", w)).layer_id(layer).max_rect(area));
         super::drops::show(app, &mut catcher, w, BodyKind::Pane);
@@ -406,12 +406,12 @@ pub(crate) fn catch_waiting(app: &mut VectorcraftApp, ui: &mut Ui) {
 }
 
 /// Window `w`'s [`Slot`].
-fn slot(app: &VectorcraftApp, (i, n): Win) -> Option<Slot> {
+fn slot(app: &VectorwaraqApp, (i, n): Win) -> Option<Slot> {
     app.session.documents().get(i).map(|d| (d.uid, n))
 }
 
 /// The drawing and document point under a browser file drop in the last shown tiled panes.
-pub(crate) fn file_drop_at(app: &VectorcraftApp, pos: egui::Pos2) -> Option<(u64, Point)> {
+pub(crate) fn file_drop_at(app: &VectorwaraqApp, pos: egui::Pos2) -> Option<(u64, Point)> {
     let panes = &app.canvas.panes;
     let layer = panes.last_layer?;
     if app.ui_ctx.as_ref().and_then(|ctx| ctx.layer_id_at(pos)).is_some_and(|front| front != layer) {
@@ -425,12 +425,12 @@ pub(crate) fn file_drop_at(app: &VectorcraftApp, pos: egui::Pos2) -> Option<(u64
 }
 
 /// The area window `w`'s view shows its art in: what its body last showed, `cell` before the first.
-fn art_area(app: &VectorcraftApp, w: Win, cell: egui::Rect) -> egui::Rect {
+fn art_area(app: &VectorwaraqApp, w: Win, cell: egui::Rect) -> egui::Rect {
     crate::doc_windows::view(app, w).map(|v| v.rect).filter(|r| r.is_positive()).unwrap_or(cell)
 }
 
 /// Whether window `w`'s view is still where a pane fit left it, in a pane of `size`.
-pub(crate) fn follows_fit(app: &VectorcraftApp, w: Win, size: Option<egui::Vec2>) -> bool {
+pub(crate) fn follows_fit(app: &VectorwaraqApp, w: Win, size: Option<egui::Vec2>) -> bool {
     let fit = slot(app, w).and_then(|s| app.canvas.panes.fits.get(&s).copied());
     crate::doc_windows::view(app, w).is_some_and(|v| v.fitted && fit.is_some_and(|(s, z, c)| Some(s) == size && z == v.zoom && c == v.center))
 }
@@ -438,7 +438,7 @@ pub(crate) fn follows_fit(app: &VectorcraftApp, w: Win, size: Option<egui::Vec2>
 /// Records window `w`'s view as fitted to a pane of `size` at its zoom and center now, as
 /// [`note_fits`] does after a fit.
 #[cfg(test)]
-pub(crate) fn note_fit(app: &mut VectorcraftApp, w: Win, size: egui::Vec2) {
+pub(crate) fn note_fit(app: &mut VectorwaraqApp, w: Win, size: egui::Vec2) {
     if let (Some(s), Some(v)) = (slot(app, w), crate::doc_windows::view(app, w).copied()) {
         app.canvas.panes.fits.insert(s, (size, v.zoom, v.center));
     }
@@ -446,13 +446,13 @@ pub(crate) fn note_fit(app: &mut VectorcraftApp, w: Win, size: egui::Vec2) {
 
 /// The pane fit recorded for window `w` ([`note_fits`]).
 #[cfg(test)]
-pub(crate) fn fit_of(app: &VectorcraftApp, w: Win) -> Option<(egui::Vec2, f64, Point)> {
+pub(crate) fn fit_of(app: &VectorwaraqApp, w: Win) -> Option<(egui::Vec2, f64, Point)> {
     slot(app, w).and_then(|s| app.canvas.panes.fits.get(&s).copied())
 }
 
 /// Window `w`'s view, rescaled while it still fitted its pane ([`follows_fit`]), keeps fitting the
 /// pane at its new zoom and center.
-pub(crate) fn refollow_fit(app: &mut VectorcraftApp, w: Win) {
+pub(crate) fn refollow_fit(app: &mut VectorwaraqApp, w: Win) {
     let (Some(s), Some(v)) = (slot(app, w), crate::doc_windows::view(app, w).copied()) else { return };
     if let Some(fit) = app.canvas.panes.fits.get_mut(&s) {
         *fit = (fit.0, v.zoom, v.center);
@@ -462,7 +462,7 @@ pub(crate) fn refollow_fit(app: &mut VectorcraftApp, w: Win) {
 /// Unfit each window whose view is still where a pane fit left it when its view's area (`areas`,
 /// by window) has changed size, as when the window or a panel is resized: it fits its pane again.
 /// A view zoomed or scrolled since keeps its place. → which of `areas`' views are unfitted now.
-pub(crate) fn refit_resized(app: &mut VectorcraftApp, areas: &[(Win, egui::Rect)]) -> Vec<bool> {
+pub(crate) fn refit_resized(app: &mut VectorwaraqApp, areas: &[(Win, egui::Rect)]) -> Vec<bool> {
     areas
         .iter()
         .map(|(w, area)| {
@@ -482,7 +482,7 @@ pub(crate) fn refit_resized(app: &mut VectorcraftApp, areas: &[(Win, egui::Rect)
 
 /// Note the fits this frame made, for [`refit_resized`]: each of `areas`' views that was unfitted
 /// (`unfitted`, as `refit_resized` returned) and is fitted now, with its area's size.
-pub(crate) fn note_fits(app: &mut VectorcraftApp, areas: &[(Win, egui::Rect)], unfitted: &[bool]) {
+pub(crate) fn note_fits(app: &mut VectorwaraqApp, areas: &[(Win, egui::Rect)], unfitted: &[bool]) {
     for ((w, area), was_unfitted) in areas.iter().zip(unfitted) {
         if let (true, Some(v), Some(s)) = (*was_unfitted, crate::doc_windows::view(app, *w).filter(|v| v.fitted).copied(), slot(app, *w)) {
             app.canvas.panes.fits.insert(s, (area.size(), v.zoom, v.center));
@@ -492,10 +492,10 @@ pub(crate) fn note_fits(app: &mut VectorcraftApp, areas: &[(Win, egui::Rect)], u
 
 /// Fit `v` to show its artboard (the first if it has gone) in `area`, with the interface zoomed by
 /// `ui_zoom` on a screen of `pixels_per_point`, as Fit Artboard in Window does.
-fn fit_pane(v: &mut View, doc: &vectorcraft_doc::Document, area: egui::Rect, (ui_zoom, pixels_per_point): (f32, f32), scheme: &ZoomScheme) {
+fn fit_pane(v: &mut View, doc: &vectorwaraq_doc::Document, area: egui::Rect, (ui_zoom, pixels_per_point): (f32, f32), scheme: &ZoomScheme) {
     if let Some(target) = doc.artboards.get(v.artboard).or(doc.artboards.first()).map(|a| a.rect) {
         let mut view = v.canvas(ui_zoom, area);
-        craft::behavior::canvas::zoom::fit_rect(&mut view, target, target.size(), pixels_per_point, Vec2::new(FIT_MARGIN, FIT_MARGIN), scheme);
+        waraq::behavior::canvas::zoom::fit_rect(&mut view, target, target.size(), pixels_per_point, Vec2::new(FIT_MARGIN, FIT_MARGIN), scheme);
         v.set_canvas(&view, ui_zoom);
         v.fitted = true;
         v.fit_zoom = Some(v.zoom);
@@ -504,7 +504,7 @@ fn fit_pane(v: &mut View, doc: &vectorcraft_doc::Document, area: egui::Rect, (ui
 
 /// Fit window `w`'s view to its pane when it is unfitted, with the zoom stops of the display that
 /// shows the pane (Display Print Size at 100% Zoom).
-fn fit_window(app: &mut VectorcraftApp, ui: &Ui, w: Win, cell: egui::Rect) {
+fn fit_window(app: &mut VectorwaraqApp, ui: &Ui, w: Win, cell: egui::Rect) {
     if !crate::doc_windows::view(app, w).is_some_and(|v| !v.fitted) {
         return;
     }
@@ -522,7 +522,7 @@ fn fit_window(app: &mut VectorcraftApp, ui: &Ui, w: Win, cell: egui::Rect) {
 
 /// Window `w`'s document body of `kind` in `cell`, its view fitted first. True when a press in its
 /// canvas background asks for its window to become the current one.
-fn show_body(app: &mut VectorcraftApp, ui: &mut Ui, w: Win, cell: egui::Rect, kind: BodyKind) -> bool {
+fn show_body(app: &mut VectorwaraqApp, ui: &mut Ui, w: Win, cell: egui::Rect, kind: BodyKind) -> bool {
     fit_window(app, ui, w, cell);
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(cell));
     super::show_document(app, &mut child, w, kind)
@@ -533,10 +533,10 @@ fn show_body(app: &mut VectorcraftApp, ui: &mut Ui, w: Win, cell: egui::Rect, ki
 /// for its window to become the current one. A floating window shows its view with this too
 /// ([`crate::doc_windows`]). The document's colors, its paper and transparency grid included, draw
 /// through its own assigned profiles, not the front document's.
-pub(crate) fn pane(app: &mut VectorcraftApp, ui: &mut Ui, w: Win, cell: egui::Rect) -> bool {
+pub(crate) fn pane(app: &mut VectorwaraqApp, ui: &mut Ui, w: Win, cell: egui::Rect) -> bool {
     let Some(st) = app.session.documents().get(w.0) else { return false };
-    let cms = vectorcraft_engine::cmd::colormgmt::doc_cms(&st.doc);
-    vectorcraft_color::cms::with_active(cms, || show_body(app, ui, w, cell, BodyKind::Pane))
+    let cms = vectorwaraq_engine::cmd::colormgmt::doc_cms(&st.doc);
+    vectorwaraq_color::cms::with_active(cms, || show_body(app, ui, w, cell, BodyKind::Pane))
 }
 
 #[cfg(test)]

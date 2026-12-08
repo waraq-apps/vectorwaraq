@@ -1,4 +1,4 @@
-//! What names and codes in other apps' files stand for in VectorCraft, as the user confirmed them on
+//! What names and codes in other apps' files stand for in VectorWaraq, as the user confirmed them on
 //! import: a shortcut set's entry names, and its key and modifier codes. They are kept with the
 //! preferences on the user's machine, so a later import proposes them and asks only about the rest
 //! (`importMatches.*`).
@@ -19,7 +19,7 @@ const MAX_TEXT: usize = 1024;
 /// modifier codes.
 pub const KINDS: &[&str] = &["name", "key", "modifiers"];
 
-/// A name or code in another app's file and what it stands for in VectorCraft
+/// A name or code in another app's file and what it stands for in VectorWaraq
 /// ([`crate::Prefs::import_matches`]). Missing fields read as empty, so a preferences file with a
 /// damaged match still loads.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

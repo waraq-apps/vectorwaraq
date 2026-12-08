@@ -8,8 +8,8 @@
 //! commands only convert, so agents can drive them headless.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, ImageObject, Node, NodeId, NodeKind, TextObject};
-use vectorcraft_geom::{Affine, Point};
+use vectorwaraq_doc::{Document, ImageObject, Node, NodeId, NodeKind, TextObject};
+use vectorwaraq_geom::{Affine, Point};
 
 use super::super::place::pt_per_px;
 use super::super::{fileio, links};
@@ -32,7 +32,7 @@ pub const EMF: &str = "image/emf";
 /// beside, or instead of, a PDF (#1499).
 pub const EPS: &str = "application/postscript";
 /// A `.ai` or `.ait` file whose bytes are a PDF, copied in a file manager ([`file_flavour`]): Paste
-/// reads it as `document.open` does, from its editing data. The type is VectorCraft's own: no
+/// reads it as `document.open` does, from its editing data. The type is VectorWaraq's own: no
 /// system clipboard carries it, and Paste asks for [`PDF`] to get it.
 pub const AI: &str = "application/x-ai";
 /// A DXF drawing file copied in a file manager ([`file_flavour`]): Paste reads it with
@@ -102,13 +102,13 @@ pub fn file_flavour(name: &str, head: &[u8], mimes: &[&str]) -> Option<&'static 
         "ps" => (&[EPS], EPS),
         "eps" => (&[EPS], EPS),
         "ai" | "ait" if head.starts_with(b"%PDF") => (&[PDF], AI),
-        "ai" | "ait" if vectorcraft_pdf::is_postscript(head) => (&[EPS], EPS),
+        "ai" | "ait" if vectorwaraq_pdf::is_postscript(head) => (&[EPS], EPS),
         "emf" | "wmf" => (&[EMF], EMF),
         // A file with a drawing's or a plot file's name may hold something else (`.plt` is also a
         // chart program's script): it pastes only when its bytes are a drawing or a plot.
-        "dxf" if vectorcraft_cad::is_dxf(head) => (&VECTOR_ART, DXF),
-        "dwg" if vectorcraft_cad::is_dwg(head) => (&VECTOR_ART, DWG),
-        "hpgl" if vectorcraft_cad::hpgl::is_named_hpgl(head) => (&VECTOR_ART, HPGL),
+        "dxf" if vectorwaraq_cad::is_dxf(head) => (&VECTOR_ART, DXF),
+        "dwg" if vectorwaraq_cad::is_dwg(head) => (&VECTOR_ART, DWG),
+        "hpgl" if vectorwaraq_cad::hpgl::is_named_hpgl(head) => (&VECTOR_ART, HPGL),
         _ if f.raster => (&[BITMAP], f.mime),
         _ => return None,
     };
@@ -284,7 +284,7 @@ impl Clipboard {
 
     /// The objects as a document whose one artboard is their visual bounds (`None` when there are
     /// none or they have no extent).
-    fn cropped(&self) -> Option<(Document, vectorcraft_geom::Rect)> {
+    fn cropped(&self) -> Option<(Document, vectorwaraq_geom::Rect)> {
         let b = self.bounds().filter(|b| b.width() > 0.0 && b.height() > 0.0)?;
         Some((fileio::with_single_artboard(self.to_document(), b, "Clipboard"), b))
     }
@@ -294,7 +294,7 @@ impl Clipboard {
     pub fn png(&self, scale: f64) -> Result<Option<Png>> {
         const C: &str = "clipboard.exportPng";
         let Some((doc, b)) = self.cropped() else { return Ok(None) };
-        let (w, h) = vectorcraft_render::raster_size(b, scale).map_err(|e| bad(C, e))?;
+        let (w, h) = vectorwaraq_render::raster_size(b, scale).map_err(|e| bad(C, e))?;
         let (png, warnings) = fileio::encode_with_warnings(&doc, "png", &json!({ "scale": scale, "background": "transparent" }))?;
         Ok(Some((png, w, h, warnings)))
     }
@@ -445,7 +445,7 @@ impl Session {
 /// The bytes of `p`'s `dataBase64`.
 fn data_param(p: &Value, cmd: &str) -> Result<Vec<u8>> {
     let b64 = str_param(p, "dataBase64").ok_or_else(|| bad(cmd, "give dataBase64"))?;
-    vectorcraft_format::base64_decode(b64).ok_or_else(|| bad(cmd, "bad base64"))
+    vectorwaraq_format::base64_decode(b64).ok_or_else(|| bad(cmd, "bad base64"))
 }
 
 fn export_png(s: &mut Session, p: &Value) -> Result<Value> {
@@ -455,7 +455,7 @@ fn export_png(s: &mut Session, p: &Value) -> Result<Value> {
     }
     Ok(match s.clipboard_png(scale)? {
         Some((png, w, h, warnings)) => {
-            json!({ "dataBase64": vectorcraft_format::base64_encode(&png), "width": w, "height": h, "warnings": warnings })
+            json!({ "dataBase64": vectorwaraq_format::base64_encode(&png), "width": w, "height": h, "warnings": warnings })
         }
         None => json!({ "dataBase64": null }),
     })
@@ -463,7 +463,7 @@ fn export_png(s: &mut Session, p: &Value) -> Result<Value> {
 
 fn export_pdf(s: &mut Session, _: &Value) -> Result<Value> {
     Ok(match s.clipboard_pdf()? {
-        Some((pdf, warnings)) => json!({ "dataBase64": vectorcraft_format::base64_encode(&pdf), "warnings": warnings }),
+        Some((pdf, warnings)) => json!({ "dataBase64": vectorwaraq_format::base64_encode(&pdf), "warnings": warnings }),
         None => json!({ "dataBase64": null }),
     })
 }
@@ -498,7 +498,7 @@ pub fn read_pixels(img: image::RgbaImage) -> Result<ImageRead> {
     let img = image::DynamicImage::ImageRgba8(img);
     let read = fileio::pixels_png(&img).map_err(|e| bad("clipboard.importImage", e.to_string()))?;
     // Refused pixels are not held anywhere else, so the store's budget stays the only one.
-    let _kept = vectorcraft_render::keep_decoded_image(&read.blob, img);
+    let _kept = vectorwaraq_render::keep_decoded_image(&read.blob, img);
     Ok(ImageRead(read))
 }
 
@@ -576,7 +576,7 @@ fn import_text(s: &mut Session, p: &Value) -> Result<Value> {
 fn import_emf(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "clipboard.importEmf";
     let bytes = data_param(p, C)?;
-    if vectorcraft_metafile::sniff(&bytes).is_none() {
+    if vectorwaraq_metafile::sniff(&bytes).is_none() {
         return Err(bad(C, "the data isn't an EMF or WMF picture"));
     }
     import_picture(s, p, C, "Clipboard.emf", &bytes)
@@ -586,7 +586,7 @@ fn import_eps(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "clipboard.importEps";
     let bytes = data_param(p, C)?;
     // Programs whose header is only `%!` are read too, as they are when a `.ps` or `.eps` file opens.
-    if !bytes.starts_with(b"%!") && !vectorcraft_pdf::is_postscript(&bytes) {
+    if !bytes.starts_with(b"%!") && !vectorwaraq_pdf::is_postscript(&bytes) {
         return Err(bad(C, "the data isn't an EPS or PostScript picture"));
     }
     import_picture(s, p, C, "Clipboard.eps", &bytes)
@@ -595,9 +595,9 @@ fn import_eps(s: &mut Session, p: &Value) -> Result<Value> {
 fn import_cad(s: &mut Session, p: &Value) -> Result<Value> {
     const C: &str = "clipboard.importCad";
     let (is_it, name, not_it): (fn(&[u8]) -> bool, _, _) = match p.get("format").and_then(Value::as_str) {
-        Some("dxf") => (vectorcraft_cad::is_dxf, "Clipboard.dxf", "the data isn't a DXF drawing"),
-        Some("dwg") => (vectorcraft_cad::is_dwg, "Clipboard.dwg", "the data isn't a DWG drawing"),
-        Some("hpgl") => (vectorcraft_cad::hpgl::is_named_hpgl, "Clipboard.plt", "the data isn't an HP-GL plot file"),
+        Some("dxf") => (vectorwaraq_cad::is_dxf, "Clipboard.dxf", "the data isn't a DXF drawing"),
+        Some("dwg") => (vectorwaraq_cad::is_dwg, "Clipboard.dwg", "the data isn't a DWG drawing"),
+        Some("hpgl") => (vectorwaraq_cad::hpgl::is_named_hpgl, "Clipboard.plt", "the data isn't an HP-GL plot file"),
         _ => return Err(bad(C, "format must be dxf, dwg or hpgl")),
     };
     let bytes = data_param(p, C)?;

@@ -53,8 +53,8 @@ The same read-only report is available through `document.preflight`; see [MCP](m
 
 Checked on Windows with Rust 1.99.1, based on `main` at `36b5a5920c`:
 
-- Engine integration tests: 9 passed (`cargo test -p vectorcraft-engine --test preflight`).
-- Panel tests: 5 passed (`cargo test -p vectorcraft-ui-egui --lib preflight`), including pointer
+- Engine integration tests: 9 passed (`cargo test -p vectorwaraq-engine --test preflight`).
+- Panel tests: 5 passed (`cargo test -p vectorwaraq-ui-egui --lib preflight`), including pointer
   selection/zoom, edits and Undo, document switching, external-file polling and explicit Recheck.
 - Both test commands used `--offline --target-dir target --config profile.test.opt-level=0`.
 - Existing Print Preview and Links panel engine regressions: 16 + 16 passed, run from the native
@@ -65,7 +65,7 @@ Checked on Windows with Rust 1.99.1, based on `main` at `36b5a5920c`:
   `--target x86_64-pc-windows-msvc`, using `target/wasm-check` for the validation artifacts).
 - Engine/UI WebAssembly typecheck passed. Formatting, asset attribution, branding, dependency
   layering and PDF dependency checks passed.
-- Windows desktop build passed (`cargo build -p vectorcraft --offline --target-dir target
+- Windows desktop build passed (`cargo build -p vectorwaraq --offline --target-dir target
   --config profile.dev.opt-level=0`). The running panel was visually inspected with a sample
   exercising all four findings, and the contributor tried it in the desktop app.
 
@@ -79,7 +79,7 @@ WebAssembly Clippy run also encounters existing target-specific lints in unchang
 the native Clippy run above pass without source changes for those findings.
 
 The engine preflight tests now live in the `it` test binary. Run them with
-`cargo test -p vectorcraft-engine --test it preflight::`.
+`cargo test -p vectorwaraq-engine --test it preflight::`.
 
 ### Review follow-up on `main` at `ee60c51fd`
 

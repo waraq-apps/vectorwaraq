@@ -17,24 +17,24 @@
 //! `rightToLeft`), `columns` (the rows of a grid by column), `spacing` (pt), `moveArtwork` and, for
 //! Rearrange, `indices`.
 
-use craft::ui::choice::Segmented;
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, FieldRefusal, StackDialog, dialog_id};
-use craft::ui::display::Text;
-use craft::ui::form::Field;
-use craft::ui::patterns::form_dialogs::FormDialog;
-use craft::ui::primitives::IconSpec;
-use craft::ui::runtime::env::{LengthUnits, UnitKind};
-use craft::ui::style::TypeRole;
-use craft::ui::text::NumberField;
+use waraq::ui::choice::Segmented;
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, FieldRefusal, StackDialog, dialog_id};
+use waraq::ui::display::Text;
+use waraq::ui::form::Field;
+use waraq::ui::patterns::form_dialogs::FormDialog;
+use waraq::ui::primitives::IconSpec;
+use waraq::ui::runtime::env::{LengthUnits, UnitKind};
+use waraq::ui::style::TypeRole;
+use waraq::ui::text::NumberField;
 use serde_json::{Value, json};
-use vectorcraft_doc::Unit;
-use vectorcraft_engine::cmd::newdoc::{ArtboardLayout, rearrange_grid};
-use vectorcraft_geom::{BezPath, Point};
-use vectorcraft_tools::Overlay;
+use vectorwaraq_doc::Unit;
+use vectorwaraq_engine::cmd::newdoc::{ArtboardLayout, rearrange_grid};
+use vectorwaraq_geom::{BezPath, Point};
+use vectorwaraq_tools::Overlay;
 
 use super::layer_options::check;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::page_glyphs::LayoutGlyph;
 use crate::state::RearrangePlacement;
 
@@ -126,14 +126,14 @@ pub(super) fn length_kind(unit: Unit) -> UnitKind {
 
 /// `ui.menuDialog` for Rearrange All Artboards: opens the dialog on the spacing of its last OK. A
 /// placement still waiting is dropped.
-pub(crate) fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub(crate) fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     cancel_placement(app);
     open_with(app, None)
 }
 
 /// Open Rearrange for artboards `indices`, kept sorted and once each; none opens nothing. A
 /// placement still waiting is dropped.
-pub(crate) fn open_selected(app: &mut VectorcraftApp, indices: &[usize]) {
+pub(crate) fn open_selected(app: &mut VectorwaraqApp, indices: &[usize]) {
     cancel_placement(app);
     if indices.is_empty() {
         return;
@@ -147,7 +147,7 @@ pub(crate) fn open_selected(app: &mut VectorcraftApp, indices: &[usize]) {
 }
 
 /// Opens the dialog for `indices` (Rearrange), or for every artboard (Rearrange All Artboards).
-fn open_with(app: &mut VectorcraftApp, indices: Option<Vec<usize>>) -> Result<Value, String> {
+fn open_with(app: &mut VectorwaraqApp, indices: Option<Vec<usize>>) -> Result<Value, String> {
     let st = app.session.active().ok_or("no document")?;
     let artboards = indices.as_ref().map_or(st.doc.artboards.len(), Vec::len);
     let selected = indices
@@ -322,7 +322,7 @@ impl StackDialog for RearrangeArtboardsDialog {
 /// Runs `artboard.rearrange` for the settings OK confirmed, and remembers the spacing of a successful
 /// one. Rearrange for the selected artboards runs nothing yet: it waits for its click on the canvas
 /// ([`place`]).
-pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     let Some(DialogResult::Ok(RearrangeAnswer { values, document, selected })) = dialogs.with(|host| host.take::<RearrangeArtboardsDialog>()) else {
         return;
@@ -343,7 +343,7 @@ pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
 }
 
 /// Rearrange the originally selected artboards in their current row order when the canvas is clicked.
-fn wait_for_click(app: &mut VectorcraftApp, selected: &[(usize, u32)], mut params: Value) -> Result<(), String> {
+fn wait_for_click(app: &mut VectorwaraqApp, selected: &[(usize, u32)], mut params: Value) -> Result<(), String> {
     let st = app.session.active().ok_or_else(|| "no document".to_string())?;
     let wanted: std::collections::HashSet<_> = selected.iter().map(|&(_, id)| id).collect();
     let (indices, ids): (Vec<_>, Vec<_>) =
@@ -364,7 +364,7 @@ fn placed(pl: &RearrangePlacement) -> Vec<usize> {
 }
 
 /// Drop the placement waiting for its click, and its message in the status bar.
-pub(crate) fn cancel_placement(app: &mut VectorcraftApp) {
+pub(crate) fn cancel_placement(app: &mut VectorwaraqApp) {
     if app.ui.rearrange_placement.take().is_some() && app.ui.status == PLACE_HINT {
         app.status("");
     }
@@ -373,7 +373,7 @@ pub(crate) fn cancel_placement(app: &mut VectorcraftApp) {
 /// Whether a placement waits for its click: one whose document is no longer the active one, whose
 /// tool is no longer in use, or whose confirmed artboards were reloaded, removed or reordered
 /// is dropped.
-pub(crate) fn refresh_placement(app: &mut VectorcraftApp) -> bool {
+pub(crate) fn refresh_placement(app: &mut VectorwaraqApp) -> bool {
     let Some(pl) = app.ui.rearrange_placement.as_ref() else { return false };
     let same = app.session.active().filter(|d| d.uid == pl.doc && d.reverts == pl.reverts).is_some_and(|d| {
         let listed = placed(pl);
@@ -388,12 +388,12 @@ pub(crate) fn refresh_placement(app: &mut VectorcraftApp) -> bool {
 
 /// Whether a placement waits and has been seen by one canvas pass, so a key that arrives now is not
 /// the Enter that confirmed its dialog.
-pub(crate) fn armed(app: &VectorcraftApp) -> bool {
+pub(crate) fn armed(app: &VectorwaraqApp) -> bool {
     app.ui.rearrange_placement.as_ref().is_some_and(|pl| pl.armed)
 }
 
 /// Marks a waiting placement as seen by the canvas (see [`armed`]).
-pub(crate) fn arm(app: &mut VectorcraftApp) {
+pub(crate) fn arm(app: &mut VectorwaraqApp) {
     if let Some(pl) = app.ui.rearrange_placement.as_mut() {
         pl.armed = true;
     }
@@ -402,7 +402,7 @@ pub(crate) fn arm(app: &mut VectorcraftApp) {
 /// Runs the waiting placement's `artboard.rearrange` with the grid's top-left at `at` (the pressed
 /// point, or the pointer when Enter placed it); without `at` the grid starts at the first selected
 /// artboard's top-left. When every selected artboard is locked, the status bar says so.
-pub(crate) fn place(app: &mut VectorcraftApp, at: Option<Point>) {
+pub(crate) fn place(app: &mut VectorwaraqApp, at: Option<Point>) {
     if !refresh_placement(app) {
         return;
     }
@@ -422,12 +422,12 @@ pub(crate) fn place(app: &mut VectorcraftApp, at: Option<Point>) {
 
 /// The grid a waiting placement makes with its top-left at the pointer (`app.hover_doc`): the
 /// outline of each artboard that moves, in the Artboard tool's color, 1 point wide on screen.
-pub(crate) fn placement_overlays(app: &VectorcraftApp) -> Vec<Overlay> {
+pub(crate) fn placement_overlays(app: &VectorwaraqApp) -> Vec<Overlay> {
     let Some(pl) = app.ui.rearrange_placement.as_ref().filter(|pl| app.session.tool_id() == pl.tool) else { return vec![] };
     let (Some(at), Some(st)) = (app.hover_doc, app.session.active().filter(|d| d.uid == pl.doc && d.reverts == pl.reverts)) else {
         return vec![];
     };
-    let boards: Vec<&vectorcraft_doc::Artboard> = placed(pl).into_iter().filter_map(|i| st.doc.artboards.get(i)).collect();
+    let boards: Vec<&vectorwaraq_doc::Artboard> = placed(pl).into_iter().filter_map(|i| st.doc.artboards.get(i)).collect();
     let sizes: Vec<(f64, f64)> = boards.iter().map(|a| (a.rect.width(), a.rect.height())).collect();
     let p = &pl.params;
     let layout = p["layout"].as_str().and_then(ArtboardLayout::parse).unwrap_or_default();
@@ -447,7 +447,7 @@ pub(crate) fn placement_overlays(app: &VectorcraftApp) -> Vec<Overlay> {
             path.line_to((o.x + w, o.y + h));
             path.line_to((o.x, o.y + h));
             path.close_path();
-            Overlay::Path { path, color: vectorcraft_tools::xform::BLUE, width: 1.0, dashed: false }
+            Overlay::Path { path, color: vectorwaraq_tools::xform::BLUE, width: 1.0, dashed: false }
         })
         .collect()
 }
@@ -455,43 +455,43 @@ pub(crate) fn placement_overlays(app: &VectorcraftApp) -> Vec<Overlay> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
-    fn app(artboards: u32) -> VectorcraftApp {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    fn app(artboards: u32) -> VectorwaraqApp {
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 100, "height": 50, "artboards": artboards})).unwrap();
         app
     }
 
-    fn origins(app: &VectorcraftApp) -> Vec<(f64, f64)> {
+    fn origins(app: &VectorwaraqApp) -> Vec<(f64, f64)> {
         app.session.active().unwrap().doc.artboards.iter().map(|a| (a.rect.x0, a.rect.y0)).collect()
     }
 
     /// Opens the dialog as the menu item does.
-    fn open_from_menu(app: &mut VectorcraftApp) {
+    fn open_from_menu(app: &mut VectorwaraqApp) {
         let (id, p) = crate::menus::click_target("Rearrange All Artboards…", CMD, &Value::Null);
         crate::menus::invoke(app, &id, p);
     }
 
-    fn open_id(app: &VectorcraftApp) -> DialogId {
+    fn open_id(app: &VectorwaraqApp) -> DialogId {
         app.dialogs().unwrap().with(|host| host.open_dialogs().last().map(|d| d.id)).unwrap()
     }
 
     /// Sets `edits` in the open dialog in order; the first refusal is returned.
-    fn set(app: &VectorcraftApp, edits: &[(&str, Value)]) -> Result<(), String> {
+    fn set(app: &VectorwaraqApp, edits: &[(&str, Value)]) -> Result<(), String> {
         let (ctx, id) = (app.ui_ctx.clone().unwrap(), open_id(app));
         edits.iter().try_for_each(|(field, value)| app.dialogs().unwrap().with(|host| host.set_json_field(&ctx, id, field, value.clone())))
     }
 
     /// Presses OK and runs the host pump, which runs the command.
-    fn ok(app: &mut VectorcraftApp) {
+    fn ok(app: &mut VectorwaraqApp) {
         let (ctx, id) = (app.ui_ctx.clone().unwrap(), open_id(app));
         app.dialogs().unwrap().with(|host| host.confirm_by_id(&ctx, id));
         crate::dialogs::host::pump(app, &ctx);
     }
 
     /// The open dialog's fields.
-    fn fields(app: &VectorcraftApp) -> Value {
+    fn fields(app: &VectorwaraqApp) -> Value {
         app.dialogs().unwrap().with(|host| host.open_dialogs().last().and_then(|d| d.fields.clone())).unwrap()
     }
 
@@ -534,8 +534,8 @@ mod tests {
         let mut app = app(3);
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        let dir = vectorcraft_testkit::TempDir::new("rearrange-artboards-revert");
-        app.run("file.saveAs", json!({"path": dir.join("artboards.vectorcraft")})).unwrap();
+        let dir = vectorwaraq_testkit::TempDir::new("rearrange-artboards-revert");
+        app.run("file.saveAs", json!({"path": dir.join("artboards.vectorwaraq")})).unwrap();
         let saved = origins(&app);
         let source = app.session.active().unwrap();
         let version = (source.uid, source.reverts);
@@ -739,7 +739,7 @@ mod tests {
     #[test]
     fn a_canceled_columns_or_spacing_edit_restores_the_value_before_it() {
         use crate::tests::panel_harness::Panel;
-        use craft::ui::contract::Role;
+        use waraq::ui::contract::Role;
         use egui::{Key, Modifiers};
 
         for (name, key) in [("Columns:", "columns"), ("Spacing:", "spacing")] {

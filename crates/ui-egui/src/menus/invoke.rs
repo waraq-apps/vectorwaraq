@@ -1,5 +1,5 @@
 use super::state::{SUBJECT_COMMANDS, enabled, has_subject, waits_for_ime};
-use super::{Value, VectorcraftApp, json};
+use super::{Value, VectorwaraqApp, json};
 
 /// What a menu click runs: items whose label ends with "…" and that carry default params open a
 /// generic parameter dialog (fields = the defaults) instead of running immediately. A script of the
@@ -8,7 +8,7 @@ use super::{Value, VectorcraftApp, json};
 pub fn click_target(label: &str, id: &str, p: &Value) -> (String, Value) {
     let dialog = label.ends_with('…')
         && p.as_object().is_some_and(|o| !o.is_empty())
-        && !vectorcraft_engine::cmd::plugin::is_command_id(id)
+        && !vectorwaraq_engine::cmd::plugin::is_command_id(id)
         && !matches!(
             id,
             "effect.dialog"
@@ -40,7 +40,7 @@ fn queried_dialog(id: &str) -> Option<(&'static str, &'static [&'static str])> {
 
 /// Opens the dialog the menu item of command `id` opens, as the reference app's does; `None` when `id`'s
 /// item opens none.
-pub(super) fn open_menu_dialog(app: &mut VectorcraftApp, id: &str) -> Option<Result<Value, String>> {
+pub(super) fn open_menu_dialog(app: &mut VectorwaraqApp, id: &str) -> Option<Result<Value, String>> {
     if crate::dialogs::object_dialogs::open_from_menu(app, id) {
         return Some(Ok(Value::Null));
     }
@@ -65,7 +65,7 @@ pub(super) fn open_menu_dialog(app: &mut VectorcraftApp, id: &str) -> Option<Res
 /// Invoke a menu/command id with UI side effects (dialogs for "…" commands that need input).
 /// Object › Graph › Type… or Data… (`id`): its dialog, with the selected graph's current values
 /// (the command's query).
-pub(crate) fn graph_dialog(app: &mut VectorcraftApp, id: &str) -> Result<Value, String> {
+pub(crate) fn graph_dialog(app: &mut VectorwaraqApp, id: &str) -> Result<Value, String> {
     // Graph Data: the worksheet.
     if id == "graph.setData" {
         return crate::dialogs::graph_data::open(app);
@@ -73,7 +73,7 @@ pub(crate) fn graph_dialog(app: &mut VectorcraftApp, id: &str) -> Result<Value, 
     crate::dialogs::graph_type::open(app)
 }
 
-pub fn invoke(app: &mut VectorcraftApp, id: &str, p: Value) {
+pub fn invoke(app: &mut VectorwaraqApp, id: &str, p: Value) {
     if waits_for_ime(app, id) {
         return;
     }
@@ -85,7 +85,7 @@ pub fn invoke(app: &mut VectorcraftApp, id: &str, p: Value) {
     // So do the plug-ins the launch is still loading, for a command chosen meanwhile that the
     // engine holds until they install (a plug-in's own command, one that may edit); view commands
     // and queries go ahead.
-    if vectorcraft_engine::waits_for_plugin_loads(id) {
+    if vectorwaraq_engine::waits_for_plugin_loads(id) {
         app.session.finish_plugin_loads();
     }
     // A shortcut or a palette pick on a filter plug-in does nothing while its menu item is dimmed.
@@ -179,7 +179,7 @@ pub fn invoke(app: &mut VectorcraftApp, id: &str, p: Value) {
 
 /// The dialogs the Envelope, Variables, Pathfinder, Pixel Snapping, Repeat, type, graph and View commands open when called without
 /// params; whether `id` was one of them.
-fn open_view_dialog(app: &mut VectorcraftApp, id: &str, p: &Value) -> bool {
+fn open_view_dialog(app: &mut VectorwaraqApp, id: &str, p: &Value) -> bool {
     // Envelope Distort: Warp Options, Envelope Mesh and Envelope Options, from the selection.
     if crate::dialogs::envelope::opens(id) && p.as_object().is_none_or(|o| o.is_empty()) {
         if let Err(e) = crate::dialogs::envelope::open(app, id) {
@@ -254,7 +254,7 @@ fn open_view_dialog(app: &mut VectorcraftApp, id: &str, p: &Value) -> bool {
     }
     // New View…: a name dialog, starting from the first free "View N".
     if id == "view.saved.new" && p.as_object().is_none_or(|o| o.is_empty()) {
-        let name = app.session.active().map(|d| vectorcraft_engine::doc::SavedView::default_name(&d.doc.views)).unwrap_or_default();
+        let name = app.session.active().map(|d| vectorwaraq_engine::doc::SavedView::default_name(&d.doc.views)).unwrap_or_default();
         let _ = app.run("ui.paramDialog", json!({"command": id, "label": "New View", "params": {"name": name}}));
         return true;
     }
@@ -321,10 +321,10 @@ fn open_view_dialog(app: &mut VectorcraftApp, id: &str, p: &Value) -> bool {
 
 /// The dialogs the selection, raster, wrap, blend and Expand commands open, and the panel the Asset Export commands
 /// open, when called without params; whether `id` was one of them.
-fn open_object_dialog(app: &mut VectorcraftApp, id: &str, p: &Value) -> bool {
+fn open_object_dialog(app: &mut VectorwaraqApp, id: &str, p: &Value) -> bool {
     // Save Selection…: a name dialog, starting from the first free "Selection N".
     if id == "select.save" && p.as_object().is_none_or(|o| o.is_empty()) {
-        let name = app.session.active().map(|d| vectorcraft_engine::doc::SavedSelection::default_name(&d.doc.saved_selections)).unwrap_or_default();
+        let name = app.session.active().map(|d| vectorwaraq_engine::doc::SavedSelection::default_name(&d.doc.saved_selections)).unwrap_or_default();
         let _ = app.run("ui.paramDialog", json!({"command": id, "label": "Save Selection", "params": {"name": name}}));
         return true;
     }

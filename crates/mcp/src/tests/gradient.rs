@@ -2,8 +2,8 @@
 //! `press_key` reaches the selected stop.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::color::{GradientPaint, Paint};
-use vectorcraft_geom::Point;
+use vectorwaraq_doc::color::{GradientPaint, Paint};
+use vectorwaraq_geom::Point;
 
 use crate::{Backend, Headless, call_tool};
 

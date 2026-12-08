@@ -1,8 +1,8 @@
 use serde_json::json;
 
 use super::*;
-use vectorcraft_geom::Point;
-use vectorcraft_tools::{PointerEvent, PointerKind, ToolKey};
+use vectorwaraq_geom::Point;
+use vectorwaraq_tools::{PointerEvent, PointerKind, ToolKey};
 
 mod actionset;
 pub(super) mod adjust;
@@ -296,7 +296,7 @@ pub(crate) fn key_guide(s: &Session) -> Option<usize> {
 /// → whether this is that child. For a test that changes process-wide state the tests running
 /// beside it read, such as the active color settings.
 pub(crate) fn in_own_process(path: &str) -> bool {
-    const CHILD: &str = "VECTORCRAFT_TEST_OWN_PROCESS";
+    const CHILD: &str = "VECTORWARAQ_TEST_OWN_PROCESS";
     if std::env::var_os(CHILD).is_some() {
         return true;
     }
@@ -604,7 +604,7 @@ fn fill_and_stroke_commands() {
     assert_eq!(n.appearance.fill_paint().color().unwrap().to_hex(), "#ff0000");
     let st = n.appearance.stroke().unwrap();
     assert_eq!(st.width, 4.0);
-    assert_eq!(st.cap, vectorcraft_doc::LineCap::Round);
+    assert_eq!(st.cap, vectorwaraq_doc::LineCap::Round);
     assert_eq!(st.dash.as_ref().unwrap().pattern, vec![3.0, 2.0]);
     s.execute("paint.swap", &json!({})).unwrap();
     assert_eq!(s.doc().unwrap().doc.node(a).unwrap().appearance.stroke_paint().color().unwrap().to_hex(), "#ff0000");
@@ -1575,7 +1575,7 @@ fn object_properties_live_shapes_and_bounds_refuse_a_number_or_boolean_given_as_
     s.execute("object.setProps", &json!({"id": a.0, "opacity": 50})).unwrap();
     s.execute("object.setBounds", &json!({"width": 40, "reference": 0, "x": null})).unwrap();
     let n = s.doc().unwrap().doc.node(a).unwrap().clone();
-    assert_eq!((n.opacity, n.geometric_bounds().unwrap()), (0.5, vectorcraft_geom::Rect::new(0.0, 0.0, 40.0, 20.0)));
+    assert_eq!((n.opacity, n.geometric_bounds().unwrap()), (0.5, vectorwaraq_geom::Rect::new(0.0, 0.0, 40.0, 20.0)));
 }
 
 /// The shape tools' commands and the Pen's `path.create` refuse a number or an on/off option given
@@ -2020,10 +2020,10 @@ fn live_shape_properties_already_set_record_no_undo_step() {
         let d = std::sync::Arc::make_mut(&mut s.doc_mut().unwrap().doc);
         let NodeKind::Path { path, live: Some(live), .. } = &mut d.node_mut(r).unwrap().kind else { panic!("not a live rectangle") };
         let xf = Affine::scale_non_uniform(2.0, 1.0);
-        **live = vectorcraft_doc::LiveShape::Rectangle { w: 50.0, h: 60.0, radii: [10.0; 4], kinds: Default::default(), radii_relative: false, xf };
+        **live = vectorwaraq_doc::LiveShape::Rectangle { w: 50.0, h: 60.0, radii: [10.0; 4], kinds: Default::default(), radii_relative: false, xf };
         *path = live.to_path();
     }
-    let shown = vectorcraft_doc::LiveCorners::of(s.doc().unwrap().doc.node(r).unwrap()).unwrap().radius(0);
+    let shown = vectorwaraq_doc::LiveCorners::of(s.doc().unwrap().doc.node(r).unwrap()).unwrap().radius(0);
     let undo = history(&s).0;
     s.execute("object.setLiveShape", &json!({"id": r.0, "radius": shown})).unwrap();
     assert_eq!(history(&s).0, undo + 1, "a stretched rectangle");
@@ -2093,8 +2093,8 @@ fn pen_click_on_a_selected_path_adds_an_anchor_unless_disabled() {
 /// Pen interactions exercised through the real preview/commit and undo machinery.
 mod pen_interactions {
     use super::*;
-    use vectorcraft_geom::{AnchorKind, PathData, Point};
-    use vectorcraft_tools::{Cursor, Mods};
+    use vectorwaraq_geom::{AnchorKind, PathData, Point};
+    use vectorwaraq_tools::{Cursor, Mods};
 
     fn gesture(s: &mut Session, pts: &[(f64, f64)], mods: Mods, v: ViewInfo) {
         let (first, last) = (pts[0], pts[pts.len() - 1]);
@@ -2244,7 +2244,7 @@ mod pen_interactions {
         let moved = path(&s, id);
         let last = moved.subpaths[0].anchors[1];
         assert_eq!(last.h_in, before.subpaths[0].anchors[1].h_in);
-        assert_eq!(last.h_out, last.p + vectorcraft_geom::constrain_angle(Point::new(243.0, 353.0) - last.p, 45.0));
+        assert_eq!(last.h_out, last.p + vectorwaraq_geom::constrain_angle(Point::new(243.0, 353.0) - last.p, 45.0));
         assert_eq!(moved.to_bezpath(), before.to_bezpath());
         assert_eq!(s.doc().unwrap().history.undo.len(), steps + 1, "all previews are one undo step");
         s.execute("edit.undo", &json!({})).unwrap();
@@ -2293,7 +2293,7 @@ mod pen_interactions {
         let a = extended.subpaths[0].anchors[2];
         assert_eq!(a.p, Point::new(320.0, 450.0));
         assert_eq!(a.h_in, Point::new(290.0, 430.0), "Alt freezes the incoming handle and Space translates it");
-        assert_eq!(a.h_out, a.p + vectorcraft_geom::constrain_angle(Point::new(380.0, 490.0) - a.p, 45.0));
+        assert_eq!(a.h_out, a.p + vectorwaraq_geom::constrain_angle(Point::new(380.0, 490.0) - a.p, 45.0));
         assert_eq!(a.kind, AnchorKind::Corner);
         assert!(!s.in_interaction());
         assert_eq!(s.doc().unwrap().history.undo.len(), steps + 1);
@@ -2458,8 +2458,8 @@ fn direct_selection_moves_one_anchor() {
     s.pointer(&PointerEvent::new(PointerKind::Drag, 90.0, 90.0), v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Up, 90.0, 90.0), v).unwrap();
     let p = s.doc().unwrap().doc.node(a).unwrap().path_data().unwrap().clone();
-    assert_eq!(p.subpaths[0].anchors[0].p, vectorcraft_geom::Point::new(90.0, 90.0));
-    assert_eq!(p.subpaths[0].anchors[1].p, vectorcraft_geom::Point::new(200.0, 100.0));
+    assert_eq!(p.subpaths[0].anchors[0].p, vectorwaraq_geom::Point::new(90.0, 90.0));
+    assert_eq!(p.subpaths[0].anchors[1].p, vectorwaraq_geom::Point::new(200.0, 100.0));
 }
 
 /// #1816: with Snap to Grid on, a dragged anchor lands on the grid's subdivisions, not on whole
@@ -2479,7 +2479,7 @@ fn direct_selection_snaps_anchors_to_the_grid() {
     let p = s.doc().unwrap().doc.node(a).unwrap().path_data().unwrap().clone();
     let moved = p.subpaths[0].anchors[0].p;
     assert!(on_grid(moved.x) && on_grid(moved.y), "anchor at {moved:?}, grid step {step}");
-    assert_eq!(p.subpaths[0].anchors[1].p, vectorcraft_geom::Point::new(201.0, 101.0));
+    assert_eq!(p.subpaths[0].anchors[1].p, vectorwaraq_geom::Point::new(201.0, 101.0));
 }
 
 /// #2054: with Snap to Grid on, a bounding-box handle dragged with the Selection tool or the Free
@@ -2512,7 +2512,7 @@ fn a_shift_move_snapped_to_the_grid_stays_on_its_line() {
     let step = s.doc().unwrap().doc.grid.spacing / f64::from(s.doc().unwrap().doc.grid.subdivisions.max(1));
     let on_grid = |v: f64| (v / step - (v / step).round()).abs() < 1e-9;
     let v = ViewInfo { snap_to_grid: true, ..ViewInfo::default() };
-    let shift = vectorcraft_tools::Mods { shift: true, ..Default::default() };
+    let shift = vectorwaraq_tools::Mods { shift: true, ..Default::default() };
     s.select_tool("selection", v).unwrap();
     for (kind, x, y) in [(PointerKind::Down, 151.0, 151.0), (PointerKind::Drag, 180.0, 153.0), (PointerKind::Up, 180.0, 153.0)] {
         s.pointer(&PointerEvent::new(kind, x, y).with_mods(shift), v).unwrap();
@@ -2552,7 +2552,7 @@ fn direct_selection_shift_click_deselects_one_anchor_of_a_whole_path() {
     assert_eq!(s.doc().unwrap().selection.objects, vec![a]);
     assert!(s.doc().unwrap().selection.partial(a).is_none(), "selected whole");
     s.select_tool("directSelection", v).unwrap();
-    let shift = vectorcraft_tools::Mods { shift: true, ..Default::default() };
+    let shift = vectorwaraq_tools::Mods { shift: true, ..Default::default() };
     for kind in [PointerKind::Down, PointerKind::Up] {
         s.pointer(&PointerEvent::new(kind, 100.0, 100.0).with_mods(shift), v).unwrap();
     }
@@ -2583,7 +2583,7 @@ fn direct_selection_drags_segments() {
     drag(&mut s, (200.0, 125.0), (200.0, 85.0));
     let sp = s.doc().unwrap().doc.node(arch).unwrap().path_data().unwrap().subpaths[0].clone();
     let (a, b) = (sp.anchors[0], sp.anchors[1]);
-    assert_eq!((a.p, b.p), (vectorcraft_geom::Point::new(100.0, 200.0), vectorcraft_geom::Point::new(300.0, 200.0)), "the anchors stay");
+    assert_eq!((a.p, b.p), (vectorwaraq_geom::Point::new(100.0, 200.0), vectorwaraq_geom::Point::new(300.0, 200.0)), "the anchors stay");
     assert!(a.h_out.y < 100.0 && b.h_in.y < 100.0, "the curve bent up: {a:?} {b:?}");
     assert_eq!(steps(&s), before + 1);
     // The square's top edge, 40 up: its two anchors move, the bottom two stay.
@@ -3312,7 +3312,7 @@ fn the_command_index_keeps_the_first_spec_of_an_id() {
 /// Times [`find_command`] against a search of the built-in list in order (the lookup before the
 /// index), in one process, over every built-in id and 200 ids that name no command, and
 /// `select.none` run 100,000 times on a document with one rectangle.
-/// Run with `cargo test --release -p vectorcraft-engine --lib command_lookup_timing -- --ignored --nocapture`.
+/// Run with `cargo test --release -p vectorwaraq-engine --lib command_lookup_timing -- --ignored --nocapture`.
 #[test]
 #[ignore = "manual timing probe; wall-clock performance depends on machine load"]
 fn command_lookup_timing() {
@@ -3424,7 +3424,7 @@ fn flare_tool_two_step_gesture_is_one_undo() {
 /// center and the rings as they are.
 #[test]
 fn flare_rotation_turns_only_the_rays() {
-    use vectorcraft_geom::Affine;
+    use vectorwaraq_geom::Affine;
     let mut s = session();
     let parts = |s: &mut Session, rotation: f64| {
         let p = json!({"cx": 200, "cy": 200, "diameter": 60, "rays": 9, "rings": 4, "x2": 400, "y2": 300, "seed": 3, "rotation": rotation});
@@ -3755,7 +3755,7 @@ fn ellipse_with_four_anchors_is_the_live_ellipse() {
     };
     let (plain, four) = (draw(&mut s, None), draw(&mut s, Some(4)));
     for n in [&plain, &four] {
-        assert!(matches!(n.live_shape(), Some(vectorcraft_doc::LiveShape::Ellipse { .. })), "{:?}", n.live_shape());
+        assert!(matches!(n.live_shape(), Some(vectorwaraq_doc::LiveShape::Ellipse { .. })), "{:?}", n.live_shape());
         assert_eq!(n.path_data().unwrap().anchor_count(), 4);
     }
     assert_eq!(plain.path_data(), four.path_data());
@@ -3781,7 +3781,7 @@ fn ellipse_anchors_draw_that_many_anchors_on_the_ellipse() {
         assert!(sp.closed, "{n}");
         assert_eq!(sp.anchors.len() as u64, n);
         for a in &sp.anchors {
-            assert_eq!(a.kind, vectorcraft_geom::AnchorKind::Smooth, "{n}");
+            assert_eq!(a.kind, vectorwaraq_geom::AnchorKind::Smooth, "{n}");
             let on = ((a.p.x - c.x) / rx).powi(2) + ((a.p.y - c.y) / ry).powi(2);
             assert!((on - 1.0).abs() < 0.01, "{n}: {:?} is off the ellipse ({on})", a.p);
         }
@@ -3826,7 +3826,7 @@ fn ellipse_refuses_a_bad_anchor_count() {
 fn flare_tool_ctrl_keeps_the_center_while_the_drag_sizes_the_halo() {
     let mut s = session();
     let v = ViewInfo::default();
-    let cmd = vectorcraft_tools::Mods { cmd: true, ..Default::default() };
+    let cmd = vectorwaraq_tools::Mods { cmd: true, ..Default::default() };
     s.select_tool("flare", v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Down, 200.0, 200.0), v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Drag, 240.0, 200.0), v).unwrap();
@@ -3890,7 +3890,7 @@ fn reshape_open_path(s: &mut Session, anchors: Value) -> NodeId {
 }
 
 /// The anchors of the path's first subpath.
-fn reshape_anchors(s: &Session, id: NodeId) -> Vec<vectorcraft_geom::Anchor> {
+fn reshape_anchors(s: &Session, id: NodeId) -> Vec<vectorwaraq_geom::Anchor> {
     s.doc().unwrap().doc.node(id).unwrap().path_data().unwrap().subpaths[0].anchors.to_vec()
 }
 
@@ -3912,8 +3912,8 @@ fn reshape_of_an_end_stretches_an_open_path_to_its_other_end() {
     s.execute("path.reshape", &json!({"id": id.0, "x": 300.0, "y": 80.0, "dx": 20.0, "dy": 50.0})).unwrap();
     let after = reshape_anchors(&s, id);
     assert_eq!(after.len(), 6);
-    let moved: Vec<vectorcraft_geom::Vec2> = after.iter().zip(&before).map(|(a, b)| a.p - b.p).collect();
-    assert_eq!(moved[0], vectorcraft_geom::Vec2::ZERO, "the other end stays in place: {moved:?}");
+    let moved: Vec<vectorwaraq_geom::Vec2> = after.iter().zip(&before).map(|(a, b)| a.p - b.p).collect();
+    assert_eq!(moved[0], vectorwaraq_geom::Vec2::ZERO, "the other end stays in place: {moved:?}");
     for (i, m) in moved.iter().enumerate() {
         let share = reshape_share(i as f64 / 5.0);
         assert!((m.x - 20.0 * share).abs() < 1e-9 && (m.y - 50.0 * share).abs() < 1e-9, "anchor {i} takes {share} of the drag: {moved:?}");
@@ -4025,7 +4025,7 @@ fn reshape_keeps_smooth_anchors_on_both_sides_of_the_grabbed_one_in_line() {
     let before = reshape_anchors(&s, id);
     s.execute("path.reshape", &json!({"id": id.0, "x": 250.0, "y": 0.0, "dx": 35.0, "dy": -80.0})).unwrap();
     let a = reshape_anchors(&s, id);
-    let drag = vectorcraft_geom::Vec2::new(35.0, -80.0);
+    let drag = vectorwaraq_geom::Vec2::new(35.0, -80.0);
     assert_eq!((a[2].p - before[2].p, a[2].h_in - before[2].h_in, a[2].h_out - before[2].h_out), (drag, drag, drag));
     for i in [1, 3] {
         let (to_in, to_out) = (a[i].h_in - a[i].p, a[i].h_out - a[i].p);
@@ -4111,7 +4111,7 @@ fn reshape_of_a_closed_path_selected_whole_moves_all_of_it() {
     s.execute("path.reshape", &json!({"id": r.0, "x": 0.0, "y": 0.0, "dx": 15.0, "dy": -40.0, "focal": []})).unwrap();
     let after = s.doc().unwrap().doc.node(r).unwrap().path_data().unwrap().clone();
     assert_eq!(after.anchor_count(), before.anchor_count(), "a grab on an anchor adds none");
-    let drag = vectorcraft_geom::Vec2::new(15.0, -40.0);
+    let drag = vectorwaraq_geom::Vec2::new(15.0, -40.0);
     for ((_, _, a), (_, _, b)) in after.anchors().zip(before.anchors()) {
         assert_eq!((a.p - b.p, a.h_in - b.h_in, a.h_out - b.h_out), (drag, drag, drag), "{after:?}");
     }
@@ -4272,7 +4272,7 @@ fn reshape_tool_on_a_line(s: &mut Session) -> NodeId {
 /// Presses at `a`, drags to `b` unless it is `a` (a click), and releases, with Shift when `shift`.
 fn reshape_gesture(s: &mut Session, a: (f64, f64), b: (f64, f64), shift: bool) {
     let v = ViewInfo::default();
-    let mods = vectorcraft_tools::Mods { shift, ..vectorcraft_tools::Mods::default() };
+    let mods = vectorwaraq_tools::Mods { shift, ..vectorwaraq_tools::Mods::default() };
     s.pointer(&PointerEvent::new(PointerKind::Down, a.0, a.1).with_mods(mods), v).unwrap();
     if a != b {
         s.pointer(&PointerEvent::new(PointerKind::Drag, b.0, b.1).with_mods(mods), v).unwrap();
@@ -4285,7 +4285,7 @@ fn reshape_highlights(s: &mut Session) -> Vec<Point> {
     s.overlays(ViewInfo::default())
         .into_iter()
         .filter_map(|o| match o {
-            vectorcraft_tools::Overlay::Anchor { p, filled: true, .. } => Some(p),
+            vectorwaraq_tools::Overlay::Anchor { p, filled: true, .. } => Some(p),
             _ => None,
         })
         .collect()
@@ -4419,7 +4419,7 @@ fn reshape_tool_escape_during_a_drag_keeps_the_path_and_its_focal_points() {
     s.pointer(&PointerEvent::new(PointerKind::Down, 280.0, 0.0), v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Drag, 280.0, 90.0), v).unwrap();
     assert_ne!(reshape_anchors(&s, id), before, "the preview moves the path");
-    s.tool_key(ToolKey::Escape, vectorcraft_tools::Mods::default(), v).unwrap();
+    s.tool_key(ToolKey::Escape, vectorwaraq_tools::Mods::default(), v).unwrap();
     s.pointer(&PointerEvent::new(PointerKind::Up, 280.0, 90.0), v).unwrap();
     assert_eq!(reshape_anchors(&s, id), before);
     assert_eq!(s.doc().unwrap().history.undo.len(), steps);
@@ -4442,7 +4442,7 @@ fn reshape_tool_shift_drag_from_an_anchor_that_is_not_highlighted_moves_only_it(
 fn reshape_tool_click_on_a_curved_segment_highlights_the_anchor_it_adds() {
     // Points on the curve from 0 to 300, away from its anchors, each clicked from off it on a
     // new copy of the path.
-    let c = vectorcraft_geom::CubicBez::new(Point::new(0.0, 0.0), Point::new(40.0, -90.0), Point::new(230.0, 110.0), Point::new(300.0, 0.0));
+    let c = vectorwaraq_geom::CubicBez::new(Point::new(0.0, 0.0), Point::new(40.0, -90.0), Point::new(230.0, 110.0), Point::new(300.0, 0.0));
     for k in 1..60 {
         let t = 0.05 + 0.015 * f64::from(k);
         for off in [(0.3, -0.2), (-2.1, 1.7), (2.6, 2.2)] {
@@ -4458,7 +4458,7 @@ fn reshape_tool_click_on_a_curved_segment_highlights_the_anchor_it_adds() {
             );
             s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
             s.select_tool("reshape", ViewInfo::default()).unwrap();
-            let q = vectorcraft_geom::ParamCurve::eval(&c, t);
+            let q = vectorwaraq_geom::ParamCurve::eval(&c, t);
             reshape_gesture(&mut s, (q.x + off.0, q.y + off.1), (q.x + off.0, q.y + off.1), false);
             let a = reshape_anchors(&s, id);
             assert_eq!(a.len(), 4, "t {t}, {off:?}");
@@ -4495,8 +4495,8 @@ fn graph_tool_drag_creates_a_graph_and_asks_for_data() {
     let st = s.doc().unwrap();
     assert_eq!(st.history.undo.len(), undo_before + 1);
     let g = st.doc.node(st.selection.objects[0]).unwrap();
-    assert_eq!(g.extras().graph.as_ref().unwrap().kind, vectorcraft_doc::GraphKind::Pie);
-    assert_eq!(g.extras().graph.as_ref().unwrap().rect, vectorcraft_geom::Rect::new(100.0, 100.0, 300.0, 250.0));
+    assert_eq!(g.extras().graph.as_ref().unwrap().kind, vectorwaraq_doc::GraphKind::Pie);
+    assert_eq!(g.extras().graph.as_ref().unwrap().rect, vectorwaraq_geom::Rect::new(100.0, 100.0, 300.0, 250.0));
 }
 
 #[test]
@@ -4540,12 +4540,12 @@ fn object_mosaic_tiles_follow_the_image_colours() {
     let st = s.doc().unwrap();
     let g = st.doc.node(NodeId(r["id"].as_u64().unwrap())).unwrap();
     let tiles = g.children().unwrap();
-    let fill = |n: &vectorcraft_doc::Node| n.appearance.fill_paint();
-    assert_eq!(fill(&tiles[0]), vectorcraft_color::Paint::solid(vectorcraft_color::Color::rgb(1.0, 0.0, 0.0)));
-    assert_eq!(fill(&tiles[1]), vectorcraft_color::Paint::solid(vectorcraft_color::Color::rgb(0.0, 0.0, 1.0)));
+    let fill = |n: &vectorwaraq_doc::Node| n.appearance.fill_paint();
+    assert_eq!(fill(&tiles[0]), vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::rgb(1.0, 0.0, 0.0)));
+    assert_eq!(fill(&tiles[1]), vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::rgb(0.0, 0.0, 1.0)));
     // 4 pt spacing: each 50 pt tile shrinks to 46 pt; the image is gone.
     assert!((tiles[0].geometric_bounds().unwrap().width() - 46.0).abs() < 1e-6);
-    assert!(!st.doc.layers[0].children().unwrap().iter().any(|n| matches!(n.kind, vectorcraft_doc::NodeKind::Image(_))));
+    assert!(!st.doc.layers[0].children().unwrap().iter().any(|n| matches!(n.kind, vectorwaraq_doc::NodeKind::Image(_))));
 }
 
 /// On an image changed by Perspective Distort, each tile is its cell placed between the image's corners: its four
@@ -4553,7 +4553,7 @@ fn object_mosaic_tiles_follow_the_image_colours() {
 /// tiles as it resizes the image's bounds, and spacing is measured at the mean length of the image's sides.
 #[test]
 fn object_mosaic_tiles_of_a_distorted_image_follow_its_corners() {
-    use vectorcraft_geom::Point;
+    use vectorwaraq_geom::Point;
     let mut s = session();
     let a = rect(&mut s, 0.0, 0.0, 50.0, 50.0);
     s.execute("paint.setFill", &json!({"color": "#ff0000", "ids": [a.0]})).unwrap();
@@ -4567,11 +4567,11 @@ fn object_mosaic_tiles_of_a_distorted_image_follow_its_corners() {
     let image = s.doc().unwrap().selection.objects.clone();
     let node = s.doc().unwrap().doc.node(image[0]).unwrap().clone();
     assert!(node.is_distorted_image());
-    let vectorcraft_doc::NodeKind::Image(im) = &node.kind else { panic!("not an image") };
+    let vectorwaraq_doc::NodeKind::Image(im) = &node.kind else { panic!("not an image") };
     let (w, h) = (f64::from(im.width), f64::from(im.height));
     let map = node.image_map().unwrap();
     let at = |x: f64, y: f64| map.apply(Point::new(x, y)).unwrap();
-    let anchors = |n: &vectorcraft_doc::Node| n.path_data().unwrap().anchors().map(|(_, _, a)| a.p).collect::<Vec<_>>();
+    let anchors = |n: &vectorwaraq_doc::Node| n.path_data().unwrap().anchors().map(|(_, _, a)| a.p).collect::<Vec<_>>();
     let near = |got: &[Point], want: &[Point]| got.len() == want.len() && got.iter().zip(want).all(|(g, w)| g.distance(*w) < 1e-6);
     let tiles_of = |s: &Session, r: &serde_json::Value| {
         s.doc().unwrap().doc.node(NodeId(r["id"].as_u64().unwrap())).unwrap().children().unwrap().iter().map(|t| (**t).clone()).collect::<Vec<_>>()
@@ -4591,9 +4591,9 @@ fn object_mosaic_tiles_of_a_distorted_image_follow_its_corners() {
     assert!(anchors(&tiles[0])[0].distance(Point::new(20.0, 0.0)) < 1e-6, "{:?}", anchors(&tiles[0]));
     assert!((anchors(&tiles[0])[1].x - 50.0).abs() < 1e-6, "{:?}", anchors(&tiles[0]));
     assert!(anchors(&tiles[0])[2].y < 24.0, "{:?}", anchors(&tiles[0]));
-    let fill = |n: &vectorcraft_doc::Node| n.appearance.fill_paint();
-    assert_eq!(fill(&tiles[0]), vectorcraft_color::Paint::solid(vectorcraft_color::Color::rgb(1.0, 0.0, 0.0)));
-    assert_eq!(fill(&tiles[1]), vectorcraft_color::Paint::solid(vectorcraft_color::Color::rgb(0.0, 0.0, 1.0)));
+    let fill = |n: &vectorwaraq_doc::Node| n.appearance.fill_paint();
+    assert_eq!(fill(&tiles[0]), vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::rgb(1.0, 0.0, 0.0)));
+    assert_eq!(fill(&tiles[1]), vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::rgb(0.0, 0.0, 1.0)));
     // Twice the width: the warped tiles stretch from the left of the image's bounds.
     s.execute("edit.undo", &json!({})).unwrap();
     s.execute("select.set", &json!({ "ids": image })).unwrap();
@@ -4666,7 +4666,7 @@ fn object_mosaic_refuses_a_boolean_given_as_text() {
     s.execute("object.rasterize", &json!({"ppi": 72})).unwrap();
     let undo = |s: &Session| s.doc().unwrap().history.undo.len();
     let images = |s: &Session| {
-        s.doc().unwrap().doc.layers[0].children().unwrap().iter().filter(|n| matches!(n.kind, vectorcraft_doc::NodeKind::Image(_))).count()
+        s.doc().unwrap().doc.layers[0].children().unwrap().iter().filter(|n| matches!(n.kind, vectorwaraq_doc::NodeKind::Image(_))).count()
     };
     let before = (undo(&s), images(&s));
     for (p, msg) in [
@@ -4878,7 +4878,7 @@ fn shaper_turns_rough_strokes_into_live_shapes_and_scribbles_punch_fills() {
     stroke(&mut s, &rect);
     let id = s.doc().unwrap().selection.objects[0];
     let n = s.doc().unwrap().doc.node(id).unwrap().clone();
-    assert!(matches!(n.live_shape(), Some(vectorcraft_doc::LiveShape::Rectangle { .. })), "{:?}", n.kind_label());
+    assert!(matches!(n.live_shape(), Some(vectorwaraq_doc::LiveShape::Rectangle { .. })), "{:?}", n.kind_label());
     // A zig-zag inside it clears its fill while retaining the editable original and stroke.
     let zig: Vec<(f64, f64)> = (0..30).map(|i| (150.0 + (i % 2) as f64 * 80.0, 120.0 + i as f64 * 2.0)).collect();
     stroke(&mut s, &zig);
@@ -4906,7 +4906,7 @@ fn shaper_square_started_mid_edge_closes_on_pointer_release_and_undoes_once() {
         s.pointer(&PointerEvent::new(kind, x, y), v).unwrap();
     }
     let id = *s.doc().unwrap().selection.objects.first().expect("recognized square");
-    assert!(matches!(s.doc().unwrap().doc.node(id).unwrap().live_shape(), Some(vectorcraft_doc::LiveShape::Rectangle { .. })));
+    assert!(matches!(s.doc().unwrap().doc.node(id).unwrap().live_shape(), Some(vectorwaraq_doc::LiveShape::Rectangle { .. })));
     assert_eq!(s.doc().unwrap().history.undo.len(), undo + 1);
     s.execute("edit.undo", &json!({})).unwrap();
     assert!(s.doc().unwrap().doc.node(id).is_none());
@@ -4942,7 +4942,7 @@ fn shaper_creates_upright_or_inverted_live_triangles_with_one_undo_step() {
         s.pointer(&PointerEvent::new(PointerKind::Up, pts[0].x, pts[0].y), v).unwrap();
         let id = *s.doc().unwrap().selection.objects.first().expect("recognized triangle");
         let node = s.doc().unwrap().doc.node(id).unwrap().clone();
-        let Some(vectorcraft_doc::LiveShape::Polygon { sides: 3, xf, .. }) = node.live_shape() else {
+        let Some(vectorwaraq_doc::LiveShape::Polygon { sides: 3, xf, .. }) = node.live_shape() else {
             panic!("expected live triangle, got {:?}", node.kind_label());
         };
         let [a, b, c, d, _, _] = xf.as_coeffs();
@@ -5241,7 +5241,7 @@ fn corner_widgets_pick_corners_across_paths_through_the_session() {
     let all = json!([[0, 0], [0, 1], [0, 2], [0, 3]]);
     let start = json!({"items": [{"id": a.0, "anchors": [[0, 0]]}, {"id": b.0, "anchors": all}]});
     s.select_tool("directSelection", v).unwrap();
-    let click = |s: &mut Session, x: f64, y: f64, mods: vectorcraft_tools::Mods| {
+    let click = |s: &mut Session, x: f64, y: f64, mods: vectorwaraq_tools::Mods| {
         s.execute("select.anchorsMany", &start).unwrap();
         s.pointer(&PointerEvent::new(PointerKind::Down, x, y).with_mods(mods), v).unwrap();
         s.pointer(&PointerEvent::new(PointerKind::Up, x, y).with_mods(mods), v).unwrap();
@@ -5249,12 +5249,12 @@ fn corner_widgets_pick_corners_across_paths_through_the_session() {
         assert!(sel.contains(a) && sel.contains(b), "both stay selected");
         (sel.partial(a).cloned(), sel.partial(b).cloned())
     };
-    let shift = vectorcraft_tools::Mods { shift: true, ..Default::default() };
+    let shift = vectorwaraq_tools::Mods { shift: true, ..Default::default() };
     // The top-right widget of b.
     assert_eq!(click(&mut s, 390.0, 110.0, shift), (Some([(0, 0)].into()), Some([(0, 0), (0, 2), (0, 3)].into())));
     // The top-right widget of a, not picked.
     assert_eq!(click(&mut s, 190.0, 110.0, shift), (Some([(0, 0), (0, 1)].into()), None));
-    let cmd = vectorcraft_tools::Mods { cmd: true, ..Default::default() };
+    let cmd = vectorwaraq_tools::Mods { cmd: true, ..Default::default() };
     assert_eq!(click(&mut s, 190.0, 110.0, cmd), (Some([(0, 0)].into()), None), "a Ctrl/Cmd-click leaves the picks");
 }
 
@@ -5451,7 +5451,7 @@ fn a_compound_path_has_holes_where_its_paths_overlap() {
     s.execute("select.set", &json!({"ids": [square.0, diamond.0]})).unwrap();
     let c = NodeId(s.execute("object.compoundPath.make", &json!({})).unwrap()["id"].as_u64().unwrap());
     let hit =
-        |x: f64, y: f64| vectorcraft_doc::hit::hit_test(&s.doc().unwrap().doc, Point::new(x, y), Default::default()).map(|h| h.top_object(None));
+        |x: f64, y: f64| vectorwaraq_doc::hit::hit_test(&s.doc().unwrap().doc, Point::new(x, y), Default::default()).map(|h| h.top_object(None));
     assert_eq!(hit(50.0, 50.0), None, "the overlap is a hole");
     assert_eq!(hit(3.0, 3.0), Some(c), "the square's corner is filled");
     assert_eq!(hit(110.0, 50.0), Some(c), "the diamond's point outside the square is filled");

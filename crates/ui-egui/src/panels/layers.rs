@@ -45,7 +45,7 @@
 //!
 //! While an opacity mask is edited the panel lists only its art, under an `<Opacity Mask>` entry.
 //!
-//! The rows open are the document's ([`OpenRows`](vectorcraft_engine::OpenRows), saved in native
+//! The rows open are the document's ([`OpenRows`](vectorwaraq_engine::OpenRows), saved in native
 //! files): a document opens with only its top-level layers open. The rows shown are listed once per
 //! document change, and only those scrolled into view are laid out, so a document of many thousand
 //! objects costs no more per frame than a small one.
@@ -53,19 +53,19 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use craft::layers::ui::filter::{FilterBy, LayerFilter};
-use craft::layers::ui::options::LayersSettings;
-use craft::layers::ui::panel::{Groups, LayerRowLook, LayersPanel};
-use craft::layers::ui::thumbs::ThumbContents;
-use craft::ui::contract::{Bind, PlainData, Tracked};
-use craft::ui::list::ThumbSize;
+use waraq::layers::ui::filter::{FilterBy, LayerFilter};
+use waraq::layers::ui::options::LayersSettings;
+use waraq::layers::ui::panel::{Groups, LayerRowLook, LayersPanel};
+use waraq::layers::ui::thumbs::ThumbContents;
+use waraq::ui::contract::{Bind, PlainData, Tracked};
+use waraq::ui::list::ThumbSize;
 use egui::{Color32, Ui};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, LiveShape, Node, NodeId, NodeKind};
-use vectorcraft_engine::LayersReveal;
+use vectorwaraq_doc::{Document, LiveShape, Node, NodeId, NodeKind};
+use vectorwaraq_engine::LayersReveal;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 mod cells;
 mod controls;
@@ -197,7 +197,7 @@ impl Default for LayersUi {
 }
 
 /// The Layers panel: the layer tree with its click, drag and rename rules and the bottom buttons; Delete/Backspace in the rows delete the highlighted rows.
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     // In isolation mode only rows inside the isolated art stay highlighted, since the panel lists
     // no others.
     if let Some(st) = app.session.active_mut()
@@ -284,7 +284,7 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
 /// Runs `f`, a change the Layers panel makes itself, which reveals nothing: the rows it changes are
 /// in view, and Locate Selected Objects follows selections made on the canvas or by a command. The
 /// request `f` raised is dropped; one pending before stands.
-fn unrevealed<T>(app: &mut VectorcraftApp, f: impl FnOnce(&mut VectorcraftApp) -> T) -> T {
+fn unrevealed<T>(app: &mut VectorwaraqApp, f: impl FnOnce(&mut VectorwaraqApp) -> T) -> T {
     let before = app.session.active().map(|st| (st.uid, st.layers_reveal));
     let r = f(app);
     if let Some(st) = app.session.active_mut()
@@ -298,7 +298,7 @@ fn unrevealed<T>(app: &mut VectorcraftApp, f: impl FnOnce(&mut VectorcraftApp) -
 /// Lists the active document's rows again when what they are listed from changed. The new rows go into the kept
 /// [`Tracked`] while the document is the same, so the panel keeps its display order when the
 /// [order revision](LayerRows::order_of) stays; another document, or the same one after File › Revert, gets a new one.
-fn refresh_rows(app: &mut VectorcraftApp) {
+fn refresh_rows(app: &mut VectorwaraqApp) {
     let Some(st) = app.session.active() else { return };
     let key = LayerRows::key(app, st);
     let doc = (st.uid, st.reverts);
@@ -320,7 +320,7 @@ fn refresh_rows(app: &mut VectorcraftApp) {
 /// located, isolated) is revealed when the panel lists it once the layers around it are open; a new
 /// current layer only while no row is highlighted; a newly selected object only with Locate
 /// Selected Objects on and when it has a row, else the current layer as for a new current layer.
-fn reveal_for(app: &mut VectorcraftApp) -> Option<NodeId> {
+fn reveal_for(app: &mut VectorwaraqApp) -> Option<NodeId> {
     let request = app.session.active_mut()?.layers_reveal.take()?;
     let st = app.session.active()?;
     let tree = DocLayers::new(app, st);
@@ -344,7 +344,7 @@ fn reveal_for(app: &mut VectorcraftApp) -> Option<NodeId> {
 /// else the one highlighted row, else the current layer. Several of them, a row the panel's
 /// search, filter or Show Layers Only leaves out, or in isolation mode an object outside the
 /// isolated art, is an error that opens nothing.
-pub fn rename(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn rename(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let ctx = app.ui_ctx.clone().ok_or("the Layers panel is not shown")?;
     let st = app.session.active().ok_or("no document open")?;
     let one = |ids: &[NodeId]| match ids {
@@ -391,7 +391,7 @@ pub fn rename(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
 // PLAN: the sheet keeps `last_selected`, but nothing reads it once the session decides what to locate (document-panels-w8's controls.rs no longer calls it); it would be dead code, so it goes.
 /// Open the layers and groups around rows `ids`. In isolation mode only those from the isolated
 /// row down open, and nothing opens for a row outside it.
-fn open_around(app: &mut VectorcraftApp, doc: &Document, ids: &[NodeId]) {
+fn open_around(app: &mut VectorwaraqApp, doc: &Document, ids: &[NodeId]) {
     let root = app.session.active().and_then(|st| st.isolation).filter(|i| doc.node(*i).is_some());
     let around: Vec<NodeId> = ids
         .iter()
@@ -413,7 +413,7 @@ fn open_around(app: &mut VectorcraftApp, doc: &Document, ids: &[NodeId]) {
 /// open, under `filter`: every row from the top one (the isolated row in isolation mode) down to
 /// `id` is listed in the one above it, and `filter` keeps `id`.
 fn listed_when_opened(tree: &DocLayers<'_>, filter: &LayerFilter, id: NodeId) -> bool {
-    use craft::layers::ui::tree::LayerTree as _;
+    use waraq::layers::ui::tree::LayerTree as _;
     let Some(ancestry) = tree.doc().ancestry(id) else { return false };
     let from = tree.root().map_or(Some(0), |root| ancestry.iter().position(|a| *a == root));
     let Some(path) = from.and_then(|f| ancestry.get(f..)) else { return false };

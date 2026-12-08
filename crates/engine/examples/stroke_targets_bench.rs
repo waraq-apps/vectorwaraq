@@ -1,4 +1,4 @@
-//! `cargo run --release -p vectorcraft-engine --example stroke_targets_bench` prints the time `stroke.set`
+//! `cargo run --release -p vectorwaraq-engine --example stroke_targets_bench` prints the time `stroke.set`
 //! takes to list its targets on documents of 2,000, 10,000 and 20,000 rectangles, all in one group. For
 //! each size it times, on the same leaves, the merge that checks each leaf against the growing list and
 //! the merge that checks it against a set, checks that the two lists are equal, and then times the whole
@@ -17,11 +17,11 @@ use std::hint::black_box;
 use std::time::Instant;
 
 use serde_json::{Value, json};
-use vectorcraft_color::Color;
-use vectorcraft_doc::{Document, NodeId};
-use vectorcraft_engine::Session;
-use vectorcraft_geom::Rect;
-use vectorcraft_testkit::fixtures::DocBuilder;
+use vectorwaraq_color::Color;
+use vectorwaraq_doc::{Document, NodeId};
+use vectorwaraq_engine::Session;
+use vectorwaraq_geom::Rect;
+use vectorwaraq_testkit::fixtures::DocBuilder;
 
 fn iters() -> usize {
     std::env::var("ITERS").ok().and_then(|v| v.parse().ok()).unwrap_or(7).max(1)

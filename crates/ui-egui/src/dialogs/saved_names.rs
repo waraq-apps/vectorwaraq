@@ -8,23 +8,23 @@
 
 use std::borrow::Cow;
 
-use craft::behavior::{ColumnKey, ColumnWidth, DisplayOrder, ItemSource, Selection};
-use craft::theme::variant::Tone;
-use craft::ui::buttons::Button;
-use craft::ui::contract::{Bind, CollectionEvent, ColumnSpec, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
-use craft::ui::dialog::{DialogId, DialogResult, DialogStack, FieldRefusal, HeldAnswer, HeldOk, StackDialog, dialog_id};
-use craft::ui::form::Field;
-use craft::ui::layout_components::Row;
-use craft::ui::list::{List, ListRow};
-use craft::ui::notices::{Notice, NoticeLayout};
-use craft::ui::patterns::form_dialogs::{FormDialog, ResetFooter, ResetPick};
-use craft::ui::runtime::env::Label;
-use craft::ui::style::SurfaceKind;
+use waraq::behavior::{ColumnKey, ColumnWidth, DisplayOrder, ItemSource, Selection};
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::Button;
+use waraq::ui::contract::{Bind, CollectionEvent, ColumnSpec, Props as _, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
+use waraq::ui::dialog::{DialogId, DialogResult, DialogStack, FieldRefusal, HeldAnswer, HeldOk, StackDialog, dialog_id};
+use waraq::ui::form::Field;
+use waraq::ui::layout_components::Row;
+use waraq::ui::list::{List, ListRow};
+use waraq::ui::notices::{Notice, NoticeLayout};
+use waraq::ui::patterns::form_dialogs::{FormDialog, ResetFooter, ResetPick};
+use waraq::ui::runtime::env::Label;
+use waraq::ui::style::SurfaceKind;
 use serde_json::{Value, json};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
-// PLAN: ui-egui's Cargo.toml has no `craft` dependency (it names `craft-ui` and other crates); the `craft::` paths need it (owner: hub-w1/hub-w2, whoever edits the manifest).
+// PLAN: ui-egui's Cargo.toml has no `waraq` dependency (it names `waraq-ui` and other crates); the `waraq::` paths need it (owner: hub-w1/hub-w2, whoever edits the manifest).
 
 /// What tells the two kinds of saved names apart: the dialog kind, its words and the command that applies the
 /// edits.
@@ -326,7 +326,7 @@ impl StackDialog for SavedNamesDialog {
 }
 
 /// Opens the dialog of `names` on `list`, the saved names in their order (the first `names.max` of them).
-pub(crate) fn open(app: &mut VectorcraftApp, names: SavedNames, mut list: Vec<String>) -> Result<(), String> {
+pub(crate) fn open(app: &mut VectorwaraqApp, names: SavedNames, mut list: Vec<String>) -> Result<(), String> {
     list.truncate(names.max);
     let active = app.session.active().ok_or("no document open")?;
     let (document, reverts) = (active.uid, active.reverts);
@@ -337,7 +337,7 @@ pub(crate) fn open(app: &mut VectorcraftApp, names: SavedNames, mut list: Vec<St
 
 /// Runs the edits the open saved-names dialogs filed, and answers each dialog with the command's outcome: it
 /// closes when the command took the edits, and stays open with the reason when it refused them.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     let filed: Vec<_> = dialogs.with(|host| {
         host.open_dialogs()
@@ -389,17 +389,17 @@ mod tests {
     }
 
     fn exercise_reverted_draft(is_view: bool) {
-        let path = SavedFile(std::env::temp_dir().join(format!("vc-saved-names-revert-{}-{is_view}.vectorcraft", std::process::id())));
+        let path = SavedFile(std::env::temp_dir().join(format!("vc-saved-names-revert-{}-{is_view}.vectorwaraq", std::process::id())));
         let services = crate::Services {
             read: Some(Box::new(|path: &str| std::fs::read(path).map_err(|e| e.to_string()))),
             write: Some(Box::new(|path: &str, bytes: &[u8]| std::fs::write(path, bytes).map_err(|e| e.to_string()))),
             ..Default::default()
         };
-        let mut app = crate::testing::windowed(VectorcraftApp::new(vectorcraft_engine::Session::new(), services));
-        let add_shape = |app: &mut VectorcraftApp, x| {
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(vectorwaraq_engine::Session::new(), services));
+        let add_shape = |app: &mut VectorwaraqApp, x| {
             app.run("shape.rectangle", json!({"x": x, "y": 10, "width": 20, "height": 20})).unwrap();
         };
-        let names = |app: &mut VectorcraftApp| {
+        let names = |app: &mut VectorwaraqApp| {
             if is_view {
                 let views = &app.session.active().unwrap().doc.views;
                 json!(views.iter().map(|view| &view.name).collect::<Vec<_>>())
@@ -407,7 +407,7 @@ mod tests {
                 app.run("select.savedList", json!({})).unwrap()
             }
         };
-        let open = |app: &mut VectorcraftApp| {
+        let open = |app: &mut VectorwaraqApp| {
             if is_view {
                 crate::dialogs::edit_views::open(app).unwrap();
                 crate::dialogs::edit_views::KIND
@@ -462,7 +462,7 @@ mod tests {
     #[test]
     fn saved_names_edits_stay_with_their_document() {
         for is_view in [false, true] {
-            let mut app = crate::testing::windowed(VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+            let mut app = crate::testing::windowed(VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default()));
             for size in [100, 200] {
                 app.run("file.new", json!({"width": size, "height": size})).unwrap();
                 app.run("shape.rectangle", json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap();
@@ -470,7 +470,7 @@ mod tests {
                     app.run(if is_view { "view.saved.new" } else { "select.save" }, json!({"name": name})).unwrap();
                 }
             }
-            let names = |app: &mut VectorcraftApp| {
+            let names = |app: &mut VectorwaraqApp| {
                 if is_view {
                     let views = &app.session.active().unwrap().doc.views;
                     json!(views.iter().map(|view| &view.name).collect::<Vec<_>>())
@@ -478,7 +478,7 @@ mod tests {
                     app.run("select.savedList", json!({})).unwrap()
                 }
             };
-            let activate = |app: &mut VectorcraftApp, index| app.run("document.activate", json!({"index": index})).unwrap();
+            let activate = |app: &mut VectorwaraqApp, index| app.run("document.activate", json!({"index": index})).unwrap();
             activate(&mut app, 0);
             let kind = if is_view {
                 crate::dialogs::edit_views::open(&mut app).unwrap();

@@ -7,9 +7,9 @@ use std::collections::HashSet;
 
 use serde::de::DeserializeOwned;
 use serde_json::{Map, Value};
-use vectorcraft_doc::text::{AttrRangeError, INLINE_CHAR};
-use vectorcraft_doc::{CharStyle, Document, JustificationOptions, KinsokuSet, Node, NodeKind, ParaStyle, TextObject, TextRun};
-use vectorcraft_geom::Affine;
+use vectorwaraq_doc::text::{AttrRangeError, INLINE_CHAR};
+use vectorwaraq_doc::{CharStyle, Document, JustificationOptions, KinsokuSet, Node, NodeKind, ParaStyle, TextObject, TextRun};
+use vectorwaraq_geom::Affine;
 
 use super::{
     MAX_COORD, MAX_INPUT_RUNS, MAX_INPUT_TEXT, MAX_INPUT_TEXT_TOTAL, admit_paint, decode_name, decode_paint, first_difference, out_err,
@@ -207,7 +207,7 @@ fn decode_transform(v: &Value, at: &str) -> Result<Affine> {
 fn given_transform(n: &Node) -> Option<Affine> {
     match &n.kind {
         NodeKind::Text(t) => Some(t.xf),
-        NodeKind::Image(im) => Some(vectorcraft_doc::image_quad::nearest_affine(n).unwrap_or(im.xf)),
+        NodeKind::Image(im) => Some(vectorwaraq_doc::image_quad::nearest_affine(n).unwrap_or(im.xf)),
         NodeKind::SymbolInstance { xf, .. } => Some(*xf),
         _ => None,
     }
@@ -289,7 +289,7 @@ fn set_text(doc: &Document, t: &mut TextObject, threaded: bool, runs: Option<&Va
             let text = o.get(key).and_then(Value::as_str).ok_or_else(|| out_err(&at, format!("`{key}` must be a string")))?;
             let style_v = o.get("style").unwrap_or(&Value::Null);
             let mut style: CharStyle = strict(style_v, &at, "style")?;
-            known_keys::<vectorcraft_doc::Dash>(style_v, &format!("{at}.style"), "stroke_dash")?;
+            known_keys::<vectorwaraq_doc::Dash>(style_v, &format!("{at}.style"), "stroke_dash")?;
             let inline = match o.get("inline") {
                 None | Some(Value::Null) => None,
                 Some(v) => Some(serde_json::from_value(v.clone()).map_err(|e| out_err(&format!("{at}.inline"), e))?),
@@ -375,7 +375,7 @@ fn set_text(doc: &Document, t: &mut TextObject, threaded: bool, runs: Option<&Va
 /// styles of the old paragraphs there in order, and the last of those past their count; paragraphs
 /// added where there were none take the style of the paragraph before them, or of the next one at
 /// the start. A style copied to a paragraph that was not there loses its list number
-/// ([`vectorcraft_doc::text::ParaList::start`]).
+/// ([`vectorwaraq_doc::text::ParaList::start`]).
 fn moved_para_styles(styles: &[ParaStyle], old: &str, new: &str) -> Vec<ParaStyle> {
     let a: Vec<&str> = old.split('\n').collect();
     let b: Vec<&str> = new.split('\n').collect();
@@ -470,10 +470,10 @@ fn range_err(at: &str, e: &AttrRangeError) -> Error {
 fn para_style(doc: &Document, v: &Value, parent: &str, key: &str) -> Result<ParaStyle> {
     let mut st: ParaStyle = strict(v, parent, key)?;
     let at = format!("{parent}.{key}");
-    known_keys::<vectorcraft_doc::HyphenationOptions>(v, &at, "hyphenation")?;
+    known_keys::<vectorwaraq_doc::HyphenationOptions>(v, &at, "hyphenation")?;
     known_keys::<JustificationOptions>(v, &at, "justification")?;
-    known_keys::<vectorcraft_doc::TabStop>(v, &at, "tabs")?;
-    known_keys::<vectorcraft_doc::text::ParaList>(v, &at, "list")?;
+    known_keys::<vectorwaraq_doc::TabStop>(v, &at, "tabs")?;
+    known_keys::<vectorwaraq_doc::text::ParaList>(v, &at, "list")?;
     let justification = match v.get("justification") {
         None | Some(Value::Null) => None,
         Some(j) => Some(serde_json::from_value::<JustificationOptions>(j.clone()).map_err(|e| out_err(&format!("{at}.justification"), e))?),
@@ -498,7 +498,7 @@ fn check_style(doc: &Document, s: &mut CharStyle, was: Option<&CharStyle>, at: &
     if family.is_empty() || s.font_family.chars().count() > MAX_FAMILY || s.font_family.chars().any(char::is_control) {
         return Err(out_err(&format!("{at}.font_family"), format!("must be 1-{MAX_FAMILY} printable characters")));
     }
-    let paint = |p: &vectorcraft_color::Paint, was: Option<&vectorcraft_color::Paint>, key: &str| {
+    let paint = |p: &vectorwaraq_color::Paint, was: Option<&vectorwaraq_color::Paint>, key: &str| {
         let at = format!("{at}.{key}");
         let v = serde_json::to_value(p).map_err(|e| out_err(&at, e))?;
         admit_paint(doc, decode_paint(&v, &at)?, was, &at)
@@ -514,7 +514,7 @@ fn check_paint_keys(v: &Value, at: &str) -> Result<()> {
     let Some(o) = v.as_object() else { return Ok(()) };
     let known: &[&str] = match o.get("type").and_then(Value::as_str) {
         Some("solid") => &["color", "swatch", "tint"],
-        Some("gradient") => attr_names::<vectorcraft_color::GradientPaint>(),
+        Some("gradient") => attr_names::<vectorwaraq_color::GradientPaint>(),
         Some("pattern") => &["pattern", "xf"],
         _ => &[],
     };

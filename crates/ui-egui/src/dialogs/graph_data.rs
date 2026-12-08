@@ -20,32 +20,32 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use craft::behavior::{CancelReason, EditEvent, NumberCodec};
-use craft::host::{PickRequest, Picked};
-use craft::table::ui::{
+use waraq::behavior::{CancelReason, EditEvent, NumberCodec};
+use waraq::host::{PickRequest, Picked};
+use waraq::table::ui::{
     CellAt, CellDirection, CellEdit, CellGrid, CellSelection, CellSpace, ColumnEdges, GridEdit, GridModel, GridState, LineIndex, Positions,
 };
-use craft::theme::variant::Tone;
-use craft::ui::buttons::Button;
-use craft::ui::choice::Checkbox;
-use craft::ui::contract::{Bind, PaintUi, Politeness, Props as _, Show as _, ShowContainer as _};
-use craft::ui::dialog::{
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::Checkbox;
+use waraq::ui::contract::{Bind, PaintUi, Politeness, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::dialog::{
     DialogId, DialogResult, DialogStack, FieldRefusal, HeldAnswer, HeldOk, StackDialog, dialog_id, serde_fields, set_serde_field,
 };
-use craft::ui::display::Text;
-use craft::ui::layout_components::Row;
-use craft::ui::notices::{Notice, NoticeLayout};
-use craft::ui::patterns::form_dialogs::FormDialog;
-use craft::ui::primitives::TextRun;
-use craft::ui::runtime::env::{Env, Label, Units};
-use craft::ui::runtime::focus::Initial;
-use craft::ui::style::TypeRole;
-use craft::ui::text::{NumberField, TextField};
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::Row;
+use waraq::ui::notices::{Notice, NoticeLayout};
+use waraq::ui::patterns::form_dialogs::FormDialog;
+use waraq::ui::primitives::TextRun;
+use waraq::ui::runtime::env::{Env, Label, Units};
+use waraq::ui::runtime::focus::Initial;
+use waraq::ui::style::TypeRole;
+use waraq::ui::text::{NumberField, TextField};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use vectorcraft_doc::{MAX_GRAPH_CATEGORIES, MAX_GRAPH_SERIES};
+use vectorwaraq_doc::{MAX_GRAPH_CATEGORIES, MAX_GRAPH_SERIES};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::file_asks::{self, Owner};
 
 /// The dialog kind of Graph Data, the key of its dialog on the host.
@@ -59,7 +59,7 @@ const MAX_ROWS: usize = MAX_GRAPH_CATEGORIES + 1;
 const MAX_COLS: usize = MAX_GRAPH_SERIES + 1;
 const MIN_ROWS: usize = 8;
 /// The largest file Import Data reads, 1 MB (1,048,576 bytes), the same as Import Data Sets'.
-const MAX_IMPORT_BYTES: usize = vectorcraft_engine::cmd::MAX_GRAPH_DATA_FILE;
+const MAX_IMPORT_BYTES: usize = vectorwaraq_engine::cmd::MAX_GRAPH_DATA_FILE;
 /// The Cell Style limits (Adjust column width and decimal digits), and what they start at.
 const MAX_DECIMALS: u64 = 10;
 const MAX_WIDTH: u64 = 20;
@@ -69,13 +69,13 @@ const DEFAULT_WIDTH: u64 = 7;
 const ROW_H: f32 = 19.0;
 
 /// Open Graph Data for the selected graph.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     // The query fails without a graph selected, with the engine's own message.
     let v = app.session.execute("graph.setData", &json!({})).map_err(|e| e.to_string())?;
     let st = app.session.active().ok_or("no document open")?;
     let graph = st.selection.objects.iter().find_map(|id| graph_of(&st.doc, *id));
     let scatter = graph
-        .is_some_and(|id| st.doc.node(id).and_then(|n| n.extras().graph.as_deref()).is_some_and(|g| g.kind == vectorcraft_doc::GraphKind::Scatter));
+        .is_some_and(|id| st.doc.node(id).and_then(|n| n.extras().graph.as_deref()).is_some_and(|g| g.kind == vectorwaraq_doc::GraphKind::Scatter));
     let dialog = GraphDataDialog::new(grid_from_data(&v), st.uid, st.reverts, graph.map(|id| id.0), scatter, can_import(app));
     let dialogs = app.dialogs().ok_or("no window to show the dialog in")?;
     dialogs.with(|host| host.open(dialog));
@@ -83,7 +83,7 @@ pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
 }
 
 /// The graph `id` belongs to (itself, or the graph its parts are in).
-fn graph_of(doc: &vectorcraft_doc::Document, id: vectorcraft_doc::NodeId) -> Option<vectorcraft_doc::NodeId> {
+fn graph_of(doc: &vectorwaraq_doc::Document, id: vectorwaraq_doc::NodeId) -> Option<vectorwaraq_doc::NodeId> {
     let mut cur = Some(id);
     while let Some(c) = cur {
         if doc.node(c).is_some_and(|n| n.extras().graph.is_some()) {
@@ -246,25 +246,25 @@ pub(crate) fn grid_from_data(v: &Value) -> Grid {
     grid
 }
 
-/// The sheet as `graph.setData` takes it ([`vectorcraft_engine::cmd::graph_data_from_grid`]),
+/// The sheet as `graph.setData` takes it ([`vectorwaraq_engine::cmd::graph_data_from_grid`]),
 /// which Import Data Sets' `%` columns also use.
 pub(crate) fn data_from_grid(grid: &Grid) -> Value {
-    vectorcraft_engine::cmd::graph_data_from_grid(grid)
+    vectorwaraq_engine::cmd::graph_data_from_grid(grid)
 }
 
-/// Text from a file or the clipboard as cells ([`vectorcraft_engine::cmd::graph_grid_from_text`]).
+/// Text from a file or the clipboard as cells ([`vectorwaraq_engine::cmd::graph_grid_from_text`]).
 pub(crate) fn grid_from_text(text: &str) -> Grid {
-    vectorcraft_engine::cmd::graph_grid_from_text(text)
+    vectorwaraq_engine::cmd::graph_grid_from_text(text)
 }
 
-/// A text file's bytes as text ([`vectorcraft_engine::cmd::graph_data_text`]).
+/// A text file's bytes as text ([`vectorwaraq_engine::cmd::graph_data_text`]).
 pub(crate) fn decode(bytes: &[u8]) -> String {
-    vectorcraft_engine::cmd::graph_data_text(bytes)
+    vectorwaraq_engine::cmd::graph_data_text(bytes)
 }
 
-/// A cell's text ([`vectorcraft_engine::cmd::graph_cell_text`]).
+/// A cell's text ([`vectorwaraq_engine::cmd::graph_cell_text`]).
 fn clean(s: &str) -> String {
-    vectorcraft_engine::cmd::graph_cell_text(s)
+    vectorwaraq_engine::cmd::graph_cell_text(s)
 }
 
 /// Set cell `(r, c)` of the sheet, growing it as needed (within the sheet's size).
@@ -384,7 +384,7 @@ fn commit_entry(sheet: &mut Sheet, state: &mut GridState, entry: &mut Entry, ste
 }
 
 /// Apply: the sheet's data to the graph.
-fn apply(app: &mut VectorcraftApp, sheet: &Sheet, graph: Option<u64>) -> Result<Value, String> {
+fn apply(app: &mut VectorwaraqApp, sheet: &Sheet, graph: Option<u64>) -> Result<Value, String> {
     // The graph the sheet opened on (else the selected one).
     let mut p = data_from_grid(&sheet.grid);
     p["id"] = json!(graph);
@@ -392,19 +392,19 @@ fn apply(app: &mut VectorcraftApp, sheet: &Sheet, graph: Option<u64>) -> Result<
 }
 
 /// The graph's data as sheet cells.
-fn graph_grid(app: &mut VectorcraftApp, graph: Option<u64>) -> Result<Grid, String> {
+fn graph_grid(app: &mut VectorwaraqApp, graph: Option<u64>) -> Result<Grid, String> {
     let v = app.session.execute("graph.setData", &json!({ "id": graph })).map_err(|e| e.to_string())?;
     Ok(grid_from_data(&v))
 }
 
 /// Browser picks carry their contents; native picks need a path reader.
-fn can_import(app: &VectorcraftApp) -> bool {
-    file_asks::can(app, craft::host::PickKind::Open)
+fn can_import(app: &VectorwaraqApp) -> bool {
+    file_asks::can(app, waraq::host::PickKind::Open)
         && (app.files_host().files().browser_saves() || app.services.read_head.is_some() || app.services.read.is_some())
 }
 
 /// Import Data's answer: a tab-separated text file's rows into the sheet that asked for it.
-fn import(app: &mut VectorcraftApp, owner: &Arc<()>, picked: Picked) -> Result<Value, String> {
+fn import(app: &mut VectorwaraqApp, owner: &Arc<()>, picked: Picked) -> Result<Value, String> {
     let Some(dialogs) = app.dialogs() else { return Ok(Value::Null) };
     if !dialogs.with(|host| host.get::<GraphDataDialog>().is_some_and(|d| Arc::ptr_eq(&d.import_owner, owner))) {
         return Ok(Value::Null);
@@ -448,7 +448,7 @@ struct Asks {
 
 /// Runs once per frame after the shell: answers what the open Graph Data window asked (Apply, Import,
 /// Revert) and tells it whether Import can ask for a file.
-pub(crate) fn pump(app: &mut VectorcraftApp, _ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, _ctx: &egui::Context) {
     let Some(dialogs) = app.dialogs() else { return };
     let can = can_import(app);
     let active = app.session.active().map(|doc| (doc.uid, doc.reverts));
@@ -862,54 +862,54 @@ mod tests {
     use std::rc::Rc;
     use std::sync::Arc;
 
-    use craft::host::ScriptedFiles;
+    use waraq::host::ScriptedFiles;
     use egui_kittest::kittest::{NodeT, Queryable};
     use serde_json::json;
 
     use super::*;
 
-    type Harness = egui_kittest::Harness<'static, VectorcraftApp>;
+    type Harness = egui_kittest::Harness<'static, VectorwaraqApp>;
 
     fn g(rows: &[&[&str]]) -> Grid {
         rows.iter().map(|r| r.iter().map(|c| c.to_string()).collect()).collect()
     }
 
-    fn app_with(csv: &str, ty: &str) -> (VectorcraftApp, u64) {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default()));
+    fn app_with(csv: &str, ty: &str) -> (VectorwaraqApp, u64) {
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default()));
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         let id =
             app.run("graph.create", json!({"type": ty, "x": 0, "y": 0, "width": 200, "height": 150, "csv": csv})).unwrap()["id"].as_u64().unwrap();
         (app, id)
     }
 
-    fn data(app: &mut VectorcraftApp, id: u64) -> Value {
+    fn data(app: &mut VectorwaraqApp, id: u64) -> Value {
         app.session.execute("graph.setData", &json!({"id": id})).unwrap()
     }
 
     /// Reads the open window.
-    fn read<R>(app: &VectorcraftApp, f: impl FnOnce(&GraphDataDialog) -> R) -> R {
+    fn read<R>(app: &VectorwaraqApp, f: impl FnOnce(&GraphDataDialog) -> R) -> R {
         app.dialogs().expect("a window").with(|host| f(host.get::<GraphDataDialog>().expect("Graph Data is open")))
     }
 
     /// Edits the open window.
-    fn edit<R>(app: &VectorcraftApp, f: impl FnOnce(&mut GraphDataDialog) -> R) -> R {
+    fn edit<R>(app: &VectorwaraqApp, f: impl FnOnce(&mut GraphDataDialog) -> R) -> R {
         app.dialogs().expect("a window").with(|host| f(host.get_mut::<GraphDataDialog>().expect("Graph Data is open")))
     }
 
-    fn set_field(app: &VectorcraftApp, field: &str, value: Value) -> Result<(), String> {
+    fn set_field(app: &VectorwaraqApp, field: &str, value: Value) -> Result<(), String> {
         let ctx = crate::testing::ui_context();
         app.dialogs().expect("a window").with(|host| host.set_json_field(&ctx, dialog_id(KIND), field, value))
     }
 
     /// OK through the host, then the pump: what Apply does.
-    fn apply_through_host(app: &mut VectorcraftApp) {
+    fn apply_through_host(app: &mut VectorwaraqApp) {
         let ctx = crate::testing::ui_context();
         let closed = app.dialogs().expect("a window").with(|host| host.confirm::<GraphDataDialog>(&ctx));
         assert!(!closed, "Apply leaves the window open");
         pump(app, &ctx);
     }
 
-    fn sheet_with_matching_graphs() -> (VectorcraftApp, u64) {
+    fn sheet_with_matching_graphs() -> (VectorwaraqApp, u64) {
         let (mut app, id) = app_with("1,2\n3,4", "column");
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         let other = app.run("graph.create", json!({"type": "column", "x": 0, "y": 0, "width": 200, "height": 150, "csv": "7,8\n9,10"})).unwrap();
@@ -941,7 +941,7 @@ mod tests {
     fn graph_data_revert_keeps_the_draft_in_the_other_drawing() {
         let (mut app, id) = sheet_with_matching_graphs();
         let draft = read(&app, |dialog| dialog.sheet.grid.clone());
-        let revert = |app: &mut VectorcraftApp| {
+        let revert = |app: &mut VectorwaraqApp| {
             edit(app, |dialog| dialog.actions.push(Action::Revert));
             pump(app, &crate::testing::ui_context());
         };
@@ -954,7 +954,7 @@ mod tests {
         assert_eq!(read(&app, |dialog| dialog.sheet.grid.clone()), expected);
     }
 
-    fn stale_sheet_after_file_revert(test: &str) -> (VectorcraftApp, u64, Value) {
+    fn stale_sheet_after_file_revert(test: &str) -> (VectorwaraqApp, u64, Value) {
         struct SavedFile(std::path::PathBuf);
         impl Drop for SavedFile {
             fn drop(&mut self) {
@@ -965,7 +965,7 @@ mod tests {
         let (mut app, id) = app_with(",Original\nQ1,1", "column");
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        let path = SavedFile(std::env::temp_dir().join(format!("vc-ui-graph-data-revert-{}-{test}.vectorcraft", std::process::id())));
+        let path = SavedFile(std::env::temp_dir().join(format!("vc-ui-graph-data-revert-{}-{test}.vectorwaraq", std::process::id())));
         app.run("file.saveAs", json!({"path": path.0})).unwrap();
         assert!(path.0.is_file());
         let saved = data(&mut app, id);
@@ -1012,10 +1012,10 @@ mod tests {
 
     /// The app with the window drawn each frame as the shell draws it.
     // PLAN: the shell's own frame (hub-w2) replaces `host.run` here, and runs `file_asks::poll` (files-w7) itself.
-    fn harness(app: VectorcraftApp) -> Harness {
+    fn harness(app: VectorwaraqApp) -> Harness {
         let mut fonts = false;
         egui_kittest::Harness::builder().with_size(egui::vec2(1100.0, 900.0)).build_ui_state(
-            move |ui, app: &mut VectorcraftApp| {
+            move |ui, app: &mut VectorwaraqApp| {
                 if !std::mem::replace(&mut fonts, true) {
                     crate::testing::install(ui.ctx());
                     return;
@@ -1350,8 +1350,8 @@ mod tests {
         // Column `c`'s end edge over the cells, on the second data row: a pointer-only part, found by the rect the last
         // pass sensed. It runs down every row shown, past the part of the sheet in view.
         let edge = |h: &Harness, c: usize| {
-            let part = craft::behavior::PartKey::new("column_edge").at(c as u64);
-            let rect = craft::ui::testing::pointer::part_rect_of_node(&h.ctx, grid, part).unwrap_or_else(|| panic!("column {c}'s edge is sensed"));
+            let part = waraq::behavior::PartKey::new("column_edge").at(c as u64);
+            let rect = waraq::ui::testing::pointer::part_rect_of_node(&h.ctx, grid, part).unwrap_or_else(|| panic!("column {c}'s edge is sensed"));
             egui::pos2(rect.center().x, rect.top() + ROW_H * 1.5)
         };
         let button = |pos, pressed| egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: Default::default() };
@@ -1425,7 +1425,7 @@ mod tests {
     /// to what they were, and so do Column Width and the widths columns were given of their own.
     #[test]
     fn a_canceled_cell_style_number_restores_the_decimals_and_the_widths() {
-        use craft::ui::contract::Role;
+        use waraq::ui::contract::Role;
         use egui::{Key, Modifiers};
 
         use crate::tests::panel_harness::Panel;
@@ -1455,7 +1455,7 @@ mod tests {
     /// An outside Column Width replaces a running edit and keeps the columns at the assigned width.
     #[test]
     fn an_outside_column_width_survives_a_running_edit() {
-        use craft::ui::contract::Role;
+        use waraq::ui::contract::Role;
         use egui::{Key, Modifiers};
 
         use crate::tests::panel_harness::Panel;
@@ -1479,7 +1479,7 @@ mod tests {
     /// Outside per-column widths survive invalid Column Width text.
     #[test]
     fn an_outside_per_column_width_survives_a_running_edit() {
-        use craft::ui::contract::Role;
+        use waraq::ui::contract::Role;
         use egui::{Key, Modifiers};
 
         use crate::tests::panel_harness::Panel;

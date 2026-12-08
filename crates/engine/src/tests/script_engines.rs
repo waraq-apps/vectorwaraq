@@ -80,7 +80,7 @@ fn engine_names_and_places_are_checked_before_anything_runs() {
     }
     assert!(names(&mut s).is_empty(), "no failed line made an engine");
     let ok = format!(
-        "// a comment\n/* and\n another */\n#target vectorcraft\n#script \"Named\"\n  #targetengine \"{}\"\nvc.log($.engineName.length);",
+        "// a comment\n/* and\n another */\n#target vectorwaraq\n#script \"Named\"\n  #targetengine \"{}\"\nvc.log($.engineName.length);",
         "b".repeat(64)
     );
     assert_eq!(log(&mut s, &ok), json!([64]));

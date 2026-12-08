@@ -2,26 +2,26 @@
 //! Library, Colors and the mode's count or threshold, then the Advanced settings. Each row writes the setting into
 //! the `params` it is given and reports what the user did, so a host decides when to trace or save.
 
-// PLAN: assumed the `craft` dependency of ui-egui enables the `color-ui` feature (`ColorPopover`, `PickedColor`);
+// PLAN: assumed the `waraq` dependency of ui-egui enables the `color-ui` feature (`ColorPopover`, `PickedColor`);
 // the manifest is outside this set's files.
 use std::ops::RangeInclusive;
 
-use craft::color_ui::ui::{ColorPopover, PickedColor};
-use craft::theme::Srgba;
-use craft::ui::buttons::ToggleButton;
-use craft::ui::choice::{Checkbox, Segmented};
-use craft::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
-use craft::ui::form::{Field, FieldGroup, SliderField, SliderFieldLayout};
-use craft::ui::layout_components::Row;
-use craft::ui::pickers::Select;
-// PLAN: assumed `IconId` is re-exported from `craft::ui::primitives`.
-use craft::behavior::IconId;
+use waraq::color_ui::ui::{ColorPopover, PickedColor};
+use waraq::theme::Srgba;
+use waraq::ui::buttons::ToggleButton;
+use waraq::ui::choice::{Checkbox, Segmented};
+use waraq::ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
+use waraq::ui::form::{Field, FieldGroup, SliderField, SliderFieldLayout};
+use waraq::ui::layout_components::Row;
+use waraq::ui::pickers::Select;
+// PLAN: assumed `IconId` is re-exported from `waraq::ui::primitives`.
+use waraq::behavior::IconId;
 use egui::Ui;
 use serde_json::{Value, json};
-use vectorcraft_engine::cmd::swatchlib::DOCUMENT_SWATCHES;
+use vectorwaraq_engine::cmd::swatchlib::DOCUMENT_SWATCHES;
 
 use super::{MODES, PALETTES, ignore_color, palette_label};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::panels::{SelectionTarget, selection_target, swatches};
 
 /// Where the rows are shown.
@@ -47,13 +47,13 @@ pub(crate) struct RowsData {
 
 impl RowsData {
     /// The lists for the active document.
-    pub(crate) fn of(app: &VectorcraftApp) -> Self {
-        // PLAN: assumed `swatches::library_entries(app: &VectorcraftApp) -> Vec<Entry<String>>` (color-w10).
+    pub(crate) fn of(app: &VectorwaraqApp) -> Self {
+        // PLAN: assumed `swatches::library_entries(app: &VectorwaraqApp) -> Vec<Entry<String>>` (color-w10).
         RowsData { libraries: swatches::library_entries(app), groups: swatch_groups(app), target: None }
     }
 
     /// The lists for the active document, for rows that show the selection's settings.
-    pub(crate) fn of_selection(app: &VectorcraftApp) -> Self {
+    pub(crate) fn of_selection(app: &VectorwaraqApp) -> Self {
         RowsData { target: Some(selection_target(app)), ..Self::of(app) }
     }
 }
@@ -88,7 +88,7 @@ pub(crate) struct Sampler {
 }
 
 /// The names of the active document's colour groups.
-pub(super) fn swatch_groups(app: &VectorcraftApp) -> Vec<String> {
+pub(super) fn swatch_groups(app: &VectorwaraqApp) -> Vec<String> {
     app.session.active().map(|d| d.doc.swatch_groups.iter().map(|g| g.name.clone()).collect()).unwrap_or_default()
 }
 

@@ -1,5 +1,5 @@
 use super::*;
-use vectorcraft_color::Color;
+use vectorwaraq_color::Color;
 
 fn paint_op(f: &mut Filter, op: &str, vals: &[V]) {
     super::paint_op(f, op, vals, &mut Names::default());
@@ -63,7 +63,7 @@ fn a_uniform_or_unreadable_width_profile_stays_a_live_stroke() {
 #[test]
 fn dashes_aligned_to_corners_read_as_aligned_dashes() {
     // The look holds the fitted pattern, which the style's dash array doesn't: the reader takes the
-    // stroke only where VectorCraft's own fitting draws as that look.
+    // stroke only where VectorWaraq's own fitting draws as that look.
     let data = b"/KnownStyle :\n(Stitches) /Name ,\n/ActiveStyle :\n/CompoundFilter :\n(Chain Style Filter) 0 0 /Filter ,\n1 /Visible ,\n\
             /BasicFilter :\n(Stroke Style Filter) 0 0 /Filter ,\n1 /Visible ,\n2 /FillOrStroke ,\n/Dictionary : /NotRecorded ,\n\
             /Dictionary : /NotRecorded ,\n1 /Bool (BSDashAdj) ,\n; (kAIBeautifulStrokesParamsDictKey) ,\n\
@@ -122,7 +122,7 @@ fn a_drop_shadow_reads_its_settings() {
     let p = &shadow.params;
     assert_eq!(
         (shadow.id.as_str(), &p["mode"], &p["color"]),
-        ("stylize.dropShadow", &json!("Screen"), &json!(vectorcraft_color::Color::rgb(0.0, 1.0, 0.0)))
+        ("stylize.dropShadow", &json!("Screen"), &json!(vectorwaraq_color::Color::rgb(0.0, 1.0, 0.0)))
     );
     for (key, want) in [("x", 11.0), ("y", -13.0), ("blur", 34.0), ("opacity", 43.0)] {
         near(p, key, want);
@@ -176,7 +176,7 @@ fn an_inner_glow_reads_its_settings() {
     let p = &glow.params;
     assert_eq!(
         (glow.id.as_str(), &p["mode"], &p["source"], &p["color"]),
-        ("stylize.innerGlow", &json!("Difference"), &json!("center"), &json!(vectorcraft_color::Color::rgb(1.0, 0.0, 0.0)))
+        ("stylize.innerGlow", &json!("Difference"), &json!("center"), &json!(vectorwaraq_color::Color::rgb(1.0, 0.0, 0.0)))
     );
     near(p, "opacity", 41.0);
     near(p, "blur", 13.0);
@@ -522,7 +522,7 @@ fn a_stack_of_fills_with_effects_of_their_own_is_read_as_itself() {
     let [warp] = st.effects.as_slice() else { panic!("{:?}", st.effects) };
     assert_eq!((warp.id.as_str(), &warp.params["bend"], &warp.params["orientation"]), ("warp.arch", &json!(5.0), &json!("horizontal")));
     // A file's warp bends as its style's Bézier net.
-    assert_eq!(warp.params["version"], json!(vectorcraft_doc::live::WARP_NET));
+    assert_eq!(warp.params["version"], json!(vectorwaraq_doc::live::WARP_NET));
     assert_eq!(st.contents_index, None);
 }
 
@@ -1456,7 +1456,7 @@ fn a_style_is_read_as_a_writer_checks_it() {
     let gradient = fill("Bb\n1 (G) 0 0 0 1 1 0 0 1 0 0 1 Bg\n0 BB");
     let stack = compound("Stack Style Filter", std::slice::from_ref(&gradient));
     let data = style(&[stack, blend(1, 0.5)]);
-    let own = Paint::solid(vectorcraft_color::Color::WHITE);
+    let own = Paint::solid(vectorwaraq_color::Color::WHITE);
     let got = read(&data, Some(&own)).unwrap();
     assert_eq!(got.appearance.items.len(), 1);
     assert_eq!(got.appearance.items[0].paint(), &own);
@@ -1464,7 +1464,7 @@ fn a_style_is_read_as_a_writer_checks_it() {
     assert!(got.simple && !got.pathfinder);
     // One parse read on two objects: each takes its own gradient, and the parse is left as it was.
     let parsed = parse(&data, "Odd").unwrap();
-    let black = Paint::solid(vectorcraft_color::Color::BLACK);
+    let black = Paint::solid(vectorwaraq_color::Color::BLACK);
     let first = crate::import::read_parsed_style(&parsed, Some(&own)).unwrap();
     let second = crate::import::read_parsed_style(&parsed, Some(&black)).unwrap();
     assert_eq!((first.appearance.items[0].paint(), second.appearance.items[0].paint()), (&own, &black));
@@ -1510,17 +1510,17 @@ fn art_styles_read_registration_and_named_colors() {
     let st0 = &styles["Reg0"];
     assert!(st0.plain);
     let [StyleItem::Fill(Paint::Solid { swatch, tint, color })] = st0.items.as_slice() else { panic!("{st0:?}") };
-    assert_eq!((swatch.as_deref(), *tint, *color), (Some(vectorcraft_color::swatch::REGISTRATION), 0.0, Color::cmyk(1.0, 1.0, 1.0, 1.0).tinted(0.0)));
+    assert_eq!((swatch.as_deref(), *tint, *color), (Some(vectorwaraq_color::swatch::REGISTRATION), 0.0, Color::cmyk(1.0, 1.0, 1.0, 1.0).tinted(0.0)));
 
     let st100 = &styles["Reg100"];
     assert!(st100.plain);
     let [StyleItem::Fill(Paint::Solid { swatch, tint, color })] = st100.items.as_slice() else { panic!("{st100:?}") };
-    assert_eq!((swatch.as_deref(), *tint, *color), (Some(vectorcraft_color::swatch::REGISTRATION), 1.0, Color::cmyk(1.0, 1.0, 1.0, 1.0)));
+    assert_eq!((swatch.as_deref(), *tint, *color), (Some(vectorwaraq_color::swatch::REGISTRATION), 1.0, Color::cmyk(1.0, 1.0, 1.0, 1.0)));
 
     let st_name = &styles["RegName"];
     assert!(st_name.plain);
     let [StyleItem::Fill(Paint::Solid { swatch, tint, .. })] = st_name.items.as_slice() else { panic!("{st_name:?}") };
-    assert_eq!((swatch.as_deref(), *tint), (Some(vectorcraft_color::swatch::REGISTRATION), 0.0));
+    assert_eq!((swatch.as_deref(), *tint), (Some(vectorwaraq_color::swatch::REGISTRATION), 0.0));
 
     let st_spot = &styles["Shemen"];
     assert!(st_spot.plain);
@@ -1530,7 +1530,7 @@ fn art_styles_read_registration_and_named_colors() {
     let st_stroke = &styles["StrokeReg"];
     assert!(st_stroke.plain);
     let [StyleItem::Stroke { paint: Paint::Solid { swatch, tint, .. }, .. }] = st_stroke.items.as_slice() else { panic!("{st_stroke:?}") };
-    assert_eq!((swatch.as_deref(), *tint), (Some(vectorcraft_color::swatch::REGISTRATION), 0.0));
+    assert_eq!((swatch.as_deref(), *tint), (Some(vectorwaraq_color::swatch::REGISTRATION), 0.0));
 }
 
 /// Only a style that is one paint holds a pattern for type: the same pattern paint in a style that

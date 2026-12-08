@@ -9,7 +9,7 @@ use super::screens::ScreenSize;
 use super::*;
 
 fn b64(v: &Value) -> Vec<u8> {
-    vectorcraft_format::base64_decode(v["dataBase64"].as_str().expect("dataBase64")).unwrap()
+    vectorwaraq_format::base64_decode(v["dataBase64"].as_str().expect("dataBase64")).unwrap()
 }
 
 /// A document of `artboards` 40×30 pt artboards side by side with a 20 pt square on the first.
@@ -34,17 +34,17 @@ fn names(r: &Value) -> Vec<String> {
 }
 
 fn size(png: &[u8]) -> (u32, u32) {
-    craft_image_codecs::decode(png)
+    waraq_image_codecs::decode(png)
         .map(|__cimg| {
             let (__w, __h) = __cimg.dimensions();
             match (__cimg.layout(), __cimg.sample_type()) {
-                (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
-                (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                     image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                 }
                 _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -256,7 +256,7 @@ fn a_saved_document_exports_under_its_file_name() {
     s.execute("file.info", &json!({"title": "Logo: final version"})).unwrap();
     let dir = std::env::temp_dir().join(format!("vc-screens-filename-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    s.execute("document.save", &json!({"path": dir.join("my-logo.vectorcraft").to_string_lossy()})).unwrap();
+    s.execute("document.save", &json!({"path": dir.join("my-logo.vectorwaraq").to_string_lossy()})).unwrap();
     for (p, name) in [
         (json!({"name": "<filename>__<name>", "formats": [{"format": "png"}]}), "my-logo__Artboard 1.png"),
         (json!({"fullDocument": true, "formats": [{"format": "png"}]}), "my-logo.png"),
@@ -443,17 +443,17 @@ fn rich_black_reaches_the_files() {
     s.execute("shape.rectangle", &json!({"x": 0, "y": 0, "width": 40, "height": 30})).unwrap();
     let p = json!({"formats": [{"format": "png"}]});
     let px = |r: &Value| {
-        craft_image_codecs::decode(&files(r)[0].1)
+        waraq_image_codecs::decode(&files(r)[0].1)
             .map(|__cimg| {
                 let (__w, __h) = __cimg.dimensions();
                 match (__cimg.layout(), __cimg.sample_type()) {
-                    (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
-                    (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
-                    (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
                     _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -582,7 +582,7 @@ fn full_document_gives_one_file_per_format() {
     let f = files(&r);
     let title = super::file_stem(&s.doc().unwrap().doc.title);
     assert_eq!(names(&r), [format!("x-{title}.pdf"), format!("x-{title}@2x.png"), format!("x-{title}.svg")]);
-    assert_eq!(vectorcraft_pdf::import(&f[0].1).unwrap().artboards.len(), 3, "one page per artboard, whatever the range");
+    assert_eq!(vectorwaraq_pdf::import(&f[0].1).unwrap().artboards.len(), 3, "one page per artboard, whatever the range");
     // The bounds of the art: the square and its 1 pt stroke.
     assert_eq!(size(&f[1].1), (42, 42));
     // Nothing visible: nothing to export but the PDF.
@@ -651,7 +651,7 @@ fn pdf_rows_warn_about_art_short_of_the_bleed_on_artboard_pages_only() {
 }
 
 /// Each `[x0 y0 x1 y1]` that follows `key` in a PDF's bytes, in the order the file has them, read
-/// as text without VectorCraft's PDF reader (PDF 32000-1:2008, 14.11.2, Page Boundaries).
+/// as text without VectorWaraq's PDF reader (PDF 32000-1:2008, 14.11.2, Page Boundaries).
 fn raw_boxes(pdf: &[u8], key: &str) -> Vec<[f64; 4]> {
     let text = String::from_utf8_lossy(pdf);
     text.match_indices(key)
@@ -761,17 +761,17 @@ fn png_8_rows_write_indexed_colour() {
 fn a_second_file_with_a_taken_name_is_numbered() {
     let mut s = session(1);
     let px = |png: &[u8]| {
-        craft_image_codecs::decode(png)
+        waraq_image_codecs::decode(png)
             .map(|__cimg| {
                 let (__w, __h) = __cimg.dimensions();
                 match (__cimg.layout(), __cimg.sample_type()) {
-                    (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
-                    (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
-                    (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
                     _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -1066,17 +1066,17 @@ fn kept_settings_leave_out_a_folder_outside_the_read_root() {
 fn format_settings_apply_to_their_rows_and_rows_win() {
     let mut s = session(1);
     let px = |png: &[u8]| {
-        craft_image_codecs::decode(png)
+        waraq_image_codecs::decode(png)
             .map(|__cimg| {
                 let (__w, __h) = __cimg.dimensions();
                 match (__cimg.layout(), __cimg.sample_type()) {
-                    (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageLuma8(image::GrayImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
-                    (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageLumaA8(image::GrayAlphaImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
-                    (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8) => {
+                    (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8) => {
                         image::DynamicImage::ImageRgb8(image::RgbImage::from_raw(__w, __h, __cimg.into_data()).unwrap())
                     }
                     _ => image::DynamicImage::ImageRgba8(image::RgbaImage::from_raw(__w, __h, __cimg.to_rgba8()).unwrap()),
@@ -1153,7 +1153,7 @@ fn zip_downloads_round_trip() {
     for ((name, zipped), (_, returned)) in entries.iter().zip(&plain) {
         if name.ends_with(".pdf") {
             // A PDF carries the time it was written.
-            assert_eq!(vectorcraft_pdf::import(zipped).unwrap().artboards.len(), 1, "{name}");
+            assert_eq!(vectorwaraq_pdf::import(zipped).unwrap().artboards.len(), 1, "{name}");
         } else {
             assert_eq!(zipped, returned, "{name}");
         }
@@ -1250,15 +1250,15 @@ fn a_cancel_after_the_last_file_returns_nothing() {
     let rows = json!([{"format": "svg"}, {"format": "svg"}]);
     for p in [json!({ "formats": rows }), json!({ "formats": rows, "zip": true }), json!({ "formats": rows, "zip": true, "folder": folder })] {
         let prepared = s.prepare_screen_export("document.exportForScreens", &p).unwrap();
-        let token = vectorcraft_doc::cancel::CancelToken::new();
+        let token = vectorwaraq_doc::cancel::CancelToken::new();
         let on_last = token.clone();
-        let sink: vectorcraft_doc::cancel::ProgressSink = std::rc::Rc::new(move |done, total, _| {
+        let sink: vectorwaraq_doc::cancel::ProgressSink = std::rc::Rc::new(move |done, total, _| {
             if done + 1 == total {
                 on_last.cancel();
             }
         });
         let mut written = vec![];
-        let r = vectorcraft_doc::cancel::scope(&token, Some(sink), || {
+        let r = vectorwaraq_doc::cancel::scope(&token, Some(sink), || {
             prepared.write(&mut |path: &str, _: &[u8]| {
                 written.push(path.to_string());
                 Ok(())
@@ -1281,15 +1281,15 @@ fn a_cancel_after_the_last_file_keeps_a_finished_folder_export() {
     let folder = dir.to_string_lossy().replace(std::path::MAIN_SEPARATOR, "/");
     let p = json!({ "formats": [{"format": "svg"}, {"format": "svg"}], "folder": folder });
     let prepared = s.prepare_screen_export("document.exportForScreens", &p).unwrap();
-    let token = vectorcraft_doc::cancel::CancelToken::new();
+    let token = vectorwaraq_doc::cancel::CancelToken::new();
     let on_last = token.clone();
-    let sink: vectorcraft_doc::cancel::ProgressSink = std::rc::Rc::new(move |done, total, _| {
+    let sink: vectorwaraq_doc::cancel::ProgressSink = std::rc::Rc::new(move |done, total, _| {
         if done + 1 == total {
             on_last.cancel();
         }
     });
     let mut written = vec![];
-    let r = vectorcraft_doc::cancel::scope(&token, Some(sink), || {
+    let r = vectorwaraq_doc::cancel::scope(&token, Some(sink), || {
         prepared.write(&mut |path: &str, _: &[u8]| {
             written.push(path.to_string());
             Ok(())
@@ -1348,11 +1348,11 @@ fn the_document_remembers_its_export_settings() {
     assert!(s.execute("document.exportForScreens", &json!({"range": "9"})).is_err());
     assert_eq!(s.execute("document.exportSettings", &json!({})).unwrap()["settings"], json!({"range": "1"}));
     // Saved with the document (native round trip); older files have none.
-    let doc = vectorcraft_format::load(&vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap();
+    let doc = vectorwaraq_format::load(&vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap();
     assert_eq!(doc.export_settings, s.doc().unwrap().doc.export_settings);
-    let plain = String::from_utf8(vectorcraft_format::save(&vectorcraft_doc::Document::new(5.0, 5.0), false)).unwrap();
+    let plain = String::from_utf8(vectorwaraq_format::save(&vectorwaraq_doc::Document::new(5.0, 5.0), false)).unwrap();
     assert!(!plain.contains("export_settings") && !plain.contains("exportSettings"), "not written when empty");
-    assert!(vectorcraft_format::load(plain.as_bytes()).unwrap().export_settings.is_empty());
+    assert!(vectorwaraq_format::load(plain.as_bytes()).unwrap().export_settings.is_empty());
 }
 
 /// Export PDFs As › Single file: with several artboards, a PDF row writes them as the pages of one
@@ -1368,7 +1368,7 @@ fn single_file_pdfs_hold_every_chosen_artboard() {
     let pdf: Vec<&(String, Vec<u8>)> = got.iter().filter(|(n, _)| n.ends_with(".pdf")).collect();
     assert_eq!(pdf.len(), 1, "{:?}", names(&r));
     assert_eq!(pdf[0].0, format!("{title}.pdf"));
-    assert_eq!(vectorcraft_pdf::import(&pdf[0].1).unwrap().artboards.len(), 2, "one page per artboard");
+    assert_eq!(vectorwaraq_pdf::import(&pdf[0].1).unwrap().artboards.len(), 2, "one page per artboard");
     assert_eq!(got.iter().filter(|(n, _)| n.ends_with(".png")).count(), 2);
     let r = export(&mut s, json!({"range": "2", "pdfs": "single", "formats": [{"format": "pdf"}]}));
     assert_eq!(names(&r), ["Artboard-2.pdf"]);
@@ -1401,7 +1401,7 @@ fn single_file_pdfs_are_refused_for_assets_layers_and_each_object() {
         let r = export(&mut s, p.clone());
         assert_eq!(names(&r).len(), 2, "a PDF each: {:?} ({source})", names(&r));
         for (name, bytes) in files(&r) {
-            assert_eq!(vectorcraft_pdf::import(&bytes).unwrap().artboards.len(), 1, "{name}");
+            assert_eq!(vectorwaraq_pdf::import(&bytes).unwrap().artboards.len(), 1, "{name}");
         }
         p["pdfs"] = json!("single");
         let e = s.execute("document.exportForScreens", &p).unwrap_err().to_string();
@@ -1441,7 +1441,7 @@ fn a_row_option_only_another_format_reads_gets_a_note() {
     let p = json!({"formats": [
         {"format": "png", "scale": "2x", "suffix": "@2x", "folder": "x", "includeArtboardFill": false, "artboard": 0, "useArtboards": true},
         {"format": "pdf", "marks": {"trim": true}, "preset": "High Quality Print"},
-        {"format": "vectorcraft", "compress": true, "range": "1"},
+        {"format": "vectorwaraq", "compress": true, "range": "1"},
     ]});
     let r = export(&mut s, p);
     assert!(unused(&r).is_empty(), "{r}");
@@ -1466,7 +1466,7 @@ fn a_row_option_only_another_format_reads_gets_a_note() {
     let r = export(&mut s, json!({"formats": rows, "settings": {"ai": {"editingData": false}}}));
     assert_eq!(unused(&r), ["`settings.ai.editingData` was not used: legacy .ai (version 7) files don't read it"], "{r}");
     // An export writes one file per row and item: a native row doesn't read `separateArtboards`.
-    let r = export(&mut s, json!({"formats": [{"format": "vectorcraft", "separateArtboards": true}]}));
+    let r = export(&mut s, json!({"formats": [{"format": "vectorwaraq", "separateArtboards": true}]}));
     assert_eq!(unused(&r), ["`formats[0].separateArtboards` was not used: VectorWaraq files don't read it"], "{r}");
 }
 
@@ -1513,12 +1513,12 @@ fn each_piece_writes_its_own_native_document() {
     for (id, name) in ids.iter().zip(["Square", "Circle"]) {
         assets.push(s.execute("assets.add", &json!({"ids": [id], "name": name})).unwrap()["assets"][0].as_u64().unwrap());
     }
-    let r = export(&mut s, json!({"assets": assets, "formats": [{"format": "vectorcraft"}, {"format": "eps"}]}));
+    let r = export(&mut s, json!({"assets": assets, "formats": [{"format": "vectorwaraq"}, {"format": "eps"}]}));
     let written = files(&r);
     assert_eq!(written.len(), 4, "{r}");
     for (name, bytes) in written {
-        let native = if name.ends_with(".eps") { vectorcraft_eps::native(&bytes).expect("native document") } else { bytes };
-        let doc = vectorcraft_format::load(&native).unwrap();
+        let native = if name.ends_with(".eps") { vectorwaraq_eps::native(&bytes).expect("native document") } else { bytes };
+        let doc = vectorwaraq_format::load(&native).unwrap();
         let board = doc.artboards[0].name.clone();
         assert!(name.contains(&board), "{name} holds the artboard {board}");
     }
@@ -1539,12 +1539,12 @@ fn include_bleed_native_files_hold_the_bleed_once() {
     let [(media, bleed, ..)] = page_sizes(pdf)[..] else { panic!("one page") };
     let reopened = |name: &str, bytes: &[u8]| -> (Session, Vec<PageSizes>) {
         let mut t = Session::new();
-        t.execute("document.open", &json!({"name": name, "dataBase64": vectorcraft_format::base64_encode(bytes)})).unwrap();
+        t.execute("document.open", &json!({"name": name, "dataBase64": vectorwaraq_format::base64_encode(bytes)})).unwrap();
         let r = t.execute("document.exportPdf", &json!({"bleed": {"useDocument": true}, "preserveEditing": false})).unwrap();
         let pages = page_sizes(&b64(&r));
         (t, pages)
     };
-    for format in ["vectorcraft", "ai", "eps"] {
+    for format in ["vectorwaraq", "ai", "eps"] {
         let r = export(&mut s, json!({"includeBleed": true, "artboard": 0, "formats": [{"format": format}]}));
         let [(name, bytes)] = &files(&r)[..] else { panic!("one {format} file: {r}") };
         let (t, pages) = reopened(name, bytes);
@@ -1554,7 +1554,7 @@ fn include_bleed_native_files_hold_the_bleed_once() {
         assert_eq!(t.doc().unwrap().doc.setup.bleed, [0.0; 4], "{format}: no second bleed");
     }
     // Full Document: the art's bounds, with the document's bleed around them.
-    let r = export(&mut s, json!({"includeBleed": true, "fullDocument": true, "formats": [{"format": "vectorcraft"}]}));
+    let r = export(&mut s, json!({"includeBleed": true, "fullDocument": true, "formats": [{"format": "vectorwaraq"}]}));
     let [(name, bytes)] = &files(&r)[..] else { panic!("one file: {r}") };
     let (t, _) = reopened(name, bytes);
     assert_eq!(t.doc().unwrap().doc.setup.bleed, [9.0; 4]);

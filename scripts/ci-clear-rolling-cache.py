@@ -39,7 +39,7 @@ REF = 'refs/heads/main'
 # the job is skipped, GitHub lists it as `gate / build (${{ matrix.os }})`.
 WARM_JOB = re.compile(r'^gate / build \((?!\$\{\{)')
 SPLIT_WARM_JOB = re.compile(r'^gate / cache warm \d+/\d+ \(')
-# The jobs the gate's legs need (craft-common-actions .github/workflows/gate.yml): when one of
+# The jobs the gate's legs need (waraq-common-actions .github/workflows/gate.yml): when one of
 # them fails or is canceled, the legs are skipped and no warm leg is listed. With `warm-split` the
 # saving leg also needs every `cache warm <k>/<N>` leg.
 NEEDED_JOBS = re.compile(r'^gate / (select legs$|build \(|cache warm \d+/\d+ \()')
@@ -50,7 +50,7 @@ SELECT_JOB = 'gate / select legs'
 # finished in an earlier attempt.
 RERUN_GRACE_SECONDS = 5 * 60
 ROLLING = '-gate-crates-'
-# The gate-setup action's post step, which saves the dependency cache (craft-common-actions
+# The gate-setup action's post step, which saves the dependency cache (waraq-common-actions
 # actions/gate-setup, under the gate's `Setup` step).
 SAVE_STEP = 'Post Setup'
 POLL_SECONDS = 20
@@ -64,7 +64,7 @@ GIVE_UP_SECONDS = 160 * 60
 # this deadline or GIVE_UP_SECONDS expires when split builds or runner waits take too long.
 START_SECONDS = 180 * 60
 STOPPED = ('failure', 'cancelled', 'timed_out')
-# Steps with continue-on-error in craft-common-actions .github/workflows/gate.yml.
+# Steps with continue-on-error in waraq-common-actions .github/workflows/gate.yml.
 TOLERATED_FAILURES = ('Trim the cache entry to this build',)
 NO_SAVE = 'the build leg failed or was canceled and saves no entry; nothing deleted. Re-running the failed jobs runs this job again with the leg'
 SAVE_LOST = 'the build leg did not finish its save after the old rolling entries were deleted; the next run starts cold'

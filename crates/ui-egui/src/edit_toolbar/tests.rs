@@ -1,5 +1,5 @@
 use egui::{Event, PointerButton, Pos2, RawInput, Rect, pos2, vec2};
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::*;
 
@@ -13,18 +13,18 @@ const ADD: &str = "Add Tool…";
 /// What a frame drew, by access name: (name, bounds).
 type Nodes = Vec<(String, Rect)>;
 
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 300, "height": 300})).unwrap();
     app
 }
 
-fn slots(app: &VectorcraftApp) -> Vec<Vec<&'static str>> {
+fn slots(app: &VectorwaraqApp) -> Vec<Vec<&'static str>> {
     crate::toolbar::slots(app).into_iter().map(|(_, s)| s).collect()
 }
 
 /// The slot holding `tool`.
-fn slot_of(app: &VectorcraftApp, tool: &str) -> Option<usize> {
+fn slot_of(app: &VectorwaraqApp, tool: &str) -> Option<usize> {
     slots(app).iter().position(|s| s.contains(&tool))
 }
 
@@ -35,7 +35,7 @@ fn ctx() -> egui::Context {
 }
 
 /// One whole app frame at `time`; returns the named nodes it drew.
-fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64, events: Vec<Event>) -> Nodes {
+fn frame(app: &mut VectorwaraqApp, ctx: &egui::Context, time: f64, events: Vec<Event>) -> Nodes {
     let input = RawInput { time: Some(time), events, screen_rect: Some(Rect::from_min_size(Pos2::ZERO, SCREEN)), ..Default::default() };
     let out = crate::testing::app_frame(app, ctx, input);
     let nodes = out.platform_output.accesskit_update.map(|u| u.nodes).unwrap_or_default();
@@ -49,7 +49,7 @@ fn frame(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64, events: Vec<E
 }
 
 /// Two frames, so a drawer or menu opened by the first has its size and is drawn.
-fn settle(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64) -> Nodes {
+fn settle(app: &mut VectorwaraqApp, ctx: &egui::Context, time: f64) -> Nodes {
     frame(app, ctx, time, vec![]);
     frame(app, ctx, time + 0.05, vec![])
 }
@@ -85,14 +85,14 @@ fn button(pos: Pos2, pressed: bool) -> Event {
     Event::PointerButton { pos, button: PointerButton::Primary, pressed, modifiers: Default::default() }
 }
 
-fn click(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64, at: Pos2) -> Nodes {
+fn click(app: &mut VectorwaraqApp, ctx: &egui::Context, time: f64, at: Pos2) -> Nodes {
     frame(app, ctx, time, vec![Event::PointerMoved(at), button(at, true)]);
     frame(app, ctx, time + 0.05, vec![button(at, false)]);
     settle(app, ctx, time + 0.1)
 }
 
 /// A press at `from` dragged to `to` in steps, one frame each, then released there.
-fn drag(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64, from: Pos2, to: Pos2) -> Nodes {
+fn drag(app: &mut VectorwaraqApp, ctx: &egui::Context, time: f64, from: Pos2, to: Pos2) -> Nodes {
     frame(app, ctx, time, vec![Event::PointerMoved(from), button(from, true)]);
     for k in 1..=6 {
         frame(app, ctx, time + 0.05 * f64::from(k), vec![Event::PointerMoved(from + (to - from) * (k as f32 / 6.0))]);
@@ -102,7 +102,7 @@ fn drag(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64, from: Pos2, to
 }
 
 /// The tools of the toolbar made with New Toolbar called `name`.
-fn held(app: &VectorcraftApp, name: &str) -> Vec<Vec<String>> {
+fn held(app: &VectorwaraqApp, name: &str) -> Vec<Vec<String>> {
     crate::custom_toolbars::find(&app.ui, name).unwrap().slots.clone()
 }
 
@@ -111,7 +111,7 @@ fn held(app: &VectorcraftApp, name: &str) -> Vec<Vec<String>> {
 #[test]
 fn the_drawer_frames_every_flyout_group_once() {
     let listed: Vec<&str> = groups().iter().flat_map(|(_, gs)| gs.iter().flat_map(|g| g.iter().map(|t| t.id))).collect();
-    let all: Vec<&str> = vectorcraft_tools::catalog::all_tools().map(|t| t.id).collect();
+    let all: Vec<&str> = vectorwaraq_tools::catalog::all_tools().map(|t| t.id).collect();
     assert_eq!(listed.len(), all.len());
     assert!(all.iter().all(|id| listed.contains(id)));
     let under = |id: &str| groups().iter().find(|(_, gs)| gs.iter().any(|g| g.iter().any(|t| t.id == id))).map(|(c, _)| *c);
@@ -164,7 +164,7 @@ fn the_drawer_labels_its_show_toggles() {
 fn every_tool_is_listed_once_under_a_heading() {
     let s = sections();
     let listed: Vec<&str> = s.iter().flat_map(|(_, tools)| tools.iter().map(|t| t.id)).collect();
-    let all: Vec<&str> = vectorcraft_tools::catalog::all_tools().map(|t| t.id).collect();
+    let all: Vec<&str> = vectorwaraq_tools::catalog::all_tools().map(|t| t.id).collect();
     assert_eq!(listed.len(), all.len());
     assert!(all.iter().all(|id| listed.contains(id)));
     let heads: Vec<&str> = s.iter().map(|(c, _)| *c).collect();
@@ -178,7 +178,7 @@ fn every_tool_is_listed_once_under_a_heading() {
 #[test]
 fn a_saved_toolbar_without_enclosing_lasso_keeps_its_layout() {
     let mut app = app();
-    let id = vectorcraft_tools::addons::enclosing_lasso::ID;
+    let id = vectorwaraq_tools::addons::enclosing_lasso::ID;
     let saved = ToolbarCategory { name: Some("Select".into()), slots: vec![["lasso", "magicWand"].iter().map(|t| t.to_string()).collect()] };
     app.ui.toolbar_edits = ToolbarEdits { basic: Some(vec![saved]), advanced: None };
     app.ui = std::mem::take(&mut app.ui).sanitized();
@@ -195,8 +195,8 @@ fn a_saved_toolbar_without_enclosing_lasso_keeps_its_layout() {
 #[test]
 fn polygonal_lasso_is_in_the_lasso_flyout() {
     let mut app = app();
-    let id = vectorcraft_tools::addons::polygonal_lasso::ID;
-    let enclosing = vectorcraft_tools::addons::enclosing_lasso::ID;
+    let id = vectorwaraq_tools::addons::polygonal_lasso::ID;
+    let enclosing = vectorwaraq_tools::addons::enclosing_lasso::ID;
     for advanced in [false, true] {
         if advanced {
             app.run("window.toolbarAdvanced", json!({})).unwrap();
@@ -216,7 +216,7 @@ fn polygonal_lasso_is_in_the_lasso_flyout() {
     let rows: Vec<_> = rows.as_array().unwrap().iter().filter(|r| r["id"] == format!("tool:{id}")).collect();
     assert_eq!(rows.len(), 1, "listed once in Keyboard Shortcuts");
     assert_eq!((&rows[0]["group"], &rows[0]["shortcut"]), (&json!("Tools"), &Value::Null));
-    let info = vectorcraft_tools::tool_info(id).expect("catalogued");
+    let info = vectorwaraq_tools::tool_info(id).expect("catalogued");
     assert_eq!((info.label, info.shortcut), ("Polygonal Lasso Tool", None));
     assert_eq!(crate::toolbar::tip(&ctx, info), "Polygonal Lasso Tool");
     app.run("tool.select", json!({"tool": id})).unwrap();
@@ -238,8 +238,8 @@ fn polygonal_lasso_is_in_the_lasso_flyout() {
 /// it, and a toolbar that already had it in a slot of its own keeps it there, once.
 #[test]
 fn a_saved_toolbar_without_polygonal_lasso_keeps_its_layout() {
-    let id = vectorcraft_tools::addons::polygonal_lasso::ID;
-    let enclosing = vectorcraft_tools::addons::enclosing_lasso::ID;
+    let id = vectorwaraq_tools::addons::polygonal_lasso::ID;
+    let enclosing = vectorwaraq_tools::addons::enclosing_lasso::ID;
     let category = |slots: &[&[&str]]| ToolbarCategory {
         name: Some("Select".into()),
         slots: slots.iter().map(|s| s.iter().map(|t| t.to_string()).collect()).collect(),
@@ -269,16 +269,16 @@ fn a_saved_toolbar_without_polygonal_lasso_keeps_its_layout() {
 /// Lasso, in both toolbars, and shows it again after Reset Toolbar puts it back.
 #[test]
 fn a_torn_off_lasso_group_shows_polygonal_lasso() {
-    let id = vectorcraft_tools::addons::polygonal_lasso::ID;
-    let enclosing = vectorcraft_tools::addons::enclosing_lasso::ID;
+    let id = vectorwaraq_tools::addons::polygonal_lasso::ID;
+    let enclosing = vectorwaraq_tools::addons::enclosing_lasso::ID;
     for advanced in [false, true] {
         let mut app = app();
         if advanced {
             app.run("window.toolbarAdvanced", json!({})).unwrap();
         }
         app.run("window.floatTools", json!({"tool": "lasso", "floating": true})).unwrap();
-        let lasso = |app: &VectorcraftApp| crate::toolbar::strips(app, None).into_iter().find(|g| g.first() == Some(&"lasso"));
-        let after_lasso = |app: &VectorcraftApp| lasso(app).and_then(|g| g.get(1..3).map(|s| s.to_vec()));
+        let lasso = |app: &VectorwaraqApp| crate::toolbar::strips(app, None).into_iter().find(|g| g.first() == Some(&"lasso"));
+        let after_lasso = |app: &VectorwaraqApp| lasso(app).and_then(|g| g.get(1..3).map(|s| s.to_vec()));
         assert_eq!(after_lasso(&app), Some(vec![enclosing, id]), "advanced: {advanced}");
         app.run("toolbar.removeTool", json!({"tool": id})).unwrap();
         assert!(lasso(&app).is_some_and(|g| !g.contains(&id)), "advanced: {advanced}");
@@ -293,7 +293,7 @@ fn a_torn_off_lasso_group_shows_polygonal_lasso() {
 #[test]
 fn smart_pen_is_in_the_pen_flyout() {
     let mut app = app();
-    let id = vectorcraft_tools::addons::smart_pen::ID;
+    let id = vectorwaraq_tools::addons::smart_pen::ID;
     for advanced in [false, true] {
         if advanced {
             app.run("window.toolbarAdvanced", json!({})).unwrap();
@@ -313,7 +313,7 @@ fn smart_pen_is_in_the_pen_flyout() {
     let rows: Vec<_> = rows.as_array().unwrap().iter().filter(|r| r["id"] == format!("tool:{id}")).collect();
     assert_eq!(rows.len(), 1, "listed once in Keyboard Shortcuts");
     assert_eq!((&rows[0]["group"], &rows[0]["shortcut"]), (&json!("Tools"), &Value::Null));
-    let info = vectorcraft_tools::tool_info(id).expect("catalogued");
+    let info = vectorwaraq_tools::tool_info(id).expect("catalogued");
     assert_eq!((info.label, info.shortcut), ("Smart Pen Tool", None));
     assert_eq!(crate::toolbar::tip(&ctx, info), "Smart Pen Tool");
     app.run("tool.select", json!({"tool": id})).unwrap();
@@ -335,7 +335,7 @@ fn smart_pen_is_in_the_pen_flyout() {
 /// and a toolbar that already had it in a slot of its own keeps it there, once.
 #[test]
 fn a_saved_toolbar_without_smart_pen_keeps_its_layout() {
-    let id = vectorcraft_tools::addons::smart_pen::ID;
+    let id = vectorwaraq_tools::addons::smart_pen::ID;
     let category = |slots: &[&[&str]]| ToolbarCategory {
         name: Some("Draw".into()),
         slots: slots.iter().map(|s| s.iter().map(|t| t.to_string()).collect()).collect(),
@@ -365,14 +365,14 @@ fn a_saved_toolbar_without_smart_pen_keeps_its_layout() {
 /// shows it again after Reset Toolbar puts it back.
 #[test]
 fn a_torn_off_pen_group_shows_smart_pen() {
-    let id = vectorcraft_tools::addons::smart_pen::ID;
+    let id = vectorwaraq_tools::addons::smart_pen::ID;
     for advanced in [false, true] {
         let mut app = app();
         if advanced {
             app.run("window.toolbarAdvanced", json!({})).unwrap();
         }
         app.run("window.floatTools", json!({"tool": "pen", "floating": true})).unwrap();
-        let pen = |app: &VectorcraftApp| crate::toolbar::strips(app, None).into_iter().find(|g| g.first() == Some(&"pen"));
+        let pen = |app: &VectorwaraqApp| crate::toolbar::strips(app, None).into_iter().find(|g| g.first() == Some(&"pen"));
         assert_eq!(pen(&app).and_then(|g| g.last().copied()), Some(id), "advanced: {advanced}");
         app.run("toolbar.removeTool", json!({"tool": id})).unwrap();
         assert!(pen(&app).is_some_and(|g| !g.contains(&id)), "advanced: {advanced}");
@@ -547,7 +547,7 @@ fn the_add_tool_menu_fills_a_new_toolbar_without_a_drag() {
         named(nodes, name).into_iter().filter(|r| menu.contains(r.center())).collect()
     };
     // The menu at `time`, opened with a click on the + button unless it is open.
-    let open = |app: &mut VectorcraftApp, time: f64| -> Nodes {
+    let open = |app: &mut VectorwaraqApp, time: f64| -> Nodes {
         let nodes = settle(app, &ctx, time);
         if !named(&nodes, "Select:").is_empty() {
             return nodes;
@@ -625,7 +625,7 @@ fn basic_or_advanced_takes_the_drawer_to_the_tools_panel() {
 #[test]
 fn a_saved_toolbar_without_trim_at_crossings_keeps_its_layout() {
     let mut app = app();
-    let trim = vectorcraft_tools::addons::trim::ID;
+    let trim = vectorwaraq_tools::addons::trim::ID;
     let saved = ToolbarCategory { name: Some("Draw".into()), slots: vec![["eraser", "scissors", "knife"].iter().map(|id| id.to_string()).collect()] };
     app.ui.toolbar_edits = ToolbarEdits { basic: Some(vec![saved]), advanced: None };
     app.ui = std::mem::take(&mut app.ui).sanitized();
@@ -643,9 +643,9 @@ fn a_saved_toolbar_without_trim_at_crossings_keeps_its_layout() {
 #[test]
 fn addon_tools_are_in_the_drawer_not_the_toolbars() {
     let mut app = app();
-    let contour = vectorcraft_tools::addons::contour::ID;
-    let box3d = vectorcraft_tools::addons::box3d::ID;
-    let addon: Vec<&str> = vectorcraft_tools::addons::GROUPS.iter().flat_map(|g| g.iter().map(|t| t.id)).collect();
+    let contour = vectorwaraq_tools::addons::contour::ID;
+    let box3d = vectorwaraq_tools::addons::box3d::ID;
+    let addon: Vec<&str> = vectorwaraq_tools::addons::GROUPS.iter().flat_map(|g| g.iter().map(|t| t.id)).collect();
     assert_eq!(
         addon,
         [
@@ -680,12 +680,12 @@ fn addon_tools_are_in_the_drawer_not_the_toolbars() {
 }
 
 /// The command buttons of the toolbar made with New Toolbar called Mine.
-fn mine_commands(app: &VectorcraftApp) -> Vec<String> {
+fn mine_commands(app: &VectorwaraqApp) -> Vec<String> {
     crate::custom_toolbars::find(&app.ui, "Mine").unwrap().commands.clone()
 }
 
 /// `f` run with `app` and a `Ui` of one frame of `ctx` as the hosts run it ([`crate::testing::part_frame`]).
-fn in_pass<T>(app: &mut VectorcraftApp, ctx: &egui::Context, f: impl FnOnce(&mut VectorcraftApp, &egui::Ui) -> T) -> T {
+fn in_pass<T>(app: &mut VectorwaraqApp, ctx: &egui::Context, f: impl FnOnce(&mut VectorwaraqApp, &egui::Ui) -> T) -> T {
     let mut f = Some(f);
     let mut got = None;
     let _ = crate::testing::part_frame(app, ctx, RawInput::default(), |app, ui| {
@@ -735,7 +735,7 @@ fn command_buttons_are_added_moved_and_removed_by_their_commands() {
 }
 
 /// What a frame drew inside the toolbar called Mine, by access name: (name, bounds, dimmed).
-fn on_mine(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64) -> Vec<(String, Rect, bool)> {
+fn on_mine(app: &mut VectorwaraqApp, ctx: &egui::Context, time: f64) -> Vec<(String, Rect, bool)> {
     frame(app, ctx, time, vec![]);
     let input = RawInput { time: Some(time + 0.05), screen_rect: Some(Rect::from_min_size(Pos2::ZERO, SCREEN)), ..Default::default() };
     let out = crate::testing::app_frame(app, ctx, input);
@@ -757,7 +757,7 @@ fn on_mine(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64) -> Vec<(Str
 }
 
 /// The button inside the toolbar called Mine whose name is `name`: its bounds and whether it is dimmed.
-fn mine_button(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64, name: &str) -> Option<(Rect, bool)> {
+fn mine_button(app: &mut VectorwaraqApp, ctx: &egui::Context, time: f64, name: &str) -> Option<(Rect, bool)> {
     on_mine(app, ctx, time).into_iter().find(|(n, ..)| n.trim() == name).map(|(_, r, off)| (r, off))
 }
 
@@ -766,13 +766,13 @@ fn mine_button(app: &mut VectorcraftApp, ctx: &egui::Context, time: f64, name: &
 /// runs nothing.
 #[test]
 fn a_command_button_runs_its_command_and_is_dimmed_while_it_cannot() {
-    let mut app = VectorcraftApp::new(vectorcraft_testkit::fixtures::Fixture::Multi.session(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_testkit::fixtures::Fixture::Multi.session(), Default::default());
     let ctx = ctx();
     app.run("window.toolbar.new", json!({"name": "Mine"})).unwrap();
     for c in ["object.group", "object.path.cleanUp"] {
         app.run("toolbar.addCommand", json!({"command": c, "toolbar": "Mine"})).unwrap();
     }
-    let undo = |app: &VectorcraftApp| app.session.active().map_or(0, |d| d.history.undo.len());
+    let undo = |app: &VectorwaraqApp| app.session.active().map_or(0, |d| d.history.undo.len());
     app.run("select.set", json!({"ids": []})).unwrap();
     let (at, off) = mine_button(&mut app, &ctx, 0.0, "Group").expect("the button shows Group");
     assert!(off, "dimmed with nothing selected");
@@ -845,7 +845,7 @@ fn the_add_tool_menu_adds_and_removes_commands() {
         let menu = named(nodes, ADD).into_iter().max_by(|a, b| a.area().total_cmp(&b.area())).expect("the menu is open");
         named(nodes, name).into_iter().filter(|r| menu.contains(r.center())).collect()
     };
-    let open = |app: &mut VectorcraftApp, time: f64| -> Nodes {
+    let open = |app: &mut VectorwaraqApp, time: f64| -> Nodes {
         let nodes = settle(app, &ctx, time);
         if !named(&nodes, "Select:").is_empty() {
             return nodes;
@@ -906,8 +906,8 @@ fn a_panel_button_shows_its_panel() {
 /// removed again it is dimmed again.
 #[test]
 fn a_plugin_command_button_works_again_when_the_plugin_returns() {
-    use vectorcraft_plugins::wat as tpl;
-    let mut app = VectorcraftApp::new(vectorcraft_testkit::fixtures::Fixture::Multi.session(), Default::default());
+    use vectorwaraq_plugins::wat as tpl;
+    let mut app = VectorwaraqApp::new(vectorwaraq_testkit::fixtures::Fixture::Multi.session(), Default::default());
     let ctx = ctx();
     // A name no other test gives a plug-in.
     let filter = "test.UI.toolbar_command-probe";
@@ -917,10 +917,10 @@ fn a_plugin_command_button_works_again_when_the_plugin_returns() {
     app.run("select.all", json!({})).unwrap();
     let gone = mine_button(&mut app, &ctx, 0.0, &id).map(|(_, off)| off);
     let manifest = format!(r#"{{"id":"{filter}","name":"Toolbar Probe","version":"1","kind":"filter","params":{{}}}}"#);
-    vectorcraft_plugins::registry::install_bytes(&wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap()).unwrap();
+    vectorwaraq_plugins::registry::install_bytes(&wat::parse_str(tpl::returning(&manifest, r#"{"objects":[]}"#)).unwrap()).unwrap();
     let back = mine_button(&mut app, &ctx, 1.0, "Toolbar Probe").map(|(_, off)| off);
     let added = app.run("toolbar.addCommand", json!({"command": id, "toolbar": "Mine", "at": 0}));
-    vectorcraft_plugins::registry::remove(filter);
+    vectorwaraq_plugins::registry::remove(filter);
     let gone_again = mine_button(&mut app, &ctx, 2.0, &id).map(|(_, off)| off);
     assert_eq!(gone, Some(true), "dimmed, with its id, while it is not installed");
     assert_eq!(back, Some(false), "its name, and it can run, once it is installed");
@@ -929,7 +929,7 @@ fn a_plugin_command_button_works_again_when_the_plugin_returns() {
 }
 
 /// The labels given to the command buttons of the toolbar called Mine.
-fn mine_labels(app: &VectorcraftApp) -> std::collections::BTreeMap<String, String> {
+fn mine_labels(app: &VectorwaraqApp) -> std::collections::BTreeMap<String, String> {
     crate::custom_toolbars::find(&app.ui, "Mine").unwrap().labels.clone()
 }
 
@@ -1024,14 +1024,14 @@ fn labels_load_sanitized() {
 /// Control characters and characters that change the text's direction show as escapes.
 #[test]
 fn a_renamed_button_shows_its_label_and_keeps_the_command_name() {
-    let mut app = VectorcraftApp::new(vectorcraft_testkit::fixtures::Fixture::Multi.session(), Default::default());
+    let mut app = VectorwaraqApp::new(vectorwaraq_testkit::fixtures::Fixture::Multi.session(), Default::default());
     let ctx = ctx();
     app.run("window.toolbar.new", json!({"name": "Mine"})).unwrap();
     app.run("toolbar.addCommand", json!({"command": "object.group", "toolbar": "Mine", "label": "Grp"})).unwrap();
     app.run("toolbar.addCommand", json!({"command": "object.ungroup", "toolbar": "Mine", "label": "a\u{202E}b"})).unwrap();
     app.run("toolbar.addCommand", json!({"command": "object.path.cleanUp", "toolbar": "Mine"})).unwrap();
-    let text = |app: &mut VectorcraftApp, id: &str| in_pass(app, &ctx, |app, ui| crate::palette::button_text(app, ui, id)).expect("the result");
-    let texts = |app: &mut VectorcraftApp| in_pass(app, &ctx, |app, ui| crate::custom_toolbars::button_texts(app, ui, "Mine"));
+    let text = |app: &mut VectorwaraqApp, id: &str| in_pass(app, &ctx, |app, ui| crate::palette::button_text(app, ui, id)).expect("the result");
+    let texts = |app: &mut VectorwaraqApp| in_pass(app, &ctx, |app, ui| crate::custom_toolbars::button_texts(app, ui, "Mine"));
     let group = text(&mut app, "object.group");
     let shown = texts(&mut app);
     let (label, said) = &shown[0];

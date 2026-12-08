@@ -2,10 +2,10 @@
 //! mask (and edits it), Alt-click again shows the artwork. In isolation mode neither a click nor an
 //! Alt-click edits the mask.
 
-use craft::ui::list::ThumbTarget;
+use waraq::ui::list::ThumbTarget;
 use egui::Modifiers;
 use serde_json::json;
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::*;
 use crate::tests::panel_harness::Panel;
@@ -13,13 +13,13 @@ use crate::tests::panel_harness::Panel;
 /// The name of the mask row, which holds the two thumbnails.
 const ROW: &str = "Opacity Mask";
 
-fn run(app: &mut VectorcraftApp, id: &str, p: serde_json::Value) -> serde_json::Value {
+fn run(app: &mut VectorwaraqApp, id: &str, p: serde_json::Value) -> serde_json::Value {
     app.session.execute(id, &p).unwrap()
 }
 
 /// A 100 × 100 document with two rectangles, the second the mask of the first (both selected for Make Mask).
-fn masked() -> (VectorcraftApp, u64) {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn masked() -> (VectorwaraqApp, u64) {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     run(&mut app, "file.new", json!({"width": 100, "height": 100}));
     let a = run(&mut app, "shape.rectangle", json!({"x": 0, "y": 0, "width": 50, "height": 50}))["id"].as_u64().unwrap();
     let b = run(&mut app, "shape.rectangle", json!({"x": 10, "y": 10, "width": 20, "height": 20}))["id"].clone();
@@ -36,9 +36,9 @@ fn click_mask(panel: &mut Panel, mods: Modifiers) {
 #[test]
 fn the_mask_thumbnail_only_edits_the_whole_symbol_instance() {
     for mods in [Modifiers::ALT, Modifiers::NONE] {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         run(&mut app, "file.new", json!({"width": 100, "height": 100}));
-        let rect = |app: &mut VectorcraftApp, x| run(app, "shape.rectangle", json!({"x": x, "y": 10, "width": 20, "height": 20}))["id"].clone();
+        let rect = |app: &mut VectorwaraqApp, x| run(app, "shape.rectangle", json!({"x": x, "y": 10, "width": 20, "height": 20}))["id"].clone();
         let left = rect(&mut app, 10);
         let right = rect(&mut app, 50);
         let symbol = run(&mut app, "symbol.new", json!({"name": "Pair", "type": "dynamic", "ids": [left, right]}))["id"].clone();
@@ -167,7 +167,7 @@ fn the_mask_thumbnail_does_not_edit_the_mask_in_isolation_mode() {
     panel.click("Make Mask");
     let app = panel.app();
     let st = app.session.active().unwrap();
-    let id = vectorcraft_doc::NodeId(c.as_u64().unwrap());
+    let id = vectorwaraq_doc::NodeId(c.as_u64().unwrap());
     assert!(st.doc.node(id).unwrap().extras().mask.is_none() && st.doc.mask_edit.is_none());
     assert_eq!(app.ui.status, "", "the button is off");
     drop(app);

@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{NodeId, NodeKind};
+use vectorwaraq_doc::{NodeId, NodeKind};
 
 use crate::Session;
 
@@ -34,12 +34,12 @@ fn stamp(s: &mut Session, p: Value) -> crate::Result<Value> {
 fn a_timestamped_copy_goes_next_to_the_document_which_stays_as_it_was() {
     let dir = folder("next-to");
     let mut s = session();
-    let own = dir.join("poster.vectorcraft");
+    let own = dir.join("poster.vectorwaraq");
     s.execute("document.save", &json!({"path": own})).unwrap();
     s.execute("shape.ellipse", &json!({"x": 0, "y": 0, "width": 10, "height": 10})).unwrap();
     let (steps, title) = (s.doc().unwrap().history.undo.len(), s.doc().unwrap().doc.title.clone());
     let r = stamp(&mut s, json!({"time": TIME})).unwrap();
-    let copy = dir.join("poster_2026-10-05_14-03.vectorcraft");
+    let copy = dir.join("poster_2026-10-05_14-03.vectorwaraq");
     assert_eq!(Path::new(r["path"].as_str().unwrap()), copy);
     assert!(copy.is_file());
     let st = s.doc().unwrap();
@@ -51,7 +51,7 @@ fn a_timestamped_copy_goes_next_to_the_document_which_stays_as_it_was() {
     assert_eq!(other.doc().unwrap().doc.layers[0].children().unwrap().len(), 2);
     // The same minute again: numbered.
     let r = stamp(&mut s, json!({"time": TIME})).unwrap();
-    assert!(r["path"].as_str().unwrap().ends_with("poster_2026-10-05_14-03-2.vectorcraft"), "{r}");
+    assert!(r["path"].as_str().unwrap().ends_with("poster_2026-10-05_14-03-2.vectorwaraq"), "{r}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -207,7 +207,7 @@ fn boards() -> Session {
 }
 
 /// The children of the layer `id`.
-fn kids(s: &Session, id: u64) -> Vec<std::sync::Arc<vectorcraft_doc::Node>> {
+fn kids(s: &Session, id: u64) -> Vec<std::sync::Arc<vectorwaraq_doc::Node>> {
     s.doc().unwrap().doc.node(NodeId(id)).unwrap().children().unwrap().to_vec()
 }
 
@@ -229,9 +229,9 @@ fn flood_fill_covers_the_active_artboard_on_a_new_layer_at_the_bottom() {
     let rect = &rects[0];
     assert_eq!(r["ids"], json!([rect.id.0]));
     assert_eq!(rect.geometric_bounds(), Some(second.rect), "exactly the active artboard");
-    assert!(matches!(&rect.kind, NodeKind::Path { live: Some(live), .. } if matches!(**live, vectorcraft_doc::LiveShape::Rectangle { .. })));
+    assert!(matches!(&rect.kind, NodeKind::Path { live: Some(live), .. } if matches!(**live, vectorwaraq_doc::LiveShape::Rectangle { .. })));
     assert_eq!(rect.appearance.fill_paint(), s.paint.fill, "the current fill");
-    assert_eq!(rect.appearance.stroke_paint(), vectorcraft_color::Paint::None, "no stroke");
+    assert_eq!(rect.appearance.stroke_paint(), vectorwaraq_color::Paint::None, "no stroke");
     let st = s.doc().unwrap();
     assert_eq!((st.selection.objects.clone(), st.active_layer), (vec![rect.id], current), "the rectangle is selected; the current layer stays");
     assert_eq!(st.history.undo.len(), steps + 1, "one undo step");
@@ -321,7 +321,7 @@ fn flood_fill_reuses_its_layer_and_keeps_its_lock_and_visibility() {
     let added: Vec<_> = rects[1..].iter().map(|n| n.geometric_bounds().unwrap()).collect();
     let artboards: Vec<_> = st.doc.artboards.iter().map(|a| a.rect).collect();
     assert_eq!(added, artboards, "one rectangle per artboard, on top of the layer's art");
-    let green = vectorcraft_color::Paint::solid(vectorcraft_color::Color::from_hex("#00ff00").unwrap());
+    let green = vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::from_hex("#00ff00").unwrap());
     assert!(rects[1..].iter().all(|n| n.appearance.fill_paint() == green));
     // Hidden: the layer stays hidden, and listed artboards are filled once each, in order.
     s.execute("layer.setProps", &json!({"id": layer, "locked": false, "visible": false})).unwrap();
@@ -364,7 +364,7 @@ fn flood_fill_converts_explicit_rgb_to_cmyk_like_set_fill() {
     s.execute("file.new", &json!({"colorMode": "cmyk"})).unwrap();
     s.execute("paint.setFill", &json!({"color": "#ff0000"})).unwrap();
     let expected = s.paint.fill.clone();
-    assert!(matches!(expected.color(), Some(vectorcraft_color::Color::Cmyk { .. })));
+    assert!(matches!(expected.color(), Some(vectorwaraq_color::Color::Cmyk { .. })));
     for color in [json!("#ff0000"), json!([1.0, 0.0, 0.0])] {
         let r = s.execute(FLOOD, &json!({"color": color})).unwrap();
         let id = NodeId(r["ids"][0].as_u64().unwrap());
@@ -380,7 +380,7 @@ fn flood_fill_keep_model_keeps_explicit_rgb_in_a_cmyk_document() {
     let r = s.execute(FLOOD, &json!({"color": "#ff0000", "keepModel": true})).unwrap();
     let id = NodeId(r["ids"][0].as_u64().unwrap());
     let fill = s.doc().unwrap().doc.node(id).unwrap().appearance.fill_paint();
-    assert!(matches!(fill.color(), Some(vectorcraft_color::Color::Rgb { .. })), "{fill:?}");
+    assert!(matches!(fill.color(), Some(vectorwaraq_color::Color::Rgb { .. })), "{fill:?}");
     let undo = s.doc().unwrap().history.undo.len();
     for bad in [json!("yes"), json!(null)] {
         let error = s.execute(FLOOD, &json!({"color": "#ff0000", "keepModel": bad})).unwrap_err().to_string();
@@ -422,7 +422,7 @@ fn flood_fill_in_a_batch_uses_the_fill_set_by_an_earlier_step() {
             if none {
                 s.execute("paint.setFill", &json!({"none": true})).unwrap();
             }
-            let green = vectorcraft_color::Paint::solid(vectorcraft_color::Color::from_hex("#00ff00").unwrap());
+            let green = vectorwaraq_color::Paint::solid(vectorwaraq_color::Color::from_hex("#00ff00").unwrap());
             let params = json!({"commands": [
                 {"command": "paint.setFill", "params": {"color": "#00ff00"}},
                 {"command": FLOOD, "params": {}}
@@ -932,38 +932,38 @@ fn export_all_open_documents_writes_one_file_each() {
         let __dyn: image::DynamicImage = (image::RgbaImage::from_pixel(4, 4, image::Rgba([1, 2, 3, 255]))).into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
-    s.execute("file.place", &json!({"name": "a.png", "dataBase64": vectorcraft_format::base64_encode(&png)})).unwrap();
+    s.execute("file.place", &json!({"name": "a.png", "dataBase64": vectorwaraq_format::base64_encode(&png)})).unwrap();
     s.execute("document.save", &json!({"path": dir.join("pic.svg"), "format": "svg", "options": {"images": "link"}})).unwrap();
     let saved: Vec<_> = std::fs::read_dir(&dir).unwrap().filter_map(|e| e.ok()).filter(|e| e.path().is_file()).collect();
     assert!(saved.len() > 1, "the linked save wrote its image beside it: {saved:?}");
@@ -1086,7 +1086,7 @@ fn batch_trace_folder_traces_a_layered_psd_as_its_merged_image() {
     s.execute("paint.setFill", &json!({"color": "#000000"})).unwrap();
     s.execute("shape.rectangle", &json!({"x": 6, "y": 6, "width": 12, "height": 12})).unwrap();
     let psd = s.execute("document.export", &json!({"format": "psd"})).unwrap();
-    std::fs::write(src.join("two.psd"), vectorcraft_format::base64_decode(psd["dataBase64"].as_str().unwrap()).unwrap()).unwrap();
+    std::fs::write(src.join("two.psd"), vectorwaraq_format::base64_decode(psd["dataBase64"].as_str().unwrap()).unwrap()).unwrap();
     let r =
         s.execute(C, &json!({"folder": src, "destinationFolder": out, "format": "svg", "preset": "Black and White Logo", "expand": true})).unwrap();
     assert_eq!(r["traced"].as_array().unwrap().len(), 1, "{r}");

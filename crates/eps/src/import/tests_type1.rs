@@ -3,7 +3,7 @@
 //! glyphs that stand for no character are drawn from their outlines. The font here is written
 //! from scratch: two square and triangle glyphs in hand-made charstrings.
 
-use vectorcraft_doc::{NodeKind, TextObject};
+use vectorwaraq_doc::{NodeKind, TextObject};
 
 use super::tests::{all, bounds, check, program_warnings, read};
 use crate::import::import;
@@ -128,7 +128,7 @@ fn embedded_type1_type_keeps_the_fonts_widths() {
         assert_eq!(t[0].plain_text(), "AB");
         assert_eq!(t[0].runs[0].style.font_family, "Test One");
         // B starts where A's 600 units end, whatever the font laid out.
-        let o: Vec<f64> = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), &t[0]).glyphs.iter().map(|g| g.origin.x).collect();
+        let o: Vec<f64> = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), &t[0]).glyphs.iter().map(|g| g.origin.x).collect();
         assert!((o[1] - o[0] - 30.0).abs() < 0.05, "{o:?}");
     }
 }
@@ -159,10 +159,10 @@ fn type_in_fonts_that_arent_available_is_named_in_a_warning() {
 
 /// The glyphs of type laid out in the document's fonts: each one's outline (text space) and origin,
 /// and whether a font the file carries draws it.
-fn laid_out(t: &TextObject) -> Vec<(vectorcraft_geom::Rect, f64, bool)> {
+fn laid_out(t: &TextObject) -> Vec<(vectorwaraq_geom::Rect, f64, bool)> {
     use kurbo::Shape;
-    let db = vectorcraft_text::FontDb::global();
-    vectorcraft_text::layout(db, t).glyphs.iter().map(|g| (g.outline.bounding_box(), g.origin.x, db.is_file_font(g.font_id))).collect()
+    let db = vectorwaraq_text::FontDb::global();
+    vectorwaraq_text::layout(db, t).glyphs.iter().map(|g| (g.outline.bounding_box(), g.origin.x, db.is_file_font(g.font_id))).collect()
 }
 
 /// Type in a Type 1 font the file carries, whose family isn't available, is drawn with the file's
@@ -272,11 +272,11 @@ fn a_second_glyph_for_a_character_keeps_its_type_as_outlines() {
 /// a font the file carries does.
 #[test]
 fn kept_type1_glyphs_survive_saving_and_go_when_the_text_is_edited() {
-    use vectorcraft_testkit::{Session, json};
+    use vectorwaraq_testkit::{Session, json};
     let head = b"%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 100 100\n%%EndComments\n".to_vec();
     let file = [head, font(OWN, false), b"/TestOne findfont 50 scalefont setfont 10 20 moveto (AB) show\nshowpage\n%%EOF\n".to_vec()].concat();
     let mut s = Session::new();
-    let opened = s.execute("document.open", &json!({"name": "kept.eps", "dataBase64": vectorcraft_testkit::format::base64_encode(&file)})).unwrap();
+    let opened = s.execute("document.open", &json!({"name": "kept.eps", "dataBase64": vectorwaraq_testkit::format::base64_encode(&file)})).unwrap();
     assert!(opened["warnings"].to_string().contains("until their text is edited"), "{opened}");
     let carried = |s: &Session| {
         let (mut glyphs, mut id) = (vec![], None);
@@ -290,8 +290,8 @@ fn kept_type1_glyphs_survive_saving_and_go_when_the_text_is_edited() {
     };
     let (glyphs, id) = carried(&s);
     assert_eq!(glyphs, [true, true]);
-    let native = s.execute("document.serialize", &json!({"format": "vectorcraft"})).unwrap()["dataBase64"].as_str().unwrap().to_string();
-    s.execute("document.open", &json!({"name": "kept.vectorcraft", "dataBase64": native})).unwrap();
+    let native = s.execute("document.serialize", &json!({"format": "vectorwaraq"})).unwrap()["dataBase64"].as_str().unwrap().to_string();
+    s.execute("document.open", &json!({"name": "kept.vectorwaraq", "dataBase64": native})).unwrap();
     assert_eq!(carried(&s).0, [true, true], "saved and opened again");
     let id = carried(&s).1.or(id).unwrap();
     s.execute("text.setText", &json!({"id": id, "text": "ABA"})).unwrap();

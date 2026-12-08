@@ -7,17 +7,17 @@
 //! `object.pattern.cancel` restores the previous definition. Both remove the layer.
 //!
 //! **Repeat** objects are live nodes (`NodeKind::Repeat`) holding the source art and the
-//! arrangement; `vectorcraft_doc::pattern` evaluates the instances.
+//! arrangement; `vectorwaraq_doc::pattern` evaluates the instances.
 
 use std::collections::HashSet;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_color::Paint;
-use vectorcraft_doc::pattern::{self, Overlap, PATTERN_EDIT_LAYER, PatternDef, PatternEdit, RepeatKind, RepeatSpec, TileType, pattern_paint};
-use vectorcraft_doc::swatches::{PaintFn, graph_paints, node_paints, override_paints, walk_with_masks};
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind, Selection};
-use vectorcraft_geom::{Point, Rect};
+use vectorwaraq_color::Paint;
+use vectorwaraq_doc::pattern::{self, Overlap, PATTERN_EDIT_LAYER, PatternDef, PatternEdit, RepeatKind, RepeatSpec, TileType, pattern_paint};
+use vectorwaraq_doc::swatches::{PaintFn, graph_paints, node_paints, override_paints, walk_with_masks};
+use vectorwaraq_doc::{Document, Node, NodeId, NodeKind, Selection};
+use vectorwaraq_geom::{Point, Rect};
 
 use super::brushsym::frame_marker;
 use super::edit::{outermost, selected_roots};
@@ -284,7 +284,7 @@ fn next_pattern_name(d: &Document) -> String {
 
 /// Add pattern `def` and its swatch.
 pub(crate) fn add_pattern(d: &mut Document, def: PatternDef) {
-    d.swatches.push(vectorcraft_color::Swatch { name: def.name.clone(), paint: pattern_paint(&def.name), global: false, spot: false });
+    d.swatches.push(vectorwaraq_color::Swatch { name: def.name.clone(), paint: pattern_paint(&def.name), global: false, spot: false });
     d.patterns.push(def);
 }
 
@@ -399,8 +399,8 @@ fn pattern_edit(s: &mut Session, p: &Value) -> Result<Value> {
                 .filter_map(|id| st.doc.node(*id))
                 .find_map(|n| {
                     n.appearance.items.iter().find_map(|it| match it {
-                        vectorcraft_doc::AppearanceItem::Fill(f) => pattern_name(&f.paint),
-                        vectorcraft_doc::AppearanceItem::Stroke(sk) => pattern_name(&sk.paint),
+                        vectorwaraq_doc::AppearanceItem::Fill(f) => pattern_name(&f.paint),
+                        vectorwaraq_doc::AppearanceItem::Stroke(sk) => pattern_name(&sk.paint),
                     })
                 })
                 .ok_or_else(|| bad(C, "give a pattern name or select an object painted with a pattern"))?
@@ -464,7 +464,7 @@ fn pattern_replace_art(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(bad(C, format!("art painted with `{name}` can't be its tile")));
     }
     let mut next = def.clone();
-    next.tile = match (marked, vectorcraft_doc::live::nodes_bounds(&def.art), vectorcraft_doc::live::nodes_bounds(&src)) {
+    next.tile = match (marked, vectorwaraq_doc::live::nodes_bounds(&def.art), vectorwaraq_doc::live::nodes_bounds(&src)) {
         (Some(tile), ..) => tile,
         (None, Some(was), Some(now)) => def.tile + (now.origin() - was.origin()),
         (None, ..) => def.tile,
@@ -523,11 +523,11 @@ fn pattern_place_art(s: &mut Session, p: &Value) -> Result<Value> {
     if def.art.is_empty() {
         return Err(bad(C, "no artwork"));
     }
-    let unpainted = vectorcraft_doc::Appearance::basic(Paint::None, Paint::None, 1.0);
-    let marker = Node::path(NodeId(0), vectorcraft_geom::shapes::rectangle(def.tile), unpainted);
+    let unpainted = vectorwaraq_doc::Appearance::basic(Paint::None, Paint::None, 1.0);
+    let marker = Node::path(NodeId(0), vectorwaraq_geom::shapes::rectangle(def.tile), unpainted);
     let mut art = Node::group(NodeId(0), std::iter::once(Arc::new(marker)).chain(def.art.iter().cloned()).collect());
     if let Some(r) = art.geometric_bounds_with(&d.symbol_boxes()) {
-        art.transform(vectorcraft_geom::Affine::translate(at - r.center()), false);
+        art.transform(vectorwaraq_geom::Affine::translate(at - r.center()), false);
     }
     let parent = s.doc()?.target_parent()?;
     let id = s.edit("Place Pattern Art", |d, sel| {
@@ -553,7 +553,7 @@ enum Uses<'a> {
 /// inline graphics in its type), patterns, graph designs and brushes it uses? A graph's stored
 /// series and label paints count, since its marks and labels take them each time it is drawn again.
 fn paints_pattern(d: &Document, art: &[Arc<Node>], name: &str) -> bool {
-    let brushes = vectorcraft_brush::library(d);
+    let brushes = vectorwaraq_brush::library(d);
     // What was already looked into, and the art left to look at.
     let mut seen: HashSet<Uses> = HashSet::new();
     let mut left: Vec<&Node> = art.iter().map(|a| &**a).collect();
@@ -567,7 +567,7 @@ fn paints_pattern(d: &Document, art: &[Arc<Node>], name: &str) -> bool {
                 _ => {}
             }
             for it in &c.appearance.items {
-                if let vectorcraft_doc::AppearanceItem::Stroke(sk) = it
+                if let vectorwaraq_doc::AppearanceItem::Stroke(sk) = it
                     && let Some(b) = &sk.brush
                 {
                     used.push(Uses::Brush(b.as_str()));
@@ -654,7 +654,7 @@ fn pattern_paints<'a>(name: &'a str, to: Option<&'a str>) -> impl FnMut(&Paint) 
 /// tiles, graphic and character styles and the art of brushes) becomes no paint. Returns the number of such paints.
 fn forget_pattern(d: &mut Document, name: &str) -> usize {
     d.patterns.retain(|p| p.name != name);
-    let is_it = |sw: &vectorcraft_color::Swatch| matches!(&sw.paint, Paint::Pattern { pattern, .. } if pattern == name);
+    let is_it = |sw: &vectorwaraq_color::Swatch| matches!(&sw.paint, Paint::Pattern { pattern, .. } if pattern == name);
     d.swatches.retain(|sw| !is_it(sw));
     for g in &mut d.swatch_groups {
         g.swatches.retain(|sw| !is_it(sw));
@@ -670,8 +670,8 @@ fn map_new_art_paints(s: &mut Session, f: &mut PaintFn) -> Result<()> {
     let old = s.paint.clone();
     let pd = &mut s.paint;
     let template = pd.appearance.iter_mut().flat_map(|a| a.items.iter_mut()).map(|it| match it {
-        vectorcraft_doc::AppearanceItem::Fill(f) => &mut f.paint,
-        vectorcraft_doc::AppearanceItem::Stroke(s) => &mut s.paint,
+        vectorwaraq_doc::AppearanceItem::Fill(f) => &mut f.paint,
+        vectorwaraq_doc::AppearanceItem::Stroke(s) => &mut s.paint,
     });
     for p in [&mut pd.fill, &mut pd.stroke].into_iter().chain(template) {
         if let Some(q) = f(p) {
@@ -826,7 +826,7 @@ fn moving_tile_art(d: &Document) -> Option<(String, Vec<Arc<Node>>)> {
 /// Before a move: the bounds of the tile art for [`move_tile_with_art`], `None` unless `d` edits a
 /// pattern with Move Tile with Art on.
 pub(crate) fn tile_art_bounds(d: &Document) -> Option<Rect> {
-    moving_tile_art(d).and_then(|(_, art)| vectorcraft_doc::live::nodes_bounds(&art))
+    moving_tile_art(d).and_then(|(_, art)| vectorwaraq_doc::live::nodes_bounds(&art))
 }
 
 /// Move Tile with Art: after a move of `moved` that takes every object of the tile art (a group
@@ -844,7 +844,7 @@ pub(crate) fn move_tile_with_art(d: &mut Document, moved: &[NodeId], before: Rec
     if art.is_empty() || !art.iter().all(|c| whole(c, &moved)) {
         return;
     }
-    let Some(after) = vectorcraft_doc::live::nodes_bounds(&art) else { return };
+    let Some(after) = vectorwaraq_doc::live::nodes_bounds(&art) else { return };
     let by = after.origin() - before.origin();
     if (by.x != 0.0 || by.y != 0.0)
         && let Some(def) = d.pattern_mut(&name)
@@ -871,7 +871,7 @@ fn overlap_side(o: &Value, side: &str, names: [&str; 2], current: bool, cmd: &st
 /// swatches of the pattern and none of the pattern's swatches is named `old` (those take the new
 /// name in [`rename_pattern_uses`]).
 fn swatch_name_clash(d: &Document, old: &str, new: &str) -> bool {
-    let own = |w: &vectorcraft_color::Swatch| pattern_name(&w.paint).is_some_and(|p| p == old);
+    let own = |w: &vectorwaraq_color::Swatch| pattern_name(&w.paint).is_some_and(|p| p == old);
     let mut holders = d.swatches_iter().filter(|w| w.name == new).peekable();
     let only_own = holders.peek().is_some() && holders.all(own);
     d.swatch_name_taken(new) && (!only_own || d.swatches_iter().any(|w| w.name == old && own(w)))
@@ -1018,7 +1018,7 @@ fn repeat_grid(s: &mut Session, p: &Value) -> Result<Value> {
     let rows = p.get("rows").and_then(Value::as_f64).map(|v| (v as u32).clamp(1, 500));
     let cols = p.get("cols").and_then(Value::as_f64).map(|v| (v as u32).clamp(1, 500));
     make_repeat(s, p, "object.repeat.grid", "Grid Repeat", |src| {
-        let b = vectorcraft_doc::live::nodes_bounds(&src).unwrap_or(Rect::new(0.0, 0.0, 10.0, 10.0));
+        let b = vectorwaraq_doc::live::nodes_bounds(&src).unwrap_or(Rect::new(0.0, 0.0, 10.0, 10.0));
         let mut r = RepeatSpec::grid(src, hs.unwrap_or(b.width() / 4.0), vs.unwrap_or(b.height() / 4.0));
         if let RepeatKind::Grid { rows: rr, cols: cc, .. } = &mut r.kind {
             *rr = rows.unwrap_or(*rr);
@@ -1080,8 +1080,8 @@ fn repeat_expand(s: &mut Session, _: &Value) -> Result<Value> {
 /// instance node gets a fresh id.
 fn expand_repeat(d: &mut Document, r: NodeId) -> Result<()> {
     let Some(n) = d.node(r).cloned() else { return Ok(()) };
-    let hooks = vectorcraft_doc::live::Hooks { symbols: Some(d), ..Default::default() };
-    let mut g = vectorcraft_doc::live::expanded_group_hooks(&n, hooks);
+    let hooks = vectorwaraq_doc::live::Hooks { symbols: Some(d), ..Default::default() };
+    let mut g = vectorwaraq_doc::live::expanded_group_hooks(&n, hooks);
     if let Some(ch) = g.children_mut() {
         for c in ch.iter_mut() {
             fix_ids(d, Arc::make_mut(c));

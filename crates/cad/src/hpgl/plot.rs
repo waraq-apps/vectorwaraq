@@ -6,8 +6,8 @@
 use std::collections::HashMap;
 
 use kurbo::{Affine, BezPath, PathEl, Point, Shape as _, Vec2};
-use vectorcraft_doc::{LineCap, LineJoin};
-use vectorcraft_geom::FillRule;
+use vectorwaraq_doc::{LineCap, LineJoin};
+use vectorwaraq_geom::FillRule;
 
 use super::lex::{ETX, Lexer, Pe, PeItem};
 

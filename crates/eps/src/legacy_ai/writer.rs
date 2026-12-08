@@ -100,7 +100,7 @@ impl<'a> Writer<'a> {
         Self {
             doc,
             to_art,
-            cms: vectorcraft_color::cms::active(),
+            cms: vectorwaraq_color::cms::active(),
             body: String::new(),
             gradients: vec![],
             spots: vec![],
@@ -355,7 +355,7 @@ impl<'a> Writer<'a> {
                 // A colorize color the renderer draws the image in.
                 let colorize =
                     n.extras().colorize.as_deref().filter(|p| matches!(p, Paint::Solid { .. }) && blob.is_some_and(ImageBlob::takes_colorize));
-                let xf = match vectorcraft_doc::image_quad::nearest_affine(n) {
+                let xf = match vectorwaraq_doc::image_quad::nearest_affine(n) {
                     Some(near) => {
                         self.warn(DEEP_DISTORTED);
                         near
@@ -368,7 +368,7 @@ impl<'a> Writer<'a> {
                 self.warn(LIVE);
                 if let Some(sym) = self.doc.symbols.iter().find(|s| &s.name == symbol)
                     && self.nest < MAX_NEST
-                    && let Some(mut art) = self.doc.place_symbol_art(symbol, &vectorcraft_doc::symbol_overrides::instance_art(&sym.art, n), *xf)
+                    && let Some(mut art) = self.doc.place_symbol_art(symbol, &vectorwaraq_doc::symbol_overrides::instance_art(&sym.art, n), *xf)
                 {
                     art.visible = true;
                     self.nest += 1;
@@ -385,7 +385,7 @@ impl<'a> Writer<'a> {
             | NodeKind::Image(_) => {
                 self.warn(LIVE);
                 if self.nest < MAX_NEST {
-                    let g = vectorcraft_effects::expand_live_deep(Some(self.doc), n);
+                    let g = vectorwaraq_effects::expand_live_deep(Some(self.doc), n);
                     self.nest += 1;
                     if let Some(children) = g.children() {
                         self.group(children, false, locked);
@@ -438,7 +438,7 @@ impl<'a> Writer<'a> {
     fn clip_group(&mut self, children: &[Arc<Node>], locked: bool) {
         let Some((clip, rest)) = children.split_first() else { return };
         // Nothing to clip by hides the clipped art.
-        let Some((outline, rule)) = vectorcraft_effects::clip_outline(clip) else { return };
+        let Some((outline, rule)) = vectorwaraq_effects::clip_outline(clip) else { return };
         let paint = clip.clip_paint();
         self.lock(locked);
         self.line("q");
@@ -589,7 +589,7 @@ impl<'a> Writer<'a> {
 
     /// A conic gradient fill (the format has no conic gradient) as [`CONIC_WEDGES`] solid wedges
     /// about its center clipped to `path` (filled by `rule`), each running on to the seam under
-    /// the next ([`vectorcraft_color::GradientGeom::conic_wedges`]).
+    /// the next ([`vectorwaraq_color::GradientGeom::conic_wedges`]).
     fn conic_object(&mut self, path: &PathData, rule: FillRule, f: &FillLayer, g: &GradientPaint) {
         self.warn(CONIC);
         if g.gradient.stops.iter().any(|s| s.opacity < 1.0) {
@@ -621,7 +621,7 @@ impl<'a> Writer<'a> {
     /// A diamond gradient fill (the format has no diamond gradient) as four linear gradients
     /// clipped to `path` (filled by `rule`), one for each quadrant of its frame and equal to the
     /// diamond there, each running on under the next
-    /// ([`vectorcraft_color::GradientGeom::diamond_quadrants`]). A diamond without an extent is its
+    /// ([`vectorwaraq_color::GradientGeom::diamond_quadrants`]). A diamond without an extent is its
     /// last stop.
     fn diamond_object(&mut self, path: &PathData, rule: FillRule, f: &FillLayer, g: &GradientPaint) {
         let area = path.to_bezpath().bounding_box();
@@ -908,13 +908,13 @@ impl<'a> Writer<'a> {
     /// Shrink Text to Fit or Dynamic Text scales is written in the styles it draws in, fitted at
     /// the sizes the Character panel shows; then a run whose font size measures a height other
     /// than the em box is written at the em size it is drawn at
-    /// ([`vectorcraft_text::FontDb::font_heights_resolved`]).
+    /// ([`vectorwaraq_text::FontDb::font_heights_resolved`]).
     fn text_object(&mut self, t: &TextObject) {
         if lost_attributes(t) {
             self.warn(TYPE_ATTRIBUTES);
         }
-        let fitted = vectorcraft_text::drawn(t);
-        let resolved = vectorcraft_text::FontDb::global().font_heights_resolved(&fitted);
+        let fitted = vectorwaraq_text::drawn(t);
+        let resolved = vectorwaraq_text::FontDb::global().font_heights_resolved(&fitted);
         let t = &*resolved;
         let m = self.to_art * t.xf * Affine::new([1.0, 0.0, 0.0, -1.0, 0.0, 0.0]);
         let (kind, path, start) = match &t.kind {
@@ -1082,7 +1082,7 @@ impl<'a> Writer<'a> {
     /// Type as its glyphs' outlines: a group of a compound path for each run, with the run's fill
     /// and stroke.
     fn outlines(&mut self, t: &TextObject) {
-        let layout = vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t);
+        let layout = vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t);
         let scale = t.xf.determinant().abs().sqrt();
         self.line("u");
         for (i, run) in t.runs.iter().enumerate() {
@@ -1104,8 +1104,8 @@ impl<'a> Writer<'a> {
                 s
             });
             let items: Vec<AppearanceItem> = fill.map(AppearanceItem::Fill).into_iter().chain(stroke.map(AppearanceItem::Stroke)).collect();
-            let mut n = Node::path(vectorcraft_doc::NodeId(0), path.clone(), vectorcraft_doc::Appearance::default());
-            n.appearance = vectorcraft_doc::Appearance { items, ..vectorcraft_doc::Appearance::default() }.into();
+            let mut n = Node::path(vectorwaraq_doc::NodeId(0), path.clone(), vectorwaraq_doc::Appearance::default());
+            n.appearance = vectorwaraq_doc::Appearance { items, ..vectorwaraq_doc::Appearance::default() }.into();
             self.shape(&n, &path, FillRule::NonZero);
         }
         // Colour bitmap glyphs (emoji): their images, which the runs' paint doesn't paint.
@@ -1227,10 +1227,10 @@ impl<'a> Writer<'a> {
             return img.clone();
         }
         let too_large = |w: u32, h: u32| w == 0 || h == 0 || u64::from(w) * u64::from(h) > MAX_IMAGE_PIXELS;
-        let img = if vectorcraft_doc::header_size(&blob.bytes).is_some_and(|(w, h)| too_large(w, h)) {
+        let img = if vectorwaraq_doc::header_size(&blob.bytes).is_some_and(|(w, h)| too_large(w, h)) {
             None
         } else {
-            vectorcraft_doc::decode::decode_within(&blob.bytes, MAX_IMAGE_PIXELS.saturating_mul(8))
+            vectorwaraq_doc::decode::decode_within(&blob.bytes, MAX_IMAGE_PIXELS.saturating_mul(8))
                 .ok()
                 .flatten()
                 .map(|(img, _)| img)

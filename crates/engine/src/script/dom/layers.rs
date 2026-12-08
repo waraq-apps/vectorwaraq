@@ -10,7 +10,7 @@
 //! A layer is named by its id and an artboard by its artboard id, so a handle keeps naming the same
 //! one after others are added, moved or removed, and throws once it is gone.
 //!
-//! VectorCraft's own rules, which the help pages do not state:
+//! VectorWaraq's own rules, which the help pages do not state:
 //! - `layers` lists layers top first, as the Layers panel shows them. A layer's or group's
 //!   `pageItems`, `groupItems`, `compoundPathItems`, `pathItems` and `textFrames`, and a compound path's
 //!   `pathItems`, list the objects directly in it, topmost first. The document's `groupItems` and `compoundPathItems`
@@ -37,7 +37,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_js::{Data, HostClass, HostError, MemberInfo, host_ref, host_ref_parts};
+use vectorwaraq_js::{Data, HostClass, HostError, MemberInfo, host_ref, host_ref_parts};
 
 use super::{
     Answer, Described, Doc, Item, MAX_LISTED, MAX_TEXT_BYTES, NOT_FOUND, ON_LOCKED_ARTBOARD, Placement, STALE_DOCUMENT, STALE_ITEM, active_artboard,
@@ -173,7 +173,7 @@ fn layer_name(h: &Host, a: &[Data]) -> Answer {
 fn name_text(d: &Data) -> Result<String> {
     match d {
         Data::String(s) => Ok(s.clone()),
-        Data::Number(n) => Ok(vectorcraft_js::number_to_string(*n)),
+        Data::Number(n) => Ok(vectorwaraq_js::number_to_string(*n)),
         Data::Bool(b) => Ok(b.to_string()),
         _ => Err(HostError::Type("name must be a string".into())),
     }
@@ -1265,7 +1265,7 @@ fn board_rect(h: &Host, a: &[Data]) -> Answer {
 /// A rectangle `[left, top, right, bottom]` a script gave, in document coordinates, checked: finite,
 /// inside the canvas, and from 1 to [`super::MAX_SIZE`] points on each side, the sides the artboard
 /// commands keep.
-fn rect_arg(h: &Host, st: &DocState, d: &Data, what: &str) -> Result<vectorcraft_geom::Rect> {
+fn rect_arg(h: &Host, st: &DocState, d: &Data, what: &str) -> Result<vectorwaraq_geom::Rect> {
     let Data::Array(v) = d else { return Err(HostError::Type(format!("{what} must be an array of four numbers"))) };
     let [l, t, r, b] = v.as_slice() else { return Err(HostError::Type(format!("{what} must be an array of four numbers"))) };
     let n = |d: &Data| super::coordinate(d, what);
@@ -1274,7 +1274,7 @@ fn rect_arg(h: &Host, st: &DocState, d: &Data, what: &str) -> Result<vectorcraft
     let c = h.dom.coords.get();
     let p = f.to_document(c, [l, t]);
     let q = f.to_document(c, [r, b]);
-    let rect = vectorcraft_geom::Rect::new(p.x.min(q.x), p.y.min(q.y), p.x.max(q.x), p.y.max(q.y));
+    let rect = vectorwaraq_geom::Rect::new(p.x.min(q.x), p.y.min(q.y), p.x.max(q.x), p.y.max(q.y));
     if q.x <= p.x || q.y <= p.y {
         return Err(HostError::Range(format!("{what} must have its right side right of its left side and its bottom below its top")));
     }
@@ -1352,7 +1352,7 @@ fn board_set_ruler_origin(h: &Host, a: &[Data]) -> Answer {
     let (b, i) = this_board(h, a)?;
     let (to, now) = with_doc(h, b.doc, |_, st| {
         let ab = &st.doc.artboards[i];
-        (vectorcraft_geom::Point::new(ab.rect.x0 + p[0], ab.rect.y0 + p[1]), st.doc.ruler_origin_for(i))
+        (vectorwaraq_geom::Point::new(ab.rect.x0 + p[0], ab.rect.y0 + p[1]), st.doc.ruler_origin_for(i))
     });
     if to.distance(now) > 1e-9 {
         on_doc(h, b.doc.uid, false, |h| command(h, "document.setRulerOrigin", &json!({"x": to.x, "y": to.y, "artboard": i})))?;

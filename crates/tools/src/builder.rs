@@ -1,8 +1,8 @@
 //! Shape Builder (Shift+M), Live Paint Bucket (K), Fill Area and Live Paint Selection (Shift+L).
 //!
 //! The tools only emit commands (`shapeBuilder.merge`, `shapeBuilder.copyRegion`, `livePaint.fill`,
-//! `livePaint.strokeEdge`, `select.*`); the planar arrangement comes from `vectorcraft_pathops::shape_builder` (Shape
-//! Builder) and `vectorcraft_pathops::live_paint` (Live Paint).
+//! `livePaint.strokeEdge`, `select.*`); the planar arrangement comes from `vectorwaraq_pathops::shape_builder` (Shape
+//! Builder) and `vectorwaraq_pathops::live_paint` (Live Paint).
 //!
 //! **Live Paint groups** are ordinary groups (no special node kind): the group's name starts with
 //! [`LIVE_PAINT_PREFIX`]; its first child is a hidden group named [`SOURCES_NAME`] holding the
@@ -16,10 +16,10 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Paint, Swatch};
-use vectorcraft_doc::{Document, Node, NodeId, NodeKind};
-use vectorcraft_geom::{BezPath, FillRule, PathData, Point, Rect, Shape as _, SubPath};
-use vectorcraft_pathops as po;
+use vectorwaraq_color::{Paint, Swatch};
+use vectorwaraq_doc::{Document, Node, NodeId, NodeKind};
+use vectorwaraq_geom::{BezPath, FillRule, PathData, Point, Rect, Shape as _, SubPath};
+use vectorwaraq_pathops as po;
 
 use crate::{Action, Cursor, Mods, Overlay, PointerEvent, PointerKind, Tool, ToolContext, ToolKey, json_ids};
 
@@ -266,7 +266,7 @@ fn spawn_merge(map: Arc<BuilderMap>, touched: Touched, gap: f64, inputs: Vec<Mer
     let (tx, done) = std::sync::mpsc::channel();
     #[cfg(feature = "testing")]
     let gate = testing::take();
-    let spawned = std::thread::Builder::new().name("vectorcraft-shape-builder-merge".into()).spawn(move || {
+    let spawned = std::thread::Builder::new().name("vectorwaraq-shape-builder-merge".into()).spawn(move || {
         #[cfg(feature = "testing")]
         if let Some(gate) = gate {
             gate.wait();
@@ -494,7 +494,7 @@ impl ShapeBuilderTool {
         if self.cache.get(cx, self.opts.open_filled_as_closed).shapes.is_empty() {
             return Action::Status(SELECT_PATHS.into());
         }
-        let unselected = vectorcraft_doc::hit::hit_test(cx.doc, p, cx.hit_options()).is_some_and(|h| {
+        let unselected = vectorwaraq_doc::hit::hit_test(cx.doc, p, cx.hit_options()).is_some_and(|h| {
             let chain: Vec<NodeId> = h.ancestry.iter().copied().chain([h.leaf]).collect();
             let path = chain
                 .iter()

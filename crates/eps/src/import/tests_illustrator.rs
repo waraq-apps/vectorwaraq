@@ -4,10 +4,10 @@
 use std::sync::Arc;
 
 use kurbo::Point;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::clipnest::MAX_NEST;
-use vectorcraft_doc::{LayerColor, LineCap, Node, NodeKind};
-use vectorcraft_geom::Rect;
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::clipnest::MAX_NEST;
+use vectorwaraq_doc::{LayerColor, LineCap, Node, NodeKind};
+use vectorwaraq_geom::Rect;
 
 use crate::import::{import, import_ai};
 
@@ -59,14 +59,14 @@ fn tree(nodes: &[Arc<Node>]) -> String {
 /// Placed EPS files drawn as the app draws them: the art of the file read as it opens, in its
 /// bounding box (the engine registers the app's own loader).
 fn draw_placed_eps() {
-    fn load(_: &vectorcraft_doc::PlacedDocument, bytes: &[u8]) -> Option<(vectorcraft_doc::Document, Node, Rect)> {
+    fn load(_: &vectorwaraq_doc::PlacedDocument, bytes: &[u8]) -> Option<(vectorwaraq_doc::Document, Node, Rect)> {
         let mut doc = import(bytes).ok()?.document;
         let frame = doc.artboards.first()?.rect;
         let layers = std::mem::take(&mut doc.layers);
         let children = layers.iter().flat_map(|l| l.children().map(|c| c.to_vec()).unwrap_or_default()).collect();
-        Some((doc, Node::new(vectorcraft_doc::NodeId(0), NodeKind::Group { children, clip: false }), frame))
+        Some((doc, Node::new(vectorwaraq_doc::NodeId(0), NodeKind::Group { children, clip: false }), frame))
     }
-    vectorcraft_doc::placed_document::set_loader(load);
+    vectorwaraq_doc::placed_document::set_loader(load);
 }
 
 fn read(header: &str, ugroup: &str, body: &str) -> (String, Vec<String>) {
@@ -252,10 +252,10 @@ fn text_with_hyphenation_and_tab_attributes_opens_instead_of_failing() {
     assert!(!p.hyphenate);
     assert_eq!((p.hyphenation.after_first, p.hyphenation.before_last, p.hyphenation.hyphen_limit), (2, 2, 25));
     let tabs: Vec<_> = p.tabs.iter().map(|t| (t.position, t.align)).collect();
-    assert_eq!(tabs, [(72.0, vectorcraft_doc::TabAlign::Right)]);
+    assert_eq!(tabs, [(72.0, vectorwaraq_doc::TabAlign::Right)]);
 }
 
-/// An Illustrator 3 file of paths alone, as image editors export their paths (storytold/photocraft#6036):
+/// An Illustrator 3 file of paths alone, as image editors export their paths (waraq-apps/photowaraq#6036):
 /// no prolog and no layers, the paths unpainted (`n` closes, `N` doesn't), a compound path of two.
 const PATHS_ONLY: &str = "%!PS-Adobe-2.0 EPSF-1.2\n%%Creator: an image editor\n%%BoundingBox: 0 0 200 100\n\
     %AI3_Cropmarks: 0 0 200 100\n%%EndComments\n%%EndProlog\n%%BeginSetup\n%%EndSetup\n\
@@ -287,7 +287,7 @@ fn an_illustrator_3_file_without_layers_opens_its_paths_on_one_layer() {
 /// smooth (lower case) or a corner (upper case).
 #[test]
 fn an_illustrator_3_files_anchors_are_smooth_or_corners_by_their_operators_case() {
-    use vectorcraft_geom::AnchorKind::{Corner, Smooth};
+    use vectorwaraq_geom::AnchorKind::{Corner, Smooth};
     let src = PATHS_ONLY.replace("10 10 m\n100 10 L\n50 80 60 90 10 10 C\nn\n", "0 0 m\n10 10 20 0 30 0 c\n40 10 50 0 60 0 C\nh\nS\n");
     let r = import(src.as_bytes()).unwrap();
     assert!(r.warnings.is_empty() && !r.preview, "{:?}", r.warnings);
@@ -378,7 +378,7 @@ fn a_legacy_ai_keeps_its_artboard_and_the_art_outside_it() {
 }
 
 /// A version 3 `.ai` doesn't give its artboard's size (`%AI5_ArtSize` came with version 5): its
-/// artboard is VectorCraft's own default, a US Letter page, around the template box's center, the
+/// artboard is VectorWaraq's own default, a US Letter page, around the template box's center, the
 /// artboard's center (version 7 specification §2.2). Without a template box it is the art's box,
 /// and so is the page of the same file opened as an EPS.
 #[test]

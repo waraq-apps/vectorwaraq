@@ -1,11 +1,11 @@
-//! The document's stroke bounds and clicks (`vectorcraft_doc` reach) against the geometry the
+//! The document's stroke bounds and clicks (`vectorwaraq_doc` reach) against the geometry the
 //! stroke really paints: every painted point is inside the visual bounds and hits.
 
 use kurbo::{BezPath, Point, Rect, Shape};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{ArrowAlign, Arrowhead, Dash, LineCap, LineJoin, StrokeAlign, StrokeLayer, WidthProfile};
-use vectorcraft_geom::hit::fill_contains;
-use vectorcraft_geom::{FillRule, PathData};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{ArrowAlign, Arrowhead, Dash, LineCap, LineJoin, StrokeAlign, StrokeLayer, WidthProfile};
+use vectorwaraq_geom::hit::fill_contains;
+use vectorwaraq_geom::{FillRule, PathData};
 
 use super::outline_region;
 
@@ -96,7 +96,7 @@ fn beveled_corners_are_measured_where_they_paint() {
     chevron.line_to((20.0, 0.0));
     chevron.line_to((40.0, 100.0));
     // A rectangle with no width turns back at its top and bottom.
-    let flat = vectorcraft_geom::shapes::rectangle(Rect::new(3.0, 100.0, 3.0, 150.0)).to_bezpath();
+    let flat = vectorwaraq_geom::shapes::rectangle(Rect::new(3.0, 100.0, 3.0, 150.0)).to_bezpath();
     let ps = paths();
     for (name, bp) in [("tip", &tip), ("chevron", &chevron), ("zigzag", &ps[1]), ("triangle", &ps[2]), ("flat", &flat)] {
         for cap in [LineCap::Butt, LineCap::Round, LineCap::Square] {
@@ -137,11 +137,11 @@ fn bounds_and_clicks_cover_what_every_stroke_paints() {
 /// Custom heads: one wholly behind its tip, and a long one reaching as far in front of its tip as
 /// behind it (its tip sits halfway along it past the end point with Extend).
 fn custom_heads() -> Vec<Arrowhead> {
-    use vectorcraft_geom::{Point as P, SubPath};
+    use vectorwaraq_geom::{Point as P, SubPath};
     let head = |name: &str, pts: &[(f64, f64)]| {
         let pts: Vec<P> = pts.iter().map(|&(x, y)| P::new(x, y)).collect();
         let path = PathData::single(SubPath::polyline(&pts, true));
-        Arrowhead::Custom(std::sync::Arc::new(vectorcraft_doc::CustomArrowhead::new(name.into(), path)))
+        Arrowhead::Custom(std::sync::Arc::new(vectorwaraq_doc::CustomArrowhead::new(name.into(), path)))
     };
     vec![head("Wedge", &[(0.0, 0.0), (3.0, 2.0), (3.0, -1.0)]), head("Spindle", &[(-10.0, 0.0), (0.0, 2.0), (10.0, 0.0), (0.0, -2.0)])]
 }

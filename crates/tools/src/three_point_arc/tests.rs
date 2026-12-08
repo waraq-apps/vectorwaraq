@@ -1,7 +1,7 @@
 use super::*;
 use crate::testutil::*;
-use vectorcraft_doc::Selection;
-use vectorcraft_geom::Rect;
+use vectorwaraq_doc::Selection;
+use vectorwaraq_geom::Rect;
 
 fn ev(kind: PointerKind, (x, y): (f64, f64), mods: Mods) -> PointerEvent {
     PointerEvent::new(kind, x, y).with_mods(mods)
@@ -45,7 +45,7 @@ fn toward(start: (f64, f64), end: (f64, f64), to: (f64, f64), at: &str) -> Vec<A
 /// The dashed arc the tool shows: its bounding box.
 fn preview(o: &[Overlay]) -> Option<Rect> {
     o.iter().find_map(|o| match o {
-        Overlay::Path { path, dashed: true, .. } => Some(vectorcraft_geom::Shape::bounding_box(path)),
+        Overlay::Path { path, dashed: true, .. } => Some(vectorwaraq_geom::Shape::bounding_box(path)),
         _ => None,
     })
 }
@@ -374,11 +374,11 @@ fn escape_history_and_a_double_click_drop_or_keep_the_ends() {
 }
 
 /// A document holding an open straight path from (100, 100) to (200, 100), unselected.
-fn doc_with_open_line() -> vectorcraft_doc::Document {
-    let mut d = vectorcraft_doc::Document::new(500.0, 500.0);
+fn doc_with_open_line() -> vectorwaraq_doc::Document {
+    let mut d = vectorwaraq_doc::Document::new(500.0, 500.0);
     let (l, id) = (d.layers[0].id, d.alloc_id());
-    let path = vectorcraft_geom::shapes::line(Point::new(100.0, 100.0), Point::new(200.0, 100.0));
-    d.insert(Some(l), 0, vectorcraft_doc::Node::path(id, path, vectorcraft_doc::Appearance::default_art())).unwrap();
+    let path = vectorwaraq_geom::shapes::line(Point::new(100.0, 100.0), Point::new(200.0, 100.0));
+    d.insert(Some(l), 0, vectorwaraq_doc::Node::path(id, path, vectorwaraq_doc::Appearance::default_art())).unwrap();
     d
 }
 
@@ -397,7 +397,7 @@ fn with_join_an_end_near_an_open_path_end_lands_on_it() {
     let d = doc_with_open_line();
     let (s, p) = (Selection::default(), paint());
     // Snap to Point off, so only `join` moves an end onto the path's end.
-    let isolated = ToolContext { smart_guides: false, snap_to_point: false, isolation: Some(vectorcraft_doc::NodeId(u64::MAX)), ..cx(&d, &s, &p) };
+    let isolated = ToolContext { smart_guides: false, snap_to_point: false, isolation: Some(vectorwaraq_doc::NodeId(u64::MAX)), ..cx(&d, &s, &p) };
     let cx = ToolContext { smart_guides: false, snap_to_point: false, ..cx(&d, &s, &p) };
     let mut t = ThreePointArcTool::default();
     assert!(!t.claims_key(&cx, ToolKey::Letter('j')), "no ends: J is left to the app");

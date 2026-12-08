@@ -2,7 +2,7 @@
 //! prefilled, rows drag (Alt copies), several fills/strokes select together, stroke notes, the
 //! chip's Shift-click, the thumbnail drag and the Properties fx button.
 
-use craft::ui::dialog::PromptChoice;
+use waraq::ui::dialog::PromptChoice;
 use serde_json::{Value, json};
 
 use super::tests_appearance::{
@@ -12,7 +12,7 @@ use super::tests_appearance::{
 use super::*;
 use crate::tests::panel_harness::Panel;
 
-fn effects(app: &VectorcraftApp, item: Option<usize>) -> Vec<vectorcraft_doc::Effect> {
+fn effects(app: &VectorwaraqApp, item: Option<usize>) -> Vec<vectorwaraq_doc::Effect> {
     first_selected(app).unwrap().appearance.effects_at(item).cloned().unwrap_or_default()
 }
 
@@ -21,7 +21,7 @@ fn an_effect_name_opens_its_dialog_prefilled_and_ok_edits_it_in_place() {
     let mut app = app_with_rect();
     run(&mut app, "effect.apply", json!({"effect": "distort.roughen", "params": {"size": 9}}));
     let mut panel = Panel::new(app, appearance::show);
-    panel.click_role("Roughen", craft::ui::contract::Role::LINK);
+    panel.click_role("Roughen", waraq::ui::contract::Role::LINK);
     let mut app = panel.app();
     assert!(dialog_open(&app), "the effect's dialog");
     assert_eq!(dialog_number(&mut app, "size"), 9.0);
@@ -45,38 +45,38 @@ fn the_inline_editor_shows_a_loaded_texture_by_its_size() {
         let __dyn: image::DynamicImage = (image::GrayImage::from_fn(5, 3, |x, _| image::Luma([(x * 60) as u8]))).into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
-    let file = json!({"name": "t.png", "dataBase64": vectorcraft_format::base64_encode(&png)});
+    let file = json!({"name": "t.png", "dataBase64": vectorwaraq_format::base64_encode(&png)});
     run(&mut app, "effect.apply", json!({"effect": "distort.glass", "params": {"textureImage": file}}));
     let stored = effects(&app, None)[0].params["textureImage"].as_str().unwrap().to_string();
     // PLAN: assumed `RowKey::Effect(k)` for the inline editor of object effect `k`
@@ -132,7 +132,7 @@ fn effect_rows_drag_to_reorder_and_into_an_item() {
     run(&mut app, "effect.apply", json!({"effect": "distort.twist"}));
     run(&mut app, "effect.apply", json!({"effect": "distort.roughen"}));
     let mut panel = Panel::new(app, appearance::show);
-    let ids = |fx: Vec<vectorcraft_doc::Effect>| fx.into_iter().map(|e| e.id).collect::<Vec<_>>();
+    let ids = |fx: Vec<vectorwaraq_doc::Effect>| fx.into_iter().map(|e| e.id).collect::<Vec<_>>();
     // Twist below Roughen: dropped on the lower half of its row.
     let (twist, below) = (row_spot(&mut panel, "Twist"), row_spot(&mut panel, "Roughen") + egui::vec2(0.0, 9.0));
     panel.drag_between(twist, below, egui::Modifiers::NONE);
@@ -165,7 +165,7 @@ fn alt_dragging_an_item_duplicates_it_and_several_items_delete_together() {
 
 #[test]
 fn an_appearance_row_drop_after_next_document_leaves_the_new_stack_alone() {
-    use craft::ui::runtime::drag;
+    use waraq::ui::runtime::drag;
     use egui::{Key, Modifiers};
 
     let mut app = app_with_rect();
@@ -173,7 +173,7 @@ fn an_appearance_row_drop_after_next_document_leaves_the_new_stack_alone() {
     run(&mut app, "file.new", json!({"width": 400, "height": 300}));
     run(&mut app, "shape.rectangle", json!({"x": 20, "y": 30, "width": 50, "height": 30}));
     let second = app.session.active().unwrap().uid;
-    let kinds = |app: &VectorcraftApp| first_selected(app).unwrap().appearance.items.iter().map(|item| item.kind_name()).collect::<Vec<_>>();
+    let kinds = |app: &VectorwaraqApp| first_selected(app).unwrap().appearance.items.iter().map(|item| item.kind_name()).collect::<Vec<_>>();
     let before = kinds(&app);
     assert_eq!(before, ["fill", "stroke"]);
     assert!(app.session.set_active(0));

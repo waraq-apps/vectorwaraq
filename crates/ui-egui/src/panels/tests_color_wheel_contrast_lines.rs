@@ -3,17 +3,17 @@
 
 use egui::{Color32, Modifiers};
 use serde_json::json;
-use vectorcraft_color::{Color, Paint, cms, hsb_to_rgb};
-use vectorcraft_engine::Session;
+use vectorwaraq_color::{Color, Paint, cms, hsb_to_rgb};
+use vectorwaraq_engine::Session;
 
 use super::color_wheel::{Channel, Lines, contrast_lines, field_pick};
 use super::tests_color_wheel::Panel;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// An app with a selected rectangle filled with #FDC96E, the contrast row shown against a pinned
 /// #355F78 (4.4963:1, just under AA for normal text), and `view` with `channel`.
-fn app(view: &str, channel: &str) -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(Session::new(), Default::default());
+fn app(view: &str, channel: &str) -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(Session::new(), Default::default());
     app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
     app.run("shape.rectangle", json!({"x": 40, "y": 40, "width": 50, "height": 50})).unwrap();
     app.run("paint.setFill", json!({"color": "#fdc96e"})).unwrap();
@@ -48,7 +48,7 @@ fn either_side(lines: &Lines) -> [(f32, f32); 2] {
 
 /// The display HSB of #FDC96E.
 fn shown_hsb() -> [f32; 3] {
-    vectorcraft_color::rgb_to_hsb(cms::active().display_rgb(&Color::from_hex("#fdc96e").unwrap()))
+    vectorwaraq_color::rgb_to_hsb(cms::active().display_rgb(&Color::from_hex("#fdc96e").unwrap()))
 }
 
 /// The clip rects of the dark strokes of the solid (AA) lines the panel draws, in a fresh frame.

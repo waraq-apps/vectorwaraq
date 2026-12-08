@@ -10,14 +10,14 @@
 //! Behavior reference (public documentation):
 //! <https://helpx.adobe.com/illustrator/desktop/design-with-text/edit-format-text/format-east-asian-characters-in-vertical-text.html>.
 
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog};
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog};
 // PLAN: assumed path of `LengthUnits`
-use craft::ui::runtime::env::LengthUnits;
+use waraq::ui::runtime::env::LengthUnits;
 use serde_json::{Map, Value, json};
 
 use super::warichu::set_shared;
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The dialog kind of Tate-chu-yoko Settings.
 pub const KIND: &str = "tateChuYokoSettings";
@@ -37,7 +37,7 @@ fn rows(lengths: LengthUnits) -> Vec<Param> {
 }
 
 /// Open Tate-chu-yoko Settings on the characters the Character panel acts on.
-pub fn open(app: &mut VectorcraftApp) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp) -> Result<Value, String> {
     crate::panels::character::text_style(app).ok_or("select some type first")?;
     let target = crate::panels::character::format_target_kept(app)?;
     let active = app.session.active().ok_or("no document")?;
@@ -89,12 +89,12 @@ fn params(fields: &DialogFields, initial: &DialogFields) -> Map<String, Value> {
 mod tests {
     use super::super::warichu::driver;
     use super::*;
-    use vectorcraft_engine::Session;
-    use vectorcraft_engine::doc::{NodeId, NodeKind};
+    use vectorwaraq_engine::Session;
+    use vectorwaraq_engine::doc::{NodeId, NodeKind};
 
     /// A selected point type object with four characters.
-    fn app() -> (VectorcraftApp, u64) {
-        let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), Default::default()));
+    fn app() -> (VectorwaraqApp, u64) {
+        let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), Default::default()));
         app.run("file.new", json!({"width": 400, "height": 400})).unwrap();
         let id = app.run("text.create", json!({"x": 10, "y": 50, "text": "2026"})).unwrap()["id"].as_u64().unwrap();
         app.run("select.set", json!({"ids": [id]})).unwrap();
@@ -102,7 +102,7 @@ mod tests {
     }
 
     /// (Up/Down, Left/Right) of each run.
-    fn offsets(app: &VectorcraftApp, id: u64) -> Vec<(f64, f64)> {
+    fn offsets(app: &VectorwaraqApp, id: u64) -> Vec<(f64, f64)> {
         match &app.session.active().unwrap().doc.node(NodeId(id)).unwrap().kind {
             NodeKind::Text(t) => t.runs.iter().map(|r| (r.style.tcy_up_down, r.style.tcy_left_right)).collect(),
             _ => panic!("not text"),
@@ -160,7 +160,7 @@ mod tests {
 
     #[test]
     fn tate_chu_yoko_settings_refuses_confirmation_in_another_drawing() {
-        use craft::ui::dialog::{HeldOk, dialog_id};
+        use waraq::ui::dialog::{HeldOk, dialog_id};
 
         let (mut app, source_id) = app();
         let source_before = offsets(&app, source_id);
@@ -210,7 +210,7 @@ mod tests {
     #[test]
     fn tate_chu_yoko_approval_keeps_its_opening_text_target() {
         let (mut app, id) = app();
-        let select = |app: &mut VectorcraftApp, anchor, caret| {
+        let select = |app: &mut VectorwaraqApp, anchor, caret| {
             app.session.set_tool_option("textSelection", &json!({"editing": id, "anchor": anchor, "caret": caret}));
         };
         app.session.select_tool("type", Default::default()).unwrap();
@@ -221,11 +221,11 @@ mod tests {
 
         select(&mut app, 2, 4);
         assert_eq!(crate::panels::character::text_editing(&app), Some((NodeId(id), 2, 4)));
-        let dialog = craft::ui::dialog::dialog_id(KIND);
+        let dialog = waraq::ui::dialog::dialog_id(KIND);
         crate::tests::picks::answer_dialog(&mut app, dialog, &[], true);
         assert_eq!(offsets(&app, id), [(0.0, 0.0)], "the new text range keeps its formatting");
         assert_eq!(app.session.active().unwrap().history.undo.len(), undo);
-        assert!(matches!(app.dialogs().unwrap().with(|h| h.held_state(dialog)), Some(craft::ui::dialog::HeldOk::Refused(_))));
+        assert!(matches!(app.dialogs().unwrap().with(|h| h.held_state(dialog)), Some(waraq::ui::dialog::HeldOk::Refused(_))));
 
         select(&mut app, 0, 2);
         assert!(crate::dialogs::tests::confirm(&mut app));
@@ -236,10 +236,10 @@ mod tests {
     #[test]
     fn tate_chu_yoko_approval_refuses_to_change_restored_text() {
         let (mut app, id) = app();
-        let dir = vectorcraft_testkit::TempDir::new("tate_chu_yoko-revert");
+        let dir = vectorwaraq_testkit::TempDir::new("tate_chu_yoko-revert");
         app.services.read = Some(Box::new(|path| std::fs::read(path).map_err(|e| e.to_string())));
         app.services.write = Some(Box::new(|path, bytes| std::fs::write(path, bytes).map_err(|e| e.to_string())));
-        app.run("file.saveAs", json!({"path": dir.join("Art.vectorcraft")})).unwrap();
+        app.run("file.saveAs", json!({"path": dir.join("Art.vectorwaraq")})).unwrap();
         let before = offsets(&app, id);
         app.run("text.setFormat", json!({"ids": [id], "tcyUpDown": 3})).unwrap();
         app.run("ui.tateChuYokoSettings", json!({})).unwrap();
@@ -248,13 +248,13 @@ mod tests {
         app.run("file.revert", json!({"confirmed": true})).unwrap();
         app.run("select.set", json!({"ids": [id]})).unwrap();
         let undo = app.session.active().unwrap().history.undo.len();
-        let dialog = craft::ui::dialog::dialog_id(KIND);
+        let dialog = waraq::ui::dialog::dialog_id(KIND);
         crate::tests::picks::answer_dialog(&mut app, dialog, &[], true);
         assert_eq!(offsets(&app, id), before);
         assert_eq!(app.session.active().unwrap().history.undo.len(), undo);
         assert!(matches!(
             app.dialogs().unwrap().with(|h| h.held_state(dialog)),
-            Some(craft::ui::dialog::HeldOk::Refused(reason)) if reason.as_str().contains("document was reverted")
+            Some(waraq::ui::dialog::HeldOk::Refused(reason)) if reason.as_str().contains("document was reverted")
         ));
 
         driver::cancel(&mut app);

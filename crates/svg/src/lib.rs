@@ -1,4 +1,4 @@
-//! VectorCraft SVG import and export.
+//! VectorWaraq SVG import and export.
 //!
 //! * [`export`] / [`export_full`] write a [`Document`] as SVG 1.1 with our own writer, as set by
 //!   [`ExportOptions`] (presentation attributes, inline styles, style entities or internal CSS
@@ -11,7 +11,7 @@
 //!   document nodes with all transforms baked into the geometry.
 //! * What other software keeps on an object survives the round trip: its `data-*` attributes and
 //!   its attributes in other applications' XML namespaces (`plotter:pen="2"`) are kept with the
-//!   object ([`vectorcraft_doc::ObjectAttributes`]), so they are copied, saved and deleted with it,
+//!   object ([`vectorwaraq_doc::ObjectAttributes`]), so they are copied, saved and deleted with it,
 //!   and export writes them back.
 //! * [`css_rules`] writes the CSS web pages style objects with (the CSS Properties panel): shapes'
 //!   paints as backgrounds and borders, type as fonts, shadows as `box-shadow`, each property
@@ -48,7 +48,7 @@
 //!   (<https://helpx.adobe.com/illustrator/desktop/paint-and-fill/create-and-edit-gradients/control-perceptual-interpolation-in-gradients.html>).
 //!   On characters they are written as linear gradients through stops on the perceptual curve.
 //! * **Gradients mixed around the hue wheel** (Hue Clockwise and Hue Counterclockwise,
-//!   VectorCraft's own methods) fill or stroke objects as an `<image>` of the gradient too, at the
+//!   VectorWaraq's own methods) fill or stroke objects as an `<image>` of the gradient too, at the
 //!   document's raster effects resolution. On characters they are written as gradients through
 //!   stops on their way around the wheel.
 //! * **Symbol instances** the shared `<symbol>` would paint differently from the canvas (stained,
@@ -64,7 +64,7 @@
 //!   one is absolute. The document's units follow the unit of the root `width` (pixels when it has
 //!   none).
 //! * `<mask>` imports as a luminance opacity mask; a mask we exported keeps its options and art
-//!   (its `data-vectorcraft-mask="noclip invert"` lists the options that differ from clipping and
+//!   (its `data-vectorwaraq-mask="noclip invert"` lists the options that differ from clipping and
 //!   not inverted). Nested clip paths (`<clipPath clip-path>`) are clip groups in clip groups.
 //! * Filters that are a Gaussian blur, a drop shadow (`feDropShadow` or the usual chains of offset,
 //!   blur, flood or colour matrix, composite and merge), a glow or a feather (as we export them)
@@ -102,7 +102,7 @@
 #![forbid(unsafe_code)]
 #![doc(test(attr(forbid(unsafe_code))))]
 
-use craft_svg::tree::usvg;
+use waraq_svg::tree::usvg;
 mod css;
 mod entities;
 mod export;
@@ -113,8 +113,8 @@ pub use css::{CssOptions, CssRule, CssSheet, CssUnits, css_rules};
 
 use serde::{Deserialize, Serialize};
 
-pub use vectorcraft_doc::Document;
-pub use vectorcraft_doc::TextObject;
+pub use vectorwaraq_doc::Document;
+pub use vectorwaraq_doc::TextObject;
 
 /// How style properties are written (SVG Options → Styling).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -285,7 +285,7 @@ pub struct ExportOptions {
     pub units: Option<SizeUnit>,
     /// Fonts → Convert to Outlines: text becomes paths (portable, no font needed to view it).
     pub outline_text: bool,
-    /// Embed the native document (passed to [`export_full`]) in `<metadata>` so VectorCraft
+    /// Embed the native document (passed to [`export_full`]) in `<metadata>` so VectorWaraq
     /// reopens the SVG with nothing lost (see [`editing`]).
     pub preserve_editing: bool,
     /// Write `<metadata>` with the document's title, format and File Info (Dublin Core).
@@ -450,12 +450,12 @@ pub fn export_with_report(doc: &Document, opts: &ExportOptions) -> (String, Vec<
 /// native format, embedded when [`ExportOptions::preserve_editing`] is on.
 pub fn export_full(doc: &Document, opts: &ExportOptions, native: Option<&[u8]>) -> Output {
     // Type in the document's composite fonts is drawn in them, whether or not an app has the document open.
-    let _lent = vectorcraft_text::FontDb::global().lend_composite_fonts(&doc.composite_fonts);
+    let _lent = vectorwaraq_text::FontDb::global().lend_composite_fonts(&doc.composite_fonts);
     export::export(doc, opts, native)
 }
 
 /// The XML namespace of the editing data [`ExportOptions::preserve_editing`] embeds.
-pub const EDITING_NS: &str = "urn:vectorcraft:editing";
+pub const EDITING_NS: &str = "urn:vectorwaraq:editing";
 
 /// The native document an SVG carries ([`ExportOptions::preserve_editing`]).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -524,17 +524,17 @@ pub(crate) fn body_hash(parts: &[&str]) -> String {
 
 /// Does `bytes` start like gzip data (an SVGZ file)?
 pub fn is_svgz(bytes: &[u8]) -> bool {
-    craft_svg::sniff::is_svgz(bytes)
+    waraq_svg::sniff::is_svgz(bytes)
 }
 
 /// Compress SVG text as SVGZ (gzip).
 pub fn compress(svg: &str) -> Vec<u8> {
-    craft_svg::svgz::compress(svg.as_bytes())
+    waraq_svg::svgz::compress(svg.as_bytes())
 }
 
 /// Compress an SVG file (in any encoding, see [`Output::bytes`]) as SVGZ (gzip).
 pub fn compress_bytes(svg: &[u8]) -> Vec<u8> {
-    craft_svg::svgz::compress(svg)
+    waraq_svg::svgz::compress(svg)
 }
 
 /// Most bytes an SVGZ file may unpack to (a guard against decompression bombs).
@@ -551,17 +551,17 @@ pub fn text_of(bytes: &[u8]) -> Result<std::borrow::Cow<'_, str>, SvgError> {
 pub(crate) fn text_within<'a>(bytes: &'a [u8], unpacked: &std::sync::atomic::AtomicU64) -> Result<std::borrow::Cow<'a, str>, SvgError> {
     use std::sync::atomic::Ordering;
     if !is_svgz(bytes) {
-        return craft_svg::svgz::decode(bytes).map_err(|_| not_utf8());
+        return waraq_svg::svgz::decode(bytes).map_err(|_| not_utf8());
     }
     let most = usize::try_from(MAX_SVGZ.saturating_sub(unpacked.load(Ordering::Relaxed))).unwrap_or(usize::MAX);
-    match craft_svg::svgz::inflate(bytes, most) {
+    match waraq_svg::svgz::inflate(bytes, most) {
         Ok(raw) => {
             unpacked.fetch_add(raw.len() as u64, Ordering::Relaxed);
-            craft_svg::svgz::decode(&raw).map(|t| std::borrow::Cow::Owned(t.into_owned())).map_err(|_| not_utf8())
+            waraq_svg::svgz::decode(&raw).map(|t| std::borrow::Cow::Owned(t.into_owned())).map_err(|_| not_utf8())
         }
-        Err(craft_svg::svgz::Error::TooLarge(_)) => Err(SvgError::TooBig(format!("the SVGZ file unpacks to more than {} MB", most >> 20))),
-        Err(craft_svg::svgz::Error::Corrupt(e)) => Err(SvgError::Parse(format!("not a valid SVGZ file: {e}"))),
-        Err(craft_svg::svgz::Error::Encoding) => Err(not_utf8()),
+        Err(waraq_svg::svgz::Error::TooLarge(_)) => Err(SvgError::TooBig(format!("the SVGZ file unpacks to more than {} MB", most >> 20))),
+        Err(waraq_svg::svgz::Error::Corrupt(e)) => Err(SvgError::Parse(format!("not a valid SVGZ file: {e}"))),
+        Err(waraq_svg::svgz::Error::Encoding) => Err(not_utf8()),
         Err(e) => Err(SvgError::Parse(e.to_string())),
     }
 }
@@ -605,25 +605,25 @@ pub fn import_with(svg: &str, opts: &ImportOptions) -> Result<(Document, Vec<Str
 pub fn import_within(svg: &str, opts: &ImportOptions, max_nodes: usize) -> Result<(Document, Vec<String>), SvgError> {
     // usvg converts the tree by recursion, in large stack frames: the nesting it is given is
     // capped (`import::depth`), and it gets room for that cap whatever thread asks.
-    vectorcraft_doc::depth::with_deep_stack(|| import::import(svg, opts, max_nodes))
+    vectorwaraq_doc::depth::with_deep_stack(|| import::import(svg, opts, max_nodes))
 }
 
 /// [`import_with`], also returning the object made of each element whose id `ids` lists (the
 /// first object named after it), by element id. Ids with no object are left out.
 pub fn import_finding(svg: &str, opts: &ImportOptions, ids: &std::collections::HashSet<String>) -> Result<(Document, Vec<String>, Found), SvgError> {
-    vectorcraft_doc::depth::with_deep_stack(|| import::import_finding(svg, opts, MAX_NODES, ids))
+    vectorwaraq_doc::depth::with_deep_stack(|| import::import_finding(svg, opts, MAX_NODES, ids))
 }
 
 /// The object made of each element [`import_finding`] looked for, by element id.
-pub type Found = std::collections::HashMap<String, vectorcraft_doc::NodeId>;
+pub type Found = std::collections::HashMap<String, vectorwaraq_doc::NodeId>;
 
 /// Reads a linked file: its bytes and the link to it (absolute path, size, time and hash), or
 /// `None` when there is no readable file at the (absolute) path.
-pub type ReadFile<'a> = &'a (dyn Fn(&str) -> Option<(Vec<u8>, vectorcraft_doc::LinkInfo)> + Sync);
+pub type ReadFile<'a> = &'a (dyn Fn(&str) -> Option<(Vec<u8>, vectorwaraq_doc::LinkInfo)> + Sync);
 
 /// How [`import_with`] reads the files an SVG's `<image>` elements link to.
 ///
-/// A raster file stays linked ([`vectorcraft_doc::ImageObject::link`]); an SVG file imports as
+/// A raster file stays linked ([`vectorwaraq_doc::ImageObject::link`]); an SVG file imports as
 /// vector art. A file that can't be read imports as a placeholder that keeps the link (and a
 /// warning), so it can be relinked.
 #[derive(Clone, Copy, Default)]
@@ -650,7 +650,7 @@ fn fnv1a_from(h: u64, bytes: &[u8]) -> u64 {
 /// Standard base64 (RFC 4648, with padding).
 pub fn base64_encode(data: &[u8]) -> String {
     // SVG data URLs need one unwrapped line, not MIME's folded base64_lines variant.
-    craft_mime::transfer::base64(data)
+    waraq_mime::transfer::base64(data)
 }
 
 /// Escape text for XML content and attribute values.

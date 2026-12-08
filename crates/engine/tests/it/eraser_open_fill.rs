@@ -1,9 +1,9 @@
 //! Fill-only open-path Eraser regressions through the public engine and CPU renderer.
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{NodeId, NodeKind};
-use vectorcraft_engine::Session;
-use vectorcraft_geom::{FillRule, PathData, Point};
+use vectorwaraq_doc::{NodeId, NodeKind};
+use vectorwaraq_engine::Session;
+use vectorwaraq_geom::{FillRule, PathData, Point};
 
 fn session() -> Session {
     let mut s = Session::new();
@@ -42,7 +42,7 @@ fn erase(s: &mut Session, mut params: Value, varied: bool) -> Value {
 fn eraser_preserves_the_fill_of_an_open_rectangle_case(varied: bool) {
     let samples = [(110.0, 125.0), (190.0, 125.0), (110.0, 175.0), (190.0, 175.0)];
     let render = |s: &Session| {
-        vectorcraft_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, vectorcraft_geom::Affine::IDENTITY, &Default::default())
+        vectorwaraq_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, vectorwaraq_geom::Affine::IDENTITY, &Default::default())
     };
     for closed in [true, false] {
         let mut s = session();
@@ -70,7 +70,7 @@ fn eraser_preserves_the_fill_of_an_open_rectangle_case(varied: bool) {
         erase(&mut s, json!({"points": [[50, 150], [250, 150]], "size": 10}), varied);
         let remaining: Vec<PathData> = paths(&s);
         let filled =
-            |x, y| remaining.iter().any(|path| vectorcraft_geom::hit::fill_contains(&path.to_bezpath(), FillRule::NonZero, Point::new(x, y)));
+            |x, y| remaining.iter().any(|path| vectorwaraq_geom::hit::fill_contains(&path.to_bezpath(), FillRule::NonZero, Point::new(x, y)));
         let after = render(&s);
         for (x, y) in samples {
             assert!(filled(x, y), "closed={closed}: retained fill missing at ({x}, {y})");
@@ -78,7 +78,7 @@ fn eraser_preserves_the_fill_of_an_open_rectangle_case(varied: bool) {
         }
         assert!(!filled(150.0, 150.0), "closed={closed}: eraser band still filled");
         assert_eq!(after.pixel(150, 150)[3], 0, "closed={closed}: erased pixel");
-        let area: f64 = remaining.iter().map(|path| vectorcraft_pathops::area(path, FillRule::NonZero)).sum();
+        let area: f64 = remaining.iter().map(|path| vectorwaraq_pathops::area(path, FillRule::NonZero)).sum();
         assert!((area - 9000.0).abs() < 1.0, "closed={closed}: retained area {area}");
     }
 }
@@ -132,7 +132,7 @@ fn eraser_keeps_open_compound_holes_with_both_fill_rules_case(varied: bool) {
         };
         assert!(members.iter().all(|member| !member.path_data().unwrap().is_closed()), "{rule}: both source contours remain open");
         let before =
-            vectorcraft_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, vectorcraft_geom::Affine::IDENTITY, &Default::default());
+            vectorwaraq_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, vectorwaraq_geom::Affine::IDENTITY, &Default::default());
         assert!(before.pixel(120, 140)[3] > 240, "{rule}: ring fills before Eraser");
         assert_eq!(before.pixel(200, 200)[3], 0, "{rule}: the compound hole is empty before Eraser");
         let before_miss = serde_json::to_value(&s.doc().unwrap().doc).unwrap();
@@ -144,7 +144,7 @@ fn eraser_keeps_open_compound_holes_with_both_fill_rules_case(varied: bool) {
 
         erase(&mut s, json!({"points": [[80, 120], [320, 120]], "size": 10}), varied);
         let after =
-            vectorcraft_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, vectorcraft_geom::Affine::IDENTITY, &Default::default());
+            vectorwaraq_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, vectorwaraq_geom::Affine::IDENTITY, &Default::default());
         assert_eq!(after.pixel(120, 120)[3], 0, "{rule}: swept band is empty");
         assert!(after.pixel(120, 140)[3] > 240, "{rule}: retained ring is filled");
         assert_eq!(after.pixel(200, 200)[3], 0, "{rule}: compound hole remains empty");
@@ -180,7 +180,7 @@ fn eraser_removes_only_the_swept_strip_from_a_zero_signed_area_open_bowtie_case(
     assert!(!path(&s, id).is_closed(), "the bowtie is open");
     assert!(path(&s, id).subpaths.first().unwrap().signed_area().abs() < 1e-9, "the bowtie has zero signed area");
     let render = |s: &Session| {
-        vectorcraft_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, vectorcraft_geom::Affine::IDENTITY, &Default::default())
+        vectorwaraq_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, vectorwaraq_geom::Affine::IDENTITY, &Default::default())
     };
     let before = render(&s);
     let before_area: f64 = before.pixels.as_chunks::<4>().0.iter().map(|rgba| f64::from(rgba[3]) / 255.0).sum();
@@ -197,7 +197,7 @@ fn eraser_removes_only_the_swept_strip_from_a_zero_signed_area_open_bowtie_case(
     assert!(after.pixel(150, 140)[3] > 240);
     assert!(after.pixel(150, 175)[3] > 240);
     assert_eq!(after.pixel(150, 125)[3], 0, "the swept strip is empty");
-    let area: f64 = paths(&s).iter().map(|path| vectorcraft_pathops::area(path, FillRule::NonZero)).sum();
+    let area: f64 = paths(&s).iter().map(|path| vectorwaraq_pathops::area(path, FillRule::NonZero)).sum();
     assert!((area - 4500.0).abs() < 1.0, "retained bowtie area {area}");
 }
 
@@ -239,7 +239,7 @@ fn eraser_keeps_painted_stroke_open_paths_on_the_outline_route() {
         let history = s.doc().unwrap().history.undo.len();
         let selection = s.doc().unwrap().selection.clone();
         let before_image =
-            vectorcraft_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, vectorcraft_geom::Affine::IDENTITY, &Default::default());
+            vectorwaraq_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, vectorwaraq_geom::Affine::IDENTITY, &Default::default());
         assert_eq!(before_image.pixel(150, 150), [0, 0, 0, 255], "the interior really has visible fill");
         assert!(before_image.pixel(150, 100)[3] > 240, "the open path has painted visible stroke");
         // This sweep lies inside the fill, at least 30 pt from any painted outline.
@@ -250,7 +250,7 @@ fn eraser_keeps_painted_stroke_open_paths_on_the_outline_route() {
         assert_eq!(s.doc().unwrap().history.undo.len(), history);
         assert_eq!(s.doc().unwrap().selection, selection);
         let after_image =
-            vectorcraft_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, vectorcraft_geom::Affine::IDENTITY, &Default::default());
+            vectorwaraq_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, vectorwaraq_geom::Affine::IDENTITY, &Default::default());
         assert_eq!(after_image.pixels, before_image.pixels);
     }
 }
@@ -287,7 +287,7 @@ fn eraser_marquee_preserves_open_fill_like_closed_and_undo() {
         s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
         assert_eq!(path(&s, id).is_closed(), closed);
         let render = |s: &Session| {
-            vectorcraft_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, vectorcraft_geom::Affine::IDENTITY, &Default::default())
+            vectorwaraq_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, vectorwaraq_geom::Affine::IDENTITY, &Default::default())
         };
         let before_image = render(&s);
         let before = serde_json::to_value(&s.doc().unwrap().doc).unwrap();
@@ -304,7 +304,7 @@ fn eraser_marquee_preserves_open_fill_like_closed_and_undo() {
         }
         assert_eq!(after_image.pixel(150, 150)[3], 0, "closed={closed}: marquee band is empty");
         let remaining = paths(&s);
-        let area: f64 = remaining.iter().map(|p| vectorcraft_pathops::area(p, FillRule::NonZero)).sum();
+        let area: f64 = remaining.iter().map(|p| vectorwaraq_pathops::area(p, FillRule::NonZero)).sum();
         assert!((area - 9000.0).abs() < 1.0, "closed={closed}: marquee retained area {area}");
         assert_eq!(s.doc().unwrap().history.undo.len(), history + 1, "one marquee is one edit");
         let after = serde_json::to_value(&s.doc().unwrap().doc).unwrap();
@@ -343,7 +343,7 @@ fn eraser_marquee_keeps_compound_holes_and_outline_controls() {
         };
         assert!(members.iter().all(|n| !n.path_data().unwrap().is_closed()));
         let render = |s: &Session| {
-            vectorcraft_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, vectorcraft_geom::Affine::IDENTITY, &Default::default())
+            vectorwaraq_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, vectorwaraq_geom::Affine::IDENTITY, &Default::default())
         };
         let before_image = render(&s);
         assert!(before_image.pixel(120, 120)[3] > 240, "{rule}: original ring is filled");
@@ -469,7 +469,7 @@ fn assert_clip_identity(s: &Session, c: &ClipMaskFixture) {
 }
 
 fn assert_clip_pixels(s: &Session, blue: &[(u32, u32)], clear: &[(u32, u32)]) {
-    let image = vectorcraft_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, vectorcraft_geom::Affine::IDENTITY, &Default::default());
+    let image = vectorwaraq_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, vectorwaraq_geom::Affine::IDENTITY, &Default::default());
     for &(x, y) in blue {
         assert_eq!(image.pixel(x, y), [0, 0, 255, 255], "clipped blue art at ({x}, {y}), not a painted mask sibling");
     }
@@ -494,7 +494,7 @@ fn fully_erase_clip_and_restore(s: &mut Session, c: &ClipMaskFixture, mode: &str
     let selection = s.doc().unwrap().selection.clone();
     let history = s.doc().unwrap().history.undo.len();
     clip_eraser(s, mode, true);
-    let image = vectorcraft_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, vectorcraft_geom::Affine::IDENTITY, &Default::default());
+    let image = vectorwaraq_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, vectorwaraq_geom::Affine::IDENTITY, &Default::default());
     assert!(image.pixels.as_chunks::<4>().0.iter().all(|pixel| pixel[3] == 0), "empty geometry must hide all clipped art, not promote it");
     assert_clip_identity(s, c);
     match &s.doc().unwrap().doc.node(c.mask).unwrap().kind {
@@ -664,7 +664,7 @@ fn eraser_gradient_fill(s: &mut Session, id: NodeId, placed: bool) -> Value {
     s.execute("paint.setFill", &json!({"ids": [id.0], "gradient": gradient})).unwrap();
     s.execute("paint.setStroke", &json!({"ids": [id.0], "none": true})).unwrap();
     s.execute("select.set", &json!({"ids": [id.0]})).unwrap();
-    let vectorcraft_doc::color::Paint::Gradient(g) = s.doc().unwrap().doc.node(id).unwrap().appearance.fill_paint() else {
+    let vectorwaraq_doc::color::Paint::Gradient(g) = s.doc().unwrap().doc.node(id).unwrap().appearance.fill_paint() else {
         panic!("the public paint command must install a gradient fill");
     };
     assert_eq!(g.geom.is_some(), placed, "the fixture distinguishes fitted and explicitly placed gradients");
@@ -672,8 +672,8 @@ fn eraser_gradient_fill(s: &mut Session, id: NodeId, placed: bool) -> Value {
     serde_json::to_value(g.geom).unwrap()
 }
 
-fn eraser_gradient_image(s: &Session) -> vectorcraft_render::Rendered {
-    vectorcraft_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, vectorcraft_geom::Affine::IDENTITY, &Default::default())
+fn eraser_gradient_image(s: &Session) -> vectorwaraq_render::Rendered {
+    vectorwaraq_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, vectorwaraq_geom::Affine::IDENTITY, &Default::default())
 }
 
 fn eraser_gradient_region(s: &mut Session, mode: &str, trim: bool, miss: bool) -> Value {
@@ -738,7 +738,7 @@ fn eraser_gradient_rectangle_case(closed: bool, mode: &str, trim: bool, placed: 
     if placed {
         for id in ids {
             let node = s.doc().unwrap().doc.node(NodeId(id.as_u64().unwrap())).unwrap();
-            let vectorcraft_doc::color::Paint::Gradient(g) = node.appearance.fill_paint() else { panic!("the placed fill remains a gradient") };
+            let vectorwaraq_doc::color::Paint::Gradient(g) = node.appearance.fill_paint() else { panic!("the placed fill remains a gradient") };
             assert_eq!(serde_json::to_value(g.geom).unwrap(), placed_geom, "an explicit vector is not refitted");
         }
     }
@@ -797,7 +797,7 @@ fn eraser_gradient_compound_fixture(s: &mut Session, rule: &str) -> (NodeId, Nod
         assert!(member.appearance.fill_paint().is_none() && member.appearance.stroke_paint().is_none(), "the parent alone owns the paint");
     }
     let bounds = owner.geometric_bounds().unwrap();
-    assert_eq!(bounds, vectorcraft_geom::Rect::new(100.0, 100.0, 200.0, 200.0));
+    assert_eq!(bounds, vectorwaraq_geom::Rect::new(100.0, 100.0, 200.0, 200.0));
     (outer, inner, compound)
 }
 
@@ -834,11 +834,11 @@ fn eraser_gradient_compound_case(outline: bool, rule: &str) {
         assert_eq!(serde_json::to_value(s.doc().unwrap().doc.node(inner).unwrap()).unwrap(), inner_before, "the inner member itself was not edited");
         let hole = Point::new(155.0, 155.0);
         assert!(
-            vectorcraft_geom::hit::fill_contains(&path(&s, outer).to_bezpath(), FillRule::NonZero, hole),
+            vectorwaraq_geom::hit::fill_contains(&path(&s, outer).to_bezpath(), FillRule::NonZero, hole),
             "the sample remains inside the outer fill"
         );
         assert!(
-            vectorcraft_geom::hit::fill_contains(&path(&s, inner).to_bezpath(), FillRule::NonZero, hole),
+            vectorwaraq_geom::hit::fill_contains(&path(&s, inner).to_bezpath(), FillRule::NonZero, hole),
             "the unchanged inner contour still makes a hole there"
         );
     } else {
@@ -910,11 +910,11 @@ fn eraser_container_gradient_fixture(s: &mut Session, placed: bool, nested: bool
     assert!(matches!(n.kind, NodeKind::Group { clip: false, .. }));
     assert_eq!(n.appearance.items.len(), 1, "the Group owns one fill row");
     assert_eq!(n.appearance.contents_at(), 0, "the own fill paints above the children's black fills");
-    let vectorcraft_doc::color::Paint::Gradient(g) = n.appearance.fill_paint() else { panic!("the Group itself owns the gradient") };
+    let vectorwaraq_doc::color::Paint::Gradient(g) = n.appearance.fill_paint() else { panic!("the Group itself owns the gradient") };
     assert_eq!(g.geom.is_some(), placed);
     assert!(!g.gradient.dither);
     let geom = serde_json::to_value(g.geom).unwrap();
-    assert_eq!(n.geometric_bounds().unwrap(), vectorcraft_geom::Rect::new(100.0, 100.0, 220.0, 200.0));
+    assert_eq!(n.geometric_bounds().unwrap(), vectorwaraq_geom::Rect::new(100.0, 100.0, 220.0, 200.0));
     for id in [edited, sibling] {
         assert!(!d.node(id).unwrap().appearance.has_unplaced_gradient(), "the gradient is not on a leaf");
     }
@@ -927,7 +927,7 @@ fn eraser_container_gradient_fixture(s: &mut Session, placed: bool, nested: bool
     (edited, sibling, owner, geom)
 }
 
-fn eraser_container_gradient_restore(s: &mut Session, before: &Value, selection: &vectorcraft_doc::Selection, history: usize) {
+fn eraser_container_gradient_restore(s: &mut Session, before: &Value, selection: &vectorwaraq_doc::Selection, history: usize) {
     let after = serde_json::to_value(&s.doc().unwrap().doc).unwrap();
     let after_selection = s.doc().unwrap().selection.clone();
     let after_pixels = eraser_gradient_image(s).pixels;
@@ -979,7 +979,7 @@ fn eraser_container_gradient_case(placed: bool, nested: bool) {
         "placed={placed}, nested={nested}: erasing one child must not recolor its untouched sibling"
     );
     if placed {
-        let vectorcraft_doc::color::Paint::Gradient(g) = n.appearance.fill_paint() else { panic!("the own fill stays a gradient") };
+        let vectorwaraq_doc::color::Paint::Gradient(g) = n.appearance.fill_paint() else { panic!("the own fill stays a gradient") };
         assert_eq!(serde_json::to_value(g.geom).unwrap(), geom, "an explicitly placed owner is not refitted");
     }
     eraser_container_gradient_restore(&mut s, &before_json, &selection, history);
@@ -1020,7 +1020,7 @@ fn eraser_container_effect_gradient_case(group: bool, placed: bool) {
     assert_eq!(effect.params["offset"].as_f64(), Some(10.0));
     assert_eq!(effect.params["joins"], json!("round"));
     let effect_before = serde_json::to_value(&n.appearance.effects).unwrap();
-    let vectorcraft_doc::color::Paint::Gradient(g) = n.appearance.fill_paint() else { panic!("the effect owner really owns the gradient") };
+    let vectorwaraq_doc::color::Paint::Gradient(g) = n.appearance.fill_paint() else { panic!("the effect owner really owns the gradient") };
     assert_eq!(g.geom.is_some(), placed);
     assert!(!g.gradient.dither);
     assert_eq!(g.gradient.stops.len(), 2);
@@ -1061,7 +1061,7 @@ fn eraser_container_effect_gradient_case(group: bool, placed: bool) {
         "group={group}, placed={placed}: freezing the raw Node box must not recolor retained effected art"
     );
     if placed {
-        let vectorcraft_doc::color::Paint::Gradient(g) = n.appearance.fill_paint() else { panic!("the placed fill remains a gradient") };
+        let vectorwaraq_doc::color::Paint::Gradient(g) = n.appearance.fill_paint() else { panic!("the placed fill remains a gradient") };
         assert_eq!(serde_json::to_value(g.geom).unwrap(), geom);
     }
     eraser_container_gradient_restore(&mut s, &before_json, &selection, history);
@@ -1098,7 +1098,7 @@ fn eraser_placement_trim(
     edited: NodeId,
     owner: NodeId,
     clear: (u32, u32),
-) -> (vectorcraft_render::Rendered, vectorcraft_render::Rendered) {
+) -> (vectorwaraq_render::Rendered, vectorwaraq_render::Rendered) {
     let before_image = eraser_gradient_image(s);
     assert_eq!(before_image.pixel(clear.0, clear.1)[3], 255, "the actual effected art paints the erase witness");
     let before = s.doc().unwrap().doc.clone();
@@ -1127,8 +1127,8 @@ fn eraser_placement_trim(
 }
 
 fn eraser_placement_matches(
-    placed: &(vectorcraft_render::Rendered, vectorcraft_render::Rendered),
-    fitted: &(vectorcraft_render::Rendered, vectorcraft_render::Rendered),
+    placed: &(vectorwaraq_render::Rendered, vectorwaraq_render::Rendered),
+    fitted: &(vectorwaraq_render::Rendered, vectorwaraq_render::Rendered),
     samples: &[(u32, u32)],
 ) {
     for &(x, y) in samples {
@@ -1144,7 +1144,7 @@ fn eraser_placement_matches(
     assert_ne!(placed.0.pixel(samples[0].0, samples[0].1), placed.0.pixel(samples[1].0, samples[1].1));
 }
 
-fn eraser_placement_affine_scene(placed: bool) -> (vectorcraft_render::Rendered, vectorcraft_render::Rendered) {
+fn eraser_placement_affine_scene(placed: bool) -> (vectorwaraq_render::Rendered, vectorwaraq_render::Rendered) {
     let mut s = session();
     let (edited, _, owner, _) = eraser_container_gradient_fixture(&mut s, false, false);
     // Offset10 makes the original aggregate fit y=90..210. The explicit control
@@ -1178,7 +1178,7 @@ fn eraser_placement_affine_scene(placed: bool) -> (vectorcraft_render::Rendered,
     assert_eq!(transform.params["reference"].as_f64(), Some(8.0));
     assert_eq!(transform.params["objects"].as_bool(), Some(true));
     assert_eq!(transform.params["copies"].as_f64(), Some(0.0));
-    let vectorcraft_doc::color::Paint::Gradient(g) = n.appearance.fill_paint() else { panic!("own Group gradient missing") };
+    let vectorwaraq_doc::color::Paint::Gradient(g) = n.appearance.fill_paint() else { panic!("own Group gradient missing") };
     assert_eq!(g.geom.is_some(), placed);
     // Reference8 is the bottom-right of the effected aggregate (230,210),
     // unchanged by the top trim. V150 sends the original y90 edge to y30;
@@ -1193,7 +1193,7 @@ fn eraser_placement_control_affine_carry_matches_equivalent_placed() {
     eraser_placement_matches(&placed, &fitted, &[(190, 175), (190, 185)]);
 }
 
-fn eraser_placement_item_stroke_scene(placed: bool) -> (vectorcraft_render::Rendered, vectorcraft_render::Rendered) {
+fn eraser_placement_item_stroke_scene(placed: bool) -> (vectorwaraq_render::Rendered, vectorwaraq_render::Rendered) {
     let mut s = session();
     let id = marquee_rectangle(&mut s, true, false);
     s.execute("paint.setFill", &json!({"ids": [id.0], "none": true})).unwrap();
@@ -1215,7 +1215,7 @@ fn eraser_placement_item_stroke_scene(placed: bool) -> (vectorcraft_render::Rend
         .appearance
         .items
         .iter()
-        .position(|item| matches!(item, vectorcraft_doc::AppearanceItem::Stroke(_)))
+        .position(|item| matches!(item, vectorwaraq_doc::AppearanceItem::Stroke(_)))
         .unwrap();
     s.execute("paint.editGradient", &json!({"ids": [id.0], "item": index, "stroke": true, "strokeMode": "within"})).unwrap();
     s.execute(
@@ -1229,14 +1229,14 @@ fn eraser_placement_item_stroke_scene(placed: bool) -> (vectorcraft_render::Rend
     assert!(matches!(n.kind, NodeKind::Path { .. }));
     assert!(n.appearance.fill_paint().is_none());
     assert!(n.appearance.effects.is_empty(), "this effect belongs only to the stroke row");
-    let vectorcraft_doc::AppearanceItem::Stroke(st) = &n.appearance.items[index] else { panic!("public stroke row missing") };
+    let vectorwaraq_doc::AppearanceItem::Stroke(st) = &n.appearance.items[index] else { panic!("public stroke row missing") };
     assert_eq!(st.width, 10.0);
-    assert_eq!(st.gradient_mode, vectorcraft_doc::StrokeGradientMode::Within);
+    assert_eq!(st.gradient_mode, vectorwaraq_doc::StrokeGradientMode::Within);
     assert!(st.path_gradient().is_none(), "the test excludes Along/Across path-coordinate paint");
     assert_eq!(st.effects.len(), 1);
     assert_eq!(st.effects[0].id, "path.offsetPath");
     assert!(st.effects[0].visible);
-    let vectorcraft_doc::color::Paint::Gradient(g) = &st.paint else { panic!("stroke gradient missing") };
+    let vectorwaraq_doc::color::Paint::Gradient(g) = &st.paint else { panic!("stroke gradient missing") };
     assert_eq!(g.geom.is_some(), placed);
     assert!(!g.gradient.dither);
     eraser_placement_trim(&mut s, id, id, (150, 90))
@@ -1276,24 +1276,24 @@ fn eraser_mixed_gradient_rows_case(placed: bool, rasterize: bool) -> ([[u8; 4]; 
     assert!(!path(&s, id).is_closed(), "the fixture exercises the fill-only open-path route");
     assert!(node.appearance.has_drawn_fill());
     let hidden = node.appearance.items[index].clone();
-    let vectorcraft_doc::AppearanceItem::Stroke(stroke) = &hidden else { panic!("the explicit row is a stroke") };
+    let vectorwaraq_doc::AppearanceItem::Stroke(stroke) = &hidden else { panic!("the explicit row is a stroke") };
     assert!(!stroke.visible);
     assert_eq!(stroke.width, 4.0, "the hidden row has a genuine positive stroke weight");
-    assert!(matches!(stroke.paint, vectorcraft_doc::color::Paint::Gradient(_)));
+    assert!(matches!(stroke.paint, vectorwaraq_doc::color::Paint::Gradient(_)));
     assert_eq!(stroke.path_gradient().is_some(), !rasterize, "the two cases isolate the two owner-wide guard branches");
     assert_eq!(
         stroke.gradient_mode,
-        if rasterize { vectorcraft_doc::StrokeGradientMode::Within } else { vectorcraft_doc::StrokeGradientMode::Along }
+        if rasterize { vectorwaraq_doc::StrokeGradientMode::Within } else { vectorwaraq_doc::StrokeGradientMode::Along }
     );
     assert_eq!(stroke.effects.iter().any(|e| e.visible && e.id == "rasterize"), rasterize);
     assert!(
         node.appearance
             .items
             .iter()
-            .all(|item| { !matches!(item, vectorcraft_doc::AppearanceItem::Stroke(st) if st.visible && !st.paint.is_none() && st.width > 0.0) }),
+            .all(|item| { !matches!(item, vectorwaraq_doc::AppearanceItem::Stroke(st) if st.visible && !st.paint.is_none() && st.width > 0.0) }),
         "no visible painted stroke may change Eraser's area eligibility"
     );
-    let vectorcraft_doc::color::Paint::Gradient(fill) = node.appearance.fill_paint() else { panic!("the visible fill is a gradient") };
+    let vectorwaraq_doc::color::Paint::Gradient(fill) = node.appearance.fill_paint() else { panic!("the visible fill is a gradient") };
     assert_eq!(fill.geom.is_some(), placed);
     let before = s.doc().unwrap().doc.clone();
     let before_json = serde_json::to_value(&before).unwrap();
@@ -1319,7 +1319,7 @@ fn eraser_mixed_gradient_rows_case(placed: bool, rasterize: bool) -> ([[u8; 4]; 
         let node = s.doc().unwrap().doc.node(NodeId(value.as_u64().unwrap())).unwrap();
         assert_eq!(node.appearance.items[index], hidden, "the unsupported hidden row stays byte-for-byte unchanged");
         if placed {
-            let vectorcraft_doc::color::Paint::Gradient(fill) = node.appearance.fill_paint() else { panic!("the fill stays a gradient") };
+            let vectorwaraq_doc::color::Paint::Gradient(fill) = node.appearance.fill_paint() else { panic!("the fill stays a gradient") };
             assert_eq!(serde_json::to_value(fill.geom).unwrap(), placed_geom);
         }
     }
@@ -1432,7 +1432,7 @@ fn eraser_keeps_unused_endpoint_handles_out_of_fill_varied_tip() {
     eraser_keeps_unused_endpoint_handles_out_of_fill_case("varied");
 }
 
-fn eraser_copying_container_gradient_before_colors(before_image: &vectorcraft_render::Rendered) -> [[u8; 4]; 2] {
+fn eraser_copying_container_gradient_before_colors(before_image: &vectorwaraq_render::Rendered) -> [[u8; 4]; 2] {
     let before_colors = [before_image.pixel(190, 175), before_image.pixel(190, 185)];
     assert!(before_colors.iter().all(|color| color[3] == 255));
     assert_ne!(before_colors[0], before_colors[1], "the original sibling draws a nonconstant gradient");
@@ -1515,7 +1515,7 @@ fn eraser_copying_container_gradient_scene(placed: bool) -> ([[u8; 4]; 2], [[u8;
     assert!((n.geometric_bounds().unwrap().y0 - 110.0).abs() < 1e-5);
     assert_eq!(serde_json::to_value(&n.appearance.effects).unwrap(), effects, "both effects stay live and unchanged");
     if placed {
-        let vectorcraft_doc::color::Paint::Gradient(g) = n.appearance.fill_paint() else { panic!("the own fill stays a gradient") };
+        let vectorwaraq_doc::color::Paint::Gradient(g) = n.appearance.fill_paint() else { panic!("the own fill stays a gradient") };
         assert_eq!(serde_json::to_value(g.geom).unwrap(), geom, "the explicit source fit must not be rewritten");
     }
     let after_image = eraser_gradient_image(&s);
@@ -1538,7 +1538,7 @@ fn eraser_copying_container_gradient_keeps_source_fit_on_untouched_sibling() {
     assert_eq!(fitted.1, placed.1, "the fitted edit must match the equivalent explicitly placed source fit");
 }
 
-fn eraser_copying_container_gradient_owner_effects(n: &vectorcraft_doc::Node, nested_copy: bool) {
+fn eraser_copying_container_gradient_owner_effects(n: &vectorwaraq_doc::Node, nested_copy: bool) {
     assert!(matches!(n.kind, NodeKind::Group { clip: false, .. }));
     assert_eq!(n.appearance.effects.len(), if nested_copy { 3 } else { 2 });
     assert_eq!(n.appearance.effects[0].id, "stylize.dropShadow");
@@ -1584,7 +1584,7 @@ fn eraser_copying_container_gradient_variant_scene(placed: bool, nested_copy: bo
     .unwrap();
     let n = s.doc().unwrap().doc.node(owner).unwrap();
     eraser_copying_container_gradient_owner_effects(n, nested_copy);
-    let vectorcraft_doc::color::Paint::Gradient(g) = n.appearance.fill_paint() else { panic!("the Group owns the gradient") };
+    let vectorwaraq_doc::color::Paint::Gradient(g) = n.appearance.fill_paint() else { panic!("the Group owns the gradient") };
     assert_eq!(g.geom.is_some(), placed);
     let geom = serde_json::to_value(g.geom).unwrap();
     let effects = serde_json::to_value(&n.appearance.effects).unwrap();
@@ -1612,7 +1612,7 @@ fn eraser_copying_container_gradient_variant_scene(placed: bool, nested_copy: bo
     assert!((n.geometric_bounds().unwrap().y0 - 110.0).abs() < 1e-5);
     assert_eq!(serde_json::to_value(&n.appearance.effects).unwrap(), effects, "both effects stay live and unchanged");
     if placed {
-        let vectorcraft_doc::color::Paint::Gradient(g) = n.appearance.fill_paint() else { panic!("the own fill stays a gradient") };
+        let vectorwaraq_doc::color::Paint::Gradient(g) = n.appearance.fill_paint() else { panic!("the own fill stays a gradient") };
         assert_eq!(serde_json::to_value(g.geom).unwrap(), geom, "the explicit source fit must not be rewritten");
     }
     let after_image = eraser_gradient_image(&s);
@@ -1682,7 +1682,7 @@ fn eraser_keeps_group_painted_open_paths_on_the_outline_route() {
             assert!(d.node(id).unwrap().appearance.stroke_paint().is_none());
             assert_eq!(d.node(group).unwrap().appearance.stroke_width(), if group_stroke { 4.0 } else { 0.0 });
             let render = |s: &Session| {
-                vectorcraft_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, vectorcraft_geom::Affine::IDENTITY, &Default::default())
+                vectorwaraq_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, vectorwaraq_geom::Affine::IDENTITY, &Default::default())
             };
             let before_image = render(&s);
             assert_eq!(before_image.pixel(150, 150), [0, 0, 255, 255]);
@@ -1728,7 +1728,7 @@ fn eraser_ancestor_stroke_classification_keeps_container_context() {
 fn eraser_ancestor_stroke_case(container: &str, stroke: &str) {
     let mut s = eraser_ancestor_stroke_scene(container, stroke);
     let render = |s: &Session| {
-        vectorcraft_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, vectorcraft_geom::Affine::IDENTITY, &Default::default())
+        vectorwaraq_render::Renderer::new().render(&s.doc().unwrap().doc, 300, 300, vectorwaraq_geom::Affine::IDENTITY, &Default::default())
     };
     let before_image = render(&s);
     assert_eq!(before_image.pixel(150, 150), [0, 0, 255, 255], "{container}/{stroke}: actual filled input");
@@ -1835,7 +1835,7 @@ fn eraser_ancestor_stroke_scene(container: &str, stroke: &str) -> Session {
 }
 
 // Pinning-only checks: no Eraser operation or other geometry edit is performed below.
-fn eraser_pinning_only_same_pixels(a: &vectorcraft_render::Rendered, b: &vectorcraft_render::Rendered, label: &str) {
+fn eraser_pinning_only_same_pixels(a: &vectorwaraq_render::Rendered, b: &vectorwaraq_render::Rendered, label: &str) {
     let changed = (0..300).find_map(|y| (0..300).find(|&x| a.pixel(x, y) != b.pixel(x, y)).map(|x| (x, y, a.pixel(x, y), b.pixel(x, y))));
     assert_eq!(changed, None, "{label}: first changed pixel");
 }
@@ -1863,7 +1863,7 @@ fn eraser_pinning_only_nested_scene(placed: bool, parent_offset: bool) -> (Sessi
     .unwrap();
     let doc = &s.doc().unwrap().doc;
     assert_eq!(doc.parent_of(owner), Some(outer), "INPUT: the gradient owner is nested in the effect owner");
-    assert_eq!(doc.node(owner).unwrap().geometric_bounds().unwrap(), vectorcraft_geom::Rect::new(100.0, 100.0, 220.0, 200.0));
+    assert_eq!(doc.node(owner).unwrap().geometric_bounds().unwrap(), vectorwaraq_geom::Rect::new(100.0, 100.0, 220.0, 200.0));
     assert!(doc.node(owner).unwrap().appearance.effects.is_empty(), "INPUT: the offset belongs to the enclosing Group only");
     let effects = &doc.node(outer).unwrap().appearance.effects;
     assert_eq!(effects.len(), usize::from(parent_offset));
@@ -1873,7 +1873,7 @@ fn eraser_pinning_only_nested_scene(placed: bool, parent_offset: bool) -> (Sessi
         assert_eq!(effects[0].params["offset"].as_f64(), Some(10.0));
         assert_eq!(effects[0].params["joins"], json!("round"));
     }
-    let vectorcraft_doc::color::Paint::Gradient(g) = doc.node(owner).unwrap().appearance.fill_paint() else {
+    let vectorwaraq_doc::color::Paint::Gradient(g) = doc.node(owner).unwrap().appearance.fill_paint() else {
         panic!("INPUT: the nested Group owns the gradient")
     };
     assert_eq!(g.geom.is_some(), placed);
@@ -1895,7 +1895,7 @@ fn eraser_pinning_only_nested_case(parent_offset: bool) {
     eraser_pinning_only_same_pixels(&before, &explicit, "INPUT: the independently placed control matches before pinning");
     let placed_doc = &placed.doc().unwrap().doc;
     assert!(
-        vectorcraft_render::pinned_appearance_for_geometry_edit(placed_doc, placed_doc.node(placed_owner).unwrap()).is_none(),
+        vectorwaraq_render::pinned_appearance_for_geometry_edit(placed_doc, placed_doc.node(placed_owner).unwrap()).is_none(),
         "INPUT: an already explicit placement needs no pinning"
     );
     let label =
@@ -1903,23 +1903,23 @@ fn eraser_pinning_only_nested_case(parent_offset: bool) {
     eraser_pinning_only_store(&s.doc().unwrap().doc, owner, &before, !parent_offset, label);
 }
 
-fn eraser_pinning_only_store(doc: &vectorcraft_doc::Document, owner: NodeId, before: &vectorcraft_render::Rendered, required: bool, label: &str) {
+fn eraser_pinning_only_store(doc: &vectorwaraq_doc::Document, owner: NodeId, before: &vectorwaraq_render::Rendered, required: bool, label: &str) {
     let original = serde_json::to_value(doc).unwrap();
     let node = doc.node(owner).unwrap();
-    let Some(pinned) = vectorcraft_render::pinned_appearance_for_geometry_edit(doc, node) else {
+    let Some(pinned) = vectorwaraq_render::pinned_appearance_for_geometry_edit(doc, node) else {
         assert!(!required, "INPUT: the ordinary control must pin reproducibly: {label}");
         assert_eq!(serde_json::to_value(doc).unwrap(), original);
         println!("PINNING_FALLBACK: {label} remains fitted; no pixel failure established");
         return;
     };
     assert_eq!(serde_json::to_value(doc).unwrap(), original, "INPUT: the public helper leaves its input unchanged");
-    let vectorcraft_doc::color::Paint::Gradient(g) = pinned.fill_paint() else { panic!("INPUT: returned paint is a gradient") };
+    let vectorwaraq_doc::color::Paint::Gradient(g) = pinned.fill_paint() else { panic!("INPUT: returned paint is a gradient") };
     assert!(g.geom.is_some(), "INPUT: the returned fitted gradient has an explicit placement");
     // The fixed linear fixture permits only stored gradient geometry to change, not effects or other row data.
     let mut normalized = pinned.clone();
     assert_eq!(normalized.items.len(), node.appearance.items.len());
     for (after, before) in normalized.items.iter_mut().zip(&node.appearance.items) {
-        if let (vectorcraft_doc::color::Paint::Gradient(a), vectorcraft_doc::color::Paint::Gradient(b)) = (after.paint_mut(), before.paint()) {
+        if let (vectorwaraq_doc::color::Paint::Gradient(a), vectorwaraq_doc::color::Paint::Gradient(b)) = (after.paint_mut(), before.paint()) {
             a.geom = b.geom;
         }
     }
@@ -1929,7 +1929,7 @@ fn eraser_pinning_only_store(doc: &vectorcraft_doc::Document, owner: NodeId, bef
     let mut restored = only_paint.clone();
     restored.node_mut(owner).unwrap().appearance = node.appearance.clone();
     assert_eq!(serde_json::to_value(&restored).unwrap(), original, "INPUT: geometry, effects and every other source field are unchanged");
-    let after = vectorcraft_render::Renderer::new().render(&only_paint, 300, 300, vectorcraft_geom::Affine::IDENTITY, &Default::default());
+    let after = vectorwaraq_render::Renderer::new().render(&only_paint, 300, 300, vectorwaraq_geom::Affine::IDENTITY, &Default::default());
     eraser_pinning_only_same_pixels(before, &after, label);
 }
 
@@ -1941,7 +1941,7 @@ fn eraser_pinning_only_nested_gradient_matches_unchanged_render() {
     eraser_pinning_only_nested_case(true);
 }
 
-fn eraser_pinning_only_text_clip_case(stroked: bool, no_stroke: Option<&vectorcraft_render::Rendered>) -> vectorcraft_render::Rendered {
+fn eraser_pinning_only_text_clip_case(stroked: bool, no_stroke: Option<&vectorwaraq_render::Rendered>) -> vectorwaraq_render::Rendered {
     assert_eq!(stroked, no_stroke.is_some(), "INPUT: the subject follows its no-stroke control");
     // Original clippaint.rs text, paint, font defaults and geometry; one retained ordinary scale.
     let mut s = session();
@@ -2051,7 +2051,7 @@ fn eraser_pinning_only_keeps_hidden_geometry_and_raster_ancestors_supported() {
             assert_eq!(effect.id, "path.offsetPath");
             assert_eq!(effect.params["offset"].as_f64(), Some(10.0));
         }
-        let before = vectorcraft_render::Renderer::new().render(&doc, 300, 300, vectorcraft_geom::Affine::IDENTITY, &Default::default());
+        let before = vectorwaraq_render::Renderer::new().render(&doc, 300, 300, vectorwaraq_geom::Affine::IDENTITY, &Default::default());
         assert_eq!(before.pixel(190, 175)[3], 255, "INPUT: ordinary gradient art remains visible");
         assert_ne!(before.pixel(190, 175), before.pixel(190, 185), "INPUT: the paint is nonconstant");
         let label = if raster { "CONTROL: visible Gaussian ancestor" } else { "CONTROL: hidden Offset Path ancestor" };

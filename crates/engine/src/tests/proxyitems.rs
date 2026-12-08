@@ -3,9 +3,9 @@
 //! proxy focus can be set directly (M3.51).
 
 use serde_json::json;
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{Appearance, Node};
-use vectorcraft_geom::PathData;
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, Node};
+use vectorwaraq_geom::PathData;
 
 use crate::*;
 
@@ -71,8 +71,8 @@ fn invert_of_the_active_row_remembers_the_equal_row_it_recolors() {
     b_look.items.insert(0, green);
     a_look.items.push(blue);
     s.edit("Looks", |d, _| {
-        d.node_mut(a).unwrap().appearance = vectorcraft_doc::Shared::new(a_look.clone());
-        d.node_mut(b).unwrap().appearance = vectorcraft_doc::Shared::new(b_look.clone());
+        d.node_mut(a).unwrap().appearance = vectorwaraq_doc::Shared::new(a_look.clone());
+        d.node_mut(b).unwrap().appearance = vectorwaraq_doc::Shared::new(b_look.clone());
         Ok(())
     })
     .unwrap();

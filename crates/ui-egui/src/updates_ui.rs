@@ -3,17 +3,17 @@
 
 use serde_json::Value;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
-use craft::ui::dialog::{Alert, HostedAlert};
+use waraq::ui::dialog::{Alert, HostedAlert};
 #[cfg(not(target_arch = "wasm32"))]
-use craft::update::stack_dialogs::{CheckChoice, UpdateCheckDialog, UpdatePromptDialog};
+use waraq::update::stack_dialogs::{CheckChoice, UpdateCheckDialog, UpdatePromptDialog};
 #[cfg(not(target_arch = "wasm32"))]
-use craft::update::updater::{Action, Status, Updater};
+use waraq::update::updater::{Action, Status, Updater};
 
-/// Whether this build checks for, downloads and installs VectorCraft's releases itself. A nightly
+/// Whether this build checks for, downloads and installs VectorWaraq's releases itself. A nightly
 /// does not: Waraq Hub manages its updates, and the updater keeps its records, downloads
-/// and logs in the stable app's folders (`%LOCALAPPDATA%\VectorCraft` on Windows), which the
+/// and logs in the stable app's folders (`%LOCALAPPDATA%\VectorWaraq` on Windows), which the
 /// profile fence refuses.
 #[cfg(not(target_arch = "wasm32"))]
 const fn app_updates_allowed_for(identity: crate::os_window::LaunchIdentity) -> bool {
@@ -77,7 +77,7 @@ impl Default for Runtime {
     }
 }
 
-impl VectorcraftApp {
+impl VectorwaraqApp {
     /// Whether the app asks for a newer release when it starts (off until the desktop app turns it on).
     /// Turning it on again while the wait runs leaves the wait as it is, and once the check at
     /// start has begun, or a manual check took its place, it starts no other wait.
@@ -109,8 +109,8 @@ fn check_dialog() -> UpdateCheckDialog {
     UpdateCheckDialog::new(env!("CARGO_PKG_VERSION"))
 }
 
-pub(crate) fn check(app: &mut VectorcraftApp) -> Result<Value, String> {
-    // PLAN: assumed `VectorcraftApp::dialogs() -> Option<handle>` whose `with(|host: &mut DialogHost| ..)` runs on the host (wg.S1).
+pub(crate) fn check(app: &mut VectorwaraqApp) -> Result<Value, String> {
+    // PLAN: assumed `VectorwaraqApp::dialogs() -> Option<handle>` whose `with(|host: &mut DialogHost| ..)` runs on the host (wg.S1).
     let dialogs = app.dialogs().ok_or("no window")?;
     #[cfg(not(target_arch = "wasm32"))]
     {
@@ -154,7 +154,7 @@ pub(crate) fn check(app: &mut VectorcraftApp) -> Result<Value, String> {
 
 /// The window laid out a frame: while the check at start waits in a build that may check, the
 /// frame is noted for a [`tick`] in a later frame to count, and another frame is asked for.
-pub(crate) fn frame_drawn(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn frame_drawn(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
     if app.updates_rt.allowed && app.updates_rt.startup_wait.is_some() {
         app.updates_rt.drawn_frame = Some(ctx.cumulative_frame_nr());
@@ -166,7 +166,7 @@ pub(crate) fn frame_drawn(app: &mut VectorcraftApp, ctx: &egui::Context) {
 
 /// Before the shell pass: the updater works, and puts its startup prompt on the host, which must
 /// happen before `DialogHost::run`.
-pub(crate) fn tick(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn tick(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
     {
         // A nightly keeps no updater: nothing here runs, so nothing checks, downloads or installs.
@@ -215,7 +215,7 @@ pub(crate) fn tick(app: &mut VectorcraftApp, ctx: &egui::Context) {
 /// dialog (the update's own aside) or file dialog is open, and no tool is in the middle of a drag
 /// or an edit it computes on another thread.
 #[cfg(not(target_arch = "wasm32"))]
-fn safe_to_close(app: &VectorcraftApp) -> bool {
+fn safe_to_close(app: &VectorwaraqApp) -> bool {
     let session = &app.session;
     // The update's own dialogs would hold the install back forever.
     let others_open = app.dialogs().is_some_and(|d| {
@@ -235,7 +235,7 @@ fn safe_to_close(app: &VectorcraftApp) -> bool {
 /// After the shell pass: feeds the check dialog the updater's status and opens it for every
 /// status but idle (a requested check, and the first start after an update, which reports that it
 /// installed or why it failed), never over the startup prompt; carries out what it answered.
-pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VectorwaraqApp, ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let Some(dialogs) = app.dialogs() else { return };
@@ -279,13 +279,13 @@ pub(crate) fn pump(app: &mut VectorcraftApp, ctx: &egui::Context) {
 
 /// Opens the update prompt for a test in another module.
 #[cfg(all(test, not(target_arch = "wasm32")))]
-pub(crate) fn open_prompt_for_test(app: &mut VectorcraftApp) {
+pub(crate) fn open_prompt_for_test(app: &mut VectorwaraqApp) {
     tests::offer(app);
 }
 
 /// Closes the update prompt and the result dialog for a test in another module.
 #[cfg(all(test, not(target_arch = "wasm32")))]
-pub(crate) fn close_dialogs_for_test(app: &mut VectorcraftApp) {
+pub(crate) fn close_dialogs_for_test(app: &mut VectorwaraqApp) {
     app.updates_rt.updater = Some(tests::isolated_updater(env!("CARGO_PKG_VERSION"), "closed"));
     // The dialogs are the host's: a new updater does not take them down.
     if let (Some(ctx), Some(dialogs)) = (app.ui_ctx.clone(), app.dialogs()) {
@@ -300,13 +300,13 @@ pub(crate) fn close_dialogs_for_test(app: &mut VectorcraftApp) {
 mod tests {
     use super::*;
     use serde_json::json;
-    use vectorcraft_engine::Session;
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use vectorwaraq_engine::Session;
+    use vectorwaraq_tools::{PointerEvent, PointerKind};
 
     /// The folder that holds `name`'s update records.
     #[cfg(not(target_arch = "wasm32"))]
     fn update_root(name: &str) -> std::path::PathBuf {
-        std::env::temp_dir().join(format!("vectorcraft-updates-{}-{name}", std::process::id()))
+        std::env::temp_dir().join(format!("vectorwaraq-updates-{}-{name}", std::process::id()))
     }
 
     /// An updater that reads its records and the launcher's pins only under [`update_root`].
@@ -315,12 +315,12 @@ mod tests {
         let root = update_root(name);
         Updater::new(&crate::UPDATE_APP, version)
             .with_source(std::sync::Arc::new(|| Ok(None)))
-            .with_paths(craft::update::Paths::under(&root))
+            .with_paths(waraq::update::Paths::under(&root))
             .with_pins_path(root.join("pins.json"))
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    pub(super) fn offer(app: &mut VectorcraftApp) {
+    pub(super) fn offer(app: &mut VectorwaraqApp) {
         let mut updater = isolated_updater(env!("CARGO_PKG_VERSION"), "prompt");
         offer_and_wait(&mut updater, release_99());
         app.updates_rt.updater = Some(updater);
@@ -328,11 +328,11 @@ mod tests {
 
     /// The release the tests offer.
     #[cfg(not(target_arch = "wasm32"))]
-    fn release_99() -> craft::update::Release {
-        craft::update::Release {
+    fn release_99() -> waraq::update::Release {
+        waraq::update::Release {
             tag: "v99.0.0".into(),
-            version: craft::update::parse_version("99.0.0"),
-            name: "VectorCraft 99.0.0".into(),
+            version: waraq::update::parse_version("99.0.0"),
+            name: "VectorWaraq 99.0.0".into(),
             html_url: "https://github.com/waraq-apps/vectorwaraq/releases/tag/v99.0.0".into(),
             ..Default::default()
         }
@@ -343,7 +343,7 @@ mod tests {
     /// and hands it to a tick, which opens the prompt. A copy the launcher manages ignores the
     /// offer and fails the test.
     #[cfg(not(target_arch = "wasm32"))]
-    fn offer_and_wait(updater: &mut Updater, release: craft::update::Release) {
+    fn offer_and_wait(updater: &mut Updater, release: waraq::update::Release) {
         let ctx = crate::testing::ui_context();
         updater.tick(&ctx);
         updater.offer(release);
@@ -355,12 +355,12 @@ mod tests {
 
     /// An app with one saved document holding a selected rectangle.
     #[cfg(not(target_arch = "wasm32"))]
-    fn app_with_saved_object() -> VectorcraftApp {
+    fn app_with_saved_object() -> VectorwaraqApp {
         let services = crate::Services { write: Some(Box::new(|_: &str, _: &[u8]| Ok(()))), ..Default::default() };
-        let mut app = VectorcraftApp::new(Session::new(), services);
+        let mut app = VectorwaraqApp::new(Session::new(), services);
         app.run("file.new", json!({"width": 200, "height": 200})).unwrap();
         app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 50})).unwrap();
-        app.run("file.save", json!({"path": "/docs/saved.vectorcraft"})).unwrap();
+        app.run("file.save", json!({"path": "/docs/saved.vectorwaraq"})).unwrap();
         assert!(!crate::unsaved::any_dirty(&app));
         app
     }
@@ -368,7 +368,7 @@ mod tests {
     /// An app whose updater signals on the returned channel each time its check asks for a
     /// release, and finds none.
     #[cfg(not(target_arch = "wasm32"))]
-    fn app_with_signaling_check(name: &str) -> (VectorcraftApp, std::sync::mpsc::Receiver<()>) {
+    fn app_with_signaling_check(name: &str) -> (VectorwaraqApp, std::sync::mpsc::Receiver<()>) {
         let (asked, signal) = std::sync::mpsc::channel::<()>();
         let asked = std::sync::Mutex::new(asked);
         let updater = isolated_updater(env!("CARGO_PKG_VERSION"), name).with_source(std::sync::Arc::new(move || {
@@ -377,7 +377,7 @@ mod tests {
             }
             Ok(None)
         }));
-        let mut app = VectorcraftApp::new(Session::new(), crate::Services::default());
+        let mut app = VectorwaraqApp::new(Session::new(), crate::Services::default());
         app.updates_rt.updater = Some(updater);
         (app, signal)
     }
@@ -441,7 +441,7 @@ mod tests {
         app.set_startup_update_check(true);
         let ctx = crate::unsaved::ready_for_test(&mut app);
         assert!(app.updates_rt.startup_wait.is_some(), "the first frame ended the wait");
-        let paths = craft::update::Paths::under(&update_root("early"));
+        let paths = waraq::update::Paths::under(&update_root("early"));
         std::fs::create_dir_all(paths.logs()).unwrap();
         let record = paths.logs().join("self-update-error.txt");
         std::fs::write(&record, "installation failed").unwrap();
@@ -472,7 +472,7 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn repeated_logic_ticks_do_not_request_startup_repaints() {
-        let mut app = VectorcraftApp::new(Session::new(), crate::Services::default());
+        let mut app = VectorwaraqApp::new(Session::new(), crate::Services::default());
         app.updates_rt = Runtime::for_identity(crate::os_window::LaunchIdentity::Stable);
         app.set_startup_update_check(true);
         let ctx = crate::testing::ui_context();
@@ -499,7 +499,7 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn hidden_window_passes_do_not_count_toward_the_startup_wait() {
-        let mut app = VectorcraftApp::new(Session::new(), crate::Services::default());
+        let mut app = VectorwaraqApp::new(Session::new(), crate::Services::default());
         app.updates_rt = Runtime::for_identity(crate::os_window::LaunchIdentity::Stable);
         app.set_startup_update_check(true);
         let ctx = crate::testing::ui_context();
@@ -527,7 +527,7 @@ mod tests {
         app.set_startup_update_check(true);
         let ctx = crate::testing::ui_context();
         ctx.options_mut(|o| o.max_passes = std::num::NonZeroUsize::MIN.saturating_add(1));
-        let frame = |discard: bool, app: &mut VectorcraftApp| {
+        let frame = |discard: bool, app: &mut VectorwaraqApp| {
             let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
                 tick(app, ui.ctx());
                 frame_drawn(app, ui.ctx());
@@ -557,7 +557,7 @@ mod tests {
         let (mut app, signal) = app_with_signaling_check("again");
         app.set_startup_update_check(true);
         let ctx = crate::testing::ui_context();
-        let pass = |app: &mut VectorcraftApp| {
+        let pass = |app: &mut VectorwaraqApp| {
             let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
                 tick(app, ui.ctx());
                 frame_drawn(app, ui.ctx());
@@ -583,7 +583,7 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn a_nightly_with_the_startup_check_on_asks_for_no_repaints() {
-        let mut app = VectorcraftApp::new(Session::new(), crate::Services::default());
+        let mut app = VectorwaraqApp::new(Session::new(), crate::Services::default());
         app.updates_rt = Runtime::for_identity(crate::os_window::LaunchIdentity::NightlyV1);
         app.set_startup_update_check(true);
         let ctx = crate::testing::ui_context();
@@ -620,7 +620,7 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn the_updater_is_built_only_when_used() {
-        let mut app = VectorcraftApp::new(Session::new(), crate::Services::default());
+        let mut app = VectorwaraqApp::new(Session::new(), crate::Services::default());
         app.updates_rt = Runtime::for_identity(crate::os_window::LaunchIdentity::Stable);
         assert!(app.updates_rt.updater.is_none(), "the runtime built an updater at once");
         let ctx = crate::testing::ui_context();
@@ -666,7 +666,7 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn unsaved_changes_dialogs_and_running_work_hold_an_update_back() {
-        use craft::ui::dialog::{Alert, HostedAlert};
+        use waraq::ui::dialog::{Alert, HostedAlert};
 
         let mut app = app_with_saved_object();
         let ctx = crate::unsaved::ready_for_test(&mut app);
@@ -674,7 +674,7 @@ mod tests {
 
         app.run("shape.rectangle", json!({"x": 70, "y": 10, "width": 50, "height": 50})).unwrap();
         assert!(!safe_to_close(&app), "unsaved changes");
-        app.run("file.save", json!({"path": "/docs/saved.vectorcraft"})).unwrap();
+        app.run("file.save", json!({"path": "/docs/saved.vectorwaraq"})).unwrap();
         assert!(safe_to_close(&app));
 
         app.dialogs().unwrap().with(|h| {
@@ -707,7 +707,7 @@ mod tests {
         crate::background::wait_all(&mut app);
         assert!(safe_to_close(&app));
 
-        crate::opening::start(&mut app, "/art/Wait.vectorcraft", vectorcraft_format::save(&vectorcraft_doc::Document::new(10.0, 10.0), false));
+        crate::opening::start(&mut app, "/art/Wait.vectorwaraq", vectorwaraq_format::save(&vectorwaraq_doc::Document::new(10.0, 10.0), false));
         assert!(!safe_to_close(&app), "a file opening");
         app.opening.pending.clear();
         assert!(safe_to_close(&app));
@@ -715,11 +715,11 @@ mod tests {
         use crate::panels::actions::tests_support::{action, push_set};
         use crate::panels::actions::{PlaybackSpeed, play};
         let step = ("object.move", json!({"dx": 1, "dy": 0}));
-        app.ui.actions = craft::automation::actions::ActionList::new();
+        app.ui.actions = waraq::automation::actions::ActionList::new();
         push_set(&mut app, "Test", vec![action("Move", &[step.clone(), step])]);
         app.ui.action_playback.speed = PlaybackSpeed::Step;
         assert_eq!(play(&mut app, 0, 0).unwrap()["pending"], json!(1));
-        app.run("file.save", json!({"path": "/docs/saved.vectorcraft"})).unwrap();
+        app.run("file.save", json!({"path": "/docs/saved.vectorwaraq"})).unwrap();
         crate::background::wait_all(&mut app);
         assert!(!safe_to_close(&app), "an action playing");
         app.ui.action_playing = None;
@@ -749,7 +749,7 @@ mod tests {
         for k in 0..40 {
             app.run("shape.rectangle", json!({"x": 10 * k, "y": 100, "width": 20, "height": 20})).unwrap();
         }
-        app.run("file.save", json!({"path": "/docs/saved.vectorcraft"})).unwrap();
+        app.run("file.save", json!({"path": "/docs/saved.vectorwaraq"})).unwrap();
         app.run("select.all", json!({})).unwrap();
         app.select_tool("shapeBuilder");
         app.session.pointer(&PointerEvent::new(PointerKind::Move, 15.0, 110.0), view).unwrap();

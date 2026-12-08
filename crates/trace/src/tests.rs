@@ -1,5 +1,5 @@
 use super::*;
-use vectorcraft_geom::Point;
+use vectorwaraq_geom::Point;
 
 const BLACK: [u8; 4] = [0, 0, 0, 255];
 const WHITE: [u8; 4] = [255, 255, 255, 255];
@@ -16,7 +16,7 @@ fn disc(size: u32, cx: f64, cy: f64, r: f64) -> Raster {
 }
 
 /// Net filled area (outer contours positive, holes negative).
-fn net_area(p: &vectorcraft_geom::PathData) -> f64 {
+fn net_area(p: &vectorwaraq_geom::PathData) -> f64 {
     p.subpaths.iter().map(|s| s.area()).sum()
 }
 
@@ -1356,7 +1356,7 @@ fn strokes(fills: bool) -> TraceParams {
 }
 
 /// Endpoints (first and last anchor) of each open subpath of the stroked paths.
-fn stroked(res: &TraceResult) -> Vec<(&TracedPath, &vectorcraft_geom::SubPath)> {
+fn stroked(res: &TraceResult) -> Vec<(&TracedPath, &vectorwaraq_geom::SubPath)> {
     res.paths.iter().filter(|p| p.stroke.is_some()).flat_map(|p| p.path.subpaths.iter().map(move |s| (p, s))).collect()
 }
 
@@ -1452,7 +1452,7 @@ fn thin_features_of_a_wide_shape_are_strokes_and_its_body_a_fill() {
     assert!(b.x1 < 76.0 && b.y0 > 34.0, "the fill stays the disc: {b:?}");
     let lines = stroked(&res);
     assert_eq!(lines.len(), 2, "{:?}", lines.iter().map(|(p, s)| (p.stroke, s.anchors.len())).collect::<Vec<_>>());
-    let ends = |s: &vectorcraft_geom::SubPath| (s.anchors[0].p, s.anchors[s.anchors.len() - 1].p);
+    let ends = |s: &vectorwaraq_geom::SubPath| (s.anchors[0].p, s.anchors[s.anchors.len() - 1].p);
     let (across, up) = if ends(lines[0].1).0.y.min(ends(lines[0].1).1.y) > 50.0 { (lines[0], lines[1]) } else { (lines[1], lines[0]) };
     // The arm across: its free end where the bar ends (less its cap), its other end at the disc, the
     // cap closing the join.
@@ -1653,8 +1653,8 @@ fn soft(w: u32, h: u32, inside: impl Fn(f64, f64) -> bool) -> Raster {
 }
 
 /// Points along every curve of `p`.
-fn along(p: &vectorcraft_geom::PathData) -> Vec<Point> {
-    use vectorcraft_geom::ParamCurve;
+fn along(p: &vectorwaraq_geom::PathData) -> Vec<Point> {
+    use vectorwaraq_geom::ParamCurve;
     p.subpaths
         .iter()
         .flat_map(|sp| (0..sp.segment_count()).flat_map(move |i| (0..16).map(move |k| sp.segment(i).eval(f64::from(k) / 16.0))))
@@ -1670,7 +1670,7 @@ fn an_anti_aliased_disc_is_traced_to_a_fraction_of_a_pixel() {
     assert!(off < 0.12, "{off} px off the circle");
     // Smooth all the way round, with a handful of anchors.
     assert!(res.paths[0].path.anchor_count() <= 8, "{} anchors", res.paths[0].path.anchor_count());
-    assert!(res.paths[0].path.subpaths[0].anchors.iter().all(|a| a.kind == vectorcraft_geom::AnchorKind::Smooth));
+    assert!(res.paths[0].path.subpaths[0].anchors.iter().all(|a| a.kind == vectorwaraq_geom::AnchorKind::Smooth));
 }
 
 #[test]
@@ -2039,7 +2039,7 @@ fn wavy_bands() -> Raster {
 /// the square, of the point's [`wavy_u`] less the mean of its stretch (the points in a row along
 /// one curve), over stretches that run at least 30 px down the image. Also returns their number.
 fn contour_spread(res: &TraceResult) -> (f64, usize) {
-    use vectorcraft_geom::ParamCurve;
+    use vectorwaraq_geom::ParamCurve;
     let [l, t, r, b] = WAVY_SQUARE;
     let away = |p: Point| p.x > 6.0 && p.x < 250.0 && p.y > 6.0 && p.y < 122.0 && !(p.x > l - 6.0 && p.x < r + 6.0 && p.y > t - 6.0 && p.y < b + 6.0);
     let mut stretches: Vec<Vec<Point>> = vec![];
@@ -2077,7 +2077,7 @@ fn the_borders_of_a_gradients_bands_follow_its_contours() {
         square.path.subpaths[0]
             .anchors
             .iter()
-            .filter(|a| a.kind == vectorcraft_geom::AnchorKind::Corner)
+            .filter(|a| a.kind == vectorwaraq_geom::AnchorKind::Corner)
             .map(|a| a.p.distance(corner))
             .fold(f64::MAX, f64::min)
     });
@@ -2594,7 +2594,7 @@ fn stacked_layers_go_by_lightness_and_leave_ignored_white_alone() {
 }
 
 /// The cubic pieces of a path: (from, handle, handle, to).
-fn pieces_of(p: &vectorcraft_geom::PathData) -> Vec<[Point; 4]> {
+fn pieces_of(p: &vectorwaraq_geom::PathData) -> Vec<[Point; 4]> {
     p.subpaths
         .iter()
         .flat_map(|sp| {
@@ -4196,12 +4196,12 @@ fn png_test_chunk(kind: &[u8; 4], data: &[u8]) -> Vec<u8> {
 
 #[test]
 fn alpha_decode_keeps_rgb_and_grayscale_png_transparency_keys() {
-    use craft_image_codecs::{ChannelLayout, Format, Image};
+    use waraq_image_codecs::{ChannelLayout, Format, Image};
     for (layout, samples, key) in
         [(ChannelLayout::Rgb, vec![10, 20, 30, 40, 50, 60], vec![0, 10, 0, 20, 0, 30]), (ChannelLayout::Gray, vec![10, 40], vec![0, 10])]
     {
         let image = Image::from_u8(2, 1, layout, samples).unwrap();
-        let mut png = craft_image_codecs::encode(&image, Format::Png, &Default::default()).unwrap();
+        let mut png = waraq_image_codecs::encode(&image, Format::Png, &Default::default()).unwrap();
         // A transparency key precedes IDAT, immediately after the IHDR chunk.
         png.splice(33..33, png_test_chunk(b"tRNS", &key));
         assert_eq!(decode_alpha(&png).unwrap(), Some((2, 1, vec![0, 255])));
@@ -4210,7 +4210,7 @@ fn alpha_decode_keeps_rgb_and_grayscale_png_transparency_keys() {
 
 #[test]
 fn trace_and_alpha_keep_stored_pixels_with_exif_orientation() {
-    use craft_image_codecs::{ChannelLayout, Format, Image};
+    use waraq_image_codecs::{ChannelLayout, Format, Image};
     // Little-endian TIFF IFD containing Orientation=6 (90 degrees clockwise).
     let exif = [b'I', b'I', 42, 0, 8, 0, 0, 0, 1, 0, 0x12, 1, 3, 0, 1, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0];
     let raster = Raster::from_fn(3, 2, |x, y| [x as u8 * 60, y as u8 * 90, 17, (x + 3 * y) as u8 * 40]);
@@ -4224,7 +4224,7 @@ fn trace_and_alpha_keep_stored_pixels_with_exif_orientation() {
 
     let image =
         Image::from_u8(3, 2, ChannelLayout::Rgb, raster.rgba.as_chunks::<4>().0.iter().flat_map(|p| p[..3].iter().copied()).collect()).unwrap();
-    let mut jpeg = craft_image_codecs::encode(&image, Format::Jpeg, &Default::default()).unwrap();
+    let mut jpeg = waraq_image_codecs::encode(&image, Format::Jpeg, &Default::default()).unwrap();
     let expected = Raster::decode(&jpeg).unwrap();
     let mut app1 = vec![0xff, 0xe1];
     app1.extend(((exif.len() + 8) as u16).to_be_bytes());

@@ -18,7 +18,7 @@
 //!   point: fills are polygons cut to the picture's frame, strokes their filled outlines, and images
 //!   24-bit pixel maps over white (see `pict`).
 //!
-//! [`import`] reads either format (an EMF with its EMF+ records too, through `craft_metafile`)
+//! [`import`] reads either format (an EMF with its EMF+ records too, through `waraq_metafile`)
 //! into a document of one artboard (the picture's frame) and one layer: paths with fills and
 //! strokes, clipping, images and text. Records it doesn't read are skipped, with one warning.
 //! A picture cut short by a reader limit, images and pattern brushes that can't be read, clips
@@ -40,8 +40,8 @@ mod import;
 mod pict;
 mod scene;
 
-use vectorcraft_doc::Document;
-use vectorcraft_geom::Rect;
+use vectorwaraq_doc::Document;
+use vectorwaraq_geom::Rect;
 
 /// A metafile format: the Windows metafiles, and QuickDraw pictures, which [`export`] writes and
 /// [`is_pict`] and [`import_pict`] read ([`sniff`] and [`import`] read only the Windows formats).
@@ -68,9 +68,9 @@ impl Kind {
 
 /// The metafile format `bytes` start like, if any.
 pub fn sniff(bytes: &[u8]) -> Option<Kind> {
-    craft_metafile::sniff(bytes).map(|kind| match kind {
-        craft_metafile::Kind::Emf => Kind::Emf,
-        craft_metafile::Kind::Wmf => Kind::Wmf,
+    waraq_metafile::sniff(bytes).map(|kind| match kind {
+        waraq_metafile::Kind::Emf => Kind::Emf,
+        waraq_metafile::Kind::Wmf => Kind::Wmf,
     })
 }
 
@@ -122,8 +122,8 @@ pub fn export_regions(doc: &Document, regions: &[Rect], kind: Kind) -> Result<Ve
         return Ok(Vec::new());
     }
     // The scene writes layers that do not print and leaves hidden layers and objects out.
-    let layers = vectorcraft_effects::WrittenLayers { hidden: false, non_printing: true, hidden_objects: false };
-    let baked = vectorcraft_effects::bake_document_placing_symbols(doc, kind == Kind::Emf, layers);
+    let layers = vectorwaraq_effects::WrittenLayers { hidden: false, non_printing: true, hidden_objects: false };
+    let baked = vectorwaraq_effects::bake_document_placing_symbols(doc, kind == Kind::Emf, layers);
     let doc = baked.as_ref().unwrap_or(doc);
     regions
         .into_iter()
@@ -138,25 +138,25 @@ pub fn export_regions(doc: &Document, regions: &[Rect], kind: Kind) -> Result<Ve
 #[derive(Clone, Debug)]
 pub enum Painted {
     Fill {
-        path: vectorcraft_geom::BezPath,
-        rule: vectorcraft_geom::FillRule,
+        path: vectorwaraq_geom::BezPath,
+        rule: vectorwaraq_geom::FillRule,
         rgb: [u8; 3],
         /// The solid paint `rgb` comes from (`None`: the one colour of a gradient or pattern).
-        paint: Option<vectorcraft_color::Paint>,
+        paint: Option<vectorwaraq_color::Paint>,
     },
     Stroke {
-        path: vectorcraft_geom::BezPath,
+        path: vectorwaraq_geom::BezPath,
         rgb: [u8; 3],
         /// The solid paint `rgb` comes from (`None`: the one colour of a gradient or pattern).
-        paint: Option<vectorcraft_color::Paint>,
+        paint: Option<vectorwaraq_color::Paint>,
         /// Points.
         width: f64,
-        cap: vectorcraft_doc::LineCap,
-        join: vectorcraft_doc::LineJoin,
+        cap: vectorwaraq_doc::LineCap,
+        join: vectorwaraq_doc::LineJoin,
         /// The miter limit, as a multiple of the width.
         miter: f64,
         /// A dash pattern that draws dashes (points).
-        dash: Option<vectorcraft_doc::Dash>,
+        dash: Option<vectorwaraq_doc::Dash>,
     },
 }
 
@@ -172,7 +172,7 @@ pub struct PaintedLayers {
     /// warning).
     pub images: bool,
     /// The swatches the paints name: the document's, and those of the documents it places.
-    pub swatches: Vec<vectorcraft_color::Swatch>,
+    pub swatches: Vec<vectorwaraq_color::Swatch>,
 }
 
 /// The visible art of `doc` over `region` as fills and strokes, one list for each top-level
@@ -182,8 +182,8 @@ pub struct PaintedLayers {
 /// left out. An empty region is an error.
 pub fn painted_layers(doc: &Document, region: Rect) -> Result<PaintedLayers, String> {
     check_regions(&[region])?;
-    let layers = vectorcraft_effects::WrittenLayers { hidden: false, non_printing: true, hidden_objects: false };
-    let baked = vectorcraft_effects::bake_document_placing_symbols(doc, false, layers);
+    let layers = vectorwaraq_effects::WrittenLayers { hidden: false, non_printing: true, hidden_objects: false };
+    let baked = vectorwaraq_effects::bake_document_placing_symbols(doc, false, layers);
     let doc = baked.as_ref().unwrap_or(doc);
     let (by_layer, mut warnings) = scene::Scene::new(doc, region.abs(), false).run_by_layer();
     let mut out = PaintedLayers::default();
@@ -244,7 +244,7 @@ pub struct Picture {
 /// Do `bytes` hold a QuickDraw picture (version 1 or 2), after a PICT file's 512 bytes of
 /// application data or on their own?
 pub fn is_pict(bytes: &[u8]) -> bool {
-    craft_metafile::is_pict(bytes)
+    waraq_metafile::is_pict(bytes)
 }
 
 /// Read a QuickDraw picture (version 1 or 2; a PICT file, or a picture on its own) into a document
@@ -257,7 +257,7 @@ pub fn import_pict(bytes: &[u8]) -> Result<Picture, String> {
 
 /// Do `bytes` start like a binary CGM: BEGIN METAFILE, then METAFILE VERSION?
 pub fn is_cgm(bytes: &[u8]) -> bool {
-    craft_metafile::is_cgm(bytes)
+    waraq_metafile::is_cgm(bytes)
 }
 
 /// Read the first picture of a binary Computer Graphics Metafile (CGM, ISO/IEC 8632-3) into a

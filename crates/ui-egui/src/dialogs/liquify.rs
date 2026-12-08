@@ -8,15 +8,15 @@
 //! (Twirl, −180–180°); `complexity` (0–15), `affectAnchors`, `affectIn`, `affectOut` (Scallop,
 //! Crystallize, Wrinkle); `horizontal`, `vertical` (Wrinkle, %); `showBrush`.
 
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
-use craft::ui::runtime::env::{LengthUnits, UnitKind};
-use craft::ui::value_drag::SliderScale;
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
+use waraq::ui::runtime::env::{LengthUnits, UnitKind};
+use waraq::ui::value_drag::SliderScale;
 use serde_json::{Map, Value, json};
-use vectorcraft_tools::distort::liquify::LiquifyKind;
+use vectorwaraq_tools::distort::liquify::LiquifyKind;
 
 use super::{form, host, tool_options};
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The dialog kind of the Liquify Tool Options.
 pub const KIND: &str = "liquifyOptions";
@@ -95,7 +95,7 @@ fn params(k: LiquifyKind, lengths: LengthUnits) -> Vec<Param> {
 }
 
 /// Open the options of Liquify tool `tool` with its current values.
-pub fn open(app: &mut VectorcraftApp, tool: &str) -> Result<Value, String> {
+pub fn open(app: &mut VectorwaraqApp, tool: &str) -> Result<Value, String> {
     let k = LiquifyKind::parse(tool).ok_or_else(|| format!("`{tool}` isn't a Liquify tool"))?;
     let params = params(k, crate::canvas::general_lengths(app)); // PLAN: assumed path of cv.B5b
     let o = app.session.tool_options_of(k.id());
@@ -108,7 +108,7 @@ pub fn open(app: &mut VectorcraftApp, tool: &str) -> Result<Value, String> {
     let fields = form::fields_of(&params, &values);
     let title = crate::i18n::fmt(tl!("{tool} Tool Options"), &[("tool", tl!(k.label()))]);
     let shown = params.clone();
-    let ok = move |app: &mut VectorcraftApp, result: &ParamResult| {
+    let ok = move |app: &mut VectorwaraqApp, result: &ParamResult| {
         let mut values = form::json_of(&params, &result.fields);
         for key in PERCENT {
             if let Some(v) = values.get(key).and_then(Value::as_f64) {
@@ -130,10 +130,10 @@ pub fn open(app: &mut VectorcraftApp, tool: &str) -> Result<Value, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
-    fn app() -> VectorcraftApp {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+    fn app() -> VectorwaraqApp {
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({"width": 400, "height": 300})).unwrap();
         app
     }
@@ -145,7 +145,7 @@ mod tests {
         app.run("select.set", json!({"ids": []})).unwrap();
         app.select_tool("bloat");
         let view = app.view_info();
-        crate::canvas::dispatch(&mut app, &vectorcraft_tools::PointerEvent::new(vectorcraft_tools::PointerKind::Down, 105.0, 95.0), view);
+        crate::canvas::dispatch(&mut app, &vectorwaraq_tools::PointerEvent::new(vectorwaraq_tools::PointerKind::Down, 105.0, 95.0), view);
         assert!(app.ui.status.contains("Bloat left 1 object under the brush"), "{}", app.ui.status);
     }
 }

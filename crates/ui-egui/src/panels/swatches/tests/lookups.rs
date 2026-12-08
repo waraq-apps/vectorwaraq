@@ -4,11 +4,11 @@
 use super::*;
 use crate::tests::panel_harness::Panel;
 use egui::Event;
-use vectorcraft_color::SwatchGroup;
+use vectorwaraq_color::SwatchGroup;
 
 /// An app whose document holds `n` swatches besides the defaults: `n / 2` global colors, and a tint of each in color
 /// groups of ten. Every swatch and color group is selected in the panel.
-fn crowded(n: usize) -> VectorcraftApp {
+fn crowded(n: usize) -> VectorwaraqApp {
     let mut app = app();
     {
         let st = app.session.doc_mut().unwrap();
@@ -48,9 +48,9 @@ fn lookups_in_a_pass(n: usize) -> usize {
     let d = doc(&panel.app());
     assert_eq!(selected(&panel.app()).len(), d.swatches_iter().count() + d.swatch_groups.len(), "every swatch and group is selected");
     index::counts::take();
-    let scans = vectorcraft_doc::swatches::swatch_scans();
+    let scans = vectorwaraq_doc::swatches::swatch_scans();
     hovered(&mut panel);
-    index::counts::take().0 + vectorcraft_doc::swatches::swatch_scans() - scans
+    index::counts::take().0 + vectorwaraq_doc::swatches::swatch_scans() - scans
 }
 
 /// With every swatch selected, the app's name lookup work in one hovered pass scales with the swatch count: twice
@@ -77,10 +77,10 @@ fn lookups_in_a_drag_check(n: usize) -> usize {
     assert_eq!(dnd::follow(&mut app, held), names, "the drag holds every swatch");
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 40, "height": 40})).unwrap();
     index::counts::take();
-    let scans = vectorcraft_doc::swatches::swatch_scans();
+    let scans = vectorwaraq_doc::swatches::swatch_scans();
     let kept = dnd::follow(&mut app, held);
     let (lookups, builds) = index::counts::take();
-    let work = lookups + vectorcraft_doc::swatches::swatch_scans() - scans;
+    let work = lookups + vectorwaraq_doc::swatches::swatch_scans() - scans;
     assert_eq!(builds, 0, "an edit of the art alone builds no index during the drag check");
     assert_eq!(kept, names, "an edit of the art keeps every row");
     work
@@ -152,7 +152,7 @@ fn passes_at_one_document_revision_build_no_name_index() {
 #[test]
 fn menu_states_of_a_closed_panel_build_one_name_index_per_revision() {
     let mut app = crowded(40);
-    let mut states = craft::ui::runtime::commands::CommandStates::new();
+    let mut states = waraq::ui::runtime::commands::CommandStates::new();
     index::counts::take();
     menu_states(&app, &mut states);
     menu_states(&app, &mut states);
@@ -169,7 +169,7 @@ fn menu_states_of_a_closed_panel_build_one_name_index_per_revision() {
 }
 
 /// Every name of `app`'s document, a few it does not hold and Registration, as the index and the document find them.
-fn check_index(app: &VectorcraftApp) {
+fn check_index(app: &VectorwaraqApp) {
     let st = app.session.active().unwrap();
     let d = &st.doc;
     let index = SwatchIndex::new(d);

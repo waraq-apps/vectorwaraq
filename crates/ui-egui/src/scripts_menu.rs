@@ -1,8 +1,8 @@
 //! File › Scripts: the scripts of the Scripts folder next to the settings
-//! ([`vectorcraft_engine::Session::attach_scripts_dir`]), each `.js` or `.jsx` file by its name
+//! ([`vectorwaraq_engine::Session::attach_scripts_dir`]), each `.js` or `.jsx` file by its name
 //! without the extension and each subfolder as a submenu, above Check Script… and Other Script….
 //!
-//! The folder is read by a job of the host's queue ([`vectorcraft_engine::script::folder::list`]:
+//! The folder is read by a job of the host's queue ([`vectorwaraq_engine::script::folder::list`]:
 //! names only, within its limits), one read at a time: when the app starts, each time its window
 //! becomes the active one, and each time a menu of the window's menu bar opens ([`refresh`]). The
 //! menus show the last finished listing ([`items`]), so a script added to the folder is listed
@@ -16,19 +16,19 @@
 //! listing gave; a file that is no longer a plain script under the folder is not run. With General ›
 //! Run Startup Scripts on, the startup scripts run first (`script.startup.run`).
 
-// PLAN: needs craft-menu, craft-host and craft-platform in crates/ui-egui/Cargo.toml (shell owner).
+// PLAN: needs waraq-menu, waraq-host and waraq-platform in crates/ui-egui/Cargo.toml (shell owner).
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
-use craft::host::queue::{JobQueue, Priority, QueueOptions};
-use craft::host::{Host, Wake};
-use craft::menu::{CommandRef, Item, Node};
+use waraq::host::queue::{JobQueue, Priority, QueueOptions};
+use waraq::host::{Host, Wake};
+use waraq::menu::{CommandRef, Item, Node};
 use serde_json::{Value, json};
-use vectorcraft_engine::cmd::scripts::NOT_LISTED;
-use vectorcraft_engine::script::folder::{Entry, Listing};
+use vectorwaraq_engine::cmd::scripts::NOT_LISTED;
+use vectorwaraq_engine::script::folder::{Entry, Listing};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 
 /// The command a listed script's menu item runs.
 pub const COMMAND: &str = "ui.runInstalledScript";
@@ -59,7 +59,7 @@ struct State {
     revision: u64,
     /// A listing has been taken in.
     loaded: bool,
-    /// When the first read started, in seconds of [`craft::platform::clock::monotonic_ms`], until a
+    /// When the first read started, in seconds of [`waraq::platform::clock::monotonic_ms`], until a
     /// listing comes.
     first_read: Option<f64>,
 }
@@ -116,7 +116,7 @@ fn state() -> MutexGuard<'static, State> {
 
 /// The clock the notes follow, in seconds.
 fn now() -> f64 {
-    craft::platform::clock::monotonic_ms() / 1000.0
+    waraq::platform::clock::monotonic_ms() / 1000.0
 }
 
 /// The most different names the menu shows in one session. Each is kept for the rest of the
@@ -164,7 +164,7 @@ pub(crate) fn bump_revision() {
 /// Read the Scripts folder again, unless the session has no folder (the web, and a run without
 /// preferences) or the context has no host. A read asked for while one runs waits for it (the
 /// queue runs one job per folder). `ctx` is asked to draw when the read ends.
-pub fn refresh(app: &VectorcraftApp, ctx: &egui::Context) {
+pub fn refresh(app: &VectorwaraqApp, ctx: &egui::Context) {
     let Some(root) = app.session.scripts_dir().map(Path::to_path_buf) else { return };
     let mut state = state();
     if !state.ensure_queue(ctx) {
@@ -175,7 +175,7 @@ pub fn refresh(app: &VectorcraftApp, ctx: &egui::Context) {
         let clock = app.session.script_listing_clock();
         // The app's own folder, read for the person at the keyboard.
         queue.submit(root, Priority::VISIBLE, move |_| {
-            vectorcraft_engine::file_access::unconfined(|| vectorcraft_engine::script::folder::list(&read, clock))
+            vectorwaraq_engine::file_access::unconfined(|| vectorwaraq_engine::script::folder::list(&read, clock))
         });
     }
     if !state.loaded && state.first_read.is_none() {
@@ -189,7 +189,7 @@ pub fn refresh(app: &VectorcraftApp, ctx: &egui::Context) {
 /// Once per pass: read the folder at the first pass and in a pass whose input says the window
 /// became the active one, then take in the reads that ended. Only the pass that receives the
 /// window event reads; a second pass of the frame just takes in.
-pub fn poll(app: &VectorcraftApp, ctx: &egui::Context) {
+pub fn poll(app: &VectorwaraqApp, ctx: &egui::Context) {
     let first = state().queue.is_none();
     if first || ctx.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::WindowFocused(true)))) {
         refresh(app, ctx);
@@ -275,14 +275,14 @@ pub fn is_folder(children: &[Node]) -> bool {
 /// (a control client's request), a script outside the root is left out of `ui.menu.list`, as
 /// `script.listInstalled` refuses to list the folder there.
 pub fn readable(p: &Value) -> bool {
-    p.get("path").and_then(Value::as_str).is_some_and(|path| vectorcraft_engine::file_access::check_read(path).is_ok())
+    p.get("path").and_then(Value::as_str).is_some_and(|path| vectorwaraq_engine::file_access::check_read(path).is_ok())
 }
 
 /// `ui.runInstalledScript {path}`: run the listed script at `path`. `script.run` reads the file
 /// once, checks it as a listed script and runs that text, so its `#include` lines and `$.evalFile`
 /// read in the folder that read found. A script that is no longer in the folder is not run, and the
 /// folder is read again.
-pub fn run(app: &mut VectorcraftApp, p: &Value) -> Result<Value, String> {
+pub fn run(app: &mut VectorwaraqApp, p: &Value) -> Result<Value, String> {
     let path = p.get("path").and_then(Value::as_str).ok_or("missing `path`")?;
     // With startup scripts to run first, a script no longer in the folder is found before they run.
     let listed = match app.session.startup_skip() {

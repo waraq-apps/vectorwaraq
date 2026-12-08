@@ -4,8 +4,8 @@
 # Clean-room: every entry is written from the meaning of VectorWaraq's English label, in standard
 # Bosnian (historija, sačuvaj, tačka, datoteka, postavke); no other application's localisation was
 # consulted or copied. Drafted with AI assistance (Claude Code) from the English meaning; not yet
-# reviewed by a native speaker. The wording is shared with storytold/craft-i18n
-# (locales/bs/vectorcraft.tsv and common.tsv). Vocabulary: radna ploča (artboard), putanja (path),
+# reviewed by a native speaker. The wording is shared with waraq-apps/waraq-i18n
+# (locales/bs/vectorwaraq.tsv and common.tsv). Vocabulary: radna ploča (artboard), putanja (path),
 # sidrena tačka (anchor point), potez (stroke), ispuna (fill), gradijent, uzorci boja (Swatches),
 # uzorak (pattern), neprozirnost (opacity), četkica (brush), praćenje slike (Image Trace).
 # Product and format names (VectorWaraq, OpenType, PDF ...) stay as they are; `{placeholders}`,
@@ -1116,7 +1116,7 @@
 	Texturizer…	Teksturizator…
 	System Title Bar	Sistemska naslovna traka
 	VectorWaraq Title Bar on Every Desktop	Naslovna traka VectorWaraqa na svakoj radnoj površini
-	The VECTORCRAFT_TITLEBAR environment variable chooses the title bar while it is set.	Dok je varijabla okruženja VECTORCRAFT_TITLEBAR postavljena, ona bira naslovnu traku.
+	The VECTORWARAQ_TITLEBAR environment variable chooses the title bar while it is set.	Dok je varijabla okruženja VECTORWARAQ_TITLEBAR postavljena, ona bira naslovnu traku.
 	System Title Bar takes precedence over this option while it is on.	Dok je uključena, Sistemska naslovna traka ima prednost pred ovom opcijom.
 	This desktop draws the window's title bar with this option on or off while VectorWaraq Title Bar on Every Desktop is off.	Dok je Naslovna traka VectorWaraqa na svakoj radnoj površini isključena, ova radna površina crta naslovnu traku prozora bez obzira na to je li ova opcija uključena.
 	Exit	Izlaz
@@ -4620,7 +4620,7 @@ axis	Both	Obje
 	Width	Širina
 	:	:
 effect	Regular	Obično
-	Saving Poster.vectorcraft	Čuvanje Poster.vectorcraft
+	Saving Poster.vectorwaraq	Čuvanje Poster.vectorwaraq
 	Community	Zajednica
 	Hide Bar	Sakrij traku
 	More Options	Više opcija
@@ -4836,8 +4836,8 @@ font-technology	Variable	Varijabilni
 	Shows each tool group's name above its tools in the toolbar; off, the groups follow one another with nothing between them.	Prikazuje naziv svake grupe alata iznad njenih alata na traci s alatima; isključeno, grupe slijede jedna za drugom bez ičega između njih.
 	From now on, documents you open or create open as tabs; off, each opens in a floating window. Documents already open stay where they are.	Od sada se dokumenti koje otvorite ili kreirate otvaraju kao kartice; isključeno, svaki se otvara u plutajućem prozoru. Već otvoreni dokumenti ostaju gdje jesu.
 	Makes the document tabs taller and their names larger.	Kartice dokumenata čini višim, a njihove nazive većim.
-	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORCRAFT_TITLEBAR variable takes precedence.	Od sljedećeg pokretanja sistem iscrtava naslovnu traku prozora tamo gdje bi VectorWaraq inače iscrtao svoju; na Linuxu i BSD sistemima prednost ima varijabla VECTORCRAFT_TITLEBAR.
-	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORCRAFT_TITLEBAR variable chooses it.	Od sljedećeg pokretanja VectorWaraq iscrtava naslovnu traku prozora čak i tamo gdje bi je iscrtala radna površina, osim ako je Sistemska naslovna traka uključena ili je bira varijabla VECTORCRAFT_TITLEBAR.
+	From the next start, the system draws the window's title bar where VectorWaraq would otherwise draw its own; on Linux and the BSDs, the VECTORWARAQ_TITLEBAR variable takes precedence.	Od sljedećeg pokretanja sistem iscrtava naslovnu traku prozora tamo gdje bi VectorWaraq inače iscrtao svoju; na Linuxu i BSD sistemima prednost ima varijabla VECTORWARAQ_TITLEBAR.
+	From the next start, VectorWaraq draws the window's title bar even where the desktop would draw it, unless System Title Bar is on or the VECTORWARAQ_TITLEBAR variable chooses it.	Od sljedećeg pokretanja VectorWaraq iscrtava naslovnu traku prozora čak i tamo gdje bi je iscrtala radna površina, osim ako je Sistemska naslovna traka uključena ili je bira varijabla VECTORWARAQ_TITLEBAR.
 	Makes the interface larger or smaller; art on the canvas keeps its size at the same zoom.	Povećava ili smanjuje interfejs; crtež na platnu zadržava veličinu pri istom zumu.
 	The tool pointers VectorWaraq draws grow and shrink with UI Scaling; off, they keep their size.	Pokazivači alata koje VectorWaraq iscrtava rastu i smanjuju se sa Skaliranjem interfejsa; isključeno, zadržavaju svoju veličinu.
 	The language of the interface; Auto uses the system's language. The dialog switches language as soon as you choose one.	Jezik interfejsa; Automatski koristi jezik sistema. Dijalog mijenja jezik čim ga odaberete.

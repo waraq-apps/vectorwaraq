@@ -17,7 +17,7 @@
 //! when `print` is called. Every value is checked when it is assigned; `print` maps the whole tree
 //! into `file.print`'s settings before anything is written.
 //!
-//! VectorCraft's own rules, which the help pages do not state:
+//! VectorWaraq's own rules, which the help pages do not state:
 //! - `print` with `jobOptions.file` writes a file, a `File` the script may write
 //!   ([`super::super::files`]), and `printerName` does not apply. PostScript is written when the
 //!   name ends with `.ps` or `postScriptOptions.postScriptLevel` is set, a print-ready PDF otherwise.
@@ -65,14 +65,14 @@
 //!   whose `name` is read-only and whose `printerInfo` is not available yet. It throws with no
 //!   document open, as the help page <https://ai-scripting.docsforadobe.dev/jsobjref/Printer/>
 //!   describes, and where the frontend lists no printers for scripts. `app.PPDFileList` is empty:
-//!   VectorCraft prints without PPD files.
+//!   VectorWaraq prints without PPD files.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use serde_json::{Map, Value, json};
-use vectorcraft_color::cms;
-use vectorcraft_js::{Data, HostClass, HostError, HostFunction, HostMember, MemberInfo, host_ref, host_ref_parts};
+use vectorwaraq_color::cms;
+use vectorwaraq_js::{Data, HostClass, HostError, HostFunction, HostMember, MemberInfo, host_ref, host_ref_parts};
 
 use super::super::printing::{MAX_JOB_BYTES, MAX_JOBS, MAX_SHEETS, PreparedPrint, Printers};
 use super::save_open::{exactly, file_path, plain, refused};
@@ -271,7 +271,7 @@ const JOB: Class = Class {
     name: "PrintJobOptions",
     fields: &[
         f("artboardRange", Kind::Text, Start::Text("1-")),
-        f("bitmapResolution", Kind::Number(0.0, vectorcraft_pdf::MAX_BITMAP_RESOLUTION), Start::Num(0.0)),
+        f("bitmapResolution", Kind::Number(0.0, vectorwaraq_pdf::MAX_BITMAP_RESOLUTION), Start::Num(0.0)),
         f("collate", Kind::Bool, Start::Bool(false)),
         f("copies", Kind::Whole(1, 999), Start::Num(1.0)),
         f(
@@ -488,7 +488,7 @@ fn checked(h: &Host, class: &Class, field: &Field, d: &Data) -> std::result::Res
             })?;
         }
         Kind::File => {
-            if vectorcraft_js::file_ref_path(d).is_none() {
+            if vectorwaraq_js::file_ref_path(d).is_none() {
                 return Err(HostError::Type(format!("{what} must be a File")));
             }
         }
@@ -1014,7 +1014,7 @@ fn prepare(h: &Host, doc: Doc, mut job: Job) -> Answer {
     let pdf = printed
         .get("dataBase64")
         .and_then(Value::as_str)
-        .and_then(vectorcraft_format::base64_decode)
+        .and_then(vectorwaraq_format::base64_decode)
         .ok_or_else(|| HostError::Error("the print job has no data".into()))?;
     if bytes.saturating_add(pdf.len()) > MAX_JOB_BYTES {
         return Err(HostError::Range("a script's printer jobs can hold at most 32 MiB in a run".into()));
@@ -1043,7 +1043,7 @@ fn check_names(h: &Host, doc: Doc, job: &mut Job) -> std::result::Result<(), Hos
         (st.doc.artboards.len(), mode == Some("ignore"), scaling == Some("fit"), tiled, profile.unwrap_or("").to_string())
     });
     if let Some(range) = &job.range {
-        vectorcraft_doc::range::parse_range(range, count).map_err(|e| HostError::Range(format!("PrintJobOptions.artboardRange: {e}")))?;
+        vectorwaraq_doc::range::parse_range(range, count).map_err(|e| HostError::Range(format!("PrintJobOptions.artboardRange: {e}")))?;
     }
     let s = h.session.borrow();
     let mut base_ignore = saved_ignore;
@@ -1052,8 +1052,8 @@ fn check_names(h: &Host, doc: Doc, job: &mut Job) -> std::result::Result<(), Hos
     if let Some(name) = job.preset.take() {
         let n = plain_name("PrintOptions.printPreset", "print preset", &name)?;
         let preset = s.print_preset_settings(n).ok_or_else(|| no_such("PrintOptions.printPreset", "print preset", &name))?;
-        base_ignore = matches!(preset.artboards, vectorcraft_pdf::PrintArtboards::Ignore);
-        base_fit = matches!(preset.scaling, vectorcraft_pdf::PrintScaling::Fit);
+        base_ignore = matches!(preset.artboards, vectorwaraq_pdf::PrintArtboards::Ignore);
+        base_fit = matches!(preset.scaling, vectorwaraq_pdf::PrintScaling::Fit);
         base_tiled = preset.scaling.tiles();
         base_profile.clone_from(&preset.color.profile);
         job.preset = Some(n.to_string());
@@ -1096,8 +1096,8 @@ fn check_names(h: &Host, doc: Doc, job: &mut Job) -> std::result::Result<(), Hos
     }
     if let Some(name) = job.paper.take() {
         let n = plain_name("PrintPaperOptions.name", "paper", &name)?;
-        let media = vectorcraft_pdf::Media::from_name(n).ok_or_else(|| no_such("PrintPaperOptions.name", "paper", &name))?;
-        if job.paper_size && media != vectorcraft_pdf::Media::Custom {
+        let media = vectorwaraq_pdf::Media::from_name(n).ok_or_else(|| no_such("PrintPaperOptions.name", "paper", &name))?;
+        if job.paper_size && media != vectorwaraq_pdf::Media::Custom {
             return Err(HostError::Error(format!("PrintPaperOptions.width and height apply only to custom paper, not {name}")));
         }
         job.top.insert("media".into(), json!(media.id()));

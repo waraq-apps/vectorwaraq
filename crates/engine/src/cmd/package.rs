@@ -7,8 +7,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
-use vectorcraft_doc::links::hash_bytes;
-use vectorcraft_doc::{Document, LinkInfo};
+use vectorwaraq_doc::links::hash_bytes;
+use vectorwaraq_doc::{Document, LinkInfo};
 
 use serde_json::{Value, json};
 
@@ -24,7 +24,7 @@ pub fn specs() -> Vec<CommandSpec> {
         "Package",
         [],
         None,
-        "{folder?, name?: (default: \"<document> Folder\"), copyLinks?: true, linksFolder?: true (the linked files go in Links/, else next to the document), relink?: true (the packaged document links to the copies), copyFonts?: true (the fonts its type uses go in Fonts/; fonts whose licence doesn't allow embedding are left out), report?: true (<document> Report.txt)} copy the saved document as it is now into folder/name as <document>.vectorcraft with its linked files and fonts; the open document doesn't change → {folder, files: [paths relative to folder/name], links, fonts (counts copied), missingLinks: [file names not found], skippedFonts: [{font, reason}], warnings: [nested files copied unchanged or cycles/depth stopped]}; no folder → the same with {name: \"<name>.zip\", dataBase64} (a zip of the files in <name>/) instead of folder. The warnings and the report name a file outside the automation read roots by its file name. Under automation read roots, the package is refused, before any file is written, while the document, or a linked native document or a linked PDF, .ai or EPS file's native document, links a JavaScript file outside them (svgInteractivity; a URL is not checked), or while a linked native document, or a linked PDF, .ai or EPS file that carries one, can't be read to check it (a damaged file, or a PDF that needs a password to open); a PDF or EPS file without editing data is copied",
+        "{folder?, name?: (default: \"<document> Folder\"), copyLinks?: true, linksFolder?: true (the linked files go in Links/, else next to the document), relink?: true (the packaged document links to the copies), copyFonts?: true (the fonts its type uses go in Fonts/; fonts whose licence doesn't allow embedding are left out), report?: true (<document> Report.txt)} copy the saved document as it is now into folder/name as <document>.vectorwaraq with its linked files and fonts; the open document doesn't change → {folder, files: [paths relative to folder/name], links, fonts (counts copied), missingLinks: [file names not found], skippedFonts: [{font, reason}], warnings: [nested files copied unchanged or cycles/depth stopped]}; no folder → the same with {name: \"<name>.zip\", dataBase64} (a zip of the files in <name>/) instead of folder. The warnings and the report name a file outside the automation read roots by its file name. Under automation read roots, the package is refused, before any file is written, while the document, or a linked native document or a linked PDF, .ai or EPS file's native document, links a JavaScript file outside them (svgInteractivity; a URL is not checked), or while a linked native document, or a linked PDF, .ai or EPS file that carries one, can't be read to check it (a damaged file, or a PDF that needs a password to open); a PDF or EPS file without editing data is copied",
         has_doc,
         package
     )]
@@ -58,7 +58,7 @@ fn font_ext(bytes: &[u8]) -> &'static str {
 /// extension; without a file, `family-style` with that extension.
 fn packaged_name(path: Option<&Path>, family: &str, style: &str, data: &[u8]) -> String {
     match path.and_then(Path::file_name).map(|n| n.to_string_lossy().into_owned()) {
-        Some(name) if vectorcraft_text::is_font_file(Path::new(&name)) => name,
+        Some(name) if vectorwaraq_text::is_font_file(Path::new(&name)) => name,
         Some(name) => format!("{name}.{}", font_ext(data)),
         None => format!("{family}-{style}.{}", font_ext(data)).replace(|c: char| !(c.is_alphanumeric() || "-_.".contains(c)), ""),
     }
@@ -102,13 +102,13 @@ fn safe_asset_name(name: &str) -> String {
 }
 
 /// A file placed: (page, bounding, page box) of each placed object showing it.
-type PlacedPages = Vec<(u32, bool, vectorcraft_doc::PageBox)>;
+type PlacedPages = Vec<(u32, bool, vectorwaraq_doc::PageBox)>;
 
 #[cfg(test)]
 thread_local! {
     /// Tests: how many placed PDF, `.ai` or EPS pages [`page_fonts`] read on this thread.
     pub(crate) static PAGES_READ: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-    /// Tests: how many linked `.vectorcraft` files had their preview and PDF read on this thread,
+    /// Tests: how many linked `.vectorwaraq` files had their preview and PDF read on this thread,
     /// to keep them in the rewritten copy.
     pub(crate) static PARTS_READ: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
@@ -131,13 +131,13 @@ enum Carried {
 /// The native document that the linked file `name` (`bytes`) is, or carries as the editing data of
 /// a PDF, `.ai` or EPS file.
 fn carried_document(name: &str, bytes: &[u8]) -> Carried {
-    let read = |data: &[u8]| vectorcraft_format::load(data).map_or(Carried::Unreadable, |d| Carried::Readable(Box::new(d)));
+    let read = |data: &[u8]| vectorwaraq_format::load(data).map_or(Carried::Unreadable, |d| Carried::Readable(Box::new(d)));
     if super::place::document::is_native(name, bytes) {
-        return vectorcraft_format::load_file(bytes).map_or(Carried::Unreadable, |f| Carried::Readable(Box::new(f.doc)));
+        return vectorwaraq_format::load_file(bytes).map_or(Carried::Unreadable, |f| Carried::Readable(Box::new(f.doc)));
     }
     if super::place::document::is_pdf(name, bytes) {
         // A PDF that can't be opened may carry editing data all the same.
-        return match vectorcraft_pdf::open_pdf(bytes, None) {
+        return match vectorwaraq_pdf::open_pdf(bytes, None) {
             // Attachments left unsearched may list another editing file, which can't be checked.
             Ok(opened) if opened.editing_search_cut() => Carried::Unreadable,
             // An editing file listed whose data can't be resolved can't be checked either.
@@ -149,10 +149,10 @@ fn carried_document(name: &str, bytes: &[u8]) -> Carried {
             Err(_) => Carried::Unreadable,
         };
     }
-    if !vectorcraft_eps::has_native(bytes) {
+    if !vectorwaraq_eps::has_native(bytes) {
         return Carried::Absent;
     }
-    vectorcraft_eps::native(bytes).map_or(Carried::Unreadable, |data| read(&data))
+    vectorwaraq_eps::native(bytes).map_or(Carried::Unreadable, |data| read(&data))
 }
 
 /// The error for a linked file the package would copy whose native document can't be read to
@@ -221,8 +221,8 @@ fn nested_page_fonts(name: &str, bytes: &[u8], path: &str, pages: &PlacedPages, 
             let mut inner = Vec::new();
             let patterns = a.doc.patterns.iter().flat_map(|p| p.art.iter().map(|n| &**n));
             for n in a.doc.layers.iter().map(|l| &**l).chain(a.doc.symbols.iter().map(|s| &*s.art)).chain(patterns).chain(&a.nodes) {
-                vectorcraft_doc::swatches::walk_with_masks(n, &mut |n| {
-                    if let vectorcraft_doc::NodeKind::PlacedDocument(p) = &n.kind {
+                vectorwaraq_doc::swatches::walk_with_masks(n, &mut |n| {
+                    if let vectorwaraq_doc::NodeKind::PlacedDocument(p) = &n.kind {
                         inner.push(p.clone());
                     }
                 });
@@ -248,10 +248,10 @@ fn editing_data(name: &str, bytes: &[u8]) -> Option<Document> {
     if !super::place::document::is_postscript(bytes) {
         return None;
     }
-    vectorcraft_format::load(&vectorcraft_eps::native(bytes)?).ok()
+    vectorwaraq_format::load(&vectorwaraq_eps::native(bytes)?).ok()
 }
 
-/// Collect dependencies depth-first so nested VectorCraft files are rewritten before
+/// Collect dependencies depth-first so nested VectorWaraq files are rewritten before
 /// their parents: each parent can record the final hash of the rewritten child.
 /// Cycles, excessive nesting, and unreadable children are reported, not fatal.
 struct Collector<'a> {
@@ -416,7 +416,7 @@ impl<'a> Collector<'a> {
                 let placed_file = pages.is_some();
                 check_carried_scripts(&file.name, &bytes, found_path)?;
                 if placed_file && let Some(mut art) = editing_data(&file.name, &bytes) {
-                    if depth >= vectorcraft_doc::placed_document::MAX_DEPTH {
+                    if depth >= vectorwaraq_doc::placed_document::MAX_DEPTH {
                         self.warn(&mut lines, format!("{shown}: nesting limit reached; copied unchanged without collecting its own links"));
                     } else {
                         self.collect(&mut art, found_path, &destination_file, depth + 1, true, None)?;
@@ -427,10 +427,10 @@ impl<'a> Collector<'a> {
                     placed_fonts.extend(page_fonts(&file.name, &bytes, found_path, pages));
                 }
                 if placed_file && super::place::document::is_native(&file.name, &bytes) {
-                    if depth >= vectorcraft_doc::placed_document::MAX_DEPTH {
+                    if depth >= vectorwaraq_doc::placed_document::MAX_DEPTH {
                         self.warn(&mut lines, format!("{shown}: nesting limit reached; copied unchanged without collecting its own links"));
                     } else {
-                        match vectorcraft_format::load_file(&bytes) {
+                        match vectorwaraq_format::load_file(&bytes) {
                             Ok(saved) => {
                                 let compressed = bytes.starts_with(&[0x1f, 0x8b]);
                                 let include_linked =
@@ -441,14 +441,14 @@ impl<'a> Collector<'a> {
                                     #[cfg(test)]
                                     PARTS_READ.with(|c| c.set(c.get() + 1));
                                     // Preserve auxiliary native-file content when rewriting.
-                                    let mut options = vectorcraft_format::SaveOptions::for_doc(&nested);
-                                    options.preview = vectorcraft_format::preview(&bytes);
-                                    options.pdf = vectorcraft_format::pdf_content(&bytes);
+                                    let mut options = vectorwaraq_format::SaveOptions::for_doc(&nested);
+                                    options.preview = vectorwaraq_format::preview(&bytes);
+                                    options.pdf = vectorwaraq_format::pdf_content(&bytes);
                                     options.profiles = saved.profiles;
                                     options.compress = compressed;
                                     options.include_linked = include_linked;
                                     let nested = super::fileio::with_readable_settings_folder(&nested);
-                                    match vectorcraft_format::save_with(&nested, &options) {
+                                    match vectorwaraq_format::save_with(&nested, &options) {
                                         Ok(rewritten) => bytes = rewritten,
                                         Err(e) => self.warn(
                                             &mut lines,
@@ -476,7 +476,7 @@ impl<'a> Collector<'a> {
             lines.push(String::new());
         }
         if self.opts.copy_fonts {
-            let db = vectorcraft_text::FontDb::global();
+            let db = vectorwaraq_text::FontDb::global();
             heading(&mut lines, "FONTS");
             let mut used_fonts = super::fonts::used_fonts(doc);
             used_fonts.append(&mut placed_fonts);
@@ -486,11 +486,11 @@ impl<'a> Collector<'a> {
                 // Found by any of its names, as the canvas draws it (in the version the type names).
                 let resolved = db
                     .resolve(&family, &style)
-                    .filter(|(_, m)| *m != vectorcraft_text::FontMatch::Missing)
+                    .filter(|(_, m)| *m != vectorwaraq_text::FontMatch::Missing)
                     .map(|(f, m)| (db.face_version(&family, &style, version.as_deref()).unwrap_or(f), m));
                 // A style the family lacks is shown in its closest style, whose file is copied.
                 let shown = match &resolved {
-                    Some((f, vectorcraft_text::FontMatch::Style)) => format!(" (shown in {} {})", f.family, f.style),
+                    Some((f, vectorwaraq_text::FontMatch::Style)) => format!(" (shown in {} {})", f.family, f.style),
                     _ => String::new(),
                 };
                 let reason = match resolved {
@@ -601,7 +601,7 @@ fn prepare(s: &mut Session, p: &Value) -> Result<Package> {
     let folder = text_param(p, "folder", C)?;
     let doc_path = s.doc()?.path.clone().ok_or_else(|| bad(C, "save the document first: Package collects a saved document"))?;
     // Before anything is collected or written, here where the request's read roots are in force.
-    super::fileio::check_linked_scripts(C, "vectorcraft", s.doc()?, &Value::Null)?;
+    super::fileio::check_linked_scripts(C, "vectorwaraq", s.doc()?, &Value::Null)?;
     let stem = Path::new(&doc_path).file_stem().map_or_else(|| "Untitled".into(), |s| s.to_string_lossy().into_owned());
     let name = given_name.map_or_else(|| format!("{stem} Folder"), str::to_string);
     if name.trim().is_empty() || name == "." || name == ".." || name.contains(['/', '\\', ':', '*', '?', '"', '<', '>', '|']) {
@@ -630,7 +630,7 @@ impl Package {
 fn collect_and_write(package: Package, write: &mut dyn FnMut(&str, &[u8]) -> Result<()>) -> Result<Value> {
     let Package { o, doc_path, links_from, stem, name, root, info, doc: original, scope: _ } = package;
     let mut doc = (*original).clone();
-    let doc_name = format!("{stem}.{}", vectorcraft_format::EXTENSION);
+    let doc_name = format!("{stem}.{}", vectorwaraq_format::EXTENSION);
     let base = LinkBase { doc: Some(&doc_path), relative: Some(&links_from) };
     // After a save in another folder, links found away from their paths take the paths where they
     // were found, as a copy of the document has them.
@@ -650,7 +650,7 @@ fn collect_and_write(package: Package, write: &mut dyn FnMut(&str, &[u8]) -> Res
     // The files are looked for where the links name them before the rebasing above.
     collector.collect(&mut doc, &doc_path, &doc_name, 0, false, Some((looked, base)))?;
     let mut entries = std::mem::take(&mut collector.entries);
-    entries.insert(0, (doc_name.clone(), vectorcraft_format::save_file(&doc)));
+    entries.insert(0, (doc_name.clone(), vectorwaraq_format::save_file(&doc)));
     let mut taken = std::mem::take(&mut collector.taken);
     let lines = collector.sections.concat();
     let missing = std::mem::take(&mut collector.missing);
@@ -690,7 +690,7 @@ fn collect_and_write(package: Package, write: &mut dyn FnMut(&str, &[u8]) -> Res
             let zip = zip(&named)?;
             out["name"] = json!(format!("{name}.zip"));
             out["bytes"] = json!(zip.len());
-            out["dataBase64"] = json!(vectorcraft_format::base64_encode(&zip));
+            out["dataBase64"] = json!(vectorwaraq_format::base64_encode(&zip));
         }
     }
     Ok(out)
@@ -715,8 +715,8 @@ fn check_no_overwrite(root: &Path, entries: &[Entry], sources: &[&str]) -> Resul
 
 /// The MS-DOS time and date a zip entry records: now (UTC), else 1980-01-01.
 fn dos_time() -> (u16, u16) {
-    let Some(t) = vectorcraft_doc::metadata::output_time() else { return (0, 0x21) };
-    let [y, mo, d, h, mi, s] = vectorcraft_doc::metadata::civil(t);
+    let Some(t) = vectorwaraq_doc::metadata::output_time() else { return (0, 0x21) };
+    let [y, mo, d, h, mi, s] = vectorwaraq_doc::metadata::civil(t);
     let date = (((y - 1980).clamp(0, 127) << 9) | (mo << 5) | d) as u16;
     (((h << 11) | (mi << 5) | (s / 2)) as u16, date)
 }

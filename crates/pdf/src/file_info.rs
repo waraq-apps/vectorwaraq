@@ -6,9 +6,9 @@
 //! File › File Info's metadata templates are XMP packets of the same properties: [`metadata_template`]
 //! writes one and [`read_template`] reads one back.
 
-use craft::pdf::syntax::Pdf;
-use craft::pdf::syntax::object::{DateTime, Dict, Stream};
-use craft_xml::{Canonical, Doctype, El, Limits, Names, Options};
+use waraq::pdf::syntax::Pdf;
+use waraq::pdf::syntax::object::{DateTime, Dict, Stream};
+use waraq_xml::{Canonical, Doctype, El, Limits, Names, Options};
 
 use crate::import_scan::text_string;
 
@@ -320,7 +320,7 @@ fn xmp_date(s: &str) -> Option<i64> {
 }
 
 /// `[year, month, day, hour, minute, second]` at a UTC offset of `offset` minutes → Unix seconds
-/// (the inverse of [`vectorcraft_doc::metadata::civil`]). The date has already passed [`in_month`],
+/// (the inverse of [`vectorwaraq_doc::metadata::civil`]). The date has already passed [`in_month`],
 /// so it is a real day; an impossible one reads as the epoch rather than panicking.
 fn unix([year, month, day, hour, minute, second]: [i64; 6], offset: i64) -> i64 {
     let days = i32::try_from(year)

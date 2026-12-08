@@ -5,11 +5,11 @@
 
 use std::io::Cursor;
 
-use craft::pdf::syntax::object::{Array, Name, Object, Stream};
+use waraq::pdf::syntax::object::{Array, Name, Object, Stream};
 use image::{DynamicImage, ImageFormat};
 use serde_json::{Value, json};
-use vectorcraft_doc::{Document, ImageBlob, ImageObject, Node, NodeKind};
-use vectorcraft_geom::{Affine, Point};
+use vectorwaraq_doc::{Document, ImageBlob, ImageObject, Node, NodeKind};
+use vectorwaraq_geom::{Affine, Point};
 
 use crate::*;
 
@@ -85,7 +85,7 @@ fn resampled_images_keep_their_color_beside_clear_pixels() {
                 .unwrap();
         settings.compression.compress_text = false;
         let bytes = export_with_report(&d, &PdfOptions { settings, ..Default::default() }).unwrap().bytes;
-        let file = craft::pdf::syntax::Pdf::new(std::sync::Arc::new(bytes)).unwrap();
+        let file = waraq::pdf::syntax::Pdf::new(std::sync::Arc::new(bytes)).unwrap();
         let rgb = file
             .objects()
             .into_iter()
@@ -107,7 +107,7 @@ fn resampled_images_keep_their_color_beside_clear_pixels() {
 
 /// The width and height of each image XObject in `pdf`.
 fn image_sizes(pdf: &[u8]) -> Vec<(u32, u32)> {
-    let file = craft::pdf::syntax::Pdf::new(std::sync::Arc::new(pdf.to_vec())).unwrap();
+    let file = waraq::pdf::syntax::Pdf::new(std::sync::Arc::new(pdf.to_vec())).unwrap();
     file.objects()
         .into_iter()
         .filter_map(|o| match o {
@@ -132,7 +132,7 @@ fn a_warped_image_is_written_once_for_all_its_pieces() {
         let NodeKind::Image(im) = &n.kind else { panic!("the image") };
         // 0.5 to 1.5 times as wide from left to right, within the page.
         let stretch = |p: Point| Point::new(p.x * (0.5 + p.x / 144.0), p.y);
-        *d.node_mut(id).unwrap() = vectorcraft_doc::live::mesh_warp_image(&n, im, &stretch, 4, false, masked);
+        *d.node_mut(id).unwrap() = vectorwaraq_doc::live::mesh_warp_image(&n, im, &stretch, 4, false, masked);
         let mut settings: PdfSettings = serde_json::from_value(json!({ "compression": compression })).unwrap();
         settings.compression.compress_text = false;
         let bytes = export_with_report(&d, &PdfOptions { settings: settings.clone(), ..Default::default() }).unwrap().bytes;
@@ -199,7 +199,7 @@ fn a_distorted_image_is_written_with_its_corners_on_its_quad() {
 /// A distorted image's own fill that Convert to Shape gives a shape is written with it.
 #[test]
 fn a_distorted_image_keeps_its_own_shaped_fill() {
-    use vectorcraft_doc::{AppearanceItem, Effect, FillLayer, color::Color, color::Paint};
+    use vectorwaraq_doc::{AppearanceItem, Effect, FillLayer, color::Color, color::Paint};
     let mut d = doc(encoded(colour(), ImageFormat::Png), "image/png");
     let id = d.layers[0].children().unwrap()[0].id;
     let q = [(40.0, 10.0), (60.0, 10.0), (90.0, 90.0), (10.0, 90.0)].map(|(x, y)| Point::new(x, y));
@@ -345,7 +345,7 @@ fn images_declaring_more_than_the_allowance_are_not_decoded() {
 /// aren't converted, and any image without a conversion.
 #[test]
 fn a_color_image_beyond_the_allowance_for_a_conversion_is_unconverted() {
-    use vectorcraft_color::cms::{DISPLAY_P3, GENERIC_CMYK, icc_bytes};
+    use vectorwaraq_color::cms::{DISPLAY_P3, GENERIC_CMYK, icc_bytes};
     let d = doc(encoded(colour(), ImageFormat::Png), "image/png");
     let settings: PdfSettings = serde_json::from_value(json!({"output": {"conversion": "destination", "destination": GENERIC_CMYK}})).unwrap();
     let out = crate::output::ColorOut::new(&d, &settings).unwrap();
@@ -439,7 +439,7 @@ struct Written {
 
 /// Each image XObject of `pdf` other than soft masks.
 fn image_spaces(pdf: &[u8]) -> Vec<Written> {
-    let file = craft::pdf::syntax::Pdf::new(std::sync::Arc::new(pdf.to_vec())).unwrap();
+    let file = waraq::pdf::syntax::Pdf::new(std::sync::Arc::new(pdf.to_vec())).unwrap();
     let images: Vec<Stream<'_>> = file
         .objects()
         .into_iter()
@@ -470,7 +470,7 @@ fn image_spaces(pdf: &[u8]) -> Vec<Written> {
 
 /// The decoded samples of each image XObject of `pdf` other than soft masks.
 fn image_samples(pdf: &[u8]) -> Vec<Vec<u8>> {
-    let file = craft::pdf::syntax::Pdf::new(std::sync::Arc::new(pdf.to_vec())).unwrap();
+    let file = waraq::pdf::syntax::Pdf::new(std::sync::Arc::new(pdf.to_vec())).unwrap();
     let images: Vec<Stream<'_>> = file
         .objects()
         .into_iter()
@@ -485,7 +485,7 @@ fn image_samples(pdf: &[u8]) -> Vec<Vec<u8>> {
 
 /// The raw (still encoded) data of each image XObject of `pdf`.
 fn image_data(pdf: &[u8]) -> Vec<Vec<u8>> {
-    let file = craft::pdf::syntax::Pdf::new(std::sync::Arc::new(pdf.to_vec())).unwrap();
+    let file = waraq::pdf::syntax::Pdf::new(std::sync::Arc::new(pdf.to_vec())).unwrap();
     file.objects()
         .into_iter()
         .filter_map(|o| match o {
@@ -723,7 +723,7 @@ fn tagged_tiffs_keep_their_icc_profile() {
     }
     // Converted pixels are in the destination's colours, not the image's profile, which the CMS
     // can't read (it has no tags): they are converted as sRGB ones, with a warning.
-    for destination in [vectorcraft_color::cms::DISPLAY_P3, vectorcraft_color::cms::GENERIC_CMYK] {
+    for destination in [vectorwaraq_color::cms::DISPLAY_P3, vectorwaraq_color::cms::GENERIC_CMYK] {
         let mut settings: PdfSettings = serde_json::from_value(json!({"output": {"conversion": "destination", "destination": destination}})).unwrap();
         settings.compression.compress_text = false;
         let r = export_with_report(&tiff(&colour(), &rgb), &PdfOptions { settings, ..Default::default() }).unwrap();
@@ -790,8 +790,8 @@ fn gray_profile(trc: &[u16]) -> Vec<u8> {
 /// The samples of `img` converted from ICC profile `icc` to sRGB with `intent`, as an image
 /// XObject holds them: RGB (or grey, the mean of the sRGB values, when `img` is grey) at 8 bits a
 /// sample, or at 16 big-endian with `deep`.
-fn srgb_samples(img: &DynamicImage, icc: &[u8], intent: vectorcraft_color::cms::Intent, deep: bool) -> Vec<u8> {
-    let p = vectorcraft_color::cms::IccProfile::from_bytes(None, icc).unwrap();
+fn srgb_samples(img: &DynamicImage, icc: &[u8], intent: vectorwaraq_color::cms::Intent, deep: bool) -> Vec<u8> {
+    let p = vectorwaraq_color::cms::IccProfile::from_bytes(None, icc).unwrap();
     let (max, n) = (if deep { 65_535.0 } else { 255.0 }, if img.color().has_color() { 3 } else { 1 });
     let values: Vec<f32> = match (n, deep) {
         (3, true) => img.to_rgb16().into_raw().into_iter().map(f32::from).collect(),
@@ -837,7 +837,7 @@ fn export_images(d: &Document, settings: Value) -> (Vec<Written>, Vec<u8>) {
 /// samples (a JPEG its JPEG data), and a black-and-white image converted to grays stays gray.
 #[test]
 fn convert_to_srgb_converts_tagged_images_from_their_profile() {
-    use vectorcraft_color::cms::{DISPLAY_P3, Intent, SRGB, icc_bytes};
+    use vectorwaraq_color::cms::{DISPLAY_P3, Intent, SRGB, icc_bytes};
     // Marked version 4.2: PDF 1.7 holds ICC profiles up to that version.
     let mut p3 = icc_bytes(DISPLAY_P3).unwrap().to_vec();
     p3[8..12].copy_from_slice(&[4, 0x20, 0, 0]);
@@ -1043,7 +1043,7 @@ fn rgb_two_intents() -> Vec<u8> {
 /// picks.
 #[test]
 fn convert_to_srgb_converts_images_with_the_color_settings_intent() {
-    use vectorcraft_color::cms::{self, ColorSettings, Intent, SRGB};
+    use vectorwaraq_color::cms::{self, ColorSettings, Intent, SRGB};
     let icc = rgb_two_intents();
     let img = colour();
     let d = doc(tagged(&img, &icc, ImageFormat::Tiff), "image/tiff");
@@ -1100,7 +1100,7 @@ fn max_diff(a: &[u8], b: &[u8]) -> String {
 /// profile.
 #[test]
 fn convert_to_destination_converts_tagged_images_from_their_profile() {
-    use vectorcraft_color::cms::{self, ColorSettings, DISPLAY_P3, GENERIC_CMYK, Intent, WIDE_GAMUT_RGB, icc_bytes};
+    use vectorwaraq_color::cms::{self, ColorSettings, DISPLAY_P3, GENERIC_CMYK, Intent, WIDE_GAMUT_RGB, icc_bytes};
     let intent = Intent::RelativeColorimetric;
     let active = std::sync::Arc::new(cms::Cms::new(&ColorSettings { intent, ..ColorSettings::default() }).unwrap());
     let mut p3 = icc_bytes(DISPLAY_P3).unwrap().to_vec();
@@ -1183,7 +1183,7 @@ fn convert_to_destination_converts_tagged_images_from_their_profile() {
 /// its numbers converted as sRGB ones to a CMYK destination, with a warning.
 #[test]
 fn preserve_numbers_converts_tagged_images_from_their_profile() {
-    use vectorcraft_color::cms::{self, ColorSettings, DISPLAY_P3, GENERIC_CMYK, Intent, SRGB, WIDE_GAMUT_RGB, icc_bytes};
+    use vectorwaraq_color::cms::{self, ColorSettings, DISPLAY_P3, GENERIC_CMYK, Intent, SRGB, WIDE_GAMUT_RGB, icc_bytes};
     let intent = Intent::RelativeColorimetric;
     let settings_with =
         |rgb: &str| std::sync::Arc::new(cms::Cms::new(&ColorSettings { intent, rgb: rgb.into(), ..ColorSettings::default() }).unwrap());

@@ -8,13 +8,13 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use kurbo::PathEl;
-use vectorcraft_color::freeform::{painted_box, spread_scale};
-use vectorcraft_color::{BlendMode, GradientKind, GradientPaint, Paint};
-use vectorcraft_doc::{AppearanceItem, Dash, Document, ImageObject, LineCap, LineJoin, Node, NodeKind, StrokeLayer, SymbolBoxes};
-use vectorcraft_effects::stroke;
-use vectorcraft_geom::{Affine, BezPath, FillRule, PathData, Point, Rect, Shape};
+use vectorwaraq_color::freeform::{painted_box, spread_scale};
+use vectorwaraq_color::{BlendMode, GradientKind, GradientPaint, Paint};
+use vectorwaraq_doc::{AppearanceItem, Dash, Document, ImageObject, LineCap, LineJoin, Node, NodeKind, StrokeLayer, SymbolBoxes};
+use vectorwaraq_effects::stroke;
+use vectorwaraq_geom::{Affine, BezPath, FillRule, PathData, Point, Rect, Shape};
 
-use craft_metafile::write::Image;
+use waraq_metafile::write::Image;
 
 /// How deep symbols, brush art and pattern tiles may nest in one another (deeper art is left out).
 const MAX_NEST: u32 = 8;
@@ -42,7 +42,7 @@ const PATTERN_SHAPES: &str = "pattern fills are written as their tiles, one shap
 /// count as inside (what the device units round away).
 const INSIDE_TOL: f64 = 1e-6;
 /// The warning for an image left out because it can't be decoded: the note raster exports give
-/// (`vectorcraft-engine`'s `rasterfx::undecoded_warning`).
+/// (`vectorwaraq-engine`'s `rasterfx::undecoded_warning`).
 const UNDECODED: &str = "an image couldn't be decoded and is missing from the picture";
 /// The warning about how distorted images are written.
 pub(crate) const DISTORTED_IMAGES_NOTE: &str = DISTORTED_IMAGES;
@@ -96,13 +96,13 @@ fn overlaps(a: Rect, b: Rect) -> bool {
     a.x0 <= b.x1 && b.x0 <= a.x1 && a.y0 <= b.y1 && b.y0 <= a.y1
 }
 
-fn rgb_of(c: &vectorcraft_color::Color) -> [u8; 3] {
+fn rgb_of(c: &vectorwaraq_color::Color) -> [u8; 3] {
     let [r, g, b, _] = c.to_rgba8(1.0);
     [r, g, b]
 }
 
 /// The first visible solid fill colour in `n` (a pattern tile's art).
-fn first_solid(n: &Node) -> Option<vectorcraft_color::Color> {
+fn first_solid(n: &Node) -> Option<vectorwaraq_color::Color> {
     let own = n.appearance.items.iter().find_map(|i| match i {
         AppearanceItem::Fill(f) if f.visible => f.paint.color(),
         _ => None,
@@ -131,7 +131,7 @@ pub(crate) struct Scene<'a> {
     warnings: Vec<String>,
     /// Decoded images by key (`None`: can't be decoded, left out).
     images: HashMap<String, Option<Arc<Image>>>,
-    brushes: Option<Vec<vectorcraft_brush::Brush>>,
+    brushes: Option<Vec<vectorwaraq_brush::Brush>>,
     /// The opacity of the containers around the current object.
     opacity: f32,
     /// Symbols, brush art and pattern tiles being written inside one another.
@@ -231,17 +231,17 @@ impl<'a> Scene<'a> {
                 self.shape(n, &bp, *rule);
             }
             NodeKind::Text(_) => {
-                if let Some(o) = vectorcraft_effects::outline_text(n) {
+                if let Some(o) = vectorwaraq_effects::outline_text(n) {
                     self.warn(TEXT_OUTLINES);
                     self.node(&o, true);
                 }
             }
-            NodeKind::Image(im) => match vectorcraft_doc::image_quad::nearest_affine(n) {
+            NodeKind::Image(im) => match vectorwaraq_doc::image_quad::nearest_affine(n) {
                 // A format that clips writes a distorted image as the pieces of its mesh; one that
                 // doesn't, at the affine placement nearest its corners.
                 // Each piece stores only the pixels inside its clips.
                 Some(_) if self.clips => {
-                    let g = vectorcraft_effects::expand_live_deep(Some(self.doc), n);
+                    let g = vectorwaraq_effects::expand_live_deep(Some(self.doc), n);
                     let outer = self.crop.replace(None);
                     for c in g.children().into_iter().flatten() {
                         self.node(c, false);
@@ -257,7 +257,7 @@ impl<'a> Scene<'a> {
             NodeKind::SymbolInstance { symbol, xf } => {
                 if let Some(sym) = self.doc.symbols.iter().find(|s| &s.name == symbol)
                     && self.nest < MAX_NEST
-                    && let art = vectorcraft_doc::symbol_overrides::instance_art(&sym.art, n)
+                    && let art = vectorwaraq_doc::symbol_overrides::instance_art(&sym.art, n)
                     && let Some(art) =
                         if self.clips { self.doc.place_symbol_art(symbol, &art, *xf) } else { self.doc.place_symbol_art_unclipped(symbol, &art, *xf) }
                 {
@@ -273,7 +273,7 @@ impl<'a> Scene<'a> {
             | NodeKind::Repeat(_)
             | NodeKind::PlacedDocument(_)
             | NodeKind::Intertwine { .. } => {
-                let g = vectorcraft_effects::expand_live_deep(Some(self.doc), n);
+                let g = vectorwaraq_effects::expand_live_deep(Some(self.doc), n);
                 for c in g.children().into_iter().flatten() {
                     self.node(c, false);
                 }
@@ -294,7 +294,7 @@ impl<'a> Scene<'a> {
         let paint = first.clip_paint();
         let outline = if self.clips {
             // Nothing to clip by hides the clipped art (as on the canvas).
-            let Some((path, rule)) = vectorcraft_effects::clip_outline(first) else { return };
+            let Some((path, rule)) = vectorwaraq_effects::clip_outline(first) else { return };
             Some((path, rule))
         } else {
             self.warn(CLIPPING);
@@ -330,7 +330,7 @@ impl<'a> Scene<'a> {
         if n.extras().mask.as_ref().is_some_and(|m| !m.disabled) {
             self.warn(MASKS);
         }
-        let raster = |fx: &[vectorcraft_doc::Effect]| fx.iter().any(|e| e.visible && vectorcraft_effects::is_raster(&e.id));
+        let raster = |fx: &[vectorwaraq_doc::Effect]| fx.iter().any(|e| e.visible && vectorwaraq_effects::is_raster(&e.id));
         if raster(&n.appearance.effects) || n.appearance.items.iter().any(|i| raster(i.effects())) {
             self.warn(RASTER_FX);
         }
@@ -522,9 +522,9 @@ impl<'a> Scene<'a> {
 
     fn brush_art(&mut self, bp: &BezPath, st: &StrokeLayer) -> Option<Vec<Node>> {
         let doc = self.doc;
-        let brushes = self.brushes.get_or_insert_with(|| vectorcraft_brush::library(doc));
+        let brushes = self.brushes.get_or_insert_with(|| vectorwaraq_brush::library(doc));
         let b = st.brush.as_deref().and_then(|name| brushes.iter().find(|b| b.name == name))?;
-        Some(vectorcraft_brush::stroke_pieces(doc, b, bp, st))
+        Some(vectorwaraq_brush::stroke_pieces(doc, b, bp, st))
     }
 
     /// A placed image, decoded once per image.
@@ -551,7 +551,7 @@ impl<'a> Scene<'a> {
         }
         let blob = self.doc.image_blob(im).filter(|b| !b.bytes.is_empty());
         let img = blob
-            .and_then(|b| craft_image_codecs::decode(&b.bytes).ok())
+            .and_then(|b| waraq_image_codecs::decode(&b.bytes).ok())
             .and_then(|i| image::RgbaImage::from_raw(i.width(), i.height(), i.to_rgba8()))
             .map(crate::dib::fitted)
             .filter(|i| i.width > 0 && i.height > 0)
@@ -597,8 +597,8 @@ fn cropped(img: &Image, xf: Affine, clip: Rect) -> Option<(Image, u32, u32)> {
 
 /// Do the instances of `def` stay apart? A grid or brick tiling places its tiles side by side, so
 /// art that stays in its tile never overlaps another instance's; hex tilings overlap their tiles.
-fn tiles_apart(def: &vectorcraft_doc::PatternDef) -> bool {
-    use vectorcraft_doc::TileType;
+fn tiles_apart(def: &vectorwaraq_doc::PatternDef) -> bool {
+    use vectorwaraq_doc::TileType;
     let tiling = matches!(def.tile_type, TileType::Grid | TileType::BrickByRow { .. } | TileType::BrickByColumn { .. });
     let inside = def.art.iter().all(|a| painted_bounds(a).is_some_and(|b| def.tile.inflate(INSIDE_TOL, INSIDE_TOL).contains_rect(b)));
     tiling && !def.art.is_empty() && inside

@@ -1963,7 +1963,7 @@ fn script_files_write_only_inside_the_automation_write_roots() {
 }
 
 /// The run's temporary folder is checked against the write roots by its own name: a write root named
-/// `VectorCraft Script` in the temporary folder does not take the run's folder beside it.
+/// `VectorWaraq Script` in the temporary folder does not take the run's folder beside it.
 #[test]
 fn script_temporary_folder_is_checked_by_its_own_name() {
     let base = folder("tempname");
@@ -2288,7 +2288,7 @@ fn script_file_grants_do_not_reach_into_a_folder_in_the_files_place() {
     let main = base.join("main/main.jsx");
     write(&main, later.as_bytes());
     let real = std::fs::canonicalize(&main).unwrap();
-    let hash = vectorcraft_plugins::permissions::sha256_hex(later.as_bytes());
+    let hash = vectorwaraq_plugins::permissions::sha256_hex(later.as_bytes());
     let out_real = crate::cmd::findfiles::plain(std::fs::canonicalize(&out).unwrap());
     let kept = json!({"version": 1, "grants": [{"script": crate::cmd::findfiles::plain(real).to_string_lossy(), "sha256": hash, "code": [], "path": out_real.to_string_lossy(), "write": true, "folder": false}]});
     write(&base.join("settings/Script Grants.json"), kept.to_string().as_bytes());
@@ -2547,7 +2547,7 @@ fn script_file_grants_never_reach_the_settings_folder() {
     let main = base.join("main/main.jsx");
     write(&main, text.as_bytes());
     let real = std::fs::canonicalize(&main).unwrap();
-    let hash = vectorcraft_plugins::permissions::sha256_hex(text.as_bytes());
+    let hash = vectorwaraq_plugins::permissions::sha256_hex(text.as_bytes());
     let settings = crate::cmd::findfiles::plain(std::fs::canonicalize(base.join("settings")).unwrap());
     let forged = json!({"version": 1, "grants": [{"script": crate::cmd::findfiles::plain(real).to_string_lossy(), "sha256": hash, "code": [], "path": settings.to_string_lossy(), "write": true, "folder": true}]});
     write(&base.join("settings/Script Grants.json"), forged.to_string().as_bytes());

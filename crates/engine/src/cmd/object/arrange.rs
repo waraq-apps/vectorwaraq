@@ -23,7 +23,7 @@ pub(super) fn arrange(s: &mut Session, how: Arrange) -> Result<Value> {
     crate::cmd::overprint::edit_counted(s, label, |d| {
         let mut moved = 0;
         // Arrange within each parent independently (selections may span layers/groups).
-        let mut by_parent: Vec<(Option<vectorcraft_doc::NodeId>, Vec<vectorcraft_doc::NodeId>)> = vec![];
+        let mut by_parent: Vec<(Option<vectorwaraq_doc::NodeId>, Vec<vectorwaraq_doc::NodeId>)> = vec![];
         for id in &ids {
             let par = d.parent_of(*id);
             match by_parent.iter_mut().find(|(p, _)| *p == par) {
@@ -34,7 +34,7 @@ pub(super) fn arrange(s: &mut Session, how: Arrange) -> Result<Value> {
         for (par, mut group) in by_parent {
             // In a clip group or a clipping layer the bottom child is the clipping path: it stays
             // there, and the art above it never goes below it (#3188).
-            let floor = usize::from(par.and_then(|p| d.node(p)).is_some_and(vectorcraft_doc::Node::clips));
+            let floor = usize::from(par.and_then(|p| d.node(p)).is_some_and(vectorwaraq_doc::Node::clips));
             if floor > 0 {
                 group.retain(|id| d.position(*id).is_some_and(|(_, idx, _)| idx >= floor));
             }
@@ -146,7 +146,7 @@ pub(super) fn new_group(s: &mut Session, p: &Value) -> Result<Value> {
         let clips = d.node(parent).is_some_and(Node::clips);
         let index = if clips { index.max(1) } else { index };
         let node = if compound {
-            Node::new(gid, NodeKind::Compound { children: Vec::new(), rule: vectorcraft_geom::FillRule::NonZero })
+            Node::new(gid, NodeKind::Compound { children: Vec::new(), rule: vectorwaraq_geom::FillRule::NonZero })
         } else {
             Node::group(gid, Vec::new())
         };
@@ -257,7 +257,7 @@ fn collect_flag(d: &Document, f: impl Fn(&Node) -> bool) -> Vec<NodeId> {
 
 /// Select what Unlock All or Show All changed (`ids`): the objects, and the ruler guides among
 /// them as guides (a guide that still can't be edited is then dropped from the selection).
-fn select_changed(d: &Document, sel: &mut vectorcraft_doc::Selection, ids: &[NodeId]) {
+fn select_changed(d: &Document, sel: &mut vectorwaraq_doc::Selection, ids: &[NodeId]) {
     let guides: std::collections::HashSet<NodeId> = d.ruler_guides().into_iter().filter_map(|g| g.id).collect();
     let (on_guides, objects): (Vec<NodeId>, Vec<NodeId>) = ids.iter().copied().partition(|id| guides.contains(id));
     sel.set(objects);

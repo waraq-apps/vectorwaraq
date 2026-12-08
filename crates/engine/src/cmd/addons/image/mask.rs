@@ -2,7 +2,7 @@
 //! `addon.image.applyColorMask`): colors of the selected images are hidden while their pixels
 //! stay as they are. The colors are matched as Remove Background matches them ([`super::clear`]);
 //! the image keeps its own pixels, and the mask's settings and the masked pixels are kept with it
-//! ([`vectorcraft_doc::color_mask`]), so the mask can be changed, removed, or applied to the
+//! ([`vectorwaraq_doc::color_mask`]), so the mask can be changed, removed, or applied to the
 //! pixels later. When an image's own pixels are replaced (a link updated or relinked, the image
 //! cropped or recolored), its mask is applied to the new pixels ([`refresh`]).
 
@@ -13,9 +13,9 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use serde_json::{Value, json};
-use vectorcraft_doc::color_mask::{ColorMask, MaskBackground, MaskMatch};
-use vectorcraft_doc::{Document, ImageBlob, Node, NodeId, NodeKind, changed_nodes};
-use vectorcraft_geom::Affine;
+use vectorwaraq_doc::color_mask::{ColorMask, MaskBackground, MaskMatch};
+use vectorwaraq_doc::{Document, ImageBlob, Node, NodeId, NodeKind, changed_nodes};
+use vectorwaraq_geom::Affine;
 
 use super::super::super::paint::{PROCESS_ON_TRANSPARENCY, colorized_with_process};
 use super::super::super::{CommandSpec, Result, Session, bad, cmd};

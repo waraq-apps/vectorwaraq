@@ -7,30 +7,30 @@
 
 use std::borrow::Cow;
 
-use craft::behavior::{ColumnKey, ColumnWidth, DisplayOrder, EditEvent, IconId, ItemSource};
-use craft::host::{PickRequest, Picked};
-use craft::keymap::CommandRef;
-use craft::theme::variant::Tone;
-use craft::ui::buttons::Button;
-use craft::ui::choice::{Checkbox, Radio, RadioGroup};
-use craft::ui::contract::{
+use waraq::behavior::{ColumnKey, ColumnWidth, DisplayOrder, EditEvent, IconId, ItemSource};
+use waraq::host::{PickRequest, Picked};
+use waraq::keymap::CommandRef;
+use waraq::theme::variant::Tone;
+use waraq::ui::buttons::Button;
+use waraq::ui::choice::{Checkbox, Radio, RadioGroup};
+use waraq::ui::contract::{
     Bind, CollectionEvent, ColumnSpec, Entry, Lazy, Props as _, Scroll, SelectMode, Show as _, ShowCollection as _, ShowContainer as _, Sizing,
     ToggleColumn, TooltipSpec, clicked,
 };
-use craft::ui::display::Text;
-use craft::ui::layout_components::{Row, Stack};
-use craft::ui::list::{List, ListRow, ThumbSize, ToggleCell};
-use craft::ui::menu::{Menu, MenuItem, PanelRow};
-use craft::ui::notices::Notice;
-use craft::ui::pickers::Select;
-use craft::ui::runtime::commands::{CommandState, CommandStates};
-use craft::ui::runtime::env::Label;
+use waraq::ui::display::Text;
+use waraq::ui::layout_components::{Row, Stack};
+use waraq::ui::list::{List, ListRow, ThumbSize, ToggleCell};
+use waraq::ui::menu::{Menu, MenuItem, PanelRow};
+use waraq::ui::notices::Notice;
+use waraq::ui::pickers::Select;
+use waraq::ui::runtime::commands::{CommandState, CommandStates};
+use waraq::ui::runtime::env::Label;
 use egui::{Color32, Ui};
 use serde_json::{Value, json};
-use vectorcraft_color::cms::{self, Intent, Policy, ProfileKind};
-use vectorcraft_render::proof;
+use vectorwaraq_color::cms::{self, Intent, Policy, ProfileKind};
+use vectorwaraq_render::proof;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::file_asks::{Owner, ask};
 
 const PROOF_TARGETS: [(&str, &str); 7] = [
@@ -50,7 +50,7 @@ const NAME: ColumnKey = ColumnKey::new("name");
 /// The command of the panel menu's Show All Plates row.
 const SHOW_ALL_PLATES: &str = "ui.separations.showAllPlates";
 /// Runs command `id` with `p`; a failure goes to the status bar, so it returns `None`.
-fn act(app: &mut VectorcraftApp, id: &str, p: Value) -> Option<Value> {
+fn act(app: &mut VectorwaraqApp, id: &str, p: Value) -> Option<Value> {
     match app.run(id, p) {
         Ok(v) => Some(v),
         Err(e) => {
@@ -126,7 +126,7 @@ fn chip(rgb: [f32; 3]) -> Color32 {
 }
 
 /// The Plates section: the separations preview switch and the plates with their eyes.
-fn plates_section(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn plates_section(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let v = proof::view();
     let on = v.separations.is_some();
     if let Some(want) = check(ui, tl!("Overprint Preview (separations)"), on, app.session.active().is_some()) {
@@ -233,7 +233,7 @@ pub(crate) fn profile_entries(kind: ProfileKind, extra: Option<&str>) -> Vec<(St
 /// The Color Settings section's rows: the RGB and CMYK working spaces, intent, black point
 /// compensation, the RGB and CMYK color management policies, the Ask boxes of Profile Mismatches and
 /// Missing Profiles, Load Profile… and Gamut Check, and the profile the active document is assigned.
-fn settings_rows(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn settings_rows(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let st = cms::working_settings();
     for (key, name, kind, current) in [("rgb", tl!("RGB:"), ProfileKind::Rgb, &st.rgb), ("cmyk", tl!("CMYK:"), ProfileKind::Cmyk, &st.cmyk)] {
         if let Some(n) = pick(ui, name, true, true, current.clone(), profile_entries(kind, None)) {
@@ -298,7 +298,7 @@ fn settings_rows(app: &mut VectorcraftApp, ui: &mut Ui) {
 }
 
 /// Asks for an ICC profile file, off the UI thread; the answer loads it.
-fn load_profile(app: &mut VectorcraftApp) {
+fn load_profile(app: &mut VectorwaraqApp) {
     let request = PickRequest::open("profile").filter("ICC Profiles", &["icc", "icm"]);
     // The answer comes later; what `ask` returns now is only the pending marker.
     let _ = ask(app, request, Owner::Free, |app, picked| match picked {
@@ -312,7 +312,7 @@ fn load_profile(app: &mut VectorcraftApp) {
 }
 
 /// Runs Gamut Check and reports how many colors fall outside the CMYK gamut on the status bar.
-fn gamut_check(app: &mut VectorcraftApp) {
+fn gamut_check(app: &mut VectorwaraqApp) {
     if let Some(r) = act(app, "color.gamutCheck", json!({})) {
         let n = r["outOfGamut"].as_array().map_or(0, Vec::len);
         app.ui.status = gamut_check_status(n);
@@ -335,19 +335,19 @@ enum AssignChoice {
 #[derive(Debug)]
 struct AssignRow {
     key: &'static str,
-    mode: vectorcraft_doc::ColorMode,
+    mode: vectorwaraq_doc::ColorMode,
     assigned: Option<String>,
     working: String,
     others: Vec<String>,
 }
 
 impl AssignRow {
-    fn of(doc: &vectorcraft_doc::Document) -> Self {
-        let (rgb, cmyk) = vectorcraft_engine::cmd::colormgmt::doc_profiles(doc);
+    fn of(doc: &vectorwaraq_doc::Document) -> Self {
+        let (rgb, cmyk) = vectorwaraq_engine::cmd::colormgmt::doc_profiles(doc);
         let st = cms::working_settings();
         let (key, kind, assigned, working) = match doc.color_mode {
-            vectorcraft_doc::ColorMode::Rgb => ("rgb", ProfileKind::Rgb, rgb, st.rgb),
-            vectorcraft_doc::ColorMode::Cmyk => ("cmyk", ProfileKind::Cmyk, cmyk, st.cmyk),
+            vectorwaraq_doc::ColorMode::Rgb => ("rgb", ProfileKind::Rgb, rgb, st.rgb),
+            vectorwaraq_doc::ColorMode::Cmyk => ("cmyk", ProfileKind::Cmyk, cmyk, st.cmyk),
         };
         let working = cms::canonical_name(&working).to_string();
         let others = cms::profiles().into_iter().filter(|p| p.kind == kind && p.name != working).map(|p| p.name).collect();
@@ -377,12 +377,12 @@ impl AssignRow {
 
 /// The Assign rows: Don't Color Manage This Document, the working space of the document's color
 /// mode, and Profile with a list of the other profiles of that kind. A pick runs `edit.assignProfile`.
-fn assign_rows(app: &mut VectorcraftApp, ui: &mut Ui, row: &AssignRow) {
+fn assign_rows(app: &mut VectorwaraqApp, ui: &mut Ui, row: &AssignRow) {
     let choice = row.choice();
     let shown = if choice == AssignChoice::Profile { row.assigned.as_deref() } else { row.others.first().map(String::as_str) };
     let working = match row.mode {
-        vectorcraft_doc::ColorMode::Rgb => tl!("Working RGB: {name}"),
-        vectorcraft_doc::ColorMode::Cmyk => tl!("Working CMYK: {name}"),
+        vectorwaraq_doc::ColorMode::Rgb => tl!("Working RGB: {name}"),
+        vectorwaraq_doc::ColorMode::Cmyk => tl!("Working CMYK: {name}"),
     };
     let working = crate::i18n::fmt(working, &[("name", &row.working)]);
     let mut listed = None;
@@ -422,7 +422,7 @@ pub(crate) fn gamut_check_status(n: usize) -> String {
 }
 
 /// The Proof Setup section: the target, Proof Colors, Simulate Paper and Overprint Preview.
-fn proof_section(app: &mut VectorcraftApp, ui: &mut Ui) {
+fn proof_section(app: &mut VectorwaraqApp, ui: &mut Ui) {
     let v = proof::view();
     let cur = v.setup.target.id();
     let mut targets: Vec<(String, String)> = PROOF_TARGETS.iter().map(|(id, l)| (id.to_string(), tl!(*l).to_string())).collect();
@@ -451,7 +451,7 @@ fn proof_section(app: &mut VectorcraftApp, ui: &mut Ui) {
 /// the plates and Proof Setup above it fill a short window (#6419).
 // PLAN: the sheet says `SectionStack`, which lets the user reorder sections; the old panel had no
 // such thing, so the sections sit in a plain `Stack`.
-pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
+pub fn show(app: &mut VectorwaraqApp, ui: &mut Ui) {
     // The flag is read by every pass of the frame, so a second pass reveals as well; only a real
     // pass (not a sizing one) spends it.
     let reveal = app.ui.color_settings_scroll;
@@ -470,18 +470,18 @@ pub fn show(app: &mut VectorcraftApp, ui: &mut Ui) {
 
 /// The rows of the panel's menu: Overprint Preview and Proof Colors (their checks come from the
 /// menu state) and Show All Plates.
-pub(crate) fn menu_rows(_app: &VectorcraftApp) -> Vec<PanelRow> {
+pub(crate) fn menu_rows(_app: &VectorwaraqApp) -> Vec<PanelRow> {
     ["view.overprintPreview", "view.proofColors", SHOW_ALL_PLATES].into_iter().map(|id| PanelRow::Command(CommandRef::from(id))).collect()
 }
 
 /// Show All Plates is available while the separations preview is on.
-pub(crate) fn menu_states(_app: &VectorcraftApp, states: &mut CommandStates) {
+pub(crate) fn menu_states(_app: &VectorwaraqApp, states: &mut CommandStates) {
     states.set(SHOW_ALL_PLATES, CommandState::new().enabled(proof::view().separations.is_some()).title(tl!("Show All Plates")));
 }
 
 /// Runs the panel's own menu command `id`; `None` for any other id. Show All Plates turns the
 /// preview off and on again, which shows every plate.
-pub(crate) fn run(app: &mut VectorcraftApp, id: &str, _params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn run(app: &mut VectorwaraqApp, id: &str, _params: &Value) -> Option<Result<Value, String>> {
     (id == SHOW_ALL_PLATES).then(|| {
         app.run("view.separationsPreview", json!({"on": false}))?;
         app.run("view.separationsPreview", json!({"on": true}))
@@ -492,7 +492,7 @@ pub(crate) fn run(app: &mut VectorcraftApp, id: &str, _params: &Value) -> Option
 mod tests {
     use super::*;
     use crate::tests::panel_harness::Panel;
-    use vectorcraft_engine::Session;
+    use vectorwaraq_engine::Session;
 
     #[test]
     fn plate_menu_keyboard_focus_and_actions() {
@@ -501,7 +501,7 @@ mod tests {
         if !crate::testing::in_own_process("panels::separations::tests::plate_menu_keyboard_focus_and_actions") {
             return;
         }
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({})).unwrap();
         app.run("view.separationsPreview", json!({"on": true})).unwrap();
         let mut panel = Panel::new(app, plates_section);
@@ -534,7 +534,7 @@ mod tests {
         if !crate::testing::in_own_process("panels::separations::tests::plate_menu_targets_the_clicked_process_or_spot_ink") {
             return;
         }
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({})).unwrap();
         app.run("swatch.new", json!({"name": "Menu Test Ink", "color": {"c": 0, "m": 60, "y": 100, "k": 0}, "spot": true})).unwrap();
         app.run("view.separationsPreview", json!({"on": true})).unwrap();
@@ -559,11 +559,11 @@ mod tests {
 
     #[test]
     fn load_profile_only_offers_a_picker_that_returns_a_path() {
-        use craft::host::ScriptedFiles;
+        use waraq::host::ScriptedFiles;
         use std::sync::Arc;
 
         for browser in [false, true] {
-            let mut app = VectorcraftApp::new(Session::new(), Default::default());
+            let mut app = VectorwaraqApp::new(Session::new(), Default::default());
             app.run("file.new", json!({})).unwrap();
             let files = ScriptedFiles::held();
             let files = Arc::new(if browser { files.in_browser() } else { files });
@@ -578,7 +578,7 @@ mod tests {
 
     #[test]
     fn browser_profile_pick_reports_why_it_cannot_load() {
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         let picker = crate::tests::picks::scripted(&mut app);
         app.status("Previous status");
 
@@ -598,7 +598,7 @@ mod tests {
     /// with the same labels, and each one is a target `view.proofSetup` accepts.
     #[test]
     fn proof_targets_match_the_proof_setup_menu() {
-        let app = VectorcraftApp::new(Session::new(), Default::default());
+        let app = VectorwaraqApp::new(Session::new(), Default::default());
         let menu: Vec<(String, String)> = crate::menus::menu_entries(&app)
             .into_iter()
             .filter(|e| e.path == ["View", "Proof Setup"] && e.command.as_deref() == Some("view.proofSetup"))
@@ -616,7 +616,7 @@ mod tests {
     fn assign_choices_give_the_profile_params_of_the_color_mode() {
         let row = |assigned: Option<&str>| AssignRow {
             key: "rgb",
-            mode: vectorcraft_doc::ColorMode::Rgb,
+            mode: vectorwaraq_doc::ColorMode::Rgb,
             assigned: assigned.map(str::to_string),
             working: "W".into(),
             others: vec!["A".into(), "B".into()],
@@ -639,14 +639,14 @@ mod tests {
     /// and the profile chosen with Enter is assigned in one undo step.
     #[test]
     fn a_highlighted_profile_is_assigned_only_once_it_is_chosen() {
-        use craft::ui::contract::Role;
+        use waraq::ui::contract::Role;
         use egui::{Key, Modifiers};
 
         // Assigning a profile to the front document changes the process's active color settings.
         if !crate::testing::in_own_process("panels::separations::tests::a_highlighted_profile_is_assigned_only_once_it_is_chosen") {
             return;
         }
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({})).unwrap();
         app.run("edit.assignProfile", json!({"rgb": null, "cmyk": null})).unwrap();
         let row = AssignRow::of(&app.session.active().unwrap().doc);
@@ -655,7 +655,7 @@ mod tests {
         let state = |panel: &Panel| {
             let app = panel.app();
             let st = app.session.active().unwrap();
-            (vectorcraft_engine::cmd::colormgmt::doc_profiles(&st.doc), st.history.undo.len())
+            (vectorwaraq_engine::cmd::colormgmt::doc_profiles(&st.doc), st.history.undo.len())
         };
         let before = state(&panel);
         panel.click_role("Profile:", Role::COMBO_BOX);
@@ -683,7 +683,7 @@ mod tests {
         if !crate::testing::in_own_process("panels::separations::tests::assign_rows_follow_the_document_color_mode") {
             return;
         }
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({})).unwrap();
         for (mode, key, kind, other) in [("rgb", "rgb", ProfileKind::Rgb, "cmyk"), ("cmyk", "cmyk", ProfileKind::Cmyk, "rgb")] {
             app.run("edit.assignProfile", json!({"rgb": null, "cmyk": null})).unwrap();
@@ -694,7 +694,7 @@ mod tests {
             assert!(row.others.iter().chain([&row.working]).all(|n| cms::profile(n).is_some_and(|p| p.kind == kind)), "{row:?}");
             app.run("edit.assignProfile", row.params(AssignChoice::Profile, None).unwrap()).unwrap();
             let doc = &app.session.active().unwrap().doc;
-            let (rgb, cmyk) = vectorcraft_engine::cmd::colormgmt::doc_profiles(doc);
+            let (rgb, cmyk) = vectorwaraq_engine::cmd::colormgmt::doc_profiles(doc);
             let (mine, theirs) = if key == "rgb" { (rgb, cmyk) } else { (cmyk, rgb) };
             assert_eq!((mine.as_deref(), theirs), (row.others.first().map(String::as_str), None), "{other} stays untagged");
         }
@@ -709,7 +709,7 @@ mod tests {
         const BPC: &str = "Use Black Point Compensation";
         const HEIGHT: f32 = 200.0;
         for id in ["edit.assignProfile", "edit.colorSettings"] {
-            let mut app = VectorcraftApp::new(Session::new(), Default::default());
+            let mut app = VectorwaraqApp::new(Session::new(), Default::default());
             app.run("file.new", json!({})).unwrap();
             let mut panel = Panel::new(app, show);
             panel.room(egui::vec2(300.0, HEIGHT));
@@ -734,9 +734,9 @@ mod tests {
 
     #[test]
     fn a_short_separations_panel_scrolls_to_the_color_settings_actions() {
-        use craft::ui::testing::{Fixture, pointer};
+        use waraq::ui::testing::{Fixture, pointer};
 
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({})).unwrap();
         let mut fixture = Fixture::new(move |ui| show(&mut app, ui));
         fixture.room(egui::vec2(220.0, 320.0)).settle();
@@ -753,9 +753,9 @@ mod tests {
 
     #[test]
     fn tab_reaches_color_settings_before_any_manual_scroll() {
-        use craft::ui::testing::Fixture;
+        use waraq::ui::testing::Fixture;
 
-        let mut app = VectorcraftApp::new(Session::new(), Default::default());
+        let mut app = VectorwaraqApp::new(Session::new(), Default::default());
         app.run("file.new", json!({})).unwrap();
         let mut fixture = Fixture::new(move |ui| show(&mut app, ui));
         fixture.room(egui::vec2(300.0, 120.0)).settle();

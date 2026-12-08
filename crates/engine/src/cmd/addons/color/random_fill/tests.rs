@@ -2,8 +2,8 @@
 //! bad params refused without a change.
 
 use serde_json::{Value, json};
-use vectorcraft_color::{Color, Paint};
-use vectorcraft_doc::{NodeId, NodeKind};
+use vectorwaraq_color::{Color, Paint};
+use vectorwaraq_doc::{NodeId, NodeKind};
 
 use crate::Session;
 

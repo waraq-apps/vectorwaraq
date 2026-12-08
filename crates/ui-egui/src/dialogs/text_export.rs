@@ -2,15 +2,15 @@
 //! endings, selection only) for a picked `.txt` path. Fields are `document.export` params
 //! (`format`, `path`…).
 
-use craft::ui::contract::Bind;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind};
-use craft::ui::runtime::env::Label;
+use waraq::ui::contract::Bind;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue, HostedParamDialog, Param, ParamDialog, ParamKind};
+use waraq::ui::runtime::env::Label;
 use serde_json::Value;
-use vectorcraft_doc::NodeId;
+use vectorwaraq_doc::NodeId;
 
 use super::export_host::{self, After, Export, Open, options};
 use super::form;
-use crate::{VectorcraftApp, io};
+use crate::{VectorwaraqApp, io};
 
 pub(crate) const KIND: &str = "txtOptions";
 
@@ -41,7 +41,7 @@ pub(crate) struct SelectionSource {
 }
 
 impl SelectionSource {
-    fn of(app: &VectorcraftApp) -> Option<Self> {
+    fn of(app: &VectorwaraqApp) -> Option<Self> {
         let state = app.session.active()?;
         let mut objects = state.selection.objects.clone();
         objects.sort_unstable();
@@ -50,7 +50,7 @@ impl SelectionSource {
 }
 
 /// Open the options for exporting the document's text to `path`; `selection` when Export Selection opened them.
-pub fn open(app: &mut VectorcraftApp, path: &str, selection: bool) -> Result<(), String> {
+pub fn open(app: &mut VectorwaraqApp, path: &str, selection: bool) -> Result<(), String> {
     let ctx = app.ui_ctx.clone().ok_or("no window")?;
     // Export Selection keeps Selection Only on.
     let source = SelectionSource::of(app);
@@ -67,7 +67,7 @@ pub fn open(app: &mut VectorcraftApp, path: &str, selection: bool) -> Result<(),
 
 /// Write the text file (the command runs first, so a bad option keeps the dialog open). Opened by
 /// Export Selection, it writes `document.exportSelection`'s text.
-pub(super) fn confirm(app: &mut VectorcraftApp, open: &Open, source: Option<&SelectionSource>, fields: &DialogFields) -> Result<After, String> {
+pub(super) fn confirm(app: &mut VectorwaraqApp, open: &Open, source: Option<&SelectionSource>, fields: &DialogFields) -> Result<After, String> {
     if (open.selection || fields.bool("selectionOnly") == Some(true)) && SelectionSource::of(app).as_ref() != source {
         return Err(tl!("Select the original artwork to export it, or reopen Text Export Options.").into());
     }

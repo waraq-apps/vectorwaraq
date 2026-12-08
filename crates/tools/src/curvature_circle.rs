@@ -16,7 +16,7 @@
 //! made outside the tool.
 //!
 //! The tool's options (Curvature Circle Tool Options, `tool.setOption`; kept with the
-//! preferences): `snapTolerance` is the 5 screen points above (VectorCraft's own range of 1 to 40);
+//! preferences): `snapTolerance` is the 5 screen points above (VectorWaraq's own range of 1 to 40);
 //! `snapWithoutGuides` off makes the pointer reach no further than Selection & Anchor Display ›
 //! Tolerance while Smart Guides are off (when that tolerance is as large as the reach, the reach
 //! stays the same); `annotateRadius` off hides the radius label;
@@ -28,9 +28,9 @@
 use std::collections::HashSet;
 
 use serde_json::{Value, json};
-use vectorcraft_doc::{MAX_COORD, NodeId};
-use vectorcraft_geom::curvature::{CurvatureCircle, NoCircle, curvature_circle_on_with};
-use vectorcraft_geom::{PathData, Point, Rect, Vec2, shapes};
+use vectorwaraq_doc::{MAX_COORD, NodeId};
+use vectorwaraq_geom::curvature::{CurvatureCircle, NoCircle, curvature_circle_on_with};
+use vectorwaraq_geom::{PathData, Point, Rect, Vec2, shapes};
 
 use crate::option_check;
 use crate::{Action, Cursor, Mods, Overlay, PointerEvent, PointerKind, Tool, ToolContext, ToolKey};
@@ -161,7 +161,7 @@ fn found(cx: &ToolContext, hit: Hit, convex: bool, o: &Options) -> Option<Found>
     if hit.segment >= sp.segment_count() {
         return None;
     }
-    let at = vectorcraft_geom::ParamCurve::eval(&sp.segment(hit.segment), hit.t);
+    let at = vectorwaraq_geom::ParamCurve::eval(&sp.segment(hit.segment), hit.t);
     Some(match curvature_circle_on_with(sp, hit.segment, hit.t, convex, o.constant_radius) {
         Ok(c) if on_canvas(&c, o) => Found::Circle(c),
         Ok(_) => Found::Refused("Circle too large", at),

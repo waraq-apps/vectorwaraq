@@ -1,24 +1,24 @@
 //! The menu tree (the full menu tree) and UI-level commands.
 //!
-//! Items bound to a command id run through [`VectorcraftApp::run`]. Items not implemented yet are
+//! Items bound to a command id run through [`VectorwaraqApp::run`]. Items not implemented yet are
 //! listed (disabled, with their shortcut) so the full surface is visible and discoverable; the
 //! parity tracker drives them to "done".
 
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use vectorcraft_engine::cmd::fileio::SaveMode;
+use vectorwaraq_engine::cmd::fileio::SaveMode;
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::io;
 use crate::panels::character::Face;
 use crate::state::next_zoom;
 use crate::theme::Brightness;
 
-use craft::keymap::CommandRef;
+use waraq::keymap::CommandRef;
 
-pub(crate) use craft::menu::Node;
-pub(crate) use craft::menu::Node::Separator as Sep;
+pub(crate) use waraq::menu::Node;
+pub(crate) use waraq::menu::Node::Separator as Sep;
 
 /// The command id of an item that is not built yet; its state is always disabled.
 pub(crate) const TODO: &str = "todo";
@@ -36,7 +36,7 @@ pub(crate) fn unbound(id: &str) -> bool {
 /// An item that runs command `id` with `params`, labelled `label` (the English source label for
 /// tree rows, the shown name for rows that list names).
 pub(crate) fn named(label: impl Into<String>, id: &str, params: Value) -> Node {
-    Node::Item(craft::menu::Item::new(CommandRef::with_params(id, params), label))
+    Node::Item(waraq::menu::Item::new(CommandRef::with_params(id, params), label))
 }
 pub(crate) fn c(label: &'static str, id: &'static str) -> Node {
     named(label, id, Value::Null)

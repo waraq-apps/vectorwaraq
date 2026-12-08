@@ -1,7 +1,7 @@
 use serde_json::{Value, json};
-use vectorcraft_doc::color::{Color, Paint};
-use vectorcraft_doc::{Appearance, Node, NodeId, NodeKind};
-use vectorcraft_geom::{BezPath, FillRule, PathData, Point, Rect};
+use vectorwaraq_doc::color::{Color, Paint};
+use vectorwaraq_doc::{Appearance, Node, NodeId, NodeKind};
+use vectorwaraq_geom::{BezPath, FillRule, PathData, Point, Rect};
 
 use super::*;
 
@@ -28,7 +28,7 @@ fn drawn(n: &Node) -> Node {
 }
 
 /// The image objects in `art`.
-fn images(art: &Node) -> Vec<vectorcraft_doc::ImageObject> {
+fn images(art: &Node) -> Vec<vectorwaraq_doc::ImageObject> {
     let mut out = vec![];
     art.walk(&mut |c| {
         if let NodeKind::Image(i) = &c.kind {
@@ -63,18 +63,18 @@ fn scene_of(n: &Node) -> (Vec<SolidMesh>, Lighting) {
 }
 
 const MEDIUM: RenderSettings =
-    RenderSettings { quality: 1, resolution: None, white: false, color_model: vectorcraft_doc::RasterColorModel::Document };
+    RenderSettings { quality: 1, resolution: None, white: false, color_model: vectorwaraq_doc::RasterColorModel::Document };
 
 const FOUR: [&str; 4] = [super::super::EXTRUDE, crate::REVOLVE, super::super::INFLATE, super::super::ROTATE];
 
 #[test]
 fn rendered_eligibility_ignores_fills_below_the_top_fill() {
-    use vectorcraft_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
-    let doc = vectorcraft_doc::Document::new(400.0, 400.0);
+    use vectorwaraq_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    let doc = vectorwaraq_doc::Document::new(400.0, 400.0);
     for id in [super::super::EXTRUDE, super::super::INFLATE] {
         let mut n = solid_square(id, Color::BLACK, json!({"render": {"mode": "rendered", "quality": "low"}}));
         let stops = vec![GradientStop::new(0.0, Color::BLACK), GradientStop::new(1.0, Color::WHITE)];
-        let lower = vectorcraft_doc::AppearanceItem::Fill(vectorcraft_doc::FillLayer::new(Paint::Gradient(Box::new(GradientPaint::new(
+        let lower = vectorwaraq_doc::AppearanceItem::Fill(vectorwaraq_doc::FillLayer::new(Paint::Gradient(Box::new(GradientPaint::new(
             Gradient::new(GradientKind::Linear, stops),
         )))));
         n.appearance.items.insert(0, lower);
@@ -90,13 +90,13 @@ fn rendered_eligibility_ignores_fills_below_the_top_fill() {
 /// from rendering, as a gradient top fill does.
 #[test]
 fn rotate_rendered_eligibility_checks_every_fill() {
-    use vectorcraft_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
-    let doc = vectorcraft_doc::Document::new(400.0, 400.0);
+    use vectorwaraq_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    let doc = vectorwaraq_doc::Document::new(400.0, 400.0);
     let n = solid_square(super::super::ROTATE, Color::BLACK, json!({"render": {"mode": "rendered", "quality": "low"}}));
     assert_eq!(crate::rendered_warning(&doc, &n), None);
     assert_eq!(images(&drawn(&n)).len(), 1);
     let stops = vec![GradientStop::new(0.0, Color::BLACK), GradientStop::new(1.0, Color::WHITE)];
-    let lower = vectorcraft_doc::AppearanceItem::Fill(vectorcraft_doc::FillLayer::new(Paint::Gradient(Box::new(GradientPaint::new(Gradient::new(
+    let lower = vectorwaraq_doc::AppearanceItem::Fill(vectorwaraq_doc::FillLayer::new(Paint::Gradient(Box::new(GradientPaint::new(Gradient::new(
         GradientKind::Linear,
         stops,
     ))))));
@@ -110,7 +110,7 @@ fn rotate_rendered_eligibility_checks_every_fill() {
 
 #[test]
 fn later_pathfinder_uses_shaded_faces_and_reports_the_fallback() {
-    let doc = vectorcraft_doc::Document::new(400.0, 400.0);
+    let doc = vectorwaraq_doc::Document::new(400.0, 400.0);
     for id in [super::super::EXTRUDE, crate::REVOLVE] {
         let mut n = solid_square(id, Color::BLACK, json!({"render": {"mode": "rendered", "quality": "low"}}));
         n.appearance.effects.push(crate::new_effect("pathfinder.add", &json!({})).unwrap());
@@ -131,8 +131,8 @@ fn projected_mesh_points_land_on_the_facets() {
     for perspective in [0.0, 60.0] {
         let path = square(100.0, 100.0, 100.0);
         let b = path.bounds().unwrap();
-        let view = vectorcraft_three_d::View { perspective, ..Default::default() };
-        let solid = vectorcraft_three_d::extrude_meshed(&path, FillRule::NonZero, b, Default::default(), view).unwrap();
+        let view = vectorwaraq_three_d::View { perspective, ..Default::default() };
+        let solid = vectorwaraq_three_d::extrude_meshed(&path, FillRule::NonZero, b, Default::default(), view).unwrap();
         let projection = solid.projection().unwrap();
         let points: Vec<Point> = solid.mesh().unwrap().positions.iter().map(|p| projection.project(*p)).collect();
         let corners: Vec<Point> = solid.facets.iter().flat_map(|f| f.contours.iter().flatten().copied()).collect();
@@ -170,7 +170,7 @@ fn rendered_mode_draws_one_image_over_the_shaded_faces() {
 /// Hidden deformations, Gaussian Blur, Transform and Warp keep the rendered image.
 #[test]
 fn later_geometry_keeps_shaded_faces_only_when_images_cannot_take_it() {
-    let doc = vectorcraft_doc::Document::new(400.0, 400.0);
+    let doc = vectorwaraq_doc::Document::new(400.0, 400.0);
     for id in [super::super::EXTRUDE, crate::REVOLVE] {
         let mut n = solid_square(id, Color::rgb(0.2, 0.5, 0.8), json!({"render": {"mode": "rendered", "quality": "low"}}));
         n.appearance.effects.push(crate::new_effect("distort.puckerBloat", &json!({"amount": 20.0})).unwrap());
@@ -218,7 +218,7 @@ fn ambient_light_alone_shows_the_paint_as_the_shaded_faces_do() {
 
 #[test]
 fn coplanar_opaque_paints_keep_the_shaded_faces_order() {
-    use vectorcraft_doc::{AppearanceItem, FillLayer};
+    use vectorwaraq_doc::{AppearanceItem, FillLayer};
 
     let lower = Color::rgb(0.8, 0.2, 0.1);
     let upper = Color::rgb(0.1, 0.3, 0.9);
@@ -258,9 +258,9 @@ fn coplanar_opaque_paints_keep_the_shaded_faces_order() {
 
 #[test]
 fn side_mapped_graphics_draw_the_shaded_faces_and_report_the_fallback() {
-    let mut doc = vectorcraft_doc::Document::new(400.0, 400.0);
+    let mut doc = vectorwaraq_doc::Document::new(400.0, 400.0);
     let mark = Node::path(NodeId(0), square(0.0, 0.0, 10.0), Appearance::basic(Paint::solid(Color::rgb(1.0, 0.0, 0.0)), Paint::None, 0.0));
-    doc.symbols.push(vectorcraft_doc::Symbol { dynamic: false, name: "Mark".into(), art: Arc::new(mark) });
+    doc.symbols.push(vectorwaraq_doc::Symbol { dynamic: false, name: "Mark".into(), art: Arc::new(mark) });
     let n = solid_square(
         super::super::EXTRUDE,
         Color::rgb(0.5, 0.5, 0.5),
@@ -278,7 +278,7 @@ fn side_mapped_graphics_draw_the_shaded_faces_and_report_the_fallback() {
             .appearance
             .items
             .iter()
-            .any(|item| matches!(item, vectorcraft_doc::AppearanceItem::Fill(f) if f.paint.color() == Some(Color::rgb(1.0, 0.0, 0.0))));
+            .any(|item| matches!(item, vectorwaraq_doc::AppearanceItem::Fill(f) if f.paint.color() == Some(Color::rgb(1.0, 0.0, 0.0))));
     });
     assert!(graphic_drawn);
     assert_eq!(crate::rendered_warning(&doc, &n).as_deref(), Some(OPAQUE_ONLY));
@@ -459,7 +459,7 @@ fn color_model_maps_straight_color_before_rounding_coverage() {
         assert_eq!(color_model_pixel([0.0; 4], model, white), [0; 4]);
         for rgb in [[127, 127, 127], [128, 128, 128], [255, 0, 0], [0, 255, 0], [0, 0, 255]] {
             let mut expected = [rgb[0], rgb[1], rgb[2], 255];
-            vectorcraft_doc::RasterEffectsSettings { color_model: model, ..Default::default() }.finish_pixels(&mut expected);
+            vectorwaraq_doc::RasterEffectsSettings { color_model: model, ..Default::default() }.finish_pixels(&mut expected);
             let p = [f32::from(rgb[0]) / 255.0, f32::from(rgb[1]) / 255.0, f32::from(rgb[2]) / 255.0, 1.0];
             assert_eq!(color_model_pixel(p, model, white), expected, "{model:?}, white {white}: {rgb:?}");
         }
@@ -504,7 +504,7 @@ fn bitmap_on_a_transparent_background_is_black_and_transparent() {
 /// transparent one. The effect's `colorModel` sets the model, and a new model makes a new image.
 #[test]
 fn the_color_model_makes_gray_or_black_and_white_pixels() {
-    use vectorcraft_doc::RasterColorModel;
+    use vectorwaraq_doc::RasterColorModel;
     let n = solid_square(super::super::EXTRUDE, Color::rgb(0.2, 0.5, 0.8), json!({}));
     let (meshes, lighting) = scene_of(&n);
     let at = |color_model, white| {
@@ -560,7 +560,7 @@ fn the_color_model_makes_gray_or_black_and_white_pixels() {
     assert_eq!(default.map(|s| s.color_model), Some(RasterColorModel::Document), "the document's color mode is the default");
     assert_eq!(settings("rgb"), None, "a model outside the three draws shaded");
     let count = || RASTERIZATIONS.with(|count| count.get());
-    let doc = vectorcraft_doc::Document::new(400.0, 400.0);
+    let doc = vectorwaraq_doc::Document::new(400.0, 400.0);
     let mut lit = solid_square(super::super::EXTRUDE, Color::rgb(0.2, 0.5, 0.8), json!({"render": {"mode": "rendered", "quality": "low"}}));
     let draw = |n: &Node| images(&super::super::solid_art_drawn_in(Some(&doc), n).unwrap()).len();
     assert_eq!(draw(&lit), 1);
@@ -605,11 +605,11 @@ fn depths_close_to_a_near_eye_keep_a_clip_matrix() {
 /// solid colors only.
 #[test]
 fn gradients_draw_the_shaded_faces() {
-    use vectorcraft_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    use vectorwaraq_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
     for id in FOUR {
         let mut n = solid_square(id, Color::rgb(0.2, 0.5, 0.8), json!({"render": {"mode": "rendered"}}));
         let stops = vec![GradientStop::new(0.0, Color::BLACK), GradientStop::new(1.0, Color::WHITE)];
-        n.appearance.items[0] = vectorcraft_doc::AppearanceItem::Fill(vectorcraft_doc::FillLayer::new(Paint::Gradient(Box::new(
+        n.appearance.items[0] = vectorwaraq_doc::AppearanceItem::Fill(vectorwaraq_doc::FillLayer::new(Paint::Gradient(Box::new(
             GradientPaint::new(Gradient::new(GradientKind::Linear, stops)),
         ))));
         let art = drawn(&n);
@@ -618,8 +618,8 @@ fn gradients_draw_the_shaded_faces() {
 }
 
 /// `n` with its fill at `opacity` in blending mode `blend`.
-fn inked(mut n: Node, opacity: f32, blend: vectorcraft_doc::color::BlendMode) -> Node {
-    if let vectorcraft_doc::AppearanceItem::Fill(f) = &mut n.appearance.items[0] {
+fn inked(mut n: Node, opacity: f32, blend: vectorwaraq_doc::color::BlendMode) -> Node {
+    if let vectorwaraq_doc::AppearanceItem::Fill(f) = &mut n.appearance.items[0] {
         f.opacity = opacity;
         f.blend = blend;
     }
@@ -627,7 +627,7 @@ fn inked(mut n: Node, opacity: f32, blend: vectorcraft_doc::color::BlendMode) ->
 }
 
 /// The image nodes in `art`, in drawing order, with their opacity and blending mode.
-fn image_nodes(art: &Node) -> Vec<(vectorcraft_doc::ImageObject, f32, vectorcraft_doc::color::BlendMode)> {
+fn image_nodes(art: &Node) -> Vec<(vectorwaraq_doc::ImageObject, f32, vectorwaraq_doc::color::BlendMode)> {
     let mut out = vec![];
     art.walk(&mut |c| {
         if let NodeKind::Image(i) = &c.kind {
@@ -638,7 +638,7 @@ fn image_nodes(art: &Node) -> Vec<(vectorcraft_doc::ImageObject, f32, vectorcraf
 }
 
 /// The straight-alpha RGBA8 pixels of image object `i`.
-fn decoded(i: &vectorcraft_doc::ImageObject) -> Vec<u8> {
+fn decoded(i: &vectorwaraq_doc::ImageObject) -> Vec<u8> {
     let bytes = &i.pixels.as_ref().expect("the image holds its pixels").bytes;
     image::load_from_memory(bytes).expect("a PNG").to_rgba8().into_raw()
 }
@@ -648,8 +648,8 @@ fn decoded(i: &vectorcraft_doc::ImageObject) -> Vec<u8> {
 /// pixels the opaque solid's image has; nothing reports a fallback.
 #[test]
 fn see_through_and_blended_solids_draw_their_image_in_that_ink() {
-    use vectorcraft_doc::color::BlendMode;
-    let doc = vectorcraft_doc::Document::new(400.0, 400.0);
+    use vectorwaraq_doc::color::BlendMode;
+    let doc = vectorwaraq_doc::Document::new(400.0, 400.0);
     for id in FOUR {
         let opaque = solid_square(id, Color::rgb(0.2, 0.5, 0.8), json!({"render": {"mode": "rendered", "quality": "low"}}));
         let plain = image_nodes(&drawn(&opaque));
@@ -674,7 +674,7 @@ fn see_through_and_blended_solids_draw_their_image_in_that_ink() {
 /// clear, and the plane's image holds only black.
 #[test]
 fn a_see_through_solid_draws_its_shadow_plane_behind_it() {
-    use vectorcraft_doc::color::BlendMode;
+    use vectorwaraq_doc::color::BlendMode;
     let opaque = two_lights(100.0, 0.0, true);
     let plain = image_nodes(&drawn(&opaque));
     assert_eq!(plain.len(), 1, "the opaque solid and plane share one image");
@@ -708,7 +708,7 @@ fn a_see_through_solid_draws_its_shadow_plane_behind_it() {
 /// solids in different ones each get their own, all before the solids' own images.
 #[test]
 fn solids_in_one_ink_share_a_shadow_plane_image() {
-    use vectorcraft_doc::color::BlendMode;
+    use vectorwaraq_doc::color::BlendMode;
     let mut n = Node::path(
         NodeId(1),
         square(100.0, 100.0, 100.0),
@@ -720,10 +720,10 @@ fn solids_in_one_ink_share_a_shadow_plane_image() {
     let inked = |fill: (f32, BlendMode), stroke: (f32, BlendMode)| {
         let mut n = n.clone();
         // Appearance::basic holds the fill, then the stroke.
-        if let vectorcraft_doc::AppearanceItem::Fill(f) = &mut n.appearance.items[0] {
+        if let vectorwaraq_doc::AppearanceItem::Fill(f) = &mut n.appearance.items[0] {
             (f.opacity, f.blend) = fill;
         }
-        if let vectorcraft_doc::AppearanceItem::Stroke(s) = &mut n.appearance.items[1] {
+        if let vectorwaraq_doc::AppearanceItem::Stroke(s) = &mut n.appearance.items[1] {
             (s.opacity, s.blend) = stroke;
         }
         let (images, alpha) = image_nodes(&drawn(&n))
@@ -779,8 +779,8 @@ fn solids_in_one_ink_share_a_shadow_plane_image() {
 /// appearance, each in its own ink; a fill at 0% opacity draws nothing and its stroke still draws.
 #[test]
 fn each_solid_draws_on_its_own_in_its_ink() {
-    use vectorcraft_doc::color::BlendMode;
-    let doc = vectorcraft_doc::Document::new(400.0, 400.0);
+    use vectorwaraq_doc::color::BlendMode;
+    let doc = vectorwaraq_doc::Document::new(400.0, 400.0);
     for id in [super::super::EXTRUDE, super::super::ROTATE] {
         let params = json!({"render": {"mode": "rendered", "quality": "low"}});
         let mut n = Node::path(
@@ -792,14 +792,14 @@ fn each_solid_draws_on_its_own_in_its_ink() {
         assert_eq!(image_nodes(&drawn(&n)).len(), 1, "{id}: opaque fill and stroke share one image");
         // Appearance::basic holds the fill, then the stroke.
         let mut faint = n.clone();
-        if let vectorcraft_doc::AppearanceItem::Stroke(s) = &mut faint.appearance.items[1] {
+        if let vectorwaraq_doc::AppearanceItem::Stroke(s) = &mut faint.appearance.items[1] {
             s.opacity = 0.5;
         }
         assert_eq!(crate::rendered_warning(&doc, &faint), None, "{id}");
         let inks: Vec<(f32, BlendMode)> = image_nodes(&drawn(&faint)).into_iter().map(|(_, o, b)| (o, b)).collect();
         assert_eq!(inks, [(1.0, BlendMode::Normal), (0.5, BlendMode::Normal)], "{id}: one image for each solid, in the appearance's order");
         let mut gone = n.clone();
-        if let vectorcraft_doc::AppearanceItem::Fill(f) = &mut gone.appearance.items[0] {
+        if let vectorwaraq_doc::AppearanceItem::Fill(f) = &mut gone.appearance.items[0] {
             f.opacity = 0.0;
         }
         let inks: Vec<(f32, BlendMode)> = image_nodes(&drawn(&gone)).into_iter().map(|(_, o, b)| (o, b)).collect();
@@ -810,7 +810,7 @@ fn each_solid_draws_on_its_own_in_its_ink() {
 /// An overlapping fill at 0% opacity does not split or change the image of an opaque fill and stroke.
 #[test]
 fn a_zero_opacity_solid_does_not_split_opaque_solids() {
-    let doc = vectorcraft_doc::Document::new(400.0, 400.0);
+    let doc = vectorwaraq_doc::Document::new(400.0, 400.0);
     let mut n = Node::path(
         NodeId(1),
         square(100.0, 100.0, 100.0),
@@ -822,7 +822,7 @@ fn a_zero_opacity_solid_does_not_split_opaque_solids() {
     let plain = images(&drawn(&n));
     assert_eq!(plain.len(), 1);
     let mut clear = n.appearance.items[0].clone();
-    if let vectorcraft_doc::AppearanceItem::Fill(f) = &mut clear {
+    if let vectorwaraq_doc::AppearanceItem::Fill(f) = &mut clear {
         f.opacity = 0.0;
         f.paint = Paint::solid(Color::rgb(1.0, 0.0, 0.0));
     }
@@ -845,7 +845,7 @@ fn a_white_background_goes_once_behind_every_image() {
         Appearance::basic(Paint::solid(Color::rgb(0.2, 0.5, 0.8)), Paint::solid(Color::BLACK), 8.0),
     );
     n.appearance.effects.push(crate::new_effect(super::super::EXTRUDE, &params).unwrap());
-    if let vectorcraft_doc::AppearanceItem::Fill(f) = &mut n.appearance.items[0] {
+    if let vectorwaraq_doc::AppearanceItem::Fill(f) = &mut n.appearance.items[0] {
         f.opacity = 0.5;
     }
     let art = drawn(&n);
@@ -868,7 +868,7 @@ fn a_white_background_goes_once_behind_every_image() {
 /// or see-through.
 #[test]
 fn a_rendered_effect_on_a_stroke_draws_its_shadow_plane_behind_the_fill() {
-    let doc = vectorcraft_doc::Document::new(400.0, 400.0);
+    let doc = vectorwaraq_doc::Document::new(400.0, 400.0);
     for id in [crate::REVOLVE, super::super::EXTRUDE] {
         for opacity in [1.0, 0.5] {
             let mut n = Node::path(
@@ -877,7 +877,7 @@ fn a_rendered_effect_on_a_stroke_draws_its_shadow_plane_behind_the_fill() {
                 Appearance::basic(Paint::solid(Color::rgb(0.2, 0.5, 0.8)), Paint::solid(Color::BLACK), 4.0),
             );
             let fx = crate::new_effect(id, &json!({"shadow": true, "render": {"mode": "rendered", "quality": "low"}})).unwrap();
-            if let vectorcraft_doc::AppearanceItem::Stroke(s) = &mut n.appearance.items[1] {
+            if let vectorwaraq_doc::AppearanceItem::Stroke(s) = &mut n.appearance.items[1] {
                 s.opacity = opacity;
             }
             n.appearance.items[1].effects_mut().push(fx);
@@ -894,7 +894,7 @@ fn a_rendered_effect_on_a_stroke_draws_its_shadow_plane_behind_the_fill() {
 fn a_solid_at_zero_opacity_does_not_widen_the_image() {
     let member = |id: u64, x: f64, opacity: f32| {
         let mut m = Node::path(NodeId(id), square(x, 100.0, 100.0), Appearance::basic(Paint::solid(Color::rgb(0.2, 0.5, 0.8)), Paint::None, 0.0));
-        if let vectorcraft_doc::AppearanceItem::Fill(f) = &mut m.appearance.items[0] {
+        if let vectorwaraq_doc::AppearanceItem::Fill(f) = &mut m.appearance.items[0] {
             f.opacity = opacity;
         }
         Arc::new(m)
@@ -915,7 +915,7 @@ fn a_solid_at_zero_opacity_does_not_widen_the_image() {
 /// shaded faces instead of its images.
 #[test]
 fn a_large_see_through_solid_on_white_draws_the_shaded_faces() {
-    let doc = vectorcraft_doc::Document::new(400.0, 400.0);
+    let doc = vectorwaraq_doc::Document::new(400.0, 400.0);
     let params = json!({"render": {"mode": "rendered", "quality": "low", "background": "white", "resolution": 2400}});
     let mut n = inked(solid_square(super::super::EXTRUDE, Color::rgb(0.2, 0.5, 0.8), params), 0.5, Default::default());
     n.kind = Node::path(NodeId(1), square(0.0, 0.0, 2000.0), Appearance::default()).kind;
@@ -930,7 +930,7 @@ fn a_large_see_through_solid_on_white_draws_the_shaded_faces() {
 /// Solids that all draw nothing measure nothing: painted bounds take no image rectangle.
 #[test]
 fn solids_at_zero_opacity_measure_nothing() {
-    let doc = vectorcraft_doc::Document::new(400.0, 400.0);
+    let doc = vectorwaraq_doc::Document::new(400.0, 400.0);
     for id in [super::super::EXTRUDE, crate::REVOLVE] {
         for background in ["transparent", "white"] {
             let n = inked(
@@ -976,7 +976,7 @@ fn rotated_square(size: f64, resolution: f64) -> Node {
 /// the shaded faces once a second, see-through fill makes it two images of the same size.
 #[test]
 fn drawn_images_share_the_pixel_limit() {
-    let doc = vectorcraft_doc::Document::new(400.0, 400.0);
+    let doc = vectorwaraq_doc::Document::new(400.0, 400.0);
     let pixels = |resolution: f64| {
         let (meshes, lighting) = scene_of(&rotated_square(200.0, resolution));
         let settings = RenderSettings { quality: 0, resolution: Some(resolution), ..MEDIUM };
@@ -991,7 +991,7 @@ fn drawn_images_share_the_pixel_limit() {
     assert_eq!(crate::rendered_warning(&doc, &one), None, "one image of {size} pixels fits");
     let mut two = one.clone();
     let mut faint = two.appearance.items[0].clone();
-    if let vectorcraft_doc::AppearanceItem::Fill(f) = &mut faint {
+    if let vectorwaraq_doc::AppearanceItem::Fill(f) = &mut faint {
         f.opacity = 0.5;
     }
     two.appearance.items.push(faint);
@@ -1005,11 +1005,11 @@ fn drawn_images_share_the_pixel_limit() {
 /// faces instead.
 #[test]
 fn more_than_sixteen_images_draw_the_shaded_faces() {
-    let doc = vectorcraft_doc::Document::new(400.0, 400.0);
+    let doc = vectorwaraq_doc::Document::new(400.0, 400.0);
     let fills = |count: usize| {
         let mut n = rotated_square(20.0, 72.0);
         let mut faint = n.appearance.items[0].clone();
-        if let vectorcraft_doc::AppearanceItem::Fill(f) = &mut faint {
+        if let vectorwaraq_doc::AppearanceItem::Fill(f) = &mut faint {
             f.opacity = 0.5;
         }
         n.appearance.items = vec![faint; count];
@@ -1037,13 +1037,13 @@ fn an_invalid_loaded_render_draws_shaded() {
 
 #[test]
 fn rendered_warning_reports_the_fallback() {
-    use vectorcraft_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
-    let doc = vectorcraft_doc::Document::new(400.0, 400.0);
+    use vectorwaraq_doc::color::{Gradient, GradientKind, GradientPaint, GradientStop};
+    let doc = vectorwaraq_doc::Document::new(400.0, 400.0);
     for id in FOUR {
         let mut n = solid_square(id, Color::BLACK, json!({"render": {"mode": "rendered", "quality": "low"}}));
         assert_eq!(crate::rendered_warning(&doc, &n), None, "{id}: plain solid");
         let stops = vec![GradientStop::new(0.0, Color::BLACK), GradientStop::new(1.0, Color::WHITE)];
-        n.appearance.items[0] = vectorcraft_doc::AppearanceItem::Fill(vectorcraft_doc::FillLayer::new(Paint::Gradient(Box::new(
+        n.appearance.items[0] = vectorwaraq_doc::AppearanceItem::Fill(vectorwaraq_doc::FillLayer::new(Paint::Gradient(Box::new(
             GradientPaint::new(Gradient::new(GradientKind::Linear, stops)),
         ))));
         assert_eq!(crate::rendered_warning(&doc, &n).as_deref(), Some(OPAQUE_ONLY), "{id}: gradient");
@@ -1055,7 +1055,7 @@ fn rendered_warning_reports_the_fallback() {
 
 #[test]
 fn rendered_warning_does_not_rasterize() {
-    let doc = vectorcraft_doc::Document::new(400.0, 400.0);
+    let doc = vectorwaraq_doc::Document::new(400.0, 400.0);
     for id in FOUR {
         let n = solid_square(id, Color::BLACK, json!({"render": {"mode": "rendered", "quality": "low"}}));
         let before = RASTERIZATIONS.with(|count| count.get());
@@ -1272,7 +1272,7 @@ fn softness_widens_the_shadow_edge_on_the_plane() {
 /// and makes no image; drawing it makes one.
 #[test]
 fn preview_bounds_do_not_rasterize() {
-    let mut doc = vectorcraft_doc::Document::new(400.0, 400.0);
+    let mut doc = vectorwaraq_doc::Document::new(400.0, 400.0);
     let layer = doc.layers[0].id;
     for (k, id) in FOUR.into_iter().enumerate() {
         let mut n = solid_square(id, Color::rgb(0.2, 0.5, 0.8), json!({"render": {"mode": "rendered", "quality": "low"}}));
@@ -1293,7 +1293,7 @@ fn preview_bounds_do_not_rasterize() {
 /// while drawing uses one image for the opaque Normal object and preview measurements keep the vector art.
 #[test]
 fn painted_bounds_include_every_lights_shadow_without_rasterizing() {
-    let doc = vectorcraft_doc::Document::new(400.0, 400.0);
+    let doc = vectorwaraq_doc::Document::new(400.0, 400.0);
     for id in [super::super::EXTRUDE, crate::REVOLVE] {
         let mut n = two_lights(100.0, 100.0, true);
         n.appearance.effects[0].id = id.into();
@@ -1325,11 +1325,11 @@ fn rendered_images_are_reused_until_an_input_changes() {
     let base = json!({"render": {"mode": "rendered", "quality": "low"}});
     let n = solid_square(super::super::EXTRUDE, Color::rgb(0.2, 0.5, 0.8), base.clone());
     let doc = |ppi: f64| {
-        let mut d = vectorcraft_doc::Document::new(400.0, 400.0);
+        let mut d = vectorwaraq_doc::Document::new(400.0, 400.0);
         d.raster_effects_ppi = ppi;
         d
     };
-    let draw = |d: &vectorcraft_doc::Document, n: &Node| images(&super::super::solid_art_drawn_in(Some(d), n).unwrap()).len();
+    let draw = |d: &vectorwaraq_doc::Document, n: &Node| images(&super::super::solid_art_drawn_in(Some(d), n).unwrap()).len();
     let start = count();
     assert_eq!(draw(&doc(72.0), &n), 1);
     assert_eq!(count(), start + 1);
@@ -1397,18 +1397,18 @@ fn masked_or_blended_members_draw_the_shaded_faces() {
         let art = drawn(&group(member()));
         assert_eq!(images(&art).len(), 1, "{id}: plain member");
         let mut blended = member();
-        blended.blend = vectorcraft_doc::color::BlendMode::Multiply;
+        blended.blend = vectorwaraq_doc::color::BlendMode::Multiply;
         let art = drawn(&group(blended));
         assert!(images(&art).is_empty() && faces_bounds(&art).is_some(), "{id}: blended member");
         let mut masked = member();
-        masked.extras_mut().mask = Some(Box::new(vectorcraft_doc::OpacityMask::new(member(), false)));
+        masked.extras_mut().mask = Some(Box::new(vectorwaraq_doc::OpacityMask::new(member(), false)));
         let art = drawn(&group(masked));
         assert!(images(&art).is_empty() && faces_bounds(&art).is_some(), "{id}: masked member");
     }
 }
 
 /// The page rectangle image `i` covers.
-fn image_rect(i: &vectorcraft_doc::ImageObject) -> Rect {
+fn image_rect(i: &vectorwaraq_doc::ImageObject) -> Rect {
     let [a, _, _, d, e, f] = i.xf.as_coeffs();
     Rect::new(e, f, e + a * f64::from(i.width), f + d * f64::from(i.height))
 }
@@ -1417,7 +1417,7 @@ fn image_rect(i: &vectorcraft_doc::ImageObject) -> Rect {
 /// of all of them, and its painted bounds are that image's rectangle; nothing is reported.
 #[test]
 fn revolve_on_a_group_draws_one_image_of_every_member() {
-    let doc = vectorcraft_doc::Document::new(600.0, 400.0);
+    let doc = vectorwaraq_doc::Document::new(600.0, 400.0);
     let member =
         |id: u64, x: f64, color: Color| Node::path(NodeId(id), square(x, 100.0, 100.0), Appearance::basic(Paint::solid(color), Paint::None, 0.0));
     let members =
@@ -1442,7 +1442,7 @@ fn revolve_on_a_group_draws_one_image_of_every_member() {
 /// A group's rendered Revolve draws the shaded faces, and reports why, when a member is not opaque.
 #[test]
 fn revolve_on_a_group_with_a_see_through_member_draws_the_shaded_faces() {
-    let doc = vectorcraft_doc::Document::new(400.0, 400.0);
+    let doc = vectorwaraq_doc::Document::new(400.0, 400.0);
     let mut member =
         Node::path(NodeId(11), square(100.0, 100.0, 100.0), Appearance::basic(Paint::solid(Color::rgb(0.2, 0.5, 0.8)), Paint::None, 0.0));
     member.opacity = 0.5;
@@ -1452,8 +1452,8 @@ fn revolve_on_a_group_with_a_see_through_member_draws_the_shaded_faces() {
     let art = drawn(&group);
     assert!(images(&art).is_empty() && faces_bounds(&art).is_some(), "member at 50%");
     let mut fill = Node::path(NodeId(11), square(100.0, 100.0, 100.0), Appearance::basic(Paint::solid(Color::rgb(0.2, 0.5, 0.8)), Paint::None, 0.0));
-    if let vectorcraft_doc::AppearanceItem::Fill(f) = &mut fill.appearance.items[0] {
-        f.blend = vectorcraft_doc::color::BlendMode::Multiply;
+    if let vectorwaraq_doc::AppearanceItem::Fill(f) = &mut fill.appearance.items[0] {
+        f.blend = vectorwaraq_doc::color::BlendMode::Multiply;
     }
     let mut group = Node::group(NodeId(10), vec![std::sync::Arc::new(fill)]);
     group.appearance.effects.push(crate::new_effect(crate::REVOLVE, &json!({"render": {"mode": "rendered", "quality": "low"}})).unwrap());
@@ -1464,10 +1464,10 @@ fn revolve_on_a_group_with_a_see_through_member_draws_the_shaded_faces() {
 /// A member with no surface paint does not prevent the group's Revolve from rendering.
 #[test]
 fn revolve_on_a_group_ignores_blending_on_an_unpainted_member() {
-    let doc = vectorcraft_doc::Document::new(400.0, 400.0);
+    let doc = vectorwaraq_doc::Document::new(400.0, 400.0);
     let painted = Node::path(NodeId(11), square(100.0, 100.0, 100.0), Appearance::basic(Paint::solid(Color::rgb(0.2, 0.5, 0.8)), Paint::None, 0.0));
     let mut unpainted = Node::path(NodeId(12), square(250.0, 100.0, 100.0), Appearance::basic(Paint::None, Paint::None, 0.0));
-    unpainted.blend = vectorcraft_doc::color::BlendMode::Multiply;
+    unpainted.blend = vectorwaraq_doc::color::BlendMode::Multiply;
     let mut group = Node::group(NodeId(10), vec![std::sync::Arc::new(painted), std::sync::Arc::new(unpainted)]);
     group.appearance.effects.push(crate::new_effect(crate::REVOLVE, &json!({"render": {"mode": "rendered", "quality": "low"}})).unwrap());
     assert_eq!(crate::rendered_warning(&doc, &group), None);
@@ -1477,7 +1477,7 @@ fn revolve_on_a_group_ignores_blending_on_an_unpainted_member() {
 /// A group whose members can't be revolved reports why in rendered mode.
 #[test]
 fn revolve_on_a_group_that_cant_be_revolved_reports_why() {
-    let doc = vectorcraft_doc::Document::new(400.0, 400.0);
+    let doc = vectorwaraq_doc::Document::new(400.0, 400.0);
     let mut group = Node::group(NodeId(10), vec![]);
     group.appearance.effects.push(crate::new_effect(crate::REVOLVE, &json!({"render": {"mode": "rendered", "quality": "low"}})).unwrap());
     let warning = crate::rendered_warning(&doc, &group);
@@ -1490,11 +1490,11 @@ fn revolve_on_a_group_that_cant_be_revolved_reports_why() {
     }
     let mut image = Node::new(
         NodeId(22),
-        NodeKind::Image(Box::new(vectorcraft_doc::ImageObject {
+        NodeKind::Image(Box::new(vectorwaraq_doc::ImageObject {
             key: "k".into(),
             width: 10,
             height: 10,
-            xf: vectorcraft_geom::Affine::translate((150.0, 150.0)),
+            xf: vectorwaraq_geom::Affine::translate((150.0, 150.0)),
             link: None,
             placement: Default::default(),
             pixels: None,
@@ -1516,7 +1516,7 @@ fn revolve_on_a_group_that_cant_be_revolved_reports_why() {
 /// A group's rendered Revolve reports when no member has a fill or stroke.
 #[test]
 fn revolve_on_a_group_without_surface_paint_reports_why() {
-    let doc = vectorcraft_doc::Document::new(400.0, 400.0);
+    let doc = vectorwaraq_doc::Document::new(400.0, 400.0);
     let member = Node::path(NodeId(11), square(100.0, 100.0, 100.0), Appearance::basic(Paint::None, Paint::None, 0.0));
     let mut group = Node::group(NodeId(10), vec![std::sync::Arc::new(member)]);
     group.appearance.effects.push(crate::new_effect(crate::REVOLVE, &json!({"render": {"mode": "rendered", "quality": "low"}})).unwrap());
@@ -1528,8 +1528,8 @@ fn revolve_on_a_group_without_surface_paint_reports_why() {
 /// shaded faces and reports why.
 #[test]
 fn revolve_on_a_fill_or_a_stroke_draws_its_image() {
-    use vectorcraft_doc::AppearanceItem;
-    let doc = vectorcraft_doc::Document::new(400.0, 400.0);
+    use vectorwaraq_doc::AppearanceItem;
+    let doc = vectorwaraq_doc::Document::new(400.0, 400.0);
     let rendered = || crate::new_effect(crate::REVOLVE, &json!({"render": {"mode": "rendered", "quality": "low"}})).unwrap();
     let painted = || {
         Node::path(
@@ -1575,7 +1575,7 @@ fn revolve_on_a_fill_or_a_stroke_draws_its_image() {
 /// A rendered Revolve on an empty fill profile reports why it cannot render.
 #[test]
 fn revolve_on_an_empty_fill_profile_reports_why() {
-    let doc = vectorcraft_doc::Document::new(400.0, 400.0);
+    let doc = vectorwaraq_doc::Document::new(400.0, 400.0);
     let mut n = Node::path(NodeId(1), PathData::new(vec![]), Appearance::basic(Paint::solid(Color::BLACK), Paint::None, 0.0));
     n.appearance.items[0].effects_mut().push(crate::new_effect(crate::REVOLVE, &json!({"render": {"mode": "rendered", "quality": "low"}})).unwrap());
     assert_eq!(crate::rendered_warning(&doc, &n).as_deref(), Some("Revolve requires a shape with at least two anchors"));
@@ -1707,7 +1707,7 @@ fn a_lit_face_matches_the_shading_formula() {
         let scene = scene(&meshes, &lighting, Layer::All, &m).unwrap();
         assert_eq!(scene.lights.len(), 1);
         let light = &scene.lights[0];
-        let target = craft_raster3d::try_render(&scene, &Limits::default()).unwrap();
+        let target = waraq_raster3d::try_render(&scene, &Limits::default()).unwrap();
         let got = target.color[(m.rows / 2 * m.cols + m.cols / 2) as usize];
         let l = light.dir.map(|c| -f64::from(c));
         let base = f64::from(srgb_to_linear(0.5));
@@ -1779,7 +1779,7 @@ fn the_two_specular_terms_differ_within_a_bound() {
 #[test]
 fn an_image_past_the_limits_draws_the_shaded_faces() {
     assert!(super::super::MAX_MESH_TRIANGLES as u64 <= Limits::default().max_triangles);
-    let doc = vectorcraft_doc::Document::new(400.0, 400.0);
+    let doc = vectorwaraq_doc::Document::new(400.0, 400.0);
     let mut n = Node::path(NodeId(1), square(0.0, 0.0, 3000.0), Appearance::basic(Paint::solid(Color::rgb(0.2, 0.5, 0.8)), Paint::None, 0.0));
     n.appearance
         .effects
@@ -1865,7 +1865,7 @@ fn edge_values_render_or_are_refused() {
 /// several.
 #[test]
 fn a_strokes_white_background_stays_above_the_fill() {
-    let doc = vectorcraft_doc::Document::new(400.0, 400.0);
+    let doc = vectorwaraq_doc::Document::new(400.0, 400.0);
     for id in [super::super::EXTRUDE, crate::REVOLVE] {
         for (opacity, shadow) in [(1.0, true), (0.5, false)] {
             let mut n = Node::path(
@@ -1873,7 +1873,7 @@ fn a_strokes_white_background_stays_above_the_fill() {
                 square(100.0, 100.0, 100.0),
                 Appearance::basic(Paint::solid(Color::rgb(0.2, 0.5, 0.8)), Paint::solid(Color::BLACK), 4.0),
             );
-            if let vectorcraft_doc::AppearanceItem::Stroke(s) = &mut n.appearance.items[1] {
+            if let vectorwaraq_doc::AppearanceItem::Stroke(s) = &mut n.appearance.items[1] {
                 s.opacity = opacity;
             }
             let fx =
@@ -1900,7 +1900,7 @@ fn a_strokes_white_background_stays_above_the_fill() {
 #[test]
 fn invisible_meshes_need_a_casting_light() {
     let mut n = Node::path(NodeId(1), square(100.0, 100.0, 100.0), Appearance::basic(Paint::solid(Color::BLACK), Paint::solid(Color::WHITE), 4.0));
-    if let vectorcraft_doc::AppearanceItem::Fill(f) = &mut n.appearance.items[0] {
+    if let vectorwaraq_doc::AppearanceItem::Fill(f) = &mut n.appearance.items[0] {
         f.opacity = 0.5;
     }
     n.appearance.effects.push(crate::new_effect(super::super::EXTRUDE, &json!({"shadow": true})).unwrap());
@@ -1955,7 +1955,7 @@ fn zero_opacity_solids_do_not_spend_the_rendered_mesh_budget() {
         let lighting = lighting(id, &crate::merged_params(id, &fx.params));
         assert!(!images(&art(None, group.id, &lighting, &rendered, MEDIUM, false, false).unwrap().unwrap()).is_empty());
         group.appearance.effects.push(fx);
-        assert_eq!(crate::rendered_warning(&vectorcraft_doc::Document::new(400.0, 400.0), &group), None);
+        assert_eq!(crate::rendered_warning(&vectorwaraq_doc::Document::new(400.0, 400.0), &group), None);
         assert!(!images(&drawn(&group)).is_empty());
     }
 }

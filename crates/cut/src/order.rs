@@ -2,8 +2,8 @@
 
 use std::collections::BTreeSet;
 
-use craft_plotter::Path;
-use craft_plotter::hpgl::write::nest;
+use waraq_plotter::Path;
+use waraq_plotter::hpgl::write::nest;
 
 /// The most work finding which paths lie inside others may take: one for each box or point
 /// compared ([`nest::outer`]).

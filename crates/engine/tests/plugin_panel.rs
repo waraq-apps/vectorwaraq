@@ -8,9 +8,9 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 use serde_json::{Value, json};
-use vectorcraft_engine::{EngineError, Session};
-use vectorcraft_plugins::panel::MAX_FILE;
-use vectorcraft_plugins::wat::{self as tpl, Given};
+use vectorwaraq_engine::{EngineError, Session};
+use vectorwaraq_plugins::panel::MAX_FILE;
+use vectorwaraq_plugins::wat::{self as tpl, Given};
 
 /// The commands the test panels' `commandAllowlist` names.
 const ALLOWLIST: &str = r#"["shape.rectangle","text.create","variable.define","variable.bind","dataset.new","dataset.next","dataset.select","select.all","select.allOnArtboard"]"#;
@@ -26,7 +26,7 @@ fn session() -> Session {
 
 /// The paths of the active document (each has its anchors).
 fn paths(s: &Session) -> usize {
-    String::from_utf8(vectorcraft_format::save(&s.doc().unwrap().doc, false)).unwrap().matches("\"anchors\"").count()
+    String::from_utf8(vectorwaraq_format::save(&s.doc().unwrap().doc, false)).unwrap().matches("\"anchors\"").count()
 }
 
 /// Installs the plug-in written in WAT `src`, granting it `grant` (a JSON list) → what
@@ -34,7 +34,7 @@ fn paths(s: &Session) -> usize {
 fn try_install(s: &mut Session, src: &str, grant: &str) -> Result<Value, EngineError> {
     let wasm = wat::parse_str(src).unwrap_or_else(|e| panic!("bad test WAT: {e}"));
     let grant: Value = serde_json::from_str(grant).unwrap();
-    s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&wasm), "grant": grant, "replace": true}))
+    s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm), "grant": grant, "replace": true}))
 }
 
 /// Installs the panel written in WAT `src`, granting it what test panels ask for.
@@ -123,7 +123,7 @@ fn a_panel_is_given_its_event_values_and_selection() {
 /// was given.
 #[test]
 fn a_panel_is_given_the_edit_in_progress() {
-    use vectorcraft_tools::Action;
+    use vectorwaraq_tools::Action;
     let mut s = session();
     expecting(&mut s, "test.dragged", Given::Input, r#""bounds":[17.0,10.0,117.0,60.0]"#);
     s.execute("prefs.set", &json!({"key": "realTimeDrawing", "value": false})).unwrap();
@@ -150,7 +150,7 @@ fn a_panel_without_doc_read_is_given_no_objects() {
 #[test]
 fn a_panel_is_given_the_file_picked() {
     let mut s = session();
-    let csv = vectorcraft_format::base64_encode(b"name,Title\nOne,Alpha\n");
+    let csv = vectorwaraq_format::base64_encode(b"name,Title\nOne,Alpha\n");
     let picked = |data: &str| json!({"type": "file", "target": "pick", "name": "data.csv", "dataBase64": data});
     let bytes = format!(r#""dataBase64":"{csv}""#);
     for needle in [r#""type":"file""#, r#""target":"pick""#, r#""name":"data.csv""#, &bytes] {
@@ -160,7 +160,7 @@ fn a_panel_is_given_the_file_picked() {
     // White space in the base64 is left out before the plug-in is given it.
     let spaced = format!("{}\n{}", &csv[..8], &csv[8..]);
     assert!(event(&mut s, "test.file", picked(&spaced), Value::Null).is_ok());
-    let big = vectorcraft_format::base64_encode(&vec![0; MAX_FILE + 1]);
+    let big = vectorwaraq_format::base64_encode(&vec![0; MAX_FILE + 1]);
     for (data, why) in [("not base64!", "not base64"), (big.as_str(), "larger than")] {
         let e = event(&mut s, "test.file", picked(data), Value::Null).unwrap_err();
         assert!(matches!(e, EngineError::BadParams { .. }) && e.to_string().contains(why), "{e}");
@@ -233,8 +233,8 @@ fn removing_a_panel_ends_its_state_in_every_session() {
 /// what it was given.
 #[test]
 fn a_panel_is_given_a_merge_computed_on_another_thread() {
-    use vectorcraft_engine::ViewInfo;
-    use vectorcraft_tools::{PointerEvent, PointerKind};
+    use vectorwaraq_engine::ViewInfo;
+    use vectorwaraq_tools::{PointerEvent, PointerKind};
     let v = ViewInfo::default();
     let mut s = Session::new();
     s.allow_plugin_grants_from_requests();
@@ -306,7 +306,7 @@ fn installing_a_panel_asks_for_its_permissions() {
     let mut s = Session::new();
     s.execute("file.new", &json!({"width": 300, "height": 200})).unwrap();
     let wasm = wat::parse_str(tpl::returning(&tpl::panel("test.asks", ALLOWLIST, "[]"), r#"{"panel":{}}"#)).unwrap();
-    let e = s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&wasm)})).unwrap_err();
+    let e = s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&wasm)})).unwrap_err();
     assert!(e.to_string().contains("asks for the permissions"), "{e}");
     assert!(e.to_string().contains("ui.panel"), "{e}");
     assert!(event(&mut s, "test.asks", json!({"type": "open"}), Value::Null).is_err(), "not installed");
@@ -363,7 +363,7 @@ fn a_panel_reads_no_file() {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let other = dir.join("other.png").to_string_lossy().into_owned();
-    std::fs::write(&other, vectorcraft_format::base64_decode(DOT_PNG).unwrap()).unwrap();
+    std::fs::write(&other, vectorwaraq_format::base64_decode(DOT_PNG).unwrap()).unwrap();
     let start = |s: &mut Session| {
         s.execute("file.place", &json!({"name": "dot.png", "dataBase64": DOT_PNG})).unwrap();
         s.execute("variable.define", &json!({"name": "Picture", "kind": "image"})).unwrap();
@@ -442,7 +442,7 @@ fn panels_and_events_are_checked() {
     let e = s.execute("plugin.run", &json!({"id": "test.kind"})).unwrap_err();
     assert!(e.to_string().contains("plugin.panelEvent"), "{e}");
     let filter = wat::parse_str(tpl::returning(&tpl::manifest("test.filter", "filter", "{}"), r#"{"objects":[]}"#)).unwrap();
-    s.execute("plugin.install", &json!({"dataBase64": vectorcraft_format::base64_encode(&filter)})).unwrap();
+    s.execute("plugin.install", &json!({"dataBase64": vectorwaraq_format::base64_encode(&filter)})).unwrap();
     let e = click(&mut s, "test.filter").unwrap_err();
     assert!(e.to_string().contains("not a panel"), "{e}");
     for bad in [json!(null), json!({"type": "drag"}), json!({"type": "click"})] {

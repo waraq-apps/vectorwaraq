@@ -577,7 +577,7 @@ pub(super) fn join_pieces(parts: &mut Vec<Arc<Node>>, lines: &[(String, Point)])
     }
     let mut gone: BTreeSet<usize> = BTreeSet::new();
     for (first, rest, gaps) in &joins {
-        let mut runs: Vec<Vec<vectorcraft_doc::TextRun>> = [first]
+        let mut runs: Vec<Vec<vectorwaraq_doc::TextRun>> = [first]
             .into_iter()
             .chain(rest)
             .filter_map(|j| parts.get(*j))
@@ -627,12 +627,12 @@ pub(super) fn extent(parts: &[Arc<Node>]) -> Option<Rect> {
 }
 
 /// Where a text object draws: its visual box, point type that has no layout laid out first, in
-/// the fonts the import has ([`vectorcraft_text::FontDb::global`]), so the box depends on which
+/// the fonts the import has ([`vectorwaraq_text::FontDb::global`]), so the box depends on which
 /// fonts are installed, as the opened document's does. Any point type without a layout is laid
 /// out, not only type made from the file's text document, which is the type that has none during
 /// the import (the page's own type is measured when it is read). Without a layout the box of point
 /// type is an estimate that runs right from its anchor
-/// ([`vectorcraft_doc::TextObject::estimate_bounds`]): beside where right-aligned type draws, over
+/// ([`vectorwaraq_doc::TextObject::estimate_bounds`]): beside where right-aligned type draws, over
 /// one half of centered type, across vertical type, and as wide as an average font would set it,
 /// which can be wider than the type is. The node keeps no layout: the document's type is measured
 /// when it opens. Any other object's box is its visual box.
@@ -641,12 +641,12 @@ pub(super) fn extent(parts: &[Arc<Node>]) -> Option<Rect> {
 /// The page comparison's type areas use it for every file's layers, those `plan` fills included.
 pub(super) fn drawn_box(node: &Node) -> Option<Rect> {
     if let NodeKind::Text(t) = &node.kind
-        && matches!(t.kind, vectorcraft_doc::TextKind::Point)
+        && matches!(t.kind, vectorwaraq_doc::TextKind::Point)
         && t.cached_bounds.is_none()
     {
         let mut laid = node.clone();
         if let NodeKind::Text(t) = &mut laid.kind {
-            t.cached_bounds = Some(vectorcraft_text::layout(vectorcraft_text::FontDb::global(), t).bounds);
+            t.cached_bounds = Some(vectorwaraq_text::layout(vectorwaraq_text::FontDb::global(), t).bounds);
         }
         return laid.visual_bounds();
     }
@@ -662,7 +662,7 @@ mod tests {
     /// layout.
     #[test]
     fn made_point_type_s_box_is_where_its_alignment_and_orientation_draw_it() {
-        use vectorcraft_doc::{CharStyle, Justify, TextObject};
+        use vectorwaraq_doc::{CharStyle, Justify, TextObject};
         let anchor = 300.0;
         let boxed = |justify: Justify, vertical: bool| {
             let mut t = TextObject::point(Point::new(anchor, 200.0), "Wide heading", CharStyle { size: 40.0, ..CharStyle::default() });
@@ -726,10 +726,10 @@ mod tests {
         let mut doc = Document::new(100.0, 100.0);
         let mut slot = Node::group(doc.alloc_id(), vec![]);
         slot.name = Some("\u{0}text0:0".into());
-        let wrap = vectorcraft_doc::TextWrap { offset: 3.0, invert: true };
+        let wrap = vectorwaraq_doc::TextWrap { offset: 3.0, invert: true };
         slot.extras_mut().wrap = Some(wrap);
         let part = |doc: &mut Document, x: f64| {
-            let t = vectorcraft_doc::TextObject::point(Point::new(x, 50.0), "Part", Default::default());
+            let t = vectorwaraq_doc::TextObject::point(Point::new(x, 50.0), "Part", Default::default());
             Arc::new(Node::new(doc.alloc_id(), NodeKind::Text(Box::new(t))))
         };
         let parts = vec![part(&mut doc, 10.0), part(&mut doc, 60.0)];
@@ -754,7 +754,7 @@ mod tests {
         let mut doc = Document::new(100.0, 100.0);
         let mut slot = Node::group(doc.alloc_id(), vec![]);
         slot.name = Some("\u{0}text0:0".into());
-        let t = vectorcraft_doc::TextObject::point(Point::new(10.0, 50.0), "Part", Default::default());
+        let t = vectorwaraq_doc::TextObject::point(Point::new(10.0, 50.0), "Part", Default::default());
         let text = Arc::new(Node::new(doc.alloc_id(), NodeKind::Text(Box::new(t))));
         let group = Arc::new(Node::group(doc.alloc_id(), vec![text]));
         let stroke = Arc::new(Node::path(doc.alloc_id(), PathData::default(), Default::default()));
@@ -781,7 +781,7 @@ mod tests {
         slot.opacity = 0.5; // see_through(n) == true -> transparent == true
 
         let part = |doc: &mut Document, x: f64, visible: bool| {
-            let t = vectorcraft_doc::TextObject::point(Point::new(x, 50.0), "Part", Default::default());
+            let t = vectorwaraq_doc::TextObject::point(Point::new(x, 50.0), "Part", Default::default());
             let mut node = Node::new(doc.alloc_id(), NodeKind::Text(Box::new(t)));
             node.visible = visible;
             Arc::new(node)
@@ -823,11 +823,11 @@ mod tests {
         slot.name = Some("\u{0}text0:0".into());
         slot.visible = false;
         slot.locked = true;
-        let wrap = vectorcraft_doc::TextWrap { offset: 3.0, invert: true };
+        let wrap = vectorwaraq_doc::TextWrap { offset: 3.0, invert: true };
         slot.extras_mut().wrap = Some(wrap);
 
         let part = |doc: &mut Document, x: f64, visible: bool| {
-            let t = vectorcraft_doc::TextObject::point(Point::new(x, 50.0), "Part", Default::default());
+            let t = vectorwaraq_doc::TextObject::point(Point::new(x, 50.0), "Part", Default::default());
             let mut node = Node::new(doc.alloc_id(), NodeKind::Text(Box::new(t)));
             node.visible = visible;
             Arc::new(node)

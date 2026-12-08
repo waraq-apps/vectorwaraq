@@ -1,15 +1,15 @@
-use craft::behavior::Mixed;
-use craft::ui::contract::Role;
-use craft::ui::patterns::form_dialogs::{DialogFields, FieldValue};
+use waraq::behavior::Mixed;
+use waraq::ui::contract::Role;
+use waraq::ui::patterns::form_dialogs::{DialogFields, FieldValue};
 use serde_json::json;
-use vectorcraft_doc::{Node, NodeKind};
+use vectorwaraq_doc::{Node, NodeKind};
 
-use crate::VectorcraftApp;
+use crate::VectorwaraqApp;
 use crate::addons::dialogs::tests as host;
 use crate::tests::panel_harness::Panel;
 
 /// The marks group of the active document's marks layer: its targets' rings' widths and its type lines.
-fn marks(app: &VectorcraftApp) -> Option<(Vec<f64>, Vec<String>)> {
+fn marks(app: &VectorwaraqApp) -> Option<(Vec<f64>, Vec<String>)> {
     let doc = &app.session.active()?.doc;
     let layer = doc.layers.iter().find(|l| l.name.as_deref() == Some("Screen Print Marks"))?;
     let group: &Node = layer.children()?.first()?;
@@ -29,8 +29,8 @@ fn marks(app: &VectorcraftApp) -> Option<(Vec<f64>, Vec<String>)> {
     Some((rings, lines))
 }
 
-fn app() -> VectorcraftApp {
-    let mut app = VectorcraftApp::new(vectorcraft_engine::Session::new(), Default::default());
+fn app() -> VectorwaraqApp {
+    let mut app = VectorwaraqApp::new(vectorwaraq_engine::Session::new(), Default::default());
     app.run("file.new", json!({"width": 600, "height": 400})).unwrap();
     app.run("swatch.new", json!({"name": "Plate Red", "color": "#cc1122", "spot": true})).unwrap();
     app
@@ -63,7 +63,7 @@ fn keyboard_and_checkbox_edits_reach_the_preview_ok_and_cancel() {
         panel.type_text("40 pt");
         panel.key(egui::Key::Tab, egui::Modifiers::NONE);
         panel.frame();
-        let edited = |app: &VectorcraftApp| {
+        let edited = |app: &VectorwaraqApp| {
             let (rings, lines) = marks(app).expect("the marks layer");
             assert_eq!(rings.len(), 2, "the unticked sides draw no target");
             assert!(rings.iter().all(|w| (w - 20.0).abs() < 1e-6), "the typed size reaches the targets: {rings:?}");
@@ -112,7 +112,7 @@ fn ok_needs_something_to_draw_and_the_ink_list_offers_the_spot_swatches() {
     let target = &layer.children().unwrap()[0].children().unwrap()[0];
     let ring = &target.children().unwrap()[0];
     let linked = match ring.appearance.stroke_paint() {
-        vectorcraft_color::Paint::Solid { swatch, .. } => swatch,
+        vectorwaraq_color::Paint::Solid { swatch, .. } => swatch,
         _ => None,
     };
     assert_eq!(linked.as_deref(), Some("Plate Red"));

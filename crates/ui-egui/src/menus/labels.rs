@@ -2,12 +2,12 @@ use super::slots::{perspective_grid, recent_slot, saved_selection_name, saved_se
 use super::state::{command_shortcuts, hidden_when_disabled};
 use super::tree::menu_tree;
 use super::ui_commands::UI_COMMANDS;
-use super::{Node, Value, VectorcraftApp, unbound};
-use craft::keymap::{Chord, CommandRef};
-use vectorcraft_engine::cmd::prefscmds::PREF_CATEGORIES;
+use super::{Node, Value, VectorwaraqApp, unbound};
+use waraq::keymap::{Chord, CommandRef};
+use vectorwaraq_engine::cmd::prefscmds::PREF_CATEGORIES;
 
 /// Label for toggles whose text flips (Outline/Preview, Hide/Show …).
-pub fn dynamic_label(app: &VectorcraftApp, id: &str, label: &str) -> String {
+pub fn dynamic_label(app: &VectorwaraqApp, id: &str, label: &str) -> String {
     view_toggle_label(app, id)
         .or_else(|| window_toggle_label(app, id))
         .or_else(|| slot_label(app, id))
@@ -16,7 +16,7 @@ pub fn dynamic_label(app: &VectorcraftApp, id: &str, label: &str) -> String {
 }
 
 /// The View menu items that flip between Hide and Show (edges, template, threads, …).
-fn view_toggle_label(app: &VectorcraftApp, id: &str) -> Option<String> {
+fn view_toggle_label(app: &VectorwaraqApp, id: &str) -> Option<String> {
     let v = &app.ui.view;
     let text: String = match id {
         "view.outline" => if app.outline_view() { "Preview" } else { "Outline" }.into(),
@@ -36,13 +36,13 @@ fn view_toggle_label(app: &VectorcraftApp, id: &str) -> Option<String> {
 }
 
 /// The rulers, guides, grid and print tiling items that flip between Hide and Show.
-fn window_toggle_label(app: &VectorcraftApp, id: &str) -> Option<String> {
+fn window_toggle_label(app: &VectorwaraqApp, id: &str) -> Option<String> {
     let v = &app.ui.view;
     let text: String = match id {
         "view.artboards" => if v.artboards { "Hide Artboards" } else { "Show Artboards" }.into(),
         "view.rulers" => if v.rulers { "Hide Rulers" } else { "Show Rulers" }.into(),
         "view.videoRulers" => if v.video_rulers && v.rulers { "Hide Video Rulers" } else { "Show Video Rulers" }.into(),
-        "view.globalRulers" => if app.session.active().is_some_and(|d| d.doc.rulers == vectorcraft_doc::RulerMode::Global) {
+        "view.globalRulers" => if app.session.active().is_some_and(|d| d.doc.rulers == vectorwaraq_doc::RulerMode::Global) {
             "Change to Artboard Rulers"
         } else {
             "Change to Global Rulers"
@@ -66,7 +66,7 @@ fn window_toggle_label(app: &VectorcraftApp, id: &str) -> Option<String> {
 }
 
 /// The menu slots that show a name: recent fonts, saved views and selections, recent files, libraries and presets.
-fn slot_label(app: &VectorcraftApp, id: &str) -> Option<String> {
+fn slot_label(app: &VectorwaraqApp, id: &str) -> Option<String> {
     let text: String = match id {
         id if id.starts_with("type.recentFont") => {
             let n: usize = id["type.recentFont".len()..].parse().unwrap_or(0);
@@ -100,11 +100,11 @@ fn slot_label(app: &VectorcraftApp, id: &str) -> Option<String> {
 /// The name Last Effect gives effect `e`: its Effect menu label, a plug-in's name in the UI language
 /// as Effect › Plug-ins shows it ([`crate::dialogs::plugin::effect_item_label`]).
 fn last_effect_name(e: &str) -> &str {
-    vectorcraft_effects::effect_info(e).map(|i| crate::dialogs::plugin::effect_item_label(&i)).unwrap_or(e)
+    vectorwaraq_effects::effect_info(e).map(|i| crate::dialogs::plugin::effect_item_label(&i)).unwrap_or(e)
 }
 
 /// The labels that follow the last effect, the envelope being edited, the history and the perspective grid.
-fn command_label(app: &VectorcraftApp, id: &str, label: &str) -> Option<String> {
+fn command_label(app: &VectorwaraqApp, id: &str, label: &str) -> Option<String> {
     let text: String = match id {
         "effect.last" => match &app.last_effect {
             Some((e, _)) => format!("Last Effect: {}", last_effect_name(e)),
@@ -127,8 +127,8 @@ fn command_label(app: &VectorcraftApp, id: &str, label: &str) -> Option<String> 
                 st.selection
                     .objects
                     .first()
-                    .and_then(|id| vectorcraft_doc::live::envelope_of(&st.doc, *id))
-                    .is_some_and(|e| matches!(e.kind, vectorcraft_doc::NodeKind::Envelope { editing: true, .. }))
+                    .and_then(|id| vectorwaraq_doc::live::envelope_of(&st.doc, *id))
+                    .is_some_and(|e| matches!(e.kind, vectorwaraq_doc::NodeKind::Envelope { editing: true, .. }))
             });
             if editing { "Edit Envelope" } else { "Edit Contents" }.into()
         }
@@ -146,7 +146,7 @@ fn command_label(app: &VectorcraftApp, id: &str, label: &str) -> Option<String> 
 }
 
 /// The Pathfinder panel's name for the Shape Mode or Pathfinder operation that ran last.
-fn last_pathfinder_label(app: &VectorcraftApp) -> Option<&'static str> {
+fn last_pathfinder_label(app: &VectorwaraqApp) -> Option<&'static str> {
     app.last_pathfinder.as_deref().and_then(crate::panels::pathfinder::operation_label)
 }
 
@@ -177,10 +177,10 @@ pub(crate) fn shows_a_name(id: &str, label: &str) -> bool {
                 | crate::scripts_menu::COMMAND
                 | crate::dialogs::proof_setup::LOAD
         )
-        || vectorcraft_engine::cmd::plugin::is_command_id(id)
+        || vectorwaraq_engine::cmd::plugin::is_command_id(id)
         || (id == "window.workspace" && !crate::workspaces::builtins().iter().any(|w| w.name.eq_ignore_ascii_case(label.trim())))
         || (matches!(id, "effect.apply" | "effect.dialog")
-            && vectorcraft_effects::plugin_effects().iter().any(|e| e.label == label || crate::dialogs::plugin::effect_item_label(e) == label))
+            && vectorwaraq_effects::plugin_effects().iter().any(|e| e.label == label || crate::dialogs::plugin::effect_item_label(e) == label))
 }
 
 /// Does the menu item `id` with `params` list an installed plug-in (an Object › Plug-ins filter, an
@@ -189,16 +189,16 @@ pub(crate) fn shows_a_name(id: &str, label: &str) -> bool {
 /// installs or removes plug-ins.
 pub(crate) fn lists_plugin(id: &str, params: &Value) -> bool {
     matches!(id, "plugin.dialog" | "file.openWith")
-        || vectorcraft_engine::cmd::plugin::is_command_id(id)
+        || vectorwaraq_engine::cmd::plugin::is_command_id(id)
         || (id == "window.panel" && params.get("panel").and_then(Value::as_str).and_then(crate::panels::plugin_panel::parse).is_some())
-        || params.get("effect").and_then(Value::as_str).and_then(vectorcraft_plugins::effect::plugin_id).is_some()
+        || params.get("effect").and_then(Value::as_str).and_then(vectorwaraq_plugins::effect::plugin_id).is_some()
 }
 
 /// The label of a menu item as drawn: [`dynamic_label`] in the UI language. Labels assembled
 /// around a name (Undo *Move*, Reset *Essentials*, Last Effect: *Drop Shadow*) are translated as
 /// templates so the name can move; names that are user data (files, views, fonts, custom
 /// workspaces, plug-ins: [`shows_a_name`]) pass through.
-pub fn display_label(app: &VectorcraftApp, id: &str, label: &str) -> String {
+pub fn display_label(app: &VectorwaraqApp, id: &str, label: &str) -> String {
     let lang = crate::i18n::current();
     let fmt = crate::i18n::fmt;
     match id {
@@ -221,7 +221,7 @@ pub fn display_label(app: &VectorcraftApp, id: &str, label: &str) -> String {
         "effect.last" => match &app.last_effect {
             Some((e, _)) => {
                 // A plug-in's name is already in the UI language from its translations.
-                let name = if vectorcraft_plugins::effect::plugin_id(e).is_some() {
+                let name = if vectorwaraq_plugins::effect::plugin_id(e).is_some() {
                     last_effect_name(e).to_string()
                 } else {
                     crate::i18n::effect_menu_label(lang, e).unwrap_or_else(|| e.clone())
@@ -259,7 +259,7 @@ pub(crate) fn effect_item_label(id: &str, p: &Value, lang: crate::i18n::Lang) ->
         return None;
     }
     let effect = p.get("effect")?.as_str()?;
-    if vectorcraft_plugins::effect::plugin_id(effect).is_some() {
+    if vectorwaraq_plugins::effect::plugin_id(effect).is_some() {
         return None;
     }
     crate::i18n::effect_menu_label(lang, effect)
@@ -268,12 +268,12 @@ pub(crate) fn effect_item_label(id: &str, p: &Value, lang: crate::i18n::Lang) ->
 /// The label of an item of the canvas context menu's Unlock submenu (`layer.setProps` with one id
 /// and `locked: false`): the object's name as the Layers panel shows it in `lang`
 /// ([`crate::panels::layers::shown_name`]). `None` for any other item, or when the object is gone.
-pub(super) fn unlock_item_label(app: &VectorcraftApp, id: &str, p: &Value, lang: crate::i18n::Lang) -> Option<String> {
+pub(super) fn unlock_item_label(app: &VectorwaraqApp, id: &str, p: &Value, lang: crate::i18n::Lang) -> Option<String> {
     if id != "layer.setProps" || p.get("locked") != Some(&Value::Bool(false)) {
         return None;
     }
     let [one] = p.get("ids")?.as_array()?.as_slice() else { return None };
-    let n = app.session.active()?.doc.node(vectorcraft_doc::NodeId(one.as_u64()?))?;
+    let n = app.session.active()?.doc.node(vectorwaraq_doc::NodeId(one.as_u64()?))?;
     Some(crate::panels::layers::shown_name(app, n, lang))
 }
 
@@ -287,7 +287,7 @@ pub(super) fn spelling_item_label(id: &str, p: &Value) -> Option<String> {
 /// Window menu's `window.panel {panel}` items, an effect's for the Effect menu's items, or a filter
 /// plug-in's for Object › Plug-ins' `plugin.dialog {id}` items. Settings' first page shows
 /// Preferences' shortcut.
-pub fn item_shortcut(app: &VectorcraftApp, id: &str, p: &Value) -> Option<Chord> {
+pub fn item_shortcut(app: &VectorwaraqApp, id: &str, p: &Value) -> Option<Chord> {
     item_shortcut_in(&command_shortcuts(app), id, p)
 }
 
@@ -405,7 +405,7 @@ pub const DYNAMIC_LABELS: &[&str] = &[
 /// Is `children` a plug-in's submenu: does it hold a command the plug-in declares, and only items
 /// that list plug-ins? A built-in submenu that a plug-in's manifest places a command in is not.
 pub(crate) fn holds_plugin_commands(children: &[Node]) -> bool {
-    children.iter().any(|c| matches!(c, Node::Item(i) if vectorcraft_engine::cmd::plugin::is_command_id(&i.command.id)))
+    children.iter().any(|c| matches!(c, Node::Item(i) if vectorwaraq_engine::cmd::plugin::is_command_id(&i.command.id)))
         && children.iter().all(|c| match c {
             Node::Item(i) => lists_plugin(&i.command.id, &i.command.params),
             _ => true,
@@ -440,7 +440,7 @@ pub fn menu_strings() -> std::collections::BTreeSet<String> {
                         .strip_suffix('°')
                         .map(|n| n.strip_prefix('-').unwrap_or(n))
                         .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()));
-                    // VectorCraft › Language lists each language by its own name.
+                    // VectorWaraq › Language lists each language by its own name.
                     let language_name = id == "app.language" && crate::i18n::Lang::all().any(|lang| lang.name() == l);
                     if !user_data(id, params) && !size && !angle && !language_name && l != "—" {
                         out.insert(l.to_string());
@@ -479,22 +479,22 @@ pub fn menu_strings() -> std::collections::BTreeSet<String> {
     out.extend(CONTEXT_LABELS.iter().map(|s| s.to_string()));
     out.extend(crate::scripts_menu::LABELS.iter().map(|s| s.to_string()));
     out.extend(UI_COMMANDS.iter().map(|c| c.1.to_string()));
-    for c in vectorcraft_engine::cmd::command_specs() {
+    for c in vectorwaraq_engine::cmd::command_specs() {
         out.insert(c.label.to_string());
         out.extend(c.menu.iter().map(|m| m.to_string()));
     }
     out.extend(crate::state::all_panels().map(|(_, label)| label.to_string()));
-    out.extend(vectorcraft_tools::catalog::all_tools().map(|t| t.label.to_string()));
+    out.extend(vectorwaraq_tools::catalog::all_tools().map(|t| t.label.to_string()));
     out.extend(crate::toolbar::BASIC.iter().map(|c| c.0.to_string()));
-    out.extend(vectorcraft_color::BlendMode::ALL.iter().map(|m| m.label().to_string()));
-    out.extend(vectorcraft_effects::effect_catalog().iter().map(|e| e.label.to_string()));
-    out.extend(vectorcraft_engine::cmd::prefscmds::PREF_CATEGORIES.iter().map(|c| c.to_string()));
-    for sp in vectorcraft_engine::cmd::prefscmds::PREF_SPECS {
+    out.extend(vectorwaraq_color::BlendMode::ALL.iter().map(|m| m.label().to_string()));
+    out.extend(vectorwaraq_effects::effect_catalog().iter().map(|e| e.label.to_string()));
+    out.extend(vectorwaraq_engine::cmd::prefscmds::PREF_CATEGORIES.iter().map(|c| c.to_string()));
+    for sp in vectorwaraq_engine::cmd::prefscmds::PREF_SPECS {
         out.insert(sp.label.to_string());
         if !sp.section.is_empty() {
             out.insert(sp.section.to_string());
         }
-        if let vectorcraft_engine::cmd::prefscmds::PrefKind::Choice(opts) = sp.kind {
+        if let vectorwaraq_engine::cmd::prefscmds::PrefKind::Choice(opts) = sp.kind {
             out.extend(opts.iter().map(|o| o.1.to_string()));
         }
     }

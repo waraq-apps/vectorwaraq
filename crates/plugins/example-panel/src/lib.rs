@@ -1,4 +1,4 @@
-//! CSV Rows: an example VectorCraft panel plug-in (plug-in ABI v1, see `docs/plugins.md`).
+//! CSV Rows: an example VectorWaraq panel plug-in (plug-in ABI v1, see `docs/plugins.md`).
 //!
 //! Its panel reads a CSV file picked with its file field. Place Text makes a text variable and a
 //! text frame bound to it for each of the file's columns, and a data set for each of its rows
@@ -16,7 +16,7 @@
 use serde_json::{Map, Value, json};
 
 const MANIFEST: &str = r#"{
-  "id": "org.vectorcraft.example.csv-rows",
+  "id": "org.vectorwaraq.example.csv-rows",
   "name": "CSV Rows",
   "version": "1.1.0",
   "kind": "panel",

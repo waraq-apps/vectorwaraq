@@ -2,13 +2,13 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use serde_json::{Value, json};
-use vectorcraft_engine::Session;
+use vectorwaraq_engine::Session;
 
 use super::super::tests_export::save_panel;
 use super::*;
 use crate::Services;
-use craft::ui::dialog::{DialogHost, DialogId, HeldOk};
-use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, HostedPdfExport, ParamDialog, PdfExportWords};
+use waraq::ui::dialog::{DialogHost, DialogId, HeldOk};
+use waraq::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, HostedPdfExport, ParamDialog, PdfExportWords};
 
 type Log = Rc<RefCell<Vec<(String, Vec<u8>)>>>;
 
@@ -16,7 +16,7 @@ type Log = Rc<RefCell<Vec<(String, Vec<u8>)>>>;
 const PDF_KEY: &str = "pdf-export";
 
 /// An app with three artboards whose writer records what it gets.
-fn app() -> (VectorcraftApp, Log) {
+fn app() -> (VectorwaraqApp, Log) {
     let written = Log::default();
     let w = written.clone();
     let services = Services {
@@ -26,113 +26,113 @@ fn app() -> (VectorcraftApp, Log) {
         })),
         ..Default::default()
     };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     app.run("file.new", json!({"width": 120, "height": 90, "artboards": 3})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 40})).unwrap();
     (app, written)
 }
 
 /// Run `f` on the window's dialog host and the UI context.
-fn host<R>(app: &VectorcraftApp, f: impl FnOnce(&mut DialogHost, &egui::Context) -> R) -> R {
+fn host<R>(app: &VectorwaraqApp, f: impl FnOnce(&mut DialogHost, &egui::Context) -> R) -> R {
     let ctx = app.ui_ctx.clone().expect("a UI context");
     app.dialogs().expect("the dialog host").with(|h| f(h, &ctx))
 }
 
 /// The open dialogs, bottom to top, as (id, key).
-fn open_dialogs(app: &VectorcraftApp) -> Vec<(DialogId, String)> {
+fn open_dialogs(app: &VectorwaraqApp) -> Vec<(DialogId, String)> {
     host(app, |h, _| h.open_dialogs().into_iter().map(|d| (d.id, d.key.unwrap_or_default())).collect())
 }
 
 /// The open Save PDF dialog (`pdf`) or the topmost other one, such as Custom….
-fn dialog_id(app: &VectorcraftApp, pdf: bool) -> Option<DialogId> {
+fn dialog_id(app: &VectorwaraqApp, pdf: bool) -> Option<DialogId> {
     open_dialogs(app).into_iter().rev().find(|(_, k)| (k == PDF_KEY) == pdf).map(|(id, _)| id)
 }
 
-fn pdf_id(app: &VectorcraftApp) -> DialogId {
+fn pdf_id(app: &VectorwaraqApp) -> DialogId {
     dialog_id(app, true).expect("Save PDF is open")
 }
 
-fn is_open(app: &VectorcraftApp) -> bool {
+fn is_open(app: &VectorwaraqApp) -> bool {
     dialog_id(app, true).is_some()
 }
 
-fn fields_of(app: &VectorcraftApp, id: DialogId) -> Value {
+fn fields_of(app: &VectorwaraqApp, id: DialogId) -> Value {
     host(app, |h, _| h.open_dialogs().into_iter().find(|d| d.id == id).and_then(|d| d.fields)).unwrap_or(Value::Null)
 }
 
-fn fields(app: &VectorcraftApp) -> Value {
+fn fields(app: &VectorwaraqApp) -> Value {
     fields_of(app, pdf_id(app))
 }
 
 /// A field of Save PDF by its dotted name.
-fn fget(app: &VectorcraftApp, name: &str) -> Value {
+fn fget(app: &VectorwaraqApp, name: &str) -> Value {
     name.split('.').try_fold(fields(app), |v, k| v.get(k).cloned()).unwrap_or(Value::Null)
 }
 
 /// Write a field as automation does; a refusal is the `Err`.
-fn set_at(app: &VectorcraftApp, id: DialogId, name: &str, v: Value) -> Result<(), String> {
+fn set_at(app: &VectorwaraqApp, id: DialogId, name: &str, v: Value) -> Result<(), String> {
     host(app, |h, c| h.set_json_field(c, id, name, v)).map_err(|e| format!("{e:?}"))
 }
 
-fn set_field(app: &VectorcraftApp, name: &str, v: Value) {
+fn set_field(app: &VectorwaraqApp, name: &str, v: Value) {
     set_at(app, pdf_id(app), name, v).unwrap();
 }
 
 /// Write a field through automation's `ui.dialog.set`, which also takes the Custom… flattener options the app keeps.
-fn dialog_set(app: &mut VectorcraftApp, name: &str, v: Value) {
+fn dialog_set(app: &mut VectorwaraqApp, name: &str, v: Value) {
     let ctx = app.ui_ctx.clone().expect("a UI context");
-    let (req, _) = craft::automation::ControlRequest::new("ui.dialog.set", json!({"field": name, "value": v}));
-    let craft::automation::Reply::Done(r) = crate::control::handle(app, &ctx, &req) else { panic!("ui.dialog.set {name} answered later") };
+    let (req, _) = waraq::automation::ControlRequest::new("ui.dialog.set", json!({"field": name, "value": v}));
+    let waraq::automation::Reply::Done(r) = crate::control::handle(app, &ctx, &req) else { panic!("ui.dialog.set {name} answered later") };
     assert_eq!(r["ok"], true, "ui.dialog.set {name}: {r}");
 }
 
-fn with_pdf<R>(app: &VectorcraftApp, f: impl FnOnce(&mut HostedPdfExport) -> R) -> R {
+fn with_pdf<R>(app: &VectorwaraqApp, f: impl FnOnce(&mut HostedPdfExport) -> R) -> R {
     let id = pdf_id(app);
     host(app, |h, _| h.get_mut_by_id::<HostedPdfExport>(id).map(f)).expect("a Save PDF dialog")
 }
 
 /// The Summary as the open dialog writes it.
-fn summary(app: &VectorcraftApp) -> String {
+fn summary(app: &VectorwaraqApp) -> String {
     let words = app.host.words().set::<PdfExportWords>();
     with_pdf(app, |d| d.summary_text(&words))
 }
 
 /// One frame: the app's pass, the dialog layer's pump, then the save panels answer.
-fn pump(app: &mut VectorcraftApp) {
+fn pump(app: &mut VectorwaraqApp) {
     super::super::tests_export::frame(app);
 }
 
 /// OK of the dialog `id`: a held OK is answered in the first frame and the dialog closes in the second.
-fn confirm_id(app: &mut VectorcraftApp, id: DialogId) {
+fn confirm_id(app: &mut VectorwaraqApp, id: DialogId) {
     host(app, |h, c| h.confirm_by_id(c, id));
     pump(app);
     pump(app);
 }
 
-fn cancel_id(app: &mut VectorcraftApp, id: DialogId) {
+fn cancel_id(app: &mut VectorwaraqApp, id: DialogId) {
     host(app, |h, c| h.cancel_by_id(c, id));
     pump(app);
 }
 
 /// OK of Save PDF; the write runs in the pump.
-fn confirm(app: &mut VectorcraftApp) {
+fn confirm(app: &mut VectorwaraqApp) {
     let id = pdf_id(app);
     confirm_id(app, id);
 }
 
-fn cancel(app: &mut VectorcraftApp) {
+fn cancel(app: &mut VectorwaraqApp) {
     let id = pdf_id(app);
     cancel_id(app, id);
 }
 
 /// Press a control that has no automation field, by its name.
-fn press(app: &mut VectorcraftApp, name: &str) {
+fn press(app: &mut VectorwaraqApp, name: &str) {
     let ctx = app.ui_ctx.clone().expect("a UI context");
     // The click finds the control in the accessibility tree of a frame drawn first, as a user presses what the window shows.
     crate::testing::app_frame(app, &ctx, Default::default());
-    let (click, _reply) = craft::automation::ControlRequest::new("ui.click", json!({"control": {"name": name}}));
+    let (click, _reply) = waraq::automation::ControlRequest::new("ui.click", json!({"control": {"name": name}}));
     match crate::control::handle(app, &ctx, &click) {
-        craft::automation::Reply::Done(r) => assert_eq!(r["ok"], true, "ui.click {name}: {r}"),
+        waraq::automation::Reply::Done(r) => assert_eq!(r["ok"], true, "ui.click {name}: {r}"),
         // The click is queued as input: the window's frames after it take it and press the control.
         _ => {
             for _ in 0..2 {
@@ -144,7 +144,7 @@ fn press(app: &mut VectorcraftApp, name: &str) {
 }
 
 /// Save the Summary to `path` and return the text written.
-fn save_summary_to(app: &mut VectorcraftApp, written: &Log, path: &str) -> String {
+fn save_summary_to(app: &mut VectorwaraqApp, written: &Log, path: &str) -> String {
     app.run(SAVE_SUMMARY, json!({"path": path})).unwrap();
     String::from_utf8(written.borrow().last().unwrap().1.clone()).unwrap()
 }
@@ -154,7 +154,7 @@ fn line_count(text: &str) -> usize {
 }
 
 /// The flattener options the pending save carries, as JSON.
-fn job_flattener(app: &VectorcraftApp) -> Option<Value> {
+fn job_flattener(app: &VectorwaraqApp) -> Option<Value> {
     let job = app.save_pdf.as_ref().and_then(|o| o.job.as_ref()).expect("a pending save");
     job.flattener.as_ref().map(|o| serde_json::to_value(o).unwrap())
 }
@@ -288,7 +288,7 @@ fn save_summary_sees_a_removed_profile() {
     if !crate::testing::in_own_process("dialogs::save_pdf::tests::save_summary_sees_a_removed_profile") {
         return;
     }
-    use vectorcraft_color::cms;
+    use vectorwaraq_color::cms;
     let name = "Summary Stamp CMYK";
     // The built-in CMYK profile's file renamed `name`: padded with spaces, which names drop.
     let utf16 = |s: &str| s.encode_utf16().flat_map(u16::to_be_bytes).collect::<Vec<u8>>();
@@ -296,7 +296,7 @@ fn save_summary_sees_a_removed_profile() {
     let (from, to) = (utf16(cms::DEVICE_CMYK), utf16(&format!("{name:<width$}", width = cms::DEVICE_CMYK.len())));
     let at = bytes.windows(from.len()).position(|w| w == from).unwrap();
     bytes[at..at + to.len()].copy_from_slice(&to);
-    let path = vectorcraft_testkit::temp_dir("save-summary-profile").join("stamp.icc");
+    let path = vectorwaraq_testkit::temp_dir("save-summary-profile").join("stamp.icc");
     std::fs::write(&path, bytes).unwrap();
     let (mut app, written) = app();
     assert_eq!(app.run("color.loadProfile", json!({"path": path.to_str().unwrap()})).unwrap()["name"], name);
@@ -321,19 +321,19 @@ fn save_summary_writes_files_on_disk_within_the_automation_roots() {
     for d in ["out", "outside"] {
         std::fs::create_dir_all(base.join(d)).unwrap();
     }
-    let roots = vectorcraft_engine::file_access::AutomationRoots::new(&[], &[&base.join("out")]).unwrap();
+    let roots = vectorwaraq_engine::file_access::AutomationRoots::new(&[], &[&base.join("out")]).unwrap();
     let services = Services {
-        write: Some(Box::new(|p: &str, b: &[u8]| vectorcraft_format::write_atomic(std::path::Path::new(p), b).map_err(|e| e.to_string()))),
+        write: Some(Box::new(|p: &str, b: &[u8]| vectorwaraq_format::write_atomic(std::path::Path::new(p), b).map_err(|e| e.to_string()))),
         ..Default::default()
     };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services).with_automation_roots(roots.clone()));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services).with_automation_roots(roots.clone()));
     app.run("file.new", json!({"width": 120, "height": 90})).unwrap();
     app.run("file.export.pdf", json!({})).unwrap();
     // The Summary lists the changed options: one gives it a line.
     set_field(&app, "thumbnails", json!(true));
     let mut save = |path: &std::path::Path| {
         let p = json!({"path": path.to_string_lossy()});
-        vectorcraft_engine::file_access::confine(roots.as_ref(), || app.run(SAVE_SUMMARY, p))
+        vectorwaraq_engine::file_access::confine(roots.as_ref(), || app.run(SAVE_SUMMARY, p))
     };
     let file = base.join("out").join("Ünïcode (1), summary.txt");
     std::fs::write(&file, "an older file, longer than the summary\n".repeat(40)).unwrap();
@@ -423,7 +423,7 @@ fn confirm_runs_export_pdf_with_the_dialog_options() {
     assert_eq!(w.len(), 1);
     assert_eq!(w[0].0, "/tmp/out.pdf");
     assert!(w[0].1.starts_with(b"%PDF-1.5"), "compatibility reaches the writer");
-    assert_eq!(vectorcraft_pdf::import(&w[0].1).unwrap().artboards.len(), 2, "range 1,3");
+    assert_eq!(vectorwaraq_pdf::import(&w[0].1).unwrap().artboards.len(), 2, "range 1,3");
     assert!(!String::from_utf8_lossy(&w[0].1).contains("/FlateDecode"), "uncompressed content");
     let url = app.pending_url.take().expect("View PDF after Saving opens the file");
     assert!(url.starts_with("file:///") && url.ends_with("/tmp/out.pdf"), "the written file as a URL: {url}");
@@ -449,7 +449,7 @@ fn save_pdf_and_summary_wait_for_the_drawing_that_opened_them() {
     let w = written.borrow();
     assert_eq!(w.len(), 1);
     assert_eq!(w[0].0, "/tmp/out.pdf");
-    assert_eq!(vectorcraft_pdf::import(&w[0].1).unwrap().artboards.len(), 3);
+    assert_eq!(vectorwaraq_pdf::import(&w[0].1).unwrap().artboards.len(), 3);
 }
 
 /// A Save PDF that fails keeps the dialog open (#6861); saving again, once it works, closes it.
@@ -487,7 +487,7 @@ fn a_page_of_the_arts_bounds_has_no_artboards_section_and_takes_the_options() {
     assert_eq!(w.len(), 1);
     assert_eq!(w[0].0, "/tmp/art.pdf");
     assert!(w[0].1.starts_with(b"%PDF-1.5"), "the saved preset reaches the writer");
-    let pdf = vectorcraft_pdf::import(&w[0].1).unwrap();
+    let pdf = vectorwaraq_pdf::import(&w[0].1).unwrap();
     assert_eq!(pdf.artboards.len(), 1);
     let size = pdf.artboards[0].rect.size();
     assert!((50.0..52.0).contains(&size.width) && (40.0..42.0).contains(&size.height), "the rectangle's bounds with its stroke: {size:?}");
@@ -525,7 +525,7 @@ fn a_page_of_the_arts_bounds_is_written_in_the_background() {
         })),
         ..Default::default()
     };
-    let mut app = crate::testing::windowed(VectorcraftApp::new(Session::new(), services));
+    let mut app = crate::testing::windowed(VectorwaraqApp::new(Session::new(), services));
     app.session.prefs.background_export = true;
     app.run("file.new", json!({"width": 120, "height": 90})).unwrap();
     app.run("shape.rectangle", json!({"x": 10, "y": 10, "width": 50, "height": 40})).unwrap();
@@ -536,7 +536,7 @@ fn a_page_of_the_arts_bounds_is_written_in_the_background() {
     let w = written.lock().unwrap();
     assert_eq!(w.len(), 1);
     assert_eq!(w[0].0, "/tmp/bg.pdf");
-    assert_eq!(vectorcraft_pdf::import(&w[0].1).unwrap().artboards.len(), 1);
+    assert_eq!(vectorwaraq_pdf::import(&w[0].1).unwrap().artboards.len(), 1);
 }
 
 /// A document without a title of its own, saved to a file, is titled after that file in the PDF,
@@ -545,7 +545,7 @@ fn a_page_of_the_arts_bounds_is_written_in_the_background() {
 #[test]
 fn a_page_of_the_arts_bounds_shows_the_title_only_when_it_is_the_documents_own() {
     let (mut app, written) = app();
-    app.session.doc_mut().unwrap().path = Some("/docs/Poster.vectorcraft".into());
+    app.session.doc_mut().unwrap().path = Some("/docs/Poster.vectorwaraq".into());
     for artboards in [true, false] {
         app.run("ui.savePdfDialog", json!({"path": "/tmp/t.pdf", "useArtboards": artboards, "compression": {"compressText": false}})).unwrap();
         confirm(&mut app);
@@ -612,39 +612,39 @@ fn an_image_that_couldnt_be_decoded_is_named_in_the_status() {
         let __dyn: image::DynamicImage = (image::RgbaImage::from_pixel(64, 32, image::Rgba([200, 30, 30, 255]))).into();
         let (__w, __h) = (__dyn.width(), __dyn.height());
         let (__layout, __sample, __raw) = match __dyn {
-            image::DynamicImage::ImageLuma8(b) => (craft_image_codecs::ChannelLayout::Gray, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageLumaA8(b) => (craft_image_codecs::ChannelLayout::GrayA, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgb8(b) => (craft_image_codecs::ChannelLayout::Rgb, craft_image_codecs::SampleType::U8, b.into_raw()),
-            image::DynamicImage::ImageRgba8(b) => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLuma8(b) => (waraq_image_codecs::ChannelLayout::Gray, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageLumaA8(b) => (waraq_image_codecs::ChannelLayout::GrayA, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgb8(b) => (waraq_image_codecs::ChannelLayout::Rgb, waraq_image_codecs::SampleType::U8, b.into_raw()),
+            image::DynamicImage::ImageRgba8(b) => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, b.into_raw()),
             image::DynamicImage::ImageLuma16(b) => (
-                craft_image_codecs::ChannelLayout::Gray,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Gray,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageLumaA16(b) => (
-                craft_image_codecs::ChannelLayout::GrayA,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::GrayA,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgb16(b) => (
-                craft_image_codecs::ChannelLayout::Rgb,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgb,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
             image::DynamicImage::ImageRgba16(b) => (
-                craft_image_codecs::ChannelLayout::Rgba,
-                craft_image_codecs::SampleType::U16,
+                waraq_image_codecs::ChannelLayout::Rgba,
+                waraq_image_codecs::SampleType::U16,
                 b.into_raw().into_iter().flat_map(|s| s.to_ne_bytes()).collect(),
             ),
-            other => (craft_image_codecs::ChannelLayout::Rgba, craft_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
+            other => (waraq_image_codecs::ChannelLayout::Rgba, waraq_image_codecs::SampleType::U8, other.into_rgba8().into_raw()),
         };
-        let __cimg = craft_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
-        craft_image_codecs::encode(&__cimg, craft_image_codecs::Format::Png, &craft_image_codecs::EncodeOptions::default())
+        let __cimg = waraq_image_codecs::Image::from_raw(__w, __h, __layout, __sample, __raw).unwrap();
+        waraq_image_codecs::encode(&__cimg, waraq_image_codecs::Format::Png, &waraq_image_codecs::EncodeOptions::default())
             .map(|__b| png.extend_from_slice(&__b))
     }
     .unwrap();
     // The image is placed on the first artboard.
-    vectorcraft_testkit::fixtures::place_cut_png(&mut app.session, &png, json!({"at": [60, 50]}));
+    vectorwaraq_testkit::fixtures::place_cut_png(&mut app.session, &png, json!({"at": [60, 50]}));
     app.run("ui.savePdfDialog", json!({"path": "/tmp/cut.pdf"})).unwrap();
     confirm(&mut app);
     assert_eq!(app.ui.status, "Saved /tmp/cut.pdf with 1 note: an image couldn't be decoded and is missing from the picture");
@@ -657,7 +657,7 @@ fn presets_reset_the_settings_and_fields_fall_back_to_defaults() {
     app.run("ui.savePdfDialog", json!({"compatibility": "1.4", "marks": {"trim": true}})).unwrap();
     assert_eq!(fget(&app, "compatibility"), "1.4");
     assert_eq!(fget(&app, "marks.weight"), 0.25, "the rest of a section keeps its defaults");
-    set_field(&app, "preset", json!(vectorcraft_pdf::default_preset_name(APP)));
+    set_field(&app, "preset", json!(vectorwaraq_pdf::default_preset_name(APP)));
     assert_eq!(fget(&app, "compatibility"), "1.7");
     assert_eq!(fget(&app, "marks.trim"), false);
     cancel(&mut app);
@@ -666,15 +666,15 @@ fn presets_reset_the_settings_and_fields_fall_back_to_defaults() {
 }
 
 /// `ui.dialog.set` with `params` as a control request, and its reply.
-fn dialog_request(app: &mut VectorcraftApp, params: Value) -> Value {
+fn dialog_request(app: &mut VectorwaraqApp, params: Value) -> Value {
     let ctx = app.ui_ctx.clone().expect("a UI context");
-    let (req, _) = craft::automation::ControlRequest::new("ui.dialog.set", params);
-    let craft::automation::Reply::Done(r) = crate::control::handle(app, &ctx, &req) else { panic!("ui.dialog.set answered later") };
+    let (req, _) = waraq::automation::ControlRequest::new("ui.dialog.set", params);
+    let waraq::automation::Reply::Done(r) = crate::control::handle(app, &ctx, &req) else { panic!("ui.dialog.set answered later") };
     r
 }
 
 /// The four bleed sides the dialog shows: top, bottom, left, right.
-fn bleed_sides(app: &VectorcraftApp) -> [Value; 4] {
+fn bleed_sides(app: &VectorwaraqApp) -> [Value; 4] {
     ["top", "bottom", "left", "right"].map(|side| fget(app, &format!("bleed.{side}")))
 }
 
@@ -765,8 +765,8 @@ fn top_names_save_pdf_while_an_accepted_dialog_over_it_closes() {
     let confirm = json!({"dialog": "top", "field": "marks", "value": {"weight": 2.0}, "action": "confirm"});
     assert_eq!(dialog_request(&mut app, confirm)["ok"], false);
     assert_eq!(fget(&app, "marks.weight"), json!(0.5), "a refused answer sets no field");
-    let (req, _) = craft::automation::ControlRequest::new("ui.dialog.cancel", json!({"dialog": pdf.value()}));
-    let craft::automation::Reply::Done(r) = crate::control::handle(&mut app, &ctx, &req) else { panic!("ui.dialog.cancel answered later") };
+    let (req, _) = waraq::automation::ControlRequest::new("ui.dialog.cancel", json!({"dialog": pdf.value()}));
+    let waraq::automation::Reply::Done(r) = crate::control::handle(&mut app, &ctx, &req) else { panic!("ui.dialog.cancel answered later") };
     assert_eq!(r["ok"], false, "{r}");
     assert_eq!(host(&app, |h, _| h.held_state(over)), Some(HeldOk::Accepted), "the dialog over it keeps the accepted answer");
     assert!(is_open(&app), "Save PDF stays open");
@@ -815,7 +815,7 @@ fn a_refused_settings_object_keeps_the_passwords() {
     set_field(&app, "security.openPassword", json!("open"));
     set_field(&app, "security.permissionsPassword", json!("own"));
     let passwords =
-        |app: &VectorcraftApp| with_pdf(app, |d| (d.settings().security.open_password.clone(), d.settings().security.permissions_password.clone()));
+        |app: &VectorwaraqApp| with_pdf(app, |d| (d.settings().security.open_password.clone(), d.settings().security.permissions_password.clone()));
     let requests = [
         json!({"field": "bleed", "value": null}),
         json!({"fields": [{"field": "marks", "value": {"trim": true}}, {"field": "bleed", "value": 5}]}),
@@ -833,7 +833,7 @@ fn a_refused_settings_object_keeps_the_passwords() {
 }
 
 /// The bytes and status a save writes after `setup` and the given field writes.
-fn written_with(setup: impl FnOnce(&mut VectorcraftApp), options: &[(&str, Value)]) -> (Vec<u8>, String) {
+fn written_with(setup: impl FnOnce(&mut VectorwaraqApp), options: &[(&str, Value)]) -> (Vec<u8>, String) {
     let (mut app, written) = app();
     setup(&mut app);
     app.run("ui.savePdfDialog", json!({"path": "/tmp/option.pdf"})).unwrap();
@@ -859,11 +859,11 @@ fn a_sections_option_reaches_the_pdf() {
         &[("bleed.useDocument", json!(true)), ("marks.trim", json!(true)), ("includeNonPrinting", json!(true))],
     );
     assert!(!status.contains("note"), "marks and bleed are applied: {status}");
-    let page = &vectorcraft_pdf::info(&bytes, None).unwrap().pages[0];
-    let trim = page.boxes.iter().find(|(b, _)| *b == vectorcraft_pdf::CropTo::Trim).unwrap().1;
+    let page = &vectorwaraq_pdf::info(&bytes, None).unwrap().pages[0];
+    let trim = page.boxes.iter().find(|(b, _)| *b == vectorwaraq_pdf::CropTo::Trim).unwrap().1;
     assert_eq!((trim.width(), trim.x0), (120.0, 9.0 + 18.0 + 0.25), "the trim box is the artboard, inside the bleed and marks");
     let mut ellipse = false;
-    vectorcraft_pdf::import(&bytes).unwrap().walk(|n| {
+    vectorwaraq_pdf::import(&bytes).unwrap().walk(|n| {
         let b = n.path_data().and_then(|p| p.bounds()).unwrap_or_default();
         ellipse |= (b.width() - 20.0).abs() < 0.1 && (b.height() - 20.0).abs() < 0.1;
     });
@@ -877,7 +877,7 @@ fn a_sections_option_reaches_the_pdf() {
         &[("createLayers", json!(true))],
     );
     assert!(!status.contains("note"), "{status}");
-    let names: Vec<_> = vectorcraft_pdf::import(&bytes).unwrap().layers.iter().filter_map(|l| l.name.clone()).collect();
+    let names: Vec<_> = vectorwaraq_pdf::import(&bytes).unwrap().layers.iter().filter_map(|l| l.name.clone()).collect();
     // The empty pages of the other artboards come in as page layers.
     assert_eq!(names[..2], ["Layer 1", "Notes"]);
 }
@@ -905,13 +905,13 @@ fn confirming_preserves_passwords_supplied_when_opening_the_dialog() {
         let bytes = &written[0].1;
         assert!(String::from_utf8_lossy(bytes).contains("/Encrypt"));
         if open.is_empty() {
-            assert_eq!(vectorcraft_pdf::info(bytes, None).unwrap().pages.len(), 3);
+            assert_eq!(vectorwaraq_pdf::info(bytes, None).unwrap().pages.len(), 3);
         } else {
-            assert_eq!(vectorcraft_pdf::info(bytes, None).unwrap_err(), vectorcraft_pdf::PdfError::NeedsPassword);
+            assert_eq!(vectorwaraq_pdf::info(bytes, None).unwrap_err(), vectorwaraq_pdf::PdfError::NeedsPassword);
         }
-        assert_eq!(vectorcraft_pdf::info(bytes, Some("wrong")).unwrap_err(), vectorcraft_pdf::PdfError::WrongPassword);
+        assert_eq!(vectorwaraq_pdf::info(bytes, Some("wrong")).unwrap_err(), vectorwaraq_pdf::PdfError::WrongPassword);
         for password in [open, owner].into_iter().filter(|p| !p.is_empty()) {
-            assert_eq!(vectorcraft_pdf::info(bytes, Some(password)).unwrap().pages.len(), 3);
+            assert_eq!(vectorwaraq_pdf::info(bytes, Some(password)).unwrap().pages.len(), 3);
         }
     }
 }
@@ -927,7 +927,7 @@ fn the_security_section_takes_passwords_that_presets_drop() {
     assert_eq!((s.security.open_password.as_str(), s.security.permissions_password.as_str()), ("open", "own"));
     assert_eq!(fget(&app, "security.copy"), false);
     set_field(&app, "standard", json!("pdfA2b"));
-    set_field(&app, "preset", json!(vectorcraft_pdf::default_preset_name(APP)));
+    set_field(&app, "preset", json!(vectorwaraq_pdf::default_preset_name(APP)));
     let s = with_pdf(&app, |d| d.settings().clone());
     assert!(s.security.open_password.is_empty() && s.security.permissions_password.is_empty(), "presets carry no passwords");
     assert_eq!(fget(&app, "security.copy"), true);
@@ -959,7 +959,7 @@ fn pdf_1_3_takes_a_flattener_preset_in_advanced() {
     // A preset keeps the flattener preset.
     app.run("pdf.preset.save", json!({"name": "Old", "compatibility": "1.3", "flattenerPreset": "Low Resolution"})).unwrap();
     let saved = app.session.prefs.pdf_presets.iter().find(|p| p.name == "Old").unwrap();
-    assert_eq!((saved.settings.compatibility, saved.settings.flattener_preset.as_str()), (vectorcraft_pdf::Compatibility::Pdf13, "Low Resolution"));
+    assert_eq!((saved.settings.compatibility, saved.settings.flattener_preset.as_str()), (vectorwaraq_pdf::Compatibility::Pdf13, "Low Resolution"));
 }
 
 #[test]
@@ -1003,12 +1003,12 @@ fn summary_warnings_include_flattener_resolutions_when_flattening_transparency()
 }
 
 /// The default app: nothing in it is transparent.
-fn app_without_transparency() -> (VectorcraftApp, Log) {
+fn app_without_transparency() -> (VectorwaraqApp, Log) {
     app()
 }
 
 /// A second rectangle, half transparent, over the first one.
-fn transparent_overlap(app: &mut VectorcraftApp) {
+fn transparent_overlap(app: &mut VectorwaraqApp) {
     app.run("select.none", json!({})).unwrap();
     app.run("shape.rectangle", json!({"x": 30, "y": 20, "width": 50, "height": 40})).unwrap();
     app.run("transparency.set", json!({"opacity": 50})).unwrap();
@@ -1016,16 +1016,16 @@ fn transparent_overlap(app: &mut VectorcraftApp) {
 
 /// The images a written PDF reopens with.
 fn images(pdf: &[u8]) -> usize {
-    let doc = vectorcraft_pdf::import(pdf).unwrap();
+    let doc = vectorwaraq_pdf::import(pdf).unwrap();
     let mut n = 0;
     for l in &doc.layers {
-        l.walk(&mut |x| n += matches!(x.kind, vectorcraft_doc::NodeKind::Image(_)) as usize);
+        l.walk(&mut |x| n += matches!(x.kind, vectorwaraq_doc::NodeKind::Image(_)) as usize);
     }
     n
 }
 
 /// Save PDF on `params` (and `path`), showing Advanced.
-fn open_advanced(app: &mut VectorcraftApp, params: Value) {
+fn open_advanced(app: &mut VectorwaraqApp, params: Value) {
     let mut p = params;
     p["path"] = json!("/tmp/out.pdf");
     app.run("ui.savePdfDialog", p).unwrap();
@@ -1033,7 +1033,7 @@ fn open_advanced(app: &mut VectorcraftApp, params: Value) {
 }
 
 /// Press Custom… and return the dialog it opens over Save PDF.
-fn open_custom(app: &mut VectorcraftApp) -> DialogId {
+fn open_custom(app: &mut VectorwaraqApp) -> DialogId {
     press(app, "Custom…");
     dialog_id(app, false).expect("the Custom… dialog opens")
 }
@@ -1122,7 +1122,7 @@ fn custom_confirm_rules() {
     assert!(written.borrow()[0].1.starts_with(b"%PDF-1.3") && images(&written.borrow()[0].1) > 0);
 }
 
-fn app_with_overlap() -> (VectorcraftApp, Log) {
+fn app_with_overlap() -> (VectorwaraqApp, Log) {
     let mut t = app();
     transparent_overlap(&mut t.0);
     t
